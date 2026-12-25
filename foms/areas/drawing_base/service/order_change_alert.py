@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.drawing_base.queries.notices import add_notices
 from foms.areas.drawing_base.queries.order_change_alert import (
     DEBOUNCE_SECONDS,
     NOTIFICATION_TYPE,
@@ -298,7 +299,7 @@ def _add_notification(
     actor_user_id: Optional[int], actor_name: str,
 ) -> Notification:
     """도면팀 알림 줄을 만들고 받을 사람마다 나눠 적는다."""
-    notif = Notification(
+    notif = add_notices(db, [dict(
         order_id=int(order.id),
         notification_type=NOTIFICATION_TYPE,
         target_team="DRAWING",
@@ -307,9 +308,7 @@ def _add_notification(
         message=message,
         created_by_user_id=actor_user_id,
         created_by_name=actor_name,
-    )
-    db.add(notif)
-    db.flush()
+    )])[0]
     fan_out_new_notification(db, notif, actor_user_id=actor_user_id)
     return notif
 

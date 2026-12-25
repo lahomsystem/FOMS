@@ -5,10 +5,10 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable, Optional
 
+from foms.areas.drawing_as.queries import records
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
-from models import Notification
 
 logger = logging.getLogger(__name__)
 NOTIFICATION_TYPE = "AS_DRAWING"   # 벨만(접수 · 확인)
@@ -113,7 +113,8 @@ def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: A
     for target in _targets(order, kind, opener_id, sales_target):
         if target.get("target_user_id") and target["target_user_id"] == actor_id:
             continue  # 내가 한 일은 나에게 알리지 않는다
-        notif = Notification(
+        notif = records.add_notice(
+            db,
             order_id=order.id,
             notification_type=PUSH_TYPES.get(kind, NOTIFICATION_TYPE),
             target_type=target.get("target_type") or "ORDER",
@@ -127,8 +128,6 @@ def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: A
             created_by_name=getattr(actor, "name", None) or "",
             is_read=False,
         )
-        db.add(notif)
-        db.flush()
         fan_out_new_notification(db, notif, actor_user_id=actor_id)
         created.append(notif)
     if not created:

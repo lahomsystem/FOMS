@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, List
 
+from foms.areas.drawing_base.queries.notices import add_notices
 from foms.areas.drawing_base.service.notice_rows import customer_name, send_notice_rows
 from foms.areas.drawing_base.service.notice_target import drawing_notice_target
 from foms.services import channel_client
@@ -66,23 +67,21 @@ def apply_drawing_file_removed_alert(
     common = dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=_title(customer), message=message,
                   facts=_facts(sheet_no), created_by_user_id=actor_user_id, created_by_name=actor_name or None,
                   is_read=False)
-    rows: List[Notification] = []
+    drafts: list[dict[str, Any]] = []
 
     assignee_ids = [uid for uid in get_assignee_ids(order, "DRAWING_DOMAIN") if uid != actor_user_id]
     if assignee_ids:
         for uid in dict.fromkeys(assignee_ids):
-            rows.append(Notification(target_type="USER", target_user_id=uid, **common))
+            drafts.append(dict(target_type="USER", target_user_id=uid, **common))
     else:
-        rows.append(Notification(target_type="ORDER", target_team="DRAWING", **common))
+        drafts.append(dict(target_type="ORDER", target_team="DRAWING", **common))
 
     team, manager, role = drawing_notice_target(
         db, order_manager_label(sd), partner=is_partner_sd(sd), order_id=order.id)
-    rows.append(Notification(target_type="ORDER", target_team=team, target_manager_name=manager,
-                             target_role=role, **common))
+    drafts.append(dict(target_type="ORDER", target_team=team, target_manager_name=manager,
+                       target_role=role, **common))
 
-    for row in rows:
-        db.add(row)
-    db.flush()
+    rows = add_notices(db, drafts)
     for row in rows:
         fan_out_new_notification(db, row, actor_user_id=actor_user_id)
     return rows

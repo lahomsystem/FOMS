@@ -7,6 +7,7 @@ import json
 import logging
 from typing import Any
 
+from foms.areas.drawing_as.queries import records
 from foms.areas.drawing_as.queries.order import whole_order
 from foms.areas.drawing_as.service.drawing import open_as_cycle_id
 from foms.services.as_content_safety import as_content_html_to_text
@@ -19,7 +20,6 @@ from foms.services.common.dashboard_cache import (
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.audit_order_context import order_audit_context
-from models import SecurityLog
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +51,14 @@ def _audit(db, order_id: int, user: Any, command: str, body: dict, result: dict)
     rnd = (result or {}).get("round") or {}
     note = str(body.get("note") or body.get("reason") or body.get("memo") or "")[:200] or None
     # SecurityLog 를 같은 세션에 바로 싣는다 — API 층은 웹 층(log_access)을 부르지 않는다(레이어 래칫).
-    db.add(SecurityLog(
+    records.add_audit(
+        db,
         user_id=user.id,
         message=describe_order_action(order_id=order_id, action=action, note=note, **context),
         action=action, target_type="order", target_id=int(order_id),
         detail={"round_id": rnd.get("round_id"), "round_no": rnd.get("no"), "status": rnd.get("status"),
                 "note": note, **context},
-    ))
+    )
 
 
 def _invalidate(order_id: int) -> None:

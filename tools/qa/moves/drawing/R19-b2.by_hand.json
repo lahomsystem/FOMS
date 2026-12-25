@@ -2,5 +2,9 @@
  "foms/services/orders/drawing_transfer.py:replace_same_sheet_files": {
   "why": "빠질 옛 장의 번호 고르기를 떼어 냈다",
   "test": "tests/areas/drawing_base/test_same_rules.py::test_same_sheet_replacement_is_the_same"
+ },
+ "foms/services/orders/drawing_fix.py:blocked": {
+  "why": "수정 요청 확인 함수가 바닥의 새 자리에 있다. 하는 일은 같다",
+  "test": "tests/domains/test_drawing_fix_gate.py::test_production_sales_request_blocks_only_the_requested_drawing"
  }
 }

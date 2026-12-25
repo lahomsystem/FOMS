@@ -21,6 +21,7 @@ from foms.areas.drawing_base.service.factory import (
     factory_by_sheet,
     plan_factory_changes,
 )
+from foms.areas.drawing_fix.queries import records
 from foms.areas.drawing_fix.queries.orders import read_order
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
@@ -30,7 +31,7 @@ from foms.services.orders.state_axes import read_main_stage
 from foms.services.production import floor_alarm
 from foms.services.production.factory_constants import FACTORIES
 from foms.services.production.part_marks_query import order_marks
-from models import Order, OrderEvent, SecurityLog
+from models import Order
 
 logger = logging.getLogger(__name__)
 
@@ -87,9 +88,9 @@ def _actor_name(user: Any) -> str:
 def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[str, Any]) -> None:
     """감사 1행(같은 tx) — "주문 #1234 (홍길동) — 도면 공장 지정: 도면 2/3 1공장 → 2공장"."""
     context = order_audit_context(order)
-    db.add(SecurityLog(user_id=user.id, action=action, target_type="order", target_id=int(order.id),
-                       message=describe_order_action(order_id=order.id, action=action, note=note, **context),
-                       detail={**detail, **context}))
+    records.add_audit(db, user_id=user.id, action=action, target_type="order", target_id=int(order.id),
+                      message=describe_order_action(order_id=order.id, action=action, note=note, **context),
+                      detail={**detail, **context})
 
 
 def _refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefusal) -> None:
@@ -132,8 +133,8 @@ def _mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], 
         apply_factory_changes(sd, changes, by_name=_actor_name(user), at_iso=now_utc_naive().isoformat())
         order.structured_data = sd
         flag_modified(order, "structured_data")
-        sess.add(OrderEvent(order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
-                            payload={"changes": rows, "by_name": _actor_name(user), "stage": stage}))
+        records.add_event(sess, order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
+                          payload={"changes": rows, "by_name": _actor_name(user), "stage": stage})
         _audit(sess, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows})
         # 생산 현장 알람 — 옮겨 간 공장마다 하나(옮겨진 도면 · 옮기기 전 공장을 모아서). 받는 사람은 그 도면을 작업한 사람 + 옮기기 전 · 뒤
         # 공장 반장. 지금은 일이 시작된 도면 옮김을 위에서 막아 실제로는 반장만 받는다.

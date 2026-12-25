@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import inspect as sa_inspect
 
 import app as _app  # noqa: F401 — 옛 모듈끼리 서로 부르는 차례를 앱이 풀어 준다
+import foms.api.notifications as old_api
 import foms.areas.drawing_base.service.confirm_cleanup as new_cleanup
 import foms.areas.drawing_base.service.file_removed as new_removed
 import foms.areas.drawing_base.service.handed_to_production as new_handed
@@ -23,6 +24,8 @@ import foms.services.drawing_confirm_cleanup as old_cleanup
 import foms.services.notifications.drawing_file_removed as old_removed
 import foms.services.notifications.drawing_handed_to_production as old_handed
 import foms.services.notifications.drawing_order_change as old_alert
+import foms.services.notifications.push_sender as old_push
+import foms.services.notifications.realtime_notifications as old_live
 import foms.services.orders.drawing_key_safety as old_safety
 from db import db_session
 from foms.services.files.list_thumb import list_thumb_key
@@ -234,6 +237,52 @@ def test_order_change_alert_is_the_same(
     assert (False, False) in made
 
 
+# ── 도면이 빠졌다 · 생산으로 넘겼다는 알림 줄 ──────────────────────────────
+
+
+@pytest.mark.parametrize("kind", ["removed", "handed"])
+def test_notice_rows_are_the_same(app: Any, kind: str) -> None:
+    """누가 담당이든 만드는 알림 줄 · 받는 사람 줄 · 돌려주는 차례가 모두 같아야 한다."""
+    me, sales = _user("김철수", "SALES").id, _user("이영희", "SALES").id
+    drawers = [_user(f"도면{i}", "DRAWING").id for i in (1, 2)]
+    docs: dict[str, Any] = {
+        "담당 둘": {"assignments": {"drawing_assignee_user_ids": [*drawers, drawers[0]],
+                                 "sales_assignee_user_ids": [sales, me, sales]}},
+        "내가 담당": {"assignments": {"drawing_assignee_user_ids": [me], "sales_assignee_user_ids": [me]}},
+        "담당 없음": {"parties": {"manager": {"name": "이영희"}, "customer": {"name": "홍길동"}}},
+        "협력사": {"assignments": {"sales_assignee_user_ids": [sales]}, "source": "PARTNER"},
+        "빈 문서": {},
+    }
+    ids = {name: _order(structured_data=doc, customer_name="" if name == "담당 없음" else "홍길동").id
+           for name, doc in docs.items()}
+    db_session.commit()
+
+    def run(side: ModuleType, name: str, actor: int | None, sheet: Any) -> Any:
+        order = db_session.get(Order, ids[name])
+        if kind == "removed":
+            made = side.apply_drawing_file_removed_alert(
+                db_session, order, filename="가.png", reason="잘못 올림", actor_user_id=actor,
+                actor_name="김철수" if actor else "", sheet_no=sheet)
+        else:
+            made = side.apply_drawing_handed_to_production_alert(
+                db_session, order, actor_user_id=actor, actor_name="김철수" if actor else "")
+        assert all(row.id for row in made)
+        out = [(row.target_type, row.target_team, row.target_user_id) for row in made], _rows(Notification), \
+            _rows(NotificationUserState)
+        db_session.rollback()
+        return out
+
+    old, new = {"removed": (old_removed, new_removed), "handed": (old_handed, new_handed)}[kind]
+    counts = set()
+    for name in docs:
+        for actor in (me, None):
+            for sheet in (3, 0, None):
+                want = run(old, name, actor, sheet)
+                assert run(new, name, actor, sheet) == want, (name, actor, sheet)
+                counts.add(len(want[0]))
+    assert len(counts) >= 2, counts
+
+
 # ── 커밋 뒤 내보내기 ─────────────────────────────────────────────────────
 
 
@@ -268,6 +317,33 @@ def test_sending_after_commit_is_the_same(
             want = run(old, old, rows, with_badges)
             assert run(new, notice_rows, rows, with_badges) == want
             assert bool(want) == bool(rows)
+
+
+def test_order_change_sending_is_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
+    """새로 만든 알림만 폰으로 보내고, 합친 알림은 배지와 실시간 신호만 보낸다."""
+    calls: list[Any] = []
+
+    def note(step: str, answer: Any = None) -> Any:
+        def call(*args: Any, **kwargs: Any) -> Any:
+            calls.append((step, args, kwargs))
+            return answer
+        return call
+
+    names = {"enqueue_push_for_notification": (old_push, None), "emit_erp_notification_to_users": (old_live, None),
+             "invalidate_badge_cache_for_user_ids": (old_api, None),
+             "resolve_notification_recipient_user_ids": (old_api, [4, 7])}
+    for name, (old_home, answer) in names.items():
+        for home in (old_home, new_alert):
+            monkeypatch.setattr(home, name, note(name, answer))
+    row = SimpleNamespace(id=3, order_id=9, title="제목", message="글")
+    for notice, created, steps in ((row, True, 4), (row, False, 3), (None, True, 0)):
+        got = []
+        for side in (old_alert, new_alert):
+            calls.clear()
+            side.finalize_drawing_order_change_alert("세션", notice, created_new=created)
+            got.append(list(calls))
+        assert got[0] == got[1]
+        assert len(got[0]) == steps
 
 
 @pytest.mark.parametrize("name, parties", [

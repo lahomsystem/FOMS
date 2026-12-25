@@ -8,6 +8,7 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.drawing_base.service.fix import REQUEST_OPEN, request_checked
+from foms.areas.drawing_fix.queries import records
 from foms.areas.drawing_fix.queries.people import read_user
 from foms.areas.drawing_fix.service.marks import (
     FIX_FORBIDDEN,
@@ -50,7 +51,6 @@ from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.production import floor_alarm
-from models import Notification, OrderEvent
 
 #: 중복 방지 영수증에 적는 정책 이름(시작 · 취소를 다른 도면 일과 섞지 않게 따로 둔다). 앞문 정책은 매니페스트의 ``DRAWING_TEAM``.
 FIX_START_POLICY_ID = "DRAWING_FIX_START"
@@ -65,7 +65,7 @@ def _actor_name(user: Any) -> str:
 
 def _record_event(db: Any, order: Any, user: Any, event_type: str, payload: dict[str, Any], *, note: str) -> None:
     """주문 이벤트 한 줄과 감사 한 줄을 같은 트랜잭션에 더한다."""
-    db.add(OrderEvent(order_id=order.id, event_type=event_type, created_by_user_id=user.id, payload=payload))
+    records.add_event(db, order_id=order.id, event_type=event_type, created_by_user_id=user.id, payload=payload)
     context = order_audit_context(order)
     log_access(describe_order_action(order_id=order.id, action=event_type, note=note, **context), user.id,
                auto_commit=False, action=event_type, target_type="order", target_id=int(order.id),
@@ -154,12 +154,11 @@ def _reject_notification(db: Any, order: Any, user: Any, req: dict[str, Any], nu
     requester = read_user(db, uid)
     if requester is None or not requester.is_active:
         return None
-    notification = Notification(order_id=order.id, notification_type=REJECTED_TYPE, target_type="USER", target_user_id=uid,
-                                title=REJECTED_TITLE,
-                                message=reject_message(int(order.id), _customer(order), numbers, req.get("reject_note") or ""),
-                                created_by_user_id=user.id, created_by_name=_actor_name(user))
-    db.add(notification)
-    db.flush()
+    notification = records.add_notice(
+        db, order_id=order.id, notification_type=REJECTED_TYPE, target_type="USER", target_user_id=uid,
+        title=REJECTED_TITLE,
+        message=reject_message(int(order.id), _customer(order), numbers, req.get("reject_note") or ""),
+        created_by_user_id=user.id, created_by_name=_actor_name(user))
     fan_out_new_notification(db, notification, actor_user_id=user.id)
     return notification
 

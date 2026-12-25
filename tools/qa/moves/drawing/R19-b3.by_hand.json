@@ -42,5 +42,25 @@
  "foms/services/notifications/drawing_order_change.py:compute_drawing_relevant_changes": {
   "why": "견주는 칸을 표로 적고 요청 글 · 표시 · 제품을 저마다 떼어 냈다",
   "test": "tests/areas/drawing_base/test_same_rules.py::test_order_change_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_file_removed.py:apply_drawing_file_removed_alert": {
+  "why": "알림 줄을 만들어 더하는 코드를 queries 로 내렸다. 칸과 차례는 같다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_notice_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_handed_to_production.py:apply_drawing_handed_to_production_alert": {
+  "why": "알림 줄을 만들어 더하는 코드를 queries 로 내렸다. 칸과 차례는 같다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_notice_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:should_alert_drawing_team": {
+  "why": "부르는 함수가 새 자리에 있다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:_alert_facts": {
+  "why": "부르는 함수가 새 자리에 있다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:finalize_drawing_order_change_alert": {
+  "why": "함수 안에서 불러오던 것을 파일 맨 위에서 바탕의 문으로 불러온다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_sending_is_the_same"
  }
 }

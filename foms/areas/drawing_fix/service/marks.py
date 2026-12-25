@@ -9,6 +9,7 @@ from foms.areas.drawing_base.service.confirm_drawing_gate import normalize_stage
 from foms.areas.drawing_base.service.factory import DRAWING_FIX_KEY, NOT_CURRENT_MESSAGE
 from foms.areas.drawing_base.service.fix import FIX_LOG_CAP, fix_ident, number_topic
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
+from foms.areas.drawing_fix.queries import records
 from foms.areas.drawing_fix.queries.people import read_user
 from foms.areas.drawing_fix.service.requests import close_on_stage_exit, open_requests, writable_table
 from foms.services.datetime_kst import now_utc_naive
@@ -198,9 +199,10 @@ def stage_exit_event(order_id: int, rows: list[dict[str, Any]], *, by_user_id: O
                      to_stage: Any) -> OrderEvent:
     """단계가 나가며 풀린 [수정 시작]의 이벤트 — [수정 취소]와 같은 ``DRAWING_FIX_STOPPED``(공장 '바뀐 것' "도면 수정 취소" 한 줄,
     폰 알림 없음). 누가 = 그 단계 쓰기를 한 사람."""
-    return OrderEvent(order_id=order_id, event_type=FIX_STOPPED_EVENT, created_by_user_id=by_user_id,
-                      payload={"numbers": [r["no"] for r in rows], "idents": [r["ident"] for r in rows], "by_name": by_name,
-                               "via": VIA_STAGE_EXIT, "to": normalize_stage_code(to_stage)})
+    return records.new_event(
+        order_id=order_id, event_type=FIX_STOPPED_EVENT, created_by_user_id=by_user_id,
+        payload={"numbers": [r["no"] for r in rows], "idents": [r["ident"] for r in rows], "by_name": by_name,
+                 "via": VIA_STAGE_EXIT, "to": normalize_stage_code(to_stage)})
 
 
 def written_by_current_stage_move(payload: Any, stage_now: Any) -> bool:

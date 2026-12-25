@@ -106,5 +106,17 @@
  "foms/api/drawing/erp_orders_sheet_factory.py:_mutation": {
   "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌다",
   "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_seen_version"
+ },
+ "foms/services/orders/drawing_fix_marks.py:stage_exit_event": {
+  "why": "이벤트 줄을 만드는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:apply_hotfix_factory": {
+  "why": "이벤트 줄을 더하는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_audit": {
+  "why": "감사 기록 줄을 더하는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_who_may_choose"
  }
 }

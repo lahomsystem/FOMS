@@ -24,6 +24,7 @@ from foms.areas.drawing_base.service.factory import (
     wizard_sheet_ids,
 )
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
+from foms.areas.drawing_fix.queries import records
 from foms.areas.drawing_fix.queries.orders import read_order
 from foms.areas.drawing_fix.service.sheet_factory import _audit, check_rows
 from foms.areas.drawing_fix.service.transfer import refusal
@@ -34,7 +35,6 @@ from foms.services.orders.state_axes import read_main_stage
 from foms.services.production import floor_alarm
 from foms.services.production.factory_constants import DEFAULT_FACTORY
 from foms.services.production.part_marks_query import order_marks
-from models import OrderEvent
 
 logger = logging.getLogger(__name__)
 __all__ = ["apply_hotfix_factory", "check_hotfix_factory"]
@@ -159,8 +159,8 @@ def apply_hotfix_factory(db: Any, order: Any, sd: dict[str, Any], user: Any, ite
     stage = read_main_stage(order)
     rows = change_rows(sd, changes)
     apply_factory_changes(sd, changes, by_name=by_name, at_iso=now_utc_naive().isoformat())
-    db.add(OrderEvent(order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
-                      payload={"changes": rows, "by_name": by_name, "stage": stage, "hotfix": True}))
+    records.add_event(db, order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
+                      payload={"changes": rows, "by_name": by_name, "stage": stage, "hotfix": True})
     _audit(db, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows, "hotfix": True})
     for after in sorted({change.after for change in changes}):
         mine = [change for change in changes if change.after == after]

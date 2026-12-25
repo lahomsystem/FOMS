@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, List
 
+from foms.areas.drawing_base.queries.notices import add_notices
 from foms.areas.drawing_base.service.notice_rows import customer_name, send_notice_rows
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.notifications.recipients import (
@@ -54,15 +55,12 @@ def apply_drawing_handed_to_production_alert(
     customer = customer_name(order)
     message = build_message(order.id, customer)
     title = f"{_TITLE} — {customer}" if customer else _TITLE  # 종 목록 제목 '무슨 일 — 고객 이름'
-    rows = [
-        Notification(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=title, message=message,
-                     target_type="USER", target_user_id=uid, created_by_user_id=actor_user_id,
-                     created_by_name=actor_name or None, is_read=False)
+    rows = add_notices(db, [
+        dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=title, message=message,
+             target_type="USER", target_user_id=uid, created_by_user_id=actor_user_id,
+             created_by_name=actor_name or None, is_read=False)
         for uid in recipients
-    ]
-    for row in rows:
-        db.add(row)
-    db.flush()
+    ])
     for row in rows:
         fan_out_new_notification(db, row, actor_user_id=actor_user_id)
     return rows

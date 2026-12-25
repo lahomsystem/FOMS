@@ -326,5 +326,41 @@
  "foms/api/drawing/wizard.py:api_post_drawing_wizard_transfer_pending": {
   "why": "머리글 둘을 건넨다",
   "test": "tests/areas/drawing_as/test_same_wizard_send.py::test_wizard_send_is_the_same"
+ },
+ "foms/services/orders/drawing_fix.py:blocked": {
+  "why": "수정 요청 확인 함수가 바닥의 새 자리에 있다. 하는 일은 같다",
+  "test": "tests/domains/test_drawing_fix_gate.py::test_production_sales_request_blocks_only_the_requested_drawing"
+ },
+ "foms/services/notifications/drawing_file_removed.py:apply_drawing_file_removed_alert": {
+  "why": "알림 줄을 만들어 더하는 코드를 queries 로 내렸다. 칸과 차례는 같다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_notice_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_handed_to_production.py:apply_drawing_handed_to_production_alert": {
+  "why": "알림 줄을 만들어 더하는 코드를 queries 로 내렸다. 칸과 차례는 같다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_notice_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:should_alert_drawing_team": {
+  "why": "부르는 함수가 새 자리에 있다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:_alert_facts": {
+  "why": "부르는 함수가 새 자리에 있다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:finalize_drawing_order_change_alert": {
+  "why": "함수 안에서 불러오던 것을 파일 맨 위에서 바탕의 문으로 불러온다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_sending_is_the_same"
+ },
+ "foms/services/orders/drawing_fix_marks.py:stage_exit_event": {
+  "why": "이벤트 줄을 만드는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:apply_hotfix_factory": {
+  "why": "이벤트 줄을 더하는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_audit": {
+  "why": "감사 기록 줄을 더하는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_who_may_choose"
  }
 }
