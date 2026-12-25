@@ -42,6 +42,7 @@ from tests.domains.test_production_selfclaim_query_count import MEASURED, _measu
 from tests.support import production_words_work as work_words
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.production_factory_seed import set_cookies
+from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME, PC, TABLET, cohort, open_home  # noqa: F401 — cohort 는 fixture
 from tests.support.production_orders import first_open_day, lead, plain_order, put_mark, worker
 from tests.support.production_part_claim_seed import ONE, Person, check_step, code, login, mark, row
@@ -413,7 +414,7 @@ def test_query_counts_stay_for_two_part_date_tab_and_sub_cards_tab(client, cohor
     assert "data-pp-card " in html and 'data-pp-act="check"' in html  # 남이 맡은 장 대신 완료 단추(시드에 빈 재단 장은 없다)
     # 대조: 같은 사람을 예전 보기 모드(읽기 전용)로 — 대신이 더한 쿼리는 0. 생산팀 사람은 관리자보다 늘 하나 더 읽는다(설정 한 줄 —
     # P2 와 무관, 관리자 '도면 카드' 실측 MEASURED["parts_tab"] · 생산팀 +1. 재단 판에는 검수 카드가 없어 검수 사진 읽기 -1)
-    monkeypatch.setattr("foms.services.production.part_access.can_write_production", lambda user: False)
+    swap(monkeypatch, "can_write_production", lambda user: False)
     _small, readonly, html = _measure(client, url, boss, (3400, 3500))
     assert 'data-pp-act="' not in html and sub == readonly == MEASURED["parts_tab"], (sub, readonly)
 

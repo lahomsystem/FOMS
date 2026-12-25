@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import copy
 import datetime
 import hashlib
 import json
 from typing import Any, Mapping, Optional
 
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.packing.queries.packing_access import packing_factories
 from foms.areas.packing.queries.packing_factory import factory_payload, is_factory_layout, stored_packing
@@ -25,7 +27,7 @@ from foms.areas.packing.service.packing_factory import (
 from foms.areas.packing.service.packing_request import PackingRequest
 from foms.areas.packing.service.packing_view import order_payload
 from foms.core.auth import log_access
-from foms.core.order_doc import editing, execute_order_mutation
+from foms.core.order_doc import execute_order_mutation
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import MutationResult
@@ -55,11 +57,11 @@ def save_packing(
     wanted: PackingRequest,
     *,
     expected_versions: Optional[Mapping[int, int]],
-    idempotency_key: Optional[str],
+    once: Mapping[str, Optional[str]],
 ) -> tuple[MutationResult, dict[str, Any]]:
     """패킹을 저장하고 (저장 결과, 화면에 보낼 자료)를 돌려준다. commit 은 부른 쪽이 한다.
 
-    같은 열쇠로 다시 온 요청이면 쓰지 않으므로 자료가 비어 있다.
+    `once` 는 `send_once` 가 만든 값이다. 같은 열쇠로 다시 온 요청이면 쓰지 않으므로 자료가 비어 있다.
     """
     writer = _writer_of(user)
     saved: dict[str, Any] = {}
@@ -69,17 +71,14 @@ def save_packing(
         saved.update(_write_locked(session, locked, user, wanted, writer))
         return {locked.id: [f"ORDER_DETAIL:{locked.id}", "ORDERS_INDEX"]}
 
-    scope_hash, request_hash = _hashes(order.id, wanted)
     outcome = execute_order_mutation(
         db,
         actor_user_id=writer.user_id,
         policy_id=PACKING_WRITE_POLICY_ID,
         order_ids=[order.id],
         expected_versions=expected_versions,
-        idempotency_key=idempotency_key,
-        scope_hash=scope_hash,
-        request_hash=request_hash,
         mutation=write,
+        **once,
     )
     context = order_audit_context(order)
     log_access(
@@ -100,24 +99,31 @@ def _writer_of(user: Any) -> Writer:
     return Writer(name.strip(), getattr(user, "id", None), now_iso, packing_factories(user))
 
 
-def _hashes(order_id: int, wanted: PackingRequest) -> tuple[str, str]:
-    """(무엇에 대한 요청인지, 무엇을 보냈는지). 같은 열쇠로 다른 내용을 보낸 요청을 가려낸다."""
+def send_once(order_id: int, wanted: PackingRequest, idempotency_key: Optional[str]) -> dict[str, Optional[str]]:
+    """같은 요청을 한 번만 쓰게 하는 값. 열쇠, 무엇에 대한 요청인지, 무엇을 보냈는지를 담는다."""
     body: dict[str, Any] = {"updates": wanted.updates, "add": wanted.add, "departed": wanted.departed}
     if wanted.loaded is not None:
         body["loaded"] = wanted.loaded
     text = json.dumps(body, sort_keys=True, ensure_ascii=False, default=str)
     scope = f"{PACKING_WRITE_POLICY_ID}:{order_id}"
-    return hashlib.sha256(scope.encode()).hexdigest(), hashlib.sha256(text.encode()).hexdigest()
+    return {
+        "idempotency_key": idempotency_key,
+        "scope_hash": hashlib.sha256(scope.encode()).hexdigest(),
+        "request_hash": hashlib.sha256(text.encode()).hexdigest(),
+    }
 
 
 def _write_locked(
     session: Session, order: Order, user: Any, wanted: PackingRequest, writer: Writer
 ) -> dict[str, Any]:
     """잠근 주문에 쓰고 일어난 일을 한 줄 남긴다. 화면에 보낼 자료를 돌려준다."""
-    with editing(order) as sd:
-        write = _write_by_factory if is_factory_layout(sd) else _write_list
-        event_type, extra = write(sd, order, wanted, writer)
-        data = order_payload(sd, user)
+    # 글자로 담긴 문서는 목록 화면에서도 빈 문서로 보이므로 저장도 빈 문서에서 시작한다
+    sd = copy.deepcopy(order.structured_data) if isinstance(order.structured_data, dict) else {}
+    write = _write_by_factory if is_factory_layout(sd) else _write_list
+    event_type, extra = write(sd, order, wanted, writer)
+    data = order_payload(sd, user)
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
     counts = {name: data[name] for name in ("checked_count", "total", "issues_count")}
     session.add(OrderEvent(order_id=order.id, event_type=event_type, payload={**counts, **extra},
                            created_by_user_id=writer.user_id))
@@ -154,9 +160,11 @@ def _write_list(
     if wanted.label:
         items.append(new_row(_new_key(items), wanted.label, wanted.qty))
     packing["updated_at"] = writer.now_iso
+    # 줄이 아닌 것이 섞인 목록은 여기서 오류가 나 저장하지 않는다
+    all_checked = all([row.get("checked") for row in items])
     if not wanted.departed:
         return "PACKING_UPDATED", {}
-    if not items or not all(row.get("checked") for row in items):
+    if not items or not all_checked:
         raise NotReadyToDepart(NOT_ALL_CHECKED_MESSAGE)
     packing["departed_at"], packing["departed_by_name"] = writer.now_iso, writer.name
     return "PACKING_DEPARTED", {}

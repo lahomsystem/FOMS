@@ -28,6 +28,21 @@ _PATCHES = {
     "_ETAG_VOLATILE": (f"{_OLD_HOME}:_ETAG_VOLATILE", f"{_FLOOR}.routes.home:_ETAG_VOLATILE"),
     "part_view_mode": (f"{_OLD_HOME}:part_view_mode", f"{_FLOOR}.routes.home_ask:part_view_mode"),
     "board_now": ("foms.services.production.part_board:now_utc_naive", f"{_BASE}.service.part_board:now_utc_naive"),
+    "PART_BOARD_CARD_CAP": ("foms.services.production.part_board:PART_BOARD_CARD_CAP", f"{_BASE}.service.part_board:PART_BOARD_CARD_CAP"),
+    "PRODUCTION_KANBAN_MAX_ROWS": (
+        "foms.services.production_home_read_model:PRODUCTION_KANBAN_MAX_ROWS",
+        f"{_BASE}.service.production_home_read_model:PRODUCTION_KANBAN_MAX_ROWS",
+    ),
+    "can_write_production": (
+        "foms.services.production.part_access:can_write_production", f"{_BASE}.service.part_access:can_write_production",
+    ),
+    "pc_part_view_mode": ("foms.services.production.pc_view:part_view_mode", f"{_BASE}.service.pc_view:part_view_mode"),
+    "as_factory_text": ("foms.services.production.revisit_rows:as_factory_text", f"{_FLOOR}.service.revisit_rows:as_factory_text"),
+    "mine_only_defects": (
+        "foms.services.production.defect_board_read:production_home_mine_only",
+        f"{_BASE}.service.defect_board_read:production_home_mine_only",
+    ),
+    "BASIC_WORDS": ("foms.services.production.part_constants:BASIC_WORDS", f"{_BASE}.service.part_constants:BASIC_WORDS"),
     "get_storage": (f"{_OLD_THUMB}:get_storage", f"{_FLOOR}.routes.part_thumb:get_storage"),
     "schedule_part_thumb": (f"{_OLD_THUMB}:schedule_part_thumb", f"{_FLOOR}.routes.part_thumb:schedule_part_thumb"),
     "render_part_thumb": (f"{_OLD_THUMB}:render_part_thumb", f"{_FLOOR}.routes.part_thumb:render_part_thumb"),
@@ -49,3 +64,10 @@ def current(name: str) -> Any:
 def swap(monkeypatch: pytest.MonkeyPatch, name: str, new: Any) -> None:
     """지금 시험하는 코드에서 그 이름을 ``new`` 로 바꿔치기한다."""
     monkeypatch.setattr(*_TABLE.patch_target(name), new)
+
+
+def show_everything(monkeypatch: pytest.MonkeyPatch) -> None:
+    """첫 화면과 읽기 모델에서 '내 주문만' 거르기를 끈다."""
+    monkeypatch.setattr(place("home_read_model"), "production_home_mine_only", lambda user: False)
+    for name in ("mine_only", "mine_only_days"):
+        swap(monkeypatch, name, lambda user: False)

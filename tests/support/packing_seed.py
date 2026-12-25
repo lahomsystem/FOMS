@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import itertools
 import json
 import re
@@ -10,7 +11,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
-from models import Order, OrderEvent, User
+from models import DomainSideEffectOutbox, Order, OrderEvent, OrderMutationReceipt, SecurityLog, User
 
 
 _seq = itertools.count(1)
@@ -51,10 +52,11 @@ def _sd(*, n=5, f2=(3, 4), packing=None, direct=0) -> dict:
     return sd
 
 
-def _order(sd: dict) -> int:
+def _order(sd: dict, **more) -> int:
     today = get_today_kst().isoformat()
     o = Order(received_date=today, customer_name="가짜고객", phone="010-0000-0000", address="가짜시", product="붙박이장",
-              status="CONSTRUCTION", scheduled_date=today, is_erp_order=True, erp_stage_code="CONSTRUCTION", structured_data=sd)
+              status="CONSTRUCTION", scheduled_date=today, is_erp_order=True, erp_stage_code="CONSTRUCTION", structured_data=sd,
+              **more)
     db_session.add(o)
     db_session.commit()
     return o.id
@@ -102,3 +104,75 @@ def _play(client, sd: dict, bodies: list[dict]) -> list:
     events = db_session.query(OrderEvent).filter_by(order_id=oid).order_by(OrderEvent.id)
     seen.append([[event.event_type, event.payload] for event in events])
     return json.loads(_STAMP.sub("때", json.dumps(seen, ensure_ascii=False, sort_keys=True)))
+
+
+_BODY = [{"key": "item0_body", "checked": True}]
+
+
+def _step(body, *, match=None, key=None, put=None) -> dict:
+    """요청 하나. `match` 는 If-Match, `key` 는 되풀이 열쇠, `put` 은 보내기 전에 주문 문서를 바꿔 넣는 함수다."""
+    return {"body": body, "match": match, "key": key, "put": put}
+
+
+def _without_packing(sd: dict) -> dict:
+    return {name: value for name, value in sd.items() if name != "shipment"}
+
+
+#: 이름마다 (2공장 장 번호, 차례로 보낼 요청들).
+CASES = {
+    "버전 어긋남": ((), [_step({"updates": _BODY}, match='"1"'), _step({"departed": True}, match="1"),
+                     _step({"updates": _BODY}, match="글자"), _step({"updates": _BODY}, match="2")]),
+    "같은 열쇠": ((), [_step({"updates": _BODY}, key="a"), _step({"updates": _BODY}, key="a"),
+                    _step({"add": {"label": "유리"}}, key="a"), _step({"loaded": 1}, key="b"),
+                    _step({"updates": _BODY}, key="a", put=_without_packing)]),
+    "두 공장 같은 열쇠": ((3, 4), [_step({"updates": [{"key": "hardware:1", "checked": True}]}, key="a", match="1"),
+                          _step({"updates": [{"key": "hardware:1", "checked": True}]}, key="a", match="1"),
+                          _step({"loaded": 1}, key="a"), _step({"updates": [{"key": "hardware:1", "checked": True}]}),
+                          _step({"loaded": 1}, match="1")]),
+    "글자 문서": ((), [_step({"updates": _BODY}, put=json.dumps), _step({"add": {"label": "유리"}}),
+                    _step({"departed": True}, put=json.dumps), _step({"add": {"label": "유리"}}, put=json.dumps)]),
+    "두 공장 글자 문서": ((3, 4), [_step({"loaded": 1}, put=json.dumps), _step({"add": {"label": "유리"}})]),
+    "사전이 아닌 줄": ((), [_step({"updates": _BODY}, put=lambda sd: {**sd, "shipment": {"packing": {"items": ["글자"]}}}),
+                      _step({"departed": True}), _step({"add": {"label": "유리"}})]),
+    "깨진 글자": ((), [_step({"add": {"label": "\ud800"}}, key="a")]),
+}
+
+
+def _send(client, oid: int, step: dict) -> list:
+    """요청 하나를 보내고 답을 준다."""
+    headers = {"If-Match": step["match"], "Idempotency-Key": step["key"] and f"{step['key']}-{oid}"}
+    answer = client.post(URL.format(oid), json=step["body"], headers={k: v for k, v in headers.items() if v})
+    data = answer.get_json()
+    if isinstance(data.get("error"), dict):
+        data["error"].pop("request_id")  # 요청마다 새로 매기는 번호
+    if isinstance(data.get("data"), dict) and data["data"].get("mutation_receipt"):
+        data["data"]["mutation_receipt"] = "영수증"
+    return [answer.status_code, data, answer.headers.get("Cache-Control")]
+
+
+def _left(oid: int) -> list:
+    """주문에 남은 것: 버전, 문서, 사건, 감사 기록, 영수증, 뒤에 보낼 알림."""
+    doc = _fresh(oid)
+    scope = hashlib.sha256(f"PACKING_WRITE:{oid}".encode()).hexdigest()
+    events = db_session.query(OrderEvent).filter_by(order_id=oid).order_by(OrderEvent.id).all()
+    logs = db_session.query(SecurityLog).filter_by(target_type="order", target_id=oid).order_by(SecurityLog.id)
+    receipts = db_session.query(OrderMutationReceipt).filter_by(scope_hash=scope).order_by(OrderMutationReceipt.id)
+    later = db_session.query(DomainSideEffectOutbox).filter(DomainSideEffectOutbox.order_event_id.in_([e.id for e in events]))
+    return [db_session.get(Order, oid).mutation_version, doc,
+            [[e.event_type, e.payload, e.created_by_user_id] for e in events],
+            [[log.action, log.message, log.detail, log.user_id] for log in logs],
+            [[r.policy_id, r.idempotency_key, r.request_hash, r.response_status, r.resulting_versions, r.actor_user_id]
+             for r in receipts], later.count()]
+
+
+def _play_steps(client, sd: dict, steps: list[dict]) -> list:
+    """요청마다 답과 남은 것을 모은다. 시각과 주문 번호는 가린다."""
+    oid = _order(copy.deepcopy(sd), id=900000 + next(_seq))
+    seen = []
+    for step in steps:
+        if step["put"]:
+            order = db_session.get(Order, oid)
+            order.structured_data = step["put"](copy.deepcopy(order.structured_data))
+            db_session.commit()
+        seen.append([_send(client, oid, step), _left(oid)])
+    return json.loads(_STAMP.sub("때", json.dumps(seen, sort_keys=True).replace(str(oid), "주문")))

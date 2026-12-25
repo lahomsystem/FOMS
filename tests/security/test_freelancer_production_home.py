@@ -36,7 +36,6 @@ from foms.services.auth.freelancer_scope import (
 from foms.services.auth.freelancer_screens import production as bundle
 from foms.services.production.part_access import VIEW_NONE, VIEW_READONLY, part_view_mode
 from models import Order, OrderEvent, OrderFreelancerLink
-from tests.support.production_floor_paths import current, place, swap
 from tests.support.freelancer_production_home_seed import (
     DEVICES,
     HOME,
@@ -51,6 +50,7 @@ from tests.support.freelancer_production_home_seed import (
     seed_world,
     tomorrow,
 )
+from tests.support.production_floor_paths import current, place, show_everything, swap
 
 _FL_HOME = "/erp/dashboard"
 _TABS = ("date", "steps", "changes", "all", "parts")
@@ -271,9 +271,7 @@ def test_inactive_freelancer_and_switched_off_filter_see_everything(world, app, 
         expected = world.other_tombs if "changes" in path else world.others
         assert [o.customer for o in expected if o.customer not in body] == [], path
     assert world.b_order.customer in _get(app, world.off, _order_paths(world.b_order.id)[0], "tablet")
-    monkeypatch.setattr(place("home_read_model"), "production_home_mine_only", lambda user: False)
-    for name in ("mine_only", "mine_only_days"):
-        swap(monkeypatch, name, lambda user: False)
+    show_everything(monkeypatch)
     assert leaks(_get(app, world.fl_a, f"{HOME}?tab=all", "tablet"), world.others) != []
     assert leaks(_get(app, world.fl_a, f"{HOME}?tab=changes", "tablet"), world.other_tombs) != []
 

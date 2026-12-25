@@ -16,8 +16,9 @@ from foms.areas.packing.service.packing_save import (
     NothingChanged,
     NotReadyToDepart,
     save_packing,
+    send_once,
 )
-from foms.areas.packing.service.packing_view import for_day, order_payload
+from foms.areas.packing.service.packing_view import for_day, order_payload, resent_payload
 from foms.core.auth import get_user_by_id
 from foms.core.db import get_db
 from foms.core.order_doc import RevisionError
@@ -79,17 +80,16 @@ def packing_save(order_id: int) -> Answer:
         expected_versions = _expected_versions(order_id)
     except ValueError:
         return _refuse("If-Match 형식이 올바르지 않습니다.", 400)
-    idempotency_key = (request.headers.get("Idempotency-Key") or "").strip() or None
+    once = send_once(order_id, wanted, (request.headers.get("Idempotency-Key") or "").strip() or None)
     db = get_db()
     try:
-        outcome, data = save_packing(db, order, user, wanted, expected_versions=expected_versions,
-                                     idempotency_key=idempotency_key)
+        outcome, data = save_packing(db, order, user, wanted, expected_versions=expected_versions, once=once)
         db.commit()
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌린 뒤 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
         return _failed(exc)
     if outcome.replayed:
-        data = order_payload(_doc(db.query(Order).filter(Order.id == order_id).first()), user)
+        data = resent_payload(_doc(db.query(Order).filter(Order.id == order_id).first()), user)
     answer = jsonify({"success": True, "data": {**for_day(order, data, _day()),
                                                 "mutation_receipt": outcome.read_receipt_id}})
     answer.headers.update(outcome.headers)

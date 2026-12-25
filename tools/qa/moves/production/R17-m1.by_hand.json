@@ -1,0 +1,18 @@
+{
+  "foms/services/production/materials_stats.py:stats": {
+    "why": "긴 함수를 주문 훑기, 기록 더하기, 숫자 칸, 기간 칸으로 나눴다. 읽는 자료와 계산은 같다.",
+    "test": "tests/domains/test_production_materials_stats.py::test_etc_kpi_and_model_rows"
+  },
+  "foms/services/production/materials_write.py:save_sheet": {
+    "why": "도면 찾기와 기록 갈아 끼우기를 함수로 뺐다. 지우고 넣는 차례와 남는 기록은 같다.",
+    "test": "tests/domains/test_production_materials.py::test_old_and_new_save_sheet_answer_and_store_the_same"
+  },
+  "foms/web/production/materials_page.py:erp_production_materials": {
+    "why": "언어를 묶는 함수에 요청 그릇을 넘기고 새 틀 파일을 그린다. 틀에 넘기는 값과 그린 글은 같다.",
+    "test": "tests/domains/test_production_materials_admin_page.py::test_old_and_new_screens_are_the_same"
+  },
+  "foms/web/production/materials_page.py:erp_production_materials_stats": {
+    "why": "언어를 묶는 함수에 요청 그릇을 넘기고 새 틀 파일을 그린다. 틀에 넘기는 값과 그린 글은 같다.",
+    "test": "tests/domains/test_production_materials_admin_page.py::test_old_and_new_screens_are_the_same"
+  }
+}

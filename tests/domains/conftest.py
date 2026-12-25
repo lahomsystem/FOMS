@@ -29,6 +29,22 @@ def _clear_as_tab_access_cache():
     as_tab_access.clear_cache()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_production_area(request, monkeypatch):
+    """생산 묶음 시험마다 새 코드의 막힘 저장을 비우고, 스위치 값은 막 읽은 것으로 둔다.
+
+    시험마다 DB 가 새로라 주문 번호가 겹친다. 스위치는 3초마다 다시 읽혀 쿼리 수를 세는 시험에 하나가 끼어들 수 있다.
+    """
+    if not request.node.path.name.startswith(("test_production_", "test_packing_", "test_remake_")):
+        return
+    from foms.areas.production_base.service import sync_blocks
+    from foms.platform import area_switch
+
+    sync_blocks._memo.forget_company()
+    monkeypatch.setattr(area_switch, "_remembered", area_switch._remembered)
+    area_switch.pretend({})
+
+
 def _write_json(path, payload):
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 

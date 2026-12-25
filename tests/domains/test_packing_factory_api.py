@@ -21,7 +21,7 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.shipment import packing_factory as pf
 from models import Order, OrderEvent
 from tests.support.packing_seed import (
-    URL, _FACTORY, _LIST, _WRONG, _check, _fresh, _keys, _order, _play, _sd, _user,
+    CASES, URL, _FACTORY, _LIST, _WRONG, _check, _fresh, _keys, _order, _play, _play_steps, _sd, _user,
 )
 
 # --------------------------------------------------------------------------- #
@@ -407,16 +407,52 @@ def test_auth_guard_lets_production_writers_through(client, app, extra, status):
 # --------------------------------------------------------------------------- #
 # 옛 코드와 새 코드(foms/areas/packing)가 같은 요청에 같은 답을 하고 같은 문서를 남기는지
 # --------------------------------------------------------------------------- #
+def _old_and_new(client, monkeypatch, play) -> list:
+    """같은 일을 옛 코드로 한 번, 새 코드로 한 번 한다."""
+    results = []
+    for get_view, save_view in ((old.api_shipment_packing_get, old.api_shipment_packing_save),
+                                (new.packing_get, new.packing_save)):
+        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_get", get_view)
+        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_save", save_view)
+        results.append(play())
+    return results
+
+
 @pytest.mark.parametrize("who", [{"role": "ADMIN", "team": "CS"}, {"team": "PRODUCTION", "parts": ["cut"]},
                                  {"team": "PRODUCTION", "parts": ["edge"], "factory": 2}, {"team": "SHIPMENT"}, {"team": "DRAWING"}])
 @pytest.mark.parametrize("f2,bodies", [((), _LIST + _WRONG), ((3, 4), _FACTORY + _WRONG)])
 def test_new_code_answers_and_stores_the_same(client, monkeypatch, who, f2, bodies):
     _user(client, **who)
-    sd, results = _sd(f2=f2, direct=1), []
-    for get_view, save_view in ((old.api_shipment_packing_get, old.api_shipment_packing_save),
-                                (new.packing_get, new.packing_save)):
-        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_get", get_view)
-        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_save", save_view)
-        results.append(_play(client, sd, bodies))
+    sd = _sd(f2=f2, direct=1)
+    results = _old_and_new(client, monkeypatch, lambda: _play(client, sd, bodies))
     assert results[0] == results[1]
     assert 500 not in [step[0] for step in results[0] if isinstance(step, list) and step]
+
+
+#: 이름마다 차례로 나와야 하는 답 번호.
+_STATUS = {"버전 어긋남": [200, 409, 400, 200], "같은 열쇠": [200, 200, 409, 400, 200], "두 공장 같은 열쇠": [200, 200, 409, 200, 409],
+           "글자 문서": [200, 200, 400, 200], "두 공장 글자 문서": [400, 200], "사전이 아닌 줄": [500, 500, 500], "깨진 글자": [500]}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_new_code_keeps_versions_receipts_and_records_the_same(client, monkeypatch, case):
+    _user(client, team="CONSTRUCTION")
+    f2, steps = CASES[case]
+    sd = _sd(f2=f2)
+    was, now = _old_and_new(client, monkeypatch, lambda: _play_steps(client, sd, steps))
+    assert [answer[0] for answer, _left in was] == _STATUS[case]
+    for number, (before, after) in enumerate(zip(was, now, strict=True)):
+        assert after == before, number
+
+
+def test_new_code_refuses_the_same_without_login_or_order(client, monkeypatch):
+    def ask() -> list:
+        answers = [client.get(URL.format(987654)), client.post(URL.format(987654), json={"departed": True}),
+                   client.post(URL.format(987654), json={})]
+        return [[answer.status_code, answer.get_json()] for answer in answers]
+
+    was, now = _old_and_new(client, monkeypatch, ask)
+    assert now == was and [status for status, _body in was][:2] == [401, 401]
+    _user(client, team="CONSTRUCTION")
+    was, now = _old_and_new(client, monkeypatch, ask)
+    assert now == was and [status for status, _body in was] == [404, 404, 400]

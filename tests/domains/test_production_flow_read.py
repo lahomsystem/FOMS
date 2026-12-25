@@ -31,6 +31,7 @@ from models import Order, ProductionPartMark, ProductionRun, User
 from tests.domains.test_production_home_query_count import _count_queries_and_marks
 from tests.support import production_words_home as home_words
 from tests.support.production_factory_seed import PC, TABLET, mixed_order, set_cookies
+from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import Person, login, make_user, mark
 
@@ -235,7 +236,7 @@ def test_part_board_cap_counts_after_dropping(client, cohort, monkeypatch):
     kim = make_user("김재단", part="cut")
     order = _order("정하늘", 4)
     _take(client, kim, order, 0)
-    monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
+    swap(monkeypatch, "PART_BOARD_CARD_CAP", 2)
     pane = _ctx(client, kim, PARTS)["part_board"]["panes"][_tomorrow()]
     assert len(pane["cards"]) == 2 and pane["hidden"] == 1 and pane["counts"]["all"] == 3  # 200장 캡은 뺀 뒤 기준
 
@@ -308,7 +309,7 @@ def test_my_steps_cap_200_reports_hidden(client, cohort, monkeypatch):
     order = _order("정하늘", 3)
     for j in range(3):
         _take(client, kim, order, j)
-    monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
+    swap(monkeypatch, "PART_BOARD_CARD_CAP", 2)
     page = _ctx(client, kim, HOME + "?tab=mine")
     steps = page["my_steps"]
     assert len(_cards(steps)) == 2 and steps["hidden"] == 1
@@ -365,7 +366,7 @@ def test_crew_people_groups_co_working_in_both_and_none_counts(client, cohort):
 
 def test_crew_none_cap_and_readonly_same_material(client, cohort, monkeypatch):
     order, _lead = _crew_seed(client)
-    monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
+    swap(monkeypatch, "PART_BOARD_CARD_CAP", 2)
     ro = _ctx(client, make_user("상담", team="CS"), HOME + "?tab=crew&part=inspect")
     none = ro["crew"]["none"]
     assert len(none["cards"]) == 2 and none["hidden"] == 2 and none["counts"]["inspect"] == 4

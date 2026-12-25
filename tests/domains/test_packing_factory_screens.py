@@ -20,6 +20,7 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
+from foms.areas.packing.service.packing_entry import packing_prod_entry as new_entry
 from foms.services.construction.tablet_first import _packing_fields
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
@@ -29,6 +30,7 @@ from foms.services.shipment.packing_access import (
     packing_factories,
     single_factory_can_check,
 )
+from foms.services.shipment.packing_entry import packing_prod_entry as old_entry
 from models import Order, OrderScheduleDate, User
 from tests.support.asset_urls import css_bundle
 from tests.support.packing_paths import PATHS as PACKING
@@ -290,6 +292,35 @@ def test_production_sheet_entry(app, who, mixed, expect):
     assert 'class="foms-prod-page__btn foms-pk-prod"' in html and "data-foms-packing-sheet" in html
     assert ("data-foms-pf-trigger" in html) is (expect == "pf") and ("data-foms-packing-trigger" in html) is (expect == "old")
     assert html.count(PACKING.get("factory_script") + "?v=") == 1 and html.count(PACKING.get("list_script")) == 1
+
+
+_ROWS = [{"key": "a", "checked": True}, {"key": "b"}, "글자"]
+
+
+@pytest.mark.parametrize("who", [
+    {"role": "STAFF", "team": "PRODUCTION", "production_lead": True, "production_factory": 2},
+    {"role": "STAFF", "team": "PRODUCTION", "production_parts": ["cut"], "production_part": "cut"},
+    {"role": "STAFF", "team": "PRODUCTION"}, {"role": "ADMIN", "team": "CS"}, None])
+def test_old_and_new_production_entry_answer_the_same(app, who):
+    """[패킹] 단추에 쓸 값. 옛 함수는 요청에서, 새 함수는 받은 값에서 사람을 읽는다."""
+    ids = [_order(f"pe{next(_seq)}", f2=mixed) for mixed in (False, False, True, True, True)]
+    docs = [db_session.get(Order, oid) for oid in ids]
+    docs[1].structured_data = {**docs[1].structured_data, "shipment": {"packing": {"items": _ROWS, "departed_at": "2031-03-01"}}}
+    docs[3].structured_data = {**docs[3].structured_data, "shipment": {"packing": {
+        "layout": "factory", "items": [{"key": "hardware:2", "factory": 2, "kind": "hardware", "label": "철물 · 기타", "checked": True}]}}}
+    docs[4].structured_data = "글자"
+    user = User(username=f"pfe-{next(_seq)}", password="x", is_active=True, name="가짜생산", **who) if who else None
+    if user:
+        db_session.add(user)
+    db_session.commit()
+    with app.test_request_context("/erp/production/sheet/1"):
+        g.current_user = user
+        held = db_session.query(Order).filter(Order.id.in_(ids)).all()  # 두 함수 모두 이미 읽은 주문만 본다
+        asked = [*ids, str(ids[0]), 987654, None, "글자"]
+        was = [old_entry(oid) for oid in asked]
+        assert [new_entry(oid, user) for oid in asked] == was and len(held) == len(ids)
+    can_check = bool(who) and (who["role"] == "ADMIN" or len(who) > 2)
+    assert any(was) is can_check
 
 
 # --------------------------------------------------------------------------- #

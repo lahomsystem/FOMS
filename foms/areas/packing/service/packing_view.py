@@ -33,6 +33,12 @@ def order_payload(sd: dict[str, Any], user: Any) -> dict[str, Any]:
     }
 
 
+def resent_payload(sd: dict[str, Any], user: Any) -> dict[str, Any]:
+    """같은 열쇠로 다시 온 저장에 줄 자료. 한 번 저장한 요청이라 그 뒤 패킹이 지워졌어도 저장한 것으로 알린다."""
+    data = order_payload(sd, user)
+    return data if data.get("layout") == LAYOUT_FACTORY else {**data, "persisted": True}
+
+
 def for_day(order: Any, data: dict[str, Any], day: str) -> dict[str, Any]:
     """날짜를 주면 그날 시공하는 품목의 줄과 숫자만 남긴다. 공장 꼴은 도면 장마다 한 줄이라 줄이지 않는다."""
     rows = data.get("items")

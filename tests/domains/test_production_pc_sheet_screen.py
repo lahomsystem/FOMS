@@ -15,6 +15,7 @@ from pathlib import Path
 
 from tests.domains.test_production_pc_sheet import TABLET, _login, _order, _seed_five, cohort  # noqa: F401
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME
 from tests.support.production_open_sheet import press_edit
 from tests.support.production_orders import worker
@@ -50,7 +51,6 @@ def test_도면_카드_읽기를_못_하는_사람은_PC_공정_칸이_글만(cl
 
     음성 대조: 같은 화면 · 같은 계정에서 플래그만 참이면 칸 셋이 창을 연다(엣지는 보기만 — 2026-12-10).
     """
-    import foms.services.production.pc_view as pc_view
     from foms.services.production.part_access import VIEW_NONE
 
     order = fresh(_seed_five().id)
@@ -58,7 +58,7 @@ def test_도면_카드_읽기를_못_하는_사람은_PC_공정_칸이_글만(cl
     _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
     on = client.get(url).get_data(as_text=True)
     assert on.count('data-foms-pc-sheet="') >= 3 and "data-foms-pc-sheet-box" in on
-    monkeypatch.setattr(pc_view, "part_view_mode", lambda user: VIEW_NONE)
+    swap(monkeypatch, "pc_part_view_mode", lambda user: VIEW_NONE)
     off = client.get(url).get_data(as_text=True)
     assert 'data-foms-pc-sheet="' not in off and "data-foms-pc-sheet-box" not in off
     assert 'aria-label="공정"' in off  # 칸 글은 그대로

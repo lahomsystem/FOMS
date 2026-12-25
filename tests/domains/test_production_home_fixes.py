@@ -11,7 +11,6 @@ from pathlib import Path
 
 from foms.api.production.orders import _PRODUCTION_STEP_DEFS
 from foms.services.datetime_kst import get_today_kst
-from foms.services import production_home_read_model
 from foms.services import production_home_days as production_home_days_module
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import (
@@ -23,6 +22,7 @@ from tests.support import production_words_complete as complete_words
 from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_find import day_button, pane_of
+from tests.support.production_floor_paths import swap
 from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
 from tests.support.production_open_home import HOME, open_home
 from tests.support.production_orders import PlainOrder, lead, plain_order
@@ -158,7 +158,7 @@ def test_다시_받기_주소는_직접_고른_날만_붙인다(client) -> None:
 
 def test_지난_시공일_장은_안_읽은_수가_있으면_없어요를_숨기고_단추에_같이(client, monkeypatch) -> None:
     boss = lead()
-    monkeypatch.setattr(production_home_read_model, "PRODUCTION_KANBAN_MAX_ROWS", 1)
+    swap(monkeypatch, "PRODUCTION_KANBAN_MAX_ROWS", 1)
     plain_order(0, day=0, started=False, name="오늘대기")
     plain_order(0, day=-20, started=False, name="옛주문하나")
     plain_order(0, day=-30, started=False, name="옛주문둘")

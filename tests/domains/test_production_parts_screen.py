@@ -441,7 +441,7 @@ def test_replaced_drawing_line_and_cap_notice(client, cohort, monkeypatch):
     block = _parts_block(_first_pane(open_home(client, me)))
     assert block.count('class="pp-replaced"') == 1 and work_words.old_done(PART_CUT, "김재단") in block
     assert 'data-pp-count="unseen">3<' in block  # 새 판은 안 봄부터
-    monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
+    swap(monkeypatch, "PART_BOARD_CARD_CAP", 2)
     block = _parts_block(_first_pane(open_home(client, None)))
     assert block.count("data-pp-card ") == 2 and "1장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요." in block
     assert 'data-pp-count="left">3<' in block  # 숫자는 캡과 무관하게 모두 센다

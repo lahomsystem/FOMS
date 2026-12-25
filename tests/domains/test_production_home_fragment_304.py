@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import datetime
+import difflib
 import re
 import time
 
@@ -15,11 +16,11 @@ import pytest
 from db import db_session
 from models import Order
 from tests.domains.test_production_parts_screen import _seed_day
-from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_factory_seed import PC, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_floor_paths import swap
-from tests.support.production_open_home import HOME, cohort  # noqa: F401 — 픽스처
-from tests.support.production_orders import worker
-from tests.support.production_part_claim_seed import login
+from tests.support.production_open_home import HOME, PHONE, cohort  # noqa: F401 — 픽스처
+from tests.support.production_orders import lead, user_of, worker
+from tests.support.production_part_claim_seed import login, make_order
 
 
 # --------------------------------------------------------------------------- #
@@ -110,23 +111,30 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
 # --------------------------------------------------------------------------- #
 _AREAS = "production_floor,production_steps,production_marks,production_materials,packing,remake"
 #: 여는 때마다 달라지는 값(만든 시각 · 토큰 · 걸린 시간). 견주기 전에 가린다.
-_MOVING = re.compile(r'(data-foms-prod-edit-now|nonce|name="csrf_token" value|name="csrf-token" content)="[^"]*"')
-_HEADERS = ("Content-Type", "Cache-Control", "Location", "ETag", "Vary", "X-FOMS-ERP-FRAGMENT", "X-Foms-Production-Day", "X-Foms-Production-Panel")
+_MOVING = re.compile(r'(data-foms-prod-edit-now|data-pp-since|nonce|name="csrf_token" value|name="csrf-token" content)="[^"]*"')
+_HEADERS = ("Content-Type", "Cache-Control", "Location", "ETag", "Vary", "X-FOMS-ERP-FRAGMENT", "X-FOMS-HOME-DAY", "X-FOMS-HOME-PANEL")
+#: 두 번 여는 사이에 달라질 수 없는 사람들. 이름은 시험이 지은 것이다.
 _PEOPLE = {
     "cutter": lambda: worker("cut", name="김재단"),
     "both": lambda: worker("cut", name="이둘다", parts=("cut", "assemble")),
-    "lead": lambda: worker(None, name="반장", lead=True),
-    "english": lambda: worker("assemble", name="Worker", lang="en"),
+    "lead": lambda: lead(name="박반장"),
+    "english": lambda: _in_english(worker("assemble", name="Worker")),
     "second": lambda: factory_user("둘째", factory=2, part="cut"),
     "viewer": lambda: worker(None, name="상담", team="CS"),
     "admin": lambda: worker(None, name="관리자", role="ADMIN"),
 }
 
 
+def _in_english(person):
+    user_of(person).production_lang = "en"
+    db_session.commit()
+    return person
+
+
 def _asks(ids: list[int]) -> list[str]:
     """첫 화면을 여는 주소 — 탭마다, 날마다, 조각마다, 그리고 틀린 값."""
     parts = [f"tab=parts&part={part}{more}" for part in ("cut", "assemble", "inspect") for more in ("", "&day=none", "&factory=2")]
-    panels = [f"tab=steps&view=panel&step={step}{more}" for step in ("cut", "edge", "assembly", "inspect", "wrong") for more in ("", "&done=all")]
+    panels = [f"tab=steps&view=panel&step={step}{more}" for step in ("cut", "edge", "assemble", "inspect", "wrong") for more in ("", "&done=all")]
     days = [f"tab={tab}&view=day&day={day}" for tab in ("date", "parts") for day in ("none", "past", "2026-01-02", "wrong")]
     tabs = [f"tab={tab}" for tab in ("date", "steps", "changes", "all", "parts", "mine", "crew", "defects", "wrong")]
     picked = [f"tab={tab}&order={order}" for tab in ("date", "steps", "parts") for order in (ids[0], ids[-1], 99999999, "x")]
@@ -140,8 +148,8 @@ def _answers(client, url: str) -> tuple:
 
 def _seed_every_kind() -> list[int]:
     me, park = worker("cut", name="박재단"), worker("assemble", name="최조립")
-    ids = list(_seed_day(me, park))
-    ids += [mixed_order().id, make_order(2, steps_done=("cut",)).id, make_order(1, steps_done=("cut", "edge", "assembly")).id]
+    ids = [seed.id if hasattr(seed, "id") else seed for seed in _seed_day(me, park).values()]
+    ids += [mixed_order().id, make_order(2, steps_done=("cut",)).id, make_order(1, steps_done=("cut", "edge", "assemble")).id]
     return ids
 
 
@@ -161,6 +169,7 @@ def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):
         old = _answers(client, url)
         monkeypatch.setenv("FOMS_NEW_AREAS", _AREAS)
         new = _answers(client, url)
-        assert new == old, url
+        gap = [line for line in difflib.unified_diff(old[2].splitlines(), new[2].splitlines(), "old", "new", n=0, lineterm="")]
+        assert new[:2] == old[:2] and not gap, "\n".join([url, str(old[:2]), str(new[:2]), *gap[:20]])
         seen.add(old[0])
     assert 200 in seen, "모두 막히면 견준 것이 없다"

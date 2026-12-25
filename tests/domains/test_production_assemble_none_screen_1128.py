@@ -22,6 +22,7 @@ from tests.support import production_css as css
 from tests.support import production_words_work as work_words
 from tests.support.node_check_runners import run_node_check
 from tests.support.production_factory_seed import HOME_NONE, factory_user, mixed_order
+from tests.support.production_floor_paths import current
 from tests.support.production_page_scripts import production_scripts
 from tests.support.production_part_claim_seed import BULK, HISTORY, ONE, login, make_order, make_user, mark
 from tests.support.production_record_log import log_lines
@@ -193,7 +194,7 @@ def _sync_other_factory(client, tmp_path, part: str, names: tuple[str, str]) -> 
 
 def _walk_with_new_words(client, tmp_path, monkeypatch, part: str, names: tuple[str, ...]) -> None:
     """설정 글을 바꿔 넣고 판을 눌러 본다 — 누르기 · 진 경합 · 받아 오기."""
-    monkeypatch.setitem(BASIC_WORDS, part, {**BASIC_WORDS[part], **NEW_WORDS[part]})
+    monkeypatch.setitem(current("BASIC_WORDS"), part, {**BASIC_WORDS[part], **NEW_WORDS[part]})
     _press_with_new_words(client, tmp_path, part, names[0:2])  # 판의 장 수를 세니 주문이 하나뿐인 처음에
     _lose_the_race(client, tmp_path, part, names[2:4])
     _sync_other_factory(client, tmp_path, part, names[4:6])
@@ -225,7 +226,7 @@ def test_js_cut_words_come_from_the_same_setting_too(client, cohort, tmp_path, m
 
 
 def test_assemble_history_line_and_script_tags_and_long_word_wraps(client, cohort, monkeypatch):  # noqa: F811
-    monkeypatch.setitem(BASIC_WORDS, "assemble", {**BASIC_WORDS["assemble"], **NEW_WORDS["assemble"]})
+    monkeypatch.setitem(current("BASIC_WORDS"), "assemble", {**BASIC_WORDS["assemble"], **NEW_WORDS["assemble"]})
     word = NEW_WORDS["assemble"]["full"]
     order = make_order(1)
     me = make_user("최조립", part="assemble")

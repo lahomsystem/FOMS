@@ -7,6 +7,10 @@
 """
 from __future__ import annotations
 
+import pytest
+
+from db import db_session
+from models import User
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture 는 이름으로 불려 온다
     _login,
     _person,
@@ -14,6 +18,7 @@ from tests.domains.test_production_materials import (  # noqa: F401 — fixture 
     switch_on,
 )
 from tests.support.production_materials_paths import PATHS
+from tests.support.production_materials_seed import screens_of_both
 
 PAGE = "/erp/production/materials"
 EDIT_MARKS = ('id="fpmNfAdd"', "새 자재 넣기")
@@ -67,3 +72,29 @@ def test_page_has_no_inline_style_or_script(client, switch_on):
     body = _html(client.get(PAGE))
     main = body[body.index('data-fpm-admin'):body.index('id="fpmToast"')]  # 공용 머리 · 꼬리 글은 빼고 이 화면 몫만
     assert " style=" not in main and "<script>" not in main and "onclick=" not in main
+
+
+@pytest.mark.parametrize("url", [PAGE, f"{PAGE}/stats"])
+def test_old_and_new_screens_are_the_same(client, switch_on, monkeypatch, url):
+    """사람 · 언어마다 두 코드의 답 번호, 틀에 넘긴 값, 그린 글이 같다."""
+    monkeypatch.setenv("FOMS_PRODUCTION_LANG", "on")
+    people = [_person("김재단"), _person("관리자", role="ADMIN", team="CS"), _person("한검수", team="CS"), _person("협력", partner=True)]
+    english = _person("박영어")
+    db_session.get(User, english.id).production_lang = "en"
+    db_session.commit()
+    shown = {}
+    for person in [*people, english]:
+        _login(client, person)
+        old, new = screens_of_both(client, monkeypatch, url)
+        assert new == old, person.name
+        shown[person.name] = old
+    assert [shown[name][0] for name in ("김재단", "관리자", "한검수", "박영어")] == [200] * 4 and shown["협력"][0] in (302, 403)
+    assert len(shown["김재단"][2]) == 1 and shown["김재단"][3] != shown["박영어"][3]
+    with client.session_transaction() as sess:
+        sess.clear()
+    old, new = screens_of_both(client, monkeypatch, url)
+    assert new == old and old[0] in (302, 401)
+    monkeypatch.delenv("FOMS_PRODUCTION_MATERIALS", raising=False)
+    _login(client, people[0])
+    old, new = screens_of_both(client, monkeypatch, url)
+    assert new == old and old[0] == 404

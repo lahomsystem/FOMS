@@ -7,10 +7,12 @@ from copy import deepcopy
 from dataclasses import dataclass
 from itertools import count
 
+from flask import template_rendered
 from sqlalchemy import inspect as sa_inspect
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.areas.production_materials.routes.materials_page import NEW_VIEWS
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import fix_ident
 from models import (
@@ -23,6 +25,7 @@ from models import (
     SecurityLog,
     User,
 )
+from foms.web.production import materials_page as old_page
 from tests.support.production_materials_paths import PATHS
 
 
@@ -152,3 +155,30 @@ def _run_save(module, person: Person, order_id: int, ident, lines, none) -> tupl
     for line in (line for sheet in result["sheets"] for line in sheet["lines"]):
         line.pop("id")  # 줄 번호는 같은 표에 차례로 매겨져 두 주문이 다르다
     return "저장", result, answer["changed"]
+
+
+_ASSETS = re.compile(r'<(?:link|script) [^>]*(?:production-materials|/production/materials-)[^>]*>(?:</script>)?')
+
+
+def _screen(client, url: str) -> list:
+    """화면 하나의 답: 번호, 옮겨 갈 주소, 틀에 넘긴 값, 그린 글. 두 코드가 다른 파일을 싣는 줄은 뺀다."""
+    given = []
+
+    def note(_app, template, context, **_more) -> None:
+        if template.name.startswith(("production/materials", "production_materials/")):
+            given.append({name: context.get(name) for name in ("can_edit", "categories", "units", "presets")})
+
+    with template_rendered.connected_to(note, client.application):
+        answer = client.get(url)
+    lines = (line.strip() for line in _ASSETS.sub("", answer.get_data(as_text=True)).splitlines())
+    return [answer.status_code, answer.headers.get("Location"), given, [line for line in lines if line]]
+
+
+def screens_of_both(client, monkeypatch, url: str) -> tuple[list, list]:
+    """같은 화면을 옛 코드와 새 코드로 연다."""
+    shown = []
+    for views in ({name: getattr(old_page, view.__name__) for name, view in NEW_VIEWS.items()}, NEW_VIEWS):
+        for name, view in views.items():
+            monkeypatch.setitem(client.application.view_functions, name, view)
+        shown.append(_screen(client, url))
+    return shown[0], shown[1]

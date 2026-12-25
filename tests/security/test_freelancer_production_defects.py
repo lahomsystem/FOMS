@@ -24,6 +24,7 @@ from foms.services.production import defect_board_read
 from models import Order, OrderAttachment, ProductionDefect
 from tests.security.test_freelancer_production_home import _WRITE_MARKERS, _get, world  # noqa: F401 — fixture
 from tests.support.freelancer_production_home_seed import DEVICES, HOME, SHELL, client_for, leaks, tomorrow
+from tests.support.production_floor_paths import swap
 
 _DEFECTS = f"{HOME}?tab=defects"
 _NUMBER = '불량 <small class="is-hot">{}</small>'
@@ -89,7 +90,7 @@ def test_defects_tab_is_own_only(world, app, monkeypatch):
         staff = _get(app, world.staff, _DEFECTS, device)
         assert [o.customer for o in [world.b_order, world.staff_order, *world.other_tombs] if o.customer not in staff] == []
     assert _NUMBER.format(2) in _get(app, world.fl_a, f"{HOME}?tab=all", "tablet")  # 다른 탭 숫자도 같은 범위
-    monkeypatch.setattr(defect_board_read, "production_home_mine_only", lambda user: False)
+    swap(monkeypatch, "mine_only_defects", lambda user: False)
     assert leaks(_get(app, world.fl_a, _DEFECTS, "tablet"), world.foreign) != []  # 거르기를 끄면 샌다(빈 검사가 아니다)
     monkeypatch.setenv("FOMS_PRODUCTION_DEFECT_BOARD", "off")
     assert "data-foms-defect" not in _get(app, world.fl_a, _DEFECTS, "tablet")

@@ -1,0 +1,74 @@
+{
+  "foms/api/shipment/packing.py:logger": {
+    "why": "로그를 남기는 자리다. 주소 파일 routes/api.py 에 같은 이름으로 두었고, 로그에 찍히는 파일 이름만 새 파일이 된다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
+  },
+  "foms/api/shipment/packing.py:PACKING_WRITE_POLICY_ID": {
+    "why": "저장하는 파일 service/packing_save.py 로 옮겼고 값은 같다. 영수증 줄과 되풀이 요청을 가르는 값에 그대로 들어간다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
+  },
+  "foms/api/shipment/packing.py:_PackingGateError": {
+    "why": "service/packing_save.py 의 NotReadyToDepart 다. 이름만 바꿨고 답은 같은 글과 400 이다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:_PackingNoChange": {
+    "why": "service/packing_save.py 의 NothingChanged 다. 이름만 바꿨고, 아무것도 쓰지 않은 채 지금 자료로 답한다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
+  },
+  "foms/api/shipment/packing.py:_ALLOWED_ISSUES": {
+    "why": "service/packing_request.py 의 ALLOWED_ISSUES 다. 값은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:_mutation_hashes": {
+    "why": "service/packing_save.py 의 send_once 다. 계산은 같고, 되풀이 열쇠까지 한 묶음으로 돌려준다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
+  },
+  "foms/api/shipment/packing.py:api_shipment_packing_save": {
+    "why": "긴 함수를 나눴다. 주소와 답은 routes/api.py 의 packing_save, 본문 읽기는 service/packing_request.py, 쓰기는 service/packing_save.py 가 맡는다. 거절 차례와 글, 번호, 남는 기록은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
+  },
+  "foms/api/shipment/packing.py:_can_edit_packing": {
+    "why": "queries/packing_access.py 의 can_view_packing 을 바로 부른다. 판단은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:_packing_edit_required": {
+    "why": "쓰는 곳이 읽기 주소 하나뿐이라 routes/api.py 의 packing_get 안에 풀어 썼다. 401 과 403 의 글은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_refuses_the_same_without_login_or_order"
+  },
+  "foms/api/shipment/packing.py:_load_packing_items": {
+    "why": "service/packing_view.py 의 order_payload 안에 들어갔다. 저장한 줄이 없으면 품목에서 만드는 것도 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:_packing_payload": {
+    "why": "service/packing_view.py 의 order_payload 와 _counts 로 나눴다. 답의 칸과 값은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:_for_day": {
+    "why": "service/packing_view.py 의 for_day 다. 날짜를 주소에서 읽는 일만 routes/api.py 의 _day 로 뺐다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:api_shipment_packing_get": {
+    "why": "routes/api.py 의 packing_get 이다. 로그인과 권한 확인을 함수 안에서 한다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_refuses_the_same_without_login_or_order"
+  },
+  "foms/api/shipment/packing.py:_read_payload": {
+    "why": "service/packing_view.py 의 order_payload 다. 사람을 세션에서 다시 읽지 않고 부르는 쪽에서 받는다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/shipment/packing.py:_DAY": {
+    "why": "날짜 꼴을 보는 식이다. service/packing_view.py 로 옮겼고 값은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/services/shipment/packing_factory.py:_record": {
+    "why": "상차와 출발을 따로 적는 _record_loaded 와 _record_departed 로 나눴다. 남는 칸과 시각은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/services/shipment/packing_factory.py:apply_factory_write": {
+    "why": "줄 쓰기, 줄 더하기, 상차, 출발을 함수로 나눴다. 하는 차례와 거절, 돌려주는 값은 같다.",
+    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/services/shipment/packing_entry.py:packing_prod_entry": {
+    "why": "사람을 요청에서 꺼내지 않고 부르는 쪽에서 받는다. 나머지 줄은 같다.",
+    "test": "tests/domains/test_packing_factory_screens.py::test_old_and_new_production_entry_answer_the_same"
+  }
+}
