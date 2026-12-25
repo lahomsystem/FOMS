@@ -1,0 +1,158 @@
+"""자료 계획의 '다른 이름' · '규칙 → 제품 잇기' · '꼭 같이 · 같이 못 함' 칸."""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Mapping
+
+from foms.areas.knowledge.service.items.constants import KEY_RE, OPPOSED_KINDS, OP_UPDATE, SITUATION_GROUP_HEAD
+from foms.areas.knowledge.service.items.store import current_object
+from foms.areas.knowledge.service.plan.plan_links import (
+    HOLD_KEYS,
+    Link,
+    Run,
+    decisions_in,
+    end_type,
+    file_one,
+    held,
+    missing_end,
+    open_changes,
+    reason,
+)
+from foms.areas.knowledge.service.propose.proposals import IMPORT_PROPOSER, propose_update
+from foms.services.cs_agent.masking import leak_counts
+
+__all__ = ["LINK_KINDS", "MAX_ALIAS", "MAX_ALIASES", "SITUATION_LINKS", "TO_TYPES", "file_labels", "file_rule_links",
+           "group_parents", "situation_ends"]
+
+LINK_KINDS: tuple[str, ...] = ("applies_to", "requires", "excludes", "at_step", "answers", "broader",
+                                "refines")
+
+#: 상황이 외톨이가 아니게 하는 연결(설계서 6절 내용 기준 — 상황마다 ``applies_to`` 또는 ``at_step`` 1 이상).
+SITUATION_LINKS: tuple[str, ...] = ("applies_to", "at_step")
+
+#: 종류마다 까닭에 붙는 사장님 결정 번호(꼭 같이 · 같이 못 함 D203 · 공정 단계 잇기 D117).
+_KIND_DECISIONS: dict[str, str] = {"requires": "D203", "excludes": "D203", "at_step": "D117"}
+MAX_ALIAS, MAX_ALIASES = 40, 12
+
+
+def _words(value: Any) -> list[str]:
+    """다른 이름 목록 — 한 줄 · 상한 · 가림 검사 0 · 겹침 빼고(처음 나온 순서)."""
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for word in value:
+        text = " ".join(word.split()) if isinstance(word, str) else ""
+        if text and len(text) <= MAX_ALIAS and not any(leak_counts(text).values()) and text not in out:
+            out.append(text)
+    return out
+
+
+def file_labels(run: Run, rows: Iterable[Any]) -> None:
+    """``labels[]`` — 항목마다 다른 이름 더하기 고침 하나."""
+    for row in rows:
+        if not isinstance(row, Mapping) or held(run, row):
+            continue
+        key, words = str(row.get("key") or ""), _words(row.get("aliases"))
+        if not KEY_RE.fullmatch(key) or not words:
+            run.skipped["shape"] += 1
+            continue
+        cur = current_object(run.session, key)
+        if cur is None:
+            missing_end(run, key)
+            continue
+        payload = dict(cur.payload or {})
+        old = [w for w in payload.get("aliases") or [] if isinstance(w, str)]
+        taken = {cur.name, payload.get("pref_label"), *old}
+        add = [w for w in words if w not in taken]
+        if not add:
+            run.skipped["same"] += 1
+            continue
+        after = {"payload": {**payload, "aliases": [*old, *add][:MAX_ALIASES]}}
+        if any((c.fields or {}).get("payload", {}).get("after") == after["payload"]
+               for c in open_changes(run.session, OP_UPDATE, key)):
+            run.skipped["open_proposal"] += 1
+            continue
+        file_one(run, "update:labels", lambda: propose_update(
+            run.session, key=key, base_version=cur.version, after=after,
+            reason=reason("손님이 부르는 다른 이름을 붙여요", decisions_in(row.get("why"))), proposer=IMPORT_PROPOSER,
+            evidence=[run.ref(f"labels/{key}")], now=run.now, known=run.known))
+
+
+def _row_ends(row: Mapping[str, Any]) -> tuple[str, str, str]:
+    """링크 줄 → (종류, 시작 키, 끝 키)."""
+    return str(row.get("kind") or "applies_to"), str(row.get("from") or ""), str(row.get("to") or "")
+
+
+def _clashing_pairs(rows: list[Any]) -> set[frozenset[str]]:
+    """같은 계획 안에서 맞서는 종류(필요 ↔ 제외)가 함께 걸린 두 항목(방향 없음)."""
+    kinds: dict[frozenset[str], set[str]] = {}
+    for row in rows:
+        if isinstance(row, Mapping):
+            kind, from_key, to_key = _row_ends(row)
+            if kind in OPPOSED_KINDS:
+                kinds.setdefault(frozenset((from_key, to_key)), set()).add(kind)
+    return {pair for pair, found in kinds.items() if len(found) > 1}
+
+
+def _group_blocked(run: Run, kind: str, from_key: str, to_key: str) -> bool:
+    """묶음 상황 규칙(모듈 설명) 위반인가 — 묶음에서 나가는 줄 · 묶음으로 오는 ``broader`` 밖의 줄 · 묶음이 아닌 곳으로 가는
+    ``broader`` · 상황이 아닌 시작의 ``broader``. 시작 유형을 아직 모르면(없는 항목) 막지 않는다(없음은 다른 길이 센다)."""
+    if from_key.startswith(SITUATION_GROUP_HEAD):
+        return True
+    if to_key.startswith(SITUATION_GROUP_HEAD):
+        return kind != "broader" or end_type(run, from_key) not in (None, "situation")
+    return kind == "broader"
+
+
+def group_parents(rows: Iterable[Any]) -> dict[str, frozenset[str]]:
+    """``links[]`` 의 ``broader`` 줄 가운데 묶음 상황으로 가는 것 → ``{시작 키: {묶음 키 …}}``(보류 · 꼴 틀린 줄 · 묶음 시작은 뺀다).
+    그 묶음이 있는지는 부른 쪽이 본다."""
+    found: dict[str, set[str]] = {}
+    for row in rows:
+        if isinstance(row, Mapping) and not any(row.get(name) for name in HOLD_KEYS):
+            kind, from_key, to_key = _row_ends(row)
+            if (kind == "broader" and KEY_RE.fullmatch(from_key) and KEY_RE.fullmatch(to_key)
+                    and to_key.startswith(SITUATION_GROUP_HEAD) and not from_key.startswith(SITUATION_GROUP_HEAD)):
+                found.setdefault(from_key, set()).add(to_key)
+    return {key: frozenset(ends) for key, ends in found.items()}
+
+
+def file_rule_links(run: Run, rows: Iterable[Any]) -> None:
+    """``links[]`` — 규칙 → 제품 ``applies_to`` · 꼭 같이 · 같이 못 함을 링크 목록에 모은다(넣기는 :func:`.plan_links.file_link`)."""
+    rows = list(rows)
+    clashing = _clashing_pairs(rows)
+    for row in rows:
+        if not isinstance(row, Mapping) or held(run, row):
+            continue
+        kind, from_key, to_key = _row_ends(row)
+        if kind not in LINK_KINDS:
+            run.skipped["not_allowed"] += 1
+            continue
+        if not KEY_RE.fullmatch(from_key) or not KEY_RE.fullmatch(to_key):
+            run.skipped["shape"] += 1
+            continue
+        if kind in OPPOSED_KINDS and frozenset((from_key, to_key)) in clashing:
+            run.skipped["opposed_in_plan"] += 1
+            continue
+        if _group_blocked(run, kind, from_key, to_key):
+            run.skipped["not_allowed"] += 1
+            continue
+        source = current_object(run.session, from_key)
+        if source is None:
+            missing_end(run, from_key)
+            continue
+        decisions = decisions_in(row.get("why"), _KIND_DECISIONS.get(kind, ""))
+        run.links.append(Link(kind, from_key, source.item_type, to_key, end_type(run, to_key),
+                              ref_id=f"links/{from_key}>{to_key}", decisions=decisions))
+
+
+def situation_ends(rows: Iterable[Any]) -> frozenset[str]:
+    """``links[]`` 가운데 상황을 외톨이가 아니게 하는 연결(:data:`SITUATION_LINKS`)의 시작 키 — 보류 · 꼴 틀린 줄은 뺀다(세지
+    않는다 — :func:`file_rule_links` 가 센다)."""
+    ends: set[str] = set()
+    for row in rows:
+        if isinstance(row, Mapping) and not any(row.get(name) for name in HOLD_KEYS):
+            kind, from_key, to_key = _row_ends(row)
+            if kind in SITUATION_LINKS and KEY_RE.fullmatch(from_key) and KEY_RE.fullmatch(to_key):
+                ends.add(from_key)
+    return frozenset(ends)
