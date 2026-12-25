@@ -36,8 +36,7 @@ function handleShortcut(event: KeyboardEvent): void {
     event.preventDefault();
     loadMap();
   } else if (event.key === 'Escape') {
-    const detail = document.getElementById('order-detail-panel');
-    if (detail && detail.style.display !== 'none') closeOrderDetail();
+    if (part('order-detail-panel').style.display === 'block') closeOrderDetail();
     else closeMap();
   }
 }

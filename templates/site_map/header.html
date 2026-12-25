@@ -1,0 +1,95 @@
+{# 지도 위쪽의 제목과 거르기 칸. #}
+<div class="header-bar">
+    <div class="header-content">
+        <h1 class="header-title">
+            <i class="fas fa-map-marked-alt"></i> 주문 위치 지도
+        </h1>
+
+        <div class="header-controls">
+            <div class="filters-row">
+                <div class="filter-group" id="date-filter-group">
+                    <label class="filter-label">날짜:</label>
+                    <input type="date" id="date-filter" class="form-select-sm">
+                </div>
+
+                {# AS 지도에만 나온다. 분류는 AS 화면과 같다. #}
+                <div class="filter-group map-hidden" id="as-bucket-filter-group">
+                    <label class="filter-label">분류</label>
+                    <select id="as-bucket-filter" class="form-select-sm" title="AS 분류로 좁히기">
+                        <option value="">전체</option>
+                        <option value="visit_confirmed">방문 확정</option>
+                        <option value="pending">미결</option>
+                        <option value="unassigned">아직 미정</option>
+                        <option value="paid_unconfirmed">유상 미확정</option>
+                    </select>
+                </div>
+
+                {# AS 지도에만 나온다. #}
+                <div class="filter-group map-hidden" id="as-avail-filter-group">
+                    <label class="filter-label">가능시간</label>
+                    <select id="as-avail-days-filter" class="form-select-sm" aria-label="가능 요일"
+                        title="고객이 방문 가능한 요일로 좁히기">
+                        <option value="">요일 전체</option>
+                        <option value="weekday">평일 가능</option>
+                        <option value="weekend">주말 가능</option>
+                        <option value="unknown">미기입만</option>
+                    </select>
+                    <select id="as-avail-time-filter" class="form-select-sm" aria-label="가능 시간대"
+                        title="고객이 방문 가능한 시간대로 좁히기">
+                        <option value="">시간 전체</option>
+                        <option value="am">오전</option>
+                        <option value="pm">오후</option>
+                        <option value="evening">저녁</option>
+                    </select>
+                </div>
+
+                <div class="filter-group" id="status-filter-group">
+                    <label class="filter-label">상태:</label>
+                    <select id="status-filter" class="form-select-sm">
+                        <option value="ALL">모든 상태</option>
+                        <option value="RECEIVED">접수</option>
+                        <option value="MEASURE">실측</option>
+                        <option value="DRAWING">도면</option>
+                        <option value="CONFIRM">고객컨펌</option>
+                        <option value="PRODUCTION">생산</option>
+                        <option value="CONSTRUCTION">시공</option>
+                        <option value="CS">CS</option>
+                        <option value="SCHEDULED">설치 예정</option>
+                        <option value="SHIPPED_PENDING">출고 예정</option>
+                        <option value="COMPLETED">완료</option>
+                        <option value="AS_RECEIVED">AS 접수</option>
+                        <option value="AS_COMPLETED">AS 완료</option>
+                    </select>
+                </div>
+
+                <div class="filter-group filter-group-manager">
+                    <label class="filter-label">담당자:</label>
+                    <div class="manager-actions">
+                        <input type="text" id="manager-filter" class="form-select-sm" placeholder="예: 홍길동">
+                        <button type="button" class="btn btn-header btn-header-icon map-hidden" id="map-filter-reset" data-map-action="reset" title="필터 초기화"
+                            aria-label="필터 초기화">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button type="button" class="btn btn-header btn-header-icon" data-map-action="reload"
+                            title="새로고침" aria-label="새로고침">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                        <button type="button" class="btn btn-header btn-header-icon btn-header-close"
+                            data-map-action="close" title="닫기" aria-label="닫기">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="filters-row-search">
+                <label class="filter-label">검색:</label>
+                <input type="text" id="map-search-input" class="form-select-sm" placeholder="아파트·동·건물명 검색"
+                    autocomplete="off" title="아파트명, 동네명, 건물명 등으로 주문 필터">
+                <button type="button" class="btn btn-header btn-header-icon" data-map-action="reload" title="검색"
+                    aria-label="검색">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

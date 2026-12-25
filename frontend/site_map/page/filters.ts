@@ -61,7 +61,7 @@ export function syncAsFilterChips(): void {
     if (field?.value) anyActive = true;
   }
   const reset = document.getElementById('map-filter-reset');
-  if (reset) reset.style.display = anyActive ? '' : 'none';
+  reset?.classList.toggle('map-hidden', !anyActive);
 }
 
 export function resetMapFilters(): void {
@@ -138,8 +138,7 @@ function configureStatusFilter(): void {
 }
 
 function showGroup(id: string, shown: boolean): void {
-  const group = document.getElementById(id);
-  if (group) group.style.display = shown ? '' : 'none';
+  document.getElementById(id)?.classList.toggle('map-hidden', !shown);
 }
 
 /** AS 지도는 날짜와 상태 대신 AS 분류와 가능시간으로 거른다. */

@@ -1,0 +1,20 @@
+{
+  "moves": {
+    "templates/site_map/page.html": {
+      "about": "주문 위치 지도 화면의 틀.",
+      "from": ["templates/measurement/map_view.html"]
+    },
+    "templates/site_map/early_boot.html": {
+      "about": "지도 도구와 첫 주문 자료를 미리 받는 스크립트.",
+      "from": ["templates/measurement/map_view.html:36-111"]
+    },
+    "templates/site_map/header.html": {
+      "about": "지도 위쪽의 제목과 거르기 칸.",
+      "from": ["templates/measurement/map_view.html:1332-1426"]
+    },
+    "templates/site_map/address_modal.html": {
+      "about": "주소를 찾아 고치는 창.",
+      "from": ["templates/measurement/map_view.html:1489-1548"]
+    }
+  }
+}

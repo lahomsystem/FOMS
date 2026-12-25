@@ -54,11 +54,11 @@ def mark_checklist_flag(
         created_by_user_id=actor_user_id,
     ))
     if before_flag == value:
-        # 무변경 저장(같은 값 재클릭·중복 요청)은 행을 만들지 않는다.
+        # 값이 그대로면 바뀐 기록을 남기지 않는다.
         return False
     record_field_changes(
         session,
-        # path 는 점 없는 평면 컬럼명 그대로(ORDER-FLAG-01 확정 규약).
+        # path 에는 칸 이름만 적는다.
         [{"path": field, "before": before_flag, "after": value, "op": "set"}],
         order_id=order.id,
         actor_user_id=actor_user_id,

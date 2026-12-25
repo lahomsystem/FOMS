@@ -1,3 +1,4 @@
 {
-  "screens": { "site-map": "main.ts" }
+  "screens": { "site-map": "main.ts" },
+  "styles": { "site-map.css": "main.css" }
 }

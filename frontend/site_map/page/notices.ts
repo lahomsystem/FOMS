@@ -26,10 +26,8 @@ export function updateAvailUnknownNote(summary: MapSummary | null | undefined): 
   const count = Number(summary?.availability_unknown_excluded || 0);
   if (count > 0) {
     note.textContent = `가능시간 미기입 ${count}건 제외`;
-    note.style.display = '';
-  } else {
-    note.style.display = 'none';
   }
+  note.classList.toggle('map-hidden', count <= 0);
 }
 
 export function showLoading(): void {

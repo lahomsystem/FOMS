@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 import { json, startServer } from '../../support/server';
 import type { Reply, Server } from '../../support/server';
+import { NEW_BODY, sameHiding } from './new-page';
 
 const TEMPLATE = readFileSync('templates/measurement/map_view.html', 'utf8');
 const BODY = TEMPLATE.slice(TEMPLATE.indexOf('<body>') + 6, TEMPLATE.indexOf('<!-- Bootstrap JS -->'))
@@ -57,7 +58,7 @@ const FIELDS = ['date-filter', 'status-filter', 'as-bucket-filter', 'as-avail-da
 
 function look(server: Server, happened: unknown[]) {
   return structuredClone({
-    html: newButtons(document.body.innerHTML).replace(/<!--[\s\S]*?-->/g, '').replace(/ data-started="true"/, '')
+    html: newButtons(sameHiding(document.body).innerHTML).replace(/<!--[\s\S]*?-->/g, '').replace(/ data-started="true"/, '')
       .replace(/\s+/g, ' ').replace(/ ?([<>]) ?/g, '$1'),
     body: document.body.className,
     fields: FIELDS.map((id) => (document.getElementById(id) as HTMLInputElement).value),
@@ -116,7 +117,7 @@ async function play(isOld: boolean, neighbours: Neighbours, scene: Scene, steps:
   const early = scene.early && { url: scene.early.url, promise: Promise.resolve(scene.early.answer), used: false };
   Object.assign(window, { __FOMS_MAP_EARLY: early });
   document.body.className = '';
-  document.body.innerHTML = `<div class="site-map-page">${isOld ? BODY : newButtons(BODY)}</div>`;
+  document.body.innerHTML = `<div class="site-map-page">${isOld ? BODY : NEW_BODY}</div>`;
   const leaving = new AbortController();
   if (isOld) runOld(neighbours, leaving.signal);
   else await runNew(leaving.signal);

@@ -118,14 +118,8 @@ export const state: MapState = {
   routeCalc: { start: null, end: null, line: null, panel: null }
 };
 
-// 휴대폰으로 보는 조건. foms-shell.css · map-mobile.css 와 글자까지 같아야 한다.
+// 휴대폰으로 보는 조건. foms-shell.css · css/phone-1.css 와 글자까지 같아야 한다.
 const MOBILE_GATE = '(max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))';
-
-export function escapeHtml(value: unknown): string {
-  return String(value == null ? '' : value)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
 
 export function isMobileView(): boolean {
   return !!(window.matchMedia && window.matchMedia(MOBILE_GATE).matches);

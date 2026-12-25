@@ -128,7 +128,7 @@ def _passes_measurement_undated_python_filters(order: Any, manager_filter: str) 
         return False
     if manager_filter:
         key = manager_filter.strip().lower()
-        # MULTI-MGR-01: 대표가 아닌 담당자로 걸러도 나온다.
+        # 담당자가 여럿이면 대표가 아닌 담당자로 걸러도 나온다.
         if resolve_manager_name(order).strip().lower() != key and key not in order_manager_match_names(
             getattr(order, 'structured_data', None), getattr(order, 'manager_name', None)
         ):

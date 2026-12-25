@@ -35,7 +35,7 @@ def _extract_order_display_fields(order):
 def _canonicalize_geocode_status(order, lat, lng, has_address):
     """DB geocode_status를 success|pending|failed 3상태로 정규화.
 
-    ``address_error``(주소가 조회되지 않는 건, GEO-FAILKIND-01)는 ``failed`` 로 접는다 —
+    ``address_error``(지도에서 찾지 못하는 주소)는 ``failed`` 로 접는다 —
     화면 배지·필터가 아는 값은 3개뿐이고, 사용자에게 필요한 안내도 같다("주소 오류").
     """
     raw = canonicalize_status(getattr(order, 'geocode_status', None))

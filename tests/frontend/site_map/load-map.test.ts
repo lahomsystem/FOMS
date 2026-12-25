@@ -147,7 +147,7 @@ describe('좌표를 찾는 중인 주문이 있을 때', () => {
     const seen = last(await same({ replies: { [DATA]: WAITING } },
       [(hand) => hand.server.on(DATA, listOf(order(1), order(2))), wait(1500), wait(60000)]));
     expect(last(seen.happened)).toEqual(['updateMarkers', [order(1)]]);
-    expect(banner(seen)).toContain('display: none');
+    expect(banner(seen)).toContain('data-shown="none"');
   });
 
   it('새로 찾은 것이 있는 회차는 횟수로 세지 않는다', async () => {
@@ -186,7 +186,7 @@ describe('좌표를 찾는 중인 주문이 있을 때', () => {
 
   it.each<[string, Reply]>([['거절', () => json({ success: false })], ['끊김', () => cut]])('다시 받지 못하면 조용히 그만둔다 (%s)', async (_name, reply) => {
     const seen = last(await same({ replies: { [DATA]: WAITING } }, [(hand) => hand.server.on(DATA, reply), wait(1500), wait(60000)]));
-    expect(banner(seen)).toContain('display: none');
+    expect(banner(seen)).toContain('data-shown="none"');
   });
 
   it('배너를 닫으면 그만둔다', async () => {

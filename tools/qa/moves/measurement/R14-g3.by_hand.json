@@ -102,5 +102,9 @@
   "static/js/measurement/map-view-kakao.js:@1012": {
     "why": "지도 속을 들여다보던 확인용 _debug 다. 부르는 곳이 없어 옮기지 않았다.",
     "test": "tests/frontend/site_map/map.test.ts::움직임이 멎으면 가장 가까운 핀으로 민다"
+  },
+  "static/js/measurement/map-view-kakao.js:escapeHtml": {
+    "why": "글자를 바꾸는 일은 화면 조각을 만드는 html 이 하므로 없앴다.",
+    "test": "tests/frontend/site_map/popup.test.ts::창의 내용이 같다: %s"
   }
 }

@@ -48,8 +48,7 @@ export function applyMapManagerValue(orderId: number, managerName: string): void
   });
   setCurrentOrders(currentOrders.map((order) => (order.id === orderId ? { ...order, manager_name: name } : order)));
   if (selectedOrderId !== orderId) return;
-  const detailPanel = document.getElementById('order-detail-panel');
-  if (detailPanel && detailPanel.style.display !== 'none') void loadOrderDetail(orderId);
+  if (document.getElementById('order-detail-panel')?.style.display === 'block') void loadOrderDetail(orderId);
 }
 
 interface ButtonLook {

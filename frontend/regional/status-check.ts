@@ -75,10 +75,8 @@ function checkAllCompleted(checkbox: HTMLInputElement): void {
 
     const orderId = checkbox.dataset.orderId;
 
-    // AS 접수 건은 체크리스트 자동 승격 대상이 아니다. AS 행은 섹션마다 표식이
-    // 달라서(AS 전용 섹션 = as-order-row, 상차 예정 알림 = regional-as-shipping-row)
-    // 셋을 다 봐야 한다.
-    // 서버에도 같은 가드가 있고(STATE-AS-01), 여기는 무의미한 요청을 아예 안 보낸다.
+    // AS 를 받은 주문은 칸을 모두 채워도 단계를 저절로 넘기지 않는다. 묶음마다 표시가 달라 셋을 다 본다.
+    // 서버도 막지만, 거절될 요청은 보내지 않는다.
     if (row.classList.contains('as-order-row')
         || row.classList.contains('regional-as-shipping-row')
         || row.dataset.asShippingSchedule === 'true') {
