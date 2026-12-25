@@ -10,9 +10,10 @@ import solapi
 from foms.areas.alimtalk.schemas import template as new_template
 from foms.areas.alimtalk.service import construction as new_construction
 from foms.areas.alimtalk.service import provider as new
+from foms.areas.alimtalk.service import send as new_send
 from foms.services import kakao_alimtalk as old
 from foms.services import kakao_alimtalk_construction as old_construction
-from foms.services.outbound_msg_guard import ALLOWLIST_ENV
+from foms.services.outbound_msg_guard import ALLOWLIST_ENV, BLOCKED_ERROR_CODE, OutboundMessageBlocked
 
 PHONE = "01000000000"
 KAKAO = {"to": PHONE, "from_": "0200000000", "pf_id": "PF", "template_id": "TPL", "variables": {"#{고객명}": "홍길동"}}
@@ -145,3 +146,42 @@ def test_construction_settings_same(vendor, monkeypatch):
     for brand in ("LAHOM", "HAUD"):
         assert new_construction.construction_config(brand) == old_construction.construction_config(brand)
         assert new_construction.readiness_code(brand) == old_construction.readiness_code(brand)
+
+
+@pytest.mark.parametrize("digits", ["", "123456", "1234567", "01000000000"])
+def test_masked_phone_same(digits):
+    """기록에 남는 번호. 일곱 자리부터 앞뒤만 보인다."""
+    assert new._mask_phone(digits) == old._mask_phone(digits)
+
+
+@pytest.mark.parametrize("error, code", [
+    (OutboundMessageBlocked("막음"), BLOCKED_ERROR_CODE), (OutboundMessageBlocked("network timeout"), BLOCKED_ERROR_CODE),
+    (TimeoutError("늦음"), "network"), (ConnectionError(), "network"), (ValueError("모르는 말"), "unknown"), (ValueError(), "unknown")])
+def test_error_code_same(error, code):
+    assert new._classify_error(error) == old._classify_error(error) == code
+    assert new.is_alimtalk_retryable_error(code) == old.is_alimtalk_retryable_error(code)
+
+
+def test_missing_order_reason_same():
+    assert new_send._ineligible_reason(None, {}) == old._ineligible_reason(None, {}) == "order_not_found"
+
+
+@pytest.mark.parametrize("value", [None, "", 0, "가" * 39, "가" * 40, "가" * 41, "가" * 90, " 가  나\n다 ", 12])
+def test_clipped_value_same(value):
+    """서식에 넣는 글. 마흔 자까지만 남긴다."""
+    cut = new_construction._clip(value)
+    assert cut == old_construction._clip(value) and len(cut) <= 40
+
+
+@pytest.mark.parametrize("day", [None, "", "글", "2026-08-20", "2026-08-21, 2026-08-20", ["2026-08-20"], {"a": 1}])
+@pytest.mark.parametrize("wrap", [lambda d: {"schedule": {"construction": {"date": d}}}, lambda d: {"schedule": {"construction": d}}, lambda d: {"schedule": d}])
+def test_construction_day_same(day, wrap):
+    assert new_construction.construction_day(wrap(day)) == old_construction.construction_day(wrap(day))
+
+
+@pytest.mark.parametrize("data", [None, "글", [], {"schedule": {}}])
+def test_odd_order_data_same(data):
+    for order in (Box(structured_data=data), Box()):
+        assert new_construction._sd(order) == old_construction._sd(order)
+    for sd in (data, {new_construction.HISTORY_KEY: data}, {new_construction.HISTORY_KEY: {"error": None}}):
+        assert new_construction.last_record(sd) == old_construction.last_record(sd)

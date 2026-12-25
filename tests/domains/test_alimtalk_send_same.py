@@ -66,7 +66,21 @@ def world(db, solapi_env, monkeypatch, caplog):  # noqa: F811 — 불러온 준�
                 raise reply
             return reply
 
+        steps = []
+
+        def opened(real=home._session_factory):
+            """새로 연 DB 창구가 저장 · 되돌리기 · 닫기를 한 차례를 적는다."""
+            session = real()
+            for name in ("commit", "rollback", "close"):
+                def told(name=name, act=getattr(session, name)):
+                    steps.append(name)
+                    return act()
+
+                setattr(session, name, told)
+            return session
+
         monkeypatch.setattr(home, "_solapi_send", vendor)
+        monkeypatch.setattr(home, "_session_factory", opened)
         caplog.clear()
         first = work(home, number)
         db_session.expire_all()
@@ -77,10 +91,10 @@ def world(db, solapi_env, monkeypatch, caplog):  # noqa: F811 — 불러온 준�
         events = [(one.event_type, {k: v for k, v in (one.payload or {}).items() if k != "sent_at"}, one.created_by_user_id) for one in anchors]
         outbox = [(row.effect_type, row.source_domain, row.payload, row.dedupe_key, row.provider_idempotency_key) for row in rows]
         logs = [(record.levelname, record.getMessage()) for record in caplog.records]
-        said = repr((first, history, events, outbox, logs))
+        said = repr((first, history, events, outbox, logs, steps))
         for mark in ("order_id={}", "'order_id': {}", ":{}:"):
             said = said.replace(mark.format(number), mark.format("N"))
-        return SimpleNamespace(answer=first, sent=sent, history=history, events=events, outbox=outbox, said=said)
+        return SimpleNamespace(answer=first, sent=sent, history=history, events=events, outbox=outbox, said=said, steps=steps)
 
     def both(work, columns=None, sd=SD, reply="M1"):
         before, after = (run(home, work, columns or {}, sd, reply) for home in (old, new))
@@ -129,7 +143,7 @@ def test_sent_from_draft_same(world, more, count):
 
 def test_reserving_twice_same(world):
     got = world(lambda home, number: [home.maybe_send_measure_alimtalk(number) for _ in range(2)])
-    assert len(got.outbox) == 1
+    assert len(got.outbox) == 1 and got.steps == ["commit", "close", "rollback", "close"]
 
 
 def test_reserved_then_sent_same(world):
