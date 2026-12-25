@@ -43,7 +43,7 @@
    ]
   },
   "foms/areas/production_steps/routes/complete.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문의 제작을 마치는 주소.",
    "from": [
     "foms/api/production/orders.py:api_production_complete"
    ]
@@ -55,7 +55,7 @@
    ]
   },
   "foms/areas/production_steps/routes/cancel.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작 시작을 취소하는 주소.",
    "from": [
     "foms/api/production/orders.py:api_production_cancel"
    ]
@@ -67,7 +67,7 @@
    ]
   },
   "foms/areas/production_steps/routes/change_ack.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 화면에서 주문이 바뀐 것을 [확인] 하는 주소.",
    "from": [
     "foms/api/production/orders.py:api_production_change_ack"
    ]
@@ -79,7 +79,7 @@
    ]
   },
   "foms/areas/production_steps/routes/defect.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 불량을 알리는 주소.",
    "from": [
     "foms/api/production/orders.py:api_production_defect"
    ]

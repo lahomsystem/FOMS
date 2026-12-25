@@ -17,6 +17,7 @@ from pathlib import Path
 
 from flask import jsonify
 
+import foms.areas.production_base.service.order_write_helpers as new_helpers_mod
 import foms.services.production.order_write_helpers as helpers_mod
 from db import db_session
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
@@ -172,7 +173,8 @@ def test_complete_and_last_factory_both_pass_the_same_inspect_gate(client, monke
     def _probe(sd, marks):
         return blocked
 
-    monkeypatch.setattr(helpers_mod, "complete_block_body", _probe)  # 검수까지 문지기 한 곳을 막는다
+    for module in (helpers_mod, new_helpers_mod):  # 검수까지 문지기 한 곳을 막는다. 구역 스위치가 어느 쪽이든 듣게 둘 다 바꾼다
+        monkeypatch.setattr(module, "complete_block_body", _probe)
     one = mixed_order(2, f2=())
     _done(one, range(2), factory_user("윤검수", part="inspect"))
     login(client, factory_user("정관리", role="ADMIN", team="CS"))

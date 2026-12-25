@@ -28,11 +28,20 @@ from functools import partial
 import pytest
 
 from db import db_session
+from foms.api.production import as_done as old_as_done
+from foms.api.production import date_done as old_date_done
+from foms.api.production import defects as old_defects
+from foms.api.production import factory_done as old_factory_done
 from foms.api.production import orders as old_api
 from foms.areas.production_steps.routes import (
+    as_done,
     cancel,
+    change_ack,
     complete,
+    date_done,
     defect,
+    defects,
+    factory_done,
     hold,
     rework,
     set_logistics_status,
@@ -40,15 +49,20 @@ from foms.areas.production_steps.routes import (
     steps,
     uncomplete,
 )
+from foms.services.production.part_constants import WORK_PART_KEYS
 from models import (
     DomainSideEffectOutbox,
     Notification,
     Order,
     OrderEvent,
     OrderMutationReceipt,
+    ProductionDefect,
     ProductionRun,
     SecurityLog,
+    User,
 )
+from tests.support.production_factory_seed import put_mark
+from tests.support.production_part_claim_seed import Person, Seed
 from tests.support.production_steps_seed import with_inspected_steps
 from tests.support.session_login import login_user as _login
 from tests.support.users import make_user_production_lead
@@ -299,16 +313,34 @@ def test_hold_release_without_active_does_not_append_history(client):
 
 # ── 옛 코드와 새 코드(foms/areas/production_steps)가 같은 요청에 같은 답을 하고 같은 것을 남기는지 ──
 _NEW_VIEWS = {
-    **hold.NEW_VIEWS, **set_logistics_status.NEW_VIEWS,
+    **hold.NEW_VIEWS, **set_logistics_status.NEW_VIEWS, **cancel.NEW_VIEWS, **complete.NEW_VIEWS, **defect.NEW_VIEWS,
+    **defects.NEW_VIEWS, **change_ack.NEW_VIEWS, **as_done.NEW_VIEWS, **date_done.NEW_VIEWS, **factory_done.NEW_VIEWS,
     **{f"erp_orders_production.{view.__name__}": view for view in (
-        start.api_production_start, complete.api_production_complete, rework.api_production_rework,
-        cancel.api_production_cancel, uncomplete.api_production_uncomplete, steps.api_production_steps,
-        defect.api_production_defect)},
+        start.api_production_start, rework.api_production_rework, uncomplete.api_production_uncomplete,
+        steps.api_production_steps)},
 }
+_OLD_MODULES = (old_api, old_defects, old_as_done, old_date_done, old_factory_done)
+_OLD_VIEWS = {name: next(getattr(module, name.split(".")[1]) for module in _OLD_MODULES if hasattr(module, name.split(".")[1]))
+              for name in _NEW_VIEWS}
 _HOLD, _RELEASE = {"active": True, "reason": " 가짜 까닭 "}, {"active": False}
 _BAD = [("production/hold", {}), ("production/hold", {"active": "yes"}), ("production/hold", [1]), ("production/hold", _RELEASE),
         ("logistics", {}), ("logistics", {"status": " "}), ("logistics", {"status": 3}), ("logistics", [1]),
         ("logistics", {"status": "없는 상태"})]
+_DAYS = ("2026-12-16", "2026-12-17")
+_DAY_1, _DAY_2 = ({"date": day, "done": True} for day in _DAYS)
+_FIX = "production/defects/{defect}/resolve"  # 이 주문에서 가장 늦게 알린 불량
+
+
+def _split_order(factory_2: tuple[int, ...] = ()) -> dict:
+    """도면 셋짜리 주문 내용. 앞의 둘은 첫 날, 마지막은 다음 날 제품이고 ``factory_2`` 번째 도면은 2공장이 만든다."""
+    uids = [f"00000000-0000-4000-8000-{n:012d}" for n in range(3)]
+    return {"items": [{"uid": uid, "product_name": "가짜장", "construction_date": _DAYS[n // 2]} for n, uid in enumerate(uids)],
+            "drawing_current_files": [{"key": f"same/d{n}.png", "filename": f"d{n}.png", "sheet_id": f"same-s{n}", "item_uids": [uid]}
+                                      for n, uid in enumerate(uids)],
+            "schedule": {"construction": {"date": _DAYS[0]}},
+            "drawing_factory": {"sheets": {f"same-s{n}": 2 for n in factory_2}, "files": {}}}
+
+
 _FLOWS = {
     "보류": ("PRODUCTION", [
         *_BAD, ("production/hold", _HOLD, "k-h"), ("production/hold", _HOLD, "k-h"),
@@ -329,8 +361,58 @@ _FLOWS = {
         ("production/uncomplete", {}), ("production/complete", {}), ("production/hold", _HOLD),
         ("production/rework", {"steps": ["inspect"]}), ("production/rework", {"steps": ["inspect"], "release_hold": True}),
         ("production/cancel", {})]),
-    "지운 주문": ("DELETED", [("production/hold", _HOLD), ("logistics", {"status": "SCHEDULED"}), ("logistics", {})]),
+    "지운 주문": ("DELETED", [
+        ("production/hold", _HOLD), ("logistics", {"status": "SCHEDULED"}), ("logistics", {}), ("production/cancel", {}),
+        ("production/complete", {}), ("production/defect", {"reason": "파손"}), ("production/change-ack", {}, "k-a"),
+        ("production/as-done", {"done": True}), ("production/date-done", {"date": _DAYS[0], "done": True}),
+        ("production/factory-done", {"factory": 1, "done": True})]),
+    "변경 확인": ("PRODUCTION", [
+        ("production/change-ack", {}), ("production/change-ack", {}, "k-a"), ("production/change-ack", {}, "k-a"),
+        ("production/change-ack", {"note": "다른 내용"}, "k-a"), ("production/change-ack", [1])]),
+    "불량": ("PRODUCTION", [
+        ("production/defect", {}), ("production/defect", {"reason": "없는 까닭"}), ("production/defect", [1]),
+        ("production/defect", {"reason": "파손", "memo": 3}), ("production/defect", {"reason": "파손", "memo": "가" * 201}),
+        ("production/defect", {"reason": "파손", "attachment_id": "x"}),
+        ("production/defect", {"reason": "파손", "attachment_id": 999999999}),
+        ("production/defect", {"reason": "파손", "memo": " 가짜 메모 "}, "k-d"),
+        ("production/defect", {"reason": "파손", "memo": " 가짜 메모 "}, "k-d"),
+        ("production/defect", {"reason": "기타", "memo": "다른 내용"}, "k-d"), ("production/defect", {"reason": "파손"}),
+        (_FIX, {}), (_FIX, [1]), (_FIX, {"done": "yes"}), (_FIX, {"done": True}), (_FIX, {"done": True}),
+        (_FIX, {"done": False}), (_FIX, {"done": False}), ("production/defects/999999999/resolve", {"done": True})]),
+    "AS 완료": ("AS_RECEIVED", [
+        ("production/as-done", {}), ("production/as-done", {"done": "yes"}), ("production/as-done", {"done": True}, "k-a"),
+        ("production/as-done", {"done": True}, "k-a"), ("production/as-done", {"done": False}, "k-a"),
+        ("production/as-done", {"done": True}), ("production/as-done", {"done": False}), ("production/as-done", {"done": False})],
+        {"workflow": {"stage": ""}, "schedule": {"as_visit": {"date": _DAYS[1]}}}),
+    "AS 아닌 주문": ("PRODUCTION", [("production/as-done", {"done": True}), ("production/date-done", _DAY_1),
+                                 ("production/factory-done", {"factory": 1, "done": True})]),
+    "날짜 완료": ("PRODUCTION", [
+        *[("production/date-done", bad) for bad in ({}, {"date": 3, "done": True}, {"date": "없음", "done": True},
+                                                    {"date": _DAYS[0]}, {"date": "2026-01-01", "done": True})],
+        ("production/date-done", _DAY_1, "k-1"), ("production/date-done", _DAY_1, "k-1"),
+        ("production/date-done", {**_DAY_1, "idempotency_key": "본문 키"}, "k-2"),
+        ("production/date-done", {**_DAY_1, "done": False}), ("production/date-done", _DAY_1, "k-1"),
+        ("production/date-done", _DAY_1), ("production/date-done", _DAY_2, "k-1"), ("production/date-done", _DAY_2, "k-1"),
+        ("production/date-done", _DAY_2), ("production/uncomplete", {})],
+        _split_order(), 3),
+    "덜 끝난 날짜와 공장": ("PRODUCTION", [
+        ("production/date-done", _DAY_2), ("production/date-done", _DAY_1), ("production/hold", _HOLD),
+        ("production/date-done", {**_DAY_1, "done": False}), ("production/factory-done", {"factory": 2, "done": True})],
+        _split_order(factory_2=(2,)), 2),
+    "공장 완료": ("PRODUCTION", [
+        *[("production/factory-done", bad) for bad in ({}, {"factory": "없음", "done": True}, {"factory": 3, "done": True},
+                                                       {"factory": 1}, {"factory": 1, "done": 1})],
+        ("production/factory-done", {"factory": 1, "done": True}, "k-1"),
+        ("production/factory-done", {"factory": 1, "done": True}, "k-1"),
+        ("production/factory-done", {"factory": 1, "done": True}), ("production/factory-done", {"factory": 1, "done": False}),
+        ("production/factory-done", {"factory": 1, "done": True}, "k-1"),
+        ("production/factory-done", {"factory": 1, "done": True, "idempotency_key": "본문 키"}, "k-2"),
+        ("production/factory-done", {"factory": 2, "done": True}, "k-1"),
+        ("production/factory-done", {"factory": 2, "done": True}, "k-1"), ("production/factory-done", {"factory": 2, "done": True}),
+        ("production/uncomplete", {})],
+        {**_split_order(factory_2=(2,)), "items": []}, 3),
 }
+_QUIET_FLOWS = ("출고 상태", "변경 확인", "AS 완료", "날짜 완료", "덜 끝난 날짜와 공장", "공장 완료")  # 현장 알람을 남기지 않는 흐름
 _seq = itertools.count(1)
 _KEPT_ROWS = (OrderEvent, ProductionRun, Notification)
 
@@ -341,34 +423,50 @@ def _rows(query) -> list[dict]:
              if c.name != "id" and not c.name.endswith(("_at", "_hash")) and c.name != "timestamp"} for row in query]
 
 
-def _play(client, stage: str, requests: list[tuple]) -> list:
-    """요청을 차례로 보내고 답과 남은 것을 모은다. 시각과 새로 매긴 번호는 가린다."""
+def _play(client, stage: str, requests: list[tuple], content: dict | None = None, finished: int = 0) -> list:
+    """요청을 차례로 보내고 답과 남은 것을 모은다. 시각과 새로 매긴 번호는 가린다.
+
+    ``content`` 는 주문 내용에 얹을 값이고, 앞에서부터 ``finished`` 장의 도면은 모든 작업을 끝낸 채로 시작한다.
+    """
     oid = 71000000 + next(_seq)  # 큰 번호라야 답 속의 다른 숫자와 헷갈리지 않게 가릴 수 있다
     order = _make_order(oid)
-    order.structured_data = with_inspected_steps({"workflow": {"stage": "PRODUCTION"}})
+    order.structured_data = with_inspected_steps({"workflow": {"stage": "PRODUCTION"}, **(content or {})})
     order.status = stage
+    order.erp_stage_code = order.structured_data["workflow"]["stage"]
     db_session.commit()
+    worker = Person(db_session.query(User.id).filter_by(username="steps_mate").scalar(), "steps_mate", "STAFF", "가짜 작업자")
+    drawings = Seed(oid, tuple(f"same/d{n}.png" for n in range(finished)))
+    for n, part in itertools.product(range(finished), WORK_PART_KEYS):
+        put_mark(drawings, n, part, "DONE", worker)
     last = {table: max([row.id for row in db_session.query(table.id)], default=0)
             for table in (SecurityLog, DomainSideEffectOutbox)}
     receipts = {row.id for row in db_session.query(OrderMutationReceipt.id)}
     seen = []
     for path, sent, *key in requests:
-        answer = client.post(f"/api/orders/{oid}/{path}", json=sent, headers={"Idempotency-Key": f"{k}-{oid}" for k in key})
+        newest = db_session.query(ProductionDefect.id).filter_by(order_id=oid).order_by(ProductionDefect.id.desc()).first()
+        if "idempotency_key" in sent:
+            sent = {**sent, "idempotency_key": f"{sent['idempotency_key']}-{oid}"}
+        url = f"/api/orders/{oid}/{path}".replace("{defect}", str(newest[0] if newest else 0))
+        answer = client.post(url, json=sent, headers={"Idempotency-Key": f"{k}-{oid}" for k in key})
         db_session.expire_all()
         saved = db_session.get(Order, oid)
         seen.append([path, answer.status_code, answer.get_json(), saved.status, saved.erp_stage_code,
                      saved.mutation_version, saved.structured_data])
     kept = [_rows(db_session.query(table).filter_by(order_id=oid).order_by(table.created_at, table.id)) for table in _KEPT_ROWS]
+    kept.append(_rows(db_session.query(ProductionDefect).filter_by(order_id=oid).order_by(ProductionDefect.id)))
     kept += [_rows(db_session.query(table).filter(table.id > first).order_by(table.id)) for table, first in last.items()]
     kept.append([_rows([row]) for row in db_session.query(OrderMutationReceipt).order_by(OrderMutationReceipt.created_at)
                  if row.id not in receipts])
     text = json.dumps([seen, kept], ensure_ascii=False, sort_keys=True, default=str)
     text = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b[0-9a-f]{32,64}\b", "번호", text)
-    text = re.sub(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?", "때", text)
-    # 이벤트 번호는 이 주문의 몇 번째 이벤트인지로 바꿔, 엉뚱한 이벤트를 가리키면 드러나게 한다.
+    text = re.sub(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?|\b\d\d/\d\d \d\d:\d\d\b", "때", text)
+    text = re.sub(r"\bal_\d+_[0-9a-f]+", "AS 기록 번호", text)
+    # 이벤트와 불량 번호는 이 주문의 몇 번째인지로 바꿔, 엉뚱한 줄을 가리키면 드러나게 한다.
     events = [row.id for row in db_session.query(OrderEvent.id).filter_by(order_id=oid).order_by(OrderEvent.id)]
     text = re.sub(r'((?:event_id": |NOTIFICATION:))(\d+)', lambda m: f"{m[1]}{events.index(int(m[2])) + 1}", text)
-    text = re.sub(r'"(\w*(?:receipt|defect|notification)_id)": \d+', r'"\1": 0', text)
+    found = [row.id for row in db_session.query(ProductionDefect.id).filter_by(order_id=oid).order_by(ProductionDefect.id)]
+    text = re.sub(r'("defect_id": |"id": (?=\d+, "resolved"))(\d+)', lambda m: f"{m[1]}{found.index(int(m[2])) + 1}", text)
+    text = re.sub(r'"(\w*(?:receipt|notification)_id)": \d+', r'"\1": 0', text)
     return json.loads(re.sub(rf"(?<!\d){oid}(?!\d)", "71", text))
 
 
@@ -377,6 +475,8 @@ def _play(client, stage: str, requests: list[tuple]) -> list:
 @pytest.mark.parametrize("flow", _FLOWS)
 def test_new_code_answers_and_stores_the_same(client, monkeypatch, role, team, flow) -> None:
     monkeypatch.setenv("FOMS_PRODUCTION_FLOOR_ALARM", "1")
+    for switch in ("BOARD", "EXTRA", "NOTIFY") if flow == "불량" else ():
+        monkeypatch.setenv(f"FOMS_PRODUCTION_DEFECT_{switch}", "1")
     _make_user("steps_mate", role="STAFF", team="PRODUCTION")  # 현장 알람을 받을 사람
     if role:
         user = _make_user("steps_same", role=role, team=team and team.split()[0])
@@ -384,11 +484,11 @@ def test_new_code_answers_and_stores_the_same(client, monkeypatch, role, team, f
         db_session.commit()
         _login(client, user)
     results = []
-    for views in ({name: getattr(old_api, name.split(".")[1]) for name in _NEW_VIEWS}, _NEW_VIEWS):
+    for views in (_OLD_VIEWS, _NEW_VIEWS):
         for name, view in views.items():
             monkeypatch.setitem(client.application.view_functions, name, view)
         results.append(_play(client, *_FLOWS[flow]))
     assert results[0] == results[1]
-    if role == "ADMIN" and flow != "지운 주문":
+    if role == "ADMIN" and flow not in ("지운 주문", "AS 아닌 주문"):
         assert 200 in {step[1] for step in results[0][0]}
-        assert results[0][1][2] or flow == "출고 상태", "현장 알람이 한 줄도 남지 않았다"
+        assert results[0][1][2] or flow in _QUIET_FLOWS, "현장 알람이 한 줄도 남지 않았다"

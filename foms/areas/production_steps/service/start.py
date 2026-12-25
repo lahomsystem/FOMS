@@ -8,10 +8,7 @@ from foms.areas.production_base.service.order_write_helpers import (
     _current_production_run,
     _hold_active,
     _hold_block_response,
-    _request_hash,
-    _scope_hash,
     _stage_quest_block,
-    _transition_error_response,
 )
 from foms.areas.production_base.service.start_run import started_event
 from foms.areas.production_steps.queries.orders import _drawing_block_response
@@ -29,7 +26,6 @@ from foms.services.orders.confirm_drawing_gate import (
 )
 from foms.services.orders.final_drawing_gate import final_drawing_block
 from foms.services.orders.gate_helpers import idempotency_receipt_exists
-from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order
 
 
@@ -90,13 +86,7 @@ def _open_run(req: OrderRequest, release_hold: bool, hold_was_active: bool, idem
         sess.add(started_event(req.order_id, req.user_id))
         return {req.order_id: [f"ORDER_DETAIL:{req.order_id}", "ORDERS_INDEX"]}
 
-    try:
-        execute_order_mutation(
-            req.db, actor_user_id=req.user_id, policy_id=_POLICY_PRODUCTION_START, order_ids=[req.order_id],
-            scope_hash=_scope_hash("PRODUCTION_START", req.order_id), request_hash=_request_hash(req.body),
-            idempotency_key=idempotency_key, mutation=_mutate)
-    except RevisionError as exc:
-        raise Refused(*_transition_error_response(exc), undo=True) from exc
+    req.change(_POLICY_PRODUCTION_START, "PRODUCTION_START", idempotency_key, _mutate)
     req.record_override("", "")
 
 

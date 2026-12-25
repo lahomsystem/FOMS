@@ -19,6 +19,7 @@ import pytest
 from sqlalchemy import text
 from werkzeug.security import generate_password_hash
 
+import foms.areas.production_steps.service.factory_complete as new_factory_complete
 import foms.services.production.factory_complete as factory_complete
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
@@ -117,7 +118,8 @@ def test_two_factories_at_once_only_one_is_last(pg_engine, pg_app, monkeypatch, 
     if mode == "plain":
         from db import db_session
 
-        monkeypatch.setattr(factory_complete, "lock_order_row", lambda db, order_id: db_session.get(Order, order_id))
+        for module in (factory_complete, new_factory_complete):
+            monkeypatch.setattr(module, "lock_order_row", lambda db, order_id: db_session.get(Order, order_id))
 
     outs = _race(pg_engine, pg_app, oid, [(insp1, 1), (insp2, 2)])
 

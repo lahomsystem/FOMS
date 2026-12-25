@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 from foms.areas.production_base.service.order_write_helpers import (
     _request_hash,
@@ -20,7 +20,7 @@ from foms.services.orders.order_transition_service import (
     TransitionResult,
     transition_order,
 )
-from foms.services.orders.revision import RevisionError
+from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order
 
 
@@ -68,6 +68,17 @@ class OrderRequest:
             record_admin_override_event(
                 self.db, self.order, override=self.override, gates=self.skipped, route=self.route,
                 axis="MAIN", from_value=from_value, to_value=to_value)
+
+    def change(self, policy_id: str, scope: str, idempotency_key: str | None,
+               mutation: Callable[[Any, list[Order]], dict[int, list[str]]]) -> None:
+        """단계는 그대로 두고 주문을 잠가 ``mutation`` 으로 고친다. 막히면 거절한다."""
+        try:
+            execute_order_mutation(
+                self.db, actor_user_id=self.user_id, policy_id=policy_id, order_ids=[self.order_id],
+                scope_hash=_scope_hash(scope, self.order_id), request_hash=_request_hash(self.body),
+                idempotency_key=idempotency_key, mutation=mutation)
+        except RevisionError as exc:
+            raise Refused(*_transition_error_response(exc), undo=True) from exc
 
     def move_to_production(self, command_id: str, expected_from: str, idempotency_key: str | None,
                            *, drawing_gate_waived: bool = False) -> TransitionResult:

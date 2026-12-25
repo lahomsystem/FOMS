@@ -71,6 +71,7 @@ _COMMENT_ONLY: dict[str, tuple[str, ...]] = {}
 _OLD_ENDPOINT_TEXT_OK = {
     # 감사 기록 값(옛 기록과 같은 글자여야 한다 — 바꾸지 않는다)
     "foms/services/production/order_write_helpers.py": '"source_screen": "erp_production_dashboard"',
+    "foms/areas/production_base/service/order_write_helpers.py": '"source_screen": "erp_production_dashboard"',
     # 돌아가기 열쇠(옛 링크 · 즐겨찾기에 실려 올 수 있어 글자만 받고 첫 화면 endpoint 로 보낸다)
     "foms/services/erp_order_deeplink.py": '"erp_production_dashboard": PRODUCTION_HOME_ENDPOINT',
 }

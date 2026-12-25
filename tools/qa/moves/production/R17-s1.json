@@ -106,14 +106,14 @@
    ]
   },
   "foms/areas/production_steps/routes/as_done.py": {
-   "about": "as_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "AS 주문의 생산 완료를 켜고 끄는 주소.",
    "from": [
     "foms/api/production/as_done.py:_fail",
     "foms/api/production/as_done.py:api_production_as_done"
    ]
   },
   "foms/areas/production_steps/routes/date_done.py": {
-   "about": "date_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "나눠 시공하는 주문의 하루치 제작을 마치는 주소.",
    "from": [
     "foms/api/production/date_done.py:_fail",
     "foms/api/production/date_done.py:_parse",
@@ -131,7 +131,7 @@
    ]
   },
   "foms/areas/production_steps/routes/defects.py": {
-   "about": "defects.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "불량 한 줄을 처리했다고 적거나 취소하는 주소.",
    "from": [
     "foms/api/production/defects.py:_fail",
     "foms/api/production/defects.py:_defect_body",
@@ -140,7 +140,7 @@
    ]
   },
   "foms/areas/production_steps/routes/factory_done.py": {
-   "about": "factory_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 하나의 제작을 마치는 주소.",
    "from": [
     "foms/api/production/factory_done.py:_fail",
     "foms/api/production/factory_done.py:_parse",

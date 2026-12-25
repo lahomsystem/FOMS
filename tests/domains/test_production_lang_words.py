@@ -236,7 +236,8 @@ def test_user_lang_needs_switch_and_en_column(monkeypatch):
 def test_switch_is_read_in_one_place_only():
     literals = (f'"{lang.SWITCH_ENV}"', f"'{lang.SWITCH_ENV}'")
     hits = [p for p in (ROOT / "foms").rglob("*.py") if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
-    assert [p.relative_to(ROOT).as_posix() for p in hits] == ["foms/services/production/lang.py"]
+    assert sorted(p.relative_to(ROOT).as_posix() for p in hits) == [
+        "foms/areas/production_base/service/lang.py", "foms/services/production/lang.py"]  # 새 코드와 옛 코드에 한 번씩
 
 
 def test_script_words_only_for_english():
