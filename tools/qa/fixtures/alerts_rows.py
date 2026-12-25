@@ -172,6 +172,17 @@ def seed_notices(db: Any, users: dict[str, Any], admin: Any) -> None:
             db.flush()
 
 
+def copy_seen(db: Any, of: Any, to: Any) -> None:
+    """한 사람이 받은 알림과 본 공지를 다른 사람에게도 똑같이 넣는다."""
+    import models
+
+    for table in (models.NotificationUserState, models.NoticeAck):
+        for row in db.query(table).filter_by(user_id=of.id).order_by(table.id).all():
+            kept = {column.name: getattr(row, column.name) for column in table.__table__.columns if column.name not in ("id", "user_id")}
+            db.add(table(user_id=to.id, **kept))
+            db.flush()
+
+
 def _photo(number: int) -> dict[str, Any]:
     """사진과 작은 그림을 올리는 폴더에 그려 두고 공지에 적을 칸을 돌려준다."""
     key = PHOTO_KEY.format(number)

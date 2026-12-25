@@ -13,7 +13,7 @@ from tools.qa.page_text import Screen
 PAGE = "/erp/dashboard"
 LOOK = Look(page=PAGE, screen=Screen(
     whole=("#erp-mobile-notification-sheet", "#fomsUrgentCallModal", "#foms-urgent-alert", "#notification-panel", ".container.mt-4"),
-    texts=("body",), unseen=("class", "style"), styled=True, history=True))
+    texts=("body",), unseen=("class", "style"), styled=True, history=True), quiet=("favicon",))
 BELL = "[data-foms-notif-open]:visible"
 SHEET = "#erp-mobile-notification-sheet"
 CALL = "[data-foms-urgent-open]:visible"
@@ -156,11 +156,13 @@ def send_notice(tab: Tab) -> None:
 
 
 LOOKS = (bell_focus, bell_refused, bell_row, push_steps)
-SAVES = (bell, bell_all, urgent_shown)
+SAVES = (bell, bell_all)
 #: 가로로 든 태블릿 화면에는 급한 호출 단추가 없다.
 CALLS = (urgent_call, urgent_call_refused)
+#: 자료는 묶음마다 되돌아가지 않는다. 그래서 크기마다 다른 사람이 하고, 급한 알림 창은 아직 아무도 확인하지 않은 맨 처음에 본다.
+WHO = {"pc": "sales", "tablet": "sales_tablet", "phone": "sales_phone"}
 RUNS = [
-    *(Run("sales", size, act) for size in ("pc", "tablet", "phone") for act in (*LOOKS, *SAVES)),
-    *(Run("sales", size, act) for size in ("pc", "phone") for act in CALLS),
+    *(Run(who, size, act) for size, who in WHO.items() for act in (urgent_shown, *LOOKS, *SAVES)),
+    *(Run(WHO[size], size, act) for size in ("pc", "phone") for act in CALLS),
     *(Run("admin", size, send_notice) for size in ("pc", "phone")),
 ]

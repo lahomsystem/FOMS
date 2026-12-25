@@ -15,7 +15,7 @@ LIST = "/notices"
 ADMIN = "/admin/notices"
 LOOK = Look(page=ADMIN, screen=Screen(
     whole=("[data-foms-notice-popup]", "[data-foms-notice-gallery]", "[data-foms-notice-list]", ".foms-notice-admin"),
-    texts=("body",), unseen=("class", "style"), styled=True, history=True))
+    texts=("body",), unseen=("class", "style"), styled=True, history=True), quiet=("favicon",))
 OK = "[data-foms-notice-ok]"
 THUMB = "[data-foms-notice-thumb]:visible"
 ITEM = ".foms-notice-item__head"
@@ -141,8 +141,9 @@ def admin_status(tab: Tab) -> None:
 
 
 SIZES = ("pc", "phone")
+#: 자료는 묶음마다 되돌아가지 않는다. 한 사람이 다 하면 PC 에서 확인한 공지가 다른 크기에서는 뜨지 않으니 사람을 나눈다.
 RUNS = [
-    *(Run("drawing", size, act) for size in ("pc", "tablet", "phone") for act in (popup_gone, popup)),
-    *(Run("viewer", size, listing) for size in ("pc", "phone")),
+    *(Run(who, size, act) for who, size in (("drawing", "pc"), ("drawing_tablet", "tablet"), ("drawing_phone", "phone")) for act in (popup_gone, popup)),
+    Run("viewer", "pc", listing), Run("viewer_phone", "phone", listing),
     *(Run("admin", size, act) for size in SIZES for act in (admin_status, admin_write, admin_edit, admin_list)),
 ]

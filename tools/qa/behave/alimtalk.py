@@ -15,7 +15,7 @@ from tools.qa.page_text import Screen
 FAILURES = "/admin/alimtalk-failures?days=90"
 LOOK = Look(page=FAILURES, screen=Screen(
     whole=("#erpAlimtalkModal", "#erpAlimtalkPickerModal", "#erpAlimtalkTraceModal", "[data-erp-alimtalk-trace]", ".erp-alimtalk-status"),
-    texts=("body",), unseen=("class", "style"), styled=True, history=True))
+    texts=("body",), unseen=("class", "style"), styled=True, history=True), quiet=("favicon",))
 MENU = "#erp-alimtalk-menu > button"
 OPEN = "#erp-alimtalk-send-btn"
 CONFIRM = "#erp-alimtalk-confirm-btn"

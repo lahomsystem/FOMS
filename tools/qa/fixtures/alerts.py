@@ -35,6 +35,10 @@ LOGINS = {
     "two_devices": {"username": "qa_two_devices", "role": "STAFF", "team": "SALES", "name": "시험두대"},
     "cut_off": {"username": "qa_cut_off", "role": "STAFF", "team": "SALES", "name": "시험끊김"},
 }
+#: 크기마다 누르기를 따로 하는 사람들. 한 사람이 다 하면 PC 에서 확인한 알림과 공지가 태블릿과 휴대폰에서는 뜨지 않는다.
+TWINS = {"sales_tablet": "sales", "sales_phone": "sales", "drawing_tablet": "drawing", "drawing_phone": "drawing", "viewer_phone": "viewer"}
+LOGINS |= {label: {**LOGINS[of], "username": f"qa_{label}", "name": LOGINS[of]["name"] + ("태블릿" if label.endswith("tablet") else "휴대폰")}
+           for label, of in TWINS.items()}
 WRITE = "qa_write=1"
 
 
@@ -70,6 +74,8 @@ def seed(ctx: Any) -> None:
     rows.seed_alerts(db, users)
     rows.seed_devices(db, users)
     rows.seed_notices(db, users, ctx.user)
+    for label, of in TWINS.items():
+        rows.copy_seen(db, users[of], users[label])
     rows.seed_misses(db, users["cs_manager"])
     db.commit()
     ctx.flask_app.wsgi_app = _with_write_header(ctx.flask_app.wsgi_app)
