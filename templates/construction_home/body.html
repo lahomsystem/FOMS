@@ -1,0 +1,196 @@
+{# 시공 화면의 본문. PC · 태블릿 · 휴대폰 가운데 이 기기가 쓰는 것만 그린다.
+#}{% set filters = filters or {} %}
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-construction-dashboard"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <div class="foms-shell-desktop-only">
+  <!-- Modern Header -->
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-hammer"></i>
+      <span>시공 대시보드</span>
+    </h1>
+    <div class="erp-pro-header__actions">
+      {# 이 화면만의 글자 크기 #}
+      {% include 'partials/shared/foms_font_scale_control.html' %}
+      <!-- 알림 — 단일 센터(erp-mobile-notification-sheet) -->
+      <button class="erp-pro-btn erp-pro-btn--icon" id="notification-btn" type="button"
+        data-foms-notif-open
+        title="알림" aria-label="알림"
+        aria-controls="erp-mobile-notification-sheet" aria-expanded="false" aria-haspopup="dialog">
+        <i class="fas fa-bell"></i>
+        <span class="notification-badge" id="notification-badge" data-foms-notif-badge hidden style="display: none;">0</span>
+      </button>
+      <a class="erp-pro-btn erp-pro-btn--primary" href="{{ url_for('order_pages.add_order', open='erp-order') }}">
+        <i class="fas fa-plus"></i>
+        <span>주문 생성</span>
+      </a>
+      {% if not is_sales_freelancer() %}{# 프리랜서는 홈 주소가 대시보드로 돌아오므로 홈 단추를 감춘다 #}
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('order_pages.index') }}">
+        <i class="fas fa-home"></i>
+        <span class="d-none d-md-inline">홈</span>
+      </a>
+      {% endif %}
+    </div>
+  </header>
+  {% set erp_sub_nav_active = 'construction' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  </div>{# /.foms-shell-desktop-only #}
+
+  <!-- Process Map - Modern Pipeline Design -->
+  <div class="erp-pro-card erp-pro-card--process-map">
+    <div class="erp-pro-card__header erp-pro-card__header--with-alerts">
+      <h3 class="erp-pro-card__title">
+        <i class="fas fa-project-diagram"></i>
+        프로세스 맵
+      </h3>
+      <div class="erp-pro-alerts">
+        <div
+          class="erp-pro-alert erp-pro-alert--danger {% if filters.get('alert_type') == 'urgent' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="urgent" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-bolt"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">긴급 발주</span>
+            <span class="erp-pro-alert__value">{{ kpis.urgent_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--warning {% if filters.get('alert_type') == 'measurement_d4' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="measurement_d4" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-ruler-combined"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">실측 D-4</span>
+            <span class="erp-pro-alert__value">{{ kpis.measurement_d4_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--warning {% if filters.get('alert_type') == 'construction_d3' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="construction_d3" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-tools"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">시공 D-3</span>
+            <span class="erp-pro-alert__value">{{ kpis.construction_d3_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--info {% if filters.get('alert_type') == 'production_d2' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="production_d2" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-industry"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">생산 D-2</span>
+            <span class="erp-pro-alert__value">{{ kpis.production_d2_count }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="erp-pro-card__body">
+      <div class="erp-pro-pipeline">
+        {% for step in process_steps %}
+        {% set is_step_active = (filters.get('stage') or '') == step.label %}
+        <div class="erp-pro-pipeline__stage {% if is_step_active %}erp-pro-pipeline__stage--active{% endif %}"
+          data-stage="{{ step.label }}" role="button" tabindex="0"
+          title="클릭하면 '{{ step.display|default(step.label) }}' 단계만 표시">
+          <div class="erp-pro-pipeline__count">
+            {{ step.count }}
+            {% if step.overdue > 0 %}
+            <span class="erp-pro-badge erp-pro-badge--danger erp-pro-badge--sm" title="지연">{{ step.overdue }}</span>
+            {% endif %}
+            {% if step.imminent > 0 %}
+            <span class="erp-pro-badge erp-pro-badge--warning erp-pro-badge--sm" title="임박">{{ step.imminent }}</span>
+            {% endif %}
+          </div>
+          <div class="erp-pro-pipeline__label">{{ step.display|default(step.label) }}</div>
+        </div>
+        {% if not loop.last %}
+        <div class="erp-pro-pipeline__connector">
+          <i class="fas fa-chevron-right"></i>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    <!-- New single row filter attached directly to the process map card -->
+    {% include 'construction_home/pc/filters.html' %}
+  </div>
+
+  <!-- 3-Panel Layout -->
+  {% include 'construction_home/styles.html' %}
+  {# 넓은 PC 에서는 휴대폰 화면이 보이지 않으므로 그리지 않고 표식만 남긴다. 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다. #}
+  {# 휴대폰에서는 x-ignore 로 Alpine 이 이 안을 훑지 않게 한다. 화면 뿌리에 걸면 뿌리 안의 토스트가 죽으므로 여기에만 건다. #}
+  {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
+    <section class="foms-shell-body foms-mobile-v2-dashboard erp-construction-mobile-v2"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="시공 모바일 대시보드">
+      {# 터치 기기의 좁은 창일 때만 cons_phone.mode 가 있다. 'home' 은 첫 화면, 'site' 는 현장 상세다.
+         PC 나 쿠키가 없는 첫 방문, 목록 보기, 찾기에서는 옛 모양 목록을 그린다. #}
+      {% if cons_phone and cons_phone.mode == 'site' and site %}
+        {% include 'construction_home/site/detail.html' %}
+      {% elif cons_phone and cons_phone.mode == 'home' and cons_phone.home %}
+        {% include 'construction_home/phone/home.html' %}
+      {% else %}
+        {% include 'construction_home/phone/filters.html' %}
+        {% include 'construction_home/phone/queue.html' %}
+      {% endif %}
+      {# 재시공 접수 창. 재시공을 켠 회사의 휴대폰에만 싣는다. #}
+      {% if flag_remake and cons_phone %}{% include 'construction/partials/remake_report_sheet.html' %}{% endif %}
+      {# 시공팀은 주문을 만들지 않는다. 카드 아래 단추를 가리므로 이 단추를 감춘다. #}
+      {% if not (cons_phone and cons_phone.hide_fab) %}
+      <a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+      </a>
+      {% endif %}
+    </section>
+  {% elif erp_mobile_v2_enabled %}
+    {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
+  {% endif %}
+  {# PC 주문 목록은 화면이 넓을 때만 그린다. 휴대폰과 태블릿에서는 모양 파일이 어차피 끄기 때문이다. 판정은 feature_flags 에 있고 쿠키가 없으면 그린다.
+     기기를 돌려 넓어지면 표식을 보고 화면을 다시 받는다. #}
+  {% if wide_only_surfaces and (desktop_queue_surfaces or not erp_mobile_v2_enabled) and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}
+  <div class="foms-construction-legacy-queue">
+    {% include 'construction_home/pc/queue.html' %}
+  </div>
+  {% endif %}
+  {# 태블릿 화면은 터치 기기의 넓은 창에서만 보이므로 그때만 그린다. 쿠키가 없으면 그린다. #}
+  {# 첫 화면은 날짜 단추와 시공자 묶음이고, 주문을 고르거나 찾으면 작업 화면이다. #}
+  {# 좁은 창에는 표식만 남긴다. 창이 넓어지면 foms-wide-surface-recover.js 가 다시 받는다. #}{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}
+    {% if cons_tablet and cons_tablet.mode == 'first' %}
+      {% include 'construction_home/tablet/first.html' %}
+    {% else %}
+      {% include 'construction_home/tablet/work.html' %}
+    {% endif %}
+  {% endif %}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}
+  {% if erp_mobile_v2_enabled %}
+    {% include 'construction_home/gate/sheet.html' %}
+  {% endif %}
+  {% include 'construction_home/pc/modals.html' %}
+  <script src="{{ asset_url('js/foms/attachment-preview-modal-bridge.js') }}" defer></script>
+  <script src="{{ asset_url('js/orders/order-detail-fragment.js') }}" defer></script>
+  {# 태블릿 첫 화면의 날짜 단추 넘기기. 출고 화면과 같은 파일이다. #}
+  <script src="{{ asset_url('js/shipment/tablet-ship-datebar.js') }}" defer></script>
+  {% include 'construction_home/pc/scripts.html' %}
+  {# 관리자가 까닭을 적고 막힌 저장을 다시 하는 창. 창과 두 스크립트는 한 벌이라 하나라도 빠지면 다시 하기가 아무 말 없이 실패한다. #}
+  {% include 'partials/shared/foms_reason_sheet.html' %}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+  <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  <script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {# 아래 스크립트는 옛 화면과 같이 한 문서에서 한 번만 돈다. 셸이 끼우는 조각에도 있어야 하므로 page.html 이 아니라 여기에 둔다. #}
+  {# AS 접수 창의 '시공 완료로 처리할까요?' 확인 창. 사무실과 관리자가 접수할 때만 나온다. #}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
+  <script data-foms-run-once src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer></script>
+{% include 'construction_home/gate/scripts.html' %}
+{% include 'construction_home/phone/scripts.html' %}
+{% include 'construction_home/site/scripts.html' %}
+  {# 휴대폰 카드와 현장 상세의 공장 검수 사진 크게 보기. 출고 화면과 같은 파일이다. #}
+  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
+{% include 'construction_home/tablet/scripts.html' %}
+  <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
+</div>

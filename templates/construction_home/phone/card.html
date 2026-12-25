@@ -1,0 +1,181 @@
+{# 휴대폰의 현장 카드.
+#}{#- 폰 시공 탭 첫 화면 카드 하나(시안 가, 설계서 2026-12-09 §1 ③). mobile_home.html 이 import 해 부른다.
+    card = foms/services/construction/phone_home.py build_day_cards 카드 하나(as_received_done · day_label · packing_split 도 build_day_cards 가 단다).
+    카드 뿌리 data-remaining-construction · data-visit-date = 완료 창(foms-complete-gate.js · foms-visit-items.js)이 읽는 서버 글 — 옛 카드와 같은 이름.
+    자재 확인 단추 = 옛 오늘 배차 히어로(mobile_queue.html)와 같은 속성. 시트 · 스크립트는 mobile_home.html 이 한 번만 싣는다.
+    카드 뿌리 단계 클래스 fld-card--{wait|doing|done|production}(+ AS 방문이면 fld-card--alert) — 윗변 색 띠가 이 클래스를 읽는다.
+    도면 단추는 장수를 적지 않는다 — 장수는 첨부 쿼리를 하나 더 내야 하고 현장 상세 도면 탭(구조 파일 + 첨부)과 수가 어긋날 수 있다.
+    AS 방문 카드에 AS 도면(사무실이 올린 것 · 도면팀 차수)이 있으면 단추 글이 'AS 도면 1'(as_visit_drawings — 상세 도면 탭 맨 앞에 그 도면).
+    최근 2주 안에 바로 반영으로 도면이 바뀐 집은 단추 글이 '도면 바뀜 · 12/15'(drawing_glance)이고 노랑 바탕(fld-btn--changed)이다.
+    고객컨펌에 머문 채 시공일이 코앞인 집은 단계 글 '도면 대기'(phase=production 처럼 시공 시작을 막는다).
+    can  = 시공 단추 권한(can_act_construction 이 있으면 그것, 없으면 can_edit_erp — mobile_site_detail.html 과 같은 기준).
+    compact = 집이 많은 날(관리자 · 영업) — 시간 · 배지 · 이름 · 주소만 그리는 작은 줄. 누르면 현장 상세로 간다.
+    단추는 .erp-construction-action + data-order-id + data-action 계약(static/js/construction/dashboard.js 문서 위임) 그대로.
+    사진 장수 · 서명 글은 data-fld-photos / data-fld-signed / data-fld-left 훅 — 완료 창이 증빙을 바꾸면 foms-field-home.js 가 고친다.
+    재시공(설계서 2026-12-16-remake-one-item §6): flag_remake(스위치 FOMS_REMAKE_ENABLED)가 꺼지면 단추 · 띠 · 재방문 카드가 하나도 없다.
+    card.remake(열린 건 {no,status,visit_date,items}) — 그날이 재방문 날이면 재방문 카드(시안 PhoneRevisit 21-37줄), 아니면 상태 띠
+    (시안 Main 29줄). 시공중 집의 [재시공 접수]는 [시공 불가] 옆 — 시트는 remake_report_sheet.html(foms-remake-report.js).
+    Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역). -#}
+{#- 재시공 상태 글(설계서 §3 상태) — 상태 띠 "주문 상태: 시공 · ○○"(시안 Main 29줄). -#}
+{%- macro _rm_status_label(status) -%}
+{{ {'RECEIVED': '재시공 접수', 'DRAWING_FIX': '도면 고치는 중', 'TO_FACTORY': '제작 대기', 'MAKING': '제작 중', 'MADE': '제작 완료'}.get(status, '재시공 접수') }}
+{%- endmacro -%}
+{#- 재방문 카드(시안 PhoneRevisit 21-37줄) — 재방문 날에만. 읽는 값은 카드의 재시공 칸(card.remake = remake_state.card_view)뿐이다.
+    지금 card_view 는 {no,status,visit_date,items(장 이름)} 만 준다 — 장 크기(specs) · 지난번 글(note) · 사진 장수(photo_count) ·
+    재방문 시각(visit_time)은 칸이 생기면 그대로 보이고, 없으면 그 글만 빠진다. [시공 완료] = 지금 완료 창(openCompleteGate).
+    시공 권한이 없으면 [길 찾기]만. -#}
+{%- macro _revisit_card(card, rm, can) -%}
+{%- set _id = card.id -%}
+{%- set _specs = rm.specs or [] -%}
+{%- set _note = (rm.note or '')|trim -%}
+{%- set _photos = rm.photo_count or 0 -%}
+{%- set _map = card.map_query or '' -%}
+{%- set _href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None) -%}
+<article class="fld-rv" data-order-id="{{ _id }}" data-remake-revisit{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
+  <div class="fld-rv__head">
+    <span class="fld-rv__badge">재방문</span>
+    <span class="fld-rv__badge fld-rv__badge--count">재시공 {{ rm.no }}회</span>
+    <span class="fld-rv__time">{{ (rm.visit_time or '')|trim or card.time_text or '시간 미정' }}</span>
+  </div>
+  <a class="fld-rv__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }} 고객{% if card.product %} · {{ card.product }}{% endif %}</a>
+  {%- if card.address %}
+  <p class="fld-rv__addr">{{ card.address }}</p>
+  {%- endif %}
+  <div class="fld-rv__box">
+    <div class="fld-rv__label">이번에 달 것</div>
+    {%- for name in (rm['items'] or []) %}
+    {%- set _spec = (_specs[loop.index0] if loop.index0 < _specs|length else '')|string|trim %}
+    <div class="fld-rv__item">{{ name }}{% if _spec %} ({{ _spec|replace(' x ', ' × ') }}){% endif %} — 다시 만든 것</div>
+    {%- endfor %}
+    {%- if _note or _photos %}
+    <div class="fld-rv__label">지난번: {{ _note }}{% if _note and _photos %} · {% endif %}{% if _photos %}사진 {{ _photos }}장{% endif %}</div>
+    {%- endif %}
+  </div>
+  <div class="fld-rv__actions">
+    {%- if _map %}
+    <a class="fld-rv__btn" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener">길 찾기</a>
+    {%- else %}
+    <span class="fld-rv__btn" aria-disabled="true">길 찾기</span>
+    {%- endif %}
+    {%- if can %}
+    <button type="button" class="fld-rv__btn fld-rv__btn--main erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate">시공 완료</button>
+    {%- endif %}
+  </div>
+  {%- if can and card.undo %}
+  <div class="fld-card__sub"><button type="button" data-cons-undo="{{ card.id }}" data-undo-id="{{ card.undo.id }}" data-undo-action="{{ card.undo.action }}">{{ card.undo.label }}</button></div>
+  {%- endif %}
+</article>
+{%- endmacro -%}
+{%- macro site_card(card, can=false, compact=false) -%}
+{%- set _id = card.id -%}
+{%- set _phase = card.phase or 'wait' -%}
+{#- AS 방문인데 AS 건이 끝났으면 초록 'AS 완료' 배지 · 윗변 띠(사장님 2026-12-22 — 끝난 집인 줄 알게). -#}
+{%- set _as_fin = card.as_visit and card.as_completed|default(false) -%}
+{%- set _badge_mod = 'done' if _as_fin else 'alert' if card.as_visit else {'wait': 'wait', 'doing': 'doing', 'done': 'done', 'production': 'prod'}.get(_phase, 'wait') -%}
+{%- set _badge_icon = 'fas fa-check' if _as_fin else 'fas fa-screwdriver-wrench' if card.as_visit else 'fas fa-drafting-compass' if card.drawing_wait else {'wait': 'fas fa-hourglass-half', 'doing': 'fas fa-hammer', 'done': 'fas fa-check', 'production': 'fas fa-industry'}.get(_phase, 'fas fa-hourglass-half') -%}
+{%- set _href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None) -%}
+{%- set _drawing_href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None, tab='drawing') -%}
+{%- set _tel = (card.phone or '')|replace('-', '')|replace(' ', '') -%}
+{%- set _map = card.map_query or '' -%}
+{%- set _need = (card.photos_after or 0) + (card.photos_after_left or 0) -%}
+{%- set _pack = (not compact) and _phase in ['wait', 'doing'] -%}
+{%- set _can_main = can and not card.as_visit -%}
+{#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 접수] · [AS 사진 다시 올리기] 를 아예 감춘다(서버도 409 — 눌러도 안 되는 단추를 두지 않는다). -#}
+{%- set _as_btn = _can_main and _phase == 'done' and not (card.as_open and not can_edit_erp|default(false)) -%}
+{%- set _rm_on = flag_remake|default(false) -%}
+{%- set _rm = card.remake if _rm_on else none -%}
+{%- if _rm and _rm.visit_date and _rm.visit_date == ((card.day or '')|string)[:10] and not compact -%}
+{{ _revisit_card(card, _rm, can) }}
+{%- else -%}
+{#- 열린 재시공이 있으면 [시공 불가] · [재시공 접수] 둘 다 서버가 409 로 막는다 — 눌러도 안 되는 단추는 두지 않는다. -#}
+{%- set _fail_btn = _can_main and _phase == 'doing' and not _rm -%}
+{%- set _rm_btn = _fail_btn and _rm_on -%}
+{#- 도면팀이 아직 안 정한 재시공(접수됨)은 잘못 접수했을 수 있다 — [재시공 취소 · AS 접수](사장님 2026-12-21, foms-remake-report.js). -#}
+{%- set _rm_undo = _can_main and _rm and _rm.status == 'RECEIVED' and not compact -%}
+<article class="fld-card fld-card--{{ 'done' if _as_fin else _phase }}{% if card.as_visit and not _as_fin %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
+  <div class="fld-card__head">
+    <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
+    {%- if card.is_wish %}<span class="fld-card__wish" data-cons-wish>협력사 희망</span>{% endif %}
+    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ 'AS 완료' if _as_fin else card.phase_label }}</span>
+    {#- 작은 줄은 띠 자리가 없어 배지 옆에 AS 표시(사장님 2026-12-21 "작은 줄에도 AS 표시"). -#}
+    {%- if compact and card.as_label and not card.as_visit %}<span class="fld-badge fld-badge--alert" data-fld-as-chip>{{ card.as_label }}</span>{% endif %}
+    <span class="fld-card__no">#{{ _id }}</span>
+  </div>
+  <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>
+  {%- if card.address %}
+  <p class="fld-card__addr">{{ card.address }}</p>
+  {%- endif %}
+  {%- if _rm and not compact %}
+  <p class="fld-rm-strip">주문 상태: 시공 · {{ _rm_status_label(_rm.status) }}</p>
+  {#- 열린 AS(접수 · 처리 중)는 따로 띠를 단다(사장님 2026-12-21) — 시공완료 배지만으로는 AS 건인 줄 모른다. -#}
+  {%- elif card.as_label and not card.as_visit and not compact %}
+  <p class="fld-rm-strip fld-rm-strip--as" data-fld-as-strip>주문 상태: {{ '시공 완료' if _phase == 'done' else '시공' }} · {{ card.as_label }}</p>
+  {%- endif %}
+  {%- if not compact %}
+  <p class="fld-card__crew"><i class="fas fa-users" aria-hidden="true"></i>
+    {%- if card.worker_count %}<span>{{ card.worker_count }}명 · {{ card.workers|join(', ') }}{% if card.outsource_workers %} · 외주 {{ card.outsource_workers|join(', ') }}{% endif %}</span>{% elif card.outsource_workers %}<span>외주 {{ card.outsource_workers|join(', ') }}</span>{% else %}<span>시공자가 아직 정해지지 않았습니다</span>{% endif %}
+  </p>
+  {%- if _phase == 'doing' %}
+  <p class="fld-card__crew"><i class="fas fa-camera" aria-hidden="true"></i>
+    <span>완료 사진 <b data-fld-photos="{{ _id }}" data-fld-photos-need="{{ _need }}">{{ card.photos_after or 0 }}/{{ _need }}장</b> · 서명 <b data-fld-signed="{{ _id }}" data-fld-signed-yes="받았습니다" data-fld-signed-no="받기 전">{{ '받았습니다' if card.signed else '받기 전' }}</b></span>
+  </p>
+  {%- endif %}
+  <div class="fld-card__quick">
+    {%- if _tel and _tel != '-' %}
+    <a class="fld-btn" href="tel:{{ _tel }}"><i class="fas fa-phone" aria-hidden="true"></i>전화</a>
+    {%- else %}
+    <span class="fld-btn" aria-disabled="true"><i class="fas fa-phone" aria-hidden="true"></i>전화</span>
+    {%- endif %}
+    {%- if _map %}
+    <a class="fld-btn" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>
+    {%- else %}
+    <span class="fld-btn" aria-disabled="true"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</span>
+    {%- endif %}
+    {%- set _as_dw = card.as_drawing_count|default(0) if card.as_visit else 0 %}
+    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing and not _as_dw %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"{% if _as_dw %} data-fld-as-drawing{% endif %}><i class="fas fa-file-image" aria-hidden="true"></i>{% if _as_dw %}AS 도면 {{ _as_dw }}{% elif card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{% set _dt = (card.drawing_text or '')|string %}{% set _dp = _dt.split(' · ', 1) %}<span class="fld-btn__two">{{ _dp[0] }}{% if _dp|length > 1 %}<small>{{ _dp[1] }}</small>{% endif %}</span>{% else %}도면{% endif %}</a>
+  </div>
+  {%- if _can_main %}
+    {%- if _phase == 'wait' and not card.start_blocked %}
+  <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction"><i class="fas fa-play" aria-hidden="true"></i>시공 시작</button>
+    {#- 열린 재시공이 있으면 서버가 완료를 막는다(REMAKE_OPEN) — 재방문 날 재방문 카드의 [시공 완료]가 맡는다(사장님 2026-12-19). -#}
+    {%- elif _phase == 'doing' and not _rm %}
+  <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate"><i class="fas fa-clipboard-check" aria-hidden="true"></i>완료 준비</button>
+    {%- elif _phase == 'done' %}
+  <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="reuploadConstructionPhotos"><i class="fas fa-redo" aria-hidden="true"></i>사진 다시 올리기</button>
+    {%- endif %}
+  {#- AS 방문 카드 [AS 처리 완료] = 현장 상세 '완료' 탭(조치 사진 · 처리 내용, mobile_as_done.html)으로 간다 —
+      상세 아래 단추(mobile_site_detail.html data-asdone-act="go")와 같은 길(사장님 2026-12-22 "AS 건도 시공탭에서 완료 및 처리"). -#}
+  {%- elif can and card.as_visit and not _as_fin %}
+  <a class="fld-card__main" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None, tab='done') }}" data-fld-as-done-go><i class="fas fa-clipboard-check" aria-hidden="true"></i>AS 처리 완료</a>
+  {%- endif %}
+  {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js) — 글자는 서버가 정한다. -#}
+  {%- set _undo = can and card.undo %}
+  {%- set _insp = card.insp if card.insp and card.insp.count else none %}
+  {%- if _insp or _pack or _fail_btn or _as_btn or _rm_undo or _undo %}
+  <div class="fld-card__sub">
+    {%- if _pack %}
+    <button type="button" class="fld-card__pack" {% if card.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ card.customer }} 자재 확인">자재 확인</button>
+    {%- endif %}
+    {#- 공장 검수 사진(시안 production-inspect-photos.html 680줄) — 누르면 바로 크게(js/common/inspect-photo-open.js). -#}
+    {%- if _insp %}
+    <button type="button" data-insp-photos="{{ _insp.viewer|tojson|forceescape }}" data-insp-at="0">공장 검수 사진 {{ _insp.count }}</button>
+    {%- endif %}
+    {%- if _fail_btn %}
+    <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">시공 불가</button>
+      {%- if _rm_btn %}
+    <button type="button" data-remake-open="{{ _id }}" aria-haspopup="dialog">재시공 접수</button>
+      {%- endif %}
+    {%- elif _rm_undo %}
+    <button type="button" data-remake-cancel="{{ _id }}">재시공 취소 · AS 접수</button>
+    {%- elif _as_btn %}
+    <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done and not card.as_completed else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done and not card.as_completed else 'AS 접수' }}</button>
+    {%- endif %}
+    {%- if _undo %}
+    <button type="button" data-cons-undo="{{ card.id }}" data-undo-id="{{ card.undo.id }}" data-undo-action="{{ card.undo.action }}">{{ card.undo.label }}</button>
+    {%- endif %}
+  </div>
+  {%- endif %}
+  {%- endif %}
+</article>
+{%- endif -%}
+{%- endmacro -%}

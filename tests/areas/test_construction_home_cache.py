@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from db import db_session
-from foms.areas.construction_home.routes import page as new_page
+from foms.areas.construction_home.service import counts as new_counts
 from foms.web.construction import dashboard as old_page
 from models import Order
 from tests.support.dashboard_cache_reset import reset_dashboard_cache  # noqa: F401 — 시험마다 캐시를 비운다
@@ -46,7 +46,7 @@ def _slices(client: Any, monkeypatch: pytest.MonkeyPatch, module: Any, query: st
         return blob
 
     with monkeypatch.context() as patch:
-        if module is new_page:
+        if module is new_counts:
             patch.setenv("FOMS_NEW_AREAS", "construction_home")
             patch.setenv("FOMS_NEW_AREAS_PARTIAL", "1")
         else:
@@ -66,6 +66,6 @@ def test_both_codes_share_the_same_cache_cells(
     _seed()
     login_pinned(client, create_user("home_cache", role="STAFF", team=team, name="김철수", password="x"))
     old = _slices(client, monkeypatch, old_page, query)
-    new = _slices(client, monkeypatch, new_page, query)
+    new = _slices(client, monkeypatch, new_counts, query)
     assert set(old) == _SLICES
     assert new == old

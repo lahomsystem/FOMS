@@ -1,0 +1,246 @@
+{# 태블릿 가로의 작업 화면.
+#}{# 태블릿 시공 작업 모드 — 3분할(타임라인·대형 뷰어·완료 확인) 셸. 목업 프레임 07 정합.
+   신규 쿼리 없이 이미 로드된 orders(structured_data·attachment_preview_items·evidence)를
+   전부 렌더하고, 활성 패널 토글·시트 전환·스테이지 확대는 tablet-construction-workmode.js
+   (전역 defer 로드)가 담당한다. 대형 뷰어 핀치줌은 숨긴 갤러리 소스(.foms-cwork-drawings)를
+   erp-attachment-preview-open.js 가 자동 바인딩 → GlobalImageViewer 로 위임(무수정 재사용).
+   완료 게이트(2장+서명 서버검증)는 complete_gate_sheet.html + foms-complete-gate.js 가 SSOT —
+   우측 패널은 게이트를 열기만 하고 업로드/서명/저장을 절대 중복하지 않는다. #}
+{# 태블릿 가로 상세 · 찾기 모드(설계서 tablet-production-ui §13.3 P13-4): cons_tablet.mode 가 'detail' · 'search' 면
+   왼쪽 머리의 기간 칩 대신 돌아가기 줄을 두고(날짜는 첫 화면이 맡는다), 처음 켜지는 카드 = 누른 집.
+   버튼은 서버 데코레이터와 같은 술어(can_act_construction — 폰 화면과 같다)일 때만, 생산 단계 집은 안내 한 줄. #}
+{% set _ct = cons_tablet or {} %}
+{% set _ct_mode = _ct.get('mode') or '' %}
+{% set _ct_detail = _ct.get('detail') or {} %}
+{% set _active_id = _ct_detail.get('focus_id') or (orders[0].id if orders else none) %}
+{% set _can_cons = can_act_construction|default(false) %}
+{% macro _cons_home(d, w) -%}
+  {{ url_for('erp_construction_page.erp_construction_dashboard', date=d, worker=w) }}{% if erp_mine_only %}&mine=1{% endif %}
+{%- endmacro %}
+<section class="foms-construction-workmode" aria-label="시공 작업 모드" data-cwork-today="{{ today_iso }}"{% if _ct_mode %} data-cwork-mode="{{ _ct_mode }}"{% endif %}>
+
+  {# ── LEFT: 오늘 시공 타임라인 ───────────────────────────── #}
+  <aside class="foms-cwork-timeline">
+    {% if _ct_mode == 'detail' %}
+    <div class="foms-cwork-timeline__head foms-cwork-back">
+      <a class="foms-cwork-back__link" href="{{ _cons_home(_ct_detail.get('date') or today_iso, _ct_detail.get('worker', '')) }}" data-cwork-back>&#9664; {{ _ct_detail.get('date_label') or '날짜' }} 목록</a>
+      <span class="foms-cwork-back__count">{% if _ct_detail.get('worker') %}{{ _ct_detail.get('worker') }} · {% endif %}<span data-cwork-count>{{ orders|length }}</span>집</span>
+    </div>
+    {% elif _ct_mode == 'undated' %}
+    {# 날짜 미정 집(설계서 §13.10 D43 a51) — 시공 단계인데 시공일 없음. 돌아가기 = 고른 날 · 고른 시공자 첫 화면. #}
+    <div class="foms-cwork-timeline__head foms-cwork-back">
+      <a class="foms-cwork-back__link" href="{{ _cons_home(_ct_detail.get('date') or today_iso, _ct_detail.get('worker', '')) }}" data-cwork-back>&#9664; 날짜 목록</a>
+      <span class="foms-cwork-back__count">날짜 미정 · <span data-cwork-count>{{ orders|length }}</span>집</span>
+    </div>
+    {% elif _ct_mode == 'search' %}
+    <div class="foms-cwork-timeline__head foms-cwork-back">
+      <span class="foms-cwork-back__count">찾기: {{ (filters or {}).get('q') }} · <span data-cwork-count>{{ orders|length }}</span>건</span>
+      <a class="foms-cwork-back__link" href="{{ _cons_home(today_iso, none) }}" data-cwork-back>첫 화면으로</a>
+    </div>
+    {% else %}
+    <div class="foms-cwork-timeline__head">
+      <span class="foms-cwork-timeline__title">오늘 시공</span>
+      <span class="foms-cwork-timeline__count">{% if today_iso %}{{ today_iso[5:7]|int }}/{{ today_iso[8:10]|int }} · {% endif %}<span data-cwork-count>{{ orders|length }}</span>건</span>
+    </div>
+    <div class="foms-cwork-chips" role="tablist" aria-label="기간 필터">
+      <button type="button" class="foms-cwork-chip is-active" data-cwork-range="today">오늘</button>
+      <button type="button" class="foms-cwork-chip" data-cwork-range="tomorrow">내일</button>
+      <button type="button" class="foms-cwork-chip" data-cwork-range="week">주간</button>
+      <button type="button" class="foms-cwork-chip" data-cwork-range="all">전체</button>
+    </div>
+    {% endif %}
+    <div class="foms-cwork-timeline__list">
+      {% for o in orders %}
+        {% set csched = ((o.structured_data or {}).get('schedule') or {}).get('construction') or {} %}
+        {% set _ctime = csched.get('time') or '' %}
+        <button type="button" class="foms-cwork-card{% if o.id == _active_id %} is-active{% endif %}"
+          data-order-id="{{ o.id }}"{% if o.remaining_construction_note %} data-remaining-construction="{{ o.remaining_construction_note }}"{% endif %}
+          data-cwork-date="{{ (o.construction_date or '').split(',')[0].strip()[:10] }}"{% if o.item_done_visit_date %} data-visit-date="{{ o.item_done_visit_date }}"{% endif %}>
+          <span class="foms-cwork-card__row">
+            <span class="foms-cwork-status foms-cwork-status--{{ 'done' if o.stage=='시공완료' else 'active' if o.stage=='시공중' else 'wait' }}">{{ o.stage_text or o.stage }}</span>
+            {% if _ct_mode == 'undated' %}<span class="foms-cwork-card__time foms-cwork-card__time--none">날짜 미정</span>{% elif o.cons_row_is_wish %}<span class="foms-cwork-card__time">{{ o.cons_row_wish_time }} <span class="foms-cwork-card__wish" data-cons-wish>협력사 희망</span></span>{% elif _ctime %}<span class="foms-cwork-card__time">{{ _ctime }}</span>{% else %}<span class="foms-cwork-card__time foms-cwork-card__time--none">시간 미정</span>{% endif %}
+          </span>
+          <span class="foms-cwork-card__name">{{ o.customer_name }}</span>
+          <span class="foms-cwork-card__region">{{ o.address }}</span>
+          {% if o.workmode_product_label %}<span class="foms-cwork-card__product">{{ o.workmode_product_label }}{% if o.workmode_spec_display %} · {{ o.workmode_spec_display }}{% endif %}</span>{% endif %}
+        </button>
+      {% endfor %}
+      {% if _ct_mode == 'undated' and _ct_detail.get('more') %}<p class="foms-cwork-note" data-cwork-more>더 있는 집은 안 보여요</p>{% endif %}
+      {# 빈 상태 — 서버 orders 자체가 비었거나(초기 hidden 해제), 기간 칩 필터 결과가 0건일 때
+         tablet-construction-workmode.js 가 노출하고 제목·힌트(내일/주간 건수)를 채운다. #}
+      <div class="foms-cwork-timeline__empty" data-cwork-empty{% if orders %} hidden{% endif %}>
+        <i class="fas fa-calendar-day" aria-hidden="true"></i>
+        <p class="foms-cwork-timeline__empty-title" data-cwork-empty-title>시공 일정이 없습니다</p>
+        <p class="foms-cwork-timeline__empty-hint" data-cwork-empty-hint></p>
+      </div>
+    </div>
+  </aside>
+
+  {# ── CENTER: 대형 도면 뷰어 + 액션 ─────────────────────── #}
+  <section class="foms-cwork-viewer">
+    {% for o in orders %}
+      {% set _items = o.attachment_preview_items or [] %}
+      <div class="foms-cwork-viewer__panel" data-cwork-panel="{{ o.id }}"{% if o.id != _active_id %} hidden{% endif %}>
+        <div class="foms-cwork-pcbar">
+          <div class="foms-cwork-pcbar__meta">
+            <div class="foms-cwork-pcbar__title">{{ o.customer_name }}{% if o.workmode_product_label %} · {{ o.workmode_product_label }}{% endif %}</div>
+            <div class="foms-cwork-pcbar__sub">#{{ o.id }} · {{ o.address }}</div>
+          </div>
+          <div class="foms-cwork-links">
+            {% if o.phone and o.phone != '-' %}
+              <a class="foms-cwork-link foms-cwork-link--call" href="tel:{{ o.phone|replace('-','')|replace(' ','')|replace('(','')|replace(')','') }}">
+                <i class="fas fa-phone" aria-hidden="true"></i><span>전화</span>
+              </a>
+            {% endif %}
+            {% if o.address and o.address != '-' %}
+              <a class="foms-cwork-link foms-cwork-link--nav" href="https://map.kakao.com/?q={{ o.address|urlencode }}" target="_blank" rel="noopener">
+                <i class="fas fa-location-arrow" aria-hidden="true"></i><span>내비</span>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if _items|length > 1 %}
+        <div class="foms-cwork-sheets" role="tablist" aria-label="도면 시트 전환">
+          {% for item in _items %}
+          <button type="button" class="foms-cwork-sheet-chip{% if loop.first %} is-active{% endif %}"
+            data-cwork-sheet data-cwork-sheet-idx="{{ loop.index0 }}">{{ item.label|default('시트 ' ~ loop.index) }}</button>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {# 대형 스테이지 — 전달본을 크게 표시(원본 view — thumb 는 320px 목록 그림이라 흐리다), 탭 시 GlobalImageViewer(핀치줌/스와이프). #}
+        <div class="foms-cwork-stage">
+          {% if _items %}
+            <span class="foms-cwork-zoomhint" aria-hidden="true"><i class="fas fa-magnifying-glass-plus"></i> 100%</span>
+            <img class="foms-cwork-stage__img"
+              data-cwork-stage-img
+              data-cwork-active-idx="0"
+              src="{{ _items[0].view }}"
+              alt="{{ _items[0].label|default('전달본 도면') }}"
+              role="button" tabindex="0"
+              loading="lazy" decoding="async">
+          {% else %}
+            <div class="foms-cwork-stage__empty"><i class="fas fa-drafting-compass" aria-hidden="true"></i> 전달본 도면 없음</div>
+          {% endif %}
+        </div>
+
+        {# 숨긴 갤러리 소스 — 스테이지/시트칩이 프로그램적으로 클릭해 뷰어를 연다.
+           erp-attachment-preview-open.js 가 이 갤러리를 자동 바인딩(무수정 재사용). #}
+        <div class="foms-cwork-drawings"
+          data-foms-erp-attachment-preview-gallery
+          data-foms-erp-attachment-preview-readonly="true"
+          aria-hidden="true">
+          {% for item in _items %}
+            <img
+              class="foms-cwork-drawing-thumb"
+              src="{{ item.thumb }}"
+              alt="{{ item.label|default('도면') }}"
+              loading="lazy"
+              decoding="async"
+              data-foms-erp-attachment-view-url="{{ item.view }}"
+              data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}"
+              data-foms-erp-attachment-label="{{ item.label|default('도면') }}">
+          {% endfor %}
+        </div>
+
+        {% set _dg = o.drawing_glance or {} %}
+        {% if _dg and not _dg.missing %}
+          <div class="foms-cwork-xfer{% if _dg.changed %} foms-cwork-xfer--changed{% endif %}"><i class="fas fa-layer-group" aria-hidden="true"></i> {{ _dg.text }}</div>
+        {% else %}
+          <div class="foms-cwork-xfer foms-cwork-xfer--none">{{ _dg.text or '최종 도면 없음' }}</div>
+        {% endif %}
+
+        {# 열린 재시공이 있으면 서버가 [시공 불가] · [AS 접수] 를 막고, 완료는 재방문 날부터 받는다(폰 카드와 같은 규칙). #}
+        {% set _rm = o.remake if (flag_remake|default(false) and o.stage in ('시공대기', '시공중')) else none %}
+        <div class="foms-cwork-actionbar">
+          {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+          {% if _can_cons and o.undo %}<button type="button" class="foms-cwork-btn foms-cwork-btn--ghost" data-cons-undo="{{ o.id }}" data-undo-id="{{ o.undo.id }}" data-undo-action="{{ o.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i> {{ o.undo.label }}</button>{% endif %}
+          {% if o.stage in ('생산중', 'AS 방문', '도면 대기', '실측 대기') %}
+            {# 생산 단계 = '아직 생산 중이에요 · 조립까지 끝남', AS 방문 집 = 'AS 방문 집이에요'(시공 API 로 단계를 바꾸지 않는다, §13.10). #}
+            <p class="foms-cwork-note" data-cwork-note>{{ o.tablet_note or '아직 생산 중이에요' }}</p>
+          {% elif not _can_cons %}
+            <p class="foms-cwork-note" data-cwork-note>보기만 할 수 있어요</p>
+          {% elif _rm and not (_rm.visit_date and _rm.visit_date <= (today_iso|default(''))) %}
+            <p class="foms-cwork-note" data-cwork-note>재시공 중이에요{% if _rm.visit_date %} · 재방문 {{ _rm.visit_date[5:7]|int }}/{{ _rm.visit_date[8:10]|int }}{% endif %}</p>
+          {% elif _rm %}
+            <button type="button" class="foms-cwork-btn foms-cwork-btn--primary foms-cwork-btn--lg erp-construction-action" data-action="openCompleteGate" data-order-id="{{ o.id }}">시공 완료</button>
+          {% else %}
+          {% if o.split_production_note %}<p class="foms-cwork-note foms-cwork-note--split" data-cwork-note>{{ o.split_production_note }}</p>{% endif %}<div class="foms-cwork-actionbar__lead">
+            <button type="button" class="foms-cwork-btn foms-cwork-btn--danger" data-cwork-fail data-order-id="{{ o.id }}">시공 불가</button>
+            <button type="button" class="foms-cwork-btn foms-cwork-btn--ghost erp-construction-action" data-action="openAsAcceptModal" data-order-id="{{ o.id }}"{% if o.as_open | default(false) and not can_edit_erp | default(false) %} data-as-open="1"{% endif %}>AS 접수</button>
+          </div>
+          {% if o.stage == '시공대기' %}
+            <button type="button" class="foms-cwork-btn foms-cwork-btn--primary foms-cwork-btn--lg erp-construction-action" data-action="startConstruction" data-order-id="{{ o.id }}">시공 시작</button>
+          {% else %}
+            <button type="button" class="foms-cwork-btn foms-cwork-btn--primary foms-cwork-btn--lg erp-construction-action" data-action="openCompleteGate" data-order-id="{{ o.id }}">시공 완료</button>
+          {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    {# 활성 시공 건이 없을 때(기간 필터 0건/서버 orders 공백) 중앙 뷰어 placeholder. #}
+    <div class="foms-cwork-viewer__empty" data-cwork-viewer-empty{% if orders %} hidden{% endif %}>
+      <i class="fas fa-drafting-compass" aria-hidden="true"></i>
+      <p>선택된 시공 건이 없습니다</p>
+    </div>
+  </section>
+
+  {# ── RIGHT: 완료 확인 (체크리스트·완료 사진·현장 메모) ─────
+     실제 업로드·서명·완료는 아래 완료 게이트 시트가 SSOT. 이 패널은 서버 증빙 상태를
+     반영해 체크 표식만 보여주고, 사진 슬롯/메모/CTA 는 게이트를 열 뿐이다. #}
+  <aside class="foms-cwork-confirm">
+    <div class="foms-cwork-confirm__head">
+      <span class="foms-cwork-confirm__title">작업 확인</span>
+      <span class="foms-cwork-confirm__hint">체크 · 증빙</span>
+    </div>
+    {% for o in orders %}
+      {% set _cev = ((o.structured_data or {}).get('construction') or {}).get('evidence') or {} %}
+      {% set _after_n = (_cev.get('after') or [])|length %}
+      {% set _signed = _cev.get('signature_att_id') %}
+      {% set _has_drawing = (o.attachment_preview_items or [])|length > 0 %}
+      {% set _rm = o.remake if (flag_remake|default(false) and o.stage in ('시공대기', '시공중')) else none %}
+      {% set _rm_wait = _rm and not (_rm.visit_date and _rm.visit_date <= (today_iso|default(''))) %}
+      {% set _acts = _can_cons and not _rm_wait and o.stage not in ('생산중', 'AS 방문', '도면 대기', '실측 대기') %}
+      <div class="foms-cwork-confirm__panel" data-cwork-confirm="{{ o.id }}"{% if o.id != _active_id %} hidden{% endif %}>
+        <div class="foms-cwork-cfcard">
+          <h3 class="foms-cwork-cfcard__title">완료 체크리스트</h3>
+          <ul class="foms-cwork-checklist">
+            <li class="foms-cwork-check{% if _has_drawing %} is-checked{% endif %}"><span class="foms-cwork-check__box" aria-hidden="true"></span><span class="foms-cwork-check__label">도면 확인</span></li>
+            <li class="foms-cwork-check"><span class="foms-cwork-check__box" aria-hidden="true"></span><span class="foms-cwork-check__label">자재 확인</span></li>
+            <li class="foms-cwork-check{% if _after_n >= 2 %} is-checked{% endif %}"><span class="foms-cwork-check__box" aria-hidden="true"></span><span class="foms-cwork-check__label">완료 사진 2장</span></li>
+            <li class="foms-cwork-check{% if _signed %} is-checked{% endif %}"><span class="foms-cwork-check__box" aria-hidden="true"></span><span class="foms-cwork-check__label">고객 서명</span></li>
+          </ul>
+        </div>
+        {% if _acts %}
+        <div class="foms-cwork-cfcard">
+          <h3 class="foms-cwork-cfcard__title">완료 사진 <span class="foms-cwork-cfcard__hint">필수 2장 이상 · {{ _after_n }}장</span></h3>
+          <div class="foms-cwork-photoslots">
+            <button type="button" class="foms-cwork-photoslot{% if _after_n >= 1 %} is-filled{% endif %} erp-construction-action" data-action="openCompleteGate" data-order-id="{{ o.id }}" aria-label="완료 사진 등록">
+              <i class="fas {% if _after_n >= 1 %}fa-circle-check{% else %}fa-camera{% endif %}" aria-hidden="true"></i>
+              <span>{% if _after_n >= 1 %}등록됨{% else %}사진 추가{% endif %}</span>
+            </button>
+            <button type="button" class="foms-cwork-photoslot{% if _after_n >= 2 %} is-filled{% endif %} erp-construction-action" data-action="openCompleteGate" data-order-id="{{ o.id }}" aria-label="완료 사진 등록">
+              <i class="fas {% if _after_n >= 2 %}fa-circle-check{% else %}fa-camera{% endif %}" aria-hidden="true"></i>
+              <span>{% if _after_n >= 2 %}등록됨{% else %}사진 추가{% endif %}</span>
+            </button>
+          </div>
+        </div>
+        <div class="foms-cwork-cfcard">
+          <h3 class="foms-cwork-cfcard__title">현장 메모</h3>
+          <button type="button" class="foms-cwork-memo erp-construction-action" data-action="openCompleteGate" data-order-id="{{ o.id }}">
+            <i class="fas fa-pen" aria-hidden="true"></i><span>현장 메모 입력 · 완료 처리</span>
+          </button>
+        </div>
+        <button type="button" class="foms-cwork-btn foms-cwork-btn--primary foms-cwork-btn--lg foms-cwork-confirm__cta erp-construction-action" data-action="openCompleteGate" data-order-id="{{ o.id }}">
+          <i class="fas fa-clipboard-check" aria-hidden="true"></i> 완료 사진 등록 · 서명
+        </button>
+        {% else %}
+        {# 같은 말 한 번(D43): 까닭(생산 중 · AS 방문 · 보기만)은 가운데 단추 자리 한 줄이 말한다 — 여기는 사진 수만. #}
+        <p class="foms-cwork-note" data-cwork-photo-note>완료 사진 {{ _after_n }}장</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </aside>
+
+</section>

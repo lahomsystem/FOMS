@@ -253,11 +253,31 @@
     "foms/areas/construction_home/routes/page.py": {
       "about": "시공 화면의 주소(PC · 태블릿 · 휴대폰).",
       "from": [
-        "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS",
-        "foms/web/construction/dashboard.py:_phone_mode",
-        "foms/web/construction/dashboard.py:_phone_site",
-        "foms/web/construction/dashboard.py:_split_ids",
         "foms/web/construction/dashboard.py:erp_construction_dashboard"
+      ]
+    },
+    "foms/areas/construction_home/schemas/page.py": {
+      "about": "시공 화면 한 번에 쓰는 값 — 요청에서 읽은 것, 그릴 화면의 갈래, 읽어 온 목록.",
+      "from": [
+        "foms/web/construction/dashboard.py:_phone_mode as phone_mode"
+      ]
+    },
+    "foms/areas/construction_home/service/list_page.py": {
+      "about": "시공 화면의 목록 — 주문을 읽고 화면에 보일 줄로 만든다.",
+      "from": [
+        "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS"
+      ]
+    },
+    "foms/areas/construction_home/service/device_page.py": {
+      "about": "태블릿 가로 화면과 휴대폰 화면에만 있는 값.",
+      "from": [
+        "foms/web/construction/dashboard.py:_phone_site"
+      ]
+    },
+    "foms/areas/construction_home/service/screen.py": {
+      "about": "시공 화면 한 장에 보일 값을 차례대로 모은다.",
+      "from": [
+        "foms/web/construction/dashboard.py:_split_ids"
       ]
     },
     "foms/areas/construction_home/service/as_open_label.py": {
@@ -271,7 +291,8 @@
     "db:get_db": "foms.core.db:get_db",
     "foms.web.auth:login_required": "foms.core.auth:login_required",
     "foms.api.files:build_file_view_url": "foms.core.files:file_view_url",
-    "foms.services.erp_display:_ensure_dict": "foms.core.order_doc:read_doc"
+    "foms.services.erp_display:_ensure_dict": "foms.core.order_doc:read_doc",
+    "foms.services.common.dashboard_cache": "foms.core.cache"
   },
   "lift_imports": true,
   "drop_decorators": [

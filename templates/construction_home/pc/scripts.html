@@ -1,0 +1,26 @@
+{# PC 스크립트와 알림 칸.
+#}{# 시공 대시보드 스크립트: 외부 .js (프래그먼트 전송량 감축 · swap 재실행은 erp-shell activateScripts 가 보장) #}
+<div id="foms-construction-config" hidden
+     data-foms-direct-upload="{{ 'true' if use_direct_upload else 'false' }}"></div>
+<script src="{{ asset_url('js/foms/as-photo-input.js') }}" defer></script>
+<script src="{{ asset_url('js/construction/dashboard.js') }}" defer></script>
+
+<!-- 알림 패널 -->
+<div id="notification-panel" class="notification-panel" style="display: none;">
+  <div class="notification-panel__header">
+    <h4><i class="fas fa-bell"></i> 알림</h4>
+    <button class="notification-panel__close" onclick="toggleNotificationPanel()">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="notification-panel__actions">
+    <button class="btn btn-sm btn-outline-secondary" onclick="markAllNotificationsRead()">
+      <i class="fas fa-check-double"></i> 모두 읽음
+    </button>
+  </div>
+  <div class="notification-panel__list" id="notification-list">
+    <div class="notification-empty">알림이 없습니다.</div>
+  </div>
+</div>
+{# 관리자 강제 진행 재시도 세트(사유 시트 + foms-reason-sheet.js + foms-admin-override.js)는 이 파샬 바로 뒤
+   dashboard_body.html 에서 한 벌만 낸다(2026-11-19 — 이 파샬의 다중 <script src> 는 셸 스왑마다 재실행되는 빚, perf_scan fragment-multi-script). #}

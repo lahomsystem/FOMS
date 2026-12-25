@@ -1,0 +1,6 @@
+{
+  "templates/construction/dashboard.html": {
+    "why": "시공 틀이 완료 화면 틀과 빈 칸 하나만 달라 완료 화면 틀을 함께 쓴다. 그린 화면은 빈 줄 하나만 다르다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  }
+}

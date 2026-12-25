@@ -1,0 +1,139 @@
+{
+  "moves": {
+    "templates/construction_home/page.html": {
+      "about": "시공 화면 전체. 주소로 바로 들어왔을 때 쓴다.",
+      "from": [
+        "templates/construction/dashboard.html"
+      ]
+    },
+    "templates/construction_home/fragment.html": {
+      "about": "시공 화면의 본문만. 셸이 화면을 갈아 끼울 때 쓴다.",
+      "from": [
+        "templates/construction/partials/dashboard_fragment.html"
+      ]
+    },
+    "templates/construction_home/body.html": {
+      "about": "시공 화면의 본문. PC · 태블릿 · 휴대폰 가운데 이 기기가 쓰는 것만 그린다.",
+      "from": [
+        "templates/construction/partials/dashboard_body.html"
+      ]
+    },
+    "templates/construction_home/pc/filters.html": {
+      "about": "PC 의 찾기 줄.",
+      "from": [
+        "templates/construction/partials/filters.html"
+      ]
+    },
+    "templates/construction_home/pc/queue.html": {
+      "about": "PC 의 주문 목록과 상세.",
+      "from": [
+        "templates/construction/partials/filters_grid.html"
+      ]
+    },
+    "templates/construction_home/pc/modals.html": {
+      "about": "PC 의 시공 완료 창과 AS 접수 창.",
+      "from": [
+        "templates/construction/partials/modals.html"
+      ]
+    },
+    "templates/construction_home/pc/scripts.html": {
+      "about": "PC 스크립트와 알림 칸.",
+      "from": [
+        "templates/construction/partials/scripts.html"
+      ]
+    },
+    "templates/construction_home/styles.html": {
+      "about": "시공 화면의 모양 파일.",
+      "from": [
+        "templates/construction/partials/styles.html"
+      ]
+    },
+    "templates/construction_home/tablet/first.html": {
+      "about": "태블릿 가로의 첫 화면.",
+      "from": [
+        "templates/construction/partials/tablet_first_body.html"
+      ]
+    },
+    "templates/construction_home/tablet/work.html": {
+      "about": "태블릿 가로의 작업 화면.",
+      "from": [
+        "templates/construction/partials/tablet_workmode_body.html"
+      ]
+    },
+    "templates/construction_home/phone/home.html": {
+      "about": "휴대폰의 첫 화면.",
+      "from": [
+        "templates/construction/partials/mobile_home.html"
+      ]
+    },
+    "templates/construction_home/phone/card.html": {
+      "about": "휴대폰의 현장 카드.",
+      "from": [
+        "templates/construction/partials/mobile_site_card.html"
+      ]
+    },
+    "templates/construction_home/phone/filters.html": {
+      "about": "휴대폰 목록의 찾기 줄.",
+      "from": [
+        "templates/construction/partials/mobile_filters.html"
+      ]
+    },
+    "templates/construction_home/phone/queue.html": {
+      "about": "휴대폰의 옛 모양 목록.",
+      "from": [
+        "templates/construction/partials/mobile_queue.html"
+      ]
+    },
+    "templates/construction_home/site/detail.html": {
+      "about": "휴대폰의 현장 상세.",
+      "from": [
+        "templates/construction/partials/mobile_site_detail.html"
+      ]
+    },
+    "templates/construction_home/site/as_done.html": {
+      "about": "현장 상세의 AS 처리 완료 칸.",
+      "from": [
+        "templates/construction/partials/mobile_as_done.html"
+      ]
+    },
+    "templates/construction_home/site/done_photos.html": {
+      "about": "끝낸 사진 줄.",
+      "from": [
+        "templates/construction/partials/mobile_done_photos.html"
+      ]
+    },
+    "templates/construction_home/gate/sheet.html": {
+      "about": "완료 전 확인 창.",
+      "from": [
+        "templates/construction/partials/complete_gate_sheet.html"
+      ]
+    },
+    "templates/construction_home/gate/scripts.html": {
+      "about": "완료 전 확인 창의 스크립트.",
+      "from": [
+        "templates/construction/partials/dashboard_body.html:214-218"
+      ]
+    },
+    "templates/construction_home/phone/scripts.html": {
+      "about": "휴대폰 첫 화면과 카드의 스크립트.",
+      "from": [
+        "templates/construction/partials/dashboard_body.html:219-220"
+      ]
+    },
+    "templates/construction_home/site/scripts.html": {
+      "about": "현장 상세의 AS 끝내기와 처리 취소 스크립트.",
+      "from": [
+        "templates/construction/partials/dashboard_body.html:221-226"
+      ]
+    },
+    "templates/construction_home/tablet/scripts.html": {
+      "about": "태블릿 작업 화면의 스크립트.",
+      "from": [
+        "templates/construction/partials/dashboard_body.html:230-230"
+      ]
+    }
+  },
+  "keep_calling": {
+    "templates/construction/layout.html": "templates/cs/layout.html"
+  }
+}

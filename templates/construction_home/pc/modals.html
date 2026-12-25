@@ -1,0 +1,138 @@
+{# PC 의 시공 완료 창과 AS 접수 창.
+#}  <!-- 첨부 파일 카테고리 모달 -->
+  <div class="modal fade" id="erpAttachmentsCategoryModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-paperclip"></i> 첨부 파일</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex flex-wrap gap-2 mb-3" id="erp-attachments-category-tabs"></div>
+          <div class="row g-2" id="erp-attachments-category-gallery"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="fas fa-times"></i> 닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 첨부 파일 단일 미리보기 모달 -->
+  {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+
+  <!-- 시공 완료 처리 모달 -->
+  <div class="modal fade" id="erpConstructionCompleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-md-down">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-check-circle text-success"></i> 시공 완료 처리</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3" data-cons-complete-lead>시공을 완료하시겠습니까? (상태가 완료(AS대기)로 변경됩니다)</p>
+          <p class="mb-3 fw-bold text-danger d-none" id="erp-cons-complete-remaining"></p>
+          <textarea id="erp-cons-complete-note" class="form-control mb-3" rows="2" placeholder="시공 완료 코멘트 (특이사항 등)"></textarea>
+          <input type="hidden" id="erp-cons-complete-order-id">
+          <div class="fw-bold mb-2 pt-3 border-top"><i class="fas fa-camera"></i> 시공 완료 사진 업로드</div>
+          <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;">
+            <input type="file" id="erp-cons-complete-input" accept="image/*,video/*" capture="environment" multiple class="form-control form-control-sm mb-2">
+            <small class="text-muted d-block mb-2">여러 개 선택 가능 (시공 카테고리에 업로드됩니다)</small>
+            <div class="small text-muted" id="erp-cons-complete-status"></div>
+            <div id="erp-cons-complete-progress" class="mt-2 d-none">
+              <div class="progress" style="height: 18px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" id="erp-cons-complete-progress-bar" role="progressbar" style="width: 0%">0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+          <button type="button" class="btn btn-success" id="erp-cons-complete-btn" onclick="submitConstructionComplete()">
+            <i class="fas fa-check"></i> 완료 처리
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 시공 완료 사진 재업로드 모달 (기존 시공 이미지 전체 삭제 후 새 사진만 업로드) -->
+  <div class="modal fade" id="erpConstructionReuploadModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-md-down">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-redo text-info"></i> 시공 완료 사진 재업로드</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3 text-muted small">지금 올라가 있는 시공 사진은 <strong>모두 지워지고</strong>, 새로 고른 사진으로 바뀝니다. 사진을 고른 뒤 아래 재업로드 단추를 눌러 주세요.</p>
+          <input type="hidden" id="erp-cons-reupload-order-id">
+          <div class="fw-bold mb-2 pt-2 border-top"><i class="fas fa-camera"></i> 새 시공 사진 선택</div>
+          {# 완료 준비 창 사진 칸과 같은 글 없는 카메라 그림 단추(사장님 2026-12-13 '다시올리기도 앨범 파일 형식으로').
+             data-foms-no-capture = 공용 photo-capture.js 가 카메라로 돌리지 않게. 안드로이드는 dashboard.js 가 accept 에 가짜 형식을 섞는다. #}
+          <div class="foms-cons-reupload-box">
+            <label class="foms-cons-reupload-pick">
+              <input type="file" id="erp-cons-reupload-input" accept="image/*,video/*" multiple data-foms-no-capture hidden>
+              <span class="foms-cons-reupload-pick__btn" role="button" aria-label="사진 올리기"><i class="fas fa-camera" aria-hidden="true"></i></span>
+              <span class="foms-cons-reupload-pick__count" id="erp-cons-reupload-count">여러 장을 한 번에 고를 수 있습니다.</span>
+            </label>
+            <div class="small text-muted" id="erp-cons-reupload-status"></div>
+            <div id="erp-cons-reupload-progress" class="mt-2 d-none">
+              <div class="progress" style="height: 18px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="erp-cons-reupload-progress-bar" role="progressbar" style="width: 0%">0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+          <button type="button" class="btn btn-info" id="erp-cons-reupload-btn" onclick="submitConstructionReupload()">
+            <i class="fas fa-redo"></i> 재업로드
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AS 접수 모달: 시공자가 AS 내용 입력 + 사진 업로드 → 접수일·상태 자동 등록 -->
+  <div class="modal fade" id="erpConstructionAsAcceptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-md-down">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-tools text-info"></i> AS 접수</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3 text-muted small">AS 내용을 입력하고 사진을 업로드하면 <strong>AS 접수일(오늘)</strong>과 <strong>AS 접수 상태</strong>가 자동 등록됩니다.</p>
+          <input type="hidden" id="erp-cons-as-order-id">
+          <input type="hidden" id="erp-cons-as-reupload-mode" value="0">
+          <div class="mb-3">
+            <label for="erp-cons-as-content" class="form-label fw-bold"><i class="fas fa-align-left"></i> AS 내용</label>
+            <textarea id="erp-cons-as-content" class="form-control" rows="3" placeholder="AS 접수 내용을 입력하세요. (AS 대시보드에 표시됩니다)"></textarea>
+          </div>
+          <div class="fw-bold mb-2 pt-2 border-top"><i class="fas fa-camera"></i> AS 사진 선택</div>
+          <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;">
+            {# data-foms-no-capture: 아이폰에서 카메라만 열리던 문제(capture 표시 + 공용 photo-capture.js). 고르는 창 안에 카메라도 있다. #}
+            <input type="file" id="erp-cons-as-input" accept="image/*,video/*" multiple data-foms-no-capture class="form-control form-control-sm mb-2">
+            <small class="text-muted d-block mb-2">여러 개 선택 가능</small>
+            <div class="small text-muted" id="erp-cons-as-status"></div>
+            <div id="erp-cons-as-progress" class="mt-2 d-none">
+              <div class="progress" style="height: 18px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="erp-cons-as-progress-bar" role="progressbar" style="width: 0%">0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+          <button type="button" class="btn btn-info" id="erp-cons-as-btn" onclick="submitAsAccept()">
+            <i class="fas fa-upload"></i> AS 접수 업로드
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-current-user-id="{{ current_user.id if current_user else '' }}" style="display:none" aria-hidden="true"></div>

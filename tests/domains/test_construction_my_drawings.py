@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ import pytest
 
 from foms.services.construction import my_drawings
 from foms.services.construction.my_drawings import other_people_drawing_views
+from tests.support.construction_home_paths import PAGE_DEVICE_SOURCE
 from tests.support.construction_work_paths import _mine_only, patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -103,9 +105,9 @@ def test_no_my_item_hides_nothing():
 
 
 def test_route_wires_filter_for_construction_team_only():
-    src = (ROOT / "foms/web/construction/dashboard.py").read_text(encoding="utf-8")
+    src = (ROOT / PAGE_DEVICE_SOURCE).read_text(encoding="utf-8")
     assert 'getattr(user, "team", None) == "CONSTRUCTION"' in src and "other_people_drawing_views(" in src
-    assert 'if it["view"] not in _hidden' in src and 'site["day"] = day' in src
+    assert re.search(r'if it\["view"\] not in _?hidden\b', src) and 'site["day"] = day' in src
 
 
 # --------------------------------------------------------------------------- #

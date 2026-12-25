@@ -107,7 +107,7 @@ def test_focus_order_before_production_draws_site_as_drawing_wait_without_start(
 
 def test_phone_site_before_production_is_drawing_wait_card(db) -> None:
     """라우트 도우미 단위 — 접수 단계도 '도면 대기' 카드(시작 막힘), 시공 단계면 시공대기 카드(날짜 글 · AS 접수 여부를 카드가 든다)."""
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
 
     received = db_session.get(Order, _cons_order("접수", days=[_d(0)], stage="RECEIVED"))
     cons = db_session.get(Order, _cons_order("시공", days=[_d(0)]))

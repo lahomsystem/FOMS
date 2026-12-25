@@ -78,7 +78,6 @@
  "tables": {
   "R7-home": {
    "pairs": {
-    "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
     "foms/api/files/routes.py:build_file_view_url → foms/core/files.py:file_view_url": {"old": "9ae8f3ca612c7037", "new": "9ae8f3ca612c7037", "verdict": "주석만 다름", "beside": true},
     "foms/services/construction/address_region.py:REGION_GWANGJU_METRO → foms/areas/construction_home/service/address_region.py:REGION_GWANGJU_METRO": {"old": "e4b3a892e5f674b0", "new": "e4b3a892e5f674b0", "verdict": "같음"},
     "foms/services/construction/address_region.py:REGION_OTHER → foms/areas/construction_home/service/address_region.py:REGION_OTHER": {"old": "35e097c6723d65c5", "new": "35e097c6723d65c5", "verdict": "같음"},
@@ -259,44 +258,48 @@
     "foms/services/orders/as_open_label.py:AS_OPEN_LABEL → foms/areas/construction_home/service/as_open_label.py:AS_OPEN_LABEL": {"old": "5ece9ca42b935651", "new": "5ece9ca42b935651", "verdict": "같음"},
     "foms/services/orders/as_open_label.py:as_view_flags → foms/areas/construction_home/service/as_open_label.py:as_view_flags": {"old": "21d5d8e29a394555", "new": "21d5d8e29a394555", "verdict": "같음"},
     "foms/services/orders/as_open_label.py:open_as_label → foms/areas/construction_home/service/as_open_label.py:open_as_label": {"old": "72b724b4453e51fa", "new": "72b724b4453e51fa", "verdict": "같음"},
-    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
-    "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS → foms/areas/construction_home/routes/page.py:_SPLIT_STAGE_CHIPS": {"old": "efa8babb65beec6d", "new": "efa8babb65beec6d", "verdict": "같음"},
-    "foms/web/construction/dashboard.py:_phone_mode → foms/areas/construction_home/routes/page.py:_phone_mode": {"old": "cc681b4dfcd5cadb", "new": "cc681b4dfcd5cadb", "verdict": "같음"},
-    "foms/web/construction/dashboard.py:_phone_site → foms/areas/construction_home/routes/page.py:_phone_site": {"old": "992f20ef0c417daf", "new": "8ca24b5eda14a0a8", "verdict": "부르는 것이 다름", "calls": {"resolve_focus_day → foms/areas/construction_home/service/tablet_view.py:resolve_focus_day": "foms/services/construction/tablet_view.py:resolve_focus_day → foms/areas/construction_home/service/tablet_view.py:resolve_focus_day", "day_row_kinds → foms/areas/construction_home/service/tablet_view.py:day_row_kinds": "foms/services/construction/tablet_view.py:day_row_kinds → foms/areas/construction_home/service/tablet_view.py:day_row_kinds"}},
-    "foms/web/construction/dashboard.py:_split_ids → foms/areas/construction_home/routes/page.py:_split_ids": {"old": "19dc2b2fe2e9ccc4", "new": "19dc2b2fe2e9ccc4", "verdict": "같음"},
-    "foms/web/construction/dashboard.py:erp_construction_dashboard → foms/areas/construction_home/routes/page.py:erp_construction_dashboard": {"old": "4e04c62f3c40ceae", "new": "e434f84bba20cd3d", "verdict": "부르는 것이 다름", "calls": {"build_tablet_first → foms/areas/construction_home/service/tablet_first.py:build_tablet_first": "foms/services/construction/tablet_first.py:build_tablet_first → foms/areas/construction_home/service/tablet_first.py:build_tablet_first", "build_detail → foms/areas/construction_home/service/tablet_view.py:build_detail": "foms/services/construction/tablet_view.py:build_detail → foms/areas/construction_home/service/tablet_view.py:build_detail", "build_phone_home → foms/areas/construction_home/service/phone_home.py:build_phone_home": "foms/services/construction/phone_home.py:build_phone_home → foms/areas/construction_home/service/phone_home.py:build_phone_home", "failed_today → foms/areas/construction_home/service/undo_screen.py:failed_today": "foms/services/construction/undo_screen.py:failed_today → foms/areas/construction_home/service/undo_screen.py:failed_today", "_phone_site → foms/areas/construction_home/routes/page.py:_phone_site": "foms/web/construction/dashboard.py:_phone_site → foms/areas/construction_home/routes/page.py:_phone_site", "build_as_done_view → foms/areas/construction_home/service/as_visit_done.py:build_as_done_view": "foms/services/construction/as_visit_done.py:build_as_done_view → foms/areas/construction_home/service/as_visit_done.py:build_as_done_view", "build_done_photos → foms/areas/construction_home/service/done_photos.py:build_done_photos": "foms/services/construction/done_photos.py:build_done_photos → foms/areas/construction_home/service/done_photos.py:build_done_photos", "build_construction_row_dtos → foms/areas/construction_home/service/rows.py:build_construction_row_dtos": "foms/services/construction_dashboard_display.py:build_construction_row_dtos → foms/areas/construction_home/service/rows.py:build_construction_row_dtos", "enrich_construction_mobile_rows → foms/areas/construction_home/service/rows.py:enrich_construction_mobile_rows": "foms/services/construction_dashboard_display.py:enrich_construction_mobile_rows → foms/areas/construction_home/service/rows.py:enrich_construction_mobile_rows"}, "dropped": "@erp_construction_page_bp.route('/construction/dashboard')"}
+    "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS → foms/areas/construction_home/service/list_page.py:_SPLIT_STAGE_CHIPS": {"old": "efa8babb65beec6d", "new": "beda93a50c1acc4d", "verdict": "다름"},
+    "foms/web/construction/dashboard.py:_phone_mode → foms/areas/construction_home/schemas/page.py:phone_mode": {"old": "cc681b4dfcd5cadb", "new": "cc681b4dfcd5cadb", "verdict": "주석만 다름"},
+    "foms/web/construction/dashboard.py:_phone_site → foms/areas/construction_home/service/device_page.py:_phone_site": {"old": "992f20ef0c417daf", "new": "2f1cb42654f0083a", "verdict": "다름"},
+    "foms/web/construction/dashboard.py:_split_ids → foms/areas/construction_home/service/screen.py:_split_ids": {"old": "19dc2b2fe2e9ccc4", "new": "abfbf9edde8500d6", "verdict": "다름"},
+    "foms/web/construction/dashboard.py:erp_construction_dashboard → foms/areas/construction_home/routes/page.py:erp_construction_dashboard": {"old": "4e04c62f3c40ceae", "new": "5b494cb4ee865c22", "verdict": "다름", "dropped": "@erp_construction_page_bp.route('/construction/dashboard')"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/files/__init__.py": "fdd338769e32bebb",
     "foms/api/files/routes.py": "79dd2b11e96185de",
     "foms/areas/construction_home/queries/done_records.py": "c6c5650e8aed410d",
+    "foms/areas/construction_home/queries/list_scope.py": "8c374cbd15beede4",
     "foms/areas/construction_home/queries/order_days.py": "abf33f203523f8da",
     "foms/areas/construction_home/queries/orders.py": "bd73709fae45c4c5",
     "foms/areas/construction_home/queries/phone_days.py": "6f09b23d3743bb48",
     "foms/areas/construction_home/queries/previews.py": "fe4ab0349a4fa669",
     "foms/areas/construction_home/queries/tablet_days.py": "fe5404911e48bed3",
-    "foms/areas/construction_home/routes/page.py": "a8f9926f73d79d07",
+    "foms/areas/construction_home/routes/page.py": "8b57d7b6b0ba4301",
     "foms/areas/construction_home/schemas/days.py": "4c973de6a5f2b037",
     "foms/areas/construction_home/schemas/filters.py": "40564a92145817f3",
+    "foms/areas/construction_home/schemas/page.py": "7051469f4a4ee297",
     "foms/areas/construction_home/schemas/preview_items.py": "223d1f98e14d17a9",
     "foms/areas/construction_home/schemas/stages.py": "4d0dc8c71392fd72",
     "foms/areas/construction_home/service/address_region.py": "c4f4e77e0b312ee2",
     "foms/areas/construction_home/service/as_open_label.py": "549850585b3ec09c",
     "foms/areas/construction_home/service/as_visit_done.py": "90b8d7468ae9adf4",
     "foms/areas/construction_home/service/day_absent.py": "195e593c52c97225",
+    "foms/areas/construction_home/service/device_page.py": "7efc87ad0d23d404",
     "foms/areas/construction_home/service/done_photos.py": "2fe6790bf391ceef",
     "foms/areas/construction_home/service/drawing_glance.py": "47f2fce5cc3a250f",
+    "foms/areas/construction_home/service/list_page.py": "70e9f09014929335",
     "foms/areas/construction_home/service/pc_list_wait.py": "2132cd96b32a0cff",
     "foms/areas/construction_home/service/phone_home.py": "464589bada73b614",
     "foms/areas/construction_home/service/rows.py": "6b50edefd7abb5de",
+    "foms/areas/construction_home/service/screen.py": "6503e0bd4d85750e",
     "foms/areas/construction_home/service/tablet_cells.py": "f0bd7c8bfe62db34",
     "foms/areas/construction_home/service/tablet_first.py": "7be6091b389510ba",
     "foms/areas/construction_home/service/tablet_view.py": "49b142ca3ff7e0ed",
     "foms/areas/construction_home/service/undo_screen.py": "49028b6a0b49fc63",
     "foms/areas/construction_home/service/workmode_fields.py": "f8120274f9293fd6",
     "foms/core/auth.py": "49b2b8c916221906",
-    "foms/core/company.py": "23493527bb21f73e",
+    "foms/core/cache.py": "44010cd698e4e3a9",
     "foms/core/db.py": "50f5303e3b18c715",
     "foms/core/files.py": "f6a67561bdefeba2",
     "foms/core/order_doc.py": "bdc0d13d116d3b2c",
@@ -377,7 +380,13 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "b2c5a09c23e9be03"
+   "text": "c4eabbdf3af6b64e"
+  },
+  "R7-home-screens": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "5ee0f5aa7f4af5b4"
   },
   "R7-s1": {
    "pairs": {

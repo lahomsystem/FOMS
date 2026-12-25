@@ -184,7 +184,7 @@ def test_dated_house_before_production_shows_as_drawing_wait_on_phone_and_tablet
 
 def test_phone_site_detail_shows_wish_pill_and_time(db) -> None:
     """희망일 카드를 눌러 들어간 현장 상세에도 '협력사 희망' 알약과 희망 시간이 나온다. 대조군: 시공일 줄이 있는 집은 없다."""
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
 
     wish = db.get(Order, _wish_order("희망상세", wish=_d(1), time="오후"))
     site = _phone_site(db, wish, _d(1))
@@ -219,7 +219,7 @@ def test_phone_site_detail_template_renders_wish_pill(app, db) -> None:
     """현장 상세 틀을 실제로 그리면 희망 줄에만 '협력사 희망' 알약이 붙고 '(예정)' 은 빠진다. 대조군: 시공일 줄 집."""
     from flask import render_template
 
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
 
     wish = db.get(Order, _wish_order("희망그림", wish=_d(1), time="오후"))
     plain = db.get(Order, _plain_order("시공그림", day=_d(1), stage="PRODUCTION"))

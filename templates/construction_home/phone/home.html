@@ -1,0 +1,121 @@
+{# 휴대폰의 첫 화면.
+#}{#- 폰 시공 탭 첫 화면(설계서 2026-12-09 §1 — 주간 띠 · 오늘 고리 · 현장 카드 · 다음 일정).
+    자료 = cons_phone.home(foms/services/construction/phone_home.py build_phone_home). 라우트가 폰이고 ?focus_order · ?q · ?stage ·
+    ?view=list 가 없을 때만 그린다. 날짜를 바꾸는 것은 모두 ?date= 링크(새로 읽기) — 화면 안 JS 상태 없음.
+    주 바꾸기 = 띠를 좌우로 밀기(숨긴 링크를 누름) · 오늘이 아닌 날엔 날짜 줄 오른쪽 끝에 [오늘] 단추(시안 weekcal 가, 2026-12-13).
+    Alpine 지시어 · 인라인 스타일 금지(SVG 그림 속성만 예외). -#}
+{%- from 'construction_home/phone/card.html' import site_card with context -%}
+{%- set _h = cons_phone.home -%}
+{%- set _can = can_act_construction if can_act_construction is defined else can_edit_erp -%}
+{%- set _self = 'erp_construction_page.erp_construction_dashboard' -%}
+<section class="fld-home" aria-label="시공 일정">
+  {#- 주를 바꾸는 링크 — 눈에는 안 보이고(읽어 주기 · 키보드용), 띠를 좌우로 밀면 foms-field-home.js 가 이 링크를 누른다. -#}
+  <a class="fld-week__jump" data-fld-week-prev href="{{ url_for(_self, date=_h.week.prev) }}">지난 주 보기</a>
+  <a class="fld-week__jump" data-fld-week-next href="{{ url_for(_self, date=_h.week.next) }}">다음 주 보기</a>
+  {#- 띠 = 지난 주 · 이번 주 · 다음 주 세 쪽을 한 줄로 이어 붙이고 가운데 쪽만 보인다(시안 weekcal 가 Main.dc.html 38~50줄).
+      밀면 옆 주가 따라 들어온다. 옆 두 쪽은 읽어 주기 · 키보드에서 뺀다(주 바꾸기는 위 숨은 링크). 점 = 남은 곳이 있으면 파랑, 다 끝났으면 초록. -#}
+  <nav class="fld-week" data-fld-week aria-label="요일 고르기 — 좌우로 밀면 주가 바뀝니다">
+    <div class="fld-week__track">
+      {%- for page in _h.week.pages %}
+      {%- set _mid = not loop.first and not loop.last %}
+      <div class="fld-week__page"{% if not _mid %} aria-hidden="true"{% endif %}>
+        {%- for d in page %}
+        <a class="fld-week__day{% if d.is_today %} fld-week__day--today{% endif %}{% if d.is_selected %} fld-week__day--selected{% endif %}"
+           href="{{ url_for(_self, date=d.date) }}" data-date="{{ d.date }}"{% if d.is_selected %} aria-current="date"{% endif %}{% if not _mid %} tabindex="-1"{% endif %}
+           aria-label="{{ d.day_num }}일 {{ d.weekday_label }}요일, 시공 {{ d.total }}곳{% if d.total %}, 끝난 곳 {{ d.done }}곳{% endif %}">
+          <span class="fld-week__wd">{{ d.weekday_label }}</span>
+          <b class="fld-week__num">{{ d.day_num }}</b>
+          <i class="fld-week__dot{% if d.remaining %} fld-week__dot--left{% elif d.done %} fld-week__dot--done{% endif %}" aria-hidden="true"></i>
+        </a>
+        {%- endfor %}
+      </div>
+      {%- endfor %}
+    </div>
+  </nav>
+
+  {%- if _h.ring %}
+  {%- set r = _h.ring %}
+  <div class="fld-ring">
+    <div class="fld-ring__chart">
+      <svg class="fld-ring__svg" viewBox="0 0 92 92" aria-hidden="true" focusable="false">
+        {%- for s in r.segments %}
+        <circle class="fld-ring__arc--{{ s.phase }}" cx="46" cy="46" r="38" pathLength="100" stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}"/>
+        {%- endfor %}
+      </svg>
+      <div class="fld-ring__center">
+        <b class="fld-ring__num">{{ r.done }}/{{ r.total }}</b>
+        <span class="fld-ring__cap">끝남</span>
+      </div>
+    </div>
+    <div class="fld-ring__body">
+      <span class="fld-ring__date">오늘 · {{ _h.selected_label }}</span>
+      <strong class="fld-ring__title">{% if r.done >= r.total %}오늘 시공을 모두 마쳤습니다{% else %}오늘 시공 {{ r.total }}곳 가운데 {{ r.total - r.done }}곳이 남았습니다{% endif %}</strong>
+      <ul class="fld-ring__legend">
+        <li><i class="fld-ring__dot--done" aria-hidden="true"></i>끝남 <b>{{ r.done }}</b></li>
+        <li><i class="fld-ring__dot--doing" aria-hidden="true"></i>시공중 <b>{{ r.doing }}</b></li>
+        <li><i class="fld-ring__dot--wait" aria-hidden="true"></i>대기 <b>{{ r.wait }}</b></li>
+        {%- if r.production %}
+        <li><i class="fld-ring__dot--production" aria-hidden="true"></i>생산중 <b>{{ r.production }}</b></li>
+        {%- endif %}
+      </ul>
+    </div>
+  </div>
+  {%- else %}
+  <div class="fld-dayrow">
+    <h2 class="fld-dayrow__title">{% if _h.is_today %}오늘 · {% endif %}{{ _h.selected_label }}</h2>
+    <span class="fld-dayrow__count">{% if _h.count %}시공 {{ _h.count }}곳{% else %}시공 없음{% endif %}</span>
+    {%- if not _h.is_today %}
+    <a class="fld-today" data-fld-today href="{{ url_for(_self, date=_h.today) }}" aria-label="오늘로 돌아가기">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>오늘
+    </a>
+    {%- endif %}
+  </div>
+  {%- endif %}
+
+  {%- if _h.cards %}
+    {%- for card in _h.cards %}
+  {{ site_card(card, can=_can, compact=_h.compact) }}
+    {%- endfor %}
+  {%- else %}
+  <p class="fld-dayline"><span>이 날은 시공이 없습니다.</span></p>
+  {%- endif %}
+
+  {#- 오늘 [시공 불가]를 눌러 다른 날로 옮긴 집 — 잘못 눌렀으면 여기서 되돌린다(2026-12-22). -#}
+  {%- for f in (cons_phone.failed_today or []) if _can %}
+  <p class="fld-dayline" data-cons-failed="{{ f.id }}"><a href="{{ url_for(_self, focus_order=f.id) }}">{{ f.customer }}</a><span>오늘 시공 불가로 처리했습니다.</span></p>
+  <div class="fld-card__sub"><button type="button" data-cons-undo="{{ f.id }}" data-undo-id="{{ f.undo.id }}" data-undo-action="{{ f.undo.action }}">{{ f.undo.label }}</button></div>
+  {%- endfor %}
+
+  {%- if _h.more %}
+  <a class="fld-more" href="{{ url_for(_self, view='list', sort='construction_date') }}">이 날 시공이 {{ _h.hidden }}곳 더 있습니다. 전체 목록에서 보세요</a>
+  {%- endif %}
+
+  {%- if _h.next %}
+  <a class="fld-next" href="{{ url_for(_self, date=_h.next.date) }}">
+    <span class="fld-next__k">다음 일정</span>
+    <span class="fld-next__v">{{ _h.next.label }} · 시공 {{ _h.next.count }}곳</span>
+    <i class="fas fa-chevron-right" aria-hidden="true"></i>
+  </a>
+  {%- endif %}
+
+  <a class="fld-listlink" href="{{ url_for(_self, view='list', sort='construction_date') }}">☰ 전체 목록으로 보기</a>
+  {#- 이번 달 받으실 돈 칸(시안 installer-pay-dashboard.html screen6 · 설계서 2026-12-19 §3.6) — 시공비 설정에서 계정이 붙은 기사님만. -#}
+  {%- set _pay = cons_phone.pay_card -%}
+  {%- if _pay %}
+  <a class="fld-paycard" href="{{ url_for('installer_pay_web.my_installer_pay') }}" aria-label="{{ _pay.label }} {{ _pay.net }}원, {{ _pay.badge.text }}. 내 시공비 보기">
+    <i class="fas fa-receipt fld-paycard__ic" aria-hidden="true"></i>
+    <span class="fld-paycard__x"><span>{{ _pay.label }}</span><b>{{ _pay.net }}원</b></span>
+    <span class="fld-paycard__badge fld-paycard__badge--{{ _pay.badge.kind }}">{{ _pay.badge.text }}</span>
+    <i class="fas fa-chevron-right fld-paycard__go" aria-hidden="true"></i>
+  </a>
+  {%- endif %}
+  {#- 휴무 신청 단추(시안 2026-12-17-installer-dayoff_mockup.html 258줄 · 12-18 사장님 '첫 화면 단추도 넣기') — 시공팀만.
+      누르면 dayoff-mine.js 가 신청 창을 띄우고, 기다리는 신청 수를 '대기 N' 으로 채운다. -#}
+  {%- if current_user and (current_user.team or '') == 'CONSTRUCTION' %}
+  <a class="fld-listlink fld-listlink--dayoff" href="{{ url_for(_self, dayoff='1') }}" data-foms-dayoff-open>🌙 휴무 신청<span class="fdo-home-cnt" data-foms-dayoff-wait hidden></span></a>
+  {%- endif %}
+</section>
+
+{#- 출발 전 자재 확인 — 카드의 [자재 확인]이 여는 패킹 시트(옛 목록 mobile_queue.html 과 같은 것). 이 첫 화면 갈래에서만 한 번 싣고,
+    공장 둘로 나뉜 주문이 있는 날만 공장 자산(모양 · 움직임)을 더한다. 스크립트 foms-packing.js 는 dashboard_body.html 이 이미 싣는다. -#}
+{% include 'shipment/partials/packing_sheet.html' %}{% if _h.has_packing_split %}{% include 'shipment/partials/packing_factory_assets.html' %}{% endif %}

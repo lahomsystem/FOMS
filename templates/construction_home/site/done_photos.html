@@ -1,0 +1,18 @@
+{# 끝낸 사진 줄.
+#}{#- 폰 시공 탭 '시공완료' 상세의 올린 사진(사장님 2026-12-22). 받는 값: site.done_photos = done_photos.py build_done_photos 결과.
+    누르면 원본이 새 창으로 열린다(AS 완료 내역 사진과 같은 모양 · 같은 동작). -#}
+{%- for g in site.done_photos or [] %}
+<section class="fld-asdone__card" aria-label="{{ g.label }}" data-fld-done-photos>
+  <span class="fld-asdone__label">{{ g.label }}{% if g.label != '고객 서명' %} {{ g.photos|length }}장{% endif %}</span>
+  <div class="fld-asdone__strip">
+    {%- for p in g.photos %}
+    <span class="fld-asdone__photo{% if p.is_video %} fld-asdone__photo--video{% endif %}">
+      <a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener"{% if p.is_video %} aria-label="{{ g.label }} 영상 {{ loop.index }}"{% endif %}>
+        {%- if p.is_video %}<i class="fas fa-video" aria-hidden="true"></i>
+        {%- else %}<img src="{{ p.thumb_url or p.url }}" alt="{{ g.label }} {{ loop.index }}" loading="lazy" decoding="async">{% endif -%}
+      </a>
+    </span>
+    {%- endfor %}
+  </div>
+</section>
+{%- endfor %}

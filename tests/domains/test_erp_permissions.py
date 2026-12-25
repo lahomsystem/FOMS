@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 import foms.services.erp_permissions as erp_permissions
 from db import db_session
 from models import Order, User
+from tests.support.construction_home_paths import PAGE_SCOPE_SOURCE
 
 
 def test_can_edit_erp_allows_admin_and_sales_teams() -> None:
@@ -605,7 +606,7 @@ def test_all_erp_dashboard_mine_paths_use_shared_role_scope_contract() -> None:
         "production": root / "foms/services/production_home_read_model.py",
         "shipment": root / "foms/web/shipment/dashboard.py",
         "as": root / "foms/web/cs/as_dashboard.py",
-        "construction": root / "foms/web/construction/dashboard.py",
+        "construction": root / PAGE_SCOPE_SOURCE,
         "history": root / "foms/web/orders/history.py",
         "completion": root / "foms/api/cs/dashboard.py",
         "measurement_api": root / "foms/api/measurement/routes.py",

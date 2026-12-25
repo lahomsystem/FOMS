@@ -32,17 +32,22 @@ _NEW_TABLET_DAYS = f"{_NEW}.queries.tablet_days"
 _NEW_PAGE = f"{_NEW}.routes.page"
 _NEW_DAYS = f"{_NEW}.schemas.days"
 _NEW_FILTERS = f"{_NEW}.schemas.filters"
+_NEW_PAGE_VALUES = f"{_NEW}.schemas.page"
 _NEW_PREVIEW_ITEMS = f"{_NEW}.schemas.preview_items"
 _NEW_STAGES = f"{_NEW}.schemas.stages"
 _NEW_ADDRESS_REGION = f"{_NEW}.service.address_region"
 _NEW_AS_OPEN_LABEL = f"{_NEW}.service.as_open_label"
 _NEW_AS_VISIT_DONE = f"{_NEW}.service.as_visit_done"
+_NEW_COUNTS = f"{_NEW}.service.counts"
 _NEW_DAY_ABSENT = f"{_NEW}.service.day_absent"
+_NEW_DEVICE_PAGE = f"{_NEW}.service.device_page"
 _NEW_DONE_PHOTOS = f"{_NEW}.service.done_photos"
 _NEW_DRAWING_GLANCE = f"{_NEW}.service.drawing_glance"
+_NEW_LIST_PAGE = f"{_NEW}.service.list_page"
 _NEW_PC_LIST_WAIT = f"{_NEW}.service.pc_list_wait"
 _NEW_PHONE_HOME = f"{_NEW}.service.phone_home"
 _NEW_ROWS = f"{_NEW}.service.rows"
+_NEW_SCREEN = f"{_NEW}.service.screen"
 _NEW_TABLET_CELLS = f"{_NEW}.service.tablet_cells"
 _NEW_TABLET_FIRST = f"{_NEW}.service.tablet_first"
 _NEW_TABLET_VIEW = f"{_NEW}.service.tablet_view"
@@ -242,10 +247,11 @@ _CODE = {
     "_load_attachments": (f"{_AS_DONE}:_load_attachments", f"{_NEW_DONE_RECORDS}:load_attachments"),
     "build_as_done_view": (f"{_AS_DONE}:build_as_done_view", f"{_NEW_AS_VISIT_DONE}:build_as_done_view"),
     # 시공 화면 주소
-    "_SPLIT_STAGE_CHIPS": (f"{_WEB}:_SPLIT_STAGE_CHIPS", f"{_NEW_PAGE}:_SPLIT_STAGE_CHIPS"),
-    "_phone_mode": (f"{_WEB}:_phone_mode", f"{_NEW_PAGE}:_phone_mode"),
-    "_phone_site": (f"{_WEB}:_phone_site", f"{_NEW_PAGE}:_phone_site"),
-    "_split_ids": (f"{_WEB}:_split_ids", f"{_NEW_PAGE}:_split_ids"),
+    "PAGE_SCOPE_MODULE": (_WEB, f"{_NEW}.queries.list_scope"),
+    "_SPLIT_STAGE_CHIPS": (f"{_WEB}:_SPLIT_STAGE_CHIPS", f"{_NEW_LIST_PAGE}:_SPLIT_STAGE_CHIPS"),
+    "_phone_mode": (f"{_WEB}:_phone_mode", f"{_NEW_PAGE_VALUES}:phone_mode"),
+    "_phone_site": (f"{_WEB}:_phone_site", f"{_NEW_DEVICE_PAGE}:_phone_site"),
+    "_split_ids": (f"{_WEB}:_split_ids", f"{_NEW_SCREEN}:_split_ids"),
     "erp_construction_dashboard": (f"{_WEB}:erp_construction_dashboard", f"{_NEW_PAGE}:erp_construction_dashboard"),
 }
 
@@ -256,9 +262,9 @@ _PATCHES = {
         f"{_DISPLAY}:build_measurement_manager_phone_map",
         f"{_NEW_ROWS}:build_measurement_manager_phone_map",
     ),
-    "build_dashboard_cache_key": (f"{_WEB}:build_dashboard_cache_key", f"{_NEW_PAGE}:build_dashboard_cache_key"),
-    "compute_construction_summary_blob": (f"{_WEB}:compute_construction_summary_blob", f"{_NEW_PAGE}:compute_construction_summary_blob"),
-    "CONSTRUCTION_DASHBOARD_PAGE_SIZE": (f"{_WEB}:CONSTRUCTION_DASHBOARD_PAGE_SIZE", f"{_NEW_PAGE}:CONSTRUCTION_DASHBOARD_PAGE_SIZE"),
+    "build_dashboard_cache_key": (f"{_WEB}:build_dashboard_cache_key", f"{_NEW_COUNTS}:build_dashboard_cache_key"),
+    "compute_construction_summary_blob": (f"{_WEB}:compute_construction_summary_blob", f"{_NEW_COUNTS}:compute_construction_summary_blob"),
+    "CONSTRUCTION_DASHBOARD_PAGE_SIZE": (f"{_WEB}:CONSTRUCTION_DASHBOARD_PAGE_SIZE", f"{_NEW_LIST_PAGE}:CONSTRUCTION_DASHBOARD_PAGE_SIZE"),
     # 하루 줄 상한은 줄을 읽는 곳 · 첫 화면 · 날짜 없는 집 목록이 저마다 읽는다.
     "DAY_ROWS_CAP_READ": (f"{_TABLET}:DAY_ROWS_CAP", f"{_NEW_TABLET_DAYS}:DAY_ROWS_CAP"),
     "DAY_ROWS_CAP_FIRST": (f"{_TABLET}:DAY_ROWS_CAP", f"{_NEW_TABLET_FIRST}:DAY_ROWS_CAP"),
@@ -268,7 +274,10 @@ _PATCHES = {
 
 _FILES = {
     # 화면 주소의 코드를 글자로 읽는 시험이 본다. 저장소 바탕에서 시작하는 경로다.
-    "PAGE_SOURCE": ("foms/web/construction/dashboard.py", "foms/areas/construction_home/routes/page.py"),
+    # 옛 코드는 파일 하나이고, 새 코드는 하는 일마다 파일이 다르다.
+    "PAGE_SOURCE": ("foms/web/construction/dashboard.py", "foms/areas/construction_home/service/screen.py"),
+    "PAGE_SCOPE_SOURCE": ("foms/web/construction/dashboard.py", "foms/areas/construction_home/queries/list_scope.py"),
+    "PAGE_DEVICE_SOURCE": ("foms/web/construction/dashboard.py", "foms/areas/construction_home/service/device_page.py"),
 }
 
 _TABLE = AreaPaths("construction_home", _CODE, _PATCHES, _FILES)

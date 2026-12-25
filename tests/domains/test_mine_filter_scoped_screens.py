@@ -25,7 +25,6 @@ import foms.services.erp_permissions as ep
 import foms.services.orders.dashboard_control_tower as tower
 import foms.services.orders.dashboard_read_model as dash_read_model
 import foms.services.production_read_model as production_read_model
-import foms.web.construction.dashboard as construction_dashboard
 import foms.web.cs.as_dashboard as as_dashboard
 from db import db_session, get_db
 from foms.services.erp_permissions import (
@@ -34,6 +33,7 @@ from foms.services.erp_permissions import (
     mine_membership_clause,
 )
 from models import Order, User
+from tests.support.construction_home_paths import PAGE_SCOPE_MODULE as construction_scope
 
 
 class _U:
@@ -92,7 +92,7 @@ _SITES = [
     (tower._apply_mine_only, "base.whereclause"),
     (dash_read_model, "_q.whereclause"),
     (production_read_model.build_production_orders_query, "_q.whereclause"),
-    (construction_dashboard, "query.whereclause"),
+    (construction_scope, "query.whereclause"),
     (as_dashboard, "base_query.whereclause"),
 ]
 

@@ -29,7 +29,7 @@ def _as_open_flow_order() -> Order:
 
 
 def test_as_visit_day_detail_is_as_visit_card(db) -> None:
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
     from foms.services.orders.schedule_row_kind import as_hides_main_flow
 
     order = _as_open_flow_order()
@@ -41,7 +41,7 @@ def test_as_visit_day_detail_is_as_visit_card(db) -> None:
 
 
 def test_construction_day_detail_stays_construction(db) -> None:
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
 
     order = _as_open_flow_order()
     site = _phone_site(db, order, _d(1))
