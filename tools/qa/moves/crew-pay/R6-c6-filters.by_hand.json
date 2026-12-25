@@ -180,11 +180,11 @@
     "test": "tests/frontend/crew_pay/filters-statement.test.ts"
   },
   "toast": {
-    "why": "공용 알림(frontend/shell/shared-scripts.ts 의 toast)을 쓴다. 공용 알림이 실리지 않은 화면에서는 작은 칸 대신 브라우저 알림 창이 뜬다",
+    "why": "공용 알림(frontend/shell/shared-scripts.ts 의 toast)을 쓴다. 공용 알림이 실리지 않은 화면에서는 statement/notice.ts 가 옛것과 같은 작은 칸을 띄운다",
     "test": "tests/frontend/crew_pay/filters-statement.test.ts"
   },
   "P.runStatementImages": {
-    "why": "P.statementImages 의 앞뒤 일을 합쳤다. 그 함수가 없거나 오류를 던지는 때는 생기지 않아 두 갈래를 없앴다. 부르는 곳이 없던 P.statementImage 도 없앴다. 알림은 스스로 만들던 toast 대신 공용 알림(frontend/shell/shared-scripts.ts)을 쓴다",
+    "why": "P.statementImages 의 앞뒤 일을 합쳤다. 그 함수가 없거나 오류를 던지는 때는 생기지 않아 두 갈래를 없앴다. 부르는 곳이 없던 P.statementImage 도 없앴다. 알림은 statement/notice.ts 가 띄운다",
     "test": "tests/frontend/crew_pay/filters-statement.test.ts"
   },
   "W": {
