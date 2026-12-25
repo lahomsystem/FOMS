@@ -128,7 +128,7 @@
     "test": "tests/frontend/crew_pay/settings.test.ts"
   },
   "P.closeSettings": {
-    "why": "tab.parts.settings.close 가 맡는다",
+    "why": "옛 코드에서도 부르는 곳이 없어 만들지 않았다. 설정 화면의 [돌아가기]는 설정 조각이 스스로 닫는다",
     "test": "tests/frontend/crew_pay/settings.test.ts"
   },
   "DAY_ASK": {
