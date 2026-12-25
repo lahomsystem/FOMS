@@ -25,7 +25,7 @@ def to_int(value: Any) -> int | None:
 
 
 def balance_remaining(sd: dict) -> int | None:
-    """주문에 적힌 잔금(원). pricing/totals.balance 우선, 없으면 품목합-계약금. [잔금 확인]은 보지 않는다."""
+    """주문에 적힌 잔금(원). pricing · totals 의 balance 를 먼저 보고, 없으면 품목 합계에서 계약금을 뺀다. [잔금 확인]은 보지 않는다."""
     pricing = sd.get("pricing") if isinstance(sd.get("pricing"), dict) else {}
     totals = sd.get("totals") if isinstance(sd.get("totals"), dict) else {}
     for raw in (totals.get("final_amount"), totals.get("balance_amount"), pricing.get("balance"), totals.get("balance"), sd.get("balance")):

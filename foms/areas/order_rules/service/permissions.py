@@ -63,10 +63,10 @@ def can_modify_domain(
 
 
 def is_partner_order_cs_staff(user, order) -> bool:
-    """외부 협력사 주문이고 사용자가 CS 업무 권한을 가진 우리 직원인가(스펙 §16).
+    """협력사 주문이고, 이 사람이 CS 일을 할 수 있는 우리 직원인지.
 
-    협력사 주문의 담당은 협력사 직원이라(우리 시스템 밖 사람) 우리 쪽 영업 몫(도면 수정 요청 ·
-    도면 받음 확인 등)은 CS 팀이 대신 맡는다. 협력사 계정 자신은 ``partner_org_id`` 가 있어 빠진다.
+    협력사 주문의 담당은 협력사 직원이라, 영업 담당이 할 일(도면 수정 요청 · 도면 받음 확인 등)을 CS 팀이 대신
+    한다. 협력사 계정은 ``partner_org_id`` 가 있어 여기에 들지 않는다.
     """
     if not user or not order or getattr(order, "partner_org_id", None) is None:
         return False
@@ -119,12 +119,11 @@ def is_drawing_workbench_participant(user, order) -> bool:
 
 
 def can_transfer_drawing(user, order) -> bool:
-    """도면 전달(첫 전달·수정본 전달·마법사 전달 대기) 권한 술어 — 화면과 서버가 함께 쓴다.
+    """도면을 넘길 수 있는지(첫 전달 · 수정본 · 마법사에서 기다리는 전달). 화면과 서버가 함께 쓴다.
 
-    ADMIN 또는 지정 도면 담당만 참이다. 도면 담당이 한 명도 없으면 누구도 참이 아니다
-    (서버가 담당 미지정 400 으로 막는다). 도면팀 소속만으로는 전달할 수 없다(M14-a).
-    MANAGER 의 사유 있는 긴급 오버라이드는 서버 ``perform_drawing_transfer`` 에만 있다 —
-    화면 버튼은 켜지 않는다.
+    ADMIN 이거나 이 주문의 도면 담당이면 된다. 도면팀이기만 해서는 안 된다. 도면 담당이 없으면 아무도 안 된다
+    (서버는 400 으로 답한다). MANAGER 가 까닭을 적고 급히 넘기는 것은 서버의 ``perform_drawing_transfer`` 에만 있고
+    화면 단추는 켜지 않는다.
     """
     if not user or not order:
         return False

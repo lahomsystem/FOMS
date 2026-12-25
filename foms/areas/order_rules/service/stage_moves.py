@@ -8,7 +8,7 @@ from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from models import Order
 
-# 메인 파이프라인만 (AS_*/DELETED/레거시 제외). structured PUT 가드와 동일.
+# 여덟 단계만 둔다. AS · 삭제 · 옛 상태는 뺀다.
 STAGE_FORWARD_RANK: dict[str, int] = {
     "RECEIVED": 0,
     "주문접수": 0,
@@ -38,9 +38,8 @@ MAIN_PIPELINE_CODES: tuple[str, ...] = (
     "COMPLETED",
 )
 
-#: 강제 변경이 갈 수 있는 목표 전부(ADMIN-OVERRIDE-01). 메인 8단계는 기존 그대로이고,
-#: AS 3종·DELETED 는 **ADMIN + admin_override** 가 있어야 하며 raw stage 쓰기가 아니라
-#: 각 축 서비스(as_cycle_service·trash_mirror)를 태운다.
+#: 강제로 바꿀 수 있는 상태 전부. AS 셋과 DELETED 는 **ADMIN 이 관리자 넘기기를 켰을 때**만 되고, 단계 칸을 바로
+#: 고치지 않고 AS · 휴지통의 서비스를 부른다.
 OVERRIDE_TARGET_CODES: tuple[str, ...] = MAIN_PIPELINE_CODES + (
     "AS_RECEIVED",
     "AS",
@@ -48,7 +47,7 @@ OVERRIDE_TARGET_CODES: tuple[str, ...] = MAIN_PIPELINE_CODES + (
     "DELETED",
 )
 
-#: 강제 변경 목표 코드 → AS 축(state_axes.read_as_status) 값.
+#: 강제로 바꿀 상태 → AS 상태(state_axes.read_as_status) 값.
 AS_TARGET_TO_AXIS: dict[str, str] = {
     "AS_RECEIVED": "RECEIVED",
     "AS": "IN_PROGRESS",
@@ -83,17 +82,13 @@ AS_OVERLAY_BLOCK_MESSAGE = (
 
 
 def as_overlay_status(order: Order) -> str:
-    """주문이 AS overlay 상태면 그 status 코드, 아니면 빈 문자열.
+    """주문이 AS 중이면 그 상태, 아니면 빈 글.
 
-    ``workflow.stage`` 가 아니라 **``order.status``** 를 본다 — AS 접수된 주문의
-    workflow.stage 는 MEASURE 등 메인 코드로 남아 있어(두 축 분리) stage 만 보면
-    AS overlay 를 놓친다.
+    ``workflow.stage`` 가 아니라 **``order.status``** 를 본다. AS 로 접수한 주문도 workflow.stage 에는 MEASURE 같은
+    단계가 그대로 남아 있어 단계만 보면 AS 인 줄 모른다.
 
-    Args:
-        order: 대상 주문(ORM 또는 status 속성을 가진 객체).
-
-    Returns:
-        ``'AS'``/``'AS_RECEIVED'``/``'AS_COMPLETED'`` 중 하나, 아니면 ``''``.
+    :param order: 주문.
+    :return: ``'AS'`` / ``'AS_RECEIVED'`` / ``'AS_COMPLETED'`` 또는 ``''``.
     """
     status = str(getattr(order, "status", None) or "").strip()
     return status if status in AS_OVERLAY_STATUSES else ""
@@ -186,17 +181,17 @@ def requires_privileged_override(from_stage: Any, to_stage: Any) -> bool:
 
 
 def requires_dedicated_command(from_stage: Any, to_stage: Any) -> bool:
-    """정규화 후(한글 단계값 포함) DRAWING→CONFIRM 또는 CONFIRM→PRODUCTION 이면 True.
+    """도면에서 고객컨펌으로, 또는 고객컨펌에서 생산으로 가는 것이면 True. 한글 이름도 읽는다.
 
-    이 두 이동은 도면 수령·고객 컨펌을 확인하는 전용 버튼만 한다. 일반 상태 쓰기로 넘기면
-    도면 게이트·퀘스트 게이트를 통째로 건너뛴다(C21 반박 정정 3).
+    이 둘은 도면 수령과 고객 컨펌을 확인하는 전용 단추로만 옮긴다. 보통 상태 바꾸기로 옮기면 그 확인을 모두
+    건너뛴다.
     """
     pair = (normalize_main_stage(from_stage), normalize_main_stage(to_stage))
     return pair in DEDICATED_COMMAND_MOVES
 
 
 def is_production_complete_move(from_stage: Any, to_stage: Any) -> bool:
-    """정규화 후(한글 단계값 포함) PRODUCTION → CONSTRUCTION(= 제작 완료와 같은 이동)이면 True."""
+    """생산에서 시공으로 가는 것(제작 완료와 같다)이면 True. 한글 이름도 읽는다."""
     return (normalize_main_stage(from_stage), normalize_main_stage(to_stage)) == ("PRODUCTION", "CONSTRUCTION")
 
 

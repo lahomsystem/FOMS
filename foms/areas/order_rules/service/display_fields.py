@@ -84,8 +84,7 @@ def _erp_coerce_payment_deposit_krw(raw) -> int | None:
 
 
 def erp_deposit_amount_from_structured(sd: dict) -> int | None:
-    """
-    ERP 주문 structured_data에서 예약금(선금) 원화 금액을 산출한다.
+    """ERP 주문 structured_data에서 예약금(선금) 원화 금액을 산출한다.
     웹 클라이언트 `#erp-deposit-amount`와 동일한 payment.deposit 소스.
     """
     if not isinstance(sd, dict):
@@ -102,8 +101,7 @@ def erp_deposit_amount_from_structured(sd: dict) -> int | None:
 
 
 def erp_payment_amount_from_structured(sd: dict) -> int | None:
-    """
-    ERP 주문 structured_data에서 품목 합계(원)를 산출한다.
+    """ERP 주문 structured_data에서 품목 합계(원)를 산출한다.
     웹 클라이언트 `#erp-items-total`은 totals.items_total 또는 품목 price 합과 일치한다.
     """
     if not isinstance(sd, dict):
@@ -120,19 +118,13 @@ def erp_payment_amount_from_structured(sd: dict) -> int | None:
 
 
 def erp_shipping_price_from_structured(sd: dict) -> int | None:
-    """
-    ERP 주문 structured_data에서 출고가(원)를 산출한다.
+    """주문의 출고가(원)를 구한다. 0 과 (품목 합계 + 직접 적은 금액(배송 등) - 할인) 가운데 큰 값이다.
 
-    출고가 = max(0, 품목합 + 자유입력(배송 등) - 할인)로, 읽기전용 요약 표면
-    (대시보드 상세·모바일 상세·실측 readonly)이 표시하는 grand total이다.
-    잔금 = 출고가 - 예약금 관계를 유지하며, 저장된 totals.items_total(품목합)은
-    바꾸지 않고 파생만 한다.
+    읽기만 하는 요약 화면에 보이는 총액이고, 여기서 예약금을 빼면 잔금이다. 저장된 품목 합계(totals.items_total)는
+    바꾸지 않는다.
 
-    Args:
-        sd: 주문 structured_data(JSONB) 딕셔너리.
-
-    Returns:
-        출고가(원) 정수. 품목합(items_total)을 산출할 수 없으면 None.
+    :param sd: 주문의 structured_data.
+    :return: 출고가(원). 품목 합계를 구할 수 없으면 None.
     """
     items_total = erp_payment_amount_from_structured(sd)
     if items_total is None:
@@ -341,7 +333,7 @@ def _sales_domain_fallback_match(user, order, structured_data) -> bool:
     manager_name_sd = manager_display_name(parties)
     if manager_name_sd:
         manager_names.add(manager_name_sd.lower())
-    # MULTI-MGR-01: 대표 아닌 담당자도 영업 도메인 담당이다.
+    # 대표가 아닌 담당자도 영업 담당이다.
     manager_names.update(order_manager_match_names(structured_data))
     manager_name_col = (order.manager_name or '').strip()
     if manager_name_col:

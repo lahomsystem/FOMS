@@ -22,31 +22,29 @@ from foms.services.orders.quest_transition_service import (
 from models import Order
 
 
-# stage(영문 코드) → (transition command, expected_from, target_value, 다음 stage quest 생성 여부).
-# RECEIVED/MEASURE/CONFIRM 최종 승인만 stage 전이를 유발한다. DRAWING 은 _COMMAND_REQUIRED_STAGES,
-# 나머지(PRODUCTION/CONSTRUCTION/CS/…)는 이 map 에 없어 prerequisite-only(no-op)로 처리된다.
-#   RECEIVED→MEASURE: fresh MEASURE quest 생성(report line 330).
-#   MEASURE→DRAWING: DRAWING quest 미생성 — DRAWING 은 command 전용(report line 331).
-#   CONFIRM→PRODUCTION: PRODUCTION quest 미생성 — 만들면 생산 보드의 제작 완료 게이트
-#     (production/orders.py _stage_quest_block(sd, "PRODUCTION")) 가 없는 승인 버튼 뒤로 잠긴다.
+# 지금 단계 → (단계를 옮기는 명령, 지금 단계, 다음 단계, 다음 단계의 할 일을 만드는지).
+# RECEIVED · MEASURE · CONFIRM 의 마지막 승인만 단계를 옮긴다. DRAWING 은 _COMMAND_REQUIRED_STAGES 에 있고, 여기
+# 없는 단계는 승인만 남기고 단계를 옮기지 않는다.
+#   MEASURE→DRAWING: 도면은 전용 단추로만 넘기므로 DRAWING 할 일을 만들지 않는다.
+#   CONFIRM→PRODUCTION: PRODUCTION 할 일을 만들면 승인 단추가 없는데 생산 보드의 제작 완료가 막힌다.
 _STAGE_ADVANCE: Dict[str, Tuple[str, str, str, bool]] = {
     "RECEIVED": ("REQUEST_MEASUREMENT", "RECEIVED", "MEASURE", True),
     "MEASURE": ("COMPLETE_MEASUREMENT", "MEASURE", "DRAWING", False),
     "CONFIRM": ("CUSTOMER_CONFIRM", "CONFIRM", "PRODUCTION", False),
 }
 
-# 전용 command(도면 transfer·고객컨펌 완료)로만 전이하는 stage — standalone 승인 전이 거부.
+# 전용 단추(도면 넘기기 · 고객컨펌 완료)로만 넘어가는 단계. 승인으로는 넘기지 않는다.
 _COMMAND_REQUIRED_STAGES = frozenset({"DRAWING"})
 
 
 def stage_advance_target(stage_code: Optional[str]) -> Optional[str]:
-    """``stage_code`` 의 quest 최종 승인이 옮겨 갈 다음 stage 코드. 옮기지 않으면 None.
+    """이 단계의 마지막 승인이 옮겨 갈 다음 단계. 옮기지 않으면 None.
 
-    표시 계층(승인 버튼 문구)이 "다음 단계로 넘어간다"를 약속해도 되는지 판정하는 SSOT.
-    :data:`_STAGE_ADVANCE` 를 그대로 읽으므로 전이 규칙과 문구가 갈라지지 않는다.
+    승인 단추에 "다음 단계로 넘어간다"고 적어도 되는지 이것으로 정한다. :data:`_STAGE_ADVANCE` 를 그대로 읽어 단추
+    글과 실제 움직임이 어긋나지 않는다.
 
-    :param stage_code: 영문 stage 코드(``MEASURE`` 등). None/미등록이면 None.
-    :returns: 다음 stage 코드 또는 None(prerequisite-only·command 전용·미등록).
+    :param stage_code: 영문 단계 이름(``MEASURE`` 등). 없거나 모르는 이름이면 None.
+    :return: 다음 단계 이름 또는 None.
     """
     advance = _STAGE_ADVANCE.get(stage_code) if stage_code else None
     return advance[2] if advance else None
@@ -68,8 +66,8 @@ def _find_stage_quest(
     quests = sd.get("quests")
     if not isinstance(quests, list):
         return None
-    # SSOT(check_quest_approvals_complete)와 같은 별칭 집합 — 한글 저장형('고객컨펌')을
-    # 코드('CONFIRM')로 찾을 때 놓치면 '없음 → True' 로 새어 나간다.
+    # check_quest_approvals_complete 와 같은 이름들로 찾는다. 한글로 저장된 '고객컨펌'을 'CONFIRM' 으로만 찾으면
+    # 할 일이 없는 것으로 보여 승인 없이 넘어간다.
     aliases = {
         stage, stage_code, STAGE_LABELS.get(stage_code, ""),
         STAGE_NAME_TO_CODE.get(stage or "", ""), STAGE_NAME_TO_CODE.get(stage_code, ""),
@@ -83,11 +81,12 @@ def _find_stage_quest(
 def find_stage_quest_for_approve(
     sd: Dict[str, Any], stage_name: Optional[str], stage_code: str
 ) -> Tuple[Optional[Dict[str, Any]], int]:
-    """승인 라우트가 잡을 현 단계 quest 와 원본 ``quests`` 인덱스. 없으면 ``(None, -1)``.
-    같은 단계 quest 가 여럿(강제 단계 변경 뒤 COMPLETED 옆에 새 OPEN 등)이면 표시 SSOT
-    (``erp_quest_display.resolve_current_quest``)와 같은 규칙 — (1) OPEN/IN_PROGRESS 중 created_at·
-    updated_at 최신, (2) 없으면 COMPLETED 중 completed_at·updated_at·created_at 최신, (3) 그 밖은 첫
-    일치. 화면이 버튼을 그린 quest 를 서버도 잡아야 재전이로 잘못 빠지지 않는다.
+    """승인할 지금 단계의 할 일과 ``quests`` 안의 자리. 없으면 ``(None, -1)``.
+
+    같은 단계의 할 일이 여럿이면(단계를 강제로 바꾼 뒤 끝난 것 옆에 새것이 생긴 때 등) 화면의
+    ``erp_quest_display.resolve_current_quest`` 와 같은 차례로 고른다. (1) OPEN · IN_PROGRESS 가운데 가장 최근 것,
+    (2) 없으면 COMPLETED 가운데 가장 최근 것, (3) 그 밖은 처음 맞는 것. 화면이 단추를 그린 할 일을 서버도 골라야
+    다시 넘기기로 잘못 빠지지 않는다.
     """
     quests = sd.get("quests") if isinstance(sd.get("quests"), list) else []
     aliases = {
@@ -98,7 +97,7 @@ def find_stage_quest_for_approve(
     status_of = lambda q: str(q.get("status", "OPEN")).upper()
     active = [(i, q) for i, q in matched if status_of(q) in ("OPEN", "IN_PROGRESS")]
     done = [(i, q) for i, q in matched if status_of(q) == "COMPLETED"]
-    if active:  # max 는 동률이면 앞선 것 — 표시 SSOT 의 안정 정렬(reverse=True)과 같은 답이다.
+    if active:  # 시각이 같으면 앞의 것을 고른다. 화면도 그렇다.
         i, q = max(active, key=lambda iq: iq[1].get("created_at") or iq[1].get("updated_at")
                    or "1970-01-01T00:00:00")
     elif done:
@@ -110,19 +109,15 @@ def find_stage_quest_for_approve(
 
 
 def _stage_quest_complete(sd: Dict[str, Any], stage: Optional[str], stage_code: str) -> bool:
-    """현 stage quest 가 (a) 아예 없거나 (b) 최종 승인 완료면 True(전이 허용), 미완이면 False.
+    """지금 단계의 할 일이 없거나 승인이 끝났으면 True(넘어가도 된다), 덜 끝났으면 False.
 
-    quest 자체가 없으면 게이트하지 않는다(레거시/backfill 미완 lock-out 방지, STATE-PROD 선례).
-    완료 판정은 :func:`check_quest_approvals_complete` (판정 SSOT — status COMPLETED·assignee·
-    team 모드를 모두 안다) 한 곳에 위임한다. 여기서 모드를 다시 가르지 않는다.
+    할 일이 아예 없으면 막지 않는다. 할 일이 생기기 전의 옛 주문이 갇히지 않게 하려는 것이다. 끝났는지는
+    :func:`check_quest_approvals_complete` 하나로 본다.
 
-    Args:
-        sd: 대상 order 의 structured_data.
-        stage: workflow.stage 원문(영문 코드 또는 한글명일 수 있음).
-        stage_code: 정규화된 영문 stage 코드.
-
-    Returns:
-        전이해도 되면 True(quest 없음 또는 완료), 존재하나 미완이면 False.
+    :param sd: 주문의 structured_data.
+    :param stage: workflow.stage 에 적힌 값(영문 또는 한글).
+    :param stage_code: 맞춘 영문 단계 이름.
+    :return: 넘어가도 되면 True.
     """
     quest = _find_stage_quest(sd, stage, stage_code)
     if quest is None:
@@ -133,14 +128,13 @@ def _stage_quest_complete(sd: Dict[str, Any], stage: Optional[str], stage_code: 
 def _append_next_stage_quest(
     order: Order, target_stage_code: str, actor_user_id: int
 ) -> None:
-    """전이 직후 같은 tx 에서 다음 stage 의 fresh quest 를 structured_data 에 추가한다.
+    """단계를 옮긴 바로 뒤, 같은 저장 안에서 다음 단계의 할 일을 만든다.
 
-    ``create_quest_from_template`` 재사용(dynamic team 규칙 포함). 템플릿이 없으면 no-op.
+    ``create_quest_from_template`` 를 쓴다. 만들 틀이 없으면 아무 일도 하지 않는다.
 
-    Args:
-        order: 전이 완료된 order(structured_data 에 새 stage 반영됨).
-        target_stage_code: 새 stage 영문 코드(예: ``MEASURE``).
-        actor_user_id: 전이 actor(quest owner_person hint).
+    :param order: 단계를 옮긴 주문.
+    :param target_stage_code: 새 단계의 영문 이름(예: ``MEASURE``).
+    :param actor_user_id: 단계를 옮긴 사람. 할 일의 담당으로 적는다.
     """
     sd = copy.deepcopy(order.structured_data or {})
     new_quest = create_quest_from_template(target_stage_code, str(actor_user_id or ""), sd)

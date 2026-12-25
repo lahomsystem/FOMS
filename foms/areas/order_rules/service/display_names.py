@@ -83,18 +83,13 @@ def _lookup_user_name_from_candidate(candidate_text):
 
 
 def manager_display_name(parties) -> str:
-    """``structured_data["parties"]["manager"]`` 에서 표시명을 꺼낸다.
+    """``structured_data["parties"]["manager"]`` 에서 보일 이름을 꺼낸다.
 
-    manager 는 dict(``{"name": ...}``)가 정본이지만 스칼라(이름 문자열·user id)도 들어온다
-    — :func:`normalize_manager_name` 이 두 모양을 다 받는 이유가 그것이다. dict 를 가정한
-    ``(parties.get("manager") or {}).get("name")`` 은 스칼라 주문 한 건에 AttributeError 를
-    내고 대시보드 전체를 500 으로 만든다.
+    manager 는 보통 dict(``{"name": ...}``)지만 이름이나 사람 번호만 든 주문도 있다. dict 라고만 여기고 읽으면 그런
+    주문 하나 때문에 대시보드 전체가 멈춘다.
 
-    Args:
-        parties: structured_data 의 parties dict(None·비 dict 허용).
-
-    Returns:
-        표시명 문자열. 값이 없으면 빈 문자열.
+    :param parties: structured_data 의 parties(None 이나 dict 가 아닌 값도 된다).
+    :return: 보일 이름. 없으면 빈 글.
     """
     if not isinstance(parties, dict):
         return ''

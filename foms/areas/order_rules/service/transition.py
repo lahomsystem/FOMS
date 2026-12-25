@@ -40,17 +40,15 @@ from models import Order, OrderEvent
 
 @dataclass(frozen=True)
 class TransitionResult:
-    """:func:`transition_order` 반환값.
+    """단계를 옮긴 결과. 같은 요청이 또 온 것이면 ``replayed`` 와 ``mutation`` 만 뜻이 있고 나머지는 None 이다.
 
-    Attributes:
-        mutation: 하위 :class:`~foms.services.orders.revision.MutationResult`
-            (body/headers/read_receipt_id/replayed).
-        axes_before: 전이 직전 canonical 축 snapshot(replay 면 None).
-        axes_after: 전이 직후 canonical 축(replay 면 None).
-        event_type: 기록된 legacy ``OrderEvent`` type(replay 면 None).
-        event_id: 기록된 ``OrderEvent.id`` (replay 면 None).
-        outbox_id: enqueue 된 outbox 행 id(replay 면 None).
-        replayed: idempotency replay(전이/event/outbox 미수행)면 True.
+    :ivar mutation: 주문을 고친 결과(본문 · 머리글 · 번호 · 또 온 요청인지).
+    :ivar axes_before: 옮기기 전의 단계 · 출고 · 보류 상태.
+    :ivar axes_after: 옮긴 뒤의 상태.
+    :ivar event_type: 남긴 ``OrderEvent`` 의 이름.
+    :ivar event_id: 남긴 ``OrderEvent`` 의 번호.
+    :ivar outbox_id: 뒤따라 할 일의 번호.
+    :ivar replayed: 같은 요청이 또 와서 아무것도 하지 않았으면 True.
     """
 
     mutation: MutationResult
@@ -108,7 +106,7 @@ def _check_gates(order: Order, move: _Move, actual_from: str) -> None:
 
 
 def _write_axis(sess: Session, order: Order, move: _Move, actual_from: str) -> OrderStateAxes:
-    """축 값과 옛 상태 글을 쓰고, 쓴 뒤의 축을 돌려준다."""
+    """바꿀 값과 옛 상태 칸을 쓰고, 쓴 뒤의 상태를 돌려준다."""
     sd = copy.deepcopy(order.structured_data or {})
     write = AXIS_WRITERS[move.command.axis]
     write(sd, order, move.target_value, actor_user_id=move.actor_user_id, now=move.now, reason=move.reason)

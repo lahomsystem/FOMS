@@ -21,7 +21,7 @@ _ITEM_FIELD_RE = re.compile(r"^items\.(\d+)\.([a-z_]+)$")
 
 
 def is_critical_field(field: str) -> bool:
-    """Return whether a dotted field path requires explicit save UX."""
+    """저장 단추를 눌러야만 저장되는 칸인지."""
     normalized = (field or "").strip()
     if normalized in CRITICAL_FIELD_SUFFIXES:
         return True
@@ -54,7 +54,7 @@ def _ensure_items(structured: dict[str, Any], index: int) -> dict[str, Any]:
 
 
 def apply_field_patch(structured_data: dict[str, Any], field: str, value: Any) -> dict[str, Any]:
-    """Apply one dotted-path patch onto a deep-copied structured_data dict."""
+    """복사해 둔 structured_data 에서 점으로 이은 자리 하나를 고친다."""
     if not isinstance(structured_data, dict):
         raise ValueError("structured_data must be an object")
     path = (field or "").strip()

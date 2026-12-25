@@ -11,7 +11,7 @@ from foms.areas.order_rules.service.timeline import STAGE_SEQUENCE, STATUS_TO_ST
 from foms.services.datetime_kst import get_today_kst
 from foms.services.measurement_dates import extract_all_measurement_dates
 
-# 판정 축 코드 (화면 CSS 클래스 접미사로도 쓰인다).
+# 실측 전 · 후를 나타내는 값. 화면의 CSS 이름 끝에도 붙는다.
 MEASURE_AFTER = "after"
 MEASURE_BEFORE = "before"
 MEASURE_NONE = "none"
@@ -31,23 +31,22 @@ _BASIS_TEXT: dict[str, str] = {
     "unknown": "",
 }
 
-# 진행 순서 SSOT 는 order_timeline_v3.STAGE_SEQUENCE 하나뿐이다 — 여기서 파생만 한다.
+# 단계 차례는 STAGE_SEQUENCE 에서 가져온다.
 _STAGE_ORDER: dict[str, int] = {code: i for i, (code, _label, _token) in enumerate(STAGE_SEQUENCE)}
 _MEASURE_ORDER: int = _STAGE_ORDER["MEASURE"]
 
 
 @dataclass(frozen=True)
 class MeasureProgress:
-    """실측 전/후 판정 1건.
+    """실측 전인지 뒤인지 본 결과.
 
-    Attributes:
-        code: ``after`` / ``before`` / ``none``. 판정 축(화면 CSS 접미사 겸용).
-        label: 표시 낱말 — ``실측 후`` / ``실측 전`` / ``실측일 없음``.
-        date: 판정에 쓴 날짜 ISO(``YYYY-MM-DD``). 근거 날짜가 없으면 빈 문자열.
-        basis: ``completed`` / ``stage`` / ``schedule`` / ``unknown``.
-        basis_text: 근거 한글 표기(``unknown`` 이면 빈 문자열).
-        text: 화면 한 줄 — 날짜는 ``MM-DD``.
-        notice: 알림 한 문장 — 날짜는 ISO.
+    :ivar code: ``after`` / ``before`` / ``none``. 화면의 CSS 이름 끝에도 붙는다.
+    :ivar label: 보일 글(``실측 후`` / ``실측 전`` / ``실측일 없음``).
+    :ivar date: 근거가 된 날짜(``YYYY-MM-DD``). 없으면 빈 글.
+    :ivar basis: ``completed`` / ``stage`` / ``schedule`` / ``unknown``.
+    :ivar basis_text: 근거를 한글로 적은 글(``unknown`` 이면 빈 글).
+    :ivar text: 화면에 한 줄로 보일 글. 날짜는 ``MM-DD``.
+    :ivar notice: 알림에 쓸 한 문장. 날짜는 ``YYYY-MM-DD``.
     """
 
     code: str
@@ -60,7 +59,7 @@ class MeasureProgress:
 
 
 def _screen_text(code: str, iso_date: str) -> str:
-    """화면 한 줄 문구(MM-DD)."""
+    """화면에 한 줄로 보일 글(날짜는 MM-DD)."""
     label = _LABEL_BY_CODE[code]
     if not iso_date:
         # 날짜 근거가 없으면 날짜를 지어내지 않는다.
@@ -98,14 +97,13 @@ def _build(code: str, basis: str, iso_date: str) -> MeasureProgress:
 
 
 def _stage_order(order: Any) -> int | None:
-    """주문의 진행 단계를 표준 8단계 순번으로 접는다.
+    """주문의 단계가 여덟 단계 가운데 몇째인지 구한다.
 
-    ``structured_data['workflow']['stage']`` 가 우선이고 없으면 ``Order.status`` 다.
-    한글 값은 ``STAGE_NAME_TO_CODE``, 코드 값은 ``STATUS_TO_STAGE`` 로 접는다.
+    ``structured_data['workflow']['stage']`` 를 먼저 보고 없으면 ``Order.status`` 를 본다. 한글 이름과 영문 이름을
+    모두 읽는다.
 
-    Returns:
-        순번(0=접수 … 7=완료). **모르는 값이면 ``None``** — 이 축을 기권한다.
-        (``order_timeline_v3._canonical_stage`` 는 미상을 RECEIVED 로 접으므로 쓰지 않는다.)
+    :return: 0(접수)부터 7(완료). **모르는 값이면 ``None``** 이고 단계로는 판단하지 않는다. 모르는 값을 접수로 보는
+        ``order_timeline_v3._canonical_stage`` 는 그래서 쓰지 않는다.
     """
     sd = getattr(order, "structured_data", None)
     raw: Any = None
@@ -155,7 +153,7 @@ def judge_measure_progress(order: Any, *, today: datetime.date | None = None) ->
     base_day = today if today is not None else get_today_kst()
     today_iso = base_day.isoformat()
 
-    # 실측일 정본 리더 — 반환값은 이미 YYYY-MM-DD 로 정규화되어 있어 문자열 비교로 충분하다.
+    # 실측일은 이미 YYYY-MM-DD 로 맞춰져 있어 글끼리 견주면 된다.
     dates = sorted(set(extract_all_measurement_dates(order) or []))
     past = [d for d in dates if d <= today_iso]
     future = [d for d in dates if d > today_iso]

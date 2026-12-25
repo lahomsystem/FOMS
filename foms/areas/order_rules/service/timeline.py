@@ -62,10 +62,8 @@ def _current_stage_code(order: Any) -> str:
     return _canonical_stage(status)
 
 
-# 단계 도달로 읽는 이벤트 이름. 엔진(order_transition_service)이 내는 전이 이벤트는
-# 이름이 MEASUREMENT_COMPLETED·CUSTOMER_CONFIRMED 처럼 제각각이라 이름 대신
-# payload['axis'] == 'MAIN' 으로 함께 잡는다. STAGE_AUTO_TRANSITIONED 는 발행처가
-# 없지만 라벨이 등재돼 있어 읽기 집합에 넣어도 무해하다.
+# 단계에 다다른 것으로 읽는 이벤트. 단계를 옮기는 명령이 남기는 이벤트는 이름이 저마다 달라(MEASUREMENT_COMPLETED
+# 등) payload['axis'] == 'MAIN' 으로 함께 찾는다. STAGE_AUTO_TRANSITIONED 는 지금 남기는 데가 없다.
 _STAGE_EVENT_TYPES = frozenset({"STAGE_CHANGED", "STAGE_OVERRIDE", "STAGE_AUTO_TRANSITIONED"})
 
 

@@ -24,7 +24,7 @@ DONE_QUEST_STATUSES = frozenset({"COMPLETED"})
 
 
 def _stage_aliases(stage: str, stage_code: str) -> set[str]:
-    """Collect label/code aliases for matching quest.stage values."""
+    """할 일의 단계를 찾을 때 쓸 영문 · 한글 이름을 모은다."""
     stage_label_from_code = STAGE_LABELS.get(stage_code, stage)
     possible = {stage, stage_code, stage_label_from_code}
     if stage in STAGE_NAME_TO_CODE:
@@ -104,7 +104,7 @@ def _compute_approval_state(
     stage: str,
     sd: dict[str, Any],
 ) -> tuple[bool, list[str], dict[str, bool], list[str]]:
-    """Return all_approved, missing_teams, team_approvals, required_teams."""
+    """모두 승인했는지, 남은 팀, 팀마다의 승인, 승인해야 하는 팀을 준다."""
     quest_status = str(current_quest.get("status", "OPEN")).upper()
     approval_mode = current_quest.get("approval_mode") or (
         "assignee" if stage in ("실측", "MEASURE", "도면", "DRAWING", "고객컨펌", "CONFIRM") else "team"
@@ -300,7 +300,7 @@ def _compute_can_assignee_approve(
     stage_code: str,
     current_quest: dict[str, Any],
 ) -> bool:
-    """Whether current_user may approve an assignee-mode quest."""
+    """담당자가 승인하는 할 일을 이 사람이 승인할 수 있는지."""
     if not current_user or not current_quest:
         return False
     if _approval_mode(current_quest, stage_code) != "assignee":
@@ -347,7 +347,7 @@ def build_current_quest_payload(
     current_user: Any = None,
     user_map: dict[int, str] | None = None,
 ) -> dict[str, Any] | None:
-    """Build template-ready current_quest payload for queue/detail views."""
+    """목록과 상세 화면에 보일 지금 할 일을 만든다."""
     current_quest = resolve_current_quest(sd, stage, stage_code)
     if not current_quest:
         return None
@@ -423,7 +423,7 @@ def _user_id_name_map(db, user_ids: set[int]) -> dict[int, str]:
 
 
 def load_assignee_user_map(db, sd: dict[str, Any]) -> dict[int, str]:
-    """Load user id → display name map for assignee ids referenced in structured_data."""
+    """structured_data 에 적힌 담당자 번호마다 보일 이름을 찾는다."""
     return _user_id_name_map(db, assignee_user_ids_from_sd(sd))
 
 

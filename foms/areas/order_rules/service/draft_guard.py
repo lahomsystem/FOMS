@@ -35,25 +35,19 @@ DRAFT_FLAG_ALLOWED_STATUSES = ("DRAFT", "DELETED")
 
 
 def is_unpromoted_draft(order: Any) -> bool:
-    """단계·상태 쓰기를 거절할 초안인가(ERP 이고 status DRAFT 또는 표식 참).
+    """단계나 상태를 바꾸지 못하게 할 초안인지.
 
-    Args:
-        order: ``Order`` 또는 같은 속성을 가진 행.
-
-    Returns:
-        아직 승격하지 않은 ERP 초안이면 True.
+    :param order: 주문.
+    :return: 아직 등록하지 않은 ERP 초안이면 True.
     """
     return is_erp_order_draft(order)
 
 
 def ensure_order_promoted(order: Any) -> None:
-    """초안이면 :class:`DraftNotPromotedError` 를 던진다(잠근 행에 부르는 백스톱).
+    """초안이면 :class:`DraftNotPromotedError` 를 낸다. 주문 줄을 잠근 뒤 한 번 더 볼 때 쓴다.
 
-    Args:
-        order: 잠금 아래에서 다시 읽은 ``Order``.
-
-    Raises:
-        DraftNotPromotedError: 아직 승격하지 않은 ERP 초안.
+    :param order: 잠근 뒤 다시 읽은 주문.
+    :raises DraftNotPromotedError: 아직 등록하지 않은 ERP 초안일 때.
     """
     if is_unpromoted_draft(order):
         raise DraftNotPromotedError(getattr(order, "id", None))

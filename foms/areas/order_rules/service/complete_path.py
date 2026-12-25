@@ -28,13 +28,13 @@ CS_PATH_MESSAGE = (
     "화면을 새로고침한 뒤 다시 눌러 주세요."
 )
 
-#: 이미 끝난 축(완료·AS 계열·삭제). 이 행에는 완료 버튼을 그리지 않는다.
+#: 이미 끝났거나 AS · 삭제인 상태. 완료 단추를 그리지 않는다.
 TERMINAL_STATUSES = ("COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED", "DELETED")
 
-#: AS 축이 열려 있는 상태(cs/complete 의 AS_ACTIVE 게이트와 같은 잣대).
+#: AS 가 아직 끝나지 않은 상태. CS 완료를 막는 AS_ACTIVE 와 같게 본다.
 OPEN_AS_STATUSES = ("RECEIVED", "IN_PROGRESS")
 
-#: 열린 재시공이 있으면 완료 단추를 처음부터 끈다(cs/complete 의 REMAKE_ACTIVE 게이트와 같은 말).
+#: 열린 재시공이 있으면 완료 단추를 처음부터 끈다(CS 완료를 막는 REMAKE_ACTIVE 와 같다).
 REMAKE_ACTIVE_MESSAGE = "재시공이 아직 끝나지 않아 완료할 수 없습니다. 재방문에서 [시공 완료]로 마무리해 주세요."
 
 _NO_PERMISSION_MESSAGE = (
@@ -65,10 +65,9 @@ def _as_deeplink(order_id: Any) -> str:
 
 
 def cs_quest_missing_teams(sd: dict) -> Optional[list]:
-    """CS quest 가 있고 미승인이면 남은 팀 목록, 아니면 None.
+    """CS 할 일이 있고 승인이 덜 끝났으면 남은 팀 목록, 아니면 None.
 
-    CS quest 자체가 없는 주문은 게이트하지 않는다 — 라우트(cs/complete)
-    가 lock-out 방지로 통과시키는 길과 같아야 한다.
+    CS 할 일이 없는 주문은 막지 않는다. CS 완료 주소도 주문이 갇히지 않게 그대로 받아 준다.
     """
     quests = sd.get("quests")
     if not isinstance(quests, list) or not quests:
@@ -149,17 +148,14 @@ def complete_block_reason(order: Any, user: Any) -> Optional[tuple]:
 
 
 def rejects_completed_field_write(order: Any, value: Any) -> bool:
-    """``update_order_field(status=COMPLETED)`` 를 막아야 하는 주문인가.
+    """칸 하나 고치기로 ``status`` 를 COMPLETED 로 바꾸는 것을 막아야 하는 주문인지.
 
-    넷을 모두 만족할 때만 True 다. **다른 축 상태 쓰기는 아예 들어오지 않는다** —
-    value 가 ``COMPLETED`` 가 아니면 첫 줄에서 끊기므로 SCHEDULED·MEASURED·
-    SHIPPED_PENDING·AS_RECEIVED 같은 보드/AS 축 저장은 그대로 지나간다.
+    ``COMPLETED`` 가 아닌 값은 첫 줄에서 지나가므로 SCHEDULED · MEASURED · SHIPPED_PENDING · AS_RECEIVED 저장은
+    막지 않는다.
 
-    Args:
-        order: 대상 Order. value: 요청이 쓰려는 status 값.
-
-    Returns:
-        거부 대상이면 True.
+    :param order: 주문.
+    :param value: 바꾸려는 status 값.
+    :return: 막아야 하면 True.
     """
     if str(value or "").strip() != "COMPLETED":
         return False
@@ -180,7 +176,7 @@ def rejects_completed_field_write(order: Any, value: Any) -> bool:
 
 
 def _hidden() -> dict:
-    """숨김 항목의 정본 형태(키 7개 고정)."""
+    """단추를 숨길 때의 답(열쇠는 늘 일곱 개다)."""
     return {
         "visible": False,
         "enabled": False,
@@ -194,7 +190,7 @@ def _hidden() -> dict:
 
 
 def _legacy_cta() -> dict:
-    """옛 경로를 그대로 쓰는 항목(비ERP·삭제축·stage 판독 불가·이미 완료)."""
+    """옛 방식대로 완료하는 주문의 답(ERP 가 아님 · 삭제됨 · 단계를 모름 · 이미 완료)."""
     return {
         "visible": True,
         "enabled": True,
@@ -256,9 +252,7 @@ def use_cs_complete_response_body(order: Any, user: Any) -> dict:
         "message": message,
         "stage": read_main_stage(order),
         "reason_code": code,
-        # ADMIN-OVERRIDE-01 C8: 화면 재시도 힌트다. 판정이 아니라 "이 거부는 관리자가 사유를
-        # 적으면 다시 시도해 볼 수 있는 종류"라는 표시일 뿐이고, 실제 통과 여부는 서버가
-        # 재요청에서 다시 판정한다(비관리자 화면은 JS 가 시트를 열지 않는다).
+        # 관리자가 까닭을 적으면 다시 해 볼 수 있다는 표시다. 되는지는 다시 보낸 요청에서 서버가 정한다.
         "admin_override_available": True,
     }
 

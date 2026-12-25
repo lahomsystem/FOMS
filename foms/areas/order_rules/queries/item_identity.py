@@ -17,21 +17,15 @@ from foms.services.orders.item_identity import ItemIdentityError
 def get_or_create_identity(
     session: Session, order_id: int, item_index: int
 ) -> OrderItemIdentity:
-    """(order_id, item_index) 슬롯의 활성 identity 를 반환, 없으면 새 UUID 를 발급한다.
+    """품목 자리의 살아 있는 품목 번호를 준다. 없으면 새로 만든다.
 
-    ``uq_order_item_identity_active`` partial unique 덕에 멱등하다 — 이미 활성 identity 가
-    있으면 그대로 돌려주고, 없을 때만 새 UUID row 를 flush 한다.
+    ``uq_order_item_identity_active`` 가 자리마다 하나만 있게 지키므로 여러 번 불러도 된다.
 
-    Args:
-        session: DB 세션.
-        order_id: identity 를 묶을 주문 id.
-        item_index: 아이템 슬롯 좌표(발급 시점 provenance). 음수는 발급하지 않는다.
-
-    Returns:
-        활성 :class:`~models.OrderItemIdentity`.
-
-    Raises:
-        ItemIdentityError: ``item_index`` 가 음수(유효 슬롯 아님).
+    :param session: DB 세션.
+    :param order_id: 주문 번호.
+    :param item_index: 품목 자리. 음수는 안 된다.
+    :return: :class:`~models.OrderItemIdentity`.
+    :raises ItemIdentityError: ``item_index`` 가 음수일 때.
     """
     if item_index is None or item_index < 0:
         raise ItemIdentityError(
@@ -59,18 +53,12 @@ def get_or_create_identity(
 def resolve_active_item_id(
     session: Session, order_id: int, item_index: Optional[int]
 ) -> Optional[str]:
-    """(order_id, item_index) 슬롯의 활성 identity UUID(없으면 None).
+    """품목 자리의 살아 있는 품목 번호를 찾는다. 새로 만들지는 않는다.
 
-    date-sync 가 일정 row 를 rebuild 할 때, read-model 이 결합을 조회할 때 쓰는 lookup 이다.
-    새 identity 를 발급하지 않는다(순수 조회) — 발급은 backfill/runtime write 소관이다.
-
-    Args:
-        session: DB 세션.
-        order_id: 주문 id.
-        item_index: 아이템 슬롯 좌표. ``None``(공통) 이면 즉시 None.
-
-    Returns:
-        활성 identity UUID 문자열, 또는 None.
+    :param session: DB 세션.
+    :param order_id: 주문 번호.
+    :param item_index: 품목 자리. ``None``(주문 공통)이면 None 을 준다.
+    :return: 품목 번호 또는 None.
     """
     if item_index is None:
         return None

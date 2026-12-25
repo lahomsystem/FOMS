@@ -13,16 +13,13 @@ from foms.services.phone_search import normalize_phone_digits
 
 
 def is_placeholder_phone(phone: str) -> bool:
-    """실제 연락처가 아닌 자리표시자 전화인가.
+    """진짜 연락처가 아니라 자리만 채운 전화인지 본다.
 
-    자리표시자는 줄표가 있기도 하고 자릿수가 다르기도 해서 숫자만 남긴 뒤에 본다. 못 걸러 내면
-    주문 문서를 따라가는 칸 맞추기가 진짜 번호를 자리표시자로 덮는다.
+    줄표가 있기도 하고 자릿수가 다르기도 해서 숫자만 남긴 뒤에 본다. 못 걸러 내면 칸을 맞출 때 진짜 번호를
+    덮는다.
 
-    Args:
-        phone: 정본에 들어 있는 전화 문자열.
-
-    Returns:
-        자리표시자(전부 0이거나 숫자가 모자람)면 True.
+    :param phone: 주문 문서에 있는 전화.
+    :return: 모두 0 이거나 숫자가 모자라면 True.
 
     >>> is_placeholder_phone('000000000')
     True
@@ -39,18 +36,13 @@ def is_placeholder_phone(phone: str) -> bool:
 
 
 def sync_identity_phone_column(order, structured_data: dict) -> None:
-    """flat ``phone`` 을 정본 고객 전화에 맞춘다(저장 경로·flat 백필 공용 규칙).
+    """``phone`` 칸을 주문 문서의 고객 전화에 맞춘다.
 
-    정본이 비었거나 자리표시자면 기존 값을 덮지 않는다. 저장 경로는
-    ``foms.api.erp_orders_structured._sync_identity_flat_columns`` 가, 과거 잔여 drift 는
-    ``foms.services.orders.erp_flat_backfill`` 이 이 함수를 부른다 — 규칙이 한 벌이다.
+    문서의 전화가 비었거나 자리만 채운 값이면 있던 값을 덮지 않는다. 저장할 때도, 옛 주문을 한꺼번에 맞출 때도 이
+    함수를 쓴다.
 
-    Args:
-        order: 대상 주문(ORM 또는 shim).
-        structured_data: 정본 structured_data.
-
-    Returns:
-        None.
+    :param order: 주문.
+    :param structured_data: 주문 문서.
     """
     parties = structured_data.get('parties') if isinstance(structured_data, dict) else None
     customer = (parties or {}).get('customer') if isinstance(parties, dict) else None
@@ -66,20 +58,16 @@ def _parse_stage_updated_at(value):
 
 
 def sync_as_axis_column(order, structured_data: dict) -> None:
-    """AS 축 플랫 투영(``orders.as_axis_status``)을 동기화한다.
+    """AS 상태 칸(``orders.as_axis_status``)을 주문 문서에 맞춘다.
 
-    ERP 주문이 아니어도 맞춘다. 탭은 이 칸을 보고 배지는 ``status`` 를 보므로, 빠뜨리면 AS 를
-    끝낸 주문이 'AS완료' 배지를 단 채 미완료 목록에 남는다.
+    ERP 주문이 아니어도 맞춘다. 탭은 이 칸을 보고 배지는 ``status`` 를 보므로, 빠뜨리면 AS 를 끝낸 주문이
+    'AS완료' 배지를 단 채 미완료 목록에 남는다.
 
-    값이 나오면 고치고, 안 나오면 있던 값을 지우지 않는다. ``as_lifecycle`` 이 없는 옛 AS 주문은
-    근거가 ``status`` 뿐이라, ``status`` 가 COMPLETED 로 덮이면 AS 를 했다는 기록까지 사라진다.
+    값이 나오면 고치고, 안 나오면 있던 값을 지우지 않는다. ``as_lifecycle`` 이 없는 옛 AS 주문은 근거가
+    ``status`` 뿐이라, ``status`` 가 COMPLETED 로 덮이면 AS 를 했다는 기록까지 사라진다.
 
-    Args:
-        order: 대상 주문(ORM).
-        structured_data: 커밋 전 최신 structured_data.
-
-    Returns:
-        None. ``order.as_axis_status`` 를 제자리에서 갱신한다.
+    :param order: 주문. ``as_axis_status`` 를 바로 고친다.
+    :param structured_data: 커밋하기 전의 최신 문서.
     """
 
     derived_as_axis = derive_as_axis_status(order, structured_data)
@@ -88,8 +76,8 @@ def sync_as_axis_column(order, structured_data: dict) -> None:
 
 
 def sync_erp_flat_columns(order, structured_data: dict) -> None:
-    """Synchronize ERP Order flat columns from structured order data before commit."""
-    # AS 축은 ERP 여부와 직교한다 — 게이트보다 먼저 동기화한다(AS-AXIS-01).
+    """커밋하기 전에 주문의 여러 칸을 주문 문서에 맞춘다."""
+    # AS 상태는 ERP 주문이 아니어도 맞추므로 먼저 한다.
     sync_as_axis_column(order, structured_data)
 
     if not is_erp_order_record(order):

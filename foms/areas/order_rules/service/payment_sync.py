@@ -21,7 +21,7 @@ from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)
 
-#: 금액 변경 이벤트 타입(단일 타입 + payload ``field`` — 설계 결정 ①).
+#: 금액이 바뀐 이벤트의 이름. 어느 금액인지는 payload 의 ``field`` 에 적는다.
 PAYMENT_CHANGED_EVENT = "PAYMENT_CHANGED"
 
 #: diff 대상 payload ``field`` 값(트랜잭션당 field 별 정확히 1건).
@@ -38,7 +38,7 @@ PAYMENT_CHANGED_FIELDS: tuple[str, ...] = (
 #: 자유입력 원문과 함께 기록할 파싱 합계 스냅샷 키(단독 diff 대상 아님).
 _FREE_INPUT_AMOUNT_KEY = "payment.free_input_amount"
 
-#: 재진입 가드 키(``Session.info``).
+#: 두 번 기록하지 않으려고 ``Session.info`` 에 두는 표시.
 _PAYMENT_EVENT_GUARD = "foms_payment_event_in_flush"
 
 #: 트랜잭션 origin 스냅샷 캐시 키(``Session.info``).
@@ -309,8 +309,7 @@ def _diff_and_emit(session: Any, order_id: int, origin: dict[str, Any], current:
     for field in PAYMENT_CHANGED_FIELDS:
         extra = None
         if field == "payment.free_input":
-            # 원문 문자열이 정본 diff 축이고, 파싱 합계는 사람이 읽을 수 있게 병기한다
-            # ("배송비 : 30,000" 처럼 텍스트만 봐서는 금액 변화를 알기 어렵다).
+            # 적은 글 그대로 견준다. "배송비 : 30,000" 같은 글만으로는 얼마가 바뀌었는지 알기 어려워 합계도 함께 적는다.
             extra = {
                 "from_amount": origin[_FREE_INPUT_AMOUNT_KEY],
                 "to_amount": current[_FREE_INPUT_AMOUNT_KEY],
@@ -319,17 +318,12 @@ def _diff_and_emit(session: Any, order_id: int, origin: dict[str, Any], current:
 
 
 def _run_payment_sync_flush(session: Any, order_cls: Any) -> None:
-    """flush 대상 주문의 금액 diff → ``PAYMENT_CHANGED`` emit 을 수행한다.
+    """저장하는 주문의 금액이 바뀌었으면 ``PAYMENT_CHANGED`` 를 남긴다.
 
-    Args:
-        session: 현재 flush 중인 세션.
-        order_cls: ``Order`` 모델 클래스(모듈 최상위 import 순환 회피용 주입).
-
-    Returns:
-        None.
+    :param session: 지금 flush 하는 세션.
+    :param order_cls: ``Order`` 모델. 서로 부르며 꼬이지 않게 밖에서 받는다.
     """
-    # 재진입 가드: 이 훅 안의 delete/expunge 가 다시 flush 를 돌려도 같은 변경을 두 번
-    # 기록하지 않는다.
+    # 이 안에서 flush 가 또 돌아도 같은 변경을 두 번 기록하지 않게 한다.
     if session.info.get(_PAYMENT_EVENT_GUARD):
         return
     candidates = _payment_dirty_orders(session, order_cls)
@@ -351,7 +345,7 @@ def _run_payment_sync_flush(session: Any, order_cls: Any) -> None:
         for order in candidates:
             origin = origin_state[order.id]
             current_sd = getattr(order, "structured_data", None)
-            # draft 자동저장은 노이즈다 — 승격 시점 값이 사실상 초기값이므로 억제한다.
+            # 초안의 자동 저장은 남기지 않는다. 등록할 때의 값이 처음 값이다.
             if origin["draft"] or _is_draft_structured_data(current_sd):
                 continue
             _diff_and_emit(session, order.id, origin["snapshot"], _payment_snapshot(current_sd))

@@ -130,7 +130,7 @@ def _replace_active(
 
 
 def _families(order_id: int) -> dict:
-    """REV-00 mutation 콜러블이 돌려줄 changed cache family."""
+    """주문을 고치는 함수가 돌려줄, 비울 캐시 묶음."""
     return {order_id: ["ORDERS_INDEX", f"ORDER_DETAIL:{order_id}"]}
 
 
@@ -186,25 +186,23 @@ def replace_sales_owner_in_tx(
     reason: Optional[str], source: str = "TEAM_REPLACE",
     now: Optional[datetime.datetime] = None,
 ) -> None:
-    """**이미 열린 트랜잭션 안에서** SALES owner 를 교체한다(event 포함, version bump 없음).
+    """**이미 주문을 고치는 중일 때** 영업 담당을 바꾼다(이벤트는 남기고 판 번호는 올리지 않는다).
 
-    :func:`set_sales_assignee` 와 같은 원장(active row replace + ``SALES_ASSIGNEE_SET``)을
-    남기지만 REV-00 :func:`execute_order_mutation` 을 부르지 않는다 — 이미 mutation 안
-    (FOR UPDATE 락·version bump 완료)에서 부수효과로 호출하는 자리 전용이다. 거기서
-    execute_order_mutation 을 다시 부르면 같은 주문 락을 중첩으로 잡고 version 이 한 저장에
-    두 번 올라간다(클라이언트 If-Match 가 즉시 stale).
+    :func:`set_sales_assignee` 와 같은 기록(배정 줄 바꾸기와 ``SALES_ASSIGNEE_SET``)을 남기지만
+    :func:`execute_order_mutation` 을 부르지 않는다. 주문 줄을 이미 잠그고 판 번호도 올린 뒤 덧붙여 부르는 자리에서만
+    쓴다. 거기서 또 부르면 같은 주문을 두 번 잠그고, 저장 한 번에 판 번호가 두 번 올라 화면이 든 번호가 바로
+    옛것이 된다.
 
-    호출자 책임: 주문 행이 이 세션에서 이미 잠겨 있을 것, 커밋할 것, 대상 user 가 활성일 것.
-    사람이 직접 지정하는 경로는 이 함수가 아니라 :func:`set_sales_assignee` 를 쓴다.
+    부르는 쪽이 할 일: 이 세션에서 주문 줄을 잠가 두기, 커밋하기, 쓰는 중인 직원인지 확인하기. 사람이 직접
+    지정할 때는 :func:`set_sales_assignee` 를 쓴다.
 
-    Args:
-        session: 열린 세션(커밋은 호출자).
-        order_id: 대상 주문 id.
-        user_id: 새 SALES owner user id.
-        actor_user_id: 행위자 user id(감사 원장 author).
-        reason: 교체 사유(1..500). 원장에 남는다.
-        source: ``OrderAssignment.source`` 값.
-        now: 시각 주입(테스트).
+    :param session: 열린 세션.
+    :param order_id: 주문 번호.
+    :param user_id: 새 영업 담당의 번호.
+    :param actor_user_id: 바꾼 사람의 번호.
+    :param reason: 바꾼 까닭(1~500자). 기록에 남는다.
+    :param source: ``OrderAssignment.source`` 값.
+    :param now: 시각(시험에서 정한다).
     """
     ts = now or now_utc_naive()
     clean = _clean_reason(reason, required=False)
@@ -248,13 +246,11 @@ def release_assignment(
     expected_version: Optional[int] = None, idempotency_key: Optional[str] = None,
     now: Optional[datetime.datetime] = None,
 ) -> MutationResult:
-    """(order,domain,user) 의 active 배정 한 건을 release (event ASSIGNMENT_RELEASED).
+    """배정 하나를 푼다(이벤트 ASSIGNMENT_RELEASED).
 
-    hard delete 하지 않고 active=false + released_* 로 이력을 보존한다. target User 가
-    inactive 여도 active 배정 row 는 release 가능하다(user 활성 여부가 아니라 배정 row 를
-    본다). active 배정이 없으면(또는 이미 inactive) :class:`AssignmentNotActiveError` 409.
-    reason 1..500 필수. actor 자격(SELF_CLAIM/TEAM_REPLACE/role) enforcement 는 AUTH-01
-    이 :func:`can_release_assignment` 로 수행한다(여기선 mechanics 만).
+    줄을 지우지 않고 active=false 와 released_* 를 적어 이력을 남긴다. 그만둔 직원의 배정도 풀 수 있다(직원이 아니라
+    배정 줄을 본다). 살아 있는 배정이 없으면 :class:`AssignmentNotActiveError`(409). 까닭은 1~500자로 꼭 적는다.
+    풀 자격이 있는지는 부르는 쪽이 :func:`can_release_assignment` 로 본다.
     """
     ts = now or now_utc_naive()
     _validate_domain(domain)
@@ -284,12 +280,12 @@ def release_assignment(
 
 
 # --------------------------------------------------------------------------- #
-# ID-only auth primitive (AUTH-01 이 enforce; 여기선 판정만·route 미배선)
+# 사람 번호로만 보는 권한 판단. 막는 일은 부르는 쪽이 한다.
 # --------------------------------------------------------------------------- #
 def active_assignee_ids(session: Session, order_id: int, domain: str) -> List[int]:
-    """authorization SSOT: 주문·domain 의 현재 active 배정 user_id(정렬).
+    """이 주문의 그 일에 지금 배정된 사람들의 번호(작은 번호부터).
 
-    JSONB 이름 배열 대신 이 함수만 권한 판정에 쓴다(get_assignee_ids 의 ID-row 대체).
+    권한은 주문에 적힌 이름이 아니라 이것으로만 본다.
     """
     _validate_domain(domain)
     rows = active_query(session, order_id, domain).with_entities(OrderAssignment.user_id)
@@ -305,17 +301,14 @@ def can_release_assignment(
     assignment: OrderAssignment, *, actor_user_id: int, actor_role: str,
     actor_team: Optional[str],
 ) -> bool:
-    """release 자격 판정(순수·ID-row 기반, JSONB 이름 미사용; AUTH-01 이 enforce).
+    """배정을 풀 자격이 있는지 배정 줄로 본다. 주문에 적힌 이름은 쓰지 않는다.
 
-    §2.1 line 179 matrix:
+    * ADMIN · MANAGER: 모두 풀 수 있다.
+    * ``source=SELF_CLAIM``: 스스로 맡은 그 사람만 푼다.
+    * ``source=TEAM_REPLACE|INITIAL_OWNER|BACKFILL``: STAFF 는 팀으로 본다. DRAWING 은 DRAWING 팀,
+      CONSTRUCTION 은 CS · SALES · CONSTRUCTION 팀, SALES 는 CS · SALES 팀.
 
-    * ADMIN/MANAGER: 모든 domain release 가능(reason 은 별도 정책).
-    * ``source=SELF_CLAIM``: 그 claim 의 owner(actor==user_id)만 release.
-    * ``source=TEAM_REPLACE|INITIAL_OWNER|BACKFILL``: STAFF 는 domain team 기준 —
-      DRAWING 은 DRAWING team, CONSTRUCTION 은 CS/SALES/CONSTRUCTION team, SALES 는
-      CS/SALES team.
-
-    이 함수는 판정만 하며 어떤 route 에도 배선되지 않는다(enforcement=AUTH-01).
+    답만 하고 막지는 않는다.
     """
     if actor_role in ("ADMIN", "MANAGER"):
         return True

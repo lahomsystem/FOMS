@@ -1,4 +1,4 @@
-"""단계를 옮기는 명령의 이름과 그 명령이 바꾸는 축."""
+"""단계 · 출고 · 보류를 바꾸는 명령의 이름과, 명령마다 바꾸는 값."""
 
 from __future__ import annotations
 
@@ -29,15 +29,12 @@ from foms.services.orders.order_transition_service import (
     UnknownTransitionCommandError,
 )
 
-# 전이가 outbox 에 넣는 side-effect 는 Order command notification/cache/geocode 이므로
-# source_domain 은 ORDER_EVENT 다(§2.3: "Order command notification/cache/geocode→ORDER_EVENT").
-# 전이가 만든 OrderEvent row 를 source 로 참조해 one-of FK 매트릭스를 만족한다.
+# 단계를 옮긴 뒤 뒤따라 할 일(알림 · 캐시 · 주소 찾기)은 주문 이벤트에서 나온 것으로 적는다.
 SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
 
 
 # --------------------------------------------------------------------------- #
-# axis writer — 각 축의 canonical path 만 쓰고 나머지 orthogonal 축은 건드리지 않는다.
-# (§2.3 step 6: main 은 workflow.stage/erp_stage_code/mirror, orthogonal 은 자기 path만)
+# 명령마다 제 값만 쓰고 다른 값은 건드리지 않는다.
 # --------------------------------------------------------------------------- #
 def _apply_main(
     sd: Dict[str, Any], order: Order, value: str, *,
@@ -58,7 +55,7 @@ def _apply_logistics(
     sd: Dict[str, Any], order: Order, value: str, *,
     actor_user_id: int, now: datetime.datetime, reason: Optional[str],
 ) -> None:
-    """logistics: ``shipment.logistics_status`` 만 쓴다(main stage 불변)."""
+    """출고 상태(``shipment.logistics_status``)만 쓴다. 단계는 그대로다."""
     shipment = sd.setdefault("shipment", {})
     shipment["logistics_status"] = value
 
@@ -67,7 +64,7 @@ def apply_hold(
     sd: Dict[str, Any], order: Order, value: str, *,
     actor_user_id: int, now: datetime.datetime, reason: Optional[str],
 ) -> None:
-    """hold: ``workflow.hold.{active,held_at,held_by,reason}`` 만 쓴다(main stage 불변)."""
+    """보류(``workflow.hold``)만 쓴다. 단계는 그대로다."""
     workflow = sd.setdefault("workflow", {})
     if value == "HELD":
         workflow["hold"] = {
@@ -80,9 +77,7 @@ def apply_hold(
         workflow["hold"] = {"active": False, "released_at": now.isoformat()}
 
 
-# axis → (writer, 유효 값 enum). AS/construction/delete 는 cycle/attempt/soft-delete 하위
-# 상태기계라 하류(STATE-AS-01·STATE-CONST-CS-01·DELETE-CORE-00)가 소유한다 — 엔진에
-# writer 를 두지 않고, registry 가 그 축 command 를 등록하면 그때 추가한다.
+# 바꾸는 값마다 쓰는 함수. AS · 시공 · 삭제는 저마다 따로 다루므로 여기에 없다. 그 명령을 여기에 더할 때 함께 더한다.
 AXIS_WRITERS: Dict[str, Callable[..., None]] = {
     AXIS_MAIN: _apply_main,
     AXIS_LOGISTICS: _apply_logistics,
@@ -95,17 +90,16 @@ AXIS_WRITERS: Dict[str, Callable[..., None]] = {
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class TransitionCommand:
-    """전이 command 정의(registry 행).
+    """명령 하나의 정의.
 
-    Attributes:
-        command_id: command 식별자(예: ``REQUEST_MEASUREMENT``).
-        policy_id: mutation 정책 식별자(receipt idempotency scope 구성요소).
-        axis: 이 command 이 소유하는 canonical 축(``AXIS_MAIN`` 등).
-        from_values: 허용 source 값(expected-from 도메인). actual 이 여기에 없으면 거부.
-        to_values: 허용 target 값. caller 의 target 이 여기에 없으면 거부.
-        event_type: legacy ``OrderEvent.event_type`` (parity).
-        effect_type: 전이 tx 내 outbox 행의 ``effect_type``.
-        extra_families: registry.extras cache family(§2.3 line 407).
+    :ivar command_id: 명령 이름(예: ``REQUEST_MEASUREMENT``).
+    :ivar policy_id: 권한 정책 이름. 같은 요청이 두 번 왔는지 볼 때도 쓴다.
+    :ivar axis: 이 명령이 바꾸는 값(``AXIS_MAIN`` 등).
+    :ivar from_values: 이 값일 때만 바꿀 수 있다.
+    :ivar to_values: 이 값으로만 바꿀 수 있다.
+    :ivar event_type: 남길 ``OrderEvent.event_type``.
+    :ivar effect_type: 뒤따라 할 일의 ``effect_type``.
+    :ivar extra_families: 더 비울 캐시 이름.
     """
 
     command_id: str
@@ -122,8 +116,7 @@ def _cmd(**kw: Any) -> TransitionCommand:
     return TransitionCommand(**kw)
 
 
-# 대표 command — 세 orthogonal 축(main handoff / logistics overlay / hold)을 덮어 전이
-# 계약(expected-from·actual-before·event parity·tx내 outbox·orthogonality)을 고정한다.
+# 단계 · 출고 · 보류를 바꾸는 명령들.
 # 시공 되돌리기 · 재작업 · 생산 · 도면 확정 명령은 그 일을 맡은 구역이 여기에 더한다.
 COMMAND_REGISTRY: Dict[str, TransitionCommand] = {
     c.command_id: c
@@ -188,16 +181,11 @@ COMMAND_REGISTRY: Dict[str, TransitionCommand] = {
 
 
 def get_command(command_id: str) -> TransitionCommand:
-    """registry 에서 command 를 조회한다. 미등록이면 명시적 거부(silent no-op 금지).
+    """이름으로 명령을 찾는다. 없으면 조용히 넘어가지 않고 오류를 낸다.
 
-    Args:
-        command_id: 전이 command 식별자.
-
-    Returns:
-        등록된 :class:`TransitionCommand`.
-
-    Raises:
-        UnknownTransitionCommandError: registry 에 없는 command_id.
+    :param command_id: 명령 이름.
+    :return: :class:`TransitionCommand`.
+    :raises UnknownTransitionCommandError: 모르는 이름일 때.
     """
     command = COMMAND_REGISTRY.get(command_id)
     if command is None:
@@ -219,15 +207,15 @@ _AXIS_ATTR: Dict[str, str] = {
 
 
 def axis_value(axes: OrderStateAxes, axis: str) -> Optional[str]:
-    """canonical read model 에서 지정 축의 현재 값을 뽑는다."""
+    """읽어 둔 주문 상태에서 이 명령이 바꾸는 값의 지금 값을 꺼낸다."""
     return getattr(axes, _AXIS_ATTR[axis])
 
 
 def changed_families(order_id: int, axis: str, before: Optional[str],
                       after: str, extras: Tuple[str, ...]) -> List[str]:
-    """§2.3 line 407: ``{ORDER_DETAIL,ORDERS_INDEX,STAGE:before,STAGE:after} ∪ extras``.
+    """비울 캐시 이름. ``ORDER_DETAIL`` · ``ORDERS_INDEX`` 와 앞뒤 ``STAGE``, 더 비울 이름을 모은다.
 
-    main 축 전이만 STAGE family 를 포함한다(orthogonal 축은 stage 를 바꾸지 않으므로 생략).
+    단계를 옮길 때만 ``STAGE`` 를 넣는다. 출고 · 보류는 단계를 바꾸지 않는다.
     """
     families = [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]
     if axis == AXIS_MAIN:

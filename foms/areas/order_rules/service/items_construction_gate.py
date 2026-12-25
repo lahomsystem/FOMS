@@ -38,10 +38,11 @@ def closing_stage_code(target: Any) -> Optional[str]:
 
 
 def items_gate_blocks(structured_data: Any, target: Any, *, current: Any = None) -> bool:
-    """이 목표로 가는 쓰기를 막아야 하나 — 스위치 켜짐 + CS · 완료로 **들어가는** 쓰기 + 부분 시공 중.
+    """이 단계로 옮기는 것을 막아야 하는지. 스위치가 켜져 있고, CS · 완료로 **들어가려** 하고, 덜 시공한 제품이
+    있을 때만 막는다.
 
-    ``current`` (지금 단계)가 이미 CS · 완료면 문지기는 쉰다(검수 E2-1) — 스위치를 껐다 켰거나 CS 단계에서
-    제품이 더해진 주문이 CS 에 갇히지 않게 한다. CS → 완료 · 완료 → CS 되돌리기도 막지 않는다.
+    ``current``(지금 단계)가 이미 CS · 완료면 막지 않는다. 스위치를 껐다 켰거나 CS 단계에서 제품이 더해진 주문이
+    갇히지 않게 하려는 것이다. CS 와 완료 사이를 오가는 것도 막지 않는다.
     """
     if closing_stage_code(target) is None or closing_stage_code(current) is not None:
         return False
@@ -69,11 +70,10 @@ def order_stage(order: Any) -> str:
 
 
 def items_gate_blocks_locked(db: Any, order: Any, target: Any) -> bool:
-    """엔진 밖 옛 쓰기용 — 목표가 CS · 완료면 행을 잠근 최신 값으로 다시 판정한다(검수 E2-5).
+    """단계를 옮기는 명령을 거치지 않는 저장에서 쓴다. CS · 완료로 가면 주문 줄을 잠그고 최신 값으로 다시 본다.
 
-    잠그기 전에 읽은 자료로 판정하면, 그 사이 찍힌 '시공 끝'을 못 본 채 옛 상태 글을 쓴다. 목표가 CS · 완료가
-    아니거나 스위치가 꺼져 있으면 잠그지 않는다. 잠금은 ``lock_order_row``(FOR UPDATE + 최신 값으로 덮기)라
-    아직 고치지 않은(깨끗한) 주문에서만 부른다.
+    잠그기 전에 읽은 값으로 보면 그 사이에 찍힌 '시공 끝'을 놓친다. CS · 완료로 가는 것이 아니거나 스위치가 꺼져
+    있으면 잠그지 않는다. ``lock_order_row`` 가 최신 값으로 덮으므로 아직 고치지 않은 주문에서만 부른다.
     """
     if closing_stage_code(target) is None or not is_item_construction_done_enabled():
         return False
@@ -114,10 +114,10 @@ def items_open_response(exc: ItemsConstructionOpen, *, bulk: bool = False) -> tu
 
 
 def items_open_bulk_body(orders: list) -> dict[str, Any]:
-    """일괄 거부 본문 — 막힌 주문 **전부**의 번호와 남은 제품 한 줄을 싣는다(검수 E2-2).
+    """여러 건을 막을 때의 답. 막힌 주문 **모두**의 번호와 남은 제품을 한 줄씩 싣는다.
 
-    화면은 ``data.blocked`` 목록을 보여 주고 "남은 제품도 시공 끝으로 찍고 넘길까요?" 를 묻는다 — 동의한
-    사람이 어느 주문의 무엇을 찍는지 다 보고 고르게 한다. 글(``message``)도 한 주문 한 줄로 다 적는다.
+    화면은 ``data.blocked`` 를 보여 주고 "남은 제품도 시공 끝으로 찍고 넘길까요?" 를 묻는다. 어느 주문의 무엇을
+    찍는지 보고 고르게 하려는 것이다. 글(``message``)에도 한 주문에 한 줄씩 적는다.
     """
     blocked = [{"order_id": int(o.id), "remaining_summary": remaining_summary(o.structured_data)}
                for o in orders]

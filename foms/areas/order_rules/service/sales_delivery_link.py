@@ -22,16 +22,12 @@ _DATE_PREFIX_RE = re.compile(r"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})")
 
 
 def _norm_date(value: Any) -> Any:
-    """날짜 입력을 'YYYY-MM-DD' 문자열로 정규화한다.
+    """날짜를 'YYYY-MM-DD' 글로 맞춘다.
 
-    `date`/`datetime` 객체, 느슨한 구분자 문자열('YYYY/M/D'), 시각이 붙은 문자열을 모두 앞 10자 형태로 맞춘다. 해석 불가한 문자열은
-    원본 그대로 돌려준다(판정부가 "다름"으로 취급하도록).
+    날짜 값, 'YYYY/M/D' 같은 글, 시각이 붙은 글을 모두 앞 10자로 맞춘다. 읽을 수 없는 글은 그대로 돌려준다
+    (견주는 쪽이 "다름"으로 본다).
 
-    Args:
-        value: 날짜 입력(str/date/datetime/None 허용).
-
-    Returns:
-        'YYYY-MM-DD' 문자열, 빈 값이면 None, 해석 실패 시 원본 값.
+    :return: 'YYYY-MM-DD' 글. 빈값이면 None, 읽지 못하면 원래 값.
     """
     if value is None:
         return None
@@ -100,20 +96,17 @@ def write_link(
     source: str = SOURCE_MODAL,
     now: datetime | None = None,
 ) -> dict:
-    """전달 건을 실측 주문에 배정한다(재배정도 이 함수 — ack 는 리셋된다).
+    """전달 건을 실측 주문에 배정한다. 다시 배정할 때도 이 함수를 쓰며, 확인했다는 표시는 지워진다.
 
-    Args:
-        sd: 주문 structured_data(제자리에서 변형된다).
-        ref_order_id: 기준 실측 주문 id.
-        ref_date: 배정 시점 실측일 D0(서버가 재조회한 값).
-        ref_manager: 배정 시점 실측 담당자 이름 스냅샷(없으면 None).
-        actor_user_id: 배정한 사용자 id(없으면 None).
-        actor_name: 배정한 사용자 표시 이름.
-        source: 배정 출처(기본 `SOURCE_MODAL`).
-        now: 기록 시각(UTC naive). None 이면 `now_utc_naive()`.
-
-    Returns:
-        생성된 링크 dict(스펙 §2.1 형태, sd 에 저장된 것과 같은 참조).
+    :param sd: 주문의 structured_data. 이 dict 를 바로 고친다.
+    :param ref_order_id: 기준이 되는 실측 주문 번호.
+    :param ref_date: 배정할 때의 실측일(서버가 다시 읽은 값).
+    :param ref_manager: 배정할 때의 실측 담당자 이름(없으면 None).
+    :param actor_user_id: 배정한 사람의 번호(없으면 None).
+    :param actor_name: 배정한 사람의 이름.
+    :param source: 어디서 배정했는지(보통 `SOURCE_MODAL`).
+    :param now: 기록할 시각(시간대 없는 UTC). None 이면 `now_utc_naive()`.
+    :return: 새로 만든 연결 dict. sd 에 넣은 것과 같은 것이다.
     """
     container = _shipment(sd, create=True)
     stamp = now or now_utc_naive()
@@ -136,13 +129,10 @@ def write_link(
 
 
 def clear_link(sd: dict) -> bool:
-    """배정을 해제한다(링크 키 자체를 제거).
+    """배정을 푼다(연결 열쇠를 지운다).
 
-    Args:
-        sd: 주문 structured_data.
-
-    Returns:
-        실제로 지웠으면 True, 애초에 링크가 없었으면 False(멱등 판정용).
+    :param sd: 주문의 structured_data.
+    :return: 지웠으면 True, 처음부터 연결이 없었으면 False.
     """
     container = _shipment(sd, create=False)
     if container is None or LINK_PATH[-1] not in container:
@@ -152,17 +142,13 @@ def clear_link(sd: dict) -> bool:
 
 
 def ack_link(sd: dict, ref_current_date: Any) -> bool:
-    """실측일 변경 경고를 "확인" 처리한다 — ack_ref_date 를 현재 실측일로 기록.
+    """실측일이 바뀌었다는 경고를 확인한 것으로 한다. 지금 실측일을 ack_ref_date 에 적는다.
 
-    이후 실측일이 또 바뀌면 저장된 값이 더 이상 현재 실측일과 일치하지 않으므로
-    `evaluate_drift` 가 자동으로 `acked` 억제를 풀고 `ref_moved` 로 되돌린다.
+    그 뒤 실측일이 또 바뀌면 적어 둔 날짜와 달라지므로 `evaluate_drift` 가 다시 `ref_moved` 로 알린다.
 
-    Args:
-        sd: 주문 structured_data.
-        ref_current_date: 확인을 누른 시점의 기준 주문 현재 실측일(Ds).
-
-    Returns:
-        링크가 있어 갱신했으면 True, 링크가 없으면 False.
+    :param sd: 주문의 structured_data.
+    :param ref_current_date: 확인을 누를 때 기준 주문의 실측일.
+    :return: 연결이 있어 고쳤으면 True, 없으면 False.
     """
     link = read_link(sd)
     if link is None:
@@ -291,21 +277,16 @@ def set_method(
 
 
 def evaluate_drift(sd: dict | None, ref_current_date: Any) -> dict[str, Any]:
-    """기준 실측일이 배정 이후 움직였는지 판정한다(스펙 §2.2).
+    """배정한 뒤 기준 실측일이 바뀌었는지 본다.
 
-    상태 우선순위(= 아래 구현 순서): `none > ref_gone > (ok|resolved) > acked > ref_moved`.
-    `resolved` 는 "한 번 어긋났다가(=ack 흔적이 D0 아닌 날짜로 남아 있다) 실측일이
-    원래 D0 로 되돌아온" 경우만이다 — 어긋난 적이 없으면 그냥 `ok` 다.
-    `acked` 는 `ack_ref_date` 가 **현재** 실측일과 일치할 때만 유효하다.
+    앞에 있는 것이 먼저다: `none > ref_gone > (ok|resolved) > acked > ref_moved`.
+    `resolved` 는 한 번 바뀌었던(확인한 날짜가 배정할 때와 다르게 남은) 실측일이 처음 날짜로 돌아온 때다.
+    바뀐 적이 없으면 `ok` 다. `acked` 는 확인한 날짜가 **지금** 실측일과 같을 때만이다.
 
-    Args:
-        sd: 주문 structured_data(None 허용).
-        ref_current_date: 기준 실측 주문의 현재 실측일(Ds). 주문이 사라졌거나
-            실측일이 지워졌으면 None.
-
-    Returns:
-        `{"state", "ref_order_id", "ref_date", "ref_current_date", "ref_manager"}`.
-        state ∈ `none|ok|ref_moved|acked|resolved|ref_gone`. 날짜는 정규화된 값.
+    :param sd: 주문의 structured_data(None 이어도 된다).
+    :param ref_current_date: 기준 실측 주문의 지금 실측일. 주문이 없거나 실측일이 지워졌으면 None.
+    :return: `{"state", "ref_order_id", "ref_date", "ref_current_date", "ref_manager"}`.
+        state 는 `none|ok|ref_moved|acked|resolved|ref_gone` 가운데 하나, 날짜는 맞춘 값이다.
     """
     ds = _norm_date(ref_current_date)
     link = read_link(sd)
@@ -324,15 +305,12 @@ def evaluate_drift(sd: dict | None, ref_current_date: Any) -> dict[str, Any]:
 
 
 def _drift_state(*, d0: Any, ds: Any, ack: Any) -> str:
-    """`evaluate_drift` 의 상태 결정 규칙만 분리(순서 = 우선순위).
+    """`evaluate_drift` 의 상태를 정한다. 먼저 맞는 것을 고른다.
 
-    Args:
-        d0: 배정 시점 실측일(정규화됨).
-        ds: 현재 실측일(정규화됨, 없으면 None).
-        ack: 확인 처리된 실측일(정규화됨, 없으면 None).
-
-    Returns:
-        `ok|resolved|acked|ref_moved|ref_gone` 중 하나.
+    :param d0: 배정할 때의 실측일.
+    :param ds: 지금 실측일(없으면 None).
+    :param ack: 확인한 실측일(없으면 None).
+    :return: `ok|resolved|acked|ref_moved|ref_gone` 가운데 하나.
     """
     if ds is None:
         return "ref_gone"
@@ -344,14 +322,11 @@ def _drift_state(*, d0: Any, ds: Any, ack: Any) -> str:
 
 
 def derive_display_state(sd: dict | None) -> str:
-    """AS 영업/택배 탭 셀에 찍을 표시 상태를 유도한다(읽기 SSOT, 스펙 §2.2).
+    """AS 화면의 영업 · 택배 탭 칸에 보일 상태를 정한다.
 
-    Args:
-        sd: 주문 structured_data(None 허용).
-
-    Returns:
-        `"unassigned"` | `"assigned"` | `"delivered"` | `"parcel"`.
-        (`"일정 변경"` 배지는 별도 축이라 `evaluate_drift` 로 얹는다.)
+    :param sd: 주문의 structured_data(None 이어도 된다).
+    :return: `"unassigned"` | `"assigned"` | `"delivered"` | `"parcel"`.
+        `"일정 변경"` 배지는 따로 `evaluate_drift` 로 정한다.
     """
     if read_method(sd) == METHOD_PARCEL:
         return "parcel"

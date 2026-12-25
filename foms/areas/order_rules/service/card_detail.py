@@ -34,7 +34,7 @@ def mobile_product_items(
     *,
     limit: int = 8,
 ) -> list[dict[str, Any]]:
-    """Product accordion rows for mobile order detail (C14 markup)."""
+    """휴대폰 주문 상세의 제품 줄(눌러서 펼친다)."""
     items = sd.get("items") or []
     if not isinstance(items, list):
         return []
@@ -260,10 +260,10 @@ def mobile_attachment_item_dict(att) -> dict[str, Any]:
 def mobile_attachment_items(
     db, order_id: int, *, limit: int = 8, structured_data: Any = None
 ) -> list[dict[str, Any]]:
-    """Attachment summary rows for mobile detail attach grid.
+    """휴대폰 주문 상세에 보일 첨부 줄.
 
-    교체된 옛 도면 행은 SQL 에서 뺀다(limit 이 옛 도면에 먹히지 않게). ``structured_data`` 가
-    없으면 그 주문 것을 읽는다.
+    새것으로 바뀐 옛 도면은 DB 에서 읽을 때 뺀다. 그래야 옛 도면이 limit 을 차지하지 않는다. ``structured_data`` 를
+    주지 않으면 그 주문 것을 읽는다.
     """
     if structured_data is None:
         structured_data = load_structured_data_by_order(db, [order_id]).get(order_id)

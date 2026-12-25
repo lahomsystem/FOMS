@@ -44,21 +44,17 @@ def _collect_dashcache_scope(
     schedule_changed: bool,
     before_signature: tuple[tuple[str, str, str, Any], ...],
 ) -> None:
-    """커밋 뒤 비울 대시보드 범위를 이 주문 몫만큼 ``session.info`` 에 모은다(P1-2).
+    """커밋한 뒤 비울 대시보드 캐시를 이 주문 몫만큼 ``session.info`` 에 모은다.
 
-    예전에는 일정 행이 하나라도 바뀌거나 새 주문이 생기면 7 family 를 전부 비웠다. 지금은
-    바뀐 일정 **종류**가 읽히는 family 만 모은다(``dashboard_families_for_schedule_change``).
-    전부 비우는 경우는 그대로 둔다 — 새 비초안 주문(모든 탭에 새로 나타날 수 있다), 같은
-    트랜잭션의 소속 축 변화(:func:`order_membership_changed`), 모르는 일정 종류.
-    초안은 어느 대시보드에도 없으므로(모든 family 기준 쿼리가 ``active_filter`` 로 뺀다)
-    새 초안·초안끼리의 날짜 변경은 아무것도 모으지 않는다.
+    바뀐 일정 **종류**를 읽는 대시보드만 모은다(``dashboard_families_for_schedule_change``). 새 주문이 생겼거나,
+    주문이 보이는 탭이 바뀌었거나(:func:`order_membership_changed`), 모르는 일정 종류면 모두 비운다. 초안은 어느
+    대시보드에도 없으므로 아무것도 모으지 않는다.
 
-    Args:
-        session: 현재 flush 중인 세션.
-        order: 대상 주문.
-        is_new: 이번 flush 에서 처음 영속되는 주문인가.
-        schedule_changed: 이번 flush 에서 일정 행이 재빌드됐는가.
-        before_signature: 재빌드 전 일정 행 서명(:func:`schedule_date_signature`).
+    :param session: 지금 flush 하는 세션.
+    :param order: 주문.
+    :param is_new: 이번에 처음 저장하는 주문인지.
+    :param schedule_changed: 이번에 일정 줄을 다시 만들었는지.
+    :param before_signature: 다시 만들기 전 일정 줄(:func:`schedule_date_signature`).
     """
     if is_new:
         if not is_erp_order_draft(order):
@@ -70,8 +66,7 @@ def _collect_dashcache_scope(
         return
     if is_erp_order_draft(order) and committed_is_draft(order):
         return
-    # 출처(source)만 바뀐 행(평면 컬럼 동기화로 legacy_column ↔ beta_schedule)은 날짜가 같아
-    # 어느 캐시 DTO 도 바꾸지 않는다 — (종류, 날짜, 품목 위치)로만 비교한다.
+    # 출처(source)만 바뀐 줄은 날짜가 같아 화면이 달라지지 않는다. (종류, 날짜, 품목 자리)로만 견준다.
     def _dated(signature):
         return {(kind, date, item_index) for kind, date, _source, item_index in signature}
 
@@ -121,17 +116,13 @@ def _pending_event_state(session: Any) -> dict[Any, dict[str, Any]]:
 
 
 def pending_construction_date_changes(session: Any) -> dict[int, dict[str, str]]:
-    """이번 트랜잭션에서 **아직 커밋되지 않은** 주문별 시공일 변경을 읽기 전용으로 노출한다.
+    """이번에 바뀌었지만 **아직 커밋하지 않은** 주문별 시공일을 읽기만 하게 내준다.
 
-    :data:`CONSTRUCTION_EVENT_STATE` 의 뷰다. 소비자(출고 벨 알림 등)가 내부 상태 구조나
-    아직 flush 중일 수 있는 ``OrderEvent`` 객체에 직접 손대지 않게 하려고 값만 복사해 준다.
-    ``__all__`` 에는 넣지 않는다 — 공개 계약은 네임스페이스 표면 테스트가 3개로 고정한다.
+    :data:`CONSTRUCTION_EVENT_STATE` 의 값만 베껴 준다. 출고 벨 알림 같은 쪽이 안쪽 상태나 아직 저장 중인
+    ``OrderEvent`` 를 직접 만지지 않게 하려는 것이다. ``__all__`` 에는 넣지 않는다.
 
-    Args:
-        session: 현재 세션.
-
-    Returns:
-        ``{order_id: {"from": "...", "to": "..."}}``. 변경이 없으면 빈 dict.
+    :param session: 지금 세션.
+    :return: ``{주문 번호: {"from": "...", "to": "..."}}``. 바뀐 것이 없으면 빈 dict.
     """
     changes: dict[int, dict[str, str]] = {}
     for order_id, entry in (session.info.get(CONSTRUCTION_EVENT_STATE) or {}).items():
@@ -261,19 +252,17 @@ def _detect_measure_same_day(
 
 
 def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
-    """flush 대상 주문의 일정 row 재빌드 + 시공일 이벤트 emit 을 수행한다.
+    """저장하는 주문의 일정 줄을 다시 만들고 시공일이 바뀐 이벤트를 남긴다.
 
-    Args:
-        session: 현재 flush 중인 SQLAlchemy 세션.
-        order_cls: ``Order`` 모델 클래스(모듈 최상위 import 순환 회피용 주입).
+    비울 대시보드 캐시는 ``session.info`` 에 모은다(:func:`_collect_dashcache_scope`).
 
-    Returns:
-        None. 커밋 뒤 비울 대시보드 범위를 ``session.info`` 에 모은다(:func:`_collect_dashcache_scope`).
+    :param session: 지금 flush 하는 세션.
+    :param order_cls: ``Order`` 모델. 서로 부르며 꼬이지 않게 밖에서 받는다.
     """
     changed_orders = [
         obj for obj in session.new.union(session.dirty) if isinstance(obj, order_cls)
     ]
-    # 재진입 가드: 이 훅 안에서 다시 flush 가 돌더라도 같은 변경을 두 번 기록하지 않는다.
+    # 이 안에서 flush 가 또 돌아도 같은 변경을 두 번 기록하지 않게 한다.
     reentrant = bool(session.info.get(CONSTRUCTION_EVENT_GUARD))
     session.info[CONSTRUCTION_EVENT_GUARD] = True
     try:
@@ -320,10 +309,10 @@ def _forget_construction_events(session: Any, previous_transaction: Any) -> None
 
 
 def _clear_dashboards_after_commit(session: Any) -> None:
-    """이번 트랜잭션에서 모은 범위만큼 대시보드 캐시를 비운다.
+    """모아 둔 만큼 대시보드 캐시를 비운다.
 
-    날짜 하나가 여러 현황판의 숫자를 바꾸므로 일정 종류마다 비울 범위가 정해져 있다. 단계 이동 ·
-    삭제 · 초안 승격이 섞이면 어느 탭이 바뀔지 모르므로 전부 비운다.
+    날짜 하나가 여러 현황판의 숫자를 바꾸므로 일정 종류마다 비울 곳이 정해져 있다. 단계 이동 · 삭제 · 초안
+    등록이 섞이면 어느 탭이 바뀔지 모르므로 모두 비운다.
     """
     session.info.pop(CONSTRUCTION_EVENT_STATE, None)
     scope = session.info.pop(DASHCACHE_DATES_KEY, None)

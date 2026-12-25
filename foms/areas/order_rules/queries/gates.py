@@ -8,10 +8,9 @@ from models import OrderMutationReceipt
 
 
 def idempotency_receipt_exists(db: Any, actor_user_id: Any, policy_id: str, idem_key: Optional[str]) -> bool:
-    """(actor, policy, key) receipt 존재 여부. 존재하면 이 요청은 replay(전제 게이트 skip).
+    """이 사람이 이 일을 같은 열쇠로 이미 했는지. 했으면 조건을 다시 보지 않는다.
 
-    same-key transport 재시도는 첫 전이로 stage 가 이미 advance 됐어도 stage 게이트가 아니라
-    전이 엔진의 idempotency replay 로 저장된 성공을 돌려줘야 한다(§E2E "same key replay 200").
+    같은 요청이 또 오면 단계가 이미 옮겨졌더라도 막지 않고, 저장해 둔 첫 답을 돌려줘야 한다.
     """
     if not idem_key or actor_user_id is None:
         return False

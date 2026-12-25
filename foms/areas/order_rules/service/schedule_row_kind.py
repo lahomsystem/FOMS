@@ -124,7 +124,7 @@ def as_visit_text(*, same_day: bool, other_days: Iterable[str] = ()) -> str:
     """시공 줄에 붙일 AS 방문 글. 같은 날이면 "AS 방문도", 아니면 다른 날 방문을 "AS 방문 12/14 · 12/16"으로.
 
     Args:
-        same_day: 시공과 AS 방문이 같은 날인가(하루 보기 · 기간 안 같은 날).
+        same_day: 시공과 AS 방문이 같은 날인지.
         other_days: 기간 보기에서 시공일과 다른 AS 방문일(``YYYY-MM-DD``).
     """
     if same_day:

@@ -39,12 +39,11 @@ def stage_badge_modifier(stage: str | None) -> str:
 
 
 def stage_badge_label(stage: str | None) -> str:
-    """큐 카드 머리에 붙는 짧은 단계 배지 글자.
+    """카드 머리에 붙는 짧은 단계 배지 글.
 
-    정본은 ``foms.services.orders.erp_policy_constants.STAGE_LABELS`` 이고, 여기 표는
-    좁은 배지에 들어가도록 줄인 **표시 전용 축약**이다(주문접수→접수, 고객컨펌→컨펌,
-    생산·시공은 정본과 같음). 축약이 아니라 **다른 단계를 가리키는 값**은 두지 않는다 — 예컨대 ``CS`` 를 ``"AS"`` 로
-    적으면 CS 단계와 AS 처리가 화면에서 구분되지 않는다. 표에 없는 코드는 정본 라벨로 떨어진다.
+    ``STAGE_LABELS`` 의 이름을 좁은 배지에 맞게 **줄인 것**이다(주문접수→접수, 고객컨펌→컨펌). 줄임말만 두고 다른
+    단계로 읽힐 글은 두지 않는다. ``CS`` 를 ``"AS"`` 로 적으면 CS 단계와 AS 를 가를 수 없다. 여기 없는 단계는
+    원래 이름을 쓴다.
     """
     if not stage:
         return "-"
@@ -65,12 +64,10 @@ def stage_badge_label(stage: str | None) -> str:
 
 
 def _normalize_queue_stage_code(stage: str | None, stage_code: str | None) -> str:
-    """
-    Resolve canonical workflow code for queue-card schedule priority.
+    """카드에 어느 일정을 먼저 보일지 정하려고 단계 이름을 맞춘다.
 
-    Supports ERP codes, Korean stage labels, and sub-stages (시공대기, 제작중).
-    Display sub-stage prefixes win over canonical ``stage_code`` so production/
-    construction queue cards and search summaries stay aligned.
+    영문 이름 · 한글 이름 · 잘게 나눈 이름(시공대기, 제작중)을 모두 읽는다. 화면에 보이는 잘게 나눈 이름이
+    ``stage_code`` 보다 먼저라, 생산 · 시공 카드와 검색 결과가 같은 일정을 보인다.
     """
     raw_stage = str(stage or "").strip()
     if raw_stage.startswith("시공"):
@@ -99,7 +96,7 @@ def _normalize_queue_stage_code(stage: str | None, stage_code: str | None) -> st
 
 
 def _normalize_schedule_date(value: str | None) -> str | None:
-    """Return trimmed schedule text or None when empty/placeholder."""
+    """앞뒤 빈칸을 뺀 일정 글. 비었거나 자리만 채운 글이면 None."""
     text = str(value or "").strip()
     if not text or text in {"-", "상담"}:
         return None
@@ -113,13 +110,10 @@ def resolve_queue_card_schedule(
     measurement_date: str | None = None,
     construction_date: str | None = None,
 ) -> dict[str, str | None]:
-    """
-    Pick one schedule row for mobile v2 queue cards (SSOT).
+    """휴대폰 카드에 보일 일정 하나를 고른다.
 
-    Drawing/confirm/production/construction stages prefer 시공일; receive/measure
-    stages prefer 실측일.
-    Falls back to whichever date exists. Matches legacy v1 card intent with
-    Korean sub-stage labels (시공대기, 제작대기).
+    도면 · 고객컨펌 · 생산 · 시공 단계는 시공일을, 접수 · 실측 단계는 실측일을 먼저 본다. 그 날짜가 없으면 있는
+    날짜를 보인다.
     """
     code = _normalize_queue_stage_code(stage, stage_code)
     meas = _normalize_schedule_date(measurement_date)
@@ -144,7 +138,7 @@ def resolve_queue_card_schedule(
 
 
 def format_queue_card_schedule_summary(schedule: dict[str, str | None]) -> str:
-    """Compact ``실측 YYYY-MM-DD`` string for search overlay subtitles."""
+    """검색 창의 작은 글에 쓰는 ``실측 YYYY-MM-DD`` 꼴의 글."""
     label = schedule.get("label")
     value = schedule.get("value")
     if label and value:
@@ -153,7 +147,7 @@ def format_queue_card_schedule_summary(schedule: dict[str, str | None]) -> str:
 
 
 def product_subtitle_from_sd(sd: dict) -> str | None:
-    """First product line summary for queue card subtitle."""
+    """카드의 작은 글에 쓰는 첫 제품 한 줄."""
     items = sd.get("items") or []
     if not items:
         return None
@@ -167,7 +161,7 @@ def product_subtitle_from_sd(sd: dict) -> str | None:
 
 
 def _attachment_count(db, order_id: int) -> int:
-    """Count attachments for a single order."""
+    """주문 하나의 첨부 개수."""
     try:
         return int(count_attachments(db, order_id) or 0)
     except Exception:  # noqa: BLE001 — 개수를 못 읽으면 0 으로 보인다
@@ -175,10 +169,10 @@ def _attachment_count(db, order_id: int) -> int:
 
 
 def single_attachment_count(db, order_id: int, sd: dict[str, Any]) -> int:
-    """단건 첨부 개수 — 배치처럼 교체된 옛 도면 행을 빼고 센다(배치 == 단건).
+    """주문 하나의 첨부 개수. 여러 주문을 한꺼번에 셀 때처럼, 새것으로 바뀐 옛 도면은 뺀다.
 
-    옛 도면 빼기 조회가 실패하면 원래 개수로 넘어간다(fail-open) — 개수 하나 때문에 행 전체가
-    500 이 되지 않게 한다. ``_attachment_count`` 가 실패하면 0 을 돌려주는 것과 같은 결.
+    옛 도면을 찾다가 실패하면 빼지 않은 개수를 쓴다. 개수 하나 때문에 화면이 멈추지 않게 한다.
+    ``_attachment_count`` 가 실패하면 0 을 주는 것과 같다.
     """
     raw = _attachment_count(db, order_id)
     try:
@@ -195,9 +189,9 @@ def resolve_manager_phone_for_queue(
     order=None,
     manager_phone_map: dict[str, str] | None = None,
 ) -> str:
-    """Resolve manager tel: target — structured_data phone, then 출고 설정 실측담당자 목록.
+    """담당자에게 걸 전화번호. 주문 문서의 전화를 먼저 보고, 없으면 출고 설정의 실측 담당자 목록에서 찾는다.
 
-    manager_phone_map(사전 구축된 이름→연락처)이 주어지면 설정 재조회 없이 사용한다(N+1 제거).
+    manager_phone_map(이름마다의 연락처)을 주면 설정을 다시 읽지 않는다.
     """
     parties = parties if isinstance(parties, dict) else {}
     manager = parties.get("manager") or {}

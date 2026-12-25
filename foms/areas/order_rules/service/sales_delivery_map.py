@@ -36,16 +36,12 @@ def _item_text_of(sd: dict[str, Any] | None) -> str:
 
 
 def _row_to_item(order: Order, link: dict[str, Any], state: str) -> dict[str, Any]:
-    """AS 전달 주문 1건 + 그 링크 + 표시 상태 -> 실측 대시보드 item dict(스펙 §4.2).
+    """AS 전달 주문 하나를 실측 대시보드에 보일 dict 로 만든다.
 
-    Args:
-        order: 전달 건 Order(id/customer_name/address/structured_data 만 로드됨).
-        link: `read_link(order.structured_data)` 결과(None 아님이 호출부 전제).
-        state: `derive_display_state` 결과("assigned" 또는 "delivered").
-
-    Returns:
-        `{order_id, customer_name, address, item_text, state, ref_date, ref_manager,
-        assigned_by, assigned_at}`.
+    :param order: 전달할 주문(id · customer_name · address · structured_data 만 읽었다).
+    :param link: ``read_link(order.structured_data)`` 의 결과(None 이 아니다).
+    :param state: ``derive_display_state`` 의 결과(``"assigned"`` 또는 ``"delivered"``).
+    :return: 화면에 보일 dict.
     """
     return {
         "order_id": order.id,

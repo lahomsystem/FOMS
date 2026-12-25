@@ -8,7 +8,7 @@ REGIONAL_CONSTRUCTION_TYPES = frozenset({"하우드 시공", "협력사 시공"}
 
 
 def normalize_regional_construction_type(value: Any) -> str:
-    """Normalize regional construction type labels to dashboard filter values."""
+    """지방 시공 구분 글을 대시보드 거르기 값으로 맞춘다."""
     raw = str(value or "").strip()
     aliases = {
         "하우드": "하우드 시공",
@@ -23,16 +23,13 @@ PARTNER_CONSTRUCTION_TYPE = "협력사 시공"
 
 
 def partner_load_date(order: Any) -> str:
-    """협력사 지방주문의 상차일(``Order.shipping_scheduled_date``)을 돌려준다.
+    """협력사 지방 주문의 상차일(``Order.shipping_scheduled_date``).
 
-    지방 대시보드의 상차 예정일 칸과 같은 컬럼이다. 지방주문이 아니거나 구분이 협력사가
-    아니면 빈 문자열이다(하우드 지방주문은 상차일을 PUSH 글에 싣지 않는다).
+    지방 대시보드의 상차 예정일과 같은 칸이다. 지방 주문이 아니거나 구분이 협력사가 아니면 빈 글이다. 우리 회사 지방
+    주문은 알림 글에 상차일을 넣지 않는다.
 
-    Args:
-        order: ``is_regional`` · ``construction_type`` · ``shipping_scheduled_date`` 를 가진 주문.
-
-    Returns:
-        ``YYYY-MM-DD`` 글 또는 빈 문자열.
+    :param order: 주문.
+    :return: ``YYYY-MM-DD`` 글 또는 빈 글.
     """
     if not getattr(order, "is_regional", False):
         return ""

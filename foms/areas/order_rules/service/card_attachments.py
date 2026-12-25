@@ -67,7 +67,7 @@ def _is_image_filename(filename: str | None) -> bool:
 
 
 def attachment_thumbnail_url(attachment) -> str | None:
-    """Small generated thumb (typically max 300px) — queue cards only."""
+    """작은 그림(보통 300px 안쪽)의 주소. 목록 카드에서만 쓴다."""
     thumb_key = (getattr(attachment, "thumbnail_key", None) or "").strip()
     if thumb_key:
         return file_view_url(thumb_key)
@@ -97,7 +97,7 @@ def attachment_small_url(attachment) -> str | None:
 
 
 def _attachment_image_url(attachment) -> str | None:
-    """Resolve preview URL for queue cards (prefer thumbnail for bandwidth)."""
+    """목록 카드에 보일 그림 주소. 빨리 뜨게 작은 그림을 먼저 쓴다."""
     return attachment_thumbnail_url(attachment) or attachment_full_view_url(attachment)
 
 
@@ -186,7 +186,7 @@ def group_attachments_by_item_index(
     *,
     item_count: int,
 ) -> tuple[dict[int, list[dict[str, Any]]], list[dict[str, Any]]]:
-    """Split attachment rows into per-item buckets and common (unlinked) rows."""
+    """첨부를 품목마다 나누고, 품목이 정해지지 않은 것은 공통으로 모은다."""
     by_index: dict[int, list[dict[str, Any]]] = {}
     common: list[dict[str, Any]] = []
     for att in attachments:

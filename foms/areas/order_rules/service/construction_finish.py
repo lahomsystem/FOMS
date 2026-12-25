@@ -22,10 +22,10 @@ POLICY_CONSTRUCTION_COMPLETE = "STATE_CONSTRUCTION_COMPLETE"
 #: 완료로 닫을 수 있는 본 흐름 단계 — 시공 중이거나, 옛 규칙으로 CS 에 남은 주문.
 CLOSABLE_STAGES = ("CONSTRUCTION", "CS")
 
-#: 열린 AS 상태(cs/complete 의 AS_ACTIVE 게이트와 같은 잣대).
+#: AS 가 아직 끝나지 않은 상태. CS 완료를 막는 AS_ACTIVE 와 같게 본다.
 OPEN_AS_STATUSES = ("RECEIVED", "IN_PROGRESS")
 
-#: 시공 완료를 막는 업무 게이트 글. 코드는 관리자 뚫기 화면(foms-admin-override.js)의 재시도 목록과 같은 글자다.
+#: 시공 완료를 막을 때의 글. 코드 이름은 화면의 관리자 넘기기(foms-admin-override.js)에 있는 것과 같아야 한다.
 FINISH_GATE_MESSAGES = {
     "HOLD_ACTIVE": "보류 중인 주문은 완료할 수 없습니다. 보류를 먼저 풀어 주세요.",
     "AS_ACTIVE": "AS가 아직 열려 있습니다. AS를 끝내면 완료됩니다.",
@@ -33,13 +33,10 @@ FINISH_GATE_MESSAGES = {
 
 
 def finish_gate_code(order: Any) -> Optional[str]:
-    """시공 완료 업무 게이트 — 막히면 코드(보류 → AS 순서), 통과면 None.
+    """시공 완료를 막아야 하면 그 코드, 아니면 None. 보류를 먼저 보고 AS 를 본다.
 
-    Args:
-        order: 대상 주문(추가 조회 없음).
-
-    Returns:
-        ``"HOLD_ACTIVE"`` · ``"AS_ACTIVE"`` 또는 None.
+    :param order: 주문. DB 를 더 읽지 않는다.
+    :return: ``"HOLD_ACTIVE"`` · ``"AS_ACTIVE"`` 또는 None.
     """
     if read_hold(order) == "HELD":
         return "HOLD_ACTIVE"
@@ -49,7 +46,7 @@ def finish_gate_code(order: Any) -> Optional[str]:
 
 
 def finish_gate_response(code: str) -> tuple[dict[str, Any], int]:
-    """게이트 코드를 답 ``(본문, 409)`` 로 바꾼다(본문은 ``{success, code, message, error}``)."""
+    """막은 코드를 답 ``(본문, 409)`` 로 바꾼다(본문은 ``{success, code, message, error}``)."""
     message = FINISH_GATE_MESSAGES[code]
     return {"success": False, "code": code, "message": message, "error": message}, 409
 

@@ -22,7 +22,7 @@ from models import OrderScheduleDate
 
 logger = logging.getLogger(__name__)
 
-#: 시공일 변경 이벤트 재진입 가드 키(``Session.info``).
+#: 시공일 이벤트를 두 번 남기지 않으려고 ``Session.info`` 에 두는 표시.
 CONSTRUCTION_EVENT_GUARD = "foms_construction_date_event_in_flush"
 
 #: 트랜잭션 단위 시공일 이벤트 합치기 상태 키(``Session.info``).
@@ -31,7 +31,7 @@ CONSTRUCTION_EVENT_STATE = "foms_construction_date_event_state"
 #: 커밋 뒤 비울 대시보드 family 모음(``Session.info``). 값은 family 문자열 집합, ``"*"`` 는 전부.
 DASHCACHE_DATES_KEY = "foms_dashcache_order_dates"
 
-#: 이번 트랜잭션에서 주문의 탭 소속 축(status·삭제·ERP·단계·초안)이 바뀌었는가(``Session.info``).
+#: 주문이 보이는 탭을 가르는 값(status · 삭제 · ERP · 단계 · 초안)이 이번에 바뀌었는지(``Session.info``).
 DASHCACHE_MEMBERSHIP_KEY = "foms_dashcache_order_membership_changed"
 DASHCACHE_ALL = "*"
 
@@ -40,7 +40,7 @@ _MEMBERSHIP_COLUMNS = ("status", "deleted_at", "is_erp_order", "erp_stage_code")
 
 
 def _normalize_date_str(s: Any) -> Any:
-    """Normalize a date-like string into ``YYYY-MM-DD`` when possible."""
+    """날짜로 읽히는 글을 ``YYYY-MM-DD`` 로 맞춘다."""
     if not s or not isinstance(s, str):
         return s
     s = s.strip()
@@ -159,7 +159,7 @@ def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
 
 
 def schedule_date_signature(rows: Any) -> tuple[tuple[str, str, str, Any], ...]:
-    """Return the comparable schedule-date relationship signature."""
+    """일정 줄이 바뀌었는지 견줄 값을 만든다."""
     return tuple(
         sorted(
             (
@@ -188,14 +188,11 @@ def _spec_signature(specs: list[dict[str, Any]]) -> tuple[tuple[str, str, str, A
 
 
 def _resolve_item_id_map(order: Any, db_session: Any, specs: list[dict[str, Any]]) -> dict[int, Any]:
-    """Resolve ``{item_index: active identity UUID}`` for item-scoped schedule specs.
+    """품목마다 정한 일정에 적을 ``{품목 자리: 품목 번호}`` 를 찾는다.
 
-    ITEM-ID-00: schedule rows carry a stable ``item_id`` UUID, not the positional
-    ``item_index``. Since ``sync_order_dates`` wholesale-replaces ``schedule_dates``,
-    it must repopulate ``item_id`` from :class:`~models.OrderItemIdentity` on rebuild,
-    otherwise a backfilled link would be lost on the next order edit. Returns an empty
-    map for a not-yet-persisted order (no id → no registry rows yet) or when no spec is
-    item-scoped. Uses ``no_autoflush`` so the read cannot re-enter this before_flush.
+    일정 줄에는 바뀔 수 있는 자리 말고 바뀌지 않는 품목 번호(``item_id``)도 적는다. ``sync_order_dates`` 가 일정
+    줄을 통째로 새로 만들므로 그때마다 :class:`~models.OrderItemIdentity` 에서 다시 찾아 적는다. 아직 저장하지 않은
+    주문이거나 품목마다 정한 일정이 없으면 빈 dict 다. 읽는 동안 flush 가 또 돌지 않게 ``no_autoflush`` 를 쓴다.
     """
     order_id = getattr(order, "id", None)
     if order_id is None:
@@ -212,7 +209,7 @@ def _resolve_item_id_map(order: Any, db_session: Any, specs: list[dict[str, Any]
 
 
 def sync_order_dates(order: Any, db_session: Any = None) -> bool:
-    """Extract dates from an order and refresh ``schedule_dates`` only when changed."""
+    """주문에서 날짜를 뽑아, 바뀌었을 때만 ``schedule_dates`` 를 새로 만든다."""
     if db_session is None:
         db_session = get_db()
 
@@ -271,17 +268,14 @@ def construction_dates_from_rows(rows: Any) -> set[str]:
 
 
 def committed_is_draft(order: Any) -> bool:
-    """이번 flush **직전**(마지막 flush/로드 시점) 주문이 ERP 드래프트였는지 본다.
+    """이번에 저장하기 **전까지** 주문이 ERP 초안이었는지 본다.
 
-    드래프트 승격(PUT 이 ``status='DRAFT'`` → 단계 코드로 바꾸는 경로)은 실측일 집합이
-    그대로라 날짜 비교로는 안 보인다. 그래서 SQLAlchemy 속성 기록에서 옛 값을 읽는다.
+    초안을 등록할 때(``status='DRAFT'`` 가 단계 이름으로 바뀔 때)는 실측일이 그대로라 날짜만 견주면 모른다.
+    그래서 SQLAlchemy 가 들고 있는 옛 값을 읽는다.
 
-    Args:
-        order: flush 대상 주문(영속 상태).
-
-    Returns:
-        옛 ``status`` 가 ``'DRAFT'`` 이거나 옛 ``structured_data.meta.draft`` 가 True 면 True.
-        ERP 주문이 아니거나 신규 주문이면 False.
+    :param order: 저장하는 주문.
+    :return: 옛 ``status`` 가 ``'DRAFT'`` 이거나 옛 ``structured_data.meta.draft`` 가 True 면 True.
+        ERP 주문이 아니거나 새 주문이면 False.
     """
     if not is_erp_order_record(order) or getattr(order, "id", None) is None:
         return False
@@ -329,7 +323,7 @@ def order_membership_changed(order: Any) -> bool:
     sd_hist = attrs.structured_data.history
     old_values = list(sd_hist.deleted) or list(sd_hist.unchanged)
     if not sd_hist.has_changes() or not old_values:
-        # 옛 값을 기록에서 못 읽으면(만료 뒤 재대입) 단계 비교를 하지 않는다 — 단계 전이는
-        # 단계 코드 컬럼(sync_erp_flat_columns)과 MUT-CACHE-01 리스너가 따로 잡는다.
+        # 옛 값을 읽지 못하면 단계를 견주지 않는다. 단계가 바뀐 것은 단계 칸을 맞추는 쪽
+        # (sync_erp_flat_columns)과 대시보드 캐시를 비우는 쪽이 따로 잡는다.
         return False
     return _workflow_stage(old_values[0]) != _workflow_stage(getattr(order, "structured_data", None))

@@ -11,10 +11,9 @@ INSTALL_READY_CODES = ("CONSTRUCTION", "COMPLETED", "AS", "AS_RECEIVED", "AS_COM
 
 
 def business_window_dates(today: datetime.date, *, max_business_days: int, window_days: int) -> list[str]:
-    """오늘부터 window_days 안에서 영업일 기준 D-max 이하인 날짜 iso 목록.
+    """오늘부터 window_days 일 안에서, 영업일로 D-max 안에 드는 날짜들.
 
-    규칙 출처(SSOT)는 business_days_until(=대시보드 alert 엔진). foms.web.orders.dashboard의
-    _business_alert_date_values와 동일 규칙을 의도적으로 따른다(타워/큐 카운트 정합).
+    대시보드의 날짜 알림과 같은 규칙(business_days_until)으로 세어 두 화면의 건수가 맞는다.
     """
     out: list[str] = []
     for offset in range(window_days + 1):

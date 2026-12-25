@@ -7,7 +7,7 @@ from typing import Any
 
 
 def ensure_dict(data: Any) -> dict[str, Any]:
-    """Ensure data is a dict, properly parsing stringified JSON if needed (migration fix)."""
+    """dict 로 맞춘다. 옛 주문처럼 JSON 글로 저장돼 있으면 풀어서 준다."""
     if isinstance(data, dict):
         return data
     if isinstance(data, str):

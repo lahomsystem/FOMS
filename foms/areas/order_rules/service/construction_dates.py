@@ -10,7 +10,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import construction_visit as _construction_visit
 from foms.services.orders.drawing_confirm_partial import active_items
 
-#: 토큰 맨 앞의 ``YYYY-MM-DD``(구분자 - / . , 한 자리 월 · 일 허용) 또는 붙여 쓴 ``YYYYMMDD``.
+#: 글 맨 앞의 ``YYYY-MM-DD``(``-`` ``/`` ``.`` 로 나눠도 되고 월 · 일은 한 자리도 된다) 또는 ``YYYYMMDD``.
 #: 뒤에 숫자가 이어지면 날짜가 아니다.
 _DATE_TOKEN_RE = re.compile(r"^(?:(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{4})(\d{2})(\d{2}))(?!\d)")
 
@@ -19,7 +19,7 @@ _COUNT_WORDS = {2: "두", 3: "세", 4: "네", 5: "다섯"}
 
 
 def split_date_text(raw: Any) -> list[str]:
-    """쉼표로 이은 날짜 글을 ``YYYY-MM-DD`` 목록으로(정렬 · 중복 제거). 못 읽는 토큰은 버린다."""
+    """쉼표로 이은 날짜 글을 ``YYYY-MM-DD`` 목록으로(정렬 · 중복 제거). 못 읽는 글은 버린다."""
     # 숫자 값(JSON 20261105 등)은 글로 적힌 날이 아니라 버린다 — 붙여 쓴 날은 글일 때만 읽는다.
     if raw is None or isinstance(raw, (dict, list, tuple, set, bool, int, float)):
         return []

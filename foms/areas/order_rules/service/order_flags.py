@@ -6,12 +6,12 @@ from typing import Any
 
 
 def is_erp_order_record(order: Any) -> bool:
-    """Return the canonical ERP-order flag only."""
+    """ERP 주문인지."""
     return bool(getattr(order, "is_erp_order", False))
 
 
 def is_erp_draft_structured_data(structured_data: Any) -> bool:
-    """Return whether structured_data carries the canonical ERP draft marker."""
+    """structured_data 에 ERP 초안 표시가 있는지."""
     if not isinstance(structured_data, dict):
         return False
     meta = structured_data.get("meta")
@@ -19,7 +19,7 @@ def is_erp_draft_structured_data(structured_data: Any) -> bool:
 
 
 def is_erp_order_draft(order: Any) -> bool:
-    """Return whether an order is still an unfinalized ERP draft."""
+    """아직 등록하지 않은 ERP 초안인지."""
     if not is_erp_order_record(order):
         return False
     if str(getattr(order, "status", "") or "").upper() == "DRAFT":

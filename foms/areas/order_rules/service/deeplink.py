@@ -53,14 +53,10 @@ def resolve_edit_return_back_endpoint(return_to: str) -> str:
 
 
 def resolve_order_stage_code(order: Order) -> str:
-    """
-    Resolve canonical workflow stage code for an ERP order.
+    """ERP 주문의 지금 단계를 영문 이름으로 준다.
 
-    Args:
-        order: Loaded Order ORM row.
-
-    Returns:
-        Stage code string (e.g. ``DRAWING``, ``MEASURE``).
+    :param order: 주문.
+    :return: 단계 이름(예: ``DRAWING``, ``MEASURE``).
     """
     sd = ensure_dict(order.structured_data)
     stage_raw = order.erp_stage_code or order.status or erp_get_stage(order, sd) or ""
@@ -70,11 +66,9 @@ def resolve_order_stage_code(order: Order) -> str:
 
 
 def load_focus_order_only(base_query, focus_order_id: int | None) -> list[Order]:
-    """
-    Search deep-link SSOT: ``focus_order`` → exactly one queue row (or empty).
+    """``focus_order`` 가 있으면 그 주문 한 줄만 남긴다(없으면 빈 목록).
 
-    When both ``q`` and ``focus_order`` appear on a landing URL, ``q`` is for the
-    search bar only; it must not widen the list to all name/phone matches.
+    ``q`` 와 함께 와도 ``q`` 는 검색 칸에 채울 글일 뿐이다. 이름이나 전화가 맞는 다른 주문까지 넓히지 않는다.
     """
     if not focus_order_id:
         return []

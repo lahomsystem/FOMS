@@ -34,7 +34,7 @@ POLICY_CS_COMPLETE = "STATE_CS_COMPLETE"
 POLICY_REGIONAL_COMPLETE = "STATE_REGIONAL_COMPLETE"
 CS_STAGES = ("CS",)
 
-# 업무 게이트 코드 → 사용자 문구. 코드 이름은 화면 재시도 화이트리스트와 같은 글자를 쓴다.
+# 완료를 막을 때 보일 글. 코드 이름은 화면의 관리자 넘기기에 있는 것과 같아야 한다.
 _GATE_MESSAGES = {
     "QUEST_INCOMPLETE": "CS 필수 승인이 완료되지 않아 완료할 수 없습니다.",
     "HOLD_ACTIVE": "보류 중인 주문은 완료할 수 없습니다.",
@@ -55,10 +55,10 @@ def request_hash(body: dict[str, Any]) -> str:
 
 
 def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
-    """CS 완료 업무 게이트 판정 — 막히면 ``(코드, 추가정보)``, 통과면 None.
+    """CS 완료를 막아야 하면 ``(코드, 더 알릴 것)``, 아니면 None.
 
-    판정 순서는 quest → hold → AS → 재시공이다. 재시공은 스위치가 꺼져 있어도
-    열린 건이 있으면 막는다 — 관리자가 뚫으면 완료 뒤 건을 닫는다.
+    할 일 · 보류 · AS · 재시공 차례로 본다. 재시공은 스위치가 꺼져 있어도 끝나지 않은 건이 있으면 막는다. 관리자가
+    넘기면 완료한 뒤 그 건을 닫는다.
     """
     missing = None if uses_regional_completion(order) else cs_quest_missing_teams(sd)
     if missing is not None:
@@ -73,7 +73,7 @@ def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
 
 
 def _gate_refusal(code: str, extra: dict[str, Any]) -> Refusal:
-    """업무 게이트에 막힌 답."""
+    """완료를 막은 답."""
     payload = {"success": False, "code": code, "message": _GATE_MESSAGES[code]}
     payload.update(extra)
     return payload, 409
@@ -127,7 +127,7 @@ def transition_error_response(exc: Exception) -> Refusal:
 
 def cs_complete_replay(db: Any, actor_user_id: Any, idem_key: Optional[str],
                        policy_id: str = POLICY_CS_COMPLETE) -> bool:
-    """(actor, CS_COMPLETE, key) receipt 존재 여부. 존재하면 replay(전제 게이트 skip)."""
+    """이 사람이 같은 열쇠로 이미 완료했는지. 했으면 조건을 다시 보지 않고 첫 답을 준다."""
     return idempotency_receipt_exists(db, actor_user_id, policy_id, idem_key)
 
 

@@ -31,18 +31,15 @@ from foms.services.orders.revision import (
     RevisionError as RevisionError,
 )
 
-# read-after-write window: initiator 가 X-FOMS-Mutation-Receipt 로 자기 write 를 확실히
-# 보는 시간. cleanup 은 REV-CLEANUP-01.
+# 저장한 사람이 X-FOMS-Mutation-Receipt 로 제가 고친 값을 꼭 보게 해 주는 시간.
 READ_RECEIPT_TTL = datetime.timedelta(minutes=2)
 
-# idempotency replay window: 같은 key 재요청은 저장된 response 를 돌려준다. 초과 후 같은
-# key 는 IDEMPOTENCY_KEY_EXPIRED. row purge 는 REV-CLEANUP-01.
+# 같은 열쇠로 또 보낸 요청에 저장해 둔 답을 주는 시간. 지나면 IDEMPOTENCY_KEY_EXPIRED 다.
 IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=24)
-MAX_RESOURCES = 1000  # 단건/batch/copy/import 정규화 상한 (§2.4 line 405)
+MAX_RESOURCES = 1000  # 한 번에 고칠 수 있는 주문 수
 NO_STORE_HEADERS = {"Cache-Control": "private, no-store"}
 
-# mutation 콜러블: 잠근 Order 목록을 받아 업무 변경을 수행하고, order_id → changed cache
-# family 목록을 돌려준다(REV-00 은 family 를 계산하지 않고 보관만 한다). None/누락은 [].
+# 주문을 고치는 함수. 잠근 주문들을 받아 고치고, 주문 번호마다 비울 캐시 이름을 돌려준다(없으면 빈 목록으로 본다).
 MutationCallable = Callable[[Session, "list[Order]"], "Optional[Mapping[int, Sequence[str]]]"]
 
 
@@ -84,21 +81,19 @@ def _record_dashboard_cache_intent(
     families: Mapping[int, Sequence[str]],
     stages_before: Sequence[Optional[str]],
 ) -> None:
-    """MUT-CACHE-01: 이 mutation 이 무효화해야 할 dashboard 범위를 session.info 에 남긴다.
+    """이번에 고친 주문 때문에 비울 대시보드 캐시를 session.info 에 적어 둔다.
 
-    실제 무효화는 ``after_commit`` 리스너
-    (:func:`foms.services.common.dashboard_cache.register_dashboard_cache_invalidation_listener`)
-    가 커밋 성공 뒤에 수행한다 — 여기서 바로 지우면 롤백된 트랜잭션이 캐시를 날린다.
-    같은 트랜잭션에 mutation 이 여러 번 실행되면 intent 는 누적(합집합)된다.
+    실제로는 커밋이 끝난 뒤
+    :func:`foms.services.common.dashboard_cache.register_dashboard_cache_invalidation_listener` 가 비운다. 여기서
+    바로 비우면 저장이 취소돼도 캐시가 날아간다. 한 저장에서 여러 번 부르면 모두 합쳐진다.
 
-    ``TRASH_INDEX`` family(삭제·복원)는 주문이 전 탭에서 사라지거나 다시 나타나는 전이라
-    broad 로 표시한다. 나머지는 변경 전/후 stage 를 그대로 넘겨 소비자가 매핑한다.
+    ``TRASH_INDEX``(삭제 · 되살리기)는 주문이 모든 탭에서 사라지거나 나타나므로 모두 비운다. 나머지는 앞뒤 단계를
+    그대로 넘긴다.
 
-    Args:
-        session: 진행 중인 business 세션.
-        locked: 이 mutation 이 잠근 Order 목록(변경 후 상태).
-        families: mutation 콜러블이 돌려준 order_id → cache family 목록.
-        stages_before: ``locked`` 와 같은 순서의 변경 **전** ``erp_stage_code``.
+    :param session: 저장하는 세션.
+    :param locked: 이번에 잠그고 고친 주문들.
+    :param families: 주문 번호마다 비울 캐시 이름.
+    :param stages_before: 고치기 **전** ``erp_stage_code``. 차례는 ``locked`` 와 같다.
     """
 
     intent = session.info.get(MUTATION_CACHE_INTENT_KEY)

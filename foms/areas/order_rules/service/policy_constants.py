@@ -6,7 +6,7 @@ from typing import Dict, List, Tuple
 
 from foms.core.settings import data_file
 
-# 완료 대시보드·브리핑 보드 정산 알림: `Order.status` 필터 (단일 SSOT).
+# 완료 대시보드와 브리핑 보드의 정산 알림이 함께 쓰는 `Order.status` 값.
 # 소비: `foms.api.cs.dashboard` (TARGET_STATUSES alias).
 ORDER_SETTLEMENT_ALERT_TARGET_STATUSES: Tuple[str, ...] = ("COMPLETED", "AS_RECEIVED", "AS_COMPLETED")
 

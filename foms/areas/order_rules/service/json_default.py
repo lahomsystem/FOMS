@@ -8,7 +8,7 @@ from typing import Any
 
 
 def json_default(obj: Any) -> str:
-    """datetime/date/Decimal/bytes 등 비-JSON 값을 결정적 문자열로."""
+    """JSON 에 넣을 수 없는 값(날짜 · Decimal · bytes 등)을 늘 같은 글로 바꾼다."""
     if isinstance(obj, (datetime.datetime, datetime.date)):
         return obj.isoformat()
     if isinstance(obj, decimal.Decimal):

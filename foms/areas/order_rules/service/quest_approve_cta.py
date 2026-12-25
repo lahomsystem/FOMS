@@ -27,8 +27,7 @@ _QUEST_APPROVE_CONFIRM_HEADS: dict[str, str] = {
     "CS": "CS 확인을 마치고 완료 단계로 넘길까요?",
 }
 
-# _STAGE_ADVANCE 밖이지만 최종 승인이 단계를 옮기는 stage — CS 는 승인 라우트가 완료 정본
-# 서비스(complete_order_as_cs)를 같은 tx 로 부른다(CS-AUTO-COMPLETE-01).
+# _STAGE_ADVANCE 에는 없지만 마지막 승인이 단계를 옮기는 단계. CS 를 승인하면 완료(complete_order_as_cs)까지 한다.
 _APPROVE_COMPLETES_STAGE: dict[str, str] = {"CS": "COMPLETED"}
 
 
@@ -57,9 +56,9 @@ def _order_confirm_context(order: Any) -> str:
 
 
 def approve_blocked_for(user: Any, cta: dict[str, Any]) -> bool:
-    """도면 게이트에 막힌 CTA 에서 이 사용자의 버튼을 숨길까 — 비관리자면 True.
+    """도면을 확인하지 않아 막힌 주문에서 이 사람의 단추를 숨길지 본다. 관리자가 아니면 True.
 
-    ADMIN 은 버튼을 유지한다(경고 모양 버튼 → 409 → 사유 시트로 뚫기, 2a-2 화면 규칙).
+    ADMIN 에게는 경고 모양의 단추를 보인다. 누르면 까닭을 적고 넘길 수 있다.
     """
     if not cta.get("approve_blocked"):
         return False
@@ -108,19 +107,17 @@ def _button_texts(stage_code: str | None, order: Any, label: str | None, stage_l
 
 
 def build_approve_cta(stage_code: str | None, order: Any, *, sd: Any = None) -> dict[str, Any]:
-    """승인 버튼 문구·확인 문장·단계 이동 여부를 한 곳에서 만든다.
+    """승인 단추 글 · 확인 글 · 단계가 옮겨 가는지를 한곳에서 만든다.
 
-    문구가 약속하는 결과와 실제 전이 규칙이 갈라지지 않도록 다음 stage 판정은
-    :func:`stage_advance_target` (전이 서비스의 ``_STAGE_ADVANCE``)에 위임한다.
+    단추 글이 실제 움직임과 어긋나지 않게 다음 단계는 :func:`stage_advance_target` 에 묻는다.
 
-    :param stage_code: 영문 stage 코드.
-    :param order: 확인 문구에 넣을 고객명/주문번호 출처 Order.
-    :param sd: 도면 게이트 판정용 structured_data. ``None`` 이면 막지 않는다(확인 문구만 쓰는 호출).
-    :returns: ``task_label`` (현재 작업 이름, 없으면 None), ``approve_label`` (없으면 None =
-        버튼 미노출), ``approve_confirm``, ``advances_stage``, ``next_stage_label``,
-        ``command_required``, ``done_label`` (승인이 끝난 quest 의 완료 배지 문구 — 항상 채운다),
-        ``retransition_label``·``retransition_confirm`` (완료 quest 를 다음 단계로 다시 넘기는
-        버튼 문구·확인 문장 — 승인 버튼과 같다), ``approve_blocked``·``approve_blocked_reason``.
+    :param stage_code: 영문 단계 이름.
+    :param order: 확인 글에 넣을 고객명과 주문번호를 읽을 주문.
+    :param sd: 도면을 확인했는지 볼 structured_data. ``None`` 이면 막지 않는다.
+    :return: ``task_label``(지금 할 일 이름, 없으면 None), ``approve_label``(None 이면 단추를 안 보인다),
+        ``approve_confirm``, ``advances_stage``, ``next_stage_label``, ``command_required``,
+        ``done_label``(승인이 끝난 할 일의 배지 글, 늘 있다), ``retransition_label`` · ``retransition_confirm``
+        (끝난 할 일을 다음 단계로 다시 넘기는 단추 글과 확인 글), ``approve_blocked`` · ``approve_blocked_reason``.
     """
     gate = _drawing_gate(stage_code, order, sd)
     command_required = is_command_required_stage(stage_code)

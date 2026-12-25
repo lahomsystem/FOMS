@@ -26,8 +26,7 @@ STATUS = {
     'DELETED': '삭제됨'
 }
 
-# 자가실측·지방 대시보드(물류 콘솔) 드롭다운 SSOT.
-# 메인 파이프라인(접수~CS)은 ERP 폼 전용 — 보드에 노출하지 않음.
+# 자가실측 · 지방 대시보드에서 고를 수 있는 상태. 접수부터 CS 까지의 단계는 주문서에서만 바꾸므로 여기에 없다.
 LOGISTICS_BOARD_STATUS = {
     'MEASURED': '실측완료',
     'REGIONAL_MEASURED': '지방실측',
@@ -42,17 +41,14 @@ LOGISTICS_BOARD_STATUS = {
 }
 LOGISTICS_BOARD_CODES = frozenset(LOGISTICS_BOARD_STATUS)
 
-# 자가실측 대시보드 드롭다운 SSOT.
-# 화면 프로세스(대기→설치예정→AS→완료)와 무관한 지방실측·상차예정 legacy 제거.
-# 터미널 전이(완료)는 canonical 컨트롤(complete_order_control) 소관.
+# 자가실측 대시보드에서 고를 수 있는 상태. 완료는 완료 단추로만 한다.
 SELF_BOARD_STATUS = {
     'MEASURED': '실측완료',
     'SCHEDULED': '설치예정',
     'ON_HOLD': '보류',
 }
 
-# 수도권 대시보드 드롭다운 SSOT.
-# 메인 파이프라인(접수~CS)은 ERP 폼 전용 원칙 준수 — 보드는 물류 중간 상태만.
+# 수도권 대시보드에서 고를 수 있는 상태. 단계는 주문서에서만 바꾸므로 중간 상태만 있다.
 METRO_BOARD_STATUS = {
     'MEASURED': '실측완료',
     'SCHEDULED': '설치예정',
@@ -60,7 +56,7 @@ METRO_BOARD_STATUS = {
     'ON_HOLD': '보류',
 }
 
-# 물류 중간 상태: order.status만 바꾸고 workflow.stage는 보존(공정 오염 방지).
+# 출고 중간 상태. order.status 만 바꾸고 workflow.stage 는 그대로 둔다.
 LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE = frozenset(
     {
         'MEASURED',
@@ -71,22 +67,13 @@ LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE = frozenset(
     }
 )
 
-# AS overlay 상태: order.status 만 바꾸고 workflow.stage 는 보존한다(STATE-AS-01).
-#
-# AS 축의 SSOT 는 ``structured_data['as_lifecycle']`` 이고 본공정 stage 는 직교한 축이다.
-# 그런데 status 쓰기 경로 2곳(update_order_status·update_order_field)이 이 집합에 없다는
-# 이유로 stage 를 AS_* 로 덮어 왔다. AS 완료 전이는 stage 를 되돌리지 않으므로 한 번 덮이면 고착한다 —
-# status=AS_COMPLETED 인데 stage=AS_RECEIVED 로 굳은 주문이 도면·생산·시공 큐에서
-# 통째로 빠진다.
-#
-# ``LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE`` 를 늘리지 않고 별도 상수를 두는 이유:
-# 그 상수는 다른 판정에도 쓰여 값을 늘리면 그쪽이 함께 움직인다(두 관심사를 한 집합에 얹지 않는다).
+# AS 상태. order.status 만 바꾸고 workflow.stage 는 그대로 둔다. AS 가 끝나도 단계는 되돌아가지 않으므로, 단계까지
+# AS 로 덮으면 그 주문이 도면 · 생산 · 시공 목록에서 영영 빠진다. LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE 는 다른
+# 데서도 쓰므로 거기에 더하지 않고 따로 둔다.
 AS_OVERLAY_PRESERVE_WORKFLOW_STAGE = frozenset({'AS_RECEIVED', 'AS_COMPLETED', 'AS'})
 
-# 상태 쓰기 길 셋(단건 update_order_status · 일괄 bulk_update_order_status · 칸 고치기 update_order_field)이 단계 칸을
-# 지키는 값 = 본공정 단계(``MAIN_PIPELINE_CODES``)가 아닌 덧씌움 값 전부: 물류 넷 · 보류 · AS 셋. 이 값들은 단계 축이 아니라
-# 물류 · 보류 · AS 축의 값이다(``state_axes.LEGACY_STATUS_ALIAS``) — 단계 칸에 쓰면 생산 · 도면 작업실 · 단계 칩에서 빠진다.
-# 삭제됨(DELETED)은 넣지 않는다 — 삭제 축(휴지통 · soft delete)의 일이다.
+# 상태를 바꾸는 길 셋(한 건 · 여러 건 · 칸 하나 고치기)에서 단계를 그대로 두는 상태 전부: 출고 넷 · 보류 · AS 셋.
+# 단계 칸에 쓰면 생산 · 도면 작업실 · 단계 칩에서 주문이 빠진다. 삭제됨(DELETED)은 휴지통에서 다룬다.
 STATUS_WRITE_PRESERVE_WORKFLOW_STAGE = LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE | AS_OVERLAY_PRESERVE_WORKFLOW_STAGE
 
 

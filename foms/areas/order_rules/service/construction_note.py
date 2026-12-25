@@ -30,7 +30,7 @@ NOTE_KEY = "construction_note"
 #: 한 줄 글 상한(할 일 목록 ``add_construction_note`` 의 넣을 값 상한과 같다).
 NOTE_LIMIT = 200
 
-#: REV-00 영수증의 범위 글(정책 표 이름이 아니다 — AS 전이의 ``STATE_AS_*`` 와 같은 쓰임).
+#: 같은 요청이 두 번 왔는지 볼 때 쓰는 이름(권한 정책 이름이 아니다).
 NOTE_SCOPE = "CONSTRUCTION_NOTE_ADD"
 _TEXT_NOTES = "주문 메모가 글 한 칸이라 시공 메모를 따로 더할 수 없어요 — 주문 화면에서 적어 주세요."
 
@@ -119,10 +119,9 @@ def _alert_drawing_team(db: Any, order: Any, old_sd: dict, sd: dict, user: Any) 
 def store_document_and_log(
     db: Any, order: Any, old_sd: dict, sd: dict, actor_user_id: Any,
 ) -> tuple[list, str, int]:
-    """고친 문서를 주문에 대입하고 납작 칸 · 변경 원장까지 쓴다(커밋 없음). 시공일 저장도 같이 쓴다.
+    """고친 문서를 주문에 넣고, 따로 둔 칸과 바뀐 기록까지 쓴다(커밋하지 않음). 시공일을 저장할 때도 쓴다.
 
-    Returns:
-        (바뀐 칸 목록, 변경 묶음 번호, 원장 줄 수).
+    :return: (바뀐 칸 목록, 저장 한 번을 묶는 번호, 남긴 기록 수).
     """
     order.structured_data = sd
     flag_modified(order, "structured_data")
@@ -137,7 +136,7 @@ def store_document_and_log(
 
 
 def _apply(db: Any, order: Any, user: Any, line: str) -> NoteWrite:
-    """잠근 주문에 한 줄을 붙인다 — 깊은 복사 → 고침 → 도면팀 알림 → 대입 → flag_modified → 납작 칸 → 변경 원장."""
+    """잠근 주문의 메모에 한 줄을 더하고, 도면팀 알림과 바뀐 기록까지 남긴다."""
     old_sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     block = notes_block(old_sd)
     if block is None:
@@ -156,19 +155,14 @@ def _apply(db: Any, order: Any, user: Any, line: str) -> NoteWrite:
 
 
 def add_construction_note(db: Any, order: Any, user: Any, *, line: Any) -> NoteWrite:
-    """주문의 시공 메모 끝에 한 줄을 더한다(커밋 없음 — 감사 · 커밋 · 알림 마무리는 부르는 쪽).
+    """주문의 시공 메모 끝에 한 줄을 더한다. 활동 기록 · 커밋 · 알림 보내기는 부르는 쪽이 한다.
 
-    Args:
-        db: 요청 · 작업 세션.
-        order: 대상 주문(부르는 쪽이 ``lock_order_row`` 로 잠근 것 — 엔진이 같은 행을 다시 잠그고 판 번호를 올린다).
-        user: 쓰는 사람(로그인 사용자) — 변경 원장 · 도면팀 알림의 행위자.
-        line: 더할 한 줄(가림 검사를 지나야 한다).
-
-    Returns:
-        :class:`NoteWrite` — 변경 묶음 번호 · 원장 줄 수 · 알림 마무리 재료.
-
-    Raises:
-        NoteInputError: 글이 규칙을 어기거나 메모 칸이 글 한 칸.
+    :param db: 저장하는 세션.
+    :param order: 주문. 부르는 쪽이 ``lock_order_row`` 로 잠가 둔다.
+    :param user: 쓰는 사람.
+    :param line: 더할 한 줄.
+    :return: :class:`NoteWrite`. 저장 한 번을 묶는 번호, 남긴 기록 수, 보낼 알림이 들어 있다.
+    :raises NoteInputError: 적을 수 없는 글이거나 메모 칸의 모양이 다를 때.
     """
     clean = clean_note_line(line)
     captured: dict[str, NoteWrite] = {}

@@ -61,14 +61,11 @@ def _legacy_names(value: Any) -> list[str]:
 
 
 def order_manager_names(structured_data: Any, fallback: Any = None) -> list[str]:
-    """주문의 담당자 전체 명단(대표가 맨 앞)을 돌려준다.
+    """주문의 담당자를 모두 돌려준다. 대표가 맨 앞이다.
 
-    Args:
-        structured_data: 주문 structured_data(None·비 dict 허용).
-        fallback: sd 에 담당자가 없을 때 쓸 값(보통 ``orders.manager_name`` 컬럼).
-
-    Returns:
-        담당자 이름 목록. 없으면 빈 목록.
+    :param structured_data: 주문의 structured_data(None 이나 dict 가 아닌 값도 된다).
+    :param fallback: 담당자가 없을 때 쓸 이름(보통 ``orders.manager_name``).
+    :return: 담당자 이름 목록. 없으면 빈 목록.
     """
     sd = structured_data if isinstance(structured_data, dict) else {}
     parties = sd.get("parties") if isinstance(sd.get("parties"), dict) else {}
@@ -102,16 +99,13 @@ def order_manager_match_names(structured_data: Any, fallback: Any = None) -> set
 
 
 def normalize_manager_party(structured_data: Any) -> None:
-    """저장 직전 ``parties.manager`` 를 ``name``=대표·``names``=명단 꼴로 맞춘다.
+    """저장하기 전에 ``parties.manager`` 를 ``name``(대표)과 ``names``(모두)로 맞춘다.
 
-    ``name`` 이 늘 정본이다. 새 폼은 ``name = names[0]`` 을 함께 보내고, 옛 경로는
-    ``name`` 만 바꾼다(병합 저장이라 낡은 ``names`` 가 남는다) — 그래서 :func:`order_manager_names`
-    규칙(명단에 대표가 없으면 명단을 버린다)으로 정리하면 두 경우가 모두 맞다. ``name`` 을
-    비우면 명단도 비운다. 호출자가 넘긴 dict 를 그 자리에서 고친다(호출자는 이미 deepcopy
-    한 사본을 넘긴다).
+    늘 ``name`` 을 믿는다. 새 폼은 ``name = names[0]`` 을 함께 보내지만, 옛 저장 길은 ``name`` 만 바꿔 예전 ``names`` 가
+    남는다. :func:`order_manager_names` 는 명단에 대표가 없으면 명단을 버리므로 둘 다 맞게 정리된다. ``name`` 을
+    비우면 명단도 비운다.
 
-    Args:
-        structured_data: 저장할 structured_data 사본.
+    :param structured_data: 저장할 structured_data 사본. 이 dict 를 바로 고친다.
     """
     if not isinstance(structured_data, dict):
         return

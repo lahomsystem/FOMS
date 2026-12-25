@@ -35,14 +35,10 @@ def partner_channel_push_marks(structured_data: Any) -> list[dict[str, str]]:
 def partner_requested_construction_mark(structured_data: Any) -> dict[str, str] | None:
     """협력사가 보낸 희망 시공일 칸. 우리 시공일이 정해지면 그리지 않는다.
 
-    희망일은 ``partner_intake.requested_construction`` 에만 있다(§18). 확정된 뒤에는
-    시공일 칸이 정답이라 옛 희망일을 띄우지 않는다.
+    희망일은 ``partner_intake.requested_construction`` 에만 있다.
 
-    Args:
-        structured_data: 주문 structured_data. dict 가 아니면 ``None``.
-
-    Returns:
-        label(``희망 시공 11-06 오후``), title, aria. 없거나 확정됐으면 ``None``.
+    :param structured_data: 주문의 structured_data.
+    :return: label(``희망 시공 11-06 오후``), title, aria. 없거나 정해졌으면 ``None``.
     """
     sd = structured_data if isinstance(structured_data, dict) else {}
     intake = sd.get("partner_intake")

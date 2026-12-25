@@ -103,7 +103,7 @@ def get_quest_templates() -> Dict[str, Any]:
 
 
 def get_stage(sd: Dict[str, Any]) -> Optional[str]:
-    """Return workflow stage from structured_data."""
+    """structured_data 에 적힌 지금 단계."""
     try:
         return ((sd or {}).get("workflow") or {}).get("stage")
     except Exception:  # noqa: BLE001 — 주문 자료의 모양이 어긋나도 단계 없음으로 본다

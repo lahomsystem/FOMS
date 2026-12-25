@@ -35,22 +35,20 @@ from models import Order, OrderEvent
 def _reopen_completed_stage_quest(
     sd: dict[str, Any], to_code: str, from_code: str, reason: str, at: str
 ) -> Optional[str]:
-    """되돌아간 단계의 COMPLETED quest 1건을 다시 OPEN 으로 돌린다(regress 전용).
+    """앞 단계로 되돌렸을 때 그 단계의 끝난 할 일 하나를 다시 연다.
 
-    quest 를 그대로 두면 화면은 완료 배지만 그리고 승인 버튼이 없어 막다른 길이 된다.
-    quest.stage 는 코드('MEASURE')와 한글 라벨('실측') 두 가지로
-    저장돼 있어 둘 다 별칭으로 본다. 같은 단계 COMPLETED 가 여럿이면 표시 SSOT
-    (erp_quest_display) 와 같은 정렬 키로 가장 최근 1건만 되돌린다.
+    그대로 두면 화면에 완료 배지만 있고 승인 단추가 없어 더 나아갈 수 없다. 할 일의 단계는 영문('MEASURE')이나
+    한글('실측')로 저장돼 있어 둘 다 찾는다. 끝난 것이 여럿이면 화면과 같은 차례로 가장 최근 하나만 연다.
 
-    ``sd`` 는 셸 복사본이라 ``sd["quests"]`` 는 ORM 원본 리스트를 가리킨다 — 원본 리스트·원본
-    quest dict 를 제자리에서 바꾸지 않고 새 리스트·새 dict 를 만들어 재대입한다.
+    ``sd`` 는 겉만 베낀 것이라 ``sd["quests"]`` 는 주문의 원래 목록이다. 원래 목록과 할 일은 고치지 않고 새로 만들어
+    넣는다.
 
-    :param sd: 셸 복사된 structured_data(호출자가 ``dict(sd)`` 로 만든 것).
-    :param to_code: 되돌아간 단계 코드.
-    :param from_code: 떠나온 단계 코드(흔적으로 남긴다).
-    :param reason: 강제 변경 사유.
-    :param at: 단계 변경 시각(isoformat).
-    :returns: 되돌린 quest 의 단계 코드(``to_code``). 되돌린 게 없으면 None.
+    :param sd: ``dict(sd)`` 로 겉만 베낀 structured_data.
+    :param to_code: 되돌아간 단계.
+    :param from_code: 떠나온 단계(기록으로 남긴다).
+    :param reason: 강제로 바꾼 까닭.
+    :param at: 바꾼 시각(ISO 글).
+    :return: 다시 연 할 일의 단계. 없으면 None.
     """
     aliases = {to_code, STAGE_LABELS.get(to_code, "")} - {""}
     quests = list(sd.get("quests") or [])

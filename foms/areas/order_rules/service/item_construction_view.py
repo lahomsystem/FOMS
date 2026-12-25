@@ -30,7 +30,7 @@ FAIL_NOTE_PREFIX = "시공 불가"
 _START_NOTE = "시공 시작"
 PRODUCTION_STAGE_CODES = ("PRODUCTION", "생산")
 
-#: [되돌리기]가 열리는 주 단계(``read_main_stage`` 값) — 서버 되돌리기와 같은 조건(결정 N9).
+#: [되돌리기]가 열리는 주 단계(``read_main_stage`` 값) — 서버도 같은 조건으로 막는다.
 _UNDO_MAIN_STAGES = ("PRODUCTION", "CONSTRUCTION")
 
 #: 되돌리기 권한 정책 칸 이름(E1 이 ``POLICY_REGISTRY`` 에 둔다). 칸이 없으면 손 판정으로 떨어진다.
@@ -203,7 +203,7 @@ def annotate_split_rows(rows: list[dict], *, visit_date: Optional[str] = None) -
         if row.get("stage") == "생산중":
             if not remaining_lines(sd):
                 continue
-            # 화면 줄 DTO 의 표시 단계(단추를 고르는 열쇠)일 뿐 — 주문 단계(workflow.stage)는 그대로다(결정 N3).
+            # 화면에서 단추를 고르는 값일 뿐이고 주문의 단계(workflow.stage)는 그대로다.
             row.update({"stage": "시공중" if visit_open(sd) else "시공대기",
                         "stage_text": SPLIT_PRODUCTION_STAGE_TEXT, "split_production_note": split_production_note(sd)})
             row.pop("tablet_note", None)
@@ -233,7 +233,7 @@ def order_item_done_view(order: Any, user: Any = None) -> Optional[dict]:
     """주문 화면 제품 줄 표시 — ``{'order_id', 'records': [{uid, name, label}], 'can_undo'}``. 표시할 것이 없으면 None.
 
     스위치 꺼짐 · 나눠 시공 아님 · '시공 끝' 기록 없음이면 None(화면이 지금과 같다). [되돌리기]는
-    관리자 · 매니저 · CS 이고 주문이 생산 · 시공 단계일 때만(결정 N9 — 서버도 같은 조건으로 막는다).
+    관리자 · 매니저 · CS 이고 주문이 생산 · 시공 단계일 때만 보인다. 서버도 같은 조건으로 막는다.
     """
     if order is None or not is_item_construction_done_enabled():
         return None

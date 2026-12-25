@@ -47,14 +47,11 @@ def find_stage_quest(
 
 
 def required_teams_for_stage(current_quest: dict | None, stage_code: str) -> list[str]:
-    """현 단계의 dynamic 필수 승인 팀(정규화). quest.required_approvals 우선, 없으면 기본 owner team.
+    """지금 단계에서 승인해야 하는 팀. 할 일에 적힌 required_approvals 가 먼저고, 없으면 그 단계의 담당 팀이다.
 
-    Args:
-        current_quest: 현재 단계 quest dict (QUEST-BACKFILL 정규화된 required_approvals).
-        stage_code: 현재 단계 영문 코드.
-
-    Returns:
-        정규화된 팀 코드 목록.
+    :param current_quest: 지금 단계의 할 일.
+    :param stage_code: 지금 단계의 영문 이름.
+    :return: 맞춰 적은 팀 이름 목록.
     """
 
     # 저장값을 그대로 믿지 않는다 — 승인 팀이 정책보다 좁게 저장된 quest 는 정책이 이긴다.
@@ -75,22 +72,18 @@ def actor_teams_for(
     *,
     construction_assignee_ids=None,
 ) -> list[str]:
-    """현재 사용자가 승인 주체로 설 수 있는 팀 목록(승인 여부는 보지 않는다).
+    """이 사람이 대신해 승인할 수 있는 팀 목록(이미 승인했는지는 보지 않는다).
 
-    라우트 게이트(:func:`authorize_quest_approve`)와 화면(재전이 버튼·팀 버튼)이 같은 답을
-    내도록 판정을 이 한 함수에 모았다. ADMIN 은 필수 팀 전부, 승인 role 밖(VIEWER 등)은 빈
-    목록 — 데코레이터 403 과 같은 답이다.
+    주소를 막는 쪽(:func:`authorize_quest_approve`)과 화면(다시 넘기기 단추 · 팀 단추)이 같은 답을 내도록 여기에
+    모았다. ADMIN 은 필요한 팀 모두, 승인할 수 없는 등급(VIEWER 등)은 빈 목록이다.
 
-    Args:
-        user: 현재 사용자(role/team/id).
-        order: 대상 주문(시그니처 고정용 — 시공 배정은 ``construction_assignee_ids`` 로 받는다).
-        stage_code: 현재 단계 영문 코드.
-        quest: 현 단계 quest(required_approvals 근거). 없으면 정책 기본값.
-        required_teams: 이미 계산한 필수 팀이 있으면 그대로 쓴다.
-        construction_assignee_ids: 시공 단계의 active 배정 user id 목록(있으면 배정만 통과).
-
-    Returns:
-        승인 주체로 설 수 있는 팀 코드 목록.
+    :param user: 지금 사용자.
+    :param order: 주문. 부르는 꼴을 맞추려고 받는다(시공 배정은 ``construction_assignee_ids`` 로 받는다).
+    :param stage_code: 지금 단계의 영문 이름.
+    :param quest: 지금 단계의 할 일. 없으면 정책의 기본값을 쓴다.
+    :param required_teams: 이미 구해 둔 팀이 있으면 그대로 쓴다.
+    :param construction_assignee_ids: 시공 단계에 배정된 사람들의 번호. 있으면 배정된 사람만 된다.
+    :return: 승인할 수 있는 팀 목록.
     """
     role = (getattr(user, "role", None) or "").strip()
     if not user or role not in QUEST_APPROVE_ROLES:
@@ -174,17 +167,15 @@ def display_team_axes(
     approval_mode: str,
     cta: dict,
 ) -> tuple[list[str], bool]:
-    """화면용 두 축 — ``(approvable_teams, can_retransition)``.
+    """화면에 줄 두 값 ``(approvable_teams, can_retransition)``.
 
-    * ``approvable_teams``: 팀 모드에서만. 완료(is_done) quest 는 빈 목록. 저장되지 않은 합성
-      quest 는 RECEIVED·CS 에서만 계산한다 — 생산·완료·AS 는 보드 명령이 실제 액션이고
-      PRODUCTION quest 는 만들지 않는다는 규칙을 지킨다.
-    * ``can_retransition``: 완료 quest 인데 단계가 아직 안 넘어간 막다른 길에서, 서버 재전이
-      게이트(권한 + stage_advance_target + command 아님)와 같은 답.
+    * ``approvable_teams``: 팀이 승인하는 할 일에서만 준다. 끝난 할 일은 빈 목록이다. 저장되지 않은 임시 할 일은
+      RECEIVED · CS 에서만 준다. 생산 · 완료 · AS 는 보드의 단추가 일을 하고, PRODUCTION 할 일은 만들지 않는다.
+    * ``can_retransition``: 할 일은 끝났는데 단계가 안 넘어간 때, 서버가 다시 넘기기를 받아 주는지와 같은 답.
     """
     is_done = bool(quest.get("is_done"))
     is_synth = bool(quest.get("is_synthesized"))
-    # 도면 게이트에 막힌 CTA(2a-2)는 비관리자에게 팀 버튼·재전이 버튼을 내밀지 않는다.
+    # 도면을 확인하지 않아 막힌 주문은 관리자가 아니면 팀 단추와 다시 넘기기 단추를 보이지 않는다.
     if cta.get("approve_blocked") and str(getattr(user, "role", "") or "").strip().upper() != "ADMIN":
         return [], False
     if is_done or approval_mode != "team" or (is_synth and stage_code not in ("RECEIVED", "CS")):
@@ -225,23 +216,19 @@ def authorize_quest_approve(
     emergency_override: bool = False,
     override_reason: str = "",
 ) -> tuple[bool, int, str]:
-    """quest approve 권한 게이트 (AUTH-QUEST-01). 권한만 판정 — 상태 전이·기록은 하지 않는다.
+    """할 일을 승인할 권한이 있는지 본다. 단계를 바꾸거나 기록하지는 않는다.
 
-    §5.2: actor team = 현 단계 필수 승인 팀; 시공은 ASSIGNMENT-00 user-ID row 기반;
-    관리자 override 는 사유 필수(감사). DRAWING/CONFIRM 의 command-required 거부는 caller 가
-    앞단에서 처리한다.
+    누르는 사람의 팀이 지금 단계에서 승인해야 하는 팀이어야 한다. 시공은 배정된 사람의 번호로 본다. 관리자가
+    대신 승인하려면 까닭을 적어야 한다. DRAWING · CONFIRM 을 막는 일은 부르는 쪽이 먼저 한다.
 
-    Args:
-        db: DB 세션(construction assignment 조회용).
-        user: 승인 주체(role/team/id).
-        order: 대상 주문.
-        stage_code: 현재 단계 영문 코드.
-        current_quest: 현재 단계 quest(required_approvals dynamic 팀 근거).
-        emergency_override: 관리자 오버라이드 요청 여부.
-        override_reason: 오버라이드 사유(오버라이드 시 필수).
-
-    Returns:
-        (allowed, status, message) 튜플. 허용이면 ``(True, 200, "")``.
+    :param db: DB 세션(시공 배정을 찾는다).
+    :param user: 승인하는 사람.
+    :param order: 주문.
+    :param stage_code: 지금 단계의 영문 이름.
+    :param current_quest: 지금 단계의 할 일.
+    :param emergency_override: 관리자가 대신 승인하는지.
+    :param override_reason: 대신 승인하는 까닭.
+    :return: (되는지, 번호, 글). 되면 ``(True, 200, "")``.
     """
     role = (getattr(user, "role", None) or "").strip().upper()
 
@@ -249,11 +236,11 @@ def authorize_quest_approve(
     if emergency_override:
         return _authorize_override(role, override_reason)
 
-    # ADMIN 정상 command 통과(§2.1 role bypass).
+    # ADMIN 은 그대로 된다.
     if role == "ADMIN":
         return (True, 200, "")
 
-    # 시공: ASSIGNMENT-00 user-ID row 기반(JSONB 이름 미사용).
+    # 시공은 배정된 사람의 번호로 본다(주문에 적힌 이름은 쓰지 않는다).
     if stage_code == "CONSTRUCTION":
         return _authorize_construction(db, user, order, stage_code, current_quest)
 

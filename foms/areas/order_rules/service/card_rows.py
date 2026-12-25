@@ -272,7 +272,7 @@ def _row_people_columns(order, sd: dict[str, Any], batch_ctx) -> dict[str, Any]:
     """담당자 · 발주사 · 주문한 사람 칸."""
     parties = sd.get("parties") or {}
     return {
-        # parties.manager 는 dict 가 정본이지만 이름 글자나 사람 번호로도 들어온다.
+        # parties.manager 는 보통 dict 지만 이름이나 사람 번호만 든 주문도 있다.
         # dict 로만 여기면 그런 주문 한 건이 휴대폰 목록 전체를 500 으로 만든다.
         "manager_name": manager_label_from_parties(parties) or getattr(order, "manager_name", None) or "-",
         "manager_phone": resolve_manager_phone_for_queue(
@@ -288,10 +288,9 @@ def _row_people_columns(order, sd: dict[str, Any], batch_ctx) -> dict[str, Any]:
 
 
 def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None) -> dict[str, Any]:
-    """Build a dashboard-compatible dict for mobile v2 queue/detail templates.
+    """휴대폰 목록과 상세 화면에 보일 주문 한 줄을 만든다.
 
-    batch_ctx(MobileQueueBatchContext)가 주어지면 주문별 단건 조회 대신 사전 일괄조회
-    결과를 사용한다(N+1 제거). None이면 기존 동작과 100% 동일.
+    batch_ctx 를 주면 주문마다 DB 를 읽지 않고 한꺼번에 읽어 둔 것을 쓴다.
     """
     sd = ensure_dict(getattr(order, "structured_data", None))
     cnt = (

@@ -61,7 +61,7 @@ def measurement_attachments_for_orders(db, order_ids):
 
 
 def build_product_items_for_order(db, order):
-    """Build normalized product items for one order and map measurement attachments."""
+    """주문 하나의 제품 목록을 만들고 실측 첨부를 제품마다 잇는다."""
     if not order:
         return []
     product_items = product_item_rows(order)

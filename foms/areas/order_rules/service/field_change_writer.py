@@ -48,10 +48,10 @@ def _item_index_of(path: str) -> int | None:
 
 
 def _text(value: Any) -> str | None:
-    """원장에 담을 문자열 표현(비어 있으면 ``None``).
+    """기록에 담을 글로 바꾼다(비어 있으면 ``None``).
 
-    :param value: diff 가 만든 정규 값(문자열·불리언·``None``).
-    :return: 문자열 또는 ``None``.
+    :param value: 견주기가 만든 값(글 · 참거짓 · ``None``).
+    :return: 글 또는 ``None``.
     """
     if value is None:
         return None
@@ -59,14 +59,14 @@ def _text(value: Any) -> str | None:
 
 
 def ledger_text(value: Any, path: str) -> str | None:
-    """원시 값이 원장에 저장될 문자열 표현을 만든다(정규화 규칙의 공개 진입점).
+    """문서의 값이 기록에 어떤 글로 남는지 만든다.
 
-    복원 경로가 "현재 값이 원장의 ``after_value`` 와 같은가"를 물을 때 쓴다. 저장 경로와
-    같은 함수를 거쳐야 표현 차이를 변경으로 오독하지 않는다.
+    되돌리기가 "지금 값이 기록의 ``after_value`` 와 같은가"를 볼 때 쓴다. 저장할 때와 같은 함수를 거쳐야 적는
+    꼴만 다른 것을 바뀐 것으로 잘못 보지 않는다.
 
-    :param value: ``structured_data`` 에서 읽은 원시 값.
-    :param path: 그 값의 점 경로.
-    :return: 원장 표현 문자열(빈값이면 ``None``).
+    :param value: ``structured_data`` 에서 읽은 값 그대로.
+    :param path: 그 값의 자리(점으로 이은 이름).
+    :return: 기록에 남는 글(빈값이면 ``None``).
     """
     return _text(normalize_for_ledger(value, path))
 
@@ -78,13 +78,13 @@ def build_change_rows(
     actor_user_id: int | None,
     change_set_id: str,
 ) -> list[OrderFieldChange]:
-    """변경 dict 목록을 원장 행으로 만든다(DB 접근 없음 — 순수 변환).
+    """변경 목록을 기록 줄로 만든다. DB 는 읽지 않는다.
 
-    :param changes: ``diff_structured`` 결과의 ``changes`` 목록.
-    :param order_id: 대상 주문 id.
-    :param actor_user_id: 행위자 user id(없으면 ``None``).
-    :param change_set_id: 저장 1회 묶음 id(헤더 ``detail['change_set']`` 과 같은 값).
-    :return: 저장 대기 ``OrderFieldChange`` 목록.
+    :param changes: ``diff_structured`` 가 돌려준 ``changes``.
+    :param order_id: 주문 번호.
+    :param actor_user_id: 바꾼 사람의 번호(없으면 ``None``).
+    :param change_set_id: 저장 한 번을 묶는 번호(``detail['change_set']`` 과 같은 값).
+    :return: 저장할 ``OrderFieldChange`` 목록.
     """
     rows: list[OrderFieldChange] = []
     for change in changes:
@@ -101,7 +101,7 @@ def build_change_rows(
             path=path,
             path_template=path_template_of(path)[:_PATH_LIMIT],
             item_index=_item_index_of(path),
-            # 인덱스는 저장마다 밀리므로, 품목 축 이력의 열쇠는 이 값이다(ORDER-ITEM-UID).
+            # 품목 자리는 저장할 때마다 바뀔 수 있어, 품목의 이력은 이 값으로 찾는다.
             item_uid=(str(item_uid)[:_UID_LIMIT] if item_uid else None),
             item_name=(str(item_name)[:_NAME_LIMIT] if item_name else None),
             op=str(change.get("op") or "set")[:8],
@@ -120,18 +120,17 @@ def record_field_changes(
     actor_user_id: int | None,
     change_set_id: str,
 ) -> int:
-    """변경 원장 행을 **저장과 같은 트랜잭션에** 싣는다.
+    """바뀐 기록을 **주문 저장과 함께** 넣는다.
 
-    감사 기록 실패가 원 저장을 죽이면 안 되므로 행 생성 단계는 fail-open 이다(실패는 반드시
-    로그로 남긴다 — 조용한 무시 금지). 길이 초과 같은 예측 가능한 실패는 애초에 생기지 않도록
-    :func:`build_change_rows` 가 컬럼 상한으로 잘라서 만든다.
+    기록하다 난 오류로 주문 저장이 실패하면 안 되므로 줄을 만들다 난 오류는 로그만 남기고 넘어간다. 너무 긴 값은
+    :func:`build_change_rows` 가 미리 잘라 만든다.
 
-    :param session: 저장 트랜잭션 세션(호출부가 커밋한다 — 여기서 commit 하지 않는다).
-    :param changes: ``diff_structured`` 결과의 ``changes`` 목록(상한 없는 전량).
-    :param order_id: 대상 주문 id.
-    :param actor_user_id: 행위자 user id.
-    :param change_set_id: 저장 1회 묶음 id.
-    :return: 실린 행 수(실패 시 0).
+    :param session: 주문을 저장하는 세션. 커밋은 부르는 쪽이 한다.
+    :param changes: ``diff_structured`` 가 돌려준 ``changes`` 전부.
+    :param order_id: 주문 번호.
+    :param actor_user_id: 바꾼 사람의 번호.
+    :param change_set_id: 저장 한 번을 묶는 번호.
+    :return: 넣은 줄 수(실패하면 0).
     """
     try:
         rows = build_change_rows(

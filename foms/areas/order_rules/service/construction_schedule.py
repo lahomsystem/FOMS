@@ -89,11 +89,10 @@ def _text_order_days(sd: Any) -> list[str]:
 
 
 def first_order_date(sd: Any) -> str:
-    """주문 칸(``schedule.construction.date``) 글에 **처음 적힌** 시공일(``YYYY-MM-DD``, 정렬하지 않는다). 없으면 빈 글.
+    """주문 칸(``schedule.construction.date``)에 **처음 적힌** 시공일(``YYYY-MM-DD``). 없으면 빈 글.
 
-    평면 칸 ``erp_construction_date``(``erp_display._normalize_date_to_yyyymmdd`` — 글 앞 날)와 같은 기준이라
-    대시보드 칸 · 판에 보이는 첫 날과 같다. 나눠 시공하는 주문이면 남은 제품 날 가운데 글에 처음 적힌 날을 먼저
-    고른다('시공 끝' 제품의 날은 옮기지 않는다). 남은 날이 없을 때만 위 규칙.
+    대시보드에 보이는 첫 날(``erp_construction_date``)과 같다. 나눠 시공하는 주문이면 남은 제품의 날 가운데 처음 적힌
+    날을 먼저 고른다('시공 끝' 제품의 날은 옮기지 않는다).
     """
     text_days = _text_order_days(sd)
     remaining = _remaining_days(sd)
@@ -225,18 +224,18 @@ def _move_one_day(sd: dict[str, Any], order_days: list, from_day: str, to_date: 
 
 
 def move_construction_date(sd: dict[str, Any], *, from_date: Any, to_date: str, today: Any = None) -> str:
-    """'어느 날을 어느 날로' — 이미 복사한 ``sd`` 의 시공일 하나만 옮긴다(제자리 수정 · 순수 함수).
+    """복사해 둔 ``sd`` 의 시공일 하나만 옮긴다. ``sd`` 를 바로 고친다.
 
-    * 주문 칸이 비었거나 나눠 시공하는 주문(``is_split_order``)이 아니면 지금처럼 주문 칸을 ``to_date`` 로 통째로
-      바꾸고 제품 칸은 두며 빈 글을 돌려준다.
-    * 나눠 시공하는 주문: 주문 칸 날짜 목록에서 ``from_date`` 하나만 ``to_date`` 로 바꾸고, 그 날이 적힌 제품 칸
-      ``items[].construction_date`` 도 같이 바꾼다. 다른 날은 그대로(중복 제거 · 정렬 · ``", "`` 로 잇는다).
-    * ``from_date`` 가 비고 ``to_date`` 가 이미 날 목록에 있으면 날은 그대로 둔다(시간만 바꾸기).
-      ``from_date`` 만 비면 오늘 이후 가장 가까운 날(:func:`nearest_order_date`).
-    * 옮기기 전후 날 목록이 같으면 원래 글로 되돌린다 — 바뀜 기록 · 알림이 생기지 않는다(빈 글을 돌려준다).
+    * 주문 칸이 비었거나 나눠 시공하는 주문(``is_split_order``)이 아니면 주문 칸을 ``to_date`` 로 통째로 바꾸고 제품
+      칸은 그대로 두며 빈 글을 돌려준다.
+    * 나눠 시공하는 주문이면 ``from_date`` 하나만 ``to_date`` 로 바꾸고, 그 날이 적힌 제품 칸
+      ``items[].construction_date`` 도 같이 바꾼다. 다른 날은 그대로 둔다.
+    * ``from_date`` 가 비고 ``to_date`` 가 이미 날 목록에 있으면 날은 그대로 둔다(시간만 바꾸는 때).
+      ``from_date`` 만 비면 오늘 이후 가장 가까운 날을 옮긴다(:func:`nearest_order_date`).
+    * 옮긴 뒤에도 날 목록이 같으면 원래 글로 되돌려 바뀐 기록과 알림이 생기지 않게 하고 빈 글을 돌려준다.
 
+    :return: 옮긴 날(``YYYY-MM-DD``). 통째로 바꿨거나 날이 그대로면 빈 글.
     :raises ScheduleInputError: ``from_date`` 가 이 주문의 시공일이 아닐 때.
-    :returns: 옮긴 날(``YYYY-MM-DD``). 통째로 바꿨거나 날이 그대로면 빈 글.
     """
     construction = _construction_slot(sd)
     order_days = split_date_text(construction.get("date"))
@@ -280,11 +279,11 @@ def move_first_date_for_field(sd: dict[str, Any], value: Any) -> str | None:
 
 
 def reschedule_text_after_fail(sd: dict[str, Any], reschedule_date: Any, visit_started_at: Any = None) -> Any:
-    """[시공 불가] → 다시 잡기 — 주문 칸에 쓸 시공일 값(이미 복사한 ``sd`` 의 제품 칸도 같이 옮긴다).
+    """[시공 불가] 뒤 다시 잡을 때 주문 칸에 쓸 시공일. 복사해 둔 ``sd`` 의 제품 칸도 같이 옮긴다.
 
-    날 하나만 옮기기를 할 주문이 아니거나(:func:`one_day_move_applies`) 새 날이 ``YYYY-MM-DD`` 가 아니면 지금처럼
-    받은 값을 그대로 돌려준다(아무것도 안 고친다). 그러면 그 방문의 시공일(:func:`visit_order_date` — 방문 줄
-    ``started_at`` 의 한국 날짜 이하에서 가장 늦은 날, 없으면 그 뒤 가장 가까운 날) 하나만 새 날로 옮긴 글.
+    날 하나만 옮길 주문이 아니거나(:func:`one_day_move_applies`) 새 날이 ``YYYY-MM-DD`` 가 아니면 받은 값을 그대로
+    돌려주고 아무것도 고치지 않는다. 그 밖에는 그 방문의 시공일(:func:`visit_order_date`) 하나만 새 날로 옮긴 글을
+    돌려준다.
     """
     to_day = clean_date(reschedule_date)
     if not to_day or not one_day_move_applies(sd):
@@ -347,13 +346,12 @@ def write_construction_schedule(
     keep_existing_time: bool = False,
     from_date: Any = None,
 ) -> ScheduleWrite:
-    """잠근 주문에 시공일 · 시공시간을 쓴다(커밋 없음). 값 검사는 :func:`validate_schedule_input` 를 먼저 지난 값.
+    """잠근 주문에 시공일 · 시공시간을 쓴다(커밋하지 않음). 값은 :func:`validate_schedule_input` 을 먼저 거친다.
 
-    :param keep_existing_time: 참이면 시공시간이 이미 있을 때 그대로 둔다(협력사 희망 판 — 처음 정하기만).
-    :param from_date: 옮길 날(``YYYY-MM-DD``). 스위치가 켜져 있고 나눠 시공하는 주문이면(:func:`one_day_move_applies`)
-        그 날 하나만 ``date`` 로 옮긴다(:func:`move_construction_date`, 비면 오늘 이후 가장 가까운 날 — 새 날이 이미
-        날 목록에 있으면 날은 그대로 · 시간만). 아니면 무시하고 지금처럼 주문 칸을 ``date`` 로 통째로 바꾼다.
-        ``date`` 가 비면(되돌리기) 늘 통째로 비운다.
+    :param keep_existing_time: True 면 시공시간이 이미 있을 때 그대로 둔다(협력사 희망일을 받을 때).
+    :param from_date: 옮길 날(``YYYY-MM-DD``). 스위치가 켜져 있고 나눠 시공하는 주문이면 그 날 하나만 ``date`` 로
+        옮긴다(:func:`move_construction_date`). 아니면 쓰지 않고 주문 칸을 ``date`` 로 통째로 바꾼다. ``date`` 가 비면
+        늘 통째로 비운다.
     :raises ScheduleInputError: 스위치가 켜져 있고 ``from_date`` 가 이 주문의 시공일이 아닐 때.
     """
     old_sd = order.structured_data if isinstance(order.structured_data, dict) else {}
