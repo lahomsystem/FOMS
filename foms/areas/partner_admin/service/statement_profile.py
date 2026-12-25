@@ -6,9 +6,10 @@ import re
 from typing import Any
 
 
-from foms.core.settings import locked_setting, read_setting, setting_version, write_setting
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
 
 SETTINGS_KEY = "partner_statement_profile"
+CHANGED_MEANWHILE = "그사이 다른 사람이 양식 정보를 저장했습니다. 화면을 새로 고친 뒤 다시 고쳐 주세요."
 DEFAULT_PREFIX = "HD"
 DEFAULT_DEADLINE = "출고 전날 16:00"
 
@@ -64,7 +65,8 @@ def _clean(raw: Any, fields) -> dict[str, str]:
 
 def load_profile(db) -> dict[str, Any]:
     """저장한 양식 정보(없는 칸은 빈 글 · 기본값) + ``version``."""
-    value = read_setting(db, SETTINGS_KEY)
+    saved = saved_setting(db, SETTINGS_KEY)
+    value = saved.value if isinstance(saved.value, dict) else {}
     supplier = _clean(value.get("supplier"), SUPPLIER_FIELDS)
     supplier["doc_prefix"] = supplier["doc_prefix"] or DEFAULT_PREFIX
     supplier["pay_deadline"] = supplier["pay_deadline"] or DEFAULT_DEADLINE
@@ -72,7 +74,7 @@ def load_profile(db) -> dict[str, Any]:
     receivers = value.get("receivers") if isinstance(value.get("receivers"), dict) else {}
     return {"supplier": supplier,
             "receivers": {str(k): _clean(v, RECEIVER_FIELDS) for k, v in receivers.items()},
-            "version": setting_version(db, SETTINGS_KEY)}
+            "version": saved.version}
 
 
 def receiver_block(profile: dict[str, Any], org: Any) -> dict[str, str]:
@@ -101,20 +103,23 @@ def save_profile(db, org_id: int, raw: Any, *, base_version: Any) -> tuple[int, 
     receiver["doc_prefix"] = receiver["doc_prefix"].upper()
     if receiver["doc_prefix"] and not _PREFIX_RE.match(receiver["doc_prefix"]):
         raise ProfileError("이 협력사 문서번호 머리는 영문 대문자 1~6자로 적어 주세요(예: RD). 공급자 것을 쓰려면 비워 두세요.")
-    value = locked_setting(db, SETTINGS_KEY)
-    current = setting_version(db, SETTINGS_KEY)
+    saved = locked_setting(db, SETTINGS_KEY)
     try:
         base = int(base_version or 0)
     except (TypeError, ValueError):
         base = -1
-    if base != current:
-        raise ProfileError("그사이 다른 사람이 양식 정보를 저장했습니다. 화면을 새로 고친 뒤 다시 고쳐 주세요.", 409)
+    if base != saved.version:
+        raise ProfileError(CHANGED_MEANWHILE, 409)
     before = load_profile(db)
     old_receiver = before["receivers"].get(str(org_id)) or _clean({}, RECEIVER_FIELDS)
     changed = [f"supplier.{k}" for k, v in supplier.items() if before["supplier"].get(k) != v]
     changed += [f"receiver.{k}" for k, v in receiver.items() if old_receiver.get(k) != v]
+    value = dict(saved.value) if isinstance(saved.value, dict) else {}
     receivers = dict(value.get("receivers") or {})
     receivers[str(org_id)] = receiver
     value.update({"supplier": supplier, "receivers": receivers})
-    write_setting(db, SETTINGS_KEY, value)
-    return current + 1, changed
+    try:
+        write_setting(db, SETTINGS_KEY, value, expected_version=base, description="협력사 거래명세서 양식 정보")
+    except SettingConflictError as err:  # 줄이 없다고 본 뒤에 다른 쪽이 먼저 만들었다.
+        raise ProfileError(CHANGED_MEANWHILE, 409) from err
+    return saved.version + 1, changed

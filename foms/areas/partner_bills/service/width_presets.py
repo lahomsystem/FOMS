@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import copy
 import re
 from typing import Any
 
 
 from foms.areas.partner_admin.service.price_list import active_price_list, iter_items
 from foms.areas.partner_portal.service.item_options import _names
-from foms.core.settings import locked_setting, read_setting, setting_version, write_setting
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
 
 SETTINGS_KEY = "partner_width_presets"
+CHANGED_MEANWHILE = "그사이 다른 사람이 빼는 폭 단추를 저장했습니다. 화면을 새로 고친 뒤 다시 고쳐 주세요."
 MAX_PRESETS = 30
 MAX_NAME = 20
 MAX_MINUS = 5000
@@ -42,9 +44,10 @@ def _public(raw: Any) -> list[dict[str, Any]]:
 
 def load_presets(db, org_id: int) -> dict[str, Any]:
     """이 협력사 단추 목록 + ``version``(줄이 아직 없으면 0)."""
-    orgs = read_setting(db, SETTINGS_KEY).get("orgs")
+    saved = saved_setting(db, SETTINGS_KEY)
+    orgs = saved.value.get("orgs") if isinstance(saved.value, dict) else {}
     orgs = orgs if isinstance(orgs, dict) else {}
-    return {"presets": _public(orgs.get(str(org_id))), "version": setting_version(db, SETTINGS_KEY)}
+    return {"presets": _public(orgs.get(str(org_id))), "version": saved.version}
 
 
 def product_names(db, org_id: int) -> list[str]:
@@ -92,19 +95,22 @@ def save_presets(db, org_id: int, raw: Any, *, base_version: Any) -> tuple[int, 
     화면이 본 ``base_version`` 과 지금 version 이 다르면 409(그사이 다른 사람이 저장함).
     """
     presets = _clean(raw)
-    value = locked_setting(db, SETTINGS_KEY)
-    current = setting_version(db, SETTINGS_KEY)
+    saved = locked_setting(db, SETTINGS_KEY)
     try:
         base = int(base_version or 0)
     except (TypeError, ValueError):
         base = -1
-    if base != current:
-        raise PresetError("그사이 다른 사람이 빼는 폭 단추를 저장했습니다. 화면을 새로 고친 뒤 다시 고쳐 주세요.", 409)
+    if base != saved.version:
+        raise PresetError(CHANGED_MEANWHILE, 409)
+    value = copy.deepcopy(saved.value) if isinstance(saved.value, dict) else {}
     orgs = value.get("orgs") if isinstance(value.get("orgs"), dict) else {}
     before = {p["name"]: p for p in _public(orgs.get(str(org_id)))}
     changed = sorted({p["name"] for p in presets if before.get(p["name"]) != p}
                      | {name for name in before if name not in {p["name"] for p in presets}})
     orgs[str(org_id)] = presets
     value["orgs"] = orgs
-    write_setting(db, SETTINGS_KEY, value)
-    return current + 1, changed
+    try:
+        write_setting(db, SETTINGS_KEY, value, expected_version=base, description="협력사 명세서 빼는 폭 단추")
+    except SettingConflictError as err:  # 줄이 없다고 본 뒤에 다른 쪽이 먼저 만들었다.
+        raise PresetError(CHANGED_MEANWHILE, 409) from err
+    return saved.version + 1, changed

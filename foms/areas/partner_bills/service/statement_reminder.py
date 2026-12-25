@@ -56,7 +56,8 @@ def remind_unissued_partner_statements(db, *, now: Optional[datetime.datetime] =
     if now.hour < SEND_HOUR:
         return result
     today = now.date()
-    state = locked_setting(db, STATE_KEY)
+    saved = locked_setting(db, STATE_KEY).value
+    state = dict(saved) if isinstance(saved, dict) else {}
     alerted = dict(state.get("alerted") or {})
     pairs = _candidates(db, today)
     result["checked"] = len(pairs)
@@ -76,7 +77,7 @@ def remind_unissued_partner_statements(db, *, now: Optional[datetime.datetime] =
         return result
     floor = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
     state["alerted"] = {k: v for k, v in alerted.items() if str(v) >= floor}
-    write_setting(db, STATE_KEY, state)
+    write_setting(db, STATE_KEY, state, description="협력사 명세서 발행 알림 — 알린 주문 · 출고일")
     result["reminded"] = len(result["created_notification_ids"])
     result["recipient_user_ids"] = sorted(recipients)
     return result

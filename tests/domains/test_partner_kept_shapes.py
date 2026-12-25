@@ -11,10 +11,8 @@
 from __future__ import annotations
 
 import ast
-import copy
 import io
 import itertools
-import os
 import re
 from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple
@@ -62,12 +60,7 @@ TURNS: dict[str, tuple[str, str] | None] = {
     "옛 코드부터 번갈아": ("", ALL_NEW),
     "새 코드부터 번갈아": (ALL_NEW, ""),
 }
-#: 설정 줄과 그 줄을 쓰는 구역.
-SETTINGS = {
-    "partner_statement_profile": "partner_admin",
-    "partner_width_presets": "partner_bills",
-    "partner_statement_reminder_state": "partner_bills",
-}
+SETTINGS = ("partner_statement_profile", "partner_width_presets", "partner_statement_reminder_state")
 TABLES = (PartnerOrg, PartnerPriceList, OrderItemOption, PartnerStatement, PartnerStatementQuestion, PartnerPayment)
 
 
@@ -101,10 +94,6 @@ def _shape(value: Any) -> Any:
 
 
 # ── 줄거리를 한 걸음씩 돌리며 적기 ─────────────────────────────────────────
-def _setting_keys() -> set[str]:
-    return {key for (key,) in db_session.query(SystemSetting.setting_key).filter(SystemSetting.setting_key.in_(SETTINGS))}
-
-
 class Story:
     """걸음마다 새로 생긴 알림 종류, 감사 이름과 그 내용의 칸, 비운 캐시를 적는다."""
 
@@ -113,8 +102,6 @@ class Story:
         self._turns: Iterator[str] | None = itertools.cycle(turns) if turns else None
         self._families: set[str] = set()
         self.steps: dict[str, dict[str, Any]] = {}
-        #: 새 코드가 처음 만든 설정 줄. 바탕의 저장 함수는 설명 글을 받지 않아 이 줄의 설명 칸만 빈다.
-        self.settings_from_new: set[str] = set()
         monkeypatch.setattr(dashboard_cache, "invalidate_dashboard_family", lambda family: self._families.add(family) or 0)
 
     def _marks(self) -> tuple[int, int]:
@@ -126,14 +113,11 @@ class Story:
             self._monkeypatch.setenv(AREAS_ENV, next(self._turns))
         notice, log = self._marks()
         self._families.clear()
-        had_settings = _setting_keys()
         answer = work()
         if hasattr(answer, "status_code"):
             assert answer.status_code in (200, 201, 302), (name, answer.status_code, answer.get_data(as_text=True)[:400])
             answer = answer.get_json()["data"] if answer.is_json else None
         db_session.commit()
-        new_areas = os.environ.get(AREAS_ENV, "").split(",")
-        self.settings_from_new |= {key for key in _setting_keys() - had_settings if SETTINGS[key] in new_areas}
         self.steps[name] = {
             "알림": sorted({n.notification_type for n in db_session.query(Notification).filter(Notification.id > notice)}),
             "감사": {row.action: sorted(row.detail or {}) for row in db_session.query(SecurityLog).filter(SecurityLog.id > log)
@@ -335,12 +319,9 @@ def _measure(played: Played) -> dict[str, Any]:
 
 def test_everything_saved_keeps_its_name_and_shape(played):
     found = _measure(played)
-    expected = copy.deepcopy(kept.SAVED)
-    for key in played.story.settings_from_new:
-        expected["SETTINGS"][key]["description"] = None
-    assert set(found) == set(expected)
+    assert set(found) == set(kept.SAVED)
     for name, value in found.items():
-        assert value == expected[name], name
+        assert value == kept.SAVED[name], name
 
 
 def _send_drawing_again(order_id: int) -> None:
