@@ -149,14 +149,19 @@ def test_log_access_leaves_the_commit_to_the_caller_when_asked(app, log_access):
     assert rows == []
 
 
+#: 옛 ``role_required(["ADMIN"])`` 을 갈음하는 둘.
+ADMIN_ONLY = pytest.mark.parametrize("guard", [auth.role_required(["ADMIN"]), auth.operator_required], ids=["role", "operator"])
+
+
+@ADMIN_ONLY
 @pytest.mark.parametrize("role", ["ADMIN", "STAFF", "VIEWER", None])
-def test_role_required_does_what_the_old_one_does(app, role):
+def test_admin_only_screens_do_what_the_old_ones_do(app, guard, role):
     user = _user(role=role) if role else None
     user_id = user.id if user else 987_654
     seen = {}
-    for name, module in (("old", old_auth), ("new", auth)):
-        logs = _new_logs(lambda module=module, name=name: seen.update({
-            name: _visit(app, module.role_required(["ADMIN"]), "/admin/x?a=1", user_id, user),
+    for name, door in (("old", old_auth.role_required(["ADMIN"])), ("new", guard)):
+        logs = _new_logs(lambda door=door, name=name: seen.update({
+            name: _visit(app, door, "/admin/x?a=1", user_id, user),
         }))
         seen[name] = (seen[name], logs)
 
@@ -165,8 +170,9 @@ def test_role_required_does_what_the_old_one_does(app, role):
     assert len(seen["new"][1]) == (1 if role in ("STAFF", "VIEWER") else 0)
 
 
-def test_role_required_sends_strangers_to_login_like_the_old_one(app):
-    new = _visit(app, auth.role_required(["ADMIN"]), "/admin/x?a=1", None, None)
+@ADMIN_ONLY
+def test_admin_only_screens_send_strangers_to_login_like_the_old_ones(app, guard):
+    new = _visit(app, guard, "/admin/x?a=1", None, None)
 
     assert new == _visit(app, old_auth.role_required(["ADMIN"]), "/admin/x?a=1", None, None)
     assert "/login" in new[1]

@@ -50,6 +50,7 @@ def modes(monkeypatch) -> dict[str, str]:
     chosen: dict[str, str] = {}
     monkeypatch.delenv(area_switch.LOCAL_ENV, raising=False)
     monkeypatch.setattr(area_switch, "REMEMBER_SECONDS", 0)
+    monkeypatch.setattr(area_switch, "_remembered", area_switch._remembered)  # 켜 둔 값이 3초 동안 남아 다음 시험을 새 코드로 보내지 않게 한다
     monkeypatch.setattr(area_switch, "_read", lambda: dict(chosen))
     monkeypatch.setattr(area_switch, "_broken", set())  # 견본 구역이 넘어진 표시를 다음 시험에 남기지 않는다
     return chosen

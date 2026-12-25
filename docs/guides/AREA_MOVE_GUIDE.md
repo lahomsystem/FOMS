@@ -103,7 +103,7 @@
    새로 쓴 함수는 표 옆 `<표 이름>.by_hand.json` 에 `{"옛 이름": {"why": "까닭", "test": "tests/…py::시험 이름"}}` 로 적는다. 까닭이나 시험이 없으면 `same_code` · `same_script` 가 실패한다. 인라인 스타일 · `onclick` · `!important` 를 떼느라 손으로 고친 템플릿과 CSS 도 같은 파일에 적는다. 이름은 결과 글의 화살표 왼쪽 그대로 쓴다.
 
    옛 파일에 이름만 남기기와 옛 코드 지우기는 켠 뒤의 일이라 클라우드 총괄은 하지 않는다. 다만 워커 쪽 코드가 새 자리에서도 똑같이 도는지는 `FOMS_MOVED_IN_PLACE=<폴더나 표> python -m pytest -p tests.support.moved_in_place <시험>` 으로 미리 본다. `Base` 를 물려받아 표를 선언하는 파일은 옮기지 않는다.
-8. **스테이징(전체 총괄).** 4절의 차례대로 올린 뒤 `tools/qa/stage_same.py <스위치> both --out <저장소 밖 폴더>` 로 스테이징의 자료에서 한 번 더 견준다. 도는 동안에는 스테이징을 보는 사람 모두가 새 화면을 본다. 받은 내용에는 손님 정보가 있으니 다 보면 바로 지운다. 그다음 FOMS-cron 의 환경값 `FOMS_NIGHT_COMPARE` 에 스위치 이름을 적어, 새벽 2시에 서버가 스스로 옛 화면과 새 화면을 견주게 한다(`docs/specs/2026-12-25-night-compare_SPEC.md`). 결과는 `python tools/ops/release_watch.py --target staging night-job` 으로 본다.
+8. **스테이징(전체 총괄).** 4절의 차례대로 올린 뒤 `tools/qa/stage_same.py <스위치> both --out <저장소 밖 폴더>` 로 스테이징의 자료에서 한 번 더 견준다. 도는 동안에는 스테이징을 보는 사람 모두가 새 화면을 본다. 받은 내용에는 손님 정보가 있으니 다 보면 바로 지운다. 그다음 밤부터는 새벽 2시에 서버가 스스로 옛 화면과 새 화면을 견준다. FOMS-cron 의 환경값 `FOMS_NIGHT_COMPARE` 가 `all` 이면 새로 들어온 구역도 저절로 들어간다(`docs/specs/2026-12-25-night-compare_SPEC.md`). 결과는 `python tools/ops/release_watch.py --target staging night-job` 으로 본다.
 9. **적기.** 계획서의 작업표와 견준 결과, `docs/AI_STATUS.md`. 옛 결함은 고치지 않고 그대로 옮긴 뒤 목록으로 따로 말씀드린다. 고칠지는 사장님이 정하신다.
 
 ## 4. 스테이징에 올리는 차례
