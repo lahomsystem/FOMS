@@ -66,7 +66,6 @@
   "static/css/contexts/shipment/tablet-day-sheet.css": ["0328889190c2fadc", "3fbd4103c09f50c8"],
   "static/js/construction/dayoff-mine.js": ["5aa57ec4abed737d", "6a31c9bcfc6e5335"],
   "static/js/construction/dayoff-sheet.js": ["e97c2685542e0600", "512d862c2ae58b11"],
-  "static/js/shipment/dashboard-columns.js": ["6428195544236ff7", "0ac80a973be72935"],
   "static/js/shipment/dayoff-admin-views.js": ["75ba8238662b3a2b", "cc169747dd4372c1"],
   "static/js/shipment/dayoff-admin.js": ["49d61a80aca2e256", "5df930e142a9c1b9"],
   "static/js/shipment/orderer-logos.js": ["eaa19d7c40dee57b", "85d4a1e83ba9a349"],
@@ -1530,6 +1529,28 @@
     "static/js/shipment/image-export.js": "f467930b956576c6"
    },
    "text": "e46cd3bf1a575f21"
+  },
+  "R15-columns": {
+   "pairs": {
+    "static/js/shipment/dashboard-columns.js:SHIPMENT_COLUMN_SCHEMA → frontend/ship_board/board/column-widths.ts:COLUMNS": {"old": "214e23344ea737d1", "new": "142808fa92ad3abd", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:STORAGE_KEY → frontend/ship_board/board/column-widths.ts:STORAGE": {"old": "87eb735eef8a62f0", "new": "fc20560effcbbb7f", "verdict": "선언만 다름"},
+    "static/js/shipment/dashboard-columns.js:applyWidthsToCols → frontend/ship_board/board/column-widths.ts:applyWidths": {"old": "3c2dc4811a71ad9b", "new": "164b46a3e2a2c69e", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:bindResizeHandles → frontend/ship_board/board/columns.ts:wireHandles": {"old": "621cc6ff8aa0befe", "new": "f8bebc75855e1ecc", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:clearSavedWidths → frontend/ship_board/board/column-widths.ts:forgetWidths": {"old": "68c4896dbfddcc11", "new": "6cf1af6b816dfa3e", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:init → frontend/ship_board/board/columns.ts:setUp": {"old": "b74e513727d19d32", "new": "72c39f7159a9887f", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:loadSavedWidths → frontend/ship_board/board/column-widths.ts:savedWidths": {"old": "ee135c8b7aca73f8", "new": "09563a6db3d0b6a4", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:onHandleMouseDown → frontend/ship_board/board/columns.ts:drag": {"old": "5ec7b13c02ec24cb", "new": "b660390053f66ea9", "verdict": "다름"},
+    "static/js/shipment/dashboard-columns.js:saveWidths → frontend/ship_board/board/column-widths.ts:rememberWidths": {"old": "d0dd23596f5a7436", "new": "b4fb98697f840570", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/ship_board/board/column-widths.ts": "c90f658197c1c14f",
+    "frontend/ship_board/board/columns.ts": "5df6085f31920eb1",
+    "static/js/shipment/dashboard-columns.js": "6428195544236ff7"
+   },
+   "rest": {
+    "static/js/shipment/dashboard-columns.js": "55c3b7f426bc1e43"
+   },
+   "text": "aae71d192153ee6d"
   },
   "R15-d1": {
    "pairs": {
