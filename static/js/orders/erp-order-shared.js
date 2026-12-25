@@ -767,6 +767,38 @@ function erpApplyAsStageDisplay(force) {
 }
 window.erpApplyAsStageDisplay = erpApplyAsStageDisplay;
 
+/**
+ * PUSH 는 보낸 기록을 적으면서 주문 번호를 올린다. 올리기 앞 번호가 이 화면이 본 번호면 새 번호를 이어받는다 — 안 그러면
+ * 혼자 쓰는데도 저장할 때 '다른 사용자가 먼저 수정했습니다'라고 묻는다. 다르면 그사이 남이 고친 것이라 그대로 두어 묻게 한다.
+ * 보내는 동안 다른 주문을 열었으면 그 주문의 번호가 아니다.
+ */
+function erpFollowPushVersion(orderId, data) {
+    if (Number(orderId) !== ORDER_ID) return;
+    const [from, to] = [data.base_mutation_version, data.mutation_version];
+    if (typeof from !== 'number' || typeof to !== 'number') return;
+    if (window.__erpLastMutationVersion === from) window.__erpLastMutationVersion = to;
+    window.fomsErpAutosave?.followPushVersion?.(from, to);
+}
+window.erpFollowPushVersion = erpFollowPushVersion;
+
+/**
+ * AS 접수가 바꾼 AS 상태를 화면에 적는다. 끝난 AS 를 다시 접수하면 화면을 그릴 때 적힌 '완료'가 남아 있어, 단계 칸과
+ * 배지가 새로 고칠 때까지 'AS 완료'로 보인다.
+ */
+function erpShowRegisteredAsStatus(stageEl, newStatus) {
+    const label = { AS_RECEIVED: '접수', AS: '처리' }[newStatus] || '접수';
+    if (stageEl) {
+        stageEl.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
+        stageEl.dataset.erpAsLabel = label;
+    }
+    const badge = document.querySelector('[data-erp-as-status].badge, .erp-mobile-stage-row__as');
+    if (badge) {
+        badge.setAttribute('data-erp-as-status', newStatus || 'AS_RECEIVED');
+        badge.textContent = 'AS: ' + label;
+    }
+    erpApplyAsStageDisplay(true);
+}
+
 var syncWorkflowStageByMeasurementDate =
     window.syncWorkflowStageByMeasurementDate ||
     function syncWorkflowStageByMeasurementDate() {
@@ -1146,12 +1178,13 @@ window.erpSetStatus = erpSetStatus;
  * 덮이면 같은 예약 안내가 한 번 더 나간다. 서버 쪽 보존은 _OPERATIONAL_TOP_LEVEL_KEYS 와
  * structured_form_projection.preserve_non_form_keys 가 한다(키가 빠져 오면 옛 값을 되살림).
  */
-// channeltalk_push_drawing_room: 도면방 PUSH 는 도면 마법사에서만 보낸다. 주문 화면은 이 기록을
-// 바꾸지 않으므로 PUT 에 실을 이유가 없고(실으면 마법사가 그 사이 쓴 기록을 덮는다), 화면 사본에만
-// 남겨 PUSH 흔적 칩이 저장 뒤에도 사라지지 않게 한다(2026-09-23).
+// channeltalk_push*: PUSH 기록은 보낼 때 서버가 적고 폼 저장에서는 잠근다. 화면은 '보냈다'만 알고 어느 글로 나갔는지는
+// 모르므로 PUT 에 싣지 않고, 화면 사본에만 남겨 PUSH 흔적 칩이 저장 뒤에도 사라지지 않게 한다(2026-12-25).
 // 도면 축·퀘스트·고객확인(2026-09-29 도면 결함 2차 M1): 서버가 폼 저장에서 잠그는 키라 PUT 에 싣지
 // 않는다(실으면 폼을 연 뒤 도면팀이 바꾼 상태를 낡은 사본으로 되돌리려 한다). 화면 사본에서만 유지한다.
-var ERP_LOCAL_ONLY_TRACE_KEYS = ['alimtalk_measurement', 'alimtalk_share', 'channeltalk_push_drawing_room',
+var ERP_LOCAL_ONLY_TRACE_KEYS = ['alimtalk_measurement', 'alimtalk_share',
+    'channeltalk_push', 'channeltalk_push_drawing', 'channeltalk_push_estimate', 'channeltalk_push_as',
+    'channeltalk_push_measure_room', 'channeltalk_push_drawing_room',
     'quests', 'drawing', 'blueprint', 'drawing_status', 'drawing_transferred', 'drawing_confirmed_at',
     'drawing_confirmed_by', 'drawing_current_files', 'drawing_transfer_history', 'last_drawing_transfer',
     'drawing_assignees'];
@@ -2608,7 +2641,7 @@ window.erpFillOrderForm = erpFillOrderForm;
  * 이 폼에 칸이 없는 최상위 키. 저장(PUT /structured)은 본문 전체로 JSONB 를 바꿔 끼우므로 화면 사본의 값을 그대로 되실어
  * 보낸다(AS as_content 등). 사람이 이 폼에서 고친 것이 아니라서, 자동 저장은 '고친 것이 있나'를 볼 때 이 키를 뺀다
  * (erp-order-autosave.js editedParts).
- * 도면 축·퀘스트·고객확인(blueprint)은 싣지 않는다 — 서버가 폼 값과 무관하게 저장 순간의 서버값으로 고정한다
+ * 도면 축·퀘스트·고객확인(blueprint)·PUSH 기록은 싣지 않는다 — 서버가 폼 값과 무관하게 저장 순간의 서버값으로 고정한다
  * (structured_form_projection.lock_server_owned_keys). 화면 사본에는 ERP_LOCAL_ONLY_TRACE_KEYS 로 옮겨 담는다.
  */
 var ERP_PRESERVED_TOP_LEVEL_KEYS = [
@@ -2616,11 +2649,6 @@ var ERP_PRESERVED_TOP_LEVEL_KEYS = [
     'assignments',
     'meta',
     'estimate_preview',
-    'channeltalk_push',
-    'channeltalk_push_drawing',
-    'channeltalk_push_estimate',
-    'channeltalk_push_as',
-    'channeltalk_push_measure_room',
 ];
 window.ERP_PRESERVED_TOP_LEVEL_KEYS = ERP_PRESERVED_TOP_LEVEL_KEYS;
 
@@ -4301,8 +4329,7 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     if (window.fomsAsReceiveDraft) window.fomsAsReceiveDraft.clear(targetId);
                     // workflow.stage 는 건드리지 않고 표시만 바꾼다 - AS 축은 본공정 stage 와
                     // 직교하고(STATE-AS-01), 서버 _pin_form_stage_to_server 가 폐기한다.
-                    if (stageInput) stageInput.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
-                    erpApplyAsStageDisplay(true);
+                    erpShowRegisteredAsStatus(stageInput, regData.new_status);
 
                     bootstrap.Modal.getInstance(modalEl)?.hide();
                     erpSetStatus('AS 접수 저장 중...');
@@ -6600,6 +6627,7 @@ function fomsMountErpOrderSurface() {
                     return;
                 }
                 if (result.success) {
+                    erpFollowPushVersion(orderId, result);
                     if (typeof erpMarkChannelPushSent === 'function') {
                         erpMarkChannelPushSent(pushKind, new Date().toISOString());
                     }
@@ -6632,6 +6660,7 @@ function fomsMountErpOrderSurface() {
             const data = await resp.json();
 
             if (data.success) {
+                erpFollowPushVersion(orderId, data);
                 if (typeof erpMarkChannelPushSent === 'function') {
                     erpMarkChannelPushSent(pushKind, new Date().toISOString());
                 }

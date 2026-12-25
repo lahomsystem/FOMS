@@ -1359,6 +1359,7 @@
             const data = await resp.json();
 
             if (data.success) {
+                if (typeof window.erpFollowPushVersion === 'function') window.erpFollowPushVersion(orderId, data);
                 if (typeof window.erpMarkChannelPushSent === 'function') {
                     window.erpMarkChannelPushSent('estimate', new Date().toISOString());
                 }
