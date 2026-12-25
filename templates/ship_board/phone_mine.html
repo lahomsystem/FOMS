@@ -1,7 +1,7 @@
 {#- 내 주문의 2주 일정과 오늘 상차 순서.
     숨은 날짜 칸(name=date)은 [저장] 이 그림 제목에 넣을 날로 읽는다. -#}
 {%- from 'ship_board/phone_rows.html' import ph_find_day -%}
-{%- from 'shipment/partials/item_load_cells.html' import load_chip -%}
+{%- from 'ship_board/row_load.html' import load_chip -%}
 <input type="hidden" name="date" value="{{ today_date }}">
 {%- if _sp.mine.load_plan %}
 <section class="ship-ph-lp" aria-label="상차 순서" data-ship-load-plan>

@@ -1244,6 +1244,12 @@
    },
    "text": "f173836a135ad113"
   },
+  "R15-b5b1-html": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "38b91ee5bab79004"
+  },
   "R15-b6a": {
    "pairs": {
     "static/js/shipment/ship-item-load-both.js:@30 → frontend/ship_board/item-load/pick.ts:onBothClick": {"old": "6a178e295c2dfd55", "new": "", "verdict": "없어짐"},
@@ -1615,7 +1621,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "f15799a213262188"
+   "text": "dbef1bb4c90c2a55"
   },
   "R15-b8": {
    "pairs": {
@@ -1662,7 +1668,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "6b1e5f4701487c0e"
+   "text": "758a8b0e654ab782"
   },
   "R15-b9": {
    "pairs": {

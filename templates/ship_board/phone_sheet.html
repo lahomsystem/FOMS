@@ -1,0 +1,161 @@
+{#- 휴대폰에서 줄을 누르면 아래에서 올라오는 세부 창. 목록은 이 값을 미리 읽지 않고, 누를 때 받아 온다.
+    시공팀에게는 할 일 단추 · [QR 라벨] · 아래 단추 줄을 보이지 않는다. 관리자는 시공팀이어도 모두 본다. -#}
+{%- from 'ship_board/row_change.html' import render_shipment_change_badge -%}
+{%- from 'ship_board/row_ready.html' import ready_section -%}
+{%- from 'ship_board/row_load.html' import load_pick, load_both, load_all, load_chip, load_head -%}
+{%- from 'ship_board/row_paid.html' import paid_badge, pay_attr -%}
+{%- set _p = phone -%}
+{%- set _edit = can_edit_shipment|default(false, true) -%}
+{%- set _addr = order.address or '' -%}
+{%- set _alerts = order.shipment_change_alerts if order.shipment_change_alerts is defined else [] -%}
+<div class="ship-ph-sheet" data-order-id="{{ order.id }}">
+  <div class="ship-ph-sheet__scroll">
+    <div class="ship-ph-sheet__top">
+      <div class="ship-ph-sheet__who">
+        <h3 class="ship-ph-sheet__name">{{ customer_name }}{{ paid_badge(_p.paid) }}{% if is_as %}<span class="ship-ph-as">AS 방문</span>{% endif %}{% for k, label in _p.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}{% if _p.urgent %}<span class="ship-ph-urgent">긴급</span>{% endif %}</h3>
+        <p class="ship-ph-sheet__sub">{% if _p.day %}{{ _p.day.md }} {{ _p.day.wd }}{% if not is_as %} 출고{% endif %} · {% endif %}{% if _p.orderer %}{{ _p.orderer }} · {% endif %}{{ order.id }}{% if _p.separate %} · 건수 제외{% endif %}{% if _p.load_mark %} · {{ _p.load_mark }}{% endif %}</p>
+      </div>
+      <button type="button" class="ship-ph-sheet__ic foms-tl-trigger" data-foms-tl-open="{{ order.id }}" aria-label="주문 진행 타임라인 열기"><i class="fas fa-timeline" aria-hidden="true"></i></button>
+      <button type="button" class="ship-ph-sheet__ic" data-ship-ph-close aria-label="닫기"><i class="fas fa-times" aria-hidden="true"></i></button>
+    </div>
+    {%- if _alerts %}
+    <div class="ship-ph-sheet__change">{{ render_shipment_change_badge(order.id, _alerts, sheet_can_ack|default(false, true)) }}</div>
+    {%- endif %}
+    {%- if _p.unpaid %}
+    <p class="ship-ph-sheet__alert" data-shipment-partner-unpaid>입금 대기</p>
+    {%- endif %}
+    {%- if _p.partner_request %}
+    <p class="ship-ph-sheet__note" data-shipment-partner-request>협력사 희망 {{ _p.partner_request }} · 확정 대기</p>
+    {%- endif %}
+    <dl class="ship-ph-kv">
+      <div><dt>전화</dt><dd>{{ order.phone|format_phone }}</dd>{% if phone_digits %}<a class="ship-ph-kv__btn" href="tel:{{ phone_digits }}">전화 걸기</a>{% endif %}</div>
+      <div><dt>주소</dt><dd>{{ _addr or '-' }}</dd>{% if _addr and _addr != '-' %}<a class="ship-ph-kv__btn" href="https://map.kakao.com/?q={{ _addr|urlencode }}" target="_blank" rel="noopener">지도</a>{% endif %}</div>
+      {%- if has_as_info %}
+      <div><dt>AS 내용</dt><dd class="ship-ph-kv__text">{{ as_content or '적힌 내용이 없어요' }}</dd></div>
+      {%- endif %}
+      {%- if not is_as %}
+      <div><dt>제품</dt><dd>{{ _p.product or '-' }} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
+      {%- endif %}
+      <div><dt>시공시간</dt><dd class="ship-ph-kv__inline">{% if _p.time %}<span class="ship-ph-tm"{% if _p.tone %} data-tone="{{ _p.tone }}"{% endif %}>{{ _p.time }}</span>{% else %}<span class="ship-ph-tm is-none">시간 미정</span>{% endif %}{% if _p.as_visit_too %}<span class="ship-ph-as">AS 방문도</span>{% endif %}</dd></div>
+      {%- if _p.site_extra %}
+      <div><dt>현장추가</dt><dd>{{ _p.site_extra|join(', ') }}</dd></div>
+      {%- endif %}
+      <div class="ship-ph-kv__top"><dt>담당</dt><dd class="ship-ph-kv__three">
+        <span>영업<b>{% if _p.manager and _p.manager_tel %}<a href="tel:{{ _p.manager_tel }}">{{ _p.manager }}</a>{% else %}{{ _p.manager or '-' }}{% endif %}</b></span>
+        {#- 도면 담당 이름을 누르면 출고 설정에 적힌 번호로 전화를 건다. 번호가 없으면 글자만 나온다. -#}
+        <span>도면<b>{% for _dn in _p.drawing_managers %}{% if _p.drawing_tels.get(_dn) %}<a href="tel:{{ _p.drawing_tels[_dn] }}">{{ _dn }}</a>{% else %}{{ _dn }}{% endif %}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</b></span>
+        {#- 우리 시공자를 먼저 적고 외주 시공자는 끝에 '외주 …'로 따로 적는다. 우리 시공자는 전화번호가 있으면 눌러 전화한다. 고르기 단추에는 둘을 합친 목록을 넘긴다. -#}
+        <span>시공<b{% if not (_p.workers_ours or _p.workers_out) %} class="is-miss"{% endif %}>{% if _p.workers_ours or _p.workers_out %}{% for _wn in _p.workers_ours %}{% if _p.worker_tels.get(_wn) %}<a href="tel:{{ _p.worker_tels[_wn] }}">{{ _wn }}</a>{% else %}{{ _wn }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% if _p.workers_out %}{{ ' · ' if _p.workers_ours }}외주 {{ _p.workers_out|join(', ') }}{% endif %}{% else %}미정{% endif %}</b></span>
+        {%- if phone_assign %}
+        {#- 시공자 고르기. PC · 태블릿의 이름판이 휴대폰에서는 아래에서 올라온다. 사람 목록과 권한은 화면 뿌리에 있다. 제품이 둘 이상이면 제품마다 단추가 나온다. -#}
+        {#- AS 를 받은 끝난 주문의 시공 줄은 data-ship-main-row 를 단다. 이 줄을 저장하면 본 시공자 칸만 바뀐다. -#}
+        {%- set _wk_main = ' data-ship-main-row' if phone_assign.main else '' %}
+        {%- set _wk_names = phone_assign.main_workers if phone_assign.main else _p.workers %}
+        {%- set _wk_label = (customer_name ~ ' · 품목 ' ~ (phone_assign.lines|length) ~ '개') if phone_assign.multi else (customer_name ~ ' · ' ~ ((_p.product or '')|strip_product_w)) %}
+        {%- if phone_assign.multi %}
+        <div class="ship-ph-wk"{{ _wk_main }}{{ pay_attr(_p.paid) }} data-items='{{ phone_assign.json|tojson }}' data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}" data-iw-label="{{ _wk_label }}">
+          {%- for ln in phone_assign.lines %}
+          <div class="ship-ph-wk__row"><span class="ship-ph-wk__p">{{ ln.name }}</span><button type="button" class="ship-ph-wk__btn" data-ship-worker-cell data-item-index="{{ loop.index0 }}" data-workers='{{ ln.names|tojson }}' data-units="{{ '%.1f'|format(ln.units) }}" data-is-as="0" aria-label="{{ ln.name }} 시공자 고르기">{{ ln.names|join(', ') if ln.names else '시공자 고르기' }}</button></div>
+          {%- endfor %}
+        </div>
+        {%- else %}
+        <div class="ship-ph-wk"{{ _wk_main }}{{ pay_attr(_p.paid) }}><button type="button" class="ship-ph-wk__btn" data-ship-worker-cell data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}" data-units="{{ units if not is_as or order.schedule_as_keeps_units else 0 }}" data-is-as="{{ '1' if is_as else '0' }}" data-label="{{ _wk_label }}" data-workers='{{ _wk_names|tojson }}'{% if phone_assign.single_ref %} data-item-ref="{{ phone_assign.single_ref }}"{% endif %} aria-label="시공자 고르기">{{ '시공자 바꾸기' if _wk_names else '시공자 고르기' }}</button></div>
+        {%- endif %}
+        {%- endif %}
+      </dd></div>
+    </dl>
+    {%- if ready_view %}
+    {{ ready_section(ready_view) }}
+    {%- endif %}
+    {#- 최종 검수 사진. 도면마다 마지막 사진을 올린 사람과 때를 적고, 누르면 크게 보인다. -#}
+    <section class="foms-ship-sheet__card ship-insp" data-insp-photos="{{ _p.insp.viewer|tojson|forceescape }}">
+      <div class="foms-ship-sheet__card-title">공장 검수 사진{% if _p.insp.count %} {{ _p.insp.count }}장{% endif %}</div>
+      {%- set _at = namespace(n=0) %}
+      {%- for g in _p.insp.groups %}
+      <p class="ship-insp__by">{{ [g.label, '검수 %s'|format(g.by) if g.by, g.at]|select|join(' · ') }}</p>
+      <div class="ship-ph-gallery ship-insp__g">
+        {%- for p in g.photos %}
+        <button type="button" data-insp-at="{{ _at.n }}" aria-label="검수 사진 {{ _at.n + 1 }} 크게 보기"><img class="ship-ph-gallery__img" src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button>
+        {%- set _at.n = _at.n + 1 %}
+        {%- endfor %}
+      </div>
+      {%- else %}
+      <p class="ship-insp__by">아직 올라온 사진이 없습니다.</p>
+      {%- endfor %}
+    </section>
+    {%- set _ld = _p.load -%}
+    {#- 상차지는 시공자를 고를 수 있는 사람만 고친다. 고를 수 없으면 phone_assign 이 비어 있다.
+        본 시공자 줄에서는 상차지를 읽기만 한다. 저장할 때 본 시공자와 다른 칸을 함께 받지 않는다. -#}
+    {%- set _load_edit = _edit and phone_assign and not phone_assign.main -%}
+    {%- if _ld and _ld.lines %}
+    {#- 제품마다 어느 공장에서 싣는지. 고칠 수 있는 사람은 단추로 바꾼 뒤 [저장]을 눌러야 저장되고(staged), 나머지는 칩만 본다.
+        알림 글에는 실제로 알림을 받는 시공자만 적는다. 받을 사람이 없으면 줄을 내지 않는다. 숨겨 둔 줄은 상차지를 바꾸면 나온다. -#}
+    <section class="ship-ph-load" data-ship-load data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}"{% if _load_edit %} data-load-mode="staged"{% endif %}>
+      {#- 외주 시공자만 있는 제품은 우리 공장에서 싣지 않는다. 공장 대신 '외주'라고 적고 단추와 셈에서 뺀다. -#}
+      {%- set _ld_ours = _ld.lines|rejectattr('outsource')|list %}
+      <div class="ship-ph-load__h">{{ load_head() }}<span class="ship-ph-load__sum" data-load-sum>{{ ('두 곳 들러요' if _ld.places|length > 1 else (_ld.places[0] ~ '공장 한 곳')) if _ld.places else '외주만 있어요' }}</span></div>
+      {%- if _load_edit and _ld_ours %}
+      {{ load_all(order.id, _ld.places, _ld_ours|map(attribute='ref')|list, 'phone') }}
+      <div class="ship-ph-load__list">
+        {%- for ln in _ld.lines %}
+        <div class="ship-ph-load__row">
+          {%- if ln.outsource %}
+          <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong><span>{% if ln.spec %}{{ ln.spec }} · {% endif %}외주에서 따로 시공해요</span></div>
+          <span class="ship-sep-kb" data-sep-kind="outsource">외주</span>
+          {%- else %}
+          <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong><span>{% if ln.spec %}{{ ln.spec }} · {% endif %}{{ ln.made }}공장에서 만듦</span></div>
+          {{ load_pick(order.id, ln.ref, ln.load, 'phone') }}
+          {{ load_both(order.id, ln.ref, ln.load, ln.made, 'phone') }}
+          {%- endif %}
+        </div>
+        {%- endfor %}
+      </div>
+      {%- if _ld.notify %}
+      <p class="ship-ph-load__notice" data-load-note hidden>저장하면 {{ _ld.notify|join(', ') }} 님께 바뀐 상차지를 알려요</p>
+      {%- endif %}
+      <p class="ship-ph-load__msg" data-load-msg role="alert" hidden></p>
+      <button type="button" class="ship-ph-btn ship-ph-btn--pri ship-ph-load__save" data-load-save>저장</button>
+      {%- else %}
+      <div class="ship-ph-load__list">
+        {%- for ln in _ld.lines %}
+        <div class="ship-ph-load__row">
+          <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
+          {%- if ln.outsource %}<span class="ship-sep-kb" data-sep-kind="outsource">외주</span>{% else %}{{ load_chip(ln.load) }}{% endif %}
+        </div>
+        {%- endfor %}
+      </div>
+      {%- endif %}
+    </section>
+    {%- endif %}
+    {%- if _p.todo %}
+    <div class="ship-ph-todo">
+      {%- if _p.todo.reason %}<p class="ship-ph-todo__why">{{ _p.todo.reason }}</p>{% endif %}
+      {%- if _p.todo.href %}<a class="ship-ph-btn ship-ph-btn--pri" href="{{ _p.todo.href }}">{{ _p.todo.label }}</a>{% endif %}
+    </div>
+    {%- endif %}
+    <div class="ship-ph-tools">
+      <button type="button" class="ship-ph-btn" {% if _p.packing.split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-order-id="{{ order.id }}"{% if _p.date %} data-date="{{ _p.date }}"{% endif %}><span{% if _p.packing.split %} data-pf-label{% endif %}>패킹 열기</span><span class="foms-packing-badge" data-foms-packing-badge hidden></span></button>
+      {%- if _p.drawing_count %}
+      <button type="button" class="ship-ph-btn" data-ship-ph-drawings="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings', date=_p.date or None) }}" aria-expanded="false">도면 {{ _p.drawing_count }}장</button>
+      {%- endif %}
+      {%- if not _p.installer %}
+      <a class="ship-ph-btn" href="{{ url_for('erp_dashboard.erp_order_label', order_id=order.id) }}" target="_blank" rel="noopener">QR 라벨</a>
+      {%- endif %}
+      {%- if _edit and _p.rec_link %}
+      <button type="button" class="ship-ph-btn js-shipment-as-rec-cancel" data-shipment-order-id="{{ _p.rec_link.shipment_order_id }}" data-as-order-id="{{ _p.rec_link.as_order_id }}" data-as-info-id="{{ _p.rec_link.as_info_id or '' }}">추천 취소</button>
+      {%- endif %}
+    </div>
+    <div class="ship-ph-drawings" data-ship-ph-drawings-box aria-live="polite" hidden></div>
+  </div>
+  {%- if not _p.installer %}
+  <div class="ship-ph-sheet__foot">
+    <a class="ship-ph-btn ship-ph-btn--open" href="{{ _p.detail_href }}">주문 열기</a>
+    {%- if _p.edit_href %}
+    <a class="ship-ph-btn" href="{{ _p.edit_href }}">주문 수정</a>
+    {%- endif %}
+    {%- if _edit %}
+    <button type="button" class="ship-ph-btn" data-shipment-mobile-edit-trigger data-order-id="{{ order.id }}" data-construction-time="{{ _p.time }}" data-drawing-managers="{{ _p.drawing_managers|join(', ') }}" data-construction-workers="{{ _p.workers|join(', ') }}" data-site-extra="{{ _p.site_extra|join('\n') }}"{% if ((order.structured_data or {}).get('shipment') or {}).get('item_workers') %} data-item-split="1"{% endif %}>출고 정보 수정</button>
+    {%- endif %}
+  </div>
+  {%- endif %}
+</div>

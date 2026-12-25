@@ -47,7 +47,19 @@
       "from": [
         "templates/shipment/partials/shipment_mobile_edit_sheet.html:1-37"
       ]
+    },
+    "templates/ship_board/phone_sheet.html": {
+      "about": "휴대폰에서 줄을 누르면 아래에서 올라오는 세부 창.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_sheet.html"
+      ]
     }
+  },
+  "keep_calling": {
+    "templates/shipment/partials/shipment_change_macros.html": "templates/ship_board/row_change.html",
+    "templates/shipment/partials/ready_marks.html": "templates/ship_board/row_ready.html",
+    "templates/shipment/partials/item_load_cells.html": "templates/ship_board/row_load.html",
+    "templates/shipment/partials/balance_marks.html": "templates/ship_board/row_paid.html"
   },
   "assets": {
     "css/components/foms-load-pick.css": ""

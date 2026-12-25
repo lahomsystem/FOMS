@@ -5,15 +5,15 @@
    그래서 줄 안에서 누르는 것은 모두 <button> 이다. 줄의 id 는 시공일 변경 알림을 눌렀을 때 찾아오는 자리다.
    이름판은 감싸는 칸의 data-ship-people 에서 사람마다 건수 · 자수 · 쉬는 날 · 색을 읽는다. #}
 {# 시공일 변경 배지. PC 표 · 세부 창과 같은 매크로를 쓴다. #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}
+{% from 'ship_board/row_change.html' import render_shipment_change_badge %}
 {# 별도 시공 표시. PC 표와 같은 매크로를 쓴다. #}
-{% from 'shipment/partials/separate_marks.html' import sep_marks, sep_item_note %}
+{% from 'ship_board/row_separate.html' import sep_marks, sep_item_note %}
 {# 제품마다 시공자가 다르면 제품 · 규격 · 시공자 칸을 제품 줄로 펼쳐 쌓는다. 제품이 여럿이어도 시공자가 같으면
    '외 n' 한 줄로 접고, 시공자 칸이나 제품명을 누르면 그 자리에서 펼친다. #}
-{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}
+{% from 'ship_board/row_workers.html' import iw_attrs, iw_stack %}
 {# 상차지 단추 · 읽기만 하는 칩 · 칸 제목. PC · 휴대폰과 같은 매크로를 쓴다. #}
-{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}
-{% from 'shipment/partials/balance_marks.html' import paid_badge, pay_attr %}
+{% from 'ship_board/row_load.html' import load_pick, load_all, load_chip, load_head %}
+{% from 'ship_board/row_paid.html' import paid_badge, pay_attr %}
 {%- macro _ship_cols() -%}
 <colgroup>
   <col class="foms-tablet-shipgrid__col-no"><col class="foms-tablet-shipgrid__col-agency"><col class="foms-tablet-shipgrid__col-product">

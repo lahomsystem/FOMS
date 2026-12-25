@@ -139,6 +139,15 @@
                 display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
               }
 
+              .shipment-site-extra-row .site-extra-input {
+                min-width: 80px;
+              }
+
+              .shipment-site-extra-row .site-extra-color {
+                flex-shrink: 0;
+                width: 70px;
+              }
+
               .shipment-site-extra-row.has-value .site-extra-view {
                 display: block !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
               }

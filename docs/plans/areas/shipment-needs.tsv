@@ -21,3 +21,5 @@ tools/qa/move_code.py: 한 옛 파일을 두 표가 나눠 옮길 때	다른 표
 foms.core.threads:as_completed	함께 돌린 일을 끝난 차례로 받는다. 지금은 SimpleQueue 로 대신했다(급하지 않음)	ship_recommend 의 좌표 찾기	foms/api/shipment/recommendations.py
 tests/conftest.py: 시험마다 비우는 캐시	`as_tab_access._CACHE` 와 `asset_urls._WARNED_MISSING` 도 시험마다 비운다. 지금은 앞 시험의 값이 남아 시험 차례에 따라 결과가 달라질 수 있다(급하지 않음)	ship_board 견줌 시험	지금은 시험 안에서 직접 비운다
 foms.core.company: 기본 발주사 로고 목록	로고를 한 번도 저장하지 않은 회사에 보여 줄 기본 세 줄(열쇠 · 이름 · 그림 파일)을 회사 설정에서 받는다. 세 줄 가운데 하나는 사람 이름이라 새 코드에 적어 두면 안 되는데, 화면에 그대로 나오는 값이라 지어낸 이름으로 바꾸면 옛 화면과 달라진다	R15-s1	foms/areas/ship_setup/service/logos.py 의 SEED_ENTRIES
+tools/qa/move_template.py: if 안에서 정한 값	같은 `if` 안에서 먼저 정한 값을 그 안의 `for` 에서 읽으면 정해진 것으로 본다. 지금은 '정하기 전에 먼저 읽음'으로 늘 막는다	PC 일정판의 표(손으로 옮김)	tools/qa/move_template.py
+tools/qa/before_after.py: 메뉴 기억 끄기	견주는 동안 메뉴를 30초 기억하지 않게 한다. 기억이 끊기는 때가 양쪽이 달라 SQL 횟수가 하나씩 흔들린다. 지금은 주소를 8줄씩 나눠 돌린다	출고 일정판 견주기	foms/services/common/menu_choice.py

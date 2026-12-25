@@ -21,6 +21,14 @@
       "from": ["templates/shipment/partials/partner_request_drop_button.html"]
     }
   },
+  "keep_calling": {
+    "templates/shipment/partials/shipment_change_macros.html": "templates/ship_board/row_change.html",
+    "templates/shipment/partials/separate_marks.html": "templates/ship_board/row_separate.html",
+    "templates/shipment/partials/item_worker_cells.html": "templates/ship_board/row_workers.html",
+    "templates/shipment/partials/item_load_cells.html": "templates/ship_board/row_load.html",
+    "templates/shipment/partials/balance_marks.html": "templates/ship_board/row_paid.html",
+    "templates/shipment/partials/ready_marks.html": "templates/ship_board/row_ready.html"
+  },
   "assets": {
     "css/components/foms-load-pick.css": "",
     "css/components/foms-load-split.css": "dist/ship-board-load.css",

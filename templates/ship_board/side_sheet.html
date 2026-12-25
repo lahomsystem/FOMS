@@ -2,7 +2,7 @@
    여기서 시공시간과 현장 메모를 고친다. 시공자는 표의 시공자 칸에서 정하므로 읽기만 한다.
    금액은 싣지 않는다. #}
 {# 시공일 변경 배지. PC 표 · 태블릿 표와 같은 매크로를 쓴다. #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}{% from 'shipment/partials/ready_marks.html' import ready_section %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_both, load_chip, load_head %}
+{% from 'ship_board/row_change.html' import render_shipment_change_badge %}{% from 'ship_board/row_ready.html' import ready_section %}{% from 'ship_board/row_load.html' import load_pick, load_both, load_chip, load_head %}
 {# 고칠 수 있는 사람에게만 적는 칸을 연다. 나머지는 읽기만 한다. #}
 {% set _sheet_edit = can_edit_shipment|default(false, true) %}
 {% set _addr = order.address or '' %}

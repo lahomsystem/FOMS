@@ -1,7 +1,7 @@
 {#- 하루 출고표. 날짜 칩, 준비 요약, 시공자별 묶음, 맨 끝에 별도 시공.
     날짜 칸(name=date)은 [저장] 이 그림 제목에 넣을 날로도 읽는다. -#}
 {%- from 'ship_board/phone_rows.html' import ph_day_row -%}
-{%- from 'shipment/partials/item_load_cells.html' import load_chip -%}
+{%- from 'ship_board/row_load.html' import load_chip -%}
 {%- set _dv = _sp.day -%}
 {%- set _keep = _sp.keep -%}
 {%- set _wdn = ['월', '화', '수', '목', '금', '토', '일'] -%}

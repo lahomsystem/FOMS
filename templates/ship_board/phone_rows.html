@@ -1,8 +1,8 @@
 {#- 휴대폰 출고 화면의 주문 줄과 날짜 묶음.
     '잔금 완료' 배지는 둘째 줄 맨 앞에 둔다. 첫 줄에 두면 좁은 휴대폰에서 고객 이름이 밀려 안 보인다. -#}
-{%- from 'shipment/partials/ready_marks.html' import ready_badge -%}
-{%- from 'shipment/partials/item_load_cells.html' import load_chip -%}
-{%- from 'shipment/partials/balance_marks.html' import paid_badge -%}
+{%- from 'ship_board/row_ready.html' import ready_badge -%}
+{%- from 'ship_board/row_load.html' import load_chip -%}
+{%- from 'ship_board/row_paid.html' import paid_badge -%}
 
 {%- macro ph_time(r) -%}
 {%- if r.time %}<span class="ship-ph-tm"{% if r.tone %} data-tone="{{ r.tone }}"{% endif %}>{{ r.time }}</span>
