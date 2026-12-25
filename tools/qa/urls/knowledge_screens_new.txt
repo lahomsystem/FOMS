@@ -1,0 +1,70 @@
+# 회사 지식의 새 화면을 열고 누르는 장면(PC · 태블릿). tools/qa/fixtures/knowledge.py 자료와 함께 pc,tablet 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py knowledge <새 코드 폴더> screens --only 'screens-*'
+# 저장하는 단추는 누르지 않는다. 저장까지 하는 장면은 tools/qa/behave/knowledge/ 에 있다. 줄이 이름표 없이 시작하면 관리자다.
+
+# 화면 열기: 탭마다
+/brain
+/brain?tab=inbox
+/brain?tab=search
+/brain?tab=ask
+/brain?tab=onto
+/brain?tab=agents
+/brain?tab=requests
+/brain?tab=learned
+/brain?tab=recheck
+/brain?tab=releases
+/brain?tab=map
+/brain?tab=table
+/brain?tab=nothing
+/brain/ask
+
+# 승인 대기
+/brain?tab=inbox&bin=content
+/brain?tab=inbox&bin=decide
+/brain?tab=inbox&bin=rules
+/brain?tab=inbox&bin=content >> [data-ds-inbox-cards] summary
+/brain?tab=inbox&bin=content >> [data-ds-inbox-cards] [data-ds-act=ask-edit]
+/brain?tab=inbox&bin=content >> [data-ds-inbox-cards] [data-ds-act=reject]
+/brain?tab=inbox&bin=decide >> [data-ds-inbox-cards] [data-ds-answer=direct]
+@cs_manager /brain?tab=inbox&bin=content
+
+# 찾기
+/brain?tab=search&q=%EB%AC%B8%EC%A7%9D
+/brain?tab=search&q=%EC%97%86%EB%8A%94%EB%A7%90
+@cs_manager /brain?tab=search&q=%EB%AC%B8%EC%A7%9D
+
+# 문장으로 고치기: 상태마다(반영 · 되돌림 · 확인 기다림 · 되물음 · 버림 · 도는 중 · 실패 · 오래 멈춤 · 없는 번호)
+/brain/requests/1
+/brain/requests/2
+/brain/requests/3
+/brain/requests/3 >> [data-ds-req-skip]
+/brain/requests/4
+/brain/requests/5
+/brain/requests/6
+/brain/requests/7
+/brain/requests/8
+/brain/requests/8 >> [data-ds-req-ask]
+/brain/requests/9
+/brain/requests/999
+@cs_manager /brain/requests/6
+
+# 온톨로지와 AI 직원
+/brain?tab=onto >> [data-onto-pane=props]
+/brain?tab=onto >> [data-onto-pane=links]
+/brain?tab=agents >> [data-ds-agents-prompt-open]
+@cs_manager /brain?tab=onto
+@cs_manager /brain?tab=agents
+
+# 배운 것
+/brain?tab=learned >> [data-learned-act=edit]
+/brain?tab=learned >> [data-learned-act=undo]
+
+# 지식 카드: 끝난 것 · 없는 것 · 이력 · 이웃 · 제안 칸
+/brain/items/common/door
+/brain/items/common/retired
+/brain/items/common/none
+/brain/items/common/door >> #brain-card-history-btn
+/brain/items/common/door >> #brain-card-neighbours-btn
+/brain/items/common/door >> [data-brain-propose-open=propose_edit]
+/brain/items/common/door >> [data-brain-propose-open=propose_retire]
+@cs_manager /brain/items/common/door

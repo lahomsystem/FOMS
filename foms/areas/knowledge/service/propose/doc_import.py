@@ -251,7 +251,7 @@ def run_import(session: Any, versions: Mapping[str, tuple[int, Mapping[str, Any]
 
     Args:
         versions: 브랜드 → (지식 문서 버전, 정본 문서) — :func:`load_documents` 의 앞 값.
-        actor: 반영하는 사람(켜진 ADMIN — 가격 · 정책 · 사장님 결정이 들어 있다).
+        actor: 반영하는 사람(켜진 ADMIN — 가격 · 정책 · 관리자 결정이 들어 있다).
     """
     docs = {brand: doc for brand, (_version, doc) in versions.items()}
     desired = desired_items(docs)

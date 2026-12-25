@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import statistics
-import time
 from collections import Counter
 from typing import Any, Optional
 
@@ -17,6 +16,7 @@ from foms.areas.knowledge.service.items.constants import (
     FAST_DECISION_MS,
     REJECT_CODES,
 )
+from foms.core.memo import TimedMemo
 from foms.persistence.brain.models import BrainChange
 from models import SecurityLog, User
 
@@ -34,7 +34,7 @@ AGE_BUCKETS: tuple[tuple[str, Optional[int]], ...] = (
 #: 사람 결정 감사 줄 — 넣기 · 거절 · 다시 보기 '맞아요'(:mod:`.link_pick`).
 _DECISIONS = ("BRAIN_APPLY", "BRAIN_REJECT", "BRAIN_KEEP")
 
-#: 결정 숫자에 넣지 않는 반영 동작 — 배운 것 바로 반영(사람 결정이 아니다) · 고르기로 같이 넣은 연결(처음 카드 결정에 든다) · 사장님 바로 저장(승인 줄 서기를 거치지 않았다).
+#: 결정 숫자에 넣지 않는 반영 동작 — 배운 것 바로 반영(사람 결정이 아니다) · 고르기로 같이 넣은 연결(처음 카드 결정에 든다) · 관리자 바로 저장(승인 줄 서기를 거치지 않았다).
 _NOT_DECISIONS = ("auto_learn", "link_pick", DIRECT_ACTION)
 
 #: 실서버 측정 계정 이름(``docs/guides/REAL_SERVER_TEST_ACCOUNT.md``) — 그 계정 결정은 숫자에서 뺀다.
@@ -42,7 +42,7 @@ MEASURE_USER = "claude_master"
 
 #: 어림 — 30일 · 묶음마다 잰 줄이 이보다 많아야 잰 가운데 값을 쓴다. 한 번 센 값은 :data:`EST_TTL_S` 초 동안 다시 쓴다.
 EST_DAYS, EST_MIN_ROWS, EST_SCAN, EST_TTL_S = 30, 10, 3000, 600
-_EST_CACHE: dict[str, tuple[float, dict[str, int]]] = {}
+_EST_CACHE: TimedMemo[dict[str, int]] = TimedMemo(EST_TTL_S, 1)
 
 
 def _bucket(value: int, buckets: tuple[tuple[str, Optional[int]], ...]) -> str:
@@ -135,8 +135,8 @@ def bin_estimates(session: Any, now: datetime.datetime) -> dict[str, int]:
     열 때마다 감사 표를 훑지 않게)."""
     bucket = now.strftime("%Y-%m-%d %H") + str(now.minute // 10)
     cached = _EST_CACHE.get(bucket)
-    if cached is not None and time.monotonic() - cached[0] < EST_TTL_S:
-        return dict(cached[1])
+    if cached is not None:
+        return dict(cached)
     rows = session.execute(select(SecurityLog.detail, SecurityLog.user_id).where(
         SecurityLog.action.in_(_DECISIONS), SecurityLog.timestamp >= now - datetime.timedelta(days=EST_DAYS))
         .order_by(SecurityLog.id.desc()).limit(EST_SCAN)).all()
@@ -148,14 +148,13 @@ def bin_estimates(session: Any, now: datetime.datetime) -> dict[str, int]:
             spent.setdefault(detail["bin"], []).append(_measured(detail))
     out = {key: max(1, round(statistics.median(values) / 1000)) for key, values in spent.items()
            if len(values) > EST_MIN_ROWS}
-    _EST_CACHE.clear()
-    _EST_CACHE[bucket] = (time.monotonic(), out)
+    _EST_CACHE.put(bucket, out)
     return dict(out)
 
 
 def clear_estimates() -> None:
     """어림 기억을 비운다(시험 전용)."""
-    _EST_CACHE.clear()
+    _EST_CACHE.forget_company()
 
 
 def decision_metrics(session: Any, *, now: datetime.datetime, days: int = 30) -> dict[str, Any]:

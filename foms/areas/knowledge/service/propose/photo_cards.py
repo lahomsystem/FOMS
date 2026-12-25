@@ -37,23 +37,23 @@ from foms.services.datetime_kst import now_utc_naive
 #: 제안한 이 — 주간 사진 학습(:data:`foms.services.cs_agent.photo_learning.AGENT`)과 같은 이름(시험이 맞춘다).
 AGENT = "cs_photo"
 
-#: 제안 액션 이름 — 주 상한 · 4주 닫힘에서 빠진다(:data:`.constants.UNCAPPED_AI_ACTIONS` · 사장님 D175 '사진 카드만 다 보이기').
+#: 제안 액션 이름 — 주 상한 · 4주 닫힘에서 빠진다(:data:`.constants.UNCAPPED_AI_ACTIONS` · D175 '사진 카드만 다 보이기').
 ACTION = "photo_relearn"
 APPROVED_BY = "D174 사진 다시 학습"  # 지식 문서 승인 칸(실제 승인은 카드 승인)
 TAG, SOURCE, REF_PREFIX, ABOUT_PREFIX = "photo-relearn", "photo_relearn", "photo_relearn:", "about:"
 DIFFERS_LINE = "승인된 규칙과 다름"
 
-#: 사장님이 질문 창에서 직접 고른 카드(D178) — 제안 까닭 맨 앞 표시. AI 관문(부딪침 · 근거 · 평가)은 넘기고 글 관문의 가림 · 한자는
+#: 관리자가 질문 창에서 직접 고른 카드(D178) — 제안 까닭 맨 앞 표시. AI 관문(부딪침 · 근거 · 평가)은 넘기고 글 관문의 가림 · 한자는
 #: 그대로 막는다(제안한 이 이름은 그대로 ``agent:cs_photo`` — 화면은 AI 제안으로 보이고 까닭에 고른 사람이 보인다).
 OWNER_PICKED_LINE = "사장님이 고름(자동 판정 넘김)"
 OWNER_PICKED_BLOCKING = ("mask", "hanja")
 CARD_TYPES: tuple[str, ...] = ("policy", "fact")
-CARD_BRANDS: dict[str, str] = {"lahom": "LAHOM", "haud": "HAUD"}
+CARD_BRANDS: dict[str, str] = {"lahom": "LAHOM", "haud": "HAUD"}  # noqa: FOMS1 — 열쇠는 카드 파일에 저장된 브랜드 값이다
 MAX_TITLE, MAX_CARD_TEXT, MAX_NOTE = 40, 400, 300
 FILED, SKIPPED, BLOCKED = "filed", "skipped", "blocked"
 
 #: 카드 키 — 문서 id ``photo-<슬러그>`` 가 지식 문서 id 꼴(64자 안)에 들게 슬러그는 58자까지.
-_KEY = re.compile(r"(lahom|haud)/photo-([a-z0-9][a-z0-9_.-]{0,57})")
+_KEY = re.compile(r"(lahom|haud)/photo-([a-z0-9][a-z0-9_.-]{0,57})")  # noqa: FOMS1 — 카드 키는 이미 저장된 글이라 머리를 그대로 읽어야 한다
 _PERSON = re.compile(r"customer:[0-9a-f]{10}")
 _OVERLAP = re.compile(r"new|(?:same_as|conflicts):\S{1,120}")
 
@@ -118,7 +118,7 @@ def parse_card(raw: Any) -> Optional[Card]:
 
 
 def reason_of(card: Card, *, owner_picked: bool = False) -> str:
-    """제안 까닭 — (사장님이 고름) · 사진 + 상담 전체 대화 다시 학습 · 근거 상담 수(대략) · 부딪침이면 그 표시 · 메모(상한 안)."""
+    """제안 까닭 — (관리자가 고름) · 사진 + 상담 전체 대화 다시 학습 · 근거 상담 수(대략) · 부딪침이면 그 표시 · 메모(상한 안)."""
     head = f"사진 + 상담 전체 대화 다시 학습 · 근거 상담 약 {card.support}곳"
     head = f"{OWNER_PICKED_LINE} · {head}" if owner_picked else head
     line = f"{head} · {DIFFERS_LINE}" if card.about else head
@@ -175,8 +175,43 @@ def _propose(session: Any, card: Card, *, known: str, now: datetime.datetime, ow
     return None
 
 
+#: 카드 하나의 결과 — (``filed`` · ``skipped`` · ``blocked``, 까닭 코드 · 관문 이름).
+CardResult = tuple[str, tuple[str, ...]]
+
+
+def _text_failures(card: Card, known: str, *, picked: bool) -> list[str]:
+    """글 때문에 떨어진 관문 이름 — 관리자가 고른 카드도 글의 가림 · 한자는 막는다(에이전트 관문 대신)."""
+    failed = side_gates(card, known)
+    if picked:
+        failed += [n for n, v in text_gates([card.text], known).items() if v == FAIL and n in OWNER_PICKED_BLOCKING]
+    return sorted(set(failed))
+
+
+def _already_there(session: Any, card: Card) -> Optional[str]:
+    """같은 것이 이미 있으면 그 까닭 코드 — 지금 항목 · 지식 문서가 먼저, 그다음 열린 제안."""
+    if current_object(session, card.target_key) is not None or (
+            card.about is None and doc_row(session, card.brand, card.doc_id) is not None):
+        return "existing"
+    return "open_proposal" if _open_change(session, card.target_key) else None
+
+
+def _put_card(session: Any, card: Card, *, known: str, now: datetime.datetime, picked: bool) -> CardResult:
+    """확인을 지난 카드를 제안으로 넣고, 제안 길이 막은 것은 까닭 코드로 바꾼다."""
+    try:
+        missing = _propose(session, card, known=known, now=now, owner_picked=picked)
+    except BrainGateError as exc:
+        return BLOCKED, tuple(sorted(set(exc.failed)))
+    except BrainRejectedError:
+        return SKIPPED, ("rejected_before",)
+    except BrainShapeError:
+        return BLOCKED, ("shape",)
+    except BrainTargetError:
+        return SKIPPED, ("existing",)
+    return (BLOCKED, (missing,)) if missing else (FILED, ())
+
+
 def file_card(session: Any, raw: Any, *, known: str, now: datetime.datetime,
-              seen: set[str], owner_picked: Iterable[str] = ()) -> tuple[str, tuple[str, ...]]:
+              seen: set[str], owner_picked: Iterable[str] = ()) -> CardResult:
     """카드 하나 → (``filed`` · ``skipped`` · ``blocked``, 까닭 코드 · 관문 이름). 넣으면 flush 만(끝맺음은 부르는 쪽)."""
     card = parse_card(raw)
     if card is None:
@@ -189,27 +224,13 @@ def file_card(session: Any, raw: Any, *, known: str, now: datetime.datetime,
     if len(people(card.people)) < MIN_SOURCES:
         return BLOCKED, ("evidence",)
     picked = card.about is None and card.key in set(owner_picked)
-    failed = side_gates(card, known)
-    if picked:  # 사장님이 고른 카드도 글의 가림 · 한자는 막는다(에이전트 관문 대신)
-        failed += [n for n, v in text_gates([card.text], known).items() if v == FAIL and n in OWNER_PICKED_BLOCKING]
+    failed = _text_failures(card, known, picked=picked)
     if failed:
-        return BLOCKED, tuple(sorted(set(failed)))
-    if current_object(session, card.target_key) is not None or (
-            card.about is None and doc_row(session, card.brand, card.doc_id) is not None):
-        return SKIPPED, ("existing",)
-    if _open_change(session, card.target_key):
-        return SKIPPED, ("open_proposal",)
-    try:
-        missing = _propose(session, card, known=known, now=now, owner_picked=picked)
-    except BrainGateError as exc:
-        return BLOCKED, tuple(sorted(set(exc.failed)))
-    except BrainRejectedError:
-        return SKIPPED, ("rejected_before",)
-    except BrainShapeError:
-        return BLOCKED, ("shape",)
-    except BrainTargetError:
-        return SKIPPED, ("existing",)
-    return (BLOCKED, (missing,)) if missing else (FILED, ())
+        return BLOCKED, tuple(failed)
+    there = _already_there(session, card)
+    if there is not None:
+        return SKIPPED, (there,)
+    return _put_card(session, card, known=known, now=now, picked=picked)
 
 
 def _shown_key(raw: Any) -> Optional[str]:
@@ -226,7 +247,7 @@ def file_cards(session: Any, cards: Sequence[Any], *, apply: bool, now: Optional
     Args:
         only_keys: 이 카드 키만(스테이징 시험 — 비우면 모두).
         limit: 앞에서부터 이 수만(미리 보기 — 부딪침 판정자 돈을 아낀다).
-        owner_picked: 사장님이 질문 창에서 고른 보통 카드 키(D178) — 에이전트 관문 대신 가림 · 한자만 본다.
+        owner_picked: 관리자가 질문 창에서 고른 보통 카드 키(D178) — 에이전트 관문 대신 가림 · 한자만 본다.
 
     Returns:
         ``{"applied", "cards", "filed", "skipped", "blocked", "results": [{"index", "key", "result", "codes"}]}`` —

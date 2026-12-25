@@ -46,8 +46,8 @@ DOC_PAYLOAD_KEYS = frozenset({"doc_id", "intents", "tags", "source", "approved_b
 SYNC_FIELDS: tuple[str, ...] = ("text", "status", "confidence", "checked_at", "payload")
 
 #: 옮길 때 보기 범위를 정해 둔 항목(문서 id → 범위 — 전사 지식 온톨로지 점검 '지금 5'). 적지 않은 항목은 '내부 모두'다.
-#: ``basic-account``(계좌 번호가 든 사장님 결정)는 사장님이 **'내부 모두'** 로 정했다(11-02) — 범위는 그대로 두고, 계좌 같은
-#: 번호가 든 글은 의미 찾기(Voyage)로 보내지 않는다(:func:`foms.services.brain.embeddings.safe_text`). 다른 항목을 좁힐 때 쓴다.
+#: ``basic-account``(계좌 번호가 든 관리자 결정)도 **'내부 모두'** 다 — 범위는 그대로 두고, 계좌 같은
+#: 번호가 든 글은 의미 찾기(Voyage)로 보내지 않는다(:func:`foms.areas.knowledge.service.ask.embeddings.safe_text`). 다른 항목을 좁힐 때 쓴다.
 IMPORT_SCOPE_OVERRIDES: dict[str, str] = {"basic-account": SCOPE_ALL}
 
 

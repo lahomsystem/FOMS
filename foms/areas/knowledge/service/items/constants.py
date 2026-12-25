@@ -18,7 +18,7 @@ from foms.services.cs_agent.knowledge_doc import (
 # ── 브랜드 · 층 ──────────────────────────────────────────────────────────
 BRAND_COMMON = "COMMON"
 
-#: 브랜드 칸 값 — 채널 짝의 브랜드(라홈 · 하우드) + 공통(두 브랜드에 같은 사실 — 3.1 규칙 1 · D99).
+#: 브랜드 칸 값 — 채널 짝의 브랜드 둘 + 공통(두 브랜드에 같은 사실 — 3.1 규칙 1 · D99).
 BRANDS: tuple[str, ...] = (*sorted(KNOWN_BRANDS), BRAND_COMMON)
 LAYER_COMMON, LAYER_CS, LAYER_DRAWING, LAYER_PRODUCTION = "common", "cs", "drawing", "production"
 LAYERS: tuple[str, ...] = (LAYER_COMMON, LAYER_CS, LAYER_DRAWING, LAYER_PRODUCTION)
@@ -49,7 +49,7 @@ TYPE_LAYERS: dict[str, frozenset[str]] = {
 LINK_KINDS: tuple[str, ...] = (
     "applies_to", "requires", "excludes", "value_from", "copy_in", "supersedes", "evidence_of", "caused_by", "fixed_by",
     "about", "decided_by", "at_step", "uses", "answers", "refines", "broader", "part_of",
-    "quantity_from",  # 이 값의 수량은 저 표(규격)를 따른다 — 새 종류는 이것 하나(설계 글 2026-11-26 5절)
+    "quantity_from",  # 이 값의 수량은 저 표(규격)를 따른다 — 새 종류는 이것 하나
 )
 
 #: 바깥 자리(brain 항목이 아니라 가리키기만 — 키 머리 → 가짜 유형). **정본 자리**(``value_from`` 의 끝 — 값은 그 자리가 정본)와
@@ -80,7 +80,7 @@ EXTERNAL_KEY_PATTERNS: dict[str, re.Pattern[str]] = {
 
 _RULES_TO_PRODUCTS = frozenset({
     "spec", "build_rule", "policy", "price_rule", "image_read_rule", "drawing_rule", "bom_rule", "situation",
-    "fact",  # 배운 사실도 제품 · 옵션에 '적용'(설계 글 2026-11-26 온톨로지 잇기 5절 — 사장님 11-27 승인)
+    "fact",  # 배운 사실도 제품 · 옵션에 '적용'(온톨로지 잇기 설계 글 5절)
 })
 
 #: 링크 종류 → (시작 유형들, 끝 유형들). 설계서 4절 · 8절 · 7.8 글을 짝으로 옮긴 것.
@@ -104,16 +104,16 @@ ALLOWED_LINKS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "fixed_by": (frozenset(), frozenset()),
     # 에이전트 일(엇갈림 · 물어볼 것) → 무엇에 대한 것인가(점검 '지금 8') — 열린 엇갈림이 그 항목을 '확인 필요'로 만든다
     "about": (frozenset(AGENT_WORK_TYPES), frozenset(IDENTITY_TYPES)),
-    # 정체 항목 → 그것을 정한 사장님 결정(7.8 다음 2)
+    # 정체 항목 → 그것을 정한 관리자 결정(7.8 다음 2)
     "decided_by": (frozenset(t for t in IDENTITY_TYPES if t != "owner_decision"), frozenset({"owner_decision"})),
     # 정책 · 사실 · 제작 조건 · 상황 · 기준 답 → 공정 단계(7.8 다음 3 · D117)
     "at_step": (frozenset({"policy", "fact", "build_rule", "situation", "template"}), frozenset({"process_step"})),
     # 상담 · 도면 층 항목 → 쓰는 공통 바탕(규격 · 정책 · 용어 · 제작 조건 — 7.8 다음 5)
-    # + 공통 바탕 글(사실 · 정책 · 가격 규칙 · 규격) → 용어만(:data:`NARROW_ENDS` — 2026-11-26 5절 '이 글은 저 낱말을 쓴다')
+    # + 공통 바탕 글(사실 · 정책 · 가격 규칙 · 규격) → 용어만(:data:`NARROW_ENDS` — '이 글은 저 낱말을 쓴다')
     "uses": (frozenset({*CS_TYPES, *DRAWING_TYPES, "fact", "policy", "price_rule", "spec"}),
              frozenset({"spec", "policy", "term", "build_rule"})),
     "answers": (frozenset({"template"}), frozenset({"situation"})),  # 기준 답 → 상황
-    # 배운 점 → 다듬은 것 + 사실 · 정책 → 그 글이 자세히 푸는 규칙(가격 규칙 · 규격 · 제작 조건 · 정책 — 2026-11-26 5절)
+    # 배운 점 → 다듬은 것 + 사실 · 정책 → 그 글이 자세히 푸는 규칙(가격 규칙 · 규격 · 제작 조건 · 정책)
     "refines": (frozenset({"lesson", "fact", "policy"}),
                 frozenset({"situation", "template", "tone", "price_rule", "spec", "build_rule", "policy"})),
     "quantity_from": (frozenset({"price_rule"}), frozenset({"spec"})),  # 가격 규칙 → 수량을 정하는 표(규격)
@@ -127,7 +127,7 @@ NARROW_ENDS: dict[tuple[str, str], frozenset[str]] = {
     **{(t, "value_from"): frozenset({EXT_CALCULATOR, EXT_SETTING})
        for t in ("product_line", "option", "spec", "price_rule", "bom_rule")},
     ("process_step", "value_from"): frozenset({EXT_ERP_STAGE}),
-    # 넓힌 종류의 뜻이 흐려지지 않게(2026-11-26 5절): 배운 점은 예전 끝만 · 사실 · 정책은 규칙 쪽만 · 공통 바탕 글은 용어만
+    # 넓힌 종류의 뜻이 흐려지지 않게: 배운 점은 예전 끝만 · 사실 · 정책은 규칙 쪽만 · 공통 바탕 글은 용어만
     ("lesson", "refines"): frozenset({"situation", "template", "tone"}),
     ("fact", "refines"): frozenset({"price_rule", "spec", "build_rule", "policy"}),
     ("policy", "refines"): frozenset({"price_rule", "spec", "build_rule"}),
@@ -149,11 +149,11 @@ LINK_CARDINALITY: dict[tuple[str, str], tuple[int, int | None]] = {
     ("option", "value_from"): (0, 1),  # 옵션 → 계산기 옵션 하나까지
     ("bom_rule", "value_from"): (1, 1),  # 자재표 규칙은 '가리키는 항목'(8절) — 설정 키 꼭 하나
     ("process_step", "value_from"): (0, 1),  # 공정 단계 → ERP 단계 정본 하나까지(7.8 다음 3)
-    ("price_rule", "quantity_from"): (0, 1),  # 가격 규칙 하나의 수량은 표 하나를 따른다(2026-11-26 5절)
+    ("price_rule", "quantity_from"): (0, 1),  # 가격 규칙 하나의 수량은 표 하나를 따른다
     **{(t, "evidence_of"): (1, None) for t in OBSERVATION_TYPES},  # 관찰은 받치는 항목이 하나 이상(외톨이 관찰)
 }
 
-#: 가격 규칙 근거 종류(``payload.basis`` — 7.8 다음 1 · 사장님 D115) → (최소, 최대, 받는 끝 유형): 계산기 값 · 회사 지식 정본
+#: 가격 규칙 근거 종류(``payload.basis`` — 7.8 다음 1 · D115) → (최소, 최대, 받는 끝 유형): 계산기 값 · 회사 지식 정본
 #: (운임 등 — 연결 없음) · 두 값의 차이 · 설정 값.
 PRICE_RULE_TYPE, BASIS_FIELD = "price_rule", "basis"
 
@@ -180,7 +180,7 @@ GRADES: tuple[str, ...] = (GRADE_A, GRADE_B_LIGHT, GRADE_B)  # 뒤로 갈수록 
 TYPE_GRADES: dict[str, str] = {
     **{t: GRADE_B_LIGHT for t in TYPES},
     **{t: GRADE_A for t in ("situation", "lesson", "tone", *AGENT_WORK_TYPES)},
-    # 혼자 발송용 문구(지금 기준 답 문구가 3a 자동 답 재료) · 값 규칙 · 정책 · 사장님 결정
+    # 혼자 발송용 문구(지금 기준 답 문구가 3a 자동 답 재료) · 값 규칙 · 정책 · 관리자 결정
     **{t: GRADE_B for t in ("template", "policy", "price_rule", "owner_decision")},
 }
 EVIDENCE_IMPORT = "import"
@@ -198,7 +198,7 @@ OBJECT_OPS: tuple[str, ...] = (OP_CREATE, OP_UPDATE, OP_RETIRE, OP_DELETE)
 LINK_OPS: tuple[str, ...] = (OP_LINK_ADD, OP_LINK_REMOVE)
 CHANGE_OPEN, CHANGE_APPLIED, CHANGE_REJECTED, CHANGE_EXPIRED = "open", "applied", "rejected", "expired"
 
-#: 사장님이 지식 카드에서 고쳐 바로 저장한 것의 이름(제안 줄 ``action`` · ``decided_action`` · 감사 줄) — 승인 결정이 아니라 결정 숫자에서 뺀다.
+#: 관리자가 지식 카드에서 고쳐 바로 저장한 것의 이름(제안 줄 ``action`` · ``decided_action`` · 감사 줄) — 승인 결정이 아니라 결정 숫자에서 뺀다.
 DIRECT_ACTION = "direct_edit"
 
 #: 거절 까닭 칩(7.5 승인 흐름 — 남겨서 같은 제안이 다시 오지 않게).
@@ -208,25 +208,25 @@ REJECT_CODES: tuple[str, ...] = ("wrong_number", "one_customer", "not_policy", "
 #: ③ 질문 카드 답(설계서 7.9 · D152) — 엇갈림 · 질문 제안을 닫는 까닭. 보통 거절 칩에는 안 보인다.
 ANSWER_CODES: tuple[str, ...] = ("knowledge_right", "outside_right", "both_right")
 
-#: 사장님만 반영하는 유형(5절 — 가격 · 정책 · 사장님 결정). 공통 바탕 은퇴 · 지우기도 사장님만.
+#: 관리자(ADMIN)만 반영하는 유형(5절 — 가격 · 정책 · 관리자 결정). 공통 바탕 은퇴 · 지우기도 관리자만.
 OWNER_ONLY_TYPES: frozenset[str] = frozenset({"price_rule", "policy", "owner_decision"})
 
-#: 층 승인자 팀(5절 '그 층 승인자' · 사장님 D101 — 그 팀 팀장). 그 팀의 켜진 MANAGER 가 사장님 몫이 아닌 제안을 반영한다.
+#: 층 승인자 팀(5절 '그 층 승인자' · D101 — 그 팀 팀장). 그 팀의 켜진 MANAGER 가 관리자 몫이 아닌 제안을 반영한다.
 #: 공통 바탕은 승인자 팀이 없다(ADMIN 만).
 LAYER_APPROVER_TEAMS: dict[str, str] = {LAYER_CS: "CS", LAYER_DRAWING: "DRAWING", LAYER_PRODUCTION: "PRODUCTION"}
 
-#: 이름표 칸만 바뀌는 고침(승인 대기 ①)을 층 · 유형과 상관없이 결정하는 팀의 MANAGER(사장님 D167 — 상담팀장).
+#: 이름표 칸만 바뀌는 고침(승인 대기 ①)을 층 · 유형과 상관없이 결정하는 팀의 MANAGER(D167 — 상담팀장).
 NAME_APPROVER_TEAM = "CS"
 
-#: 다시 확인 주기(7.5 '다시 확인' · 사장님 D103) — 가격 규칙 14일 · 제작 조건 · 정책 90일 · 도면 규칙 180일 · 용어 1년.
+#: 다시 확인 주기(7.5 '다시 확인' · D103) — 가격 규칙 14일 · 제작 조건 · 정책 90일 · 도면 규칙 180일 · 용어 1년.
 #: 없는 유형은 낡음 날을 두지 않는다.
 STALE_DAYS: dict[str, int] = {"price_rule": 14, "build_rule": 90, "policy": 90, "drawing_rule": 180, "term": 365}
 
 #: '다시 확인' 화면에 '다가오는' 항목으로 넣는 날 수(낡음 날이 오늘부터 이 안).
 RECHECK_SOON_DAYS = 7
 
-#: 연결 다시 보기(설계 글 2026-11-29-brain-link-lifespan 3.4 · 3.5 · 3.7 — :mod:`.link_life`) — 그대로 두기 · 닫기의 액션 이름 ·
-#: 사장님이 하루(한국 날)에 보는 연결 줄 수(코드 + 설계 글로만 바꾼다) · 답. 마이그레이션 없음(동작은 ``link_add`` · ``link_remove``).
+#: 연결 다시 보기(설계 글 brain-link-lifespan 3.4 · 3.5 · 3.7 — :mod:`.link_life`) — 그대로 두기 · 닫기의 액션 이름 ·
+#: 관리자가 하루(한국 날)에 보는 연결 줄 수(코드 + 설계 글로만 바꾼다) · 답. 마이그레이션 없음(동작은 ``link_add`` · ``link_remove``).
 LINK_KEEP_ACTION, LINK_CLOSE_ACTION = "link_keep", "link_close"
 LINK_RECHECK_PER_DAY = 10
 LINK_RECHECK_ANSWERS: tuple[str, ...] = ("keep", "close")
@@ -237,25 +237,25 @@ TO_TEXT_SKIP: frozenset[tuple[str, str]] = frozenset({("applies_to", "product_li
                                                        ("at_step", "process_step"),
                                                        ("broader", "situation")})
 
-# ── 제안함 · 결정(7.5 승인 흐름 · 사장님 D103 — 13절 13 · 14) ───────────────
-#: AI(에이전트) 제안은 한 주(한국 월요일 시작)에 **층마다** 이만큼만 제안함에 보인다(사장님 D106 — 회사 한 묶음이 아니라 공통 ·
+# ── 제안함 · 결정(7.5 승인 흐름 · D103 — 13절 13 · 14) ───────────────
+#: AI(에이전트) 제안은 한 주(한국 월요일 시작)에 **층마다** 이만큼만 제안함에 보인다(D106 — 회사 한 묶음이 아니라 공통 ·
 #: 상담 · 도면 · 생산 층마다) — 쓰인 횟수 순. 그 주에 그 층에서 결정한 AI 제안 수만큼 줄어든다.
 AI_WEEKLY_CAP = 20
 
 #: AI 제안은 만든 뒤 이 날 수가 지나면 '기간 끝남'으로 저절로 닫힌다(사람 제안은 닫지 않는다).
 AI_EXPIRE_DAYS = 28
 
-#: 주 상한 · 4주 닫힘에서 빼는 AI 제안 액션 — 다시 배운 사진 교훈 카드(CS 설계서 17.11.3 · 사장님 11-06 D175 '사진 카드만 다
+#: 주 상한 · 4주 닫힘에서 빼는 AI 제안 액션 — 다시 배운 사진 교훈 카드(CS 설계서 17.11.3 · D175 '사진 카드만 다
 #: 보이기'). 사람 제안처럼 제안함에 다 보이고 닫히지 않으며, 그 층 주 자리도 쓰지 않는다. 관문 · 승인 방식은 그대로다.
-#: 묶음 · 결정 기록 카드(설계 글 2026-11-29-brain-cq-ruler 3단계)도 — 하루 수는 관리자 스크립트가 막는다.
+#: 묶음 · 결정 기록 카드(설계 글 brain-cq-ruler 3단계)도 — 하루 수는 관리자 스크립트가 막는다.
 UNCAPPED_AI_ACTIONS: tuple[str, ...] = ("photo_relearn", "propose_merge", "link_recheck", "propose_group",
                                         "propose_decision")
 
-#: 합치기 카드(설계 글 2026-11-29 1절 — 남길 지식 고침 제안 하나, 동작은 ``update`` 그대로 · 이 액션 이름으로 가른다).
+#: 합치기 카드(남길 지식 고침 제안 하나, 동작은 ``update`` 그대로 · 이 액션 이름으로 가른다).
 #: 마이그레이션이 없다(``op`` 검사 제약 그대로). 주 상한 · 4주 닫힘 밖이고(:data:`UNCAPPED_AI_ACTIONS`) 하루 수는 관리자 스크립트가 막는다.
 MERGE_ACTION = "propose_merge"
 
-#: 11-13 연결 다시 보기 카드(설계 글 2026-11-29 카드 다듬기 3단계 — 연결 빼기 제안 하나 · ⑥ · 주 상한 밖) · 사장님만 정하는 카드.
+#: 연결 다시 보기 카드(연결 빼기 제안 하나 · ⑥ · 주 상한 밖) · 관리자만 정하는 카드.
 RECHECK_ACTION = "link_recheck"
 
 #: 저절로 넣은 제안 줄 ``gates`` 의 칸 이름 — "왜 바로 넣었나" 한 줄(:mod:`.auto_lane`).
@@ -265,8 +265,8 @@ AUTO_WHY = "auto_why"
 AUTO_RECHECK_TAG = "auto_lane"
 AUTO_RECHECK_MEANING = "AI가 사람 확인 없이 바로 넣은 연결입니다. 맞는 연결인지 확인해 주세요."
 
-#: 묶음 카드(설계 글 2026-11-29-brain-cq-ruler 3단계 — 새 항목 하나 + 그 항목에 닿는 연결 여럿, 한 저장점). 묶음(위 항목 — 옵션 갈래
-#: ``group``) · 정한 결정 기록(사장님 결정). 동작은 ``create`` 그대로 · 이 액션 이름으로 가른다(마이그레이션 없음).
+#: 묶음 카드(설계 글 brain-cq-ruler 3단계 — 새 항목 하나 + 그 항목에 닿는 연결 여럿, 한 저장점). 묶음(위 항목 — 옵션 갈래
+#: ``group``) · 정한 결정 기록(관리자 결정). 동작은 ``create`` 그대로 · 이 액션 이름으로 가른다(마이그레이션 없음).
 GROUP_ACTION, DECISION_ACTION = "propose_group", "propose_decision"
 BUNDLE_ACTIONS: tuple[str, ...] = (GROUP_ACTION, DECISION_ACTION)
 OWNER_CARD_ACTIONS: tuple[str, ...] = (MERGE_ACTION, RECHECK_ACTION, *BUNDLE_ACTIONS)
@@ -274,26 +274,26 @@ OWNER_CARD_ACTIONS: tuple[str, ...] = (MERGE_ACTION, RECHECK_ACTION, *BUNDLE_ACT
 #: 묶음 옵션 키 머리(``option/group-<계산기 묶음 id>`` — 계산기 옵션 키 ``option/<묶음 id>-<옵션 id>`` 와 겹칠 수 없다).
 GROUP_KEY_HEAD = "option/group-"
 
-#: 딸린 연결(설계서 2026-12-11 born-links) — 만들기 제안의 근거 줄 머리. 들어오는 연결 ``link:<종류>:<시작 키>``(묶음 카드가 쓰는 꼴
+#: 딸린 연결(설계서 born-links) — 만들기 제안의 근거 줄 머리. 들어오는 연결 ``link:<종류>:<시작 키>``(묶음 카드가 쓰는 꼴
 #: 그대로), 나가는 연결 ``link_to:<종류>:<대상 키>``. 근거 '자리'로 세지 않는다(:func:`.ai_gates.sources`).
 BORN_IN_REF, BORN_OUT_REF = "link:", "link_to:"
 BORN_REF_HEADS: tuple[str, ...] = (BORN_IN_REF, BORN_OUT_REF)
 
-#: 바로 반영으로 더할 수 있는 잇기 종류(설계서 2026-11-26 4.1 · 7.2) — 그 밖 종류(금액 · 수량 정본 ``value_from`` · ``copy_in`` ·
+#: 바로 반영으로 더할 수 있는 잇기 종류(온톨로지 잇기 설계서 4.1 · 7.2) — 그 밖 종류(금액 · 수량 정본 ``value_from`` · ``copy_in`` ·
 #: ``quantity_from``, '같이 안 돼요 · 꼭 같이' ``excludes`` · ``requires``, ``supersedes`` 같은 것)는 허용 짝이어도 늘 사람이 잇는다.
 #: 사람 없는 길(:class:`.apply.AutoLearn`)과 딸린 연결(:mod:`.born_links` — 사람 없이 싣는 종류)이 함께 쓴다. 허용 짝 표(:data:`ALLOWED_LINKS`)와
-#: 따로 둔다 — 짝 표는 '이을 수 있나', 이것은 '사람 없이 이어도 되나'. 공정 단계 ``at_step`` 은 뺐다(사장님 11-27 "공정 단계만 여쭙게 하고 켜기").
+#: 따로 둔다 — 짝 표는 '이을 수 있나', 이것은 '사람 없이 이어도 되나'. 공정 단계 ``at_step`` 은 뺐다 — 공정 단계를 잇는 일은 사람에게 묻는다.
 AUTO_LINK_KINDS: frozenset[str] = frozenset({"applies_to", "uses", "refines"})
 
-#: 바로 반영으로 잇지 않는 끝 유형(7.2 조건 5 — 사장님 결정 · 기준 답 문구, 에이전트 일). 어느 쪽 끝이든 이 유형이면 사람이 잇는다.
+#: 바로 반영으로 잇지 않는 끝 유형(7.2 조건 5 — 관리자 결정 · 기준 답 문구, 에이전트 일). 어느 쪽 끝이든 이 유형이면 사람이 잇는다.
 AUTO_LINK_HELD_ENDS: frozenset[str] = frozenset({"owner_decision", "template", "conflict", "question"})
 
-#: 사장님 하루 카드 수(9절 질문 2) — ⑥ 을 올리는 스크립트가 나눠 쓴다(다시 보기 10 + 되채우기 10).
+#: 관리자가 하루에 보는 카드 수(9절 질문 2) — ⑥ 을 올리는 스크립트가 나눠 쓴다(다시 보기 10 + 되채우기 10).
 CARDS_PER_DAY, RECHECK_PER_DAY = 20, 10
 
-#: 주 상한 · 4주 닫힘에서 빼는 AI 제안자 — 넘긴 상담 배우기(사장님 11-19 '다른 말은 따로 모아 보여 주기' · 11-20). 바로 반영한
-#: 안이 그 층 주 자리를 다 써서, 사장님이 골라야 할 엇갈림 카드가 승인 대기에 하나도 안 보였다(운영 11-20 — 15건이 자리 기다림).
-#: 능력 질문 정리 카드(묶음 · 결정 기록 · 필요 · 옛 결정 잇기 — 설계 글 2026-11-29-brain-cq-ruler 3단계 4)도 — 하루 수는 스크립트가.
+#: 주 상한 · 4주 닫힘에서 빼는 AI 제안자 — 넘긴 상담 배우기('다른 말은 따로 모아 보여 주기'). 바로 반영한
+#: 안이 그 층 주 자리를 다 써서, 관리자가 골라야 할 엇갈림 카드가 승인 대기에 하나도 안 보인 적이 있다(운영에서 15건이 자리를 기다렸다).
+#: 능력 질문 정리 카드(묶음 · 결정 기록 · 필요 · 옛 결정 잇기 — 설계 글 brain-cq-ruler 3단계 4)도 — 하루 수는 스크립트가.
 CQ_PROPOSER = "agent:brain_cq"
 UNCAPPED_AI_PROPOSERS: tuple[str, ...] = ("agent:cs_handoff_learning", CQ_PROPOSER)
 
@@ -327,7 +327,7 @@ DOC_TYPES: tuple[str, ...] = tuple(TYPE_KINDS)
 
 #: 지식 문서 항목일 수도, brain 만의 항목일 수도 있는 유형 — 실음 칸에 ``doc_id`` 가 있을 때만 지식 문서 항목(다시 만들기 ·
 #: 옮기기 · 문서 꼴 검사 대상). 제작 조건은 링크로 제품을 묶는 brain 항목이 먼저 있었다(7.8 다음 9).
-#: 사장님 결정도(설계 글 2026-11-29-brain-cq-ruler 3단계 — 문서 id 가 있는 옛 결정만 문서에 남고, 새 결정 기록은 AI 가 읽는
+#: 관리자 결정도(설계 글 brain-cq-ruler 3단계 — 문서 id 가 있는 옛 결정만 문서에 남고, 새 결정 기록은 AI 가 읽는
 #: 지식 문서 밖이다 · 9절 질문 10).
 OPTIONAL_DOC_TYPES: frozenset[str] = frozenset({"build_rule", "owner_decision"})
 
@@ -394,7 +394,7 @@ def is_group_option(item_type: Optional[str], key: Optional[str], payload: Any =
     return item_type == "option" and (str(key or "").startswith(GROUP_KEY_HEAD) or kind == "group")
 
 
-#: 묶음 상황 키 머리(``situation/group-<이름>`` — 「상담 전체 공통」처럼 아래 상황을 ``broader`` 로 모으는 상황, 설계서 2026-12-09).
+#: 묶음 상황 키 머리(``situation/group-<이름>`` — 「상담 전체 공통」처럼 아래 상황을 ``broader`` 로 모으는 상황).
 SITUATION_GROUP_HEAD = "situation/group-"
 
 

@@ -22,7 +22,7 @@ from foms.services.cs_agent.rule_settings import KNOWN_FIELDS
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.wdcalculator.catalog import Catalog, read_catalog
 from foms.services.wdcalculator.pricing import find_product
-from models import SystemSetting
+from models import SystemSetting  # 설정 여러 줄을 한 번에 읽고 '줄이 없음'과 '빈 값'을 가려야 하는데, core 의 read_setting 은 둘 다 빈 dict 로 준다
 
 logger = logging.getLogger(__name__)
 CALC, SETTING, ERP_STAGE = "calc:", "setting:", "erp:stage/"
@@ -194,7 +194,7 @@ def ref_cards(session: Any, viewer: Viewer, chips: list[dict[str, Any]], *,
     """카드 바깥 정본 칩에 있음 · 이름 · 지금 값(볼 수 있는 사람만)을 붙인다.
 
     Args:
-        chips: :func:`foms.services.brain.card.external_chips` 결과(``ref`` · ``kind`` · ``ext_type``).
+        chips: :func:`.card.external_chips` 결과(``ref`` · ``kind`` · ``ext_type``).
         layer: 그 항목의 층 — 설정 값 요약을 그 층 승인자 팀 MANAGER 에게도 보인다(D109). 계산기 값은 층과 상관없다.
 
     Returns:

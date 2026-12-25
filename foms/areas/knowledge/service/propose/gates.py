@@ -177,6 +177,22 @@ def _date_problems(values: Mapping[str, Any]) -> list[str]:
     return problems
 
 
+def _evidence_ref_problems(values: Mapping[str, Any]) -> list[str]:
+    """근거 위치 칸 — 없거나 짧은 한 줄(항목 · 링크 공통)."""
+    if values.get("evidence_ref") is None or _line(values.get("evidence_ref"), MAX_REF):
+        return []
+    return [f"evidence_ref: {MAX_REF}자 이하 한 줄이어야 한다"]
+
+
+def _payload_size_problems(values: Mapping[str, Any]) -> list[str]:
+    """실음 칸의 꼴과 크기 — 없거나 정한 글자 수 안의 객체(항목 · 링크 공통)."""
+    payload = values.get("payload")
+    if payload is None or (isinstance(payload, dict)
+                           and len(json.dumps(payload, ensure_ascii=False)) <= MAX_PAYLOAD_CHARS):
+        return []
+    return [f"payload: {MAX_PAYLOAD_CHARS}자 이하 객체여야 한다"]
+
+
 def _body_problems(values: Mapping[str, Any]) -> list[str]:
     """이름 · 글 · 근거 위치 · 사본 목록 · 실음 칸."""
     problems = []
@@ -185,17 +201,12 @@ def _body_problems(values: Mapping[str, Any]) -> list[str]:
     text = values.get("text")
     if text is not None and (not isinstance(text, str) or len(text) > MAX_TEXT):
         problems.append(f"text: {MAX_TEXT}자 이하 글이어야 한다")
-    if values.get("evidence_ref") is not None and not _line(values.get("evidence_ref"), MAX_REF):
-        problems.append(f"evidence_ref: {MAX_REF}자 이하 한 줄이어야 한다")
+    problems += _evidence_ref_problems(values)
     copies = values.get("copies")
     if copies is not None and not (isinstance(copies, list) and len(copies) <= MAX_COPIES
                                    and all(_line(c, MAX_REF) for c in copies)):
         problems.append(f"copies: {MAX_COPIES}개 이하 한 줄 글 목록이어야 한다")
-    payload = values.get("payload")
-    if payload is not None and not (isinstance(payload, dict)
-                                    and len(json.dumps(payload, ensure_ascii=False)) <= MAX_PAYLOAD_CHARS):
-        problems.append(f"payload: {MAX_PAYLOAD_CHARS}자 이하 객체여야 한다")
-    return problems
+    return problems + _payload_size_problems(values)
 
 
 def _doc_problems(values: Mapping[str, Any], brand: str, item_type: str) -> list[str]:
@@ -258,10 +269,6 @@ def link_problems(values: Mapping[str, Any], kind: Optional[str] = None) -> list
         problems.append(f"confidence: {' / '.join(CONFIDENCES)} 가운데 하나여야 한다")
     if values.get("evidence_kind") is not None and values.get("evidence_kind") not in EVIDENCE_KINDS:
         problems.append(f"evidence_kind: {' / '.join(EVIDENCE_KINDS)} 가운데 하나여야 한다")
-    if values.get("evidence_ref") is not None and not _line(values.get("evidence_ref"), MAX_REF):
-        problems.append(f"evidence_ref: {MAX_REF}자 이하 한 줄이어야 한다")
-    payload = values.get("payload")
-    if payload is not None and not (isinstance(payload, dict)
-                                    and len(json.dumps(payload, ensure_ascii=False)) <= MAX_PAYLOAD_CHARS):
-        problems.append(f"payload: {MAX_PAYLOAD_CHARS}자 이하 객체여야 한다")
-    return problems + _link_payload_problems(payload, kind) + _date_problems(values)
+    problems += _evidence_ref_problems(values)
+    problems += _payload_size_problems(values)
+    return problems + _link_payload_problems(values.get("payload"), kind) + _date_problems(values)

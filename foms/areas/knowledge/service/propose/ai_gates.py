@@ -52,9 +52,6 @@ class JudgeUnavailable(RuntimeError):
     """판정자를 부를 수 없다(꺼짐 · 돈 상한 · 키 · 오류) — 관문 ②는 ``unavailable``."""
 
 
-_JUDGES: list[Judge] = []
-
-
 @contextlib.contextmanager
 def judge_source(judge: Judge) -> Iterator[None]:
     """판정자를 잠시 바꾼다(시험 · 도구 — 운영 길은 :func:`default_judge`)."""
@@ -62,7 +59,7 @@ def judge_source(judge: Judge) -> Iterator[None]:
     try:
         yield
     finally:
-        _JUDGES.remove(judge)
+        del _JUDGES[_JUDGES.index(judge, 1)]  # 맨 앞은 늘 있는 바탕 판정자라 끼운 것만 찾는다
 
 
 #: 근거 id 머리 → 사람 갈래(직원 · 손님). 여기 없는 머리(문서 · 결정 · 옮김 …)는 사람이 아니다.
@@ -117,26 +114,30 @@ def default_judge(session: Any, first: str, second: str) -> bool:
     return data["conflict"]
 
 
+#: 판정자 더미 — 맨 아래는 늘 운영 판정자이고, :func:`judge_source` 가 그 위에 잠시 얹는다. 맨 위 것이 지금 판정자다.
+_JUDGES: list[Judge] = [default_judge]
+
+
 def _judge() -> Judge:
     """지금 판정자."""
-    return _JUDGES[-1] if _JUDGES else default_judge
+    return _JUDGES[-1]
 
 
 def pushed_judge() -> Optional[Judge]:
     """:func:`judge_source` 로 끼운 판정자(없으면 ``None``) — 다른 판정 길(넘김 학습의 다른 말 가르기)이 시험에서 같은 합성 판정자를 쓴다."""
-    return _JUDGES[-1] if _JUDGES else None
+    return _JUDGES[-1] if len(_JUDGES) > 1 else None
 
 
 def same_brand(proposal_brand: Optional[str], hit_brand: Any) -> bool:
-    """견줄 브랜드인가 — 브랜드 제안(라홈 · 하우드)은 그 브랜드 + 공통 지식하고만 견준다(다른 브랜드 전용 규칙은 그 브랜드에서만
-    맞다 — 사장님 11-06 D176, 하우드 카드 수수료 카드가 라홈 '카드도 같은 값'에 막힘). 공통 · 모르는 브랜드 제안은 모두와 견준다."""
+    """견줄 브랜드인가 — 브랜드 제안은 그 브랜드 + 공통 지식하고만 견준다(다른 브랜드 전용 규칙은 그 브랜드에서만
+    맞다 — D176, 한 브랜드의 카드 수수료 카드가 다른 브랜드의 '카드도 같은 값'에 막힌 적이 있다). 공통 · 모르는 브랜드 제안은 모두와 견준다."""
     if not proposal_brand or proposal_brand == BRAND_COMMON:
         return True
     return hit_brand in (proposal_brand, BRAND_COMMON)
 
 
 #: 빈 설명 칸 유형 — 공정 단계 · 견적 계산기 제품 · 옵션(뜻은 이름 · 링크 · 계산기에 있고 글은 비었거나 짧다). 넘긴 상담 배우기의
-#: 놓을 자리 판정에서 견줄 후보 · 고침 · 엇갈림 카드의 대상이 되지 못한다(사장님 11-22 — 「시공」 · 「생산」 과 견준 카드).
+#: 놓을 자리 판정에서 견줄 후보 · 고침 · 엇갈림 카드의 대상이 되지 못한다(「시공」 · 「생산」 과 견준 카드가 올라온 적이 있다).
 STUB_TYPES: frozenset[str] = frozenset({"process_step", "product_line", "option"})
 
 
@@ -173,7 +174,7 @@ def related_knowledge(session: Any, *, key: str, texts: list[str], today: dateti
 #: 11-22 점검: 같은 말 묶음 61개 가운데 11개가 배운 말끼리).
 _PLACED = frozenset({CONFIRMED, EVIDENCED})
 
-#: 뜻 찾기로만 닿은 후보의 벡터 비슷함 하한(설계서 2026-11-23 2.2 — 글자가 안 겹치는 되풀이도 후보에 들게. 상담 사례 뜻 찾기와 같은 값).
+#: 뜻 찾기로만 닿은 후보의 벡터 비슷함 하한(글자가 안 겹치는 되풀이도 후보에 들게. 상담 사례 뜻 찾기와 같은 값).
 MEANING_MIN = 0.5
 
 
@@ -195,8 +196,8 @@ WORD_ROWS, WORD_QUERY_CHARS, WORD_VECTOR_POOL = 5000, 2000, 20
 
 
 def word_text(row: Any) -> str:
-    """낱말 찾기에 주는 항목 글 — 이름 · 한글 이름 · 다른 이름(숨은 이름 포함 — 찾기 전용 이름표) · 글(설계서 2026-11-26 4.1 —
-    이름표로만 맞는 항목도 후보에 들게). 겹친 이름은 한 번만, 이름표가 없는 항목은 예전과 같은 낱말(이름 + 글). 이름표가 바뀌면
+    """낱말 찾기에 주는 항목 글 — 이름 · 한글 이름 · 다른 이름(숨은 이름 포함 — 찾기 전용 이름표) · 글
+    (이름표로만 맞는 항목도 후보에 들게). 겹친 이름은 한 번만, 이름표가 없는 항목은 예전과 같은 낱말(이름 + 글). 이름표가 바뀌면
     새 판이라 낱말 기억(:func:`.word_search.item_tokens` — 키 · 판)이 다시 나눈다."""
     name = row.name or ""
     parts = [name, pref_of(name, row.payload), *aliases_of(row.payload), row.text or ""]
@@ -205,9 +206,9 @@ def word_text(row: Any) -> str:
 
 def _word_ranked(session: Any, *, key: Optional[str], texts: list[str], today: datetime.date, brand: Optional[str],
                  limit: int, vector: Optional[list[float]]) -> list[Any]:
-    """낱말(BM25 — :mod:`.word_search`) 순과 뜻(벡터) 순을 번갈아 고른 후보 줄(낱말 먼저 · 설계서 2026-11-23 5.2 — 운영 실측
+    """낱말(BM25 — :mod:`.word_search`) 순과 뜻(벡터) 순을 번갈아 고른 후보 줄(낱말 먼저 — 운영 실측
     짝이 앞 6 안에 드는 비율 50.7% → 67.5%, 작은 묶음 62.9% → 87.1%). 후보 모음은 글자 찾기 길과 같다 — 시스템 보기 범위 ·
-    유효 기간 · 반영 · 지금 판(:func:`foms.services.brain.read.effective_clauses`) + 확신 :data:`_PLACED` · 같은 브랜드 ·
+    유효 기간 · 반영 · 지금 판(:func:`foms.areas.knowledge.service.items.read.effective_clauses`) + 확신 :data:`_PLACED` · 같은 브랜드 ·
     :func:`_placeable` · 짚은 항목 뺌. 뜻 쪽은 ``vector`` 가 있을 때만, 낱말 점수가 없는 줄은 비슷함 :data:`MEANING_MIN` 이상만.
     둘 다 비면 빈 목록. 낱말 찾기를 쓸 수 없으면 :class:`.word_search.WordSearchUnavailable`."""
     query = " ".join(t for t in texts if t)[:WORD_QUERY_CHARS]
@@ -230,10 +231,10 @@ def related_items(session: Any, *, key: Optional[str], texts: list[str], today: 
                   brand: Optional[str] = None, limit: int = RELATED_LIMIT + 1,
                   vector: Optional[list[float]] = None, words: bool = False) -> list[dict[str, str]]:
     """:func:`related_knowledge` 와 같은 거름으로 고른 항목 — 짚은 항목(``key``) + 찾기 앞 ``limit`` 개, 저마다 키 · 이름 · 유형 ·
-    지금 글 전체. 빈 설명 칸 유형(:data:`STUB_TYPES`)은 뺀다(넘긴 상담 배우기의 놓을 자리 판정 — 사장님 11-22). ``vector`` 는
+    지금 글 전체. 빈 설명 칸 유형(:data:`STUB_TYPES`)은 뺀다(넘긴 상담 배우기의 놓을 자리 판정). ``vector`` 는
     그 글의 뜻 찾기 벡터(없으면 뜻 찾기 없이). ``words`` 면 한글 낱말 찾기 + 뜻 찾기 번갈아(:func:`_word_ranked` — 놓을 자리
     판정만 켠다). 낱말 찾기를 쓸 수 없거나 아무것도 못 찾으면, 또 ``words`` 를 안 주면 예전 그대로 글자 찾기(+ ``vector`` 면
-    뜻 섞기 — :func:`foms.services.brain.chat_tools.search_objects`)."""
+    뜻 섞기 — :func:`foms.areas.knowledge.service.ask.chat_tools.search_objects`)."""
     current = current_object(session, key) if key else None
     rows = [current] if _placeable(current) else []
     ranked: list[Any] = []
@@ -262,7 +263,7 @@ def related_items(session: Any, *, key: Optional[str], texts: list[str], today: 
 
 def related_key(session: Any, *, texts: list[str], today: datetime.date, brand: Optional[str] = None) -> Optional[str]:
     """그 글과 가장 가까운 승인(반영 · 확정) 항목의 키 — :func:`related_knowledge` 의 찾기와 같은 거름. 없으면 ``None``.
-    부딪침 관문에 걸린 새 지식을 엇갈림 카드로 올릴 때 '무엇과 다른가'를 정한다(넘긴 상담 배우기 — 사장님 11-19)."""
+    부딪침 관문에 걸린 새 지식을 엇갈림 카드로 올릴 때 '무엇과 다른가'를 정한다(넘긴 상담 배우기)."""
     for hit in search_objects(session, SYSTEM, " ".join(t for t in texts if t)[:500], today=today, limit=RELATED_LIMIT * 2):
         if (hit["confidence"] == CONFIRMED and hit["score"] >= MIN_RELATED_SCORE and same_brand(brand, hit.get("brand"))
                 and hit["visibility"] not in HELD_SCOPES):

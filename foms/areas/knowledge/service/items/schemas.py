@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 import re
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.knowledge.service.items.constants import EVIDENCE_IMPORT, PRICE_BASES, STATUS_ACTIVE
 from foms.areas.knowledge.service.propose.doc_bridge import DOC_PAYLOAD_KEYS
@@ -52,7 +52,7 @@ _ALIASES = Prop("payload.aliases", "비슷한 말", "list", max_items=20, max_le
 _HIDDEN = Prop("payload.hidden_labels", "숨은 비슷한 말", "list", max_items=20, max_len=60)
 _BROADER = Prop("payload.broader", "위 낱말", "text", max_len=60)
 
-#: 이름표 칸 넷. 옮긴 지식 문서 항목(가격 규칙 · 사실 · 사장님 결정)과 규격에도 둔다 — 설계서 7.8 자료 '옮긴 72개에 사람용 한글
+#: 이름표 칸 넷. 옮긴 지식 문서 항목(가격 규칙 · 사실 · 관리자 결정)과 규격에도 둔다 — 설계서 7.8 자료 '옮긴 72개에 사람용 한글
 #: 이름 · 다른 이름'(점검 '지금 3' · D130). 지식 문서로는 나가지 않는 brain 만의 칸이다(:func:`brain_payload_keys`).
 _LABELS = (_PREF, _ALIASES, _HIDDEN, _BROADER)
 
@@ -76,11 +76,11 @@ HANDLES: tuple[str, ...] = ("push", "bar", "other")
 SPEC_BASES: tuple[str, ...] = ("inner", "wall_incl", "outer")
 PRICE_STAGES: tuple[str, ...] = ("base", "extra", "discount")
 
-#: 결제 · 취소 환불 · AS 보증은 능력 질문(설계서 2026-11-12 온톨로지 부록 A — P04 · P05 · P08 · A03)이 더했다.
+#: 결제 · 취소 환불 · AS 보증은 능력 질문(온톨로지 설계서 부록 A — P04 · P05 · P08 · A03)이 더했다.
 POLICY_KINDS: tuple[str, ...] = ("general", "promotion", "install", "shipping", "payment", "refund", "as_warranty")
 
 #: 옵션 갈래 — 구성 · 부품 / 서비스(철거 · 폐기 · 전기 이설 · 운반 · 이전 설치 — schema.org ``Service``, 부록 A S10 · S11 · O12 · D02).
-#: ``group`` = 묶음(위 항목 — 계산기 옵션 묶음 하나 · 값 없음 · 설계 글 2026-11-29-brain-cq-ruler 3단계).
+#: ``group`` = 묶음(위 항목 — 계산기 옵션 묶음 하나 · 값 없음 · 설계 글 brain-cq-ruler 3단계).
 OPTION_KINDS: tuple[str, ...] = ("part", "service", "group")
 
 #: 되는 요일(공정 단계 — 부록 A S06).
@@ -94,7 +94,7 @@ ERP_STAGES: tuple[str, ...] = tuple(STAGE_LABELS)
 #: 고르기 값 → 화면 이름표(점검 F03 · F11 — **저장 값은 그대로**, 화면 글만 바꾼다). 칸 자리마다 하나이고, 같은 자리를 두 유형이
 #: 쓰면(``payload.basis`` = 규격 치수 기준 · 가격 규칙 근거 종류) 값이 겹치지 않아 한 표로 합친다(시험이 겹침을 막는다).
 #: 저장소에 있던 말을 먼저 쓴다 — 문 방식 · 손잡이 = 견적 뽑기 이름(:data:`foms.services.cs_agent.quote_brain.DOORS` ·
-#: ``HANDLES``), 견적 규칙 종류 = 계산기 제품 설정 화면 이름(``templates/wdcalculator/product_settings.html``), 내경 = 사장님
+#: ``HANDLES``), 견적 규칙 종류 = 계산기 제품 설정 화면 이름(``templates/wdcalculator/product_settings.html``), 내경 =
 #: D158, 근거 종류 = D115 낱말, ERP 단계 = 주문 단계 이름(:data:`STAGE_LABELS`). 단위(mm · 자 · 통 …)는 이미 사람 말이라 없다.
 CHOICE_LABELS: dict[str, dict[str, str]] = {
     "payload.door_kinds": {"hinged": "여닫이", "sliding": "슬라이딩", "folding": "폴딩", "none": "문 없음"},
@@ -260,31 +260,50 @@ def _bound(value: Optional[float]) -> str:
     return f"{value:,.0f}" if float(value).is_integer() else f"{value:,g}"
 
 
+def _number_problem(prop: Prop, value: Any) -> Optional[str]:
+    """수 칸의 까닭 — 수가 아님 · 범위 밖(맞으면 ``None``)."""
+    if not _number(value, prop.datatype):
+        return "정수여야 한다" if prop.datatype == "int" else "수여야 한다"
+    if (prop.low is not None and value < prop.low) or (prop.high is not None and value > prop.high):
+        return f"{_bound(prop.low)} ~ {_bound(prop.high)}{prop.unit or ''} 안이어야 한다"
+    return None
+
+
+def _text_problem(prop: Prop, value: Any) -> Optional[str]:
+    """글 칸의 까닭 — 글이 아님 · 너무 김 · 정한 꼴이 아님(맞으면 ``None``)."""
+    if not isinstance(value, str) or (prop.max_len and len(value) > prop.max_len):
+        return f"{prop.max_len or ''}자 이하 글이어야 한다"
+    if prop.pattern and not re.fullmatch(prop.pattern, value):
+        return f"꼴({prop.pattern})이 맞지 않는다"
+    return None
+
+
+def _list_fits(prop: Prop, value: Any) -> bool:
+    """목록 칸이 틀에 맞나 — 개수, 그리고 하나하나가 고를 수 있는 값이거나 짧은 글인지."""
+    if not isinstance(value, list) or (prop.max_items and len(value) > prop.max_items):
+        return False
+    if prop.choices:
+        return all(x in prop.choices for x in value)
+    return all(isinstance(x, str) and x.strip() and len(x) <= (prop.max_len or 200) for x in value)
+
+
 def _value_problem(prop: Prop, value: Any) -> Optional[str]:
     """값 하나가 틀에 맞지 않는 까닭(맞으면 ``None``). 글은 '칸 자리: 까닭' 꼴의 까닭 — 화면은 이름표 · 해요체로 바꿔 보인다
     (``static/js/brain/brain-view.js`` ``problemText``)."""
     kind = prop.datatype
     if kind in ("int", "number"):
-        if not _number(value, kind):
-            return "정수여야 한다" if kind == "int" else "수여야 한다"
-        if (prop.low is not None and value < prop.low) or (prop.high is not None and value > prop.high):
-            return f"{_bound(prop.low)} ~ {_bound(prop.high)}{prop.unit or ''} 안이어야 한다"
-    elif kind == "date" and not _is_day(value):
+        return _number_problem(prop, value)
+    if kind == "text":
+        return _text_problem(prop, value)
+    if kind == "list":
+        return None if _list_fits(prop, value) else (
+            "정한 값 목록이어야 한다" if prop.choices else f"{prop.max_items}개 이하 짧은 글 목록이어야 한다")
+    if kind == "date" and not _is_day(value):
         return "날짜(YYYY-MM-DD)여야 한다"
-    elif kind == "datetime" and not _is_moment(value):
+    if kind == "datetime" and not _is_moment(value):
         return "시각(YYYY-MM-DD HH:MM)이어야 한다"
-    elif kind == "enum" and value not in prop.choices:
+    if kind == "enum" and value not in prop.choices:
         return f"{' / '.join(prop.choices)} 가운데 하나여야 한다"
-    elif kind == "text" and (not isinstance(value, str) or (prop.max_len and len(value) > prop.max_len)):
-        return f"{prop.max_len or ''}자 이하 글이어야 한다"
-    elif kind == "text" and prop.pattern and not re.fullmatch(prop.pattern, value):
-        return f"꼴({prop.pattern})이 맞지 않는다"
-    elif kind == "list":
-        items = value if isinstance(value, list) else None
-        if items is None or (prop.max_items and len(items) > prop.max_items) or not all(
-                (x in prop.choices) if prop.choices else (isinstance(x, str) and x.strip() and len(x) <= (
-                    prop.max_len or 200)) for x in items):
-            return "정한 값 목록이어야 한다" if prop.choices else f"{prop.max_items}개 이하 짧은 글 목록이어야 한다"
     return None
 
 
@@ -302,11 +321,8 @@ def _must_fill(prop: Prop, values: Mapping[str, Any]) -> bool:
     return not (prop.import_ok and values.get("evidence_kind") == EVIDENCE_IMPORT)
 
 
-def schema_problems(values: Mapping[str, Any], item_type: Optional[str]) -> list[str]:
-    """그 유형 틀에 맞지 않는 칸 — 꼭 있어야 함 · 자료형 · 고른 값 · 범위 · 닫힌 실음 칸 · 아래 끝 ≤ 값 ≤ 위 끝."""
-    props = TYPE_SCHEMAS.get(item_type or "")
-    if not props:
-        return []
+def _prop_problems(props: Iterable[Prop], values: Mapping[str, Any]) -> list[str]:
+    """틀의 칸마다 — 비었는데 꼭 있어야 함 · 값이 틀에 맞지 않음."""
     problems = []
     for prop in props:
         value = get(values, prop.path)
@@ -317,21 +333,41 @@ def schema_problems(values: Mapping[str, Any], item_type: Optional[str]) -> list
         problem = _value_problem(prop, value)
         if problem:
             problems.append(f"{prop.path}: {prop.label} — {problem}")
+    return problems
+
+
+def _unit_missing(values: Mapping[str, Any], item_type: Optional[str]) -> bool:
+    """값 · 단위 칸이 다 있는 유형인데 값만 적고 단위를 비웠나."""
+    return bool(prop_of(item_type, "payload.unit") and prop_of(item_type, "payload.value")
+                and not _empty(get(values, "payload.value")) and _empty(get(values, "payload.unit")))
+
+
+def _outside_ends(values: Mapping[str, Any]) -> bool:
+    """값이 아래 끝 ~ 위 끝 밖인가(수가 아닌 끝은 없는 것으로 본다)."""
+    low, high, value = (get(values, "payload." + n) for n in ("low", "high", "value"))
+    if not _number(value, "number"):
+        return False
+    return (_number(low, "number") and not low <= value) or (_number(high, "number") and not value <= high)
+
+
+def schema_problems(values: Mapping[str, Any], item_type: Optional[str]) -> list[str]:
+    """그 유형 틀에 맞지 않는 칸 — 꼭 있어야 함 · 자료형 · 고른 값 · 범위 · 닫힌 실음 칸 · 아래 끝 ≤ 값 ≤ 위 끝."""
+    props = TYPE_SCHEMAS.get(item_type or "")
+    if not props:
+        return []
+    problems = _prop_problems(props, values)
     payload = values.get("payload") if isinstance(values.get("payload"), dict) else {}
     known = {p.path[len(PAYLOAD):] for p in props if p.path.startswith(PAYLOAD)} | _DOC_KEYS
     extra = sorted(str(k)[:40] for k in payload if k not in known)
     if extra:
         problems.append(f"payload: {item_type} 틀에 없는 칸 {extra}")
-    low, high, value = (get(values, "payload." + n) for n in ("low", "high", "value"))
-    if prop_of(item_type, "payload.unit") and prop_of(item_type, "payload.value") and not _empty(value) and _empty(
-            get(values, "payload.unit")):
+    if _unit_missing(values, item_type):
         problems.append("payload.unit: 값이 있으면 단위가 꼭 있어야 한다")
     for low_path, high_path in _RANGES:
         bottom, top = get(values, low_path), get(values, high_path)
         if all(_number(x, "number") for x in (bottom, top)) and bottom > top:
             problems.append(f"{low_path}: 아래 끝이 위 끝보다 크다")
-    if _number(value, "number") and any(_number(x, "number") for x in (low, high)) and not (
-            (not _number(low, "number") or low <= value) and (not _number(high, "number") or value <= high)):
+    if _outside_ends(values):
         problems.append("payload.value: 값이 아래 끝 ~ 위 끝 밖이다")
     if item_type == "policy" and get(values, "payload.policy_kind") == "promotion" and _empty(values.get("valid_to")):
         problems.append("valid_to: 판촉 정책은 유효 끝이 꼭 있어야 한다(D124)")

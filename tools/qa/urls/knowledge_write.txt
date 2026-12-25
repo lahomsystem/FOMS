@@ -1,0 +1,93 @@
+# 회사 지식 제안 · 승인 · 되돌리기 · 다시 확인 · 배운 것 저장 주소. 준비물은 fixtures/knowledge.py. 관리자와 팀장으로 부른다.
+# 앞의 저장이 뒤의 답을 바꾸므로 차례를 바꾸지 않는다. 제안 번호는 준비물이 뜰 때 로그에 적힌다.
+# 제안 만들기: 고침 · 은퇴 · 지우기 · 되돌리기
+POST /api/brain/proposals {"action":"propose_edit","key":"common/term","base_version":1,"after":{"text":"문짝이 쾅 닫히지 않게 하는 부품이다."},"reason":"뜻을 다듬음"}
+POST /api/brain/proposals {"action":"propose_edit","key":"common/brand","base_version":1,"after":{"name":"시험 새 브랜드"},"reason":"이름을 고침","direct":true}
+@cs_manager POST /api/brain/proposals {"action":"propose_edit","key":"cs/lesson","base_version":1,"after":{"text":"사진을 먼저 받으면 상담이 빨리 끝난다."},"reason":"말을 고침"}
+POST /api/brain/proposals {"action":"propose_retire","key":"common/case","base_version":1,"reason":"이제 쓰지 않음"}
+POST /api/brain/proposals {"action":"propose_delete","key":"common/draft","base_version":1,"reason":"잘못 만듦"}
+POST /api/brain/proposals {"action":"item_rollback","key":"common/door","to_version":1,"reason":"앞 글이 맞음"}
+POST /api/brain/proposals {"action":"propose_edit","key":"common/term","base_version":9,"after":{"text":"옛 판을 보고 고침"},"reason":"판이 다름"} => 409
+POST /api/brain/proposals {"action":"propose_edit","key":"common/none","base_version":1,"after":{"text":"없는 항목"},"reason":"없음"} => 404
+POST /api/brain/proposals {"action":"nothing","key":"common/term"} => 400
+POST /api/brain/proposals {} => 400
+@drawing_manager POST /api/brain/proposals {"action":"propose_edit","key":"cs/lesson","base_version":1,"after":{"text":"볼 수 없는 항목"},"reason":"막힘"} => 404
+# 결정: 확인 값이 없으면 거절, 있으면 반영
+POST /api/brain/proposals/48/apply {"base_version":9} => 409
+POST /api/brain/proposals/48/apply {"base_version":1,"view_ms":5000}
+POST /api/brain/proposals/48/apply {"base_version":1} => 409
+POST /api/brain/proposals/54/apply {"base_version":1} => 400
+POST /api/brain/proposals/53/apply {"base_version":null}
+POST /api/brain/proposals/50/apply {"base_version":1,"edits":{"text":"옆으로 밀어 여는 문짝이다. 앞이 좁은 방에 쓴다."}}
+@cs_manager POST /api/brain/proposals/49/apply {"base_version":1}
+@drawing_manager POST /api/brain/proposals/51/apply {"base_version":1} => 404
+POST /api/brain/proposals/65/apply {"base_version":1} => 409
+POST /api/brain/proposals/999/apply {"base_version":1} => 404
+POST /api/brain/proposals/52/unsure {"view_ms":3000}
+POST /api/brain/proposals/999/unsure {} => 404
+POST /api/brain/proposals/52/reject {"code":"nothing"} => 400
+POST /api/brain/proposals/52/reject {"code":"other","note":"도면팀이 다시 봄","view_ms":3000}
+POST /api/brain/proposals/52/reject {"code":"other"} => 409
+POST /api/brain/proposals/999/reject {"code":"other"} => 404
+POST /api/brain/proposals/52/reopen {}
+POST /api/brain/proposals/48/reopen {} => 409
+POST /api/brain/proposals/999/reopen {} => 404
+# 대표가 답하는 카드
+POST /api/brain/proposals/55/answer {"code":"nothing","base_version":3} => 400
+POST /api/brain/proposals/55/answer {"code":"outside_right","text":"앞으로 당겨 여는 문짝이다. 앞을 넉넉히 비운다.","base_version":3}
+POST /api/brain/proposals/56/answer {"code":"knowledge_right","base_version":2}
+POST /api/brain/proposals/57/answer {"code":"both_right","text":"옆으로 밀거나 앞으로 당겨 연다.","base_version":2}
+POST /api/brain/proposals/999/answer {"code":"knowledge_right"} => 404
+@cs_manager POST /api/brain/proposals/55/answer {"code":"knowledge_right"} => 404
+POST /api/brain/proposals/61/pick {"pick":"nothing"} => 400
+POST /api/brain/proposals/61/pick {"pick":"this","base_version":null}
+POST /api/brain/proposals/999/pick {"pick":"this"} => 404
+# 합치기와 묶음: 반영한 뒤 되돌린다
+POST /api/brain/proposals/62/merge-undo {} => 409
+POST /api/brain/proposals/62/apply {"base_version":2,"confirm":{"field":"text","value":"문짝 높이는 천장 높이에 맞추고, 천장이 기울면 조금 낮게 한다."}}
+POST /api/brain/proposals/62/merge-undo {}
+POST /api/brain/proposals/999/merge-undo {} => 409
+POST /api/brain/proposals/63/bundle-undo {} => 409
+POST /api/brain/proposals/63/apply {"base_version":null} => 400
+POST /api/brain/proposals/63/apply {"base_version":null,"confirm":{"field":"text","value":"시험 손잡이 묶음 — 견적 계산기 옵션 묶음(값은 아래 옵션 · 계산기가 정본)"}}
+POST /api/brain/proposals/63/bundle-undo {}
+POST /api/brain/proposals/999/bundle-undo {} => 409
+# 같은 물음 묶음
+POST /api/brain/proposals/group {"ids":[]} => 400
+POST /api/brain/proposals/group {"ids":[58,59,51]} => 422
+POST /api/brain/proposals/group {"ids":[58,59,60],"wrong":[60],"seen_ms":4000}
+POST /api/brain/proposals/group/undo {"group":"g-46ba53a782"}
+POST /api/brain/proposals/group/undo {"group":"nothing"} => 409
+POST /api/brain/proposals/bulk-apply {"ids":[]} => 400
+POST /api/brain/proposals/bulk-apply {"ids":[51],"view_ms":2000}
+POST /api/brain/proposals/bulk-apply {"ids":[999]} => 400
+# 다시 확인
+POST /api/brain/recheck/confirm {"key":"common/discount","version":9} => 409
+POST /api/brain/recheck/confirm {"key":"common/discount","version":1,"view_ms":2000}
+POST /api/brain/recheck/confirm {"key":"common/none","version":1} => 404
+POST /api/brain/recheck/link {"kind":"value_from","from":"common/door","to":"calc:product/7","version":1,"answer":"nothing"} => 400
+POST /api/brain/recheck/link {"kind":"value_from","from":"common/door","to":"calc:product/7","version":1,"answer":"keep","view_ms":2000}
+POST /api/brain/recheck/link {"kind":"requires","from":"common/none","to":"common/door","version":1,"answer":"close"} => 409
+# 배운 것
+POST /api/brain/learned/45/seen {}
+POST /api/brain/learned/999/seen {} => 409
+POST /api/brain/learned/45/fix {"after":{"text":"문짝 소리는 경첩 사진과 영상을 먼저 받는다."}}
+POST /api/brain/learned/45/fix {"after":{}} => 400
+POST /api/brain/learned/999/fix {"after":{"text":"없음"}} => 409
+POST /api/brain/learned/47/undo {}
+POST /api/brain/learned/47/undo {} => 409
+POST /api/brain/learned/999/undo {} => 409
+# 판 되돌리기
+POST /api/brain/releases/1/rollback {"layer":"drawing","confirm_number":9} => 400
+POST /api/brain/releases/1/rollback {"layer":"drawing","confirm_number":1}
+POST /api/brain/releases/999/rollback {"layer":"drawing","confirm_number":999} => 409
+@cs_manager POST /api/brain/releases/1/rollback {"layer":"drawing","confirm_number":1} => 403
+# 저장한 뒤의 목록
+/api/brain/inbox
+/api/brain/inbox/count
+/api/brain/learned
+/api/brain/recheck
+/api/brain/releases
+/api/brain/items/common/door
+/api/brain/quality
+/api/brain/metrics?days=30

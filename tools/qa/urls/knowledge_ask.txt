@@ -1,0 +1,53 @@
+# 물어보기와 문장으로 고치기 저장 주소. 답은 준비물의 가짜 AI 가 한다(fixtures/knowledge_fakes.py). 차례를 바꾸지 않는다.
+# 질문: 답함 · 모름 · AI 고장 · 번호 가림 · 빈 글은 거절
+POST /api/brain/chat/ask {"question":"여닫이 문짝은 앞 공간이 얼마나 필요해?"}
+POST /api/brain/chat/ask {"question":"모르는 문짝 규칙이 있어?"}
+POST /api/brain/chat/ask {"question":"고장 난 문짝은 어떻게 해?"} => 503
+POST /api/brain/chat/ask {"question":""} => 400
+POST /api/brain/chat/ask {"question":"내 번호는 010-0000-0000 이야"}
+@staff POST /api/brain/chat/ask {"question":"댐퍼가 뭐야?"}
+@old_admin POST /api/brain/chat/ask {"question":"문짝 틈은 어떻게 맞춰?"}
+@sales POST /api/brain/chat/ask {"question":"미닫이 문짝은 언제 써?"}
+# 답이 맞는지 알리기
+POST /api/brain/chat/questions/1/feedback {"feedback":"helpful"}
+POST /api/brain/chat/questions/1/feedback {"feedback":"wrong","note":"폭보다 더 비워야 함"}
+POST /api/brain/chat/questions/1/feedback {"feedback":"nothing"} => 400
+POST /api/brain/chat/questions/2/feedback {"feedback":"helpful"} => 404
+POST /api/brain/chat/questions/999/feedback {"feedback":"helpful"} => 404
+# 담당 팀에 묻기
+POST /api/brain/chat/questions/3/ask-team {}
+POST /api/brain/chat/questions/3/ask-team {}
+POST /api/brain/chat/questions/1/ask-team {} => 409
+POST /api/brain/chat/questions/999/ask-team {} => 404
+# 문장으로 고치기: 묻기 · 답하기 · 반영 · 되돌리기 · 버리기
+POST /api/brain/change-requests {"text":"도면 담당은 도면팀에서 스스로 정해"}
+POST /api/brain/change-requests {"text":""} => 400
+POST /api/brain/change-requests {"text":"010-0000-0000 으로 연락해"}
+@cs_manager POST /api/brain/change-requests {"text":"상담 답은 더 짧게 써"}
+POST /api/brain/change-requests/4/answer {"text":"여닫이 문짝입니다."}
+POST /api/brain/change-requests/4/answer {"text":""} => 409
+POST /api/brain/change-requests/1/answer {"text":"끝난 것"} => 409
+POST /api/brain/change-requests/999/answer {"text":"없는 것"} => 404
+@cs_manager POST /api/brain/change-requests/3/apply {} => 404
+POST /api/brain/change-requests/3/apply {"skip":[2]}
+POST /api/brain/change-requests/3/apply {} => 409
+POST /api/brain/change-requests/999/apply {} => 404
+POST /api/brain/change-requests/3/revert {}
+POST /api/brain/change-requests/5/revert {} => 409
+POST /api/brain/change-requests/999/revert {} => 404
+POST /api/brain/change-requests/8/discard {}
+@cs_manager POST /api/brain/change-requests/6/discard {}
+POST /api/brain/change-requests/1/discard {} => 409
+POST /api/brain/change-requests/999/discard {} => 404
+/api/brain/change-requests
+/api/brain/change-requests/3
+/api/brain/items/common/rule/assign
+# 설정: 판이 다르면 거절, 여는 단계를 줄이면 직원은 못 연다
+POST /api/brain/chat/settings {"changes":{"stage":"nothing"},"version":0} => 400
+POST /api/brain/chat/settings {"changes":{"stage":"admin"},"version":9} => 409
+POST /api/brain/chat/settings {"changes":{"stage":"admin"},"version":1}
+@cs_manager POST /api/brain/chat/settings {"changes":{"stage":"all"},"version":2} => 403
+@staff /brain/ask => 404
+@staff POST /api/brain/chat/ask {"question":"댐퍼가 뭐야?"} => 404
+/api/brain/chat/state
+/api/brain/chat/history

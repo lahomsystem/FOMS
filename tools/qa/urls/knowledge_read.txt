@@ -1,0 +1,101 @@
+# 회사 지식 읽기 주소. 준비물은 fixtures/knowledge.py. 관리자로 부른다.
+# 찾기와 표
+/api/brain/search?q=%EB%AC%B8%EC%A7%9D
+/api/brain/search?q=%EB%AC%B8%EC%A7%9D&layer=cs
+/api/brain/search?q=zzzz
+/api/brain/search
+/api/brain/table
+/api/brain/table?type=build_rule&layer=common
+/api/brain/table?brand=LAHOM&sort=name
+/api/brain/table?status=retired
+/api/brain/table?status=draft
+/api/brain/table?grade=B&confidence=confirmed
+/api/brain/table?check=stale
+/api/brain/table?check=nothing => 400
+/api/brain/table?type=nothing => 400
+/api/brain/table?sort=nothing => 400
+/api/brain/table/export.csv
+/api/brain/table/export.csv?type=product_line
+# 지식 카드
+/api/brain/items/common/door
+/api/brain/items/common/fit
+/api/brain/items/common/retired
+/api/brain/items/common/gone
+/api/brain/items/common/discount
+/api/brain/items/common/decision
+/api/brain/items/drawing/rule
+/api/brain/items/haud/hall
+/api/brain/items/option/4-1
+/api/brain/items/lahom/learned
+/api/brain/items/common/none => 404
+/api/brain/items/common/door/usage
+/api/brain/items/common/fit/usage
+/api/brain/items/common/slide/usage
+/api/brain/items/common/none/usage => 404
+# 지도 · 판 · 뇌 보기
+/api/brain/type-map
+/api/brain/releases
+/api/brain/releases?page=2
+/api/brain/releases?page=x
+/api/brain/releases/1
+/api/brain/releases/5
+/api/brain/releases/999 => 404
+/api/brain/around?key=common/door
+/api/brain/around?key=common/none => 404
+/api/brain/around => 400
+/api/brain/points
+/api/brain/quality
+# 온톨로지
+/api/brain/ontology
+/api/brain/ontology/types/build_rule
+/api/brain/ontology/types/product_line
+/api/brain/ontology/types/nothing => 404
+/api/brain/ontology/erp/erp:order
+/api/brain/ontology/erp/nothing => 404
+# 승인 대기 · 다시 볼 것 · 배운 것
+/api/brain/inbox
+/api/brain/inbox/count
+/api/brain/recheck
+/api/brain/actions
+/api/brain/metrics
+/api/brain/metrics?days=30
+/api/brain/metrics?days=x
+/api/brain/learned
+# 물어보기
+/api/brain/chat/state
+/api/brain/chat/history
+/api/brain/chat/questions/1
+/api/brain/chat/questions/3
+/api/brain/chat/questions/999 => 404
+/api/brain/chat/tools
+# 문장으로 고치기
+/api/brain/change-requests
+/api/brain/change-requests?page=2
+/api/brain/change-requests/1
+/api/brain/change-requests/2
+/api/brain/change-requests/3
+/api/brain/change-requests/4
+/api/brain/change-requests/5
+/api/brain/change-requests/6
+/api/brain/change-requests/7
+/api/brain/change-requests/8
+/api/brain/change-requests/9
+/api/brain/change-requests/999 => 404
+# 화면
+/brain
+/brain?tab=search&q=%EB%AC%B8%EC%A7%9D
+/brain?tab=table
+/brain?tab=table&type=build_rule
+/brain?tab=inbox
+/brain?tab=recheck
+/brain?tab=releases
+/brain?tab=map
+/brain?tab=onto
+/brain?tab=ask
+/brain?tab=nothing
+/brain/items/common/door
+/brain/items/common/retired
+/brain/items/common/none => 404
+/brain/ask
+/brain/requests/3
+/brain/requests/999 => 404

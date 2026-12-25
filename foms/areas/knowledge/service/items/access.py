@@ -64,10 +64,10 @@ def approval_problem(viewer: Viewer, *, op: str, layer: Optional[str],
         layer: 제안의 층(링크면 시작 항목의 층).
         types: 닿는 유형들(링크면 양 끝 유형).
         label_only: 이름표 칸만 바뀌는 고침인가(:func:`.inbox_bins.label_only_change`) — 상담팀장도 결정(D167).
-        merge: 합치기 카드인가(:data:`.constants.MERGE_ACTION`) — 이름표만 바뀌어도 늘 사장님(설계 글 2026-11-29 3절).
+        merge: 합치기 카드인가(:data:`.constants.MERGE_ACTION`) — 이름표만 바뀌어도 늘 관리자(ADMIN).
 
     Returns:
-        정한 글 하나(사람 아님 · 사장님 몫 · 층 승인자 아님) 또는 ``None``.
+        정한 글 하나(사람 아님 · 관리자 몫 · 층 승인자 아님) 또는 ``None``.
     """
     types = tuple(types)
     if not viewer.internal or viewer.user_id is None:
@@ -91,7 +91,7 @@ def approval_problem(viewer: Viewer, *, op: str, layer: Optional[str],
 def approver_layers(viewer: Viewer) -> Optional[tuple[str, ...]]:
     """질의 거르기용 — ``None`` = 모든 층(ADMIN), 아니면 이 사람이 결정하는 층들(빈 묶음 = 없음).
 
-    층 승인자 MANAGER 라도 사장님 몫 유형(:data:`OWNER_ONLY_TYPES`)과 ③ 엇갈림 · 물어볼 것 만들기(:func:`.inbox_bins.owner_decides`)는
+    층 승인자 MANAGER 라도 관리자 몫 유형(:data:`OWNER_ONLY_TYPES`)과 ③ 엇갈림 · 물어볼 것 만들기(:func:`.inbox_bins.owner_decides`)는
     따로 빼야 한다(호출자 몫).
     """
     if not viewer.internal or viewer.user_id is None:

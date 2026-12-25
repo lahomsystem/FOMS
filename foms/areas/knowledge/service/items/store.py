@@ -36,9 +36,9 @@ def is_current(model: Any) -> ColumnElement[bool]:
 
 def not_group(model: Any) -> ColumnElement[bool]:
     """묶음(위 항목 — 키 머리 ``option/group-`` 인 옵션 묶음 · ``situation/group-`` 인 상황 묶음)이 아닌 줄 조건 — 상담 AI 길 ·
-    이름 찾기 · 고를 곳에서 묶음을 뺀다(설계 글 2026-11-29-brain-cq-ruler 3단계). 상황 묶음 '상담 전체 공통'은 이름 찾기에서는
+    이름 찾기 · 고를 곳에서 묶음을 뺀다(설계 글 brain-cq-ruler 3단계). 상황 묶음 '상담 전체 공통'은 이름 찾기에서는
     빠지지만, 상담 AI 가 :mod:`foms.services.cs_agent.onto_common` 으로 따로 읽어 답마다 싣는다(설계 글
-    2026-12-09-brain-common-situation-group)."""
+    brain-common-situation-group)."""
     return and_(model.item_key.notlike(GROUP_KEY_LIKE), model.item_key.notlike(SITUATION_GROUP_LIKE))
 
 

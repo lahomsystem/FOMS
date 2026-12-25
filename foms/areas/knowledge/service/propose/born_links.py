@@ -79,21 +79,25 @@ def ai_line(direction: str, kind: str, key: str) -> str:
     return BornLine(direction, kind, key, True).ref()
 
 
+def _read_line(line: Any) -> Optional[BornLine]:
+    """근거 줄 하나 → 딸린 연결 줄(딸린 연결의 머리가 아니거나 종류 · 다른 쪽이 비었으면 ``None``)."""
+    head = next((h for h in _HEADS if line.startswith(h)), None) if isinstance(line, str) else None
+    if head is None:
+        return None
+    rest = line[len(head):]
+    ai = rest.endswith(AI_MARK)
+    kind, _sep, other = (rest[:-len(AI_MARK)] if ai else rest).partition(":")
+    return BornLine(_HEADS[head], kind, other, ai) if kind and other else None
+
+
 def parse(evidence: Any) -> list[BornLine]:
     """근거 줄 → 딸린 연결 줄 목록(꼴이 틀린 줄은 뺀다 · 같은 (방향, 종류, 다른 쪽)은 먼저 나온 한 줄만)."""
-    out: list[BornLine] = []
+    first: dict[tuple[str, str, str], BornLine] = {}
     for line in evidence or []:
-        if not isinstance(line, str):
-            continue
-        for head, direction in _HEADS.items():
-            if line.startswith(head):
-                rest = line[len(head):]
-                ai = rest.endswith(AI_MARK)
-                kind, _sep, other = (rest[:-len(AI_MARK)] if ai else rest).partition(":")
-                if kind and other and not any((o.direction, o.kind, o.other) == (direction, kind, other) for o in out):
-                    out.append(BornLine(direction, kind, other, ai))
-                break
-    return out
+        born = _read_line(line)
+        if born is not None:
+            first.setdefault((born.direction, born.kind, born.other), born)
+    return list(first.values())
 
 
 def mandatory(item_type: Optional[str], kind: str, direction: str) -> bool:

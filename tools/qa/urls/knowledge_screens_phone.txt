@@ -1,0 +1,27 @@
+# 회사 지식의 새 화면을 휴대폰에서 열고 누르는 장면. phone 크기로 돌린다. 저장하는 단추는 누르지 않는다.
+/brain
+/brain?tab=inbox
+/brain?tab=inbox >> [data-ds-phone-toggle]
+/brain?tab=inbox >> [data-ds-phone-more]
+/brain?tab=inbox >> [data-ds-phone-pc-toggle]
+/brain?tab=search&q=%EB%AC%B8%EC%A7%9D
+/brain?tab=ask
+/brain?tab=onto
+/brain?tab=onto >> [data-ds-onto-side-toggle]
+/brain?tab=agents
+/brain?tab=requests
+/brain?tab=learned
+/brain?tab=recheck
+/brain?tab=releases
+/brain/ask
+/brain/requests/1
+/brain/requests/3
+/brain/requests/4
+/brain/requests/7
+/brain/requests/8
+/brain/items/common/door
+/brain/items/common/door >> #brain-card-history-btn
+/brain/items/common/door >> #brain-card-neighbours-btn
+/brain/items/common/door >> [data-brain-propose-open=propose_edit]
+@cs_manager /brain?tab=inbox
+@cs_manager /brain/items/common/door

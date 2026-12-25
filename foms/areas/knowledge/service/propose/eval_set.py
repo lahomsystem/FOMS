@@ -9,7 +9,7 @@ from typing import Any, Iterable, Mapping, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.knowledge.service.items.constants import KEY_RE, LAYERS
-from models import SystemSetting
+from models import SystemSetting  # 새 줄에 설명을 함께 넣고 목록으로 저장된 값도 읽는데, core 의 write_setting · read_setting 은 둘 다 하지 않는다
 
 EVAL_KEY = "brain_eval_set"
 PASS_RATE = 0.8

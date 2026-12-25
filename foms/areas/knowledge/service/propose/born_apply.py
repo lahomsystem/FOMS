@@ -48,6 +48,33 @@ class Born:
         return {name: count for name, count in names.items() if count}
 
 
+def _refuse_missing_end(session: Any, line: BornLine, end: str) -> None:
+    """꼭 있어야 하는 연결의 끝이 지금 없다 — 열린 카드가 있든 없든 막는다(대상 카드가 거절돼도 외톨이가 안 남게)."""
+    if has_open_create(session, end):  # 이어질 대상이 아직 승인 전이다 — 그것부터
+        raise BrainTargetError(f"이어질 대상('{end}')을 먼저 승인해 주세요")
+    if not line.ai:  # AI 가 붙인 줄은 꼭 있어야 하는 연결로 안 친다(막히면 버린다)
+        raise BrainTargetError(f"이어질 대상('{end}')이 지금 없습니다. 먼저 만들어 승인해 주세요")
+
+
+def _settle(session: Any, made: BrainChange, *, must: bool, ai: bool, actor: Any, now: datetime.datetime, walker: Any,
+            host: Any, born: Born) -> None:
+    """넣은 연결 제안을 바로 반영하고 센다. 막히면 ``must`` 는 오류 그대로, 권한 때문이면 카드로 남기고, 그 밖은 버린다."""
+    try:
+        with session.begin_nested():
+            host.apply_change(session, made.id, actor=actor, now=now, action=BORN_CHILD, auto=walker)
+    except BrainError as exc:
+        if must:
+            raise
+        if isinstance(exc, BrainPermissionError) and not ai:
+            born.cards += 1  # 사람이 볼 열린 연결 카드로 남긴다(AI 줄은 사람이 안 본 줄이라 버린다)
+            return
+        session.delete(made)  # 같은 까닭으로 다시 못 들어갈 제안은 남기지 않는다
+        session.flush()
+        born.dropped += 1
+    else:
+        born.linked += 1
+
+
 def _put(session: Any, owner: BrainChange, line: BornLine, start: str, end: str, *, must: bool, actor: Any,
          actor_id: int, now: datetime.datetime, auto: Any, host: Any, born: Born, fresh: bool) -> None:
     """연결 하나(시작 → 끝)를 제안하고 반영한다(모듈 설명). ``must`` 인 연결이 못 들어가면 오류를 그대로 낸다.
@@ -55,11 +82,8 @@ def _put(session: Any, owner: BrainChange, line: BornLine, start: str, end: str,
     ``fresh`` 는 방금 반영한 만들기의 제 줄(그 승인이 곧 이 연결의 승인이다)이다 — 아니면(기다리던 줄 · 밤 쓸기) 앞서 있었거나 거절 ·
     되돌린 이력이 있는 연결은 되살리지 않는다. 사람 없는 길에서 카드로 남기게 될 때 열린 같은 제안이 이미 있으면 또 만들지 않는다."""
     if current_object(session, start) is None or link_target_type(session, end) is None:
-        if must and fresh:  # 꼭 있어야 하는 연결의 끝이 지금 없으면 열린 카드가 있든 없든 막는다(대상 카드가 거절돼도 외톨이가 안 남게)
-            if has_open_create(session, end):  # 이어질 대상이 아직 승인 전이다 — 그것부터
-                raise BrainTargetError(f"이어질 대상('{end}')을 먼저 승인해 주세요")
-            if not line.ai:  # AI 가 붙인 줄은 아래에서 꼭 있어야 하는 연결로 안 친다(막히면 버린다)
-                raise BrainTargetError(f"이어질 대상('{end}')이 지금 없습니다. 먼저 만들어 승인해 주세요")
+        if must and fresh:
+            _refuse_missing_end(session, line, end)
         born.waiting += 1  # 끝이 아직 없다 — 그 항목을 만들 때 :func:`.born_links.waiting` 이 넣는다
         return
     if current_link(session, line.kind, start, end) is not None:
@@ -83,26 +107,7 @@ def _put(session: Any, owner: BrainChange, line: BornLine, start: str, end: str,
             raise
         born.dropped += 1
         return
-    try:
-        with session.begin_nested():
-            host.apply_change(session, made.id, actor=actor, now=now, action=BORN_CHILD, auto=walker)
-    except BrainPermissionError:
-        if must:
-            raise
-        if ai:  # AI 줄은 사람이 안 본 줄이다 — 막히면 카드로 남기지 않고 버린다
-            session.delete(made)
-            session.flush()
-            born.dropped += 1
-        else:
-            born.cards += 1  # 사람이 볼 열린 연결 카드로 남긴다
-    except BrainError:
-        if must:
-            raise
-        session.delete(made)  # 같은 까닭으로 다시 못 들어갈 제안은 남기지 않는다
-        session.flush()
-        born.dropped += 1
-    else:
-        born.linked += 1
+    _settle(session, made, must=must, ai=ai, actor=actor, now=now, walker=walker, host=host, born=born)
 
 
 def run_born(session: Any, change: BrainChange, actor: Any, *, actor_id: int, now: datetime.datetime,
@@ -113,7 +118,7 @@ def run_born(session: Any, change: BrainChange, actor: Any, *, actor_id: int, no
     Raises:
         BrainError · 꼭 있어야 하는 연결이 못 들어갔을 때(부르는 저장점이 만들기도 되돌린다)."""
     born = Born()
-    # 옮기기 · 계획 스크립트(import) 만들기도 딸린 줄을 넣는다 — 승인 뒤 스크립트를 다시 돌리지 않게(설계서 2026-12-11 차례 2)
+    # 옮기기 · 계획 스크립트(import) 만들기도 딸린 줄을 넣는다 — 승인 뒤 스크립트를 다시 돌리지 않게
     if change.op != OP_CREATE or change.action == MERGE_ACTION or change.rollback_of_version is not None:
         return born
     if change.action in BUNDLE_ACTIONS:  # 묶음 · 결정 기록 카드는 제 연결을 :mod:`.bundle_apply` 가 넣는다 — 기다리던 줄도 훑지 않는다

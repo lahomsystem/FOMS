@@ -45,7 +45,7 @@ class BrainConflictError(BrainError):
 
 
 class BrainPermissionError(BrainError):
-    """반영할 권한이 없다(사람 아님 · 꺼진 계정 · 바깥 역할 · 사장님 몫 · 층 승인자 아님)."""
+    """반영할 권한이 없다(사람 아님 · 꺼진 계정 · 바깥 역할 · 관리자 몫 · 층 승인자 아님)."""
 
     code = "BRAIN_FORBIDDEN"
 
@@ -75,7 +75,7 @@ class BrainRetiredError(BrainTargetError):
 
     @property
     def screen_message(self) -> str:
-        """화면에 그대로 뜨는 사장님용 말."""
+        """화면에 그대로 뜨는 사람용 말."""
         if self.merged_into:
             where = f"'{self.merged_name}'" if self.merged_name else self.merged_into
             return f"이 지식은 {where} 지식에 합쳐져 지금은 쓰지 않습니다. 합친 지식을 고쳐 주세요."
@@ -107,7 +107,7 @@ class BrainOpenProposalError(BrainTargetError):
 
 
 class BrainMergeBlockedError(BrainTargetError):
-    """합치기를 막는다(설계 글 2026-11-29 4절 — 유형 · 브랜드 · 층 · 보기 범위 · 상태 · 수). ``reasons`` 는 까닭 코드만."""
+    """합치기를 막는다(유형 · 브랜드 · 층 · 보기 범위 · 상태 · 수). ``reasons`` 는 까닭 코드만."""
 
     def __init__(self, reasons: Sequence[str]) -> None:
         """막은 까닭 코드를 싣는다(키 · 글 없음)."""

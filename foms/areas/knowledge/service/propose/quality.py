@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import bisect
 import datetime
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Iterator, Optional
 
 from sqlalchemy import and_, false, func, not_, or_, select
 from sqlalchemy.orm import aliased
@@ -191,7 +191,7 @@ def item_rules(item_type: Optional[str], payload: Any = None) -> list[dict[str, 
             for kind in kinds for low, high in (cardinality(item_type, kind, payload),)]
 
 
-# ── 재는 자(설계서 2026-11-26 온톨로지 잇기 3.1 · 8절) ────────────────────────────────────────────────────────────────
+# ── 재는 자(온톨로지 잇기 설계서 3.1 · 8절) ────────────────────────────────────────────────────────────────
 #: 새 지식이 생긴 날 이어졌나를 보는 창(최근 며칠 — 오늘 포함).
 SAME_DAY_WINDOW = 30
 
@@ -260,6 +260,14 @@ def _can_link(first: str, second: str) -> bool:
     return any(link_allowed(a, kind, b) for kind in ALLOWED_LINKS for a, b in ((first, second), (second, first)))
 
 
+def _mentioning(joined: str, starts: list[int], label: str) -> Iterator[int]:
+    """이어 붙인 글에서 이름이 나온 자리마다 그 글의 번호(``starts`` 는 글마다의 시작 자리)."""
+    at = joined.find(label)
+    while at >= 0:
+        yield bisect.bisect_right(starts, at) - 1
+        at = joined.find(label, at + 1)
+
+
 def mention_pairs(rows: list[Any], tied: set[frozenset[str]]) -> dict[str, int]:
     """글이 다른 항목의 이름을 말하는데 그 둘 사이 지금 잇기가 없는 짝 수(짝은 한 번) — ``{"open", "blocked"}``.
 
@@ -278,14 +286,9 @@ def mention_pairs(rows: list[Any], tied: set[frozenset[str]]) -> dict[str, int]:
             owners.setdefault(label, set()).add(index)
     pairs: set[frozenset[str]] = set()
     for label, named in owners.items():
-        at = joined.find(label)
-        while at >= 0:
-            source = bisect.bisect_right(starts, at) - 1
-            for target in named - {source}:
-                pair = frozenset((rows[source].item_key, rows[target].item_key))
-                if pair not in tied:
-                    pairs.add(pair)
-            at = joined.find(label, at + 1)
+        for source in _mentioning(joined, starts, label):
+            pairs.update(frozenset((rows[source].item_key, rows[target].item_key)) for target in named - {source})
+    pairs -= tied
     types = {row.item_key: row.item_type for row in rows}
     open_ = sum(1 for pair in pairs if _can_link(*(types[k] for k in pair)))
     return {"open": open_, "blocked": len(pairs) - open_}

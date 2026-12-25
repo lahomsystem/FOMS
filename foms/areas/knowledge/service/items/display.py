@@ -109,14 +109,14 @@ LINK_DISPLAY: dict[str, tuple[str, str, str, str]] = {
 }
 
 #: (링크 종류, 카드 주인 유형) → (나가는 쪽 이름, 들어오는 쪽 이름) — 한 종류가 시작 유형마다 뜻이 갈릴 때만(:data:`.constants.NARROW_ENDS`).
-#: ``refines`` 는 배운 점 → 상황 · 상용구 · 말투(다듬음, :data:`LINK_DISPLAY`)와 사실 · 정책 → 규칙(자세히 풂 — 2026-11-26 5절)이
+#: ``refines`` 는 배운 점 → 상황 · 상용구 · 말투(다듬음, :data:`LINK_DISPLAY`)와 사실 · 정책 → 규칙(자세히 풂)이
 #: 갈린다. 좁힘 덕에 카드 주인 유형 하나로 어느 뜻인지 정해진다.
 _REFINES_RULE = ("자세히 푸는 규칙", "자세히 푼 지식")
 
 LINK_SIDE_BY_TYPE: dict[tuple[str, str], tuple[str, str]] = {
     ("refines", t): _REFINES_RULE for t in ("fact", "policy", "price_rule", "spec", "build_rule")}
 LAYER_LABELS: dict[str, str] = {"common": "공통 바탕", "cs": "상담", "drawing": "도면", "production": "생산"}
-BRAND_LABELS: dict[str, str] = {"LAHOM": "라홈", "HAUD": "하우드", BRAND_COMMON: "공통"}
+BRAND_LABELS: dict[str, str] = {"LAHOM": "라홈", "HAUD": "하우드", BRAND_COMMON: "공통"}  # noqa: FOMS1 — 열쇠는 저장된 브랜드 값이고, 이름은 카드에 보이는 짧은 이름이다
 STATUS_LABELS: dict[str, str] = {"draft": "초안", "active": "사용 중", "retired": "사용 중지"}
 CONFIDENCE_LABELS: dict[str, str] = {"confirmed": "확정", "evidenced": "근거 있음", "observed": "관찰"}
 GRADE_LABELS: dict[str, str] = {"A": "낮음", "B_LIGHT": "보통", "B": "높음"}
@@ -128,7 +128,7 @@ OP_LABELS: dict[str, str] = {"create": "새로 등록", "update": "수정", "ret
                              "link_add": "연결 추가", "link_remove": "연결 해제"}
 
 #: 에이전트 이름(``agent:<이름>`` — 만든 이 · 제안한 이) → 화면 이름(점검 F13 — 코드 이름을 보이지 않는다). 모르는 이름은
-#: :data:`AGENT_FALLBACK`. 이름 정본은 :data:`foms.services.brain.photo_cards.AGENT` · ``chat_reports.CHAT_AGENT`` ·
+#: :data:`AGENT_FALLBACK`. 이름 정본은 :data:`foms.areas.knowledge.service.propose.photo_cards.AGENT` · ``chat_reports.CHAT_AGENT`` ·
 #: ``foms.services.cs_agent.handoff_learning_gates.AGENT``(시험이 맞춘다).
 AGENT_LABELS: dict[str, str] = {"cs_photo": "AI(사진 재학습)", "brain_chat": "AI(물어보기 틀린 답 신고)",
                                 "cs_handoff_learning": "AI(넘긴 상담 학습)", "brain_merge": "AI(중복 지식 정리)",
@@ -182,7 +182,7 @@ TYPE_MEANING: dict[str, str] = {
 }
 APPROVAL_NOTE = "승인은 '명백한 문제가 없다'는 확인입니다."
 
-#: '승인 대기' 위에 한 번만 — 카드마다 되풀이하지 않는다(사장님 11-04 "반복되는 말이 너무 많아").
+#: '승인 대기' 위에 한 번만 — 카드마다 되풀이하지 않는다(같은 말이 되풀이되면 정작 읽을 줄이 묻힌다).
 INBOX_NOTE = "승인하면 바로 반영됩니다. 이전 내용은 변경 이력에서 다시 볼 수 있습니다. 승인하기 전에는 아무것도 바뀌지 않습니다."
 
 
@@ -190,7 +190,7 @@ def approval_meaning(op: str, item_type: str | None, bin_name: str | None = None
     """제안 카드의 주의 한 줄 — ① · ④ 묶음 줄, 아니면 유형 줄(가격 · 정책 · 상용구 · 도면 규칙), 없으면 빈 글.
 
     동작 줄(:data:`OP_MEANING`) · 승인 뜻(:data:`APPROVAL_NOTE`)은 모든 카드에 같아 '승인 대기' 위에 한 번만
-    (:data:`INBOX_NOTE` — 사장님 11-04 "반복되는 말이 너무 많아")."""
+    (:data:`INBOX_NOTE` — 같은 말을 되풀이하지 않게)."""
     kind = BIN_MEANING.get(bin_name or "") or TYPE_MEANING.get(item_type or "", "")
     parts = [kind]
     return " ".join(part for part in parts if part)

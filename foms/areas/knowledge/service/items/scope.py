@@ -25,7 +25,7 @@ class Viewer:
 
     @property
     def is_admin(self) -> bool:
-        """켜진 내부 ADMIN(사장님 포함)."""
+        """켜진 내부 ADMIN."""
         return self.internal and self.role == ROLE_ADMIN
 
 

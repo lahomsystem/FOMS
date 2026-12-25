@@ -6,7 +6,7 @@ import datetime
 import functools
 import sys
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +15,6 @@ from foms.areas.knowledge.service.inbox.inbox_bins import label_only_change
 from foms.areas.knowledge.service.items import releases
 from foms.areas.knowledge.service.items.access import approval_problem
 from foms.areas.knowledge.service.items.constants import (
-    AUTO_LINK_HELD_ENDS,
     AUTO_LINK_KINDS,
     BRANDS,
     BRAND_COMMON,
@@ -42,7 +41,6 @@ from foms.areas.knowledge.service.items.constants import (
     cardinality,
     external_type,
     is_doc_item,
-    link_allowed,
 )
 from foms.areas.knowledge.service.items.errors import (
     BrainConflictError,
@@ -50,13 +48,11 @@ from foms.areas.knowledge.service.items.errors import (
     BrainShapeError,
     BrainTargetError,
 )
-from foms.areas.knowledge.service.items.external import require_refs
 from foms.areas.knowledge.service.items.scope import can_see, viewer_of
 from foms.areas.knowledge.service.items.store import (
     LINK_FIELDS,
     OBJECT_FIELDS,
     column_values,
-    current_link,
     current_object,
     is_current,
     kst_day,
@@ -64,13 +60,12 @@ from foms.areas.knowledge.service.items.store import (
 )
 from foms.areas.knowledge.service.links import bundle_apply, merge_apply
 from foms.areas.knowledge.service.links.link_life import touching
-from foms.areas.knowledge.service.propose import born_apply, born_links
+from foms.areas.knowledge.service.propose import born_apply, born_links, link_apply
 from foms.areas.knowledge.service.propose.ai_gates import sources
 from foms.areas.knowledge.service.propose.doc_sync import sync_documents
 from foms.areas.knowledge.service.propose.gates import link_problems, object_problems
-from foms.areas.knowledge.service.propose.link_rules import check_link_rules, superseded_end
+from foms.areas.knowledge.service.propose.link_rules import superseded_end
 from foms.areas.knowledge.service.propose.proposals import IMPORT_PROPOSER, link_target_type
-from foms.areas.knowledge.service.propose.quality import check_link_limit
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog
@@ -83,7 +78,7 @@ AUTO_ACTION = "auto_learn"
 AUTO_PROPOSERS: frozenset[str] = frozenset({"agent:cs_handoff_learning"})
 AUTO_OPS: frozenset[str] = frozenset({OP_CREATE, OP_UPDATE, OP_LINK_ADD})
 
-#: 바로 반영하지 않는 유형 — 값 규칙 · 사장님 결정 · 기준 답 문구(혼자 발송 재료)는 늘 사람이 넣는다.
+#: 바로 반영하지 않는 유형 — 값 규칙 · 관리자 결정 · 기준 답 문구(혼자 발송 재료)는 늘 사람이 넣는다.
 AUTO_HELD_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "template", "conflict", "question"})
 
 #: 합치기 반영(:mod:`.merge_apply`)에 넘기는 이 모듈 — 그쪽이 여기를 불러오지 않게(늦은 import 없이 고리를 끊는다).
@@ -92,9 +87,9 @@ _SELF = sys.modules[__name__]
 
 @dataclass(frozen=True)
 class AutoLearn:
-    """배운 것 바로 반영(사장님 2026-11-19 '매번 승인 대신 … 즉시 반영, 내가 확인하고 추후 수정 · 삭제') — 사람 결정이 아니다.
+    """배운 것 바로 반영(매번 승인받는 대신 바로 넣고, 나중에 확인해 고치거나 지운다) — 사람 결정이 아니다.
 
-    ``on_behalf`` 는 그 칸을 켠 사장님(ADMIN) 번호 — 감사 줄 · 판 줄 · 지식 문서 수정 기록의 사람 칸에만 쓴다. 제안 줄의 결정한
+    ``on_behalf`` 는 그 칸을 켠 관리자(ADMIN) 번호 — 감사 줄 · 판 줄 · 지식 문서 수정 기록의 사람 칸에만 쓴다. 제안 줄의 결정한
     사람(``decided_by``)과 새 판의 사람 승인자(``human_approver_id``)는 **비운다**(사람이 아직 안 봤다 — 살펴보기 목록이 이
     표시로 고른다), 확신은 '근거 있음'(숫자 관문 허용 목록 · 부딪침 판정의 '확정' 항목에 섞이지 않는다).
 
@@ -126,10 +121,10 @@ def check_permission(actor: Any, *, op: str, layer: Optional[str], types: Iterab
     Args:
         visibilities: 닿는 줄들의 보기 범위(지금 줄 · 새 값 · 링크 양 끝) — 하나라도 볼 수 없으면 권한 없음.
         label_only: 이름표 칸만 바뀌는 고침(고쳐 넣기 뒤 값으로 — 상담팀장도 결정, D167).
-        merge: 합치기 카드(사장님만 — :func:`.access.approval_problem`).
+        merge: 합치기 카드(관리자만 — :func:`.access.approval_problem`).
 
     Raises:
-        BrainPermissionError: 사람 아님 · 꺼짐 · 바깥 역할 · 사장님 몫 · 층 승인자 아님 · 볼 수 없는 항목.
+        BrainPermissionError: 사람 아님 · 꺼짐 · 바깥 역할 · 관리자 몫 · 층 승인자 아님 · 볼 수 없는 항목.
     """
     viewer = viewer_of(actor)
     problem = approval_problem(viewer, op=op, layer=layer, types=types, label_only=label_only, merge=merge)
@@ -290,51 +285,52 @@ def _apply_object(session: Any, change: BrainChange, actor: Any, *, now: datetim
     return actor_id, version, release_no
 
 
+def _link_values(change: BrainChange, *, as_import: bool, auto: bool) -> dict[str, Any]:
+    """더할 연결의 값 칸 — 확신을 정하고 꼴을 다시 본다."""
+    values = {**dict.fromkeys(LINK_FIELDS), **_after(change)}
+    values["confidence"] = settled_confidence(None, values.get("confidence"), as_import=as_import, auto=auto)
+    problems = link_problems(values, change.link_kind)
+    if problems:
+        raise BrainShapeError(problems)
+    return values
+
+
+def _write_link(session: Any, change: BrainChange, values: dict[str, Any], *, approver_id: Optional[int],
+                release_no: int, now: datetime.datetime) -> int:
+    """연결의 새 판 줄을 넣고 판 번호를 돌려준다."""
+    top = session.execute(select(func.max(BrainLink.version)).where(
+        BrainLink.kind == change.link_kind, BrainLink.from_key == change.link_from,
+        BrainLink.to_key == change.link_to)).scalar()
+    row = BrainLink(kind=change.link_kind, from_key=change.link_from, to_key=change.link_to, version=int(top or 0) + 1,
+                    **column_values(values), recorded_at=now, created_by=change.proposed_by,
+                    human_approver_id=approver_id, change_id=change.id, release_no=release_no)
+    _insert_version(session, row, None)
+    return row.version
+
+
 def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.datetime,
                 as_import: bool, auto: Optional[AutoLearn] = None) -> tuple[int, Optional[int], int]:
-    """링크 동작 — 양 끝 · 허용 짝 · 기준 판을 다시 보고 새 판 줄(더하기) 또는 지금 줄 닫기(빼기).
+    """링크 동작 — 양 끝 · 허용 짝 · 기준 판을 다시 보고(:mod:`.link_apply`) 새 판 줄(더하기) 또는 지금 줄 닫기(빼기).
 
     빼기는 허용 짝을 다시 보지 않는다(짝 표가 바뀐 옛 링크도 끊을 수 있게 — 7.8 다음 5). 더하기는 링크 제약(:mod:`.link_rules`)
     도 다시 보고, ``supersedes`` 면 앞 항목의 유효 끝을 찍는다(:func:`_end_superseded` — 7.8 다음 2)."""
     adding = change.op == OP_LINK_ADD
-    # 잠그기 전에 — 사람 없이 잇는 종류는 정한 것만. 예외 하나: 딸린 연결의 옵션 → 묶음 ``broader``(아래서 유형도 본다 — 사장님 12-11)
+    # 잠그기 전에 — 사람 없이 잇는 종류는 정한 것만. 예외 하나: 딸린 연결의 옵션 → 묶음 ``broader``(아래서 유형도 본다)
     held_kind = auto is not None and change.link_kind not in AUTO_LINK_KINDS
     if held_kind and not born_links.auto_born_ok(change):
         raise BrainPermissionError("바로 반영은 정한 잇기 종류만 잇는다 — 그 밖 종류는 사람이 잇는다")
-    limited = adding and cardinality(source_type(session, change.link_from), change.link_kind)[1] is not None
     # 연결 개수 상한이 있는 짝은 시작 항목 줄을 잠근 뒤 센다 — 같은 때 두 반영이 같은 항목에 더하지 못하게(D105)
-    source = current_object(session, change.link_from, lock=limited)
-    to_type = link_target_type(session, change.link_to)
-    if source is None or to_type is None or (adding and not link_allowed(source.item_type, change.link_kind, to_type)):
-        raise BrainTargetError(f"허용하지 않는 링크 짝이거나 끝이 없다: {change.link_kind}")
-    if held_kind and (source.item_type, to_type) != ("option", "option"):
-        raise BrainPermissionError("바로 반영은 옵션을 묶음에 잇는 것만 정한 종류 밖에서 받는다")
-    ends = [source.visibility, _link_end_visibility(session, change.link_to)]
-    if auto is not None and any(v not in (None, SCOPE_ALL) for v in ends):
-        raise BrainPermissionError("바로 반영은 모두가 보는 지식끼리만 잇는다")
-    held_ends = AUTO_LINK_HELD_ENDS | {"price_rule"} if auto is not None and auto.lane else AUTO_LINK_HELD_ENDS  # 자동 길은 가격 규칙도 막는다(이중)
-    if auto is not None and {source.item_type, to_type} & held_ends:
-        raise BrainPermissionError("바로 반영은 사장님 결정 · 기준 답에 잇지 않는다 — 사람이 잇는다")
+    limited = adding and cardinality(source_type(session, change.link_from), change.link_kind)[1] is not None
+    source, to_type = link_apply.linked_ends(session, change, adding=adding, lock=limited, held_kind=held_kind)
+    types, ends = (source.item_type, to_type), [source.visibility, _link_end_visibility(session, change.link_to)]
+    if auto is not None:
+        link_apply.refuse_auto_ends(types, ends, lane=auto.lane)
     actor_id = auto.on_behalf if auto is not None else check_permission(
-        actor, op=change.op, layer=source.layer, types=[source.item_type, to_type], visibilities=ends)
-    if adding:  # 바깥 정본 자리가 지금도 있나 · 연결 개수 최대(7.7 · D105) · 링크 제약(7.8) — 빼기는 보지 않는다
-        require_refs(session, [change.link_to])
-        # 같은 연결의 새 판(연결 다시 보기 '그대로 두기')은 자기 자신을 세지 않는다 — '최대 1' 종류가 막히지 않게
-        if current_link(session, change.link_kind, change.link_from, change.link_to) is None:
-            check_link_limit(session, source, change.link_kind, kst_day(now))
-        check_link_rules(session, source, change.link_kind, change.link_to, to_type, kst_day(now))
-    identity = (change.link_kind, change.link_from, change.link_to)
-    link = current_link(session, *identity, lock=True)
-    if link is None:  # :func:`_locked_current` 와 같은 까닭
-        link = current_link(session, *identity, lock=True)
-    if (link.version if link is not None else None) != change.base_version:
-        raise BrainConflictError(link.version if link is not None else None)
-    values = {**dict.fromkeys(LINK_FIELDS), **_after(change)} if adding else None
-    if values is not None:
-        values["confidence"] = settled_confidence(None, values.get("confidence"), as_import=as_import,
-                                                  auto=auto is not None)
-    if values is not None and link_problems(values, change.link_kind):
-        raise BrainShapeError(link_problems(values, change.link_kind))
+        actor, op=change.op, layer=source.layer, types=types, visibilities=ends)
+    if adding:
+        link_apply.check_adding(session, change, source, to_type, kst_day(now))
+    link = link_apply.locked_link(session, change)
+    values = _link_values(change, as_import=as_import, auto=auto is not None) if adding else None
     key = f"{change.link_kind}:{change.link_from}>{change.link_to}"[:200]
     release_no = releases.attach(session, layer=source.layer, op=change.op, key=key, actor_id=actor_id, now=now,
                                  as_import=as_import)
@@ -342,18 +338,11 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
         _close(session, link, now)
     if values is None:
         return actor_id, None, release_no
-    top = session.execute(select(func.max(BrainLink.version)).where(
-        BrainLink.kind == change.link_kind, BrainLink.from_key == change.link_from,
-        BrainLink.to_key == change.link_to)).scalar()
-    row = BrainLink(kind=change.link_kind, from_key=change.link_from, to_key=change.link_to, version=int(top or 0) + 1,
-                    **column_values(values), recorded_at=now, created_by=change.proposed_by,
-                    human_approver_id=None if as_import or auto is not None else actor_id, change_id=change.id,
-                    release_no=release_no)
-    _insert_version(session, row, None)
+    approver_id = None if as_import or auto is not None else actor_id
+    version = _write_link(session, change, values, approver_id=approver_id, release_no=release_no, now=now)
     if change.link_kind == SUPERSEDES:
-        _end_superseded(session, change, source, approver_id=None if as_import or auto is not None else actor_id,
-                        release_no=release_no, now=now)
-    return actor_id, row.version, release_no
+        _end_superseded(session, change, source, approver_id=approver_id, release_no=release_no, now=now)
+    return actor_id, version, release_no
 
 
 def _end_superseded(session: Any, change: BrainChange, decision: BrainObject, *, approver_id: Optional[int],
@@ -411,6 +400,27 @@ def _flag_siblings(session: Any, change: BrainChange, now: datetime.datetime) ->
         or_(*clauses)).values(base_changed_at=now).execution_options(synchronize_session="fetch"))
 
 
+def _refuse_way(change: BrainChange, *, as_import: bool, auto: Optional[AutoLearn]) -> None:
+    """이 제안을 받지 않는 길이면 오류 — 옮기기는 옮기기 제안만, 사람 없는 길은 정한 제안한 이 · 동작만."""
+    if as_import and change.proposed_by != IMPORT_PROPOSER.name:
+        raise BrainTargetError("옮기기 반영은 옮기기 제안만 받는다")
+    if auto is None:
+        return
+    if auto.lane and (change.op != OP_LINK_ADD or change.action in OWNER_CARD_ACTIONS):
+        raise BrainPermissionError("가르기 저절로 넣기는 보통 연결 더하기만 받는다")
+    if as_import or change.op not in AUTO_OPS or (change.proposed_by not in AUTO_PROPOSERS and not auto.lane):
+        raise BrainPermissionError("바로 반영은 학습 에이전트의 새로 만들기 · 고치기 · 링크 더하기만 받는다")
+
+
+def _runner(change: BrainChange) -> Callable[..., tuple[int, Optional[int], int]]:
+    """제안을 정본 줄로 옮기는 함수 — 합치기 · 묶음 카드는 여러 줄을 한 저장점에서 함께 쓴다."""
+    if change.action == MERGE_ACTION:  # 은퇴 · 연결 옮기기 · 남길 지식 고침
+        return functools.partial(merge_apply.run_merge, host=_SELF)
+    if change.action in BUNDLE_ACTIONS:  # 새 항목 + 연결 여럿
+        return functools.partial(bundle_apply.run_bundle, host=_SELF)
+    return _apply_object if change.op in OBJECT_OPS else _apply_link
+
+
 def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[datetime.datetime] = None,
                  as_import: bool = False, detail: Optional[Mapping[str, Any]] = None,
                  action: str = "apply", auto: Optional[AutoLearn] = None) -> ApplyResult:
@@ -434,22 +444,11 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     """
     now = now or now_utc_naive()
     change = _open_change(session, change_id)
-    if as_import and change.proposed_by != IMPORT_PROPOSER.name:
-        raise BrainTargetError("옮기기 반영은 옮기기 제안만 받는다")
-    if auto is not None and auto.lane and (change.op != OP_LINK_ADD or change.action in OWNER_CARD_ACTIONS):
-        raise BrainPermissionError("가르기 저절로 넣기는 보통 연결 더하기만 받는다")
-    if auto is not None and (as_import or change.op not in AUTO_OPS
-                             or (change.proposed_by not in AUTO_PROPOSERS and not auto.lane)):
-        raise BrainPermissionError("바로 반영은 학습 에이전트의 새로 만들기 · 고치기 · 링크 더하기만 받는다")
-    run = _apply_object if change.op in OBJECT_OPS else _apply_link
-    if change.action == MERGE_ACTION:  # 합치기 카드 — 은퇴 · 연결 옮기기 · 남길 지식 고침을 아래 저장점 하나에서
-        run = functools.partial(merge_apply.run_merge, host=_SELF)
-    elif change.action in BUNDLE_ACTIONS:  # 묶음 · 결정 기록 카드 — 새 항목 + 연결 여럿을 아래 저장점 하나에서
-        run = functools.partial(bundle_apply.run_bundle, host=_SELF)
+    _refuse_way(change, as_import=as_import, auto=auto)
     closed = touching(session, change.item_key) if change.op == OP_DELETE else {}  # 지우기가 함께 닫을 연결 수(감사 줄 — 수만)
     # 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 판 줄 · 앞 줄 닫기 · 문서 새 판이 반쯤 남지 않게 — 한 저장점
     with session.begin_nested():
-        actor_id, version, release_no = run(session, change, actor, now=now, as_import=as_import, auto=auto)
+        actor_id, version, release_no = _runner(change)(session, change, actor, now=now, as_import=as_import, auto=auto)
         # 딸린 연결(:mod:`.born_apply`) — 만들기 바로 뒤 같은 저장점에서. 꼭 있어야 하는 연결이 못 들어가면 만들기도 되돌아간다
         born = born_apply.run_born(session, change, actor, actor_id=actor_id, now=now, as_import=as_import, auto=auto,
                                    host=_SELF).detail() if change.op == OP_CREATE else {}
@@ -458,10 +457,10 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     change.result_version, change.release_no = version, release_no
     change.decided_action = "import" if as_import else AUTO_ACTION if auto is not None else action
     _flag_siblings(session, change, now)
+    extra = {**({"docs": docs} if docs else {}), **({"lane": 1} if auto is not None and auto.lane else {})}
     _audit(session, actor_id, change, "APPLY", {"version": version, "release": release_no,
-                                                "action": change.decided_action, **({"docs": docs} if docs else {}),
-                                                **({"lane": 1} if auto is not None and auto.lane else {}),
-                                                **closed, **born, **dict(detail or {})}, now)
+                                                "action": change.decided_action, **extra, **closed, **born,
+                                                **dict(detail or {})}, now)
     session.flush()
     return ApplyResult(change.id, change.op, change.item_key, version, release_no)
 

@@ -180,7 +180,7 @@ def _rejected_before(session: Any, columns: Mapping[str, Any]) -> None:
 def _insert(session: Any, *, now: Optional[datetime.datetime], allow_rejected: bool = False,
             **columns: Any) -> BrainChange:
     """열린 제안 한 줄을 넣는다(flush 만). 같은 제안이 이미 거절됐으면 :class:`BrainRejectedError` — 되돌리기 제안
-    (``rollback_of_version`` 있음 — 옛 값을 다시 넣는 일)과 합치기 카드의 자식 제안(``allow_rejected`` — 사장님이 그 카드에서
+    (``rollback_of_version`` 있음 — 옛 값을 다시 넣는 일)과 합치기 카드의 자식 제안(``allow_rejected`` — 관리자가 그 카드에서
     방금 정했다, :mod:`.merge_apply`)은 앞 거절에 막히지 않는다."""
     if columns.get("rollback_of_version") is None and not allow_rejected:
         _rejected_before(session, columns)
@@ -211,7 +211,7 @@ def propose_create(session: Any, *, key: str, brand: str, layer: str, item_type:
     ``skip_gates`` 는 막지 않을 에이전트 관문 이름(:func:`_ai_gates` — 부르는 쪽이 같은 판정을 이미 더 넓게 했을 때).
     ``links`` 는 딸린 연결 (방향 ``in`` · ``out``, 종류, 다른 쪽 키) 목록 — 걸러(:func:`.born_links.vet_split`) 근거 줄
     ``link:`` · ``link_to:`` 로 싣고 반영 때 같이 넣는다(:mod:`.born_apply`). 버린 줄 수는 ``born_dropped`` 에 남긴다.
-    **사람 없이 넣어도 되는 종류만 싣는다**(:func:`.born_links.carriable` — 설계서 8절 3, 숨은 줄이라 사장님이 카드에서 못 본다) — 짝은 맞지만
+    **사람 없이 넣어도 되는 종류만 싣는다**(:func:`.born_links.carriable` — 숨은 줄이라 승인하는 사람이 카드에서 못 본다) — 짝은 맞지만
     싣지 못한 줄은 ``born_held`` (방향, 종류, 다른 쪽 키) 목록으로 돌려줘 부르는 쪽이 따로 연결 카드 · 미룸 길로 내게 한다."""
     evidence = list(evidence)
     full = {**dict.fromkeys(OBJECT_FIELDS), **values}

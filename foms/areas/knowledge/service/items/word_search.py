@@ -4,25 +4,27 @@ from __future__ import annotations
 
 import gc
 import logging
-import threading
-from collections import OrderedDict
+import math
 from typing import Any, Mapping, Optional, Sequence
+
+from foms.core.memo import TimedMemo
+from foms.core.threads import Lock
 
 logger = logging.getLogger(__name__)
 __all__ = ["CACHE_SIZE", "WordSearchUnavailable", "available", "interleave", "item_tokens", "rank", "release", "tokens"]
 
-#: 남기는 형태소 꼴 — 체언(``N…``) · 용언(``V…``)은 앞 글자로, 어근 · 영문 · 숫자는 그대로(11-23 견주기와 같은 규칙).
+#: 남기는 형태소 꼴 — 체언(``N…``) · 용언(``V…``)은 앞 글자로, 어근 · 영문 · 숫자는 그대로(견주기 시험과 같은 규칙).
 KEEP_HEADS, KEEP_TAGS = ("N", "V"), frozenset({"XR", "SL", "SN"})
 
-#: 부사로도 읽히는 치수 이름씨 — '깊이 줄임' · '높이 낮춤' 처럼 뒤에 낱말이 바로 붙으면 나누개가 부사(``MAG``)로 읽어 버렸다(설계서
-#: 2026-11-26 4.1). 이 꼴만은 부사로 읽혀도 남긴다 — 다른 부사 · 다른 낱말의 나눔은 그대로다(전 · 후 견주기 시험).
+#: 부사로도 읽히는 치수 이름씨 — '깊이 줄임' · '높이 낮춤' 처럼 뒤에 낱말이 바로 붙으면 나누개가 부사(``MAG``)로 읽어 버렸다.
+#: 이 꼴만은 부사로 읽혀도 남긴다 — 다른 부사 · 다른 낱말의 나눔은 그대로다(전 · 후 견주기 시험).
 NOUN_ADVERBS: frozenset[str] = frozenset({"깊이", "높이"})
 ADVERB_TAG = "MAG"
 
 #: 낱말 기억 상한(항목 판 수) — 지식 항목이 수백 개라 한 밤의 항목이 모두 든다.
 CACHE_SIZE = 4096
 
-#: 형태소 나누개 읽는 값 — 다중 낱말 사전 · 오타 사전을 읽지 않는다. 11-23 견주기(같은 말 묶음 짝 452개)에서 점수가 같았고
+#: 형태소 나누개 읽는 값 — 다중 낱말 사전 · 오타 사전을 읽지 않는다. 견주어 보니(같은 말 묶음 짝 452개) 점수가 같았고
 #: (낱말만 69.2% · 번갈아 67.5%) 메모리가 약 580 MB → 약 300 MB 로 준다.
 MODEL_OPTIONS: dict[str, Any] = {"load_multi_dict": False, "load_typo_dict": False}
 
@@ -38,9 +40,10 @@ class WordSearchUnavailable(RuntimeError):
         self.code = code
 
 
-_LOCK = threading.Lock()
+_LOCK = Lock()
 _STATE: dict[str, Any] = {"kiwi": None, "failed": None}
-_CACHE: "OrderedDict[tuple[str, int], tuple[str, ...]]" = OrderedDict()
+#: 항목 한 판의 낱말 — 열쇠는 (항목 키, 판). 판이 바뀌면 열쇠도 바뀌니 시간으로는 잊지 않고, 오래 안 쓴 것부터 잊는다.
+_CACHE: TimedMemo[tuple[str, ...]] = TimedMemo(math.inf, CACHE_SIZE)
 
 
 def _kiwi() -> Any:
@@ -51,7 +54,7 @@ def _kiwi() -> Any:
         if _STATE["failed"]:
             raise WordSearchUnavailable(_STATE["failed"])
         try:
-            from kiwipiepy import Kiwi
+            from kiwipiepy import Kiwi  # noqa: PLC0415 — 이 꾸러미가 없는 서버에서도 앱이 켜져야 한다
         except ImportError:
             _STATE["failed"] = "missing_package"
             logger.warning("[회사 지식 낱말 찾기] 쓸 수 없어 예전 찾기로 code=%s", _STATE["failed"])
@@ -59,7 +62,7 @@ def _kiwi() -> Any:
         try:
             kiwi = Kiwi(**MODEL_OPTIONS)
             kiwi.tokenize("")  # 모델은 처음 나눌 때 읽힌다 — 여기서 읽어 실패를 한 곳에서 본다
-        except Exception as exc:  # 모델 파일 · 메모리 — 꾸러미 안 오류 모두(코드만 적는다)
+        except Exception as exc:  # noqa: BLE001 — 모델 파일 · 메모리 등 꾸러미 안 오류는 종류가 정해져 있지 않다(코드만 적는다)
             _STATE["failed"] = "model_load"
             logger.warning("[회사 지식 낱말 찾기] 쓸 수 없어 예전 찾기로 code=%s kind=%s", _STATE["failed"],
                            type(exc).__name__)
@@ -89,7 +92,7 @@ def tokens(text: Optional[str]) -> list[str]:
             parts = kiwi.tokenize(body)
         return [str(t.form).lower() for t in parts if t.tag.startswith(KEEP_HEADS) or t.tag in KEEP_TAGS
                 or (t.tag == ADVERB_TAG and t.form in NOUN_ADVERBS)]
-    except Exception as exc:  # 꾸러미 안 오류(코드만 적는다)
+    except Exception as exc:  # noqa: BLE001 — 꾸러미 안 오류는 종류가 정해져 있지 않다(코드만 적는다)
         logger.warning("[회사 지식 낱말 찾기] 낱말 나누기 실패 code=tokenize kind=%s", type(exc).__name__)
         raise WordSearchUnavailable("tokenize") from None
 
@@ -99,17 +102,7 @@ def item_tokens(key: str, version: Optional[int], text: Optional[str]) -> tuple[
     if version is None:
         return tuple(tokens(text))
     slot = (key, int(version))
-    with _LOCK:
-        if slot in _CACHE:
-            _CACHE.move_to_end(slot)
-            return _CACHE[slot]
-    found = tuple(tokens(text))
-    with _LOCK:
-        _CACHE[slot] = found
-        _CACHE.move_to_end(slot)
-        while len(_CACHE) > CACHE_SIZE:
-            _CACHE.popitem(last=False)
-    return found
+    return _CACHE.get_or_compute(slot, lambda: tuple(tokens(text)))
 
 
 def rank(query: str, docs: Sequence[tuple[str, str]], *, limit: int,
@@ -128,7 +121,7 @@ def rank(query: str, docs: Sequence[tuple[str, str]], *, limit: int,
     if not keys or not asked or limit <= 0 or not any(corpus):
         return []
     try:
-        import bm25s
+        import bm25s  # noqa: PLC0415 — 이 꾸러미가 없는 서버에서도 앱이 켜져야 한다
     except ImportError:
         logger.warning("[회사 지식 낱말 찾기] 쓸 수 없어 예전 찾기로 code=missing_package")
         raise WordSearchUnavailable("missing_package") from None
@@ -137,7 +130,7 @@ def rank(query: str, docs: Sequence[tuple[str, str]], *, limit: int,
         index.index(corpus, show_progress=False)
         found, scores = index.retrieve([asked], k=min(int(limit), len(keys)), show_progress=False,
                                        backend_selection="numpy")
-    except Exception as exc:  # 꾸러미 안 오류(코드만 적는다)
+    except Exception as exc:  # noqa: BLE001 — 꾸러미 안 오류는 종류가 정해져 있지 않다(코드만 적는다)
         logger.warning("[회사 지식 낱말 찾기] 줄 세우기 실패 code=rank kind=%s", type(exc).__name__)
         raise WordSearchUnavailable("rank") from None
     return [keys[int(i)] for i, score in zip(found[0].tolist(), scores[0].tolist()) if score > 0]
@@ -165,4 +158,4 @@ def _reset_for_tests() -> None:
     """기억 · 실패 기록을 비운다(시험만)."""
     with _LOCK:
         _STATE["failed"] = None
-        _CACHE.clear()
+    _CACHE.forget_company()

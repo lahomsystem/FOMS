@@ -16,7 +16,7 @@ LABEL_TYPES: tuple[str, ...] = (
     "term", "product_line", "option", "policy", "process_step", "spec", "price_rule", "fact", "owner_decision", "template",
 )
 
-#: 이름표 실음 칸(지식 문서 유형인 정책도 이 칸은 둘 수 있다 — :func:`foms.services.brain.gates.object_problems`).
+#: 이름표 실음 칸(지식 문서 유형인 정책도 이 칸은 둘 수 있다 — :func:`foms.areas.knowledge.service.propose.gates.object_problems`).
 LABEL_PAYLOAD_KEYS = frozenset({"pref_label", "aliases", "hidden_labels", "broader"})
 MIN_LABEL = 2
 MAX_LABEL_ROWS = 5000
