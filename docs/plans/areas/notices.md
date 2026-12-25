@@ -63,10 +63,10 @@
 | tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
 | tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
 | tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
-| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/type_catalog.py | foms/areas/notify/service/push_send.py (send_push_for_notification) |  |
-| push_sender.enqueue_push_for_notification | foms/services/notifications/push_sender.py:834 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_queue.py (enqueue_push_for_notification) |  |
-| push_sender.send_test_push | foms/services/notifications/push_sender.py:942 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_send.py (send_test_push) |  |
-| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_status.py (subscription_status_rows) |  |
+| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/type_catalog.py | foms/areas/notify/service/push_send.py (send_push_for_notification) | 시험 tests/domains/test_notify_push_same.py |
+| push_sender.enqueue_push_for_notification | foms/services/notifications/push_sender.py:834 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_queue.py (enqueue_push_for_notification) | 시험 tests/domains/test_notify_push_same.py |
+| push_sender.send_test_push | foms/services/notifications/push_sender.py:942 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_send.py (send_test_push) | 시험 tests/domains/test_notify_push_same.py |
+| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_status.py (subscription_status_rows) | 시험 tests/domains/test_notify_push_same.py |
 | evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
 | evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
 
@@ -407,7 +407,7 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| notices-draft.js a[href] | static/js/admin/notices-draft.js:67 |  | frontend/notice_board/admin/draft.ts |  |
+| notices-draft.js a[href] | static/js/admin/notices-draft.js:67 |  | frontend/notice_board/admin/draft.ts | 시험 tests/frontend/notice_board/admin_form.test.ts (목록으로 돌아가는 링크) |
 | notices-form.js [data-audience-chip] | static/js/admin/notices-form.js:274 |  | frontend/notice_board/admin/audience.ts, frontend/notice_board/admin/form.ts | 화면 notice_board_screens |
 | notices-images.js [data-image-action] | static/js/admin/notices-images.js:188 |  | frontend/notice_board/admin/images.ts | 화면 notice_board_screens |
 | notices-list.js [data-notice-delete] | static/js/admin/notices-list.js:180 |  | frontend/notice_board/admin/list.ts | 화면 notice_board_screens |
@@ -434,7 +434,7 @@
 | mobile-push.js [data-foms-push-guide-toggle] | static/js/foms/mobile-push.js:623 |  | frontend/alerts/push_main.ts |  |
 | mobile-push.js [data-foms-notif-open] | static/js/foms/mobile-push.js:635 |  | frontend/alerts/panel.ts, frontend/alerts/panel_main.ts, frontend/alerts/push_main.ts | 누르기 notice_board_listing-pc, 누르기 notice_board_popup-gone-pc |
 | dashboard-notifications.js #notification-list .notification-item[data-notification-id] | static/js/orders/dashboard-notifications.js:56 |  | frontend/alerts/pc_bell.ts (notification-item) |  |
-| erp-alimtalk-send.js .erp-alimtalk-send-btn:not([data-tmf-alimtalk-send]) | static/js/orders/erp-alimtalk-send.js:326 |  | frontend/alimtalk/send.ts |  |
+| erp-alimtalk-send.js .erp-alimtalk-send-btn:not([data-tmf-alimtalk-send]) | static/js/orders/erp-alimtalk-send.js:326 |  | frontend/alimtalk/send.ts | 시험 tests/frontend/alimtalk/send.test.ts |
 | erp-alimtalk-send.js #erp-alimtalk-confirm-btn | static/js/orders/erp-alimtalk-send.js:335 |  | frontend/alimtalk/send.ts (erp-alimtalk-confirm-btn) | 누르기 alimtalk_failures, 누르기 alimtalk_look-pc |
 | erp-alimtalk-send.js #erp-alimtalk-picker-btn | static/js/orders/erp-alimtalk-send.js:410 |  | frontend/alimtalk/picker.ts (erp-alimtalk-picker-btn) | 누르기 alimtalk_failures, 누르기 alimtalk_look-pc |
 | erp-alimtalk-trace.js [data-erp-alimtalk-trace-open] | static/js/orders/erp-alimtalk-trace.js:564 |  | frontend/alimtalk/trace_history.ts | 누르기 alimtalk_failures, 누르기 alimtalk_look-pc |
@@ -464,21 +464,21 @@
 | mobile-push.js data-foms-push-guide | static/js/foms/mobile-push.js:285 |  | frontend/alerts/push_steps.ts |  |
 | mobile-push.js data-foms-push-guide-toggle | static/js/foms/mobile-push.js:321 |  | frontend/alerts/push_steps.ts |  |
 | mobile-push.js data-foms-push-test | static/js/foms/mobile-push.js:346 |  | frontend/alerts/push_steps.ts |  |
-| erp-alimtalk-send.js data-erp-alimtalk-replay | static/js/orders/erp-alimtalk-send.js:385 |  | frontend/alimtalk/picker.ts |  |
+| erp-alimtalk-send.js data-erp-alimtalk-replay | static/js/orders/erp-alimtalk-send.js:385 |  | frontend/alimtalk/picker.ts | 시험 tests/frontend/alimtalk/send.test.ts (고르면 그 단추를 다시 누른다) |
 | erp-alimtalk-trace.js data-erp-alimtalk-trace-open | static/js/orders/erp-alimtalk-trace.js:225, static/js/orders/erp-alimtalk-trace.js:284 |  | frontend/alimtalk/trace_chip.ts, templates/alimtalk/picker_modal.html | 화면 alimtalk_screens, 누르기 alimtalk_failures |
 | erp-alimtalk-trace.js data-foms-no-autodismiss | static/js/orders/erp-alimtalk-trace.js:228, static/js/orders/erp-alimtalk-trace.js:288 |  | frontend/alimtalk/trace_chip.ts | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
-| erp-alimtalk-trace.js data-erp-share-trace | static/js/orders/erp-alimtalk-trace.js:289 |  | frontend/alimtalk/trace_chip.ts |  |
+| erp-alimtalk-trace.js data-erp-share-trace | static/js/orders/erp-alimtalk-trace.js:289 |  | frontend/alimtalk/trace_chip.ts | 시험 tests/frontend/alimtalk/trace.test.ts |
 
 ## 화면 요소 (89)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | notices-form.js <button> data-audience-chip | static/js/admin/notices-form.js:82 |  | templates/notice_board/admin_form.html, frontend/notice_board/admin/audience.ts | 화면 notice_board_screens |
-| notices-form.js <input> class= | static/js/admin/notices-form.js:277 |  | frontend/notice_board/admin/audience.ts, frontend/notice_board/admin/preview.ts, frontend/notice_board/admin/form.ts |  |
+| notices-form.js <input> class= | static/js/admin/notices-form.js:277 |  | frontend/notice_board/admin/audience.ts, frontend/notice_board/admin/preview.ts, frontend/notice_board/admin/form.ts | 시험 tests/frontend/notice_board/admin_form.test.ts |
 | notices-images.js <button> data-image-action | static/js/admin/notices-images.js:58 |  | frontend/notice_board/admin/images.ts | 화면 notice_board_screens |
 | notices-images.js <div> data-foms-notice-images | static/js/admin/notices-images.js:82 |  | frontend/notice_board/admin/images.ts | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
 | notices-images.js <button> data-foms-notice-thumb 사진 | static/js/admin/notices-images.js:84 |  | frontend/notice_board/admin/images.ts | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
-| notices-list.js <a> data-notice-id | static/js/admin/notices-list.js:98 |  | frontend/notice_board/admin/row.ts |  |
+| notices-list.js <a> data-notice-id | static/js/admin/notices-list.js:98 |  | frontend/notice_board/admin/row.ts | 시험 tests/frontend/notice_board/admin.test.ts |
 | notices-list.js <button> data-notice-delete 지우기 | static/js/admin/notices-list.js:133 |  | frontend/notice_board/admin/row.ts | 화면 notice_board_screens |
 | foms-notice-gallery.js <button> class=foms-notice-thumb | static/js/foms/foms-notice-gallery.js:67 |  | frontend/notice_board/gallery.ts | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
 | foms-notice-gallery.js <button> class=foms-notice-gallery__close | static/js/foms/foms-notice-gallery.js:103 |  | frontend/notice_board/gallery.ts | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
@@ -499,17 +499,17 @@
 | mobile-push.js <button> data-foms-push-guide-toggle | static/js/foms/mobile-push.js:318 |  | frontend/alerts/push_steps.ts |  |
 | mobile-push.js <button> data-foms-push-test | static/js/foms/mobile-push.js:343 |  | frontend/alerts/push_steps.ts |  |
 | dashboard-notifications.js <div> data-notification-id= + n.id + ' + ' | static/js/orders/dashboard-notifications.js:45 |  | frontend/alerts/pc_bell.ts |  |
-| erp-alimtalk-trace.js <span> data-erp-alimtalk-trace-open=1 | static/js/orders/erp-alimtalk-trace.js:205 |  | frontend/alimtalk/trace_chip.ts, templates/alimtalk/picker_modal.html |  |
+| erp-alimtalk-trace.js <span> data-erp-alimtalk-trace-open=1 | static/js/orders/erp-alimtalk-trace.js:205 |  | frontend/alimtalk/trace_chip.ts, templates/alimtalk/picker_modal.html | 시험 tests/frontend/alimtalk/trace.test.ts |
 | erp-same-customer-notice.js <a> class=alert-link text-nowrap | static/js/orders/erp-same-customer-notice.js:102 |  | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
-| alimtalk_failures.html <form> action={{ url_for('admin.alimtalk_failures') }} | templates/admin/alimtalk_failures.html:20 |  | templates/alimtalk/failures.html |  |
+| alimtalk_failures.html <form> action={{ url_for('admin.alimtalk_failures') }} | templates/admin/alimtalk_failures.html:20 |  | templates/alimtalk/failures.html | 주소 alimtalk_read · 화면 alimtalk_screens |
 | alimtalk_failures.html <input> id=days | templates/admin/alimtalk_failures.html:23 | type=number | templates/alimtalk/failures.html | 화면 alimtalk_screens, 누르기 alimtalk_failures |
 | alimtalk_failures.html <select> id=kind | templates/admin/alimtalk_failures.html:28 |  | templates/alimtalk/failures.html | 화면 alimtalk_screens, 누르기 alimtalk_failures |
 | alimtalk_failures.html <button> class=btn btn-primary 조회 | templates/admin/alimtalk_failures.html:35 | type=submit | templates/alimtalk/failures.html | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
-| alimtalk_failures.html <a> href={{ url_for('admin.alimtalk_failures') }} 초기화 | templates/admin/alimtalk_failures.html:36 |  | templates/alimtalk/failures.html |  |
-| alimtalk_failures.html <a> href={{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }} {{ row.customer_name }} (#{{ row.order_i | templates/admin/alimtalk_failures.html:70 |  | templates/alimtalk/failures.html |  |
-| alimtalk_failures.html <a> href={{ url_for('admin.alimtalk_failures', page=page-1, days=days, kind=kind) }} 이전 | templates/admin/alimtalk_failures.html:100 |  | templates/alimtalk/failures.html |  |
-| alimtalk_failures.html <a> href={{ url_for('admin.alimtalk_failures', page=page+1, days=days, kind=kind) }} 다음 | templates/admin/alimtalk_failures.html:106 |  | templates/alimtalk/failures.html |  |
-| form.html <a> href={{ url_for('notices_admin.notices_list') }} | templates/admin/notices/form.html:17 |  | templates/notice_board/admin_form.html |  |
+| alimtalk_failures.html <a> href={{ url_for('admin.alimtalk_failures') }} 초기화 | templates/admin/alimtalk_failures.html:36 |  | templates/alimtalk/failures.html | 주소 alimtalk_read · 화면 alimtalk_screens |
+| alimtalk_failures.html <a> href={{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }} {{ row.customer_name }} (#{{ row.order_i | templates/admin/alimtalk_failures.html:70 |  | templates/alimtalk/failures.html | 주소 alimtalk_read · 화면 alimtalk_screens |
+| alimtalk_failures.html <a> href={{ url_for('admin.alimtalk_failures', page=page-1, days=days, kind=kind) }} 이전 | templates/admin/alimtalk_failures.html:100 |  | templates/alimtalk/failures.html | 주소 alimtalk_read · 화면 alimtalk_screens |
+| alimtalk_failures.html <a> href={{ url_for('admin.alimtalk_failures', page=page+1, days=days, kind=kind) }} 다음 | templates/admin/alimtalk_failures.html:106 |  | templates/alimtalk/failures.html | 주소 alimtalk_read · 화면 alimtalk_screens |
+| form.html <a> href={{ url_for('notices_admin.notices_list') }} | templates/admin/notices/form.html:17 |  | templates/notice_board/admin_form.html | 주소 notice_board_read · 화면 notice_board_screens |
 | form.html <form> data-notice-form-el | templates/admin/notices/form.html:25 |  | templates/notice_board/admin_form.html | 화면 notice_board_screens |
 | form.html <input> id=notice-title | templates/admin/notices/form.html:29 | type=text | templates/notice_board/admin_form.html | 화면 notice_board_screens |
 | form.html <textarea> id=notice-body | templates/admin/notices/form.html:32 |  | templates/notice_board/admin_form.html | 화면 notice_board_screens |
@@ -520,13 +520,13 @@
 | form.html <input> id=notice-starts | templates/admin/notices/form.html:93 | type=datetime-local | templates/notice_board/admin_form.html | 화면 notice_board_screens |
 | form.html <input> id=notice-ends | templates/admin/notices/form.html:98 | type=datetime-local | templates/notice_board/admin_form.html | 화면 notice_board_screens |
 | form.html <input> id=notice-pinned | templates/admin/notices/form.html:103 | type=checkbox | templates/notice_board/admin_form.html | 화면 notice_board_screens |
-| form.html <a> href={{ url_for('notices_admin.notices_list') }} 취소 | templates/admin/notices/form.html:109 |  | templates/notice_board/admin_form.html |  |
+| form.html <a> href={{ url_for('notices_admin.notices_list') }} 취소 | templates/admin/notices/form.html:109 |  | templates/notice_board/admin_form.html | 주소 notice_board_read · 화면 notice_board_screens |
 | form.html <button> data-notice-submit 고친 내용 저장공지 올리기 | templates/admin/notices/form.html:110 | type=submit | templates/notice_board/admin_form.html | 화면 notice_board_screens |
-| list.html <a> href={{ url_for('admin.admin_notifications') }} 공지/알림 발송 | templates/admin/notices/list.html:16 |  | templates/notice_board/admin_list.html |  |
+| list.html <a> href={{ url_for('admin.admin_notifications') }} 공지/알림 발송 | templates/admin/notices/list.html:16 |  | templates/notice_board/admin_list.html | 주소 notice_board_read · 화면 notice_board_screens |
 | list.html <a> data-notice-new | templates/admin/notices/list.html:18 |  | templates/notice_board/admin_list.html | 화면 notice_board_screens |
-| status.html <a> href={{ url_for('notices_admin.notices_list') }} | templates/admin/notices/status.html:16 |  | templates/notice_board/admin_status.html |  |
+| status.html <a> href={{ url_for('notices_admin.notices_list') }} | templates/admin/notices/status.html:16 |  | templates/notice_board/admin_status.html | 주소 notice_board_read · 화면 notice_board_screens |
 | status.html <button> data-status-refresh | templates/admin/notices/status.html:22 | type=button | templates/notice_board/admin_status.html | 화면 notice_board_screens |
-| status.html <a> href={{ url_for('notices_admin.notice_edit', notice_id=notice_id) }} 고치기 | templates/admin/notices/status.html:23 |  | templates/notice_board/admin_status.html |  |
+| status.html <a> href={{ url_for('notices_admin.notice_edit', notice_id=notice_id) }} 고치기 | templates/admin/notices/status.html:23 |  | templates/notice_board/admin_status.html | 주소 notice_board_read · 화면 notice_board_screens |
 | status.html <button> data-status-tab=staff 본사 | templates/admin/notices/status.html:40 | type=button | templates/notice_board/admin_status.html | 화면 notice_board_screens |
 | status.html <button> data-status-tab=partner 협력사 | templates/admin/notices/status.html:42 | type=button | templates/notice_board/admin_status.html | 화면 notice_board_screens |
 | status.html <input> id=notice-only-pending | templates/admin/notices/status.html:46 | type=checkbox | templates/notice_board/admin_status.html | 화면 notice_board_screens |
@@ -541,7 +541,7 @@
 | notifications_send.html <input> id=noti-urgent | templates/admin/notifications_send.html:69 | type=checkbox | templates/alerts/send.html |  |
 | notifications_send.html <button> id=send-btn | templates/admin/notifications_send.html:79 | type=submit | templates/alerts/send.html |  |
 | notifications_send.html <button> data-push-status-reload | templates/admin/notifications_send.html:97 | type=button | templates/alerts/send.html |  |
-| _items.html <a> href={{ filter_url }}?filter={{ code }} {{ label }} | templates/notices/_items.html:12 |  | templates/notice_board/items.html |  |
+| _items.html <a> href={{ filter_url }}?filter={{ code }} {{ label }} | templates/notices/_items.html:12 |  | templates/notice_board/items.html | 주소 notice_board_read · 화면 notice_board_screens |
 | _items.html <summary> class=foms-notice-item__head | templates/notices/_items.html:20 |  | templates/notice_board/items.html | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
 | _items.html <button> data-foms-notice-thumb 사진 {{ loop.index }} / {{ n.images¦length | templates/notices/_items.html:37 | type=button | templates/notice_board/items.html | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
 | erp_alimtalk_modal.html <button> data-bs-dismiss=modal 닫기 | templates/orders/partials/erp_alimtalk_modal.html:8 | type=button | templates/alimtalk/send_modal.html | 화면 notice_board_screens, 누르기 notice_board_listing-pc |
@@ -600,8 +600,8 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| notices-form.js foms-notice-flash | static/js/admin/notices-form.js:258 |  | frontend/notice_board/admin/form.ts |  |
-| notices-list.js foms-notice-flash | static/js/admin/notices-list.js:185, static/js/admin/notices-list.js:187 |  | frontend/notice_board/admin/list.ts |  |
+| notices-form.js foms-notice-flash | static/js/admin/notices-form.js:258 |  | frontend/notice_board/admin/form.ts | 시험 tests/frontend/notice_board/admin_form.test.ts (새 공지를 저장하면) |
+| notices-list.js foms-notice-flash | static/js/admin/notices-list.js:185, static/js/admin/notices-list.js:187 |  | frontend/notice_board/admin/list.ts | 시험 tests/frontend/notice_board/admin.test.ts |
 
 ## JS 내보내는 신호 (5)
 
@@ -610,8 +610,8 @@
 | foms-urgent-alert.js foms:urgent-shown | static/js/foms/foms-urgent-alert.js:137 |  | frontend/alerts/urgent.ts |  |
 | foms-urgent-alert.js foms:urgent-acked | static/js/foms/foms-urgent-alert.js:183 |  | frontend/alerts/urgent.ts |  |
 | mobile-notification.js foms:notif-list-rendered | static/js/foms/mobile-notification.js:203 |  | frontend/alerts/panel_list.ts |  |
-| erp-alimtalk-send.js foms:alimtalk-trace-update | static/js/orders/erp-alimtalk-send.js:237 |  | frontend/alimtalk/send.ts |  |
-| erp-alimtalk-trace.js foms:send-trace-refresh | static/js/orders/erp-alimtalk-trace.js:322 |  | frontend/alimtalk/trace.ts |  |
+| erp-alimtalk-send.js foms:alimtalk-trace-update | static/js/orders/erp-alimtalk-send.js:237 |  | frontend/alimtalk/send.ts | 시험 tests/frontend/alimtalk/send.test.ts (방금 기록을 넘긴다) |
+| erp-alimtalk-trace.js foms:send-trace-refresh | static/js/orders/erp-alimtalk-trace.js:322 |  | frontend/alimtalk/trace.ts | 시험 tests/frontend/alimtalk/trace.test.ts |
 
 ## 화면이 넘기는 주소 (10)
 
@@ -633,12 +633,12 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | VAPID_PRIVATE_KEY | foms/api/notifications/push.py, foms/services/notifications/push_sender.py |  | foms/areas/alerts/routes/push.py, foms/areas/notify/service/push_send.py |  |
-| FOMS_ALIMTALK_AUTO_ENABLED | foms/services/kakao_alimtalk.py |  | foms/areas/alimtalk/service/send.py |  |
-| FOMS_ESCALATION_MINUTES | foms/services/notifications/escalation.py |  | foms/areas/notify/schemas/escalation_rules.py |  |
-| FOMS_ESCALATION_EXEMPT_TYPES | foms/services/notifications/escalation.py |  | foms/areas/notify/schemas/escalation_rules.py |  |
-| FOMS_WEB_PUSH_ENABLED | foms/services/notifications/push_sender.py |  | foms/areas/notify/service/push_queue.py |  |
-| VAPID_CLAIMS_SUB | foms/services/notifications/push_sender.py |  | foms/areas/notify/service/push_send.py |  |
-| FOMS_PUSH_P1_TYPES | foms/services/notifications/push_sender.py |  | foms/areas/notify/schemas/push_rules.py |  |
+| FOMS_ALIMTALK_AUTO_ENABLED | foms/services/kakao_alimtalk.py |  | foms/areas/alimtalk/service/send.py | 시험 tests/domains/test_alimtalk_send_same.py |
+| FOMS_ESCALATION_MINUTES | foms/services/notifications/escalation.py |  | foms/areas/notify/schemas/escalation_rules.py | 시험 tests/domains/test_notify_escalation_same.py |
+| FOMS_ESCALATION_EXEMPT_TYPES | foms/services/notifications/escalation.py |  | foms/areas/notify/schemas/escalation_rules.py | 시험 tests/domains/test_notify_escalation_same.py |
+| FOMS_WEB_PUSH_ENABLED | foms/services/notifications/push_sender.py |  | foms/areas/notify/service/push_queue.py | 시험 tests/domains/test_notify_push_same.py |
+| VAPID_CLAIMS_SUB | foms/services/notifications/push_sender.py |  | foms/areas/notify/service/push_send.py | 시험 tests/domains/test_notify_push_same.py |
+| FOMS_PUSH_P1_TYPES | foms/services/notifications/push_sender.py |  | foms/areas/notify/schemas/push_rules.py | 시험 tests/domains/test_notify_text_same.py |
 
 ## DB 칸 (146)
 
@@ -650,7 +650,7 @@
 | notifications.order_id | foms/api/notifications/__init__.py, foms/services/erp_actions/notify.py, foms/services/notifications/draft_send_reminder.py, foms/services/notifications/escalation.py, foms/services/notifications/haud_consult_alert.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/web/notification_open.py |  | foms/areas/alerts/queries/bell.py, foms/areas/alerts/routes/bell.py, foms/areas/alerts/routes/urgent.py, foms/areas/alerts/service/bell.py, foms/areas/alerts/service/urgent.py, foms/areas/notify/service/draft_reminder.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/consult_alert.py, foms/areas/notify/service/push_overlap.py, foms/areas/notify/queries/push.py, foms/areas/notify/service/push_payload.py, foms/areas/alerts/routes/open.py |  |
 | notifications.notification_type | foms/api/notifications/__init__.py, foms/services/erp_actions/notify.py, foms/services/notices/push.py, foms/services/notifications/draft_send_reminder.py, foms/services/notifications/escalation.py, foms/services/notifications/haud_consult_alert.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py |  | foms/areas/alerts/queries/bell.py, foms/areas/alerts/service/bell.py, foms/areas/alerts/service/urgent.py, foms/areas/notice_board/service/push.py, foms/areas/notify/service/draft_reminder.py, foms/areas/notify/queries/escalation.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/consult_alert.py, foms/areas/notify/service/push_overlap.py, foms/areas/notify/schemas/push_rules.py, foms/areas/notify/queries/push.py, foms/areas/notify/service/push_payload.py, foms/areas/notify/service/push_send.py | 답 notice_board_write |
 | notifications.target_type | foms/api/notifications/__init__.py, foms/services/erp_actions/notify.py, foms/services/notices/push.py, foms/services/notifications/draft_send_reminder.py, foms/services/notifications/escalation.py, foms/services/notifications/haud_consult_alert.py, foms/web/notification_open.py |  | foms/areas/alerts/service/urgent.py, foms/areas/notice_board/service/push.py, foms/areas/notify/service/draft_reminder.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/consult_alert.py, foms/areas/alerts/routes/open.py | 답 notice_board_write |
-| notifications.target_team | foms/api/notifications/__init__.py, foms/services/notifications/push_overlap.py |  | foms/areas/notify/service/push_overlap.py |  |
+| notifications.target_team | foms/api/notifications/__init__.py, foms/services/notifications/push_overlap.py |  | foms/areas/notify/service/push_overlap.py | 시험 tests/domains/test_notify_push_same.py |
 | notifications.target_user_id | foms/api/notifications/__init__.py, foms/services/erp_actions/notify.py, foms/services/notices/push.py, foms/services/notifications/draft_send_reminder.py, foms/services/notifications/escalation.py, foms/services/notifications/haud_consult_alert.py, foms/web/notification_open.py |  | foms/areas/alerts/routes/urgent.py, foms/areas/alerts/schemas/urgent_call.py, foms/areas/alerts/service/urgent.py, foms/areas/notice_board/service/push.py, foms/areas/notify/service/draft_reminder.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/consult_alert.py, foms/areas/alerts/routes/open.py | 답 notice_board_write |
 | notifications.is_urgent | foms/api/notifications/__init__.py, foms/services/erp_actions/notify.py, foms/services/notices/push.py, foms/services/notifications/draft_send_reminder.py, foms/services/notifications/escalation.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py |  | foms/areas/alerts/queries/bell.py, foms/areas/alerts/service/urgent.py, foms/areas/notice_board/service/push.py, foms/areas/notify/service/draft_reminder.py, foms/areas/notify/queries/escalation.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/push_overlap.py, foms/areas/notify/schemas/push_rules.py, foms/areas/notify/service/push_payload.py | 답 notice_board_write |
 | notifications.title | foms/api/notifications/__init__.py, foms/services/erp_actions/notify.py, foms/services/notices/push.py, foms/services/notifications/draft_send_reminder.py, foms/services/notifications/escalation.py, foms/services/notifications/haud_consult_alert.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py |  | foms/areas/alerts/service/bell.py, foms/areas/alerts/service/urgent.py, foms/areas/notice_board/service/push.py, foms/areas/notify/service/draft_reminder.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/consult_alert.py, foms/areas/notify/service/push_overlap.py, foms/areas/notify/service/push_payload.py, foms/areas/notify/service/push_send.py | 답 notice_board_write |
@@ -706,11 +706,11 @@
 | order_events.id | foms/api/share_sms_fallback.py, foms/services/kakao_alimtalk.py, foms/services/notifications/haud_consult_alert.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/schemas/template.py, foms/areas/alimtalk/service/provider.py, foms/areas/alimtalk/service/history.py, foms/areas/alimtalk/service/send.py, foms/areas/alimtalk/service/channel.py, foms/areas/notify/service/consult_alert.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 답 alimtalk_read, 누르기 alimtalk_failures |
 | order_events.order_id | foms/api/share_sms_fallback.py, foms/services/kakao_alimtalk.py, foms/services/notifications/haud_consult_alert.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/schemas/template.py, foms/areas/alimtalk/service/history.py, foms/areas/alimtalk/service/send.py, foms/areas/alimtalk/service/channel.py, foms/areas/notify/service/consult_alert.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 답 alimtalk_write, 누르기 alimtalk_send-pc |
 | order_events.event_type | foms/api/share_sms_fallback.py, foms/services/kakao_alimtalk.py, foms/services/notifications/haud_consult_alert.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/service/history.py, foms/areas/alimtalk/service/send.py, foms/areas/notify/service/consult_alert.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 답 alimtalk_read, 누르기 alimtalk_failures |
-| order_events.payload | foms/api/share_sms_fallback.py, foms/services/kakao_alimtalk.py, foms/services/notifications/haud_consult_alert.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/service/history.py, foms/areas/alimtalk/service/send.py, foms/areas/notify/service/consult_alert.py, foms/areas/alimtalk/schemas/failures.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py |  |
+| order_events.payload | foms/api/share_sms_fallback.py, foms/services/kakao_alimtalk.py, foms/services/notifications/haud_consult_alert.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/service/history.py, foms/areas/alimtalk/service/send.py, foms/areas/notify/service/consult_alert.py, foms/areas/alimtalk/schemas/failures.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 시험 tests/domains/test_alimtalk_send_same.py |
 | order_events.created_at | foms/api/share_sms_fallback.py, foms/services/kakao_alimtalk.py, foms/services/notifications/haud_consult_alert.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/service/history.py, foms/areas/notify/service/consult_alert.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 답 alimtalk_read, 답 alimtalk_write |
-| domain_side_effect_outbox.id | foms/services/alimtalk_delivery_handler.py, foms/services/notifications/notification_push_delivery.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/service/outbox.py, foms/areas/notify/service/push_outbox.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py |  |
-| domain_side_effect_outbox.order_event_id | foms/services/alimtalk_delivery_handler.py |  | foms/areas/alimtalk/service/outbox.py |  |
-| domain_side_effect_outbox.dedupe_key | foms/services/alimtalk_delivery_handler.py |  | foms/areas/alimtalk/service/outbox.py |  |
+| domain_side_effect_outbox.id | foms/services/alimtalk_delivery_handler.py, foms/services/notifications/notification_push_delivery.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/service/outbox.py, foms/areas/notify/service/push_outbox.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 시험 tests/domains/test_alimtalk_send_same.py |
+| domain_side_effect_outbox.order_event_id | foms/services/alimtalk_delivery_handler.py |  | foms/areas/alimtalk/service/outbox.py | 시험 tests/domains/test_alimtalk_send_same.py |
+| domain_side_effect_outbox.dedupe_key | foms/services/alimtalk_delivery_handler.py |  | foms/areas/alimtalk/service/outbox.py | 시험 tests/domains/test_alimtalk_send_same.py |
 | erp_action_proposals.id | foms/services/erp_actions/notice_retry.py |  | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
 | erp_action_proposals.action | foms/services/erp_actions/notice_retry.py |  | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
 | erp_action_proposals.proposed_by | foms/services/erp_actions/notice_retry.py |  | 뺌: 남의 구역(부르기만 함) | 옛 자리 그대로 |
@@ -764,28 +764,28 @@
 | notices.push_sent_at | foms/services/notices/push.py |  | foms/areas/notice_board/service/push.py | 답 notice_board_write |
 | notices.audience_staff_teams | foms/services/notices/service.py, foms/web/admin/notices.py |  | foms/areas/notice_board/service/notices.py, foms/areas/notice_board/routes/admin_pages.py | 답 notice_board_read, 답 notice_board_write |
 | notices.audience_partner_org_ids | foms/services/notices/service.py, foms/web/admin/notices.py |  | foms/areas/notice_board/queries/notices.py, foms/areas/notice_board/service/notices.py, foms/areas/notice_board/routes/admin_pages.py | 답 notice_board_read, 답 notice_board_write |
-| notification_events.metadata_json | foms/services/notifications/backfill.py, foms/services/notifications/badge_cache.py, foms/services/notifications/escalation.py, foms/services/notifications/push_sender.py |  | foms/areas/notify/service/backfill.py, foms/areas/notify/service/badge.py, foms/areas/notify/queries/escalation.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/push_send.py |  |
+| notification_events.metadata_json | foms/services/notifications/backfill.py, foms/services/notifications/badge_cache.py, foms/services/notifications/escalation.py, foms/services/notifications/push_sender.py |  | foms/areas/notify/service/backfill.py, foms/areas/notify/service/badge.py, foms/areas/notify/queries/escalation.py, foms/areas/notify/service/escalation.py, foms/areas/notify/service/push_send.py | 시험 tests/domains/test_push_sender.py |
 | users.notification_off | foms/services/notifications/choice_catalog.py |  | foms/areas/notify/schemas/choices.py, foms/areas/notify/queries/choices.py | 답 notice_board_write |
-| orders.deleted_at | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/queries/draft_reminder.py |  |
-| order_drafts.id | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/queries/draft_reminder.py, foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.user_id | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.order_id | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.draft_key | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.step | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.payload | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.created_at | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/queries/draft_reminder.py, foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.updated_at | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| order_drafts.send_history | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py |  |
-| notification_user_states.resolved_at | foms/services/notifications/escalation.py |  | foms/areas/notify/queries/escalation.py |  |
-| notification_user_states.escalated_at | foms/services/notifications/escalation.py |  | foms/areas/notify/service/escalation.py |  |
-| orders.is_regional | foms/services/notifications/haud_consult_alert.py |  | foms/areas/notify/service/consult_alert.py |  |
-| domain_side_effect_outbox.payload | foms/services/notifications/notification_push_delivery.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/notify/service/push_outbox.py, foms/areas/alimtalk/schemas/failures.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py |  |
-| notification_events.endpoint_hash | foms/services/notifications/push_sender.py |  | foms/areas/notify/service/push_send.py |  |
-| notification_push_subscriptions.created_at | foms/services/notifications/push_sender.py |  | foms/areas/notify/queries/push.py, foms/areas/notify/service/push_send.py |  |
+| orders.deleted_at | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/queries/draft_reminder.py | 시험 tests/domains/test_wizard_idle_draft_reminder.py |
+| order_drafts.id | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/queries/draft_reminder.py, foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.user_id | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.order_id | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.draft_key | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.step | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.payload | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.created_at | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/queries/draft_reminder.py, foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.updated_at | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| order_drafts.send_history | foms/services/notifications/draft_send_reminder.py |  | foms/areas/notify/service/draft_reminder.py | 시험 tests/domains/test_notify_reminder_same.py |
+| notification_user_states.resolved_at | foms/services/notifications/escalation.py |  | foms/areas/notify/queries/escalation.py | 시험 tests/domains/test_notify_escalation_same.py |
+| notification_user_states.escalated_at | foms/services/notifications/escalation.py |  | foms/areas/notify/service/escalation.py | 시험 tests/domains/test_notify_escalation_same.py |
+| orders.is_regional | foms/services/notifications/haud_consult_alert.py |  | foms/areas/notify/service/consult_alert.py | 시험 tests/domains/test_notify_people_alerts_same.py |
+| domain_side_effect_outbox.payload | foms/services/notifications/notification_push_delivery.py, foms/web/admin/alimtalk_failures.py |  | foms/areas/notify/service/push_outbox.py, foms/areas/alimtalk/schemas/failures.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 시험 tests/domains/test_alimtalk_send_same.py |
+| notification_events.endpoint_hash | foms/services/notifications/push_sender.py |  | foms/areas/notify/service/push_send.py | 시험 tests/domains/test_push_sender.py |
+| notification_push_subscriptions.created_at | foms/services/notifications/push_sender.py |  | foms/areas/notify/queries/push.py, foms/areas/notify/service/push_send.py | 시험 tests/domains/test_notify_push_same.py |
 | order_freelancer_links.id | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py, foms/areas/notify/service/recipients.py | 답 notice_board_write |
-| order_freelancer_links.order_id | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py, foms/areas/notify/service/recipients.py |  |
-| order_freelancer_links.user_id | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py, foms/areas/notify/service/recipients.py |  |
-| order_freelancer_links.relation | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py |  |
+| order_freelancer_links.order_id | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py, foms/areas/notify/service/recipients.py | 시험 tests/security/test_freelancer_notifications.py |
+| order_freelancer_links.user_id | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py, foms/areas/notify/service/recipients.py | 시험 tests/security/test_freelancer_notifications.py |
+| order_freelancer_links.relation | foms/services/notifications/recipients.py |  | foms/areas/notify/queries/recipients.py | 시험 tests/security/test_freelancer_notifications.py |
 | domain_side_effect_outbox.effect_type | foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/queries/failures.py | 답 alimtalk_read, 누르기 alimtalk_failures |
 | domain_side_effect_outbox.provider_idempotency_key | foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/queries/failures.py | 답 alimtalk_read, 누르기 alimtalk_failures |
 | domain_side_effect_outbox.status | foms/web/admin/alimtalk_failures.py |  | foms/areas/alimtalk/schemas/failures.py, foms/areas/alimtalk/queries/failures.py, foms/areas/alimtalk/service/failures.py | 답 alimtalk_read, 누르기 alimtalk_failures |
