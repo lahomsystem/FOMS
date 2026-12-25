@@ -8,14 +8,13 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.assistant.service.channel_read import naive_utc
 from foms.services.brain.errors import BrainError
 from foms.services.brain.template_fix import TemplateFixCommonError, apply_fix
 from foms.services.datetime_kst import get_today_kst
-from models import SecurityLog, SystemSetting
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
+from models import SecurityLog
 
 __all__ = [
     "MAX_PROPOSALS", "PROPOSALS_KEY", "STATE_APPROVED", "STATE_PENDING", "STATE_REJECTED", "Decision",
@@ -47,7 +46,7 @@ def _empty() -> dict[str, Any]:
 
 def _doc(row: Any) -> dict[str, Any]:
     """저장 값 → 꼴을 맞춘 사본(틀린 칸은 빈 값)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     out = _empty()
     for name in out:
         if isinstance(value.get(name), list):
@@ -57,20 +56,12 @@ def _doc(row: Any) -> dict[str, Any]:
 
 def _locked(session: Any) -> Any:
     """제안함 줄을 잠가 읽는다(없으면 먼저 만들어 커밋)."""
-    if session.get(SystemSetting, PROPOSALS_KEY) is None:
-        session.add(SystemSetting(setting_key=PROPOSALS_KEY, setting_value=_empty(),
-                                  description="AI 상담팀원 주간 고침 안 — 사장님 승인 전 제안(설계서 17.6.1 (e))"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, PROPOSALS_KEY, populate_existing=True, with_for_update=True)
+    return made_and_locked(session, PROPOSALS_KEY, "AI 상담팀원 주간 고침 안 — 사장님 승인 전 제안(설계서 17.6.1 (e))",
+                           empty=_empty())
 
 
-def _put(row: Any, doc: dict[str, Any]) -> None:
-    row.setting_value = doc
-    flag_modified(row, "setting_value")
-    row.version = int(row.version or 1) + 1
+def _put(session: Any, doc: dict[str, Any]) -> None:
+    write_setting(session, PROPOSALS_KEY, doc)
 
 
 def claim_week(session: Any, week: str) -> bool:
@@ -81,14 +72,14 @@ def claim_week(session: Any, week: str) -> bool:
         session.rollback()
         return False
     doc["weeks"] = [*doc["weeks"], week][-MAX_WEEKS:]
-    _put(row, doc)
+    _put(session, doc)
     session.commit()
     return True
 
 
 def rejected_prints(session: Any) -> frozenset[str]:
     """거절한 안의 지문(다시 내지 않는다)."""
-    return frozenset(_doc(session.get(SystemSetting, PROPOSALS_KEY, populate_existing=True))["rejected"])
+    return frozenset(_doc(saved_setting(session, PROPOSALS_KEY, fresh=True))["rejected"])
 
 
 def add_proposals(session: Any, proposals: list[dict[str, Any]]) -> int:
@@ -101,14 +92,14 @@ def add_proposals(session: Any, proposals: list[dict[str, Any]]) -> int:
         session.rollback()
         return 0
     doc["proposals"] = [*doc["proposals"], *fresh][-MAX_PROPOSALS:]
-    _put(row, doc)
+    _put(session, doc)
     session.commit()
     return len(fresh)
 
 
 def list_proposals(session: Any) -> list[dict[str, Any]]:
     """제안 목록(새 것부터) — ADMIN 화면 재료(가린 글 · 숫자 · 코드)."""
-    doc = _doc(session.get(SystemSetting, PROPOSALS_KEY, populate_existing=True))
+    doc = _doc(saved_setting(session, PROPOSALS_KEY, fresh=True))
     return list(reversed(doc["proposals"]))
 
 
@@ -157,7 +148,7 @@ def decide(session: Any, proposal_id: Any, *, decision: Any, user: Any, note: An
         proposal["decision_note"] = (note.strip().splitlines() or [""])[0][:MAX_NOTE] if isinstance(note, str) else ""
     proposal.update(state=STATE_APPROVED if version is not None else STATE_REJECTED, decided_by_user_id=int(user.id),
                     decided_at=now.isoformat(), applied_version=version)
-    _put(row, doc)
+    _put(session, doc)
     session.add(SecurityLog(user_id=int(user.id), action="CS_AGENT_FIX_DECIDE", target_type="cs_agent_fix_proposal",
                             message=f"CS_AGENT_FIX_DECIDE id={proposal_id} decision={decision} version={version}",
                             detail={"decision": decision, "version": version}))

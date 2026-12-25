@@ -179,9 +179,11 @@ def _ideas(ids: list[int]) -> dict[str, list[dict[str, Any]]]:
 def _written(log: list[Any]):
     """DB 문장과 커밋 · 되돌리기를 차례로 적는다."""
     def on_sql(_conn, _cursor, statement, *_rest):
-        log.append(statement)
-    watch = [(engine, "before_cursor_execute", on_sql), (db_session, "after_commit", lambda _s: log.append("커밋")),
-             (db_session, "after_rollback", lambda _s: log.append("되돌리기"))]
+        # 설정 문은 잠그고 읽는 횟수가 다르고, 줄을 만들 때 저장점을 쓴다. 저장된 값은 saved_rows 가 견준다
+        if "system_settings" not in statement and "SAVEPOINT" not in statement:
+            log.append(statement)
+    watch = [(engine, "before_cursor_execute", on_sql), (engine, "commit", lambda _c: log.append("커밋")),
+             (engine, "rollback", lambda _c: log.append("되돌리기"))]
     for target, name, call in watch:
         event.listen(target, name, call)
     try:

@@ -13,9 +13,6 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional, Sequence
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.assistant.schemas.ai.instructions import LENGTH_CHOICES, LENGTH_DEFAULT
 from foms.areas.assistant.service.ai.models import MODEL, SERVER_FALLBACK_MODELS
 from foms.areas.assistant.service.ai.prompt import CACHE_TTL_1H, CACHE_TTL_5M, PURPOSE_DRAFT, PURPOSE_INTENT
@@ -40,7 +37,8 @@ from foms.areas.assistant.service.settings_field import (
 )
 from foms.areas.assistant.service.turn_end_settings import TURN_END_FIELDS
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting, SystemSettingReceipt  # noqa: FOMS1 — 늘 새로 읽고 줄이 없는 것과 값이 틀린 것을 갈라야 하는데 core 함수는 둘 다 빈 dict 로 준다
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
+from models import SecurityLog, SystemSettingReceipt
 
 logger = logging.getLogger("foms.services.cs_agent.settings")
 
@@ -303,14 +301,14 @@ def read_settings(session: Any, *, log: bool = True) -> PanelSettings:
 
     경고는 초안 바퀴가 바퀴마다 한 번 남긴다 — 두뇌 · 준비 확인 · 화면은 ``log=False`` 로 읽는다.
     """
-    row = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True)
-    if row is None:
+    row = saved_setting(session, SETTINGS_KEY, fresh=True)
+    if not row.version:
         return PanelSettings(dict(DEFAULTS))
-    values, fallback, _wrong = _valid_values(row.setting_value)
+    values, fallback, _wrong = _valid_values(row.value)
     if fallback and log:
         logger.warning("[CS 설정] 저장된 설정 칸이 빠지거나 틀려 처음 값으로 둔다 key=%s version=%s fields=%s",
                        SETTINGS_KEY, row.version, ",".join(fallback))
-    return PanelSettings(values, int(row.version or 0), tuple(fallback))
+    return PanelSettings(values, row.version, tuple(fallback))
 
 
 def value_label(name: str, value: Any) -> str:
@@ -371,21 +369,14 @@ def _hash_of(values: Mapping[str, Any]) -> str:
     return hashlib.sha256(json.dumps(values, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
-def _put_value(session: Any, row: Optional[SystemSetting], values: dict[str, Any]) -> SystemSetting:
-    """값을 통째로 갈아 끼운다(줄이 없으면 버전 0 으로 만든다 — 호출부가 1 로 올린다)."""
-    if row is None:
-        row = SystemSetting(setting_key=SETTINGS_KEY, version=0,
-                            description="AI 상담팀원 관리 패널 설정 — 두뇌 · 돈 · 고르기(설계서 16.1, 다음 차례부터 적용)")
-        try:
-            with session.begin_nested():  # 없는 줄은 FOR UPDATE 가 못 잠근다 — 같은 때 첫 저장이 겹치면 여기서 갈린다
-                session.add(row)
-                session.flush()
-        except IntegrityError:
-            existing = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True)
-            raise SettingsConflictError(int(existing.version or 0) if existing is not None else 0) from None
-    row.setting_value = copy.deepcopy(values)
-    flag_modified(row, "setting_value")
-    return row
+def _put_value(session: Any, values: dict[str, Any], current: int) -> int:
+    """값을 통째로 갈아 끼우고 새 버전을 돌려준다(줄이 없으면 만든다). 그사이 다른 쪽이 먼저 저장했으면 충돌로 알린다."""
+    try:
+        write_setting(session, SETTINGS_KEY, values, expected_version=current,
+                      description="AI 상담팀원 관리 패널 설정 — 두뇌 · 돈 · 고르기(설계서 16.1, 다음 차례부터 적용)")
+    except SettingConflictError as exc:
+        raise SettingsConflictError(exc.current_version) from None
+    return current + 1
 
 
 def _document(stored: Any, before: Mapping[str, Any], edits: Mapping[str, Any]) -> dict[str, Any]:
@@ -448,11 +439,11 @@ def save_settings(session: Any, values: Any, *, expected_version: int, actor_use
         SettingsConflictError: 버전이 다름. SettingsNoChangeError: 바뀐 칸 없음.
     """
     checked = _checked_changes(values, worker_daily_cap(session).cap)  # 모르면 None — 칸의 최댓값으로만 막는다
-    row = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True, with_for_update=True)
-    current = int(row.version or 0) if row is not None else 0
+    row = locked_setting(session, SETTINGS_KEY)
+    current = row.version
     if expected_version != current:
         raise SettingsConflictError(current)
-    stored = row.setting_value if row is not None else None
+    stored = row.value
     before, _fallback, wrong = _valid_values(stored)
     locked = sorted(name for name, value in checked.items() if name in LOCKED_FIELDS and value != before[name])
     if locked:
@@ -461,8 +452,7 @@ def save_settings(session: Any, values: Any, *, expected_version: int, actor_use
     changed = _changes(stored, before, document, wrong)
     if not changed:
         raise SettingsNoChangeError(f"지금 버전 {current} 과 같은 값이다 — 쓰지 않는다")
-    row = _put_value(session, row, document)
-    row.version = current + 1
-    receipt_id = _record(session, values=document, changed=changed, version=row.version,
+    version = _put_value(session, document, current)
+    receipt_id = _record(session, values=document, changed=changed, version=version,
                          actor_user_id=actor_user_id, now=now or now_utc_naive())
-    return SettingsSaveResult(row.version, receipt_id, tuple(changed))
+    return SettingsSaveResult(version, receipt_id, tuple(changed))

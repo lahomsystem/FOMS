@@ -16,14 +16,11 @@ from __future__ import annotations
 
 import datetime
 import logging
-import ssl
 import time
 from decimal import Decimal
 from typing import Any, Callable, Optional, Sequence
 
-import anthropic
-import httpx2
-
+from foms.areas.assistant.service.ai.brand import ai_brands
 from foms.areas.assistant.service import latest_models
 from foms.areas.assistant.service.ai import prompt
 from foms.areas.assistant.service.ai.prompt import DraftRequest, DraftResult
@@ -59,6 +56,7 @@ from foms.areas.assistant.service.image.settings import image_mode
 from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge
 from foms.areas.assistant.service.masking.mask import call_with_masked, require_masked
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
+from foms.core import ai
 from foms.core.db import db_session
 from foms.core.settings import env_text
 
@@ -66,7 +64,7 @@ logger = logging.getLogger("foms.services.cs_agent.brain")
 
 __all__ = [
     "BATCH_RETRIES", "BATCH_TIMEOUT_SECONDS", "DAILY_CAP_ENV", "EFFORTS", "FALLBACK_BETA", "KEY_ENV", "MAX_TOKENS",
-    "MODEL", "PRICES", "REALTIME_RETRIES", "REALTIME_TIMEOUT_SECONDS", "SDK_BODY_LOGGERS", "SPEND_KEY", "BrainError",
+    "MODEL", "PRICES", "REALTIME_RETRIES", "REALTIME_TIMEOUT_SECONDS", "SPEND_KEY", "BrainError",
     "BrainNotReady", "BrainUnavailable", "DraftRequest", "DraftResult", "SpendCapReached", "add_spend", "check_budget",
     "check_ready", "daily_cap_usd", "draft_reply", "reserve_spend", "settle_spend", "spent_today",
 ]
@@ -88,10 +86,6 @@ BATCH_TIMEOUT_SECONDS, BATCH_RETRIES = 90.0, 1
 RETRY_BACKOFF_SECONDS = 2.0
 KEY_ENV = "ANTHROPIC_API_KEY"  # 이름만 — 값은 WORKER env 에만(C3-0, 관리자가 넣는다)
 
-#: 요청 본문(가린 손님 글 · 승인 지식)을 디버그 로그에 쓸 수 있는 로거 — 이 이름과 이미 있는 그 아래 로거 가운데 하나라도
-#: DEBUG 면 부르지 않는다(원장 R7-10 — 본문은 ``anthropic._base_client`` 가, 연결 내용은 ``httpcore2.connection`` 이 쓴다).
-SDK_BODY_LOGGERS: tuple[str, ...] = ("anthropic", "anthropic._base_client", "httpx2", "httpcore2", "httpx", "httpcore")
-
 #: 콘솔 돈 상한 응답(설계서 11.1 의 6 ③): 429 ``error.details.error_code`` · 400 ``invalid_request_error`` 글 머리.
 SPEND_LIMIT_ERROR_CODE = "enforced_spend_limit_reached"
 
@@ -101,8 +95,6 @@ _SPEND_LIMIT_PREFIXES = ("you have reached your specified api usage limits",
 #: 키 · 권한 거절 — 설정 문제라 차례 탓이 아니다(원장 R7-4).
 _AUTH_STATUSES = frozenset({401, 403})
 
-#: 요청 바이트가 하나도 안 나간 전송 오류(연결 · 연결 풀 단계). 이것만 확실히 0원이고, 연결 실패면 밤 길에서 한 번 더 한다.
-_NEVER_SENT = (httpx2.ConnectError, httpx2.ConnectTimeout, httpx2.PoolTimeout)
 STOP_REFUSAL = "refusal"
 STOP_SCHEMA_FAILED = "schema_enforcement_failed"  # 5.6 부터 — 200 인데 답이 정한 꼴이 아니다
 
@@ -115,16 +107,9 @@ _sleep = time.sleep  # 시험이 바꾼다
 
 
 # ── 준비 ─────────────────────────────────────────────────────────────────
-def _body_logging_on() -> bool:
-    """요청 본문을 쓸 수 있는 로거 가운데 DEBUG 가 켜진 것이 있나(:data:`SDK_BODY_LOGGERS` + 이미 있는 그 아래 로거)."""
-    children = tuple(f"{name}." for name in SDK_BODY_LOGGERS)
-    names = {*SDK_BODY_LOGGERS, *(n for n in list(logging.Logger.manager.loggerDict) if n.startswith(children))}
-    return any(logging.getLogger(name).isEnabledFor(logging.DEBUG) for name in names)
-
-
 def _check_material(brand: str, knowledge: ApprovedKnowledge) -> None:
     """켠 브랜드 · 같은 브랜드의 승인 지식이 있나. 아니면 :class:`BrainNotReady`."""
-    if brand not in prompt.ENABLED_BRANDS:
+    if brand not in ai_brands():
         raise BrainNotReady(BRAND_NOT_ENABLED)
     if knowledge.brand != brand:
         raise BrainNotReady(BRAND_MISMATCH)
@@ -134,7 +119,7 @@ def _check_material(brand: str, knowledge: ApprovedKnowledge) -> None:
 
 def _check_environment(*, need_key: bool) -> None:
     """본문을 쓰는 디버그 로거가 모두 꺼짐 · (기본 클라이언트면) 키가 있음. 아니면 :class:`BrainNotReady`."""
-    if _body_logging_on():
+    if ai.body_logging_on():
         raise BrainNotReady(SDK_DEBUG_LOGGING)
     if need_key and not env_text(KEY_ENV):
         raise BrainNotReady(NO_API_KEY)
@@ -208,7 +193,7 @@ def _params(request: DraftRequest, conversation: str, now: datetime.datetime,
     return params
 
 
-def _spend_limited(exc: anthropic.APIStatusError) -> bool:
+def _spend_limited(exc: ai.APIStatusError) -> bool:
     """콘솔 돈 상한 응답인가 — 429 ``details.error_code`` 또는 400 · 429 글 머리(본문은 읽기만 하고 옮기지 않는다)."""
     body = exc.body if isinstance(exc.body, dict) else {}
     error = body.get("error") if isinstance(body.get("error"), dict) else {}
@@ -219,29 +204,29 @@ def _spend_limited(exc: anthropic.APIStatusError) -> bool:
     return exc.status_code in (400, 429) and message.strip().lower().startswith(_SPEND_LIMIT_PREFIXES)
 
 
-def _failure_of(exc: anthropic.APIError) -> tuple[BrainError, bool, bool]:
+def _failure_of(exc: ai.APIError) -> tuple[BrainError, bool, bool]:
     """SDK 오류 → (올릴 오류, 한 번 더 해도 되는가, 서버가 생성했을 수 있는가 = 예약을 돈으로 칠까).
 
     한 번 더는 요청 바이트가 안 나간 연결 실패만(SDK 가 이어 붙인 전송 오류로 가린다 — 모르면 안 한다). 시간 초과는
     다시 하지 않는다. 오류 응답(4xx · 5xx)은 돈 0, 응답이 없으면 생성됐을 수 있다.
     """
-    never_sent = isinstance(exc.__cause__, _NEVER_SENT)
-    if isinstance(exc, anthropic.APITimeoutError):  # APIConnectionError 보다 먼저(그 아래 종류다)
+    never_sent = isinstance(exc.__cause__, ai.NEVER_SENT)
+    if isinstance(exc, ai.APITimeoutError):  # APIConnectionError 보다 먼저(그 아래 종류다)
         return BrainUnavailable(TIMEOUT), False, not never_sent
-    if isinstance(exc, anthropic.APIConnectionError):
+    if isinstance(exc, ai.APIConnectionError):
         return BrainUnavailable(API_ERROR), never_sent, not never_sent
-    if isinstance(exc, anthropic.APIStatusError):
+    if isinstance(exc, ai.APIStatusError):
         meta = {"status": exc.status_code, "request_id": exc.request_id}
         if _spend_limited(exc):
             return SpendCapReached(API_SPEND_LIMIT, **meta), False, False
         if exc.status_code in _AUTH_STATUSES:
             return BrainNotReady(API_AUTH, **meta), False, False
-        if isinstance(exc, anthropic.RateLimitError):
+        if isinstance(exc, ai.RateLimitError):
             return BrainUnavailable(RATE_LIMITED, **meta), False, False
-        if isinstance(exc, anthropic.DeadlineExceededError):  # 서버 쪽 시간 초과 — 생성했을 수 있다
+        if isinstance(exc, ai.DeadlineExceededError):  # 서버 쪽 시간 초과 — 생성했을 수 있다
             return BrainUnavailable(TIMEOUT, **meta), False, True
         return BrainUnavailable(API_ERROR, **meta), False, False
-    if isinstance(exc, anthropic.APIResponseValidationError):  # 답은 왔다 — 생성됐다
+    if isinstance(exc, ai.APIResponseValidationError):  # 답은 왔다 — 생성됐다
         return BrainUnavailable(BAD_RESPONSE), False, True
     return BrainUnavailable(API_ERROR), False, True
 
@@ -327,7 +312,7 @@ def _attempts(api: Any, params: dict[str, Any], *, timeout: float, retries: int,
         reserve_spend(session, reserve, cap=cap, now=now, key=spend_key)
         try:
             response = messages.create(**params)
-        except anthropic.APIError as exc:
+        except ai.APIError as exc:
             failure, retryable, maybe_billed = _failure_of(exc)
             settle_spend(session, reserve, reserve if maybe_billed else Decimal(0), now=now, key=spend_key)
         else:
@@ -383,28 +368,11 @@ def _default_session() -> Any:
     return db_session
 
 
-def _gevent_ssl() -> bool:
-    """이 프로세스의 ``ssl`` 이 gevent 로 바뀌어 있나(web 의 gunicorn gevent 워커). gevent 가 없거나 안 바꿨으면 거짓(WORKER)."""
-    try:
-        from gevent import monkey  # noqa: PLC0415 — gevent 가 없는 곳에서도 이 파일을 불러올 수 있어야 한다
-    except ImportError:
-        return False
-    return bool(monkey.is_module_patched("ssl"))
-
-
 def _default_client() -> Any:
-    """SDK 기본 클라이언트 — 부를 때 처음 만든다(가져올 때 만들지 않아 키 없이도 import 된다). 키는 env 의 API 키.
-
-    web(gevent 워커)에서는 SDK 기본 SSL 문맥(truststore)을 표준 ``ssl`` 문맥으로 바꿔 준다 — truststore 의 소켓은
-    ``do_handshake(block)`` 을 부르는데 gevent 가 바꾼 ``SSLSocket.do_handshake()`` 는 인자를 받지 않아 모든 호출이 1초 안에
-    ``APIConnectionError``(뿌리 ``TypeError``)로 죽었다(물어보기가 답을 못 한 까닭, D253). 표준 문맥은
-    시스템 인증서로 같은 검증을 한다. WORKER 는 gevent 가 아니라 지금 길 그대로다.
-    """
+    """SDK 기본 클라이언트 — 부를 때 처음 만든다(가져올 때 만들지 않아 키 없이도 import 된다). 키는 env 의 API 키."""
     try:
-        if _gevent_ssl():
-            return anthropic.Anthropic(http_client=anthropic.DefaultHttpxClient(verify=ssl.create_default_context()))
-        return anthropic.Anthropic()
-    except anthropic.AnthropicError:  # 자격 증명 · 설정 파일을 못 읽음
+        return ai.new_client()
+    except ai.AnthropicError:  # 자격 증명 · 설정 파일을 못 읽음
         raise BrainNotReady(NO_API_KEY) from None
 
 
@@ -414,7 +382,7 @@ def draft_reply(request: DraftRequest, *, client: Any = None, session: Any = Non
 
     Args:
         request: 재료(:class:`DraftRequest` — 글은 가리기 전 원문).
-        client: Anthropic 클라이언트(시험은 가짜). 없으면 부를 때 ``anthropic.Anthropic()`` 을 만들고 끝나면 닫는다.
+        client: Anthropic 클라이언트(시험은 가짜). 없으면 부를 때 ``foms.core.ai`` 의 것을 만들고 끝나면 닫는다.
         session: DB 세션 — 설정 · 돈 줄을 읽고 · 예약하고 · 바로잡는다. 여러 번 커밋하니 넘기기 전에 부르는 쪽 쓰기를 마쳐 둔다.
         now: 지금(시간대 있는 값, 시험 주입). 돈의 날(KST)과 프롬프트의 '지금'.
 

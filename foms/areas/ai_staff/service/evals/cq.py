@@ -22,7 +22,7 @@ from foms.persistence.graft.models import AiStaffEvalMark
 from foms.areas.ai_staff.service.evals import meaning
 from foms.services.brain.ontology_cqs import CQS, HUMAN_BASIS
 from foms.services.datetime_kst import format_datetime_kst
-from models import SystemSetting  # noqa: FOMS1 — 이미 읽은 줄도 새로 읽어야 하는데 설정 문의 읽기는 그러지 않는다
+from foms.core.settings import saved_setting
 
 __all__ = ["MAX_TAGS", "RIGHT_CODES", "TAGS_KEY", "WRONG_CODES", "cq_exam", "read_tags", "scored_run", "verdict"]
 TAGS_KEY = "ai_staff_eval_cq_tags"
@@ -39,8 +39,8 @@ _HUMAN = frozenset(cq.cq_id for cq in CQS if cq.basis == HUMAN_BASIS)
 
 def read_tags(session: Any) -> dict[int, tuple[str, ...]]:
     """확인된 번호 — 차례 번호 → 질문 번호들(모듈 설명). 꼴이 틀린 줄 · 모르는 질문 번호 · 상한을 넘는 줄은 뺀다."""
-    row = session.get(SystemSetting, TAGS_KEY, populate_existing=True)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, Mapping) else {}
+    row = saved_setting(session, TAGS_KEY, fresh=True)
+    value = row.value if isinstance(row.value, Mapping) else {}
     tags = value.get("tags")
     if not isinstance(tags, Mapping) or not value.get("confirmed_at") or not value.get("confirmed_by"):
         return {}

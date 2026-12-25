@@ -8,7 +8,6 @@ from types import ModuleType
 
 import pytest
 
-import foms.areas.ai_staff.service.evals.resume as new_resume
 import foms.areas.assistant.service.ai.call as new_call
 import foms.areas.assistant.service.ai.spend as new_spend
 import foms.areas.assistant.service.handoff_learning.photos as new_learning_photos
@@ -19,7 +18,6 @@ import foms.areas.assistant.service.read_budget as new_budget
 import foms.areas.assistant.service.realtime as new_realtime
 import foms.areas.assistant.service.send.reply as new_send
 import foms.areas.assistant.service.send.view as new_view
-import foms.services.ai_staff.evals_resume as old_resume
 import foms.services.cs_agent.brain as old_call
 import foms.services.cs_agent.brain_spend as old_spend
 import foms.services.cs_agent.handoff_learning_photos as old_learning_photos
@@ -126,7 +124,3 @@ def test_buttons_are_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
             said = _same_for_every_value(monkeypatch, old_send.BASE_URL_ENV, lambda given=given: old_send.memo_buttons(7, "uc-7", **given),
                                          lambda given=given: new_send.memo_buttons(7, "uc-7", **given))
             assert len(said) == (1 if app and given else 2)
-
-
-def test_the_folder_counted_for_saved_scores_is_the_same() -> None:
-    assert new_resume._SERVICES == old_resume._SERVICES

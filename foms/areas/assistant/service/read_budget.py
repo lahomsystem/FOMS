@@ -9,9 +9,7 @@ import math
 import time
 from typing import Any, Callable, Mapping, Optional, Protocol
 
-from redis.exceptions import RedisError
-
-from foms.core.cache import cache_name
+from foms.core.cache import RedisError, cache_name
 from foms.core.threads import Lock
 from foms.services.common.dashboard_cache import get_dashboard_redis
 

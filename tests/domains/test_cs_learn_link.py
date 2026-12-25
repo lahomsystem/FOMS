@@ -26,7 +26,8 @@ from tests.support.assistant_paths import (
     _doc_values, CACHE_FIELD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD,
     handoff_learning as hl, handoff_learning_cache as cache, handoff_learning_gates_AGENT as AGENT,
     handoff_learning_link as link, handoff_learning_link_prompt as lp, handoff_learning_prompt as hp,
-    LINK_CALLS_FIELD, LINK_FIELD, photo_learning_prompt as onto_prompt, read_settings,
+    LINK_CALLS_FIELD, LINK_FIELD, link_prompt_INSTRUCTIONS as INSTRUCTIONS, photo_learning_prompt as onto_prompt,
+    read_settings,
 )
 from tests.support.assistant_paths import brain_price
 from models import SystemSetting
@@ -292,7 +293,7 @@ def test_request_shape_with_the_cache_off(world):
     assert (params["model"], params["thinking"], params["output_config"]["effort"]) == (model, {"type": "adaptive"}, effort)
     assert params["output_config"]["format"] == {"type": "json_schema", "schema": lp.schema()}
     assert params["max_tokens"] == hp.MAX_TOKENS and params["fallbacks"] == "default"
-    assert params["system"] == [{"type": "text", "text": lp.INSTRUCTIONS}] and "cache_control" not in as_json(params)
+    assert params["system"] == [{"type": "text", "text": INSTRUCTIONS}] and "cache_control" not in as_json(params)
     lines = user_text(params).split("\n")
     assert lines[0] == lp.LIST_HEADS[0] and lp.LIST_HEADS[1] in lines and f"[{FACT}] 사실 합성 배운 지식 a: " \
         "합성 여닫이문은 문짝을 경첩으로 단다" in lines
@@ -316,7 +317,7 @@ def test_request_shape_with_the_cache_on_sends_the_nights_frozen_lists_unmarked(
     # 캐시 표시는 없다 — 구조화 출력 틀이 달라 밤 배우기 캐시를 못 타고, 한 밤 한 번이면 1시간 쓰기 값만 더 낸다(11-29)
     assert "cache_control" not in as_json(params)
     text = user_text(params)
-    assert text.startswith(lp.OVERRIDE + "\n" + lp.INSTRUCTIONS.rstrip())
+    assert text.startswith(lp.OVERRIDE + "\n" + INSTRUCTIONS.rstrip())
     tail = text.split(hp.TAIL_HEADS[0] + "\n", 1)[1].split("\n" + hp.TAIL_HEADS[1], 1)[0].split("\n")
     assert [line.split("]")[0] for line in tail] == [f"[{FACT}"]  # 굳힌 뒤 들어간 지식은 꼬리 줄로
     assert lp.LIST_HEADS[0] not in text

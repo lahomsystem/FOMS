@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Optional, Sequence
 
+from foms.areas.assistant.service.ai.brand import ai_brands
 from foms.areas.assistant.schemas.ai.instructions import INSTRUCTIONS, LENGTH_DEFAULT, length_rule
 from foms.areas.assistant.schemas.checks.rules import is_naver_talk
 from foms.areas.assistant.schemas.onto.text import alias_line, extra_lines, head_line, links_line, rule_text
@@ -48,7 +49,7 @@ from foms.areas.assistant.service.handoff.rule_text import apply as apply_genera
 from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge, KIND_TEMPLATE, KNOWN_BRANDS
 
 __all__ = [
-    "BRAIN_MODELS", "CACHE_CONTROL_DAY", "CACHE_TTLS", "CACHE_TTL_1H", "CACHE_TTL_5M", "ENABLED_BRANDS",
+    "BRAIN_MODELS", "CACHE_CONTROL_DAY", "CACHE_TTLS", "CACHE_TTL_1H", "CACHE_TTL_5M",
     "FALLBACK_ATTEMPTS", "FALLBACK_TARGETS", "HANDOFF_NONE", "HANDOFF_REASONS",
     "HANDOFF_UNSURE",
     "INTENT_OTHER", "LONG_PROMPT_PRICES", "LONG_PROMPT_TOKENS", "MODEL", "MODEL_HAIKU", "MODEL_SONNET", "OUTPUT_FIELDS",
@@ -66,9 +67,6 @@ ROLE_USER, ROLE_MANAGER, ROLE_STORE = "user", "manager", "store"
 #: 말한 사람 표시(줄 맨 앞). 가림 검사의 이름꼴 · 이름표에 걸리지 않는 낱말이다. ``[스토어 상품 문의]`` 는 사람 말이 아니라
 #: 손님이 네이버 스토어 상품 화면에서 [문의하기]를 누르면 톡톡이 먼저 보내는 상품 이름 줄이다(:mod:`drafting.read`).
 SPEAKERS: dict[str, str] = {ROLE_USER: "[손님]", ROLE_MANAGER: "[직원]", ROLE_STORE: "[스토어 상품 문의]"}
-
-#: 두뇌를 부르는 브랜드 → 지시문의 이름. 기본 브랜드만 — 하우드는 아직 거절한다(플랜은 기본 브랜드 먼저).
-ENABLED_BRANDS: dict[str, str] = {"LAHOM": "라홈"}  # noqa: FOMS1 — 자료(브랜드 이름)
 
 #: 앞부분 캐시 표시(처음 값 1시간). 처음 방침은 운영 시간만이다 — 밤에는 드문 단발이라 표시 없이
 #: 보낸다(설계서 11.1 의 3 · 16.1). 길이는 관리 화면 ``cache_ttl`` 칸(1h · 5m)이 정한다. 1시간 캐시는 베타 머리값 없이
@@ -214,7 +212,7 @@ def evidence_choices(knowledge: ApprovedKnowledge) -> tuple[str, ...]:
 def instructions(brand: str, length: int = LENGTH_DEFAULT, photos: bool = False, knowledge: Any = None) -> str:
     """지시문 블록 글(코드에 있는 일반 지시 — 브랜드 이름 · 답 길이 문장만 바뀐다). 켠 브랜드 · 있는 단계가 아니면 ``KeyError``.
     ``photos`` 면 사진 칸 지시 한 줄(:data:`ai.photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
-    text = INSTRUCTIONS.format(label=ENABLED_BRANDS[brand], length=length_rule(length))
+    text = INSTRUCTIONS.format(label=ai_brands()[brand], length=length_rule(length))
     text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(끄면 그대로)
     text = apply_general_rule(text, bool(getattr(knowledge, "general_rule", False)))  # 지식 규칙으로 먼저 답하기(끄면 그대로)
     return with_rule(text, getattr(knowledge, "photo_rule", None)) if photos else text

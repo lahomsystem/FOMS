@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from foms.services.erp_actions.registry import ACTIONS, MAX_LEVEL
-from models import SystemSetting
+from foms.core.settings import saved_setting
 
 __all__ = [
     "AGENTS", "Agent", "Duty", "PROPOSER_PREFIX", "SETTINGS_KEY", "TOOLS", "Tool", "agent_of", "level_of",
@@ -136,8 +136,8 @@ def agent_of(proposed_by: Any) -> Optional[Agent]:
 
 def _stored(session: Any) -> dict[str, Any]:
     """수준 표 값(줄이 없거나 dict 가 아니면 빈 dict)."""
-    row = session.get(SystemSetting, SETTINGS_KEY)
-    value = row.setting_value if row is not None else None
+    row = saved_setting(session, SETTINGS_KEY)
+    value = row.value
     return value if isinstance(value, dict) else {}
 
 

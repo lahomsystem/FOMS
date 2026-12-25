@@ -32,7 +32,7 @@ from foms.persistence.brain.models import BrainChange, BrainObject
 from foms.services.brain.constants import CHANGE_APPLIED, OP_CREATE, STATUS_ACTIVE
 from foms.services.brain.store import is_current, kst_day
 from foms.areas.assistant.service.handoff_learning import link, orphans, run as host
-from models import SystemSetting
+from foms.core.settings import saved_setting
 
 logger = logging.getLogger("foms.services.cs_agent.handoff_learning_day")
 __all__ = ["DAY_CALLS", "LATE_HOUR", "MAX_WAIT", "STORE_KEY", "day_sources", "night_asked", "run_link_day", "worth_a_call"]
@@ -84,8 +84,8 @@ def night_asked(session: Any, rows: Sequence[Any], day: str) -> set[str]:
     if not rows:
         return set()
     today = datetime.date.fromisoformat(day)
-    night = frozenset(link._doc(session.get(SystemSetting, link.STORE_KEY, populate_existing=True), day)["sent"])  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
-    asked = orphans._asked(session.get(SystemSetting, orphans.STORE_KEY, populate_existing=True))  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
+    night = frozenset(link._doc(saved_setting(session, link.STORE_KEY, fresh=True), day)["sent"])  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
+    asked = orphans._asked(saved_setting(session, orphans.STORE_KEY, fresh=True))  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     ids = sorted({int(row.change_id) for row in rows if row.change_id is not None})
     changes = {c.id: c for c in session.scalars(select(BrainChange).where(BrainChange.id.in_(ids)))} if ids else {}
     out: set[str] = set()
@@ -130,7 +130,7 @@ def run_link_day(session: Any, *, now: datetime.datetime, client: Any = None) ->
         session.rollback()
         return {"off": "night_window"}  # 밤 배우기 창 — 그 시간 승인분은 밤 잇기가 집는다
     day = host.day_id(now)
-    doc = SHEET.doc(session.get(SystemSetting, STORE_KEY, populate_existing=True), day)
+    doc = SHEET.doc(saved_setting(session, STORE_KEY, fresh=True), day)
     if doc["done"] or doc["calls"] >= DAY_CALLS or is_leased(doc, now):
         session.rollback()
         return {"off": "busy" if is_leased(doc, now) else "day_done"}

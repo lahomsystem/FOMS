@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional, Sequence
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 
 from foms.areas.assistant.service.channel_read import channel_for_brand, naive_utc
 from foms.areas.assistant.service.metrics import metrics_lines
@@ -27,7 +25,9 @@ from foms.areas.assistant.service.state import (
 )
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP
-from models import ChannelWebhookJob, Notification, SideEffectWorkerHeartbeat, SystemSetting
+from foms.core.settings import locked_setting, saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
+from models import ChannelWebhookJob, Notification, SideEffectWorkerHeartbeat
 
 logger = logging.getLogger("foms.services.cs_agent.report")
 
@@ -299,9 +299,7 @@ def pending_webhooks(session: Any, now: datetime.datetime) -> dict[str, datetime
 
 def read_state(session: Any, *, for_update: bool = False) -> dict:
     """루프 기록 사본(없으면 빈 dict). ``for_update`` 면 그 줄을 잠근다(PostgreSQL)."""
-    row = session.get(SystemSetting, STATE_KEY, populate_existing=True, with_for_update=True if for_update else None)
-    value = row.setting_value if row is not None else None
-    return copy.deepcopy(value) if isinstance(value, dict) else {}
+    return dict_value(locked_setting(session, STATE_KEY) if for_update else saved_setting(session, STATE_KEY, fresh=True))
 
 
 def read_last_success(session: Any) -> Optional[datetime.datetime]:
@@ -357,18 +355,6 @@ def _recent(state: dict, kind: str, now: datetime.datetime, within: datetime.tim
     return sum(1 for v in keys.values() if (stamp := _stamp_of(v)) is not None and stamp >= floor)
 
 
-def _ensure_state_row(session: Any) -> None:
-    """루프 기록 줄이 없으면 만든다(커밋). 같은 때 다른 컨테이너가 먼저 만들었으면 그 줄을 쓴다."""
-    if session.get(SystemSetting, STATE_KEY) is not None:
-        return
-    session.add(SystemSetting(setting_key=STATE_KEY, setting_value={},
-                              description="AI 상담팀원 감시 루프 기록 — 알린 열쇠 · 아침 보고 날(플랜 C1-3)"))
-    try:
-        session.commit()
-    except IntegrityError:
-        session.rollback()
-
-
 _ALERT_BUILDERS: dict[str, Callable[[list], tuple[str, str]]] = {
     ALERT_PROMISE: promise_alert, ALERT_WEBHOOK: webhook_alert, ALERT_INBOUND: inbound_alert}
 
@@ -405,8 +391,8 @@ def publish(session: Any, *, states: Sequence[ChatState], missing: Sequence[Miss
         session.commit()
         return Published()
     check_stop()  # 기록 줄 쓰기 전
-    _ensure_state_row(session)
-    state = read_state(session, for_update=True)  # 두 컨테이너가 겹쳐도 여기서 한 줄로 선다
+    state = dict_value(made_and_locked(
+        session, STATE_KEY, "AI 상담팀원 감시 루프 기록 — 알린 열쇠 · 아침 보고 날(플랜 C1-3)"))  # 두 컨테이너가 겹쳐도 여기서 한 줄로 선다
     plan = _plan(state, candidates, report_day)
     if not plan.has_work:  # 기다리는 사이 다른 컨테이너가 이미 냈다
         session.commit()
@@ -415,9 +401,7 @@ def publish(session: Any, *, states: Sequence[ChatState], missing: Sequence[Miss
     nxt = _next_state(state, plan, candidates, now)
     published = _send(session, plan, nxt, states=states, candidates=candidates, checks=checks,
                       watch_missing_inbound=watch_missing_inbound, now=now, cal=is_business_day)
-    row = session.get(SystemSetting, STATE_KEY)
-    row.setting_value = nxt
-    row.version = int(row.version or 1) + 1
+    write_setting(session, STATE_KEY, nxt)
     session.commit()
     return published
 

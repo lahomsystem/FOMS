@@ -20,7 +20,6 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional, Sequence
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 
 from foms.areas.assistant.schemas.checks.rules import mask_marker_count
 from foms.areas.assistant.service.ai.spend import BrainError
@@ -48,7 +47,9 @@ from foms.services.brain.proposals import (
     propose_update,
 )
 from foms.services.brain.store import current_object
-from models import CsAgentTurn, SystemSetting
+from foms.core.settings import write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
+from models import CsAgentTurn
 
 logger = logging.getLogger("foms.services.cs_agent.photo_learning")
 
@@ -117,19 +118,13 @@ def collect_photo_groups(session: Any, now: datetime.datetime, *, cases_cap: Opt
 
 def claim_week(session: Any, week: str) -> bool:
     """이 주에 처음이면 주 표를 남기고(커밋) 참 — 이미 돌았으면 거짓(두 컨테이너가 겹쳐도 한 번)."""
-    if session.get(SystemSetting, WEEKS_KEY) is None:
-        session.add(SystemSetting(setting_key=WEEKS_KEY, setting_value={"weeks": []},
-                                  description="AI 상담팀원 사진 학습 — 주마다 한 번 표(설계서 17.11.1 의 7)"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    row = session.get(SystemSetting, WEEKS_KEY, populate_existing=True, with_for_update=True)
-    weeks = list((row.setting_value or {}).get("weeks") or []) if isinstance(row.setting_value, dict) else []
+    row = made_and_locked(session, WEEKS_KEY, "AI 상담팀원 사진 학습 — 주마다 한 번 표(설계서 17.11.1 의 7)",
+                          empty={"weeks": []})
+    weeks = list(dict_value(row).get("weeks") or [])
     if week in weeks:
         session.rollback()
         return False
-    row.setting_value = {"weeks": [*weeks, week][-MAX_WEEKS:]}
+    write_setting(session, WEEKS_KEY, {"weeks": [*weeks, week][-MAX_WEEKS:]})
     session.commit()
     return True
 

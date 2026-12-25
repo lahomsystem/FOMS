@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Optional, Sequence
 
+from foms.areas.assistant.service.ai.brand import ai_brands, with_brand
 from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.ai.spend import (
     BAD_RESPONSE,
@@ -33,7 +34,7 @@ __all__ = ["FULL_HEAD", "INSTRUCTIONS", "BrainRead", "build_params", "merged", "
 FULL_HEAD = "상담 전체 대화(가린 글 · 처음부터 · ▶ 줄은 그 자리에 온 그림 · 맨 앞 괄호 줄은 줄인 앞 대화):"
 
 INSTRUCTIONS = """\
-너는 가구 브랜드 라홈의 채팅 상담에서 손님이 보낸 사진 · 그림(평면도 · 손그림 · 현장 사진 · 예시 사진 · 제품 화면 · 견적 \
+너는 가구 브랜드 <브랜드>의 채팅 상담에서 손님이 보낸 사진 · 그림(평면도 · 손그림 · 현장 사진 · 예시 사진 · 제품 화면 · 견적 \
 화면 · 가전 규격표 · PDF)을 손님 질문과 같이 읽는 도우미다. 상담 직원이 답을 쓰는 데 필요한 것만 짧게 적고, 붙박이장 · \
 냉장고장 견적에 쓸 설치 자리와 벽 길이를 읽는다. 정한 칸만 채운다.
 
@@ -105,7 +106,7 @@ def build_params(prepared: Sequence[Prepared], *, conversation: str, chat_id: st
                       f"지금(KST): {now:%Y-%m-%d %H:%M}", f"그림 수: {len(prepared)}",
                       "손님 최근 질문(가린 글 — 마지막 직원 답 뒤):", question or "(없음)", head, conversation])
     return structured_params(model=model, max_tokens=int(cfg.get("image_max_tokens")), effort=cfg.get("image_effort"),
-                             schema=image_schema(), system=[text_block(INSTRUCTIONS)],
+                             schema=image_schema(), system=[text_block(with_brand(INSTRUCTIONS))],
                              content=[*_blocks(prepared), text_block(task)], cfg=cfg)
 
 
@@ -160,7 +161,7 @@ def read_images(prepared: Sequence[Prepared], turns: Sequence[tuple[str, str]], 
     Raises:
         BrainNotReady · SpendCapReached · MaskLeak · BrainUnavailable: 초안 두뇌와 같은 뜻(부르는 쪽이 그림 없이 간다).
     """
-    if brand not in prompt.ENABLED_BRANDS:
+    if brand not in ai_brands():
         raise BrainNotReady(BRAND_NOT_ENABLED)
     brain._check_environment(need_key=client is None)  # noqa: SLF001 — 두뇌 한 곳의 준비 확인
     cap = cfg.daily_cap(daily_cap_usd())

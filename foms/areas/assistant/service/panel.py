@@ -47,12 +47,13 @@ from foms.areas.assistant.service.turns import (
     set_draft_mode,
 )
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP, WORKER_KIND_SPECS
+from foms.core.settings import SavedSetting, locked_setting, saved_setting
+from foms.areas.assistant.service.setting_row import dict_value
 from models import (
     CsAgentTurn,
     Notification,
     SecurityLog,
     SideEffectWorkerHeartbeat,
-    SystemSetting,
     SystemSettingReceipt,
     User,
 )
@@ -80,11 +81,11 @@ UTC = datetime.timezone.utc
 
 
 # ── 스위치 쓰기 ──────────────────────────────────────────────────────────
-def _already(row: Optional[SystemSetting], field: str, target: str) -> bool:
+def _already(row: SavedSetting, field: str, target: str) -> bool:
     """줄에 이미 그 값이 그대로 있나. 줄 · 칸이 없으면 처음 값(감시 루프 켬 · 초안 끔)과 견준다."""
-    if row is None:
+    if not row.version:
         return target == _FIELD_DEFAULT[field]
-    value = row.setting_value
+    value = row.value
     return isinstance(value, dict) and value.get(field, _FIELD_DEFAULT[field]) == target
 
 
@@ -109,13 +110,13 @@ def change_loop(session: Any, *, on: bool, actor_user_id: int, now: datetime.dat
 
     :func:`.loop.set_switch` 가 값 · 버전과 함께 앞서 넣은 수정 기록 · 감사도 한 번에 커밋한다.
     """
-    row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True, with_for_update=True)
+    row = locked_setting(session, SWITCH_KEY)
     target = SWITCH_ON if on else SWITCH_OFF
     if _already(row, FIELD_LOOP, target):
         session.commit()  # 잠금을 푼다
         return False
     before = SWITCH_ON if read_switch(session) else SWITCH_OFF
-    version = int(row.version or 1) + 1 if row is not None else 1  # set_switch 가 올릴 버전(새 줄은 1)
+    version = row.version + 1  # set_switch 가 올릴 버전(새 줄은 1)
     _record(session, field=FIELD_LOOP, before=before, after=target, version=version, actor_user_id=actor_user_id,
             now=now)
     set_switch(session, on=on, now=now)
@@ -130,14 +131,14 @@ def change_draft_mode(session: Any, *, mode: str, actor_user_id: int, now: datet
     """
     if mode not in DRAFT_MODES:
         raise ValueError("모르는 초안 스위치 값")
-    row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True, with_for_update=True)
+    row = locked_setting(session, SWITCH_KEY)
     if _already(row, FIELD_DRAFT, mode):
         session.commit()
         return False
     before = draft_mode(session)
     set_draft_mode(session, mode, reason=PANEL_REASON, now=now)
     session.flush()
-    version = int(session.get(SystemSetting, SWITCH_KEY).version or 1)
+    version = saved_setting(session, SWITCH_KEY).version
     _record(session, field=FIELD_DRAFT, before=before, after=mode, version=version, actor_user_id=actor_user_id,
             now=now)
     session.commit()
@@ -184,8 +185,8 @@ def _changed_by(stamp: Any, current: str, receipts: list[tuple[SystemSettingRece
 
 def _switch_view(session: Any) -> dict[str, Any]:
     """스위치 탭 — 감시 루프 · 초안 스위치 값과 바꾼 때 · 누가(손님 정보 없음)."""
-    row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    row = saved_setting(session, SWITCH_KEY, fresh=True)
+    value = dict_value(row)
     receipts = _receipts(session, (SWITCH_POLICY_ID,), _SWITCH_RECEIPTS)
     reason = value.get("draft_reason")
     running, mode = SWITCH_ON if read_switch(session) else SWITCH_OFF, draft_mode(session)
@@ -193,7 +194,7 @@ def _switch_view(session: Any) -> dict[str, Any]:
             "loop_changed": _changed_by(value.get("changed_at"), running, receipts, FIELD_LOOP),
             "draft_changed": _changed_by(value.get("draft_changed_at"), mode, receipts, FIELD_DRAFT),
             "draft_reason": reason if isinstance(reason, str) else None,
-            "version": int(row.version or 0) if row is not None else 0}
+            "version": row.version}
 
 
 def _caps(session: Any, cfg: PanelSettings) -> dict[str, Any]:

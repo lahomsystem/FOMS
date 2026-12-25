@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Mapping, Optional, Sequence
 
+from foms.areas.assistant.service.ai.brand import with_brand
 from foms.areas.assistant.service.ai.prompt import DraftRequest
 from foms.areas.assistant.service.ai.spend import (
     BAD_RESPONSE,
@@ -49,7 +50,7 @@ _LONG_DIGITS = re.compile(r"\d{4,}")
 _SPACE_FIELDS = ("space", "product_ids", "width_mm", "width_max_mm", "height_mm", "door", "handle")
 
 INSTRUCTIONS = (
-    "너는 가구 브랜드 라홈의 채팅 상담에서 견적 재료만 뽑는 도우미다. 상담 글(개인정보는 코드가 가렸다)을 읽고 정한 칸만 채운다. "  # noqa: FOMS1 — AI 에 보내는 자료
+    "너는 가구 브랜드 <브랜드>의 채팅 상담에서 견적 재료만 뽑는 도우미다. 상담 글(개인정보는 코드가 가렸다)을 읽고 정한 칸만 채운다. "
     """\
 금액은 뽑지 않는다 — 금액은 코드가 직원 견적 계산기로 낸다.
 
@@ -263,7 +264,7 @@ def _params(request: DraftRequest, catalog: Catalog, conversation: str, now: dat
         "thinking": {"type": "adaptive"},
         "output_config": {"effort": cfg.effort_for(prompt.PURPOSE_INTENT),
                           "format": {"type": "json_schema", "schema": quote_schema(catalog)}},
-        "system": [{"type": "text", "text": INSTRUCTIONS}, {"type": "text", "text": catalog_text(catalog)}],
+        "system": [{"type": "text", "text": with_brand(INSTRUCTIONS)}, {"type": "text", "text": catalog_text(catalog)}],
         "messages": [{"role": "user", "content": "\n".join([
             "이번 일: 견적 재료 뽑기",
             f"상담 id: {request.chat_id}",

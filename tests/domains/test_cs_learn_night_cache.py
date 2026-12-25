@@ -20,7 +20,7 @@ from anthropic.types.beta import BetaMessage
 from db import db_session
 from tests.support.assistant_paths import (
     brain_prompt as bp, brain_spend, CACHE_FIELD, CASES_FIELD, handoff_learning as hl,
-    handoff_learning_cache as cache, handoff_learning_pick as pick, handoff_learning_prompt as hp, load_approved,
+    handoff_learning_cache as cache, handoff_learning_pick as pick, handoff_learning_prompt as hp, handoff_learning_prompt_INSTRUCTIONS as INSTRUCTIONS, load_approved,
     media_tokens, read_settings,
 )
 from tests.support.assistant_paths import brain_price
@@ -47,7 +47,7 @@ def old_build_params(blocks, knowledge, pending, *, model, cfg, ontology=(), dif
         body += block
     params = {"model": model, "max_tokens": 16000, "thinking": {"type": "adaptive"},
               "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": hp._schema()}},
-              "system": [{"type": "text", "text": hp.INSTRUCTIONS}],
+              "system": [{"type": "text", "text": INSTRUCTIONS}],
               "messages": [{"role": "user", "content": [*(dict(b) for b in images),
                                                         {"type": "text", "text": "\n".join(body)}]}]}
     if cfg.fallback_on(model):
@@ -117,7 +117,7 @@ def test_on_the_list_is_frozen_for_the_night_and_new_knowledge_rides_the_tail(tw
     first, second = client.params
     assert as_json(first["system"]) == as_json(second["system"])  # 부르기 사이에 앞부분 글자 하나 안 바뀐다
     instructions, frozen = first["system"]
-    assert instructions == {"type": "text", "text": hp.INSTRUCTIONS}  # 지시문 글 그대로 · 표시 없음
+    assert instructions == {"type": "text", "text": INSTRUCTIONS}  # 지시문 글 그대로 · 표시 없음
     assert frozen["text"].startswith(hp.FROZEN_HEADS[0])
     assert "[lahom/shelf-depth]" in frozen["text"] and "[lahom/night-fact]" not in frozen["text"]
     assert "cache_control" not in as_json(first)  # 그 밤 같은 모델을 또 부를 일이 없는 묶음 — 표시 없음(아래 시험)

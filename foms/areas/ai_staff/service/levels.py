@@ -5,14 +5,14 @@ from __future__ import annotations
 import copy
 from typing import Any, Mapping, Optional
 
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.ai_staff.service.registry import AGENTS, Agent, Duty, SETTINGS_KEY, level_table
 from foms.areas.ai_staff.service.refusal import Refusal
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.scope import viewer_of
 from foms.services.erp_actions.registry import ACTIONS, LEVEL_LABELS, MAX_LEVEL
-from models import SecurityLog, SystemSetting
+from foms.core.settings import locked_setting, saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
+from models import SecurityLog
 
 __all__ = ["AUDIT_LEVELS_SAVED", "LevelError", "choices_of", "editable", "levels_version", "levels_view", "save_levels"]
 AUDIT_LEVELS_SAVED = "AI_STAFF_LEVELS_SAVED"
@@ -42,16 +42,9 @@ def choices_of(duty: Duty) -> tuple[int, ...]:
     return tuple(range(0, min(ACTIONS[duty.key].level_cap, MAX_LEVEL) + 1))
 
 
-def _row(session: Any, *, lock: bool) -> Optional[SystemSetting]:
-    """수준 표 줄(``lock`` 이면 ``FOR UPDATE``) — 없으면 ``None``."""
-    query = session.query(SystemSetting).filter(SystemSetting.setting_key == SETTINGS_KEY)
-    return (query.populate_existing().with_for_update() if lock else query).first()
-
-
 def levels_version(session: Any) -> int:
     """수준 표 판 번호(표가 없으면 0) — :func:`.registry.level_table` 이 세션에 읽어 둔 줄을 그대로 쓴다(``session.get``)."""
-    row = session.get(SystemSetting, SETTINGS_KEY)
-    return int(row.version or 0) if row is not None else 0
+    return saved_setting(session, SETTINGS_KEY).version
 
 
 def levels_view(session: Any) -> dict[str, Any]:
@@ -63,7 +56,7 @@ def levels_view(session: Any) -> dict[str, Any]:
     Returns:
         ``{"version": n(표가 없으면 0), "agents": {"<직원>": [할 일 줄 …]}}`` — '못 함'은 ``level`` ``None`` · '못 함'.
     """
-    table, row = level_table(session), _row(session, lock=False)
+    table = level_table(session)
     agents: dict[str, list[dict[str, Any]]] = {}
     for key, agent in AGENTS.items():
         agents[key] = [{"action": duty.key, "label": duty.label, "level": table[key][duty.key],
@@ -71,7 +64,7 @@ def levels_view(session: Any) -> dict[str, Any]:
                         "editable": editable(duty),
                         "choices": [{"value": n, "label": LEVEL_LABELS[n]} for n in choices_of(duty)]}
                        for duty in agent.duties]
-    return {"version": int(row.version or 0) if row is not None else 0, "agents": agents}
+    return {"version": levels_version(session), "agents": agents}
 
 
 def _value_ok(duty: Duty, value: Any) -> bool:
@@ -128,11 +121,8 @@ def save_levels(session: Any, actor: Any, body: Any) -> dict[str, Any]:
         raise LevelError("LEVEL_FORBIDDEN")
     wanted = _parse(body)
     before = level_table(session)
-    row = _row(session, lock=True)
-    if row is None:
-        row = SystemSetting(setting_key=SETTINGS_KEY, setting_value={})
-        session.add(row)
-    stored = copy.deepcopy(row.setting_value) if isinstance(row.setting_value, dict) else {}
+    row = locked_setting(session, SETTINGS_KEY)
+    stored = copy.deepcopy(dict_value(row))
     changes: dict[str, list[Optional[int]]] = {}
     for (agent_key, action), value in wanted.items():
         cell = stored.get(agent_key) if isinstance(stored.get(agent_key), dict) else {}
@@ -140,10 +130,9 @@ def save_levels(session: Any, actor: Any, body: Any) -> dict[str, Any]:
         stored[agent_key] = cell
         if before[agent_key][action] != value:
             changes[f"{agent_key}.{action}"] = [before[agent_key][action], value]
-    row.setting_value = stored
-    flag_modified(row, "setting_value")
+    if stored != row.value:  # 바뀐 것이 없으면 판 번호를 올리지 않는다
+        write_setting(session, SETTINGS_KEY, stored)
     if changes:
-        row.version = int(row.version or 0) + 1
         _audit(session, viewer.user_id, changes)
     session.flush()
     return levels_view(session)

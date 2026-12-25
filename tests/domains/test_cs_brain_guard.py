@@ -14,6 +14,7 @@ import httpx2
 import pytest
 
 from db import db_session
+from foms.core import ai
 from models import SystemSetting
 from tests.support.assistant_paths import ApprovedKnowledge, brain
 from tests.support.assistant_paths import brain_price, brain_spend
@@ -181,9 +182,9 @@ def test_a_rejected_key_is_not_ready_and_costs_nothing(app, cls, status):
 # ── R7-10 본문을 쓰는 디버그 로거 ────────────────────────────────────────
 
 
-@pytest.mark.parametrize("name", [*brain.SDK_BODY_LOGGERS, "httpcore2.connection"])
+@pytest.mark.parametrize("name", [*ai.SDK_BODY_LOGGERS, "httpcore2.connection"])
 def test_any_body_logging_logger_at_debug_blocks_the_call_and_the_ready_check(app, monkeypatch, name):
-    assert set(brain.SDK_BODY_LOGGERS) == {"anthropic", "anthropic._base_client", "httpx2", "httpcore2", "httpx",
+    assert set(ai.SDK_BODY_LOGGERS) == {"anthropic", "anthropic._base_client", "httpx2", "httpcore2", "httpx",
                                            "httpcore"}
     monkeypatch.setenv(brain.KEY_ENV, "synthetic-placeholder")
     client = FakeClient()

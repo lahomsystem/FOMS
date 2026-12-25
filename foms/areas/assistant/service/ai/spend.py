@@ -8,14 +8,13 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.assistant.service.state import KST
 from foms.core.settings import env_text
 from foms.services.datetime_kst import now_kst
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP
-from models import SideEffectWorkerHeartbeat, SystemSetting
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import made_and_locked
+from models import SideEffectWorkerHeartbeat
 
 logger = logging.getLogger("foms.services.cs_agent.brain_spend")
 
@@ -162,17 +161,17 @@ def _stored(value: Any, day: str) -> tuple[Decimal, Decimal, int]:
 
 def spent_today(session: Any, *, now: Optional[datetime.datetime] = None, key: str = SPEND_KEY) -> Decimal:
     """오늘(KST) 상한에 드는 돈 = 바로잡은 돈 + 부르는 중 예약(잠그지 않고 읽는다). ``key`` 는 돈 줄(학습 줄은 따로)."""
-    row = session.get(SystemSetting, key, populate_existing=True)
-    usd, reserved, _ = _stored(row.setting_value if row is not None else None, kst_now(now).date().isoformat())
+    row = saved_setting(session, key, fresh=True)
+    usd, reserved, _ = _stored(row.value, kst_now(now).date().isoformat())
     return usd + reserved
 
 
 def today_spend(session: Any, *, now: Optional[datetime.datetime] = None, key: str = SPEND_KEY) -> dict[str, Any]:
     """관리 화면 읽기판 — 오늘(KST) 바로잡은 돈 · 예약 · 보낸 수(잠그지 않고 읽는다). 꼴이 틀리면 ``problem`` 코드만(던지지 않는다)."""
     day = kst_now(now).date().isoformat()
-    row = session.get(SystemSetting, key, populate_existing=True)
+    row = saved_setting(session, key, fresh=True)
     try:
-        usd, reserved, calls = _stored(row.setting_value if row is not None else None, day)
+        usd, reserved, calls = _stored(row.value, day)
     except BrainNotReady as exc:
         return {"date": day, "usd": None, "reserved": None, "calls": None, "problem": exc.code}
     return {"date": day, "usd": str(usd), "reserved": str(reserved), "calls": calls, "problem": None}
@@ -192,28 +191,20 @@ def check_budget(session: Any, *, cap: Optional[Decimal] = None, now: Optional[d
 # ── 예약 · 바로잡기 ──────────────────────────────────────────────────────
 def _locked_row(session: Any, key: str = SPEND_KEY) -> Any:
     """돈 줄을 잠가 읽는다(없으면 먼저 만들어 커밋 — 같은 때 다른 쪽이 만들었으면 그 줄)."""
-    if session.get(SystemSetting, key) is None:
-        session.add(SystemSetting(setting_key=key, setting_value={}, description=_DESCRIPTIONS.get(key, key)))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, key, populate_existing=True, with_for_update=True)
+    return made_and_locked(session, key, _DESCRIPTIONS.get(key, key))
 
 
-def _put(row: Any, day: str, usd: Decimal, reserved: Decimal, calls: int) -> None:
+def _put(session: Any, key: str, day: str, usd: Decimal, reserved: Decimal, calls: int) -> None:
     """돈 줄 새 값(버전 +1). 커밋은 부르는 쪽."""
-    row.setting_value = {"date": day, "usd": str(usd), "reserved": str(reserved.quantize(_MICRO)), "calls": calls}
-    flag_modified(row, "setting_value")
-    row.version = int(row.version or 1) + 1
+    write_setting(session, key, {"date": day, "usd": str(usd), "reserved": str(reserved.quantize(_MICRO)), "calls": calls})
 
 
 def _read_locked(session: Any, now: Optional[datetime.datetime],
-                 key: str = SPEND_KEY) -> tuple[Any, str, Decimal, Decimal, int]:
-    """잠근 돈 줄과 오늘 값. 꼴이 틀리면 되돌려 잠금을 풀고 :class:`BrainNotReady`."""
+                 key: str = SPEND_KEY) -> tuple[str, Decimal, Decimal, int]:
+    """돈 줄을 잠그고 읽은 오늘 값. 꼴이 틀리면 되돌려 잠금을 풀고 :class:`BrainNotReady`."""
     row, day = _locked_row(session, key), kst_now(now).date().isoformat()
     try:
-        return (row, day, *_stored(row.setting_value, day))
+        return (day, *_stored(row.value, day))
     except BrainNotReady:
         session.rollback()
         raise
@@ -226,13 +217,13 @@ def reserve_spend(session: Any, amount: Decimal, *, cap: Decimal, now: Optional[
     줄 ``FOR UPDATE`` 안에서 '바로잡은 돈 + 예약 + 이번 값'이 상한을 넘으면 되돌리고 :class:`SpendCapReached` — 바퀴가
     겹쳐도(두 컨테이너) 둘째는 첫째 예약을 보고 멈춘다.
     """
-    row, day, usd, reserved, calls = _read_locked(session, now, key)
+    day, usd, reserved, calls = _read_locked(session, now, key)
     if usd + reserved + Decimal(amount) > cap:
         session.rollback()
         logger.warning("[CS 두뇌] 예약하면 하루 상한을 넘어 부르지 않는다 key=%s spent=%s reserved=%s need=%s cap=%s",
                        key, usd, reserved, amount, cap)
         raise SpendCapReached(DAILY_CAP_REACHED)
-    _put(row, day, usd, reserved + Decimal(amount), calls)
+    _put(session, key, day, usd, reserved + Decimal(amount), calls)
     session.commit()
     return reserved + Decimal(amount)
 
@@ -243,9 +234,9 @@ def settle_spend(session: Any, reserved_amount: Decimal, cost: Decimal, *,
 
     날이 바뀐 뒤면 옛 날 예약은 이미 0 으로 본다(다른 날 값은 세지 않는다) — 돈은 오늘 합에 더한다.
     """
-    row, day, usd, reserved, calls = _read_locked(session, now, key)
+    day, usd, reserved, calls = _read_locked(session, now, key)
     usd += Decimal(cost)
-    _put(row, day, usd, max(Decimal(0), reserved - Decimal(reserved_amount)), calls + 1)
+    _put(session, key, day, usd, max(Decimal(0), reserved - Decimal(reserved_amount)), calls + 1)
     session.commit()
     return usd
 

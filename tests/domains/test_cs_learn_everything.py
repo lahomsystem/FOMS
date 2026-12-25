@@ -12,8 +12,10 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from models import SystemSetting
 from foms.services.brain import inbox, learned
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.inbox import open_rows
@@ -212,9 +214,9 @@ def test_a_single_case_that_keeps_cutting_off_is_passed_over_so_older_cases_are_
 def test_a_new_reading_policy_clears_the_read_list_once(two):
     on()
     hl.mark_used(db_session, two)
-    row = db_session.get(hl.SystemSetting, hl.STORE_KEY)
+    row = db_session.get(SystemSetting, hl.STORE_KEY)
     row.setting_value = {key: value for key, value in row.setting_value.items() if key != "policy"}  # 옛 판이 남긴 표
-    hl.flag_modified(row, "setting_value")
+    flag_modified(row, "setting_value")
     db_session.commit()
     assert hl.fresh_policy(db_session) is True and hl.used_ids(db_session) == frozenset()
     hl.mark_used(db_session, two)

@@ -19,6 +19,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 from sqlalchemy import select
 
+from foms.areas.assistant.service.ai.brand import with_brand
 from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.full_conversation import Talk, cut_line, quote_talk
 from foms.areas.assistant.service.masking.mask import leak_counts, require_masked
@@ -85,7 +86,7 @@ def anchor_mark(number: int) -> str:
 
 
 INSTRUCTIONS = """\
-너는 가구 브랜드 라홈의 회사 지식(온톨로지)을 날마다 키우는 도우미다. 아래 사례는 직원이 손님에게 직접 답한 상담이다 — (가) AI \
+너는 가구 브랜드 <브랜드>의 회사 지식(온톨로지)을 날마다 키우는 도우미다. 아래 사례는 직원이 손님에게 직접 답한 상담이다 — (가) AI \
 상담팀원이 답을 몰라서(또는 보내기 전 검사에 걸려서) 사람에게 넘긴 것, (나) AI 초안을 직원이 고쳐 보낸 것, (다) AI 초안을 쓰지 \
 않고 직원이 직접 답한 것, (라) AI 초안 없이 직원이 답한 것. 사례에는 그 상담 전체 대화가 같이 온다(▶ 사진 줄은 그 자리에 온 손님 \
 · 직원 사진 — 읽은 설명이거나 사례 글 앞에 붙은 사진 그 자체, ▲ 줄은 그 사례 손님 글 자리). 대화 전체 흐름 · 사진 · 직원 답 · 그 \
@@ -304,7 +305,7 @@ def frozen_system(frozen: Any, *, mark: bool = True) -> list[dict[str, Any]]:
     """아껴 보내기 앞부분 — ``system`` [지시문, 굳힌 목록]. ``mark`` 면 굳힌 목록 끝에 1시간 캐시 표시(그 밤 같은 모델을 또 부를
     때만 — :func:`handoff_learning.cache.cache_wanted`). 밤 배우기 끝 이어 붙이기(:mod:`handoff_learning.link`)도 이 글을 보내지만
     구조화 출력 틀이 달라 앞부분이 갈려 표시 없이 보낸다."""
-    return prompt.cache_marked([{"type": "text", "text": INSTRUCTIONS},
+    return prompt.cache_marked([{"type": "text", "text": with_brand(INSTRUCTIONS)},
                                 {"type": "text", "text": frozen_text(frozen.knowledge, frozen.ontology)}],
                                prompt.CACHE_TTL_1H if mark else None)
 
@@ -330,7 +331,7 @@ def build_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pend
             "온톨로지 목록(상황 · 제작 조건 · 제품 · 옵션 — 키는 대괄호 안):", *(ontology or ["(없음)"]),
             *_rest(blocks, pending, differs)]
     return _params(body, model=model, cfg=cfg, effort=effort, images=images,
-                   system=[{"type": "text", "text": INSTRUCTIONS}])
+                   system=[{"type": "text", "text": with_brand(INSTRUCTIONS)}])
 
 
 def _cached_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pending: Sequence[str], *, model: str,

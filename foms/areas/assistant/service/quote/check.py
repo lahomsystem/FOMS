@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.wdcalculator.catalog import Catalog, read_catalog
-from models import SecurityLog, SystemSetting, User  # noqa: FOMS1 — 줄이 없으면 설명을 적어 만들고 늘 새로 읽는데 core 함수는 둘 다 하지 않는다
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
+from models import SecurityLog, User
 
 logger = logging.getLogger("foms.services.cs_agent.quote_check")
 __all__ = ["AUDIT_ACTION", "FRESH_DAYS", "KEY", "CheckError", "PriceCheck", "confirm", "fingerprint", "observe", "view"]
@@ -98,15 +98,9 @@ def _check(state: dict[str, Any]) -> PriceCheck:
                       checked_by=state["checked_by"])
 
 
-def _put(session: Any, row: Optional[SystemSetting], state: dict[str, Any]) -> None:
+def _put(session: Any, state: dict[str, Any]) -> None:
     """기록 줄을 쓴다(없으면 만든다 — 커밋은 부르는 쪽)."""
-    if row is None:
-        session.add(SystemSetting(setting_key=KEY, setting_value=dict(state), version=1,
-                                  description="AI 상담 견적 — 계산기 값 지문 · 바뀐 때 · 확인한 때(D74)"))
-        return
-    row.setting_value = dict(state)
-    flag_modified(row, "setting_value")
-    row.version = int(row.version or 0) + 1
+    write_setting(session, KEY, dict(state), description="AI 상담 견적 — 계산기 값 지문 · 바뀐 때 · 확인한 때(D74)")
 
 
 def observe(session: Any, catalog: Catalog, *, now: datetime.datetime) -> PriceCheck:
@@ -116,16 +110,16 @@ def observe(session: Any, catalog: Catalog, *, now: datetime.datetime) -> PriceC
     at = _utc(now)
     digest = fingerprint(catalog)
     try:
-        row = session.get(SystemSetting, KEY, populate_existing=True, with_for_update=True)
-        state = _state(row.setting_value if row is not None else None)
+        row = locked_setting(session, KEY)
+        state = _state(row.value)
         if state["fingerprint"] != digest:
             first = state["fingerprint"] is None
             state["fingerprint"] = digest
             if not first:  # 처음 보는 지문은 '바뀜'이 아니다 — 버튼이 있어야 확인 날이 생긴다
                 state["changed_at"] = at.isoformat(timespec="seconds")
-            _put(session, row, state)
+            _put(session, state)
         session.commit()
-    except SQLAlchemyError as exc:
+    except (SQLAlchemyError, SettingConflictError) as exc:
         session.rollback()
         logger.warning("[CS 견적] 계산기 값 지문을 적지 못해 '확인 필요'로 본다 why=%s", type(exc).__name__)
         return PriceCheck(failed=True)
@@ -142,12 +136,12 @@ def confirm(session: Any, catalog: Catalog, *, actor_user_id: int, now: datetime
         raise CheckError("계산기 설정이 아직 저장된 적이 없다")
     at = _utc(now).isoformat(timespec="seconds")
     digest = fingerprint(catalog)
-    row = session.get(SystemSetting, KEY, populate_existing=True, with_for_update=True)
-    state = _state(row.setting_value if row is not None else None)
+    row = locked_setting(session, KEY)
+    state = _state(row.value)
     if state["fingerprint"] not in (None, digest):
         state["changed_at"] = at  # 아직 못 본 값 바꿈도 같은 때로 적는다
     state.update(fingerprint=digest, checked_at=at, checked_by=int(actor_user_id))
-    _put(session, row, state)
+    _put(session, state)
     session.add(SecurityLog(user_id=int(actor_user_id), action=AUDIT_ACTION, target_type="system_setting",
                             message=f"{AUDIT_ACTION} key={KEY} at={at}",
                             detail={"key": KEY, "at": at, "fingerprint": digest[:12]}))
@@ -166,8 +160,8 @@ def view(session: Any, *, now: datetime.datetime,
 
     아직 못 본 값 바꿈(``pending``)은 다음 견적 계산 때 '바뀐 때'로 적힌다 — 그래서 '확인 필요'에는 넣지 않는다.
     """
-    row = session.get(SystemSetting, KEY, populate_existing=True)
-    state = _state(row.setting_value if row is not None else None)
+    row = saved_setting(session, KEY, fresh=True)
+    state = _state(row.value)
     check = _check(state)
     try:
         catalog = catalog_reader()

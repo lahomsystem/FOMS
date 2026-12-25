@@ -36,7 +36,9 @@ __all__ = ["MAX_RESUMES", "RELEASED", "RESUME_CHANGED", "attempt_of", "begin", "
 MAX_RESUMES = 3  # 한 시험을 이어 풀 수 있는 가장 많은 횟수 — 넘으면 다시 켜질 때 '멈춘 채 끝남'
 RESUME_CHANGED = "resume_changed"  # 그사이 조건이 바뀌어 이어 풀지 못한 까닭 코드
 RELEASED = "released"  # 제 결과 줄이 이미 풀림 · 다른 이어 푼 횟수가 줄을 잡음
-_SERVICES = pathlib.Path(__file__).resolve().parents[4] / "services"  # 저장된 열쇠와 맞도록 옛 자리의 코드를 센다
+_AREAS = pathlib.Path(__file__).resolve().parents[3]
+#: 시험 점수를 바꿀 수 있는 코드가 있는 폴더.
+_SCORED = ("assistant/schemas", "assistant/queries", "assistant/service", "ai_staff/service/evals")
 
 #: 결과 줄에 차례마다 통째로 적는 칸(:meth:`evals.repeat.Tally.fields`) — 같은 이름에서 되살린다.
 _TALLY_FIELDS = ("past", "risk", "codes", "failures", "handoffs", "handoff_kinds", "handoff_cases", "onto_cases", "photo_cases",
@@ -46,14 +48,14 @@ _SETUP_FIELDS = ("knowledge_versions", "eval_cases_enabled", "general_rule_answe
 
 @functools.lru_cache(maxsize=1)  # noqa: FOMS1 — 도는 동안 바뀌지 않는 코드 파일의 해시라 회사 자료가 아니다
 def source_hash() -> str:
-    """상담 두뇌(``cs_agent/*.py``)와 평가(``ai_staff/evals*.py``) 소스의 해시(앞 12자) — 코드가 바뀐 배포 뒤의 점수와 섞지 않으려는 열쇠."""
+    """상담 AI 와 시험 코드의 해시 앞 12자. 배포로 코드가 바뀌면 달라져, 앞 코드로 매긴 점수와 섞이지 않는다."""
     digest = hashlib.sha1()
-    for path in sorted((*(_SERVICES / "cs_agent").glob("*.py"), *(_SERVICES / "ai_staff").glob("evals*.py"))):
+    for path in sorted(path for folder in _SCORED for path in (_AREAS / folder).rglob("*.py")):
         try:
             body = path.read_bytes().replace(b"\r\n", b"\n")
         except OSError:
             body = b""
-        digest.update(f"{path.parent.name}/{path.name}\n".encode("utf-8"))
+        digest.update(f"{path.relative_to(_AREAS).as_posix()}\n".encode("utf-8"))
         digest.update(body)
     return digest.hexdigest()[:12]
 

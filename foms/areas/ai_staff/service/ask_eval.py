@@ -7,7 +7,7 @@ from typing import Any, Mapping, Optional
 
 from foms.services.brain.eval_set import PASS_RATE
 from foms.services.datetime_kst import format_datetime_kst
-from models import SystemSetting
+from foms.core.settings import saved_setting, write_setting
 
 __all__ = ["ASK_EVAL_KEY", "MODES", "ask_eval_view", "read_ask_eval", "record_ask_eval"]
 ASK_EVAL_KEY = "ai_staff_ask_eval_last"
@@ -43,18 +43,14 @@ def record_ask_eval(session: Any, score: Mapping[str, Any], *, mode: str, now: d
             or counts["unknown_ok"] > counts["unanswerable"]:
         raise ValueError("score")
     value = {"at": now.replace(microsecond=0).isoformat(), "mode": mode, **counts, "passed": score.get("passed") is True}
-    row = session.get(SystemSetting, ASK_EVAL_KEY)
-    if row is None:
-        session.add(SystemSetting(setting_key=ASK_EVAL_KEY, setting_value=value, description=_DESCRIPTION))
-    else:
-        row.setting_value = value
+    write_setting(session, ASK_EVAL_KEY, value, description=_DESCRIPTION)
     return value
 
 
 def read_ask_eval(session: Any) -> Optional[dict[str, Any]]:
     """남긴 점수(없거나 꼴이 틀리면 ``None``)."""
-    row = session.get(SystemSetting, ASK_EVAL_KEY)
-    value = row.setting_value if row is not None else None
+    row = saved_setting(session, ASK_EVAL_KEY)
+    value = row.value
     if not isinstance(value, dict) or value.get("mode") not in MODES:
         return None
     if any(_count(value.get(name)) is None for name in _COUNTS):

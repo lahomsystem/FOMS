@@ -75,7 +75,7 @@ from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, not_group
 from foms.areas.assistant.service.handoff_learning import back, link_prompt as lp, orphans, prompt as hp
 from foms.areas.assistant.service.photo import learning as photo_learning, learning_prompt as onto_prompt
-from models import SystemSetting
+from foms.core.settings import saved_setting
 
 logger = logging.getLogger("foms.services.cs_agent.handoff_learning_link")
 
@@ -115,7 +115,7 @@ def _cap(cfg: Any) -> int:
 def reading_done(session: Any, day: str, now: datetime.datetime, hl: Any) -> bool:
     """그 밤 사례 읽기가 끝났나 — 그 밤을 닫았거나 · 부르기 횟수 상한에 닿았거나 · 창 마지막 바퀴이고, 밤 배우기 부르기가 도는 중이
     아님(:mod:`handoff_learning.run` 의 날 표)."""
-    doc = hl._doc(session.get(SystemSetting, hl.STORE_KEY, populate_existing=True))  # noqa: SLF001 — 같은 날 표
+    doc = hl._doc(saved_setting(session, hl.STORE_KEY, fresh=True))  # noqa: SLF001 — 같은 날 표
     if hl._leased(doc, now):  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
         return False
     local = now.astimezone(KST)
@@ -419,7 +419,7 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
     if not reading_done(session, day, now, host):
         session.rollback()
         return {"off": "reading"}
-    cap, doc = _cap(cfg), _doc(session.get(SystemSetting, STORE_KEY, populate_existing=True), day)
+    cap, doc = _cap(cfg), _doc(saved_setting(session, STORE_KEY, fresh=True), day)
     if doc["done"] or doc["calls"] >= cap or is_leased(doc, now):
         session.rollback()
         return {"off": "night_done" if not is_leased(doc, now) else "busy"}

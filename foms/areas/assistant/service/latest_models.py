@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
 import logging
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional
 
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.assistant.service.ai.models import BASE_MODELS, BRAIN_MODELS, model_name, parse_model
 from foms.areas.assistant.service.ai.price import PRICES
@@ -17,7 +15,9 @@ from foms.areas.assistant.service.latest_model_settings import AUTO_FIELD
 from foms.areas.assistant.service.report import post_admin_notification
 from foms.areas.assistant.service.settings import read_settings
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
+from models import SecurityLog
 
 logger = logging.getLogger("foms.services.cs_agent.latest_models")
 
@@ -70,8 +70,8 @@ def _pick(value: Any, family: str) -> Pick:
 
 
 def _value(session: Any) -> Any:
-    row = session.get(SystemSetting, LATEST_KEY, populate_existing=True)
-    return row.setting_value if row is not None else None
+    row = saved_setting(session, LATEST_KEY, fresh=True)
+    return row.value
 
 
 def current(session: Any, family: str) -> Pick:
@@ -120,24 +120,11 @@ def model_choices(session: Any) -> list[dict[str, str]]:
 # ── 쓰기 ─────────────────────────────────────────────────────────────────
 def _locked(session: Any) -> Any:
     """이력 줄을 잠가 읽는다(없으면 먼저 만들어 커밋)."""
-    if session.get(SystemSetting, LATEST_KEY) is None:
-        session.add(SystemSetting(setting_key=LATEST_KEY, setting_value={},
-                                  description="상담 AI 가 지금 쓰는 Opus · Sonnet 새 모델과 바뀐 이력(저절로 적힘)"))
-        try:
-            session.commit()
-        except IntegrityError:  # 같은 때 다른 쪽이 만들었다
-            session.rollback()
-    return session.get(SystemSetting, LATEST_KEY, populate_existing=True, with_for_update=True)
+    return made_and_locked(session, LATEST_KEY, "상담 AI 가 지금 쓰는 Opus · Sonnet 새 모델과 바뀐 이력(저절로 적힘)")
 
 
-def _document(row: Any) -> dict[str, Any]:
-    return copy.deepcopy(row.setting_value) if isinstance(row.setting_value, dict) else {}
-
-
-def _put(row: Any, value: dict[str, Any]) -> None:
-    row.setting_value = value
-    flag_modified(row, "setting_value")
-    row.version = int(row.version or 0) + 1
+def _put(session: Any, value: dict[str, Any]) -> None:
+    write_setting(session, LATEST_KEY, value)
 
 
 def _switched(session: Any, value: dict[str, Any], family: str, before: str, after: str, kind: str) -> None:
@@ -170,12 +157,12 @@ def _blocked_with(entry: Mapping[str, Any], model: str) -> list[str]:
 def claim_day(session: Any, day: datetime.date) -> bool:
     """오늘(KST) 새 모델 찾기를 이 바퀴가 맡나 — 이미 했으면 거짓. 커밋한다."""
     row = _locked(session)
-    value = _document(row)
+    value = dict_value(row)
     if value.get("checked_on") == day.isoformat():
         session.rollback()
         return False
     value["checked_on"] = day.isoformat()
-    _put(row, value)
+    _put(session, value)
     session.commit()
     return True
 
@@ -183,7 +170,7 @@ def claim_day(session: Any, day: datetime.date) -> bool:
 def adopt(session: Any, family: str, model: str) -> bool:
     """시험을 지난 새 모델로 바꾼다(지금 것보다 높고 막히지 않았을 때만). 바꿨으면 참. 커밋한다."""
     row = _locked(session)
-    value = _document(row)
+    value = dict_value(row)
     before, entry = _pick(value, family).model, _entry(value, family)
     if _usable(model, family) is None or parse_model(model)[1] <= parse_model(before)[1] \
             or model in (entry.get("blocked") or []):
@@ -193,7 +180,7 @@ def adopt(session: Any, family: str, model: str) -> bool:
     entry.pop("trial_fails", None)
     value[family] = entry
     _switched(session, value, family, before, model, KIND_NEW)
-    _put(row, value)
+    _put(session, value)
     session.commit()
     logger.warning("[CS 두뇌] 새 모델로 바꿨다 %s -> %s", before, model)
     return True
@@ -202,7 +189,7 @@ def adopt(session: Any, family: str, model: str) -> bool:
 def note_trial_failure(session: Any, family: str, model: str) -> None:
     """시험 답이 틀렸다 — :data:`TRIAL_FAIL_LIMIT` 번이면 그 모델은 더 시험하지 않는다. 커밋한다."""
     row = _locked(session)
-    value = _document(row)
+    value = dict_value(row)
     entry = _entry(value, family)
     fails = dict(entry["trial_fails"]) if isinstance(entry.get("trial_fails"), Mapping) else {}
     fails[model] = _count(fails.get(model)) + 1
@@ -212,7 +199,7 @@ def note_trial_failure(session: Any, family: str, model: str) -> None:
         logger.warning("[CS 두뇌] 새 모델 시험을 %d번 못 지나 더 시험하지 않는다 model=%s", TRIAL_FAIL_LIMIT, model)
     entry["trial_fails"] = fails
     value[family] = entry
-    _put(row, value)
+    _put(session, value)
     session.commit()
 
 
@@ -233,7 +220,7 @@ def _note(session: Any, model: str, *, failed: bool) -> None:
         return
     try:
         row = _locked(session)
-        value = _document(row)
+        value = dict_value(row)
         pick, entry = _pick(value, family), _entry(value, family)
         if pick.model != model or pick.previous is None:  # 그 사이 다른 쪽이 이미 바꿨다
             session.rollback()
@@ -246,7 +233,7 @@ def _note(session: Any, model: str, *, failed: bool) -> None:
             _switched(session, value, family, model, pick.previous, KIND_RETURN)
             logger.warning("[CS 두뇌] 새 모델이 이어서 실패해 앞 모델로 돌아간다 %s -> %s", model, pick.previous)
         value[family] = entry
-        _put(row, value)
+        _put(session, value)
         session.commit()
     except SQLAlchemyError as exc:
         session.rollback()

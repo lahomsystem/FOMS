@@ -6,8 +6,6 @@ import datetime
 import logging
 from typing import Any, Iterable, Mapping
 
-import anthropic
-
 from foms.areas.assistant.service.ai.models import BASE_MODELS, parse_model
 from foms.areas.assistant.service.ai.spend import BrainNotReady, BrainUnavailable, SpendCapReached, kst_now
 from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge, KIND_FACT, KnowledgeItem, STATUS_APPROVED
@@ -16,6 +14,7 @@ from foms.areas.assistant.service.learning_ai import call_learning, off_reason
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service import latest_models
 from foms.areas.assistant.service.ai import call as brain, prompt
+from foms.core import ai
 
 logger = logging.getLogger("foms.services.cs_agent.latest_model_check")
 __all__ = ["CHECKED_TODAY", "NO_NEW_MODEL", "candidates", "run_latest_models"]
@@ -60,7 +59,7 @@ def _list_models(client: Any) -> list[Any]:
     """모델 목록(모든 쪽). SDK 오류는 두뇌 오류로 바꾼다."""
     try:
         return list(client.with_options(timeout=_LIST_TIMEOUT_SECONDS, max_retries=1).models.list())
-    except anthropic.APIError as exc:
+    except ai.APIError as exc:
         raise brain._failure_of(exc)[0] from None  # noqa: SLF001 — 오류 꼴은 두뇌 한 곳
 
 

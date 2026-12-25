@@ -8,7 +8,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional
 
 from foms.areas.ai_staff.service.refusal import Refusal
-from models import SystemSetting  # noqa: FOMS1 — 이미 읽은 줄도 새로 읽어야 하는데 설정 문의 읽기는 그러지 않는다
+from foms.core.settings import saved_setting
+from foms.areas.assistant.service.setting_row import dict_value
 
 logger = logging.getLogger("foms.services.ai_staff.evals_settings")
 
@@ -98,8 +99,8 @@ def _ids_ok(ids: Any, top: int = MAX_SET) -> bool:
 
 def read_eval_settings(session: Any) -> EvalSettings:
     """설정 읽기 — 없거나 꼴이 틀리면 모두 0(돌지 않는다)."""
-    row = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    row = saved_setting(session, SETTINGS_KEY, fresh=True)
+    value = dict_value(row)
     cap = parse_money(value.get("cap_usd", "0"))
     counts = {name: _count(value.get(name, int(name == "repeats")), top) for name, top in _INT_FIELDS.items()}
     ids, out, at = value.get("fixed_ids", []), value.get("excluded_ids", []), value.get("fixed_at")

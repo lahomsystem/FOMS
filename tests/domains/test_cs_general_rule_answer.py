@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified  # noqa: F401 — 시험 뼈대와 같은 import 길
 
 from db import db_session
+from foms.core.company import current_company
 from tests.support.ai_staff_paths import instructions as staff_instructions
 from tests.support.assistant_paths import (
     ApprovedKnowledge, brain_instructions_INSTRUCTIONS as INSTRUCTIONS, brain_prompt as bp, GENERAL_RULE_FIELD,
@@ -50,7 +51,7 @@ def _bytes(text):
 
 # ── 1. 끔이면 바이트까지 같다 ─────────────────────────────────────────────
 def test_off_is_byte_for_byte_the_old_instructions():
-    old = INSTRUCTIONS.format(label=bp.ENABLED_BRANDS["LAHOM"], length=bp.length_rule(bp.LENGTH_DEFAULT))
+    old = INSTRUCTIONS.format(label=current_company().ai_brand.label, length=bp.length_rule(bp.LENGTH_DEFAULT))
     assert _bytes(bp.instructions("LAHOM")) == _bytes(old)
     assert _bytes(bp.instructions("LAHOM", knowledge=BASE)) == _bytes(old)
     assert _bytes(bp.instructions("LAHOM", knowledge=ApprovedKnowledge("LAHOM", 3, general_rule=False))) == _bytes(old)

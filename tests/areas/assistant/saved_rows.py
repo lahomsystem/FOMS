@@ -19,6 +19,12 @@ from tests.support.brain_support import person
 SKIPPED = frozenset({("users", "password"), ("cs_agent_turns", "last_user_message_id"),
                      ("system_setting_receipts", "read_receipt_id")})
 
+# 옛 코드가 고쳐 쓰면서 판 번호를 올리지 않던 뒷일 기록. 새 코드는 설정 문으로 쓰니 판이 오른다. 이 번호를 읽는 곳은 없다.
+UNCOUNTED = frozenset({
+    "cs_agent_handoff_learn", "cs_agent_handoff_learn_link", "cs_agent_handoff_learn_link_day", "cs_agent_handoff_learn_link_orphans",
+    "cs_agent_handoff_learn_lists", "cs_agent_card_resort", "cs_agent_photo_learn_weeks", "cs_agent_order_lookup_log",
+    "cs_agent_turn_end_log", "ai_staff_ask_eval_last"})
+
 
 def start_over() -> Any:
     """표를 비우고 승인 지식을 회사 지식 표에 옮긴 뒤 관리자를 돌려준다. 시험 DB(메모리 안 SQLite)에서만 쓴다."""
@@ -42,14 +48,21 @@ def _steady(value: Any) -> Any:
     return value
 
 
+def _compared(table: str, name: str, row: Any) -> bool:
+    """이 칸을 견주는지."""
+    if (table, name) == ("system_settings", "version"):
+        return row["setting_key"] not in UNCOUNTED
+    return (table, name) not in SKIPPED
+
+
 def saved_rows() -> dict[str, list[dict[str, Any]]]:
-    """줄이 있는 표마다 모든 줄(SKIPPED 칸은 뺀다)."""
+    """줄이 있는 표마다 모든 줄(SKIPPED 칸과 UNCOUNTED 기록의 판 번호는 뺀다)."""
     db_session.rollback()
     db_session.expire_all()
     out = {}
     for table in Base.metadata.sorted_tables:
         rows = db_session.execute(select(table).order_by(*table.primary_key.columns)).mappings().all()
         if rows:
-            out[table.name] = [{name: _steady(value) for name, value in row.items() if (table.name, name) not in SKIPPED}
+            out[table.name] = [{name: _steady(value) for name, value in row.items() if _compared(table.name, name, row)}
                                for row in rows]
     return out

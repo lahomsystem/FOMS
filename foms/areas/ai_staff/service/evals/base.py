@@ -22,7 +22,6 @@ from decimal import Decimal
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from sqlalchemy import select
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.ai_staff.service.evals.settings import (
     EvalError,
@@ -32,14 +31,16 @@ from foms.areas.ai_staff.service.evals.settings import (
     parse_settings,
     read_eval_settings,
 )
-from foms.areas.assistant.service.ai.prompt import ENABLED_BRANDS
+from foms.areas.assistant.service.ai.brand import ai_brands
 from foms.areas.assistant.service.case.memory import OUTCOME_DIRECT, OUTCOME_EDITED
 from foms.areas.assistant.service.checks.draft import REASONS
 from foms.core.jobs import get_rq_queue
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.scope import Viewer, viewer_of
 from foms.services.datetime_kst import parse_datetime_utc
-from models import CsAgentTurn, SecurityLog, SystemSetting  # noqa: FOMS1 — 줄을 만들 때 설명을 함께 적고 저장할 때 다시 읽지 않아 설정 문과 뜻이 다르다
+from foms.core.settings import SavedSetting, locked_setting, saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
+from models import CsAgentTurn, SecurityLog
 
 logger = logging.getLogger("foms.services.ai_staff.evals")
 
@@ -147,21 +148,13 @@ def _admin(actor: Any) -> Viewer:
     return viewer
 
 
-def _locked(session: Any, key: str) -> SystemSetting:
+def _locked(session: Any, key: str) -> SavedSetting:
     """설정 줄을 잠가 읽는다(없으면 만든다 — 커밋은 부르는 쪽)."""
-    row = (session.query(SystemSetting).filter(SystemSetting.setting_key == key)
-           .populate_existing().with_for_update().first())
-    if row is None:
-        row = SystemSetting(setting_key=key, setting_value={}, description=_DESCRIPTIONS[key])
-        session.add(row)
-        session.flush()
-    return row
-
-
-def _put(row: SystemSetting, value: dict[str, Any]) -> None:
-    row.setting_value = value
-    flag_modified(row, "setting_value")
-    row.version = int(row.version or 0) + 1
+    row = locked_setting(session, key)
+    if row.version:
+        return row
+    write_setting(session, key, {}, description=_DESCRIPTIONS[key])
+    return locked_setting(session, key)
 
 
 def _audit(session: Any, actor_id: int, action: str, message: str, detail: Mapping[str, Any]) -> None:
@@ -178,12 +171,12 @@ def save_eval_settings(session: Any, actor: Any, body: Any) -> dict[str, Any]:
     """
     viewer = _admin(actor)
     wanted = parse_settings(body)
-    row = _locked(session, SETTINGS_KEY)  # 잠근 뒤 읽는다 — 그 사이 덧붙은 시험 문제(added_ids)를 덮어 지우지 않게
+    _locked(session, SETTINGS_KEY)  # 잠근 뒤 읽는다 — 그 사이 덧붙은 시험 문제(added_ids)를 덮어 지우지 않게
     before = read_eval_settings(session).as_dict()
     after = {**before, **wanted}
     changes = {name: [before[name], after[name]] for name in wanted if before[name] != after[name]}
     if changes:
-        _put(row, after)
+        write_setting(session, SETTINGS_KEY, after)
         _audit(session, int(viewer.user_id), AUDIT_SETTINGS, f"AI 시험 설정 고침 {len(changes)}칸", {"changes": changes})
     session.flush()
     return read_eval_settings(session).as_dict()
@@ -205,7 +198,7 @@ def blocking_codes(codes: Any) -> tuple[str, ...]:
 def _where(at: datetime.datetime) -> tuple[Any, ...]:
     """두 묶음 공통 — 두뇌를 켠 브랜드 · 가린 질문이 있음 · 돌리기 시작 전에 생긴 차례."""
     turn = CsAgentTurn
-    return turn.brand.in_(tuple(ENABLED_BRANDS)), turn.masked_question.isnot(None), turn.created_at <= at
+    return turn.brand.in_(tuple(ai_brands())), turn.masked_question.isnot(None), turn.created_at <= at
 
 
 def _case(row: Any, kind: str) -> EvalCase:
@@ -283,15 +276,15 @@ def empty_codes() -> dict[str, dict[str, int]]:
     return {SET_PAST: {}, SET_RISK: {}}
 
 
-def _runs_of(row: Optional[SystemSetting]) -> list[dict[str, Any]]:
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+def _runs_of(row: SavedSetting) -> list[dict[str, Any]]:
+    value = dict_value(row)
     runs = value.get("runs")
     return [copy.deepcopy(run) for run in runs if isinstance(run, dict)] if isinstance(runs, list) else []
 
 
 def latest_results(session: Any) -> list[dict[str, Any]]:
     """저장된 결과 — 새 것부터(최근 :data:`KEEP_RUNS` 번 + ``keep_ids`` 줄, 글 없음)."""
-    return list(reversed(_runs_of(session.get(SystemSetting, RESULTS_KEY, populate_existing=True))))
+    return list(reversed(_runs_of(saved_setting(session, RESULTS_KEY, fresh=True))))
 
 
 def _find(runs: Iterable[dict[str, Any]], run_id: int) -> Optional[dict[str, Any]]:
@@ -339,7 +332,7 @@ def add_run(session: Any, *, actor_id: Optional[int], now: datetime.datetime, se
            "finished_at": None, "model": None,
            "cost_usd": "0", "target_pct": settings.past_target_pct, "past": empty_past(),
            "risk": {"total": 0, "done": 0, "bad": 0}, "codes": empty_codes(), "failures": []}
-    _put(row, {"runs": trim_runs([*runs, run], settings.keep_ids)})
+    write_setting(session, RESULTS_KEY, {"runs": trim_runs([*runs, run], settings.keep_ids)})
     session.flush()
     return copy.deepcopy(run)
 
@@ -368,7 +361,7 @@ def claim_run(session: Any, run_id: int, now: datetime.datetime) -> Optional[dic
     if run is None or run.get("status") != QUEUED or is_stale(run, at):
         return None
     run.update(status=RUNNING, heartbeat_at=_iso(at))
-    _put(row, {"runs": runs})
+    write_setting(session, RESULTS_KEY, {"runs": runs})
     session.flush()
     return copy.deepcopy(run)
 
@@ -397,7 +390,7 @@ def update_run(session: Any, run_id: int, now: datetime.datetime, *, attempt: Op
     run.update(copy.deepcopy(fields), heartbeat_at=_iso(at))
     if run.get("status") not in ACTIVE:
         run["finished_at"] = _iso(at)
-    _put(row, {"runs": runs})
+    write_setting(session, RESULTS_KEY, {"runs": runs})
     session.flush()
     return True
 

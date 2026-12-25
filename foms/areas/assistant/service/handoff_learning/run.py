@@ -8,8 +8,6 @@ import sys
 from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.assistant.service.ai.spend import BrainError
 from foms.areas.assistant.service.case.memory import OUTCOME_DIRECT, OUTCOME_EDITED
@@ -54,7 +52,9 @@ from foms.services.brain.apply import AutoLearn
 from foms.services.brain.constants import CHANGE_OPEN
 from foms.services.brain.proposals import known_text
 from foms.areas.assistant.service.photo import learning_prompt as onto_prompt
-from models import CsAgentTurn, SecurityLog, SystemSetting, User
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
+from models import CsAgentTurn, SecurityLog, User
 
 logger = logging.getLogger("foms.services.cs_agent.handoff_learning")
 _SELF = sys.modules[__name__]  # 이어 붙이기에 넘기는 이 모듈(그쪽이 여기를 불러오지 않게)
@@ -99,7 +99,7 @@ def in_window(now: datetime.datetime) -> bool:
 def _doc(row: Any) -> dict[str, Any]:
     """저장 값 → ``{"days": [닫은 KST 날], "used": [차례 id], "runs": {KST 날: 부른 횟수}, "lease": 잠금 끝 시각, "policy":
     읽는 규칙 판}`` 사본(틀린 칸은 빈 값)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     days = [d for d in value.get("days") or [] if isinstance(d, str)] if isinstance(value.get("days"), list) else []
     used = ([i for i in value.get("used") or [] if isinstance(i, int) and not isinstance(i, bool)]
             if isinstance(value.get("used"), list) else [])
@@ -113,19 +113,12 @@ def _doc(row: Any) -> dict[str, Any]:
 
 def _locked(session: Any) -> Any:
     """표 줄을 잠가 읽는다(없으면 먼저 만들어 커밋)."""
-    if session.get(SystemSetting, STORE_KEY) is None:
-        session.add(SystemSetting(setting_key=STORE_KEY, setting_value={"days": [], "used": []},
-                                  description="AI 상담팀원 넘긴 상담 배우기 — 날마다 한 번 표 · 읽은 차례"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, STORE_KEY, populate_existing=True, with_for_update=True)
+    return made_and_locked(session, STORE_KEY, "AI 상담팀원 넘긴 상담 배우기 — 날마다 한 번 표 · 읽은 차례",
+                           empty={"days": [], "used": []})
 
 
-def _put(row: Any, doc: dict[str, list[Any]]) -> None:
-    row.setting_value = doc
-    flag_modified(row, "setting_value")
+def _put(session: Any, doc: dict[str, list[Any]]) -> None:
+    write_setting(session, STORE_KEY, doc)
 
 
 def _leased(doc: dict[str, Any], now: datetime.datetime) -> bool:
@@ -147,7 +140,7 @@ def claim_day(session: Any, day: str, now: Optional[datetime.datetime] = None) -
         session.rollback()
         return False
     runs = dict(sorted({**doc["runs"], day: done + 1}.items())[-MAX_DAYS:])
-    _put(row, {**doc, "runs": runs, "lease": (now + LEASE).isoformat()})
+    _put(session, {**doc, "runs": runs, "lease": (now + LEASE).isoformat()})
     session.commit()
     return True
 
@@ -155,7 +148,7 @@ def claim_day(session: Any, day: str, now: Optional[datetime.datetime] = None) -
 def release(session: Any) -> None:
     """잠깐 잠금을 푼다(커밋) — 한 번 부르기가 끝났다."""
     row = _locked(session)
-    _put(row, {**_doc(row), "lease": None})
+    _put(session, {**_doc(row), "lease": None})
     session.commit()
 
 
@@ -164,7 +157,7 @@ def close_day(session: Any, day: str) -> None:
     row = _locked(session)
     doc = _doc(row)
     if day not in doc["days"]:
-        _put(row, {**doc, "days": [*doc["days"], day][-MAX_DAYS:]})
+        _put(session, {**doc, "days": [*doc["days"], day][-MAX_DAYS:]})
     session.commit()
 
 
@@ -176,7 +169,7 @@ def fresh_policy(session: Any) -> bool:
     if doc["policy"] == POLICY:
         session.rollback()
         return False
-    _put(row, {**doc, "used": [], "policy": POLICY})
+    _put(session, {**doc, "used": [], "policy": POLICY})
     session.commit()
     return True
 
@@ -188,13 +181,13 @@ def _shrink(session: Any, *, grow: bool) -> None:
     doc = _doc(row)
     wanted = min(MAX_SHRINK, doc["shrink"] + 1) if grow else max(0, doc["shrink"] - 1)  # 한 번에 하나씩 되돌린다
     if wanted != doc["shrink"]:
-        _put(row, {**doc, "shrink": wanted})
+        _put(session, {**doc, "shrink": wanted})
     session.commit()
 
 
 def used_ids(session: Any) -> frozenset[int]:
     """이미 두뇌에 보낸(또는 가림 검사로 뺀) 차례 id."""
-    return frozenset(_doc(session.get(SystemSetting, STORE_KEY, populate_existing=True))["used"])
+    return frozenset(_doc(saved_setting(session, STORE_KEY, fresh=True))["used"])
 
 
 def mark_used(session: Any, ids: Iterable[int]) -> None:
@@ -205,7 +198,7 @@ def mark_used(session: Any, ids: Iterable[int]) -> None:
     row = _locked(session)
     doc = _doc(row)
     merged = list(dict.fromkeys([*doc["used"], *fresh]))[-MAX_USED:]
-    _put(row, {**doc, "used": merged})
+    _put(session, {**doc, "used": merged})
     session.commit()
 
 
@@ -443,7 +436,7 @@ def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = 
     fresh_policy(session)
     pool = collect_cases(session, now, cap=POOL, edits=cfg.get(EDIT_LEARN_FIELD) is True)
     photos = _photo_marks(session, sorted({str(case["chat_id"] or "") for case in pool} - {""}))
-    shrink = _doc(session.get(SystemSetting, STORE_KEY, populate_existing=True))["shrink"]
+    shrink = _doc(saved_setting(session, STORE_KEY, fresh=True))["shrink"]
     tier, cases = pick_batch(pool, photos, _cap(cfg))
     cases = cases[:max(1, len(cases) >> shrink)]  # 앞 바퀴 답이 끊겼으면 반씩 줄여 다시
     more = more_in_tier(pool, photos, tier, len(cases))  # 그 밤 같은 모델을 또 부르나(아껴 보내기 캐시 표시)

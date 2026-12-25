@@ -6,10 +6,8 @@ import datetime
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
-
-from models import SystemSetting
+from foms.core.settings import write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
 
 #: 표에 두는 보낸 판 표지 상한 · 부르는 동안의 잠깐 잠금.
 MAX_SENT, LEASE = 400, datetime.timedelta(minutes=10)
@@ -48,7 +46,7 @@ class CallSheet:
 
     def doc(self, row: Any, day: str) -> dict[str, Any]:
         """저장 값 → 그날 ``{"day", "calls", "lease", "sent", "done"}`` 사본(다른 날 · 틀린 칸은 새 날 값)."""
-        value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+        value = dict_value(row)
         sent = [s for s in value.get("sent") or [] if isinstance(s, str)] if isinstance(value.get("sent"), list) else []
         if value.get("day") != day:
             return {"day": day, "calls": 0, "lease": None, "sent": sent if self.keeps_sent else [], "done": False}
@@ -64,7 +62,7 @@ class CallSheet:
         if doc["done"] or doc["calls"] >= cap or is_leased(doc, now) or set(marks) & set(doc["sent"]):
             session.rollback()
             return None
-        _put(row, {**doc, "calls": doc["calls"] + 1, "lease": (now + LEASE).isoformat()})
+        write_setting(session, self.key, {**doc, "calls": doc["calls"] + 1, "lease": (now + LEASE).isoformat()})
         session.commit()
         return doc["calls"] + 1
 
@@ -72,21 +70,10 @@ class CallSheet:
         """잠금을 풀고 보낸 판 표지를 남긴다(커밋). ``done`` 이면 그날 붙이기를 닫는다."""
         row = self._locked(session)
         doc = self.doc(row, day)
-        _put(row, {**doc, "sent": list(dict.fromkeys([*doc["sent"], *marks]))[-MAX_SENT:], "lease": None,
-                   "done": doc["done"] or done})
+        write_setting(session, self.key, {**doc, "sent": list(dict.fromkeys([*doc["sent"], *marks]))[-MAX_SENT:],
+                                          "lease": None, "done": doc["done"] or done})
         session.commit()
 
     def _locked(self, session: Any) -> Any:
         """표 줄을 잠가 읽는다(없으면 먼저 만들어 커밋 — 두 컨테이너가 같이 만들면 하나만 남는다)."""
-        if session.get(SystemSetting, self.key) is None:
-            session.add(SystemSetting(setting_key=self.key, setting_value={}, description=self.description))
-            try:
-                session.commit()
-            except IntegrityError:
-                session.rollback()
-        return session.get(SystemSetting, self.key, populate_existing=True, with_for_update=True)
-
-
-def _put(row: Any, doc: dict[str, Any]) -> None:
-    row.setting_value = doc
-    flag_modified(row, "setting_value")
+        return made_and_locked(session, self.key, self.description)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import datetime
 import itertools
@@ -17,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from db import db_session
 from foms.areas.assistant.service.handoff_learning import day as new_day, link as new_link, run as new_night
 from foms.areas.assistant.service.handoff_learning.call_sheet import is_leased, LEASE, MAX_SENT
+from foms.core.settings import SavedSetting
 from foms.services.cs_agent import (
     handoff_learning as old_night, handoff_learning_day as old_day, handoff_learning_link as old_link,
 )
@@ -45,27 +47,51 @@ def closed_network(monkeypatch):
 
 
 class Session:
-    """설정 표 한 장만 있는 세션. 불린 차례와 그때 저장된 값을 적는다."""
+    """설정 표 한 장만 있는 세션. 줄을 잠그고 · 만들고 · 커밋하고 · 되돌린 차례와 그때 저장된 값을 적는다.
+
+    잠그지 않고 읽은 것과 이미 잠근 줄을 다시 잠근 것은 적지 않는다. 새 코드의 설정 문은 그 횟수가 다르다.
+    """
 
     def __init__(self, key, value, raced=False):
-        self.rows = {} if value is None else {key: SystemSetting(setting_key=key, setting_value=copy.deepcopy(value))}
-        self.key, self.raced, self.events = key, raced, []
+        self.rows = {} if value is None else {key: SystemSetting(setting_key=key, setting_value=copy.deepcopy(value), version=1)}
+        self.key, self.raced, self.events, self.held, self.info = key, raced, [], set(), {}
 
     def get(self, _model, key, **how):
-        self.events.append(("get", key, how))
+        if how.get("with_for_update") and key in self.rows and key not in self.held:
+            self.held.add(key)
+            self.events.append(("잠금", key))
         return self.rows.get(key)
 
     def add(self, row):
         self.events.append(("add", row.setting_key, copy.deepcopy(row.setting_value), row.description))
         self.rows[row.setting_key] = row
 
-    def commit(self):
-        self.events.append(("commit", self.saved()))
+    def _made_by_other(self):
         if self.raced:
             self.raced = False
             raise IntegrityError("insert", {}, Exception("다른 쪽이 먼저 만들었다"))
 
+    @contextlib.contextmanager
+    def begin_nested(self):
+        yield
+        self._made_by_other()
+
+    def get_bind(self):
+        return SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
+
+    def connection(self):
+        return SimpleNamespace(get_transaction=lambda: self)
+
+    def flush(self):
+        """고친 줄은 이미 rows 에 있다."""
+
+    def commit(self):
+        self._made_by_other()
+        self.held.clear()
+        self.events.append(("commit", self.saved()))
+
     def rollback(self):
+        self.held.clear()
         self.events.append(("rollback",))
 
     def saved(self):
@@ -92,8 +118,8 @@ def sheets():
 def test_the_day_row_is_read_the_same(value):
     for old, sheet, _capped in sheets():
         assert sheet.key == old.STORE_KEY
-        for row in (None, SimpleNamespace(setting_value=value)):
-            was, now = old._doc(row, DAY), sheet.doc(row, DAY)
+        for row, saved in ((None, SavedSetting(None, 0)), (SimpleNamespace(setting_value=value), SavedSetting(value, 1))):
+            was, now = old._doc(row, DAY), sheet.doc(saved, DAY)
             assert list(was.items()) == list(now.items())
             assert outcome(old._leased, was, NOON) == outcome(is_leased, now, NOON)
 
@@ -279,7 +305,7 @@ def test_a_run_lost_while_picking_is_busy(monkeypatch, caplog, once, amounts, la
     """고르는 동안 다른 쪽이 표를 바꿨으면 부르지 않는다."""
     class Late(Session):
         def get(self, model, key, **how):
-            if how.get("with_for_update"):
+            if how.get("with_for_update") and key in self.rows:
                 self.rows[key].setting_value = dict(late)
             return super().get(model, key, **how)
 

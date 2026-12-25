@@ -21,7 +21,7 @@ from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.store import current_link
 from tests.support.assistant_paths import (
     file_ontology, HANDOFF_LEARN_FIELDS, handoff_learning_gates_AGENT as AGENT, handoff_learning_link as link,
-    handoff_learning_link_prompt as lp, LINK_CALLS_FIELD, LINK_FIELD,
+    handoff_learning_link_prompt as lp, LINK_CALLS_FIELD, LINK_FIELD, link_prompt_INSTRUCTIONS as INSTRUCTIONS,
 )
 from tests.support.brain_support import NOW, agent_judge, create, person
 from tests.support.cs_agent_fakes import at
@@ -124,7 +124,7 @@ def test_the_kind_list_schema_and_words_have_no_hanja_and_cover_the_auto_kinds()
         lp.KINDS)
     assert AUTO_LINK_KINDS <= set(lp.KINDS) and set(lp.KINDS) == AUTO_LINK_KINDS | {"quantity_from", "value_from",
                                                                                       "requires", "excludes", "at_step", "broader"}
-    words = [lp.INSTRUCTIONS, lp.OVERRIDE, *lp.LIST_HEADS, lp.TARGET_HEAD, lp.SOURCE_HEAD, link.REASON_HEAD,
+    words = [INSTRUCTIONS, lp.OVERRIDE, *lp.LIST_HEADS, lp.TARGET_HEAD, lp.SOURCE_HEAD, link.REASON_HEAD,
              link.GLYPH_REASON, *(f.label + f.help for f in HANDOFF_LEARN_FIELDS)]
     assert not [w for w in words if HANJA.search(w)]
     fields = {f.name: f for f in HANDOFF_LEARN_FIELDS}

@@ -137,12 +137,13 @@ def _night(module, patch, *, pool, halted, shrink, cap=20, window=True, off=None
         "in_window": lambda _now: window, "off_reason": lambda *_a: (off, {"cases": cap}), "claim_day": lambda *_a: claimed,
         "attach_night": lambda *_a, **_k: {"linked": 3}, "fresh_policy": lambda *_a: None,
         "collect_cases": lambda *_a, **_k: [_case(i, f"uc-{i % 3}" if i else None, None) for i in range(pool)],
-        "_photo_marks": lambda *_a: {}, "_doc": lambda _row: {"shrink": shrink},
+        "_photo_marks": lambda *_a: {},
         "pick_batch": lambda cases, _p, most: ("쉬움", cases[:most]), "_cap": lambda cfg: cfg["cases"],
         "more_in_tier": lambda *_a: True,
         "batch_photos": lambda *_a, **_k: SimpleNamespace(reader="겉옷", marks={"uc-1": {}}),
         "_talks": lambda *_a: {1: {}}, "_run": run_cases, "close_day": lambda *_a: None, "release": lambda *_a: None,
         "mark_used": lambda *_a: None, "_shrink": lambda *_a, **_k: None})
+    patch.setattr(module, "_doc", lambda _row: {"shrink": shrink})  # 설정을 읽은 것은 get 이 적는다
     patch.setattr(module, "logger", SimpleNamespace(info=seen.noted("info")))
     got = outcome(module.run_handoff_learning, seen, now=NOW, client="두뇌", reader="읽기")
     hidden = [event if event[0] != "_run" else ("_run", event[1], sorted(event[2])) for event in seen.events]

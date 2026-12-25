@@ -116,7 +116,7 @@ class Placement:
 
 
 Placer = Callable[[Any, dict[str, Any]], Any]
-_PLACERS: list[Placer] = []
+_PLACERS: list[Placer] = []  # noqa: FOMS1 — 시험과 도구가 판정자를 잠시 바꿔 끼울 때만 쓴다
 
 
 @contextlib.contextmanager

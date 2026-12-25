@@ -23,7 +23,8 @@ from foms.areas.assistant.service.order_find import (
     read_profile,
 )
 from foms.areas.assistant.service.settings import read_settings
-from models import SystemSetting  # noqa: FOMS1 — 기록을 더해도 판 번호를 올리지 않는데 core 의 쓰기 함수는 늘 올린다
+from foms.core.settings import locked_setting, saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
 
 logger = logging.getLogger("foms.services.cs_agent.order_step")
 
@@ -78,11 +79,10 @@ class OrderTurn:
         return self.facts.allowed_texts() if self.facts else ()
 
 
-def _log_rows(session: Any, *, lock: bool = False) -> tuple[Any, list[dict[str, Any]]]:
-    """감사 줄(설정 줄 · dict 목록)."""
-    row = session.get(SystemSetting, LOG_KEY, populate_existing=True, with_for_update=lock)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
-    return row, [item for item in value.get("rows") or () if isinstance(item, dict)]
+def _log_rows(session: Any, *, lock: bool = False) -> list[dict[str, Any]]:
+    """감사 줄(dict 목록)."""
+    row = locked_setting(session, LOG_KEY) if lock else saved_setting(session, LOG_KEY, fresh=True)
+    return [item for item in dict_value(row).get("rows") or () if isinstance(item, dict)]
 
 
 def _utc(now: datetime.datetime) -> datetime.datetime:
@@ -96,22 +96,17 @@ def _record(ctx: Any, row: Any, act: str, lookup: Lookup = NONE, facts: Optional
              "order": facts.order_id if facts else None, "fields": list(facts.fields()) if facts else [],
              "candidates": len(lookup.candidates), "at": _utc(ctx.now).isoformat(timespec="seconds")}
     session = ctx.session
-    setting, rows = _log_rows(session, lock=True)
-    value = {"rows": [*rows[-(LOG_LIMIT - 1):], entry]}
-    if setting is None:
-        session.add(SystemSetting(setting_key=LOG_KEY, setting_value=value,
-                                  description="AI 상담팀원 주문 확인 감사 줄(상담 id · 결과 · 근거 · 주문 번호 · 칸 이름만 — 값 없음)"))
-    else:
-        setting.setting_value = value
+    rows = _log_rows(session, lock=True)
+    write_setting(session, LOG_KEY, {"rows": [*rows[-(LOG_LIMIT - 1):], entry]},
+                  description="AI 상담팀원 주문 확인 감사 줄(상담 id · 결과 · 근거 · 주문 번호 · 칸 이름만 — 값 없음)")
     session.commit()
     logger.info("[CS 주문] 주문 확인 chat=%s act=%s basis=%s", row.chat_id, act, lookup.basis or "-")
 
 
 def _recent(session: Any, chat_id: str, now: datetime.datetime) -> list[dict[str, Any]]:
     """이 상담의 :data:`ASK_WINDOW` 안 감사 줄(오래된 것부터 · 때를 못 읽는 줄은 뺀다)."""
-    _, rows = _log_rows(session)
     out = []
-    for item in rows:
+    for item in _log_rows(session):
         if item.get("chat") != chat_id:
             continue
         try:

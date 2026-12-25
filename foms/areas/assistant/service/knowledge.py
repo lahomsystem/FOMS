@@ -11,9 +11,6 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.assistant.service.knowledge_doc import (
     ApprovedKnowledge,
     KNOWN_BRANDS,
@@ -28,7 +25,8 @@ from foms.areas.assistant.service.knowledge_doc import (
 )
 from foms.areas.assistant.service.receipts import receipt_data
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting, SystemSettingReceipt  # noqa: FOMS1 — 늘 새로 읽고 줄이 없는 것과 값이 틀린 것을 갈라야 하는데 core 함수는 둘 다 빈 dict 로 준다
+from foms.core.settings import SavedSetting, SettingConflictError, locked_setting, saved_setting, write_setting
+from models import SecurityLog, SystemSettingReceipt
 
 logger = logging.getLogger("foms.services.cs_agent.knowledge")
 
@@ -93,23 +91,23 @@ class StoredKnowledge:
     problem: Optional[str] = None
 
 
-def _stored_of(row: Optional[SystemSetting], brand: str) -> StoredKnowledge:
+def _stored_of(row: SavedSetting, brand: str) -> StoredKnowledge:
     """설정 줄 → :class:`StoredKnowledge`. 저장 값을 다시 검사한다(손으로 고친 값 · 다른 브랜드 문서를 거른다)."""
-    if row is None:
+    version = row.version
+    if not version:
         return StoredKnowledge(brand, 0)
-    version = int(row.version or 0)
-    if row.setting_value is None:
+    if row.value is None:
         return StoredKnowledge(brand, version, problem="값이 비었다")
     try:
-        return StoredKnowledge(brand, version, validate_document(copy.deepcopy(row.setting_value), brand=brand))
+        return StoredKnowledge(brand, version, validate_document(row.value, brand=brand))
     except KnowledgeSchemaError as exc:
         return StoredKnowledge(brand, version, problem="; ".join(exc.problems[:3]))
 
 
 def read_stored(session: Any, brand: str, *, for_update: bool = False) -> StoredKnowledge:
     """저장된 문서를 읽는다(매번 DB 에서 새로). ``for_update`` 면 그 줄을 잠근다(PostgreSQL)."""
-    row = session.get(SystemSetting, knowledge_key(brand), populate_existing=True,
-                      with_for_update=True if for_update else None)
+    key = knowledge_key(brand)
+    row = locked_setting(session, key) if for_update else saved_setting(session, key, fresh=True)
     return _stored_of(row, brand)
 
 
@@ -184,22 +182,14 @@ def _hash_of(document: Mapping[str, Any]) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-def _put_value(session: Any, row: Optional[SystemSetting], brand: str, document: dict[str, Any]) -> SystemSetting:
-    """값을 통째로 갈아 끼운다(줄이 없으면 버전 0 으로 만든다 — 호출부가 1 로 올린다)."""
-    if row is None:
-        row = SystemSetting(setting_key=knowledge_key(brand), version=0,
-                            description=f"AI 상담팀원 기준 답 · 지식({brand}) — 승인 항목만 재료(플랜 C2-1)")
-        try:
-            with session.begin_nested():  # 없는 줄은 FOR UPDATE 가 못 잠근다 — 같은 때 첫 넣기가 겹치면 여기서 갈린다
-                session.add(row)
-                session.flush()
-        except IntegrityError:
-            # 다른 사람이 먼저 첫 버전을 넣었다 — 버전 충돌로 알린다(SQL 값 · 문서가 든 오류 글은 내보내지 않는다, R6-16)
-            existing = session.get(SystemSetting, knowledge_key(brand), populate_existing=True)
-            raise KnowledgeConflictError(int(existing.version or 0) if existing is not None else 0) from None
-    row.setting_value = copy.deepcopy(document)
-    flag_modified(row, "setting_value")
-    return row
+def _put_value(session: Any, brand: str, document: dict[str, Any], current: int) -> int:
+    """값을 통째로 갈아 끼우고 새 버전을 돌려준다(줄이 없으면 만든다). 그사이 다른 쪽이 먼저 넣었으면 버전 충돌로 알린다."""
+    try:
+        write_setting(session, knowledge_key(brand), document, expected_version=current,
+                      description=f"AI 상담팀원 기준 답 · 지식({brand}) — 승인 항목만 재료(플랜 C2-1)")
+    except SettingConflictError as exc:  # SQL 값 · 문서가 든 오류 글은 내보내지 않는다(R6-16)
+        raise KnowledgeConflictError(exc.current_version) from None
+    return current + 1
 
 
 def _record(session: Any, *, brand: str, document: dict[str, Any], version: int, actor_user_id: int,
@@ -224,18 +214,17 @@ def _record(session: Any, *, brand: str, document: dict[str, Any], version: int,
 def _write(session: Any, brand: str, document: dict[str, Any], *, actor_user_id: int, expected_version: int,
            now: Optional[datetime.datetime], restored_from: Optional[int]) -> SaveResult:
     """잠금 → 버전 대조 → 값 · 버전 → 수정 기록 · 감사(커밋은 호출자)."""
-    row = session.get(SystemSetting, knowledge_key(brand), populate_existing=True, with_for_update=True)
-    current = int(row.version or 0) if row is not None else 0
+    row = locked_setting(session, knowledge_key(brand))
+    current = row.version
     if expected_version != current:
         raise KnowledgeConflictError(current)
     before = _stored_of(row, brand).document
     if before == document:
         raise KnowledgeNoChangeError(f"지금 버전 {current} 과 같은 문서다 — 쓰지 않는다")
-    row = _put_value(session, row, brand, document)
-    row.version = current + 1
-    receipt_id = _record(session, brand=brand, document=document, version=row.version, actor_user_id=actor_user_id,
+    version = _put_value(session, brand, document, current)
+    receipt_id = _record(session, brand=brand, document=document, version=version, actor_user_id=actor_user_id,
                          restored_from=restored_from, now=now or now_utc_naive())
-    return SaveResult(brand, row.version, receipt_id, diff_documents(before, document), restored_from)
+    return SaveResult(brand, version, receipt_id, diff_documents(before, document), restored_from)
 
 
 def save_document(session: Any, brand: str, doc: Any, *, actor_user_id: int, expected_version: int,

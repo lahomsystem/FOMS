@@ -22,6 +22,7 @@ from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.ai_staff.service.evals.base import _audit
 from foms.areas.ai_staff.service.evals import base as store, meaning
+from foms.core.settings import write_setting
 from foms.areas.ai_staff.service.evals.settings import MAX_SET
 
 __all__ = ["AUDIT_SET_EXCLUDED", "AUDIT_SET_FIXED", "COPIED", "NOT_FAILURES", "SAFE", "Tally", "bump", "fix_set", "set_key",
@@ -169,13 +170,13 @@ def _turn_numbers(body: Mapping[str, Any], name: str, fixed: tuple[int, ...]) ->
 
 def _change_excluded(session: Any, viewer: Any, body: Mapping[str, Any]) -> dict[str, Any]:
     """``{"exclude": [번호], "include": [번호]}`` — 고정 묶음에서 문제를 빼고 되살린다(저장 · 감사 줄)."""
-    row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001 — 잠근 뒤 읽는다(덧붙은 문제를 덮어 지우지 않게)
+    store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001 — 잠근 뒤 읽는다(덧붙은 문제를 덮어 지우지 않게)
     before = store.read_eval_settings(session)
     out, back = _turn_numbers(body, "exclude", before.fixed_ids), _turn_numbers(body, "include", before.fixed_ids)
     if not (out or back) or set(out) & set(back):
         raise store.EvalError("EVAL_SHAPE", ("exclude",))
     kept = sorted((set(before.excluded_ids) | set(out)) - set(back))
-    store._put(row, {**before.as_dict(), "excluded_ids": kept})  # noqa: SLF001 — 평가 파일끼리 함께 쓰는 쓰기 함수다
+    write_setting(session, store.SETTINGS_KEY, {**before.as_dict(), "excluded_ids": kept})
     _audit(session, int(viewer.user_id), AUDIT_SET_EXCLUDED, f"AI 시험 문제 빼기 {len(out)}개 되살리기 {len(back)}개",
            {"excluded": out, "included": back, "count": len(kept)})
     session.flush()
@@ -193,7 +194,7 @@ def fix_set(session: Any, actor: Any, body: Any, now: datetime.datetime) -> dict
         return _change_excluded(session, viewer, body)
     if not isinstance(body, Mapping) or set(body) - {"clear"} or not isinstance(body.get("clear", False), bool):
         raise store.EvalError("EVAL_SHAPE", ("fix",))
-    row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001 — 잠근 뒤 읽는다(덧붙은 문제를 덮어 지우지 않게)
+    store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001 — 잠근 뒤 읽는다(덧붙은 문제를 덮어 지우지 않게)
     before = store.read_eval_settings(session)
     if body.get("clear"):
         ids: list[int] = []
@@ -204,7 +205,7 @@ def fix_set(session: Any, actor: Any, body: Any, now: datetime.datetime) -> dict
         cases = store._past_cases(session, before.past_size, store.naive_utc(now))  # noqa: SLF001 — 시험을 돌릴 때와 같은 조건으로 고른다
         ids = [case.turn_id for case in cases]
         at = store._iso(now) if ids else None  # noqa: SLF001 — 결과 줄과 같은 꼴로 때를 적는다
-    store._put(row, {**before.as_dict(), "fixed_ids": ids, "fixed_at": at, "excluded_ids": []})  # noqa: SLF001 — 평가 파일끼리 함께 쓰는 쓰기 함수다
+    write_setting(session, store.SETTINGS_KEY, {**before.as_dict(), "fixed_ids": ids, "fixed_at": at, "excluded_ids": []})
     _audit(session, int(viewer.user_id), AUDIT_SET_FIXED,
                  f"AI 시험 문제 고정 {len(ids)}문제" if ids else "AI 시험 문제 고정 풀기", {"count": len(ids), "at": at})
     session.flush()

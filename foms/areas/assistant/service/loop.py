@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Optional, Sequence
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -50,9 +50,10 @@ from foms.core.threads import Lock
 from foms.services.common.business_calendar import (
     is_business_day as calendar_is_business_day,
 )
-from foms.services.common.table_version_counter import mark_tables_dirty
 from foms.services.datetime_kst import now_kst
-from models import CsAgentChat, SystemSetting
+from foms.core.settings import SettingConflictError, locked_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
+from models import CsAgentChat
 
 logger = logging.getLogger("foms.services.cs_agent.loop")
 UTC = datetime.timezone.utc
@@ -104,25 +105,16 @@ def set_switch(session: Any, *, on: bool, now: Optional[datetime.datetime] = Non
     """
     stamp = naive_utc(now or datetime.datetime.now(UTC)).isoformat(timespec="seconds")
     for _ in range(SWITCH_WRITE_TRIES):
-        row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True, with_for_update=True)
-        old = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+        row = locked_setting(session, SWITCH_KEY)
+        old = dict_value(row)
         value = {**old, "loop": SWITCH_ON if on else SWITCH_OFF, "changed_at": stamp}
-        if row is None:
-            session.add(SystemSetting(setting_key=SWITCH_KEY, setting_value=value,
-                                      description="AI 상담팀원 감시 루프 바로 끄기(매 바퀴 읽음, 플랜 C1-3)"))
+        try:
+            write_setting(session, SWITCH_KEY, value, expected_version=row.version,
+                          description="AI 상담팀원 감시 루프 바로 끄기(매 바퀴 읽음, 플랜 C1-3)")
             session.commit()
             return value
-        read_version = int(row.version or 1)
-        written = session.execute(
-            update(SystemSetting)
-            .where(SystemSetting.setting_key == SWITCH_KEY, SystemSetting.version == read_version)
-            .values(setting_value=value, version=read_version + 1)
-            .execution_options(synchronize_session="fetch")).rowcount
-        if written == 1:
-            mark_tables_dirty(session, SystemSetting.__tablename__)  # ORM 을 거치지 않은 쓰기 — 화면 304 카운터
-            session.commit()
-            return value
-        logger.warning("[CS 감시] 바로 끄기 쓰기 중 판이 바뀌었다 — 다시 읽는다 key=%s", SWITCH_KEY)
+        except SettingConflictError:
+            logger.warning("[CS 감시] 바로 끄기 쓰기 중 판이 바뀌었다 — 다시 읽는다 key=%s", SWITCH_KEY)
     session.rollback()
     raise SwitchConflict("바로 끄기 줄의 판이 계속 바뀌었다 — 쓰지 않았다")
 
@@ -172,7 +164,7 @@ class StopFlag:
             raise PassStopped()
 
 
-_LOCAL_LOCKS: dict[str, Lock] = {}
+_LOCAL_LOCKS: dict[str, Lock] = {}  # noqa: FOMS1 — SQLite 로 돌 때 쓰는 이 프로세스 안의 잠금이다
 _LOCAL_LOCKS_GUARD = Lock()
 
 

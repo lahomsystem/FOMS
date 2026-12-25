@@ -12,7 +12,6 @@ from sqlalchemy import or_, select
 from foms.areas.ai_staff.service.registry import proposer
 from foms.areas.assistant.schemas.edit.photos import MAX_BYTES as PHOTO_MAX_BYTES
 from foms.areas.assistant.schemas.edit.photos import MAX_PHOTOS
-from foms.areas.assistant.service.case.memory import EDIT_REASONS
 from foms.areas.assistant.service.channel_read import ChannelReadError, OpenApiReader
 from foms.areas.assistant.service.drafting.read import freshness, memo_draft, read_lines
 from foms.areas.assistant.service.edit.detail import MAX_DETAIL, switches
@@ -56,7 +55,8 @@ __all__ = ["EDIT_REASON_LABELS", "MAX_CHIPS", "STATUS_LABELS", "inline_proposal"
 MAX_CHIPS = 3
 
 #: 고친 까닭(설계서 17.2 — 틀린 사실 · 약속 · 말투 · 빠짐 · 기타). 코드는 :data:`case.memory.EDIT_REASONS` 순서.
-EDIT_REASON_LABELS: dict[str, str] = dict(zip(EDIT_REASONS, ("틀린 사실", "약속", "말투", "빠짐", "기타")))
+EDIT_REASON_LABELS: dict[str, str] = {
+    "wrong_fact": "틀린 사실", "promise": "약속", "tone": "말투", "missing": "빠짐", "other": "기타"}
 
 STATUS_LABELS = {"sent": "손님께 보냈어요", "discarded": "버린 초안이에요", "superseded": "지난 초안이에요(손님이 더 썼어요)",
                  "staff_replied": "직원이 먼저 답했어요", "checking": "보냈는지 확인하고 있어요"}

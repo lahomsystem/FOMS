@@ -343,14 +343,17 @@ def test_set_switch_checks_the_version_and_retries_when_it_moved(app, monkeypatc
     db_session.commit()
     injected = []
 
-    def racing_update(*args):  # 읽은 뒤 · 쓰기 전에 초안 스위치 쓰기가 끼어든다(판 1 → 2)
+    name = "update" if hasattr(loop, "update") else "write_setting"  # 새 코드는 바탕의 설정 문으로 쓴다
+    write = getattr(loop, name)
+
+    def racing_write(*args, **kwargs):  # 읽은 뒤 · 쓰기 전에 초안 스위치 쓰기가 끼어든다(판 1 → 2)
         if not injected:
             injected.append(1)
             turns.set_draft_mode(db_session, "store", reason="guard", now=sec(0))
             db_session.flush()
-        return sa.update(*args)
+        return write(*args, **kwargs)
 
-    monkeypatch.setattr(loop, "update", racing_update)
+    monkeypatch.setattr(loop, name, racing_write)
     loop.set_switch(db_session, on=False, now=sec(1))
     value, version = _switch_row()
     assert (value["loop"], value["draft"], value["draft_reason"], version) == ("off", "store", "guard", 3)

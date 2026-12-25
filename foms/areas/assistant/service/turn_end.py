@@ -18,8 +18,6 @@ import time
 from decimal import Decimal
 from typing import Any, Callable, Mapping, MutableMapping, Optional, Sequence
 
-import anthropic
-
 from foms.areas.assistant.service.ai.models import MODEL_HAIKU
 from foms.areas.assistant.service.ai.price import usage_cost, worst_case_cost
 from foms.areas.assistant.service.ai.prompt import ROLE_MANAGER, ROLE_USER, answer_text
@@ -37,7 +35,9 @@ from foms.areas.assistant.service.loop import PassStopped
 from foms.areas.assistant.service.masking.mask import MaskLeak, call_with_masked, require_masked
 from foms.areas.assistant.service.turn_end_settings import FAST_FIELD, MODE_OFF, MODE_ON, SLOW_FIELD, turn_end_mode
 from foms.areas.assistant.service.ai import call as _brain
-from models import SystemSetting
+from foms.core import ai
+from foms.core.settings import locked_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
 
 logger = logging.getLogger("foms.services.cs_agent.turn_end")
 
@@ -230,11 +230,11 @@ def _ask(session: Any, burst: Sequence[tuple[str, str, int]], *, cfg: Any, now: 
         }
         reserve = worst_case_cost(params)
         reserve_spend(session, reserve, cap=cap, now=now)
-        api = client if client is not None else anthropic.Anthropic()
+        api = client if client is not None else ai.new_client()
         try:
             response = api.with_options(timeout=TIMEOUT_SECONDS, max_retries=0).messages.create(**params)
-        except anthropic.APIError as exc:
-            billed = reserve if not isinstance(exc, anthropic.APIStatusError) else Decimal(0)
+        except ai.APIError as exc:
+            billed = reserve if not isinstance(exc, ai.APIStatusError) else Decimal(0)
             settle_spend(session, reserve, billed, now=now)
             raise _Failed(type(exc).__name__) from None
         finally:
@@ -262,13 +262,9 @@ def _read(response: Any) -> str:
 
 def _record(session: Any, entry: dict[str, Any]) -> None:
     """기록 줄(최근 :data:`LOG_LIMIT` 개)에 판단 하나를 더하고 커밋한다 — 글은 없다."""
-    row = session.get(SystemSetting, LOG_KEY, populate_existing=True, with_for_update=True)
-    old = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    row = locked_setting(session, LOG_KEY)
+    old = dict_value(row)
     rows = [item for item in old.get("rows") or () if isinstance(item, dict)][-(LOG_LIMIT - 1):]
-    value = {"rows": [*rows, entry]}
-    if row is None:
-        session.add(SystemSetting(setting_key=LOG_KEY, setting_value=value,
-                                  description="AI 상담팀원 말 끝남 판단 기록(상담 id · 글 id · 판단 · 글 모양 숫자만 — 맞히는 비율 재기)"))
-    else:
-        row.setting_value = value
+    write_setting(session, LOG_KEY, {"rows": [*rows, entry]},
+                  description="AI 상담팀원 말 끝남 판단 기록(상담 id · 글 id · 판단 · 글 모양 숫자만 — 맞히는 비율 재기)")
     session.commit()

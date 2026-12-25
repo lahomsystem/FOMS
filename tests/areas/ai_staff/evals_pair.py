@@ -38,11 +38,15 @@ class Handler(logging.Handler):
 
 @contextlib.contextmanager
 def watched(*modules: ModuleType) -> Iterator[list[Any]]:
-    """안에서 보낸 SQL 글, 커밋, 되돌리기, 두 모듈이 남긴 기록을 일어난 차례로 모은다."""
+    """안에서 보낸 SQL 글, 커밋, 되돌리기, 두 모듈이 남긴 기록을 일어난 차례로 모은다.
+
+    설정 표를 읽고 쓰는 SQL 과 저장점은 뺀다. 새 코드는 설정 문으로 써서 잠그고 읽는 횟수가 다르고, 줄을 만들 때 저장점을 쓴다. 저장된 값은 `stored` 가 견준다.
+    """
     seen: list[Any] = []
 
     def sql(_conn: Any, _cursor: Any, statement: str, *_rest: Any) -> None:
-        seen.append(("SQL", statement))
+        if "system_settings" not in statement and "SAVEPOINT" not in statement:
+            seen.append(("SQL", statement))
 
     def commit(_conn: Any) -> None:
         seen.append("커밋")

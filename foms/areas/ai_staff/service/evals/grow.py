@@ -43,7 +43,9 @@ from foms.areas.assistant.service.onto.settings import with_general_rule
 from foms.areas.assistant.service.settings import read_settings
 from foms.areas.assistant.service.turns import DRAFT_OFF, draft_mode, read_switch
 from foms.areas.ai_staff.service.evals import base as store, meaning, run as evals_run
-from models import CsAgentTurn, SystemSetting  # noqa: FOMS1 — 줄을 만들 때 설명을 함께 적고 이미 읽은 줄도 새로 읽어 설정 문과 뜻이 다르다
+from foms.core.settings import SavedSetting, locked_setting, saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
+from models import CsAgentTurn
 
 logger = logging.getLogger("foms.services.ai_staff.evals_grow")
 
@@ -92,9 +94,9 @@ def _item_ok(item: Any) -> bool:
             and isinstance(item.get("at"), str))
 
 
-def _doc(row: Optional[SystemSetting]) -> dict[str, Any]:
+def _doc(row: SavedSetting) -> dict[str, Any]:
     """저장 값 → ``{"items", "day", "checks", "done"}`` 사본(꼴이 틀린 줄은 버린다)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     items = value.get("items") if isinstance(value.get("items"), list) else []
     checks = value.get("checks")
     return {"items": [{k: item[k] for k in ("id", "state", "code", "at")} for item in items if _item_ok(item)],
@@ -105,7 +107,7 @@ def _doc(row: Optional[SystemSetting]) -> dict[str, Any]:
 
 def read_pool(session: Any) -> dict[str, Any]:
     """후보 표 읽기(없으면 빈 표) — 읽기만 한다."""
-    return _doc(session.get(SystemSetting, POOL_KEY, populate_existing=True))
+    return _doc(saved_setting(session, POOL_KEY, fresh=True))
 
 
 def pending(session: Any) -> list[int]:
@@ -113,16 +115,14 @@ def pending(session: Any) -> list[int]:
     return [item["id"] for item in read_pool(session)["items"] if item["state"] == PENDING]
 
 
-def _pool_row(session: Any) -> SystemSetting:
+def _pool_row(session: Any) -> SavedSetting:
     """후보 표 줄을 잠가 읽는다(없으면 만든다 — 커밋은 부르는 쪽)."""
-    row = (session.query(SystemSetting).filter(SystemSetting.setting_key == POOL_KEY)
-           .populate_existing().with_for_update().first())
-    if row is None:
-        row = SystemSetting(setting_key=POOL_KEY, setting_value={},
-                            description="AI 직원 — 상담 AI 시험 문제 후보 표(번호 · 상태 · 코드만, 글 없음 — 설계서 2026-12-15-ai-eval-grow-from-corrections 3.5)")
-        session.add(row)
-        session.flush()
-    return row
+    row = locked_setting(session, POOL_KEY)
+    if row.version:
+        return row
+    write_setting(session, POOL_KEY, {}, description=(
+        "AI 직원 — 상담 AI 시험 문제 후보 표(번호 · 상태 · 코드만, 글 없음 — 설계서 2026-12-15-ai-eval-grow-from-corrections 3.5)"))
+    return locked_setting(session, POOL_KEY)
 
 
 def _trim(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -133,18 +133,18 @@ def _trim(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [item for item in items if item["state"] in held or id(item) in keep]
 
 
-def _store(row: SystemSetting, doc: dict[str, Any], item: Optional[dict[str, Any]] = None) -> None:
+def _store(session: Any, doc: dict[str, Any], item: Optional[dict[str, Any]] = None) -> None:
     """표 줄에 쓴다(번호가 같은 옛 줄은 ``item`` 으로 바꾼다 — 가장 뒤로)."""
     items = [i for i in doc["items"] if item is None or i["id"] != item["id"]]
     if item is not None:
         items.append(item)
-    store._put(row, {**doc, "items": _trim(items)})  # noqa: SLF001 — 평가 설정 줄과 같은 쓰기 꼴
+    write_setting(session, POOL_KEY, {**doc, "items": _trim(items)})
 
 
 def _set_added(session: Any, ids: list[int]) -> None:
     """시험 설정의 ``added_ids`` 만 바꾼다(줄을 잠근 뒤 읽어 다른 칸을 잃지 않는다)."""
-    row = store._locked(session, SETTINGS_KEY)  # noqa: SLF001 — 평가 설정과 같은 잠금
-    store._put(row, {**store.read_eval_settings(session).as_dict(), "added_ids": ids})  # noqa: SLF001 — 평가 설정과 같은 쓰기 꼴
+    store._locked(session, SETTINGS_KEY)  # noqa: SLF001 — 평가 설정과 같은 잠금
+    write_setting(session, SETTINGS_KEY, {**store.read_eval_settings(session).as_dict(), "added_ids": ids})
 
 
 def _audit(session: Any, actor_id: Optional[int], message: str, detail: dict[str, Any]) -> None:
@@ -174,7 +174,7 @@ def approve(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.da
         if len(added) >= ADDED_CAP:
             raise EvalError("EVAL_ADDED_FULL")
         _set_added(session, [*added, item_id])
-    _store(row, doc, {**item, "state": AUTO, "at": _iso(now or datetime.datetime.now(datetime.timezone.utc))})
+    _store(session, doc, {**item, "state": AUTO, "at": _iso(now or datetime.datetime.now(datetime.timezone.utc))})
     _audit(session, int(viewer.user_id), "AI 시험 문제 후보 덧붙임 1건", {"id": item_id, "state": AUTO, "by": "owner"})
     session.flush()
     return {"id": item_id, "state": AUTO}
@@ -186,7 +186,7 @@ def reject(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.dat
     row = _pool_row(session)
     doc = _doc(row)
     item = _pending_item(doc, item_id)
-    _store(row, doc, {**item, "state": REJECTED, "at": _iso(now or datetime.datetime.now(datetime.timezone.utc))})
+    _store(session, doc, {**item, "state": REJECTED, "at": _iso(now or datetime.datetime.now(datetime.timezone.utc))})
     _audit(session, int(viewer.user_id), "AI 시험 문제 후보 물림 1건", {"id": item_id, "state": REJECTED, "by": "owner"})
     session.flush()
     return {"id": item_id, "state": REJECTED}
@@ -202,7 +202,7 @@ def remove_added(session: Any, item_id: int, actor: Any, *, now: Optional[dateti
         raise EvalError("EVAL_GROW_GONE")
     _set_added(session, [n for n in added if n != item_id])
     old = next((i for i in doc["items"] if i["id"] == item_id), None)
-    _store(row, doc, {"id": item_id, "state": REJECTED, "code": old["code"] if old else "removed",
+    _store(session, doc, {"id": item_id, "state": REJECTED, "code": old["code"] if old else "removed",
                       "at": _iso(now or datetime.datetime.now(datetime.timezone.utc))})
     _audit(session, int(viewer.user_id), "AI 시험 덧붙인 문제 뺌 1건", {"id": item_id, "state": REJECTED, "by": "owner"})
     session.flush()
@@ -325,7 +325,7 @@ def _record(session: Any, *, now: datetime.datetime, day: str, item_id: int, sta
         elif item_id not in added:
             _set_added(session, [*added, item_id])
     item = {"id": item_id, "state": state, "code": code, "at": _iso(now)} if state else None
-    _store(row, {**base, "checks": base["checks"] + int(checked)}, item)
+    _store(session, {**base, "checks": base["checks"] + int(checked)}, item)
     if state in (AUTO, PENDING):
         _audit(session, None, f"AI 시험 문제 후보 {state}", {"id": item_id, "state": state, "code": code, "by": "system"})
     session.commit()
@@ -336,7 +336,7 @@ def _close_day(session: Any, day: str, *, done: bool) -> None:
     row = _pool_row(session)
     doc = _doc(row)
     base = doc if doc["day"] == day else {**doc, "day": day, "checks": 0, "done": False}
-    store._put(row, {**base, "done": done})  # noqa: SLF001 — 평가 설정과 같은 쓰기 꼴
+    write_setting(session, POOL_KEY, {**base, "done": done})
     session.commit()
 
 

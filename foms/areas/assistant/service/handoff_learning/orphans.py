@@ -15,15 +15,14 @@ import datetime
 from typing import Any, Sequence
 
 from sqlalchemy import exists, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.assistant.service.handoff.learn_settings import ORPHAN_FIELD
 from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.brain.ai_gates import PASS, evidence_gate
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.store import in_force, is_current
-from models import SystemSetting
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
 
 __all__ = ["ASK_EVERY", "STORE_KEY", "asked_days", "extend", "orphans", "remember"]
 STORE_KEY = "cs_agent_handoff_learn_link_orphans"
@@ -38,7 +37,7 @@ BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)  # noqa: FOMS1 — 상담 표�
 
 def _asked(row: Any, part: str = "asked") -> dict[str, str]:
     """저장 값의 한 칸(``asked`` 물은 날 · ``held`` 막힌 날) → ``{키: 날짜 글}``(틀린 칸은 버린다)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     asked = value.get(part)
     return {k: v for k, v in asked.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(asked, dict) else {}
 
@@ -46,7 +45,7 @@ def _asked(row: Any, part: str = "asked") -> dict[str, str]:
 def asked_days(session: Any, today: datetime.date) -> dict[str, datetime.date]:
     """14일 안에 물었거나 막힌 지식 → 그 날(잠그지 않고 읽는다)."""
     out: dict[str, datetime.date] = {}
-    row = session.get(SystemSetting, STORE_KEY, populate_existing=True)
+    row = saved_setting(session, STORE_KEY, fresh=True)
     for key, text in [*_asked(row).items(), *_asked(row, "held").items()]:
         try:
             day = datetime.date.fromisoformat(text)
@@ -95,14 +94,7 @@ def remember(session: Any, rows: Sequence[Any], day: str, *, held: Sequence[Any]
     줄이 섞이지 않게)."""
     if not rows and not held:
         return
-    if session.get(SystemSetting, STORE_KEY) is None:
-        session.add(SystemSetting(setting_key=STORE_KEY, setting_value={},
-                                  description="AI 상담팀원 밤 이어 붙이기 — 연결 없는 지식을 마지막으로 물은 날"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    row = session.get(SystemSetting, STORE_KEY, populate_existing=True, with_for_update=True)
+    row = made_and_locked(session, STORE_KEY, "AI 상담팀원 밤 이어 붙이기 — 연결 없는 지식을 마지막으로 물은 날")
     today = datetime.date.fromisoformat(day)
     value: dict[str, dict[str, str]] = {}
     for part, new in (("asked", rows), ("held", held)):
@@ -110,8 +102,7 @@ def remember(session: Any, rows: Sequence[Any], day: str, *, held: Sequence[Any]
         kept.update({r.item_key: day for r in new})
         if kept:
             value[part] = dict(sorted(kept.items(), key=lambda kv: kv[1])[-MAX_ASKED:])
-    row.setting_value = value
-    flag_modified(row, "setting_value")
+    write_setting(session, STORE_KEY, value)
     session.commit()
 
 

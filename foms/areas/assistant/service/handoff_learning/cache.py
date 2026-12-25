@@ -15,15 +15,13 @@ import datetime
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.assistant.service.channel_read import naive_utc
 from foms.areas.assistant.service.handoff.learn_settings import CACHE_FIELD
 from foms.areas.assistant.service.handoff_learning.prompt import ITEM_TYPES, knowledge_lines
 from foms.areas.assistant.service.send.reply import SEND_BRAND
 from foms.areas.assistant.service.photo import learning_prompt as onto_prompt
-from models import SystemSetting
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
 
 __all__ = ["STORE_KEY", "WARM_FOR", "NightLists", "cache_wanted", "night_lists", "note_warm", "ordered"]
 STORE_KEY = "cs_agent_handoff_learn_lists"
@@ -56,19 +54,12 @@ def _lines(value: Any) -> Optional[tuple[str, ...]]:
 
 def _locked(session: Any) -> Any:
     """굳힌 목록 줄을 잠가 읽는다(없으면 먼저 만들어 커밋 — 두 컨테이너가 같이 만들면 하나만 남는다)."""
-    if session.get(SystemSetting, STORE_KEY) is None:
-        session.add(SystemSetting(setting_key=STORE_KEY, setting_value={},
-                                  description="AI 상담팀원 밤 배우기 — 그 밤 굳힌 회사 지식 목록(캐시 앞부분)"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, STORE_KEY, populate_existing=True, with_for_update=True)
+    return made_and_locked(session, STORE_KEY, "AI 상담팀원 밤 배우기 — 그 밤 굳힌 회사 지식 목록(캐시 앞부분)")
 
 
 def _stored(row: Any, day: str) -> Optional[NightLists]:
     """저장 줄이 그 날 굳힌 목록이면 그것(아니면 ``None``)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     knowledge, ontology = _lines(value.get("knowledge")), _lines(value.get("ontology"))
     if value.get("day") != day or knowledge is None or ontology is None:
         return None
@@ -83,7 +74,7 @@ def night_lists(session: Any, cfg: Any, day: str, rows: Sequence[Any], onto_rows
     굳혀 줄을 잠그고 적는다(커밋 — 그 사이 다른 컨테이너가 먼저 적었으면 그것을 쓴다)."""
     if cfg.get(CACHE_FIELD) is not True:
         return None
-    kept = _stored(session.get(SystemSetting, STORE_KEY, populate_existing=True), day)
+    kept = _stored(saved_setting(session, STORE_KEY, fresh=True), day)
     if kept is not None:
         return kept
     fresh = NightLists(tuple(knowledge_lines(ordered(rows))),  # 잠그기 전에 — 커밋하면 항목 줄이 만료된다
@@ -91,8 +82,7 @@ def night_lists(session: Any, cfg: Any, day: str, rows: Sequence[Any], onto_rows
     row = _locked(session)
     kept = _stored(row, day)
     if kept is None:
-        row.setting_value = {"day": day, "knowledge": list(fresh.knowledge), "ontology": list(fresh.ontology)}
-        flag_modified(row, "setting_value")
+        write_setting(session, STORE_KEY, {"day": day, "knowledge": list(fresh.knowledge), "ontology": list(fresh.ontology)})
     session.commit()
     return fresh if kept is None else kept
 
@@ -102,8 +92,8 @@ def cache_wanted(session: Any, day: str, model: str, now: datetime.datetime, *, 
     같은 모델 캐시가 아직 살아 있음. 읽기만 한다."""
     if more:
         return True
-    row = session.get(SystemSetting, STORE_KEY, populate_existing=True)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    row = saved_setting(session, STORE_KEY, fresh=True)
+    value = dict_value(row)
     warm = value.get("warm") if value.get("day") == day and isinstance(value.get("warm"), dict) else {}
     try:
         stamp = datetime.datetime.fromisoformat(warm[model]) if isinstance(warm.get(model), str) else None
@@ -118,9 +108,8 @@ def note_warm(session: Any, day: str, model: str, now: datetime.datetime, tokens
     if not marked or not (getattr(tokens, "cache_read", 0) or getattr(tokens, "cache_write", 0)):
         return
     row = _locked(session)
-    value = dict(row.setting_value) if isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     if value.get("day") == day:
         warm = value.get("warm") if isinstance(value.get("warm"), dict) else {}
-        row.setting_value = {**value, "warm": {**warm, model: naive_utc(now).isoformat()}}
-        flag_modified(row, "setting_value")
+        write_setting(session, STORE_KEY, {**value, "warm": {**warm, model: naive_utc(now).isoformat()}})
     session.commit()

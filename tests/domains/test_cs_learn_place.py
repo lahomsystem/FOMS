@@ -14,6 +14,7 @@ import datetime
 import pytest
 
 from db import db_session
+from models import SystemSetting
 from foms.services.brain import ai_gates, learned
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.proposals import Proposer
@@ -194,7 +195,7 @@ def test_the_placement_judge_asks_sonnet_on_the_learning_line_and_reads_the_answ
     user = params["messages"][0]["content"]
     assert f"[{TARGET}] " in user and current_object(db_session, TARGET).text in user and TEXT in user
     assert user.index("[회사 지식 후보]") < user.index("[사장님이 이미 정한 것]") < user.index("[새 말]")
-    assert db_session.get(hl.SystemSetting, "cs_agent_learning_spend").setting_value.get("calls", 0) >= 1
+    assert db_session.get(SystemSetting, "cs_agent_learning_spend").setting_value.get("calls", 0) >= 1
     off = FakeAnthropic(answer)
     on(**{AUTO_FIELD: True, "learning_cap_usd_panel": None})
     assert place.place(db_session, key=TARGET, title="합성", text=TEXT, cfg=read_settings(db_session, log=False), now=NOW,

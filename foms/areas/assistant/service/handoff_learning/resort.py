@@ -21,7 +21,6 @@ import re
 from typing import Any, Optional
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.assistant.service.channel_read import naive_utc
@@ -61,7 +60,9 @@ from foms.services.brain.photo_cards import ABOUT_PREFIX
 from foms.services.brain.proposals import Proposer, after_values, known_text
 from foms.services.brain.store import current_object
 from foms.areas.assistant.service.handoff_learning import held
-from models import CsAgentTurn, SystemSetting
+from foms.core.settings import saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value, made_and_locked
+from models import CsAgentTurn
 
 logger = logging.getLogger("foms.services.cs_agent.handoff_learning_resort")
 __all__ = ["PER_TICK", "RESORT_POLICY", "STORE_KEY", "resort_cards"]
@@ -81,7 +82,7 @@ _PROCEDURE = re.compile(r"(안내|묻|물어|권|답|보내|알리|넘기|확인
 
 def _doc(row: Any) -> dict[str, Any]:
     """저장 값 → ``{"policy": 판, "until": 가를 카드 id 끝, "checked": [가른 카드 id], "done": 끝남}`` 사본."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = dict_value(row)
     until = value.get("until")
     checked = value.get("checked") if isinstance(value.get("checked"), list) else []
     return {"policy": value.get("policy") if isinstance(value.get("policy"), int) else 0,
@@ -92,14 +93,7 @@ def _doc(row: Any) -> dict[str, Any]:
 
 def _row(session: Any) -> Any:
     """표 줄을 잠가 읽는다(없으면 먼저 만들어 커밋)."""
-    if session.get(SystemSetting, STORE_KEY) is None:
-        session.add(SystemSetting(setting_key=STORE_KEY, setting_value={},
-                                  description="AI 상담팀원 넘긴 상담 배우기 — 쌓인 엇갈림 카드 다시 가르기(한 번)"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, STORE_KEY, populate_existing=True, with_for_update=True)
+    return made_and_locked(session, STORE_KEY, "AI 상담팀원 넘긴 상담 배우기 — 쌓인 엇갈림 카드 다시 가르기(한 번)")
 
 
 def _save(session: Any, doc: dict[str, Any]) -> None:
@@ -107,8 +101,7 @@ def _save(session: Any, doc: dict[str, Any]) -> None:
     row = _row(session)
     old = _doc(row)
     before = old["checked"] if old["policy"] == doc["policy"] else []
-    row.setting_value = {**doc, "checked": sorted({*before, *doc["checked"]})}
-    flag_modified(row, "setting_value")
+    write_setting(session, STORE_KEY, {**doc, "checked": sorted({*before, *doc["checked"]})})
     session.commit()
 
 
@@ -302,5 +295,5 @@ def resort_cards(session: Any, *, now: datetime.datetime) -> dict[str, Any]:
 
 def card_resort_state(session: Any) -> Optional[dict[str, Any]]:
     """저장된 진행(시험 · 진단)."""
-    row = session.get(SystemSetting, STORE_KEY, populate_existing=True)
-    return _doc(row) if row is not None else None
+    row = saved_setting(session, STORE_KEY, fresh=True)
+    return _doc(row) if row.version else None

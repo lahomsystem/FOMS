@@ -5,9 +5,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any, Optional
 
+from foms.areas.assistant.service.ai.brand import ai_brands
 from foms.areas.ai_staff.service.registry import AGENTS, level_table
 from foms.areas.ai_staff.service.sweeps import RULES
-from foms.areas.assistant.service.ai.prompt import ENABLED_BRANDS, instructions
+from foms.areas.assistant.service.ai.prompt import instructions
 from foms.areas.assistant.service.handoff.rule_text import MODE_ON
 from foms.areas.assistant.service.image.settings import MODE_DRAFT, image_mode
 from foms.areas.assistant.service.onto.settings import general_rule_mode, onto_flags, order_lookup_on
@@ -29,7 +30,7 @@ def _cs_sections(session: Any) -> list[dict[str, str]]:
                                 general_rule=general_rule_mode(cfg) == MODE_ON)  # 실제 초안과 같게 — 'AI 시험에만'은 켜지 않는다
     photos = image_mode(cfg) == MODE_DRAFT
     out = [{"title": f"초안 지시문({label})", "text": instructions(brand, cfg.get("draft_length"), photos, knowledge)}
-           for brand, label in ENABLED_BRANDS.items()]
+           for brand, label in ai_brands().items()]
     if order_lookup_on(cfg):
         out.append({"title": "주문을 찾았을 때 추가되는 규칙", "text": "\n".join(ORDER_RULES)})
     return out

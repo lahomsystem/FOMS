@@ -12,7 +12,7 @@ import pytest
 
 from db import db_session
 from foms.areas.ai_staff.service.evals import base as new_base, resume as new_resume, run as new_run
-from foms.services.ai_staff import evals as old_base, evals_resume as old_resume, evals_run as old_run
+from foms.services.ai_staff import evals as old_base, evals_run as old_run
 from foms.services.cs_agent import brain, brain_prompt
 from foms.services.cs_agent.brain_photos import UNREAD_LABELS, PhotoEntry
 from foms.services.cs_agent.brain_spend import BrainUnavailable
@@ -210,11 +210,35 @@ def test_no_queue_means_nothing_is_run(monkeypatch: pytest.MonkeyPatch) -> None:
     assert old_base.enqueue_run(31) is new_base.enqueue_run(31) is False
 
 
-def test_the_code_key_still_counts_the_same_files() -> None:
-    old_resume.source_hash.cache_clear()
+def _code_key(monkeypatch, root) -> str:
+    monkeypatch.setattr(new_resume, "_AREAS", root)
     new_resume.source_hash.cache_clear()
-    assert new_resume.source_hash() == old_resume.source_hash()
-    assert new_resume.source_hash() != "da39a3ee5e6b"  # 파일을 하나도 찾지 못했을 때의 값
+    try:
+        return new_resume.source_hash()
+    finally:
+        new_resume.source_hash.cache_clear()
+
+
+def test_the_code_key_reads_the_new_folders() -> None:
+    """옛 코드의 파일마다 옮겨 간 자리가 열쇠를 셈하는 폴더 안에 있다."""
+    root = new_resume._AREAS
+    counted = {path.relative_to(root).as_posix() for folder in new_resume._SCORED for path in (root / folder).rglob("*.py")}
+    assert {"assistant/service/ai/call.py", "assistant/service/ai/prompt.py", "assistant/schemas/ai/instructions.py",
+            "assistant/service/checks/draft.py", "ai_staff/service/evals/run.py"} <= counted
+    assert not any(name.startswith("assistant/routes/") for name in counted)
+
+
+@pytest.mark.parametrize("changed", ["assistant/schemas/ai/a.py", "assistant/queries/b.py", "assistant/service/c.py",
+                                     "ai_staff/service/evals/d.py"])
+def test_the_code_key_changes_with_the_code(monkeypatch, tmp_path, changed) -> None:
+    path = tmp_path / changed
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"one\n")
+    first = _code_key(monkeypatch, tmp_path)
+    path.write_bytes(b"one\r\n")
+    assert _code_key(monkeypatch, tmp_path) == first  # 줄 끝만 다른 것은 같은 코드다
+    path.write_bytes(b"two\n")
+    assert _code_key(monkeypatch, tmp_path) != first
 
 
 @pytest.mark.parametrize("old_name, new_name", [("evals", "base"), ("evals_run", "run")])

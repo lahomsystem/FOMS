@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.core.company import current_company
 from tests.support.area_paths import AreaPaths
 
 _OLD = "foms.services.cs_agent"
@@ -286,6 +287,9 @@ _SAME_NAMES = {
     "photo_learning_prompt_TALK_HEAD": ("photo_learning_prompt", "TALK_HEAD"),
     "photo_learning_prompt_knowledge_rows": ("photo_learning_prompt", "knowledge_rows"),
     "quote_brain_INSTRUCTIONS": ("quote_brain", "INSTRUCTIONS"),
+    "image_brain_INSTRUCTIONS": ("image_brain", "INSTRUCTIONS"),
+    "link_prompt_INSTRUCTIONS": ("handoff_learning_link_prompt", "INSTRUCTIONS"),
+    "weekly_fix_INSTRUCTIONS": ("weekly_fix", "INSTRUCTIONS"),
     "turn_end_settings_MODE_FIELD": ("turn_end_settings", "MODE_FIELD"),
 }
 
@@ -311,4 +315,7 @@ patch_target = _TABLE.patch_target
 
 
 def __getattr__(name: str) -> Any:
-    return _TABLE.get(name)
+    value = _TABLE.get(name)
+    if name.endswith("_INSTRUCTIONS"):  # 새 코드의 지시문에는 브랜드 자리가 비어 있다. 실제로 보내는 글로 준다.
+        return value.replace("<브랜드>", current_company().ai_brand.label)
+    return value

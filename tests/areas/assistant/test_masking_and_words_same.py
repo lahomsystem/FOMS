@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from foms.areas.assistant.service.ai.brand import BRAND_MARK, with_brand
 from foms.areas.assistant.schemas.masking import contacts, words
 from foms.services.cs_agent import masking_contacts, masking_words
 from tests.areas.assistant.old_and_new import NEW, OLD, outcome, plain
@@ -80,4 +81,6 @@ def _constants(module):
 @pytest.mark.parametrize("old, new", PAIRS, ids=lambda module: module.__name__.rsplit(".", 1)[-1])
 def test_words_and_settings_are_the_same(old, new):
     was, now = _constants(old), _constants(new)
+    if BRAND_MARK in now.get("INSTRUCTIONS", ""):  # 새 지시문은 보낼 때 브랜드 이름을 넣는다
+        now["INSTRUCTIONS"] = with_brand(now["INSTRUCTIONS"])
     assert was and {name: now.get(name) for name in was} == was

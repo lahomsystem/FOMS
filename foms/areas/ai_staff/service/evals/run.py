@@ -12,6 +12,7 @@ from typing import Any, Callable, Optional, Sequence
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.assistant.service.ai.brand import ai_brands
 from foms.areas.ai_staff.service.evals.quote import with_quote
 from foms.areas.ai_staff.service.evals.repeat import COPIED, SAFE
 from foms.areas.assistant.service.ai.spend import (
@@ -374,7 +375,7 @@ def _released(run_id: int) -> tuple[str, Optional[str]]:
 def _prepare(session: Any, client: Any) -> tuple[dict[str, ApprovedKnowledge], Any]:
     """켠 브랜드의 승인 지식 · 두뇌 클라이언트 — 두뇌와 같은 준비 확인. 안 되면 :class:`BrainNotReady`."""
     knowledge: dict[str, ApprovedKnowledge] = {}
-    for brand in prompt.ENABLED_BRANDS:
+    for brand in ai_brands():
         knowledge[brand] = with_ontology(session, load_approved(session, brand))
         brain._check_material(brand, knowledge[brand])  # noqa: SLF001 — 두뇌 한 곳의 재료 확인
     brain._check_environment(need_key=client is None)  # noqa: SLF001 — 열쇠 · 디버그 로거

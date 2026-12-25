@@ -26,7 +26,9 @@ from foms.areas.assistant.service.turns_fields import (
     masked_or_none as _masked_or_none,
     reason as _reason,
 )
-from foms.persistence.main.models import CsAgentTurn, SystemSetting
+from foms.core.settings import locked_setting, saved_setting, write_setting
+from foms.areas.assistant.service.setting_row import dict_value
+from foms.persistence.main.models import CsAgentTurn
 
 logger = logging.getLogger("foms.services.cs_agent.turns")
 
@@ -386,10 +388,10 @@ def read_switch(session: Any) -> bool:
     값이 오타로 켜진 채 남으면 안 된다(원장 R5-8). 감시 루프(바퀴 시작)와 초안 바퀴(두뇌 부르기 전마다)가 같이 쓴다 —
     ``loop.read_switch`` 는 이 함수다(loop 가 초안 바퀴를 부르므로 초안 바퀴가 loop 를 import 하지 않게 여기 둔다).
     """
-    row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True)
-    if row is None:
+    row = saved_setting(session, SWITCH_KEY, fresh=True)
+    if not row.version:
         return True
-    value = row.setting_value
+    value = row.value
     loop_value = value.get(LOOP_FIELD, SWITCH_ON) if isinstance(value, dict) else None
     if loop_value == SWITCH_ON:
         return True
@@ -404,10 +406,10 @@ def draft_mode(session: Any) -> str:
     줄이 없거나 ``draft`` 칸이 없으면 ``off``. 줄은 있는데 값이 비었거나(NULL) 꼴이 틀리면(대문자 · 오타 · 글자가 아님)
     경고하고 ``off`` — 켜려고 손댄 값이 오타로 켜진 채 남지 않고, 끄려고 손댄 값도 꺼진다(원장 R5-8 과 같은 규칙).
     """
-    row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True)
-    if row is None:
+    row = saved_setting(session, SWITCH_KEY, fresh=True)
+    if not row.version:
         return DRAFT_OFF
-    value = row.setting_value
+    value = row.value
     if isinstance(value, dict) and DRAFT_FIELD not in value:
         return DRAFT_OFF
     mode = value.get(DRAFT_FIELD) if isinstance(value, dict) else None
@@ -430,16 +432,12 @@ def set_draft_mode(session: Any, mode: str, *, reason: str, now: datetime.dateti
     if mode not in DRAFT_MODES:
         raise ValueError("모르는 초안 스위치 값")
     code = _reason(reason)
-    row = session.get(SystemSetting, SWITCH_KEY, populate_existing=True, with_for_update=True)
-    old = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    row = locked_setting(session, SWITCH_KEY)
+    old = dict_value(row)
     value = {**old, DRAFT_FIELD: mode, "draft_changed_at": naive_utc(now).isoformat(timespec="seconds"),
              "draft_reason": code}
-    if row is None:
-        session.add(SystemSetting(setting_key=SWITCH_KEY, setting_value=value,
-                                  description="AI 상담팀원 바로 끄기 · 초안 스위치(매 바퀴 읽음, 플랜 C1-3 · C3-1)"))
-    else:
-        row.setting_value = value
-        row.version = int(row.version or 1) + 1
+    write_setting(session, SWITCH_KEY, value,
+                  description="AI 상담팀원 바로 끄기 · 초안 스위치(매 바퀴 읽음, 플랜 C1-3 · C3-1)")
     return value
 
 

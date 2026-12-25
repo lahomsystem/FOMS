@@ -18,6 +18,7 @@ from typing import Any, Optional, Sequence
 
 from sqlalchemy import select
 
+from foms.areas.assistant.service.ai.brand import with_brand
 from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.masking.mask import leak_counts
 from foms.areas.assistant.service.send.reply import SEND_BRAND
@@ -47,7 +48,7 @@ TYPE_WORDS: dict[str, str] = {"fact": "사실", "policy": "정책", "situation":
 MAX_TARGETS, TARGET_CHARS, MAX_ALIASES = 400, 120, 10
 
 INSTRUCTIONS = """\
-너는 가구 브랜드 라홈의 회사 지식(온톨로지)에서 지식과 지식을 잇는 도우미다. 아래 '이을 지식'은 오늘 밤 새로 배우거나 고친 \
+너는 가구 브랜드 <브랜드>의 회사 지식(온톨로지)에서 지식과 지식을 잇는 도우미다. 아래 '이을 지식'은 오늘 밤 새로 배우거나 고친 \
 지식이다. 이을 지식마다 그 글이 실제로 말하는 다른 지식(목록에 있는 키)과의 잇기를 낸다.
 
 잇기 종류(방향은 늘 이을 지식 → 대상)
@@ -148,13 +149,13 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
             *([REFUSED_HEAD, *refused] if refused else [])]
     if frozen is not None:
         seen_knowledge, seen_ontology = set(frozen.knowledge), set(frozen.ontology)
-        body = [OVERRIDE, INSTRUCTIONS.rstrip(),
+        body = [OVERRIDE, with_brand(INSTRUCTIONS).rstrip(),
                 hp.TAIL_HEADS[0], *([line for line in knowledge if line not in seen_knowledge] or ["(없음)"]),
                 hp.TAIL_HEADS[1], *([line for line in ontology if line not in seen_ontology] or ["(없음)"]), *rest]
         system = hp.frozen_system(frozen, mark=False)  # 캐시 표시 없이(모듈 설명)
     else:
         body = [LIST_HEADS[0], *(knowledge or ["(없음)"]), LIST_HEADS[1], *(ontology or ["(없음)"]), *rest]
-        system = [{"type": "text", "text": INSTRUCTIONS}]
+        system = [{"type": "text", "text": with_brand(INSTRUCTIONS)}]
     return structured_params(model=model, max_tokens=hp.MAX_TOKENS, effort=effort, schema=schema(), system=system,
                              content=[text_block("\n".join(body))], cfg=cfg)
 

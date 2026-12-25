@@ -9,7 +9,7 @@ from foms.areas.assistant.service.image.rules import WALL_SIDE_MM
 from foms.areas.assistant.service.quote.rules import HINGE_HALF_MM, HINGE_MIN_MM, QuoteLimits, SLIDE_MIN_MM
 from foms.areas.assistant.service.settings import check_value
 from foms.areas.assistant.service.settings_field import Field, KIND_INT
-from models import SystemSetting  # noqa: FOMS1 — 늘 새로 읽고 값이 dict 가 아니면 경고해야 하는데 core 함수는 그것을 빈 dict 로 바꾼다
+from foms.core.settings import saved_setting
 
 logger = logging.getLogger("foms.services.cs_agent.rule_settings")
 
@@ -70,14 +70,14 @@ def wall_side_from(stored: Any) -> int:
 
 def _stored(session: Any, key: str) -> Optional[Any]:
     """설정 줄 값(없으면 ``None``) — 틀린 칸은 칸 이름만 경고."""
-    row = session.get(SystemSetting, key, populate_existing=True)  # 매번 DB 에서 새로(저장하면 다음 차례부터)
-    if row is None:
+    row = saved_setting(session, key, fresh=True)  # 매번 DB 에서 새로(저장하면 다음 차례부터)
+    if not row.version:
         return None
     fields = QUOTE_FIELDS if key == QUOTE_RULES_KEY else DIMENSION_FIELDS
-    _values, wrong = rule_values(row.setting_value, fields)
+    _values, wrong = rule_values(row.value, fields)
     if wrong:
         logger.warning("[규칙 설정] 칸이 틀려 처음 값으로 둔다 key=%s fields=%s", key, ",".join(wrong))
-    return row.setting_value
+    return row.value
 
 
 def quote_limits(session: Any) -> QuoteLimits:

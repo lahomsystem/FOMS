@@ -413,7 +413,7 @@ def test_default_client_is_built_only_when_calling_and_closed(app, monkeypatch):
         def close(self):
             self.closed = True
 
-    monkeypatch.setattr(brain.anthropic, "Anthropic", Sdk)
+    monkeypatch.setattr(anthropic, "Anthropic", Sdk)
     monkeypatch.delenv(brain.KEY_ENV, raising=False)
     with pytest.raises(brain.BrainNotReady) as excinfo:
         brain.draft_reply(request(), session=db_session, now=NOW)

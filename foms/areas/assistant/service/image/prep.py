@@ -16,7 +16,6 @@ import io
 from dataclasses import dataclass, field
 from typing import Optional, Union
 
-import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -110,6 +109,7 @@ def _redraw(data: bytes, long_edge: int = LONG_EDGE) -> Union[str, tuple[bytes, 
 
 def _pdf_image_faces(image: PdfImage) -> int:
     """PDF 안 그림 하나의 얼굴 수(풀 수 없는 꼴이면 :class:`FaceCheckError`)."""
+    import cv2  # noqa: PLC0415 — 앱을 불러오는 일이 opencv 에 묶이지 않게 부를 때만 불러온다
 
     try:
         if image.jpeg:

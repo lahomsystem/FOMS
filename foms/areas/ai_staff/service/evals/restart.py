@@ -15,7 +15,7 @@ import datetime
 from typing import Any, Iterable, Mapping
 
 from foms.areas.ai_staff.service.evals import base as store, resume
-from models import SystemSetting  # noqa: FOMS1 — 결과 줄이 아예 없는지를 봐야 하는데 설정 문은 없는 줄과 빈 줄을 가르지 않는다
+from foms.core.settings import saved_setting, write_setting
 
 __all__ = ["Swept", "give_up", "sweep_for_restart"]
 
@@ -44,7 +44,7 @@ def sweep_for_restart(session: Any, now: datetime.datetime) -> Swept:
         다시 넣을 ``(시험 번호, 이어 푼 횟수)`` 목록(``released`` 에 푼 줄 수).
     """
     swept = Swept()
-    if session.get(SystemSetting, store.RESULTS_KEY) is None:
+    if not saved_setting(session, store.RESULTS_KEY).version:
         return swept
     row = store._locked(session, store.RESULTS_KEY)  # noqa: SLF001 — 평가 쓰기 길과 같은 잠금
     runs = store._runs_of(row)  # noqa: SLF001 — 평가 쓰기 길과 같은 읽기
@@ -58,7 +58,7 @@ def sweep_for_restart(session: Any, now: datetime.datetime) -> Swept:
             _stop(run, now)
             swept.released += 1
     if cut:
-        store._put(row, {"runs": runs})  # noqa: SLF001 — 평가 파일끼리 함께 쓰는 쓰기 함수다
+        write_setting(session, store.RESULTS_KEY, {"runs": runs})
         session.flush()
     return swept
 
@@ -74,6 +74,6 @@ def give_up(session: Any, now: datetime.datetime, again: Iterable[tuple[int, int
     for run in gone:
         _stop(run, now)
     if gone:
-        store._put(row, {"runs": runs})  # noqa: SLF001 — 평가 파일끼리 함께 쓰는 쓰기 함수다
+        write_setting(session, store.RESULTS_KEY, {"runs": runs})
         session.flush()
     return len(gone)
