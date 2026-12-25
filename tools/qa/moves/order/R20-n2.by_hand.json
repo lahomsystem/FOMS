@@ -22,5 +22,9 @@
   "api_submit_order_draft": {
     "why": "기능 켜짐 · 초안 열쇠 · 로그인을 보는 되풀이 코드를 문지기 _my_draft 하나로 모았다. 보는 차례와 답은 옛것과 같다. 주문을 만드는 일은 service/draft_submit.py 의 submit_draft 로 옮기고 작은 함수로 나눴다. 두 번 올리기, 안내를 보낸 초안, 주문에 이어진 초안, 빠진 칸, 도중에 멈춘 경우를 같은 시험 파일에서 옛것과 견준다.",
     "test": "tests/areas/order_new/test_same_n2a.py::test_submit_twice"
+  },
+  "add_order": {
+    "why": "화면 열기와 저장을 나눴다. 주소에는 화면 고르기 · 알림 글 · 보내는 주소 · 되감기만 남기고, 칸을 살펴 주문을 만들고 커밋하는 일은 service/page_form.py 의 save_order_form 으로, 담당자를 읽는 일은 queries/page_staff.py 의 active_staff 로 옮겼다. 기록하는 로거는 이름이 같은 app 을 직접 부른다.",
+    "test": "tests/areas/order_new/test_same_n2b.py::test_save_plain_order"
   }
 }

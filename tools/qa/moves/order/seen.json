@@ -2583,7 +2583,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "bfde801b6a19628d"
+   "text": "a0d5cfe880793036"
   },
   "R20-n2": {
    "pairs": {
@@ -2639,16 +2639,13 @@
     "foms/services/orders/construction_type.py:REGIONAL_CONSTRUCTION_TYPES → foms/areas/order_rules/service/construction_type.py:REGIONAL_CONSTRUCTION_TYPES": {"old": "e1b5fe4244e7cf58", "new": "e1b5fe4244e7cf58", "verdict": "같음", "beside": true},
     "foms/services/orders/construction_type.py:normalize_regional_construction_type → foms/areas/order_rules/service/construction_type.py:normalize_regional_construction_type": {"old": "515499d7acda809d", "new": "515499d7acda809d", "verdict": "같음", "beside": true},
     "foms/services/orders/order_create.py:OrderCreateError → foms/areas/order_new/service/create.py:OrderCreateError": {"old": "f7560b4c5e4272ec", "new": "f7560b4c5e4272ec", "verdict": "같음", "beside": true},
-    "foms/services/orders/order_create.py:OwnerPolicyError → foms/areas/order_new/service/create.py:OwnerPolicyError": {"old": "d676267434fc119c", "new": "d676267434fc119c", "verdict": "같음", "beside": true},
-    "foms/services/orders/order_create.py:create_order → foms/areas/order_new/service/create.py:create_order": {"old": "92ed364434601972", "new": "36d295a6a4f0605d", "verdict": "다름", "beside": true},
-    "foms/services/orders/order_create.py:resolve_order_owner → foms/areas/order_new/service/create.py:resolve_order_owner": {"old": "99b460b0507c61b6", "new": "ebb90391e6d0a20e", "verdict": "같음", "beside": true},
     "foms/web/auth/routes.py:get_request_user → foms/core/access.py:get_request_user": {"old": "d6bbe857bb0effdf", "new": "d6bbe857bb0effdf", "verdict": "표대로만 다름", "beside": true},
     "foms/web/auth/routes.py:get_user_by_id → foms/core/access.py:get_user_by_id": {"old": "bdde54f75bb8c9ba", "new": "cb66b0bbe82ea60e", "verdict": "표대로만 다름", "beside": true},
     "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log": {"old": "b4c03fca55a4b8a1", "new": "f2213920720d7d3c", "verdict": "다름", "beside": true},
     "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
     "foms/web/auth/routes.py:role_required → foms/core/access.py:role_required": {"old": "47a1ca29f6845e98", "new": "77bdc25e0ade9504", "verdict": "부르는 것이 다름", "calls": {"log_access → foms/services/security_log_writer.py:record_security_log": "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log"}, "beside": true},
-    "foms/web/orders/listing.py:_form_owner_user_id → foms/areas/order_new/routes/page.py:_form_owner_user_id": {"old": "ebe09ba5239d25b7", "new": "a694eaef93f3748f", "verdict": "같음"},
-    "foms/web/orders/listing.py:add_order → foms/areas/order_new/routes/page.py:add_order": {"old": "d990d6bc2c14fd15", "new": "6e81bbfa2cd6edb0", "verdict": "표대로만 다름", "dropped": "@order_pages_bp.route('/add', methods=['GET', 'POST'])"}
+    "foms/web/orders/listing.py:_form_owner_user_id → foms/areas/order_new/service/page_form.py:_form_owner_user_id": {"old": "ebe09ba5239d25b7", "new": "a694eaef93f3748f", "verdict": "주석만 다름"},
+    "foms/web/orders/listing.py:add_order → foms/areas/order_new/routes/page.py:add_order": {"old": "d990d6bc2c14fd15", "new": "62546437cc1f2980", "verdict": "다름", "dropped": "@order_pages_bp.route('/add', methods=['GET', 'POST'])"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -2658,18 +2655,17 @@
     "foms/areas/order_new/queries/drafts.py": "cebc6275af284313",
     "foms/areas/order_new/queries/send.py": "41cd07b4a8c3d9a8",
     "foms/areas/order_new/routes/drafts.py": "79de9bea1c887ba2",
-    "foms/areas/order_new/routes/page.py": "4b45183ffe898eaa",
+    "foms/areas/order_new/routes/page.py": "9a2e6dd29929e8c2",
     "foms/areas/order_new/routes/send.py": "c24a96203ba02e99",
     "foms/areas/order_new/service/create.py": "61da1e5f398a0059",
     "foms/areas/order_new/service/draft_payload.py": "292fe85f2397ebcb",
     "foms/areas/order_new/service/draft_save.py": "17c5e2b69ded9121",
     "foms/areas/order_new/service/draft_submit.py": "9989e55a7f6f7d8e",
     "foms/areas/order_new/service/drafts.py": "0875b71340b377c5",
+    "foms/areas/order_new/service/page_form.py": "27445243eb8980cd",
     "foms/areas/order_new/service/send.py": "82644998400bc5d1",
     "foms/areas/order_rules/service/construction_type.py": "d16a8a15a8afd3de",
     "foms/areas/order_rules/service/initial_stage.py": "368f3669a80c50ec",
-    "foms/areas/order_rules/service/item_uid.py": "1bf5eb3b861e49d0",
-    "foms/areas/order_rules/service/sync_columns.py": "0ac16cb6f7c91f42",
     "foms/core/access.py": "d4e1b42c7401e183",
     "foms/core/auth.py": "49b2b8c916221906",
     "foms/core/clock.py": "904d6d6691e21204",
@@ -2681,24 +2677,19 @@
     "foms/services/channel_draft_push.py": "01a32ddc73e9009d",
     "foms/services/channel_measure_message.py": "94874436d0db5366",
     "foms/services/datetime_kst.py": "3ef85447540cfd9f",
-    "foms/services/erp_sync_columns.py": "aa90f22f5ed5cfef",
     "foms/services/error_logging.py": "d8df80bfc2baa5ee",
     "foms/services/estimate_service.py": "65808599a77d3254",
     "foms/services/feature_flags.py": "00efe03473533c38",
     "foms/services/kakao_alimtalk.py": "d76fa75ba18d9d62",
     "foms/services/order_draft_attachments.py": "2dca512c1b0f1aed",
     "foms/services/order_draft_service.py": "285a59ffb298a411",
-    "foms/services/order_geocode_outbox.py": "7c0a0c3a79a90a52",
     "foms/services/orders/audit_order_context.py": "b2fd4e4c45f74d4f",
     "foms/services/orders/construction_type.py": "11e1f99330c5ad8d",
     "foms/services/orders/estimate_defaults.py": "aefa3de7b5f01519",
     "foms/services/orders/initial_workflow_stage.py": "4573b5035c7a9b44",
-    "foms/services/orders/open_order_lookup.py": "ff9953b3b5281be9",
     "foms/services/orders/order_create.py": "9114737205981bd6",
-    "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
     "foms/services/orders/status_constants.py": "cf6b6013adc17fcc",
     "foms/services/orders/structured_data_readers.py": "1dffef3c6c427f2a",
-    "foms/services/orders/structured_item_uid.py": "a1dc76dbcab39b9b",
     "foms/services/post_auth_navigation.py": "2c83632e449e3722",
     "foms/services/request_utils.py": "30981d5465e225b3",
     "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
@@ -2709,7 +2700,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "fe67c6b971cb7798"
+   "text": "23366cc3bca1afd2"
   },
   "R20-n3.script": {
    "pairs": {
