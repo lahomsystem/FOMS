@@ -11,7 +11,8 @@ import pytest
 
 from db import db_session
 from foms.areas.my_tasks.schemas import Build, Step
-from models import User
+from foms.services.production.steps import PRODUCTION_WORK_STEP_DEFS
+from models import ProductionRun, User
 from tests.support.my_tasks_orders import arrived, board, make_seller, opened_as, put_link, put_order, put_send, recent, utc_text
 from tests.support.session_login import login_user
 
@@ -199,13 +200,37 @@ def test_시공일이_없으면_끝나야_하는_날도_늦음도_없다(seller)
     ("DRAWING", arrived("2026-12-24T10:00"), "오늘 도면이 왔고, 고객에게 아직 안 보냈습니다."),
     ("CONFIRM", {"drawing": {"status": "TRANSFERRED"}}, "도면이 와서 고객컨펌을 기다립니다."),
     ("CONFIRM", arrived("2026-12-21T10:00", status="CONFIRMED"), "고객컨펌이 끝났고, 생산으로 넘어가기를 기다립니다."),
-    ("PRODUCTION", {}, "공장에서 만드는 중입니다."),
+    ("PRODUCTION", {}, "공장에서 [제작 시작]을 아직 안 눌렀습니다."),
+    ("PRODUCTION", {"production": {"hold": {"active": True}}}, "생산을 보류한 주문입니다."),
+    ("PRODUCTION", {"production": "옛 글"}, "공장에서 [제작 시작]을 아직 안 눌렀습니다."),
     ("CONSTRUCTION", {}, "시공만 남았습니다."),
 ])
 def test_지금_단계에_무엇이_걸려_있는지_적는다(seller, stage, more, note):
     row = _row(seller, stage, built=FAR, **more)
     assert _now(row)["note"] == note
     assert [step["note"] for step in row["steps"] if step["state"] != "now"] == [""] * 4
+
+
+@pytest.mark.parametrize(("done", "note"), [
+    ((), "공장에서 만드는 중입니다."),
+    (("cutting",), "공장에서 만드는 중입니다."),
+    (tuple(key for key, _ in PRODUCTION_WORK_STEP_DEFS), "공장에서 다 만들었습니다."),
+])
+def test_공장이_시작했으면_어디까지_했는지_적는다(seller, done, note):
+    steps = [{"key": key, "done": True} for key in done]
+    number = put_order(seller, "PRODUCTION", built=FAR, production={"steps": steps})
+    db_session.add(ProductionRun(order_id=number, status="IN_PROGRESS", is_current=True))
+    db_session.commit()
+    (row,) = board(seller)["builds"]
+    assert _now(row)["note"] == note
+
+
+def test_지난_회차만_남았으면_아직_시작하지_않은_것이다(seller):
+    number = put_order(seller, "PRODUCTION", built=FAR)
+    db_session.add(ProductionRun(order_id=number, status="SUPERSEDED", is_current=False))
+    db_session.commit()
+    (row,) = board(seller)["builds"]
+    assert _now(row)["note"] == "공장에서 [제작 시작]을 아직 안 눌렀습니다."
 
 
 def test_시공하는_날과_시공일이_없는_주문의_글(seller):
