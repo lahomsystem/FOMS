@@ -314,7 +314,7 @@ def _with_urls(photos: list[dict]) -> list[dict]:
 
 def _completion_context(db, order: Order, stage: str) -> dict:
     """완공 사진 탭(시공이 시작된 뒤만) · AS 진행 상황."""
-    show = as_svc.stage_allows_as(stage, order.structured_data)  # AS 접수와 같은 판정(N10 · 검수 E2-3)
+    show = as_svc.stage_allows_as(stage, order.structured_data)  # AS 접수와 같은 판정
     progress = as_progress_for_partner(db, order) if show else None
     if progress is not None:
         progress = {**progress, "photos": _with_urls(progress["photos"])}

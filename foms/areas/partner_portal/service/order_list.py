@@ -72,7 +72,7 @@ def partner_list_filters(args: Any) -> dict[str, str]:
 
 
 def _as_action(label: str, as_done: bool) -> str:
-    """목록 "현재 작업" 칸의 AS 단추 글(PC). 할 일 판정의 정본은 접수 창을 열 때 서버가 다시 본다(as_intake.as_mode)."""
+    """목록 "현재 작업" 칸의 AS 단추 글(PC). 할 일은 접수 창을 열 때 서버가 다시 판정한다(as_intake.as_mode)."""
     if label == "AS 진행 중":
         return "AS 접수 수정"
     if label == "완료":

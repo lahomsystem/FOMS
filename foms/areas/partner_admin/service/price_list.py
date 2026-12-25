@@ -12,7 +12,7 @@ from sqlalchemy import func
 from foms.areas.partner_admin.queries.price_list import active_price_list
 from models import PartnerOrg, PartnerPriceList
 
-#: 계산 방법(설계서 §3.1). 기본 포함은 값(빈칸 · 0)으로만 판정하므로 따로 두지 않는다.
+#: 계산 방법. 기본 포함은 값(빈칸 · 0)으로만 판정하므로 따로 두지 않는다.
 KINDS = ("ja", "meter", "band", "over", "count", "fixed")
 UNITS = ("자", "m", "개", "짝", "통", "단", "식")
 ROLES = ("product", "option")

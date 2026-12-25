@@ -54,7 +54,7 @@ def _sd(name: str, today: str, *, f2: bool, stage: str = "CONSTRUCTION", code: s
         for j, entry in enumerate(files):
             entry["item_uids"] = [b if j == 2 else a]
         sd["drawing_factory"] = {"sheets": {f"{code}-s2": 2}, "files": {}, "at": "2026-11-24T00:00:00+00:00",
-                                 "by_name": "오가람"}
+                                 "by_name": "이영희"}
     return sd
 
 
@@ -253,7 +253,7 @@ def _order_by_item(name: str, *, f2: bool = True) -> int:
          "item_uids": [uid[u]]} for j, u in enumerate("aab")]
     if f2:
         sd["drawing_factory"] = {"sheets": {f"{code}-s1": 2, f"{code}-s2": 2}, "files": {}, "at": "2026-12-07T00:00:00+00:00",
-                                 "by_name": "오가람"}
+                                 "by_name": "이영희"}
     o.structured_data = sd
     db_session.commit()
     return oid

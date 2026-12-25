@@ -318,7 +318,7 @@ def bucket(on_date: Optional[datetime.date], today: Optional[datetime.date] = No
 
 
 def can_manage_statements(user: Any) -> bool:
-    """명세서 만들기 · 발행 · 취소 = ADMIN, 또는 CS 권한 팀(회계팀 포함)의 STAFF · MANAGER(설계서 §6). 협력사 계정은 안 된다."""
+    """명세서 만들기 · 발행 · 취소 = ADMIN, 또는 CS 권한 팀(회계팀 포함)의 STAFF · MANAGER. 협력사 계정은 안 된다."""
     if user is None or getattr(user, "partner_org_id", None) is not None or getattr(user, "is_active", True) is False:
         return False
     role = str(getattr(user, "role", "") or "").strip().upper()

@@ -97,7 +97,7 @@ def _tree_place(category: dict[str, Any], row: dict[str, Any], item: dict[str, A
 
 
 def product_tree(sheet: dict[str, Any]) -> list[dict[str, Any]]:
-    """제품 3단 ``[{label: 대분류, groups: [{label: 중분류, items: [이름]}]}]`` — 금액 없음(설계서 partner-product-tree §2.2).
+    """제품 3단 ``[{label: 대분류, groups: [{label: 중분류, items: [이름]}]}]`` — 금액 없음.
 
     이름마다 ``tree_by_name`` → 줄의 ``tree`` 차례로 본다. 대분류 차례는 판의 ``tree_order``(없으면 처음 나온 차례).
     분류가 없는 제품은 맨 뒤 "기타" 밑에 지금 묶음 이름(이름이 여럿인 줄 = 줄 이름, 나머지 = 표 제목)으로 둔다.
@@ -152,7 +152,7 @@ def _text(value: Any, limit: int) -> str:
 
 
 def clean_item_options(raw: Any, product_name: str, sheet: dict[str, Any], *, no: int) -> dict[str, Any]:
-    """품목 하나의 옵션 칸 → 저장할 모양. 비었으면(고른 것 없음) 오류 — 꼭 넣을 칸이다(설계서 §5.2)."""
+    """품목 하나의 옵션 칸 → 저장할 모양. 비었으면(고른 것 없음) 오류 — 꼭 넣을 칸이다."""
     where = f"항목 {no}"
     raw = raw if isinstance(raw, dict) else {}
     state = raw.get("state") if raw.get("state") in STATES else None
@@ -211,7 +211,7 @@ def prepare_partner_options(db, org_id: int, raw_items: list[dict[str, Any]], it
 
 
 # --------------------------------------------------------------------------
-# 3단계 — 도면팀 옵션 확인 · 협력사 도면 확인 때 확정(설계서 §5.3 · §5.4)
+# 3단계 — 도면팀 옵션 확인 · 협력사 도면 확인 때 확정
 # --------------------------------------------------------------------------
 def _view(row: Optional[OrderItemOption], units: dict[str, str]) -> Optional[dict[str, Any]]:
     if row is None:
@@ -272,7 +272,7 @@ def option_review(db, order: Any) -> Optional[dict[str, Any]]:
         if current is None:
             continue
         partner = _view(rows.get((uid, "PARTNER")), units)
-        # 바뀐 줄마다 그 줄의 이유(도면팀 전달 · CS 확정 옵션 고치기가 줄마다 적는다 — 설계서 §2.4)
+        # 바뀐 줄마다 그 줄의 이유(도면팀 전달 · CS 확정 옵션 고치기가 줄마다 적는다)
         why = {(c.get("name"), c.get("to")): c.get("reason") for c in current["changes"] if isinstance(c, dict)}
         diff = [{**d, "reason": why.get((d["name"], d["to"])) or ""} for d in diff_options(partner, current, units)]
         items.append({"uid": uid, "no": no, "title": str(item.get("product_name") or ""), "current": current,

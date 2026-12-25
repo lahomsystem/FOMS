@@ -1,7 +1,7 @@
 {# 도면 탭 — 우리 도면 작업실 휴대폰 화면과 같은 차례: 차례 띠 → 단계 → 도면 목록(번호) →
    수정 요청 → 주고받은 기록(최신이 위, 왼쪽 저희 · 오른쪽 이 회사). 값은 foms/services/partners/drawing_tab.py 가
    협력사에게 보여도 되는 것만 고른다. "도면 확인했어요" · "이대로 만들어 주세요"는 아래 고정 줄(order_actions.html).
-   그림 도면은 고객 공유 화면과 같은 갤러리(우리 조각 · lightbox), PDF 등은 파일 줄(설계서 §15). #}
+   그림 도면은 고객 공유 화면과 같은 갤러리(우리 조각 · lightbox), PDF 등은 파일 줄. #}
 {% set dt = drawing_tab %}
 <section class="pp-dturn pp-dturn--{{ dt.turn.tone }}" data-pp-drawing-turn="{{ dt.turn.tone }}">
     <span class="pp-dturn__dot" aria-hidden="true"></span>

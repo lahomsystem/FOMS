@@ -228,9 +228,9 @@ def test_revision_matches_old(app, world):  # noqa: F811 — 시험 준비물
 
 
 INFO: dict[str, Any] = {
-    "이름": {"customer_name": "김새봄"}, "주소": {"address": "서울시 다른 곳 2"}, "실측일": {"measured_on": "2026-10-09"},
+    "이름": {"customer_name": "김철수"}, "주소": {"address": "서울시 다른 곳 2"}, "실측일": {"measured_on": "2026-10-09"},
     "희망일": {"requested_construction_date": "2026-11-21"}, "그대로": {},
-    "모두": {"customer_name": "김새봄", "address": "서울시 다른 곳 2", "requested_construction_date": "2026-11-21"},
+    "모두": {"customer_name": "김철수", "address": "서울시 다른 곳 2", "requested_construction_date": "2026-11-21"},
     "이름 비움": {"customer_name": ""}, "날짜가 틀림": {"requested_construction_date": "글자"},
 }
 

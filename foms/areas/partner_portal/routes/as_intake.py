@@ -147,7 +147,7 @@ def _push(db, user: Any, order_id: int, change_note: str = "") -> tuple[bool, st
 
 
 def _register(db, order: Order, payload: dict, **labels) -> tuple[dict | None, Any]:
-    """본사 접수 정본을 부른다. 반환 (성공 본문, None) 또는 (None, 실패 응답)."""
+    """본사가 쓰는 접수 함수를 그대로 부른다. 반환 (성공 본문, None) 또는 (None, 실패 응답)."""
     resp = make_response(register_as_from_payload(order.id, payload, g.current_user.id, **labels))
     body = resp.get_json(silent=True) or {}
     if resp.status_code == 200 and body.get("success"):
@@ -217,7 +217,7 @@ def as_form(order_id: int):
 
 @partner_required
 def register_as(order_id: int):
-    """처음 · 재접수 — 본사 접수 정본으로 새 AS 건을 연다. 진행 중인 건이 있으면 409(고치기 길로)."""
+    """처음 · 재접수 — 본사와 같은 접수 함수로 새 AS 건을 연다. 진행 중인 건이 있으면 409(고치기 길로)."""
     db = get_db()
     order = own_order(db, order_id)
     if order is None:

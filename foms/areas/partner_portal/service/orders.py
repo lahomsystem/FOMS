@@ -148,7 +148,7 @@ def clean_partner_items(raw_items: Any, *, keep_uid: bool = False) -> list[dict[
 
 
 def prepare_options_or_raise(db, org_id: int, raw_items: Any, items: list[dict[str, Any]], error=PartnerOrderError):
-    """협력사 단가표가 있으면 품목마다 옵션 칸을 검사한다(설계서 partner-statement §5.2). 없으면 None."""
+    """협력사 단가표가 있으면 품목마다 옵션 칸을 검사한다. 없으면 None."""
     try:
         return prepare_partner_options(db, org_id, named_raw_items(raw_items), items)
     except ItemOptionsError as exc:

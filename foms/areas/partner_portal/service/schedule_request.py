@@ -226,7 +226,7 @@ def pending_request_texts(db, order_ids: set[int]) -> dict[int, str]:
 def shipment_pending_requests(db, limit: int = _SHIPMENT_SCAN_LIMIT) -> list[dict[str, Any]]:
     """출고 화면 '협력사 희망 시공일 · 확정 대기' 판 — 희망일이 이른 순(날짜 없는 건 뒤).
 
-    판(설계서 shipment-partner-request-board §2.5)이 쓰는 제품 이름 · 현장 주소 · 협력사 시간 글도
+    판이 쓰는 제품 이름 · 현장 주소 · 협력사 시간 글도
     싣는다. 자수는 라우트가 붙인다(판 안 건은 이미 읽은 주문, 나머지만 따로 — :func:`pending_units`).
     """
     rows = _unconfirmed_partner_orders(
@@ -246,7 +246,7 @@ def shipment_pending_requests(db, limit: int = _SHIPMENT_SCAN_LIMIT) -> list[dic
     return items[:limit]
 
 
-#: 판 아래 '최근 정한 기록'이 보는 기간 · 줄 수(설계서 §2.1).
+#: 판 아래 '최근 정한 기록'이 보는 기간 · 줄 수.
 HISTORY_DAYS = 7
 HISTORY_LIMIT = 50
 

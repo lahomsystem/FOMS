@@ -24,7 +24,7 @@ MAX_CHANGE_NOTE = 500
 # AS 를 받을 수 있는 단계 — 시공이 시작된 뒤(우리가 시공을 간다).
 AS_OPEN_STAGES = frozenset({"CONSTRUCTION", "CS", "COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED"})
 
-# 먼저 끝낸 제품('시공 끝' 기록)이 있으면 AS 를 받는 앞 단계(N10). 시공은 위 집합에 이미 있다.
+# 먼저 끝낸 제품('시공 끝' 기록)이 있으면 AS 를 받는 앞 단계. 시공은 위 집합에 이미 있다.
 EARLY_AS_STAGES = frozenset({"PRODUCTION", "CONSTRUCTION"})
 OPEN_STATUSES = (AS_RECEIVED, AS_IN_PROGRESS)
 MODE_NEW = "new"            # 처음 접수
@@ -51,11 +51,11 @@ def _sd(order: Any) -> dict:
 
 
 def stage_allows_as(stage: Any, structured_data: Any) -> bool:
-    """AS 를 받을 수 있는 단계인가 — 시공 뒤, 또는 먼저 끝낸 제품이 있는 생산 · 시공 단계(N10).
+    """AS 를 받을 수 있는 단계인가 — 시공 뒤, 또는 먼저 끝낸 제품이 있는 생산 · 시공 단계.
 
     제품마다 '시공 끝'(2단계, 스위치 켜짐)으로 일부 제품을 먼저 끝낸 주문은 주문이 아직 생산 단계여도
-    그 제품의 AS 를 받는다(설계서 item-construction-done N10). AS 접수 단추(:func:`as_mode`)와
-    협력사 화면의 완공 사진 · AS 탭이 같은 판정을 쓴다(검수 E2-3).
+    그 제품의 AS 를 받는다. AS 접수 단추(:func:`as_mode`)와
+    협력사 화면의 완공 사진 · AS 탭이 같은 판정을 쓴다.
     """
     code = str(stage or "").strip().upper()
     if code in AS_OPEN_STAGES:
@@ -140,7 +140,7 @@ def push_change_note(order: Any, given: str = "") -> str:
     """AS방 재전송 머리말([수정] 아래 줄). 이 건의 첫 PUSH 면 빈 문자열.
 
     같은 건 다시 보내기인지는 본사 AS PUSH 와 같은 판정(:func:`judge_as_push`)을 쓴다. 2번째 AS 의 첫 PUSH 는
-    다시 보내기가 아니다 — "새 AS 접수 (N번째 AS)" 한 줄은 본사 전송이 본문 앞에 붙인다(설계서 D7).
+    다시 보내기가 아니다 — "새 AS 접수 (N번째 AS)" 한 줄은 본사 전송이 본문 앞에 붙인다.
     """
     if not judge_as_push(_sd(order)).resend:
         return ""

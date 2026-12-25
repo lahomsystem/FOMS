@@ -122,7 +122,7 @@ def update_partner_items(db, user: Any, order_id: int, payload: Any) -> list[dic
 
     execute_single_order_write(db, order_id=order.id, actor_user_id=user.id, policy_id=ITEMS_EDIT_POLICY_ID,
                                payload={"items": intake["items"]}, write=_write)
-    if options:  # 협력사 단가표가 있으면 품목 uid 마다 옵션 원문 · 지금 값(설계서 partner-statement §3.2)
+    if options:  # 협력사 단가표가 있으면 품목 uid 마다 옵션 원문 · 지금 값
         save_partner_options(db, order.id, sd["items"], options[1], options[0].id, user.id)
     moved = _remap_item_attachments(db, order.id, old_items, sd["items"])
     db.add(SecurityLog(

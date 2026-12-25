@@ -92,7 +92,7 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: st
                             options: Any = None) -> Any:
     """협력사가 최종 도면을 확인하고 제작을 요청한다(호출자가 commit).
 
-    협력사 옵션 줄이 있는 주문이면 같은 트랜잭션에서 옵션도 확정한다(설계서 partner-statement §5.4) —
+    협력사 옵션 줄이 있는 주문이면 같은 트랜잭션에서 옵션도 확정한다 —
     "상담 후 정함" 품목은 ``options``(``{품목 uid: 고른 옵션}``)로 고른 값을 넣고, 지금 값을 확정본으로 복사하며,
     확정 목록의 지문을 감사 기록에 남긴다.
 
@@ -128,8 +128,8 @@ def confirm_partner_drawing_receipt(db, user: Any, order_id: int, request_body: 
     FOMS 영업 담당의 "도면 고객컨펌 완료"와 같은 한 경로(``advance_receipt_stage`` + ``record_drawing_receipt``)를
     탄다. 협력사 주문은 담당이 협력사 직원이라 이 단추를 협력사가 누른다. 그 뒤 고객과 확인하고 "이대로 만들어 주세요"(:func:`approve_partner_drawing`).
 
-    ``request_body`` 의 ``final_drawing_keys`` 가 오면 그 도면만 최종으로 남긴다(우리 영업 확정 창과 같은 ``plan_partial_confirm``,
-    설계서 partner-receipt-pick-drawings). ``None`` 이면 지금처럼 전부.
+    ``request_body`` 의 ``final_drawing_keys`` 가 오면 그 도면만 최종으로 남긴다(우리 영업 확정 창과 같은 ``plan_partial_confirm``).
+    ``None`` 이면 지금처럼 전부.
 
     Raises:
         PartnerConfirmError: 주문 없음(404) · 보낸 도면 확인 차례가 아님(409) · 고른 도면이 틀림(400).
