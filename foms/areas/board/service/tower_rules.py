@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, distinct, false, func, or_
+from sqlalchemy import distinct, false, func, or_
 
+from foms.areas.board.queries.days import _construction_on, _measure_on
 from foms.areas.board.queries.tower import _SELF_MEASURE_DONE_SQL
 from foms.services.erp_display import _erp_get_stage, manager_display_name
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
@@ -13,7 +14,6 @@ from foms.services.orders.balance_due import balance_due
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.glance_rules import INSTALL_READY_CODES, man_label
 from foms.services.partners.schedule_request import (
-    partner_request_on,
     pending_request_counts,
 )
 from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
@@ -21,38 +21,6 @@ from models import Order, OrderScheduleDate
 
 DOW_KR = ["월", "화", "수", "목", "금", "토", "일"]
 _DONE_CODES = ("COMPLETED", "AS_COMPLETED")
-
-
-def _sched_any(kind: str, dates: list[str]):
-    """order_schedule_dates(kind)가 dates 중 하나에 걸리는 주문 EXISTS 술어.
-
-    Args:
-        kind: 일정 종류('measurement'|'construction' 등).
-        dates: 'YYYY-MM-DD' 문자열 목록.
-
-    Returns:
-        SQLAlchemy EXISTS 술어(복수 일정 주문도 각 날짜에 모두 걸린다).
-    """
-    return Order.schedule_dates.any(
-        and_(OrderScheduleDate.kind == kind, OrderScheduleDate.date.in_(list(dates)))
-    )
-
-
-def _construction_on(dates: list[str]):
-    """시공 술어: 우리 시공일 + 확정 대기 협력사 희망 시공일(시공은 우리가 한다)."""
-    return or_(_sched_any('construction', dates), partner_request_on(dates))
-
-
-def _measure_on(dates: list[str]):
-    """실측일 술어: 복수 일정 포함 + 자가실측 4체크 완료 주문 제외.
-
-    Args:
-        dates: 'YYYY-MM-DD' 문자열 목록.
-
-    Returns:
-        SQLAlchemy 술어(실측 대시보드 패널 카운트와 동일 모집단).
-    """
-    return and_(_sched_any('measurement', dates), ~_SELF_MEASURE_DONE_SQL)
 
 
 def _measure_assigned(order: Any, sd: dict) -> bool:

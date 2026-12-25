@@ -33,9 +33,6 @@
       "from": [
         "foms/services/orders/dashboard_control_tower.py:DOW_KR",
         "foms/services/orders/dashboard_control_tower.py:_DONE_CODES",
-        "foms/services/orders/dashboard_control_tower.py:_sched_any",
-        "foms/services/orders/dashboard_control_tower.py:_construction_on",
-        "foms/services/orders/dashboard_control_tower.py:_measure_on",
         "foms/services/orders/dashboard_control_tower.py:_measure_assigned",
         "foms/services/orders/dashboard_control_tower.py:_stage_code_of",
         "foms/services/orders/dashboard_control_tower.py:_cust_name",
@@ -108,7 +105,6 @@
         "foms/services/orders/dashboard_control_tower.py:_risk_measure_unassigned",
         "foms/services/orders/dashboard_control_tower.py:_risk_balance_due",
         "foms/services/orders/dashboard_control_tower.py:_risk_radar",
-        "foms/services/orders/dashboard_control_tower.py:RISK_KEYS",
         "foms/services/orders/dashboard_control_tower.py:RISK_META",
         "foms/services/orders/dashboard_control_tower.py:build_risk_order_ids",
         "foms/services/orders/dashboard_control_tower.py:RISK_ROW_CTA",
@@ -147,6 +143,20 @@
       "about": "달력 한 주의 날씨 띠 그림을 그린다.",
       "from": [
         "foms/services/orders/calendar_weather_timeline.py:*"
+      ]
+    },
+    "foms/areas/board/queries/days.py": {
+      "about": "주문이 그날 실측 · 시공인지 가리는 SQL 조건.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_sched_any",
+        "foms/services/orders/dashboard_control_tower.py:_construction_on",
+        "foms/services/orders/dashboard_control_tower.py:_measure_on"
+      ]
+    },
+    "foms/areas/board/schemas/risk.py": {
+      "about": "챙길 일의 종류.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:RISK_KEYS"
       ]
     }
   },

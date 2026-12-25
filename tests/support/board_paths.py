@@ -19,7 +19,7 @@ _NEW = "foms.areas.board"
 _CODE = {
     # 휴대폰 홈: 숫자판 · 달력 · 그날 목록 · 챙길 일
     "TOWER_PRICE_SD_SPEC": (f"{_TOWER}:TOWER_PRICE_SD_SPEC", f"{_NEW}.service.tower_amounts:TOWER_PRICE_SD_SPEC"),
-    "RISK_KEYS": (f"{_TOWER}:RISK_KEYS", f"{_NEW}.service.risk:RISK_KEYS"),
+    "RISK_KEYS": (f"{_TOWER}:RISK_KEYS", f"{_NEW}.schemas.risk:RISK_KEYS"),
     "_apply_mine_only": (f"{_TOWER}:_apply_mine_only", f"{_NEW}.service.tower_rules:_apply_mine_only"),
     "_as_visit_order_ids_for_date": (
         f"{_TOWER}:_as_visit_order_ids_for_date",
@@ -98,7 +98,7 @@ _CODE = {
     ),
     "build_orders_dashboard_queries": (
         f"{_READ}:build_orders_dashboard_queries",
-        f"{_NEW}.queries.orders:build_orders_dashboard_queries",
+        f"{_NEW}.service.orders:build_orders_dashboard_queries",
     ),
     "compute_orders_attachment_assignee_maps": (
         f"{_READ}:compute_orders_attachment_assignee_maps",
@@ -148,7 +148,7 @@ _PATCHES = {
         f"{_WEB}:company_separate_fingerprint",
         f"{_NEW}.routes.phone_home:company_separate_fingerprint",
     ),
-    "get_today_kst": (f"{_READ}:get_today_kst", f"{_NEW}.queries.orders:get_today_kst"),
+    "get_today_kst": (f"{_READ}:get_today_kst", f"{_NEW}.service.orders:get_today_kst"),
     # 단계별 건수를 세는 쪽의 오늘. 옛 코드에서는 get_today_kst 와 같은 자리다.
     "get_today_kst_in_summary": (f"{_READ}:get_today_kst", f"{_NEW}.service.summary:get_today_kst"),
     # 그날 목록이 읽는 출고가. 옛 코드에서는 erp_shipping_price_from_structured 와 같은 자리다.

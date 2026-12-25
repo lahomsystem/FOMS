@@ -6,10 +6,8 @@ import time
 
 from flask import flash, g, make_response, redirect, render_template, request, url_for
 
-from foms.areas.board.queries.orders import (
-    _history_more_link,
-    build_orders_dashboard_queries,
-)
+from foms.areas.board.routes.history_link import _history_more_link
+from foms.areas.board.service.orders import build_orders_dashboard_queries
 from foms.areas.board.routes.calendar_colors import _can_edit_calendar_colors
 from foms.areas.board.schemas.filters import parse_orders_dashboard_filters
 from foms.areas.board.service.calendar_colors import (
@@ -195,7 +193,7 @@ def erp_dashboard():
 
     # 대시보드 범위 밖(오래된 완료 등) 이력 검색 결과 수 — 결과 위에 '과거 이력에 N건 더' 링크.
     history_more = (
-        _history_more_link(db, f_q, total_orders)
+        _history_more_link(db, f_q)
         if f_q and page == 1 and not focus_order_id and not f_risk and not is_freelancer_viewer
         and not _dashboard_search_history_redirect_blocked(f_team, f_urgent, f_has_alert, f_alert_type)
         else None

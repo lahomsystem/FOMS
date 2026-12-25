@@ -7,12 +7,12 @@ from typing import Any
 
 from sqlalchemy import or_
 
+from foms.areas.board.queries.days import _measure_on, _sched_any
 from foms.areas.board.queries.tower import _tower_base_query
+from foms.areas.board.schemas.risk import RISK_KEYS
 from foms.areas.board.service.tower_rules import (
     _cust_name,
     _measure_assigned,
-    _measure_on,
-    _sched_any,
     _stage_code_of,
 )
 from foms.services.common.business_calendar import business_days_until
@@ -144,8 +144,6 @@ def _risk_radar(base: Any, today: datetime.date) -> list[dict[str, Any]]:
 
 
 # ── 위험 착지(드릴다운) SSOT/프레임 ──
-RISK_KEYS = ("construction_unready", "drawing_stalled", "measure_unassigned", "balance_due")
-
 # 착지 상단 risk_frame 표시 메타(SSOT). 카드 제목/아이콘과 일치.
 RISK_META: dict[str, dict[str, str]] = {
     "construction_unready": {"icon": "🔨", "tone": "red", "title": "시공 임박인데 미준비",

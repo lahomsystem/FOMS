@@ -7,7 +7,7 @@ import datetime
 from sqlalchemy import and_, func, or_
 from sqlalchemy import case as sql_case
 
-from foms.areas.board.service.tower_rules import _sched_any
+from foms.areas.board.queries.days import _sched_any
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import discount_superseded_drawing_rows

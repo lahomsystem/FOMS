@@ -89,7 +89,7 @@ _SITES = [
     (tower._tower_base_query, "q.whereclause"),
     (tower._mine_open_count, "scoped.whereclause"),
     (tower._apply_mine_only, "base.whereclause"),
-    (tower.ORDERS_QUERY_MODULE, "_q.whereclause"),
+    (tower.ORDERS_QUERY_MODULE, r"\w+.whereclause"),
     (production_read_model.build_production_orders_query, "_q.whereclause"),
     (construction_dashboard, "query.whereclause"),
     (as_dashboard, "base_query.whereclause"),
@@ -100,7 +100,7 @@ _SITES = [
 def test_scoped_sites_use_hybrid(obj, scope_expr):
     src = inspect.getsource(obj)
     assert not _OR_MINE_RE.search(src), "or_(*conds) 꼴이 남았다"
-    assert f"scope_conds=[{scope_expr}]" in src
+    assert re.search(rf"scope_conds=\[{scope_expr}\]", src)
 
 
 def test_mine_open_count_scope_includes_stage():

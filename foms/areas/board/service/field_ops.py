@@ -7,15 +7,14 @@ from typing import Any
 
 from sqlalchemy import false, or_
 
+from foms.areas.board.queries.days import _construction_on, _measure_on
 from foms.areas.board.queries.tower import _construction_dates_of, _tower_base_query
 from foms.areas.board.service.tower_amounts import split_price_by_day
 from foms.areas.board.service.tower_rules import (
     DOW_KR,
     _apply_mine_only,
     _as_visit_order_ids_for_date,
-    _construction_on,
     _construction_readiness,
-    _measure_on,
     _measure_readiness,
     _stage_code_of,
     _today_total,
