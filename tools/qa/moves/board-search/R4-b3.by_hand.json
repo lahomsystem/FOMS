@@ -4,11 +4,27 @@
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "templates/orders/partials/dashboard_main.html": {
-    "why": "이름이 바뀐 CSS 묶음을 한 줄로 싣는다. 나머지는 옛것과 같다.",
+    "why": "이름이 바뀐 CSS 묶음을 한 줄로 싣고, 설정을 담은 빈 칸은 style 대신 hidden 으로 숨긴다. 나머지는 옛것과 같다.",
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "templates/orders/partials/dashboard_styles.html": {
     "why": "목록 CSS 를 새 묶음에 넣어서 따로 싣던 줄을 뺐다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_filters.html": {
+    "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_grid.html": {
+    "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다. 단계와 경보 배지에 적힌 모양은 화면에 나타난 적이 없어 뺐다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_grid.html:119-243": {
+    "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_grid.html:357-493": {
+    "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다.",
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   }
 }

@@ -44,7 +44,7 @@ CHANGING_HEADERS = {"Content-Length", "ETag", "X-FOMS-REQ-DIAG", "X-Request-ID",
 #: 걸린 시간이 든 머리글. 숫자만 가리고 이름과 차례는 견준다.
 TIMED_HEADERS = {"Server-Timing", "X-FOMS-EPT-B7-RENDER-MS", "X-FOMS-EPT-B7-PHASES"}
 #: 견줄 값이 아닌 것. 날씨 띠를 그리는 함수는 옛 코드에서는 전역으로, 새 코드에서는 값으로 템플릿에 준다.
-NOT_VALUES = {"session", "wx_timeline_band", "wx_timeline_defs"}
+NOT_VALUES = {"session", "company", "wx_timeline_band", "wx_timeline_defs"}
 #: 옛 화면이 따로따로 싣던 파일. 새 화면은 아래 두 묶음으로 싣는다.
 OLD_FILES = re.compile(
     r'<(?:link|script)[^>]*/static/(?:css/components/foms-(?:v2-cs-hero|call-log|draft-resume)'
@@ -52,6 +52,41 @@ OLD_FILES = re.compile(
     r"\.(?:css|js)[^>]*>(?:</script>)?"
 )
 NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board\.css|board-phone\.(?:css|js))[^>]*>(?:</script>)?")
+#: 옛 화면이 태그에 바로 적던 모양을 새 화면은 class 로 적는다. 어느 class 가 어느 모양인지까지 견준다.
+MOVED_STYLES = {
+    "board-head": "font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;",
+    "board-cell": "font-size: 1.1rem; color: #495057;",
+    "board-cell-long": "font-size: 1.1rem; color: #495057; word-break: break-word;",
+    "board-cell-customer": "font-size: 1.1rem; color: #212529; min-width: 120px;",
+    "board-fit": "width: fit-content;",
+    "board-dates": "line-height:1.6;",
+    "board-date-input": "font-size: 1rem; max-width: 10rem;",
+    "board-empty": "font-size: 1.1rem;",
+    "board-file-count": "cursor: pointer; font-size: 1rem !important; padding: 0.4em 0.7em !important; text-align: center; display: inline-block;",
+    "board-detail-link": "cursor: pointer; font-size: 1rem !important; padding: 0.4em 0.7em !important; text-align: center; display: inline-block; text-decoration: none;",
+    "board-detail-icon": "font-size: 1rem !important;",
+    "board-quest-mark": "font-size: 1rem; padding: 0.4em 0.7em;",
+    "board-quest-toggle": "font-size: 1.1rem; padding: 0.5em 0.8em;",
+    "board-quest-title": "font-size: 1.05rem;",
+    "board-quest-state": "font-size: 0.9rem; padding: 0.4em 0.6em;",
+    "board-quest-small": "font-size: 0.9rem;",
+    "board-quest-team": "font-size: 1rem;",
+    "board-quest-approved": "font-size: 0.9rem; padding: 0.3em 0.6em;",
+    "board-quest-approve": "font-size: 0.9rem; padding: 0.3rem 0.6rem;",
+    "board-bulk-status": "width: auto; min-width: 8rem;",
+    "board-filters": "border-top: 1px solid #e9ecef; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 0.75rem 1.25rem;",
+    "board-filter-name": "color: #6c757d; font-weight: 600; font-size: 0.95rem;",
+    "board-filter-search": "width: auto; flex: 1; min-width: 200px; max-width: 320px;",
+    "board-filter-choice": "width: auto; min-width: 110px;",
+    "board-filter-check": "width: 1.1em; height: 1.1em; cursor: pointer;",
+    "board-filter-check-name": "font-size: 0.9rem; cursor: pointer; padding-top: 2px;",
+}
+#: 다른 규칙의 !important 에 늘 져서 화면에 나타나지 않던 모양. 새 화면은 적지 않는다.
+UNSEEN_STYLES = re.compile(r'(<span class="badge bg-[^"]*")\s+style="font-size: 1\.1rem; padding: 0\.5em 0\.[78]em;"')
+#: 설정을 담은 빈 칸. 옛 화면은 style 로, 새 화면은 hidden 으로 숨긴다.
+HIDDEN_BOX = re.compile(r'(<div id="erp-dashboard-config"[^\n]*) hidden(?= aria-hidden="true"></div>)')
+TAG = re.compile(r"""<([a-z][a-z0-9]*)((?:\s+[^\s=<>"']+(?:=(?:"[^"]*"|'[^']*'))?)+)(\s*/?>)""")
+MOVED_CLASS = re.compile(r'(?<=[ "])(?:' + "|".join(sorted(MOVED_STYLES, key=len, reverse=True)) + r')(?=[ "])')
 OLD_TEMPLATES = {new: old for name, (old, new) in board_paths._FILES.items() if name.endswith("_TEMPLATE")}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
@@ -179,7 +214,7 @@ def ask(app, client, monkeypatch):
         sql = list(seen)
         with client.session_transaction() as session:
             after = {name: value for name, value in session.items() if name != "last_seen_touch_ts"}
-        body = _without_files(got.data, NEW_FILES if areas else OLD_FILES)
+        body = _with_styles_first(_without_files(got.data, NEW_FILES if areas else OLD_FILES))
         return Answer(got.status_code, body, _steady(got.headers), list(given), sql, [*counted, *sorted(redis.kv.items())], after)
 
     def both(url: str, *, is_stored: bool = False, **headers: str) -> Answer:
@@ -215,6 +250,23 @@ def _without_files(body: bytes, files: re.Pattern[str]) -> bytes:
     """이름이 바뀐 스타일과 스크립트를 싣는 줄, 그 자리에 남는 빈 줄을 지운다."""
     lines = (files.sub("", line) for line in body.decode().splitlines())
     return "\n".join(line for line in lines if line.strip()).encode()
+
+
+def _with_styles_first(body: bytes) -> bytes:
+    """class 로 옮긴 모양을 옛 글로 되돌리고, 태그에 적은 모양을 모두 맨 앞에 둔다. 그 밖의 글은 그대로다."""
+
+    def rewrite(tag: re.Match[str]) -> str:
+        name, words, end = tag.groups()
+        styles = re.findall(r'\sstyle="([^"]*)"', words)
+        words = re.sub(r'(?:\n\s*|\s)style="[^"]*"', "", words)
+        written = re.search(r'\sclass="([^"]*)"', words)
+        for moved in MOVED_CLASS.findall(written[0]) if written else ():
+            styles.append(MOVED_STYLES[moved])
+            words = words.replace(f' class="{moved}"', "", 1).replace(f' {moved}"', '"', 1)
+        return f"<{name}{''.join(f' style={style!r}' for style in styles)}{words}{end}"
+
+    text = HIDDEN_BOX.sub(r'\1 style="display:none"', UNSEEN_STYLES.sub(r"\1", body.decode()))
+    return TAG.sub(rewrite, text).encode()
 
 
 def _steady(headers: Any) -> list[tuple[str, str]]:

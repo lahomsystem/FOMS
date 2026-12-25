@@ -9,11 +9,14 @@
 - 시험 표(R4-p2) 끝. 목록 셋은 겹치는 것을 빼고 144파일이다. 일꾼이 옛 코드로 돌린 결과는 이력 1296 · 검색 870 · 현황판 2600개 통과이고, 총괄은 이번에 고친 시험 1479개를 다시 돌려 모두 통과하는 것을 봤다. 화면 파일의 새 자리는 아직 비어 있다(현황판 26 · 검색 4 · 이력 7).
 - 준비물(R4-p1) 끝. 견주기에 쓰는 자료 · 주소 표 · 눌러 보기 표가 들어 있다.
 - 이력 화면(R4-h1): 템플릿 · CSS · 스크립트를 옮겼고 시험이 옛것과 새것을 골라 본다. 덩이 끝 확인이 남았다.
-- 휴대폰 현황판 스크립트(R4-c1): `frontend/board/phone/` 에 옮겼다. 셸에 잇는 줄은 R4-b4 가 넣는다.
+- 휴대폰 현황판 스크립트(R4-c1 · b4) 끝. `frontend/board/{phone,queue}/`. 옛것과 달라진 함수마다 까닭과 시험을 적었다.
+- 검색 창(R4-s2) 끝. `frontend/search/`. 눌러 보는 시험 26개, 옛 화면 · 새 화면 × 옛 스크립트 · 새 스크립트 네 짝이 같았다. 첫 누름 스크립트가 새 검색 창을 알아보지 못하던 것(옮기면서 생겼던 결함)을 고쳤다.
 - 현황판 서버(R4-b1 · b2) 끝. 화면 값 · DB 읽기 · 캐시를 나눴고, 옛것과 견주는 시험이 `test_board_rows_same.py` · `test_board_page_same.py` · `test_board_orders_same.py` · `test_board_tower_same.py` 에 있다.
 - 검색 서버(R4-s1) 끝. 견주는 시험은 `test_search_same.py`. 일부러 틀리게 고쳐 보기는 새로 쓴 함수까지만 했다.
 - 검색 · 현황판의 템플릿과 CSS 를 도구로 옮겼고, 옛 화면이 싣는 줄에 갈림 줄을 넣었다. 자리는 `foms_app_shell.html` 의 셋(`search.js`, 휴대폰 현황판 스크립트 넷, 검색 창 틀)과 `css_bundles/foms-mobile-surfaces.html` 의 하나(검색 CSS)다. 스위치를 끄면 옛 줄이 그대로 나간다.
-- 하는 중: 옮긴 템플릿과 CSS 에서 `style=` · `on…=` · `!important` 떼기(R4-b3 · b4), 긴 스크립트 함수 나누기(R4-s2 · b4). 이것이 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
+- 갈림 줄을 넣은 파일과 줄: `templates/partials/shared/foms_app_shell.html` 15줄(검색 스크립트) · 17줄부터(휴대폰 현황판 스크립트 넷) · 37줄(검색 창 틀), `templates/partials/shared/css_bundles/foms-mobile-surfaces.html` 의 검색 창 CSS 한 줄과 휴대폰 첫 화면 · 날씨 띠 CSS 두 줄.
+- 하는 중: 현황판 템플릿과 CSS 에서 `style=` · `on…=` · `!important` 떼기(R4-b3 의 a · b · c), 날씨와 달력 사진(R4-b5), 태블릿에서 주문 여럿 고르기(R4-b6). R4-b3 가 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
+- 새 화면의 달력 사진은 `vite.config.mjs` 에 `base` 한 줄이 들어와야 보인다(needs 에 적었다). 이것이 들어오기 전에는 현황판을 켜면 안 된다.
 
 ## 이미 들어 있는 것 (12-25 전체 총괄이 넣음)
 
@@ -41,10 +44,8 @@
 
 ## 남은 것
 
-- `test_calendar_weather_timeline.py::test_calendar_renders_timeline_only_with_month_legend` 는 새 현황판으로 돌리면 빨갛다. 달력 템플릿이 아직 옛 날씨 띠 함수를 부르기 때문으로 보인다(아직 확인하지 않았다). 새 휴대폰 틀에서 새 함수를 넘긴 뒤 다시 본다.
 - `tests/performance/test_template_warm.py::test_warm_list_covers_erp_tab_bodies` 는 새 이력으로 돌리면 빨갛다. 옛 파일 `template_warm.py` 의 목록에 `history/body.html` 이 없기 때문이다. 넣을 이름은 `board-search-needs.tsv` 에 적었고, 구역을 합칠 때 전체 총괄이 더한다.
 
-- `test_history_same.py` 는 옛것과 새것을 부르는 사이에 메뉴 기본값의 30초 기억이 끝나면 옛 쪽에 SQL 이 한 줄 더 나와 가끔 빨개진다. 견주는 동안 그 값을 고정해야 한다(R4-h1 뒤에 고친다).
 - `tests/visual` 의 셋(`test_erp_mobile_v2_shell_regression` · `test_mobile_date_chip_compact` · `test_p1_mobile_ux_smoke`)은 고치지 않은 코드에서도 클라우드에서 10개가 실패한다. 목록에 넣지 않았으니 전체 총괄이 사내 컴퓨터에서 봐야 한다.
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)

@@ -21,7 +21,7 @@
                 <span class="text-secondary">→</span>
                 <label class="mb-0 d-flex align-items-center gap-1">
                   <span class="text-secondary small">상태</span>
-                  <select id="erp-grid-bulk-status" class="form-select form-select-sm" style="width: auto; min-width: 8rem;">
+                  <select id="erp-grid-bulk-status" class="form-select form-select-sm board-bulk-status">
                     <option value="">선택</option>
                     {% for code, label in status_choices %}
                     <option value="{{ code }}">{{ label }}</option>
@@ -53,19 +53,19 @@
                    그리드 shipment-dashboard-columns.css 와 동일 패턴). PC(fine)에선 CSS 미발화라
                    전량 무해·13열 전부 표시. 순서=PC 그대로(재정렬 없음). #}
                 <tr>
-                  <th data-col-key="alert" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;"><div class="d-flex align-items-center gap-1 flex-nowrap">{% if can_edit_erp %}<input type="checkbox" class="form-check-input mt-0" id="erp-grid-select-all" title="전체 선택" aria-label="전체 선택">{% endif %}<span>경보</span></div></th>
-                  <th data-col-key="stage" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">단계</th>
-                  <th data-col-key="quest" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">현재 작업</th>
-                  <th data-col-key="customer" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">고객</th>
-                  <th data-col-key="phone" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">연락처</th>
-                  <th data-col-key="address" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">주소</th>
-                  <th data-col-key="product" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">제품</th>
-                  <th data-col-key="measure_date" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">{{ erp_sort_header('measure_date', '실측일') }}</th>
-                  <th data-col-key="construction_date" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">{{ erp_sort_header('construction_date', '시공일') }}</th>
-                  <th data-col-key="manager" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">담당</th>
-                  <th data-col-key="attachment" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">첨부</th>
-                  <th data-col-key="detail" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;">상세</th>
-                  <th data-col-key="open" style="font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;"></th>
+                  <th data-col-key="alert" class="board-head"><div class="d-flex align-items-center gap-1 flex-nowrap">{% if can_edit_erp %}<input type="checkbox" class="form-check-input mt-0" id="erp-grid-select-all" title="전체 선택" aria-label="전체 선택">{% endif %}<span>경보</span></div></th>
+                  <th data-col-key="stage" class="board-head">단계</th>
+                  <th data-col-key="quest" class="board-head">현재 작업</th>
+                  <th data-col-key="customer" class="board-head">고객</th>
+                  <th data-col-key="phone" class="board-head">연락처</th>
+                  <th data-col-key="address" class="board-head">주소</th>
+                  <th data-col-key="product" class="board-head">제품</th>
+                  <th data-col-key="measure_date" class="board-head">{{ erp_sort_header('measure_date', '실측일') }}</th>
+                  <th data-col-key="construction_date" class="board-head">{{ erp_sort_header('construction_date', '시공일') }}</th>
+                  <th data-col-key="manager" class="board-head">담당</th>
+                  <th data-col-key="attachment" class="board-head">첨부</th>
+                  <th data-col-key="detail" class="board-head">상세</th>
+                  <th data-col-key="open" class="board-head"></th>
                 </tr>
               </thead>
               <tbody>
@@ -75,33 +75,27 @@
                     <div class="d-flex align-items-center gap-1 erp-grid-alert-cell">
                       {% if can_edit_erp %}<input type="checkbox" class="form-check-input erp-grid-order-check mt-0 flex-shrink-0" data-order-id="{{ o.id }}" data-stage="{{ o.stage_code }}" aria-label="주문 선택">{% endif %}
                       <div class="erp-grid-alert-badges">
-                        {% if o.alerts.urgent %}<span class="badge bg-danger fw-bold"
-                          style="font-size: 1.1rem; padding: 0.5em 0.8em;">긴급</span>{% endif %}
-                        {% if o.alerts.drawing_overdue %}<span class="badge bg-danger fw-bold"
-                          style="font-size: 1.1rem; padding: 0.5em 0.8em;">도면48h</span>{% endif %}
+                        {% if o.alerts.urgent %}<span class="badge bg-danger fw-bold">긴급</span>{% endif %}
+                        {% if o.alerts.drawing_overdue %}<span class="badge bg-danger fw-bold">도면48h</span>{% endif %}
                         {% if o.alerts.measurement_d4 %}
                         {% set meas_d = o.alerts['measurement_days'] if 'measurement_days' in o.alerts else none %}
-                        <span class="badge bg-warning text-dark fw-bold"
-                          style="font-size: 1.1rem; padding: 0.5em 0.8em;">실측D-{{ meas_d if meas_d is not none else '4'
+                        <span class="badge bg-warning text-dark fw-bold">실측D-{{ meas_d if meas_d is not none else '4'
                           }}</span>
                         {% endif %}
                         {% if o.alerts.construction_d3 %}
                         {% set cons_d = o.alerts['construction_days'] if 'construction_days' in o.alerts else none %}
-                        <span class="badge bg-warning text-dark fw-bold"
-                          style="font-size: 1.1rem; padding: 0.5em 0.8em;">시공D-{{ cons_d if cons_d is not none else '3'
+                        <span class="badge bg-warning text-dark fw-bold">시공D-{{ cons_d if cons_d is not none else '3'
                           }}</span>
                         {% endif %}
                         {% if o.alerts.production_d2 %}
                         {% set prod_d = o.alerts['production_days'] if 'production_days' in o.alerts else none %}
-                        <span class="badge bg-warning text-dark fw-bold"
-                          style="font-size: 1.1rem; padding: 0.5em 0.8em;">생산D-{{ prod_d if prod_d is not none else '2'
+                        <span class="badge bg-warning text-dark fw-bold">생산D-{{ prod_d if prod_d is not none else '2'
                           }}</span>
                         {% endif %}
                       </div>
                     </div>
                   </td>
-                  <td data-col-key="stage" data-label="단계"><span class="badge bg-secondary"
-                      style="font-size: 1.1rem; padding: 0.5em 0.7em;">{{ o.stage }}</span>{% if o.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}</td>
+                  <td data-col-key="stage" data-label="단계"><span class="badge bg-secondary">{{ o.stage }}</span>{% if o.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}</td>
                   <td data-col-key="quest" data-label="현재 작업" class="erp-quest-cell erp-wrap">
                     {% if o.board_state %}{% set bs = o.board_state %}
                     <div class="erp-board-state">
@@ -109,10 +103,10 @@
                       {% if bs.title %}<strong>{{ bs.title }}</strong>{% endif %}
                       {% if bs.link_endpoint %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for(bs.link_endpoint, **bs.link_params) }}">{{ bs.link_label }}</a>{% endif %}
                     </div>
-                    {#- AI 제안 칩(접목판 판 ② — 설계서 2026-11-14-foms-graft 6절): 전역 스위치가 켜졌을 때만 빈 자리(숨김).
+                    {#- AI 제안 칩: 전역 스위치가 켜졌을 때만 빈 자리(숨김).
                         graft-cells.js 가 보이는 주문 번호를 모아 /api/erp-actions/open 한 번으로 채운다. 꺼지면 한 글자도 안 나간다.
-                        자리는 '할 일 · ▼ 작업 이름' 줄 바로 아래 — 그 줄을 눌러 펼친 큰 카드(collapse)보다 위(점검 2차 w4-10). 줄마다 갈래
-                        셋(보드 상태 · 현재 작업 · 그 밖) 가운데 하나에만 그려진다. 자리 상자는 칸 폭 계산에 끼지 않고 칩은 한 줄(w4-08). #}
+                        자리는 '할 일 · ▼ 작업 이름' 줄 바로 아래 — 그 줄을 눌러 펼친 큰 카드(collapse)보다 위. 줄마다 갈래
+                        셋(보드 상태 · 현재 작업 · 그 밖) 가운데 하나에만 그려진다. 자리 상자는 칸 폭 계산에 끼지 않고 칩은 한 줄. #}
                     {%- if graft_cell_slot('pc') %}
                     <span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="{{ o.id }}" data-graft-cell="pc" hidden></a></span>
                     {%- endif %}
@@ -174,7 +168,7 @@
                     {% endif %}
 {% include 'board/grid_drawing.html' %}
                     {% else %}
-                    <span class="text-muted" style="font-size: 1.1rem;">-</span>
+                    <span class="text-muted board-empty">-</span>
                     {% endif %}
                     {#- AI 제안 칩 — 도면 창구 · 빈 칸 끝(현재 작업이 없는 줄). #}
                     {%- if graft_cell_slot('pc') %}

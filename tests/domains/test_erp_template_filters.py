@@ -1,3 +1,4 @@
+import re
 """Tests for ERP template filters."""
 
 import pytest
@@ -110,14 +111,14 @@ def test_erp_dashboard_grid_shows_lahom_system_badge_from_factory2() -> None:
     assert "flags') or {}).get('factory2')" in meas
     assert "flags') or {}).get('factory2')" in grid
     assert 'fa-industry"></i> 라홈시스템' in meas
-    assert 'fa-industry"></i> 라홈시스템' in grid
+    assert f'fa-industry"></i> {board_paths.FACTORY2_TEXT}' in grid
     customer_cell = grid.index('data-col-key="customer" data-label="고객"')
     factory_idx = grid.index("is_factory2", customer_cell)
     regional_idx = grid.index("o.is_regional", factory_idx)
     assert factory_idx < regional_idx
     assert factory_idx < grid.index("</td>", customer_cell)
-    assert 'class="badge bg-success text-white align-self-start mt-1" title="지방주문"' in grid
-    assert 'class="badge bg-warning text-dark align-self-start mt-1" title="라홈시스템"' in grid
+    assert re.search(r'class="badge bg-success text-white align-self-start mt-1[^"]*" title="지방주문"', grid)
+    assert re.search(r'class="badge bg-warning text-dark align-self-start mt-1[^"]*" title="' + re.escape(board_paths.FACTORY2_TEXT), grid)
 
 
 def test_item_spec_w300_value_sums_spec_rows() -> None:

@@ -37,6 +37,7 @@ from foms.areas.board.service.page import (
 from foms.areas.board.service.risk import build_risk_frame, risk_row_cta_meta
 from foms.areas.board.service.weather_band import timeline_defs, wx_timeline_band
 from foms.core.auth import current_user, login_required
+from foms.core.company import current_company
 from foms.core.db import get_db
 from foms.core.settings import env_text
 from foms.services.auth.freelancer_lists import is_list_freelancer
@@ -302,6 +303,7 @@ def _page_values(viewer: Viewer, filters: OrdersDashboardFilters, found: Found) 
         "team_labels": TEAM_LABELS,
         "stage_labels": STAGE_LABELS,
         "is_admin": viewer.is_admin,
+        "company": current_company(),
         "status_choices": [
             *((code, label) for code, label in BULK_ACTION_STATUS.items() if code not in NOT_IN_BULK),
             ("DELETED", "삭제(휴지통)"),

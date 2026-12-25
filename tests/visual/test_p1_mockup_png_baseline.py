@@ -40,7 +40,7 @@ def test_mockup_home_dashboard_anchor_classes() -> None:
         "mobile-home-dashboard.html",
         ("queue-card", "foms-shell-fab"),
     )
-    for needle in ("foms-mobile-queue-list", "dashboard_mobile_filter_sheet.html", "data-foms-mobile-queue-chunk"):
+    for needle in ("foms-mobile-queue-list", board_paths.PHONE_FILTER_TEMPLATE, "data-foms-mobile-queue-chunk"):
         assert needle in body
 
 

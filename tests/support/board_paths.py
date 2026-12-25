@@ -185,6 +185,8 @@ _FILES = {
     "GRID_CSS": ("css/contexts/orders/dashboard-grid.css", "dist/board.css"),
     # PC 주문 표에서 고객 칸부터 열기 단추까지. 새 화면은 파일을 따로 둔다.
     "GRID_CELLS": ("orders/partials/dashboard_grid.html", "board/grid_cells.html"),
+    # 회사마다 다른 이름은 새 화면에서 값으로 받는다.
+    "FACTORY2_TEXT": ("라홈시스템", "{{ company.factory2_label }}"),
     "GRID_CSS_LOADER": ("orders/partials/dashboard_styles.html", "board/body.html"),
     "GRID_CSS_LINK": ("css/contexts/orders/dashboard-grid.css", "dist/board.css"),
     "PAGE_CSS_LINK": ("css/components/foms-draft-resume.css", "dist/board.css"),
@@ -201,6 +203,7 @@ _FILES = {
     "PHONE_HOME_TEMPLATE": ("orders/partials/dashboard_mobile_tower.html", "board/phone/tower.html"),
     "PHONE_CALENDAR_TEMPLATE": ("orders/partials/dashboard_mobile_tower_calendar.html", "board/phone/calendar.html"),
     "PHONE_DAY_LIST_TEMPLATE": ("orders/partials/dashboard_mobile_tower_field_list.html", "board/phone/day_list.html"),
+    "PHONE_HOME_CSS_LINK": ("css/contexts/orders/dashboard-control-tower.css", "dist/board-phone.css"),
     "PHONE_HOME_CSS": ("css/contexts/orders/dashboard-control-tower.css", "../frontend/board/phone-css/home.css"),
     "PHONE_WEATHER_CSS": ("css/contexts/orders/dashboard-tower-weather.css", "../frontend/board/phone-css/weather.css"),
     "PHONE_SHELL_SCRIPTS": (

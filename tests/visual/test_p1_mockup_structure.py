@@ -45,7 +45,7 @@ def test_p1_mockup_css_bundle_loads() -> None:
         "css/components/foms-detail-hero.css",
         "css/components/foms-detail-extras.css",
         "css/components/foms-drawing-mobile-card.css",
-        board_paths.PHONE_HOME_CSS,
+        board_paths.PHONE_HOME_CSS_LINK,
     ):
         assert rel in bundle
     filter_bar = (ROOT / "static/css/components/foms-mobile-filter-bar.css").read_text(
@@ -133,7 +133,7 @@ def test_p1_dashboard_mobile_v2_body_mockup_selectors() -> None:
         "data-foms-mobile-queue-scroll",
         "data-foms-mobile-queue-sentinel",
         "data-foms-mobile-queue-chunk",
-        "dashboard_mobile_queue_sections.html",
+        board_paths.PHONE_QUEUE_TEMPLATE,
     ):
         assert selector in body
     for selector in (
@@ -142,7 +142,7 @@ def test_p1_dashboard_mobile_v2_body_mockup_selectors() -> None:
         "긴급 · 오늘 처리 필요",
     ):
         assert selector in sections
-    assert "dashboard_mobile_filter_sheet.html" in body
+    assert board_paths.PHONE_FILTER_TEMPLATE in body
     for selector in (
         "foms-mobile-queue-toolbar",
         "data-foms-mobile-filter-open",

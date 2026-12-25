@@ -10,7 +10,7 @@
   data-user-role="{{ current_user.role | default('', true) | e }}"
   data-can-edit-erp="{{ 'true' if can_edit_erp|default(false) else 'false' }}"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
-  {# R4 표시(data-attachments-show-superseded="1")는 2026-09-30 사용자 결정으로 뺐다 — ERP 화면은
+  {# 옛 도면까지 보여 주는 표시(data-attachments-show-superseded="1")는 붙이지 않는다. ERP 화면은
      최종 도면만 보이고 옛 도면 이력은 도면 작업실에서 본다. 첨부 창은 표시가 없으면 옛 도면을 숨긴다. #}
   >
   {% if erp_mobile_v2_enabled %}
@@ -32,7 +32,7 @@
       <span>ERP 프로세스 대시보드</span>
     </h1>
     <div class="erp-pro-header__actions">
-      {# 탭별 글자 크기(2026-11-09 사용자) #}
+      {# 탭별 글자 크기 #}
       {% include 'partials/shared/foms_font_scale_control.html' %}
       <!-- 알림 버튼 -->
 
@@ -186,7 +186,7 @@
 
      그래서 반드시 성립해야 하는 봉쇄 불변식: 모바일 v2 마커는 전부
      .foms-mobile-v2-dashboard 의 자손이어야 한다. 그래야 은닉 CSS
-     (static/css/foundation/foms-mobile-v2-surfaces-hide.css:27-31 의 display:none !important)
+     (static/css/foundation/foms-mobile-v2-surfaces-hide.css:27-31 의 display:none 강제)
      가 발화한다. 마커 하나라도 이 섹션 밖으로 빠져나가면 — 예를 들어 짝 없는 </div> 가
      섹션과 조상 .erp-dashboard 를 함께 닫아버리면 — 은닉 규칙이 겨냥하는 클래스가 아니게
      되어 데스크톱 화면에 그대로 노출된다.
@@ -203,7 +203,7 @@
 
   {% include 'board/modals.html' %}
 
-  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-use-direct-upload="{{ use_direct_upload|tojson|e }}" style="display:none" aria-hidden="true"></div>
+  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-use-direct-upload="{{ use_direct_upload|tojson|e }}" hidden aria-hidden="true"></div>
   {# 대시보드 JS는 static/js/orders/erp-dashboard-entry.js 가 한꺼번에 받고 순서대로 실행 (인라인 스크립트 이중 실행 방지) #}
   {# 알림 센터는 layout_scripts 단일 시트(erp-mobile-notification-sheet) — 로컬 panel 폐기 #}
 
