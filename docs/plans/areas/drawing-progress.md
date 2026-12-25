@@ -161,6 +161,7 @@
 
 ## 확인 결과
 
+- 도면 시험 표에 든 `tests/postgres` 시험 63개: 옛 갈래와 도면 스위치 아홉을 모두 켠 새 갈래에서 모두 통과. 마법사 셋은 바꿔 끼우는 자리가 옛 모듈로 남아 있어 새 갈래에서 빨갰고, 자리표(`drawing_wizard_paths.py`)로 맞췄다. **시험용 Postgres(5439)가 꺼져 있으면 이 시험들은 ERROR 로 나온다.** 관문을 돌리기 전에 켜져 있는지 본다.
 - 덩이 관문(`clean_area` · `same_code` · `same_script` · `area_tests`, 화면은 아직): as · fix · confirm · handoff · workbench 는 두 갈래 시험이 모두 통과했다(as 는 그대로, fix 는 옮기던 스크립트의 설명글 한 줄을 고친 뒤, confirm · handoff · workbench 는 시험용 Postgres 를 켜고 `tests/postgres` 를 다시 돌린 뒤). pen 은 발맞춤 장부만 남았다.
 
 - `drawing_wizard` API 견주기: 113줄의 답이 SQLite 와 Postgres 에서 모두 같다. SQL 횟수만 문구 양식 · 자재 규칙을 저장할 때 늘었다(SQLite 2번, Postgres 2~6번). 바탕의 설정 문이 잠그고 쓰기를 따로 해서 생기며, 상담 AI · 협력사 구역과 같은 까닭이다.

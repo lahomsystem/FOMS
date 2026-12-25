@@ -94,6 +94,7 @@
 - 시험 assign·swap 썼다. 고치는 중.
 - 표 나눔·빌드 됨. by_hand, 진짜 브라우저 확인, 틀린 사본이 남음.
 - 진짜 크로미움에서 옛것·새것 요청 수가 같음을 봤다(목록 두 번째 열면 저장 두 번, 앞서 연 주문에도 저장됨 = 옛 결함). 틀린 사본 도는 중.
+- 끝. 시험 211 통과, 틀린 사본 128곳 가운데 127곳 잡음(1곳은 뜻이 같은 자리라 코드에서 뺐다). 보고만 남음.
 
 ## 작업 r3b — 작업실 목록 스크립트(`workbench-dashboard.js`) 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
