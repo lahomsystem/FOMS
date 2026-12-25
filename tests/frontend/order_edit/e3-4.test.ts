@@ -389,7 +389,7 @@ describe('저장', () => {
   });
 
   it('AS 접수로 바꾼 주문은 저장하지 않고 접수 창을 연다', async () => {
-    const run = await same({ html: `${FORM}<div id="asReceiveModal"></div>` }, async (api, page) => {
+    const run = await same({ html: `${FORM}<div id="asReceiveModal"></div>`, page: { bootstrap: { Modal: { getOrCreateInstance: () => ({ show() {} }) } } } }, async (api, page) => {
       await api.erpLoadStructured(order(), { deferAttachments: true });
       page.__erpLastStructuredData = { workflow: { stage: '' } };
       set('erp-workflow-stage', 'AS_RECEIVED');

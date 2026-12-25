@@ -394,5 +394,73 @@
   "erpSaveStructuredOnce": {
     "why": "필수 칸 보기 · 기다리기 · 보내기 · 덮어쓸지 묻기 · 까닭 묻기 · 화면 옮기기로 나눴다. 앞에서 이미 끈 작성 중 표시를 다시 보던 갈래와, 실패할 수 없는 신호를 감싸던 것을 뺐다.",
     "test": "tests/frontend/order_edit/e3-4.test.ts::받아 둔 번호와 주문 내용을 옛것과 글자까지 같게 보낸다"
+  },
+  "erpRefreshAsDrawingRequest": {
+    "why": "체크 칸을 묶는 일을 bindDrawingMemo 로 떼고, 단계는 savedStage 로 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::도면 부탁 줄은 시공이 끝난 주문에서만 보이고 열린 도면이 있으면 안내만 보인다"
+  },
+  "erpResolveAsReceiveMode": {
+    "why": "AS 상태를 읽는 칸에 형을 달고 물음표 점으로 읽는다. 고르는 차례는 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 상태마다 제목 · 단추 · 보이는 칸을 맞춘다"
+  },
+  "erpAsReceiveCanReseedBilling": {
+    "why": "지난 AS 의 비용 글을 물음표 점으로 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::정해진 비용은 보여 주고 잠그며 다시 접수할 때는 푼다"
+  },
+  "erpToggleAsReceiveBlock": {
+    "why": "칸이 있는지 보는 줄을 물음표 점으로 줄였다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 상태마다 제목 · 단추 · 보이는 칸을 맞춘다"
+  },
+  "erpRenderAsReceivePrevCycle": {
+    "why": "줄마다 넣을 글을 prevCycleRows 와 roundsText 로 뗐다. 보이는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 상태마다 제목 · 단추 · 보이는 칸을 맞춘다"
+  },
+  "erpLoadAsReceiveWorkerOptions": {
+    "why": "받은 답과 설정에 형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 기사 목록을 한 번만 받는다"
+  },
+  "erpAsReceiveWorkerNames": {
+    "why": "칸을 입력 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::고른 것을 빠짐없이 접수 글에 담는다"
+  },
+  "erpAsReceiveWorkersKept": {
+    "why": "서버가 적어 준 단계 목록을 읽지 못하면 빈 목록으로 보는 까닭을 적고 형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 상태마다 제목 · 단추 · 보이는 칸을 맞춘다"
+  },
+  "erpApplyAsReceiveMode": {
+    "why": "체크를 끄는 일을 uncheck 로 뗐다. 보이는 칸과 비우는 칸은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 상태마다 제목 · 단추 · 보이는 칸을 맞춘다"
+  },
+  "erpMaybeOpenAsReintakeFromUrl": {
+    "why": "주소를 읽는 줄에서 오류를 삼키던 묶음을 뺐다. 그 줄은 오류를 내지 않는다. 주소를 고치는 줄에는 그대로 있다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::재접수 주소로 오면 창을 열고 주소에서 지운다"
+  },
+  "erpOpenAsReceiveModal": {
+    "why": "비우기 · 창 제목 · 상차일을 startEmpty · showModeWords · showShippingDate 로 뗐다. 창은 공용 showModal 로 열어서 Bootstrap 이 없으면 오류 없이 넘어간다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::닫았다 다시 열면 쓰던 것을 두고 다른 주문이면 비운다"
+  },
+  "initAsReceiveModal": {
+    "why": "비용은 as-receive-billing, 여는 단추는 as-receive-open, 보내기는 as-receive-send, 올리기는 as-receive-upload 로 나눴다. 한 번 묶은 창은 다시 묶지 않는다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::화면을 갈아 끼우면 새 창도 묶이고 보내던 접수는 끝까지 간다"
+  },
+  "erpAsReceiveOrderCtl": {
+    "why": "미리 보기 칸을 asReceivePreviewBox 로 찾고 차례 목록에 형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::차례를 바꾸는 목록이 있으면 거기에 넣고 초안을 남긴다"
+  },
+  "erpRemoveAsReceiveFile": {
+    "why": "파일 칸을 filesField 로 찾는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::고른 파일을 카드로 보여 주고 지운다"
+  },
+  "erpRenderAsReceiveFilePreview": {
+    "why": "카드 만들기를 fileCard · thumbHtml · iconThumb 로 뗐다. 목록이 배열인지 보던 줄은 부르는 곳이 늘 배열을 주어서 뺐다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::고른 파일을 카드로 보여 주고 지운다"
+  },
+  "erpSetFileInputFiles": {
+    "why": "파일 칸과 파일 목록에 형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::고른 파일을 카드로 보여 주고 지운다"
+  },
+  "erpAppendAsReceiveFiles": {
+    "why": "파일 칸을 filesField 로 찾고 더할 목록에 형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-5.test.ts::고른 파일을 카드로 보여 주고 지운다"
   }
 }
