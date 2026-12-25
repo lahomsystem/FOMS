@@ -12,13 +12,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import ObjectDeletedError
 
-from db import engine
+from foms.areas.notify.service.badge import invalidate_badge_cache_for_user_ids
 from foms.areas.notify.service.measure_same_day_payload import (
+    ALERT_KIND,
     NOTIFICATION_TYPE,
     _message,
     _title,
     build_measure_same_day_payload,
 )
+from foms.core.db import engine
 from foms.services import order_date_sync
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_draft
@@ -62,7 +64,7 @@ _PENDING = "foms_meas_same_day_pending"
 _RESERVING = "foms_meas_same_day_reserving"
 _LISTENERS_REGISTERED = False
 
-#: 테스트에서 monkeypatch 할 수 있는 새 세션 팩토리(kakao_alimtalk 선례).
+#: 커밋이 끝난 업무 세션과 섞이지 않게, 푸시를 넣을 때만 여는 새 세션.
 _session_factory = sessionmaker(bind=engine)
 
 
@@ -160,6 +162,27 @@ def _already_reserved(session: Any, dedupe_key: str) -> bool:
     )
 
 
+def _add_notification(
+    session: Any, order: Any, added_by: str, actor_user_id: Optional[int]
+) -> Notification:
+    """영업팀에 보낼 알림 한 줄을 만들어 번호까지 받는다."""
+    notif = Notification(
+        order_id=order.id,
+        notification_type=NOTIFICATION_TYPE,
+        target_type="TEAM",
+        target_team=TARGET_TEAM,
+        is_urgent=False,
+        title=_title(order)[:200],
+        message=_message(order, added_by),
+        created_by_user_id=actor_user_id,
+        created_by_name=added_by or None,
+        created_at=now_utc_naive(),
+    )
+    session.add(notif)
+    session.flush()
+    return notif
+
+
 def _reserve_rows(
     session: Any, order: Any, date: str, actor_user_id: Optional[int], source: str
 ) -> dict:
@@ -184,20 +207,7 @@ def _reserve_rows(
     )
     actor = session.get(User, actor_user_id) if actor_user_id else None
     added_by = str(getattr(actor, "name", "") or "").strip()
-    notif = Notification(
-        order_id=order.id,
-        notification_type=NOTIFICATION_TYPE,
-        target_type="TEAM",
-        target_team=TARGET_TEAM,
-        is_urgent=False,
-        title=_title(order)[:200],
-        message=_message(order, added_by),
-        created_by_user_id=actor_user_id,
-        created_by_name=added_by or None,
-        created_at=now_utc_naive(),
-    )
-    session.add(notif)
-    session.flush()
+    notif = _add_notification(session, order, added_by, actor_user_id)
     states = fan_out_new_notification(session, notif, actor_user_id=actor_user_id)
     next_payload = dict(row.payload or {})
     next_payload["notification_id"] = int(notif.id)
@@ -255,7 +265,7 @@ def dispatch_measure_same_day_alert(
 ) -> Optional[int]:
     """``after_commit``: 커밋된 알림의 푸시 enqueue·배지 무효화·화면 emit(단계마다 따로 삼킨다).
 
-    추가한 본인도 영업이면 받는다(제외 로직 없음 — 스펙 §8-1).
+    추가한 본인도 영업이면 받는다(본인을 빼지 않는다).
 
     Args:
         notification_id: 커밋된 알림 id.
@@ -268,22 +278,20 @@ def dispatch_measure_same_day_alert(
     s = _session_factory()
     try:
         push_sender.enqueue_push_for_notification(notification_id, db=s)
-    except Exception:  # noqa: BLE001 - 알림 행은 이미 커밋됐다. 푸시만 실패.
+    except Exception:  # noqa: BLE001 — 알림 행은 이미 커밋됐다. 푸시만 실패.
         logger.exception("[MEAS_SAME_DAY] push enqueue 실패(id=%s)", notification_id)
     finally:
         s.close()
 
     try:
-        from foms.api.notifications import invalidate_badge_cache_for_user_ids
-
         invalidate_badge_cache_for_user_ids(recipient_ids)
-    except Exception:  # noqa: BLE001 - 배지는 TTL 로 곧 맞는다.
+    except Exception:  # noqa: BLE001 — 배지는 TTL 로 곧 맞는다.
         logger.exception("[MEAS_SAME_DAY] 배지 캐시 무효화 실패(id=%s)", notification_id)
 
     try:
         if has_app_context() and recipient_ids:
             realtime_notifications.emit_erp_notification_to_users(recipient_ids, payload)
-    except Exception:  # noqa: BLE001 - 화면 알림은 재조회 API 가 메운다.
+    except Exception:  # noqa: BLE001 — 화면 알림은 재조회 API 가 메운다.
         logger.exception("[MEAS_SAME_DAY] 화면 emit 실패(id=%s)", notification_id)
     return notification_id
 
@@ -299,16 +307,8 @@ def _is_deleted(session: Any, order: Any) -> bool:
     return str(getattr(order, "status", "") or "").upper() == "DELETED"
 
 
-def _collect_pending(session: Any) -> None:
-    """``before_commit``: 마지막 flush 결과로 판정을 확정하고, 같은 트랜잭션에 예약한다."""
-    if session.info.get(_RESERVING) or session.in_nested_transaction():
-        return  # savepoint 커밋 — 바깥 트랜잭션 커밋 때 한 번만 굳힌다.
-    # before_commit 은 커밋이 하는 flush 보다 먼저 돈다. 방금 바뀐 실측일을 보려면 여기서
-    # 한 번 flush 해야 한다(clean 세션이면 즉시 반환 — shipment_change 선례).
-    session.flush()
-    state = session.info.pop(_STATE, None)
-    if not state:
-        return
+def _targets(session: Any, state: dict) -> list[tuple[int, str]]:
+    """지금도 알릴 주문의 ``(주문 번호, 날짜)`` 들. 지운 주문은 뺀다."""
     targets: list[tuple[int, str]] = []
     for entry in state.values():
         order = entry.get("order")
@@ -319,6 +319,20 @@ def _collect_pending(session: Any) -> None:
         if not date or order_id is None or _is_deleted(session, order):
             continue
         targets.append((int(order_id), str(date)))
+    return targets
+
+
+def _collect_pending(session: Any) -> None:
+    """``before_commit``: 마지막 flush 결과로 판정을 확정하고, 같은 트랜잭션에 예약한다."""
+    if session.info.get(_RESERVING) or session.in_nested_transaction():
+        return  # savepoint 커밋 — 바깥 트랜잭션 커밋 때 한 번만 굳힌다.
+    # before_commit 은 커밋이 하는 flush 보다 먼저 돈다. 방금 바뀐 실측일을 보려면 여기서
+    # 한 번 flush 해야 한다(바뀐 것이 없는 세션이면 바로 돌아온다).
+    session.flush()
+    state = session.info.pop(_STATE, None)
+    if not state:
+        return
+    targets = _targets(session, state)
     if not targets:
         return
     actor_user_id, source = order_date_sync._resolve_event_actor_and_source()
@@ -328,7 +342,7 @@ def _collect_pending(session: Any) -> None:
             continue
         try:
             job = reserve_measure_same_day_alert(session, order_id, date, actor_user_id, source)
-        except Exception:  # noqa: BLE001 - 알림 예약 실패로 주문 저장을 깨지 않는다.
+        except Exception:  # noqa: BLE001 — 알림 예약 실패로 주문 저장을 깨지 않는다.
             logger.exception("[MEAS_SAME_DAY] 예약 실패(order=%s)", order_id)
             continue
         if job is not None:
@@ -350,7 +364,7 @@ def _dispatch_pending(session: Any) -> None:
     for job in list(pending.values()):
         try:
             dispatch_measure_same_day_alert(**job)
-        except Exception:  # noqa: BLE001 - 커밋된 요청을 500 으로 만들지 않는다.
+        except Exception:  # noqa: BLE001 — 커밋된 요청을 500 으로 만들지 않는다.
             logger.exception("[MEAS_SAME_DAY] 커밋 뒤 발송 실패(id=%s)", job.get("notification_id"))
 
 
@@ -364,7 +378,7 @@ def register_measure_same_day_listener() -> None:
     Returns:
         None.
     """
-    global _LISTENERS_REGISTERED
+    global _LISTENERS_REGISTERED  # noqa: PLW0603 — 두 번 달리면 알림도 두 번 가므로 달았는지 기억해 둔다
     if _LISTENERS_REGISTERED:
         return
     _LISTENERS_REGISTERED = True

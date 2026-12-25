@@ -78,7 +78,7 @@ def _append_history(
     """이력 항목 1개를 붙인다(재조회·잠금 → deepcopy → 수정 → 재대입 → flag_modified, 최대 20개).
 
     벤더 왕복 동안 사용자가 주문을 저장했을 수 있다. structured_data 를 통째로 되쓰는 구조라
-    쓰기 직전에 행을 다시 읽고 잠가서 그 사이 저장본을 덮지 않는다(``kakao_alimtalk`` 선례).
+    쓰기 직전에 행을 다시 읽고 잠가서 그 사이 저장본을 덮지 않는다.
     """
     session.refresh(order, with_for_update=True)
     next_sd = copy.deepcopy(order.structured_data) if isinstance(order.structured_data, dict) else {}
@@ -115,13 +115,66 @@ def _build_text(order: Order) -> str:
 
 
 def _warn_empty_group_once() -> None:
-    global _EMPTY_GROUP_WARNED
+    global _EMPTY_GROUP_WARNED  # noqa: PLW0603 — 이 프로세스에서 한 번만 알리면 된다
     if _EMPTY_GROUP_WARNED:
         return
     _EMPTY_GROUP_WARNED = True
     _LOGGER.warning(
         "[meas-same-day] CHANNEL_GROUP_URGENT_MEASURE 가 빈 문자열 — 채널톡 긴급방 발송을 끕니다"
     )
+
+
+def _target(session: Session, row: DomainSideEffectOutbox) -> Optional[tuple[Order, str]]:
+    """알릴 주문과 날짜. 적힌 것이 모자라거나 주문이 없으면 None."""
+    payload = _payload(row)
+    order_id = _int_or_none(payload.get("order_id"))
+    date = str(payload.get("date") or "").strip()
+    if order_id is None or not date:
+        _LOGGER.info("[meas-same-day] payload 불완전(id=%s) — skip", row.id)
+        return None
+    order = session.get(Order, order_id)
+    if order is None:
+        _LOGGER.info("[meas-same-day] order %s 없음(id=%s) — skip", order_id, row.id)
+        return None
+    return order, date
+
+
+def _is_still_due(session: Session, order: Order, date: str, dedupe_key: str) -> bool:
+    """지금 보내도 되는 알림인가. 날짜가 지났거나 실측일에서 빠졌으면 이력에 까닭을 남긴다."""
+    if date != get_today_kst().isoformat():
+        _append_history(
+            session, order, dedupe_key=dedupe_key, date=date, message_id=None, error="stale"
+        )
+        _LOGGER.info("[meas-same-day] 날짜 지남 order=%s date=%s — skip", order.id, date)
+        return False
+    if not _order_has_measurement_on(order, date):
+        _append_history(
+            session, order, dedupe_key=dedupe_key, date=date, message_id=None, error="no_longer_today"
+        )
+        _LOGGER.info("[meas-same-day] 실측일에서 오늘이 빠짐 order=%s — skip", order.id)
+        return False
+    if _already_sent(order, dedupe_key):
+        _LOGGER.info("[meas-same-day] 이미 보냄 %s — skip", dedupe_key)
+        return False
+    return True
+
+
+def _send(order: Order, group_id: Any) -> Any:
+    """긴급방에 글을 보내고 채널톡이 준 글 번호를 돌려준다.
+
+    Raises:
+        MeasureSameDayDeliveryError: 채널톡이 받지 않았다(재시도 대상).
+    """
+    text = _build_text(order)
+    blocks = build_message_blocks("manual", {"order_id": order.id, "text": text})
+    result = channel_client.send_group_message(
+        str(group_id), text, blocks=blocks, bot_name=BOT_NAME
+    )
+    if not isinstance(result, dict) or not result.get("success"):
+        raise MeasureSameDayDeliveryError(
+            f"channeltalk send failed (order={order.id}, effect={EFFECT_TYPE})"
+        )
+    return result.get("message_id") or "sent"
 
 
 def handle_measure_same_day_alert(row: DomainSideEffectOutbox) -> None:
@@ -137,32 +190,12 @@ def handle_measure_same_day_alert(row: DomainSideEffectOutbox) -> None:
     if session is None:
         raise MeasureSameDayDeliveryError(f"outbox row {row.id} is not attached to a session")
 
-    payload = _payload(row)
-    order_id = _int_or_none(payload.get("order_id"))
-    date = str(payload.get("date") or "").strip()
-    if order_id is None or not date:
-        _LOGGER.info("[meas-same-day] payload 불완전(id=%s) — skip", row.id)
+    target = _target(session, row)
+    if target is None:
         return
-    order = session.get(Order, order_id)
-    if order is None:
-        _LOGGER.info("[meas-same-day] order %s 없음(id=%s) — skip", order_id, row.id)
-        return
-
-    dedupe_key = row.dedupe_key or build_dedupe_key(order_id, date)
-    if date != get_today_kst().isoformat():
-        _append_history(
-            session, order, dedupe_key=dedupe_key, date=date, message_id=None, error="stale"
-        )
-        _LOGGER.info("[meas-same-day] 날짜 지남 order=%s date=%s — skip", order_id, date)
-        return
-    if not _order_has_measurement_on(order, date):
-        _append_history(
-            session, order, dedupe_key=dedupe_key, date=date, message_id=None, error="no_longer_today"
-        )
-        _LOGGER.info("[meas-same-day] 실측일에서 오늘이 빠짐 order=%s — skip", order_id)
-        return
-    if _already_sent(order, dedupe_key):
-        _LOGGER.info("[meas-same-day] 이미 보냄 %s — skip", dedupe_key)
+    order, date = target
+    dedupe_key = row.dedupe_key or build_dedupe_key(order.id, date)
+    if not _is_still_due(session, order, date, dedupe_key):
         return
 
     group_id = get_routing_group_id("manual", {"push_kind": "urgent_measure"})
@@ -172,27 +205,14 @@ def handle_measure_same_day_alert(row: DomainSideEffectOutbox) -> None:
     if not channel_client.is_configured():
         _LOGGER.error(
             "[meas-same-day] 채널톡 미설정(CHANNEL_APP_SECRET/CHANNEL_ID) — 발송 불가 order=%s",
-            order_id,
+            order.id,
         )
         _append_history(
             session, order, dedupe_key=dedupe_key, date=date, message_id=None, error="not_configured"
         )
         return
 
-    text = _build_text(order)
-    blocks = build_message_blocks("manual", {"order_id": order_id, "text": text})
-    result = channel_client.send_group_message(
-        str(group_id), text, blocks=blocks, bot_name=BOT_NAME
-    )
-    if not isinstance(result, dict) or not result.get("success"):
-        raise MeasureSameDayDeliveryError(
-            f"channeltalk send failed (order={order_id}, effect={EFFECT_TYPE})"
-        )
+    message_id = _send(order, group_id)
     _append_history(
-        session,
-        order,
-        dedupe_key=dedupe_key,
-        date=date,
-        message_id=result.get("message_id") or "sent",
-        error=None,
+        session, order, dedupe_key=dedupe_key, date=date, message_id=message_id, error=None
     )

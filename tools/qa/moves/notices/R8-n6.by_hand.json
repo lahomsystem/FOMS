@@ -14,5 +14,9 @@
   "foms/services/notifications/drawing_deadline_alert.py:only_user_ids": {
     "why": "환경변수를 foms.core.settings 로 읽는다. 빈 글과 빈칸을 없는 값으로 보는 것은 전과 같다.",
     "test": "tests/domains/test_notify_drawing_deadline_same.py::test_only_listed_people"
+  },
+  "foms/services/notifications/measure_same_day_delivery.py:handle_measure_same_day_alert": {
+    "why": "주문 찾기 · 지금 보내도 되는지 · 보내기를 _target · _is_still_due · _send 로 떼어 냈다. 차례와 기록 글은 전과 같다.",
+    "test": "tests/domains/test_notify_measure_same.py::test_sent_alert_is_kept_in_the_order"
   }
 }

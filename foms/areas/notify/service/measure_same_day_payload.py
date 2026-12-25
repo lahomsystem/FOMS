@@ -46,7 +46,7 @@ def _measure_time(order: Any) -> str:
 
 
 def _manager(order: Any) -> str:
-    name = manager_label_from_parties(_sd(order).get("parties"))  # MULTI-MGR-01
+    name = manager_label_from_parties(_sd(order).get("parties"))
     return str(name or getattr(order, "manager_name", "") or "").strip()
 
 
@@ -116,6 +116,6 @@ def build_measure_same_day_payload(
         "manager": _manager(order),
         "added_by": added_by,
         "added_at": format_datetime_kst(added_at) if added_at else None,
-        # 빨간 창 [실측 카드 열기]는 여는 길을 거치지 않고 바로 가니 알림 표시를 여기서 붙인다(12-19 판정 #60)
+        # 빨간 창 [실측 카드 열기]는 여는 길을 거치지 않고 바로 가니 알림 표시를 여기서 붙인다
         "order_url": mark_alert_entry(measure_same_day_link(order_id, added_at)),
     }

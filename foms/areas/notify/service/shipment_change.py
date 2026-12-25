@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import logging
-import re
 from dataclasses import dataclass, replace
 from typing import Any, Optional
 
@@ -12,17 +11,22 @@ from flask import has_app_context, has_request_context, session as flask_session
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from foms.areas.notify.service.badge import invalidate_badge_cache_for_user_ids
 from foms.areas.notify.service.shipment_change_items import forget_item_dates, moved_item_days, remember_item_dates
+from foms.areas.notify.service.shipment_change_text import (
+    _customer_name,
+    _format_message,
+    _original_from,
+    _shipment_facts,
+    shipment_change_deep_link,
+)
+from foms.core.notify_people import resolve_notification_recipient_user_ids
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_display import _normalize_date_to_yyyymmdd
-from foms.services.notifications.date_change import date_change_fields
-from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.order_date_sync import pending_construction_date_changes
-from foms.services.orders.drawing_confirm_partial import active_items
-from foms.services.shipment_change_alerts import _chip_customer_name, _dates_to_md, _is_initial_date_assignment
+from foms.services.shipment_change_alerts import _dates_to_md, _is_initial_date_assignment
 from models import Notification, Order, User
 
 logger = logging.getLogger("foms.services.notifications.shipment_change")
@@ -43,9 +47,7 @@ NOTIFICATION_TYPE = "SHIPMENT_ORDER_CHANGED"
 
 #: 수신 팀 코드. ``foms/web/auth/routes.py`` ``TEAMS`` canonical enum 값이며
 #: ``recipients.resolve_recipients_for_notification`` 이 ``upper(User.team)`` 로 매칭한다.
-#: 운영 DB 활성 사용자 분포(2026-08-05 조회): CONSTRUCTION 10 · SALES 8 · CS 6 · DRAWING 3 ·
-#: ADMIN(팀 공란) 2, **SHIPMENT 0명**. '출고팀'(SHIPMENT)은 enum 에만 있고 실사용자가 없어
-#: 그쪽을 쓰면 ``PRODUCTION_ORDER_CHANGED``(PRODUCTION 팀 0명)처럼 팬아웃 0건이 된다.
+#: '출고팀'(SHIPMENT)은 enum 에만 있고 실제 사용자가 없어, 그쪽으로 보내면 아무도 받지 못한다.
 TARGET_TEAM = "CONSTRUCTION"
 
 #: 같은 주문의 연속 변경을 한 줄로 합치는 창(초).
@@ -56,10 +58,6 @@ _PENDING_DISPATCH = "foms_shipment_change_alert_dispatch"
 
 #: 전역 ``Session`` 리스너 중복 등록 방지(두 번 등록되면 알림도 2배로 난다).
 _LISTENERS_REGISTERED = False
-
-#: 본문 canonical 포맷. merge 시 최초 ``from`` 을 되읽는 유일한 근거이므로 함께 유지한다.
-_MESSAGE_TEMPLATE = "주문 #{order_id} — 시공일 {from_md} → {to_md}"
-_MESSAGE_RE = re.compile(r"^주문 #\d+ — 시공일 (?P<from_md>.+?) → (?P<to_md>.+)$")
 
 
 @dataclass(frozen=True)
@@ -76,113 +74,6 @@ class ShipmentAlertDispatch:
     message: str
     recipient_user_ids: tuple[int, ...]
     created_new: bool
-
-
-# --------------------------------------------------------------------------- #
-# 본문 조립
-# --------------------------------------------------------------------------- #
-def _customer_name(order: Order) -> str:
-    """제목에 쓸 고객명(flat 컬럼 → ``structured_data`` 폴백). 없으면 ``'-'``.
-
-    Args:
-        order: 대상 주문.
-
-    Returns:
-        고객명 문자열(항상 비어 있지 않다).
-    """
-    return _chip_customer_name(order) or "-"
-
-
-def _format_message(order_id: int, from_md: str, to_md: str) -> str:
-    """본문 canonical 1줄(``주문 #12 — 시공일 8/5 → 8/12``).
-
-    Args:
-        order_id: 주문 id.
-        from_md: 이전 시공일 표기(``M/D``, 다중값 가능).
-        to_md: 이후 시공일 표기.
-
-    Returns:
-        알림 본문 문자열.
-    """
-    return _MESSAGE_TEMPLATE.format(order_id=int(order_id), from_md=from_md, to_md=to_md)
-
-
-def _shipment_facts(
-    from_dates: Any,
-    to_dates: Any,
-    previous: Optional[dict] = None,
-    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
-) -> Optional[dict]:
-    """``shipment_date_changed`` 사실 칸(:func:`date_change_fields`). 옮김을 합칠 때는 처음 ``date_from`` 을 지킨다."""
-    old = previous if isinstance(previous, dict) else {}
-    fields = date_change_fields(from_dates, to_dates, item_move)
-    if "date_to" in fields and old.get("date_from") and "date_to" in old:
-        fields["date_from"] = old["date_from"]
-    return safe_facts("shipment_date_changed", **fields)
-
-
-def _original_from(previous_message: Optional[str], fallback_from_md: str) -> str:
-    """merge 대상 본문에서 **최초 ``from``** 을 되읽는다(생산 emitter 의 결함 교정).
-
-    Args:
-        previous_message: 기존 알림 본문(손상·구형이어도 예외를 던지지 않는다).
-        fallback_from_md: 파싱 실패 시 사용할 이번 변경의 ``from``.
-
-    Returns:
-        보존할 ``from`` 표기.
-    """
-    match = _MESSAGE_RE.match((previous_message or "").strip())
-    if match is None:
-        logger.debug("[SHIPMENT_BELL] 이전 본문 파싱 실패 — 이번 from 사용: %r", previous_message)
-        return fallback_from_md
-    return match.group("from_md")
-
-
-# --------------------------------------------------------------------------- #
-# 딥링크 (모델에 링크 컬럼이 없어 읽는 시점 파생)
-# --------------------------------------------------------------------------- #
-def _current_construction_date(order_structured_data: Any) -> str:
-    """주문의 현재 시공일 1개를 ``YYYY-MM-DD`` 로 뽑는다(못 읽으면 빈 문자열).
-
-    ``schedule.construction.date`` 를 우선하고, 비어 있으면 품목별 ``construction_date`` 를
-    순서대로 훑는다(출고 대시보드가 실제로 날짜 필터에 쓰는 두 표현형).
-
-    Args:
-        order_structured_data: 주문 ``structured_data``(dict 가 아니어도 죽지 않는다).
-
-    Returns:
-        정규화된 날짜 문자열 또는 빈 문자열.
-    """
-    sd = order_structured_data if isinstance(order_structured_data, dict) else {}
-    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
-    construction = schedule.get("construction") if isinstance(schedule.get("construction"), dict) else {}
-    candidates = [construction.get("date")]
-    for item in active_items(sd):  # 취소 품목 시공일은 후보에서 뺀다
-        candidates.append(item.get("construction_date"))
-    for raw in candidates:
-        for token in str(raw or "").split(","):
-            normalized = _normalize_date_to_yyyymmdd(token.strip())
-            if normalized:
-                return str(normalized)
-    return ""
-
-
-def shipment_change_deep_link(order_structured_data: Any) -> str:
-    """벨 항목 → **옮겨간 시공일의 출고 대시보드** same-origin 딥링크.
-
-    ``Notification`` 모델에는 링크/날짜 컬럼이 **없다**(스키마 무변경 원칙 — 없는 필드를
-    지어내지 않는다). 그래서 링크는 목록 API 가 이미 로드하는 주문 ``structured_data`` 에서
-    **읽는 시점에** 파생한다. 변경 직후의 현재 시공일이 곧 "옮겨간 날짜"다. 날짜를 못 읽으면
-    날짜 없는 대시보드로 보낸다(오늘 기준으로 열린다).
-
-    Args:
-        order_structured_data: 알림이 가리키는 주문의 ``structured_data``.
-
-    Returns:
-        ``/erp/shipment?date=YYYY-MM-DD`` 또는 ``/erp/shipment``.
-    """
-    date = _current_construction_date(order_structured_data)
-    return f"/erp/shipment?date={date}" if date else "/erp/shipment"
 
 
 # --------------------------------------------------------------------------- #
@@ -228,8 +119,6 @@ def _recipient_user_ids(db: Session) -> tuple[int, ...]:
     Returns:
         오름차순 user id 튜플.
     """
-    from foms.api.notifications import resolve_notification_recipient_user_ids
-
     ids = resolve_notification_recipient_user_ids(
         db,
         target_type="TEAM",
@@ -357,22 +246,16 @@ def apply_shipment_change_alert(
     Args:
         db: 활성 세션(호출자 트랜잭션, 커밋하지 않는다).
         order: 대상 주문(영속 상태, ``id`` 필요).
-        from_dates: T1 payload 의 ``from``(정규화·콤마 연결 문자열).
-        to_dates: T1 payload 의 ``to``.
+        from_dates, to_dates: 바뀌기 전과 바뀐 뒤 시공일(정규화·콤마 연결 문자열).
         actor_user_id: 변경자 id(요청 밖이면 ``None``).
         actor_name: 변경자 표시명.
 
     Returns:
-        커밋 후 :func:`finalize_shipment_change_alert` 에 그대로 넘길 dispatch.
-        최초 지정이면 ``None``.
+        커밋 후 :func:`finalize_shipment_change_alert` 에 넘길 값. 최초 지정이면 ``None``.
     """
     if _is_initial_date_assignment(from_dates):
-        logger.debug(
-            "[SHIPMENT_BELL] 최초 시공일 지정은 알림 제외: order=%s from=%r to=%r",
-            getattr(order, "id", None),
-            from_dates,
-            to_dates,
-        )
+        logger.debug("[SHIPMENT_BELL] 최초 시공일 지정은 알림 제외: order=%s from=%r to=%r",
+                     getattr(order, "id", None), from_dates, to_dates)
         return None
     order_id = int(order.id)
     notif, created_new = _upsert_alert_notification(
@@ -410,8 +293,6 @@ def finalize_shipment_change_alert(db: Session, dispatch: ShipmentAlertDispatch)
     Returns:
         None.
     """
-    from foms.api.notifications import invalidate_badge_cache_for_user_ids
-
     # 배지 캐시는 in-process dict 라 앱 컨텍스트가 없어도 안전하다.
     invalidate_badge_cache_for_user_ids(dispatch.recipient_user_ids)
     if not has_app_context():
@@ -459,7 +340,7 @@ def _resolve_actor(db: Session) -> tuple[Optional[int], str]:
 
 
 def _apply_pending_alerts(session: Session) -> None:
-    """``before_commit``: T1 이 이번 트랜잭션에 남긴 시공일 변경마다 알림을 반영한다.
+    """``before_commit``: 이번 트랜잭션에서 바뀐 시공일마다 알림을 반영한다.
 
     같은 트랜잭션에서 before_commit 이 두 번 돌아도(savepoint 커밋 등) 주문별 dispatch 를
     덮어쓰며 ``created_new`` 만 OR 로 유지하므로 중복 발송이 나지 않는다.
@@ -471,8 +352,8 @@ def _apply_pending_alerts(session: Session) -> None:
         None.
     """
 
-    # ``before_commit`` 은 커밋이 수행하는 flush 보다 **먼저** 돈다. T1 은 ``before_flush``
-    # 에서 변경을 기록하므로, 여기서 한 번 flush 해 주지 않으면 방금 바뀐 시공일을 못 본다.
+    # ``before_commit`` 은 커밋이 수행하는 flush 보다 **먼저** 돈다. 시공일 변경은 ``before_flush``
+    # 에서 기록되므로, 여기서 한 번 flush 해 주지 않으면 방금 바뀐 시공일을 못 본다.
     # 커밋이 직후에 같은 flush 를 하고 flush() 는 clean 세션에서 즉시 반환하므로 추가 비용은 없다.
     session.flush()
     changes = pending_construction_date_changes(session)
@@ -523,27 +404,22 @@ def _finalize_pending_alerts(session: Session) -> None:
 def register_shipment_change_alert_listener() -> None:
     """전역 ``Session`` 에 출고 벨 알림 리스너를 **1회** 등록한다.
 
-    왜 T1 의 ``before_flush`` 안에서 알림을 만들지 않는가:
-    ``fan_out_new_notification`` 은 수신자 조회 후 ``flush()`` 를 부르고, 알림 row 도 새로
-    add 한다. 그것을 flush 훅 안에서 하면 같은 flush 에 재진입하며 T1 이 어렵게 세운
-    "경로당 이벤트 정확히 1건" 상태기계를 흔든다. 대신 두 지점으로 나눈다.
+    ``before_flush`` 안에서 알림을 만들지 않는 까닭: ``fan_out_new_notification`` 은 수신자를
+    조회한 뒤 ``flush()`` 를 부르고 알림 row 도 새로 add 한다. flush 훅 안에서 그러면 같은
+    flush 에 다시 들어가 "저장 한 번에 이벤트 정확히 1건" 이 깨진다. 그래서 두 곳으로 나눈다.
 
-    * ``before_commit`` — 아직 **같은 트랜잭션**이고, SQLAlchemy 가 이 훅 직후 세션이
-      clean 해질 때까지 flush 를 반복하므로 여기서 add/flush 해도 안전하다. 알림 row 와
-      주문 변경이 원자적으로 함께 커밋된다(고아 알림 0).
+    * ``before_commit`` — 아직 **같은 트랜잭션**이고, SQLAlchemy 가 이 훅 직후 세션에 바뀐 것이
+      없을 때까지 flush 를 반복하므로 여기서 add/flush 해도 안전하다. 알림 row 와 주문 변경이
+      함께 커밋된다(주문은 그대로인데 알림만 남는 일이 없다).
     * ``after_commit`` — push enqueue·배지 무효화·realtime(커밋 후에만 의미가 있는 것들).
 
-    쓰기 경로마다 명시 호출을 심는 대안은 채택하지 않는다. T1 이 바로 그 방식의 구멍 6종
-    (재예약·품목별 날짜·레거시 폼 등)을 없애려고 이벤트를 한 지점으로 모았는데, 소비자를
-    경로별로 흩으면 같은 구멍이 알림 쪽에 그대로 되살아난다.
-
-    생성(신규 주문)에는 반응하지 않는다 — T1 이 ``session.new`` 를 이벤트 대상에서 제외해
-    애초에 pending 상태가 만들어지지 않는다.
+    저장하는 곳마다 따로 부르지 않는다. 그러면 새 저장 경로가 생길 때마다 알림이 빠진다.
+    새 주문에는 반응하지 않는다. 새로 만든 주문은 시공일 변경으로 기록되지 않는다.
 
     Returns:
         None.
     """
-    global _LISTENERS_REGISTERED
+    global _LISTENERS_REGISTERED  # noqa: PLW0603 — 두 번 달리면 알림도 두 번 가므로 달았는지 기억해 둔다
     if _LISTENERS_REGISTERED:
         return
     _LISTENERS_REGISTERED = True

@@ -6,5 +6,21 @@
   "foms/services/notifications/drawing_factory_request_push.py:factory_request_push_text": {
     "why": "주문 번호 읽기가 두 함수에 똑같이 있어 _order_number 하나로 모았다.",
     "test": "tests/domains/test_notify_drawing_deadline_same.py::test_factory_request_words"
+  },
+  "foms/services/notifications/measure_same_day.py:_reserve_rows": {
+    "why": "알림 한 줄을 만드는 부분을 _add_notification 으로 떼어 냈다. 저장 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_measure_same.py::test_reserved_rows"
+  },
+  "foms/services/notifications/measure_same_day.py:dispatch_measure_same_day_alert": {
+    "why": "배지 비우기를 구역 안의 함수로 바꾸고 import 를 위로 올렸다. 단계마다 따로 삼키는 것은 전과 같다.",
+    "test": "tests/domains/test_notify_measure_same.py::test_steps_after_commit"
+  },
+  "foms/services/notifications/measure_same_day.py:_collect_pending": {
+    "why": "알릴 주문을 고르는 부분을 _targets 로 떼어 냈다. 고르는 조건은 전과 같다.",
+    "test": "tests/domains/test_notify_measure_same.py::test_only_live_orders_are_reserved"
+  },
+  "foms/services/notifications/shipment_change.py:_recipient_user_ids": {
+    "why": "받을 사람 찾기를 바탕의 foms.core.notify_people 로 부른다. 받는 사람과 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_shipment_change"
   }
 }

@@ -51,7 +51,36 @@
     "foms/areas/notify/service/shipment_change.py": {
       "about": "출고가 바뀌면 알린다.",
       "from": [
-        "foms/services/notifications/shipment_change.py:*"
+        "foms/services/notifications/shipment_change.py:__all__",
+        "foms/services/notifications/shipment_change.py:NOTIFICATION_TYPE",
+        "foms/services/notifications/shipment_change.py:TARGET_TEAM",
+        "foms/services/notifications/shipment_change.py:DEBOUNCE_SECONDS",
+        "foms/services/notifications/shipment_change.py:_PENDING_DISPATCH",
+        "foms/services/notifications/shipment_change.py:_LISTENERS_REGISTERED",
+        "foms/services/notifications/shipment_change.py:ShipmentAlertDispatch",
+        "foms/services/notifications/shipment_change.py:_find_recent_notification",
+        "foms/services/notifications/shipment_change.py:_recipient_user_ids",
+        "foms/services/notifications/shipment_change.py:_create_notification",
+        "foms/services/notifications/shipment_change.py:_upsert_alert_notification",
+        "foms/services/notifications/shipment_change.py:apply_shipment_change_alert",
+        "foms/services/notifications/shipment_change.py:finalize_shipment_change_alert",
+        "foms/services/notifications/shipment_change.py:_resolve_actor",
+        "foms/services/notifications/shipment_change.py:_apply_pending_alerts",
+        "foms/services/notifications/shipment_change.py:_finalize_pending_alerts",
+        "foms/services/notifications/shipment_change.py:register_shipment_change_alert_listener"
+      ]
+    },
+    "foms/areas/notify/service/shipment_change_text.py": {
+      "about": "출고 바뀜 알림에 담을 글과 누르면 열 주소.",
+      "from": [
+        "foms/services/notifications/shipment_change.py:_MESSAGE_TEMPLATE",
+        "foms/services/notifications/shipment_change.py:_MESSAGE_RE",
+        "foms/services/notifications/shipment_change.py:_customer_name",
+        "foms/services/notifications/shipment_change.py:_format_message",
+        "foms/services/notifications/shipment_change.py:_shipment_facts",
+        "foms/services/notifications/shipment_change.py:_original_from",
+        "foms/services/notifications/shipment_change.py:_current_construction_date",
+        "foms/services/notifications/shipment_change.py:shipment_change_deep_link"
       ]
     },
     "foms/areas/notify/service/shipment_change_items.py": {

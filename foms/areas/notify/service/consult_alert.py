@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from flask import has_app_context
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from foms.areas.alimtalk.service.provider import resolve_brand
+from foms.areas.notify.queries.locks import wait_for_turn
 from foms.areas.notify.service.regional_missing import eligible_recipient_ids
-from foms.services import kakao_alimtalk as ka
+from foms.areas.notify.service.user_notices import save_user_notices
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.datetime_kst import now_utc_naive
@@ -21,15 +22,7 @@ from foms.services.notifications import push_sender
 from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.share_consult import _customer_name, is_customer_message, parse_consult_message
-from models import (
-    Notification,
-    NotificationEvent,
-    NotificationEventType,
-    NotificationRecipientSource,
-    NotificationUserState,
-    Order,
-    OrderEvent,
-)
+from models import Notification, Order, OrderEvent
 
 logger = logging.getLogger("foms.services.notifications.haud_consult_alert")
 NOTIFICATION_TYPE = "HAUD_CONSULT_MESSAGE"
@@ -65,10 +58,8 @@ class HaudConsultAlert:
 
 
 def _lock_chat(db: Session, user_chat_id: str) -> None:
-    """같은 상담방의 웹훅 둘이 동시에 알림을 만들지 못하게 잠근다(PostgreSQL 만 — 시험용 sqlite 는 건너뜀)."""
-    if db.get_bind().dialect.name == "postgresql":
-        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
-                   {"key": f"haud_consult_alert:{user_chat_id}"})
+    """같은 상담방의 웹훅 둘이 동시에 알림을 만들지 못하게 잠근다."""
+    wait_for_turn(db, f"haud_consult_alert:{user_chat_id}")
 
 
 def _linked_order(db: Session, user_chat_id: str) -> Optional[Order]:
@@ -86,7 +77,7 @@ def _linked_order(db: Session, user_chat_id: str) -> Optional[Order]:
         order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).one_or_none()
         if order is None or not order.is_regional or is_partner_order(order):
             continue
-        if ka.resolve_brand(order.structured_data or {}) == "HAUD":
+        if resolve_brand(order.structured_data or {}) == "HAUD":
             return order
     return None
 
@@ -101,23 +92,12 @@ def _recently_alerted(db: Session, user_chat_id: str, now: dt.datetime) -> bool:
 
 
 def _make_notifications(db: Session, recipients: list[int], message: str) -> list[Notification]:
-    """수신자마다 알림 · 읽음 상태 · 만든 기록을 한꺼번에 만든다(지방 주문 누락 알림과 같은 방식)."""
+    """받을 사람마다 알림 한 줄씩 만들어 저장한다."""
     notes = [Notification(
         notification_type=NOTIFICATION_TYPE, target_type="USER", target_user_id=uid,
         title=TITLE, message=message, created_by_name="FOMS",
     ) for uid in recipients]
-    db.add_all(notes)
-    db.flush()
-    states = [NotificationUserState(
-        notification_id=note.id, user_id=note.target_user_id,
-        recipient_source=NotificationRecipientSource.TARGET_USER,
-    ) for note in notes]
-    db.add_all(states)
-    db.flush()
-    db.add_all(NotificationEvent(
-        notification_id=state.notification_id, user_state_id=state.id,
-        recipient_user_id=state.user_id, event_type=NotificationEventType.CREATED,
-    ) for state in states)
+    save_user_notices(db, notes)
     return notes
 
 
@@ -149,7 +129,7 @@ def build_haud_consult_alerts(
     if _recently_alerted(db, user_chat_id, now):
         return []
     recipients = sorted(eligible_recipient_ids(db))
-    # 관리자가 이 알림 줄을 꺼 둔 사람은 뺀다(choice_catalog — 설계서 2026-12-18 §6-2).
+    # 관리자가 이 알림 줄을 꺼 둔 사람은 뺀다.
     turned_off = users_who_turned_off(db, recipients, NOTIFICATION_TYPE)
     recipients = [uid for uid in recipients if uid not in turned_off]
     if not recipients:

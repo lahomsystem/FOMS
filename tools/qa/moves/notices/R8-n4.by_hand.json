@@ -22,5 +22,25 @@
   "foms/services/notifications/escalation.py:finalize_escalation_delivery": {
     "why": "배지 비우기와 화면 알림을 _tell_open_screens 로 떼어 냈다. 배지, 화면, 푸시 차례는 전과 같다.",
     "test": "tests/domains/test_notify_escalation_same.py::test_delivery_after_commit"
+  },
+  "foms/services/notifications/regional_missing_alert.py:_lock_state": {
+    "why": "기다리는 잠금을 상담 알림과 함께 쓰는 wait_for_turn 으로 뺐다. 잠금 글과 이름은 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_waiting_locks"
+  },
+  "foms/services/notifications/regional_missing_alert.py:_make_notifications": {
+    "why": "읽음 상태와 만든 기록을 저장하는 부분을 save_user_notices 로 뺐다. 저장 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_regional_missing"
+  },
+  "foms/services/notifications/haud_consult_alert.py:_lock_chat": {
+    "why": "기다리는 잠금을 지방 누락 알림과 함께 쓰는 wait_for_turn 으로 뺐다. 잠금 글과 이름은 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_waiting_locks"
+  },
+  "foms/services/notifications/haud_consult_alert.py:_make_notifications": {
+    "why": "읽음 상태와 만든 기록을 저장하는 부분을 save_user_notices 로 뺐다. 저장 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_consult_alert"
+  },
+  "foms/services/notifications/haud_consult_alert.py:_linked_order": {
+    "why": "주문의 브랜드를 알림톡 구역의 새 함수로 찾는다. 고르는 주문은 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_consult_alert"
   }
 }
