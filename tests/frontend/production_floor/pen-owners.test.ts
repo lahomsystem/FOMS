@@ -110,6 +110,8 @@ describe('쓰기를 마친 뒤', () => {
       more.before?.(log);
       const start = ({ card: target, done }: { card: HTMLElement; done: Finish }): void => { write(target); done(show); };
       Reflect.set(window, 'FomsPen', { start, cancel: () => undefined, editing: () => false, inking: () => false });
+      // 새 화면은 펜을 이미 받았는지를 이 약속으로 안다.
+      Reflect.set(window, 'FomsPenLoading', Promise.resolve());
     } });
   }
   const saveMine = (target: HTMLElement): void => {
