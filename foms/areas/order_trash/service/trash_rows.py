@@ -6,7 +6,8 @@ from flask import flash
 from sqlalchemy import inspect as sa_inspect
 
 from foms.areas.order_trash.service.soft_delete import restore_order
-from foms.services.erp_display import _ensure_dict, apply_erp_display_fields
+from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.services.erp_display import apply_erp_display_fields
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.order_display_utils import format_options_for_display
 from foms.services.orders.draft_guard import DRAFT_NOT_RESTORABLE_MESSAGE, is_unrestorable_trashed_draft

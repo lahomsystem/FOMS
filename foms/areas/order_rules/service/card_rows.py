@@ -30,7 +30,7 @@ from foms.areas.order_rules.service.card_detail import (
     mobile_product_items,
 )
 from foms.areas.order_rules.service.display_fields import _erp_alerts, _erp_get_stage, _erp_has_media
-from foms.areas.order_rules.service.display_names import _ensure_dict
+from foms.areas.order_rules.schemas.document import _ensure_dict
 from foms.areas.order_rules.service.manager_names import manager_label_from_parties
 from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.quest_display import (

@@ -1,8 +1,10 @@
 """담당 이름과 날짜 글을 화면에 보일 꼴로 다듬는다."""
 
+import ast
 import datetime
-import json
 import unicodedata
+
+from foms.areas.order_rules.queries.user_names import find_user
 
 
 def _normalize_for_search(s):
@@ -44,10 +46,9 @@ def _extract_name_candidate(value):
             return ''
         if s.startswith('{') and 'name' in s:
             try:
-                import ast
                 parsed = ast.literal_eval(s)
                 return _extract_name_candidate(parsed)
-            except Exception:
+            except Exception:  # noqa: BLE001 — dict 꼴이 아닌 이름 글은 그대로 보인다
                 return s
         return s
     return str(value).strip()
@@ -73,13 +74,10 @@ def _lookup_user_name_from_candidate(candidate_text):
     if not candidate_text or not str(candidate_text).isdigit():
         return ''
     try:
-        from foms.persistence.main.db import db_session
-        from foms.persistence.main.models import User
-
-        user = db_session.query(User).filter(User.id == int(candidate_text)).first()
+        user = find_user(int(candidate_text))
         if user and getattr(user, 'name', None):
             return str(user.name).strip()
-    except Exception:
+    except Exception:  # noqa: BLE001 — 직원을 못 찾아도 화면은 떠야 한다
         return ''
     return ''
 
@@ -90,7 +88,7 @@ def manager_display_name(parties) -> str:
     manager 는 dict(``{"name": ...}``)가 정본이지만 스칼라(이름 문자열·user id)도 들어온다
     — :func:`normalize_manager_name` 이 두 모양을 다 받는 이유가 그것이다. dict 를 가정한
     ``(parties.get("manager") or {}).get("name")`` 은 스칼라 주문 한 건에 AttributeError 를
-    내고 대시보드 전체를 500 으로 만든다(2026-09-09 실측 대시보드에서 재현).
+    내고 대시보드 전체를 500 으로 만든다.
 
     Args:
         parties: structured_data 의 parties dict(None·비 dict 허용).
@@ -129,18 +127,38 @@ def clean_dict_like_name(value):
     return normalize_manager_name(value)
 
 
-def _ensure_dict(data):
-    """JSONB 필드가 문자열로 오인될 경우를 대비해 딕셔너리로 확실히 변환"""
-    if not data:
-        return {}
-    if isinstance(data, dict):
-        return data
-    if isinstance(data, str):
+def _day_from_text(s):
+    """날짜 글(앞뒤 빈칸 없음)을 YYYY-MM-DD 로. 날짜로 못 읽으면 None."""
+    # 이미 YYYY-MM-DD 형태면 그대로 (앞 10자만 사용해 ISO 시간 제거)
+    if len(s) >= 10 and s[4] == '-' and s[7] == '-':
         try:
-            return json.loads(data)
-        except Exception:
-            return {}
-    return {}
+            datetime.datetime.strptime(s[:10], '%Y-%m-%d')
+            return s[:10]
+        except ValueError:
+            pass
+    try:
+        dt = datetime.datetime.strptime(s[:10], '%Y-%m-%d')
+        return dt.strftime('%Y-%m-%d')
+    except ValueError:
+        pass
+    try:
+        dt = datetime.datetime.strptime(s, '%Y-%m-%dT%H:%M:%S')
+        return dt.strftime('%Y-%m-%d')
+    except ValueError:
+        pass
+    return None
+
+
+def _day_from_parts(value):
+    """{year, month, day} 꼴 날짜를 YYYY-MM-DD 로. 날짜로 못 읽으면 None."""
+    y, m, d = value.get('year'), value.get('month'), value.get('day')
+    if y is not None and m is not None and d is not None:
+        try:
+            dt = datetime.date(int(y), int(m), int(d))
+            return dt.strftime('%Y-%m-%d')
+        except (TypeError, ValueError):
+            pass
+    return None
 
 
 def _normalize_date_to_yyyymmdd(value):
@@ -153,31 +171,7 @@ def _normalize_date_to_yyyymmdd(value):
         return value.strftime('%Y-%m-%d')
     if isinstance(value, str):
         s = value.strip()
-        if not s:
-            return None
-        # 이미 YYYY-MM-DD 형태면 그대로 (앞 10자만 사용해 ISO 시간 제거)
-        if len(s) >= 10 and s[4] == '-' and s[7] == '-':
-            try:
-                datetime.datetime.strptime(s[:10], '%Y-%m-%d')
-                return s[:10]
-            except ValueError:
-                pass
-        try:
-            dt = datetime.datetime.strptime(s[:10], '%Y-%m-%d')
-            return dt.strftime('%Y-%m-%d')
-        except ValueError:
-            pass
-        try:
-            dt = datetime.datetime.strptime(s, '%Y-%m-%dT%H:%M:%S')
-            return dt.strftime('%Y-%m-%d')
-        except ValueError:
-            pass
+        return _day_from_text(s) if s else None
     if isinstance(value, dict):
-        y, m, d = value.get('year'), value.get('month'), value.get('day')
-        if y is not None and m is not None and d is not None:
-            try:
-                dt = datetime.date(int(y), int(m), int(d))
-                return dt.strftime('%Y-%m-%d')
-            except (TypeError, ValueError):
-                pass
+        return _day_from_parts(value)
     return None

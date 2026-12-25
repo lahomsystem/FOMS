@@ -9,7 +9,7 @@ from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.service.complete_path import uses_regional_completion
-from foms.areas.order_rules.service.display_names import _ensure_dict
+from foms.areas.order_rules.schemas.document import _ensure_dict
 from foms.areas.order_rules.service.items_construction_gate import (
     close_remaining_items as _close_remaining_items,
     items_gate_blocks,

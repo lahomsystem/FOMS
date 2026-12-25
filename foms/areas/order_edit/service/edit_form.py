@@ -10,7 +10,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_edit.service.ledger import _erp_sd_customer
 from foms.services.audit_message_display import FIELD_LABELS as AUDIT_FIELD_LABELS
-from foms.services.erp_display import _ensure_dict
+from foms.areas.order_rules.schemas.document import _ensure_dict
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_sync_columns import sync_as_axis_column, sync_erp_flat_columns
 from foms.services.order_geocode import apply_erp_order_site_address_to_sd

@@ -778,7 +778,7 @@
     "foms.services.erp_display:manager_display_name": "foms.areas.order_rules.service.display_names:manager_display_name",
     "foms.services.erp_display:normalize_manager_name": "foms.areas.order_rules.service.display_names:normalize_manager_name",
     "foms.services.erp_display:clean_dict_like_name": "foms.areas.order_rules.service.display_names:clean_dict_like_name",
-    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.display_names:_ensure_dict",
+    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.schemas.document:_ensure_dict",
     "foms.services.erp_display:_normalize_date_to_yyyymmdd": "foms.areas.order_rules.service.display_names:_normalize_date_to_yyyymmdd",
     "foms.services.erp_display:_erp_coerce_item_price_krw": "foms.areas.order_rules.service.display_fields:_erp_coerce_item_price_krw",
     "foms.services.erp_display:_erp_coerce_items_total_krw": "foms.areas.order_rules.service.display_fields:_erp_coerce_items_total_krw",

@@ -37,6 +37,13 @@ def _erp_coerce_item_price_krw(item: dict) -> int:
         return 0
 
 
+def _whole_won(number) -> int | None:
+    """숫자를 원 단위 정수로 바꾼다. 음수면 None."""
+    if number < 0:
+        return None
+    return int(number) if number == int(number) else int(float(number))
+
+
 def _erp_coerce_items_total_krw(raw) -> int | None:
     """structured_data.totals.items_total 단일 값 정규화. 불가 시 None."""
     if raw is None or raw is False:
@@ -45,9 +52,7 @@ def _erp_coerce_items_total_krw(raw) -> int | None:
         return None
     try:
         if isinstance(raw, (int, float)):
-            if raw < 0:
-                return None
-            return int(raw) if raw == int(raw) else int(float(raw))
+            return _whole_won(raw)
         s = str(raw).strip().replace(',', '')
         if not s:
             return None
@@ -71,9 +76,7 @@ def _erp_coerce_payment_deposit_krw(raw) -> int | None:
         return None
     try:
         if isinstance(raw, (int, float)):
-            if raw < 0:
-                return None
-            return int(raw) if raw == int(raw) else int(float(raw))
+            return _whole_won(raw)
         digits = ''.join(c for c in str(raw) if c.isdigit())
         return int(digits) if digits else None
     except (TypeError, ValueError):
@@ -134,22 +137,14 @@ def erp_shipping_price_from_structured(sd: dict) -> int | None:
     items_total = erp_payment_amount_from_structured(sd)
     if items_total is None:
         return None
-    # estimate_service를 함수 지역에서 import(모듈 로드 시 순환 import 방지) —
-    # dashboard_control_tower와 동일한 파생 소스 사용.
+    # 통합 관제판과 같은 곳에서 파생한다.
     free_input = _extract_free_input_amount(sd) if isinstance(sd, dict) else 0
     discount = _extract_discount_amount(sd) if isinstance(sd, dict) else 0
     return max(0, int(items_total) + int(free_input or 0) - int(discount or 0))
 
 
-def apply_erp_display_fields(order):
-    """structured_data에서 Order 표시용 속성 채우기 (customer_name, phone, product 등)"""
-    if not order or not order.structured_data:
-        return
-    sd = order.structured_data
-    if not isinstance(sd, dict):
-        return
-
-    parties = sd.get('parties') or {}
+def _apply_parties(order, parties) -> None:
+    """손님 · 담당 · 발주사 이름을 주문 칸에 덮어 적는다."""
     customer = (parties.get('customer') or {}).get('name')
     if customer:
         order.customer_name = customer
@@ -168,7 +163,9 @@ def apply_erp_display_fields(order):
     if orderer:
         order.orderer_name = orderer
 
-    site = sd.get('site') or {}
+
+def _apply_address(order, site) -> None:
+    """현장 주소를 주문 칸에 덮어 적는다."""
     address_full = site.get('address_full')
     address_main = site.get('address_main')
     address_detail = site.get('address_detail')
@@ -177,28 +174,40 @@ def apply_erp_display_fields(order):
     elif address_main:
         order.address = f"{address_main} {address_detail}".strip() if address_detail else address_main
 
-    items = drop_cancelled(sd.get('items') or [])  # 취소 품목은 제품 요약에서 뺀다
-    if items:
-        product_parts = []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            product_name = item.get('product_name')
-            if isinstance(product_name, str):
-                product_name = product_name.strip()
-            else:
-                product_name = None
-            if not product_name:
-                continue
-            product_parts.append(product_name)
-        if product_parts:
-            order.product = ", ".join(product_parts)
 
-    schedule = sd.get('schedule') or {}
+def _apply_product_summary(order, items) -> None:
+    """품목의 제품 이름을 쉼표로 이어 제품 칸에 적는다."""
+    product_parts = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        product_name = item.get('product_name')
+        if isinstance(product_name, str):
+            product_name = product_name.strip()
+        else:
+            product_name = None
+        if not product_name:
+            continue
+        product_parts.append(product_name)
+    if product_parts:
+        order.product = ", ".join(product_parts)
+
+
+def _schedule_day(entry):
+    """일정 칸 하나의 날짜를 YYYY-MM-DD 로. 비어 있으면 None."""
+    raw = entry.get('date')
+    return _normalize_date_to_yyyymmdd(raw) if raw else None
+
+
+def _apply_schedule(order, schedule) -> bool:
+    """실측 · 시공 · AS 방문 일정을 주문 칸에 적는다.
+
+    Returns:
+        ERP 주문이면 True.
+    """
     # 실측일: ERP Order일 때만 schedule.measurement.date 사용 (비 ERP 주문은 DB 컬럼 유지, 예: 1843)
     measurement = schedule.get('measurement') or {}
-    measurement_date_raw = measurement.get('date')
-    measurement_date = _normalize_date_to_yyyymmdd(measurement_date_raw) if measurement_date_raw else None
+    measurement_date = _schedule_day(measurement)
     is_erp_order = is_erp_order_record(order)
     if is_erp_order and measurement_date:
         order.measurement_date = measurement_date
@@ -206,25 +215,34 @@ def apply_erp_display_fields(order):
     if measurement_time:
         order.measurement_time = measurement_time
     # 시공일: ERP Order일 때만 schedule.construction.date 사용
-    construction = schedule.get('construction') or {}
-    construction_date_raw = construction.get('date')
-    construction_date = _normalize_date_to_yyyymmdd(construction_date_raw) if construction_date_raw else None
+    construction_date = _schedule_day(schedule.get('construction') or {})
     if is_erp_order and construction_date:
         order.scheduled_date = construction_date
 
     # AS 방문일: ERP Beta / 레거시 공통으로 structured_data의 schedule.as_visit.date 조회
-    as_visit = schedule.get('as_visit') or {}
-    as_visit_date_raw = as_visit.get('date')
-    if as_visit_date_raw:
-        order.as_visit_date = _normalize_date_to_yyyymmdd(as_visit_date_raw)
-    else:
-        order.as_visit_date = None
+    order.as_visit_date = _schedule_day(schedule.get('as_visit') or {})
 
     # 기존 주문(실측일 컬럼): ERP Beta가 아니거나 schedule.measurement.date 없을 때 DB measurement_date 정규화만
     if not (is_erp_order and measurement_date) and getattr(order, 'measurement_date', None):
         normalized_legacy = _normalize_date_to_yyyymmdd(order.measurement_date)
         if normalized_legacy:
             order.measurement_date = normalized_legacy
+    return is_erp_order
+
+
+def apply_erp_display_fields(order):
+    """structured_data에서 Order 표시용 속성 채우기 (customer_name, phone, product 등)"""
+    if not order or not order.structured_data:
+        return
+    sd = order.structured_data
+    if not isinstance(sd, dict):
+        return
+
+    _apply_parties(order, sd.get('parties') or {})
+    _apply_address(order, sd.get('site') or {})
+    # 취소 품목은 제품 요약에서 뺀다
+    _apply_product_summary(order, drop_cancelled(sd.get('items') or []))
+    is_erp_order = _apply_schedule(order, sd.get('schedule') or {})
 
     # 결제금액: ERP는 structured payment.deposit(예약금)이 진실값 — #erp-deposit-amount와 동일
     if is_erp_order:
@@ -236,25 +254,30 @@ def apply_erp_display_fields(order):
 def _erp_get_urgent_flag(structured_data):
     try:
         return bool((structured_data or {}).get('flags', {}).get('urgent'))
-    except Exception:
+    except Exception:  # noqa: BLE001 — 깨진 표시 칸은 긴급이 아닌 것으로 본다
         return False
+
+
+def _stage_label(stage):
+    """저장된 단계 값을 화면 이름으로. 맞는 것이 없으면 저장된 값 그대로."""
+    if stage in STAGE_LABELS:
+        return STAGE_LABELS.get(stage)
+    stage_code = STAGE_NAME_TO_CODE.get(stage, None)
+    if stage_code and stage_code in STAGE_LABELS:
+        return STAGE_LABELS.get(stage_code)
+    for label in STAGE_LABELS.values():
+        if stage.startswith(label) or label.startswith(stage.replace('(CS)', '')):
+            return label
+    return stage
 
 
 def _erp_get_stage(order, structured_data):
     try:
         st = ((structured_data or {}).get('workflow') or {}).get('stage')
         if st:
-            if st in STAGE_LABELS:
-                return STAGE_LABELS.get(st)
-            stage_code = STAGE_NAME_TO_CODE.get(st, None)
-            if stage_code and stage_code in STAGE_LABELS:
-                return STAGE_LABELS.get(stage_code)
-            for code, label in STAGE_LABELS.items():
-                if st.startswith(label) or label.startswith(st.replace('(CS)', '')):
-                    return label
-            return st
-    except Exception:
-        pass  # failopen: intentional: 표시 라벨 매칭 실패 시 원본 문자열 폴백
+            return _stage_label(st)
+    except Exception:  # noqa: BLE001, S110 — 이상한 단계 값 한 건은 '주문접수'로 보인다
+        pass  # failopen: intentional
     return '주문접수'
 
 
@@ -277,7 +300,7 @@ def _erp_alerts(order, structured_data, attachments_count: int):
     construction_d3 = cons_d is not None and 0 <= cons_d <= 3
     try:
         stage = ((structured_data or {}).get('workflow') or {}).get('stage')
-    except Exception:
+    except Exception:  # noqa: BLE001 — 깨진 진행 칸은 단계 없음으로 본다
         stage = None
     production_d2 = cons_d is not None and 0 <= cons_d <= 2 and stage not in ('CONSTRUCTION',)
     drawing_overdue = False
@@ -290,7 +313,7 @@ def _erp_alerts(order, structured_data, attachments_count: int):
             if ts is not None:
                 delta = now_utc_naive() - ts
                 drawing_overdue = delta.total_seconds() >= (48 * 3600)
-    except Exception:
+    except Exception:  # noqa: BLE001 — 깨진 시각 값은 늦지 않은 것으로 본다
         drawing_overdue = False
     return {
         'urgent': urgent,
@@ -309,7 +332,7 @@ def _sales_domain_fallback_match(user, order, structured_data) -> bool:
         return False
     try:
         sales_assignee_ids = get_assignee_ids(order, 'SALES_DOMAIN')
-    except Exception:
+    except Exception:  # noqa: BLE001 — 담당 칸을 못 읽으면 지정 담당이 없는 것으로 본다
         sales_assignee_ids = []
     if sales_assignee_ids:
         return False

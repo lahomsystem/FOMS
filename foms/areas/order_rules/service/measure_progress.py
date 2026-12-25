@@ -43,7 +43,7 @@ class MeasureProgress:
     Attributes:
         code: ``after`` / ``before`` / ``none``. 판정 축(화면 CSS 접미사 겸용).
         label: 표시 낱말 — ``실측 후`` / ``실측 전`` / ``실측일 없음``.
-        date: 판정에 쓴 날짜 ISO(``2026-09-02``). 근거 날짜가 없으면 빈 문자열.
+        date: 판정에 쓴 날짜 ISO(``YYYY-MM-DD``). 근거 날짜가 없으면 빈 문자열.
         basis: ``completed`` / ``stage`` / ``schedule`` / ``unknown``.
         basis_text: 근거 한글 표기(``unknown`` 이면 빈 문자열).
         text: 화면 한 줄 — 날짜는 ``MM-DD``.
@@ -145,16 +145,12 @@ def judge_measure_progress(order: Any, *, today: datetime.date | None = None) ->
     없으면 빈 문자열이고 화면은 날짜를 지어내지 않는다.
 
     Args:
-        order: ``Order`` 또는 같은 속성을 가진 객체
-            (``structured_data``·``schedule_dates``·``measurement_completed``·``status``).
+        order: ``Order`` 또는 같은 속성을 가진 객체. ``schedule_dates`` 관계를 읽으므로 여러 건을
+            돌릴 때는 호출부가 ``selectinload(Order.schedule_dates)`` 로 미리 적재한다(N+1 방지).
         today: 기준일. ``None`` 이면 ``get_today_kst()``(KST 오늘, ``date`` 반환).
 
     Returns:
         MeasureProgress: 판정 코드·표시 낱말·근거·화면 문구·알림 문구 한 벌.
-
-    Note:
-        ``order.schedule_dates`` 관계를 읽는다. 목록에서 여러 건을 돌릴 때는 호출부가
-        ``selectinload(Order.schedule_dates)`` 로 미리 적재해야 N+1 이 나지 않는다.
     """
     base_day = today if today is not None else get_today_kst()
     today_iso = base_day.isoformat()
@@ -163,8 +159,7 @@ def judge_measure_progress(order: Any, *, today: datetime.date | None = None) ->
     dates = sorted(set(extract_all_measurement_dates(order) or []))
     past = [d for d in dates if d <= today_iso]
     future = [d for d in dates if d > today_iso]
-    # 1·2 번 축이 이겼을 때 곁들일 날짜(있으면 가장 늦은 과거일).
-    past_date = past[-1] if past else ""
+    past_date = past[-1] if past else ""  # 1·2 번 축이 이겼을 때 곁들일 가장 늦은 과거일
 
     # ① 사람이 찍은 실측완료 표시가 가장 강한 증거다.
     if bool(getattr(order, "measurement_completed", False)):

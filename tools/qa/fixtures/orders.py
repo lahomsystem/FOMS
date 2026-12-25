@@ -9,7 +9,11 @@
 from __future__ import annotations
 
 import datetime as dt
+import itertools
+import uuid
+from collections import defaultdict
 from typing import Any
+from unittest import mock
 
 import time_machine
 
@@ -163,9 +167,12 @@ class Seeds:
                        {**visit, "as_content": "문짝이 또 처졌습니다"})
 
     def add_trash(self) -> None:
-        """휴지통에 든 주문 셋과 버린 초안 하나를 만든다. 주문 하나는 보관 기간이 지났다."""
-        for name in ("trash", "trash_old", "trash_restore"):
-            self.desk.post("admin", "2026-12-15T11:00", f"/api/orders/{self.ids[name]}/mobile-delete",
+        """휴지통에 든 주문 셋과 버린 초안 하나를 만든다. 주문 하나는 보관 기간이 지났다.
+
+        지운 시각은 서로 다르게 둔다. 목록이 이 시각으로만 줄을 서서, 같으면 PostgreSQL 이 돌릴 때마다 차례를 바꾼다.
+        """
+        for minute, name in enumerate(("trash", "trash_old", "trash_restore")):
+            self.desk.post("admin", f"2026-12-15T11:0{minute}", f"/api/orders/{self.ids[name]}/mobile-delete",
                            {"reason_code": "customer_request"})
         self.db.expire_all()
         import models
@@ -174,7 +181,7 @@ class Seeds:
         data = dict(old.structured_data)
         self.desk.change(old.id, {"deleted_at": LONG_AGO}, delete={**(data.get("delete") or {}), "deleted_at": LONG_AGO})
         self.desk.change(self.ids["draft_trash"], {"status": "DELETED", "original_status": "DRAFT",
-                                                   "deleted_at": "2026-12-15T11:00:00"})
+                                                   "deleted_at": "2026-12-15T11:05:00"})
 
     def add_history(self) -> None:
         """바뀐 기록 · 사유 · 되돌릴 수 있는 도면 담당 기록을 넣는다. 묶음 이름 끝자리로 누가 언제 저장했는지 가른다."""
@@ -208,10 +215,13 @@ class Seeds:
         self.db.commit()
 
     def add_proposals(self) -> None:
-        """할 일 제안을 갈래마다 하나씩 단다."""
+        """할 일 제안을 갈래마다 하나씩 단다. 마지막 것은 운영 AI 가 맡지 않은 일이라 승인이 막힌다."""
         import models
+        from foms.services.ai_staff.registry import AGENTS, SETTINGS_KEY, proposer
         from foms.services.erp_actions.lifecycle import propose
 
+        self.db.add(models.SystemSetting(setting_key=SETTINGS_KEY, setting_value={
+            "ops": {"advance_stage": 1, "send_construction_alimtalk": 1}}))
         plans = [  # (주문, 할 일, 넣을 값)
             ("proposals", "move_construction", {"date": "2026-12-22", "time": "오후"}),
             ("proposals", "add_construction_note", {"note": "문 앞 턱이 높음"}),
@@ -225,10 +235,12 @@ class Seeds:
             ("construction", "add_construction_note", {"note": "승강기 없음"}),
             ("near", "add_construction_note", {"note": "주차 어려움"}),
             ("near", "move_construction", {"date": "2026-12-23", "time": ""}),
+            ("production", "add_construction_note", {"note": "벽이 고르지 않음"}),
         ]
-        made = []
+        made: list[Any] = []
         for name, action, params in plans:
-            row = propose(self.db, action=action, proposed_by="agent:ops", order=self.db.get(models.Order, self.ids[name]),
+            staff = "cs" if action in AGENTS["cs"].actions() and name != "production" else "ops"
+            row = propose(self.db, action=action, proposed_by=proposer(staff), order=self.db.get(models.Order, self.ids[name]),
                           params=params, reason="손님이 바꿔 달라고 함", evidence=[], source_kind="sweep", source_ref="시험",
                           level=1, now=NOW_UTC)
             assert row is not None, (name, action)
@@ -259,6 +271,25 @@ def change_set(number: int) -> str:
     return f"00000000-0000-4000-9000-{number:012}"
 
 
+def steady(app: Any) -> Any:
+    """돌릴 때마다 달라지는 값 둘을 못 박는다. 견주는 두 서버는 포트가 다르고 무작위 번호도 저마다 뽑는다.
+
+    QR 그림에는 서버 주소가, 되돌리기 영수증의 지문에는 새로 뽑은 묶음 번호가 녹아 있어 답을 받은 뒤에는 가릴 수 없다.
+    """
+    presses: dict[str, Any] = defaultdict(itertools.count)
+
+    def wsgi(environ: dict[str, Any], start_response: Any) -> Any:
+        path = environ["PATH_INFO"]
+        if path.endswith("/qr.svg"):
+            environ["HTTP_HOST"] = "foms.test"
+        if not path.endswith("/restore"):
+            return app(environ, start_response)
+        with mock.patch.object(uuid, "uuid4", lambda: uuid.uuid5(uuid.NAMESPACE_URL, f"{path}#{next(presses[path])}")):
+            return app(environ, start_response)
+
+    return wsgi
+
+
 def seed(ctx: Any) -> None:
     """계정 · 주문 · 딸린 자료를 시각을 멈춘 채 차례로 넣는다."""
     guard = ctx.flask_app.config.get("WRITE_GUARD_ENABLED")
@@ -277,6 +308,7 @@ def seed(ctx: Any) -> None:
             seeds.add_wizard_drafts()
     finally:
         ctx.flask_app.config["WRITE_GUARD_ENABLED"] = guard
+    ctx.flask_app.wsgi_app = steady(ctx.flask_app.wsgi_app)
     print("SEEDED orders " + " ".join(f"{name}={number}" for name, number in seeds.ids.items()), flush=True)
 
 

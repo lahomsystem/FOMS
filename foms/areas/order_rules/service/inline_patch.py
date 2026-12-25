@@ -73,13 +73,9 @@ def apply_field_patch(structured_data: dict[str, Any], field: str, value: Any) -
             item[key] = "" if value is None else str(value)
         return updated
 
-    if path == "parties.customer.phone":
+    if path in ("parties.customer.phone", "parties.customer.name"):
         customer = _ensure_dict(_ensure_dict(updated, "parties"), "customer")
-        customer["phone"] = "" if value is None else str(value)
-        return updated
-    if path == "parties.customer.name":
-        customer = _ensure_dict(_ensure_dict(updated, "parties"), "customer")
-        customer["name"] = "" if value is None else str(value)
+        customer[path.rsplit(".", 1)[1]] = "" if value is None else str(value)
         return updated
     if path == "site.address_full":
         site = _ensure_dict(updated, "site")

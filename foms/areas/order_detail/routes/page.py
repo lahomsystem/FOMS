@@ -5,7 +5,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.as_dashboard_display import build_schedule_link_drift
-from foms.services.erp_display import _ensure_dict
+from foms.areas.order_rules.schemas.document import _ensure_dict
 from foms.services.erp_mobile_order_display import build_mobile_queue_batch_context, build_mobile_queue_order_row
 from foms.services.erp_order_deeplink import resolve_edit_return_back_endpoint
 from foms.services.erp_permissions import can_edit_erp, can_view_order_amounts

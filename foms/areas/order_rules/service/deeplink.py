@@ -5,7 +5,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from foms.areas.order_rules.service.display_fields import _erp_get_stage
-from foms.areas.order_rules.service.display_names import _ensure_dict
+from foms.areas.order_rules.schemas.document import _ensure_dict
 from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
 from foms.services.production.home_access import PRODUCTION_HOME_PATH
 from foms.services.production.nav_target import HOME_ORDER_PARAM, PRODUCTION_HOME_ENDPOINT

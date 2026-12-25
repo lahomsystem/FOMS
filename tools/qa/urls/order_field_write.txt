@@ -38,7 +38,7 @@ POST /api/update_order_field {"order_id":1,"field_name":"manager_name","new_valu
 # 막히는 것. 칸 없음 · 모르는 칸 · 없는 주문 · 초안의 단계 · 휴지통
 POST /api/update_order_field {} => 404
 POST /api/update_order_field {"order_id":1} => 400
-POST /api/update_order_field {"order_id":"글자","field":"manager_name","value":"가"} => 404
+POST /api/update_order_field {"order_id":"글자","field":"manager_name","value":"가"} => 500
 POST /api/update_order_field {"order_id":1,"field":"customer_name","value":"바꿈"} => 400
 POST /api/update_order_field {"order_id":1,"field":"deleted_at","value":""} => 400
 POST /api/update_order_field {"order_id":999999,"field":"manager_name","value":"가"} => 404

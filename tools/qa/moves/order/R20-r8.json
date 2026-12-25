@@ -1,5 +1,11 @@
 {
   "moves": {
+    "foms/areas/order_rules/schemas/document.py": {
+      "about": "JSONB 칸에 든 주문 문서를 dict 로 읽는다.",
+      "from": [
+        "foms/services/erp_display.py:_ensure_dict"
+      ]
+    },
     "foms/areas/order_rules/service/display_names.py": {
       "about": "담당 이름과 날짜 글을 화면에 보일 꼴로 다듬는다.",
       "from": [
@@ -11,7 +17,6 @@
         "foms/services/erp_display.py:manager_display_name",
         "foms/services/erp_display.py:normalize_manager_name",
         "foms/services/erp_display.py:clean_dict_like_name",
-        "foms/services/erp_display.py:_ensure_dict",
         "foms/services/erp_display.py:_normalize_date_to_yyyymmdd"
       ]
     },
