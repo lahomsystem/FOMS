@@ -1,0 +1,276 @@
+/* 휴대폰 홈 달력의 날씨 띠와 칸 색. */
+/* 모바일 홈 달력 — 사진 머리띠 + 주마다 날씨 '시간 줄' 띠.
+   - 한 주 띠 = SVG 한 장(foms/services/orders/calendar_weather_timeline.py). 6시간 칸 날씨가 바뀌는 시각에서만 바뀐다.
+   - 날씨 8종(맑음·구름조금·흐림·부슬비·비·장대비·부슬눈·함박눈), 비·눈은 기상청 강수강도 단계대로 촘촘·크게·빠르게.
+   - 움직임은 transform·opacity 만, 오늘부터 7일 안에 날씨가 있는 주만(.is-still 이 아닌 주). '동작 줄이기'면 전부 멈춘다.
+     측정(10월 실데이터, CPU 6배 느리게): 57fps. 한 달 세 주가 움직이면 35~50fps 로 떨어진다 — 7일 규칙을 지킬 것.
+   - 달마다 다른 배경 사진의 번호(url 끝의 v)는 손으로 둔 것이다. 그림은 브라우저가 1년 동안 다시 받지 않으므로,
+     사진을 바꿀 때는 이 번호를 올리거나 파일 이름을 바꾼다. 이 파일의 규칙만 고칠 때는 손대지 않는다. */
+
+/* 날씨 색 변수는 달력이 놓이는 곳 어디서나 보여야 한다 — 협력사 달력(.pp-cal)은 .foms-tower 밖이라
+   변수가 비어 SVG 멈춤 색이 검정이 됐다. 그래서 :root 에도 건다. */
+:root, .foms-tower {
+  --wx-sun: rgb(255, 236, 176);
+  --wx-partly: rgb(240, 236, 214);
+  --wx-cloud: rgb(214, 221, 232);
+  --wx-drizzle: rgb(212, 224, 238);
+  --wx-rain: rgb(194, 207, 226);
+  --wx-heavy: rgb(176, 190, 212);
+  --wx-snow: rgb(198, 216, 246);
+  --wx-flurry: rgb(214, 227, 248);
+  --wx-none: rgb(238, 240, 244);
+}
+[data-theme='dark'], [data-theme='dark'] .foms-tower {
+  --wx-sun: rgb(130, 122, 95);
+  --wx-partly: rgb(118, 116, 104);
+  --wx-cloud: rgb(112, 115, 120);
+  --wx-drizzle: rgb(111, 116, 123);
+  --wx-rain: rgb(102, 108, 118);
+  --wx-heavy: rgb(95, 101, 111);
+  --wx-snow: rgb(105, 113, 126);
+  --wx-flurry: rgb(109, 115, 126);
+  --wx-none: rgb(44, 46, 52);
+}
+/* 범례 칩 색 */
+.wx-k-sun { --wx-c: var(--wx-sun); } .wx-k-partly { --wx-c: var(--wx-partly); } .wx-k-cloud { --wx-c: var(--wx-cloud); }
+.wx-k-drizzle { --wx-c: var(--wx-drizzle); } .wx-k-rain { --wx-c: var(--wx-rain); } .wx-k-heavy { --wx-c: var(--wx-heavy); }
+.wx-k-flurry { --wx-c: var(--wx-flurry); } .wx-k-snow { --wx-c: var(--wx-snow); }
+
+/* 달력 상자: 테두리 카드 대신 사진 머리띠 + 겹친 흰 판 */
+.foms-tower__calbox { background: transparent; border: 0; box-shadow: none; padding: 0; }
+/* 달력만 화면 좌우 4px 까지 넓힌다 — 칸이 좁아 출고가·기온이 잘렸다.
+   달력 상자는 .container-fluid(좌우 12px) 안의 타워 섹션(좌우 16px, overflow-x:clip) 안에 있어
+   상자만 늘리면 섹션 끝에서 잘린다 → 섹션을 화면 끝까지 펴고(padding 4px), 달력 밖 카드들은
+   margin 24px 로 원래 자리(화면 끝에서 28px)를 지킨다. 고정 위치 시트(.foms-tower__sheet)는 건드리지 않는다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .foms-shell-body.foms-mobile-v2-dashboard.foms-tower {
+    width: calc(100% + var(--bs-gutter-x, 1.5rem)); max-width: none;
+    margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -.5); padding-inline: 4px;
+  }
+  body.erp-mobile-v2-layout .foms-mobile-v2-dashboard.foms-tower > :not(.foms-tower__calbox):not(.foms-tower__sheet) {
+    width: auto; margin-inline: calc(var(--bs-gutter-x, 1.5rem) * .5 + var(--foms-space-4) - 4px);
+  }
+}
+
+
+/* 사진 머리띠 — 출처는 화면 줄 대신 title 로만(foms/services/orders/calendar_month_photos.py) */
+.foms-tower__cal-hero {
+  position: relative; border-radius: 24px; padding: 6px 8px 32px; color: #fff;
+  background-size: cover; background-position: center;
+}
+.foms-cal-photo-1 { background-color: #364fc7; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-01.webp?v=20261014a"); }
+.foms-cal-photo-2 { background-color: #5f3dc4; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-02.webp?v=20261014a"); }
+.foms-cal-photo-3 { background-color: #087f5b; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-03.webp?v=20261014a"); }
+.foms-cal-photo-4 { background-color: #c2255c; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-04.webp?v=20261014a"); }
+.foms-cal-photo-5 { background-color: #2b8a3e; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-05.webp?v=20261014a"); }
+.foms-cal-photo-6 { background-color: #0b7285; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-06.webp?v=20261014a"); }
+.foms-cal-photo-7 { background-color: #1864ab; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-07.webp?v=20261014a"); }
+.foms-cal-photo-8 { background-color: #c92a2a; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-08.webp?v=20261014a"); }
+.foms-cal-photo-9 { background-color: #9c4f00; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-09.webp?v=20261014a"); }
+.foms-cal-photo-10 { background-color: #c2410c; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-10.webp?v=20261014a"); }
+.foms-cal-photo-11 { background-color: #7a4b28; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-11.webp?v=20261014a"); }
+.foms-cal-photo-12 { background-color: #2b6a4a; background-image: linear-gradient(rgba(12, 14, 32, .42), rgba(12, 14, 32, .42)), url("../../../static/img/calendar/month-12.webp?v=20261014a"); }
+.foms-tower__cal-hero .foms-tower__cal-title { color: #fff; font-size: calc(26px * var(--foms-fs, 1)); font-weight: 800; letter-spacing: -0.8px; }
+.foms-tower__cal-hero .foms-tower__cal-arrow { color: #fff; }
+.foms-tower__cal-hero .foms-tower__cal-arrow:disabled { opacity: .35; }
+.foms-tower__cal-hero .foms-tower__cal-gear { color: rgba(255, 255, 255, .9); }
+.foms-tower__cal-hero .foms-tower__cal-thismonth { color: #fff; background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .35); }
+.foms-tower__cal-hero .foms-tower__cal-sum { padding: 4px 6px 0; }
+.foms-tower__cal-hero .foms-tower__cal-sum-label { color: rgba(255, 255, 255, .88); }
+.foms-tower__cal-hero .foms-tower__cal-sum-amt,
+[data-theme='dark'] .foms-tower__cal-hero .foms-tower__cal-sum-amt { color: #fff; }
+.foms-tower__cal-hero .foms-tower__cal-sum-counts { color: rgba(255, 255, 255, .9); }
+.foms-tower__cal-hero .foms-tower__cal-sum-counts b { color: #fff; }
+
+/* 겹친 흰 판 — 흐림(backdrop-filter)은 쓰지 않는다: 아래 움직이는 그림 때문에 매 프레임 다시 그리게 된다 */
+.foms-tower__cal-sheet {
+  position: relative; margin: -22px 0 0; padding: 10px 3px;
+  background: var(--foms-surface-base); border: 1px solid var(--foms-border-subtle); border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
+}
+
+/* 주 = 띠 1개 + 칸 7개를 같은 줄에 겹친다 */
+.foms-tower__cal-grid { display: flex; flex-direction: column; gap: 7px; }
+.foms-tower__cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.foms-wx-band {
+  grid-row: 1; position: relative; display: block; border-radius: 24px; overflow: hidden; isolation: isolate;
+  box-shadow: 0 8px 18px rgba(28, 28, 30, .09), 0 1px 2px rgba(28, 28, 30, .07), inset 0 -3px 8px rgba(28, 28, 30, .05);
+}
+.foms-wx-band.s-1 { grid-column-start: 1; } .foms-wx-band.s-2 { grid-column-start: 2; } .foms-wx-band.s-3 { grid-column-start: 3; }
+.foms-wx-band.s-4 { grid-column-start: 4; } .foms-wx-band.s-5 { grid-column-start: 5; } .foms-wx-band.s-6 { grid-column-start: 6; }
+.foms-wx-band.s-7 { grid-column-start: 7; }
+.foms-wx-band.n-1 { grid-column-end: span 1; } .foms-wx-band.n-2 { grid-column-end: span 2; } .foms-wx-band.n-3 { grid-column-end: span 3; }
+.foms-wx-band.n-4 { grid-column-end: span 4; } .foms-wx-band.n-5 { grid-column-end: span 5; } .foms-wx-band.n-6 { grid-column-end: span 6; }
+.foms-wx-band.n-7 { grid-column-end: span 7; }
+.foms-tower__cal-cell.is-c1 { grid-column: 1; } .foms-tower__cal-cell.is-c2 { grid-column: 2; } .foms-tower__cal-cell.is-c3 { grid-column: 3; }
+.foms-tower__cal-cell.is-c4 { grid-column: 4; } .foms-tower__cal-cell.is-c5 { grid-column: 5; } .foms-tower__cal-cell.is-c6 { grid-column: 6; }
+.foms-tower__cal-cell.is-c7 { grid-column: 7; }
+.foms-wx-gloss {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .06) 28%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, .04) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+[data-theme='dark'] .foms-wx-gloss { background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, 0) 40%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+[data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-date { text-shadow: 0 1px 3px rgba(0, 0, 0, .75); }
+.foms-wx-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* 날짜 칸 (띠 위에 투명하게) */
+.foms-tower__cal-cell {
+  grid-row: 1; height: 102px; padding: 5px 2px; align-items: stretch; gap: 2px; text-align: left;
+  background: transparent; border-radius: 18px;
+}
+.foms-tower__cal-cell.is-past { background: transparent; }
+.foms-tower__cal-cell.is-out { opacity: 1; }
+.foms-tower__cal-cell.is-today,
+[data-theme='dark'] .foms-tower__cal-cell.is-today {
+  margin: -3px 1px; height: 108px; padding: 8px 3px;
+  background: rgba(255, 255, 255, .42); border-color: rgba(255, 255, 255, .7);
+  box-shadow: 0 8px 18px rgba(28, 28, 30, .18), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+[data-theme='dark'] .foms-tower__cal-cell.is-today { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .28); box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
+/* 기온 받침은 칸 오른쪽 위에 띄운다 — 폭 46px 폰 칸에서 날짜와 한 줄로 두면 잘린다 */
+.foms-tower__cal-head { position: relative; display: flex; align-items: flex-start; min-height: 22px; }
+.foms-tower__cal-cell .foms-tower__cal-date { width: 20px; height: 20px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.foms-tower__cal-cell.is-past .foms-tower__cal-date { opacity: .45; }
+.foms-tower__cal-cell.is-today .foms-tower__cal-date { background: var(--foms-color-danger-600); color: #fff; box-shadow: 0 3px 8px rgba(255, 59, 48, .45); }
+.foms-tower__cal-temp {
+  /* 날짜 원(20px)과 같은 높이·위치, 위아래 숫자는 가운데 정렬 + 고정폭 숫자 */
+  position: absolute; top: 0; right: 0; box-sizing: border-box; min-width: 21px; height: 20px; padding: 0 2px;
+  border-radius: 5px; background: rgba(255, 255, 255, .62); box-shadow: 0 1px 2px rgba(28, 28, 30, .08);
+  font-size: calc(8.5px * var(--foms-fs, 1)); font-weight: 700; line-height: 9.5px; color: #2c2c2e; letter-spacing: -0.3px; white-space: nowrap;
+  font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+/* 우리 모바일 홈(.foms-tower 안)만 기온 8.5px → 10px → 12px(폰 보조 글 12px 이상).
+   두 줄 줄 11px 로 받침 높이 22px(= 머리 줄 최소 높이 22px)라 아래 건수 줄이 내려가지 않는다. 폭은 받침 최소 21px 와
+   거의 같아(21.5px) 390px 폰에서 날짜와 5.9px 띄운다. 협력사 달력(.pp-cal)은 그대로. */
+.foms-tower .foms-tower__cal-temp { font-size: calc(12px * var(--foms-fs, 1)); line-height: 11px; height: 22px; padding: 0 1px; letter-spacing: -0.5px; }
+/* 최고 위·최저 아래 두 줄 — 한 줄 '12°/20°' 는 폭 40px 칸에서 날짜와 겹친다 */
+.foms-tower__cal-temp b { font-weight: 700; }
+.foms-tower__cal-temp .is-min { color: #1d4ed8; }
+[data-theme='dark'] .foms-tower__cal-temp .is-min { color: #93b4ff; }
+[data-theme='dark'] .foms-tower__cal-temp { background: rgba(28, 28, 30, .55); color: #f2f2f7; }
+.foms-tower__cal-cell .foms-tower__cal-risk { top: 4px; left: 22px; right: auto; }
+.foms-tower__cal-cell .foms-tower__cal-counts { align-items: flex-start; min-height: 0; padding-left: 2px; }
+/* 건수 숫자 테두리: 띠 그림(해·빗방울·눈) 위에서도 읽히게 */
+.foms-tower__cal-cell .foms-tower__cal-n { font-size: calc(11px * var(--foms-fs, 1)); line-height: 14px; gap: 3px; text-shadow: 0 0 2px rgba(255, 255, 255, .95), 0 0 4px rgba(255, 255, 255, .8); }
+[data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-n { text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 0 4px rgba(0, 0, 0, .7); }
+.foms-tower__cal-cell .foms-tower__cal-amt {
+  /* 폭 44px 폰 칸에서 "5,158만" 이 넘쳤다 → 화면 폭에 맞춰 8~10px */
+  align-self: stretch; text-align: center; padding: 0; font-size: clamp(8px, 2.45vw, 10px); letter-spacing: -0.5px;
+  line-height: 16px; border-radius: 999px; text-overflow: clip;
+  background: rgba(255, 255, 255, .95); color: #1c1c1e;
+  box-shadow: 0 2px 6px rgba(28, 28, 30, .14), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+[data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-amt { background: rgba(28, 28, 30, .85); color: #f2f2f7; }
+.foms-tower__cal-cell .foms-tower__cal-amt.is-tone-yellow,
+[data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-amt.is-tone-yellow { background: #ffd60a; color: #3d2f00; }
+.foms-tower__cal-cell .foms-tower__cal-amt.is-tone-pink,
+[data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-amt.is-tone-pink { background: #ff9fca; color: #4d0526; }
+/* 프리랜서 달력: 망치 줄 = 그날 회사 전체 시공 건수, 연보라 카드 = 내 것(실측 · 시공 · AS · 출고가),
+   맨 아래 나눔 알약 = 남은 시공자 수(6명 이하 노랑 · 2명 이하 빨강) | 남은 자수(40 이하 노랑 · 15 미만 분홍).
+   카드가 최대 네 줄이라 칸을 24px 키운다. */
+.foms-tower__cal.has-load .foms-tower__cal-cell { height: 126px; }
+.foms-tower__cal.has-load .foms-tower__cal-cell.is-today { height: 132px; }
+.foms-tower__cal-mine {
+  display: flex; flex-direction: column; align-self: stretch; flex-shrink: 0; margin-top: auto; padding: 2px 0 3px; border-radius: 9px;
+  background: #e9e9ff; box-shadow: inset 0 0 0 1px rgba(79, 70, 229, .25); text-align: center; white-space: nowrap; overflow: hidden;
+  font-size: clamp(8px, 2.45vw, 10px); font-weight: 700; line-height: 13px; letter-spacing: -0.4px; color: #1c1c1e; font-variant-numeric: tabular-nums;
+}
+.foms-tower__cal-mine b { font-weight: 800; color: #3730a3; }
+[data-theme='dark'] .foms-tower__cal-mine { background: #2b2a55; color: #f2f2f7; box-shadow: inset 0 0 0 1px rgba(165, 160, 255, .35); }
+[data-theme='dark'] .foms-tower__cal-mine b { color: #c7c4ff; }
+.foms-tower__cal-load {
+  display: flex; align-self: stretch; flex-shrink: 0; overflow: hidden; border-radius: 999px; text-align: center; white-space: nowrap;
+  font-size: clamp(8px, 2.45vw, 10px); font-weight: 800; line-height: 16px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px rgba(28, 28, 30, .12);
+}
+.foms-tower__cal-cell .foms-tower__cal-mine + .foms-tower__cal-load { margin-top: 1px; }
+.foms-tower__cal-cell > .foms-tower__cal-counts + .foms-tower__cal-load { margin-top: auto; }
+.foms-tower__cal-load b { flex: 0 0 38%; font-weight: 800; background: #3a3a44; color: #fff; }
+.foms-tower__cal-load b:only-child { flex: 1 1 auto; }
+.foms-tower__cal-load b.is-few { background: #ffd60a; color: #3d2f00; }
+.foms-tower__cal-load b.is-out { background: #d70015; color: #fff; }
+.foms-tower__cal-load i { flex: 1 1 auto; font-style: normal; background: #d5f2ec; color: #0b6b61; }
+.foms-tower__cal-load i.is-low { background: #fde9b8; color: #7a3a06; }
+.foms-tower__cal-load i.is-tight { background: #ffd9dc; color: #a8000f; }
+.foms-tower__cal-cell.is-past .foms-tower__cal-mine { opacity: .6; }
+.foms-tower__cal-load-legend { display: inline-flex; align-items: center; gap: 6px; }
+.foms-tower__cal-load-legend .foms-tower__cal-load { align-self: center; min-width: 20px; font-size: 10px; }
+.foms-tower__cal-load-legend .foms-tower__cal-load:has(i) { width: 52px; }
+.foms-tower__cal-load-legend .foms-tower__cal-mine { align-self: center; margin: 0; padding: 1px 6px; font-size: 10px; }
+
+/* 실측·시공·AS 표지 = 목업 아이콘(줄자·망치·렌치, 두 가지 색). 예전 ▲■● 모양을 대신한다.
+   마크업은 그대로(<i class="foms-tower__mark ...">) — 배경 그림만 바꿔 화면 전송 바이트가 늘지 않는다. */
+.foms-tower__mark { width: 11px; height: 11px; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: contain; clip-path: none; border-radius: 0; }
+.foms-tower__mark--measure { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='5' width='15' height='14' rx='5' fill='%23007aff'/%3E%3Ccircle cx='9.5' cy='12' r='3.2' fill='%23d6e8ff'/%3E%3Crect x='15' y='15' width='7' height='3.5' rx='1' fill='%237db8ff'/%3E%3C/svg%3E"); }
+.foms-tower__mark--construction { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='3' width='15' height='6.5' rx='2.5' fill='%23ff9500'/%3E%3Crect x='10' y='9' width='4.5' height='12.5' rx='2.2' fill='%23ffc98a'/%3E%3C/svg%3E"); }
+.foms-tower__mark--as { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 2.5a5 5 0 0 0-4.6 6.9L3 17.3 6.7 21l7.9-7.9a5 5 0 0 0 6.9-4.6l-3.2 3.2-3.5-.8-.8-3.5z' fill='%2330b0a0'/%3E%3C/svg%3E"); }
+.foms-tower__cal-hero .foms-tower__mark--measure { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='5' width='15' height='14' rx='5' fill='%238ab4ff'/%3E%3Ccircle cx='9.5' cy='12' r='3.2' fill='%23ffffff'/%3E%3Crect x='15' y='15' width='7' height='3.5' rx='1' fill='%23dbe7ff'/%3E%3C/svg%3E"); }
+.foms-tower__cal-hero .foms-tower__mark--construction { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='3' width='15' height='6.5' rx='2.5' fill='%23ffb27a'/%3E%3Crect x='10' y='9' width='4.5' height='12.5' rx='2.2' fill='%23ffe1cc'/%3E%3C/svg%3E"); }
+.foms-tower__cal-hero .foms-tower__mark--as { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 2.5a5 5 0 0 0-4.6 6.9L3 17.3 6.7 21l7.9-7.9a5 5 0 0 0 6.9-4.6l-3.2 3.2-3.5-.8-.8-3.5z' fill='%237fe3d6'/%3E%3C/svg%3E"); }
+.foms-tower__cal-n .foms-tower__mark { width: 10px; height: 10px; }
+.foms-tower__cal-hero .foms-tower__mark { width: 13px; height: 13px; }
+.foms-tower__fsec-title .foms-tower__mark { width: 13px; height: 13px; }
+
+/* 범례 */
+.foms-tower__wx-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.foms-tower__wx-chip {
+  font-style: normal; padding: 0 7px; line-height: 18px; border-radius: 999px; color: var(--foms-text-primary);
+  background: var(--wx-c); box-shadow: 0 2px 5px rgba(28, 28, 30, .1);
+}
+.foms-tower__tone-pill { padding: 0 6px; line-height: 16px; border-radius: 999px; font-weight: 700; }
+.foms-tower__tone-pill.is-yellow { background: #ffd60a; color: #3d2f00; }
+.foms-tower__tone-pill.is-pink { background: #ff9fca; color: #4d0526; }
+
+/* ── 시간 줄 그림 ─────────────────────────────────────────────── */
+.tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tl-m { mask-type: alpha; } /* 구간 끝 마스크 = 투명도 멈춤점(마크업을 짧게) */
+.tl-s-sun { stop-color: var(--wx-sun); } .tl-s-partly { stop-color: var(--wx-partly); } .tl-s-cloud { stop-color: var(--wx-cloud); }
+.tl-s-drizzle { stop-color: var(--wx-drizzle); } .tl-s-rain { stop-color: var(--wx-rain); } .tl-s-heavy { stop-color: var(--wx-heavy); }
+.tl-s-flurry { stop-color: var(--wx-flurry); } .tl-s-snow { stop-color: var(--wx-snow); } .tl-s-none { stop-color: var(--wx-none); }
+/* 해: 햇살 20초에 한 바퀴 + 빛 숨쉬기 */
+.up-spin { transform-box: fill-box; transform-origin: center; animation: tlSpin 20s linear infinite; }
+.tl-breathe { fill: #ffe27a; transform-box: fill-box; transform-origin: center; animation: tlBreathe 2.4s ease-in-out infinite; }
+/* 구름: 원근 3단(먼 층 느리게 · 가운데 · 가까운 층 빠르게) */
+.up-far { animation: tlDrift 9s ease-in-out infinite alternate; }
+.tl-drift2 { animation: tlDrift 4.5s ease-in-out infinite alternate; }
+.up-near { animation: tlNear 4s ease-in-out infinite alternate; }
+/* 비·눈 구간의 물안개 막 숨쉬기, 장대비 번개 */
+.up-veil { animation: tlVeil 5s ease-in-out infinite alternate; }
+.tl-flash { opacity: 0; animation: tlFlash 4.2s linear infinite; }
+/* 비: 강도별 빠르기(tl-r0 이슬비 ~ tl-r3 강한 비) × 바람별 기울기(tl-w0 잔잔 · w1 4m/s+ · w2 9m/s+), 보통 비부터 땅에 튐 */
+.tl-w0 { animation: tlFallW0 2s linear infinite; } .tl-w1 { animation: tlFallW1 2s linear infinite; } .tl-w2 { animation: tlFallW2 2s linear infinite; }
+.tl-r0 { animation-duration: 2.6s; } .tl-r1 { animation-duration: 1.9s; } .tl-r2 { animation-duration: .7s; } .tl-r3 { animation-duration: .45s; }
+.tl-r0.tl-p1, .tl-r1.tl-p1 { animation-delay: -.7s; } .tl-r0.tl-p2, .tl-r1.tl-p2 { animation-delay: -1.4s; }
+.tl-r2.tl-p1, .tl-r3.tl-p1 { animation-delay: -.2s; } .tl-r2.tl-p2, .tl-r3.tl-p2 { animation-delay: -.4s; }
+.up-rainfar { animation: tlRainFar 1.2s linear infinite; }
+.tl-splash { transform-box: fill-box; transform-origin: center; animation: tlSplash .7s ease-out infinite; }
+.tl-splash.tl-p1 { animation-delay: -.35s; }
+/* 눈: 묶음은 돌리지 않는다 — SVG 묶음의 회전 중심이 그림 왼쪽 위라 눈이 띠 밖으로 휘둘려 안 보였다 */
+.up-sn { animation: tlSn 4.4s ease-in-out infinite; } .up-sn.tl-p1 { animation-delay: -1.5s; } .up-sn.tl-p2 { animation-delay: -2.9s; }
+.up-blow { animation: tlBlow 2.4s linear infinite; } .up-blow.tl-p1 { animation-delay: -.8s; } .up-blow.tl-p2 { animation-delay: -1.6s; }
+.up-specks { animation: tlSpecks 5.5s linear infinite; }
+/* 오늘 지금 시각 점 */
+.up-pulse { transform-box: fill-box; transform-origin: center; animation: tlPulse 2s ease-out infinite; }
+/* 지난 날 흐리게 — 화면 바탕 색 막을 반쯤 덮는다(일부만 지난 주는 오늘 0시 직전에 걷히는 그라데이션) */
+.tl-past { fill: var(--foms-surface-base); opacity: .5; }
+.tl-pv { stop-color: var(--foms-surface-base); }
+.tl-svg.is-still * { animation: none !important; } /* noqa: FOMS1 — 그림마다 정한 움직임을 모두 멈춘다 */
+/* 다크: 그림만 낮춘다(하늘 바탕 rect 는 그대로) — 흰 구름이 흰 날짜 글자를 삼키지 않게 */
+[data-theme='dark'] .tl-svg > g { opacity: .55; }
+@keyframes tlSpin { to { transform: rotate(360deg); } }
+@keyframes tlBreathe { 0%, 100% { transform: scale(1); opacity: .3; } 50% { transform: scale(1.45); opacity: .9; } }
+@keyframes tlDrift { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
+@keyframes tlNear { from { transform: translateX(26px); } to { transform: translateX(-30px); } }
+@keyframes tlVeil { from { opacity: .45; } to { opacity: 1; } }
+@keyframes tlFlash { 0%, 68% { opacity: 0; } 70% { opacity: .85; } 72% { opacity: 0; } 75% { opacity: .6; } 78%, 100% { opacity: 0; } }
+@keyframes tlFallW0 { 0% { transform: translate(3px, -48px); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(-3px, 52px); opacity: 0; } }
+@keyframes tlFallW1 { 0% { transform: translate(14px, -48px); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(-10px, 52px); opacity: 0; } }
+@keyframes tlFallW2 { 0% { transform: translate(26px, -48px); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(-22px, 52px); opacity: 0; } }
+@keyframes tlRainFar { from { transform: translate(6px, -36px); } to { transform: translate(-8px, 40px); } }
+@keyframes tlSplash { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes tlSn { 0% { transform: translate(0, -46px); opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(8px, 2px); } 92% { opacity: 1; } 100% { transform: translate(-4px, 48px); opacity: 0; } }
+@keyframes tlBlow { 0% { transform: translate(30px, -46px); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translate(-30px, 48px); opacity: 0; } }
+@keyframes tlSpecks { from { transform: translate(-6px, -30px); } to { transform: translate(6px, 36px); } }
+@keyframes tlPulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tl-svg * { animation: none !important; } .tl-flash { opacity: 0; } } /* noqa: FOMS1 — 움직임을 줄이라고 해 둔 기기에서는 모두 멈춘다 */

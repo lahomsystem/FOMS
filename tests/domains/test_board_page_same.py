@@ -15,6 +15,7 @@ from sqlalchemy import event
 
 from db import db_session, engine
 from foms.platform import area_switch
+from foms.services import context_processors
 from foms.services.common import dashboard_cache, menu_choice
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_actions.lifecycle import propose
@@ -42,14 +43,16 @@ URL = "/erp/dashboard"
 CHANGING_HEADERS = {"Content-Length", "ETag", "X-FOMS-REQ-DIAG", "X-Request-ID", "Set-Cookie", "Date"}
 #: 걸린 시간이 든 머리글. 숫자만 가리고 이름과 차례는 견준다.
 TIMED_HEADERS = {"Server-Timing", "X-FOMS-EPT-B7-RENDER-MS", "X-FOMS-EPT-B7-PHASES"}
+#: 견줄 값이 아닌 것. 날씨 띠를 그리는 함수는 옛 코드에서는 전역으로, 새 코드에서는 값으로 템플릿에 준다.
+NOT_VALUES = {"session", "wx_timeline_band", "wx_timeline_defs"}
 #: 옛 화면이 따로따로 싣던 파일. 새 화면은 아래 두 묶음으로 싣는다.
 OLD_FILES = re.compile(
     r'<(?:link|script)[^>]*/static/(?:css/components/foms-(?:v2-cs-hero|call-log|draft-resume)'
-    r"|css/contexts/orders/dashboard-(?:grid|gateway-notifications)|js/foms/mobile-(?:queue-scroll|queue-focus|tower|tower-colors))"
+    r"|css/contexts/orders/dashboard-(?:grid|gateway-notifications|control-tower|tower-weather)|js/foms/mobile-(?:queue-scroll|queue-focus|tower|tower-colors))"
     r"\.(?:css|js)[^>]*>(?:</script>)?"
 )
-NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board\.css|board-phone\.js)[^>]*>(?:</script>)?")
-OLD_TEMPLATES = {new: old for old, new in board_paths._FILES.values() if new.endswith(".html")}
+NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board\.css|board-phone\.(?:css|js))[^>]*>(?:</script>)?")
+OLD_TEMPLATES = {new: old for name, (old, new) in board_paths._FILES.items() if name.endswith("_TEMPLATE")}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide"}
@@ -145,6 +148,8 @@ def ask(app, client, monkeypatch):
         monkeypatch.setattr(limiter, "enabled", False)
     # 차림표 기본값은 30초만 기억한다. 견주는 도중에 그 시간이 끝나면 한쪽만 다시 읽는다.
     monkeypatch.setattr(menu_choice, "_TTL_SEC", 86_400.0)
+    # 관리자 머리글의 직원 목록은 60초만 기억한다. 같은 까닭으로 붙잡아 둔다.
+    monkeypatch.setattr(context_processors, "_ADMIN_SWITCH_USERS_TTL_SEC", 86_400.0)
     menu_choice.clear_cache()
 
     def note(_conn: Any, _cursor: Any, statement: str, parameters: Any, *_rest: Any) -> None:
@@ -156,7 +161,7 @@ def ask(app, client, monkeypatch):
 
     def draw(_app: Any, template: Any, context: dict[str, Any], **_rest: Any) -> None:
         drawn = OLD_TEMPLATES.get(template.name, template.name)
-        given.extend((f"{drawn}: {name}", _plain(value)) for name, value in sorted(context.items()) if name != "session")
+        given.extend((f"{drawn}: {name}", _plain(value)) for name, value in sorted(context.items()) if name not in NOT_VALUES)
 
     def once(url: str, areas: str, headers: dict[str, str], signed_in: dict[str, Any], redis: FakeRedis) -> Answer:
         monkeypatch.setenv(area_switch.LOCAL_ENV, areas)
@@ -257,7 +262,18 @@ def test_new_page_loads_the_new_files(client, world, phone_shell, monkeypatch) -
         pages[areas] = client.get(URL).get_data(as_text=True)
     assert OLD_FILES.search(pages[""]) and not NEW_FILES.search(pages[""])
     assert not OLD_FILES.search(pages["board"])
-    assert "/static/dist/board.css" in pages["board"] and "/static/dist/board-phone.js" in pages["board"]
+    assert all(f"/static/dist/{name}" in pages["board"] for name in ("board.css", "board-phone.css", "board-phone.js"))
+
+
+def test_new_calendar_draws_with_the_new_band(app, client, world, phone_shell, monkeypatch) -> None:
+    """옛 코드가 전역으로 둔 날씨 띠 함수가 없어져도 새 홈과 새 달력이 그려지는지."""
+    _log_in(client, world, "ADMIN", None)
+    _hold(client, PHONE)
+    monkeypatch.setenv(area_switch.LOCAL_ENV, "board")
+    for name in ("wx_timeline_band", "wx_timeline_defs"):
+        monkeypatch.delitem(app.jinja_env.globals, name)
+    assert 'class="tl-svg' in client.get(URL).get_data(as_text=True)
+    assert 'class="tl-svg' in client.get(f"{URL}/field-calendar").get_json()["data"]["html"]
 
 
 def _stop() -> None:

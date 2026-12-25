@@ -96,7 +96,7 @@ def test_weather_band_colors_reach_partner_calendar_outside_tower():
     assert ":root, .foms-tower {\n  --wx-sun:" in css.replace("\r\n", "\n")
     assert "[data-theme='dark'], [data-theme='dark'] .foms-tower {" in css
     with open("templates/partials/shared/css_bundles/foms-mobile-surfaces.html", encoding="utf-8") as fh:
-        assert asset_url_call(board_paths.PHONE_WEATHER_CSS) in fh.read()
+        assert asset_url_call(board_paths.PHONE_WEATHER_LINK) in fh.read()
     for path in ("templates/partner/layout.html", "templates/partials/shared/layout_head.html"):
         with open(path, encoding="utf-8") as fh:
             assert "{% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}" in fh.read(), path

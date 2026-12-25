@@ -35,6 +35,7 @@ from foms.areas.board.service.page import (
     stage_counts,
 )
 from foms.areas.board.service.risk import build_risk_frame, risk_row_cta_meta
+from foms.areas.board.service.weather_band import timeline_defs, wx_timeline_band
 from foms.core.auth import current_user, login_required
 from foms.core.db import get_db
 from foms.core.settings import env_text
@@ -282,6 +283,8 @@ def _home_values(
         "draft_resume_count": drafts,
         "tower_mine_active": filters.tower_mine,
         "calendar_colors_editable": _can_edit_calendar_colors(viewer.user),
+        "wx_timeline_band": wx_timeline_band,
+        "wx_timeline_defs": timeline_defs,
         "mobile_shell_show_mytasks": screen.is_home,
         "mobile_shell_mytasks_active": filters.tower_mine,
         "mobile_shell_mytasks_href": url_for("erp_dashboard.erp_dashboard", **other_side),

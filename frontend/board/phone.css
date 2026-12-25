@@ -1,0 +1,3 @@
+/* 휴대폰 홈의 스타일. 협력사 달력도 쓰니 휴대폰 틀이 어느 화면에서나 싣는다. */
+@import './phone-css/home.css';
+@import './phone-css/weather.css';

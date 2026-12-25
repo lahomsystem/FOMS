@@ -18,6 +18,7 @@ from sqlalchemy import event
 
 from db import db_session, engine
 from foms.platform import area_switch
+from foms.services import context_processors
 from foms.services.common import dashboard_cache, menu_choice
 from foms.services.common.fragment_revalidation import SHADOW_KEY_PREFIX
 from foms.services.sales_commission.settings import load_settings, save_freelancer
@@ -143,6 +144,8 @@ def ask(app, client, monkeypatch):
         monkeypatch.setattr(limiter, "enabled", False)
     # 차림표 기본값은 30초만 기억한다. 견주는 도중에 그 시간이 끝나면 한쪽만 다시 읽으므로, 시험하는 동안은 계속 기억하게 한다.
     monkeypatch.setattr(menu_choice, "_TTL_SEC", 86_400.0)
+    # 관리자 머리글의 직원 목록은 60초만 기억한다. 같은 까닭으로 붙잡아 둔다.
+    monkeypatch.setattr(context_processors, "_ADMIN_SWITCH_USERS_TTL_SEC", 86_400.0)
     menu_choice.clear_cache()
 
     def note(_conn: Any, _cursor: Any, statement: str, parameters: Any, *_rest: Any) -> None:

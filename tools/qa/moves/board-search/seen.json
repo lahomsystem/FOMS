@@ -270,7 +270,7 @@
     "foms/web/orders/dashboard.py:erp_dashboard_calendar_colors_get → foms/areas/board/routes/calendar_colors.py:erp_dashboard_calendar_colors_get": {"old": "748d4aa074cc7d8d", "new": "b785b6c037fd368a", "verdict": "부르는 것이 다름", "calls": {"load_calendar_colors → foms/areas/board/service/calendar_colors.py:load_colors": "foms/services/orders/calendar_amount_colors.py:load_colors → foms/areas/board/service/calendar_colors.py:load_colors", "calendar_colors_version → foms/areas/board/service/calendar_colors.py:colors_version": "foms/services/orders/calendar_amount_colors.py:colors_version → foms/areas/board/service/calendar_colors.py:colors_version"}, "dropped": "@erp_dashboard_bp.route('/dashboard/calendar-colors', methods=['GET'])"},
     "foms/web/orders/dashboard.py:erp_dashboard_calendar_colors_save → foms/areas/board/routes/calendar_colors.py:erp_dashboard_calendar_colors_save": {"old": "657d9886317f42ba", "new": "a3554302b175d567", "verdict": "부르는 것이 다름", "calls": {"save_calendar_colors → foms/areas/board/service/calendar_colors.py:save_colors": "foms/services/orders/calendar_amount_colors.py:save_colors → foms/areas/board/service/calendar_colors.py:save_colors", "log_access → foms/services/security_log_writer.py:record_security_log": "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log", "role_required → foms/core/access.py:role_required": "foms/web/auth/routes.py:role_required → foms/core/access.py:role_required"}, "dropped": "@erp_dashboard_bp.route('/dashboard/calendar-colors', methods=['POST'])"},
     "foms/web/orders/dashboard.py:erp_dashboard_construction_day_counts → foms/areas/board/routes/phone_home.py:erp_dashboard_construction_day_counts": {"old": "fe0b6d5ac8809b93", "new": "e5cd323bd5299c50", "verdict": "부르는 것이 다름", "calls": {"construction_day_counts → foms/areas/board/service/tower_calendar.py:construction_day_counts": "foms/services/orders/dashboard_control_tower.py:construction_day_counts → foms/areas/board/service/tower_calendar.py:construction_day_counts"}, "dropped": "@erp_dashboard_bp.route('/dashboard/construction-day-counts')"},
-    "foms/web/orders/dashboard.py:erp_dashboard_field_calendar → foms/areas/board/routes/phone_home.py:erp_dashboard_field_calendar": {"old": "953cfcc17c3ca2e8", "new": "b2fdfe0f23f65827", "verdict": "다름", "dropped": "@erp_dashboard_bp.route('/dashboard/field-calendar')"},
+    "foms/web/orders/dashboard.py:erp_dashboard_field_calendar → foms/areas/board/routes/phone_home.py:erp_dashboard_field_calendar": {"old": "953cfcc17c3ca2e8", "new": "4e07f30e41afe565", "verdict": "다름", "dropped": "@erp_dashboard_bp.route('/dashboard/field-calendar')"},
     "foms/web/orders/dashboard.py:erp_dashboard_field_ops → foms/areas/board/routes/phone_home.py:erp_dashboard_field_ops": {"old": "e0b48de118d47159", "new": "6786f8ff6eb98dd1", "verdict": "다름", "dropped": "@erp_dashboard_bp.route('/dashboard/field-ops')"},
     "foms/web/orders/dashboard.py:erp_dashboard_tablet_sheet → foms/areas/board/routes/sheet.py:erp_dashboard_tablet_sheet": {"old": "bb1da3f80a1f0806", "new": "25f1420b4f0889c7", "verdict": "다름", "dropped": "@erp_dashboard_bp.route('/dashboard/tablet-sheet/<int:order_id>')"},
     "foms/web/orders/dashboard.py:erp_dashboard_trailing_slash → foms/areas/board/routes/page.py:erp_dashboard_trailing_slash": {"old": "62c4c3a7355c3a7f", "new": "82bf7bb9273830e9", "verdict": "표대로만 다름", "dropped": "@erp_dashboard_bp.route('/dashboard/')"}
@@ -283,8 +283,8 @@
     "foms/areas/board/queries/tower.py": "47d7c593d71abc52",
     "foms/areas/board/routes/calendar_colors.py": "d7c7194cb7a07ccf",
     "foms/areas/board/routes/history_link.py": "9d1d56103f63e22c",
-    "foms/areas/board/routes/page.py": "e822991f5fe4b19a",
-    "foms/areas/board/routes/phone_home.py": "62821c46a86f43b6",
+    "foms/areas/board/routes/page.py": "0af270d45b2c0e2a",
+    "foms/areas/board/routes/phone_home.py": "b88c573d18babb5e",
     "foms/areas/board/routes/sheet.py": "b49a361c6575a7a6",
     "foms/areas/board/schemas/calendar_colors.py": "a75e7481bea30cbc",
     "foms/areas/board/schemas/filters.py": "1942df02a4795868",
@@ -300,6 +300,7 @@
     "foms/areas/board/service/summary.py": "abd4ea15bc79ce3d",
     "foms/areas/board/service/tower_calendar.py": "8a7ca3d5c1a5fe44",
     "foms/areas/board/service/tower_rules.py": "7c161d35fb1490c6",
+    "foms/areas/board/service/weather_band.py": "d83c054d24bae0e9",
     "foms/core/access.py": "d4e1b42c7401e183",
     "foms/core/auth.py": "0ee58009a8e3ea4e",
     "foms/core/company.py": "32fad8ab66298032",
@@ -368,6 +369,12 @@
    "reads": {},
    "rest": {},
    "text": "cc02b6fd8231d3b9"
+  },
+  "R4-b4-css": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "c550de6570b23d95"
   },
   "R4-b4-queue-script": {
    "pairs": {

@@ -93,7 +93,8 @@ def _render(app, weather):
     from models import Order
     cal = ct._month_calendar(db_session.query(Order), TODAY, TODAY.replace(day=1), None, weather)
     with app.test_request_context("/erp/dashboard"):
-        return cal, render_template(board_paths.PHONE_CALENDAR_TEMPLATE, cal=cal, calendar_colors_editable=False)
+        return cal, render_template(board_paths.PHONE_CALENDAR_TEMPLATE, cal=cal, calendar_colors_editable=False,
+                                    wx_timeline_band=tl.wx_timeline_band, wx_timeline_defs=tl.timeline_defs)
 
 
 def test_calendar_renders_timeline_only_with_month_legend(app, monkeypatch):

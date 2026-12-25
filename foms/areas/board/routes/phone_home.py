@@ -15,6 +15,7 @@ from foms.areas.board.service.tower_calendar import (
     build_month_calendar,
     construction_day_counts,
 )
+from foms.areas.board.service.weather_band import timeline_defs, wx_timeline_band
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.common.dashboard_cache import (
@@ -110,6 +111,8 @@ def erp_dashboard_field_calendar():
         'board/phone/calendar.html',
         cal=calendar,
         calendar_colors_editable=_can_edit_calendar_colors(current_user),
+        wx_timeline_band=wx_timeline_band,
+        wx_timeline_defs=timeline_defs,
     )
     return {'success': True, 'data': {'html': html, 'month': calendar['month']}}
 
