@@ -20,6 +20,7 @@
 - 장면 둘 더함(번호가 글자 · 파일 없는 전달), 109 passed, postgres 두 갈래 6 passed. 남은 것: 틀린 사본 나머지 · 놓친 자리 다시 보기 · 보고
 - 틀린 사본 840곳 모두 돌림. 놓친 자리 메우는 중. 다시 돌리기: python /tmp/r19-d1-again.py <놓침 목록> '<시험>' <결과> 1/1
 - 놓친 자리 메움(장면 셋 · 보는 사람 없음 · 안내 글 · items.0 꼴). 놓친 것만 다시 돌리는 중(/tmp/r19-d1-a-*.txt)
+- 조각 화면 머리글 · 고객 요청 꼴 고침, 115 passed. 마지막 되짚기 도는 중
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -28,6 +29,15 @@
 - 옛 시험이 바꿔 끼우는 자리는 새 자리표 `tests/support/drawing_detail_paths.py`(본보기 `drawing_confirm_paths.py`)로 돌려 두 갈래(그냥 / `FOMS_NEW_AREAS=drawing_detail FOMS_NEW_AREAS_PARTIAL=1`)가 모두 통과하게 한다. 주문을 쓰는 자리를 옮기면 `docs/harness/foms_order_mutation_writer_allowlist.json` 의 path 를 맞춘다(`test_rev_99.py` 의 기준값은 늘리지 않는다).
 - 견주는 시험 `tests/areas/drawing_detail/`: 템플릿에 넘긴 문맥 전체 · 답 · 저장한 것 · 기록 · SQL 수. 장면: 단계마다 · 사람마다 · `drawing_key · tab · event_id · target_no · fix` · 도면 없음 · 한 장 빠짐 · AS · 고치기 요청 · 공장 둘 · 고객 확인 · 확정 · 취소 제품 · 지운 주문 · 깨진 문서, 도면 한 장 주소 넷(올리기 · 완료 · 읽기 · 지우기)의 성공과 실패.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-d1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
+
+## 일꾼 메모 d2c
+
+# d2c 메모
+- 사본 만듦, node_modules 링크. 넷 다 옛것은 문서에 한 번(표시 있음), handoff 만 표시 없이 화면마다 다시 돔 → handoff 는 screens, 나머지 shared
+- 다음: cards/{transfer-fix,transfer-fix-form,fix,handoff,cancel-warn-mobile}.ts 쓰기
+- 새 파일 다 씀(cards/{transfer-fix,-form,fix,handoff,cancel-warn-mobile}+main, entries.json). 다음: 시험 4벌
+- tests/frontend/drawing_detail/transfer-screen.ts(도우미) 씀. 다음 transfer-fix.test, handoff.test, cancel-warn.test, drawing-fix.test
+- 시험 4벌 다 씀. 다음 돌려 고치기 → 표 R19-d2c(.by_hand) → 틀린 사본 → build
 
 ## 작업 d2c — 작업실 상세의 전달 고치기 · 전달 창 · 휴대폰 취소 알림 · 도면 고치기 단추 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
@@ -64,6 +74,10 @@
 
 - [시작] 사본 만들고 옛 스크립트를 읽었다. 옛것은 __FOMS_DRAWING_GALLERY_BOUND 로 문서에 한 번만 묶이므로 shared 로 만든다.
 - 새 파일 여섯(list/tablet-gallery-{screen,size,pick,press,send,main}.ts) 썼다. entries·표·시험 남음.
+- 시험 page·press·size·pick 썼다(고치는 중). send·swap 시험, 표, by_hand, 빌드, 틀린 사본 남음.
+- 시험 다섯 파일, 표 R19-r3c.json 나눔. by_hand·빌드·브라우저 확인·틀린 사본 남음.
+- by_hand·빌드 됨(moved_same 확인). 브라우저 확인·틀린 사본 남음.
+- 진짜 크로미움 손가락 누르기로 옛것·새것 같음 확인. 틀린 사본 147곳 도는 중(scratchpad/r3c-wrong-*.txt).
 
 ## 작업 r3c — 작업실 태블릿 갤러리 스크립트 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).

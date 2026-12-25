@@ -43,7 +43,7 @@ async function runNew(): Promise<void> {
 const CARD = /<a class="foms-drawing-gallery-card\{%[\s\S]*?<\/a>/;
 const withoutFiles = (html: string): string => html.replace(/<link[^>]*>|<script[\s\S]*?<\/script>/g, '');
 
-function galleryHtml(ids: readonly number[]): string {
+export function galleryHtml(ids: readonly number[]): string {
   const piece = CARD.exec(galleryBody)![0];
   const cards = ids.map((id) => plainHtml(piece.replace(/\{\{ r\.id \}\}/g, String(id))).replace(/href="[^"]*"/, `href="/erp/drawing-workbench/${id}"`));
   return plainHtml(withoutFiles(galleryBody).replace(CARD, '@카드@')).replace('@카드@', () => cards.join(''));
@@ -84,7 +84,7 @@ export function markStyled(isStyled: boolean): void {
 
 export function holdTablet({ isTablet = true, styled = true, tells = 'addEventListener' }: TabletOptions = {}): Tablet {
   const listeners: (() => void)[] = [];
-  const query = { matches: isTablet, [tells]: (...told: unknown[]) => { listeners.push(told.at(-1) as () => void); } };
+  const query = { matches: isTablet, [tells]: (...told: unknown[]) => { listeners.push(told.pop() as () => void); } };
   vi.stubGlobal('matchMedia', (text: string) => (text === TABLET ? query : { matches: false }));
   markStyled(styled);
   return {
@@ -100,6 +100,9 @@ export interface GalleryOptions extends Options {
   /** 이 기기에 기억해 둔 크기. */
   size?: string;
 }
+
+/** 목록 없이 카드 모음과 그 스크립트만 싣는다. */
+export const GALLERY_ONLY: GalleryOptions = { page: galleryHtml, runs: [runOldGallery, runNewGallery] };
 
 /** 옛 스크립트와 새 엔트리에 같은 일을 시켜 견준다. */
 export function sameGallery(scenario: (tab: Tab, tablet: Tablet) => unknown, options: GalleryOptions = {}): ReturnType<typeof same> {

@@ -2,9 +2,15 @@
   "shared": {
     "drawing-detail-as": "cards/as-main.ts",
     "drawing-detail-as-files": "cards/as-files-main.ts",
+    "drawing-detail-cancel-warn-mobile": "cards/cancel-warn-mobile-main.ts",
     "drawing-detail-final-pen": "cards/final-pen-main.ts",
+    "drawing-detail-fix": "cards/fix-main.ts",
     "drawing-detail-item-link": "cards/item-link-main.ts",
     "drawing-detail-order-change": "cards/order-change-banner-main.ts",
-    "drawing-detail-stray-files": "cards/stray-files-main.ts"
+    "drawing-detail-stray-files": "cards/stray-files-main.ts",
+    "drawing-detail-transfer-fix": "cards/transfer-fix-main.ts"
+  },
+  "screens": {
+    "drawing-detail-handoff": "cards/handoff-main.ts"
   }
 }

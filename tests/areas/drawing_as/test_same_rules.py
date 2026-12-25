@@ -129,7 +129,7 @@ def test_notices_are_the_same(app, caplog, kind, actor):
     drawer, other = people["drawer"].id, people["other"].id
     who = people.get(actor)
     caplog.set_level("INFO")
-    combos = itertools.product([[], [drawer], [other, drawer, other, "글", -1]], [None, drawer, other], TARGETS.values())
+    combos = itertools.product([[], [drawer], [other, drawer, other, "글", 0, -1]], [None, drawer, other], TARGETS.values())
     for assigned, opener, target in combos:
         order = Order(received_date="2026-12-01", customer_name="CLAUDE-TEST-손님", phone="", address="", product="",
                       status="COMPLETED", structured_data={"assignments": {"drawing_assignee_user_ids": assigned}})

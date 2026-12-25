@@ -1,6 +1,6 @@
 /** 카드를 길게 눌러 고르기를 켜는 일. 옛 스크립트와 새 엔트리를 똑같이 눌러 견준다. */
 import { expect, it, vi } from 'vitest';
-import { BAR_CLEAR, cardOf, longPress, markStyled, picked, pointer, sameGallery, tap, touch } from './tablet-gallery-page';
+import { BAR_CLEAR, cardOf, GALLERY_ONLY, longPress, markStyled, picked, pointer, sameGallery, tap, touch } from './tablet-gallery-page';
 
 const HOME = '/erp/drawing-workbench';
 const NOTHING = { cards: [], boxes: [], bar: null };
@@ -53,7 +53,7 @@ it('짧게 누르거나, 고르기를 끈 뒤 누르면 여느 때처럼 링크�
   expect(log).toEqual([`링크 ${HOME}/1`, `링크 ${HOME}/2`]);
 });
 
-it.each([['clientX', 111], ['clientX', 89], ['clientY', 111], ['clientY', 89]])('%s 가 %i 로 열 칸 넘게 움직이면 길게 누르기를 그만둔다', async (axis, to) => {
+it.each([['clientX', 111], ['clientX', 89], ['clientY', 111], ['clientY', 89]])('손가락이 10픽셀 넘게 움직이면 길게 누르기를 그만둔다(%s %i)', async (axis, to) => {
   await sameGallery(() => {
     pointer('down', cardOf(1));
     pointer('move', cardOf(1), { [axis]: to });
@@ -62,7 +62,7 @@ it.each([['clientX', 111], ['clientX', 89], ['clientY', 111], ['clientY', 89]])(
   });
 });
 
-it('열 칸까지는 움직여도 길게 누른 것으로 친다', async () => {
+it('10픽셀까지는 움직여도 길게 누른 것으로 친다', async () => {
   await sameGallery(() => {
     pointer('move', cardOf(1));
     pointer('down', cardOf(1));
@@ -133,16 +133,24 @@ it('길게 누른 뒤 누름이 따라오지 않았으면 다음 누름을 버�
   });
 });
 
-it('카드 바깥이나 다음 쪽 카드, 문서 자체에서 난 일은 건드리지 않는다', async () => {
+it('카드 바깥이나 다음 쪽 카드를 누르는 일은 건드리지 않는다', async () => {
   const more = '.foms-drawing-gallery-card--more';
   const { log } = await sameGallery(() => {
     longPress(cardOf(1));
     longPress(more);
     longPress('.foms-drawing-workshop__title');
-    ['pointerdown', 'click', 'change', 'contextmenu'].forEach((name) => { document.dispatchEvent(new Event(name)); });
     expect(picked()).toEqual(ONE);
   });
   expect(log).toEqual([expect.stringMatching(/^링크 \?/)]);
+});
+
+it('문서 자체에서 난 일에도 오류가 나지 않는다', async () => {
+  const { log } = await sameGallery(() => {
+    longPress(cardOf(1));
+    ['pointerdown', 'click', 'change', 'contextmenu'].forEach((name) => { document.dispatchEvent(new Event(name)); });
+    expect(picked()).toEqual({ ...ONE, boxes: [] });
+  }, GALLERY_ONLY);
+  expect(log).toEqual([]);
 });
 
 function menu(selector: string): boolean {

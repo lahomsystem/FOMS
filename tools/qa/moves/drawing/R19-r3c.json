@@ -1,0 +1,74 @@
+{
+ "moves": {
+  "frontend/drawing_workbench/list/tablet-gallery-main.ts": {
+   "about": "태블릿 작업실의 카드 모음을 켠다.",
+   "from": [
+    "static/js/foms/tablet-drawing-gallery.js:init",
+    "static/js/foms/tablet-drawing-gallery.js:onMqChange",
+    "static/js/foms/tablet-drawing-gallery.js:submitFilterForm"
+   ]
+  },
+  "frontend/drawing_workbench/list/tablet-gallery-pick.ts": {
+   "about": "카드를 여러 장 고르고 일괄 배정 창에 넘긴다.",
+   "from": [
+    "static/js/foms/tablet-drawing-gallery.js:CARD_SELECTOR",
+    "static/js/foms/tablet-drawing-gallery.js:CHECK_SELECTOR",
+    "static/js/foms/tablet-drawing-gallery.js:selectMode",
+    "static/js/foms/tablet-drawing-gallery.js:selectedIds",
+    "static/js/foms/tablet-drawing-gallery.js:bar",
+    "static/js/foms/tablet-drawing-gallery.js:barCount",
+    "static/js/foms/tablet-drawing-gallery.js:ensureBar",
+    "static/js/foms/tablet-drawing-gallery.js:updateBar",
+    "static/js/foms/tablet-drawing-gallery.js:findCheckbox",
+    "static/js/foms/tablet-drawing-gallery.js:syncCheckbox",
+    "static/js/foms/tablet-drawing-gallery.js:setCardSelected",
+    "static/js/foms/tablet-drawing-gallery.js:toggleCard",
+    "static/js/foms/tablet-drawing-gallery.js:syncAllCheckboxesToSelection",
+    "static/js/foms/tablet-drawing-gallery.js:enterSelectMode",
+    "static/js/foms/tablet-drawing-gallery.js:exitSelectMode",
+    "static/js/foms/tablet-drawing-gallery.js:onBarAssign"
+   ]
+  },
+  "frontend/drawing_workbench/list/tablet-gallery-press.ts": {
+   "about": "카드를 길게 누르면 고르기를 켠다.",
+   "from": [
+    "static/js/foms/tablet-drawing-gallery.js:LONG_PRESS_MS",
+    "static/js/foms/tablet-drawing-gallery.js:MOVE_CANCEL_PX",
+    "static/js/foms/tablet-drawing-gallery.js:pressTimer",
+    "static/js/foms/tablet-drawing-gallery.js:pressCard",
+    "static/js/foms/tablet-drawing-gallery.js:pressX",
+    "static/js/foms/tablet-drawing-gallery.js:pressY",
+    "static/js/foms/tablet-drawing-gallery.js:consumeNextClick",
+    "static/js/foms/tablet-drawing-gallery.js:clearPress"
+   ]
+  },
+  "frontend/drawing_workbench/list/tablet-gallery-screen.ts": {
+   "about": "가로로 든 태블릿인지 가린다.",
+   "from": [
+    "static/js/foms/tablet-drawing-gallery.js:MQ",
+    "static/js/foms/tablet-drawing-gallery.js:_uiReady",
+    "static/js/foms/tablet-drawing-gallery.js:tabletUiReady",
+    "static/js/foms/tablet-drawing-gallery.js:cohortActive",
+    "static/js/foms/tablet-drawing-gallery.js:gallery"
+   ]
+  },
+  "frontend/drawing_workbench/list/tablet-gallery-send.ts": {
+   "about": "관리 시트에서 저장해 둔 시트를 보낸다.",
+   "from": [
+    "static/js/foms/tablet-drawing-gallery.js:transferFix",
+    "static/js/foms/tablet-drawing-gallery.js:transferPending"
+   ]
+  },
+  "frontend/drawing_workbench/list/tablet-gallery-size.ts": {
+   "about": "카드 크기를 바꾸고 기억한다.",
+   "from": [
+    "static/js/foms/tablet-drawing-gallery.js:SIZE_KEY",
+    "static/js/foms/tablet-drawing-gallery.js:SIZES",
+    "static/js/foms/tablet-drawing-gallery.js:readSize",
+    "static/js/foms/tablet-drawing-gallery.js:writeSize",
+    "static/js/foms/tablet-drawing-gallery.js:applySize",
+    "static/js/foms/tablet-drawing-gallery.js:syncSize"
+   ]
+  }
+ }
+}

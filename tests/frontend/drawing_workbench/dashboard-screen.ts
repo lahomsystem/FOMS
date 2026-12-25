@@ -111,7 +111,7 @@ function watchWindow(log: string[]): void {
   });
   window.alert = (text?: unknown) => { log.push(`알림 ${String(text)}`); };
   window.addEventListener('click', (event) => {
-    const link = (event.target as Element).closest('a');
+    const link = event.target instanceof Element && event.target.closest('a');
     if (!link) return;
     if (!event.defaultPrevented) log.push(`링크 ${link.getAttribute('href')}`);
     event.preventDefault();

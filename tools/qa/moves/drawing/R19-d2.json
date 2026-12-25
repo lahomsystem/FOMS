@@ -1,18 +1,5 @@
 {
  "moves": {
-  "frontend/drawing_detail/cards/fix.ts": {
-   "about": "도면 작업판 상세의 카드 — workbench-drawing-fix.",
-   "from": [
-    "static/js/drawing/workbench-drawing-fix.js:FAIL",
-    "static/js/drawing/workbench-drawing-fix.js:WORDS",
-    "static/js/drawing/workbench-drawing-fix.js:busy",
-    "static/js/drawing/workbench-drawing-fix.js:node",
-    "static/js/drawing/workbench-drawing-fix.js:ask",
-    "static/js/drawing/workbench-drawing-fix.js:post",
-    "static/js/drawing/workbench-drawing-fix.js:showError",
-    "static/js/drawing/workbench-drawing-fix.js:onClick"
-   ]
-  },
   "frontend/drawing_detail/cards/factory-request.ts": {
    "about": "도면 작업판 상세의 카드 — workbench-factory-request.",
    "from": [
@@ -56,61 +43,6 @@
     "static/js/drawing/workbench-sheet-factory.js:syncVersion",
     "static/js/drawing/workbench-sheet-factory.js:send",
     "static/js/drawing/workbench-sheet-factory.js:onClick"
-   ]
-  },
-  "frontend/drawing_detail/cards/transfer-fix.ts": {
-   "about": "도면 작업판 상세의 카드 — workbench-transfer-fix.",
-   "from": [
-    "static/js/drawing/workbench-transfer-fix.js:pickOrder",
-    "static/js/drawing/workbench-transfer-fix.js:timer",
-    "static/js/drawing/workbench-transfer-fix.js:sheetTaken",
-    "static/js/drawing/workbench-transfer-fix.js:modal",
-    "static/js/drawing/workbench-transfer-fix.js:changedEl",
-    "static/js/drawing/workbench-transfer-fix.js:active",
-    "static/js/drawing/workbench-transfer-fix.js:cfg",
-    "static/js/drawing/workbench-transfer-fix.js:chosenFiles",
-    "static/js/drawing/workbench-transfer-fix.js:checkedValues",
-    "static/js/drawing/workbench-transfer-fix.js:picks",
-    "static/js/drawing/workbench-transfer-fix.js:pickBox",
-    "static/js/drawing/workbench-transfer-fix.js:releaseSheet",
-    "static/js/drawing/workbench-transfer-fix.js:pickWrap",
-    "static/js/drawing/workbench-transfer-fix.js:renderPicks",
-    "static/js/drawing/workbench-transfer-fix.js:sendPlan",
-    "static/js/drawing/workbench-transfer-fix.js:syncTargets",
-    "static/js/drawing/workbench-transfer-fix.js:refresh",
-    "static/js/drawing/workbench-transfer-fix.js:noteError",
-    "static/js/drawing/workbench-transfer-fix.js:check",
-    "static/js/drawing/workbench-transfer-fix.js:confirmSend",
-    "static/js/drawing/workbench-transfer-fix.js:picked",
-    "static/js/drawing/workbench-transfer-fix.js:attachPicks",
-    "static/js/drawing/workbench-transfer-fix.js:send"
-   ]
-  },
-  "frontend/drawing_detail/cards/cancel-warn-mobile.ts": {
-   "about": "도면 작업판 상세의 카드 — drawing-cancel-warn-mobile.",
-   "from": [
-    "static/js/foms/drawing-cancel-warn-mobile.js:MODAL_ID",
-    "static/js/foms/drawing-cancel-warn-mobile.js:MAX_MESSAGE",
-    "static/js/foms/drawing-cancel-warn-mobile.js:notify",
-    "static/js/foms/drawing-cancel-warn-mobile.js:modalInstance",
-    "static/js/foms/drawing-cancel-warn-mobile.js:showError",
-    "static/js/foms/drawing-cancel-warn-mobile.js:openUrgentCall",
-    "static/js/foms/drawing-cancel-warn-mobile.js:askSalesFirst",
-    "static/js/foms/drawing-cancel-warn-mobile.js:cancelTransferAnyway"
-   ]
-  },
-  "frontend/drawing_detail/cards/handoff.ts": {
-   "about": "도면 작업판 상세의 카드 — drawing-handoff.",
-   "from": [
-    "static/js/foms/drawing-handoff.js:handoffFiles",
-    "static/js/foms/drawing-handoff.js:fileFromTrigger",
-    "static/js/foms/drawing-handoff.js:refGroupFiles",
-    "static/js/foms/drawing-handoff.js:openHandoffViewer",
-    "static/js/foms/drawing-handoff.js:setRevisionTarget",
-    "static/js/foms/drawing-handoff.js:proxyLegacyAction",
-    "static/js/foms/drawing-handoff.js:notify",
-    "static/js/foms/drawing-handoff.js:toggleRevisionCheck",
-    "static/js/foms/drawing-handoff.js:scrollToHighlightedRequest"
    ]
   }
  }
