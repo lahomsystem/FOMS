@@ -1,0 +1,76 @@
+"""inspect_photo_field.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Optional
+
+from sqlalchemy.orm import load_only
+
+from foms.areas.production_base.service.order_card import is_order_entry
+from foms.areas.production_base.service.part_color import linked_items
+from foms.services.construction.my_drawings import other_people_drawing_keys
+from foms.services.production import inspect_photos as ip
+from models import Order
+
+_NONE: dict[str, Any] = {"count": 0, "groups": [], "viewer": []}
+
+
+def _hides(user: Any) -> bool:
+    """남의 도면을 가리는 사람인지 — 시공팀(관리자 뺌)."""
+    return (bool(user) and str(getattr(user, "role", "") or "").upper() != "ADMIN"
+            and str(getattr(user, "team", "") or "").upper() == "CONSTRUCTION")
+
+
+def field_view(order: Any, rows: Iterable[Any], *, user: Any, day: str, product: str = "") -> dict[str, Any]:
+    """주문 하나의 사진 칸 — ``{count, groups, viewer}``. 쿼리 0.
+
+    Args:
+        order: 주문(``structured_data`` 를 읽기만 한다).
+        rows: 이 주문의 사진 줄(:func:`~foms.services.production.inspect_photos.rows_by_order` 한 칸).
+        user: 보는 사람.
+        day: 보는 날('YYYY-MM-DD', 모르면 빈 글 — 가리지 않는다).
+        product: 도면이 어느 품목인지 모를 때 적을 품목 글.
+
+    Returns:
+        ``groups`` = 도면마다 사진(``drawing_groups``), ``viewer`` = 크게 보기에 넘길 사진(모든 도면을 이어서).
+    """
+    rows = list(rows)
+    if not rows:
+        return dict(_NONE)
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    entries = ip.current_entries(sd)
+    hidden = other_people_drawing_keys(order, user, day, entries) if day and _hides(user) else set()
+    groups = ip.drawing_groups(sd, rows, hidden)
+    names = {e["key"]: "" if is_order_entry(e) else " + ".join(dict.fromkeys(linked_items(sd, e)[1])) for e in entries}
+    title = f"{(getattr(order, 'customer_name', None) or '').strip() or '-'} #{order.id}"
+    viewer = [{"url": p["url"], "mid": p["mid"], "by": p["by"], "at": p["at"], "title": title,
+               "sub": " · ".join(t for t in (g["label"], names.get(g["key"]) or product) if t)}
+              for g in groups for p in g["photos"]]
+    return {"count": len(viewer), "groups": groups, "viewer": viewer}
+
+
+def attach_card_photos(db: Any, cards: list[dict[str, Any]], rows: list[Any], user: Any) -> None:
+    """시공 폰 카드에 ``insp``(:func:`field_view`)를 단다. 쿼리 1번. ``rows`` = 카드를 만든 그날 줄(``order`` · ``day``)."""
+    found = ip.rows_by_order(db, [r.order.id for r in rows])
+    by_id = {r.order.id: r for r in rows if r.order.id in found}
+    for card in cards:
+        row = by_id.get(card.get("id"))
+        card["insp"] = field_view(row.order, found[row.order.id], user=user, day=str(row.day or ""),
+                                  product=card.get("product") or "") if row else dict(_NONE)
+
+
+def attach_row_counts(db: Any, ship_phone: dict[str, Any], user: Any, day: Optional[str]) -> None:
+    """출고 폰 목록 줄에 검수 사진 장수 ``photos`` 를 단다. 쿼리 1번(사진 있는 주문이 있으면 2번).
+
+    ``day`` 는 하루 출고표의 줄이 세부 창을 여는 날(기간 주소도 같은 값이라 목록과 세부 창의 장수가 같다). '내 주문' · 검색 줄은 줄마다 든 날을 쓴다.
+    """
+    lines = [(r, r.get("day") or "") for d in ship_phone.get("days") or [] for r in d.get("rows") or []]
+    lines += [(r, day or "") for g in (ship_phone.get("day") or {}).get("groups") or [] for r in g.get("rows") or []]
+    with db.no_autoflush:
+        found = ip.rows_by_order(db, [r["id"] for r, _day in lines])
+        orders = {o.id: o for o in db.query(Order).options(load_only(
+            Order.id, Order.customer_name, Order.structured_data, Order.is_erp_order, Order.scheduled_date))
+                  .filter(Order.id.in_(sorted(found)))} if found else {}
+        for row, row_day in lines:
+            order = orders.get(row["id"])
+            row["photos"] = field_view(order, found[order.id], user=user, day=str(row_day))["count"] if order else 0
