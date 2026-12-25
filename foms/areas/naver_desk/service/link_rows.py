@@ -29,7 +29,8 @@ def _link_rows(db, *, status: Optional[str], page: int,
                place_pending: bool = False, dispatch_pending: bool = False,
                relation_filter: bool = False,
                find: str = "",
-               mine_user_id: Optional[int] = None) -> tuple[list[dict], int]:
+               mine_user_id: Optional[int] = None,
+               mine_is_freelancer: bool = False) -> tuple[list[dict], int]:
     """수집 이력을 **한 집 = 한 줄**로 묶어 돌려준다(T14-H).
 
     페이지는 묶음(네이버 주문번호) 단위로 센다 — 상품주문 단위로 자르면 페이지 끝에서 한
@@ -52,6 +53,7 @@ def _link_rows(db, *, status: Optional[str], page: int,
             해당 링크가 하나라도 있는 집을 고르고, 뽑힌 집의 상품주문은 전부 싣는다.
             ``total`` 도 좁혀진 총계라 쪽수·"N주문" 이 찾은 결과와 어긋나지 않는다.
         mine_user_id: '내 담당만' 칩(:func:`_history_mine_clause`). ``find`` 와 같은 규약.
+        mine_is_freelancer: 그 사용자가 프리랜서인지.
 
     Returns:
         ``(묶음 목록, 묶음 총 개수)``.
@@ -76,7 +78,8 @@ def _link_rows(db, *, status: Optional[str], page: int,
         key_query = key_query.filter(_dispatch_pending_clause())
     if relation_filter:
         key_query = key_query.filter(_relation_clause())
-    key_query = _apply_history_scope(key_query, find=find, mine_user_id=mine_user_id)
+    key_query = _apply_history_scope(key_query, find=find, mine_user_id=mine_user_id,
+                                     mine_is_freelancer=mine_is_freelancer)
     key_query = key_query.group_by(key_col)
 
     total = key_query.count()

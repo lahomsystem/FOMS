@@ -13,6 +13,7 @@ from foms.areas.naver_desk.queries.counts import (
     _status_group_counts,
 )
 from foms.areas.naver_desk.queries.history_scope import _history_find_term
+from foms.areas.naver_desk.routes.viewer import _viewer_is_freelancer
 from foms.areas.naver_desk.schemas.labels import (
     HISTORY_STATUS_CHIPS,
     PAGE_SIZE,
@@ -108,12 +109,14 @@ def _history_view(db) -> dict[str, Any]:
     mine_available, mine, mine_default = _history_mine_state()
     user = getattr(g, "current_user", None)
     mine_user_id = int(user.id) if mine and user is not None else None
+    mine_is_freelancer = mine_user_id is not None and _viewer_is_freelancer()
 
     rows, total = _link_rows(db, status=status or None, page=page,
                              place_pending=place_pending,
                              dispatch_pending=dispatch_pending,
                              relation_filter=relation_filter,
-                             find=find, mine_user_id=mine_user_id)
+                             find=find, mine_user_id=mine_user_id,
+                             mine_is_freelancer=mine_is_freelancer)
     return {
         "rows": rows,
         "total": total,
@@ -130,13 +133,15 @@ def _history_view(db) -> dict[str, Any]:
         "mine_default": mine_default,
         # 칩 숫자도 **같은 낱말**로 좁힌다 — 목록만 좁히고 칩은 전체를 말하면
         # 한 화면이 두 모집단을 동시에 주장한다.
-        "counts": _status_group_counts(db, find=find, mine_user_id=mine_user_id),
+        "counts": _status_group_counts(db, find=find, mine_user_id=mine_user_id,
+                                       mine_is_freelancer=mine_is_freelancer),
         # 칩 낱말의 **단일 출처**. 템플릿이 두 벌째 적으면 칩만 `받아옴 · 주문 전`,
         # 배지만 `받아옴` 으로 조용히 갈린다(상수 주석이 경고한 그 실패 모양).
         "status_chips": HISTORY_STATUS_CHIPS,
         "place_pending_count": _place_pending_group_count(
-            db, find=find, mine_user_id=mine_user_id),
+            db, find=find, mine_user_id=mine_user_id, mine_is_freelancer=mine_is_freelancer),
         "dispatch_pending_count": _dispatch_pending_group_count(
-            db, find=find, mine_user_id=mine_user_id),
-        "relation_count": _relation_group_count(db, find=find, mine_user_id=mine_user_id),
+            db, find=find, mine_user_id=mine_user_id, mine_is_freelancer=mine_is_freelancer),
+        "relation_count": _relation_group_count(db, find=find, mine_user_id=mine_user_id,
+                                                mine_is_freelancer=mine_is_freelancer),
     }

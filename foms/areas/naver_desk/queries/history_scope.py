@@ -7,46 +7,27 @@ from typing import Any, Optional
 from sqlalchemy import or_, select
 from sqlalchemy.sql.elements import ColumnElement
 
-from foms.areas.naver_desk.routes.viewer import _viewer_is_freelancer
 from foms.areas.naver_desk.schemas.labels import HISTORY_FIND_MAX
 from models import ExternalOrderLink, Order, OrderAssignment, OrderFreelancerLink
 
 
 def _history_find_term(raw: Optional[str]) -> str:
-    """이력 탭 찾기 낱말을 정리한다 — 빈 값이면 빈 문자열(필터 없음).
-
-    Args:
-        raw: 쿼리스트링에서 온 원문.
-
-    Returns:
-        앞뒤 공백을 떼고 :data:`HISTORY_FIND_MAX` 로 자른 낱말.
-    """
+    """찾는 말의 앞뒤 빈칸을 떼고 :data:`HISTORY_FIND_MAX` 글자까지만 남긴다. 없으면 빈 글자다."""
     return (raw or "").strip()[:HISTORY_FIND_MAX]
 
 
 def _history_find_clause(term: str) -> Optional[ColumnElement]:
-    """이력 탭 찾기 술어 — **SQL 로** 좁힌다(집 선정 단계에서 쓴다).
+    """찾는 말로 연결 줄을 거르는 조건을 만든다.
 
-    파이썬으로 거르지 않는 이유: 쪽을 먼저 자른 뒤에 걸러내면 ``total``·``pages`` 가
-    거짓말이 되고(캡 뒤 파이썬 분류 함정), 무엇보다 찾기가 **지금 쪽 50집**에만 닿는다 —
-    16쪽짜리 이력에서 사람이 이름을 쳐도 0주문이 나온 그 결함이다(2026-09-02 사용자 보고).
-
-    보는 자리(모두 컬럼이다 — JSONB 스캔 금지):
-      * ``external_order_no`` — 네이버 주문번호(행 어디에도 글자로 없어 여기서만 찾힌다).
-      * ``recipient_name`` — 스냅샷 수취인 이름의 컬럼 사본(주문이 아직 없는 수집분).
-      * ``group_key`` — 집 키(주문번호·수취인 전화·주소를 이은 값).
-      * 붙은 FOMS 주문의 ``customer_name``·``phone`` — ``orders`` 는 이 두 칸에 인덱스가
-        있다(``ix_orders_customer_name_trgm`` · ``phone`` b-tree).
-      * 숫자만 친 경우: 수취인·주문자 전화 숫자, 그리고 FOMS 주문번호 정확일치.
-
-    ``product`` 는 못 본다 — 제품명은 ``raw_snapshot`` 파생값이라 SQL 이 닿지 못한다.
-    그래서 placeholder 도 제품을 약속하지 않는다(칸이 못 하는 일을 적으면 또 오해가 난다).
+    쪽을 나누기 전에 SQL 로 걸러야 모든 쪽에서 찾고 전체 수도 맞는다. 원본(JSONB)은 읽지 않고 칸만 본다:
+    네이버 주문번호 · 받는 사람 이름 · 묶음 열쇠 · 연결된 주문의 손님 이름과 전화. 숫자가 들어 있으면 받는 사람과 주문한
+    사람의 전화, 우리 주문번호도 본다. 제품 이름은 원본에만 있어 찾지 못한다.
 
     Args:
-        term: :func:`_history_find_term` 이 정리한 낱말(빈 문자열이면 ``None`` 을 준다).
+        term: :func:`_history_find_term` 이 다듬은 말.
 
     Returns:
-        ``or_`` 술어 또는 ``None``.
+        거르는 조건. 찾는 말이 없으면 ``None``.
     """
     if not term:
         return None
@@ -65,28 +46,19 @@ def _history_find_clause(term: str) -> Optional[ColumnElement]:
         clauses.append(ExternalOrderLink.recipient_phone_digits.ilike(f"%{digits}%"))
         clauses.append(ExternalOrderLink.orderer_phone_digits.ilike(f"%{digits}%"))
         if len(digits) <= 9:
-            # 화면이 FOMS 주문을 `#5053` 으로 보여준다 — 그 숫자를 그대로 쳐도 찾혀야 한다.
+            # 화면에 보이는 우리 주문번호를 그대로 쳐도 찾는다.
             clauses.append(ExternalOrderLink.order_id == int(digits))
     return or_(*clauses)
 
 
-def _history_mine_clause(user_id: int) -> ColumnElement[bool]:
-    """'내 담당만' 술어 — 붙은 FOMS 주문의 **현재 영업 담당**이 이 사람인 링크(2026-10-28).
-
-    담당의 정본은 ``order_assignments`` 의 active SALES 행이다(주문당 1명, partial unique).
-    released 행은 옛 담당이라 빼고, 주문이 아직 없는 수집분은 담당도 없으니 안 걸린다.
-    작은 표(운영 963행)라 ``IN (select)`` 하나로 끝난다 — JSONB 를 타지 않는다.
+def _history_mine_clause(user_id: int, *, is_freelancer: bool) -> ColumnElement[bool]:
+    """내가 맡은 주문의 연결 줄만 남기는 조건. 주문이 아직 없는 줄은 걸리지 않는다.
 
     Args:
-        user_id: 현재 사용자 id.
-
-    Returns:
-        ``order_id IN (...)`` 술어.
+        user_id: 보는 사람의 id.
+        is_freelancer: 프리랜서인지. 프리랜서는 프리랜서 연결 표로, 직원은 지금 영업 담당으로 내 주문을 정한다.
     """
-
-    if _viewer_is_freelancer():
-        # 켜진 프리랜서의 "내 주문" 정본은 연결 표 하나다(freelancer_orders 모듈 docstring) —
-        # 담당 배정 표가 아니다. 다른 화면(대시보드·이력)과 같은 모집단을 말하게 한다.
+    if is_freelancer:
         own = select(OrderFreelancerLink.order_id).where(
             OrderFreelancerLink.user_id == int(user_id))
         return ExternalOrderLink.order_id.in_(own)  # perf-ok: 연결 표 user_id 인덱스
@@ -99,23 +71,22 @@ def _history_mine_clause(user_id: int) -> ColumnElement[bool]:
 
 
 def _apply_history_scope(query: Any, *, find: str = "",
-                         mine_user_id: Optional[int] = None) -> Any:
-    """이력 탭의 범위 술어(찾기 낱말 · 내 담당만)를 쿼리에 건다 — 목록·칩 숫자 공용.
-
-    목록만 좁히고 칩이 전체를 말하면 한 화면이 두 모집단을 주장한다. 그래서 다섯 조회
-    (:func:`_link_rows` 와 칩 숫자 넷)가 이 한 곳을 거친다.
+                         mine_user_id: Optional[int] = None,
+                         mine_is_freelancer: bool = False) -> Any:
+    """찾는 말과 내 것만 보기를 조회에 건다. 목록과 단추 숫자가 모두 이 함수를 거쳐야 서로 맞는다.
 
     Args:
-        query: 링크 기준 SQLAlchemy 쿼리.
-        find: 찾기 낱말(:func:`_history_find_clause`).
-        mine_user_id: '내 담당만' 이 켜졌으면 그 사용자 id, 아니면 ``None``.
+        query: 연결 줄을 읽는 조회.
+        find: 찾는 말.
+        mine_user_id: 내 것만 볼 때 그 사용자 id. 모두 볼 때는 ``None``.
+        mine_is_freelancer: 그 사용자가 프리랜서인지.
 
     Returns:
-        좁힌 쿼리.
+        좁힌 조회.
     """
     find_clause = _history_find_clause(find)
     if find_clause is not None:
         query = query.filter(find_clause)
     if mine_user_id is not None:
-        query = query.filter(_history_mine_clause(mine_user_id))
+        query = query.filter(_history_mine_clause(mine_user_id, is_freelancer=mine_is_freelancer))
     return query

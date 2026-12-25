@@ -1,0 +1,6 @@
+{
+  "_history_view": {
+    "why": "보는 사람이 프리랜서인지를 routes 에서 구해 인자로 넘긴다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_전체_내역_탭의_줄과_숫자가_같다"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "_history_mine_clause": {
+    "why": "아래 계층이 위 계층을 부르지 않게, 프리랜서인지를 요청에서 스스로 읽지 않고 인자로 받는다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_내_것만_남기는_조건의_SQL_이_같다"
+  },
+  "_apply_history_scope": {
+    "why": "프리랜서인지를 인자로 받아 _history_mine_clause 에 넘긴다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_내_것만_볼_때_나오는_줄이_같다"
+  },
+  "_status_group_counts": {
+    "why": "프리랜서인지를 스스로 묻지 않고 인자로 받아 _apply_history_scope 에 넘긴다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_내_것만_볼_때_단추_숫자가_같다"
+  },
+  "_place_pending_group_count": {
+    "why": "프리랜서인지를 스스로 묻지 않고 인자로 받아 _apply_history_scope 에 넘긴다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_내_것만_볼_때_단추_숫자가_같다"
+  },
+  "_dispatch_pending_group_count": {
+    "why": "프리랜서인지를 스스로 묻지 않고 인자로 받아 _apply_history_scope 에 넘긴다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_내_것만_볼_때_단추_숫자가_같다"
+  },
+  "_relation_group_count": {
+    "why": "프리랜서인지를 스스로 묻지 않고 인자로 받아 _apply_history_scope 에 넘긴다",
+    "test": "tests/areas/naver/test_twin_d1.py::test_내_것만_볼_때_단추_숫자가_같다"
+  }
+}
