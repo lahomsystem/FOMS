@@ -7,9 +7,7 @@ from __future__ import annotations
 
 import copy
 import json
-import re
 from dataclasses import dataclass
-from importlib import import_module
 from itertools import count
 
 import pytest
@@ -18,11 +16,15 @@ from tests.support.production_roles import BEFORE_LAST
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.areas.production_base.service import part_mark_orders as new_orders
 from foms.areas.production_marks.routes import NEW_VIEWS
 from foms.services.datetime_kst import get_today_kst
+from foms.services.production import part_mark_write as old_orders
 from foms.services.sales_commission.settings import load_settings, save_freelancer
-from models import Notification, Order, OrderEvent, PartnerOrg, ProductionPartMark, ProductionRun, SecurityLog, User
+from models import Order, OrderEvent, PartnerOrg, ProductionPartMark, ProductionRun, SecurityLog, User
 from tests.support.production_part_claim_seed import make_order, make_user
+from tests.support.production_part_marks_play import old_view, play, steps, wrong_steps
+from tests.support.production_steps_read import answer_and_rows
 from tests.support.query_count import count_queries as _count
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
@@ -418,118 +420,44 @@ def test_write_query_counts(client):
     assert many.message == "주문 10건 — 생산 파트 작업: 재단 기본 50장" and len(many.detail["orders"]) == 10
 
 
-# 옛 코드와 새 코드에 같은 요청을 차례로 보내 답 · 저장한 줄 · 남긴 기록이 같은지 본다.
-_OLD_FILES = {"api_drawing_note": "drawing_notes", "api_production_drawing": "drawing_request", "api_part_marks_since": "part_marks_read",
-              "api_part_history": "part_history", "api_part_sheet": "part_sheet", "api_part_mark": "part_marks",
-              "api_production_pen_log": "pen_log", "api_production_pen_rec": "pen_rec"}
-_MASKS = ((r"\bfr_[0-9a-f]{12}\b", "번호"),
-          (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b[0-9a-f]{32}\b", "번호"),
-          (r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?", "때"), (r"\bc\d+(?=[-/])", "c"), (r"7300\d{4}", "73"),
-          (r'"(id|\w*(event|run|request)_id)": \d+', r'"\1": 0'))
-_WRONG = (None, "", "글자", 0, -1, 1.5, True, [], "9" * 30)
-
-
-def _old_view(endpoint: str):
-    name = endpoint.split(".")[1]
-    file = next((f for head, f in _OLD_FILES.items() if name.startswith(head)), "inspect_photos")
-    return getattr(import_module(f"foms.api.production.{file}"), name)
-
-
-def _steps(who: dict) -> list[tuple]:
-    """(누가, 방법, 주소, 보낼 것) 줄. 글자 ``K0`` · ``K1`` 은 도면 열쇠, ``O`` 는 주문 번호로 바꾼다."""
-    kim, lead, park = who["kim"].id, who["lead"].id, who["park"].id
-    one = {"order_id": "O", "drawing_key": "K0", "part": "cut"}
-    seat = {**one, "action": "takeover", "seen": "need", "seen_by": kim}
-    looks = [("/cancel-preview", {**one, "action": "undo", "seen": "done", "seen_me": "done"}),
-             ("/cancel-preview", {**one, "action": "release", "seen": "need", "seen_me": "held", "seen_by": str(kim)}),
-             ("/receivers", one), ("/receivers", {**one, "target_user_id": kim}), ("", {"order_ids": "O"}),
-             ("", {"order_ids": "O", "since": "2026-01-01T00:00:00"})]
-    looks = [("GET", ONE + path, sent) for path, sent in looks]
-    looks += [("GET", "/api/production/part-history", {"order_id": "O"}),
-              ("GET", "/api/production/part-history", {"order_id": "O", "part": "cut", "key": "K0"}),
-              ("GET", "/api/production/part-sheet", {"order_id": "O", "part": "cut"}),
-              ("GET", "/api/production/inspect-photos", {"order_id": "O", "drawing_key": "K0"}),
-              ("GET", "/api/production/drawing-notes", {"order_id": "O", "drawing_key": "K0"})]
-    look = [(name, *step) for step in looks for name in ("kim", "lead", "out", None)]
-    press = [("kim", {**one, "action": "take", "seen": "none"}), ("kim", {**one, "action": "take", "seen": "none"}),
-             ("park", {**one, "action": "join", "seen": "need", "seen_by": kim}), ("park", {**seat, "target_user_id": park}),
-             ("lead", {**one, "action": "give", "seen": "need", "target_user_id": kim, "to_user_id": park}),
-             ("kim", {**one, "action": "done", "seen": "need", "seen_me": "held"}),
-             ("lead", {**one, "action": "done", "seen": "need"}), ("lead", {**one, "action": "undo", "seen": "done", "seen_me": "done"}),
-             ("lead", {**one, "action": "release", "seen": "need", "target_user_id": lead}), ("out", {**one, "action": "take", "seen": "none"})]
-    steps = []
-    for name, body in press:
-        steps += [(name, "POST", ONE, body), *look]
-    items = [{"order_id": "O", "drawing_key": "K1"}, {"order_id": 999, "drawing_key": "K1"}]
-    steps += [(name, "POST", BULK, {"part": "cut", "seen": seen, "items": sent}) for name in ("kim", "lead")
-              for seen in ("none", "need") for sent in (items, [], "글자", items[:1])]
-    note = "/api/orders/O/production/drawing-request"
-    steps += [("lead", "POST", note, body) for body in
-              ({"targets": [{"key": "K0"}], "note": "가짜 요청"}, {"targets": [], "note": "글"}, {"targets": [{"key": "K0"}]}, None)]
-    return steps + look
-
-
-def _wrong_steps() -> list[tuple]:
-    good = {"order_id": "O", "drawing_key": "K0", "part": "cut", "action": "take", "seen": "none"}
-    steps = []
-    for name in (*good, "seen_by", "seen_me", "target_user_id", "to_user_id", "seen_cancel"):
-        for value in _WRONG:
-            body = {**good, name: value}
-            asked = {key: item for key, item in body.items() if item is not None}
-            steps += [("lead", "POST", ONE, body), ("lead", "GET", f"{ONE}/cancel-preview", asked), ("lead", "GET", f"{ONE}/receivers", asked)]
-    for path in ("part-history", "part-sheet", "part-marks", "inspect-photos", "drawing-notes"):
-        for name in ("order_id", "order_ids", "part", "key", "sheet_id", "since", "drawing_key", "owner"):
-            steps += [("lead", "GET", f"/api/production/{path}", {"order_id": "O", "part": "cut", "order_ids": "O", "drawing_key": "K0", name: value})
-                      for value in ("", "글자", "0", "-1", "9" * 30)]
-    return [*steps, ("lead", "POST", ONE, None), ("lead", "POST", BULK, None), ("lead", "POST", ONE, [1])]
-
-
-def _fill(value, order):
-    if isinstance(value, dict):
-        return {key: _fill(item, order) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_fill(item, order) for item in value]
-    return {"O": order.id, "K0": order.keys[0], "K1": order.keys[1]}.get(value, value) if isinstance(value, str) else value
-
-
-def _play(client, who: dict, steps: list[tuple]) -> list:
-    """요청을 차례로 보내고 답과 끝난 뒤 남은 것을 모은다. 시각과 새로 매긴 번호는 가린다."""
-    order, seen = make_order(2, run=False), []
-    for name, method, path, sent in steps:
-        with client.session_transaction() as sess:
-            sess.clear()
-        if name:
-            _login(client, who[name])
-        sent = _fill(sent, order)
-        asked = {"query_string": sent} if method == "GET" else {"json": sent}
-        answer = client.open(path.replace("/O/", f"/{order.id}/"), method=method, **asked)
-        seen.append([name, method, path, answer.status_code, answer.get_json(silent=True)])
-    db_session.expire_all()
-    for model in (ProductionPartMark, OrderEvent, ProductionRun, Notification):
-        rows = db_session.query(model).filter_by(order_id=order.id).order_by(model.id)
-        seen.append([{c.name: getattr(row, c.name) for c in model.__table__.columns if c.name != "id"} for row in rows])
-    saved = db_session.get(Order, order.id)
-    seen.append([saved.status, saved.erp_stage_code, saved.mutation_version, saved.structured_data])
-    text = json.dumps(seen, ensure_ascii=False, sort_keys=True, default=str)
-    for pattern, word in _MASKS:
-        text = re.sub(pattern, word, text)
-    return json.loads(text)
-
-
 @pytest.mark.parametrize("kind", ["flow", "wrong"])
 def test_new_code_answers_and_stores_the_same(client, monkeypatch, kind) -> None:
     db_session.add(Order(id=73000000, received_date="2026-01-01", customer_name="가짜", phone="0", address="가짜", product="가짜"))
     db_session.commit()  # 뒤에 생기는 주문 번호가 계정 번호와 섞이지 않게 큰 수에서 시작한다
     who = {"kim": _user("김재단", part="cut"), "park": _user("박재단", part="cut"), "lead": make_user("박반장", lead=True),
            "out": _user("남영업", team="SALES")}
-    steps = _steps(who) if kind == "flow" else _wrong_steps()
+    asked = steps(who) if kind == "flow" else wrong_steps()
     results = []
-    for views in ({name: _old_view(name) for name in NEW_VIEWS}, NEW_VIEWS):
+    for views in ({name: old_view(name) for name in NEW_VIEWS}, NEW_VIEWS):
         for name, view in views.items():
             monkeypatch.setitem(client.application.view_functions, name, view)
-        results.append(_play(client, who, steps))
+        results.append(play(client, who, asked))
     old, new = results
     assert len(old) == len(new)
     assert [(a, b) for a, b in zip(old, new, strict=True) if a != b][:3] == []
     codes = {row[3] for row in old[:-5]}
     assert {200, 400} <= codes and (500 not in codes or kind == "wrong")  # 이상한 값에 옛 코드가 내는 500 도 그대로 옮겼다
+
+
+@pytest.mark.parametrize("as_text", [False, True])
+@pytest.mark.parametrize("start", [False, True])
+def test_new_order_write_stores_the_same(client, monkeypatch, start, as_text) -> None:
+    """문서가 사전이 아니라 글자로 담긴 주문도 옛 코드와 똑같이 저장한다."""
+    lead, order = make_user("박반장", lead=True), make_order(1, run=not start)
+    row = db_session.get(Order, order.id)
+    row.structured_data = json.dumps(row.structured_data) if as_text else row.structured_data
+    db_session.add(ProductionPartMark(order_id=order.id, drawing_key=order.keys[0], part="cut", state="DONE", done_by_name="김재단"))
+    db_session.commit()
+
+    def run(new: bool):
+        orders = [db_session.get(Order, order.id)]
+        marks = {order.id: db_session.query(ProductionPartMark).filter_by(order_id=order.id).all()}
+        asked = {"parts": ("cut",), "starting": {order.id} if start else set()}
+        user = db_session.get(User, lead.id)
+        if new:
+            return new_orders.apply_order_changes(db_session, orders, new_orders.StepSync(marks=marks, user=user, **asked))
+        return old_orders.apply_order_changes(db_session, orders, marks, user, **asked)
+
+    before, after = (answer_and_rows(monkeypatch, lambda new=new: run(new)) for new in (False, True))
+    assert before[2] is (start or not as_text)
+    assert after == before

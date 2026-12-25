@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 from itertools import count
 
@@ -16,16 +17,20 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
+from foms.areas.production_base.service import production_sheet_view as new_sheet_view
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production import pen_record
 from foms.services.production.drawing_notes_read import note_at, pen_config
 from foms.services.production.part_board import build_part_board
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
+from foms.services import production_sheet_view as old_sheet_view
 from foms.services.production_sheet_view import build_production_sheet_view
-from models import Order, OrderAttachment, ProductionDrawingNote, User
+from models import Order, OrderAttachment, OrderEvent, ProductionDrawingNote, User
 
 from tests.support.production_open_sheet import SHEET
+from tests.support.production_orders import lead, plain_order, put_mark, user_of, worker
+from tests.support.production_steps_read import answer_and_rows
 
 SWITCH = pen_record.SWITCH_ENV
 _seq = count(1)
@@ -242,3 +247,78 @@ def test_attachment_list_marks_old_production_pictures(app, client, monkeypatch)
     assert "production_old" not in items[current_id]  # 지금 기록의 그림은 그냥 '생산'
     _resp, reads = _attachments(client, other_id)  # '생산' 그림이 없는 주문 — 기록 표를 읽지 않는다
     assert reads == 0
+
+
+# --------------------------------------------------------------------------- #
+# 옛 코드와 새 코드가 같은 작업 시트를 만든다
+# --------------------------------------------------------------------------- #
+_DAYS = ("2026-12-16", "2026-12-17")
+_TODAY = datetime.date(2026, 12, 15)
+
+
+def _rich(sd: dict) -> None:
+    """시트의 칸을 두루 채운다. 확정 뒤 취소한 품목, 보류, 수정 제작, 불량, 막힌 도면이 모두 있다."""
+    sd["items"] += [{"product_name": "화장대", "spec_width": "900", "cancel": {"at": "2026-11-20", "source": "after_confirm"}}]
+    sd["notes"] = " 모서리 둥글게 "
+    sd["shipment"] = {"construction_workers": ["박성민", {"name": "최우진"}]}
+    sd["drawing_fix"] = {"fixing": {f"sheet:{sd['drawing_current_files'][0]['sheet_id']}": {"no": 1, "by_name": "김도면"}}}
+    sd["production"] = {**sd.get("production", {}), "hold": {"active": True, "reason": " 자재 기다림 "}, "hold_history": [{"reason": "자재 기다림"}],
+                        "rework": {"active": True, "reason": "치수 다름", "count": 2},
+                        "defects": [{"reason": "파손", "at": "2026-11-08T08:05:00+00:00", "by_name": "이철호"}]}
+
+
+def _split(sd: dict) -> None:
+    """시공일이 둘이고 두 공장이 나눠 만드는 주문."""
+    uids = [f"00000000-0000-4000-8000-{n:012d}" for n in (1, 2)]
+    sd["items"] = [{"uid": uid, "product_name": name, "spec_width": "2400", "construction_date": day}
+                   for uid, name, day in zip(uids, ("붙박이장", "신발장"), _DAYS)]
+    for entry, uid in zip(sd["drawing_current_files"], uids):
+        entry["item_uids"] = [uid]
+    sd["schedule"] = {"construction": {"date": _DAYS[0]}}
+    sd["drawing_factory"] = {"sheets": {sd["drawing_current_files"][1]["sheet_id"]: 2}, "files": {}}
+
+
+def _as_drawing(sd: dict) -> None:
+    sd["shipment"] = {"as_content": "문짝 교체"}
+    sd["as_drawing"] = {"rounds": [{"round_id": "asd_1", "status": "TRANSFERRED", "files": [{"key": "as/1.png", "filename": "as.png"}]}]}
+
+
+#: 이름: (plain_order 에 줄 값, 주문 자료를 고치는 함수, 그 경우를 정말 지났는지 보는 칸)
+_SAME_SHEETS = {
+    "빈 주문": ({"sheets": 0, "started": False, "day": "none"}, None, lambda s: s["stage"] == "제작대기" and not s["drawing_files"]),
+    "두루 채운 주문": ({"sheets": 2}, _rich, lambda s: s["hold_reason"] and s["rework_count"] == 2 and s["fix_confirm"] and s["cancelled_rows_view"] and s["uses_cards"]),
+    "바뀐 것이 있는 주문": ({"sheets": 1}, None, lambda s: s["has_changes"]),
+    "제작을 끝낸 주문": ({"sheets": 2, "stage": "CONSTRUCTION"}, None, lambda s: s["rework_pick"]["kind"] == "drawings"),
+    "도면 없이 끝낸 주문": ({"sheets": 0, "stage": "CONSTRUCTION"}, None, lambda s: s["rework_pick"]["kind"] == "steps"),
+    "날짜와 공장을 나눈 주문": ({"sheets": 2}, _split, lambda s: s["day_pick"] and s["date_sheet"] and s["factory_sheet"]),
+    "도면을 기다리는 주문": ({"sheets": 0, "stage": "DRAWING"}, None, lambda s: s["dw_wait"]),
+    "AS 주문": ({"sheets": 1, "stage": "AS_RECEIVED"}, _as_drawing, lambda s: s["is_as"] and len(s["drawing_files"]) == 2),
+}
+
+
+@pytest.mark.parametrize("case", _SAME_SHEETS)
+def test_new_code_makes_the_same_sheet(app, monkeypatch, case):
+    given, change, reached = _SAME_SHEETS[case]
+    seed, boss, hand = plain_order(**given), user_of(lead(name="박반장")), user_of(worker("inspect", name="한검수"))
+    order = db_session.get(Order, seed.id)
+    if change:
+        sd = copy.deepcopy(order.structured_data)
+        change(sd)
+        order.structured_data = sd
+    if case == "바뀐 것이 있는 주문":
+        db_session.add(OrderEvent(order_id=order.id, event_type="CONSTRUCTION_DATE_CHANGED", payload={"from": _DAYS[0], "to": _DAYS[1]}, created_by_user_id=boss.id))
+    if case == "두루 채운 주문":
+        put_mark(seed, 1, "cut", "DONE")
+    db_session.commit()
+    if seed.keys:
+        _note(order, seed.keys[0], sheet=None, no=1, attachment=_picture(order, "orders/1/production/n1.png"))
+    monkeypatch.setenv(SWITCH, "on")
+
+    def sheets(module):
+        return [module.build_production_sheet_view(db_session, db_session.get(Order, seed.id), user, today=_TODAY, **how)
+                for user in (boss, hand, None)
+                for how in ({}, {"full": True, "notes": True, "day": _DAYS[1]}, {"full": True, "lang": "en"}, {"full": True, "day": "2027-01-01"})]
+
+    old, new = (answer_and_rows(monkeypatch, lambda module=module: sheets(module)) for module in (old_sheet_view, new_sheet_view))
+    assert new == old
+    assert reached(new[0][1]), "이 경우가 겨눈 칸이 비어 있다"

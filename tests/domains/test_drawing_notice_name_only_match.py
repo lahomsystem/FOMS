@@ -25,6 +25,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from foms.areas.production_base.service import production_defect_notice as new_defect_notice
 from foms.services.notifications import drawing_notice_target as target_mod
 from foms.services.notifications import production_defect_notice as defect_notice
 from foms.services.production import defect_board
@@ -287,3 +288,10 @@ def test_이름_정하기_쿼리_수(world):
     fn = target_mod.drawing_notice_target
     assert len(count_queries(lambda: fn(db_session, STAFF, order_id=staff_oid))[1]) == 2  # 이름 1 + 연결 줄 1
     assert len(count_queries(lambda: fn(db_session, ACCOUNT, order_id=name_only_oid))[1]) == 3  # 이름 1 + 받는지 1 + 연결 줄 1
+
+
+@pytest.mark.parametrize("name", [ACCOUNT, "라홈", "하우드 담당", f"{ACCOUNT}, 라홈", "", "없는이름"])
+def test_new_code_picks_the_same_sales_names(world, name):
+    """브랜드 이름을 회사 설정에서 읽는 새 함수도 옛 함수와 같은 담당 이름을 고른다."""
+    order = db_session.get(Order, factory.make_order(1, extra={"parties": _parties(name)}).id)
+    assert new_defect_notice.sales_names(db_session, order) == defect_notice.sales_names(db_session, order)

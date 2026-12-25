@@ -1,0 +1,54 @@
+{
+ "foms/services/notifications/production_change.py:apply_production_change_alert": {
+  "why": "한 함수가 길어서, 최근 알림을 찾는 일은 _recent_finder 로, 받는 사람마다 새로 만들거나 합치는 일은 _send_to_targets 로 나눴다. 만드는 알림과 돌려주는 값은 같다.",
+  "test": "tests/domains/test_notification_facts_and_targets_1217.py::test_new_code_makes_the_same_alert"
+ },
+ "foms/services/production/as_production_done.py:with_production_done": {
+  "why": "부르는 곳이 한 곳뿐이라 따로 두지 않고, 이미 눌렀는지 보는 일은 _already 로, 기록을 더하는 일은 set_as_production_done 안으로 옮겼다.",
+  "test": "tests/domains/test_production_as_done_1222.py::test_new_code_adds_the_as_done_line_the_same"
+ },
+ "foms/services/production/as_production_done.py:set_as_production_done": {
+  "why": "없앤 with_production_done 이 하던 일을 이 함수가 맡고, 이미 눌렀는지는 _already 로 본다. 저장하는 문서와 답은 같다.",
+  "test": "tests/domains/test_production_as_done_1222.py::test_new_code_adds_the_as_done_line_the_same"
+ },
+ "foms/services/production/change_tag.py:successor_idents": {
+  "why": "도면 열쇠로 이름을 찾는 표를 만드는 일을 _idents_by_key 로 나눴다. 바뀐 도면을 따라가는 결과는 같다.",
+  "test": "tests/domains/test_production_changed_sheet_tag_1201.py::test_new_code_follows_replaced_files_the_same"
+ },
+ "foms/services/production/complete_order.py:complete_production": {
+  "why": "응답을 직접 만들지 않고 사전과 상태 번호를 돌려준다. 응답으로 바꾸는 일은 주소를 받는 파일이 한다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_completes_an_order_the_same"
+ },
+ "foms/services/production/complete_order.py:_complete_gates": {
+  "why": "막힐 때 응답 대신 사전과 상태 번호를 돌려준다. 막는 조건과 차례, 글은 그대로다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_completes_an_order_the_same"
+ },
+ "foms/services/production/date_complete.py:_fail": {
+  "why": "거절 답을 응답 대신 사전과 상태 번호로 돌려준다. 담긴 칸은 같다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_finishes_a_date_the_same"
+ },
+ "foms/services/production/date_complete.py:_ok": {
+  "why": "성공 답을 응답 대신 사전과 상태 번호로 돌려준다. 담긴 칸은 같다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_finishes_a_date_the_same"
+ },
+ "foms/services/production/date_complete.py:_write_mark": {
+  "why": "주문 문서를 복사해 고치고 다시 넣는 일을 공통 함수 editing 으로 한다. 저장되는 날짜 표시는 같다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_finishes_a_date_the_same"
+ },
+ "foms/services/production/date_complete.py:_final_complete": {
+  "why": "주문 문서를 복사해 고치고 다시 넣는 일을 공통 함수 editing 으로 한다. 마지막 날 완료로 바뀌는 단계와 기록은 같다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_finishes_a_date_the_same"
+ },
+ "foms/services/production/date_complete.py:finish_date": {
+  "why": "한 함수가 길어서, 이미 완료한 날인지 보는 일은 _is_marked 로, 누를 수 없는 까닭을 고르는 일은 _stopped 로 나눴다. 검사 차례와 답은 같다.",
+  "test": "tests/domains/test_production_date_done_api.py::test_new_code_finishes_a_date_the_same"
+ },
+ "foms/services/notifications/production_defect_notice.py:_NO_SALES_WORDS": {
+  "why": "담당 칸에 적힌 우리 브랜드 이름 두 개를 코드에 적지 않고 회사 정보(current_company().brands)의 이름에서 읽는다.",
+  "test": "tests/domains/test_drawing_notice_name_only_match.py::test_new_code_picks_the_same_sales_names"
+ },
+ "foms/services/notifications/production_defect_notice.py:sales_names": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 것만 다르고 고르는 이름은 같다.",
+  "test": "tests/domains/test_drawing_notice_name_only_match.py::test_new_code_picks_the_same_sales_names"
+ }
+}

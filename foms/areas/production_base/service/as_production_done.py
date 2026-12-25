@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import copy
 from typing import Any, Optional
+
+from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.order_write_helpers import (
     _request_hash,
     _scope_hash,
 )
-from foms.core.order_doc import editing, execute_order_mutation
 from foms.core.clock import format_datetime_kst, parse_iso_as_utc
+from foms.core.order_doc import execute_order_mutation
 from foms.services.orders.as_drawing import STATUS_CANCELLED, rounds
 from foms.services.orders.as_drawing_sent import last_transfer
 from foms.services.orders.as_log import (
@@ -89,9 +92,11 @@ def set_as_production_done(db: Any, order: Any, user: Any, done: bool) -> dict[s
     def _mutate(_sess: Any, locked: list[Any]) -> dict[int, list[str]]:
         target = locked[0]
         if not _already(target.structured_data, done):  # 잠근 뒤 최신 값으로 다시 본다
-            with editing(target) as sd:
-                append_production_log(sd, done=bool(done), by=getattr(user, "name", "") or "",
-                                      by_id=getattr(user, "id", None))
+            sd = copy.deepcopy(target.structured_data) if isinstance(target.structured_data, dict) else {}
+            append_production_log(sd, done=bool(done), by=getattr(user, "name", "") or "",
+                                  by_id=getattr(user, "id", None))
+            target.structured_data = sd
+            flag_modified(target, "structured_data")
             wrote.append(True)
         return {order_id: [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]}
 

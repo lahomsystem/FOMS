@@ -18,10 +18,15 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from foms.areas.production_base.service import complete_order as new_complete_order
+from foms.areas.production_base.service import date_complete as new_date_complete
+from foms.services.production import complete_order as old_complete_order
+from foms.services.production import date_complete as old_date_complete
 from foms.services.production.part_constants import WORK_PART_KEYS
-from models import Order, OrderEvent
+from models import Order, OrderEvent, User
 from tests.support.production_factory_seed import factory_user, put_mark
 from tests.support.production_part_claim_seed import fresh, login, make_order
+from tests.support.production_steps_read import answer_and_rows
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
 PARTS = WORK_PART_KEYS  # 엣지는 보기 전용 — 완료 판정에 안 든다
@@ -209,3 +214,107 @@ def test_rework_clears_only_dates_of_picked_drawings(client, people):
     res = client.post(f"/api/orders/{seed.id}/production/rework", json={"reason": "문짝 흠집", "keys": [seed.keys[0]]})
     assert res.status_code == 200, res.get_json()
     assert fresh(seed.id).erp_stage_code == "PRODUCTION" and set(_table(seed.id)) == {D17}
+
+
+# ── 옛 코드와 새 코드가 같은 답과 같은 줄을 남긴다 ────────────────────
+
+def _plain(answer) -> list:
+    """``[내용, 상태 코드]``. 옛 함수는 Flask 응답을, 새 함수는 dict 를 준다."""
+    body, status = answer if isinstance(answer, tuple) else (answer, 200)
+    return [body if isinstance(body, dict) else body.get_json(), status]
+
+
+def _old_and_new(client, monkeypatch, call, modules) -> list:
+    """``call(module, audits)`` 를 옛 모듈과 새 모듈로 한 번씩 부른다. 두 번 다 같은 주문에서 시작한다."""
+    out = []
+    with client.application.test_request_context():
+        for module in modules:
+            audits: list = []
+            out.append((answer_and_rows(monkeypatch, lambda m=module, a=audits: call(m, a)), audits))
+    return out
+
+
+def _with_sd(oid: int, extra: dict) -> None:
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    for name, value in extra.items():
+        sd[name] = {**sd[name], **value} if isinstance(sd.get(name), dict) else value
+    order.structured_data = sd
+    order.erp_stage_code = sd["workflow"]["stage"]
+    flag_modified(order, "structured_data")
+    db_session.commit()
+
+
+HOLD = {"production": {"hold": {"active": True, "reason": "자재 기다림"}}}
+OUT = {"workflow": {"stage": "CONSTRUCTION"}}
+# 이름: (문서에 더할 것, 다 끝낸 도면, [(누가, 날, 완료인가, 멱등 열쇠)], 마지막 상태 코드, 거절 이름)
+_DATE_CASES = {
+    "앞 날 완료": ({}, (0, 1), [("insp", D16, True, None)], 200, None),
+    "앞 날을 같은 사람이 두 번": ({}, (0, 1), [("insp", D16, True, None)] * 2, 200, None),
+    "앞 날을 다른 사람이 또": ({}, (0, 1), [("insp", D16, True, None), ("lead", D16, True, None)], 409, "DATE_DONE_ALREADY"),
+    "마지막 날까지": ({}, range(4), [("insp", D16, True, None), ("insp", D17, True, "k1")], 200, None),
+    "마지막 날을 같은 열쇠로 또": ({}, range(4), [("insp", D16, True, None)] + [("insp", D17, True, "k1")] * 2, 200, None),
+    "완료 취소": ({}, (0, 1), [("insp", D16, True, None), ("lead", D16, False, None)], 200, None),
+    "지울 것 없는 취소": ({}, (0, 1), [("lead", D16, False, None)], 200, None),
+    "반장 아닌 사람의 취소": ({}, (0, 1), [("insp", D16, True, None), ("insp", D16, False, None)], 403, "LEAD_REQUIRED"),
+    "덜 끝난 도면": ({}, (0,), [("insp", D16, True, None)], 409, "DATE_NOT_READY"),
+    "없는 날": ({}, (0,), [("insp", "2026-12-18", True, None)], 409, "NO_DATE_GROUP"),
+    "보류": (HOLD, (0, 1), [("insp", D16, True, None)], 409, "HOLD_ACTIVE"),
+    "도면 수정 중": ({"drawing_status": "RETURNED"}, (0, 1), [("insp", D16, True, None)], 409, "DRAWING_REVISING"),
+    "시공 단계": (OUT, range(4), [("insp", D16, True, None)], 409, "INVALID_STAGE"),
+}
+
+
+@pytest.mark.parametrize("case", _DATE_CASES)
+def test_new_code_finishes_a_date_the_same(client, people, monkeypatch, case):
+    extra, finished, presses, status, code = _DATE_CASES[case]
+    seed = split_order()
+    _done(seed, finished, people["insp"])
+    _with_sd(seed.id, extra)
+
+    def call(module, audits):
+        return [_plain(module.finish_date(db_session, seed.id, db_session.get(User, people[who].id), {"date": day, "done": done}, key,
+                                          day=day, done=done, audit=lambda *a, **kw: audits.append(repr((a[1:], kw)))))
+                for who, day, done, key in presses]
+
+    old, new = _old_and_new(client, monkeypatch, call, (old_date_complete, new_date_complete))
+    assert new == old
+    body, answered = new[0][0][-1]
+    assert (answered, (body.get("data") or {}).get("code")) == (status, code)
+
+
+FORCE = {"admin_override": True, "override_reason": "급한 시공이라 먼저 끝냅니다"}
+# 이름: (문서에 더할 것, 다 끝낸 도면, 누가, 요청 몸, 상태 코드, 거절 이름)
+_COMPLETE_CASES = {
+    "표시 없는 주문": ({}, (), "lead", {}, 200, None),
+    "다 끝낸 주문": ({}, range(2), "lead", {}, 200, None),
+    "덜 끝낸 주문": ({}, (0,), "lead", {}, 409, "STEPS_INCOMPLETE"),
+    "덜 끝낸 주문을 관리자가 뚫음": ({}, (0,), "admin", FORCE, 200, None),
+    "보류": (HOLD, range(2), "lead", {}, 409, "HOLD_ACTIVE"),
+    "보류를 풀며 완료": (HOLD, range(2), "lead", {"release_hold": True}, 200, None),
+    "반장 아닌 사람이 보류를 풀며 완료": (HOLD, range(2), "insp", {"release_hold": True}, 403, "LEAD_REQUIRED"),
+    "도면 수정 중": ({"drawing_status": "RETURNED"}, range(2), "lead", {}, 409, "DRAWING_REVISING"),
+    "시공 단계": (OUT, range(2), "lead", {}, 409, "INVALID_STAGE"),
+    "시공 단계를 관리자가 뚫음": (OUT, range(2), "admin", FORCE, 200, None),
+}
+
+
+@pytest.mark.parametrize("case", _COMPLETE_CASES)
+def test_new_code_completes_an_order_the_same(client, people, monkeypatch, case):
+    extra, finished, who, body, status, code = _COMPLETE_CASES[case]
+    seed = make_order(2)
+    _done(seed, finished, people["insp"])
+    _with_sd(seed.id, extra)
+
+    def call(module, audits, order_id=seed.id):
+        user = db_session.get(User, people[who].id)
+        return _plain(module.complete_production(db_session, order_id, user, user.id, dict(body), None,
+                                                 audit=lambda *a, **kw: audits.append(repr((a[1:], kw)))))
+
+    modules = (old_complete_order, new_complete_order)
+    old, new = _old_and_new(client, monkeypatch, call, modules)
+    assert new == old
+    answer, answered = new[0][0]
+    assert (answered, answer.get("code")) == (status, code)
+    missing = _old_and_new(client, monkeypatch, lambda m, a: call(m, a, seed.id + 999), modules)
+    assert missing[0] == missing[1] and missing[1][0][0][1] == 404

@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import json
 import re
@@ -19,6 +20,8 @@ from pathlib import Path
 import pytest
 
 from foms.api.production.orders import _PRODUCTION_DEFECT_REASONS, _PRODUCTION_STEP_DEFS
+from foms.areas.production_base.service import home_step_panel as new_step_panel
+from foms.services.production import home_step_panel as old_step_panel
 from foms.services.production.home_step_panel import (
     STEP_PANEL_LAST_NEXT,
     attach_step_panels,
@@ -454,3 +457,17 @@ def test_판_하나_조각의_쓰기_단추는_다_그린_탭과_같은_사람�
     full = open_home(client, None, tab="steps")
     for mark in ("data-foms-step-finish", "data-foms-sheet-defect-toggle", 'data-tablet-sheet-action="production-hold"'):
         assert (mark in body) == writes == (mark in pane_html(full, a.id)), (name, mark)
+
+
+@pytest.mark.parametrize("key", old_step_panel._KEYS)
+def test_new_code_makes_the_same_panel(key) -> None:
+    day = {"day_label": "12/3 (수)", "day_sub": "내일", "day_is_today": True, "ship_mark": {"kind": "load", "text": "상차 12/2"}}
+    rows = [_row(1), {**_row(2, key_done=("cut", "assemble"), handle="없음", started="2026-11-21T00:12:00+00:00"), **day},
+            {**_row(3, hold=True, defects=[{"reason": "파손", "by_name": "박조립", "at": "2026-11-21T01:00:00+00:00"}]), "day_label": None, "ship_mark": None}]
+    for row in rows:
+        for following in (None, rows[1]):
+            for lang in ("ko", "en"):
+                old, new = (module.production_home_step_panel(copy.deepcopy(row), key, following, lang) for module in (old_step_panel, new_step_panel))
+                assert new == old and new["id"] == row["id"]
+    assert {name: new[name] for name in day} == {"day_label": "", "day_sub": "", "day_is_today": False, "ship_mark": None}
+    assert new_step_panel._LABELS == old_step_panel._LABELS and key in new_step_panel._LABELS

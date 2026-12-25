@@ -23,11 +23,13 @@ import pytest
 
 from db import db_session
 from foms.api.drawing import erp_orders_drawing_fix as fix_api
-from foms.services.notifications import production_change
+from foms.areas.production_base.service import floor_alarm as new_floor_alarm
+from foms.areas.production_base.service import floor_alarm_text as new_text
+from foms.services.notifications import badge_cache, production_change
 from foms.services.production import floor_alarm
 from foms.services.production import floor_alarm_text as T
 from foms.services.production.floor_alarm_text import pulled_forward
-from models import Order, User
+from models import NotificationUserState, Order, User
 from tests.support import production_words_factory as factory_words
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_floor_alarm_seed import (
@@ -47,6 +49,7 @@ from tests.support.production_floor_alarm_seed import (
     who,
 )
 from tests.support.production_part_claim_seed import finish, login, make_user, mark
+from tests.support.production_steps_read import answer_and_rows
 from tests.support.order_sd_patch import patch_sd as _patch_sd
 
 WHERE = "11/30 시공 · 정하늘"
@@ -399,3 +402,92 @@ def test_new_job_alarm_closes_when_the_receiver_leaves(floor):
     assert state_of(kim_new.id).archived_at is None     # 아직 1번 재단을 작업 중이라 남긴다
     assert {"urgent": False, "floor_closed": True, "notification_ids": [oh_new.id]} in wire.to(floor["oh"].id)
     assert kinds(floor["oh"].id) == ["NEW_GIVEN", "NOTICE_START_CANCELLED"]
+
+
+# --------------------------------------------------------------------------- #
+# 옛 코드와 새 코드가 같은 알람을 만들어 같은 차례로 보낸다
+# --------------------------------------------------------------------------- #
+#: 이름: [(일 종류, 누른 사람, 재료)] — 재료의 ``keys`` 는 도면 자리 번호, ``to`` · ``stopped`` 는 사람 이름이다.
+_SAME_FIRES = {
+    "담당을 받음": [("given", "lead", {"key": 0, "part": "cut", "to": ["kim"]})],
+    "담당을 받음 두 장": [("given", "lead", {"key": j, "part": "cut", "to": ["kim"]}) for j in (0, 1)],
+    "담당을 넘김": [("taken", "lead", {"key": 0, "part": "cut", "to": ["kim"], "to_name": "오재단"})],
+    "도면 바뀜": [("drawing_replaced", "draw", {"keys": [0, 1]})],
+    "도면 수정 중": [("drawing_revising", "draw", {"keys": [0]})],
+    "수정 중에서 바뀜": [("drawing_revising", "draw", {}), ("drawing_replaced", "draw", {"keys": [0]})],
+    "수정 중에서 취소": [("drawing_revising", "lead", {}), ("fix_stopped", "draw", {"keys": [0]})],
+    "보류": [("hold", "lead", {"reason": "자재 기다림"})],
+    "보류 두 번": [("hold", "lead", {"reason": "자재 기다림"}), ("hold", "lead", {})],
+    "보류 풀림": [("hold", "lead", {}), ("hold_released", "lead", {})],
+    "주문 취소": [("cancelled", "admin", {})],
+    "품목 취소": [("item_cancelled", "admin", {"keys": [0], "stopped": ["park"]})],
+    "공장 옮김": [("factory_moved", "admin", {"keys": [0], "from_factories": [1], "to_factory": 2})],
+    "시공일 당겨짐": [("date_changed", "admin", {"detail": "12/2 → 11/30"})],
+    "불량": [("defect", "park", {"label": "파손"})],
+    "수정 제작": [("rework", "admin", {"steps": ["assemble"], "factories": [1]})],
+}
+
+
+def _material(floor, spec: dict) -> dict:
+    keys, out = floor["order"].keys, dict(spec)
+    if "key" in out:
+        out["drawing_key"] = keys[out.pop("key")]
+    if "keys" in out:
+        out["drawing_keys"] = [keys[j] for j in out.pop("keys")]
+    for name in ("to", "stopped"):
+        if name in out:
+            out[name] = [floor[person].id for person in out[name]]
+    return out
+
+
+@pytest.mark.parametrize("case", _SAME_FIRES)
+def test_new_code_makes_and_sends_the_same_alarms(floor, monkeypatch, case):
+    order, clock = floor["order"], floor["clock"]
+    monkeypatch.setattr(new_floor_alarm, "_clock", lambda: (clock["now"], clock["today"]))
+    if case.startswith(("도면 수정", "수정 중")):
+        _patch_sd(order.id, lambda sd: sd.update(drawing_fix={"fixing": {
+            f"sheet:{sd['drawing_current_files'][0]['sheet_id']}": {"no": 1, "by_name": "김도면"}}}))
+
+    def run(module, badge: str):
+        sent: list = []
+        monkeypatch.setattr(module, "emit_erp_notification_to_users", lambda uids, body=None: sent.append(["실시간", list(uids), body]))
+        monkeypatch.setattr(module, "enqueue_push_for_notification", lambda nid, db=None: sent.append(["폰", nid]))
+        monkeypatch.setattr(module, badge, lambda uids: sent.append(["종 숫자", sorted(uids)]))
+        for kind, actor, spec in _SAME_FIRES[case]:
+            module.note(db_session, kind, order.id, db_session.get(User, floor[actor].id), **_material(floor, spec))
+            module.flush(db_session)
+            sent.append(["다음"])
+        states = [[s.notification_id, s.user_id, s.archived_at, s.ack_at]
+                  for s in db_session.query(NotificationUserState).order_by(NotificationUserState.id)]
+        return [sent, states]
+
+    old = answer_and_rows(monkeypatch, lambda: run(floor_alarm, "_badge_hook"))
+    new = answer_and_rows(monkeypatch, lambda: run(new_floor_alarm, "invalidate_badge_cache_for_user_ids"))
+    assert new == old
+    assert new[2] is True and {row[0] for row in new[0][0]} >= {"실시간", "종 숫자"}
+
+
+def test_new_code_empties_the_same_badge_cache_without_a_hook(app, monkeypatch):
+    emptied: list = []
+    monkeypatch.setattr(badge_cache, "_invalidate_badge_cache", emptied.append)
+    assert floor_alarm._badge_hook is badge_cache.invalidate_badge_cache_for_user_ids  # 앱이 꽂아 두는 함수
+    for empty in (floor_alarm._badge_hook, new_floor_alarm.invalidate_badge_cache_for_user_ids):
+        empty([3, 5])
+    assert emptied == [3, 5, 3, 5]
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_new_code_writes_the_same_stop_words(lang):
+    calls = [("stop_drawing", {"drawing_team": True}), ("stop_drawing", {"drawing_team": False}), ("stop_revising", {"drawing_team": True}),
+             ("stop_revising", {"drawing_team": False}), ("stop_hold", {"reason": "자재 기다림"}), ("stop_hold", {}),
+             ("stop_cancelled", {"item": False}), ("stop_cancelled", {"item": True}), ("stop_factory", {"factory": 2})]
+    said = set()
+    for numbers, actor in (((1, 3), "박반장"), ((), "")):
+        for name, more in calls:
+            for role in (T.WORKER, T.DONE, T.LEAD, "모르는 몫"):
+                old, new = (getattr(words, name)(words.Scene(customer="정하늘", when="11/30 시공", numbers=numbers, actor=actor), role=role, lang=lang, **more)
+                            for words in (T, new_text))
+                assert new == old
+                said.add(new)
+    assert len(said) > 30
+    assert all(getattr(new_text, name) == getattr(T, name) for name in ("WORKER", "DONE", "LEAD", "_DRAWING", "_REVISING", "_HOLD", "_CANCELLED"))

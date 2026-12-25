@@ -13,12 +13,15 @@ import datetime as dt
 import pytest
 
 from db import db_session
+from foms.areas.production_base.service import production_change as new_production_change
+from foms.services.notifications import production_change as old_production_change
 from foms.services.notifications.production_change import (
     NOTIFICATION_TYPE,
     apply_production_change_alert,
 )
 from models import Notification, NotificationUserState, Order
 from tests.support.drawing_deadline_seed import make_user
+from tests.support.production_steps_read import answer_and_rows
 
 
 def _order(*, manager: str = "영업김", partner: bool = False, customer: str = "김가짜") -> Order:
@@ -280,3 +283,58 @@ def test_오늘_날짜_고르기는_가까운_해로(app):
     assert (f, t) != (None, None)
     year = dt.date.fromisoformat(f).year
     assert abs(year - dt.date.today().year) <= 1
+
+
+# --------------------------------------------------------------------------- #
+# 옛 코드와 새 코드가 같은 알림을 만든다
+# --------------------------------------------------------------------------- #
+_SAME_CALLS = {
+    "시공일": [("construction_date", "7/6 → 7/4", {})],
+    "시공일 날짜 넘김": [("construction_date", "", {"date_from": "2026-07-06", "date_to": "2026-07-04"})],
+    "시공일 늘리기": [("construction_date", "7/9 추가", {"date": "2026-07-09"})],
+    "도면 다시 옴": [("drawing", "도면 다시 옴", {})],
+    "도면 수정 요청": [("drawing_revision_requested", "수정요청", {})],
+    "도면 바로 반영": [("drawing_hotfix", "2번 도면", {"sheets": [2], "merge": False})],
+    "품목 취소": [("item_cancel", "신발장", {"count": 1})],
+    "주문 취소": [("cancelled", "", {})],
+    "같은 종류 두 번": [("construction_date", "7/6 → 7/4", {}), ("construction_date", "7/4 → 7/8", {})],
+    "합치지 않기": [("construction_date", "7/6 → 7/4", {"merge": False}), ("construction_date", "7/4 → 7/8", {"merge": False})],
+    "다른 종류 두 번": [("construction_date", "7/6 → 7/4", {}), ("cancelled", "", {})],
+}
+
+
+def _same_alerts(monkeypatch, order_id: int, calls) -> tuple:
+    """같은 주문에 옛 함수와 새 함수를 차례로 불러 답과 남은 줄을 돌려준다."""
+    def run(module):
+        out = []
+        for kind, detail, more in calls:
+            rows, created = module.apply_production_change_alert(
+                db_session, db_session.get(Order, order_id), kind, detail, actor_user_id=None, actor_name="도면팀", **more)
+            db_session.flush()
+            out.append([[[n.title, n.message, n.facts, n.target_team, n.target_manager_name] for n in rows], created])
+        return out
+
+    return tuple(answer_and_rows(monkeypatch, lambda m=module: run(m))
+                 for module in (old_production_change, new_production_change))
+
+
+@pytest.mark.parametrize("case", _SAME_CALLS)
+def test_new_code_makes_the_same_alert(staff, monkeypatch, case):
+    old, new = _same_alerts(monkeypatch, _order().id, _SAME_CALLS[case])
+    assert new == old and new[2] is True
+    assert [created for _rows, created in new[0]] == ([True, False] if case == "같은 종류 두 번" else [True] * len(new[0]))
+
+
+@pytest.mark.parametrize("case", ["시공일", "도면 바로 반영", "같은 종류 두 번"])
+def test_new_code_falls_back_to_sales_and_cs_the_same(app, monkeypatch, case):
+    old, new = _same_alerts(monkeypatch, _order(manager="").id, _SAME_CALLS[case])
+    assert new == old
+    assert [row[3] for row in new[0][0][0]][-2:] == ["SALES", "CS"]
+
+
+def test_new_code_skips_orders_outside_production_the_same(staff, monkeypatch):
+    order = _order()
+    order.erp_stage_code = "DRAWING"
+    db_session.commit()
+    old, new = _same_alerts(monkeypatch, order.id, _SAME_CALLS["시공일"])
+    assert new == old == ([[[], False]], new[1], False)

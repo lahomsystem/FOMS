@@ -1,0 +1,10 @@
+{
+  "foms/services/production_sheet_view.py:_drawing_wait": {
+    "why": "글을 만드는 sheet_wait_view 를 새 자리에서 부른다. 이 함수가 하는 일과 답은 같다.",
+    "test": "tests/domains/test_production_drawing_notes_read.py::test_new_code_makes_the_same_sheet"
+  },
+  "foms/services/production_sheet_view.py:build_production_sheet_view": {
+    "why": "한 함수가 길어서 _has_current_run · _base_sheet · _attach_changes · _attach_day · _attach_buttons 로 나눴다. 시트에 담기는 값은 같다.",
+    "test": "tests/domains/test_production_drawing_notes_read.py::test_new_code_makes_the_same_sheet"
+  }
+}

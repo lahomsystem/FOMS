@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import json
 import re
@@ -22,11 +23,16 @@ from pathlib import Path
 from sqlalchemy import event
 
 from db import db_session, engine
+from foms.areas.production_base.service import production_change_alerts as new_alerts
+from foms.areas.production_base.service import production_home_read_model as new_home
+from foms.services import production_change_alerts as old_alerts
+from foms.services import production_home_read_model as old_home
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.change_more import alert_text, change_head, change_line, change_more
 from models import Order, OrderEvent, ProductionRun
 from tests.support.production_home_step_panel_seed import get_html, login, set_cookies
 from tests.support.production_open_home import HOME
+from tests.support.production_orders import lead, plain_order, user_of
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
@@ -252,3 +258,112 @@ def test_같은_매크로_글_꼴_핀_래칫() -> None:
     assert "home.css') }}" in _read("templates/production/partials/home_styles.html")
     read_model = _read("foms/services/production_home_read_model.py")
     assert len(read_model.splitlines()) < 500 and "attach_change_lines(row, alerts)" in read_model
+
+
+# --------------------------------------------------------------------------- #
+# 새 코드(production_base)의 답이 옛 코드와 같다. 첫 화면 줄 · 바뀐 것 · 취소한 주문을 통째로 견준다
+# --------------------------------------------------------------------------- #
+def _event(oid: int, kind: str, payload: dict, minutes: int, user_id: int | None = None) -> None:
+    db_session.add(OrderEvent(order_id=oid, event_type=kind, payload=payload, created_by_user_id=user_id,
+                              created_at=now_utc_naive() - datetime.timedelta(minutes=minutes)))
+    db_session.commit()
+
+
+def _seed_changes(me: int, other: int) -> None:
+    """바뀐 것이 있는 주문들. 안 본 것, 내가 본 것, 다른 사람만 본 것, 본 뒤에 또 바뀐 것과 이벤트 종류마다 하나씩."""
+    _three()
+    _one()
+    for name, who, minutes in (("내가본", me, 1), ("남이본", other, 1), ("본뒤에또", me, 10)):
+        _event(_three(name, 3), "PRODUCTION_CHANGE_ACK", {}, minutes, who)
+    many = _three("종류마다", 4)
+    order = db_session.get(Order, many)
+    sd = copy.deepcopy(order.structured_data)
+    sd["items"].append({"product_name": "화장대", "uid": "fake-u2", "cancel": {"at": _day(-1), "reason": "가짜 까닭"}})
+    sd["drawing_transfer_history"] += [
+        {"action": "TRANSFER", "hotfix": True, "note": " 급함 ", "changed": {"numbers": [2]}, "by_user_id": me, "by_user_name": " 가도면 ",
+         "transferred_at": (now_utc_naive() - datetime.timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")},
+        {"action": "TRANSFER", "note": 3}, {"action": "OTHER", "at": f"{_day(-1)} 01:02:03"}, "글자"]
+    order.structured_data = sd
+    db_session.commit()
+    _event(many, old_alerts.SHEET_FACTORY_CHANGE_EVENT, {"changes": [{"index": 1, "total": 2, "from": 1, "to": 2, "key": "k1"}],
+                                                       "by_name": "가도면"}, 6, me)
+    _event(many, old_alerts.SHEET_FACTORY_CHANGE_EVENT, {"changes": []}, 6)
+    _event(many, old_alerts.ITEM_CANCEL_EVENT, {"cancels": [{"uid": "fake-u2", "reason": "가짜 까닭"}, {"uid": "모름"}]}, 7, me)
+    for minutes, kind in enumerate(old_alerts.DRAWING_FIX_LINE_LABELS, start=8):
+        _event(many, kind, {"numbers": [2], "keys": ["k2"], "note": "가짜 사유", "by_name": "가도면"}, minutes, me)
+
+
+def _seed_stages() -> None:
+    """바뀐 것이 없는 주문들. 단계 · 출고일 · 보류 · 수정 제작 · 지방 상차가 저마다 다르다."""
+    hold = {"active": True, "reason": "가짜 까닭", "at": f"{_day(-3)}T01:00:00+00:00"}
+    for extra in ({"production": {"hold": hold, "hold_history": [{}]}}, {"production": {"rework": {"active": True, "count": 2}}}):
+        plain_order(2, day=1, extra=extra)
+    for day in (0, 1, -3, -30, -31, "none"):
+        plain_order(1, day=day, done=("cut",) if day == 1 else ())
+    for stage in ("DRAWING", "CONFIRM", "CONSTRUCTION", "AS_RECEIVED"):
+        for day in (5, -20, "none"):
+            plain_order(0 if stage == "DRAWING" else 1, day=day, stage=stage)
+    plain_order(2, day=6, started=False)
+    regional = db_session.get(Order, plain_order(1, day=9).id)
+    regional.is_regional, regional.shipping_scheduled_date = True, _day(7)
+    db_session.commit()
+
+
+def _seed_cancelled(me: int, other: int) -> None:
+    for stage, who, same in (("PRODUCTION", None, True), ("CONFIRM", me, True), ("CONSTRUCTION", me, False), ("PRODUCTION", other, True)):
+        order = db_session.get(Order, plain_order(1, day=2, stage=stage, cancelled=True).id)
+        if who is not None:
+            _event(order.id, "PRODUCTION_CHANGE_ACK", {"deleted_at": str(order.deleted_at) if same else "2026-01-01 00:00:00"}, 0, who)
+    old = db_session.get(Order, plain_order(1, day=2, cancelled=True).id)
+    old.deleted_at = f"{_day(-40)} 00:00:00"
+    db_session.commit()
+
+
+def _seed_home():
+    me, other = lead(), lead()
+    _seed_changes(me.id, other.id)
+    _seed_stages()
+    _seed_cancelled(me.id, other.id)
+    return user_of(me)
+
+
+def test_new_alerts_and_cancelled_orders_are_the_same(client) -> None:
+    user = _seed_home()
+    orders = db_session.query(Order).order_by(Order.id).all()
+    assert new_alerts.PRODUCTION_CHANGE_EVENT_TYPES == old_alerts.PRODUCTION_CHANGE_EVENT_TYPES
+    kinds, quiet = set(), 0
+    with client.application.test_request_context("/"):
+        for user_id in (user.id, None):
+            before = old_alerts.collect_production_change_alerts(db_session, orders, user_id, with_ack_time=True)
+            after = new_alerts.collect_production_change_alerts(db_session, orders, user_id, with_ack_time=True)
+            assert repr(after) == repr(before)
+            kinds |= {line["label"] for found in before.values() for line in found["alerts"]}
+            quiet += sum(len(found["history"]) > len(found["alerts"]) for found in before.values())
+        assert quiet and {"시공일 변경", "공장 바뀜", "품목 취소", "도면 재전달", "도면 바뀜(바로 반영)"} <= kinds
+        assert set(old_alerts.DRAWING_FIX_LINE_LABELS.values()) <= kinds
+        for who, count in ((user, 3), (None, 4)):
+            before = old_alerts.collect_production_tombstones(db_session, who, False)
+            assert len(before) == count
+            assert new_alerts.collect_production_tombstones(db_session, who, False) == before
+            assert new_alerts.collect_production_tombstones(db_session, who, False, "", []) == []
+
+
+def test_new_home_rows_groups_and_inbox_are_the_same(client) -> None:
+    user = _seed_home()
+    today = get_today_kst()
+    with client.application.test_request_context("/"):
+        rows, stats = old_home.build_production_home(db_session, user)
+        new_rows, new_stats = new_home.build_production_home(db_session, user)
+        assert (repr(new_rows), new_stats) == (repr(rows), stats)
+        assert {row["home_view"] for row in rows} == {"wait", "prod", "done"}
+        assert any(row["home_done"] for row in rows) and any(row["hold_active"] for row in rows)
+        for lang in ("ko", "en"):
+            for past_hidden in (0, 4):
+                for some in (rows, [], rows[:1]):
+                    before = old_home.production_home_groups(copy.deepcopy(some), today, past_hidden=past_hidden, lang=lang)
+                    after = new_home.production_home_groups(copy.deepcopy(some), today, past_hidden=past_hidden, lang=lang)
+                    assert repr(after) == repr(before), (lang, past_hidden, len(some))
+        gone = [*old_alerts.collect_production_tombstones(db_session, user, False), {}]
+        inbox = old_home.production_home_inbox(rows, gone)
+        assert new_home.production_home_inbox(rows, gone) == inbox and new_home.production_home_inbox(rows) == inbox[:-len(gone)]
+        assert {item["kind"] for item in inbox} == {"change", "cancelled"}

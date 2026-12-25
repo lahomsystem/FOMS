@@ -9,19 +9,24 @@ from __future__ import annotations
 
 import copy
 import datetime
+import json
 import re
 import time
 from pathlib import Path
 
 import pytest
 from db import db_session
+from foms.areas.production_base.service import as_production_done as new_as_done
 from foms.services.datetime_kst import get_today_kst
+from foms.services.orders import as_log
 from foms.services.orders.as_log import append_verdict_log, coerce_client_log_type
+from foms.services.production import as_production_done as old_as_done
 from foms.services.production.as_production_done import as_production_state, set_as_production_done, with_production_done
 from models import Order, OrderScheduleDate
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
+from tests.support.production_steps_read import answer_and_rows
 
 BTN = 'class="fph-asdone"'
 OK = "✓ 생산 완료"
@@ -227,3 +232,24 @@ def test_pc_row_button_and_drawing_link_sit_above_name_overlay():
     for selector in (".fpc-r .fph-asdone-cell", ".fpc-r .fph-rvdw > a"):
         rule = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
         assert rule and "position:relative" in rule.group(1) and "z-index:1" in rule.group(1), selector
+
+
+@pytest.mark.parametrize("presses, wrote", [
+    ((True,), True), ((True, True), True), ((True, False), True), ((True, False, True), True), ((False,), False),
+])
+@pytest.mark.parametrize("doc", ["사전", "빈 문서", "글자로 담긴 문서"])
+def test_new_code_adds_the_as_done_line_the_same(app, monkeypatch, doc, presses, wrote):
+    """같은 주문을 옛 코드와 새 코드로 차례대로 눌러 답과 남은 줄을 견준다."""
+    order = db_session.get(Order, _as_order())
+    if doc != "사전":
+        order.structured_data = {} if doc == "빈 문서" else json.dumps(order.structured_data)
+        db_session.commit()
+    user = factory_user("박반장", lead=True)
+
+    def press(module):
+        return [module.set_as_production_done(db_session, db_session.get(Order, order.id), user, done) for done in presses]
+
+    monkeypatch.setattr(as_log, "new_as_log_id", lambda: "al_1")  # 기록 번호는 부를 때마다 새로 짓는 값이라 고정한다
+    old, new = (answer_and_rows(monkeypatch, lambda m=module: press(m)) for module in (old_as_done, new_as_done))
+    assert new == old
+    assert new[2] is wrote and new[0][0]["changed"] is wrote

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import datetime
 import hashlib
 import json
@@ -9,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import insert
+from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.queries.part_steps_sync import (
     step_change_body,
@@ -29,7 +31,7 @@ from foms.areas.production_base.service.start_run import (
     record_start_in_sd,
     started_event_values,
 )
-from foms.core.order_doc import editing, execute_order_mutation
+from foms.core.order_doc import execute_order_mutation
 from models import Order, OrderEvent, ProductionRun, SecurityLog
 
 #: 공정 칸을 카드에 맞춰 바꿀 때의 정책 id. 손으로 체크하는 공정 API 와 같다.
@@ -89,19 +91,22 @@ def step_note(changes: list[dict[str, Any]]) -> str:
 def _change_order(order: Order, sync: StepSync, at_iso: str, rows: _Rows) -> None:
     """잠근 주문 하나의 공정 칸을 고치고, 함께 쓸 줄을 모은다."""
     order_id, user = int(order.id), sync.user
-    with editing(order) as sd:
-        changes = sync.plan(order_id, sd)
-        apply_part_step_changes(sd, changes, at_iso=at_iso)
-        rows.events += step_event_rows(order_id, changes, actor_user_id=user.id, actor_name=actor_name(user))
-        rows.steps.extend(step_change_body(order_id, change) for change in changes)
-        if order_id in sync.starting:  # 회차가 없는 것은 잠근 채 확인했다. 겹쳐도 부분 유일 색인이 막는다
-            record_start_in_sd(order, sd, user, note=CARD_START_NOTE)
-            rows.runs.append(new_run_values(order_id, sd))
-            rows.events.append(started_event_values(order_id, user.id, via=VIA_PART_MARKS))
-            rows.audits.append(card_start_audit_values(order, user))
-            rows.started.append(order_id)
-        elif sync.closing:  # 표시가 모두 미정이면 도면이 시작한 회차를 닫는다
-            sync.closing.apply(order, sd, user, rows.events, rows.audits)
+    # 막힘 · 도면 · 단계를 읽는 곳이 모두 사전이 아닌 문서를 빈 것으로 보니 여기서도 똑같이 본다
+    sd = copy.deepcopy(order.structured_data if isinstance(order.structured_data, dict) else {})
+    changes = sync.plan(order_id, sd)
+    apply_part_step_changes(sd, changes, at_iso=at_iso)
+    rows.events += step_event_rows(order_id, changes, actor_user_id=user.id, actor_name=actor_name(user))
+    rows.steps.extend(step_change_body(order_id, change) for change in changes)
+    if order_id in sync.starting:  # 회차가 없는 것은 잠근 채 확인했다. 겹쳐도 부분 유일 색인이 막는다
+        record_start_in_sd(order, sd, user, note=CARD_START_NOTE)
+        rows.runs.append(new_run_values(order_id, sd))
+        rows.events.append(started_event_values(order_id, user.id, via=VIA_PART_MARKS))
+        rows.audits.append(card_start_audit_values(order, user))
+        rows.started.append(order_id)
+    elif sync.closing:  # 표시가 모두 미정이면 도면이 시작한 회차를 닫는다
+        sync.closing.apply(order, sd, user, rows.events, rows.audits)
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
 
 
 def apply_order_changes(db: Any, orders: list[Order], sync: StepSync) -> tuple[list[dict[str, Any]], list[int]]:

@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import copy
+import datetime
 import json
 import re
 
@@ -18,8 +20,16 @@ import pytest
 from db import db_session
 from foms.api.production import orders as old_api
 from foms.api.production.part_history import UNCOMPLETE_WORD, history_word
+from foms.areas.production_base.service import rework_sheets as new_rework
+from foms.areas.production_base.service import sheet_step_lines as new_lines
+from foms.areas.production_base.service import steps as new_steps
+from foms.areas.production_base.service import uncomplete_pick as new_uncomplete
 from foms.areas.production_steps.routes import rework, start, steps, uncomplete
 from foms.services.orders.drawing_factory import factory_done_entry
+from foms.services.production import rework_sheets as old_rework
+from foms.services.production import sheet_step_lines as old_lines
+from foms.services.production import steps as old_steps
+from foms.services.production import uncomplete_pick as old_uncomplete
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_progress import parts_progress
 from models import (
@@ -31,6 +41,7 @@ from models import (
     ProductionPartMark,
     ProductionRun,
     SecurityLog,
+    User,
 )
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark
@@ -43,6 +54,7 @@ from tests.support.production_part_claim_seed import (
     patch_sd,
     step,
 )
+from tests.support.production_steps_read import answer_and_rows
 from tests.support.quest_seed import confirm_quest_completed, confirm_quest_open
 
 PARTS = PRODUCTION_PART_KEYS
@@ -325,3 +337,47 @@ def test_new_code_answers_and_stores_the_same(client, people, monkeypatch, flow)
         flow(play)
         results.append(json.loads(play.result()))
     assert results[0] == results[1]
+
+
+@pytest.mark.parametrize("old, new, read, write, more", [
+    (old_rework, new_rework, "read_pick", "apply_pick", {"count": 2}),
+    (old_uncomplete, new_uncomplete, "read_uncomplete_pick", "apply_uncomplete_pick", {}),
+], ids=["rework", "uncomplete"])
+def test_new_code_settles_the_unpicked_sheets_the_same(client, people, monkeypatch, old, new, read, write, more) -> None:
+    """공정마다 완료를 적은 길이 다른 주문이다. 재단은 손으로 켰고, 엣지는 도면마다 눌렀고, 조립 · 검수는 아무도 적지 않았다."""
+    seed = mixed_order(3, f2=(2,), run=False)
+    put_mark(seed, 0, "edge", "DONE", people["cut"])
+    put_mark(seed, 1, "edge", "NEED", people["cut"])
+    steps = [{"key": "cut", "label": "재단", "done": True, "at": "2026-11-20T01:02:03+00:00", "by_name": " 오재단 "},
+             {"key": "edge", "label": "엣지", "done": False, "at": None, "by_name": None}]
+    patch_sd(seed.id, steps=steps)
+
+    def run(module):
+        order, user = db_session.get(Order, seed.id), db_session.get(User, people["lead"].id)
+        sd = copy.deepcopy(order.structured_data)
+        pick = getattr(module, read)(user, sd, {"keys": [seed.keys[0]]})
+        getattr(module, write)(db_session, order, sd, pick, user, **more)
+        return sd
+
+    before, after = (answer_and_rows(monkeypatch, lambda module=module: run(module)) for module in (old, new))
+    assert before[2] and "오재단" in json.dumps(before[1], ensure_ascii=False)
+    assert after == before
+
+
+def test_new_step_lines_are_the_same(client, people) -> None:
+    """공정마다 줄의 꼴이 다르다. 재단은 손으로 켰고, 엣지는 만드는 중, 조립은 다 끝났고, 검수는 아무도 손대지 않았다."""
+    seed = mixed_order(2, f2=(), run=True)
+    for sheet, part, state, who in ((0, "edge", "DONE", "cut"), (1, "edge", "NEED", "lead"), (0, "assemble", "BASIC", "cut"),
+                                    (1, "assemble", "DONE", "lead")):
+        put_mark(seed, sheet, part, state, people[who])
+    patch_sd(seed.id, steps=[{"key": "cut", "label": "재단", "done": True, "at": "2026-11-20T01:02:03+00:00", "by_name": "오재단"}])
+    marks, sd = _marks(seed.id), fresh(seed.id).structured_data
+    texts = set()
+    for part in PARTS:
+        assert new_lines.idle_line(part) == old_lines.idle_line(part)
+        for doc, rows in ((sd, marks), (sd, []), (sd, marks[:1]), ({}, marks), (None, [])):
+            line = old_lines.step_line(doc, rows, part, datetime.date(2026, 11, 25))
+            assert new_lines.step_line(doc, rows, part, datetime.date(2026, 11, 25)) == line
+            texts.add(line["text"])
+    assert len(texts) > len(PARTS) + 2
+    assert list(new_steps.PRODUCTION_STEP_LABELS.items()) == list(old_steps.PRODUCTION_STEP_LABELS.items())
