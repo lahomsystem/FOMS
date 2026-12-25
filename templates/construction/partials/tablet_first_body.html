@@ -18,7 +18,7 @@
     {%- set _names = [] %}{% for g in sec.groups %}{% for n in g.names %}{% if n not in _names %}{% set _ = _names.append(n) %}{% endif %}{% endfor %}{% endfor %}
     <b>{{ _l }}{% if sec.date == F.today %} 오늘{% endif %}</b><span>{{ sec.count }}집{% if _names %} · 시공자 {{ _names|length }}명{% endif %}</span>
   {%- endif -%}
-{%- endmacro %}{% if F.has_load_split %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만. #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
+{%- endmacro %}{% if F.has_load_split %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만. #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261225b">{% endif %}
 <section class="foms-cons-first" aria-label="시공 첫 화면" data-cons-first data-cons-date="{{ F.selected }}">
   <div class="foms-cons-first__bar">
     <div class="foms-ship-days" role="group" aria-label="시공 날짜 고르기">

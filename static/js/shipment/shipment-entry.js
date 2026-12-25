@@ -12,7 +12,7 @@
  * 여기 CHAIN 이나 dashboard_main.html 에 둔다(tests/contracts/test_shell_fragment_script_parity.py 가 강제).
  */
 (function () {
-  var SHIP_JS_V = '20261224a';
+  var SHIP_JS_V = '20261225b';
   var CHAIN = [
     '/static/js/runtime/save-image.js?v=20261223a',
     '/static/js/shipment/image-export.js?v=' + SHIP_JS_V,
@@ -44,7 +44,7 @@
     '/static/js/shipment/tablet-ship-sheet.js?v=20261111a',
     // PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다.
     // 세부 창 품목 [별도 시공] 켜기(ship-sep-items.js)는 걷어냈다(제품별 시공자 §8.4).
-    '/static/js/shipment/pc-ship-sheet.js?v=20261204a',
+    '/static/js/shipment/pc-ship-sheet.js?v=20261225b',
     // 폰 출고 새 화면(③ 하루 출고표) 줄 누름 세부 창 · [도면 n장] · [다른 날](설계서 2026-12-03-mobile-shipment-my-schedule §5) — 문서 위임 싱글턴.
     // 스위치를 켠 사람의 폰 조각에만 [data-ship-ph] 가 있어 그 밖 화면에서는 하는 일이 없다.
     '/static/js/shipment/phone-ship-sheet.js?v=20261220a',
