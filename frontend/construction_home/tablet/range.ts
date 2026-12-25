@@ -34,15 +34,19 @@ export function emptyTitle(range: string): string {
   return EMPTY_TITLES[range] ?? EMPTY_ALL;
 }
 
-/** 고른 기간에는 없지만 다른 기간에 몇 건 있는지 알려 준다. */
-export function emptyHint(dates: (string | null)[], range: string, today: number | null): string {
-  if (today === null) return '';
+/** 다른 기간의 이름과 집 수. 날짜가 없는 집도 센다. */
+function countRanges(dates: (string | null)[], range: string, today: number): [string, number][] {
   const inRange = (name: string): number => (name === range ? 0 : dates.filter((date) => matchesRange(date, name, today)).length);
-  const counts: [string, number][] = [
+  return [
     ['오늘', inRange('today')],
     ['내일', inRange('tomorrow')],
     ['주간', inRange('week')],
     ['일정 미정', dates.filter((date) => dayCount(date) === null).length],
   ];
-  return counts.filter(([, count]) => count > 0).map(([name, count]) => `${name} ${count}건`).join(' · ');
+}
+
+/** 고른 기간에는 없지만 다른 기간에 몇 건 있는지 알려 준다. */
+export function emptyHint(dates: (string | null)[], range: string, today: number | null): string {
+  if (today === null) return '';
+  return countRanges(dates, range, today).filter(([, count]) => count > 0).map(([name, count]) => `${name} ${count}건`).join(' · ');
 }

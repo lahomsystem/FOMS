@@ -8,7 +8,7 @@
     "test": "tests/frontend/construction_home/tablet-range.test.ts::기간 단추(%s)를 누르면 그 기간의 집만 보이고 집 수를 고친다"
   },
   "static/js/foms/tablet-construction-workmode.js:computeRangeCounts": {
-    "why": "집 수를 세는 일을 안내 글을 만드는 emptyHint 안으로 옮겼다. 세는 조건은 matchesRange 와 같다.",
+    "why": "기간마다 따로 적던 조건을 matchesRange 로 모아 세고, 이름과 집 수를 짝으로 돌려준다. 세는 조건은 같다.",
     "test": "tests/frontend/construction_home/tablet-range.test.ts::보일 집이 없으면 다른 기간의 집 수를 알려 준다: %s"
   },
   "static/js/foms/tablet-construction-workmode.js:EMPTY_TITLES": {
