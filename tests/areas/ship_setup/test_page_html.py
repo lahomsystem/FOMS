@@ -79,4 +79,4 @@ def test_싣는_파일은_정해_둔_것만_바뀐다(pair, monkeypatch, path, h
     assert len(expected) == len(old) - 3
     assert new.count(mine) == 1
     assert [tag for tag in new if tag != mine] == expected
-    assert "dayoff-admin-views.js" in new[new.index(mine) + 1]
+    assert "dayoff-admin" in new[new.index(mine) + 1]

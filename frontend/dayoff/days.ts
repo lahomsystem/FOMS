@@ -1,5 +1,5 @@
-/** 휴무 달력에서 쓰는 날짜 글자와 달 번호. */
-import { parseDay, weekdayOf } from '../../shell/dates';
+/** 휴무 창에서 쓰는 날짜 글자와 달 번호. */
+import { parseDay, weekdayOf } from '../shell/dates';
 
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 

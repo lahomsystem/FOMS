@@ -1,10 +1,9 @@
 /** 시공자의 휴무 정보를 받고, 신청과 취소를 보낸다. */
-import { yearMonth } from './days';
+import { yearMonth } from '../days';
+import { send } from '../send';
 
 const ADDRESS = '/api/construction/dayoff';
 const LOAD_FAILED = '휴무 정보를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';
-const SEND_FAILED = '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.';
-const DISCONNECTED = '연결이 끊겼습니다. 잠시 뒤 다시 해 주세요.';
 
 export interface DayoffRequest {
   id: number;
@@ -25,10 +24,11 @@ export interface DayoffInfo {
   requests?: DayoffRequest[];
 }
 
-interface Answer<T> {
+interface Answer {
   success?: boolean;
-  data?: T;
-  error?: string;
+  data?: DayoffInfo;
+  /** 대개 글자지만, 서버 오류 때는 묶음(code · message)이 온다. */
+  error?: unknown;
 }
 
 /** 서버에서 마지막으로 받은 휴무 정보. 신청 창 · 내 휴무 · 첫 화면의 표시가 함께 본다. */
@@ -42,38 +42,21 @@ export class DayoffBook {
   async load(): Promise<void> {
     const answer = await readInfo();
     this.info = answer.success ? answer.data ?? {} : null;
-    this.problem = answer.success ? '' : answer.error || LOAD_FAILED;
+    this.problem = answer.success ? '' : String(answer.error || LOAD_FAILED);
     this.afterLoad(this.info);
   }
 }
 
-async function readInfo(): Promise<Answer<DayoffInfo>> {
+async function readInfo(): Promise<Answer> {
   try {
     const response = await fetch(ADDRESS, {
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
     });
-    return (await response.json() as Answer<DayoffInfo> | null) ?? {};
+    return (await response.json() as Answer | null) ?? {};
   } catch (error) {
     console.error('휴무 정보를 받지 못했습니다.', error);
     return {};
-  }
-}
-
-/** 보내고, 안 됐으면 화면에 보일 까닭을 돌려준다. 됐으면 null 이다. */
-async function send(address: string, body: object): Promise<string | null> {
-  try {
-    const response = await fetch(address, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const answer = await response.json() as Answer<unknown> | null;
-    return answer?.success ? null : answer?.error || SEND_FAILED;
-  } catch (error) {
-    console.error('휴무 요청을 보내지 못했습니다.', error);
-    return DISCONNECTED;
   }
 }
 

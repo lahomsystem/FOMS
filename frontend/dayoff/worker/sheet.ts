@@ -3,7 +3,7 @@ import { html, setHtml } from '../../shell/html';
 import { calendarCells, MANY_DAYS, sumLine, sumOf } from './calendar';
 import type { DayoffBook, DayoffInfo } from './data';
 import { sendRequest } from './data';
-import { monthNumber, monthOf, phoneToday } from './days';
+import { monthNumber, monthOf, phoneToday } from '../days';
 import { closeLayers, layerBody, openLayer, showProblem, showToast } from './layers';
 
 /** 이번 달부터 이만큼 뒤 달까지 넘겨 볼 수 있다. */

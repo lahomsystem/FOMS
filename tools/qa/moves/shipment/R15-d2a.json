@@ -1,7 +1,7 @@
 {
   "moves": {
-    "frontend/dayoff/worker/days.ts": {
-      "about": "휴무 달력에서 쓰는 날짜 글자와 달 번호.",
+    "frontend/dayoff/days.ts": {
+      "about": "휴무 창에서 쓰는 날짜 글자와 달 번호.",
       "from": [
         "static/js/construction/dayoff-sheet.js:WD as WEEKDAYS",
         "static/js/construction/dayoff-sheet.js:pad as twoDigits",
@@ -11,6 +11,18 @@
         "static/js/construction/dayoff-sheet.js:ymKey as monthNumber"
       ]
     },
+    "frontend/dayoff/send.ts": {
+      "about": "휴무 신청 · 취소 · 처리를 서버로 보낸다.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:D.post as send"
+      ]
+    },
+    "frontend/dayoff/layers.ts": {
+      "about": "화면 위에 덮는 휴무 창과 아래쪽 알림 띠.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:D.toast as showNotice"
+      ]
+    },
     "frontend/dayoff/worker/data.ts": {
       "about": "시공자의 휴무 정보를 받고, 신청과 취소를 보낸다.",
       "from": [
@@ -18,15 +30,13 @@
         "static/js/construction/dayoff-sheet.js:LOAD_FAIL as LOAD_FAILED",
         "static/js/construction/dayoff-sheet.js:D as DayoffBook",
         "static/js/construction/dayoff-sheet.js:D.load as readInfo",
-        "static/js/construction/dayoff-sheet.js:D.post as send",
         "static/js/construction/dayoff-sheet.js:D.waitDates as waitingDates",
         "static/js/construction/dayoff-sheet.js:D.monthCount as monthCount"
       ]
     },
     "frontend/dayoff/worker/layers.ts": {
-      "about": "화면 위에 덮는 휴무 창과 아래쪽 알림 띠.",
+      "about": "시공자의 휴무 창 둘(신청 · 내 휴무)을 열고 닫는다.",
       "from": [
-        "static/js/construction/dayoff-sheet.js:D.toast as showToast",
         "static/js/construction/dayoff-sheet.js:D.closeLayers as closeLayers",
         "static/js/construction/dayoff-sheet.js:sheetEl as layerBody"
       ]

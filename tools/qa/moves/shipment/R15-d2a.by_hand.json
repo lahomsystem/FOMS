@@ -24,11 +24,11 @@
     "test": "tests/frontend/dayoff/worker/sheet.test.ts::열면 불러오는 중을 보였다가 달력을 그린다"
   },
   "D.load": {
-    "why": "받는 일과 담아 두는 일을 갈랐다. 못 받은 까닭은 콘솔에도 남긴다. 화면 글과 요청은 같다.",
+    "why": "받는 일과 담아 두는 일을 갈랐다. 못 받은 까닭은 콘솔에도 남긴다. 까닭이 글자가 아닌 묶음으로 와도 옛것처럼 글자로 바꿔 보인다. 화면 글과 요청은 같다.",
     "test": "tests/frontend/dayoff/worker/sheet.test.ts::정보를 못 받음: %s"
   },
   "D.post": {
-    "why": "성공이면 null, 아니면 화면에 보일 까닭을 돌려준다. fomsWriteFetch 는 대기 줄(queue)을 켜지 않으면 fetch 를 그대로 부르므로 fetch 로 바로 보낸다. 주소 · 본문 · 머리글은 같다.",
+    "why": "성공이면 null, 아니면 화면에 보일 까닭을 돌려준다. fomsWriteFetch 는 대기 줄(queue)을 켜지 않으면 fetch 를 그대로 부르므로 fetch 로 바로 보낸다. 까닭이 글자가 아닌 묶음으로 와도 옛것처럼 글자로 바꾼다. 주소 · 본문 · 머리글은 같다.",
     "test": "tests/frontend/dayoff/worker/sheet.test.ts::신청 실패: %s — 까닭을 알리고 고른 날을 남겨 다시 누를 수 있다"
   },
   "D.waitDates": {
@@ -40,7 +40,7 @@
     "test": "tests/frontend/dayoff/worker/sheet.test.ts::합계와 네 번 알림: %s"
   },
   "D.toast": {
-    "why": "창을 body 에 붙이는 일을 다른 창과 함께 쓰는 addLayer 로 모았다.",
+    "why": "창을 body 에 붙이는 일을 다른 창과 함께 쓰는 addLayer 로 모았다. 출고팀 처리 창도 함께 쓰도록 알림 표시를 인자로 받는다.",
     "test": "tests/frontend/dayoff/worker/sheet.test.ts::신청 실패: %s — 까닭을 알리고 고른 날을 남겨 다시 누를 수 있다"
   },
   "D.closeLayers": {

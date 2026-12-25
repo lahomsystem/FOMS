@@ -3,7 +3,7 @@ import type { Html } from '../../shell/html';
 import { html, NOTHING, setHtml } from '../../shell/html';
 import type { DayoffBook, DayoffInfo, DayoffRequest } from './data';
 import { sendCancel } from './data';
-import { monthDay, weekdayName, yearMonth } from './days';
+import { monthDay, weekdayName, yearMonth } from '../days';
 import { closeLayers, layerBody, openLayer, showProblem, showToast } from './layers';
 
 const BADGES = new Map([

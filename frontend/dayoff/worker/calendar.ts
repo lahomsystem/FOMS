@@ -3,7 +3,7 @@ import type { Html } from '../../shell/html';
 import { html, NOTHING } from '../../shell/html';
 import type { DayoffInfo } from './data';
 import { monthCount, waitingDates } from './data';
-import { isoOf, monthDay, monthOf, WEEKDAYS, yearMonth } from './days';
+import { isoOf, monthDay, monthOf, WEEKDAYS, yearMonth } from '../days';
 
 /** 한 달에 이만큼 쉬면 물량 배정에 불리할 수 있다고 알린다. */
 export const MANY_DAYS = 4;
