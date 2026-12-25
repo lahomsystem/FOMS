@@ -23,6 +23,7 @@ from tests.domains.test_production_part_board import _files, _order
 from foms.services.common.html_whitespace import trim_html_indentation
 from tests.support.color_contrast import hex_rgb, pair_distances
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE
+from tests.support.production_floor_paths import current, swap
 from tests.support.production_home_step_panel_seed import get_html as _get
 from tests.support.production_open_home import open_home
 from tests.support.production_orders import worker
@@ -302,9 +303,7 @@ def test_direct_link_is_a_small_underlined_text_button_with_44px_target():
 def order_card(monkeypatch):
     """'도면 없음' 카드 = 서버(order_card · part_board)가 도면 0장 생산 주문에 주는 진짜 카드(key @order · no 0 · of 0).
     여기서는 그 주문에 [도면 수정 요청] 고르기만 억지로 넣는다 — 고르기가 있어도 카드에 단추가 없어야 한다(템플릿 문)."""
-    import foms.web.production.home as home
-
-    real = home.build_part_board
+    real = current("build_part_board")
     made: dict = {}
 
     def board(*args, **kwargs):
@@ -313,7 +312,7 @@ def order_card(monkeypatch):
             b["req_opts"] = {**(b.get("req_opts") or {}), made["oid"]: [{"no": 0, "label": "도면 없음"}]}  # 있어도 단추 없음
         return b
 
-    monkeypatch.setattr(home, "build_part_board", board)
+    swap(monkeypatch, "build_part_board", board)
     return made
 
 

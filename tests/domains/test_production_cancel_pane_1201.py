@@ -17,7 +17,10 @@ from itertools import count
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.areas.production_floor.service.cancel_rows import cancel_row as new_cancel_row
+from foms.core.area import one_job
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.production.cancel_rows import cancel_row
 from foms.services.production.part_constants import PRODUCTION_PART_DEFS, PRODUCTION_PART_KEYS, WORK_PART_KEYS
 from models import Order, OrderEvent, User
 from tests.support import production_words_complete as complete_words, production_words_home as home_words
@@ -259,3 +262,20 @@ def test_쿼리_수_취소가_늘어도_그대로(client) -> None:
     day, day_after = _count(lambda: client.get(HOME + f"?day={_iso(1)}&view=day"))
     assert page.get_data(as_text=True).count('<span class="is-cancel">취소&nbsp;1</span>') == 4
     assert (page_after, day_after) == (page_before, day_before), (page_before, page_after, day_before, day_after)
+
+
+def test_new_code_makes_the_same_cancel_row(app):
+    """새 구역 코드도 취소 줄의 칸이 모두 같다. 지방 상차 · 날짜 없음 · 이름 없음까지 본다."""
+    today, marks = get_today_kst(), set()
+    ids = [_order("정하늘", _iso(3), done=("cut",), gone_hours=5), _order("윤봄", None, stage="CONFIRM", gone_hours=30),
+           _order("서가을", _iso(-2), stage="CONSTRUCTION", gone_hours=1), _order("", f"{_iso(1)},{_iso(6)}")]
+    for order in (db_session.get(Order, oid) for oid in ids):
+        for loading in (None, _iso(-1), _iso(0), _iso(2)):
+            order.is_regional, order.shipping_scheduled_date = loading is not None, loading
+            for pc, lang in ((False, "ko"), (True, "ko"), (True, "en")):
+                old = cancel_row(order, today, pc=pc, lang=lang)
+                with one_job():
+                    assert new_cancel_row(order, today, pc=pc, lang=lang) == old
+                marks.add((old["ship_mark"] or {}).get("k"))
+    db_session.rollback()
+    assert "상차" in marks and len(marks) > 1

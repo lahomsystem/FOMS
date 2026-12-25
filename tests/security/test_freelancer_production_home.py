@@ -24,8 +24,6 @@ from sqlalchemy import event
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.services.auth.freelancer_scope as scope
-import foms.services.production_home_read_model as home_read_model
-import foms.web.production.home as home_page
 from db import db_session, engine
 from foms.services.auth.freelancer_order_rights import CLOSED_ORDER_ENDPOINTS, OWN_ORDER_ENDPOINTS
 from foms.services.auth.freelancer_scope import (
@@ -38,6 +36,7 @@ from foms.services.auth.freelancer_scope import (
 from foms.services.auth.freelancer_screens import production as bundle
 from foms.services.production.part_access import VIEW_NONE, VIEW_READONLY, part_view_mode
 from models import Order, OrderEvent, OrderFreelancerLink
+from tests.support.production_floor_paths import current, place, swap
 from tests.support.freelancer_production_home_seed import (
     DEVICES,
     HOME,
@@ -213,7 +212,7 @@ def _home_ctx(app, user, monkeypatch, query: str = "") -> dict:
         captured.update(ctx)
         return ""
 
-    monkeypatch.setattr(home_page, "render_template", _fake_render)
+    swap(monkeypatch, "render_template", _fake_render)
     assert client_for(app, user, "tablet").get(HOME + query).status_code == 200
     return dict(captured)
 
@@ -237,6 +236,7 @@ def test_counts_are_own_only(world, app, monkeypatch):
     assert staff["rows"] == everything and staff["total"] == 5 and staff["all"] == 5 and staff["changed"] == 3
     assert staff["making"] == 4 and staff["strip"] == 5  # 생산 단계 넷(시공 단계 하나는 제작 완료)
     # '지난 주문 숨김 수'(캡에 밀려 안 읽은 수)도 같은 거른 조회에서 센다 — 캡을 0 으로 두면 직원은 남의 옛 주문 1, 프리랜서는 0.
+    home_read_model = place("home_read_model")
     monkeypatch.setattr(home_read_model, "PRODUCTION_KANBAN_MAX_ROWS", 0)
     with app.test_request_context("/"):
         assert home_read_model.build_production_home(db_session, world.staff)[1] == {"past_hidden": 1, "total": 5}
@@ -260,7 +260,7 @@ def test_counts_view_is_own_only(world, app, monkeypatch):
     assert _counts(app, world.fl_a) == {"making": 1, "changed": 1}  # 켜진 프리랜서 = 도면 카드 못 봄 → 새 탭 숫자 키 없음
     # 직원 대조군(태블릿 읽기 전용 = '작업 중' 탭 문 안) — 새 탭 숫자 mine · crew 도 싣는다(2026-11-28 흐름)
     assert _counts(app, world.staff) == {"making": 4, "changed": 3, "mine": 0, "crew": 0}
-    monkeypatch.setattr(home_page, "production_home_mine_only", lambda user: False)  # 행은 읽기 모델이 여전히 거른다
+    swap(monkeypatch, "mine_only", lambda user: False)  # 행은 읽기 모델이 여전히 거른다
     assert _counts(app, world.fl_a) == {"making": 1, "changed": 3}
 
 
@@ -271,8 +271,9 @@ def test_inactive_freelancer_and_switched_off_filter_see_everything(world, app, 
         expected = world.other_tombs if "changes" in path else world.others
         assert [o.customer for o in expected if o.customer not in body] == [], path
     assert world.b_order.customer in _get(app, world.off, _order_paths(world.b_order.id)[0], "tablet")
-    for module in (home_read_model, home_page):
-        monkeypatch.setattr(module, "production_home_mine_only", lambda user: False)
+    monkeypatch.setattr(place("home_read_model"), "production_home_mine_only", lambda user: False)
+    for name in ("mine_only", "mine_only_days"):
+        swap(monkeypatch, name, lambda user: False)
     assert leaks(_get(app, world.fl_a, f"{HOME}?tab=all", "tablet"), world.others) != []
     assert leaks(_get(app, world.fl_a, f"{HOME}?tab=changes", "tablet"), world.other_tombs) != []
 
@@ -431,12 +432,12 @@ def test_write_markers_are_real_for_writers_and_parts_are_closed_for_freelancer(
 
 def test_sheet_history_link_only_for_part_readers(world, app, monkeypatch):
     """작업 시트 [바뀐 기록 보기 ›]는 바뀐 기록 API 를 부를 수 있는 사람만(``parts_read``) — 프리랜서에게는 안 그린다."""
-    real = home_page.build_production_sheet_view
+    real = current("build_production_sheet_view")
 
     def _with_cards(*args, **kwargs):
         return {**real(*args, **kwargs), "uses_cards": True}
 
-    monkeypatch.setattr(home_page, "build_production_sheet_view", _with_cards)
+    swap(monkeypatch, "build_production_sheet_view", _with_cards)
     path = _order_paths(world.own.id)[0]
     assert "data-foms-sheet-loglink" in _get(app, world.staff, path, "tablet")
     assert "data-foms-sheet-loglink" not in _get(app, world.fl_a, path, "tablet")

@@ -11,6 +11,13 @@ from typing import Any, Iterable, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from foms.areas.production_base.service import part_board_ctx as new_ctx, production_home_read_model as new_home
+from foms.areas.production_floor.service import crew_board as new_crew, my_steps as new_steps
+from foms.core.area import one_job
+from foms.services import production_home_read_model as old_home
+from foms.services.datetime_kst import get_today_kst
+from foms.services.production import crew_board as old_crew, my_steps as old_steps, part_board_ctx as old_ctx
+from foms.services.production_home_days import production_home_days
 from models import Order, ProductionPartMark, User
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.packing_paths import PATHS as PACKING
@@ -91,3 +98,22 @@ def set_cookies(client, cookies: dict[str, str]) -> None:
         client.delete_cookie(key, domain="localhost")
     for key, value in cookies.items():
         client.set_cookie(key, value, domain="localhost")
+
+
+#: '내 공정' · '작업 중' 재료를 만드는 옛 코드 한 벌과 새 구역 코드 한 벌.
+FLOW_OLD, FLOW_NEW = (old_home, old_ctx, old_steps, old_crew), (new_home, new_ctx, new_steps, new_crew)
+
+
+def flow_material(code: tuple, who: Person) -> dict[str, dict]:
+    """한 벌의 코드로 만든 두 탭 재료. '내 공정'은 카드 상한마다, '작업 중'은 (상한, 고른 파트)마다 하나씩."""
+    home, board, steps, crew = code
+    user, today, caps = db_session.get(User, who.id), get_today_kst(), (None, 0, 1, 2)
+    with one_job():
+        rows, _ = home.build_production_home(db_session, user)
+        cards, finished = board.card_rows(rows), steps.finished_rows(rows)
+        strip = production_home_days(rows, today)["strip"]
+        marks = board.fetch_part_marks(db_session, [int(row["id"]) for row in rows])  # 화면처럼 먼저 읽어 넘긴다
+        ctx = board.board_ctx(db_session, user, [*cards, *finished], mode="part", part="cut", marks=marks, today=today, scene_rows=rows)
+        return {"mine": {cap: steps.build_my_steps(user, cards, ctx, strip, today=today, cap=cap, finished=finished) for cap in caps},
+                "crew": {(cap, part): crew.build_crew(user, cards, ctx, part=part, today=today, href="?part={}".format, cap=cap)
+                         for cap in caps for part in (None, "all", "cut", "assemble", "inspect", "edge", "x")}}

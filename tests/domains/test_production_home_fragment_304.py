@@ -16,6 +16,7 @@ from db import db_session
 from models import Order
 from tests.domains.test_production_parts_screen import _seed_day
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME, cohort  # noqa: F401 — 픽스처
 from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import login
@@ -87,12 +88,12 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
     같은 눈금(Windows 약 15ms)에 들어 기준 시각이 같아지고, 그러면 304 가 나와 대조군이 거짓으로 깨졌다.
     """
     clock = {"now": datetime.datetime(2026, 11, 22, 1, 2, 3, 456000)}
-    monkeypatch.setattr("foms.services.production.part_board.now_utc_naive", lambda: clock["now"])
+    swap(monkeypatch, "board_now", lambda: clock["now"])
     me, park = worker("cut", name="김재단"), worker("cut", name="박재단")
     _seed_day(me, park)
     login(client, me)
     set_cookies(client, TABLET)
-    monkeypatch.setattr("foms.web.production.home._ETAG_VOLATILE", re.compile(rb"(?!)"))
+    swap(monkeypatch, "_ETAG_VOLATILE", re.compile(rb"(?!)"))
     first = _frag(client, HOME + "?tab=parts")
     first_since = re.search(r'data-pp-since="([^"]*)"', first.get_data(as_text=True)).group(1)
     clock["now"] += datetime.timedelta(seconds=30)  # 다음 받아 오기 — 바뀐 것은 기준 시각뿐
@@ -102,3 +103,64 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
     assert f'data-pp-since="{first_since}"' not in second_body and "data-pp-since=" in second_body
     # 같은 대조 화면도 기준 시각만 같으면 304 — 위의 200 은 기준 시각이 ETag 에 섞인 탓이다(다른 까닭이 아님)
     assert _frag(client, HOME + "?tab=parts", second.headers["ETag"]).status_code == 304
+
+
+# --------------------------------------------------------------------------- #
+# 새 코드가 옛 코드와 같은 답을 하는지 — 사람 · 기기 · 주소마다 두 번 열어 견준다
+# --------------------------------------------------------------------------- #
+_AREAS = "production_floor,production_steps,production_marks,production_materials,packing,remake"
+#: 여는 때마다 달라지는 값(만든 시각 · 토큰 · 걸린 시간). 견주기 전에 가린다.
+_MOVING = re.compile(r'(data-foms-prod-edit-now|nonce|name="csrf_token" value|name="csrf-token" content)="[^"]*"')
+_HEADERS = ("Content-Type", "Cache-Control", "Location", "ETag", "Vary", "X-FOMS-ERP-FRAGMENT", "X-Foms-Production-Day", "X-Foms-Production-Panel")
+_PEOPLE = {
+    "cutter": lambda: worker("cut", name="김재단"),
+    "both": lambda: worker("cut", name="이둘다", parts=("cut", "assemble")),
+    "lead": lambda: worker(None, name="반장", lead=True),
+    "english": lambda: worker("assemble", name="Worker", lang="en"),
+    "second": lambda: factory_user("둘째", factory=2, part="cut"),
+    "viewer": lambda: worker(None, name="상담", team="CS"),
+    "admin": lambda: worker(None, name="관리자", role="ADMIN"),
+}
+
+
+def _asks(ids: list[int]) -> list[str]:
+    """첫 화면을 여는 주소 — 탭마다, 날마다, 조각마다, 그리고 틀린 값."""
+    parts = [f"tab=parts&part={part}{more}" for part in ("cut", "assemble", "inspect") for more in ("", "&day=none", "&factory=2")]
+    panels = [f"tab=steps&view=panel&step={step}{more}" for step in ("cut", "edge", "assembly", "inspect", "wrong") for more in ("", "&done=all")]
+    days = [f"tab={tab}&view=day&day={day}" for tab in ("date", "parts") for day in ("none", "past", "2026-01-02", "wrong")]
+    tabs = [f"tab={tab}" for tab in ("date", "steps", "changes", "all", "parts", "mine", "crew", "defects", "wrong")]
+    picked = [f"tab={tab}&order={order}" for tab in ("date", "steps", "parts") for order in (ids[0], ids[-1], 99999999, "x")]
+    return ["", *tabs, *parts, *panels, *days, *picked, f"tab=parts&part=cut&order={ids[0]}", "view=counts", "tab=all&view=counts"]
+
+
+def _answers(client, url: str) -> tuple:
+    response = client.get(url)
+    return response.status_code, {k: response.headers.get(k) for k in _HEADERS}, _MOVING.sub(r"\1", response.get_data(as_text=True))
+
+
+def _seed_every_kind() -> list[int]:
+    me, park = worker("cut", name="박재단"), worker("assemble", name="최조립")
+    ids = list(_seed_day(me, park))
+    ids += [mixed_order().id, make_order(2, steps_done=("cut",)).id, make_order(1, steps_done=("cut", "edge", "assembly")).id]
+    return ids
+
+
+@pytest.mark.parametrize("device", [PC, TABLET, PHONE], ids=["pc", "tablet", "phone"])
+@pytest.mark.parametrize("who", list(_PEOPLE))
+def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):
+    ids = _seed_every_kind()
+    login(client, _PEOPLE[who]())
+    set_cookies(client, device)
+    urls = [f"{HOME}?{ask}" for ask in _asks(ids)]
+    urls += [f"{HOME}?tab={tab}&foms_shell=fragment" for tab in ("date", "steps", "all")]
+    urls += [f"/erp/production/sheet/{oid}{more}" for oid in (*ids, 99999999) for more in ("", "?day=2026-01-02")]
+    urls += ["/api/production/alarms"]
+    seen = set()
+    for url in urls:
+        monkeypatch.setenv("FOMS_NEW_AREAS", "")
+        old = _answers(client, url)
+        monkeypatch.setenv("FOMS_NEW_AREAS", _AREAS)
+        new = _answers(client, url)
+        assert new == old, url
+        seen.add(old[0])
+    assert 200 in seen, "모두 막히면 견준 것이 없다"

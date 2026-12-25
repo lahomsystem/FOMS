@@ -1,21 +1,28 @@
-"""crew_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""'작업 중' 탭. 누가 어느 도면을 작업 중인지 파트 · 사람으로 묶고, 아무도 안 고른 도면은 '미정'으로 센다.
+
+DB 는 읽지 않는다. 표시 줄과 판 맥락은 부르는 쪽이 만들어 넘긴다.
+"""
 
 from __future__ import annotations
 
 import datetime
+from itertools import product
 from typing import Any, Callable, Optional
 
 from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service import part_board as pb
-from foms.areas.production_base.service.part_board_ctx import factory_files, for_part
+from foms.areas.production_base.service.part_board_ctx import for_part
 from foms.areas.production_base.service.part_constants import (
     MARK_STATE_NEED,
     MARK_STATE_NONE,
     PRODUCTION_PART_LABELS,
     WORK_PART_KEYS,
 )
-from foms.areas.production_base.service.ship_dates import row_due
-from foms.areas.production_floor.service.my_steps import strip_key
+from foms.areas.production_floor.service.my_steps import (
+    Sheet,
+    sheets_in_order,
+    strip_key,
+)
 
 #: 파트 칩 '전체' 열쇠 · 글.
 CREW_ALL = "all"
@@ -28,21 +35,45 @@ def crew_part(requested: Any) -> str:
     return text if text in WORK_PART_KEYS else CREW_ALL
 
 
-def _due_order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """시공일 순(판정 기준 출고일 빠른 순 · 출고일 없음 맨 뒤 · 같은 날은 주문 번호 순)."""
-    def key(row: dict[str, Any]) -> tuple[int, datetime.date, int]:
-        day = row_due(row)
-        return (0, day, int(row["id"])) if day else (1, datetime.date.min, int(row["id"]))
-    return sorted(rows, key=key)
-
-
-def _card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, int, int], ctx: dict[str, Any], part: str,
-          today: datetime.date) -> dict[str, Any]:
-    card = pb.build_card(row, entry, position, ctx["slots"], ctx)
-    # 엣지 카드 색 이름표 · 빨간 글은 이 탭에도(사장님 2026-12-02 답 234) — 차례는 시공일 순 그대로, "같은 색 N장"은 없다(color_runs 를 안 거쳐
-    # 묶음 번호가 빈 글 · 0)
-    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today, str(entry["key"])))
+def _card(sheet: Sheet, ctx: dict[str, Any], part: str, today: datetime.date) -> dict[str, Any]:
+    """카드 한 장. 시공일 순으로 세우므로 엣지 카드도 "같은 색 N장" 묶음은 없고 색 이름표만 붙는다."""
+    card = pb.build_card(sheet.row, sheet.entry, sheet.position, ctx["slots"], ctx)
+    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(sheet.row, today, str(sheet.entry["key"])))
     return card
+
+
+def _picked_by(sheet: Sheet, ctx: dict[str, Any], part: str) -> Optional[list[dict[str, Any]]]:
+    """이 장 · 이 파트에서 아직 작업 중인 사람들. 아무도 안 골랐으면(미정) None, 다 끝냈으면 빈 목록."""
+    oid = int(sheet.row["id"])
+    mark = ctx["slots"].get((oid, str(sheet.entry["key"]), part))
+    state = str(getattr(mark, "state", None) or MARK_STATE_NONE)
+    if state == MARK_STATE_NONE and not (ctx["hands"].get(oid) or {}).get(part):
+        return None
+    return [m for m in mc.crew_of(mark) if not mc.is_done(m)] if state == MARK_STATE_NEED else []
+
+
+class _People:
+    """사람 묶음. 같은 이름이라도 사람이 다르면 따로 묶는다."""
+
+    def __init__(self) -> None:
+        self._groups: dict[tuple[int, str, int], dict[str, Any]] = {}
+
+    def add(self, part: str, members: list[dict[str, Any]], card: dict[str, Any]) -> None:
+        """같이 작업하는 장이면 아직 안 끝낸 사람 모두의 묶음에 같은 카드를 넣는다."""
+        for member in members:
+            name, uid = str(member.get("name") or "").strip(), member.get("uid")
+            group = self._groups.setdefault((WORK_PART_KEYS.index(part), name, uid if isinstance(uid, int) else -1),
+                                            {"name": name, "part": part, "part_label": PRODUCTION_PART_LABELS[part], "cards": []})
+            group["cards"].append(card)
+
+    def in_order(self) -> list[dict[str, Any]]:
+        """파트 · 이름 · 사람 번호 순."""
+        return [self._groups[key] for key in sorted(self._groups)]
+
+
+def _part_chips(href: Callable[[str], str]) -> list[dict[str, str]]:
+    return [{"key": CREW_ALL, "label": CREW_ALL_LABEL, "href": href(CREW_ALL)},
+            *({"key": p, "label": PRODUCTION_PART_LABELS[p], "href": href(p)} for p in WORK_PART_KEYS)]
 
 
 def build_crew(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], *, part: Any, today: datetime.date,
@@ -51,61 +82,36 @@ def build_crew(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], *, pa
 
     Args:
         user: 보는 사람(반장 · 관리자 · 읽기 전용).
-        rows: 카드를 만들 줄(:func:`~foms.services.production.part_board_ctx.card_rows`).
-        ctx: 그 줄로 만든 판 맥락(:func:`~foms.services.production.part_board_ctx.board_ctx`).
+        rows: 카드를 만들 줄(``part_board_ctx.card_rows``).
+        ctx: 그 줄로 만든 판 맥락(``part_board_ctx.board_ctx``).
         part: 주소 ``?part=``(:func:`crew_part` 로 읽는다).
         today: KST 오늘.
-        href: 파트 칩 주소 만들기(파트 key 또는 ``all`` → 주소).
-        cap: 카드 상한(없으면 판과 같은 :data:`~part_board.PART_BOARD_CARD_CAP`).
+        href: 파트 칩 주소 만들기(파트 열쇠 또는 ``all`` → 주소).
+        cap: 카드 상한(없으면 판과 같다).
 
     Returns:
         ``{part, parts: [{key, label, href}], people: [{name, part, part_label, cards}], hidden,
-        none: {counts: {파트: n}, cards: [카드] 또는 None, hidden}}`` — ``hidden`` = 캡에 밀린 사람 묶음 카드(서로 다른 장) 수.
+        none: {counts: {파트: n}, cards: [카드] 또는 None, hidden}}``. ``hidden`` 은 상한에 밀린 장 수, ``none`` 은 미정.
     """
     cap = pb.PART_BOARD_CARD_CAP if cap is None else cap
     picked = crew_part(part)
-    shown_parts = WORK_PART_KEYS if picked == CREW_ALL else (picked,)
     part_ctx = {p: for_part(ctx, user, p) for p in WORK_PART_KEYS}
-    slots, hands = ctx["slots"], ctx["hands"]
-    people: dict[tuple[int, str, int], dict[str, Any]] = {}
-    none_counts = {p: 0 for p in WORK_PART_KEYS}
-    none_slots: list[tuple[dict[str, Any], dict[str, Any], tuple[int, int, int]]] = []
+    people = _People()
+    unpicked: dict[str, list[Sheet]] = {p: [] for p in WORK_PART_KEYS}
     built = hidden = 0
-    for pos, row in enumerate(_due_order(rows)):
-        oid = int(row["id"])
-        files = ctx["files"].get(oid) or []
-        for no, entry in factory_files(row, files, factory=ctx["factory"], scene=ctx["scene"]):
-            for p_index, p in enumerate(WORK_PART_KEYS):
-                mark = slots.get((oid, str(entry["key"]), p))
-                state = str(getattr(mark, "state", None) or MARK_STATE_NONE)
-                if state == MARK_STATE_NONE and not (hands.get(oid) or {}).get(p):
-                    none_counts[p] += 1
-                    if p == picked:
-                        none_slots.append((row, entry, (pos, no, len(files))))
-                    continue
-                left = [m for m in mc.crew_of(mark) if not mc.is_done(m)] if state == MARK_STATE_NEED else []
-                if not left or p not in shown_parts:
-                    continue
-                if built >= cap:
-                    hidden += 1
-                    continue
-                built += 1
-                card = _card(row, entry, (pos, no, len(files)), part_ctx[p], p, today)
-                for member in left:  # 같이 작업 = 아직인 사람마다 같은 카드(답 32)
-                    name = str(member.get("name") or "").strip()
-                    uid = member.get("uid")
-                    group = people.setdefault((p_index, name, uid if isinstance(uid, int) else -1),
-                                              {"name": name, "part": p, "part_label": PRODUCTION_PART_LABELS[p], "cards": []})
-                    group["cards"].append(card)
-    none_cards = None
+    for sheet, p in product(sheets_in_order(rows, ctx), WORK_PART_KEYS):
+        members = _picked_by(sheet, ctx, p)
+        if members is None:
+            unpicked[p].append(sheet)
+        elif not members or picked not in (CREW_ALL, p):
+            continue
+        elif built >= cap:
+            hidden += 1
+        else:
+            built += 1
+            people.add(p, members, _card(sheet, part_ctx[p], p, today))
+    none = {"counts": {p: len(sheets) for p, sheets in unpicked.items()}, "cards": None, "hidden": 0}
     if picked != CREW_ALL:
-        none_cards = [_card(row, entry, position, part_ctx[picked], picked, today) for row, entry, position in none_slots[:cap]]
-    parts = [{"key": CREW_ALL, "label": CREW_ALL_LABEL, "href": href(CREW_ALL)}]
-    parts += [{"key": p, "label": PRODUCTION_PART_LABELS[p], "href": href(p)} for p in WORK_PART_KEYS]
-    return {
-        "part": picked, "parts": parts,
-        "people": [people[key] for key in sorted(people)],  # 파트 순서 → 이름순(같은 이름은 사람 id 순 — 따로 묶는다)
-        "hidden": hidden,
-        "none": {"counts": none_counts, "cards": none_cards,
-                 "hidden": max(0, len(none_slots) - cap) if picked != CREW_ALL else 0},
-    }
+        none["cards"] = [_card(sheet, part_ctx[picked], picked, today) for sheet in unpicked[picked][:cap]]
+        none["hidden"] = max(0, len(unpicked[picked]) - cap)
+    return {"part": picked, "parts": _part_chips(href), "people": people.in_order(), "hidden": hidden, "none": none}

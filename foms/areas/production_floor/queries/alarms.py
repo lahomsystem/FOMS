@@ -1,4 +1,4 @@
-"""alarms.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""아직 누르지 않은 생산 알람을 읽는다."""
 
 from __future__ import annotations
 

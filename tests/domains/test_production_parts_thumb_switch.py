@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from tests.domains.test_production_parts_screen import _files, _order, _thumb, storage  # noqa: F401 — fixture 도 가져온다
+from tests.support.production_floor_paths import swap
 from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import login
 
@@ -24,12 +25,12 @@ def worker_switch(monkeypatch, storage):
     storage.storage_type = "r2"
     storage.get_download_url = lambda key, expires_in=3600: f"https://r2.example/{key}?sig=1"
     scheduled: list[str] = []
-    monkeypatch.setattr("foms.web.production.part_thumb.schedule_part_thumb", lambda key: scheduled.append(key) or True)
+    swap(monkeypatch, "schedule_part_thumb", lambda key: scheduled.append(key) or True)
 
     def _no_render(raw):
         raise AssertionError("스위치가 켜지면 web 은 그림을 줄이지 않는다")
 
-    monkeypatch.setattr("foms.web.production.part_thumb.render_part_thumb", _no_render)
+    swap(monkeypatch, "render_part_thumb", _no_render)
     return scheduled
 
 
@@ -60,8 +61,8 @@ def test_thumb_switch_on_keeps_gatekeeping_404(client, storage, worker_switch):
 
 def test_thumb_switch_off_by_default_renders_in_web(client, storage, monkeypatch):
     monkeypatch.delenv("FOMS_PART_THUMB_WORKER", raising=False)
-    monkeypatch.setattr("foms.web.production.part_thumb.schedule_part_thumb",
-                        lambda key: (_ for _ in ()).throw(AssertionError("꺼짐이면 예약하지 않는다")))
+    swap(monkeypatch, "schedule_part_thumb",
+         lambda key: (_ for _ in ()).throw(AssertionError("꺼짐이면 예약하지 않는다")))
     order = _order("한빛", _files("oa", 2))
     login(client, worker("cut", name="김재단"))
     resp = _thumb(client, order.id, "oa/d0.png")

@@ -234,7 +234,7 @@ def compose_note_png(raw: bytes, ink: bytes) -> bytes:
     Raises:
         NoteRefusal: 펜 기록이 PNG 가 아니거나 · 너무 큼 400 ``BAD_REQUEST``, 원본을 그림으로 못 읽음 500 ``SAVE_FAILED``.
     """
-    from PIL import Image, ImageOps  # noqa: PLC0415 — 그림을 합칠 때만 쓰는 무거운 꾸러미라 앱을 켤 때 불러오지 않는다
+    from PIL import Image, ImageOps  # noqa: PLC0415 — 그림을 합칠 때만 쓰는 꾸러미라 쓰는 자리에서 부른다
 
     try:
         with Image.open(io.BytesIO(ink)) as source:

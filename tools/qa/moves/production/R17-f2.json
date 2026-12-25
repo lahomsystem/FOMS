@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_floor/routes/home_flow.py": {
-   "about": "home_flow.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 홈의 탭 고르기와 '내 공정' · '작업 중' 탭의 값.",
    "from": [
     "foms/web/production/home_flow.py:FLOW_MINE",
     "foms/web/production/home_flow.py:FLOW_CREW",
@@ -24,7 +24,7 @@
    ]
   },
   "foms/areas/production_floor/routes/part_thumb.py": {
-   "about": "part_thumb.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드의 작은 그림을 내준다.",
    "from": [
     "foms/web/production/part_thumb.py:_current_entry",
     "foms/web/production/part_thumb.py:_thumb_bytes",

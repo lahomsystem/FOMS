@@ -15,7 +15,10 @@ from itertools import count
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.areas.production_floor.service.pre_measure import pre_measure_row as new_pre_measure_row
+from foms.core.area import one_job
 from foms.services.datetime_kst import get_today_kst
+from foms.services.production.pre_measure import pre_measure_row
 from models import Order, User
 from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries as _count
@@ -130,3 +133,19 @@ def test_알림_줄을_그려도_쿼리_수는_그대로(client) -> None:
     resp, after = _count(lambda: client.get(HOME))
     assert resp.get_data(as_text=True).count("data-foms-home-notice=") == 4  # 내일 장(처음 여는 장)에 넷
     assert after == before, (before, after)
+
+
+def test_new_code_makes_the_same_row(app):
+    """새 구역 코드도 '실측 전' 줄의 칸이 모두 같다. 설 장이 없으면 둘 다 None 이다."""
+    seen = set()
+    for build in (_iso(-3), _iso(0), _iso(2), f"{_iso(1)},{_iso(5)}", _iso(60)):
+        for loading in (None, _iso(-1), _iso(0), _iso(1)):
+            order = db_session.get(Order, _order("정하늘", build, regional=loading is not None, loading=loading))
+            for parties in (order.structured_data["parties"], None, {"customer": "글자", "orderer": {"name": " 윤봄 "}}):
+                order.structured_data = {**order.structured_data, "parties": parties}
+                old = pre_measure_row(order, _day(0))
+                with one_job():
+                    assert new_pre_measure_row(order, _day(0)) == old
+                seen.add((old["ship_mark"] or {}).get("k") if old else "줄 없음")
+            db_session.rollback()
+    assert {"줄 없음", "상차"} <= seen

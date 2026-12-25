@@ -1,4 +1,7 @@
-"""cancel_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""날짜 탭의 '취소' 묶음. 생산으로 넘어온 뒤 취소된 주문을 원래 출고일 장 맨 아래에 흐린 줄로 둔다.
+
+취소 줄은 만들 것 · 출고 · 상차 숫자에 세지 않고, 링크와 공정 단추도 없다. DB 는 읽지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -13,14 +16,13 @@ from foms.areas.production_base.service.production_dashboard_display import (
     _production_product_label,
 )
 from foms.areas.production_base.service.production_home_read_model import (
-    _load_mark,
     production_home_steps,
 )
-from foms.areas.production_base.service.ship_dates import (
-    SHIP_LOAD,
-    loading_day,
-    row_due,
-    ship_fields,
+from foms.areas.production_base.service.ship_dates import row_due, ship_fields
+from foms.areas.production_floor.service.ship_row import (
+    customer_label,
+    dict_in,
+    put_ship_day,
 )
 from foms.core.clock import parse_datetime_utc
 
@@ -35,9 +37,10 @@ _MAKING_STAGES = ('생산', 'PRODUCTION')
 
 
 def made_to(stage: Any, sd: dict[str, Any], lang: str = KO) -> str:
-    """취소 때 어디까지 만들었나 — 시공 단계 = '제작 완료', 생산 단계 = 주문 칸 공정 4칸(``production.steps`` — 날짜 줄 네모와 같은 값)을
-    앞에서부터 끝난 데까지 '엣지까지 함'. 하나도 안 끝났거나 컨펌 단계면 빈 글(안 적는다 — 장 몇 장을 잘랐는지는 표시 줄을 더 읽어야 해
-    뺐다). 공정 칸은 그 공정의 모든 장이 끝나야 켜진다(``part_steps_sync``)."""
+    """취소할 때 어디까지 만들었나. 시공 단계면 '제작 완료', 생산 단계면 앞에서부터 끝난 공정까지 '엣지까지 함'.
+
+    하나도 안 끝났거나 컨펌 단계면 빈 글이다. 공정 칸은 그 공정의 모든 장이 끝나야 켜진다.
+    """
     if stage in _MADE_STAGES:
         return t('제작 완료', lang)
     if stage not in _MAKING_STAGES:
@@ -51,7 +54,7 @@ def made_to(stage: Any, sd: dict[str, Any], lang: str = KO) -> str:
 
 
 def _cancel_md(stamp: Any) -> str:
-    """지운 때(``Order.deleted_at`` — UTC 고정폭 글) → 한국 시각 'M/D'. 못 읽으면 빈 글."""
+    """지운 때(``Order.deleted_at``, UTC 글) → 한국 시각 'M/D'. 못 읽으면 빈 글."""
     at = parse_datetime_utc(stamp)
     if at is None:
         return ''
@@ -60,25 +63,20 @@ def _cancel_md(stamp: Any) -> str:
 
 
 def cancel_row(order: Any, today: datetime.date, *, pc: bool = False, lang: str = KO) -> dict[str, Any]:
-    """취소된 주문 하나 → 날짜 장 '취소' 줄 행(칸 이름은 첫 화면 행과 같다 — 시공일 표 · 상차 표 매크로를 그대로 쓴다).
-    lang = 우리가 정한 글('품목 없음' · '12/1 취소' · '엣지까지 함')의 언어 — 이름 · 품목은 적힌 그대로(설계서 2026-12-03 §2-2)."""
+    """취소된 주문 하나 → 날짜 장 '취소' 줄. 첫 화면 줄과 칸 이름이 같아 시공일 표 · 상차 표 매크로를 그대로 쓴다.
+
+    ``lang`` 은 우리가 정한 글('품목 없음' · '12/1 취소' · '엣지까지 함')에만 쓰고, 이름과 품목은 적힌 그대로 둔다.
+    """
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
-    parties = sd.get('parties') if isinstance(sd.get('parties'), dict) else {}
-    customer = parties.get('customer') if isinstance(parties.get('customer'), dict) else {}
     row: dict[str, Any] = {
         'id': order.id, 'structured_data': sd, 'home_view': CANCEL_VIEW,
-        'customer_name': str(customer.get('name') or getattr(order, 'customer_name', '') or '').strip() or '-',
+        'customer_name': customer_label(order, dict_in(sd, 'parties')),
         'v3_product_label': _production_product_label(_production_first_item(sd)[1]) or t('품목 없음', lang),
         'construction_date': getattr(order, 'erp_construction_date', None),
     }
-    row.update(ship_fields(order, today))
-    load = loading_day(getattr(order, 'shipping_scheduled_date', None)) if (row['ship_mark'] or {}).get('k') == SHIP_LOAD else None
-    if load is not None:  # 지방 상차 표 — 생산 행과 같은 글(남은 날은 상차일로)
-        row['ship_mark'] = _load_mark(row['ship_mark'], load, row['build_day'], today)
-    head = production_home_day(row['build_day'], today)
-    row.update(day_label=head['label'], day_sub=head['sub'], day_is_today=head['is_today'])
+    put_ship_day(row, order, ship_fields(order, today), today)
     md, made = _cancel_md(getattr(order, 'deleted_at', None)), made_to(getattr(order, 'erp_stage_code', None), sd, lang)
-    # 둘째 줄 조각 '11/30 취소' · '엣지까지 함' — 조각 안은 안 꺾는다(PC 7rem 칸에서 '함' 한 글자만 다음 줄로 갔다, UI 평가 D7 과 같은 수)
+    # 둘째 줄 조각('11/30 취소' · '엣지까지 함'). 조각 안에서는 줄을 바꾸지 않아 좁은 PC 칸에서 '함' 한 글자만 떨어지지 않는다
     row['cancel_bits'] = [part for part in (t('{md} 취소', lang, md=md) if md else t(CANCEL_WORD, lang), made) if part]
     row['cancel_at'] = getattr(order, 'deleted_at', None) or ''
     if pc:
@@ -94,8 +92,7 @@ def cancel_rows(orders: Iterable[Any], today: datetime.date, *, pc: bool = False
 
 
 def cancel_on_day(row: dict[str, Any], day: datetime.date | None, today: datetime.date) -> dict[str, Any]:
-    """그 장에 설 취소 줄 — 장의 날이 행의 판정 날과 같으면 그대로, 다르면(시공일이 여럿인 주문의 둘째 장부터) 그 장의 날로 다시 센 얕은
-    사본(시공일 표 · PC 칸만, 생산 행의 ``production_home_days._pane_row`` 와 같은 뜻 — 늦음 · 마감은 취소 줄에 없다)."""
+    """그 장에 설 취소 줄. 시공일이 여럿이라 장의 날이 줄의 날과 다르면, 시공일 표와 PC 칸을 그 장의 날로 다시 센 얕은 사본을 준다."""
     if day is None or day == row_due(row):
         return row
     head = production_home_day(day, today)
@@ -107,8 +104,7 @@ def cancel_on_day(row: dict[str, Any], day: datetime.date | None, today: datetim
 
 
 def attach_cancel(pane: dict[str, Any], rows: list[dict[str, Any]]) -> None:
-    """장에 취소 줄을 단다 — ``cancel_rows``(맨 아래 묶음) + 띠 숫자 아래 작은 글 '취소 N'(빨강, 줄 · 숫자 밖). 줄이 없는 장은 칸만 빈
-    목록(띠 · 장 글자 그대로)."""
+    """장 맨 아래에 취소 줄을 달고, 띠 숫자 아래에 작은 글 '취소 N' 을 붙인다. 줄이 없으면 빈 목록만 단다."""
     pane['cancel_rows'] = rows
     if rows:
         pane['tags'] = [*pane['tags'], {'w': CANCEL_WORD, 'n': len(rows), 'k': CANCEL_VIEW}]

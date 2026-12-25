@@ -1,4 +1,4 @@
-"""alarms.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""내가 아직 누르지 않은 생산 알람을 내준다."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_base.service.part_access import VIEW_ADMIN, part_view_mode
 from foms.areas.production_floor.queries.alarms import pending_for
-from foms.core.db import get_db
 from foms.core.clock import now_utc_naive
+from foms.core.db import get_db
 
 
 def api_production_alarms_pending():
@@ -23,7 +23,7 @@ def api_production_alarms_pending():
         return _answer(empty)
     if not can_view_production_home(user):
         return jsonify({"success": False, "data": {"code": "FORBIDDEN"}, "error": "생산 화면을 볼 수 있는 직원만 받을 수 있어요."}), 403
-    if part_view_mode(user) == VIEW_ADMIN:  # 관리자는 생산 사이렌 · 생산 알람을 받지 않는다(사장님 2026-12-14) — 이미 받아 둔 것도 다시 띄우지 않는다
+    if part_view_mode(user) == VIEW_ADMIN:  # 관리자는 생산 사이렌 · 생산 알람을 받지 않는다. 이미 받아 둔 것도 다시 띄우지 않는다.
         return _answer(empty)
     db = get_db()
     try:
@@ -37,3 +37,7 @@ def _answer(data: dict[str, Any]):
     response = jsonify({"success": True, "data": data, "error": None})
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+#: 옛 endpoint 이름 → 새 view.
+NEW_VIEWS = {"production_alarms.api_production_alarms_pending": api_production_alarms_pending}

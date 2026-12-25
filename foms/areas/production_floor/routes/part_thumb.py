@@ -1,4 +1,4 @@
-"""part_thumb.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 카드의 작은 그림을 내준다."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from flask import Response, abort, g, redirect, request
 
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_base.service.part_board import is_part_thumb_image
+from foms.areas.production_floor.routes.home_order import _home_order_or_404
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.core.files import get_storage
@@ -21,7 +22,6 @@ from foms.services.files.part_thumb_schedule import (
     part_thumb_worker_enabled,
     schedule_part_thumb,
 )
-from foms.services.orders.order_mutation_policy import user_can_read_order
 from models import Order
 
 
@@ -91,14 +91,7 @@ def erp_production_part_thumb(order_id: int):
     user = getattr(g, 'current_user', None)
     if not can_view_production_home(user):
         abort(403)
-    order = (
-        get_db().query(Order)
-        .filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True))
-        .first()
-    )
-    # 읽을 수 없는 주문(협력사 밖 · 켜진 프리랜서의 남의 주문)은 없는 주문과 같은 404 — 있는지 알리지 않는다(작업 시트와 같은 답).
-    if order is None or not user_can_read_order(user, order):
-        abort(404)
+    order = _home_order_or_404(get_db(), order_id, user)
     key = (request.args.get('key') or '').strip()
     entry = _current_entry(order, key) if key else None
     if entry is None or not is_part_thumb_image(entry):
@@ -109,3 +102,7 @@ def erp_production_part_thumb(order_id: int):
     if data is None:
         abort(404)
     return _image_response(data)
+
+
+#: 옛 endpoint 이름 → 새 view.
+NEW_VIEWS = {"erp_production_page.erp_production_part_thumb": erp_production_part_thumb}

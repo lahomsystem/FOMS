@@ -13,12 +13,12 @@ import pytz
 from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
-from foms.api.production.alarms import pending_for
 from foms.services.notifications.escalation import escalate_overdue_urgent
 from foms.services.production import floor_alarm
 from foms.services.production import floor_alarm_text as T
 from foms.services.production import floor_alarm_timed as timed
 from models import Notification, NotificationUserState, Order, ProductionPartMark, User
+from tests.support.production_floor_paths import place
 
 NOW = datetime.datetime(2026, 11, 28, 3, 0, 0)  # UTC naive = 한국 시각 낮 12시
 TODAY = datetime.date(2026, 11, 28)
@@ -83,7 +83,7 @@ def test_floor_alarm_flow_runs_on_postgres(pg_engine, monkeypatch):
         s.commit()
         floor_alarm.flush(s)
         assert _types(s, ids["kim"]) == ["STOP_HOLD"] and _types(s, ids["oh"]) == ["NEW_GIVEN", "STOP_HOLD"]
-        pending = pending_for(s, ids["kim"], NOW)
+        pending = place("pending_for")(s, ids["kim"], NOW)
         assert [a["title"] for a in pending["urgent"]] == ["멈추세요 — 보류됐어요"] and pending["notices"] == []
         # 윗사람 올림: 10분이 지나도 생산 알람은 대상이 아니다(환경 변수 빼기 목록을 비워도).
         monkeypatch.setenv("FOMS_ESCALATION_EXEMPT_TYPES", "")
@@ -97,7 +97,7 @@ def test_floor_alarm_flow_runs_on_postgres(pg_engine, monkeypatch):
         closed = (s.query(NotificationUserState).join(Notification, Notification.id == NotificationUserState.notification_id)
                   .filter(Notification.notification_type == T.STOP_HOLD, NotificationUserState.user_id == ids["kim"]).one())
         assert closed.archived_at is not None
-        after = pending_for(s, ids["kim"], NOW)
+        after = place("pending_for")(s, ids["kim"], NOW)
         assert after["urgent"] == [] and [a["notification_type"] for a in after["notices"]] == [T.NOTICE_HOLD_RELEASED]
         assert any(body.get("floor_closed") for _uids, body in sent)
         # 시각 알람 — 오늘 나가는 주문(출고일 후보 SQL)이 반장 띠 하나로, 같은 칸 다음 바퀴는 줄 0.

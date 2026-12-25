@@ -19,8 +19,8 @@ from foms.services.production.part_board_ctx import fetch_part_marks
 from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production_home_read_model import build_production_home
 from models import Order, ProductionPartMark, User
-from tests.domains.test_production_flow_read import Seed, _ctx, _done, _order, _q, _take, cohort  # noqa: F401
-from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.domains.test_production_flow_read import Seed, _ctx, _done, _join, _multi, _order, _q, _take, cohort  # noqa: F401
+from tests.support.production_factory_seed import FLOW_NEW, FLOW_OLD, PC, TABLET, flow_material, set_cookies
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 
@@ -183,3 +183,41 @@ def test_query_counts_stay_with_finished_orders_on_screen(client, cohort, crew):
     assert after == before  # (전체 SQL 수, 표시 줄 표 SQL 수) 탭마다 그대로
     assert after["mine"][1] == 1 and after["mine"][0] == after["board"][0] - 2  # 표시 줄 한 번 · 판(도면 카드 화면) − 아침 칩 − 재시공 · AS 묶음 읽기(12-21, 내 공정 탭엔 없다)
     assert len(_ctx(client, kim, MINE)["my_steps"]["done"]) == 2  # 그 한 번에 제작 완료 주문 둘이 실려 왔다
+
+
+# --------------------------------------------------------------------------- #
+# (마) 새 구역 코드 — 같은 주문 · 같은 사람이면 '내 공정' · '작업 중' 재료가 옛 코드와 같다
+# --------------------------------------------------------------------------- #
+def test_new_code_makes_the_same_my_steps_and_crew(client, cohort, crew):
+    kim = crew["cut"]
+    oh, twin, both = make_user("오재단", part="cut"), make_user("김재단", part="cut"), _multi("서둘다", ["cut", "assemble"])
+    later, soon, none, bare, gone, same_day = (_order("정하늘", 4, day=5), _order("윤봄", 5), _order("서가을", 1, day=None),
+                                               _order("강단비", 0), _order("한여름", 2, day=-3), _order("정하늘", 1, day=5))
+    for who, order, j in ((kim, later, 0), (oh, later, 1), (twin, soon, 0), (kim, soon, 1), (kim, soon, 2), (both, soon, 4),
+                          (kim, none, 0), (kim, same_day, 0), (kim, Seed(bare.id, ("@order",)), 0), (kim, gone, 0), (kim, gone, 1)):
+        _take(client, who, order, j)
+    _join(client, kim, later, 1)
+    _join(client, oh, soon, 1)
+    _join(client, twin, soon, 1)
+    _take(client, both, soon, 0, "assemble")
+    for who, order, j in ((kim, soon, 1), (kim, soon, 2), (kim, gone, 0), (kim, gone, 1), (kim, Seed(bare.id, ("@order",)), 0)):
+        _done(client, who, order, j)
+    _age(gone, 1, "cut", kim.id, _midnight() - datetime.timedelta(seconds=1), touched=False)
+    for j in (1, 2):  # 같은 때 끝낸 두 장은 도면 번호로 차례를 가른다
+        _age(soon, j, "cut", kim.id, _midnight(), touched=False)
+    _to_construction(gone.id)
+    _to_construction(bare.id)
+    order = db_session.get(Order, later.id)  # 조립은 손으로 끝냈다고 적은 주문
+    order.structured_data = {**order.structured_data, "production": {"steps": [{"key": "assemble", "label": "조립", "done": True}]}}
+    db_session.commit()
+
+    for who in (kim, oh, twin, both, crew["assemble"], crew["lead"]):
+        old = flow_material(FLOW_OLD, who)
+        assert flow_material(FLOW_NEW, who) == old, who.name
+        if who is kim:
+            mine = old["mine"][None]
+            assert len(mine["days"]) == 2 and len(mine["done"]) == 4 and old["mine"][1]["hidden"] and old["mine"][1]["done_hidden"]
+    assert old["mine"][None] is None  # 반장은 '내 공정'이 없다
+    board = old["crew"][None, "all"]
+    assert [g["name"] for g in board["people"]] == ["김재단", "김재단", "서둘다", "오재단", "서둘다"]
+    assert board["none"]["counts"]["assemble"] < board["none"]["counts"]["inspect"] and old["crew"][1, "cut"]["hidden"]

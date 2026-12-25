@@ -14,7 +14,6 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.api.production.alarms import pending_for
 from foms.services.context_processors import inject_foms_flags
 from foms.services.production import floor_alarm
 from foms.services.production import floor_alarm_rules as rules
@@ -37,6 +36,7 @@ from tests.support.production_floor_alarm_seed import (
     switch_on,
     who,
 )
+from tests.support.production_floor_paths import place
 from tests.support.production_part_claim_seed import login, make_user, mark
 
 PENDING = "/api/production/alarms/pending"
@@ -322,7 +322,7 @@ def test_pending_windows_limits_and_one_query(crew, monkeypatch):
                               {"changed": True, "holders_before": [who(crew["oh"], done=False)], "mark": {"holders": []}})
         db_session.commit()
         floor_alarm.flush(db_session)
-    out, queries = count_queries(lambda: pending_for(db_session, crew["oh"].id, NOW))
+    out, queries = count_queries(lambda: place("pending_for")(db_session, crew["oh"].id, NOW))
     assert len(queries) == 1
     customer = lambda row: row["message"].splitlines()[0].split(" · ")[-2]  # noqa: E731 - "… · 고객 · 도면 n번"
     assert [customer(n) for n in out["urgent"]] == ["71시간", "13시간", "11시간"]  # 72시간 안 · 오래된 것부터
@@ -330,7 +330,7 @@ def test_pending_windows_limits_and_one_query(crew, monkeypatch):
     clock["now"] = NOW
     for _ in range(4):  # 오래된 것부터 5건까지만
         give(alarm_order(customer="새것"), 0, "cut", by=crew["lead"], src=crew["kim"], to=crew["oh"])
-    capped = pending_for(db_session, crew["oh"].id, NOW)["urgent"]
+    capped = place("pending_for")(db_session, crew["oh"].id, NOW)["urgent"]
     assert len(capped) == 5 and customer(capped[0]) == "71시간"
 
 

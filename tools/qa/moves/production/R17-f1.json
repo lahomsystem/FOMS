@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_floor/service/as_nodate_rows.py": {
-   "about": "as_nodate_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "방문일 없이 도면만 와 있는 AS 주문을 가린다 — 'AS · 날짜 미정' 묶음.",
    "from": [
     "foms/services/production/as_nodate_rows.py:NODATE_WORD",
     "foms/services/production/as_nodate_rows.py:_OPEN_STATUSES",
@@ -41,7 +41,7 @@
    ]
   },
   "foms/areas/production_floor/service/lang_date.py": {
-   "about": "lang_date.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜 탭 글을 영어로 바꾼다 — 띠 · 장 머리와 장 안의 줄.",
    "from": [
     "foms/services/production/lang_date.py:ROW_GROUPS",
     "foms/services/production/lang_date.py:localize_date",
@@ -69,7 +69,7 @@
    ]
   },
   "foms/areas/production_floor/service/part_screen.py": {
-   "about": "part_screen.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "아침 칩 '어제부터 내 담당 몇 장'을 만든다.",
    "from": [
     "foms/services/production/part_screen.py:_WEEKDAY_KO",
     "foms/services/production/part_screen.py:_day_label",
@@ -77,7 +77,7 @@
    ]
   },
   "foms/areas/production_floor/queries/part_screen.py": {
-   "about": "part_screen.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 홈이 그리는 줄의 부품 표시를 읽는다.",
    "from": [
     "foms/services/production/part_screen.py:drawn_order_ids",
     "foms/services/production/part_screen.py:read_screen_marks"
@@ -160,7 +160,7 @@
    ]
   },
   "foms/areas/production_floor/schemas/alarms.py": {
-   "about": "alarms.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 알람 한 줄의 꼴.",
    "from": [
     "foms/api/production/alarms.py:URGENT_WINDOW",
     "foms/api/production/alarms.py:NOTICE_WINDOW",
@@ -169,20 +169,20 @@
    ]
   },
   "foms/areas/production_floor/queries/alarms.py": {
-   "about": "alarms.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "아직 누르지 않은 생산 알람을 읽는다.",
    "from": [
     "foms/api/production/alarms.py:pending_for"
    ]
   },
   "foms/areas/production_floor/routes/alarms.py": {
-   "about": "alarms.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "내가 아직 누르지 않은 생산 알람을 내준다.",
    "from": [
     "foms/api/production/alarms.py:api_production_alarms_pending",
     "foms/api/production/alarms.py:_answer"
    ]
   },
   "foms/areas/production_floor/routes/lang.py": {
-   "about": "lang.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "내 생산 화면 언어를 저장한다.",
    "from": [
     "foms/api/production/lang.py:LANG_LABELS",
     "foms/api/production/lang.py:_fail",
@@ -191,35 +191,60 @@
     "foms/api/production/lang.py:api_production_lang"
    ]
   },
-  "foms/areas/production_floor/routes/home.py": {
-   "about": "home.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+  "foms/areas/production_floor/routes/home_ask.py": {
+   "about": "생산 첫 화면을 연 사람 · 기기 · 주소를 읽어 무엇을 그릴지 정한다.",
    "from": [
     "foms/web/production/home.py:DAY_VIEW",
-    "foms/web/production/home.py:DAY_PANE_HEADER",
     "foms/web/production/home.py:PANEL_VIEW",
-    "foms/web/production/home.py:PANEL_HEADER",
     "foms/web/production/home.py:COUNTS_VIEW",
+    "foms/web/production/home.py:_require_home_user"
+   ]
+  },
+  "foms/areas/production_floor/routes/home.py": {
+   "about": "생산 첫 화면. 전체 페이지, 탭 몸통, 날짜 한 장, '남은 공정' 판 하나, 위 탭 숫자를 같은 자료로 답한다.",
+   "from": [
+    "foms/web/production/home.py:DAY_PANE_HEADER",
     "foms/web/production/home.py:_ETAG_VOLATILE",
+    "foms/web/production/home.py:_counts_response",
+    "foms/web/production/home.py:erp_production_home"
+   ]
+  },
+  "foms/areas/production_floor/routes/home_steps.py": {
+   "about": "생산 첫 화면의 '남은 공정' 탭 — 오른쪽 판과 [끝] 단추 자리.",
+   "from": [
+    "foms/web/production/home.py:PANEL_HEADER",
+    "foms/web/production/home.py:_step_panel_screen",
+    "foms/web/production/home.py:_attach_step_confirm",
+    "foms/web/production/home.py:_step_panel_response"
+   ]
+  },
+  "foms/areas/production_floor/routes/home_parts.py": {
+   "about": "생산 첫 화면에서 도면 카드 판을 그리는 데 쓰는 값.",
+   "from": [
     "foms/web/production/home.py:_part_screen",
     "foms/web/production/home.py:_parts_link",
     "foms/web/production/home.py:_nav_part",
     "foms/web/production/home.py:_home_title",
     "foms/web/production/home.py:_title_parts",
-    "foms/web/production/home.py:full_rows_of",
+    "foms/web/production/home.py:full_rows_of"
+   ]
+  },
+  "foms/areas/production_floor/routes/home_days.py": {
+   "about": "생산 첫 화면이 그릴 주문 줄 · 날짜 장 · 부품 표시를 읽는다.",
+   "from": [
     "foms/web/production/home.py:_factory_scene",
-    "foms/web/production/home.py:_step_panel_screen",
-    "foms/web/production/home.py:_attach_step_confirm",
-    "foms/web/production/home.py:_step_panel_response",
-    "foms/web/production/home.py:_counts_response",
+    "foms/web/production/home.py:selected_day_pane"
+   ]
+  },
+  "foms/areas/production_floor/routes/sheet.py": {
+   "about": "전체 화면 작업 시트 — 도면과 고객 · 만들 것 · 공정 · 불량 · 단추.",
+   "from": [
     "foms/web/production/home.py:_sheet_drawing_link",
-    "foms/web/production/home.py:selected_day_pane",
-    "foms/web/production/home.py:_require_home_user",
-    "foms/web/production/home.py:erp_production_home",
     "foms/web/production/home.py:erp_production_sheet_page"
    ]
   },
   "foms/areas/production_floor/routes/home_order.py": {
-   "about": "home.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "작업 시트와 작은 그림이 여는 주문 한 건을 찾는다.",
    "from": [
     "foms/web/production/home.py:_home_order_or_404"
    ]
