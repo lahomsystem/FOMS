@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import copy
 import logging
+import math
 import time
 from typing import Any
 
 from foms.areas.crew_pay.service.month_view import month_view
 from foms.areas.crew_pay.service.settings import load_settings
-from foms.core.company import company_id
 from foms.core.memo import TimedMemo
 from foms.services.installer_pay import live_cache as old_screen_cache
 
@@ -19,8 +19,8 @@ TTL_SECONDS = 300.0
 MONTHS_KEPT = 6
 #: 열쇠는 (달, 설정 판, 옛 기억을 지운 횟수), 값은 그 달 전체 결과.
 _LIVE: TimedMemo[dict[str, Any]] = TimedMemo(TTL_SECONDS, MONTHS_KEPT)
-#: 회사마다 지난번에 본, 옛 기억을 지운 횟수.
-_SEEN_OLD_DROPS: dict[int, int] = {}
+#: 지난번에 본, 옛 기억을 지운 횟수(회사마다 하나).
+_SEEN_OLD_DROPS: TimedMemo[int] = TimedMemo(math.inf, 1000)
 
 
 def month(db: Any, month: str) -> dict[str, Any]:
@@ -36,9 +36,9 @@ def month(db: Any, month: str) -> dict[str, Any]:
 
 def _old_drops() -> int:
     """옛 기억을 지운 횟수. 지난번보다 늘었으면 여기 기억은 다시 쓰일 일이 없으니 비워 메모리를 돌려준다."""
-    drops, company = old_screen_cache._GEN[0], company_id.get()
-    if drops > _SEEN_OLD_DROPS.get(company, 0):
-        _SEEN_OLD_DROPS[company] = drops
+    drops = old_screen_cache._GEN[0]
+    if drops > _SEEN_OLD_DROPS.get("횟수", 0):
+        _SEEN_OLD_DROPS.put("횟수", drops)
         _LIVE.forget_company()
     return drops
 
