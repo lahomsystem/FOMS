@@ -149,7 +149,7 @@ def whole_shown(row: Any) -> bool:
 
 
 def knowledge_rows(session: Any) -> list[Any]:
-    """회사 지식 목록에 실을 지금 항목(모듈 설명 — 유형 · 브랜드 · 보기 범위 · 반영). 고칠 수 있는 기본 브랜드 사실 · 정책을 먼저 읽고
+    """회사 지식 목록에 실을 지금 항목(유형 · 브랜드 · 보기 범위 · 반영). 고칠 수 있는 기본 브랜드 사실 · 정책을 먼저 읽고
     남은 자리에 나머지(키 순)."""
     base = (select(BrainObject).where(is_current(BrainObject), BrainObject.status == STATUS_ACTIVE,
                                       BrainObject.visibility == SCOPE_ALL).order_by(BrainObject.item_key))
@@ -200,7 +200,7 @@ def differs_lines(cards: Sequence[tuple[str, str, str]]) -> list[str]:
 
 def talk_window(talk: Talk, anchor: str, limit: int, marks: Optional[Mapping[str, Sequence[str]]] = None,
                 ) -> Optional[str]:
-    """전체 대화 → 그 사례 손님 글을 가운데 둔 앞뒤 대화 글(모듈 설명). 손님 글을 못 찾거나 가림 검사가 0 이 아니면 ``None``.
+    """전체 대화 → 그 사례 손님 글을 가운데 둔 앞뒤 대화 글. 손님 글을 못 찾거나 가림 검사가 0 이 아니면 ``None``.
 
     Args:
         anchor: 그 차례를 연 손님 글 id(``last_user_message_id``).

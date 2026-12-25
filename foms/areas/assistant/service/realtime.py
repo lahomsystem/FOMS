@@ -150,7 +150,7 @@ def run_tick(session: Any, *, memory: TickMemory, stop: Optional[StopFlag] = Non
              poster: Callable[..., Any] = post_private_memo, ready: Callable[..., Any] = check_ready,
              memo_remover: Optional[Callable[[str, str], Any]] = None,
              lock_key: str = REALTIME_LOCK_KEY, turn_end: Optional[Callable[..., Any]] = None) -> TickResult:
-    """빠른 길 한 차례(모듈 설명의 순서). 꺼진 차례 · 대표가 아닌 차례 · 멈춘 차례는 일 0.
+    """빠른 길 한 차례. 꺼진 차례 · 대표가 아닌 차례 · 멈춘 차례는 일 0.
 
     Args:
         session: DB 세션(이 함수 · 두뇌가 커밋한다).

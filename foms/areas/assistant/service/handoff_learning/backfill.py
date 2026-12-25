@@ -104,7 +104,7 @@ def plan_lines(plans: Sequence[Any]) -> tuple[list[Any], dict[str, int]]:
 
 
 def _shape(line: Any) -> tuple[Optional[str], Optional[tuple[str, str, str]], Optional[str], Optional[str]]:
-    """꼴(모듈 설명 1) → (버린 까닭, (시작, 종류, 대상), 확신, 제안 까닭 글)."""
+    """꼴 → (버린 까닭, (시작, 종류, 대상), 확신, 제안 까닭 글)."""
     if not isinstance(line, Mapping):
         return "form", None, None, None
     start, kind, to = (line[k].strip() if isinstance(line.get(k), str) else "" for k in ("from", "kind", "to"))
@@ -121,7 +121,7 @@ def _alive(source: Any, today: datetime.date) -> bool:
 
 def _held(kind: str, source: Any, target: Any, *, sure: str, found: dict[str, bool], to: str, auto: Any,
           evidence: Sequence[str]) -> Optional[str]:
-    """바로 넣는 조건(모듈 설명 4)에서 처음 빠진 것 — 다 맞으면 ``None``. 사람 근거 둘이 없으면 늘 ``no_evidence``."""
+    """바로 넣는 조건에서 처음 빠진 것 — 다 맞으면 ``None``. 사람 근거 둘이 없으면 늘 ``no_evidence``."""
     if evidence_gate(evidence) == FAIL:
         return NO_EVIDENCE
     blocked = auto_block(kind, source, target, matched=to in found, unique=found.get(to, False))
@@ -134,7 +134,7 @@ def _held(kind: str, source: Any, target: Any, *, sure: str, found: dict[str, bo
 
 def _owner_link(session: Any, source: Any, kind: str, to: str, *, reason: str, evidence: Sequence[str],
                 now: datetime.datetime) -> str:
-    """사람 근거 둘이 없는 시작 지식의 잇기 — 옮기기 묶음 제안으로 넣는다(모듈 설명 5 — 반영하지 않는다). 안마다 커밋한다.
+    """사람 근거 둘이 없는 시작 지식의 잇기 — 옮기기 묶음 제안으로 넣는다(반영하지 않는다). 안마다 커밋한다.
     넣었으면 ``owner_ask``, 제안 길이 막으면 그 까닭 코드."""
     try:
         propose_link(session, op=OP_LINK_ADD, kind=kind, from_key=source.item_key, to_key=to, reason=reason,
@@ -213,7 +213,7 @@ class _Tally:
 
 def _run(session: Any, picked: Sequence[Any], *, now: datetime.datetime, only: Optional[str], max_ask: int,
          tally: _Tally) -> None:
-    """줄마다 꼴 → 시작 → 대상 거르기 → 가름 → 넣기(모듈 설명 1 ~ 5)."""
+    """줄마다 꼴 → 시작 → 대상 거르기 → 가름 → 넣기."""
     today = kst_day(naive_utc(now))
     auto = auto_learn(session, read_settings(session, log=False))
     owners = label_owners(session, today)
@@ -270,7 +270,7 @@ def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, 
                  only: Optional[str] = None, limit: Optional[int] = None, kinds: Optional[Collection[str]] = None,
                  max_ask: int = MAX_ASK, show_dropped: bool = False,
                  max_per_day: Optional[int] = None) -> dict[str, Any]:
-    """잇기 계획을 넣는다(모듈 설명). ``apply`` 가 아니면 저장점 안에서 같은 일을 하고 되돌린다(쓰기 0).
+    """잇기 계획을 넣는다. ``apply`` 가 아니면 저장점 안에서 같은 일을 하고 되돌린다(쓰기 0).
 
     Args:
         plans: 읽은 계획 묶음들(차례대로 이어 붙인다).
@@ -285,7 +285,7 @@ def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, 
             :func:`foms.services.brain.card_rank.order_plan`) 큰 것부터 본다.
 
     Returns:
-        수 · 코드만(모듈 설명).
+        수 · 코드만.
 
     Raises:
         BrainShapeError: 계획 묶음 꼴 · ``only`` · ``limit`` · ``max_ask`` 값이 틀렸다.

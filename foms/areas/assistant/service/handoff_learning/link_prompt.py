@@ -104,7 +104,7 @@ def _one_line(text: Any, limit: int) -> str:
 
 
 def target_rows(session: Any, today: datetime.date) -> list[Any]:
-    """잇기 대상 목록 항목(모듈 설명 — 유형 · 브랜드 · 보기 범위 · 반영 · 유효 기간 안, 키 차례)."""
+    """잇기 대상 목록 항목(유형 · 브랜드 · 보기 범위 · 반영 · 유효 기간 안, 키 차례)."""
     stmt = (select(BrainObject).where(is_current(BrainObject), BrainObject.status == STATUS_ACTIVE,
                                       BrainObject.visibility == SCOPE_ALL, BrainObject.item_type.in_(TARGET_TYPES),
                                       BrainObject.brand.in_((SEND_BRAND, BRAND_COMMON)), in_force(BrainObject, today))
@@ -152,7 +152,7 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
         body = [OVERRIDE, with_brand(INSTRUCTIONS).rstrip(),
                 hp.TAIL_HEADS[0], *([line for line in knowledge if line not in seen_knowledge] or ["(없음)"]),
                 hp.TAIL_HEADS[1], *([line for line in ontology if line not in seen_ontology] or ["(없음)"]), *rest]
-        system = hp.frozen_system(frozen, mark=False)  # 캐시 표시 없이(모듈 설명)
+        system = hp.frozen_system(frozen, mark=False)  # 캐시 표시 없이
     else:
         body = [LIST_HEADS[0], *(knowledge or ["(없음)"]), LIST_HEADS[1], *(ontology or ["(없음)"]), *rest]
         system = [{"type": "text", "text": with_brand(INSTRUCTIONS)}]

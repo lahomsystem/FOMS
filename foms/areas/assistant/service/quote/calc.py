@@ -272,7 +272,7 @@ def _priced(ask: QuoteAsk, catalog: Catalog, limits: QuoteLimits) -> QuoteOutcom
 
 def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, check: PriceCheck,
              now: datetime.datetime, limits: QuoteLimits = DEFAULT_LIMITS) -> QuoteOutcome:
-    """뽑은 재료 → 계산 결과(모듈 설명). ``check`` 는 확인 날 판정 재료, ``now`` 는 시간대 있는 지금, ``limits`` 는 최소 길이 ·
+    """뽑은 재료 → 계산 결과. ``check`` 는 확인 날 판정 재료, ``now`` 는 시간대 있는 지금, ``limits`` 는 최소 길이 ·
     반통 기준(설정 ``cs_quote_rules`` — :func:`.rule_settings.quote_limits`, 처음 값은 코드 상수와 같다)."""
     if ask.brand == BRAND_HAUD:
         return QuoteOutcome(STATUS_HUMAN, code=HUMAN_BRAND)

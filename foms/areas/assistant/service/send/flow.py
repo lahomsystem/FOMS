@@ -273,7 +273,7 @@ def send_turn(session: Any, request: SendRequest, *, secret_key: Any, now: datet
 
 def _send_turn(session: Any, request: SendRequest, *, secret_key: Any, now: datetime.datetime, reader: Any,
                sender: Callable[..., Any]) -> FlowResult:
-    """[보내기] 한 번(모듈 설명의 순서). 커밋한다.
+    """[보내기] 한 번. 커밋한다.
 
     Args:
         session: DB 세션.

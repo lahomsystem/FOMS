@@ -249,7 +249,7 @@ def cases_of(session: Any, past: Sequence[int], risk: Sequence[int]) -> Optional
 
 
 def build_eval_set(session: Any, now: datetime.datetime, settings: Optional[EvalSettings] = None) -> EvalSet:
-    """돌릴 묶음을 DB 에서 만든다(가린 칸만 — 모듈 설명). ``now`` 뒤에 생긴 차례는 넣지 않는다.
+    """돌릴 묶음을 DB 에서 만든다(가린 칸만). ``now`` 뒤에 생긴 차례는 넣지 않는다.
 
     Args:
         session: DB 세션(읽기만).

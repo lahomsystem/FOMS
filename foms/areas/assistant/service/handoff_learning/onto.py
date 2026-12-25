@@ -74,7 +74,7 @@ def _store(session: Any, make: Callable[[], Any], auto: Optional[AutoLearn], now
 
 def file_ontology(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[dict[str, Any]], *,
                   now: datetime.datetime, known: str, auto: Optional[AutoLearn] = None) -> dict[str, int]:
-    """온톨로지 안 → 관문 → 제안 길(모듈 설명). 넣은 수(``filed``) · 바로 반영한 수(``applied``)와 막힌 까닭별 수."""
+    """온톨로지 안 → 관문 → 제안 길. 넣은 수(``filed``) · 바로 반영한 수(``applied``)와 막힌 까닭별 수."""
     by_id = {case["turn_id"]: case for case in cases}
     day = f"{now.astimezone(KST):%Y%m%d-h%Hm%M}"
     counts: dict[str, int] = {"filed": 0}

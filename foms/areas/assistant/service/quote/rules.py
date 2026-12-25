@@ -138,7 +138,7 @@ def half_fee_row(categories: Sequence[Any]) -> Optional[dict[str, Any]]:
 def price(product: Mapping[str, Any], width: int, options: Sequence[Mapping[str, Any]],
           products: Sequence[Mapping[str, Any]], *, categories: Sequence[Any] = (),
           limits: QuoteLimits = DEFAULT_LIMITS) -> RulePrice:
-    """AI 견적 값 하나(모듈 설명의 규칙). ``categories`` = 계산기 추가 옵션 목록(반통 추가비를 찾는다), ``limits`` = 최소
+    """AI 견적 값 하나. ``categories`` = 계산기 추가 옵션 목록(반통 추가비를 찾는다), ``limits`` = 최소
     길이 · 반통 기준(처음 값은 코드 상수).
 
     Raises:

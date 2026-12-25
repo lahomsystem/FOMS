@@ -67,7 +67,7 @@ def _stored(row: Any, day: str) -> Optional[NightLists]:
 
 
 def night_lists(session: Any, cfg: Any, day: str, rows: Sequence[Any], onto_rows: Sequence[Any]) -> Optional[NightLists]:
-    """그 밤 굳힌 목록(모듈 설명) — 끔이면 ``None``(DB 에 닿지 않는다).
+    """그 밤 굳힌 목록 — 끔이면 ``None``(DB 에 닿지 않는다).
 
     같은 날 굳힌 줄이 있으면 그대로 돌려준다(읽기만). 없거나(그 밤 첫 부르기 · 켠 뒤 첫 부르기) 다른 날 것이면 지금 항목(``rows`` —
     :func:`handoff_learning.prompt.knowledge_rows`, ``onto_rows`` — :func:`photo.learning_prompt.knowledge_rows`)으로 새로
@@ -88,7 +88,7 @@ def night_lists(session: Any, cfg: Any, day: str, rows: Sequence[Any], onto_rows
 
 
 def cache_wanted(session: Any, day: str, model: str, now: datetime.datetime, *, more: bool) -> bool:
-    """이 부르기에 캐시 표시를 달까(모듈 설명 '또 부를 모델에만') — ``more`` (이번 묶음 뒤에도 같은 갈래 사례가 남음)이거나, 그 밤
+    """이 부르기에 캐시 표시를 달까 — ``more`` (이번 묶음 뒤에도 같은 갈래 사례가 남음)이거나, 그 밤
     같은 모델 캐시가 아직 살아 있음. 읽기만 한다."""
     if more:
         return True

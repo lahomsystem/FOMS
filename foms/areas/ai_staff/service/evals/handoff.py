@@ -95,7 +95,7 @@ def _kind_of(response: Any) -> str:
 
 def handoff_kind(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal, reason: str, question: str,
                  staff_reply: str, context: str, knowledge: ApprovedKnowledge) -> str:
-    """넘김 하나 → :data:`KINDS` 가운데 하나(모듈 설명). 규칙 까닭이면 부르지 않는다. 돈은 평가 줄에 ``cap`` 안에서 예약 · 정산.
+    """넘김 하나 → :data:`KINDS` 가운데 하나. 규칙 까닭이면 부르지 않는다. 돈은 평가 줄에 ``cap`` 안에서 예약 · 정산.
 
     Raises:
         SpendCapReached: 예약이 ``cap`` 을 넘음(부르지 않았다).

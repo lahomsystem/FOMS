@@ -83,7 +83,7 @@ def _within_limit(lines: list[OntoRule]) -> tuple[OntoRule, ...]:
 
 
 def widen(session: Any, hits: Sequence[OntoHit], *, brand: str, day: datetime.date) -> list[OntoHit]:
-    """찾은 물건들 → 넓힌 줄을 단 물건들(모듈 설명 가 · 나 · 다)."""
+    """찾은 물건들 → 넓힌 줄을 단 물건들."""
     things = [hit.key for hit in hits if hit.item_type in ITEM_TYPES]
     common = {"brand": brand, "day": day}
     parents = _by_end(_linked(session, "broader", things, near=BrainLink.from_key, far=BrainLink.to_key,

@@ -143,7 +143,7 @@ def _repeats(session: Any, raw: dict[str, Any], target_key: str) -> tuple[list[i
 
 
 def _fix_text(session: Any, raw: dict[str, Any], target_key: str, chats: set[str]) -> tuple[Optional[str], list[int], int]:
-    """다른 말을 바로 고칠 수 있나(모듈 설명) — (고친 전체 글 또는 ``None``, 닫을 앞 카드 id, 서로 다른 손님 수)."""
+    """다른 말을 바로 고칠 수 있나 — (고친 전체 글 또는 ``None``, 닫을 앞 카드 id, 서로 다른 손님 수)."""
     fixed = _body(raw.get("fixed_text"))
     prior, before = _repeats(session, raw, target_key)
     customers = len(chats | before)
@@ -263,7 +263,7 @@ def _filer(session: Any, raw: dict[str, Any], *, title: str, text: str, number: 
 
 def _differs_card(session: Any, target_key: Optional[str], *, title: str, text: str, number: int, common: dict[str, Any],
                   now: datetime.datetime, seen: Sequence[Any], clash: str = "") -> str:
-    """다른 말 → 그 승인 항목에 대한 엇갈림 카드(모듈 설명 — ``clash`` 는 글 첫 줄 두 구절). 넣으면 ``conflict_card``, 아니면 막힌
+    """다른 말 → 그 승인 항목에 대한 엇갈림 카드(``clash`` 는 글 첫 줄 두 구절). 넣으면 ``conflict_card``, 아니면 막힌
     까닭 코드. 빈 설명 칸은 대상이 아니다."""
     target = current_object(session, target_key) if target_key else None
     if target is None or target.status != STATUS_ACTIVE or target.item_type in STUB_TYPES:
@@ -285,7 +285,7 @@ def _differs_card(session: Any, target_key: Optional[str], *, title: str, text: 
 
 
 def apply_now(session: Any, change: Any, auto: Optional[AutoLearn], now: datetime.datetime) -> Optional[str]:
-    """바로 반영(모듈 설명) — 반영했으면 ``None``, 막혔으면 ``auto_blocked``(제안은 열린 채). 커밋은 부르는 쪽."""
+    """바로 반영 — 반영했으면 ``None``, 막혔으면 ``auto_blocked``(제안은 열린 채). 커밋은 부르는 쪽."""
     if auto is None or change is None:
         return None
     try:

@@ -115,7 +115,7 @@ def _similar_cards(session: Any, text: str) -> list[int]:
 def _adds(session: Any, raw: dict[str, Any], card: dict[str, Any], verdict: Placement, *, known: str,
           replies: dict[str, list[str]], approved: Sequence[str]) -> Optional[tuple[Optional[str], Any]]:
     """``adds`` — 붙일 수 있으면 (막힌 까닭, 고치기 넣는 함수), 유형만 못 고치는 대상이면 고침 제안
-    (:class:`handoff_learning.propose.Proposal`), 그 밖에 붙일 수 없으면(모듈 설명) ``None``(새 지식으로)."""
+    (:class:`handoff_learning.propose.Proposal`), 그 밖에 붙일 수 없으면 ``None``(새 지식으로)."""
     target = current_object(session, verdict.target)
     if target is None or not updatable(target) or not whole_shown(target):  # 유형만 못 고치면 고침 제안(사람 승인), 그 밖은 None
         return propose_added(session, target, card, verdict.added, known=known, replies=replies)
@@ -139,7 +139,7 @@ def clash_line(verdict: Placement) -> str:
 def _settle(session: Any, verdict: Placement, said: Said, *, raw: dict[str, Any], card: dict[str, Any],
             replies: dict[str, list[str]], known: str, approved: Sequence[str], pointing: bool,
             vector: Optional[list[float]], wraps: bool = False, done_as: Optional[str] = None) -> Placed:
-    """판정 답(``repeat`` 밖)대로 — 넣지 않음 · 카드 · 기다리는 말(한 상담뿐) · 더함 · 새 지식(모듈 설명). ``done_as`` 는 넣으면 셀
+    """판정 답(``repeat`` 밖)대로 — 넣지 않음 · 카드 · 기다리는 말(한 상담뿐) · 더함 · 새 지식. ``done_as`` 는 넣으면 셀
     이름을 바꾼다(기다리던 말을 올림). ``wraps`` 는 고치기 글이 짚은 항목의 지금 글을 품는다는 뜻 — 그 글을 통째로 기다리는 말 · 새
     항목으로 쓰면 같은 말이 또 생기니 판정자가 고른 더한 문장만 쓴다(더한 문장이 없으면 넣지 않는다 — ``place_unknown``)."""
     if verdict.verdict in DROPPED:
@@ -174,7 +174,7 @@ def _settle(session: Any, verdict: Placement, said: Said, *, raw: dict[str, Any]
 
 def _repeat(session: Any, verdict: Placement, said: Said, *, pointed: str, cfg: Any, client: Any,
             **ctx: Any) -> Placed:
-    """``repeat`` — 기다리는 말과 같은 말(모듈 설명 '되풀이 문턱'). 근거를 합치고, 상담이 두 곳 이상이 되면 지금 지식 기준으로
+    """``repeat`` — 기다리는 말과 같은 말. 근거를 합치고, 상담이 두 곳 이상이 되면 지금 지식 기준으로
     한 번 더 물어 넣는다."""
     card = ctx["card"]
     row = held.held_row(session, verdict.target)
@@ -215,7 +215,7 @@ def _is_same(raw: dict[str, Any], target: Any, text: str, approved: Sequence[str
 
 def _placed(session: Any, raw: dict[str, Any], card: dict[str, Any], *, said: Said, replies: dict[str, list[str]],
             known: str, approved: Sequence[str], cfg: Any, client: Any) -> Placed:
-    """놓을 자리 판정(모듈 설명) → :data:`Placed`."""
+    """놓을 자리 판정 → :data:`Placed`."""
     title, text, now = card["title"], card["text"], card["now"]
     pointing = raw.get("op") in POINTING
     pointed = raw["key"].strip() if pointing and isinstance(raw.get("key"), str) else ""
@@ -262,7 +262,7 @@ def after_filed(session: Any, change: Any, *, waited: Optional[int], merged: Seq
 
 
 def _embed_applied(session: Any, keys: Sequence[str], now: datetime.datetime) -> None:
-    """바로 반영한 항목의 뜻 찾기 벡터(모듈 설명) — 꺼짐 · 상한 · 실패면 넣지 않고 배우기는 계속(수 · 코드만 적는다)."""
+    """바로 반영한 항목의 뜻 찾기 벡터 — 꺼짐 · 상한 · 실패면 넣지 않고 배우기는 계속(수 · 코드만 적는다)."""
     if not keys:
         return
     try:
@@ -357,7 +357,7 @@ def _plan(run: _Filing, number: int, item: dict[str, Any]) -> _Plan:
     plan = _Plan()
     if item.get("op") == DIFFERS:
         said, plan = _fix_at_once(run, item, said, card)
-    if plan.make is None and plan.code not in ("same", "rejected_before"):  # 놓을 자리 판정(모듈 설명)
+    if plan.make is None and plan.code not in ("same", "rejected_before"):  # 놓을 자리 판정
         code, make, same, done, waited = _placed(run.session, item, card, said=said, replies=_replies(ids, run.by_id),
                                                  known=run.known, approved=run.approved, cfg=run.cfg, client=run.client)
         plan = _Plan(code, make, sorted({*plan.merged, *same}), done, waited)

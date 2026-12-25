@@ -86,7 +86,7 @@ def _limited(cfg: PanelSettings, timeout_s: float) -> PanelSettings:
 
 def call_learning(session: Any, params: dict[str, Any], *, cfg: PanelSettings, now: datetime.datetime,
                   timeout_s: float, client: Any = None) -> Called:
-    """학습 길 한 번 부르기(모듈 설명의 돈 두 줄). 커밋한다.
+    """학습 길 한 번 부르기. 커밋한다.
 
     Raises:
         BrainNotReady: 키 · 하루 상한 env · 돈 줄 꼴 · 디버그 로그 · 401 · 403. SpendCapReached: 학습 · 하루 상한.

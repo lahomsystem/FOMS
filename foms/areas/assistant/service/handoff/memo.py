@@ -152,7 +152,7 @@ def _repeated(lines: Sequence[ChatLine], text: str) -> bool:
 
 # ── 올리기 ───────────────────────────────────────────────────────────────
 def post_handoff_memo(ctx: Any, row: Any, code: str, *, codes: Sequence[Any] = (), note: Any = "") -> Optional[str]:
-    """건너뛴 차례에 넘김 메모 한 번(모듈 설명). 이번 바퀴를 멈출 까닭 — 막는 장치가 섰을 때만, 나머지는 ``None``.
+    """건너뛴 차례에 넘김 메모 한 번. 이번 바퀴를 멈출 까닭 — 막는 장치가 섰을 때만, 나머지는 ``None``.
 
     ``ctx`` 는 초안 바퀴의 재료(:class:`drafting.round.DraftPass` — 세션 · 지금 · 깃발 · 감싸개 · 읽기 도우미 · 요약 · 스위치),
     ``row`` 는 방금 건너뜀으로 커밋한 차례 줄, ``codes`` 는 검사 문제(코드 글자 또는 ``code`` 속성), ``note`` 는 두뇌의 직원 참고.

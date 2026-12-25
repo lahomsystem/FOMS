@@ -378,7 +378,7 @@ def _default_client() -> Any:
 
 def draft_reply(request: DraftRequest, *, client: Any = None, session: Any = None,
                 now: Optional[datetime.datetime] = None) -> DraftResult:
-    """두뇌 한 번 — 확인 → 설정 · 돈 확인 → 가림 → 예약 · 부르기 → 바로잡기 → 결과(모듈 설명의 순서).
+    """두뇌 한 번 — 확인 → 설정 · 돈 확인 → 가림 → 예약 · 부르기 → 바로잡기 → 결과.
 
     Args:
         request: 재료(:class:`DraftRequest` — 글은 가리기 전 원문).

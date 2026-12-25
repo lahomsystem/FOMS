@@ -143,7 +143,7 @@ def _catalog(reader: Callable[[], Catalog], chat_id: str) -> Optional[Catalog]:
 def _with_drawing(drawing: Optional[Callable[[QuoteAsk], Any]], ask: QuoteAsk, outcome: QuoteOutcome, *,
                   catalog: Catalog, rules: Any, check: PriceCheck, now: datetime.datetime,
                   limits: QuoteLimits) -> tuple[QuoteOutcome, Any]:
-    """``size_in_drawing`` 이면 그림 읽기를 끼운다(모듈 설명 5) — (결과, 그림 두뇌 쓰임 · 없으면 ``None``)."""
+    """``size_in_drawing`` 이면 그림 읽기를 끼운다 — (결과, 그림 두뇌 쓰임 · 없으면 ``None``)."""
     if outcome.status != STATUS_DRAWING or drawing is None:
         return outcome, None
     use = drawing(ask)
@@ -187,7 +187,7 @@ def prepare(*, session: Any, knowledge: ApprovedKnowledge, request: DraftRequest
             catalog_reader: Optional[Callable[[], Catalog]] = None,
             price_check: Optional[Callable[..., PriceCheck]] = None,
             drawing: Optional[Callable[[QuoteAsk], Any]] = None) -> Optional[QuoteStep]:
-    """견적 계산 넣기 한 번(모듈 설명의 차례). ``None`` 이면 예전 그대로 초안(끔 · 견적 말 없음 · 계산기 못 읽음).
+    """견적 계산 넣기 한 번. ``None`` 이면 예전 그대로 초안(끔 · 견적 말 없음 · 계산기 못 읽음).
 
     Raises:
         BrainNotReady · SpendCapReached · MaskLeak · BrainUnavailable: 뽑기 두뇌 오류(초안 두뇌와 같게 다룬다).

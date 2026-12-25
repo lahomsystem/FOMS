@@ -165,7 +165,7 @@ def run_preread_tick(session: Any, *, memory: PrereadMemory, stop: Optional[Stop
                      reader: Optional[Any] = None, now: Optional[datetime.datetime] = None,
                      clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
                      client: Any = None, transport: Any = None, lock_key: str = PREREAD_LOCK_KEY) -> PrereadResult:
-    """미리 읽기 한 차례(모듈 설명의 순서). 꺼진 차례 · 대표가 아닌 차례 · 멈춘 차례는 일 0.
+    """미리 읽기 한 차례. 꺼진 차례 · 대표가 아닌 차례 · 멈춘 차례는 일 0.
 
     Raises:
         SQLAlchemyError: DB 오류 — 러너가 기록하고 다음 차례로 간다.

@@ -41,7 +41,7 @@ STORE_KEY = "cs_agent_handoff_learn_link_day"
 #: 하루 AI 부르기 상한 · 승인 뒤 이어 붙이기를 시도하는 기간.
 DAY_CALLS, WINDOW = 3, datetime.timedelta(hours=24)
 
-#: 모아서 부르기(모듈 설명 1) — 가장 오래 기다린 지식이 이 시간을 넘거나 한국 시각 이 시 이후면 한두 건이어도 부른다.
+#: 모아서 부르기 — 가장 오래 기다린 지식이 이 시간을 넘거나 한국 시각 이 시 이후면 한두 건이어도 부른다.
 #: 하루 3번이 아침 한두 건짜리 바퀴에 먼저 닳아 오후 승인분이 다음 날로 밀리지 않게 하려는 값이다. 90분 = 15분 바퀴 여섯 번
 #: (그 사이 같은 묶음 승인이 이어서 모인다). 22시 = 자정 전 마지막 기회(자정을 넘기면 '그날' 이음으로 세어지지 않는다 — 설계서 6절).
 MAX_WAIT, LATE_HOUR = datetime.timedelta(minutes=90), 22
@@ -53,7 +53,7 @@ SHEET = CallSheet(STORE_KEY, "AI 상담팀원 낮에 승인한 지식 그날 이
 
 # ── 이을 지식 ────────────────────────────────────────────────────────────
 def day_sources(session: Any, now: datetime.datetime, sent: frozenset[str]) -> list[Any]:
-    """이을 지식(모듈 설명 1) — 지난 24시간 안에 사람이 승인해 생긴 상담 배우기 지식 가운데 나가는 잇기가 없고 보내지 않은 것, 새 것부터."""
+    """이을 지식 — 지난 24시간 안에 사람이 승인해 생긴 상담 배우기 지식 가운데 나가는 잇기가 없고 보내지 않은 것, 새 것부터."""
     approved = (select(BrainChange.id).where(BrainChange.status == CHANGE_APPLIED, BrainChange.decided_by.is_not(None),
                                              BrainChange.decided_at >= naive_utc(now) - WINDOW))
     rows = [row for row in session.scalars(
@@ -74,7 +74,7 @@ def _edited(change: Any) -> bool:
 
 
 def night_asked(session: Any, rows: Sequence[Any], day: str) -> set[str]:
-    """밤 잇기가 **지금과 같은 글로** 이미 물은 지식 키(모듈 설명 1) — 낮이 또 묻지 않게 거른다. 밤은 두 가지를 적는다.
+    """밤 잇기가 **지금과 같은 글로** 이미 물은 지식 키 — 낮이 또 묻지 않게 거른다. 밤은 두 가지를 적는다.
 
     (가) 그 밤 보낸 판 표지(``<키>@<판>`` — 승인 대기 카드는 ``<키>@c<카드 번호>``, 밤 표는 그 밤 것만 남는다). 오늘 표에 이 판이 있으면
     밤이 이 글을 물은 것이다(0~7시 승인분을 밤이 집은 경우). 오늘 표에 그 카드 표지가 있고 글을 안 고쳤어도 같다.
@@ -108,7 +108,7 @@ def night_asked(session: Any, rows: Sequence[Any], day: str) -> set[str]:
 
 
 def worth_a_call(picked: Sequence[Any], now: datetime.datetime) -> bool:
-    """모아서 부르기(모듈 설명 1) — 보낼 것이 한 번 몫(``MAX_ITEMS``) 이상 · 가장 오래 기다린 것이 :data:`MAX_WAIT` 를 넘음 ·
+    """모아서 부르기 — 보낼 것이 한 번 몫(``MAX_ITEMS``) 이상 · 가장 오래 기다린 것이 :data:`MAX_WAIT` 를 넘음 ·
     한국 시각 :data:`LATE_HOUR` 시 이후 가운데 하나면 부른다."""
     if len(picked) >= link.MAX_ITEMS or now.astimezone(KST).hour >= LATE_HOUR:
         return True
@@ -121,7 +121,7 @@ def _plain(cfg: PanelSettings) -> PanelSettings:
 
 
 def run_link_day(session: Any, *, now: datetime.datetime, client: Any = None) -> dict[str, Any]:
-    """낮 걸음 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다 — 안 돌면 ``{"off": 까닭}``."""
+    """낮 걸음 한 번. 커밋한다. 숫자 · 코드만 돌려준다 — 안 돌면 ``{"off": 까닭}``."""
     off, cfg = off_reason(session, LINK_DAY_FIELD)
     if off is not None:
         session.rollback()

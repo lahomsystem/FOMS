@@ -28,7 +28,7 @@ GAP = datetime.timedelta(days=6)
 
 
 def _counts(run: Mapping[str, Any], since: datetime.datetime) -> bool:
-    """이번 주 몫으로 치는 결과 줄인가 — ``since`` 뒤에 시작했고 돈을 썼거나 누른 사람이 없다(모듈 설명 3)."""
+    """이번 주 몫으로 치는 결과 줄인가 — ``since`` 뒤에 시작했고 돈을 썼거나 누른 사람이 없다."""
     started = store.parse_started(run)
     if started is None or started < since:
         return False
@@ -37,7 +37,7 @@ def _counts(run: Mapping[str, Any], since: datetime.datetime) -> bool:
 
 
 def run_weekly_eval(session: Any, *, now: datetime.datetime) -> dict[str, Any]:
-    """매주 한 번 넣기(모듈 설명). 커밋한다. ``{"off": 코드}`` 이면 넣지 않았다 — 바퀴 요약에 싣지 않는다."""
+    """매주 한 번 넣기. 커밋한다. ``{"off": 코드}`` 이면 넣지 않았다 — 바퀴 요약에 싣지 않는다."""
     if now.astimezone(KST).weekday() != 0:
         return {"off": "not_monday"}
     settings = store.read_eval_settings(session)

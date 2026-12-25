@@ -42,7 +42,7 @@ _DESK_OUTCOMES = ("direct", "edited", "copied")
 _FINISHED = ("posted", "stored", "skipped", "superseded", "staff_replied")
 UTC = datetime.timezone.utc
 
-#: 기록판에 보이는 정의(모듈 설명과 같은 뜻).
+#: 기록판에 보이는 정의.
 DEFINITIONS: tuple[str, ...] = (
     "초안 뜸 · 발송은 둘 다 그 차례 마지막 손님 글부터 잽니다(설계서 17.3 — 목표 10~90초). 발송은 그 손님 글이 운영 시간 안인 것만.",
     "재지 못함 = 손님 글 줄이 없거나 시각이 거꾸로라 잴 수 없는 표본 수.",

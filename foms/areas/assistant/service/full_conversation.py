@@ -129,7 +129,7 @@ def _pages(reader: Any, brand: str, chat_id: str, cap: int, left: Optional[Calla
 
 def read_talk(reader: Any, brand: str, chat_id: str, cfg: Any, *,
               left: Optional[Callable[[], float]] = None) -> Optional[Talk]:
-    """상담 하나의 전체 대화(모듈 설명). 끔 · 읽기 실패 · 가림 검사 · 보낼 글 없음이면 ``None``(지금 재료로).
+    """상담 하나의 전체 대화. 끔 · 읽기 실패 · 가림 검사 · 보낼 글 없음이면 ``None``(지금 재료로).
 
     Args:
         left: 남은 시간(초)을 주는 함수 — 0 이하면 첫 쪽도 읽지 않고, 쪽 사이에서 멈춘다(초안 때 그림 읽기 시간 상한).
@@ -167,7 +167,7 @@ def cut_line(dropped: int, more: bool) -> str:
 
 def talk_text(talk: Talk, *, limit: int, marks: Optional[Mapping[str, Sequence[str]]] = None,
               anchor: str = "") -> Optional[str]:
-    """전체 대화 → 글(모듈 설명 '글로 펴기'). 가림 검사가 0 이 아니면 ``None``.
+    """전체 대화 → 글. 가림 검사가 0 이 아니면 ``None``.
 
     Args:
         limit: 가린 글 자 수 상한(줄임 · 표시 줄은 빼고 센다 — 마지막 글 하나가 넘으면 그 글을 자른다).

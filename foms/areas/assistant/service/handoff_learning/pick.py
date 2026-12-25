@@ -29,7 +29,7 @@ _MODELS = {HARD: (prompt.MODEL, "medium"), EASY: (prompt.MODEL_SONNET, "medium")
 
 
 def hard_case(case: dict[str, Any]) -> bool:
-    """사례 하나가 어려운가(모듈 설명)."""
+    """사례 하나가 어려운가."""
     if case.get("reason") in HARD_REASONS or case.get("draft"):
         return True
     return len(case.get("question") or "") + len(case.get("reply") or "") > LONG_CHARS

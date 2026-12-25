@@ -129,7 +129,7 @@ def _size(lines: Sequence[str]) -> int:
 
 
 def _follow_block(hits: Sequence[Any], limit: int = MAX_CHARS) -> list[str]:
-    """따라가기 넓힘 묶음(모듈 설명) — 물건마다 상한 안에 드는 만큼 줄 묶음을 앞에서부터."""
+    """따라가기 넓힘 묶음 — 물건마다 상한 안에 드는 만큼 줄 묶음을 앞에서부터."""
     parts = [part for part in (_follow_lines(hit) for hit in hits) if part]
     found = any(hit.item_type in _FOLLOW_TYPES for hit in hits)
     tied = any(getattr(rule, "role", "") in _ROLE_HEADS for hit in hits for rule in hit.rules)

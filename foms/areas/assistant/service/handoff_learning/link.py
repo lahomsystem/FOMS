@@ -125,7 +125,7 @@ def reading_done(session: Any, day: str, now: datetime.datetime, hl: Any) -> boo
 
 # ── 이을 지식 · 글자 맞춤 ─────────────────────────────────────────────────
 def night_sources(session: Any, day: str, sent: frozenset[str]) -> list[Any]:
-    """이을 지식(모듈 설명 1) — 나가는 잇기가 없는 것 먼저, 그 안은 새 것부터."""
+    """이을 지식 — 나가는 잇기가 없는 것 먼저, 그 안은 새 것부터."""
     rows = [row for row in session.scalars(
         select(BrainObject).where(is_current(BrainObject), BrainObject.status == STATUS_ACTIVE,
                                   BrainObject.created_by.in_(LEARN_AGENTS), BrainObject.item_type.in_(SOURCE_TYPES),
@@ -161,7 +161,7 @@ def glyph_matches(text: Optional[str], key: str, owners: dict[str, set[str]]) ->
 
 
 def auto_block(kind: str, source: Any, target: Any, *, matched: bool, unique: bool) -> Optional[str]:
-    """7.2 바로 넣는 조건(모듈 설명 4) — 다 맞으면 ``None``, 아니면 처음 빠진 조건 코드. 허용 짝은 부르는 쪽이 먼저 본다."""
+    """7.2 바로 넣는 조건 — 다 맞으면 ``None``, 아니면 처음 빠진 조건 코드. 허용 짝은 부르는 쪽이 먼저 본다."""
     if kind not in AUTO_LINK_KINDS:
         return "kind"
     if not matched:
@@ -192,7 +192,7 @@ def asked_before(session: Any, kind: str, from_key: str, to_key: str) -> Optiona
 
 
 def check_target(session: Any, source: Any, kind: str, key: str, today: datetime.date) -> tuple[Optional[str], Any]:
-    """대상 거르기(모듈 설명 3) — (버린 까닭, 대상 지금 줄 — 바깥 정본 자리면 ``None``)."""
+    """대상 거르기 — (버린 까닭, 대상 지금 줄 — 바깥 정본 자리면 ``None``)."""
     if key == source.item_key:
         return "self", None
     ext = external_type(key)
@@ -286,7 +286,7 @@ def why_reason(value: Any, head: str = REASON_HEAD) -> tuple[Optional[str], Opti
 def _file_all(session: Any, raw: Sequence[dict[str, Any]], by_key: dict[str, Any], matches: dict[str, dict[str, bool]],
               evidence: dict[str, list[str]], *, auto: Any, now: datetime.datetime, today: datetime.date,
               counts: dict[str, Any]) -> None:
-    """AI 안 → 거르기 → 넣는 길, 그다음 글자 맞춤만 있는 짝(모듈 설명 3 · 4 · 5)."""
+    """AI 안 → 거르기 → 넣는 길, 그다음 글자 맞춤만 있는 짝."""
     named: dict[str, set[str]] = {}  # 이을 지식 → AI 가 말한 대상 키(종류 · 꼴과 상관없이 — 글자 맞춤만 갈래에서 뺀다)
     for item in raw:
         source = by_key.get(item.get("key")) if isinstance(item.get("key"), str) else None
@@ -411,7 +411,7 @@ def _pick(session: Any, day: str, sent: frozenset[str], cfg: Any) -> tuple[list[
 
 def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: Any,
              client: Any = None) -> dict[str, Any]:
-    """붙이기 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다 — 안 돌면 ``{"off": 까닭}``. ``host`` 는 밤 배우기 모듈
+    """붙이기 한 번. 커밋한다. 숫자 · 코드만 돌려준다 — 안 돌면 ``{"off": 까닭}``. ``host`` 는 밤 배우기 모듈
     (:mod:`handoff_learning.run` — 날 표 · 창 · 부르기 시간 · 바로 반영 길을 거기서 읽는다. 그 모듈이 이 모듈을 부르므로 여기서
     불러오지 않고 넘겨받는다)."""
     if cfg.get(LINK_FIELD) is not True:

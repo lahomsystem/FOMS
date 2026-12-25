@@ -304,7 +304,7 @@ def batch_photos(session: Any, reader: Any, cfg: Any, cases: Sequence[Mapping[st
                  base: Mapping[str, Mapping[str, Sequence[str]]], *, brand: str,
                  transport: Optional[Callable[..., Any]] = None,
                  clock: Callable[[], float] = time.monotonic) -> BatchPhotos:
-    """이번 묶음 상담들의 사진(모듈 설명). 끔 · 읽기 도우미 없음 · 뜻밖의 예외면 ``base``(예전 표시 줄 —
+    """이번 묶음 상담들의 사진. 끔 · 읽기 도우미 없음 · 뜻밖의 예외면 ``base``(예전 표시 줄 —
     :func:`handoff_learning.run._photo_marks`) 그대로 · 받기 없음. 커밋한다(채널톡 읽기 동안 읽기 트랜잭션을 열어 두지 않는다)."""
     chats = [chat for chat in dict.fromkeys(str(case.get("chat_id") or "") for case in cases) if chat]
     if reader is None or not chats or not talk_on(cfg) or not photos_on(cfg):

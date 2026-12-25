@@ -102,7 +102,7 @@ def _top(rules: Iterable[OntoRule]) -> tuple[OntoRule, ...]:
 
 def follow_items(session: Any, texts: Sequence[str], *, brand: str, day: datetime.date,
                  extra: Iterable[str] = ()) -> list[OntoHit]:
-    """손님 원문(+ 확인된 주문 품목 이름) → 찾은 제품 · 옵션 · 공정 단계 · 상황과 그 줄(모듈 설명). 없으면 빈 목록."""
+    """손님 원문(+ 확인된 주문 품목 이름) → 찾은 제품 · 옵션 · 공정 단계 · 상황과 그 줄. 없으면 빈 목록."""
     rows, keys = named_in(session, texts, extra, (*ITEM_TYPES, *FOLLOW_TYPES), brand=brand, day=day)
     if not keys:
         return []

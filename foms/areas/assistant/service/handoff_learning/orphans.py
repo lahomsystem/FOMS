@@ -57,7 +57,7 @@ def asked_days(session: Any, today: datetime.date) -> dict[str, datetime.date]:
 
 
 def orphans(session: Any, today: datetime.date, skip: Sequence[str], types: Sequence[str]) -> list[Any]:
-    """외톨이(모듈 설명 1) — 오래된 것부터. ``skip`` 은 이미 고른 · 14일 안에 물은 키."""
+    """외톨이 — 오래된 것부터. ``skip`` 은 이미 고른 · 14일 안에 물은 키."""
     live = (is_current(BrainLink), in_force(BrainLink, today))
     stmt = (select(BrainObject).where(
         is_current(BrainObject), BrainObject.status == STATUS_ACTIVE, in_force(BrainObject, today),

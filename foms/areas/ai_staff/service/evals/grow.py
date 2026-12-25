@@ -481,7 +481,7 @@ def _step(session: Any, *, now: datetime.datetime, client: Any) -> dict[str, Any
 
 
 def run_eval_grow(session: Any, *, now: datetime.datetime, client: Any = None) -> dict[str, Any]:
-    """걸음 한 번(모듈 설명). 숫자 · 코드만 돌려준다 — ``{"off": 까닭}`` 이면 안 돌았고(꺼짐이면 표도 차례도 읽지 않는다),
+    """걸음 한 번. 숫자 · 코드만 돌려준다 — ``{"off": 까닭}`` 이면 안 돌았고(꺼짐이면 표도 차례도 읽지 않는다),
     어떤 실패도 부른 쪽으로 올리지 않는다(``{"error": 예외 이름}``)."""
     try:
         return _step(session, now=now, client=client)

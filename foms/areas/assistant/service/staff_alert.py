@@ -78,7 +78,7 @@ def _fold_older(session: Any, users: list[int], chat_id: str, at: datetime.datet
 
 def notify_draft_ready(session: Any, *, turn_id: int, brand: str, chat_id: str, now: datetime.datetime,
                        is_business_day: Optional[Callable[[datetime.date], bool]] = None) -> list[int]:
-    """초안 메모가 떴다고 구독한 상담 직원에게 알림 · 푸시(모듈 설명의 조건). 만든 알림 id 목록(글 · 사용자 정보 없음).
+    """초안 메모가 떴다고 구독한 상담 직원에게 알림 · 푸시. 만든 알림 id 목록(글 · 사용자 정보 없음).
 
     알림 줄을 커밋한 뒤 푸시 일을 넣는다. 조건이 아니면 아무것도 쓰지 않고 빈 목록.
     """

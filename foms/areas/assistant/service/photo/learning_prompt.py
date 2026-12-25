@@ -56,7 +56,7 @@ target_key 는 제품 · 옵션 키). new_situation · new_build_rule 도 어느
 
 
 def knowledge_rows(session: Any) -> list[Any]:
-    """회사 지식 목록에 실을 지금 항목(모듈 설명 — 유형 · 브랜드 · 보기 범위 · 반영)."""
+    """회사 지식 목록에 실을 지금 항목(유형 · 브랜드 · 보기 범위 · 반영)."""
     stmt = (select(BrainObject).where(is_current(BrainObject), BrainObject.status == STATUS_ACTIVE,
                                       BrainObject.item_type.in_(LIST_TYPES), BrainObject.visibility == SCOPE_ALL,
                                       BrainObject.brand.in_(("LAHOM", BRAND_COMMON)), not_group(BrainObject))  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다

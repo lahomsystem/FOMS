@@ -194,7 +194,7 @@ def user_text(request: dict[str, Any]) -> str:
 
 
 def read_answer(data: Any, keys: Sequence[str], decided: Sequence[str], held: Sequence[str] = ()) -> Placement:
-    """답 dict → :class:`Placement`(모듈 설명의 꼴 — 틀리면 :data:`UNKNOWN`). ``held`` 는 보인 기다리는 말 키."""
+    """답 dict → :class:`Placement`(틀리면 :data:`UNKNOWN`). ``held`` 는 보인 기다리는 말 키."""
     if not isinstance(data, dict) or data.get("verdict") not in VERDICTS:
         return Placement(UNKNOWN)
     verdict, target, why = data["verdict"], _flat(data.get("target")).strip("[]"), _flat(data.get("why"))[:MAX_WHY]
@@ -233,7 +233,7 @@ _COMPUTE: Any = object()
 
 def place(session: Any, *, key: Optional[str], title: str, text: str, cfg: Any, now: datetime.datetime,
           client: Any = None, vector: Any = _COMPUTE, held: Sequence[dict[str, Any]] = ()) -> Placement:
-    """새 말(``title`` · ``text``)을 놓을 자리(모듈 설명). ``key`` 는 두뇌가 짚은 항목(새로 만들기 안은 ``None``). ``vector`` 는
+    """새 말(``title`` · ``text``)을 놓을 자리. ``key`` 는 두뇌가 짚은 항목(새로 만들기 안은 ``None``). ``vector`` 는
     그 글의 뜻 찾기 벡터(안 주면 여기서 만든다 · ``None`` 이면 글자 찾기만), ``held`` 는 견줄 기다리는 말(``{"key", "title",
     "text"}`` — 없으면 그 묶음을 보이지 않고 ``repeat`` 도 받지 않는다). 커밋할 수 있다(학습 · 의미 찾기 돈 줄) — 지식 · 제안은
     쓰지 않는다."""

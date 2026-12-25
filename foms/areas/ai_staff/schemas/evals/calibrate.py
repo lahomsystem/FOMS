@@ -42,7 +42,7 @@ class Calibration:
 
     @property
     def ready(self) -> bool:
-        """비율을 낼 만큼 모였나(모듈 설명 '보이는 때')."""
+        """비율을 낼 만큼 모였나."""
         return self.graded >= MIN_GRADED and self.ok >= MIN_EACH and self.bad >= MIN_EACH
 
 

@@ -178,7 +178,7 @@ def _passes_mask(text: str) -> bool:
 def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal, question: str,
                     staff_reply: str, draft: str, context: str = "", evidence: Sequence[str] = (),
                     photos: Sequence[Any] = (), figures: Sequence[str] = ()) -> str:
-    """가린 네 칸 → :data:`PASS` · :data:`FAILS` 가운데 하나 · :data:`UNKNOWN` · :data:`MASK_LEAK`(모듈 설명).
+    """가린 네 칸 → :data:`PASS` · :data:`FAILS` 가운데 하나 · :data:`UNKNOWN` · :data:`MASK_LEAK`.
 
     돌려주는 글은 :class:`Verdict` 라 ``why`` 로 가림 검사를 지난 까닭을 읽는다(글자로는 판정 그대로).
 
@@ -221,7 +221,7 @@ def steady_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, 
 
 def steady_verdict_noted(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal,
                          **material: Any) -> tuple[str, list[str], str]:
-    """:func:`meaning_verdict` 를 두 번 불러 같으면 그 값, 다르면 한 번 더 불러 많은 쪽(모듈 설명 '두 번 판정').
+    """:func:`meaning_verdict` 를 두 번 불러 같으면 그 값, 다르면 한 번 더 불러 많은 쪽.
 
     (최종 판정, 표 목록, 최종 판정과 같은 첫 표의 까닭)을 돌려준다. 까닭은 가림 검사를 지난 :data:`WHY_CHARS` 이내의 글이고,
     합성 판정자가 글만 돌려주었거나 걸렸으면 빈 글이다.

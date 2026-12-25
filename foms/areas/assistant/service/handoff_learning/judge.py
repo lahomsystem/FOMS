@@ -73,7 +73,7 @@ def known_text(session: Any, *, target_key: str, title: str, text: str, today: d
 
 def differs_verdict(session: Any, *, target_key: str, title: str, text: str, cfg: Any, now: datetime.datetime,
                     client: Any = None) -> str:
-    """직원 말(``title`` · ``text``)이 ``target_key`` 항목 + 가까운 승인 지식에 더함인가 부딪침인가(모듈 설명). 커밋할 수 있다."""
+    """직원 말(``title`` · ``text``)이 ``target_key`` 항목 + 가까운 승인 지식에 더함인가 부딪침인가. 커밋할 수 있다."""
     joined, extra = known_text(session, target_key=target_key, title=title, text=text, today=now.astimezone(KST).date())
     if not joined:
         return ADDS

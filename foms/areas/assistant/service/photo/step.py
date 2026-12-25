@@ -182,7 +182,7 @@ def turn_read(ctx: Any, row: Any, lines: Sequence[Any], cfg: Any) -> Optional[Ba
 
 
 def read_photos(ctx: Any, row: Any, lines: Sequence[Any]) -> Optional[PhotoRead]:
-    """사진 읽기 한 번(모듈 설명). 끔이거나 손님 파일이 없으면 ``None``.
+    """사진 읽기 한 번. 끔이거나 손님 파일이 없으면 ``None``.
 
     Raises:
         PassStopped: 두뇌 전 TERM 깃발. SQLAlchemyError: DB 오류(초안 차례가 다룬다).

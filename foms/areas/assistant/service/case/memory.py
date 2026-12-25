@@ -133,7 +133,7 @@ def text_similarity(left: str, right: str) -> float:
 
 
 def judge_reply(masked_drafts: Iterable[str], masked_reply: str) -> tuple[str, Optional[Decimal]]:
-    """(끝난 꼴, 고친 정도) — 가장 비슷한 AI 초안과 견줘 '복사' · '고침' · '직접 답'(모듈 설명 3).
+    """(끝난 꼴, 고친 정도) — 가장 비슷한 AI 초안과 견줘 '복사' · '고침' · '직접 답'.
 
     고친 정도 = 1 − 가장 비슷한 초안과의 글자 비슷함(소수 셋째 자리). 견줄 초안이나 직원 글이 없으면 ``(직접 답, None)``.
     """
@@ -302,7 +302,7 @@ def _window(item: _Pending, rows: Sequence[Any], sent: set[str], now: datetime.d
 def attach_staff_replies(session: Any, *, now: datetime.datetime, stop: Any, reader: Any = None,
                          limits: AttachLimits = PASS_LIMITS,
                          clock: Callable[[], float] = time.monotonic) -> AttachSummary:
-    """직원이 데스크에서 직접 보낸 답을 그 차례 줄에 사례로 붙인다(모듈 설명의 순서). 차례마다 커밋한다.
+    """직원이 데스크에서 직접 보낸 답을 그 차례 줄에 사례로 붙인다. 차례마다 커밋한다.
 
     Args:
         session: DB 세션.

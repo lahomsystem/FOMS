@@ -88,7 +88,7 @@ def source_evidence(session: Any, rows: Sequence[Any]) -> dict[str, list[str]]:
 
 
 def wide_sources(session: Any, day: str, sent: frozenset[str], *, limit: int) -> tuple[list[Any], int]:
-    """시작을 넓힌 것 하나(모듈 설명 가) — 학습 에이전트가 아닌 에이전트 · 자료 들이기가 그 밤 만든 지식(:data:`WIDE_TYPES` · 모두가
+    """시작을 넓힌 것 하나 — 학습 에이전트가 아닌 에이전트 · 자료 들이기가 그 밤 만든 지식(:data:`WIDE_TYPES` · 모두가
     보는 · 기본 브랜드 · 공통) 가운데 나가는 잇기가 없는 것, 새 것부터 ``limit`` 개. 잇기 제안이 근거 관문(서로 다른 사람 둘)을 지나야 하니
     근거가 모자란 것은 보내지 않는다. (보낼 것, 근거가 모자라 뺀 수)."""
     if limit <= 0:
@@ -108,7 +108,7 @@ def wide_sources(session: Any, day: str, sent: frozenset[str], *, limit: int) ->
 
 
 class OpenSource:
-    """승인을 기다리는 만들기 카드(``op`` 만들기 · 열림)를 이을 지식 자리에 세우는 얇은 껍데기(모듈 설명 나).
+    """승인을 기다리는 만들기 카드(``op`` 만들기 · 열림)를 이을 지식 자리에 세우는 얇은 껍데기.
 
     고르기 · 거르기가 읽는 칸(키 · 유형 · 이름 · 글 · 값 묶음 · 브랜드 · 보기 범위 · 상태)만 카드의 '넣을 값'에서 옮긴다. 보기 범위가
     카드에 없으면 ``None`` 이라 바로 넣는 길이 막힌다. ``version`` 은 카드 번호(``c<번호>``) — 보낸 판 표지가 지식 판과 섞이지 않게.
@@ -133,7 +133,7 @@ class OpenSource:
 
 
 def open_sources(session: Any, day: str, sent: frozenset[str], *, limit: int) -> list[OpenSource]:
-    """승인을 기다리는 만들기 카드(모듈 설명 나) — 그 밤부터 거슬러 :data:`OPEN_DAYS` 일 안에 낸 · 아직 열린 · 기본 브랜드 · 공통 ·
+    """승인을 기다리는 만들기 카드 — 그 밤부터 거슬러 :data:`OPEN_DAYS` 일 안에 낸 · 아직 열린 · 기본 브랜드 · 공통 ·
     :data:`WIDE_TYPES` 카드, 새 것부터 ``limit`` 개. 반영 때 딸린 줄을 넣지 않는 카드(자료 들이기 · 합치기 · 묶음 · 되돌리기)와 이미
     나가는 딸린 줄이 있는 카드 · 14일 안에 물은 키 · 그 키의 지금 판이 이미 있는 카드는 뺀다."""
     if limit <= 0:

@@ -77,7 +77,7 @@ def _line(situation: tuple[str, str, str], answers: list[Any]) -> list[str]:
 
 
 def common_lines(session: Any, *, brand: str, day: datetime.date, limit: int = COMMON_CHARS) -> tuple[str, ...]:
-    """'상담 전체 공통' 묶음의 상황 · 기준 답 칸 줄(모듈 설명). 묶음이나 걸린 상황이 없으면 빈 묶음(칸 자체가 없다)."""
+    """'상담 전체 공통' 묶음의 상황 · 기준 답 칸 줄. 묶음이나 걸린 상황이 없으면 빈 묶음(칸 자체가 없다)."""
     return common_block(session, brand=brand, day=day, limit=limit)[0]
 
 

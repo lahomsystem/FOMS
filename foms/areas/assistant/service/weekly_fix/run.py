@@ -121,7 +121,7 @@ def staff_of(row: Any) -> Any:
 
 
 def collect_groups(session: Any, now: datetime.datetime, *, with_photos: bool = False) -> list[Group]:
-    """읽기 · 묶기(모듈 설명 1 · 2) — 근거 관문 전 묶음 전부(의도 · 까닭 순). ``with_photos`` 면 손님 사진 설명도 싣는다."""
+    """읽기 · 묶기 — 근거 관문 전 묶음 전부(의도 · 까닭 순). ``with_photos`` 면 손님 사진 설명도 싣는다."""
     rows = _turn_rows(session, naive_utc(now - LOOKBACK))
     notes = _photo_notes(session, [row.id for row in rows])
     seen = summaries_by_turn(session, [row.id for row in rows], per_turn=2) if with_photos else {}
@@ -197,7 +197,7 @@ def _judge(session: Any, proposals: list[dict[str, Any]], knowledge: Any, *, cfg
 
 def _propose(session: Any, groups: list[Group], *, cfg: PanelSettings, now: datetime.datetime, client: Any,
              counts: dict[str, Any]) -> None:
-    """두뇌 → 관문 → 제안함(모듈 설명 3 ~ 5)."""
+    """두뇌 → 관문 → 제안함."""
     knowledge = load_approved(session, SEND_BRAND)
     session.commit()
     try:
@@ -223,7 +223,7 @@ def _propose(session: Any, groups: list[Group], *, cfg: PanelSettings, now: date
 
 
 def run_weekly_fix(session: Any, *, now: datetime.datetime, client: Any = None, reader: Any = None) -> dict[str, Any]:
-    """주간 고침 안 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다 — 넣는(반영하는) 일은 하지 않는다.
+    """주간 고침 안 한 번. 커밋한다. 숫자 · 코드만 돌려준다 — 넣는(반영하는) 일은 하지 않는다.
 
     ``reader`` 는 전체 대화를 읽는 채널톡 읽기 도우미(감시 바퀴가 넘긴다 — 없으면 전체 대화 없이 예전 재료)."""
     if not in_window(now):

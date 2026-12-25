@@ -98,7 +98,7 @@ def _marks(lines: Sequence[Any]) -> dict[str, list[str]]:
 
 
 def collect_photo_groups(session: Any, now: datetime.datetime, *, cases_cap: Optional[int] = None) -> list[PhotoGroup]:
-    """읽기 · 묶기(모듈 설명 1 · 2) — 근거 관문 전 묶음 전부((사진 종류, 의도) 순). ``cases_cap`` 이면 묶음마다 최근 사례부터
+    """읽기 · 묶기 — 근거 관문 전 묶음 전부((사진 종류, 의도) 순). ``cases_cap`` 이면 묶음마다 최근 사례부터
     그 수만(전체 대화를 실을 때 — 설계서 17.11.2)."""
     rows = _turn_rows(session, naive_utc(now - LOOKBACK))
     seen = summaries_by_turn(session, [row.id for row in rows])
@@ -292,7 +292,7 @@ def _known(session: Any) -> str:
 
 def run_photo_learning(session: Any, *, now: datetime.datetime, client: Any = None,
                        reader: Any = None) -> dict[str, Any]:
-    """사진 학습 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다 — 반영하는 일은 하지 않는다(승인은 사람).
+    """사진 학습 한 번. 커밋한다. 숫자 · 코드만 돌려준다 — 반영하는 일은 하지 않는다(승인은 사람).
 
     ``reader`` 는 전체 대화를 읽는 채널톡 읽기 도우미(감시 바퀴가 넘긴다 — 없으면 전체 대화 없이 예전 재료)."""
     if not in_window(now):

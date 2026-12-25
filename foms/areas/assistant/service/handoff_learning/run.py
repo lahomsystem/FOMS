@@ -243,7 +243,7 @@ def _case(row: Any) -> dict[str, Any]:
 
 
 def collect_cases(session: Any, now: datetime.datetime, *, cap: int, edits: bool = False) -> list[dict[str, Any]]:
-    """읽기(모듈 설명 1) — 사례 dict(차례 id · 상담 id · 의도 · 넘긴 까닭 · 가린 질문 · 가린 직원 답 · 질문 앞 6줄 · 기준 글 id)."""
+    """읽기 — 사례 dict(차례 id · 상담 id · 의도 · 넘긴 까닭 · 가린 질문 · 가린 직원 답 · 질문 앞 6줄 · 기준 글 id)."""
     used = used_ids(session)
     out = []
     for row in _turn_rows(session, naive_utc(now - LEARN_LOOKBACK), edits=edits):
@@ -300,7 +300,7 @@ def _chat_talks(talk: Any, mine: Sequence[dict[str, Any]], limit: int,
 
 def _talks(reader: Any, cfg: Any, cases: Sequence[dict[str, Any]],
            photos: Optional[dict[str, dict[str, list[str]]]] = None) -> dict[int, dict[str, Any]]:
-    """사례마다 대화 재료 — 차례 id → ``{"talk": 글, "whole": 전체인가}`` 또는 ``{"talk_ref": 그 대화를 실은 사례}``(모듈 설명 2).
+    """사례마다 대화 재료 — 차례 id → ``{"talk": 글, "whole": 전체인가}`` 또는 ``{"talk_ref": 그 대화를 실은 사례}``.
     상담마다 한 번만 읽는다(이 부르기 메모리에서만). 끔 · 읽기 도우미 없음 · 못 읽음 · 그 손님 글을 못 찾음이면 빠진다(그 사례는
     질문 앞 6줄)."""
     if not talk_on(cfg) or reader is None or not cases:
@@ -371,7 +371,7 @@ def _known(session: Any) -> str:
 def _propose(session: Any, sent: list[dict[str, Any]], blocks: list[list[str]], used: list[int], *, cfg: Any,
              now: datetime.datetime, client: Any, counts: dict[str, Any], tier: str, images: Sequence[Any] = (),
              more: bool = False) -> None:
-    """두뇌 → 읽음 표 → 관문 → 제안 길 · 바로 반영(모듈 설명 3 · 4). ``more`` = 그 밤 같은 갈래(모델)를 또 부름."""
+    """두뇌 → 읽음 표 → 관문 → 제안 길 · 바로 반영. ``more`` = 그 밤 같은 갈래(모델)를 또 부름."""
     rows, onto_rows = knowledge_rows(session), onto_prompt.knowledge_rows(session)
     knowledge, approved = knowledge_lines(rows), [row.text for row in rows if row.text]
     ontology = onto_prompt.knowledge_lines(onto_rows)
@@ -421,7 +421,7 @@ def _close_or_retry(session: Any, day: str, cases: Sequence[dict[str, Any]], cou
 
 def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = None,
                          reader: Any = None) -> dict[str, Any]:
-    """넘김 학습 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다.
+    """넘김 학습 한 번. 커밋한다. 숫자 · 코드만 돌려준다.
 
     ``reader`` 는 전체 대화를 읽는 채널톡 읽기 도우미(감시 바퀴가 넘긴다 — 없으면 앞뒤 대화 없이 질문 앞 6줄)."""
     if not in_window(now):

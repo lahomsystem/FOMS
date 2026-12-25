@@ -38,7 +38,7 @@ _HUMAN = frozenset(cq.cq_id for cq in CQS if cq.basis == HUMAN_BASIS)
 
 
 def read_tags(session: Any) -> dict[int, tuple[str, ...]]:
-    """확인된 번호 — 차례 번호 → 질문 번호들(모듈 설명). 꼴이 틀린 줄 · 모르는 질문 번호 · 상한을 넘는 줄은 뺀다."""
+    """확인된 번호 — 차례 번호 → 질문 번호들. 꼴이 틀린 줄 · 모르는 질문 번호 · 상한을 넘는 줄은 뺀다."""
     row = saved_setting(session, TAGS_KEY, fresh=True)
     value = row.value if isinstance(row.value, Mapping) else {}
     tags = value.get("tags")
@@ -61,7 +61,7 @@ def scored_run(session: Any) -> Optional[dict[str, Any]]:
 
 
 def verdict(code: Any, owner: Any, *, human: bool = False) -> Optional[bool]:
-    """문제 하나의 맞음(참) · 틀림(거짓) · 세지 않음(``None``) — 모듈 설명."""
+    """문제 하나의 맞음(참) · 틀림(거짓) · 세지 않음(``None``)."""
     if owner in _OWNER_RIGHT:
         return True
     if owner in _OWNER_WRONG:

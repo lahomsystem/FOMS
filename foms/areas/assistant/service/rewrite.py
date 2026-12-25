@@ -96,7 +96,7 @@ def _switch_ready(session: Any) -> bool:
 
 def run_rewrites(session: Any, *, now: datetime.datetime, stop: Any, reader: Any, brain: Callable[..., Any],
                  poster: Callable[..., Any], daytime: bool = True, limit: int = 1) -> dict[str, int]:
-    """'고칠 말' 요청을 :data:`limit` 개까지 처리한다(모듈 설명의 순서). 숫자 · 코드만 돌려준다. 커밋한다."""
+    """'고칠 말' 요청을 :data:`limit` 개까지 처리한다. 숫자 · 코드만 돌려준다. 커밋한다."""
     expired = session.execute(update(_TURNS).where(_TURNS.c.rewrite_state == REWRITE_WORKING,
                                                    _TURNS.c.updated_at < naive_utc(now) - WORKING_EXPIRES)
                               .values(rewrite_state=REWRITE_FAILED, send_error="rewrite_expired",

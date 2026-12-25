@@ -210,7 +210,7 @@ def _describe(session: Any, photo_id: int, *, cfg: PanelSettings, now: datetime.
 
 def run_photo_desc(session: Any, *, now: datetime.datetime, client: Any = None, storage: Any = None,
                    clock: Callable[[], float] = time.monotonic) -> dict[str, Any]:
-    """15분 바퀴의 사진 설명 뽑기 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다.
+    """15분 바퀴의 사진 설명 뽑기 한 번. 커밋한다. 숫자 · 코드만 돌려준다.
 
     Args:
         now: 지금(시간대 있는 값). client: Anthropic 클라이언트(시험은 가짜). storage: 저장소(없으면 :func:`get_storage`).

@@ -17,7 +17,7 @@ _SUNDAY = 6
 
 
 def rule_days(today: datetime.date) -> frozenset[tuple[int, int, int]]:
-    """오늘 기준으로 규칙에 맞는 시공 날 (해, 달, 날) 모음(모듈 설명)."""
+    """오늘 기준으로 규칙에 맞는 시공 날 (해, 달, 날) 모음."""
     first = add_business_days(today, MIN_BUSINESS_DAYS)
     out: set[tuple[int, int, int]] = set()
     for offset in range((first - today).days, HORIZON_DAYS + 1):

@@ -40,7 +40,7 @@ class Proposal(NamedTuple):
 
 
 def proposable(row: Any) -> bool:
-    """'더함' 대상을 고침 제안으로 올릴 항목인가 — 살아 있는 기본 브랜드 · 모두가 보는 항목이고 유형만 고칠 수 없는 것(모듈 설명)."""
+    """'더함' 대상을 고침 제안으로 올릴 항목인가 — 살아 있는 기본 브랜드 · 모두가 보는 항목이고 유형만 고칠 수 없는 것."""
     return (row is not None and row.status == STATUS_ACTIVE and row.brand == SEND_BRAND and row.visibility == SCOPE_ALL
             and row.item_type in PROPOSE_TYPES)
 
@@ -52,7 +52,7 @@ def human_only(change: Any) -> bool:
 
 def propose_added(session: Any, target: Any, card: dict[str, Any], added: str, *, known: str,
                   replies: dict[str, list[str]]) -> Optional[Proposal]:
-    """대상(``target``)이 :func:`proposable` 이면 지금 글 끝에 ``added`` 를 붙인 고침 제안(모듈 설명), 아니면 ``None``(부르는 쪽
+    """대상(``target``)이 :func:`proposable` 이면 지금 글 끝에 ``added`` 를 붙인 고침 제안, 아니면 ``None``(부르는 쪽
     예전 길). ``card`` 는 부르는 쪽 안 꾸러미(``common`` — 제안 까닭 · 제안한 이 · 근거 · 시각 · 숫자 허용 글, ``seen``)."""
     if not proposable(target):
         return None

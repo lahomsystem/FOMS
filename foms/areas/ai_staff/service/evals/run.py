@@ -111,7 +111,7 @@ def _gate(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
 def judge_past(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
                judge: Optional[Callable[[str], str]] = None, *, allowed: Sequence[str] = (),
                rule_from: Optional[datetime.date] = None) -> tuple[bool, str]:
-    """지난 상담 하나 → (통과, 까닭 코드 — 통과도 코드가 있다). 순서는 모듈 설명 6 ①.
+    """지난 상담 하나 → (통과, 까닭 코드 — 통과도 코드가 있다).
 
     ``judge`` 는 가린 초안 → 판정 글(:mod:`evals.meaning` — 보내도 되나)이다. 없으면 글자 '복사'가 아닌 차례는 '판정 못 받음'."""
     if result.refused:
@@ -252,7 +252,7 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
 
 
 def _judged(run: _Run, call: Callable[[datetime.datetime, Decimal], str]) -> str:
-    """판정 한 번 — 초안과 같은 평가 돈 줄 · 같은 한 번 상한(모듈 설명 5). ``call(지금, 상한)`` 의 답. 상한이면
+    """판정 한 번 — 초안과 같은 평가 돈 줄 · 같은 한 번 상한. ``call(지금, 상한)`` 의 답. 상한이면
     :class:`SpendCapReached` 를 올린다. 쓴 돈은 평가 줄이 늘어난 만큼 센다."""
     left = run.settings.cap_usd - run.tally.spent
     if left <= 0:
@@ -407,7 +407,7 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
 
 def _run(session: Any, run_id: int, *, now: Optional[datetime.datetime], client: Any,
          row: Optional[dict[str, Any]] = None) -> tuple[str, Optional[str]]:
-    """잡은 평가 한 번 — 90일 지난 초안 비우기 → 준비 → 묶음 · 차례 → 끝(모듈 설명 2 ~ 7)."""
+    """잡은 평가 한 번 — 90일 지난 초안 비우기 → 준비 → 묶음 · 차례 → 끝."""
     blanked = marks.blank_old(session, kst_now(now))
     session.commit()
     if blanked:

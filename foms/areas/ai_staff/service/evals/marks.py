@@ -210,7 +210,7 @@ def _items(session: Any, picked: Sequence[Any], left: int) -> list[dict[str, Any
 
 
 def queue_view(session: Any, actor: Any, now: datetime.datetime) -> dict[str, Any]:
-    """오늘 채점할 차례(ADMIN 만 — 모듈 설명). 읽기만 한다.
+    """오늘 채점할 차례(ADMIN 만). 읽기만 한다.
 
     Returns:
         ``{"items": [...], "graded_today", "left", "limit", "fail_kinds": [{"code", "label"}]}``.

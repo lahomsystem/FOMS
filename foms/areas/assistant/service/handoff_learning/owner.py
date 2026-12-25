@@ -25,7 +25,7 @@ OWNER_REDO = "owner_redo"
 
 
 def owner_decided(session: Any, key: Any) -> bool:
-    """관리자가 ③ 답으로 정한 지식인가(모듈 설명) — 빈 키는 거짓."""
+    """관리자가 ③ 답으로 정한 지식인가 — 빈 키는 거짓."""
     wanted = key.strip() if isinstance(key, str) else ""
     if not wanted:
         return False

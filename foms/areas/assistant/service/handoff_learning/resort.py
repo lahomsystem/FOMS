@@ -224,7 +224,7 @@ def _file(session: Any, change_id: int, placed: tuple[Any, ...], ctx: dict[str, 
 
 
 def _one(session: Any, card: Card, ctx: dict[str, Any]) -> str:
-    """카드 하나(모듈 설명) — 센 코드. ``unavailable`` 이면 부르는 쪽이 이 바퀴를 멈춘다."""
+    """카드 하나 — 센 코드. ``unavailable`` 이면 부르는 쪽이 이 바퀴를 멈춘다."""
     change_id, _key, target_key, body, evidence = card
     change = session.get(BrainChange, change_id, populate_existing=True)
     left = _left_as_is(change)
@@ -250,14 +250,14 @@ def _one(session: Any, card: Card, ctx: dict[str, Any]) -> str:
 
 
 def resort_cards(session: Any, *, now: datetime.datetime) -> dict[str, Any]:
-    """쌓인 엇갈림 카드 다시 가르기 한 바퀴(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다."""
+    """쌓인 엇갈림 카드 다시 가르기 한 바퀴. 커밋한다. 숫자 · 코드만 돌려준다."""
     off, cfg = off_reason(session, HANDOFF_LEARN_FIELD)
     if off is not None:
         session.rollback()
         return {"off": off}
     doc = _doc(_row(session))
     session.commit()
-    if doc["policy"] < RESORT_POLICY:  # 판이 바뀌었다 — 가른 표를 비우고 처음부터(모듈 설명)
+    if doc["policy"] < RESORT_POLICY:  # 판이 바뀌었다 — 가른 표를 비우고 처음부터
         doc = {"policy": RESORT_POLICY, "until": None, "checked": [], "done": False}
     if doc["done"] and doc["policy"] >= RESORT_POLICY:
         return {"off": "done"}

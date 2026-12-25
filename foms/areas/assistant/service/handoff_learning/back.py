@@ -39,7 +39,7 @@ def _alive(today: datetime.date) -> list[Any]:
 
 
 def targets(session: Any, start: datetime.datetime, today: datetime.date) -> list[Any]:
-    """대상(모듈 설명 1) — 지금 판이 ``start`` 뒤에 생겼고 첫 판이거나 앞 판과 이름표가 다른 정체 지식."""
+    """대상 — 지금 판이 ``start`` 뒤에 생겼고 첫 판이거나 앞 판과 이름표가 다른 정체 지식."""
     rows = session.scalars(select(BrainObject).where(*_alive(today), BrainObject.item_type.in_(IDENTITY_TYPES),
                                                      BrainObject.recorded_at >= start).order_by(BrainObject.item_key))
     out = []
@@ -52,7 +52,7 @@ def targets(session: Any, start: datetime.datetime, today: datetime.date) -> lis
 
 def _olds(session: Any, names: dict[str, str], start: datetime.datetime, today: datetime.date, types: Sequence[str],
           taken: set[str]) -> list[Any]:
-    """옛 지식(모듈 설명 3) — 새 것부터. 글이 대상 이름을 말하고 그 대상과 지금 연결이 없는 것만."""
+    """옛 지식 — 새 것부터. 글이 대상 이름을 말하고 그 대상과 지금 연결이 없는 것만."""
     rows = session.scalars(select(BrainObject).where(*_alive(today), BrainObject.item_type.in_(tuple(types)))
                            .order_by(BrainObject.recorded_at.desc(), BrainObject.item_key)).all()
     named: dict[str, set[str]] = {}

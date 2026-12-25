@@ -352,9 +352,9 @@ def similar_cases(session: Any, brand: str, lines: Sequence[ChatLine], *, limit:
                   exclude_chat: Optional[str] = None) -> tuple[Any, ...]:
     """다음 초안 재료 — 같은 브랜드 비슷한 지난 사례 (가린 질문, 사람이 보낸 가린 답), 비슷한 것부터 ``limit`` 개까지.
 
-    지금 손님 글(:func:`current_question`)이 없으면 빈 튜플. 다듬기(모듈 설명)를 지나 남은 사례만 돌려준다(두뇌가 실을 때
+    지금 손님 글(:func:`current_question`)이 없으면 빈 튜플. 다듬기를 지나 남은 사례만 돌려준다(두뇌가 실을 때
     가림 검사를 한 번 더 본다). DB 를 읽기만 한다 — 커밋은 부르는 쪽(두뇌가 곧 커밋한다). DB 오류면 되돌리고 빈 튜플.
-    ``with_reasons`` 면 '고침' 사례를 :class:`~ai.cases.CaseItem` 으로 넓힌다(모듈 설명). 앞 대화가 적힌 '고침' · '직접
+    ``with_reasons`` 면 '고침' 사례를 :class:`~ai.cases.CaseItem` 으로 넓힌다. 앞 대화가 적힌 '고침' · '직접
     답' 사례는 스위치와 상관없이 앞 대화를 붙인다(설계서 17.2.2). ``with_photos`` 면 그 두 꼴 사례에 손님 사진 설명 줄(17.11.1).
     ``meaning`` 이고 ``now`` 가 있으면 뜻이 가까운 사례도 섞는다(:func:`_with_meaning` — 온톨로지 10절 15, 처음 끔).
     ``before`` · ``exclude_chat`` 은 AI 시험만 넘긴다 — 그 시각보다 앞선 사례만 · 그 상담(chat)의 사례는 뺀다(둘 다 비우면 예전 그대로).

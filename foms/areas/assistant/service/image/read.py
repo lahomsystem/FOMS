@@ -99,7 +99,7 @@ def _from_result(result: Any, *, codes: Sequence[str], images: int, reused: bool
 
 
 def current(state: str, result: Any) -> bool:
-    """다시 써도 되는 결과인가 — 지금 판 결과이거나 얼굴로 버린 결과(모듈 설명 '판 번호')."""
+    """다시 써도 되는 결과인가 — 지금 판 결과이거나 얼굴로 버린 결과."""
     return state == DISCARDED or (isinstance(result, dict) and result.get("rules_version") == RULES_VERSION)
 
 
@@ -280,7 +280,7 @@ def read_batch(session: Any, *, reader: Any, brand: str, chat_id: str, refs: Seq
                sleep: Callable[[float], None] = time.sleep, client: Any = None, transport: Any = None,
                turn_id: Optional[int] = None, stop: Any = None,
                full_talk: Optional[PictureTalk] = None) -> Optional[BatchOutcome]:
-    """묶음 읽기 한 번(모듈 설명). 남이 읽는 중인데 시간 상한을 넘으면 ``None``(그림 없이). ``full_talk`` 은 전체 대화 읽기
+    """묶음 읽기 한 번. 남이 읽는 중인데 시간 상한을 넘으면 ``None``(그림 없이). ``full_talk`` 은 전체 대화 읽기
     함수(없으면 ``turns`` 만 — 예전 그대로).
 
     Raises:

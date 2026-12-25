@@ -107,7 +107,7 @@ def _keep_vector(session: Any, row: CsAgentLearnHeld, vector: Optional[list[floa
 def hold(session: Any, *, brand: str, title: str, text: str, chats: Iterable[str], turns: Iterable[int],
          evidence: Sequence[str], now: datetime.datetime, vector: Optional[list[float]] = None,
          item: Optional[str] = None) -> CsAgentLearnHeld:
-    """한 상담에서만 들은 말을 기다리는 말로 모은다(모듈 설명). ``vector`` 는 놓을 자리 판정에 만든 그 글의 벡터(없으면 글자로만
+    """한 상담에서만 들은 말을 기다리는 말로 모은다. ``vector`` 는 놓을 자리 판정에 만든 그 글의 벡터(없으면 글자로만
     찾힌다). 커밋은 부르는 쪽."""
     at = naive_utc(now)
     row = _T(brand=brand, title=title, text=text, chat_ids=sorted({str(c) for c in chats}),
@@ -159,7 +159,7 @@ def _meaning_ids(session: Any, brand: str, vector: list[float]) -> list[int]:
 
 def near(session: Any, *, brand: str, text: str, vector: Optional[list[float]] = None,
          item: Optional[str] = None) -> list[dict[str, Any]]:
-    """그 글과 가까운 기다리는 말(모듈 설명) — ``{"key", "title", "text"}`` 글자 쪽 먼저, 뜻 쪽이 더한 것, 같은 ``item:`` 지식 키를
+    """그 글과 가까운 기다리는 말 — ``{"key", "title", "text"}`` 글자 쪽 먼저, 뜻 쪽이 더한 것, 같은 ``item:`` 지식 키를
     가진 것(``item`` 을 주면 — 말만 바꿔 되풀이된 것) 뒤."""
     rows = list(session.execute(select(_T).where(_T.brand == brand, _T.state == WAITING)
                                 .order_by(_T.last_seen.desc(), _T.id.desc()).limit(SCAN)).scalars())
@@ -179,7 +179,7 @@ def near(session: Any, *, brand: str, text: str, vector: Optional[list[float]] =
 
 
 def twin(session: Any, shown: Sequence[dict[str, Any]], text: str, chats: Iterable[str]) -> Optional[str]:
-    """보인 기다리는 말 가운데 **다른 상담**에서 들은 거의 같은 글의 키(모듈 설명 '거의 같은 글') — 없으면 ``None``."""
+    """보인 기다리는 말 가운데 **다른 상담**에서 들은 거의 같은 글의 키 — 없으면 ``None``."""
     mine, numbers = {str(c) for c in chats}, sorted(_NUMBER.findall(text or ""))
     for item in shown:
         row = held_row(session, item.get("key"))
