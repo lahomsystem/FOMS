@@ -24,6 +24,9 @@
 ``*_response`` 를 부르는 구조)를 기록 없음으로 오판하지 않기 위해서다. 패키지 밖(서드파티)
 호출은 따라가지 않는다.
 
+새 구역의 함수(``foms/areas/``)는 옛 주소를 이어받아 데코레이터가 없다. 어느 쓰기 주소를 대신하는지는
+:mod:`tools.harness.audit_new_areas` 가 구역의 표를 읽어 잇는다.
+
 수치 보기(인벤토리는 2026-11-30 부터 커밋하지 않는다 — 시험이 그 자리에서 훑는다)::
 
     python tools/harness/audit_coverage_scan.py
@@ -34,11 +37,16 @@ from __future__ import annotations
 import argparse
 import ast
 import json
-from collections import Counter
+import sys
+from collections import Counter, deque
 from pathlib import Path
 from typing import Any, Iterable
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
+from tools.harness.audit_new_areas import WRITE_METHODS, new_addresses, route_methods  # noqa: E402 — 바로 실행해도 저장소의 모듈을 찾게 한 뒤에 부른다
+
 FOMS_DIR = REPO_ROOT / "foms"
 ALLOWLIST_PATH = REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_allowlist.json"
 
@@ -49,55 +57,26 @@ AUDIT_SIGNALS = frozenset({
     "emit_attachment_event",
 })
 
-#: 쓰기로 보는 HTTP 메서드.
-WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-
 CLASSIFICATIONS = ("AUDITED", "EXEMPT", "UNAUDITED")
 
 
-def _route_methods(decorator: ast.expr) -> set[str]:
-    """``@bp.route(...)`` 데코레이터에서 methods 목록을 뽑는다.
+def _calls(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[bool, set[tuple[str | None, str]]]:
+    """함수 본문이 감사 writer 를 바로 부르는지와, 따라가 볼 이름들. ``함수`` 는 ``(None, 함수)``, ``앞.함수()`` 는 ``(앞, 함수)`` 다.
 
-    :param decorator: 데코레이터 AST 노드.
-    :return: 대문자 메서드 집합. route 데코레이터가 아니면 빈 집합.
+    데코레이터는 보지 않는다. ``@role_required`` 는 막힌 사람만 기록하므로, 세면 저장 기록이 없어도 있는 것이 된다.
+    부르지 않고 이름만 넘긴 함수도 모은다. ``{"approve": approve}[action]()`` 처럼 골라 부르는 자리가 있다.
     """
-    if not isinstance(decorator, ast.Call):
-        return set()
-    func = decorator.func
-    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-    if name not in ("route", "post", "put", "patch", "delete", "add_url_rule"):
-        return set()
-    if name in ("post", "put", "patch", "delete"):
-        return {name.upper()}
-    for keyword in decorator.keywords:
-        if keyword.arg != "methods":
-            continue
-        values = keyword.value
-        if isinstance(values, (ast.List, ast.Tuple, ast.Set)):
-            return {
-                str(element.value).upper()
-                for element in values.elts
-                if isinstance(element, ast.Constant) and isinstance(element.value, str)
-            }
-    return set()
-
-
-def _called_names(node: ast.AST) -> set[str]:
-    """함수 본문이 부르는 이름(호출·생성자)을 모은다.
-
-    :param node: 함수 정의 노드.
-    :return: 호출된 심볼 이름 집합(``a.b()`` 는 ``b``).
-    """
-    names: set[str] = set()
-    for child in ast.walk(node):
-        if not isinstance(child, ast.Call):
-            continue
-        func = child.func
-        if isinstance(func, ast.Name):
-            names.add(func.id)
-        elif isinstance(func, ast.Attribute):
-            names.add(func.attr)
-    return names
+    names: set[tuple[str | None, str]] = set()
+    is_recorded = False
+    for child in (inner for line in node.body for inner in ast.walk(line)):
+        if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load):
+            names.add((None, child.id))
+        elif isinstance(child, ast.Call):
+            func = child.func
+            is_recorded |= (func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")) in AUDIT_SIGNALS
+            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+                names.add((func.value.id, func.attr))
+    return is_recorded, names
 
 
 #: import 를 따라 들어갈 최대 깊이(순환·비용 상한). 얇은 위임 래퍼는 1~2 로 충분하다.
@@ -141,10 +120,24 @@ def _resolve_import_target(path: Path, node: ast.ImportFrom) -> Path | None:
     return None
 
 
+def _submodule(package: Path, name: str) -> Path | None:
+    """``from 묶음 import 이름`` 의 이름이 함수가 아니라 모듈일 때 그 파일."""
+    if package.name != "__init__.py":
+        return None
+    for candidate in (package.parent / f"{name}.py", package.parent / name / "__init__.py"):
+        if candidate.exists():
+            return candidate
+    return None
+
+
 class _ModuleIndex:
     """모듈별 함수 색인·import 맵 캐시(파일 반복 파싱 방지)."""
 
     def __init__(self) -> None:
+        self._trees: dict[Path, ast.Module] = {}
+        self._modules: dict[Path, dict[str, Path]] = {}
+        self._originals: dict[Path, dict[str, str]] = {}
+        self._calls: dict[int, tuple[bool, set[tuple[str | None, str]]]] = {}
         self._functions: dict[Path, dict[str, ast.FunctionDef]] = {}
         self._imports: dict[Path, dict[str, Path]] = {}
 
@@ -157,13 +150,17 @@ class _ModuleIndex:
         if path in self._functions:
             return self._functions[path], self._imports[path]
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = self.tree(path)
         except (OSError, SyntaxError):
+            self._modules[path] = {}
+            self._originals[path] = {}
             self._functions[path] = {}
             self._imports[path] = {}
             return {}, {}
         functions = _module_functions(tree)
         imports: dict[str, Path] = {}
+        modules: dict[str, Path] = {}
+        originals: dict[str, str] = {}
         for node in ast.walk(tree):
             if not isinstance(node, ast.ImportFrom):
                 continue
@@ -171,13 +168,48 @@ class _ModuleIndex:
             if target is None:
                 continue
             for alias in node.names:
-                imports[alias.asname or alias.name] = target
+                name = alias.asname or alias.name
+                imports[name] = target
+                originals[name] = alias.name
+                if (module := _submodule(target, alias.name)) is not None:
+                    modules[name] = module
         self._functions[path] = functions
         self._imports[path] = imports
+        self._modules[path] = modules
+        self._originals[path] = originals
         return functions, imports
 
+    def tree(self, path: Path) -> ast.Module:
+        """파일을 읽은 구문 나무. 한 파일을 두 번 읽지 않는다."""
+        if path not in self._trees:
+            self._trees[path] = ast.parse(path.read_text(encoding="utf-8"))
+        return self._trees[path]
 
-def _audit_reachable(start: ast.AST, path: Path, index: _ModuleIndex) -> bool:
+    def calls(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[bool, set[tuple[str | None, str]]]:
+        """:func:`_calls` 와 같다. 여러 라우트가 함께 부르는 함수를 한 번만 훑는다."""
+        if id(node) not in self._calls:
+            self._calls[id(node)] = _calls(node)
+        return self._calls[id(node)]
+
+    def modules(self, path: Path) -> dict[str, Path]:
+        """``from 묶음 import 모듈`` 로 가져온 이름 → 그 모듈 파일."""
+        self.load(path)
+        return self._modules[path]
+
+    def find(self, path: Path, name: str) -> tuple[Path, ast.FunctionDef] | None:
+        """``path`` 에서 ``name`` 으로 부르는 함수의 정의. 별명과 다시 내보낸 이름은 끝까지 따라간다."""
+        module: Path | None = path
+        seen: set[tuple[Path, str]] = set()
+        while module is not None and (module, name) not in seen:
+            seen.add((module, name))
+            functions, imports = self.load(module)
+            if name in functions:
+                return module, functions[name]
+            module, name = imports.get(name), self._originals[module].get(name, name)
+        return None
+
+
+def _audit_reachable(start: ast.FunctionDef | ast.AsyncFunctionDef, path: Path, index: _ModuleIndex) -> bool:
     """감사 writer 호출에 도달하는지 따라간다(같은 모듈 고정점 + import 추적).
 
     :param start: 시작 함수 정의 노드.
@@ -185,33 +217,33 @@ def _audit_reachable(start: ast.AST, path: Path, index: _ModuleIndex) -> bool:
     :param index: 모듈 색인 캐시.
     :return: 감사 writer 에 도달하면 True.
     """
-    seen: set[tuple[Path, int]] = set()
-    stack: list[tuple[ast.AST, Path, int]] = [(start, path, 0)]
-    while stack:
-        node, node_path, depth = stack.pop()
-        key = (node_path, id(node))
-        if key in seen:
+    seen: set[int] = set()
+    # 얕은 것부터 본다. 깊은 길로 먼저 닿으면 같은 함수를 얕은 길에서 다시 보지 않아 결과가 실행마다 달라진다.
+    queue: deque[tuple[ast.FunctionDef | ast.AsyncFunctionDef, Path, int]] = deque([(start, path, 0)])
+    while queue:
+        node, node_path, depth = queue.popleft()
+        if id(node) in seen:
             continue
-        seen.add(key)
-        called = _called_names(node)
-        if called & AUDIT_SIGNALS:
+        seen.add(id(node))
+        is_recorded, names = index.calls(node)
+        if is_recorded:
             return True
-        if depth >= MAX_DEPTH:
-            continue
-        functions, imports = index.load(node_path)
-        for name in called:
-            local = functions.get(name)
-            if local is not None:
-                stack.append((local, node_path, depth))
+        modules = index.modules(node_path)
+        for owner, name in names:
+            inside = node_path if owner is None else modules.get(owner)
+            found = index.find(inside, name) if inside else None
+            if found is None:
                 continue
-            target_path = imports.get(name)
-            if target_path is None:
-                continue
-            target_functions, _ = index.load(target_path)
-            target = target_functions.get(name)
-            if target is not None:
-                stack.append((target, target_path, depth + 1))
+            if found[0] == node_path:
+                queue.appendleft((found[1], node_path, depth))
+            elif depth < MAX_DEPTH:
+                queue.append((found[1], found[0], depth + 1))
     return False
+
+
+def _relative(path: Path) -> str:
+    """저장소 기준 경로. 저장소 밖(시험용 견본)이면 절대 경로를 그대로 쓴다."""
+    return (path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path).as_posix()
 
 
 def _scan_file(path: Path, allow: dict[str, str], index: _ModuleIndex) -> list[dict[str, Any]]:
@@ -222,11 +254,8 @@ def _scan_file(path: Path, allow: dict[str, str], index: _ModuleIndex) -> list[d
     :param index: 모듈 색인 캐시.
     :return: 라우트 레코드 목록.
     """
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    try:
-        relative = path.relative_to(REPO_ROOT).as_posix()
-    except ValueError:  # 저장소 밖(테스트 픽스처) — 절대 경로를 그대로 쓴다.
-        relative = path.as_posix()
+    tree = index.tree(path)
+    relative = _relative(path)
     records: list[dict[str, Any]] = []
 
     for node in ast.walk(tree):
@@ -234,7 +263,7 @@ def _scan_file(path: Path, allow: dict[str, str], index: _ModuleIndex) -> list[d
             continue
         methods: set[str] = set()
         for decorator in node.decorator_list:
-            methods |= _route_methods(decorator)
+            methods |= route_methods(decorator)
         if not methods & WRITE_METHODS:
             continue
 
@@ -266,7 +295,36 @@ def scan(allow: dict[str, str] | None = None) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in sorted(FOMS_DIR.rglob("*.py")):
         records.extend(_scan_file(path, allow, index))
+    records.extend(scan_new_areas(REPO_ROOT, allow, index))
     records.sort(key=lambda r: (r["path"], r["endpoint"]))
+    return records
+
+
+def scan_new_areas(root: Path, allow: dict[str, str], index: _ModuleIndex) -> list[dict[str, Any]]:
+    """새 구역이 이어받은 쓰기 주소를 분류한다.
+
+    면제는 옛 함수의 까닭을 물려받는다. 다만 옛 함수가 실제로 기록을 남기면 물려받지 않는다.
+    "기록은 아래 함수가 남긴다"며 면제한 자리에서 새 코드가 기록을 빠뜨려도 드러나야 하기 때문이다.
+    """
+    records = []
+    for new in new_addresses(root, index):
+        reason_from = new.old or new.view
+        key = f"{_relative(reason_from.path)}::{reason_from.node.name}"
+        old_records = new.old is not None and _audit_reachable(new.old.node, new.old.path, index)
+        if _audit_reachable(new.view.node, new.view.path, index):
+            classification = "AUDITED"
+        elif key in allow and not old_records:
+            classification = "EXEMPT"
+        else:
+            classification = "UNAUDITED"
+        records.append({
+            "path": _relative(new.view.path),
+            "endpoint": new.view.node.name,
+            "lineno": new.view.node.lineno,
+            "methods": sorted(new.methods),
+            "classification": classification,
+            "replaces": key if new.old else None,
+        })
     return records
 
 
