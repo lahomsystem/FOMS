@@ -18,13 +18,18 @@ DAY = datetime.date
 
 @pytest.fixture()
 def work(client) -> None:
-    """잡힌 시공과, 세지 말아야 할 지운 주문 · AS."""
+    """잡힌 시공과, 세지 말아야 할 지운 주문 · AS · 옛 방식 주문 · 시공이 아닌 날."""
     add_work()
     gone = add_order(days=("2026-12-24",), workers=[ME.name])
     db_session.get(Order, gone).status = "DELETED"
     db_session.commit()
     add_order(days=("2026-12-24",), workers=[ME.name], status="AS_RECEIVED")
     add_order(days=("2026-12-24",), document={"items": []})
+    paper = add_order(days=("2026-12-24",), workers=[ME.name])
+    db_session.get(Order, paper).is_erp_order = False
+    measured = add_order(days=("2026-12-28",), workers=[ME.name])
+    db_session.add(OrderScheduleDate(order_id=measured, kind="measurement", date="2026-12-24", source="test"))
+    db_session.commit()
 
 
 @pytest.mark.parametrize("dates", [

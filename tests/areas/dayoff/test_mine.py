@@ -140,3 +140,15 @@ def test_저장하다_탈이_나면_되돌리고_500(pair, monkeypatch, name, ca
     for module in (old_view, new_view):
         monkeypatch.setattr(module, name, broken)
     assert _statuses(pair(_history, [call])) == [500]
+
+
+def test_신청이_이백_건을_넘으면_새것부터_이백_건만_보여_준다(pair) -> None:
+    def seed() -> None:
+        add_settings()
+        for number in range(202):
+            add_request(1, ["2026-12-30"], status="CANCELED", memo=f"{number}번")
+
+    answers = pair(seed, [Call(ME, "GET", MINE), Call(SHIPPER, "GET", "/api/shipment/dayoff?status=ALL")])
+    for _status, text in answers:
+        rows = json.loads(text)["data"]["requests"]
+        assert (len(rows), rows[0]["memo"], rows[-1]["memo"]) == (200, "201번", "2번")

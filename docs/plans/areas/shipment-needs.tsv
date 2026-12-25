@@ -20,3 +20,4 @@ tools/qa/move_script.mjs 미리 보기	쓰지 않고 표가 맞는지만 보는 
 tools/qa/move_code.py: 한 옛 파일을 두 표가 나눠 옮길 때	다른 표가 가져간 같은 파일의 이름도 keep_calling 대로 새 자리를 부르게	R15-s1 · R15-a3(settings.py 를 둘이 나눈다)	지금은 옛 자리를 그대로 부르는 줄이 남아 손으로 고친다
 foms.core.settings:write_setting 의 description 인자	설정 줄의 설명 칸을 옛것처럼 적는다. 지금은 못 적어 새 줄의 설명이 비어 있다(읽는 코드는 찾지 못했다)	ship_setup 설정 저장 · 로고 저장	foms/services/shipment/orderer_logos.py
 foms.core.threads:as_completed	함께 돌린 일을 끝난 차례로 받는다. 지금은 SimpleQueue 로 대신했다(급하지 않음)	ship_recommend 의 좌표 찾기	foms/api/shipment/recommendations.py
+tests/conftest.py: 시험마다 비우는 캐시	`as_tab_access._CACHE` 와 `asset_urls._WARNED_MISSING` 도 시험마다 비운다. 지금은 앞 시험의 값이 남아 시험 차례에 따라 결과가 달라질 수 있다(급하지 않음)	ship_board 견줌 시험	지금은 시험 안에서 직접 비운다

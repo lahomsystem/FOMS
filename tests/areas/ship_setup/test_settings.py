@@ -10,6 +10,8 @@ import pytest
 from db import db_session
 from foms.api.shipment import settings as old_view
 from foms.areas.ship_setup.routes import settings as new_view
+from foms.areas.ship_setup.service import reference_save as new_save
+from foms.services import shipment_reference as old_save
 from foms.services.common import dashboard_cache
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from models import SecurityLog, SystemSetting, SystemSettingReceipt
@@ -164,3 +166,33 @@ def test_캐시를_못_비워도_저장은_남는다(pair, monkeypatch) -> None:
     (status, _text), = pair(add_settings, [save(lists())])
     assert status == 200
     assert _stored().version == VERSION + 1
+
+
+@pytest.mark.parametrize(("hidden", "status"), [([2], 200), ([2, 3], 500)])
+def test_같은_열쇠가_한발_먼저_저장됐으면_그쪽_답을_준다(pair, monkeypatch, hidden, status) -> None:
+    """``hidden`` 번째 찾기에서는 먼저 저장된 영수증을 못 본 척한다. 끝내 못 찾으면 저장하지 않고 500 이다."""
+    def forgetful(module) -> None:
+        look, asked = module._lookup_receipt, []
+
+        def lookup(*args):
+            asked.append(args)
+            return None if (len(asked) - 1) % 3 + 1 in hidden else look(*args)
+
+        monkeypatch.setattr(module, "_lookup_receipt", lookup)
+
+    for module in (old_save, new_save):
+        forgetful(module)
+    first, second = pair(add_settings, [
+        save(lists(), key="twin"), save(lists(site_extra=["다른 것"]), version=VERSION + 1, key="twin"),
+    ])
+    assert (first[0], second[0]) == (200, status)
+    assert (second[1] == first[1]) == (status == 200)
+    assert (_stored().version, _stored().setting_value["site_extra"]) == (VERSION + 1, [])
+
+
+def test_열쇠의_빈칸은_떼고_숫자로_온_이름도_옛것과_같이_다룬다(pair) -> None:
+    answers = pair(add_settings, [
+        save(lists(), key=" same "), save(lists(), key="same"),
+        save(lists(site_extra=[12], measurement_managers=[{"name": 7, "phone": 8}]), version=VERSION + 1),
+    ])
+    assert answers[0] == answers[1]

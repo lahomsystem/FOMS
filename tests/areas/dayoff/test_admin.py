@@ -71,6 +71,8 @@ def test_신청이_없어도_목록은_열린다(pair) -> None:
     (None, None),
     (ME, 403),
     (Person("가짜시공장", role="MANAGER", team="CONSTRUCTION"), 403),
+    (Person("가짜시공장", role="manager", team="CONSTRUCTION"), None),
+    (Person("가짜직책없음", role=""), None),
     (Person("가짜출고장", role="MANAGER"), 200),
     (Person("가짜관리", role="ADMIN", team=None), 200),
     (Person("가짜영업", team="SALES"), 403),

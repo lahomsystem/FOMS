@@ -128,6 +128,7 @@ def test_차례_번호(order, expected) -> None:
 
 @pytest.mark.parametrize("raw", [
     None, "글자", {}, ["가짜갑", " ", "가짜갑", 3, None],
+    [{"name": 7, "english_name": 8, "phone": 9}],
     [{"name": "가짜갑", "english_name": "A"}, {"name": "가짜갑", "english_name": "B"}, {"name": None}, {"name_en": "C"},
      {"name": "가짜을", "name_en": " E ", "phone": " 1 "}],
 ])
