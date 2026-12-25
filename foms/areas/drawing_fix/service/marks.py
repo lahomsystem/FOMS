@@ -9,12 +9,13 @@ from foms.areas.drawing_base.service.confirm_drawing_gate import normalize_stage
 from foms.areas.drawing_base.service.factory import DRAWING_FIX_KEY, NOT_CURRENT_MESSAGE
 from foms.areas.drawing_base.service.fix import FIX_LOG_CAP, fix_ident, number_topic
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
-from foms.areas.drawing_fix.service.requests import close_on_stage_exit, open_requests
+from foms.areas.drawing_fix.queries.people import read_user
+from foms.areas.drawing_fix.service.requests import close_on_stage_exit, open_requests, writable_table
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_fix_marks import STAGE_WRITE_HOOKS
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
 from foms.services.orders.state_axes import read_main_stage
-from models import OrderEvent, User
+from models import OrderEvent
 
 #: 이벤트(``OrderEvent.event_type``) — 생산 '바뀐 것' 줄이 읽는다(``production_change_alerts``).
 FIX_STARTED_EVENT = "DRAWING_FIX_STARTED"
@@ -98,13 +99,7 @@ def _fixing_now(sd: Any) -> dict[str, Any]:
 
 
 def _table(sd: dict[str, Any]) -> dict[str, Any]:
-    table = sd.get(DRAWING_FIX_KEY)
-    if not isinstance(table, dict):
-        table = {}
-        sd[DRAWING_FIX_KEY] = table
-    if not isinstance(table.get("fixing"), dict):
-        table["fixing"] = {}
-    return table
+    return writable_table(sd, "fixing", {})
 
 
 def _append_log(table: dict[str, Any], act: str, rows: list[dict[str, Any]], *, by_name: str, at: str) -> None:
@@ -244,7 +239,7 @@ def release_on_stage_exit(session: Any, order_id: int, sd: Any, *, from_stage: A
         return []
     at = at or now_utc_naive().replace(microsecond=0).isoformat() + "Z"
     if by_name is None:
-        actor = session.get(User, int(user_id)) if isinstance(user_id, int) or str(user_id or "").isdigit() else None
+        actor = read_user(session, int(user_id)) if isinstance(user_id, int) or str(user_id or "").isdigit() else None
         by_name = (getattr(actor, "name", None) or getattr(actor, "username", None) or "") if actor is not None else ""
     rows = clear_fixing_on_stage_exit(sd, from_stage=from_stage, to_stage=to_stage, by_name=by_name, at=at)
     if rows:

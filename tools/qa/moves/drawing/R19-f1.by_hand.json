@@ -1,0 +1,110 @@
+{
+ "foms/services/orders/drawing_fix_marks.py:STAGE_WRITE_HOOKS": {
+  "why": "옛 모듈의 목록을 불러와 함께 쓴다. 두 벌이 되면 등록한 일이 빠진다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_fix_marks.py:_table": {
+  "why": "요청 쪽과 같은 코드라 writable_table 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_writable_table"
+ },
+ "foms/services/orders/drawing_fix_marks.py:release_on_stage_exit": {
+  "why": "사람 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_fix_requests.py:_table": {
+  "why": "표시 쪽과 같은 코드라 writable_table 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_writable_table"
+ },
+ "foms/services/orders/drawing_fix_transfer.py:expand_hand_parts": {
+  "why": "이벤트 넣기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_hand_checked_parts"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:_audit": {
+  "why": "공장 지정의 _audit 과 같은 코드라 그것을 불러 쓴다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:_items": {
+  "why": "줄 모양 확인을 check_rows 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_row_shapes"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:_refusal_audit": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix_refusal_is_written_down"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_record": {
+  "why": "이벤트와 감사 남기기를 _record_event 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_picked_drawings"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_write": {
+  "why": "주문 잠금과 저장을 함수로 나눴다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_picked_drawings"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_handle": {
+  "why": "요청 처리와 같은 저장 · 답 코드를 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_record_request": {
+  "why": "이벤트와 감사 남기기를 _record_event 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_request_state"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_request_write": {
+  "why": "주문 잠금과 저장을 함수로 나눴다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_request_state"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_handle_request": {
+  "why": "시작 · 취소와 같은 저장 · 답 코드를 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_request_state"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_reject_notification": {
+  "why": "사람 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_who_hears_the_reject"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix_read.py:api_drawing_fix_progress": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:api_order_sheet_factory": {
+  "why": "55줄 · 갈래 12라 저장과 답 짓기를 나눴다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_who_may_choose"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_items": {
+  "why": "줄 모양 확인을 check_rows 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_row_shapes"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_refusal_audit": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_drawing_with_work"
+ },
+ "foms/services/drawing_fix_progress.py:drawings_progress": {
+  "why": "본문은 그대로고 부르는 함수가 바닥(drawing_base)으로 옮겨졌다",
+  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
+ },
+ "foms/services/orders/drawing_fix_transfer.py:apply_fix_writes": {
+  "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌고 expand_hand_parts 는 이벤트 넣기를 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_hand_checked_parts"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:check_hotfix_factory": {
+  "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌고 줄 모양 확인을 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_announce_reject": {
+  "why": "본문은 그대로고 부르는 함수가 바탕의 알림 문으로 바뀌었다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_who_hears_the_reject"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed": {
+  "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌다",
+  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix_read.py:_plan": {
+  "why": "본문은 그대로고 부르는 함수가 도면 전달 덩이로 옮겨졌다",
+  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix_read.py:_sheet_taken": {
+  "why": "본문은 그대로고 부르는 함수가 도면 전달 덩이로 옮겨졌다",
+  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_mutation": {
+  "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_seen_version"
+ }
+}

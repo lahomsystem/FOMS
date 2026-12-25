@@ -8,6 +8,7 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.drawing_base.service.fix import REQUEST_OPEN, request_checked
+from foms.areas.drawing_fix.queries.people import read_user
 from foms.areas.drawing_fix.service.marks import (
     FIX_FORBIDDEN,
     FIX_STARTED_EVENT,
@@ -49,7 +50,7 @@ from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.production import floor_alarm
-from models import Notification, OrderEvent, User
+from models import Notification, OrderEvent
 
 #: REV-00 영수증 정책 id(시작 · 취소를 다른 도면 일과 섞지 않게 따로 둔다). 앞문 정책은 매니페스트의 ``DRAWING_TEAM``.
 FIX_START_POLICY_ID = "DRAWING_FIX_START"
@@ -62,15 +63,38 @@ def _actor_name(user: Any) -> str:
     return getattr(user, "name", None) or getattr(user, "username", None) or ""
 
 
+def _record_event(db: Any, order: Any, user: Any, event_type: str, payload: dict[str, Any], *, note: str) -> None:
+    """주문 이벤트 한 줄과 감사 한 줄을 같은 트랜잭션에 더한다."""
+    db.add(OrderEvent(order_id=order.id, event_type=event_type, created_by_user_id=user.id, payload=payload))
+    context = order_audit_context(order)
+    log_access(describe_order_action(order_id=order.id, action=event_type, note=note, **context), user.id,
+               auto_commit=False, action=event_type, target_type="order", target_id=int(order.id),
+               detail={**payload, **context}, db=db)  # 호출자 세션 — get_db() 를 새로 붙이지 않게
+
+
 def _record(db: Any, order: Any, user: Any, rows: list[dict[str, Any]], *, starting: bool) -> None:
     """이벤트 1 + 감사 1(같은 tx) — '바뀐 것' 줄은 이벤트 ``numbers`` · ``by_name`` 을 읽는다."""
     event_type = FIX_STARTED_EVENT if starting else FIX_STOPPED_EVENT
     payload = {"numbers": [r["no"] for r in rows], "idents": [r["ident"] for r in rows], "by_name": _actor_name(user)}
-    db.add(OrderEvent(order_id=order.id, event_type=event_type, created_by_user_id=user.id, payload=payload))
-    context = order_audit_context(order)
-    log_access(describe_order_action(order_id=order.id, action=event_type, note=numbers_note(rows), **context), user.id,
-               auto_commit=False, action=event_type, target_type="order", target_id=int(order.id),
-               detail={**payload, **context}, db=db)  # 호출자 세션 — get_db() 를 새로 붙이지 않게
+    _record_event(db, order, user, event_type, payload, note=numbers_note(rows))
+
+
+def _lock_live_order(db: Any, order_id: int) -> Any:
+    """주문 줄을 잠그고 읽는다. 없거나 지웠거나 ERP 주문이 아니면 ``LookupError``."""
+    order = lock_order_row(db, order_id)
+    if order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order:
+        raise LookupError(order_id)
+    return order
+
+
+def _store(db: Any, order_id: int, user: Any, sd: dict[str, Any], payload: Any, *, policy_id: str) -> None:
+    """고친 사본을 잠근 주문에 다시 넣는다(버전 +1). 커밋은 부르는 쪽."""
+
+    def _assign(locked: Any) -> None:
+        locked.structured_data = sd
+        flag_modified(locked, "structured_data")
+
+    execute_single_order_write(db, order_id=order_id, actor_user_id=user.id, policy_id=policy_id, payload=payload, write=_assign)
 
 
 def _write(db: Any, user: Any, order_id: int, payload: Any, *, starting: bool) -> dict[str, Any]:
@@ -80,9 +104,7 @@ def _write(db: Any, user: Any, order_id: int, payload: Any, *, starting: bool) -
         FixRefusal: 권한 · 단계 · 지금 도면에 없는 장.
         LookupError: 주문 없음 · 지움 · ERP 아님.
     """
-    order = lock_order_row(db, order_id)
-    if order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order:
-        raise LookupError(order_id)
+    order = _lock_live_order(db, order_id)
     refusal = refusal_for(user, order, starting=starting)
     if refusal is not None:
         raise refusal
@@ -96,12 +118,7 @@ def _write(db: Any, user: Any, order_id: int, payload: Any, *, starting: bool) -
     if not rows:
         return {"changed": False, "fixing": fixing_rows(sd), "order": order}
 
-    def _assign(locked: Any) -> None:
-        locked.structured_data = sd
-        flag_modified(locked, "structured_data")
-
-    execute_single_order_write(db, order_id=order_id, actor_user_id=user.id,
-                               policy_id=FIX_START_POLICY_ID if starting else FIX_STOP_POLICY_ID, payload=payload, write=_assign)
+    _store(db, order_id, user, sd, payload, policy_id=FIX_START_POLICY_ID if starting else FIX_STOP_POLICY_ID)
     _record(db, order, user, rows, starting=starting)
     floor_alarm.note(db, "drawing_revising" if starting else "fix_stopped", order_id, user, numbers=[r["no"] for r in rows])
     return {"changed": True, "fixing": fixing_rows(sd), "order": order}
@@ -122,11 +139,7 @@ def _record_request(db: Any, order: Any, user: Any, req: dict[str, Any], numbers
     payload = {"request_id": req.get("id"), "numbers": numbers, "idents": list(req.get("targets") or []),
                "by_name": _actor_name(user)}
     payload.update({"note": req.get("reject_note") or ""} if rejecting else {"checked": bool(req.get("checked"))})
-    db.add(OrderEvent(order_id=order.id, event_type=event_type, created_by_user_id=user.id, payload=payload))
-    context = order_audit_context(order)
-    log_access(describe_order_action(order_id=order.id, action=event_type, note=numbers_label(numbers), **context), user.id,
-               auto_commit=False, action=event_type, target_type="order", target_id=int(order.id),
-               detail={**payload, **context}, db=db)
+    _record_event(db, order, user, event_type, payload, note=numbers_label(numbers))
 
 
 def _reject_notification(db: Any, order: Any, user: Any, req: dict[str, Any], numbers: list[int]) -> Any:
@@ -138,7 +151,7 @@ def _reject_notification(db: Any, order: Any, user: Any, req: dict[str, Any], nu
     uid = req.get("by_user_id")
     if not isinstance(uid, int) or isinstance(uid, bool) or uid == getattr(user, "id", None):
         return None
-    requester = db.get(User, uid)
+    requester = read_user(db, uid)
     if requester is None or not requester.is_active:
         return None
     notification = Notification(order_id=order.id, notification_type=REJECTED_TYPE, target_type="USER", target_user_id=uid,
@@ -176,9 +189,7 @@ def _request_write(db: Any, user: Any, order_id: int, rid: str, payload: Any, *,
     Raises:
         FixRefusal: 권한(403). RequestRefusal: 사유 · 없는 요청 · 닫힌 요청. LookupError: 주문 없음.
     """
-    order = lock_order_row(db, order_id)
-    if order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order:
-        raise LookupError(order_id)
+    order = _lock_live_order(db, order_id)
     if not can_fix_production_drawing(user, order):
         raise FixRefusal(403, FIX_FORBIDDEN)
     note = clean_note(payload.get("note")) if rejecting and isinstance(payload, dict) else ""
@@ -192,12 +203,7 @@ def _request_write(db: Any, user: Any, order_id: int, rid: str, payload: Any, *,
     if numbers is None:
         return {"changed": False, "request": req, "order": order, "notification": None}
 
-    def _assign(locked: Any) -> None:
-        locked.structured_data = sd
-        flag_modified(locked, "structured_data")
-
-    execute_single_order_write(db, order_id=order_id, actor_user_id=user.id,
-                               policy_id=REJECT_POLICY_ID if rejecting else CHECK_POLICY_ID, payload=payload, write=_assign)
+    _store(db, order_id, user, sd, payload, policy_id=REJECT_POLICY_ID if rejecting else CHECK_POLICY_ID)
     _record_request(db, order, user, req, numbers, rejecting=rejecting)
     notification = _reject_notification(db, order, user, req, numbers) if rejecting else None
     if rejecting:  # 반영 완료 체크는 막힘이 그대로라 알람이 없다

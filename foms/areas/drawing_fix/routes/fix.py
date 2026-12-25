@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any, Callable
 
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,35 +30,57 @@ def _fail(status: int, code: str, message: str):
     return jsonify({"success": False, "data": {"code": code}, "error": message}), status
 
 
-def _handle(order_id: int, *, starting: bool):
-    """시작 · 취소 공통 — 로그인 없음 401 · 권한 403 · 단계 · 지금 도면 아님 409 · 없는 주문 404."""
-    user = getattr(g, "current_user", None)  # before_request(_set_current_user) — 비활성 · 끊긴 세션은 이미 비웠다
-    if user is None:
-        return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
+def _save(write: Callable[[Any, Any], dict[str, Any]], *, refusals: tuple[type[Exception], ...],
+          log: tuple[Any, ...]) -> tuple[dict[str, Any], Any]:
+    """요청 몸을 읽어 쓰고 커밋한다. 막히면 되감고 거절 답을 만든다.
+
+    Args:
+        write: DB 세션과 요청 몸을 받아 잠근 주문 위에서 판정하고 쓰는 함수. 바뀐 것이 있으면 ``changed`` 가 참이다.
+        refusals: 거절 답으로 바꿀 예외. 여기 없는 예외는 그대로 올라간다.
+        log: 저장에 실패하면 남길 글과 그 안에 넣을 값.
+
+    Returns:
+        ``(쓴 결과, 거절 답)``. 잘 끝났으면 거절 답이 None 이다.
+    """
     db = get_db()
     payload = request.get_json(silent=True) or {}
     try:
-        result = _write(db, user, order_id, payload, starting=starting)
+        result = write(db, payload)
         if result["changed"]:
             db.commit()
             floor_alarm.flush(db)  # 생산 현장 알람 — 커밋 뒤(자기 커밋 · 예외 없음)
         else:
             db.rollback()  # 잠금만 풀고 쓰기 · 버전 · 이벤트 0(멱등)
-    except FixRefusal as refusal:
+    except refusals as refusal:
         db.rollback()
-        return _fail(refusal.status, refusal.code, refusal.message)
+        return {}, _fail(refusal.status, refusal.code, refusal.message)
     except LookupError:
         db.rollback()
-        return _fail(404, "NOT_FOUND", _NOT_FOUND)
+        return {}, _fail(404, "NOT_FOUND", _NOT_FOUND)
     except (RevisionError, SQLAlchemyError) as exc:
         db.rollback()
-        logger.exception("[DRAWING_FIX] order %s start=%s: %s", order_id, starting, exc)
-        return _fail(500, "SAVE_FAILED", _SAVE_FAILED)
+        logger.exception(*log, exc)
+        return {}, _fail(500, "SAVE_FAILED", _SAVE_FAILED)
+    return result, None
+
+
+def _done(result: dict[str, Any], shown: str):
+    """바뀌었으면 도면 · 생산 화면 캐시를 비우고, ``shown`` 칸을 실어 답한다."""
     order = result["order"]
     if result["changed"]:
         invalidate_order_dashboard_families(order, extra=(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_PRODUCTION))
-    data = {"changed": result["changed"], "fixing": result["fixing"], "mutation_version": int(order.mutation_version or 0)}
+    data = {"changed": result["changed"], shown: result[shown], "mutation_version": int(order.mutation_version or 0)}
     return jsonify({"success": True, "data": data, "error": None})
+
+
+def _handle(order_id: int, *, starting: bool):
+    """시작 · 취소 공통 — 로그인 없음 401 · 권한 403 · 단계 · 지금 도면 아님 409 · 없는 주문 404."""
+    user = getattr(g, "current_user", None)  # before_request(_set_current_user) — 비활성 · 끊긴 세션은 이미 비웠다
+    if user is None:
+        return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
+    result, failed = _save(lambda db, payload: _write(db, user, order_id, payload, starting=starting), refusals=(FixRefusal,),
+                           log=("[DRAWING_FIX] order %s start=%s: %s", order_id, starting))
+    return failed or _done(result, "fixing")
 
 
 def api_drawing_fix_start(order_id: int):
@@ -75,32 +98,14 @@ def _handle_request(order_id: int, rid: str, *, rejecting: bool):
     user = getattr(g, "current_user", None)
     if user is None:
         return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
-    db = get_db()
-    payload = request.get_json(silent=True) or {}
-    try:
-        result = _request_write(db, user, order_id, rid, payload, rejecting=rejecting)
-        if result["changed"]:
-            db.commit()
-            floor_alarm.flush(db)
-        else:
-            db.rollback()  # 잠금만 풀고 쓰기 · 버전 · 이벤트 0(멱등)
-    except (FixRefusal, RequestRefusal) as refusal:
-        db.rollback()
-        return _fail(refusal.status, refusal.code, refusal.message)
-    except LookupError:
-        db.rollback()
-        return _fail(404, "NOT_FOUND", _NOT_FOUND)
-    except (RevisionError, SQLAlchemyError) as exc:
-        db.rollback()
-        logger.exception("[DRAWING_FIX] order %s request %s reject=%s: %s", order_id, rid, rejecting, exc)
-        return _fail(500, "SAVE_FAILED", _SAVE_FAILED)
-    order = result["order"]
+    result, failed = _save(lambda db, payload: _request_write(db, user, order_id, rid, payload, rejecting=rejecting),
+                           refusals=(FixRefusal, RequestRefusal),
+                           log=("[DRAWING_FIX] order %s request %s reject=%s: %s", order_id, rid, rejecting))
+    if failed:
+        return failed
     if result["notification"] is not None:
-        _announce_reject(db, order, user, result["notification"])
-    if result["changed"]:
-        invalidate_order_dashboard_families(order, extra=(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_PRODUCTION))
-    data = {"changed": result["changed"], "request": result["request"], "mutation_version": int(order.mutation_version or 0)}
-    return jsonify({"success": True, "data": data, "error": None})
+        _announce_reject(get_db(), result["order"], user, result["notification"])
+    return _done(result, "request")
 
 
 def api_drawing_fix_request_reject(order_id: int, rid: str):

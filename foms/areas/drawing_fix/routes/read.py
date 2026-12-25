@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from foms.areas.drawing_base.service.confirm_cleanup import resolve_final_drawing_files
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
+from foms.areas.drawing_fix.queries.orders import read_active_order
 from foms.areas.drawing_fix.queries.transfer import load_marks
 from foms.areas.drawing_fix.service.progress import drawings_progress, order_made_warning, worked_warnings
 from foms.areas.drawing_fix.service.read import _preview_files, _targets_needed
@@ -83,7 +84,7 @@ def api_drawing_fix_progress(order_id: int):
         return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
     db = get_db()
     try:
-        order = db.query(Order).filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True)).first()
+        order = read_active_order(db, order_id)
         if order is None:
             return _fail(404, "NOT_FOUND", "주문을 찾을 수 없어요.")
         if not is_drawing_workbench_participant(user, order):

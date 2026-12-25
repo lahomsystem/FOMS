@@ -24,17 +24,17 @@ from foms.areas.drawing_base.service.factory import (
     wizard_sheet_ids,
 )
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
+from foms.areas.drawing_fix.queries.orders import read_order
+from foms.areas.drawing_fix.service.sheet_factory import _audit, check_rows
 from foms.areas.drawing_fix.service.transfer import refusal
-from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
 from foms.services.orders.stage_override import STAGE_FORWARD_RANK
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production import floor_alarm
-from foms.services.production.factory_constants import DEFAULT_FACTORY, FACTORIES
+from foms.services.production.factory_constants import DEFAULT_FACTORY
 from foms.services.production.part_marks_query import order_marks
-from models import Order, OrderEvent, SecurityLog
+from models import OrderEvent
 
 logger = logging.getLogger(__name__)
 __all__ = ["apply_hotfix_factory", "check_hotfix_factory"]
@@ -50,17 +50,7 @@ def _items(raw: Any) -> list[dict[str, Any]]:
         return []
     if not isinstance(raw, list) or len(raw) > MAX_ITEMS:
         raise SheetFactoryRefusal(400, "BAD_REQUEST", _BAD_SHAPE)
-    out = []
-    for row in raw:
-        factory = row.get("factory") if isinstance(row, dict) else None
-        if isinstance(factory, bool) or factory not in FACTORIES:
-            raise SheetFactoryRefusal(400, "BAD_REQUEST", _BAD_SHAPE)
-        sheet_id, key = row.get("sheet_id"), row.get("key")
-        if not any(isinstance(v, str) and v.strip() for v in (sheet_id, key)):
-            raise SheetFactoryRefusal(400, "BAD_REQUEST", _BAD_SHAPE)
-        out.append({"sheet_id": sheet_id if isinstance(sheet_id, str) else None,
-                    "key": key[:500] if isinstance(key, str) else None, "factory": factory})
-    return out
+    return check_rows(raw, bad_factory=_BAD_SHAPE, bad_drawing=_BAD_SHAPE)
 
 
 def _wanted(sd: dict[str, Any], items: list[dict[str, Any]], current: list[dict[str, Any]]) -> dict[tuple[str, str], tuple[int, tuple[str, ...]]]:
@@ -101,7 +91,7 @@ def _refusal_audit(db: Any, user: Any, order_id: int, refused: SheetFactoryRefus
     """403 · 409 거절은 ``/sheet-factory`` 처럼 감사에 거절 한 줄만 — 전달은 아직 아무것도 쓰지 않았다(되감고 따로 커밋)."""
     try:
         db.rollback()
-        order = db.get(Order, order_id)
+        order = read_order(db, order_id)
         if order is None:
             return
         _audit(db, user, order, SHEET_FACTORY_REFUSED, refused.message, {"code": refused.code, "reason": refused.message})
@@ -109,13 +99,6 @@ def _refusal_audit(db: Any, user: Any, order_id: int, refused: SheetFactoryRefus
     except Exception:  # noqa: BLE001 — 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
         db.rollback()
         logger.warning("[HOTFIX_FACTORY] refusal audit failed order=%s", order_id, exc_info=True)
-
-
-def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[str, Any]) -> None:
-    context = order_audit_context(order)
-    db.add(SecurityLog(user_id=user.id, action=action, target_type="order", target_id=int(order.id),
-                       message=describe_order_action(order_id=order.id, action=action, note=note, **context),
-                       detail={**detail, **context}))
 
 
 def check_hotfix_factory(db: Any, order: Any, sd: dict[str, Any], user: Any, raw: Any, *, updated_files: list[Any],

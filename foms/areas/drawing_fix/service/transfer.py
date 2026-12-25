@@ -5,8 +5,6 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import insert
-
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_base.service.factory import hand_checked_parts
 from foms.areas.drawing_base.service.final_drawing_gate import is_final_upload
@@ -18,7 +16,7 @@ from foms.areas.drawing_base.service.fix import (
     unhandled_requests,
 )
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
-from foms.areas.drawing_fix.queries.transfer import load_marks
+from foms.areas.drawing_fix.queries.transfer import add_order_events, load_marks
 from foms.areas.drawing_fix.service.progress import order_made_warning, worked_warnings
 from foms.areas.drawing_handoff.service.transfer_plan import (
     FilePlan,
@@ -42,7 +40,6 @@ from foms.services.production.part_steps_sync import (
 from foms.services.production.step_expand import expand_hand_step
 from foms.services.production.steps import step_done_map
 from foms.services.shipment.packing_factory import release_packing_checks
-from models import OrderEvent
 
 NOTE_REQUIRED = "NOTE_REQUIRED"
 PICK_TARGET = "PICK_TARGET"
@@ -206,8 +203,8 @@ def expand_hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any],
             off.append(StepChange(part, False))
     if off:
         apply_part_step_changes(sd, off, at_iso=datetime.datetime.now(datetime.timezone.utc).isoformat())
-        db.execute(insert(OrderEvent), step_event_rows(order.id, off, actor_user_id=getattr(user, "id", None),
-                                                       trigger=TRIGGER_TRANSFER, actor_name=actor_name(user)))
+        add_order_events(db, step_event_rows(order.id, off, actor_user_id=getattr(user, "id", None),
+                                             trigger=TRIGGER_TRANSFER, actor_name=actor_name(user)))
     if done:
         # 한 문장 넣기 · 고치기는 세션 사본을 모른다 — 뒤 동기화(``sync_steps_in_drawing_write``)가 다시 읽을 때 새 값을 보게
         for mark_row in marks:

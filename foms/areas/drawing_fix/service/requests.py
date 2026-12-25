@@ -179,14 +179,19 @@ def photo_rows(files: list[dict[str, Any]]) -> list[dict[str, str]]:
 # --------------------------------------------------------------------------- #
 # 쓰기(제자리 — 부르는 쪽이 사본 재대입 · flag_modified)
 # --------------------------------------------------------------------------- #
-def _table(sd: dict[str, Any]) -> dict[str, Any]:
+def writable_table(sd: dict[str, Any], column: str, empty: list[Any] | dict[str, Any]) -> dict[str, Any]:
+    """사본의 도면 수정 칸을 고칠 수 있게 꺼낸다. 칸이나 그 안의 ``column`` 이 없거나 꼴이 틀리면 ``empty`` 로 새로 만든다."""
     table = sd.get(DRAWING_FIX_KEY)
     if not isinstance(table, dict):
         table = {}
         sd[DRAWING_FIX_KEY] = table
-    if not isinstance(table.get("requests"), list):
-        table["requests"] = []
+    if not isinstance(table.get(column), type(empty)):
+        table[column] = empty
     return table
+
+
+def _table(sd: dict[str, Any]) -> dict[str, Any]:
+    return writable_table(sd, "requests", [])
 
 
 def _log(table: dict[str, Any], row: dict[str, Any]) -> None:

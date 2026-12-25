@@ -21,6 +21,7 @@ from foms.areas.drawing_base.service.factory import (
     factory_by_sheet,
     plan_factory_changes,
 )
+from foms.areas.drawing_fix.queries.orders import read_order
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.audit_order_context import order_audit_context
@@ -50,22 +51,27 @@ class _Unchanged(Exception):
         self.data = data
 
 
+def check_rows(rows: list[Any], *, bad_factory: str, bad_drawing: str) -> list[dict[str, Any]]:
+    """줄마다 공장 1 · 2 와 도면(``sheet_id`` 또는 ``key``)이 있는지 보고 쓸 칸만 남긴다. 틀리면 받은 글로 400."""
+    out = []
+    for row in rows:
+        factory = row.get("factory") if isinstance(row, dict) else None
+        if isinstance(factory, bool) or factory not in FACTORIES:
+            raise SheetFactoryRefusal(400, "BAD_REQUEST", bad_factory)
+        sheet_id, key = row.get("sheet_id"), row.get("key")
+        if not any(isinstance(v, str) and v.strip() for v in (sheet_id, key)):
+            raise SheetFactoryRefusal(400, "BAD_REQUEST", bad_drawing)
+        out.append({"sheet_id": sheet_id if isinstance(sheet_id, str) else None,
+                    "key": key[:500] if isinstance(key, str) else None, "factory": factory})
+    return out
+
+
 def _items(payload: Any) -> list[dict[str, Any]]:
     """몸의 ``items`` — 1 ~ 100줄, 줄마다 ``sheet_id`` 또는 ``key`` 와 ``factory`` 1 · 2(모양이 틀리면 400)."""
     rows = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ITEMS:
         raise SheetFactoryRefusal(400, "BAD_REQUEST", "지정할 도면이 올바르지 않아요.")
-    out = []
-    for row in rows:
-        factory = row.get("factory") if isinstance(row, dict) else None
-        if isinstance(factory, bool) or factory not in FACTORIES:
-            raise SheetFactoryRefusal(400, "BAD_REQUEST", "공장 값이 올바르지 않아요.")
-        sheet_id, key = row.get("sheet_id"), row.get("key")
-        if not any(isinstance(v, str) and v.strip() for v in (sheet_id, key)):
-            raise SheetFactoryRefusal(400, "BAD_REQUEST", "지정할 도면이 올바르지 않아요.")
-        out.append({"sheet_id": sheet_id if isinstance(sheet_id, str) else None,
-                    "key": key[:500] if isinstance(key, str) else None, "factory": factory})
-    return out
+    return check_rows(rows, bad_factory="공장 값이 올바르지 않아요.", bad_drawing="지정할 도면이 올바르지 않아요.")
 
 
 def _hashes(order_id: int, items: list[dict[str, Any]]) -> tuple[str, str]:
@@ -88,7 +94,7 @@ def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[
 
 def _refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefusal) -> None:
     """막힌 옮김 · 권한 거절은 감사에 거절 한 줄만 — 본 tx 는 이미 되감았다."""
-    order = db.get(Order, order_id)
+    order = read_order(db, order_id)
     if order is None:
         return
     try:
