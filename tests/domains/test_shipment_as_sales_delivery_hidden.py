@@ -133,7 +133,7 @@ def test_shipment_date_button_as_count_skips_old_flow_sales_delivery(client) -> 
     """날짜 단추 "AS n" 도 옛 흐름 영업전달 건을 세지 않는다(보통 옛 AS 는 센다)."""
     import datetime
 
-    from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+    from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 
     day = get_today_kst()
     n = next(_seq)

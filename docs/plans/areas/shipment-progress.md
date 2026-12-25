@@ -32,6 +32,7 @@
 | R15-b8 휴대폰 화면(세부 창 · 끌어 닫기 · 출고 정보 고치기 스크립트와 템플릿 여덟) | 끝. `tests/frontend/ship_board` 663개, `test_phone_html.py` · `test_phone_parts.py` 234개 통과. 세부 창 안의 템플릿(`shipment_phone_sheet.html`)은 따로 옮긴다 |
 | PC 일정판의 표 | 옮김. `templates/ship_board/pc_*.html` · `row_*.html`. 옛 표와 새 표를 같은 값으로 그려 견줌. 휴대폰 · 태블릿 · 옆 창도 새 매크로를 부름 |
 | 휴대폰 세부 창 | 옮김. `templates/ship_board/phone_sheet.html` |
+| 일정판 시험 자리표 | 끝. 옛 시험 41개가 옛 코드와 새 코드에서 모두 돈다(스위치 끔 · 켬 각각 1809 passed) |
 | 나머지 | 아직 |
 
 ## 새 코드로 돌린 옛 시험(다듬기 전)

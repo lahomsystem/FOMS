@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.support import ship_setup_paths as ref
-from foms.web.shipment import phone_sheet
+from tests.support import ship_board_paths as phone_sheet
 
 _SHEET = Path(__file__).resolve().parents[2] / "templates/shipment/partials/shipment_phone_sheet.html"
 _SETTINGS = Path(__file__).resolve().parents[2] / "templates/shipment/partials/settings_body.html"
@@ -44,7 +44,7 @@ def test_옛_저장값도_빈_전화_사전() -> None:
 
 
 def test_폰_세부_창_전화는_숫자만(monkeypatch) -> None:
-    monkeypatch.setattr(phone_sheet, "load_erp_shipment_settings",
+    monkeypatch.setattr(*phone_sheet.patch_target("load_erp_shipment_settings"),
                         lambda: {"drawing_manager_phone": {"가짜도면": "010-1111-2222", "가짜빈": "-"}})
     assert phone_sheet._drawing_tels() == {"가짜도면": "01011112222"}
 
@@ -88,7 +88,7 @@ def test_시공자_읽기_정규화도_전화를_남긴다() -> None:
 
 
 def test_폰_세부_창_시공자_전화는_숫자만(monkeypatch) -> None:
-    monkeypatch.setattr(phone_sheet, "load_erp_shipment_settings", lambda: {"construction_workers": [
+    monkeypatch.setattr(*phone_sheet.patch_target("load_erp_shipment_settings"), lambda: {"construction_workers": [
         {"name": "가짜기사", "phone": "010-3333-4444"}, {"name": "가짜보조"}]})
     assert phone_sheet._worker_tels() == {"가짜기사": "01033334444"}
 

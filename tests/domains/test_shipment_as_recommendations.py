@@ -1094,7 +1094,7 @@ def test_d35_cancel_legacy_snapshot_leaves_names(client) -> None:
 
 def test_d35_tablet_sheet_groups_as_row_with_ship_worker(client) -> None:
     """넣기 뒤 태블릿 하루치 출고표에서 AS 줄이 출고 시공자(철수) 묶음에 들어간다."""
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+    from tests.support.ship_board_paths import build_tablet_day_sheet
 
     user = _login_cs_staff(client, "shipment-rec-d35-sheet")
     user_id = user.id

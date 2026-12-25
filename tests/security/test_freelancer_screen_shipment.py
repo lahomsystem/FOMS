@@ -24,7 +24,7 @@ from tests.support.ship_recommend_paths import SHREC_SOURCE
 from foms.services.common import dashboard_cache
 from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import load_settings, save_freelancer
-from foms.web.shipment import dashboard as shipment_dashboard
+from tests.support import ship_board_paths as shipment_dashboard
 from models import Order, OrderFreelancerLink, OrderScheduleDate, PartnerOrg
 from tests.domains.test_auth_finance import _make_user
 from tests.support.fragver_fake_redis import FakeRedis
@@ -200,7 +200,7 @@ def test_tablet_sheet_own_only_without_company_capacity(w, app, monkeypatch):
     """세부정보 서랍(11-11 P14-4)은 팀 고르기 · 시공팀 잔여를 아예 세지 않는다 — 누구에게도 없다."""
     def _no_count(*_a, **_k):
         raise AssertionError("서랍은 회사 전체 잔여를 세지 않는다")
-    monkeypatch.setattr(shipment_dashboard, "compute_team_remaining_units_for_date", _no_count)
+    monkeypatch.setattr(*shipment_dashboard.patch_target("compute_team_remaining_units_for_date"), _no_count)
     body = _get(app, w.fl, f"/erp/shipment/tablet-sheet/{w.own}")
     assert OWN in body and "foms-ship-sheet__team-remain" not in body
     _get(app, w.fl, f"/erp/shipment/tablet-sheet/{w.other}", status=404)

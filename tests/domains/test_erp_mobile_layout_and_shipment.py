@@ -374,10 +374,10 @@ def test_shipment_update_noop_does_not_create_channel_delivery(client):
 
 def test_shipment_construction_panel_count_excludes_as_orders(client, monkeypatch):
     """날짜별 시공 패널 badge-count는 AS 건을 제외한 순수 시공 건수만 집계한다."""
-    from foms.web.shipment import dashboard as shipment_dashboard
+    from tests.support import ship_board_paths as shipment_dashboard
 
     fake_today = date(2026, 5, 30)
-    monkeypatch.setattr(shipment_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*shipment_dashboard.patch_target("get_today_kst"), lambda: fake_today)
     _login_erp_admin(client)
     today = fake_today.strftime("%Y-%m-%d")
 

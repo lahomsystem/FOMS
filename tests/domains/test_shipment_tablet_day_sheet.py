@@ -1,11 +1,12 @@
 """태블릿 하루치 출고표 묶음 · 사람별 집계(build_tablet_day_sheet)와 자수 나누기(D25) 시험 (DB 불필요)."""
 
+from tests.support import ship_board_paths
 from types import SimpleNamespace
 
 import pytest
 
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.web.shipment import dashboard as shipment_dashboard
+from tests.support.ship_board_paths import build_tablet_day_sheet
+from tests.support import ship_board_paths as shipment_dashboard
 
 
 def _row(oid, workers=None, units=0.0, status="RECEIVED"):
@@ -32,7 +33,7 @@ def units_by_id(monkeypatch):
     """visible_spec_units 를 줄 id → 자수 표로 바꿔 품목 계산 규칙과 떼어 놓는다."""
     table: dict[int, float] = {}
     monkeypatch.setattr(
-        "foms.services.shipment.tablet_day_sheet.visible_spec_units",
+        *ship_board_paths.patch_target("visible_spec_units"),
         lambda order: table.get(order.id, 0.0),
     )
     return table
@@ -222,7 +223,7 @@ class _FakeQuery:
 
 def _remaining(monkeypatch, orders, units, settings):
     monkeypatch.setattr(
-        shipment_dashboard, "order_spec_units",
+        *shipment_dashboard.patch_target("order_spec_units"),
         lambda o, target_date=None: units[o.id],
     )
     db = SimpleNamespace(query=lambda *a, **k: _FakeQuery(orders))
@@ -259,7 +260,7 @@ def test_remaining_units_single_worker_unchanged(monkeypatch):
 
 def test_people_order_is_ganada_with_outsource_last():
     """이름판 차례(사장님 2026-12-07): 우리 시공자 가나다순 · '외주' 끝 → AS 기사 → 별도 시공."""
-    from foms.services.shipment.tablet_day_sheet import _people_order
+    from tests.support.ship_board_paths import _people_order
 
     settings = {n: {"name": n} for n in ["최장규", "외주", "고동일", "민경덕"]}
     got = _people_order(["최장규", "외주", "고동일", "민경덕", "강민수"], ["가짜AS기사"], ["위드제이"],

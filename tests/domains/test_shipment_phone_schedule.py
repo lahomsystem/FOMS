@@ -24,7 +24,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.phone_rows import time_sort_key, time_tone
+from tests.support.ship_board_paths import time_sort_key, time_tone
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.asset_urls import asset_url_call, strip_jinja_comments
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
@@ -360,8 +360,8 @@ def test_세부_창_시공일_바뀜_한_줄은_맨_위(app, client, monkeypatch
     monkeypatch.setattr(sca, "collect_shipment_change_alerts", lambda db, rows, uid: {
         r.id: {"alerts": [{"kind": "construction_date", "label": "시공일", "from_md": "12/1", "to_md": "12/9",
                            "detail": ""}]} for r in rows})
-    import foms.web.shipment.dashboard as dash
-    monkeypatch.setattr(dash, "collect_shipment_change_alerts", sca.collect_shipment_change_alerts)
+    import tests.support.ship_board_paths as dash
+    monkeypatch.setattr(*dash.patch_target("collect_shipment_change_alerts"), sca.collect_shipment_change_alerts)
     body = _sheet(client, ids["ready"], _d(0))
     assert "erp-ship-change" in body and "js-shipment-change-ack" in body
     assert body.index("erp-ship-change") < body.index("전화 걸기")

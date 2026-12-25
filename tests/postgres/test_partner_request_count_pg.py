@@ -15,7 +15,7 @@ import foms.services.orders.dashboard_control_tower as tower
 from foms.services.partners.construction_calendar import partner_construction_calendar
 from foms.services.partners.orders import create_partner_order
 from foms.services.partners.schedule_request import pending_request_counts
-from foms.web.shipment.dashboard import _partner_pending_orders
+from tests.support.ship_board_paths import _partner_pending_orders
 from models import Order, PartnerOrg, User
 from tests.postgres._helpers import time_suffix as _suffix
 

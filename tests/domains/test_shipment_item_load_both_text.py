@@ -10,7 +10,7 @@ from foms.services.shipment import packing_factory as pf
 from tests.support.ship_assign_paths import load_split_by_item
 from foms.services.shipment.load_text import load_label
 from foms.services.shipment.packing_load import moved_loads
-from foms.services.shipment.phone_rows import load_change_notices
+from tests.support.ship_board_paths import load_change_notices
 from tests.domains.test_packing_factory_api import _sd
 
 

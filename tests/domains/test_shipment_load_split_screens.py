@@ -19,7 +19,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.construction import tablet_first as tf
 from foms.services.datetime_kst import get_today_kst
-from foms.services.shipment_dashboard_display import shipment_load_text
+from tests.support.ship_board_paths import shipment_load_text
 from models import Order, OrderScheduleDate, User
 from tests.support.asset_urls import css_bundle
 from tests.support.query_count import count_queries_only as _count

@@ -350,14 +350,13 @@ TOUCH_WIDE = [c for c in CONTROLS if c[0] in ("tablet-landscape", "big-tablet-po
 
 
 def _spy(monkeypatch, module_name: str, names: tuple[str, ...]) -> dict[str, int]:
-    import importlib
-
     from foms.services.common import dashboard_cache
+    from tests.support.ship_board_paths import page_reads
 
     dashboard_cache.reset_dashboard_cache_runtime_for_tests()  # 실측 제품 칸은 캐시 슬라이스 뒤에 있다
-    mod = importlib.import_module(module_name)
     calls = {n: 0 for n in names}
     for name in names:
+        mod, _attr = page_reads(module_name, name)
         real = getattr(mod, name)
 
         def wrapped(*args, _real=real, _name=name, **kwargs):

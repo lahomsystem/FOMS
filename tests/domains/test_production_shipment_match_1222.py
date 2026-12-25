@@ -15,7 +15,7 @@ import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_home_days import PRODUCTION_HOME_STRIP_DAYS
-from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 from models import Order, OrderAttachment, OrderScheduleDate
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
 from tests.support.production_open_home import HOME
