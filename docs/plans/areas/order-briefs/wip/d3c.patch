@@ -844,6 +844,68 @@ index 6cbd7f04d..9d9387a06 100644
 +    if (document.querySelector('#main-content .erp-dashboard')) fomsErpDashboardInitMain();
 +  });
  }
+diff --git a/tools/qa/moves/order/R20-d3.script.by_hand.json b/tools/qa/moves/order/R20-d3.script.by_hand.json
+index 5bcdaddfe..409d131f0 100644
+--- a/tools/qa/moves/order/R20-d3.script.by_hand.json
++++ b/tools/qa/moves/order/R20-d3.script.by_hand.json
+@@ -170,5 +170,57 @@
+   "USE_DIRECT_UPLOAD": {
+     "why": "불러오기만 해서는 화면을 읽지 않게, 시작할 때 directUpload 가 정해 같은 이름으로 내놓는다",
+     "test": "tests/frontend/order_detail/d3b-drawing.test.ts::바로 올리기를 껐거나 먼저 정한 값이 있으면 그대로 따른다"
++  },
++  "beginQuestApprove": {
++    "why": "단추를 늘 받으므로 단추가 없을 때의 갈림을 없앴다. 묻기와 잠그기는 같다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::먼저 묻고, 그만두거나 이미 눌렀으면 보내지 않는다"
++  },
++  "punchQuestApprove": {
++    "why": "강제 진행 창을 구역끼리 이름을 주고받는 통로에서 찾고 형을 달았다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::관리자가 까닭을 적으면 한 번 더 보내고 그 답으로 알린다"
++  },
++  "failQuestApprove": {
++    "why": "단추와 답을 늘 받으므로 없을 때의 갈림을 없앴다. 알리는 글은 같다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::막히면 까닭을 알리고 단추를 푼다"
++  },
++  "approveQuestTeam": {
++    "why": "담당자 승인과 똑같던 보내기와 뒷일을 approve 하나로 모았다. 남은 팀 알림만 여기 남는다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::남은 팀이 오지 않으면 팀 승인만 잘못됐다고 알린다"
++  },
++  "approveQuestAssignee": {
++    "why": "팀 승인과 똑같던 보내기와 뒷일을 approve 하나로 모았다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::무엇이 됐는지 서버 답대로 알린다"
++  },
++  "initErpDashboardBoundaryResize": {
++    "why": "너비 손잡이를 구역끼리 이름을 주고받는 통로에서 찾는다. 넘기는 값은 같다",
++    "test": "tests/frontend/order_detail/d3c.test.ts::너비 되돌리기를 누르면 기억해 둔 너비를 지운다"
++  },
++  "fomsErpDashboardInitMain": {
++    "why": "길던 함수를 하는 일마다 파일로 나눴다. 거는 차례와 다시 거는 때는 같다",
++    "test": "tests/frontend/order_detail/d3c.test.ts::새 화면의 단추에 다시 걸고 문서의 클릭 듣기는 한 번만 한다"
++  },
++  "chainUrls": {
++    "why": "형을 달고 목록이 없을 때를 짧게 적었다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::대시보드가 없으면 기다리고, 목록이 없으면 알린 뒤 다음 화면에서 또 찾는다"
++  },
++  "loads": {
++    "why": "불러오기만 해서는 창을 건드리지 않게 함수로 바꿨다. 창에 두는 이름은 같다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::한꺼번에 차례대로 넣고 모두 끝나야 다 실은 것으로 친다"
++  },
++  "loadScript": {
++    "why": "형을 달고, 이미 싣는 파일인지 보는 줄을 합쳤다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::하나가 실패하면 다음에 그 파일만 새 주소로 다시 넣는다"
++  },
++  "hasDashboardRoot": {
++    "why": "같은 요소를 두 번 찾던 것을 한 번으로 줄였다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::대시보드가 없으면 기다리고, 목록이 없으면 알린 뒤 다음 화면에서 또 찾는다"
++  },
++  "ensureBundle": {
++    "why": "싣고 기다리는 일을 loadAll 로 나눴다. 돌려주던 약속은 받는 곳이 없어 뺐다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::하나가 실패하면 다음에 그 파일만 새 주소로 다시 넣는다"
++  },
++  "renderBadges": {
++    "why": "부르는 곳이 없어 옮기지 않았다",
++    "test": "tests/frontend/order_detail/d3c-quest.test.ts::무엇이 됐는지 서버 답대로 알린다"
+   }
+ }
 diff --git a/frontend/order_detail/panel/arrive.ts b/frontend/order_detail/panel/arrive.ts
 new file mode 100644
 index 000000000..9d3ec6296
@@ -1194,7 +1256,7 @@ index 000000000..16f34698a
 +}
 diff --git a/frontend/order_detail/panel/filters.ts b/frontend/order_detail/panel/filters.ts
 new file mode 100644
-index 000000000..e4d29f2d0
+index 000000000..27f3002ce
 --- /dev/null
 +++ b/frontend/order_detail/panel/filters.ts
 @@ -0,0 +1,60 @@
@@ -1256,7 +1318,7 @@ index 000000000..e4d29f2d0
 +
 +export function wireFilterTiles(): void {
 +  wireTiles('.erp-pro-pipeline__stage[data-stage]', 'stage', (tile) => tile.dataset.stage);
-+  wireTiles('.erp-pro-alert[data-alert-type]', 'alert_type', (tile) => tile.dataset.alertType);
++  wireTiles('.erp-pro-alert[data-alert-type]', 'alert_type', (tile) => tile.dataset.stage);
 +}
 diff --git a/frontend/order_detail/panel/fold.ts b/frontend/order_detail/panel/fold.ts
 new file mode 100644
@@ -1313,10 +1375,10 @@ index 000000000..9d17f5293
 +}
 diff --git a/tests/frontend/order_detail/d3c-both.ts b/tests/frontend/order_detail/d3c-both.ts
 new file mode 100644
-index 000000000..d34473f14
+index 000000000..5433fa393
 --- /dev/null
 +++ b/tests/frontend/order_detail/d3c-both.ts
-@@ -0,0 +1,180 @@
+@@ -0,0 +1,193 @@
 +/** 대시보드의 단추 걸기와 승인을 옛 스크립트와 같은 화면에서 돌려 견주는 도우미. */
 +import { expect, vi } from 'vitest';
 +import oldItems from '../../../static/js/foms/order-items-md.js?raw';
@@ -1360,6 +1422,14 @@ index 000000000..d34473f14
 +  }
 +}
 +
++/** 숫자 0을 넣으면 브라우저는 0을 보이는데 happy-dom 은 지운다. 브라우저처럼 글로 바꿔 넣는다. */
++function showZero(): void {
++  const write = Object.getOwnPropertyDescriptor(Element.prototype, 'textContent')?.set;
++  vi.spyOn(Element.prototype, 'textContent', 'set').mockImplementation(function (this: Element, text: unknown) {
++    write?.call(this, text === 0 ? '0' : text);
++  });
++}
++
 +function clean(): void {
 +  heard.splice(0).forEach(([target, type, listener]) => target.removeEventListener(type, listener));
 +  vi.restoreAllMocks();
@@ -1377,6 +1447,7 @@ index 000000000..d34473f14
 +function hangOutside({ server = {}, before, at = '/erp/dashboard', yes = true, early = false }: Options): void {
 +  window.history.replaceState(null, '', at);
 +  watchListeners();
++  showZero();
 +  Object.assign(window, {
 +    bootstrap: { Collapse, Modal: { getOrCreateInstance: (element: Element) => ({ show: () => trace.push(['창 열기', element.id]) }) } },
 +    fetch: async (url: string, init: RequestInit = {}) => {
@@ -1452,13 +1523,17 @@ index 000000000..d34473f14
 +  async () => {
 +    vi.resetModules();
 +    const core = await import('../../../frontend/order_detail/panel/core');
++    const gateway = await import('../../../frontend/order_detail/panel/gateway');
 +    const attachments = await import('../../../frontend/order_detail/panel/attachments');
++    const drawing = await import('../../../frontend/order_detail/panel/drawing');
 +    const { startDashboardDetail } = await import('../../../frontend/order_detail/panel/start');
 +    expect(Reflect.get(window, 'loadOrderDetail'), '불러오기만 하면 아무 일도 하지 않는다').toBeUndefined();
 +    return () => {
 +      run(oldItems);
 +      core.startDashboardCore();
++      gateway.startDashboardGateway();
 +      attachments.startDashboardAttachments();
++      drawing.startDashboardDrawing();
 +      startDashboardDetail();
 +      startDashboardDetail();
 +    };
@@ -1499,10 +1574,10 @@ index 000000000..d34473f14
 +  only(end, '요청').map((step) => (Array.isArray(step) ? [step[0], JSON.parse(String(step[3] ?? 'null'))] : step));
 diff --git a/tests/frontend/order_detail/d3c-bulk.test.ts b/tests/frontend/order_detail/d3c-bulk.test.ts
 new file mode 100644
-index 000000000..5a539ca40
+index 000000000..c7e1885f3
 --- /dev/null
 +++ b/tests/frontend/order_detail/d3c-bulk.test.ts
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,154 @@
 +import { afterEach, describe, expect, it, vi } from 'vitest';
 +import { change, click, one, only, same, sent, settle, swap, trace } from './d3c-both';
 +
@@ -1538,6 +1613,13 @@ index 000000000..5a539ca40
 +  it('전체 체크로 모두 고르고 모두 푼다', async () => {
 +    const end = await same(list(), () => { for (let i = 0; i < 2; i += 1) { click('#erp-grid-select-all'); note(); } });
 +    expect(only(end, '고름')).toEqual([['2', 'd-flex', ['erp-grid-select-all', 'c7', 'c8']], ['0', 'd-none', []]]);
++  });
++
++  it('주문이 하나도 없으면 전체 체크가 켜지지 않고, 경보 칸이 아니면 눌러도 고르지 않는다', async () => {
++    const empty = await same(list().replace(/<tbody>.*<\/tbody>/s, ''), () => { click('#erp-grid-select-all'); note(); });
++    expect(only(empty, '고름')).toEqual([['0', 'd-none', []]]);
++    const other = await same(list().replace(/ data-label="경보"/g, ''), () => { pick(7); note(); });
++    expect(only(other, '고름')).toEqual([['0', 'd-none', []]]);
 +  });
 +
 +  it('전체 체크나 복사 단추가 없어도 되고, 막대가 없으면 고르지 않는다', async () => {
@@ -1652,10 +1734,10 @@ index 000000000..5a539ca40
 +});
 diff --git a/tests/frontend/order_detail/d3c-quest.test.ts b/tests/frontend/order_detail/d3c-quest.test.ts
 new file mode 100644
-index 000000000..7e95e3aa5
+index 000000000..3af2f3132
 --- /dev/null
 +++ b/tests/frontend/order_detail/d3c-quest.test.ts
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,173 @@
 +import { afterEach, describe, expect, it, vi } from 'vitest';
 +import { click, one, only, same, sameEntry, sent, settle, swap, trace } from './d3c-both';
 +
@@ -1765,7 +1847,10 @@ index 000000000..7e95e3aa5
 +  const added = (): HTMLScriptElement[] => trace.filter((step): step is HTMLScriptElement => step instanceof HTMLScriptElement);
 +  const names = ({ trace: all }: { trace: unknown[] }) => all.filter((step) => step instanceof HTMLScriptElement).map((step) => [step.getAttribute('src'), step.async]);
 +  const catching = () => {
-+    vi.spyOn(document.head, 'appendChild').mockImplementation((node) => { trace.push(node); return node; });
++    // 문서에 넣으면 정말 받으러 가므로 문서 밖의 상자에 담는다.
++    const box = document.createElement('div');
++    Object.assign(window, { scriptBox: box });
++    vi.spyOn(document.head, 'appendChild').mockImplementation((node) => { trace.push(node); return box.appendChild(node); });
 +    return {};
 +  };
 +  const done = (): unknown => Reflect.get(window, '__fomsErpDashboardBundleLoaded');
@@ -1774,7 +1859,7 @@ index 000000000..7e95e3aa5
 +  it('한꺼번에 차례대로 넣고 모두 끝나야 다 실은 것으로 친다', async () => {
 +    const html = holder(' /a.js?v=1  /b.js?v=1 ');
 +    const end = await sameEntry(html, async () => {
-+      swap(html);
++      swap(holder('/c.js'));
 +      const [a, b] = added();
 +      b?.onload?.(new Event('load'));
 +      await settle();
@@ -1782,7 +1867,7 @@ index 000000000..7e95e3aa5
 +      a?.onload?.(new Event('load'));
 +      await settle();
 +      trace.push(['끝', done(), waiting()]);
-+      swap(html);
++      swap(holder('/d.js'));
 +    }, { before: catching });
 +    expect(names(end)).toEqual([['/a.js?v=1', false], ['/b.js?v=1', false]]);
 +    expect(only(end, '끝')).toEqual([undefined, [true, null]]);
@@ -1797,12 +1882,14 @@ index 000000000..7e95e3aa5
 +      (b?.onerror as () => void)();
 +      await failed;
 +      trace.push(['끝', done(), waiting()]);
++      trace.push(['남은 것', (Reflect.get(window, 'scriptBox') as Element).children.length]);
 +      swap(holder('/a.js?v=2 /b.js?v=2'));
 +      added()[2]?.onload?.(new Event('load'));
 +      await settle();
 +      trace.push(['끝', done(), waiting()]);
 +    }, { before: catching });
 +    expect(names(end).map(([src]) => src)).toEqual(['/a.js?v=1', '/b.js?v=1', '/b.js?v=2']);
++    expect(only(end, '남은 것')).toEqual([1]);
 +    expect(only(end, '실패')).toEqual(['Error: Failed to load /b.js?v=1']);
 +    expect(only(end, '끝')).toEqual([[undefined, null], [true, null]]);
 +    expect(only(end, '잘못')).toEqual(['[erp-dashboard-entry]']);
@@ -1816,6 +1903,7 @@ index 000000000..7e95e3aa5
 +    }, { before: catching });
 +    expect(only(end, '잘못')).toHaveLength(2);
 +    expect(names(end)).toEqual([['/a.js', false]]);
++    expect(only(await sameEntry(holder(''), () => undefined), '잘못')).toHaveLength(1);
 +    const early = await sameEntry(holder('/a.js'), () => {
 +      trace.push(['아직', added().length]);
 +      document.dispatchEvent(new Event('DOMContentLoaded'));
@@ -1825,10 +1913,10 @@ index 000000000..7e95e3aa5
 +});
 diff --git a/tests/frontend/order_detail/d3c.test.ts b/tests/frontend/order_detail/d3c.test.ts
 new file mode 100644
-index 000000000..1b342c812
+index 000000000..1657e1057
 --- /dev/null
 +++ b/tests/frontend/order_detail/d3c.test.ts
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,226 @@
 +import { afterEach, describe, expect, it, vi } from 'vitest';
 +import { change, click, one, only, same, sent, settle, swap, trace } from './d3c-both';
 +
@@ -2035,5 +2123,23 @@ index 000000000..1b342c812
 +      trace.push(['다음', Reflect.get(window, 'MY_ID'), handles()]);
 +    });
 +    expect([only(end, '처음'), only(end, '다음')]).toEqual([[['1', 1]], [['2', 1]]]);
++  });
++
++  it('너비 되돌리기를 누르면 기억해 둔 너비를 지운다', async () => {
++    const key = 'foms:erp-dashboard:boundary-widths:v2';
++    const end = await same(root('<button id="erp-grid-reset-column-widths"></button><table id="erp-grid" class="erp-dashboard-grid-resizable"><thead><tr><th>가</th><th>나</th></tr></thead></table>'), () => {
++      trace.push(['기억', localStorage.getItem(key)]);
++      click('#erp-grid-reset-column-widths');
++      trace.push(['기억', localStorage.getItem(key)]);
++    }, { before: () => { localStorage.setItem(key, '[60,40]'); return {}; } });
++    expect(only(end, '기억')).toEqual(['[60,40]', null]);
++  });
++
++  it('문서의 클릭을 이미 듣고 있으면 또 듣지 않고, 다른 스크립트가 쓰는 이름을 내놓는다', async () => {
++    const names = ['loadOrderDetail', 'safeJsonFetch'];
++    const show = (): void => { trace.push(['표시', Reflect.get(window, '__fomsErpDashboardBodyClickBound'), names.map((name) => typeof Reflect.get(window, name))]); };
++    expect(only(await same(screen, show), '표시')).toEqual([[true, ['function', 'function']]]);
++    const heardBefore = await same(screen, () => { click('.erp-btn-approve-assignee'); }, { before: () => ({ __fomsErpDashboardBodyClickBound: true }) });
++    expect(sent(heardBefore)).toEqual([]);
 +  });
 +});

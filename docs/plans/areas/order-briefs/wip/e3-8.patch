@@ -1,4 +1,333 @@
 # base 7f419afb28985c8fd23f6cde21ad54cef0152ae5
+diff --git a/frontend/order_edit/shared/channel-push.ts b/frontend/order_edit/shared/channel-push.ts
+new file mode 100644
+index 000000000..f16c705de
+--- /dev/null
++++ b/frontend/order_edit/shared/channel-push.ts
+@@ -0,0 +1,201 @@
++/** 주문 글을 채널톡 방으로 보낸다. */
++import { ask, offer } from '../../shell/hub';
++import {
++    erpHasPriorChannelPush,
++    erpIsChannelPushResendNoteRequired,
++    erpMarkChannelPushSent,
++    erpPromptChannelPushKind,
++    erpPromptChannelPushResendNote,
++} from '../panels/push-confirm';
++import { erpGenerateConversionText } from './message';
++import { erpSliceConversionTextForChannelPush } from './message-parts';
++import { erpSetStatus } from './notice';
++import { ORDER_ID, erpCanUsePersistedOrderAction, erpFollowRecordVersion, erpIsDraftBackedOrder } from './order-id';
++import { erpSaveStructured } from './save';
++
++/** 다시 보낼 때 이어 쓰는 값. 이것을 주면 이미 저장한 것으로 본다. */
++interface RetryState {
++    resendRecoveryUsed: boolean;
++    changeNote?: string | null;
++}
++
++interface PushAnswer {
++    success?: boolean;
++    cancelled?: boolean;
++    error?: string;
++    message?: string;
++    base_mutation_version?: number | null;
++    mutation_version?: number | null;
++}
++
++type AskAsPush = (options: { orderId: number; changeNote: string | null }) => Promise<PushAnswer | null | undefined>;
++
++const PUSH_BUTTONS = {
++    'erp-channeltalk-push-btn': 'measurement',
++    'erp-channeltalk-push-drawing-btn': 'drawing',
++    'erp-channeltalk-push-as-btn': 'as',
++    'erp-channeltalk-push-measure-btn': 'measure_room',
++};
++
++/** 보낸 뒤 초록으로 바꿀 단추 색. 앞의 것부터 찾는다. */
++const BUTTON_COLORS = [
++    'erp-push-btn--drawing', 'btn-warning', 'btn-primary', 'erp-push-btn--measure-room', 'btn-info',
++    'foms-btn--warning', 'foms-btn--primary', 'erp-mobile-push-btn--pastel', 'foms-btn--secondary',
++];
++
++const DONE_SHOWN_MS = 3000;
++
++/** 바뀐 내용을 받는다. 그만두면 빈 값이다. */
++const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind) as Promise<string | null>;
++
++const hasUnsaved = (): boolean => !!ask<{ isDirty?: () => boolean }>('fomsErpAutosave')?.isDirty?.();
++
++/** 글은 화면에서 만들므로 저장하지 않은 것이 있으면 먼저 저장한다. 그래야 보낸 글과 저장된 주문이 같다. */
++async function saveBeforePush(dirty: boolean): Promise<boolean> {
++    erpSetStatus(dirty ? '저장되지 않은 변경이 있습니다. 저장 후 푸시합니다...' : '푸시 전 주문을 저장합니다...');
++    const saved = await erpSaveStructured({ redirect: false });
++    return saved?.success === true;
++}
++
++/** 보낼 글. AS 글은 서버가 저장된 주문으로 만든다. 실측방에만 실측 날짜와 시각이 든 글을 그대로 보낸다. */
++function pushText(pushKind: string): string {
++    if (pushKind === 'as') return '';
++    erpGenerateConversionText();
++    const text = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text')?.value || '';
++    return pushKind === 'measure_room' ? text.trim() : erpSliceConversionTextForChannelPush(text);
++}
++
++/** 단추를 '전송중'으로 바꾸고, 되돌리는 일과 다 보냈다고 보여 주는 일을 준다. */
++function showSending(btn: HTMLButtonElement) {
++    const color = BUTTON_COLORS.find((name) => btn.classList.contains(name));
++    const doneColor = btn.classList.contains('foms-btn') ? 'foms-btn--success' : 'btn-success';
++    const before = btn.innerHTML;
++    btn.disabled = true;
++    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 전송중...';
++    const restore = (): void => {
++        btn.innerHTML = before;
++        btn.disabled = false;
++    };
++    const done = (): void => {
++        btn.innerHTML = '<i class="fas fa-check"></i> 전송완료';
++        if (color) btn.classList.replace(color, doneColor);
++        setTimeout(() => {
++            if (color) btn.classList.replace(doneColor, color);
++            restore();
++        }, DONE_SHOWN_MS);
++    };
++    return { restore, done };
++}
++
++type Sending = ReturnType<typeof showSending>;
++
++function finish(orderId: number, pushKind: string, answer: PushAnswer, sending: Sending): void {
++    erpFollowRecordVersion(orderId, answer);
++    erpMarkChannelPushSent(pushKind, new Date().toISOString());
++    sending.done();
++}
++
++const failReason = (answer: PushAnswer): string => answer.error || answer.message || '알 수 없는 오류';
++
++function showFailure(text: string, sending: Sending): void {
++    alert(text);
++    sending.restore();
++}
++
++const showNetworkError = (error: unknown, sending: Sending): void =>
++    showFailure(`네트워크 오류: ${(error as Error).message}`, sending);
++
++/** AS 는 확인 창이 직접 보낸다. 다시 보내는 것인지도 그 창이 서버 답을 받아 묻는다. */
++async function sendAsPush(orderId: number, changeNote: string | null, sending: Sending): Promise<void> {
++    const confirmAndSend = ask<AskAsPush>('fomsConfirmAndSendAsPush');
++    if (!confirmAndSend) {
++        showFailure('AS 전송 확인창을 불러오지 못했습니다.', sending);
++        return;
++    }
++    try {
++        const result = await confirmAndSend({ orderId, changeNote });
++        if (!result || result.cancelled) sending.restore();
++        else if (result.success) finish(orderId, 'as', result, sending);
++        else showFailure(`채널톡 전송 실패:\n${failReason(result)}`, sending);
++    } catch (e) {
++        showNetworkError(e, sending);
++    }
++}
++
++/** 보냈으면 true, 바뀐 내용을 적어야 다시 보낼 수 있다는 답이면 'note' 를 준다. */
++async function postPush(pushKind: string, orderId: number, text: string, state: RetryState, sending: Sending): Promise<true | 'note' | undefined> {
++    const resp = await fetch('/api/channel/push-manual', {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ order_id: orderId, text, push_kind: pushKind, ...(state.changeNote ? { change_note: state.changeNote } : {}) }),
++    });
++    const answer = await resp.json() as PushAnswer;
++    if (answer.success) {
++        finish(orderId, pushKind, answer, sending);
++        return true;
++    }
++    if (!state.resendRecoveryUsed && erpIsChannelPushResendNoteRequired(failReason(answer))) return 'note';
++    showFailure(`채널톡 전송 실패:\n${failReason(answer)}`, sending);
++    return undefined;
++}
++
++async function sendPush(btn: HTMLButtonElement, pushKind: string, orderId: number, text: string, state: RetryState): Promise<true | undefined> {
++    const sending = showSending(btn);
++    if (pushKind === 'as') {
++        await sendAsPush(orderId, state.changeNote ?? null, sending);
++        return undefined;
++    }
++    let note: string | null;
++    try {
++        const sent = await postPush(pushKind, orderId, text, state, sending);
++        if (sent !== 'note') return sent;
++        // 다른 사람이 먼저 보냈다. 보낸 적이 있다고 적고 바뀐 내용을 받아 한 번만 다시 보낸다.
++        erpMarkChannelPushSent(pushKind, undefined);
++        sending.restore();
++        note = await askNote(pushKind);
++    } catch (e) {
++        showNetworkError(e, sending);
++        return undefined;
++    }
++    return note ? erpRunChannelPush(btn, pushKind, { resendRecoveryUsed: true, changeNote: note }) : undefined;
++}
++
++/** 주문을 보낸다. 보냈으면 true 를 준다. AS 는 보내도 아무것도 주지 않는다. */
++async function erpRunChannelPush(btn: HTMLButtonElement, pushKind: string, retryState?: RetryState | null): Promise<true | undefined> {
++    if (!retryState) {
++        const dirty = hasUnsaved();
++        // 저장할 것이 없으면 기다리지 않는다. 그래야 누르자마자 단추가 잠겨 두 번 눌리지 않는다.
++        const mustSave = dirty || !(ORDER_ID > 0) || erpIsDraftBackedOrder();
++        if (mustSave && !await saveBeforePush(dirty)) return undefined;
++    }
++    const text = pushText(pushKind);
++    if (!text && pushKind !== 'as') {
++        alert('변환할 내용이 없습니다. 주문 정보를 입력해주세요.');
++        return undefined;
++    }
++    const orderId = ORDER_ID;
++    if (!(orderId > 0) || erpIsDraftBackedOrder()) {
++        erpCanUsePersistedOrderAction('푸쉬는');
++        return undefined;
++    }
++    let changeNote = retryState?.changeNote || null;
++    if (!changeNote && pushKind !== 'as' && erpHasPriorChannelPush(pushKind)) {
++        changeNote = await askNote(pushKind);
++        if (!changeNote) return undefined;
++    }
++    return sendPush(btn, pushKind, orderId, text, { resendRecoveryUsed: !!retryState?.resendRecoveryUsed, changeNote });
++}
++
++/** 보내기 단추를 묶는다. 휴대폰에는 단추가 하나뿐이라 누르면 어디로 보낼지 먼저 고른다. */
++export function bindChannelPush(): void {
++    for (const [id, pushKind] of Object.entries(PUSH_BUTTONS)) {
++        const btn = document.querySelector<HTMLButtonElement>(`#${id}`);
++        btn?.addEventListener('click', () => erpRunChannelPush(btn, pushKind));
++    }
++    const picker = document.querySelector<HTMLButtonElement>('#erp-channeltalk-push-picker-btn');
++    picker?.addEventListener('click', async () => {
++        const pushKind = await (erpPromptChannelPushKind() as Promise<string | null>);
++        if (pushKind) await erpRunChannelPush(picker, pushKind);
++    });
++    offer('erpRunChannelPush', erpRunChannelPush, { forOldScripts: true });
++}
+diff --git a/frontend/order_edit/shared/date-pickers.ts b/frontend/order_edit/shared/date-pickers.ts
+new file mode 100644
+index 000000000..8546968d9
+--- /dev/null
++++ b/frontend/order_edit/shared/date-pickers.ts
+@@ -0,0 +1,116 @@
++/** 실측일과 시공일 칸에 달력을 붙이고 날짜마다 잡힌 건수를 보여 준다. */
++import { ask, offer } from '../../shell/hub';
++import { syncWorkflowStageByMeasurementDate } from './orderer';
++
++interface Calendar {
++    currentYear: number;
++    currentMonth: number;
++    redraw(): void;
++    formatDate(date: Date, format: string): string;
++}
++
++type CalendarEvent = (picked: Date[], text: string, calendar: Calendar) => void;
++
++interface CalendarOptions {
++    onReady?: CalendarEvent;
++    onOpen?: CalendarEvent;
++    onMonthChange?: CalendarEvent;
++    onYearChange?: CalendarEvent;
++    onDayCreate?: (picked: Date[], text: string, calendar: Calendar, day: HTMLElement & { dateObj: Date }) => void;
++    onChange?: () => void;
++}
++
++interface OpenedPicker {
++    open(): void;
++}
++
++interface DateMulti {
++    attach(input: HTMLElement, options?: CalendarOptions): OpenedPicker | undefined;
++}
++
++type CountKey = 'days' | 'measure_days';
++type PickerName = '_erpMeasurementDatePicker' | '_erpConstructionDatePicker';
++type PickerPage = Window & { flatpickr?: unknown } & { [name in PickerName]?: OpenedPicker | undefined };
++type MarkedBox = HTMLElement & { _flatpickr?: unknown; _erpDateBound?: boolean; _erpStageSyncBound?: boolean };
++
++const dateMulti = (): DateMulti | null =>
++    typeof (window as PickerPage).flatpickr === 'function' ? ask<DateMulti>('ErpDateMulti') : null;
++
++/** 달력 칸마다 그날 건수를 붙인다. 달마다 한 번만 받고, 받지 못한 달은 다음에 다시 받는다. */
++function erpConstructionCountOptions(key: CountKey): CalendarOptions {
++    const days: Record<string, number> = {};
++    const loaded: Record<string, boolean> = {};
++    async function load(calendar: Calendar): Promise<void> {
++        const month = calendar.currentYear + '-' + String(calendar.currentMonth + 1).padStart(2, '0');
++        if (loaded[month]) return;
++        loaded[month] = true;
++        try {
++            const resp = await fetch('/erp/dashboard/construction-day-counts?month=' + month, { credentials: 'same-origin' });
++            const answer = await resp.json() as { success?: boolean; data?: { [name in CountKey]?: Record<string, number> } } | null;
++            if (!answer?.success) {
++                loaded[month] = false;
++                return;
++            }
++            Object.assign(days, answer.data?.[key]);
++            calendar.redraw();
++        } catch {
++            // 건수는 덤이라 받지 못해도 날짜는 고를 수 있다.
++            loaded[month] = false;
++        }
++    }
++    const loadShown: CalendarEvent = (_picked, _text, calendar) => { void load(calendar); };
++    return {
++        onReady: loadShown,
++        onOpen: loadShown,
++        onMonthChange: loadShown,
++        onYearChange: loadShown,
++        onDayCreate: (_picked, _text, calendar, day) => {
++            const count = days[calendar.formatDate(day.dateObj, 'Y-m-d')];
++            if (!count) return;
++            const tag = document.createElement('span');
++            tag.className = 'erp-fp-count';
++            tag.textContent = count + '건';
++            day.appendChild(tag);
++        },
++    };
++}
++
++/** 붙인 달력은 window 에 적어 둔다. 주문을 채우는 코드와 옛 스크립트가 그 이름으로 찾는다. */
++function attachPicker(input: MarkedBox | null, name: PickerName, options: CalendarOptions): void {
++    if (!input || input._flatpickr) return;
++    (window as PickerPage)[name] = dateMulti()?.attach(input, options);
++}
++
++function bindOpenButton(buttonId: string, name: PickerName): void {
++    const button: MarkedBox | null = document.getElementById(buttonId);
++    if (!button || !(window as PickerPage)[name] || button._erpDateBound) return;
++    button._erpDateBound = true;
++    button.addEventListener('click', () => (window as PickerPage)[name]?.open());
++}
++
++export function initErpMainDatePickers(): void {
++    if (!dateMulti()) return;
++    const measured: MarkedBox | null = document.getElementById('erp-measurement-date');
++    attachPicker(measured, '_erpMeasurementDatePicker', {
++        ...erpConstructionCountOptions('measure_days'),
++        onChange: () => syncWorkflowStageByMeasurementDate(),
++    });
++    attachPicker(document.getElementById('erp-construction-date'), '_erpConstructionDatePicker', erpConstructionCountOptions('days'));
++    bindOpenButton('erp-measurement-date-open', '_erpMeasurementDatePicker');
++    bindOpenButton('erp-construction-date-open', '_erpConstructionDatePicker');
++    if (!measured || measured._erpStageSyncBound) return;
++    measured._erpStageSyncBound = true;
++    measured.addEventListener('change', syncWorkflowStageByMeasurementDate);
++    measured.addEventListener('input', syncWorkflowStageByMeasurementDate);
++}
++
++/** 품목 줄의 날짜 칸에 달력을 붙인다. */
++function erpInitFlatpickrForItemRow(row: HTMLElement): void {
++    const calendars = dateMulti();
++    if (!calendars) return;
++    row.querySelectorAll<HTMLElement>('.erp-item-date-multiple').forEach((input) => calendars.attach(input));
++}
++
++export function offerItemRowCalendar(): void {
++    offer('erpInitFlatpickrForItemRow', erpInitFlatpickrForItemRow, { forOldScripts: true });
++}
 diff --git a/frontend/order_edit/shared/measure-days.ts b/frontend/order_edit/shared/measure-days.ts
 index 359405bde..0298c9c7a 100644
 --- a/frontend/order_edit/shared/measure-days.ts
@@ -340,6 +669,46 @@ index 359405bde..0298c9c7a 100644
      } catch (e) {
          console.error('loadMeasurementPanel:', e);
          panel.innerHTML = '<div class="small text-danger py-2">로드 실패</div>';
+diff --git a/frontend/order_edit/shared/measure-refresh.ts b/frontend/order_edit/shared/measure-refresh.ts
+new file mode 100644
+index 000000000..ac9eb7837
+--- /dev/null
++++ b/frontend/order_edit/shared/measure-refresh.ts
+@@ -0,0 +1,34 @@
++/** 실측 일정을 30초마다 새로 받는다. */
++import { loadMeasurementPanel } from './measure-days';
++
++type RefreshPage = Window & {
++    __fomsErpMeasurementIntervalId?: number | null;
++    __FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND?: boolean;
++};
++
++const EVERY_MS = 30000;
++const panelShown = (): boolean => !!document.getElementById('erp-order-measurement-panel');
++
++/** 가려진 탭에서는 받지 않아 서버를 아낀다. 실측 칸이 없는 화면으로 바뀌면 그만둔다. */
++function refresh(): void {
++    const page = window as RefreshPage;
++    if (!panelShown()) {
++        window.clearInterval(page.__fomsErpMeasurementIntervalId ?? undefined);
++        page.__fomsErpMeasurementIntervalId = null; // noqa: FOMS1 — 옛 스크립트와 두 번 돌리지 않으려고 함께 보는 표시
++        return;
++    }
++    if (document.visibilityState !== 'hidden') void loadMeasurementPanel();
++}
++
++export function keepMeasurementFresh(): void {
++    const page = window as RefreshPage;
++    if (!page.__fomsErpMeasurementIntervalId) {
++        page.__fomsErpMeasurementIntervalId = window.setInterval(refresh, EVERY_MS); // noqa: FOMS1 — 옛 스크립트와 두 번 돌리지 않으려고 함께 보는 표시
++    }
++    if (page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND) return;
++    page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
++    // 가려진 동안 건너뛴 만큼 돌아오자마자 한 번 받는다.
++    document.addEventListener('visibilitychange', () => {
++        if (document.visibilityState === 'visible' && panelShown()) void loadMeasurementPanel();
++    });
++}
 diff --git a/frontend/order_edit/shared/message-parts.ts b/frontend/order_edit/shared/message-parts.ts
 index 381de228d..99cb40a9c 100644
 --- a/frontend/order_edit/shared/message-parts.ts
@@ -1413,6 +1782,114 @@ index afce63341..ffc503919 100644
 +    mountRoot.dataset.erpOrderMounted = '1';
 +    mountOnce(mountRoot);
  }
+diff --git a/frontend/order_edit/shared/start-orderer.ts b/frontend/order_edit/shared/start-orderer.ts
+new file mode 100644
+index 000000000..06ff72927
+--- /dev/null
++++ b/frontend/order_edit/shared/start-orderer.ts
+@@ -0,0 +1,102 @@
++/** 발주사 · 지방주문 · 시공 담당자 칸을 이벤트에 묶는다. */
++import { ask } from '../../shell/hub';
++import { erpNormalizeConstructionWorkers } from './names';
++import { isErpOrderDraftMode } from './order-id';
++import {
++    erpRefreshSpecCalcForOrderer,
++    erpSyncPartnerLoadDateVisibility,
++    erpSyncRegionalConstructionTypeVisibility,
++    syncWorkflowStageByOrderer,
++    toggleOrdererUI,
++} from './orderer';
++import { erpRefreshDepositCoinVisual } from './payment-marks';
++
++type FlagPage = Window & { __fomsOrderFlagConfirmBound?: boolean };
++
++const FLAG_NAMES: Record<string, string> = {
++    'erp-factory2': '라홈시스템',
++    'erp-regional-order': '지방주문',
++};
++
++/** 코드로 값을 넣은 뒤 사람이 고친 것처럼 알린다. 자동 저장과 이름표 칸이 이 소식을 듣는다. */
++function tellChanged(box: HTMLElement): void {
++    box.dispatchEvent(new Event('input', { bubbles: true }));
++    box.dispatchEvent(new Event('change', { bubbles: true }));
++}
++
++export function bindOrderer(): void {
++    document.getElementById('erp-orderer-direct')?.addEventListener('change', () => {
++        toggleOrdererUI();
++        syncWorkflowStageByOrderer();
++    });
++    toggleOrdererUI();
++    document.getElementById('erp-orderer-select')?.addEventListener('change', syncWorkflowStageByOrderer);
++    const typed = document.getElementById('erp-orderer');
++    typed?.addEventListener('input', syncWorkflowStageByOrderer);
++    typed?.addEventListener('change', syncWorkflowStageByOrderer);
++    if (isErpOrderDraftMode()) {
++        syncWorkflowStageByOrderer();
++        return;
++    }
++    // 저장된 주문은 서버가 준 단계로 이미 채워졌을 수 있어 단계는 건드리지 않는다.
++    erpRefreshSpecCalcForOrderer();
++    erpRefreshDepositCoinVisual();
++}
++
++function askFlag(event: Event): void {
++    const box = event.target;
++    if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox') return;
++    const name = FLAG_NAMES[box.id];
++    if (!name) return;
++    const on = box.checked;
++    if (window.confirm(on ? `'${name}'을(를) 켤까요?` : `'${name}'을(를) 끌까요?`)) return;
++    box.checked = !on;
++    event.stopPropagation();
++}
++
++/**
++ * 견적서 회사와 지방 현황이 갈리는 값이라 켜고 끌 때 모두 묻는다.
++ * 자동 저장보다 먼저 들어야 '취소'한 값이 저장되지 않으므로 문서에서 내려가는 길에 듣는다.
++ */
++export function bindFlagQuestion(): void {
++    const page = window as FlagPage;
++    if (page.__fomsOrderFlagConfirmBound) return;
++    page.__fomsOrderFlagConfirmBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
++    document.addEventListener('change', askFlag, true);
++}
++
++export function bindFactory2(): void {
++    const box = document.querySelector<HTMLInputElement>('#erp-factory2');
++    box?.addEventListener('change', () => {
++        ask<() => void>('erpInvalidateEstimateCache')?.();
++        ask<(on: boolean) => void>('erpApplyEstimateFactory2Variant')?.(box.checked);
++    });
++}
++
++/** 지방주문을 켜면 담당자를 양산지사로 할지 묻는다. 아니라고 하면 비워 둔다. */
++export function bindRegional(): void {
++    const box = document.querySelector<HTMLInputElement>('#erp-regional-order');
++    box?.addEventListener('change', () => {
++        erpSyncRegionalConstructionTypeVisibility({ clear: !box.checked });
++        const manager = document.querySelector<HTMLInputElement>('#erp-manager');
++        if (!box.checked || !manager || erpNormalizeConstructionWorkers(manager.value).includes('양산지사')) return;
++        manager.value = window.confirm('담당자를 양산지사로 지정할까요?') ? '양산지사' : '';
++        tellChanged(manager);
++    });
++    erpSyncRegionalConstructionTypeVisibility({ clear: false });
++}
++
++/** 협력사 시공을 고르면 시공 담당자에 양산지사를 더한다. */
++export function bindPartnerWorkers(): void {
++    const kind = document.querySelector<HTMLSelectElement>('#erp-regional-construction-type');
++    kind?.addEventListener('change', () => {
++        erpSyncPartnerLoadDateVisibility();
++        if (kind.value !== '협력사 시공') return;
++        const workers = document.querySelector<HTMLTextAreaElement>('#erp-construction-workers');
++        // 품목마다 시공 담당자를 나눈 주문은 칸이 잠겨 있다. 그때는 출고표에서 고친다.
++        if (!workers || workers.readOnly || erpNormalizeConstructionWorkers(workers.value).includes('양산지사')) return;
++        const before = workers.value.trim();
++        workers.value = before ? `${before}\n양산지사` : '양산지사';
++        tellChanged(workers);
++    });
++}
 diff --git a/frontend/order_edit/shared/start.ts b/frontend/order_edit/shared/start.ts
 index 811e61e51..c12f28d9b 100644
 --- a/frontend/order_edit/shared/start.ts
@@ -1772,551 +2249,12 @@ index 811e61e51..c12f28d9b 100644
 +        ask<() => void>('fomsMountErpOrderSurface')?.();
 +    });
  }
-diff --git a/tools/qa/moves/order/R20-e3.script.by_hand.json b/tools/qa/moves/order/R20-e3.script.by_hand.json
-index c3f86ff0a..902a2e926 100644
---- a/tools/qa/moves/order/R20-e3.script.by_hand.json
-+++ b/tools/qa/moves/order/R20-e3.script.by_hand.json
-@@ -598,5 +598,57 @@
-   "applyErpPhoneFormat": {
-     "why": "bindPhoneFormat 안으로 옮기고 형을 달았다. 하는 일은 같다.",
-     "test": "tests/frontend/order_edit/e3-7-page.test.ts::적을 때와 떠날 때, 직접 입력을 끌 때 하이픈을 넣는다"
-+  },
-+  "erpAppendConversionTextLine": {
-+    "why": "첫 줄과 나머지 줄을 나눠 받아 for…of 로 붙인다. 붙는 글은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
-+  },
-+  "erpAppendConversionExtraInputLine": {
-+    "why": "줄을 붙이는 같은 코드가 두 벌이라 erpAppendConversionTextLine 에 '추가 입력'을 넘겨 부른다. 붙는 글은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
-+  },
-+  "erpAppendConversionMoneyLine": {
-+    "why": "뒤에 붙일 글을 담던 변수를 없애고 바로 잇는다. 붙는 글은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
-+  },
-+  "_erpIsBalancePaymentConfirmed": {
-+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::잔금 단추가 켜져 있으면 확인됐다고 적는다"
-+  },
-+  "erpFormatConversionDateToKorean": {
-+    "why": "월과 일을 Number 로 읽고 한 줄로 돌려준다. 바뀌는 글은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
-+  },
-+  "erpGenerateConversionText": {
-+    "why": "138줄이라 고객 · 품목 · 금액을 만드는 headText · itemsText · footText 로 나눴다. 만드는 글은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
-+  },
-+  "erpCopyToClipboard": {
-+    "why": "두 번 적힌 옛 복사 명령을 copySelected 하나로 모았다. 뜨는 알림은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::보낼 글을 복사한다"
-+  },
-+  "getMeasurementDayModal": {
-+    "why": "누른 자리에 형을 달고 듣는 함수를 화살표로 적었다. 하는 일은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
-+  },
-+  "openMeasurementDayModal": {
-+    "why": "닫기 단추가 있을 때만 커서를 두는 것을 ?. 로 적었다. 하는 일은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
-+  },
-+  "loadMeasurementPanel": {
-+    "why": "고른 날짜 · 한 줄 · 그날 목록 · 누르기를 selectedDay · dayHtml · casesHtml · bindDays 로 나눴다. 그리는 화면은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
-+  },
-+  "_erpLoadDeferredSurfaceDecorations": {
-+    "why": "불러 쓰는 함수가 늘 있어 있는지 묻던 줄을 빼고 then 으로 이었다. 하는 일은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
-+  },
-+  "_erpYieldForFirstPaint": {
-+    "why": "requestAnimationFrame 이 없는 브라우저를 위한 갈래를 뺐다. 지금 쓰는 브라우저에는 모두 있다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
-+  },
-+  "fomsMountErpOrderSurface": {
-+    "why": "달력 · 실측 새로 받기 · 채널톡 보내기를 date-pickers.ts · measure-refresh.ts · channel-push.ts 로 옮기고, 묶는 일은 mountOnce 로 나눴다. 하는 일은 같다.",
-+    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
-   }
- }
-diff --git a/frontend/order_edit/shared/channel-push.ts b/frontend/order_edit/shared/channel-push.ts
-new file mode 100644
-index 000000000..f16c705de
---- /dev/null
-+++ b/frontend/order_edit/shared/channel-push.ts
-@@ -0,0 +1,201 @@
-+/** 주문 글을 채널톡 방으로 보낸다. */
-+import { ask, offer } from '../../shell/hub';
-+import {
-+    erpHasPriorChannelPush,
-+    erpIsChannelPushResendNoteRequired,
-+    erpMarkChannelPushSent,
-+    erpPromptChannelPushKind,
-+    erpPromptChannelPushResendNote,
-+} from '../panels/push-confirm';
-+import { erpGenerateConversionText } from './message';
-+import { erpSliceConversionTextForChannelPush } from './message-parts';
-+import { erpSetStatus } from './notice';
-+import { ORDER_ID, erpCanUsePersistedOrderAction, erpFollowRecordVersion, erpIsDraftBackedOrder } from './order-id';
-+import { erpSaveStructured } from './save';
-+
-+/** 다시 보낼 때 이어 쓰는 값. 이것을 주면 이미 저장한 것으로 본다. */
-+interface RetryState {
-+    resendRecoveryUsed: boolean;
-+    changeNote?: string | null;
-+}
-+
-+interface PushAnswer {
-+    success?: boolean;
-+    cancelled?: boolean;
-+    error?: string;
-+    message?: string;
-+    base_mutation_version?: number | null;
-+    mutation_version?: number | null;
-+}
-+
-+type AskAsPush = (options: { orderId: number; changeNote: string | null }) => Promise<PushAnswer | null | undefined>;
-+
-+const PUSH_BUTTONS = {
-+    'erp-channeltalk-push-btn': 'measurement',
-+    'erp-channeltalk-push-drawing-btn': 'drawing',
-+    'erp-channeltalk-push-as-btn': 'as',
-+    'erp-channeltalk-push-measure-btn': 'measure_room',
-+};
-+
-+/** 보낸 뒤 초록으로 바꿀 단추 색. 앞의 것부터 찾는다. */
-+const BUTTON_COLORS = [
-+    'erp-push-btn--drawing', 'btn-warning', 'btn-primary', 'erp-push-btn--measure-room', 'btn-info',
-+    'foms-btn--warning', 'foms-btn--primary', 'erp-mobile-push-btn--pastel', 'foms-btn--secondary',
-+];
-+
-+const DONE_SHOWN_MS = 3000;
-+
-+/** 바뀐 내용을 받는다. 그만두면 빈 값이다. */
-+const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind) as Promise<string | null>;
-+
-+const hasUnsaved = (): boolean => !!ask<{ isDirty?: () => boolean }>('fomsErpAutosave')?.isDirty?.();
-+
-+/** 글은 화면에서 만들므로 저장하지 않은 것이 있으면 먼저 저장한다. 그래야 보낸 글과 저장된 주문이 같다. */
-+async function saveBeforePush(dirty: boolean): Promise<boolean> {
-+    erpSetStatus(dirty ? '저장되지 않은 변경이 있습니다. 저장 후 푸시합니다...' : '푸시 전 주문을 저장합니다...');
-+    const saved = await erpSaveStructured({ redirect: false });
-+    return saved?.success === true;
-+}
-+
-+/** 보낼 글. AS 글은 서버가 저장된 주문으로 만든다. 실측방에만 실측 날짜와 시각이 든 글을 그대로 보낸다. */
-+function pushText(pushKind: string): string {
-+    if (pushKind === 'as') return '';
-+    erpGenerateConversionText();
-+    const text = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text')?.value || '';
-+    return pushKind === 'measure_room' ? text.trim() : erpSliceConversionTextForChannelPush(text);
-+}
-+
-+/** 단추를 '전송중'으로 바꾸고, 되돌리는 일과 다 보냈다고 보여 주는 일을 준다. */
-+function showSending(btn: HTMLButtonElement) {
-+    const color = BUTTON_COLORS.find((name) => btn.classList.contains(name));
-+    const doneColor = btn.classList.contains('foms-btn') ? 'foms-btn--success' : 'btn-success';
-+    const before = btn.innerHTML;
-+    btn.disabled = true;
-+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 전송중...';
-+    const restore = (): void => {
-+        btn.innerHTML = before;
-+        btn.disabled = false;
-+    };
-+    const done = (): void => {
-+        btn.innerHTML = '<i class="fas fa-check"></i> 전송완료';
-+        if (color) btn.classList.replace(color, doneColor);
-+        setTimeout(() => {
-+            if (color) btn.classList.replace(doneColor, color);
-+            restore();
-+        }, DONE_SHOWN_MS);
-+    };
-+    return { restore, done };
-+}
-+
-+type Sending = ReturnType<typeof showSending>;
-+
-+function finish(orderId: number, pushKind: string, answer: PushAnswer, sending: Sending): void {
-+    erpFollowRecordVersion(orderId, answer);
-+    erpMarkChannelPushSent(pushKind, new Date().toISOString());
-+    sending.done();
-+}
-+
-+const failReason = (answer: PushAnswer): string => answer.error || answer.message || '알 수 없는 오류';
-+
-+function showFailure(text: string, sending: Sending): void {
-+    alert(text);
-+    sending.restore();
-+}
-+
-+const showNetworkError = (error: unknown, sending: Sending): void =>
-+    showFailure(`네트워크 오류: ${(error as Error).message}`, sending);
-+
-+/** AS 는 확인 창이 직접 보낸다. 다시 보내는 것인지도 그 창이 서버 답을 받아 묻는다. */
-+async function sendAsPush(orderId: number, changeNote: string | null, sending: Sending): Promise<void> {
-+    const confirmAndSend = ask<AskAsPush>('fomsConfirmAndSendAsPush');
-+    if (!confirmAndSend) {
-+        showFailure('AS 전송 확인창을 불러오지 못했습니다.', sending);
-+        return;
-+    }
-+    try {
-+        const result = await confirmAndSend({ orderId, changeNote });
-+        if (!result || result.cancelled) sending.restore();
-+        else if (result.success) finish(orderId, 'as', result, sending);
-+        else showFailure(`채널톡 전송 실패:\n${failReason(result)}`, sending);
-+    } catch (e) {
-+        showNetworkError(e, sending);
-+    }
-+}
-+
-+/** 보냈으면 true, 바뀐 내용을 적어야 다시 보낼 수 있다는 답이면 'note' 를 준다. */
-+async function postPush(pushKind: string, orderId: number, text: string, state: RetryState, sending: Sending): Promise<true | 'note' | undefined> {
-+    const resp = await fetch('/api/channel/push-manual', {
-+        method: 'POST',
-+        headers: { 'Content-Type': 'application/json' },
-+        body: JSON.stringify({ order_id: orderId, text, push_kind: pushKind, ...(state.changeNote ? { change_note: state.changeNote } : {}) }),
-+    });
-+    const answer = await resp.json() as PushAnswer;
-+    if (answer.success) {
-+        finish(orderId, pushKind, answer, sending);
-+        return true;
-+    }
-+    if (!state.resendRecoveryUsed && erpIsChannelPushResendNoteRequired(failReason(answer))) return 'note';
-+    showFailure(`채널톡 전송 실패:\n${failReason(answer)}`, sending);
-+    return undefined;
-+}
-+
-+async function sendPush(btn: HTMLButtonElement, pushKind: string, orderId: number, text: string, state: RetryState): Promise<true | undefined> {
-+    const sending = showSending(btn);
-+    if (pushKind === 'as') {
-+        await sendAsPush(orderId, state.changeNote ?? null, sending);
-+        return undefined;
-+    }
-+    let note: string | null;
-+    try {
-+        const sent = await postPush(pushKind, orderId, text, state, sending);
-+        if (sent !== 'note') return sent;
-+        // 다른 사람이 먼저 보냈다. 보낸 적이 있다고 적고 바뀐 내용을 받아 한 번만 다시 보낸다.
-+        erpMarkChannelPushSent(pushKind, undefined);
-+        sending.restore();
-+        note = await askNote(pushKind);
-+    } catch (e) {
-+        showNetworkError(e, sending);
-+        return undefined;
-+    }
-+    return note ? erpRunChannelPush(btn, pushKind, { resendRecoveryUsed: true, changeNote: note }) : undefined;
-+}
-+
-+/** 주문을 보낸다. 보냈으면 true 를 준다. AS 는 보내도 아무것도 주지 않는다. */
-+async function erpRunChannelPush(btn: HTMLButtonElement, pushKind: string, retryState?: RetryState | null): Promise<true | undefined> {
-+    if (!retryState) {
-+        const dirty = hasUnsaved();
-+        // 저장할 것이 없으면 기다리지 않는다. 그래야 누르자마자 단추가 잠겨 두 번 눌리지 않는다.
-+        const mustSave = dirty || !(ORDER_ID > 0) || erpIsDraftBackedOrder();
-+        if (mustSave && !await saveBeforePush(dirty)) return undefined;
-+    }
-+    const text = pushText(pushKind);
-+    if (!text && pushKind !== 'as') {
-+        alert('변환할 내용이 없습니다. 주문 정보를 입력해주세요.');
-+        return undefined;
-+    }
-+    const orderId = ORDER_ID;
-+    if (!(orderId > 0) || erpIsDraftBackedOrder()) {
-+        erpCanUsePersistedOrderAction('푸쉬는');
-+        return undefined;
-+    }
-+    let changeNote = retryState?.changeNote || null;
-+    if (!changeNote && pushKind !== 'as' && erpHasPriorChannelPush(pushKind)) {
-+        changeNote = await askNote(pushKind);
-+        if (!changeNote) return undefined;
-+    }
-+    return sendPush(btn, pushKind, orderId, text, { resendRecoveryUsed: !!retryState?.resendRecoveryUsed, changeNote });
-+}
-+
-+/** 보내기 단추를 묶는다. 휴대폰에는 단추가 하나뿐이라 누르면 어디로 보낼지 먼저 고른다. */
-+export function bindChannelPush(): void {
-+    for (const [id, pushKind] of Object.entries(PUSH_BUTTONS)) {
-+        const btn = document.querySelector<HTMLButtonElement>(`#${id}`);
-+        btn?.addEventListener('click', () => erpRunChannelPush(btn, pushKind));
-+    }
-+    const picker = document.querySelector<HTMLButtonElement>('#erp-channeltalk-push-picker-btn');
-+    picker?.addEventListener('click', async () => {
-+        const pushKind = await (erpPromptChannelPushKind() as Promise<string | null>);
-+        if (pushKind) await erpRunChannelPush(picker, pushKind);
-+    });
-+    offer('erpRunChannelPush', erpRunChannelPush, { forOldScripts: true });
-+}
-diff --git a/frontend/order_edit/shared/date-pickers.ts b/frontend/order_edit/shared/date-pickers.ts
-new file mode 100644
-index 000000000..8546968d9
---- /dev/null
-+++ b/frontend/order_edit/shared/date-pickers.ts
-@@ -0,0 +1,116 @@
-+/** 실측일과 시공일 칸에 달력을 붙이고 날짜마다 잡힌 건수를 보여 준다. */
-+import { ask, offer } from '../../shell/hub';
-+import { syncWorkflowStageByMeasurementDate } from './orderer';
-+
-+interface Calendar {
-+    currentYear: number;
-+    currentMonth: number;
-+    redraw(): void;
-+    formatDate(date: Date, format: string): string;
-+}
-+
-+type CalendarEvent = (picked: Date[], text: string, calendar: Calendar) => void;
-+
-+interface CalendarOptions {
-+    onReady?: CalendarEvent;
-+    onOpen?: CalendarEvent;
-+    onMonthChange?: CalendarEvent;
-+    onYearChange?: CalendarEvent;
-+    onDayCreate?: (picked: Date[], text: string, calendar: Calendar, day: HTMLElement & { dateObj: Date }) => void;
-+    onChange?: () => void;
-+}
-+
-+interface OpenedPicker {
-+    open(): void;
-+}
-+
-+interface DateMulti {
-+    attach(input: HTMLElement, options?: CalendarOptions): OpenedPicker | undefined;
-+}
-+
-+type CountKey = 'days' | 'measure_days';
-+type PickerName = '_erpMeasurementDatePicker' | '_erpConstructionDatePicker';
-+type PickerPage = Window & { flatpickr?: unknown } & { [name in PickerName]?: OpenedPicker | undefined };
-+type MarkedBox = HTMLElement & { _flatpickr?: unknown; _erpDateBound?: boolean; _erpStageSyncBound?: boolean };
-+
-+const dateMulti = (): DateMulti | null =>
-+    typeof (window as PickerPage).flatpickr === 'function' ? ask<DateMulti>('ErpDateMulti') : null;
-+
-+/** 달력 칸마다 그날 건수를 붙인다. 달마다 한 번만 받고, 받지 못한 달은 다음에 다시 받는다. */
-+function erpConstructionCountOptions(key: CountKey): CalendarOptions {
-+    const days: Record<string, number> = {};
-+    const loaded: Record<string, boolean> = {};
-+    async function load(calendar: Calendar): Promise<void> {
-+        const month = calendar.currentYear + '-' + String(calendar.currentMonth + 1).padStart(2, '0');
-+        if (loaded[month]) return;
-+        loaded[month] = true;
-+        try {
-+            const resp = await fetch('/erp/dashboard/construction-day-counts?month=' + month, { credentials: 'same-origin' });
-+            const answer = await resp.json() as { success?: boolean; data?: { [name in CountKey]?: Record<string, number> } } | null;
-+            if (!answer?.success) {
-+                loaded[month] = false;
-+                return;
-+            }
-+            Object.assign(days, answer.data?.[key]);
-+            calendar.redraw();
-+        } catch {
-+            // 건수는 덤이라 받지 못해도 날짜는 고를 수 있다.
-+            loaded[month] = false;
-+        }
-+    }
-+    const loadShown: CalendarEvent = (_picked, _text, calendar) => { void load(calendar); };
-+    return {
-+        onReady: loadShown,
-+        onOpen: loadShown,
-+        onMonthChange: loadShown,
-+        onYearChange: loadShown,
-+        onDayCreate: (_picked, _text, calendar, day) => {
-+            const count = days[calendar.formatDate(day.dateObj, 'Y-m-d')];
-+            if (!count) return;
-+            const tag = document.createElement('span');
-+            tag.className = 'erp-fp-count';
-+            tag.textContent = count + '건';
-+            day.appendChild(tag);
-+        },
-+    };
-+}
-+
-+/** 붙인 달력은 window 에 적어 둔다. 주문을 채우는 코드와 옛 스크립트가 그 이름으로 찾는다. */
-+function attachPicker(input: MarkedBox | null, name: PickerName, options: CalendarOptions): void {
-+    if (!input || input._flatpickr) return;
-+    (window as PickerPage)[name] = dateMulti()?.attach(input, options);
-+}
-+
-+function bindOpenButton(buttonId: string, name: PickerName): void {
-+    const button: MarkedBox | null = document.getElementById(buttonId);
-+    if (!button || !(window as PickerPage)[name] || button._erpDateBound) return;
-+    button._erpDateBound = true;
-+    button.addEventListener('click', () => (window as PickerPage)[name]?.open());
-+}
-+
-+export function initErpMainDatePickers(): void {
-+    if (!dateMulti()) return;
-+    const measured: MarkedBox | null = document.getElementById('erp-measurement-date');
-+    attachPicker(measured, '_erpMeasurementDatePicker', {
-+        ...erpConstructionCountOptions('measure_days'),
-+        onChange: () => syncWorkflowStageByMeasurementDate(),
-+    });
-+    attachPicker(document.getElementById('erp-construction-date'), '_erpConstructionDatePicker', erpConstructionCountOptions('days'));
-+    bindOpenButton('erp-measurement-date-open', '_erpMeasurementDatePicker');
-+    bindOpenButton('erp-construction-date-open', '_erpConstructionDatePicker');
-+    if (!measured || measured._erpStageSyncBound) return;
-+    measured._erpStageSyncBound = true;
-+    measured.addEventListener('change', syncWorkflowStageByMeasurementDate);
-+    measured.addEventListener('input', syncWorkflowStageByMeasurementDate);
-+}
-+
-+/** 품목 줄의 날짜 칸에 달력을 붙인다. */
-+function erpInitFlatpickrForItemRow(row: HTMLElement): void {
-+    const calendars = dateMulti();
-+    if (!calendars) return;
-+    row.querySelectorAll<HTMLElement>('.erp-item-date-multiple').forEach((input) => calendars.attach(input));
-+}
-+
-+export function offerItemRowCalendar(): void {
-+    offer('erpInitFlatpickrForItemRow', erpInitFlatpickrForItemRow, { forOldScripts: true });
-+}
-diff --git a/frontend/order_edit/shared/measure-refresh.ts b/frontend/order_edit/shared/measure-refresh.ts
-new file mode 100644
-index 000000000..ac9eb7837
---- /dev/null
-+++ b/frontend/order_edit/shared/measure-refresh.ts
-@@ -0,0 +1,34 @@
-+/** 실측 일정을 30초마다 새로 받는다. */
-+import { loadMeasurementPanel } from './measure-days';
-+
-+type RefreshPage = Window & {
-+    __fomsErpMeasurementIntervalId?: number | null;
-+    __FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND?: boolean;
-+};
-+
-+const EVERY_MS = 30000;
-+const panelShown = (): boolean => !!document.getElementById('erp-order-measurement-panel');
-+
-+/** 가려진 탭에서는 받지 않아 서버를 아낀다. 실측 칸이 없는 화면으로 바뀌면 그만둔다. */
-+function refresh(): void {
-+    const page = window as RefreshPage;
-+    if (!panelShown()) {
-+        window.clearInterval(page.__fomsErpMeasurementIntervalId ?? undefined);
-+        page.__fomsErpMeasurementIntervalId = null; // noqa: FOMS1 — 옛 스크립트와 두 번 돌리지 않으려고 함께 보는 표시
-+        return;
-+    }
-+    if (document.visibilityState !== 'hidden') void loadMeasurementPanel();
-+}
-+
-+export function keepMeasurementFresh(): void {
-+    const page = window as RefreshPage;
-+    if (!page.__fomsErpMeasurementIntervalId) {
-+        page.__fomsErpMeasurementIntervalId = window.setInterval(refresh, EVERY_MS); // noqa: FOMS1 — 옛 스크립트와 두 번 돌리지 않으려고 함께 보는 표시
-+    }
-+    if (page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND) return;
-+    page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
-+    // 가려진 동안 건너뛴 만큼 돌아오자마자 한 번 받는다.
-+    document.addEventListener('visibilitychange', () => {
-+        if (document.visibilityState === 'visible' && panelShown()) void loadMeasurementPanel();
-+    });
-+}
-diff --git a/frontend/order_edit/shared/start-orderer.ts b/frontend/order_edit/shared/start-orderer.ts
-new file mode 100644
-index 000000000..06ff72927
---- /dev/null
-+++ b/frontend/order_edit/shared/start-orderer.ts
-@@ -0,0 +1,102 @@
-+/** 발주사 · 지방주문 · 시공 담당자 칸을 이벤트에 묶는다. */
-+import { ask } from '../../shell/hub';
-+import { erpNormalizeConstructionWorkers } from './names';
-+import { isErpOrderDraftMode } from './order-id';
-+import {
-+    erpRefreshSpecCalcForOrderer,
-+    erpSyncPartnerLoadDateVisibility,
-+    erpSyncRegionalConstructionTypeVisibility,
-+    syncWorkflowStageByOrderer,
-+    toggleOrdererUI,
-+} from './orderer';
-+import { erpRefreshDepositCoinVisual } from './payment-marks';
-+
-+type FlagPage = Window & { __fomsOrderFlagConfirmBound?: boolean };
-+
-+const FLAG_NAMES: Record<string, string> = {
-+    'erp-factory2': '라홈시스템',
-+    'erp-regional-order': '지방주문',
-+};
-+
-+/** 코드로 값을 넣은 뒤 사람이 고친 것처럼 알린다. 자동 저장과 이름표 칸이 이 소식을 듣는다. */
-+function tellChanged(box: HTMLElement): void {
-+    box.dispatchEvent(new Event('input', { bubbles: true }));
-+    box.dispatchEvent(new Event('change', { bubbles: true }));
-+}
-+
-+export function bindOrderer(): void {
-+    document.getElementById('erp-orderer-direct')?.addEventListener('change', () => {
-+        toggleOrdererUI();
-+        syncWorkflowStageByOrderer();
-+    });
-+    toggleOrdererUI();
-+    document.getElementById('erp-orderer-select')?.addEventListener('change', syncWorkflowStageByOrderer);
-+    const typed = document.getElementById('erp-orderer');
-+    typed?.addEventListener('input', syncWorkflowStageByOrderer);
-+    typed?.addEventListener('change', syncWorkflowStageByOrderer);
-+    if (isErpOrderDraftMode()) {
-+        syncWorkflowStageByOrderer();
-+        return;
-+    }
-+    // 저장된 주문은 서버가 준 단계로 이미 채워졌을 수 있어 단계는 건드리지 않는다.
-+    erpRefreshSpecCalcForOrderer();
-+    erpRefreshDepositCoinVisual();
-+}
-+
-+function askFlag(event: Event): void {
-+    const box = event.target;
-+    if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox') return;
-+    const name = FLAG_NAMES[box.id];
-+    if (!name) return;
-+    const on = box.checked;
-+    if (window.confirm(on ? `'${name}'을(를) 켤까요?` : `'${name}'을(를) 끌까요?`)) return;
-+    box.checked = !on;
-+    event.stopPropagation();
-+}
-+
-+/**
-+ * 견적서 회사와 지방 현황이 갈리는 값이라 켜고 끌 때 모두 묻는다.
-+ * 자동 저장보다 먼저 들어야 '취소'한 값이 저장되지 않으므로 문서에서 내려가는 길에 듣는다.
-+ */
-+export function bindFlagQuestion(): void {
-+    const page = window as FlagPage;
-+    if (page.__fomsOrderFlagConfirmBound) return;
-+    page.__fomsOrderFlagConfirmBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
-+    document.addEventListener('change', askFlag, true);
-+}
-+
-+export function bindFactory2(): void {
-+    const box = document.querySelector<HTMLInputElement>('#erp-factory2');
-+    box?.addEventListener('change', () => {
-+        ask<() => void>('erpInvalidateEstimateCache')?.();
-+        ask<(on: boolean) => void>('erpApplyEstimateFactory2Variant')?.(box.checked);
-+    });
-+}
-+
-+/** 지방주문을 켜면 담당자를 양산지사로 할지 묻는다. 아니라고 하면 비워 둔다. */
-+export function bindRegional(): void {
-+    const box = document.querySelector<HTMLInputElement>('#erp-regional-order');
-+    box?.addEventListener('change', () => {
-+        erpSyncRegionalConstructionTypeVisibility({ clear: !box.checked });
-+        const manager = document.querySelector<HTMLInputElement>('#erp-manager');
-+        if (!box.checked || !manager || erpNormalizeConstructionWorkers(manager.value).includes('양산지사')) return;
-+        manager.value = window.confirm('담당자를 양산지사로 지정할까요?') ? '양산지사' : '';
-+        tellChanged(manager);
-+    });
-+    erpSyncRegionalConstructionTypeVisibility({ clear: false });
-+}
-+
-+/** 협력사 시공을 고르면 시공 담당자에 양산지사를 더한다. */
-+export function bindPartnerWorkers(): void {
-+    const kind = document.querySelector<HTMLSelectElement>('#erp-regional-construction-type');
-+    kind?.addEventListener('change', () => {
-+        erpSyncPartnerLoadDateVisibility();
-+        if (kind.value !== '협력사 시공') return;
-+        const workers = document.querySelector<HTMLTextAreaElement>('#erp-construction-workers');
-+        // 품목마다 시공 담당자를 나눈 주문은 칸이 잠겨 있다. 그때는 출고표에서 고친다.
-+        if (!workers || workers.readOnly || erpNormalizeConstructionWorkers(workers.value).includes('양산지사')) return;
-+        const before = workers.value.trim();
-+        workers.value = before ? `${before}\n양산지사` : '양산지사';
-+        tellChanged(workers);
-+    });
-+}
 diff --git a/tests/frontend/order_edit/e3-8-both.ts b/tests/frontend/order_edit/e3-8-both.ts
 new file mode 100644
-index 000000000..5e9c0c627
+index 000000000..055ee33db
 --- /dev/null
 +++ b/tests/frontend/order_edit/e3-8-both.ts
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,240 @@
 +/** 옛 주문 스크립트를 통째로 돌린 화면과 새 코드로 연 화면을 견주는 도우미. */
 +import { expect, vi } from 'vitest';
 +import confirmScript from '../../../static/js/orders/erp-channel-push-confirm.js?raw';
@@ -2356,8 +2294,8 @@ index 000000000..5e9c0c627
 +    asked.push(['fetch', String(url), options?.method ?? 'GET', options?.credentials, options?.body]);
 +    const found = left.find(([part]) => String(url).includes(part))?.[1];
 +    const next = !found ? PLAIN : found.length > 1 ? found.shift() : found[0];
-+    if (typeof next === 'function') await next();
-+    return new Response(JSON.stringify(next ?? null));
++    const told = typeof next === 'function' ? await next() ?? next : next;
++    return new Response(JSON.stringify(told ?? null));
 +  };
 +}
 +
@@ -2444,10 +2382,14 @@ index 000000000..5e9c0c627
 +  }
 +}
 +
-+/** 옛 스크립트 안의 함수를 이름으로 꺼낸다. */
-+export const oldParts = (names: string[]) => (
-+  new Function(`${oldScript}\n;return { ${names.join(', ')} };`)() as Record<string, (...given: unknown[]) => unknown>
-+);
++/** 옛 스크립트 안의 함수를 이름으로 꺼낸다. 꺼내려고 돌릴 때 문서에 걸린 일은 뗀다. 안 떼면 다음 시험에서 옛것과 새것이 함께 돈다. */
++export function oldParts(names: string[]) {
++  const unbind = watchListeners();
++  const parts = new Function(`${oldScript}\n;return { ${names.join(', ')} };`)() as Record<string, (...given: unknown[]) => unknown>;
++  unbind();
++  vi.restoreAllMocks();
++  return parts;
++}
 +
 +const runOld = () => { new Function(`${confirmScript}\n;${oldScript}`)(); };
 +
@@ -2555,10 +2497,10 @@ index 000000000..5e9c0c627
 +<div id="erpChannelPushPickerModal"><button data-erp-push-kind="drawing"></button><button data-erp-push-kind="as"></button></div>${more}`;
 diff --git a/tests/frontend/order_edit/e3-8.test.ts b/tests/frontend/order_edit/e3-8.test.ts
 new file mode 100644
-index 000000000..2ebbeadc6
+index 000000000..09a084f13
 --- /dev/null
 +++ b/tests/frontend/order_edit/e3-8.test.ts
-@@ -0,0 +1,623 @@
+@@ -0,0 +1,635 @@
 +/** 주문서 올리기 · 보낼 글 · 채널톡 전송 · 실측 일정이 옛 스크립트와 같은지 본다. */
 +import { expect, it, vi } from 'vitest';
 +import { asked } from './old-shared';
@@ -3053,6 +2995,8 @@ index 000000000..2ebbeadc6
 +it('품목이 둘인데 하나만 적었거나, 규격을 한 칸에 적었거나, 잔금이 없을 때의 보낼 글', async () => {
 +  const { text } = await same(paper(), then((desk) => {
 +    press('#erp-add-item-btn'); press('#erp-gen-text-btn'); desk.shot('둘째는 빈 줄');
++    document.querySelectorAll('.erp-item-row')[1]?.querySelectorAll('input, select, textarea').forEach((cell) => { (cell as HTMLInputElement).value = ''; });
++    press('#erp-gen-text-btn'); desk.shot('둘째를 모두 지움');
 +    put('#erp-cash-receipt', '010-0000-0000'); put('#erp-deposit-amount', '1000000'); press('#erp-gen-text-btn'); desk.shot('잔금 없음');
 +    put('#erp-deposit-amount', '900000'); press('#erp-gen-text-btn');
 +  }), LOADED);
@@ -3086,6 +3030,9 @@ index 000000000..2ebbeadc6
 +  const attachments = [{ id: 5, category: 'measurement', filename: '실측.png', file_type: 'image', view_url: '/가짜/5', item_index: 0 }];
 +  const { shots } = await same(paper(), opened, { answers: { ...LOADED.answers, '/attachments': { success: true, attachments } } });
 +  expect(last(shots)?.html).toContain('실측.png');
++  const late = () => new Promise((done) => { setTimeout(() => done({ success: true, attachments }), 2000); });
++  const slow = await same(paper(), async (desk) => { await opened(desk); await desk.settle(2500); }, { answers: { ...LOADED.answers, '/attachments': late } });
++  expect(last(slow.shots)?.html).toContain('실측.png');
 +});
 +
 +it('새 주문 탭으로 돌아오면 고른 파일은 비우고 고른 단계는 둔다', async () => {
@@ -3153,6 +3100,13 @@ index 000000000..2ebbeadc6
 +  }), LOADED);
 +});
 +
++it('AS 를 전에 보냈어도 이 자리에서는 바뀐 내용을 묻지 않는다', async () => {
++  const before = { channeltalk_push_as: { pushed: true } };
++  const page = { fomsConfirmAndSendAsPush: async () => { asked.push(['AS 확인']); return SENT; } };
++  const { text } = await same(paper(), pushing([BUTTONS[3]!]), world(SENT, { page }, before));
++  expect(text).toContain('AS 확인');
++});
++
 +it('AS 접수 창을 묶는다', async () => {
 +  const modal = '<div id="asReceiveModal"><textarea id="as-receive-content"></textarea><button id="as-receive-submit-btn"></button></div><button id="as-open" data-erp-as-receive-open data-order-id="7">AS 접수</button>';
 +  await same(paper({ more: modal }), then(async (desk) => {
@@ -3166,7 +3120,7 @@ index 000000000..2ebbeadc6
 +  await same(paper(), then(async (desk) => {
 +    desk.ready(); await desk.settle(); asked.length = 0;
 +    tick('#erp-factory2', true);
-+    expect(asked.filter(([kind]) => kind === '물음')).toHaveLength(1);
++    expect(asked.filter((given) => Array.isArray(given) && given[0] === '물음')).toHaveLength(1);
 +    el('#erp-measurement-date').addEventListener = (kind: string) => { asked.push(['또 들음', kind]); };
 +    tell('#erp-order-tab', 'shown.bs.tab');
 +    await desk.settle(); desk.shot('탭');
@@ -3182,3 +3136,65 @@ index 000000000..2ebbeadc6
 +  }), { ...LOADED, page });
 +  expect(last(shots)?.cells.find(([id]: unknown[]) => id === 'erp-received-date')?.[1]).toBe('2026-03-05');
 +});
+diff --git a/tools/qa/moves/order/R20-e3.script.by_hand.json b/tools/qa/moves/order/R20-e3.script.by_hand.json
+index c3f86ff0a..902a2e926 100644
+--- a/tools/qa/moves/order/R20-e3.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e3.script.by_hand.json
+@@ -598,5 +598,57 @@
+   "applyErpPhoneFormat": {
+     "why": "bindPhoneFormat 안으로 옮기고 형을 달았다. 하는 일은 같다.",
+     "test": "tests/frontend/order_edit/e3-7-page.test.ts::적을 때와 떠날 때, 직접 입력을 끌 때 하이픈을 넣는다"
++  },
++  "erpAppendConversionTextLine": {
++    "why": "첫 줄과 나머지 줄을 나눠 받아 for…of 로 붙인다. 붙는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpAppendConversionExtraInputLine": {
++    "why": "줄을 붙이는 같은 코드가 두 벌이라 erpAppendConversionTextLine 에 '추가 입력'을 넘겨 부른다. 붙는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpAppendConversionMoneyLine": {
++    "why": "뒤에 붙일 글을 담던 변수를 없애고 바로 잇는다. 붙는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "_erpIsBalancePaymentConfirmed": {
++    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::잔금 단추가 켜져 있으면 확인됐다고 적는다"
++  },
++  "erpFormatConversionDateToKorean": {
++    "why": "월과 일을 Number 로 읽고 한 줄로 돌려준다. 바뀌는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpGenerateConversionText": {
++    "why": "138줄이라 고객 · 품목 · 금액을 만드는 headText · itemsText · footText 로 나눴다. 만드는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpCopyToClipboard": {
++    "why": "두 번 적힌 옛 복사 명령을 copySelected 하나로 모았다. 뜨는 알림은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::보낼 글을 복사한다"
++  },
++  "getMeasurementDayModal": {
++    "why": "누른 자리에 형을 달고 듣는 함수를 화살표로 적었다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
++  },
++  "openMeasurementDayModal": {
++    "why": "닫기 단추가 있을 때만 커서를 두는 것을 ?. 로 적었다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
++  },
++  "loadMeasurementPanel": {
++    "why": "고른 날짜 · 한 줄 · 그날 목록 · 누르기를 selectedDay · dayHtml · casesHtml · bindDays 로 나눴다. 그리는 화면은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
++  },
++  "_erpLoadDeferredSurfaceDecorations": {
++    "why": "불러 쓰는 함수가 늘 있어 있는지 묻던 줄을 빼고 then 으로 이었다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
++  },
++  "_erpYieldForFirstPaint": {
++    "why": "requestAnimationFrame 이 없는 브라우저를 위한 갈래를 뺐다. 지금 쓰는 브라우저에는 모두 있다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
++  },
++  "fomsMountErpOrderSurface": {
++    "why": "달력 · 실측 새로 받기 · 채널톡 보내기를 date-pickers.ts · measure-refresh.ts · channel-push.ts 로 옮기고, 묶는 일은 mountOnce 로 나눴다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
+   }
+ }

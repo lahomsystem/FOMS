@@ -10,3 +10,4 @@
 - 35개 초록. 틀리게 바꿔 보기 도는 중(/tmp/claude-0/-home-user-FOMS/84061a57-cb1a-5b96-a46e-c23bc8a8cac4/scratchpad/mut.py → mut.log). 원본 복사 /tmp/claude-0/-home-user-FOMS/84061a57-cb1a-5b96-a46e-c23bc8a8cac4/scratchpad/shared-ok
 - by_hand 13줄 더함. 남은 것: 틀리게 바꿔 보기 결과, 끝 확인, main.ts 줄 조사, 보고
 - 틀리게 바꿔 보기 0~67 봄(기록 scratchpad/mut1.log). 놓친 곳의 시험을 e3-8.test.ts 에 더하는 중. 다음: 놓친 번호와 68~ 다시
+- 놓친 곳 시험을 더해 131군데 가운데 129 잡힘(남은 둘은 두 번 걸기 막는 표시라 결과가 같음). 끝 확인 하는 중, 다음은 보고
