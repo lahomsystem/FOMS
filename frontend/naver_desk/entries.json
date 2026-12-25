@@ -1,0 +1,4 @@
+{
+  "screens": { "naver-desk": "main.ts" },
+  "styles": { "naver-desk.css": "main.css" }
+}

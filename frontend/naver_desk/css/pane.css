@@ -1,0 +1,323 @@
+/* 옆 창과 상품 대조표. */
+/* ── 우측 상세 ──────────────────────────────────────────────────────── */
+.wb-option-raw { font-size: calc(16px * var(--wb-fs, 1)); font-weight: 700; line-height: 1.5; }
+
+/* 결정 7: 집 단위와 상품주문 행 단위는 단위가 달라 한 표에 섞지 않는다. */
+.wb-cmp-title { font-weight: 700; margin: 16px 0 6px; }
+.wb-cmp-title__sub { font-weight: 500; color: var(--wb-muted); font-size: calc(11.5px * var(--wb-fs, 1)); }
+/* 우리 담당자 칩(2026-09-30) — FOMS 전용 값이라 대조표 밖, `주문 단위` 제목 줄 오른쪽.
+   이름만 진하게, "담당" 이름표는 흐리게 — 제목보다 튀지 않게 옅은 바탕 한 겹만 쓴다. */
+.wb-owner {
+    float: right;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 1px 9px;
+    border: 1px solid var(--wb-line);
+    border-radius: 999px;
+    background: var(--wb-surface-soft);
+    color: #111827;
+    font-weight: 600;
+    font-size: calc(12px * var(--wb-fs, 1));
+    line-height: 1.6;
+}
+.wb-owner__k { color: var(--wb-muted); font-weight: 500; }
+/* 관계 칸 후보 주문 옆 — 고객명 뒤에 붙는 같은 칩(오른쪽 띄우기 없이). */
+.wb-owner--inline { float: none; margin-left: 4px; padding: 0 7px; font-size: calc(11px * var(--wb-fs, 1)); }
+.wb-cmp { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--wb-fs, 1)); }
+
+/* 표는 **칸을 꽉 채운다**. 한때 `max-width: 860px` 로 상한을 뒀는데(금액 열이 화면 끝까지
+   밀려 헐거워 보이던 문제), 넓은 화면에서는 카드 오른쪽에 큰 죽은 공간이 생겼다
+   (2026-08-24 사용자 지적, 스테이징 실화면). 폭을 막는 대신 **숫자 열을 고정**해서
+   남는 폭이 제품·옵션 원문(사람이 읽고 규격을 채우는 값)으로 가게 한다 — 그러면
+   화면이 넓어져도 수량·금액이 제품명에서 멀어지지 않고, 표는 비율대로 늘어난다. */
+.wb-cmp th.wb-cmp__num,
+.wb-cmp td.wb-cmp__num { width: calc(92px * var(--wb-fs, 1)); }
+/* 금액은 자릿수가 많다(1,178,100). 마지막 열만 한 치수 넓게. */
+.wb-cmp th.wb-cmp__num:last-child,
+.wb-cmp td.wb-cmp__num:last-child { width: calc(128px * var(--wb-fs, 1)); }
+/* 후보 표 금액 칸은 FOMS 총 견적 · 예약금 두 줄을 더 든다(2026-11-08) — "예약금 12,800,000" 이 접히지 않는 폭. */
+.wb-cmp--cand th.wb-cmp__num,
+.wb-cmp--cand td.wb-cmp__num { width: calc(120px * var(--wb-fs, 1)); }
+/* ── 상품주문 대조표 폭 ────────────────────────────────────────────────
+   좁은 화면에서 **열을 짜내지 않는다**(이력 표 `.wb-hist` 와 같은 규칙). 열을 줄이면
+   제품명이 한 글자씩 세로로 서고 `우리 접수 2026-09-01 23:33` 이 시각 한가운데서 접힌다.
+   지금까지는 클레임 칸의 `text-nowrap` 이 하한을 **유도**했는데, 유도는 계약이 아니다 —
+   그 유틸리티 클래스를 한 번 떼면 하한이 조용히 사라진다. 표가 제 폭을 지키고 넘치는
+   만큼은 `.table-responsive` 의 가로 스크롤이 받는다.
+   `.wb-cmp` 골격 전체가 아니라 이 표에만 건다 — 같은 골격을 쓰는 후보 카드
+   (`.wb-cmp--cand`)는 좁은 칸에 들어가므로 하한을 주면 거기서 가로 스크롤이 생긴다. */
+.wb-cmp--members { min-width: calc(680px * var(--wb-fs, 1)); }
+/* 제품 열 하한. 앞뒤 고정폭(상품주문번호 104 · 수량 92 · 금액 128)과 클레임 칸이
+   이 열을 굶기면 `3연동 슬라이딩 도어` 가 세로로 선다(이력 표에서 실측한 함정). */
+.wb-cmp--members th:nth-child(2),
+.wb-cmp--members td:nth-child(2) { min-width: calc(150px * var(--wb-fs, 1)); }
+.wb-cmp th,
+.wb-cmp td { padding: 7px 8px; border-bottom: 1px solid var(--wb-line-soft); vertical-align: top; }
+.wb-cmp thead th { font-size: calc(11.5px * var(--wb-fs, 1)); color: var(--wb-muted); text-align: left; background: var(--wb-surface-soft); }
+/* 칸 폭도 배율을 따라간다 — 안 그러면 150% 에서 상품주문번호가 두 줄로 접힌다. */
+.wb-cmp td.wb-cmp__k { color: var(--wb-muted); width: calc(104px * var(--wb-fs, 1)); }
+.wb-cmp td.wb-cmp__num { text-align: right; font-variant-numeric: tabular-nums; }
+/* 옵션 원문은 자르지 않는다 — 사람이 이걸 보고 규격을 채운다(도메인 규칙 6). */
+.wb-cmp__option { color: var(--wb-muted); font-size: calc(11.5px * var(--wb-fs, 1)); white-space: pre-wrap; }
+
+/* ── 쿠폰 (2026-08-25) ────────────────────────────────────────────────
+   금액 바로 위/옆에서 읽히는 사실이라 별도 색을 쓰지 않는다. 쓴 집은 무게로,
+   안 쓴 집은 흐리게. 판매자 부담분만 진하게 — 우리 돈이 나간 자리다. */
+.wb-coupon {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 2px 0 8px;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+.wb-coupon__on { color: #111827; font-weight: 600; }
+.wb-coupon__amt { color: #111827; font-variant-numeric: tabular-nums; }
+.wb-coupon__burden {
+    color: #b45309;
+    font-variant-numeric: tabular-nums;
+}
+.wb-coupon__burden--naver { color: var(--wb-muted); }
+.wb-coupon__none { color: var(--wb-muted); }
+
+.wb-cmp__coupon {
+    color: var(--wb-muted);
+    font-size: calc(10.5px * var(--wb-fs, 1));
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── 네이버 원본에 이미 있던 사실 3종 (2026-08-26 · F-1·F-2·F-3) ──────────
+   셋 다 수집된 스냅샷에 들어 있는데 화면이 안 읽던 값이다. 새 색을 만들지 않는다 —
+   이 화면이 이미 쓰는 두 개만 쓴다(빨강 = 되돌릴 수 없는 것, 나머지는 회색). */
+
+/* F-1 클레임 사유 원문. 배지(코드 라벨) 바로 아래에서 **왜** 취소인지를 말한다.
+   고객 사유나 판매자의 안내 문장을 줄바꿈·공백까지 원문대로 남긴다(요약하거나 자르지 않는다). */
+.wb-claim-reason {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--wb-danger-line);
+    background: var(--wb-danger-soft);
+    border-radius: 0 6px 6px 0;
+}
+
+.wb-claim-reason__k {
+    flex: none;
+    color: var(--wb-danger);
+    font-weight: 700;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+.wb-claim-reason__v {
+    color: #111827;
+    font-weight: 600;
+    font-size: calc(13px * var(--wb-fs, 1));
+    white-space: pre-wrap;
+}
+
+/* 반품 진행(T8-S0) — 수거·환불·회수지. 클레임 사유 원문 바로 아래에서 "그 다음"을 말한다.
+   새 색을 만들지 않는다 — 사유 줄과 같은 위험색을 쓰되 배경 없이 선만 남겨, 상시 강조가
+   되지 않게 한다(사유 원문이 더 급한 사실이다). */
+.wb-return {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-left: 3px solid var(--wb-danger-line);
+    border-radius: 0 6px 6px 0;
+}
+
+.wb-return__k {
+    flex: none;
+    color: var(--wb-danger);
+    font-weight: 700;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+.wb-return__v {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    color: #111827;
+    font-size: calc(12px * var(--wb-fs, 1));
+}
+
+/* 값 하나가 한 조각. 좁은 폭에서 줄바꿈이 값 가운데를 자르지 않게 조각째 흐른다. */
+.wb-return__i { white-space: nowrap; }
+
+/* F-2 발송 결과. 같은 표의 다른 줄과 톤을 맞춘다 — 어긋난 집에서만 눈에 띄어야 한다.
+   상시 강조하면 정상인 집까지 경고처럼 보여서 진짜 어긋남을 못 알아챈다. */
+.wb-sendline__status { color: var(--wb-muted); }
+
+.wb-sendline__warn {
+    margin-left: 6px;
+    color: var(--wb-danger);
+    font-weight: 700;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+/* 한쪽에만 기록이 있는 집 = 어긋남. 이 줄만 배경을 깐다. */
+.wb-cmp tr.wb-sendline--gap > td { background: var(--wb-danger-soft); }
+
+.wb-sendline__gap {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--wb-danger);
+    color: #fff;
+    font-weight: 700;
+    font-size: calc(10.5px * var(--wb-fs, 1));
+}
+
+/* F-3 부분취소 잔여. 위에 찍힌 수량·금액은 클레임이 걸려도 안 줄어드는 원래 값이라,
+   그 밑에 한 줄로 **남은 값**을 놓는다 — 원래 값이 주인공이고 남은 값이 그 옆의 사실이다.
+   진짜 부분취소(0 < 남은 < 원래)가 아닌 행에는 이 요소 자체가 없다. */
+.wb-cmp__remain {
+    color: var(--wb-danger);
+    font-weight: 600;
+    font-size: calc(10.5px * var(--wb-fs, 1));
+    font-variant-numeric: tabular-nums;
+}
+
+/* 합계 줄 (2026-09-02). 행 금액만 있고 총액이 없어 담당자가 3~6줄을 암산했다.
+   본문 행과 같은 표에 있되 **행이 아니라 결론**으로 읽혀야 하므로 윗선을 진하게 긋고
+   숫자만 굵게 한다 — 새 색은 쓰지 않는다(이 화면의 색은 판정에만 쓴다). */
+.wb-cmp__total > td {
+    border-top: 2px solid var(--wb-line);
+    border-bottom: none;
+    background: var(--wb-surface-soft);
+    font-weight: 700;
+}
+/* 한 행이라도 금액을 못 읽으면 숫자 대신 이 문구가 온다 — 굵게 두면 합계처럼 읽힌다. */
+.wb-cmp__total-unknown {
+    color: var(--wb-muted);
+    font-weight: 400;
+    font-size: calc(10.5px * var(--wb-fs, 1));
+}
+
+/* ── 후보 표 판정 근거 2열 (R-1 · 2026-08-25) ────────────────────────
+   담당자가 네이버를 따로 열어 확인하던 두 가지를 표 안으로 들인다. 색은 이미 이 화면이
+   쓰는 두 개만 쓴다: 빨강 = 되돌릴 수 없는 것(취소), 초록은 안 쓴다 — '살아 있음'은
+   좋은 소식이 아니라 **다른 판정**(추가결제)이라 회색이다. */
+/* 네이버 취소·반품 상세 원문. 라벨보다 한 급 작고 따옴표로 감싼다.
+   고객 사유나 판매자의 안내를 원문으로 보여 준다. 길면 두 줄까지만 보인다. */
+.wb-cand__reason {
+    margin-top: 2px;
+    color: var(--wb-fg);
+    font-size: calc(11px * var(--wb-fs, 1));
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 이력 상세 모달(2026-08-26). pane 과 같은 대조표 스타일을 그대로 쓴다 — 같은 사실을
+   두 화면이 다르게 보이면 사람이 다른 것으로 읽는다. 여기서 새로 필요한 건 머리와
+   "읽기 전용" 못박기 한 줄뿐이다. */
+.wb-detail__head {
+    margin-bottom: 10px;
+}
+
+.wb-detail__title {
+    font-weight: 700;
+    font-size: calc(15px * var(--wb-fs, 1));
+}
+
+.wb-detail__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* 버튼이 없는 것은 누락이 아니라 설계다 — 그 사실을 화면이 말한다. */
+.wb-detail__note {
+    margin: 6px 0 0;
+    color: var(--wb-muted);
+}
+
+/* 이력 '원본 보기' — 같은 칸의 다른 링크(주문 열기·워크벤치)와 톤을 맞춘다.
+   버튼처럼 보이면 안 된다: 이력에는 처리 버튼이 없다는 사실이 눈으로도 읽혀야 한다. */
+.wb-hist-detail {
+    white-space: nowrap;
+}
+
+/* 이력 '열기' 칸 — 링크 둘(원본 보기 · 워크벤치)이 좁은 칸에서 글자 중간에
+   끊기지 않게 한다. 칸이 좁으면 줄만 바뀌고 낱말은 붙어 있다. */
+.wb-hist-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+}
+
+.wb-hist-open {
+    white-space: nowrap;
+}
+
+.wb-detail__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.wb-cand__claim {
+    display: inline-block;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--wb-line);
+    background: var(--wb-surface-soft);
+    color: var(--wb-muted);
+    white-space: nowrap;
+}
+
+.wb-cand__claim--dead {
+    background: var(--wb-danger-soft);
+    border-color: var(--wb-danger-line);
+    color: var(--wb-danger);
+}
+
+/* 확정 전 클레임 — 빨강(확정)과 **다른 색**이어야 한다. 같은 색이면 담당자가 확정된
+   것으로 읽고 옛 주문을 접는다(2026-08-28). 점선은 "아직 굳지 않았다"는 뜻이다. */
+.wb-cand__claim--pending {
+    background: var(--wb-warn-soft);
+    border-color: var(--wb-warn-line);
+    border-style: dashed;
+    color: var(--wb-warn);
+}
+
+/* 살아 있는 결제 — 규칙이 아예 없어서 기본 회색으로 추락하고 있었다(2026-08-28). */
+.wb-cand__claim--alive {
+    background: var(--wb-accent-soft);
+    border-color: var(--wb-accent-line);
+    color: var(--wb-accent);
+}
+
+.wb-cand__claim--part { border-style: dashed; }
+
+.wb-cand__delta {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: calc(12px * var(--wb-fs, 1));
+}
+
+/* 금액 견주기 칸 아래 두 줄 = 이 FOMS 주문의 돈(총 견적 · 예약금, 2026-11-08). 위 세 줄
+   (네이버 돈)과 점선 하나로만 가른다 — 칩·색을 더하지 않는다(사용자 "복잡 · 시인성 낮음"). */
+.wb-cand__erp {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--wb-line);
+    font-size: calc(12px * var(--wb-fs, 1));
+    font-variant-numeric: tabular-nums;
+}
+.wb-cand__erp > div { white-space: nowrap; }
+/* 예약금을 마지막으로 고친 사람·때(2026-11-11) — 숫자 바로 아래 흐린 글 한 줄. 칩·색 없음. */
+.wb-cand__erp .wb-cand__erp-who { color: var(--wb-muted); }

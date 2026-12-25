@@ -1,0 +1,206 @@
+{
+ "moves": {
+  "templates/naver_desk/workbench.html": {
+   "about": "네이버 수집 작업대의 바깥 틀.",
+   "from": [
+    "templates/admin/naver_workbench.html"
+   ]
+  },
+  "templates/naver_desk/list/head.html": {
+   "about": "탭 · 글자 크기 · 관리 단추가 있는 머리 줄.",
+   "from": [
+    "templates/admin/naver_workbench.html:37-166"
+   ]
+  },
+  "templates/naver_desk/list/ghosts.html": {
+   "about": "네이버에서 취소되고 우리 쪽에만 남은 주문.",
+   "from": [
+    "templates/admin/naver_workbench.html:208-331"
+   ]
+  },
+  "templates/naver_desk/list/partial_claims.html": {
+   "about": "일부만 취소 · 반품된 주문.",
+   "from": [
+    "templates/admin/naver_workbench.html:337-394"
+   ]
+  },
+  "templates/naver_desk/list/origin_cleanup.html": {
+   "about": "다시 결제한 뒤 남은 옛 주문.",
+   "from": [
+    "templates/admin/naver_workbench.html:403-478"
+   ]
+  },
+  "templates/naver_desk/list/bulk_dispatch.html": {
+   "about": "실측일에 맞춰 한꺼번에 발송하는 띠.",
+   "from": [
+    "templates/admin/naver_workbench.html:491-708"
+   ]
+  },
+  "templates/naver_desk/list/failures.html": {
+   "about": "실패한 수집과 처리.",
+   "from": [
+    "templates/admin/naver_workbench.html:710-777"
+   ]
+  },
+  "templates/naver_desk/list/work_filters.html": {
+   "about": "처리할 집을 거르고 찾는 칸.",
+   "from": [
+    "templates/admin/naver_workbench.html:785-859"
+   ]
+  },
+  "templates/naver_desk/list/queue.html": {
+   "about": "처리할 집의 목록.",
+   "from": [
+    "templates/admin/naver_workbench.html:863-1017"
+   ]
+  },
+  "templates/naver_desk/list/ingest_status.html": {
+   "about": "수집이 잘 돌고 있는지와 관리 단추.",
+   "from": [
+    "templates/admin/naver_workbench.html:1136-1270"
+   ]
+  },
+  "templates/naver_desk/list/history.html": {
+   "about": "네이버에서 받은 것의 전체 내역.",
+   "from": [
+    "templates/admin/naver_workbench.html:1272-1655"
+   ]
+  },
+  "templates/naver_desk/list/history_rows.html": {
+   "about": "전체 내역의 표.",
+   "from": [
+    "templates/admin/naver_workbench.html:1432-1629"
+   ]
+  },
+  "templates/naver_desk/list/origin_modals.html": {
+   "about": "옛 주문을 취소하거나 반품하는 창.",
+   "from": [
+    "templates/admin/naver_workbench.html:1674-1752"
+   ]
+  },
+  "templates/naver_desk/list/windows.html": {
+   "about": "휴대폰의 물음 시트와 원본 보기 창.",
+   "from": [
+    "templates/admin/naver_workbench.html:1758-1788"
+   ]
+  },
+  "templates/naver_desk/pane/pane.html": {
+   "about": "고른 집을 처리하는 옆 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html"
+   ]
+  },
+  "templates/naver_desk/pane/head.html": {
+   "about": "옆 창의 머리: 누구의 주문이고 지금 어디까지 됐는지.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:229-801"
+   ]
+  },
+  "templates/naver_desk/pane/actions.html": {
+   "about": "지금 할 수 있는 일의 단추.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:381-545"
+   ]
+  },
+  "templates/naver_desk/pane/discard.html": {
+   "about": "취소된 주문을 정리하는 칸.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:559-691"
+   ]
+  },
+  "templates/naver_desk/pane/body.html": {
+   "about": "상품과 받는 분, 있던 주문과의 관계.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:803-1636"
+   ]
+  },
+  "templates/naver_desk/pane/members.html": {
+   "about": "한 집으로 묶인 상품 표.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:906-1041"
+   ]
+  },
+  "templates/naver_desk/pane/origin.html": {
+   "about": "다시 결제하기 전의 주문.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1074-1158"
+   ]
+  },
+  "templates/naver_desk/pane/relation.html": {
+   "about": "있던 주문에 붙일지 묻는 칸.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1172-1603"
+   ]
+  },
+  "templates/naver_desk/pane/candidates.html": {
+   "about": "붙일 만한 주문의 표.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1177-1330"
+   ]
+  },
+  "templates/naver_desk/pane/plans.html": {
+   "about": "붙이기 전에 무엇이 달라지는지 보여 주는 카드.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1341-1566"
+   ]
+  },
+  "templates/naver_desk/pane/modal_create.html": {
+   "about": "주문 만들기와 발주 확인 전에 묻는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1646-1730"
+   ]
+  },
+  "templates/naver_desk/pane/modal_dispatch.html": {
+   "about": "발송하기 전에 묻는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1732-1815"
+   ]
+  },
+  "templates/naver_desk/pane/modal_cancel.html": {
+   "about": "취소하기 전에 묻는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1817-1928"
+   ]
+  },
+  "templates/naver_desk/pane/modal_return.html": {
+   "about": "반품을 접수하기 전에 묻는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:1930-2071"
+   ]
+  },
+  "templates/naver_desk/pane/modal_approve.html": {
+   "about": "들어온 취소 · 반품 요청을 승인하는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:2078-2169"
+   ]
+  },
+  "templates/naver_desk/pane/modal_reject.html": {
+   "about": "반품을 거부하는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:2171-2254"
+   ]
+  },
+  "templates/naver_desk/pane/modal_plan_approve.html": {
+   "about": "붙이면서 취소 · 반품을 승인하는 창.",
+   "from": [
+    "templates/admin/partials/naver_workbench_pane.html:2267-2411"
+   ]
+  },
+  "templates/naver_desk/pane/detail.html": {
+   "about": "전체 내역에서 여는 원본. 처리 단추가 없다.",
+   "from": [
+    "templates/admin/partials/naver_workbench_detail.html"
+   ]
+  },
+  "templates/naver_desk/pane/seek.html": {
+   "about": "주문번호나 이름으로 붙일 주문을 찾는 칸.",
+   "from": [
+    "templates/admin/partials/naver_workbench_seek.html"
+   ]
+  }
+ },
+ "assets": {
+  "css/admin/naver-workbench.css": "dist/naver-desk.css",
+  "js/admin/naver-workbench.js": "dist/naver-desk.js"
+ }
+}

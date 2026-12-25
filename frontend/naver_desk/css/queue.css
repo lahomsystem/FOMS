@@ -1,0 +1,263 @@
+/* 처리할 집의 목록. */
+/* ── 본문 2단 (결정 8): 원본을 읽으며 규격을 채우는 일이라 대조가 상시 필요하다 ── */
+/* 좌측 상한을 px 로 못박으면(구 400px) 넓은 화면에서 남는 폭을 전부 오른쪽이 먹는다 —
+   목록은 제품명이 잘리고 배지가 줄바꿈돼 행 높이가 들쭉날쭉한데, 상세는 금액 열이
+   화면 끝까지 밀려 헐거워졌다(2026-08-23 사용자 지적, 스테이징 1440 실화면).
+   상한을 비율로 바꿔 폭이 커질수록 목록도 같이 넓어지게 한다. 하한 360px 는
+   992px 브레이크포인트 직전(비율값이 하한 아래로 떨어지는 구간)에서 목록이
+   더 좁아지지 않게 잡아 준다. 오른쪽은 minmax(0, …) — 안 그러면 옵션 원문 같은
+   긴 내용이 1fr 의 자동 최소폭을 밀어 격자 전체가 넘친다. */
+.wb-split {
+    display: grid;
+    grid-template-columns: minmax(360px, 36%) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+
+@media (max-width: 991.98px) {
+    .wb-split { grid-template-columns: 1fr; }
+}
+
+/* 상세는 목록을 따라 내려온다 — 목록에서 max-height 를 걷어낸 대신
+   행이 아래쪽에 있어도 상세가 화면 밖으로 사라지지 않게.
+   1단으로 접히는 폭(≤991.98px)에서는 sticky 를 걸지 않는다: 그 폭에서는 상세가
+   목록 아래에 오므로 붙어 다니면 목록을 가린다. 위 .wb-split 브레이크포인트의 짝. */
+@media (min-width: 992px) {
+    /* sticky 는 **pane 루트가 아니라 안쪽 카드**에 건다.
+       `position: sticky` 는 z-index 가 auto 여도 **항상 stacking context 를 만든다**.
+       불가역 모달 4종이 `#wb-pane` 안에 있는데 루트에 sticky 를 걸면 그 모달들이
+       pane 의 stacking context 에 갇히고, Bootstrap 백드롭은 `body`(z:1050)에 붙는다
+       → **백드롭이 모달 위를 덮어 데스크톱에서 단건 발주확인·발송처리·취소·주문 만들기가
+       전부 실행 불가**가 된다(2026-08-23 리뷰 치명-2). 벌크 모달만 `.wb-split` 밖이라
+       멀쩡해서, "벌크만 되고 단건은 안 되는" 최악의 비대칭이 나온다.
+       카드에 걸면 모달은 sticky 요소의 **형제**라 그 컨텍스트 밖에 남는다. */
+    #wb-pane {
+        align-self: stretch;   /* 안쪽 sticky 가 움직일 여백을 준다 */
+    }
+
+    #wb-pane > .wb-detail {
+        position: sticky;
+        /* 위에 붙어 있는 것이 **셋**이다: 전역 nav(`.layout-global-nav`)와 머리줄
+           (`.wb-bar--head`)과 도구줄(`.wb-bar--tools`). 상세 머리가 그 뒤로 숨지
+           않으려면 셋의 높이를 다 내려야 한다(전역 nav 는 --wb-nav-h 가 실측값을 준다).
+             · 머리줄 = 패딩 6 + 탭(패딩 18 + 테두리 1 + 글자줄 20×배율) + 테두리 1
+             · 도구줄 = 패딩 14 + 글자줄(18 × 배율) + 테두리 1 + margin-bottom 10
+           이 화면은 글자를 단계로 키울 수 있으므로(--wb-fs) 고정값을 쓰면 크게 키웠을 때
+           다시 가려진다 — 배율을 따라간다. */
+        top: calc(var(--wb-nav-h, 67px) + 60px + 38px * var(--wb-fs, 1));
+        /* 상세가 화면보다 길면 sticky 특성상 아래쪽에 영영 손이 닿지 않는다.
+           목록이 아니라 이 칸만 자체 스크롤을 갖는다. */
+        max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - var(--wb-nav-h, 67px) - 72px - 38px * var(--wb-fs, 1));
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+/* 발주확인 완료 — 사실 고지지 경고가 아니다. '발주확인 전'(노랑)과 같은 자리에서
+   같은 축을 말하므로 무게를 낮춰 둔다(결정 D4: 배지가 배경이 되면 안 된다). */
+.wb-badge--done { color: var(--wb-muted) !important; border: 1px solid var(--wb-line); }
+
+/* ── 정렬 + 목록 안 찾기 ─────────────────────────────────────────────
+   칩(모집단 거르기) 바로 아래에 둔다. 칩은 "무엇을 보는가", 여기는 "어떤 순서로 ·
+   그중 어느 줄"이다. 두 줄이 붙어 있어야 사람이 한 곳에서 목록을 조작한다. */
+
+.wb-tools__label { color: var(--wb-muted); white-space: nowrap; }
+
+/* 세그먼트: 두 칸이 한 테두리를 나눠 쓴다 = "둘 중 하나"로 읽힌다.
+   낱개 알약인 필터 칩과 한 줄에 있어도 역할이 헷갈리지 않는다. */
+.wb-seg {
+    display: inline-flex;
+    border: 1px solid var(--wb-line);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.wb-sort {
+    padding: 3px 10px;
+    color: var(--wb-muted);
+    text-decoration: none;
+    background: #fff;
+    white-space: nowrap;
+}
+
+.wb-sort + .wb-sort { border-left: 1px solid var(--wb-line); }
+.wb-sort:hover { background: var(--wb-surface-soft); color: #111827; text-decoration: none; }
+
+.wb-sort[aria-pressed="true"] {
+    background: var(--wb-accent-soft);
+    color: var(--wb-accent);
+    font-weight: 600;
+}
+
+/* 이력 탭에서는 이 부품이 <form> 이다(서버 찾기) — 브라우저 기본 여백을 지운다. */
+.wb-find { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.wb-find__label { color: var(--wb-muted); }
+
+.wb-find__input {
+    width: 220px;
+    max-width: 46vw;
+    padding: 3px 9px;
+    border: 1px solid var(--wb-line);
+    border-radius: 6px;
+    font-size: calc(12px * var(--wb-fs, 1));
+}
+
+.wb-find__input:focus {
+    outline: none;
+    border-color: var(--wb-accent-line);
+    box-shadow: 0 0 0 2px var(--wb-accent-soft);
+}
+
+/* 몇 줄로 좁혔는지 — 조용히 좁히면 "집이 사라졌다"가 된다. */
+.wb-find__note {
+    color: var(--wb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── 큐 행: 한 집 = 한 줄 ────────────────────────────────────────────── */
+/* v3: max-height/overflow 제거. 목록이 640px 에서 잘려 스크롤이 두 겹이 되는 바람에
+   "방금 본 집이 어디 갔지" 가 됐다 — 이제 페이지 하나만 스크롤한다. */
+.wb-queue { display: flex; flex-direction: column; }
+
+.wb-row {
+    display: grid;
+    grid-template-columns: 5px 1fr;
+    gap: 10px;
+    border-bottom: 1px solid var(--wb-line-soft);
+    text-decoration: none;
+    color: inherit;
+}
+
+/* 체크박스 칸을 하나 더 연다. 체크박스는 2026-09-30(P1 · N-36)부터 줄 링크 **밖** 형제(label)라
+   링크 안에는 같은 폭(15px)의 빈 칸(.wb-row__pickslot)만 남는다 — 데스크톱 화면은 예전과 같다. */
+.wb-row--pick { grid-template-columns: 5px auto 1fr; }
+.wb-row__pickslot { width: 15px; }
+
+/* 줄 상자 = [체크 label] + [줄 링크]. 체크 label 은 링크의 빈 칸 위에 겹쳐 선다(예전 자리 그대로:
+   색띠 5 + 틈 10 = 왼쪽 15px, 윗 여백 12px). 찾기로 숨길 때는 상자째 숨는다(JS applyFind). */
+.wb-rowbox { position: relative; }
+.wb-rowbox[hidden] { display: none; }
+.wb-pickbox {
+    position: absolute;
+    top: 12px;
+    left: 15px;
+    z-index: 1;
+    display: flex;
+    margin: 0;
+    line-height: 0;
+}
+/* 잠긴 체크박스 칸은 누름을 **줄에게 넘긴다**(아래 `.wb-pick:disabled` 와 같은 규칙) —
+   label 이 링크 밖이 되었으므로 label 도 함께 비켜야 같은 탭이 a.wb-row 에 닿는다. */
+.wb-pickbox--off { pointer-events: none; }
+/* 체크 칸 위에 손을 올려도 줄이 함께 밝아진다(예전에는 체크박스가 링크 안이라 저절로 그랬다). */
+.wb-pickbox:hover + .wb-row { background: var(--wb-surface-soft); }
+.wb-pickbox:hover + .wb-row[aria-current="true"] { background: var(--wb-accent-soft, #eaf1ff); }
+
+.wb-row:hover { background: var(--wb-surface-soft); color: inherit; text-decoration: none; }
+.wb-row[aria-current="true"] { background: var(--wb-accent-soft, #eaf1ff); }
+
+/* 결정 4 의 3층째 — 색띠. 색만으로 구분하면 색맹 사용자가 못 읽으므로
+   .wb-can 글자 라벨을 항상 함께 둔다. */
+.wb-row__bar { background: #2563eb; }
+/* 갈래마다 한 줄씩 둔다 — 'go' 만 기본값에 기대고 있었고, 그래서 갈래를 늘렸을 때
+   색띠가 조용히 기본값으로 떨어지는 것을 아무도 못 봤다(2026-09-09 CEO 리뷰 low).
+   서버 `_row_view` 의 닫힌집합과 이 파일이 맞는지는 계약 테스트가 센다. */
+.wb-row--go .wb-row__bar { background: #2563eb; }
+.wb-row--wait .wb-row__bar { background: #f59e0b; }
+.wb-row--spec .wb-row__bar { background: #22c55e; }
+/* 규격까지 다 넣어 이제 발송만 남은 집. */
+.wb-row--send .wb-row__bar { background: #0ea5e9; }
+/* 발송처리까지 끝난 집 — 끊긴 띠로 그리지 않는다. 끊긴 띠는 stop·locked 의 뜻
+   ("손대면 안 되는 줄")이라 겹치면 발송이 끝난 집이 잠긴 집으로 읽힌다. */
+.wb-row--done .wb-row__bar { background: #94a3b8; }
+
+/* 손대면 안 되는 집은 띠를 끊어 그린다 — 색을 못 봐도 "다른 줄"임을 안다. */
+.wb-row--stop .wb-row__bar {
+    background: repeating-linear-gradient(180deg, #9aa3af 0 4px, transparent 4px 8px);
+}
+
+.wb-row--stop .wb-row__body { opacity: .62; }
+
+/* ── 잠긴 행 (v3): 취소·반품 집과 취소한 집. 체크박스도 disabled 로 닫힌다.
+      색맹 사용자를 위해 색은 단서에서 뺀다 — 끊긴 띠 + 흐림 + 이름 취소선 3층으로
+      "이 줄은 손대는 줄이 아니다" 를 알린다. ─────────────────────────── */
+.wb-row--locked .wb-row__bar {
+    background: repeating-linear-gradient(180deg, #9aa3af 0 4px, transparent 4px 8px);
+}
+
+.wb-row--locked .wb-row__body { opacity: .62; }
+.wb-row--locked .wb-row__name { text-decoration: line-through; }
+.wb-row--locked:hover { background: none; }
+
+.wb-row__body { padding: 9px 10px 10px 0; min-width: 0; }
+.wb-row__line1 { display: flex; align-items: center; gap: 8px; }
+
+/* ── 벌크 체크박스: 행을 여는 조작이 아니므로 이름과 확실히 떨어져 보여야 한다.
+      (JS 가 closest('input.wb-pick') 이면 행 열기를 건너뛴다) ────────── */
+input.wb-pick,
+#wb-pick-all {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--wb-accent, #2563eb);
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+input.wb-pick:disabled,
+#wb-pick-all:disabled { cursor: not-allowed; opacity: .45; }
+/* 이름이 길면 날짜를 칸 밖으로 밀어낸다 — 밀리는 쪽은 이름이어야 한다. */
+.wb-row__name {
+    font-weight: 700;
+    font-size: calc(13.5px * var(--wb-fs, 1));
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.wb-row__line2 {
+    /* span 이라 display 가 없으면 inline — 그러면 아래 말줄임이 먹지 않고 행 끝에서 글자가
+       그냥 잘린다(2026-09-28 스테이징 390px 확인). 줄 하나짜리 블록으로 둔다. */
+    display: block;
+    color: var(--wb-muted);
+    /* 없으면 Bootstrap 본문 16px 을 상속해 **행에서 가장 큰 글자**가 된다 —
+       고객명(13.5px)보다 제품명이 커서 위계가 뒤집히고, 같은 칸에 들어가는 글자 수가
+       3분의 1쯤 줄어 "제품명이 중간에서 끊긴다"의 절반이 여기서 나왔다(CEO 검수 중). */
+    font-size: calc(12px * var(--wb-fs, 1));
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* row-gap 을 따로 준다 — 배지가 두 줄로 접히는 행만 갑자기 붙어 보이면
+   같은 목록에서 행마다 다른 리듬이 된다. */
+.wb-row__line3 { display: flex; align-items: center; gap: 5px 5px; margin-top: 5px; flex-wrap: wrap; }
+/* 목록 배지는 전역(.badge 6px 10px)보다 한 치수 작다. 스테이징 실데이터(58집)에서
+   주문을 만든 뒤의 행(묶음·규격 입력·발주확인 전·발송기한·주문 #N)이 이 패딩 때문에
+   한 줄을 넘겼다 — 정보를 지우지 않고 폭만 되찾는다(2026-08-23 실측: 이 세 손질로
+   58행이 전부 같은 높이가 됐다). 상세·모달 배지는 그대로 둔다. */
+.wb-row__line3 .badge { padding: 4px 7px; font-size: calc(11px * var(--wb-fs, 1)); }
+/* '주문 만들기'·'규격 입력' 배지(서버 `_row_badges` 의 bg-primary) — 파란 채움은 버튼처럼 보이는데
+   누를 수 없었다(2026-09-30 P1 · 감사 원장 N-08). 모든 폭에서 옅은 바탕 라벨로 낮춘다: 채움 색은
+   실제 버튼에만. 글자 #4a55b8 on #f3f4ff = 5.85:1. `!important` 는 Bootstrap `.bg-primary` 를 이기는
+   같은 무기다(`.wb-badge--done` 과 같은 꼴). 서버 클래스는 그대로(pane 값으로 다시 그리는 JS 가 같은 이름을 쓴다). */
+.naver-workbench .wb-row__line3 .badge.bg-primary {
+    background-color: #f3f4ff !important;
+    color: #4a55b8 !important;
+}
+/* 접수시각은 배지 줄이 아니라 **이름 줄 오른쪽**에 산다. 배지 줄에 두면 날짜가
+   폭을 먹어 배지 한 개가 아래로 밀리고, 그 행만 한 줄 더 높아진다(사용자 지적).
+   이름 줄은 오른쪽이 통째로 비어 있어 날짜가 들어갈 자리가 이미 있다. */
+.wb-row__when { margin-left: auto; flex: none; color: #9aa3af; font-size: calc(11.5px * var(--wb-fs, 1)); font-variant-numeric: tabular-nums; }
+
+/* "지금 손대도 되는가" 글자 라벨 — 배지가 아니라 문장 톤이라
+   '상태'가 아니라 '지금 뭘 할 수 있나'로 읽힌다. */
+.wb-can { font-size: calc(11.5px * var(--wb-fs, 1)); font-weight: 700; }
+.wb-can--go { color: var(--wb-accent, #2563eb); }
+.wb-can--wait { color: #b45309; }
+.wb-can--spec { color: #15803d; }
+.wb-can--stop { color: #6b7280; }
+.wb-can--send { color: #0369a1; }
+.wb-can--done { color: #475569; }

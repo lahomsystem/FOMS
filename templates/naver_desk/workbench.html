@@ -1,0 +1,275 @@
+{# 네이버 수집 작업대의 바깥 틀.
+#}{% extends "admin/layout.html" %}
+
+{#
+  네이버 수집 워크벤치 v3 — 셸(스트립·탭 2개·필터 칩·벌크 바·목록·벌크 모달·이력).
+  계약 docs/specs/2026-08-23-naver-workbench-v3_CONTRACT.md · 목업 정본
+  docs/design/mockups/naver-workbench-v3.html
+
+  게이트(FOMS_NAVER_WORKBENCH_ENABLED + _COHORT, 기본 off)는 이 화면이 아니라 네이버로
+  보내거나 주문을 바꾸는 주소를 막는다.
+
+  v3 에서 바뀐 것:
+   · 탭 4개 → 2개(처리·이력). 없어진 '발주확인 전'·'취소·반품' 탭은 **같은 목록의 필터 칩**으로
+     내려왔다 — 한 집을 처리하려고 탭을 오가던 통증 ①의 자리.
+   · 상세는 파셜 하나(admin/partials/naver_workbench_pane.html)로 빠졌다. 전체 렌더와
+     프래그먼트 응답(/triage/pane)이 **그 파일 하나**를 공유한다 — 통증 ②(전체 리로드)의 자리.
+   · 행 href 는 그대로 남긴다: JS 가 죽어도 전체 페이지 왕복으로 일이 진행돼야 한다.
+#}
+
+{% block title %}네이버 수집{% endblock %}
+
+{% block styles %}
+{# 폰 글꼴 Pretendard(감사 원장 N-42 · 재감사 R-06) — 폰 규칙이 글꼴 순서만 바꾸고 글꼴 파일은 /erp 셸만
+   불러와서 효과가 없었다. media 가 폰 폭이라 PC 는 이 시트를 늦게 받아도 쓰지 않고, 글꼴 파일은 폰에서만 내려온다
+   (PC 뿌리 글꼴에는 Pretendard 가 없다). 주소는 layout_head 의 /erp 셸과 같은 한 벌. #}
+<link rel="stylesheet" media="(max-width: 767.98px)" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j">
+<link rel="stylesheet" href="{{ asset_url('dist/naver-desk.css') }}">
+{% endblock %}
+
+{% block content %}
+{{ mark('wb_head_region') }}
+<div class="container-fluid naver-workbench"
+     data-active-tab="{{ active_tab }}" data-active-filter="{{ active_filter }}"
+     data-active-sort="{{ active_sort or 'new' }}">
+
+    {# 상태 스트립 — 이름은 화면에 하나("네이버 수집"). 진입구도 하나다.
+       v2 의 '수집 상태' 버튼은 제거했다: 바로 아래 이력 탭과 같은 곳을 가리키던 중복이었다. #}
+{% include 'naver_desk/list/head.html' %}
+
+    {#
+      결정 7 실패 4단계 — ① 카운터 ② 실패 전용 목록 ③ 건별 사유 ④ 실패건만 재시도.
+      실패가 있을 때만 뜬다(빈 경고는 사람이 안 읽게 만든다). 탭과 무관하게 항상 보인다 —
+      탭을 옮겼다고 사고가 사라지지 않는다.
+      data-foms-no-autodismiss 필수: 전역 5초 자동닫힘이 실패 문구를 지운다.
+    #}
+    {# 유령 주문 띠(R-2 · 2026-08-25) — 네이버 결제가 전부 취소됐는데 살아 있는 ERP 주문.
+       실패 띠 **위**에 두지 않는다: 실패는 방금 내가 누른 것의 결과라 더 급하다.
+       이 띠는 쌓여 있던 사실이라 그 아래에서 조용히 기다리면 된다. #}
+    {#
+      폰 요약 띠(2026-09-28 모바일 2단계) — 폰(≤767.98px)에서는 아래 띠 다섯 종이 표째로
+      쌓여 목록이 화면 밖으로 밀려났다. 폰에서만 **한 줄 요약**으로 접고, 누르면 그 띠들을
+      그대로 펼친다(띠 자체는 손대지 않는다 — 버튼·data-* 배선이 전부 그 안에 산다).
+      데스크톱은 CSS 가 요약 버튼을 숨기고 띠를 늘 펼쳐 둔다(예전 화면 그대로).
+      숫자는 **실제로 그려지는 띠**만 센다 — 아래 각 띠의 `{% if %}` 조건과 한 벌이어야
+      요약이 없는 띠를 말하지 않는다. 숫자가 없는 띠(발송 완료 등)는 이름만 싣는다.
+    #}
+    {% set _alert_parts = [] %}
+    {% if ghosts and ghosts.count %}{% set _ = _alert_parts.append(('결제가 다 취소된 주문', ghosts.count)) %}{% endif %}
+    {% if partial_claims and partial_claims.count %}{% set _ = _alert_parts.append(('부분 취소', partial_claims.count)) %}{% endif %}
+    {% if origin_cleanup and origin_cleanup.count %}{% set _ = _alert_parts.append(('옛 주문 정리', origin_cleanup.count)) %}{% endif %}
+    {% if bulk_dispatch and bulk_dispatch.show %}
+    {% if bulk_dispatch.state == 'done' %}{% set _ = _alert_parts.append(('오늘 발송 완료', 0)) %}
+    {% elif bulk_dispatch.state == 'none' %}{% set _ = _alert_parts.append(('오늘 발송 · 붙일 집', bulk_dispatch.unlinked or 0)) %}
+    {% else %}{% set _ = _alert_parts.append(('오늘 발송', bulk_dispatch.count or 0)) %}{% endif %}
+    {% endif %}
+    {% if failures %}{% set _ = _alert_parts.append(('처리 실패', failures|length)) %}{% endif %}
+    {% set _alert_total = _alert_parts | map(attribute=1) | sum %}
+    {# 네이버 자동 발송 알림을 누르고 오면(`?open=dispatch`) 폰 요약 띠와 오늘 발송 띠를 펼친 채 그린다(link_target). #}
+    {% set _open_dispatch = request.args.get('open') == 'dispatch' and bulk_dispatch and bulk_dispatch.show %}
+    {% if _alert_parts %}
+    <div class="wb-alerts" data-wb-alert-sections="{{ _alert_parts|length }}" data-wb-alert-total="{{ _alert_total }}">
+        <button type="button" class="wb-alerts__toggle" id="wb-alerts-toggle"
+                aria-expanded="{{ 'true' if _open_dispatch else 'false' }}" aria-controls="wb-alerts-body">
+            <span class="wb-alerts__head">{% if _alert_total %}확인할 주문 <b>{{ _alert_total }}</b>건{% else %}알림{% endif %}</span>
+            <span class="wb-alerts__parts">{% for label, n in _alert_parts %}{{ label }}{% if n %} {{ n }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+            <i class="fas fa-chevron-right wb-alerts__chev" aria-hidden="true"></i>
+        </button>
+        <div class="wb-alerts__body" id="wb-alerts-body">
+    {% endif %}
+{% include 'naver_desk/list/ghosts.html' %}
+
+    {# 부분 취소 띠(2026-09-21) — 집 하나가 통째로 취소·반품됐는데 살아 있는 집이 남아
+       유령 띠에서 빠진 주문. 유령 띠 **바로 아래**에 둔다: 같은 사실(결제가 죽었다)의
+       약한 형태라, 강한 쪽을 먼저 읽고 이쪽을 읽는 순서가 맞다.
+       불가역 버튼은 두지 않는다 — 승인·거부는 그 집 pane 에서. #}
+{% include 'naver_desk/list/partial_claims.html' %}
+
+    {#
+      재결제 뒤 정리 안 된 옛 네이버 주문 띠 (NVREPAY-02).
+      관계 블록은 그 주문 pane 을 연 사람에게만 말한다 — 아무도 안 열면 아무도 모른다.
+      옛 주문을 안 접으면 고객 돈이 두 번 묶이고 옛 주문은 네이버에서 그대로 돈다.
+      `다시 읽기` 는 읽기 전용이라 확인 모달을 두지 않는다(단건 버튼과 같은 규율).
+      불가역(취소·반품)은 여기서 안 누른다 — 그 집 pane 으로 보낸다.
+    #}
+{% include 'naver_desk/list/origin_cleanup.html' %}
+
+    {#
+      오늘 실측한 네이버 건(NAVER-BULKDISPATCH-02) — **대상이 0이 돼도 사라지지 않는다**.
+
+      1회차 운영(2026-08-31)에서 버튼을 누르고 새로고침했더니 띠가 통째로 사라졌다.
+      발송된 집이 대상에서 빠져 0집이 됐기 때문인데, 그 "사라짐"이 두 가지를 동시에
+      뜻했다 — ①다 잘 나갔다 ②애초에 대상이 없었다. 되돌릴 수 없는 조작에서 이 둘이
+      구분 안 되면 사람이 판매자센터를 다시 열게 되고, 이 기능이 없앤 일이 되살아난다.
+
+      그래서 오늘 네이버 건이 하나라도 있으면 띠를 **항상** 띄우고(`show`), 안의 내용이
+      상태(`state`)에 따라 바뀐다. 보낼 수 없는 집도 사유와 **함께** 보여준다.
+    #}
+{% include 'naver_desk/list/bulk_dispatch.html' %}
+
+{% include 'naver_desk/list/failures.html' %}
+    {% if _alert_parts %}
+        </div>{# /.wb-alerts__body #}
+    </div>{# /.wb-alerts #}
+    {% endif %}
+
+
+    {% if active_tab == 'work' %}
+{% include 'naver_desk/list/work_filters.html' %}
+    <div class="wb-split">
+
+{{ mark('wb_head_region') }}
+{% include 'naver_desk/list/queue.html' %}
+
+        {# 상세 pane. 전체 렌더와 프래그먼트 응답이 이 파셜 하나를 공유한다(계약 §3.1).
+           최상위 요소가 #wb-pane 이라 JS 가 응답으로 그대로 갈아 끼운다. #}
+        {# 폰 전체 화면 상세 층(2026-09-29 폰 3단계 목업). 폰은 목록 아래에 상세가 붙어서 행을
+           누르면 수백 줄 아래로 내려갔다(292줄 = 약 32,000px). 이제 행을 누르면 이 층이 화면을
+           덮고(목록은 제자리), `‹ 목록`·뒤로 가기가 층을 닫는다.
+           #wb-pane 은 응답으로 통째로 갈아 끼우므로 위 막대·아래 막대·더보기 시트는 그 **바깥**
+           (이 층 안)에 둔다 — 값은 JS 가 갈아 끼운 pane 에서 읽어 채운다(syncLayer).
+           데스크톱은 층이 `display: contents` 라 없는 것과 같고(pane 이 예전처럼 격자의 둘째 칸),
+           막대 둘은 CSS 가 숨긴다. 막대 안 버튼은 전부 **원래 버튼을 대신 누르는** 대리 버튼이다
+           (data-proxy-for) — 조작 규칙·모달·id 는 pane 의 원래 버튼 한 벌이다. #}
+        <div class="wb-layer" id="wb-layer">
+            <div class="wb-layer__bar">
+                <button type="button" class="wb-pane-back" id="wb-pane-back" aria-label="목록으로 돌아가기">
+                    <i class="fas fa-chevron-left" aria-hidden="true"></i> 목록
+                </button>
+                <div class="wb-layer__who" aria-live="polite">
+                    <h2 class="wb-layer__name" id="wb-layer-name" tabindex="-1"></h2>
+                    {# 정렬 이름(감사 원장 N-11) — 기한순으로 연 주문은 위치(N / M)가 그 순서라는 것을 말한다. #}
+                    <p class="wb-layer__sub"><span id="wb-layer-state"></span><span class="wb-layer__pos" id="wb-layer-pos"></span>{% if active_sort == 'due' %}<span class="wb-layer__sort"> · 기한순</span>{% endif %}</p>
+                    {# 감사 원장 N-43 — 머리에 합계 금액 · 발송기한(JS 가 pane 의 data-amount-total · 배지 글자로 채운다). #}
+                    <p class="wb-layer__meta" id="wb-layer-meta"></p>
+                </div>
+                <button type="button" class="wb-layer__step" id="wb-layer-prev"
+                        aria-label="이전 주문" aria-disabled="true">
+                    <i class="fas fa-chevron-left" aria-hidden="true"></i><span class="wb-layer__step-t">이전</span>
+                </button>
+                <button type="button" class="wb-layer__step" id="wb-layer-next"
+                        aria-label="다음 주문" aria-disabled="true">
+                    <span class="wb-layer__step-t">다음</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+            {{ mark('pane') }}
+            {% include "naver_desk/pane/pane.html" %}
+            {{ mark('pane') }}
+            {# 아래 고정 막대 — 주 버튼 하나(발주확인 → 주문 만들기 → 발송처리 중 **지금 열린 첫 번째**)
+               + 더보기. 무엇이 열렸는지는 pane 의 원래 버튼(disabled)이 정한다 — 여기서 다시 판정하지 않는다. #}
+            <div class="wb-layer__acts">
+                <button type="button" class="btn btn-primary wb-layer__primary" id="wb-layer-primary" hidden></button>
+                <button type="button" class="wb-layer__more" id="wb-more-open"
+                        aria-haspopup="dialog" aria-expanded="false" aria-controls="wb-more">더보기</button>
+            </div>
+            {# 더 할 일 시트 — 주 버튼을 뺀 pane 액션 버튼 전부. 못 누르는 것은 숨기지 않고 흐리게,
+               원래 버튼이 든 이유(title)를 한 줄로 붙인다. 줄은 열 때마다 JS 가 지금 pane 에서 다시 만든다. #}
+            <dialog class="wb-hsheet wb-more" id="wb-more" aria-labelledby="wb-more-title" aria-modal="true">
+                <div class="wb-hsheet__in">
+                    <span class="wb-hsheet__grip" aria-hidden="true"></span>
+                    <div class="wb-hsheet__head">
+                        <h2 class="wb-hsheet__title" id="wb-more-title" tabindex="-1">더 할 일</h2>
+                        <button type="button" class="wb-hsheet__close" id="wb-more-close" aria-label="닫기">
+                            <i class="fas fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <ul class="wb-more__list" id="wb-more-list"></ul>
+                    {# 맨 아래 엄지 자리(더보기·주 버튼 바로 위)는 늘 닫기 — 더보기를 두 번 눌러도 닫힐 뿐이다(N-01). #}
+                    <div class="wb-hsheet__foot">
+                        <button type="button" class="wb-hsheet__dismiss" id="wb-more-dismiss">닫기</button>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+    </div>
+
+    {# 결정 6: 불가역 액션 4종 세트 — 벌크 쪽. 집 수·상품주문 건수·이름은 선택에 따라
+       JS 가 문장에 다시 넣는다(빈 자리를 서버가 0 으로 렌더해 두고 JS 가 채운다).
+       목록/벌크 바 밖에 둔다 — 바가 숨어도 모달은 문서에 남아 있어야 열린다. #}
+    <div class="modal fade" id="wb-modal-bulk" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">발주확인을 보내기 전에 확인하세요</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+                </div>
+                <div class="modal-body">
+                    {# ① 건수 재진술 — 집 수만 읽히면 "2집" 이 실제로 상품주문 9건인 걸 모른다.
+                       둘을 함께 읽힌다(절대 규칙 2 의 화면 쪽 짝). #}
+                    <p class="fw-semibold mb-2">
+                        선택한 <span id="wb-bulk-count">0</span>주문 ·
+                        상품주문 <span id="wb-bulk-items">0</span>건
+                        (<span id="wb-bulk-names"></span>)을 네이버에 <b>발주확인</b>으로 보냅니다.
+                        <span class="d-block small fw-normal text-muted mt-1">
+                            이미 발주확인이 끝난 형제는 빠집니다 — 목록의 '건 묶음'(주문 전체 수)보다
+                            적을 수 있습니다.
+                        </span>
+                    </p>
+                    {# ② 되돌릴 수 없음 #}
+                    <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                        네이버로 나가는 호출이라 되돌릴 수 없습니다.
+                    </div>
+                    {# ③ 사후 경로 #}
+                    <p class="small text-muted mb-0">
+                        보낸 뒤에는 상태가 <b>발주확인 완료</b>로 바뀌고, 그 주문의 <b>발송처리</b>가 열립니다.
+                        실패한 주문이 있으면 화면 위에 실패 목록과 사유가 남습니다.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                    <button type="button" class="btn btn-primary" id="wb-bulk-confirm">보내기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    {# ══ 이력 (ADMIN 전용) ═══════════════════════════════════════════
+       **읽기 전용 표다.** 절대 규칙 3: 행에 액션 버튼·data-link-id 를 달지 않는다 —
+       불가역 mutation 라우트는 STAFF 까지 열려 있어서, 이력 행을 누를 수 있게 만들면
+       과거 주문 전체에 취소·발송 버튼을 주는 셈이 된다.
+       숫자는 모두 집 단위다. 상품주문 건수는 맨 위 스트립에서만 본다(결정 3). #}
+    {#
+      수집 상태 — 옛 수집 화면(ADMIN 전용)에만 있던 값이다. 게이트가 켜지면 그 화면은
+      리다이렉트로 닫히므로 여기 없으면 도달할 방법이 사라진다.
+      **이력을 여는 회계팀·영업팀에게는 이 카드를 안 싣는다**(`_is_ingest_admin`).
+      CS 팀(2026-11-11 사용자 결정)은 카드를 받되 ④만 누른다 — `ingest_admin` 이 False 면
+      만료일 등록 · 소급 수집 칸을 그리지 않는다(그 라우트도 ADMIN 전용 그대로다):
+      ① 마지막 성공 구간(워터마크)·마지막 실행 ② 실행 결과·실패 사유 ③ 인증 만료일
+      ④ "지금 수집"(큐에 넣기만 한다 — 네이버 HTTP 는 WORKER 에서만 나간다).
+    #}
+{% include 'naver_desk/list/ingest_status.html' %}
+
+    {% include 'naver_desk/list/history.html' %}
+    {% endif %}
+
+    {# 이력 상세 모달. 본문은 비워 두고 JS 가 조각을 넣는다 — 조각에 id 가 없어야
+       pane 의 id 와 겹치지 않는다(절대 규칙 1). 처리 버튼은 조각에도 여기에도 없다. #}
+    {#
+      재결제 옛 주문 정리 — **띠에서 바로 쏘는** 불가역 모달 2종 (2026-09-01).
+
+      pane 모달과 **다른 문서에 산다**. id 가 겹치면 pane 이 열린 상태에서 띠를 누를 때
+      어느 쪽 입력을 읽는지 갈린다(절대 규칙 1) — 그래서 전부 `wb-origin-` 접두어다.
+
+      띠는 pane 보다 **보여주는 것이 적다**(주문번호·건수·금액·발송여부까지). 그래서 모달이
+      불가역 4종 세트를 그대로 진다: 무엇이 일어나는가 · 되돌릴 수 없다 · 대상 재진술 ·
+      필요한 입력. 재진술 값은 JS 가 눌린 줄에서 그대로 옮겨 적는다.
+
+      **대상 집은 서버가 link_id 로 다시 계산한다** — 여기 적힌 건수는 사람이 읽는 재진술이지
+      처리 대상 지정이 아니다(일괄 발송처리와 같은 규율).
+    #}
+{{ mark('wb_modals') }}
+{% include 'naver_desk/list/origin_modals.html' %}
+
+    {# 폰 확인 시트(2026-09-30 P0 · 감사 원장 N-01·N-13). 모달 없이 바로 나가던 조작(확인 완료·다시 읽기·
+       지금 수집·과거 긁어오기)을 한 번 묻는다. 문장·버튼 글자는 JS 가 그때 주문·기간으로 채운다(textContent).
+       탭과 상관없이 한 벌 — 처리 탭(더 할 일 시트)과 이력 탭(관리 시트)이 같이 쓴다. 층이 열리면 층 바깥을
+       inert 로 거는데 이 시트는 뺀다(setBackgroundInert). 맨 아래 엄지 자리는 늘 그만두기 쪽이다. #}
+{% include 'naver_desk/list/windows.html' %}
+</div>
+{{ mark('wb_modals') }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('dist/naver-desk.js') }}" defer></script>
+{% endblock %}

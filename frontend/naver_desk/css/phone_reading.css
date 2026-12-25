@@ -1,0 +1,383 @@
+/* 휴대폰의 전체 메뉴와 원본 읽기 화면. */
+@media (max-width: 767.98px) {
+
+    /* ── N-23 전체 메뉴 = 위에 덮는 층(문서를 밀지 않는다) ──
+       예전에는 숨긴 전역 머리줄 + 메뉴(528px)가 문서 맨 위에 **끼어들어** 화면 전체가 650px 밀렸다.
+       이제 둘 다 fixed 로 위에 뜨고, 뒤는 어둡게 덮는다(바탕을 누르면 JS 가 접는다). 머리줄 높이는 JS 가 잰다. */
+    body:has(.naver-workbench):has(#navbarNav.show),
+    body:has(.naver-workbench):has(#navbarNav.collapsing) { overflow: hidden; }
+    body:has(.naver-workbench):has(#navbarNav.show) .layout-header,
+    body:has(.naver-workbench):has(#navbarNav.collapsing) .layout-header {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1062;
+        background: #ffffff !important;
+    }
+    body:has(.naver-workbench):has(#navbarNav.show) .layout-global-nav,
+    body:has(.naver-workbench):has(#navbarNav.collapsing) .layout-global-nav {
+        position: fixed !important;
+        top: var(--wb-menu-top, 60px);
+        left: 0;
+        right: 0;
+        z-index: 1062;
+        max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - var(--wb-menu-top, 60px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: #ffffff !important;
+        box-shadow: 0 12px 24px rgba(20, 23, 28, .18);
+    }
+    body:has(.naver-workbench):has(#navbarNav.show)::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1061;
+        background: rgba(20, 23, 28, .55);
+    }
+
+    /* ── N-24 이력 카드: 누를 수 있다는 표시(오른쪽 › · 누름 바탕) · `처리 탭으로`(예전 `처리 탭에서 열기`) 6.4:1 ── */
+    .wb-hist tbody tr[data-find] { padding-right: 28px; }
+    .wb-hist tbody tr[data-find]:active { background: #f3f4ff; }
+    .wb-hist tbody tr[data-find] .wb-hist-detail::before {
+        content: "\203A";
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        color: #4b525d;
+        font-size: calc(22px * var(--wb-fs, 1));
+        line-height: 1;
+    }
+    .wb-hist tbody tr[data-find] .wb-hist-open,
+    .wb-hist tbody tr.wb-hist--muted .wb-hist-open {
+        color: #4a55b8;                      /* 흰 바탕 6.4:1 · #fafbfc 위 6.2:1 */
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* ── N-25 이력 결과 없음: 한 칸 전체(반쪽 밑줄 없음) ── */
+    .wb-hist tbody tr.wb-hist__none,
+    .wb-hist tbody tr.wb-hist__none > td { display: block; width: 100%; border: 0; }
+
+    /* 결과 없음 상자가 같은 말을 하므로 찾기 칸 밑 `찾은 주문 없음` 한 줄은 폰에서 접는다(두 번 말하지 않기). */
+    .wb-filters:has(+ .table-responsive .wb-empty--find) .wb-find__note { display: none; }
+
+    /* ── N-30 추가결제 상품: 수량(금액 단위)을 접는다 — 관계 배지 `추가결제` 가 말한다 ── */
+    .wb-hist tbody tr[data-find] > td.wb-hist__qty--addon { display: none; }
+
+    /* ── N-38 이력 찾기 지우기(×) ── */
+    .wb-find__clear {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        color: #4b525d;
+        font-size: calc(22px * var(--wb-fs, 1));
+        text-decoration: none;
+    }
+    .wb-find__clear:focus-visible { outline: 2px solid #4a55b8; outline-offset: -2px; }
+
+    /* ── N-26 이력 원본 = 전체 화면 읽기 전용(처리 탭 상세와 같은 모양) · 표는 세로로 ── */
+    #wb-modal-detail .modal-dialog { width: 100%; max-width: none; min-height: 100%; margin: 0; }
+    #wb-modal-detail .modal-content { min-height: calc(100vh / var(--foms-ui-zoom, 1)); min-height: calc(100dvh / var(--foms-ui-zoom, 1)); border: 0; border-radius: 0; }
+    #wb-modal-detail .modal-body { overflow-x: hidden; }
+    #wb-modal-detail .modal-footer .btn {
+        width: 100%;
+        border: 1px solid #c1c7d0;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #14171c;
+        font-size: calc(16px * var(--wb-fs, 1));
+        font-weight: 700;
+    }
+    #wb-detail-body .wb-cmp { width: 100%; min-width: 0; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp thead,
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) thead { display: none; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tbody,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tr,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td { display: block; width: auto; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tr { padding: 8px 0; border-bottom: 1px solid #eef0f3; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td { padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td.wb-cmp__k { color: #14171c; font-weight: 700; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(2)::before,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(3)::before {
+        display: block;
+        color: #4b525d;
+        font-size: calc(12px * var(--wb-fs, 1));
+    }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(2)::before { content: "네이버 값"; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(3)::before { content: "FOMS 값"; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num),
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody,
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot { display: block; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid #eef0f3;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) td { display: block; padding: 0; border: 0; min-width: 0; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(1) {
+        grid-row: 3;
+        grid-column: 1 / -1;
+        color: #4b525d;
+        font-size: calc(12px * var(--wb-fs, 1));
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(2) { grid-row: 1 / 3; grid-column: 1; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(3) { grid-row: 2; grid-column: 2; text-align: right; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(3)::before { content: "수량 "; color: #4b525d; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4),
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(3) {
+        grid-row: 1;
+        grid-column: 2;
+        text-align: right;
+        white-space: nowrap;
+        font-weight: 800;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4)::after,
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(3)::after { content: "원"; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(1) { grid-row: 1; grid-column: 1; font-weight: 800; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(2) { display: none; }
+
+    /* ══ 재감사 수정(2026-09-29 · 스테이징 f325a418 재감사 원장 R-xx) ══════════════════════ */
+
+    /* ── R-03 도면 알림 쪽지(전역 .foms-drawing-notices, 오른쪽 아래 18px)가 아래 막대를 덮었다 ──
+       일괄 막대(70px)·상세 아래 막대(76px) 자리를 누르면 쪽지의 `주문 열기` 가 눌려 다른 주문이 열렸다.
+       이 화면에서만 쪽지를 막대 위로 띄우고 폭을 채운다. 쪽지 버튼은 44px. */
+    body:has(.naver-workbench) .foms-drawing-notices {
+        left: 8px;
+        right: 8px;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+        max-width: none;
+    }
+    body:has(.naver-workbench) .foms-drawing-notice__btn { min-height: 44px; }
+
+    /* ── R-07 이력 원본 모달 상품 카드: 금액 뒤 `원` 이 쿠폰 줄 밑으로 떨어졌다 ──
+       칸을 줄바꿈 flex 로 펴서 `원`(::after)을 금액 글자 바로 뒤에 두고, 쿠폰·남은 금액 줄은 그 아래 한 줄씩. */
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4)::after { order: 1; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4) > div {
+        order: 2;
+        flex: 0 0 100%;
+        text-align: right;
+        font-weight: 400;
+    }
+
+    /* ── R-08 이력 카드 셋째 줄: 시각과 처리 탭 링크가 붙거나(390) 39px 포개졌다(360) ──
+       셋째 줄 칸 폭이 첫 줄(고객 이름·배지·금액) 칸 폭을 따라가서, 이름·금액이 길면 링크 자리가 모자랐다.
+       셋째 줄 셋(시각 · 처리 탭으로 · FOMS #번호)을 카드 폭 전체 한 칸에 겹쳐 두고 시작·끝으로 가른다.
+       링크는 시각 글자 폭(숫자 10자, `09-29 14:30`)만큼 띄운다. 폰 글자는 `처리 탭으로`(8글자 → 6글자). */
+    .wb-hist tbody tr[data-find] > td:nth-child(1),
+    .wb-hist tbody tr[data-find] > td:nth-child(7),
+    .wb-hist tbody tr[data-find] > td:nth-child(8) { grid-column: 1 / -1; }
+    .wb-hist tbody tr[data-find] > td:nth-child(8) { justify-self: start; }
+    .wb-hist tbody tr[data-find] .wb-hist-open { margin-left: 10ch; }
+
+    /* ── R-09 44px 미만 누름 자리 4곳 ── */
+    .wb-ghost__list td:first-child > a {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .wb-asheet .wb-ingest__edit { min-width: 44px; }
+    #wb-detail-body .wb-detail__links .btn { min-height: 44px; display: inline-flex; align-items: center; }
+    body:has(.naver-workbench) .navbar-toggler { min-width: 44px; min-height: 44px; }
+
+    /* ── R-11 시트 맨 아래 고정 줄이 안쪽 내용을 덮을 때 "더 있다" 표시(모달 발바닥과 같은 그림자) ── */
+    .wb-hsheet__foot { box-shadow: 0 -4px 12px -8px rgba(20, 23, 28, .3); }
+
+    /* ══ 일부 항목 마무리(2026-09-29 · 재감사 '부분' 판정) ══════════════════════════════ */
+
+    /* ── N-21 · N-26 이력 원본 창 주문 단위: 처리 탭 상세와 같은 꼴 ──
+       FOMS 값이 없는 칸은 네이버 값 한 줄(이름표도 뗀다), 셋 다 없으면 제목 줄에 안내 한 번. */
+    #wb-detail-body .wb-cmp__row--nofoms td:nth-child(3),
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tr.wb-cmp__row--nofoms td:nth-child(2)::before { display: none; }
+    #wb-detail-body .wb-cmp__nofoms {
+        display: block;
+        margin-top: 2px;
+        color: #4b525d;
+        font-size: calc(14px * var(--wb-fs, 1));
+        font-weight: 600;
+    }
+
+    /* ── N-19 이력 원본 창에 남은 11.5·10.5px(옵션 원문 · 쿠폰) → 12px ── */
+    #wb-detail-body .wb-cmp__option,
+    #wb-detail-body .wb-cmp__coupon,
+    #wb-detail-body .wb-coupon span { font-size: calc(12px * var(--wb-fs, 1)); }
+
+    /* ── N-29 취소처리·반품 접수 창 상품 줄: 구성 · 제품 · 금액이 앞, 16자리 번호는 작게 맨 뒤 ── */
+    .naver-workbench .wb-scope__row .form-check-label { display: flex; flex-wrap: wrap; column-gap: 6px; }
+    .naver-workbench .wb-scope__main { order: 1; flex: 1 1 100%; font-weight: 600; }
+    .naver-workbench .wb-scope__lead { display: none; }
+    .naver-workbench .wb-scope__note { order: 2; flex: 1 1 100%; font-size: calc(12px * var(--wb-fs, 1)); }
+    .naver-workbench .wb-scope__no {
+        order: 3;
+        color: #4b525d;
+        font-size: calc(12px * var(--wb-fs, 1));
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ── N-43 층 머리 셋째 줄: 합계 금액 · 발송기한 ── */
+    .wb-layer__meta {
+        margin: 0;
+        overflow: hidden;
+        color: #14171c;
+        font-size: calc(12px * var(--wb-fs, 1));
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .wb-layer__meta:empty { display: none; }
+    .wb-layer__who:has(.wb-layer__meta:not(:empty)) { padding-top: 4px; padding-bottom: 4px; line-height: 1.3; }
+    .wb-layer__bar { flex-shrink: 0; }                /* 층(세로 flex)이 막대를 56px 로 눌러 셋째 줄이 넘쳤다 */
+
+    /* ── N-06 목록 `맨 위로`: 한 화면 반 넘게 내리면 오른쪽 아래(일괄 막대가 있으면 그 위) ── */
+    .wb-totop:not([hidden]) {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 1015;                       /* 일괄 막대(1020) 아래 */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border: 1px solid #c1c7d0;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #14171c;
+        font-size: calc(18px * var(--wb-fs, 1));
+        box-shadow: 0 4px 12px rgba(15, 23, 42, .15);
+    }
+    .naver-workbench:has(#wb-bulk.on) .wb-totop { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    body.wb-detail-open .wb-totop { display: none; }
+
+    /* ── 관계 후보 표·찾아 붙이기 결과(.wb-cmp--cand) → 후보 1건 = 카드 1장 (2026-10-13 목업) ──
+       6칸 표가 폰 폭에 그대로 들어와 금액·붙이기 칸이 화면 밖으로 밀리고 주소·날짜가 두세 글자씩
+       세로로 섰다(연하경 #5610 실화면). 마크업·판정 분기는 그대로 두고 같은 표를 CSS 로 편다 —
+       "주문 단위" 대조표와 같은 방식이다. 읽는 순서 = 주문 → 옛 결제(신호) → 고객·접수 → 금액 → 버튼. */
+    .wb-cmp--cand thead { display: none; }
+    .wb-cmp--cand,
+    .wb-cmp--cand tbody { display: block; width: auto; }
+    .wb-cmp--cand tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "k    k"
+            "c    c"
+            "who  date"
+            "num  num"
+            "act  act";
+        margin-bottom: 8px;
+        border: 1px solid var(--wb-line);
+        border-radius: 8px;
+        background: #fff;
+    }
+    .wb-cmp--cand td {
+        display: block;
+        width: auto;
+        padding: 0 10px 8px;
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+    .wb-cmp--cand td.wb-cmp__k { grid-area: k; width: auto; padding-top: 10px; }
+    .wb-cmp--cand td.wb-cmp__k > a { font-weight: 700; font-size: calc(15px * var(--wb-fs, 1)); margin-right: 4px; }
+    .wb-cmp--cand td:nth-child(2) { grid-area: who; font-weight: 600; }
+    .wb-cmp--cand td:nth-child(2) .wb-relation__reason { font-weight: 400; }
+    .wb-cmp--cand td:nth-child(3) { grid-area: date; text-align: right; font-variant-numeric: tabular-nums; }
+    .wb-cmp--cand td:nth-child(4) { grid-area: c; }
+    /* 금액 견주기: 새 · 옛 · 차이 를 한 줄로 — 세로 세 줄이면 숫자가 오른쪽 끝에 몰려 안 읽힌다. */
+    .wb-cmp--cand td.wb-cmp__num {
+        grid-area: num;
+        width: auto;
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 0 0 8px;
+        padding: 7px 10px;
+        text-align: left;
+        background: var(--wb-surface-soft);
+        border-block: 1px solid var(--wb-line-soft);
+    }
+    /* 옛 결제 금액이 없으면 칸에 '–' 하나뿐이다 — 빈 회색 띠를 남기지 않는다. */
+    /* FOMS 총 견적 · 예약금(.wb-cand__erp)이 있으면 옛 결제가 없어도 띠를 낸다(2026-11-08). */
+    .wb-cmp--cand td.wb-cmp__num:not(:has(.wb-cand__delta, .wb-cand__erp)) { display: none; }
+    .wb-cmp--cand td.wb-cmp__num .wb-cand__delta { margin-left: auto; font-size: calc(13px * var(--wb-fs, 1)); }
+    /* 폰: 네이버 세 숫자는 첫 줄, FOMS 총 견적 · 예약금은 점선 아래 둘째 줄에 나란히. */
+    .wb-cmp--cand td.wb-cmp__num .wb-cand__erp {
+        flex-basis: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-top: 0;
+    }
+    .wb-cmp--cand td.text-end { grid-area: act; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+    .naver-workbench .wb-cmp--cand td.text-end .btn,
+    .wb-cmp--cand td.text-end .btn {
+        width: 100%;
+        min-height: 44px;
+        font-size: calc(14px * var(--wb-fs, 1));
+    }
+    /* Bootstrap `.text-end` 는 !important 라 칸에서 못 이긴다 — 안의 안내 줄만 왼쪽으로 돌린다. */
+    .wb-cmp--cand td.text-end > .wb-relation__reason { text-align: left; }
+
+    /* ── 폰 손가락 크기 다듬기 (2026-10-13 목업 "남은 문제 4가지") ──
+       처리 버튼 줄(.wb-acts)만 44px 이고 그 밖은 btn-sm(약 30px)이 그대로였다. 동작·문구는 그대로,
+       누르는 면적과 글자 크기만 키운다. */
+    /* 1. 반품 거부 — 자주 쓰는 문장 한 줄에 하나. ×(지우기)는 회사 전체 목록을 지우므로 넣기 버튼과
+          44px 칸으로 떼어 놓는다. 긴 문장은 버튼 안에서 줄바꿈(창 밖으로 밀지 않는다). */
+    .modal .wb-reject__fills { flex-direction: column; align-items: stretch; gap: 6px; }
+    .modal .wb-reject__chip { display: flex; align-items: stretch; border: 1px solid var(--wb-line); border-radius: 8px; overflow: hidden; }
+    .modal .wb-reject__fills .wb-reject-fill {
+        flex: 1 1 auto;
+        min-height: 44px;
+        border: 0;
+        border-radius: 0;
+        text-align: left;
+        white-space: normal;
+        font-size: calc(13.5px * var(--wb-fs, 1));
+    }
+    .modal .wb-reject__chip .wb-reject-drop {
+        flex: none;
+        width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-left: 1px solid var(--wb-line) !important;
+        font-size: calc(18px * var(--wb-fs, 1));
+    }
+    /* 2. 정리 계획 — 고르기 동그라미 22px, 닫기·실행·승인 버튼 44px. */
+    .wb-fork__pick { width: 22px; height: 22px; }
+    .wb-plan__head .wb-plan-close { width: 44px; height: 44px; padding: 0; background-size: 14px; }
+    .naver-workbench .wb-plan .wb-plan-approve {
+        width: 100%;
+        min-height: 44px;
+        white-space: normal;
+        font-size: calc(14px * var(--wb-fs, 1));
+    }
+    .wb-plan__acts { flex-wrap: wrap; }
+    .naver-workbench .wb-plan__acts .btn { flex: 1 1 0; min-height: 44px; font-size: calc(14px * var(--wb-fs, 1)); }
+    .wb-plan__acts .wb-plan__why { flex: 1 1 100%; order: -1; }
+    /* 3. 직접 찾아 붙이기 — 16px 미만 입력칸은 iOS 가 화면을 확대한다(목록 찾기 칸과 같은 규칙). */
+    .wb-seek__q { max-width: none; min-height: 44px; font-size: calc(16px * var(--wb-fs, 1)); }
+    .naver-workbench .wb-seek__bar .btn { min-height: 44px; }
+    /* 4. 관계 칸 링크 버튼(원 주문 열기·붙이기 풀기 등)과 확인 창 아래 버튼 — 44px. */
+    .naver-workbench .wb-relation .btn-sm:not(.wb-attach) { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    body:has(.naver-workbench) .modal-footer .btn { min-height: 44px; flex: 1 1 auto; }
+}

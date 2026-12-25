@@ -1,0 +1,113 @@
+{# 취소하기 전에 묻는 창.
+#}{% if can_cancel %}
+<div class="modal fade" id="wb-modal-cancel" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">취소를 보내기 전에 확인하세요</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                {# ① 건수 재진술 — **서버가 실제로 보낼 대상**이다(계약 §0-2, NVCLAIM-PARTIAL-01 C1).
+                   게이트 ON(`partial_claim_enabled and cancel_plan` — 이 순서를 지킨다: 서버가 키를
+                   안 주면 undefined 로 else 갈래를 탄다): 서버 `plan_claim_scope` 가 준 `todo`(호출
+                   순서)를 건수·**목록**으로 재진술하고(2026-09-01 규율 "건수가 아니라 목록"), 아래
+                   체크가 바뀌면 JS 가 `claim-plan` 미리보기를 다시 받아 같은 자리를 갱신한다 —
+                   화면은 서버 계획을 재진술만 하고 자동 동반도 서버가 붙인다.
+                   게이트 OFF: 오늘 모달 그대로(건수만 `cancel_sendable_count`). #}
+                {% if partial_claim_enabled and cancel_plan %}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문 <b id="wb-cancel-selected-count">{{ cancel_plan.todo|length }}</b>건을
+                    네이버에서 <b>판매자 직접취소</b> 합니다.
+                    <span class="d-block small text-muted fw-normal">대상 상품주문: <span id="wb-cancel-selected-list">{{ cancel_plan.todo|join(', ') }}</span></span>
+                </p>
+                {# 상품주문 목록 — 체크 가능/불가는 서버 술어(`row.sendable` = `fulfillment.cancel_sendable`)
+                   로만 가른다. 분기는 전부 불리언·코드(`reason_code`)다 — 한국어 라벨을 `==` 로
+                   비교하지 않는다(멤버 표 규율). 자동 동반 행(`row.auto`)은 체크·잠금 상태로 그린다.
+                   8행 이상 집에서는 `.wb-scope`(max-height 40vh) 안에서 목록만 스크롤한다. #}
+                <ul class="wb-scope list-unstyled mb-2" id="wb-cancel-scope" data-wb-scope="cancel" data-link-id="{{ target_id }}">
+                    {% for row in cancel_plan.rows %}
+                    <li class="wb-scope__row{% if not row.sendable %} wb-scope__row--off{% endif %}" data-po="{{ row.external_id }}">
+                        <input type="checkbox" class="form-check-input wb-scope-pick" name="po" value="{{ row.external_id }}"
+                               id="wb-cancel-po-{{ row.link_id }}" data-link-id="{{ row.link_id }}"
+                               data-addon="{{ 1 if row.is_addon else 0 }}" data-sendable="{{ 1 if row.sendable else 0 }}"
+                               data-auto="{{ 1 if row.auto else 0 }}"
+                               {% if row.selected or row.auto %}checked{% endif %}
+                               {% if not row.sendable or row.auto %}disabled{% endif %}>
+                        <label class="form-check-label" for="wb-cancel-po-{{ row.link_id }}">
+                            {# 폰(감사 원장 N-29): 구성 · 제품 · 금액을 앞에, 16자리 번호는 작게 맨 뒤(CSS order). 데스크톱은 같은 한 줄. #}
+                            <span class="fw-semibold wb-scope__no">{{ row.external_id }}</span>
+                            <span class="wb-scope__main"><span class="wb-scope__lead">· </span>{% if row.product_class_known %}{{ '추가구성상품' if row.is_addon else '본품' }}{% else %}구성 미상{% endif %}
+                            · {{ row.product }}
+                            · {{ '{:,}'.format(row.amount) if row.amount is not none else '–' }}원</span>
+                            <span class="wb-scope__note" data-po-note="{{ row.external_id }}">{% if row.auto %}본품과 함께 자동 포함{% else %}{{ row.reason }}{% endif %}</span>
+                        </label>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {# 자동 동반 안내(결정 3) — 본품을 고르면 남은 추가구성상품이 함께 간다(FAQ 3880).
+                   `hidden` 토글은 JS. `.d-block` 금지(`hidden` 을 이긴다 — 승인 경고 함정). #}
+                <div class="alert alert-warning py-2 mb-2" id="wb-cancel-scope-auto" data-foms-no-autodismiss {% if not cancel_plan.auto_added %}hidden{% endif %}>
+                    본품과 함께 가야 하는 추가구성상품 <b id="wb-cancel-auto-count">{{ cancel_plan.auto_added|length }}</b>건이 자동으로 포함됩니다(네이버 규격).
+                </div>
+                <div class="alert alert-danger py-2 mb-2" id="wb-cancel-scope-error" data-foms-no-autodismiss {% if cancel_plan.ok %}hidden{% endif %}>{{ cancel_plan.message }}</div>
+                <p class="small text-muted mb-2" id="wb-cancel-scope-rest">고르지 않은 <b id="wb-cancel-rest-count">{{ member_count - (cancel_plan.todo|length) }}</b>건은 그대로 남습니다.</p>
+                {% else %}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문 {{ cancel_sendable_count }}건을
+                    네이버에서 <b>판매자 직접취소</b> 합니다.
+                    {# 집 전체와 다르면 왜 다른지 말한다(반품 모달 부기 거울) — 형제가 판매자센터에서
+                       이미 취소·발송된 집에서 "8건" 이라 읽히던 자리다(#2354). #}
+                    {% if cancel_sendable_count != member_count %}
+                    <span class="d-block small text-muted fw-normal">
+                        이 집은 상품주문 {{ member_count }}건인데 <b>취소를 보낼 수 있는 {{ cancel_sendable_count }}건만</b> 나갑니다 —
+                        이미 취소됐거나 클레임이 걸린 건은 판매자센터를 따릅니다.
+                    </span>
+                    {% endif %}
+                </p>
+                {% endif %}
+                {# ② 되돌릴 수 없음 #}
+                <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                    네이버로 나가는 호출이라 <b>되돌릴 수 없습니다</b>. 구매자에게 결제
+                    <b>환불</b>이 시작되고, 취소된 주문은 다시 살릴 수 없습니다.
+                </div>
+                {# ③ 사유 — 네이버가 아는 코드만 보낸다(서버가 다시 검사한다). #}
+                <label class="form-label small fw-semibold mb-1" for="wb-cancel-reason">취소 사유</label>
+                <select class="form-select form-select-sm mb-2" id="wb-cancel-reason">
+                    {% for code, label in cancel_reasons.items() %}
+                    <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <label class="form-label small fw-semibold mb-1" for="wb-cancel-detail">
+                    상세 사유 <span class="text-muted fw-normal">(선택, 500자)</span>
+                </label>
+                <textarea class="form-control form-control-sm mb-2" id="wb-cancel-detail"
+                          rows="2" maxlength="500"
+                          placeholder="예: 고객과 통화 확인 — 새 주문으로 다시 결제하셨습니다"></textarea>
+                {# 공식 #2823: cancelDetailedReason 은 구매자에게 모든 내용이 그대로 전달된다
+                   (네이버페이 결제내역·네이버톡톡). 화면이 이 말을 안 하면 담당자는 사내
+                   메모처럼 쓴다. 예시 문구도 바꿨다 — 옛 예시("재고 없음")는 고객에게 나갈
+                   문장으로 오도적이고, 사유 코드까지 SOLD_OUT 으로 끌고 간다. #}
+                <p class="small text-danger mb-2" data-foms-no-autodismiss>
+                    여기 쓴 내용은 <b>고객에게 그대로 보입니다</b> — 네이버페이 결제내역과
+                    네이버톡톡에 그대로 뜹니다. 정중하게 써 주세요. (줄바꿈은 안 됩니다)
+                </p>
+                {# ④ 사후 경로 #}
+                <p class="small text-muted mb-0">
+                    보낸 뒤에는 이 주문이 <b>취소 완료</b>로 바뀝니다. <b>FOMS 주문은 그대로입니다</b> —
+                    주문을 없애려면 주문 화면에서 따로 취소하세요. 실패하면 화면 위 실패 목록에
+                    사유가 남습니다.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                {# 서버 계획이 `ok` 가 아니면(빈 선택·범위 규격·불가 행) 닫힌 채 그린다 — JS 가
+                   미리보기마다 `disabled = !plan.ok` 로 다시 맞춘다. #}
+                <button type="button" class="btn btn-danger" id="wb-cancel-confirm"
+                        data-link-id="{{ target_id }}"
+                        {% if partial_claim_enabled and cancel_plan and not cancel_plan.ok %}disabled{% endif %}>취소 보내기</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

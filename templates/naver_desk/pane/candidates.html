@@ -1,0 +1,155 @@
+{# 붙일 만한 주문의 표.
+#}            <table class="wb-cmp wb-cmp--cand">
+                <thead>
+                    {# R-1(2026-08-25): 판정 근거 2열. 담당자는 이 둘을 확인하려고 네이버를
+                       따로 열고 있었다 — 취소됐으면 재결제, 살아 있으면 추가결제다. #}
+                    <tr><th>주문</th><th>고객 · 주소</th><th>접수일</th>
+                        <th>네이버 옛 결제</th><th class="wb-cmp__num">금액 견주기</th>
+                        <th class="text-end">붙이기</th></tr>
+                </thead>
+                <tbody>
+                    {% for cand in selected.candidates %}
+                    <tr>
+                        <td class="wb-cmp__k">
+                            <a href="{{ url_for('order_edit.edit_order', order_id=cand.order_id, open='erp-order') }}"
+                               target="_blank" rel="noopener">#{{ cand.order_id }}</a>
+                            {# 휴지통 주문도 목록에 낸다(2026-09-07) — 취소돼 접힌 옛 주문이
+                               통째로 사라지면 담당자가 "이 고객의 기존 주문은 이게 전부"로
+                               읽는다(이광헌 사고: 진짜 짝 #5163 이 휴지통이라 안 보였다).
+                               숨기지 않는 대신 **무엇인지 말한다**. #}
+                            {% if cand.trashed %}
+                            <span class="wb-cand__claim wb-cand__claim--dead">휴지통</span>
+                            {% if cand.trashed_at %}
+                            <div class="wb-relation__reason">{{ cand.trashed_at }} 삭제</div>
+                            {% endif %}
+                            {% endif %}
+                            <div class="wb-relation__reason">{{ cand.reason }}</div>
+                        </td>
+                        <td>
+                            {{ cand.customer_name }}
+                            {% if cand.manager_name %}
+                            <span class="wb-owner wb-owner--inline" title="이 주문의 FOMS 담당자"><span class="wb-owner__k">담당</span>{{ cand.manager_name }}</span>
+                            {% endif %}
+                            <div class="wb-relation__reason">{{ cand.address[:24] }}</div>
+                        </td>
+                        <td>
+                            {{ cand.received_date }}
+                            {% if cand.naver_link_count %}
+                            <div class="wb-relation__reason">네이버 수집 {{ cand.naver_link_count }}건</div>
+                            {% endif %}
+                        </td>
+                        {# ② 옛 결제가 취소됐는가 — 재결제/추가결제를 가르는 결정 신호.
+
+                           **이 칸은 두 층이다**(2026-09-07 운영 사고로 갈랐다).
+                             · 위층 = 칩·건수 : **후보 주문이 붙들고 있는 집**의 사실.
+                             · 아래층 = 신호   : **지금 집 × 후보 집** 쌍의 판정.
+                           예전에는 둘을 한 낱말로 뭉개서 후보 집만 보고 신호를 적었다.
+                           전부 취소된 집(이광헌 · 집 2026090658033751)을 놓고 고르는데
+                           화면은 `살아 있음 · 추가결제 신호` 라고 적었다 — 지금 집이
+                           옛 결제이므로 실제 관계는 **재결제**였다. 칩은 후보 축 그대로
+                           두고, 신호만 쌍 판정(`recommended_relation`)으로 가른다. #}
+                        <td>
+                            {% if not cand.naver_link_count %}
+                            <span class="wb-relation__reason">네이버 수집분 없음</span>
+                            {% else %}
+                            {# 위층(칩·건수) — 후보 집의 사실. 분기는 **코드**로 한다(2026-08-28).
+                               예전에는 한국어 라벨을 `==` 로 비교해서, 라벨 한 낱말만 바꿔도
+                               두 분기가 조용히 죽고 취소 건이 전부 `살아 있음` 으로 떨어졌다. #}
+                            {% if cand.naver_claim_code == 'all_done' %}
+                            <span class="wb-cand__claim wb-cand__claim--dead">{{ cand.naver_claim_label }}</span>
+                            <div class="wb-relation__reason">{{ cand.naver_canceled_count }}건 전부</div>
+                            {{ customer_cancel_sentences(cand) }}
+                            {% elif cand.naver_claim_code in ('all_pending', 'all_mixed') %}
+                            <span class="wb-cand__claim wb-cand__claim--pending">{{ cand.naver_claim_label }}</span>
+                            <div class="wb-relation__reason">
+                                {% if cand.naver_claim_code == 'all_mixed' %}
+                                취소 완료 {{ cand.naver_canceled_count }} · 확정 전 {{ cand.naver_pending_count }}
+                                {% else %}
+                                확정 전 {{ cand.naver_pending_count }}건 전부
+                                {% endif %}
+                            </div>
+                            {{ customer_cancel_sentences(cand) }}
+                            {% elif cand.naver_claim_code == 'partial' %}
+                            <span class="wb-cand__claim wb-cand__claim--part">{{ cand.naver_claim_label }}</span>
+                            <div class="wb-relation__reason">취소 {{ cand.naver_canceled_count }}{% if cand.naver_pending_count %} · 확정 전 {{ cand.naver_pending_count }}{% endif %} · 살아있음 {{ cand.naver_alive_count }}</div>
+                            {{ customer_cancel_sentences(cand) }}
+                            {% else %}
+                            <span class="wb-cand__claim wb-cand__claim--alive">살아 있음</span>
+                            <div class="wb-relation__reason">{{ cand.naver_alive_count }}건</div>
+                            {% endif %}
+                            {# 아래층(신호) — 축은 `cand.recommended_relation` **하나뿐**이다
+                               (정본 = order_candidates.recommended_relation 의 쌍 판정).
+                               문구 층과 아래 버튼 층이 **같은 키**를 읽는다 — 이름을 둘
+                               두면 한쪽만 고치는 경로가 열린다(2026-09-07 정리).
+                               후보 쪽 코드(`naver_claim_code`)로 신호를 가르면 위 사고가
+                               그대로 재발한다. 권고가 없으면(일부 취소·확정 전 등) 줄을
+                               아예 내지 않는다 — `사람이 본다`는 뜻이고, 오른쪽 버튼도
+                               같은 판정을 읽어 둘 다 같은 무게로 남는다. #}
+                            {% if cand.recommended_relation == 'REPAY' %}
+                            <div class="wb-relation__reason">{% if cand.current_claim_code == 'all_done' %}지금 집이 옛 결제 —{% else %}후보의 옛 결제가 취소됨 —{% endif %} <b>재결제 신호</b></div>
+                            {% elif cand.recommended_relation == 'ADDON' %}
+                            <div class="wb-relation__reason">둘 다 살아 있음 · <b>추가결제 신호</b></div>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                        {# ③ 금액 관계 — 집 전체끼리 견준다(대표 1건끼리 견주면 항상 작게 나온다). #}
+                        <td class="wb-cmp__num">
+                            {% if cand.naver_amount_total %}
+                            <div>새 {{ '{:,}'.format(cand.new_amount_total) }}</div>
+                            <div class="wb-relation__reason">옛 {{ '{:,}'.format(cand.naver_amount_total) }}</div>
+                            <div class="wb-cand__delta">
+                                {{ '+' if cand.amount_delta > 0 else '' }}{{ '{:,}'.format(cand.amount_delta) }}
+                            </div>
+                            {% elif cand.erp_total is not none or cand.erp_deposit is not none %}
+                            <div>새 {{ '{:,}'.format(cand.new_amount_total) }}</div>
+                            {% endif %}
+                            {# 이 FOMS 주문의 돈(2026-11-08 사용자 요청) — 예약금 + 새 ≈ 총 견적이면 추가결제,
+                               새 ≈ 총 견적이면 재결제. 네이버 옛 결제가 없는 수기 주문도 낸다(재결제를 놓치기
+                               쉬운 바로 그 경우다). 둘 다 없고 옛 결제도 없으면 예전처럼 '–' 하나. #}
+                            {% if cand.erp_total is not none or cand.erp_deposit is not none %}
+                            <div class="wb-cand__erp">
+                                <div>총 견적 {{ '{:,}'.format(cand.erp_total) if cand.erp_total is not none else '–' }}</div>
+                                <div>예약금 {{ '{:,}'.format(cand.erp_deposit) if cand.erp_deposit is not none else '–' }}</div>
+                                {% if cand.erp_deposit_changed %}<div class="wb-cand__erp-who">{{ cand.erp_deposit_changed.by }} {{ cand.erp_deposit_changed.at }} 고침</div>{% endif %}
+                            </div>
+                            {% elif cand.naver_amount_total %}
+                            <div class="wb-cand__erp"><div>견적 없음</div></div>
+                            {% else %}
+                            <span class="wb-relation__reason">–</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {# 버튼은 후보 수만큼 나온다 — id 를 달면 문서에 중복이 생긴다
+                               (절대 규칙 1). JS 는 .wb-attach 로 문다(계약 §3.2 의 #wb-attach 자리).
+                               R-3(2026-08-25)부터 이 버튼은 **바로 붙이지 않는다** — 아래
+                               정리 계획 카드를 연다. 붙이기와 ERP 처리를 한 번에 커밋해야
+                               반쪽 상태(실데이터에 4건 남아 있던 그 모양)가 안 생긴다.
+                               취소·반품 집의 추가결제는 서버가 막는다(재결제는 허용) —
+                               화면은 사유를 그대로 받아 보여준다. #}
+                            {# 2026-09-04: 버튼 순서·강조를 **왼쪽 신호 문구와 같은 판정**으로 묶는다.
+                               예전에는 표가 `재결제 신호` 라고 적어 놓고 버튼은 추가결제가
+                               먼저·강조색이라, 눈이 가는 쪽이 권고와 반대였다. 관계를 잘못
+                               고르면 예약금 안내가 `바꾸기`/`더하기` 로 갈려 고객 청구액까지
+                               흘러간다. 판정 정본 = order_candidates.recommended_relation.
+                               권장이 없으면(일부 취소·확정 전) 둘 다 같은 무게로 둔다 —
+                               화면이 아무 쪽도 권하지 않는다는 뜻이다. #}
+                            {# 휴지통 주문에는 붙이지 않는다. 서버가 이미 거절하므로
+                               (`promotion.attach_link_to_order`) 버튼만 열어 두면 눌린
+                               버튼이 엉뚱한 말을 받는다 — 화면이 먼저 이유를 말한다. #}
+                            {% if cand.trashed %}
+                            <div class="wb-relation__reason">되살린 뒤에 붙이세요.</div>
+                            {% else %}
+                            {% set rec = cand.recommended_relation %}
+                            {% for rel in (['REPAY', 'ADDON'] if rec == 'REPAY' else ['ADDON', 'REPAY']) %}
+                            <button type="button"
+                                    class="btn btn-sm {{ 'btn-outline-primary' if rel == rec else 'btn-outline-secondary' }} wb-attach"
+                                    data-link-id="{{ selected.link_id }}"
+                                    data-order-id="{{ cand.order_id }}"
+                                    data-relation="{{ rel }}">{{ '재결제로 정리' if rel == 'REPAY' else '추가결제로 정리' }}</button>
+                            {% endfor %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>

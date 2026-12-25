@@ -1,0 +1,134 @@
+{# 취소된 주문을 정리하는 칸.
+#}        {% if ghost_discard.applicable %}
+        <div class="wb-discard">
+            {% if ghost_discard.can_discard and ghost_discard.discard_needs_reason %}
+            <div class="alert alert-warning py-2 mb-0 w-100 small" data-foms-no-autodismiss>
+                <b>이 주문은 {{ ghost_discard.status_label }} 단계입니다.</b>
+                접으면 실측·도면 기록도 함께 화면에서 사라집니다.
+            </div>
+            {% endif %}
+
+            {# 실측 전인가 후인가(2026-09-07). **판정 축이 아니라 사실 한 줄**이다 —
+               버튼 조건은 위아래 어디도 이 값을 읽지 않는다.
+
+               블록이 그려지면 **항상** 낸다. 취소·반품을 접는 자리에서 사람이 가장
+               먼저 묻는 것이 "실측을 이미 나갔나"이고, 줄이 있다 없다 하면 없는 날은
+               "실측 전"으로 읽힌다 — 모르면 모른다고 적는 편이 낫다.
+
+               값·문구는 `ghost_orders.judge_order_discard` 가 준다(유령 목록 띠와
+               같은 `judge_measure_progress`). 여기서 다시 만들지 않는다 — 같은 사실을
+               두 낱말로 말하면 두 화면이 서로를 반박한다.
+
+               `w-100` 은 `.wb-discard` 가 flex 라 붙인다(위 경고 줄과 같은 방식) —
+               없으면 이 줄이 휴지통 버튼 옆에 끼어 앉는다. #}
+            <div class="w-100">
+                <div class="wb-ghost__meas wb-ghost__meas--{{ ghost_discard.measure.code }}">{{ ghost_discard.measure.text }}</div>
+                {% if ghost_discard.measure.basis_text %}
+                <div class="wb-ghost__dim">{{ ghost_discard.measure.basis_text }}</div>
+                {% endif %}
+            </div>
+
+            {# 재결제 짝이 있어도 **잠그지 않는다**(사용자 결정) — 대신 경고를 버튼
+               **위**에 둔다. 아래 두면 누른 뒤에 읽힌다. #}
+            {% if ghost_discard.can_discard and ghost_discard.repay_candidates %}
+            <div class="alert alert-warning py-2 mb-0 w-100 small" data-foms-no-autodismiss>
+                <b>재결제 후보가 있습니다</b> — 같은 고객의 새 결제
+                {% for cand in ghost_discard.repay_candidates[:2] %}
+                <b>{{ cand.external_order_no }}</b>({{ '{:,}'.format(cand.amount) }}원){% if not loop.last %},{% endif %}
+                {%- endfor -%}
+                이 큐에 있습니다.
+            </div>
+            {% endif %}
+
+            {# 사유 칸은 **관리자에게만** 뜬다. 비관리자는 위에서 버튼이 닫히고 이유가
+               붙는다 — 못 쓸 칸을 띄우면 적고 나서 거절당한다. #}
+            {% if ghost_discard.can_discard and ghost_discard.discard_needs_reason %}
+            <div class="wb-fork__reason">
+                <span>왜 삭제하나요?</span>
+                <input type="text" class="form-control form-control-sm"
+                       id="wb-pane-discard-reason" maxlength="200"
+                       placeholder="예: 고객이 전액 환불받고 재주문 계획 없음">
+            </div>
+            {% endif %}
+
+            {# 재결제 예정 표시(2026-09-14) — 띠와 **같은 버튼 id·같은 라우트**다.
+               아래 휴지통 버튼은 손대지 않는다: 서버 `can_discard` 가 이미 False 라 저절로
+               잠기고, 잠긴 이유도 서버가 준 문장이 아래 경고 줄에 그대로 나온다.
+
+               버튼은 **라우트가 받는 주문에만** 연다. `applicable` 은 취소 링크가 1건만
+               있어도 참이라, 부분 취소 주문·이미 휴지통에 있는 주문에서도 버튼이 서고
+               누르면 `목록에 없습니다` 400 이 온다 — 눌러야만 알 수 있는 죽은 버튼이다.
+               서버가 라우트와 같은 술어로 내려 주는 `in_ghost_band` 를 그대로 읽는다.
+               표시가 이미 켜진 주문은 모집단을 벗어나도 푸는 길이 남아야 한다. #}
+            {% if ghost_discard.repay_settled %}
+            {# 손으로 끝낸 재결제(2026-10-01) — 띠에서 빠진 주문이라 되돌리는 길은 여기뿐이다. #}
+            <div class="w-100">
+                <span class="wb-ghost__repay">재결제 받음 처리됨</span>
+                <span class="wb-ghost__dim">{{ ghost_discard.repay_settled.at }}{% if ghost_discard.repay_settled.by_name %} · {{ ghost_discard.repay_settled.by_name }}{% endif %}</span>
+                {% if ghost_discard.repay_settled.note %}<div class="wb-ghost__dim">{{ ghost_discard.repay_settled.note }}</div>{% endif %}
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="wb-ghost-repay-settled"
+                    data-order-id="{{ ghost_discard.order_id }}"
+                    data-customer="{{ ghost_discard.customer_name }}"
+                    data-settled="0">되돌리기</button>
+            {% elif ghost_discard.in_ghost_band or ghost_discard.repay_expected %}
+            {% if ghost_discard.repay_expected %}
+            <div class="w-100">
+                <span class="wb-ghost__repay">재결제 기다림</span>
+                <span class="wb-ghost__dim">{{ ghost_discard.repay_expected.at }}{% if ghost_discard.repay_expected.by_name %} · {{ ghost_discard.repay_expected.by_name }}{% endif %}</span>
+                {% if ghost_discard.repay_expected.note %}<div class="wb-ghost__dim">{{ ghost_discard.repay_expected.note }}</div>{% endif %}
+            </div>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="wb-ghost-repay-expected"
+                    data-order-id="{{ ghost_discard.order_id }}"
+                    data-customer="{{ ghost_discard.customer_name }}"
+                    data-expected="{{ '0' if ghost_discard.repay_expected else '1' }}">{{ '표시 풀기' if ghost_discard.repay_expected else '재결제 예정' }}</button>
+            {% if ghost_discard.repay_expected %}
+            <button type="button" class="btn btn-sm btn-outline-primary" id="wb-ghost-repay-settled"
+                    data-order-id="{{ ghost_discard.order_id }}"
+                    data-customer="{{ ghost_discard.customer_name }}"
+                    data-settled="1">받음 처리</button>
+            {% endif %}
+            {% endif %}
+
+            <button type="button"
+                    class="btn btn-sm {{ 'btn-outline-danger' if ghost_discard.can_discard else 'btn-outline-secondary' }}"
+                    id="wb-pane-ghost-discard"
+                    data-order-id="{{ ghost_discard.order_id }}"
+                    data-customer="{{ ghost_discard.customer_name }}"
+                    {% if ghost_discard.discard_needs_reason %}data-needs-reason="1"{% endif %}
+                    {% if not ghost_discard.can_discard %}disabled title="{{ ghost_discard.discard_block }}"{% endif %}>
+                이 ERP 주문을 휴지통으로
+                {# 이미 휴지통에 들어간 주문에 `지금은 안 됨` 은 이상한 말이다 — 못 하는 게
+                   아니라 **이미 되어 있다**. 꼬리표 낱말만 사실로 바꾼다.
+                   버튼 자체·`disabled` 조건·`title` 은 손대지 않는다(판정 축 불변). #}
+                <span class="wb-discard__tag">{{ '되돌릴 수 있음' if ghost_discard.can_discard else ('휴지통에 있음' if ghost_discard.trashed else '지금은 안 됨') }}</span>
+            </button>
+
+            {% if ghost_discard.can_discard and ghost_discard.repay_candidates %}
+            {# 접지 않고 정리하는 길. 후보 집을 열면 그 자리에 정리 계획 카드가 있다. #}
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ url_for('admin.naver_ingest_triage', tab='work', link_id=ghost_discard.repay_candidates[0].link_id) }}">
+                정리 계획 열기
+            </a>
+            {% endif %}
+
+            {% if not ghost_discard.can_discard %}
+            {# 잠긴 이유를 title 에만 두지 않는다 — 마우스가 없는 기기에서는 영영 못 읽는다. #}
+            <div class="alert alert-warning py-2 mb-0 w-100 small" data-foms-no-autodismiss>
+                {{ ghost_discard.discard_block }}.
+                {# 언제·왜 접었는지는 되돌릴 사람이 가장 먼저 묻는 것이다. 시각을 모르면
+                   줄 자체를 안 낸다 — 사유만 있는 경우까지 억지로 그리면 빈 칸이 남는다.
+                   `trashed` 를 함께 보는 이유: 복원된 주문에 삭제 projection 이 잔존할 수
+                   있어 서비스와 화면 **두 겹**으로 막는다. 판정 축·버튼 조건은 불변. #}
+                {% if ghost_discard.trashed and ghost_discard.trashed_at_text %}<div class="wb-ghost__dim">{{ ghost_discard.trashed_at_text }} 삭제{% if ghost_discard.trashed_note %} · {{ ghost_discard.trashed_note }}{% endif %}</div>{% endif %}
+            </div>
+            {% elif not ghost_discard.discard_needs_reason and not ghost_discard.repay_candidates %}
+            <div class="wb-acts__why small">
+                <b>주문 #{{ ghost_discard.order_id }} · {{ ghost_discard.customer_name }}</b> —
+                네이버 결제 {{ ghost_discard.link_count }}건이
+                <b>전부 {{ ghost_discard.claim_kind }} 확정</b>됐습니다.
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}

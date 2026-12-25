@@ -1,0 +1,13 @@
+/* 네이버 작업대의 스타일을 싣는 차례대로 모은다. */
+@import "./css/head.css";
+@import "./css/queue.css";
+@import "./css/pane.css";
+@import "./css/strips.css";
+@import "./css/relation.css";
+@import "./css/history.css";
+@import "./css/phone_list.css";
+@import "./css/phone_history.css";
+@import "./css/phone_pane.css";
+@import "./css/phone_products.css";
+@import "./css/phone_reading.css";
+@import "./css/desktop.css";

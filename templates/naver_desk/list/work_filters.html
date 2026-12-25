@@ -1,0 +1,76 @@
+{# 처리할 집을 거르고 찾는 칸.
+#}    {# ══ 처리 ════════════════════════════════════════════════════════
+       목록은 하나다. 칩은 **같은 목록을 거를 뿐** 다른 표를 부르지 않는다
+       (v2 는 탭마다 모집단이 달라 45집 vs 43집처럼 숫자가 어긋났다). #}
+
+    {# 정렬 + 목록 안 찾기.
+       정렬은 **서버**가 한다 — 캡(WORK_GROUP_LIMIT)보다 먼저 돌아야 캡이 자를 집이
+       달라진다. 화면에서 줄만 다시 늘어놓으면 이미 잘린 집은 영영 안 나온다.
+       찾기는 **화면**이 한다 — 지금 목록에 있는 줄만 즉시 좁힌다(서버 왕복 0).
+       그래서 "이 목록에서"라고 못 박는다. 확인 완료로 큐에서 빠진 집은 여기서 안 나온다. #}
+    <div class="wb-bar wb-bar--tools">
+        {# 필터 칩과 정렬은 **모양으로** 가른다. 둘 다 알약이면 한 줄에 나란히 놓였을 때
+           어느 것이 "무엇을 보는가"이고 어느 것이 "어떤 순서인가"인지 구분이 안 된다.
+           칩 = 낱개 알약 + 숫자(주 조작), 정렬 = 붙은 세그먼트(둘 중 하나) — 글자를
+           더 쓰지 않고 뜻을 가르는 방법이다. #}
+        <span class="wb-chips" role="group" aria-label="목록 필터">
+        {% for key, label in [('all', '전체'), ('place', '발주확인 할 차례'),
+                              ('rel', '추가결제·재결제'), ('claim', '취소·반품')] %}
+        <a class="wb-chip{{ ' wb-chip--danger' if key == 'claim' else '' }}"
+           data-filter="{{ key }}"
+           aria-pressed="{{ 'true' if active_filter == key else 'false' }}"
+           {# '전체' 는 목록 줄 수라 탭 배지(손댈 수 있는 주문)보다 클 수 있다 — 이유를 붙인다. #}
+           {% if key == 'all' %}title="목록의 모든 주문입니다 — 처리 수에서 뺀 취소·반품 주문도 들어 있습니다."{% endif %}
+           href="{{ url_for('admin.naver_ingest_triage', tab='work', f=key) }}">
+            {{ label }} <b class="wb-chip__n">{{ filter_counts.get(key, 0) }}주문</b>
+        </a>
+        {% endfor %}
+        </span>
+        <span class="wb-bar__sep" aria-hidden="true"></span>
+        <span class="wb-tools__label">정렬</span>
+        <span class="wb-seg" role="group" aria-label="정렬">
+        {# 폰 P2(감사 원장 N-18) — 폰은 짧은 이름(`기한순`)을 써서 360 폭에서도 정렬과 찾기가 한 줄에 선다. #}
+        {% for key, label, short, hint in [
+            ('new', '접수순', '접수순', '최근에 들어온 주문부터'),
+            ('due', '발송기한 임박순', '기한순', '기한이 가까운 주문부터 — 기한을 넘기면 네이버가 자동 취소할 수 있다')] %}
+        <a class="wb-sort" data-sort="{{ key }}"
+           aria-pressed="{{ 'true' if active_sort == key else 'false' }}"
+           title="{{ hint }}"
+           href="{{ url_for('admin.naver_ingest_triage', tab='work', f=active_filter, s=key) }}">{% if short != label %}<span class="wb-dk">{{ label }}</span><span class="wb-ph">{{ short }}</span>{% else %}{{ label }}{% endif %}</a>
+        {% endfor %}
+        </span>
+        <span class="wb-bar__spacer"></span>
+        {# 라벨을 없애고 placeholder 만 두지 않는다 — 값이 들어가면 무엇을 찾는 칸인지
+           사라진다. 라벨은 짧게 남기고, **범위**("이 목록에서")는 placeholder 로 내린다. #}
+        <label class="wb-find">
+            <span class="wb-find__label">찾기</span>
+            <input type="search" id="wb-find" class="wb-find__input" autocomplete="off"
+                   placeholder="이 목록에서 · 고객명 · 주문번호 · 제품"
+                   data-phone-placeholder="이름·주문번호·제품"
+                   aria-label="이 목록에서 찾기">
+        </label>
+        <span class="wb-find__note" id="wb-find-note" role="status" aria-live="polite"></span>
+    </div>
+
+    {#
+      벌크 바 — 고른 게 있을 때만 뜬다(#wb-bulk 는 CSS 로 display:none, JS 가 `.on` 을 붙인다).
+      2026-08-14 일괄 완료처리 AS 증발 사고가 "선택 없이 버튼=전체 대상" 패턴에서 났다 —
+      되돌릴 수 없는 네이버 호출에 그 패턴을 다시 쓰지 않는다.
+      '전부 선택' 은 여기 두지 않는다: 0집일 때 이 바가 숨으면 전부 선택에 손이 닿지 않는다.
+    #}
+    <div class="wb-bulk" id="wb-bulk">
+        {# 폰 P2(감사 원장 N-37·N-16) — 폰은 한 줄(`N주문` · [발주확인 보내기] · ×). 데스크톱 글자는 그대로. #}
+        <span class="wb-bulk__n"><b id="wb-bulk-n">0</b>주문<span class="wb-dk"> 선택됨</span></span>
+        <button type="button" class="btn btn-primary btn-sm" id="wb-bulk-submit"
+                data-bs-toggle="modal" data-bs-target="#wb-modal-bulk">
+            <span class="wb-dk">선택한 주문 </span>발주확인 보내기
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-bulk-clear"
+                aria-label="고른 것 모두 풀기"><span class="wb-dk">선택 해제</span><span class="wb-ph" aria-hidden="true">×</span></button>
+        {# 벌크는 폴링하지 않는다(집 수만큼 조회가 곱해진다) — 진행을 여기서 말로 남기고
+           잠시 뒤 화면을 한 번 다시 받는다. 비어 있으면 자리를 차지하지 않는다. #}
+        <span class="wb-bulk__note" id="wb-bulk-note" role="status" aria-live="polite"></span>
+        <span class="wb-bulk__spacer"></span>
+        {# 벌크 바는 고른 게 있을 때만 뜬다 — 이미 고른 사람에게 용도를 설명하지 않는다. #}
+    </div>
+

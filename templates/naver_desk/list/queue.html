@@ -1,0 +1,156 @@
+{# 처리할 집의 목록.
+#}        <section class="card shadow-sm">
+            <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                <span class="small fw-semibold">처리할 주문</span>
+                {# 스트립은 '손댈 수 있는 집'을 말하고 여기는 **지금 보이는 줄 수**다(칩으로
+                   좁히면 줄어든다). 둘 다 "N집"이면 같은 말로 읽혀서 라벨을 갈랐다. #}
+                {# 폰 P2(감사 원장 N-12) — 찾기로 좁히면 JS(applyFind)가 `보이는 N줄` 을 찾은 수로 바꾼다
+                   (찾기 칸 아래 숫자와 머리 숫자가 따로 놀지 않게). N-17: 폰은 설명 앞말을 뺀다. #}
+                <span class="small text-muted"><span class="wb-dk">한 주문이 한 줄 · </span><span id="wb-visible">보이는 {{ work_groups|length }}줄</span></span>
+                {# 절대 규칙 5: 전부 선택은 **지금 필터로 보이는 행**만 고른다.
+                   폰 P2(감사 원장 N-34) — 이름이 "전부"인데 실제로는 고를 수 있는 줄만 고른다. 폰은 그 수를
+                   이름에 적는다(`N주문 모두 고르기`). 찾기로 좁히면 JS 가 수를 다시 센다. #}
+                {% set pickable_n = work_groups | selectattr('can_pick') | list | length %}
+                <label class="small text-muted mb-0 ms-auto d-flex align-items-center gap-1 wb-pickall{{ ' wb-pickall--none' if not pickable_n else '' }}">
+                    <input type="checkbox" id="wb-pick-all"> <span class="wb-dk">전부 선택</span><span class="wb-ph"><span id="wb-pick-all-n">{{ pickable_n }}</span>주문 모두 고르기</span>
+                </label>
+            </div>
+
+            {# 조용히 자르면 사람이 나머지를 찾아 헤맨다. 잘렸으면 그렇게 말한다. #}
+            {% if work_truncated %}
+            {# 보이는 줄수를 그대로 쓰면 "58집만 보입니다" 인데 위 탭도 58집이라 사람 눈에
+               모순이 된다(2026-08-24 실화면). 상한에 닿았다는 사실만 말한다. #}
+            <div class="wb-note" data-foms-no-autodismiss>
+                목록이 상한에 닿아 <b>일부 주문이 안 보입니다</b> — 먼저 처리하면 나머지가 올라옵니다.
+            </div>
+            {% endif %}
+
+            <div class="wb-queue" id="wb-queue">
+                {{ mark('work_rows') }}
+                {% for group in work_groups %}
+                {#
+                  결정 4 의 3층: ① 진행축 배지 ② 클레임축 배지 ③ 색띠 + 글자 라벨.
+                  색띠만으로 구분하면 색맹 사용자가 못 읽어서 글자를 항상 함께 둔다.
+                #}
+                {# 잠금·선택 판정은 서버가 이미 했다(_attach_row_flags). 화면이 같은 식을
+                   다시 쓰면 한쪽만 고쳐졌을 때 조용히 어긋난다 — H1 이 그렇게 났다.
+                   색띠·글자 라벨 갈래(row_kind)도 같은 이유로 서버(_row_view)가 정한다.
+                   여기서 group.order_id 하나만 보고 'spec' 을 찍던 옛 식은 규격이 이미
+                   들어간 집과 발송처리까지 끝난 집에도 "규격 입력할 차례" 라고 썼다
+                   (2026-09-09 담당자 신고). 서버가 한 벌로 정해야 상세 pane 프래그먼트도
+                   같은 값을 실어 보낼 수 있다. #}
+                {% set row_locked = group.locked %}
+                {% set row_kind = group.row_kind %}
+                {# 벌크는 '아직 발주확인 안 된, 손대도 되는 집' 에만 연다(계약 §2.2 place 술어와 같다). #}
+                {% set can_pick = group.can_pick %}
+                {# 줄 상자(2026-09-30 P1 · 감사 원장 N-07·N-36) — 체크박스를 줄 링크(`a.wb-row`) **밖**
+                   형제로 뺐다. 링크 안에 있으면 대화형 요소가 겹치고(스크린리더 혼란), 폰에서 흐린
+                   체크박스를 누른 손가락이 링크에 닿아 상세가 열렸다. 링크(`a.wb-row`)의 클래스·
+                   data-*·href 는 그대로다 — JS·테스트가 그 줄을 문다. 상자는 배치와 찾기 숨김만 맡는다.
+                   고를 수 없는 줄의 체크박스는 데스크톱에서 예전처럼 흐리게 보이고(왜 못 고르는지
+                   title), 폰에서는 그리지 않는다(CSS). `--pick` 이 폰에서 체크 칸(52px)을 연다. #}
+                <div class="wb-rowbox{{ ' wb-rowbox--pick' if can_pick else '' }}">
+                {# 선택은 집 단위다 — 상품주문마다 체크박스를 두면 같은 집을 여러 번 고른다.
+                   data-count 는 모달 재진술("N집 · 상품주문 M건")의 M 을 JS 가 더하는 값이다.
+                   **집 전체에서 발주확인이 남은 건수**를 쓴다.
+                    · group.count(화면 모집단)는 확인이 끝난 형제가 있으면 워커가 처리할
+                      수보다 **작다** — "1건 보냅니다" 라고 읽고 3건이 나간다(리뷰 H2).
+                    · household_count(집 전체)는 반대로 **크다** — 서버
+                      confirm_place_order 가 이미 확인된 형제를 빼기 때문이다
+                      (계약 §0-2, 2026-08-23 CEO 검수). 술어는 fulfillment.is_place_pending. #}
+                <label class="wb-pickbox{{ '' if can_pick else ' wb-pickbox--off' }}">
+                    <input type="checkbox" class="wb-pick"
+                           data-group-id="{{ group.id }}"
+                           data-name="{{ group.customer_name }}"
+                           data-count="{{ group.household_place_pending or group.household_count or group.count }}"
+                           {% if not can_pick %}disabled
+                           title="{% if group.claim_blocking %}취소·반품 주문은 고를 수 없습니다{% elif group.canceled %}취소한 주문은 고를 수 없습니다{% else %}이미 발주확인이 끝났습니다{% endif %}"
+                           {% else %}title="여러 주문을 한 번에 발주확인"{% endif %}
+                           aria-label="{{ group.customer_name }} 선택">
+                </label>
+                {# 찾기 대상 텍스트를 행이 직접 들고 있는다. JS 가 여러 자식 요소를 훑어
+                   조립하면 마크업이 바뀔 때마다 조용히 안 걸린다. 주문번호는 행 어디에도
+                   글자로 없어서(배지는 '주문 #N' = FOMS 주문) 여기서만 검색 대상이 된다. #}
+                <a class="wb-row wb-row--pick wb-row--{{ row_kind }}{{ ' wb-row--locked' if row_locked else '' }}"
+                   data-find="{{ (group.customer_name ~ ' ' ~ (group.external_order_no or '') ~ ' ' ~ (group.product or '') ~ ' ' ~ ('주문 ' ~ group.order_id if group.order_id else ''))|lower }}"
+                   data-group-id="{{ group.id }}" data-link-id="{{ group.id }}"
+                   {# JS 가 pane 값으로 줄을 갈아 끼울 때 **옛 클래스를 지우는 기억**이다.
+                      이게 없으면 갈래 이름 목록을 JS 가 따로 들고 있어야 한다(두 벌). #}
+                   data-row-kind="{{ row_kind }}"
+                   {# 대표 링크 id 로 비교하면 안 된다 — group.id 는 **목록 모집단** 안의 최대금액
+                      링크이고 selected_group.id 는 _group_of_link 가 **집 전체**에서 뽑은 것이라
+                      본품이 이미 발주확인 완료거나 확인 완료면 두 값이 갈린다. 그러면 열린 집이
+                      하이라이트되지 않고, JS init() 이 aria-current 를 못 찾아 뒤로가기가 부분
+                      갱신 대신 전체 리로드로 떨어진다(리뷰 M3). 집이 같은지는 링크 포함으로 본다. #}
+                   {% if selected_group and (selected_group.id in group.link_ids
+                                             or group.id in selected_group.link_ids) %}aria-current="true"{% endif %}
+                   {# 폰 P2(감사 원장 N-11) — 정렬(`s`)을 주소에 남긴다. 빠지면 기한순에서 연 주문을 새로
+                      고침할 때 순서가 접수순으로 돌아가 N / M·이전/다음이 바뀌었다. 기본(접수순)은 싣지 않는다. #}
+                   href="{{ url_for('admin.naver_ingest_triage', tab='work', f=active_filter, s=(active_sort if active_sort and active_sort != 'new' else None), link_id=group.id) }}">
+                    <span class="wb-row__bar"></span>
+                    {# 체크박스가 서던 칸(데스크톱 15px) — 체크박스는 링크 밖 형제(위 label)가 이 칸 위에 선다. #}
+                    <span class="wb-row__pickslot" aria-hidden="true"></span>
+                    <span class="wb-row__body">
+                        <span class="wb-row__line1">
+                            <span class="wb-row__name">{{ group.customer_name }}</span>
+                            {# 접수시각은 여기 산다 — 배지 줄에 두면 폭을 먹어 배지 하나가
+                               아래로 밀리고 그 행만 한 줄 더 높아진다(2026-08-23 사용자 지적). #}
+                            <span class="wb-row__when">{{ group.created_at }}</span>
+                        </span>
+                        {# 제품명은 한 줄로 자른다(행 높이를 고르게) — 대신 잘린 뒤에도
+                           전체를 확인할 수 있게 title 로 원문을 남긴다. #}
+                        <span class="wb-row__line2"
+                              title="{{ group.product }}{% if group.extra_count %} 외 {{ group.extra_count }}건{% endif %}">
+                            {{ group.product }}{% if group.extra_count %} 외 {{ group.extra_count }}건{% endif %}
+                        </span>
+                        <span class="wb-row__line3">
+                            {# 배지 띠의 순서·글자·색은 서버가 한 벌로 정한다
+                               (:func:`naver_ingest._row_badges`). 여기 조건문을 남기면
+                               같은 규칙이 두 벌이 되고, 줄을 눌러 pane 값으로 다시 그릴 때
+                               라벨만 새 값이고 배지는 옛 값으로 남는다 — 한 줄에서
+                               "발송까지 끝남" 과 "발주확인 할 차례" 가 함께 보였다
+                               (2026-09-09 CEO 리뷰 M2). #}
+                            {% for badge in group.row_badges %}
+                            <span class="badge {{ badge.cls }}">{{ badge.text }}</span>
+                            {% endfor %}
+                            {# 낱말은 서버 _row_view 가 한 벌로 정한다. #}
+                            <span class="wb-can wb-can--{{ row_kind }}">{{ group.row_can }}</span>
+                        </span>
+                    </span>
+                </a>
+                </div>
+                {% else %}
+                {# `전체` 칩이 숫자를 달고 바로 위에 있다 — 사용법은 말하지 않는다.
+                   빈 처리 목록(2026-09-29 폰 1단계 목업)은 "할 일이 없다" 를 먼저 말하고, 사람이
+                   다음에 볼 곳(이력)으로 가는 길을 준다. 이력을 못 여는 사람에게는 길을 안 그린다.
+                   `마지막 수집` 시각은 처리 탭에 실린 값이 없어 여기서는 말하지 않는다(조회 추가 금지). #}
+                {% if active_filter == 'all' %}
+                <div class="wb-empty wb-empty--done">
+                    <p class="wb-empty__title">지금 처리할 주문이 없어요</p>
+                    <p class="wb-empty__sub">새 주문이 들어오면 여기에 바로 보여요.</p>
+                    {% if can_view_history %}
+                    <a class="wb-empty__go" href="{{ url_for('admin.naver_ingest_triage', tab='all') }}">이력 보기</a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="wb-empty">이 필터에 해당하는 주문이 없습니다.</div>
+                {% endif %}
+                {% endfor %}
+                {{ mark('work_rows') }}
+            </div>
+            {# 폰 P2(감사 원장 N-03) — 머리줄의 ↻ 아이콘은 "화면 새로고침"으로 읽혔는데 실제로는 N주문을 네이버에서
+               2~3분 다시 읽고 알림까지 보내는 조작이었다. 폰은 아이콘을 숨기고 목록 끝에 **무엇을 하는지 적힌**
+               글자 버튼을 둔다. 누르면 머리줄의 원래 버튼(#wb-refresh-all)을 누른다 — 확인창·진행 표시·권한은
+               그 버튼 한 벌이다. 원래 버튼이 없으면(비ADMIN·0주문·도는 중) 이 줄도 없다. 데스크톱은 CSS 가 숨긴다. #}
+            {% if refresh_all and refresh_all.count and not (refresh_running and refresh_running.running) %}
+            <div class="wb-reread">
+                <button type="button" class="wb-reread__btn" id="wb-refresh-all-phone"
+                        aria-describedby="wb-reread-note">네이버에서 목록 전체 다시 읽기 · {{ refresh_all.count }}주문</button>
+                <p class="wb-reread__note" id="wb-reread-note">{{ refresh_all.eta }} 걸려요 · 네이버에는 아무것도 보내지 않아요 · 처음 보는 취소·반품은 알림이 가요</p>
+            </div>
+            {% endif %}
+            {# 폰(감사 원장 N-06) — 300줄 목록을 한 화면 반 넘게 내리면 `맨 위로`. 데스크톱은 CSS 가 숨긴다. #}
+            <button type="button" class="wb-totop" id="wb-totop" aria-label="목록 맨 위로" hidden>
+                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+            </button>
+        </section>
