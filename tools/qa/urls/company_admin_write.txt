@@ -1,4 +1,4 @@
-# 사용자 관리에서 저장하는 주소. tools/qa/fixtures/company_admin.py 자료와 함께 쓰고, 위에서 아래로 차례대로 돌린다.
+# 회사 관리에서 저장하는 주소. tools/qa/fixtures/company_admin.py 자료와 함께 쓰고, 위에서 아래로 차례대로 돌린다.
 # 폼은 한 이름에 값을 하나만 적을 수 있다. 여러 값을 보내는 체크칸은 behave 와 시험이 본다.
 # 거절한 저장은 입력 화면을 다시 보이므로(200) 답이 늘 다르다. 남은 자료와 기록이 같은지를 본다.
 
@@ -103,7 +103,32 @@ POST /admin/users/delete/1 form {} => 302
 POST /admin/users/delete/99999 form {} => 302
 POST /admin/users/delete/11 form {} => 302
 
-# 모두 끝난 뒤의 목록
+# 미등록 초안 버리기: 파일이 붙은 초안 · 이미 버린 초안 · 안내를 못 보낸 초안 · 이미 등록한 초안 · 없는 초안
+@cs_manager POST /admin/sent-unregistered-drafts/1/discard form {} => 302
+@sales POST /admin/sent-unregistered-drafts/1/discard form {} => 302
+@partner POST /admin/sent-unregistered-drafts/1/discard form {} => 403
+POST /admin/sent-unregistered-drafts/1/discard form {} => 302
+POST /admin/sent-unregistered-drafts/1/discard form {} => 302
+POST /admin/sent-unregistered-drafts/4/discard form {} => 302
+POST /admin/sent-unregistered-drafts/5/discard form {} => 302
+POST /admin/sent-unregistered-drafts/99999/discard form {} => 302
+
+# 팀 기본 메뉴: 저장 · 낡은 판 번호 · 모두 끔 · 모르는 팀 · 모르는 줄
+@cs_manager POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 302
+@sales POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 302
+@partner POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 403
+POST /admin/team-menus/save form {"team": "NOWHERE", "base_version": "0", "menu": "dashboard"} => 302
+POST /admin/team-menus/save form {"team": "DRAWING", "base_version": "0"} => 400
+POST /admin/team-menus/save form {"team": "DRAWING", "base_version": "0", "menu": "dashboard"} => 302
+POST /admin/team-menus/save form {"team": "DRAWING", "base_version": "0", "menu": "as"} => 409
+POST /admin/team-menus/save {"team": "SHIPMENT", "base_version": 1, "menus": ["dashboard", "as", "nowhere"]}
+POST /admin/team-menus/save {"team": "SHIPMENT", "base_version": 1, "menus": ["dashboard"]} => 409
+POST /admin/team-menus/save {"team": "SHIPMENT", "base_version": 2, "menus": []} => 400
+POST /admin/team-menus/save {"team": "NOWHERE", "base_version": 2, "menus": ["dashboard"]} => 400
+
+# 모두 끝난 뒤의 화면
+/admin/sent-unregistered-drafts
+/admin/team-menus
 /admin/users
 
 # 관리자가 본인의 팀을 바꿈: 이미 열려 있던 로그인이 끊긴다. 맨 끝에 둔다

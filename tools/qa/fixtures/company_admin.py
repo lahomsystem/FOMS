@@ -1,7 +1,7 @@
-"""회사 관리 화면(`/admin/users`) 비교용 준비물. 사용자 한 갈래마다 한 명씩 있고, 이름이 곧 그 갈래다(모두 지어낸 이름).
+"""회사 관리 화면 비교용 준비물. 사용자 한 갈래마다 한 명씩 있고, 이름이 곧 그 갈래다(모두 지어낸 이름).
 
 번호: 관리자 1 · `people.LOGINS` 2~12 · 아래 `EXTRA` 13~21 (적힌 차례대로). 관리자는 한 명뿐이라 '마지막 관리자' 갈래를 볼 수 있다.
-비밀번호 재설정 요청은 1~3 이다.
+비밀번호 재설정 요청은 1~3 이고, 초안은 `DRAFTS` 에 적힌 차례대로 1 부터다.
 실행: python -m tools.qa.fixtures.company_admin --db <파일> --egress-log <파일> [--port N]
 """
 from __future__ import annotations
@@ -31,6 +31,18 @@ EXTRA: dict[str, dict[str, Any]] = {
     "qa_leaving": {"name": "시험나갈사람", "team": None, "role": "MANAGER"},
 }
 
+#: 첫 초안에 붙여 둔 임시 파일의 자리. 초안을 버리면 이 파일을 지우도록 예약된다. 5 는 영업의 사용자 번호다.
+FILE = "order-drafts/5/sent/a.jpg"
+#: 초안의 열쇠 → 적은 것 · 실측방에 보낸 때(없으면 보내지 못함) · 만든 사람(`LOGINS` 의 열쇠).
+DRAFTS: dict[str, tuple[dict[str, Any], str | None, str]] = {
+    "sent": ({"customer_name": "시험초안하나", "phone": "010-0000-0001", "address": "서울 어딘가 2",
+              "items": [{"product_name": "붙박이장", "attachments": [{"tmp_key": FILE, "filename": "a.jpg"}]}]}, "2026-12-08T03:04:05+00:00", "sales"),
+    "sent-later": ({"customer_name": "시험초안둘", "phone": "010-0000-0002"}, "2026-12-09T23:30:00+00:00", "cs_manager"),
+    "sent-empty": ({}, "2026-12-07T01:00:00+00:00", "sales"),
+    "failed": ({"customer_name": "시험못보냄"}, None, "sales"),
+    "registered": ({"customer_name": "시험등록함"}, "2026-12-06T01:00:00+00:00", "sales"),
+}
+
 
 def seed(ctx: Any) -> None:
     """사용자 · 재설정 요청 · 걸린 자료를 넣는다."""
@@ -42,6 +54,7 @@ def seed(ctx: Any) -> None:
     for username in ("qa_assigned", "qa_waiting_kept"):
         _assign(ctx.db_session, _add_order(ctx.db_session), extra[username].id, ctx.user.id)
     _hold_marks(ctx.db_session, order_id, extra["qa_second_factory"], ctx.users["production"])
+    _add_drafts(ctx.db_session, ctx.users, order_id)
     ctx.db_session.commit()
 
 
@@ -99,6 +112,20 @@ def _hold_marks(db: Any, order_id: int, first: Any, second: Any) -> None:
     for number in range(2):
         db.add(models.ProductionPartMark(order_id=order_id, drawing_key=f"sheet-{number}", part="edge", holders=crew,
                                          **mark_crew.summarize(crew)))
+
+
+def _add_drafts(db: Any, users: dict[str, Any], order_id: int) -> None:
+    """새 주문 마법사의 초안. `registered` 만 이미 주문이 되었다."""
+    import models
+
+    for number, (key, (typed, sent_at, author)) in enumerate(DRAFTS.items()):
+        send = {"pushed": bool(sent_at), "sent_at": sent_at, "message_id": f"m{number}", "group_id": "900001"}
+        saved_at = START + timedelta(hours=number)
+        db.add(models.OrderDraft(
+            user_id=users[author].id, order_id=order_id if key == "registered" else None, draft_key=key, step=4,
+            payload={"schema_version": 1, "step": 4, "data": typed}, send_history={"channeltalk_push_measure_room": send},
+            created_at=saved_at, updated_at=saved_at, expires_at=datetime(2027, 1, 1)))
+        db.flush()
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# 사용자 관리 화면. 저장하는 단추는 누르지 않는다. 저장과 확인 창은 tools/qa/behave/company_admin.py 가 본다.
+# 회사 관리 화면. 관리자 홈은 company_admin_home.txt 가 연다. 저장하는 단추는 누르지 않는다. 저장과 확인 창은 tools/qa/behave/company_admin.py 가 본다.
 
 # 목록과 거르기
 /admin/users
@@ -32,3 +32,9 @@
 @partner /admin/users
 /admin/users/edit/11
 /admin/users/edit/99999
+
+# 발송 후 미등록 초안 · 팀 기본 메뉴
+/admin/sent-unregistered-drafts
+/admin/team-menus
+/admin/team-menus >> [data-team-menu-item]:not(:disabled)
+@cs_manager /admin/team-menus

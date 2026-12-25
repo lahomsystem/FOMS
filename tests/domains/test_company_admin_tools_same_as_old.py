@@ -108,9 +108,12 @@ def test_discard_deletes_the_draft_and_leaves_a_log(ask, name):
 
 
 def test_discard_queues_the_attached_files_for_removal(ask):
-    draft = people.add_draft(people.add_person("writer"), "files", data={
-        "customer_name": "가짜고객", "attachments": [{"key": "drafts/files/a.jpg", "storage_key": "drafts/files/a.jpg"}]})
-    ask("POST", f"{DRAFTS}/{draft}/discard")
+    writer = people.add_person("writer")
+    mine, others = f"order-drafts/{writer}/files/a.jpg", "orders/1/kept.jpg"
+    draft = people.add_draft(writer, "files", data={
+        "customer_name": "가짜고객", "items": [{"attachments": [{"tmp_key": mine}, {"tmp_key": others}]}]})
+    both = ask("POST", f"{DRAFTS}/{draft}/discard")
+    assert [row["payload"]["object_key"] for row in both.new.rows["domain_side_effect_outbox"]] == [mine]
 
 
 def test_registered_or_missing_draft_is_not_discarded(ask):

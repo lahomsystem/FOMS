@@ -1,4 +1,4 @@
-# 사용자 관리에서 읽기만 하는 주소. tools/qa/fixtures/company_admin.py 자료와 함께 쓴다.
+# 회사 관리에서 읽기만 하는 주소. tools/qa/fixtures/company_admin.py 자료와 함께 쓴다.
 # 화면(HTML)은 새 코드가 다른 템플릿을 쓰므로 늘 다르게 나온다. 화면은 company_admin_screens.txt 가 같은 주소를 열어 견준다.
 
 # 목록: 모두, 옛 비밀번호 방식만, 모르는 거르기
@@ -37,3 +37,20 @@
 @viewer /admin/users => 302
 @partner /admin/users => 302
 @partner /admin/users/edit/5 => 302
+
+# 관리자 홈 · 발송 후 미등록 초안 · 팀 기본 메뉴
+/admin
+/admin/sent-unregistered-drafts
+/admin/team-menus
+/admin/team-menus?saved=CS&shown=1&hidden=1
+/admin/sent-unregistered-drafts/1/discard => 405
+/admin/team-menus/save => 405
+@cs_manager /admin => 302
+@cs_manager /admin/sent-unregistered-drafts => 302
+@cs_manager /admin/team-menus => 302
+@sales /admin => 302
+@sales /admin/sent-unregistered-drafts => 302
+@sales /admin/team-menus => 302
+@partner /admin => 302
+@partner /admin/sent-unregistered-drafts => 302
+@partner /admin/team-menus => 302

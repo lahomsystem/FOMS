@@ -1,4 +1,4 @@
-"""사용자 관리 화면에서 하는 일들. 회사 관리의 옛 코드를 지울 때 함께 지운다.
+"""회사 관리 화면에서 하는 일들. 회사 관리의 옛 코드를 지울 때 함께 지운다.
 
     python -X utf8 tools/qa/same_actions.py company_admin --data company_admin …      부르는 법은 same_actions.py 맨 위
 """
@@ -15,6 +15,8 @@ MENU = "[data-menu-item]:not(:disabled)"
 SAVE = 'form:has(#name) button[type="submit"]'
 APPROVE = 'form[action*="/approve/"]'
 REJECT = 'form[action*="/reject/"] button'
+DRAFTS = "/admin/sent-unregistered-drafts"
+TEAM_MENUS = "/admin/team-menus"
 DELETE = 'form[action*="/delete/"] button'
 
 
@@ -151,8 +153,39 @@ def reset_requests(tab: Tab) -> None:
     _send(tab, handle, 1)
 
 
+def drafts(tab: Tab) -> None:
+    """버리기를 취소했다가 둘을 버린다."""
+    tab.go(DRAFTS)
+    discard = 'form[action$="/discard"] button'
+    _refuse_dialogs(tab, discard)
+    tab.reload()
+    for _ in range(2):
+        _send(tab, discard)
+
+
+def team_menus(tab: Tab) -> None:
+    """고르고 처음 값으로 되돌린 뒤 저장한다. 모두 끄면 거절되고, 다른 창이 먼저 저장했으면 덮지 않는다."""
+    tab.go(TEAM_MENUS)
+    box = "#team-CS "
+    item = box + "[data-team-menu-item]:not(:disabled)"
+    tab.click_each(item, 20)
+    tab.click(box + "[data-team-menu-first]")
+    tab.click(item, 0)
+    _send(tab, box + '[type="submit"]')
+    tab.click(item, 0)
+    for _ in range(tab.page.locator(item + ":checked").count()):
+        tab.click(item + ":checked", 0, ms=120)
+    _send(tab, box + '[type="submit"]', name="모두 끄고 저장")
+    tab.click(item, 1)
+    tab.page.evaluate("document.querySelectorAll('#team-CS [name=base_version]').forEach(box => { box.value = '0'; })")
+    _send(tab, box + '[type="submit"]', name="낡은 화면에서 저장")
+
+
 RUNS = [
     *(Run("admin", size, act) for size in ("pc", "phone") for act in (
-        filters, menu_choice, notifications, add_person, edit_person, refused_edit, approve, reject, delete, reset_requests)),
+        filters, menu_choice, notifications, add_person, edit_person, refused_edit, approve, reject, delete, reset_requests,
+        drafts, team_menus)),
     Run("cs_manager", "pc", filters),
+    # 저장하고 거절당하는 일을 계정마다 본다. 관리자가 아니면 화면이 열리지 않는다.
+    *(Run(who, "pc", act) for who in ("cs_manager", "sales", "partner") for act in (drafts, team_menus)),
 ]

@@ -10,14 +10,15 @@ PAGE = "/admin/users"
 MENU = "[data-menu-item]:not(:disabled)"
 NOTIFICATIONS = "[data-notif-toggle]"
 #: 저장하는 장면 묶음. 한 묶음 안에서는 앞 장면이 저장한 것이 남는다.
-SAVES = {"save": ("add_person", "edit_person", "refused_edit"), "list": ("approve", "reject", "delete", "reset_requests")}
+SAVES = {"save": ("add_person", "edit_person", "refused_edit"), "list": ("approve", "reject", "delete", "reset_requests"),
+         "tools": ("drafts", "team_menus")}
 EDIT = click('.erp-userlist-cards a[href*="/admin/users/edit/"]')
 
 
 def stage_addresses(get: Get) -> list[str]:
-    """목록 둘과 추가 화면, 그리고 앞에 나오는 사람 열둘의 수정 화면."""
+    """홈 · 초안 · 팀 메뉴와 목록 둘 · 추가 화면, 그리고 앞에 나오는 사람 열둘의 수정 화면."""
     people = re.findall(r'href="(/admin/users/edit/\d+)"', get(PAGE)[1])
-    return [PAGE, f"{PAGE}?policy=legacy", f"{PAGE}/add", *list(dict.fromkeys(people))[:12]]
+    return ["/admin", "/admin/sent-unregistered-drafts", "/admin/team-menus", PAGE, f"{PAGE}?policy=legacy", f"{PAGE}/add", *list(dict.fromkeys(people))[:12]]
 
 
 def stage_steps(get: Get, size: str) -> list[Step]:
@@ -38,10 +39,13 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", "company_admin_read.txt", NEW_YEAR, phone=True),
         ApiRun("write", "company_admin_write.txt"),
         ApiRun("write-pg", "company_admin_write.txt", pg=True)),
-    screens=(ScreenRun("main", "company_admin_screens.txt", ("pc", "tablet", "phone")),),
+    screens=(ScreenRun("main", "company_admin_screens.txt", ("pc", "tablet", "phone")),
+             # 새 관리자 홈에는 '메뉴 관리' 탭이 없다.
+             ScreenRun("home", "company_admin_home.txt", ("pc", "tablet", "phone"), without=("#adminTabs", "#adminTabContent"))),
     # 저장하는 장면은 자료를 바꾸므로 크기마다 새 자료로 시작한다.
     behave=(
         BehaveRun("look", "company_admin", ("menu_choice", "notifications", "filters")),
+        BehaveRun("others", "company_admin", ("cs_manager-*", "sales-*", "partner-*")),
         *(BehaveRun(f"{name}-{size}", "company_admin", tuple(f"admin-{size}-{act}" for act in acts))
           for size in ("pc", "phone") for name, acts in SAVES.items())),
     shots=(
