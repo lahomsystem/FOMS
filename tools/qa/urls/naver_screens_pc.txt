@@ -1,0 +1,28 @@
+# 네이버 수집 이력과 수집 관리에서 누르는 장면(PC · 태블릿). tools/qa/fixtures/naver_ingest.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver <새 코드 폴더> screens --only 'screens-desk-*'
+# 옛 목록 주소(/admin/naver-ingest)는 이력 탭으로 넘어간다. 수집을 시키는 단추는 확인 창까지만 열고 그만둔다.
+
+# 화면 열기: 계정마다 · 조건마다
+/admin/naver-ingest
+@cs_manager /admin/naver-ingest
+@accounting /admin/naver-ingest
+@freelancer /admin/naver-ingest/triage?tab=all
+/admin/naver-ingest/triage?tab=all&page=2
+/admin/naver-ingest/triage?tab=all&q=시험
+/admin/naver-ingest/triage?tab=all&q=없는글
+
+# 거르기: 줄마다 하나씩
+/admin/naver-ingest >> .wb-chip >> .wb-chip:nth-of-type(2) >> .wb-chip:nth-of-type(3)
+/admin/naver-ingest >> .wb-chip[href*="place="] >> .wb-chip[href*="dispatch="]
+
+# 자세히 보기 창
+/admin/naver-ingest >> .wb-hist-detail >> .modal.show [data-bs-dismiss=modal]
+@freelancer /admin/naver-ingest/triage?tab=all >> .wb-hist-detail >> .modal.show [data-bs-dismiss=modal]
+
+# 이력에서 작업대로
+/admin/naver-ingest >> .wb-hist-open
+
+# 수집 관리: 인증 기한 칸 펴기 · 확인 창 열고 그만두기
+/admin/naver-ingest >> #wb-expiry-edit >> #wb-expiry-edit
+/admin/naver-ingest >> #wb-run-now >> #wb-ask-cancel
+/admin/naver-ingest >> #wb-backfill-run >> #wb-ask-cancel

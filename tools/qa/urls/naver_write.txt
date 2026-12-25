@@ -1,0 +1,39 @@
+# 수집을 다루는 저장 주소. tools/qa/fixtures/naver_ingest.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다. 네이버로 가는 일은 대기열이 받아 적기만 한다.
+
+# 지금 수집
+/admin/naver-ingest/run-state
+POST /admin/naver-ingest/run {}
+@cs_manager POST /admin/naver-ingest/run {}
+@sales POST /admin/naver-ingest/run {} => 302
+@outside POST /admin/naver-ingest/run {} => 302
+@freelancer POST /admin/naver-ingest/run {} => 403
+/admin/naver-ingest/run-state
+
+# 지난 주문 가져오기
+POST /admin/naver-ingest/backfill {"from": "2026-12-01", "to": "2026-12-03"}
+POST /admin/naver-ingest/backfill {} => 400
+POST /admin/naver-ingest/backfill {"from": "어제", "to": "오늘"} => 400
+POST /admin/naver-ingest/backfill {"from": "2026-12-05", "to": "2026-12-01"} => 400
+POST /admin/naver-ingest/backfill {"from": "2020-01-01", "to": "2026-12-01"} => 400
+@sales POST /admin/naver-ingest/backfill {"from": "2026-12-01", "to": "2026-12-03"} => 302
+@cs_manager POST /admin/naver-ingest/backfill {"from": "2026-12-01", "to": "2026-12-03"} => 302
+/admin/naver-ingest/backfill-state
+
+# 반품 거부 문장
+POST /admin/naver-ingest/reject-templates {"templates": [{"label": "제작", "text": "이미 만들어서 돌려받을 수 없습니다."}], "version": 0}
+POST /admin/naver-ingest/reject-templates {"templates": [{"label": "제작", "text": "늦게 누른 저장"}], "version": 0} => 409
+POST /admin/naver-ingest/reject-templates {"templates": [{"label": "제작", "text": "만드는 중입니다."}, {"label": "시공", "text": "이미 달았습니다."}], "version": 1}
+POST /admin/naver-ingest/reject-templates {"templates": []} => 400
+POST /admin/naver-ingest/reject-templates {} => 400
+@cs_manager POST /admin/naver-ingest/reject-templates {"templates": [{"label": "가", "text": "나"}]} => 302
+@sales POST /admin/naver-ingest/reject-templates {"templates": [{"label": "가", "text": "나"}]} => 302
+/admin/naver-ingest/triage/pane?link_id=14
+
+# 네이버 앱을 쓸 수 있는 날
+POST /admin/naver-ingest/app-expiry {"expires_on": "2027-03-01"}
+POST /admin/naver-ingest/app-expiry form {"expires_on": "2027-04-01"}
+POST /admin/naver-ingest/app-expiry {"expires_on": "언젠가"} => 400
+POST /admin/naver-ingest/app-expiry {} => 400
+@sales POST /admin/naver-ingest/app-expiry {"expires_on": "2027-03-01"} => 302
+/admin/naver-ingest/triage

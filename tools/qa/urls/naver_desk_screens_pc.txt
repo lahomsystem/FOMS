@@ -1,0 +1,45 @@
+# 네이버 작업대에서 누르는 장면(PC · 태블릿). tools/qa/fixtures/naver_ingest.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver_desk <새 코드 폴더> screens --only 'screens-desk-*'
+# 저장하거나 네이버로 보내는 단추는 누르지 않는다. 글을 넣어 찾기 · 뒤로 가기 · 확인 창 취소는 behave/naver_desk.py 에 있다.
+
+# 화면 열기: 계정마다
+/admin/naver-ingest/triage
+@cs_manager /admin/naver-ingest/triage
+@accounting /admin/naver-ingest/triage
+@sales /admin/naver-ingest/triage
+@outside /admin/naver-ingest/triage
+
+# 탭 · 거르기 · 정렬
+/admin/naver-ingest/triage >> .wb-tab[data-tab=all] >> .wb-tab[data-tab=work]
+/admin/naver-ingest/triage >> .wb-chip[data-filter=place] >> .wb-chip[data-filter=rel] >> .wb-chip[data-filter=claim] >> .wb-chip[data-filter=all]
+/admin/naver-ingest/triage >> .wb-sort[data-sort=due] >> .wb-sort[data-sort=new]
+
+# 글자 크기는 브라우저에 남으므로 처음 크기로 되돌려 놓는다
+/admin/naver-ingest/triage >> #wb-fs-up >> #wb-fs-up >> #wb-fs-down >> #wb-fs-down
+
+# 접힌 묶음 펴기
+/admin/naver-ingest/triage >> summary.wb-ghost__head >> summary.wb-ghost__head
+/admin/naver-ingest/triage >> .wb-partial > summary
+/admin/naver-ingest/triage >> .wb-origins > summary
+/admin/naver-ingest/triage >> #wb-bulkdispatch > summary
+
+# 옆 창: 집마다
+/admin/naver-ingest/triage >> .wb-row[data-link-id="2"] >> .wb-row[data-link-id="4"]
+/admin/naver-ingest/triage?tab=work&link_id=6
+/admin/naver-ingest/triage?tab=work&link_id=7
+/admin/naver-ingest/triage?tab=work&link_id=9
+/admin/naver-ingest/triage?tab=work&link_id=10
+/admin/naver-ingest/triage?tab=work&link_id=13
+/admin/naver-ingest/triage?tab=work&link_id=14
+/admin/naver-ingest/triage?tab=work&link_id=19
+/admin/naver-ingest/triage?tab=work&link_id=84
+/admin/naver-ingest/triage?tab=work&link_id=85
+/admin/naver-ingest/triage?tab=work&link_id=88
+/admin/naver-ingest/triage?tab=work&link_id=90
+/admin/naver-ingest/triage?tab=work&link_id=95
+/admin/naver-ingest/triage?tab=work&link_id=97
+@cs_manager /admin/naver-ingest/triage?tab=work&link_id=14
+
+# 한꺼번에 고르기
+/admin/naver-ingest/triage >> .wb-pick[data-group-id="1"] >> .wb-pick[data-group-id="1"]
+/admin/naver-ingest/triage >> #wb-pick-all >> #wb-bulk-clear

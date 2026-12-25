@@ -1,0 +1,19 @@
+# 네이버 수집 이력과 수집 관리에서 누르는 장면(휴대폰). tools/qa/fixtures/naver_ingest.py 자료와 함께 phone 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver <새 코드 폴더> screens --only 'screens-phone-*'
+# 시트 안의 단추는 시각을 옮겨 가며 누르는 behave/naver.py 에서 본다. 여기서는 열고 닫기만 한다.
+
+# 화면 열기: 계정마다 · 조건마다
+/admin/naver-ingest
+@cs_manager /admin/naver-ingest
+@freelancer /admin/naver-ingest/triage?tab=all
+/admin/naver-ingest/triage?tab=all&page=2
+/admin/naver-ingest/triage?tab=all&q=시험
+
+# 거르기 시트 · 수집 관리 시트 열고 닫기
+/admin/naver-ingest >> #wb-hsheet-open >> #wb-hsheet-close
+/admin/naver-ingest >> #wb-asheet-open >> #wb-asheet-close
+/admin/naver-ingest >> #wb-asheet-open >> #wb-asheet-dismiss
+
+# 원본 보기 창: 휴대폰은 줄 어디를 눌러도 열린다
+/admin/naver-ingest >> .wb-hist tbody tr[data-find] >> .modal.show [data-bs-dismiss=modal]
+@freelancer /admin/naver-ingest/triage?tab=all >> .wb-hist tbody tr[data-find] >> .modal.show [data-bs-dismiss=modal]

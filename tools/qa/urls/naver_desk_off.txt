@@ -1,0 +1,13 @@
+# 일부만 취소 · 한꺼번에 발송 · 반품 거부 · 승인 스위치를 모두 끈 작업대. 단추가 빠진 화면을 견준다.
+# 스위치는 profiles/naver_desk.py 의 env 로 끈다. 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+/admin/naver-ingest/triage
+@sales /admin/naver-ingest/triage
+/admin/naver-ingest/triage?tab=work&f=claim
+/admin/naver-ingest/triage/pane?link_id=13
+/admin/naver-ingest/triage/pane?link_id=14
+/admin/naver-ingest/triage/pane?link_id=86
+/admin/naver-ingest/triage/pane?link_id=88
+/admin/naver-ingest/triage/pane?link_id=93
+/admin/naver-ingest/triage/detail?link_id=88
+/admin/naver-ingest/86/claim-plan?action=cancel => 404
+/admin/naver-ingest/86/claim-plan?action=cancel&po=2026122000008200 => 404
