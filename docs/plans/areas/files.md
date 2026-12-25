@@ -533,16 +533,16 @@
 | erp-order-shared.js focusout | static/js/orders/erp-order-shared.js:5710 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js visibilitychange | static/js/orders/erp-order-shared.js:6701 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js foms:main-content-swapped | static/js/orders/erp-order-shared.js:6797 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js click | static/js/orders/erp-share.js:654 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 |  |
-| share-contract.js load | static/js/orders/share-contract.js:120 |  | frontend/share/contract-capture.ts |  |
-| share-contract.js error | static/js/orders/share-contract.js:121, static/js/orders/share-contract.js:394 |  | frontend/share/contract-capture.ts, frontend/share/contract-page.ts 등 3곳 |  |
-| share-contract.js click | static/js/orders/share-contract.js:404 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 |  |
-| share-contract.js resize | static/js/orders/share-contract.js:436 |  | frontend/share/contract-page.ts |  |
-| share-contract.js DOMContentLoaded | static/js/orders/share-contract.js:440 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts |  |
-| share-view.js error | static/js/orders/share-view.js:31 |  | frontend/share/contract-capture.ts, frontend/share/contract-page.ts 등 3곳 |  |
-| share-view.js click | static/js/orders/share-view.js:52, static/js/orders/share-view.js:116, static/js/orders/share-view.js:149 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 |  |
-| share-view.js pageshow | static/js/orders/share-view.js:68 |  | frontend/share/drawing-page.ts |  |
-| share-view.js DOMContentLoaded | static/js/orders/share-view.js:163 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts |  |
+| erp-share.js click | static/js/orders/erp-share.js:654 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 | 화면 share_screens |
+| share-contract.js load | static/js/orders/share-contract.js:120 |  | frontend/share/contract-capture.ts | 시험 contract-page.test |
+| share-contract.js error | static/js/orders/share-contract.js:121, static/js/orders/share-contract.js:394 |  | frontend/share/contract-capture.ts, frontend/share/contract-page.ts 등 3곳 | 화면 share_screens |
+| share-contract.js click | static/js/orders/share-contract.js:404 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 | 화면 share_screens |
+| share-contract.js resize | static/js/orders/share-contract.js:436 |  | frontend/share/contract-page.ts | 화면 share_screens |
+| share-contract.js DOMContentLoaded | static/js/orders/share-contract.js:440 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts | 시험 contract-page.test |
+| share-view.js error | static/js/orders/share-view.js:31 |  | frontend/share/contract-capture.ts, frontend/share/contract-page.ts 등 3곳 | 화면 share_screens |
+| share-view.js click | static/js/orders/share-view.js:52, static/js/orders/share-view.js:116, static/js/orders/share-view.js:149 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 | 화면 share_screens |
+| share-view.js pageshow | static/js/orders/share-view.js:68 |  | frontend/share/drawing-page.ts | 화면 share_screens |
+| share-view.js DOMContentLoaded | static/js/orders/share-view.js:163 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts | 시험 drawing-page.test |
 | upload-progress.js progress | static/js/runtime/upload-progress.js:18 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js load | static/js/runtime/upload-progress.js:25 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js error | static/js/runtime/upload-progress.js:42 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -567,20 +567,20 @@
 | erp-order-shared.js button,a,input,select,textarea | static/js/orders/erp-order-shared.js:5703 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js [data-erp-measure-day-close] | static/js/orders/erp-order-shared.js:6061 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js .card[data-order-id] | static/js/orders/erp-order-shared.js:6271 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js .erp-share-open-btn:not([data-tmf-share-open]) | static/js/orders/erp-share.js:657 |  | frontend/share/send-modal.ts |  |
-| erp-share.js .erp-share-sms-self-btn | static/js/orders/erp-share.js:662 |  | frontend/share/send-modal.ts |  |
-| erp-share.js #erp-share-create-btn | static/js/orders/erp-share.js:668 |  | frontend/share/send-modal.ts (erp-share-create-btn) |  |
-| erp-share.js #erp-share-copy-btn | static/js/orders/erp-share.js:673 |  | frontend/share/send-modal.ts (erp-share-copy-btn) |  |
-| erp-share.js #erp-share-kakao-btn | static/js/orders/erp-share.js:678 |  | frontend/share/send-modal.ts (erp-share-kakao-btn) |  |
-| erp-share.js #erp-share-sms-btn | static/js/orders/erp-share.js:683 |  | frontend/share/send-modal.ts (erp-share-sms-btn) |  |
-| erp-share.js #erp-share-alimtalk-btn | static/js/orders/erp-share.js:688 |  | frontend/share/send-modal.ts (erp-share-alimtalk-btn) |  |
-| erp-share.js .erp-share-alimtalk-quick-btn | static/js/orders/erp-share.js:693 |  | frontend/share/send-modal.ts |  |
-| erp-share.js [data-share-history] | static/js/orders/erp-share.js:699 |  | frontend/share/send-modal.ts |  |
-| erp-share.js [data-share-history-open] | static/js/orders/erp-share.js:705 |  | frontend/share/send-modal.ts |  |
-| erp-share.js [data-share-revoke] | static/js/orders/erp-share.js:713 |  | frontend/share/send-modal.ts |  |
-| share-contract.js [data-share-copy] | static/js/orders/share-contract.js:405 |  | frontend/share/contract-page.ts |  |
-| share-contract.js [data-share-contract-save] | static/js/orders/share-contract.js:411 |  | frontend/share/contract-page.ts |  |
-| share-contract.js [data-share-print] | static/js/orders/share-contract.js:417 |  | frontend/share/contract-page.ts |  |
+| erp-share.js .erp-share-open-btn:not([data-tmf-share-open]) | static/js/orders/erp-share.js:657 |  | frontend/share/send-modal.ts | 시험 send-modal.test |
+| erp-share.js .erp-share-sms-self-btn | static/js/orders/erp-share.js:662 |  | frontend/share/send-modal.ts | 누르기 share_all |
+| erp-share.js #erp-share-create-btn | static/js/orders/erp-share.js:668 |  | frontend/share/send-modal.ts (erp-share-create-btn) | 누르기 share_all |
+| erp-share.js #erp-share-copy-btn | static/js/orders/erp-share.js:673 |  | frontend/share/send-modal.ts (erp-share-copy-btn) | 누르기 share_all |
+| erp-share.js #erp-share-kakao-btn | static/js/orders/erp-share.js:678 |  | frontend/share/send-modal.ts (erp-share-kakao-btn) | 누르기 share_all |
+| erp-share.js #erp-share-sms-btn | static/js/orders/erp-share.js:683 |  | frontend/share/send-modal.ts (erp-share-sms-btn) | 누르기 share_all |
+| erp-share.js #erp-share-alimtalk-btn | static/js/orders/erp-share.js:688 |  | frontend/share/send-modal.ts (erp-share-alimtalk-btn) | 누르기 share_all |
+| erp-share.js .erp-share-alimtalk-quick-btn | static/js/orders/erp-share.js:693 |  | frontend/share/send-modal.ts | 누르기 share_all |
+| erp-share.js [data-share-history] | static/js/orders/erp-share.js:699 |  | frontend/share/send-modal.ts | 시험 send-modal.test |
+| erp-share.js [data-share-history-open] | static/js/orders/erp-share.js:705 |  | frontend/share/send-modal.ts | 시험 send-modal.test |
+| erp-share.js [data-share-revoke] | static/js/orders/erp-share.js:713 |  | frontend/share/send-modal.ts | 시험 send-modal.test |
+| share-contract.js [data-share-copy] | static/js/orders/share-contract.js:405 |  | frontend/share/contract-page.ts | 누르기 share_all, 화면 share_screens |
+| share-contract.js [data-share-contract-save] | static/js/orders/share-contract.js:411 |  | frontend/share/contract-page.ts | 누르기 share_all, 화면 share_screens |
+| share-contract.js [data-share-print] | static/js/orders/share-contract.js:417 |  | frontend/share/contract-page.ts | 누르기 share_all, 화면 share_screens |
 
 ## 화면 요소 (235)
 
@@ -638,18 +638,18 @@
 | erp-order-shared.js <div> data-erp-workers-lock 품목마다 다르게 정한 주문이에요. 출고표에서 고쳐 주세요 | static/js/orders/erp-order-shared.js:581 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js <input> class= | static/js/orders/erp-order-shared.js:1411, static/js/orders/erp-order-shared.js:1715, static/js/orders/erp-order-shared.js:2039, static/js/orders/erp-order-shared.js:2063, static/js/orders/erp-order-shared.js:2122, static/js/orders/erp-order-shared.js:2146, static/js/orders/erp-order-shared.js:2273, static/js/orders/erp-order-shared.js:3671, static/js/orders/erp-order-shared.js:3725, static/js/orders/erp-order-shared.js:3741, static/js/orders/erp-order-shared.js:3846, static/js/orders/erp-order-shared.js:4368, static/js/orders/erp-order-shared.js:6438 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js <button> class=list-group-item list-group-item-action | static/js/orders/erp-order-shared.js:3776 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js <button> data-share-revoke= + item.share_id + 회수 | static/js/orders/erp-share.js:134 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
-| erp-share.js <button> data-share-history= + item.share_id + 고객이 본 내용 | static/js/orders/erp-share.js:139 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
-| erp-share.js <button> data-share-history-open= + row.snapshot_id + 그때 화면 보기 | static/js/orders/erp-share.js:169 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
+| erp-share.js <button> data-share-revoke= + item.share_id + 회수 | static/js/orders/erp-share.js:134 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts | 시험 send-modal.test |
+| erp-share.js <button> data-share-history= + item.share_id + 고객이 본 내용 | static/js/orders/erp-share.js:139 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts | 시험 send-modal.test |
+| erp-share.js <button> data-share-history-open= + row.snapshot_id + 그때 화면 보기 | static/js/orders/erp-share.js:169 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts | 시험 send-modal.test |
 | erp-share.js <form> class= 조상이 없어 같은 name 이 문서 전체 * 한 묶음이 되고, 파싱 중 | static/js/orders/erp-share.js:621 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
 | share-contract.js <a> class= ` 의 href 로 지원하지 않아(WebKit 216918) 클릭해도 아 | static/js/orders/share-contract.js:158 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
 | share-contract.js <a> class= 로 저장이 실제로 되는 환경인가. */ function downloadS | static/js/orders/share-contract.js:194 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
-| share-contract.js <a> class= | static/js/orders/share-contract.js:196 |  | frontend/share/contract-save.ts (createElement) |  |
-| share-contract.js <a> class= 만드는 중… | static/js/orders/share-contract.js:224 |  | frontend/share/contract-save.ts (createElement) |  |
-| share-contract.js <textarea> class= | static/js/orders/share-contract.js:303 |  | frontend/share/contract-page.ts (createElement) |  |
+| share-contract.js <a> class= | static/js/orders/share-contract.js:196 |  | frontend/share/contract-save.ts (createElement) | 시험 contract-page.test |
+| share-contract.js <a> class= 만드는 중… | static/js/orders/share-contract.js:224 |  | frontend/share/contract-save.ts (createElement) | 시험 contract-page.test |
+| share-contract.js <textarea> class= | static/js/orders/share-contract.js:303 |  | frontend/share/contract-page.ts (createElement) | 시험 contract-page.test |
 | share-view.js <a> class= 저장도 시도한다. */ (function () { 'use strict' | static/js/orders/share-view.js:13 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
 | share-view.js <button> class= 의 **형제**라 지금 배선에서는 lightbox 로 이벤트가 // 새지 | static/js/orders/share-view.js:144 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
-| share-view.js <a> data-share-sheet-label | static/js/orders/share-view.js:104 |  | frontend/share/drawing-page.ts |  |
+| share-view.js <a> data-share-sheet-label | static/js/orders/share-view.js:104 |  | frontend/share/drawing-page.ts | 화면 share_screens |
 | save-image.js <a> class= | static/js/runtime/save-image.js:30 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <a> href={{ url_for('order_pages.add_order') }} | templates/admin/storage_dashboard.html:33 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <form> action={{ url_for('storage_dashboard.storage_dashboard') }} | templates/admin/storage_dashboard.html:43 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
@@ -661,15 +661,15 @@
 | storage_dashboard.html <select> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:97, templates/admin/storage_dashboard.html:185, templates/admin/storage_dashboard.html:260 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <input> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:105, templates/admin/storage_dashboard.html:177, templates/admin/storage_dashboard.html:193, templates/admin/storage_dashboard.html:268 | type=date | 뺌: 주문 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id, return_to='storage_dashboard') }} 수정 | templates/admin/storage_dashboard.html:110, templates/admin/storage_dashboard.html:198, templates/admin/storage_dashboard.html:273 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp_share_modal.html <button> data-bs-dismiss=modal 닫기 | templates/orders/partials/erp_share_modal.html:12, templates/orders/partials/erp_share_modal.html:67 | type=button | templates/share/send_modal.html |  |
-| erp_share_modal.html <input> id=erp-share-kind-drawing | templates/orders/partials/erp_share_modal.html:19 | type=radio | templates/share/send_modal.html |  |
-| erp_share_modal.html <input> id=erp-share-kind-estimate | templates/orders/partials/erp_share_modal.html:24 | type=radio | templates/share/send_modal.html |  |
-| erp_share_modal.html <button> id=erp-share-create-btn | templates/orders/partials/erp_share_modal.html:29 | type=button | templates/share/send_modal.html |  |
-| erp_share_modal.html <input> id=erp-share-url | templates/orders/partials/erp_share_modal.html:34 | type=text | templates/share/send_modal.html |  |
-| erp_share_modal.html <button> id=erp-share-copy-btn 공유 주소를 클립보드에 복사합니다 | templates/orders/partials/erp_share_modal.html:38 | type=button | templates/share/send_modal.html |  |
-| erp_share_modal.html <button> id=erp-share-kakao-btn 카카오톡으로 열람 링크를 공유합니다 | templates/orders/partials/erp_share_modal.html:42 | type=button | templates/share/send_modal.html |  |
-| erp_share_modal.html <button> id=erp-share-sms-btn 고객 휴대폰으로 열람 링크를 문자(LMS)로 보냅니다 | templates/orders/partials/erp_share_modal.html:46 | type=button | templates/share/send_modal.html |  |
-| erp_share_modal.html <button> id=erp-share-alimtalk-btn 고객 휴대폰으로 알림톡을 보냅니다 (실패 시 자동으로 문자 대체발송) | templates/orders/partials/erp_share_modal.html:51 | type=button | templates/share/send_modal.html |  |
+| erp_share_modal.html <button> data-bs-dismiss=modal 닫기 | templates/orders/partials/erp_share_modal.html:12, templates/orders/partials/erp_share_modal.html:67 | type=button | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <input> id=erp-share-kind-drawing | templates/orders/partials/erp_share_modal.html:19 | type=radio | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <input> id=erp-share-kind-estimate | templates/orders/partials/erp_share_modal.html:24 | type=radio | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <button> id=erp-share-create-btn | templates/orders/partials/erp_share_modal.html:29 | type=button | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <input> id=erp-share-url | templates/orders/partials/erp_share_modal.html:34 | type=text | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <button> id=erp-share-copy-btn 공유 주소를 클립보드에 복사합니다 | templates/orders/partials/erp_share_modal.html:38 | type=button | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <button> id=erp-share-kakao-btn 카카오톡으로 열람 링크를 공유합니다 | templates/orders/partials/erp_share_modal.html:42 | type=button | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <button> id=erp-share-sms-btn 고객 휴대폰으로 열람 링크를 문자(LMS)로 보냅니다 | templates/orders/partials/erp_share_modal.html:46 | type=button | templates/share/send_modal.html | 누르기 share_all |
+| erp_share_modal.html <button> id=erp-share-alimtalk-btn 고객 휴대폰으로 알림톡을 보냅니다 (실패 시 자동으로 문자 대체발송) | templates/orders/partials/erp_share_modal.html:51 | type=button | templates/share/send_modal.html | 누르기 share_all |
 | erp_mobile_bottom_nav.html <a> data-foms-nav-id={{ item.id }} | templates/partials/shared/erp_mobile_bottom_nav.html:3 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_bottom_nav.html <a> href={{ url_for('wdcalculator.wdcalculator') }} aria-label=가구 견적 계산기 가구 견적 계산기 | templates/partials/shared/erp_mobile_bottom_nav.html:14 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_bottom_nav.html <button> data-bs-toggle=offcanvas 더보기 메뉴 | templates/partials/shared/erp_mobile_bottom_nav.html:21 | type=button | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -859,8 +859,8 @@
 | erp-order-shared.js data-erp-free-input-text-bound | static/js/orders/erp-order-shared.js:4367 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js data-erp-ready | static/js/orders/erp-order-shared.js:6311 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js data-erp-order-mounted | static/js/orders/erp-order-shared.js:6359 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| share-contract.js data-share-copy-busy | static/js/orders/share-contract.js:353 |  | frontend/share/contract-page.ts |  |
-| share-view.js data-share-sheet-label | static/js/orders/share-view.js:114 |  | frontend/share/drawing-page.ts |  |
+| share-contract.js data-share-copy-busy | static/js/orders/share-contract.js:353 |  | frontend/share/contract-page.ts | 시험 contract-page.test |
+| share-view.js data-share-sheet-label | static/js/orders/share-view.js:114 |  | frontend/share/drawing-page.ts | 화면 share_screens |
 
 ## JS 부르는 주소 (35)
 
@@ -896,7 +896,7 @@
 | erp-share.js /api/share/send-sms/ | static/js/orders/erp-share.js:404 |  | frontend/share/send-message.ts (send-) | 답 share_write |
 | erp-share.js /api/share/send-alimtalk/ | static/js/orders/erp-share.js:540, static/js/orders/erp-share.js:576 |  | frontend/share/send-message.ts (send-) | 답 share_write |
 | erp-share.js /api/share/revoke/ | static/js/orders/erp-share.js:601 |  | frontend/share/send-list.ts | 답 share_write |
-| erp-share.js /page | static/js/orders/erp-share.js:710 |  | frontend/share/send-modal.ts |  |
+| erp-share.js /page | static/js/orders/erp-share.js:710 |  | frontend/share/send-modal.ts | 시험 send-modal.test |
 | save-image.js /api/files/image-handoff?name= | static/js/runtime/save-image.js:41 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js /api/upload/session/batch | static/js/runtime/upload-progress.js:399 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js /api/orders/ | static/js/runtime/upload-progress.js:464, static/js/runtime/upload-progress.js:472, static/js/runtime/upload-progress.js:515, static/js/runtime/upload-progress.js:574 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -908,7 +908,7 @@
 |---|---|---|---|---|
 | erp-order-shared.js foms:erp-structured-loaded | static/js/orders/erp-order-shared.js:2413 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js foms:change-reason-required | static/js/orders/erp-order-shared.js:3535 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js foms:share-trace-update | static/js/orders/erp-share.js:510 |  | frontend/share/send-message.ts (share-trace-update) |  |
+| erp-share.js foms:share-trace-update | static/js/orders/erp-share.js:510 |  | frontend/share/send-message.ts (share-trace-update) | 시험 send-message.test |
 
 ## JS 기억해 두는 값 (1)
 
@@ -920,7 +920,7 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| erp_share_modal.html data-share-logo-url | templates/orders/partials/erp_share_modal.html | {{ url_for('static', filename='images/lahom-logo.png', _external=True) }} | templates/share/send_modal.html |  |
+| erp_share_modal.html data-share-logo-url | templates/orders/partials/erp_share_modal.html | {{ url_for('static', filename='images/lahom-logo.png', _external=True) }} | templates/share/send_modal.html | 누르기 share_all |
 | erp_mobile_queue_card_v2.html data-foms-erp-attachment-view-url | templates/partials/shared/erp_mobile_queue_card_v2.html | {{ url }} | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_queue_card_v2.html data-foms-erp-attachment-download-url | templates/partials/shared/erp_mobile_queue_card_v2.html | {{ url }} | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_shell_header.html data-foms-shell-back-href | templates/partials/shared/erp_mobile_shell_header.html | {{ mobile_shell_back_href }} | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
