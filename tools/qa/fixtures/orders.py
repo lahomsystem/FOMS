@@ -10,12 +10,17 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
+import os
 import uuid
 from collections import defaultdict
 from typing import Any
 from unittest import mock
+from urllib.parse import parse_qsl, urlencode
 
 import time_machine
+from sqlalchemy import inspect
+from sqlalchemy.orm import Session
+from sqlalchemy.util import IdentitySet
 
 from tools.qa.fixtures import people
 from tools.qa.fixtures.completion import FIRST, SECOND, Desk
@@ -38,6 +43,8 @@ ENV = {
     "CHANNEL_GROUP_MEASUREMENT": "900001", "CHANNEL_GROUP_MEASURE_ROOM": "900002", "CHANNEL_GROUP_GENERAL": "900003",
     "CHANNEL_GROUP_CONSTRUCTION": "900004", "CHANNEL_GROUP_DRAWING": "900005", "CHANNEL_GROUP_AS": "900006",
     "CHANNEL_GROUP_URGENT_MEASURE": "900007", "CHANNEL_GROUP_DRAWING_ROOM": "900008",
+    # 프록시가 이 컴퓨터 안에 있으면 바깥 막기를 지나간다. 곧바로 나가게 해서 막히게 한다.
+    "NO_PROXY": "*", "no_proxy": "*",
 }
 
 NOW = dt.datetime.fromisoformat("2026-12-16T09:00:00+09:00")
@@ -56,12 +63,16 @@ def money(deposit_paid: bool = False, balance_paid: bool = False) -> dict[str, A
             "deposit_confirmed": deposit_paid, "balance_confirmed": balance_paid}
 
 
-def items(first_done: bool = False) -> list[dict[str, Any]]:
-    """시공일이 다른 품목 둘. `first_done` 이면 첫 품목은 시공을 마쳤다."""
-    first: dict[str, Any] = {"uid": FIRST, "product_name": "붙박이장", "price": 700_000, "construction_date": "2026-12-15"}
-    if first_done:
-        first["construction_done"] = {"at": "2026-12-15T15:00:00", "by_user_id": 1, "by_name": "관리자", "source": "manual"}
-    return [first, {"uid": SECOND, "product_name": "신발장", "price": 300_000, "construction_date": "2026-12-18"}]
+def items() -> list[dict[str, Any]]:
+    """시공일이 다른 품목 둘."""
+    return [{"uid": FIRST, "product_name": "붙박이장", "price": 700_000, "construction_date": "2026-12-15"},
+            {"uid": SECOND, "product_name": "신발장", "price": 300_000, "construction_date": "2026-12-18"}]
+
+
+def half_done() -> dict[str, Any]:
+    """품목 둘 가운데 첫 품목만 시공을 마친 주문. 시공 끝 표시는 품목이 아니라 주문에 품목 번호로 적힌다."""
+    mark = {"date": "2026-12-15", "at": "2026-12-15T15:00:00", "by_user_id": 1, "by_name": "관리자", "source": "visit", "attempt_id": None}
+    return {"items": items(), "item_construction_done": {FIRST: mark}}
 
 
 def quest(status: str, stage: str = "RECEIVED") -> dict[str, Any]:
@@ -115,7 +126,7 @@ NAMED: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "self_measured": ("MEASURE", {"is_self_measurement": True}, {}),
     "old_order": ("RECEIVED", {"is_erp_order": False, "erp_stage_code": None, "product": "붙박이장", "notes": "옛 방식 주문"}, {}),
     "split": ("CONSTRUCTION", {}, {"items": items()}),
-    "split_half": ("CONSTRUCTION", {}, {"items": items(first_done=True)}),
+    "split_half": ("CONSTRUCTION", {}, half_done()),
     "cabinet": ("PRODUCTION", {"is_cabinet": True, "cabinet_status": "RECEIVED", "shipping_fee": 30_000}, {}),
     "near": ("CONSTRUCTION", {"lat": 37.5001, "lng": 127.0001, "geocode_status": "success"}, {}),
     "copy_me": ("RECEIVED", {}, {"items": items(), "payment": money()}),
@@ -136,6 +147,9 @@ NAMED: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "home_cs": ("CS", home(HOME_PHONE), {}),
     "home_completed": ("COMPLETED", home(HOME_PHONE, HOME), {}),
     "home_other_city": ("RECEIVED", home("010-0000-8765", OTHER_HOME), {}),
+    "confirmed": ("PRODUCTION", {}, {"items": items(), "payment": money(), "drawing_status": "CONFIRMED"}),
+    "half_again": ("CONSTRUCTION", {}, half_done()),
+    "half_made": ("PRODUCTION", {}, half_done()),
 }
 
 
@@ -279,12 +293,44 @@ class Seeds:
         for user_id, key, data in drafts:
             self.db.add(models.OrderDraft(user_id=user_id, draft_key=f"qa-{key}", step=2, payload={"data": data},
                                           expires_at=NOW.replace(tzinfo=None) + dt.timedelta(days=30)))
+        # 방금 보낸 초안. 시계가 요청마다 1분씩 가므로 보낸 시각을 한 시간 뒤로 두어야 '조금 전에 보냄'에 걸린다.
+        just = {"sent_at": (NOW_UTC + dt.timedelta(hours=6)).isoformat()}
+        self.db.add(models.OrderDraft(user_id=1, draft_key="qa-just", step=2, payload={"data": full},
+                                      send_history={"alimtalk_measurement": just, "channeltalk_push_measure_room": just},
+                                      expires_at=NOW.replace(tzinfo=None) + dt.timedelta(days=30)))
         self.db.commit()
+
+
+def pretend_sends() -> None:
+    """`FOMS_FIXTURE_SENDS=ok` 이면 알림톡과 채널톡을 보낸 척한다. 없으면 바깥 막기에 걸려 못 보낸 것이 된다."""
+    from foms.services import channel_client, kakao_alimtalk
+
+    if os.environ.get("FOMS_FIXTURE_SENDS") == "ok":
+        kakao_alimtalk._solapi_send = lambda **_: "fixture-alimtalk"
+        channel_client._call_native_function = lambda *_, **__: {"result": {"message": {"id": "fixture"}}}
 
 
 def change_set(number: int) -> str:
     """바뀐 기록 묶음의 이름."""
     return f"00000000-0000-4000-9000-{number:012}"
+
+
+def take_headers(environ: dict[str, Any]) -> None:
+    """주소에 `?header.If-Match=1` 처럼 적은 것을 요청 머리글로 옮긴다. 주소 목록에는 머리글을 적을 자리가 없다."""
+    pairs = parse_qsl(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+    if not any(name.startswith("header.") for name, _ in pairs):
+        return
+    for name, value in pairs:
+        if name.startswith("header."):
+            environ["HTTP_" + name.removeprefix("header.").upper().replace("-", "_")] = value
+    environ["QUERY_STRING"] = urlencode([pair for pair in pairs if not pair[0].startswith("header.")])
+
+
+def changed_in_order() -> None:
+    """한 번에 고친 주문 여럿을 늘 번호 차례로 돌려준다. 그냥 두면 차례가 메모리 자리에 따라 바뀌어 딸린 줄의 번호가 돌릴 때마다 다르다."""
+    changed = Session.dirty.fget
+    Session.dirty = property(lambda self: IdentitySet(sorted(
+        changed(self), key=lambda row: (type(row).__name__, inspect(row).identity or ()))))
 
 
 def steady(app: Any) -> Any:
@@ -295,6 +341,7 @@ def steady(app: Any) -> Any:
     presses: dict[str, Any] = defaultdict(itertools.count)
 
     def wsgi(environ: dict[str, Any], start_response: Any) -> Any:
+        take_headers(environ)
         path = environ["PATH_INFO"]
         if path.endswith("/qr.svg"):
             environ["HTTP_HOST"] = "foms.test"
@@ -324,6 +371,8 @@ def seed(ctx: Any) -> None:
             seeds.add_wizard_drafts()
     finally:
         ctx.flask_app.config["WRITE_GUARD_ENABLED"] = guard
+    pretend_sends()
+    changed_in_order()
     ctx.flask_app.wsgi_app = steady(ctx.flask_app.wsgi_app)
     print("SEEDED orders " + " ".join(f"{name}={number}" for name, number in seeds.ids.items()), flush=True)
 

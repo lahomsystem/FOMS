@@ -14,7 +14,7 @@
 | R20-c0 빈 틀 | 됨 | 파이썬 폴더 14개, 화면이 있는 덩이 9개에 `entries.json` 과 빈 `main.ts`. 빌드 · 형 검사 · `npm test` · ruff 종료 0 |
 | R20-m0 파이썬 옮기기 | 하는 중 | 표 14장 모두 `--write`. `same_code.py` 14장 까닭 없는 다름 0. 앱 주소 수 앞뒤 701. 템플릿과 CSS 56개는 글자 그대로 복사했다. 남은 것: 등록을 세는 시험(p2 가 함께 만든다) |
 | R20-h1 여럿이 쓰는 조각 | 됨 | 여덟 조각을 `templates/order_rules/shared/` 에 두었다. `test_same_h1.py` 14 passed |
-| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 프로필 아홉(quest · changes · detail · trash · field · list · inbox · lookup · edit)이 있고 옛 코드끼리 견줘 모두 같음이다. 남은 것: new · save · stage 와 단계 쌍 목록, 화면 찍기, 누르기 |
+| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 프로필 열넷이 모두 있고, 주소가 있는 열두 덩이는 옛 코드끼리 견줘 모두 같음이다(rules · upkeep 은 주소가 없다). 남은 것: 화면 찍기, 누르기 |
 | R20-p2 시험 목록 · 고정 시험 | 하는 중 | `test_who_can.py` 73 · `test_shapes_stay.py` 56 · `test_registered_once.py` 12 passed. 남은 것: 바꿔치기 표 |
 | R20-m1 스크립트 옮기기 | 됨 | 표 16장을 모두 옮겼다. 없어진 함수 0. 형은 작업마다 달아 나가므로 그때까지 `npm run check` 는 실패한다 |
 | R20-r1 주문 쓰기 문 | 됨 | `test_same_r1.py` 11 passed(PostgreSQL 에서 옛 함수와 나란히 돌려 답 · 영수증 · 주문 값 · 오류를 견준다). `same_code.py` 의 다름 둘은 나눈 `execute_order_mutation` 과 자리를 옮긴 `if_match_enforced` 다. 일부러 틀리게 해 보는 확인은 p1 의 자료가 온 뒤에 한다 |

@@ -1,0 +1,50 @@
+# 새 주문 화면과 마법사 초안 읽기. 다 채운 초안 · 빈 초안 · 남의 초안 · 권한 없는 사람
+/add
+/add?key=qa-full
+/add?key=qa-full&step=4
+/add?step=9
+/add?step=x
+/add?open=erp_beta
+/add?open=erp-order
+@sales /add
+@cs_manager /add
+@accounting /add
+@accounting_staff /add
+@drawing /add
+@production /add
+@installer /add
+@as_installer /add
+@freelancer /add
+@viewer /add => 302
+@partner /add => 302
+# 초안 하나 · 초안 목록
+/api/erp/order-draft?key=qa-full
+/api/erp/order-draft?key=qa-empty
+/api/erp/order-draft?key=qa-regional
+/api/erp/order-draft?key=qa-submit
+/api/erp/order-draft?key=qa-other
+/api/erp/order-draft?key=qa-none
+/api/erp/order-draft => 400
+@sales /api/erp/order-draft?key=qa-other
+@viewer /api/erp/order-draft?key=qa-full => 302
+@partner /api/erp/order-draft?key=qa-full => 403
+/api/erp/order-draft/list
+@sales /api/erp/order-draft/list
+@cs_manager /api/erp/order-draft/list
+@viewer /api/erp/order-draft/list => 302
+@installer /api/erp/order-draft/list
+# 알림톡 · 실측방 글 미리 보기
+/api/erp/order-draft/alimtalk/preview?draft_key=qa-full
+/api/erp/order-draft/alimtalk/preview?draft_key=qa-empty
+/api/erp/order-draft/alimtalk/preview?draft_key=qa-regional
+/api/erp/order-draft/alimtalk/preview?draft_key=qa-other => 404
+/api/erp/order-draft/alimtalk/preview => 404
+@viewer /api/erp/order-draft/alimtalk/preview?draft_key=qa-full => 302
+@sales /api/erp/order-draft/alimtalk/preview?draft_key=qa-other
+/api/erp/order-draft/channel-push/preview?draft_key=qa-full
+/api/erp/order-draft/channel-push/preview?draft_key=qa-empty
+/api/erp/order-draft/channel-push/preview?draft_key=qa-regional
+/api/erp/order-draft/channel-push/preview?draft_key=qa-other => 404
+/api/erp/order-draft/channel-push/preview => 404
+@viewer /api/erp/order-draft/channel-push/preview?draft_key=qa-full => 302
+@sales /api/erp/order-draft/channel-push/preview?draft_key=qa-other

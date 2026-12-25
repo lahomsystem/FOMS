@@ -1,0 +1,49 @@
+# CS 완료 단추
+# 완료로 넘기기: 단계가 다름 · 판 번호 · 같은 열쇠 두 번 · 없는 주문 · 휴지통 · 초안
+POST /api/orders/1/cs/complete {} => 409
+POST /api/orders/7/cs/complete?header.If-Match=abc {} => 400
+POST /api/orders/7/cs/complete?header.If-Match=99 {} => 409
+POST /api/orders/7/cs/complete?header.If-Match=1&header.Idempotency-Key=qa-done-1 {}
+POST /api/orders/7/cs/complete?header.If-Match=1&header.Idempotency-Key=qa-done-1 {} => 409
+POST /api/orders/7/cs/complete?header.Idempotency-Key=qa-done-1 {} => 409
+POST /api/orders/7/cs/complete {} => 409
+/api/orders/7/structured
+POST /api/orders/44/cs/complete {"idempotency_key":"qa-done-2"}
+POST /api/orders/44/cs/complete {"idempotency_key":"qa-done-2"} => 409
+POST /api/orders/99999/cs/complete {} => 404
+POST /api/orders/15/cs/complete {} => 404
+POST /api/orders/18/cs/complete {} => 409
+POST /api/orders/8/cs/complete {} => 409
+POST /api/orders/11/cs/complete {} => 409
+# 완료로 넘기기: 지방 주문 · AS 가 열린 주문 · 남은 제품 · 관리자 넘기기 · 옛 방식 주문
+POST /api/orders/23/cs/complete {}
+/api/orders/23/structured
+POST /api/orders/9/cs/complete {} => 409
+POST /api/orders/9/cs/complete {"admin_override":true,"override_reason":"급함"}
+POST /api/orders/26/cs/complete {} => 409
+POST /api/orders/26/cs/complete {"admin_override":true,"override_reason":"급함"}
+POST /api/orders/27/cs/complete {} => 409
+POST /api/orders/27/cs/complete {"admin_override":true,"override_reason":"급함"} => 409
+POST /api/orders/48/cs/complete {} => 409
+POST /api/orders/5/cs/complete {"admin_override":true} => 422
+POST /api/orders/5/cs/complete {"admin_override":[1]} => 400
+@sales POST /api/orders/5/cs/complete {"admin_override":true,"override_reason":"급함"} => 403
+POST /api/orders/5/cs/complete {"admin_override":true,"override_reason":"급함"}
+POST /api/orders/25/cs/complete {} => 409
+POST /api/orders/25/cs/complete {"admin_override":true,"override_reason":"급함"}
+/api/orders/5/structured
+/api/orders/9/structured
+# 완료로 넘기기: 사람마다
+@sales POST /api/orders/14/cs/complete {}
+@cs_manager POST /api/orders/14/cs/complete {} => 409
+@accounting POST /api/orders/14/cs/complete {} => 409
+@accounting_staff POST /api/orders/14/cs/complete {} => 409
+@production POST /api/orders/14/cs/complete {} => 403
+@drawing POST /api/orders/14/cs/complete {} => 403
+@installer POST /api/orders/14/cs/complete {} => 403
+@as_installer POST /api/orders/14/cs/complete {} => 403
+@freelancer POST /api/orders/14/cs/complete {} => 404
+@viewer POST /api/orders/14/cs/complete {} => 403
+@partner POST /api/orders/14/cs/complete {} => 403
+@freelancer POST /api/orders/22/cs/complete {} => 409
+@partner POST /api/orders/20/cs/complete {} => 403

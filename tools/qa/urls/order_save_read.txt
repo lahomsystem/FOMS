@@ -1,0 +1,265 @@
+# 저장한 자료 읽기와 주문 창의 자료. 주문마다 · 사람마다
+/api/orders/1/structured
+/api/orders/1/detail-payload
+/api/orders/2/structured
+/api/orders/2/detail-payload
+/api/orders/3/structured
+/api/orders/3/detail-payload
+/api/orders/4/structured
+/api/orders/4/detail-payload
+/api/orders/5/structured
+/api/orders/5/detail-payload
+/api/orders/6/structured
+/api/orders/6/detail-payload
+/api/orders/7/structured
+/api/orders/7/detail-payload
+/api/orders/8/structured
+/api/orders/8/detail-payload
+/api/orders/9/structured
+/api/orders/9/detail-payload
+/api/orders/10/structured
+/api/orders/10/detail-payload
+/api/orders/11/structured
+/api/orders/11/detail-payload
+/api/orders/12/structured
+/api/orders/12/detail-payload
+/api/orders/13/structured
+/api/orders/13/detail-payload
+/api/orders/14/structured
+/api/orders/14/detail-payload
+/api/orders/15/structured => 404
+/api/orders/15/detail-payload => 404
+/api/orders/16/structured => 404
+/api/orders/16/detail-payload => 404
+/api/orders/17/structured => 404
+/api/orders/17/detail-payload => 404
+/api/orders/18/structured
+/api/orders/18/detail-payload
+/api/orders/19/structured
+/api/orders/19/detail-payload
+/api/orders/20/structured
+/api/orders/20/detail-payload
+/api/orders/21/structured
+/api/orders/21/detail-payload
+/api/orders/22/structured
+/api/orders/22/detail-payload
+/api/orders/23/structured
+/api/orders/23/detail-payload
+/api/orders/24/structured
+/api/orders/24/detail-payload
+/api/orders/25/structured
+/api/orders/25/detail-payload
+/api/orders/26/structured
+/api/orders/26/detail-payload
+/api/orders/27/structured
+/api/orders/27/detail-payload
+/api/orders/28/structured
+/api/orders/28/detail-payload
+/api/orders/29/structured
+/api/orders/29/detail-payload
+/api/orders/30/structured
+/api/orders/30/detail-payload
+/api/orders/31/structured
+/api/orders/31/detail-payload
+/api/orders/32/structured
+/api/orders/32/detail-payload
+/api/orders/33/structured
+/api/orders/33/detail-payload
+/api/orders/34/structured
+/api/orders/34/detail-payload
+/api/orders/35/structured
+/api/orders/35/detail-payload
+/api/orders/36/structured
+/api/orders/36/detail-payload
+/api/orders/37/structured
+/api/orders/37/detail-payload
+/api/orders/38/structured
+/api/orders/38/detail-payload
+/api/orders/39/structured
+/api/orders/39/detail-payload
+/api/orders/40/structured => 404
+/api/orders/40/detail-payload => 404
+/api/orders/41/structured
+/api/orders/41/detail-payload
+/api/orders/42/structured
+/api/orders/42/detail-payload
+/api/orders/43/structured
+/api/orders/43/detail-payload
+/api/orders/44/structured
+/api/orders/44/detail-payload
+/api/orders/45/structured
+/api/orders/45/detail-payload
+/api/orders/46/structured
+/api/orders/46/detail-payload
+/api/orders/47/structured
+/api/orders/47/detail-payload
+/api/orders/99999/structured => 404
+/api/orders/99999/detail-payload => 404
+/api/orders/100/structured
+/api/orders/188/detail-payload
+/api/orders/erp/draft
+@sales /api/orders/1/structured
+@sales /api/orders/1/detail-payload
+@sales /api/orders/6/structured
+@sales /api/orders/6/detail-payload
+@sales /api/orders/13/structured
+@sales /api/orders/13/detail-payload
+@sales /api/orders/20/structured
+@sales /api/orders/20/detail-payload
+@sales /api/orders/22/structured
+@sales /api/orders/22/detail-payload
+@sales /api/orders/15/structured => 404
+@sales /api/orders/15/detail-payload => 404
+@sales /api/orders/18/structured
+@sales /api/orders/18/detail-payload
+@sales /api/orders/erp/draft
+@cs_manager /api/orders/1/structured
+@cs_manager /api/orders/1/detail-payload
+@cs_manager /api/orders/6/structured
+@cs_manager /api/orders/6/detail-payload
+@cs_manager /api/orders/13/structured
+@cs_manager /api/orders/13/detail-payload
+@cs_manager /api/orders/20/structured
+@cs_manager /api/orders/20/detail-payload
+@cs_manager /api/orders/22/structured
+@cs_manager /api/orders/22/detail-payload
+@cs_manager /api/orders/15/structured => 404
+@cs_manager /api/orders/15/detail-payload => 404
+@cs_manager /api/orders/18/structured
+@cs_manager /api/orders/18/detail-payload
+@cs_manager /api/orders/erp/draft
+@accounting /api/orders/1/structured
+@accounting /api/orders/1/detail-payload
+@accounting /api/orders/6/structured
+@accounting /api/orders/6/detail-payload
+@accounting /api/orders/13/structured
+@accounting /api/orders/13/detail-payload
+@accounting /api/orders/20/structured
+@accounting /api/orders/20/detail-payload
+@accounting /api/orders/22/structured
+@accounting /api/orders/22/detail-payload
+@accounting /api/orders/15/structured => 404
+@accounting /api/orders/15/detail-payload => 404
+@accounting /api/orders/18/structured
+@accounting /api/orders/18/detail-payload
+@accounting /api/orders/erp/draft
+@accounting_staff /api/orders/1/structured
+@accounting_staff /api/orders/1/detail-payload
+@accounting_staff /api/orders/6/structured
+@accounting_staff /api/orders/6/detail-payload
+@accounting_staff /api/orders/13/structured
+@accounting_staff /api/orders/13/detail-payload
+@accounting_staff /api/orders/20/structured
+@accounting_staff /api/orders/20/detail-payload
+@accounting_staff /api/orders/22/structured
+@accounting_staff /api/orders/22/detail-payload
+@accounting_staff /api/orders/15/structured => 404
+@accounting_staff /api/orders/15/detail-payload => 404
+@accounting_staff /api/orders/18/structured
+@accounting_staff /api/orders/18/detail-payload
+@accounting_staff /api/orders/erp/draft
+@production /api/orders/1/structured
+@production /api/orders/1/detail-payload
+@production /api/orders/6/structured
+@production /api/orders/6/detail-payload
+@production /api/orders/13/structured
+@production /api/orders/13/detail-payload
+@production /api/orders/20/structured
+@production /api/orders/20/detail-payload
+@production /api/orders/22/structured
+@production /api/orders/22/detail-payload
+@production /api/orders/15/structured => 404
+@production /api/orders/15/detail-payload => 404
+@production /api/orders/18/structured
+@production /api/orders/18/detail-payload
+@production /api/orders/erp/draft
+@drawing /api/orders/1/structured
+@drawing /api/orders/1/detail-payload
+@drawing /api/orders/6/structured
+@drawing /api/orders/6/detail-payload
+@drawing /api/orders/13/structured
+@drawing /api/orders/13/detail-payload
+@drawing /api/orders/20/structured
+@drawing /api/orders/20/detail-payload
+@drawing /api/orders/22/structured
+@drawing /api/orders/22/detail-payload
+@drawing /api/orders/15/structured => 404
+@drawing /api/orders/15/detail-payload => 404
+@drawing /api/orders/18/structured
+@drawing /api/orders/18/detail-payload
+@drawing /api/orders/erp/draft
+@installer /api/orders/1/structured
+@installer /api/orders/1/detail-payload
+@installer /api/orders/6/structured
+@installer /api/orders/6/detail-payload
+@installer /api/orders/13/structured
+@installer /api/orders/13/detail-payload
+@installer /api/orders/20/structured
+@installer /api/orders/20/detail-payload
+@installer /api/orders/22/structured
+@installer /api/orders/22/detail-payload
+@installer /api/orders/15/structured => 404
+@installer /api/orders/15/detail-payload => 404
+@installer /api/orders/18/structured
+@installer /api/orders/18/detail-payload
+@installer /api/orders/erp/draft
+@as_installer /api/orders/1/structured
+@as_installer /api/orders/1/detail-payload
+@as_installer /api/orders/6/structured
+@as_installer /api/orders/6/detail-payload
+@as_installer /api/orders/13/structured
+@as_installer /api/orders/13/detail-payload
+@as_installer /api/orders/20/structured
+@as_installer /api/orders/20/detail-payload
+@as_installer /api/orders/22/structured
+@as_installer /api/orders/22/detail-payload
+@as_installer /api/orders/15/structured => 404
+@as_installer /api/orders/15/detail-payload => 404
+@as_installer /api/orders/18/structured
+@as_installer /api/orders/18/detail-payload
+@as_installer /api/orders/erp/draft
+@freelancer /api/orders/1/structured => 404
+@freelancer /api/orders/1/detail-payload => 404
+@freelancer /api/orders/6/structured => 404
+@freelancer /api/orders/6/detail-payload => 404
+@freelancer /api/orders/13/structured => 404
+@freelancer /api/orders/13/detail-payload => 404
+@freelancer /api/orders/20/structured => 404
+@freelancer /api/orders/20/detail-payload => 404
+@freelancer /api/orders/22/structured
+@freelancer /api/orders/22/detail-payload
+@freelancer /api/orders/15/structured => 404
+@freelancer /api/orders/15/detail-payload => 404
+@freelancer /api/orders/18/structured => 404
+@freelancer /api/orders/18/detail-payload => 404
+@freelancer /api/orders/erp/draft
+@viewer /api/orders/1/structured
+@viewer /api/orders/1/detail-payload
+@viewer /api/orders/6/structured
+@viewer /api/orders/6/detail-payload
+@viewer /api/orders/13/structured
+@viewer /api/orders/13/detail-payload
+@viewer /api/orders/20/structured
+@viewer /api/orders/20/detail-payload
+@viewer /api/orders/22/structured
+@viewer /api/orders/22/detail-payload
+@viewer /api/orders/15/structured => 404
+@viewer /api/orders/15/detail-payload => 404
+@viewer /api/orders/18/structured
+@viewer /api/orders/18/detail-payload
+@viewer /api/orders/erp/draft => 302
+@partner /api/orders/1/structured => 403
+@partner /api/orders/1/detail-payload => 403
+@partner /api/orders/6/structured => 403
+@partner /api/orders/6/detail-payload => 403
+@partner /api/orders/13/structured => 403
+@partner /api/orders/13/detail-payload => 403
+@partner /api/orders/20/structured => 403
+@partner /api/orders/20/detail-payload => 403
+@partner /api/orders/22/structured => 403
+@partner /api/orders/22/detail-payload => 403
+@partner /api/orders/15/structured => 403
+@partner /api/orders/15/detail-payload => 403
+@partner /api/orders/18/structured => 403
+@partner /api/orders/18/detail-payload => 403
+@partner /api/orders/erp/draft => 403

@@ -1,0 +1,211 @@
+# 골라서 한꺼번에 단계 바꾸기. 단계 쌍 백 개
+# 지금 단계 RECEIVED: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[100],"status":"RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[101],"status":"MEASURE"}
+POST /api/bulk_update_order_status {"order_ids":[102],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[103],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[104],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[105],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[106],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[107],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[108],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[109],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[100],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[101],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[102],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[103],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[104],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[105],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[106],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[107],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[108],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[109],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 MEASURE: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[110],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[111],"status":"MEASURE"}
+POST /api/bulk_update_order_status {"order_ids":[112],"status":"DRAWING"}
+POST /api/bulk_update_order_status {"order_ids":[113],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[114],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[115],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[116],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[117],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[118],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[119],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[110],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[111],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[112],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[113],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[114],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[115],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[116],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[117],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[118],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[119],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 DRAWING: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[120],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[121],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[122],"status":"DRAWING"}
+POST /api/bulk_update_order_status {"order_ids":[123],"status":"CONFIRM"} => 409
+POST /api/bulk_update_order_status {"order_ids":[124],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[125],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[126],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[127],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[128],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[129],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[120],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[121],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[122],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[123],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[124],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[125],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[126],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[127],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[128],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[129],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 CONFIRM: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[130],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[131],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[132],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[133],"status":"CONFIRM"}
+POST /api/bulk_update_order_status {"order_ids":[134],"status":"PRODUCTION"} => 409
+POST /api/bulk_update_order_status {"order_ids":[135],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[136],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[137],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[138],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[139],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[130],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[131],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[132],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[133],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[134],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[135],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[136],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[137],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[138],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[139],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 PRODUCTION: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[140],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[141],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[142],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[143],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[144],"status":"PRODUCTION"}
+POST /api/bulk_update_order_status {"order_ids":[145],"status":"CONSTRUCTION"}
+POST /api/bulk_update_order_status {"order_ids":[146],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[147],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[148],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[149],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[140],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[141],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[142],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[143],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[144],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[145],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[146],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[147],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[148],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[149],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 CONSTRUCTION: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[150],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[151],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[152],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[153],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[154],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[155],"status":"CONSTRUCTION"}
+POST /api/bulk_update_order_status {"order_ids":[156],"status":"CS"}
+POST /api/bulk_update_order_status {"order_ids":[157],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[158],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[159],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[150],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[151],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[152],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[153],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[154],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[155],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[156],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[157],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[158],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[159],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 CS: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[160],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[161],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[162],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[163],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[164],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[165],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[166],"status":"CS"}
+POST /api/bulk_update_order_status {"order_ids":[167],"status":"COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[168],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[169],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[160],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[161],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[162],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[163],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[164],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[165],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[166],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[167],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[168],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[169],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 COMPLETED: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[170],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[171],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[172],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[173],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[174],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[175],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[176],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[177],"status":"COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[178],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[179],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[170],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[171],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[172],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[173],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[174],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[175],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[176],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[177],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[178],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[179],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 AS_RECEIVED: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[180],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[181],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[182],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[183],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[184],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[185],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[186],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[187],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[188],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[189],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[180],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[181],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[182],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[183],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[184],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[185],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[186],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[187],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[188],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[189],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+# 지금 단계 AS_COMPLETED: 그냥 한 번, 그다음 안 넘어간 것을 넘기는 방법으로 한 번
+POST /api/bulk_update_order_status {"order_ids":[190],"status":"RECEIVED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[191],"status":"MEASURE"} => 403
+POST /api/bulk_update_order_status {"order_ids":[192],"status":"DRAWING"} => 403
+POST /api/bulk_update_order_status {"order_ids":[193],"status":"CONFIRM"} => 403
+POST /api/bulk_update_order_status {"order_ids":[194],"status":"PRODUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[195],"status":"CONSTRUCTION"} => 403
+POST /api/bulk_update_order_status {"order_ids":[196],"status":"CS"} => 403
+POST /api/bulk_update_order_status {"order_ids":[197],"status":"COMPLETED"} => 403
+POST /api/bulk_update_order_status {"order_ids":[198],"status":"AS_RECEIVED"}
+POST /api/bulk_update_order_status {"order_ids":[199],"status":"AS_COMPLETED"}
+POST /api/bulk_update_order_status {"order_ids":[190],"status":"RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[191],"status":"MEASURE","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[192],"status":"DRAWING","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[193],"status":"CONFIRM","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[194],"status":"PRODUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[195],"status":"CONSTRUCTION","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[196],"status":"CS","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[197],"status":"COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[198],"status":"AS_RECEIVED","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/bulk_update_order_status {"order_ids":[199],"status":"AS_COMPLETED","include_as":true,"admin_override":true,"override_reason":"급함"}

@@ -1,0 +1,9 @@
+# 제품마다 시공 끝 기능을 껐을 때
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {} => 404
+POST /api/update_order_status {"order_id":26,"status":"CS"}
+POST /api/bulk_update_order_status {"order_ids":[27],"status":"CS"}
+POST /api/orders/6/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/26/cs/complete {}
+/api/orders/26/structured
+/api/orders/27/structured
