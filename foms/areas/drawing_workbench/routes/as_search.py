@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from flask import current_app, g, jsonify, request
 
+from foms.areas.drawing_workbench.service import as_search
 from foms.core.db import get_db
-from foms.services.drawing import as_search
 
 
 def api_as_search():

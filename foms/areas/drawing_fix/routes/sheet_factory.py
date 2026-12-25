@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from flask import g, jsonify, request
 
-from foms.api.drawing.erp_orders_sheet_factory import logger
 from foms.areas.drawing_base.service.factory import (
     FORBIDDEN_MESSAGE,
     SheetFactoryRefusal,
@@ -16,11 +16,11 @@ from foms.areas.drawing_base.service.factory import (
 from foms.areas.drawing_fix.service.sheet_factory import (
     CONFIRM_REQUIRED,
     SHEET_FACTORY_MUTATION_ID,
-    _Unchanged,
     _hashes,
     _items,
     _mutation,
     _refusal_audit,
+    _Unchanged,
 )
 from foms.core.db import get_db
 from foms.services.common.dashboard_cache import (
@@ -33,6 +33,8 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.production import floor_alarm
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 #: 앞문 정책(매니페스트) — 팀 DRAWING + 관리자.
 SHEET_FACTORY_POLICY_ID = "DRAWING_TEAM"

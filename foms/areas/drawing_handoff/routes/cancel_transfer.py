@@ -1,20 +1,20 @@
 """도면 전달의 주소."""
 
 import copy
+import logging
 
 from flask import jsonify, session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_drawing import logger
-from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.areas.drawing_base.service.final_drawing_gate import is_final_upload_entry
 from foms.areas.drawing_base.service.gate_followups import invalidate_after_drawing_transfer
 from foms.areas.drawing_base.service.key_safety import history_referenced_keys, split_deletable_keys
 from foms.areas.drawing_base.service.notice_target import drawing_notice_target
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
 from foms.areas.drawing_confirm.service.remove_one import drop_removed, removed_keys_since_latest_transfer
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, log_access, login_required
 from foms.core.db import get_db
+from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.auth.partner_scope import is_partner_sd
 from foms.services.datetime_kst import now_utc_naive
@@ -31,8 +31,9 @@ from foms.services.orders.manager_names import order_manager_label
 from foms.services.orders.revision import lock_order_row
 from foms.services.production.part_steps_sync import TRIGGER_TRANSFER_CANCEL, sync_steps_in_drawing_write
 from foms.services.sidefx_outbox import enqueue_side_effect
-from foms.web.auth import get_user_by_id, log_access
 from models import Notification, OrderAttachment, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 
 @login_required

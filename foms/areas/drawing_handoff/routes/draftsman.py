@@ -8,12 +8,11 @@ from werkzeug.exceptions import HTTPException
 
 from foms.areas.drawing_handoff.queries.draftsman import _audit_draftsman_assign
 from foms.areas.drawing_handoff.service.assignee_write import apply_drawing_assignees
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import can_modify_domain
 from foms.services.error_logging import log_handled_exception
-from foms.web.auth import get_user_by_id
 from models import Order, OrderEvent, User
 
 

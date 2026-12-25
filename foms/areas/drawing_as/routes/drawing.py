@@ -3,19 +3,19 @@
 from __future__ import annotations
 
 import copy
+import logging
 from typing import Any, Callable
 
 from flask import g, jsonify, make_response, request
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.api.cs.as_orders import _invalidate_shipment_asrec_caches, register_as_from_payload
-from foms.api.drawing.as_drawing import logger
 from foms.areas.drawing_as.service.drawing import (
-    ASDrawingError,
     SOURCE_AS_REQUEST,
     SOURCE_DRAWING_FIRST,
     STATUS_IN_PROGRESS,
     STATUS_WAITING,
+    ASDrawingError,
     cancel_round,
     confirm_round,
     current_round,
@@ -40,6 +40,8 @@ from foms.services.orders.manager_names import order_manager_label
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 #: 도면팀(시작 · 보내기 · 그만두기) — 매니페스트 가드와 같은 정책.
 DRAWING_POLICY_ID = "DRAWING_TEAM"

@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import copy
+import logging
 
 from flask import g, jsonify, request
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_drawing import log_access
-from foms.api.drawing.erp_orders_drawing_remove import logger
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.areas.drawing_base.service.file_removed import (
     NOTIFICATION_TYPE as REMOVED_NOTIFICATION_TYPE,
+)
+from foms.areas.drawing_base.service.file_removed import (
     apply_drawing_file_removed_alert,
     build_message,
     finalize_drawing_file_removed_alert,
@@ -22,12 +22,14 @@ from foms.areas.drawing_confirm.queries.remove import _release_wizard_storage
 from foms.areas.drawing_confirm.service.remove import _hashes
 from foms.areas.drawing_confirm.service.remove_one import (
     DRAWING_REMOVE_ONE_POLICY_ID,
-    DrawingRemoveError,
     MSG_NOT_MY_ORDER,
+    DrawingRemoveError,
     apply_remove_one,
     clean_reason,
 )
+from foms.core.auth import log_access
 from foms.core.db import get_db
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
@@ -40,6 +42,8 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, user_can_read_order
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 
 def api_drawing_remove_one(order_id: int):

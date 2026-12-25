@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from typing import Any
 
-from foms.api.drawing.as_drawing import logger
 from foms.areas.drawing_as.service.drawing import open_as_cycle_id
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.audit_message_display import describe_order_action
@@ -19,6 +19,8 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.audit_order_context import order_audit_context
 from models import Order, SecurityLog
+
+logger = logging.getLogger(__name__)
 
 
 def _hashes(command: str, order_id: int, body: dict) -> tuple[str, str]:

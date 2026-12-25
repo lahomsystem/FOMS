@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from flask import abort, g, jsonify, request
 
-from foms.api.drawing.erp_orders_drawing import log_access
+from foms.areas.drawing_workbench.queries.request_drawer import MAX_NOTES
+from foms.areas.drawing_workbench.service import request_drawer
+from foms.core.auth import log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_action
-from foms.services.drawing import request_drawer
 from foms.services.notifications.badge_cache import invalidate_badge_cache_for_user_ids
 from foms.services.request_write_guard import require_same_origin_write
 
@@ -45,7 +46,7 @@ def api_request_drawer_dismiss():
         return refused
     body = request.get_json(silent=True)
     ids = body.get("note_ids") if isinstance(body, dict) else None
-    if not isinstance(ids, list) or not 0 < len(ids) <= request_drawer.MAX_NOTES or any(type(i) is not int for i in ids):
+    if not isinstance(ids, list) or not 0 < len(ids) <= MAX_NOTES or any(type(i) is not int for i in ids):
         return _fail("확인할 알림이 없습니다.", 400)
     db = get_db()
     try:

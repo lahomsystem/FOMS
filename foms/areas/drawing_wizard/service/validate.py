@@ -1,21 +1,10 @@
 """도면 마법사의 규칙."""
 
 import json
+import logging
 import re
 
-from foms.api.drawing.wizard import (
-    _CELL_FONT_MAX,
-    _CELL_FONT_MIN,
-    _LAYOUT_TOP_MAX,
-    _LAYOUT_TOP_MIN,
-    _LAYOUT_X_MAX,
-    _LAYOUT_X_MIN,
-    _LAYOUT_Y_MAX,
-    _LAYOUT_Y_MIN,
-    _PEN_MAX_WIDTH,
-    _PEN_MIN_WIDTH,
-    logger,
-)
+logger = logging.getLogger(__name__)
 
 _MAX_STATE_BYTES = 64 * 1024
 _MAX_SHEETS = 10
@@ -32,6 +21,8 @@ _ALLOWED_STROKE_WIDTHS = (1, 2, 3)
 # 프리핸드 펜 획: points(x,y 쌍) 상한 = 200점(=400 coords). 64KB·200객체 캡 보호를 위해
 # 프론트가 점 단순화(거리 threshold) + 상한 도달 시 자동 분할 커밋으로 협조한다.
 _PEN_MAX_POINTS = 400
+# 펜 선 굵기(px) 허용 범위 — 팔레트 2/4/7 + select 모드 도형 편집(1~3)까지 포용하는 양수 범위.
+_PEN_MIN_WIDTH, _PEN_MAX_WIDTH = 1, 20
 _COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 # 그림 종류 이름표(optional ``part``) — 브라우저 AI 자동 분류 결과와 사람 수정 기록.
@@ -77,8 +68,12 @@ _MAX_CALC_BYTES = 4096
 
 # 제품별 도면 시트 — 시트 승격 값(제품 리스트 인덱스)
 _MAX_PRODUCT_INDEX = 199
+_LAYOUT_X_MIN, _LAYOUT_X_MAX = 41, 1439       # 외곽 40/1440 안쪽
+_LAYOUT_Y_MIN, _LAYOUT_Y_MAX = 900, 999       # 외곽 899/1000 안쪽
+_LAYOUT_TOP_MIN, _LAYOUT_TOP_MAX = 100, 980   # 표 상단선(top) 이동 허용 범위(optional)
 _MAX_LAYOUT_COLS = 12
 _MAX_LAYOUT_ROWS = 6
+_CELL_FONT_MIN, _CELL_FONT_MAX = 10, 28
 
 
 def _is_number(value) -> bool:

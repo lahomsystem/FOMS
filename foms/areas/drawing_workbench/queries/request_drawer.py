@@ -5,8 +5,8 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
+from foms.areas.drawing_workbench.service import request_drawer_rows as rows
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.drawing import request_drawer_rows as rows
 from foms.services.orders.erp_policy_permissions import is_drawing_team_member
 from models import Notification, NotificationUserState, Order, User
 

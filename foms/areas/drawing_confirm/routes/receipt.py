@@ -15,7 +15,7 @@ from foms.areas.drawing_confirm.service.receipt_command import (
     receipt_transition_error,
     record_drawing_receipt,
 )
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import can_edit_erp
@@ -30,7 +30,6 @@ from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.partners.notify import notify_partner_drawing_ready
-from foms.web.auth import get_user_by_id
 
 
 def receipt_edit_required(f):

@@ -6,7 +6,7 @@ from typing import Any
 
 from foms.areas.drawing_base.service.confirm_partial import file_item_uids
 from foms.areas.drawing_base.service.factory import _table, current_factories
-from foms.services.orders.drawing_factory import FACTORY_2
+from foms.services.production.factory_constants import FACTORY_2
 
 
 def factory_by_item(sd: Any) -> dict[str, dict[int, int]]:

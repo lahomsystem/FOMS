@@ -1,9 +1,12 @@
 """도면 마법사의 규칙."""
 
-from foms.api.drawing.wizard import logger
+import logging
+
 from foms.areas.drawing_wizard.service.pending import DrawingWizardPendingError, mark_delete_pending, record_pending
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import DrawingWizardPending, OrderAttachment, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 
 def _enqueue_pending_export_delete(db, order_id: int, entry: dict, owner_user_id: int | None):

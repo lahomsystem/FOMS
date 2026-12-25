@@ -2,10 +2,10 @@
 
 import copy
 import json
+import logging
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.wizard import logger
 from foms.areas.drawing_wizard.queries.common import _load_order
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_DRAWING,
@@ -14,6 +14,8 @@ from foms.services.common.dashboard_cache import (
 )
 from foms.services.erp_policy import is_drawing_workbench_participant
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
+
+logger = logging.getLogger(__name__)
 
 
 def _load_structured_data(order) -> dict:

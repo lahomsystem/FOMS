@@ -2,11 +2,10 @@
 
 import copy
 import json
+import logging
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_drawing import logger
-from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.areas.drawing_as.service.drawing import is_as_drawing_stage
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_base.service.final_drawing_gate import (
@@ -49,6 +48,8 @@ from foms.areas.drawing_handoff.service.transfer_plan import (
     plan_transfer_files,
 )
 from foms.areas.drawing_pen.service.final_pen_save import keep_picked_identity
+from foms.core.auth import log_access
+from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.auth.partner_scope import is_partner_sd
 from foms.services.common.dashboard_cache import (
@@ -83,8 +84,9 @@ from foms.services.production import floor_alarm
 from foms.services.production.drawing_item_link import check_item_links, write_item_links
 from foms.services.production.part_board import is_part_thumb_image
 from foms.services.production.part_steps_sync import TRIGGER_TRANSFER, sync_steps_in_drawing_write
-from foms.web.auth import log_access
 from models import Notification, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 #: REV-00 receipt scope 용 정책 id(전달·작업실 대기 전달 공용). 버전 올림은 엔진이 한다.
 DRAWING_TRANSFER_POLICY_ID = 'DRAWING_TRANSFER'

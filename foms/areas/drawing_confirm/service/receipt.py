@@ -1,10 +1,10 @@
 """도면 담당 지정과 수령 확인의 규칙."""
 
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.areas.drawing_confirm.service.customer_confirmed import (
     apply_drawing_customer_confirmed_alert,
     finalize_drawing_customer_confirmed_alert,
 )
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.error_logging import log_handled_exception
 
 

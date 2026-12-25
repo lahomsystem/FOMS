@@ -2,10 +2,10 @@
 
 import copy
 import json
+import logging
 
 from flask import jsonify, request, session
 
-from foms.api.drawing.wizard import logger
 from foms.areas.drawing_as.service.drawing import is_as_drawing_stage
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_handoff.service.transfer import perform_drawing_transfer
@@ -30,12 +30,13 @@ from foms.areas.drawing_wizard.service.pending_versions import (
     stage_pending_snapshot,
     transfer_pending_as,
 )
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.core.files import get_storage
 from foms.services.orders.revision import lock_order_row
-from foms.services.storage import get_storage
-from foms.web.auth import get_user_by_id
 from models import OrderAttachment
+
+logger = logging.getLogger(__name__)
 
 DRAWING_WIZARD_PENDING_DELETE_POLICY_ID = 'DRAWING_WIZARD_PENDING_DELETE'
 

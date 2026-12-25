@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.drawing.erp_orders_drawing_fix import logger
 from foms.areas.drawing_fix.service.fix import _announce_reject, _request_write, _write
 from foms.areas.drawing_fix.service.marks import FixRefusal
 from foms.areas.drawing_fix.service.requests import RequestRefusal
@@ -17,6 +18,8 @@ from foms.services.common.dashboard_cache import (
 )
 from foms.services.orders.revision import RevisionError
 from foms.services.production import floor_alarm
+
+logger = logging.getLogger(__name__)
 
 _SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
 _NOT_FOUND = "주문을 찾을 수 없어요."

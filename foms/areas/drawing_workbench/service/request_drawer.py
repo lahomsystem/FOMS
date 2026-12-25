@@ -12,8 +12,9 @@ from foms.areas.drawing_workbench.queries.request_drawer import (
     _notes,
     _orders,
 )
+from foms.areas.drawing_workbench.service import request_drawer_as as as_rows
+from foms.areas.drawing_workbench.service import request_drawer_rows as rows
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.drawing import request_drawer_as as as_rows, request_drawer_rows as rows
 from foms.services.feature_flags import env_bool
 from foms.services.notifications.badge_cache import record_event
 from foms.services.notifications.link_target import open_target

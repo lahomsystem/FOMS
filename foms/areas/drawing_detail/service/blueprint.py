@@ -9,8 +9,8 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.files import build_file_view_url
 from foms.areas.drawing_detail.queries.blueprint import _new_event, _remove_attachment
+from foms.core.files import file_view_url
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.files.upload_authz import validate_upload_key
 from foms.services.sidefx_outbox import enqueue_side_effect
@@ -48,9 +48,9 @@ def get_current_blueprint(order: Order) -> Optional[dict]:
 
 
 def _view_url(object_key: str) -> str:
-    """object key → canonical view URL(build_file_view_url 와 동일 규칙, lazy import)."""
+    """object key → canonical view URL(file_view_url 와 동일 규칙, lazy import)."""
 
-    return build_file_view_url(object_key)
+    return file_view_url(object_key)
 
 
 def derive_object_key(view_url: Any, order_id: int) -> Optional[str]:

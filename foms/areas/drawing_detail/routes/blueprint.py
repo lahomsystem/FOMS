@@ -13,16 +13,15 @@ from foms.areas.drawing_detail.service.blueprint import (
     get_current_blueprint,
     set_current_blueprint,
 )
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, log_access, login_required
 from foms.core.db import get_db
+from foms.core.files import get_storage
 from foms.services.audit_message_display import describe_order_action
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import execute_order_mutation
 from foms.services.orders.upload_ticket import UploadTicketError, UploadTicketForbidden, complete_ticket, issue_ticket
-from foms.services.storage import get_storage
-from foms.web.auth import get_user_by_id, log_access
 from models import Order
 
 logger = logging.getLogger(__name__)

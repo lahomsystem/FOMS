@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import copy
 import datetime as _dt
+import logging
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.areas.drawing_base.queries.order_change_alert import (
     DEBOUNCE_SECONDS,
     NOTIFICATION_TYPE,
@@ -24,14 +24,16 @@ from foms.areas.drawing_base.service.order_change_diff import (
     drawing_impacting_changes,
 )
 from foms.areas.drawing_base.service.order_change_text import _ITEM_ROOT_PATH_RE, _party_name, summarize_changes
+from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_policy import get_assignee_ids
-from foms.services.notifications.drawing_order_change import logger
 from foms.services.notifications.facts import make_facts
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import fan_out_new_notification
 from models import Notification, Order
+
+logger = logging.getLogger(__name__)
 
 HISTORY_ACTION = "ERP_ORDER_CHANGED"
 

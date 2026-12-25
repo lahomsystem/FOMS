@@ -1,25 +1,31 @@
 """도면 전달의 주소."""
 
+import logging
+
 from flask import jsonify, request, session
 
-from foms.api.drawing.erp_orders_drawing import logger
-from foms.api.files import build_file_download_url, build_file_view_url
 from foms.areas.drawing_as.service.drawing import is_as_drawing_stage
 from foms.areas.drawing_base.service.transfer import materialize_pending_snapshot
 from foms.areas.drawing_confirm.service.revision_files import is_revision_reference_key
 from foms.areas.drawing_handoff.service.transfer import perform_drawing_transfer
 from foms.areas.drawing_wizard.service.blank_sheet import NO_SHEET_TO_SEND_MESSAGE, blank_sheet_ids
-from foms.core.auth import login_required
+from foms.areas.drawing_wizard.service.pending_versions import (
+    delete_stale_version_files,
+    stage_pending_snapshot,
+    transfer_pending_as,
+)
+from foms.core.auth import get_user_by_id, log_access, login_required
 from foms.core.db import get_db
+from foms.core.files import file_download_url, file_view_url, get_storage
 from foms.services.audit_message_display import describe_order_action
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import lock_order_row
 from foms.services.partners.item_options import ItemOptionsError, prepare_review_options
-from foms.services.storage import get_storage
-from foms.web.auth import get_user_by_id, log_access
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -39,7 +45,6 @@ def api_order_transfer_drawing(order_id):
         # 도면 마법사 [저장]본(pending) 병합 — 재업로드 없이 저장된 대기 도면을 함께 전달.
         # pending_sheet_ids 가 오면 해당 대기 시트의 {key, filename} 을 파일 목록에 병합하고,
         # 그 sheet_id 들만 스냅샷 저장 + pending 제거를 전달 쓰기에 싣는다(없으면 기존 동작 불변).
-        from foms.api.drawing.wizard import delete_stale_version_files, stage_pending_snapshot, transfer_pending_as
         pending_sheet_ids = [str(x) for x in (data.get('pending_sheet_ids') or []) if str(x)]
         # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §6.3): 마법사 [저장] 창
         # '도면 발송'은 AS 도면 보내기로 잇는다 — 원래 최종 도면은 바뀌지 않는다(transfer-pending 과 같은 길).
@@ -212,8 +217,8 @@ def api_drawing_gateway_complete(order_id):
                 'key': key,
                 'filename': filename,
                 'file_type': file_type,
-                'view_url': build_file_view_url(key),
-                'download_url': build_file_download_url(key),
+                'view_url': file_view_url(key),
+                'download_url': file_download_url(key),
             }
         })
     except Exception as e:

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Optional
 from urllib.parse import quote
 
+from foms.areas.drawing_as.service import drawing as as_drawing
 from foms.areas.drawing_base.service.confirm_drawing_gate import normalize_stage_code
 from foms.areas.drawing_base.service.factory import DRAWING_FIX_KEY
 from foms.areas.drawing_base.service.fix import REQUEST_OPEN, request_checked
@@ -15,7 +16,7 @@ from foms.areas.drawing_fix.service.requests import STATE_REJECTED, VIA_STAGE_EX
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.files.list_thumb import list_thumb_url
-from foms.services.orders import as_drawing, remake_state
+from foms.services.orders import remake_state
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 
 PAIR_WINDOW_SECONDS = 120.0

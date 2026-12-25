@@ -5,11 +5,11 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import logging
 from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_sheet_factory import logger
 from foms.areas.drawing_base.service.factory import (
     SHEET_FACTORY_EVENT,
     SHEET_FACTORY_REFUSED,
@@ -30,6 +30,8 @@ from foms.services.production import floor_alarm
 from foms.services.production.factory_constants import FACTORIES
 from foms.services.production.part_marks_query import order_marks
 from models import Order, OrderEvent, SecurityLog
+
+logger = logging.getLogger(__name__)
 
 #: 멱등 영수증 칸(같은 key 를 다른 도면 일과 섞지 않게 따로 둔다).
 SHEET_FACTORY_MUTATION_ID = "DRAWING_SHEET_FACTORY"

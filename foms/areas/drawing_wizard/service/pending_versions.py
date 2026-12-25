@@ -2,18 +2,20 @@
 
 import io
 import json
+import logging
 import re
 
 from flask import jsonify
 from werkzeug.datastructures import FileStorage
 
-from foms.api.drawing.wizard import logger
 from foms.areas.drawing_as.routes.drawing import run_as_transfer
 from foms.areas.drawing_as.service.drawing import current_round as current_as_round
 from foms.areas.drawing_base.service.transfer import clean_sheet_id, clean_sheet_sig
 from foms.areas.drawing_wizard.service.common import _load_structured_data
+from foms.core.files import get_storage
 from foms.services.datetime_kst import now_kst
-from foms.services.storage import get_storage
+
+logger = logging.getLogger(__name__)
 
 # 버전 이력 — 전달 시점 시트 상태 스냅샷 포인터 최대 보관 수(초과 시 오래된 것부터 제거).
 _MAX_VERSIONS = 30

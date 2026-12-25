@@ -1,13 +1,12 @@
 """도면 수정 요청의 주소."""
 
 import copy
+import logging
 
 from flask import jsonify, request, session
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_revision import logger
-from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.areas.drawing_base.service.fix import idents_for_keys
 from foms.areas.drawing_base.service.gate_followups import (
     invalidate_after_drawing_revision,
@@ -27,16 +26,18 @@ from foms.areas.drawing_confirm.service.revision_source import (
     parse_revision_source,
 )
 from foms.areas.drawing_fix.service.requests import numbers_label
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _can_modify_sales_domain
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.revision import RevisionError, execute_single_order_write, lock_order_row
-from foms.web.auth import get_user_by_id
 from models import Notification, SecurityLog
+
+logger = logging.getLogger(__name__)
 
 # REV-00 receipt scope 용 정책 id. 세 라우트 모두 첫 조회를 lock_order_row 로 잠그고,
 # 구조화 쓰기는 execute_single_order_write 콜백 안에서 한다(버전 +1, 2a-1②).

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.api.files import build_file_download_url, build_file_view_url
 from foms.areas.drawing_base.service.confirm_cleanup import stray_drawing_rows
+from foms.core.files import file_download_url, file_view_url
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
 from foms.services.order_attachment_permissions import can_delete_order_attachment
@@ -105,15 +105,15 @@ def resolve_row_image_list(
         key = entry["key"]
         # 저장 URL 은 믿지 않는다(SPEC §4.3.4). 위 조회 여부만 저장 URL 유무로 정하고(기존 동작),
         # 화면에 싣는 URL 은 늘 key 로 만든다.
-        entry["view_url"] = build_file_view_url(key)
-        entry["download_url"] = build_file_download_url(key)
+        entry["view_url"] = file_view_url(key)
+        entry["download_url"] = file_download_url(key)
         attachment = attachments_by_key.get(key)
         thumb_key = (
             (attachment.thumbnail_key or "").strip() if attachment is not None else ""
         )
         # 작은 칸 주소: 그림이면 320px 작은 그림 길(key 에서 계산 — 조회 0 그대로, 30일 캐시), 아니면 첨부 행 썸네일.
         # 옛 썸네일은 no-store 302 라 다시 들어갈 때마다 또 받는다. 크게 보기(view_url)는 늘 원본이다.
-        small = list_thumb_url(key) or (build_file_view_url(thumb_key) if thumb_key else None)
+        small = list_thumb_url(key) or (file_view_url(thumb_key) if thumb_key else None)
         if small:
             entry["thumb_url"] = small
         # 태블릿 갤러리 칸(220~380 x 180, 2배 화면) 전용 640 중간 크기 그림(SPEC 2026-11-20-mid-size-image) — 320 은
@@ -169,10 +169,10 @@ def build_stray_drawing_files(db: Any, order: Any, structured_data: Any, user: A
         out.append({
             "id": row.id,
             "filename": filename,
-            "view_url": build_file_view_url(key) if key else "",
+            "view_url": file_view_url(key) if key else "",
             # 48px 칸 — 320px 작은 그림 길 먼저(30일 캐시), 만들 수 없으면 옛 썸네일 · 원본. 링크는 view_url 원본.
             "thumb_url": list_thumb_url(key) or (
-                build_file_view_url(thumb_key or key) if (thumb_key or (is_image and key)) else ""),
+                file_view_url(thumb_key or key) if (thumb_key or (is_image and key)) else ""),
             "is_image": is_image,
             "uploader": names.get(row.user_id) or "-",
             "uploaded_at": format_datetime_kst(row.created_at, "%m/%d %H:%M") or "-",

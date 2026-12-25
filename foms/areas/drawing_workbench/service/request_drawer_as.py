@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Mapping, Optional
 
+from foms.areas.drawing_as.service import drawing as as_drawing
 from foms.areas.drawing_as.service.drawing_sent import SENT_STATUSES, last_transfer
 from foms.areas.drawing_workbench.service.request_drawer_rows import (
     PAIR_WINDOW_SECONDS,
@@ -17,7 +18,6 @@ from foms.areas.drawing_workbench.service.request_drawer_rows import (
     _ts,
 )
 from foms.services.datetime_kst import md_hm
-from foms.services.orders import as_drawing
 from foms.services.orders.as_round_visit import round_visit_date
 from foms.services.production.part_mark_rules import subject_particle
 

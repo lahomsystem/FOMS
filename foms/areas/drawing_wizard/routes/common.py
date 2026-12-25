@@ -2,9 +2,9 @@
 
 from flask import session
 
+from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.web.auth import log_access
 
 
 def _audit_auto_assign(order, assigned: dict | None) -> None:

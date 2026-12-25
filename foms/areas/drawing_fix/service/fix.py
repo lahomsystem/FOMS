@@ -7,8 +7,6 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_drawing import log_access
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.areas.drawing_base.service.fix import REQUEST_OPEN, request_checked
 from foms.areas.drawing_fix.service.marks import (
     FIX_FORBIDDEN,
@@ -28,8 +26,8 @@ from foms.areas.drawing_fix.service.requests import (
     REJECT_NOTE_REQUIRED,
     REQUEST_CLOSED,
     REQUEST_NOT_FOUND,
-    RequestRefusal,
     STATE_REJECTED,
+    RequestRefusal,
     check_request,
     clean_note,
     find_request,
@@ -39,6 +37,8 @@ from foms.areas.drawing_fix.service.requests import (
     reject_request,
 )
 from foms.areas.drawing_fix.service.transfer import can_fix_production_drawing
+from foms.core.auth import log_access
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict

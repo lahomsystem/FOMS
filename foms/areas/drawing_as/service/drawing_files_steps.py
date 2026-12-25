@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 from typing import Any, Iterable
 
 from werkzeug.datastructures import FileStorage
 
-from foms.api.drawing.as_drawing_files import logger
 from foms.areas.drawing_as.service.drawing_files import check_file, display_name
 from foms.areas.drawing_base.service.key_safety import split_deletable_keys
-from foms.services.storage import get_storage
+from foms.core.files import get_storage
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 
 def _inspect(file: FileStorage) -> dict:

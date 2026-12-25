@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from foms.api.drawing.erp_orders_drawing import log_access
+from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT

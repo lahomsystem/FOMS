@@ -1,6 +1,7 @@
 """도면 마법사의 주소."""
 
 import io
+import logging
 import os
 import re
 from functools import partial
@@ -8,7 +9,6 @@ from functools import partial
 from flask import Response, jsonify, request, session
 from werkzeug.datastructures import FileStorage
 
-from foms.api.drawing.wizard import logger
 from foms.areas.drawing_as.service.drawing import sheet_png_block_reason
 from foms.areas.drawing_handoff.service.assignee_write import maybe_auto_assign_wizard_saver
 from foms.areas.drawing_wizard.queries.common import _load_order
@@ -26,13 +26,14 @@ from foms.areas.drawing_wizard.service.common import (
 from foms.areas.drawing_wizard.service.image_margin_trim import trim_uniform_margins
 from foms.areas.drawing_wizard.service.pending_versions import _clean_pending_sig
 from foms.areas.drawing_wizard.service.validate import _MAX_SHEET_NAME_LEN
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.core.files import get_storage
 from foms.services.datetime_kst import now_kst
 from foms.services.files.cpu_offload import run_cpu
-from foms.services.storage import get_storage
-from foms.web.auth import get_user_by_id
 from models import OrderAttachment
+
+logger = logging.getLogger(__name__)
 
 _MAX_ASSET_BYTES = 10 * 1024 * 1024
 _ALLOWED_ASSET_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.gif')

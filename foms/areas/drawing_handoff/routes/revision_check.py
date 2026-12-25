@@ -1,13 +1,13 @@
 """도면 수정 요청의 주소."""
 
 import copy
+import logging
 
 from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_revision import logger
 from foms.areas.drawing_base.service.order_change_alert import ack_drawing_order_change, order_change_ack_needed
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, log_access, login_required
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
@@ -15,8 +15,9 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import is_drawing_workbench_participant
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
-from foms.web.auth import get_user_by_id, log_access
 from models import SecurityLog
+
+logger = logging.getLogger(__name__)
 
 DRAWING_REVISION_CHECK_POLICY_ID = 'DRAWING_REVISION_CHECK'
 DRAWING_ORDER_CHANGE_ACK_POLICY_ID = 'DRAWING_ORDER_CHANGE_ACK'

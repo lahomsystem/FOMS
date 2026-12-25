@@ -1,28 +1,32 @@
 """도면 마법사의 주소."""
 
+import logging
 from typing import Optional
 
 from flask import jsonify, request, session
 
-from foms.api.drawing.wizard import logger
 from foms.areas.drawing_wizard.queries.common import _load_order
+from foms.areas.drawing_wizard.queries.part_memory import save_items
 from foms.areas.drawing_wizard.queries.presets import WIZ_PRESET_POLICY_ID, current_presets_version
 from foms.areas.drawing_wizard.routes.state import _MSG_FORBIDDEN, _MSG_NOT_FOUND
+from foms.areas.drawing_wizard.service import part_memory
 from foms.areas.drawing_wizard.service.bom_rules import (
     BOM_RULES_POLICY_ID,
     BomRulesError,
-    DEFAULT_RULES as BOM_DEFAULT_RULES,
     load_bom_rules,
     update_bom_rules,
+)
+from foms.areas.drawing_wizard.service.bom_rules import (
+    DEFAULT_RULES as BOM_DEFAULT_RULES,
 )
 from foms.areas.drawing_wizard.service.common import _can_save_wizard
 from foms.areas.drawing_wizard.service.presets import WizardPresetError, load_wizard_presets, update_wizard_presets
 from foms.areas.drawing_wizard.service.validate import _PART_HEAD_RE, _PART_LABELS
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
-from foms.services import drawing_wizard_part_memory as part_memory
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.web.auth import get_user_by_id
+
+logger = logging.getLogger(__name__)
 
 
 def _preset_if_match(data: dict) -> Optional[int]:
@@ -216,7 +220,7 @@ def api_post_drawing_wizard_part_memory(order_id):
         return jsonify({'success': True, 'data': {'enabled': False, 'saved': 0, 'missing': []}, 'error': None})
     try:
         rows = part_memory.parse_items(order_id, data.get('items'), labels=_PART_LABELS, head_re=_PART_HEAD_RE)
-        result = part_memory.save_items(db, order_id, getattr(current_user, 'id', None), rows)
+        result = save_items(db, order_id, getattr(current_user, 'id', None), rows)
         db.commit()
     except part_memory.PartMemoryError as err:
         db.rollback()

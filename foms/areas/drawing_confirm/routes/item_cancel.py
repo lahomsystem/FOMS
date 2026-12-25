@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 
 from flask import g, jsonify, request
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_item_cancel import logger
 from foms.areas.drawing_base.service.confirm_partial import (
     CANCEL_SOURCE_AFTER_CONFIRM,
     PartialConfirmError,
@@ -39,6 +39,8 @@ from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT
 from foms.services.production.part_steps_sync import TRIGGER_ITEM_CANCEL, sync_steps_in_drawing_write
 from foms.services.shipment.item_workers import normalize_item_workers
 from models import Order, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 # CS·SALES·DRAWING(설계서 2026-11-11-item-cancel-drawing-team) — 도면 작업실 버튼(can_cancel_items)과 같은 정책.
 ITEM_CANCEL_POLICY_ID = "ITEM_CANCEL"

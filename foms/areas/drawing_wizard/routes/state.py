@@ -2,13 +2,13 @@
 
 import hashlib
 import json
+import logging
 from typing import Callable
 
 from flask import jsonify, request, session
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.wizard import logger
 from foms.areas.drawing_as.service.drawing import apply_sheet_lock
 from foms.areas.drawing_base.service.factory import factory_by_sheet
 from foms.areas.drawing_handoff.service.assignee_write import maybe_auto_assign_wizard_saver
@@ -23,19 +23,21 @@ from foms.areas.drawing_wizard.service.common import (
 from foms.areas.drawing_wizard.service.defaults import build_wizard_defaults, resolve_assignee_drew_en
 from foms.areas.drawing_wizard.service.pending_versions import _pending_list
 from foms.areas.drawing_wizard.service.state import (
-    _WizardStaleError,
     _build_products,
     _parse_item_index,
     _project_wizard_state,
+    _WizardStaleError,
 )
 from foms.areas.drawing_wizard.service.validate import _validate_wizard_state
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.revision import MutationResult, RevisionError, execute_order_mutation
-from foms.services.shipment.orderer_logos import load_entries as load_logo_entries, logo_options
-from foms.web.auth import get_user_by_id
+from foms.services.shipment.orderer_logos import load_entries as load_logo_entries
+from foms.services.shipment.orderer_logos import logo_options
 from models import User
+
+logger = logging.getLogger(__name__)
 
 _MSG_NOT_FOUND = '주문을 찾을 수 없습니다.'
 _MSG_FORBIDDEN = '도면 담당자·도면팀 또는 관리자만 저장할 수 있습니다.'
