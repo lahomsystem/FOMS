@@ -1,0 +1,62 @@
+{
+  "register_as_cycle": {
+    "why": "88줄이라 접수 전 값을 적어 두는 부분과 새 건을 만들어 넣는 부분을 뗐다. 이름 · 인자 · 답과 저장하는 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_new_case"
+  },
+  "schedule_as_cycle": {
+    "why": "지금 건을 찾아 상태를 보고 기록을 적어 저장하는 부분이 여섯 단추에서 겹쳐 _run_step 하나로 모았다. 적는 값과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "unschedule_as_cycle": {
+    "why": "지금 건을 찾아 상태를 보고 기록을 적어 저장하는 부분이 여섯 단추에서 겹쳐 _run_step 하나로 모았다. 적는 값과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "start_as_cycle": {
+    "why": "지금 건을 찾아 상태를 보고 기록을 적어 저장하는 부분이 여섯 단추에서 겹쳐 _run_step 하나로 모았다. 적는 값과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "complete_as_cycle": {
+    "why": "지금 건을 찾아 상태를 보고 기록을 적어 저장하는 부분이 여섯 단추에서 겹쳐 _run_step 하나로 모았다. 적는 값과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "reopen_as_cycle": {
+    "why": "지금 건을 찾아 상태를 보고 기록을 적어 저장하는 부분이 여섯 단추에서 겹쳐 _run_step 하나로 모았다. 적는 값과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "clear_as_completed_date": {
+    "why": "지금 건을 찾아 상태를 보고 기록을 적어 저장하는 부분이 여섯 단추에서 겹쳐 _run_step 하나로 모았다. 적는 값과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "cancel_as_cycle": {
+    "why": "77줄이라 취소할 건을 고르는 부분, 무엇을 되돌릴지 정하는 부분, 건을 취소 목록으로 옮기는 부분, 날짜를 되돌리는 부분을 뗐다. 거절하는 말과 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_cancel_same.py::test_only_case"
+  },
+  "close_as_without_visit": {
+    "why": "여러 명령에 그대로 넘기던 인자를 VersionedRequest 로 묶고, 건을 찾아 저장하는 부분은 _run_step 을 함께 쓴다. 답과 저장하는 것은 전과 같다.",
+    "test": "tests/areas/as_visits/test_cycle_same.py::test_each_step_from_each_state"
+  },
+  "lock_as_upload_anchor": {
+    "why": "글자로 쓴 잠금 SQL 을 queries/upload_lock.py 로 옮겼다. SQL 글자와 열쇠, 오류를 다루는 방식은 전과 같다.",
+    "test": "tests/areas/as_visits/test_upload_anchor_same.py::test_lock"
+  },
+  "promote_parked_as_attachments": {
+    "why": "54줄이고 사진을 줄 끝에 차례로 붙이는 부분이 다른 두 함수와 겹쳐 _move_to 로 모았다. 붙는 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_upload_anchor_same.py::test_promote"
+  },
+  "bind_reception_attachments": {
+    "why": "사진을 줄 끝에 차례로 붙이는 부분을 _move_to 로 모았다. 붙는 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_upload_anchor_same.py::test_bind"
+  },
+  "carry_over_reception_attachments": {
+    "why": "사진을 줄 끝에 차례로 붙이는 부분을 _move_to 로 모았다. 붙는 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_upload_anchor_same.py::test_carry_over"
+  },
+  "_invalidate_shipment_asrec_caches": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올렸다. 비우는 캐시와 차례, 실패할 때 남기는 말은 전과 같다.",
+    "test": "tests/areas/as_visits/test_save_same.py::test_shipment_caches"
+  },
+  "_invalidate_drawing_dashboards": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올리고 noqa 에 까닭을 적었다. 비우는 캐시는 전과 같다.",
+    "test": "tests/areas/as_visits/test_save_same.py::test_drawing_caches"
+  }
+}

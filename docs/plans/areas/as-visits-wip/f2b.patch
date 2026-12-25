@@ -1077,10 +1077,10 @@ index 673c39524..409953c57 100644
      if (element.getAttribute('style')?.trim() === '') element.removeAttribute('style');
 diff --git a/tests/frontend/as_board/tablet-compare.test.ts b/tests/frontend/as_board/tablet-compare.test.ts
 new file mode 100644
-index 000000000..8f6ea876d
+index 000000000..301192866
 --- /dev/null
 +++ b/tests/frontend/as_board/tablet-compare.test.ts
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,175 @@
 +/** 태블릿 가로 AS 전후 대조 카드. */
 +import { describe, expect, it, vi } from 'vitest';
 +
@@ -1148,6 +1148,7 @@ index 000000000..8f6ea876d
 +    const { log } = await expectSame(setup({ answers: { [SAVE]: late(500, json({ success: true })) } }), async ({ press, pass }) => {
 +      await press(DONE);
 +      await press(DONE);
++      await press(`${DONE} span`);
 +      await pass(500);
 +    });
 +    expect(count(log, SAVE)).toBe(1);
@@ -1255,17 +1256,114 @@ index 000000000..8f6ea876d
 +    expect([count(log, '달력'), count(log, SAVE)]).toEqual([1, 1]);
 +  });
 +});
+diff --git a/tools/qa/moves/as-visits/R16-f2b.script.by_hand.json b/tools/qa/moves/as-visits/R16-f2b.script.by_hand.json
+new file mode 100644
+index 000000000..91c95ad01
+--- /dev/null
++++ b/tools/qa/moves/as-visits/R16-f2b.script.by_hand.json
+@@ -0,0 +1,90 @@
++{
++  "static/js/cs/as-attachment-order.js:revokeUrls": {
++    "why": "늘 배열을 받으므로 빈 값 대신 쓰는 자리를 빼고, 빈 catch 에 까닭을 적었다. 버리는 주소는 같다.",
++    "test": "tests/frontend/as_board/attachment-order.test.ts::미리보기 주소를 못 만들거나 못 버려도 멈추지 않는다"
++  },
++  "static/js/cs/as-attachment-order.js:toItem": {
++    "why": "잡은 오류를 쓰지 않아 이름을 빼고 까닭을 적었다. 미리보기를 만드는 조건은 같다.",
++    "test": "tests/frontend/as_board/attachment-order.test.ts::미리보기 주소를 못 만들거나 못 버려도 멈추지 않는다"
++  },
++  "static/js/cs/as-attachment-order.js:mount": {
++    "why": "칸 하나의 상태를 Box 로 묶고 그리기 · 누르기 · 끌어 놓기를 함수로 나눴다. 글자를 이어 붙이던 것은 html`` 로 만든다. 그려지는 요소와 알리는 때는 같다.",
++    "test": "tests/frontend/as_board/attachment-order.test.ts::담고, 앞뒤로 옮기고, 빼고, 비운다"
++  },
++  "static/js/cs/as-attachment-order.js:escapeHtml": {
++    "why": "html`` 이 값을 막아 주므로 따로 바꾸는 함수가 없다.",
++    "test": "tests/frontend/as_board/attachment-order.test.ts::이름에 든 따옴표와 꺾쇠는 글자로 남는다"
++  },
++  "static/js/cs/as-dashboard-columns.js:loadSavedWidths": {
++    "why": "잡은 오류를 쓰지 않아 이름을 뺐다. 깨진 값이면 빈 것을 주는 것은 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::열 때 저장해 둔 너비를 덮는다(%s)"
++  },
++  "static/js/cs/as-dashboard-columns.js:saveWidths": {
++    "why": "빈 catch 에 까닭을 적었다. 저장하는 값은 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::저장소가 막혀 저장하지 못해도 너비는 바뀐다"
++  },
++  "static/js/cs/as-dashboard-columns.js:DESKTOP_MQ": {
++    "why": "파일을 읽을 때 만들어 두던 것을 isDesktop 이 쓸 때마다 만든다. 같은 물음이라 판정이 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::좁은 창에서는 덮지도 끌리지도 않는다"
++  },
++  "static/js/cs/as-dashboard-columns.js:isDesktop": {
++    "why": "미리 만든 DESKTOP_MQ 대신 그 자리에서 같은 미디어 쿼리를 묻는다.",
++    "test": "tests/frontend/as_board/columns.test.ts::좁은 창에서는 덮지도 끌리지도 않는다"
++  },
++  "static/js/cs/as-dashboard-columns.js:applySavedWidths": {
++    "why": "타입을 맞추느라 열 이름이 없을 때의 빈 글을 더했다. 고르는 열이 data-col-key 가 있는 것뿐이라 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::열 때 저장해 둔 너비를 덮는다(%s)"
++  },
++  "static/js/cs/as-dashboard-columns.js:collectWidths": {
++    "why": "타입을 맞춘 것 말고는 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::%s 열을 %i 만큼 끌면 하한을 지켜 저장한다"
++  },
++  "static/js/cs/as-dashboard-columns.js:onHandlePointerDown": {
++    "why": "끄는 동안의 일을 drag 로 떼었다. 막는 조건 · 하한 · 저장하는 때는 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::오른쪽 단추와 열이 없는 손잡이는 지나친다"
++  },
++  "static/js/cs/as-dashboard-columns.js:bindHandles": {
++    "why": "타입을 맞춘 것 말고는 같다. 달았다는 표시도 옛것과 같이 쓴다.",
++    "test": "tests/frontend/as_board/columns.test.ts::%s 열을 %i 만큼 끌면 하한을 지켜 저장한다"
++  },
++  "static/js/cs/as-dashboard-columns.js:init": {
++    "why": "좁은 창이면 먼저 돌아가게 바꿨다. 덮고 다는 조건은 같다.",
++    "test": "tests/frontend/as_board/columns.test.ts::표가 늦게 오면 %s 신호에 맞춘다"
++  },
++  "static/js/foms/as-camera-bar.js:initAsCameraBar": {
++    "why": "화면 뿌리를 받던 것과 DOMContentLoaded 기다리기를 없앴다. 새 묶음은 문서를 다 읽은 뒤에 돌고 늘 문서 전체에서 찾는다. 촬영 도구는 ask 로 찾는다.",
++    "test": "tests/frontend/as_board/camera-bar.test.ts::단추로 창을 열고 두 닫기 단추로 닫는다"
++  },
++  "static/js/foms/tablet-as-compare.js:todayKstIso": {
++    "why": "var 를 const · let 으로 바꿨다. 셈은 같다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::한국 시각으로 날이 바뀌었으면 다음 날이다"
++  },
++  "static/js/foms/tablet-as-compare.js:showToast": {
++    "why": "알림 도구를 ask 로 찾는다. 띠나 도구가 없을 때 콘솔에 남기는 것과 띄우는 모양은 같다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::알림 도구가 없어도 실패를 콘솔에 남기고 멈추지 않는다"
++  },
++  "static/js/foms/tablet-as-compare.js:findCard": {
++    "why": "부르는 쪽이 늘 요소를 주므로 요소가 아닐 때의 갈래를 뺐다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::방문일 칸이 없으면 알리고, 카드 밖 단추는 지나친다"
++  },
++  "static/js/foms/tablet-as-compare.js:openReschedule": {
++    "why": "달력을 못 여는 때를 먼저 돌려보내게 바꿨다. 초점을 주고 여는 차례는 같다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::달력을 %s어도 칸으로 간다"
++  },
++  "static/js/foms/tablet-as-compare.js:markCardComplete": {
++    "why": "받는 이름을 button 으로 바꿨다. 바꿔 그리는 글과 요소는 같다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::오늘 날짜로 저장하고 카드를 완료로 바꾼다"
++  },
++  "static/js/foms/tablet-as-compare.js:completeAs": {
++    "why": "then 사슬을 async 로 바꾸고 보내고 답을 보는 일을 saveCompleted 로 떼었다. 요청과 두 번 누르기 막기, 실패 글은 같다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::%s이면 단추를 되살린다"
++  },
++  "static/js/foms/tablet-as-compare.js:syncVisitDateText": {
++    "why": "change 이벤트를 받아 날짜 칸인지 보는 일까지 맡는다. 옛것은 그 일을 이벤트 함수가 했다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::날짜를 %s 로 고치면 겹쳐 보이는 글도 바뀐다"
++  },
++  "static/js/foms/tablet-as-compare.js:@138": {
++    "why": "문서 click 함수에 onClick 이라는 이름을 붙이고 closestOf 로 찾는다. 막는 때와 두 단추의 차례는 같다.",
++    "test": "tests/frontend/as_board/tablet-compare.test.ts::오늘 날짜로 저장하고 카드를 완료로 바꾼다"
++  }
++}
 diff --git a/tools/qa/moves/as-visits/R16-f2b.script.json b/tools/qa/moves/as-visits/R16-f2b.script.json
 new file mode 100644
-index 000000000..484b24ba3
+index 000000000..329a8cae0
 --- /dev/null
 +++ b/tools/qa/moves/as-visits/R16-f2b.script.json
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,53 @@
 +{
 +  "moves": {
 +    "frontend/as_board/attachment-order.ts": {
 +      "about": "올리기 전의 사진 차례를 정하는 칸. 끌어 놓기 · 앞뒤 단추 · 빼기로 차례를 바꾼다. 주문 화면과 협력사 화면도 같은 이름으로 부른다.",
 +      "from": [
++        "static/js/cs/as-attachment-order.js:escapeHtml",
 +        "static/js/cs/as-attachment-order.js:revokeUrls",
 +        "static/js/cs/as-attachment-order.js:toItem",
 +        "static/js/cs/as-attachment-order.js:moveItem",
@@ -1307,7 +1405,8 @@ index 000000000..484b24ba3
 +        "static/js/foms/tablet-as-compare.js:openReschedule",
 +        "static/js/foms/tablet-as-compare.js:markCardComplete",
 +        "static/js/foms/tablet-as-compare.js:completeAs",
-+        "static/js/foms/tablet-as-compare.js:syncVisitDateText"
++        "static/js/foms/tablet-as-compare.js:syncVisitDateText",
++        "static/js/foms/tablet-as-compare.js:@138 as onClick"
 +      ]
 +    }
 +  }
