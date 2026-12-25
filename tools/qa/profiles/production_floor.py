@@ -55,8 +55,7 @@ PROFILE = AreaProfile(
         ScreenRun("press-pc", "production_floor_screens_pc.txt", ("pc",)),
         ScreenRun("press-phone", "production_floor_screens_phone.txt", ("phone",)),
         ScreenRun("off", "production_floor_off.txt", ("pc", "tablet"), env=OFF)),
-    behave=(
-        BehaveRun("fb-board", "production_floor"),),
+    behave=(BehaveRun("board", "production_floor"), BehaveRun("sheet", "production_sheet")),
     shots=SHOTS,
     phone_shots=SHOTS,
     presses=PRESSES,

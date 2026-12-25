@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun
+from tools.qa.page_steps import click
 
-PAGE = "/erp/shipment"
+PAGE = "/erp/construction/dashboard"
+#: 포장 창은 휴대폰의 현장 카드에서 연다. 한 줄을 챙겼다가 되돌리고 닫는다.
+PRESSES = (click("[data-foms-packing-trigger]"), click("[data-foms-packing-check]"), click("[data-foms-packing-check]"),
+           click('[data-foms-packing-sheet] [data-bs-dismiss="offcanvas"]'))
 
 
 def stage_addresses(_get: Get) -> list[str]:
@@ -13,7 +17,7 @@ def stage_addresses(_get: Get) -> list[str]:
 
 PROFILE = AreaProfile(
     page=PAGE,
-    root=".foms-pk-sheet, .foms-pk-prod",
+    root=".erp-construction-dashboard, .foms-pk-sheet, .foms-pk-prod",
     windows=".modal.show, .offcanvas.show",
     fixture="production_floor",
     tests="packing.txt",
@@ -32,4 +36,5 @@ PROFILE = AreaProfile(
     behave=(
         BehaveRun("list", "packing", ("list_*",)),
         BehaveRun("factory", "packing", ("factory_*",))),
+    phone_presses=PRESSES,
     stage_addresses=stage_addresses)
