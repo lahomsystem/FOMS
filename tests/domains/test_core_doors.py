@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from foms.api import notifications as old_notifications
-from foms.core import cache, channeltalk, files, jobs, notify, threads
+from foms.core import cache, channeltalk, files, jobs, notify, notify_people, threads
 from foms.services import (
     channel_client,
     channel_memo,
@@ -32,10 +32,11 @@ from foms.services.jobs import queue
 from foms.services.notifications import badge_cache, push_sender, realtime_notifications, recipients
 from foms.services.orders import delete_retention
 
-RENAMED = {"NAVER_SETTLE_JOB_ID": "_SETTLE_SYNC_JOB_ID"}
-MADE_HERE = {"cache_name", "enqueue_named", "file_view_url", "file_download_url"}
+RENAMED = {"NAVER_SETTLE_JOB_ID": "_SETTLE_SYNC_JOB_ID", "open_api_headers": "_open_api_headers"}
+MADE_HERE = {"cache_name", "enqueue_named", "file_view_url", "file_download_url", "resolve_notification_recipient_user_ids"}
 OLD_HOMES = {
     cache: (dashboard_cache,),
+    channeltalk: (channel_client, channel_memo, channel_send),
     jobs: (queue, sidefx_outbox, cpu_offload),
     files: (storage, list_thumb),
     notify: (recipients, push_sender, realtime_notifications, badge_cache),
@@ -43,17 +44,35 @@ OLD_HOMES = {
 }
 
 
-@pytest.mark.parametrize(
-    ("door", "name"),
-    [(door, name) for door in OLD_HOMES for name in door.__all__
-     if name not in MADE_HERE | {"resolve_notification_recipient_user_ids"}],
-    ids=lambda value: value if isinstance(value, str) else value.__name__.rpartition(".")[2],
-)
+DOORS = [(door, name) for door in OLD_HOMES for name in door.__all__ if name not in MADE_HERE]
+FUNCTIONS = [(door, name) for door, name in DOORS if door is not threads and inspect.isfunction(getattr(door, name))]
+USED_BY_NOTIFY_PEOPLE = ("broad_recipient_ids", "manager_name_recipient_ids", "team_condition")
+
+
+def label(value):
+    return value if isinstance(value, str) else value.__name__.rpartition(".")[2]
+
+
+@pytest.mark.parametrize(("door", "name"), [pair for pair in DOORS if pair not in FUNCTIONS], ids=label)
 def test_door_gives_the_very_same_thing(door, name):
     old_name = RENAMED.get(name, name)
     olds = [getattr(home, old_name) for home in OLD_HOMES[door] if hasattr(home, old_name)]
 
     assert olds and all(getattr(door, name) is old for old in olds)
+
+
+@pytest.mark.parametrize(
+    ("door", "name"), [*FUNCTIONS, *((notify_people, name) for name in USED_BY_NOTIFY_PEOPLE)], ids=label,
+)
+def test_door_calls_whatever_sits_in_the_old_place_now(monkeypatch, door, name):
+    old_name, through_door = RENAMED.get(name, name), getattr(door, name)
+    homes = OLD_HOMES[notify if door is notify_people else door]
+    home = next(home for home in homes if hasattr(home, old_name))
+    assert inspect.signature(through_door) == inspect.signature(getattr(home, old_name))
+
+    monkeypatch.setattr(home, old_name, lambda *args, **kwargs: (args, kwargs))
+
+    assert through_door("a", key="b") == (("a",), {"key": "b"})
 
 
 def test_every_enqueue_function_has_a_door():
@@ -131,35 +150,3 @@ def test_enqueue_named_says_no_and_hides_the_values_when_the_queue_breaks(monkey
     assert jobs.enqueue_named("some.task", "010-0000-0000") is False
     assert "some.task" in caplog.text and "ConnectionError" in caplog.text
     assert "010-0000-0000" not in caplog.text
-
-
-# --- channeltalk ------------------------------------------------------------
-
-SENDERS = [
-    ("is_configured", channel_client, "is_configured"),
-    ("build_channel_bot_name", channel_client, "build_channel_bot_name"),
-    ("send_group_message", channel_client, "send_group_message"),
-    ("send_user_chat_message", channel_client, "send_user_chat_message"),
-    ("send_user_chat_buttons", channel_client, "send_user_chat_buttons"),
-    ("label_user_chat", channel_client, "label_user_chat"),
-    ("open_api_headers", channel_client, "_open_api_headers"),
-    ("send_public_bot_message", channel_send, "send_public_bot_message"),
-    ("send_private_memo", channel_memo, "send_private_memo"),
-]
-
-
-@pytest.mark.parametrize(("name", "module", "old_name"), SENDERS, ids=[name for name, *_ in SENDERS])
-def test_channeltalk_door_calls_whatever_sits_in_the_old_place_now(monkeypatch, name, module, old_name):
-    sender = getattr(channeltalk, name)
-    assert inspect.signature(sender) == inspect.signature(getattr(module, old_name))
-
-    monkeypatch.setattr(module, old_name, lambda *args, **kwargs: (args, kwargs))
-
-    assert sender("a", key="b") == (("a",), {"key": "b"})
-
-
-def test_channeltalk_constants_are_the_old_ones():
-    assert channeltalk.CHAT_ID is channel_send.CHAT_ID
-    assert channeltalk.WAM_NAMES is channel_memo.WAM_NAMES
-    assert channeltalk.PrivateOptionMissing is channel_memo.PrivateOptionMissing
-    assert set(channeltalk.__all__) == {name for name, *_ in SENDERS} | {"CHAT_ID", "WAM_NAMES", "PrivateOptionMissing"}
