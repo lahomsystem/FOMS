@@ -8,8 +8,8 @@ import uuid
 from pathlib import Path
 from typing import Any, Iterable
 
-from foms.services.datetime_kst import now_utc_naive
-from models import SystemSetting
+from foms.core.clock import now_utc_naive
+from foms.core.settings import locked_setting, read_setting, write_setting
 
 ORDERER_LOGOS_KEY = "orderer_logos"
 LOGO_KEY_PREFIX = "orderer:"
@@ -49,27 +49,32 @@ def _clean(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _row(db: Any, lock: bool = False) -> SystemSetting | None:
-    query = db.query(SystemSetting).filter(SystemSetting.setting_key == ORDERER_LOGOS_KEY)
-    return (query.with_for_update() if lock else query).first()
+def _entries_of(value: dict[str, Any]) -> list[dict[str, Any]]:
+    """저장된 목록. 한 번도 저장한 적이 없으면(빈 값) 기본 세 줄의 사본이다. 모두 지운 목록은 빈 값이 아니다."""
+    if not value:
+        return copy.deepcopy(list(SEED_ENTRIES))
+    return _clean(value)
 
 
 def load_entries(db: Any) -> list[dict[str, Any]]:
-    """저장된 목록. 설정 행이 없으면 기본 세 줄(복사본)."""
-    setting = _row(db) if db is not None else None
-    if setting is None:
+    """저장된 목록. 저장한 적이 없거나 DB 없이 부르면 기본 세 줄(복사본)."""
+    if db is None:
         return copy.deepcopy(list(SEED_ENTRIES))
-    return _clean(setting.setting_value)
+    return _entries_of(read_setting(db, ORDERER_LOGOS_KEY))
 
 
-def _save(db: Any, setting: SystemSetting | None, entries: list[dict[str, Any]]) -> None:
-    value = {"items": entries}
-    if setting is None:
-        db.add(SystemSetting(setting_key=ORDERER_LOGOS_KEY, setting_value=value,
-                             description="발주사 로고 목록(도면 마법사)"))
-    else:
-        setting.setting_value = value
-        setting.version = int(setting.version or 0) + 1
+def _locked_entries(db: Any) -> list[dict[str, Any]]:
+    """설정을 잠그고 읽은 목록. 두 사람이 함께 고쳐도 한쪽이 지워지지 않는다.
+
+    저장한 적이 없으면 잠글 줄이 없어 기본 세 줄을 그대로 준다. 줄은 저장할 때 생긴다.
+    """
+    if not read_setting(db, ORDERER_LOGOS_KEY):
+        return _entries_of({})
+    return _entries_of(locked_setting(db, ORDERER_LOGOS_KEY))
+
+
+def _save(db: Any, entries: list[dict[str, Any]]) -> None:
+    write_setting(db, ORDERER_LOGOS_KEY, {"items": entries})
     db.commit()
 
 
@@ -111,21 +116,19 @@ def add_logo(db: Any, storage: Any, name: Any, file: Any) -> dict[str, Any]:
     if file is None:
         raise OrdererLogoError("로고 그림을 골라 주세요.")
     name = _name_of(name)
-    setting = _row(db, lock=True)
-    entries = _clean(setting.setting_value) if setting is not None else copy.deepcopy(list(SEED_ENTRIES))
+    entries = _locked_entries(db)
     if len(entries) >= MAX_ENTRIES:
         raise OrdererLogoError(f"발주사 로고는 {MAX_ENTRIES}개까지 등록할 수 있습니다.")
     _check_dup(entries, name)
     entry = {"id": uuid.uuid4().hex[:8], "name": name, "storage_key": _upload(storage, file),
              "updated_at": _stamp()}
     entries.append(entry)
-    _save(db, setting, entries)
+    _save(db, entries)
     return entry
 
 
 def update_logo(db: Any, storage: Any, logo_id: str, name: Any = None, file: Any = None) -> dict[str, Any]:
-    setting = _row(db, lock=True)
-    entries = _clean(setting.setting_value) if setting is not None else copy.deepcopy(list(SEED_ENTRIES))
+    entries = _locked_entries(db)
     entry = next((e for e in entries if e["id"] == logo_id), None)
     if entry is None:
         raise OrdererLogoError("등록된 발주사 로고를 찾을 수 없습니다.", 404)
@@ -137,17 +140,16 @@ def update_logo(db: Any, storage: Any, logo_id: str, name: Any = None, file: Any
         entry["storage_key"] = _upload(storage, file)
         entry.pop("builtin", None)
     entry["updated_at"] = _stamp()
-    _save(db, setting, entries)
+    _save(db, entries)
     return entry
 
 
 def delete_logo(db: Any, logo_id: str) -> None:
-    setting = _row(db, lock=True)
-    entries = _clean(setting.setting_value) if setting is not None else copy.deepcopy(list(SEED_ENTRIES))
+    entries = _locked_entries(db)
     kept = [e for e in entries if e["id"] != logo_id]
     if len(kept) == len(entries):
         raise OrdererLogoError("등록된 발주사 로고를 찾을 수 없습니다.", 404)
-    _save(db, setting, kept)
+    _save(db, kept)
 
 
 def read_logo_image(storage: Any, entry: dict[str, Any] | None) -> tuple[bytes, str] | None:

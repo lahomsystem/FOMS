@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from flask import g, jsonify, request
+from flask import g, request
 
+from foms.areas.dayoff.routes.answers import fail, ok
 from foms.areas.dayoff.service.requests import (
     DayoffError,
     cancel_request,
@@ -14,20 +15,10 @@ from foms.areas.dayoff.service.requests import (
     request_view,
     worker_view,
 )
+from foms.core.auth import log_access
 from foms.core.db import get_db
-from foms.services.security_log_writer import record_security_log as log_access
 
 logger = logging.getLogger(__name__)
-
-
-def ok(data: Any, status: int = 200):
-    response = jsonify({"success": True, "data": data, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
-
-
-def fail(status: int, error: str):
-    return jsonify({"success": False, "data": None, "error": error}), status
 
 
 MSG_LOGIN = "다시 로그인해 주세요."

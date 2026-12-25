@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from queue import SimpleQueue
 from typing import Any, Callable
 
 from sqlalchemy.orm import Session, load_only
@@ -15,6 +15,7 @@ from foms.areas.ship_recommend.service.nearby_items import (
     SEARCH_RADII_KM,
     haversine_km,
 )
+from foms.core.threads import ThreadPoolExecutor
 from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.datetime_kst import get_today_kst
 from models import Order
@@ -71,6 +72,137 @@ def _geocode_region_prefixes() -> tuple[str, ...]:
     )
 
 
+def _candidate_coordinates(
+    item: dict, converter: FOMSAddressConverter
+) -> tuple[dict, float | None, float | None]:
+    """후보 하나의 좌표. 주문에 저장된 좌표가 없으면 주소로 찾고, 못 찾으면 앞에 '경기' 를 붙여 한 번 더 찾는다."""
+    if item.get("_db_lat") and item.get("_db_lng"):
+        return item, item["_db_lat"], item["_db_lng"]
+
+    address = item["address"]
+    lat, lng, _, _ = converter.analyze_address(address)
+    if not lat and not address.startswith(_geocode_region_prefixes()):
+        lat, lng, _, _ = converter.analyze_address(f"경기 {address}")
+    return item, lat, lng
+
+
+def _geocode_candidates(
+    valid_items: list[dict], converter: FOMSAddressConverter, warn: Callable[..., None]
+) -> list[tuple[dict, float | None, float | None]]:
+    """후보들의 좌표를 한꺼번에 찾아 먼저 끝난 것부터 담는다. 찾다가 실패한 후보는 좌표 없이 남긴다.
+
+    거리가 같은 후보는 여기 담긴 차례대로 추천되므로 넣은 차례로 바꾸면 안 된다.
+    """
+    results: list[tuple[dict, float | None, float | None]] = []
+    finished: SimpleQueue = SimpleQueue()
+    with ThreadPoolExecutor(max_workers=min(GEOCODE_WORKERS, len(valid_items) or 1)) as executor:
+        item_of = {}
+        for item in valid_items:
+            future = executor.submit(_candidate_coordinates, item, converter)
+            item_of[future] = item
+            future.add_done_callback(finished.put)
+        for _ in item_of:
+            future = finished.get()
+            try:
+                results.append(future.result())
+            except Exception as geo_error:  # noqa: BLE001 — 주소 하나를 못 찾아도 나머지 후보는 추천해야 한다
+                warn("[NEARBY] 좌표 변환 실패: %s", geo_error)
+                results.append((item_of[future], None, None))
+    return results
+
+
+def _within_reach(
+    geo_results: list[tuple[dict, float | None, float | None]], start_lat: float, start_lng: float
+) -> list[dict]:
+    """직선거리를 적고 가장 넓은 반경 안의 후보만 남긴다. 반경 안에 하나도 없으면 좌표를 찾은 후보를 모두 준다."""
+    with_distance = []
+    for item, lat, lng in geo_results:
+        if lat and lng:
+            item["_dist_km"] = haversine_km(start_lat, start_lng, lat, lng)
+            item["_lat"] = lat
+            item["_lng"] = lng
+            with_distance.append(item)
+    within_max = [item for item in with_distance if item["_dist_km"] <= SEARCH_RADII_KM[-1]]
+    return within_max or with_distance
+
+
+def _nearest_of_each_date(pool: list[dict]) -> list[dict]:
+    """날짜마다 가장 가까운 후보 하나씩, 이른 날짜부터."""
+    seen_dates: set[str] = set()
+    result = []
+    for item in sorted(pool, key=lambda item: (item.get("date") or "9999-99-99", item["_dist_km"])):
+        date_key = item.get("date") or ""
+        if date_key and date_key not in seen_dates:
+            seen_dates.add(date_key)
+            result.append(item)
+    return result
+
+
+def _days_until(item: dict, ref_day: datetime.date) -> int | None:
+    """기준일부터 후보 날짜까지 남은 날. 지난 날짜는 0, 날짜를 읽을 수 없으면 None."""
+    try:
+        return max(0, (datetime.date.fromisoformat(item["date"]) - ref_day).days)
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def _near_and_soon(pool: list[dict], ref_date: str) -> list[dict]:
+    """거리와 남은 날을 반씩 셈해 가깝고 이른 후보부터 세운다."""
+    if not pool:
+        return []
+    try:
+        ref_day = datetime.date.fromisoformat(ref_date)
+    except (TypeError, ValueError):
+        ref_day = get_today_kst()
+    max_dist = max(item["_dist_km"] for item in pool) or 1.0
+    days = [_days_until(item, ref_day) for item in pool]
+    max_days = max((value for value in days if value is not None), default=1.0)
+
+    def score(row: tuple[dict, int | None]) -> float:
+        item, value = row
+        day_part = (value / max_days) if (value is not None and max_days > 0) else 1.0
+        return 0.5 * (item["_dist_km"] / max_dist) + 0.5 * day_part
+
+    return [item for item, _ in sorted(zip(pool, days), key=score)]
+
+
+def _fill_route(
+    item: dict, converter: FOMSAddressConverter, start: tuple[float, float], timeout_sec: float | None
+) -> None:
+    """후보에 실제 길 거리와 시간을 적고, 셈할 때만 쓰던 칸을 답의 칸으로 바꾼다."""
+    route_info = converter.calculate_route(*start, item["_lat"], item["_lng"], timeout=timeout_sec)
+    if route_info.get("status") == "success":
+        item["distance_km"] = route_info["distance_km"]
+        item["duration_min"] = route_info["duration_min"]
+        item["score_text"] = f"{route_info['distance_km']}km ({route_info['duration_min']}분)"
+    else:
+        item["score_text"] = f"약 {item['_dist_km']:.1f}km"
+    item["dist_km"] = round(item["_dist_km"], 2)
+    item.pop("_dist_km", None)
+    item["lat"] = item.pop("_lat", None)
+    item["lng"] = item.pop("_lng", None)
+
+
+def _fill_routes(
+    items: list[dict],
+    converter: FOMSAddressConverter,
+    start: tuple[float, float],
+    timeout_sec: float | None,
+    warn: Callable[..., None],
+) -> None:
+    """고른 후보들의 길을 한꺼번에 찾는다. 여러 목록에 든 후보도 길은 한 번만 찾는다."""
+    once: dict[int, dict] = {}
+    for item in items:
+        once.setdefault(item["id"], item)
+    with ThreadPoolExecutor(max_workers=min(len(once) or 1, 15)) as executor:
+        futures = [executor.submit(_fill_route, item, converter, start, timeout_sec) for item in once.values()]
+        for future in futures:
+            try:
+                future.result()
+            except Exception as route_error:  # noqa: BLE001 — 길 하나를 못 찾아도 나머지 후보는 답해야 한다
+                warn("[NEARBY] 경로 계산 실패: %s", route_error)
+
+
 def compute_nearby_success_payload(
     *,
     valid_items: list[dict],
@@ -81,146 +213,27 @@ def compute_nearby_success_payload(
     log_warning: Callable[..., None] | None = None,
     route_timeout_sec: float | None = None,
 ) -> dict[str, Any]:
-    """Geocode, rank, and route-score nearby candidates (legacy nearby contract).
+    """후보의 좌표를 찾아 가까운 차례 · 날짜 차례 · 둘을 섞은 차례로 고르고 길 거리를 붙인다.
 
-    후보 종류(시공/실측)에 무관한 공통 계산부다. 기존 이름
-    ``compute_construction_nearby_success_payload`` 는 이 함수의 별칭으로 남는다.
+    시공 후보와 실측 후보가 같은 셈을 쓴다. ``compute_construction_nearby_success_payload`` 는
+    이 함수의 다른 이름이다.
     """
     warn = log_warning or _LOGGER.warning
-
-    def geocode_item(item: dict):
-        if item.get("_db_lat") and item.get("_db_lng"):
-            return item, item["_db_lat"], item["_db_lng"]
-
-        address = item["address"]
-        lat, lng, _, _ = converter.analyze_address(address)
-        has_region_prefix = address.startswith(_geocode_region_prefixes())
-        if not lat and not has_region_prefix:
-            lat, lng, _, _ = converter.analyze_address(f"경기 {address}")
-        return item, lat, lng
-
-    geo_results: list[tuple[dict, float | None, float | None]] = []
-    with ThreadPoolExecutor(
-        max_workers=min(GEOCODE_WORKERS, len(valid_items) or 1)
-    ) as executor:
-        futures = {executor.submit(geocode_item, item): item for item in valid_items}
-        for future in as_completed(futures):
-            try:
-                geo_results.append(future.result())
-            except Exception as geo_error:
-                warn("[NEARBY] 좌표 변환 실패: %s", geo_error)
-                geo_results.append((futures[future], None, None))
-
-    with_distance = []
-    for item, lat, lng in geo_results:
-        if lat and lng:
-            item["_dist_km"] = haversine_km(start_lat, start_lng, lat, lng)
-            item["_lat"] = lat
-            item["_lng"] = lng
-            with_distance.append(item)
-
-    max_radius = SEARCH_RADII_KM[-1]
-    within_max = [item for item in with_distance if item["_dist_km"] <= max_radius]
-    pool = within_max if within_max else with_distance
-    used_radius = max_radius
-
-    by_distance = sorted(
-        pool, key=lambda item: (item["_dist_km"], item.get("date") or "9999-99-99")
-    )[:NEARBY_MAX_RESULTS]
-
-    def _dedup_by_date(items: list[dict]) -> list[dict]:
-        by_date_dist = sorted(
-            items,
-            key=lambda item: (item.get("date") or "9999-99-99", item["_dist_km"]),
-        )
-        seen_dates: set[str] = set()
-        result = []
-        for item in by_date_dist:
-            date_key = item.get("date") or ""
-            if date_key and date_key not in seen_dates:
-                seen_dates.add(date_key)
-                result.append(item)
-        return result
-
-    by_date = _dedup_by_date(pool)[:NEARBY_MAX_RESULTS]
-
-    try:
-        ref_obj = datetime.date.fromisoformat(ref_date)
-    except Exception:
-        ref_obj = get_today_kst()
-
-    if pool:
-        max_dist = max(item["_dist_km"] for item in pool) or 1.0
-
-        def _safe_days(item: dict) -> float | None:
-            try:
-                return max(
-                    0,
-                    (datetime.date.fromisoformat(item["date"]) - ref_obj).days,
-                )
-            except (ValueError, TypeError, KeyError):
-                return None
-
-        day_values_raw = [_safe_days(item) for item in pool]
-        valid_days = [value for value in day_values_raw if value is not None]
-        max_days = max(valid_days) if valid_days else 1.0
-
-        def _norm_days(value) -> float:
-            return (value / max_days) if (value is not None and max_days > 0) else 1.0
-
-        scored = sorted(
-            zip(pool, day_values_raw),
-            key=lambda row: 0.5 * (row[0]["_dist_km"] / max_dist)
-            + 0.5 * _norm_days(row[1]),
-        )
-        by_combined = [item for item, _ in scored[:NEARBY_MAX_RESULTS]]
-    else:
-        by_distance = []
-        by_date = []
-        by_combined = []
-
-    def route_item(item: dict):
-        route_info = converter.calculate_route(
-            start_lat, start_lng, item["_lat"], item["_lng"], timeout=route_timeout_sec
-        )
-        if route_info.get("status") == "success":
-            item["distance_km"] = route_info["distance_km"]
-            item["duration_min"] = route_info["duration_min"]
-            item["score_text"] = (
-                f"{route_info['distance_km']}km ({route_info['duration_min']}분)"
-            )
-        else:
-            item["score_text"] = f"약 {item['_dist_km']:.1f}km"
-        item["dist_km"] = round(item["_dist_km"], 2)
-        item.pop("_dist_km", None)
-        item["lat"] = item.pop("_lat", None)
-        item["lng"] = item.pop("_lng", None)
-        return item
-
-    seen_route_ids: set[int] = set()
-    route_targets: list[dict] = []
-    for item in by_distance + by_date + by_combined:
-        if item["id"] not in seen_route_ids:
-            seen_route_ids.add(item["id"])
-            route_targets.append(item)
-
-    with ThreadPoolExecutor(max_workers=min(len(route_targets) or 1, 15)) as executor:
-        futures = [executor.submit(route_item, item) for item in route_targets]
-        for future in as_completed(futures):
-            try:
-                future.result()
-            except Exception as route_error:
-                warn("[NEARBY] 경로 계산 실패: %s", route_error)
-
-    def _routed(items: list[dict]) -> list[dict]:
-        return [item for item in items if "dist_km" in item]
-
+    pool = _within_reach(_geocode_candidates(valid_items, converter, warn), start_lat, start_lng)
+    chosen = {
+        "by_distance": sorted(pool, key=lambda item: (item["_dist_km"], item.get("date") or "9999-99-99")),
+        "by_date": _nearest_of_each_date(pool),
+        "by_combined": _near_and_soon(pool, ref_date),
+    }
+    chosen = {name: items[:NEARBY_MAX_RESULTS] for name, items in chosen.items()}
+    _fill_routes(
+        [item for items in chosen.values() for item in items],
+        converter, (start_lat, start_lng), route_timeout_sec, warn,
+    )
     return {
         "success": True,
-        "by_distance": _routed(by_distance),
-        "by_date": _routed(by_date),
-        "by_combined": _routed(by_combined),
-        "search_radius_km": used_radius,
+        **{name: [item for item in items if "dist_km" in item] for name, items in chosen.items()},
+        "search_radius_km": SEARCH_RADII_KM[-1],
         "ref_lat": start_lat,
         "ref_lng": start_lng,
     }

@@ -6,8 +6,9 @@ import importlib
 import logging
 from typing import Any
 
-from flask import g, jsonify, request
+from flask import g, request
 
+from foms.areas.dayoff.routes.answers import fail, ok
 from foms.areas.dayoff.service.requests import (
     DayoffError,
     approve_request,
@@ -15,46 +16,31 @@ from foms.areas.dayoff.service.requests import (
     request_view,
     shipment_list,
 )
-from foms.areas.ship_setup.schemas.reference import SHIPMENT_REFERENCE_POLICY_ID
-from foms.core.db import get_db
-from foms.services.common.dashboard_cache import (
+from foms.areas.ship_setup.service.reference_save import reference_decision, reference_teams
+from foms.core.auth import log_access
+from foms.core.cache import (
     DASHBOARD_FAMILY_ORDERS,
     DASHBOARD_FAMILY_SHIPMENT,
     invalidate_dashboard_families,
 )
-from foms.services.orders.order_mutation_policy import (
-    POLICY_REGISTRY,
-    evaluate_policy,
-    normalize_team,
-    team_has_capability,
-)
-from foms.services.security_log_writer import record_security_log as log_access
+from foms.core.db import get_db
+from foms.services.orders.order_mutation_policy import normalize_team, team_has_capability
 
 logger = logging.getLogger(__name__)
 
-#: 알림 모듈(다른 일꾼 몫) — 이름으로 늦게 불러 층 의존 래칫(함수 안 ``import`` 문)에 걸리지 않게 한다.
+#: 알림 모듈 — 알림을 보낼 때 이름으로 불러, 부르지 못해도 처리 결과는 그대로 남긴다.
 _NOTICES_MODULE = "foms.services.notifications.installer_notices"
-
-
-def ok(data: Any, status: int = 200):
-    response = jsonify({"success": True, "data": data, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
-
-
-def fail(status: int, error: str):
-    return jsonify({"success": False, "data": None, "error": error}), status
 
 
 def _shipment_user():
     """출고 설정 저장과 같은 권한(출고팀 · 관리자). ``(user, None)`` 또는 ``(None, 거부 응답)``."""
     user = getattr(g, "current_user", None)
-    decision = evaluate_policy(POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID], user)
+    decision = reference_decision(user)
     if not decision.allowed:
         return None, fail(decision.status, decision.reason or "출고 담당만 처리할 수 있습니다.")
     # 정책은 MANAGER 를 팀과 상관없이 통과시킨다 — 휴무 받아 주기는 출고 쪽 팀장만(시공팀 팀장이 자기 팀 휴무를 받아 주면 안 된다).
     if str(getattr(user, "role", "") or "").upper() == "MANAGER" and not team_has_capability(
-        normalize_team(getattr(user, "team", None)), POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID].teams
+        normalize_team(getattr(user, "team", None)), reference_teams()
     ):
         return None, fail(403, "출고 담당만 처리할 수 있습니다.")
     return user, None

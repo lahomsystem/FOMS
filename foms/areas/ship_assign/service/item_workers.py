@@ -350,7 +350,7 @@ def is_outsource_name(name: Any, sep_map: Optional[dict[str, str]]) -> bool:
 
 
 def split_outsource(names: Iterable[Any], sep_map: Optional[dict[str, str]]) -> tuple[list[str], list[str]]:
-    """이름 목록을 ``(우리 · 협력사 이름, 외주 이름)`` 으로 — 카드 시공자 줄이 외주를 끝에 따로 적는다(사장님 2026-12-11 '따로 표시')."""
+    """이름 목록을 ``(우리 · 협력사 이름, 외주 이름)`` 으로 — 카드 시공자 줄이 외주를 끝에 따로 적는다."""
     names = clean_names(list(names or []))
     return [n for n in names if not is_outsource_name(n, sep_map)], [n for n in names if is_outsource_name(n, sep_map)]
 
@@ -358,8 +358,8 @@ def split_outsource(names: Iterable[Any], sep_map: Optional[dict[str, str]]) -> 
 def outsource_refs(sd: Any, sep_map: Optional[dict[str, str]]) -> frozenset[str]:
     """살아 있는 품목 가운데 시공자가 모두 '외주 시공' 이름인 품목의 참조(uid 또는 ``idx:<자리>``).
 
-    외주 품목은 우리 공장에서 만들지 않는다(별도 시공 설계서 §2.1 답 "협력사 것만 만듭니다") — 상차 · 패킹에서 빼고 화면에 '외주'로
-    따로 적는다(사장님 2026-12-11 '따로 표시'). 이름이 빈 품목 · 우리 이름이 섞인 품목은 넣지 않는다.
+    외주 품목은 우리 공장에서 만들지 않는다(협력사 것만 만든다) — 상차 · 패킹에서 빼고 화면에 '외주'로 따로 적는다.
+    이름이 빈 품목 · 우리 이름이 섞인 품목은 넣지 않는다.
     """
     if not sep_map:
         return frozenset()

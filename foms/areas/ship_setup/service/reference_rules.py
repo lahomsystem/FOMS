@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from foms.areas.ship_setup.schemas.reference import (
@@ -48,13 +49,7 @@ def normalize_drawing_managers(raw: Any) -> list[dict[str, str]]:
         return out
     seen: set[str] = set()
     for entry in raw:
-        if isinstance(entry, dict):
-            name = str(entry.get("name") or "").strip()
-            english = str(entry.get("english_name") or entry.get("name_en") or "").strip()
-            phone = str(entry.get("phone") or "").strip()
-        else:
-            name = str(entry).strip()
-            english = phone = ""
+        name, english, phone = _read_drawing_manager(entry)
         if not name or name in seen:
             continue
         seen.add(name)
@@ -62,8 +57,17 @@ def normalize_drawing_managers(raw: Any) -> list[dict[str, str]]:
     return out
 
 
+def _read_drawing_manager(entry: Any) -> tuple[str, str, str]:
+    """도면 담당 한 줄에서 이름 · 영문명 · 전화번호를 읽는다. 옛 저장 꼴(이름 글자만)도 받는다."""
+    if not isinstance(entry, dict):
+        return str(entry).strip(), "", ""
+    name = str(entry.get("name") or "").strip()
+    english = str(entry.get("english_name") or entry.get("name_en") or "").strip()
+    return name, english, str(entry.get("phone") or "").strip()
+
+
 def _dm_entry(name: str, english: str, phone: str) -> dict[str, str]:
-    """도면 담당 한 줄 — 전화번호(사장님 2026-12-21 '도면팀 설정에 전화 번호')는 있을 때만 칸을 둔다(옛 저장값 그대로)."""
+    """도면 담당 한 줄 — 전화번호는 있을 때만 칸을 둔다(옛 저장값 그대로)."""
     row = {"name": name, "english_name": english}
     if phone:
         row["phone"] = phone
@@ -136,13 +140,7 @@ def _validate_drawing_managers(raw: Any) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     seen: set[str] = set()
     for entry in raw:
-        if isinstance(entry, dict):
-            name = str(entry.get("name") or "").strip()
-            english = str(entry.get("english_name") or entry.get("name_en") or "").strip()
-            phone = str(entry.get("phone") or "").strip()
-        else:
-            name = str(entry).strip()
-            english = phone = ""
+        name, english, phone = _read_drawing_manager(entry)
         if not name:
             continue
         if len(name) > 100 or len(english) > 100 or len(phone) > 50:
@@ -225,7 +223,7 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
             "capacity": _coerce_worker_capacity(entry.get("capacity") if is_dict else None),
             "off_dates": _normalize_off_dates(entry.get("off_dates") if is_dict else None),
         }
-        if phone:  # 시공자 전화(사장님 2026-12-21) — 있을 때만
+        if phone:  # 시공자 전화는 있을 때만 칸을 둔다
             row["phone"] = phone
         out.append(row)
     return out
@@ -276,7 +274,7 @@ def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
 
 
 def _check_separate_overlap(stored: Any, canonical: dict[str, Any]) -> None:
-    """시공자 목록과 별도 시공 상자에 같은 정규화 이름이 있으면 422(사장님 2026-12-03 답 "저장할 때 막기").
+    """시공자 목록과 별도 시공 상자에 같은 정규화 이름이 있으면 422 로 막는다.
 
     요청에 실린 쪽은 요청 값, 안 실린 쪽은 저장값과 견준다 — 별도 상자만 저장해도 · 시공자 목록만 저장해도 같은 글로
     막는다. 두 칸 다 요청에 없으면 견주지 않는다(이 저장이 두 목록을 안 바꾼다).
@@ -353,11 +351,32 @@ def _coerce_sort_order(value: Any) -> int:
     return n
 
 
+def _validate_as_technicians(raw: Any) -> list[str]:
+    return _trimmed_string_list(
+        raw, field="as_technicians", max_items=_MAX_AS_TECHNICIANS, max_len=200
+    )
+
+
+def _validate_orderer_options(raw: Any) -> list[str]:
+    return _trimmed_string_list(
+        raw, field="orderer_options", max_items=_MAX_ORDERER_OPTIONS, max_len=40
+    )
+
+
+#: 요청에 있을 때만 저장하는 목록(차례대로 검사한다). 없으면 저장된 값을 그대로 두고, 비우려면 빈 목록을 보낸다.
+_OPTIONAL_LISTS: dict[str, Callable[[Any], list[Any]]] = {
+    "construction_workers": _validate_construction_workers,
+    "as_technicians": _validate_as_technicians,
+    "orderer_options": _validate_orderer_options,
+    "separate_installers": _validate_separate_installers,
+}
+
+
 def validate_reference_payload(payload: Any) -> dict[str, Any]:
     """exact list schema 로 request payload 를 검증·정규화한다.
 
     ``construction_workers`` 는 key 가 있을 때만 canonical 에 실린다. 없으면 결과에서 빠져
-    :func:`_write_canonical` 의 merge 가 기존 저장값을 보존한다(부분 저장 클라이언트가 시공자
+    저장할 때 합치면서 기존 저장값을 보존한다(부분 저장 클라이언트가 시공자
     마스터를 통째로 지우는 사고 방지 — 삭제는 빈 리스트를 명시해야 한다).
 
     Args:
@@ -390,25 +409,9 @@ def validate_reference_payload(payload: Any) -> dict[str, Any]:
             field="site_extra", max_items=_MAX_SITE_EXTRA, max_len=500,
         ),
     }
-    if "construction_workers" in payload:
-        canonical["construction_workers"] = _validate_construction_workers(
-            payload["construction_workers"]
-        )
-    # AS 기사도 시공자 마스터와 같은 규칙 — key 가 있을 때만 싣는다(없으면 기존 값 보존, 비우려면 빈 리스트).
-    if "as_technicians" in payload:
-        canonical["as_technicians"] = _trimmed_string_list(
-            payload["as_technicians"],
-            field="as_technicians", max_items=_MAX_AS_TECHNICIANS, max_len=200,
-        )
-    # 발주사 선택지도 같은 규칙 — key 가 있을 때만 싣는다(빈 목록이면 읽을 때 기본 선택지로 돌아간다).
-    if "orderer_options" in payload:
-        canonical["orderer_options"] = _trimmed_string_list(
-            payload["orderer_options"],
-            field="orderer_options", max_items=_MAX_ORDERER_OPTIONS, max_len=40,
-        )
-    # 별도 시공도 같은 규칙 — key 가 있을 때만 싣는다(없으면 기존 값 보존, 비우려면 빈 리스트).
-    if "separate_installers" in payload:
-        canonical["separate_installers"] = _validate_separate_installers(payload["separate_installers"])
+    canonical.update(
+        {field: check(payload[field]) for field, check in _OPTIONAL_LISTS.items() if field in payload}
+    )
     return canonical
 
 

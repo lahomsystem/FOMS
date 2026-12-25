@@ -6,6 +6,7 @@ import datetime
 import logging
 from typing import Any
 
+from foms.areas.ship_assign.queries.change_events import events_of_orders
 from foms.services.erp_display import _ensure_dict, _normalize_date_to_yyyymmdd
 from models import Order, OrderEvent
 
@@ -60,8 +61,8 @@ def _split_date_tokens(value: Any) -> list[str]:
 def _token_to_md(token: str) -> str | None:
     """단일 날짜 토큰 → ``M/D``. 못 읽으면 ``None``(호출부가 조용히 건너뛴다).
 
-    T1 이후 payload 는 ``YYYY-MM-DD`` 로 정규화되지만, 그 이전에 쌓인 행은 ``2026/07/20``
-    같은 raw 표기일 수 있어 구분자만 바꿔 한 번 더 시도한다.
+    T1 이후 payload 는 ``YYYY-MM-DD`` 로 정규화되지만, 그 이전에 쌓인 행은 빗금으로 나눈 글
+    같은 옛 표기일 수 있어 구분자만 바꿔 한 번 더 시도한다.
 
     Args:
         token: 날짜 문자열 1개.
@@ -99,7 +100,7 @@ def _is_initial_date_assignment(from_value: Any) -> bool:
 def _dates_to_md(value: Any) -> str:
     """콤마 연결 다중 시공일 → 읽을 수 있는 ``M/D`` 표기(상한 초과분은 ``외 N``).
 
-    예: ``"2026-07-20,2026-07-22"`` → ``"7/20, 7/22"``,
+    예: 콤마로 이은 두 날 → ``"7/20, 7/22"``,
     4개 이상이면 ``"7/20, 7/22, 7/25 외 1"``. 하나도 못 읽으면 ``"미정"``.
 
     Args:
@@ -231,18 +232,7 @@ def collect_shipment_change_alerts(
     if not ids:
         return result
 
-    rows = (
-        db.query(OrderEvent)
-        .filter(
-            OrderEvent.order_id.in_(ids),
-            OrderEvent.event_type.in_(SHIPMENT_RELEVANT_EVENT_TYPES),
-        )
-        .all()
-    )
-    events_by_order: dict[int, list[OrderEvent]] = {}
-    for event in rows:
-        events_by_order.setdefault(event.order_id, []).append(event)
-
+    events_by_order = events_of_orders(db, ids, SHIPMENT_RELEVANT_EVENT_TYPES)
     for order in orders:
         order_id = getattr(order, "id", None)
         if order_id is None:

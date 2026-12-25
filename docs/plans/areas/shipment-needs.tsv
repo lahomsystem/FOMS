@@ -1,26 +1,22 @@
 이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
-foms.core.auth:roles_required(*roles)	역할이 맞는 사람만 들여보내는 데코레이터(셋째 구역 R3-c0 가 만든다고 넷째 구역 계획서에 있다)	ship_setup 주소 여덟 · dayoff 처리 주소 셋 · ship_recommend 주소 넷	foms/web/auth/routes.py:role_required(361줄)
 foms.core.auth:shipment_edit_required · can_edit_shipment(user)	출고를 고쳐도 되는 사람인지 보는 데코레이터와 판정	ship_assign 저장 주소 둘 · ship_recommend 의 넣기 · 빼기 · dayoff 처리	foms/services/erp_permissions.py:shipment_edit_required(459줄)
 foms.core.auth:policy_decision(name, user, …)	정책 표(POLICY_REGISTRY)에 물어 된다 · 안 된다와 까닭을 받는 문	ship_setup(SHIPMENT_REFERENCE) · ship_assign(SHIPMENT_ASSIGN · SHIPMENT_EDIT · SHIPMENT_CHANGE_ACK) · ship_recommend	foms/api/shipment/settings.py:_shipment_edit_decision · _reference_policy_decision · recommendations.py:_shipment_edit_decision(같은 일을 하는 함수가 둘이다)
 foms.core.auth:user_team(user) · refuse_construction_team()	시공팀 계정이면 막는 판정(시공 계획의 user_team 과 한 벌)	ship_recommend 주소 넷 · ship_assign 의 change-ack	foms/api/shipment/recommendations.py:_construction_team_forbidden
-foms.core.auth:log_access	누가 어떤 화면 · 주소에 들어왔는지 적는 데코레이터	ship_board 화면 둘 · ship_setup 화면 · ship_assign 저장	foms/web/auth/routes.py:log_access(143줄)
 foms.core.answers:expected_version(request)	요청이 들고 온 판 번호(If-Match 머리글 · 본문)를 읽는다	ship_setup 설정 저장 · ship_assign 저장	foms/api/shipment/settings.py:_if_match_from_request
-foms.core.settings:write_setting(db, key, value, expected_version=…, receipt=…)	설정을 판 번호와 영수증을 붙여 쓴다. 지금 바탕에는 읽기(read_setting)만 있다	ship_setup 설정 저장 · 로고 저장	foms/services/shipment_reference.py:update_shipment_reference_lists · _write_canonical · foms/services/erp_shipment_settings.py
 foms.core.settings:flag(name, default)	환경 값으로 켜고 끄는 스위치 읽기(시공 계획과 같은 것)	ship_board 의 휴대폰 새 화면(_ship_phone_v2_on) · ship_recommend 의 캐시 환경 값	foms/services/feature_flags.py:env_bool
 foms.core.audit:record_change(order, change_set, …)	보안 기록(security_logs)에 바뀐 내용을 적는다	ship_assign 저장 · ship_recommend 넣기 · 빼기 · dayoff 처리	foms/api/shipment/settings.py:api_erp_shipment_update 안의 기록 쓰기
 foms.core.board_cache:get_or_compute · key · forget_family	현황판 캐시(dashboard_cache)를 부르는 문. 이름 · 지문 · 가족은 옛 것 그대로(넷째 구역 4-1 과 한 벌)	ship_board 의 집계 조각 둘 · ship_assign 저장 뒤 비우기 · ship_setup 저장 뒤 비우기	foms/services/dashboard_cache.py:get_or_compute_dashboard_slice · build_dashboard_cache_key
-foms.core.files:save_upload · open_stored · delete_stored	올린 파일을 저장하고 읽고 지운다. 지금 바탕에는 주소 만들기만 있다	ship_setup 의 발주사 로고 다섯 주소	foms/services/shipment/orderer_logos.py(foms.services.storage 를 바로 부른다)
 foms.core.jobs:enqueue_geocode(order_id) · run_together(…)	좌표 구하기를 대기열에 넣는다 · 여러 일을 함께 돌린다(concurrent.futures 를 구역이 바로 못 부른다)	ship_recommend 의 가까운 일정 셈	foms/services/schedule_recommendations.py:_batch_geocode_unique_addresses · enqueue_geocode_order_address
 foms.core.notify:push · emit	푸시와 실시간 신호를 보내는 문. 시험 때 여기 한 곳만 막으면 바깥으로 안 나간다	ship_assign 저장(상차 바뀜 알림) · dayoff 처리(시공자 알림)	foms/services/notifications/shipment_load_change.py · installer_notices.py · push_sender.enqueue_push_for_notification
 foms.core.db:release_connection()	바깥 호출 바로 앞에서 DB 연결을 풀에 돌려준다	ship_recommend 의 길 찾기 호출 앞	foms/api/shipment/recommendations.py:_release_db_connection
 foms.core.answers:fragment_headers(response)	셸이 조각만 갈아 끼울 때 붙이는 응답 머리글	ship_board 화면 · ship_setup 화면	apply_erp_shell_fragment_headers(일정판 주소 끝에서 부른다)
 foms.core.answers:xlsx(rows, filename)	엑셀 파일로 답한다	ship_board 의 export=xlsx	foms/web/shipment/dashboard.py:_shipment_xlsx_response
-템플릿 도우미 area_is_new(이름)	이 요청에서 그 구역이 새 코드인지 템플릿이 묻는다(넷째 구역 R4-c0 와 한 벌)	공용 셸(쉬는 날 신청 창 스크립트) · 일정판 · 설정 · 현황판 휴대폰 홈이 쉬는 날 처리 창을 옛 것 · 새 것 가운데 하나만 싣게	없다(새로 만든다)
 frontend/shell/write.ts:writeFetch	쓰기 요청 공용 문(실패 · 오프라인 · 판 번호 어긋남을 한 곳에서)	frontend/ship_board 의 시공자 · 상차 · AS 메모 저장 · frontend/dayoff · frontend/ship_setup	static/js/foms/foms-write.js:fomsWriteFetch
 frontend/shell/save-image.ts:saveImage	화면 조각을 그림으로 저장한다	frontend/ship_board 의 그림으로 내보내기	static/js/runtime/save-image.js(FomsSaveImage)
 frontend/shell/fragment.ts:onFragmentSwapped(fn)	셸이 조각을 갈아 끼웠다는 신호를 듣는다. 엔트리가 다시 붙어야 한다	frontend/ship_board · ship_setup · dayoff 엔트리	static/js/shipment/shipment-entry.js(foms:erp-shell-fragment-swapped 를 듣는다)
-frontend/shell/zoom.ts:pageZoom()	화면 크기 배율을 읽는다(자리 셈할 때 나눈다)	frontend/ship_board 의 태블릿 서랍 · 고르기 창 자리 셈	static/js/shipment/tablet-prb-drop.js · tablet-ship-assign.js 의 배율 셈
 frontend/shell/side-sheet.ts	태블릿 · PC 옆 창의 공용 틀	frontend/ship_board 의 주문 옆 창	static/js/foms/tablet-domain-sheets.js
 tools/qa/follow_old.py (이름은 어림)	옮긴 표마다 옛 글의 지문을 적어 두고, 옛 코드가 바뀌었는데 새 코드가 안 바뀌면 CI 가 빨개지게 한다(12-25 사장님이 정하신 것). 손 안 댄 함수는 same_code · same_script 로 바로 견주고, 손으로 나눈 함수 · 템플릿 · CSS 는 지문으로 본다	모든 구역. 출고는 15일에 커밋 104개가 들어와 가장 급하다	tools/qa/same_code.py · same_script.mjs · same_styles.py(지금은 사람이 돌릴 때만 본다)
 tools/qa/move_script.mjs 미리 보기	쓰지 않고 표가 맞는지만 보는 길(파이썬 쪽 move_code.py 는 있다)	화면 작업 모두	tools/qa/move_code.py(--write 를 붙이지 않으면 쓰지 않는다)
 tools/qa/move_code.py: 한 옛 파일을 두 표가 나눠 옮길 때	다른 표가 가져간 같은 파일의 이름도 keep_calling 대로 새 자리를 부르게	R15-s1 · R15-a3(settings.py 를 둘이 나눈다)	지금은 옛 자리를 그대로 부르는 줄이 남아 손으로 고친다
+foms.core.settings:write_setting 의 description 인자	설정 줄의 설명 칸을 옛것처럼 적는다. 지금은 못 적어 새 줄의 설명이 비어 있다(읽는 코드는 찾지 못했다)	ship_setup 설정 저장 · 로고 저장	foms/services/shipment/orderer_logos.py
+foms.core.threads:as_completed	함께 돌린 일을 끝난 차례로 받는다. 지금은 SimpleQueue 로 대신했다(급하지 않음)	ship_recommend 의 좌표 찾기	foms/api/shipment/recommendations.py

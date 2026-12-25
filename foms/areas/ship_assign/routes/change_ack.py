@@ -11,19 +11,17 @@ from typing import Any
 from flask import jsonify, request
 from sqlalchemy.exc import IntegrityError
 
-from foms.areas.ship_assign.routes.update import _shipment_edit_decision
+from foms.areas.ship_assign.queries.change_events import stored_answer
+from foms.areas.ship_assign.queries.orders import find_order
+from foms.areas.ship_assign.routes.guards import shipment_edit_gate
 from foms.areas.ship_assign.service.change_alerts import (
     SHIPMENT_ACK_EVENT,
     collect_shipment_change_alerts,
 )
-from foms.areas.ship_recommend.routes.recommend import _construction_team_forbidden
 from foms.core.auth import log_access
+from foms.core.cache import DASHBOARD_FAMILY_SHIPMENT, invalidate_dashboard_families
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
-from foms.services.common.dashboard_cache import (
-    DASHBOARD_FAMILY_SHIPMENT,
-    invalidate_dashboard_families,
-)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import IDEMPOTENCY_REPLAY_WINDOW, READ_RECEIPT_TTL
@@ -83,18 +81,7 @@ def _stored_ack_response(db: Any, actor_user_id: Any, idem_key: str | None) -> d
     """
     if not idem_key or actor_user_id is None:
         return None
-    row = (
-        db.query(OrderMutationReceipt.response_body)
-        .filter(
-            OrderMutationReceipt.actor_user_id == actor_user_id,
-            OrderMutationReceipt.policy_id == _RECEIPT_POLICY_ID,
-            OrderMutationReceipt.idempotency_key == idem_key,
-        )
-        .first()
-    )
-    if row is None:
-        return None
-    return row[0] if isinstance(row[0], dict) else None
+    return stored_answer(db, actor_user_id, _RECEIPT_POLICY_ID, idem_key)
 
 
 def _record_ack_receipt(
@@ -148,27 +135,6 @@ def _json_error(message: str, status: int):
     }), status
 
 
-def _ack_permission_gate() -> tuple[Any, Any]:
-    """시공팀 차단 → ``SHIPMENT_EDIT`` 판정 순으로 in-handler 권한을 강제한다.
-
-    AUTH-01 before_request 가드가 꺼진 컨텍스트(TESTING 등)에서도 우회되지 않도록 payload
-    파싱 전에 호출한다. 신규 게이트를 만들지 않고 출고 도메인의 기존 헬퍼만 조합한다.
-
-    Returns:
-        ``(user, None)`` 통과, 또는 ``(None, 거부 응답)``(미인증 401·시공팀/무권한 403).
-    """
-    blocked = _construction_team_forbidden()
-    if blocked:
-        return None, blocked
-    user, decision = _shipment_edit_decision()
-    if not decision.allowed:
-        return None, (jsonify({
-            "success": False, "data": None,
-            "error": decision.reason, "message": decision.reason, "code": decision.code,
-        }), decision.status)
-    return user, None
-
-
 def _unacked_count(db: Any, order: Order, user_id: Any) -> int:
     """ack 직전 이 주문의 미확인 변경 건수(배너 증감 계산용, 배치 쿼리 1회)."""
     collected = collect_shipment_change_alerts(db, [order], user_id)
@@ -181,6 +147,40 @@ def _invalidate_shipment_dashboard_cache() -> None:
         invalidate_dashboard_families(DASHBOARD_FAMILY_SHIPMENT)
     except Exception:
         logger.warning("[SHIPMENT_ACK] dashboard slice cache invalidate failed", exc_info=True)
+
+
+def _write_ack(
+    db: Any, order: Order, user_id: Any, idem_key: str | None, body: dict[str, Any],
+) -> tuple[dict[str, Any], bool]:
+    """확인 기록 · 영수증 · 감사 기록을 한 트랜잭션에 쓴다. 커밋은 부르는 쪽이 한다.
+
+    Returns:
+        ``(답, 썼는가)``. 이미 처리한 요청이면 앞서 준 답과 False.
+    """
+    replayed = _stored_ack_response(db, user_id, idem_key)
+    if replayed is not None:
+        return replayed, False
+    order_id = order.id
+    response_body = _ack_response(order_id, _unacked_count(db, order, user_id))
+    db.add(OrderEvent(
+        order_id=order_id, event_type=SHIPMENT_ACK_EVENT,
+        payload={"source": _ACK_SOURCE}, created_by_user_id=user_id,
+    ))
+    if idem_key is not None:
+        try:
+            _record_ack_receipt(db, user_id, order_id, idem_key, body, response_body)
+        except IntegrityError:
+            db.rollback()  # 같은 요청이 동시에 와서 다른 쪽이 먼저 적었다.
+            return _ack_response(order_id, 0), False
+    ack_context = order_audit_context(order)
+    log_access(
+        describe_order_action(order_id=order_id, action="SHIPMENT_CHANGE_ACKNOWLEDGED", **ack_context),
+        user_id,
+        auto_commit=False,
+        action="SHIPMENT_CHANGE_ACKNOWLEDGED", target_type="order", target_id=int(order_id),
+        detail={"source": _ACK_SOURCE, **ack_context},
+    )
+    return response_body, True
 
 
 def api_shipment_change_ack(order_id: int):
@@ -197,7 +197,7 @@ def api_shipment_change_ack(order_id: int):
         성공 ``{success, remaining, banner_count_hint, data}``; 미인증 401 / 권한 없음 403 /
         주문 부재 404 / 예외 500 JSON.
     """
-    user, denied = _ack_permission_gate()
+    user, denied = shipment_edit_gate()
     if denied is not None:
         return denied
 
@@ -206,36 +206,14 @@ def api_shipment_change_ack(order_id: int):
     body = request.get_json(silent=True) or {}
     idem_key = _idempotency_key(body)
     try:
-        order = db.get(Order, order_id)
+        order = find_order(db, order_id)
         if order is None:
             return _json_error("주문을 찾을 수 없습니다.", 404)
-
-        replayed = _stored_ack_response(db, user_id, idem_key)
-        if replayed is not None:
-            return jsonify(replayed)
-
-        response_body = _ack_response(order_id, _unacked_count(db, order, user_id))
-        db.add(OrderEvent(
-            order_id=order_id, event_type=SHIPMENT_ACK_EVENT,
-            payload={"source": _ACK_SOURCE}, created_by_user_id=user_id,
-        ))
-        if idem_key is not None:
-            try:
-                _record_ack_receipt(db, user_id, order_id, idem_key, body, response_body)
-            except IntegrityError:
-                db.rollback()  # 동시 same-token → event/receipt 0, replay 로 수렴.
-                return jsonify(_ack_response(order_id, 0))
-        ack_context = order_audit_context(order)
-        log_access(
-            describe_order_action(order_id=order_id, action="SHIPMENT_CHANGE_ACKNOWLEDGED",
-                                  **ack_context),
-            user_id,
-            auto_commit=False,
-            action="SHIPMENT_CHANGE_ACKNOWLEDGED", target_type="order", target_id=int(order_id),
-            detail={"source": _ACK_SOURCE, **ack_context},
-        )
+        response_body, written = _write_ack(db, order, user_id, idem_key, body)
+        if not written:
+            return jsonify(response_body)
         db.commit()
-    except Exception as exc:  # noqa: BLE001 - 롤백 후 500(경계에서 본문은 컨테이너가 정리)
+    except Exception as exc:
         db.rollback()
         logger.exception("[SHIPMENT_ACK] change-ack 실패: %s", exc)
         return _json_error(str(exc), 500)

@@ -8,9 +8,10 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy.orm import Session
 
+from foms.areas.ship_assign.queries import crew
 from foms.areas.ship_assign.service.crew_workers import CrewError, CrewValidationError
 from foms.services.datetime_kst import now_utc_naive
-from models import InstallationWorker, Order, OrderInstallationAssignment
+from models import Order, OrderInstallationAssignment
 
 MAX_INSTALLATION_WORKERS = 20
 MIN_INSTALLATION_WORKERS = 0
@@ -81,36 +82,15 @@ def _lock_order(session: Session, order_id: int) -> Order:
 
     주문 행 하나를 lock 해 (order 당) cap 계산·중복 검사 사이의 race 를 없앤다.
     """
-    order = (
-        session.query(Order)
-        .filter(Order.id == order_id)
-        .with_for_update()
-        .one_or_none()
-    )
+    order = crew.lock_order(session, order_id)
     if order is None:
         raise CrewValidationError(f"order {order_id} not found.")
     return order
 
 
-def _active_rows(session: Session, order_id: int) -> List[OrderInstallationAssignment]:
-    """주문의 현재 active 배정 row(assigned_at→id 정렬)."""
-    return (
-        session.query(OrderInstallationAssignment)
-        .filter(
-            OrderInstallationAssignment.order_id == order_id,
-            OrderInstallationAssignment.status == 'ACTIVE',
-        )
-        .order_by(
-            OrderInstallationAssignment.assigned_at.asc(),
-            OrderInstallationAssignment.id.asc(),
-        )
-        .all()
-    )
-
-
 def _assert_active_worker(session: Session, worker_id: int) -> None:
     """worker 가 실존·활성인지 검증(신규 배정 전)."""
-    worker = session.get(InstallationWorker, worker_id)
+    worker = crew.find_worker(session, worker_id)
     if worker is None or not worker.is_active:
         raise InactiveWorkerError(worker_id)
 
@@ -147,7 +127,7 @@ def assign_worker(
     ts = now or now_utc_naive()
     _lock_order(session, order_id)
     _assert_active_worker(session, worker_id)
-    active = _active_rows(session, order_id)
+    active = crew.active_assignments(session, order_id)
     if any(r.worker_id == worker_id for r in active):
         raise WorkerAlreadyAssignedError(order_id, worker_id)
     if len(active) + 1 > MAX_INSTALLATION_WORKERS:
@@ -176,15 +156,7 @@ def release_worker(
     ts = now or now_utc_naive()
     clean = _clean_reason(reason, required=True)
     _lock_order(session, order_id)
-    row = (
-        session.query(OrderInstallationAssignment)
-        .filter(
-            OrderInstallationAssignment.order_id == order_id,
-            OrderInstallationAssignment.worker_id == worker_id,
-            OrderInstallationAssignment.status == 'ACTIVE',
-        )
-        .one_or_none()
-    )
+    row = crew.active_assignment(session, order_id, worker_id)
     if row is None:
         raise AssignmentNotActiveError(order_id, worker_id)
     row.status = 'RELEASED'
@@ -220,7 +192,7 @@ def replace_workers(
     _lock_order(session, order_id)
     for wid in ids:
         _assert_active_worker(session, wid)
-    current = {r.worker_id: r for r in _active_rows(session, order_id)}
+    current = {r.worker_id: r for r in crew.active_assignments(session, order_id)}
     target = set(ids)
     for wid, row in current.items():
         if wid not in target:
@@ -235,7 +207,7 @@ def replace_workers(
                 assigned_at=ts, assigned_by_user_id=actor_user_id,
             ))
     session.flush()
-    return _active_rows(session, order_id)
+    return crew.active_assignments(session, order_id)
 
 
 # --------------------------------------------------------------------------- #
@@ -243,14 +215,7 @@ def replace_workers(
 # --------------------------------------------------------------------------- #
 def active_worker_ids(session: Session, order_id: int) -> List[int]:
     """주문의 현재 active 설치 작업자 worker_id(정렬). (표시·picker 용)."""
-    rows = (
-        session.query(OrderInstallationAssignment.worker_id)
-        .filter(
-            OrderInstallationAssignment.order_id == order_id,
-            OrderInstallationAssignment.status == 'ACTIVE',
-        )
-    )
-    return sorted(wid for (wid,) in rows)
+    return sorted(crew.active_assigned_worker_ids(session, order_id))
 
 
 def assignment_history(session: Session, order_id: int) -> List[dict]:
@@ -259,15 +224,6 @@ def assignment_history(session: Session, order_id: int) -> List[dict]:
     Returns:
         배정 row projection dict 목록(assigned_at→id 정렬). release 메타 포함.
     """
-    rows = (
-        session.query(OrderInstallationAssignment)
-        .filter(OrderInstallationAssignment.order_id == order_id)
-        .order_by(
-            OrderInstallationAssignment.assigned_at.asc(),
-            OrderInstallationAssignment.id.asc(),
-        )
-        .all()
-    )
     return [
         {
             "id": r.id,
@@ -279,7 +235,7 @@ def assignment_history(session: Session, order_id: int) -> List[dict]:
             "released_by_user_id": r.released_by_user_id,
             "release_reason": r.release_reason,
         }
-        for r in rows
+        for r in crew.all_assignments(session, order_id)
     ]
 
 
@@ -306,6 +262,27 @@ class FreeNameAudit:
     occurrences: Dict[str, List[int]]
 
 
+def _worker_id_by_name(session: Session) -> Dict[str, int]:
+    """활성 마스터의 정규화한 이름 → 번호. 같은 이름이 여럿이면 먼저 읽은 사람."""
+    out: Dict[str, int] = {}
+    for worker in crew.active_workers(session):
+        key = _normalize_name(worker.display_name)
+        if key:
+            out.setdefault(key, worker.id)
+    return out
+
+
+def _written_names(order: Order) -> List[str]:
+    """주문의 시공자 칸에 적힌 이름을 정규화해 겹치지 않게 준다. 모양이 틀리면 빈 목록."""
+    sd = order.structured_data
+    if not isinstance(sd, dict):
+        return []
+    workers = (sd.get('shipment') or {}).get('construction_workers') or []
+    if not isinstance(workers, (list, tuple)):
+        return []
+    return list(dict.fromkeys(key for key in map(_normalize_name, workers) if key))
+
+
 def audit_free_names(session: Session) -> FreeNameAudit:
     """기존 free-name 설치 작업자를 활성 마스터로 분류한다(아무 것도 쓰지 않음).
 
@@ -317,30 +294,11 @@ def audit_free_names(session: Session) -> FreeNameAudit:
     Returns:
         :class:`FreeNameAudit`.
     """
-    name_to_worker: Dict[str, int] = {}
-    for w in (
-        session.query(InstallationWorker)
-        .filter(InstallationWorker.is_active.is_(True))
-        .all()
-    ):
-        key = _normalize_name(w.display_name)
-        if key and key not in name_to_worker:
-            name_to_worker[key] = w.id
-
+    name_to_worker = _worker_id_by_name(session)
     occurrences: Dict[str, List[int]] = {}
-    for order in session.query(Order).filter(Order.structured_data.isnot(None)).all():
-        sd = order.structured_data
-        if not isinstance(sd, dict):
-            continue
-        workers = (sd.get('shipment') or {}).get('construction_workers') or []
-        if not isinstance(workers, (list, tuple)):
-            continue
-        for raw in workers:
-            key = _normalize_name(raw)
-            if key:
-                occurrences.setdefault(key, [])
-                if order.id not in occurrences[key]:
-                    occurrences[key].append(order.id)
+    for order in crew.orders_with_document(session):
+        for name in _written_names(order):
+            occurrences.setdefault(name, []).append(order.id)
 
     matched = {k: name_to_worker[k] for k in occurrences if k in name_to_worker}
     unmatched = sorted(k for k in occurrences if k not in name_to_worker)

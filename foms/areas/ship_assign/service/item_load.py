@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import copy
 import datetime as _dt
+from collections import Counter
+from collections.abc import Collection
 from typing import Any, Iterable, Optional
 
 from foms.areas.ship_assign.service.item_workers import (
@@ -148,7 +150,7 @@ def resolve_item_load(order: Any) -> dict[str, int]:
 
 
 def outsource_of(order: Any) -> frozenset[str]:
-    """그 주문에서 '외주 시공' 이름뿐인 품목 참조 — 우리 공장에서 만들지 않아 상차에서 뺀다(사장님 2026-12-11 '따로 표시').
+    """그 주문에서 '외주 시공' 이름뿐인 품목 참조 — 우리 공장에서 만들지 않아 상차에서 뺀다.
 
     이 요청의 별도 시공 상자(``erp_shipment_settings.current_separate_map`` — 요청 밖이면 빈 지도라 아무것도 안 뺀다)로 가른다.
     """
@@ -174,9 +176,6 @@ def item_load_lines(order: Any) -> list[dict[str, Any]]:
 
     ``outsource`` = '외주 시공' 이름뿐인 제품(:func:`outsource_of`) — 화면은 공장 대신 '외주'로 적고 상차 단추 · 셈에서 뺀다.
     """
-    # 이름 · 규격 글 도우미는 무거운 화면 모듈(``erp_template_filters`` → 로그인 · 앱)을 끌어와 새 프로세스에서 순환 import 가
-    # 난다 — 이 모듈은 저장 길(``writer`` · 감사 diff)이 일찍 부르므로 쓸 때만 늦게 부른다.
-
     out: list[dict[str, Any]] = []
     skip = outsource_of(order)
     for row in _live_rows(_sd_of(order)):
@@ -364,22 +363,29 @@ def apply_item_load(order: Any, changes: Any, by_name: str) -> dict[str, tuple[i
     return result
 
 
-def day_load_summary(orders: Iterable[Any]) -> dict[str, int]:
-    """하루치 — ``{"homes", "items", "one", "two", "both"}``(집 수 · 제품 수 · 1 을 들르는 집 · 2 를 들르는 집 · 두 곳 들르는 집).
+def count_day_loads(visits: Iterable[tuple[Collection[int], int]]) -> dict[str, int]:
+    """``(들르는 상차지, 제품 수)`` 를 집마다 받아 하루치를 센다.
 
-    AS 주문 · 제품 없는 주문은 세지 않는다.
+    Args:
+        visits: 상차할 제품이 있는 집마다 하나씩.
+
+    Returns:
+        ``{"homes", "items", "one", "two", "both"}``(집 수 · 제품 수 · 1 을 들르는 집 · 2 를 들르는 집 · 두 곳 들르는 집).
     """
     homes = items = one = two = both = 0
-    for order in orders or []:
-        places = load_places(order)
-        if not places:
-            continue
+    for places, count in visits:
         homes += 1
-        items += len(_our_loads(order))  # 두 곳 제품도 한 번만 센다.
+        items += count
         one += 1 if 1 in places else 0
         two += 1 if 2 in places else 0
         both += 1 if len(places) == 2 else 0
     return {'homes': homes, 'items': items, 'one': one, 'two': two, 'both': both}
+
+
+def day_load_summary(orders: Iterable[Any]) -> dict[str, int]:
+    """하루치 상차 — :func:`count_day_loads` 모양. AS 주문 · 제품 없는 주문은 세지 않고, 두 곳 제품도 한 번만 센다."""
+    placed = ((order, load_places(order)) for order in orders or [])
+    return count_day_loads((places, len(_our_loads(order))) for order, places in placed if places)
 
 
 def _visible_refs(order: Any) -> Optional[set[str]]:
@@ -393,6 +399,13 @@ def _visible_refs(order: Any) -> Optional[set[str]]:
     return {item_ref(items, i) for i, it in enumerate(items) if id(it) in ids}
 
 
+def _day_counts_by_place(order: Any) -> dict[int, int]:
+    """그날 싣는 제품 수를 상차지마다 센다. 두 곳(12) 제품은 양쪽에 한 개씩, 외주 품목은 뺀다."""
+    visible = _visible_refs(order)
+    loads = [load for ref, load in _our_loads(order).items() if visible is None or ref in visible]
+    return Counter(place for load in loads for place in places_of_load(load))
+
+
 def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
     """오늘 상차 순서 — ``[{"place": 1, "stops": [{"name": 고객 이름, "count": 제품 수}, …]}, {"place": 2, …}]``, 1 먼저.
 
@@ -403,19 +416,13 @@ def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
     for order in orders or []:
         if row_is_as(order):
             continue
-        visible = _visible_refs(order)
-        counts: dict[int, int] = {}
-        for ref, load in _our_loads(order).items():
-            if visible is None or ref in visible:
-                for place in places_of_load(load):
-                    counts[place] = counts.get(place, 0) + 1
         name = str(getattr(order, 'customer_name', None) or '').strip() or '-'
-        for place, count in sorted(counts.items()):
+        for place, count in sorted(_day_counts_by_place(order).items()):
             stops[place].append({'name': name, 'count': count})
     return [{'place': place, 'stops': stops[place]} for place in (1, 2) if stops[place]]
 
 
 __all__ = [
-    'CHAIN_SECONDS', 'ITEM_LOAD_KEY', 'LOAD_BOTH', 'LOAD_CHAIN_KEY', 'LOAD_CHANGED_KEY', 'UnknownItemError', 'apply_item_load', 'apply_item_load_to_sd', 'day_load_summary',
+    'CHAIN_SECONDS', 'ITEM_LOAD_KEY', 'LOAD_BOTH', 'LOAD_CHAIN_KEY', 'LOAD_CHANGED_KEY', 'UnknownItemError', 'apply_item_load', 'apply_item_load_to_sd', 'count_day_loads', 'day_load_summary',
     'item_load_lines', 'item_load_map', 'load_chain_age_seconds', 'load_chain_moves', 'load_places', 'loads_by_position', 'outsource_of', 'places_of_load', 'resolve_item_load', 'today_load_plan',
 ]

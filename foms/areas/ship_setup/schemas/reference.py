@@ -28,7 +28,7 @@ _MAX_DRAWING_MANAGERS = 100
 _MAX_MEASUREMENT_MANAGERS = 100
 _MAX_SITE_EXTRA = 100
 
-#: AS 기사(이름만 — AS 는 자수를 세지 않는다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.2).
+#: AS 기사(이름만 — AS 는 자수를 세지 않는다).
 _MAX_AS_TECHNICIANS = 100
 _MAX_CONSTRUCTION_WORKERS = 100
 
@@ -36,10 +36,10 @@ _MAX_CONSTRUCTION_WORKERS = 100
 _MAX_ORDERER_OPTIONS = 50
 _MAX_WORKER_NAME_LEN = 200
 
-#: 별도 시공(이름 + 종류 — 우리 시공팀이 안 가는 시공. 설계서 2026-12-03-separate-install-count §5).
+#: 별도 시공(이름 + 종류 — 우리 시공팀이 안 가는 시공).
 _MAX_SEPARATE_INSTALLERS = 50
 
-#: 시공자 목록과 별도 시공 상자에 같은 이름(사장님 2026-12-03 답 "저장할 때 막기", 글 그대로).
+#: 시공자 목록과 별도 시공 상자에 같은 이름이 있을 때 화면에 그대로 보이는 글(저장할 때 막는다).
 SEPARATE_OVERLAP_MESSAGE = "이미 시공자에 있는 이름이에요"
 
 # idempotency replay window(커밋+24시간). purge 는 향후 retention CLI 소관.

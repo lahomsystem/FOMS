@@ -5,13 +5,19 @@ from typing import Optional
 
 from flask import g, jsonify, make_response, render_template, request, session
 
-from foms.areas.ship_setup.schemas.reference import (
-    SHIPMENT_REFERENCE_POLICY_ID,
-    ShipmentReferenceError,
+from foms.areas.ship_setup.schemas.reference import ShipmentReferenceError
+from foms.areas.ship_setup.service.reference_save import (
+    reference_decision,
+    update_shipment_reference_lists,
 )
-from foms.areas.ship_setup.service.reference_save import update_shipment_reference_lists
 from foms.core.auth import get_user_by_id, login_required, role_required
+from foms.core.cache import (
+    DASHBOARD_FAMILY_ORDERS,
+    DASHBOARD_FAMILY_SHIPMENT,
+    invalidate_dashboard_families,
+)
 from foms.core.db import get_db
+from foms.core.settings import setting_version
 from foms.services.common.erp_shell_http import (
     apply_erp_shell_fragment_headers,
     wants_erp_shell_tab_body,
@@ -21,27 +27,19 @@ from foms.services.erp_shipment_settings import (
     ERP_SHIPMENT_SETTINGS_KEY,
     load_erp_shipment_settings,
 )
-from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from models import SystemSetting
 
 logger = logging.getLogger(__name__)
 
 
 def _current_settings_version() -> int:
     """현재 reference collection 의 optimistic-lock version(없으면 0)."""
-    setting = (
-        get_db()
-        .query(SystemSetting)
-        .filter(SystemSetting.setting_key == ERP_SHIPMENT_SETTINGS_KEY)
-        .first()
-    )
-    return int(getattr(setting, "version", 0) or 0) if setting is not None else 0
+    return setting_version(get_db(), ERP_SHIPMENT_SETTINGS_KEY)
 
 
 def _reference_policy_decision():
     """SHIPMENT_REFERENCE(§2.1) 권한을 payload 파싱 전에 강제(가드 off 컨텍스트 우회 차단)."""
     user = get_user_by_id(session.get("user_id"))
-    return user, evaluate_policy(POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID], user)
+    return user, reference_decision(user)
 
 
 def _if_match_from_request(payload: dict) -> Optional[int]:
@@ -87,6 +85,13 @@ def api_erp_shipment_settings_get():
     return jsonify({"success": True, "settings": settings, "version": _current_settings_version()})
 
 
+def _refused(message: str, code: str, status: int):
+    """들어주지 못한 답. 화면이 ``message`` 와 ``code`` 를 읽는다."""
+    return jsonify({
+        "success": False, "data": None, "error": message, "message": message, "code": code,
+    }), status
+
+
 @login_required
 def api_erp_shipment_settings_save():
     """출고 reference 리스트 저장(UPDATE_SHIPMENT_REFERENCE_LISTS command).
@@ -101,10 +106,7 @@ def api_erp_shipment_settings_save():
     """
     user, decision = _reference_policy_decision()
     if not decision.allowed:
-        return jsonify({
-            "success": False, "data": None,
-            "error": decision.reason, "message": decision.reason, "code": decision.code,
-        }), decision.status
+        return _refused(decision.reason, decision.code, decision.status)
 
     payload = request.get_json(silent=True) or {}
     if_match = _if_match_from_request(payload)
@@ -123,11 +125,8 @@ def api_erp_shipment_settings_save():
         db.commit()
     except ShipmentReferenceError as err:
         db.rollback()
-        return jsonify({
-            "success": False, "data": None, "error": str(err),
-            "message": str(err), "code": err.error_code,
-        }), err.status_code
-    except Exception as exc:  # noqa: BLE001 - 상위에서 롤백 후 500 반환
+        return _refused(str(err), err.error_code, err.status_code)
+    except Exception as exc:  # noqa: BLE001 — 되돌린 뒤 500 으로 알린다
         db.rollback()
         logger.exception("[SHIPMENT_REFERENCE] save error: %s", exc)
         return jsonify({"success": False, "data": None, "error": str(exc)}), 500
@@ -145,12 +144,6 @@ def api_erp_shipment_settings_save():
 def _invalidate_reference_caches() -> None:
     """reference 저장 후 파생 캐시 무효화(실패는 로그만; 저장 자체는 이미 커밋)."""
     try:
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_ORDERS,
-            DASHBOARD_FAMILY_SHIPMENT,
-            invalidate_dashboard_families,
-        )
-
         invalidate_dashboard_families(DASHBOARD_FAMILY_SHIPMENT, DASHBOARD_FAMILY_ORDERS)
     except Exception:
         logger.warning("[SHIPMENT_REFERENCE] cache invalidate failed", exc_info=True)

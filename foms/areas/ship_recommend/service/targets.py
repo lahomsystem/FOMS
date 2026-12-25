@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from copy import deepcopy
-from typing import Any
+from typing import Any, Callable
 
 from foms.areas.ship_assign.service.separate_install import judge_order, separate_map
 from foms.areas.ship_recommend.queries.orders import _load_orders_map
@@ -43,8 +43,7 @@ RULE_VERSION = "shipment_asrec_target_v3:duration30:limit2:route10:unscheduled-o
 def _build_targets_for_order_ids(db, order_ids: list[int]) -> list[dict[str, Any]]:
     """Build shipment target rows for recommendation (same shape as legacy API).
 
-    별도 시공 줄(우리 시공팀이 그 집에 안 간다)은 기준에서 뺀다 — 사장님 2026-12-03 답 "별도 줄은 기준에서 빼기"
-    (설계서 2026-12-03-separate-install-count §12-15). 같이 든 주문(우리 + 별도 이름)은 우리 줄이라 그대로 기준이다.
+    별도 시공 줄(우리 시공팀이 그 집에 안 간다)은 기준에서 뺀다. 같이 든 주문(우리 + 별도 이름)은 우리 줄이라 그대로 기준이다.
     """
     shipment_orders = _load_orders_map(db, order_ids)
     sep_map = separate_map(load_erp_shipment_settings()) if shipment_orders else {}
@@ -81,8 +80,135 @@ def _release_db_connection(db) -> None:
     """
     try:
         db.rollback()
-    except Exception:  # noqa: BLE001 - 반납 실패는 예전 동작(쥔 채 진행)과 같다
+    except Exception:  # noqa: BLE001 — 반납하지 못해도 연결을 쥔 채 추천을 이어 간다
         logger.warning("[AS-REC] DB 연결 반납 실패(계속 진행)", exc_info=True)
+
+
+def _linked_shipment_of(pool: dict[str, Any]) -> dict[int, int]:
+    """AS 주문 번호로 그 AS 가 붙어 있는 출고 주문 번호를 찾는 표. 숫자가 아닌 줄은 뺀다."""
+    linked = {}
+    for as_id, shipment_id in (pool.get("link_as_to_shipment") or {}).items():
+        try:
+            linked[int(as_id)] = int(shipment_id)
+        except (TypeError, ValueError):
+            continue
+    return linked
+
+
+def _split_cached(
+    targets: list[dict[str, Any]], pool_version: str
+) -> tuple[dict[int, dict[str, Any]], list[dict[str, Any]]]:
+    """전에 셈해 둔 추천을 꺼낸다. 두 번째 값은 새로 셈해야 하는 출고 줄이다."""
+    rows: dict[int, dict[str, Any]] = {}
+    misses: list[dict[str, Any]] = []
+    for target in targets:
+        cached = get_cached_target(build_target_cache_key(target, pool_version, RULE_VERSION))
+        if cached:
+            rows[int(target["order_id"])] = deepcopy(cached)
+        else:
+            misses.append(target)
+    return rows, misses
+
+
+def _lock_targets(
+    targets: list[dict[str, Any]], pool_version: str
+) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
+    """다른 요청이 셈하고 있지 않은 출고 줄만 잠근다. 두 번째 값은 나중에 풀 잠금이다."""
+    mine: list[dict[str, Any]] = []
+    locks: list[tuple[str, str]] = []
+    for target in targets:
+        key = build_target_cache_key(target, pool_version, RULE_VERSION)
+        acquired, token = try_acquire_target_lock(key)
+        if acquired:
+            mine.append(target)
+            locks.append((key, token))
+    return mine, locks
+
+
+def _recommend_and_store(
+    targets: list[dict[str, Any]], pool_version: str, **options: Any
+) -> tuple[dict[int, dict[str, Any]], bool, list[str]]:
+    """출고 줄을 다섯씩 묶어 추천을 셈하고 저장해 둔다. ``options`` 는 추천 함수에 그대로 넘긴다."""
+    rows: dict[int, dict[str, Any]] = {}
+    partial = False
+    warnings: list[str] = []
+    chunk_size = 5
+    for start in range(0, len(targets), chunk_size):
+        chunk = targets[start : start + chunk_size]
+        batch = recommend_nearby_schedules_for_targets(
+            targets=chunk, include_workers=True, log_warning=logger.warning, **options
+        )
+        partial = partial or bool(batch.get("partial"))
+        warnings.extend(batch.get("warnings") or [])
+        for target, row in zip(chunk, batch.get("targets") or []):
+            rows[int(row["order_id"])] = row
+            to_store = deepcopy(row)
+            to_store.pop("linked_as_schedules", None)
+            set_cached_target(build_target_cache_key(target, pool_version, RULE_VERSION), to_store)
+    return rows, partial, warnings
+
+
+def _recommend_misses(
+    db, misses: list[dict[str, Any]], pool_version: str, *, singleflight: bool, **options: Any
+) -> tuple[dict[int, dict[str, Any]], bool, list[str], int]:
+    """저장된 추천이 없는 출고 줄을 셈한다. 마지막 값은 다른 요청이 셈하고 있어 건너뛴 줄 수다."""
+    mine, locks = _lock_targets(misses, pool_version) if singleflight else (misses, [])
+    skipped = len(misses) - len(mine)
+    try:
+        if not mine:
+            return {}, False, [], skipped
+        # 카카오를 부르기 전에 DB 연결을 돌려준다. 필요한 값은 부른 쪽이 다 읽었다.
+        _release_db_connection(db)
+        with phase("asrec_recommend"):
+            return (*_recommend_and_store(mine, pool_version, **options), skipped)
+    finally:
+        for key, token in locks:
+            release_target_lock(key, token)
+
+
+def _answer_row(target: dict[str, Any], row: dict[str, Any] | None) -> dict[str, Any]:
+    """출고 줄 하나의 답. 셈한 추천이 없으면 만들지 못했다는 글을 담는다."""
+    if row is not None:
+        answer = deepcopy(row)
+        answer.pop("linked_as_schedules", None)
+        return answer
+    return {
+        "order_id": int(target["order_id"]),
+        "customer_name": target.get("customer_name") or "",
+        "address": (target.get("address") or "").strip(),
+        "target_date": target.get("target_date") or "",
+        "workers": list(target.get("workers") or []),
+        "recommendations": [],
+        "message": "추천 결과를 만들 수 없습니다.",
+    }
+
+
+def _cache_report(
+    pool_stats: dict[str, Any], route_stats: dict[str, Any], targets: int, misses: int, skipped: int
+) -> dict[str, Any]:
+    """저장해 둔 것을 얼마나 다시 썼는지. 답과 로그에 함께 싣는다."""
+    return {
+        "candidate_pool_hit": bool(pool_stats.get("candidate_pool_hit")),
+        "candidate_count": int(pool_stats.get("candidate_count") or 0),
+        "target_hits": targets - misses,
+        "target_misses": misses,
+        "route_hits": int(route_stats.get("route_hits") or 0),
+        "route_misses": int(route_stats.get("route_misses") or 0),
+        "target_inflight_skips": skipped,
+        "prewarmed": False,
+    }
+
+
+def _add_screen_parts(
+    db, answers: list[dict[str, Any]], order_ids: list[int], linked: dict[int, int], render: Callable[..., str] | None
+) -> None:
+    """화면에 보일 연결 상태 · AS 이력 · 이미 붙은 AS 목록을 답에 채운다."""
+    with phase("asrec_enrich"):
+        _enrich_recommendations(answers, linked, db=db, render=render)
+    with phase("asrec_linked"):
+        linked_by = _build_linked_schedules_for_targets(db, order_ids, linked)
+    for answer in answers:
+        answer["linked_as_schedules"] = linked_by.get(int(answer["order_id"]), [])
 
 
 def _compute_recommendation_payload(
@@ -92,162 +218,42 @@ def _compute_recommendation_payload(
     selected_date: str | None,
     return_targets: bool,
     singleflight: bool = False,
+    render: Callable[..., str] | None = None,
 ) -> dict[str, Any]:
-    """
-    Shared core for GET-like recommendation + prewarm.
-    Candidate pool cache + per-target cache + route_provider injection.
+    """추천 보기와 미리 셈이 함께 쓰는 셈.
 
-    ``singleflight`` (예열 전용): 같은 타깃을 다른 요청이 계산 중이면 건너뛴다.
-    ``return_targets`` 가 False(예열)면 화면용 조립(연결 목록·타임라인)을 하지 않는다 —
-    결과를 버리기 때문이다.
+    미리 셈은 ``singleflight`` 를 켜서 다른 요청이 셈하고 있는 출고 줄을 건너뛰고,
+    ``return_targets`` 를 꺼서 화면에 보일 것을 만들지 않는다. ``render`` 는 AS 이력을 그리는 함수다.
     """
     converter = FOMSAddressConverter()
     with phase("asrec_pool"):
         pool, pool_stats = get_or_compute_candidate_pool(
-            db,
-            converter,
-            source_value=SHREC_SOURCE,
-            as_statuses=AS_STATUSES,
-            log_warning=logger.warning,
+            db, converter, source_value=SHREC_SOURCE, as_statuses=AS_STATUSES, log_warning=logger.warning
         )
-    link_as_to_shipment = {}
-    raw_link = pool.get("link_as_to_shipment") or {}
-    for k, v in raw_link.items():
-        try:
-            link_as_to_shipment[int(k)] = int(v)
-        except (TypeError, ValueError):
-            continue
-
-    candidates_in = pool.get("candidates") or []
+    linked = _linked_shipment_of(pool)
     pool_version = str(pool.get("pool_version") or "")
-
     with phase("asrec_targets"):
-        targets_in = _build_targets_for_order_ids(db, order_ids)
-    cache_meta: dict[str, Any] = {
-        "candidate_pool_hit": bool(pool_stats.get("candidate_pool_hit")),
-        "candidate_count": int(pool_stats.get("candidate_count") or 0),
-        "target_hits": 0,
-        "target_misses": 0,
-        "route_hits": 0,
-        "route_misses": 0,
-        "target_inflight_skips": 0,
-        "prewarmed": False,
-    }
+        targets = _build_targets_for_order_ids(db, order_ids)
 
     route_stats: dict[str, Any] = {"route_hits": 0, "route_misses": 0}
     route_provider = make_route_provider(converter, route_stats, log_warning=logger.warning)
+    rows, misses = _split_cached(targets, pool_version)
+    fresh, partial, warnings, skipped = _recommend_misses(
+        db, misses, pool_version, singleflight=singleflight,
+        converter=converter, candidates=pool.get("candidates") or [],
+        route_provider=route_provider, reference_date=selected_date,
+    )
+    rows.update(fresh)
 
-    hits: dict[int, dict[str, Any]] = {}
-    miss_list: list[dict[str, Any]] = []
-    for tgt in targets_in:
-        oid = int(tgt["order_id"])
-        ck = build_target_cache_key(tgt, pool_version, RULE_VERSION)
-        cached = get_cached_target(ck)
-        if cached:
-            hits[oid] = deepcopy(cached)
-            cache_meta["target_hits"] += 1
-        else:
-            miss_list.append(tgt)
-            cache_meta["target_misses"] += 1
-
-    held_locks: list[tuple[str, str]] = []
-    if singleflight and miss_list:
-        mine: list[dict[str, Any]] = []
-        for tgt in miss_list:
-            lock_ck = build_target_cache_key(tgt, pool_version, RULE_VERSION)
-            acquired, token = try_acquire_target_lock(lock_ck)
-            if acquired:
-                mine.append(tgt)
-                held_locks.append((lock_ck, token))
-            else:
-                cache_meta["target_inflight_skips"] += 1
-        miss_list = mine
-
-    merged_miss: dict[int, dict[str, Any]] = {}
-    partial_all = False
-    warnings_all: list[str] = []
-
-    try:
-        if miss_list:
-            # 여기부터 카카오(지오코딩·길찾기)를 부른다. 필요한 DB 값은 위에서 dict 로 다 읽었다.
-            _release_db_connection(db)
-            with phase("asrec_recommend"):
-                chunk_size = 5
-                for i in range(0, len(miss_list), chunk_size):
-                    chunk = miss_list[i : i + chunk_size]
-                    batch = recommend_nearby_schedules_for_targets(
-                        converter=converter,
-                        targets=chunk,
-                        candidates=candidates_in,
-                        route_provider=route_provider,
-                        reference_date=selected_date,
-                        include_workers=True,
-                        log_warning=logger.warning,
-                    )
-                    partial_all = partial_all or bool(batch.get("partial"))
-                    warnings_all.extend(list(batch.get("warnings") or []))
-                    for src_tgt, tgt_row in zip(chunk, batch.get("targets") or []):
-                        oid = int(tgt_row["order_id"])
-                        merged_miss[oid] = tgt_row
-                        ck = build_target_cache_key(src_tgt, pool_version, RULE_VERSION)
-                        to_store = deepcopy(tgt_row)
-                        to_store.pop("linked_as_schedules", None)
-                        set_cached_target(ck, to_store)
-    finally:
-        for lock_ck, lock_token in held_locks:
-            release_target_lock(lock_ck, lock_token)
-
-    cache_meta["route_hits"] = int(route_stats.get("route_hits") or 0)
-    cache_meta["route_misses"] = int(route_stats.get("route_misses") or 0)
-
-    final_targets: list[dict[str, Any]] = []
-    for tgt in targets_in:
-        oid = int(tgt["order_id"])
-        row = hits.get(oid) or merged_miss.get(oid)
-        if row is None:
-            final_targets.append(
-                {
-                    "order_id": oid,
-                    "customer_name": tgt.get("customer_name") or "",
-                    "address": (tgt.get("address") or "").strip(),
-                    "target_date": tgt.get("target_date") or "",
-                    "workers": list(tgt.get("workers") or []),
-                    "recommendations": [],
-                    "linked_as_schedules": [],
-                    "message": "추천 결과를 만들 수 없습니다.",
-                }
-            )
-            continue
-        final_targets.append(deepcopy(row))
-
-    for tgt in final_targets:
-        tgt.pop("linked_as_schedules", None)
-
-    if not return_targets:
-        # 예열: 캐시만 채우고 결과는 버린다. 연결 목록·타임라인 조립(DB 재조회)은 할 이유가 없다.
-        return {
-            "targets": [],
-            "targets_len": len(final_targets),
-            "partial": partial_all,
-            "warnings": warnings_all,
-            "cache": cache_meta,
-        }
-
-    with phase("asrec_enrich"):
-        _enrich_recommendations(
-            final_targets, link_as_to_shipment, db=db, render_timeline=return_targets
-        )
-    with phase("asrec_linked"):
-        linked_by = _build_linked_schedules_for_targets(db, order_ids, link_as_to_shipment)
-    for tgt in final_targets:
-        tgt["linked_as_schedules"] = linked_by.get(int(tgt["order_id"]), [])
-
+    answers = [_answer_row(target, rows.get(int(target["order_id"]))) for target in targets]
+    if return_targets:
+        _add_screen_parts(db, answers, order_ids, linked, render)
     return {
-        "targets": final_targets,
-        "targets_len": len(final_targets),
-        "partial": partial_all,
-        "warnings": warnings_all,
-        "cache": cache_meta,
+        "targets": answers if return_targets else [],
+        "targets_len": len(answers),
+        "partial": partial,
+        "warnings": warnings,
+        "cache": _cache_report(pool_stats, route_stats, len(targets), len(misses), skipped),
     }
 
 

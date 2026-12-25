@@ -2,23 +2,21 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import or_
-from sqlalchemy.orm.attributes import flag_modified
-
+from foms.areas.dayoff.queries import requests as rows
 from foms.areas.dayoff.service.schedule import worker_day_counts, worker_work_dates
 from foms.areas.ship_assign.service.item_workers import norm_name
-from foms.areas.ship_setup.schemas.reference import SHIPMENT_REFERENCE_SETTING_KEY
 from foms.areas.ship_setup.service.reference_rules import _normalize_off_dates
-from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
+from foms.core.clock import format_datetime_kst, get_today_kst, now_utc_naive
+from foms.core.settings import locked_setting, setting_version, write_setting
 from foms.services.erp_shipment_settings import (
     DEFAULT_ERP_WORKER_CAPACITY,
+    ERP_SHIPMENT_SETTINGS_KEY,
     load_erp_shipment_settings,
 )
-from models import InstallerDayoffRequest, SecurityLog, SystemSetting, User
+from models import InstallerDayoffRequest, SecurityLog
 
 WAITING, APPROVED, REJECTED, CANCELED = "WAITING", "APPROVED", "REJECTED", "CANCELED"
 STATUSES = (WAITING, APPROVED, REJECTED, CANCELED)
@@ -26,7 +24,7 @@ STATUSES = (WAITING, APPROVED, REJECTED, CANCELED)
 #: 같은 날을 다시 못 고르게 하는 신청 상태.
 LIVE_STATUSES = (WAITING, APPROVED)
 
-#: 오늘부터 며칠 뒤부터 신청할 수 있나(사장님 안내 문구 "최소 7일전에").
+#: 오늘부터 며칠 뒤부터 신청할 수 있나.
 LEAD_DAYS = 7
 
 #: 한 달 휴무가 이 수 이상이면 안내만 띄운다(막지 않음).
@@ -121,7 +119,7 @@ def _clean_text(raw: Any) -> Optional[str]:
 
 
 def _korean_day(iso: str) -> str:
-    """'2026-12-24' → '12월 24일'."""
+    """날짜 글을 '12월 24일' 꼴로 바꾼다."""
     day = datetime.date.fromisoformat(iso)
     return f"{day.month}월 {day.day}일"
 
@@ -131,13 +129,9 @@ def _korean_day(iso: str) -> str:
 # --------------------------------------------------------------------------- #
 def _live_requests(db: Any, worker_name: str, user_id: Optional[int]) -> list[InstallerDayoffRequest]:
     """이 기사님의 기다리는 · 받은 신청(이름 또는 계정이 같은 것)."""
-    cond = InstallerDayoffRequest.worker_name == worker_name
-    if user_id is not None:
-        cond = or_(cond, InstallerDayoffRequest.user_id == user_id)
-    rows = db.query(InstallerDayoffRequest).filter(
-        InstallerDayoffRequest.status.in_(LIVE_STATUSES), cond).all()
+    found = rows.requests_of_worker(db, worker_name, user_id, LIVE_STATUSES)
     me = norm_name(worker_name)
-    return [r for r in rows if r.user_id == user_id or norm_name(r.worker_name) == me]
+    return [r for r in found if r.user_id == user_id or norm_name(r.worker_name) == me]
 
 
 def month_counts(off_dates: Iterable[str], requests: Iterable[InstallerDayoffRequest]) -> dict[str, dict[str, int]]:
@@ -168,13 +162,13 @@ def month_breakdown(req: InstallerDayoffRequest, counts: dict[str, dict[str, int
     mine: dict[str, int] = {}
     for day in req.dates or []:
         mine[str(day)[:7]] = mine.get(str(day)[:7], 0) + 1
-    rows = []
+    out = []
     for month in sorted(mine):
         bucket = counts.get(month, {"approved": 0, "waiting": 0})
         total = bucket["approved"] + bucket["waiting"]
-        rows.append({"month": month, "approved": bucket["approved"], "this_request": mine[month],
-                     "total": total, "warn": total >= MONTH_WARN_COUNT})
-    return rows
+        out.append({"month": month, "approved": bucket["approved"], "this_request": mine[month],
+                    "total": total, "warn": total >= MONTH_WARN_COUNT})
+    return out
 
 
 def _month_count(breakdown: list[dict[str, Any]]) -> int:
@@ -223,8 +217,7 @@ def worker_view(db: Any, user: Any, today: Optional[datetime.date] = None) -> di
         raise DayoffError(MSG_NO_WORKER)
     today = today or get_today_kst()
     off_dates = sorted(str(d) for d in worker.get("off_dates") or [])
-    mine = (db.query(InstallerDayoffRequest).filter(InstallerDayoffRequest.user_id == user.id)
-            .order_by(InstallerDayoffRequest.created_at.desc(), InstallerDayoffRequest.id.desc()).limit(200).all())
+    mine = rows.recent_requests_of_user(db, user.id)
     live = _live_requests(db, worker["name"], user.id)
     return {
         "worker_name": worker["name"],
@@ -242,17 +235,14 @@ def shipment_list(db: Any, status: str = WAITING) -> dict[str, Any]:
 
     쿼리: 신청 목록 1 + 기다리는 수 1 + 신청한 날 시공 수 1(날짜는 목록에 든 날만) + 기사님마다 횟수 읽기 1.
     """
-    query = db.query(InstallerDayoffRequest)
-    if status != "ALL":
-        query = query.filter(InstallerDayoffRequest.status == WAITING)
-    rows = query.order_by(InstallerDayoffRequest.created_at.desc(), InstallerDayoffRequest.id.desc()).limit(200).all()
-    waiting_count = db.query(InstallerDayoffRequest).filter(InstallerDayoffRequest.status == WAITING).count()
-    day_counts = worker_day_counts(db, {d for r in rows if r.status == WAITING for d in (r.dates or [])})
+    listed = rows.recent_requests(db, None if status == "ALL" else WAITING)
+    waiting_count = rows.count_requests(db, WAITING)
+    day_counts = worker_day_counts(db, {d for r in listed if r.status == WAITING for d in (r.dates or [])})
     workers = load_erp_shipment_settings().get("construction_workers") or []
     off_by_name = {norm_name(w.get("name")): w.get("off_dates") or [] for w in workers if isinstance(w, dict)}
     counts_cache: dict[str, dict] = {}
     items = []
-    for req in rows:
+    for req in listed:
         key = norm_name(req.worker_name)
         if key not in counts_cache:
             counts_cache[key] = month_counts(off_by_name.get(key, []), _live_requests(db, req.worker_name, req.user_id))
@@ -287,8 +277,7 @@ def create_request(db: Any, *, user: Any, dates: Any, memo: Any = None,
     today = today or get_today_kst()
     days = parse_dates(dates, today)
     memo_text = _clean_text(memo)
-    # 같은 사람이 두 창에서 동시에 내도 날짜 검사가 겹치지 않게 사람 줄을 잠근다(SQLite 는 그냥 지나간다).
-    db.query(User).filter(User.id == user.id).with_for_update().one_or_none()
+    rows.lock_user(db, user.id)
     off_dates = [str(d) for d in worker.get("off_dates") or []]
     live = _live_requests(db, worker["name"], user.id)
     taken = set(off_dates) | {str(d) for r in live for d in (r.dates or [])}
@@ -307,8 +296,7 @@ def create_request(db: Any, *, user: Any, dates: Any, memo: Any = None,
 
 def _locked_request(db: Any, request_id: int) -> InstallerDayoffRequest:
     """신청 줄을 잠가 읽는다(없으면 404)."""
-    req = (db.query(InstallerDayoffRequest).filter(InstallerDayoffRequest.id == request_id)
-           .with_for_update().one_or_none())
+    req = rows.locked_request(db, request_id)
     if req is None:
         raise DayoffError(MSG_NOT_FOUND, 404)
     return req
@@ -344,10 +332,8 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
     Raises:
         DayoffError: 출고 설정 줄이 없거나 그 이름의 시공자가 없음(409).
     """
-    setting = (db.query(SystemSetting).filter(SystemSetting.setting_key == SHIPMENT_REFERENCE_SETTING_KEY)
-               .with_for_update().one_or_none())
-    value = copy.deepcopy(setting.setting_value) if setting is not None and isinstance(setting.setting_value, dict) else None
-    workers = value.get("construction_workers") if value is not None else None
+    value = locked_setting(db, ERP_SHIPMENT_SETTINGS_KEY)
+    workers = value.get("construction_workers")
     target = norm_name(worker_name)
     index = next((i for i, w in enumerate(workers or [])
                   if norm_name(w.get("name") if isinstance(w, dict) else w) == target), None)
@@ -359,13 +345,12 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
     entry = dict(entry)
     entry["off_dates"] = sorted(set(_normalize_off_dates(list(entry.get("off_dates") or []) + list(dates))))
     workers[index] = entry
-    setting.setting_value = value
-    flag_modified(setting, "setting_value")
-    setting.version = int(setting.version or 0) + 1
+    write_setting(db, ERP_SHIPMENT_SETTINGS_KEY, value)
+    version = setting_version(db, ERP_SHIPMENT_SETTINGS_KEY)
     db.add(SecurityLog(user_id=actor_user_id, message=(
-        f"SHIPMENT_REFERENCE_UPDATE key={SHIPMENT_REFERENCE_SETTING_KEY} version={setting.version} "
+        f"SHIPMENT_REFERENCE_UPDATE key={ERP_SHIPMENT_SETTINGS_KEY} version={version} "
         f"source=INSTALLER_DAYOFF_APPROVE worker={entry['name']}")))
-    return setting.version
+    return version
 
 
 def approve_request(db: Any, *, request_id: int, actor_user_id: Optional[int]) -> tuple[InstallerDayoffRequest, bool]:

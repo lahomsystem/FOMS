@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import logging
 import uuid
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -35,30 +35,36 @@ def _names(raw: Optional[List[Any]]) -> List[str]:
     return clean_names(raw) if isinstance(raw, list) else []
 
 
-def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) -> bool:
-    """AS 하나를 출고 시공자에 맞춘다(한 tx, 커밋까지). 바꿨으면 True."""
-    ship, as_order = _lock_pair(session, ship_id, as_id)
-    rec = next((r for r in _read_snapshots(ship) if _safe_int(r.get("as_order_id")) == as_id), None)
+def _snapshot_to_follow(ship: Order, as_order: Order) -> Optional[Dict[str, Any]]:
+    """AS 를 출고 시공자에 맞춰야 하면 새로 적을 연결 기록을, 그대로 둘 것이면 None 을 준다."""
+    rec = next((r for r in _read_snapshots(ship) if _safe_int(r.get("as_order_id")) == as_order.id), None)
     if rec is None:
-        return False
+        return None
     link = read_link(as_order.structured_data or {}) or {}
     if link.get("source") != SOURCE_SHIPMENT or _safe_int(link.get("ref_order_id")) != ship.id:
-        return False
+        return None
     try:
         _require_open_cycle(as_order, None)
     except ASRecommendationError:
-        return False
+        return None
     remembered = rec.get("applied_names")
     if remembered is None:
         remembered = rec.get("previous_names")
     current = _names(_shipment_names(as_order))
-    if current != _names(remembered):
-        return False  # 넣은 뒤 AS 시공자를 손으로 바꿨다 — 그대로 둔다.
     ship_names = order_names(ship.structured_data or {})
-    if current == ship_names:
+    # 넣은 뒤 AS 시공자를 손으로 바꿨으면 그대로 둔다.
+    if current != _names(remembered) or current == ship_names:
+        return None
+    return {**copy.deepcopy(rec), "applied_names": list(ship_names)}
+
+
+def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) -> bool:
+    """AS 하나를 출고 시공자에 맞춘다(한 tx, 커밋까지). 바꿨으면 True."""
+    ship, as_order = _lock_pair(session, ship_id, as_id)
+    snapshot = _snapshot_to_follow(ship, as_order)
+    if snapshot is None:
         return False
-    snapshot = copy.deepcopy(rec)
-    snapshot["applied_names"] = list(ship_names)
+    ship_names = list(snapshot["applied_names"])
     log_text = (f"출고 #{ship.id} 시공자 따라 바꿈: {', '.join(ship_names)}" if ship_names
                 else f"출고 #{ship.id} 시공자 비움 따라 비움")
 
@@ -106,7 +112,7 @@ def sync_linked_as_workers(session: Session, *, ship_order: Order, actor_user_id
         try:
             if _sync_one(session, ship_id, as_id, actor_user_id):
                 changed.append(as_id)
-        except Exception:  # noqa: BLE001 - 출고 저장은 이미 끝났다. AS 하나 실패가 다른 AS 를 막지 않는다.
+        except Exception:  # noqa: BLE001 — 출고 저장은 이미 끝났고 AS 하나가 실패해도 나머지는 맞춘다
             session.rollback()
             logger.warning("[AS-REC] 묶인 AS 시공자 맞추기 실패 ship=%s as=%s", ship_id, as_id, exc_info=True)
     return changed

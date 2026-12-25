@@ -40,7 +40,7 @@ def _load_orders_map(db, ids: list[int]) -> dict[int, Order]:
 def _worker_name_map(db, worker_ids: list) -> dict[int, str]:
     """crew worker_id 들을 **한 번에** display_name 으로 해석한다(연결 표시용).
 
-    예전에는 연결된 추천 1건마다 따로 조회했다(N+1, 2026-10-01 성능 검사 P1-4).
+    연결된 추천마다 따로 읽으면 추천 수만큼 쿼리가 늘어난다.
     """
     ids = sorted({int(w) for w in worker_ids if w is not None})
     if not ids:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
 import hashlib
 import json
@@ -11,7 +10,6 @@ from typing import Any, Optional
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.ship_setup.schemas.reference import (
     IDEMPOTENCY_REPLAY_WINDOW,
@@ -27,13 +25,25 @@ from foms.areas.ship_setup.service.reference_rules import (
     _check_separate_overlap,
     validate_reference_payload,
 )
-from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting, SystemSettingReceipt
+from foms.core.clock import now_utc_naive
+from foms.core.settings import locked_setting, setting_version, write_setting
+from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, Decision, evaluate_policy
+from models import SecurityLog, SystemSettingReceipt, User
 
 
 # --------------------------------------------------------------------------- #
 # command: version(If-Match) + receipt/idempotency + audit 를 한 transaction 에
 # --------------------------------------------------------------------------- #
+def reference_decision(user: Optional[User]) -> Decision:
+    """출고 설정 명단을 고칠 수 있는 사람인지 판정한다. 쉬는 날 승인도 이 명단을 고치므로 같은 판정을 쓴다."""
+    return evaluate_policy(POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID], user)
+
+
+def reference_teams() -> frozenset[str]:
+    """출고 설정 명단을 고칠 수 있는 팀."""
+    return POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID].teams
+
+
 def request_hash_for(payload: Any) -> str:
     """canonical payload 의 sha256 hex(same-key/different-hash 감지·receipt 저장용)."""
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
@@ -63,83 +73,94 @@ def update_shipment_reference_lists(
     idempotency_key: Optional[str] = None,
     now: Optional[datetime.datetime] = None,
 ) -> ReferenceUpdateResult:
-    """reference 리스트를 optimistic lock + receipt + audit 로 원자 갱신한다.
-
-    호출부가 ``session.commit()`` 을 소유한다. 순서: schema 검증 → SystemSetting row
-    ``FOR UPDATE`` 잠금 → idempotency 조회(replay) → If-Match(version) 검증 → canonical
-    저장(payload 에 없는 key 는 기존 값 보존) → version bump → receipt/SecurityLog 기록.
+    """명단을 저장한다. 커밋은 부르는 쪽이 한다. 요청에 없는 목록은 저장된 값을 그대로 둔다.
 
     Args:
-        session: business transaction 세션(커밋 미수행).
-        actor_user_id: 요청 actor(receipt 소유자·audit 주체).
-        payload: request body(제어 필드 제외한 reference 리스트).
-        if_match_version: client 가 보낸 현재 version(None 이면 428).
-        idempotency_key: UUID 문자열(≤64자) 또는 None(dedupe 안 함).
-        now: 테스트용 시각 주입(기본 now_utc_naive()).
-
-    Returns:
-        ReferenceUpdateResult(version/receipt_id/body/replayed).
+        if_match_version: 화면이 읽어 간 판 번호. 보내지 않았으면(None) 저장하지 않는다.
+        idempotency_key: 같은 요청을 알아보는 열쇠(64자까지). None 이면 견주지 않는다.
+        now: 시험에서 시각을 정해 줄 때만 쓴다.
 
     Raises:
-        ShipmentReferenceSchemaError/DuplicateError: 스키마/중복 위반(400/422).
-        ShipmentReferencePreconditionError: If-Match 누락(428).
-        ShipmentReferenceConflictError: If-Match 불일치(409, 현재 version 동봉).
-        ShipmentReferenceIdempotency*Error: replay window 초과/hash 불일치(409).
+        ShipmentReferenceError: 저장하지 못한 까닭마다 다른 하위 오류이고, 상태 번호와 코드가 들어 있다.
     """
     canonical = validate_reference_payload(payload)  # 400/422 먼저(잠금 전).
     req_hash = request_hash_for(canonical)
     now = now or now_utc_naive()
 
-    setting = (
-        session.query(SystemSetting)
-        .filter(SystemSetting.setting_key == SHIPMENT_REFERENCE_SETTING_KEY)
-        .with_for_update()
-        .one_or_none()
-    )
-    current_version = setting.version if setting is not None else 0
+    stored = locked_setting(session, SHIPMENT_REFERENCE_SETTING_KEY)
+    current_version = setting_version(session, SHIPMENT_REFERENCE_SETTING_KEY)
 
-    if idempotency_key is not None:
-        existing = _lookup_receipt(session, actor_user_id, idempotency_key)
-        if existing is not None:
-            if now > existing.expires_at:
-                raise ShipmentReferenceIdempotencyExpiredError("idempotency key expired.")
-            if existing.request_hash != req_hash:
-                raise ShipmentReferenceIdempotencyConflictError("idempotency key reused.")
-            return ReferenceUpdateResult(
-                version=existing.resulting_version,
-                receipt_id=str(existing.read_receipt_id),
-                body=existing.response_body,
-                replayed=True,
-            )
-
+    replayed = _replay_of(session, actor_user_id, idempotency_key, req_hash, now)
+    if replayed is not None:
+        return replayed
     if if_match_version is None:
         raise ShipmentReferencePreconditionError("If-Match(settings_version)가 필요합니다.")
     if if_match_version != current_version:
         raise ShipmentReferenceConflictError(current_version)
     # 시공자 ↔ 별도 시공 겹침은 잠근 저장값과 견준다(요청에 한쪽만 실려도 막는다).
-    _check_separate_overlap(setting.setting_value if setting is not None else None, canonical)
+    _check_separate_overlap(stored, canonical)
 
-    setting = _write_canonical(session, setting, canonical)
-    setting.version = current_version + 1
-
-    receipt_id = str(uuid.uuid4())
-    body = {"success": True, "data": {"version": setting.version, "settings": canonical}}
-    receipt = SystemSettingReceipt(
-        read_receipt_id=receipt_id,
+    write_setting(session, SHIPMENT_REFERENCE_SETTING_KEY, _merged(stored, canonical))
+    version = current_version + 1
+    return _record(session, SystemSettingReceipt(
+        read_receipt_id=str(uuid.uuid4()),
         actor_user_id=actor_user_id,
         setting_key=SHIPMENT_REFERENCE_SETTING_KEY,
         policy_id=SHIPMENT_REFERENCE_POLICY_ID,
         idempotency_key=idempotency_key,
         request_hash=req_hash,
         response_status=200,
-        response_body=body,
-        resulting_version=setting.version,
+        response_body={"success": True, "data": {"version": version, "settings": canonical}},
+        resulting_version=version,
         expires_at=now + IDEMPOTENCY_REPLAY_WINDOW,
+    ))
+
+
+def _replay_of(
+    session: Session,
+    actor_user_id: int,
+    idempotency_key: Optional[str],
+    req_hash: str,
+    now: datetime.datetime,
+) -> Optional[ReferenceUpdateResult]:
+    """같은 요청을 이미 저장했으면 그때의 답을 돌려준다. 처음 온 요청이면 None 이다."""
+    if idempotency_key is None:
+        return None
+    existing = _lookup_receipt(session, actor_user_id, idempotency_key)
+    if existing is None:
+        return None
+    if now > existing.expires_at:
+        raise ShipmentReferenceIdempotencyExpiredError("idempotency key expired.")
+    if existing.request_hash != req_hash:
+        raise ShipmentReferenceIdempotencyConflictError("idempotency key reused.")
+    return _result_of(existing, replayed=True)
+
+
+def _result_of(receipt: SystemSettingReceipt, *, replayed: bool) -> ReferenceUpdateResult:
+    return ReferenceUpdateResult(
+        version=receipt.resulting_version,
+        receipt_id=str(receipt.read_receipt_id),
+        body=receipt.response_body,
+        replayed=replayed,
     )
+
+
+def _merged(stored: dict[str, Any], canonical: dict[str, Any]) -> dict[str, Any]:
+    """저장된 값에 이번 목록을 덮어쓴다. 요청에 없던 목록은 그대로 남고, 옛 꼴의 담당자 칸은 지운다."""
+    value = {**stored, **canonical}
+    for old_field in ("drawing_manager", "drawing_manager_en", "measurement_manager"):
+        value.pop(old_field, None)
+    return value
+
+
+def _record(session: Session, receipt: SystemSettingReceipt) -> ReferenceUpdateResult:
+    """영수증과 보안 기록을 남긴다. 같은 요청이 한발 먼저 저장됐으면 되돌리고 그쪽 답을 돌려준다."""
+    actor_user_id, idempotency_key = receipt.actor_user_id, receipt.idempotency_key
+    result = _result_of(receipt, replayed=False)
     session.add(receipt)
     session.add(SecurityLog(
         user_id=actor_user_id,
-        message=f"SHIPMENT_REFERENCE_UPDATE key={SHIPMENT_REFERENCE_SETTING_KEY} version={setting.version}",
+        message=f"SHIPMENT_REFERENCE_UPDATE key={SHIPMENT_REFERENCE_SETTING_KEY} version={result.version}",
     ))
     try:
         session.flush()
@@ -150,36 +171,5 @@ def update_shipment_reference_lists(
         winner = _lookup_receipt(session, actor_user_id, idempotency_key)
         if winner is None:
             raise
-        return ReferenceUpdateResult(
-            version=winner.resulting_version, receipt_id=str(winner.read_receipt_id),
-            body=winner.response_body, replayed=True,
-        )
-    return ReferenceUpdateResult(
-        version=setting.version, receipt_id=receipt_id, body=body, replayed=False,
-    )
-
-
-def _write_canonical(
-    session: Session, setting: Optional[SystemSetting], canonical: dict[str, Any]
-) -> SystemSetting:
-    """canonical 리스트를 setting_value 에 병합 저장한다(canonical 에 없는 key 는 보존).
-
-    기존 row 가 없으면 생성한다(version=0 baseline → 호출부가 1 로 bump). merge 이므로
-    payload 가 보내지 않은 key(예: ``construction_workers``)의 기존 값은 유실되지 않는다.
-    """
-
-    if setting is None:
-        setting = SystemSetting(
-            setting_key=SHIPMENT_REFERENCE_SETTING_KEY, version=0,
-            description="ERP 출고 reference 리스트(SHIPMENT-REFERENCE-01)",
-        )
-        session.add(setting)
-        session.flush()  # FOR UPDATE 이후 신규 row 를 즉시 물화(version bump 대상 확보).
-    value = copy.deepcopy(setting.setting_value if isinstance(setting.setting_value, dict) else {})
-    value.update(canonical)
-    value.pop("drawing_manager", None)  # old drawing 필드는 canonical 로 대체(중복 제거).
-    value.pop("drawing_manager_en", None)
-    value.pop("measurement_manager", None)
-    setting.setting_value = value
-    flag_modified(setting, "setting_value")
-    return setting
+        return _result_of(winner, replayed=True)
+    return result

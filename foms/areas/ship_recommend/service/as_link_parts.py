@@ -11,7 +11,11 @@ from foms.areas.ship_assign.service.writer import (
     build_shipment_settings_patch,
 )
 from foms.services.orders.as_log import append_system_log
-from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, write_link
+from foms.services.orders.as_schedule_link import (
+    SOURCE_SHIPMENT,
+    clear_link,
+    write_link,
+)
 from models import Order
 
 
@@ -80,3 +84,27 @@ def _make_apply_mutator(
             append_system_log(sd, text=system_log_text)
 
     return _apply_as_mutator
+
+
+def _make_cancel_mutator(
+    as_order: Order, rec: Dict[str, Any], owns_link: bool, system_log_text: Optional[str],
+) -> Optional[Callable[[dict], None]]:
+    """뗄 때 AS 문서에서 바꿀 것. 바꿀 것이 하나도 없으면 None 을 준다.
+
+    기준 일정 링크는 이 출고 주문이 만든 것일 때만 지운다. 시공자 이름은 붙인 뒤 손대지 않았을
+    때만 되돌리고, 이름을 적어 두지 않은 옛 기록이면 그대로 둔다.
+    """
+    applied = rec.get("applied_names")
+    restore_names = bool(applied) and _shipment_names(as_order) == list(applied)
+    previous = rec.get("previous_names")
+    previous = list(previous) if isinstance(previous, list) else None
+
+    def _cancel_as_mutator(sd: dict) -> None:
+        if owns_link:
+            clear_link(sd)
+        if restore_names:
+            _write_as_names(sd, previous)
+        if system_log_text:
+            append_system_log(sd, text=system_log_text)
+
+    return _cancel_as_mutator if (owns_link or restore_names or system_log_text) else None

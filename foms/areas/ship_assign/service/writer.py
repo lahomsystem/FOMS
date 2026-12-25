@@ -36,7 +36,7 @@ ALLOWED_SETTINGS_KEYS: tuple[str, ...] = (
     "as_note", "as_seq",
 )
 
-#: 출고 표 AS 내용 칸(사장님 2026-12-08) — 출고팀이 직접 적거나 AS 탭 기록에서 골라 넣는 글. 처음엔 빈칸.
+#: 출고 표 AS 내용 칸 — 출고팀이 직접 적거나 AS 탭 기록에서 골라 넣는 글. 처음엔 빈칸.
 #: ``shipment.as_note = {"text", "cycle_id"}`` — 그 AS 건(cycle)에서만 보인다(새 AS 건이면 다시 빈칸).
 AS_NOTE_MAX = 2000
 
@@ -199,19 +199,29 @@ def apply_shipment_settings(structured_data: Any, payload: Any,
         note_assign_on_change(structured_data, sd, at=now_utc_naive().isoformat(), by_id=actor.get("id"),
                               by=str(actor.get("name") or ""), via="shipment")
     if isinstance(payload, dict) and "as_note" in payload:
-        text = str(payload.get("as_note") or "").replace("\r\n", "\n").strip()[:AS_NOTE_MAX]
-        if text:
-            cycle = current_cycle(sd) or {}
-            shipment["as_note"] = {"text": text, "cycle_id": cycle.get("cycle_id")}
-        else:
-            shipment.pop("as_note", None)
+        _write_as_note(sd, shipment, payload.get("as_note"))
     if isinstance(payload, dict) and "as_seq" in payload:
-        seq = _normalize_as_seq(payload.get("as_seq"))
-        if seq:
-            shipment["as_seq"] = seq
-        else:
-            shipment.pop("as_seq", None)
+        _write_as_seq(shipment, payload.get("as_seq"))
     return sd
+
+
+def _write_as_note(sd: Dict[str, Any], shipment: Dict[str, Any], raw: Any) -> None:
+    """AS 메모를 지금 AS 건 번호와 함께 적는다. 빈 글이면 칸을 지운다."""
+    text = str(raw or "").replace("\r\n", "\n").strip()[:AS_NOTE_MAX]
+    if text:
+        cycle = current_cycle(sd) or {}
+        shipment["as_note"] = {"text": text, "cycle_id": cycle.get("cycle_id")}
+    else:
+        shipment.pop("as_note", None)
+
+
+def _write_as_seq(shipment: Dict[str, Any], raw: Any) -> None:
+    """AS 들르는 순서를 적는다. 모양이 틀리면 칸을 지운다."""
+    seq = _normalize_as_seq(raw)
+    if seq:
+        shipment["as_seq"] = seq
+    else:
+        shipment.pop("as_seq", None)
 
 
 def _normalize_as_seq(raw: Any) -> Optional[Dict[str, Any]]:

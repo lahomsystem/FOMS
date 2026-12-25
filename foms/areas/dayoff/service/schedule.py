@@ -5,28 +5,14 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable
 
+from foms.areas.dayoff.queries.schedule import construction_rows_between, construction_rows_on
 from foms.areas.ship_assign.service.item_workers import (
     ORDER_WORKERS_KEY,
     norm_name,
     order_names,
 )
-from models import Order, OrderScheduleDate
 
 __all__ = ["worker_day_counts", "worker_work_dates"]
-
-#: 주문 시공자 칸 — 주문 자료를 통째로 싣지 않고 이 칸만 읽는다.
-_WORKERS = Order.structured_data["shipment"][ORDER_WORKERS_KEY]
-
-
-def _construction_rows(db: Any, *conds: Any) -> list[tuple[Any, Any, Any]]:
-    """살아 있는 ERP 주문의 시공 일정 줄 ``(주문 번호, 날짜, 시공자 칸)`` — 쿼리 한 번."""
-    return (
-        db.query(Order.id, OrderScheduleDate.date, _WORKERS)
-        .join(OrderScheduleDate, OrderScheduleDate.order_id == Order.id)
-        .filter(Order.active_filter(), Order.is_erp_order.is_(True),
-                OrderScheduleDate.kind == "construction", *conds)
-        .all()
-    )
 
 
 def _names_key(workers: Any) -> set[str]:
@@ -49,7 +35,7 @@ def worker_day_counts(db: Any, dates: Iterable[str]) -> dict[str, dict[str, int]
         return {}
     seen: set[tuple[int, str]] = set()
     out: dict[str, dict[str, int]] = {}
-    for order_id, day, workers in _construction_rows(db, OrderScheduleDate.date.in_(wanted)):
+    for order_id, day, workers in construction_rows_on(db, wanted):
         key = (int(order_id), str(day))
         if key in seen:  # 한 주문이 그날 줄을 여러 개 가져도 한 곳으로 센다.
             continue
@@ -75,6 +61,5 @@ def worker_work_dates(db: Any, worker_name: str, start: datetime.date, end: date
     me = norm_name(worker_name)
     if not me or end < start:
         return []
-    rows = _construction_rows(db, OrderScheduleDate.date >= start.isoformat(),
-                              OrderScheduleDate.date <= end.isoformat())
+    rows = construction_rows_between(db, start.isoformat(), end.isoformat())
     return sorted({str(day) for _oid, day, workers in rows if me in _names_key(workers)})

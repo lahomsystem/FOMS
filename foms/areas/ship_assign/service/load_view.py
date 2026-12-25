@@ -6,6 +6,7 @@ from typing import Any, Iterable, Optional
 
 from foms.areas.ship_assign.service.item_load import (
     _visible_refs,
+    count_day_loads,
     item_load_lines,
     item_load_map,
     places_of_load,
@@ -42,7 +43,7 @@ def load_split_by_item(order: Any, sd: Any) -> Optional[dict[str, Any]]:
 
 
 def day_load_lines(order: Any) -> list[dict[str, Any]]:
-    """``item_load_lines`` 중 그날 보이는 우리 품목만(AS 주문은 빈 목록 · 외주 품목은 상차에서 빠진다 — 사장님 2026-12-11)."""
+    """``item_load_lines`` 중 그날 보이는 우리 품목만(AS 주문은 빈 목록 · 외주 품목은 상차에서 빠진다)."""
     if row_is_as(order):
         return []
     lines = [ln for ln in item_load_lines(order) if not ln.get('outsource')]
@@ -57,16 +58,6 @@ def day_places_refs(order: Any) -> tuple[list[int], list[str]]:
 
 
 def day_summary(orders: Iterable[Any]) -> dict[str, int]:
-    """``{"homes", "items", "one", "two", "both"}`` — 그날 품목 기준(``item_load.day_load_summary`` 와 같은 모양)."""
-    homes = items = one = two = both = 0
-    for order in orders or []:
-        lines = day_load_lines(order)
-        if not lines:
-            continue
-        places = {p for ln in lines for p in places_of_load(ln['load'])}
-        homes += 1
-        items += len(lines)  # 두 곳 제품도 한 번만 센다.
-        one += 1 if 1 in places else 0
-        two += 1 if 2 in places else 0
-        both += 1 if len(places) == 2 else 0
-    return {'homes': homes, 'items': items, 'one': one, 'two': two, 'both': both}
+    """그날 품목 기준 하루치 상차(:func:`~foms.areas.ship_assign.service.item_load.count_day_loads` 모양). 두 곳 제품도 한 번만 센다."""
+    visits = (day_places_refs(order) for order in orders or [])
+    return count_day_loads((places, len(refs)) for places, refs in visits if refs)

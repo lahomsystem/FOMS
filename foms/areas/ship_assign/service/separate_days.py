@@ -4,26 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import distinct, func, not_
-
+from foms.areas.ship_assign.queries.separate_days import (
+    construction_counts,
+    construction_worker_rows,
+    orders_by_id,
+)
 from foms.areas.ship_assign.service.main_installers import MAIN_INSTALLERS_KEY
 from foms.areas.ship_assign.service.separate_install import judge_order, names_hit
 from foms.services.partners.schedule_request import pending_request_ids_by_date
-from foms.services.production.ship_dates import on_loading_condition
-from models import Order, OrderScheduleDate
-
-#: 시공자 칸(JSON 칸 하나) — 주문 자료를 통째로 싣지 않고 이것만 읽어 별도 이름이 든 주문을 추린다.
-_WORKERS = Order.structured_data["shipment"]["construction_workers"]
-
-#: 본 시공자 칸 — AS 접수가 시공자 칸을 비운 주문의 시공 줄은 이 이름으로 가른다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
-_MAIN_WORKERS = Order.structured_data["shipment"][MAIN_INSTALLERS_KEY]
-
-
-def _construction_rows(base: Any, date_strs: list[str]) -> Any:
-    """그 날들의 시공 일정 줄(지방 상차 주문은 뺀다 — 그 주문은 시공일 전부가 별도)."""
-    return (base.join(OrderScheduleDate, OrderScheduleDate.order_id == Order.id)
-            .filter(OrderScheduleDate.kind == "construction", OrderScheduleDate.date.in_(date_strs),
-                    not_(on_loading_condition())))
 
 
 def _named_separate_by_day(base: Any, date_strs: list[str], sep_map: dict[str, str],
@@ -39,8 +27,7 @@ def _named_separate_by_day(base: Any, date_strs: list[str], sep_map: dict[str, s
     Returns:
         ``{날짜: 빠지는 수}``.
     """
-    rows = (_construction_rows(base, date_strs)
-            .with_entities(Order.id, OrderScheduleDate.date, _WORKERS, _MAIN_WORKERS).all())
+    rows = construction_worker_rows(base, date_strs, MAIN_INSTALLERS_KEY)
     # 시공 일정 줄은 시공 줄이다 — 본 시공자 칸이 있으면 그 이름으로 읽되, 칸을 적은 AS 접수 날 뒤 시공일(다시 시공)은
     # 지금 시공자 칸으로 읽으므로 두 칸 어느 쪽이든 별도 이름이 있으면 고르고, 그날 이름은 아래 판정(``as_row=False``)이 가른다.
     pairs = {(int(oid), str(day)) for oid, day, workers, main in rows
@@ -48,7 +35,7 @@ def _named_separate_by_day(base: Any, date_strs: list[str], sep_map: dict[str, s
     pairs.update((int(oid), str(day)) for oid, day in pending.items())
     if not pairs:
         return {}
-    orders = {o.id: o for o in base.filter(Order.id.in_(sorted({oid for oid, _day in pairs}))).all()}
+    orders = orders_by_id(base, {oid for oid, _day in pairs})
     out: dict[str, int] = {}
     for oid, day in pairs:
         order = orders.get(oid)
@@ -63,16 +50,14 @@ def construction_counts_ours(base: Any, date_strs: list[str], sep_map: dict[str,
     Args:
         base: 달력 모집단 쿼리 — 프리랜서 달력은 사람 거르기 없는 타워 base, 협력사 달력은 같은 꼴.
         date_strs: 'YYYY-MM-DD' 목록.
-        sep_map: :func:`~foms.services.shipment.separate_install.separate_map` 결과. 비면 지방 상차만 뺀다.
+        sep_map: :func:`~foms.areas.ship_assign.service.separate_install.separate_map` 결과. 비면 지방 상차만 뺀다.
 
     Returns:
         ``{날짜: 건수}`` — 0 아래로 안 내려간다. 일정이 없는 날은 열쇠가 없을 수 있다.
     """
     if not date_strs:
         return {}
-    counts = {str(day): int(n or 0) for day, n in _construction_rows(base, date_strs)
-              .with_entities(OrderScheduleDate.date, func.count(distinct(Order.id)))
-              .group_by(OrderScheduleDate.date).all()}
+    counts = construction_counts(base, date_strs)
     pending = pending_request_ids_by_date(base, date_strs)
     for day in pending.values():
         counts[day] = counts.get(day, 0) + 1

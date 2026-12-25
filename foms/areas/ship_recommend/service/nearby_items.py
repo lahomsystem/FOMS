@@ -6,14 +6,16 @@ import logging
 import math
 import re
 
-from sqlalchemy import and_, func, or_
-from sqlalchemy.orm import Session, load_only, selectinload
+from sqlalchemy.orm import Session
 
+from foms.areas.ship_recommend.queries.nearby import (
+    construction_candidates,
+    measurement_candidates,
+)
 from foms.services.erp_display import normalize_manager_name
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.geocode_helpers import get_order_display_address
 from foms.services.orders.sales_delivery_staff import drop_freelancer_items
-from models import Order, OrderScheduleDate
 
 SEARCH_RADII_KM = [1.0, 3.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0]
 NEARBY_MAX_RESULTS = 5
@@ -105,57 +107,7 @@ def load_construction_nearby_valid_items(
     db: Session, ref_date: str, exclude_id: int | None
 ) -> list[dict]:
     """Load construction-schedule orders and return display items with dates/addresses."""
-    query = (
-        db.query(Order)
-        .options(
-            load_only(
-                Order.id,
-                Order.address,
-                Order.status,
-                Order.shipping_scheduled_date,
-                Order.scheduled_date,
-                Order.is_erp_order,
-                Order.structured_data,
-                Order.customer_name,
-                Order.lat,
-                Order.lng,
-                Order.geocode_status,
-            ),
-            selectinload(Order.schedule_dates),
-        )
-        .outerjoin(
-            OrderScheduleDate,
-            and_(
-                Order.id == OrderScheduleDate.order_id,
-                OrderScheduleDate.kind == "construction",
-            ),
-        )
-        .filter(
-            Order.active_filter(),
-            ~Order.status.in_(_AS_NEARBY_EXCLUDED_STATUSES),
-            or_(
-                Order.scheduled_date >= ref_date,
-                and_(
-                    OrderScheduleDate.id.isnot(None),
-                    OrderScheduleDate.date >= ref_date,
-                ),
-                and_(
-                    Order.is_erp_order.is_(True),
-                    func.jsonb_extract_path_text(
-                        Order.structured_data, "schedule", "construction", "date"
-                    )
-                    >= ref_date,
-                ),
-            ),
-        )
-        .distinct()
-    )
-
-    if exclude_id:
-        query = query.filter(Order.id != exclude_id)
-
-    candidates = query.order_by(Order.id.desc()).limit(2500).all()
-
+    candidates = construction_candidates(db, ref_date, exclude_id, _AS_NEARBY_EXCLUDED_STATUSES)
     valid_items: list[dict] = []
     for order in candidates:
         order_address = get_order_display_address(order)
@@ -253,48 +205,7 @@ def load_measurement_nearby_valid_items(
     Returns:
         nearby candidate item 리스트.
     """
-    query = (
-        db.query(Order)
-        .options(
-            load_only(
-                Order.id,
-                Order.address,
-                Order.status,
-                Order.measurement_time,
-                Order.manager_name,
-                Order.is_erp_order,
-                Order.is_regional,
-                Order.is_self_measurement,
-                Order.structured_data,
-                Order.customer_name,
-                Order.lat,
-                Order.lng,
-                Order.geocode_status,
-            ),
-            selectinload(Order.schedule_dates),
-        )
-        .join(
-            OrderScheduleDate,
-            and_(
-                Order.id == OrderScheduleDate.order_id,
-                OrderScheduleDate.kind == "measurement",
-                OrderScheduleDate.date >= ref_date,
-            ),
-        )
-        .filter(
-            Order.active_filter(),
-            ~Order.status.in_(_SELF_MEASUREMENT_STATUSES),
-            Order.is_self_measurement.isnot(True),
-            Order.is_regional.isnot(True),
-        )
-        .distinct()
-    )
-
-    if exclude_id:
-        query = query.filter(Order.id != exclude_id)
-
-    candidates = query.order_by(Order.id.desc()).limit(2500).all()
-
+    candidates = measurement_candidates(db, ref_date, exclude_id, _SELF_MEASUREMENT_STATUSES)
     valid_items: list[dict] = []
     for order in candidates:
         if not get_order_display_address(order):

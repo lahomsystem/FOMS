@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 from foms.areas.ship_recommend.service.nearby import _geocode_region_prefixes
 from foms.areas.ship_recommend.service.nearby_items import (
@@ -11,6 +10,7 @@ from foms.areas.ship_recommend.service.nearby_items import (
     GEOCODE_WORKERS,
     haversine_km,
 )
+from foms.core.threads import ThreadPoolExecutor
 from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.common.ept_b7_profile import phase
 
@@ -39,16 +39,16 @@ def _batch_geocode_unique_addresses(
     def one(addr: str) -> None:
         try:
             out[addr] = _geocode_address_for_batch(addr, converter)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — 주소 하나를 못 찾아도 나머지 추천은 이어 간다
             warn("[AS-REC] geocode 실패 (%s): %s", addr, exc)
             out[addr] = (None, None)
 
     with ThreadPoolExecutor(max_workers=min(GEOCODE_WORKERS, len(unique) or 1)) as ex:
         futs = [ex.submit(one, a) for a in unique]
-        for fut in as_completed(futs):
+        for fut in futs:
             try:
                 fut.result()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — 일 하나가 실패해도 나머지 추천은 이어 간다
                 warn("[AS-REC] geocode 작업 오류: %s", exc)
     return out
 
@@ -106,6 +106,218 @@ def _token_overlap_score(addr_a: str, addr_b: str) -> int:
     return len(tokens_a & tokens_b)
 
 
+class _Ranked(NamedTuple):
+    """출고지 하나에서 잰 후보 하나."""
+
+    straight_km: float
+    candidate: dict[str, Any]
+    lat: float
+    lng: float
+
+
+class _RouteJob(NamedTuple):
+    """길을 찾을 출고지와 후보 한 쌍."""
+
+    target_index: int
+    start: tuple[float, float]
+    ranked: _Ranked
+
+
+_GeoMap = dict[str, tuple[float | None, float | None]]
+_Routes = dict[tuple[int, int], dict[str, Any]]
+
+
+def _rank_by_straight_line(
+    start: tuple[float | None, float | None], candidates: list[dict[str, Any]], geo_map: _GeoMap
+) -> list[_Ranked]:
+    """방문일이 아직 없고 좌표가 있는 후보를 직선거리가 가까운 차례로 세운다."""
+    start_lat, start_lng = start
+    if start_lat is None or start_lng is None:
+        return []
+    ranked = []
+    for candidate in candidates:
+        if (candidate.get("current_visit_date") or "").strip() or not (candidate.get("address") or "").strip():
+            continue
+        lat, lng = _entity_lat_lng(candidate, geo_map)
+        if lat is not None and lng is not None:
+            ranked.append(_Ranked(haversine_km(start_lat, start_lng, lat, lng), candidate, lat, lng))
+    ranked.sort(key=lambda row: row.straight_km)
+    return ranked
+
+
+def _pick_route_jobs(
+    starts: list[tuple[float | None, float | None]],
+    ranked_by_target: list[list[_Ranked]],
+    per_target: int,
+    budget: int,
+) -> tuple[list[_RouteJob], bool]:
+    """길을 찾을 쌍을 가까운 차례로 고른다. 길 찾기 횟수가 모자라 다 못 고르면 두 번째 값이 True 다."""
+    jobs: list[_RouteJob] = []
+    partial = False
+    for index, (start, ranked) in enumerate(zip(starts, ranked_by_target)):
+        if None in start:
+            continue
+        wanted = ranked[:per_target]
+        left = max(budget - len(jobs), 0)
+        jobs.extend(_RouteJob(index, start, row) for row in wanted[:left])
+        used_up = budget - len(jobs) <= 0
+        if len(wanted) > left or (used_up and index < len(starts) - 1):
+            partial = True
+    return jobs, partial
+
+
+def _find_routes(
+    jobs: list[_RouteJob],
+    provider: Callable[..., Any],
+    timeout_sec: float,
+    concurrency: int,
+    warn: Callable[..., None],
+) -> _Routes:
+    """고른 쌍의 길을 한꺼번에 찾는다. 찾다가 실패한 쌍은 실패했다는 답으로 남긴다."""
+    routes: _Routes = {}
+
+    def find(job: _RouteJob) -> None:
+        order_id = int(job.ranked.candidate["order_id"])
+        try:
+            info = provider(*job.start, job.ranked.lat, job.ranked.lng, timeout=timeout_sec)
+        except Exception as exc:  # noqa: BLE001 — 길 하나를 못 찾아도 나머지 추천은 이어 간다
+            warn("[AS-REC] 경로 계산 예외: %s", exc)
+            info = {"status": "error", "message": str(exc)}
+        routes[(job.target_index, order_id)] = info
+
+    if not jobs:
+        return routes
+    workers = max(min(concurrency, len(jobs)), 1)
+    with phase("asrec_routes"), ThreadPoolExecutor(max_workers=workers) as executor:
+        for future in [executor.submit(find, job) for job in jobs]:
+            try:
+                future.result()
+            except Exception as exc:  # noqa: BLE001 — 일 하나가 실패해도 나머지 추천은 이어 간다
+                warn("[AS-REC] 경로 워커 실패: %s", exc)
+    return routes
+
+
+def _recommendation_row(
+    ranked: _Ranked,
+    target: dict[str, Any],
+    workers: list,
+    score_text: str,
+    distance_km: float | None = None,
+    duration_min: int | None = None,
+) -> dict[str, Any]:
+    """추천 한 줄. 길 거리를 넘기지 않으면 길을 못 찾아 대신 고른 줄이 된다."""
+    candidate = ranked.candidate
+    current_visit = (candidate.get("current_visit_date") or "").strip()
+    return {
+        "as_order_id": int(candidate["order_id"]),
+        "customer_name": candidate.get("customer_name") or "",
+        "address": (candidate.get("address") or "").strip(),
+        "current_visit_date": current_visit,
+        "as_content_text": candidate.get("as_content_text") or "",
+        "as_content_html": candidate.get("as_content_html") or "",
+        "lat": float(ranked.lat),
+        "lng": float(ranked.lng),
+        "route_distance_km": distance_km,
+        "route_duration_min": duration_min,
+        "straight_distance_km": round(ranked.straight_km, 2),
+        "score_text": score_text,
+        "as_info_id": candidate.get("as_info_id"),
+        "will_apply_workers": list(workers),
+        "will_apply_date": target.get("target_date") or "",
+        "already_scheduled": bool(current_visit),
+        "fallback": distance_km is None,
+        "sort_date": candidate.get("sort_date") or "9999-99-99",
+    }
+
+
+def _rows_within_drive(
+    found: list[tuple[_Ranked, dict[str, Any]]], target: dict[str, Any], workers: list, duration_limit_min: int
+) -> list[dict[str, Any]]:
+    """차로 정한 시간 안에 갈 수 있는 후보의 추천 줄. 시간 · 거리 · 날짜 · 번호 차례로 세운다."""
+    rows = []
+    for ranked, info in found:
+        duration = int(info.get("duration_min") or 0)
+        distance = float(info.get("distance_km") or 0)
+        if duration <= duration_limit_min:
+            text = f"실제 {distance}km / {duration}분, 출고일에 함께 배정 가능"
+            rows.append(_recommendation_row(ranked, target, workers, text, distance, duration))
+    rows.sort(
+        key=lambda row: (
+            row["route_duration_min"] or 9999,
+            row["route_distance_km"] or 9999,
+            row["sort_date"],
+            row["as_order_id"],
+        )
+    )
+    return rows
+
+
+def _rows_by_address(
+    ranked: list[_Ranked], target: dict[str, Any], workers: list, limit: int
+) -> list[dict[str, Any]]:
+    """길을 하나도 못 찾았을 때 주소에 겹치는 낱말이 많고 직선거리가 가까운 후보로 대신한다."""
+    target_address = (target.get("address") or "").strip()
+    scored = [(_token_overlap_score(target_address, (row.candidate.get("address") or "").strip()), row) for row in ranked]
+    scored.sort(key=lambda pair: (-pair[0], pair[1].straight_km, pair[1].candidate["order_id"]))
+    text = "실제거리/소요시간 확인 불가 (직선·주소 유사도 기준)"
+    return [
+        _recommendation_row(row, target, workers, text)
+        for overlap, row in scored[:limit]
+        if overlap > 0 or row.straight_km > 0
+    ]
+
+
+def _target_answer(
+    target: dict[str, Any],
+    start: tuple[float | None, float | None],
+    ranked: list[_Ranked],
+    routes: dict[int, dict[str, Any]],
+    *,
+    limit: int,
+    duration_limit_min: int,
+    include_workers: bool,
+) -> dict[str, Any]:
+    """출고 줄 하나의 답. ``routes`` 는 이 출고지에서 찾은 길을 후보 주문 번호로 담은 것이다."""
+    workers = list(target.get("workers") or []) if include_workers else []
+    answer: dict[str, Any] = {
+        "order_id": int(target["order_id"]),
+        "customer_name": target.get("customer_name") or "",
+        "address": (target.get("address") or "").strip(),
+        "target_date": target.get("target_date") or "",
+        "workers": workers,
+        "recommendations": [],
+        "linked_as_schedules": [],
+        "message": "",
+    }
+    if None in start:
+        answer["message"] = "출고 주소 좌표를 확인할 수 없어 추천하지 않았습니다."
+        return answer
+    answer["lat"], answer["lng"] = float(start[0]), float(start[1])
+
+    paired = [(row, routes.get(int(row.candidate["order_id"]))) for row in ranked]
+    found = [(row, info) for row, info in paired if info and info.get("status") == "success"]
+    rows = _rows_within_drive(found, target, workers, duration_limit_min)[:limit]
+    if not rows and found:
+        answer["message"] = "실제 이동 시간이 조건(30분 이하)을 만족하는 인근 AS가 없습니다."
+    elif not rows:
+        rows = _rows_by_address(ranked, target, workers, limit)
+    answer["recommendations"] = rows
+    return answer
+
+
+def _other_date_warnings(answers: list[dict[str, Any]], reference_date: str | None) -> list[str]:
+    """화면 기준일과 시공일이 다른 출고 줄을 알리는 글."""
+    reference = str(reference_date or "").strip()
+    if not reference:
+        return []
+    rows = [(row.get("order_id"), str(row.get("target_date") or "").strip()) for row in answers]
+    return [
+        f"출고 #{order_id}: 화면 기준일({reference})과 주문 시공일({day})이 다를 수 있습니다."
+        for order_id, day in rows
+        if day and day != reference
+    ]
+
+
 def recommend_nearby_schedules_for_targets(
     *,
     converter: FOMSAddressConverter,
@@ -123,221 +335,32 @@ def recommend_nearby_schedules_for_targets(
     log_warning: Callable[..., None] | None = None,
     route_provider: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
-    """Batch AS recommendations for shipment dashboard targets (spec §2.2–2.4)."""
+    """출고 줄마다 함께 갈 만한 가까운 AS 를 고른다."""
     warn = log_warning or _LOGGER.warning
-    warnings: list[str] = []
-    partial = False
     active = targets[:max_targets_per_request]
-    if len(targets) > max_targets_per_request:
-        warnings.append(
-            f"출고 기준 건이 {max_targets_per_request}건을 초과하여 앞선 {max_targets_per_request}건만 처리했습니다."
-        )
-
-    addr_set = _addresses_needing_geocode(active, candidates)
-
+    warnings = [] if len(targets) <= max_targets_per_request else [
+        f"출고 기준 건이 {max_targets_per_request}건을 초과하여 앞선 {max_targets_per_request}건만 처리했습니다."
+    ]
     with phase("asrec_geocode"):
-        geo_map = _batch_geocode_unique_addresses(addr_set, converter, warn)
+        geo_map = _batch_geocode_unique_addresses(_addresses_needing_geocode(active, candidates), converter, warn)
+    starts = [_entity_lat_lng(target, geo_map) for target in active]
+    ranked_by_target = [_rank_by_straight_line(start, candidates, geo_map) for start in starts]
 
-    jobs: list[tuple[int, dict[str, Any], float, float, float, float, float]] = []
-    budget = max_route_calls_per_request
-    ranked_by_target: dict[int, list[tuple[float, dict[str, Any], float, float]]] = {}
-
-    for t_idx, tgt in enumerate(active):
-        slat, slng = _entity_lat_lng(tgt, geo_map)
-        if slat is None or slng is None:
-            ranked_by_target[t_idx] = []
-            continue
-        ranked: list[tuple[float, dict[str, Any], float, float]] = []
-        for cand in candidates:
-            if (cand.get("current_visit_date") or "").strip():
-                continue
-            caddr = (cand.get("address") or "").strip()
-            if not caddr:
-                continue
-            elat, elng = _entity_lat_lng(cand, geo_map)
-            if elat is None or elng is None:
-                continue
-            skm = haversine_km(slat, slng, elat, elng)
-            ranked.append((skm, cand, elat, elng))
-        ranked.sort(key=lambda row: row[0])
-        ranked_by_target[t_idx] = ranked
-        for skm, cand, elat, elng in ranked[:route_candidates_per_target]:
-            if budget <= 0:
-                partial = True
-                break
-            jobs.append((t_idx, cand, slat, slng, elat, elng, skm))
-            budget -= 1
-        if budget <= 0 and t_idx < len(active) - 1:
-            partial = True
-
-    route_by_pair: dict[tuple[int, int], dict[str, Any]] = {}
-
+    jobs, partial = _pick_route_jobs(
+        starts, ranked_by_target, route_candidates_per_target, max_route_calls_per_request
+    )
     provider = route_provider or converter.calculate_route
-
-    def run_route(
-        job: tuple[int, dict[str, Any], float, float, float, float, float],
-    ) -> None:
-        t_idx, cand, slat, slng, elat, elng, skm = job
-        oid = int(cand["order_id"])
-        try:
-            info = provider(
-                slat, slng, elat, elng, timeout=route_timeout_sec
-            )
-        except Exception as exc:
-            warn("[AS-REC] 경로 계산 예외: %s", exc)
-            info = {"status": "error", "message": str(exc)}
-        route_by_pair[(t_idx, oid)] = {"straight_km": skm, "route": info}
-
-    if jobs:
-        workers = min(route_worker_concurrency, len(jobs))
-        with phase("asrec_routes"), ThreadPoolExecutor(max_workers=max(workers, 1)) as executor:
-            futs = [executor.submit(run_route, j) for j in jobs]
-            for fut in as_completed(futs):
-                try:
-                    fut.result()
-                except Exception as exc:
-                    warn("[AS-REC] 경로 워커 실패: %s", exc)
-
-    out_targets: list[dict[str, Any]] = []
-
-    for t_idx, tgt in enumerate(active):
-        tgt_address = (tgt.get("address") or "").strip()
-        slat, slng = _entity_lat_lng(tgt, geo_map)
-        base = {
-            "order_id": int(tgt["order_id"]),
-            "customer_name": tgt.get("customer_name") or "",
-            "address": tgt_address,
-            "target_date": tgt.get("target_date") or "",
-            "workers": (list(tgt.get("workers") or []) if include_workers else []),
-            "recommendations": [],
-            "linked_as_schedules": [],
-            "message": "",
-        }
-        if slat is None or slng is None:
-            base["message"] = "출고 주소 좌표를 확인할 수 없어 추천하지 않았습니다."
-            out_targets.append(base)
-            continue
-        base["lat"] = float(slat)
-        base["lng"] = float(slng)
-
-        ranked = ranked_by_target.get(t_idx) or []
-        raw_recs: list[dict[str, Any]] = []
-        for skm, cand, elat, elng in ranked:
-            oid = int(cand["order_id"])
-            payload = route_by_pair.get((t_idx, oid))
-            if not payload:
-                continue
-            info = payload["route"]
-            cur_visit = (cand.get("current_visit_date") or "").strip()
-            if info.get("status") == "success":
-                dur = int(info.get("duration_min") or 0)
-                dist = float(info.get("distance_km") or 0)
-                if dur > duration_limit_min:
-                    continue
-                raw_recs.append(
-                    {
-                        "as_order_id": oid,
-                        "customer_name": cand.get("customer_name") or "",
-                        "address": (cand.get("address") or "").strip(),
-                        "current_visit_date": cur_visit,
-                        "as_content_text": cand.get("as_content_text") or "",
-                        "as_content_html": cand.get("as_content_html") or "",
-                        "lat": float(elat),
-                        "lng": float(elng),
-                        "route_distance_km": dist,
-                        "route_duration_min": dur,
-                        "straight_distance_km": round(payload["straight_km"], 2),
-                        "score_text": f"실제 {dist}km / {dur}분, 출고일에 함께 배정 가능",
-                        "as_info_id": cand.get("as_info_id"),
-                        "will_apply_workers": list(base["workers"]),
-                        "will_apply_date": tgt.get("target_date") or "",
-                        "already_scheduled": bool(cur_visit),
-                        "fallback": False,
-                        "sort_date": cand.get("sort_date") or "9999-99-99",
-                    }
-                )
-
-        def primary_sort_key(rec: dict[str, Any]) -> tuple:
-            return (
-                rec.get("route_duration_min") or 9999,
-                rec.get("route_distance_km") or 9999,
-                rec.get("sort_date") or "9999-99-99",
-                rec["as_order_id"],
-            )
-
-        raw_recs.sort(key=primary_sort_key)
-        chosen = raw_recs[:per_target_limit]
-
-        # §2.4.15: token/straight fallback only when no route calculation succeeded
-        # for this target. If any Kakao route returned success (even duration > cap),
-        # do not show misleading "확인 불가" rows or discard known metrics.
-        if not chosen and ranked:
-            any_route_success = False
-            for skm, cand, _elat, _elng in ranked:
-                oid = int(cand["order_id"])
-                payload = route_by_pair.get((t_idx, oid))
-                if not payload:
-                    continue
-                if payload["route"].get("status") == "success":
-                    any_route_success = True
-                    break
-            if any_route_success:
-                base["message"] = (
-                    "실제 이동 시간이 조건(30분 이하)을 만족하는 인근 AS가 없습니다."
-                )
-            else:
-                fb2: list[tuple[int, float, dict[str, Any]]] = []
-                for skm, cand, _elat, _elng in ranked:
-                    tok = _token_overlap_score(
-                        tgt_address, (cand.get("address") or "").strip()
-                    )
-                    fb2.append((tok, skm, cand))
-                fb2.sort(key=lambda row: (-row[0], row[1], row[2]["order_id"]))
-                for tok, skm, cand in fb2[:per_target_limit]:
-                    if tok <= 0 and skm <= 0:
-                        continue
-                    elat, elng = _entity_lat_lng(cand, geo_map)
-                    if elat is None or elng is None:
-                        continue
-                    cur_visit = (cand.get("current_visit_date") or "").strip()
-                    chosen.append(
-                        {
-                            "as_order_id": int(cand["order_id"]),
-                            "customer_name": cand.get("customer_name") or "",
-                            "address": (cand.get("address") or "").strip(),
-                            "current_visit_date": cur_visit,
-                            "as_content_text": cand.get("as_content_text") or "",
-                            "as_content_html": cand.get("as_content_html") or "",
-                            "lat": float(elat),
-                            "lng": float(elng),
-                            "route_distance_km": None,
-                            "route_duration_min": None,
-                            "straight_distance_km": round(skm, 2),
-                            "score_text": "실제거리/소요시간 확인 불가 (직선·주소 유사도 기준)",
-                            "as_info_id": cand.get("as_info_id"),
-                            "will_apply_workers": list(base["workers"]),
-                            "will_apply_date": tgt.get("target_date") or "",
-                            "already_scheduled": bool(cur_visit),
-                            "fallback": True,
-                            "sort_date": cand.get("sort_date") or "9999-99-99",
-                        }
-                    )
-
-        base["recommendations"] = chosen
-        out_targets.append(base)
-
-    ref_norm = str(reference_date or "").strip()
-    if ref_norm:
-        for tgt_row in out_targets:
-            td = str(tgt_row.get("target_date") or "").strip()
-            if td and td != ref_norm:
-                oid = tgt_row.get("order_id")
-                warnings.append(
-                    f"출고 #{oid}: 화면 기준일({ref_norm})과 주문 시공일({td})이 다를 수 있습니다."
-                )
-
+    routes = _find_routes(jobs, provider, route_timeout_sec, route_worker_concurrency, warn)
+    answers = [
+        _target_answer(
+            target, starts[index], ranked_by_target[index],
+            {order_id: info for (at, order_id), info in routes.items() if at == index},
+            limit=per_target_limit, duration_limit_min=duration_limit_min, include_workers=include_workers,
+        )
+        for index, target in enumerate(active)
+    ]
     return {
-        "targets": out_targets,
+        "targets": answers,
         "partial": partial,
-        "warnings": warnings,
+        "warnings": warnings + _other_date_warnings(answers, reference_date),
     }

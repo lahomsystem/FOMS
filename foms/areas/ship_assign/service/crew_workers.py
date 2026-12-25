@@ -7,8 +7,9 @@ from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.ship_assign.queries import crew
 from foms.services.datetime_kst import now_utc_naive
-from models import InstallationWorker, OrderInstallationAssignment, User
+from models import InstallationWorker
 
 EXTERNAL_ID_MAX = 64
 DISPLAY_NAME_MAX = 120
@@ -122,28 +123,15 @@ def _validate_linked_user(session: Session, user_id: Optional[int]) -> Optional[
     """
     if user_id is None:
         return None
-    user = session.query(User).filter(User.id == user_id).one_or_none()
+    user = crew.find_user(session, user_id)
     if user is None or not user.is_active:
         raise LinkedUserInvalidError(user_id)
     return user_id
 
 
-def _active_external_exists(
-    session: Session, external_worker_id: str, *, exclude_id: Optional[int] = None,
-) -> bool:
-    """같은 external_worker_id 의 활성 worker 가 이미 있는지(자기 자신 제외)."""
-    q = session.query(InstallationWorker.id).filter(
-        InstallationWorker.external_worker_id == external_worker_id,
-        InstallationWorker.is_active.is_(True),
-    )
-    if exclude_id is not None:
-        q = q.filter(InstallationWorker.id != exclude_id)
-    return session.query(q.exists()).scalar()
-
-
 def _get_worker(session: Session, worker_id: int) -> InstallationWorker:
     """worker 행을 로드(없으면 404)."""
-    worker = session.get(InstallationWorker, worker_id)
+    worker = crew.find_worker(session, worker_id)
     if worker is None:
         raise WorkerNotFoundError(worker_id)
     return worker
@@ -180,7 +168,7 @@ def create_worker(
     name = _clean_required(display_name, field="display_name", max_len=DISPLAY_NAME_MAX)
     phone_clean = _clean_optional(phone, field="phone", max_len=PHONE_MAX)
     linked = _validate_linked_user(session, user_id)
-    if _active_external_exists(session, ext):
+    if crew.active_external_id_exists(session, ext):
         raise DuplicateExternalWorkerIdError(ext)
     worker = InstallationWorker(
         external_worker_id=ext, display_name=name, phone=phone_clean, user_id=linked,
@@ -237,14 +225,7 @@ def deactivate_worker(
     worker = _get_worker(session, worker_id)
     if not worker.is_active:
         return worker  # 이미 비활성 — idempotent.
-    active_count = (
-        session.query(OrderInstallationAssignment.id)
-        .filter(
-            OrderInstallationAssignment.worker_id == worker_id,
-            OrderInstallationAssignment.status == 'ACTIVE',
-        )
-        .count()
-    )
+    active_count = crew.count_active_assignments(session, worker_id)
     if active_count:
         raise WorkerInUseError(worker_id, active_count)
     worker.is_active = False
@@ -274,13 +255,7 @@ def list_active_workers(session: Session) -> List[dict]:
     Returns:
         활성 worker projection dict 목록(display_name asc, id asc).
     """
-    rows = (
-        session.query(InstallationWorker)
-        .filter(InstallationWorker.is_active.is_(True))
-        .order_by(InstallationWorker.display_name.asc(), InstallationWorker.id.asc())
-        .all()
-    )
-    return [_project(w) for w in rows]
+    return [_project(w) for w in crew.active_workers_by_name(session)]
 
 
 def get_worker(session: Session, worker_id: int) -> dict:

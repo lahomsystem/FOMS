@@ -1,0 +1,62 @@
+# 배정 저장. 판 번호를 같이 보내지 않으면 견주지 않는다.
+# 될 때: 시공자 · 품목마다 시공자 · 시간 · 현장 글 · 상차지 · AS 글과 차례 · 본 시공자
+POST /api/erp/shipment/update/1 {"construction_workers": ["시험시공", "시험조수"]}
+POST /api/erp/shipment/update/1 {"construction_workers": ["시험시공", "시험조수"]}
+@shipper POST /api/erp/shipment/update/1 {"construction_time": "오후"}
+@cs_manager POST /api/erp/shipment/update/1 {"site_extra": ["주차 어려움"]}
+POST /api/erp/shipment/update/1 {"site_extra": []}
+POST /api/erp/shipment/update/2 {"item_workers": {"00000000-0000-4000-8000-000000000001": ["시험둘째"], "00000000-0000-4000-8000-000000000002": ["시험시공"]}}
+POST /api/erp/shipment/update/2 {"item_workers": {"idx:0": ["시험조수"]}}
+POST /api/erp/shipment/update/3 {"construction_workers": ["시험협력시공"]}
+POST /api/erp/shipment/update/6 {"item_workers": {"00000000-0000-4000-8000-000000000002": []}}
+POST /api/erp/shipment/update/9 {"item_load": {"00000000-0000-4000-8000-000000000001": 1}}
+POST /api/erp/shipment/update/9 {"item_load": {"00000000-0000-4000-8000-000000000001": 2, "00000000-0000-4000-8000-000000000002": 12}}
+POST /api/erp/shipment/update/10 {"item_load": {"00000000-0000-4000-8000-000000000002": 2}}
+POST /api/erp/shipment/update/11 {"construction_workers": ["시험둘째"]}
+POST /api/erp/shipment/update/24 {"as_note": "벨을 누르지 마세요"}
+POST /api/erp/shipment/update/24 {"as_note": ""}
+POST /api/erp/shipment/update/24 {"as_seq": 3}
+POST /api/erp/shipment/update/24 {"construction_workers": ["시험조수"]}
+POST /api/erp/shipment/update/25 {"main_row": true, "construction_workers": ["시험둘째"]}
+POST /api/erp/shipment/update/1 {"construction_workers": []}
+POST /api/erp/shipment/update/1 {"construction_workers": ["명단에 없는 이름"]}
+# 주문 칸에는 섞어 적어도 받고, 열 명이 넘으면 앞의 열 명만 남기며, 모르는 품목은 흘려 버린다
+POST /api/erp/shipment/update/1 {"construction_workers": ["시험시공", "시험협력시공"]}
+POST /api/erp/shipment/update/3 {"construction_workers": ["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열하나"]}
+POST /api/erp/shipment/update/1 {"item_workers": {"없는 품목": ["시험시공"]}}
+# 거절될 때: 권한 · 없는 주문 · 지운 주문 · 두 칸 함께 · 섞은 명단 · 열 명 넘음 · 상차지 값 · 본 시공자 · 판 번호
+@installer POST /api/erp/shipment/update/1 {"construction_time": "오전"} => 403
+@sales POST /api/erp/shipment/update/1 {"construction_time": "오전"} => 403
+@viewer POST /api/erp/shipment/update/1 {"construction_time": "오전"} => 403
+@partner POST /api/erp/shipment/update/1 {"construction_time": "오전"} => 403
+@freelancer POST /api/erp/shipment/update/22 {"item_load": {"00000000-0000-4000-8000-000000000001": 1}} => 403
+POST /api/erp/shipment/update/99999 {"construction_time": "오전"} => 404
+POST /api/erp/shipment/update/16 {"construction_time": "오전"} => 404
+POST /api/erp/shipment/update/1 {"construction_workers": ["시험시공"], "item_workers": {"idx:0": ["시험시공"]}} => 400
+POST /api/erp/shipment/update/2 {"item_workers": {"idx:0": ["시험시공", "시험협력시공"]}} => 422
+POST /api/erp/shipment/update/2 {"item_workers": {"idx:0": ["하나", "둘", "셋", "넷", "다섯", "여섯"], "idx:1": ["일곱", "여덟", "아홉", "열", "열하나"]}} => 422
+POST /api/erp/shipment/update/1 {"item_load": [1]} => 400
+POST /api/erp/shipment/update/1 {"item_load": {"00000000-0000-4000-8000-000000000001": 3}} => 422
+POST /api/erp/shipment/update/1 {"item_load": {"없는 품목": 1}} => 422
+POST /api/erp/shipment/update/25 {"main_row": true, "construction_time": "오전"} => 400
+POST /api/erp/shipment/update/25 {"main_row": true, "construction_workers": []} => 422
+POST /api/erp/shipment/update/1 {"main_row": true, "construction_workers": ["시험시공"]} => 422
+POST /api/erp/shipment/update/1 {"construction_time": "오전", "settings_version": 99} => 409
+# 바뀐 시공일 확인: 확인 · 같은 요청 다시 · 새 요청 · 지운 주문 · 없는 주문 · 권한
+POST /api/orders/1/shipment/change-ack {"idempotency_key": "qa-ack-1"}
+POST /api/orders/1/shipment/change-ack {"idempotency_key": "qa-ack-1"}
+POST /api/orders/1/shipment/change-ack {}
+@shipper POST /api/orders/2/shipment/change-ack {}
+POST /api/orders/16/shipment/change-ack {}
+POST /api/orders/99999/shipment/change-ack {} => 404
+@installer POST /api/orders/1/shipment/change-ack {} => 403
+/erp/shipment?date=2026-12-16
+@installer /erp/shipment?date=2026-12-16
+# 추천 AS 를 넣은 출고 주문의 시공자를 바꾸면 그 AS 의 시공자도 따라 바뀐다. 빼고 나면 따라가지 않는다
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27}
+POST /api/erp/shipment/update/23 {"construction_workers": ["시험둘째"]}
+POST /api/erp/shipment/update/23 {"construction_time": "오후"}
+POST /api/erp/shipment/update/23 {"construction_workers": []}
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 27}
+POST /api/erp/shipment/update/23 {"construction_workers": ["시험조수"]}
+/erp/shipment?date=2026-12-16

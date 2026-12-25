@@ -23,11 +23,11 @@ def shipment_dashboard_order_scope():
     """출고 대시보드 상단 패널·목록에 포함되는 주문 범위(SQL 조건) — 출고 화면과 모바일 달력 남은 자수가 같이 쓴다."""
 
     return or_(
-        Order.is_erp_order == True,  # noqa: E712
+        Order.is_erp_order == True,  # noqa: E712 — SQL 조건이라 is 를 쓸 수 없다
         Order.status.in_(AS_SHIPMENT_STATUSES),
         and_(
-            Order.is_erp_order == False,  # noqa: E712
-            Order.scheduled_date != None,  # noqa: E711
+            Order.is_erp_order == False,  # noqa: E712 — SQL 조건이라 is 를 쓸 수 없다
+            Order.scheduled_date != None,  # noqa: E711 — SQL 조건이라 is 를 쓸 수 없다
             Order.scheduled_date != '',
         ),
     )
@@ -37,7 +37,7 @@ def shipment_as_visit_condition(kind_column, order_entity=None):
     """출고 스케줄에 AS 줄로 뜨는 일정 조건(SQL) — 출고 표 · 폰 · 지도 · 협력사 출고 탭 · 홈 달력 AS 수가 같이 쓴다.
 
     AS 상태 주문의 ``as_visit`` 일정이되, AS 탭 "영업/택배" 전달 건(``structured_data.shipment.sales_delivery``)은
-    뺀다 — 영업팀이 고객에게 직접 전달하는 건이라 시공팀 출고 스케줄에 올라오면 안 된다(2026-12-16 사장님).
+    뺀다 — 영업팀이 고객에게 직접 전달하는 건이라 시공팀 출고 스케줄에 올라오면 안 된다.
     참 값 판정은 AS 탭 분류(``as_dashboard_helpers._sales_delivery_true_filter``)와 같은 true/1/yes 집합이다.
 
     Args:
@@ -132,35 +132,27 @@ def extract_dashboard_target_dates(order):
 
 
 def extract_all_construction_dates(order):
-    """주문에서 대표 시공일 + 항목별 시공일을 모두 추출 (schedule_dates DB 기반)."""
-    dates = set()
+    """대표 시공일과 품목마다 적힌 시공일을 모두 모은다. 일정 줄이 있으면 그것만, 없으면 주문 칸을 읽는다."""
     if getattr(order, 'schedule_dates', None) is not None:
-        for d in order.schedule_dates:
-            if d.kind == 'construction' and d.date:
-                dates.add(d.date)
-    else:
-        # Fallback to legacy behavior if not loaded
-        base_date = _get_order_construction_date(order)
-        if base_date:
-            for d in str(base_date).split(','):
-                if d.strip():
-                    dates.add(d.strip())
-        if is_erp_order_record(order) and getattr(order, 'structured_data', None):
-            sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-            for it in active_items(sd):
-                date_val = it.get('construction_date')
-                if date_val:
-                    for d in str(date_val).split(','):
-                        if d.strip():
-                            dates.add(d.strip())
+        return {d.date for d in order.schedule_dates if d.kind == 'construction' and d.date}
+    dates = _comma_parts(_get_order_construction_date(order))
+    if is_erp_order_record(order) and getattr(order, 'structured_data', None):
+        sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+        for it in active_items(sd):
+            dates |= _comma_parts(it.get('construction_date'))
     return dates
+
+
+def _comma_parts(raw: Any) -> set[str]:
+    """콤마로 이어 적은 날짜 글을 적힌 그대로 나눈다. 빈 값이면 빈 집합."""
+    return {part.strip() for part in str(raw or '').split(',') if part.strip()}
 
 
 def _split_date_set(raw: Any) -> set[str]:
     """콤마 다중 날짜 문자열을 정규화된 ``YYYY-MM-DD`` 집합으로 분해한다.
 
     Args:
-        raw: ``"2026-07-30,2026-07-31"`` 같은 자유 텍스트(빈 값 허용).
+        raw: 콤마로 이어 적은 날짜 글(빈 값 허용).
 
     Returns:
         정규화된 날짜 문자열 집합. 빈 값이면 빈 집합.

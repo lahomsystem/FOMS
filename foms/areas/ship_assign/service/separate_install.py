@@ -329,7 +329,7 @@ def judge_span(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, d
 def names_sd(sd: Any, as_row: Optional[bool], day: Any = None) -> dict[str, Any]:
     """줄 이름을 읽을 주문 칸 — 시공 줄(``as_row=False``)이면 본 시공자 칸을 시공자 칸 자리에 놓은 사본, AS 줄(True)이면 그대로.
 
-    AS 접수가 시공자 칸을 비워도 처음 시공한 날 줄에는 본 시공자가 남게 한다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+    AS 접수가 시공자 칸을 비워도 처음 시공한 날 줄에는 본 시공자가 남게 한다.
     ``None`` = 줄 종류를 모르는 곳(생산 탭 · 달력) — 지금 시공자 칸 그대로. 본 시공자 칸이 없는 주문은 늘 그대로다.
     ``day`` 가 본 시공자 칸을 적은 AS 접수 날 뒤면(다시 시공하는 새 시공일) 시공 줄도 지금 시공자 칸 그대로다(``main_applies``).
     """

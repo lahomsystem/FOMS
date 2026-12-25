@@ -1,0 +1,70 @@
+# 출고 설정과 발주사 로고. 준비물의 설정은 세 번째 판이고, 로고는 처음 주는 세 줄이다.
+/erp/shipment-settings
+@shipper /erp/shipment-settings
+@sales /erp/shipment-settings
+/api/erp/shipment-settings
+@shipper /api/erp/shipment-settings
+@sales /api/erp/shipment-settings
+@viewer /api/erp/shipment-settings
+@installer /api/erp/shipment-settings
+/api/erp/orderer-logos
+@sales /api/erp/orderer-logos
+/api/erp/orderer-logos/benissimo/image
+/api/erp/orderer-logos/nothing/image => 404
+# 저장이 거절될 때: 권한 · 판 번호 없음 · 판 번호 어긋남 · 모르는 칸 · 꼴 틀림 · 겹친 이름 · 두 명단에 든 이름
+@sales POST /api/erp/shipment-settings {"construction_time": ["오전"], "settings_version": 3} => 403
+@viewer POST /api/erp/shipment-settings {"construction_time": ["오전"], "settings_version": 3} => 403
+@installer POST /api/erp/shipment-settings {"construction_time": ["오전"], "settings_version": 3} => 403
+POST /api/erp/shipment-settings {"construction_time": ["오전"]} => 428
+POST /api/erp/shipment-settings {"construction_time": ["오전"], "settings_version": 1} => 409
+POST /api/erp/shipment-settings {"unknown": ["오전"], "settings_version": 3} => 400
+POST /api/erp/shipment-settings {"construction_time": "오전", "settings_version": 3} => 400
+POST /api/erp/shipment-settings {"measurement_managers": [{"name": "시험실측", "sort_order": 10000}], "settings_version": 3} => 400
+POST /api/erp/shipment-settings {"separate_installers": [{"name": "시험협력시공", "kind": "other"}], "settings_version": 3} => 400
+POST /api/erp/shipment-settings {"construction_time": ["오전", "오전"], "settings_version": 3} => 422
+POST /api/erp/shipment-settings {"separate_installers": [{"name": "시험시공", "kind": "partner"}], "settings_version": 3} => 422
+# 저장될 때: 칸마다 하나씩. 저장할 때마다 판 번호가 하나 오른다
+@shipper POST /api/erp/shipment-settings {"construction_time": ["오전", "오후", "10:30"], "settings_version": 3}
+POST /api/erp/shipment-settings {"construction_time": ["오전", "오후", "10:30"], "settings_version": 3} => 409
+POST /api/erp/shipment-settings {"site_extra": ["사다리차"], "orderer_options": ["시험발주사"], "settings_version": 4}
+POST /api/erp/shipment-settings {"construction_workers": [{"name": "시험시공", "capacity": 25, "off_dates": ["2026-12-18"], "phone": "010-0000-0009"}], "settings_version": 5}
+POST /api/erp/shipment-settings {"drawing_managers": [{"name": "시험도면", "english_name": "Draw", "phone": ""}], "measurement_managers": [{"name": "시험실측", "phone": "", "sort_order": 2}], "as_technicians": ["시험기사", "시험조수"], "settings_version": 6}
+POST /api/erp/shipment-settings {"separate_installers": [{"name": "시험협력시공", "kind": "outsource"}], "settings_version": 7}
+POST /api/erp/shipment-settings {"construction_workers": [], "settings_version": 8}
+/api/erp/shipment-settings
+/erp/shipment-settings
+# 수용이 글자여도, 같은 이름이 두 번 있어도 받아 준다. 옛 코드의 동작이다
+POST /api/erp/shipment-settings {"construction_workers": [{"name": "시험시공", "capacity": "많이"}], "settings_version": 9}
+POST /api/erp/shipment-settings {"construction_workers": [{"name": "시험시공"}, {"name": "시험시공"}], "settings_version": 10}
+# 판 번호가 글자일 때, 줄이 이름 글자뿐이거나 빈 이름일 때, 글이 너무 길 때
+POST /api/erp/shipment-settings {"construction_time": ["오전"], "settings_version": "글"} => 428
+POST /api/erp/shipment-settings {"construction_workers": ["시험시공", ""], "drawing_managers": ["시험도면", ""], "measurement_managers": ["시험실측", ""], "separate_installers": [{"name": ""}], "site_extra": [{"text": "사다리차"}, ""], "settings_version": 11}
+POST /api/erp/shipment-settings {"drawing_managers": "글", "settings_version": 12} => 400
+POST /api/erp/shipment-settings {"measurement_managers": "글", "settings_version": 12} => 400
+POST /api/erp/shipment-settings {"construction_workers": "글", "settings_version": 12} => 400
+POST /api/erp/shipment-settings {"separate_installers": "글", "settings_version": 12} => 400
+POST /api/erp/shipment-settings {"separate_installers": ["글"], "settings_version": 12} => 400
+POST /api/erp/shipment-settings {"drawing_managers": ["시험도면", "시험도면"], "settings_version": 12} => 422
+POST /api/erp/shipment-settings {"measurement_managers": ["시험실측", "시험실측"], "settings_version": 12} => 422
+POST /api/erp/shipment-settings {"separate_installers": [{"name": "시험협력시공", "kind": "partner"}, {"name": "시험협력시공", "kind": "outsource"}], "settings_version": 12} => 422
+POST /api/erp/shipment-settings {"construction_workers": [{"name": "시험시공", "phone": "012345678901234567890123456789012345678901234567890123456789"}], "settings_version": 12} => 400
+POST /api/erp/shipment-settings {"construction_workers": [{"name": "시험시공", "capacity": -3, "off_dates": ["글", "2026-12-18", "2026-12-18"]}], "settings_version": 12}
+# 로고: 거절될 때
+@sales POST /api/erp/orderer-logos form {"name": "시험로고", "file": "@png"} => 403
+POST /api/erp/orderer-logos form {"name": "", "file": "@png"} => 400
+POST /api/erp/orderer-logos form {"name": "시험로고"} => 400
+POST /api/erp/orderer-logos form {"name": "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하", "file": "@png"} => 400
+POST /api/erp/orderer-logos/nothing form {"name": "시험로고"} => 404
+DELETE /api/erp/orderer-logos/nothing => 404
+@sales DELETE /api/erp/orderer-logos/areon => 403
+@sales POST /api/erp/orderer-logos/areon form {"name": "이름 바꿈"} => 403
+# 로고: 더하기 · 같은 이름 다시 · 이름 바꾸기 · 그림 바꾸기 · 지우기 · 같은 지우기 다시
+POST /api/erp/orderer-logos form {"name": "시험로고", "file": "@png"}
+POST /api/erp/orderer-logos form {"name": "시험로고", "file": "@png"} => 400
+POST /api/erp/orderer-logos/areon form {"name": "이름 바꿈"}
+POST /api/erp/orderer-logos/areon form {"name": "시험로고"} => 400
+POST /api/erp/orderer-logos/areon form {"name": "그림 바꿈", "file": "@png"}
+/api/erp/orderer-logos/areon/image
+DELETE /api/erp/orderer-logos/isaac
+DELETE /api/erp/orderer-logos/isaac => 404
+/api/erp/orderer-logos

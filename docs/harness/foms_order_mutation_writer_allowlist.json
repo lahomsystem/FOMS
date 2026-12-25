@@ -111,7 +111,7 @@
       "reason": "출고 설정 반영을 REV-00 execute_order_mutation 경유로 수행한다."
     },
     {
-      "path": "foms/areas/ship_assign/routes/update.py",
+      "path": "foms/areas/ship_assign/service/save_order.py",
       "classification": "CANONICAL",
       "owner": "SHIPMENT-REFERENCE-01",
       "reason": "foms/api/shipment/settings.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."

@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 import importlib
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from sqlalchemy.orm import Session
 
@@ -72,21 +72,10 @@ def detach_as_recommendation_and_commit(
     **kwargs: Any,
 ) -> Dict[str, Any]:
     """:func:`detach_as_recommendation` + 감사 로그 + 커밋 + 캐시 무효화 한 벌."""
-    try:
-        result = detach_as_recommendation(
-            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-            actor_user_id=actor_user_id, **kwargs,
-        )
-        _commit_with_audit(
-            session, result, actor_user_id=actor_user_id,
-            message=f"{audit_label}: 출고 #{shipment_order_id} → AS #{as_order_id}",
-            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-        )
-    except Exception:
-        session.rollback()
-        raise
-    _invalidate_after_commit(cache_reason)
-    return result
+    return _change_and_commit(
+        detach_as_recommendation, session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        actor_user_id=actor_user_id, audit_label=audit_label, cache_reason=cache_reason, **kwargs,
+    )
 
 
 def has_as_recommendation_snapshot(ship: Order, as_order_id: int) -> bool:
@@ -102,11 +91,11 @@ def _invalidate_after_commit(reason: str) -> None:
     """
     try:
         _dc.invalidate_dashboard_families(_dc.DASHBOARD_FAMILY_SHIPMENT, _dc.DASHBOARD_FAMILY_ORDERS)
-    except Exception:  # noqa: BLE001 - 캐시 실패가 이미 커밋된 쓰기를 실패로 만들면 안 된다
+    except Exception:  # noqa: BLE001 — 이미 저장한 일을 캐시 때문에 실패로 만들면 안 된다
         logger.warning("[AS-REC] dashboard slice cache invalidate failed", exc_info=True)
     try:
         _asrec.invalidate_shipment_as_recommendation_cache(reason=reason)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 — 이미 저장한 일을 캐시 때문에 실패로 만들면 안 된다
         logger.warning("[AS-REC] shipment recommendation cache invalidate failed", exc_info=True)
 
 
@@ -131,6 +120,32 @@ def _commit_with_audit(
     session.commit()
 
 
+def _change_and_commit(
+    change: Callable[..., Dict[str, Any]], session: Session, *, shipment_order_id: int, as_order_id: int,
+    actor_user_id: int, audit_label: str, cache_reason: str, **kwargs: Any,
+) -> Dict[str, Any]:
+    """연결을 바꾸고 감사 로그와 함께 커밋한 뒤 캐시를 비운다. 실패하면 롤백하고 예외를 그대로 올린다.
+
+    ``change`` 가 새 방문일(``applied_date``)을 돌려주면 감사 로그 글 끝에 그 날짜를 붙인다.
+    """
+    try:
+        result = change(
+            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+            actor_user_id=actor_user_id, **kwargs,
+        )
+        applied = f" ({result['applied_date']})" if "applied_date" in result else ""
+        _commit_with_audit(
+            session, result, actor_user_id=actor_user_id,
+            message=f"{audit_label}: 출고 #{shipment_order_id} → AS #{as_order_id}{applied}",
+            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        )
+    except Exception:
+        session.rollback()
+        raise
+    _invalidate_after_commit(cache_reason)
+    return result
+
+
 def apply_as_recommendation_and_commit(
     session: Session, *, shipment_order_id: int, as_order_id: int, actor_user_id: int,
     audit_label: str = "출고 대시보드 AS 추천 적용", cache_reason: str = "shipment_as_recommendations_apply",
@@ -142,21 +157,10 @@ def apply_as_recommendation_and_commit(
     받는다. 실패하면 롤백하고 예외(:class:`ASRecommendationError`·``ASCycleError`` 등)를 올린다 —
     HTTP 변환은 호출자 몫이다.
     """
-    try:
-        result = apply_as_recommendation(
-            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-            actor_user_id=actor_user_id, **kwargs,
-        )
-        _commit_with_audit(
-            session, result, actor_user_id=actor_user_id,
-            message=(f"{audit_label}: 출고 #{shipment_order_id} → "
-                     f"AS #{as_order_id} ({result['applied_date']})"),
-            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-        )
-    except Exception:
-        session.rollback()
-        raise
-    _invalidate_after_commit(cache_reason)
+    result = _change_and_commit(
+        apply_as_recommendation, session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        actor_user_id=actor_user_id, audit_label=audit_label, cache_reason=cache_reason, **kwargs,
+    )
     _notify_as_installers(session, as_order_id, result, actor_user_id)
     return result
 
@@ -166,7 +170,7 @@ _NOTICES_MODULE = "foms.services.notifications.installer_notices"
 
 
 def _notify_as_installers(session: Session, as_order_id: int, result: Dict[str, Any], actor_user_id: int) -> None:
-    """AS 추천 [넣기] · AS 탭 [매칭]으로 AS 에 새로 들어간 기사님에게 배정 푸시(설계서 2026-12-17 §2). 실패는 로그만."""
+    """AS 추천 [넣기] · AS 탭 [매칭]으로 AS 에 새로 들어간 기사님에게 배정 푸시를 보낸다. 실패는 로그만."""
     try:
         notices = importlib.import_module(_NOTICES_MODULE)
         as_order = session.get(Order, as_order_id)
@@ -183,21 +187,10 @@ def cancel_as_recommendation_and_commit(
     **kwargs: Any,
 ) -> Dict[str, Any]:
     """출고 [취소]와 AS 탭 [매칭됨 → 해제]가 같이 부르는 취소 한 벌(복원 + 감사 로그 + 커밋 + 캐시)."""
-    try:
-        result = cancel_as_recommendation(
-            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-            actor_user_id=actor_user_id, **kwargs,
-        )
-        _commit_with_audit(
-            session, result, actor_user_id=actor_user_id,
-            message=f"{audit_label}: 출고 #{shipment_order_id} → AS #{as_order_id}",
-            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-        )
-    except Exception:
-        session.rollback()
-        raise
-    _invalidate_after_commit(cache_reason)
-    return result
+    return _change_and_commit(
+        cancel_as_recommendation, session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        actor_user_id=actor_user_id, audit_label=audit_label, cache_reason=cache_reason, **kwargs,
+    )
 
 
 #: 취소가 이 사유로 거절되면 방문일 · 담당은 두고 연결만 푼다(AS 탭 [연결 해제]와 출고 [×]가 같은 글을 쓴다).

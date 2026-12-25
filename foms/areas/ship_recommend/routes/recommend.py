@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, Callable
 
-from flask import g, jsonify, request, session
+from flask import g, jsonify, render_template, request, session
 
 from foms.areas.ship_recommend.service.as_link import ASRecommendationError
 from foms.areas.ship_recommend.service.as_link_commit import (
@@ -33,100 +33,94 @@ def _construction_team_forbidden() -> Any | None:
     return None
 
 
-@login_required
-@shipment_edit_required
-@role_required(["ADMIN", "MANAGER", "STAFF"])
-def api_shipment_as_recommendations():
-    blocked = _construction_team_forbidden()
-    if blocked:
-        return blocked
+def _requested_orders() -> tuple[list[int], str | None, Any | None]:
+    """요청에서 출고 주문 번호와 기준일을 읽는다. 세 번째 값이 있으면 그 답으로 거절한다."""
     payload = request.get_json(silent=True) or {}
     raw_ids = payload.get("order_ids") or []
     selected_raw = payload.get("selected_date")
-    selected_date: str | None = None
-    if selected_raw is not None and str(selected_raw).strip():
-        selected_date = str(selected_raw).strip()
+    selected_date = str(selected_raw).strip() if selected_raw is not None else ""
     if not isinstance(raw_ids, list) or not raw_ids:
-        return jsonify({"success": False, "message": "order_ids가 필요합니다."}), 400
+        return [], None, (jsonify({"success": False, "message": "order_ids가 필요합니다."}), 400)
     try:
         order_ids = sorted({int(x) for x in raw_ids})
     except (TypeError, ValueError):
-        return jsonify({"success": False, "message": "order_ids 형식이 올바르지 않습니다."}), 400
+        return [], None, (jsonify({"success": False, "message": "order_ids 형식이 올바르지 않습니다."}), 400)
+    return order_ids, selected_date or None, None
+
+
+def _answer_recommendations(
+    build_answer: Callable[[dict[str, Any]], dict[str, Any]], *, route_id: str, **options: Any
+) -> Any:
+    """보기와 미리 셈의 같은 앞뒤. 권한과 요청 값을 보고 추천을 셈해 답으로 바꾼다.
+
+    ``build_answer`` 는 셈한 결과로 답의 칸을 만들고, ``options`` 는 셈하는 함수에 그대로 넘긴다.
+    """
+    blocked = _construction_team_forbidden()
+    if blocked:
+        return blocked
+    order_ids, selected_date, refusal = _requested_orders()
+    if refusal:
+        return refusal
 
     db = get_db()
-    t0 = time.perf_counter()
+    started = time.perf_counter()
     body = _compute_recommendation_payload(
-        db=db,
-        order_ids=order_ids,
-        selected_date=selected_date,
-        return_targets=True,
+        db=db, order_ids=order_ids, selected_date=selected_date, **options
     )
-    t_ser = time.perf_counter()
-    response = jsonify(
-        {
-            "success": True,
-            "per_target_limit": 2,
-            "duration_limit_min": 30,
-            "partial": body["partial"],
-            "warnings": body["warnings"],
-            "cache": body["cache"],
-            "targets": body["targets"],
-        }
-    )
+    serialize_started = time.perf_counter()
+    response = jsonify(build_answer(body))
     _finish_asrec_response(
         response,
-        route_id="shipment_asrec_batch",
-        started=t0,
-        serialize_started=t_ser,
+        route_id=route_id,
+        started=started,
+        serialize_started=serialize_started,
         order_count=len(order_ids),
         cache=body["cache"],
     )
     return response
 
 
+def _recommendations_answer(body: dict[str, Any]) -> dict[str, Any]:
+    """추천 보기의 답."""
+    return {
+        "success": True,
+        "per_target_limit": 2,
+        "duration_limit_min": 30,
+        "partial": body["partial"],
+        "warnings": body["warnings"],
+        "cache": body["cache"],
+        "targets": body["targets"],
+    }
+
+
+def _prewarm_answer(body: dict[str, Any]) -> dict[str, Any]:
+    """미리 셈의 답. 추천은 싣지 않고 몇 줄을 셈했는지만 알린다."""
+    return {
+        "success": True,
+        "warmed_targets": int(body.get("targets_len") or 0),
+        **body["cache"],
+        "prewarmed": True,
+    }
+
+
+@login_required
+@shipment_edit_required
+@role_required(["ADMIN", "MANAGER", "STAFF"])
+def api_shipment_as_recommendations():
+    """출고 주문마다 가까운 AS 일정을 추천한다."""
+    return _answer_recommendations(
+        _recommendations_answer, route_id="shipment_asrec_batch", return_targets=True, render=render_template
+    )
+
+
 @login_required
 @shipment_edit_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
 def api_shipment_as_recommendations_prewarm():
-    blocked = _construction_team_forbidden()
-    if blocked:
-        return blocked
-    payload = request.get_json(silent=True) or {}
-    raw_ids = payload.get("order_ids") or []
-    selected_raw = payload.get("selected_date")
-    selected_date: str | None = None
-    if selected_raw is not None and str(selected_raw).strip():
-        selected_date = str(selected_raw).strip()
-    if not isinstance(raw_ids, list) or not raw_ids:
-        return jsonify({"success": False, "message": "order_ids가 필요합니다."}), 400
-    try:
-        order_ids = sorted({int(x) for x in raw_ids})
-    except (TypeError, ValueError):
-        return jsonify({"success": False, "message": "order_ids 형식이 올바르지 않습니다."}), 400
-
-    db = get_db()
-    t0 = time.perf_counter()
-    body = _compute_recommendation_payload(
-        db=db,
-        order_ids=order_ids,
-        selected_date=selected_date,
-        return_targets=False,
-        singleflight=True,
+    """추천을 미리 셈해 저장해 둔다."""
+    return _answer_recommendations(
+        _prewarm_answer, route_id="shipment_asrec_prewarm", return_targets=False, singleflight=True
     )
-    warmed = int(body.get("targets_len") or 0)
-    cache = dict(body["cache"])
-    cache["prewarmed"] = True
-    t_ser = time.perf_counter()
-    response = jsonify({"success": True, "warmed_targets": warmed, **cache})
-    _finish_asrec_response(
-        response,
-        route_id="shipment_asrec_prewarm",
-        started=t0,
-        serialize_started=t_ser,
-        order_count=len(order_ids),
-        cache=cache,
-    )
-    return response
 
 
 def _finish_asrec_response(
@@ -162,7 +156,7 @@ def _finish_asrec_response(
             cache.get("route_hits"),
             cache.get("route_misses"),
         )
-    except Exception:  # noqa: BLE001 - 계측 실패가 응답을 깨선 안 된다
+    except Exception:  # noqa: BLE001 — 걸린 시간을 못 재도 답은 나가야 한다
         logger.debug("[AS-REC] timing header skipped", exc_info=True)
 
 
@@ -190,15 +184,13 @@ def _opt_int(value: Any) -> int | None:
         return None
 
 
-@login_required
-@shipment_edit_required
-@role_required(["ADMIN", "MANAGER", "STAFF"])
-def api_shipment_as_recommendations_apply():
-    """출고 시공일/작업자를 AS 건에 canonical command 로 반영한다(SHIPMENT-WRITER-01).
+def _answer_link_change(
+    change: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]], *, done_message: str, failed_log: str
+) -> Any:
+    """붙이기와 떼기의 같은 앞뒤. 권한과 요청 값을 본 뒤 ``change`` 를 부르고 결과를 답으로 바꾼다.
 
-    권한(SHIPMENT_ASSIGN)·시공팀 차단 후 :func:`apply_as_recommendation` 오케스트레이터에
-    위임한다: 두 Order ID 순 lock·If-Match·as_cycle_service schedule·crew replace·출고
-    snapshot 을 한 tx 에 처리한다(name-array/AS info direct write·blind overwrite 없음).
+    ``change`` 는 두 쪽에 똑같이 넘길 값과 요청 본문을 받는다. 결과에 ``message`` 가 있으면
+    ``done_message`` 대신 그 글이 나간다.
     """
     blocked = _construction_team_forbidden()
     if blocked:
@@ -215,64 +207,49 @@ def api_shipment_as_recommendations_apply():
 
     db = get_db()
     try:
-        # AS 탭 [가까운 일정 찾기] 매칭도 같은 함수를 부른다(적용 · 감사 로그 · 커밋 · 캐시 무효화 한 벌).
-        result = apply_as_recommendation_and_commit(
-            db, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-            actor_user_id=session.get("user_id"), cycle_id=(data.get("cycle_id") or None),
-            shipment_version=_opt_int(data.get("shipment_version")),
-            as_version=_opt_int(data.get("as_version")), force=bool(data.get("force")),
-            source_screen="erp_shipment_dashboard",
+        result = change(
+            {
+                "session": db, "shipment_order_id": shipment_order_id, "as_order_id": as_order_id,
+                "actor_user_id": session.get("user_id"), "cycle_id": data.get("cycle_id") or None,
+                "shipment_version": _opt_int(data.get("shipment_version")),
+                "as_version": _opt_int(data.get("as_version")),
+            },
+            data,
         )
     except (ASRecommendationError, ASCycleError) as err:
         return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
-    except Exception as exc:
-        logger.exception("[AS-REC] apply 실패: %s", exc)
+    except Exception as exc:  # noqa: BLE001 — 뜻밖의 실패도 화면이 읽을 수 있는 답으로 바꾼다
+        logger.exception(failed_log, exc)
         return jsonify({"success": False, "message": str(exc)}), 500
+    return jsonify({"success": True, "message": done_message, **result})
 
-    return jsonify({"success": True, "message": "AS 일정이 출고 일정에 추가되었습니다.", **result})
+
+@login_required
+@shipment_edit_required
+@role_required(["ADMIN", "MANAGER", "STAFF"])
+def api_shipment_as_recommendations_apply():
+    """출고 시공일과 작업자를 AS 에 반영한다."""
+    return _answer_link_change(
+        lambda common, data: apply_as_recommendation_and_commit(
+            **common, force=bool(data.get("force")), source_screen="erp_shipment_dashboard"
+        ),
+        done_message="AS 일정이 출고 일정에 추가되었습니다.",
+        failed_log="[AS-REC] apply 실패: %s",
+    )
 
 
 @login_required
 @shipment_edit_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
 def api_shipment_as_recommendations_cancel():
-    """추천으로 반영한 AS 방문일/작업자를 이전 snapshot 으로 복원한다(SHIPMENT-WRITER-01).
-
-    권한(SHIPMENT_ASSIGN)·시공팀 차단 후 :func:`cancel_as_recommendation` 오케스트레이터에
-    위임한다: 출고 snapshot 을 찾아 후속 수동 변경이 없을 때만 typed compensation
-    (as_cycle_service + crew replace)으로 복원하고 snapshot 을 제거한다. 수동 변경 · 완료 등으로
-    복원이 거절되면 AS 탭 [연결 해제]처럼 연결 · 출고 기록만 풀고 ``restored=false`` 로 답한다.
-    """
-    blocked = _construction_team_forbidden()
-    if blocked:
-        return blocked
-    _, decision = _shipment_edit_decision()
-    if not decision.allowed:
-        return _policy_denied(decision)
-    data = request.get_json(silent=True) or {}
-    try:
-        shipment_order_id = int(data.get("shipment_order_id"))
-        as_order_id = int(data.get("as_order_id"))
-    except (TypeError, ValueError):
-        return jsonify({"success": False, "message": "요청 본문이 올바르지 않습니다."}), 400
-
-    db = get_db()
-    try:
-        result = cancel_or_detach_as_recommendation_and_commit(
-            db, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
-            actor_user_id=session.get("user_id"), cycle_id=(data.get("cycle_id") or None),
-            recommendation_transition_id=_opt_int(data.get("recommendation_transition_id")),
-            shipment_version=_opt_int(data.get("shipment_version")),
-            as_version=_opt_int(data.get("as_version")),
-        )
-    except (ASRecommendationError, ASCycleError) as err:
-        return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
-    except Exception as exc:
-        logger.exception("[AS-REC] cancel 실패: %s", exc)
-        return jsonify({"success": False, "message": str(exc)}), 500
-
-    # 연결만 풀었으면 result 의 message(한글 안내)가 기본 글을 덮는다.
-    return jsonify({"success": True, "message": "AS 일정이 출고 일정에서 삭제되었습니다.", **result})
+    """AS 를 붙이기 전으로 되돌린다. 손으로 바꾼 것이 있어 되돌릴 수 없으면 연결만 푼다."""
+    return _answer_link_change(
+        lambda common, data: cancel_or_detach_as_recommendation_and_commit(
+            **common, recommendation_transition_id=_opt_int(data.get("recommendation_transition_id"))
+        ),
+        done_message="AS 일정이 출고 일정에서 삭제되었습니다.",
+        failed_log="[AS-REC] cancel 실패: %s",
+    )
 
 
 #: endpoint 이름 → 새 view.

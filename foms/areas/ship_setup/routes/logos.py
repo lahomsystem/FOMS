@@ -8,7 +8,7 @@ from foms.areas.ship_setup.routes.settings import _reference_policy_decision
 from foms.areas.ship_setup.service import logos as svc
 from foms.core.auth import log_access, login_required
 from foms.core.db import get_db
-from foms.services.storage import get_storage
+from foms.core.files import get_storage
 
 
 def _fail(message: str, status: int, code: str | None = None):
