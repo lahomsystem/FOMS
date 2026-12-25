@@ -1,0 +1,43 @@
+# 주문 목록 장면(PC. 태블릿과 휴대폰에서 / 는 주문 현황으로 넘어간다). tools/qa/fixtures/orders.py 자료와 함께 돌린다.
+# 저장하는 단추(복사 · 삭제 · 단계 바꾸기)는 누르지 않는다. 그것은 tools/qa/behave/order_list.py 에서 누른다.
+
+# 화면 열기: 계정마다. 생산 · 시공 · 프리랜서 · 거래처는 제 화면으로 넘어간다
+/
+@sales /
+@accounting /
+@drawing /
+@viewer /
+@production /
+
+# 쪽 · 단계 · 지방 거르기
+/?page=2
+/?page=99
+/?status=RECEIVED
+/?status=MEASURE
+/?status=PRODUCTION
+/?status=AS_RECEIVED
+/?status=COMPLETED
+/?region=metro
+/?region=regional
+
+# 찾기 · 칸 거르기 · 차례. 없는 말로 찾으면 빈 화면이 된다
+/?search=%EC%97%86%EB%8A%94%EB%A7%90
+/?search=options_long
+/?filter_customer_name=options
+/?filter_status=MEASURE&filter_customer_name=options
+/?sort_by=customer_name
+
+# 옵션 · 비고 펼치기
+/?search=options_long >> .toggle-options
+/?search=options_long >> .toggle-notes
+/?search=options_direct >> .toggle-options
+/?search=options_online >> .toggle-options
+/?search=options_online >> .toggle-notes
+/?filter_customer_name=options >> #toggle-all-options
+/?filter_customer_name=options >> #toggle-all-notes
+/?filter_customer_name=options >> #toggle-all-options >> #toggle-all-options
+
+# 줄 고르기
+/?filter_customer_name=options >> #select-all
+/?filter_customer_name=options >> #select-all >> #select-all
+/?filter_customer_name=options >> tr[data-order-id="52"] .th-id

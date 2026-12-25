@@ -1,0 +1,19 @@
+# 휴지통 장면. tools/qa/fixtures/orders.py 자료와 함께 돌린다. 줄 차례(지운 시각이 늦은 것부터): 40 초안 · 54 · 17 · 16 · 15
+# 복원 단추와 휴대폰의 삭제 단추는 저장하는 단추라 누르지 않는다. 그것은 tools/qa/behave/order_trash.py 에서 누른다.
+
+# 화면 열기: 계정마다. 영업과 보기 전용은 휴지통에 못 들어가고 다른 화면으로 넘어간다
+/trash
+@accounting /trash
+@sales /trash
+
+# 찾기. 없는 말로 찾으면 빈 화면이 된다
+/trash?search=trash
+/trash?search=54
+/trash?search=%EC%97%86%EB%8A%94%EB%A7%90
+
+# 모두 고르기 · 옵션 펼치기
+/trash >> #select-all-trash
+/trash >> #select-all-trash >> #select-all-trash
+/trash >> [name="selected_order"][value="17"]
+/trash >> .options-summary
+/trash >> .options-summary >> .options-full

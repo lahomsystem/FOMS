@@ -1,0 +1,42 @@
+# 휴대폰 주문 상세와 라벨 장면. tools/qa/fixtures/orders.py 자료와 함께 돌린다.
+# 승인처럼 저장하는 단추는 누르지 않는다. 그것은 tools/qa/behave/order_detail.py 에서 누른다.
+
+# 단계마다: 접수 · 실측 · 도면 · 고객확인 · 생산 · 시공 · CS · 완료 · AS 접수 · AS 완료
+/erp/orders/1/mobile
+/erp/orders/2/mobile
+/erp/orders/3/mobile
+/erp/orders/4/mobile
+/erp/orders/5/mobile
+/erp/orders/6/mobile
+/erp/orders/7/mobile
+/erp/orders/8/mobile
+/erp/orders/9/mobile
+/erp/orders/10/mobile
+
+# 남다른 주문: 돈이 없음 · 남은 돈 · AS 두 번 · 지방 · 반만 끝남 · 막힘 · 긴 옵션 · 사진
+/erp/orders/12/mobile
+/erp/orders/14/mobile
+/erp/orders/21/mobile
+/erp/orders/23/mobile
+/erp/orders/27/mobile
+/erp/orders/37/mobile
+/erp/orders/38/mobile
+/erp/orders/51/mobile
+/erp/orders/55/mobile
+/erp/orders/6/mobile?return_to=/erp/construction
+
+# 권한이 다른 사람. 시공 기사는 다른 화면으로 넘어간다
+@sales /erp/orders/4/mobile
+@viewer /erp/orders/4/mobile
+@freelancer /erp/orders/22/mobile
+@installer /erp/orders/6/mobile
+
+# 라벨
+/erp/orders/1/label
+/erp/orders/23/label
+/erp/orders/27/label
+
+# 펴고 접기
+/erp/orders/26/mobile >> .foms-product-item__expand
+/erp/orders/31/mobile >> details.foms-detail-changelog > summary
+/erp/orders/55/mobile >> [data-foms-mobile-attach-panel-toggle]

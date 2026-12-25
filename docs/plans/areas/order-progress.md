@@ -118,3 +118,4 @@
 - R20-g2 둘째 몫(칸 되돌리기 · 바꾼 까닭) 됨: `test_same_g2b.py`. g2 끝.
 - R20-f1 둘째 몫(칸 하나 고치기 본체) 됨: `test_same_f1b.py`. f1 끝.
 - R20-i1 됨: 할 일 제안의 정리 · 목록 · 실행기를 나누고, 서로 옛 모듈을 부르던 자리를 새 모듈로 바꿨다. 실측일 옮기기는 새 칸 고치기(order_field)를 부른다. 값 꼴 오류 클래스는 옛 것 하나만 쓴다. 시험은 SQLite 로만 했다(행 잠금은 마지막에 PostgreSQL 로).
+- R20-p1 다섯째 몫 됨: list · trash · inbox · detail 의 화면 찍기와 누르기. 옛 코드 둘을 맞세워 모두 같음, 빈 장면 0. 옛 코드끼리도 가끔 흔들리는 장면: list one_line, inbox chips · changed_since · approving, detail look 하나 — 여기만 다르면 한 번 더 돌린다. 알림톡 제안 승인의 성공한 모습은 준비물로 못 만들었다.

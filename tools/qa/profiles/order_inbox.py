@@ -4,7 +4,11 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile
+from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun
+from tools.qa.page_steps import click
+
+#: 실제 자료에 제안이 하나도 없으면 누를 칩이 없다.
+CHIP = "[data-graft-slot]:not([hidden])"
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
@@ -18,4 +22,12 @@ PROFILE = AreaProfile(
         ApiRun("write", "order_inbox_write.txt"),
         ApiRun("write-pg", "order_inbox_write.txt", pg=True),
         ApiRun("decide", "order_inbox_decide.txt"),
-        ApiRun("decide-pg", "order_inbox_decide.txt", pg=True)))
+        ApiRun("decide-pg", "order_inbox_decide.txt", pg=True)),
+    screens=(ScreenRun("queue", "order_inbox_screens.txt"),),
+    behave=(
+        BehaveRun("look", "order_inbox", ("chips", "marks", "not_shown", "no_answer", "box_open_close")),
+        BehaveRun("decide", "order_inbox", ("decide_refused", "changed_since", "approving", "refusing"))),
+    shots=(FIRST,),
+    phone_shots=(FIRST,),
+    presses=(click(CHIP),),
+    phone_presses=(click(CHIP),))

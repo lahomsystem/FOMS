@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
+import json
 import os
 import uuid
 from collections import defaultdict
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.util import IdentitySet
 
 from tools.qa.fixtures import people
-from tools.qa.fixtures.completion import FIRST, SECOND, Desk
+from tools.qa.fixtures.completion import FIRST, SECOND, Desk, _use_temp_uploads
 
 LOGINS = {**people.LOGINS, "drawing": {"username": "qa_drawing", "role": "STAFF", "team": "DRAWING", "name": "시험도면"}}
 
@@ -97,6 +98,11 @@ def home(phone: str, address: str = "서울 어딘가 1") -> dict[str, Any]:
 
 
 #: 이름 → (단계, 표의 칸, 구조화 자료의 칸). 차례가 곧 주문 번호다.
+DIRECT_OPTIONS = json.dumps({"option_type": "direct", "details": {
+    "product_name": "시험 붙박이장", "standard": "2400", "internal": "선반 셋", "color": "흰색", "option_detail": "거울",
+    "handle": "긴 손잡이", "misc": "없음", "quote": "1000000"}}, ensure_ascii=False)
+ONLINE_OPTIONS = json.dumps({"option_type": "online", "online_options_summary": "색상: 흰색\n크기: 2400\n손잡이: 긴 것"},
+                            ensure_ascii=False)
 NAMED: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "received": ("RECEIVED", {}, {}),
     "measure": ("MEASURE", {"measurement_date": "2026-12-18", "erp_measurement_date": "2026-12-18"},
@@ -150,6 +156,12 @@ NAMED: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "confirmed": ("PRODUCTION", {}, {"items": items(), "payment": money(), "drawing_status": "CONFIRMED"}),
     "half_again": ("CONSTRUCTION", {}, half_done()),
     "half_made": ("PRODUCTION", {}, half_done()),
+    "options_plain": ("RECEIVED", {"options": "흰색 손잡이", "notes": "짧은 비고"}, {}),
+    "options_long": ("RECEIVED", {"options": "흰색 손잡이 · 서랍 셋 · " * 6, "notes": "문 앞에 두고 가 주세요. " * 12}, {}),
+    "options_direct": ("MEASURE", {"options": DIRECT_OPTIONS}, {}),
+    "options_online": ("MEASURE", {"options": ONLINE_OPTIONS, "notes": "첫 줄\n둘째 줄\n셋째 줄"}, {}),
+    "trash_options": ("RECEIVED", {"options": DIRECT_OPTIONS, "notes": "휴지통에 든 비고 " * 10}, {}),
+    "photos": ("CONSTRUCTION", {}, {}),
 }
 
 
@@ -197,11 +209,11 @@ class Seeds:
                        {**visit, "as_content": "문짝이 또 처졌습니다"})
 
     def add_trash(self) -> None:
-        """휴지통에 든 주문 셋과 버린 초안 하나를 만든다. 주문 하나는 보관 기간이 지났다.
+        """휴지통에 든 주문 넷과 버린 초안 하나를 만든다. 주문 하나는 보관 기간이 지났다.
 
         지운 시각은 서로 다르게 둔다. 목록이 이 시각으로만 줄을 서서, 같으면 PostgreSQL 이 돌릴 때마다 차례를 바꾼다.
         """
-        for minute, name in enumerate(("trash", "trash_old", "trash_restore")):
+        for minute, name in enumerate(("trash", "trash_old", "trash_restore", "trash_options")):
             self.desk.post("admin", f"2026-12-15T11:0{minute}", f"/api/orders/{self.ids[name]}/mobile-delete",
                            {"reason_code": "customer_request"})
         self.db.expire_all()
@@ -212,6 +224,12 @@ class Seeds:
         self.desk.change(old.id, {"deleted_at": LONG_AGO}, delete={**(data.get("delete") or {}), "deleted_at": LONG_AGO})
         self.desk.change(self.ids["draft_trash"], {"status": "DELETED", "original_status": "DRAFT",
                                                    "deleted_at": "2026-12-15T11:05:00"})
+
+    def add_photos(self) -> None:
+        """갈래가 다른 사진 셋을 한 주문에 올린다."""
+        for minute, category in enumerate(("measurement", "construction", "construction")):
+            self.desk.photo(self.ids["photos"], "admin", f"2026-12-15T12:0{minute}", f"photo_{minute}.png", category=category)
+        self.db.expire_all()
 
     def add_history(self) -> None:
         """바뀐 기록 · 사유 · 되돌릴 수 있는 도면 담당 기록을 넣는다. 묶음 이름 끝자리로 누가 언제 저장했는지 가른다."""
@@ -369,6 +387,9 @@ def seed(ctx: Any) -> None:
             seeds.add_history()
             seeds.add_proposals()
             seeds.add_wizard_drafts()
+            _use_temp_uploads()
+            seeds.add_photos()
+            ctx.db_session.add_all([ctx.user, *ctx.users.values()])
     finally:
         ctx.flask_app.config["WRITE_GUARD_ENABLED"] = guard
     pretend_sends()
