@@ -767,6 +767,36 @@ function erpApplyAsStageDisplay(force) {
 }
 window.erpApplyAsStageDisplay = erpApplyAsStageDisplay;
 
+/**
+ * PUSH 는 보낸 기록을 적으면서 주문 번호를 올린다. 올리기 앞 번호가 이 화면이 본 번호면 새 번호를 이어받는다 — 안 그러면
+ * 혼자 쓰는데도 저장할 때 '다른 사용자가 먼저 수정했습니다'라고 묻는다. 다르면 그사이 남이 고친 것이라 그대로 두어 묻게 한다.
+ */
+function erpFollowPushVersion(data) {
+    const [from, to] = [data.base_mutation_version, data.mutation_version];
+    if (typeof from !== 'number' || typeof to !== 'number') return;
+    if (window.__erpLastMutationVersion === from) window.__erpLastMutationVersion = to;
+    window.fomsErpAutosave?.followPushVersion?.(from, to);
+}
+window.erpFollowPushVersion = erpFollowPushVersion;
+
+/**
+ * AS 접수가 바꾼 AS 상태를 화면에 적는다. 끝난 AS 를 다시 접수하면 화면을 그릴 때 적힌 '완료'가 남아 있어, 단계 칸과
+ * 배지가 새로 고칠 때까지 'AS 완료'로 보인다.
+ */
+function erpShowRegisteredAsStatus(stageEl, newStatus) {
+    const label = { AS_RECEIVED: '접수', AS: '처리' }[newStatus] || '접수';
+    if (stageEl) {
+        stageEl.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
+        stageEl.dataset.erpAsLabel = label;
+    }
+    const badge = document.querySelector('[data-erp-as-status].badge, .erp-mobile-stage-row__as');
+    if (badge) {
+        badge.setAttribute('data-erp-as-status', newStatus || 'AS_RECEIVED');
+        badge.textContent = 'AS: ' + label;
+    }
+    erpApplyAsStageDisplay(true);
+}
+
 var syncWorkflowStageByMeasurementDate =
     window.syncWorkflowStageByMeasurementDate ||
     function syncWorkflowStageByMeasurementDate() {
@@ -4301,8 +4331,7 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     if (window.fomsAsReceiveDraft) window.fomsAsReceiveDraft.clear(targetId);
                     // workflow.stage 는 건드리지 않고 표시만 바꾼다 - AS 축은 본공정 stage 와
                     // 직교하고(STATE-AS-01), 서버 _pin_form_stage_to_server 가 폐기한다.
-                    if (stageInput) stageInput.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
-                    erpApplyAsStageDisplay(true);
+                    erpShowRegisteredAsStatus(stageInput, regData.new_status);
 
                     bootstrap.Modal.getInstance(modalEl)?.hide();
                     erpSetStatus('AS 접수 저장 중...');
@@ -6600,6 +6629,7 @@ function fomsMountErpOrderSurface() {
                     return;
                 }
                 if (result.success) {
+                    erpFollowPushVersion(result);
                     if (typeof erpMarkChannelPushSent === 'function') {
                         erpMarkChannelPushSent(pushKind, new Date().toISOString());
                     }
@@ -6632,6 +6662,7 @@ function fomsMountErpOrderSurface() {
             const data = await resp.json();
 
             if (data.success) {
+                erpFollowPushVersion(data);
                 if (typeof erpMarkChannelPushSent === 'function') {
                     erpMarkChannelPushSent(pushKind, new Date().toISOString());
                 }

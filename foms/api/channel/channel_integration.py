@@ -387,6 +387,16 @@ def _record_push_metadata(
 
 
 
+def _version_step(outcome) -> dict:
+    """PUSH 기록이 올린 주문 번호의 앞 · 뒤. 주문 화면은 앞 번호가 자기가 본 번호일 때만 새 번호를 이어받는다.
+
+    안 알려 주면 화면이 옛 번호로 저장해, 혼자 쓰는데도 "다른 사용자가 먼저 수정했습니다"라고 묻는다(2026-12-25).
+    기록은 번호를 꼭 1 올리므로 앞 번호는 하나 뺀 값이다.
+    """
+    version = outcome.body['resources'][0]['resulting_version']
+    return {'base_mutation_version': version - 1, 'mutation_version': version}
+
+
 _PUSH_SLOT_BUSY_MESSAGE = "이미 전송 처리 중입니다. 잠시 후 다시 시도해주세요."
 
 
@@ -813,7 +823,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
 
         # 전송 성공 후 push 결과·metadata 를 typed command 로 원자 기록한다(push_kind별 분리):
         # structured_data 이력 + mutation_version bump + receipt + OrderEvent 1 + dedupe enqueue.
-        _record_push_metadata(
+        outcome = _record_push_metadata(
             db,
             order=order,
             history_key=kind_config['history_key'],
@@ -834,7 +844,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
                             manager_room_group_id=manager_room_group_id,
                             manager_room_group_ids=(manager_room_group_ids or None),
                             manager_room_sent=(manager_room_sent if push_kind == 'drawing_room' else None))
-        response = {'success': True, 'files_count': len(files)}
+        response = {'success': True, 'files_count': len(files), **_version_step(outcome)}
         if push_kind == 'drawing_room':
             response['manager_room_sent'] = manager_room_sent
             if manager_room_note:
@@ -1238,7 +1248,7 @@ def api_channel_push_estimate():
 
         # 전송 성공 후 push 결과·metadata 를 typed command 로 원자 기록한다:
         # structured_data 이력 + mutation_version bump + receipt + OrderEvent 1 + dedupe enqueue.
-        _record_push_metadata(
+        outcome = _record_push_metadata(
             db,
             order=order,
             history_key=_ESTIMATE_PUSH_HISTORY_KEY,
@@ -1253,7 +1263,7 @@ def api_channel_push_estimate():
 
         _audit_channel_push(order, 'estimate', is_resend,
                             actor_user_id=current_user.id if current_user else None)
-        return jsonify({'success': True})
+        return jsonify({'success': True, **_version_step(outcome)})
 
     except RuntimeError as e:
         err_msg = str(e)
