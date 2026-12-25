@@ -38,7 +38,7 @@ def scenes(staff: Any) -> dict[str, tuple[int | None, Any, dict[str, Any]]]:
         "사흘 뒤": (3, other, {}),
         "그려 둠": (None, None, {"drawing_wizard": WIZARD}),
         "수정 요청": (8, other, {"drawing_status": "RETURNED", "drawing_current_files": FILES, "drawing_transfer_history": [
-            sent(other, 1), revision(sales, 2, target_drawing_number="2", source="CUSTOMER")]}),
+            sent(other, 1), revision(sales, 2, target_drawing_number="2", source="customer")]}),
         "공장 요청": (9, me, {"drawing_status": "RETURNED", "drawing_fix": {"requests": [factory("r1", staff.maker, 10)]}}),
         "전달함": (6, me, {"stage": "CONFIRM", "drawing_status": "TRANSFERRED", "drawing_current_files": FILES,
                          "drawing_transfer_history": [sent(me, 1), revision(sales, 2), sent(me, 3)]}),

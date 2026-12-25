@@ -10,8 +10,6 @@
         "foms/web/drawing/workbench.py:_history_event_at_text",
         "foms/web/drawing/workbench.py:_history_event_sort_key",
         "foms/web/drawing/workbench.py:_history_event_after",
-        "foms/web/drawing/workbench.py:_ORDER_CHANGE_ITEM_PREFIX",
-        "foms/web/drawing/workbench.py:_build_order_change_line",
         "foms/web/drawing/workbench.py:_build_handoff_viewer_files",
         "foms/web/drawing/workbench.py:_history_file_names",
         "foms/web/drawing/workbench.py:_event_target_files",
@@ -21,10 +19,7 @@
         "foms/web/drawing/workbench.py:_cancelled_revision_fields",
         "foms/web/drawing/workbench.py:_build_handoff_thread",
         "foms/web/drawing/workbench.py:_detail_order_brief",
-        "foms/web/drawing/workbench.py:_build_detail_history",
-        "foms/web/drawing/workbench.py:_detail_button_permissions",
-        "foms/web/drawing/workbench.py:_collect_order_change_events",
-        "foms/web/drawing/workbench.py:_mark_order_change_ack_targets"
+        "foms/web/drawing/workbench.py:_build_detail_history"
       ]
     },
     "foms/areas/drawing_detail/routes/detail_page.py": {
@@ -39,6 +34,21 @@
       "about": "도면 작업판에 쓸 자료를 DB 에서 읽는다.",
       "from": [
         "foms/web/drawing/workbench.py:_common_measure_photos"
+      ]
+    },
+    "foms/areas/drawing_detail/service/detail_order_change.py": {
+      "about": "도면 상세 화면에 보이는 주문 변경: 이력 카드 · 한 줄 요약 · 확인 단추.",
+      "from": [
+        "foms/web/drawing/workbench.py:_ORDER_CHANGE_ITEM_PREFIX",
+        "foms/web/drawing/workbench.py:_build_order_change_line",
+        "foms/web/drawing/workbench.py:_collect_order_change_events",
+        "foms/web/drawing/workbench.py:_mark_order_change_ack_targets"
+      ]
+    },
+    "foms/areas/drawing_detail/service/detail_buttons.py": {
+      "about": "도면 상세 화면에서 어떤 단추를 보일지 정한다.",
+      "from": [
+        "foms/web/drawing/workbench.py:_detail_button_permissions"
       ]
     }
   },

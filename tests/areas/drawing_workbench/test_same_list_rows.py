@@ -189,7 +189,7 @@ def test_latest_transfer(staff: Any) -> None:
 
 def test_latest_request(staff: Any) -> None:
     for number in (None, 3, "4", "글자", [], 2.7):
-        for more in ({}, {"source": "CUSTOMER"}, {"note": None}):
+        for more in ({}, {"source": "customer"}, {"note": None}):
             history = [revision(staff.sales, 1), revision(staff.sales, 2, target_drawing_number=number, **more), "깨짐", sent(staff.me, 3)]
             for found in (history, history[2:], []):
                 assert old._latest_request_info(found) == events._latest_request_info(found)
