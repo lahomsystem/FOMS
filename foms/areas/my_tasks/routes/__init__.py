@@ -9,7 +9,7 @@ from foms.areas.my_tasks.routes.dialogs import order_dialogs
 from foms.areas.my_tasks.service.access import shown_to
 from foms.core.auth import current_user
 
-__all__ = ["my_tasks_bp"]
+__all__ = ["BLUEPRINTS", "my_tasks_bp"]
 
 my_tasks_bp = Blueprint("my_tasks", __name__)
 my_tasks_bp.add_url_rule("/api/my-tasks", view_func=my_tasks_list)
@@ -20,3 +20,6 @@ my_tasks_bp.add_url_rule("/api/my-tasks/orders/<int:order_id>/dialogs", view_fun
 def shell_flag() -> dict[str, bool]:
     """모든 화면의 공용 틀이 단추를 실을지 정할 때 보는 값. 조회하지 않는다."""
     return {"flag_my_tasks": shown_to(current_user())}
+
+
+BLUEPRINTS = (my_tasks_bp,)

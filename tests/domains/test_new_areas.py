@@ -2,21 +2,30 @@
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+from collections import Counter
 from datetime import datetime, timedelta, timezone
+from importlib import import_module
+from importlib.util import find_spec
+from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
 import time_machine
-from flask import Flask
+from flask import Flask, render_template_string
 
 from db import db_session
-from foms.areas.completion import routes as completion
-from foms.areas.settlement import routes as settlement
+from foms import areas
 from foms.areas.settlement.routes import sync
 from foms.platform import area_switch, new_areas
-from models import NaverSettleSyncRun
+from models import NaverSettleSyncRun, SystemSetting, User
 from tests.domains.test_auth_finance import _login, _make_user
 
+ROOT = Path(__file__).resolve().parents[2]
 URL = "/api/settlement/channel/sync/progress"
 NOW = datetime(2026, 12, 16, 5, 0, 0)
 STARTED = NOW - timedelta(seconds=90)
@@ -84,29 +93,147 @@ def _run(status: str, **columns: Any) -> int:
     return run.id
 
 
+def _routes(area: str) -> ModuleType | None:
+    name = f"foms.areas.{area}.routes"
+    return import_module(name) if find_spec(name) else None
+
+
+def _new_views(area: str) -> dict[str, Any]:
+    return getattr(_routes(area), "NEW_VIEWS", {})
+
+
 def _small_app() -> Flask:
+    """구역들이 찾는 옛 주소만 있는 앱. ``old_page`` 는 어느 구역도 달지 않은 주소다."""
     small = Flask(__name__)
-    for endpoint in [*settlement.NEW_VIEWS, *completion.NEW_VIEWS]:
+    for endpoint in ["old_page", *(endpoint for area in new_areas.area_names() for endpoint in _new_views(area))]:
         small.add_url_rule(f"/{endpoint}", endpoint, lambda: "old")
     return small
 
 
-@pytest.mark.parametrize("area, name, views", [
-    ("settlement", "정산", settlement.NEW_VIEWS), ("completion", "완료", completion.NEW_VIEWS),
-])
-def test_every_new_view_is_attached_to_the_real_app(app, area, name, views) -> None:
-    assert app.extensions["area_switch"][area] == name
-    assert views
+def _addresses(app: Flask) -> list[list[str]]:
+    return sorted([rule.rule, rule.endpoint, " ".join(sorted(rule.methods))] for rule in app.url_map.iter_rules())
+
+
+def test_every_folder_is_an_area() -> None:
+    """``__init__.py`` 를 빠뜨린 폴더는 말없이 지나친다."""
+    folders = {path.relative_to(ROOT / "foms/areas").parts[0] for path in (ROOT / "foms/areas").rglob("*.py")}
+    assert folders == set(new_areas.area_names())
+
+
+def test_no_area_failed(app) -> None:
+    assert new_areas.failures(app) == {}
+
+
+@pytest.mark.parametrize("area", new_areas.area_names())
+def test_every_new_view_is_attached_to_the_real_app(app, area) -> None:
+    routes, views = _routes(area), _new_views(area)
+    blueprints = getattr(routes, "BLUEPRINTS", ())
+    assert routes is None or views or blueprints, "routes 가 있는데 내놓은 주소가 없다"
+    assert app.extensions["area_switch"].get(area) == (import_module(f"foms.areas.{area}").TITLE if views else None)
     for endpoint in views:
         assert app.view_functions[endpoint].__code__.co_filename == area_switch.__file__
+    for blueprint in blueprints:
+        assert app.blueprints[blueprint.name] is blueprint
 
 
-def test_unknown_endpoint_stops_the_app(monkeypatch) -> None:
-    small = _small_app()
+def test_endpoints_do_not_overlap() -> None:
+    times = Counter(endpoint for area in new_areas.area_names() for endpoint in _new_views(area))
+    assert [endpoint for endpoint, count in times.items() if count > 1] == []
+
+
+def test_switch_screen_is_in_no_area(app) -> None:
+    """구역이 깨져도 이 화면으로 되돌릴 수 있어야 한다."""
+    screen = {"admin.area_switches", "admin.turn_area_switch"}
+    assert screen <= app.view_functions.keys()
+    assert not [area for area in new_areas.area_names() if screen & _new_views(area).keys()]
+
+
+def test_all_areas_on_app_boots(app) -> None:
+    """모두 켜고 새로 띄운 앱의 주소 표가, 끄고 띄운 이 시험의 앱과 같다."""
+    code = ("import json; from app import app; from tests.domains.test_new_areas import _addresses; "
+            "print('ADDRESSES' + json.dumps(_addresses(app)))")
+    done = subprocess.run(
+        [sys.executable, "-X", "utf8", "-c", code], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=180, check=False,
+        env={**os.environ, "DATABASE_URL": "sqlite:///:memory:", area_switch.LOCAL_ENV: ",".join(new_areas.area_names())},
+    )
+    assert done.returncode == 0, done.stderr
+    printed = next(line for line in done.stdout.splitlines() if line.startswith("ADDRESSES"))
+    assert json.loads(printed.removeprefix("ADDRESSES")) == _addresses(app)
+
+
+GOOD_VIEW = "'old_page': lambda: 'new'"
+SAME_BLUEPRINT = """from flask import Blueprint
+def page(): return 'new'
+first = Blueprint('broken_pages', __name__)
+first.add_url_rule('/broken-first', view_func=page)
+BLUEPRINTS = (first, Blueprint('broken_pages', __name__))
+"""
+
+
+@pytest.fixture()
+def add_area(monkeypatch, tmp_path):
+    """``foms/areas/`` 에 구역 폴더 하나를 더 둔 것처럼 만든다."""
+    loaded = set(sys.modules)
+
+    def add(name: str, init: str, routes: str) -> None:
+        (tmp_path / name / "routes").mkdir(parents=True)
+        (tmp_path / name / "__init__.py").write_text(init, encoding="utf-8")
+        (tmp_path / name / "routes/__init__.py").write_text(routes, encoding="utf-8")
+        monkeypatch.setattr(areas, "__path__", [*areas.__path__, str(tmp_path)])
+
+    yield add
+    for module in [module for module in sys.modules if module not in loaded and module.startswith(("foms.areas.a_", "foms.areas.z_"))]:
+        del sys.modules[module]
+
+
+@pytest.mark.parametrize("name, init, routes, reason", [
+    ("a_broken", "TITLE = '견본'", "NEW_VIEWS = {", "SyntaxError"),
+    ("a_broken", "TITLE = '견본'", "from foms.core.db import no_such_name", "no_such_name"),
+    ("a_broken", "TITLE = '견본'", f"NEW_VIEWS = {{{GOOD_VIEW}, 'no_such.view': print}}", "no_such.view"),
+    ("z_broken", "TITLE = '견본'", f"NEW_VIEWS = {{{GOOD_VIEW}, 'settlement_channel_api.api_settlement_channel_sync_progress': print}}", "(settlement)"),
+    ("a_broken", "", f"NEW_VIEWS = {{{GOOD_VIEW}}}", "TITLE"),
+    ("a_broken", "TITLE = '견본'", f"{SAME_BLUEPRINT}NEW_VIEWS = {{{GOOD_VIEW}}}", "broken_pages"),
+], ids=["문법 오류", "없는 이름", "없는 주소", "남이 단 주소", "이름 없음", "겹친 blueprint"])
+def test_one_broken_area_does_not_stop_the_app(add_area, caplog, modes, name, init, routes, reason) -> None:
+    healthy, small = _small_app(), _small_app()
+    new_areas.install_new_areas(healthy)
+    add_area(name, init, routes)
     new_areas.install_new_areas(small)
-    monkeypatch.setitem(settlement.NEW_VIEWS, "settlement_channel_api.no_such_view", lambda: "new")
-    with pytest.raises(KeyError, match="no_such_view"):
-        new_areas.install_new_areas(small)
+
+    assert list(new_areas.failures(small)) == [name]
+    assert reason in new_areas.failures(small)[name]
+    assert name in caplog.text
+    # 넘어진 구역은 하나도 달리지 않고, 나머지는 모두 달린다
+    assert small.extensions["area_switch"] == healthy.extensions["area_switch"]
+    assert _addresses(small) == _addresses(healthy)
+    assert small.blueprints.keys() == healthy.blueprints.keys()
+    assert small.view_functions["old_page"]() == "old"
+    # 켤 수 없고, 값이 이미 켜져 있어도 옛 쪽이다
+    modes[name] = "all"
+    with small.test_request_context():
+        assert not area_switch.uses_new(name)
+        with pytest.raises(ValueError):
+            area_switch.turn(db_session, name, "all")
+
+
+@pytest.mark.parametrize("mode, answer", [("old", "False"), ("admin", "False"), ("all", "True")])
+def test_template_knows_which_side_draws_it(app, modes, mode, answer) -> None:
+    modes["settlement"] = mode
+    with app.test_request_context():
+        assert render_template_string("{{ area_is_new('settlement') }}") == answer
+
+
+def test_work_without_a_request_follows_the_switch_at_once(app, monkeypatch) -> None:
+    monkeypatch.setenv(area_switch.LOCAL_ENV, "sample")
+    assert not area_switch.uses_new_offline("sample", db_session)
+    row = SystemSetting(setting_key=area_switch.SETTING_KEY, setting_value={})
+    db_session.add(row)
+    answers = []
+    for value in ({"other": "all"}, {"sample": "old"}, {"sample": "admin"}, {"sample": "all"}, {"sample": "old"}, ["sample"]):
+        row.setting_value = value
+        db_session.commit()
+        answers.append(area_switch.uses_new_offline("sample", db_session))
+    assert answers == [False, False, False, True, False, False]
 
 
 @pytest.mark.parametrize("role, team, status", ACCOUNTS)
@@ -122,6 +249,30 @@ def test_admin_only_mode(client, modes, new_calls) -> None:
     assert client.get(URL).status_code == 200 and not new_calls
     _login(client, _make_user("ADMIN"))
     assert client.get(URL).status_code == 200 and len(new_calls) == 1
+
+
+@pytest.mark.parametrize("mode, before, inside, after", [("old", 0, 0, 0), ("admin", 0, 1, 0), ("all", 1, 1, 1)])
+def test_admin_inside_another_account(client, modes, new_calls, mode, before, inside, after) -> None:
+    """관리자가 직원 계정으로 대신 들어간 동안만 '관리자만' 단계에서 새 코드를 본다."""
+    modes["settlement"] = mode
+    staff = _make_user("MANAGER", "ACCOUNTING")
+    staff_id = staff.id
+
+    def count() -> int:
+        new_calls.clear()
+        assert client.get(URL).status_code == 200
+        return len(new_calls)
+
+    _login(client, staff)
+    assert count() == before
+    _login(client, _make_user("ADMIN"))
+    client.post(f"/switch-user/{staff_id}")
+    with client.session_transaction() as session:
+        assert session["user_id"] == staff_id
+    assert count() == inside
+    client.post("/switch-back")
+    _login(client, db_session.get(User, staff_id))
+    assert count() == after
 
 
 def test_logged_out(client, modes) -> None:
