@@ -185,12 +185,9 @@
   {# AS 접수 창의 '시공 완료로 처리할까요?' 확인 창. 사무실과 관리자가 접수할 때만 나온다. #}
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
   <script data-foms-run-once src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer></script>
-{% include 'construction_home/gate/scripts.html' %}
-{% include 'construction_home/phone/scripts.html' %}
-{% include 'construction_home/site/scripts.html' %}
   {# 휴대폰 카드와 현장 상세의 공장 검수 사진 크게 보기. 출고 화면과 같은 파일이다. #}
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
-{% include 'construction_home/tablet/scripts.html' %}
   <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
+  <script src="{{ asset_url('dist/construction-home.js') }}" defer></script>
 </div>
