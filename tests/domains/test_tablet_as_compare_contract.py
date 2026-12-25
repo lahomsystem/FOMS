@@ -344,8 +344,14 @@ def test_compare_css_has_pcbar_subtab_and_density_levels() -> None:
 def test_as_dashboard_body_loads_tablet_as_compare_js_cohort_gated() -> None:
     """CTA 배선 JS 는 v2 코호트 게이트 안에서 defer 로드(폰 무동작, 태블릿 활성)."""
     body = _norm(_read(AS_DASHBOARD_BODY))
-    assert "js/foms/tablet-as-compare.js" in body
-    js_idx = body.index("js/foms/tablet-as-compare.js")
+    script = name_in_page("js/foms/tablet-as-compare.js")
+    assert body.count(script) == 1
+    js_idx = body.index(script)
+    if script.startswith("dist/"):
+        # 새 화면은 묶음 하나라 늘 싣는다. 단추는 v2 화면에만 그리는 조각에 있어 다른 화면에서는 눌릴 것이 없다.
+        assert "defer" in body[js_idx : body.index("</script>", js_idx)]
+        assert "foms-as-compare-complete" not in body and "foms-as-compare-reschedule" not in body
+        return
     gate_idx = body.rindex("{% if erp_mobile_v2_enabled %}", 0, js_idx)
     end_idx = body.index("{% endif %}", js_idx)
     assert gate_idx < js_idx < end_idx

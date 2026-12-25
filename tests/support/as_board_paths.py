@@ -153,6 +153,10 @@ _NAMES_IN_PAGE = {
             "js/cs/as-finish-ask.js",
             "js/orders/erp-as-cancel.js",
             "js/orders/erp-as-close-no-visit.js",
+            "js/cs/as-attachment-order.js",
+            "js/cs/as-dashboard-columns.js",
+            "js/foms/tablet-as-compare.js",
+            "js/foms/as-camera-bar.js",
         )
     },
     **{

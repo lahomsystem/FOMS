@@ -928,9 +928,10 @@ def test_as_push_confirm_script_uses_asset_url_and_defer():
 def test_as_attachment_order_script_uses_asset_url_and_defer():
     """순서 지정 헬퍼도 SW 캐시 무효화 + 렌더 비차단(defer)이 필요하다."""
     body = as_source("templates/cs/partials/as_dashboard_body.html")
-    link = [line for line in body.splitlines() if "js/cs/as-attachment-order.js" in line]
+    script = name_in_page("js/cs/as-attachment-order.js")
+    link = [line for line in body.splitlines() if script in line]
     assert len(link) == 1
-    assert asset_url_call("js/cs/as-attachment-order.js") in link[0]
+    assert asset_url_call(script) in link[0]
     assert "defer" in link[0]
 
 
@@ -1136,8 +1137,9 @@ def test_column_resizer_is_wired():
     body = as_source("templates/cs/partials/as_dashboard_body.html")
     assert body.count('class="col-resize-handle"') == 11  # 마지막 열(상태)은 핸들 없음
     assert 'id="as-btn-reset-column-widths"' in body
-    link = [ln for ln in body.splitlines() if "js/cs/as-dashboard-columns.js" in ln]
-    assert len(link) == 1 and asset_url_call("js/cs/as-dashboard-columns.js") in link[0]
+    script = name_in_page("js/cs/as-dashboard-columns.js")
+    link = [ln for ln in body.splitlines() if script in ln]
+    assert len(link) == 1 and asset_url_call(script) in link[0]
     js = as_source("static/js/cs/as-dashboard-columns.js")
     assert "window.__FOMS_AS_COLUMNS_BOUND" in js          # perf 가드 G4
     assert "foms:erp-shell-fragment-swapped" in js          # 스왑 재초기화

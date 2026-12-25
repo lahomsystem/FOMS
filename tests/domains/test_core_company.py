@@ -83,7 +83,8 @@ def test_brand_logos_are_the_files_the_old_screens_show():
     old_card = as_source("templates/cs/partials/as_card_macros.html")
     for brand in company.current_company().brands:
         assert (_ROOT / "static" / brand.logo).is_file()
-        assert f"filename='{brand.logo}'" in old_card
+        # 새 화면은 브랜드 표의 로고 자리를 그대로 읽는다
+        assert f"filename='{brand.logo}'" in old_card or "url_for('static', filename=brand.logo)" in old_card
 
 
 def test_ai_brand_is_one_of_the_brands_and_matches_the_old_names():

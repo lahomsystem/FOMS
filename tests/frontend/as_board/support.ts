@@ -102,6 +102,8 @@ function snapshot(): string {
     element.toggleAttribute('hidden', away);
   }
   copy.querySelectorAll('[data-started]').forEach((root) => root.removeAttribute('data-started'));
+  // 열 너비 손잡이를 달았다는 표시. 새 화면은 늘 달지만 옛 쪽은 그 옛 스크립트를 실어야 단다.
+  copy.querySelectorAll('[data-as-resize-bound]').forEach((table) => table.removeAttribute('data-as-resize-bound'));
   copy.querySelectorAll('*').forEach((element) => {
     if (element.getAttribute('class')?.trim() === '') element.removeAttribute('class');
     if (element.getAttribute('style')?.trim() === '') element.removeAttribute('style');

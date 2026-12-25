@@ -243,27 +243,16 @@
 {% include 'as_board/modals.html' %}
 
 <div id="as-dashboard-config" class="d-none" data-search-query-compact="{{ (compact_search_q or '')|e }}" data-current-as-tab="{{ (as_tab or 'incomplete')|e }}" data-as-today="{{ as_today_iso|default('') }}"></div>
-{# 아래 스크립트 중 as-dashboard.js 만 셸 교체마다 다시 돈다(화면 초기화가 그 실행에 묶여 있다). 나머지는 문서 위임 + 싱글턴 가드뿐이라
-   다시 실행해도 가드에서 바로 돌아오므로 data-foms-run-once 로 문서당 한 번만 싣는다(erp-shell.js activateScripts — 교체마다 7개 덜 실행).
-   열 폭(as-dashboard-columns.js)은 교체 이벤트 · PC 표 늦게 받기 이벤트를 스스로 듣는다. #}
+{# AS 묶음(as-board.js)은 셸이 화면을 갈아 끼울 때마다 다시 돌아 새 화면을 켠다. data-foms-run-once 가 붙은 나머지는 문서에 한 번만 싣는다. #}
 {# 기준↔시공지 지도 공용 모듈(출고 AS 일정추천 모달과 공유). 클릭 시점 호출이라 순서 의존은
    없지만 프래그먼트 경로에도 함께 실려야 지도 버튼이 죽지 않는다. #}
 <script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>
-<script src="{{ asset_url('js/cs/as-attachment-order.js') }}" defer data-foms-run-once="as-attachment-order"></script>
 <script src="{{ asset_url('dist/as-board.js') }}" defer></script>
 {# AS 화면 'AS도면' 칸 [도면팀 부탁] 작은 창(완료 주문 AS 도면 설계서 §4.4). 파일 자체가 싱글턴 가드를 든다. #}
 <script src="{{ asset_url('js/cs/as-dashboard-drawing-request.js') }}" defer data-foms-run-once="as-dashboard-drawing-request"></script>
-{# PC 12열 컬럼 폭 조절(드래그 + localStorage). 모바일은 파일 자체가 조기 반환 —
-   body 파셜에 두는 이유는 CSS 와 같다(fast-tab 프래그먼트 스왑에도 함께 실려야 재초기화된다). #}
-<script src="{{ asset_url('js/cs/as-dashboard-columns.js') }}" defer data-foms-run-once="as-dashboard-columns"></script>
 {# 재접수 시트를 움직이는 스크립트. 본문에 두어야 셸이 화면을 갈아 끼울 때도 함께 실린다. #}
 <script src="{{ asset_url('js/cs/as-reintake-sheet.js') }}" defer data-foms-run-once="as-reintake-sheet"></script>
 {# 완료일 칸의 [방문 없이 종료]와 회차 차트의 [AS 접수 취소]는 주문 화면과 같은 시트로 까닭을 묻는다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
 <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-{# 태블릿 가로 대조 표면 CTA(일정 변경·AS 완료) 배선 — v2 코호트(폰+태블릿)만 로드.
-   표시 게이트는 CSS(coarse landscape)가 소유하므로 폰에선 버튼 은닉·무동작(문서 위임+싱글턴 가드). #}
-{% if erp_mobile_v2_enabled %}
-<script src="{{ asset_url('js/foms/tablet-as-compare.js') }}" defer data-foms-run-once="tablet-as-compare"></script>
-{% endif %}

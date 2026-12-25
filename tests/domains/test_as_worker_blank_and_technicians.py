@@ -117,7 +117,12 @@ def test_order_screen_adopts_the_cleared_workers_before_it_saves() -> None:
     apply_at = flow.index("erpApplyAsRegisterWorkers(regData.construction_workers);")
     assert apply_at < flow.index("await erpSaveStructured({ redirect: false });")
     api = as_source("foms/api/cs/as_orders.py")
-    assert '"construction_workers": shipment.get("construction_workers") or [],' in api  # 응답이 지금 값을 돌려준다
+    # 응답이 지금 값을 돌려준다. 새 코드는 저장한 주문에서 바로 읽는다.
+    answers = (
+        '"construction_workers": shipment.get("construction_workers") or [],',
+        '"construction_workers": (sd.get("shipment") or {}).get("construction_workers") or [],',
+    )
+    assert any(line in api for line in answers)
 
 
 def test_unassigned_as_rows_go_to_the_bottom_group() -> None:

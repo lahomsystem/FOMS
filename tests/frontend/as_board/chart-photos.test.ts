@@ -16,6 +16,8 @@ const answers = { [LOG]: json({ success: true, html: entry('L9'), entry: { id: '
 const screen = board(table(row({ timeline: cell() })) + chart());
 type Tools = NonNullable<Options['tools']>;
 const both: Tools = (note) => ({ ...uploads(note), ...ordering(note) });
+/** 차례 칸을 붙이지 못하는 화면. 새 화면은 이미 걸린 것을 덮지 않아 옛것과 같은 처지가 된다. */
+const noOrder: Tools = (note) => ({ ...uploads(note), fomsAsAttachmentOrder: { mount: () => null } });
 const count = (log: unknown[], what: string): number => log.filter((one) => Array.isArray(one) && one[0] === what).length;
 
 const TEXT = `${DOCK} .as-timeline__text`;
@@ -31,7 +33,7 @@ beforeEach(() => {
 });
 
 describe('새 기록에 사진 붙이기', () => {
-  it.each([['차례 칸이 있을 때', both], ['차례 칸이 없을 때', uploads]] as const)('%s 고른 사진을 기록 뒤에 올린다', async (_name, tools) => {
+  it.each([['차례 칸이 있을 때', both], ['차례 칸이 없을 때', noOrder]] as const)('%s 고른 사진을 기록 뒤에 올린다', async (_name, tools) => {
     const { log } = await expectSame({ html: screen, answers, tools }, async (stage) => {
       await stage.send(INPUT, choose(INPUT, picture('가.png'), picture('나.pdf', 'application/pdf')));
       stage.keep();
@@ -176,7 +178,7 @@ describe('적은 기록에 사진 더 붙이기', () => {
   });
 
   it('차례 칸이 없으면 붙여 넣는 대로 올린다', async () => {
-    const { log } = await expectSame({ html: kept, answers, tools: uploads }, async ({ press, send }) => {
+    const { log } = await expectSame({ html: kept, answers, tools: noOrder }, async ({ press, send }) => {
       await press('.as-tl-item__attach');
       await send(STAGE, paste(picture('a')));
     });
