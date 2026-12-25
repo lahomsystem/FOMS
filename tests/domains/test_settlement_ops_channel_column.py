@@ -464,6 +464,8 @@ _REPO = Path(__file__).resolve().parents[2]
 
 _OPS_JS = "static/js/settlement/operations.js"
 _OPS_TEMPLATE = "templates/cs/partials/settlement_operations_body.html"
+_NEW_OPS_TEMPLATE = "templates/settlement/ops.html"
+_NEW_OPS_SCRIPTS = "frontend/settlement/ops"
 #: 배지 클래스 소유 파일. W2-A(채널 표면) 소유라 W2-B 는 읽기만 한다.
 _CHANNEL_CSS = "static/css/settlement/settlement-channel.css"
 
@@ -729,7 +731,7 @@ def test_csv_exports_the_status_word_only():
 # 9. (W2-B) 개명·금칙어·배지 CSS 소유
 # ==========================================================================
 def test_the_old_column_name_is_gone_repo_wide():
-    """옛 이름이 `templates/` · `static/js/` 어디에도 없다(§8.1 T13 완료기준 ④).
+    """옛 이름이 `templates/` · `static/js/` · `frontend/` 어디에도 없다(§8.1 T13 완료기준 ④).
 
     한 표에 뜻이 다른 "정산"이 둘이면 경리가 남의 축을 보고 판단한다. 주석까지 포함해
     지우는 이유: 다음 사람이 주석의 옛 이름을 보고 화면을 되돌린다.
@@ -737,10 +739,10 @@ def test_the_old_column_name_is_gone_repo_wide():
     old_name = "정산상태"
     hits = [
         str(path.relative_to(_REPO))
-        for root in ("templates", "static/js")
+        for root in ("templates", "static/js", "frontend")
         for path in (_REPO / root).rglob("*")
         if path.is_file()
-        and path.suffix in {".html", ".js"}
+        and path.suffix in {".html", ".js", ".ts"}
         and old_name in path.read_text(encoding="utf-8", errors="ignore")
     ]
 
@@ -754,6 +756,8 @@ def test_the_new_column_name_is_in_both_the_header_and_the_csv():
 
     assert template.count("차감청구") == 2, "머리글 또는 필터 라벨 중 하나가 안 바뀌었다"
     assert "'차감청구'" in js, "CSV 헤더가 안 바뀌었다"
+    assert _code(_NEW_OPS_TEMPLATE).count("차감청구") == 2, "새 화면의 머리글 또는 필터 라벨이 다르다"
+    assert "'차감청구'" in _code(f"{_NEW_OPS_SCRIPTS}/csv.ts"), "새 화면의 CSV 헤더가 다르다"
 
 
 @pytest.mark.parametrize("word", _FORBIDDEN_WORDS)
@@ -763,7 +767,9 @@ def test_forbidden_words_never_reach_the_ops_surface(word):
     기존 목업 스캔은 주석을 걷어낸 뒤 보므로 주석에 남은 낱말을 놓친다. 다음 사람이 그
     주석을 보고 라벨을 되돌리면 CI 가 그때서야 red 가 된다 — 여기서 미리 막는다.
     """
-    for rel in (_OPS_TEMPLATE, _OPS_JS):
+    new_scripts = [path.relative_to(_REPO).as_posix() for path in sorted((_REPO / _NEW_OPS_SCRIPTS).glob("*.ts"))]
+    assert new_scripts, "새 실무 탭 스크립트를 찾지 못했다"
+    for rel in (_OPS_TEMPLATE, _OPS_JS, _NEW_OPS_TEMPLATE, *new_scripts):
         assert word not in _source(rel), f"{rel}: 금칙어 '{word}'"
 
 

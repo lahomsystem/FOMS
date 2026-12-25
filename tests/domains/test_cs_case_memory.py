@@ -396,10 +396,12 @@ def test_each_tick_reads_at_most_its_cap_and_the_rest_wait_for_the_next(channel)
 
 def test_staff_ids_are_not_shown_or_counted_on_screens_or_reports():
     """R10-28 — 보낸 직원 번호 · 상담원 id 를 보여 주거나 직원별로 세는 화면 · 패널 · 보고가 없다(ADMIN DB 만)."""
-    agent = ROOT / "foms" / "services" / "cs_agent"
+    agent, area = ROOT / "foms" / "services" / "cs_agent", ROOT / "foms" / "areas" / "assistant"
+    new_screens = [*(ROOT / "frontend").rglob("*.ts*"), *(area / "routes").rglob("*.py")]
     surfaces = [*(ROOT / "templates").rglob("*.html"), *(ROOT / "static").rglob("*.js"), agent / "panel.py",
-                agent / "report.py", ROOT / "foms" / "web" / "admin" / "cs_agent.py"]
-    assert len(surfaces) > 10
+                agent / "report.py", ROOT / "foms" / "web" / "admin" / "cs_agent.py", *new_screens,
+                area / "service" / "panel.py", area / "service" / "report.py"]
+    assert len(surfaces) > 10 and new_screens
     hits = [path.name for path in surfaces if any(name in path.read_text(encoding="utf-8", errors="replace")
                                                   for name in ("sent_by_user_id", "desk_manager_id"))]
     assert hits == []

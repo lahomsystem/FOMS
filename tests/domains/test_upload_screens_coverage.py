@@ -1,6 +1,6 @@
 """빠짐 막기: 파일을 서버로 보내는 스크립트는 화면 시험이 화면째 몰아 보거나, 아래 EXEMPT 표에 까닭이 있어야 한다.
 
-static/js 전부(vendor · .min.js 빼고)와 템플릿 인라인 <script> 를 훑는다. 화면 시험은
+static/js 전부(vendor · .min.js 빼고), 템플릿 인라인 <script>, 새 화면 코드 frontend/**/*.ts 를 훑는다. 화면 시험은
 test_upload_screens_construction_real_browser.py · test_upload_screens_other_real_browser.py(도우미 _upload_screen_harness.py)다.
 새 화면이 사진을 보내기 시작하면 이 시험이 깨진다. 크롬 없이 글만 읽으므로 어디서나 돈다.
 """
@@ -9,14 +9,19 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+from tests.domains._upload_new_code import new_ts_sources
+
 ROOT = Path(__file__).resolve().parents[2]
 TPL = ROOT / "templates"
 _INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
 
 _SENDS_FILE = re.compile("|".join("(?:%s)" % p for p in (
     r"""\.append\(\s*['"](?:file|files|photo|photos|image|images|upload|attachment|attachments|logo|pdf|drawing)['"]""",
-    r"""\.append\(\s*[\w.]+\s*,\s*(?:file|f|blob|photo|item\.file|entry\.file|it\.file|shrunk|out)\s*[,)]""",
+    r"""\.append\(\s*[\w.]+\s*,\s*(?:file|f|blob|photo|item\.file|entry\.file|it\.file|item\.blob|shrunk|out)\s*[,)]""",
     r"fomsUploadOrderAttachmentsBatch|fomsPrepareUploadFiles|compressImageFile|PartnerShrink",
+    r"shrinkFile\(|shrinkForm\(|uploadPhotos\(",
     r"\.send\(\s*(?:file|blob|f|entry\.file|item\.file|fd|formData|form|body)\s*\)",
     r"body:\s*(?:file|blob|f|entry\.file|item\.file|it\.file|uploadFile|fileToUpload)\b",
     r"new FormData\(\s*[a-zA-Z]",
@@ -35,6 +40,21 @@ EXEMPT = {
     "static/js/runtime/save-image.js": "화면을 갈무리한 PNG 한 장을 10분 맡겼다 그대로 내려받는다(줄이면 저장한 그림이 흐려진다, 서버도 PNG 만 받는다)",
     "static/js/runtime/upload-progress.js": "줄이기를 맡은 공용 스크립트 자신이다(화면 시험마다 함께 싣는다)",
     "static/js/partner/partner-upload-shrink.js": "협력사 화면의 줄이기 스크립트 자신이다(협력사 화면 시험에 함께 싣는다)",
+    "frontend/partner_admin/price-list/import.ts": "협력사 단가표 HTML 파일만 받는다(accept .html)",
+    "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
+    "frontend/shell/bridges/photos.ts": "공용 올리기 스크립트로 넘기는 다리라 줄이기는 그 스크립트가 한다",
+}
+
+# 화면째 모는 시험이 없는 화면이 있다. 대신 줄이기를 맡긴 글자를 (파일, 글자 모양)으로 붙든다.
+SHRUNK_NOT_DRIVEN = {
+    "static/js/cs-agent/edit-detail.js": ("static/js/cs-agent/edit-detail.js", r"var blob = await shrink\(files\[i\]\)"),
+    "frontend/assistant/send/edit_save.ts": ("frontend/assistant/send/edit_detail.ts", r"const blob = await shrink\(files\[i\]"),
+    "frontend/completion/lib/photo-upload.ts": ("frontend/completion/lib/photo-upload.ts", r"window\.fomsUploadOrderAttachmentsBatch\?\.\("),
+    "frontend/my_tasks/actions/call.ts": ("frontend/my_tasks/actions/upload.ts", r"await uploadOne\(orderId, folder, file,"),
+    "frontend/my_tasks/actions/upload.ts": ("frontend/my_tasks/actions/upload.ts", r"const shrink = window\.fomsPrepareUploadFiles;"),
+    "frontend/partner_portal/order/as-receive-send.ts": ("frontend/partner_portal/order/as-receive-send.ts", r"await shrinkFile\(file\)"),
+    "frontend/partner_portal/order/forms.ts": ("frontend/partner_portal/order/forms.ts", r"await shrinkForm\(form\)"),
+    "frontend/partner_portal/upload/send.ts": ("frontend/partner_portal/upload/send.ts", r"await shrinkFile\(original,"),
 }
 
 
@@ -48,6 +68,7 @@ def _upload_texts():
         inline = "\n".join(_INLINE_SCRIPT.findall(p.read_text(encoding="utf-8", errors="replace")))
         if inline:
             yield p.relative_to(ROOT).as_posix(), inline
+    yield from new_ts_sources()
 
 
 def _screen_test_files() -> list:
@@ -70,14 +91,20 @@ def _driven_files() -> set:
 
 def _uncovered(texts) -> list:
     driven = _driven_files()
-    return sorted(name for name, text in texts if _SENDS_FILE.search(text) and name not in driven and name not in EXEMPT)
+    return sorted(name for name, text in texts if _SENDS_FILE.search(text) and name not in driven | EXEMPT.keys() | SHRUNK_NOT_DRIVEN.keys())
 
 
 def test_every_file_sending_script_is_driven_or_exempt() -> None:
     missing = _uncovered(_upload_texts())
     assert not missing, f"파일을 서버로 보내는데 화면 시험도 없고 EXEMPT 까닭도 없는 스크립트: {missing}"
-    stale = sorted(n for n in EXEMPT if not (ROOT / n).exists())
+    stale = sorted(n for n in EXEMPT.keys() | SHRUNK_NOT_DRIVEN.keys() if not (ROOT / n).exists())
     assert not stale, f"EXEMPT 에 없어진 파일이 있다: {stale}"
+
+
+@pytest.mark.parametrize("name", sorted(SHRUNK_NOT_DRIVEN))
+def test_new_screen_without_browser_test_still_shrinks(name: str) -> None:
+    witness, shape = SHRUNK_NOT_DRIVEN[name]
+    assert re.search(shape, (ROOT / witness).read_text(encoding="utf-8")), f"{witness}: 줄이기를 맡기는 글자가 없어졌다 — {shape}"
 
 
 def test_negative_new_upload_script_is_caught() -> None:
@@ -85,3 +112,5 @@ def test_negative_new_upload_script_is_caught() -> None:
     assert _uncovered([fake]) == ["static/js/fake/new-upload.js"]
     fake2 = ("static/js/fake/put-upload.js", "xhr.open('PUT', url); xhr.send(file);")
     assert _uncovered([fake2]) == ["static/js/fake/put-upload.js"]
+    fake3 = ("frontend/fake/send.ts", "const small = await shrinkFile(file); form.append('photo', small);")
+    assert _uncovered([fake3]) == ["frontend/fake/send.ts"]
