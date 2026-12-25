@@ -21,8 +21,8 @@ def _guard() -> None:
 def erp_partner_statements():
     """발행 대기 · 발행함 목록."""
     _guard()
-    template = ("cs/partials/partner_statements_body.html" if wants_erp_shell_tab_body(request)
-                else "cs/partner_statements.html")
+    template = ("partner_bills/partials/statements_body.html" if wants_erp_shell_tab_body(request)
+                else "partner_bills/statements.html")
     focus_order = request.args.get("order", type=int)  # 알림이 짚은 주문 — 화면(JS)이 목록이 그려진 뒤 그 줄을 짚는다
     response = make_response(render_template(template, erp_sub_nav_active="partner_statements",
                                              focus_order=focus_order if focus_order and focus_order > 0 else None))
@@ -37,7 +37,7 @@ def erp_partner_statement(statement_id: int):
     stmt = get_db().get(PartnerStatement, statement_id)
     if stmt is None:
         abort(404)
-    response = make_response(render_template("cs/partner_statement_edit.html", statement_id=statement_id,
+    response = make_response(render_template("partner_bills/statement_edit.html", statement_id=statement_id,
                                              order_id=stmt.order_id, erp_sub_nav_active="partner_statements"))
     response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -65,7 +65,7 @@ def erp_partner_option_fill(order_id: int):
                                              Order.partner_org_id.isnot(None)).first()
     if order is None:
         abort(404)
-    response = make_response(render_template("cs/partner_option_fill.html", order_id=order_id,
+    response = make_response(render_template("partner_bills/option_fill.html", order_id=order_id,
                                              erp_sub_nav_active="partner_statements"))
     response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -78,7 +78,7 @@ def erp_partner_width_presets():
     orgs = get_db().query(PartnerOrg.id, PartnerOrg.name).order_by(PartnerOrg.name).all()
     wanted = request.args.get("org", type=int)
     current = next((o.id for o in orgs if o.id == wanted), orgs[0].id if orgs else None)
-    response = make_response(render_template("cs/partner_width_presets.html", orgs=orgs, current_org=current,
+    response = make_response(render_template("partner_bills/width_presets.html", orgs=orgs, current_org=current,
                                              erp_sub_nav_active="partner_statements"))
     response.headers["Cache-Control"] = "private, no-store"
     return response
