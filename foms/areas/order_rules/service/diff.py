@@ -66,27 +66,19 @@ def _spec_rows_summary(item: dict[str, Any]) -> tuple[Any, str | None]:
 
 
 def _site_extra_summary(source: Any) -> tuple[Any, str | None]:
-    """현장 특이사항(``shipment.site_extra``)을 **비교키와 표시값으로 나눠** 요약한다.
+    """현장 특이사항(``shipment.site_extra``)을 **견줄 값과 보일 값으로 나눠** 요약한다.
 
-    저장 형식은 ``{text, color}`` **최대 20개 · text 500자** 리스트다(``shipment/writer.py``
-    의 exact schema). 이 값을 :data:`SCALAR_PATHS` 에 그냥 넣으면 직렬화 JSON 이
-    :func:`_clip` 의 120자 상한에서 잘리고, 앞 120자가 같으면 **``before`` 와 ``after`` 가
-    똑같아 보이는 행**이 남는다 — 원장이 "바뀌었다"면서 무엇이 바뀌었는지는커녕 바뀐 것처럼
-    보이지도 않게 된다. ``spec_rows``(:func:`_spec_rows_summary`) 가 먼저 쓴 해법을 따른다.
+    ``{text, color}`` 가 20개까지, 글은 500자까지 들어간다. 그대로 실으면 120자에서 잘려, 앞부분이 같으면
+    **이전 값과 새 값이 똑같아 보인다**. 그래서 견줄 때는 내용을 모두 보고, 보일 때는 건수만 보인다.
 
-    **비교키는 내용 전체, 표시값은 건수**로 나눈 이유:
+    * 건수로 견주면 "3건 가운데 한 줄의 글만 고친" 변경을 놓친다. ``엘리베이터 없음`` 한 줄이 빠지면 시공이
+      멈추므로 놓치면 안 된다.
+    * 내용을 모두 보이기에는 너무 길다. 몇 건에서 몇 건이 됐는지만 남기고 본문은 주문 화면에서 본다.
 
-    * 건수로 비교하면 "3건 중 한 줄의 문구만 고친" 변경을 통째로 놓친다. 특이사항은 건수보다
-      **문구**가 분쟁 대상이라(``엘리베이터 없음`` 한 줄이 사라지면 시공이 멈춘다) 놓치면 안 된다.
-    * 그렇다고 내용을 표시값으로 실을 수는 없다 — 500자 × 20개는 어차피 절단된다. 원장은
-      "몇 건에서 몇 건으로, 내용이 바뀌었다"까지만 말하고 본문은 주문 화면이 갖는다.
-
-    비교는 **순서에 민감**하다(화면 표시 순서가 곧 사용자가 정한 우선순위다). 빈 text 항목은
-    양쪽 모두에서 걷어내므로 빈 칸 추가·삭제는 변경으로 남지 않는다.
+    **차례가 바뀐 것도 바뀐 것이다**(차례가 곧 중요한 순서다). 글이 빈 항목은 빼고 견준다.
 
     :param source: ``structured_data``.
-    :return: ``(비교키, 표시값)`` — 표시값은 ``3건`` (라벨은 읽기 시점에 붙는다,
-        :data:`SITE_EXTRA_UNIT` 참조). 내용 있는 항목이 하나도 없으면 ``(None, None)``.
+    :return: ``(견줄 값, 보일 값)``. 보일 값은 ``3건`` 꼴이다. 내용이 있는 항목이 없으면 ``(None, None)``.
     """
     entries = value_at(source, SITE_EXTRA_PATH)
     if not isinstance(entries, list):
@@ -97,7 +89,7 @@ def _site_extra_summary(source: Any) -> tuple[Any, str | None]:
         if isinstance(entry, dict):
             text = str(entry.get("text") or "").strip()
             color = str(entry.get("color") or "").strip()
-        else:  # 폼 왕복 호환: 순수 문자열 항목도 저장돼 있다(shipment_reference.py:206).
+        else:  # 글자만 있는 항목도 저장돼 있다.
             text = str(entry or "").strip()
             color = ""
         if text:
@@ -146,7 +138,7 @@ def _diff_item_pair(
         if before == after:
             continue
         if is_unset(before, numeric=numeric) and is_unset(after, numeric=numeric):
-            continue  # 미지정 ↔ 기본값(0·False·빈 목록)은 변경이 아니다.
+            continue  # 정하지 않은 값과 기본값(0 · False · 빈 목록)은 같게 본다.
         yield change_line(path, before, after, item=name, uid=item_uid_of(new_item))
     old_key, old_display = _spec_rows_summary(old_item)
     new_key, new_display = _spec_rows_summary(new_item)
@@ -159,13 +151,13 @@ def _diff_items_by_uid(
     old_items: list[dict[str, Any]],
     new_items: list[dict[str, Any]],
 ) -> Iterable[dict[str, Any]]:
-    """uid 로 짝지어 품목 변경을 낸다 (ORDER-ITEM-UID).
+    """품목 번호(uid)로 짝지어 바뀐 품목을 찾는다.
 
-    위치가 아니라 identity 로 맞추므로 중간 삽입·순서 변경이 "여러 품목 변경"으로 번지지 않는다.
-    **순서만 바뀐 품목은 기록하지 않는다** — 값이 그대로면 변경이 아니다(사용자 결정).
+    자리로 짝짓지 않으므로 중간에 끼워 넣거나 차례를 바꿔도 여러 품목이 바뀐 것으로 번지지 않는다. **차례만 바뀐
+    품목은 기록하지 않는다**.
 
-    :param old_items: 이전 품목 목록(전부 uid 보유).
-    :param new_items: 이후 품목 목록(전부 uid 보유).
+    :param old_items: 이전 품목 목록(모두 uid 가 있다).
+    :param new_items: 새 품목 목록(모두 uid 가 있다).
     :yield: 변경 dict.
     """
     old_by_uid = {item_uid_of(item): item for item in old_items}
@@ -188,15 +180,13 @@ def _diff_items_by_uid(
 
 
 def _diff_items(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
-    """품목 배열 변경을 훑는다(uid 우선, 없으면 위치 인덱스).
+    """바뀐 품목을 찾는다. 품목 번호(uid)로 짝짓고, 없으면 자리로 짝짓는다.
 
-    양쪽 품목이 모두 uid 를 갖고 있으면 identity 로 짝짓는다(ORDER-ITEM-UID). 하나라도 없으면
-    — uid 도입 이전에 저장된 문서다 — 예전처럼 위치로 짝짓는다. 이 폴백에서는 중간 삽입이
-    "여러 품목이 동시에 바뀐 것"으로 읽히며(NetSuite 서브리스트 사각지대와 같은 계열),
-    읽는 사람이 판별할 수 있도록 각 변경에 저장 시점 품목명(``item``)을 함께 남긴다.
+    uid 가 없는 품목이 하나라도 있으면(uid 가 생기기 전에 저장한 주문) 자리로 짝짓는다. 이때 중간에 끼워 넣은 것은
+    여러 품목이 함께 바뀐 것으로 나오므로, 읽는 사람이 알아보게 저장할 때의 품목 이름(``item``)을 함께 남긴다.
 
     :param old_sd: 이전 ``structured_data``.
-    :param new_sd: 이후 ``structured_data``.
+    :param new_sd: 새 ``structured_data``.
     :yield: 변경 dict.
     """
     old_items = _items_of(old_sd)
@@ -216,8 +206,8 @@ def _diff_items(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         yield change_line(f"items.{index}", _item_name(old_items[index]) or "(이름 없음)", None, op="remove")
 
 
-#: 품목 시공자 원장 경로 꼬리(``items.<n>.workers`` — 제품별 시공자, 감사용).
-#: 값은 품목 안이 아니라 품목 밖 서버 소유 칸(``shipment.item_workers`` — 품목 uid 열쇠)에 있어 :data:`ITEM_FIELDS` 로는 못 읽는다.
+#: 제품마다 정한 시공자가 바뀐 자리의 끝 이름(``items.<n>.workers``). 값은 품목 안이 아니라
+#: ``shipment.item_workers`` 에 품목 번호로 들어 있어 :data:`ITEM_FIELDS` 로는 읽지 못한다.
 ITEM_WORKERS_FIELD = "workers"
 
 
@@ -229,10 +219,10 @@ def _is_split_doc(doc: dict[str, Any]) -> bool:
 
 
 def _item_workers_of(doc: dict[str, Any], item: dict[str, Any]) -> list[Any]:
-    """품목 하나의 시공자 목록 — 나눈 주문이면 그 품목 칸(없으면 빈 목록), 아니면 주문 목록(모든 품목에 같은 시공자).
+    """품목 하나의 시공자 목록. 제품마다 나눠 정한 주문이면 그 품목 칸(없으면 빈 목록), 아니면 주문의 목록이다.
 
-    읽기 규칙 정본은 ``foms.services.shipment.item_workers`` 다. 이 모듈은 저장 길마다 일찍 읽히는 가벼운 모듈이라 무거운
-    출고 패키지를 부르지 않고 같은 두 갈래(1 · 2 / 3)를 여기서 읽는다(어제 품목 표시는 감사 대상이 아니라 옮겨 읽지 않는다).
+    읽는 규칙은 ``foms.services.shipment.item_workers`` 와 같다. 저장할 때마다 일찍 불리는 가벼운 모듈이라 무거운
+    출고 쪽을 부르지 않고 여기서 읽는다. 어제 시공한 품목 표시는 기록할 것이 아니라 읽지 않는다.
     """
     shipment = doc.get("shipment") if isinstance(doc.get("shipment"), dict) else {}
     if _is_split_doc(doc):
@@ -264,7 +254,7 @@ def _diff_item_workers(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
                           item=_item_name(item), uid=item_uid_of(item))
 
 
-#: 상차지 원장 경로 꼬리(``items.<n>.load`` — 제품별 상차지). 값은 품목 밖 서버 소유 칸(``shipment.item_load``)에 있다.
+#: 제품마다 정한 상차지가 바뀐 자리의 끝 이름(``items.<n>.load``). 값은 ``shipment.item_load`` 에 있다.
 ITEM_LOAD_FIELD = "load"
 
 
@@ -317,14 +307,14 @@ def diff_structured(
     *,
     max_changes: int = MAX_CHANGES,
 ) -> DiffResult:
-    """저장 전후 ``structured_data`` 에서 감사 대상 변경만 뽑는다.
+    """저장 앞뒤의 ``structured_data`` 를 견줘 기록할 변경만 뽑는다.
 
-    화이트리스트 경로만 읽으므로 비용은 ``O(경로 수 + 품목 수 × 필드 수)`` 이고, 문서 크기와
-    무관하다. 반환 목록은 항상 결정적 순서다(스칼라 = :data:`SCALAR_PATHS` 순서, 그 뒤 품목).
+    정해 둔 칸만 읽으므로 문서가 커도 느려지지 않는다. 늘 같은 차례로 돌려준다(:data:`SCALAR_PATHS` 차례, 그다음
+    품목).
 
-    :param old_sd: 저장 전 ``structured_data``(dict 아니면 빈 문서로 본다).
-    :param new_sd: 저장 후 ``structured_data``.
-    :param max_changes: 목록 상한. 초과분은 개수로만 남는다(무성 절단 금지).
+    :param old_sd: 저장하기 전 문서(dict 가 아니면 빈 문서로 본다).
+    :param new_sd: 저장한 뒤 문서.
+    :param max_changes: 변경 수의 상한. 넘친 것은 개수로 남긴다.
     :return: :class:`DiffResult`.
     """
     old_doc = old_sd if isinstance(old_sd, dict) else {}
@@ -338,7 +328,7 @@ def diff_structured(
         if before == after:
             continue
         if is_unset(before, numeric=numeric) and is_unset(after, numeric=numeric):
-            continue  # 미지정 ↔ 기본값(0·False·빈 목록)은 변경이 아니다.
+            continue  # 정하지 않은 값과 기본값(0 · False · 빈 목록)은 같게 본다.
         collected.append(change_line(path, before, after))
 
     collected.extend(_diff_site_extra(old_doc, new_doc))

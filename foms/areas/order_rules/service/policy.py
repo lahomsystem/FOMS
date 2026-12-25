@@ -12,21 +12,17 @@ from foms.services.auth.partner_scope import PARTNER_ALLOWED_POLICIES, is_partne
 # --------------------------------------------------------------------------- #
 # 팀/역할 상수
 # --------------------------------------------------------------------------- #
-#: MEASURE→SALES 정규화 (§2.1 line 148 (a)/(b)): legacy pseudo-team ``MEASURE`` 는
-#: capability 판정에서 SALES 로 정규화한다. team=MEASURE 를 무권한으로 방치하지 않는다.
+#: 옛 팀 이름 ``MEASURE`` 는 영업팀(SALES)으로 본다. 권한 없는 팀으로 버려두지 않는다.
 _TEAM_NORMALIZE = {"MEASURE": "SALES"}
 
-#: 회계팀(``ACCOUNTING``) capability 확장: 회계팀은 **CS 팀과
-#: 같은 업무 권한**을 갖는다(주문 수정·생산/시공/출고 등 CS 가 하는 일 전부). 정규화
-#: (:func:`normalize_team`)로 CS 로 바꾸지 **않는** 이유는, team 값 자체가 ACCOUNTING 으로
-#: 남아야 정산 화면 게이트(:mod:`foms.services.settlement_channel_access`)가 회계팀을
-#: 구분할 수 있기 때문이다. 그래서 "값 치환"이 아니라 "capability 추가"로 표현한다.
+#: 회계팀(``ACCOUNTING``)은 **CS 팀이 하는 일을 모두 할 수 있다**. 그렇다고 팀 값을 CS 로 바꾸지는 않는다
+#: (:func:`normalize_team`). 정산 화면(:mod:`foms.services.settlement_channel_access`)은 회계팀만 봐야 해서
+#: 팀 값이 ACCOUNTING 으로 남아 있어야 한다.
 _TEAM_CAPABILITY_ALIASES: dict[str, tuple[str, ...]] = {"ACCOUNTING": ("CS",)}
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
-#: §2.1 line 155: role hard deny 의 exact ancillary 예외 6종(채팅 3종은 CHAT-DEL-01 로 지움). VIEWER 도 자기
-#: notification/subscription/urgent-call 에만 이 allowlist 를 쓸 수 있고, 각 route 가
-#: owner/membership/order scope 를 재검사한다(AUTH-01 은 게이트만; owner 재검사는 route).
+#: 보기만 하는 계정(VIEWER)에게도 여는 주소 여섯. 자기 알림 · 알림 받기 · 긴급 호출에만 쓴다. 자기 것인지는
+#: 주소 함수가 다시 본다.
 ANCILLARY_ALLOWLIST = frozenset({
     "MARK_OWN_NOTIFICATION_READ",
     "ARCHIVE_OWN_NOTIFICATION",
@@ -42,27 +38,22 @@ ANCILLARY_ALLOWLIST = frozenset({
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class Policy:
-    """한 command-group 의 권한 정책(§2.1 데이터).
+    """쓰기 묶음 하나의 권한 정책.
 
     Attributes:
-        policy_id: 정책 식별자(route manifest·UI 은닉이 공유).
-        teams: STAFF 가 team capability 로 통과하는 팀 tuple. ``"*"`` 면 모든 STAFF 팀,
-            빈 tuple 이면 **team 만으로는 STAFF 통과 불가**(master 등 role-only 정책).
-            비교 전 :data:`_TEAM_NORMALIZE` 로 MEASURE→SALES 정규화하고,
-            :data:`_TEAM_CAPABILITY_ALIASES` 로 회계팀→CS capability 를 더한다.
-        assignment: ``"DRAWING"|"CONSTRUCTION"|"SALES"`` 면 해당 domain 의 active
-            assignment 를 요구한다(조건부: active row 가 있으면 assignee 만, 없으면
-            team capability 로 폴백 — §2.1 line 249 backfill 미완 시 lock-out 방지).
-        viewer: True 면 VIEWER 허용(ancillary/pure-calc/self). 기본 False = VIEWER hard deny.
-        manager_ok: MANAGER 통과 여부. False 면 ADMIN 전용(account/ops 관리).
-        anonymous: True 면 미인증도 통과(login/register — pre-auth).
-        gate: 엔진 순서로 표현할 수 없는 판정을 대신하는 함수 이름
-            (``"module:function"``). 지정하면 **VIEWER 막기 직후** 그 함수 하나가 허용 여부를
-            정한다(``viewer=False`` 정책의 VIEWER 는 함수를 부르기 전에 거절 — F-01).
-            role override(ADMIN/MANAGER 가 team 검사보다 먼저 통과)를 우회해야
-            하는 정산 화면류가 이 경로를 쓴다. 지정 시 ``teams``/``manager_ok`` 는
-            manifest·문서용 기술로만 남는다.
-        description: 근거 메모.
+        policy_id: 정책 이름. 주소 목록과 화면의 단추 감추기가 함께 쓴다.
+        teams: 이 팀의 STAFF 면 된다. ``"*"`` 는 모든 팀이고, 빈 tuple 이면 **팀만으로는 안 된다**.
+            견주기 전에 MEASURE 는 SALES 로 보고(:data:`_TEAM_NORMALIZE`), 회계팀에는 CS 권한을 더한다
+            (:data:`_TEAM_CAPABILITY_ALIASES`).
+        assignment: ``"DRAWING"|"CONSTRUCTION"|"SALES"`` 면 그 일의 담당자만 된다. 담당이 한 명도 정해지지
+            않은 주문은 팀만 본다. 아직 담당을 채우지 못한 주문을 아무도 못 고치는 일을 막는다.
+        viewer: True 면 VIEWER 도 된다. 기본은 안 된다.
+        manager_ok: MANAGER 도 되는지. False 면 ADMIN 만 된다(계정 · 운영 관리).
+        anonymous: True 면 로그인하지 않아도 된다(로그인 · 가입).
+        gate: 위 값으로 나타낼 수 없는 판정을 맡는 함수 이름(``"module:function"``). 적어 두면 **VIEWER 를 막은
+            바로 뒤** 그 함수 혼자 정한다. ADMIN · MANAGER 는 팀을 보기 전에 통과하므로, 매니저를 막아야 하는
+            정산 화면 같은 곳이 쓴다. 이때 ``teams`` 와 ``manager_ok`` 는 읽는 사람을 위한 설명일 뿐이다.
+        description: 이렇게 정한 까닭.
     """
 
     policy_id: str
@@ -79,9 +70,9 @@ def _p(policy_id: str, **kw: Any) -> Policy:
     return Policy(policy_id=policy_id, **kw)
 
 
-#: §2.1 정책 SSOT. policy_id → :class:`Policy`. route manifest 가 이 키를 참조한다.
+#: 정책 이름 → :class:`Policy`. 주소 목록이 이 이름을 적는다.
 POLICY_REGISTRY: dict[str, Policy] = {
-    # --- 계정/세션/관리 (§2.1 account) --------------------------------------
+    # --- 계정 · 세션 · 관리 --------------------------------------
     "ACCOUNT_ANON": _p("ACCOUNT_ANON", anonymous=True, viewer=True, teams="*",
                        description="login/register — pre-auth anonymous account bootstrap."),
     "ACCOUNT_SELF": _p("ACCOUNT_SELF", viewer=True, teams="*",
@@ -90,121 +81,116 @@ POLICY_REGISTRY: dict[str, Policy] = {
                         description="ADMIN 사용자 CRUD/impersonation — ADMIN 전용."),
     "ADMIN_OPS": _p("ADMIN_OPS", teams=(), manager_ok=False,
                     description="ops approval review / admin menu — ADMIN 전용."),
-    # PARTNER-02: 협력사 화면 쓰기(주문 등록·파일). 협력사 계정은 evaluate_policy 1-a 에서
-    # PARTNER_ALLOWED_POLICIES 로 통과하고, 라우트의 partner_required 가 협력사만 남긴다.
-    # 우리 직원은 ADMIN 만 엔진을 지나지만 라우트에서 403(협력사 전용)이다.
+    # 협력사 화면의 쓰기(주문 등록 · 파일). 협력사 계정은 evaluate_policy 가 PARTNER_ALLOWED_POLICIES 를 보고
+    # 통과시킨다. 우리 직원은 ADMIN 만 여기를 지나지만, 주소 함수의 partner_required 가 협력사가 아니라고 막는다.
     "PARTNER_PORTAL": _p("PARTNER_PORTAL", teams=(), manager_ok=False,
                          description="외부 협력사 화면 쓰기 — 협력사 계정 전용(partner_required)."),
 
-    # --- 금융 (§2.1 line 153, P0-3) -----------------------------------------
+    # --- 금융 -----------------------------------------
     "FINANCE_MUTATION": _p("FINANCE_MUTATION", teams=("CS", "SALES", "ACCOUNTING"),
                            description="settlement/cash/payment-confirm — ADMIN/MANAGER 또는 STAFF+CS/SALES/ACCOUNTING. VIEWER deny(P0-3)."),
-    # read-only 지만 전사 매출·미수 총액을 노출한다. 그래서 열람
-    # 집합이 **회계팀 + ADMIN** 뿐이다(FINANCE_MUTATION 과 같은 집합이 아니다
-    # — 주문 상세의 입금확인·현금영수증 같은 일상 금융 command 는 CS/SALES 가 그대로 쓴다).
-    # MANAGER 는 엔진에서 team 검사보다 먼저 통과하므로 이 판정은 gate 함수가 한다.
+    # 보기만 하지만 회사 전체 매출 · 미수가 나오므로 **회계팀과 ADMIN** 만 본다. 주문 상세의 입금 확인 · 현금영수증
+    # 같은 일상 금융 일(FINANCE_MUTATION)은 CS · 영업도 그대로 한다. MANAGER 는 팀을 보기 전에 통과하므로
+    # gate 함수가 정한다.
     "SETTLEMENT_DASHBOARD_READ": _p("SETTLEMENT_DASHBOARD_READ", teams=("ACCOUNTING",),
                                     gate="foms.services.settlement_channel_access:is_accounting_or_admin",
                                     description="정산 대시보드 열람(read-only) — ADMIN, 또는 team=ACCOUNTING 인 MANAGER/STAFF. CS/SALES·VIEWER deny(2026-09-03)."),
-    # 채널(네이버) 정산 탭도 같은 집합이다. 정본 판정 함수는 settlement_channel_access 이고
-    # 핸들러가 한 번 더 부른다(엔진 등재는 manifest·가드 pre-filter 겸용).
+    # 네이버 정산 탭도 같은 사람만 본다. settlement_channel_access 가 정하고, 주소 함수가 한 번 더 부른다.
     "SETTLEMENT_CHANNEL_READ": _p("SETTLEMENT_CHANNEL_READ", teams=("ACCOUNTING",),
                                   gate="foms.services.settlement_channel_access:is_accounting_or_admin",
                                   description="채널(네이버) 정산 탭·API 열람 — 정본 판정은 settlement_channel_access.can_view_channel_settlement (ADMIN, 또는 team=ACCOUNTING 인 MANAGER/STAFF)."),
     "SETTLEMENT_CHANNEL_SYNC": _p("SETTLEMENT_CHANNEL_SYNC", teams=("ACCOUNTING",),
                                   gate="foms.services.settlement_channel_access:is_accounting_or_admin",
                                   description="채널 정산 '지금 동기화' enqueue — READ 와 같은 판정, 핸들러가 게이트로 재검사."),
-    # 프리랜서 영업 수수료 쓰기(설계서 FCOMM-01 §9): 시공비 · 요율 지정 칸 저장 · 차감 취소 · (2단계) 마감 · 지급 완료.
-    # 정산 화면과 같은 집합(회계팀 + ADMIN). MANAGER 가 팀 검사보다 먼저 통과하므로 게이트 함수가 판정한다.
+    # 프리랜서 영업 수수료 쓰기: 시공비 · 요율 저장 · 차감 취소 · 마감 · 지급 완료. 정산 화면을 보는 사람(회계팀 ·
+    # ADMIN)만 된다. MANAGER 가 팀을 보기 전에 통과하므로 gate 함수가 정한다.
     "SALES_COMMISSION_WRITE": _p("SALES_COMMISSION_WRITE", teams=("ACCOUNTING",),
                                  gate="foms.services.settlement_channel_access:is_accounting_or_admin",
                                  description="영업 수수료 시공비 · 요율 지정 · 차감 취소 · 마감 — ADMIN, 또는 team=ACCOUNTING 인 MANAGER/STAFF. CS/SALES · 프리랜서 · VIEWER deny(FCOMM-01)."),
 
     # 설치 시공비 쓰기: 설정 저장 · 줄 입력 · 확인 끝 · 마감 · 돈 드림.
-    # 탭을 보는 사람과 같은 집합(회계팀 + ADMIN). MANAGER 가 팀 검사보다 먼저 통과하므로 게이트 함수가 판정한다.
-    # 마감 풀기 · 돈 드림 되돌리기는 관리자만 — 핸들러가 한 번 더 본다.
+    # 탭을 보는 사람(회계팀 · ADMIN)만 된다. MANAGER 가 팀을 보기 전에 통과하므로 gate 함수가 정한다.
+    # 마감 풀기 · 돈 드림 되돌리기는 관리자만 되고, 주소 함수가 한 번 더 본다.
     "INSTALLER_PAY_WRITE": _p("INSTALLER_PAY_WRITE", teams=("ACCOUNTING",),
                               gate="foms.services.settlement_channel_access:is_accounting_or_admin",
                               description="설치 시공비 설정 · 줄 입력 · 확인 끝 · 마감 · 돈 드림 — ADMIN, 또는 team=ACCOUNTING 인 MANAGER/STAFF. CS/SALES · 시공팀 · 협력사 · VIEWER deny(설치 시공비 §5.3.3)."),
 
-    # --- 주문 form/estimate/일반 (CS/SALES team-wide) -----------------------
+    # --- 주문서 · 견적 · 일반(CS · 영업팀 모두) -----------------------
     "ERP_EDIT": _p("ERP_EDIT", teams=("CS", "SALES"),
                    description="주문 form(구조화 폼·편집 폼·담당자·상태 — §2.1 '일반 structured form' 은 CS/SALES 만, 2026-10-20)·finance-외 CS·SALES command(call-log/cs-complete/confirm/AS/estimate/measurement/address/gateway). MEASURE→SALES, ACCOUNTING→CS capability(2026-09-03)."),
 
-    # AI 상담 초안 [보내기] · [수정하기](플랜 C10-3): ADMIN, 또는 CS 권한 팀(회계팀 alias 포함)의 STAFF · MANAGER. MANAGER 가
-    # 팀 검사보다 먼저 통과하는 엔진 순서를 피해 게이트 함수 하나가 판정한다(핸들러가 같은 함수로 한 번 더 본다).
+    # AI 상담 초안 [보내기] · [수정하기]: ADMIN, 또는 CS 권한이 있는 팀(회계팀 포함)의 STAFF · MANAGER. 다른 팀
+    # MANAGER 가 먼저 통과하지 않게 gate 함수가 정하고, 주소 함수가 같은 함수로 한 번 더 본다.
     "CS_AGENT_SEND": _p("CS_AGENT_SEND", teams=("CS",),
                         gate="foms.services.cs_agent.send_auth:can_use_send_screen",
                         description="AI 상담 초안 보내기 · 버리기 · 고칠 말 · 결과 맞추기 — ADMIN, 또는 CS 권한 팀의 STAFF · MANAGER. VIEWER · 다른 팀 deny."),
 
-    # 네이버 "지금 수집": ADMIN, 또는 CS 팀 STAFF · MANAGER(회계팀 별칭 없음 — 정확히 CS).
-    # 소급 수집 · 만료일 · 전체 다시 읽기는 ADMIN_OPS 그대로. 핸들러가 같은 함수로 한 번 더 본다.
+    # 네이버 "지금 수집": ADMIN, 또는 CS 팀 STAFF · MANAGER(회계팀은 안 된다). 지난 주문 수집 · 만료일 ·
+    # 전체 다시 읽기는 ADMIN_OPS 그대로다. 주소 함수가 같은 함수로 한 번 더 본다.
     "NAVER_INGEST_RUN": _p("NAVER_INGEST_RUN", teams=("CS",),
                            gate="foms.services.integrations.naver_commerce.run_now_access:can_run_ingest_now",
                            description="네이버 '지금 수집' enqueue — ADMIN, 또는 team=CS 인 STAFF · MANAGER. 회계 · 영업 · VIEWER · 협력사 deny(2026-11-11)."),
 
-    # 협력사 거래명세서 만들기 · 발행 · 수정본 · 취소: ADMIN, 또는 CS 권한 팀의 STAFF ·
-    # MANAGER. MANAGER 가 팀 검사보다 먼저 통과하는 엔진 순서를 피해 게이트 함수 하나가 판정한다(라우트가 같은 함수로 다시 본다).
+    # 협력사 거래명세서 만들기 · 발행 · 수정본 · 취소: ADMIN, 또는 CS 권한이 있는 팀의 STAFF · MANAGER. 다른 팀
+    # MANAGER 가 먼저 통과하지 않게 gate 함수가 정하고, 주소 함수가 같은 함수로 다시 본다.
     "PARTNER_STATEMENT": _p("PARTNER_STATEMENT", teams=("CS",),
                             gate="foms.services.partners.statements:can_manage_statements",
                             description="협력사 거래명세서 초안 · 발행 · 수정본 · 취소 — ADMIN, 또는 CS 권한 팀의 STAFF · MANAGER. VIEWER · 다른 팀 · 협력사 deny."),
 
-    # --- 일반 STAFF 업무(전 팀 열람+쓰기, 현행 role_required STAFF) ----------
+    # --- 일반 직원 업무(모든 팀이 보고 쓴다) ----------
     "STAFF_MUTATION": _p("STAFF_MUTATION", teams="*",
                          description="structured/field/status/regional/quest/task/draft/blueprint/attachment/queue 등 전 STAFF 팀 업무. VIEWER deny."),
 
-    # --- 생산 (§2.1 line 164, P0-9) -----------------------------------------
-    # 생산 쓰기 = 관리자 + 생산팀(CS · 영업은 어느 기기에서나 보기만). MANAGER 가
-    # 팀 검사보다 먼저 통과하는 엔진 순서를 피해 게이트 함수 하나가 판정한다 — 라우트 데코레이터 · 화면 단추도 같은 함수다.
+    # --- 생산 -----------------------------------------
+    # 생산 쓰기는 관리자와 생산팀만 한다(CS · 영업은 보기만). 다른 팀 MANAGER 가 먼저 통과하지 않게 gate 함수가
+    # 정하고, 주소와 화면 단추도 같은 함수를 쓴다.
     "PRODUCTION_EDIT": _p("PRODUCTION_EDIT", teams=("PRODUCTION",),
                           gate="foms.services.production.write_access:can_write_production",
                           description="production start/complete/rework/cancel/uncomplete/steps/defect/hold — ADMIN, 또는 생산팀 STAFF · MANAGER(2026-11-21). CS/회계/영업 · 도면 · 시공 · 출고 · VIEWER · 협력사 deny. rework · uncomplete · start · cancel · hold 는 핸들러가 반장 · ADMIN 으로 더 좁힌다(2026-11-28 · 11-29 답 54, part_access.can_revert_completed), complete 는 + 검수 파트 계정(can_complete_order). 전이는 STATE-PROD-01. 변경 확인(ack)은 PRODUCTION_ACK."),
-    # 생산 변경 확인 [확인했어요](change-ack) — 사람마다 남기는 확인 기록이라 생산 화면을 보는 사람 모두(PC 보기
-    # 전용에서도 허용). 주문은 바꾸지 않는다(OrderEvent · receipt 만).
-    # 팀 목록은 보기 팀(home_access.PRODUCTION_HOME_TEAMS)과 같은 뜻이고, 판정은 게이트 함수 하나다(라우트 · 화면 단추도 같은 함수).
+    # 생산 변경 [확인했어요]: 사람마다 남기는 확인 기록이라 생산 화면을 보는 사람은 모두 된다. 주문은 바꾸지 않는다.
+    # 팀은 생산 화면을 보는 팀(home_access.PRODUCTION_HOME_TEAMS)과 같고, gate 함수가 정한다.
     "PRODUCTION_ACK": _p("PRODUCTION_ACK", teams=("CS", "SALES", "PRODUCTION", "DRAWING", "CONSTRUCTION", "SHIPMENT"),
                          gate="foms.services.production.write_access:can_ack_production_change",
                          description="production change-ack(개인 확인 기록, Order 불변) — ADMIN, 또는 생산 화면 보는 팀(CS · 회계 · 영업 · 생산 · 도면 · 시공 · 출고)의 STAFF · MANAGER(2026-11-21 결정 5). VIEWER · 팀 없음 · 협력사 deny."),
     # 생산 파트 표시(도면 카드 맡기 · 기본 · 완료 · 되돌리기 · 맡기 취소 · 담당 바꾸기):
-    # 가드는 팀 PRODUCTION(+ ADMIN/MANAGER override)까지만 거르고, 파트 판정(자기 파트들만 · 관리자 · 반장(대신 —
-    # 관리자가 체크한 생산팀 계정) 아무 파트)은 핸들러가 foms.services.production.part_access 로 한다. 켜진 프리랜서 허용 목록에는 넣지 않는다.
+    # 여기서는 생산팀(과 ADMIN · MANAGER)인지만 본다. 자기 파트인지, 모든 파트를 할 수 있는 관리자 · 반장인지는
+    # 주소 함수가 foms.services.production.part_access 로 본다. 프리랜서가 할 수 있는 일에는 넣지 않는다.
     "PRODUCTION_PART_MARK": _p("PRODUCTION_PART_MARK", teams=("PRODUCTION",),
                                description="생산 파트 표시 한 장(맡기 · 기본 · 완료 · 되돌리기 · 맡기 취소 · 담당 바꾸기) · 재단 일괄 기본 — 파트 계정(생산팀 + 계정 파트 1 ~ 4개)은 자기 파트들만, ADMIN · 반장(관리자가 체크한 생산팀 STAFF/MANAGER — 대신, 2026-11-23 §4-12 · 승인 때 고친 것 5)은 아무 파트나 · 남의 장 대신 처리(D55). 첫 카드는 제작 시작을 같이 한다. CS/SALES · 다른 팀 MANAGER · VIEWER · 협력사 · 프리랜서 deny."),
 
-    # --- 시공 (§2.1 line 165) -----------------------------------------------
+    # --- 시공 -----------------------------------------------
     "CONSTRUCTION_EDIT": _p("CONSTRUCTION_EDIT", teams=("CS", "SALES", "CONSTRUCTION"),
                             description="AS register 등 시공 team-wide(assignment 미요구)."),
     "CONSTRUCTION_ASSIGNED": _p("CONSTRUCTION_ASSIGNED", teams=("CS", "SALES", "CONSTRUCTION"),
                                 assignment="CONSTRUCTION",
                                 description="construction start/evidence/complete/fail — 배정된 CONSTRUCTION user ID(§2.1 line 168). backfill 전이면 team 폴백."),
-    # 잘못 찍은 제품 '시공 끝' 되돌리기: 관리자 · 매니저 · CS 만
-    # (회계팀은 CS capability 별칭으로 함께). 사유 필수 · 생산 · 시공 단계 판정은 핸들러가 잠금 아래에서 한다.
+    # 잘못 찍은 제품 '시공 끝' 되돌리기: 관리자 · 매니저 · CS(회계팀 포함)만. 사유가 있는지, 생산이나 시공 단계인지는
+    # 주소 함수가 주문을 잠근 뒤에 본다.
     "ITEM_CONSTRUCTION_DONE_UNDO": _p("ITEM_CONSTRUCTION_DONE_UNDO", teams=("CS",),
                                       description="제품 '시공 끝' 되돌리기(items/<uid>/construction-done/undo) — ADMIN/MANAGER 또는 STAFF+CS(ACCOUNTING→CS). 영업 · 시공 · VIEWER deny."),
-    # 출고 패킹 체크 — 생산 · 시공 · 관리자만(출고 · CS · 영업 · 다른 팀 매니저는 못 쓴다):
-    # ADMIN · 시공팀 STAFF · MANAGER · 생산팀 파트 계정 · 반장(직원 · 매니저 같음, 자기 공장 줄만). 팀만 보는 엔진 순서로는 "생산팀 중 일부"를
-    # 못 그려 게이트 함수 하나가 판정한다 — 패킹 API 읽기 문(GET) · 줄마다 공장 문 · 화면도 같은 모듈(packing_access)이다.
+    # 출고 패킹 체크: ADMIN · 시공팀 STAFF · MANAGER · 생산팀 파트 계정 · 반장만 쓴다(자기 공장 줄만). "생산팀 가운데
+    # 일부"는 팀만으로 나타낼 수 없어 gate 함수가 정하고, 패킹 화면과 읽기 주소도 같은 모듈(packing_access)을 쓴다.
     "PACKING_WRITE": _p("PACKING_WRITE", teams=("CONSTRUCTION", "PRODUCTION"),
                         gate="foms.services.shipment.packing_access:can_write_packing",
                         description="packing write(줄 체크 · 누락 신고 · 줄 더하기 · 상차 완료 · 출발 보고) — ADMIN, CONSTRUCTION STAFF · MANAGER, 생산팀 파트 계정 · 반장(STAFF · MANAGER 같음, 자기 공장 줄만 — 줄 공장 판정은 핸들러). 출고 · CS · 영업(프리랜서 포함) · 다른 팀 MANAGER · 파트도 반장도 아닌 생산팀(MANAGER 포함) · VIEWER · 협력사 deny(2026-11-25)."),
 
-    # --- 도면 (§2.1 line 166-168) -------------------------------------------
+    # --- 도면 -------------------------------------------
     "DRAWING_ASSIGNED": _p("DRAWING_ASSIGNED", teams=("DRAWING",), assignment="DRAWING",
                            description="drawing wizard/transfer/revision/ack — DRAWING + explicit assignee ID(§2.1). backfill 전이면 team 폴백."),
     "DRAWING_TEAM": _p("DRAWING_TEAM", teams=("DRAWING",),
                        description="drawing preset(global) — DRAWING team + Admin(WIZ-PRESET-01)."),
-    # 확정 뒤 제품 취소: 생산 단계에서 도면팀이 고객 변경을 받아
-    # 제품 하나와 그 도면을 바로 뺄 수 있게 CS·SALES 에 DRAWING 을 더한다(팀 전체, 배정 확인 없음).
+    # 확정 뒤 제품 취소: 생산 단계에서 고객 변경을 받은 도면팀이 제품 하나와 그 도면을 바로 뺄 수 있게 CS · 영업에
+    # 도면팀을 더한다(담당이 아니어도 된다).
     "ITEM_CANCEL": _p("ITEM_CANCEL", teams=("CS", "SALES", "DRAWING"),
                       description="확정 뒤 제품 취소(items/<uid>/cancel) — CS/SALES/DRAWING team-wide(2026-11-11)."),
     # 컨펌 전 도면 한 장 빼기: 도면팀 · 영업 · 관리자(ADMIN · MANAGER).
     "DRAWING_REMOVE_ONE": _p("DRAWING_REMOVE_ONE", teams=("DRAWING", "SALES"),
                              description="컨펌 전 도면 한 장 빼기(drawing/files/remove) — DRAWING/SALES team-wide + ADMIN/MANAGER(2026-12-08)."),
-    # 고객컨펌 완료: 도면팀은 담당이 아니어도 모든 주문에서 할 수 있다. 세부 판정은 핸들러.
+    # 고객컨펌 완료: 도면팀은 담당이 아니어도 모든 주문에서 할 수 있다. 나머지는 주소 함수가 본다.
     "DRAWING_RECEIPT": _p("DRAWING_RECEIPT", teams=("CS", "SALES", "DRAWING"),
                           description="고객컨펌 완료(confirm-drawing-receipt) — CS/SALES/DRAWING team-wide + ADMIN/MANAGER(2026-12-21)."),
 
-    # --- 출고/물류 (§2.1 line 165, STAFF/SHIPMENT) --------------------------
+    # --- 출고 · 물류 --------------------------
     "SHIPMENT_EDIT": _p("SHIPMENT_EDIT", teams=("CS", "SALES", "SHIPMENT"),
                         description="shipment per-order update/AS-recommendation — CS/SALES/SHIPMENT team-wide."),
     # 출고 배정 저장 · AS 추천 4종: 관리자 · CS · 출고팀 STAFF · MANAGER, 영업팀은 보기만.
@@ -218,7 +204,7 @@ POLICY_REGISTRY: dict[str, Policy] = {
     "SHIPMENT_REFERENCE": _p("SHIPMENT_REFERENCE", teams=("SHIPMENT",),
                              description="shipment reference lists 설정(UPDATE_SHIPMENT_REFERENCE_LISTS) — STAFF+SHIPMENT 또는 ADMIN/MANAGER(SHIPMENT-REFERENCE-01). CS/SALES·VIEWER deny."),
 
-    # --- 관리(MANAGER+/ADMIN) -----------------------------------------------
+    # --- 관리(MANAGER 이상 · ADMIN) -----------------------------------------------
     "MANAGER_MUTATION": _p("MANAGER_MUTATION", teams=(),
                            description="bulk delete/restore — ADMIN/MANAGER."),
     "ADMIN_MUTATION": _p("ADMIN_MUTATION", teams=(), manager_ok=False,
@@ -226,22 +212,22 @@ POLICY_REGISTRY: dict[str, Policy] = {
     "ORDER_SOFT_DELETE": _p("ORDER_SOFT_DELETE", teams=("CS", "SALES"),
                             description="모바일 단건 soft delete(휴지통)·5초 되돌리기 — ADMIN/MANAGER 또는 STAFF+CS/SALES(MEASURE→SALES). VIEWER deny. PC bulk/trash 는 MANAGER_MUTATION 그대로."),
 
-    # --- WDC (§2.1 line 154) ------------------------------------------------
+    # --- WDC ------------------------------------------------
     "WDC_CALCULATE": _p("WDC_CALCULATE", teams="*", viewer=True,
                         description="WDC calculate — 로그인 사용자 pure calc, DB 무변경. VIEWER 허용."),
 
-    # --- 회사 지식 물어보기(HAUD master brain 설계서 10절 · D88 · D99) -------------
+    # --- 회사 지식 물어보기 -------------
     "BRAIN_ASK": _p("BRAIN_ASK", teams="*", viewer=True,
                     description="회사 지식 물어보기 질문 · 내 질문 피드백 — 로그인 내부 직원(VIEWER 포함). 여는 단계(admin → "
                                 "leads → all) · 스위치는 라우트가 다시 보고 단계 밖은 404. 지식 정본은 쓰지 않는다."),
     "WDC_ESTIMATE": _p("WDC_ESTIMATE", teams=("CS", "SALES"),
                        description="WDC estimate save/match/unmatch — ADMIN/MANAGER 또는 STAFF+CS/SALES."),
 
-    # --- 자기-scope 푸시 telemetry (self, VIEWER 허용, 업무 mutation 아님) ---
+    # --- 자기 알림을 받았는지 적기(VIEWER 도 되고, 업무 자료는 바꾸지 않는다) ---
     "OWN_PUSH_SELF": _p("OWN_PUSH_SELF", teams="*", viewer=True,
                         description="자기 push test/event 기록 — self telemetry(§2.1 '자기 subscription/notification' 취지). Order business 아님."),
 
-    # --- ancillary allowlist 6종 (§2.1 line 155, VIEWER 허용, owner 재검사는 route) ---
+    # --- VIEWER 에게도 여는 여섯(자기 것인지는 주소 함수가 다시 본다) ---
     "MARK_OWN_NOTIFICATION_READ": _p("MARK_OWN_NOTIFICATION_READ", teams="*", viewer=True,
                                      description="자기 notification read — ancillary."),
     "ARCHIVE_OWN_NOTIFICATION": _p("ARCHIVE_OWN_NOTIFICATION", teams="*", viewer=True,
@@ -280,32 +266,30 @@ def normalize_team(team: Optional[str]) -> str:
 
 
 def team_capabilities(team: Optional[str]) -> tuple[str, ...]:
-    """team 이 갖는 capability 팀 코드 전부(자기 자신 + alias).
+    """그 팀이 가진 권한을 팀 이름 목록으로 돌려준다(자기 팀 먼저).
 
-    회계팀(``ACCOUNTING``)은 CS 업무 권한을 함께 갖는다 —
-    :data:`_TEAM_CAPABILITY_ALIASES` 참고. 팀 값 자체는 바뀌지 않으므로 정산 화면처럼
-    "회계팀만" 이어야 하는 게이트는 여전히 ACCOUNTING 을 구분할 수 있다.
+    회계팀(``ACCOUNTING``)은 CS 권한도 갖는다(:data:`_TEAM_CAPABILITY_ALIASES`). 팀 값은 바꾸지 않으므로
+    "회계팀만" 봐야 하는 정산 화면은 여전히 회계팀을 알아본다.
 
     Args:
-        team: 원본 team 문자열(``None`` 허용).
+        team: 사용자의 팀 값(``None`` 도 된다).
 
     Returns:
-        정규화된 team 코드로 시작하는 capability tuple.
+        맞춘 팀 이름으로 시작하는 tuple.
     """
     t = normalize_team(team)
     return (t,) + _TEAM_CAPABILITY_ALIASES.get(t, ())
 
 
 def team_has_capability(team: Optional[str], allowed: Any) -> bool:
-    """team 이 ``allowed`` 팀 집합 중 하나의 권한을 갖는지(alias 포함) 판정한다.
+    """그 팀이 ``allowed`` 가운데 하나의 권한을 갖는지 본다.
 
-    팀 기반 권한 검사는 **전부 이 함수 하나**를 거쳐야 한다. 각 모듈이
-    ``team in ("CS", ...)`` 를 직접 쓰면 회계팀 같은 alias 팀이 그 표면에서만 조용히
-    403 을 맞는다.
+    팀을 보는 권한 검사는 **모두 이 함수**를 거친다. 따로 ``team in ("CS", ...)`` 라고 쓰면 CS 권한을 함께 가진
+    회계팀이 그 화면에서만 403 을 받는다.
 
     Args:
-        team: 사용자 team 문자열.
-        allowed: 허용 팀 코드 collection. ``"*"`` 면 팀 무관 통과.
+        team: 사용자의 팀 값.
+        allowed: 허용할 팀 이름들. ``"*"`` 면 팀을 보지 않는다.
 
     Returns:
         권한이 있으면 True.
@@ -319,14 +303,12 @@ def team_has_capability(team: Optional[str], allowed: Any) -> bool:
 
 
 def _resolve_gate(spec: str) -> Any:
-    """``"module:function"`` gate 명세를 함수로 해석한다(지연 import, 캐시).
+    """``"module:function"`` 글을 함수로 바꾼다. 부를 때 불러오고, 한 번 찾은 것은 기억한다.
 
-    정책 SSOT 가 게이트 모듈을 최상단에서 import 하면 순환이 된다
-    (게이트 모듈이 :func:`normalize_team` 을 쓴다) — 그래서 문자열로 선언하고 부를 때
-    해석한다.
+    gate 모듈이 :func:`normalize_team` 을 쓰므로, 파일 맨 위에서 불러오면 서로 물고 물린다.
 
     Args:
-        spec: ``"패키지.모듈:함수"`` 형식 문자열.
+        spec: ``"패키지.모듈:함수"`` 꼴의 글.
 
     Returns:
         판정 함수(``callable(user) -> bool``).
@@ -335,16 +317,15 @@ def _resolve_gate(spec: str) -> Any:
     return getattr(import_module(module_name), attr)
 
 
-#: 프리랜서 판정 함수. 설정 모듈이 이 모듈의 :func:`normalize_team` 을 가져가므로 게이트와 같은 문자열
-#: 경로로 부를 때 해석한다(최상단 import 는 순환이 된다).
+#: 프리랜서인지 보는 함수. 그 모듈이 여기의 :func:`normalize_team` 을 쓰므로 gate 처럼 글로 적고 부를 때 불러온다.
 _FREELANCER_CHECK = "foms.services.sales_commission.settings:is_freelancer"
 
-#: 프리랜서 주문 단위 판정(FCOMM-01 겹 2 — 연결 표 · 내가 만든 초안). 같은 까닭으로 문자열 경로로 해석한다.
+#: 프리랜서가 볼 수 있는 주문인지 보는 함수(연결된 주문 · 내가 만든 초안). 같은 까닭으로 글로 적는다.
 _FREELANCER_ORDER_CHECK = "foms.services.auth.freelancer_orders:freelancer_can_read_order"
 
 
 def _is_active_freelancer(user: Any, role: str) -> bool:
-    """켜진 프리랜서인지 — 프리랜서는 직원 · 매니저 등급 영업팀 계정만 될 수 있어(설정 저장이 강제, D27) 그 밖은 조회하지 않는다."""
+    """켜진 프리랜서인지. 프리랜서는 영업팀의 STAFF · MANAGER 계정만 될 수 있어 그 밖은 찾아보지 않는다."""
     if role not in ("STAFF", "MANAGER") or normalize_team(getattr(user, "team", None)) != "SALES":
         return False
 
@@ -357,17 +338,16 @@ def evaluate_policy(
     *,
     active_assignee_ids: Optional[list[int]] = None,
 ) -> Decision:
-    """§2.1 평가 순서로 정책을 판정한다(business state predicate 제외).
+    """사용자가 이 정책을 통과하는지 정해진 차례로 본다. 주문이 지금 그 일을 할 상태인지는 보지 않는다.
 
     Args:
-        policy: 대상 :class:`Policy`.
-        user: 현재 사용자(``None``·``is_active=False`` 면 미인증). ``role``/``team``/``id`` 를 읽는다.
-        active_assignee_ids: policy.assignment domain 의 현재 active 배정 user_id.
-            ``None`` 이면 assignment 미조회(caller 가 order 없음/불필요로 판단). 빈 list 는
-            "조회했으나 배정 0" — team capability 로 폴백한다(backfill 미완 lock-out 방지).
+        policy: 볼 :class:`Policy`.
+        user: 지금 사용자. ``None`` 이거나 ``is_active=False`` 면 로그인하지 않은 것으로 본다.
+        active_assignee_ids: 정책이 보는 일의 지금 담당자 번호들. ``None`` 은 찾아보지 않았다는 뜻이고,
+            빈 목록은 찾아봤지만 담당이 없다는 뜻이다. 담당이 없으면 팀만 본다.
 
     Returns:
-        :class:`Decision`. 거부는 401(AUTH_REQUIRED)/403(FORBIDDEN).
+        :class:`Decision`. 막으면 401(AUTH_REQUIRED) 또는 403(FORBIDDEN).
     """
     # 비활성(퇴사 처리) 계정은 미인증과 같다. 엔진을 직접 부르는 경로도 같은 답을 받는다.
     if user is None or getattr(user, "is_active", None) is False:
@@ -425,33 +405,29 @@ def int_or_none(value: Any) -> Optional[int]:
 
 
 def user_can_read_order(user: Any, order: Any = None) -> bool:
-    """일반 Order detail(``@login_required``)과 동일한 canonical read scope.
+    """이 사용자가 이 주문을 읽어도 되는지. 주문 상세 화면과 같은 기준이다.
 
-    §2.1 line 144: 인증된 active FOMS 사용자는 team·assignment 와 무관하게 모든 Order 를
-    조회할 수 있다(VIEWER 포함, GET/HEAD 조회 허용). 예외 둘: 외부 협력사 계정(role PARTNER)은
-    ``order.partner_org_id`` 가 자기 협력사와 같을 때만 읽는다(PARTNER-01). 켜진 프리랜서 영업 계정은
-    ``order_freelancer_links`` 에 (주문, 나) 줄이 있거나 내가 만든 아직 초안인 주문만 읽는다(FCOMM-01 §6.1 ·
-    :mod:`foms.services.auth.freelancer_orders`). 이 함수는 그 read 판정의 단일
-    chokepoint 이며, manager-mapped Channel quick action 등 cookie-auth 밖 surface 도
-    PII 조회 **전에** 재사용한다(CHANNEL-AUTH-01).
+    로그인한 활성 직원은 팀이나 담당과 상관없이 모든 주문을 읽는다(VIEWER 도). 예외는 둘이다. 협력사 계정은
+    ``order.partner_org_id`` 가 자기 협력사일 때만, 켜진 프리랜서 영업 계정은 자기와 연결된 주문이나 자기가 만든
+    초안만 읽는다(:mod:`foms.services.auth.freelancer_orders`). 읽어도 되는지는 모두 여기서 정한다. 로그인 쿠키가
+    없는 채널톡 쪽도 손님 정보를 읽기 **전에** 이 함수를 부른다.
 
     Args:
-        user: 조회 주체. ``None``(미인증) 또는 비활성 계정은 거부한다.
-        order: 대상 Order. 우리 직원은 order-무관 전역 read 라 보지 않는다. 협력사 계정은
-            이 주문의 ``partner_org_id`` 로, 켜진 프리랜서는 이 주문의 id 로 판정한다(``None`` 이면 거부).
+        user: 읽으려는 사용자. ``None`` 이거나 활성이 아니면 안 된다.
+        order: 읽을 주문. 우리 직원이면 보지 않고, 협력사 · 프리랜서인데 ``None`` 이면 안 된다.
 
     Returns:
-        조회 허용이면 True. 미인증/비활성/role 부재는 False.
+        읽어도 되면 True.
     """
     if user is None:
         return False
     if getattr(user, "is_active", None) is False:
         return False
     role = (getattr(user, "role", None) or "").strip().upper()
-    # PARTNER-01: 외부 협력사 계정은 자기 협력사 주문만 읽는다(우리 직원은 전역 read 그대로).
+    # 협력사 계정은 자기 협력사 주문만 읽는다.
     if is_partner_user(user):
         return partner_can_read_order(user, order)
-    # FCOMM-01 겹 2: 켜진 프리랜서는 자기 주문만(연결 표 하나). 직원 · 영업팀이 아니면 설정을 읽지 않는다.
+    # 켜진 프리랜서는 자기 주문만 읽는다. 직원 · 영업팀이 아니면 설정을 읽지 않는다.
     if _is_active_freelancer(user, role):
         return bool(_resolve_gate(_FREELANCER_ORDER_CHECK)(user, order))
     return bool(role)

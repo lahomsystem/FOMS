@@ -6,12 +6,10 @@ import json
 import re
 from typing import Any, NamedTuple
 
-#: 감사 대상 스칼라 경로(주문 문서의 키 분포를 조사해 고른 것).
-#: 여기 없는 경로는 기록하지 않는다 — 파생/캐시 값(``totals`` 재계산 결과 제외 대상 아님에
-#: 주의: totals 는 금액이라 포함한다)과 별도 원장이 있는 값(``shipment.as_log`` = AS 타임라인,
-#: ``payment.*_confirmed*`` = ``PAYMENT_CONFIRMED`` action, 도면 = ``drawing_revisions``)은 뺀다.
-#: **요약 축**(:data:`SITE_EXTRA_PATH` · 품목 ``spec_rows``)도 여기 없다 — 값이 길어 그대로
-#: 실으면 절단되므로 별도 요약 함수가 비교키와 표시값을 따로 만든다.
+#: 바뀐 것을 기록할 칸. 여기 없는 칸은 기록하지 않는다. 따로 기록하는 값(``shipment.as_log`` 는 AS 진행 기록,
+#: ``payment.*_confirmed*`` 는 ``PAYMENT_CONFIRMED``, 도면은 ``drawing_revisions``)은 뺐고, ``totals`` 는
+#: 금액이라 넣었다. 값이 긴 현장 특이사항(:data:`SITE_EXTRA_PATH`)과 품목 ``spec_rows`` 는 그대로 실으면
+#: 잘리므로, 요약하는 함수가 견줄 값과 보일 값을 따로 만든다.
 SCALAR_PATHS: tuple[str, ...] = (
     # --- 일정 ---
     "schedule.measurement.date",
@@ -20,23 +18,20 @@ SCALAR_PATHS: tuple[str, ...] = (
     "schedule.construction.time",
     "schedule.as_visit.date",
     "schedule.as_visit.time",
-    # AUDIT-GAP-01: 고객과 약속한 AS 방문 가능 시간대(평일/주말 · 오전/오후). 폼 저장이
-    # as_visit 을 통째로 지우던 선행 결함을 보존 목록으로 고친 뒤 등재했다 — 그 전에
-    # 등재했다면 저장 1회마다 허위 '지움' 행이 쌓였다.
+    # 고객과 약속한 AS 방문 가능 시간대(평일 · 주말, 오전 · 오후).
     "schedule.as_visit.availability",
     # --- 당사자 ---
     "parties.customer.name",
     "parties.customer.phone",
-    # 보조 연락처. 수집이 채우고 폼은 렌더하지 않는다 — 원장에 없으면 사라져도 흔적이 없다
-    # (값이 사라졌는데 누가 언제 지웠는지 남지 않은 일이 있었다).
+    # 보조 연락처. 주문을 가져올 때 채우고 폼에는 없다. 기록하지 않으면 사라져도 누가 언제 지웠는지 모른다.
     "parties.customer.phone2",
-    # 발주사. 주문한 사람은 아래 buyer 다 — ORDERER-AXIS-01.
+    # 발주사. 주문한 사람은 아래 buyer 다.
     "parties.orderer.name",
     "parties.orderer.phone",
     "parties.buyer.name",
     "parties.buyer.phone",
     "parties.manager.name",
-    # MULTI-MGR-01: 담당자 여러 명(대표 포함 전체 명단). 대표 아닌 사람만 바뀌어도 남는다.
+    # 담당자 여러 명(대표까지 모두). 대표 아닌 사람만 바뀌어도 남는다.
     "parties.manager.names",
     # --- 현장 ---
     "site.address_full",
@@ -45,8 +40,8 @@ SCALAR_PATHS: tuple[str, ...] = (
     "workflow.stage",
     "flags.urgent",
     "flags.urgent_reason",
-    # 다른 회사 시스템으로 맺는 계약(flags.factory2 — 실제 2공장과 다른 것). 견적서 공급자·입금 계좌를 가르는 값이라 누가 언제 돌렸는지가
-    # 남아야 한다.
+    # 다른 회사 시스템으로 맺는 계약(flags.factory2, 실제 2공장과는 다르다). 견적서의 공급자와 입금 계좌를 가르는
+    # 값이라 누가 언제 바꿨는지 남긴다.
     "flags.factory2",
     # 해피콜 상태(부재·콜백) — 비고 옆 드롭다운.
     "flags.happy_call",
@@ -66,8 +61,7 @@ SCALAR_PATHS: tuple[str, ...] = (
     "payment.discount",
     "payment.free_input",
     "payment.cash_receipt",
-    # 잔금 조건을 적는 자유 칸. 금액이 아니라 약속(``설치 후 현금``)이 적히는 자리라
-    # 분쟁에서 자주 인용되므로 누가 언제 고쳤는지가 남아야 한다 (AUDIT-GAP-01).
+    # 잔금 조건을 적는 자유 칸. ``설치 후 현금`` 같은 약속이 적혀 다툼이 나면 자주 찾아보므로 남긴다.
     "payment.balance_note",
     # --- 출고/시공 ---
     "shipment.sales_delivery",
@@ -76,16 +70,14 @@ SCALAR_PATHS: tuple[str, ...] = (
     "shipment.trip",
     "shipment.as_billing",
     "shipment.as_pending",
-    # AS 접수 본문(HTML). ``shipment.as_log`` 타임라인은 append-only 라 **덮어쓰기**를 잡지
-    # 못한다 — 본문이 통째로 바뀐 사실은 이 경로에만 남는다 (AUDIT-GAP-01).
-    # 판정은 sanitize 된 HTML 원문으로 하고, 원장에 실을 **표시값**만 태그를 벗긴다
-    # (:data:`_MARKUP_TEXT_PATHS` · :func:`_display_for_ledger`).
+    # AS 접수 본문(HTML). ``shipment.as_log`` 는 줄을 더하기만 해서 본문을 **통째로 바꾼** 것은 여기에만 남는다.
+    # 바뀌었는지는 HTML 그대로 보고, 기록에 **보일 값**만 태그를 벗긴다(:data:`_MARKUP_TEXT_PATHS`).
     "shipment.as_content",
-    # --- 비고(문자열 SSOT — dict 아님) ---
+    # --- 비고(dict 가 아니라 글) ---
     "notes",
 )
 
-#: 품목 1건에서 감사할 필드. ``spec_rows`` 는 중첩 배열이라 셀 단위가 아니라 행 수 요약으로 본다.
+#: 품목 1건에서 기록할 칸. ``spec_rows`` 는 목록 속 목록이라 칸마다가 아니라 줄 수로 요약한다.
 ITEM_FIELDS: tuple[str, ...] = (
     "product_name",
     "price",
@@ -104,22 +96,18 @@ ITEM_FIELDS: tuple[str, ...] = (
     "no_drawing",  # 도면 없음 표시 — True 일 때만 실린다
 )
 
-#: 숫자로 정규화해 비교할 경로 꼬리(``"1,300"`` 과 ``1300`` 을 같은 값으로 본다).
-#: 전 경로에 숫자 정규화를 걸면 ``"0900"`` 같은 앞자리 0 값이 훼손되므로 금액에만 적용한다.
+#: 숫자로 맞춰 견줄 칸(``"1,300"`` 과 ``1300`` 을 같게 본다). 모든 칸에 하면 ``"0900"`` 의 앞자리 0 이
+#: 없어지므로 금액에만 한다.
 NUMERIC_PATH_SUFFIXES: tuple[str, ...] = (".price", ".amount", ".deposit", ".discount")
 
-#: 한 저장에 담을 변경 상한. 초과분은 버리지 않고 개수(:attr:`DiffResult.truncated`)로 남긴다.
+#: 저장 한 번에 남길 변경 수의 상한. 넘친 것은 버리지 않고 개수(:attr:`DiffResult.truncated`)로 남긴다.
 MAX_CHANGES = 40
 
-#: 변경 사유를 물어야 하는 **제품 세부 내역** 경로(ORDER-REASON-00). 값은 경로 템플릿이라
-#: ``path_template_of`` 로 정규화한 뒤 대조한다(품목 번호와 무관하게 판정된다).
+#: 바꾼 까닭을 물어야 하는 **제품 세부 내역** 칸. 품목 번호와 상관없이 ``path_template_of`` 로 맞춰 견준다.
 #:
-#: 축을 셋(시공일·금액·제품 세부)으로 좁힌 것은 사용자 결정이다. 전 경로에
-#: 사유를 물으면 직원이 귀찮아서 아무 값이나 고르고, 그 순간 기록의 가치가 0 이 된다.
-#: 여기서 빠지는 것: 실측일·AS 방문일·단계(``workflow.stage``)·연락처·주소·비고.
-#:
-#: ``internal`` 은 내부 메모라 제품 사양이 아니고, ``price`` 는 금액 축
-#: (:data:`AMOUNT_PATH_TEMPLATES`)이 임계와 함께 따로 본다.
+#: 까닭은 시공일 · 금액 · 제품 세부 · 단계만 묻는다. 모든 칸에 물으면 귀찮아서 아무 값이나 고르게 되고 기록이
+#: 쓸모없어진다. 실측일 · AS 방문일 · 연락처 · 주소 · 비고는 묻지 않는다. ``internal`` 은 내부 메모라 뺐고,
+#: ``price`` 는 :data:`AMOUNT_PATH_TEMPLATES` 가 금액 크기와 함께 따로 본다.
 ITEM_DETAIL_TEMPLATES: frozenset[str] = frozenset({
     "items.*.product_name",
     "items.*.spec",
@@ -134,30 +122,26 @@ ITEM_DETAIL_TEMPLATES: frozenset[str] = frozenset({
     "items.*.misc",
 })
 
-#: 단계 이동(취소·보류 포함) — 사용자 결정으로 축에 되살렸다. "왜 취소했나"는
-#: 분쟁에서 가장 자주 묻는 질문이고, 운영 실측상 단계 변경은 2일간 0건이라 빈도 비용도 없다.
+#: 단계 바꾸기(취소 · 보류 포함). "왜 취소했나"는 다툼이 나면 가장 자주 묻는 것이라 까닭을 묻는다.
 #:
-#: **주의**: FOMS 의 "주문 취소"는 구조화 저장이 아니라 **휴지통 이동**(``ORDER_SOFT_DELETED``,
-#: ``/delete/<id>``)이다. 여기서 잡는 것은 구조화 저장으로 일어나는 단계 이동뿐이고, 휴지통
-#: 이동 사유는 별도 경로가 필요하다.
+#: **주의**: 이 프로그램의 "주문 취소"는 주문서 저장이 아니라 **휴지통으로 보내기**(``ORDER_SOFT_DELETED``)다.
+#: 여기서 잡는 것은 주문서 저장으로 바뀐 단계뿐이다.
 STAGE_TEMPLATES: frozenset[str] = frozenset({"workflow.stage"})
 
-#: 시공 일정 경로. 다른 일정과 달리 **확정(CONFIRM) 이후**에만 사유를 묻는다 —
-#: 접수·실측·도면 단계의 시공일은 아직 "잡는 중"인 값이라 바뀌는 게 정상이다.
-#: 운영 실측: 시공일 변경이 전체 사유 요구의 27% 로 단일 최대 기여였다.
+#: 시공 일정 칸. 다른 일정과 달리 **고객컨펌(CONFIRM) 뒤**에만 까닭을 묻는다. 접수 · 실측 · 도면 단계의 시공일은
+#: 아직 잡는 중이라 바뀌는 것이 보통이다.
 CONSTRUCTION_SCHEDULE_TEMPLATES: frozenset[str] = frozenset({
     "schedule.construction.date",
     "schedule.construction.time",
     "items.*.construction_date",
 })
 
-#: 시공일 변경에 사유를 묻기 시작하는 단계(고객 컨펌 이후 = 고객과 약속된 날짜).
+#: 시공일 변경에 까닭을 묻기 시작하는 단계(고객컨펌 뒤라 고객과 약속한 날짜다).
 CONFIRMED_STAGES: frozenset[str] = frozenset({
     "CONFIRM", "PRODUCTION", "CONSTRUCTION", "CS", "COMPLETED",
 })
 
-#: 금액 **입력** 경로. 사유 판정은 여기만 금액 임계(잔돈 변경 제외)를 함께 본다 —
-#: 목록 자체는 :data:`ITEM_DETAIL_TEMPLATES` 와 분리해 둔다(금액만 임계를 함께 본다).
+#: 금액을 **적는** 칸. 여기만 금액 크기도 함께 봐서 잔돈이 바뀐 것은 까닭을 묻지 않는다.
 AMOUNT_PATH_TEMPLATES: frozenset[str] = frozenset({
     "payment.deposit",
     "payment.discount",
@@ -165,49 +149,39 @@ AMOUNT_PATH_TEMPLATES: frozenset[str] = frozenset({
     "items.*.price",
 })
 
-#: 품목 구성 변경(``items.*`` 의 추가·삭제)도 사유 대상이다. 품목 하나가 통째로 들고 나면
-#: 개별 필드 변경이 아니라 ``add``/``remove`` 1건으로만 남아 ``items.*.price`` 에 걸리지 않는다.
+#: 품목을 더하거나 뺀 것도 까닭을 묻는다. 품목 하나가 통째로 들고 나면 ``add`` · ``remove`` 한 건으로만 남아
+#: ``items.*.price`` 에 걸리지 않는다.
 SENSITIVE_ITEM_TEMPLATE = "items.*"
 
-#: 위 템플릿에서 사유를 요구하는 연산.
+#: 위 칸에서 까닭을 묻는 바꿈 종류.
 SENSITIVE_ITEM_OPS: frozenset[str] = frozenset({"add", "remove"})
 
-#: 현장 특이사항 경로. :data:`SCALAR_PATHS` 에 **일부러 넣지 않았다** — 값 그대로 실으면
-#: 원장이 거짓말을 한다(아래 :func:`_site_extra_summary` 참조). ``spec_rows`` 와 같은 요약 축이다.
+#: 현장 특이사항 칸. 값을 그대로 실으면 잘려서 바뀐 것이 안 보이므로 :data:`SCALAR_PATHS` 에 **일부러 넣지
+#: 않았다**(:func:`_site_extra_summary` 참조). ``spec_rows`` 처럼 요약한다.
 SITE_EXTRA_PATH = "shipment.site_extra"
 
-#: 현장 특이사항 요약 표시값의 단위(``3건``).
-#:
-#: 원장 초안은 값 자체를 ``특이사항 3건`` 으로 적자고 했지만, 라벨(``현장 특이사항``)은 읽기
-#: 시점에 :func:`~foms.services.audit_message_display.describe_change` 가 앞에 붙인다 —
-#: 그대로 두면 화면에 ``현장 특이사항 특이사항 2건 → 특이사항 3건`` 이 뜬다. 그래서 같은
-#: 사정을 먼저 겪은 ``spec_rows``(표시값 ``3행``, 라벨 ``규격표``)의 규칙을 따른다.
+#: 현장 특이사항을 요약해 보일 때의 단위(``3건``). 앞의 이름(``현장 특이사항``)은 읽을 때 붙으므로 여기에
+#: 이름까지 적으면 화면에 두 번 나온다.
 SITE_EXTRA_UNIT = "건"
 
-#: 표시값이 같아 보이는 변경 행의 ``after`` 에 붙이는 표식 — **공용 상수**.
+#: 보일 값이 앞뒤로 똑같은 변경의 ``after`` 에 붙이는 표시.
 #:
-#: 원장은 값을 :data:`_VALUE_LIMIT` 에서 자르고 요약 축은 아예 건수만 싣는다. 그래서 실제로
-#: 바뀐 행이 화면에 ``3건 → 3건`` · ``A… → A…`` 로 나오고, 읽는 사람은 오타나 버그로 여긴다
-#: (무엇이 바뀌었는지는 어디에도 없다). 그 행에 이 표식을 붙여 "표시값은 같지만 저장된 값은
-#: 달라졌다"를 말한다.
-#:
-#: 처음엔 현장 특이사항 전용 이름(``_SITE_EXTRA_CONTENT_MARK``)이었는데 같은 사정이 네 곳에서
-#: 났다 — 건수 요약(site_extra·``spec_rows``) · 지방 메모 절단(``regional.py``) · 옵션/AS 본문
-#: 절단. 리터럴을 파일마다 두면 한쪽만 고쳐져 감사 화면에 표식이 두 종류로 뜬다.
+#: 긴 값은 :data:`_VALUE_LIMIT` 에서 잘리고 요약한 칸은 건수만 실리므로, 정말 바뀌었는데도 화면에 ``3건 → 3건``
+#: 이나 ``A… → A…`` 로 나와 오류처럼 보인다. 이 표시로 "내용은 바뀌었다"를 알린다. 표시가 두 종류가 되지
+#: 않게 여러 파일이 이 하나를 쓴다.
 CONTENT_MODIFIED_MARK = "(내용 수정)"
 _EMPTY_TOKENS = frozenset({"", "none", "null", "-"})
 _VALUE_LIMIT = 120
 
-#: HTML 태그·연속 공백 제거용. :mod:`foms.services.audit_message_display` 가 **이 함수를
-#: 그대로 쓴다**(:func:`strip_markup`) — 태그 정규식이 두 벌이 되면 쓰기(원장 표시값)와
-#: 읽기(화면 요약)가 서로 다른 텍스트를 보게 된다.
+#: HTML 태그와 이어진 빈칸을 지운다(:func:`strip_markup`). 읽는 쪽(:mod:`foms.services.audit_message_display`)도
+#: 같은 함수를 써야 기록에 담은 글과 화면의 글이 같다.
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
 
-#: 원장 값이 **HTML** 인 경로. 표시값에서 태그를 먼저 벗긴다(:func:`_display_for_ledger`).
+#: 값이 **HTML** 인 칸. 보일 값에서 태그를 먼저 벗긴다(:func:`_display_for_ledger`).
 _MARKUP_TEXT_PATHS: frozenset[str] = frozenset({"shipment.as_content"})
 
-#: 원장 값이 **JSON 문자열** 인 경로(평면 컬럼). 빈 칸을 걷어낸 안정 직렬화로 다시 적는다.
+#: 값이 **JSON 글**인 칸. 빈 칸을 빼고 늘 같은 차례로 다시 적는다.
 _JSON_TEXT_PATHS: frozenset[str] = frozenset({"options"})
 
 
@@ -238,16 +212,14 @@ def is_numeric_path(path: str) -> bool:
 
 
 def _prune_empty(value: Any) -> Any:
-    """빈 잎을 걷어낸 값을 낸다(남는 게 없으면 ``None``).
+    """내용이 없는 열쇠를 뺀 값을 돌려준다. 남는 것이 없으면 ``None``.
 
-    ``{"address_note": "", "construction_note": ""}`` 처럼 **키만 있고 내용이 없는** 객체는
-    "비고를 입력했다"가 아니라 폼이 빈 칸을 그대로 저장한 흔적이다. 걷어내지 않으면
-    저장 버튼만 눌러도 원장에 ``비고 (없음) → {"address_note": "", …}`` 가 쌓인다
-    (운영 실측).
+    ``{"address_note": "", "construction_note": ""}`` 처럼 **열쇠만 있고 내용이 없는** 값은 폼이 빈칸을 저장한
+    것이다. 빼지 않으면 저장 단추만 눌러도 비고가 바뀐 것으로 기록된다.
 
-    :param value: 원시 값(중첩 dict/list 허용).
-    :return: 내용이 남으면 걷어낸 값, 전부 비었으면 ``None``. ``False``·``0`` 은 값으로 본다
-        (빈값 여부는 :func:`is_unset` 이 경로 성격과 함께 판정한다).
+    :param value: 원래 값(dict · list 가 겹쳐 있어도 된다).
+    :return: 내용이 남으면 그 값, 모두 비었으면 ``None``. ``False`` 와 ``0`` 은 값으로 본다
+        (정하지 않은 값인지는 :func:`is_unset` 이 본다).
     """
     if isinstance(value, dict):
         pruned_map = {key: pruned for key, item in value.items()
@@ -267,16 +239,15 @@ def _prune_empty(value: Any) -> Any:
 
 
 def is_unset(normalized: Any, *, numeric: bool) -> bool:
-    """정규 값이 "지정하지 않음"과 같은 뜻인지 판정한다.
+    """맞춘 값이 "정하지 않음"과 같은 뜻인지 본다.
 
-    폼이 처음 저장될 때 미지정 키가 기본값으로 채워진다(체크 안 한 체크박스 → ``False``,
-    빈 금액 칸 → ``0``, 빈 목록 → ``[]``). 이것을 변경으로 적으면 원장이 소음으로 덮여
-    **진짜 변경이 묻힌다** — 양쪽이 모두 이 상태일 때만 기록에서 뺀다(값→0 은 실제 변경이라 남긴다).
+    폼을 처음 저장하면 정하지 않은 칸이 기본값으로 채워진다(체크 안 한 칸은 ``False``, 빈 금액은 ``0``, 빈 목록은
+    ``[]``). 이것까지 기록하면 **진짜 바뀐 것이 묻히므로**, 앞뒤가 모두 이 상태일 때만 기록에서 뺀다. 값이 0 이 된
+    것은 진짜 변경이라 남긴다.
 
     :param normalized: :func:`normalize_value` 를 거친 값.
-    :param numeric: 금액류 경로면 ``True`` — 이때만 ``0`` 을 미지정과 같게 본다
-        (``"0900"`` 같은 시각·코드 값을 훼손하지 않기 위해 경로를 가린다).
-    :return: 미지정과 같은 뜻이면 ``True``.
+    :param numeric: 금액 칸이면 ``True``. 이때만 ``0`` 을 정하지 않은 것으로 본다.
+    :return: 정하지 않은 것과 같으면 ``True``.
     """
     if normalized is None or normalized is False:
         return True
@@ -295,8 +266,8 @@ def normalize_value(value: Any, *, numeric: bool) -> Any:
     if isinstance(value, bool):
         return value
     if isinstance(value, (list, dict)):
-        # 목록/객체(도면 배정자 등)는 안정 직렬화로 비교한다 — 키 순서 차이를 변경으로 읽지 않는다.
-        # 내용 없는 키는 걷어낸 뒤 비교·저장한다(빈 칸 저장이 변경으로 남지 않는다).
+        # 목록과 dict(도면 담당자 등)는 늘 같은 차례의 글로 바꿔 견준다. 열쇠 차례만 다른 것은 바뀐 것이 아니다.
+        # 내용 없는 열쇠는 먼저 뺀다. 빈칸을 저장한 것이 변경으로 남지 않는다.
         pruned = _prune_empty(value)
         if pruned is None:
             return None
@@ -347,51 +318,43 @@ def get_path(source: Any, path: str) -> Any:
 
 
 def normalize_for_ledger(value: Any, path: str) -> Any:
-    """원장에 실릴 정규 값(경로별 축소 + 절단)을 만든다.
+    """바뀐 기록에 실을 값을 만든다(칸마다 다듬고 길면 자른다).
 
-    diff 가 저장하는 값과 **같은 규칙**이어야 한다 — 복원 경로가 "지금 값이 원장의
-    after 와 같은가"를 물으려면 같은 정규화를 거친 뒤 비교해야 하기 때문이다. 평면 컬럼
-    경로(``edit.py``·``regional.py``)도 이 함수를 거치므로 축소 규칙이 한 곳에 모인다.
+    기록할 때와 **같은 규칙**이어야 한다. 되돌리기는 "지금 값이 기록의 after 와 같은가"를 보므로 이 함수를 거쳐
+    견준다. 다른 저장 길도 모두 이 함수를 쓴다.
 
-    **판정에 쓰면 안 된다** — 여기서 나온 값은 이미 잘려 있어, 120자 뒤만 바뀐 저장이
-    '무변경'으로 사라진다(그게 곧 무기록이다). 변경 여부는 절단 전 원문으로 판정하고
-    (``diff_structured`` 의 스칼라 루프 · ``edit.py._compare_value``), 이 함수의 결과는
-    원장 칸에 담을 표현으로만 쓴다.
+    **바뀌었는지 볼 때는 쓰지 않는다.** 이미 잘린 값이라 120자 뒤만 바뀐 저장이 바뀌지 않은 것으로 보인다. 그때는
+    자르기 전 값으로 견준다.
 
-    :param value: 원시 값(``structured_data`` 에서 읽은 그대로).
-    :param path: 그 값의 점 경로(금액·HTML·JSON 규칙 판정에 쓴다).
-    :return: 정규화·축소·절단된 값(빈값은 ``None``).
+    :param value: 주문 문서에서 읽은 값 그대로.
+    :param path: 그 값의 자리(점으로 이은 이름). 금액 · HTML · JSON 인지 가른다.
+    :return: 다듬고 자른 값(빈값은 ``None``).
     """
     return _display_for_ledger(path, normalize_value(value, numeric=is_numeric_path(path)))
 
 
 def strip_markup(text: str) -> str:
-    """HTML 태그를 지우고 공백을 접어 한 줄 텍스트로 만든다.
+    """HTML 태그를 지우고 이어진 빈칸을 하나로 줄여 한 줄 글로 만든다.
 
-    쓰기(원장 표시값)와 읽기(:func:`~foms.services.audit_message_display.format_value`)가
-    **같은 함수**를 써야 한다 — 태그 정규식이 두 벌이 되면 원장에 담긴 텍스트와 화면에 뜨는
-    텍스트가 서로 다른 규칙으로 잘린다.
+    기록할 때와 읽을 때(:func:`~foms.services.audit_message_display.format_value`) **같은 함수**를 써야 기록에 담은
+    글과 화면에 나오는 글이 같다.
 
-    :param text: HTML 이 섞여 있을 수 있는 문자열.
-    :return: 태그 없는 한 줄 문자열.
+    :param text: HTML 이 섞여 있을 수 있는 글.
+    :return: 태그 없는 한 줄 글.
     """
     return _WS_RE.sub(" ", _TAG_RE.sub(" ", text)).strip()
 
 
 def _compact_json_text(text: str) -> str | None:
-    """JSON 문자열을 **빈 칸을 걷어낸** 안정 직렬화로 다시 적는다.
+    """JSON 글을 **빈 칸을 빼고** 늘 같은 차례로 다시 적는다.
 
-    평면 ``options`` 컬럼은 값이 JSON 문자열이라 ``normalize_value`` 의 dict 가지를 타지 못하고
-    원문 그대로 실린다. 그런데 ``direct`` 옵션의 **빈 스켈레톤만 162자**라(실측)
-    :data:`_VALUE_LIMIT` 를 이미 넘는다 — ``misc``·``quote``·``option_detail`` 처럼 뒤쪽에
-    직렬화되는 칸은 무엇을 고쳐도 원장에 ``A… → A…`` 로 남았다. 빈 칸을 걷어내면 같은 값이
-    53자로 줄어 **바뀐 칸이 그대로 보인다**.
+    ``options`` 칸은 값이 JSON 글이라 원래 글 그대로 실린다. 그런데 빈 칸만으로도 :data:`_VALUE_LIMIT` 를 넘어,
+    뒤쪽 칸은 무엇을 고쳐도 ``A… → A…`` 로 남는다. 빈 칸을 빼면 짧아져 **바뀐 칸이 보인다**.
 
-    라벨을 굽지 않는다(모듈 docstring 규칙 3) — 여기서 만드는 것은 여전히 JSON 데이터이고,
-    사람 표기는 읽기 시점에 ``audit_message_display._format_structured_text`` 가 붙인다.
+    칸 이름을 우리말로 바꾸지는 않는다. 그 일은 읽을 때 ``audit_message_display._format_structured_text`` 가 한다.
 
-    :param text: 값 문자열.
-    :return: 다시 적은 JSON. 내용이 하나도 없으면 ``None``, JSON 이 아니면 원문 그대로.
+    :param text: 값 글.
+    :return: 다시 적은 JSON. 내용이 없으면 ``None``, JSON 이 아니면 원래 글 그대로.
     """
     if not (text.startswith("{") or text.startswith("[")):
         return text
@@ -406,31 +369,24 @@ def _compact_json_text(text: str) -> str | None:
 
 
 def _display_for_ledger(path: str, value: Any) -> Any:
-    """원장 칸에 담을 **표시값**을 만든다(경로별 군살 제거 → 절단).
+    """기록에 **보일 값**을 만든다. 칸마다 군더더기를 빼고 길면 자른다.
 
-    :data:`_VALUE_LIMIT` 는 컬럼 상한이라 늘릴 수 없다. 그러면 그 예산을 무엇에 쓰느냐가
-    문제인데, 두 경로는 예산을 **내용이 아닌 껍데기**에 쓰고 있었다:
+    기록 칸의 길이(:data:`_VALUE_LIMIT`)는 늘릴 수 없으므로 내용이 아닌 것부터 뺀다.
 
-    * ``shipment.as_content`` = sanitize 된 HTML. 실측에서 여는 태그
-      (``<div class="as-body"><p style="…">``)만 56자를 먹어 실텍스트가 64자밖에 남지 않았고,
-      본문 중간중간의 태그가 남은 예산도 갉아먹는다. 태그를 먼저 벗기면 같은 120자에
-      본문이 훨씬 많이 들어간다.
-    * ``options`` = JSON 문자열. :func:`_compact_json_text` 참조.
+    * ``shipment.as_content``: HTML 이라 태그만으로 자리를 많이 쓴다. 태그를 벗기면 본문이 훨씬 많이 들어간다.
+    * ``options``: JSON 글이다. :func:`_compact_json_text` 를 본다.
 
-    **판정은 건드리지 않는다.** 변경 여부는 호출부가 절단 전 원문으로 이미 판정했고
-    (``diff_structured`` 스칼라 루프 · ``edit.py._compare_value``), 이 함수는 그 결과를
-    사람이 읽을 칸에 옮기기만 한다 — 태그만 바뀐 저장도 변경으로 기록되고, 표시값이 같아지면
-    :func:`~foms.services.audit_message_display.describe_change` 가
-    :data:`CONTENT_MODIFIED_MARK` 로 구분한다.
+    바뀌었는지는 부르는 쪽이 자르기 전 값으로 이미 정했다. 태그만 바뀐 저장도 변경으로 남고, 보일 값이 같아지면
+    :func:`~foms.services.audit_message_display.describe_change` 가 :data:`CONTENT_MODIFIED_MARK` 를 붙인다.
 
-    :param path: 원장 경로.
+    :param path: 바뀐 자리.
     :param value: :func:`normalize_value` 를 거친 값.
-    :return: 절단된 표시값.
+    :return: 잘라 낸 보일 값.
     """
     if isinstance(value, str):
         if path in _MARKUP_TEXT_PATHS:
-            # 태그뿐인 본문(``<br>`` 만 남은 값)을 빈값으로 둔갑시키지 않는다 — 벗겨서 남는 게
-            # 없으면 원문을 그대로 싣고, 값이 없다는 판정은 호출부(_op_of)가 원문으로 한다.
+            # 태그만 있는 본문(``<br>`` 등)을 빈값으로 바꾸지 않는다. 벗겨서 남는 것이 없으면 원래 글을 그대로 싣고,
+            # 값이 없는지는 부르는 쪽(_op_of)이 원래 글로 본다.
             value = strip_markup(value) or value
         elif path in _JSON_TEXT_PATHS:
             value = _compact_json_text(value)
@@ -438,10 +394,10 @@ def _display_for_ledger(path: str, value: Any) -> Any:
 
 
 def _clip(value: Any) -> Any:
-    """저장할 값 표현을 만든다(긴 문자열은 절단 표시와 함께 자른다).
+    """기록에 담을 값을 만든다(긴 글은 자르고 끝에 ``…`` 를 붙인다).
 
     :param value: 정규화된 값.
-    :return: 원 값 또는 ``…`` 를 붙인 절단 문자열.
+    :return: 원래 값, 또는 잘라서 ``…`` 를 붙인 글.
     """
     if isinstance(value, str) and len(value) > _VALUE_LIMIT:
         return f"{value[:_VALUE_LIMIT]}…"
@@ -471,22 +427,22 @@ def change_line(
     op: str | None = None,
     uid: str | None = None,
 ) -> dict[str, Any]:
-    """변경 1건 dict 를 만든다.
+    """변경 하나를 dict 로 만든다.
 
-    :param path: 점 경로.
-    :param before: 이전 정규 값.
-    :param after: 이후 정규 값.
-    :param item: 품목 경로면 저장 시점 품목명(읽는 사람이 인덱스만으로 헤매지 않게).
-    :param op: 변경 종류 강제 지정. 품목 자체의 추가/삭제(``add``/``remove``)는 값 유무로
-        추론한 ``add``/``clear`` 와 뜻이 다르므로 호출부가 명시한다.
-    :param uid: 품목 안정 식별자(ORDER-ITEM-UID). 인덱스는 저장마다 바뀔 수 있어도 이 값은
-        같은 품목을 계속 가리킨다 — 원장이 품목 축으로 이력을 모을 수 있는 유일한 열쇠다.
+    :param path: 바뀐 자리(점으로 이은 이름).
+    :param before: 맞춘 이전 값.
+    :param after: 맞춘 새 값.
+    :param item: 품목이 바뀐 것이면 저장할 때의 품목 이름. 번호만으로는 어느 품목인지 알기 어렵다.
+    :param op: 바꿈 종류를 직접 정할 때. 품목을 통째로 더하고 뺀 것(``add`` · ``remove``)은 값을 채우고 비운
+        것(``add`` · ``clear``)과 뜻이 달라 부르는 쪽이 적는다.
+    :param uid: 품목의 바뀌지 않는 번호. 품목 차례는 저장할 때마다 바뀔 수 있어, 한 품목의 기록을 모으려면
+        이것으로 찾는다.
     :return: ``security_logs.detail['changes']`` 에 들어갈 dict.
     """
     entry: dict[str, Any] = {
         "path": path,
-        # 값은 경로별 표시 규칙을 거친다(HTML 태그 제거·JSON 압축 → 절단). ``op`` 는 **절단 전**
-        # 값으로 판정한다 — 잘린 값으로 판정하면 120자 뒤만 바뀐 저장이 통째로 사라진다.
+        # 보일 값은 칸마다 정한 대로 다듬고 자른다. ``op`` 는 **자르기 전** 값으로 정한다. 자른 값으로 정하면
+        # 120자 뒤만 바뀐 저장이 통째로 빠진다.
         "before": _display_for_ledger(path, before),
         "after": _display_for_ledger(path, after),
         "op": op or _op_of(before, after),
