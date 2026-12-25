@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.order_new.service.create import OrderCreateError, create_order, resolve_order_owner
+from foms.areas.order_new.service.create import create_order, resolve_order_owner
 from foms.core.auth import get_user_by_id, log_access
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
 from foms.services.orders.estimate_defaults import (
@@ -18,7 +18,10 @@ from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_PHONE,
     ERP_DRAFT_PLACEHOLDER_PRODUCT,
 )
-from foms.services.orders.structured_data_readers import first_product_name_from_structured_data
+from foms.services.orders.order_create import OrderCreateError
+from foms.services.orders.structured_data_readers import (
+    first_product_name_from_structured_data,
+)
 
 logger = logging.getLogger("app")  # 운영 기록에 남는 이름을 옛것(current_app.logger)과 같게 둔다
 
@@ -43,7 +46,7 @@ class FormResult:
     show_form: bool = False
 
 
-def _form_owner_user_id(form) -> Optional[int]:
+def form_owner_user_id(form) -> Optional[int]:
     """폼의 ``sales_owner_id``(관리자 · 매니저가 고른 영업 담당자)를 숫자로 읽는다.
 
     Args:
@@ -166,7 +169,7 @@ def _missing_labels(contact: dict[str, str]) -> list[str]:
 def _actor_and_owner(db: Session, form: Form, user_id: Any) -> tuple[Any, int]:
     """저장하는 사람과 영업 담당자 번호를 정한다."""
     actor = get_user_by_id(user_id)
-    owner_user_id = resolve_order_owner(db, actor=actor, requested_owner_user_id=_form_owner_user_id(form))
+    owner_user_id = resolve_order_owner(db, actor=actor, requested_owner_user_id=form_owner_user_id(form))
     return actor, owner_user_id
 
 

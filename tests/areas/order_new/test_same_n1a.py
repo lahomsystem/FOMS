@@ -290,3 +290,11 @@ def test_create_order_address_and_clock(pg_engine: Any, address: Any, monkeypatc
 
 def test_resubmit_lookup_uses_same_event_name() -> None:
     assert new_queries.CREATED_EVENT == old_create.CREATED_EVENT == new_create.CREATED_EVENT
+
+
+def test_one_create_error_class() -> None:
+    """주문 만들기 오류는 본체가 하나라서 옛 코드의 except 로도 잡힌다."""
+    from foms.areas.order_new.service import page_form
+
+    assert page_form.OrderCreateError is old_create.OrderCreateError
+    assert new_create.OwnerPolicyError is old_create.OwnerPolicyError

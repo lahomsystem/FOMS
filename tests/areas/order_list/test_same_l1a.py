@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from typing import Any
 
 import pytest
-from flask import Flask, template_rendered
+from flask import Flask, request, template_rendered
 from sqlalchemy import event
 
 from db import db_session, engine
@@ -199,6 +199,35 @@ def test_values_of_a_row(open_both: Open, add: Callable[..., int]) -> None:
     assert rows[2]["product"] == "'장'" and rows[2]["orderer_name"] == "''" and rows[2]["measurement_date"] == "'2025-01-01'"
     assert rows[5]["happy_call"] == "''" and rows[9]["orderer_name"] == "'다라 가구'" and rows[9]["customer_name"] == "'이영희'"
     assert "orderer_name" not in rows[10]
+
+
+def test_happy_call_stages(open_both: Open, add: Callable[..., int]) -> None:
+    """해피콜 표시는 접수와 해피콜 단계에서만 보인다. 주문서에 단계가 없으면 주문의 상태로 본다."""
+    for stage, status in (("RECEIVED", "MEASURE"), ("happycall", "MEASURE"), ("MEASURE", "RECEIVED"),
+                          (None, "RECEIVED"), (None, "HAPPYCALL"), (None, "MEASURE")):
+        add(full_document(workflow={"stage": stage}), status=status)
+    rows = {int(row["id"]) - FIRST_ORDER: row["happy_call"] for row in open_both("/")["drawn"][0]["orders"]}
+    assert [rows[number] for number in range(6)] == ["'ABSENT'", "'ABSENT'", "''", "'ABSENT'", "'ABSENT'", "''"]
+
+
+def test_name_picked_first(open_both: Open, add: Callable[..., int]) -> None:
+    """제품 이름 칸이 둘 다 차 있을 때와, 옵션의 발주사가 빈칸이나 다음 줄에 있을 때."""
+    add(full_document(items=[{"product_name": "붙박이장", "name": "신발장"}]))
+    for summary in ("발주사 :   다라 가구  \n끝", "발주사 : \n마바 가구\n끝"):
+        add(options=json.dumps({"online_options_summary": summary}))
+    last, middle, first = open_both("/")["drawn"][0]["orders"]
+    assert first["product"] == "'붙박이장'"
+    assert (middle["orderer_name"], last["orderer_name"]) == ("'다라 가구'", "'마바 가구'")
+
+
+def test_listing_leaves_the_order_alone(app: Flask, add: Callable[..., int]) -> None:
+    """목록에 보일 값은 베낀 것에만 적는다. 원래 주문에 적으면 다음 저장 때 함께 저장된다."""
+    add(full_document())
+    with app.test_request_context("/"):
+        db = db_session()
+        [row] = new_listing.list_values(db, new_listing.read_filter(request.args, "", ""))["orders"]
+        assert row.customer_name == "홍길동" and not db.dirty
+        assert db.get(Order, FIRST_ORDER).customer_name == "이영희"
 
 
 def test_zero_deposit_is_shown(open_both: Open, add: Callable[..., int], monkeypatch: pytest.MonkeyPatch) -> None:

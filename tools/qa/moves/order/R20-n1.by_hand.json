@@ -46,5 +46,13 @@
   "_default_orderer": {
     "why": "목록이 비면 회사 기본 발주사를 그때그때 읽음",
     "test": "tests/areas/order_new/test_same_n1b.py::test_blank_default_is_read_every_time"
+  },
+  "OrderCreateError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_one_create_error_class"
+  },
+  "OwnerPolicyError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_one_create_error_class"
   }
 }

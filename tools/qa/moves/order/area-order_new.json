@@ -163,7 +163,7 @@
     "foms/areas/order_new/service/page_form.py": {
       "about": "주문 등록 화면에서 보낸 칸을 살펴 주문으로 저장한다.",
       "from": [
-        "foms/web/orders/listing.py:_form_owner_user_id"
+        "foms/web/orders/listing.py:_form_owner_user_id as form_owner_user_id"
       ]
     }
   },

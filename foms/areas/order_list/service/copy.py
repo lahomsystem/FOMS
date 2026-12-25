@@ -8,10 +8,19 @@ from typing import Any, Optional, Sequence
 
 from sqlalchemy.orm import Session
 
+from foms.areas.order_list.queries.chosen_orders import lock_orders_to_copy
+from foms.areas.order_new.service.create import create_order, resolve_order_owner
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from foms.services.datetime_kst import now_kst, now_utc_naive
-from foms.services.erp_order_flags import is_erp_order_record
-from foms.services.orders.order_create import create_order, resolve_order_owner
+from foms.services.orders.estimate_defaults import (
+    ERP_DRAFT_PLACEHOLDER_CUSTOMER,
+    ERP_DRAFT_PLACEHOLDER_PHONE,
+    ERP_DRAFT_PLACEHOLDER_PRODUCT,
+)
 from models import Order, User
+
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.order_copy import OrderCopyError
 
 #: 고객 · 발주사 · 주문한 사람 · 담당 뱃지에서 옮기는 칸. 협력사 직원 표식(``partner_user_id`` 등)은 없다.
 _PARTY_COPY_KEYS: dict[str, tuple[str, ...]] = {
@@ -24,7 +33,7 @@ _PARTY_COPY_KEYS: dict[str, tuple[str, ...]] = {
 #: 주소(특이사항 포함).
 _SITE_COPY_KEYS = ("address_full", "address_main", "address_detail", "address_note", "zip_code")
 
-#: 제품 본문(규격 · 색 · 옵션 · 수량 · 가격 · 규격 계산 스냅샷). 날짜 · 첨부 · 취소 · uid · 네이버 금액은 없다 —
+#: 제품 본문(규격 · 색 · 옵션 · 수량 · 가격 · 규격으로 셈한 값). 날짜 · 첨부 · 취소 · 제품 번호 · 네이버 금액은 없다 —
 #: 날짜가 넘어가면 새 주문에 일정 줄이 생겨 출고판에 옛 날짜로 뜬다.
 _ITEM_COPY_KEYS = (
     "product_name", "name",
@@ -38,18 +47,11 @@ _ITEM_COPY_KEYS = (
 #: 전화 · 주소 특이사항. 실측 · 시공 메모는 그 주문의 작업 기록이라 없다.
 _NOTES_COPY_KEYS = ("phone_note", "address_note")
 
-#: 라홈시스템 표식. 긴급 · 해피콜 · 견적 수정 표시는 그 주문의 사정이라 없다.
+#: 둘째 공장에서 만드는 주문이라는 표시. 긴급 · 해피콜 · 견적 수정 표시는 그 주문의 사정이라 없다.
 _FLAGS_COPY_KEYS = ("factory2",)
 
 #: 값(할인 · 자유입력)만. 예약금 · 결제 확인 · 현금영수증은 없다.
 _PAYMENT_COPY_KEYS = ("discount", "discounts", "free_input")
-
-
-class OrderCopyError(RuntimeError):
-    """복사 대상 주문이 없음(soft-deleted 포함)·빈 선택. 404 로 매핑(호출자)."""
-
-    status_code = 404
-    error_code = "ORDER_COPY_NOT_FOUND"
 
 
 def _ensure_dict(value: Any) -> dict[str, Any]:
@@ -57,26 +59,24 @@ def _ensure_dict(value: Any) -> dict[str, Any]:
 
 
 def _first_product_name(structured_data: dict[str, Any]) -> str:
+    """이름이 적힌 첫 제품의 이름. 없으면 빈 글자."""
     items = structured_data.get("items")
-    if isinstance(items, list):
-        for item in items:
-            if isinstance(item, dict):
-                name = (item.get("product_name") or item.get("name") or "").strip()
-                if name:
-                    return name
-    return ""
+    if not isinstance(items, list):
+        return ""
+    names = ((item.get("product_name") or item.get("name") or "").strip() for item in items if isinstance(item, dict))
+    return next((name for name in names if name), "")
 
 
 def _flat_customer_name(order: Order, structured_data: dict[str, Any]) -> str:
     customer = _ensure_dict(_ensure_dict(structured_data.get("parties")).get("customer"))
     name = (customer.get("name") or getattr(order, "customer_name", "") or "").strip()
-    return name or "ERP Order"
+    return name or ERP_DRAFT_PLACEHOLDER_CUSTOMER
 
 
 def _flat_phone(order: Order, structured_data: dict[str, Any]) -> str:
     customer = _ensure_dict(_ensure_dict(structured_data.get("parties")).get("customer"))
     phone = (customer.get("phone") or getattr(order, "phone", "") or "").strip()
-    return phone or "000-0000-0000"
+    return phone or ERP_DRAFT_PLACEHOLDER_PHONE
 
 
 def _flat_address(order: Order, structured_data: dict[str, Any]) -> str:
@@ -92,7 +92,7 @@ def _flat_address(order: Order, structured_data: dict[str, Any]) -> str:
 
 def _flat_product(order: Order, structured_data: dict[str, Any]) -> str:
     product = (_first_product_name(structured_data) or getattr(order, "product", "") or "").strip()
-    return product or "ERP Order"
+    return product or ERP_DRAFT_PLACEHOLDER_PRODUCT
 
 
 def _pick(source: Any, keys: Sequence[str]) -> dict[str, Any]:
@@ -103,7 +103,7 @@ def _pick(source: Any, keys: Sequence[str]) -> dict[str, Any]:
 
 
 def _copy_parties(parties: Any) -> dict[str, Any]:
-    """고객 · 발주사 · 주문한 사람 · 담당 뱃지만. 옛 주문의 스칼라 값(이름 글)은 그대로 옮긴다."""
+    """고객 · 발주사 · 주문한 사람 · 담당 뱃지만. 옛 주문에 이름 글만 적힌 칸은 그대로 옮긴다."""
     out: dict[str, Any] = {}
     for role, keys in _PARTY_COPY_KEYS.items():
         value = _ensure_dict(parties).get(role)
@@ -115,18 +115,14 @@ def _copy_parties(parties: Any) -> dict[str, Any]:
 
 
 def _copy_structured_data(original: Order, copied_at: datetime.datetime) -> dict[str, Any]:
-    """ERP structured_data 에서 넣을 것만 골라 새 dict 를 만든다(허용 목록 · meta 는 새로 씀).
+    """원본의 주문 문서에서 옮길 칸만 골라 새 문서를 만든다. 원본은 건드리지 않는다.
 
-    원본은 건드리지 않는다. 허용 목록 밖의 칸(결제 확인 · 정산 · AS · 알림톡 · 채널톡 이력 · 통화 · 제작 ·
-    시공 기록 · 네이버 · 협력사 표식 · 도면 · 일정 · workflow · quests …)은 옮기지 않고, workflow · quest ·
-    totals 는 create_order 가 RECEIVED 로 새로 seed 한다.
+    결제 확인 · 정산 · AS · 보낸 알림 · 통화 · 제작과 시공 기록 · 네이버 · 협력사 · 도면 · 일정은 옮기지 않는다.
+    단계 · 할 일 · 합계는 새 주문을 만들 때 처음 값으로 새로 넣는다.
 
     Args:
-        original: 복사 원본 주문.
-        copied_at: 복사 시각(meta.copied_at 표기용, KST business 시각).
-
-    Returns:
-        복사 대상 필드만 담은 structured_data dict(create_order 로 넘길 값).
+        original: 복사할 주문.
+        copied_at: 복사한 때(한국 시각).
     """
     source = _ensure_dict(getattr(original, "structured_data", None))
     sd: dict[str, Any] = {}
@@ -158,7 +154,7 @@ def _copy_structured_data(original: Order, copied_at: datetime.datetime) -> dict
 
 
 def _common_form_fields(original: Order, local: datetime.datetime) -> dict[str, Any]:
-    """ERP·legacy 공통 form allowlist scalar(일정·재무·상태 등 서버 소유 컬럼 제외)."""
+    """어느 주문이든 똑같이 옮기는 칸. 일정과 돈, 상태는 옮기지 않고 새로 시작한다."""
     return dict(
         received_date=local.strftime("%Y-%m-%d"),
         received_time=local.strftime("%H:%M"),
@@ -182,7 +178,7 @@ def _copy_one(
     local: datetime.datetime,
     event_now: datetime.datetime,
 ) -> Order:
-    """원본 한 건을 create_order 경유 fresh-identity 새 주문으로 복사한다(flush 됨)."""
+    """주문 한 건을 새 주문으로 복사한다. 저장(커밋)은 부르는 쪽이 한다."""
     fields = _common_form_fields(original, local)
     if is_erp_order_record(original):
         sd = _copy_structured_data(original, local)
@@ -232,54 +228,34 @@ def copy_orders_batch(
     requested_owner_user_id: Optional[int] = None,
     now: Optional[datetime.datetime] = None,
 ) -> list[tuple[int, Order]]:
-    """선택 주문을 fresh-identity 새 주문으로 복사한다 — sorted lock all-or-none.
+    """고른 주문을 모두 새 주문으로 복사한다. 하나라도 복사할 수 없으면 아무것도 복사하지 않는다.
 
-    Order ID 오름차순으로 원본을 ``FOR UPDATE`` lock 해(교차 입력 순서라도 deadlock 0)
-    일관 스냅샷을 읽고, 요청 id 중 하나라도 조회되지 않으면(soft-deleted 포함) 전체를
-    abort 한다(partial commit 0). 각 복사는 create_order 를 경유해 mutation_version=1·
-    fresh SALES owner·RECEIVED quest·item UUID·GEOCODE outbox 를 새로 부여받는다. 호출자가
-    ``session.commit()`` 을 소유한다.
+    저장(커밋)은 부르는 쪽이 한다.
 
     Args:
-        session: business transaction 세션(호출자 소유, 커밋 미수행).
-        actor: 복사 주체 User(role/id — owner 정책 판정).
-        order_ids: 복사할 원본 주문 id 목록(중복 제거·정렬됨).
-        requested_owner_user_id: Admin/Manager 가 지정하는 SALES owner(STAFF 는 self).
-        now: 접수일자/시각(KST business) 주입용 테스트 훅(기본 now_kst()).
+        actor: 복사하는 사람. 이 사람의 권한으로 영업 담당자를 정한다.
+        requested_owner_user_id: 관리자 · 매니저가 고른 영업 담당자. 직원은 본인이 담당자가 된다.
+        now: 접수한 날과 때(한국 시각). 비우면 지금이다.
 
     Returns:
-        ``[(original_order_id, 복사된 Order), ...]`` (원본 id 오름차순).
+        ``[(원본 번호, 새 주문), ...]``. 원본 번호가 작은 것부터다.
 
     Raises:
-        OrderCopyError: 빈 선택이거나 조회되지 않는 원본 id 가 하나라도 있음(404).
-        OwnerPolicyError: owner 정책 위반(admin self·타 STAFF·비활성/비SALES·미지정, 403).
+        OrderCopyError: 고른 것이 없거나, 없는 주문 · 휴지통에 있는 주문이 섞였을 때.
+        OwnerPolicyError: 고른 담당자로는 주문을 만들 수 없을 때.
     """
     local = now or now_kst()
     event_now = now_utc_naive()
     ids = sorted({int(oid) for oid in order_ids})
     if not ids:
         raise OrderCopyError("복사할 주문을 선택하세요.")
-
-    owner_user_id = resolve_order_owner(
-        session, actor=actor, requested_owner_user_id=requested_owner_user_id
-    )
-
-    originals = {
-        order.id: order
-        for order in (
-            session.query(Order)
-            .filter(Order.id.in_(ids), Order.not_deleted_filter())
-            .order_by(Order.id.asc())
-            .with_for_update()
-            .all()  # perf-ok: bounded selection batch, id 정렬 lock
-        )
-    }
+    owner_user_id = resolve_order_owner(session, actor=actor, requested_owner_user_id=requested_owner_user_id)
+    originals = lock_orders_to_copy(session, ids)
     missing = [oid for oid in ids if oid not in originals]
     if missing:
         raise OrderCopyError(f"복사할 수 없는 주문입니다: {missing}")
-
     results: list[tuple[int, Order]] = []
-    for oid in ids:  # 정렬 순서(결정적 key)로 처리 — 배치 내 deadlock 0
+    for oid in ids:
         copied = _copy_one(
             session,
             originals[oid],

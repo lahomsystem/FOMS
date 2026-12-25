@@ -68,7 +68,16 @@
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
-    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.common.dashboard_cache": "foms.core.cache",
+    "foms.web.orders.listing:_form_owner_user_id": "foms.areas.order_new.service.page_form:form_owner_user_id",
+    "foms.services.orders.order_create:create_order": "foms.areas.order_new.service.create:create_order",
+    "foms.services.orders.order_create:resolve_order_owner": "foms.areas.order_new.service.create:resolve_order_owner",
+    "foms.services.erp_order_flags:is_erp_order_record": "foms.areas.order_rules.service.order_flags:is_erp_order_record",
+    "foms.services.orders.items_construction_gate:items_gate_blocks_locked": "foms.areas.order_rules.service.items_construction_gate:items_gate_blocks_locked",
+    "foms.services.orders.logistics_overlay:close_logistics_before_main": "foms.areas.order_rules.service.logistics_overlay:close_logistics_before_main",
+    "foms.services.orders.state_axes:open_as_outranks_main_status_write": "foms.areas.order_rules.service.state_axes:open_as_outranks_main_status_write",
+    "foms.services.orders.status_constants:STATUS": "foms.areas.order_rules.service.status_constants:STATUS"
   },
   "lift_imports": true,
   "drop_decorators": [

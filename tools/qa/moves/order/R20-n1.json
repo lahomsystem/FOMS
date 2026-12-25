@@ -103,7 +103,7 @@
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
     "foms.web.auth:login_required": "foms.core.auth:login_required",
-    "foms.web.orders.listing:_form_owner_user_id": "foms.areas.order_new.service.page_form:_form_owner_user_id",
+    "foms.web.orders.listing:_form_owner_user_id": "foms.areas.order_new.service.page_form:form_owner_user_id",
     "foms.web.orders.listing:add_order": "foms.areas.order_new.routes.page:add_order",
     "foms.api.erp_order_draft:_wizard_enabled": "foms.areas.order_new.routes.drafts:_wizard_enabled",
     "foms.api.erp_order_draft:_require_wizard": "foms.areas.order_new.routes.drafts:_require_wizard",

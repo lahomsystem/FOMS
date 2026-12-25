@@ -2,5 +2,41 @@
   "index": {
     "why": "거를 값 읽기 · 찾기 · 한 줄 만들기 · 그리기를 저마다의 함수로 나눴다. 찾는 글과 화면에 넘기는 값은 옛것과 같다",
     "test": "tests/areas/order_list/test_same_l1a.py::test_each_filter"
+  },
+  "bulk_action": {
+    "why": "요청을 읽는 주소와 일을 하는 service/bulk.py 로 나눴다. 지우기 · 복사 · 상태 바꾸기는 저마다의 함수다. 띄우는 글과 저장 차례는 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_status_mixed"
+  },
+  "copy_orders": {
+    "why": "본문과 상태 번호를 받아 주소에서 답으로 만든다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_copy_address"
+  },
+  "copy_orders_response": {
+    "why": "요청과 로그인한 사람을 받아서 쓰고, 답은 본문과 상태 번호로 준다. 운영 기록에 남는 이름은 옛것과 같은 app 이다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_copy_address"
+  },
+  "_first_product_name": {
+    "why": "겹친 조건을 풀어 이름이 적힌 첫 제품을 찾는다. 고르는 이름은 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_copy_fills_blanks"
+  },
+  "_flat_customer_name": {
+    "why": "빈 이름에 넣는 글을 이미 있는 상수로 바꿨다. 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_copy_fills_blanks"
+  },
+  "_flat_phone": {
+    "why": "빈 전화에 넣는 글을 이미 있는 상수로 바꿨다. 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_copy_fills_blanks"
+  },
+  "_flat_product": {
+    "why": "빈 제품에 넣는 글을 이미 있는 상수로 바꿨다. 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_copy_fills_blanks"
+  },
+  "copy_orders_batch": {
+    "why": "주문을 잠그며 읽는 일을 queries 로 옮겼다. 읽는 차례와 잠그는 것은 같다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_bulk_copy"
+  },
+  "OrderCopyError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_list/test_same_l1b.py::test_one_error_class"
   }
 }

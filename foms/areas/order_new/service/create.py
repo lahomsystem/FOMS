@@ -17,25 +17,15 @@ from foms.core.clock import now_utc_naive
 from foms.services.order_geocode_outbox import enqueue_order_address_geocode
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.orders.open_order_lookup import created_event_payload
+
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.order_create import OwnerPolicyError
 from foms.services.orders.structured_form_projection import recompute_totals
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from models import Order, OrderAssignment, OrderEvent, User
 
 #: 주소 없음/placeholder 로 취급해 geocode 를 예약하지 않는 값.
 _BLANK_ADDRESSES = frozenset({"", "-"})
-
-class OrderCreateError(RuntimeError):
-    """ORDER-CREATE-01 계약 위반 베이스(호출자가 status_code 로 HTTP 매핑)."""
-
-    status_code = 400
-    error_code = "ORDER_CREATE_ERROR"
-
-
-class OwnerPolicyError(OrderCreateError):
-    """owner 정책 위반(admin self-owner·타 STAFF 명의·비활성/비SALES owner). 403."""
-
-    status_code = 403
-    error_code = "ORDER_OWNER_POLICY"
 
 
 def resolve_order_owner(
