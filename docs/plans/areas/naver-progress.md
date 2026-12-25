@@ -4,7 +4,9 @@
 
 ## 지금 하는 것 · 다음에 할 것
 
-- **지금 하는 것**: 덩이마다 끝 확인. `area_gate.py <스위치> --skip smoke` 를 넷 차례로 돌리고, 나란히 찍기 · 스위치 바꾸는 순간 · 기능 목록의 확인 칸을 함께 채운다. 밑줄 이름 떼기 · 설명글 고치기 · 화면 글을 읽는 시험 가르기(`naver-screen-tests.md`) · 누르는 장면은 끝났다.
+- **지금 하는 것**: 덩이마다 끝 확인. `area_gate.py <스위치> --skip smoke` 를 naver_act → naver_desk → naver_dock → naver 차례로 돌리는 중이다. 넷 모두 아직 결과를 못 받았다. 앞서 돌렸을 때 걸린 둘(`test_area_job` 의 가짜 DB 자리, `client.py` 의 환경변수 두 줄)은 `f9cbf7e96` 에서 고쳤다.
+- 옛것과 견준 결과: naver_act 는 화면 · 주소 · 누르기 모두 같다. naver_dock 은 화면이 같고, 누르기에서 하나만 다르다(저장 실패를 콘솔에 남기는 것. 일부러 뒀다). naver 는 누르기가 같고, 쓰는 주소는 답이 같고 SQL 횟수만 늘었다. naver_desk 는 화면이 같고, 누르기 아홉 가운데 `lists`(옆 창 높이 2픽셀) · `send`(한 번 더 들어간 기록) 둘을 다시 견주는 중이다.
+- 기능 목록 `naver.md` 의 '새 위치'는 531줄 모두 채웠다. '확인' 칸은 아직 비어 있다.
 - 갈림 줄은 다섯 자리에 넣었다(아래 표). `operator_required` 로 바꿀 자리는 없다: 관리자 실행 화면은 모두 그 회사의 네이버 가게 자료를 받고 고치는 일이라 회사 관리자가 봐야 한다.
 - 서버 다듬기는 모두 끝났다(d5a · a4 포함). 작업대 주소가 새 템플릿을 그린다. 옛 시험 992개가 도는 동안 그려진 화면 472장을 옛 템플릿과 나란히 그려 글자까지 같은 것을 봤다. 남는 시험은 `tests/areas/naver/test_twin_u1.py`.
 - 네이버 창(v1) 끝: 견줌 시험 79개, `moved_same naver_dock` ts · css · html 모자람 0. 실측 화면의 발송 띠(v2) 끝: 견줌 시험 74개.
@@ -12,7 +14,12 @@
 - 작업대 스크립트(`frontend/naver_desk`)는 끝났다. 옛 스크립트와 나란히 눌러 견주는 시험 139개(`tests/frontend/naver_desk`), `moved_same --kind ts` 모자람 0, build · check 종료 0.
 - a3(붙이고 떼기 · 남은 주문 버리기 · 다시 결제 주소) 끝: 견줌 시험 92개, 옛 시험 838개가 새 코드로 초록이다.
 - a12(만들기 · 담당 · 다시 읽기 · 발송 주소) 끝: 견줌 시험 35개, 옛 시험 838개가 새 코드로 초록이다. `test_rev_99.py` 의 수는 옮긴 사본 다섯 자리만큼 39 → 44 로 올렸다.
-- **다음에 할 것**: 끝 확인에서 걸린 것이 있으면 고치고, 결과를 이 글 맨 위에 적어 올린다.
+- **다음에 할 것**(멈췄다면 여기서부터):
+  1. 끝 확인 넷을 종료 0 으로 만든다.
+  2. naver_desk 의 `send` · `lists` 를 `compare_area.py naver_desk . behave --only '*send*' --here 1` 꼴로 하나씩 다시 견준다.
+  3. 네 스위치마다 `switch_moment.py` · `side_by_side.py` · `feature_seen.py --out <폴더>` 를 돌리고, `feature_match.py naver naver_desk naver_act naver_dock --list naver --seen <폴더> --write` 로 '확인' 칸을 채운다.
+  4. `tests/areas/naver` 와 옛 목록 넷을 마지막 커밋으로 한 번 더 돌리고, `smoke_select.py --since-ref 123bc64b0 --run` 을 돌린다.
+  5. 결과를 여기에 적고 올린다. `open_tabs.py` 는 운영 커밋과 견줘 0개로 끝났다.
 - 검토만 하는 일꾼(r1a~r3b)은 부르지 않는다. 지침서가 바뀌어 넓은 검토는 전체 총괄이 한다.
 - 일꾼 지시 글은 `docs/plans/areas/naver-briefs/` 에 있다. 컴퓨터가 바뀌면 `/tmp/naver-briefs/` 로 옮겨 쓴다.
 
