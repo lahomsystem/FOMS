@@ -47,6 +47,11 @@
 - 견주는 시험 `tests/areas/drawing_handoff/transfer_sides.py`(돕는 파일)와 `test_same_transfer*.py`: 답 · 문서(키 차례까지) · 기록 줄 · 알림 줄 · 실시간 · 폰 알림 · 채널톡 · 부르는 차례. 장면: 첫 전달 · 다시 전달 · 한 장만 · 모두 바꿔 보내기 · 공장이 둘 · 고치기 전달 · AS · 수정 요청이 열려 있음 · 확정 뒤 · 단계 안 맞음 · 권한 없음 · 지운 주문 · 관리자 건너뛰기(까닭 있음 · 없음) · 같은 열쇠 다시 · 판 번호 다름 · 커밋 실패 · 신호 실패 · 알림 실패. 같은 폴더에 다른 일꾼(h2t)도 시험을 쓰니 파일 이름에 transfer 를 넣는다.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-h1-by_hand.json`(옛 파일:옛 이름 → why · test)을 쓴다. 새 파일로 옮긴 함수가 있으면 표(R19-m0)의 `from` 을 어디로 바꿀지도 적는다.
 
+## 일꾼 메모 r3a
+
+# r3a 메모
+- 표를 R19-r3a.json 으로 떼고 도구로 옮김. 다음: 타입, entries.json(shared: drawing-workbench-board), 시험, by_hand.
+
 ## 작업 r3a — 작업실 목록의 보드 스크립트 네 개 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 빼니 커밋 대상이 아니다).
 대상(702줄): `static/js/drawing/workbench-board-{data,render,actions,as-search}.js` → `frontend/drawing_workbench/list/board-{data,render,actions,as-search}.ts`. 표는 `tools/qa/moves/drawing/R19-r3.json` 에서 이 네 파일 몫만 떼어 `R19-r3a.json` 으로 만들고, `R19-r3.json` 에는 나머지를 남긴다.
