@@ -51,6 +51,10 @@ _FILES: dict[str, tuple[str, str]] = {
     "popup_template": ("templates/partials/shared/notice_popup.html", "templates/notice_board/popup.html"),
     "admin_list_script": ("js/admin/notices-list.js", "dist/notice-board-admin.js"),
     "admin_status_script": ("js/admin/notices-status.js", "dist/notice-board-admin.js"),
+    "admin_form_script": ("js/admin/notices-form.js", "dist/notice-board-admin.js"),
+    "admin_images_script": ("js/admin/notices-images.js", "dist/notice-board-admin.js"),
+    "admin_draft_script": ("js/admin/notices-draft.js", "dist/notice-board-admin.js"),
+    "admin_style": ("css/contexts/admin/notices.css", "dist/notice-board-admin.css"),
 }
 
 _TABLE = AreaPaths("notice_board", _CODE, _PATCHES, _FILES)

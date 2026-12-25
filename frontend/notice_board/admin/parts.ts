@@ -26,7 +26,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
 }
 
 /** 화면 위쪽에 알리는 글을 띄운다. */
-export function showMessage(root: ParentNode, kind: 'success' | 'danger', text: string): void {
+export function showMessage(root: ParentNode, kind: 'success' | 'warning' | 'danger', text: string): void {
   const box = root.querySelector('[data-notice-message]');
   if (!box) return;
   box.className = `alert foms-notice-admin__message alert-${kind}`;
@@ -34,10 +34,15 @@ export function showMessage(root: ParentNode, kind: 'success' | 'danger', text: 
 }
 
 /** 서버를 부른다. 실패해도 던지지 않는다. `refused` 는 서버가 까닭 없이 거절했을 때 보일 글이다. */
-export async function ask(url: string, method: 'GET' | 'DELETE', refused: string): Promise<Answer> {
+export async function ask(url: string, method: 'GET' | 'DELETE' | 'POST' | 'PUT', refused: string, content?: object): Promise<Answer> {
+  const init: RequestInit = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+  if (content) {
+    init.headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+    init.body = JSON.stringify(content);
+  }
   let response: Response;
   try {
-    response = await fetch(url, { method, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    response = await fetch(url, init);
   } catch {
     return { ok: false, error: '서버에 닿지 못했습니다. 인터넷 연결을 확인해 주세요.' };
   }

@@ -1,2 +1,3 @@
 /* 관리자 공지 화면들의 스타일을 싣는 차례대로 모은다. */
 @import './list.css';
+@import './form.css';

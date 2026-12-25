@@ -86,7 +86,7 @@ def notices_list():
 @role_required(ADMIN_ROLES)
 def notice_new():
     """공지 쓰기."""
-    return render_template("admin/notices/form.html", api_base=API_BASE, page_base=PAGE_BASE,
+    return render_template("notice_board/admin_form.html", api_base=API_BASE, page_base=PAGE_BASE,
                            mode="new", notice_state=None, max_images=MAX_IMAGES)
 
 
@@ -97,7 +97,7 @@ def notice_edit(notice_id: int):
     notice = _load_live_notice(notice_id)
     state = notice_form_state(notice)
     get_db().rollback()  # 읽기만 — 트랜잭션을 닫는다
-    return render_template("admin/notices/form.html", api_base=API_BASE, page_base=PAGE_BASE,
+    return render_template("notice_board/admin_form.html", api_base=API_BASE, page_base=PAGE_BASE,
                            mode="edit", notice_state=state, max_images=MAX_IMAGES)
 
 

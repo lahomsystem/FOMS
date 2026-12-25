@@ -91,15 +91,16 @@ def test_form_page_has_chip_count_mode_period_and_preview_hooks(client):
                  'data-preview-side="both"', 'data-preview-popup', 'data-preview-list'):
         assert hook in page, hook
     assert page.count('type="datetime-local"') == 2
-    assert re.search(r'/static/js/admin/notices-form\.js\?v=[0-9a-f]{12}', page)
-    assert re.search(r'/static/css/contexts/admin/notices\.css\?v=[0-9a-f]{12}', page)
+    assert _loads(page, notice_paths.admin_form_script)
+    assert _loads(page, notice_paths.admin_style)
     assert _data_attr(page, "data-notice") == {}
 
 
-def _loads(page: str, script: str) -> bool:
-    """스크립트를 싣는지 본다. 옛 파일은 판 번호까지, 빌드해야 생기는 dist 파일은 이름까지 본다."""
-    version = "" if script.startswith("dist/") else r"\?v=[0-9a-f]{12}"
-    return bool(re.search(rf"<script[^>]*/static/{re.escape(script)}{version}", page))
+def _loads(page: str, name: str) -> bool:
+    """스크립트나 CSS 를 싣는지 본다. 옛 파일은 판 번호까지, 빌드해야 생기는 dist 파일은 이름까지 본다."""
+    version = "" if name.startswith("dist/") else r"\?v=[0-9a-f]{12}"
+    tag = "link" if name.endswith(".css") else "script"
+    return bool(re.search(rf"<{tag}[^>]*/static/{re.escape(name)}{version}", page))
 
 
 def test_list_and_status_pages_load_their_scripts(client):
