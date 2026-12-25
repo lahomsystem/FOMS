@@ -78,7 +78,7 @@ def step_panel_response(db, tab: str, surface: bool, rows: list, flags: dict, us
     if panel is None:
         abort(404)
     _t0 = time.perf_counter()
-    response = make_response(render_template('production/partials/home_step_panel.html', p=panel,
+    response = make_response(render_template('production_floor/partials/home_step_panel.html', p=panel,
                                              q={'selected_id': panel['id']}, defect_reasons=PRODUCTION_DEFECT_REASONS,
                                              **flags))
     response.headers[PANEL_HEADER] = str(panel['id'])

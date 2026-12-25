@@ -1,12 +1,5 @@
 {# 작업 중 탭의 머리.
-#}{# 탭 "작업 중"(?tab=crew) — 반장 · 관리자 · 읽기 전용 · 태블릿(도면 카드 기기 문 + 폰 아님)만(설계서 2026-11-28-production-my-steps-flow §3-6,
-   사장님 답 7 · 13 · 18 · 30 "가 · 탭을 따로 둠" · 32 — '남은 공정'(tab=steps)은 그대로). 시안 이전 · 바뀐 후 ④ '가'.
-   home_parts.html 이 부른다(카드 조각 pp_card · pp_act — 날짜 탭 반장 카드와 같은 조각 · 같은 키, 읽기 전용은 단추 없이).
-   위 = 파트 칩 전체 · 재단 · 엣지 · 조립 · 검수(진짜 링크 ?part=), 2공장 그림이 켜진 관리자는 공장 고르기(도면 카드 화면과 같은 꼴).
-   사람 묶음 "김재단 · 재단 2장"(같이 작업 카드는 두 사람 묶음에 모두 — 두 번째부터 말풍선 id 꼬리), 카드 한 장 묶음은 세 칸 가운데 한 칸.
-   맨 아래 미정: '전체'면 단추 넷 "재단 미정 2장 ›"(그 파트 칩 주소), 파트를 고르면 미정 카드 펼침 + 머리 "미정 · 엣지 2장".
-   카드마다 data-part(= card.part) — 파트가 섞여도 판 JS 가 카드 파트로 쓴다(foms-production-parts.js · -sync.js · flow.js).
-   서버 재료(foms/services/production/crew_board.py · home_flow.py): crew.part · parts · people · hidden · none{counts, cards, hidden}. #}
+#}{# 반장 · 관리자 · 보기 전용이 태블릿에서 본다. 보기 전용은 단추 없이 그린다. 위의 파트 칩은 링크다. #}
 {% set cw = crew %}
 {% set ns = namespace(seen=[]) %}
 {% if cw %}

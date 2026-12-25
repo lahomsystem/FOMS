@@ -1,12 +1,5 @@
 {# 도면 카드의 확인 창과 크게 보기.
-#}{# 생산 파트 도면 카드의 겉틀 — 화면에 하나씩만(설계서 §15.6 '확인 창' · '크게 보기', 시안 f63 · f65~f67). home.html 이 include.
-   설정은 data-* JSON 하나(JS 가 safeJsonParse 로 읽는다). data-pp-since = 30초 받아 오기의 첫 since(서버가 그린 시각, P15-7). 확인 창은 쓸 수 있는 사람에게만 둔다(D55 — 읽기 전용은 창 0).
-   확인 창 = 진짜 생산 보드 창 꼴(foms-prod-change-modal, 모양 CSS 는 foms-tablet-production-kanban.css 그대로 — 복사 0),
-   id 는 옛 보드 창(foms-prod-change-modal)과 달라 tablet-domain-sheets.js 가 건드리지 않는다. 목록 줄은 JS 가 채운다.
-   2026-11-23 §8-1: 몸 글(.pp-mbody — 첫 카드 · 제작 완료 물음) · 관리자 고르기(.pp-mchoices) · 진 경합(창에 .is-lost)은
-   foms-production-parts-modal.js 가 채운다. 창이 열린 동안 판 본문은 inert, 초점은 창 안에서만 돈다.
-   펜 기록(설계서 2026-11-28-production-pen-record §6 — 스위치 flag_pen_record 켬일 때만): 도면 보기 머리 줄을 한 줄 52px 로 바꾼다(아래).
-   꺼짐이면 새 마크업 0 — 머리 줄 · 아래 줄이 지금과 한 글자도 같다(test_production_pen_record_screen). #}
+#}{# 화면에 하나씩만 둔다. 설정은 스크립트가 읽을 값으로 붙인다. 확인 창은 쓸 수 있는 사람에게만 넣는다. #}
 {% filter tr_html %}{% set pen_w = flag_pen_record and part_config and part_config.pen and part_config.pen.can_write %}<div class="pp-overlays" data-foms-parts-config="{{ part_config | tojson | forceescape }}" data-pp-since="{{ part_since or '' }}" hidden></div>
 {% if part_board.writable %}
 <div id="foms-part-confirm-modal" class="foms-prod-change-modal pp-modal" data-pp-modal role="dialog" aria-modal="true" aria-labelledby="foms-part-confirm-title" hidden>
@@ -17,7 +10,7 @@
     </div>
     <p class="pp-mnote" data-pp-modal-note hidden></p>
     <ul class="foms-prod-change-modal__list" data-pp-modal-list></ul>
-    {#- 검수 사진 칸(설계서 2026-12-23 검수 사진) — 검수 카드 [검수 완료] 창에서만 foms-production-inspect-photos.js 가 채운다 -#}
+    {#- 검수 사진 칸. [검수 완료] 창에서만 스크립트가 채운다. -#}
     <div class="pp-insw" data-pp-insw hidden></div>
     <p class="pp-mbody" data-pp-modal-body hidden></p>
     <p class="pp-merr" data-pp-modal-err role="alert" aria-live="assertive" hidden></p>
@@ -25,17 +18,15 @@
     <div class="foms-prod-change-modal__foot">
       <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-modal-close>닫기</button>
       <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo" data-pp-modal-run>확인</button>
-      {#- 검수 마지막 장 [검수 완료] 창에서만 보이는 둘째 실행 단추(UI 평가 D14, 2026-11-29 "마지막 장 완료 창 안에 '제작 완료도 같이'") —
-          누르면 검수 완료 저장 뒤 지금 제작 완료 API 를 이어서(foms-production-parts-finish.js). 실행 단추 뒤에 둔다(창 실행 단추 = 아래 줄 첫 run) -#}
+      {#- 마지막 장의 [검수 완료] 창에서만 보이는 둘째 단추. 검수 완료를 저장한 뒤 이어서 제작 완료까지 한다. 스크립트가 첫 단추를 실행 단추로 보므로 그 뒤에 둔다. -#}
       <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--done" data-pp-modal-run data-pp-finish hidden>제작 완료도 같이</button>
     </div>
-    {% if part_board.mode in ('admin', 'sub') %}{#- 바로 완료(설계서 2026-11-28-production-my-steps-flow §3-7 · 사장님 답 8 "작게 숨김" · 14 "시작 확인 창 안에") —
-        반장 · 관리자의 미정 칸 [<파트> 시작] 창에서만 보인다(parts-modal.js). 파트 계정 창에는 이 글이 없다(서버도 check 는 반장 · 관리자만) -#}
+    {% if part_board.mode in ('admin', 'sub') %}{#- 이미 끝난 작업을 바로 완료하는 글. 반장 · 관리자가 시작을 누른 창에서만 보인다. -#}
     <button type="button" class="pp-mdirect" data-pp-direct hidden>이미 끝난 작업이면 바로 완료</button>
     {% endif %}
   </div>
 </div>
-{#- 최종 검수 사진 올리기 창 · 관리자 사진 지우기 창(설계서 2026-12-23, 시안 production-inspect-photos.html 632~640 · 661줄) — 위 확인 창과 같은 겉틀, 속은 foms-production-inspect-photos.js -#}
+{#- 검수 사진 올리기 창과 관리자의 사진 지우기 창. 속은 스크립트가 그린다. -#}
 <div class="foms-prod-change-modal pp-modal" data-pp-insp-up role="dialog" aria-modal="true" aria-labelledby="foms-insp-up-title" hidden>
   <div class="foms-prod-change-modal__dialog">
     <div class="foms-prod-change-modal__head"><h2 class="foms-prod-change-modal__title" id="foms-insp-up-title">최종 검수 사진</h2></div>
@@ -63,10 +54,7 @@
 {% endif %}
 {% endif %}
 {% if part_board.can_request %}
-{#- [도면 수정 요청] 창(설계서 2026-11-25 §2-4 · §10 · N3) — 위 확인 창과 같은 겉틀. 관리자 · 반장 · 파트 계정에게만(읽기 전용은 창 0).
-    고르기 · 사진 칸 · 보내기는 foms-production-drawing-request.js 가 그린다(크게 보기 아래 줄 단추 — 지금 장 카드의 data-pp-req-opts). 사진 칸은 앨범에서도 고르게
-    data-foms-no-capture(공용 photo-capture.js 가 카메라만 강제하는 함정). 고르기 단추 아래 큰 그림 칸(data-pp-rq-big)은 foms-production-rq-image.js 가 채운다 —
-    위쪽 [도면팀에 수정 요청]으로 열고 내 기록이 있으면 펜 기록이 합쳐진 그림, 아니면 원본 · 그림이 없거나 못 읽으면 숨김. -#}
+{#- [도면 수정 요청] 창. 보기 전용에게는 넣지 않는다. 속은 스크립트가 그린다. 사진은 앨범에서도 고를 수 있다. -#}
 <div id="foms-part-request-modal" class="foms-prod-change-modal pp-modal pp-rq" data-pp-rq role="dialog" aria-modal="true" aria-labelledby="foms-part-request-title" hidden>
   <div class="foms-prod-change-modal__dialog">
     <div class="foms-prod-change-modal__head">
@@ -79,7 +67,7 @@
       <div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>
       <label class="pp-rq__label" for="pp-rq-note">사유 <span class="pp-rq__must">꼭 적어 주세요</span></label>
       <textarea class="pp-rq__note" id="pp-rq-note" rows="3" data-pp-rq-note></textarea>
-      {% if flag_pen_record %}{#- 내 펜 기록 줄(설계서 2026-12-19 §6-4 · 시안 ⑤) — 위쪽 [도면팀에 수정 요청]으로 열고 고른 도면에 내 기록이 있을 때만(pen-owners.js). 그림은 위 큰 칸이 보이고 여기는 글 한 줄 -#}
+      {% if flag_pen_record %}{#- 내 펜 기록 줄. 고른 도면에 내 기록이 있을 때만 보인다. -#}
       <div class="pp-rq__pen" data-pp-rq-pen hidden>
         <span class="pp-rq__pen-cap" data-pp-rq-pen-cap{{ no_tr() }}></span>
       </div>{% endif %}
@@ -100,11 +88,7 @@
 {% endif %}
 <div class="pp-view{% if flag_pen_record %} pp-view--pen{% endif %}" data-pp-viewer role="dialog" aria-modal="true" aria-labelledby="foms-part-view-title" hidden>
   {% if flag_pen_record -%}
-  {#- 펜 기록 머리 줄(§6-1 · §6-2 · §6-3) — 한 줄 52px, 보는 줄 · 쓰는 줄 · 묻는 줄이 같은 자리를 바꿔 쓴다(위자드 꼴, 사장님 9번 답).
-      보는 줄: [‹ 닫기] · 고객 #주문 · 품목 · 도면 1 · 2 · 3(기록 있으면 보라 점) · 쓴 사람 시각 · [원본 · 사람 이름…] · [도면팀에 수정 요청] · [내 기록 쓰기]/[내 기록 고치기] —
-      장 묶음 · 점 · 시각은 foms-production-parts-viewer.js, 이름 단추 · 수정 요청 단추는 foms-production-pen-owners.js 가 카드 data-notes 로 그린다(설계서 2026-12-19 §6-3).
-      아래 줄(.pp-vbot — ◀ ▶ · 닫기 · 파트 단추)은 보는 상태에서 그대로(12번 답), 쓰는 상태에서만 숨긴다(foms-production-pen.js).
-      [기록 쓰기] · 쓰는 줄 · 묻는 줄은 쓰기 문을 지난 사람(판 설정 pen.can_write)에게만 — 누르면 쓰기 JS 넷(live → ink → touch → pen)을 그때 받는다(첫 화면 값 0). -#}
+  {#- 펜 기록 머리 줄. 보는 줄 · 쓰는 줄 · 묻는 줄이 같은 자리를 바꿔 쓴다. -#}
   <header class="pp-pbar" data-pp-pbar>
     <div class="pp-pset" data-pp-pview>
       <button type="button" class="pp-pb pp-pb--plain" data-pp-v-close>‹ 닫기</button>
@@ -148,16 +132,14 @@
   </header>
   {%- endif %}
   <button type="button" class="pp-vimg" data-pp-v-zoom aria-label="손가락으로 크게 보기"><img data-pp-v-img alt=""></button>
-  {#- 옆으로 넘겨 고객이 바뀔 때 1초쯤 뜨는 이름표(2026-12-23, foms-production-parts-swipe.js) -#}
+  {#- 옆으로 넘겨 고객이 바뀔 때 잠깐 뜨는 이름표. -#}
   <div class="pp-vflash" data-pp-v-flash aria-live="polite"{{ no_tr() }}></div>
   <div class="pp-vbot">
     <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="-1" aria-label="앞 장">◀</button>
     <b class="pp-page" data-pp-v-page>1 / 1</b>
     <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="1" aria-label="다음 장">▶</button>
     <span class="fph-dr__by pp-by" data-pp-v-by></span>
-    {#- 아래 줄 빈 칸(담당 글 뒤, 2026-11-29 UI 평가 G9 · G5): [크게] = 장갑 손 확대(누르면 2.5배, 한 번 더 누르면 원래대로 — 손가락 확대와 같은 상태,
-        foms-production-parts-zoom.js · 그림이 아닌 장엔 없음 parts.css) · [도면 수정 요청] = 카드에서 옮김(사장님 "크게 보기 아래 줄" — 창이 있는
-        사람만, 지금 장 카드의 표 data-pp-req 가 있고 숨지 않았을 때만 보임 parts-viewer.js · 여는 창은 그대로 drawing-request.js) #}
+    {#- 아래 줄 단추. [크게]는 장갑 낀 손으로도 확대하게 두었고, 그림이 아닌 장에는 없다. [도면 수정 요청]은 창이 있는 사람에게만 보인다. #}
     <button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>
     {% if part_board.can_request %}<button type="button" class="foms-prod-home__btn pp-vreq" data-pp-v-req hidden>도면 수정 요청</button>
     {% endif %}<span class="pp-vsp"></span>

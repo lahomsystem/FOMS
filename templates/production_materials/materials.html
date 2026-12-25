@@ -1,11 +1,8 @@
-{% extends "production/layout.html" %}
+{% extends "production_base/layout.html" %}
 {# 생산 자재 목록 관리. 표는 스크립트가 받아 그리고, 새 자재 폼은 고칠 수 있는 사람에게만 나온다. #}
 
-{% block styles %}
-<link rel="stylesheet" href="{{ asset_url('dist/production-materials.css') }}">
-{% endblock %}
-
 {% block content %}
+<link rel="stylesheet" href="{{ asset_url('dist/production-materials.css') }}">
 <div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production fpm-admin-wrap"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}

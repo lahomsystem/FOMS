@@ -1,7 +1,5 @@
 {# 남은 공정 탭(PC).
-#}{# 탭 "내 공정" — PC(마우스) 꼴(설계서 2026-11-21-production-pc-viewer §6-4). home_steps.html 의 PC 짝: 같은 공정 4탭 ·
-   같은 줄(queues), 탭 기억 · [끝] 배선은 foms-production-home.js 그대로(data-foms-home-steptab · data-foms-home-stepq · data-foms-home-step-done).
-   줄 = 시공일 | 번호 · 이름 · 품목 | 앞 공정 누가 · 언제 | 발주 · 담당, [<공정> 끝]은 [고치기] 켬(can_act)일 때만. 곧 올 것도 시공일 칸이 맨 앞. #}
+#}{# 공정마다 탭이 있고 줄 차례는 태블릿과 같다. 마지막에 본 탭을 기억한다. #}
 {% from 'production_floor/partials/home_pc_macros.html' import pc_qrow, pc_mini %}
 {% set _on = queues.queues[0].key if queues.queues else '' %}
 {% filter tr_html %}<div class="fph-steptabs" role="tablist" aria-label="공정">

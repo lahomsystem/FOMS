@@ -1,15 +1,5 @@
 {# 내 공정 탭의 머리.
-#}{# 탭 "내 공정"(?tab=mine) — 파트 계정 · 태블릿(도면 카드 기기 문 + 폰 아님)만(설계서 2026-11-28-production-my-steps-flow §3-4, 사장님 답 3 · 9 · 24 · 29 ·
-   시안 이전 · 바뀐 후 ③). home_parts.html 이 부른다(카드 조각 pp_card · pp_act — 날짜 판과 같은 조각 · 같은 키 · 같은 스크립트).
-   왼쪽 = 날짜 탭과 같은 띠 꼴(fph-stripbox · fph-strip · fph-sd — 같은 줄 높이 규칙, home.css 컨테이너 fph-strip). 맨 위 '전체 · 모든 날' 줄이 처음 골라짐,
-   줄 숫자 "2장" = 그 줄 카드 가운데 내가 담아 놓고 안 끝낸 장, 0 인 줄은 흐리게(is-zero). 막대 · 도면 글 · 아래 단추 둘은 없다.
-   줄은 단추(요청 없음) — 누르면 카드 data-day 로 오른쪽 묶음 · 카드 · '오늘 끝낸 것'을 거른다(foms-production-flow.js, 고른 줄 aria-pressed).
-   오른쪽 = 시공일 날짜 묶음 "12/1 (화) 시공 · 2장"(출고일 없음 묶음은 "출고일 없음 · 2장") → 주문 묶음 "정하늘 #2101 · 2장" → 카드,
-   한 날짜 묶음의 주문 묶음들은 '작업 중'처럼 세 칸(fpf-day__orders) — 카드 한 장 묶음은 한 칸, 둘 이상은 한 줄 전체(is-full, 11-28 걷기 관찰 5),
-   맨 아래 "오늘 끝낸 것 N"(늘 펼침 — 끝낸 카드는 쓰기 없이: 파트 직원에게 [완료 취소] 없음).
-   서버 재료(foms/services/production/my_steps.py · home_flow.py): my_steps.strip · days · done · hidden · done_hidden — 카드 = build_card dict + part ·
-   part_label · day_key. data-pp-orders = 화면 생산 주문 전부(30초 받아 오기가 같이 물어 반장이 담당을 나에게 준 장을 본다).
-   세로로 든 태블릿은 카드 판처럼 숨기고 "가로로 두면" 글(parts.css pp-rotate). 인라인 style · script 없음, 모양은 my-steps.css. #}
+#}{# 파트 계정이 태블릿에서 본다. 왼쪽은 날짜 탭과 같은 꼴의 띠이고 맨 위에 '전체'가 있다. 카드 조각은 날짜 판과 같다. #}
 {% set ms = my_steps %}
 {% set ns = namespace(seen=[]) %}
 <div class="fph-date fpf-flow fpf-mine" data-flow-screen="mine" data-flow-parts="{{ (pb.parts | map(attribute='key') | join(' ')) if pb else '' }}">

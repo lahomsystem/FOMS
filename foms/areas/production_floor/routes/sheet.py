@@ -71,7 +71,7 @@ def erp_production_sheet_page(order_id: int):
         due = pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
                       **ship}, today)
     return render_template(
-        'production/sheet.html',
+        'production_floor/sheet.html',
         order=sheet,
         is_admin=bool(user and user.role == 'ADMIN'),
         defect_reasons=PRODUCTION_DEFECT_REASONS,

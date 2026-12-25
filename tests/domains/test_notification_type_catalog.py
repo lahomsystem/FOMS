@@ -33,12 +33,11 @@ _FLOOR_TYPES = frozenset(
     v for k, v in vars(floor_alarm_text).items()
     if k.isupper() and isinstance(v, str) and v.startswith(floor_alarm_text.PREFIX) and v != floor_alarm_text.PREFIX
 )
+_CS_REPORTS = {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING"}
 DYNAMIC_SITES = {
     "foms/api/notifications/__init__.py": {"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"},
-    "foms/services/cs_agent/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
-                                         "CS_INBOUND_MISSING"},
-    "foms/areas/assistant/service/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
-                                               "CS_INBOUND_MISSING"},
+    "foms/services/cs_agent/report.py": _CS_REPORTS,
+    "foms/areas/assistant/service/report.py": _CS_REPORTS,
     "foms/services/notifications/draft_send_reminder.py": {"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"},
     "foms/services/partners/notify.py": set(PARTNER_NOTIFICATION_TYPES),
     "foms/areas/partner_portal/service/notify.py": set(PARTNER_NOTIFICATION_TYPES),

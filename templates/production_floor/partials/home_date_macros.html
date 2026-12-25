@@ -2,29 +2,13 @@
 #}{# 생산 첫 화면 매크로 — 주소(home_href) · 시공일 표(fph_due) · 날짜 탭 줄 · 칸. home_body · home_date · home_day_pane · home_parts · home_steps · home_all · home_changes 가 같이 쓴다. #}
 {# 첫 화면 주소는 여기 한 곳에서 만든다(11-14): 탭(날짜는 생략) · 파트('도면 카드' 탭만) · 날(날짜 · 도면 카드 탭만) · 확인한 것 다 보기('바뀐 것' 탭만, 11-21)
    · 고른 줄('내 공정' 탭 오른쪽 판, 11-21 · '도면 카드' 탭 = 그 주문이 선 날 장 — '내 공정' [끝] 자리 "재단 3/5 · 2장 미완료", 비평 C03). 화면 탭 · 날 단추 · 파트 고르기 · 판 줄 · [다시 받기] 가 모두 이것을 쓰고, JS 는 링크의 href 를 그대로 쓴다(주소를 다시 짓지 않는다). #}
-{# part 는 '도면 카드' 화면과 날짜 · 바뀐 것 · 찾기 탭에만 싣는다 — 날짜 · 바뀐 것 · 찾기는 여러 파트 계정이 고른 파트(part_board.url_part ·
-   nav_part, 2026-11-23 §4-12)뿐이고 파트 하나인 계정 · 판 없는 사람은 None 을 넘겨 주소가 지금 그대로다. #}
-{# factory = 관리자가 도면 판 머리에서 고른 공장(2공장 그림이 켜졌을 때만 part_board.url_factory, 2026-11-23 §19 열한째) — 날짜 · 도면 카드 탭만.
-   그 밖에는 None 이라 주소가 지금 그대로다. #}
+{# 여러 파트를 맡은 계정이 고른 파트. 파트가 하나거나 판이 없는 사람은 None 이라 주소에 붙지 않는다. #}
+{# 관리자가 도면 판 머리에서 고른 공장. 고르지 않았으면 None 이라 주소에 붙지 않는다. #}
 {% macro home_href(tab=None, part=None, day=None, done=None, order=None, factory=None) -%}
 {{ url_for('erp_production_page.erp_production_home', tab=(tab if tab and tab != 'date' else None), part=(part if tab in (None, 'date', 'parts', 'changes', 'all') else None), day=(day if tab in (None, 'date', 'parts') else None), done=(done if tab == 'changes' else None), order=(order if tab in ('steps', 'parts') else None), factory=(factory if tab in (None, 'date', 'parts') else None)) }}
 {%- endmacro %}
-{# 시공일 표 — 줄 · 칸 · 카드 · 판 어디서나 같은 꼴로 늘 보인다(사용자 11-21 "시공일 표기 필요. 아주 중요한 정보야").
-   r = 첫 화면 행(또는 같은 열쇠를 가진 카드 · 받은함 장): day_label('오늘 11/21 (금)' · '내일 11/22 (토)' · '11/23 (일)' · '시공일 없음'),
-   day_sub('D-2' · '3일 지남', sub=True 일 때만), day_is_today. '바뀜' 표시는 이것을 대신하지 않는다(따로 붙는다).
-   이름 칸 안에 두면 긴 이름(b)이 먼저 말줄임으로 줄고 시공일은 안 줄어든다(flex-shrink 0, home.css .fph-due).
-   상차 예정일 · 협력사 희망일로 놓인 주문(r.ship_mark, 사장님 2026-11-25)은 바로 뒤에 같은 모양 '상차 12/1' · '희망일 12/3'(fph_ship) —
-   시공일 표는 그대로. 날짜 장 큰 줄(fph_row) · 작은 칸(fph_chip · fph_wait) · 찾기 줄(home_all)은 이름 칸 밖(이름 뒤 · 줄이 넘어가는
-   자리)에 두어 이름을 더 줄이지 않는다(ship=False + fph_ship).
-   상차 예정일이 적힌 지방 주문(r.ship_mark.sub, 사장님 2026-11-27 "상차일 기준으로 바꾸기" · "지방은 무조건 상차일 기준" — 상차일이
-   시공일보다 늦어 시공일 장에 선 주문도)은 남은 날 글(오늘 · 내일 · D-n · n일 지남)과
-   그 색(is-today · is-past)을 상차일로 세어 상차 표 뒤에 붙이고, 시공일 표는 날만('시공 11/30 (월) · 상차 11/27 내일').
-   sub=False 자리(작은 칸 · 바뀐 것)는 시공일 표처럼 오늘 · 내일만 — D-n · n일 지남은 뺀다. 보통 주문은 그대로.
-   희망일로 놓인 협력사 주문(시공일 미확정, r.ship_mark.k '희망일')은 시공일 표 자리가 '희망 12/3'(사장님 2026-12-01 답 113 — 작업 시트 머리와
-   같은 글, 확정되면 다른 주문처럼 '시공 12/5')이고 뒤 표(fph_ship)는 안 그린다(같은 날을 두 번 — 옛 '시공일 없음' + '희망일 12/3'). 색은
-   시공일 없음과 같은 노랑(아직 확정 전). #}
-{#- 희망일로 놓인 협력사 주문의 희망일 날 'M/D'(희망일 표가 아니면 빈 글) — 시공일 표(fph_due) · '남은 공정' 탭 줄 · 곧 올 것이 같이 쓴다
-    (사장님 2026-12-01 답 113 · 2026-12-02 답 200 "넷 다 맞추기" — 머리 '희망'을 붙여 "희망 12/3", 파이썬 쪽 같은 글 ship_dates.wish_text) -#}
+{# 시공일 표. 줄 · 칸 · 카드 어디서나 같은 꼴로 늘 보인다. 이름 칸 안에 두면 긴 이름이 먼저 줄고 시공일은 줄지 않는다. #}
+{#- 희망일로 놓인 협력사 주문의 날짜. 희망일이 아니면 빈 글이다. -#}
 {% macro fph_wish_md(r) -%}{{ r.ship_mark.md if r.ship_mark and r.ship_mark.k == '희망일' else '' }}{%- endmacro %}
 {% macro fph_due(r, sub=True, ship=True) -%}
 {%- set _wish = fph_wish_md(r) -%}
@@ -37,48 +21,21 @@
 {% macro fph_ship(r, sub=True) -%}
 {%- if r.ship_mark and r.ship_mark.k != '희망일' %}{% set _w = r.ship_mark.sub or '' %}<span class="fph-due{% if r.ship_mark.state %} is-{{ r.ship_mark.state }}{% endif %}" data-foms-home-ship><i>{{ T(r.ship_mark.k) }}</i><b>{{ r.ship_mark.md }}</b>{% if _w and (sub or _w in ('오늘', '내일', T('오늘'), T('내일'))) %}<small>{{ _w }}</small>{% endif %}</span>{% endif -%}
 {%- endmacro %}
-{# 공정 칸 아래 이름(설계서 2026-11-23 §4-10 B8 · B12) — h = foms/services/production/part_holders.part_holder.
-   완료 = 완료한 사람(초록) · 하는 중 = 담당(밤 넘김 호박) · 없음 = '미정'(흐린 글). 이름 b 만 말줄임, 꼬리 span(외 n · 바뀜)은 안 줄임.
-   UI 평가 G7 · G8(사장님 2026-11-29 "네모 아래에 사람 이름"): 칸 아래 12px 공정 이름('재단 엣지 조립 검수') 자리에 이 이름이 서고,
-   따로 있던 이름 줄(.fph-dr__hl)은 없앴다 — 어느 폭(가로 · 세로 태블릿 · 폰)에서나 늘 보인다. 공정 이름 · 장 수("재단 1/2")는
-   칸 title 과 숨은 글(읽기 프로그램)에 그대로 — 태블릿 글에는 시각이 없다(시각 · 마우스 글은 PC). #}
+{# 공정 칸 아래 이름. 완료한 사람은 초록, 맡은 사람은 보통, 밤을 넘긴 것은 호박색, 없으면 흐린 '미정'이다. 긴 이름만 줄이고 뒤의 '외 n'은 줄이지 않는다. #}
 {% macro fph_hd(h) -%}
 <span class="visually-hidden">{{ h.aria }}</span>{% if h.name %}<small class="fph-dr__hd{% if h.kind == 'done' %} is-done{% elif h.kind == 'none' %} is-none{% elif h.old %} is-old{% endif %}"{{ no_tr() }} aria-hidden="true"><b>{{ h.name }}</b>{% if h.tail %}<span>{{ h.tail }}</span>{% endif %}</small>{% endif %}
 {%- endmacro %}
-{# 2공장(설계서 2026-11-23 §4-13 · §4-14 · §8-2, 행 칸 = foms/services/production/factory_home.py — 2공장 그림이 꺼지면 칸이 없어 지금 그대로):
-   남의 공장 장만 있는 줄 is-elsewhere(점선 테두리), 단계 글 fac_stage("2공장 제작 완료만 남음"), 섞인 주문 도면 칸 두 줄
-   ("1공장 3장" / "2공장 2장 완료" — 보는 사람 공장 줄이 위 · 굵게). #}
-{# 단계 칸(UI 평가 2026-11-28): 큰 글 = 지금 공정에 담당이 아무도 없으면 "조립 미정"(r.stage_none — part_holders.stage_none, 칸 아래 이름과 같은
-   판정 · PC 상태 칸 같은 값, B2), 그 밖은 r.home_stage 그대로. 큰 글이 '미정'이면 줄 꼴도 미정(is-w — 미정 글 색, UI 평가 D7 · 띠 막대와 같은 판정, 답 67). 맨 아래 작은 글 = PC 줄과 같은 늦음 · 빠듯 글(r.pc_late.line — pc_view.attach_late_rows,
-   같은 빨강 · 갈색, B1). "재단 작업 중"은 '작업 중'을 붙여 둔다(D6 ⑥ — 150% 에서 "재단 작업" / "중"으로 꺾였다).
-   수정 제작 중인 주문(r.rework_active — 작업 시트 머리 '수정 제작 n회'와 같은 판정)은 품목 줄 맨 앞(바뀐 글 자리)에 빨간 작은 표 '수정 제작'(사장님
-   2026-12-01 답 108 — 새 주문과 똑같이 보였다). 품목 줄은 두 줄까지라 줄 키 그대로 — 단계 칸에 한 줄 더 두면 87 → 103px, 이름 줄에 두면 '영업 …'이
-   다음 줄로 밀려 87 → 108px 로 커졌다(1280 태블릿 실측).
-   품목 하나만 확정 뒤 취소된 주문(r.item_cancel_tag — foms/services/production/item_cancel_tag.py, 사장님 2026-12-02 답 204 "가.")은 같은 자리 ·
-   같은 꼴 빨간 표 '화장대 취소'(둘 이상이면 '화장대 외 1 취소') — [확인했어요]와 상관없이 늘. 바뀐 글은 그 줄을 뺀 것(r.change_head 가 비면 안 그린다 —
-   '바뀜' · 빨간 테두리는 그대로, 표가 같은 말을 한다).
-   늦음 글 끝 낱말이 한 글자면("… 아직 시작 전") 앞 낱말과 붙인다 — 글자 130% 에서 '전' 한 글자만 다음 줄로 넘어갔다(D7, '작업&nbsp;중'과 같은 수).
-   끝 낱말이 '단계'("… 아직 재단 단계" — late_rule.late_spot 의 공정 이름 + 단계)여도 붙인다(사장님 2026-12-02 답 242 (다) — 100% 지난 희망일 글 ·
-   130% 에서 '단계'만 다음 줄로 넘어갔다). 글자는 그대로, 빈칸 하나만 붙임 빈칸.
-   끝 낱말이 '보류'("… 아직 재단에서 보류" · "… 아직 시작 전 보류" — late_rule.late_spot 의 보류 글)여도 같은 수로 붙인다(사장님 2026-12-02
-   답 247 (나) — 1280 태블릿에서 100% 희망 내일 · 시공 n일 지남 글, 130% 희망 내일 글의 '보류'만 다음 줄로 넘어갔다).
-   끝이 "시작 전 보류"면 세 낱말을 통째로 붙인다 — "아직 / 시작 전 보류"(사장님 2026-12-02 답 251 — '보류'만 붙이니 "아직 시작 / 전 보류"로 꺾였다). #}
-{# 바뀐 글 뒤 [그 외 n건](사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게") — 누르면 그 줄 안에서 나머지가 한 줄씩 펼쳐지고 다시 누르면 접힌다
-   (foms-production-home.js 화면 위임 — 줄이 작업 시트 링크여도 이동은 막는다 · 새 요청 없음 · 확인 처리 아님). 앞 글(r.change_head) ·
-   숨은 줄(r.change_more)은 foms/services/production/change_more.py — 줄을 그릴 때 이미 읽은 알림 목록에서(쿼리 0). 글 꼴은 바뀐 글 그대로
-   (작은 빨간 글 — 상자 · 칩 없이 밑줄만). 날짜 장을 다시 받으면 접힌 채로 온다. 태블릿 · 폰 날짜 줄(fph_row)과 PC 줄(home_pc_macros._who)이 같이 쓴다. #}
+{# 공장이 둘일 때. 다른 공장 장만 있는 줄은 점선 테두리로, 섞인 주문은 도면 칸을 두 줄로 나눠 보는 사람의 공장을 위에 굵게 쓴다. #}
+{# 지금 공정에 맡은 사람이 없으면 "조립 미정"처럼 쓰고 줄도 미정 색으로 그린다. 맨 아래 작은 글은 늦음 · 빠듯 안내다. #}
+{# [그 외 n건]을 누르면 그 줄 안에서 나머지가 펼쳐진다. 줄 전체가 링크여도 화면을 옮기지 않고, 확인한 것으로 치지도 않는다. #}
 {% macro fph_more_btn(r) -%}
 {%- if r.change_more %} · <button type="button" class="fph-more" data-foms-home-more aria-expanded="false">{{ T('그 외 {n}건', n=r.change_more | length) }}</button>{% endif -%}
 {%- endmacro %}
-{# 별도 시공(설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md §9 — ④ 생산 탭, 판정 = foms/services/shipment/separate_install.py 한 곳,
-   행에 붙이기 = foms/services/production/separate_rows.py). 종류 배지(r.sep — 그 장의 날에 별도로 판정된 줄만: 협력사 지방 시공 · 시작한 외주 시공 ·
-   상차일 = 시공일인 지방 주문 · 알림 줄) = '지방 상차' 갈색 · '협력사 시공' 연두 · '외주 시공' 연보라(출고 화면 .ship-sep-kb 와 같은 색, home.css .fph-kb).
-   종류 열쇠는 data-sep-kind 로만, 화면에는 배지 글만. 같이 든 주문(우리 + 별도 이름, 출고 건수에 듦)은 지금처럼 배지 없음. #}
+{# 별도 시공 배지. 지방 상차, 협력사 시공, 외주 시공을 저마다 다른 색으로 그린다. 그날에 별도로 셈한 줄에만 붙는다. #}
 {% macro fph_sep(r) -%}
 {%- if r.sep %}{% for b in r.sep.badges %}<span class="fph-kb" data-sep-kind="{{ b.k }}">{{ T(b.w) }}</span>{% endfor %}{% endif -%}
 {%- endmacro %}
-{# 장 머리 건수 글(d.ship_head_parts — production_home_days.ship_head_parts): '출고 11 · 상차 1 · 별도 3', '별도 3'만 청록(사장님 답 "별도로 합치기").
-   날짜 장(태블릿 · PC) · 도면 카드 판 머리가 같이 쓴다. 상차 · 별도가 없는 장은 지금처럼 '출고 9건' 글 그대로. #}
+{# 장 머리의 건수. '별도 3'만 청록으로 그린다. 상차와 별도가 없으면 '출고 9건'으로 쓴다. #}
 {% macro fph_head(d) -%}
 {%- for p in d.ship_head_parts %}{% if not loop.first %} · {% endif %}{% if p.k %}<span class="{{ 'fph-as-n' if p.k == 'as' else 'fph-sep-n' }}">{{ p.w }}</span>{% else %}{{ p.w }}{% endif %}{% else %}{{ d.ship_head }}{% endfor -%}
 {%- endmacro %}
@@ -101,39 +58,22 @@
   {% if r.is_as %}<span class="fph-dr__dw is-as" title="{{ r.drawing_label }}"><span class="fph-as-tx">{{ r.drawing_label }}</span></span>{% else %}<span class="fph-dr__dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ T('{n}장', n=l.n) }}{% if l.done %} <b class="is-ok">{{ T('완료') }}</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>{% endif %}
 </a>
 {% endmacro %}
-{# 작은 칸(제작 완료 · 파트 '도면 없음') — 시공일이 맨 앞이라 칸이 좁아도 안 잘린다. tail = 번호 뒤 글(없으면 품목 · 단계).
-   상차 · 희망일 표는 이름 뒤(has-ship = 줄을 넘긴다) — 칸 하나에 표 둘이 앞에 서면 이름이 한 글자로 줄었다(태블릿 1176 실측, 2026-11-25).
-   품목 하나만 확정 뒤 취소된 주문(사장님 2026-12-02 답 218 "제작 완료 · 기다림 작은 칸")은 이름 바로 뒤에 빨간 표
-   (fph_cx_tag — 날짜 줄 표와 같은 빨강, 줄이지 않는다 · 번호 · 품목 글이 먼저 줄어든다). 글은 짧게 "취소 1"(r.item_cancel_short — 취소한 품목 수,
-   사장님 2026-12-02 답 230 ② "작은 칸은 표 글을 짧게": 긴 표 '화장대 취소'가 좁은 칸의 '#번호 · 품목'을 가렸다). 큰 줄 · 카드 · PC 는 긴 글 그대로.
-   기다림 칸은 '바뀐 것'이 원래 안 뜨는 곳이라 표만. #}
+{# 작은 칸. 시공일이 맨 앞이라 좁아도 잘리지 않는다. 상차일과 희망일 표는 이름 뒤에 둔다. 표 둘이 앞에 서면 이름이 한 글자로 줄어든다. #}
 {% macro fph_cx_tag(r) -%}{% if r.item_cancel_short %}<em class="fph-rwk">{{ r.item_cancel_short }}</em>{% endif %}{%- endmacro %}
 {% macro fph_chip(r, done, extra='', tail=None) %}
 <a class="fph-wi{% if done %} is-done{% endif %}{% if r.ship_mark or r.sep %} has-ship{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small{{ no_tr(tail is none and r.v3_product_label) }}>#{{ r.id }} · {{ tail if tail is not none else (r.v3_product_label or T(r.home_stage)) }}</small>{{ fph_ship(r, false) }}{{ fph_sep(r) }}</a>
 {% endmacro %}
-{# 안 내려온 주문의 막힌 까닭 한 줄(설계서 2026-11-22-production-drawing-arrival-upgrade §4-4 · §4-5) — '도면 고치는 중 · 도면 장미래 · 영업 이하늘'.
-   '담당 없음' 만 빨강(is-none). deadline=True(여러 날 장의 칸)면 앞에 '마감 M/D'(마감 상태 색). 값 = drawing_arrival.attach_drawing_arrival.
-   날짜 탭 기다림 칸 · 찾기 기다림 줄 셋째 줄 · PC 기다림 줄 ③ 칸이 같이 쓴다.
-   영어: 서버가 이미 영어로 지은 담당 조각('Drawing 장미래')만 표지 — 한글 조각('도면 장미래' — 도면 판 기다림 칸)은 글 조각 바꾸기가 머리말만
-   바꾸고 이름은 자리 값으로 둔다(표지를 달면 머리말까지 한글로 남았다). #}
+{# 아직 안 내려온 주문이 막힌 까닭 한 줄. '담당 없음'만 빨강이다. 영어 화면에서는 서버가 이미 영어로 지은 담당 조각에만 표시를 단다. #}
 {% macro fph_why(r, deadline=False) -%}
 {%- if deadline and r.dw_deadline_md %}<span class="fph-dwst is-{{ r.dw_state }}">{{ T('마감 {md}', md=r.dw_deadline_md) }}</span> · {% endif -%}
 {%- if r.dw_blocker %}<b{% if r.dw_blocker.none %} class="is-none"{% endif %}>{{ T(r.dw_blocker.label) }}</b>{% for p in (r.dw_people.parts if r.dw_people else []) %} · <span{{ no_tr(not p.startswith(('도면 ', '영업 '))) }}>{{ p }}</span>{% endfor %}{% endif -%}
 {%- endmacro %}
-{# 기다림 칸(도면·컨펌 기다림) = 작은 칸 + 둘째 줄 막힌 까닭 · 도면 담당 · 영업 담당(§5-2). 날짜 탭 장 · 파트 판이 같이 쓴다.
-   실측 단계 "실측 전" 줄(r.home_pre, 사장님 2026-11-29 답 61 — foms/services/production/pre_measure.py)은 같은 꼴이되 링크가 아니다
-   (만들 것이 없어 작업 시트가 없다). #}
+{# 도면이나 컨펌을 기다리는 칸. 둘째 줄에 까닭과 담당을 쓴다. 실측 전 주문은 작업 시트가 없어 링크가 아니다. #}
 {% macro fph_wait(r, deadline=False, extra='') %}
 {%- set _t = 'span' if r.home_pre else 'a' -%}
 <{{ _t }} class="fph-wi has-why{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}"{% if r.home_pre %} data-foms-home-pre="{{ r.id }}"{% else %} href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }}"{% endif %}>{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small{{ no_tr(r.v3_product_label) }}>#{{ r.id }} · {{ r.v3_product_label or T(r.home_stage) }}</small>{{ fph_ship(r, false) }}{{ fph_sep(r) }}<span class="fph-wi__why">{{ fph_why(r, deadline) }}</span></{{ _t }}>
 {% endmacro %}
-{# '시공만' 알림 줄(r.home_view 'notice' — foms/services/production_home_days._notice_row, 사장님 2026-11-29 "생산 30일엔 클릭 안되게
-   (시공만 30일 임을 알려주고, 26일 상차 했음을 알려주게)"): 상차일 장에 선 지방 주문의 다른 시공일 장, 묶음 머리 '시공만 n' 아래.
-   작은 칸 꼴이되 링크 · 단추가 아니다(누름 · 마우스 꼴 없음 — home.css .is-notice). 시공일 표 · 이름 · 번호 · 품목 + 상차 표(fph_ship 과 같은
-   꼴 · 같은 말 '상차 11/26', 지났으면 '함'). 공정 · 담당 · 늦음 글은 없다. 날짜 장 · 도면 카드 판이 같이 쓴다.
-   별도 시공 ④(설계서 2026-12-03-separate-install-count §9.2 · 답 §12-12 "'시공만' 묶음에 같이"): 이름 뒤 종류 배지 — 지방 알림 줄 '지방 상차',
-   시작 전 외주 시공 주문의 알림 줄(production_home_days._out_notice_row, data-foms-home-out) '외주 시공'. 외주 줄은 오른쪽에 상차 표 대신
-   외주 이름(r.notice.who — 사람이 적은 이름이라 바꾸지 않는다). #}
+{# 상차일 장에 선 지방 주문을 시공일 장에서 알려 주는 줄. 만들 것이 아니어서 링크도 단추도 아니다. #}
 {% macro fph_notice(r) %}
 <span class="fph-wi has-ship is-notice" data-foms-home-notice="{{ r.id }}"{% if r.notice.who %} data-foms-home-out{% endif %}>{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b>{{ fph_sep(r) }}<small{{ no_tr() }}>#{{ r.id }} · {{ r.v3_product_label }}</small>{% if r.notice.who %}<b class="fph-wi__out"{{ no_tr() }}>{{ r.notice.who }}</b>{% else %}<span class="fph-due"><i>{{ T(r.notice.k) }}</i><b>{{ r.notice.md }}</b>{% if r.notice.sub %}<small>{{ T(r.notice.sub) }}</small>{% endif %}</span>{% endif %}</span>
 {% endmacro %}
@@ -144,19 +84,13 @@
 <div class="fph-wg">{% for r in d.notice_rows %}{{ fph_notice(r) }}{% endfor %}</div>
 {%- endif %}
 {% endmacro %}
-{# '재시공' · 'AS' 줄(r.home_view 'remake' · 'asvisit' — foms/services/production/revisit_rows.py, 사장님 2026-12-21 "다 넣는데, 사유를 다 넣어 줘야지 재시공,
-   As 는 별도 섹션으로 나눠 줘"): 출고 탭이 그날 시공으로 세지만 만들 것이 아닌 주문. 시공일 표 · 이름 · 번호 · 품목 + 둘째 줄 사유(r.why — 조각마다
-   raw 면 사람이 적은 글이라 바꾸지 않는다). 이름 · 품목을 누르면 작업 시트, 도면 링크는 그 장을 새 창으로. 숫자 · 막대에는 안 든다(출고 · 띠 전체에만). #}
-{# 도면 칸(r.dw — 사장님 2026-12-21 "재시공 및 as는 각 각 재시공, as 도면이 따로 들어가야 돼 · 재시공은 도면을 수정 해야 되는게 있고, 수정 필요 없는게 있어"):
-   상태 글(재시공 = 도면팀 확인 전 · 도면 수정 필요 · 고친 도면 · 도면 수정 없음 / AS = AS 도면 · AS 도면 없음) + 장마다 새 창 링크(앞 3장, 나머지 '외 n장'). #}
+{# 재시공 · AS 줄. 그날 출고로 세지만 새로 만들 것이 아니라 만들 것 수와 막대에는 넣지 않는다. 사람이 적은 사유는 번역하지 않는다. #}
+{# 재시공 · AS 의 도면 칸. 상태 글과 새 창으로 여는 도면 링크(앞 세 장, 나머지는 '외 n장'). #}
 {% macro fph_rvdw(r) %}{% set dw = r.dw %}<span class="fph-rvdw is-{{ dw.state }}"><b>{{ T(dw.label) }}</b>{% for f in dw.files[:3] %}<a href="{{ f.url }}" target="_blank" rel="noopener" data-foms-home-revisit-dw>{{ T('AS 도면 {n}', n=loop.index) if r.home_view == 'asvisit' else T('도면 {n}', n=loop.index) }}</a>{% endfor %}{% if dw.files | length > 3 %}<small>{{ T('외 {n}장', n=dw.files | length - 3) }}</small>{% endif %}</span>{% endmacro %}
-{# [AS 생산 완료] 칸(사장님 2026-12-22 "AS도 생산에서 만들거나 자재를 챙겨야 되니깐 완료 버튼 하나는 만들어") — 'AS' 줄에만. r.as_done = 지금 회차의
-   생산 완료(누가 · 언제, foms/services/production/as_production_done.py), can = 누를 수 있는 사람(flags can_act). 보기만 하는 사람은 완료됐을 때 표만,
-   아직이면 칸이 없다. 누름 = static/js/production/foms-production-as-done.js(칸만 다시 그린다). #}
+{# [AS 생산 완료] 칸. 보기만 하는 사람에게는 완료된 것만 표로 보인다. 누르면 이 칸만 다시 그린다. #}
 {% macro fph_asdone(r, can=False) %}{% set s = r.as_done %}{% if r.home_view == 'asvisit' and (s or can) %}<div class="fph-asdone-cell" data-foms-as-done="{{ r.id }}">{% if s %}<span class="fph-asok"><b>✓ {{ T('생산 완료') }}</b><small{{ no_tr() }}>{{ s.by }} · {{ s.at_text }}</small>{% if can %}<button type="button">{% if prod_lang() == 'en' %}{{ T('생산 완료 취소') }}{% else %}취소{% endif %}</button>{% endif %}</span>{% else %}<button type="button" class="fph-asdone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ T('AS 생산 완료') }}</button>{% endif %}</div>{% endif %}{% endmacro %}
-{# '재시공' · 'AS' 줄 — 사장님 2026-12-22 "생산>as도 일반 주문 건 처럼 리스트 형태로 해" · 질문 창 "재시공도 목록으로": 만들 것 줄(fph_row)과 같은 칸 넷 = 단계 칸 종류 · 이름/품목 + 사유 ·
-   공정 네모 자리에 [AS 생산 완료](재시공은 빈칸) · 도면 칸(fph_rvdw). 줄 전체가 작업 시트 링크(덮개 .fph-rv__go::after), 단추 · 도면 링크만 그 위. #}
-{# 'AS' 줄의 배정된 기사(r.as_workers) — 사장님 2026-12-23 "as 섹션에는 배정 된 기사도 표기 해 줘". 없으면 '미정'. 태블릿 · 폰 · PC 같이 쓴다. #}
+{# 만들 것 줄과 같은 네 칸으로 그린다. 줄 전체가 작업 시트 링크이고 단추와 도면 링크가 그 위에 놓인다. #}
+{# 배정된 기사. 없으면 '미정'. #}
 {% macro fph_rvby(r) %}{% if r.home_view == 'asvisit' %}<span class="fph-rvby">{% if r.as_workers %}<i>{{ T('AS 기사') }}</i> <b{{ no_tr() }}>{{ r.as_workers | join(' · ') }}</b>{% else %}<b class="is-none">{{ T('AS 기사 미정') }}</b>{% endif %}</span>{% endif %}{% endmacro %}
 {% macro fph_revisit(r, can=False) %}
 <div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('재시공' if r.home_view == 'remake' else 'AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{% if r.as_nodate %}<span class="fph-due is-none" data-foms-home-due><b>{{ T('날짜 미정') }}</b></span>{% else %}{{ fph_due(r, ship=False) }}{% endif %}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span>{{ fph_rvby(r) }}<span class="fph-dr__why">{% for w in r.why %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
@@ -171,14 +105,12 @@
 <h3 class="fph-pane__g is-asvisit">{{ T('AS') }} {{ d.as_rows | length }}</h3>
 {% for r in d.as_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
-{%- if d.as_nodate_rows %}{# AS 도면은 왔고 방문일이 없는 주문(설계서 2026-12-24 5절 — 날짜 장만, 숫자 밖) #}
+{%- if d.as_nodate_rows %}{# AS 도면은 왔는데 방문일이 아직 없는 주문. 날짜 장에만 보이고 숫자에는 넣지 않는다. #}
 <h3 class="fph-pane__g is-asnodate">{{ T('AS · 날짜 미정') }} {{ d.as_nodate_rows | length }} <small>{{ T('방문일이 잡히면 그 날짜로 옮겨집니다') }}</small></h3>
 {% for r in d.as_nodate_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
 {% endmacro %}
-{# 취소 줄(r.home_view 'cancel' — foms/services/production/cancel_rows.py, 사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서
-   취소임을 확인 할 수 있는 UI" · 시안 "가."): 취소 전 놓였을 장 맨 아래 '취소' 묶음의 흐린 작은 칸. 링크 · 단추가 아니다(누름 꼴 없음 —
-   home.css .is-cancel). 시공일 표 · 빨간 '주문 취소' 표 · 이름(줄 그음) · 번호 · 품목 · 상차 표 + 둘째 줄 '12/1 취소 · 엣지까지 함'. #}
+{# 생산으로 넘어온 뒤 취소된 주문. 원래 놓였을 장 맨 아래에 흐리게 그린다. 링크도 단추도 아니다. #}
 {% macro fph_cancel(r) %}
 <span class="fph-wi has-ship is-cancel" data-foms-home-cancel="{{ r.id }}">{{ fph_due(r, false, ship=False) }}<em class="fph-cx">{{ T('주문 취소') }}</em><b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b><small{{ no_tr() }}>#{{ r.id }} · {{ r.v3_product_label }}</small>{{ fph_ship(r, false) }}<span class="fph-wi__why">{% for b in r.cancel_bits %}{% if not loop.first %} · {% endif %}<span>{{ b }}</span>{% endfor %}</span></span>
 {% endmacro %}

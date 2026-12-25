@@ -1,14 +1,9 @@
-{# 생산 첫 화면.
-#}{% extends "production_base/layout.html" %}
-{# 생산팀 첫 화면 — 탭: 날짜(안 3 · 2주 띠 + 그날, D18 11-10) · 내 공정 · 바뀐 것 · 찾기(전체 주문 줄 목록). 설계서 §12 · 결정 D10·D12·D13·D17·D18.
-   제목 줄에 탭별 글자 크기 손잡이(다른 탭과 같은 조각). 금액 칸 없음(D7). 단추·카드는 장갑 기준(D5). 글은 해요체·같은 말 한 번. 인라인 style·script 없음. #}
-
-{% block styles %}
-{% include 'production_floor/partials/home_styles.html' %}
-{% include 'production_floor/partials/home_early.html' %}
-{% endblock %}
+{# 생산 첫 화면. #}
+{% extends "production_base/layout.html" %}
+{% block styles %}{% include 'production_floor/partials/home_early.html' %}{% endblock %}
 
 {% block content %}
+{% include 'production_floor/partials/home_styles.html' %}
 {% include 'production_floor/partials/home_body.html' %}
 {% endblock %}
 

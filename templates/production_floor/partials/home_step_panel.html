@@ -1,8 +1,4 @@
-{# 남은 공정 탭에서 펼친 주문 칸.
-#}{# '내 공정' 판 하나(p = production_home_step_panel, q = 그 공정 줄) — 목업 tablet-production-my-steps-panel.html ③ · ③-가 그대로.
-   위 칸(이름 · 품목 · 그림 · 색/앞 공정/다음 공정)은 판이 짧으면 판 안에서 굴러가고, 아래 묶음([끝] · [불량] [보류] · 다음 손님)은 늘 보인다.
-   그림이 남는 키를 모두 가진다(빈 칸 없음, 사용자 11-10 ②). 엣지 줄 없음(D11). 금액 없음(D7). id 없음(판이 여럿) · 인라인 style · script 없음.
-   아래 묶음 = 작업 시트 JS 루트([data-foms-prod-sheet-page] — [불량] 칩 · 최근 불량 · 상태 글), [보류] = tablet-domain-sheets.js 와 같은 단추 계약. #}
+{# 남은 공정 탭에서 고른 주문의 판. 판이 짧으면 위 칸만 굴러가고 [끝] · [불량] · [보류] · 다음 손님은 늘 보인다. 그림이 남는 높이를 모두 쓴다. #}
 {% from 'production_floor/partials/home_date_macros.html' import fph_due, home_href %}
 <section class="fph-sp{% if p.hold_active %} is-hold{% elif p.revise_block %} is-revise{% endif %}" data-foms-step-pane="{{ p.id }}" aria-label="{{ p.name }} #{{ p.id }}"{% if p.id != q.selected_id %} hidden{% endif %}>
   <div class="fph-sp__top">
@@ -24,7 +20,7 @@
   <div class="fph-sp__bot" data-foms-prod-sheet-page data-order-id="{{ p.id }}">
     {% if p.hold_active %}
     <div class="fph-sp__hold"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ T('보류') }}{% if p.hold_reason %} · {{ p.hold_reason | no_tr }}{% endif %}</b></div>
-    {% elif p.revise_block %}{# 도면 고치는 중 — 보류와 같은 자리 · 같은 꼴 · 같은 멈춤 그림(사장님 2026-11-25), 글은 도면 카드 판 까닭 그대로 #}
+    {% elif p.revise_block %}{# 도면을 고치는 중이면 보류와 같은 자리에 같은 꼴로 알린다. #}
     <div class="fph-sp__hold"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ p.revise_block.text }}</b><span>{{ p.revise_block.why }}</span></div>
     {% elif p.step_block and p.step_block.kind == 'cards' %}{# 도면 칸을 쓴 파트 — [끝] 대신 남은 장 · 거절 글, 누르면 그 주문 도면 판(비평 C03) #}
     <a class="fph-sp__hold is-cards" href="{{ home_href('parts', p.key, order=p.id) }}" data-foms-step-cards><b>{{ p.step_block.text }}</b><span>{{ p.step_block.why }}</span></a>
@@ -34,8 +30,8 @@
     <button type="button" class="fph-sp__done" data-foms-step-finish data-order-id="{{ p.id }}" data-step-key="{{ p.key }}" data-step-label="{{ p.label }}"{% if p.next_id %} data-next-order="{{ p.next_id }}"{% endif %}{% if p.confirm %} data-foms-sheet-parts="{{ p.confirm | tojson | forceescape }}"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ T('{part} 완료', part=T(p.label)) }}</button>
     {% endif %}
     {% if can_act %}<div class="fph-sp__acts">
-      {% if flag_defect_extra %}{# 켬 = 불량 알리기 작은 창(설계서 2026-12-01 불량 모아 보기 §2-2, 창 조각 · JS 는 home_body.html), 꺼짐 = 지금 칩 두 번 #}<button type="button" class="fph-sp__act is-bad" data-foms-defect-open data-foms-defect-name="{{ p.name }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% else %}<button type="button" class="fph-sp__act is-bad" data-foms-sheet-defect-toggle aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% endif %}
-      {% if can_check_steps %}{# [보류] · [보류 해제] = 반장 · 관리자만(보류 API 문과 같은 사람 — 2026-11-29 답 54. can_check_steps = 쓰기 단추를 그리는 반장 · 관리자) #}<button type="button" class="fph-sp__act{% if p.hold_active %} is-on{% endif %}" data-tablet-sheet-action="production-hold" data-order-id="{{ p.id }}" data-hold-active="{{ 1 if p.hold_active else 0 }}" data-hold-reason="{{ p.hold_reason }}">{% if not p.hold_active %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{% endif %}{{ T('보류 해제') if p.hold_active else (T('보류 걸기') if prod_lang() == 'en' else '보류') }}</button>{% endif %}
+      {% if flag_defect_extra %}{# 작은 창을 쓰면 그 창을 열고, 아니면 사유 칩을 두 번 누른다. #}<button type="button" class="fph-sp__act is-bad" data-foms-defect-open data-foms-defect-name="{{ p.name }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% else %}<button type="button" class="fph-sp__act is-bad" data-foms-sheet-defect-toggle aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% endif %}
+      {% if can_check_steps %}{# [보류]와 [보류 해제]는 반장과 관리자만 누를 수 있다. #}<button type="button" class="fph-sp__act{% if p.hold_active %} is-on{% endif %}" data-tablet-sheet-action="production-hold" data-order-id="{{ p.id }}" data-hold-active="{{ 1 if p.hold_active else 0 }}" data-hold-reason="{{ p.hold_reason }}">{% if not p.hold_active %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{% endif %}{{ T('보류 해제') if p.hold_active else (T('보류 걸기') if prod_lang() == 'en' else '보류') }}</button>{% endif %}
     </div>
     {% if not flag_defect_extra %}<div class="fph-sp__chips" data-foms-sheet-defect-reasons hidden role="group" aria-label="{{ T('불량 사유') }}">{% for r in defect_reasons %}<button type="button" class="fph-sp__chip" data-foms-sheet-defect-reason="{{ r }}">{{ T(r) }}</button>{% endfor %}</div>{% endif %}{% endif %}
     <p class="fph-sp__recent" data-foms-sheet-defect-recent{% if not p.latest_defect %} hidden{% endif %}>{% if p.latest_defect %}{{ T('최근 불량') }} · {{ T(p.latest_defect.reason) }}{% if p.latest_defect.meta %} · {{ p.latest_defect.meta | no_tr }}{% endif %}{% endif %}</p>

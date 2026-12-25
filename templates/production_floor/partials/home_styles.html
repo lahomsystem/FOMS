@@ -1,14 +1,12 @@
-{# 생산 첫 화면이 싣는 CSS.
-#}{# 생산 첫 화면 CSS — 전체 페이지(home.html)와 셸 조각(home_fragment.html)이 같이 쓴다(부르는 곳은 여기 하나).
-   parts.css = 도면 카드 판(.pp-modal 확인 창 꼴 포함). '내 공정' 판은 확인 창을 뺐다(2026-11-22 — 두 번 누름 + 되돌리기) — 2026-11-25 부터
-   도면 있는 주문만 작업 시트와 같은 확인 창(sheet_step_confirm.html · 겉틀 foms-reason-sheet.css, 판 화면은 몸통이 싣는다 · 본문 한 줄은 home.css). #}
+{# 생산 첫 화면이 싣는 CSS. 다른 탭으로 옮기면 함께 사라지게 본문에서 싣는다. #}
 <link rel="stylesheet" href="{{ asset_url('dist/production-floor-home.css') }}">
-{% if tab == 'defects' and defect_tab %}{# '불량' 탭(설계서 2026-12-01 불량 모아 보기 §2-1 — 사유 표 넷 · 줄 꼴, 스위치 꺼짐이면 바이트 그대로 · 12-01 b: ② 처리 표시 끝 칸 · 흐림 · c: ③ 메모 · 사진) #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-defects.css') }}">
+{% if tab == 'defects' and defect_tab %}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-defects.css') }}">
 {% endif %}{% if part_board %}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-board.css') }}"><link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
-{% if tab in ('mine', 'crew') %}{# '내 공정' · '작업 중' 탭(설계서 2026-11-28-production-my-steps-flow §3-4 · §3-6) — 묶음 머리 · 사람 묶음 · 띠 거르기 #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-my-steps.css') }}">
-{% endif %}{% if flag_pen_record %}{# 펜 기록(설계서 2026-11-28-production-pen-record §6 — 도면 보기 머리 줄 · 쓰는 줄 · 카드 딱지, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('css/contexts/production/pen-record.css') }}">
+{% if tab in ('mine', 'crew') %}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-my-steps.css') }}">
+{% endif %}{% if flag_pen_record %}<link rel="stylesheet" href="{{ asset_url('css/contexts/production/pen-record.css') }}">
 {% endif %}{% endif %}{% if pc_view %}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-pc.css') }}">
-{% if tab in ('date', 'all') %}{# PC 도면 목록 창 겉틀 = 공용 사유 시트(2026-11-24) #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
-{% endif %}{% endif %}{% if tab == 'steps' and can_check_steps and not step_panel %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}{% if factory_scene or (part_board and part_board.scene) %}{# 공장 칩(2공장 그림이 켜진 화면만 — 1공장뿐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">{% endif %}
-{%- if remake_tab and remake_tab.count %}{# 재시공 칩 · 카드(설계서 2026-12-16 재시공 §6, 스위치 꺼짐 · 0건이면 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('dist/remake-factory.css') }}">{% endif %}
-{%- if flag_production_materials and (tab == 'date' or (pc_view and tab == 'all')) %}{# 도면별 자재 입력 — 카드 자재 칸 · 입력 창(설계서 2026-12-17-production-materials §4 · §5, 스위치 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('dist/production-materials-sheet.css') }}">{% endif %}
+{% endif %}{# 도면 목록 창과 확인 창은 공용 사유 창과 같은 틀을 쓴다. 판이 있는 화면은 본문이 싣는다. #}
+{% if (pc_view and tab in ('date', 'all')) or (tab == 'steps' and can_check_steps and not step_panel) %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+{% endif %}{% if factory_scene or (part_board and part_board.scene) %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
+{% endif %}{% if remake_tab and remake_tab.count %}<link rel="stylesheet" href="{{ asset_url('dist/remake-factory.css') }}">
+{% endif %}{% if flag_production_materials and (tab == 'date' or (pc_view and tab == 'all')) %}{% include 'production_materials/partials/home_sheet_styles.html' %}{% endif %}

@@ -1,0 +1,14 @@
+{
+  "screens": {
+    "production-floor-days": "screens/days.ts",
+    "production-floor-steps": "screens/steps.ts",
+    "production-floor-lang": "screens/lang.ts",
+    "production-floor-home": "screens/home.ts",
+    "production-floor-board": "screens/board.ts",
+    "production-floor-flow": "screens/flow.ts",
+    "production-floor-request-image": "screens/request-image.ts",
+    "production-floor-as-done": "screens/as-done.ts",
+    "production-floor-edit": "screens/edit.ts",
+    "production-floor-defect-report": "screens/defect-report.ts"
+  }
+}

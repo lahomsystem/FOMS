@@ -1,15 +1,9 @@
 {# PC 화면이 함께 쓰는 줄 조각.
-#}{# PC 생산 첫 화면 줄 매크로 — 설계서 docs/specs/2026-11-21-production-pc-viewer_SPEC.md §6-2(여섯 칸) · §6-3(시공일 칸) · §6-4(내 공정) ·
-   §6-5(누가 · 언제) · §8(늦음). PC 응답(foms_ptr=fine)에서만 쓴다 — 태블릿 · 폰 줄(home_date_macros.html)은 그대로다.
-   행 값(pc_due · pc_late · pc_steps · pc_status_* · pc_prev)은 foms/services/production/pc_view.attach_pc_rows(쿼리 0).
-   줄은 div 이고 이름 링크(.fpc-nm)가 줄 전체를 덮는다 — 마우스 글 칸(tabindex)을 링크 안에 넣지 않으려고(링크 안 포커스 칸 금지).
-   마우스 글 = data-tip(CSS 만, JS 없음) + tabindex · aria-label 같은 글. 인라인 style · script 없음. 금액 없음(D7). #}
+#}{# PC 줄은 시공일 · 상태 · 손님과 품목 · 공정 · 발주와 담당 · 도면, 여섯 칸이다. 태블릿과 휴대폰은 다른 조각을 쓴다. #}
 {% from 'production_floor/partials/home_date_macros.html' import fph_more_btn, fph_why, fph_sep, fph_rvdw, fph_rvby, fph_asdone, home_href %}
 {% from 'production_materials/partials/materials_macros.html' import mat_cell %}
 
-{# ① 시공일 칸 — 'M/D (요일)' 큰 글 + D-n · 오늘 · 내일 · n일 지남 · 외 n · 바뀐 날(← 옛 날). 마우스 글 = 일하는 날(색 기준, §8).
-   상차 예정일로 놓인 주문(d.mark, 사장님 2026-11-25)은 D-n 과 같은 꼴로 '상차 12/1' 을 더한다. 희망일로 놓인 협력사 주문은 큰 글이
-   '희망 12/3'(d.wish — 사장님 2026-12-01 답 113, 태블릿 날짜 줄 · 작업 시트 머리와 같은 글). #}
+{# 시공일 칸. 날짜를 크게 쓰고 남은 날, 다른 날 수, 바뀐 날을 붙인다. 상차일이나 희망일로 놓인 주문은 그렇다고 쓴다. #}
 {% macro pc_due_cell(r) -%}
 {%- set d = r.pc_due -%}
 <span class="fpc-due is-{{ d.state }}" data-foms-pc-due{% if r.pc_late and r.pc_late.tip %} data-tip="{{ r.pc_late.tip }}" tabindex="0" aria-label="{% if not d.wish %}시공 {% endif %}{{ d.md }}{% if d.rel %} {{ d.rel }}{% endif %}{% if d.mark %} · {{ d.mark.k }} {{ d.mark.md }}{% endif %} · {{ r.pc_late.tip }}"{% endif %}><b>{{ d.md }}</b>{% if d.rel %}<span>{{ d.rel }}</span>{% endif %}{% if d.mark %}<span>{{ d.mark.k }} {{ d.mark.md }}</span>{% endif %}{% if d.more %}<small>외 {{ d.more }}</small>{% endif %}{% if d.prev %}<em>← {{ d.prev }}</em>{% endif %}</span>
@@ -27,16 +21,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 {% if lv %} is-{{ lv }}{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.hold_active %} is-hold{% elif r.revise_block %} is-revise{% endif %}{% if r.home_focus %} is-focus{% endif %}
 {%- endmacro %}
 
-{# ③ 손님 · 품목 칸. 안 내려온 주문(기다림)은 칸 안에 막힌 까닭 · 도면 담당 · 영업 담당 한 줄(fph_why, 칸 · 폭 그대로 — 설계서
-   2026-11-22-production-drawing-arrival-upgrade §6). deadline=True(여러 날 장 · 찾기)면 그 줄 앞에 마감.
-   실측 단계 "실측 전" 줄(r.home_pre, 답 61)은 이름이 링크가 아니고, ② 상태 칸이 이미 '실측 전'이라 아래 줄은 담당만(같은 말 한 번).
-   바뀐 글 뒤 [그 외 n건](home_date_macros.fph_more_btn, 사장님 2026-12-01)은 이름 링크 밖 단추라 줄 덮개 위(z-index)에서 눌리고,
-   누르면 바로 아래에 나머지가 같은 빨간 글로 한 줄씩(.fpc-more).
-   rework=True(날짜 탭 만들 것 줄)면 수정 제작 중인 주문(r.rework_active — 작업 시트 머리 '수정 제작 n회'와 같은 판정)의 품목 칸 맨 앞에 빨간
-   작은 표 '수정 제작'(태블릿 · 폰 날짜 줄과 같은 표 · 같은 빨강 값 — 사장님 2026-12-02 답 201, pc.css .fpc-pr em.fph-rwk).
-   cancel=True(날짜 탭 줄 — 만들 것 줄 · 기다림 · 제작 완료 작은 줄)면 품목 하나만 확정 뒤 취소된 주문(r.item_cancel_tag)의 품목 칸 맨 앞('수정 제작'
-   뒤)에 같은 꼴 빨간 표 '화장대 취소'(사장님 2026-12-02 답 218 "PC 날짜 줄" · "제작 완료 · 기다림 작은 칸" — 확인 뒤에도 남음). 그 줄 바뀐 글은
-   품목 취소 줄을 뺀 것(pc_view.attach_pc_rows tag_slot — 같은 말 두 번 금지). PC 찾기 · 내 공정 줄은 표 없이 바뀐 글 그대로. #}
+{# 손님과 품목 칸. 도면을 기다리는 주문은 막힌 까닭과 담당을 한 줄 더 쓴다. 실측 전 주문은 작업 시트가 없어 이름이 링크가 아니다. #}
 {% macro _who(r, spec=True, deadline=False, rework=False, cancel=False, chips=False) -%}
 <span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }}"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</a>{% endif %}<span class="fpc-pr{% if chips and r.fac_items %} is-fac{% endif %}">{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if rework and r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{% if cancel and r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if chips and r.fac_items %}{% for it in r.fac_items %}{{ it.name | no_tr }}{% for l in it.labels %} {{ l | factory_chips }}{% endfor %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ r.v3_product_label | no_tr if r.v3_product_label else '품목 없음' }}{% endif %}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_head }}{{ fph_more_btn(r) }}</span>{% if r.change_more %}<span class="fpc-more" data-foms-home-more-list hidden>{% for t in r.change_more %}<span class="fpc-cl">{{ t }}</span>{% endfor %}</span>{% endif %}{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
 {%- endmacro %}
@@ -45,16 +30,13 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 <span class="fpc-by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name | no_tr }}</span>{% endfor %}</span>
 {%- endmacro %}
 
-{# ② 상태 칸 — 도면 목록 창(2026-11-24)에서 체크한 뒤 API(foms/api/production/part_sheet.py)도 이 매크로로 그 칸만 다시 그린다.
-   큰 글 = 지금 공정에 담당이 아무도 없으면 "조립 미정"(r.stage_none — 태블릿 · 폰 날짜 줄과 같은 값, UI 평가 B2 2026-11-28), 그 밖은 r.home_stage. #}
+{# 상태 칸. 도면 목록 창에서 저장한 뒤 서버가 이 조각으로 그 칸만 다시 그린다. 지금 공정에 맡은 사람이 없으면 "조립 미정"처럼 쓴다. #}
 {% macro pc_status(r) -%}
 {%- set _sg = r.stage_none or r.home_stage -%}
 <span class="fpc-st is-{{ 'w' if r.home_view == 'wait' or r.home_stage == '제작 대기' or r.stage_none else ('h' if r.hold_active else ('f' if r.home_view == 'done' or r.home_stage == PRODUCTION_FINISHED_STAGE else 'p')) }}"{% if r.pc_status_tip %} data-tip="{{ r.pc_status_tip }}" tabindex="0" aria-label="{{ _sg }} · {{ r.pc_status_tip }}"{% endif %}><b>{{ _sg }}</b>{% if r.pc_status_sub %}<small>{{ r.pc_status_sub }}</small>{% endif %}</span>
 {%- endmacro %}
 
-{# 공정 칸 둘째 줄 = 날짜 줄 칸 아래와 같은 값(설계서 2026-11-23 §8-4 · §4-10, h = part_holders.part_holder). 칸 묶음에 has-hd 를 달면
-   늘 보인다(pc.css). 이름 b 말줄임 · 꼬리 span 안 줄임. 카드를 쓴 파트가 미완료면 마우스 글도 새 글("재단 3/5 · 2장 미완료 · 담당 …"),
-   그 밖 칸의 마우스 글은 지금 글 그대로(pc_view._step_cells). #}
+{# 공정 칸 둘째 줄의 이름. 긴 이름만 줄이고 뒤의 글은 줄이지 않는다. #}
 {# 완료 칸은 아주 넓은 화면(줄 칸 1,500px 이상)에서만 이름 뒤 날짜(.fpc-s__at, 예전 둘째 줄 "김재단 11/21" 그대로 — 기록 없는 옛 칸은
    "기록 없음"). 좁은 PC · 태블릿은 날짜 없이 이름만(pc.css). #}
 {% macro _hd(h, s) -%}
@@ -62,17 +44,12 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 <span class="fpc-s__m{% if h.kind == 'none' %} is-none{% elif h.kind == 'held' and h.old %} is-old{% endif %}"{{ no_tr(h.name and h.kind != 'none' and not h.tail) }}>{% if h.name %}<b>{{ h.name }}</b>{% if h.tail %}<span>{{ h.tail }}</span>{% endif %}{% endif %}{% if h.kind == 'done' and (_day or not h.name) %}<small class="fpc-s__at">{{ _day or '기록 없음' }}</small>{% endif %}</span>
 {%- endmacro %}
 
-{# ④ 공정 칸 넷. 확정 도면이 1장 이상인 줄(칸 아래 이름의 장 수 h.progress.total_n)의 칸은 누르면 그 파트 도면 목록 창이 열린다
-   (사장님 2026-11-24 "PC 에서도 도면별로 체크" — role=button · data-foms-pc-sheet, foms-production-pc-sheet.js · 키보드 Enter · Space).
-   도면이 없는 줄 · 칸, 도면 카드 읽기를 못 하는 사람(sheet=False — 켜진 프리랜서, ``parts_read``)의 칸은 글만(창 없음). 모양 · 글은 그대로 — 체크한 뒤 API(part_sheet.py)도 이 매크로로 칸만 다시 그린다. #}
+{# 공정 칸 넷. 도면이 있으면 누르거나 Enter · Space 로 그 파트의 도면 목록 창을 연다. 도면이 없거나 도면 카드를 읽을 수 없는 사람에게는 글만 보인다. #}
 {% macro pc_steps(r, sheet=True) -%}
 <span class="fpc-steps{% if r.part_holders %} has-hd{% endif %}{% if r.mat %} has-mat{% endif %}" aria-label="공정">{% for s in r.pc_steps %}{% set h = r.part_holders[loop.index0] if r.part_holders else none %}{% set tip = (h.tip if h and h.tip else s.tip) %}<span class="fpc-s{% if s.done %} is-done{% elif s.stopped %} is-stop{% elif s.now %} is-now{% endif %}" data-tip="{{ tip }}" tabindex="0" aria-label="{{ tip }}"{% if sheet and h and h.progress.total_n %} role="button" aria-haspopup="dialog" data-foms-pc-sheet="{{ s.key }}"{% endif %}><span class="fpc-s__lb">{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}{{ h.label if h else s.label }}</span>{% if h %}{{ _hd(h, s) }}{% else %}<span class="fpc-s__m">{{ s.cell }}</span>{% endif %}</span>{% endfor %}{% if r.mat %}{{ mat_cell(r) }}{% endif %}</span>
 {%- endmacro %}
 
-{# 줄 한 개 = 여섯 칸(시공일 · 상태 · 손님/품목 · 공정 넷 · 발주/담당 · 도면). 공정 칸: 마우스 글 = '재단 완료 · 김재단 · 11/20 14:05',
-   섞인 주문(2공장, 2026-11-23 §8-4)의 도면 칸 = 공장마다 한 줄 "1공장 3장" / "2공장 2장 완료"(칸 폭 5rem 이라 두 줄 — factory_home.drawing_cell,
-   2공장 장이 없으면 지금 글).
-   아주 넓은 화면(줄 칸 1,500px 이상)은 칸 안에 '김재단 11/20' 을 글로(pc.css 컨테이너 쿼리). #}
+{# 줄 하나. 두 공장이 섞인 주문은 도면 칸을 공장마다 한 줄로 쓴다. #}
 {% macro pc_row(r, job=False, sheet=True, rework=False) %}
 <div class="fpc-r{{ _row_class(r) }}" data-foms-home-dayrow="{{ r.id }}"{% if job %} {{ _job_attrs(r) }}{% endif %}>
   {{ pc_due_cell(r) }}
@@ -94,8 +71,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 </div>
 {% endmacro %}
 
-{# '재시공' · 'AS' 줄(태블릿 home_date_macros.fph_revisit 의 PC 짝, 사장님 2026-12-21) = 네 칸(그 날 시공일 · 종류 · 손님/품목 · 도면 + 사유). 손님/품목을 누르면 작업 시트, 도면 링크는 새 창(fph_rvdw).
-   사유 조각(r.why) — raw 면 사람이 적은 글이라 영어로 바꾸지 않는다. 숫자 · 막대에는 안 든다. #}
+{# 재시공 · AS 줄. 시공일 · 종류 · 손님과 품목 · 도면과 사유, 네 칸이다. 사람이 적은 사유는 번역하지 않는다. 숫자와 막대에는 넣지 않는다. #}
 {% macro pc_revisit(r, can=False) %}
 <div class="fpc-r fpc-r--mini is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}">
   {{ pc_due_cell(r) }}
@@ -106,10 +82,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 </div>
 {% endmacro %}
 
-{# '시공만' 알림 줄(태블릿 home_date_macros.fph_notice 의 PC 짝, 사장님 2026-11-29) = 세 칸(그 날 시공일 · 상차 표 · 손님/품목).
-   링크 · 공정 · 담당 · 늦음 없음, 상태 칸 자리에 '상차 11/26' + 지났으면 '함'(누름 · 마우스 꼴 없음 — home.css .fpc-r.is-notice).
-   별도 시공 ④(설계서 2026-12-03-separate-install-count §9.2): 이름 뒤 종류 배지('지방 상차' · '외주 시공'), 외주 알림 줄은 상태 칸 자리에 상차 표
-   대신 외주 이름(r.notice.who). #}
+{# 상차일 장에 선 지방 주문을 알려 주는 줄. 만들 것이 아니어서 링크도 공정 칸도 없다. #}
 {% macro pc_notice(r) %}
 <div class="fpc-r fpc-r--mini is-notice" data-foms-home-notice="{{ r.id }}"{% if r.notice.who %} data-foms-home-out{% endif %}>
   {{ pc_due_cell(r) }}
@@ -118,8 +91,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 </div>
 {% endmacro %}
 
-{# 취소 줄(태블릿 home_date_macros.fph_cancel 의 PC 짝, 사장님 2026-12-01 "가.") = 세 칸(시공일 · '주문 취소' 표 + '12/1 취소 · 엣지까지 함' ·
-   손님/품목). 링크 · 공정 · 담당 · 늦음 없음(누름 · 마우스 꼴 없음 — home.css .fpc-r.is-cancel), 이름은 줄 그음. #}
+{# 취소된 주문의 줄. 이름에 줄을 긋고 링크는 두지 않는다. #}
 {% macro pc_cancel(r) %}
 <div class="fpc-r fpc-r--mini is-cancel" data-foms-home-cancel="{{ r.id }}">
   {{ pc_due_cell(r) }}
@@ -128,10 +100,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 </div>
 {% endmacro %}
 
-{# '내 공정' 줄(§6-4) = 시공일 | 번호 · 이름 · 품목 | 앞 공정 누가 · 언제 | 발주 · 담당 [| <공정> 완료](옛 [<공정> 끝], 2026-11-25 '완료'로 맞춤). 보기 전용이면 그 칸 자체가 없다
-   (남는 폭은 이름 칸). [고치기] 켬(can_act)이면 지금 태블릿 줄과 같은 단추 · 같은 POST(data-foms-home-step-done, foms-production-home.js) ·
-   도면 있는 주문만 한 번 묻는 자료(data-foms-sheet-parts = r.step_confirm, 2026-11-25 — home_steps.html 과 같다).
-   [끝] 자리 막힘 r.step_block(비평 C02 남의 공장 주문 · C03 도면 칸을 쓴 파트 — 누르면 그 주문 도면 판)도 태블릿 줄과 같다. #}
+{# '내 공정' 줄. 보기 전용이면 완료 칸이 아예 없다. [고치기]를 켜면 태블릿과 같은 단추로 저장한다. #}
 {% macro pc_qrow(r, q, can_act) %}
 <div class="fpc-q{{ _row_class(r) }}{% if can_act %} is-act{% endif %}" data-foms-home-qrow="{{ r.id }}">
   {{ pc_due_cell(r) }}

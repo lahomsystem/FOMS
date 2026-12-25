@@ -86,7 +86,7 @@ def _counts_response(db, user, rows: list, partner_org: str, door=None):
 def _day_pane_response(ask: HomeAsk, pane: dict[str, Any], screen: dict[str, Any]):
     """고른 날의 장 하나만 보낸다."""
     started = time.perf_counter()
-    pane_tpl = 'production/partials/home_pc_day_pane.html' if ask.pc_view else 'production/partials/home_day_pane.html'
+    pane_tpl = 'production_floor/partials/home_pc_day_pane.html' if ask.pc_view else 'production/partials/home_day_pane.html'
     response = make_response(render_template(pane_tpl, tab=ask.tab, d=pane, **screen, **ask.flags))
     response.headers[DAY_PANE_HEADER] = pane['key']
     response.headers['Cache-Control'] = 'no-store'
@@ -153,8 +153,8 @@ def _page_response(ask: HomeAsk, read: HomeRows, home: HomeDays, screen: dict[st
     tombstones = collect_production_tombstones(ask.db, ask.user, production_home_mine_only(ask.user), ask.partner_org,
                                                orders=home.gone)
     inbox = _read_changes(ask, read.rows, tombstones, home.today)
-    template_name = ('production/partials/home_fragment.html' if wants_erp_shell_tab_body(request)
-                     else 'production/home.html')
+    template_name = ('production_floor/partials/home_fragment.html' if wants_erp_shell_tab_body(request)
+                     else 'production_floor/home.html')
     values = _page_values(ask, read, home, tombstones, inbox)
     response = make_response(render_template(template_name, **values, **screen, **ask.flags))
     apply_ept_b7_render_headers(response, route_id='erp_production_home', render_ms=(time.perf_counter() - started) * 1000)
