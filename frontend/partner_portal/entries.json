@@ -5,6 +5,7 @@
     "partner-portal-statement-print": "statement/print.ts"
   },
   "styles": {
+    "partner-portal.css": "portal.css",
     "partner-portal-product-picker.css": "product-picker.css",
     "partner-portal-statement.css": "statement/main.css",
     "partner-portal-statement-print.css": "statement/print.css"

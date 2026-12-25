@@ -21,7 +21,7 @@
     {% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
     {% block styles %}{% endblock %}{% if false %}{% block mobile_back %}{% endblock %}{% endif %}
-    <link rel="stylesheet" href="{{ asset_url('css/contexts/partner/partner-portal.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('dist/partner-portal.css') }}">
 </head>
 {% set pp_back = self.mobile_back() | trim %}
 {% set pp_tab = 'notices' if request.endpoint == 'partner_portal.notices' else 'ship' if request.endpoint == 'partner_portal.shipments' else 'new' if request.endpoint == 'partner_portal.new_order' else ('turn' if request.args.get('turn') == '1' else ('done' if (request.args.get('stage') == '완료' or request.args.get('aftercare') == '1') else ('home' if (view is defined and view == 'home') else 'orders'))) %}
