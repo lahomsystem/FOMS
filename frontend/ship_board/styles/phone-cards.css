@@ -1,6 +1,4 @@
-/**
- * Shipment dashboard mobile/tablet v2.
- */
+/* 휴대폰과 태블릿 세로의 출고 카드 화면 */
 
 .erp-shipment-mobile-v2,
 .erp-shipment-mobile-v2 > * {
@@ -31,9 +29,7 @@
   min-width: 0;
 }
 
-/* 카드 통합: 상세가 카드 안으로 들어와 하단 코너를 평평하게 깎던 규칙은
-   불필요(자기완결 카드의 라운드 코너를 깨므로 제거). --with-detail 클래스는 JS 동기
-   계약(syncShipmentMobileDetail)에서 계속 토글되나 시각 효과는 없다. */
+/* 상세가 카드 안에서 펼쳐지므로 카드 아래 모서리를 평평하게 깎지 않는다. */
 
 .erp-shipment-mobile-v2 .queue-card__head,
 .erp-shipment-mobile-v2 .foms-queue-card-v2__head {
@@ -170,11 +166,9 @@
   align-items: center;
 }
 
-/* ── 카드 통합: 푸터 1라인(상세·ERP 편집·출고 정보 수정) ────────────
-   공용 카드 푸터는 <992에서 flex-basis 50%로 3개+ 버튼이 2줄로 접힌다. 출고 카드는
-   nowrap + flex:1 1 0(동일 비율)로 1라인을 유지하고, 좁으면 텍스트를 클립한다. AS
-   전용 '추천 취소'는 내용 폭만 차지(0 0 auto)해 주요 3버튼이 남는 폭을 공평히 나눈다.
-   특이도(0,4,1)로 base .foms-queue-card-v2__action .foms-btn(0,3,1)을 이긴다. */
+/* 카드 아래 단추(상세 · ERP 편집 · 출고 정보 수정)를 한 줄로 둔다. 공용 규칙은 단추가 셋이면 두 줄로 접는다.
+   세 단추가 자리를 똑같이 나누고 좁으면 글을 줄인다. AS 의 '추천 취소'는 글 너비만 차지한다.
+   공용 카드 단추 규칙을 이기도록 선택자를 더 길게 적었다. */
 body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action {
   flex-wrap: nowrap;
 }
@@ -191,9 +185,8 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action 
   flex: 0 0 auto;
 }
 
-/* ── 작업 1: '출고 정보 수정' 바텀시트 높이 ─────────────────────────
-   기본 offcanvas-bottom(~30vh)은 6필드+저장 폼을 가려 스크롤 없이 수정이 어렵다.
-   85vh로 키우되(safe-area/노치 반영), 내부 offcanvas-body가 스스로 스크롤한다. */
+/* '출고 정보 수정' 창의 높이. 기본 높이(30vh 쯤)로는 칸 여섯과 [저장]이 가려 85vh 로 키운다.
+   휴대폰 아래쪽 빈 자리를 빼고, 안쪽 내용만 따로 굴린다. */
 #erp-shipment-mobile-edit-sheet.offcanvas-bottom {
   height: calc(85vh / var(--foms-ui-zoom, 1));
   height: min(calc(85vh / var(--foms-ui-zoom, 1)), calc(calc(100dvh / var(--foms-ui-zoom, 1)) - env(safe-area-inset-top, 0px)));
@@ -206,16 +199,9 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action 
   padding-bottom: calc(var(--foms-space-4, 16px) + env(safe-area-inset-bottom, 0px));
 }
 
-/* 셸 매트릭스 통합: 모바일 UI 표시 arm을 폭 단독 게이트에서 셸
-   매트릭스 열거식으로 재스코프한다. 폰(전 폭) + 태블릿 세로(≥992 coarse portrait)
-   에서만 폰 UI를 띄우고, 태블릿 가로(≥992 coarse landscape)와 992–1365.98 fine/none
-   창은 PC 표면(출고 legacy 데스크톱 대시보드)을 유지한다. iPad Air 가로(1180)에서
-   출고만 폰 UI가 떠 태블릿 모드(PC 표면+레일+터치)가 불가능하던 문제를 봉합.
-   [변경점] 992–1365.98 fine/none 창: 기존 폰 UI → PC 표면으로 통합(의도적).
-   [arm 원래 목적] v2 셸 배경 세팅 + PC 표면(.erp-shipment-desktop-shell) 숨김 +
-   모바일-v2 대시보드/FAB 노출.
-   (orientation: portrait 리터럴은 이 파일에서 허용 — 금지 가드는 foms-split-view.css
-   한정이며 shell/bridge 매트릭스 파일 전례를 따른다.) */
+/* 휴대폰 화면을 보이는 조건: 휴대폰은 너비와 상관없이, 992px 이상 터치 화면은 세로일 때만 보인다.
+   태블릿 가로와 마우스를 쓰는 넓은 창은 PC 쪽 화면(.erp-shipment-desktop-shell)을 보인다.
+   공용 셸이 화면을 가르는 조건과 같아야 메뉴와 본문이 어긋나지 않는다. */
 @media (max-width: 991.98px),
   ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] {
@@ -248,10 +234,7 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action 
   background: linear-gradient(135deg, var(--foms-surface-muted), var(--foms-text-tertiary));
 }
 
-/* 셸 매트릭스 통합: 밴드 내 폰 UI 레이아웃 정제(셸 720px 중앙 정렬)를, ≥992에서 폰 UI가 실제로 뜨는 태블릿 세로(coarse portrait)에만
-   적용한다. 구 992–1365.98 폭 밴드는 fine/none 창까지 포함했으나 그 창은 위 gate 1
-   에서 PC 표면으로 넘어가 이 정제가 무의미해졌다(태블릿 가로도 PC 표면이라 제외).
-   [arm 원래 목적] 태블릿 폭에서 폰 UI가 화면을 꽉 채우지 않도록 중앙 정렬. */
+/* 992px 이상 태블릿 세로에서는 휴대폰 화면이 가로를 꽉 채우지 않게 720px 로 가운데에 둔다. */
 @media ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .erp-shipment-mobile-v2.foms-shell-body {
     max-width: 720px;
@@ -261,7 +244,7 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action 
   }
 }
 
-/* 알림에서 넘어온 주문 카드 짚기(focus_order) — shipment-change-alert.js 가 .erp-ship-change-flash 를 잠깐 단다. */
+/* 알림에서 넘어온 주문 카드 짚기. change-alert/jump.ts 가 .erp-ship-change-flash 를 잠깐 붙인다. */
 .erp-shipment-mobile-v2 .queue-card.erp-ship-change-flash {
   scroll-margin-top: 72px;
   outline: 3px solid var(--erp-danger-dark, #dc2626);

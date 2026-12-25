@@ -1,9 +1,7 @@
-/* --- 터치 태블릿 누름 칸 44px 4차(보이는 크기) ---
-   위 '시공일이 변경된 건' 배너의 점프 칩(.erp-ship-change-chip--tablet)이 화면 크기 80% 에서 보이는 23px 높이였다
-   (실데이터 측정이 잡음 — 준비물엔 시공일 변경 이벤트가 없었다). AS 배너 칩(3차)과 같은 처방:
-   알약 모양 · 배너 높이는 그대로 두고 투명 누름 칸(::after)만 위아래로 '44px ÷ 배율'까지 늘린다(배너가 커져 표가 밀리지 않게).
-   칩 사이는 100% 에서 8px · 100% 미만에서 보이는 8px(원래 6px — 80% 에서 4.8px 로 보였다). 줄이 꺾일 때 위아래 누름 칸이
-   겹치지 않게 줄 사이를 넓힌다(알약 높이 28px 안팎 → '52px ÷ 배율 − 27px' 이면 누름 칸 사이가 보이는 8px 넘는다). */
+/* --- 터치 태블릿에서 누르는 자리 44px ---
+   '시공일이 변경된 건' 띠의 바로 가기 칩은 모양과 띠 높이를 그대로 두고, 투명한 누름 칸(::after)만 위아래로 '44px ÷ 배율'까지 늘린다.
+   칩 사이는 어느 배율에서나 8px 로 보이게 한다. 줄이 바뀌어도 위아래 누름 칸이 겹치지 않게
+   줄 사이를 '52px ÷ 배율 − 27px' 로 넓힌다(알약 높이는 28px 쯤이다). */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .erp-ship-change-banner__chips {
     column-gap: 8px;
@@ -26,7 +24,7 @@
   }
 }
 
-/* 시공시간 오전 · 오후 배지 — 오전 파스텔 파랑 · 오후 파스텔 핑크 */
+/* 시공시간 배지: 오전은 옅은 파랑, 오후는 옅은 분홍 */
 .shipment-text-row.has-value .shipment-text-view[data-time-tone="am"],
 .shipment-text-row.has-value .shipment-text-view[data-time-tone="pm"] {
   width: fit-content;
@@ -50,12 +48,12 @@
   border: 1px solid #f4b3cb;
 }
 
-/* 시공시간이 비어 있으면 옅은 '입력' 글자도 보이지 않게 — 칸을 누르면 그대로 입력된다 */
+/* 시공시간이 비어 있으면 '입력' 글자도 보이지 않게 한다. 칸을 누르면 그대로 넣을 수 있다. */
 .shipment-construction-time-list .shipment-text-row.is-empty .shipment-text-view:empty::before {
   content: none;
 }
 
-/* AS 내용 칸 · AS 순서 · AS 내용 창(출고 AS 손보기). 동작은 shipment-as-note.js */
+/* AS 내용 칸 · AS 순서 · AS 내용 창. 동작은 frontend/ship_board/as-note/ 에 있다. */
 .ship-as-note {
   display: block;
   width: 100%;
@@ -115,7 +113,7 @@
 .ship-as-modal__title { font-size: 1rem; color: #1f2937; }
 .ship-as-modal__x { border: 0; background: transparent; color: #667085; font-size: 1rem; cursor: pointer; padding: 4px 6px; }
 .ship-as-modal__text {
-  /* 지난 접수 목록이 길어도 입력 칸은 줄지 않는다 — 목록(__picks)만 따로 스크롤 */
+  /* 지난 접수 목록이 길어도 입력 칸은 줄지 않고 목록만 따로 굴린다 */
   flex: none;
   min-height: calc(6.5em + 18px);
   box-sizing: border-box;

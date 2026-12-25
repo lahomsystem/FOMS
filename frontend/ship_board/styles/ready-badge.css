@@ -1,15 +1,9 @@
-/* =============================================================
-   출고 준비 상태 — 배지 · 줄 왼쪽 띠 · 세부 창 '준비' 칸(단계 띠 · 공정 넷 · 까닭/마감/패킹/출발 줄)
-   ------------------------------------------------------------
-   색(준비 다섯 + 도면 늦음 — 바탕 / 글자 / 띠)은 상태 배지 기준으로 재서 골랐다:
-   바탕끼리 · 띠끼리 15쌍 모두 ΔE2000 ≥ 10 · 적색약 · 녹색약 흉내 뒤 ≥ 6, 글자는 자기 바탕 위 4.5:1 이상, 무채색 없음.
-   '제작 완료' · '도면 늦음' 바탕은 옆 칸 시공시간 알약(오전 #dbeafe · 오후 #fde2ec)과도 같은 기준. 값을 바꾸면
-   tests/domains/test_shipment_pc_ready_column.py 가 다시 잰다.
-   자료 = foms/services/shipment/readiness.py, 마크업 = templates/shipment/partials/ready_marks.html · dashboard_main.html '준비' 칸.
-   dashboard_main.html 링크 줄이 싣는다. 인라인 style 없음.
-   배지 · 단계 띠 · 상자 모양은 폰 · PC 공용(이 파일 위쪽), PC 표 줄 띠 · 칸 · 오른쪽 창 자리는 PC 문지기(마우스 · 992 이상) 안.
-   글자 크기 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 13px — PC 는 80% 배율로 보므로 줄이지 않는다.
-   ============================================================= */
+/* 출고 준비 상태: 배지 · 줄 왼쪽 띠 · 세부 창의 '준비' 칸(단계 띠 · 공정 넷 · 까닭 · 마감 · 포장 · 출발).
+   준비 색 다섯과 '도면 늦음'은 서로 헷갈리지 않게 재서 골랐다. 바탕끼리 · 띠끼리 색 차이(ΔE2000)가 10 이상이고,
+   적색약 · 녹색약으로 보아도 6 이상이며, 글자는 바탕과의 밝기 차이가 4.5:1 이상이다. '제작 완료'와 '도면 늦음'은
+   옆 칸의 시공시간 색과도 같은 기준을 지킨다. 값을 바꾸면 tests/domains/test_shipment_pc_ready_column.py 가 다시 잰다.
+   그리는 템플릿은 templates/ship_board/row_ready.html 이다. 배지 · 띠 · 상자는 휴대폰과 PC 가 함께 쓰고,
+   줄 띠 · 표의 칸 · 오른쪽 창은 마우스를 쓰는 992px 이상 화면에만 건다. PC 는 80% 로 보므로 글자는 13px 이상으로 둔다. */
 :root {
   --ship-rd-draw-bg: #e9d9ff;
   --ship-rd-draw-fg: #5b21b6;
@@ -54,7 +48,7 @@
   white-space: nowrap;
 }
 
-/* --- 준비 단계 띠(폰 · PC 같은 그림) --- */
+/* --- 준비 단계 띠(휴대폰과 PC 가 같다) --- */
 .ship-steps {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -85,7 +79,7 @@
 .ship-steps .is-now { background: var(--ship-rd-bg); box-shadow: inset 0 0 0 1.5px var(--ship-rd-band); }
 .ship-steps .is-now .ship-steps__t { font-weight: 800; color: var(--ship-rd-fg); }
 
-/* --- 공정 넷 — 작업 중 = 처음 안 끝난 칸 --- */
+/* --- 공정 넷. '작업 중'은 아직 안 끝난 첫 칸이다 --- */
 .ship-proc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ship-proc__i {
   display: flex;
@@ -106,7 +100,7 @@
 .ship-proc__i.is-doing b { color: var(--ship-rd-make-fg); }
 .ship-proc__i.is-todo b { color: var(--foms-text-tertiary, #5d6470); }
 
-/* --- 까닭 · 마감 · 내가 할 일 · 패킹 · 출발 줄 --- */
+/* --- 까닭 · 마감 · 내가 할 일 · 포장 · 출발 줄 --- */
 .ship-rd__box {
   display: grid;
   gap: 7px;
@@ -124,19 +118,19 @@
 .ship-rd__k { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-tertiary, #5d6470); }
 .ship-rd__v { font-weight: 600; color: var(--foms-text-primary, #14171c); word-break: keep-all; overflow-wrap: anywhere; }
 .ship-rd__line--late .ship-rd__v { font-weight: 800; color: var(--ship-rd-late-fg); }
-/* 빠듯(마감 오늘 · 다음 영업일)은 세부 창 마감 줄만 주황 · 생산 보류 줄도 주황 */
+/* 마감이 오늘이나 다음 일하는 날이면 세부 창의 마감 줄만 주황으로, 생산이 멈춘 줄도 주황으로 보인다 */
 .ship-rd__line--soon .ship-rd__v,
 .ship-rd__line--hold .ship-rd__v { font-weight: 800; color: var(--ship-rd-make-fg); }
 .ship-rd__line--todo .ship-rd__k { color: var(--foms-interactive-primary, #3a4490); }
 .ship-rd__line--todo .ship-rd__v { font-weight: 800; }
 
-/* ---------- PC(마우스 · 992 이상) — 출고표 '준비' 칸 · 줄 왼쪽 띠 · 오른쪽 세부 창 ---------- */
+/* --- PC(마우스 · 992px 이상): 출고 표의 '준비' 칸 · 줄 왼쪽 띠 · 오른쪽 세부 창 --- */
 @media (min-width: 992px) and (pointer: fine) {
-  /* 줄 왼쪽 띠 = 첫 칸 안쪽 6px. 시공일 바뀜 점프 반짝임(:target · flash)은 그대로 둔다. */
+  /* 줄 왼쪽 띠: 첫 칸 안쪽 6px. 시공일이 바뀐 줄의 깜빡임은 건드리지 않는다. */
   #shipment-dashboard-table > tbody > tr.shipment-row[data-ready][data-order-id]:not(:target):not(.erp-ship-change-flash) > td[data-col-key="detail"]:first-child {
     box-shadow: inset 6px 0 0 var(--ship-rd-band);
   }
-  /* 세부 창이 열린 줄 — 띠 옆에 열림 표(카드 모양 pc-card-table.css 의 4px 검정)를 같이 */
+  /* 세부 창이 열린 줄: 띠 옆에 pc-cards.css 의 검은 4px 표시를 함께 보인다 */
   #shipment-dashboard-table > tbody > tr.shipment-row.is-sheet-open[data-ready][data-order-id]:not(:target):not(.erp-ship-change-flash) > td[data-col-key="detail"]:first-child {
     box-shadow: inset 6px 0 0 var(--ship-rd-band), inset 10px 0 0 var(--foms-text-primary, #14171c);
   }
@@ -144,7 +138,7 @@
     vertical-align: middle;
     white-space: nowrap;
   }
-  /* 표 글자는 80% 배율에서 rem 으로 커진다(15.75px) — 배지가 옆 시공시간 알약보다 작아 보이지 않게 15px */
+  /* 표의 글자는 rem 이라 15.75px 로 보인다. 배지가 옆 시공시간보다 작아 보이지 않게 15px 로 둔다. */
   #shipment-dashboard-table td.shipment-ready-cell .ship-rb {
     min-height: 26px;
     font-size: calc(15px * var(--foms-fs, 1));

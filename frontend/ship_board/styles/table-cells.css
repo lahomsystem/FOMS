@@ -2,13 +2,13 @@
                 border-bottom: 1px solid #e9ecef;
               }
 
-              /* 칸 세로 선 — 예전엔 칸마다 인라인 스타일이었다. PC 카드 모양(pc-card-table.css)은 이 선을 지운다. */
+              /* 칸 세로 선. pc-cards.css 는 이 선을 지운다. */
               #shipment-dashboard-table > thead > tr > th:not(:last-child),
               #shipment-dashboard-table > tbody > tr.shipment-row > td:not(:last-child) {
                 border-right: 1px solid #e0e0e0;
               }
 
-              /* PC 카드 모양 전용 마크업(틈 줄 · 번호 · 시공자 칸 단추) — PC 문지기(pc-card-table.css) 밖에서는 숨긴다. */
+              /* 카드 모양에만 쓰는 틈 줄 · 번호 · 시공자 단추는 pc-cards.css 가 먹지 않는 화면에서 숨긴다. */
               #shipment-dashboard-table .shipment-card-gap,
               #shipment-dashboard-table .shipment-card-no,
               #shipment-dashboard-table .shipment-th-no,
@@ -307,7 +307,7 @@
               }
 
               .shipment-table .shipment-address-cell {
-                /* width/min-width/max-width → colgroup + shipment-dashboard-columns.css 에서 관리 */
+                /* 칸 너비는 colgroup 과 pc-columns.css 가 정한다 */
                 white-space: normal;
                 vertical-align: top;
               }

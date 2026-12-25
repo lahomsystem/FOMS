@@ -1,40 +1,24 @@
-/* =============================================================
-   태블릿 가로 출고 탭 — 하루치 출고표 문지기
-   ------------------------------------------------------------
-   코호트 태블릿 가로(body.erp-mobile-v2-layout + coarse landscape ≥992)에서는 PC 테이블을
-   래퍼(.shipment-table-wrapper)째 숨기고 하루치 출고표(tablet_ship_grid.html)를 보인다.
-   표 모양(시공자 묶음 카드 · 9칸 · 사람 색 · 이름판)은 tablet-day-sheet.css 가 같은 문지기 안에서 맡는다.
-   감싸는 div 의 기본 숨김(.foms-tablet-shipgrid-wrap)은 아래 MQ 밖 블록에 있다(여기 선택자가 특이도로 이긴다).
-   옛 6칸 그리드 · 팀 머리줄 · 상단 KPI 네 칸 규칙은 마크업과 함께 걷어 냈다.
-   ============================================================= */
+/* 태블릿 가로에서 PC 표를 숨기고 하루 출고표(templates/ship_board/tablet_grid.html)를 보인다.
+   표의 모양은 tablet-grid.css 가 맡는다. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
 
-  /* --- PC 테이블 래퍼 숨김: 하루치 출고표가 대신한다(셀 내용 그대로 → fine/PC 보존).
-     강제 표시: Bootstrap .table-responsive(display:block) + 유틸 특이도 대비(orders 전례). --- */
+  /* --- PC 표 숨기기: 부트스트랩의 .table-responsive 를 이기도록 강제로 적는다. --- */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .shipment-table-wrapper {
     display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   }
 
-  /* --- 하루치 출고표 보이기 --- */
+  /* --- 하루 출고표 보이기 --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid-wrap {
     display: block;
   }
 }
 
-/* =============================================================
-   태블릿 가로 — pcbar · 좌측 잔여 스트립 · PC 크롬 은닉
-   (하루치 출고표 모양 · 밀도는 tablet-day-sheet.css 가 맡는다)
-   ------------------------------------------------------------
-   이 파일은 dashboard_main.html 본문 <link>(shipment 페이지 전용 로드)라 선택자는
-   암묵적으로 shipment-scoped 이며, 아래 신규 규칙은 전부 body.erp-mobile-v2-layout(코호트)
-   + coarse landscape MQ + .erp-dashboard-shipment/#shipment-dashboard-table 스코프 안이라
-   PC(fine)·폰·세로 무영향. base-hide 를 MQ 밖에 먼저 둔다(순서 계약). foms 토큰 소비
-   (전역 로드 파운데이션) + 안전 fallback. 데이터 구동 값(진행률)만 인라인 CSS 변수.
-   ============================================================= */
+/* 태블릿 가로의 위 줄 · 왼쪽 남은 자수 띠 · PC 머리 숨기기.
+   아래 규칙은 모두 태블릿 가로 조건과 출고 화면 뿌리 안에 있어 PC · 휴대폰 · 태블릿 세로에는 먹지 않는다.
+   다른 화면에서 숨기는 규칙을 먼저 두고, 보이는 규칙을 뒤에 둔다. */
 
-/* base-hide: 코호트 밖(PC/폰/세로)에서 신규 마크업 완전 은닉. .foms-tablet-shipgrid-wrap 는
-   순서 계약대로 MQ 밖에 먼저 둔다(코호트에서 display:block). PC 테이블 그룹 헤더 행은 마크업에
-   잔존하나(PC 테이블 유지) 여기서 상시 은닉 — 코호트에서는 하루치 출고표가 시공자 묶음 카드를 그린다. */
+/* 태블릿 가로가 아닌 화면에서는 태블릿에만 있는 것을 숨긴다. 뒤의 규칙이 다시 보이게 하므로 차례를 바꾸지 않는다.
+   PC 표의 묶음 머리 줄은 어느 화면에서도 보이지 않는다. */
 .foms-ship-pcbar,
 .foms-ship-pcbar__filter,
 .foms-ship-cap-strip,
@@ -43,29 +27,27 @@
 
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
 
-  /* --- 좌우 여백: 생산 · 시공 · 이력 판은 바깥 .container-fluid(좌우 12px) 안에 놓이는데 출고 판
-     뿌리(.erp-dashboard-shipment)엔 그 틀이 없어 pcbar · 요약 상자 · 표가 레일 끝과 화면 끝에
-     붙었다. 같은 12px 를 준다. PC(fine) · 폰 · 세로는 이 MQ 밖이라 무영향. --- */
+  /* --- 좌우 여백: 다른 화면은 좌우 12px 틀 안에 놓이지만 출고 화면 뿌리에는 그 틀이 없다.
+     위 줄과 표가 화면 끝에 붙지 않게 같은 12px 를 준다. --- */
   body.erp-mobile-v2-layout .erp-dashboard-shipment {
     padding-left: var(--foms-space-3, 0.75rem);
     padding-right: var(--foms-space-3, 0.75rem);
   }
 
-  /* --- PC 크롬 은닉: erp-pro-header(제목/버튼) + 스케줄러 패널 열(잔여 스트립이 대체) ---
-     강제 표시: 마크업 Bootstrap 유틸 특이도 패배 방지(orders/production 전례). */
+  /* --- PC 머리(제목 · 단추)와 날짜별 시공 칸 숨기기: 부트스트랩 규칙을 이기도록 강제로 적는다. --- */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-pro-header {
     display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   }
   body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-shipment-scheduler-col {
     display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   }
-  /* PC 필터카드 헤더 숨김 — 검색/기준일/조회/AS일정추천 카드. 코호트에선 pcbar
-     컴팩트 필터가 흡수한다. Bootstrap d-md-block(display:block 강제)에 지지 않게 강제로 적는다. */
+  /* PC 의 검색 · 기준일 · 조회 · AS 일정 추천 카드 숨기기. 태블릿은 위 줄의 검색칸이 대신한다.
+     부트스트랩의 d-md-block 을 이기도록 강제로 적는다. */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-shipment-desktop-filter {
     display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   }
 
-  /* --- pcbar(위 줄): 날짜 버튼 띠 · 시공자 없음 · 협력사 희망 | 돋보기 · AS 넣기 · 더보기 --- */
+  /* --- 위 줄: 날짜 단추 띠 · 시공자 없음 · 협력사 희망 | 돋보기 · AS 넣기 · 더보기 --- */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-pcbar {
     display: flex;
     align-items: center;
@@ -84,12 +66,10 @@
     gap: var(--foms-space-2, 0.5rem);
     min-width: 0;
   }
-  /* --- 날짜 버튼 띠(◀ 날짜 14개 ▶) 모양은 공용 static/css/components/foms-tablet-day-strip.css 로 옮겼다 (출고 · 시공 탭이 같이 쓴다). --- */
-  /* 출고 단추 "10 · AS 3" — 14일 가운데 AS 방문 줄이 있는 날이 하나라도 있으면(.has-as) 띠 단추를
-     모두 같이 넓힌다(◀ ▶ 는 첫 단추 폭으로 7개씩 민다 — tablet-ship-datebar.js step()). 글자 크기는 그대로(13px).
-     폭 60 → 66: 가장 넓은 "12 · AS 10"(글 57px)이 고른 날 굵은 테두리 안에 들고, 1280 가로 · 탭 글자 130% 에서도 위 줄이 한 줄로 남는다
-     (12-01 준비물 서버 실측 — 76 이면 130% 에서 두 줄로 접혔다).
-     AS 글자 색 = 출고 표 AS 줄 딱지 색(PC 'AS' 딱지 bg-danger · 하루치 출고표 --ship-danger 와 같은 토큰). 출고 탭만. */
+  /* --- 날짜 단추 띠(◀ 날짜 14개 ▶)의 모양은 시공 화면과 함께 쓰는 static/css/components/foms-tablet-day-strip.css 에 있다. --- */
+  /* 출고 단추 "10 · AS 3": 14일 가운데 AS 방문이 있는 날이 하루라도 있으면(.has-as) 단추를 모두 같이 넓힌다.
+     ◀ ▶ 는 첫 단추의 너비로 이레씩 민다(tablet/date-bar.ts). 66px 이면 가장 긴 "12 · AS 10"이 들어가고,
+     가로 1280 에 글자 130% 에서도 위 줄이 한 줄로 남는다. AS 글자색은 출고 표의 AS 배지와 같다. */
   body.erp-mobile-v2-layout .foms-ship-days.has-as {
     --ship-day-w: calc(66px * var(--foms-fs, 1));
   }
@@ -118,8 +98,8 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  /* 돋보기(누르면 아래로 검색칸) — 44px 정사각. 검색 중이면(.is-active) 옆에 검색어(넘치면 … ). 펼친 동안 · 더보기
-     열린 동안은 진한 테두리. */
+  /* 돋보기(누르면 아래로 검색칸): 44px 정사각. 찾는 중이면(.is-active) 옆에 찾은 말이 붙고 넘치면 '…' 로 줄인다.
+     검색칸이나 더보기가 열려 있으면 테두리가 진해진다. */
   body.erp-mobile-v2-layout .foms-ship-pcbar__icon {
     justify-content: center;
     min-width: 44px;
@@ -137,8 +117,8 @@
   body.erp-mobile-v2-layout .foms-ship-pcbar__btn[data-ship-more-toggle][aria-expanded="true"] {
     border: 2px solid var(--foms-text-primary, #1f2733);
   }
-  /* --- 아래로 펼치는 작은 창 둘: 돋보기 검색칸 · [더보기 ▾](다른 날짜 고르기 · 날짜별 남은 자수 · 줄 높이 · 이미지 저장).
-     열기 · 닫기(밖 누름 · Esc) = tablet-ship-datebar.js 가 [data-ship-pop] 에 is-open 을 붙였다 뗀다. 칸은 44px 이상 · 글자 13px 이상. --- */
+  /* --- 아래로 펼치는 작은 창 둘: 검색칸과 [더보기 ▾](다른 날짜 고르기 · 날짜별 남은 자수 · 줄 높이 · 이미지 저장).
+     tablet/date-bar.ts 가 [data-ship-pop] 에 is-open 을 붙였다 뗀다. 칸은 44px 이상, 글자는 13px 이상이다. --- */
   body.erp-mobile-v2-layout .foms-ship-more,
   body.erp-mobile-v2-layout .foms-ship-find {
     position: relative;
@@ -217,7 +197,7 @@
     font-weight: 700;
     cursor: pointer;
   }
-  /* 띠가 열려 있으면 글 끝에 '켜짐'(칠 없음). */
+  /* 띠가 열려 있으면 글 끝에 '켜짐'을 붙인다. */
   body.erp-mobile-v2-layout .foms-ship-more__item.foms-ship-pcbar__cap-toggle[aria-expanded="true"]::after {
     content: "켜짐";
     margin-left: auto;
@@ -225,8 +205,8 @@
     font-weight: 700;
     color: var(--foms-text-secondary, #4a515b);
   }
-  /* --- 위 줄 [협력사 희망 N] 알약 — 누르면 협력사 희망 판이 위에서 내려온다
-     (tablet-prb-drop.js · partner-request-board.css). 열려 있으면 실선 · 옅은 칠로 눌린 상태를 보인다. --- */
+  /* --- 위 줄의 [협력사 희망 N]: 누르면 협력사 희망 판이 위에서 내려온다(tablet/partner-drop.ts · partner-board.css).
+     열려 있으면 실선과 옅은 바탕으로 눌린 것을 보인다. --- */
   body.erp-mobile-v2-layout .foms-ship-pcbar__prb {
     display: inline-flex;
     align-items: center;
@@ -257,8 +237,8 @@
     cursor: not-allowed;
   }
 
-  /* --- pcbar 검색칸 · 날짜 칸 — PC 필터카드 흡수. 검색칸은 돋보기 아래 작은 창(위 .foms-ship-find.is-open), 날짜 칸은
-     [더보기] 안에 있고 form= 으로 같은 폼에 묶인다 → PC 필터폼과 같은 GET 파라미터(date · q), 백엔드 무변경. --- */
+  /* --- 검색칸은 돋보기 아래 작은 창에, 날짜 칸은 [더보기] 안에 있다. form 속성으로 한 폼에 묶여
+     PC 와 같은 주소 인자(date · q)를 보낸다. --- */
   body.erp-mobile-v2-layout .foms-ship-pcbar__filter-date,
   body.erp-mobile-v2-layout .foms-ship-pcbar__filter-q {
     height: 44px;
@@ -295,9 +275,8 @@
     color: var(--foms-text-primary, #1f2733);
   }
 
-  /* --- 좌측 잔여 자수 스트립(260px) — PC 스케줄러 패널의 코호트 대체 --- */
-  /* 띠는 평소 숨김(위 base-hide) — 위 줄 [날짜별 남은 자수] 단추가 뿌리에 .is-ship-cap-open 을 붙였을 때만 보인다
-     (단추로 여닫는다). */
+  /* --- 왼쪽의 남은 자수 띠(260px): PC 의 날짜별 시공 칸을 대신한다 --- */
+  /* 평소에는 숨기고, [날짜별 남은 자수]를 눌러 뿌리에 .is-ship-cap-open 이 붙었을 때만 보인다. */
   body.erp-mobile-v2-layout .erp-dashboard-shipment.is-ship-cap-open .foms-ship-cap-strip {
     display: flex;
     flex-direction: column;
@@ -307,7 +286,7 @@
     padding: var(--foms-space-2, 0.5rem);
     align-self: flex-start;
   }
-  /* 스트립 헤드 — 주차 제목(볼드·좌) + "잔여 자수" 라벨(2차색·우) 병기. */
+  /* 띠의 머리: 왼쪽에 굵은 주 제목, 오른쪽에 흐린 "잔여 자수" */
   body.erp-mobile-v2-layout .foms-ship-cap-strip__head {
     display: flex;
     align-items: baseline;
@@ -374,8 +353,8 @@
     background: var(--foms-surface-muted, #eceef1);
     overflow: hidden;
   }
-  /* 진행률 채움. 폭은 태그의 width 값이 정한다. 여기에 width 를 적으면 그 값을 이기니 적지 않는다.
-     off(주말·휴일·capacity 0)=회색, ok(정상)=녹색, warn(잔여 임박=alert_capacity)=앰버. */
+  /* 찬 만큼의 막대. 폭은 태그의 width 값이 정한다. 여기에 width 를 적으면 그 값을 이기니 적지 않는다.
+     off(주말 · 휴일 · 받는 자수 0)는 회색, ok 는 녹색, warn(얼마 안 남음)은 주황이다. */
   body.erp-mobile-v2-layout .foms-ship-cap-card__bar-fill {
     display: block;
     height: 100%;
@@ -406,15 +385,12 @@
     text-decoration: none;
   }
 
-  /* [은퇴] PC 테이블 그룹 헤더 행(tr.shipment-grp-row) 표시/스타일 + PC 테이블 밀도
-     (#shipment-dashboard-table[data-foms-density] tr.shipment-row)는 클린 그리드 전환으로 사장.
-     PC 테이블은 코호트에서 래퍼째 은닉되며, 태블릿 묶음 · 밀도는 tablet-day-sheet.css 소유.
-     PC 그룹 행 마크업은 잔존하나 base-hide(파일 상단)로 상시 은닉된다. */
+  /* PC 표는 태블릿 가로에서 통째로 숨으므로, 묶음 머리 줄과 줄 높이 모양은 tablet-grid.css 에만 둔다. */
 }
 
-/* --- 터치 태블릿 누름 칸 44px 2차(보이는 크기) ---
-   출고 위 줄 [돋보기] · [AS 넣기] · [더보기 ▾], 펼친 검색칸 · [조회], [더보기] 안 날짜 칸 · [열기] 가 화면 크기 80% 에서 보이는 35px,
-   더보기 줄(48px)은 38px 였다. '44px ÷ 배율'로 80 · 90 · 100% 모두 보이는 44px 이상(100% 에선 지금 크기 그대로). */
+/* --- 터치 태블릿에서 누르는 자리 44px ---
+   위 줄의 [돋보기] · [AS 넣기] · [더보기 ▾]와 펼친 창 안의 칸 · 단추를 '44px ÷ 배율'로 키워
+   화면 크기 80 · 90 · 100% 모두 44px 이상으로 보이게 한다. --- */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .foms-ship-pcbar__btn,
   body.erp-mobile-v2-layout .foms-ship-more__go {
@@ -439,16 +415,14 @@
     height: calc(44px / var(--foms-ui-zoom, 1));
     min-height: calc(44px / var(--foms-ui-zoom, 1));
   }
-  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  /* 나란히 놓인 칸 사이가 8px 로 보이게 한다. 화면 크기 100% 미만에서만 먹는다. */
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-ship-pcbar__actions,
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-find.is-open .foms-ship-pcbar__filter {
     gap: calc(8px / var(--foms-ui-zoom, 1));
   }
 }
 
-/* --- 터치 태블릿 누름 칸 44px 4차(보이는 크기) ---
-   위 줄 [협력사 희망 N] 알약이 44px 고정이라 화면 크기 80% 에서 보이는 35px 였다(준비물엔 협력사 희망 건이 없어 2차가 못 봤다).
-   위 줄은 날짜 띠(보이는 44px 이상)가 높이를 정해 자리가 있다 — 알약 자체를 키운다. 100% 에선 지금 크기 그대로(max). */
+/* --- 위 줄의 [협력사 희망 N]도 화면 크기와 상관없이 44px 로 보이게 키운다. 100% 에서는 크기가 그대로다. --- */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .foms-ship-pcbar__prb {
     min-height: max(var(--foms-touch-target-comfortable, 44px), calc(44px / var(--foms-ui-zoom, 1)));

@@ -44,8 +44,8 @@
     height: 44px;
   }
 
-  /* --- 터치 태블릿 누름 칸 44px 2차(보이는 크기) — [＋ 날짜 없는 AS] · 시공자 고르기 창 [닫기] · 아래 단추([직접 쓰기] 등)가 화면 크기 80% 에서 보이는 35px 였다.
-     '44px ÷ 배율'로 80 · 90 · 100% 모두 보이는 44px. 표 줄 안의 시공자 칸은 줄 높이에 묶여 있어 여기서 키우지 않는다. --- */
+  /* --- 터치 태블릿에서 누르는 자리 44px: [＋ 날짜 없는 AS]와 이름판의 [닫기] · 아래 단추를 '44px ÷ 배율'로 키워
+     화면 크기 80 · 90 · 100% 모두 44px 로 보이게 한다. 표 안의 시공자 칸은 줄 높이에 묶여 있어 키우지 않는다. --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__addas {
     min-height: calc(44px / var(--foms-ui-zoom, 1));
   }
@@ -57,17 +57,15 @@
   body.erp-mobile-v2-layout .foms-ship-names__input {
     height: calc(44px / var(--foms-ui-zoom, 1));
   }
-  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  /* 나란히 놓인 칸 사이가 8px 로 보이게 한다. 화면 크기 100% 미만에서만 먹는다. */
   body.erp-mobile-v2-layout:is(html[data-foms-ui-zoom^="0."] > body) .foms-ship-names__foot {
     gap: calc(8px / var(--foms-ui-zoom, 1));
   }
 
-  /* --- 터치 태블릿 누름 칸 44px 4차(보이는 크기) ---
-     고객 칸 시공일 변경 [확인](.erp-ship-change__ack)이 화면 크기 80% 에서 보이는 33 × 21px 였다(실데이터 측정이 잡음).
-     칸이 overflow: hidden 이라 투명 누름 칸(::after)은 잘리고, 위는 변경 배지 · 아래는 바로 줄 끝이라 투명 칸을 늘릴 자리가 없다 —
-     [확인] 자체를 '44px ÷ 배율'로 키운다. 그 줄(미확인 변경이 있는 줄만, 이미 기본 줄 높이보다 높다)만 그만큼 길어지고,
-     확인하면 배지와 함께 사라져 줄 높이도 돌아온다. 글자 크기는 그대로. 키운 [확인]이 줄 바닥에 닿아 마지막 줄이면
-     표 아래 [＋ 날짜 없는 AS] 와 보이는 7px 로 붙어서, 아래에 보이는 4px 를 띄운다(이웃 누름 칸 사이 보이는 8px 이상). */
+  /* --- 고객 칸의 시공일 변경 [확인]도 44px 로 보이게 한다 ---
+     칸이 넘친 것을 자르고 위아래에 빈 자리가 없어 투명한 누름 칸을 늘릴 수 없다. 그래서 [확인] 자체를 '44px ÷ 배율'로 키운다.
+     아직 확인하지 않은 줄만 그만큼 높아지고, 확인하면 배지와 함께 사라져 줄 높이도 돌아온다.
+     마지막 줄이면 아래의 [＋ 날짜 없는 AS]와 너무 붙어 4px 를 더 띄운다. --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__ack {
     display: inline-flex;
     align-items: center;
@@ -77,10 +75,10 @@
     margin-bottom: calc(4px / var(--foms-ui-zoom, 1));
   }
 
-  /* --- 품목 줄(제품별 시공자) ---
-     지금처럼 품목은 '외 n' 한 줄. 사람이 갈린 주문(빈 품목이 있는 주문 포함)만 제품 · 규격 · 시공자 칸을 품목 줄(줄 높이 하나씩)로
-     펼친다 — tr 하나 안에서 쌓는다. 한 줄로 접힌 주문은 시공자 칸을 누르면 ship-item-workers.js 가 같은 모양으로 펼친다(is-items).
-     시공자 단추(item_worker_cells.html): 위 품목과 사람이 같으면(is-cont) 사람 색만 이어지고 "위와 같음 · 이 품목만 바꾸기". --- */
+  /* --- 품목 줄(제품마다 시공자) ---
+     보통은 품목을 '외 n' 한 줄로 보인다. 사람이 품목마다 다르거나 비어 있는 품목이 있으면 제품 · 규격 · 시공자 칸을 품목 줄로 펼친다.
+     접힌 주문도 시공자 칸을 누르면 같은 모양으로 펼쳐진다(is-items).
+     위 품목과 사람이 같으면(is-cont) 사람 색만 이어지고 "위와 같음 · 이 품목만 바꾸기"가 나온다. --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items,
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td { height: auto; }
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__product,
@@ -114,7 +112,7 @@
   }
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-cont) { padding-top: 5px; }
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-run) { padding-bottom: 5px; }
-  /* 같이 시공하는 사람은 옆으로 나란히 — 품목 줄이 이어지면 사람마다 색 기둥 하나로 읽힌다(위아래로 쌓으면 줄무늬가 된다) */
+  /* 함께 시공하는 사람은 옆으로 나란히 둔다. 품목 줄이 이어지면 사람마다 색 기둥 하나로 보인다. */
   body.erp-mobile-v2-layout .ship-iw__blob {
     flex: 1 1 0;
     display: flex;

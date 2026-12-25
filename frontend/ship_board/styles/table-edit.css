@@ -1,4 +1,4 @@
-              /* .shipment-table .shipment-product-cell: width/min-width/max-width → colgroup + shipment-dashboard-columns.css 에서 관리 */
+              /* 제품 칸의 너비는 colgroup 과 pc-columns.css 가 정한다 */
 
               .shipment-address-block {
                 max-width: 100%;
@@ -288,10 +288,8 @@
                 width: 100%;
               }
 
-              /* --- 편집 오버레이 v2(데스크톱 전용): table-layout:fixed + td overflow:hidden 때문에
-                 좁은 컬럼에서 input-group이 짓눌린다. 편집 중인 행만 카드형 에디터로 셀 위에 띄운다
-                 (스프레드시트 셀 에디터 패턴). 우측 끝 편집 컬럼(시공자)은 우측 기준으로 펼쳐
-                 표/화면 밖 이탈을 막는다. 모바일 카드 뷰는 기존 동작 유지. --- */
+              /* --- PC 의 칸 고치기 창: 칸 너비가 고정이고 넘친 것을 자르므로 좁은 칸에서는 입력 칸이 눌린다.
+     고치는 칸만 칸 위에 작은 창처럼 띄운다. 맨 오른쪽의 시공자 칸은 화면 밖으로 나가지 않게 왼쪽으로 펼친다. --- */
               @media (min-width: 993px) {
                 #shipment-dashboard-table td.shipment-field-cell:has(.shipment-text-row.editing) {
                   overflow: visible;
@@ -400,7 +398,7 @@
                   display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
                 }
 
-                /* 모바일이 아닌 터치 디바이스에서만 현장주소 + 버튼 항상 표시 (모바일은 빈곳 클릭 시 표시) */
+                /* 휴대폰이 아닌 터치 화면에서는 현장주소의 + 단추를 늘 보인다(휴대폰은 빈 곳을 눌렀을 때 보인다) */
                 @media (min-width: 769px) {
                   .shipment-address-block .address-row-actions {
                     opacity: 1;

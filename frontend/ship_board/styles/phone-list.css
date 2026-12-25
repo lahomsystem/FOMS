@@ -1,17 +1,10 @@
-/* =============================================================
-   폰 출고 새 화면 — '내 주문 | 전체' 탭 · 내 주문 2주 일정표 · [전체] 하루 출고표 · 검색 결과 · 아래에서 올라오는 세부 창
-   '내 주문' 처음 화면 · '전체' 화면 · 세부 창
-   '내 주문' 줄 · 날짜 머리는 검색 결과와 같은 규칙(.ship-ph-row--find · .ship-ph-day__h).
-   ------------------------------------------------------------
-   마크업 = templates/shipment/partials/shipment_phone*.html, 움직임 = static/js/shipment/phone-ship-sheet.js.
-   폰에만 실린다(dashboard_main.html 링크 줄).
-   준비 배지 · 단계 띠 · 상자 = ready-badge.css(색은 재서 고른 값 — 여기서 안 바꾼다). 줄 왼쪽 띠는 그 파일의
-   [data-ready] 가 주는 --ship-rd-band 를 읽는다. 별도 시공 종류 배지 = separate-install.css(.ship-sep-kb).
-   별도 시공 묶음 색 = 청록(#0f766e · #f0fdfa · #115e59 · #99d8cf).
-   사람 색 1~10 = PC 출고 탭 PASTEL_COLORS 순서(foms-tablet-day-strip.css 와 같은 값 — 그 파일은 태블릿 문지기 안이라 여기 다시 둔다).
-   모든 규칙은 지금 폰 문지기(foms-shipment-mobile.css 와 같은 식) 안. 글자 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 14px,
-   누르는 자리 44px 이상, vh 는 화면 크기 배율로 나눈다. 인라인 style 없음.
-   ============================================================= */
+/* 휴대폰 출고 화면: '내 주문 | 전체' 탭 · 내 주문 2주 일정 · 전체의 하루 출고표 · 검색 결과.
+   그리는 템플릿은 templates/ship_board/phone*.html, 동작은 frontend/ship_board/phone/ 에 있다.
+   세부 창은 phone-sheet.css, 준비 배지 · 단계 띠는 ready-badge.css, 별도 시공 배지는 separate-install.css 가 맡는다.
+   줄 왼쪽 띠는 ready-badge.css 의 [data-ready] 가 주는 --ship-rd-band 색을 쓴다.
+   사람 색 1~10 은 foms-tablet-day-strip.css 와 같은 값이다. 그 파일은 태블릿에만 먹어 여기 다시 둔다.
+   모든 규칙은 phone-cards.css 와 같은 휴대폰 조건 안에 둔다. 글자는 14px 이상, 누르는 자리는 44px 이상이고
+   vh 는 화면 크기 배율로 나눈다. */
 @media (max-width: 991.98px),
   ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   .ship-ph {
@@ -46,7 +39,7 @@
   .ship-ph [data-ship-color="9"] { --ph-pc: #F5D5E5; }
   .ship-ph [data-ship-color="10"] { --ph-pc: #E9E5D5; }
 
-  /* 지금 카드 화면 section 의 여백(12px 16px)을 걷고 줄들이 폭을 다 쓴다 — 아래 메뉴 높이만큼 끝 여백 */
+  /* 카드 화면의 바깥 여백(12px 16px)을 없애 줄이 가로를 다 쓰게 하고, 끝에는 아래 메뉴 높이만큼 여백을 둔다 */
   body.erp-mobile-v2-layout .erp-shipment-mobile-v2.foms-shell-body.ship-ph {
     padding: 0 0 calc(var(--foms-shell-bottom-nav-h, 72px) + 16px);
     gap: 0;
@@ -96,7 +89,7 @@
     box-shadow: 0 0 0 3px rgba(74, 85, 184, .2);
   }
   .ship-ph-find__q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-  /* [찾기 닫기](×)가 있을 때만 오른쪽 자리를 비운다 — 머리 줄에 단추가 넷이면 찾기 칸이 좁아 빈 칸 안내 글이 잘렸다 */
+  /* [찾기 닫기](×)가 있을 때만 오른쪽 자리를 비운다. 늘 비우면 칸이 좁아 안내 글이 잘린다. */
   .ship-ph-find.has-x .ship-ph-find__q { padding-right: 40px; }
   .ship-ph-find__x {
     position: absolute;
@@ -122,8 +115,8 @@
     font-weight: 700;
     white-space: nowrap;
   }
-  /* [+] 주문 만들기 — 떠 있는 단추(foms-shell-fab)가 오른쪽 아래 줄의 준비 배지를 가려 머리 줄 끝으로 옮겼다.
-     같은 파랑 바탕 · 흰 + (지금 떠 있는 단추와 같은 그림), 누르는 자리 44px. 줄어드는 것은 찾기 칸뿐이다. */
+  /* [+] 주문 만들기: 떠 있는 단추로 두면 오른쪽 아래 줄의 준비 배지를 가려 머리 줄 끝에 둔다.
+     누르는 자리는 44px 이고, 좁으면 찾기 칸만 줄어든다. */
   .ship-ph-hbtn--add {
     display: inline-flex;
     align-items: center;
@@ -240,7 +233,7 @@
     white-space: nowrap;
     overflow: hidden;
   }
-  /* 날짜 칸은 단추 위를 덮는 투명 칸 — 누르면 기기 달력이 바로 열린다(고르면 phone-ship-sheet.js 가 보낸다) */
+  /* 날짜 칸은 단추 위를 덮는 투명한 칸이다. 누르면 기기의 달력이 바로 열린다. */
   .ship-ph-other__date {
     position: absolute;
     inset: 0;
@@ -381,13 +374,13 @@
   .ship-ph-row__ad::before { content: "·"; margin-right: 6px; color: var(--ph-t3); }
   .ship-ph-row__l2 .ship-sep-kb { flex: 0 0 auto; }
   .ship-ph-unset { color: var(--ph-t2); }
-  /* '내 주문' 2주 · 검색 결과 줄 — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백. 둘째 줄은 14px 보조 글
-     (제품 · 시공자가 한 빛깔 — 굵은 고객 이름과 끝 배지가 먼저 읽힌다) */
+  /* '내 주문' 2주 · 검색 결과 줄: 빨간 띠는 도면이 늦을 때만 보이고, 띠 자리만큼 왼쪽을 띄운다.
+     둘째 줄은 14px 흐린 글이라 굵은 고객 이름과 끝 배지가 먼저 보인다. */
   .ship-ph-row--find { min-height: 64px; padding-left: 14px; }
   .ship-ph-row--find .ship-ph-row__l2 { font-size: calc(14px * var(--foms-fs, 1)); }
   .ship-ph-row--find .ship-ph-row__pr { color: inherit; font-weight: 500; }
 
-  /* 시공시간 알약(오전 파랑 · 오후 핑크 — 지금 PC 표 값) · 시간 미정 · AS 방문 딱지 · 긴급 */
+  /* 시공시간 알약(오전 파랑 · 오후 분홍, PC 표와 같은 색) · 시간 미정 · AS 방문 배지 · 긴급 */
   .ship-ph-tm {
     flex: 0 0 auto;
     display: inline-flex;
@@ -434,7 +427,7 @@
   .ship-ph-empty b { display: block; margin-bottom: 4px; color: var(--ph-t1); font-size: calc(16px * var(--foms-fs, 1)); }
   .ship-ph-note { padding: 12px 16px; border-style: dashed; font-size: calc(14px * var(--foms-fs, 1)); }
 
-  /* --- '내 주문' 2주 · 검색 결과: 날짜 머리(위에 붙는다 — 셸 머리 바로 아래) --- */
+  /* --- '내 주문' 2주 · 검색 결과의 날짜 머리: 셸 머리 바로 아래에 붙는다 --- */
   .ship-ph-list.is-mine,
   .ship-ph-list.is-find { gap: 6px; }
   .ship-ph-day { display: flex; flex-direction: column; gap: 4px; }

@@ -1,21 +1,18 @@
-/* =============================================================
-   출고 대시보드 컬럼 리사이즈 전용 스타일
-   파일: static/css/shipment-dashboard-columns.css
-   ============================================================= */
+/* PC 출고 표의 칸 너비 조절. 너비는 표의 colgroup 이 정한다. */
 
-/* 1. 테이블 레이아웃 고정 — colgroup이 폭의 진실 원천 */
+/* 칸 너비를 colgroup 대로 고정한다 */
 #shipment-dashboard-table {
   table-layout: fixed;
 }
 
-/* 2. 셀 기본 설정 — 리사이즈 핸들 absolute 배치를 위한 relative */
+/* 너비 손잡이를 칸 오른쪽 끝에 놓을 기준 자리 */
 #shipment-dashboard-table th,
 #shipment-dashboard-table td {
   position: relative;
   overflow: hidden;
 }
 
-/* 3. 리사이즈 핸들 */
+/* 너비 손잡이 */
 #shipment-dashboard-table .col-resize-handle {
   position: absolute;
   top: 0;
@@ -40,7 +37,7 @@
   outline: none;
 }
 
-/* 4. 텍스트 처리: 제품·현장주소는 줄바꿈 허용 */
+/* 제품 · 현장주소는 줄을 바꿀 수 있다 */
 #shipment-dashboard-table td.shipment-product-cell {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -54,7 +51,7 @@
   vertical-align: top;
 }
 
-/* 5. 리사이즈 중 텍스트 선택 방지 */
+/* 너비를 끄는 동안 글자가 골라지지 않게 한다 */
 #shipment-dashboard-table.col-resizing,
 #shipment-dashboard-table.col-resizing * {
   user-select: none;
@@ -65,15 +62,14 @@ body.col-resizing-active {
   cursor: col-resize;
 }
 
-/* 6. 모바일: 드래그 리사이즈 비활성화 */
+/* 휴대폰에서는 너비를 바꾸지 않는다 */
 @media (max-width: 768px) {
   #shipment-dashboard-table .col-resize-handle {
     display: none;
   }
 }
 
-/* PC '날짜별 시공' 줄 "10 · AS 3" — AS 방문 줄이 있는 날만 붙는다. AS 딱지 색 = PC 출고 표 AS 줄
-   딱지(bg-danger), 크기 = 옆 시공 수 딱지(dashboard-table-extras.css 의 .badge-count 0.85rem · 2px 5px)와 같게. */
+/* PC '날짜별 시공' 줄의 "10 · AS 3". AS 방문이 있는 날만 붙는다. 색은 출고 표의 AS 배지와, 크기는 옆 시공 수 배지와 같다. */
 .erp-shipment-scheduler-col .erp-scheduler-count-sep {
   padding: 0 2px;
   color: var(--foms-text-tertiary, #6b7380);

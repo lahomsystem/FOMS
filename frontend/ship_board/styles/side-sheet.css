@@ -1,7 +1,6 @@
-/* PC 출고 탭 세부 창(서랍) — static/js/shipment/pc-ship-sheet.js.
-   PC(마우스) 문지기 안에만 둔다 — 태블릿은 foms-tablet-side-sheet.css · foms-tablet-landscape.css 가 맡는다.
-   서랍 본문(.foms-ship-sheet__*) 모양은 foms-tablet-bundle 묶음이 erp_mobile_v2_enabled 일 때만 실려
-   PC 에서 늘 있다고 볼 수 없어 서랍 안 범위로 다시 둔다. PC 는 80% 배율로 보므로 글자 13px · 단추 36px 아래로 줄이지 않는다. */
+/* PC 출고 화면의 오른쪽 세부 창. 동작은 frontend/ship_board/side-sheet/ 에 있다. 마우스를 쓰는 화면에만 건다.
+   창 본문(.foms-ship-sheet__*)의 태블릿 모양은 PC 에 실리지 않을 때가 있어 여기에 다시 둔다.
+   PC 는 화면 크기 80% 로 보므로 글자 13px · 단추 36px 아래로 줄이지 않는다. */
 
 @media (min-width: 992px) and (pointer: fine) {
   #shipment-dashboard-table tr.shipment-row[data-foms-sheet-url] {
@@ -86,7 +85,7 @@
     color: var(--foms-color-danger-600, #c53030);
   }
 
-  /* 서랍 본문 — 태블릿 시트(.foms-ship-sheet__*)와 같은 모양, PC 단추 높이 36px. */
+  /* 창 본문: 태블릿과 같은 모양, 단추 높이는 36px */
   .foms-pc-ship-drawer .foms-ship-sheet {
     display: flex;
     flex-direction: column;

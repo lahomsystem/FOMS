@@ -1,26 +1,18 @@
-/* =============================================================
-   출고 화면 — 별도 시공(우리 시공팀이 안 가는 시공) 표기
-   ------------------------------------------------------------
-   마크업 = templates/shipment/partials/dashboard_main.html(날짜 숫자 · PC 표 맨 끝 '별도 시공' 묶음 · 시공자 칸 표시) ·
-   tablet_ship_grid.html(태블릿 하루치 출고표) · shipment_phone.html(폰) ·
-   separate_marks.html(종류 배지 매크로). 판정 = foms/services/shipment/separate_install.py(줄에 붙은 r.shipment_separate).
-   색 고르기 — 지금 화면 색 뜻(빨강 AS · 주말 · 급함, 주황 제작, 파랑 · 핑크 오전 · 오후, 보라 폰 AS)과 안 겹친다:
-   청록 = 별도 숫자 · 묶음, 갈색 = 지방 상차, 연두 = 협력사 시공, 연보라 = 외주 시공.
-   '품목 나누기 필요' = 짙은 하늘(#0e7490), '설정에 없는 이름' = 짙은 겨자(#a16207) — 둘 다 유채색이고 위 색들과
-   ΔE2000 ≥ 10 · 색약 흉내(제1 · 제2색맹) 뒤 ≥ 6.
-   글자 14px 이상 · PC 글자 · 단추 크기는 그대로(PC 는 화면 크기 80% 로 본다) · 새 글자 크기 = calc(Npx * var(--foms-fs, 1)).
-   날짜 숫자 '별도 n'은 옆 숫자 글 크기를 그대로 따른다(태블릿 단추 13px · 폰 칩 12px — 지금 크기, 한 칸 안 글은 같은 크기).
-   이 파일은 dashboard_main.html 위쪽 CSS 링크 줄의 맨 끝에 싣는다 — 같은 무게의 하루치 출고표 · PC 카드 규칙보다 뒤.
-   ③ 단계: 이름판 '별도 시공' 묶음(tablet-ship-assign-sep.js)도 여기. 세부 창 품목 [별도 시공] 켜기는 제품별 시공자 ② 단계에서 걷어냈다.
-   제품별 시공자: 이름판 품목 체크 목록(ship-item-workers.js) · 세부 창 품목 시공자 ·
-   품목 줄 시공자 칸의 기본 숨김(PC 카드 모양 밖)도 여기. PC 품목 줄 모양 = pc-card-table.css, 태블릿 펼침 = tablet-day-sheet.css.
-   ============================================================= */
+/* 별도 시공(우리 시공팀이 가지 않는 시공) 표시.
+   날짜 숫자 · PC 표 맨 끝의 '별도 시공' 묶음 · 시공자 칸 · 태블릿 표 · 휴대폰 · 이름판 · 세부 창이 함께 쓴다.
+   배지는 templates/ship_board/row_separate.html 이 그린다.
+   색은 화면의 다른 뜻(빨강 AS · 급함, 주황 제작, 파랑 · 분홍 오전 · 오후, 보라 휴대폰 AS)과 겹치지 않게 골랐다:
+   청록은 별도 숫자 · 묶음, 갈색은 지방 상차, 연두는 협력사 시공, 연보라는 외주 시공이다. '품목 나누기 필요'는 짙은 하늘,
+   '설정에 없는 이름'은 짙은 겨자이고 둘 다 위의 색들과 ΔE2000 10 이상, 색약으로 보아도 6 이상 차이 난다.
+   글자는 14px 이상이고, 날짜 숫자 '별도 n'만 옆 숫자의 크기를 따른다.
+   제품마다 시공자를 고르는 목록과 품목 시공자 칸의 기본 숨김도 여기에 둔다.
+   같은 세기의 태블릿 표 · PC 카드 규칙을 이기도록 그 파일들보다 뒤에 싣는다. */
 
-/* 품목 줄로 나뉜 시공자 칸(item_worker_cells.html) — PC 카드 모양(pc-card-table.css 가 보인다) 밖에서는 숨긴다(옛 목록 칸이 보인다). */
+/* 품목 줄로 나뉜 시공자 칸은 pc-cards.css 가 먹는 화면에서만 보인다. 다른 화면에서는 숨기고 목록 칸을 보인다. */
 #shipment-dashboard-table .ship-iw,
 #shipment-dashboard-table .ship-iw__marks { display: none; }
 
-/* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 폰 화면 공용 — 출고 화면 마크업에만 나온다) --- */
+/* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 휴대폰이 함께 쓴다) --- */
 .ship-sep-kb {
   display: inline-flex;
   align-items: center;
@@ -48,7 +40,7 @@
 .ship-sep-note--marks { color: #0e7490; }
 .ship-sep-note--unknown { color: #a16207; }
 
-/* 시공자 칸 표시 묶음(단추 밖 사본) — 카드 모양이 아닌 PC 창에서 보인다. [이미지 저장]은 이 글을 읽는다. */
+/* 시공자 칸의 표시 묶음: 카드 모양이 아닌 PC 창에서 보인다. [이미지 저장]은 이 글을 읽는다. */
 .shipment-sep-marks {
   display: flex;
   flex-wrap: wrap;
@@ -57,8 +49,7 @@
   margin-top: 4px;
 }
 
-/* --- PC '날짜별 시공' 줄 "11 · AS 5 · 별도 3" — 청록 딱지(흰 글). 크기 · 여백 = 옆 시공 수 · AS 딱지와 같은 값
-   (shipment-dashboard-columns.css 의 .erp-scheduler-count-as 0.85rem · 2px 5px — 이 화면 rem 18px 에서 15.3px, 14px 이상). --- */
+/* --- PC '날짜별 시공' 줄의 "11 · AS 5 · 별도 3": 청록 배지에 흰 글. 크기 · 여백은 pc-columns.css 의 AS 배지와 같다. --- */
 .erp-shipment-scheduler-col .erp-scheduler-count-separate {
   padding: 2px 5px;
   background: #0f766e;
@@ -66,9 +57,9 @@
   font-size: 0.85rem;
 }
 
-/* --- PC 카드 모양 출고 표(마우스 · 992px 이상 — pc-card-table.css 와 같은 문지기) --- */
+/* --- PC 카드 모양의 출고 표(마우스 · 992px 이상, pc-cards.css 와 같은 조건) --- */
 @media (min-width: 992px) and (pointer: fine) {
-  /* 맨 끝 '별도 시공' 묶음 머리 — 틈 줄 글(시공자 없음 n건 자리와 같은 꼴, 청록) */
+  /* 맨 끝 '별도 시공' 묶음의 머리: '시공자 없음 n건' 줄과 같은 모양에 청록 */
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap.is-sep > td {
     padding: 14px 10px 4px;
     text-align: left;
@@ -77,7 +68,7 @@
     color: #115e59;
     font-weight: 800;
   }
-  /* 별도 시공 카드 = 청록 테두리 · 옅은 청록 줄 */
+  /* 별도 시공 카드: 청록 테두리 · 옅은 청록 줄 */
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.shipment-row--sep > td { background-color: #f0fdfa; }
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.shipment-row--sep > td.shipment-worker-cell.has-wk-btn {
     background-color: #f0fdfa !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
@@ -95,7 +86,7 @@
     border-bottom-color: #99d8cf;
   }
 
-  /* 시공자 칸 — 표시가 붙는 줄은 칸을 높여 사람 색 덩어리 아래에 배지 줄을 둔다(단추 밖 사본은 숨김) */
+  /* 시공자 칸: 표시가 붙는 줄은 칸을 높여 사람 색 덩어리 아래에 배지 줄을 둔다 */
   #shipment-dashboard-table[data-ship-card] td.shipment-worker-cell.has-wk-btn > .shipment-sep-marks { display: none; }
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn.has-sep-marks { height: 76px; }
   #shipment-dashboard-table[data-ship-card] .shipment-wk-marks {
@@ -108,18 +99,18 @@
     padding: 3px 0 2px;
     overflow: hidden;
   }
-  /* 이름 없는 별도 줄(지방 상차) — 배지 줄을 칸 가운데에 */
+  /* 이름 없는 별도 시공(지방 상차): 배지 줄을 칸 가운데에 둔다 */
   #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-empty > .shipment-wk-marks { flex: 1 1 auto; }
-  /* 설정에 없는 이름의 사람 색 덩어리 = 겨자 점선 테두리(이름 옆 '설정에 없는 이름' 글과 같은 색) */
+  /* 설정에 없는 이름: 겨자색 점선 테두리(이름 옆 '설정에 없는 이름' 글과 같은 색) */
   #shipment-dashboard-table[data-ship-card] .foms-tablet-shipgrid__who.is-unknown {
     outline: 2px dashed #a16207;
     outline-offset: -2px;
   }
 }
 
-/* --- 태블릿 가로 하루치 출고표 · 위 줄 날짜 단추(태블릿 문지기 — tablet-day-sheet.css 와 같은 식) --- */
+/* --- 태블릿 가로의 하루 출고표 · 위 줄 날짜 단추(tablet-grid.css 와 같은 조건) --- */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-  /* 단추 "11 · AS 5 · 별도 3" — 14일 가운데 별도가 있는 날이 하나라도 있으면 모두 같이 넓힌다(글자 크기 그대로 13px) */
+  /* 단추 "11 · AS 5 · 별도 3": 14일 가운데 별도 시공이 있는 날이 하루라도 있으면 모두 같이 넓힌다 */
   body.erp-mobile-v2-layout .foms-ship-days.has-sep {
     --ship-day-w: calc(108px * var(--foms-fs, 1));
   }
@@ -135,7 +126,7 @@
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__card.foms-tablet-shipgrid__card--sep { border-color: #99d8cf; }
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__card--sep .foms-tablet-shipgrid__row > td { background: #f0fdfa; }
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.has-sep-marks { --ship-rh: 72px; }
-  /* 제품명 칸 '품목 표시 필요'(시공자 칸이 좁아 이리로 — PC 표는 시공자 칸) — 제품명 아래 한 줄, 14px · 표시 글 색 */
+  /* 제품명 칸의 '품목 표시 필요': 태블릿은 시공자 칸이 좁아 제품명 아래에 한 줄로 둔다 */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__product > .foms-tablet-shipgrid__flag.ship-sep-note--marks {
     font-size: calc(14px * var(--foms-fs, 1));
     font-weight: 700;
@@ -158,9 +149,8 @@
   }
 }
 
-/* --- 이름판 '별도 시공' 묶음(PC · 태블릿 공용 — tablet-ship-assign-sep.js 가 그린다) ---
-   판 · 단추 바탕 모양은 pc-card-table.css · tablet-day-sheet.css 그대로 두고, 여기는 두 판을 가르는 머리와 청록 단추만.
-   태블릿 규칙(body.erp-mobile-v2-layout .foms-ship-names__nb — 무게 0,2,1)보다 무겁게 .foms-ship-names 를 앞에 붙인다. */
+/* --- 이름판의 '별도 시공' 묶음(PC · 태블릿 공용) ---
+   여기에는 두 묶음을 가르는 머리와 청록 단추만 둔다. 태블릿 이름 단추 규칙을 이기도록 .foms-ship-names 를 앞에 붙인다. */
 .foms-ship-names .foms-ship-names__sub {
   display: flex;
   align-items: baseline;
@@ -183,7 +173,7 @@
   color: var(--foms-text-tertiary, #6b7380);
 }
 .foms-ship-names .foms-ship-names__sub.foms-ship-names__sub--sep { color: #115e59; }
-/* 별도 단추는 이름 아래 종류 배지 + "n건"이 한 줄이라 세 칸이면 '협력사 시공' 뒤 건수가 잘린다(판 460px · 80% 실측) — 두 칸. */
+/* 별도 단추는 이름 아래에 배지와 'n건'이 한 줄로 놓인다. 세 칸이면 '협력사 시공' 뒤의 건수가 잘려 두 칸으로 둔다. */
 .foms-ship-names .foms-ship-names__grid.foms-ship-names__grid--sep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep {
   border-color: #99d8cf;
@@ -207,9 +197,9 @@
   font-size: calc(14px * var(--foms-fs, 1));
 }
 
-/* --- 세부 창 품목 칸(PC 세부 창 · 태블릿 서랍 공용 — tablet_sheet.html) ---
-   품목마다 사람이 갈린 주문은 품목 줄 끝에 그 품목 시공자(별도 이름은 종류 배지, 빈 품목은 빨간 '미정') — 읽기만.
-   아래 "남은 자수에서 빼는 자수" 줄(청록 글)은 외주 · 협력사 이름뿐인 품목이 있을 때만. */
+/* --- 세부 창의 품목 칸(PC 세부 창 · 태블릿 서랍 공용) ---
+   품목마다 사람이 다르면 줄 끝에 그 품목의 시공자를 보인다. 비어 있으면 빨간 '미정'이다. 여기서는 고치지 않는다.
+   "남은 자수에서 빼는 자수" 줄은 외주 · 협력사 이름만 있는 품목이 있을 때만 나온다. */
 .foms-ship-sheet .ship-iw-sheet {
   display: flex;
   flex-wrap: wrap;
@@ -236,9 +226,9 @@
   color: #115e59;
 }
 
-/* --- 이름판 품목 체크 목록(PC · 태블릿 공용 — ship-item-workers.js) ---
-   줄마다 체크 · 제품 이름 · 자수 · 지금 시공자(없으면 '미정'). 줄 높이 44px(손가락으로도 누른다 — 태블릿은 보이는 44px).
-   다섯 줄을 넘으면 목록 안에서만 굴린다(이름 판 · 단추는 그대로 보인다). 체크한 줄 = 청록. */
+/* --- 이름판의 품목 목록(PC · 태블릿 공용) ---
+   줄마다 체크 · 제품 이름 · 자수 · 지금 시공자(없으면 '미정')를 보인다. 줄 높이는 손가락으로도 누를 수 있게 44px 이다.
+   다섯 줄을 넘으면 목록 안에서만 굴린다. 체크한 줄은 청록이다. */
 .foms-ship-names .ship-iw-chks {
   --iw-row: 44px;
   display: grid;
@@ -294,19 +284,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 체크를 일부만 했을 때 안내 글 "품목 2개 · 5.4자에 넣어요" = 청록 */
+/* 일부만 체크했을 때의 안내 글 "품목 2개 · 5.4자에 넣어요": 청록 */
 .foms-ship-names .foms-ship-names__hint.is-item { color: #115e59; }
 .foms-ship-names.is-busy .ship-iw-chks { opacity: 0.55; pointer-events: none; }
-/* 손가락(태블릿) — 체크 줄을 보이는 44px 로(화면 크기 80% · 90% 도 같은 크기로 보이게 배율로 나눈다). */
+/* 손가락(태블릿): 화면 크기 80% · 90% 에서도 체크 줄이 44px 로 보이게 배율로 나눈다. */
 @media (pointer: coarse) {
   .foms-ship-names .ship-iw-chks { --iw-row: calc(44px / var(--foms-ui-zoom, 1)); }
 }
 
-/* 출고 '잔금 완료' 배지 · 시공자 이름판 안내.
-   PC 표 · 태블릿 하루치 출고표 · 폰이 같이 쓴다. 색은 준비 배지 · 시공시간 칩과 겹치지 않게 재서 고른 연두색이다.
-   이 파일에 둔다: 따로 부르면 출고 화면 조각이 크기 한도(14,000바이트)를 넘는다. */
-/* 칸이 넓으면 배지가 이름 옆(긴 이름은 …). 칸이 125px 보다 좁으면 이름이 칸을 다 쓰고 배지가 아랫줄로 내려간다.
-   max-width 의 9999 곱셈은 '125px 보다 좁은가'를 0% / 100% 로 가르는 스위치다. */
+/* '잔금 완료' 배지 · 시공자 이름판 안내. PC 표 · 태블릿 표 · 휴대폰이 함께 쓴다.
+   준비 배지 · 시공시간 색과 겹치지 않는 연두색이다. 따로 실으면 화면 조각이 크기 한도(14,000바이트)를 넘어 여기에 둔다. */
+/* 칸이 넓으면 배지가 이름 옆에 오고 긴 이름은 '…' 로 줄인다. 칸이 125px 보다 좁으면 이름이 칸을 다 쓰고 배지가 아랫줄로 내려간다.
+   max-width 에 9999 를 곱한 것은 '125px 보다 좁은가'에 따라 0% 와 100% 가운데 하나가 되게 하는 셈이다. */
 .ship-cust { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 6px; min-width: 0; }
 .ship-cust__n {
   min-width: 0;

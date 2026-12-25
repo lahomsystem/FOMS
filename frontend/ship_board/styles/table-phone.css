@@ -1,4 +1,4 @@
-              /* 모바일: 현장주소 + 버튼 기본 숨김, 빈곳 클릭 시에만 표시 */
+              /* 휴대폰: 현장주소의 + 단추는 숨겨 두고 빈 곳을 눌렀을 때만 보인다 */
               @media (max-width: 991.98px) {
                 .shipment-address-block .address-row-actions {
                   opacity: 0 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
@@ -20,7 +20,7 @@
                 }
               }
 
-              /* AS 주문 시각적 강조 */
+              /* AS 주문을 눈에 띄게 한다 */
               .bg-light-danger {
                 background-color: #fff5f5;
               }
@@ -29,7 +29,7 @@
                 color: #e53e3e !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
               }
 
-              /* 모바일: 카드 전환은 erp-pro.css .erp-mobile-card-table 적용, 터치 영역 확보 */
+              /* 휴대폰: 줄을 카드로 바꾸는 것은 erp-pro.css 의 .erp-mobile-card-table 이 하고, 여기서는 누르는 자리를 넓힌다 */
               @media (max-width: 992px) {
                 .shipment-table {
                   min-width: 0 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */

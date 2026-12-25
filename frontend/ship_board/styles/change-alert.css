@@ -1,18 +1,10 @@
-/* =============================================================
-   시공일 변경 알림 — 배너 · 점프 칩 · 행 배지
-   ------------------------------------------------------------
-   톤 규약은 오늘 배포한 AS 기준일정 알림과 **같다**: 파스텔 채움 + 좌측 진한 띠 배너,
-   흰 알약 점프 칩, 단색 채움 행 배지. 두 화면이 한 시스템으로 읽혀야 하기 때문이다.
-   그런데도 cs/as-dashboard-body.css 를 import 하지 않는 이유: 컨텍스트 CSS 는 페이지
-   경계를 넘지 않는다(AS 시트를 출고 페이지에 실으면 AS 전용 셀/행 배경 규칙까지 따라와
-   출고 표를 오염시킨다). 같은 토큰으로 여기서 다시 쓴다.
-   단색 빨강 블록을 쓰지 않는 이유도 AS 와 같다 — 목록 상단을 통째로 덮어 "너무 빨갛다"는
-   신고를 받았고, 눈에 띄는 역할은 띠·아이콘·굵은 제목이 가져가고 면적은 순하게 둔다.
-   그리는 템플릿은 templates/shipment/partials/shipment_change_macros.html.
-   ============================================================= */
+/* 시공일이 바뀐 주문을 알리는 띠 · 바로 가기 칩 · 줄 배지.
+   색과 모양은 AS 화면의 일정 알림과 같다: 옅은 바탕에 왼쪽 진한 띠, 흰 알약 칩, 단색 줄 배지.
+   AS 화면의 CSS 를 함께 싣지 않고 여기 다시 적는다. 함께 실으면 AS 표의 칸 · 줄 바탕색까지 따라와 출고 표가 바뀐다.
+   띠 전체를 진한 빨강으로 채우지 않는다. 목록 위를 크게 덮어 너무 빨갛게 보이기 때문이다.
+   그리는 템플릿은 templates/ship_board/row_change.html 이다. */
 
-/* 큰 상자를 재시공 띠와 같은 높이의 한 줄 띠로 줄였다
-   (제목 · 건수 · 이름표 · 안내를 한 줄에, 많으면 다음 줄로 넘어간다). */
+/* 재시공 띠와 같은 높이의 한 줄 띠. 제목 · 건수 · 이름표 · 안내를 한 줄에 놓고, 많으면 다음 줄로 넘긴다. */
 .erp-ship-change-banner {
   display: flex;
   flex-wrap: wrap;
@@ -55,7 +47,7 @@
   line-height: 1.6;
 }
 
-/* 이름표 줄 — 좁은 폭에서도 가로 스크롤 없이 띠 안에서 접힌다(wrap). */
+/* 이름표 줄. 좁은 화면에서도 옆으로 밀지 않고 띠 안에서 줄을 바꾼다. */
 .erp-ship-change-banner__chips {
   display: flex;
   flex: 0 1 auto;
@@ -78,8 +70,7 @@
   opacity: 0.9;
 }
 
-/* 점프 칩 = 흰 알약 + 빨간 글자. 파스텔 배너 위에서는 흰 배경만으로 경계가 흐려지므로
-   테두리를 줘 "누를 수 있는 것"으로 읽히게 한다. */
+/* 바로 가기 칩: 흰 알약에 빨간 글자. 옅은 띠 위에서는 흰 바탕만으로 경계가 흐려 테두리를 둔다. */
 .erp-ship-change-chip {
   align-items: center;
   gap: 4px;
@@ -117,9 +108,8 @@
   font-weight: 800;
 }
 
-/* 표면별 칩: 기본(PC/폰)은 PC 표 행을 가리키는 칩만 보인다. 태블릿 가로 코호트에서는
-   PC 표가 래퍼째 은닉되므로(shipment-dashboard-columns.css) 클린 그리드 행을 가리키는
-   칩으로 교대한다 — 같은 코호트 게이트를 그대로 쓴다(신규 게이트 없음). */
+/* 화면마다 다른 칩: 보통은 PC 표의 줄로 가는 칩만 보인다. 태블릿 가로에서는 PC 표를 숨기므로
+   (tablet-frame.css) 같은 조건에서 태블릿 표의 줄로 가는 칩을 대신 보인다. */
 .erp-ship-change-chip--pc {
   display: inline-flex;
 }
@@ -128,12 +118,10 @@
   display: none;
 }
 
-/* 점프 착지 하이라이트 — 칩 클릭은 shipment-change-alert.js 가 플래시 클래스를 다시 심는다.
-   `:target` 만으로는 (1) 키프레임이 없어 정적 2px 테두리만 보이고 (2) 같은 해시 재클릭은
-   브라우저가 no-op 이라 애니메이션이 안 나온다. 배경색 대신 inset box-shadow: 출고 표는
-   시공팀 파스텔·완료 배경이 셀에 이미 깔려 있어 배경 애니메이션이 묻힌다(AS 와 같은 처방).
-   td 는 컬럼 리사이즈 때문에 overflow:hidden 이라, 착지 순간에만 visible 로 풀어 플래시가
-   잘리지 않게 한다. sticky thead 높이만큼 스크롤 여백. */
+/* 칩을 누르거나 알림으로 들어온 줄을 짚어 보인다. 깜빡이는 클래스는 change-alert/jump.ts 가 누를 때마다 다시 붙인다.
+   `:target` 만으로는 같은 칩을 다시 눌렀을 때 깜빡이지 않는다. 칸에는 시공팀 색 · 완료 색이 이미 깔려 있어
+   바탕색 대신 덮는 막으로 표시한다. 칸은 너비 조절 때문에 넘친 것을 자르므로 짚는 동안에만 풀어 둔다.
+   위에 붙는 머리 줄 높이만큼 굴림 여백을 둔다. */
 #shipment-dashboard-table tbody tr[id^='shipment-row-'],
 #foms-tablet-ship-grid tbody tr[id^='shipment-tgrid-row-'] {
   scroll-margin-top: 56px;
@@ -150,10 +138,10 @@
 }
 
 /* 깜빡임 · 남는 테두리는 칸 위에 덮는 얇은 막(td::after)으로 칠한다.
-   칸의 box-shadow 는 칸 안쪽 덩어리(시공자 칸의 사람 색 단추 · 흰 바탕 칸)에 가려 몇 칸이 하얗게 남았다.
+   칸의 box-shadow 는 칸 안쪽 덩어리(시공자 단추 · 흰 바탕 칸)에 가려 몇 칸이 하얗게 남는다.
    막은 칸 안의 것 위에 한 장으로 깔리므로 모든 칸이 같은 색으로 고르게 물든다.
-   - erp-ship-change-flash: 알림으로 들어온 줄이 1.8초 깜빡인다(shipment-change-alert.js 가 달았다 뗀다).
-   - erp-ship-focus-mark: 깜빡임이 끝난 뒤에도 그 줄에 옅은 테두리를 남긴다. 다른 줄을 누르면 shipment-focus-mark.js 가 뗀다. */
+   - erp-ship-change-flash: 알림으로 들어온 줄이 1.8초 깜빡인다(change-alert/jump.ts 가 붙였다 뗀다).
+   - erp-ship-focus-mark: 깜빡임이 끝난 뒤에도 그 줄에 옅은 테두리를 남긴다. 다른 줄을 누르면 board/focus-mark.ts 가 뗀다. */
 #shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
 #shipment-dashboard-table tbody tr.erp-ship-focus-mark > td,
 #foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td,
@@ -218,9 +206,7 @@
   box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.55);
 }
 
-/* ── 행 배지 + [확인] --------------------------------------------------------
-   inline-flex + wrap: 좁은 셀(고객 열)에서 아이콘·날짜가 옆으로 넘치지 않고 배지 안에서
-   줄바꿈한다(max-width:100% 로 열 폭을 절대 넘지 않는다). */
+/* 줄 배지와 [확인]. 좁은 고객 칸에서도 배지가 칸을 넘지 않고 배지 안에서 줄을 바꾼다. */
 .erp-ship-change {
   display: inline-flex;
   flex-wrap: wrap;
@@ -230,12 +216,9 @@
   margin-top: 4px;
 }
 
-/* PC 표의 고객 셀에서는 배지를 **자기 줄**로 내린다.
-   그 셀은 전화번호 <small> 다음에 배지가 오는데 td 가 `white-space: nowrap; overflow: hidden`
-   이라, inline-flex 인 배지가 전화번호와 같은 줄에서 시작해 셀 오른쪽 밖으로 밀려 잘렸다
-   (실측 1600px: 배지 폭 113px 중 35px 만 보임). `max-width:100%` 는 **남은 줄 폭이 아니라
-   셀 폭** 기준이라 이 겹침을 막지 못한다 — 블록 레벨로 내려야 상한이 실제로 걸린다.
-   태블릿 클린 그리드(#foms-tablet-ship-grid)는 셀이 넓고 고객명 옆 배치가 의도라 제외한다. */
+/* PC 표의 고객 칸에서는 배지를 제 줄로 내린다. 이 칸은 줄을 바꾸지 않고 넘친 것을 자르므로,
+   전화번호와 같은 줄에 두면 배지 오른쪽이 잘린다. max-width: 100% 는 남은 자리가 아니라 칸 너비를 따져 이를 막지 못한다.
+   태블릿 표(#foms-tablet-ship-grid)는 칸이 넓어 고객 이름 옆에 그대로 둔다. */
 #shipment-dashboard-table .erp-ship-change {
   display: flex;
 }
@@ -260,19 +243,19 @@
   font-size: 0.92em;
 }
 
-/* 옛 시공일 = 더 이상 유효하지 않음 → 취소선 + 낮춘 명도로 시선에서 물러나게. */
+/* 옛 시공일: 이제 맞지 않는 날이라 줄을 긋고 흐리게 한다. */
 .erp-ship-change__old,
 .erp-ship-change__arrow {
   font-weight: 500;
   opacity: 0.85;
 }
 
-/* 새 시공일 = 지금 맞춰야 할 값 → 굵게. */
+/* 새 시공일: 지금 맞춰야 할 날이라 굵게 한다. */
 .erp-ship-change__new {
   font-weight: 800;
 }
 
-/* 여러 번 옮겨진 건: 배지는 최초→최신만 내고 중간 경유는 횟수로만 알린다. */
+/* 여러 번 옮긴 주문: 처음 날과 마지막 날만 보이고, 중간은 횟수로만 알린다. */
 .erp-ship-change__count {
   padding-left: 4px;
   font-size: 0.78rem;
@@ -302,7 +285,7 @@
   cursor: progress;
 }
 
-/* 실패 메시지 — 무음 실패 금지. 비어 있을 때만 접는다(성공 시엔 노드째 사라진다). */
+/* 실패 글. 비어 있을 때만 접는다. 성공하면 배지가 통째로 사라진다. */
 .erp-ship-change__msg {
   color: var(--erp-danger-dark, #dc2626);
   font-size: 0.76rem;
@@ -313,15 +296,14 @@
   display: none;
 }
 
-/* 배정 시트 스트립 — 팀 라디오 카드 위, 헤더 바로 아래. */
+/* 세부 창의 띠: 머리 줄 바로 아래에 놓인다. */
 .foms-ship-sheet__change {
   margin: 8px 0 4px;
 }
 
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-  /* 태블릿 가로 코호트: PC 표가 은닉되므로 점프 칩을 클린 그리드 행 앵커로 교대한다.
-     게이트 문자열은 shipment-dashboard-columns.css 의 코어 코호트 MQ 와 동일(신규 게이트
-     아님) — 표시 전환이 PC 표 은닉과 반드시 같은 조건에서 일어나야 하기 때문이다. */
+  /* 태블릿 가로: PC 표를 숨기므로 태블릿 표의 줄로 가는 칩으로 바꿔 보인다.
+     조건은 tablet-frame.css 에서 PC 표를 숨기는 조건과 같아야 한다. */
   body.erp-mobile-v2-layout .erp-ship-change-chip--pc {
     display: none;
   }
