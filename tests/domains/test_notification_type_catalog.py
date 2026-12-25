@@ -30,9 +30,9 @@ FOMS = ROOT / "foms"
 
 # 알림을 만들 때 종류가 실행 중에 정해지는 자리 — 파일 → 그 자리가 만드는 종류.
 _FLOOR_TYPES = frozenset(
-    v for k, v in vars(floor_alarm_text).items()
-    if k.isupper() and isinstance(v, str) and v.startswith(floor_alarm_text.PREFIX) and v != floor_alarm_text.PREFIX
+    v for k, v in vars(floor_alarm_text).items() if k.isupper() and isinstance(v, str) and v.startswith(floor_alarm_text.PREFIX) and v != floor_alarm_text.PREFIX
 )
+_REMAKES = {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"}
 _CS_REPORTS = {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING"}
 DYNAMIC_SITES = {
     "foms/api/notifications/__init__.py": {"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"},
@@ -44,10 +44,9 @@ DYNAMIC_SITES = {
     "foms/services/production/floor_alarm.py": set(_FLOOR_TYPES),
     "foms/areas/production_base/service/floor_alarm.py": set(_FLOOR_TYPES),
     "foms/services/notifications/installer_notices.py": {TYPE_DONE, TYPE_UNDONE},
-    "foms/services/notifications/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},
-    "foms/areas/remake/service/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},
-    "foms/services/orders/as_drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
-                                                  "AS_DRAWING_REVISION"},
+    "foms/services/notifications/remake_notice.py": _REMAKES,
+    "foms/areas/remake/service/remake_notice.py": _REMAKES,
+    "foms/services/orders/as_drawing_notify.py": {f"AS_DRAWING{what}" for what in ("", "_REQUEST", "_TRANSFERRED", "_REVISION")},
     "foms/services/security/account_requests.py": {"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"},
     "foms/services/worker_watchdog.py": {"WORKER_STALLED", "WORKER_RECOVERED"},
 }

@@ -20,7 +20,7 @@ _CODE = {
 #: 만든 자리가 아니라 그 이름을 읽어 쓰는 자리다. 새 코드는 첫 화면을 여러 파일로 나눠 자리가 이름마다 다르다.
 _PATCHES = {
     "build_part_board": (f"{_OLD_HOME}:build_part_board", f"{_FLOOR}.routes.home_parts:build_part_board"),
-    "_part_screen": (f"{_OLD_HOME}:_part_screen", f"{_FLOOR}.routes.home:_part_screen"),
+    "_part_screen": (f"{_OLD_HOME}:_part_screen", f"{_FLOOR}.routes.home:part_screen"),
     "build_production_sheet_view": (f"{_OLD_HOME}:build_production_sheet_view", f"{_FLOOR}.routes.sheet:build_production_sheet_view"),
     "render_template": (f"{_OLD_HOME}:render_template", f"{_FLOOR}.routes.home:render_template"),
     "mine_only": (f"{_OLD_HOME}:production_home_mine_only", f"{_FLOOR}.routes.home:production_home_mine_only"),

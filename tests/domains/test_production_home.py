@@ -23,6 +23,7 @@ from tests.support import production_words_complete as complete_words
 from tests.support import production_words_factory as factory_words
 from tests.support import production_words_home as home_words
 from tests.support import production_words_work as work_words
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_floor_paths import place, swap
 from tests.support.production_open_home import HOME as HOME_URL, get_home, login, open_home
 from tests.support.production_open_sheet import SHEET
@@ -49,7 +50,7 @@ def test_생산팀_첫_화면은_도면부터_시공까지_시공일_순으로_�
 
     response = get_home(client, who, tab="all", device=None)  # 전체 주문 줄 목록 = "찾기" 탭(첫 화면은 날짜 탭, D18)
     assert response.status_code == 200
-    html = response.get_data(as_text=True)
+    html = with_old_tags(response.get_data(as_text=True))
 
     # 시공일 순: 오늘 → D-3 → D-11 → 시공일 없음
     positions = [html.index(name) for name in ("정수아", "김하늘", "서지호", "최유진")]

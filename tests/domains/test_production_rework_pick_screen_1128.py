@@ -27,6 +27,7 @@ from tests.domains.test_production_rework_pick_1128 import people  # noqa: F401 
 from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_css import rules
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_steps_paths import patch_floor_alarm
 from tests.support.production_factory_seed import TABLET, mixed_order, set_cookies
 from tests.support.production_open_sheet import SHEET
@@ -126,7 +127,7 @@ def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
     resp = client.get(f"{SHEET}/{oid}")
     assert resp.status_code == 200
-    return resp.get_data(as_text=True)
+    return with_old_tags(resp.get_data(as_text=True))
 
 
 def _pick_box(page: str) -> str:

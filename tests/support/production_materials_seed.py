@@ -26,6 +26,7 @@ from models import (
     User,
 )
 from foms.web.production import materials_page as old_page
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_materials_paths import PATHS
 
 
@@ -170,7 +171,7 @@ def _screen(client, url: str) -> list:
 
     with template_rendered.connected_to(note, client.application):
         answer = client.get(url)
-    lines = (line.strip() for line in _ASSETS.sub("", answer.get_data(as_text=True)).splitlines())
+    lines = (line.strip() for line in _ASSETS.sub("", with_old_tags(answer.get_data(as_text=True))).splitlines())
     return [answer.status_code, answer.headers.get("Location"), given, [line for line in lines if line]]
 
 

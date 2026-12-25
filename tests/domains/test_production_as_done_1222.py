@@ -24,6 +24,7 @@ from foms.services.production import as_production_done as old_as_done
 from foms.services.production.as_production_done import as_production_state, set_as_production_done, with_production_done
 from models import Order, OrderScheduleDate
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
 from tests.support.production_steps_read import answer_and_rows
@@ -161,7 +162,7 @@ def _row_html(html: str, oid: int) -> str:
 def _page(client, cookies) -> str:
     login(client, factory_user("박반장", lead=True))
     set_cookies(client, cookies)
-    return client.get(f"{HOME}?day={_day()}").get_data(as_text=True)
+    return with_old_tags(client.get(f"{HOME}?day={_day()}").get_data(as_text=True))
 
 
 def _mark_done(oid):

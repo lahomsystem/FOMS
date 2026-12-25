@@ -222,7 +222,7 @@ def _captured(app, client, url: str) -> tuple[str, dict]:
     seen: list[dict] = []
 
     def grab(sender, template, context, **extra):
-        if template.name == "production/home.html":
+        if template.name in ("production/home.html", "production_floor/home.html"):
             seen.append(dict(context))
 
     template_rendered.connect(grab, app)

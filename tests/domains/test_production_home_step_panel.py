@@ -21,6 +21,7 @@ import pytest
 
 from foms.api.production.orders import _PRODUCTION_DEFECT_REASONS, _PRODUCTION_STEP_DEFS
 from foms.areas.production_base.service import home_step_panel as new_step_panel
+from foms.core.area import uses_new
 from foms.services.production import home_step_panel as old_step_panel
 from foms.services.production.home_step_panel import (
     STEP_PANEL_LAST_NEXT,
@@ -377,7 +378,8 @@ def test_확인_창은_없고_실을_것(client, cohort) -> None:
     # 확인 창 꼴이 쓰던 parts.css 는 이제 도면 카드 판에만. 새 JS 는 머리(일찍), 시트 JS 는 문서당 한 번
     assert "css/contexts/production/parts.css" not in html
     assert html.index(hashed_asset_ref(STEPS_JS)) < html.index("</head>")
-    assert hashed_asset_ref("js/production/foms-production-sheet-page.js") + '" defer data-foms-run-once="prod-sheet-page"' in html
+    once = "" if uses_new("production_floor") else ' data-foms-run-once="prod-sheet-page"'  # 새 코드는 스크립트가 스스로 한 번만 시작한다
+    assert hashed_asset_ref("js/production/foms-production-sheet-page.js") + f'" defer{once}></script>' in html
     assert "js/foms/tablet-domain-sheets.js?v=" in html and "js/foms/foms-reason-sheet.js?v=" in html
     assert html.count("data-foms-reason-sheet") == 1 and "css/components/foms-reason-sheet.css?v=" in html
     # 셸 조각도 같은 것(조각 맨 앞에 새 JS)

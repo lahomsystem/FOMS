@@ -5,6 +5,7 @@ import { startRowReturn } from '../common/row-return';
 import { startStylusTap } from '../common/stylus-tap';
 import { sheetRoot } from '../lib/sheet-root';
 import { startOnce } from '../lib/start';
+import { startSheetSwipe } from '../sheet-more/swipe';
 import { startSheetPage } from '../sheet-page/sheet-page';
 import { startSheetParts } from '../sheet/parts';
 
@@ -14,4 +15,5 @@ startOnce(sheetRoot, 'sheet', 'FomsProductionSheetPage', () => {
   startRowReturn();
   startLang();
   startStylusTap();
+  startSheetSwipe();
 });

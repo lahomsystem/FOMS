@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 
+from tests.support.asset_urls import hashed_asset_ref
+
 _JS = "js/production/foms-production-"
 #: 새 묶음 → 옛 스크립트(옛 화면이 싣던 차례).
 _SCRIPTS = {
@@ -15,6 +17,12 @@ _SCRIPTS = {
     "sheet": ("sheet-parts", "sheet-page", "row-return", "lang", "stylus-tap", "sheet-swipe"), "sheet-page": ("sheet-page",),
     "sheet-rework": ("sheet-rework",), "sheet-factory": ("sheet-factory",), "sheet-date": ("sheet-date",),
     "defect-report": ("defect-report",),
+}
+#: 첫 화면에 함께 실리는 다른 구역의 묶음.
+_NEIGHBORS = {
+    "dist/production-materials-sheet.js": ("materials-view", "materials-picker", "materials"),
+    "dist/production-materials-sheet.css": ("materials",),
+    "dist/remake-factory.js": ("remake",), "dist/remake-factory.css": ("remake",),
 }
 #: 부르는 쪽이 누를 때 찾으므로 언제 실려도 되는 스크립트.
 _ANY_TIME = {"js/common/inspect-photo-viewer.js"}
@@ -29,12 +37,14 @@ _NEW = re.compile(r"dist/production-floor-([a-z-]+)\.(js|css)")
 
 
 def _old_names(address: str) -> list[str]:
-    if not (new := _NEW.fullmatch(address)):
+    if address in _NEIGHBORS:
+        olds, kind = _NEIGHBORS[address], address.rpartition(".")[2]
+    elif new := _NEW.fullmatch(address):
+        name, kind = new.groups()
+        olds = (_SCRIPTS if kind == "js" else _STYLES)[name]
+    else:
         return [address]
-    name, kind = new.groups()
-    if kind == "js":
-        return [f"{_JS}{old}.js" for old in _SCRIPTS[name]]
-    return [f"{_CSS}{old}.css" for old in _STYLES[name]]
+    return [f"{_JS}{old}.js" if kind == "js" else f"{_CSS}{old}.css" for old in olds]
 
 
 def split_assets(html: str) -> tuple[list[str], list[str], set[str]]:
@@ -46,3 +56,24 @@ def split_assets(html: str) -> tuple[list[str], list[str], set[str]]:
     scripts = list(dict.fromkeys(name for name in found if name.endswith(".js") and name not in _ANY_TIME))
     lines = [line for raw in _TAG.sub("", html).splitlines() if (line := raw.strip())]
     return lines, scripts, set(found) - set(scripts)
+
+
+def with_old_tags(html: str) -> str:
+    """새 묶음을 싣는 줄을 그 묶음이 대신하는 옛 파일들의 줄로 펼친다. 옛 화면은 그대로 돌려준다.
+
+    무엇을 어디에 싣는지 옛 파일 이름으로 보는 시험이 두 화면을 같은 말로 볼 때 쓴다. 묶음 둘에 함께 든 파일은
+    화면에서 한 번만 도니 처음 것만 적는다.
+    """
+    seen: set[str] = set()
+
+    def spread(match: re.Match[str]) -> str:
+        tag = match[0]
+        address = _ADDRESS.search(tag)[1]
+        olds = _old_names(address)
+        if olds == [address]:
+            return tag
+        fresh = [old for old in olds if old not in seen]
+        seen.update(fresh)
+        return "\n".join(re.sub(r'(src|href)="[^"]*"', rf'\1="/static/{hashed_asset_ref(old)}"', tag) for old in fresh)
+
+    return _TAG.sub(spread, html)

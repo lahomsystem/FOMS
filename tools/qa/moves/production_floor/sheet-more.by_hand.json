@@ -1,0 +1,34 @@
+{
+  "static/js/production/foms-production-sheet-swipe.js:pageZoomed": {
+    "why": "visualViewport 가 없으면 키우지 않은 것으로 본다. 결과는 같다.",
+    "test": "tests/frontend/production_floor/sheet-swipe.test.ts::화면을 키워 둔 동안에는 넘기지 않는다"
+  },
+  "static/js/production/foms-production-sheet-swipe.js:bindAll": {
+    "why": "칸에 이벤트를 달던 bindStage 까지 맡는다. 창에 남기던 표시 대신 제 화면 안의 칸만 찾으므로, 갈아 끼운 화면의 칸은 다시 도는 스크립트가 맡는다. 손가락마다 있던 상태 여덟 칸은 처음 댄 자리와 때, 누르기를 막을 때까지로 줄였다. 손가락을 뗄 때는 뗀 자리가 늘 오므로 마지막으로 움직인 자리를 적어 두지 않는다.",
+    "test": "tests/frontend/production_floor/sheet-swipe.test.ts::새로 그린 칸도 맡고, 같은 칸은 두 번 맡지 않는다"
+  },
+  "static/js/production/foms-production-sheet-factory.js:post": {
+    "why": "답 묶음 대신 저장했으면 null, 못 했으면 까닭을 준다. 까닭이 묶음으로 오면 reasonText 로 안의 글을 꺼낸다. 날짜 파일의 post 와 크게 보기의 날짜 저장도 이것이 맡는다.",
+    "test": "tests/frontend/production_floor/sheet-factory.test.ts::까닭이 묶음으로 오면 안의 글만 보인다"
+  },
+  "static/js/production/foms-production-sheet-factory.js:bind.say": {
+    "why": "알림 줄을 모듈에서 한 번 찾아 둔다. 부르는 쪽이 모두 글을 넘기므로 빈 값을 따로 거르지 않는다. 날짜 파일의 say 도 이것이 맡는다.",
+    "test": "tests/frontend/production_floor/sheet-factory.test.ts::알림 줄이 없으면 까닭을 알림으로 띄운다"
+  },
+  "static/js/production/foms-production-sheet-factory.js:bind.run": {
+    "why": "단추 글을 여기서 읽고, 저장은 save 로 뺐다. 주소는 끝 이름만 받아 save 가 만든다. 날짜 파일의 run 도 이것이 맡는데, 시트에 주문 번호가 늘 있으므로 단추에서 다시 찾지 않는다.",
+    "test": "tests/frontend/production_floor/sheet-factory.test.ts::확인 창에서 한 번 묻고 저장한 뒤 화면을 다시 받는다"
+  },
+  "static/js/production/foms-production-sheet-factory.js:bind": {
+    "why": "시트는 화면에 하나뿐이라 sheetRoot 하나만 맡는다. 단추의 색은 showReady, 누르기는 onClick · finish · reopen 으로 나눴다.",
+    "test": "tests/frontend/production_floor/sheet-factory.test.ts::공장마다 색과 까닭을 바꾼다"
+  },
+  "static/js/production/foms-production-sheet-date.js:idemKey": {
+    "why": "randomUUID 가 있으면 던지지 않으므로 try 를 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-date.test.ts::번호를 만드는 함수가 없는 기기에서는 때와 난수로 만든다"
+  },
+  "static/js/production/foms-production-sheet-date.js:bind": {
+    "why": "시트는 화면에 하나뿐이라 sheetRoot 하나만 맡는다. 누르기는 onClick 으로 빼고, 묻기와 저장은 공장 단추와 함께 save.ts 를 쓴다.",
+    "test": "tests/frontend/production_floor/sheet-date.test.ts::확인 창에서 한 번 묻고, 누를 때마다 다른 번호로 저장한다"
+  }
+}

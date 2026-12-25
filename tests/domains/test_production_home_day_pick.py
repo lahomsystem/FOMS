@@ -22,6 +22,7 @@ from foms.services.common import erp_navigation_contract as enc
 from foms.services.datetime_kst import get_today_kst
 from tests.support import production_words_work as work_words
 from tests.support.production_find import day_button
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_open_home import HOME, PC, cohort, get_home, open_home  # noqa: F401
 from tests.support.production_orders import plain_order, put_mark, worker
 from tests.support.production_roles import FIRST_WORK, LOOK, NEXT_WORK, label
@@ -118,7 +119,7 @@ def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):  #
     me, park = worker(FIRST_WORK, name="김재단"), worker(FIRST_WORK, name="박재단")
     _seed_two_days(me, park)
     resp = get_home(client, me, view="fragment", shell=True)
-    body = resp.get_data(as_text=True)
+    body = with_old_tags(resp.get_data(as_text=True))
     assert resp.status_code == 200 and resp.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) == "1"
     assert "<!DOCTYPE" not in body and "<body" not in body and "data-foms-prod-home" in body
     for asset in ("home.css?v=", "parts.css?v=", "foms-production-home.js?v=", "foms-production-home-days.js?v=",
