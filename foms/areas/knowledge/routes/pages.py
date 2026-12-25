@@ -57,12 +57,7 @@ from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_u
 from foms.services.erp_actions.access import actions_viewer
 from foms.services.erp_actions.views import decidable_count
 
-TABS: tuple[str, ...] = ("search", "table", "inbox", "recheck", "releases", "map", "onto", "ask")
-
-#: 새 화면(접목판 ``brain_ui`` 스위치)의 탭 — 옛 탭 + AI 직원. 옛 ``TABS`` 는 그대로 둔다.
-DS_TABS: tuple[str, ...] = (*TABS, "agents", "requests", "learned")
-
-#: 새 화면 탭 → 화면(위 줄 · 아래 탭의 자리, 템플릿 ``brain/ds/<화면>.html``) — 설계서 5.2 표.
+#: 주소의 탭 → 화면(위 줄 · 아래 탭의 자리, 템플릿 ``brain/ds/<화면>.html``).
 DS_SECTIONS: dict[str, str] = {
     "inbox": "inbox", "recheck": "inbox", "releases": "inbox", "search": "search", "table": "search",
     "map": "onto", "onto": "onto", "ask": "ask", "agents": "agents", "requests": "inbox",
@@ -156,11 +151,6 @@ def _lazy_inbox_count(user: Any) -> int | None:
     return 0 if graft_flags.enabled("actions", user) else None
 
 
-def _ds_on() -> bool:
-    """이 사람에게 새 화면(``brain_ui``)을 그리나 — 꺼진 사람은 옛 화면 그대로."""
-    return graft_flags.enabled("brain_ui", getattr(g, "current_user", None))
-
-
 def _change_on() -> bool:
     """문장으로 고치기를 쓸 수 있나(스위치 · 관리자 또는 층 승인자 — :func:`change_can_use`, DB 를 읽지 않는다)."""
     return change_can_use(getattr(g, "current_user", None)) is not None
@@ -172,7 +162,7 @@ def _agents_open(viewer: Any) -> bool:
 
 
 def _ds_nav(viewer: Any, section: str, *, chat_tab: bool, inbox_count: int | None) -> dict[str, Any]:
-    """새 화면 위 줄 · 폰 아래 탭 값 — 탭은 지금 권한 그대로 가린다(화면을 못 여는 직원은 물어보기만).
+    """위 줄 · 폰 아래 탭 값 — 탭은 지금 권한 그대로 가린다(화면을 못 여는 직원은 물어보기만).
 
     Args:
         viewer: 화면을 여는 사람의 Viewer(물어보기만 여는 직원이면 ``None``).
@@ -199,17 +189,17 @@ def _ds_nav(viewer: Any, section: str, *, chat_tab: bool, inbox_count: int | Non
 
 
 def _render_ds_index(viewer: Any, tab: str, ctx: dict[str, Any]) -> str:
-    """새 화면 — 탭마다 그 화면 템플릿 하나(설계서 5.2 표). 옛 화면과 같은 값 전부 + ``page`` · ``ds_nav``.
+    """탭마다 그 화면 템플릿 하나를 그린다.
 
     Args:
         viewer: 화면을 여는 사람.
-        tab: 주소의 탭(옛 화면과 같은 첫 탭 · 물어보기 판정을 지난 값).
-        ctx: 옛 화면에 넘기는 값 그대로.
+        tab: 주소의 탭(첫 탭 · 물어보기 판정을 지난 값).
+        ctx: 모든 탭이 함께 쓰는 값.
 
     Returns:
         그린 HTML. AI 직원 탭을 못 여는 사람은 404.
     """
-    tab = tab if tab in DS_TABS else "search"
+    tab = tab if tab in DS_SECTIONS else "search"
     change_on = _change_on()
     if ((tab == "agents" and not _agents_open(viewer)) or (tab == "requests" and not change_on)
             or (tab == "learned" and not viewer.is_admin)):
@@ -229,7 +219,7 @@ def _render_ds_index(viewer: Any, tab: str, ctx: dict[str, Any]) -> str:
                 fill["fill_hint"] = fill_hint(db, viewer, raw, today=get_today_kst())
         finally:
             db.rollback()  # 읽기만
-    return render_template(f"brain/ds/{section}.html", **{**ctx, "tab": tab}, page=tab, ds_nav=nav, change_on=change_on,
+    return render_template(f"brain/ds/{section}.html", **ctx, tab=tab, page=tab, ds_nav=nav, change_on=change_on,
                            request_tones=REQUEST_STATUS_TONES, **fill)
 
 
@@ -267,7 +257,6 @@ def index():
         abort(404)
     tab = request.args.get("tab", "")
     user = getattr(g, "current_user", None)
-    ds_on = _ds_on()
     db = get_db()
     try:
         tmap = type_map(db, viewer)
@@ -275,23 +264,21 @@ def index():
                   "recheck": recheck_counts(db, viewer, today=get_today_kst())["total"],
                   "learned": learned_counts(db, viewer)["new"]}  # AI 가 바로 넣은 지식 가운데 아직 안 본 수(ADMIN 만)
         chat_tab = page_viewer(user, read_chat_settings(db)) is not None
-        if not tab:  # 첫 탭 — 결정할 지식 제안 또는 AI 할 일 제안(새 화면 — 점검 2차 w1-02)이 있으면 승인 대기
-            tab = "inbox" if counts["inbox"] or (ds_on and decidable_count(db, user)) else "search"
-        if ds_on and DS_SECTIONS.get(tab) == "search":
-            counts["known"] = known_count(db, viewer, today=get_today_kst())  # 찾기 머리 '지식 N개 · 사용 중 N개'(w1-10)
+        if not tab:  # 첫 탭 — 결정할 지식 제안 또는 AI 할 일 제안이 있으면 승인 대기
+            tab = "inbox" if counts["inbox"] or decidable_count(db, user) else "search"
+        if DS_SECTIONS.get(tab) == "search":
+            counts["known"] = known_count(db, viewer, today=get_today_kst())  # 찾기 머리 '지식 N개 · 사용 중 N개'
     finally:
         db.rollback()  # 읽기만
     if tab == "ask" and not chat_tab:
         tab = "search"
     ctx: dict[str, Any] = dict(
-        tab=tab if tab in TABS else "search", chat_tab=chat_tab,
+        chat_tab=chat_tab,
         start_type=request.args.get("type", "") if request.args.get("type", "") in TYPES else "",
         start_query=request.args.get("q", "")[:100], tmap=tmap, display=display_table(), options=_filter_options(),
         type_display=TYPE_DISPLAY, link_display=LINK_DISPLAY, layer_labels=LAYER_LABELS, counts=counts,
         is_admin=viewer.is_admin, wide_bins=sorted(wide_bins(viewer)), actions=_screen_actions(viewer))
-    if _ds_on():
-        return _render_ds_index(viewer, tab, ctx)
-    return render_template("brain/index.html", **ctx)
+    return _render_ds_index(viewer, tab, ctx)
 
 
 @login_required
@@ -303,9 +290,8 @@ def item(key: str):
     try:
         card = item_card(db, viewer, key[:120], today=today)
         around = search_around(db, viewer, AroundQuery(key=card["item"]["key"]), today=today) if card else None
-        ds_on = _ds_on()
         pending = (pending_change(db, viewer, card["item"]["key"], now=now_utc_naive())
-                   if ds_on and card and card["item"]["open_changes"] else None)  # 새 화면 '승인 대기' 상자의 누가 · 언제 · 무엇
+                   if card and card["item"]["open_changes"] else None)  # '승인 대기' 상자의 누가 · 언제 · 무엇
     finally:
         db.rollback()
     if card is None or around is None:
@@ -315,15 +301,11 @@ def item(key: str):
     current = {"name": it.get("name"), "text": it.get("text"), "valid_from": it.get("valid_from"),
                "valid_to": it.get("valid_to"), **{p.path: card["payload_values"].get(p.path) for p in props}}
     propose = [a for a in actions.specs() if a["stage"] == "propose" and a["name"] != "item_rollback"]
-    extra: dict[str, Any] = {}
-    template = "brain/item.html"
-    if ds_on:
-        template = "brain/ds/item.html"
-        extra = {"page": "item", "pending": pending, "ds_nav": _ds_nav(viewer, "search", chat_tab=_chat_open(),
-                                                   inbox_count=_lazy_inbox_count(g.current_user)),
-                 "change_on": _change_on()}  # '연결 없음' 줄을 '문장으로 잇기' 링크로(쓸 수 있는 사람만)
+    nav = _ds_nav(viewer, "search", chat_tab=_chat_open(), inbox_count=_lazy_inbox_count(g.current_user))
     return render_template(
-        template, **extra, card=card, current=current, display=display_table(), props=props, propose=propose,
+        "brain/ds/item.html", page="item", pending=pending, ds_nav=nav,
+        change_on=_change_on(),  # '연결 없음' 줄을 '문장으로 잇기' 링크로(쓸 수 있는 사람만)
+        card=card, current=current, display=display_table(), props=props, propose=propose,
         is_admin=viewer.is_admin,
         rollback_label=actions.ACTIONS["item_rollback"].label,
         type_display=TYPE_DISPLAY, link_display=LINK_DISPLAY,
@@ -338,12 +320,9 @@ def ask_page():
     """물어보기만 있는 화면(여는 단계 안 직원 · ADMIN) — 그 밖 404."""
     if not _chat_open():
         abort(404)
-    if _ds_on():
-        nav = _ds_nav(screen_viewer(g.current_user), "ask", chat_tab=True,
-                      inbox_count=_lazy_inbox_count(g.current_user))
-        return render_template("brain/ds/ask.html", display=display_table(), is_admin=viewer_of(g.current_user).is_admin,
-                               page="ask", ds_nav=nav, change_on=_change_on())
-    return render_template("brain/ask.html", display=display_table(), is_admin=viewer_of(g.current_user).is_admin)
+    nav = _ds_nav(screen_viewer(g.current_user), "ask", chat_tab=True, inbox_count=_lazy_inbox_count(g.current_user))
+    return render_template("brain/ds/ask.html", display=display_table(), is_admin=viewer_of(g.current_user).is_admin,
+                           page="ask", ds_nav=nav, change_on=_change_on())
 
 
 @login_required
@@ -355,7 +334,7 @@ def change_request_page(request_id: int):
     ``ds-request.js`` 가 JSON API(:mod:`.change_api`)로 보낸 뒤 이 화면을 다시 읽는다.
     """
     user = getattr(g, "current_user", None)
-    if not _ds_on() or change_can_use(user) is None:
+    if change_can_use(user) is None:
         abort(404)
     db = get_db()
     try:

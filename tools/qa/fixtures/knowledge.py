@@ -1,7 +1,7 @@
 """회사 지식(지식 카드 · 승인 대기 · 물어보기 · 문장으로 고치기 · 온톨로지) 준비물.
 
-여는 사람이 갈리는 구역이라 계정이 많다. 접목판 스위치는 `SWITCHED_ON` 에 든 사람만 켠다. `old_admin` 과 `old_manager` 는
-끈 채로 옛 화면을 본다. 로그인하지 않은 사람은 `guest` 로 들어가 나온 뒤 부른다(주소 목록 첫머리의 `POST /logout`).
+여는 사람이 갈리는 구역이라 계정이 많다. 화면은 모두 새 화면(`BRAIN_UI`)이다. 문장으로 고치기와 주문 칸 스위치는
+`SWITCHED_ON` 에 든 사람만 켠다. `plain_admin` 과 `plain_manager` 는 끈 채로 둔다. 로그인하지 않은 사람은 `guest` 로 들어가 나온 뒤 부른다(주소 목록 첫머리의 `POST /logout`).
 
 항목과 연결은 `knowledge_items.py`, 제안 · 질문 · 고치기 묶음은 `knowledge_changes.py`, 가짜 AI 와 가짜 임베딩은
 `knowledge_fakes.py` 가 만든다.
@@ -18,15 +18,15 @@ from tools.qa.fixtures import knowledge_fakes
 LOGINS = {
     "cs_manager": {"username": "qa_kn_cs", "role": "MANAGER", "team": "CS", "name": "시험상담장"},
     "drawing_manager": {"username": "qa_kn_drawing", "role": "MANAGER", "team": "DRAWING", "name": "시험도면장"},
-    "old_manager": {"username": "qa_kn_production", "role": "MANAGER", "team": "PRODUCTION", "name": "시험생산장"},
-    "old_admin": {"username": "qa_kn_admin", "role": "ADMIN", "team": None, "name": "시험관리"},
+    "plain_manager": {"username": "qa_kn_production", "role": "MANAGER", "team": "PRODUCTION", "name": "시험생산장"},
+    "plain_admin": {"username": "qa_kn_admin", "role": "ADMIN", "team": None, "name": "시험관리"},
     "staff": {"username": "qa_kn_staff", "role": "STAFF", "team": "CS", "name": "시험상담"},
     "sales": {"username": "qa_kn_sales", "role": "MANAGER", "team": "SALES", "name": "시험영업장"},
     "partner": {"username": "qa_kn_partner", "role": "STAFF", "team": None, "name": "시험협력직원"},
     "guest": {"username": "qa_kn_guest", "role": "STAFF", "team": "CS", "name": "시험손님"},
 }
 ENV = {**knowledge_fakes.KEYS, **knowledge_fakes.NO_RELAY}
-SWITCHES = ("BRAIN_UI", "ACTIONS", "BRAIN_CHANGE_REQUEST", "CELL_PC", "CELL_TABLET", "CELL_MOBILE")
+SWITCHES = ("ACTIONS", "BRAIN_CHANGE_REQUEST", "CELL_PC", "CELL_TABLET", "CELL_MOBILE")
 SWITCHED_ON = ("cs_manager", "drawing_manager", "staff", "guest")
 #: 주문까지 읽는 답은 관리자 · 상담팀장 · 직원만 켠다. 도면팀장은 끈 채로 둔다.
 ORDER_READERS = ("cs_manager", "staff", "guest")
@@ -42,6 +42,7 @@ def _people(ctx: Any) -> None:
     ctx.db_session.flush()
     ctx.users["partner"].role, ctx.users["partner"].partner_org_id = "PARTNER", org.id
     ctx.db_session.commit()
+    os.environ.update(FOMS_GRAFT_BRAIN_UI_ENABLED="1", FOMS_GRAFT_BRAIN_UI_COHORT="all")
     for names, labels in ((SWITCHES, SWITCHED_ON), (("ERP_READ",), ORDER_READERS)):
         cohort = ",".join(str(user.id) for user in (ctx.user, *(ctx.users[label] for label in labels)))
         for name in names:

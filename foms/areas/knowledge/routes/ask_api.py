@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import abort, g
+from flask import g
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.knowledge.routes.replies import NOT_FOUND, body, reply
@@ -26,14 +26,13 @@ from foms.areas.knowledge.service.ask.chat_settings import (
     save_chat_settings,
     settings_view,
 )
-from foms.areas.knowledge.service.ask.chat_team_ask import TeamAskError, ask_team, push_after_commit, was_sent_to
+from foms.areas.knowledge.service.ask.chat_team_ask import TeamAskError, ask_team, push_after_commit
 from foms.areas.knowledge.service.ask.chat_tools import AGENT_TOOLS, CHAT_OFFERED_ACTIONS, READ_TOOL_SPECS
 from foms.areas.knowledge.service.inbox.actions import ACTIONS, AGENT_EXPOSED_WRITES
 from foms.areas.knowledge.service.items.access import screen_viewer
 from foms.core.db import get_db
 from foms.services.cs_agent.latest_models import model_choices
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.graft_flags import enabled as graft_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -157,10 +156,7 @@ def brain_chat_settings_save() -> tuple[Any, int]:
 
 
 def brain_chat_history() -> tuple[Any, int]:
-    """내가 물은 것(오늘 · 지난 7일) — 로그인 사용자 번호로만 고른다. 스위치가 꺼진 사람에게는 없는 주소와 같은 답(지금과 같다)."""
-    user = getattr(g, "current_user", None)
-    if user is not None and not (graft_enabled("brain_ui", user) or graft_enabled("erp_read", user)):
-        abort(404)
+    """내가 물은 것(오늘 · 지난 7일) — 로그인 사용자 번호로만 고른다."""
     db = get_db()
     try:
         _cfg, viewer, denied = _opened(db)
@@ -171,22 +167,11 @@ def brain_chat_history() -> tuple[Any, int]:
         db.rollback()
 
 
-def _graft_screen(user: Any) -> bool:
-    """새 화면 스위치(``brain_ui`` 또는 ``erp_read``)가 켜진 사람인가 — 꺼진 사람에게 새 주소는 없는 주소와 같다."""
-    return user is None or graft_enabled("brain_ui", user) or graft_enabled("erp_read", user)
-
-
 def brain_chat_question(question_id: int) -> tuple[Any, int]:
-    """지난 질문 하나 다시 보기 — 다시 묻지 않는다(모델 · 기록 · 하루 수 없음). 내 질문 · 팀 묻기 받은 사람만, 그 밖 404.
-
-    새 화면이 꺼진 사람은 그 질문의 팀 묻기 알림을 받은 사람일 때만(옛 물어보기 화면이 알림 바로가기를 읽는다), 그 밖 없는 주소.
-    """
-    screen = _graft_screen(getattr(g, "current_user", None))
+    """지난 질문 하나 다시 보기 — 다시 묻지 않는다(모델 · 기록 · 하루 수 없음). 내 질문 · 팀 묻기 받은 사람만, 그 밖 404."""
     db = get_db()
     try:
         _cfg, viewer, denied = _opened(db)
-        if not screen and (denied or not was_sent_to(db, question_id, viewer.user_id)):
-            abort(404)
         if denied:
             return denied
         data = past_question(db, viewer, user_id=viewer.user_id, question_id=question_id, today=get_today_kst())
@@ -197,8 +182,6 @@ def brain_chat_question(question_id: int) -> tuple[Any, int]:
 
 def brain_chat_ask_team(question_id: int) -> tuple[Any, int]:
     """내 '모름' 질문을 그 팀에 묻기(FOMS 안 알림) — 같은 질문은 한 번만. 폰 보내기는 커밋 뒤."""
-    if not _graft_screen(getattr(g, "current_user", None)):
-        abort(404)
     db = get_db()
     _cfg, viewer, denied = _opened(db)
     if denied:

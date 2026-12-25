@@ -13,12 +13,11 @@ from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 PAGE = "/brain"
-#: 새 화면 · 옛 화면 · 옛 지식 카드의 뿌리. 어느 것이 그려지는지는 계정의 접목판이 가른다.
-ROOTS = ("[data-ds-shell]", ".brain-page", "[data-brain-card]")
+ROOTS = ("[data-ds-shell]",)
 LOOK = Look(page=PAGE, screen=Screen(
-    whole=(*ROOTS, ".modal.show"), texts=ROOTS, unseen=("data-brain3d-fps",), history=True))
-#: 새 화면을 보는 사람(관리자 · 팀장)과 옛 화면을 보는 사람(같은 권한에 접목판만 끔).
-NEW_ADMIN, NEW_LEAD, OLD_ADMIN, OLD_LEAD = "admin", "cs_manager", "old_admin", "old_manager"
+    whole=(*ROOTS, ".modal.show"), texts=ROOTS, unseen=("data-brain3d-fps",), history=True, styled=True))
+#: 모든 스위치를 켠 관리자 · 팀장과, 문장으로 고치기 스위치만 꺼진 관리자.
+NEW_ADMIN, NEW_LEAD, PLAIN_ADMIN = "admin", "cs_manager", "plain_admin"
 #: 화면이 스스로 재는 시간(카드를 몇 밀리초 보았는지)을 한 값에 멈춘다. 그 값이 저장 요청과 기록에 실려 돌릴 때마다 달라진다.
 STILL_WATCH = "window.performance.now = () => 1000"
 

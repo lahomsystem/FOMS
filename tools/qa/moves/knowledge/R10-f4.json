@@ -185,6 +185,29 @@
     "static/js/brain/ds/ds-request.js:toggleSkip",
     "static/js/brain/ds/ds-request.js:openConfirm"
    ]
+  },
+  "frontend/knowledge/ask/answer-view.ts": {
+   "about": "접목판을 끈 사람에게 나오는 화면 — ask-view.",
+   "from": [
+    "static/js/brain/brain-ask-view.js:CERTAINTY",
+    "static/js/brain/brain-ask-view.js:FEEDBACKS",
+    "static/js/brain/brain-ask-view.js:FEEDBACK_LABELS",
+    "static/js/brain/brain-ask-view.js:labels",
+    "static/js/brain/brain-ask-view.js:chip",
+    "static/js/brain/brain-ask-view.js:confidenceLine",
+    "static/js/brain/brain-ask-view.js:answerView",
+    "static/js/brain/brain-ask-view.js:feedbackBody",
+    "static/js/brain/brain-ask-view.js:feedbackUrl",
+    "static/js/brain/brain-ask-view.js:leftText",
+    "static/js/brain/brain-ask-view.js:stateText",
+    "static/js/brain/brain-ask-view.js:coerce",
+    "static/js/brain/brain-ask-view.js:settingsChanges",
+    "static/js/brain/brain-ask-view.js:gapRows",
+    "static/js/brain/brain-ask-view.js:api"
+   ]
   }
- }
+ },
+ "after": [
+  "R10-f1.json"
+ ]
 }

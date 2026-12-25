@@ -145,5 +145,8 @@
     "static/js/brain/brain3d-tab.js:close"
    ]
   }
- }
+ },
+ "after": [
+  "R10-f1.json"
+ ]
 }

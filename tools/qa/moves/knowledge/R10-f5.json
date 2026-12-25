@@ -304,6 +304,28 @@
     "static/js/brain/ds/ds-onto.js:onPick",
     "static/js/brain/ds/ds-onto.js:start"
    ]
+  },
+  "frontend/knowledge/ontology/type-map.ts": {
+   "about": "접목판을 끈 사람에게 나오는 화면 — map.",
+   "from": [
+    "static/js/brain/brain-map.js:ctx",
+    "static/js/brain/brain-map.js:dom",
+    "static/js/brain/brain-map.js:view",
+    "static/js/brain/brain-map.js:root",
+    "static/js/brain/brain-map.js:canvas",
+    "static/js/brain/brain-map.js:status",
+    "static/js/brain/brain-map.js:cy",
+    "static/js/brain/brain-map.js:started",
+    "static/js/brain/brain-map.js:loadLibraries",
+    "static/js/brain/brain-map.js:listRow",
+    "static/js/brain/brain-map.js:light",
+    "static/js/brain/brain-map.js:bindCanvas",
+    "static/js/brain/brain-map.js:bindList",
+    "static/js/brain/brain-map.js:draw"
+   ]
   }
- }
+ },
+ "after": [
+  "R10-f1.json"
+ ]
 }

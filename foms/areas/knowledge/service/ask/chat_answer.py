@@ -288,8 +288,7 @@ def ask(session: Any, user: Any, question: Any, *, client: Any = None,
         _erp_finish(session, row.id, verified, erp, trace, now_utc)
     view = _view(row.id, verified, retrieval, left=int(cfg.get("per_person_daily")) - used - 1,
                  cards=screen_viewer(user) is not None)
-    if erp_on or graft_enabled("brain_ui", user):  # 새 화면만 — 옛 화면(두 스위치 끔)의 답 값은 지금과 글자까지 같다
-        _add_screen_fields(view, text, masked, row, verified, retrieval, cfg)
+    _add_screen_fields(view, text, masked, row, verified, retrieval, cfg)
     if erp_on:  # 설계서 3.7 '답 값에 더하는 칸' — 꺼진 사람의 답 값은 지금 그대로
         view.update(kind=answer_kind(verified.evidence, verified.unknown),
                     erp=erp_view(erp, trace) if erp is not None else None)

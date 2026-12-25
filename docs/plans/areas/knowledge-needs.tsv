@@ -1,6 +1,7 @@
 이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
 areas.py: 이름에 brain 이 든 상담 AI 파일	('회사 지식', r'brain|ontology') 가 상담 AI 줄보다 앞이라 cs_agent/brain*.py 15개를 10번으로 센다. feature_list.py 도 같이 틀린다	R10-a1	tools/qa/areas.py 의 AREAS
-tests/conftest.py: 옛 시험을 새 자리에서 돌리는 플러그인 한 줄	`from app import app as flask_app` 바로 앞에 `from tests.support import knowledge_paths  # noqa: F401` 을 넣는다. 그때까지는 `PYTEST_PLUGINS=tests.support.knowledge_paths` 로 켠다	새 코드로 옛 시험을 돌릴 때	tests/support/knowledge_paths.py
+tests/conftest.py: 옛 시험을 새 자리에서 돌리는 플러그인 한 줄	`from app import app as flask_app` 바로 앞에 `from tests.support import knowledge_paths` 를 넣고, `pytest_collection_modifyitems` 첫 줄에 `knowledge_paths.pytest_collection_modifyitems(items)` 를 넣는다(옛 화면만 보는 시험을 새 코드에서 건너뛴다). 그때까지는 `PYTEST_PLUGINS=tests.support.knowledge_paths` 로 켠다	새 코드로 옛 시험을 돌릴 때	tests/support/knowledge_paths.py
 test_propose_create_callers.py 의 CALLERS	초안을 만드는 새 구역 파일을 허락 목록에 더한다	service/propose	tests/contracts/test_propose_create_callers.py
 outbound_guard.py: 컴퓨터 안 중계 연결	시험이 컴퓨터 안(127.0.0.1)에서 띄운 중계로 잇는 것은 막지 않는다	postgres 시험	tests 의 outbound_guard.py
 core/settings.py: write_setting 이 잠근 줄을 다시 읽지 않게	`locked_setting` 으로 잠가 읽은 뒤 `write_setting` 을 부르면 같은 줄을 한 번 더 읽어 옛 코드보다 SQL 이 1번 많다. 같은 트랜잭션에서 이미 잠근 줄이면 다시 읽지 않는다	service/ask 의 chat_settings (POST /api/brain/chat/settings 9번 -> 10번)	foms/core/settings.py 의 _locked_row
+graft_flags.py: `brain_ui` 에 기대는 스위치 풀기	`actions` 와 `brain_change_request` 는 `brain_ui` 도 켜진 사람에게만 참이다. 새 코드는 `brain_ui` 를 보지 않으므로, 이 구역을 켤 때 운영에서 `brain_ui` 를 모두(`all`)에게 켜거나 `REQUIRES` 에서 두 줄을 빼야 한다	문장으로 고치기 · 주문 칸	foms/services/graft_flags.py 의 REQUIRES

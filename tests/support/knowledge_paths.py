@@ -25,12 +25,16 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import pytest
+
 from foms.core.company import company_id
 from foms.core.memo import TimedMemo
 from tests.support.area_paths import AREAS_ENV, ROOT
 
 AREA = "knowledge"
 TABLE = ROOT / "tools/qa/moves/knowledge/R10-m0.json"
+#: 옛 화면(접목판 스위치가 꺼진 사람의 화면)만 보는 시험. 새 코드에는 그 화면이 없어 켰을 때는 돌리지 않는다.
+OLD_SCREEN = ROOT / "tests/support/knowledge_old_screen.txt"
 _TESTS = str(ROOT / "tests") + os.sep
 #: 가짜를 잠시 끼우는 문. 새 코드와 옛 코드가 저마다 제 목록에서 가짜를 찾으므로 둘 다 연다.
 FAKE_DOORS = frozenset({"embedder_source", "judge_source", "catalog_source"})
@@ -208,6 +212,16 @@ def _import(name: str, globals: Mapping[str, Any] | None = None, locals: Mapping
 def turned_on() -> bool:
     """새 코드로 시험하라고 했는가."""
     return AREA in os.environ.get(AREAS_ENV, "").split(",")
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """켜졌을 때 옛 화면만 보는 시험을 건너뛴다."""
+    if not turned_on():
+        return
+    only_old = set(OLD_SCREEN.read_text(encoding="utf-8").split())
+    for item in items:
+        if item.nodeid.partition("[")[0] in only_old:
+            item.add_marker(pytest.mark.skip(reason="옛 화면은 새 코드로 옮기지 않는다"))
 
 
 if turned_on():

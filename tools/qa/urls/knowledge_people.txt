@@ -70,75 +70,75 @@
 @drawing_manager /brain/ask
 @drawing_manager /brain/requests/3 => 404
 # 승인하는 생산팀장(접목판 끔)
-@old_manager /api/brain/search?q=%EB%AC%B8%EC%A7%9D
-@old_manager /api/brain/table
-@old_manager /api/brain/table/export.csv => 403
-@old_manager /api/brain/items/common/discount => 404
-@old_manager /api/brain/items/common/decision => 404
-@old_manager /api/brain/items/cs/lesson => 404
-@old_manager /api/brain/items/drawing/rule => 404
-@old_manager /api/brain/items/common/door/usage => 404
-@old_manager /api/brain/type-map
-@old_manager /api/brain/releases
-@old_manager /api/brain/releases/1
-@old_manager /api/brain/around?key=common/door
-@old_manager /api/brain/points
-@old_manager /api/brain/quality => 404
-@old_manager /api/brain/ontology
-@old_manager /api/brain/ontology/types/build_rule
-@old_manager /api/brain/ontology/erp/erp:order => 404
-@old_manager /api/brain/inbox
-@old_manager /api/brain/inbox/count
-@old_manager /api/brain/recheck
-@old_manager /api/brain/actions
-@old_manager /api/brain/metrics => 404
-@old_manager /api/brain/learned => 404
-@old_manager /api/brain/chat/state
-@old_manager /api/brain/chat/history => 404
-@old_manager /api/brain/chat/questions/2 => 404
-@old_manager /api/brain/chat/tools
-@old_manager /api/brain/change-requests => 404
-@old_manager /api/brain/change-requests/3 => 404
-@old_manager /api/brain/change-requests/6 => 404
-@old_manager /brain
-@old_manager /brain/items/common/door
-@old_manager /brain/ask
-@old_manager /brain/requests/3 => 404
-# 관리자(접목판 끔 · 옛 화면)
-@old_admin /api/brain/search?q=%EB%AC%B8%EC%A7%9D
-@old_admin /api/brain/table
-@old_admin /api/brain/table/export.csv
-@old_admin /api/brain/items/common/discount
-@old_admin /api/brain/items/common/decision
-@old_admin /api/brain/items/cs/lesson
-@old_admin /api/brain/items/drawing/rule
-@old_admin /api/brain/items/common/door/usage => 404
-@old_admin /api/brain/type-map
-@old_admin /api/brain/releases
-@old_admin /api/brain/releases/1
-@old_admin /api/brain/around?key=common/door
-@old_admin /api/brain/points
-@old_admin /api/brain/quality
-@old_admin /api/brain/ontology
-@old_admin /api/brain/ontology/types/build_rule
-@old_admin /api/brain/ontology/erp/erp:order => 404
-@old_admin /api/brain/inbox
-@old_admin /api/brain/inbox/count
-@old_admin /api/brain/recheck
-@old_admin /api/brain/actions
-@old_admin /api/brain/metrics
-@old_admin /api/brain/learned
-@old_admin /api/brain/chat/state
-@old_admin /api/brain/chat/history => 404
-@old_admin /api/brain/chat/questions/2 => 404
-@old_admin /api/brain/chat/tools
-@old_admin /api/brain/change-requests => 404
-@old_admin /api/brain/change-requests/3 => 404
-@old_admin /api/brain/change-requests/6 => 404
-@old_admin /brain
-@old_admin /brain/items/common/door
-@old_admin /brain/ask
-@old_admin /brain/requests/3 => 404
+@plain_manager /api/brain/search?q=%EB%AC%B8%EC%A7%9D
+@plain_manager /api/brain/table
+@plain_manager /api/brain/table/export.csv => 403
+@plain_manager /api/brain/items/common/discount => 404
+@plain_manager /api/brain/items/common/decision => 404
+@plain_manager /api/brain/items/cs/lesson => 404
+@plain_manager /api/brain/items/drawing/rule => 404
+@plain_manager /api/brain/items/common/door/usage => 404
+@plain_manager /api/brain/type-map
+@plain_manager /api/brain/releases
+@plain_manager /api/brain/releases/1
+@plain_manager /api/brain/around?key=common/door
+@plain_manager /api/brain/points
+@plain_manager /api/brain/quality => 404
+@plain_manager /api/brain/ontology
+@plain_manager /api/brain/ontology/types/build_rule
+@plain_manager /api/brain/ontology/erp/erp:order => 404
+@plain_manager /api/brain/inbox
+@plain_manager /api/brain/inbox/count
+@plain_manager /api/brain/recheck
+@plain_manager /api/brain/actions
+@plain_manager /api/brain/metrics => 404
+@plain_manager /api/brain/learned => 404
+@plain_manager /api/brain/chat/state
+@plain_manager /api/brain/chat/history => 404
+@plain_manager /api/brain/chat/questions/2 => 404
+@plain_manager /api/brain/chat/tools
+@plain_manager /api/brain/change-requests => 404
+@plain_manager /api/brain/change-requests/3 => 404
+@plain_manager /api/brain/change-requests/6 => 404
+@plain_manager /brain
+@plain_manager /brain/items/common/door
+@plain_manager /brain/ask
+@plain_manager /brain/requests/3 => 404
+# 관리자(고치기 스위치 끔)
+@plain_admin /api/brain/search?q=%EB%AC%B8%EC%A7%9D
+@plain_admin /api/brain/table
+@plain_admin /api/brain/table/export.csv
+@plain_admin /api/brain/items/common/discount
+@plain_admin /api/brain/items/common/decision
+@plain_admin /api/brain/items/cs/lesson
+@plain_admin /api/brain/items/drawing/rule
+@plain_admin /api/brain/items/common/door/usage => 404
+@plain_admin /api/brain/type-map
+@plain_admin /api/brain/releases
+@plain_admin /api/brain/releases/1
+@plain_admin /api/brain/around?key=common/door
+@plain_admin /api/brain/points
+@plain_admin /api/brain/quality
+@plain_admin /api/brain/ontology
+@plain_admin /api/brain/ontology/types/build_rule
+@plain_admin /api/brain/ontology/erp/erp:order => 404
+@plain_admin /api/brain/inbox
+@plain_admin /api/brain/inbox/count
+@plain_admin /api/brain/recheck
+@plain_admin /api/brain/actions
+@plain_admin /api/brain/metrics
+@plain_admin /api/brain/learned
+@plain_admin /api/brain/chat/state
+@plain_admin /api/brain/chat/history => 404
+@plain_admin /api/brain/chat/questions/2 => 404
+@plain_admin /api/brain/chat/tools
+@plain_admin /api/brain/change-requests => 404
+@plain_admin /api/brain/change-requests/3 => 404
+@plain_admin /api/brain/change-requests/6 => 404
+@plain_admin /brain
+@plain_admin /brain/items/common/door
+@plain_admin /brain/ask
+@plain_admin /brain/requests/3 => 404
 # 물어보기만 하는 직원
 @staff /api/brain/search?q=%EB%AC%B8%EC%A7%9D => 404
 @staff /api/brain/table => 404

@@ -655,35 +655,35 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| brain-ask-admin.js <input> class= | static/js/brain/brain-ask-admin.js:30, static/js/brain/brain-ask-admin.js:41 |  |  |  |
-| brain-ask-admin.js <select> class= | static/js/brain/brain-ask-admin.js:34 |  |  |  |
-| brain-ask.js <button> class= | static/js/brain/brain-ask.js:67, static/js/brain/brain-ask.js:73 |  |  |  |
-| brain-ask.js <textarea> class= | static/js/brain/brain-ask.js:72 |  |  |  |
-| brain-ask.js <a> class= | static/js/brain/brain-ask.js:76 |  |  |  |
+| brain-ask-admin.js <input> class= | static/js/brain/brain-ask-admin.js:30, static/js/brain/brain-ask-admin.js:41 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask-admin.js <select> class= | static/js/brain/brain-ask-admin.js:34 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js <button> class= | static/js/brain/brain-ask.js:67, static/js/brain/brain-ask.js:73 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js <textarea> class= | static/js/brain/brain-ask.js:72 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js <a> class= | static/js/brain/brain-ask.js:76 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain-dom.js <a> class= | static/js/brain/brain-dom.js:50 |  |  |  |
-| brain-inbox-bins.js <button> class= | static/js/brain/brain-inbox-bins.js:63 |  |  |  |
-| brain-inbox-card.js <button> class= | static/js/brain/brain-inbox-card.js:20 |  |  |  |
-| brain-inbox-card.js <input> class= | static/js/brain/brain-inbox-card.js:149 |  |  |  |
-| brain-inbox-card.js <select> class= | static/js/brain/brain-inbox-card.js:161 |  |  |  |
-| brain-inbox-card.js <div> data-reject-code | static/js/brain/brain-inbox-card.js:191 |  |  |  |
-| brain-inbox-card.js <summary> class= | static/js/brain/brain-inbox-card.js:256, static/js/brain/brain-inbox-card.js:276 |  |  |  |
-| brain-inbox-question.js <button> class= | static/js/brain/brain-inbox-question.js:21, static/js/brain/brain-inbox-question.js:63 |  |  |  |
-| brain-inbox-table.js <input> class= | static/js/brain/brain-inbox-table.js:37, static/js/brain/brain-inbox-table.js:46, static/js/brain/brain-inbox-table.js:82 |  |  |  |
-| brain-inbox-table.js <button> class= | static/js/brain/brain-inbox-table.js:145 |  |  |  |
+| brain-inbox-bins.js <button> class= | static/js/brain/brain-inbox-bins.js:63 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-card.js <button> class= | static/js/brain/brain-inbox-card.js:20 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-card.js <input> class= | static/js/brain/brain-inbox-card.js:149 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-card.js <select> class= | static/js/brain/brain-inbox-card.js:161 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-card.js <div> data-reject-code | static/js/brain/brain-inbox-card.js:191 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-card.js <summary> class= | static/js/brain/brain-inbox-card.js:256, static/js/brain/brain-inbox-card.js:276 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-question.js <button> class= | static/js/brain/brain-inbox-question.js:21, static/js/brain/brain-inbox-question.js:63 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-table.js <input> class= | static/js/brain/brain-inbox-table.js:37, static/js/brain/brain-inbox-table.js:46, static/js/brain/brain-inbox-table.js:82 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-table.js <button> class= | static/js/brain/brain-inbox-table.js:145 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain-item-actions.js <a> class= | static/js/brain/brain-item-actions.js:112 |  |  |  |
 | brain-neighbours.js <button> class= | static/js/brain/brain-neighbours.js:46, static/js/brain/brain-neighbours.js:61 |  |  |  |
 | brain-neighbours.js <a> class= | static/js/brain/brain-neighbours.js:66 |  |  |  |
-| brain-onto-view.js <button> class= | static/js/brain/brain-onto-view.js:33 |  |  |  |
-| brain-onto-view.js <input> class= | static/js/brain/brain-onto-view.js:51 |  |  |  |
-| brain-onto-view.js <a> class= | static/js/brain/brain-onto-view.js:128 |  |  |  |
-| brain-onto.js <button> class= | static/js/brain/brain-onto.js:43, static/js/brain/brain-onto.js:75 |  |  |  |
-| brain-onto.js <input> class= | static/js/brain/brain-onto.js:149 |  |  |  |
-| brain-page.js <a> class= | static/js/brain/brain-page.js:95 |  |  |  |
-| brain-recheck.js <a> class= | static/js/brain/brain-recheck.js:39, static/js/brain/brain-recheck.js:47, static/js/brain/brain-recheck.js:54 |  |  |  |
-| brain-recheck.js <button> class= | static/js/brain/brain-recheck.js:50 |  |  |  |
-| brain-releases.js <li> data-loaded=1 불러오는 중… | static/js/brain/brain-releases.js:59 |  |  |  |
-| brain-releases.js <button> class= | static/js/brain/brain-releases.js:88, static/js/brain/brain-releases.js:115, static/js/brain/brain-releases.js:122, static/js/brain/brain-releases.js:124 |  |  |  |
-| brain-table.js <a> class= | static/js/brain/brain-table.js:66 |  |  |  |
+| brain-onto-view.js <button> class= | static/js/brain/brain-onto-view.js:33 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto-view.js <input> class= | static/js/brain/brain-onto-view.js:51 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto-view.js <a> class= | static/js/brain/brain-onto-view.js:128 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js <button> class= | static/js/brain/brain-onto.js:43, static/js/brain/brain-onto.js:75 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js <input> class= | static/js/brain/brain-onto.js:149 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js <a> class= | static/js/brain/brain-page.js:95 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-recheck.js <a> class= | static/js/brain/brain-recheck.js:39, static/js/brain/brain-recheck.js:47, static/js/brain/brain-recheck.js:54 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-recheck.js <button> class= | static/js/brain/brain-recheck.js:50 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-releases.js <li> data-loaded=1 불러오는 중… | static/js/brain/brain-releases.js:59 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-releases.js <button> class= | static/js/brain/brain-releases.js:88, static/js/brain/brain-releases.js:115, static/js/brain/brain-releases.js:122, static/js/brain/brain-releases.js:124 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-table.js <a> class= | static/js/brain/brain-table.js:66 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain3d-tab.js <a> class= | static/js/brain/brain3d-tab.js:102, static/js/brain/brain3d-tab.js:122 |  |  |  |
 | brain3d-tab.js <button> class= | static/js/brain/brain3d-tab.js:108, static/js/brain/brain3d-tab.js:117 |  |  |  |
 | ds-agents-evals.js <form> class= | static/js/brain/ds/ds-agents-evals.js:130, static/js/brain/ds/ds-agents-evals.js:234, static/js/brain/ds/ds-agents-evals.js:250 |  |  |  |
@@ -863,67 +863,67 @@
 | request.html <button> data-ds-req-answer-send {{ ds.icon('send-message') }}답하기 | templates/brain/ds/request.html:155 | type=submit |  |  |
 | request.html <a> href={{ url_for('brain_web.item', key=a.key) }} {{ a.label }} | templates/brain/ds/request.html:177 |  |  |  |
 | request.html <button> data-ds-req-apply {{ ds.icon('tick') }}이대로 반영 | templates/brain/ds/request.html:187 | type=button |  |  |
-| index.html <button> id=brain-tab-{{ key }}-btn | templates/brain/index.html:55, templates/brain/index.html:67 | type=button |  |  |
-| index.html <button> data-bs-toggle=dropdown 더 보기 | templates/brain/index.html:63 | type=button |  |  |
-| item.html <a> href={{ url_for('brain_web.index') }} | templates/brain/item.html:23 |  |  |  |
-| item.html <a> href={{ url_for('brain_web.index', tab='table', type=it.type) }} {{ td[0] }} 지식 표로 | templates/brain/item.html:27 |  |  |  |
-| item.html <button> id=brain-card-main-btn 한눈에 | templates/brain/item.html:44 | type=button |  |  |
-| item.html <button> id=brain-card-history-btn 수정 기록({{ card.history¦length }}) | templates/brain/item.html:48 | type=button |  |  |
-| item.html <button> id=brain-card-neighbours-btn 연결된 지식({{ around.total }}) | templates/brain/item.html:52 | type=button |  |  |
-| ask_panel.html <form> data-brain-ask-form | templates/brain/partials/ask_panel.html:15 |  |  |  |
-| ask_panel.html <textarea> id=brain-ask-input | templates/brain/partials/ask_panel.html:17 |  |  |  |
-| ask_panel.html <button> data-brain-ask-submit | templates/brain/partials/ask_panel.html:21 | type=submit |  |  |
-| ask_panel.html <form> data-brain-ask-settings | templates/brain/partials/ask_panel.html:30 |  |  |  |
-| ask_panel.html <button> class=brain-btn brain-btn--primary 설정 저장 | templates/brain/partials/ask_panel.html:33 | type=submit |  |  |
+| index.html <button> id=brain-tab-{{ key }}-btn | templates/brain/index.html:55, templates/brain/index.html:67 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html <button> data-bs-toggle=dropdown 더 보기 | templates/brain/index.html:63 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| item.html <a> href={{ url_for('brain_web.index') }} | templates/brain/item.html:23 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| item.html <a> href={{ url_for('brain_web.index', tab='table', type=it.type) }} {{ td[0] }} 지식 표로 | templates/brain/item.html:27 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| item.html <button> id=brain-card-main-btn 한눈에 | templates/brain/item.html:44 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| item.html <button> id=brain-card-history-btn 수정 기록({{ card.history¦length }}) | templates/brain/item.html:48 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| item.html <button> id=brain-card-neighbours-btn 연결된 지식({{ around.total }}) | templates/brain/item.html:52 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html <form> data-brain-ask-form | templates/brain/partials/ask_panel.html:15 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html <textarea> id=brain-ask-input | templates/brain/partials/ask_panel.html:17 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html <button> data-brain-ask-submit | templates/brain/partials/ask_panel.html:21 | type=submit | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html <form> data-brain-ask-settings | templates/brain/partials/ask_panel.html:30 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html <button> class=brain-btn brain-btn--primary 설정 저장 | templates/brain/partials/ask_panel.html:33 | type=submit | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | card_brain3d.html <summary> class= 그림 읽는 법 | templates/brain/partials/card_brain3d.html:25 |  |  |  |
-| card_history.html <button> data-brain-rollback-to={{ row.version }} {{ rollback_label }} — 버전 {{ row.version | templates/brain/partials/card_history.html:21 | type=button |  |  |
-| card_main.html <a> href={{ url_for('brain_web.index', tab='inbox') }} 승인 대기에서 보기 | templates/brain/partials/card_main.html:10 |  |  |  |
-| card_main.html <summary> class= 자세히 보기 | templates/brain/partials/card_main.html:26 |  |  |  |
-| card_main.html <a> href={{ url_for('brain_web.item', key=other.key) }} {{ other.name }} | templates/brain/partials/card_main.html:78 |  |  |  |
+| card_history.html <button> data-brain-rollback-to={{ row.version }} {{ rollback_label }} — 버전 {{ row.version | templates/brain/partials/card_history.html:21 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_main.html <a> href={{ url_for('brain_web.index', tab='inbox') }} 승인 대기에서 보기 | templates/brain/partials/card_main.html:10 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_main.html <summary> class= 자세히 보기 | templates/brain/partials/card_main.html:26 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_main.html <a> href={{ url_for('brain_web.item', key=other.key) }} {{ other.name }} | templates/brain/partials/card_main.html:78 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | card_neighbours.html <button> data-brain-nb-depth={{ step }} {{ step }}단계 | templates/brain/partials/card_neighbours.html:11 | type=button |  |  |
 | card_neighbours.html <button> data-brain-nb-kind={{ kind }} | templates/brain/partials/card_neighbours.html:17 | type=button |  |  |
 | card_neighbours.html <button> data-brain-nb-select={{ other.key }} {{ other.name }} | templates/brain/partials/card_neighbours.html:34 | type=button |  |  |
 | card_neighbours.html <a> href={{ url_for('brain_web.item', key=other.key) }} 열기 | templates/brain/partials/card_neighbours.html:37 |  |  |  |
-| card_propose.html <button> data-brain-propose-open={{ action.name }} {{ action.summary }} | templates/brain/partials/card_propose.html:12 | type=button |  |  |
-| card_propose.html <form> data-brain-propose-form | templates/brain/partials/card_propose.html:17 |  |  |  |
-| card_propose.html <input> data-brain-field=name | templates/brain/partials/card_propose.html:21 |  |  |  |
-| card_propose.html <textarea> data-brain-field=text | templates/brain/partials/card_propose.html:24 |  |  |  |
-| card_propose.html <input> data-brain-field=valid_from | templates/brain/partials/card_propose.html:27 | type=date |  |  |
-| card_propose.html <input> data-brain-field=valid_to | templates/brain/partials/card_propose.html:30 | type=date |  |  |
-| card_propose.html <select> data-brain-field={{ prop.path }} | templates/brain/partials/card_propose.html:37 |  |  |  |
-| card_propose.html <input> data-brain-field={{ prop.path }} | templates/brain/partials/card_propose.html:43, templates/brain/partials/card_propose.html:47 |  |  |  |
-| card_propose.html <textarea> name=reason | templates/brain/partials/card_propose.html:55 |  |  |  |
-| card_propose.html <button> data-brain-propose-submit 보내기 | templates/brain/partials/card_propose.html:57 | type=submit |  |  |
-| card_propose.html <button> data-brain-propose-cancel 취소 | templates/brain/partials/card_propose.html:58 | type=button |  |  |
-| tab_inbox.html <button> data-brain-bulk 등급 A 모두 승인 | templates/brain/partials/tab_inbox.html:10 | type=button |  |  |
-| tab_inbox.html <button> data-brain-bin-back ← 승인 대기 | templates/brain/partials/tab_inbox.html:15 | type=button |  |  |
-| tab_inbox.html <summary> data-brain-later-title PC 에서 볼 것 | templates/brain/partials/tab_inbox.html:23 |  |  |  |
+| card_propose.html <button> data-brain-propose-open={{ action.name }} {{ action.summary }} | templates/brain/partials/card_propose.html:12 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <form> data-brain-propose-form | templates/brain/partials/card_propose.html:17 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <input> data-brain-field=name | templates/brain/partials/card_propose.html:21 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <textarea> data-brain-field=text | templates/brain/partials/card_propose.html:24 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <input> data-brain-field=valid_from | templates/brain/partials/card_propose.html:27 | type=date | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <input> data-brain-field=valid_to | templates/brain/partials/card_propose.html:30 | type=date | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <select> data-brain-field={{ prop.path }} | templates/brain/partials/card_propose.html:37 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <input> data-brain-field={{ prop.path }} | templates/brain/partials/card_propose.html:43, templates/brain/partials/card_propose.html:47 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <textarea> name=reason | templates/brain/partials/card_propose.html:55 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <button> data-brain-propose-submit 보내기 | templates/brain/partials/card_propose.html:57 | type=submit | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| card_propose.html <button> data-brain-propose-cancel 취소 | templates/brain/partials/card_propose.html:58 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_inbox.html <button> data-brain-bulk 등급 A 모두 승인 | templates/brain/partials/tab_inbox.html:10 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_inbox.html <button> data-brain-bin-back ← 승인 대기 | templates/brain/partials/tab_inbox.html:15 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_inbox.html <summary> data-brain-later-title PC 에서 볼 것 | templates/brain/partials/tab_inbox.html:23 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | tab_map.html <a> data-brain-open-table={{ t.type }} | templates/brain/partials/tab_map.html:50 |  |  |  |
-| tab_releases.html <button> data-brain-releases-prev 이전 | templates/brain/partials/tab_releases.html:10 | type=button |  |  |
-| tab_releases.html <button> data-brain-releases-next 다음 | templates/brain/partials/tab_releases.html:12 | type=button |  |  |
-| tab_search.html <form> data-brain-search-form | templates/brain/partials/tab_search.html:4 |  |  |  |
-| tab_search.html <input> name=tab | templates/brain/partials/tab_search.html:5 | type=hidden |  |  |
-| tab_search.html <input> id=brain-search-q | templates/brain/partials/tab_search.html:7 | type=search |  |  |
-| tab_search.html <button> class=brain-btn brain-btn--primary | templates/brain/partials/tab_search.html:10 | type=submit |  |  |
-| tab_table.html <form> data-brain-table-form | templates/brain/partials/tab_table.html:5 |  |  |  |
-| tab_table.html <select> data-brain-filter={{ name }} | templates/brain/partials/tab_table.html:9 |  |  |  |
-| tab_table.html <button> data-brain-page-prev 이전 | templates/brain/partials/tab_table.html:34 | type=button |  |  |
-| tab_table.html <button> data-brain-page-next 다음 | templates/brain/partials/tab_table.html:36 | type=button |  |  |
+| tab_releases.html <button> data-brain-releases-prev 이전 | templates/brain/partials/tab_releases.html:10 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_releases.html <button> data-brain-releases-next 다음 | templates/brain/partials/tab_releases.html:12 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_search.html <form> data-brain-search-form | templates/brain/partials/tab_search.html:4 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_search.html <input> name=tab | templates/brain/partials/tab_search.html:5 | type=hidden | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_search.html <input> id=brain-search-q | templates/brain/partials/tab_search.html:7 | type=search | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_search.html <button> class=brain-btn brain-btn--primary | templates/brain/partials/tab_search.html:10 | type=submit | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_table.html <form> data-brain-table-form | templates/brain/partials/tab_table.html:5 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_table.html <select> data-brain-filter={{ name }} | templates/brain/partials/tab_table.html:9 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_table.html <button> data-brain-page-prev 이전 | templates/brain/partials/tab_table.html:34 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| tab_table.html <button> data-brain-page-next 다음 | templates/brain/partials/tab_table.html:36 | type=button | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 
 ## JS 듣는 움직임 (113)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| brain-ask-admin.js brain:ask-state | static/js/brain/brain-ask-admin.js:83 |  |  |  |
-| brain-ask-admin.js submit | static/js/brain/brain-ask-admin.js:89 |  |  |  |
-| brain-ask.js submit | static/js/brain/brain-ask.js:154 |  |  |  |
-| brain-ask.js click | static/js/brain/brain-ask.js:166 |  |  |  |
-| brain-ask.js brain:tab | static/js/brain/brain-ask.js:191 |  |  |  |
-| brain-ask.js DOMContentLoaded | static/js/brain/brain-ask.js:195 |  |  |  |
-| brain-inbox-table.js change | static/js/brain/brain-inbox-table.js:138 |  |  |  |
-| brain-inbox.js click | static/js/brain/brain-inbox.js:246, static/js/brain/brain-inbox.js:270 |  |  |  |
-| brain-inbox.js change | static/js/brain/brain-inbox.js:287 |  |  |  |
-| brain-inbox.js brain:tab | static/js/brain/brain-inbox.js:288 |  |  |  |
+| brain-ask-admin.js brain:ask-state | static/js/brain/brain-ask-admin.js:83 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask-admin.js submit | static/js/brain/brain-ask-admin.js:89 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js submit | static/js/brain/brain-ask.js:154 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js click | static/js/brain/brain-ask.js:166 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js brain:tab | static/js/brain/brain-ask.js:191 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js DOMContentLoaded | static/js/brain/brain-ask.js:195 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-table.js change | static/js/brain/brain-inbox-table.js:138 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js click | static/js/brain/brain-inbox.js:246, static/js/brain/brain-inbox.js:270 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js change | static/js/brain/brain-inbox.js:287 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js brain:tab | static/js/brain/brain-inbox.js:288 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain-item-actions.js click | static/js/brain/brain-item-actions.js:163 |  |  |  |
 | brain-item-actions.js submit | static/js/brain/brain-item-actions.js:176 |  |  |  |
 | brain-map.js mouseenter | static/js/brain/brain-map.js:81 |  |  |  |
@@ -933,22 +933,22 @@
 | brain-map.js brain:tab | static/js/brain/brain-map.js:121 |  |  |  |
 | brain-neighbours.js click | static/js/brain/brain-neighbours.js:174 |  |  |  |
 | brain-neighbours.js shown.bs.tab | static/js/brain/brain-neighbours.js:194 |  |  |  |
-| brain-onto.js click | static/js/brain/brain-onto.js:51, static/js/brain/brain-onto.js:145, static/js/brain/brain-onto.js:152 |  |  |  |
-| brain-onto.js input | static/js/brain/brain-onto.js:149 |  |  |  |
-| brain-onto.js brain:tab | static/js/brain/brain-onto.js:157 |  |  |  |
-| brain-page.js shown.bs.tab | static/js/brain/brain-page.js:65 |  |  |  |
-| brain-page.js brain:open-table | static/js/brain/brain-page.js:74 |  |  |  |
-| brain-page.js click | static/js/brain/brain-page.js:75 |  |  |  |
-| brain-page.js submit | static/js/brain/brain-page.js:129 |  |  |  |
-| brain-page.js DOMContentLoaded | static/js/brain/brain-page.js:135 |  |  |  |
-| brain-recheck.js click | static/js/brain/brain-recheck.js:99 |  |  |  |
-| brain-recheck.js brain:tab | static/js/brain/brain-recheck.js:104 |  |  |  |
-| brain-releases.js click | static/js/brain/brain-releases.js:108, static/js/brain/brain-releases.js:132, static/js/brain/brain-releases.js:133, static/js/brain/brain-releases.js:134, static/js/brain/brain-releases.js:169, static/js/brain/brain-releases.js:170 |  |  |  |
-| brain-releases.js brain:tab | static/js/brain/brain-releases.js:171 |  |  |  |
-| brain-table.js change | static/js/brain/brain-table.js:120 |  |  |  |
-| brain-table.js click | static/js/brain/brain-table.js:125, static/js/brain/brain-table.js:126 |  |  |  |
-| brain-table.js brain:tab | static/js/brain/brain-table.js:128 |  |  |  |
-| brain-table.js brain:open-table | static/js/brain/brain-table.js:133 |  |  |  |
+| brain-onto.js click | static/js/brain/brain-onto.js:51, static/js/brain/brain-onto.js:145, static/js/brain/brain-onto.js:152 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js input | static/js/brain/brain-onto.js:149 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js brain:tab | static/js/brain/brain-onto.js:157 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js shown.bs.tab | static/js/brain/brain-page.js:65 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js brain:open-table | static/js/brain/brain-page.js:74 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js click | static/js/brain/brain-page.js:75 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js submit | static/js/brain/brain-page.js:129 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js DOMContentLoaded | static/js/brain/brain-page.js:135 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-recheck.js click | static/js/brain/brain-recheck.js:99 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-recheck.js brain:tab | static/js/brain/brain-recheck.js:104 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-releases.js click | static/js/brain/brain-releases.js:108, static/js/brain/brain-releases.js:132, static/js/brain/brain-releases.js:133, static/js/brain/brain-releases.js:134, static/js/brain/brain-releases.js:169, static/js/brain/brain-releases.js:170 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-releases.js brain:tab | static/js/brain/brain-releases.js:171 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-table.js change | static/js/brain/brain-table.js:120 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-table.js click | static/js/brain/brain-table.js:125, static/js/brain/brain-table.js:126 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-table.js brain:tab | static/js/brain/brain-table.js:128 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-table.js brain:open-table | static/js/brain/brain-table.js:133 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain3d-scene.js change | static/js/brain/brain3d-scene.js:46 |  |  |  |
 | brain3d-scene.js start | static/js/brain/brain3d-scene.js:47 |  |  |  |
 | brain3d-scene.js pointerdown | static/js/brain/brain3d-scene.js:96 |  |  |  |
@@ -1032,31 +1032,31 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| brain-ask.js [data-question] | static/js/brain/brain-ask.js:167 |  |  |  |
-| brain-ask.js [data-feedback] | static/js/brain/brain-ask.js:169 |  |  |  |
-| brain-ask.js [data-fix-send] | static/js/brain/brain-ask.js:183 |  |  |  |
-| brain-ask.js #brain-tab-ask | static/js/brain/brain-ask.js:190 |  |  |  |
-| brain-inbox-question.js [data-change-id] | static/js/brain/brain-inbox-question.js:97 |  |  |  |
-| brain-inbox.js [data-change-id] | static/js/brain/brain-inbox.js:223 |  |  |  |
-| brain-inbox.js [data-card-id] | static/js/brain/brain-inbox.js:240 |  |  |  |
-| brain-inbox.js [data-brain-answer] | static/js/brain/brain-inbox.js:247 |  |  |  |
-| brain-inbox.js [data-brain-table-apply] | static/js/brain/brain-inbox.js:253 |  |  |  |
-| brain-inbox.js [data-brain-bin-open], [data-brain-bin-back] | static/js/brain/brain-inbox.js:258 |  |  |  |
-| brain-inbox.js [data-brain-act] | static/js/brain/brain-inbox.js:264 |  |  |  |
-| brain-inbox.js #brain-tab-inbox | static/js/brain/brain-inbox.js:265 |  |  |  |
+| brain-ask.js [data-question] | static/js/brain/brain-ask.js:167 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js [data-feedback] | static/js/brain/brain-ask.js:169 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js [data-fix-send] | static/js/brain/brain-ask.js:183 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-ask.js #brain-tab-ask | static/js/brain/brain-ask.js:190 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-question.js [data-change-id] | static/js/brain/brain-inbox-question.js:97 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js [data-change-id] | static/js/brain/brain-inbox.js:223 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js [data-card-id] | static/js/brain/brain-inbox.js:240 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js [data-brain-answer] | static/js/brain/brain-inbox.js:247 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js [data-brain-table-apply] | static/js/brain/brain-inbox.js:253 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js [data-brain-bin-open], [data-brain-bin-back] | static/js/brain/brain-inbox.js:258 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js [data-brain-act] | static/js/brain/brain-inbox.js:264 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js #brain-tab-inbox | static/js/brain/brain-inbox.js:265 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain-item-actions.js [data-brain-propose-open] | static/js/brain/brain-item-actions.js:164 |  |  |  |
 | brain-item-actions.js [data-brain-propose-cancel] | static/js/brain/brain-item-actions.js:169 |  |  |  |
 | brain-item-actions.js [data-brain-rollback-to] | static/js/brain/brain-item-actions.js:173 |  |  |  |
 | brain-neighbours.js [data-brain-nb-depth] | static/js/brain/brain-neighbours.js:175 |  |  |  |
 | brain-neighbours.js [data-brain-nb-kind] | static/js/brain/brain-neighbours.js:184 |  |  |  |
 | brain-neighbours.js [data-brain-nb-select] | static/js/brain/brain-neighbours.js:191 |  |  |  |
-| brain-onto.js [data-onto-pane] | static/js/brain/brain-onto.js:52 |  |  |  |
-| brain-onto.js [data-onto-kind] | static/js/brain/brain-onto.js:146 |  |  |  |
-| brain-onto.js [data-onto-open-table] | static/js/brain/brain-onto.js:153 |  |  |  |
-| brain-page.js [data-brain-open-table] | static/js/brain/brain-page.js:76 |  |  |  |
-| brain-recheck.js [data-recheck-ok] | static/js/brain/brain-recheck.js:100 |  |  |  |
-| brain-recheck.js [data-recheck-key] | static/js/brain/brain-recheck.js:102 |  |  |  |
-| brain-table.js [data-brain-filter] | static/js/brain/brain-table.js:121 |  |  |  |
+| brain-onto.js [data-onto-pane] | static/js/brain/brain-onto.js:52 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js [data-onto-kind] | static/js/brain/brain-onto.js:146 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js [data-onto-open-table] | static/js/brain/brain-onto.js:153 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-page.js [data-brain-open-table] | static/js/brain/brain-page.js:76 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-recheck.js [data-recheck-ok] | static/js/brain/brain-recheck.js:100 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-recheck.js [data-recheck-key] | static/js/brain/brain-recheck.js:102 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-table.js [data-brain-filter] | static/js/brain/brain-table.js:121 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain3d-tab.js [data-brain3d-pick] | static/js/brain/brain3d-tab.js:212 |  |  |  |
 | ds-agents-kit.js .fb-agents-reads | static/js/brain/ds/ds-agents-kit.js:88 |  |  |  |
 | ds-agents.js [data-ds-agent] | static/js/brain/ds/ds-agents.js:167 |  |  |  |
@@ -1135,8 +1135,8 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| brain-ask.js brain:ask-state | static/js/brain/brain-ask.js:49 |  |  |  |
-| brain-onto.js brain:open-table | static/js/brain/brain-onto.js:155 |  |  |  |
+| brain-ask.js brain:ask-state | static/js/brain/brain-ask.js:49 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-onto.js brain:open-table | static/js/brain/brain-onto.js:155 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | ds-agents.js ds:agents-detail | static/js/brain/ds/ds-agents.js:99 |  |  |  |
 | ds-ask.js ds:ask-state | static/js/brain/ds/ds-ask.js:53 |  |  |  |
 | ds-inbox.js ds:inbox-bin | static/js/brain/ds/ds-inbox.js:189 |  |  |  |
@@ -1146,10 +1146,10 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| brain-inbox-card.js data-reject-code | static/js/brain/brain-inbox-card.js:199 |  |  |  |
-| brain-inbox-question.js data-brain-money-ok | static/js/brain/brain-inbox-question.js:129 |  |  |  |
-| brain-inbox.js data-brain-label | static/js/brain/brain-inbox.js:211 |  |  |  |
-| brain-releases.js data-loaded | static/js/brain/brain-releases.js:79 |  |  |  |
+| brain-inbox-card.js data-reject-code | static/js/brain/brain-inbox-card.js:199 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox-question.js data-brain-money-ok | static/js/brain/brain-inbox-question.js:129 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-inbox.js data-brain-label | static/js/brain/brain-inbox.js:211 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| brain-releases.js data-loaded | static/js/brain/brain-releases.js:79 |  | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | brain3d-tab.js data-brain3d-verdict | static/js/brain/brain3d-tab.js:63, static/js/brain/brain3d-tab.js:69 |  |  |  |
 | brain3d-tab.js data-brain3d-selected | static/js/brain/brain3d-tab.js:151 |  |  |  |
 | brain3d-tab.js data-brain3d-fps | static/js/brain/brain3d-tab.js:188 |  |  |  |
@@ -1255,25 +1255,25 @@
 | request.html data-discard-url | templates/brain/ds/request.html | {{ url_for('brain_change_api.brain_change_discard', request_id=req.id) }} |  |  |
 | request.html data-revert-url | templates/brain/ds/request.html | {{ url_for('brain_change_api.brain_change_revert', request_id=req.id) }} |  |  |
 | request.html data-answer-url | templates/brain/ds/request.html | {{ url_for('brain_change_api.brain_change_answer', request_id=req.id) }} |  |  |
-| index.html data-search-url | templates/brain/index.html | {{ url_for('brain_api.brain_search') }} |  |  |
-| index.html data-table-url | templates/brain/index.html | {{ url_for('brain_api.brain_table') }} |  |  |
-| index.html data-releases-url | templates/brain/index.html | {{ url_for('brain_api.brain_releases') }} |  |  |
-| index.html data-type-map-url | templates/brain/index.html | {{ url_for('brain_api.brain_type_map') }} |  |  |
-| index.html data-onto-url | templates/brain/index.html | {{ url_for('brain_api.brain_ontology') }} |  |  |
-| index.html data-page-url | templates/brain/index.html | {{ url_for('brain_web.index') }} |  |  |
-| index.html data-cytoscape-url | templates/brain/index.html | {{ asset_url('vendor/cytoscape-3.34.4.esm.min.js') }} |  |  |
-| index.html data-dagre-url | templates/brain/index.html | {{ asset_url('vendor/cytoscape-dagre-4.0.1.esm.min.js') }} |  |  |
-| index.html data-inbox-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_inbox') }} |  |  |
-| index.html data-proposals-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_propose') }} |  |  |
-| index.html data-bulk-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_bulk_apply') }} |  |  |
-| index.html data-recheck-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_recheck') }} |  |  |
-| index.html data-recheck-confirm-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_recheck_confirm') }} |  |  |
-| item.html data-proposals-url | templates/brain/item.html | {{ url_for('brain_review_api.brain_propose') }} |  |  |
-| ask_panel.html data-state-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_state') }} |  |  |
-| ask_panel.html data-ask-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_ask') }} |  |  |
-| ask_panel.html data-feedback-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_feedback', question_id=0) }} |  |  |
-| ask_panel.html data-question-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_question', question_id=0) }} |  |  |
-| ask_panel.html data-settings-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_settings_save') }} |  |  |
+| index.html data-search-url | templates/brain/index.html | {{ url_for('brain_api.brain_search') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-table-url | templates/brain/index.html | {{ url_for('brain_api.brain_table') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-releases-url | templates/brain/index.html | {{ url_for('brain_api.brain_releases') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-type-map-url | templates/brain/index.html | {{ url_for('brain_api.brain_type_map') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-onto-url | templates/brain/index.html | {{ url_for('brain_api.brain_ontology') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-page-url | templates/brain/index.html | {{ url_for('brain_web.index') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-cytoscape-url | templates/brain/index.html | {{ asset_url('vendor/cytoscape-3.34.4.esm.min.js') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-dagre-url | templates/brain/index.html | {{ asset_url('vendor/cytoscape-dagre-4.0.1.esm.min.js') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-inbox-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_inbox') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-proposals-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_propose') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-bulk-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_bulk_apply') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-recheck-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_recheck') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| index.html data-recheck-confirm-url | templates/brain/index.html | {{ url_for('brain_review_api.brain_recheck_confirm') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| item.html data-proposals-url | templates/brain/item.html | {{ url_for('brain_review_api.brain_propose') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html data-state-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_state') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html data-ask-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_ask') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html data-feedback-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_feedback', question_id=0) }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html data-question-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_question', question_id=0) }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
+| ask_panel.html data-settings-url | templates/brain/partials/ask_panel.html | {{ url_for('brain_chat_api.brain_chat_settings_save') }} | 뺌: 새 화면으로 모으기로 하심(2026-12-25) | 옮기지 않음 |
 | card_brain3d.html data-three-url | templates/brain/partials/card_brain3d.html | {{ url_for('static', filename='vendor/three-0.187.0/three.module.js') }} |  |  |
 | card_brain3d.html data-orbit-url | templates/brain/partials/card_brain3d.html | {{ url_for('static', filename='vendor/three-0.187.0/OrbitControls.js') }} |  |  |
 | card_brain3d.html data-points-url | templates/brain/partials/card_brain3d.html | {{ url_for('brain_api.brain_points_api') }} |  |  |

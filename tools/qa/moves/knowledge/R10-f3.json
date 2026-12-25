@@ -213,5 +213,8 @@
     "static/js/brain/ds/ds-search.js:openSearch"
    ]
   }
- }
+ },
+ "after": [
+  "R10-f1.json"
+ ]
 }

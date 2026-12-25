@@ -6,7 +6,7 @@ POST /api/brain/chat/ask {"question":"고장 난 문짝은 어떻게 해?"} => 5
 POST /api/brain/chat/ask {"question":""} => 400
 POST /api/brain/chat/ask {"question":"내 번호는 010-0000-0000 이야"}
 @staff POST /api/brain/chat/ask {"question":"댐퍼가 뭐야?"}
-@old_admin POST /api/brain/chat/ask {"question":"문짝 틈은 어떻게 맞춰?"}
+@plain_admin POST /api/brain/chat/ask {"question":"문짝 틈은 어떻게 맞춰?"}
 @sales POST /api/brain/chat/ask {"question":"미닫이 문짝은 언제 써?"}
 # 답이 맞는지 알리기
 POST /api/brain/chat/questions/1/feedback {"feedback":"helpful"}

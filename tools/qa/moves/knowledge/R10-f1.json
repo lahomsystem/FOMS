@@ -17,25 +17,6 @@
     "static/js/brain/brain-dom.js:safeJsonParse"
    ]
   },
-  "frontend/knowledge/shell/page.ts": {
-   "about": "회사 지식 화면의 틀 — page.",
-   "from": [
-    "static/js/brain/brain-page.js:root",
-    "static/js/brain/brain-page.js:dom",
-    "static/js/brain/brain-page.js:view",
-    "static/js/brain/brain-page.js:ctx",
-    "static/js/brain/brain-page.js:syncUrl",
-    "static/js/brain/brain-page.js:fire",
-    "static/js/brain/brain-page.js:showTab",
-    "static/js/brain/brain-page.js:form",
-    "static/js/brain/brain-page.js:input",
-    "static/js/brain/brain-page.js:status",
-    "static/js/brain/brain-page.js:results",
-    "static/js/brain/brain-page.js:searchSeq",
-    "static/js/brain/brain-page.js:renderGroup",
-    "static/js/brain/brain-page.js:runSearch"
-   ]
-  },
   "frontend/knowledge/shell/review-view.ts": {
    "about": "회사 지식 화면의 틀 — review-view.",
    "from": [
@@ -97,7 +78,7 @@
     "static/js/brain/brain-view.js:api"
    ]
   },
-  "frontend/knowledge/shell/main.ts": {
+  "frontend/knowledge/shell/frame.ts": {
    "about": "회사 지식 화면의 틀 — shell.",
    "from": [
     "static/js/brain/ds/ds-shell.js:ZOOM_MIN",

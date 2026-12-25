@@ -37,7 +37,7 @@ def _api_runs() -> tuple[ApiRun, ...]:
 
 PROFILE = AreaProfile(
     page=PAGE,
-    root="[data-ds-shell], .brain-page, [data-brain-card]",
+    root="[data-ds-shell]",
     fixture="knowledge",
     tests="knowledge.txt",
     unseen=("data-brain3d-fps",),
@@ -45,8 +45,8 @@ PROFILE = AreaProfile(
     screens=(
         ScreenRun("new", "knowledge_screens_new.txt", ("pc", "tablet")),
         ScreenRun("hand", "knowledge_screens_phone.txt", ("phone",)),
-        ScreenRun("old", "knowledge_screens_old.txt")),
-    behave=tuple(BehaveRun(name, f"knowledge.{name}") for name in ("inbox", "finding", "asking", "seeing", "before")),
+        ScreenRun("shut", "knowledge_screens_shut.txt")),
+    behave=tuple(BehaveRun(name, f"knowledge.{name}") for name in ("inbox", "finding", "asking", "seeing", "shut")),
     shots=(
         FIRST,
         Shot("search", "찾기", (SEARCH_TAB,)),

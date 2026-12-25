@@ -1,0 +1,21 @@
+# 고치기 스위치가 꺼진 사람과, 화면을 못 여는 사람이 보는 것. 세 크기로 돌린다. 저장하는 단추는 누르지 않는다.
+
+# 고치기 스위치가 꺼진 관리자 · 팀장
+@plain_admin /brain
+@plain_admin /brain/ask
+@plain_admin /brain/items/common/door
+@plain_manager /brain
+@plain_manager /brain/items/common/door
+
+# 못 여는 사람: 직원 · 영업(물어보기만 열림) · 협력사
+@staff /brain
+@staff /brain/ask
+@staff /brain/requests/3
+@staff /brain/items/common/door
+@sales /brain
+@sales /brain/ask
+@sales /brain/requests/3
+@sales /brain/items/common/door
+@partner /brain
+@drawing_manager /brain
+@drawing_manager /brain?tab=inbox

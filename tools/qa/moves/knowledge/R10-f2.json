@@ -586,5 +586,8 @@
     "static/js/brain/ds/ds-inbox.js:mine"
    ]
   }
- }
+ },
+ "after": [
+  "R10-f1.json"
+ ]
 }
