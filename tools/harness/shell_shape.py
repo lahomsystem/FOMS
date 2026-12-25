@@ -45,7 +45,7 @@ CONTROL_WORDS: frozenset[str] = frozenset(
 )
 
 #: 토큰 하나로 붙은 리다이렉션(`2>&1` · `>&2` · `2>/dev/null` · `&>file`) — 명령 인자가 아니다.
-REDIRECT_RE = re.compile(r"^(?:\d*|&)>>?(?:&\d+-?|[^>&<\s].*)$")
+REDIRECT_RE = re.compile(r"^(?:\d*|&)>(?:>|\|)?(?:&\d+-?|[^>&<|\s].*)$")
 
 #: 낱말 안의 리다이렉션 자리 — 앞에 붙은 숫자 · `{이름}` · `&` 부터(`2>` · `&>`). `\>` 는 기호가 아니라 글자다.
 _REDIRECT_AT_RE = re.compile(r"(?:^\d+|^\{\w+\}|&)?(?<!\\)[<>]")
@@ -57,6 +57,10 @@ _ESCAPABLE = "$`;&|<>(){}'\"\\"
 _DQ_ESCAPES = "$`\"\\"
 
 _PLACEHOLDER = "$SUBST"
+
+#: 괄호 묶음을 닫은 뒤 리다이렉션만 남은 꼬리(`) > 파일 2>&1`).
+_GROUP_TAIL_RE = re.compile(
+    r"""(?<!\))\)+(?:\s*(?:\d*|&)(?:>>|>\||>|<)(?:&\d+-?|\s*(?:"[^"]*"|'[^']*'|[^\s<>|;&()"'])+))+\s*$""")
 
 
 # ---------------------------------------------------------------------------
@@ -228,6 +232,8 @@ def _boundary_len(text: str, i: int, buf: list[str]) -> int:
         prev = buf[-1][-1:] if buf else ""
         return 0 if (prev in (">", "<") or nxt == ">") else 1  # `2>&1` · `&>file` 은 경계가 아니다
     if ch == "|":
+        if buf and buf[-1][-1:] == ">" and buf[-1] != "\\>" and nxt != "|":
+            return 0  # `>| 파일` 은 넘겨쓰기 기호다(`\>|` 는 글자 `>` 와 파이프)
         return 2 if nxt in ("|", "&") else 1
     if ch in "{}":
         prev = buf[-1][-1:] if buf else ""  # buf 조각은 비어 있지 않아 마지막 조각의 끝 글자가 앞 글자
@@ -383,6 +389,11 @@ def strip_shell_grouping(segment: str) -> str | None:
     return inner if (changed and inner) else None
 
 
+def drop_group_tail(segment: str) -> str:
+    """`… deploy) > 파일` 에서 닫는 괄호와 그 뒤 리다이렉션을 뗀 글. 괄호가 마지막 낱말에 붙어 `deploy)` 로 읽히지 않게."""
+    return _GROUP_TAIL_RE.sub("", segment)
+
+
 def _skip_timeout_opts(tokens: list[str], i: int) -> int:
     """`timeout` 의 옵션(`-s SIG`, `-k DUR`, `--preserve-status`)과 지속시간 인자를 건너뛴다."""
     n = len(tokens)
@@ -447,7 +458,11 @@ def reduce_wrappers(tokens_raw: list[str]) -> list[str] | None:
             continue
         break
     if changed and 0 < i < n:
-        return tokens_raw[i:]
+        rest = tokens_raw[i:]
+        by_xargs = any(command_name([t]) == "xargs" for t in tokens_raw[:i])
+        if by_xargs and command_name(rest) == "git" and "push" in map(strip_quotes, rest):
+            return [*rest, _PLACEHOLDER, _PLACEHOLDER]  # 올릴 곳을 앞 명령이나 파일에서 받아서 글자로는 알 수 없다
+        return rest
     return None
 
 
@@ -469,5 +484,5 @@ def drop_redirects(tokens_raw: list[str]) -> list[str]:
         word = tok[:sign.start()] if sign else tok
         if word and (not after_sign or strip_quotes(word)[:1] in ("-", "+")):
             out.append(word)
-        after_sign = bool(sign) and re.search(r"[<>]&?$", tok) is not None
+        after_sign = bool(sign) and re.search(r"[<>][&|]?$", tok) is not None
     return out

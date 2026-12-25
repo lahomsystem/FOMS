@@ -124,6 +124,10 @@ LEAKY_FORMS = {
     "leading_redirect": lambda c: f"2>/dev/null {c}",
     "powershell_if": lambda c: f"if ($true) {{ {c} }}",
     "sudo_net": lambda c: f"sudo -E {c}",
+    "subshell_to_file": lambda c: f"({c}) > $D/log 2>&1",
+    "cd_subshell_to_file": lambda c: f"(cd . && {c}) >> 'my log'",
+    "if_subshell_to_file": lambda c: f"if ({c}) &> log; then echo ok; fi",
+    "subshell_from_file": lambda c: f"({c}) < /dev/null",
 }
 ALL_FORMS = {**KNOWN_FORMS, **LEAKY_FORMS}
 
@@ -187,7 +191,7 @@ def test_text_only_and_ordinary_commands_pass(command: str, foreign) -> None:
 
 
 # 내 커밋만 실은 deploy push — 앞말을 읽어 냈으니 맨몸과 같게 통과, 모르는 앞말(sudo)만 그물에 걸려 묻는다.
-OWN_PASS_FORMS = ["bare", "time", "command", "env", "if_then", "braces", "dollar_paren", "powershell_if", "for_do"]
+OWN_PASS_FORMS = ["bare", "time", "command", "env", "if_then", "braces", "dollar_paren", "powershell_if", "for_do", "subshell_to_file"]
 
 
 @pytest.mark.parametrize("form", OWN_PASS_FORMS)
