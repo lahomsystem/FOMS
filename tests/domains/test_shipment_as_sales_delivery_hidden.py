@@ -112,8 +112,8 @@ def test_shipment_page_hides_old_flow_sales_delivery_as_row(client) -> None:
 
 def test_home_calendar_and_order_list_skip_sales_delivery(client) -> None:
     """홈 달력 AS 수 · 그날 AS 목록 · 주문 목록 AS 거르기도 영업/택배 전달 건을 뺀다(사장님 2026-12-16 "홈 달력 AS 건수도 빼기")."""
-    from foms.services.orders import dashboard_control_tower as tower
-    from foms.services.orders.dashboard_read_model import _as_visit_order_id_query
+    from tests.support import board_paths as tower
+    from tests.support.board_paths import _as_visit_order_id_query
 
     day = get_today_kst().isoformat()
     n = next(_seq)

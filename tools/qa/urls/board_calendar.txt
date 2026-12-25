@@ -1,0 +1,179 @@
+# 현장 달력 · 그날 목록 · 시공 건수 · 칸 색 기준. tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py board <새 코드 폴더> api --only 'api-calendar*'
+
+# 달력: 달 앞뒤, 열두 달 밖, 틀린 달
+/erp/dashboard/field-calendar
+/erp/dashboard/field-calendar?month=2025-11
+/erp/dashboard/field-calendar?month=2025-12
+/erp/dashboard/field-calendar?month=2026-01
+/erp/dashboard/field-calendar?month=2026-11
+/erp/dashboard/field-calendar?month=2026-12
+/erp/dashboard/field-calendar?month=2027-01
+/erp/dashboard/field-calendar?month=2027-02
+/erp/dashboard/field-calendar?month=2027-12
+/erp/dashboard/field-calendar?month=2028-01
+/erp/dashboard/field-calendar?month=2026-13
+/erp/dashboard/field-calendar?month=xyz
+/erp/dashboard/field-calendar?month=
+/erp/dashboard/field-calendar?month=2026-12&tower_mine=1
+
+# 달력: 계정마다
+@cs_manager /erp/dashboard/field-calendar?month=2026-12
+@cs_manager /erp/dashboard/field-calendar?month=2027-01
+@sales /erp/dashboard/field-calendar?month=2026-12
+@sales /erp/dashboard/field-calendar?month=2027-01
+@drawing /erp/dashboard/field-calendar?month=2026-12
+@drawing /erp/dashboard/field-calendar?month=2027-01
+@production /erp/dashboard/field-calendar?month=2026-12
+@production /erp/dashboard/field-calendar?month=2027-01
+@shipment /erp/dashboard/field-calendar?month=2026-12
+@shipment /erp/dashboard/field-calendar?month=2027-01
+@measure /erp/dashboard/field-calendar?month=2026-12
+@measure /erp/dashboard/field-calendar?month=2027-01
+@viewer /erp/dashboard/field-calendar?month=2026-12
+@viewer /erp/dashboard/field-calendar?month=2027-01
+@accounting /erp/dashboard/field-calendar?month=2026-12
+@accounting /erp/dashboard/field-calendar?month=2027-01
+@freelancer /erp/dashboard/field-calendar?month=2026-12
+@freelancer /erp/dashboard/field-calendar?month=2027-01
+@installer /erp/dashboard/field-calendar?month=2026-12 => 302
+@installer /erp/dashboard/field-calendar?month=2027-01 => 302
+@as_installer /erp/dashboard/field-calendar?month=2026-12 => 302
+@as_installer /erp/dashboard/field-calendar?month=2027-01 => 302
+
+# 그날 목록: 날짜와 종류
+/erp/dashboard/field-ops
+/erp/dashboard/field-ops?date=2026-12-16&field=all
+/erp/dashboard/field-ops?date=2026-12-16&field=measure
+/erp/dashboard/field-ops?date=2026-12-16&field=construction
+/erp/dashboard/field-ops?date=2026-12-16&field=as
+/erp/dashboard/field-ops?date=2026-12-17&field=all
+/erp/dashboard/field-ops?date=2026-12-17&field=measure
+/erp/dashboard/field-ops?date=2026-12-17&field=construction
+/erp/dashboard/field-ops?date=2026-12-17&field=as
+/erp/dashboard/field-ops?date=2026-12-22&field=all
+/erp/dashboard/field-ops?date=2026-12-22&field=measure
+/erp/dashboard/field-ops?date=2026-12-22&field=construction
+/erp/dashboard/field-ops?date=2026-12-22&field=as
+/erp/dashboard/field-ops?date=2026-12-31&field=all
+/erp/dashboard/field-ops?date=2026-12-31&field=measure
+/erp/dashboard/field-ops?date=2026-12-31&field=construction
+/erp/dashboard/field-ops?date=2026-12-31&field=as
+/erp/dashboard/field-ops?date=2027-01-01&field=all
+/erp/dashboard/field-ops?date=2027-01-01&field=measure
+/erp/dashboard/field-ops?date=2027-01-01&field=construction
+/erp/dashboard/field-ops?date=2027-01-01&field=as
+/erp/dashboard/field-ops?date=xyz
+/erp/dashboard/field-ops?date=2026-02-30
+/erp/dashboard/field-ops?date=2020-01-01
+/erp/dashboard/field-ops?date=2026-12-27
+/erp/dashboard/field-ops?date=
+/erp/dashboard/field-ops?field=xyz
+/erp/dashboard/field-ops?tower_mine=1
+
+# 그날 목록: 계정마다
+@cs_manager /erp/dashboard/field-ops?date=2026-12-16
+@cs_manager /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@sales /erp/dashboard/field-ops?date=2026-12-16
+@sales /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@drawing /erp/dashboard/field-ops?date=2026-12-16
+@drawing /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@production /erp/dashboard/field-ops?date=2026-12-16
+@production /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@shipment /erp/dashboard/field-ops?date=2026-12-16
+@shipment /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@measure /erp/dashboard/field-ops?date=2026-12-16
+@measure /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@viewer /erp/dashboard/field-ops?date=2026-12-16
+@viewer /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@accounting /erp/dashboard/field-ops?date=2026-12-16
+@accounting /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@freelancer /erp/dashboard/field-ops?date=2026-12-16
+@freelancer /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1
+@installer /erp/dashboard/field-ops?date=2026-12-16 => 302
+@installer /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1 => 302
+@as_installer /erp/dashboard/field-ops?date=2026-12-16 => 302
+@as_installer /erp/dashboard/field-ops?date=2026-12-16&tower_mine=1 => 302
+
+# 시공 건수
+/erp/dashboard/construction-day-counts
+/erp/dashboard/construction-day-counts?month=2025-11
+/erp/dashboard/construction-day-counts?month=2025-12
+/erp/dashboard/construction-day-counts?month=2026-01
+/erp/dashboard/construction-day-counts?month=2026-11
+/erp/dashboard/construction-day-counts?month=2026-12
+/erp/dashboard/construction-day-counts?month=2027-01
+/erp/dashboard/construction-day-counts?month=2027-02
+/erp/dashboard/construction-day-counts?month=2027-12
+/erp/dashboard/construction-day-counts?month=2028-01
+/erp/dashboard/construction-day-counts?month=2026-13
+/erp/dashboard/construction-day-counts?month=xyz
+/erp/dashboard/construction-day-counts?month=
+@cs_manager /erp/dashboard/construction-day-counts?month=2026-12
+@sales /erp/dashboard/construction-day-counts?month=2026-12
+@drawing /erp/dashboard/construction-day-counts?month=2026-12
+@production /erp/dashboard/construction-day-counts?month=2026-12
+@shipment /erp/dashboard/construction-day-counts?month=2026-12
+@measure /erp/dashboard/construction-day-counts?month=2026-12
+@viewer /erp/dashboard/construction-day-counts?month=2026-12
+@accounting /erp/dashboard/construction-day-counts?month=2026-12
+@freelancer /erp/dashboard/construction-day-counts?month=2026-12 => 302
+@installer /erp/dashboard/construction-day-counts?month=2026-12 => 302
+@as_installer /erp/dashboard/construction-day-counts?month=2026-12 => 302
+
+# 협력사 계정
+@partner /erp/dashboard/field-calendar => 302
+@partner /erp/dashboard/field-ops => 302
+@partner /erp/dashboard/construction-day-counts => 302
+@partner /erp/dashboard/calendar-colors => 302
+
+# 칸 색 기준 읽기
+/erp/dashboard/calendar-colors
+@cs_manager /erp/dashboard/calendar-colors
+@sales /erp/dashboard/calendar-colors
+@drawing /erp/dashboard/calendar-colors
+@production /erp/dashboard/calendar-colors
+@shipment /erp/dashboard/calendar-colors
+@measure /erp/dashboard/calendar-colors
+@viewer /erp/dashboard/calendar-colors
+@accounting /erp/dashboard/calendar-colors
+@freelancer /erp/dashboard/calendar-colors => 302
+@installer /erp/dashboard/calendar-colors => 302
+@as_installer /erp/dashboard/calendar-colors => 302
+
+# 칸 색 기준 저장: 권한 없음
+@sales POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2500, "settings_version": 0} => 302
+@viewer POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2500, "settings_version": 0} => 302
+@production POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2500, "settings_version": 0} => 302
+@freelancer POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2500, "settings_version": 0} => 403
+@installer POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2500, "settings_version": 0} => 302
+
+# 칸 색 기준 저장: 틀린 값
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": "abc", "pink_from": 2500, "settings_version": 0} => 400
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 3000, "pink_from": 3000, "settings_version": 0} => 400
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 3000, "pink_from": 2000, "settings_version": 0} => 400
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": -1, "pink_from": 2500, "settings_version": 0} => 400
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 100001, "settings_version": 0} => 400
+POST /erp/dashboard/calendar-colors {} => 409
+
+# 칸 색 기준 저장: 값이 맞음. 저장하면 칸 색이 바뀐다
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": null, "pink_from": 2500, "settings_version": 0}
+/erp/dashboard/calendar-colors
+/erp/dashboard/field-calendar?month=2026-12
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2499, "pink_from": 12345, "settings_version": 1}
+/erp/dashboard/field-calendar?month=2026-12
+/erp/dashboard/field-calendar?month=2027-01
+
+# 칸 색 기준 저장: 다른 사람이 먼저 저장함
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2600, "settings_version": 1} => 409
+@cs_manager POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2600, "settings_version": 0} => 409
+@cs_manager POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 2000, "pink_from": 2600, "settings_version": 2}
+/erp/dashboard/calendar-colors
+
+# 칸 색 끄기 · 경계 값
+POST /erp/dashboard/calendar-colors {"enabled": false, "yellow_from": 2000, "pink_from": 2600, "settings_version": 3}
+/erp/dashboard/field-calendar?month=2026-12
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 0, "pink_from": 1, "settings_version": 4}
+POST /erp/dashboard/calendar-colors {"enabled": true, "yellow_from": 99999, "pink_from": 100000, "settings_version": 5}
+/erp/dashboard/field-calendar?month=2026-12
+@sales /erp/dashboard/calendar-colors

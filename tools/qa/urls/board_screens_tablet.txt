@@ -1,0 +1,9 @@
+# 현황판의 태블릿 옆 창. tools/qa/fixtures/board.py 자료와 함께 tablet 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py board <새 코드 폴더> screens --only 'screens-side-*'
+
+# 줄을 누르면 옆 창이 바뀐다: 단계마다
+/erp/dashboard?stage=%EC%8B%A4%EC%B8%A1 >> .foms-tablet-workqueue-wrap tr.erp-main-row td:nth-of-type(3)
+/erp/dashboard?stage=%EB%8F%84%EB%A9%B4 >> .foms-tablet-workqueue-wrap tr.erp-main-row td:nth-of-type(3)
+/erp/dashboard?stage=%EC%8B%9C%EA%B3%B5 >> .foms-tablet-workqueue-wrap tr.erp-main-row td:nth-of-type(3)
+/erp/dashboard?stage=AS%EC%B2%98%EB%A6%AC >> .foms-tablet-workqueue-wrap tr.erp-main-row td:nth-of-type(3)
+@sales /erp/dashboard?mine=1 >> .foms-tablet-workqueue-wrap tr.erp-main-row td:nth-of-type(3)

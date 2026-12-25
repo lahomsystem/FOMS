@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from pathlib import Path
 
@@ -35,6 +36,21 @@ CSS_BUNDLE_DIR = TEMPLATE_ROOT / "partials" / "shared" / "css_bundles"
 
 _JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
 _ASSET_CALL_RE = re.compile(r"asset_url\(\s*['\"]([^'\"]+)['\"]\s*\)")
+
+#: 새 코드와 옛 코드의 파일을 가르는 줄: {% if area_is_new('이름') %}새것{% else %}옛것{% endif %}
+_AREA_BRANCH_RE = re.compile(
+    r"\{%-?\s*if area_is_new\(['\"](\w+)['\"]\)\s*-?%\}(.*?)(?:\{%-?\s*else\s*-?%\}(.*?))?\{%-?\s*endif\s*-?%\}", re.S)
+
+
+def _branch_in_use(match: re.Match[str]) -> str:
+    """갈림 줄에서 지금 스위치대로 화면에 나갈 쪽만 남긴다."""
+    area, new, old = match.groups()
+    return new if area in os.environ.get("FOMS_NEW_AREAS", "").split(",") else old or ""
+
+
+def in_use(source: str) -> str:
+    """템플릿 원문에서 설명을 지우고, 갈림 줄은 지금 스위치대로 화면에 나갈 쪽만 남긴 글."""
+    return _AREA_BRANCH_RE.sub(_branch_in_use, strip_jinja_comments(source))
 
 
 def expected_asset_version(rel_path: str) -> str:
@@ -83,6 +99,6 @@ def css_bundle_text(name: str) -> str:
 
 
 def _calls_in(path: Path) -> list[str]:
-    calls = asset_calls(path.read_text(encoding="utf-8"))
+    calls = asset_calls(in_use(path.read_text(encoding="utf-8")))
     assert calls, f"{path.relative_to(REPO_ROOT).as_posix()}: asset_url 로 부르는 파일이 하나도 없다"
     return calls

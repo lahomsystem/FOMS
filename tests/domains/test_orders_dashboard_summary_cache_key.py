@@ -9,43 +9,48 @@
 여기서는 두 가지를 고정한다.
 1. 결과를 바꾸는 필터는 키를 바꾼다. 복제 **뒤에** 거는 단계(stage) 필터는 키를 바꾸지 않는다
    (숫자판은 단계 칩 전체를 보여 주므로 단계마다 따로 셀 이유가 없다 — 공유 유지).
-2. 정적 계약: 복제 전에 읽는 ``filters.<이름>`` 은 모두 키에 들어 있다. 새 필터를 추가하고
-   키를 잊으면 이 테스트가 빨개진다(음성 대조 포함).
+2. 거르는 값을 하나씩 골라, 숫자판이 세는 쿼리를 바꾸는 값은 모두 키도 바꾸는지 본다.
+   새 값을 더하고 키를 잊으면 빨개진다(키에서 한 칸을 지워 잡히는지도 본다).
 """
 
 from __future__ import annotations
 
-import pathlib
+import dataclasses
 import re
-
-
-from foms.services.common import dashboard_cache as dc
-from foms.web.orders import dashboard as orders_dashboard
-from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 from functools import partial
+from types import SimpleNamespace
+
+from flask import request
+
+from db import db_session
+from foms.services.common import dashboard_cache as dc
+from models import Order
+from tests.support import board_paths
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 from tests.support.session_login import login_admin_user
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-READ_MODEL = ROOT / "foms" / "services" / "orders" / "dashboard_read_model.py"
-VIEW = ROOT / "foms" / "web" / "orders" / "dashboard.py"
-
 
 _login_admin = partial(login_admin_user, username="summary_key_admin", name="summary_key_admin", team="SALES", password="x")
 
 
-def _summary_key(client, monkeypatch, query: str) -> str:
-    """라우트 1회 호출에서 summary_counts 캐시 키를 받는다(서비스 원본을 감싼다 — 중첩 방지)."""
+def _summary_key(client, monkeypatch, query: str, drop: str = "") -> str:
+    """라우트 1회 호출에서 summary_counts 캐시 키를 받는다(서비스 원본을 감싼다 — 중첩 방지).
+
+    `drop` 을 주면 거르는 값 가운데 그 칸이 없는 지문으로 키를 만든다.
+    """
     captured: dict[str, str] = {}
     original = dc.build_dashboard_cache_key
 
     def _spy(page: str, slice_name: str, fingerprint: dict) -> str:
+        if drop and slice_name == "summary_counts":
+            kept = {name: value for name, value in fingerprint["filters"].items() if name != drop}
+            fingerprint = {**fingerprint, "filters": kept}
         key = original(page, slice_name, fingerprint)
         captured[slice_name] = key
         return key
 
-    monkeypatch.setattr(orders_dashboard, "build_dashboard_cache_key", _spy)
+    monkeypatch.setattr(*board_paths.patch_target("build_dashboard_cache_key"), _spy)
     resp = client.get(f"/erp/dashboard{query}")
-    assert resp.status_code == 200
+    assert resp.status_code == 200, f"{query} → {resp.status_code} {resp.location}"
     return captured["summary_counts"]
 
 
@@ -77,30 +82,77 @@ def test_same_filters_share_the_key_and_stage_does_not_split_it(client, monkeypa
     assert base == with_stage
 
 
-def _filters_read_before_stats_clone(source: str) -> set[str]:
-    body = source.split("def build_orders_dashboard_queries", 1)[1]
-    body = body.split("_q_stats = _q.order_by(None)", 1)[0]
-    return set(re.findall(r"filters\.([a-z_]+)", body))
+# 거르는 값마다 하나씩 골라 본 주소. 새 값이 생기면 여기에도 적어야 한다(아래 시험이 빠진 칸을 잡는다).
+_ONE_OF_EACH = {
+    "stage": "stage=MEASURE",
+    "urgent": "urgent=1",
+    "has_alert": "has_alert=1",
+    "alert_type": "alert_type=drawing_overdue",
+    "q": "q=가짜",
+    "effective_stage": "stage=MEASURE",
+    "team": "team=PRODUCTION",
+    "sort": "sort=amount",
+    "today": "today=1",
+    "tower_mine": "tower_mine=1",
+    "mine": "mine=1",
+    "date": "date=2026-10-06",
+    "field": "date=2026-10-06&field=construction",
+    "risk": "risk=balance_due",
+    "focus_order_id": "focus_order=1",
+    "status": "status=ON_HOLD",
+    "sort_dir": "sort=measure_date&dir=desc",
+    "partner_org": "partner_org=all",
+}
+_FULL_TIME = re.compile(r"(datetime\.datetime\(\d+, \d+, \d+), [\d, ]+\)")
 
 
-def _summary_fingerprint_filter_keys(source: str) -> set[str]:
-    block = source.split("_summary_fp = {", 1)[1].split("_summary_key = ", 1)[0]
-    filters_block = block.split('"filters": {', 1)[1].split("}", 1)[0]
-    return set(re.findall(r'"([a-z_]+)":', filters_block))
+def _counted(app, query: str) -> str:
+    """이 주소로 들어왔을 때 숫자판이 세는 쿼리. 부를 때마다 다른 시각은 날짜만 남긴다."""
+    person = SimpleNamespace(id=1, name="가짜영업", username="fake", team="SALES", role="STAFF")
+    with app.test_request_context(f"/erp/dashboard?{query}"):
+        chosen = board_paths.parse_orders_dashboard_filters(request)
+        counted = board_paths.build_orders_dashboard_queries(db_session, person, False, chosen)[1]
+    made = counted.statement.compile()
+    return f"{made} {_FULL_TIME.sub(r'\1', repr(made.params))}"
 
 
-def test_every_filter_feeding_the_stats_query_is_in_the_key() -> None:
-    read_before = _filters_read_before_stats_clone(READ_MODEL.read_text(encoding="utf-8"))
-    key_axes = _summary_fingerprint_filter_keys(VIEW.read_text(encoding="utf-8"))
-    assert read_before, "읽은 필터를 하나도 못 찾았다 — 파서 전제가 깨졌다"
-    missing = read_before - key_axes
-    assert not missing, f"숫자판 키에 빠진 필터: {sorted(missing)}"
+def _add_order_to_find() -> None:
+    """찾은 주문이 없으면 현황판이 과거 이력으로 넘어가므로 하나 넣어 둔다."""
+    db_session.add(Order(
+        received_date="2026-10-01", customer_name="가짜", phone="010-0000-0000", address="가짜시 1",
+        product="가짜장", status="RECEIVED", is_erp_order=True, erp_stage_code="RECEIVED",
+        structured_data={"parties": {"customer": {"name": "가짜"}}},
+    ))
+    db_session.commit()
 
 
-def test_static_contract_negative_control() -> None:
-    """키에서 status 를 지운 사본은 계약이 잡는다."""
-    view = VIEW.read_text(encoding="utf-8")
-    broken = view.replace('"status": _filters.status,', "", 1)
-    assert broken != view, "음성 대조 전제(키에 status 줄)가 사라졌다"
-    read_before = _filters_read_before_stats_clone(READ_MODEL.read_text(encoding="utf-8"))
-    assert "status" in read_before - _summary_fingerprint_filter_keys(broken)
+def _missing_in_key(app, client, monkeypatch, drop: str = "") -> set[str]:
+    """세는 쿼리는 바꾸는데 캐시 키는 못 바꾸는 값. `drop` 은 키에서 일부러 지워 볼 칸이다."""
+    base_sql = _counted(app, "")
+    base_key = _summary_key(client, monkeypatch, "?view=fragment", drop)
+    return {
+        name for name, query in _ONE_OF_EACH.items()
+        if _counted(app, query) != base_sql
+        and _summary_key(client, monkeypatch, f"?view=fragment&{query}", drop) == base_key
+    }
+
+
+def test_every_filter_is_tried_below() -> None:
+    names = {field.name for field in dataclasses.fields(board_paths.OrdersDashboardFilters)}
+    assert names == set(_ONE_OF_EACH), "새로 생긴 거르는 값의 본보기 주소를 _ONE_OF_EACH 에 적는다"
+
+
+def test_every_filter_feeding_the_stats_query_is_in_the_key(app, client, monkeypatch) -> None:
+    _login_admin(client)
+    _add_order_to_find()
+    base = _counted(app, "")
+    changing = {name for name, query in _ONE_OF_EACH.items() if _counted(app, query) != base}
+    assert {"q", "team", "today", "mine", "date", "field", "risk", "status", "partner_org"} <= changing
+    assert _missing_in_key(app, client, monkeypatch) == set()
+
+
+def test_a_filter_left_out_of_the_key_is_caught(app, client, monkeypatch) -> None:
+    """키에서 status 를 지우면 위 시험이 잡는다."""
+    _login_admin(client)
+    _add_order_to_find()
+    assert _missing_in_key(app, client, monkeypatch, drop="status") == {"status"}

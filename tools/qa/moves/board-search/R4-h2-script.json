@@ -1,0 +1,10 @@
+{
+  "moves": {
+    "frontend/history/phone.ts": {
+      "from": [
+        "static/js/foms/history-mobile.js:init as focusSearch",
+        "static/js/orders/history-mobile.js:init as highlightOrder"
+      ]
+    }
+  }
+}

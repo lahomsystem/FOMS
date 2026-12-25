@@ -1,0 +1,136 @@
+{# 주문 줄에서 고객부터 열기까지의 칸.
+#}                  <td data-col-key="customer" data-label="고객" class="fw-bold erp-wrap board-cell-customer">
+                    <div class="d-flex flex-column gap-1">
+                      <span class="d-inline-flex align-items-center gap-1 flex-wrap">
+                        {{ o.customer_name }}
+                        {{ channel_mark(o.channel_source) }} {{ partner_mark(o.partner_name|default(none, true)) }}
+                        {% if (o.orderer_name or '')|string and company.brand_keyword in (o.orderer_name or '') %}
+                        {%- for brand in company.brands if brand.label == company.brand_label %}
+                        <img src="{{ asset_url(brand.logo) }}" alt="{{ brand.label }}" class="erp-lahom-logo ms-1" title="{{ brand.label }} 주문">{# noqa: FOMS1 — 이 모양의 이름은 아직 공용 파일에 있다 #}
+                        {%- endfor %}
+                        {% endif %}
+                      </span>
+                      {#- 협력사만: 이름 다음 줄, 결제 앞. 보낸 것만. 없으면 줄도 없다. -#}
+                      {%- if o.partner_name -%}{{ partner_push_marks(o.structured_data) }}{%- endif -%}
+                      {% set is_erp_order = o.is_erp_order %}
+                      {% if is_erp_order %}
+                      {% set payment = o.structured_data.get('payment', {}) if o.structured_data else {} %}
+                      {% set deposit = payment.get('deposit', 0) %}
+                      {% if not deposit %}
+                        {% set payments = o.structured_data.get('payments', {}) if o.structured_data else {} %}
+                        {% set deposit = payments.get('deposit') or 0 %}
+                      {% endif %}
+                      <span class="erp-payment-badge-row">
+                        {% with deposit=deposit, deposit_confirmed=payment.get('deposit_confirmed'), orderer_name=o.orderer_name %}
+                        {% include 'orders/partials/deposit_coin_badge.html' %}
+                        {% endwith %}
+                        {% if payment.get('balance_confirmed') | payment_confirmed_bool %}
+                        <img src="{{ url_for('static', filename='images/pay-bill.png') }}" class="erp-custom-payment-icon erp-custom-payment-confirmed" title="잔금 확인됨" alt="잔금">
+                        {% else %}
+                        <img src="{{ url_for('static', filename='images/pay-bill-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" title="잔금 미확인" alt="잔금">
+                        {% endif %}
+                      </span>
+                      {% endif %}
+                      {# 2공장 표시. 실측 대시보드의 발주사 칸과 같은 값을 읽는다. #}
+                      {% set is_factory2 = ((o.structured_data or {}).get('flags') or {}).get('factory2') if is_erp_order else false %}
+                      {% if is_factory2 %}
+                      <span class="badge bg-warning text-dark align-self-start mt-1 board-fit" title="{{ company.factory2_label }}"><i class="fas fa-industry"></i> {{ company.factory2_label }}</span>
+                      {% endif %}
+                      {% if o.is_self_measurement|default(false) %}
+                      <span class="badge bg-info text-white align-self-start mt-1 board-fit" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>
+                      {% endif %}
+                      {% if o.is_regional|default(false) %}
+                      <span class="badge bg-success text-white align-self-start mt-1 board-fit" title="지방주문"><i class="fas fa-map-marker-alt"></i> 지방주문</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td data-col-key="phone" data-label="연락처" class="board-cell">{{ o.phone }}</td>
+                  <td data-col-key="address" data-label="주소" class="erp-wrap board-cell-long">{{ o.address }}</td>
+                  <td data-col-key="product" data-label="제품" class="erp-wrap board-cell-long">
+                    {% if is_erp_order and o.structured_data and o.structured_data.get('items') %}
+                    {% set items = o.structured_data.get('items', []) %}
+                    {% for item in items %}
+                    <div>{{ item.get('product_name', '-') }}</div>
+                    {% endfor %}
+                    {% else %}
+                    {{ o.product or '-' }}
+                    {% endif %}
+                  </td>
+                  <td data-col-key="measure_date" data-label="실측일" class="fw-semibold board-cell">
+                    {% set _m = (o.measurement_date or '') %}
+                    {% set _mparts = (_m.split(',')|map('trim')|list)|select|list %}
+                    {% if _mparts|length > 1 %}
+                    <span class="board-dates">{% for d in _mparts %}<span class="badge bg-secondary d-block mb-1">{{ d }}</span>{% endfor %}</span>
+                    {% elif _mparts|length == 1 %}
+                    {% if can_edit_erp|default(false) %}
+                    <input type="date" class="form-control form-control-sm erp-dashboard-date-input board-date-input"
+                      data-order-id="{{ o.id }}" data-field="measurement_date" value="{{ _mparts[0] }}" title="실측일 변경">
+                    {% else %}
+                    <span class="badge bg-secondary">{{ _mparts[0] }}</span>
+                    {% endif %}
+                    {% else %}
+                    {% if can_edit_erp|default(false) %}
+                    <input type="date" class="form-control form-control-sm erp-dashboard-date-input board-date-input"
+                      data-order-id="{{ o.id }}" data-field="measurement_date" value="" title="실측일 변경">
+                    {% else %}
+                    -
+                    {% endif %}
+                    {% endif %}
+                  </td>
+                  <td data-col-key="construction_date" data-label="시공일" class="fw-semibold board-cell">
+                    {% set _c = (o.construction_date or '') %}
+                    {% set _cparts = (_c.split(',')|map('trim')|list)|select|list %}
+                    {% if _cparts|length > 1 %}
+                    <span class="board-dates">{% for d in _cparts %}<span class="badge bg-secondary d-block mb-1">{{ d }}</span>{% endfor %}</span>
+                    {% elif _cparts|length == 1 %}
+                    {% if can_edit_erp|default(false) %}
+                    <input type="date" class="form-control form-control-sm erp-dashboard-date-input board-date-input"
+                      data-order-id="{{ o.id }}" data-field="scheduled_date" value="{{ _cparts[0] }}" title="시공일 변경">
+                    {% else %}
+                    <span class="badge bg-secondary">{{ _cparts[0] }}</span>
+                    {% endif %}
+                    {% else %}
+                    {% if can_edit_erp|default(false) %}
+                    <input type="date" class="form-control form-control-sm erp-dashboard-date-input board-date-input"
+                      data-order-id="{{ o.id }}" data-field="scheduled_date" value="" title="시공일 변경">
+                    {% else %}
+                    -
+                    {% endif %}
+                    {% endif %}
+                    {% if o.partner_requested_construction %}
+                    <div class="small text-primary fw-normal mt-1" data-erp-partner-requested-construction><i class="fas fa-handshake" aria-hidden="true"></i> 협력사 희망 {{ o.partner_requested_construction }} · 확정 대기</div>
+                    {% endif %}
+                  </td>
+                  <td data-col-key="manager" data-label="담당" class="board-cell">
+                    {% if o.is_unassigned_intake %}
+                    <span class="badge bg-warning text-dark" title="담당자 배정 전">담당 미지정</span>
+                    {% else %}{{ (o|manager_label) or '-' }}{% endif %}
+                  </td>
+                  <td data-col-key="attachment" data-label="첨부">
+                    {% if o.has_media %}
+                    {% set order_id_att = o.id %}
+                    <span class="badge bg-primary text-white fw-bold erp-btn-attachments-preview board-file-count"
+                      data-order-id="{{ order_id_att }}" title="첨부 파일 미리보기">{{ o.attachments_count
+                      }}</span>
+                    {% else %}
+                    <span class="text-muted board-empty">-</span>
+                    {% endif %}
+                  </td>
+                  <td data-col-key="detail" data-label="상세" class="text-center">
+                    {% set order_id_detail = o.id %}
+                    {% if can_edit_erp|default(false) %}
+                    <a class="badge bg-info text-white fw-bold board-detail-link"
+                      href="{{ url_for('order_edit.edit_order', order_id=order_id_detail) }}?open=erp-order" title="제품 상세정보">
+                      <i class="fas fa-clipboard-list board-detail-icon"></i>
+                    </a>
+                    {% else %}
+                    <span class="text-muted small">(수정 권한 없음)</span>
+                    {% endif %}
+                  </td>
+                  <td data-col-key="open" data-label="열기" class="text-end erp-cell-actions">
+                    <button class="erp-open-btn-icon" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#order-detail-collapse-{{ o.id }}" aria-expanded="false"
+                      aria-controls="order-detail-collapse-{{ o.id }}" title="열기">
+                      <i class="fas fa-chevron-down"></i>
+                    </button>
+                  </td>

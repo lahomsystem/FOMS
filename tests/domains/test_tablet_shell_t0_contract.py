@@ -26,6 +26,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import board_paths, history_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 
 SPLIT_CSS = "static/css/foundation/foms-split-view.css"
@@ -532,7 +534,7 @@ def test_split_shell_rail_internal_scroll_capped() -> None:
 # --- W8: split-UNWIRED page legacy fallback (992+ landscape blank seal) --------
 
 CONSTRUCTION_BODY = "templates/construction/partials/dashboard_body.html"
-ORDERS_DASHBOARD = "templates/orders/partials/dashboard_main.html"
+ORDERS_DASHBOARD = f"templates/{board_paths.FRAGMENT_TEMPLATE}"
 
 # Every cohort page that ships .foms-shell-desktop-only must also render a mobile
 # surface, otherwise the tablet-portrait hide would blank it (W8 scan). Only orders
@@ -541,7 +543,7 @@ _SPLIT_UNWIRED_COHORT_BODIES = (
     CONSTRUCTION_BODY,
     "templates/shipment/partials/dashboard_main.html",
     "templates/measurement/partials/dashboard_main.html",
-    "templates/orders/partials/history_dashboard_body.html",
+    f"templates/{history_paths.BODY_TEMPLATE}",
 )
 
 
@@ -791,8 +793,8 @@ SCR_BOOT_JS = "static/js/runtime/foms-screen-hint-boot.js"
 WIDE_ONLY_SURFACES = (
     ("templates/construction/partials/dashboard_body.html",
      "construction/partials/filters_grid.html"),
-    ("templates/orders/partials/dashboard_main.html",
-     "orders/partials/dashboard_grid.html"),
+    (f"templates/{board_paths.FRAGMENT_TEMPLATE}",
+     board_paths.GRID_TEMPLATE),
 )
 
 

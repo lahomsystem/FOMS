@@ -1,0 +1,10 @@
+{
+  "initMobileQueueScroll": {
+    "why": "길고 다섯 겹으로 들어가 있어, 다음 쪽을 받는 일 · 카드를 붙이는 일 · 쪽 번호를 넘기는 일을 작은 함수로 나눴다.",
+    "test": "tests/frontend/board/queue/queue.test.ts::끝까지 내리면 다음 쪽을 이어 붙이고, 마지막 쪽 뒤에는 더 받지 않는다"
+  },
+  "focusQueueOrderCard": {
+    "why": "찾을 자리의 목록과 '보이는 것부터 고르기'를 작은 함수로 나눴다.",
+    "test": "tests/frontend/board/queue/queue.test.ts::%s 옮기고 잠깐 눈에 띄게 한다"
+  }
+}

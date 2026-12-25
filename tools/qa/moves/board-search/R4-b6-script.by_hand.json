@@ -1,0 +1,62 @@
+{
+  "tabletUiReady": {
+    "why": "같은 판단을 두 줄로 줄였다. 스크립트가 돌 때는 문서의 몸통이 늘 있어 그것을 살피던 줄은 뺐다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::태블릿 스타일이 실리기 전에는 길게 눌러도 고르지 않는다"
+  },
+  "ensureBar": {
+    "why": "바를 만들어 돌려주기만 하게 했다. 한 번만 만드는 일은 바를 띄우는 함수가 한다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::0.5초를 누르고 있어야 고르고, 손을 떼도 옆 창이 열리지 않는다"
+  },
+  "onActionClick": {
+    "why": "요즘 브라우저에 늘 있는 기능이라 있는지 살피던 줄과 오류를 삼키던 줄을 뺐다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::바의 \"상태 일괄 변경\"은 표 위의 상태 칸으로 옮겨 간다"
+  },
+  "syncSelection": {
+    "why": "표에서 체크박스를 모으는 일을 작은 함수로 뺐다. 표가 없으면 모은 것이 없어 옛것처럼 고르기를 끝낸다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::고르는 동안 줄을 누르면 더 고르거나 빼고, 다 빼면 바가 사라진 뒤 옆 창이 다시 열린다"
+  },
+  "activate": {
+    "why": "바가 없으면 여기서 만들고, 숫자 칸은 쓸 때 찾는다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::고르는 동안 줄을 누르면 더 고르거나 빼고, 다 빼면 바가 사라진 뒤 옆 창이 다시 열린다"
+  },
+  "clearSelection": {
+    "why": "체크박스를 바꾸고 알리는 일을 함께 쓰는 작은 함수로 뺐다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::바의 \"선택 해제\"는 고른 것을 모두 빼고, 뺀 체크박스마다 바뀌었다고 알린다"
+  },
+  "@247": {
+    "why": "체크박스인지 보는 조건을 한 줄로 줄였다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::전체 선택을 바꾸면 고른 수를 다시 센다"
+  },
+  "pressTimer": {
+    "why": "비어 있음을 null 대신 undefined 로 적는다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::시간이 되기 전에 %s 이 오면 고르지 않는다"
+  },
+  "clearPress": {
+    "why": "없는 타이머를 지워도 아무 일이 없어 살피던 줄을 뺐다. 누른 줄은 타이머가 직접 기억한다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::시간이 되기 전에 %s 이 오면 고르지 않는다"
+  },
+  "@176": {
+    "why": "누른 자리에서 체크박스를 찾는 일과 0.5초 뒤에 할 일을 작은 함수로 나눴다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::다른 줄을 다시 누르면 앞서 누르던 줄은 잊는다"
+  },
+  "@205": {
+    "why": "누르고 있지 않을 때 취소해도 아무 일이 없어 살피던 줄을 뺐다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::누른 채 %s 움직이면 고른 줄은 정해진 대로다"
+  },
+  "@220": {
+    "why": "클릭을 막는 줄이 두 번 나와 하나로 모았다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::줄 안의 단추와 체크박스는 고르는 동안에도 제 할 일을 한다"
+  },
+  "selectRow": {
+    "why": "0.5초 뒤에 할 일을 한 함수로 모았다. 체크박스가 있는지는 누를 때 이미 보았다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::이미 고른 줄을 길게 눌러도 빠지지 않는다"
+  },
+  "barCount": {
+    "why": "숫자 칸을 따로 기억하지 않고 바에서 찾는다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::0.5초를 누르고 있어야 고르고, 손을 떼도 옆 창이 열리지 않는다"
+  },
+  "pressRow": {
+    "why": "누른 줄을 변수에 두지 않고 타이머에 바로 넘긴다.",
+    "test": "tests/frontend/board/bulk-select/bulk-select.test.ts::다른 줄을 다시 누르면 앞서 누르던 줄은 잊는다"
+  }
+}

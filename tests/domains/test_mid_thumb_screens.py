@@ -26,6 +26,7 @@ from foms.services.files import list_thumb as lt
 from models import OrderAttachment, User
 from tests.support.client_helpers import client_for_user_or_anon as _client
 from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -363,7 +364,7 @@ def test_replace_target_card_css_applies_on_pc_not_only_under_992():
     """
     from pathlib import Path
 
-    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/orders/dashboard-grid.css").read_text(encoding="utf-8")
+    css = (Path(__file__).resolve().parents[2] / f"static/{board_paths.GRID_CSS}").read_text(encoding="utf-8")
     depth, media_stack, found = 0, [], {}
     for line in css.split("\n"):
         text = line.strip()

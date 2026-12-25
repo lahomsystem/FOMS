@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-detail-hero.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-detail-extras.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-bottom-nav.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-search-overlay.css') }}">
+{% if area_is_new('search') %}<link rel="stylesheet" href="{{ asset_url('dist/search.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-search-overlay.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-split-view.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-kv-row.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-mobile.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-mobile.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-mobile-card.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-control-tower.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-tower-weather.css') }}">
+{% if area_is_new('board') %}<link rel="stylesheet" href="{{ asset_url('dist/board-phone.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-control-tower.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-tower-weather.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-camera.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">

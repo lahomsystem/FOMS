@@ -19,7 +19,7 @@ import copy
 
 from sqlalchemy import event, insert, select
 
-import foms.services.orders.dashboard_control_tower as ct
+from tests.support import board_paths as ct
 from foms.services import settlement_source as ss
 from models import Order, OrderScheduleDate
 from tests.domains.tower_price_helpers import (

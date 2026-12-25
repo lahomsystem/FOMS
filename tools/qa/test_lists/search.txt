@@ -1,0 +1,30 @@
+# 검색 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+# 이 구역의 주소를 부르거나, 파일을 읽거나, 주소 이름을 쓰는 시험을 실제로 돌려 보고 골랐다.
+tests/contracts/assets/test_hand_pins.py
+tests/contracts/test_shell_fragment_script_parity.py
+tests/domains/test_admin_override_ui.py
+tests/domains/test_construction_team_own_only_tabs.py
+tests/domains/test_drawing_workbench_mobile.py
+tests/domains/test_factory_chip_colors.py
+tests/domains/test_foms_namespace_imports.py
+tests/domains/test_foms_search_overlay.py
+tests/domains/test_foms_theme.py
+tests/domains/test_installer_pay_my_statement.py
+tests/domains/test_mine_union_other_screens.py
+tests/domains/test_notification_type_catalog.py
+tests/domains/test_phone_search_index.py
+tests/domains/test_production_legacy_board_removed_1127.py
+tests/domains/test_production_pen_record_base.py
+tests/domains/test_search_word_rules.py
+tests/domains/test_shell_v3_removed.py
+tests/domains/test_state_controls.py
+tests/domains/test_unified_search_history_narrow.py
+tests/domains/test_unified_search_params.py
+tests/domains/test_upload_compression_surface_contracts.py
+tests/performance/test_erp_mobile_early_tap.py
+tests/performance/test_erp_shell_run_once_contract.py
+tests/performance/test_perf_regression_guard.py
+tests/performance/test_perf_scan.py
+tests/security/test_freelancer_gate.py
+tests/security/test_freelancer_search_scope.py
+tests/security/test_notices_screens.py

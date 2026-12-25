@@ -1,0 +1,13 @@
+{# 쓰다 만 주문을 이어 쓰는 줄.
+#}{#- 쓰다 만 주문을 다시 여는 띠. 휴대폰 홈과 목록이 함께 쓴다.
+     띠와 건수는 서버가 처음부터 그린다. 나중에 끼워 넣으면 달력과 카드가 손가락 밑에서 밀린다.
+     펼쳤을 때의 줄(이름 · 단계)은 static/js/foms/draft_resume.js 가 채운다. 0건이면 숨긴다. -#}
+{%- set _draft_n = draft_resume_count|default(0) -%}
+<div class="foms-draft-resume" id="foms-draft-resume"{% if not _draft_n %} hidden{% endif %}>
+  <button type="button" class="foms-draft-resume__bar" id="foms-draft-resume-bar"
+          aria-expanded="false" aria-controls="foms-draft-resume-sheet">
+    <span class="foms-draft-resume__count">{% if _draft_n %}작성 중인 주문 {{ _draft_n }}건{% endif %}</span>
+    <span class="foms-draft-resume__hint">이어서 쓰기</span>
+  </button>
+  <div class="foms-draft-resume__sheet" id="foms-draft-resume-sheet" hidden></div>
+</div>

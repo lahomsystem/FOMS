@@ -9,6 +9,7 @@ import pytest
 from db import db_session
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support import board_paths
 
 
 @pytest.fixture
@@ -1357,7 +1358,7 @@ def test_erp_dashboard_selected_orders_can_copy_to_new_order_number() -> None:
     """ERP 대시보드 선택 바는 선택 주문을 새 주문번호로 복사하는 API를 호출한다."""
     root = Path(__file__).resolve().parents[2]
     dashboard_grid = (
-        root / "templates/orders/partials/dashboard_grid.html"
+        root / f"templates/{board_paths.GRID_TEMPLATE}"
     ).read_text(encoding="utf-8")
     dashboard_js = (root / "static/js/orders/dashboard/erp-dashboard-detail-dom.js").read_text(encoding="utf-8")
 
@@ -1547,7 +1548,7 @@ def test_attachment_preview_modal_global_shared_partial_dedup() -> None:
         root / "templates/orders/add_order.html",
         root / "templates/orders/partials/edit_order_body.html",
         root / "templates/orders/partials/order_detail_mobile_v2.html",
-        root / "templates/orders/partials/dashboard_modals.html",
+        root / f"templates/{board_paths.MODALS_TEMPLATE}",
         root / "templates/construction/partials/modals.html",
         root / "templates/orders/wizard/wizard_shell.html",
     ]

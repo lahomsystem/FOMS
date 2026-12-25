@@ -12,12 +12,12 @@
   {% include 'partials/shared/erp_mobile_early_tap.html' %}
   {% include 'partials/shared/htmx_layout.html' %}
   {% include 'partials/shared/foms_p2_surface_bundle.html' %}
-  <script data-foms-run-once src="{{ asset_url('js/foms/search.js') }}" defer></script>
+  {% if area_is_new('search') %}<script data-foms-run-once type="module" src="{{ asset_url('dist/search.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/search.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/foms/kv-copy.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-scroll.js') }}" defer></script>
+  {% if area_is_new('board') %}<script data-foms-run-once type="module" src="{{ asset_url('dist/board-phone.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-scroll.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-focus.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower-colors.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower-colors.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/runtime/erp-mobile-shell.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/foms-order-timeline-sheet.js') }}" defer></script>
   {# B7: 공용 쓰기 래퍼 + sync 배지 컨트롤러(fomsWriteFetch / fomsSyncPendingCount). #}
@@ -34,6 +34,6 @@
 {# Fixed overlays: must NOT live under .erp-mobile-shell-chrome (display:contents) or
    Bootstrap offcanvas z-index breaks vs backdrop → theme toggle taps blocked. #}
 {% include 'partials/shared/erp_mobile_menu_drawer.html' %}
-{% include 'partials/shared/foms_search_overlay.html' %}
+{% if area_is_new('search') %}{% include 'search/overlay.html' %}{% else %}{% include 'partials/shared/foms_search_overlay.html' %}{% endif %}
 {# 알림 센터 패널/JS 는 layout_scripts.html 로 승격(PC topnav·모바일·태블릿 단일 센터). #}
 {% include 'partials/shared/erp_mobile_order_timeline_sheet.html' %}

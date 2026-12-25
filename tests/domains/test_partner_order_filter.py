@@ -8,6 +8,7 @@ from flask import request
 from db import db_session
 from models import Order, PartnerOrg
 from foms.services.common.partner_order_filter import partner_filter_value
+from tests.support import board_paths, history_paths
 
 
 @pytest.fixture
@@ -116,13 +117,11 @@ def test_company_search_intersects_stage(auth_client, partner_orders):
     assert _ids(body) == set(ids[1:5])
 
 
-@pytest.mark.parametrize("module,path", [
-    ("foms.web.orders.dashboard", "/erp/dashboard"),
-    ("foms.web.orders.history", "/erp/history/?from_dashboard=1"),
+@pytest.mark.parametrize("place,path", [
+    (lambda: board_paths.patch_target("get_or_compute_dashboard_slice"), "/erp/dashboard"),
+    (lambda: history_paths.patch_target("get_or_compute_dashboard_slice"), "/erp/history/?from_dashboard=1"),
 ])
-def test_cached_results_are_partitioned_by_company(auth_client, partner_orders, monkeypatch, module, path):
-    from importlib import import_module
-
+def test_cached_results_are_partitioned_by_company(auth_client, partner_orders, monkeypatch, place, path):
     org, other, ids = partner_orders
     cached = {}
 
@@ -131,7 +130,7 @@ def test_cached_results_are_partitioned_by_company(auth_client, partner_orders, 
             cached[key] = compute()
         return cached[key]
 
-    monkeypatch.setattr(import_module(module), "get_or_compute_dashboard_slice", cache)
+    monkeypatch.setattr(*place(), cache)
     sep = "&" if "?" in path else "?"
     body = auth_client.get(f"{path}{sep}partner_org={org}").get_data(as_text=True)
     keys = set(cached)
@@ -144,7 +143,7 @@ def test_cached_results_are_partitioned_by_company(auth_client, partner_orders, 
 def test_history_shadow_key_includes_cookie_scope(app, monkeypatch):
     from flask import make_response
     from types import SimpleNamespace
-    from foms.web.orders import history
+    history = history_paths.FRAGMENT_VERSION
 
     captured = []
     monkeypatch.setattr(history, "is_shadow_revalidation_enabled", lambda: True)

@@ -1,0 +1,54 @@
+{
+  "moves": {
+    "frontend/search/elements.ts": {
+      "about": "검색 창의 칸들. 화면을 갈아 끼우면 칸도 새로 생기므로 쓸 때마다 다시 찾는다.",
+      "from": [
+        "static/js/foms/search.js:getDialog",
+        "static/js/foms/search.js:getInput",
+        "static/js/foms/search.js:getGroupInput",
+        "static/js/foms/search.js:getResultsWrap",
+        "static/js/foms/search.js:getResultsRoot",
+        "static/js/foms/search.js:getRecentList"
+      ]
+    },
+    "frontend/search/recent.ts": {
+      "about": "최근 검색어. 이 브라우저에만 남긴다.",
+      "from": [
+        "static/js/foms/search.js:RECENT_KEY",
+        "static/js/foms/search.js:RECENT_MAX",
+        "static/js/foms/search.js:readRecent",
+        "static/js/foms/search.js:writeRecent",
+        "static/js/foms/search.js:pushRecent",
+        "static/js/foms/search.js:renderRecent"
+      ]
+    },
+    "frontend/search/overlay.ts": {
+      "about": "검색 창을 여닫고, 고른 결과나 전체 결과 화면으로 옮겨 간다.",
+      "from": [
+        "static/js/foms/search.js:activeIndex",
+        "static/js/foms/search.js:historyNavigationStarted",
+        "static/js/foms/search.js:setResultsVisible",
+        "static/js/foms/search.js:openDialog",
+        "static/js/foms/search.js:takeOverEarlyOpen",
+        "static/js/foms/search.js:closeDialog",
+        "static/js/foms/search.js:setActiveTab",
+        "static/js/foms/search.js:resultLinks",
+        "static/js/foms/search.js:clearSearchResults",
+        "static/js/foms/search.js:buildHistorySearchHref",
+        "static/js/foms/search.js:navigateToHistorySearch",
+        "static/js/foms/search.js:navigateToResult",
+        "static/js/foms/search.js:highlightIndex",
+        "static/js/foms/search.js:@347 as onInput"
+      ]
+    },
+    "frontend/search/start.ts": {
+      "about": "검색 창에서 누르고 치는 것을 받는다.",
+      "from": [
+        "static/js/foms/search.js:@280 as onClick",
+        "static/js/foms/search.js:@355 as onSearch",
+        "static/js/foms/search.js:@365 as onKeydown",
+        "static/js/foms/search.js:@397 as onSwap"
+      ]
+    }
+  }
+}

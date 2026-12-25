@@ -1,0 +1,125 @@
+{# 태블릿 주문 표.
+#}{# 가로 태블릿에서만 보이는 주문 목록. PC 목록은 열세 칸이라 좁아서 새로 짰다.
+   칸: 고르기 · 단계 · 고객 · 현재 작업 · 제품 · 실측일 · 시공일 · 담당 · 첨부. 칸 안에는 글만 있고 단추나 입력은 없다.
+   주문 값은 PC 목록과 같은 것을 쓰고 새로 읽지 않는다. 보이고 숨기는 것은 CSS 가 맡는다.
+
+   줄을 누르면 오른쪽에 옆 창이 뜬다(tablet-side-sheet.js). 그 스크립트가 찾는 이름(erp-main-row · data-order-id ·
+   data-stage · data-foms-sheet-url)을 PC 목록과 똑같이 붙인다.
+   받는 값: orders, can_edit_erp, filters, page · total_pages · total_orders, foms_stage_catalog. #}
+{# 실측일 · 시공일 머리글을 누르면 PC 목록과 같은 주소로 차례를 바꾼다. #}
+{% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}
+{% from 'partials/shared/channel_mark.html' import channel_mark %}
+{% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}
+<div class="foms-tablet-workqueue-wrap" data-foms-stage-catalog='{{ foms_stage_catalog|tojson }}'>
+  <table class="foms-tqgrid">
+    <thead>
+      <tr>
+        <th scope="col" class="foms-tqgrid__chk"><span class="visually-hidden">선택</span></th>
+        <th scope="col">단계</th>
+        <th scope="col">고객</th>
+        <th scope="col">현재 작업</th>
+        <th scope="col">제품</th>
+        <th scope="col">{{ erp_sort_header('measure_date', '실측일') }}</th>
+        <th scope="col">{{ erp_sort_header('construction_date', '시공일') }}</th>
+        <th scope="col">담당</th>
+        <th scope="col" class="foms-tqgrid__attach">첨부</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr class="erp-main-row foms-tqrow" data-order-id="{{ o.id }}" data-stage="{{ o.stage_code }}"
+        data-foms-sheet-url="{{ url_for('erp_dashboard.erp_dashboard_tablet_sheet', order_id=o.id) }}">
+        {# 고르는 칸. 이름과 값이 PC 목록과 같다. 고칠 권한이 있는 사람에게만 보인다. #}
+        <td class="foms-tqgrid__chk">
+          {% if can_edit_erp|default(false) %}<input type="checkbox" class="form-check-input erp-grid-order-check"
+            data-order-id="{{ o.id }}" data-stage="{{ o.stage_code }}" aria-label="주문 선택">{% endif %}
+        </td>
+        {# 단계 이름표. 접수는 색이 없고 그 뒤 단계는 저마다 색이 있다. #}
+        <td class="foms-tqcell-stage">
+          <span class="foms-stage-badge foms-stage-badge{{ o.stage_badge_modifier|default('--received') }}">{{ o.stage_badge_label or o.stage or '-' }}</span>{% if o.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+        </td>
+        {# 고객 이름과 긴급 표시. 협력사 주문이면 다음 줄에 영발 · 발주를 적는다. #}
+        <td class="foms-tqcell-customer">
+          <span class="foms-tqcell-customer__name">{{ o.customer_name or '-' }}</span>
+          {{ channel_mark(o.channel_source) }} {{ partner_mark(o.partner_name|default(none, true)) }}
+          {% if o.alerts.urgent %}<span class="foms-tqchip-urgent">긴급</span>{% endif %}
+          {%- if o.partner_name -%}{{ partner_push_marks(o.structured_data) }}{%- endif -%}
+        </td>
+        {# 지금 할 일. 주문의 상태, 작업 이름, 단계 이름 차례로 있는 것을 쓴다. #}
+        <td class="foms-tqcell-quest">
+          {% if o.board_state %}{{ o.board_state.title or o.board_state.label }}{% elif o.current_quest and o.current_quest.title %}{{ o.current_quest.title }}{% else %}<span class="foms-tqcell-muted">{{ o.stage or '-' }}</span>{% endif %}
+          {#- AI 제안 표시. 스위치가 켜졌을 때만 빈자리를 두고 graft-cells.js 가 채운다. 칸 너비에는 영향을 주지 않는다. #}
+          {%- if graft_cell_slot('tablet') %}
+          <span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="{{ o.id }}" data-graft-cell="tablet" hidden></a></span>
+          {%- endif %}
+        </td>
+        {# 제품. ERP 주문은 품목마다 이름을, 그 밖은 요약한 이름을 적는다. #}
+        <td class="foms-tqcell-product">
+          {% if o.is_erp_order and o.structured_data and o.structured_data.get('items') %}
+          {% for item in o.structured_data.get('items', []) %}<div class="foms-tqcell-line">{{ item.get('product_name') or '-' }}</div>{% endfor %}
+          {% else %}{{ o.product_subtitle or '-' }}{% endif %}
+        </td>
+        {# 실측일. 여러 날이면 첫날만 적는다. #}
+        <td class="foms-tqcell-date">
+          {% set _m = (o.measurement_date or '')|string %}
+          {% set _mparts = (_m.split(',')|map('trim')|list)|select|list %}
+          {{ _mparts[0] if _mparts else '-' }}
+        </td>
+        {# 시공일. 여러 날이면 첫날만 적는다. #}
+        <td class="foms-tqcell-date">
+          {% set _c = (o.construction_date or '')|string %}
+          {% set _cparts = (_c.split(',')|map('trim')|list)|select|list %}
+          {{ _cparts[0] if _cparts else '-' }}
+        </td>
+        {# 담당. #}
+        <td class="foms-tqcell-manager">{{ (o|manager_label) or '-' }}</td>
+        {# 첨부 개수. 없으면 줄표를 적는다. #}
+        <td class="foms-tqcell-attach">
+          {% if o.has_media and o.attachments_count %}{{ o.attachments_count }}{% else %}<span class="foms-tqcell-muted">-</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# 쪽 번호. PC 목록이 숨을 때 그 안의 쪽 번호도 함께 숨으므로 여기에 한 번 더 둔다.
+     주소와 거르기 값은 PC 와 같다. #}
+  {% if total_pages is defined and total_pages > 1 %}
+  <div class="mt-4 mb-2 d-flex flex-column align-items-center foms-tqgrid-pager">
+    <nav aria-label="Page navigation">
+      <ul class="pagination pagination-sm mb-1">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=page-1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }}" aria-label="Previous">
+            <span aria-hidden="true">&laquo;</span>
+          </a>
+        </li>
+
+        {% set start_page = page - 2 %}
+        {% set end_page = page + 2 %}
+        {% if start_page < 1 %}
+          {% set start_page = 1 %}
+          {% set end_page = start_page + 4 %}
+        {% endif %}
+        {% if end_page > total_pages %}
+          {% set end_page = total_pages %}
+          {% set start_page = end_page - 4 %}
+          {% if start_page < 1 %}{% set start_page = 1 %}{% endif %}
+        {% endif %}
+
+        {% for p in range(start_page, end_page + 1) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=p, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=page+1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }}" aria-label="Next">
+            <span aria-hidden="true">&raquo;</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+    <div class="text-muted small">총 {{ total_orders }}건 ({{ page }}/{{ total_pages }}페이지)</div>
+  </div>
+  {% endif %}
+</div>

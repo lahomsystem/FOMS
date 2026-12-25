@@ -11,7 +11,7 @@ import datetime
 
 from sqlalchemy.orm import Session
 
-import foms.services.orders.dashboard_control_tower as tower
+from tests.support import board_paths as tower
 from foms.web.shipment.dashboard import _partner_pending_orders
 from models import Order, PartnerOrg, User
 from tests.postgres._helpers import time_suffix as _suffix

@@ -1,0 +1,23 @@
+# 과거 이력 화면(PC · 태블릿). tools/qa/fixtures/board.py 자료와 함께 pc,tablet 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py history <새 코드 폴더> screens --only 'screens-desk-*'
+
+# 화면 열기: 계정마다
+/erp/history/
+@sales /erp/history/
+@drawing /erp/history/
+@viewer /erp/history/
+@freelancer /erp/history/?mine=1&from_dashboard=1
+
+# 주소로 여는 상태: 단계 · 날짜 · 찾는 말 · 쪽
+/erp/history/?stage=COMPLETED
+/erp/history/?stage=COMPLETED&page=3
+/erp/history/?stage=AS
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1
+/erp/history/?q=%EC%A0%9C%EC%A3%BC%20%EC%98%9B%EC%A7%91
+/erp/history/?q=%EC%97%86%EB%8A%94%EB%A7%90&from_dashboard=1
+/erp/history/?mine=1&from_search=1
+@sales /erp/history/?mine=1&stage=COMPLETED
+
+# 글자 크기 · 쪽 넘기기
+/erp/history/?stage=COMPLETED >> [data-foms-fs-step="1"]
+/erp/history/?stage=COMPLETED >> .page-link[href*="page=2"]

@@ -1,0 +1,47 @@
+{# 태블릿 현황판의 윗줄.
+#}{# 가로 태블릿에서만 보이는 위쪽 줄. 전체 건수 · 날짜와 단추 셋, 그 아래에 숫자 칸 다섯이 있다.
+   PC · 휴대폰 · 세로로 든 태블릿에서는 CSS 가 숨긴다. 숫자는 화면이 이미 가진 것을 쓰고 새로 읽지 않는다.
+   숫자 칸: 전체 · 긴급 · 실측 D-4 · 시공 D-3 · 도면 지연(48시간 넘게 도면 · 고객컨펌에 머문 것).
+   평소에는 색이 없고 살펴야 할 것만 색이 있다. #}
+<section class="foms-tdash-top" aria-label="주문 대시보드 요약">
+  <div class="foms-tdash-pcbar">
+    <div class="foms-tdash-pcbar__lead">
+      <h2 class="foms-tdash-pcbar__title">주문 대시보드</h2>
+      <span class="foms-tdash-pcbar__sub">{{ total_orders|default(orders|length, true) }}건{% if today_iso %} · {{ today_iso }}{% endif %}</span>
+    </div>
+    <div class="foms-tdash-pcbar__actions">
+      {# 줄 높이 단추. PC 목록(#erp-grid)과 태블릿 목록 둘 다에 걸린다. 가로 태블릿에서는 태블릿 목록만 보인다. #}
+      {% set foms_density_target = '#erp-grid, .foms-tablet-workqueue-wrap' %}
+      {% include 'partials/shared/foms_density_toggle.html' %}
+      {# 단추 셋: 줄 높이 · 지도 생성(주문 위치 지도로 간다) · 주문 생성. #}
+      <a class="foms-tdash-pcbar__btn" href="{{ url_for('erp_map.map_view') }}">
+        <i class="fas fa-map-marked-alt" aria-hidden="true"></i><span>지도 생성</span>
+      </a>
+      <a class="foms-tdash-pcbar__create" href="{{ url_for('order_pages.add_order', open='erp-order') }}">
+        <i class="fas fa-plus" aria-hidden="true"></i><span>주문 생성</span>
+      </a>
+    </div>
+  </div>
+  <div class="foms-tdash-tiles" role="group" aria-label="핵심 지표">
+    <div class="foms-tdash-tile foms-tdash-tile--total">
+      <span class="foms-tdash-tile__label">전체</span>
+      <span class="foms-tdash-tile__value">{{ total_orders|default(orders|length, true) }}</span>
+    </div>
+    <div class="foms-tdash-tile foms-tdash-tile--danger">
+      <span class="foms-tdash-tile__label">긴급</span>
+      <span class="foms-tdash-tile__value">{{ kpis.urgent_count|default(0) }}</span>
+    </div>
+    <div class="foms-tdash-tile foms-tdash-tile--warning">
+      <span class="foms-tdash-tile__label">실측 임박 D-4</span>
+      <span class="foms-tdash-tile__value">{{ kpis.measurement_d4_count|default(0) }}</span>
+    </div>
+    <div class="foms-tdash-tile foms-tdash-tile--warning">
+      <span class="foms-tdash-tile__label">시공 임박 D-3</span>
+      <span class="foms-tdash-tile__value">{{ kpis.construction_d3_count|default(0) }}</span>
+    </div>
+    <div class="foms-tdash-tile foms-tdash-tile--danger">
+      <span class="foms-tdash-tile__label">도면 지연</span>
+      <span class="foms-tdash-tile__value">{{ kpis.drawing_overdue_count|default(0) }}</span>
+    </div>
+  </div>
+</section>

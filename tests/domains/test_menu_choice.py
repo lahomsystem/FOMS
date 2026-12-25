@@ -18,6 +18,7 @@ from sqlalchemy import inspect
 import foms.services.common.menu_choice as mc
 from foms.persistence.main.db import db_session
 from models import SystemSetting, User
+from tests.support import history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 ALL_ELEVEN = mc.MENU_IDS
@@ -431,7 +432,7 @@ def test_migration_adds_nullable_column_on_top_of_single_head() -> None:
 
 
 def test_history_fragment_key_carries_team_defaults_fingerprint() -> None:
-    source = (ROOT / "foms" / "web" / "orders" / "history.py").read_text(encoding="utf-8")
+    source = (ROOT / history_paths.ROUTE_SOURCE).read_text(encoding="utf-8")
     assert "team_defaults_fingerprint" in source and ":menu:" in source
 
 

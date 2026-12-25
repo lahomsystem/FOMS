@@ -22,7 +22,7 @@
 | 스위치 | 주소 | 얼마나 쓰나 |
 |---|---|---|
 | `history` | `GET /erp/history/` | 아주 많이 |
-| | `GET /erp/history/tablet-sheet/<id>` | **한 번도 안 쓰임** |
+| | `GET /erp/history/tablet-sheet/<id>` | **한 번도 안 쓰임.** 새 코드로 옮기지 않는다(9절 7번) |
 | `search` | `GET /api/foms/search/fragment` | 자주 |
 | | `GET /api/foms/search` | 드물게 |
 | `board` | `GET /erp/dashboard` | 아주 많이 |
@@ -33,6 +33,8 @@
 | | `POST /erp/dashboard/calendar-colors`(하나뿐인 저장) | **한 번도 안 쓰임** |
 
 한 번도 안 쓰인 주소 셋도 그대로 옮긴다. 뺄지는 사장님이 정하신다(10절). 구역 목록에는 없지만 이 화면 것이라 들여오는 파일은 넷이다(확인): `static/js/foms/mobile-tower.js`(287줄) · `mobile-tower-colors.js`(178줄) · `templates/partials/shared/foms_search_overlay.html`(56줄) · `foms_search_results_partial.html`(61줄).
+
+주소는 없지만 이 구역이 옮기는 것(파일 주인 표 `docs/plans/areas/owners.md`): 서울 날씨 셋(`foms/services/integrations/kma/`), 달력 사진 고르기, 전화 기록 CSS, 첫 화면 CSS, 태블릿에서 주문 여럿 고르기(`tablet-bulk-select.js`).
 
 ### 빼는 것
 
@@ -85,7 +87,7 @@
 |---|---|---|
 | `foms/services/history_read_model.py`(전부) | `foms/areas/history/queries/history.py` | 없음 |
 | `foms/web/orders/history.py` 의 줄 만들기 셋 | `service/history.py` | 함수 안 import 는 도구가 위로 올린다 |
-| 같은 파일의 주소 둘과 도우미 | `routes/history.py` · `schemas/history.py` | `history_dashboard`(218줄) · `history_tablet_sheet`(90줄)는 시험 삼아 이미 나눴다(읽기 → 줄 만들기 → 그리기) |
+| 같은 파일의 주소 하나와 도우미 | `routes/history.py` · `schemas/history.py` | `history_dashboard`(218줄)는 시험 삼아 이미 나눴다(읽기 → 줄 만들기 → 그리기) |
 | `history_dashboard_body.html`(403줄) 등 템플릿 넷 · `history-tablet.css` · `history-mobile.js` 둘 | `templates/history/` · `frontend/history/` | 템플릿 속 스크립트 한 덩이(52줄) · style 하나 · `style=` 셋을 TS 와 CSS 로. 403줄은 둘로 나눈다. TS 는 시험 삼아 옮긴 `history-phone.ts` 를 쓴다 |
 
 ### 3-2. 통합 검색 `search` (옛 760쯤 + 화면 680쯤)
@@ -102,7 +104,7 @@
 | 옛 파일 | 새 파일(`foms/areas/board/`) | 손볼 것 |
 |---|---|---|
 | `dashboard_control_tower.py`(1,141줄) | `queries/tower.py` · `schemas/months.py` · `service/tower_rules.py` · `tower_amounts.py` · `tower_calendar.py` · `field_ops.py` · `risk.py` · `tower.py` | `_month_calendar`(130줄): 날짜 칸 만들기 · 칸마다 건수와 금액 · 날씨와 남은 자리 붙이기로. `_field_ops_for_date`(115줄): 그날 주문 읽기 · 한 건을 한 줄로 · 종류별 묶기로. `_tower_base_query` · `_construction_dates_of` · `_company_load`: DB 줄을 queries 로 |
-| `calendar_amount_colors.py` · `calendar_company_load.py` · `calendar_weather_timeline.py` | `schemas/calendar_colors.py` · `queries/calendar_colors.py` · `service/calendar_colors.py` · `company_load.py` · `weather_band.py` | `save_colors`(40줄): 다듬기는 service, 읽고 쓰기는 queries(바탕의 설정 쓰기로). `remaining_units_by_day`: DB 줄을 queries 로. `week_band_svg`(138줄): 하늘 바탕 · 비와 눈 · 해와 구름 · 바람을 그리는 함수 넷으로 |
+| `calendar_amount_colors.py` · `calendar_company_load.py` · `calendar_weather_timeline.py` | `schemas/calendar_colors.py` · `service/calendar_colors.py` · `company_load.py` · `weather_band.py` | `save_colors`(40줄): 다듬기는 service, 읽고 쓰기는 바탕의 설정 함수로. `remaining_units_by_day`: DB 줄을 queries 로. `week_band_svg`(138줄): 하늘 바탕 · 비와 눈 · 해와 구름 · 바람을 그리는 함수 넷으로 |
 | `dashboard_read_model.py`(489줄) | `queries/orders.py` · `service/summary.py` | `build_orders_dashboard_queries`(174줄): 바탕 조회 · 거르기 · 줄 세우기 · 쪽 나누기로. `compute_orders_summary_slice`(118줄): 단계별 · 알림별 · 날짜별 셈으로. `compute_orders_attachment_assignee_maps`(70줄) · `compute_unassigned_intake_order_ids`(51줄): 읽기와 묶기를 뗀다 |
 | `dashboard_dto.py` · `dashboard_filters.py` | `service/rows.py` · `schemas/filters.py` | `build_orders_row_dtos`(105줄): 한 줄 만들기를 떼고 돌리기만 남긴다. `parse_orders_dashboard_filters`(70줄): 값 종류마다(팀 · 날짜 · 정렬 · 쪽) 읽는 함수로 |
 | `foms/web/orders/dashboard.py` 의 현황판 것 | `routes/page.py` · `sheet.py` · `phone_home.py` · `calendar_colors.py` | **`erp_dashboard`(391줄)**: 주소 값 읽기 → 검색이면 이력으로 넘기기 → 휴대폰 홈 갈래 → 목록 읽기(캐시) → 줄 만들기 · 거르기 · 줄 세우기 → 태블릿 나눠 보기 → 그리기와 머리글. 갈래마다 `service/` 함수 하나, 주소 함수에는 차례만 남긴다. `_filter_dashboard_orders` · `_sort_dashboard_rows`: 갈래를 표로. `_channel_desk_url`: 환경 변수를 바탕의 설정으로. `erp_dashboard_tablet_sheet`(53줄): AI 제안 붙이기를 뗀다. `_history_more_link` · 색 저장: DB 줄을 queries 로 |
@@ -216,10 +218,39 @@
 
 ## 8. 옛 동작대로 옮기고 따로 보고할 것
 
-- 한 번도 안 쓰인 주소 셋(`/erp/dashboard/` · 달력 색 저장 · 이력의 태블릿 옆 창)과 드물게 쓰인 둘(달력 색 읽기 · 자료로 받는 검색)은 10절의 답이 나올 때까지 그대로 옮기는 것으로 본다.
+- 한 번도 안 쓰인 주소 둘(`/erp/dashboard/` · 달력 색 저장)과 드물게 쓰인 둘(달력 색 읽기 · 자료로 받는 검색)은 10절의 답이 나올 때까지 그대로 옮기는 것으로 본다.
 - `/erp/dashboard` 와 과거 이력에도 실패 답(400번대 · 500번대)이 있었고, **현황판의 태블릿 옆 창은 실패 답이 아주 잦았다**(확인). 까닭은 모른다. 화면을 급히 떠나 끊긴 요청도 여기에 들어간다. 옆 창은 준비물 서버에서 먼저 눌러 보고, 정말 고장이면 고치지 말고 알린다. 새 코드도 같은 때 같은 답을 내는지만 맞춘다.
 - 템플릿에 박힌 `style=` 과 `on…=` 은 CSS 와 TS 로 옮기되 보이는 모양과 동작은 그대로 둔다.
 - 일하다 옛 결함을 찾으면 고치지 않고 여기에 더한다.
+
+옮기다 찾은 옛 결함(12-25). 새 코드도 똑같이 움직인다.
+1. 주문의 자료 칸이 뜻밖의 꼴이면(목록이어야 할 곳에 글자가 든 것 따위) 현황판 · 태블릿 옆 창 · 그날 현장 목록이 500 이 된다.
+2. 휴대폰에서 달력 칸 색을 저장하면 화면이 통째로 다시 열리고, 주소에 `?yellow_from=…` 이 남는다. 셸이 입력 폼까지 화면 이동으로 다루기 때문이다. 저장에 실패해도 오류 글이 0.3초 안에 창과 함께 사라지고, 보던 달이 이번 달로 돌아간다. 폼에 `data-foms-erp-no-shell` 을 달면 풀릴 것으로 보이나 해 보지는 않았다.
+3. 휴대폰 목록을 끝까지 내려 다음 쪽을 받다가 서버가 오류를 내면, 카드는 안 붙고 쪽 번호만 넘어가 그 쪽 주문이 빠진다.
+4. 과거 이력: 날짜를 잘못 적은 주소로 들어가면 PostgreSQL 에서 500 이 된다.
+5. 검색에서 `# 301` 처럼 `#` 뒤를 띄우면 하나도 안 나온다.
+6. 검색 창: 스크립트가 다 오기 전에 창을 열고 글을 치면 글은 남지만 찾지 않는다. 더 쳐야 찾는다.
+7. 통화 기록 창을 여는 단추가 템플릿에 없다. 창만 있다.
+8. 현황판의 설정 칸 `data-team-labels` 는 값 안의 큰따옴표가 그대로 나와 속성이 중간에서 끊긴다. 팀 이름을 스크립트가 다 읽지 못할 수 있다(화면에서 나는 탈은 확인하지 않았다).
+9. 과거 이력에서 다시 찾으면 현황판으로 돌아간다. 현황판의 '전체 이력에 N건 더 있어요'로 들어온 화면에서 검색 · 휴대폰의 '전체' · 쪽 번호 1을 누르면 `from_dashboard=1` 이 빠지기 때문이다(코드로 봤다).
+10. 과거 이력의 기간 찾기는 9시간 어긋날 수 있다. 화면의 생성일은 한국 시간으로 바꿔 보이는데 찾을 때는 저장된 값을 그대로 견준다. 한국 시간 0~9시에 만든 주문은 하루 앞 날짜로 찾아야 나온다(코드로 봤다. 운영 값은 확인하지 않았다).
+11. 과거 이력의 목록은 만든 시각 하나로만 줄을 세워, 시각이 똑같은 주문은 쪽 사이에서 겹치거나 빠질 수 있다.
+12. 검색 창에서 말을 찾은 뒤 고객 · 주문 · 도면 탭을 눌러도 다시 찾지 않는다. 탭 색만 바뀌고 전체 결과가 그대로 남는다. `hx-trigger` 의 `changed` 가 글자가 그대로인 신호를 막기 때문이다(크롬으로 확인).
+13. 검색 창에서 지우기를 누른 뒤 같은 말을 한 번에 붙여 넣으면 결과가 비어 있다. 까닭은 12번과 같다(크롬으로 확인).
+14. 첫소리로 찾을 때 `ㄱㅁ ㅇ` 처럼 띄어 치면 나와야 할 주문이 빠진다. 주문 칸의 이름과 주문 문서의 고객 이름이 다를 때도 빠질 수 있다.
+15. 현황판 쪽 번호 링크에 오늘 · 날짜 · 위험 · 상태 조건이 빠져 있다. '챙길 일'이나 '오늘'로 거른 목록이 50건을 넘을 때 2쪽을 누르면 거르기가 풀린다. 태블릿은 차례(sort · dir)도 풀린다.
+16. 현황판에서 '내 담당'을 켜 둔 채 찾았는데 내 주문이 없으면, 동료의 주문이 현황판에 있어도 "결과가 없다"며 과거 이력으로 보낸다.
+17. `has_alert=1` 은 읽은 뒤에만 거른다. 건수와 쪽 수가 전체로 나오고 쪽이 비거나 듬성듬성할 수 있다. `stage=MEASURE` 처럼 영어로 적은 단계는 거르지 않는다(화면의 링크는 한글이라 괜찮다).
+18. 휴대폰에서 `focus_order` 로 들어와 목록을 이어 보면 그 주문 카드가 쪽마다 한 번씩 또 붙는다.
+19. 첨부 수를 세다 오류가 나면 0 으로 보이고, 그 값을 120초 동안 기억한다.
+20. 생산 임박: 단계 칸이 빈 주문을 숫자판은 세고 목록은 빠뜨린다. 실측 임박과 '오늘' 숫자는 실측일이 여럿이면 첫날만 본다.
+21. 실측 · 시공 단계 목록은 날짜 차례로 쪽을 나누고 쪽 안에서는 번호 차례로 다시 세운다. '일정' · '금액' 차례도 한 쪽 안에서만 맞다.
+22. 하루 일이 100건을 넘으면 그날 목록의 합계가 모자란다. 목록은 100줄에서 끊기는데 건수는 모두 센다.
+23. 품목 합계가 `inf` 나 `1e999` 같은 글자인 주문이 한 건이라도 있으면 그 달 달력이 멈춘다. 함께 쓰는 금액 함수의 문제이고 실제로 들어올 가능성은 낮다.
+24. 달력 색 저장에 목록이나 이상한 숫자를 보내면 400 이 아니라 500 이 나온다. 저장은 되지 않는다.
+25. 그날 목록 주소에 `date=20261225` 처럼 붙여 쓰면 제목은 맞게 나오는데 목록이 0건이다.
+26. 태블릿을 가로로 들고 주문을 길게 눌러 여럿 고르는 기능이 실제 태블릿에서는 돌지 않는다. 스크립트는 PC 목록만 보는데 가로 태블릿에는 다른 목록이 나온다. 체크 칸은 보이지만 눌러도 '몇 건 선택됨' 띠가 뜨지 않는다. 고치려면 '상태 일괄 변경' 칸도 띠 안에 두어야 한다(지금은 숨은 자리에 있다). 살릴지 없앨지는 사장님께 여쭌다.
+27. 코드로만 본 것(화면으로 확인하지 않았다): 과거 이력에서 쪽을 넘기면 `search=` · 내 주문 · 협력사 조건이 이어지지 않는다. 휴대폰 달력에서 그날 현장이나 다음 달을 받지 못하면 제목의 날짜만 바뀐 채 남고 알림이 없다. 달을 빨리 넘기면 먼저 누른 달의 답이 늦게 와서 나중 것을 덮을 수 있다.
 
 ## 9. 정한 것 (까닭과 함께. 총괄이 뒤집을 수 있다)
 
@@ -229,8 +260,9 @@
 4. 현황판은 서버 먼저, 화면 나중이다. 서버만 바꾼 때에는 HTML 을 글자 그대로 견줄 수 있어서 가장 센 확인을 가장 위험한 함수에 쓸 수 있다.
 5. 속도 문턱은 가운데 값 10% · p95 15% 다(제안). 성능 예산은 올리지 않는다.
 6. 켜는 차례는 작은 것부터다. 현황판을 가장 나중에, 아침을 피해 넘긴다.
+7. 과거 이력의 태블릿 옆 창(`/erp/history/tablet-sheet/<id>`)은 새 코드로 옮기지 않는다(2026-12-25 결정). 새 화면에는 여는 단추도 두지 않는다. 옛 화면은 이 구역을 새 코드로 바꾸는 날까지 그대로 열린다. 현황판의 태블릿 옆 창은 쓰고 있으니 옮긴다.
 
 ## 10. 사장님께 여쭐 것
 
-1. 안 쓰인 기능을 뺄지: 달력 금액 색 바꾸기와 이력의 태블릿 옆 창. 앞 창이 질문 창으로 여쭌다(답은 넘겨받은 글에 있다). `/erp/dashboard/` 는 끝에 빗금이 붙은 주소를 앞 주소로 돌려보내는 한 줄이라 그대로 둔다.
+1. 안 쓰인 기능을 뺄지: 달력 금액 색 바꾸기. 이력의 태블릿 옆 창은 빼기로 하셨다(2026-12-25, 9절 7번). 앞 창이 질문 창으로 여쭌다(답은 넘겨받은 글에 있다). `/erp/dashboard/` 는 끝에 빗금이 붙은 주소를 앞 주소로 돌려보내는 한 줄이라 그대로 둔다.
 2. 운영에 올리기와 운영 스위치 넘기기는 지침서대로 그때마다 여쭌다. 지금 고르실 것은 없다.

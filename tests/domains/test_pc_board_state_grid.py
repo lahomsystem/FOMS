@@ -9,11 +9,12 @@ from foms.services.orders.erp_policy_data_access import get_quest_templates
 from foms.services.orders.erp_policy_quests import create_quest_from_template
 from tests.support.web_page_helpers import dashboard_grid_html as _grid_html
 from tests.support.users import make_user as _db_user
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
 STYLE_FILES = (
-    "static/css/contexts/orders/dashboard-grid.css",
+    f"static/{board_paths.GRID_CSS}",
     "static/css/contexts/construction/dashboard.css",
 )
 # 생산 PC 표(옛 생산 보드 filters_grid · styles · scripts)는 2026-11-27 보드와 함께 지웠다.
@@ -161,7 +162,7 @@ def test_dead_quest_surfaces_removed_and_stage_select_plain():
         for gone in ("var TEAM_LABELS", "var STAGE_LABELS", "function label("):
             assert gone not in body, (rel, gone)
     assert ".erp-btn-approve-team" in _read("static/js/orders/dashboard/erp-dashboard-detail-dom.js")
-    assert "(보드에서 진행)" not in _read("templates/orders/partials/dashboard_grid.html")
+    assert "(보드에서 진행)" not in _read(f"templates/{board_paths.GRID_TEMPLATE}")
 
 
 def test_합성_팀_방식_quest_는_주문접수_CS_말고_모두_보드_배지를_받는다():

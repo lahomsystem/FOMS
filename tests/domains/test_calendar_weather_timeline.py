@@ -7,8 +7,10 @@ import datetime
 import re
 
 from db import db_session
-from foms.services.orders import calendar_weather_timeline as tl
-from foms.services.orders import dashboard_control_tower as ct
+from tests.support import board_paths as tl
+from tests.support import board_paths as ct
+
+from tests.support import board_paths
 
 TODAY = datetime.date(2026, 10, 14)
 
@@ -91,12 +93,13 @@ def _render(app, weather):
     from models import Order
     cal = ct._month_calendar(db_session.query(Order), TODAY, TODAY.replace(day=1), None, weather)
     with app.test_request_context("/erp/dashboard"):
-        return cal, render_template("orders/partials/dashboard_mobile_tower_calendar.html", cal=cal, calendar_colors_editable=False)
+        return cal, render_template(board_paths.PHONE_CALENDAR_TEMPLATE, cal=cal, calendar_colors_editable=False,
+                                    wx_timeline_band=tl.wx_timeline_band, wx_timeline_defs=tl.timeline_defs)
 
 
 def test_calendar_renders_timeline_only_with_month_legend(app, monkeypatch):
     """칸 보기·[칸 | 시간 줄] 버튼은 없다. 범례는 이 달 띠에 나오는 날씨만. 7일 밖 주는 멈춘다."""
-    monkeypatch.setattr(tl, "now_kst", lambda: datetime.datetime(2026, 10, 14, 9, 0))
+    monkeypatch.setattr(*tl.patch_target("now_kst"), lambda: datetime.datetime(2026, 10, 14, 9, 0))
     weather = {"days": {"2026-10-14": {"kind": "rain", "slot_detail": [_d("sun"), _d("partly"), _d("rain", 2, 70), _d("rain", 1)]},
                         "2026-10-15": {"kind": "drizzle"}, "2026-10-05": {"kind": "snow"}, "2026-10-30": {"kind": "sun"}}}
     cal, html = _render(app, weather)

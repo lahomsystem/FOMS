@@ -1,0 +1,4 @@
+{
+  "screens": { "history": "main.ts" },
+  "styles": { "history.css": "main.css" }
+}

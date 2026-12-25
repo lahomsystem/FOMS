@@ -62,7 +62,7 @@ def test_sync_erp_flat_columns_sets_phone_digits() -> None:
 
 def test_unified_search_finds_customer_by_phone_digits(app) -> None:
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order, User
     from werkzeug.security import generate_password_hash
 
@@ -131,7 +131,7 @@ def test_unified_search_finds_order_by_second_phone_number(app) -> None:
     """두 번째 번호(팀장·세입자) 뒷 4자리로도 통합 검색이 걸린다."""
     from db import db_session
     from foms.services.erp_sync_columns import sync_erp_flat_columns as _sync
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order, User
     from werkzeug.security import generate_password_hash
 

@@ -1,0 +1,92 @@
+/* 휴대폰 첫 화면의 큰 숫자 칸. */
+/* 접수 상태로 거르는 칩, 마지막 통화 배지와 '부재중' 거르기 칩. */
+
+/* ── 접수 상태 필터 칩 행 ──────────────────────────── */
+.foms-v2h-chips {
+  display: flex;
+  gap: var(--foms-space-2);
+  margin: 0 0 var(--foms-space-3);
+  padding: 0 var(--foms-space-1) var(--foms-space-1);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.foms-v2h-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.foms-v2h-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--foms-space-2);
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--foms-space-4);
+  border: 1px solid var(--foms-color-neutral-200);
+  border-radius: var(--foms-radius-full);
+  background: var(--foms-surface-base);
+  color: var(--foms-text-secondary);
+  font-size: var(--foms-font-size-sm);
+  font-weight: var(--foms-font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.foms-v2h-chip.is-active {
+  background: var(--foms-color-brand-500);
+  border-color: var(--foms-color-brand-500);
+  color: #fff;
+}
+
+.foms-v2h-chip__n {
+  font-weight: var(--foms-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--foms-text-tertiary);
+}
+
+.foms-v2h-chip.is-active .foms-v2h-chip__n {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ── 마지막 통화 배지(큐 카드 헤더) + '부재중' 페이지 필터 칩/힌트 ────── */
+.foms-lastcall-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--foms-radius-full);
+  background: var(--foms-color-neutral-100);
+  color: var(--foms-text-secondary);
+  font-size: var(--foms-font-size-xs);
+  font-weight: var(--foms-font-weight-semibold);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.foms-lastcall-badge--no-answer {
+  background: var(--foms-color-danger-50);
+  color: var(--foms-color-danger-600);
+}
+
+/* A4 칩 행의 '부재중'은 <button> — <a> 칩과 동일한 외형이 되도록 UA 기본값 정규화. */
+.foms-v2h-chip--filter {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.foms-v2h-filter-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--foms-space-1);
+  margin: calc(var(--foms-space-1) * -1) var(--foms-space-1) var(--foms-space-3);
+  color: var(--foms-text-tertiary);
+  font-size: var(--foms-font-size-xs);
+  font-weight: var(--foms-font-weight-medium);
+}
+
+.foms-v2h-filter-hint > i {
+  font-size: 0.9em;
+}

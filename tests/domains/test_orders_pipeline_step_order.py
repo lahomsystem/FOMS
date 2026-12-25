@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.orders.dashboard_read_model import compute_orders_summary_slice
+from tests.support.board_paths import compute_orders_summary_slice
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.orders.stage_override import MAIN_PIPELINE_CODES
 from models import Order

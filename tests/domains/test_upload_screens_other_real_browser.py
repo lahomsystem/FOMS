@@ -21,6 +21,7 @@ from tests.domains._upload_screen_harness import (  # noqa: F401 — browser · 
     jinja2,
     photos,
 )
+from tests.support import board_paths
 
 
 # ── ⑥ 주문 마법사 실측 사진(wizard-attachments) — 마법사가 열릴 때 칸을 묶는 것만 페이지 몫으로 부른다 ──
@@ -264,23 +265,27 @@ _REVISION_API = [
 
 @pytest.mark.parametrize("direct", _DIRECT, ids=_DIRECT_IDS)
 def test_order_dashboard_revision_request_photo(browser, photos, direct) -> None:
-    lines = (TPL / "orders/partials/dashboard_modals.html").read_text(encoding="utf-8").splitlines()
+    lines = (TPL / board_paths.MODALS_TEMPLATE).read_text(encoding="utf-8").splitlines()
     start = next(i for i, ln in enumerate(lines) if 'id="erpDrawingRevisionModal"' in ln)
     modal = "\n".join(lines[start:])  # 수정 요청 창이 파일의 마지막 창이다
     assert modal.count('class="modal fade"') == 1
-    assert "{{" not in modal and "submitDrawingRevision()" in modal
+    send = board_paths.SEND_REVISION_MARK
+    assert "{{" not in modal and modal.count(send) == 1
     body = (f'<div id="erp-dashboard-config" data-use-direct-upload="{"true" if direct else "false"}"></div>'
             '<button type="button" id="open" onclick="openRevisionRequestModal(5)">수정 요청</button>' + modal)
     pre = ("window.getDrawingCurrentFiles = function () { return []; };"
            "window.renderRevisionTargetSelector = function () {};"
            "window.getDrawingTargetNumber = function () { return null; };"
-           "window.showErpToast = function () {};")
+           "window.showErpToast = function () {};"
+           # 새 단추는 현황판 스크립트가 이 함수에 이어 준다. 여기서는 그 스크립트를 싣지 않으므로 같은 일을 대신한다.
+           "document.addEventListener('click', function (e) {"
+           " if (e.target.closest('[data-board-send-revision]')) window.submitDrawingRevision(); });")
 
     def drive(page):
         page.click("#open")
         page.fill("#drawing-revision-note", "거실장 높이 바꿔 주세요")
         page.set_input_files("#drawing-revision-files", photos)
-        page.click('button[onclick="submitDrawingRevision()"]')
+        page.click(f"button[{send}]")
 
     scripts = [_UP, ("orders/dashboard/erp-dashboard-drawing.js", False)]
     _check(_run_screen(browser, body, scripts, drive, api=_REVISION_API, pre_js=pre))

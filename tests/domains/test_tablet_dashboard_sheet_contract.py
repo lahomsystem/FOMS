@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,10 +25,8 @@ DENSITY_JS = "static/js/foms/tablet-density-toggle.js"
 DENSITY_PARTIAL = "templates/partials/shared/foms_density_toggle.html"
 LANDSCAPE_CSS = "static/css/foundation/foms-tablet-landscape.css"
 LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
-DASHBOARD_GRID = "templates/orders/partials/dashboard_grid.html"
-HISTORY_BODY = "templates/orders/partials/history_dashboard_body.html"
-DASHBOARD_ROUTE = "foms/web/orders/dashboard.py"
-SHEET_TEMPLATE = "templates/orders/partials/tablet_dashboard_sheet.html"
+DASHBOARD_GRID = f"templates/{board_paths.GRID_TEMPLATE}"
+SHEET_TEMPLATE = f"templates/{board_paths.TABLET_SHEET_TEMPLATE}"
 
 CORE_MEDIA_QUERY = (
     "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -128,13 +127,13 @@ def test_density_css_row_height_overrides_dashboard_and_history() -> None:
 
 def test_density_toggle_placed_in_dashboard_pcbar() -> None:
     # 2026-07-13 목업 01 정합: 토글은 태블릿 상단 바 파샬(tablet_dashboard_topbar.html)로 이전.
-    topbar = _read(pathlib.Path("templates/orders/partials/tablet_dashboard_topbar.html"))
+    topbar = _read(pathlib.Path(f"templates/{board_paths.TABLET_TOPBAR_TEMPLATE}"))
     assert "partials/shared/foms_density_toggle.html" in topbar
     assert "#erp-grid" in topbar
 
 
 def test_density_toggle_placed_in_history_table_top() -> None:
-    body = _read(HISTORY_BODY)
+    body = history_paths.body_text()
     assert "partials/shared/foms_density_toggle.html" in body
     assert "set foms_density_target = '.erp-history-mobile-shell'" in body
 
@@ -144,15 +143,19 @@ def test_density_toggle_placed_in_history_table_top() -> None:
 # =====================================================================
 
 
-def test_dashboard_sheet_route_exists_reuses_display_dto() -> None:
-    """fragment 라우트 존재 + 대시보드 표시 DTO/첨부 리졸버 재사용 + no-store fragment 헤더."""
-    route = _read(DASHBOARD_ROUTE)
-    assert "def erp_dashboard_tablet_sheet" in route
-    assert "/dashboard/tablet-sheet/<int:order_id>" in route
-    assert "build_orders_row_dtos" in route, "표시 DTO 재사용 아님"
-    assert "batch_resolve_queue_attachment_preview_items" in route, "첨부 리졸버 재사용 아님"
-    assert "tablet_dashboard_sheet.html" in route
-    assert 'X-FOMS-Fragment' in route
+def test_dashboard_sheet_route_exists_reuses_display_dto(client, monkeypatch) -> None:
+    """옆 창은 목록과 같은 줄 값 · 첨부 사진 함수로 그리고, 셸에 끼울 조각이라고 머리글로 알린다."""
+    called: list[str] = []
+    for name in ("sheet_row_values", "sheet_photos"):
+        module, attribute = board_paths.patch_target(name)
+        original = getattr(module, attribute)
+        monkeypatch.setattr(module, attribute, lambda *a, _f=original, _n=name, **k: called.append(_n) or _f(*a, **k))
+    order_id = _db_production_order(with_run=False)
+    _sheet_html(client, order_id)
+    assert called == ["sheet_row_values", "sheet_photos"]
+    response = client.get(f"/erp/dashboard/tablet-sheet/{order_id}")
+    assert response.headers["X-FOMS-Fragment"] == "1"
+    assert "no-store" in response.headers["Cache-Control"]
 
 
 def test_grid_row_carries_sheet_url_to_dashboard_sheet_route() -> None:
@@ -222,7 +225,7 @@ def _render_sheet(*, q: dict | None, can_edit_erp: bool, board_state: dict | Non
         product="붙박이장", stage_badge_label="접수", current_quest=q, board_state=board_state,
     )
     with _app.app.test_request_context("/"):
-        template = _app.app.jinja_env.get_template("orders/partials/tablet_dashboard_sheet.html")
+        template = _app.app.jinja_env.get_template(board_paths.TABLET_SHEET_TEMPLATE)
         return template.render(o=order, can_edit_erp=can_edit_erp, team_labels={})
 
 

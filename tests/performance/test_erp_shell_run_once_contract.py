@@ -16,7 +16,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tests.support.asset_urls import asset_calls
+from tests.support.asset_urls import asset_calls, in_use
+from tests.support import board_paths, search_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 ERP_SHELL_JS = ROOT / "static/js/runtime/erp-shell.js"
@@ -39,12 +40,9 @@ EXPECTED_SHELL_SCRIPTS = {
     "js/foms/haptic.js",
     # sync.js 는 셸이 아니라 layout_scripts.html 이 전 페이지에 1회 싣는다(P3-8, 이중 실행 제거).
     "js/foms/bottom-nav-shell.js",
-    "js/foms/search.js",
+    search_paths.OVERLAY_SCRIPT_LINK,
     "js/foms/kv-copy.js",
-    "js/foms/mobile-queue-scroll.js",
-    "js/foms/mobile-queue-focus.js",
-    "js/foms/mobile-tower.js",
-    "js/foms/mobile-tower-colors.js",
+    *board_paths.PHONE_SHELL_SCRIPTS,
     "js/runtime/erp-mobile-shell.js",
     "js/foms/foms-order-timeline-sheet.js",
     "js/foms/foms-write.js",
@@ -56,6 +54,7 @@ EXPECTED_SHELL_SCRIPTS = {
 
 # 셸 조각 DOM(스왑마다 새로 들어옴)에 직접 붙는 스크립트는 다시 실행되지 않으므로 스왑 이벤트에서
 # 다시 연결해야 한다. 파일 → 그 연결을 증명하는 문자열.
+# 휴대폰 현황판 셋은 옛 스크립트의 글이다. 새 스크립트는 tests/frontend/board 가 갈아 끼운 뒤까지 눌러 본다.
 SWAP_REBIND_TOKENS = {
     "js/foms/mobile-tower.js": "document.addEventListener('foms:main-content-swapped', initTower)",
     "js/foms/voice-input.js": 'document.addEventListener("foms:main-content-swapped", init)',
@@ -123,7 +122,7 @@ def test_shell_script_list_matches_ssot() -> None:
     """셸이 싣는 외부 스크립트 = 정본 목록. 인라인 htmx 설정은 고정 키로 1회만."""
     found: set[str] = set()
     for rel in _shell_templates():
-        source = _read(ROOT / "templates" / rel)
+        source = in_use(_read(ROOT / "templates" / rel))
         found.update(call for call in asset_calls(source) if call.endswith(".js"))
         found.update(_FILENAME_RE.findall(source))
     assert found == EXPECTED_SHELL_SCRIPTS
@@ -195,7 +194,9 @@ def test_shell_dom_scripts_rebind_on_swap_instead_of_rerun() -> None:
         rel for rel, token in SWAP_REBIND_TOKENS.items() if token not in _read(ROOT / "static" / rel)
     ]
     assert not missing, missing
-    assert set(SWAP_REBIND_TOKENS) <= EXPECTED_SHELL_SCRIPTS
+    # 새 현황판을 켜면 셸은 휴대폰 현황판의 옛 스크립트 대신 새 묶음 하나를 싣는다.
+    replaced = {rel for rel in SWAP_REBIND_TOKENS if "js/foms/mobile-" in rel and "dist/board-phone.js" in EXPECTED_SHELL_SCRIPTS}
+    assert set(SWAP_REBIND_TOKENS) - replaced <= EXPECTED_SHELL_SCRIPTS
     nav = _read(ROOT / "static/js/foms/bottom-nav-shell.js")
     swapped = nav.split("function onFragmentSwapped(ev) {", 1)[1].split("\n  }\n", 1)[0]
     assert "initBottomNavTapFeedback();" in swapped

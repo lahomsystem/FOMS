@@ -28,6 +28,7 @@ from models import Order
 from tests.support.item_construction_seed import (
     BLOCKED, FLAG, UID_A, UID_B, flashes, login, mark, saved, seed_order, seed_sd,
 )
+from tests.support import board_paths
 
 
 # ── 4. 엔진 밖 옛 쓰기 ───────────────────────────────────────────────────────
@@ -286,7 +287,7 @@ def test_override_js_asks_and_resends_with_close_remaining_items() -> None:
     assert "'ITEMS_CONSTRUCTION_OPEN'" in js and "close_remaining_items = true" in js
     assert "남은 제품도 시공 끝으로 찍고 넘길까요?" in js and "resendClosingItems" in js
     assert "!body.close_remaining_items" in js                                # 두 번째로는 묻지 않는다
-    for rel in ("templates/orders/partials/dashboard_main.html", "templates/measurement/metropolitan_dashboard.html",
+    for rel in (f"templates/{board_paths.FRAGMENT_TEMPLATE}", "templates/measurement/metropolitan_dashboard.html",
                 "templates/measurement/regional_dashboard.html"):
         assert "erp-stage-override.js') }}" in (_ROOT / rel).read_text(encoding="utf-8"), rel
 
