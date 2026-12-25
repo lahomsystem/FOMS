@@ -202,7 +202,7 @@ def _saved(module: Any, conflict: type[Exception], error: type[Exception], value
     db_session.expire_all()
     row = db_session.get(SystemSetting, KEY)
     # 거절한 저장이 시험 DB(SQLite)에는 빈 0판 줄을 남긴다. 저장한 적이 없는 것과 똑같이 읽힌다.
-    left = (row.setting_value, row.version) if row is not None and row.version else None
+    left = (row.setting_value, row.version, row.description) if row is not None and row.version else None
     return answer, left, module.load_colors(db_session), module.colors_version(db_session)
 
 
@@ -225,7 +225,7 @@ def test_saving_colors_is_the_same(no_colors) -> None:
     assert [step[0][0] for step in old[:2]] == ["먼저 바꿈"] * 2
 
 
-@pytest.mark.parametrize("stored", ["글", [1], {"yellow_from": "글"}, {"yellow_from": 9, "pink_from": 3}, {"enabled": 0}])
+@pytest.mark.parametrize("stored", ["글", [1], {"yellow_from": "글"}, {"yellow_from": 9, "pink_from": 3}, {"enabled": 0}, {}, None])
 def test_broken_saved_colors_read_the_same(no_colors, stored: Any) -> None:
     """손으로 넣어 깨진 값도 옛 코드와 똑같이 읽는다."""
     db_session.add(SystemSetting(setting_key=KEY, setting_value=stored, version=4))

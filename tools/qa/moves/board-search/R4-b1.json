@@ -121,7 +121,6 @@
     "foms/areas/board/service/calendar_colors.py": {
       "about": "달력 금액 색 설정을 다듬고 금액에 맞는 색을 고른다.",
       "from": [
-        "foms/services/orders/calendar_amount_colors.py:_row",
         "foms/services/orders/calendar_amount_colors.py:_threshold",
         "foms/services/orders/calendar_amount_colors.py:_clean",
         "foms/services/orders/calendar_amount_colors.py:sanitize_colors",

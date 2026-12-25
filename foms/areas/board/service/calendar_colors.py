@@ -13,7 +13,7 @@ from foms.areas.board.schemas.calendar_colors import (
     CalendarColorsConflict,
     CalendarColorsError,
 )
-from foms.core.settings import SettingConflictError, read_setting, setting_version, write_setting
+from foms.core.settings import SettingConflictError, saved_setting, write_setting
 
 
 def _threshold(value: Any) -> tuple[Optional[int], str]:
@@ -66,15 +66,14 @@ def load_colors(session: Session) -> dict[str, Any]:
     기본값을 DB 에 미리 심지 않는다(반품 거부 상용구와 같은 이유: 손대지 않은 상태와
     끈 상태를 구분하려면 '행 없음'이 기본값이어야 한다).
     """
-    stored = read_setting(session, CALENDAR_COLORS_KEY)
     # 저장 경로가 검증하므로 깨진 값은 손으로 넣은 것뿐 — 그때는 기본값으로 그린다.
-    cleaned = _clean(stored)[0] if stored else None
+    cleaned, _error = _clean(saved_setting(session, CALENDAR_COLORS_KEY).value)
     return cleaned if cleaned is not None else dict(DEFAULT_COLORS)
 
 
 def colors_version(session: Session) -> int:
     """낙관적 잠금 버전(저장 행이 없으면 0 — 화면이 그 값을 그대로 되보낸다)."""
-    return setting_version(session, CALENDAR_COLORS_KEY)
+    return saved_setting(session, CALENDAR_COLORS_KEY).version
 
 
 def save_colors(session: Session, *, value: Any, if_match_version: Optional[int]) -> dict[str, Any]:
@@ -95,9 +94,11 @@ def save_colors(session: Session, *, value: Any, if_match_version: Optional[int]
     """
     cleaned = sanitize_colors(value)
     try:
-        # 버전 없이 온 저장은 어떤 버전과도 맞지 않는 -1 로 견줘 늘 거절한다.
-        expected = -1 if if_match_version is None else int(if_match_version)
-        write_setting(session, CALENDAR_COLORS_KEY, cleaned, expected_version=expected)
+        write_setting(
+            session, CALENDAR_COLORS_KEY, cleaned,
+            expected_version=None if if_match_version is None else int(if_match_version),
+            description="모바일 홈 달력 시공 금액별 칸 색 기준(전역 공유, 관리자·팀장 수정)",
+        )
     except SettingConflictError as exc:
         raise CalendarColorsConflict(
             "다른 사람이 먼저 바꿨어요. 새로 불러올게요.", current_version=exc.current_version) from exc
