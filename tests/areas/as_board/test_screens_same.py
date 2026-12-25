@@ -158,8 +158,9 @@ def _shape(html: str) -> list:
 
 
 @pytest.fixture
-def both(app):
+def both(app, monkeypatch):
     """옛 템플릿이 그려질 때마다 같은 값으로 새 템플릿을 그려 (이름, 옛 모양, 새 모양)을 모은다."""
+    monkeypatch.delenv("FOMS_NEW_AREAS", raising=False)  # 새 코드를 켜고 돌려도 옛 화면을 열어야 견줄 수 있다
     drawn: list = []
 
     def redraw(_sender, template, context, **_more) -> None:

@@ -14,7 +14,7 @@ from foms.services.orders.sales_delivery_link import (
     read_method as sd_read_method,
 )
 
-#: 영업 전달 배정 셀에서 빨강 테두리 + 조치 버튼을 내는 드리프트 상태(스펙 §6.1).
+#: 영업 전달 배정 셀에서 빨강 테두리 + 조치 버튼을 내는 드리프트 상태.
 #: 이 축에는 `both_moved` 가 없다 — 전달 건 자체에는 날짜가 없고 기준 실측일만 움직인다.
 _SD_DRIFT_WARN_STATES = ("ref_moved", "ref_gone")
 
@@ -62,8 +62,47 @@ def _sales_delivery_chip(link: dict | None, ref_info: dict[str, Any] | None) -> 
     }
 
 
+def _delivery_drift(
+    sd: dict | None, link: dict | None, ref_info: dict[str, Any] | None
+) -> dict[str, Any]:
+    """기준 실측일이 바뀌었는지 가린 결과에 화면에 보일 이름과 날짜를 얹는다.
+
+    Args:
+        sd: 주문 문서. 보는 사람에게 배정을 가려야 하면 None.
+        link: 배정 링크. 없거나 가려야 하면 None.
+        ref_info: 기준 실측 주문의 고객명과 실측일(없어도 됨).
+
+    Returns:
+        `sales_delivery_link.evaluate_drift` 결과에 표시 값 다섯을 더한 dict.
+    """
+    # 기준 주문이 지워졌거나 찾을 수 없으면 실측일이 없는 것으로 본다(ref_gone).
+    ref_current = ref_info.get("measurement_date") if ref_info and not ref_info.get("missing") else None
+    drift = sd_evaluate_drift(sd, ref_current)
+    drift["ref_customer_name"] = (ref_info or {}).get("customer_name") if link else None
+    drift["ref_label"] = _ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
+    drift["ref_date_md"] = _short_md(drift.get("ref_date"))
+    drift["ref_current_date_md"] = _short_md(drift.get("ref_current_date"))
+    drift["ref_current_date_display"] = _md_dow(drift.get("ref_current_date"))
+    return drift
+
+
+def _fill_delivery_fields(row: Any, ref_snapshot: dict[int, dict[str, Any]], can_read: Any) -> None:
+    """한 줄에 영업 전달 배정 4필드를 단다. ``can_read`` 가 있으면 못 읽는 기준 주문의 배정을 가린다."""
+    sd = row.structured_data
+    link = sd_read_link(sd)
+    hidden = link is not None and can_read is not None and not can_read(link.get("ref_order_id"))
+    if hidden:
+        link = None
+    ref_info = ref_snapshot.get(link.get("ref_order_id")) if link else None
+    drift = _delivery_drift(None if hidden else sd, link, ref_info)
+    row.sales_delivery_state = sd_derive_display_state(sd)
+    row.sales_delivery_link = _sales_delivery_chip(link, ref_info)
+    row.sales_delivery_drift = drift
+    row.sales_delivery_method = sd_read_method(sd)
+
+
 def apply_sales_delivery_display_fields(rows, db: Any, *, viewer: Any = None) -> dict[str, int]:
-    """행마다 영업 전달 배정 4필드를 부착하고, 요약 pill 집계를 반환한다(스펙 §6.1).
+    """행마다 영업 전달 배정 4필드를 부착하고, 요약 pill 집계를 반환한다.
 
     부착 필드: `sales_delivery_state`(unassigned|assigned|delivered|parcel),
     `sales_delivery_link`(칩용 축약 dict), `sales_delivery_drift`, `sales_delivery_method`.
@@ -88,31 +127,10 @@ def apply_sales_delivery_display_fields(rows, db: Any, *, viewer: Any = None) ->
     ref_snapshot = _batch_load_ref_measurement_snapshot(ref_ids, db)
     summary = {"unassigned": 0, "assigned": 0, "delivered": 0, "parcel": 0, "drift": 0}
     for r in rows:
-        sd = r.structured_data
-        link = sd_read_link(sd)
-        hidden = link is not None and can_read is not None and not can_read(link.get("ref_order_id"))
-        if hidden:
-            link = None
-        ref_info = ref_snapshot.get(link.get("ref_order_id")) if link else None
-        # 기준 주문이 삭제됐거나 조회 불가면 현재 실측일이 없는 것으로 본다 → ref_gone.
-        ref_current = (
-            ref_info.get("measurement_date")
-            if (ref_info and not ref_info.get("missing"))
-            else None
-        )
-        drift = sd_evaluate_drift(None if hidden else sd, ref_current)
-        drift["ref_customer_name"] = (ref_info or {}).get("customer_name") if link else None
-        drift["ref_label"] = _ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
-        drift["ref_date_md"] = _short_md(drift.get("ref_date"))
-        drift["ref_current_date_md"] = _short_md(drift.get("ref_current_date"))
-        drift["ref_current_date_display"] = _md_dow(drift.get("ref_current_date"))
-        state = sd_derive_display_state(sd)
-        r.sales_delivery_state = state
-        r.sales_delivery_link = _sales_delivery_chip(link, ref_info)
-        r.sales_delivery_drift = drift
-        r.sales_delivery_method = sd_read_method(sd)
+        _fill_delivery_fields(r, ref_snapshot, can_read)
+        state = r.sales_delivery_state
         if state in summary:
             summary[state] += 1
-        if state == "assigned" and drift.get("state") in _SD_DRIFT_WARN_STATES:
+        if state == "assigned" and r.sales_delivery_drift.get("state") in _SD_DRIFT_WARN_STATES:
             summary["drift"] += 1
     return summary

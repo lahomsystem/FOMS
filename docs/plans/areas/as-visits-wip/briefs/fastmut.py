@@ -30,7 +30,8 @@ def spawn(m):
     except BaseException as e: rc = 9; sys.stderr.write(repr(e)[:200] + '\n')
     os._exit(rc)
 if run() != 0: sys.exit('바꾸지 않은 코드에서 시험이 실패합니다')
-os.waitpid(p0 := spawn(None), 0)
+_, st0 = os.waitpid(spawn(None), 0)
+if os.waitstatus_to_exitcode(st0) != 0: sys.exit('갈래 안에서는 바꾸지 않은 코드도 실패합니다. 이 시험에는 쓸 수 없으니 wrong_copies.py 를 쓰세요')
 t = time.time(); todo = list(L); live = {}; miss = []; odd = []
 while todo or live:
     while todo and len(live) < J: m = todo.pop(0); live[spawn(m)] = m

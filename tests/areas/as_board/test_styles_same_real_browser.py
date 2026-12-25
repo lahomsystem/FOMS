@@ -119,8 +119,9 @@ def _serve(pages: dict[str, str], missing: set[str]):
 
 
 @pytest.fixture
-def pages(app):
+def pages(app, monkeypatch):
     """옛 화면이 그려질 때 새 화면도 같은 값으로 그려 둔다."""
+    monkeypatch.delenv("FOMS_NEW_AREAS", raising=False)  # 새 코드를 켜고 돌려도 옛 화면을 열어야 견줄 수 있다
     drawn: dict[str, str] = {}
 
     def redraw(_sender, template, context, **_more) -> None:

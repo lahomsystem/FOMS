@@ -40,7 +40,7 @@ def _collect_schedule_link_ref_ids(rows) -> set[int]:
 def _viewer_can_read_ref(viewer: Any, ref_id: Any, ref_snapshot: dict[int, dict[str, Any]]) -> bool:
     """보는 사람이 기준 주문을 읽을 수 있나 — 정본 판정 ``user_can_read_order`` 에 스냅샷 값만 넘긴다(쿼리 0).
 
-    T18 R1: 링크는 주문 structured_data 안의 값이라, 판정 없이 그리면 남의 주문 고객명 · 시공일(없는 번호면 존재
+    링크는 주문 structured_data 안의 값이라, 판정 없이 그리면 남의 주문 고객명 · 시공일(없는 번호면 존재
     여부)이 배너로 샌다. 우리 직원은 지금처럼 전부 읽고(없는 번호는 "찾을 수 없습니다" 그대로), 켜진 프리랜서 ·
     협력사 계정은 읽을 수 있는 주문만 — 없는 번호도 남의 주문과 같은 답(못 읽음)이다.
 
@@ -61,7 +61,7 @@ def _viewer_can_read_ref(viewer: Any, ref_id: Any, ref_snapshot: dict[int, dict[
 def _freelancer_ref_reader(viewer: Any) -> Any:
     """목록 행이 가리키는 다른 주문(기준 일정 · 전달 배정의 기준 실측 주문)을 거를 판정 함수.
 
-    켜진 프리랜서(FCOMM-01 §6.3 겹 3)만 거른다 — 프리랜서가 아니면 None(거르지 않음, 직원 · 협력사 화면은 그대로).
+    켜진 프리랜서만 거른다 — 프리랜서가 아니면 None(거르지 않음, 직원 · 협력사 화면은 그대로).
     판정은 정본 ``user_can_read_order`` 다(프리랜서 갈래는 주문 번호만 본다). 없는 번호 · 정수가 아닌 값도 못 읽음
     — 남의 주문과 같은 답이라 존재 여부가 새지 않는다.
 
@@ -91,8 +91,7 @@ def _short_md(iso_date: Any) -> str:
 def _ref_label(ref_id: Any, customer_name: Any) -> str:
     """드리프트 배지의 기준 주문 표시명 — 고객명이 있으면 이름, 없으면 '#id' 폴백.
 
-    UI 피드백: id 만 보여주면("기준 #4348") 어떤 주문인지 알아보려면 클릭해 열어야
-    했다. 이름이 비어있거나 기준 주문을 못 찾은 경우(고아 링크)엔 이름이 아예 없으므로
+    번호만 보이면("기준 #4348") 어떤 주문인지 알아보려고 눌러서 열어 봐야 한다. 이름이 비어있거나 기준 주문을 못 찾은 경우(고아 링크)엔 이름이 아예 없으므로
     옛 id 표기로 안전하게 폴백해 "기준  8/7" 같은 빈칸을 내지 않는다.
 
     Args:
@@ -148,7 +147,7 @@ def build_schedule_link_drift(structured_data: Any, db: Any, *, viewer: Any) -> 
     Args:
         structured_data: 주문 structured_data(dict 가 아니면 링크 없음으로 취급).
         db: SQLAlchemy 세션.
-        viewer: 화면을 보는 사람. 기준 주문을 못 읽으면 링크가 없는 것처럼 그린다(T18 R1).
+        viewer: 화면을 보는 사람. 기준 주문을 못 읽으면 링크가 없는 것처럼 그린다.
 
     Returns:
         `_evaluate_link_drift` 결과. 링크가 없으면 `state == 'none'`(템플릿이 렌더 생략).
@@ -192,7 +191,7 @@ def apply_schedule_link_drift_fields(rows, db: Any, *, viewer: Any = None) -> di
     """행마다 `schedule_link_drift` 를 부착하고, 상단 배너용 요약을 반환한다.
 
     렌더된 행 집합에 한정해 기준 주문을 `in_()` 1회 배치 조회한다(전체 미완료 AS
-    스캔 없음 — 스펙 §8). 읽기 전용: DB write 없음(`resolved` 자동 갱신은 여기서 하지 않는다).
+    스캔 없음). 읽기 전용: DB write 없음(`resolved` 자동 갱신은 여기서 하지 않는다).
     배너 칩(누가 영향받았나)도 **이 한 번의 루프**에서 함께 모은다 — 재평가·재조회 없음.
 
     Args:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import String, and_, case, cast, func, or_, select, text
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -9,7 +11,7 @@ from models import Order
 
 
 def _erp_as_completed_condition():
-    """AS 완료 탭 공통 조건(AS-AXIS-01 — 술어는 AS 축 투영 컬럼)."""
+    """AS 완료 탭 공통 조건 — 주문 상태가 아니라 AS 상태 칸으로 가른다."""
     return and_(
         Order.as_axis_status == 'COMPLETED',
         Order.as_completed_date.isnot(None),
@@ -58,15 +60,22 @@ def _json_text_expr(*path_parts, dialect_name=''):
     return cast(Order.structured_data, String)
 
 
+def _plain_text_expr(
+    expr: ColumnElement[Any], *, dialect_name: str, use_postgres_regex: bool
+) -> ColumnElement[Any]:
+    """빈 값은 빈 글자로 바꾸고, PostgreSQL 에서 정규식을 쓸 때는 HTML 태그도 걷어낸다."""
+    expr = func.coalesce(cast(expr, String), '')
+    if dialect_name == 'postgresql' and use_postgres_regex:
+        # type_=String 이 꼭 있어야 한다. 형이 없는 값끼리 `+` 로 이으면 SQLAlchemy 가 글자 잇기로
+        # 보지 못해, PostgreSQL 에 없는 `text + text` 를 만들어 오류가 난다.
+        expr = func.regexp_replace(expr, r'<[^>]+>', '', 'g', type_=String)
+    return expr
+
+
 def _as_content_expr(field_name='as_content', *, dialect_name='', use_postgres_regex=False):
     """structured_data.shipment AS 내용 필드 추출 (검색/탭 판정용)."""
     expr = _json_text_expr('shipment', field_name, dialect_name=dialect_name)
-    expr = func.coalesce(cast(expr, String), '')
-    if dialect_name == 'postgresql' and use_postgres_regex:
-        # type_=String 필수: 무타입(NullType) 산물끼리 `+` 하면 SQLAlchemy가 문자열
-        # 결합으로 승격하지 못해 postgres에서 `text + text`(연산자 없음) → 500.
-        expr = func.regexp_replace(expr, r'<[^>]+>', '', 'g', type_=String)
-    return expr
+    return _plain_text_expr(expr, dialect_name=dialect_name, use_postgres_regex=use_postgres_regex)
 
 
 def _as_log_text_expr(*, dialect_name='', use_postgres_regex=False):
@@ -106,18 +115,13 @@ def _as_log_text_expr(*, dialect_name='', use_postgres_regex=False):
         )
     else:
         expr = cast(Order.structured_data, String)
-    expr = func.coalesce(cast(expr, String), '')
-    if dialect_name == 'postgresql' and use_postgres_regex:
-        # type_=String 필수: 무타입(NullType) 산물끼리 `+` 하면 SQLAlchemy가 문자열
-        # 결합으로 승격하지 못해 postgres에서 `text + text`(연산자 없음) → 500.
-        expr = func.regexp_replace(expr, r'<[^>]+>', '', 'g', type_=String)
-    return expr
+    return _plain_text_expr(expr, dialect_name=dialect_name, use_postgres_regex=use_postgres_regex)
 
 
 def _combined_as_content_expr(*, dialect_name='', use_postgres_regex=False):
     """legacy AS 내용(1/2) + 타임라인 기록(as_log) 본문을 합쳐 검색용 문자열로 반환.
 
-    as_content 쓰기가 퇴역(T12)한 뒤 새 기록은 as_log에만 쌓인다. as_log를 빼면
+    이제 as_content 에는 쓰지 않아 새 기록은 as_log에만 쌓인다. as_log를 빼면
     AS 내용 검색이 시간이 갈수록 비어간다.
 
     성분 사이에 구분자를 넣지 않는다 — 유일한 소비자가 `_sql_compact`(공백 전부 제거)라
@@ -264,10 +268,10 @@ def _has_text_value(expr):
 
 
 def erp_as_scope_condition():
-    """AS 대시보드 모집단 조건(AS-AXIS-01) — AS 축이 있는 주문 전체.
+    """AS 대시보드 모집단 조건 — AS 축이 있는 주문 전체.
 
-    구 술어 ``Order.status.in_(['AS','AS_RECEIVED','AS_COMPLETED'])`` 를 대체한다. status 는
-    overlay projection 이라 외부 write 한 번에 모집단에서 통째로 빠졌다(2026-08-14 사고).
+    ``Order.status`` 로 고르지 않는다. status 는 다른 화면의 저장 한 번에도 바뀌는 값이라,
+    그것으로 고르면 AS 주문이 목록에서 통째로 빠진다.
 
     Returns:
         SQLAlchemy 조건식(``as_axis_status IS NOT NULL``).
@@ -276,7 +280,7 @@ def erp_as_scope_condition():
 
 
 def erp_as_status_filter_condition(status_filter):
-    """AS 탭의 legacy status 필터를 AS 축 값으로 옮긴다(AS-AXIS-01).
+    """AS 탭의 legacy status 필터를 AS 축 값으로 옮긴다.
 
     화면 필터는 여전히 ``AS``/``AS_RECEIVED``/``AS_COMPLETED`` 문자열을 보낸다(URL 하위호환).
 
@@ -294,10 +298,9 @@ def erp_as_status_filter_condition(status_filter):
 def _erp_as_incomplete_condition():
     """AS 미완료 탭 공통 조건.
 
-    AS-AXIS-01: 술어는 **AS 축 투영 컬럼**(``as_axis_status``)을 본다. ``status`` 는 overlay
-    projection 이라 일괄 완료처리 같은 외부 write 한 번에 AS 목록이 통째로 사라졌다
-    (2026-08-14 사고 55건). 투영 컬럼은 ``sync_erp_flat_columns`` 를 지나는 AS 쓰기 경로만
-    갱신하므로 status 를 덮어도 목록이 흔들리지 않는다.
+    AS 상태 칸(``as_axis_status``)을 본다. ``status`` 로 고르면 일괄 완료처리처럼 다른 곳에서
+    상태를 덮어쓸 때 AS 목록이 통째로 사라진다. ``as_axis_status`` 는 ``sync_erp_flat_columns`` 를
+    지나는 AS 저장만 고치므로 status 를 덮어도 목록이 흔들리지 않는다.
     """
     return or_(
         Order.as_axis_status == 'RECEIVED',

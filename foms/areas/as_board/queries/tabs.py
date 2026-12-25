@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import and_
 
 from foms.areas.as_board.queries.expr import (
@@ -82,6 +84,23 @@ def build_as_tab_query_conditions(*, dialect_name=''):
     }
 
 
+def _pick_bucket(tab: str, bucket: str | None, incomplete_buckets: dict[str, Any]) -> str:
+    """미완료 탭에서 누른 묶음 이름. 'total' · 빈 값 · 다른 탭이면 빈 글자(묶음으로 거르지 않음)."""
+    as_bucket = (bucket or '').strip()
+    return as_bucket if tab == 'incomplete' and as_bucket in incomplete_buckets else ''
+
+
+def _split_counts(counts: dict[str, int]) -> dict[str, dict[str, int]]:
+    """한 번에 센 건수를 탭 건수와 미완료 요약으로 나눈다. 요약의 'total' 은 미완료 탭과 같은 수다."""
+    return {
+        "as_tab_counts": {name: counts[name] for name in ('sales_delivery', 'incomplete', 'completed')},
+        "as_incomplete_summary": {
+            'total': counts['incomplete'],
+            **{name: counts[name] for name in AS_INCOMPLETE_BUCKET_KEYS},
+        },
+    }
+
+
 def build_as_tab_count_context(
     filtered_base_query,
     *,
@@ -103,47 +122,23 @@ def build_as_tab_count_context(
             "as_incomplete_summary": {...},
         }
     """
-    # 미완료 stats 칩 → 버킷 필터(방문확정/미결/미정). 요약 집계와 필터가 같은 조건을
-    # 단일 출처(SSOT)로 공유해 칩 카운트와 실제 목록 결과가 항상 일치하게 한다.
+    # 요약 건수와 목록 거르기가 같은 조건을 써서, 칩에 적힌 수와 눌러서 나온 목록이 늘 맞는다.
     incomplete_buckets = build_as_incomplete_bucket_conditions(
         incomplete_non_sales_condition=incomplete_non_sales_condition,
         as_pending_true=as_pending_true,
         as_visit_date_present=as_visit_date_present,
         paid_unconfirmed_condition=paid_unconfirmed_condition,
     )
-    as_bucket = (bucket or '').strip()
-    if tab != 'incomplete' or as_bucket not in incomplete_buckets:
-        as_bucket = ''  # 'total'·빈값·타 탭 → 버킷 필터 없음(전체 미완료)
-
-    # 탭 카운트와 미완료 summary 는 **같은 모집단(filtered_base_query)** 을 센다. 예전엔
-    # _count_cases 를 두 번 불러 같은 스캔을 2회 반복했다(스테이징 실측 tab_counts 27ms).
-    # SUM(CASE) 컬럼을 한 쿼리로 합치면 스캔 1회로 같은 값이 나온다. 'total' 은
-    # 'incomplete' 과 조건이 동일하므로 컬럼을 늘리지 않고 결과에서 이어 붙인다.
+    # 탭 건수와 미완료 요약은 같은 모집단을 세므로 한 쿼리로 합쳐 표를 한 번만 훑는다.
     counts = _count_cases(
         filtered_base_query,
         ('sales_delivery', sales_delivery_condition),
         ('incomplete', incomplete_non_sales_condition),
         ('completed', _erp_as_completed_condition()),
-        ('visit_confirmed', incomplete_buckets['visit_confirmed']),
-        ('pending', incomplete_buckets['pending']),
-        ('unassigned', incomplete_buckets['unassigned']),
-        ('paid_unconfirmed', incomplete_buckets['paid_unconfirmed']),
+        *((name, incomplete_buckets[name]) for name in AS_INCOMPLETE_BUCKET_KEYS),
     )
-    as_tab_counts = {
-        'sales_delivery': counts['sales_delivery'],
-        'incomplete': counts['incomplete'],
-        'completed': counts['completed'],
-    }
-    as_incomplete_summary = {
-        'total': counts['incomplete'],
-        'visit_confirmed': counts['visit_confirmed'],
-        'pending': counts['pending'],
-        'unassigned': counts['unassigned'],
-        'paid_unconfirmed': counts['paid_unconfirmed'],
-    }
     return {
         "incomplete_buckets": incomplete_buckets,
-        "as_bucket": as_bucket,
-        "as_tab_counts": as_tab_counts,
-        "as_incomplete_summary": as_incomplete_summary,
+        "as_bucket": _pick_bucket(tab, bucket, incomplete_buckets),
+        **_split_counts(counts),
     }
