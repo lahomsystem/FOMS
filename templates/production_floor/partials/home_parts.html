@@ -143,7 +143,7 @@
 {% macro pp_color(cl) -%}
 <span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{{ no_tr() }}{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
 {%- endmacro %}
-{#- 영어 화면에서는 그린 글을 표에서 찾아 통째로 바꾼다. 한글 화면은 그대로다. -#}{% filter tr_html %}{% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
+{#- 영어 화면에서는 그린 글을 표에서 찾아 통째로 바꾼다. 한글 화면은 그대로다. -#}{% filter tr_html %}{% if flow_screen %}{% include 'production_floor/partials/home_' ~ tab ~ '.html' %}{% else %}
 <div class="fph-parts" data-pp-pane="{{ d.key }}">
   <div class="pp-head{% if pb.mode != 'part' %} pp-head--switch{% endif %}">
     {% if pb.pick %}<nav class="pp-picks" aria-label="파트 고르기">{% for p in pb.parts %}<a class="pp-pick{% if p.key == pb.part %} is-on{% endif %}" href="{{ home_href(tab, p.key, d.key) }}" data-pp-pick="{{ p.key }}"{% if p.key == pb.part %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>

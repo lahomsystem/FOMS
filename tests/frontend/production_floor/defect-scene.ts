@@ -8,12 +8,16 @@ import { type Answer, type Scene, type Seen, type Step, click, ok, same } from '
 export const BOX = '[data-foms-defect-report]';
 export const at = (name: string): string => `[data-foms-defect-report-${name}]`;
 
+export async function restart(): Promise<void> {
+  (await import('../../../frontend/production_floor/actions/defect-report')).startDefectReport();
+}
+
 /**
  * 옛 스크립트는 자판을 두 번 듣지 않으려고 처음 열 때 창에 표시를 남긴다. 저만 읽는 표시라 새 코드는 남기지 않는다.
  * 나머지 화면을 글자까지 견주려고, 새것을 돌릴 때 이 표시만 여기서 똑같이 붙인다.
  */
 async function start(): Promise<void> {
-  (await import('../../../frontend/production_floor/actions/defect-report')).startDefectReport();
+  await restart();
   document.addEventListener('click', (event) => {
     const opener = (event.target as Element).closest('[data-foms-defect-open]');
     if (opener?.closest('[data-foms-prod-sheet-page]')) document.querySelector(BOX)?.setAttribute('data-foms-defect-report-bound', '1');

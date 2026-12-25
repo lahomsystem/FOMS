@@ -6,9 +6,9 @@
 @viewer /erp/production/home
 
 @lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
-@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"]
-@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"] >> .fpc-sheet__x
-@viewer /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="assemble"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-pc-sheet="cut"] >> .fpc-sheet__x
+@viewer /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-pc-sheet="assemble"]
 @lead /erp/production/home?tab=steps >> [data-foms-home-steptab="assemble"]
 @lead /erp/production/home?tab=all >> [data-foms-home-view="changed"]
 @lead /erp/production/home?tab=all >> [data-foms-home-tog]
@@ -16,9 +16,8 @@
 @lead /erp/production/sheet/1 >> [data-foms-sheet-dwg-next]
 
 # [고치기]를 켜고 도면 목록 창에서 누르기. 줄마다 다시 받아 PC 꼴로 만든 뒤 스스로 켠다. 이미 켜졌으면 한 번 더 받기만 한다.
-@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-editband]
 @lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-sheet="cut"]
 @lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-rows] button
-@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-tools] button
-@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-prod-edit="off"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-prod-edit="off"] >> [data-foms-pc-viewonly]
 @lead /erp/production/sheet/7 >> [data-foms-pc-sheet="cut"]

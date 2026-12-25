@@ -9,9 +9,11 @@ import { chooseReason, clearWindow, forgetPreview, newReport, part, type Report,
 const PAGE = '[data-foms-prod-sheet-page]';
 const REASON = 'data-foms-defect-report-reason';
 
-let current: Report | null = null;
+/** 화면을 갈아 끼우면 이 묶음이 새로 돈다. 앞 화면에서 알리던 불량을 새 창이 닫을 수 있게 브라우저 창에 둔다. */
+const shared = window as Window & { fomsDefectReport?: Report };
 
 function close(): void {
+  const current = shared.fomsDefectReport;
   if (!current || current.closed) return;
   const { box, opener } = current;
   current.closed = true;
@@ -26,7 +28,8 @@ function open(box: HTMLElement, opener: HTMLElement): void {
   const page = opener.closest<HTMLElement>(PAGE);
   if (!page) return;
   close();
-  current = newReport(box, page, opener);
+  const current = newReport(box, page, opener);
+  shared.fomsDefectReport = current;
   clearWindow(current);
   box.hidden = false;
   box.setAttribute('aria-hidden', 'false');
@@ -67,8 +70,10 @@ function press(report: Report, target: Element): void {
 }
 
 /** 열린 창에서 일어난 일이면 그 창을 준다. */
-const openAt = (target: Element): Report | null => (
-  current && !current.closed && current.box.contains(target) ? current : null);
+function openAt(target: Element): Report | null {
+  const current = shared.fomsDefectReport;
+  return current && !current.closed && current.box.contains(target) ? current : null;
+}
 
 /** 초점이 창 밖으로 나가지 않게 창 안에서만 돈다. */
 function moveFocus(box: HTMLElement, step: number): void {
@@ -111,6 +116,6 @@ export function startDefectReport(): void {
   stopWhenRemoved(box, [
     () => document.removeEventListener('click', onClick),
     () => document.removeEventListener('change', onChange),
-    () => { if (current) forgetPreview(current); },
+    () => { if (shared.fomsDefectReport) forgetPreview(shared.fomsDefectReport); },
   ]);
 }

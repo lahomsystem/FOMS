@@ -1,8 +1,8 @@
 /** 불량을 알리고 시트에 적는 일을 옛 `defect-report` 와 견준다. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { need } from '../support/screen';
-import { at, choose, errorText, isShown, open, reason, report, saved, send, shut, uploadsIn } from './defect-scene';
-import { type Seen, type Step, click, ok, refuse, sentOf, together, type, wait } from './home-screen';
+import { at, choose, errorText, isShown, open, reason, report, restart, saved, scene, send, shut, uploadsIn } from './defect-scene';
+import { type Seen, type Step, click, ok, play, refuse, sentOf, together, type, wait } from './home-screen';
 
 const URL_OF_1 = '/api/orders/1/production/defect';
 const RECENT = '[data-foms-sheet-defect-recent]';
@@ -88,6 +88,24 @@ describe('보내는 동안', () => {
   it('사진을 올리는 사이에 닫으면 알리지 않는다', async () => {
     const seen = await report([], [open, reason(0), choose('a.jpg'), send, shut, wait(1000)], { uploads: ['late'] });
     expect(sentOf(seen)).toEqual([]);
+  });
+
+  it.each(['old', 'new'] as const)('사진을 올리는 사이에 다른 화면으로 가서 새로 열면 앞 불량은 알리지 않는다 (%s)', async (kind) => {
+    const move: Step = async () => {
+      document.querySelectorAll('[data-foms-prod-sheet-page], [data-foms-defect-report]').forEach((node) => {
+        const fresh = node.cloneNode(true) as Element;
+        [...fresh.attributes].filter(({ name }) => /-bound$|^data-started-/.test(name)).forEach(({ name }) => { fresh.removeAttribute(name); });
+        node.replaceWith(fresh);
+      });
+      document.dispatchEvent(new CustomEvent('foms:main-content-swapped', { detail: { url: '' } }));
+      vi.resetModules();
+      if (kind === 'new') await restart();
+    };
+    const seen = await play(kind, scene([], [open, reason(0), choose('a.jpg'), send, move, open, wait(1000)], { uploads: ['late'] }));
+    expect(uploadsIn(seen)).toHaveLength(1);
+    expect(sentOf(seen)).toEqual([]);
+    expect(isShown()).toBe(true);
+    expect(document.body.classList.contains('foms-reason-sheet-open')).toBe(true);
   });
 
   it('알리는 사이에 닫고 다시 열어도 새 창은 그대로다', async () => {
