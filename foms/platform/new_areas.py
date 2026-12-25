@@ -20,6 +20,7 @@ from typing import Any, Callable, Mapping, Sequence
 from flask import Blueprint, Flask, abort
 
 from foms import areas
+from foms.core.company import current_company
 from foms.platform import area_switch
 from foms.platform.area_rehearsal import rehearse
 from foms.services.error_logging import log_handled_exception
@@ -36,6 +37,7 @@ def install_new_areas(app: Flask) -> None:
     구역이 ``raise SystemExit`` 하면 막지 못하고 앱이 꺼진다. 서버를 멈추라는 신호도 같은 오류로 오기 때문에 잡지 않는다.
     """
     app.jinja_env.globals["area_is_new"] = area_switch.uses_new  # 옛 템플릿도 부르므로 달린 구역이 없어도 있어야 한다
+    app.jinja_env.globals["current_company"] = current_company  # 템플릿과 매크로가 회사 값을 글자 대신 여기서 읽는다
     failed: dict[str, str] = app.extensions.setdefault(_FAILURES, {})
     for name in area_names():
         try:
