@@ -34,6 +34,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.qa.cdn_shelf import serve_from_shelf  # noqa: E402
+
 # 화면 크기(설계서 §6.2 P6). 기기 정보까지 함께 맞춘다 — 폰 크기만 맞추면 모바일 틀이 아니다.
 VIEWPORTS: dict[str, dict[str, Any]] = {
     "pc": {"width": 2390, "height": 1142, "device_scale_factor": 1, "has_touch": False, "mobile_ua": False},
@@ -177,7 +181,9 @@ def make_context(pw: Any, viewport: str = "pc") -> Any:
         service_workers="block", locale="ko-KR")
     if v["mobile_ua"]:
         kwargs["user_agent"] = _MOBILE_UA
-    return browser.new_context(**kwargs)
+    context = browser.new_context(**kwargs)
+    serve_from_shelf(context)
+    return context
 
 
 def press_step(page: Any, label: str) -> bool:

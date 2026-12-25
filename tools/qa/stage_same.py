@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qa.area_profiles import SIZES, AreaProfile, profile_of  # noqa: E402
 from tools.qa.before_after import PC_UA, PHONE_UA, Answer, Client, Visit, changed_lines, clean, is_html, read_list  # noqa: E402
 from tools.qa.behave.tab import MISSED, SCENE  # noqa: E402
+from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.fixture_browser import AreaSwitch, carry_cookies, still_page  # noqa: E402
 from tools.qa.page_steps import Step, perform  # noqa: E402
 from tools.qa.page_text import read  # noqa: E402
@@ -162,7 +163,7 @@ def open_page(browser: Any, stage: Stage, size: str, clock: str, troubles: list[
     context.add_init_script(HIDE_URGENT)
     page = still_page(context, clock)
     page.set_default_timeout(20_000)
-    page.route("**/*", lambda route: route.continue_() if route.request.method == "GET" else route.abort())
+    page.route("**/*", lambda route: send(route) if route.request.method == "GET" else route.abort())
     page.on("pageerror", lambda err: troubles.append(f"오류 {str(err)[:120]}"))
     page.on("response", lambda answer: troubles.append(f"실패 {answer.status} {masked(answer.url.removeprefix(BASE))[:120]}")
             if answer.status >= 400 and answer.url.startswith(BASE) else None)

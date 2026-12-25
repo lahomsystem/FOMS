@@ -4,7 +4,7 @@
 #     bash tools/qa/cloud_ready.sh     2분쯤 걸린다. 다시 돌려도 된다. 컴퓨터가 새로 바뀌었으면 다시 돌린다
 #     . /tmp/foms-env.sh               그다음부터 명령마다 앞에 붙인다. 셸에 정한 값은 다음 명령으로 넘어가지 않는다
 #
-# 준비하는 것: 파이썬 3.12 와 꾸러미 · 화면 빌드 · 이미 깔린 크롬을 쓰는 Playwright · 시험용 PostgreSQL
+# 준비하는 것: 파이썬 3.12 와 꾸러미 · 화면 빌드 · 이미 깔린 크롬을 쓰는 Playwright · 시험용 PostgreSQL · 바깥 글꼴 · 부트스트랩 파일
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 VENV=/tmp/foms-venv
@@ -53,7 +53,12 @@ cat > /tmp/foms-env.sh <<ENV
 export PATH=$VENV/bin:\$PATH PYTHONUTF8=1
 export DATABASE_URL=sqlite:///:memory:
 export FOMS_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:$PG_PORT/postgres
+export FOMS_CDN_SHELF=/tmp/foms-cdn
 ENV
 . /tmp/foms-env.sh
 python -c "import app; print('APP_OK')" 2>&1 | tail -1
 echo "준비 끝. 명령마다 앞에 '. /tmp/foms-env.sh;' 를 붙인다"
+
+# CDN 이 막혀 있어 글꼴 · 부트스트랩을 npm 에서 받아 둔다. 견주기 도구가 여기서 내준다(다 채워 두었으면 건너뛴다).
+# 맨 끝에 둔다. 여기서 실패해도 시험 준비는 끝나 있고, 꾸밈 없이 견주고 '같음'이라 하지 않게 실패로 끝낸다.
+python tools/qa/cdn_shelf.py fill /tmp/foms-cdn
