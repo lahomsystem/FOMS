@@ -6,7 +6,7 @@
    "pairs": {
     "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
     "foms/web/auth/routes.py:ROLES → foms/core/access.py:ROLES": {"old": "e8fa405908e65151", "new": "e8fa405908e65151", "verdict": "주석만 다름"},
-    "foms/web/auth/routes.py:TEAMS → foms/core/access.py:TEAMS": {"old": "3b41988cf84aeb8f", "new": "3b41988cf84aeb8f", "verdict": "주석만 다름"},
+    "foms/web/auth/routes.py:TEAMS → foms/core/access.py:TEAMS": {"old": "3b41988cf84aeb8f", "new": "152e325682394894", "verdict": "다름"},
     "foms/web/auth/routes.py:_build_next_param → foms/core/access.py:_build_next_param": {"old": "00b4358ea206653d", "new": "", "verdict": "없어짐"},
     "foms/web/auth/routes.py:_normalize_next_url → foms/core/access.py:_normalize_next_url": {"old": "b8391b23a7247f2e", "new": "", "verdict": "없어짐"},
     "foms/web/auth/routes.py:get_request_user → foms/core/access.py:get_request_user": {"old": "d6bbe857bb0effdf", "new": "d6bbe857bb0effdf", "verdict": "표대로만 다름"},
@@ -19,9 +19,9 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/core/access.py": "6051cbec98990e88",
-    "foms/core/company.py": "f5babbb019b8f841",
-    "foms/core/db.py": "bc3d625cd42b0081",
+    "foms/core/access.py": "d4e1b42c7401e183",
+    "foms/core/company.py": "32fad8ab66298032",
+    "foms/core/db.py": "50f5303e3b18c715",
     "foms/services/audit_writer.py": "c80693d5e45d0c4b",
     "foms/services/error_logging.py": "d8df80bfc2baa5ee",
     "foms/services/post_auth_navigation.py": "2c83632e449e3722",

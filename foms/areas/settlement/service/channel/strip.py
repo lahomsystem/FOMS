@@ -30,7 +30,7 @@ from foms.areas.settlement.service.channel.recon import (
     find_basics,
 )
 from foms.core.clock import get_today_kst, now_utc_naive, to_utc_naive
-from foms.core.settings import read_setting
+from foms.core.settings import saved_setting
 from models import NaverSettleDaily
 
 __all__ = [
@@ -97,7 +97,8 @@ def build_sync(db: Session | scoped_session, today: datetime.date) -> dict[str, 
     한 번도 돌지 않은 것(`never`)과 오래된 것(`stale`)은 다른 일이라 나눠 답한다.
     한 번도 성공한 적이 없으면 오래된 것이 아니라 실패(`failed`)라고만 답한다.
     """
-    state = read_setting(db, _SYNC_STATE_KEY)
+    saved = saved_setting(db, _SYNC_STATE_KEY).value
+    state = saved if isinstance(saved, dict) else {}
     never = not state.get("last_run_at")
     status = state.get("last_status") or state.get("status")
     failed = not never and status == "FAILED"
