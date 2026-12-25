@@ -12,12 +12,8 @@ const OLD_SCRIPT = readFileSync('static/js/cs/as-dashboard.js', 'utf8').replace(
 /** 시험의 오늘. */
 const NOW = new Date('2026-12-15T01:00:00Z');
 const TICKING = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] as const;
-/** 옛 스크립트가 "한 번만 켰다"고 적어 두거나 밖에 내놓는 이름. 다음 화면을 켜기 전에 지운다. */
-const OLD_NAMES = [
-  '__fomsAsDashboardAbortController', '__asAvailPopoverWired', '__FOMS_AS_CARD_LAZY_BOUND', '__FOMS_AS_PC_TABLE_MQ_BOUND',
-  '__FOMS_AS_TIMELINE_BOUND', '__fomsAsLoadDeferredPcTable', '__fomsAsRebindLazyCard', '__fomsRefreshRoundChart',
-  'deleteAttachmentFromCategoryAs', 'openAttachmentFromCategoryAs', 'selectAttachmentCategoryAs', 'fomsHub',
-];
+/** 스크립트가 "한 번만 켰다"고 적어 두거나 밖에 내놓는 이름. 다음 화면을 켜기 전에 지운다. */
+const LEFT_NAMES = /^_*(foms|FOMS|Foms|AS_|as[A-Z])|AttachmentFromCategoryAs$|AttachmentCategoryAs$/;
 const SETTINGS = { success: true, settings: { construction_workers: ['김철수', '이영희'], as_technicians: ['홍길동'] } };
 
 type Answer = () => Response | Promise<Response>;
@@ -42,6 +38,8 @@ export interface Options {
   wide?: boolean;
   /** PC 표가 가려진 화면이면 참. */
   hidden?: boolean;
+  /** 옛 화면에서 문서마다 한 번만 싣는 다른 옛 스크립트의 파일 이름. 옛것을 돌릴 때만 싣는다. */
+  scripts?: string[];
   /** 다른 스크립트가 내놓는 것. 적는 목록을 받아 만든다. */
   tools?: (note: (what: string, detail?: unknown) => void) => Record<string, unknown>;
   /** 참이면 태그 옆의 빈칸은 견주지 않는다. 줄바꿈으로 낸 틈과 빈칸으로 낸 틈이 섞인 화면에 쓰고, 틈은 글로 따로 견준다. */
@@ -228,8 +226,15 @@ function stageOf(screens: string[], swap: Stage['swap']): Stage {
   };
 }
 
-async function startOld(): Promise<void> {
-  new Function(OLD_SCRIPT)();
+const runFile = (path: string): void => { new Function(readFileSync(path, 'utf8').replace(/\r\n/g, '\n'))(); };
+
+/** 옛 화면처럼 `scripts` 는 처음 한 번만, AS 화면 스크립트는 화면이 바뀔 때마다 돌린다. */
+function oldStarter(scripts: string[] = []): () => Promise<void> {
+  const waiting = [...scripts];
+  return async () => {
+    waiting.splice(0).forEach(runFile);
+    new Function(OLD_SCRIPT)();
+  };
 }
 
 async function startNew(): Promise<void> {
@@ -238,7 +243,7 @@ async function startNew(): Promise<void> {
 }
 
 function clear(): void {
-  for (const name of OLD_NAMES) Reflect.deleteProperty(window, name);
+  for (const name of Object.getOwnPropertyNames(window)) if (LEFT_NAMES.test(name)) Reflect.deleteProperty(window, name);
   localStorage.clear();
   sessionStorage.clear();
   document.cookie = 'foms_as_timeline_hint_dismissed=; max-age=0; path=/';
@@ -286,7 +291,7 @@ async function play(start: () => Promise<void>, act: Act, options: Options): Pro
 
 /** 옛것과 새것에 같은 일을 시켜 화면과 일어난 일이 같은지 본다. 새것이 남긴 이벤트가 있어도 안 된다. */
 export async function expectSame(options: Options, act: Act = () => undefined): Promise<Seen> {
-  const old = await play(startOld, act, options);
+  const old = await play(oldStarter(options.scripts), act, options);
   const fresh = await play(startNew, act, options);
   expect(fresh.log).toEqual(old.log);
   const shown = (screens: string[]): string[] => (options.looseGaps ? screens.map((one) => one.replace(/\s*(<[^>]*>)\s*/g, '$1\n')) : screens);
