@@ -3,8 +3,6 @@
     "frontend/order_new/draft/client.ts": {
       "about": "쓰던 주문을 저절로 저장한다.",
       "from": [
-        "static/js/foms/draft.js:DEBOUNCE_MS",
-        "static/js/foms/draft.js:IDLE_MS",
         "static/js/foms/draft.js:API_BASE",
         "static/js/foms/draft.js:FomsDraftClient",
         "static/js/foms/draft.js:FomsDraftClient.prototype.markBaseline",
@@ -17,16 +15,7 @@
         "static/js/foms/draft.js:FomsDraftClient.prototype._stopTrying",
         "static/js/foms/draft.js:FomsDraftClient.prototype._forgetKept",
         "static/js/foms/draft.js:FomsDraftClient.prototype._sendInOrder",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._request",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._send",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._finish",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._body",
-        "static/js/foms/draft.js:FomsDraftClient.prototype.flush",
-        "static/js/foms/draft.js:FomsDraftClient.prototype.scheduleSave",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._resetIdle",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._showAutosave",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._resend",
-        "static/js/foms/draft.js:FomsDraftClient.prototype.bindAutosave"
+        "static/js/foms/draft.js:FomsDraftClient.prototype._request"
       ]
     },
     "frontend/order_new/draft/submit.ts": {
@@ -58,7 +47,15 @@
     "frontend/order_new/draft/device.ts": {
       "about": "인터넷이 끊겨도 쓰던 주문을 이 기기에 남긴다.",
       "from": [
-        "static/js/foms/draft-device.js:proto._headers",
+        "static/js/foms/draft-device.js:DAY_MS",
+        "static/js/foms/draft-device.js:RETRY_MS",
+        "static/js/foms/draft-device.js:SEND_TIMEOUT_MS",
+        "static/js/foms/draft-device.js:REOPEN_SEND_MS",
+        "static/js/foms/draft-device.js:KEEP_WAIT_MS",
+        "static/js/foms/draft-device.js:FORGET_WAIT_MS",
+        "static/js/foms/draft-device.js:NOT_SAVED",
+        "static/js/foms/draft-device.js:WORDS",
+        "static/js/foms/draft-device.js:proto._headers as lateHeaders",
         "static/js/foms/draft-device.js:proto._request",
         "static/js/foms/draft-device.js:proto._sendInOrder",
         "static/js/foms/draft-device.js:proto._deviceKey",
@@ -71,6 +68,27 @@
         "static/js/foms/draft-device.js:proto._askWhichOne",
         "static/js/foms/draft-device.js:proto.load",
         "static/js/foms/draft-device.js:proto.deleteDraft"
+      ]
+    },
+    "frontend/order_new/draft/save.ts": {
+      "about": "화면 내용을 서버에 보내고 답에 맞게 정리한다.",
+      "from": [
+        "static/js/foms/draft.js:FomsDraftClient.prototype._send",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._finish",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._body",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.flush"
+      ]
+    },
+    "frontend/order_new/draft/autosave.ts": {
+      "about": "언제 저장할지 정한다.",
+      "from": [
+        "static/js/foms/draft.js:DEBOUNCE_MS",
+        "static/js/foms/draft.js:IDLE_MS",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.scheduleSave",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._resetIdle",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._showAutosave",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._resend",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.bindAutosave"
       ]
     }
   }

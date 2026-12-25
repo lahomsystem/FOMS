@@ -1,0 +1,86 @@
+{
+  "static/js/foms/draft.js:FomsDraftClient": {
+    "why": "함수 생성자를 class 로 바꿨다. 처음 넣는 값과 차례는 같고, prototype 에는 전처럼 함수를 붙인다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype._headers": {
+    "why": "읽지 않던 인자 json 을 뺐다. 머리말은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype._markSubmitted": {
+    "why": "타이머가 없을 때 null 대신 undefined 를 넘기게 형만 맞췄다. clearTimeout 의 동작은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype._send": {
+    "why": "답을 가르는 부분을 readAnswer 로 빼 함수를 줄였다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype.flush": {
+    "why": "살피는 중일 때(flushAfterLoad)와 보내기(sendOrQueue)를 나눠 함수를 줄였다. 갈라지는 차례는 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype.scheduleSave": {
+    "why": "타이머가 없을 때 undefined 를 넘기게 형만 맞췄다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype._resetIdle": {
+    "why": "타이머가 없을 때 undefined 를 넘기게 형만 맞췄다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft.js:FomsDraftClient.prototype.bindAutosave": {
+    "why": "화면을 떠날 때의 저장을 saveOnLeave · sendAgainWhileSaving 으로 빼 함수를 줄였다. 거는 이벤트와 차례는 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft_resume.js:deleteDraft": {
+    "why": "실패 뒤처리(deleteFailed)와 지운 뒤 화면 정리(dropRow)를 나눴다. 옛 전역을 바로 읽지 않고 쓸 때마다 ask 로 받는다. 부르는 차례와 넘기는 값은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft_resume.js:renderRow": {
+    "why": "단계 · 머리 · 아래 글 · 지우기 단추를 함수로 나눴다. 만드는 요소와 차례는 같고, 이름 글은 draftName 을 함께 쓴다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft_resume.js:init": {
+    "why": "띠 안 요소를 먼저 찾아 확인한 뒤 묶음을 만든다. 하나라도 없으면 전처럼 그만둔다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._headers": {
+    "why": "이름을 lateHeaders 로 바꿨고, 쓰지 않는 인자를 뺐다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._sendInOrder": {
+    "why": "첫 본문을 고르는 식만 형에 맞게 바꿨다. 쌓인 본문이 있으면 그 첫 것, 없으면 지금 글이다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._keep": {
+    "why": "옛 전역을 바로 읽지 않고 쓸 때마다 ask 로 받는다. 부르는 차례와 넘기는 값은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._stopTrying": {
+    "why": "타이머가 없을 때 undefined 를 넘기게 형만 맞췄다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._saved": {
+    "why": "옛 전역을 바로 읽지 않고 쓸 때마다 ask 로 받는다. 부르는 차례와 넘기는 값은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._forgetKept": {
+    "why": "옛 전역을 바로 읽지 않고 쓸 때마다 ask 로 받는다. 부르는 차례와 넘기는 값은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._notSaved": {
+    "why": "옛 전역을 바로 읽지 않고 쓸 때마다 ask 로 받는다. 부르는 차례와 넘기는 값은 같다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto._askWhichOne": {
+    "why": "갈아 끼우기 전의 load 를 가져온 이름 loadFromServer 로 부른다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto.load": {
+    "why": "옛 전역을 바로 읽지 않고 쓸 때마다 ask 로 받는다. 부르는 차례와 넘기는 값은 같다. 서버에서 읽는 것은 가져온 loadFromServer 를 부른다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  },
+  "static/js/foms/draft-device.js:proto.deleteDraft": {
+    "why": "갈아 끼우기 전의 deleteDraft 를 가져온 이름 deleteOnServer 로 부른다.",
+    "test": "tests/frontend/order_new/n6w.test.ts"
+  }
+}

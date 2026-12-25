@@ -1,10 +1,12 @@
 /** 저장해 둔 초안을 주문으로 넘긴다. */
-import { API_BASE } from './client';
+import type { SubmitReply } from '../send/server';
+import { API_BASE, type FomsDraftClient } from './client';
+import type { RemoteDraft, SubmitResult } from './types';
 
-export function deleteDraft() {
+export function deleteDraft(this: FomsDraftClient): Promise<boolean> {
   if (!this.draftKey) return Promise.resolve(true);
   return this._request(API_BASE + "?key=" + encodeURIComponent(this.draftKey), { method: "DELETE" }, function (res) {
-    return res.json();
+    return res.json() as Promise<{ success?: boolean } | null>;
   }).then(function (body) {
     return !!(body && body.success);
   }).catch(function () {
@@ -12,16 +14,16 @@ export function deleteDraft() {
   });
 }
 
-/** 제출 성공 뒤 남은 저장 예약을 끄고 이후 저장 경로를 닫는다(유령 초안 방지). */
-export function markSubmitted() {
+/** 제출 성공 뒤 남은 저장 예약을 끄고 이후 저장 경로를 닫는다(지운 초안이 되살아나지 않게). */
+export function markSubmitted(this: FomsDraftClient): Promise<unknown> {
   this._submitted = true;
-  clearTimeout(this._debounceTimer);
-  clearTimeout(this._idleTimer);
+  clearTimeout(this._debounceTimer ?? undefined);
+  clearTimeout(this._idleTimer ?? undefined);
   this._queuedFlush = false;
   return this._forgetKept();
 }
 
-export function submitOrder() {
+export function submitOrder(this: FomsDraftClient): Promise<SubmitResult> {
   const self = this;
   // 이미 등록에 성공했으면 다시 보내지 않고 그 결과를 돌려준다(같은 초안 두 번 등록 방지).
   if (self._submitResult) {
@@ -34,7 +36,7 @@ export function submitOrder() {
     body: JSON.stringify({ draft_key: this.draftKey, payload: this.getPayload() }),
   })
     .then(function (res) {
-      return res.json().then(function (data) {
+      return res.json().then(function (data: SubmitReply | null) {
         const result = { status: res.status, data: data };
         if (res.ok && data && data.success) {
           self._submitResult = result;
@@ -45,7 +47,7 @@ export function submitOrder() {
     });
 }
 
-export function applyRemote(remote) {
+export function applyRemote(this: FomsDraftClient, remote: RemoteDraft | null | undefined): void {
   if (!remote) {
     return;
   }
