@@ -85,7 +85,7 @@
             <td>
               <form method="post" action="{{ url_for('admin.partners_set_user_phone', user_id=u.id) }}" class="d-flex gap-1">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="tel" name="contact_phone" class="form-control form-control-sm" value="{{ u.contact_phone or '' }}" maxlength="30" placeholder="010-0000-0000" aria-label="{{ u.username }} 연락처" required> {# noqa: FOMS1 — 번호를 적는 꼴을 보이는 글이다. 실제 전화가 아니다 #}
+                <input type="tel" name="contact_phone" class="form-control form-control-sm" value="{{ u.contact_phone or '' }}" maxlength="30" placeholder="010-0000-0000" aria-label="{{ u.username }} 연락처" required>{# noqa: FOMS1 — 번호를 적는 꼴을 보이는 글이다. 실제 전화가 아니다 #}
                 <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">저장</button>
               </form>
             </td>
@@ -125,7 +125,7 @@
         </div>
         <div class="col-md-2">
           <label class="form-label small" for="pt-ph-{{ org.id }}">연락처(도면 표기)</label>
-          <input type="tel" class="form-control form-control-sm" id="pt-ph-{{ org.id }}" name="contact_phone" maxlength="30" placeholder="010-0000-0000" required> {# noqa: FOMS1 — 번호를 적는 꼴을 보이는 글이다. 실제 전화가 아니다 #}
+          <input type="tel" class="form-control form-control-sm" id="pt-ph-{{ org.id }}" name="contact_phone" maxlength="30" placeholder="010-0000-0000" required>{# noqa: FOMS1 — 번호를 적는 꼴을 보이는 글이다. 실제 전화가 아니다 #}
         </div>
         <div class="col-md-2">
           <label class="form-label small" for="pt-p-{{ org.id }}">비밀번호</label>
