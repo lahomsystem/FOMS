@@ -14,7 +14,7 @@ import pytest
 
 from db import db_session
 from foms.core.ai import VOYAGE_KEY_ENV
-from models import SecurityLog, SystemSetting
+from models import SecurityLog, SystemSetting, User
 from tests.support.brain_support import NOW
 
 NEW = "foms.areas.knowledge.service"
@@ -293,3 +293,34 @@ def test_every_name_a_module_lists_exists() -> None:
     for home, name in (("plan", "plan_labels"), ("ask", "chat_team_ask"), ("change", "change_request")):
         _old, new = pair(home, name)
         assert all(hasattr(new, one) for one in new.__all__)
+
+
+# 자동 승인에 이름을 남길 관리자 · 값의 원본이 계산기인가
+
+
+def test_the_same_admin_signs_the_automatic_lane(app: Any) -> None:
+    old, new = pair("links", "auto_lane")
+    people = [("직원", "STAFF", "CS", True), ("쉬는 관리자", "ADMIN", "CS", False), ("관리자", "admin", "DRAWING", True), ("새 관리자", "ADMIN", None, True)]
+    seen = []
+    for count in range(len(people) + 1):
+        db_session.query(User).delete()
+        db_session.add_all([User(username=f"signer{at}", password="x", name=name, role=role, team=team, is_active=active)
+                            for at, (name, role, team, active) in enumerate(people[:count])])
+        db_session.flush()
+        was, now = (module.admin_viewer(db_session) for module in (old, new))
+        assert (was and dataclasses.asdict(was)) == (now and dataclasses.asdict(now))
+        seen.append(now and now.team)
+    db_session.rollback()
+    assert seen == [None, None, None, "DRAWING", "DRAWING"]
+
+
+def test_the_same_items_come_from_the_calculator() -> None:
+    old, new = pair("inbox", "question_answer")
+    session = types.SimpleNamespace(execute=lambda _query: types.SimpleNamespace(first=lambda: None))
+    seen = set()
+    for item_type, basis, ref in itertools.product(("door", *new.CALC_TYPES), ("calc", "owner", None), ("calc:1", "doc:1", None)):
+        row = types.SimpleNamespace(item_type=item_type, item_key="가", payload={"basis": basis}, evidence_ref=ref)
+        was, now = (module.calc_sourced(session, row) for module in (old, new))
+        assert was is now
+        seen.add((ref, now))
+    assert ("calc:1", True) in seen and ("doc:1", False) in seen

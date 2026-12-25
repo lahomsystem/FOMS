@@ -56,6 +56,27 @@ describe('화면 틀', () => {
     }
   });
 
+  it('다른 화면에서 맞춘 화면 크기를 옛 화면과 같게 받는다', () => {
+    const start = (run: () => void, kept: string): string => {
+      const root = document.documentElement;
+      for (const name of root.getAttributeNames()) root.removeAttribute(name);
+      for (const kind of ['pc', 'touch']) localStorage.setItem(`foms-ui-zoom:7:${kind}`, kept);
+      document.body.innerHTML = '<div data-ds-shell data-ds-uid="7"></div>';
+      delete (window as unknown as Record<string, unknown>).__FOMS_DS_SHELL_BOUND;
+      run();
+      return root.getAttributeNames().map((name) => `${name}=${root.getAttribute(name)}`).join(' ');
+    };
+    const seen = new Set<string>();
+    for (const kept of ['80', '100', '125', '10', '900', '글', '']) {
+      const before = start(() => { oldFunctions('FOMS_DS_SHELL', 'ds/ds-shell.js'); }, kept);
+      const after = start(() => startFrame(document.querySelector<HTMLElement>('[data-ds-shell]')!), kept);
+      expect(after).toBe(before);
+      seen.add(after);
+    }
+    expect([...seen].join()).toContain('data-foms-ui-zoom=0.8');
+    localStorage.clear();
+  });
+
   it('승인 대기 수를 받는 주소가 없으면 묻지 않는다', () => {
     const fetching = vi.fn();
     vi.stubGlobal('fetch', fetching);

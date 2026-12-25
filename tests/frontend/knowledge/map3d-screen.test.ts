@@ -47,6 +47,18 @@ describe('뇌 보기 탭', () => {
     expect(document.querySelector('[data-brain3d-canvas]')!.children.length).toBe(0);
   });
 
+  it('손으로 돌리기 시작하면 저절로 도는 것이 멈춘다', async () => {
+    interface Controls { autoRotate: boolean; dispatchEvent(event: { type: string }): void }
+    const { OrbitControls } = await import(/* @vite-ignore */ ORBIT_URL) as { OrbitControls: { prototype: { addEventListener(): void } } };
+    const listening = vi.spyOn(OrbitControls.prototype, 'addEventListener');
+    const { press } = await start({});
+    await press('shown.bs.tab');
+    const controls = listening.mock.contexts[0] as unknown as Controls;
+    expect(controls.autoRotate).toBe(true);
+    controls.dispatchEvent({ type: 'start' });
+    expect(controls.autoRotate).toBe(false);
+  });
+
   it('소프트웨어 그리기면 탭을 숨긴 채 둔다', async () => {
     await start({ probeName: 'ANGLE (SwiftShader)' });
     expect(document.getElementById('brain-card-brain3d-btn')!.hidden).toBe(true);
