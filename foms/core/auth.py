@@ -17,6 +17,7 @@ from models import User
 
 __all__ = [
     "ACCOUNTING_TEAM",
+    "OPERATOR_ROLES",
     "ROLES",
     "TEAMS",
     "check_password",
@@ -29,6 +30,7 @@ __all__ = [
     "is_platform_operator",
     "log_access",
     "login_required",
+    "operator_required",
     "role_required",
     "user_team",
 ]
@@ -38,6 +40,9 @@ logger = logging.getLogger("foms.services.order_date_sync")
 
 #: 회계팀의 팀 코드.
 ACCOUNTING_TEAM = "ACCOUNTING"
+
+#: 백업 · 서버 상태처럼 프로그램 자체를 돌보는 화면을 볼 수 있는 역할.
+OPERATOR_ROLES = ("ADMIN",)
 
 #: 팀으로 자격을 따지는 역할. ADMIN 은 팀과 상관없이 되고, 나머지 역할은 팀과 상관없이 안 된다.
 _TEAM_CAPABLE_ROLES = ("MANAGER", "STAFF")
@@ -105,7 +110,12 @@ def is_platform_operator(user: Any) -> bool:
 
     지금은 관리자와 같다. 여러 회사가 쓰게 되면 회사 관리자와 프로그램 운영자를 여기서 가른다.
     """
-    return getattr(user, "role", None) == "ADMIN"
+    return getattr(user, "role", None) in OPERATOR_ROLES
+
+
+def operator_required(view: Callable[..., Any]) -> Callable[..., Any]:
+    """:func:`is_platform_operator` 인 사람만 들여보낸다. 막힌 사람에게 하는 일은 ``role_required`` 와 같다."""
+    return role_required(OPERATOR_ROLES)(view)
 
 
 def check_password(user: User, raw: str) -> bool:

@@ -21,6 +21,7 @@
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
 | `auth` 의 `login_required` · `role_required` · `current_user` · `get_user_by_id` · `get_user_by_username` · `get_request_user` · `check_password` · `user_team` · `is_accounting_or_admin` · `ROLES` · `TEAMS` | 로그인과 역할로 막기, 사람 찾기, 역할과 팀 이름표 | 구역들이 옛 `foms.web.auth` 에서 부르던 이름은 모두 여기 있다. 옮길 표에는 `"foms.web.auth": "foms.core.auth"` 로 적고 `borrowed.json` 의 그 줄은 지운다. `foms.web.auth.routes` 에서 가져온 옛 파일이 있으면 `"foms.web.auth.routes": "foms.core.auth"` 를 그 위에 적는다(위에서부터 먼저 맞는 줄을 쓴다). `user_team` 에는 팀 글자가 아니라 사람을 넘긴다 |
+| `auth` 의 `operator_required` · `is_platform_operator` · `OPERATOR_ROLES` | 백업 · 서버 상태 · 운영 승인처럼 회사 일이 아니라 프로그램 자체를 돌보는 화면 막기 | 지금은 관리자와 같은 사람이다. 여러 회사가 쓰게 되면 여기서 회사 관리자와 가른다. 막힌 사람에게 하는 일(안내 글 · 돌려보내기 · 보안 기록)은 `role_required` 와 같다 |
 | `auth.log_access` | 보안 기록 남기기 | **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 그래서 저장을 마친 뒤에 부른다. 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다. 세션을 인자로 받은 함수에서는 그 세션을 `db=` 로 함께 넘긴다 |
 | `settings` 의 `saved_setting` · `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정(`SystemSetting`) | `saved_setting` · `locked_setting` 은 `.value` 와 `.version` 을 함께 준다(줄이 없으면 None 과 0). 화면에 판 번호를 내줄 때는 `saved_setting`, 고쳐 쓸 때는 `locked_setting` 으로 읽는다. 목록처럼 dict 가 아닌 설정은 `saved_setting(…).value` 로 읽는다. `read_setting` 은 dict 에만 쓰고, 다른 모양이면 `TypeError` 가 난다. 커밋과 되돌리기는 부르는 쪽이 한다 |
 | `saved_setting(db, 이름, fresh=True)` | 옛 코드가 읽을 때마다 DB 에서 새로 읽던 자리 | 잠그지는 않는다. 그 줄을 고치기 전에 부른다. 고쳐 놓고 아직 DB 로 내려보내지 않은 것은 사라진다 |
