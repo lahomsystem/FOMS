@@ -1,11 +1,34 @@
 /** 마법사에 사진과 파일을 붙인다. */
-import { offer } from '../../shell/hub';
+import { ask, offer } from '../../shell/hub';
+import type { AttachmentReader, DraftAttachment, SaveDraft } from '../wizard/types';
+import { bindPreviewModal, forgetActivePreview, openPreviewModal, renderPreview } from './attachment-preview';
+import type { WizardAttachment, WizardCard } from './attachment-preview';
+
+export type { WizardAttachment, WizardCard };
 
 const UPLOAD_URL = "/api/erp/order-draft/attachments";
-const VIDEO_RE = /\.(mp4|mov|webm|avi|mkv|m4v)$/i;
-let activePreview = null;
 
-function readAttachments(card) {
+/** 다른 스크립트에 `FomsWizardAttachments` 로 내놓는 것. */
+export interface WizardAttachments extends AttachmentReader {
+  bindAll: (root: Element | null, draftKey: string, scheduleSave?: SaveDraft) => void;
+  bindCard: (card: WizardCard | null, draftKey: string, scheduleSave?: SaveDraft) => void;
+  applyAttachments: (card: WizardCard | null, attachments: unknown) => void;
+  resetCard: (card: WizardCard | null) => void;
+  renderPreview: (card: WizardCard) => void;
+}
+
+interface UploadReply {
+  success?: boolean;
+  data?: { tmp_key: string; filename: string; view_url?: string };
+}
+
+/** 저장해 둔 초안의 첨부는 칸이 빠져 있을 수 있다. */
+type SavedAttachment = Partial<WizardAttachment> | null | undefined;
+
+type Compress = (file: File, options: { quality: number; pngToJpeg: boolean }) => Promise<File>;
+type PhotoCapture = { initPhotoCapture?: (scope: Element) => void };
+
+function readAttachments(card: WizardCard | null): DraftAttachment[] {
   if (!card || !Array.isArray(card._wizardAttachments)) {
     return [];
   }
@@ -14,104 +37,40 @@ function readAttachments(card) {
   });
 }
 
-function renderPreview(card) {
-  const preview = card.querySelector("[data-wizard-attachment-preview]");
-  if (!preview) {
+/** 실측 사진으로 저장되니 주문 화면과 같은 규칙으로 줄인다(긴 변 1920px, 붙여넣은 큰 PNG 는 JPG). 못 줄이면 원래 파일. */
+function shrink(raw: File): Promise<File> {
+  const compress = ask<Compress>("compressImageFile");
+  return typeof compress === "function"
+    ? compress(raw, { quality: 0.8, pngToJpeg: true }).catch(function () { return raw; })
+    : Promise.resolve(raw);
+}
+
+function postFile(file: File, draftKey: string, index: number): Promise<Response> {
+  const body = new FormData();
+  body.append("draft_key", draftKey);
+  body.append("item_index", String(index));
+  body.append("file", file, file.name);
+  return fetch(UPLOAD_URL, { method: "POST", credentials: "same-origin", body: body });
+}
+
+/** 서버가 받았다고 답한 파일만 카드에 더한다. */
+function keepUploaded(card: WizardCard, payload: UploadReply | null): void {
+  if (!payload || !payload.success || !payload.data) {
     return;
   }
-  const entries = card._wizardAttachments || [];
-  preview.innerHTML = "";
-  if (!entries.length) {
-    preview.setAttribute("data-empty", "true");
-    return;
+  if (!Array.isArray(card._wizardAttachments)) {
+    card._wizardAttachments = [];
   }
-  preview.removeAttribute("data-empty");
-  entries.forEach(function (entry, idx) {
-    const thumb = document.createElement("button");
-    thumb.type = "button";
-    thumb.className = "foms-wizard__attachment-thumb";
-    thumb.setAttribute("data-attachment-index", String(idx));
-    thumb.setAttribute("title", entry.filename || "첨부");
-    thumb.setAttribute("aria-label", (entry.filename || "첨부") + " 미리보기");
-    if (entry.view_url) {
-      const img = document.createElement("img");
-      img.src = entry.view_url;
-      img.alt = entry.filename || "";
-      thumb.appendChild(img);
-    } else {
-      const name = document.createElement("span");
-      name.className = "foms-wizard__attachment-name";
-      name.textContent = entry.filename || "파일";
-      thumb.appendChild(name);
-    }
-    preview.appendChild(thumb);
+  card._wizardAttachments.push({
+    tmp_key: payload.data.tmp_key,
+    filename: payload.data.filename,
+    view_url: payload.data.view_url || "",
   });
+  renderPreview(card);
 }
 
-function resolveFileType(entry) {
-  if (entry.view_url && VIDEO_RE.test(entry.filename || entry.view_url)) {
-    return "video";
-  }
-  return "image";
-}
-
-function openPreviewModal(card, idx, scheduleSave) {
-  const entry = (card._wizardAttachments || [])[idx];
-  if (!entry) {
-    return;
-  }
-  const modalEl = document.getElementById("erpAttachmentPreviewModal");
-  if (!modalEl || !window.bootstrap || !window.bootstrap.Modal) {
-    if (entry.view_url) {
-      window.open(entry.view_url, "_blank", "noopener");
-    }
-    return;
-  }
-  activePreview = { card: card, idx: idx, scheduleSave: scheduleSave };
-  if (typeof window.fomsOpenErpAttachmentPreviewModal === "function") {
-    window.fomsOpenErpAttachmentPreviewModal({
-      viewUrl: entry.view_url || "",
-      downloadUrl: entry.view_url || "#",
-      filename: entry.filename || "",
-      fileType: resolveFileType(entry),
-      readOnly: false,
-    });
-    return;
-  }
-  if (entry.view_url) {
-    window.open(entry.view_url, "_blank", "noopener");
-  }
-}
-
-function bindPreviewModal() {
-  const modalEl = document.getElementById("erpAttachmentPreviewModal");
-  if (!modalEl || modalEl.dataset.wizardPreviewBound) {
-    return;
-  }
-  modalEl.dataset.wizardPreviewBound = "1";
-  const del = document.getElementById("erp-attachment-preview-delete");
-  if (del) {
-    del.addEventListener("click", function () {
-      if (!activePreview || !activePreview.card) {
-        return;
-      }
-      const card = activePreview.card;
-      if (Array.isArray(card._wizardAttachments)) {
-        card._wizardAttachments.splice(activePreview.idx, 1);
-        renderPreview(card);
-        if (activePreview.scheduleSave) {
-          activePreview.scheduleSave();
-        }
-      }
-      activePreview = null;
-      if (window.bootstrap && window.bootstrap.Modal) {
-        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-      }
-    });
-  }
-}
-
-function uploadFiles(card, draftKey, files, onDone) {
+/** 하나씩 차례로 올린다. 하나가 실패해도 다음 파일로 넘어간다. */
+function uploadFiles(card: WizardCard, draftKey: string, files: ArrayLike<File> | null, onDone?: () => void): void {
   if (!files || !files.length) {
     if (onDone) {
       onDone();
@@ -119,42 +78,25 @@ function uploadFiles(card, draftKey, files, onDone) {
     return;
   }
   const index = parseInt(card.getAttribute("data-product-index") || "0", 10);
-  const queue = Array.prototype.slice.call(files);
-  var next = function () {
+  const queue: File[] = Array.prototype.slice.call(files);
+  const next = function (): void {
     if (!queue.length) {
       if (onDone) {
         onDone();
       }
       return;
     }
-    const raw = queue.shift();
-    // 실측 사진으로 저장되니 주문 화면과 같은 규칙으로 줄여 올린다(긴 변 1920px, 붙여넣은 큰 PNG 는 JPG)
-    const shrink = typeof window.compressImageFile === "function"
-      ? window.compressImageFile(raw, { quality: 0.8, pngToJpeg: true }).catch(function () { return raw; })
-      : Promise.resolve(raw);
-    shrink
+    // 위에서 남은 것이 있는지 봤으니 늘 있다.
+    const raw = queue.shift()!;
+    shrink(raw)
       .then(function (file) {
-        const body = new FormData();
-        body.append("draft_key", draftKey);
-        body.append("item_index", String(index));
-        body.append("file", file, file.name);
-        return fetch(UPLOAD_URL, { method: "POST", credentials: "same-origin", body: body });
+        return postFile(file, draftKey, index);
       })
       .then(function (res) {
         return res.json();
       })
-      .then(function (payload) {
-        if (payload && payload.success && payload.data) {
-          if (!Array.isArray(card._wizardAttachments)) {
-            card._wizardAttachments = [];
-          }
-          card._wizardAttachments.push({
-            tmp_key: payload.data.tmp_key,
-            filename: payload.data.filename,
-            view_url: payload.data.view_url || "",
-          });
-          renderPreview(card);
-        }
+      .then(function (payload: UploadReply | null) {
+        keepUploaded(card, payload);
         next();
       })
       .catch(function () {
@@ -164,42 +106,50 @@ function uploadFiles(card, draftKey, files, onDone) {
   next();
 }
 
-function bindCard(card, draftKey, scheduleSave) {
+function bindUploadInput(card: WizardCard, draftKey: string, scheduleSave?: SaveDraft): void {
+  const input = card.querySelector<HTMLInputElement>("[data-wizard-attachment-input]");
+  if (!input) {
+    return;
+  }
+  input.addEventListener("change", function () {
+    uploadFiles(card, draftKey, input.files, function () {
+      input.value = "";
+      if (scheduleSave) {
+        scheduleSave();
+      }
+    });
+  });
+}
+
+function bindThumbClicks(card: WizardCard, scheduleSave?: SaveDraft): void {
+  const preview = card.querySelector("[data-wizard-attachment-preview]");
+  if (!preview) {
+    return;
+  }
+  preview.addEventListener("click", function (ev) {
+    const thumb = (ev.target as Element).closest("[data-attachment-index]");
+    if (!thumb) {
+      return;
+    }
+    const idx = parseInt(String(thumb.getAttribute("data-attachment-index")), 10);
+    if (isNaN(idx)) {
+      return;
+    }
+    openPreviewModal(card, idx, scheduleSave);
+  });
+}
+
+function bindCard(card: WizardCard | null, draftKey: string, scheduleSave?: SaveDraft): void {
   if (!card || card._wizardAttachmentsBound) {
     return;
   }
   card._wizardAttachmentsBound = true;
   card._wizardAttachments = card._wizardAttachments || [];
-
-  const input = card.querySelector("[data-wizard-attachment-input]");
-  if (input) {
-    input.addEventListener("change", function () {
-      uploadFiles(card, draftKey, input.files, function () {
-        input.value = "";
-        if (scheduleSave) {
-          scheduleSave();
-        }
-      });
-    });
-  }
-
-  const preview = card.querySelector("[data-wizard-attachment-preview]");
-  if (preview) {
-    preview.addEventListener("click", function (ev) {
-      const thumb = ev.target.closest("[data-attachment-index]");
-      if (!thumb) {
-        return;
-      }
-      const idx = parseInt(thumb.getAttribute("data-attachment-index"), 10);
-      if (isNaN(idx)) {
-        return;
-      }
-      openPreviewModal(card, idx, scheduleSave);
-    });
-  }
+  bindUploadInput(card, draftKey, scheduleSave);
+  bindThumbClicks(card, scheduleSave);
 }
 
-function bindAll(root, draftKey, scheduleSave) {
+function bindAll(root: Element | null, draftKey: string, scheduleSave?: SaveDraft): void {
   if (!root) {
     return;
   }
@@ -207,22 +157,24 @@ function bindAll(root, draftKey, scheduleSave) {
   root.querySelectorAll("[data-product-index]").forEach(function (card) {
     bindCard(card, draftKey, scheduleSave);
   });
-  if (window.FOMSPhotoCapture && typeof window.FOMSPhotoCapture.initPhotoCapture === "function") {
-    window.FOMSPhotoCapture.initPhotoCapture(root);
+  const capture = ask<PhotoCapture>("FOMSPhotoCapture");
+  if (capture && typeof capture.initPhotoCapture === "function") {
+    capture.initPhotoCapture(root);
   }
 }
 
-function applyAttachments(card, attachments) {
+function applyAttachments(card: WizardCard | null, attachments: unknown): void {
   if (!card) {
     return;
   }
   card._wizardAttachments = [];
   if (Array.isArray(attachments)) {
-    attachments.forEach(function (raw) {
+    attachments.forEach(function (raw: SavedAttachment) {
       if (!raw || !raw.tmp_key) {
         return;
       }
-      card._wizardAttachments.push({
+      // 바로 위에서 빈 목록을 넣었으니 늘 있다.
+      card._wizardAttachments!.push({
         tmp_key: raw.tmp_key,
         filename: raw.filename || "",
         view_url: raw.view_url || "/api/files/view/" + encodeURIComponent(raw.tmp_key),
@@ -232,7 +184,7 @@ function applyAttachments(card, attachments) {
   renderPreview(card);
 }
 
-function resetCard(card) {
+function resetCard(card: WizardCard | null): void {
   if (!card) {
     return;
   }
@@ -241,12 +193,15 @@ function resetCard(card) {
 }
 
 export function startWizardAttachments(): void {
-  offer('FomsWizardAttachments', {
+  // 화면을 새로 열면 보고 있던 파일은 없다.
+  forgetActivePreview();
+  const offered: WizardAttachments = {
     readAttachments: readAttachments,
     bindAll: bindAll,
     bindCard: bindCard,
     applyAttachments: applyAttachments,
     resetCard: resetCard,
     renderPreview: renderPreview,
-  }, { forOldScripts: true });
+  };
+  offer('FomsWizardAttachments', offered, { forOldScripts: true });
 }

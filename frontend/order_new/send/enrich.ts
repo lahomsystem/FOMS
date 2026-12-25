@@ -1,166 +1,229 @@
 /** 주소 찾기, 연락처 고르기처럼 칸을 거드는 것. */
+import { ask } from '../../shell/hub';
+import { toast } from '../../shell/shared-scripts';
+import type { Field } from '../wizard/types';
 
-function ready(fn) {
+interface PostcodeResult {
+  roadAddress?: string;
+  jibunAddress?: string;
+  address?: string;
+}
+
+interface Daum {
+  Postcode?: new (options: { oncomplete: (data: PostcodeResult) => void }) => { open: () => void };
+}
+
+interface Contact {
+  name?: string[];
+  tel?: string[];
+}
+
+type ContactsNavigator = Navigator & {
+  contacts?: { select: (properties: string[], options: { multiple: boolean }) => Promise<Contact[] | undefined> };
+};
+
+/** 직접 적기를 고르는 칸의 값. */
+const CUSTOM = "__custom__";
+
+/** 고르는 칸, 직접 적는 칸, 실제로 저장되는 숨은 칸 한 벌. */
+interface Combo {
+  sel: HTMLSelectElement;
+  stored: HTMLInputElement;
+  custom: HTMLInputElement | null;
+}
+
+function ready(fn: () => void): void {
   if (document.readyState !== "loading") fn();
   else document.addEventListener("DOMContentLoaded", fn);
 }
 
-function enrichWhenReady() {
-  const root = document.getElementById("foms-wizard-root");
-  if (!root) return;
+/** 값을 넣고, 적은 것처럼 알린다. */
+function typeInto(field: Field, value: string): void {
+  field.value = value;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
 
-  /* 주소 검색 (Daum 우편번호) */
+/* 주소 검색 (Daum 우편번호) */
+function bindPostcode(root: Element): void {
   const addrBtn = root.querySelector("[data-wizard-postcode]");
-  const addrInput = root.querySelector("#wiz-address");
-  if (addrBtn) {
-    addrBtn.addEventListener("click", function () {
-      if (!window.daum || !window.daum.Postcode) {
-        if (addrInput) addrInput.focus();
-        return;
-      }
-      new window.daum.Postcode({
-        oncomplete: function (data) {
-          const addr = data.roadAddress || data.jibunAddress || data.address || "";
-          if (addr && addrInput) {
-            addrInput.value = addr;
-            addrInput.dispatchEvent(new Event("input", { bubbles: true }));
-            addrInput.focus();
-          }
-        },
-      }).open();
-    });
-  }
-
-  /* 전화부 가져오기 (Contacts Picker API · 지원 기기에서만 노출) */
-  const contactsBtn = root.querySelector("[data-wizard-contacts]");
-  const contactsHint = root.querySelector("#wiz-contacts-hint");
-  const phoneInput = root.querySelector("#wiz-phone");
-  const nameInput = root.querySelector("#wiz-customer-name");
-  const supportsContacts =
-    "contacts" in navigator && navigator.contacts && typeof navigator.contacts.select === "function";
-  if (contactsBtn && supportsContacts) {
-    contactsBtn.hidden = false;
-    if (contactsHint) contactsHint.hidden = false;
-    contactsBtn.addEventListener("click", function () {
-      navigator.contacts
-        .select(["name", "tel"], { multiple: false })
-        .then(function (list) {
-          const c = list && list[0];
-          if (!c) return;
-          if (phoneInput && c.tel && c.tel[0]) {
-            phoneInput.value = c.tel[0];
-            phoneInput.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-          if (nameInput && !nameInput.value && c.name && c.name[0]) {
-            nameInput.value = c.name[0];
-            nameInput.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-        })
-        .catch(function () {
-          /* 사용자 취소/권한 거부 무시 */
-        });
-    });
-  }
-
-  /* 헤더 도움말 */
-  const helpBtn = root.querySelector("[data-wizard-help]");
-  if (helpBtn) {
-    helpBtn.addEventListener("click", function () {
-      const msg = "필수 항목(*)을 입력하고 '다음'으로 진행하세요. 입력 내용은 자동 저장됩니다.";
-      if (window.fomsShowToast) window.fomsShowToast(msg);
-      else window.alert(msg);
-    });
-  }
-
-  /* 콤보 필드: 프리셋 select + '직접 입력' → custom 입력. 실제 값은 canonical hidden에 동기화.
-     data-combo="time"이면 08:30~17:00 30분 옵션을 주입. data-combo-for=canonical id,
-     custom 입력 id = <canonical id>-custom. */
-  function pad2(n) {
-    return (n < 10 ? "0" : "") + n;
-  }
-  function injectTimeOptions(sel) {
-    const custOpt = sel.querySelector('option[value="__custom__"]');
-    for (let t = 8 * 60 + 30; t <= 17 * 60; t += 30) {
-      const v = pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
-      const o = document.createElement("option");
-      o.value = v;
-      o.textContent = v;
-      sel.insertBefore(o, custOpt || null);
+  const addrInput = root.querySelector<HTMLInputElement>("#wiz-address");
+  if (!addrBtn) return;
+  addrBtn.addEventListener("click", function () {
+    const daum = ask<Daum>("daum");
+    if (!daum || !daum.Postcode) {
+      if (addrInput) addrInput.focus();
+      return;
     }
-  }
-  function bindCombo(sel) {
-    const canonical = document.getElementById(sel.getAttribute("data-combo-for"));
-    if (!canonical) return;
-    const custom = document.getElementById(sel.getAttribute("data-combo-for") + "-custom");
-    if (sel.getAttribute("data-combo") === "time") injectTimeOptions(sel);
-
-    function showCustom(on) {
-      if (custom) custom.hidden = !on;
-    }
-    function fromCanonical() {
-      const v = (canonical.value || "").trim();
-      const isPreset =
-        v &&
-        Array.prototype.some.call(sel.options, function (o) {
-          return o.value === v && o.value !== "__custom__";
-        });
-      if (isPreset) {
-        sel.value = v;
-        showCustom(false);
-      } else if (v) {
-        sel.value = "__custom__";
-        if (custom) custom.value = v;
-        showCustom(true);
-      } else {
-        sel.value = "";
-        showCustom(false);
-      }
-    }
-    function pushCanonical() {
-      if (sel.value === "__custom__") {
-        showCustom(true);
-        canonical.value = custom ? custom.value : "";
-      } else {
-        showCustom(false);
-        canonical.value = sel.value;
-      }
-      canonical.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    sel.addEventListener("change", function () {
-      pushCanonical();
-      if (sel.value === "__custom__" && custom) custom.focus();
-    });
-    if (custom) {
-      custom.addEventListener("input", function () {
-        if (sel.value === "__custom__") {
-          canonical.value = custom.value;
-          canonical.dispatchEvent(new Event("input", { bubbles: true }));
+    new daum.Postcode({
+      oncomplete: function (data) {
+        const addr = data.roadAddress || data.jibunAddress || data.address || "";
+        if (addr && addrInput) {
+          typeInto(addrInput, addr);
+          addrInput.focus();
         }
-      });
-    }
-    // 복구/프로그램적 적용(wizard.js apply*가 canonical에 change 디스패치) → 표시 재동기화.
-    canonical.addEventListener("change", fromCanonical);
-    fromCanonical();
-  }
-  Array.prototype.forEach.call(root.querySelectorAll("[data-combo]"), bindCombo);
+      },
+    }).open();
+  });
+}
 
-  /* autosize textarea (ERP 폼 방식: 내부/옵션/기타/추가입력 자동 높이) */
-  function sizeTextarea(ta) {
-    ta.style.height = "auto";
-    ta.style.height = Math.max(ta.scrollHeight, 44) + "px";
+/** 고른 연락처의 전화를 넣고, 이름은 비어 있을 때만 넣는다. */
+function fillContact(root: Element, contact: Contact): void {
+  const phoneInput = root.querySelector<HTMLInputElement>("#wiz-phone");
+  const nameInput = root.querySelector<HTMLInputElement>("#wiz-customer-name");
+  if (phoneInput && contact.tel && contact.tel[0]) {
+    typeInto(phoneInput, contact.tel[0]);
   }
-  function sizeAll() {
-    Array.prototype.forEach.call(root.querySelectorAll("textarea.foms-wizard__autosize"), sizeTextarea);
+  if (nameInput && !nameInput.value && contact.name && contact.name[0]) {
+    typeInto(nameInput, contact.name[0]);
+  }
+}
+
+function pickContact(root: Element): void {
+  // 단추는 연락처를 고를 수 있는 기기에서만 보이므로 늘 있다.
+  (navigator as ContactsNavigator).contacts!
+    .select(["name", "tel"], { multiple: false })
+    .then(function (list) {
+      const c = list && list[0];
+      if (c) fillContact(root, c);
+    })
+    .catch(function () {
+      /* 사용자가 취소했거나 권한을 거절하면 아무것도 하지 않는다 */
+    });
+}
+
+/* 전화부 가져오기 (지원 기기에서만 보인다) */
+function bindContacts(root: Element): void {
+  const contactsBtn = root.querySelector<HTMLElement>("[data-wizard-contacts]");
+  const contactsHint = root.querySelector<HTMLElement>("#wiz-contacts-hint");
+  const contacts = (navigator as ContactsNavigator).contacts;
+  const supportsContacts = "contacts" in navigator && contacts && typeof contacts.select === "function";
+  if (!contactsBtn || !supportsContacts) return;
+  contactsBtn.hidden = false;
+  if (contactsHint) contactsHint.hidden = false;
+  contactsBtn.addEventListener("click", function () {
+    pickContact(root);
+  });
+}
+
+/* 헤더 도움말 */
+function bindHelp(root: Element): void {
+  const helpBtn = root.querySelector("[data-wizard-help]");
+  if (!helpBtn) return;
+  helpBtn.addEventListener("click", function () {
+    toast("필수 항목(*)을 입력하고 '다음'으로 진행하세요. 입력 내용은 자동 저장됩니다.");
+  });
+}
+
+function pad2(n: number): string {
+  return (n < 10 ? "0" : "") + n;
+}
+
+/** 08:30 부터 17:00 까지 30분 간격의 시각을 '직접 입력' 앞에 넣는다. */
+function injectTimeOptions(sel: HTMLSelectElement): void {
+  const custOpt = sel.querySelector('option[value="__custom__"]');
+  for (let t = 8 * 60 + 30; t <= 17 * 60; t += 30) {
+    const v = pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = v;
+    sel.insertBefore(o, custOpt || null);
+  }
+}
+
+function showCustom({ custom }: Combo, on: boolean): void {
+  if (custom) custom.hidden = !on;
+}
+
+/** 저장되는 값에 맞춰 보이는 칸을 다시 맞춘다. */
+function showStored(combo: Combo): void {
+  const { sel, stored, custom } = combo;
+  const v = (stored.value || "").trim();
+  const isPreset =
+    v &&
+    Array.prototype.some.call(sel.options, function (o: HTMLOptionElement) {
+      return o.value === v && o.value !== CUSTOM;
+    });
+  if (isPreset) {
+    sel.value = v;
+    showCustom(combo, false);
+  } else if (v) {
+    sel.value = CUSTOM;
+    if (custom) custom.value = v;
+    showCustom(combo, true);
+  } else {
+    sel.value = "";
+    showCustom(combo, false);
+  }
+}
+
+/** 고른 값을 저장되는 칸에 넣는다. */
+function storePicked(combo: Combo): void {
+  const { sel, stored, custom } = combo;
+  if (sel.value === CUSTOM) {
+    showCustom(combo, true);
+    typeInto(stored, custom ? custom.value : "");
+  } else {
+    showCustom(combo, false);
+    typeInto(stored, sel.value);
+  }
+}
+
+/* 고르는 칸(data-combo)과 '직접 입력'. data-combo="time" 이면 시각 목록을 넣는다.
+   data-combo-for 는 숨은 칸의 id 이고, 직접 적는 칸의 id 는 거기에 -custom 을 붙인 것이다. */
+function bindCombo(sel: HTMLSelectElement): void {
+  const target = String(sel.getAttribute("data-combo-for"));
+  const stored = document.getElementById(target) as HTMLInputElement | null;
+  if (!stored) return;
+  const custom = document.getElementById(target + "-custom") as HTMLInputElement | null;
+  if (sel.getAttribute("data-combo") === "time") injectTimeOptions(sel);
+  const combo: Combo = { sel, stored, custom };
+
+  sel.addEventListener("change", function () {
+    storePicked(combo);
+    if (sel.value === CUSTOM && custom) custom.focus();
+  });
+  if (custom) {
+    custom.addEventListener("input", function () {
+      if (sel.value === CUSTOM) typeInto(stored, custom.value);
+    });
+  }
+  // 저장해 둔 초안을 불러오면 숨은 칸에 change 가 온다. 그때 보이는 칸을 다시 맞춘다.
+  stored.addEventListener("change", function () {
+    showStored(combo);
+  });
+  showStored(combo);
+}
+
+function sizeTextarea(ta: HTMLTextAreaElement): void {
+  ta.style.height = "auto";
+  ta.style.height = Math.max(ta.scrollHeight, 44) + "px";
+}
+
+/* 내부 · 옵션 · 기타 · 추가 입력 칸은 글에 맞춰 높이가 늘어난다 */
+function autosizeTextareas(root: Element): void {
+  function sizeAll(): void {
+    root.querySelectorAll<HTMLTextAreaElement>("textarea.foms-wizard__autosize").forEach(sizeTextarea);
   }
   root.addEventListener("input", function (e) {
-    if (e.target && e.target.matches && e.target.matches("textarea.foms-wizard__autosize")) {
-      sizeTextarea(e.target);
+    const field = e.target as HTMLTextAreaElement | null;
+    if (field && field.matches && field.matches("textarea.foms-wizard__autosize")) {
+      sizeTextarea(field);
     }
   });
-  if (window.MutationObserver) {
+  if (typeof MutationObserver === "function") {
     new MutationObserver(sizeAll).observe(root, { childList: true, subtree: true });
   }
   sizeAll();
+}
+
+function enrichWhenReady(): void {
+  const root = document.getElementById("foms-wizard-root");
+  if (!root) return;
+  bindPostcode(root);
+  bindContacts(root);
+  bindHelp(root);
+  root.querySelectorAll<HTMLSelectElement>("[data-combo]").forEach(bindCombo);
+  autosizeTextareas(root);
 }
 
 export function startWizardEnrich(): void {

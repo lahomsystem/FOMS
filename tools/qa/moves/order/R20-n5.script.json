@@ -51,17 +51,22 @@
         "static/js/foms/wizard-send.js:window.FomsWizardHasPendingSend"
       ]
     },
+    "frontend/order_new/send/attachment-preview.ts": {
+      "about": "붙인 파일의 작은 그림과 큰 창 미리보기.",
+      "from": [
+        "static/js/foms/wizard-attachments.js:VIDEO_RE",
+        "static/js/foms/wizard-attachments.js:activePreview",
+        "static/js/foms/wizard-attachments.js:renderPreview",
+        "static/js/foms/wizard-attachments.js:resolveFileType",
+        "static/js/foms/wizard-attachments.js:openPreviewModal",
+        "static/js/foms/wizard-attachments.js:bindPreviewModal"
+      ]
+    },
     "frontend/order_new/send/attachments.ts": {
       "about": "마법사에 사진과 파일을 붙인다.",
       "from": [
         "static/js/foms/wizard-attachments.js:UPLOAD_URL",
-        "static/js/foms/wizard-attachments.js:VIDEO_RE",
-        "static/js/foms/wizard-attachments.js:activePreview",
         "static/js/foms/wizard-attachments.js:readAttachments",
-        "static/js/foms/wizard-attachments.js:renderPreview",
-        "static/js/foms/wizard-attachments.js:resolveFileType",
-        "static/js/foms/wizard-attachments.js:openPreviewModal",
-        "static/js/foms/wizard-attachments.js:bindPreviewModal",
         "static/js/foms/wizard-attachments.js:uploadFiles",
         "static/js/foms/wizard-attachments.js:bindCard",
         "static/js/foms/wizard-attachments.js:bindAll",
@@ -79,6 +84,10 @@
     "frontend/order_new/send/same-customer.ts": {
       "about": "같은 손님의 지난 주문을 알려 준다.",
       "from": [
+        "static/js/foms/wizard-same-customer.js:TITLE",
+        "static/js/foms/wizard-same-customer.js:OPEN_LABEL",
+        "static/js/foms/wizard-same-customer.js:CONFIRM_STEP",
+        "static/js/foms/wizard-same-customer.js:EMPTY_CLASS",
         "static/js/foms/wizard-same-customer.js:fieldValue",
         "static/js/foms/wizard-same-customer.js:shortDate",
         "static/js/foms/wizard-same-customer.js:orderText",
