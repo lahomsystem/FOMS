@@ -6,10 +6,10 @@ import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import Numeric, String, cast, func, null, select, update
+from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
-from foms.areas.production_base.queries.materials import _last_writers, _name_taken
+from foms.areas.production_base.queries.materials import _last_writers, _name_taken, used_and_none_rows
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
@@ -18,7 +18,6 @@ from foms.services.orders.drawing_fix import fix_ident
 from models import (
     Order,
     ProductionMaterial,
-    ProductionMaterialNone,
     ProductionMaterialUse,
 )
 
@@ -34,6 +33,9 @@ MODEL_MAX = 40
 MODELS_MAX = 30
 QTY_MAX = Decimal("99999.9")
 CARD_SUMMARY_MAX = 3
+
+#: 자재 하나(이름, 종류, 단위)마다의 수량.
+SlotTotals = dict[tuple[str, str, str], Decimal]
 
 MESSAGES = {
     "BAD_REQUEST": "보낸 값이 올바르지 않아요.",
@@ -337,6 +339,41 @@ def day_progress(files: Iterable[Any], days: dict[str, list[str]], filled: set[s
     return out
 
 
+def _sheets_of(db: Session, orders: Iterable[Any], split: Iterable[int]) -> tuple[dict[int, list[str]], dict[int, list[Any]]]:
+    """주문마다의 도면 열쇠들과, ``split`` 에 든 주문의 지금 도면들. 정수 id 로 온 주문은 한 번에 읽는다."""
+    sheets: dict[int, list[str]] = {}
+    split_files: dict[int, list[Any]] = {}
+    ids_only: list[int] = []
+    for item in orders:
+        if isinstance(item, int):
+            ids_only.append(int(item))
+            continue
+        sheets[int(item.id)] = _sheet_idents(item.structured_data)
+        if int(item.id) in split:
+            split_files[int(item.id)] = resolve_final_drawing_files(item.structured_data)
+    if ids_only:
+        for order_id, sd in db.query(Order.id, Order.structured_data).filter(Order.id.in_(ids_only)).all():
+            sheets[int(order_id)] = _sheet_idents(sd)
+    return sheets, split_files
+
+
+def _add_up(rows: Iterable[Any]) -> tuple[dict[int, set[str]], dict[int, SlotTotals], dict[int, dict[str, SlotTotals]]]:
+    """주문마다 기록이나 '자재 없음' 표시가 있는 도면 열쇠, 자재 합계, 도면마다의 자재 합계."""
+    filled: dict[int, set[str]] = {}
+    totals: dict[int, SlotTotals] = {}
+    by_ident: dict[int, dict[str, SlotTotals]] = {}
+    for raw_id, ident, name, category, unit, raw_qty in rows:
+        order_id = int(raw_id)
+        filled.setdefault(order_id, set()).add(ident)
+        if name is None:  # '자재 없음' 표시
+            continue
+        slot, qty = (name, category, unit), Decimal(str(raw_qty))
+        bucket = totals.setdefault(order_id, {})
+        bucket[slot] = bucket.get(slot, Decimal(0)) + qty
+        by_ident.setdefault(order_id, {}).setdefault(ident, {})[slot] = qty
+    return filled, totals, by_ident
+
+
 def material_progress_by_order(db: Session, orders: Iterable[Any],
                                days: dict[int, dict[str, list[str]]] | None = None) -> dict[int, dict[str, Any]]:
     """주문마다 자재 칸 값 ``{"done": k, "total": N, "summary": "18T MDF 6 · 15T PB 3"}``. 넘긴 주문마다 한 칸이 있다.
@@ -346,47 +383,15 @@ def material_progress_by_order(db: Session, orders: Iterable[Any],
 
     카드마다 묻지 않도록 기록과 표시를 쿼리 한 번에 읽는다. ``orders`` 에 정수 id 가 섞이면 그 주문만 한 번 더 읽는다.
     """
-    sheets: dict[int, list[str]] = {}
     split = days or {}
-    split_files: dict[int, list[Any]] = {}
-    ids_only: list[int] = []
-    for item in orders:
-        if isinstance(item, int):
-            ids_only.append(int(item))
-        else:
-            sheets[int(item.id)] = _sheet_idents(item.structured_data)
-            if int(item.id) in split:
-                split_files[int(item.id)] = resolve_final_drawing_files(item.structured_data)
-    if ids_only:
-        for order_id, sd in db.query(Order.id, Order.structured_data).filter(Order.id.in_(ids_only)).all():
-            sheets[int(order_id)] = _sheet_idents(sd)
-    result = {oid: {"done": 0, "total": len(idents), "summary": ""} for oid, idents in sheets.items()}
+    sheets, split_files = _sheets_of(db, orders, split)
     if not sheets:
-        return result
-    uses = (select(ProductionMaterialUse.order_id.label("o"), ProductionMaterialUse.drawing_ident.label("i"),
-                   ProductionMaterialUse.material_name.label("n"), ProductionMaterialUse.category.label("c"),
-                   ProductionMaterialUse.unit.label("u"), func.sum(ProductionMaterialUse.qty).label("q"))
-            .where(ProductionMaterialUse.order_id.in_(list(sheets)))
-            .group_by(ProductionMaterialUse.order_id, ProductionMaterialUse.drawing_ident, ProductionMaterialUse.material_name,
-                      ProductionMaterialUse.category, ProductionMaterialUse.unit))
-    marks = (select(ProductionMaterialNone.order_id, ProductionMaterialNone.drawing_ident, cast(null(), String(40)),
-                    cast(null(), String(16)), cast(null(), String(8)), cast(null(), Numeric(10, 1)))
-             .where(ProductionMaterialNone.order_id.in_(list(sheets))))
-    filled: dict[int, set[str]] = {}
-    totals: dict[int, dict[tuple[str, str, str], Decimal]] = {}
-    by_ident: dict[int, dict[str, dict[tuple[str, str, str], Decimal]]] = {}
-    for order_id, ident, name, category, unit, qty in db.execute(uses.union_all(marks)).all():
-        order_id = int(order_id)
-        filled.setdefault(order_id, set()).add(ident)
-        if name is not None:
-            bucket = totals.setdefault(order_id, {})
-            slot = (name, category, unit)
-            bucket[slot] = bucket.get(slot, Decimal(0)) + Decimal(str(qty))
-            if order_id in split_files:
-                by_ident.setdefault(order_id, {}).setdefault(ident, {})[slot] = Decimal(str(qty))
+        return {}
+    filled, totals, by_ident = _add_up(used_and_none_rows(db, list(sheets)))
+    result: dict[int, dict[str, Any]] = {}
     for order_id, idents in sheets.items():
-        result[order_id]["done"] = len(set(idents) & filled.get(order_id, set()))
-        result[order_id]["summary"] = card_summary(totals.get(order_id, {}))
+        result[order_id] = {"done": len(set(idents) & filled.get(order_id, set())), "total": len(idents),
+                            "summary": card_summary(totals.get(order_id, {}))}
     for order_id, files in split_files.items():
         result[order_id]["days"] = day_progress(files, split[order_id], filled.get(order_id, set()), by_ident.get(order_id, {}))
     return result

@@ -10,15 +10,22 @@ DB 없이 :mod:`foms.services.production.mark_crew`(목록) · :mod:`~foms.servi
 from __future__ import annotations
 
 import datetime
+import dataclasses
 import importlib.util
+import itertools
 import pathlib
+import random
 from types import SimpleNamespace
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import create_engine, inspect, text
 
+from foms.areas.production_base.service import part_board_ctx as new_board
+from foms.areas.production_base.service import part_mark_decide as new_decide
+from foms.areas.production_base.service import part_mark_rules as new_rules
 from foms.services.production import mark_crew as mc
+from foms.services.production import part_board_ctx as old_board
 from foms.services.production.part_holders import part_holder
 from foms.services.production.part_mark_gates import inspect_gate
 from foms.services.production.part_mark_decide import decide_mark
@@ -28,7 +35,7 @@ from foms.services.production.part_mark_rules import (
     mark_payload,
     next_mark_values,
 )
-from models import ProductionPartMark
+from models import ProductionPartMark, User
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 T0 = datetime.datetime(2026, 11, 24, 23, 10)
@@ -318,3 +325,71 @@ def test_holders_column_matches_model_ddl():
     assert column.nullable is True and column.server_default is None and column.index is not True
     assert type(column.type).__name__ == type(_migration().JSON_TYPE).__name__ == "JSON"
     assert column.type.none_as_null is True  # 파이썬 None = SQL NULL(옛 줄 판정)
+
+
+def _crews():
+    """한 도면에 있을 수 있는 사람 목록들 — 없음 · 작업 중 · 완료 · 한 번에 완료 · 둘이 섞임."""
+    held, done = _m(LEE, "이재단"), _m(LEE, "이재단", done_at=T1, done_uid=LEE, done_name="이재단")
+    mate, mate_done = _m(KIM, "김재단"), _m(KIM, "김재단", done_at=T2, done_uid=KIM, done_name="김재단")
+    at_once = _m(BOSS, "박반장", at=T1, done_at=T1, done_uid=BOSS, done_name="박반장")
+    return [(), (held,), (done,), (at_once,), (held, mate), (done, mate), (done, mate_done), (held, mate_done)]
+
+
+def test_new_undo_decides_the_same():
+    """새 코드의 되돌리기는 사람 목록 · 상태 · 누른 사람 · 대상이 무엇이든 옛 코드와 같은 답을 낸다."""
+    seen_answers = set()
+    for part, crew, state, owner, actor, admin, target, seen, seen_me in itertools.product(
+            ("cut", "assemble"),
+            _crews(), ("NONE", "NEED", "DONE", "BASIC"), (None, LEE, KIM), (LEE, PARK, BOSS), (False, True),
+            (None, LEE, KIM, BOSS), ("need", "done", "basic"), (None, "done")):
+        values = {"state": state, "done_by_user_id": owner, "done_by_name": "이재단" if owner else None, "crew": crew, "part": part}
+        press = {"action": "undo", "seen": seen, "actor_id": actor, "admin": admin, "target_uid": target, "seen_me": seen_me,
+                 "actor_name": "누른이", "now": T2, "label": "재단"}
+        old = dataclasses.asdict(decide_mark(MarkSnapshot(**values), **press))
+        assert dataclasses.asdict(new_decide.decide_mark(new_rules.MarkSnapshot(**values), **press)) == old, (values, press)
+        seen_answers.add((old["kind"], old["code"], old["target"], old["override"]))
+    assert len(seen_answers) >= 6  # 한 갈래만 지나간 견주기가 아니다
+
+
+def _board_rows(rng):
+    """도면 셋짜리 주문 넷. 2공장 도면 · 직접 올려 바꾼 도면 · 도면 없는 주문 · 생산 단계가 아닌 주문이 섞인다."""
+    rows = []
+    for oid in range(1, 5):
+        files = [{"key": f"k{oid}-{n}", "filename": f"{n}.png", "sheet_id": f"s{oid}-{n}" if n < 3 else None} for n in (1, 2, 3)]
+        sd = {"drawing_current_files": [] if oid == 4 else files, "drawing_fix": {"file_successor": {f"k{oid}-3": f"old{oid}-3"}}}
+        if oid == 2:
+            sd["drawing_factory"] = {"sheets": {"s2-1": 2}, "files": {"k2-3": 2}}
+        rows.append({"id": oid, "home_view": "done" if rng.random() < 0.2 else "prod", "structured_data": sd})
+    return rows
+
+
+def _board_marks(rng):
+    marks = []
+    for oid, n, part in itertools.product(range(1, 5), (1, 2, 3), ("cut", "assemble", "inspect")):
+        if rng.random() < 0.4:
+            continue
+        uid = rng.choice((LEE, KIM))
+        state = rng.choice(("NEED", "NEED", "DONE"))
+        finished = {"done_at": T1, "done_uid": uid, "done_name": "이"} if state == "DONE" else {}
+        prefix = "old" if rng.random() < 0.3 else "k"  # 바뀌기 전 도면에 남은 표시
+        marks.append(SimpleNamespace(order_id=oid, drawing_key=f"{prefix}{oid}-{n}", sheet_id=f"s{oid}-{n}" if n < 3 else None, part=part,
+                                     state=state, crew=[_m(uid, "이", **finished)], picked_by_user_id=uid, picked_by_name="이", picked_at=T0,
+                                     done_by_user_id=finished.get("done_uid"), done_by_name=finished.get("done_name"),
+                                     done_at=finished.get("done_at"), updated_by_user_id=uid))
+    return marks
+
+
+def test_new_tab_counts_are_the_same(monkeypatch):
+    """새 코드의 '내 공정' · '작업 중' 탭 숫자는 파트 계정 · 반장 · 보기만 하는 사람 모두 옛 코드와 같다."""
+    rng, counted = random.Random(7), set()
+    user = User(id=LEE, username="lee", name="이재단", role="STAFF", team="PRODUCTION", is_active=True)
+    for mode, parts in (("part", ("cut",)), ("sub", ("cut", "assemble", "inspect")), ("view", ())):
+        for module in (old_board, new_board):
+            monkeypatch.setattr(module, "part_view_mode", lambda _user, mode=mode: mode)
+            monkeypatch.setattr(module, "writable_parts", lambda _user, parts=parts: parts)
+        for factory, scene, _again in itertools.product((1, 2), (False, True), range(8)):
+            rows, marks = _board_rows(rng), _board_marks(rng)
+            old = old_board.held_counts(rows, marks, user, factory=factory, scene=scene)
+            assert new_board.held_counts(rows, marks, user, factory=factory, scene=scene) == old
+            counted.add((old["mine"], old["crew"]))
+    assert len(counted) > 10

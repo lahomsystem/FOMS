@@ -227,6 +227,25 @@ def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_k
     return _ok(_ensure_dict(order.structured_data), stage=read_main_stage(order), final=True, changed=not result.replayed)
 
 
+def _is_marked(sd: dict[str, Any], day: str) -> bool:
+    """그날 완료 표시가 저장돼 있는가."""
+    production = sd.get("production")
+    table = production.get(DATE_DONE_KEY) if isinstance(production, dict) else None
+    return isinstance(table, dict) and day in table
+
+
+def _stopped(sd: dict[str, Any], user: Any, day: str, group: DateGroup, groups: list[DateGroup]) -> Optional[Any]:
+    """도면 상태를 세기 전에 완료를 멈출 답. 이미 완료했거나 보류 · 도면 수정 중이면 그 답을, 아니면 None 을 준다."""
+    alive = date_done_entry(sd, day, groups=groups)
+    if alive is not None:
+        if alive.get("by") not in (None, getattr(user, "id", None)):
+            return _fail(409, "DATE_DONE_ALREADY", _done_by_other_message(alive, day), date=day)
+        return _ok(sd, stage="PRODUCTION", final=False, changed=False)
+    if _hold_active(sd)[0]:
+        return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 누른 사람이 할 수 있는 일에 맞춘 글
+    return _revising_fail(sd, group)
+
+
 def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_key: Optional[str], *, day: str, done: bool,
                 audit: AuditFn) -> Any:
     """그날 제품의 제작 완료(``done=True``) · 완료 취소를 처리하고 응답 튜플을 돌려준다. 커밋도 여기서 한다.
@@ -243,20 +262,12 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
             return block
         sd = _ensure_dict(order.structured_data)
         if not done:
-            table = (sd.get("production") or {}).get(DATE_DONE_KEY) if isinstance(sd.get("production"), dict) else None
-            if not isinstance(table, dict) or day not in table:
+            if not _is_marked(sd, day):
                 return _ok(sd, stage="PRODUCTION", final=False, changed=False)
             return _write_mark(db, order, user, group, False, body, idem_key, audit)
-        alive = date_done_entry(sd, day, groups=groups)
-        if alive is not None:
-            if alive.get("by") not in (None, getattr(user, "id", None)):
-                return _fail(409, "DATE_DONE_ALREADY", _done_by_other_message(alive, day), date=day)
-            return _ok(sd, stage="PRODUCTION", final=False, changed=False)
-        if _hold_active(sd)[0]:
-            return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 누른 사람이 할 수 있는 일에 맞춘 글
-        revising = _revising_fail(sd, group)
-        if revising is not None:
-            return revising
+        stopped = _stopped(sd, user, day, group, groups)
+        if stopped is not None:
+            return stopped
         marks = order_marks(db, order_id)
         state = group_complete_state(sd, marks, group)
         if not state["ready"]:

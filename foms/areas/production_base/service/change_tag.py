@@ -89,6 +89,21 @@ def _key(entry: Any) -> str:
     return str(entry.get("key") or "").strip() if isinstance(entry, dict) else ""
 
 
+def _idents_by_key(sd: dict[str, Any]) -> dict[str, str]:
+    """도면 파일 이름표(key) → 도면 열쇠. 전달 이력에서는 먼저 나온 것을 쓰고, 지금 도면에 있으면 그것이 이긴다."""
+    ident_of: dict[str, str] = {}
+    history = sd.get("drawing_transfer_history")
+    entries = [e for e in history if isinstance(e, dict)] if isinstance(history, list) else []
+    sent = [f for e in entries for f in (*(e.get("previous_current_files") or []), *(e.get("files") or []))]
+    for f in sent:
+        if _key(f) and fix_ident(f):
+            ident_of.setdefault(_key(f), fix_ident(f))
+    for f in sd.get("drawing_current_files") or []:
+        if _key(f) and fix_ident(f):
+            ident_of[_key(f)] = fix_ident(f)
+    return ident_of
+
+
 def successor_idents(sd: Any) -> dict[str, str]:
     """파일을 직접 올려 도면을 바꾼 경우의 옛 도면 열쇠 → 새 도면 열쇠. 바꾼 것이 없으면 빈 사전.
 
@@ -97,16 +112,7 @@ def successor_idents(sd: Any) -> dict[str, str]:
     pairs = file_successor(sd)
     if not pairs:
         return {}
-    ident_of: dict[str, str] = {}
-    history = sd.get("drawing_transfer_history") if isinstance(sd, dict) else None
-    for entry in history if isinstance(history, list) else []:
-        if isinstance(entry, dict):
-            for f in [*(entry.get("previous_current_files") or []), *(entry.get("files") or [])]:
-                if _key(f) and fix_ident(f):
-                    ident_of.setdefault(_key(f), fix_ident(f))
-    for f in sd.get("drawing_current_files") or []:
-        if _key(f) and fix_ident(f):
-            ident_of[_key(f)] = fix_ident(f)
+    ident_of = _idents_by_key(sd)
     moved: dict[str, str] = {}
     for new, old in pairs.items():
         to = ident_of.get(new) or fix_ident({"key": new})

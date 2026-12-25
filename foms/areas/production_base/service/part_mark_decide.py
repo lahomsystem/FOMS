@@ -198,6 +198,50 @@ def _decide_done(snap: MarkSnapshot, p: _Press) -> MarkDecision:
     return MarkDecision(DECISION_CONFLICT, message=conflict_message(snap), action=ACTION_DONE)
 
 
+def _owned_by_other(snap: MarkSnapshot, p: _Press) -> bool:
+    """완료한 사람이 적혀 있고 그 사람이 누른 사람이 아닌가."""
+    return snap.done_by_user_id is not None and snap.done_by_user_id != p.actor_id
+
+
+def _undo_cut_basic(snap: MarkSnapshot, p: _Press) -> MarkDecision:
+    """재단 기본을 취소한다. 남이 한 것은 반장 · 관리자만 취소한다."""
+    other = _owned_by_other(snap, p)
+    if other and not p.admin:
+        return MarkDecision(DECISION_CONFLICT, message=conflict_message(snap))
+    return _applied([], ACTION_UNDO, override=other)
+
+
+def _undo_nameless(snap: MarkSnapshot, p: _Press) -> MarkDecision:
+    """사람 목록이 없는 완료를 되돌린다. 남이 한 것은 반장 · 관리자만 되돌린다."""
+    other = _owned_by_other(snap, p)
+    if other and not p.admin:
+        return _forbid(UNDO_NOT_MINE, undo_not_mine_message((snap.done_by_name or "").strip()))
+    return _applied([], ACTION_UNDO, empty_state=MARK_STATE_NEED, override=other)
+
+
+def _undo_own(crew: list[dict[str, Any]], p: _Press) -> Optional[MarkDecision]:
+    """대상 없이 눌렀거나 본인을 대상으로 눌렀을 때의 결정. 되돌릴 몫이 없으면 None."""
+    if p.admin and p.target_uid is None:  # 대상이 없으면 완료한 사람 모두(자기 몫 포함)
+        finished = [m.get("uid") for m in crew if mc.is_done(m)]
+        if not finished:
+            return None
+        return _applied(mc.unfinish(crew, finished), ACTION_UNDO, override=any(uid != p.actor_id for uid in finished))
+    if p.target_uid in (None, p.actor_id) and mc.share_of(crew, p.actor_id) == mc.SHARE_DONE:  # 본인 몫만
+        return _applied(mc.unfinish(crew, [p.actor_id]), ACTION_UNDO)
+    return None
+
+
+def _undo_others(crew: list[dict[str, Any]], p: _Press) -> Optional[MarkDecision]:
+    """남의 몫을 되돌린다. 반장 · 관리자가 아니면 403, 되돌릴 남의 몫이 없으면 None."""
+    others = [m for m in crew if mc.is_done(m) and m.get("uid") != p.actor_id
+              and (p.target_uid is None or m.get("uid") == p.target_uid)]
+    if not others:
+        return None
+    if not p.admin:
+        return _forbid(UNDO_NOT_MINE, undo_not_mine_message(mc.name_sentence(mc.done_names(others))))
+    return _applied(mc.unfinish(crew, [m.get("uid") for m in others]), ACTION_UNDO, override=True)
+
+
 def _decide_undo(snap: MarkSnapshot, p: _Press, seen: str) -> MarkDecision:
     """[되돌리기]를 정한다. 파트 계정은 자기 몫만, 반장 · 관리자는 고른 사람 몫을 되돌린다.
 
@@ -205,31 +249,15 @@ def _decide_undo(snap: MarkSnapshot, p: _Press, seen: str) -> MarkDecision:
     시작 없이 한 번에 완료한 도면은 되돌려도 '작업 중'인 적이 없으므로 미정으로 간다.
     """
     crew = list(snap.crew)
-    if seen == "basic":  # 재단 기본을 취소한다
-        owner = snap.done_by_user_id
-        if owner is not None and owner != p.actor_id and not p.admin:
-            return MarkDecision(DECISION_CONFLICT, message=conflict_message(snap))
-        return _applied([], ACTION_UNDO, override=owner is not None and owner != p.actor_id)
+    if seen == "basic":
+        return _undo_cut_basic(snap, p)
     if p.admin and mc.done_at_once(crew) and p.target_uid in (None, crew[0].get("uid")):  # 한 번에 완료한 도면은 미정으로 되돌린다
         return _applied([], ACTION_UNDO, override=crew[0].get("uid") != p.actor_id)
-    if p.admin and p.target_uid is None:  # 대상이 없으면 완료한 사람 모두(자기 몫 포함)
-        finished = [m for m in crew if mc.is_done(m)]
-        if finished:
-            others = any(m.get("uid") != p.actor_id for m in finished)
-            return _applied(mc.unfinish(crew, [m.get("uid") for m in finished]), ACTION_UNDO, override=others)
-    elif p.target_uid in (None, p.actor_id) and mc.share_of(crew, p.actor_id) == mc.SHARE_DONE:  # 본인 몫만
-        return _applied(mc.unfinish(crew, [p.actor_id]), ACTION_UNDO)
-    others = [m for m in crew if mc.is_done(m) and m.get("uid") != p.actor_id
-              and (p.target_uid is None or m.get("uid") == p.target_uid)]
-    if others:
-        if not p.admin:
-            return _forbid(UNDO_NOT_MINE, undo_not_mine_message(mc.name_sentence(mc.done_names(others))))
-        return _applied(mc.unfinish(crew, [m.get("uid") for m in others]), ACTION_UNDO, override=True)
-    if not crew and snap.state == MARK_STATE_DONE:  # 사람 목록이 없는 완료
-        owner = snap.done_by_user_id
-        if owner is not None and owner != p.actor_id and not p.admin:
-            return _forbid(UNDO_NOT_MINE, undo_not_mine_message((snap.done_by_name or "").strip()))
-        return _applied([], ACTION_UNDO, empty_state=MARK_STATE_NEED, override=owner is not None and owner != p.actor_id)
+    decided = _undo_own(crew, p) or _undo_others(crew, p)
+    if decided is not None:
+        return decided
+    if not crew and snap.state == MARK_STATE_DONE:
+        return _undo_nameless(snap, p)
     return MarkDecision(DECISION_CONFLICT, message=STALE_MESSAGE)
 
 

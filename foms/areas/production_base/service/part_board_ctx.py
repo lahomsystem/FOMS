@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Iterator, Optional
 
 from sqlalchemy import or_, select
 
@@ -145,6 +145,16 @@ def factory_files(row: dict[str, Any], files: list[dict[str, Any]], *, factory: 
             if (sheet_factory(sd, entry) if scene else factory) == factory]
 
 
+def _sheet_slots(rows: Iterable[dict[str, Any]], *, factory: int, scene: bool) -> Iterator[tuple[int, dict[str, Any], set[str], str, str]]:
+    """보는 공장의 도면 × 공정을 하나씩 낸다 — ``(주문 번호, 도면 항목, 그 주문의 도면 이름표들, 이어받은 옛 도면, 공정)``."""
+    for row in card_rows(rows):
+        files = row_files(row)  # 도면 없는 생산 단계 주문은 주문 카드 하나
+        keys, succ = {str(e["key"]) for e in files}, file_successor(row.get("structured_data"))
+        for _no, entry in factory_files(row, files, factory=factory, scene=scene):
+            for part in PRODUCTION_PART_KEYS:
+                yield int(row["id"]), entry, keys, succ.get(str(entry["key"]), ""), part
+
+
 def held_counts(rows: Iterable[dict[str, Any]], marks: Iterable[Any], user: Any, *, factory: int, scene: bool) -> dict[str, int]:
     """탭 숫자 ``{"mine", "crew"}``. ``mine`` 은 내가 작업 중인 도면 수, ``crew`` 는 누구든 작업 중인 도면 수다. 보는 공장 것만 센다.
 
@@ -155,18 +165,13 @@ def held_counts(rows: Iterable[dict[str, Any]], marks: Iterable[Any], user: Any,
     mine_parts = set(writable_parts(user))
     restart_parts = mine_parts if part_view_mode(user) == VIEW_PART else set()  # 다시 시작 카드는 파트 계정의 '내 공정'에만 있다
     mine = crew = 0
-    for row in card_rows(rows):
-        oid = int(row["id"])
-        files = row_files(row)  # 도면 없는 생산 단계 주문은 주문 카드 하나
-        keys, succ = {str(e["key"]) for e in files}, file_successor(row.get("structured_data"))
-        for _no, entry in factory_files(row, files, factory=factory, scene=scene):
-            for part in PRODUCTION_PART_KEYS:
-                mark = slots.get((oid, str(entry["key"]), part))
-                if part in restart_parts:
-                    mine += stands(mark, uid, old_held(oid, entry, keys, by_sheet, part, uid, succ.get(str(entry["key"]), "")))
-                if mark is None or str(mark.state or "") != MARK_STATE_NEED:
-                    continue
-                people = mc.crew_of(mark)
-                crew += any(not mc.is_done(m) for m in people)
-                mine += part in mine_parts and mc.share_of(people, uid) == mc.SHARE_HELD
+    for oid, entry, keys, replaced, part in _sheet_slots(rows, factory=factory, scene=scene):
+        mark = slots.get((oid, str(entry["key"]), part))
+        if part in restart_parts:
+            mine += stands(mark, uid, old_held(oid, entry, keys, by_sheet, part, uid, replaced))
+        if mark is None or str(mark.state or "") != MARK_STATE_NEED:
+            continue
+        people = mc.crew_of(mark)
+        crew += any(not mc.is_done(m) for m in people)
+        mine += part in mine_parts and mc.share_of(people, uid) == mc.SHARE_HELD
     return {"mine": mine, "crew": crew}

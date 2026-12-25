@@ -1,13 +1,13 @@
-"""자재 이름이 겹치는지 보고, 마지막으로 고친 사람을 읽는다."""
+"""자재 이름이 겹치는지 보고, 마지막으로 고친 사람과 주문마다 쓴 자재를 읽는다."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from sqlalchemy import func
+from sqlalchemy import Numeric, String, cast, func, null, select
 from sqlalchemy.orm import Session
 
-from models import ProductionMaterial, ProductionMaterialUse
+from models import ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse
 
 
 def norm_name(name: Any) -> str:
@@ -38,3 +38,18 @@ def _last_writers(db: Session, pairs: list[tuple[Any, str]]) -> dict[tuple[str, 
         if (name, unit) in wanted:
             out[(name, unit)] = who
     return out
+
+
+def used_and_none_rows(db: Session, order_ids: list[int]) -> list[Any]:
+    """주문들의 자재 기록과 '자재 없음' 표시를 한 번에 읽는다 — ``(주문, 도면 열쇠, 이름, 종류, 단위, 수량 합)``.
+
+    '자재 없음' 표시 줄은 이름부터 뒤가 모두 비어 있다.
+    """
+    use, none = ProductionMaterialUse, ProductionMaterialNone
+    uses = (select(use.order_id, use.drawing_ident, use.material_name, use.category, use.unit, func.sum(use.qty))
+            .where(use.order_id.in_(order_ids))
+            .group_by(use.order_id, use.drawing_ident, use.material_name, use.category, use.unit))
+    marks = (select(none.order_id, none.drawing_ident, cast(null(), String(40)), cast(null(), String(16)), cast(null(), String(8)),
+                    cast(null(), Numeric(10, 1)))
+             .where(none.order_id.in_(order_ids)))
+    return list(db.execute(uses.union_all(marks)).all())
