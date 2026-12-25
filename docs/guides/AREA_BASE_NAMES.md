@@ -20,10 +20,10 @@
 
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
-| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다 |
+| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다. **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다 |
 | `settings` 의 `read_setting` · `locked_setting` · `write_setting` · `setting_version` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
-| `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다 |
-| `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다 |
+| `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다. `env_bool`(`flag` 도 같다)은 빈 글자를 꺼짐으로 본다. 옛 코드 네 곳은 뜻이 달라 그대로 바꾸면 안 된다: `files/cpu_offload.py`(끄는 말이 아니면 켜짐) · `handoff_learning_photos.py`(0 만 아니면 켜짐) · `channel_security.py`(false 만 아니면 켜짐) · `channel_integration.py`(true 글자일 때만 켜짐). 이 넷은 `env_text` 로 읽고 옛 셈을 그대로 옮긴다 |
+| `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다. `foms:` 로 시작하지 않는 옛 잠금 넷(`erp-draft:` · `as-upload-anchor:` · `regional_missing_alert_state` · `haud_consult_alert`)은 기다리는 잠금이라 바꾸지 않고 옛 코드를 그대로 옮긴다 |
 | `memo.TimedMemo` | 몇 초 낡아도 되는 값 | 커밋한 뒤에 `forget` 한다. `forget` 은 그 프로세스에서만 잊는다(웹은 서버마다 프로세스가 둘이다). DB 객체는 담지 않는다. 옛 코드의 기억과는 따로다 |
 | `memo.once_per_request("구역.이름", …)` | 요청 하나에서 여러 번 쓰는 값 | 이름은 모든 구역이 함께 쓰니 점 앞에 구역을 적는다. 저장한 뒤에는 옛 값이다 |
 | `cache.cache_name` | 옛 Redis 이름이 `foms:` 로 시작할 때 | 옛 이름이 `foms:` 로 시작하지 않으면 옛 상수를 그대로 가져온다 |
@@ -44,7 +44,7 @@
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
 | `start.startScreen` | 화면 시작 | 두 번째 칸에는 옛 화면 전용 스크립트만 남기는 이름을 적는다 |
-| `api.getData` · `postData` | 답이 `{success, data}` 일 때 | `data` 칸이 없거나 0 이면 거절로 본다. 옛 주소 셋 가운데 하나쯤은 `data` 가 없으니 답을 먼저 보고, 없으면 `getReply` 를 쓴다 |
+| `api.getData` · `postData` | 답이 `{success, data}` 일 때 | `data` 칸이 없거나 0 이면 거절로 본다. 실패를 던지지 않는 `getReply` 도 같다. 옛 주소 셋 가운데 하나쯤은 `data` 가 없으니 답을 먼저 보고, 없으면 `getWhole` 로 답을 통째로 받는다 |
 | `api.reasonText` · `reasonOrStatus` | 서버가 준 까닭을 화면에 보일 때 | `String()` 으로 꺼내지 않는다. 서버 오류 답은 까닭이 묶음으로 온다 |
 | `send.send` | 저장 | JSON 이면 `Content-Type` 을 직접 적는다. 15초가 지나면 끊는다. 부를 때마다 새 열쇠를 붙이니, 같은 저장을 다시 보낼 때는 처음 열쇠를 `headers` 에 적는다 |
 | `screen.listenWhileShown` | 화면이 떠 있는 동안 듣기 | `onSwapped` 는 이 화면을 떠날 때도 불린다 |
