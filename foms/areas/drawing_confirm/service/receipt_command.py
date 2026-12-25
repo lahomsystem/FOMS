@@ -1,55 +1,59 @@
-"""도면 수령 확인의 규칙."""
+"""고객컨펌 완료로 단계를 옮기고, 확정한 일을 주문과 기록에 남긴다. 저장(commit)은 모두 부른 쪽이 한다."""
+
+from __future__ import annotations
 
 import copy
 import hashlib
 import json
-from datetime import datetime
 from typing import Any
 
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.drawing_base.service.confirm_cleanup import finalize_drawing_files_on_confirm
-from foms.areas.drawing_base.service.confirm_partial import apply_partial_confirm, cancel_event_payload
+from foms.areas.drawing_base.service.confirm_partial import PartialConfirmPlan, cancel_event_payload
+from foms.areas.drawing_confirm.queries.receipt import add_order_event
+from foms.areas.drawing_confirm.queries.revision import add_log
+from foms.areas.drawing_confirm.service.receipt_document import (
+    write_cancelled_items,
+    write_confirmed,
+    write_drawing_history,
+)
 from foms.areas.drawing_confirm.service.revision_source import attach_customer_ok
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.order_transition_service import StageConflictError, transition_order
 from foms.services.orders.revision import execute_single_order_write
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.shipment.item_workers import normalize_item_workers
-from models import OrderEvent, SecurityLog
+from models import Order
 
-#: 도면 고객컨펌 완료 command id(registry key).
+#: 고객컨펌 완료로 단계를 옮기는 명령의 이름. 명령은 옛 파일이 이미 등록해 두었다.
 DRAWING_RECEIPT_CONFIRM = "DRAWING_RECEIPT_CONFIRM"
 
-#: REV-00 receipt idempotency scope 식별자(POLICY_REGISTRY 와 무관 — STATE-PROD 관례).
+#: 단계를 옮긴 확정이 처리 기록에 남기는 이름.
 POLICY_DRAWING_RECEIPT_CONFIRM = "STATE_DRAWING_RECEIPT_CONFIRM"
 
-#: 단계를 옮기지 않는 확정(단계 유지)의 receipt scope 식별자. 전이 엔진을 타지 않는다.
+#: 단계를 그대로 둔 확정이 처리 기록에 남기는 이름.
 POLICY_DRAWING_RECEIPT_KEEP_STAGE = "DRAWING_RECEIPT_CONFIRM_KEEP_STAGE"
 
 
 def receipt_scope_hash(order_id: int) -> str:
-    """도면 고객컨펌 완료 전이 scope 의 sha256 hex(영수증 저장용)."""
+    """어느 주문의 고객컨펌 완료인지 나타내는 sha256 값. 처리 기록에 남긴다."""
     return hashlib.sha256(
         f"{DRAWING_RECEIPT_CONFIRM}:{order_id}".encode("utf-8")
     ).hexdigest()
 
 
 def receipt_request_hash(body: dict[str, Any]) -> str:
-    """요청 payload 의 sha256 hex(같은 key·다른 payload 감지용)."""
+    """요청 본문의 sha256 값. 같은 열쇠로 다른 본문이 오면 알아챈다."""
     canonical = json.dumps(body or {}, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def advance_receipt_stage(db: Any, order: Any, *, actor_user_id: int,
-                          body: dict[str, Any]) -> bool:
-    """도면 단계면 CONFIRM 으로 전이한다. 옮겼으면 True, 건너뛰었으면 False.
+def advance_receipt_stage(db: Session, order: Order, *, actor_user_id: int, body: dict[str, Any]) -> bool:
+    """도면 단계면 고객컨펌 단계로 옮긴다. 옮겼으면 ``True`` 다.
 
-    재전달된 도면이 CONFIRM·PRODUCTION 등에서 확정되는 경로에서는 전이를 건너뛴다 —
-    단계를 되돌리는 조용한 역행을 만들지 않기 위해서다. 전이 예외(TransitionError·
-    RevisionError)는 잡지 않는다: 호출자가 rollback 하고 409 로 매핑한다.
+    다시 보낸 도면을 고객컨펌 · 생산 단계에서 확정할 때는 옮기지 않는다. 옮기면 단계가 뒤로 돌아간다.
+    단계를 옮기다 난 예외(``TransitionError`` · ``RevisionError``)는 부른 쪽이 되감고 답한다.
     """
     if read_main_stage(order) != "DRAWING":
         return False
@@ -68,23 +72,20 @@ def advance_receipt_stage(db: Any, order: Any, *, actor_user_id: int,
     return True
 
 
-def write_receipt_structured(db: Any, order: Any, s_data: dict[str, Any], *,
-                             actor_user_id: int, stage_moving: bool,
-                             body: dict[str, Any] | None = None) -> None:
-    """고객컨펌 완료의 도면 축 쓰기(``structured_data`` 재대입 + flat 컬럼 동기화).
+def write_receipt_structured(
+    db: Session, order: Order, s_data: dict[str, Any], *, actor_user_id: int, stage_moving: bool,
+    body: dict[str, Any] | None = None,
+) -> None:
+    """고친 문서를 주문에 넣고 목록에 쓰는 칸도 맞춘다. 주문은 부른 쪽이 먼저 잠가 둔다.
 
-    * 단계가 옮겨진 경우(``stage_moving``): :func:`advance_receipt_stage` 의 전이가 방금
-      ``execute_order_mutation`` 으로 행을 잠그고 버전을 올렸다. 같은 트랜잭션에서 곧바로
-      반영한다 — 버전을 한 번 더 올리지 않는다(선례 ``foms/api/cs/complete.py``).
-    * 단계 유지: 전이가 없으므로 REV-00 엔진 콜백 안에서 쓰고 버전을 1 올린다. 호출자는
-      주문을 :func:`~foms.services.orders.revision.lock_order_row` 로 먼저 잠가 읽는다.
-
-    커밋은 호출자 몫이다.
+    단계를 옮겼으면(``stage_moving``) 그때 이미 판 번호가 올랐으므로 그대로 넣는다.
+    단계가 그대로면 여기서 판 번호를 하나 올린다.
     """
     final_sd = copy.deepcopy(s_data)
-    attach_customer_ok(final_sd, body)  # 고객 OK 기록(선택) — 마지막 CONFIRM_RECEIPT 에
+    attach_customer_ok(final_sd, body)
 
-    def _apply(target: Any) -> None:
+    def _apply(target: Order) -> None:
+        """잠근 주문에 고친 문서를 넣는다."""
         target.structured_data = final_sd
         flag_modified(target, "structured_data")
         sync_erp_flat_columns(target, final_sd)
@@ -100,84 +101,35 @@ def write_receipt_structured(db: Any, order: Any, s_data: dict[str, Any], *,
 
 
 def receipt_transition_error(exc: Exception) -> tuple[str, int]:
-    """전이 예외를 (오류 코드, HTTP 상태)로 매핑한다(단계 불일치는 INVALID_STAGE)."""
+    """단계를 옮기다 난 예외를 답에 쓸 (오류 코드, HTTP 상태)로 바꾼다."""
     code = ("INVALID_STAGE" if isinstance(exc, StageConflictError)
             else getattr(exc, "error_code", "TRANSITION_ERROR"))
     return code, int(getattr(exc, "status_code", 409))
 
 
-def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_name: str, old_drawing_status: Any,
-                           old_stage: Any, stage_moved: bool, body: dict[str, Any] | None,
-                           partial_plan: Any = None, emergency_override: bool = False,
-                           override_reason: str | None = None,
-                           source_screen: str = "erp_drawing_dashboard") -> str:
-    """도면 고객컨펌 완료의 도면 축 기록 — 직원 라우트와 협력사 라우트가 같은 한 경로를 쓴다.
+def record_drawing_receipt(
+    db: Session, order: Order, *, actor_user_id: int, actor_name: str, old_drawing_status: Any, old_stage: Any,
+    stage_moved: bool, body: dict[str, Any] | None, partial_plan: PartialConfirmPlan | None = None,
+    emergency_override: bool = False, override_reason: str | None = None, source_screen: str = "erp_drawing_dashboard",
+) -> str:
+    """고객컨펌 완료를 주문 문서 · 이벤트 · 감사 기록에 남기고, 완료한 뒤의 단계를 돌려준다.
 
-    :func:`advance_receipt_stage` 로 단계를 옮긴(또는 건너뛴) **뒤에** 부른다. 도면 상태 CONFIRMED ·
-    워크플로 이력 · CONFIRM_RECEIPT 전달 이력 · 최종 도면 확정 · 구조화 쓰기 · 이벤트 · 감사 줄을 남긴다.
-    커밋은 호출자 몫이다. 협력사 확인(FOMS 와 같은 2단계)은 ``actor_name`` 에
-    "이름 (협력사)", ``source_screen`` 에 협력사 화면을 넣는다.
-
-    :returns: 고객컨펌 완료 뒤의 단계 코드.
+    :func:`advance_receipt_stage` 를 부른 뒤에 부른다. 직원과 협력사가 같은 기록을 남기며,
+    협력사가 확인하면 ``actor_name`` 은 "이름 (협력사)" 이고 ``source_screen`` 은 협력사 화면이다.
     """
     order_id = int(order.id)
     next_stage = read_main_stage(order) or old_stage or 'CONFIRM'
 
-    # 전이가 structured_data 를 새로 썼으므로 도면 축 쓰기는 최신 dict 에서 이어 간다.
-    s_data = copy.deepcopy(_ensure_dict(order.structured_data))
-    s_data['drawing_status'] = 'CONFIRMED'
-    s_data['drawing_confirmed_at'] = datetime.now().isoformat()
-    s_data['drawing_confirmed_by'] = actor_name
+    # 단계를 옮기면 주문 문서가 새로 바뀌므로 지금 문서를 다시 읽는다.
+    s_data = copy.deepcopy(read_doc(order.structured_data))
+    request_at = write_confirmed(s_data, actor_name=actor_name, next_stage=next_stage, stage_moved=stage_moved)
+    summary = write_cancelled_items(s_data, partial_plan, actor_user_id=actor_user_id, request_at=request_at)
+    write_drawing_history(
+        db, order_id, s_data, actor_user_id=actor_user_id, actor_name=actor_name, partial_summary=summary)
+    write_receipt_structured(
+        db, order, s_data, actor_user_id=actor_user_id, stage_moving=stage_moved, body=body)
 
-    # 단계 축 타임스탬프(workflow.stage_updated_at)는 전이 엔진만 쓰고 라우트는 읽기만
-    # 한다. 이력 행 시각은 이번 요청 시각이다 — 단계가 실제로 옮겨 간 경우에만 전이가
-    # 방금 넣은 값을 써서 두 기록이 같은 순간을 가리킨다(drift 경로의 옛 시각 금지).
-    request_at = now_utc_naive().isoformat()
-    wf: dict = s_data.get('workflow') or {}
-    wf['stage_updated_by'] = actor_name
-    history_at = (wf.get('stage_updated_at') or request_at) if stage_moved else request_at
-
-    hist: list = wf.get('history') or []
-    hist.append({
-        'stage': next_stage,
-        'updated_at': history_at,
-        'updated_by': wf['stage_updated_by'],
-        'note': '도면 수령 확인 및 단계 이동' if stage_moved else '도면 수령 확인(단계 유지)'
-    })
-    wf['history'] = hist
-    s_data['workflow'] = wf
-
-    partial_summary = None
-    if partial_plan is not None:
-        partial_summary = apply_partial_confirm(
-            s_data, partial_plan, actor_user_id=actor_user_id, at_iso=request_at)
-        # 품목마다 시공자를 나눈 주문이면 취소 품목을 품목 칸에서 빼고 합친 목록을 다시 만든다.
-        normalize_item_workers(s_data)
-
-    now_str = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')
-    draw_history = list(s_data.get('drawing_transfer_history') or [])
-    draw_history.append({
-        'action': 'CONFIRM_RECEIPT',
-        'at': now_str,
-        'by_user_id': actor_user_id,
-        'by_user_name': actor_name,
-        'note': '도면 수령 확인',
-        'files': list(s_data.get('drawing_current_files') or []),
-        'files_count': len(s_data.get('drawing_current_files') or []),
-    })
-
-    final_files, _deleted_count = finalize_drawing_files_on_confirm(db, order_id, s_data)
-    if partial_summary is not None:
-        draw_history[-1].update(partial_summary)
-    draw_history[-1]['files'] = final_files
-    draw_history[-1]['files_count'] = len(final_files)
-    s_data['drawing_transfer_history'] = draw_history
-
-    # 단계 유지면 REV-00 콜백 안에서 쓰고 버전 +1, 단계 이동이면 전이 직후 같은 tx(2a-1②).
-    write_receipt_structured(db, order, s_data, actor_user_id=actor_user_id,
-                             stage_moving=stage_moved, body=body)
-
-    event_payload = {
+    add_order_event(db, order_id, 'DRAWING_STATUS_CHANGED', {
         'domain': 'SALES_DOMAIN',
         'action': 'DRAWING_STATUS_CHANGED',
         'target': 'drawing_status',
@@ -188,28 +140,20 @@ def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_nam
         'reason': '도면 수령 확인',
         'is_override': emergency_override,
         'override_reason': override_reason if emergency_override else None,
-    }
-    drawing_confirm_event = OrderEvent(
-        order_id=order_id,
-        event_type='DRAWING_STATUS_CHANGED',
-        payload=event_payload,
-        created_by_user_id=actor_user_id
-    )
-    db.add(drawing_confirm_event)
-    if partial_summary is not None and partial_summary['cancelled_item_uids']:
-        db.add(OrderEvent(order_id=order_id, event_type='ITEM_CANCELLED_AT_CONFIRM',
-                          payload=cancel_event_payload(partial_plan, partial_summary),
-                          created_by_user_id=actor_user_id))
-
-    if stage_moved:
-        security_note = f"주문 #{order_id} 도면 확정 및 단계 이동 ({old_stage} -> {next_stage})"
-    else:
-        security_note = (
-            f"주문 #{order_id} 도면 확정(단계 유지 {next_stage}) — 전달된 도면이 "
-            f"도면 단계 밖에서 확정되어 단계를 되돌리지 않았다."
-        )
-    db.add(SecurityLog(user_id=actor_user_id, message=security_note))
+    }, actor_user_id)
+    if partial_plan is not None and summary is not None and summary['cancelled_item_uids']:
+        payload = cancel_event_payload(partial_plan, summary)
+        add_order_event(db, order_id, 'ITEM_CANCELLED_AT_CONFIRM', payload, actor_user_id)
+    add_log(db, actor_user_id, _log_text(order_id, old_stage, next_stage, stage_moved=stage_moved))
     return next_stage
+
+
+def _log_text(order_id: int, old_stage: Any, next_stage: str, *, stage_moved: bool) -> str:
+    """감사 기록에 남기는 글."""
+    if stage_moved:
+        return f"주문 #{order_id} 도면 확정 및 단계 이동 ({old_stage} -> {next_stage})"
+    return (f"주문 #{order_id} 도면 확정(단계 유지 {next_stage}) — 전달된 도면이 "
+            "도면 단계 밖에서 확정되어 단계를 되돌리지 않았다.")
 
 
 __all__ = [

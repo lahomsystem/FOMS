@@ -300,7 +300,7 @@
       "path": "foms/areas/drawing_confirm/service/receipt_command.py",
       "classification": "CANONICAL",
       "owner": "STATE-DRAWING-01",
-      "reason": "foms/services/orders/drawing_receipt_command.py 를 글자 그대로 옮긴 새 자리. 도면 수령 확정 쓰기(write_receipt_structured) — 단계 유지면 REV-00 execute_order_mutation 콜백 안에서 쓰고(version bump), 단계 이동이면 transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(FOR UPDATE 잠금 유지·버전 이미 bump, 선례 foms/api/cs/complete.py)."
+      "reason": "foms/services/orders/drawing_receipt_command.py 를 옮긴 새 자리. 적을 값은 receipt_document.py 가 만들고 저장은 여기서만 한다. 도면 수령 확정 쓰기(write_receipt_structured) — 단계 유지면 REV-00 execute_order_mutation 콜백 안에서 쓰고(version bump), 단계 이동이면 transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(FOR UPDATE 잠금 유지·버전 이미 bump, 선례 foms/api/cs/complete.py)."
     },
     {
       "path": "foms/areas/drawing_fix/service/fix.py",

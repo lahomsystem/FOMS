@@ -17,6 +17,7 @@ from datetime import date
 
 from db import db_session
 from models import Order, OrderEvent, OrderMutationReceipt, SecurityLog
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.session_login import login_user as _login
 from functools import partial
 from tests.support.users import make_user
@@ -129,7 +130,6 @@ def test_대조군_권한_없는_사용자는_403_이고_상태가_바뀌지_않
 
 def test_전이가_실패하면_도면_파일_정리가_일어나지_않는다(client, monkeypatch):
     """파일 정리는 전이 뒤 — 전이 예외는 rollback 이라 drawing_current_files 가 보존된다."""
-    import foms.api.drawing.erp_orders_draftsman as draftsman
     from foms.services.orders.order_transition_service import StageConflictError
 
     _login(client, _make_user("dr_engine_admin4"))
@@ -138,7 +138,7 @@ def test_전이가_실패하면_도면_파일_정리가_일어나지_않는다(c
     def _boom(*args, **kwargs):
         raise StageConflictError("main", "DRAWING", "PRODUCTION")
 
-    monkeypatch.setattr(draftsman, "advance_receipt_stage", _boom)
+    monkeypatch.setattr(*patch_target("receipt_advance_stage"), _boom)
     res = client.post(f"/api/orders/{oid}/confirm-drawing-receipt", json={})
     assert res.status_code == 409
     assert res.get_json()["code"] == "INVALID_STAGE"

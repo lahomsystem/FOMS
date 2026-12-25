@@ -10,12 +10,12 @@
 | GET /erp/drawing-workbench/<int:order_id> | foms/web/drawing/workbench.py:1767 | 표 order_assignments, order_attachments, order_events, order_freelancer_links, order_share_tokens, orders, production_part_marks, system_settings, users |  |  |
 | GET /erp/drawing-workbench/<int:order_id>/wizard | foms/web/drawing/wizard.py:60 | 표 orders |  |  |
 | GET /erp/drawing-workbench/tablet-sheet/<int:order_id> | foms/web/drawing/tablet_sheet.py:170 | 저장 · 표 orders, partner_orgs, system_settings |  |  |
-| GET /erp/drawing-workbench/agent-note | foms/web/drawing/agent_note.py:54 | 표 system_settings |  |  |
+| GET /erp/drawing-workbench/agent-note | foms/web/drawing/agent_note.py:54 | 표 system_settings | foms/areas/drawing_agent/routes/note_page.py (erp_drawing_agent_note) | 답 drawing_agent_api, 답 drawing_agent_closed |
 | POST /api/orders/<int:order_id>/transfer-drawing | foms/api/drawing/erp_orders_drawing.py:704 | 대기열 as_drawing_push, auto_bundle_send, list_thumb_generation, part_thumb_generation, push_for_notification, side_effect · 바깥 channel_client.py, storage.py · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, order_item_options, order_mutation_read_resources, order_mutation_receipts, orders, partner_price_lists, production_part_marks, security_logs, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/cancel-transfer | foms/api/drawing/erp_orders_drawing.py:792 | 대기열 push_for_notification, side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, orders, production_inspect_photos, production_part_marks, security_logs, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/drawing-gateway-upload | foms/api/drawing/erp_orders_drawing.py:1109 | 바깥 storage.py · 저장 · 표 orders, security_logs, users |  |  |
 | POST /api/orders/<int:order_id>/drawing-gateway/complete | foms/api/drawing/erp_orders_drawing.py:1154 | 바깥 storage.py · 저장 · 표 orders, security_logs, users |  |  |
-| GET /api/orders/<int:order_id>/drawing/fix/progress | foms/api/drawing/erp_orders_drawing_fix_read.py:129 | 표 orders, production_part_marks |  |  |
+| GET /api/orders/<int:order_id>/drawing/fix/progress | foms/api/drawing/erp_orders_drawing_fix_read.py:129 | 표 orders, production_part_marks | foms/areas/drawing_fix/routes/read.py (api_drawing_fix_progress) | 답 drawing_fix_api, 답 drawing_fix_closed |
 | POST /api/orders/<int:order_id>/request-revision | foms/api/drawing/erp_orders_revision.py:74 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/request-revision/edit | foms/api/drawing/erp_orders_revision.py:267 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/cancel-revision-request | foms/api/drawing/erp_orders_revision.py:380 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
@@ -26,20 +26,20 @@
 | POST /api/orders/<int:order_id>/confirm-drawing-receipt | foms/api/drawing/erp_orders_draftsman.py:360 | 대기열 push_for_notification, side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_assignments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/items/<uid>/cancel | foms/api/drawing/erp_orders_item_cancel.py:91 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/drawing/files/remove | foms/api/drawing/erp_orders_drawing_remove.py:78 | 대기열 push_for_notification, side_effect · 바깥 channel_client.py · 실시간 · 저장 · 표 domain_side_effect_outbox, drawing_wizard_pending, notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/sheet-factory | foms/api/drawing/erp_orders_sheet_factory.py:179 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/fix/start | foms/api/drawing/erp_orders_drawing_fix.py:185 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/fix/stop | foms/api/drawing/erp_orders_drawing_fix.py:191 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/fix/requests/<rid>/reject | foms/api/drawing/erp_orders_drawing_fix.py:340 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/fix/requests/<rid>/check | foms/api/drawing/erp_orders_drawing_fix.py:346 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
-| GET /api/orders/<int:order_id>/drawing/as | foms/api/drawing/as_drawing.py:216 | 표 order_assignments, orders |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/start | foms/api/drawing/as_drawing.py:255 | 대기열 as_drawing_push, push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_events, order_field_changes, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/request | foms/api/drawing/as_drawing.py:319 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/transfer | foms/api/drawing/as_drawing.py:398 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/confirm | foms/api/drawing/as_drawing.py:415 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/request-revision | foms/api/drawing/as_drawing.py:440 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/cancel | foms/api/drawing/as_drawing.py:467 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_mutation_read_resources, order_mutation_receipts, orders, security_logs |  |  |
-| POST /api/orders/<int:order_id>/drawing/as/files | foms/api/drawing/as_drawing_files.py:99 | 대기열 as_drawing_push, push_for_notification · 바깥 storage.py · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_mutation_read_resources, order_mutation_receipts, orders, production_inspect_photos, security_logs |  |  |
-| DELETE /api/orders/<int:order_id>/drawing/as/files/<file_id> | foms/api/drawing/as_drawing_files.py:141 | 대기열 as_drawing_push, push_for_notification · 바깥 storage.py · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_mutation_read_resources, order_mutation_receipts, orders, production_inspect_photos, security_logs |  |  |
+| POST /api/orders/<int:order_id>/drawing/sheet-factory | foms/api/drawing/erp_orders_sheet_factory.py:179 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_fix/routes/sheet_factory.py (api_order_sheet_factory) | 답 drawing_fix_api, 답 drawing_fix_closed |
+| POST /api/orders/<int:order_id>/drawing/fix/start | foms/api/drawing/erp_orders_drawing_fix.py:185 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_fix/routes/fix.py (api_drawing_fix_start) | 답 drawing_fix_api, 답 drawing_fix_closed |
+| POST /api/orders/<int:order_id>/drawing/fix/stop | foms/api/drawing/erp_orders_drawing_fix.py:191 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_fix/routes/fix.py (api_drawing_fix_stop) | 답 drawing_fix_api, 답 drawing_fix_closed |
+| POST /api/orders/<int:order_id>/drawing/fix/requests/<rid>/reject | foms/api/drawing/erp_orders_drawing_fix.py:340 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_fix/routes/fix.py (api_drawing_fix_request_reject) | 답 drawing_fix_api, 답 drawing_fix_closed |
+| POST /api/orders/<int:order_id>/drawing/fix/requests/<rid>/check | foms/api/drawing/erp_orders_drawing_fix.py:346 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_fix/routes/fix.py (api_drawing_fix_request_check) | 답 drawing_fix_api, 답 drawing_fix_closed |
+| GET /api/orders/<int:order_id>/drawing/as | foms/api/drawing/as_drawing.py:216 | 표 order_assignments, orders | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_get) | 답 drawing_as_api, 답 drawing_as_closed |
+| POST /api/orders/<int:order_id>/drawing/as/start | foms/api/drawing/as_drawing.py:255 | 대기열 as_drawing_push, push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_events, order_field_changes, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_start) | 답 drawing_as_api |
+| POST /api/orders/<int:order_id>/drawing/as/request | foms/api/drawing/as_drawing.py:319 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_request) | 답 drawing_as_api |
+| POST /api/orders/<int:order_id>/drawing/as/transfer | foms/api/drawing/as_drawing.py:398 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_transfer) | 답 drawing_as_api, 답 drawing_as_closed |
+| POST /api/orders/<int:order_id>/drawing/as/confirm | foms/api/drawing/as_drawing.py:415 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_confirm) | 답 drawing_as_api, 답 drawing_as_closed |
+| POST /api/orders/<int:order_id>/drawing/as/request-revision | foms/api/drawing/as_drawing.py:440 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_request_revision) | 답 drawing_as_api, 답 drawing_as_closed |
+| POST /api/orders/<int:order_id>/drawing/as/cancel | foms/api/drawing/as_drawing.py:467 | 대기열 as_drawing_push, push_for_notification · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_mutation_read_resources, order_mutation_receipts, orders, security_logs | foms/areas/drawing_as/routes/drawing.py (api_as_drawing_cancel) | 답 drawing_as_api, 답 drawing_as_closed |
+| POST /api/orders/<int:order_id>/drawing/as/files | foms/api/drawing/as_drawing_files.py:99 | 대기열 as_drawing_push, push_for_notification · 바깥 storage.py · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_mutation_read_resources, order_mutation_receipts, orders, production_inspect_photos, security_logs | foms/areas/drawing_as/routes/drawing_files.py (api_as_drawing_files_add) | 답 drawing_as_api, 답 drawing_as_closed |
+| DELETE /api/orders/<int:order_id>/drawing/as/files/<file_id> | foms/api/drawing/as_drawing_files.py:141 | 대기열 as_drawing_push, push_for_notification · 바깥 storage.py · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_mutation_read_resources, order_mutation_receipts, orders, production_inspect_photos, security_logs | foms/areas/drawing_as/routes/drawing_files.py (api_as_drawing_file_remove) | 답 drawing_as_api, 답 drawing_as_closed |
 | GET /api/orders/<int:order_id>/drawing-wizard | foms/api/drawing/wizard.py:810 | 저장 · 표 order_attachments, orders, partner_orgs, system_settings, users |  |  |
 | PUT /api/orders/<int:order_id>/drawing-wizard | foms/api/drawing/wizard.py:920 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
 | POST /api/orders/<int:order_id>/drawing-wizard/asset | foms/api/drawing/wizard.py:1089 | 바깥 storage.py · 저장 · 표 orders, security_logs, users |  |  |
@@ -51,7 +51,7 @@
 | GET /api/orders/<int:order_id>/drawing-wizard/versions | foms/api/drawing/wizard.py:1819 | 표 orders |  |  |
 | GET /api/orders/<int:order_id>/drawing-wizard/version-content | foms/api/drawing/wizard.py:1835 | 바깥 storage.py · 표 orders |  |  |
 | GET /api/orders/<int:order_id>/drawing-wizard/asset-raw | foms/api/drawing/wizard.py:1867 | 바깥 storage.py · 표 orders |  |  |
-| GET /api/orders/drawing-wizard/presets | foms/api/drawing/wizard.py:1916 | |  |  |
+| GET /api/orders/drawing-wizard/presets | foms/api/drawing/wizard.py:1916 |  |  |  |
 | POST /api/orders/drawing-wizard/presets | foms/api/drawing/wizard.py:1935 | 저장 · 표 order_assignments, security_logs, system_setting_receipts, users |  |  |
 | GET /api/orders/drawing-wizard/bom-rules | foms/api/drawing/wizard.py:1994 | 표 order_assignments, security_logs, users |  |  |
 | POST /api/orders/drawing-wizard/bom-rules | foms/api/drawing/wizard.py:2013 | 저장 · 표 order_assignments, security_logs, users |  |  |
@@ -66,11 +66,11 @@
 | GET /api/production/drawing-notes | foms/api/production/drawing_notes.py:161 | 표 orders, production_drawing_notes |  |  |
 | PUT /api/production/drawing-notes | foms/api/production/drawing_notes.py:184 | 대기열 side_effect · 바깥 storage.py · 저장 · 표 domain_side_effect_outbox, order_attachments, order_events, orders, production_drawing_notes, security_logs |  |  |
 | DELETE /api/production/drawing-notes | foms/api/production/drawing_notes.py:198 | 대기열 side_effect · 바깥 storage.py · 저장 · 표 domain_side_effect_outbox, order_attachments, order_events, orders, production_drawing_notes, security_logs |  |  |
-| POST /api/production/pen-log | foms/api/production/pen_log.py:110 | |  |  |
-| GET /api/production/pen-rec/state | foms/api/production/pen_rec.py:148 | |  |  |
+| POST /api/production/pen-log | foms/api/production/pen_log.py:110 |  |  |  |
+| GET /api/production/pen-rec/state | foms/api/production/pen_rec.py:148 |  |  |  |
 | POST /api/production/pen-rec | foms/api/production/pen_rec.py:158 | 바깥 storage.py |  |  |
-| GET /api/orders/<int:order_id>/final-pen | foms/api/drawing/final_pen.py:121 | 바깥 storage.py · 표 orders |  |  |
-| PUT /api/orders/<int:order_id>/final-pen | foms/api/drawing/final_pen.py:144 | 대기열 auto_bundle_send, list_thumb_generation, part_thumb_generation, push_for_notification, side_effect · 바깥 channel_client.py, storage.py · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users |  |  |
+| GET /api/orders/<int:order_id>/final-pen | foms/api/drawing/final_pen.py:121 | 바깥 storage.py · 표 orders | foms/areas/drawing_pen/routes/final_pen.py (api_order_final_pen_get) | 답 drawing_pen_api, 답 drawing_pen_closed |
+| PUT /api/orders/<int:order_id>/final-pen | foms/api/drawing/final_pen.py:144 | 대기열 auto_bundle_send, list_thumb_generation, part_thumb_generation, push_for_notification, side_effect · 바깥 channel_client.py, storage.py · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_pen/routes/final_pen.py (api_order_final_pen_put) | 답 drawing_pen_api, 답 drawing_pen_closed |
 | GET /erp/api/drawing-workbench/request-drawer | foms/api/drawing/request_drawer.py:46 | 표 notification_user_states, notifications, orders, users |  |  |
 | POST /erp/api/drawing-workbench/request-drawer/dismiss | foms/api/drawing/request_drawer.py:57 | 저장 · 표 notification_events, notification_user_states, notifications, orders, security_logs, users |  |  |
 | GET /erp/api/drawing-workbench/as-search | foms/api/drawing/as_search.py:18 | 표 order_freelancer_links, orders, system_settings |  |  |
@@ -93,614 +93,614 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| foms/api/channel/channel_integration.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/api/channel/channel_integration.py | 채널톡 |  |  |
-| foms/api/channel/channel_integration.py → as_drawing_views.ROOM_PUSH_HISTORY_KEY | foms/api/channel/channel_integration.py | 채널톡 |  |  |
-| foms/api/channel/channel_integration.py → as_drawing_views.room_push_round | foms/api/channel/channel_integration.py | 채널톡 |  |  |
-| foms/api/channel/channel_integration.py → as_drawing_views.room_push_text | foms/api/channel/channel_integration.py | 채널톡 |  |  |
-| foms/api/construction/item_done.py → my_drawings.my_item_refs | foms/api/construction/item_done.py | 시공 |  |  |
-| foms/api/cs/as_orders.py → as_drawing.SOURCE_AS_REQUEST | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.STATUS_WAITING | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.current_round | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.is_as_drawing_stage | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.open_as_cycle_id | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.open_round | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.round_no | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing.round_view | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing_notify.enqueue_as_drawing_push | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/as_orders.py → as_drawing_notify.notify_as_drawing | foms/api/cs/as_orders.py | AS |  |  |
-| foms/api/cs/dashboard.py → drawing_confirm_partial.active_items | foms/api/cs/dashboard.py | 완료 |  |  |
-| foms/api/cs/dashboard.py → request_utils.get_search_query_arg | foms/api/cs/dashboard.py | 완료 |  |  |
-| foms/api/erp_action_runners.py → erp_orders_draftsman.assign_draftsman_from_payload | foms/api/erp_action_runners.py | 주문 |  |  |
-| foms/api/erp_action_runners.py → quest.approve_quest_from_payload | foms/api/erp_action_runners.py | 주문 |  |  |
-| foms/api/erp_action_runners.py → quest_approve_authz.QUEST_APPROVE_ROLES | foms/api/erp_action_runners.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → drawing_order_change.apply_drawing_order_change_alert | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → drawing_order_change.finalize_drawing_order_change_alert | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → as_drawing_files.without_drafts | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → drawing_confirm_partial.preserve_item_cancel_state | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → drawing_factory.strip_client_factory_state | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → item_no_drawing.keep_item_no_drawing | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/erp_orders_structured.py → open_order_lookup.created_event_payload | foms/api/erp_orders_structured.py | 주문 |  |  |
-| foms/api/files/direct_upload.py → drawing_upload_guard.ACK_FIELD | foms/api/files/direct_upload.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/direct_upload.py → drawing_upload_guard.drawing_final_ack_block | foms/api/files/direct_upload.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_confirm_cleanup.is_superseded_drawing_row | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_confirm_cleanup.superseded_drawing_keys | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_upload_guard.ACK_FIELD | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_upload_guard.drawing_final_ack_block | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → as_drawing.drawing_starter_may_upload_as_photo | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_key_safety.RETAIN_DRAWING_HISTORY | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_key_safety.drawing_keys_in_use | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_key_safety.split_deletable_keys | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/files/order_routes.py → drawing_notes_read.annotate_production_old | foms/api/files/order_routes.py | 파일 · 공유 링크 |  |  |
-| foms/api/fragment.py → request_utils.get_preserved_filter_args | foms/api/fragment.py | 공용 틀 · 로그인 |  |  |
-| foms/api/notifications/__init__.py → open_path.mark_alert_entry | foms/api/notifications/__init__.py | 알림 |  |  |
-| foms/api/notifications/__init__.py → request_write_guard.require_same_origin_write | foms/api/notifications/__init__.py | 알림 |  |  |
-| foms/api/notifications/push.py → request_write_guard.require_same_origin_write | foms/api/notifications/push.py | 알림 |  |  |
-| foms/api/orders/__init__.py → open_for_customer.open_orders_for_customer_response | foms/api/orders/__init__.py | 주문 |  |  |
-| foms/api/orders/field_update.py → drawing_order_change.apply_drawing_order_change_alert | foms/api/orders/field_update.py | 주문 |  |  |
-| foms/api/orders/field_update.py → drawing_order_change.finalize_drawing_order_change_alert | foms/api/orders/field_update.py | 주문 |  |  |
-| foms/api/orders/field_update.py → drawing_fix_marks.release_on_stage_exit | foms/api/orders/field_update.py | 주문 |  |  |
-| foms/api/orders/stage_override.py → drawing_fix_marks.release_on_stage_exit | foms/api/orders/stage_override.py | 주문 |  |  |
-| foms/api/orders/status.py → drawing_fix_marks.release_on_stage_exit | foms/api/orders/status.py | 주문 |  |  |
-| foms/api/partner/__init__.py → drawing_gate_followups.invalidate_after_drawing_revision | foms/api/partner/__init__.py | 협력사 |  |  |
-| foms/api/partner_statements_staff.py → drawing_confirm_partial.file_item_uids | foms/api/partner_statements_staff.py | 협력사 |  |  |
-| foms/api/production/__init__.py → drawing_notes.production_drawing_notes_bp | foms/api/production/__init__.py | 생산 |  |  |
-| foms/api/production/__init__.py → drawing_request.erp_orders_drawing_request_bp | foms/api/production/__init__.py | 생산 |  |  |
-| foms/api/production/__init__.py → pen_log.production_pen_log_bp | foms/api/production/__init__.py | 생산 |  |  |
-| foms/api/production/__init__.py → pen_rec.production_pen_rec_bp | foms/api/production/__init__.py | 생산 |  |  |
-| foms/api/production/inspect_photos.py → drawing_factory.sheet_factory | foms/api/production/inspect_photos.py | 생산 |  |  |
-| foms/api/production/orders.py → confirm_drawing_gate.confirm_exit_block | foms/api/production/orders.py | 생산 |  |  |
-| foms/api/production/orders.py → confirm_drawing_gate.production_block_reason | foms/api/production/orders.py | 생산 |  |  |
-| foms/api/production/orders.py → confirm_drawing_gate.revision_in_flight_block | foms/api/production/orders.py | 생산 |  |  |
-| foms/api/production/orders.py → drawing_factory.has_second_factory | foms/api/production/orders.py | 생산 |  |  |
-| foms/api/production/orders.py → drawing_fix.confirm_extras | foms/api/production/orders.py | 생산 |  |  |
-| foms/api/production/orders.py → final_drawing_gate.final_drawing_block | foms/api/production/orders.py | 생산 |  |  |
-| foms/api/production/part_marks.py → drawing_factory.sheet_factory | foms/api/production/part_marks.py | 생산 |  |  |
-| foms/api/production/part_sheet.py → drawing_fix.confirm_extras | foms/api/production/part_sheet.py | 생산 |  |  |
-| foms/api/regional_share.py → erp_orders_drawing.log_access | foms/api/regional_share.py | 실측 |  |  |
-| foms/api/remake.py → drawing_fix_transfer.can_fix_production_drawing | foms/api/remake.py | 생산 |  |  |
-| foms/api/share.py → drawing_confirm_cleanup.superseded_drawing_keys | foms/api/share.py | 파일 · 공유 링크 |  |  |
-| foms/api/share.py → drawing_customer_send.resolve_send_phone | foms/api/share.py | 파일 · 공유 링크 |  |  |
-| foms/api/share.py → drawing_customer_send.send_event_tags | foms/api/share.py | 파일 · 공유 링크 |  |  |
-| foms/api/share.py → drawing_customer_send.share_doc_label | foms/api/share.py | 파일 · 공유 링크 |  |  |
-| foms/api/share.py → drawing_customer_send.share_round_label | foms/api/share.py | 파일 · 공유 링크 |  |  |
-| foms/api/share.py → drawing_transfer._is_drawing_key | foms/api/share.py | 파일 · 공유 링크 |  |  |
-| foms/api/share_sms_fallback.py → drawing_customer_send.resolve_send_phone | foms/api/share_sms_fallback.py | 알림 |  |  |
-| foms/areas/completion/routes/api.py → request_utils.get_search_query_arg | foms/areas/completion/routes/api.py | 완료 |  |  |
-| foms/areas/completion/routes/page.py → request_utils.get_search_query_arg | foms/areas/completion/routes/page.py | 완료 |  |  |
-| foms/areas/completion/service/rows.py → drawing_confirm_partial.active_items | foms/areas/completion/service/rows.py | 완료 |  |  |
-| foms/areas/my_tasks/queries/mine.py → drawing_workbench_read_model.CONFIRM_STAGE_CODES | foms/areas/my_tasks/queries/mine.py | 주문 |  |  |
-| foms/areas/my_tasks/queries/mine.py → drawing_workbench_read_model.DRAWING_STAGE_CODES | foms/areas/my_tasks/queries/mine.py | 주문 |  |  |
-| foms/areas/my_tasks/queries/mine.py → drawing_workbench_read_model.PRODUCTION_TAB_STAGE_CODES | foms/areas/my_tasks/queries/mine.py | 주문 |  |  |
-| foms/areas/my_tasks/service/board.py → as_drawings.as_drawings | foms/areas/my_tasks/service/board.py | 주문 |  |  |
-| foms/areas/my_tasks/service/confirms.py → drawing_files.drawing_files | foms/areas/my_tasks/service/confirms.py | 주문 |  |  |
-| foms/areas/my_tasks/service/confirms.py → receipt_authz.can_confirm_drawing_receipt | foms/areas/my_tasks/service/confirms.py | 주문 |  |  |
-| foms/areas/my_tasks/service/confirms.py → sales_side_rights.is_sales_side | foms/areas/my_tasks/service/confirms.py | 주문 |  |  |
-| foms/areas/my_tasks/service/confirms.py → drawing_customer_send.drawing_round_info | foms/areas/my_tasks/service/confirms.py | 주문 |  |  |
-| foms/areas/my_tasks/service/confirms.py → drawing_customer_send.round_text | foms/areas/my_tasks/service/confirms.py | 주문 |  |  |
-| foms/areas/my_tasks/service/confirms.py → drawing_customer_sent_state.read_sent_state | foms/areas/my_tasks/service/confirms.py | 주문 |  |  |
-| foms/areas/my_tasks/service/customer_sent.py → drawing_customer_send_view.failed_text | foms/areas/my_tasks/service/customer_sent.py | 주문 |  |  |
-| foms/areas/my_tasks/service/customer_sent.py → drawing_customer_sent_state.Send | foms/areas/my_tasks/service/customer_sent.py | 주문 |  |  |
-| foms/areas/my_tasks/service/customer_sent.py → drawing_customer_sent_state.SentState | foms/areas/my_tasks/service/customer_sent.py | 주문 |  |  |
-| foms/areas/my_tasks/service/dialogs.py → receipt_authz.can_confirm_drawing_receipt | foms/areas/my_tasks/service/dialogs.py | 주문 |  |  |
-| foms/areas/my_tasks/service/dialogs.py → sales_side_rights.is_sales_side | foms/areas/my_tasks/service/dialogs.py | 주문 |  |  |
-| foms/areas/my_tasks/service/dialogs.py → confirm_drawing_gate.effective_drawing_status | foms/areas/my_tasks/service/dialogs.py | 주문 |  |  |
-| foms/areas/my_tasks/service/dialogs.py → drawing_confirm_partial_view.build_ok_scope | foms/areas/my_tasks/service/dialogs.py | 주문 |  |  |
-| foms/areas/my_tasks/service/dialogs.py → drawing_customer_send_view.build_customer_send_view | foms/areas/my_tasks/service/dialogs.py | 주문 |  |  |
-| foms/areas/my_tasks/service/gather.py → drawing_customer_sent_state.load_send_records | foms/areas/my_tasks/service/gather.py | 주문 |  |  |
-| foms/areas/my_tasks/service/stages.py → drawing_workbench_read_model.CONFIRM_STAGE_CODES | foms/areas/my_tasks/service/stages.py | 주문 |  |  |
-| foms/areas/my_tasks/service/stages.py → drawing_workbench_read_model.DRAWING_STAGE_CODES | foms/areas/my_tasks/service/stages.py | 주문 |  |  |
-| foms/areas/my_tasks/service/stages.py → drawing_workbench_read_model.PRODUCTION_TAB_STAGE_CODES | foms/areas/my_tasks/service/stages.py | 주문 |  |  |
-| foms/areas/my_tasks/service/tags.py → drawing_workbench_read_model.PRODUCTION_TAB_STAGE_CODES | foms/areas/my_tasks/service/tags.py | 주문 |  |  |
-| foms/areas/my_tasks/service/waiting.py → drawing_rounds.last_request | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
-| foms/areas/my_tasks/service/waiting.py → drawing_rounds.open_as_round | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
-| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_CONFIRMED | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
-| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_IN_PROGRESS | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
-| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_RETURNED | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
-| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_WAITING | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
-| foms/platform/app_factory.py → request_phase_profile.install_request_phase_profile | foms/platform/app_factory.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/app_factory.py → request_write_guard.register_write_guard | foms/platform/app_factory.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_as_drawing_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_as_drawing_files_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_draftsman_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_drawing_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_drawing_fix_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_drawing_remove_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_drawing_wizard_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_item_cancel_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_revision_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_orders_sheet_factory_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → as_search.drawing_as_search_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → final_pen.erp_orders_final_pen_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → request_drawer.drawing_request_drawer_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → quest.quest_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/blueprints.py → drawing.erp_drawing_workbench_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/http.py → request_phase_profile.HEADER_REQ_DIAG | foms/platform/http.py | 공용 틀 · 로그인 |  |  |
-| foms/platform/http.py → request_phase_profile.format_request_diag | foms/platform/http.py | 공용 틀 · 로그인 |  |  |
-| foms/services/ai_staff/sweeps.py → confirm_drawing_gate.confirm_exit_block | foms/services/ai_staff/sweeps.py | 상담 AI · AI 직원 |  |  |
-| foms/services/ai_staff/sweeps.py → confirm_drawing_gate.is_confirm_stage | foms/services/ai_staff/sweeps.py | 상담 AI · AI 직원 |  |  |
-| foms/services/ai_staff/sweeps.py → erp_policy_quests.check_quest_approvals_complete | foms/services/ai_staff/sweeps.py | 상담 AI · AI 직원 |  |  |
-| foms/services/as_dashboard_display.py → as_drawing_views.can_request | foms/services/as_dashboard_display.py | AS |  |  |
-| foms/services/as_dashboard_display.py → as_drawing_views.status_view | foms/services/as_dashboard_display.py | AS |  |  |
-| foms/services/as_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/as_dashboard_filters.py | AS |  |  |
-| foms/services/audit_message_display.py → drawing_order_change.format_value_for_display | foms/services/audit_message_display.py | 관리자 · 기록 |  |  |
-| foms/services/audit_message_display.py → drawing_order_change.is_unset_display_value | foms/services/audit_message_display.py | 관리자 · 기록 |  |  |
-| foms/services/channel_measure_message.py → drawing_confirm_partial.drop_cancelled | foms/services/channel_measure_message.py | 채널톡 |  |  |
-| foms/services/common/partner_order_filter.py → open_path.is_alert_entry | foms/services/common/partner_order_filter.py | 협력사 |  |  |
-| foms/services/construction/as_installer_detail.py → as_visit_drawings.drawing_pic | foms/services/construction/as_installer_detail.py | 시공 |  |  |
-| foms/services/construction/as_installer_detail.py → drawing_glance.drawing_glance | foms/services/construction/as_installer_detail.py | 시공 |  |  |
-| foms/services/construction/as_installer_detail.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/construction/as_installer_detail.py | 시공 |  |  |
-| foms/services/construction/phone_home.py → as_visit_drawings.attach_as_drawings | foms/services/construction/phone_home.py | 시공 |  |  |
-| foms/services/construction/phone_home.py → as_open_label.open_as_label | foms/services/construction/phone_home.py | 시공 |  |  |
-| foms/services/construction/tablet_first_cells.py → drawing_glance.drawing_glance | foms/services/construction/tablet_first_cells.py | 시공 |  |  |
-| foms/services/construction/tablet_view.py → drawing_glance.drawing_glance | foms/services/construction/tablet_view.py | 시공 |  |  |
-| foms/services/construction_dashboard_display.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/services/construction_dashboard_display.py | 시공 |  |  |
-| foms/services/construction_dashboard_display.py → as_open_label.as_view_flags | foms/services/construction_dashboard_display.py | 시공 |  |  |
-| foms/services/construction_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/construction_dashboard_filters.py | 시공 |  |  |
-| foms/services/construction_read_model.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/construction_read_model.py | 시공 |  |  |
-| foms/services/construction_read_model.py → drawing_confirm_cleanup.load_structured_data_by_order | foms/services/construction_read_model.py | 시공 |  |  |
-| foms/services/cs_agent/order_block.py → drawing_confirm_partial.drop_cancelled | foms/services/cs_agent/order_block.py | 상담 AI · AI 직원 |  |  |
-| foms/services/drawing_agent_digest.py → drawing_wizard_part_memory.real_orders | foms/services/drawing_agent_digest.py | 상담 AI · AI 직원 |  |  |
-| foms/services/drawing_agent_notes.py → drawing_wizard_part_memory.real_orders | foms/services/drawing_agent_notes.py | 상담 AI · AI 직원 |  |  |
-| foms/services/erp_actions/access.py → quest_approve_authz.QUEST_APPROVE_ROLES | foms/services/erp_actions/access.py | 주문 |  |  |
-| foms/services/erp_actions/preview.py → drawing_order_change.should_alert_drawing_team | foms/services/erp_actions/preview.py | 주문 |  |  |
-| foms/services/erp_actions/preview.py → final_drawing_gate.handover_block | foms/services/erp_actions/preview.py | 주문 |  |  |
-| foms/services/erp_actions/preview.py → quest_transition_service.find_stage_quest_for_approve | foms/services/erp_actions/preview.py | 주문 |  |  |
-| foms/services/erp_actions/preview.py → quest_transition_service.stage_advance_target | foms/services/erp_actions/preview.py | 주문 |  |  |
-| foms/services/erp_display.py → drawing_confirm_partial.drop_cancelled | foms/services/erp_display.py | 공용 틀 · 로그인 |  |  |
-| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.drop_superseded_drawing_rows | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.load_structured_data_by_order | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → erp_quest_display.build_current_quest_payload | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → erp_quest_display.load_assignee_user_map | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → erp_quest_display.load_assignee_user_map_batch | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → erp_quest_display.resolve_order_role_assignees | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_mobile_order_display.py → drawing_confirm_partial_view.cancel_label | foms/services/erp_mobile_order_display.py | 주문 |  |  |
-| foms/services/erp_ontology/read.py → drawing_confirm_partial.drop_cancelled | foms/services/erp_ontology/read.py | 회사 지식 |  |  |
-| foms/services/erp_order_detail.py → erp_quest_display.load_assignee_user_map_batch | foms/services/erp_order_detail.py | 주문 |  |  |
-| foms/services/erp_order_detail.py → erp_quest_display.resolve_order_role_assignees | foms/services/erp_order_detail.py | 주문 |  |  |
-| foms/services/erp_policy.py → erp_policy_quests.check_quest_approvals_complete | foms/services/erp_policy.py | 공용 틀 · 로그인 |  |  |
-| foms/services/erp_policy.py → erp_policy_quests.create_quest_from_template | foms/services/erp_policy.py | 공용 틀 · 로그인 |  |  |
-| foms/services/erp_policy.py → erp_policy_quests.get_next_stage_for_completed_quest | foms/services/erp_policy.py | 공용 틀 · 로그인 |  |  |
-| foms/services/erp_policy.py → erp_policy_quests.get_quest_template_for_stage | foms/services/erp_policy.py | 공용 틀 · 로그인 |  |  |
-| foms/services/erp_policy.py → erp_policy_quests.get_required_approval_teams_for_stage | foms/services/erp_policy.py | 공용 틀 · 로그인 |  |  |
-| foms/services/erp_template_filters.py → confirm_drawing_gate.effective_drawing_status | foms/services/erp_template_filters.py | 공용 틀 · 로그인 |  |  |
-| foms/services/installer_pay/month_view.py → drawing_confirm_partial.is_item_cancelled | foms/services/installer_pay/month_view.py | 수당 · 시공비 |  |  |
-| foms/services/kakao_alimtalk.py → drawing_confirm_partial.drop_cancelled | foms/services/kakao_alimtalk.py | 알림 |  |  |
-| foms/services/measurement_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/measurement_dashboard_filters.py | 실측 |  |  |
-| foms/services/measurement_dates.py → drawing_confirm_partial.active_items | foms/services/measurement_dates.py | 실측 |  |  |
-| foms/services/notifications/link_target.py → drawing_deadline_push.drawing_deadline_deep_link | foms/services/notifications/link_target.py | 알림 |  |  |
-| foms/services/notifications/link_target.py → drawing_deadline_push.is_drawing_deadline_type | foms/services/notifications/link_target.py | 알림 |  |  |
-| foms/services/notifications/link_target.py → drawing_factory_request_push.factory_request_deep_link | foms/services/notifications/link_target.py | 알림 |  |  |
-| foms/services/notifications/link_target.py → drawing_factory_request_push.is_factory_request_type | foms/services/notifications/link_target.py | 알림 |  |  |
-| foms/services/notifications/link_target.py → open_path.open_path | foms/services/notifications/link_target.py | 알림 |  |  |
-| foms/services/notifications/measure_same_day_payload.py → open_path.mark_alert_entry | foms/services/notifications/measure_same_day_payload.py | 실측 |  |  |
-| foms/services/notifications/production_change.py → drawing_notice_target.drawing_notice_target | foms/services/notifications/production_change.py | 생산 |  |  |
-| foms/services/notifications/push_sender.py → drawing_deadline_push.NOTIFICATION_TYPE | foms/services/notifications/push_sender.py | 알림 |  |  |
-| foms/services/notifications/push_sender.py → drawing_deadline_push.drawing_deadline_push_text | foms/services/notifications/push_sender.py | 알림 |  |  |
-| foms/services/notifications/push_sender.py → drawing_factory_request_push.REQUEST_TYPE | foms/services/notifications/push_sender.py | 알림 |  |  |
-| foms/services/notifications/push_sender.py → drawing_factory_request_push.factory_request_push_text | foms/services/notifications/push_sender.py | 알림 |  |  |
-| foms/services/notifications/push_sender.py → drawing_factory_request_push.is_factory_request_type | foms/services/notifications/push_sender.py | 알림 |  |  |
-| foms/services/notifications/push_sender.py → open_path.open_path | foms/services/notifications/push_sender.py | 알림 |  |  |
-| foms/services/notifications/push_text.py → drawing_deadline_push.NOTIFICATION_TYPE | foms/services/notifications/push_text.py | 알림 |  |  |
-| foms/services/notifications/push_text.py → drawing_factory_request_push.REJECTED_TYPE | foms/services/notifications/push_text.py | 알림 |  |  |
-| foms/services/notifications/push_text.py → drawing_factory_request_push.REQUEST_TYPE | foms/services/notifications/push_text.py | 알림 |  |  |
-| foms/services/notifications/remake_notice.py → drawing_file_removed.send_drawing_room_message | foms/services/notifications/remake_notice.py | 생산 |  |  |
-| foms/services/notifications/shipment_change.py → drawing_confirm_partial.active_items | foms/services/notifications/shipment_change.py | 출고 |  |  |
-| foms/services/notifications/shipment_change_items.py → drawing_confirm_partial.is_item_cancelled | foms/services/notifications/shipment_change_items.py | 출고 |  |  |
-| foms/services/notifications/shipment_change_items.py → drawing_confirm_partial.item_ref | foms/services/notifications/shipment_change_items.py | 출고 |  |  |
-| foms/services/notifications/shipment_load_change.py → drawing_confirm_partial.active_items | foms/services/notifications/shipment_load_change.py | 출고 |  |  |
-| foms/services/notifications/shipment_load_change.py → drawing_confirm_partial.is_item_cancelled | foms/services/notifications/shipment_load_change.py | 출고 |  |  |
-| foms/services/notifications/shipment_load_change.py → drawing_confirm_partial.item_ref | foms/services/notifications/shipment_load_change.py | 출고 |  |  |
-| foms/services/notifications/type_catalog.py → drawing_deadline_push.NOTIFICATION_TYPE | foms/services/notifications/type_catalog.py | 알림 |  |  |
-| foms/services/notifications/type_catalog.py → drawing_factory_request_push.REJECTED_TYPE | foms/services/notifications/type_catalog.py | 알림 |  |  |
-| foms/services/notifications/type_catalog.py → drawing_factory_request_push.REQUEST_TYPE | foms/services/notifications/type_catalog.py | 알림 |  |  |
-| foms/services/order_attachment_heic.py → drawing_key_safety.referenced_keys | foms/services/order_attachment_heic.py | 파일 · 공유 링크 |  |  |
-| foms/services/order_date_sync.py → drawing_confirm_partial.is_item_cancelled | foms/services/order_date_sync.py | 주문 |  |  |
-| foms/services/order_edit_view_context.py → drawing_transfer_cta.build_drawing_transfer_ctas | foms/services/order_edit_view_context.py | 주문 |  |  |
-| foms/services/order_edit_view_context.py → drawing_confirm_partial_view.build_confirm_result_view | foms/services/order_edit_view_context.py | 주문 |  |  |
-| foms/services/order_edit_view_context.py → drawing_confirm_partial_view.build_ok_scope | foms/services/order_edit_view_context.py | 주문 |  |  |
-| foms/services/order_edit_view_context.py → drawing_remove_one.can_remove_drawing_before_confirm | foms/services/order_edit_view_context.py | 주문 |  |  |
-| foms/services/orders/admin_override.py → confirm_drawing_gate.effective_drawing_status | foms/services/orders/admin_override.py | 관리자 · 기록 |  |  |
-| foms/services/orders/as_cycle_cancel.py → as_drawing.current_round | foms/services/orders/as_cycle_cancel.py | AS |  |  |
-| foms/services/orders/as_round_images.py → as_drawing_sent.sent_rounds | foms/services/orders/as_round_images.py | AS |  |  |
-| foms/services/orders/board_state_display.py → confirm_drawing_gate.revision_status_block | foms/services/orders/board_state_display.py | 주문 |  |  |
-| foms/services/orders/board_state_display.py → quest_approve_cta.display_quest_title | foms/services/orders/board_state_display.py | 주문 |  |  |
-| foms/services/orders/complete_path_policy.py → erp_policy_quests.check_quest_approvals_complete | foms/services/orders/complete_path_policy.py | 주문 |  |  |
-| foms/services/orders/confirmed_item_removal_guard.py → drawing_confirm_partial.is_item_cancelled | foms/services/orders/confirmed_item_removal_guard.py | 주문 |  |  |
-| foms/services/orders/construction_dates.py → drawing_confirm_partial.active_items | foms/services/orders/construction_dates.py | 시공 |  |  |
-| foms/services/orders/construction_note.py → drawing_order_change.apply_drawing_order_change_alert | foms/services/orders/construction_note.py | 시공 |  |  |
-| foms/services/orders/construction_note.py → drawing_order_change.finalize_drawing_order_change_alert | foms/services/orders/construction_note.py | 시공 |  |  |
-| foms/services/orders/construction_schedule.py → drawing_order_change.apply_drawing_order_change_alert | foms/services/orders/construction_schedule.py | 시공 |  |  |
-| foms/services/orders/construction_schedule.py → drawing_order_change.finalize_drawing_order_change_alert | foms/services/orders/construction_schedule.py | 시공 |  |  |
-| foms/services/orders/construction_schedule.py → drawing_confirm_partial.is_item_cancelled | foms/services/orders/construction_schedule.py | 시공 |  |  |
-| foms/services/orders/cs_complete_service.py → erp_policy_quests.check_quest_approvals_complete | foms/services/orders/cs_complete_service.py | AS |  |  |
-| foms/services/orders/dashboard_dto.py → erp_quest_display.build_current_quest_payload | foms/services/orders/dashboard_dto.py | 현황판 · 검색 |  |  |
-| foms/services/orders/dashboard_dto.py → erp_quest_display.resolve_order_role_assignees | foms/services/orders/dashboard_dto.py | 현황판 · 검색 |  |  |
-| foms/services/orders/dashboard_filters.py → request_utils.get_search_query_arg | foms/services/orders/dashboard_filters.py | 현황판 · 검색 |  |  |
-| foms/services/orders/dashboard_read_model.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/orders/dashboard_read_model.py | 현황판 · 검색 |  |  |
-| foms/services/orders/item_construction_done.py → drawing_confirm_partial.is_item_cancelled | foms/services/orders/item_construction_done.py | 시공 |  |  |
-| foms/services/orders/item_construction_done.py → drawing_confirm_partial.item_ref | foms/services/orders/item_construction_done.py | 시공 |  |  |
-| foms/services/orders/order_create.py → drawing_factory.strip_client_factory_state | foms/services/orders/order_create.py | 주문 |  |  |
-| foms/services/orders/order_create.py → erp_policy_quests.create_quest_from_template | foms/services/orders/order_create.py | 주문 |  |  |
-| foms/services/orders/order_create.py → open_order_lookup.created_event_payload | foms/services/orders/order_create.py | 주문 |  |  |
-| foms/services/orders/order_transition_service.py → drawing_fix_marks.release_on_stage_exit | foms/services/orders/order_transition_service.py | 주문 |  |  |
-| foms/services/orders/order_transition_service.py → final_drawing_gate.DRAWING_GATED_COMMANDS | foms/services/orders/order_transition_service.py | 주문 |  |  |
-| foms/services/orders/order_transition_service.py → final_drawing_gate.handover_block | foms/services/orders/order_transition_service.py | 주문 |  |  |
-| foms/services/orders/regional_auto_share.py → drawing_customer_send.drawing_round_info | foms/services/orders/regional_auto_share.py | 실측 |  |  |
-| foms/services/orders/remake_service.py → drawing_order_change.format_spec_rows_display | foms/services/orders/remake_service.py | 생산 |  |  |
-| foms/services/orders/share_bundle_send.py → drawing_customer_send.resolve_send_phone | foms/services/orders/share_bundle_send.py | 파일 · 공유 링크 |  |  |
-| foms/services/orders/share_bundle_send.py → drawing_customer_send.send_event_tags | foms/services/orders/share_bundle_send.py | 파일 · 공유 링크 |  |  |
-| foms/services/orders/share_send_variables.py → drawing_customer_send.share_doc_label | foms/services/orders/share_send_variables.py | 파일 · 공유 링크 |  |  |
-| foms/services/orders/stage_override.py → confirm_drawing_gate.effective_drawing_status | foms/services/orders/stage_override.py | 주문 |  |  |
-| foms/services/orders/stage_override.py → confirm_drawing_gate.stage_override_drawing_warning | foms/services/orders/stage_override.py | 주문 |  |  |
-| foms/services/orders/stage_override.py → stage_override_drawing.reopen_confirmed_drawing | foms/services/orders/stage_override.py | 주문 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → confirm_drawing_gate.confirm_exit_block | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → confirm_drawing_gate.normalize_stage_code | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_confirm_partial.PartialConfirmError | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_confirm_partial.PartialConfirmPlan | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_confirm_partial.plan_partial_confirm | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_customer_send.drawing_round_info | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_receipt_command.advance_receipt_stage | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_receipt_command.record_drawing_receipt | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → drawing_transfer._is_drawing_key | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → quest_transition_service.advance_stage_on_quest_completion | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_confirm.py → quest_transition_service.find_stage_quest_for_approve | foms/services/partners/drawing_confirm.py | 협력사 |  |  |
-| foms/services/partners/drawing_list_thumbs.py → drawing_transfer._is_drawing_key | foms/services/partners/drawing_list_thumbs.py | 협력사 |  |  |
-| foms/services/partners/drawing_request.py → confirm_drawing_gate.normalize_stage_code | foms/services/partners/drawing_request.py | 협력사 |  |  |
-| foms/services/partners/drawing_request.py → quest_transition_service.advance_stage_on_quest_completion | foms/services/partners/drawing_request.py | 협력사 |  |  |
-| foms/services/partners/drawing_request.py → quest_transition_service.find_stage_quest_for_approve | foms/services/partners/drawing_request.py | 협력사 |  |  |
-| foms/services/partners/drawing_tab.py → drawing_revision_files.is_revision_reference_key | foms/services/partners/drawing_tab.py | 협력사 |  |  |
-| foms/services/partners/items_edit.py → drawing_customer_send.drawing_round_info | foms/services/partners/items_edit.py | 협력사 |  |  |
-| foms/services/partners/option_correct.py → drawing_confirm_partial.is_item_cancelled | foms/services/partners/option_correct.py | 협력사 |  |  |
-| foms/services/partners/option_fill.py → drawing_confirm_partial.is_item_cancelled | foms/services/partners/option_fill.py | 협력사 |  |  |
-| foms/services/partners/request_board.py → drawing_factory_items.factory_tag | foms/services/partners/request_board.py | 협력사 |  |  |
-| foms/services/partners/revision.py → drawing_gate_followups.invalidate_customer_confirmation | foms/services/partners/revision.py | 협력사 |  |  |
-| foms/services/partners/revision.py → drawing_revision_files.normalize_revision_files | foms/services/partners/revision.py | 협력사 |  |  |
-| foms/services/partners/statements.py → drawing_confirm_partial.is_item_cancelled | foms/services/partners/statements.py | 협력사 |  |  |
-| foms/services/partners/statements.py → drawing_customer_send.drawing_round_info | foms/services/partners/statements.py | 협력사 |  |  |
-| foms/services/partners/turn_board.py → drawing_customer_send.drawing_round_info | foms/services/partners/turn_board.py | 협력사 |  |  |
-| foms/services/partners/turn_board.py → drawing_customer_send.round_text | foms/services/partners/turn_board.py | 협력사 |  |  |
-| foms/services/production/as_nodate_rows.py → as_drawing.AS_DRAWING_STATUS_KEY | foms/services/production/as_nodate_rows.py | 생산 |  |  |
-| foms/services/production/as_nodate_rows.py → as_drawing.STATUS_CANCELLED | foms/services/production/as_nodate_rows.py | 생산 |  |  |
-| foms/services/production/as_nodate_rows.py → as_drawing.open_as_cycle_id | foms/services/production/as_nodate_rows.py | 생산 |  |  |
-| foms/services/production/as_nodate_rows.py → as_drawing_sent.SENT_STATUSES | foms/services/production/as_nodate_rows.py | 생산 |  |  |
-| foms/services/production/as_nodate_rows.py → as_drawing_sent.latest_round | foms/services/production/as_nodate_rows.py | 생산 |  |  |
-| foms/services/production/as_production_done.py → as_drawing.STATUS_CANCELLED | foms/services/production/as_production_done.py | 생산 |  |  |
-| foms/services/production/as_production_done.py → as_drawing.rounds | foms/services/production/as_production_done.py | 생산 |  |  |
-| foms/services/production/as_production_done.py → as_drawing_sent.last_transfer | foms/services/production/as_production_done.py | 생산 |  |  |
-| foms/services/production/as_row.py → as_drawing.as_drawing_files | foms/services/production/as_row.py | 생산 |  |  |
-| foms/services/production/as_sheet.py → as_drawing.as_drawing_files | foms/services/production/as_sheet.py | 생산 |  |  |
-| foms/services/production/auto_advance.py → drawing_fix.blocked | foms/services/production/auto_advance.py | 생산 |  |  |
-| foms/services/production/auto_advance.py → drawing_fix.blocked_entries | foms/services/production/auto_advance.py | 생산 |  |  |
-| foms/services/production/auto_advance.py → drawing_fix.complete_blocked | foms/services/production/auto_advance.py | 생산 |  |  |
-| foms/services/production/auto_advance_early.py → drawing_fix_marks.release_on_stage_exit | foms/services/production/auto_advance_early.py | 생산 |  |  |
-| foms/services/production/change_items.py → drawing_fix.numbers_text | foms/services/production/change_items.py | 생산 |  |  |
-| foms/services/production/change_items.py → drawing_fix_marks.FIX_STARTED_EVENT | foms/services/production/change_items.py | 생산 |  |  |
-| foms/services/production/change_items.py → drawing_fix_marks.FIX_STOPPED_EVENT | foms/services/production/change_items.py | 생산 |  |  |
-| foms/services/production/change_items.py → drawing_fix_requests.REJECT_EVENT | foms/services/production/change_items.py | 생산 |  |  |
-| foms/services/production/change_items.py → drawing_fix_requests.reject_detail | foms/services/production/change_items.py | 생산 |  |  |
-| foms/services/production/change_tag.py → confirm_drawing_gate.revision_request_target_keys | foms/services/production/change_tag.py | 생산 |  |  |
-| foms/services/production/change_tag.py → drawing_fix.file_successor | foms/services/production/change_tag.py | 생산 |  |  |
-| foms/services/production/change_tag.py → drawing_fix.fix_ident | foms/services/production/change_tag.py | 생산 |  |  |
-| foms/services/production/change_tag.py → drawing_fix.idents_for_keys | foms/services/production/change_tag.py | 생산 |  |  |
-| foms/services/production/complete_order.py → drawing_factory.FACTORY_DONE_KEY | foms/services/production/complete_order.py | 생산 |  |  |
-| foms/services/production/complete_order.py → drawing_factory.current_factories | foms/services/production/complete_order.py | 생산 |  |  |
-| foms/services/production/complete_order.py → drawing_factory.factory_done_entry | foms/services/production/complete_order.py | 생산 |  |  |
-| foms/services/production/complete_order.py → drawing_factory.has_second_factory | foms/services/production/complete_order.py | 생산 |  |  |
-| foms/services/production/complete_order.py → drawing_factory.present_factories | foms/services/production/complete_order.py | 생산 |  |  |
-| foms/services/production/date_complete.py → drawing_fix.blocked | foms/services/production/date_complete.py | 생산 |  |  |
-| foms/services/production/date_complete.py → drawing_fix.blocked_entries | foms/services/production/date_complete.py | 생산 |  |  |
-| foms/services/production/date_complete.py → drawing_fix.complete_blocked | foms/services/production/date_complete.py | 생산 |  |  |
-| foms/services/production/date_groups.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/date_groups.py | 생산 |  |  |
-| foms/services/production/date_groups.py → drawing_confirm_partial.file_item_uids | foms/services/production/date_groups.py | 생산 |  |  |
-| foms/services/production/date_groups.py → item_no_drawing.is_no_drawing | foms/services/production/date_groups.py | 생산 |  |  |
-| foms/services/production/date_panes.py → drawing_confirm_partial.item_ref | foms/services/production/date_panes.py | 생산 |  |  |
-| foms/services/production/defect_write.py → drawing_factory.present_factories | foms/services/production/defect_write.py | 생산 |  |  |
-| foms/services/production/factory_complete.py → drawing_factory.factory_done_entry | foms/services/production/factory_complete.py | 생산 |  |  |
-| foms/services/production/factory_complete.py → drawing_factory.present_factories | foms/services/production/factory_complete.py | 생산 |  |  |
-| foms/services/production/factory_complete.py → drawing_fix.blocked | foms/services/production/factory_complete.py | 생산 |  |  |
-| foms/services/production/factory_complete.py → drawing_fix.factory_complete_blocked | foms/services/production/factory_complete.py | 생산 |  |  |
-| foms/services/production/factory_complete.py → drawing_fix.per_drawing_numbers | foms/services/production/factory_complete.py | 생산 |  |  |
-| foms/services/production/factory_home.py → drawing_factory.current_factories | foms/services/production/factory_home.py | 생산 |  |  |
-| foms/services/production/factory_home.py → drawing_factory.factory_done_entry | foms/services/production/factory_home.py | 생산 |  |  |
-| foms/services/production/factory_home.py → drawing_factory.has_second_factory | foms/services/production/factory_home.py | 생산 |  |  |
-| foms/services/production/factory_home.py → drawing_factory.present_factories | foms/services/production/factory_home.py | 생산 |  |  |
-| foms/services/production/factory_home.py → drawing_factory.sheet_factory | foms/services/production/factory_home.py | 생산 |  |  |
-| foms/services/production/factory_item_chips.py → drawing_confirm_partial.file_item_uids | foms/services/production/factory_item_chips.py | 생산 |  |  |
-| foms/services/production/factory_item_chips.py → drawing_confirm_partial.is_item_cancelled | foms/services/production/factory_item_chips.py | 생산 |  |  |
-| foms/services/production/factory_item_chips.py → drawing_confirm_partial.item_ref | foms/services/production/factory_item_chips.py | 생산 |  |  |
-| foms/services/production/factory_item_chips.py → drawing_factory.current_factories | foms/services/production/factory_item_chips.py | 생산 |  |  |
-| foms/services/production/factory_item_chips.py → item_no_drawing.is_no_drawing | foms/services/production/factory_item_chips.py | 생산 |  |  |
-| foms/services/production/factory_scope.py → drawing_factory.has_second_factory | foms/services/production/factory_scope.py | 생산 |  |  |
-| foms/services/production/factory_scope.py → drawing_factory.present_factories | foms/services/production/factory_scope.py | 생산 |  |  |
-| foms/services/production/factory_scope.py → drawing_factory.sheet_factory | foms/services/production/factory_scope.py | 생산 |  |  |
-| foms/services/production/finish_offer.py → drawing_factory.factory_done_entry | foms/services/production/finish_offer.py | 생산 |  |  |
-| foms/services/production/finish_offer.py → drawing_factory.has_second_factory | foms/services/production/finish_offer.py | 생산 |  |  |
-| foms/services/production/finish_offer.py → drawing_factory.present_factories | foms/services/production/finish_offer.py | 생산 |  |  |
-| foms/services/production/floor_alarm_rules.py → drawing_factory.present_factories | foms/services/production/floor_alarm_rules.py | 생산 |  |  |
-| foms/services/production/floor_alarm_rules.py → drawing_fix.blocked | foms/services/production/floor_alarm_rules.py | 생산 |  |  |
-| foms/services/production/floor_alarm_rules.py → drawing_fix.blocked_entries | foms/services/production/floor_alarm_rules.py | 생산 |  |  |
-| foms/services/production/floor_alarm_rules.py → drawing_fix_requests.find_request | foms/services/production/floor_alarm_rules.py | 생산 |  |  |
-| foms/services/production/floor_alarm_timed.py → drawing_factory.factory_made | foms/services/production/floor_alarm_timed.py | 생산 |  |  |
-| foms/services/production/floor_alarm_timed.py → drawing_factory.present_factories | foms/services/production/floor_alarm_timed.py | 생산 |  |  |
-| foms/services/production/home_step_panel.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/home_step_panel.py | 생산 |  |  |
-| foms/services/production/home_step_panel.py → drawing_fix.blocked_left_numbers | foms/services/production/home_step_panel.py | 생산 |  |  |
-| foms/services/production/home_step_panel.py → drawing_fix.fixing_label | foms/services/production/home_step_panel.py | 생산 |  |  |
-| foms/services/production/home_step_panel.py → drawing_fix.per_drawing_numbers | foms/services/production/home_step_panel.py | 생산 |  |  |
-| foms/services/production/inspect_photo_board.py → drawing_factory.sheet_factory | foms/services/production/inspect_photo_board.py | 생산 |  |  |
-| foms/services/production/inspect_photo_field.py → my_drawings.other_people_drawing_keys | foms/services/production/inspect_photo_field.py | 생산 |  |  |
-| foms/services/production/inspect_photo_write.py → drawing_factory.sheet_factory | foms/services/production/inspect_photo_write.py | 생산 |  |  |
-| foms/services/production/inspect_photo_write.py → drawing_fix.fix_ident | foms/services/production/inspect_photo_write.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_factory.factory_made | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_factory.hand_checked_parts | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_factory.sheet_factory | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_fix.fix_ident | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_notes_read.note_at | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/inspect_photos.py → drawing_notes_read.note_view_url | foms/services/production/inspect_photos.py | 생산 |  |  |
-| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.CANCEL_SOURCE_AFTER_CONFIRM | foms/services/production/item_cancel_tag.py | 생산 |  |  |
-| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.EXCLUDE_REASON_ITEM_CANCELLED | foms/services/production/item_cancel_tag.py | 생산 |  |  |
-| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.EXCLUDE_REASON_ITEM_CANCELLED_AFTER | foms/services/production/item_cancel_tag.py | 생산 |  |  |
-| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.is_item_cancelled | foms/services/production/item_cancel_tag.py | 생산 |  |  |
-| foms/services/production/item_cancel_tag.py → drawing_confirm_partial_view._REASON_LABELS | foms/services/production/item_cancel_tag.py | 생산 |  |  |
-| foms/services/production/lang_date.py → drawing_arrival.NO_DATE_WAIT_HEAD | foms/services/production/lang_date.py | 생산 |  |  |
-| foms/services/production/lang_date.py → drawing_arrival.arrival_line | foms/services/production/lang_date.py | 생산 |  |  |
-| foms/services/production/lang_date.py → drawing_arrival.wait_head_for_day | foms/services/production/lang_date.py | 생산 |  |  |
-| foms/services/production/lang_row.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/lang_row.py | 생산 |  |  |
-| foms/services/production/lang_row.py → drawing_arrival.drawing_people | foms/services/production/lang_row.py | 생산 |  |  |
-| foms/services/production/late_rule.py → drawing_arrival.LATE | foms/services/production/late_rule.py | 생산 |  |  |
-| foms/services/production/late_rule.py → drawing_arrival.SOON | foms/services/production/late_rule.py | 생산 |  |  |
-| foms/services/production/late_rule.py → drawing_arrival.deadline_state | foms/services/production/late_rule.py | 생산 |  |  |
-| foms/services/production/late_rule.py → drawing_arrival.drawing_deadline | foms/services/production/late_rule.py | 생산 |  |  |
-| foms/services/production/late_rule.py → drawing_arrival.parse_day | foms/services/production/late_rule.py | 생산 |  |  |
-| foms/services/production/late_rule.py → drawing_arrival.soon_word | foms/services/production/late_rule.py | 생산 |  |  |
-| foms/services/production/materials.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/materials.py | 생산 |  |  |
-| foms/services/production/materials.py → drawing_fix.fix_ident | foms/services/production/materials.py | 생산 |  |  |
-| foms/services/production/materials_label.py → drawing_confirm_partial.file_item_uids | foms/services/production/materials_label.py | 생산 |  |  |
-| foms/services/production/materials_label.py → drawing_confirm_partial.item_ref | foms/services/production/materials_label.py | 생산 |  |  |
-| foms/services/production/materials_stats.py → drawing_wizard_part_memory.TEST_ORDER_PREFIX | foms/services/production/materials_stats.py | 생산 |  |  |
-| foms/services/production/materials_stats.py → drawing_factory.current_factories | foms/services/production/materials_stats.py | 생산 |  |  |
-| foms/services/production/materials_stats.py → drawing_fix.fix_ident | foms/services/production/materials_stats.py | 생산 |  |  |
-| foms/services/production/materials_stats.py → item_no_drawing.drop_no_drawing | foms/services/production/materials_stats.py | 생산 |  |  |
-| foms/services/production/materials_write.py → drawing_factory.current_factories | foms/services/production/materials_write.py | 생산 |  |  |
-| foms/services/production/materials_write.py → drawing_fix.fix_ident | foms/services/production/materials_write.py | 생산 |  |  |
-| foms/services/production/my_steps.py → drawing_fix.file_successor | foms/services/production/my_steps.py | 생산 |  |  |
-| foms/services/production/order_card.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/order_card.py | 생산 |  |  |
-| foms/services/production/order_card_carry.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/order_card_carry.py | 생산 |  |  |
-| foms/services/production/order_card_carry.py → confirm_drawing_gate.normalize_stage_code | foms/services/production/order_card_carry.py | 생산 |  |  |
-| foms/services/production/order_card_carry.py → drawing_factory.sheet_factory | foms/services/production/order_card_carry.py | 생산 |  |  |
-| foms/services/production/order_card_carry.py → drawing_fix_marks.STAGE_WRITE_HOOKS | foms/services/production/order_card_carry.py | 생산 |  |  |
-| foms/services/production/order_card_carry.py → drawing_transfer.is_drawing_hotfix_stage | foms/services/production/order_card_carry.py | 생산 |  |  |
-| foms/services/production/order_write_helpers.py → drawing_fix.blocked | foms/services/production/order_write_helpers.py | 생산 |  |  |
-| foms/services/production/order_write_helpers.py → drawing_fix.complete_blocked | foms/services/production/order_write_helpers.py | 생산 |  |  |
-| foms/services/production/order_write_helpers.py → drawing_fix.per_drawing_numbers | foms/services/production/order_write_helpers.py | 생산 |  |  |
-| foms/services/production/order_write_helpers.py → erp_policy_quests.check_quest_approvals_complete | foms/services/production/order_write_helpers.py | 생산 |  |  |
-| foms/services/production/part_board.py → drawing_factory.sheet_factory | foms/services/production/part_board.py | 생산 |  |  |
-| foms/services/production/part_board.py → drawing_fix.file_successor | foms/services/production/part_board.py | 생산 |  |  |
-| foms/services/production/part_board.py → drawing_fix_requests.can_request_people | foms/services/production/part_board.py | 생산 |  |  |
-| foms/services/production/part_board.py → item_no_drawing.drop_no_drawing | foms/services/production/part_board.py | 생산 |  |  |
-| foms/services/production/part_board.py → drawing_notes_read.card_note | foms/services/production/part_board.py | 생산 |  |  |
-| foms/services/production/part_board_ctx.py → drawing_factory.sheet_factory | foms/services/production/part_board_ctx.py | 생산 |  |  |
-| foms/services/production/part_board_ctx.py → drawing_fix.blocked | foms/services/production/part_board_ctx.py | 생산 |  |  |
-| foms/services/production/part_board_ctx.py → drawing_fix.file_successor | foms/services/production/part_board_ctx.py | 생산 |  |  |
-| foms/services/production/part_board_ctx.py → drawing_fix_requests.board_request_options | foms/services/production/part_board_ctx.py | 생산 |  |  |
-| foms/services/production/part_board_ctx.py → drawing_notes_read.board_notes | foms/services/production/part_board_ctx.py | 생산 |  |  |
-| foms/services/production/part_card_state.py → confirm_drawing_gate.drawing_revision_in_progress | foms/services/production/part_card_state.py | 생산 |  |  |
-| foms/services/production/part_card_state.py → drawing_fix.Block | foms/services/production/part_card_state.py | 생산 |  |  |
-| foms/services/production/part_card_state.py → drawing_fix.blocked | foms/services/production/part_card_state.py | 생산 |  |  |
-| foms/services/production/part_card_state.py → drawing_fix.entry_blocked | foms/services/production/part_card_state.py | 생산 |  |  |
-| foms/services/production/part_color.py → drawing_confirm_partial.file_item_uids | foms/services/production/part_color.py | 생산 |  |  |
-| foms/services/production/part_color.py → drawing_confirm_partial.item_ref | foms/services/production/part_color.py | 생산 |  |  |
-| foms/services/production/part_color.py → item_no_drawing.drop_no_drawing | foms/services/production/part_color.py | 생산 |  |  |
-| foms/services/production/part_mark_gates.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_mark_gates.py | 생산 |  |  |
-| foms/services/production/part_mark_gates.py → confirm_drawing_gate.drawing_revision_in_progress | foms/services/production/part_mark_gates.py | 생산 |  |  |
-| foms/services/production/part_mark_gates.py → drawing_fix.blocked | foms/services/production/part_mark_gates.py | 생산 |  |  |
-| foms/services/production/part_mark_gates.py → drawing_fix.entry_blocked | foms/services/production/part_mark_gates.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_factory.factory_done_entry | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_factory.has_second_factory | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_factory.present_factories | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_factory.sheet_factory | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_fix.complete_blocked | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_fix.factory_complete_blocked | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_mark_write.py → drawing_fix.file_successor | foms/services/production/part_mark_write.py | 생산 |  |  |
-| foms/services/production/part_progress.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_progress.py | 생산 |  |  |
-| foms/services/production/part_progress.py → drawing_factory | foms/services/production/part_progress.py | 생산 |  |  |
-| foms/services/production/part_steps_sync.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_steps_sync.py | 생산 |  |  |
-| foms/services/production/part_steps_sync.py → drawing_transfer.is_drawing_hotfix_stage | foms/services/production/part_steps_sync.py | 생산 |  |  |
-| foms/services/production/pc_sheet.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/pc_sheet.py | 생산 |  |  |
-| foms/services/production/pc_sheet.py → drawing_factory.has_second_factory | foms/services/production/pc_sheet.py | 생산 |  |  |
-| foms/services/production/pc_sheet.py → drawing_factory.sheet_factory | foms/services/production/pc_sheet.py | 생산 |  |  |
-| foms/services/production/pc_sheet.py → drawing_fix.blocked | foms/services/production/pc_sheet.py | 생산 |  |  |
-| foms/services/production/pre_measure.py → drawing_arrival.deadline_fields | foms/services/production/pre_measure.py | 생산 |  |  |
-| foms/services/production/pre_measure.py → drawing_arrival.drawing_deadline | foms/services/production/pre_measure.py | 생산 |  |  |
-| foms/services/production/pre_measure.py → drawing_arrival.drawing_people | foms/services/production/pre_measure.py | 생산 |  |  |
-| foms/services/production/remake_rows.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/remake_rows.py | 생산 |  |  |
-| foms/services/production/revisit_rows.py → as_visit_drawings.as_drawing_items | foms/services/production/revisit_rows.py | 생산 |  |  |
-| foms/services/production/revisit_rows.py → as_visit_drawings.office_as_drawings | foms/services/production/revisit_rows.py | 생산 |  |  |
-| foms/services/production/revisit_rows.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/revisit_rows.py | 생산 |  |  |
-| foms/services/production/rework_sheets.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/rework_sheets.py | 생산 |  |  |
-| foms/services/production/rework_sheets.py → drawing_factory.sheet_factory | foms/services/production/rework_sheets.py | 생산 |  |  |
-| foms/services/production/sheet_parts.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/sheet_parts.py | 생산 |  |  |
-| foms/services/production/step_expand.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/step_expand.py | 생산 |  |  |
-| foms/services/production/sync_blocks.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/sync_blocks.py | 생산 |  |  |
-| foms/services/production/sync_blocks.py → drawing_fix.blocked | foms/services/production/sync_blocks.py | 생산 |  |  |
-| foms/services/production_change_alerts.py → drawing_fix_marks.written_by_current_stage_move | foms/services/production_change_alerts.py | 생산 |  |  |
-| foms/services/production_change_alerts.py → drawing_transfer_plan.changed_detail | foms/services/production_change_alerts.py | 생산 |  |  |
-| foms/services/production_dashboard_display.py → drawing_confirm_partial.drop_cancelled | foms/services/production_dashboard_display.py | 생산 |  |  |
-| foms/services/production_dashboard_display.py → erp_policy_quests.check_quest_approvals_complete | foms/services/production_dashboard_display.py | 생산 |  |  |
-| foms/services/production_dashboard_display.py → item_no_drawing.drop_no_drawing | foms/services/production_dashboard_display.py | 생산 |  |  |
-| foms/services/production_home_days.py → drawing_arrival.NO_DATE_WAIT_HEAD | foms/services/production_home_days.py | 생산 |  |  |
-| foms/services/production_home_days.py → drawing_arrival.arrival_line | foms/services/production_home_days.py | 생산 |  |  |
-| foms/services/production_home_days.py → drawing_arrival.deadline_fields | foms/services/production_home_days.py | 생산 |  |  |
-| foms/services/production_home_days.py → drawing_arrival.drawing_deadline | foms/services/production_home_days.py | 생산 |  |  |
-| foms/services/production_home_days.py → drawing_arrival.wait_head_for_day | foms/services/production_home_days.py | 생산 |  |  |
-| foms/services/production_home_read_model.py → as_visit_drawings.office_as_drawings | foms/services/production_home_read_model.py | 생산 |  |  |
-| foms/services/production_home_read_model.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production_home_read_model.py | 생산 |  |  |
-| foms/services/production_home_read_model.py → drawing_arrival.LATE | foms/services/production_home_read_model.py | 생산 |  |  |
-| foms/services/production_home_read_model.py → drawing_arrival.arrival_line | foms/services/production_home_read_model.py | 생산 |  |  |
-| foms/services/production_home_read_model.py → drawing_arrival.attach_drawing_arrival | foms/services/production_home_read_model.py | 생산 |  |  |
-| foms/services/production_read_model.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/production_read_model.py | 생산 |  |  |
-| foms/services/production_read_model.py → drawing_confirm_cleanup.load_structured_data_by_order | foms/services/production_read_model.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → as_visit_drawings.office_as_drawings | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_deadline_alert.sheet_alert_line | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_confirm_partial.active_items | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_confirm_partial.file_item_uids | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_confirm_partial.item_ref | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_factory.has_second_factory | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_factory.sheet_factory | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_fix.confirm_extras | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → item_no_drawing.drop_no_drawing | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_arrival.sheet_wait_view | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → drawing_notes_read.attach_sheet_notes | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/production_sheet_view.py → production_drawing_gate_display.attach_production_drawing_gate | foms/services/production_sheet_view.py | 생산 |  |  |
-| foms/services/sales_commission/calc.py → drawing_confirm_partial.is_item_cancelled | foms/services/sales_commission/calc.py | 수당 · 시공비 |  |  |
-| foms/services/sales_commission/read_model.py → drawing_confirm_partial.drop_cancelled | foms/services/sales_commission/read_model.py | 수당 · 시공비 |  |  |
-| foms/services/sales_commission/statement_detail.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/sales_commission/statement_detail.py | 수당 · 시공비 |  |  |
-| foms/services/sales_commission/statement_detail.py → drawing_confirm_partial.is_item_cancelled | foms/services/sales_commission/statement_detail.py | 수당 · 시공비 |  |  |
-| foms/services/shipment/item_lines.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/item_lines.py | 출고 |  |  |
-| foms/services/shipment/item_lines.py → drawing_confirm_partial.item_ref | foms/services/shipment/item_lines.py | 출고 |  |  |
-| foms/services/shipment/item_load.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/item_load.py | 출고 |  |  |
-| foms/services/shipment/item_load.py → drawing_confirm_partial.item_ref | foms/services/shipment/item_load.py | 출고 |  |  |
-| foms/services/shipment/item_load.py → drawing_factory_items.factory_by_item | foms/services/shipment/item_load.py | 출고 |  |  |
-| foms/services/shipment/item_workers.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/item_workers.py | 출고 |  |  |
-| foms/services/shipment/item_workers.py → drawing_confirm_partial.item_ref | foms/services/shipment/item_workers.py | 출고 |  |  |
-| foms/services/shipment/load_line.py → drawing_factory.factory_made | foms/services/shipment/load_line.py | 출고 |  |  |
-| foms/services/shipment/load_line.py → drawing_factory.has_second_factory | foms/services/shipment/load_line.py | 출고 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_confirm_partial.file_item_uids | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_confirm_partial.item_ref | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_factory.current_factories | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_factory.has_second_factory | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_fix.Block | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_fix.blocked | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_fix.entry_blocked | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_factory.py → drawing_transfer.clean_sheet_id | foms/services/shipment/packing_factory.py | 생산 |  |  |
-| foms/services/shipment/packing_items.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/packing_items.py | 생산 |  |  |
-| foms/services/shipment/packing_items.py → drawing_confirm_partial.item_ref | foms/services/shipment/packing_items.py | 생산 |  |  |
-| foms/services/shipment/packing_load.py → drawing_confirm_partial.file_item_uids | foms/services/shipment/packing_load.py | 생산 |  |  |
-| foms/services/shipment/packing_load.py → drawing_factory.factory_done_entry | foms/services/shipment/packing_load.py | 생산 |  |  |
-| foms/services/shipment/packing_load.py → drawing_factory.factory_made | foms/services/shipment/packing_load.py | 생산 |  |  |
-| foms/services/shipment/readiness.py → drawing_factory.load_split | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.LATE | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.NO_DATE_WAIT_HEAD | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.SOON | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.deadline_head | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.deadline_state | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.drawing_blocker | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.drawing_deadline | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/readiness.py → drawing_arrival.drawing_people | foms/services/shipment/readiness.py | 출고 |  |  |
-| foms/services/shipment/remake_board.py → drawing_confirm_partial.item_ref | foms/services/shipment/remake_board.py | 생산 |  |  |
-| foms/services/shipment_dashboard_display.py → drawing_confirm_partial.item_ref | foms/services/shipment_dashboard_display.py | 출고 |  |  |
-| foms/services/shipment_dashboard_display.py → drawing_factory_items.factory_by_item | foms/services/shipment_dashboard_display.py | 출고 |  |  |
-| foms/services/shipment_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/shipment_dashboard_filters.py | 출고 |  |  |
-| foms/services/shipment_dashboard_helpers.py → drawing_confirm_partial.active_items | foms/services/shipment_dashboard_helpers.py | 출고 |  |  |
-| foms/services/shipment_dashboard_helpers.py → drawing_confirm_partial.drop_cancelled | foms/services/shipment_dashboard_helpers.py | 출고 |  |  |
-| foms/services/storage_delete_handler.py → drawing_key_safety.referenced_keys | foms/services/storage_delete_handler.py | 파일 · 공유 링크 |  |  |
-| foms/services/storage_delete_handler.py → drawing_wizard_pending.get_pending | foms/services/storage_delete_handler.py | 파일 · 공유 링크 |  |  |
-| foms/services/storage_delete_handler.py → drawing_wizard_pending.mark_deleted | foms/services/storage_delete_handler.py | 파일 · 공유 링크 |  |  |
-| foms/web/auth/routes.py → account_requests.APPROVAL_ACTIVE | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.APPROVAL_PENDING | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.NOTIF_ACCOUNT_SIGNUP | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.RESET_DISMISSED | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.RESET_DONE | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.RESET_PENDING | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.notify_admins_account_event | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/routes.py → account_requests.submit_password_reset_request | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/team_menus.py → account_requests.APPROVAL_ACTIVE | foms/web/auth/team_menus.py | 공용 틀 · 로그인 |  |  |
-| foms/web/auth/team_menus.py → account_requests.APPROVAL_PENDING | foms/web/auth/team_menus.py | 공용 틀 · 로그인 |  |  |
-| foms/web/construction/dashboard.py → as_visit_drawings.attach_as_drawings | foms/web/construction/dashboard.py | 시공 |  |  |
-| foms/web/construction/dashboard.py → my_drawings.other_people_drawing_views | foms/web/construction/dashboard.py | 시공 |  |  |
-| foms/web/cs/as_dashboard.py → open_path.ALERT_ENTRY_PARAM | foms/web/cs/as_dashboard.py | AS |  |  |
-| foms/web/cs/as_dashboard.py → open_path.is_alert_entry | foms/web/cs/as_dashboard.py | AS |  |  |
-| foms/web/cs/completion_dashboard.py → drawing_confirm_partial.active_items | foms/web/cs/completion_dashboard.py | 완료 |  |  |
-| foms/web/cs/completion_dashboard.py → request_utils.get_search_query_arg | foms/web/cs/completion_dashboard.py | 완료 |  |  |
-| foms/web/measurement/dashboard.py → drawing_transfer_cta.build_drawing_transfer_ctas | foms/web/measurement/dashboard.py | 실측 |  |  |
-| foms/web/notification_open.py → open_path.mark_alert_entry | foms/web/notification_open.py | 알림 |  |  |
-| foms/web/orders/edit.py → as_drawing_files.without_drafts | foms/web/orders/edit.py | 주문 |  |  |
-| foms/web/orders/edit.py → request_utils.get_preserved_filter_args | foms/web/orders/edit.py | 주문 |  |  |
-| foms/web/orders/edit.py → request_utils.redirect_if_legacy_open_erp_beta | foms/web/orders/edit.py | 주문 |  |  |
-| foms/web/orders/history.py → request_utils.get_search_query_arg | foms/web/orders/history.py | 현황판 · 검색 |  |  |
-| foms/web/orders/listing.py → request_utils.get_preserved_filter_args | foms/web/orders/listing.py | 주문 |  |  |
-| foms/web/orders/listing.py → request_utils.get_search_query_arg | foms/web/orders/listing.py | 주문 |  |  |
-| foms/web/orders/listing.py → request_utils.redirect_if_legacy_open_erp_beta | foms/web/orders/listing.py | 주문 |  |  |
-| foms/web/orders/trash.py → request_utils.get_preserved_filter_args | foms/web/orders/trash.py | 주문 |  |  |
-| foms/web/partner/__init__.py → confirm_drawing_gate.confirm_exit_block | foms/web/partner/__init__.py | 협력사 |  |  |
-| foms/web/partner/__init__.py → drawing_customer_send.drawing_round_info | foms/web/partner/__init__.py | 협력사 |  |  |
-| foms/web/partner/__init__.py → drawing_customer_send.round_text | foms/web/partner/__init__.py | 협력사 |  |  |
-| foms/web/production/home.py → drawing_notes_read.pen_config | foms/web/production/home.py | 생산 |  |  |
-| foms/web/production/part_thumb.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/web/production/part_thumb.py | 생산 |  |  |
-| foms/web/shipment/phone_sheet.py → my_drawings.other_people_drawing_views | foms/web/shipment/phone_sheet.py | 출고 |  |  |
-| foms/web/shipment/phone_sheet.py → erp_quest_display.load_assignee_user_map | foms/web/shipment/phone_sheet.py | 출고 |  |  |
-| tools/qa/fixtures/drawing_final_pen.py → drawing_fix_requests.add_request | tools/qa/fixtures/drawing_final_pen.py | 도면 |  |  |
-| tools/qa/fixtures/my_tasks.py → drawing_customer_send.send_event_tags | tools/qa/fixtures/my_tasks.py | 주문 |  |  |
+| foms/api/channel/channel_integration.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/api/channel/channel_integration.py | 채널톡 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/channel/channel_integration.py → as_drawing_views.ROOM_PUSH_HISTORY_KEY | foms/api/channel/channel_integration.py | 채널톡 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/channel/channel_integration.py → as_drawing_views.room_push_round | foms/api/channel/channel_integration.py | 채널톡 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/channel/channel_integration.py → as_drawing_views.room_push_text | foms/api/channel/channel_integration.py | 채널톡 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/construction/item_done.py → my_drawings.my_item_refs | foms/api/construction/item_done.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.SOURCE_AS_REQUEST | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.STATUS_WAITING | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.current_round | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.is_as_drawing_stage | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.open_as_cycle_id | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.open_round | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.round_no | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing.round_view | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing_notify.enqueue_as_drawing_push | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/as_orders.py → as_drawing_notify.notify_as_drawing | foms/api/cs/as_orders.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/dashboard.py → drawing_confirm_partial.active_items | foms/api/cs/dashboard.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/cs/dashboard.py → request_utils.get_search_query_arg | foms/api/cs/dashboard.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_action_runners.py → erp_orders_draftsman.assign_draftsman_from_payload | foms/api/erp_action_runners.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_action_runners.py → quest.approve_quest_from_payload | foms/api/erp_action_runners.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_action_runners.py → quest_approve_authz.QUEST_APPROVE_ROLES | foms/api/erp_action_runners.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → drawing_order_change.apply_drawing_order_change_alert | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → drawing_order_change.finalize_drawing_order_change_alert | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → as_drawing_files.without_drafts | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → drawing_confirm_partial.preserve_item_cancel_state | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → drawing_factory.strip_client_factory_state | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → item_no_drawing.keep_item_no_drawing | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/erp_orders_structured.py → open_order_lookup.created_event_payload | foms/api/erp_orders_structured.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/direct_upload.py → drawing_upload_guard.ACK_FIELD | foms/api/files/direct_upload.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/direct_upload.py → drawing_upload_guard.drawing_final_ack_block | foms/api/files/direct_upload.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_confirm_cleanup.is_superseded_drawing_row | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_confirm_cleanup.superseded_drawing_keys | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_upload_guard.ACK_FIELD | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_upload_guard.drawing_final_ack_block | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → as_drawing.drawing_starter_may_upload_as_photo | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_key_safety.RETAIN_DRAWING_HISTORY | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_key_safety.drawing_keys_in_use | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_key_safety.split_deletable_keys | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/files/order_routes.py → drawing_notes_read.annotate_production_old | foms/api/files/order_routes.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/fragment.py → request_utils.get_preserved_filter_args | foms/api/fragment.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/notifications/__init__.py → open_path.mark_alert_entry | foms/api/notifications/__init__.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/notifications/__init__.py → request_write_guard.require_same_origin_write | foms/api/notifications/__init__.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/notifications/push.py → request_write_guard.require_same_origin_write | foms/api/notifications/push.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/orders/__init__.py → open_for_customer.open_orders_for_customer_response | foms/api/orders/__init__.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/orders/field_update.py → drawing_order_change.apply_drawing_order_change_alert | foms/api/orders/field_update.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/orders/field_update.py → drawing_order_change.finalize_drawing_order_change_alert | foms/api/orders/field_update.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/orders/field_update.py → drawing_fix_marks.release_on_stage_exit | foms/api/orders/field_update.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/orders/stage_override.py → drawing_fix_marks.release_on_stage_exit | foms/api/orders/stage_override.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/orders/status.py → drawing_fix_marks.release_on_stage_exit | foms/api/orders/status.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/partner/__init__.py → drawing_gate_followups.invalidate_after_drawing_revision | foms/api/partner/__init__.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/partner_statements_staff.py → drawing_confirm_partial.file_item_uids | foms/api/partner_statements_staff.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/__init__.py → drawing_notes.production_drawing_notes_bp | foms/api/production/__init__.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/__init__.py → drawing_request.erp_orders_drawing_request_bp | foms/api/production/__init__.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/__init__.py → pen_log.production_pen_log_bp | foms/api/production/__init__.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/__init__.py → pen_rec.production_pen_rec_bp | foms/api/production/__init__.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/inspect_photos.py → drawing_factory.sheet_factory | foms/api/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/orders.py → confirm_drawing_gate.confirm_exit_block | foms/api/production/orders.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/orders.py → confirm_drawing_gate.production_block_reason | foms/api/production/orders.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/orders.py → confirm_drawing_gate.revision_in_flight_block | foms/api/production/orders.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/orders.py → drawing_factory.has_second_factory | foms/api/production/orders.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/orders.py → drawing_fix.confirm_extras | foms/api/production/orders.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/orders.py → final_drawing_gate.final_drawing_block | foms/api/production/orders.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/part_marks.py → drawing_factory.sheet_factory | foms/api/production/part_marks.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/production/part_sheet.py → drawing_fix.confirm_extras | foms/api/production/part_sheet.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/regional_share.py → erp_orders_drawing.log_access | foms/api/regional_share.py | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/remake.py → drawing_fix_transfer.can_fix_production_drawing | foms/api/remake.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share.py → drawing_confirm_cleanup.superseded_drawing_keys | foms/api/share.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share.py → drawing_customer_send.resolve_send_phone | foms/api/share.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share.py → drawing_customer_send.send_event_tags | foms/api/share.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share.py → drawing_customer_send.share_doc_label | foms/api/share.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share.py → drawing_customer_send.share_round_label | foms/api/share.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share.py → drawing_transfer._is_drawing_key | foms/api/share.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/api/share_sms_fallback.py → drawing_customer_send.resolve_send_phone | foms/api/share_sms_fallback.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/completion/routes/api.py → request_utils.get_search_query_arg | foms/areas/completion/routes/api.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/completion/routes/page.py → request_utils.get_search_query_arg | foms/areas/completion/routes/page.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/completion/service/rows.py → drawing_confirm_partial.active_items | foms/areas/completion/service/rows.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/queries/mine.py → drawing_workbench_read_model.CONFIRM_STAGE_CODES | foms/areas/my_tasks/queries/mine.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/queries/mine.py → drawing_workbench_read_model.DRAWING_STAGE_CODES | foms/areas/my_tasks/queries/mine.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/queries/mine.py → drawing_workbench_read_model.PRODUCTION_TAB_STAGE_CODES | foms/areas/my_tasks/queries/mine.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/board.py → as_drawings.as_drawings | foms/areas/my_tasks/service/board.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/confirms.py → drawing_files.drawing_files | foms/areas/my_tasks/service/confirms.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/confirms.py → receipt_authz.can_confirm_drawing_receipt | foms/areas/my_tasks/service/confirms.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/confirms.py → sales_side_rights.is_sales_side | foms/areas/my_tasks/service/confirms.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/confirms.py → drawing_customer_send.drawing_round_info | foms/areas/my_tasks/service/confirms.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/confirms.py → drawing_customer_send.round_text | foms/areas/my_tasks/service/confirms.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/confirms.py → drawing_customer_sent_state.read_sent_state | foms/areas/my_tasks/service/confirms.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/customer_sent.py → drawing_customer_send_view.failed_text | foms/areas/my_tasks/service/customer_sent.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/customer_sent.py → drawing_customer_sent_state.Send | foms/areas/my_tasks/service/customer_sent.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/customer_sent.py → drawing_customer_sent_state.SentState | foms/areas/my_tasks/service/customer_sent.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/dialogs.py → receipt_authz.can_confirm_drawing_receipt | foms/areas/my_tasks/service/dialogs.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/dialogs.py → sales_side_rights.is_sales_side | foms/areas/my_tasks/service/dialogs.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/dialogs.py → confirm_drawing_gate.effective_drawing_status | foms/areas/my_tasks/service/dialogs.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/dialogs.py → drawing_confirm_partial_view.build_ok_scope | foms/areas/my_tasks/service/dialogs.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/dialogs.py → drawing_customer_send_view.build_customer_send_view | foms/areas/my_tasks/service/dialogs.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/gather.py → drawing_customer_sent_state.load_send_records | foms/areas/my_tasks/service/gather.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/stages.py → drawing_workbench_read_model.CONFIRM_STAGE_CODES | foms/areas/my_tasks/service/stages.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/stages.py → drawing_workbench_read_model.DRAWING_STAGE_CODES | foms/areas/my_tasks/service/stages.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/stages.py → drawing_workbench_read_model.PRODUCTION_TAB_STAGE_CODES | foms/areas/my_tasks/service/stages.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/tags.py → drawing_workbench_read_model.PRODUCTION_TAB_STAGE_CODES | foms/areas/my_tasks/service/tags.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/waiting.py → drawing_rounds.last_request | foms/areas/my_tasks/service/waiting.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/waiting.py → drawing_rounds.open_as_round | foms/areas/my_tasks/service/waiting.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_CONFIRMED | foms/areas/my_tasks/service/waiting.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_IN_PROGRESS | foms/areas/my_tasks/service/waiting.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_RETURNED | foms/areas/my_tasks/service/waiting.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/areas/my_tasks/service/waiting.py → as_drawing.STATUS_WAITING | foms/areas/my_tasks/service/waiting.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/app_factory.py → request_phase_profile.install_request_phase_profile | foms/platform/app_factory.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/app_factory.py → request_write_guard.register_write_guard | foms/platform/app_factory.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_as_drawing_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_as_drawing_files_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_draftsman_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_drawing_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_drawing_fix_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_drawing_remove_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_drawing_wizard_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_item_cancel_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_revision_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_orders_sheet_factory_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → as_search.drawing_as_search_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → final_pen.erp_orders_final_pen_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → request_drawer.drawing_request_drawer_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → quest.quest_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/blueprints.py → drawing.erp_drawing_workbench_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/http.py → request_phase_profile.HEADER_REQ_DIAG | foms/platform/http.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/platform/http.py → request_phase_profile.format_request_diag | foms/platform/http.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/ai_staff/sweeps.py → confirm_drawing_gate.confirm_exit_block | foms/services/ai_staff/sweeps.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/ai_staff/sweeps.py → confirm_drawing_gate.is_confirm_stage | foms/services/ai_staff/sweeps.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/ai_staff/sweeps.py → erp_policy_quests.check_quest_approvals_complete | foms/services/ai_staff/sweeps.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/as_dashboard_display.py → as_drawing_views.can_request | foms/services/as_dashboard_display.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/as_dashboard_display.py → as_drawing_views.status_view | foms/services/as_dashboard_display.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/as_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/as_dashboard_filters.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/audit_message_display.py → drawing_order_change.format_value_for_display | foms/services/audit_message_display.py | 관리자 · 기록 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/audit_message_display.py → drawing_order_change.is_unset_display_value | foms/services/audit_message_display.py | 관리자 · 기록 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/channel_measure_message.py → drawing_confirm_partial.drop_cancelled | foms/services/channel_measure_message.py | 채널톡 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/common/partner_order_filter.py → open_path.is_alert_entry | foms/services/common/partner_order_filter.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/as_installer_detail.py → as_visit_drawings.drawing_pic | foms/services/construction/as_installer_detail.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/as_installer_detail.py → drawing_glance.drawing_glance | foms/services/construction/as_installer_detail.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/as_installer_detail.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/construction/as_installer_detail.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/phone_home.py → as_visit_drawings.attach_as_drawings | foms/services/construction/phone_home.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/phone_home.py → as_open_label.open_as_label | foms/services/construction/phone_home.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/tablet_first_cells.py → drawing_glance.drawing_glance | foms/services/construction/tablet_first_cells.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction/tablet_view.py → drawing_glance.drawing_glance | foms/services/construction/tablet_view.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction_dashboard_display.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/services/construction_dashboard_display.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction_dashboard_display.py → as_open_label.as_view_flags | foms/services/construction_dashboard_display.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/construction_dashboard_filters.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction_read_model.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/construction_read_model.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/construction_read_model.py → drawing_confirm_cleanup.load_structured_data_by_order | foms/services/construction_read_model.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/cs_agent/order_block.py → drawing_confirm_partial.drop_cancelled | foms/services/cs_agent/order_block.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/drawing_agent_digest.py → drawing_wizard_part_memory.real_orders | foms/services/drawing_agent_digest.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/drawing_agent_notes.py → drawing_wizard_part_memory.real_orders | foms/services/drawing_agent_notes.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_actions/access.py → quest_approve_authz.QUEST_APPROVE_ROLES | foms/services/erp_actions/access.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_actions/preview.py → drawing_order_change.should_alert_drawing_team | foms/services/erp_actions/preview.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_actions/preview.py → final_drawing_gate.handover_block | foms/services/erp_actions/preview.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_actions/preview.py → quest_transition_service.find_stage_quest_for_approve | foms/services/erp_actions/preview.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_actions/preview.py → quest_transition_service.stage_advance_target | foms/services/erp_actions/preview.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_display.py → drawing_confirm_partial.drop_cancelled | foms/services/erp_display.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.drop_superseded_drawing_rows | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.exclude_superseded_drawing_rows | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → drawing_confirm_cleanup.load_structured_data_by_order | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → erp_quest_display.build_current_quest_payload | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → erp_quest_display.load_assignee_user_map | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → erp_quest_display.load_assignee_user_map_batch | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → erp_quest_display.resolve_order_role_assignees | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_mobile_order_display.py → drawing_confirm_partial_view.cancel_label | foms/services/erp_mobile_order_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_ontology/read.py → drawing_confirm_partial.drop_cancelled | foms/services/erp_ontology/read.py | 회사 지식 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_order_detail.py → erp_quest_display.load_assignee_user_map_batch | foms/services/erp_order_detail.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_order_detail.py → erp_quest_display.resolve_order_role_assignees | foms/services/erp_order_detail.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_policy.py → erp_policy_quests.check_quest_approvals_complete | foms/services/erp_policy.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_policy.py → erp_policy_quests.create_quest_from_template | foms/services/erp_policy.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_policy.py → erp_policy_quests.get_next_stage_for_completed_quest | foms/services/erp_policy.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_policy.py → erp_policy_quests.get_quest_template_for_stage | foms/services/erp_policy.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_policy.py → erp_policy_quests.get_required_approval_teams_for_stage | foms/services/erp_policy.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/erp_template_filters.py → confirm_drawing_gate.effective_drawing_status | foms/services/erp_template_filters.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/installer_pay/month_view.py → drawing_confirm_partial.is_item_cancelled | foms/services/installer_pay/month_view.py | 수당 · 시공비 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/kakao_alimtalk.py → drawing_confirm_partial.drop_cancelled | foms/services/kakao_alimtalk.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/measurement_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/measurement_dashboard_filters.py | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/measurement_dates.py → drawing_confirm_partial.active_items | foms/services/measurement_dates.py | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/link_target.py → drawing_deadline_push.drawing_deadline_deep_link | foms/services/notifications/link_target.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/link_target.py → drawing_deadline_push.is_drawing_deadline_type | foms/services/notifications/link_target.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/link_target.py → drawing_factory_request_push.factory_request_deep_link | foms/services/notifications/link_target.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/link_target.py → drawing_factory_request_push.is_factory_request_type | foms/services/notifications/link_target.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/link_target.py → open_path.open_path | foms/services/notifications/link_target.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/measure_same_day_payload.py → open_path.mark_alert_entry | foms/services/notifications/measure_same_day_payload.py | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/production_change.py → drawing_notice_target.drawing_notice_target | foms/services/notifications/production_change.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_sender.py → drawing_deadline_push.NOTIFICATION_TYPE | foms/services/notifications/push_sender.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_sender.py → drawing_deadline_push.drawing_deadline_push_text | foms/services/notifications/push_sender.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_sender.py → drawing_factory_request_push.REQUEST_TYPE | foms/services/notifications/push_sender.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_sender.py → drawing_factory_request_push.factory_request_push_text | foms/services/notifications/push_sender.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_sender.py → drawing_factory_request_push.is_factory_request_type | foms/services/notifications/push_sender.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_sender.py → open_path.open_path | foms/services/notifications/push_sender.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_text.py → drawing_deadline_push.NOTIFICATION_TYPE | foms/services/notifications/push_text.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_text.py → drawing_factory_request_push.REJECTED_TYPE | foms/services/notifications/push_text.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/push_text.py → drawing_factory_request_push.REQUEST_TYPE | foms/services/notifications/push_text.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/remake_notice.py → drawing_file_removed.send_drawing_room_message | foms/services/notifications/remake_notice.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/shipment_change.py → drawing_confirm_partial.active_items | foms/services/notifications/shipment_change.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/shipment_change_items.py → drawing_confirm_partial.is_item_cancelled | foms/services/notifications/shipment_change_items.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/shipment_change_items.py → drawing_confirm_partial.item_ref | foms/services/notifications/shipment_change_items.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/shipment_load_change.py → drawing_confirm_partial.active_items | foms/services/notifications/shipment_load_change.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/shipment_load_change.py → drawing_confirm_partial.is_item_cancelled | foms/services/notifications/shipment_load_change.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/shipment_load_change.py → drawing_confirm_partial.item_ref | foms/services/notifications/shipment_load_change.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/type_catalog.py → drawing_deadline_push.NOTIFICATION_TYPE | foms/services/notifications/type_catalog.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/type_catalog.py → drawing_factory_request_push.REJECTED_TYPE | foms/services/notifications/type_catalog.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/notifications/type_catalog.py → drawing_factory_request_push.REQUEST_TYPE | foms/services/notifications/type_catalog.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_attachment_heic.py → drawing_key_safety.referenced_keys | foms/services/order_attachment_heic.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_date_sync.py → drawing_confirm_partial.is_item_cancelled | foms/services/order_date_sync.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_edit_view_context.py → drawing_transfer_cta.build_drawing_transfer_ctas | foms/services/order_edit_view_context.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_edit_view_context.py → drawing_confirm_partial_view.build_confirm_result_view | foms/services/order_edit_view_context.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_edit_view_context.py → drawing_confirm_partial_view.build_ok_scope | foms/services/order_edit_view_context.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_edit_view_context.py → drawing_remove_one.can_remove_drawing_before_confirm | foms/services/order_edit_view_context.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/admin_override.py → confirm_drawing_gate.effective_drawing_status | foms/services/orders/admin_override.py | 관리자 · 기록 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/as_cycle_cancel.py → as_drawing.current_round | foms/services/orders/as_cycle_cancel.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/as_round_images.py → as_drawing_sent.sent_rounds | foms/services/orders/as_round_images.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/board_state_display.py → confirm_drawing_gate.revision_status_block | foms/services/orders/board_state_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/board_state_display.py → quest_approve_cta.display_quest_title | foms/services/orders/board_state_display.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/complete_path_policy.py → erp_policy_quests.check_quest_approvals_complete | foms/services/orders/complete_path_policy.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/confirmed_item_removal_guard.py → drawing_confirm_partial.is_item_cancelled | foms/services/orders/confirmed_item_removal_guard.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/construction_dates.py → drawing_confirm_partial.active_items | foms/services/orders/construction_dates.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/construction_note.py → drawing_order_change.apply_drawing_order_change_alert | foms/services/orders/construction_note.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/construction_note.py → drawing_order_change.finalize_drawing_order_change_alert | foms/services/orders/construction_note.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/construction_schedule.py → drawing_order_change.apply_drawing_order_change_alert | foms/services/orders/construction_schedule.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/construction_schedule.py → drawing_order_change.finalize_drawing_order_change_alert | foms/services/orders/construction_schedule.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/construction_schedule.py → drawing_confirm_partial.is_item_cancelled | foms/services/orders/construction_schedule.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/cs_complete_service.py → erp_policy_quests.check_quest_approvals_complete | foms/services/orders/cs_complete_service.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/dashboard_dto.py → erp_quest_display.build_current_quest_payload | foms/services/orders/dashboard_dto.py | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/dashboard_dto.py → erp_quest_display.resolve_order_role_assignees | foms/services/orders/dashboard_dto.py | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/dashboard_filters.py → request_utils.get_search_query_arg | foms/services/orders/dashboard_filters.py | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/dashboard_read_model.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/orders/dashboard_read_model.py | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/item_construction_done.py → drawing_confirm_partial.is_item_cancelled | foms/services/orders/item_construction_done.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/item_construction_done.py → drawing_confirm_partial.item_ref | foms/services/orders/item_construction_done.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/order_create.py → drawing_factory.strip_client_factory_state | foms/services/orders/order_create.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/order_create.py → erp_policy_quests.create_quest_from_template | foms/services/orders/order_create.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/order_create.py → open_order_lookup.created_event_payload | foms/services/orders/order_create.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/order_transition_service.py → drawing_fix_marks.release_on_stage_exit | foms/services/orders/order_transition_service.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/order_transition_service.py → final_drawing_gate.DRAWING_GATED_COMMANDS | foms/services/orders/order_transition_service.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/order_transition_service.py → final_drawing_gate.handover_block | foms/services/orders/order_transition_service.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/regional_auto_share.py → drawing_customer_send.drawing_round_info | foms/services/orders/regional_auto_share.py | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/remake_service.py → drawing_order_change.format_spec_rows_display | foms/services/orders/remake_service.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/share_bundle_send.py → drawing_customer_send.resolve_send_phone | foms/services/orders/share_bundle_send.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/share_bundle_send.py → drawing_customer_send.send_event_tags | foms/services/orders/share_bundle_send.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/share_send_variables.py → drawing_customer_send.share_doc_label | foms/services/orders/share_send_variables.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/stage_override.py → confirm_drawing_gate.effective_drawing_status | foms/services/orders/stage_override.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/stage_override.py → confirm_drawing_gate.stage_override_drawing_warning | foms/services/orders/stage_override.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/orders/stage_override.py → stage_override_drawing.reopen_confirmed_drawing | foms/services/orders/stage_override.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → confirm_drawing_gate.confirm_exit_block | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → confirm_drawing_gate.normalize_stage_code | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_confirm_partial.PartialConfirmError | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_confirm_partial.PartialConfirmPlan | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_confirm_partial.plan_partial_confirm | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_customer_send.drawing_round_info | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_receipt_command.advance_receipt_stage | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_receipt_command.record_drawing_receipt | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → drawing_transfer._is_drawing_key | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → quest_transition_service.advance_stage_on_quest_completion | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_confirm.py → quest_transition_service.find_stage_quest_for_approve | foms/services/partners/drawing_confirm.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_list_thumbs.py → drawing_transfer._is_drawing_key | foms/services/partners/drawing_list_thumbs.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_request.py → confirm_drawing_gate.normalize_stage_code | foms/services/partners/drawing_request.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_request.py → quest_transition_service.advance_stage_on_quest_completion | foms/services/partners/drawing_request.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_request.py → quest_transition_service.find_stage_quest_for_approve | foms/services/partners/drawing_request.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/drawing_tab.py → drawing_revision_files.is_revision_reference_key | foms/services/partners/drawing_tab.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/items_edit.py → drawing_customer_send.drawing_round_info | foms/services/partners/items_edit.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/option_correct.py → drawing_confirm_partial.is_item_cancelled | foms/services/partners/option_correct.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/option_fill.py → drawing_confirm_partial.is_item_cancelled | foms/services/partners/option_fill.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/request_board.py → drawing_factory_items.factory_tag | foms/services/partners/request_board.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/revision.py → drawing_gate_followups.invalidate_customer_confirmation | foms/services/partners/revision.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/revision.py → drawing_revision_files.normalize_revision_files | foms/services/partners/revision.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/statements.py → drawing_confirm_partial.is_item_cancelled | foms/services/partners/statements.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/statements.py → drawing_customer_send.drawing_round_info | foms/services/partners/statements.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/turn_board.py → drawing_customer_send.drawing_round_info | foms/services/partners/turn_board.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/partners/turn_board.py → drawing_customer_send.round_text | foms/services/partners/turn_board.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_nodate_rows.py → as_drawing.AS_DRAWING_STATUS_KEY | foms/services/production/as_nodate_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_nodate_rows.py → as_drawing.STATUS_CANCELLED | foms/services/production/as_nodate_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_nodate_rows.py → as_drawing.open_as_cycle_id | foms/services/production/as_nodate_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_nodate_rows.py → as_drawing_sent.SENT_STATUSES | foms/services/production/as_nodate_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_nodate_rows.py → as_drawing_sent.latest_round | foms/services/production/as_nodate_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_production_done.py → as_drawing.STATUS_CANCELLED | foms/services/production/as_production_done.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_production_done.py → as_drawing.rounds | foms/services/production/as_production_done.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_production_done.py → as_drawing_sent.last_transfer | foms/services/production/as_production_done.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_row.py → as_drawing.as_drawing_files | foms/services/production/as_row.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/as_sheet.py → as_drawing.as_drawing_files | foms/services/production/as_sheet.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/auto_advance.py → drawing_fix.blocked | foms/services/production/auto_advance.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/auto_advance.py → drawing_fix.blocked_entries | foms/services/production/auto_advance.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/auto_advance.py → drawing_fix.complete_blocked | foms/services/production/auto_advance.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/auto_advance_early.py → drawing_fix_marks.release_on_stage_exit | foms/services/production/auto_advance_early.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_items.py → drawing_fix.numbers_text | foms/services/production/change_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_items.py → drawing_fix_marks.FIX_STARTED_EVENT | foms/services/production/change_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_items.py → drawing_fix_marks.FIX_STOPPED_EVENT | foms/services/production/change_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_items.py → drawing_fix_requests.REJECT_EVENT | foms/services/production/change_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_items.py → drawing_fix_requests.reject_detail | foms/services/production/change_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_tag.py → confirm_drawing_gate.revision_request_target_keys | foms/services/production/change_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_tag.py → drawing_fix.file_successor | foms/services/production/change_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_tag.py → drawing_fix.fix_ident | foms/services/production/change_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/change_tag.py → drawing_fix.idents_for_keys | foms/services/production/change_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/complete_order.py → drawing_factory.FACTORY_DONE_KEY | foms/services/production/complete_order.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/complete_order.py → drawing_factory.current_factories | foms/services/production/complete_order.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/complete_order.py → drawing_factory.factory_done_entry | foms/services/production/complete_order.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/complete_order.py → drawing_factory.has_second_factory | foms/services/production/complete_order.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/complete_order.py → drawing_factory.present_factories | foms/services/production/complete_order.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_complete.py → drawing_fix.blocked | foms/services/production/date_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_complete.py → drawing_fix.blocked_entries | foms/services/production/date_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_complete.py → drawing_fix.complete_blocked | foms/services/production/date_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_groups.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/date_groups.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_groups.py → drawing_confirm_partial.file_item_uids | foms/services/production/date_groups.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_groups.py → item_no_drawing.is_no_drawing | foms/services/production/date_groups.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/date_panes.py → drawing_confirm_partial.item_ref | foms/services/production/date_panes.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/defect_write.py → drawing_factory.present_factories | foms/services/production/defect_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_complete.py → drawing_factory.factory_done_entry | foms/services/production/factory_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_complete.py → drawing_factory.present_factories | foms/services/production/factory_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_complete.py → drawing_fix.blocked | foms/services/production/factory_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_complete.py → drawing_fix.factory_complete_blocked | foms/services/production/factory_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_complete.py → drawing_fix.per_drawing_numbers | foms/services/production/factory_complete.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_home.py → drawing_factory.current_factories | foms/services/production/factory_home.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_home.py → drawing_factory.factory_done_entry | foms/services/production/factory_home.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_home.py → drawing_factory.has_second_factory | foms/services/production/factory_home.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_home.py → drawing_factory.present_factories | foms/services/production/factory_home.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_home.py → drawing_factory.sheet_factory | foms/services/production/factory_home.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_item_chips.py → drawing_confirm_partial.file_item_uids | foms/services/production/factory_item_chips.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_item_chips.py → drawing_confirm_partial.is_item_cancelled | foms/services/production/factory_item_chips.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_item_chips.py → drawing_confirm_partial.item_ref | foms/services/production/factory_item_chips.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_item_chips.py → drawing_factory.current_factories | foms/services/production/factory_item_chips.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_item_chips.py → item_no_drawing.is_no_drawing | foms/services/production/factory_item_chips.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_scope.py → drawing_factory.has_second_factory | foms/services/production/factory_scope.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_scope.py → drawing_factory.present_factories | foms/services/production/factory_scope.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/factory_scope.py → drawing_factory.sheet_factory | foms/services/production/factory_scope.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/finish_offer.py → drawing_factory.factory_done_entry | foms/services/production/finish_offer.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/finish_offer.py → drawing_factory.has_second_factory | foms/services/production/finish_offer.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/finish_offer.py → drawing_factory.present_factories | foms/services/production/finish_offer.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/floor_alarm_rules.py → drawing_factory.present_factories | foms/services/production/floor_alarm_rules.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/floor_alarm_rules.py → drawing_fix.blocked | foms/services/production/floor_alarm_rules.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/floor_alarm_rules.py → drawing_fix.blocked_entries | foms/services/production/floor_alarm_rules.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/floor_alarm_rules.py → drawing_fix_requests.find_request | foms/services/production/floor_alarm_rules.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/floor_alarm_timed.py → drawing_factory.factory_made | foms/services/production/floor_alarm_timed.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/floor_alarm_timed.py → drawing_factory.present_factories | foms/services/production/floor_alarm_timed.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/home_step_panel.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/home_step_panel.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/home_step_panel.py → drawing_fix.blocked_left_numbers | foms/services/production/home_step_panel.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/home_step_panel.py → drawing_fix.fixing_label | foms/services/production/home_step_panel.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/home_step_panel.py → drawing_fix.per_drawing_numbers | foms/services/production/home_step_panel.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photo_board.py → drawing_factory.sheet_factory | foms/services/production/inspect_photo_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photo_field.py → my_drawings.other_people_drawing_keys | foms/services/production/inspect_photo_field.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photo_write.py → drawing_factory.sheet_factory | foms/services/production/inspect_photo_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photo_write.py → drawing_fix.fix_ident | foms/services/production/inspect_photo_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_factory.factory_made | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_factory.hand_checked_parts | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_factory.sheet_factory | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_fix.fix_ident | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_notes_read.note_at | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photos.py → drawing_notes_read.note_view_url | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.CANCEL_SOURCE_AFTER_CONFIRM | foms/services/production/item_cancel_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.EXCLUDE_REASON_ITEM_CANCELLED | foms/services/production/item_cancel_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.EXCLUDE_REASON_ITEM_CANCELLED_AFTER | foms/services/production/item_cancel_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/item_cancel_tag.py → drawing_confirm_partial.is_item_cancelled | foms/services/production/item_cancel_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/item_cancel_tag.py → drawing_confirm_partial_view._REASON_LABELS | foms/services/production/item_cancel_tag.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/lang_date.py → drawing_arrival.NO_DATE_WAIT_HEAD | foms/services/production/lang_date.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/lang_date.py → drawing_arrival.arrival_line | foms/services/production/lang_date.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/lang_date.py → drawing_arrival.wait_head_for_day | foms/services/production/lang_date.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/lang_row.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/lang_row.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/lang_row.py → drawing_arrival.drawing_people | foms/services/production/lang_row.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/late_rule.py → drawing_arrival.LATE | foms/services/production/late_rule.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/late_rule.py → drawing_arrival.SOON | foms/services/production/late_rule.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/late_rule.py → drawing_arrival.deadline_state | foms/services/production/late_rule.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/late_rule.py → drawing_arrival.drawing_deadline | foms/services/production/late_rule.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/late_rule.py → drawing_arrival.parse_day | foms/services/production/late_rule.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/late_rule.py → drawing_arrival.soon_word | foms/services/production/late_rule.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/materials.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials.py → drawing_fix.fix_ident | foms/services/production/materials.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_label.py → drawing_confirm_partial.file_item_uids | foms/services/production/materials_label.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_label.py → drawing_confirm_partial.item_ref | foms/services/production/materials_label.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_stats.py → drawing_wizard_part_memory.TEST_ORDER_PREFIX | foms/services/production/materials_stats.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_stats.py → drawing_factory.current_factories | foms/services/production/materials_stats.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_stats.py → drawing_fix.fix_ident | foms/services/production/materials_stats.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_stats.py → item_no_drawing.drop_no_drawing | foms/services/production/materials_stats.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_write.py → drawing_factory.current_factories | foms/services/production/materials_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/materials_write.py → drawing_fix.fix_ident | foms/services/production/materials_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/my_steps.py → drawing_fix.file_successor | foms/services/production/my_steps.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_card.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/order_card.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_card_carry.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/order_card_carry.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_card_carry.py → confirm_drawing_gate.normalize_stage_code | foms/services/production/order_card_carry.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_card_carry.py → drawing_factory.sheet_factory | foms/services/production/order_card_carry.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_card_carry.py → drawing_fix_marks.STAGE_WRITE_HOOKS | foms/services/production/order_card_carry.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_card_carry.py → drawing_transfer.is_drawing_hotfix_stage | foms/services/production/order_card_carry.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_write_helpers.py → drawing_fix.blocked | foms/services/production/order_write_helpers.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_write_helpers.py → drawing_fix.complete_blocked | foms/services/production/order_write_helpers.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_write_helpers.py → drawing_fix.per_drawing_numbers | foms/services/production/order_write_helpers.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/order_write_helpers.py → erp_policy_quests.check_quest_approvals_complete | foms/services/production/order_write_helpers.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board.py → drawing_factory.sheet_factory | foms/services/production/part_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board.py → drawing_fix.file_successor | foms/services/production/part_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board.py → drawing_fix_requests.can_request_people | foms/services/production/part_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board.py → item_no_drawing.drop_no_drawing | foms/services/production/part_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board.py → drawing_notes_read.card_note | foms/services/production/part_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board_ctx.py → drawing_factory.sheet_factory | foms/services/production/part_board_ctx.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board_ctx.py → drawing_fix.blocked | foms/services/production/part_board_ctx.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board_ctx.py → drawing_fix.file_successor | foms/services/production/part_board_ctx.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board_ctx.py → drawing_fix_requests.board_request_options | foms/services/production/part_board_ctx.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_board_ctx.py → drawing_notes_read.board_notes | foms/services/production/part_board_ctx.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_card_state.py → confirm_drawing_gate.drawing_revision_in_progress | foms/services/production/part_card_state.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_card_state.py → drawing_fix.Block | foms/services/production/part_card_state.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_card_state.py → drawing_fix.blocked | foms/services/production/part_card_state.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_card_state.py → drawing_fix.entry_blocked | foms/services/production/part_card_state.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_color.py → drawing_confirm_partial.file_item_uids | foms/services/production/part_color.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_color.py → drawing_confirm_partial.item_ref | foms/services/production/part_color.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_color.py → item_no_drawing.drop_no_drawing | foms/services/production/part_color.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_gates.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_mark_gates.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_gates.py → confirm_drawing_gate.drawing_revision_in_progress | foms/services/production/part_mark_gates.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_gates.py → drawing_fix.blocked | foms/services/production/part_mark_gates.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_gates.py → drawing_fix.entry_blocked | foms/services/production/part_mark_gates.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_factory.factory_done_entry | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_factory.has_second_factory | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_factory.present_factories | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_factory.sheet_factory | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_fix.complete_blocked | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_fix.factory_complete_blocked | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_mark_write.py → drawing_fix.file_successor | foms/services/production/part_mark_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_progress.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_progress.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_progress.py → drawing_factory | foms/services/production/part_progress.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_steps_sync.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/part_steps_sync.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/part_steps_sync.py → drawing_transfer.is_drawing_hotfix_stage | foms/services/production/part_steps_sync.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pc_sheet.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/pc_sheet.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pc_sheet.py → drawing_factory.has_second_factory | foms/services/production/pc_sheet.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pc_sheet.py → drawing_factory.sheet_factory | foms/services/production/pc_sheet.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pc_sheet.py → drawing_fix.blocked | foms/services/production/pc_sheet.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pre_measure.py → drawing_arrival.deadline_fields | foms/services/production/pre_measure.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pre_measure.py → drawing_arrival.drawing_deadline | foms/services/production/pre_measure.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/pre_measure.py → drawing_arrival.drawing_people | foms/services/production/pre_measure.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/remake_rows.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/remake_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/revisit_rows.py → as_visit_drawings.as_drawing_items | foms/services/production/revisit_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/revisit_rows.py → as_visit_drawings.office_as_drawings | foms/services/production/revisit_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/revisit_rows.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/revisit_rows.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/rework_sheets.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/rework_sheets.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/rework_sheets.py → drawing_factory.sheet_factory | foms/services/production/rework_sheets.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/sheet_parts.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/sheet_parts.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/step_expand.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/step_expand.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/sync_blocks.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production/sync_blocks.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/sync_blocks.py → drawing_fix.blocked | foms/services/production/sync_blocks.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_change_alerts.py → drawing_fix_marks.written_by_current_stage_move | foms/services/production_change_alerts.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_change_alerts.py → drawing_transfer_plan.changed_detail | foms/services/production_change_alerts.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_dashboard_display.py → drawing_confirm_partial.drop_cancelled | foms/services/production_dashboard_display.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_dashboard_display.py → erp_policy_quests.check_quest_approvals_complete | foms/services/production_dashboard_display.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_dashboard_display.py → item_no_drawing.drop_no_drawing | foms/services/production_dashboard_display.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_days.py → drawing_arrival.NO_DATE_WAIT_HEAD | foms/services/production_home_days.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_days.py → drawing_arrival.arrival_line | foms/services/production_home_days.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_days.py → drawing_arrival.deadline_fields | foms/services/production_home_days.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_days.py → drawing_arrival.drawing_deadline | foms/services/production_home_days.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_days.py → drawing_arrival.wait_head_for_day | foms/services/production_home_days.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_read_model.py → as_visit_drawings.office_as_drawings | foms/services/production_home_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_read_model.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production_home_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_read_model.py → drawing_arrival.LATE | foms/services/production_home_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_read_model.py → drawing_arrival.arrival_line | foms/services/production_home_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_home_read_model.py → drawing_arrival.attach_drawing_arrival | foms/services/production_home_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_read_model.py → drawing_confirm_cleanup.discount_superseded_drawing_rows | foms/services/production_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_read_model.py → drawing_confirm_cleanup.load_structured_data_by_order | foms/services/production_read_model.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → as_visit_drawings.office_as_drawings | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_deadline_alert.sheet_alert_line | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_confirm_partial.active_items | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_confirm_partial.file_item_uids | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_confirm_partial.item_ref | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_factory.has_second_factory | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_factory.sheet_factory | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_fix.confirm_extras | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → item_no_drawing.drop_no_drawing | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_arrival.sheet_wait_view | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → drawing_notes_read.attach_sheet_notes | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production_sheet_view.py → production_drawing_gate_display.attach_production_drawing_gate | foms/services/production_sheet_view.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/sales_commission/calc.py → drawing_confirm_partial.is_item_cancelled | foms/services/sales_commission/calc.py | 수당 · 시공비 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/sales_commission/read_model.py → drawing_confirm_partial.drop_cancelled | foms/services/sales_commission/read_model.py | 수당 · 시공비 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/sales_commission/statement_detail.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/services/sales_commission/statement_detail.py | 수당 · 시공비 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/sales_commission/statement_detail.py → drawing_confirm_partial.is_item_cancelled | foms/services/sales_commission/statement_detail.py | 수당 · 시공비 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_lines.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/item_lines.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_lines.py → drawing_confirm_partial.item_ref | foms/services/shipment/item_lines.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_load.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/item_load.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_load.py → drawing_confirm_partial.item_ref | foms/services/shipment/item_load.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_load.py → drawing_factory_items.factory_by_item | foms/services/shipment/item_load.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_workers.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/item_workers.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/item_workers.py → drawing_confirm_partial.item_ref | foms/services/shipment/item_workers.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/load_line.py → drawing_factory.factory_made | foms/services/shipment/load_line.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/load_line.py → drawing_factory.has_second_factory | foms/services/shipment/load_line.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_confirm_partial.file_item_uids | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_confirm_partial.item_ref | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_factory.current_factories | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_factory.has_second_factory | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_fix.Block | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_fix.blocked | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_fix.entry_blocked | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_factory.py → drawing_transfer.clean_sheet_id | foms/services/shipment/packing_factory.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_items.py → drawing_confirm_partial.is_item_cancelled | foms/services/shipment/packing_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_items.py → drawing_confirm_partial.item_ref | foms/services/shipment/packing_items.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_load.py → drawing_confirm_partial.file_item_uids | foms/services/shipment/packing_load.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_load.py → drawing_factory.factory_done_entry | foms/services/shipment/packing_load.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/packing_load.py → drawing_factory.factory_made | foms/services/shipment/packing_load.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_factory.load_split | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.LATE | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.NO_DATE_WAIT_HEAD | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.SOON | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.deadline_head | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.deadline_state | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.drawing_blocker | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.drawing_deadline | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/readiness.py → drawing_arrival.drawing_people | foms/services/shipment/readiness.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment/remake_board.py → drawing_confirm_partial.item_ref | foms/services/shipment/remake_board.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment_dashboard_display.py → drawing_confirm_partial.item_ref | foms/services/shipment_dashboard_display.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment_dashboard_display.py → drawing_factory_items.factory_by_item | foms/services/shipment_dashboard_display.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment_dashboard_filters.py → request_utils.get_search_query_arg | foms/services/shipment_dashboard_filters.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment_dashboard_helpers.py → drawing_confirm_partial.active_items | foms/services/shipment_dashboard_helpers.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/shipment_dashboard_helpers.py → drawing_confirm_partial.drop_cancelled | foms/services/shipment_dashboard_helpers.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/storage_delete_handler.py → drawing_key_safety.referenced_keys | foms/services/storage_delete_handler.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/storage_delete_handler.py → drawing_wizard_pending.get_pending | foms/services/storage_delete_handler.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/storage_delete_handler.py → drawing_wizard_pending.mark_deleted | foms/services/storage_delete_handler.py | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.APPROVAL_ACTIVE | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.APPROVAL_PENDING | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.NOTIF_ACCOUNT_SIGNUP | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.RESET_DISMISSED | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.RESET_DONE | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.RESET_PENDING | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.notify_admins_account_event | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → account_requests.submit_password_reset_request | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/team_menus.py → account_requests.APPROVAL_ACTIVE | foms/web/auth/team_menus.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/team_menus.py → account_requests.APPROVAL_PENDING | foms/web/auth/team_menus.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/construction/dashboard.py → as_visit_drawings.attach_as_drawings | foms/web/construction/dashboard.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/construction/dashboard.py → my_drawings.other_people_drawing_views | foms/web/construction/dashboard.py | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/cs/as_dashboard.py → open_path.ALERT_ENTRY_PARAM | foms/web/cs/as_dashboard.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/cs/as_dashboard.py → open_path.is_alert_entry | foms/web/cs/as_dashboard.py | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/cs/completion_dashboard.py → drawing_confirm_partial.active_items | foms/web/cs/completion_dashboard.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/cs/completion_dashboard.py → request_utils.get_search_query_arg | foms/web/cs/completion_dashboard.py | 완료 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/measurement/dashboard.py → drawing_transfer_cta.build_drawing_transfer_ctas | foms/web/measurement/dashboard.py | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/notification_open.py → open_path.mark_alert_entry | foms/web/notification_open.py | 알림 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/edit.py → as_drawing_files.without_drafts | foms/web/orders/edit.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/edit.py → request_utils.get_preserved_filter_args | foms/web/orders/edit.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/edit.py → request_utils.redirect_if_legacy_open_erp_beta | foms/web/orders/edit.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/history.py → request_utils.get_search_query_arg | foms/web/orders/history.py | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/listing.py → request_utils.get_preserved_filter_args | foms/web/orders/listing.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/listing.py → request_utils.get_search_query_arg | foms/web/orders/listing.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/listing.py → request_utils.redirect_if_legacy_open_erp_beta | foms/web/orders/listing.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/trash.py → request_utils.get_preserved_filter_args | foms/web/orders/trash.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/partner/__init__.py → confirm_drawing_gate.confirm_exit_block | foms/web/partner/__init__.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/partner/__init__.py → drawing_customer_send.drawing_round_info | foms/web/partner/__init__.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/partner/__init__.py → drawing_customer_send.round_text | foms/web/partner/__init__.py | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/production/home.py → drawing_notes_read.pen_config | foms/web/production/home.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/production/part_thumb.py → drawing_confirm_cleanup.resolve_final_drawing_files | foms/web/production/part_thumb.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/shipment/phone_sheet.py → my_drawings.other_people_drawing_views | foms/web/shipment/phone_sheet.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/shipment/phone_sheet.py → erp_quest_display.load_assignee_user_map | foms/web/shipment/phone_sheet.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| tools/qa/fixtures/drawing_final_pen.py → drawing_fix_requests.add_request | tools/qa/fixtures/drawing_final_pen.py | 도면 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| tools/qa/fixtures/my_tasks.py → drawing_customer_send.send_event_tags | tools/qa/fixtures/my_tasks.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 
 ## 빌려 쓰는 화면 파일 (59)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| foms/services/common/template_warm.py → templates/drawing/partials/tablet_gallery_body.html | foms/services/common/template_warm.py | 공용 틀 · 로그인 |  |  |
-| foms/services/common/template_warm.py → templates/drawing/partials/workbench_dashboard_body.html | foms/services/common/template_warm.py | 공용 틀 · 로그인 |  |  |
-| foms/services/common/template_warm.py → templates/drawing/partials/workbench_detail_body.html | foms/services/common/template_warm.py | 공용 틀 · 로그인 |  |  |
-| foms/services/order_edit_view_context.py → templates/drawing/partials/workbench_item_cancel_modal.html | foms/services/order_edit_view_context.py | 주문 |  |  |
-| foms/web/auth/routes.py → templates/auth/password_reset_request.html | foms/web/auth/routes.py | 공용 틀 · 로그인 |  |  |
-| foms/web/orders/listing.py → templates/orders/wizard/wizard_shell.html | foms/web/orders/listing.py | 주문 |  |  |
-| foms/web/shipment/dashboard.py → templates/shipment/partials/shipment_phone_drawings.html | foms/web/shipment/dashboard.py | 출고 |  |  |
-| models.py → static/js/drawing/part-ai.js | models.py | 공용 틀 · 로그인 |  |  |
-| static/js/measurement/map-urgent-bridge.js → static/js/drawing/wizard-alert-bridge.js | static/js/measurement/map-urgent-bridge.js | 실측 |  |  |
-| static/js/orders/share-contract.js → static/js/drawing/wizard.js | static/js/orders/share-contract.js | 파일 · 공유 링크 |  |  |
-| templates/cs/partials/as_dashboard_body.html → static/js/cs/as-dashboard-drawing-request.js | templates/cs/partials/as_dashboard_body.html | AS |  |  |
-| templates/measurement/regional_dashboard.html → static/js/measurement/drawing-transfer-btn.js | templates/measurement/regional_dashboard.html | 실측 |  |  |
-| templates/measurement/self_measurement_dashboard.html → static/js/measurement/drawing-transfer-btn.js | templates/measurement/self_measurement_dashboard.html | 실측 |  |  |
-| templates/my_tasks/dialogs.html → templates/drawing/partials/workbench_customer_send_modals.html | templates/my_tasks/dialogs.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/css/contexts/drawing/workbench-final-handover.css | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/css/contexts/drawing/workbench-request-drawer.css | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/js/foms/drawing-customer-ok.js | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/js/foms/drawing-customer-send-self-sms.js | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/js/foms/drawing-customer-send.js | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/js/foms/drawing-customer-signal.js | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/my_tasks/shell.html → static/js/foms/drawing-ok-scope.js | templates/my_tasks/shell.html | 주문 |  |  |
-| templates/orders/mobile_order_detail.html → static/js/foms/mobile-detail-quest.js | templates/orders/mobile_order_detail.html | 주문 |  |  |
-| templates/orders/partials/edit_order_body.html → templates/drawing/partials/workbench_item_cancel_modal.html | templates/orders/partials/edit_order_body.html | 주문 |  |  |
-| templates/orders/partials/erp_order_js.html → static/css/contexts/drawing/workbench-as.css | templates/orders/partials/erp_order_js.html | 주문 |  |  |
-| templates/orders/partials/erp_order_js.html → static/js/foms/drawing-item-cancel.js | templates/orders/partials/erp_order_js.html | 주문 |  |  |
-| templates/orders/partials/erp_order_js.html → static/js/foms/drawing-remove-one.js | templates/orders/partials/erp_order_js.html | 주문 |  |  |
-| templates/orders/partials/erp_order_js.html → static/js/orders/erp-as-drawing-panel.js | templates/orders/partials/erp_order_js.html | 주문 |  |  |
-| templates/orders/partials/order_detail_mobile_v2.html → static/js/foms/erp-quest-approve.js | templates/orders/partials/order_detail_mobile_v2.html | 주문 |  |  |
-| templates/orders/share_bundle_view.html → static/css/components/foms-drawing-mobile.css | templates/orders/share_bundle_view.html | 파일 · 공유 링크 |  |  |
-| templates/orders/share_bundle_view.html → templates/orders/partials/share_drawing_body.html | templates/orders/share_bundle_view.html | 파일 · 공유 링크 |  |  |
-| templates/orders/share_view.html → static/css/components/foms-drawing-mobile.css | templates/orders/share_view.html | 파일 · 공유 링크 |  |  |
-| templates/orders/share_view.html → templates/orders/partials/share_drawing_body.html | templates/orders/share_view.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/css_bundles/erp-pro.html → static/css/foundation/erp-pro/14-drawing-ok-scope.css | templates/partials/shared/css_bundles/erp-pro.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/css_bundles/foms-mobile-surfaces.html → static/css/components/foms-drawing-mobile-card.css | templates/partials/shared/css_bundles/foms-mobile-surfaces.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/css_bundles/foms-mobile-surfaces.html → static/css/components/foms-drawing-mobile.css | templates/partials/shared/css_bundles/foms-mobile-surfaces.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/css_bundles/foms-tablet-bundle.html → static/css/foundation/foms-tablet-drawing-detail.css | templates/partials/shared/css_bundles/foms-tablet-bundle.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/css_bundles/foms-tablet-bundle.html → static/css/foundation/foms-tablet-drawing-gallery.css | templates/partials/shared/css_bundles/foms-tablet-bundle.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/css_bundles/sheet-factory.html → static/css/contexts/drawing/sheet-factory.css | templates/partials/shared/css_bundles/sheet-factory.html | 생산 |  |  |
-| templates/partials/shared/js_chains/erp-dashboard-entry.html → static/js/orders/dashboard/erp-dashboard-drawing.js | templates/partials/shared/js_chains/erp-dashboard-entry.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/js_chains/erp-dashboard-entry.html → static/js/orders/dashboard/erp-dashboard-quest.js | templates/partials/shared/js_chains/erp-dashboard-entry.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/layout_scripts.html → static/css/components/foms-drawing-alert.css | templates/partials/shared/layout_scripts.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/layout_scripts.html → static/js/foms/erp-quest-approve.js | templates/partials/shared/layout_scripts.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/layout_scripts.html → static/js/foms/foms-drawing-alert.js | templates/partials/shared/layout_scripts.html | 파일 · 공유 링크 |  |  |
-| templates/partials/shared/status_select_options.html → static/js/measurement/drawing-transfer-btn.js | templates/partials/shared/status_select_options.html | 파일 · 공유 링크 |  |  |
-| templates/partner/order_detail.html → static/css/components/foms-drawing-mobile.css | templates/partner/order_detail.html | 협력사 |  |  |
-| templates/partner/partials/order_drawing.html → templates/drawing/partials/drawing_mobile_v2_gallery.html | templates/partner/partials/order_drawing.html | 협력사 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-erase.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-ink.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-live.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-mag-fwd.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-mag.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-native.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-rec.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-touch.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-white.js | templates/production/partials/home_parts_overlays.html | 생산 |  |  |
-| templates/production/partials/home_scripts.html → static/js/production/foms-production-drawing-request.js | templates/production/partials/home_scripts.html | 생산 |  |  |
-| templates/production/partials/home_scripts.html → static/js/production/foms-production-pen-owners.js | templates/production/partials/home_scripts.html | 생산 |  |  |
-| templates/production/partials/home_styles.html → static/css/contexts/production/pen-record.css | templates/production/partials/home_styles.html | 생산 |  |  |
-| templates/production/sheet.html → static/css/contexts/production/pen-record.css | templates/production/sheet.html | 생산 |  |  |
+| foms/services/common/template_warm.py → templates/drawing/partials/tablet_gallery_body.html | foms/services/common/template_warm.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/common/template_warm.py → templates/drawing/partials/workbench_dashboard_body.html | foms/services/common/template_warm.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/common/template_warm.py → templates/drawing/partials/workbench_detail_body.html | foms/services/common/template_warm.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/order_edit_view_context.py → templates/drawing/partials/workbench_item_cancel_modal.html | foms/services/order_edit_view_context.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/auth/routes.py → templates/auth/password_reset_request.html | foms/web/auth/routes.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/orders/listing.py → templates/orders/wizard/wizard_shell.html | foms/web/orders/listing.py | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/web/shipment/dashboard.py → templates/shipment/partials/shipment_phone_drawings.html | foms/web/shipment/dashboard.py | 출고 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| models.py → static/js/drawing/part-ai.js | models.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| static/js/measurement/map-urgent-bridge.js → static/js/drawing/wizard-alert-bridge.js | static/js/measurement/map-urgent-bridge.js | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| static/js/orders/share-contract.js → static/js/drawing/wizard.js | static/js/orders/share-contract.js | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/cs/partials/as_dashboard_body.html → static/js/cs/as-dashboard-drawing-request.js | templates/cs/partials/as_dashboard_body.html | AS | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/measurement/regional_dashboard.html → static/js/measurement/drawing-transfer-btn.js | templates/measurement/regional_dashboard.html | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/measurement/self_measurement_dashboard.html → static/js/measurement/drawing-transfer-btn.js | templates/measurement/self_measurement_dashboard.html | 실측 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/dialogs.html → templates/drawing/partials/workbench_customer_send_modals.html | templates/my_tasks/dialogs.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/css/contexts/drawing/workbench-final-handover.css | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/css/contexts/drawing/workbench-request-drawer.css | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/js/foms/drawing-customer-ok.js | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/js/foms/drawing-customer-send-self-sms.js | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/js/foms/drawing-customer-send.js | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/js/foms/drawing-customer-signal.js | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/my_tasks/shell.html → static/js/foms/drawing-ok-scope.js | templates/my_tasks/shell.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/mobile_order_detail.html → static/js/foms/mobile-detail-quest.js | templates/orders/mobile_order_detail.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/partials/edit_order_body.html → templates/drawing/partials/workbench_item_cancel_modal.html | templates/orders/partials/edit_order_body.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/partials/erp_order_js.html → static/css/contexts/drawing/workbench-as.css | templates/orders/partials/erp_order_js.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/partials/erp_order_js.html → static/js/foms/drawing-item-cancel.js | templates/orders/partials/erp_order_js.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/partials/erp_order_js.html → static/js/foms/drawing-remove-one.js | templates/orders/partials/erp_order_js.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/partials/erp_order_js.html → static/js/orders/erp-as-drawing-panel.js | templates/orders/partials/erp_order_js.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/partials/order_detail_mobile_v2.html → static/js/foms/erp-quest-approve.js | templates/orders/partials/order_detail_mobile_v2.html | 주문 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/share_bundle_view.html → static/css/components/foms-drawing-mobile.css | templates/orders/share_bundle_view.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/share_bundle_view.html → templates/orders/partials/share_drawing_body.html | templates/orders/share_bundle_view.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/share_view.html → static/css/components/foms-drawing-mobile.css | templates/orders/share_view.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/orders/share_view.html → templates/orders/partials/share_drawing_body.html | templates/orders/share_view.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/css_bundles/erp-pro.html → static/css/foundation/erp-pro/14-drawing-ok-scope.css | templates/partials/shared/css_bundles/erp-pro.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/css_bundles/foms-mobile-surfaces.html → static/css/components/foms-drawing-mobile-card.css | templates/partials/shared/css_bundles/foms-mobile-surfaces.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/css_bundles/foms-mobile-surfaces.html → static/css/components/foms-drawing-mobile.css | templates/partials/shared/css_bundles/foms-mobile-surfaces.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/css_bundles/foms-tablet-bundle.html → static/css/foundation/foms-tablet-drawing-detail.css | templates/partials/shared/css_bundles/foms-tablet-bundle.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/css_bundles/foms-tablet-bundle.html → static/css/foundation/foms-tablet-drawing-gallery.css | templates/partials/shared/css_bundles/foms-tablet-bundle.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/css_bundles/sheet-factory.html → static/css/contexts/drawing/sheet-factory.css | templates/partials/shared/css_bundles/sheet-factory.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/js_chains/erp-dashboard-entry.html → static/js/orders/dashboard/erp-dashboard-drawing.js | templates/partials/shared/js_chains/erp-dashboard-entry.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/js_chains/erp-dashboard-entry.html → static/js/orders/dashboard/erp-dashboard-quest.js | templates/partials/shared/js_chains/erp-dashboard-entry.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/layout_scripts.html → static/css/components/foms-drawing-alert.css | templates/partials/shared/layout_scripts.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/layout_scripts.html → static/js/foms/erp-quest-approve.js | templates/partials/shared/layout_scripts.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/layout_scripts.html → static/js/foms/foms-drawing-alert.js | templates/partials/shared/layout_scripts.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partials/shared/status_select_options.html → static/js/measurement/drawing-transfer-btn.js | templates/partials/shared/status_select_options.html | 파일 · 공유 링크 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partner/order_detail.html → static/css/components/foms-drawing-mobile.css | templates/partner/order_detail.html | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/partner/partials/order_drawing.html → templates/drawing/partials/drawing_mobile_v2_gallery.html | templates/partner/partials/order_drawing.html | 협력사 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-erase.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-ink.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-live.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-mag-fwd.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-mag.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-native.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-rec.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-touch.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_parts_overlays.html → static/js/production/foms-production-pen-white.js | templates/production/partials/home_parts_overlays.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_scripts.html → static/js/production/foms-production-drawing-request.js | templates/production/partials/home_scripts.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_scripts.html → static/js/production/foms-production-pen-owners.js | templates/production/partials/home_scripts.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/partials/home_styles.html → static/css/contexts/production/pen-record.css | templates/production/partials/home_styles.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/production/sheet.html → static/css/contexts/production/pen-record.css | templates/production/sheet.html | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 
 ## 화면 요소 (714)
 
@@ -888,8 +888,8 @@
 | password_reset_request.html <input> id=username | templates/auth/password_reset_request.html:32 | type=text |  |  |
 | password_reset_request.html <button> class=btn btn-primary 재설정 요청 | templates/auth/password_reset_request.html:36 | type=submit |  |  |
 | password_reset_request.html <a> href={{ url_for('auth.login') }} 로그인으로 돌아가기 | templates/auth/password_reset_request.html:40 |  |  |  |
-| agent_note.html <a> href=/erp/drawing-workbench/{{ side.order }} 주문 #{{ side.order }} | templates/drawing/agent_note.html:59 |  |  |  |
-| agent_note.html <button> data-choice={{ key }} {{ text }} | templates/drawing/agent_note.html:67 | type=button |  |  |
+| agent_note.html <a> href=/erp/drawing-workbench/{{ side.order }} 주문 #{{ side.order }} | templates/drawing/agent_note.html:59 |  | templates/drawing_agent/agent_note.html | 화면 drawing_agent_screens |
+| agent_note.html <button> data-choice={{ key }} {{ text }} | templates/drawing/agent_note.html:67 | type=button | templates/drawing_agent/agent_note.html | 화면 drawing_agent_screens |
 | _mobile_filter_drawer.html <button> data-bs-dismiss=offcanvas 닫기 | templates/drawing/partials/_mobile_filter_drawer.html:10 | type=button |  |  |
 | _mobile_filter_drawer.html <form> class=erp-drawing-mobile-filter-form | templates/drawing/partials/_mobile_filter_drawer.html:13 |  |  |  |
 | _mobile_filter_drawer.html <select> id=erp-drawing-filter-status | templates/drawing/partials/_mobile_filter_drawer.html:16 |  |  |  |
@@ -937,7 +937,7 @@
 | tablet_gallery_body.html <a> href={{ _dw_base }}?pending=1{{ _dw_q }} | templates/drawing/partials/tablet_gallery_body.html:89 |  |  |  |
 | tablet_gallery_body.html <a> href={{ _dw_base }}?status=RETURNED{{ _dw_q }} | templates/drawing/partials/tablet_gallery_body.html:93 |  |  |  |
 | tablet_gallery_body.html <a> data-order-id={{ r.id }} {{ r.customer_name }} 관리 시트 열기 | templates/drawing/partials/tablet_gallery_body.html:111 |  |  |  |
-| tablet_gallery_body.html <a> href=?{{ wb.build_page_url(pagination.page + 1) }} | templates/drawing/partials/tablet_gallery_body.html:163 |  |  |  |
+| tablet_gallery_body.html <a> href=?{{ wb.build_page_url(pagination.page + 1) }} | templates/drawing/partials/tablet_gallery_body.html:163 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
 | tablet_sheet_body.html <a> href={{ detail_url }} 원 주문 열기 | templates/drawing/partials/tablet_sheet_body.html:21 |  |  |  |
 | tablet_sheet_body.html <textarea> id=dw-sheet-fix-note | templates/drawing/partials/tablet_sheet_body.html:96 |  |  |  |
 | tablet_sheet_body.html <button> data-foms-drawing-transfer 전달할 저장 시트가 없습니다 | templates/drawing/partials/tablet_sheet_body.html:104 | type=button |  |  |
@@ -1042,11 +1042,11 @@
 | workbench_dashboard_body.html <button> class=btn btn-sm btn-primary | templates/drawing/partials/workbench_dashboard_body.html:185 | type=button onclick=openBatchAssignModal() |  |  |
 | workbench_dashboard_body.html <button> class=btn btn-sm btn-outline-secondary | templates/drawing/partials/workbench_dashboard_body.html:188 | type=button onclick=clearAllSelections() |  |  |
 | workbench_dashboard_body.html <input> id=select-all | templates/drawing/partials/workbench_dashboard_body.html:199 | type=checkbox onclick=toggleSelectAll(this) |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('id') }} 주문/고객 | templates/drawing/partials/workbench_dashboard_body.html:202 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('status') }} 상태 | templates/drawing/partials/workbench_dashboard_body.html:211 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('updated_at') }} 최근 이벤트 | templates/drawing/partials/workbench_dashboard_body.html:218 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('sla') }} SLA | templates/drawing/partials/workbench_dashboard_body.html:224 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('unread') }} 미확인 | templates/drawing/partials/workbench_dashboard_body.html:230 |  |  |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('id') }} 주문/고객 | templates/drawing/partials/workbench_dashboard_body.html:202 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('status') }} 상태 | templates/drawing/partials/workbench_dashboard_body.html:211 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('updated_at') }} 최근 이벤트 | templates/drawing/partials/workbench_dashboard_body.html:218 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('sla') }} SLA | templates/drawing/partials/workbench_dashboard_body.html:224 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_sort_url('unread') }} 미확인 | templates/drawing/partials/workbench_dashboard_body.html:230 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
 | workbench_dashboard_body.html <td> class= | templates/drawing/partials/workbench_dashboard_body.html:241 | onclick=event.stopPropagation(); |  |  |
 | workbench_dashboard_body.html <input> id | templates/drawing/partials/workbench_dashboard_body.html:242 | type=checkbox onchange=updateBatchBar() |  |  |
 | workbench_dashboard_body.html <button> class=btn btn-sm btn-outline-primary ms-1 담당자 변경 | templates/drawing/partials/workbench_dashboard_body.html:277 | type=button onclick=event.stopPropagation(); openSingleAssignModal({{ r.id }}) |  |  |
@@ -1054,10 +1054,10 @@
 | workbench_dashboard_body.html <summary> class= 외 {{ r.latest_event_parts¦length - 2 }}건 | templates/drawing/partials/workbench_dashboard_body.html:321 |  |  |  |
 | workbench_dashboard_body.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}?tab=timeline | templates/drawing/partials/workbench_dashboard_body.html:349 |  |  |  |
 | workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.page - 1) }} aria-label=이전 이전 | templates/drawing/partials/workbench_dashboard_body.html:364 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(1) }} 1 | templates/drawing/partials/workbench_dashboard_body.html:374 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(p) }} {{ p }} | templates/drawing/partials/workbench_dashboard_body.html:383 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.total_pages) }} {{ pagination.total_pages }} | templates/drawing/partials/workbench_dashboard_body.html:392 |  |  |  |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.page + 1) }} aria-label=다음 다음 | templates/drawing/partials/workbench_dashboard_body.html:397 |  |  |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(1) }} 1 | templates/drawing/partials/workbench_dashboard_body.html:374 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(p) }} {{ p }} | templates/drawing/partials/workbench_dashboard_body.html:383 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.total_pages) }} {{ pagination.total_pages }} | templates/drawing/partials/workbench_dashboard_body.html:392 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html |  |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.page + 1) }} aria-label=다음 다음 | templates/drawing/partials/workbench_dashboard_body.html:397 |  | templates/drawing_agent/agent_note.html |  |
 | workbench_dashboard_body.html <a> href={{ url_for('order_pages.add_order', open='erp-order', wizard=1) }} aria-label=주문 생성 주문 생성 | templates/drawing/partials/workbench_dashboard_body.html:433 |  |  |  |
 | workbench_dashboard_body.html <button> data-bs-dismiss=modal Close | templates/drawing/partials/workbench_dashboard_body.html:445, templates/drawing/partials/workbench_dashboard_body.html:467 | type=button |  |  |
 | workbench_dashboard_body.html <button> data-bs-dismiss=modal 취소 | templates/drawing/partials/workbench_dashboard_body.html:454, templates/drawing/partials/workbench_dashboard_body.html:476 | type=button |  |  |
@@ -1350,7 +1350,7 @@
 | wizard.html <textarea> id=dws-note-input | templates/drawing/wizard.html:613 |  |  |  |
 | wizard.html <button> id=dws-note-cancel 취소 | templates/drawing/wizard.html:619 | type=button |  |  |
 | wizard.html <button> id=dws-note-send 보내기 | templates/drawing/wizard.html:620 | type=button |  |  |
-| wizard.html <a> href=/erp/drawing-workbench 도면 작업실로 돌아가기 | templates/drawing/wizard.html:629 |  |  |  |
+| wizard.html <a> href=/erp/drawing-workbench 도면 작업실로 돌아가기 | templates/drawing/wizard.html:629 |  | templates/drawing_agent/agent_note.html | 화면 drawing_agent_screens |
 | wizard.html <button> id=dws-lightbox-close ✕ | templates/drawing/wizard.html:635 | type=button |  |  |
 | wizard.html <button> id=dws-help-close ✕ | templates/drawing/wizard.html:644 | type=button |  |  |
 | share_drawing_body.html <a> href={{ f.url }} {{ f.label }} | templates/orders/partials/share_drawing_body.html:18 |  |  |  |
@@ -1431,27 +1431,27 @@
 | as-dashboard-drawing-request.js dragover | static/js/cs/as-dashboard-drawing-request.js:262 |  |  |  |
 | as-dashboard-drawing-request.js dragleave | static/js/cs/as-dashboard-drawing-request.js:268 |  |  |  |
 | as-dashboard-drawing-request.js drop | static/js/cs/as-dashboard-drawing-request.js:269 |  |  |  |
-| as-dashboard-drawing-request.js click | static/js/cs/as-dashboard-drawing-request.js:275, static/js/cs/as-dashboard-drawing-request.js:284 |  |  |  |
-| agent-note.js click | static/js/drawing/agent-note.js:49 |  |  |  |
-| bom-form.js click | static/js/drawing/bom-form.js:55, static/js/drawing/bom-form.js:120, static/js/drawing/bom-form.js:133, static/js/drawing/bom-form.js:173, static/js/drawing/bom-form.js:178 |  |  |  |
+| as-dashboard-drawing-request.js click | static/js/cs/as-dashboard-drawing-request.js:275, static/js/cs/as-dashboard-drawing-request.js:284 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| agent-note.js click | static/js/drawing/agent-note.js:49 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| bom-form.js click | static/js/drawing/bom-form.js:55, static/js/drawing/bom-form.js:120, static/js/drawing/bom-form.js:133, static/js/drawing/bom-form.js:173, static/js/drawing/bom-form.js:178 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | bom-form.js change | static/js/drawing/bom-form.js:72 |  |  |  |
 | bom-form.js input | static/js/drawing/bom-form.js:87 |  |  |  |
-| bom-panel.js click | static/js/drawing/bom-panel.js:78, static/js/drawing/bom-panel.js:205, static/js/drawing/bom-panel.js:209, static/js/drawing/bom-panel.js:217 |  |  |  |
+| bom-panel.js click | static/js/drawing/bom-panel.js:78, static/js/drawing/bom-panel.js:205, static/js/drawing/bom-panel.js:209, static/js/drawing/bom-panel.js:217 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | bom-panel.js pointerdown | static/js/drawing/bom-panel.js:130 |  |  |  |
 | bom-panel.js pointermove | static/js/drawing/bom-panel.js:135 |  |  |  |
 | bom-panel.js pointerup | static/js/drawing/bom-panel.js:137 |  |  |  |
 | bom-panel.js pointercancel | static/js/drawing/bom-panel.js:138 |  |  |  |
 | bom-panel.js keydown | static/js/drawing/bom-panel.js:139 |  |  |  |
-| bom-results.js click | static/js/drawing/bom-results.js:87 |  |  |  |
-| bom-rules-dialog.js click | static/js/drawing/bom-rules-dialog.js:69, static/js/drawing/bom-rules-dialog.js:90 |  |  |  |
+| bom-results.js click | static/js/drawing/bom-results.js:87 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| bom-rules-dialog.js click | static/js/drawing/bom-rules-dialog.js:69, static/js/drawing/bom-rules-dialog.js:90 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | bom-rules-dialog.js keydown | static/js/drawing/bom-rules-dialog.js:71, static/js/drawing/bom-rules-dialog.js:75 |  |  |  |
 | bom-rules-dialog.js close | static/js/drawing/bom-rules-dialog.js:76 |  |  |  |
 | bom-rules.js input | static/js/drawing/bom-rules.js:115 |  |  |  |
-| bom-rules.js click | static/js/drawing/bom-rules.js:178, static/js/drawing/bom-rules.js:183 |  |  |  |
-| drawing-fix-picks.js click | static/js/drawing/drawing-fix-picks.js:153 |  |  |  |
-| drawing-fix-send.js click | static/js/drawing/drawing-fix-send.js:98, static/js/drawing/drawing-fix-send.js:99 |  |  |  |
+| bom-rules.js click | static/js/drawing/bom-rules.js:178, static/js/drawing/bom-rules.js:183 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| drawing-fix-picks.js click | static/js/drawing/drawing-fix-picks.js:153 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| drawing-fix-send.js click | static/js/drawing/drawing-fix-send.js:98, static/js/drawing/drawing-fix-send.js:99 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-fix-send.js close | static/js/drawing/drawing-fix-send.js:100 |  |  |  |
-| drawing-item-link.js click | static/js/drawing/drawing-item-link.js:92, static/js/drawing/drawing-item-link.js:207 |  |  |  |
+| drawing-item-link.js click | static/js/drawing/drawing-item-link.js:92, static/js/drawing/drawing-item-link.js:207 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-item-link.js change | static/js/drawing/drawing-item-link.js:208 |  |  |  |
 | drawing-item-link.js show.bs.modal | static/js/drawing/drawing-item-link.js:209 |  |  |  |
 | foms-drawing-final-pen-zoom.js touchstart | static/js/drawing/foms-drawing-final-pen-zoom.js:211 |  |  |  |
@@ -1465,77 +1465,77 @@
 | foms-drawing-final-pen-zoom.js resize | static/js/drawing/foms-drawing-final-pen-zoom.js:227 |  |  |  |
 | foms-drawing-final-pen.js load | static/js/drawing/foms-drawing-final-pen.js:51 |  |  |  |
 | foms-drawing-final-pen.js error | static/js/drawing/foms-drawing-final-pen.js:52 |  |  |  |
-| foms-drawing-final-pen.js click | static/js/drawing/foms-drawing-final-pen.js:224, static/js/drawing/foms-drawing-final-pen.js:285 |  |  |  |
+| foms-drawing-final-pen.js click | static/js/drawing/foms-drawing-final-pen.js:224, static/js/drawing/foms-drawing-final-pen.js:285 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | foms-drawing-final-pen.js input | static/js/drawing/foms-drawing-final-pen.js:248 |  |  |  |
 | foms-drawing-final-pen.js keydown | static/js/drawing/foms-drawing-final-pen.js:254, static/js/drawing/foms-drawing-final-pen.js:291 |  |  |  |
 | foms-drawing-final-pen.js blur | static/js/drawing/foms-drawing-final-pen.js:259 |  |  |  |
 | foms-drawing-final-pen.js resize | static/js/drawing/foms-drawing-final-pen.js:290 |  |  |  |
-| hotfix-factory-pick.js click | static/js/drawing/hotfix-factory-pick.js:178 |  |  |  |
+| hotfix-factory-pick.js click | static/js/drawing/hotfix-factory-pick.js:178 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | hotfix-factory-pick.js show.bs.modal | static/js/drawing/hotfix-factory-pick.js:209 |  |  |  |
 | hotfix-factory-pick.js change | static/js/drawing/hotfix-factory-pick.js:212 |  |  |  |
 | hotfix-factory-pick.js DOMContentLoaded | static/js/drawing/hotfix-factory-pick.js:215 |  |  |  |
-| image-crop.js click | static/js/drawing/image-crop.js:184, static/js/drawing/image-crop.js:185, static/js/drawing/image-crop.js:187 |  |  |  |
+| image-crop.js click | static/js/drawing/image-crop.js:184, static/js/drawing/image-crop.js:185, static/js/drawing/image-crop.js:187 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | image-crop.js keydown | static/js/drawing/image-crop.js:188 |  |  |  |
 | image-crop.js resize | static/js/drawing/image-crop.js:189 |  |  |  |
 | image-crop.js scroll | static/js/drawing/image-crop.js:190 |  |  |  |
 | image-crop.js DOMContentLoaded | static/js/drawing/image-crop.js:198 |  |  |  |
-| order-change-banner.js click | static/js/drawing/order-change-banner.js:149 |  |  |  |
-| part-arrange.js click | static/js/drawing/part-arrange.js:179 |  |  |  |
+| order-change-banner.js click | static/js/drawing/order-change-banner.js:149 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| part-arrange.js click | static/js/drawing/part-arrange.js:179 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | part-arrange.js cancel | static/js/drawing/part-arrange.js:184 |  |  |  |
 | part-arrange.js keydown | static/js/drawing/part-arrange.js:185 |  |  |  |
-| part-status.js click | static/js/drawing/part-status.js:145, static/js/drawing/part-status.js:149 |  |  |  |
+| part-status.js click | static/js/drawing/part-status.js:145, static/js/drawing/part-status.js:149 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | part-status.js resize | static/js/drawing/part-status.js:171 |  |  |  |
-| review-card.js click | static/js/drawing/review-card.js:58, static/js/drawing/review-card.js:74, static/js/drawing/review-card.js:78 |  |  |  |
+| review-card.js click | static/js/drawing/review-card.js:58, static/js/drawing/review-card.js:74, static/js/drawing/review-card.js:78 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | review-card.js keydown | static/js/drawing/review-card.js:64 |  |  |  |
 | save-send.js change | static/js/drawing/save-send.js:282, static/js/drawing/save-send.js:284 |  |  |  |
 | save-send.js input | static/js/drawing/save-send.js:283 |  |  |  |
-| save-send.js click | static/js/drawing/save-send.js:285, static/js/drawing/save-send.js:286, static/js/drawing/save-send.js:292 |  |  |  |
+| save-send.js click | static/js/drawing/save-send.js:285, static/js/drawing/save-send.js:286, static/js/drawing/save-send.js:292 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | save-send.js keydown | static/js/drawing/save-send.js:287 |  |  |  |
-| sheet-factory.js click | static/js/drawing/sheet-factory.js:79, static/js/drawing/sheet-factory.js:85 |  |  |  |
+| sheet-factory.js click | static/js/drawing/sheet-factory.js:79, static/js/drawing/sheet-factory.js:85 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | sheet-factory.js keydown | static/js/drawing/sheet-factory.js:87 |  |  |  |
 | sheet-factory.js close | static/js/drawing/sheet-factory.js:88 |  |  |  |
-| v2-check.js click | static/js/drawing/v2-check.js:125, static/js/drawing/v2-check.js:135, static/js/drawing/v2-check.js:209 |  |  |  |
+| v2-check.js click | static/js/drawing/v2-check.js:125, static/js/drawing/v2-check.js:135, static/js/drawing/v2-check.js:209 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-check.js mouseenter | static/js/drawing/v2-check.js:126 |  |  |  |
 | v2-check.js mouseleave | static/js/drawing/v2-check.js:127 |  |  |  |
 | v2-check.js change | static/js/drawing/v2-check.js:142 |  |  |  |
 | v2-check.js focusin | static/js/drawing/v2-check.js:145 |  |  |  |
 | v2-check.js focusout | static/js/drawing/v2-check.js:206 |  |  |  |
-| v2-chrome.js click | static/js/drawing/v2-chrome.js:35, static/js/drawing/v2-chrome.js:46, static/js/drawing/v2-chrome.js:52, static/js/drawing/v2-chrome.js:68, static/js/drawing/v2-chrome.js:100 |  |  |  |
+| v2-chrome.js click | static/js/drawing/v2-chrome.js:35, static/js/drawing/v2-chrome.js:46, static/js/drawing/v2-chrome.js:52, static/js/drawing/v2-chrome.js:68, static/js/drawing/v2-chrome.js:100 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-chrome.js keydown | static/js/drawing/v2-chrome.js:62 |  |  |  |
 | v2-chrome.js dragover | static/js/drawing/v2-chrome.js:69 |  |  |  |
 | v2-chrome.js dragleave | static/js/drawing/v2-chrome.js:70 |  |  |  |
 | v2-chrome.js drop | static/js/drawing/v2-chrome.js:71 |  |  |  |
 | v2-chrome.js change | static/js/drawing/v2-chrome.js:83 |  |  |  |
-| v2-left.js click | static/js/drawing/v2-left.js:52, static/js/drawing/v2-left.js:79, static/js/drawing/v2-left.js:97, static/js/drawing/v2-left.js:144, static/js/drawing/v2-left.js:181, static/js/drawing/v2-left.js:200 |  |  |  |
+| v2-left.js click | static/js/drawing/v2-left.js:52, static/js/drawing/v2-left.js:79, static/js/drawing/v2-left.js:97, static/js/drawing/v2-left.js:144, static/js/drawing/v2-left.js:181, static/js/drawing/v2-left.js:200 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-left.js change | static/js/drawing/v2-left.js:55 |  |  |  |
 | v2-left.js dragstart | static/js/drawing/v2-left.js:82 |  |  |  |
 | v2-left.js dragover | static/js/drawing/v2-left.js:119 |  |  |  |
 | v2-left.js dragleave | static/js/drawing/v2-left.js:122 |  |  |  |
 | v2-left.js drop | static/js/drawing/v2-left.js:123 |  |  |  |
 | v2-left.js blur | static/js/drawing/v2-left.js:271 |  |  |  |
-| v2-notes.js click | static/js/drawing/v2-notes.js:31 |  |  |  |
+| v2-notes.js click | static/js/drawing/v2-notes.js:31 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-notes.js keydown | static/js/drawing/v2-notes.js:115, static/js/drawing/v2-notes.js:152, static/js/drawing/v2-notes.js:186 |  |  |  |
 | v2-notes.js change | static/js/drawing/v2-notes.js:127 |  |  |  |
-| v2-right.js click | static/js/drawing/v2-right.js:58, static/js/drawing/v2-right.js:59, static/js/drawing/v2-right.js:62, static/js/drawing/v2-right.js:118, static/js/drawing/v2-right.js:165, static/js/drawing/v2-right.js:172, static/js/drawing/v2-right.js:194, static/js/drawing/v2-right.js:253, static/js/drawing/v2-right.js:269 |  |  |  |
+| v2-right.js click | static/js/drawing/v2-right.js:58, static/js/drawing/v2-right.js:59, static/js/drawing/v2-right.js:62, static/js/drawing/v2-right.js:118, static/js/drawing/v2-right.js:165, static/js/drawing/v2-right.js:172, static/js/drawing/v2-right.js:194, static/js/drawing/v2-right.js:253, static/js/drawing/v2-right.js:269 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-shell.js DOMContentLoaded | static/js/drawing/v2-shell.js:295 |  |  |  |
-| v2-size.js click | static/js/drawing/v2-size.js:50 |  |  |  |
+| v2-size.js click | static/js/drawing/v2-size.js:50 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-size.js input | static/js/drawing/v2-size.js:60 |  |  |  |
 | v2-size.js change | static/js/drawing/v2-size.js:61 |  |  |  |
 | wizard-alert-bridge.js DOMContentLoaded | static/js/drawing/wizard-alert-bridge.js:57 |  |  |  |
 | wizard-appbar.js keydown | static/js/drawing/wizard-appbar.js:168 |  |  |  |
 | wizard-appbar.js scroll | static/js/drawing/wizard-appbar.js:177 |  |  |  |
 | wizard-appbar.js resize | static/js/drawing/wizard-appbar.js:184 |  |  |  |
-| wizard-as.js click | static/js/drawing/wizard-as.js:150 |  |  |  |
+| wizard-as.js click | static/js/drawing/wizard-as.js:150 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-as.js DOMContentLoaded | static/js/drawing/wizard-as.js:198 |  |  |  |
-| wizard-chrome.js click | static/js/drawing/wizard-chrome.js:132, static/js/drawing/wizard-chrome.js:139 |  |  |  |
-| wizard-factory.js click | static/js/drawing/wizard-factory.js:83, static/js/drawing/wizard-factory.js:108 |  |  |  |
+| wizard-chrome.js click | static/js/drawing/wizard-chrome.js:132, static/js/drawing/wizard-chrome.js:139 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| wizard-factory.js click | static/js/drawing/wizard-factory.js:83, static/js/drawing/wizard-factory.js:108 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-factory.js DOMContentLoaded | static/js/drawing/wizard-factory.js:160 |  |  |  |
 | wizard-toast.js close | static/js/drawing/wizard-toast.js:88 |  |  |  |
-| wizard-ui-switch.js click | static/js/drawing/wizard-ui-switch.js:45 |  |  |  |
+| wizard-ui-switch.js click | static/js/drawing/wizard-ui-switch.js:45 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-ui-switch.js DOMContentLoaded | static/js/drawing/wizard-ui-switch.js:51 |  |  |  |
 | wizard.js focus | static/js/drawing/wizard.js:835 |  |  |  |
 | wizard.js input | static/js/drawing/wizard.js:836, static/js/drawing/wizard.js:3234, static/js/drawing/wizard.js:6493, static/js/drawing/wizard.js:7049, static/js/foms/wizard.js:788, static/js/foms/wizard.js:1251 |  |  |  |
-| wizard.js click | static/js/drawing/wizard.js:842, static/js/drawing/wizard.js:844, static/js/drawing/wizard.js:2002, static/js/drawing/wizard.js:4148, static/js/drawing/wizard.js:4266, static/js/drawing/wizard.js:4398, static/js/drawing/wizard.js:4407, static/js/drawing/wizard.js:4558, static/js/drawing/wizard.js:4565, static/js/drawing/wizard.js:4571, static/js/drawing/wizard.js:4581, static/js/drawing/wizard.js:4782, static/js/drawing/wizard.js:4941, static/js/drawing/wizard.js:4949, static/js/drawing/wizard.js:4984, static/js/drawing/wizard.js:4996, static/js/drawing/wizard.js:5005, static/js/drawing/wizard.js:5019, static/js/drawing/wizard.js:5109, static/js/drawing/wizard.js:5118, static/js/drawing/wizard.js:6303, static/js/drawing/wizard.js:6396, static/js/drawing/wizard.js:6398, static/js/drawing/wizard.js:6400, static/js/drawing/wizard.js:6403, static/js/drawing/wizard.js:6406, static/js/drawing/wizard.js:6409, static/js/drawing/wizard.js:6410, static/js/drawing/wizard.js:6411, static/js/drawing/wizard.js:6412, static/js/drawing/wizard.js:6413, static/js/drawing/wizard.js:6414, static/js/drawing/wizard.js:6415, static/js/drawing/wizard.js:6418, static/js/drawing/wizard.js:6421, static/js/drawing/wizard.js:6423, static/js/drawing/wizard.js:6424, static/js/drawing/wizard.js:6426, static/js/drawing/wizard.js:6428, static/js/drawing/wizard.js:6431, static/js/drawing/wizard.js:6438, static/js/drawing/wizard.js:6439, static/js/drawing/wizard.js:6440, static/js/drawing/wizard.js:6442, static/js/drawing/wizard.js:6445, static/js/drawing/wizard.js:6450, static/js/drawing/wizard.js:6455, static/js/drawing/wizard.js:6457, static/js/drawing/wizard.js:6462, static/js/drawing/wizard.js:6465, static/js/drawing/wizard.js:6468, static/js/drawing/wizard.js:6471, static/js/drawing/wizard.js:6474, static/js/drawing/wizard.js:6477, static/js/drawing/wizard.js:6483, static/js/drawing/wizard.js:6492, static/js/drawing/wizard.js:6496, static/js/drawing/wizard.js:6497, static/js/drawing/wizard.js:6498, static/js/drawing/wizard.js:6502, static/js/drawing/wizard.js:6503, static/js/drawing/wizard.js:6505, static/js/drawing/wizard.js:6507, static/js/drawing/wizard.js:6508, static/js/drawing/wizard.js:6530, static/js/drawing/wizard.js:6535, static/js/drawing/wizard.js:6539, static/js/drawing/wizard.js:6543, static/js/drawing/wizard.js:6552, static/js/drawing/wizard.js:6561, static/js/drawing/wizard.js:6569, static/js/drawing/wizard.js:6571, static/js/drawing/wizard.js:6572, static/js/drawing/wizard.js:6573, static/js/drawing/wizard.js:6575, static/js/drawing/wizard.js:6577, static/js/drawing/wizard.js:6582, static/js/drawing/wizard.js:6585, static/js/drawing/wizard.js:6590, static/js/drawing/wizard.js:6595, static/js/drawing/wizard.js:6602, static/js/drawing/wizard.js:6605, static/js/drawing/wizard.js:7050, static/js/drawing/wizard.js:7051, static/js/drawing/wizard.js:7256, static/js/drawing/wizard.js:7257, static/js/foms/wizard.js:1229, static/js/foms/wizard.js:1295, static/js/foms/wizard.js:1364, static/js/foms/wizard.js:1375, static/js/foms/wizard.js:1402, static/js/foms/wizard.js:1410, static/js/foms/wizard.js:1437, static/js/foms/wizard.js:1465 |  |  |  |
+| wizard.js click | static/js/drawing/wizard.js:842, static/js/drawing/wizard.js:844, static/js/drawing/wizard.js:2002, static/js/drawing/wizard.js:4148, static/js/drawing/wizard.js:4266, static/js/drawing/wizard.js:4398, static/js/drawing/wizard.js:4407, static/js/drawing/wizard.js:4558, static/js/drawing/wizard.js:4565, static/js/drawing/wizard.js:4571, static/js/drawing/wizard.js:4581, static/js/drawing/wizard.js:4782, static/js/drawing/wizard.js:4941, static/js/drawing/wizard.js:4949, static/js/drawing/wizard.js:4984, static/js/drawing/wizard.js:4996, static/js/drawing/wizard.js:5005, static/js/drawing/wizard.js:5019, static/js/drawing/wizard.js:5109, static/js/drawing/wizard.js:5118, static/js/drawing/wizard.js:6303, static/js/drawing/wizard.js:6396, static/js/drawing/wizard.js:6398, static/js/drawing/wizard.js:6400, static/js/drawing/wizard.js:6403, static/js/drawing/wizard.js:6406, static/js/drawing/wizard.js:6409, static/js/drawing/wizard.js:6410, static/js/drawing/wizard.js:6411, static/js/drawing/wizard.js:6412, static/js/drawing/wizard.js:6413, static/js/drawing/wizard.js:6414, static/js/drawing/wizard.js:6415, static/js/drawing/wizard.js:6418, static/js/drawing/wizard.js:6421, static/js/drawing/wizard.js:6423, static/js/drawing/wizard.js:6424, static/js/drawing/wizard.js:6426, static/js/drawing/wizard.js:6428, static/js/drawing/wizard.js:6431, static/js/drawing/wizard.js:6438, static/js/drawing/wizard.js:6439, static/js/drawing/wizard.js:6440, static/js/drawing/wizard.js:6442, static/js/drawing/wizard.js:6445, static/js/drawing/wizard.js:6450, static/js/drawing/wizard.js:6455, static/js/drawing/wizard.js:6457, static/js/drawing/wizard.js:6462, static/js/drawing/wizard.js:6465, static/js/drawing/wizard.js:6468, static/js/drawing/wizard.js:6471, static/js/drawing/wizard.js:6474, static/js/drawing/wizard.js:6477, static/js/drawing/wizard.js:6483, static/js/drawing/wizard.js:6492, static/js/drawing/wizard.js:6496, static/js/drawing/wizard.js:6497, static/js/drawing/wizard.js:6498, static/js/drawing/wizard.js:6502, static/js/drawing/wizard.js:6503, static/js/drawing/wizard.js:6505, static/js/drawing/wizard.js:6507, static/js/drawing/wizard.js:6508, static/js/drawing/wizard.js:6530, static/js/drawing/wizard.js:6535, static/js/drawing/wizard.js:6539, static/js/drawing/wizard.js:6543, static/js/drawing/wizard.js:6552, static/js/drawing/wizard.js:6561, static/js/drawing/wizard.js:6569, static/js/drawing/wizard.js:6571, static/js/drawing/wizard.js:6572, static/js/drawing/wizard.js:6573, static/js/drawing/wizard.js:6575, static/js/drawing/wizard.js:6577, static/js/drawing/wizard.js:6582, static/js/drawing/wizard.js:6585, static/js/drawing/wizard.js:6590, static/js/drawing/wizard.js:6595, static/js/drawing/wizard.js:6602, static/js/drawing/wizard.js:6605, static/js/drawing/wizard.js:7050, static/js/drawing/wizard.js:7051, static/js/drawing/wizard.js:7256, static/js/drawing/wizard.js:7257, static/js/foms/wizard.js:1229, static/js/foms/wizard.js:1295, static/js/foms/wizard.js:1364, static/js/foms/wizard.js:1375, static/js/foms/wizard.js:1402, static/js/foms/wizard.js:1410, static/js/foms/wizard.js:1437, static/js/foms/wizard.js:1465 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard.js change | static/js/drawing/wizard.js:845, static/js/drawing/wizard.js:1988, static/js/drawing/wizard.js:6486, static/js/drawing/wizard.js:6524, static/js/drawing/wizard.js:6584, static/js/drawing/wizard.js:7253, static/js/foms/wizard.js:1276, static/js/foms/wizard.js:1283 |  |  |  |
 | wizard.js pointerdown | static/js/drawing/wizard.js:1008, static/js/drawing/wizard.js:1976 |  |  |  |
 | wizard.js pointermove | static/js/drawing/wizard.js:1021, static/js/drawing/wizard.js:2842, static/js/drawing/wizard.js:2902 |  |  |  |
@@ -1567,11 +1567,11 @@
 | wizard.js beforeunload | static/js/drawing/wizard.js:6987 |  |  |  |
 | wizard.js cancel | static/js/drawing/wizard.js:7052 |  |  |  |
 | wizard.js DOMContentLoaded | static/js/drawing/wizard.js:7424, static/js/foms/wizard.js:1487 |  |  |  |
-| workbench-as-files.js click | static/js/drawing/workbench-as-files.js:116 |  |  |  |
+| workbench-as-files.js click | static/js/drawing/workbench-as-files.js:116 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-as-files.js change | static/js/drawing/workbench-as-files.js:128 |  |  |  |
-| workbench-as.js click | static/js/drawing/workbench-as.js:231 |  |  |  |
+| workbench-as.js click | static/js/drawing/workbench-as.js:231 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-as.js submit | static/js/drawing/workbench-as.js:268 |  |  |  |
-| workbench-board-actions.js click | static/js/drawing/workbench-board-actions.js:106 |  |  |  |
+| workbench-board-actions.js click | static/js/drawing/workbench-board-actions.js:106 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-board-actions.js keydown | static/js/drawing/workbench-board-actions.js:107 |  |  |  |
 | workbench-board-actions.js input | static/js/drawing/workbench-board-actions.js:108 |  |  |  |
 | workbench-board-actions.js resize | static/js/drawing/workbench-board-actions.js:123 |  |  |  |
@@ -1580,65 +1580,65 @@
 | workbench-board-as-search.js input | static/js/drawing/workbench-board-as-search.js:111 |  |  |  |
 | workbench-board-as-search.js DOMContentLoaded | static/js/drawing/workbench-board-as-search.js:121 |  |  |  |
 | workbench-board-as-search.js foms:erp-shell-fragment-swapped | static/js/drawing/workbench-board-as-search.js:123 |  |  |  |
-| workbench-dashboard.js click | static/js/drawing/workbench-dashboard.js:239, static/js/drawing/workbench-dashboard.js:275, static/js/drawing/workbench-dashboard.js:349, static/js/drawing/workbench-dashboard.js:395, static/js/drawing/workbench-dashboard.js:439 |  |  |  |
+| workbench-dashboard.js click | static/js/drawing/workbench-dashboard.js:239, static/js/drawing/workbench-dashboard.js:275, static/js/drawing/workbench-dashboard.js:349, static/js/drawing/workbench-dashboard.js:395, static/js/drawing/workbench-dashboard.js:439 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-dashboard.js keydown | static/js/drawing/workbench-dashboard.js:251, static/js/drawing/workbench-dashboard.js:306, static/js/drawing/workbench-dashboard.js:445 |  |  |  |
 | workbench-dashboard.js change | static/js/drawing/workbench-dashboard.js:458, static/js/drawing/workbench-dashboard.js:471 |  |  |  |
 | workbench-dashboard.js DOMContentLoaded | static/js/drawing/workbench-dashboard.js:482 |  |  |  |
 | workbench-dashboard.js foms:erp-shell-fragment-swapped | static/js/drawing/workbench-dashboard.js:489 |  |  |  |
-| workbench-drawing-fix.js click | static/js/drawing/workbench-drawing-fix.js:54, static/js/drawing/workbench-drawing-fix.js:55, static/js/drawing/workbench-drawing-fix.js:115 |  |  |  |
+| workbench-drawing-fix.js click | static/js/drawing/workbench-drawing-fix.js:54, static/js/drawing/workbench-drawing-fix.js:55, static/js/drawing/workbench-drawing-fix.js:115 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-drawing-fix.js close | static/js/drawing/workbench-drawing-fix.js:56 |  |  |  |
 | workbench-factory-request.js input | static/js/drawing/workbench-factory-request.js:83 |  |  |  |
-| workbench-factory-request.js click | static/js/drawing/workbench-factory-request.js:84, static/js/drawing/workbench-factory-request.js:85, static/js/drawing/workbench-factory-request.js:127 |  |  |  |
+| workbench-factory-request.js click | static/js/drawing/workbench-factory-request.js:84, static/js/drawing/workbench-factory-request.js:85, static/js/drawing/workbench-factory-request.js:127 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-factory-request.js close | static/js/drawing/workbench-factory-request.js:98 |  |  |  |
-| workbench-remake.js click | static/js/drawing/workbench-remake.js:72 |  |  |  |
-| workbench-request-drawer-dismiss.js click | static/js/drawing/workbench-request-drawer-dismiss.js:34 |  |  |  |
+| workbench-remake.js click | static/js/drawing/workbench-remake.js:72 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| workbench-request-drawer-dismiss.js click | static/js/drawing/workbench-request-drawer-dismiss.js:34 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-request-drawer-live.js foms:dwrd-loaded | static/js/drawing/workbench-request-drawer-live.js:86 |  |  |  |
 | workbench-request-drawer-live.js visibilitychange | static/js/drawing/workbench-request-drawer-live.js:87 |  |  |  |
 | workbench-request-drawer-live.js foms:erp-shell-fragment-swapped | static/js/drawing/workbench-request-drawer-live.js:90 |  |  |  |
 | workbench-request-drawer-live.js DOMContentLoaded | static/js/drawing/workbench-request-drawer-live.js:93 |  |  |  |
-| workbench-request-drawer.js click | static/js/drawing/workbench-request-drawer.js:282 |  |  |  |
+| workbench-request-drawer.js click | static/js/drawing/workbench-request-drawer.js:282 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-request-drawer.js change | static/js/drawing/workbench-request-drawer.js:283, static/js/drawing/workbench-request-drawer.js:286 |  |  |  |
 | workbench-request-drawer.js foms:erp-shell-fragment-swapped | static/js/drawing/workbench-request-drawer.js:284 |  |  |  |
 | workbench-request-drawer.js DOMContentLoaded | static/js/drawing/workbench-request-drawer.js:287 |  |  |  |
-| workbench-sheet-factory.js click | static/js/drawing/workbench-sheet-factory.js:125, static/js/drawing/workbench-sheet-factory.js:130 |  |  |  |
+| workbench-sheet-factory.js click | static/js/drawing/workbench-sheet-factory.js:125, static/js/drawing/workbench-sheet-factory.js:130 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-sheet-factory.js change | static/js/drawing/workbench-sheet-factory.js:127 |  |  |  |
 | workbench-transfer-fix.js change | static/js/drawing/workbench-transfer-fix.js:168 |  |  |  |
-| workbench-transfer-fix.js click | static/js/drawing/workbench-transfer-fix.js:174 |  |  |  |
+| workbench-transfer-fix.js click | static/js/drawing/workbench-transfer-fix.js:174 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | workbench-transfer-fix.js input | static/js/drawing/workbench-transfer-fix.js:181 |  |  |  |
 | workbench-transfer-fix.js show.bs.modal | static/js/drawing/workbench-transfer-fix.js:184 |  |  |  |
 | zoom-sharp.js change | static/js/drawing/zoom-sharp.js:36 |  |  |  |
 | drawing-cancel-warn-mobile.js shown.bs.modal | static/js/foms/drawing-cancel-warn-mobile.js:76 |  |  |  |
 | drawing-cancel-warn-mobile.js hidden.bs.modal | static/js/foms/drawing-cancel-warn-mobile.js:77 |  |  |  |
-| drawing-cancel-warn-mobile.js click | static/js/foms/drawing-cancel-warn-mobile.js:112 |  |  |  |
+| drawing-cancel-warn-mobile.js click | static/js/foms/drawing-cancel-warn-mobile.js:112 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-customer-ok.js show.bs.modal | static/js/foms/drawing-customer-ok.js:198 |  |  |  |
-| drawing-customer-ok.js click | static/js/foms/drawing-customer-ok.js:203 |  |  |  |
+| drawing-customer-ok.js click | static/js/foms/drawing-customer-ok.js:203 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-customer-send-self-sms.js foms:self-sms | static/js/foms/drawing-customer-send-self-sms.js:20 |  |  |  |
-| drawing-customer-send-self-sms.js click | static/js/foms/drawing-customer-send-self-sms.js:47 |  |  |  |
+| drawing-customer-send-self-sms.js click | static/js/foms/drawing-customer-send-self-sms.js:47 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-customer-send-self-sms.js show.bs.modal | static/js/foms/drawing-customer-send-self-sms.js:65 |  |  |  |
 | drawing-customer-send.js show.bs.modal | static/js/foms/drawing-customer-send.js:267 |  |  |  |
 | drawing-customer-send.js hidden.bs.modal | static/js/foms/drawing-customer-send.js:273 |  |  |  |
 | drawing-customer-send.js change | static/js/foms/drawing-customer-send.js:283 |  |  |  |
 | drawing-customer-send.js input | static/js/foms/drawing-customer-send.js:284 |  |  |  |
-| drawing-customer-send.js click | static/js/foms/drawing-customer-send.js:285 |  |  |  |
+| drawing-customer-send.js click | static/js/foms/drawing-customer-send.js:285 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-handoff.js DOMContentLoaded | static/js/foms/drawing-handoff.js:139 |  |  |  |
-| drawing-handoff.js click | static/js/foms/drawing-handoff.js:144 |  |  |  |
+| drawing-handoff.js click | static/js/foms/drawing-handoff.js:144 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-item-cancel.js show.bs.modal | static/js/foms/drawing-item-cancel.js:72 |  |  |  |
-| drawing-item-cancel.js click | static/js/foms/drawing-item-cancel.js:127 |  |  |  |
-| drawing-ok-scope.js click | static/js/foms/drawing-ok-scope.js:165 |  |  |  |
+| drawing-item-cancel.js click | static/js/foms/drawing-item-cancel.js:127 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| drawing-ok-scope.js click | static/js/foms/drawing-ok-scope.js:165 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-ok-scope.js change | static/js/foms/drawing-ok-scope.js:181 |  |  |  |
 | drawing-ok-scope.js input | static/js/foms/drawing-ok-scope.js:187 |  |  |  |
 | drawing-remove-one.js input | static/js/foms/drawing-remove-one.js:53 |  |  |  |
-| drawing-remove-one.js click | static/js/foms/drawing-remove-one.js:124 |  |  |  |
+| drawing-remove-one.js click | static/js/foms/drawing-remove-one.js:124 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-revision-edit.js show.bs.modal | static/js/foms/drawing-revision-edit.js:161 |  |  |  |
-| drawing-revision-edit.js click | static/js/foms/drawing-revision-edit.js:164 |  |  |  |
-| drawing-stray-files.js click | static/js/foms/drawing-stray-files.js:61 |  |  |  |
+| drawing-revision-edit.js click | static/js/foms/drawing-revision-edit.js:164 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| drawing-stray-files.js click | static/js/foms/drawing-stray-files.js:61 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | drawing-urgent-call-pc.js hidden.bs.modal | static/js/foms/drawing-urgent-call-pc.js:50 |  |  |  |
-| drawing-urgent-call-pc.js click | static/js/foms/drawing-urgent-call-pc.js:105 |  |  |  |
-| erp-quest-approve.js click | static/js/foms/erp-quest-approve.js:208 |  |  |  |
+| drawing-urgent-call-pc.js click | static/js/foms/drawing-urgent-call-pc.js:105 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| erp-quest-approve.js click | static/js/foms/erp-quest-approve.js:208 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | erp-quest-approve.js DOMContentLoaded | static/js/foms/erp-quest-approve.js:218 |  |  |  |
-| foms-drawing-alert.js click | static/js/foms/foms-drawing-alert.js:104, static/js/foms/foms-drawing-alert.js:107, static/js/foms/foms-drawing-alert.js:271 |  |  |  |
+| foms-drawing-alert.js click | static/js/foms/foms-drawing-alert.js:104, static/js/foms/foms-drawing-alert.js:107, static/js/foms/foms-drawing-alert.js:271 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | mobile-detail-quest.js DOMContentLoaded | static/js/foms/mobile-detail-quest.js:24 |  |  |  |
-| tablet-drawing-gallery.js click | static/js/foms/tablet-drawing-gallery.js:201, static/js/foms/tablet-drawing-gallery.js:202, static/js/foms/tablet-drawing-gallery.js:347, static/js/foms/tablet-drawing-gallery.js:380 |  |  |  |
+| tablet-drawing-gallery.js click | static/js/foms/tablet-drawing-gallery.js:201, static/js/foms/tablet-drawing-gallery.js:202, static/js/foms/tablet-drawing-gallery.js:347, static/js/foms/tablet-drawing-gallery.js:380 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | tablet-drawing-gallery.js pointerdown | static/js/foms/tablet-drawing-gallery.js:305 |  |  |  |
 | tablet-drawing-gallery.js pointermove | static/js/foms/tablet-drawing-gallery.js:330 |  |  |  |
 | tablet-drawing-gallery.js pointerup | static/js/foms/tablet-drawing-gallery.js:343 |  |  |  |
@@ -1647,26 +1647,26 @@
 | tablet-drawing-gallery.js change | static/js/foms/tablet-drawing-gallery.js:422, static/js/foms/tablet-drawing-gallery.js:434 |  |  |  |
 | tablet-drawing-gallery.js DOMContentLoaded | static/js/foms/tablet-drawing-gallery.js:444 |  |  |  |
 | tablet-drawing-gallery.js foms:erp-shell-fragment-swapped | static/js/foms/tablet-drawing-gallery.js:449 |  |  |  |
-| tablet-drawing-review.js click | static/js/foms/tablet-drawing-review.js:277, static/js/foms/tablet-drawing-review.js:491, static/js/foms/tablet-drawing-review.js:505 |  |  |  |
-| wizard-attachments.js click | static/js/foms/wizard-attachments.js:97, static/js/foms/wizard-attachments.js:191 |  |  |  |
+| tablet-drawing-review.js click | static/js/foms/tablet-drawing-review.js:277, static/js/foms/tablet-drawing-review.js:491, static/js/foms/tablet-drawing-review.js:505 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| wizard-attachments.js click | static/js/foms/wizard-attachments.js:97, static/js/foms/wizard-attachments.js:191 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-attachments.js change | static/js/foms/wizard-attachments.js:179 |  |  |  |
 | wizard-enrich.js DOMContentLoaded | static/js/foms/wizard-enrich.js:13 |  |  |  |
-| wizard-enrich.js click | static/js/foms/wizard-enrich.js:24, static/js/foms/wizard-enrich.js:52, static/js/foms/wizard-enrich.js:76 |  |  |  |
+| wizard-enrich.js click | static/js/foms/wizard-enrich.js:24, static/js/foms/wizard-enrich.js:52, static/js/foms/wizard-enrich.js:76 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-enrich.js change | static/js/foms/wizard-enrich.js:137, static/js/foms/wizard-enrich.js:150 |  |  |  |
 | wizard-enrich.js input | static/js/foms/wizard-enrich.js:142, static/js/foms/wizard-enrich.js:163 |  |  |  |
-| wizard-send.js click | static/js/foms/wizard-send.js:624 |  |  |  |
+| wizard-send.js click | static/js/foms/wizard-send.js:624 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-send.js DOMContentLoaded | static/js/foms/wizard-send.js:666 |  |  |  |
 | wizard.js beforeinput | static/js/foms/wizard.js:784 |  |  |  |
-| drawing-transfer-btn.js click | static/js/measurement/drawing-transfer-btn.js:85 |  |  |  |
-| erp-as-drawing-panel.js click | static/js/orders/erp-as-drawing-panel.js:174 |  |  |  |
+| drawing-transfer-btn.js click | static/js/measurement/drawing-transfer-btn.js:85 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| erp-as-drawing-panel.js click | static/js/orders/erp-as-drawing-panel.js:174 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | erp-as-drawing-panel.js DOMContentLoaded | static/js/orders/erp-as-drawing-panel.js:184 |  |  |  |
-| foms-production-drawing-request.js click | static/js/production/foms-production-drawing-request.js:273 |  |  |  |
+| foms-production-drawing-request.js click | static/js/production/foms-production-drawing-request.js:273 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | foms-production-drawing-request.js change | static/js/production/foms-production-drawing-request.js:291 |  |  |  |
 | foms-production-drawing-request.js keydown | static/js/production/foms-production-drawing-request.js:295 |  |  |  |
 | foms-production-pen-ink.js load | static/js/production/foms-production-pen-ink.js:230 |  |  |  |
-| foms-production-pen-mag.js click | static/js/production/foms-production-pen-mag.js:250 |  |  |  |
-| foms-production-pen-owners.js click | static/js/production/foms-production-pen-owners.js:165 |  |  |  |
-| foms-production-pen-rec.js click | static/js/production/foms-production-pen-rec.js:49 |  |  |  |
+| foms-production-pen-mag.js click | static/js/production/foms-production-pen-mag.js:250 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| foms-production-pen-owners.js click | static/js/production/foms-production-pen-owners.js:165 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| foms-production-pen-rec.js click | static/js/production/foms-production-pen-rec.js:49 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | foms-production-pen-touch.js contextmenu | static/js/production/foms-production-pen-touch.js:242 |  |  |  |
 
 ## JS 누르는 자리 (137)
@@ -1676,8 +1676,8 @@
 | as-dashboard-drawing-request.js [data-order-id] | static/js/cs/as-dashboard-drawing-request.js:27 |  |  |  |
 | as-dashboard-drawing-request.js [data-act] | static/js/cs/as-dashboard-drawing-request.js:276 |  |  |  |
 | as-dashboard-drawing-request.js [data-as-drawing-request] | static/js/cs/as-dashboard-drawing-request.js:285 |  |  |  |
-| agent-note.js .dan-btn[data-choice] | static/js/drawing/agent-note.js:50 |  |  |  |
-| agent-note.js .dan-q | static/js/drawing/agent-note.js:51 |  |  |  |
+| agent-note.js .dan-btn[data-choice] | static/js/drawing/agent-note.js:50 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
+| agent-note.js .dan-q | static/js/drawing/agent-note.js:51 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | foms-drawing-final-pen-zoom.js [data-dw-final-pen] | static/js/drawing/foms-drawing-final-pen-zoom.js:207 |  |  |  |
 | foms-drawing-final-pen.js [data-dw-fp-sheet] | static/js/drawing/foms-drawing-final-pen.js:227 |  |  |  |
 | foms-drawing-final-pen.js [data-pp-tool], [data-pp-color], [data-pp-eraser], [data-pp-wmode] | static/js/drawing/foms-drawing-final-pen.js:229 |  |  |  |
@@ -1817,7 +1817,7 @@
 |---|---|---|---|---|
 | as-dashboard-drawing-request.js /edit/ | static/js/cs/as-dashboard-drawing-request.js:34 |  |  |  |
 | as-dashboard-drawing-request.js /api/orders/ | static/js/cs/as-dashboard-drawing-request.js:115 |  |  |  |
-| agent-note.js /api/drawing-agent/notes/ | static/js/drawing/agent-note.js:35 |  |  |  |
+| agent-note.js /api/drawing-agent/notes/ | static/js/drawing/agent-note.js:35 |  | frontend/drawing_agent/note/main.ts | 답 drawing_agent_api, 답 drawing_agent_closed |
 | as-room-push.js /api/channel/push-manual | static/js/drawing/as-room-push.js:21 |  |  |  |
 | bom-rules.js /api/orders/drawing-wizard/bom-rules | static/js/drawing/bom-rules.js:20 |  |  |  |
 | drawing-fix-picks.js /api/files/view/ | static/js/drawing/drawing-fix-picks.js:131 |  |  |  |
@@ -1828,19 +1828,19 @@
 | foms-drawing-final-pen.js /api/orders/ | static/js/drawing/foms-drawing-final-pen.js:74, static/js/drawing/foms-drawing-final-pen.js:217 |  |  |  |
 | save-send.js /api/orders/ | static/js/drawing/save-send.js:167, static/js/drawing/save-send.js:194 |  |  |  |
 | sheet-factory.js /api/orders/ | static/js/drawing/sheet-factory.js:30 |  |  |  |
-| wizard-ui-switch.js /erp/drawing-workbench | static/js/drawing/wizard-ui-switch.js:16 |  |  |  |
+| wizard-ui-switch.js /erp/drawing-workbench | static/js/drawing/wizard-ui-switch.js:16 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | wizard.js /api/orders/ | static/js/drawing/wizard.js:36 |  |  |  |
 | wizard.js /api/partner/orders/ | static/js/drawing/wizard.js:769 |  |  |  |
 | wizard.js /api/erp/orderer-logos/ | static/js/drawing/wizard.js:790 |  |  |  |
 | wizard.js /api/orders/drawing-wizard/presets | static/js/drawing/wizard.js:4969 |  |  |  |
 | wizard.js /api/channel/push-preview?order_id= | static/js/drawing/wizard.js:6998 |  |  |  |
 | wizard.js /api/channel/push-manual | static/js/drawing/wizard.js:7007 |  |  |  |
-| wizard.js /erp/drawing-workbench/ | static/js/drawing/wizard.js:7123 |  |  |  |
-| wizard.js /erp/drawing-workbench | static/js/drawing/wizard.js:7127 |  |  |  |
+| wizard.js /erp/drawing-workbench/ | static/js/drawing/wizard.js:7123 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
+| wizard.js /erp/drawing-workbench | static/js/drawing/wizard.js:7127 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | workbench-as.js /api/orders/ | static/js/drawing/workbench-as.js:51, static/js/drawing/workbench-as.js:94 |  |  |  |
 | workbench-as.js /api/channel/push-manual | static/js/drawing/workbench-as.js:109 |  |  |  |
 | workbench-board-as-search.js /erp/api/drawing-workbench/as-search | static/js/drawing/workbench-board-as-search.js:12 |  |  |  |
-| workbench-board-as-search.js /erp/drawing-workbench/ | static/js/drawing/workbench-board-as-search.js:13 |  |  |  |
+| workbench-board-as-search.js /erp/drawing-workbench/ | static/js/drawing/workbench-board-as-search.js:13 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | workbench-dashboard.js /erp/api/users?team=DRAWING | static/js/drawing/workbench-dashboard.js:111, static/js/drawing/workbench-dashboard.js:158 |  |  |  |
 | workbench-dashboard.js /api/orders/ | static/js/drawing/workbench-dashboard.js:144, static/js/drawing/workbench-dashboard.js:408 |  |  |  |
 | workbench-dashboard.js /api/orders/batch-assign-draftsman | static/js/drawing/workbench-dashboard.js:369 |  |  |  |
@@ -1849,8 +1849,8 @@
 | workbench-remake.js /api/orders/ | static/js/drawing/workbench-remake.js:30 |  |  |  |
 | workbench-request-drawer.js /erp/api/notifications/ | static/js/drawing/workbench-request-drawer.js:233 |  |  |  |
 | drawing-cancel-warn-mobile.js /api/orders/ | static/js/foms/drawing-cancel-warn-mobile.js:92 |  |  |  |
-| drawing-cancel-warn-mobile.js /erp/drawing-workbench/ | static/js/foms/drawing-cancel-warn-mobile.js:104 |  |  |  |
-| drawing-customer-ok.js /erp/drawing-workbench/ | static/js/foms/drawing-customer-ok.js:41 |  |  |  |
+| drawing-cancel-warn-mobile.js /erp/drawing-workbench/ | static/js/foms/drawing-cancel-warn-mobile.js:104 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
+| drawing-customer-ok.js /erp/drawing-workbench/ | static/js/foms/drawing-customer-ok.js:41 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | drawing-customer-ok.js /api/orders/ | static/js/foms/drawing-customer-ok.js:72, static/js/foms/drawing-customer-ok.js:127 |  |  |  |
 | drawing-customer-send.js /api/share/revoke/ | static/js/foms/drawing-customer-send.js:133 |  |  |  |
 | drawing-customer-send.js /api/orders/ | static/js/foms/drawing-customer-send.js:148 |  |  |  |
@@ -1861,13 +1861,13 @@
 | drawing-item-cancel.js /api/orders/ | static/js/foms/drawing-item-cancel.js:56 |  |  |  |
 | drawing-remove-one.js /api/orders/ | static/js/foms/drawing-remove-one.js:87 |  |  |  |
 | drawing-revision-edit.js /api/orders/ | static/js/foms/drawing-revision-edit.js:138 |  |  |  |
-| drawing-revision-edit.js /erp/drawing-workbench/ | static/js/foms/drawing-revision-edit.js:152 |  |  |  |
+| drawing-revision-edit.js /erp/drawing-workbench/ | static/js/foms/drawing-revision-edit.js:152 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | drawing-stray-files.js /api/orders/ | static/js/foms/drawing-stray-files.js:44 |  |  |  |
 | drawing-urgent-call-pc.js /api/orders/ | static/js/foms/drawing-urgent-call-pc.js:87 |  |  |  |
-| drawing-urgent-call-pc.js /erp/drawing-workbench/ | static/js/foms/drawing-urgent-call-pc.js:98 |  |  |  |
+| drawing-urgent-call-pc.js /erp/drawing-workbench/ | static/js/foms/drawing-urgent-call-pc.js:98 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | erp-quest-approve.js /api/orders/ | static/js/foms/erp-quest-approve.js:170 |  |  |  |
 | foms-drawing-alert.js /erp/notifications/ | static/js/foms/foms-drawing-alert.js:74 |  |  |  |
-| foms-drawing-alert.js /erp/ | static/js/foms/foms-drawing-alert.js:77 |  |  |  |
+| foms-drawing-alert.js /erp/ | static/js/foms/foms-drawing-alert.js:77 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | foms-drawing-alert.js /erp/api/notifications/ | static/js/foms/foms-drawing-alert.js:125 |  |  |  |
 | tablet-drawing-gallery.js /api/orders/ | static/js/foms/tablet-drawing-gallery.js:122, static/js/foms/tablet-drawing-gallery.js:145 |  |  |  |
 | tablet-drawing-review.js /api/orders/ | static/js/foms/tablet-drawing-review.js:382, static/js/foms/tablet-drawing-review.js:413 |  |  |  |
@@ -2012,52 +2012,52 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| orders.id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/areas/my_tasks/service/as_drawings.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/drawing_blank_cleanup.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
-| orders.status | foms/api/drawing/as_drawing.py, foms/api/drawing/as_drawing_files.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/drawing_blank_cleanup.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench_board.py |  |  |  |
-| orders.deleted_at | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/production/drawing_note_write.py |  |  |  |
-| orders.structured_data | foms/api/drawing/as_drawing.py, foms/api/drawing/as_drawing_files.py, foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/areas/my_tasks/service/as_drawings.py, foms/areas/my_tasks/service/drawing_rounds.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/drawing_blank_cleanup.py, foms/services/orders/quest_transition_service.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
+| orders.id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/areas/my_tasks/service/as_drawings.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/drawing_blank_cleanup.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| orders.status | foms/api/drawing/as_drawing.py, foms/api/drawing/as_drawing_files.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/drawing_blank_cleanup.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_pen/routes/final_pen.py | 답 drawing_pen_api, 화면 drawing_pen_screens |
+| orders.deleted_at | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_as/routes/drawing.py | 답 drawing_as_api, 답 drawing_as_closed |
+| orders.structured_data | foms/api/drawing/as_drawing.py, foms/api/drawing/as_drawing_files.py, foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/areas/my_tasks/service/as_drawings.py, foms/areas/my_tasks/service/drawing_rounds.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/drawing_blank_cleanup.py, foms/services/orders/quest_transition_service.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
 | security_logs.id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| security_logs.user_id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| security_logs.message | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| security_logs.action | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  |  |  |
-| security_logs.target_type | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  |  |  |
-| security_logs.target_id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  |  |  |
-| security_logs.detail | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_events.id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_events.order_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_events.event_type | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_events.payload | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_events.created_by_user_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  |  |  |
-| users.id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing/request_drawer.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_workbench_display.py, foms/services/erp_quest_display.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/production_drawing_gate_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  |  |  |
-| users.name | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_workbench_display.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_notice_target.py, foms/services/production_drawing_gate_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  |  |  |
-| users.role | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_notice_target.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  |  |  |
-| users.team | foms/api/drawing/erp_orders_draftsman.py, foms/api/quest.py, foms/web/drawing/workbench.py |  |  |  |
-| users.is_active | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/services/drawing/request_drawer.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.order_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| notifications.notification_type | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.target_type | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.target_team | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| notifications.target_manager_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| notifications.target_role | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.title | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.message | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  |  |  |
-| notifications.facts | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py |  |  |  |
-| notifications.created_by_user_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| notifications.created_by_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| notifications.is_read | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| orders.mutation_version | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/production/drawing_request.py |  |  |  |
-| order_attachments.id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
-| order_attachments.order_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
-| order_attachments.filename | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
-| order_attachments.file_type | foms/api/drawing/erp_orders_drawing.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_attachments.category | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  |  |  |
-| order_attachments.file_size | foms/api/drawing/erp_orders_drawing.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_attachments.storage_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
-| order_attachments.thumbnail_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py |  |  |  |
-| order_attachments.user_id | foms/api/drawing/erp_orders_drawing.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py |  |  |  |
-| notifications.target_user_id | foms/api/drawing/erp_orders_drawing_fix.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  |  |  |
-| orders.is_erp_order | foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/services/drawing/as_search.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py |  |  |  |
+| security_logs.user_id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| security_logs.message | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| security_logs.action | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| security_logs.target_type | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| security_logs.target_id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| security_logs.detail | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_events.id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/services/orders/regional_auto_share.py |  |
+| order_events.order_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.event_type | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.payload | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.created_by_user_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py | 답 drawing_as_api, 답 drawing_as_closed |
+| users.id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing/request_drawer.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_workbench_display.py, foms/services/erp_quest_display.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/production_drawing_gate_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py 등 3곳 | 답 drawing_agent_api, 답 drawing_agent_closed |
+| users.name | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_workbench_display.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_notice_target.py, foms/services/production_drawing_gate_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_agent/queries/account.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| users.role | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_notice_target.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_agent/queries/account.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| users.team | foms/api/drawing/erp_orders_draftsman.py, foms/api/quest.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_agent/queries/account.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| users.is_active | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/services/drawing/request_drawer.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/account.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/services/notifications/production_change.py, foms/services/notifications/push_sender.py 등 3곳 | 답 drawing_fix_api |
+| notifications.order_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.notification_type | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_type | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/services/notifications/production_change.py, foms/services/notifications/remake_notice.py 등 5곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_team | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_manager_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/notifications/production_change.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_role | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/notifications/production_change.py 등 4곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.title | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.message | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.facts | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/notifications/production_change.py 등 3곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.created_by_user_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.created_by_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.is_read | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/production/floor_alarm.py | 답 drawing_as_api, 답 drawing_as_closed |
+| orders.mutation_version | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/production/drawing_request.py |  | foms/areas/drawing_pen/routes/final_pen.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_base/queries/key_safety.py, foms/services/orders/as_upload_anchor.py |  |
+| order_attachments.order_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.filename | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.file_type | foms/api/drawing/erp_orders_drawing.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.category | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.file_size | foms/api/drawing/erp_orders_drawing.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.storage_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.thumbnail_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_base/queries/key_safety.py | 답 drawing_as_api |
+| order_attachments.user_id | foms/api/drawing/erp_orders_drawing.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_user_id | foms/api/drawing/erp_orders_drawing_fix.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  | foms/services/notifications/remake_notice.py, foms/services/partners/notify.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| orders.is_erp_order | foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/services/drawing/as_search.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py |  | foms/services/orders/open_order_lookup.py | 답 drawing_fix_api, 답 drawing_fix_closed |
 | drawing_wizard_pending.id | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  |  |  |
 | drawing_wizard_pending.order_id | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  |  |  |
 | drawing_wizard_pending.owner_user_id | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  |  |  |
@@ -2065,45 +2065,45 @@
 | drawing_wizard_pending.state | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  |  |  |
 | drawing_wizard_pending.row_version | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  |  |  |
 | drawing_wizard_pending.created_at | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  |  |  |
-| orders.created_at | foms/api/drawing/wizard.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_order_change.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  |  |  |
+| orders.created_at | foms/api/drawing/wizard.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_order_change.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_as_api, 답 drawing_as_closed |
 | order_attachments.item_index | foms/api/drawing/wizard.py |  |  |  |
 | order_attachments.created_at | foms/api/drawing/wizard.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  |  |  |
-| order_events.created_at | foms/api/drawing/wizard.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/production/drawing_note_write.py |  |  |  |
-| users.created_at | foms/api/drawing/wizard.py, foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  |  |  |
-| notification_user_states.id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  |  |  |
-| notification_user_states.notification_id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  |  |  |
-| notification_user_states.user_id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  |  |  |
-| orders.erp_stage_code | foms/api/quest.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/open_order_lookup.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
+| order_events.created_at | foms/api/drawing/wizard.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/production/drawing_note_write.py |  | foms/services/orders/as_cycle_service.py | 답 drawing_as_api, 답 drawing_as_closed |
+| users.created_at | foms/api/drawing/wizard.py, foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/services/production/floor_alarm_reads.py | 답 drawing_fix_api |
+| notification_user_states.id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  | foms/services/notifications/recipients.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| notification_user_states.notification_id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  | foms/services/notifications/recipients.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| notification_user_states.user_id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  | foms/services/notifications/recipients.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| orders.erp_stage_code | foms/api/quest.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/open_order_lookup.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/services/partners/notify.py |  |
 | orders.phone | foms/areas/my_tasks/service/as_drawings.py, foms/services/drawing/request_drawer.py, foms/services/orders/open_order_lookup.py |  |  |  |
 | order_attachments.as_kind | foms/services/construction/as_visit_drawings.py |  |  |  |
-| orders.customer_name | foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/orders/open_order_lookup.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  |  |  |
+| orders.customer_name | foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/orders/open_order_lookup.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_wizard/service/part_memory.py | 답 drawing_agent_api |
 | notifications.read_at | foms/services/drawing/request_drawer.py |  |  |  |
-| notifications.created_at | foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_order_change.py, foms/services/security/account_requests.py |  |  |  |
-| notification_user_states.recipient_source | foms/services/drawing/request_drawer.py |  |  |  |
-| notification_user_states.read_at | foms/services/drawing/request_drawer.py |  |  |  |
-| notification_user_states.archived_at | foms/services/drawing/request_drawer.py |  |  |  |
+| notifications.created_at | foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_order_change.py, foms/services/security/account_requests.py |  | foms/services/partners/notify.py, foms/services/production/floor_alarm.py 등 3곳 | 답 drawing_fix_api |
+| notification_user_states.recipient_source | foms/services/drawing/request_drawer.py |  | foms/services/notifications/recipients.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| notification_user_states.read_at | foms/services/drawing/request_drawer.py |  | foms/services/notifications/recipients.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| notification_user_states.archived_at | foms/services/drawing/request_drawer.py |  | foms/services/production/floor_alarm.py | 답 drawing_fix_api |
 | notification_user_states.ack_at | foms/services/drawing/request_drawer.py |  |  |  |
-| notification_user_states.created_at | foms/services/drawing/request_drawer.py |  |  |  |
-| orders.partner_org_id | foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/web/drawing/workbench_board.py |  |  |  |
+| notification_user_states.created_at | foms/services/drawing/request_drawer.py |  | foms/services/production/floor_alarm.py | 답 drawing_fix_api |
+| orders.partner_org_id | foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/web/drawing/workbench_board.py |  | foms/services/partners/notify.py, foms/services/production/floor_alarm_reads.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | orders.erp_construction_date | foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py |  |  |  |
-| users.partner_org_id | foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_plan.py |  |  |  |
+| users.partner_org_id | foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_plan.py |  | foms/services/partners/notify.py, foms/services/production/floor_alarm_reads.py | 답 drawing_fix_api |
 | security_logs.timestamp | foms/services/drawing_wizard_bom_rules.py |  |  |  |
-| system_settings.setting_key | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  |  |  |
-| system_settings.setting_value | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  |  |  |
-| system_settings.description | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  |  |  |
-| system_settings.version | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  |  |  |
-| drawing_part_memory.id | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.order_id | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.asset_key | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.feat | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.feat_v | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.label | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.src | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.active | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.created_by | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.updated_by | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.created_at | foms/services/drawing_wizard_part_memory.py |  |  |  |
-| drawing_part_memory.updated_at | foms/services/drawing_wizard_part_memory.py |  |  |  |
+| system_settings.setting_key | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  | foms/core/settings.py, foms/services/sales_commission/settings.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| system_settings.setting_value | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  | foms/core/settings.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| system_settings.description | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  | foms/core/settings.py |  |
+| system_settings.version | foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_wizard_presets.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_handoff_due.py |  | foms/core/settings.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| drawing_part_memory.id | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| drawing_part_memory.order_id | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| drawing_part_memory.asset_key | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/service/digest.py, foms/areas/drawing_agent/service/notes.py | 답 drawing_agent_api |
+| drawing_part_memory.feat | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py |  |
+| drawing_part_memory.feat_v | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| drawing_part_memory.label | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| drawing_part_memory.src | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| drawing_part_memory.active | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| drawing_part_memory.created_by | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/service/digest.py | 답 drawing_agent_api |
+| drawing_part_memory.updated_by | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/service/digest.py, foms/areas/drawing_agent/service/notes.py | 답 drawing_agent_api, 답 drawing_agent_closed |
+| drawing_part_memory.created_at | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py |  |
+| drawing_part_memory.updated_at | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
 | system_settings.updated_at | foms/services/drawing_wizard_part_memory.py |  |  |  |
 | system_setting_receipts.read_receipt_id | foms/services/drawing_wizard_presets.py |  |  |  |
 | system_setting_receipts.actor_user_id | foms/services/drawing_wizard_presets.py |  |  |  |
@@ -2115,18 +2115,18 @@
 | system_setting_receipts.response_body | foms/services/drawing_wizard_presets.py |  |  |  |
 | system_setting_receipts.resulting_version | foms/services/drawing_wizard_presets.py |  |  |  |
 | system_setting_receipts.expires_at | foms/services/drawing_wizard_presets.py |  |  |  |
-| order_attachments.as_log_id | foms/services/drawing_workbench_as_rows.py |  |  |  |
+| order_attachments.as_log_id | foms/services/drawing_workbench_as_rows.py |  | foms/services/attachment_sort.py, foms/services/orders/as_upload_anchor.py |  |
 | orders.is_regional | foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/web/drawing/workbench_board.py |  |  |  |
-| orders.shipping_scheduled_date | foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/web/drawing/workbench_board.py |  |  |  |
+| orders.shipping_scheduled_date | foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/web/drawing/workbench_board.py |  | foms/api/cs/as_orders.py, foms/services/orders/as_cycle_service.py | 답 drawing_as_api, 답 drawing_as_closed |
 | orders.erp_stage_updated_at | foms/services/drawing_workbench_read_model.py |  |  |  |
-| orders.as_axis_status | foms/services/drawing_workbench_read_model.py |  |  |  |
+| orders.as_axis_status | foms/services/drawing_workbench_read_model.py |  | foms/services/orders/as_cycle_service.py | 답 drawing_as_api, 답 drawing_as_closed |
 | order_construction_attempts.id | foms/services/drawing_workbench_read_model.py |  |  |  |
 | order_construction_attempts.order_id | foms/services/drawing_workbench_read_model.py |  |  |  |
 | order_construction_attempts.is_current | foms/services/drawing_workbench_read_model.py |  |  |  |
 | order_construction_attempts.created_at | foms/services/drawing_workbench_read_model.py |  |  |  |
-| notifications.is_urgent | foms/services/notifications/drawing_deadline_alert.py |  |  |  |
-| orders.product | foms/services/notifications/drawing_deadline_plan.py |  |  |  |
-| users.username | foms/services/notifications/drawing_deadline_plan.py, foms/services/security/account_requests.py |  |  |  |
+| notifications.is_urgent | foms/services/notifications/drawing_deadline_alert.py |  | foms/services/orders/regional_auto_share.py, foms/services/production/floor_alarm.py | 답 drawing_fix_api |
+| orders.product | foms/services/notifications/drawing_deadline_plan.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
+| users.username | foms/services/notifications/drawing_deadline_plan.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/account.py |  |
 | order_share_tokens.id | foms/services/orders/drawing_customer_sent_state.py |  |  |  |
 | order_share_tokens.order_id | foms/services/orders/drawing_customer_sent_state.py |  |  |  |
 | order_share_tokens.kind | foms/services/orders/drawing_customer_sent_state.py |  |  |  |
@@ -2135,18 +2135,18 @@
 | order_share_tokens.created_at | foms/services/orders/drawing_customer_sent_state.py |  |  |  |
 | order_share_tokens.view_count | foms/services/orders/drawing_customer_sent_state.py |  |  |  |
 | order_share_tokens.last_viewed_at | foms/services/orders/drawing_customer_sent_state.py |  |  |  |
-| production_part_marks.id | foms/services/orders/drawing_fix_transfer.py |  |  |  |
-| production_part_marks.order_id | foms/services/orders/drawing_fix_transfer.py |  |  |  |
+| production_part_marks.id | foms/services/orders/drawing_fix_transfer.py |  | foms/services/production/part_mark_write.py, foms/services/production/part_steps_sync.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| production_part_marks.order_id | foms/services/orders/drawing_fix_transfer.py |  | foms/areas/drawing_fix/queries/transfer.py, foms/services/production/part_marks_query.py 등 3곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
 | production_part_marks.done_by_name | foms/services/orders/drawing_fix_transfer.py |  |  |  |
 | production_part_marks.done_at | foms/services/orders/drawing_fix_transfer.py |  |  |  |
-| order_attachments.deleted_at | foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/request_pen_copy.py |  |  |  |
+| order_attachments.deleted_at | foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/request_pen_copy.py |  | foms/areas/drawing_base/queries/key_safety.py | 답 drawing_as_api |
 | production_inspect_photos.id | foms/services/orders/drawing_key_safety.py |  |  |  |
-| production_inspect_photos.order_id | foms/services/orders/drawing_key_safety.py |  |  |  |
-| production_inspect_photos.storage_key | foms/services/orders/drawing_key_safety.py |  |  |  |
-| production_inspect_photos.deleted_at | foms/services/orders/drawing_key_safety.py |  |  |  |
+| production_inspect_photos.order_id | foms/services/orders/drawing_key_safety.py |  | foms/areas/drawing_base/queries/key_safety.py | 답 drawing_as_api |
+| production_inspect_photos.storage_key | foms/services/orders/drawing_key_safety.py |  | foms/areas/drawing_base/queries/key_safety.py | 답 drawing_as_api |
+| production_inspect_photos.deleted_at | foms/services/orders/drawing_key_safety.py |  | foms/areas/drawing_base/queries/key_safety.py | 답 drawing_as_api |
 | drawing_wizard_pending.expires_at | foms/services/orders/drawing_wizard_pending.py |  |  |  |
-| orders.address | foms/services/orders/open_order_lookup.py |  |  |  |
-| orders.erp_phone_digits | foms/services/orders/open_order_lookup.py |  |  |  |
+| orders.address | foms/services/orders/open_order_lookup.py |  | foms/services/orders/open_order_lookup.py |  |
+| orders.erp_phone_digits | foms/services/orders/open_order_lookup.py |  | foms/services/orders/open_order_lookup.py |  |
 | order_schedule_dates.id | foms/services/orders/open_order_lookup.py |  |  |  |
 | order_schedule_dates.order_id | foms/services/orders/open_order_lookup.py |  |  |  |
 | order_schedule_dates.kind | foms/services/orders/open_order_lookup.py |  |  |  |
@@ -2169,10 +2169,10 @@
 | production_drawing_notes.sheet_id | foms/services/production/drawing_notes_read.py |  |  |  |
 | production_drawing_notes.drawing_no | foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
 | order_assignments.id | foms/services/production_drawing_gate_display.py |  |  |  |
-| order_assignments.order_id | foms/services/production_drawing_gate_display.py |  |  |  |
-| order_assignments.domain | foms/services/production_drawing_gate_display.py |  |  |  |
-| order_assignments.user_id | foms/services/production_drawing_gate_display.py |  |  |  |
-| order_assignments.active | foms/services/production_drawing_gate_display.py |  |  |  |
+| order_assignments.order_id | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
+| order_assignments.domain | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
+| order_assignments.user_id | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
+| order_assignments.active | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
 | password_reset_requests.id | foms/services/security/account_requests.py |  |  |  |
 | password_reset_requests.username_submitted | foms/services/security/account_requests.py |  |  |  |
 | password_reset_requests.user_id | foms/services/security/account_requests.py |  |  |  |

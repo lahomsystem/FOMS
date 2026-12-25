@@ -462,5 +462,41 @@
  "foms/api/drawing/erp_orders_revision.py:REVISION_CANCEL_REASON_MAX": {
   "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_cancel.py 로 옮김.",
   "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:api_order_confirm_drawing_receipt": {
+  "why": "긴 함수를 본문 읽기 · 확인 · 저장 · 알림으로 나눔. 답과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:receipt_edit_required": {
+  "why": "거절하는 답을 다른 거절과 같은 함수로 만든다. 답은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:_customer_confirmed_alert_rows": {
+  "why": "service 는 요청을 읽지 못해 오류 기록에 적을 주소를 인자로 받는다. 기록 글은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_receipt_survives_broken_notice"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:_finalize_customer_confirmed_alert": {
+  "why": "service 는 요청을 읽지 못해 오류 기록에 적을 주소를 인자로 받는다. 기록 글은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
+ },
+ "foms/services/orders/drawing_receipt_command.py:record_drawing_receipt": {
+  "why": "긴 함수를 확정 적기 · 제품 취소 · 도면 이력으로 나누고 기록 줄은 queries 에서 만든다. 남는 값과 차례는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_partner_uses_the_same_record"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:_customer_name": {
+  "why": "같은 일을 하는 drawing_base 의 customer_name 을 쓴다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_order_without_customer_name"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:logger": {
+  "why": "알림을 내보내며 오류를 적는 일을 drawing_base 의 send_notice_rows 가 맡아 쓸 곳이 없다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:apply_drawing_customer_confirmed_alert": {
+  "why": "알림 줄 만들기를 queries 로 내렸다. 받는 사람과 글은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_drawing_people_get_the_notice"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:finalize_drawing_customer_confirmed_alert": {
+  "why": "푸시 · 배지 · 실시간으로 내보내는 일을 drawing_base 의 send_notice_rows 에 맡긴다. 보내는 차례는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
  }
 }

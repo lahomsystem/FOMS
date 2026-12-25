@@ -37,11 +37,11 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_draftsman as draftsman_api
 import foms.api.drawing.erp_orders_drawing as drawing_api
 import foms.api.drawing.erp_orders_revision as revision_api
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.pg_row_lock_race import pg_app  # noqa: F401
 from tests.support.pg_row_lock_race import final_state as _final
 
@@ -227,7 +227,7 @@ def test_receipt_waits_for_concurrent_revision_request(pg_engine, pg_app, monkey
     history = [{"action": "TRANSFER", "transferred_at": "2026-09-28 10:00:00", "files": []}]
     oid, sales, _drafter = _seed(pg_engine, stage="CONFIRM", drawing_status="TRANSFERRED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, draftsman_api, mode)
+    a_read = _arm_plain(monkeypatch, patch_target("receipt_lock_order_row")[0], mode)
 
     def _b_revision(sd):
         sd["drawing_status"] = "RETURNED"
