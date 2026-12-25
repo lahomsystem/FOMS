@@ -12,16 +12,17 @@ const SCREEN = `
     <p data-share-expiry-note hidden>주소 만료</p></div>`;
 
 /** 화면을 새로 연다. 내려받기를 누른 주소를 차례대로 돌려준다. */
-async function open(screen = SCREEN): Promise<string[]> {
+async function open(screen = SCREEN, photoWidth = 10): Promise<string[]> {
   document.body.innerHTML = screen;
   const saved: string[] = [];
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     saved.push(this.getAttribute('href') ?? '');
   });
-  const loaded = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(10);
+  const loaded = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(photoWidth);
+  const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
   Element.prototype.scrollIntoView = () => undefined;
   vi.useFakeTimers();
-  onTestFinished(() => { click.mockRestore(); loaded.mockRestore(); vi.useRealTimers(); });
+  onTestFinished(() => { click.mockRestore(); loaded.mockRestore(); complete.mockRestore(); vi.useRealTimers(); });
   vi.resetModules();
   await import('../../../frontend/share/drawing-page');
   return saved;
@@ -38,6 +39,11 @@ test('사진을 못 불러오면 새로고침하라는 안내를 띄운다', asy
   await open();
   expect(need(document, '[data-share-expiry-note]').hidden).toBe(true);
   need(document, '[data-card]').dispatchEvent(new Event('error'));
+  expect(need(document, '[data-share-expiry-note]').hidden).toBe(false);
+});
+
+test('화면을 열기 전에 이미 깨진 사진도 안내를 띄운다', async () => {
+  await open(SCREEN, 0);
   expect(need(document, '[data-share-expiry-note]').hidden).toBe(false);
 });
 
@@ -81,6 +87,14 @@ test('한 장으로 받기는 사진이 뜬 뒤에만 저장한다', async () =>
   expect(saved).toEqual(['/s/abc/drawings-sheet.png?download=1']);
   expect(need(document, '[data-share-sheet-result]').hidden).toBe(false);
   expect([button.textContent, button.className]).toEqual(['도면 전체 저장 (2장)', '']);
+});
+
+test('사진을 만드는 동안 또 눌러도 한 번만 만든다', async () => {
+  await open();
+  const asked = vi.spyOn(need<HTMLImageElement>(document, '[data-share-sheet-img]'), 'src', 'set');
+  tap('[data-share-sheet]');
+  expect(tap('[data-share-sheet]')).toBe(true);
+  expect(asked.mock.calls).toEqual([['/s/abc/drawings-sheet.png']]);
 });
 
 test('주소에 물음표가 이미 있으면 & 로 잇는다', async () => {

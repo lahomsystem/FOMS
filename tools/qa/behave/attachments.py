@@ -22,12 +22,15 @@ window.fetch = async (url, options) => {
   if (turn > 0) await new Promise((done) => setTimeout(done, turn * 900));
   return send(url, options);
 };"""
+#: 올리는 스크립트가 줄마다 무작위 이름을 붙인다. 두 화면에서 같은 이름이 나오게 차례대로 뽑는다.
+STEADY = "let turn = 0; Math.random = () => (turn = (turn * 16807 + 7) % 2147483647) / 2147483647;"
 SERVER_ERROR = '{"success": false, "data": null, "error": "시험"}'
 
 
 def _open(tab: Tab) -> None:
     def ready(one: Tab) -> None:
         one.page.add_init_script(IN_TURN)
+        one.page.add_init_script(STEADY)
         one.answer("**/api/files/**", 200, PHOTO, "image/svg+xml")
 
     tab.new_page("/edit/1?open=erp-order", ready, ms=4000)
@@ -51,16 +54,14 @@ def upload(tab: Tab) -> None:
     _choose(tab, "도면", "도면.png", category="drawing")
 
 
-def upload_iphone(tab: Tab) -> None:
-    """아이폰 사진은 줄이지 못하고 그대로 올린다."""
+def upload_odd(tab: Tab) -> None:
+    """줄이지 못해 그대로 올리는 아이폰 사진, 받지 않는 파일, 제품 줄에 올린 사진."""
     _open(tab)
     _choose(tab, "아이폰 사진", "IMG_0001.HEIC")
-
-
-def upload_refused(tab: Tab) -> None:
-    """받지 않는 파일."""
-    _open(tab)
     _choose(tab, "글 파일", "메모.txt")
+    tab.page.locator(".erp-item-attachments-input").first.set_input_files(
+        [{"name": "제품.png", "mimeType": "image/png", "buffer": PNG}])
+    tab.snap("제품에 한 장", 3500)
 
 
 def upload_by_form(tab: Tab) -> None:
@@ -73,28 +74,22 @@ def upload_by_form(tab: Tab) -> None:
         tab.real_answer(address)
 
 
-def upload_fails(tab: Tab) -> None:
-    """서버가 끝까지 받지 않는다."""
+def refused(tab: Tab) -> None:
+    """서버가 지우기도 올리기도 받지 않다가 다시 받는다. 휴대폰은 지우기 단추가 크게 보는 창 안에 있다."""
     _open(tab)
+    _choose(tab, "먼저 한 장", "지울 것.png")
+    trash = f"{GALLERY} [onclick^='erpDeleteAttachment']"
+    if not tab.page.locator(trash).count():
+        tab.click(f"{GALLERY} .erp-attachment-tile", name="크게 보기", ms=2500)
+        trash = "#erp-attachment-preview-delete"
+    tab.answer("**/attachments/*", 500, SERVER_ERROR)
+    tab.click(trash, name="지우지 못함", ms=2500)
+    tab.real_answer("**/attachments/*")
+    tab.click(trash, name="지우기", ms=2500)
     tab.answer("**/api/upload/**", 500, SERVER_ERROR)
     tab.page.route("**/api/orders/1/attachments", lambda route: route.fulfill(
         status=500, body=SERVER_ERROR, content_type="application/json") if route.request.method == "POST" else route.continue_())
     _choose(tab, "올리지 못함", "실패.png")
 
 
-def upload_to_item(tab: Tab) -> None:
-    """제품 줄에 올린다."""
-    _open(tab)
-    tab.page.locator(".erp-item-attachments-input").first.set_input_files(
-        [{"name": "제품.png", "mimeType": "image/png", "buffer": PNG}])
-    tab.snap("제품에 한 장", 3500)
-
-
-def remove(tab: Tab) -> None:
-    """올린 것 하나를 지운다."""
-    _open(tab)
-    tab.click(f"{GALLERY} [onclick*='elete']", name="지우기", ms=2500)
-
-
-RUNS = [Run("admin", size, act) for act in (upload, upload_iphone, upload_refused, upload_by_form, upload_fails, upload_to_item, remove)
-        for size in ("pc", "phone")]
+RUNS = [Run("admin", size, act) for act in (upload, upload_odd, upload_by_form, refused) for size in ("pc", "phone")]

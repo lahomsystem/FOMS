@@ -18,7 +18,7 @@ interface Shot { node: HTMLElement; html: string; options: Record<string, unknow
 interface Page { saved: Array<[string, string]>; shots: Shot[] }
 
 /** 화면을 새로 연다. `dataUrl` 은 그림 만들기 도구가 주는 그림이고, 비면 blob 길로 간다. */
-async function open({ agent = PC, dataUrl = 'data:image/png;base64,AA', broken = false } = {}): Promise<Page> {
+async function open({ agent = PC, dataUrl = 'data:image/png;base64,AA', broken = false, logoWidth = 10 } = {}): Promise<Page> {
   document.body.innerHTML = SCREEN;
   const result: Page = { saved: [], shots: [] };
   const listen = vi.spyOn(document, 'addEventListener');
@@ -28,7 +28,7 @@ async function open({ agent = PC, dataUrl = 'data:image/png;base64,AA', broken =
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
   vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(0);
   vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
-  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(10);
+  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(logoWidth);
   window.matchMedia = vi.fn().mockReturnValue({ matches: false });
   Reflect.deleteProperty(window, 'ontouchstart');
   window.html2canvas = async (node, options) => {
@@ -132,6 +132,28 @@ test('계좌번호를 복사하면 1.5초 동안 복사됨으로 바뀐다', asy
   expect([button.textContent, button.className]).toEqual(['복사', '']);
 });
 
+test('복사 단추를 잇달아 눌러도 글이 처음으로 돌아온다', async () => {
+  await open();
+  clipboard(() => Promise.resolve());
+  vi.useFakeTimers();
+  const button = need(document, '[data-share-copy]');
+  button.click();
+  await vi.advanceTimersByTimeAsync(500);
+  button.click();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect([button.textContent, button.className]).toEqual(['복사', '']);
+});
+
+test('브라우저가 복사를 거절하면 옛 방법으로 복사한다', async () => {
+  await open();
+  clipboard(() => Promise.reject(new Error('막힘')));
+  const old = vi.fn().mockReturnValue(true);
+  document.execCommand = old;
+  need(document, '[data-share-copy]').click();
+  await vi.waitFor(() => { expect(need(document, '[data-share-copy]').textContent).toBe('복사됨'); });
+  expect([old.mock.calls, message().hidden]).toEqual([[['copy']], true]);
+});
+
 test('복사가 답 없이 매달리면 0.8초 뒤 옛 방법으로 복사한다', async () => {
   await open();
   clipboard(() => new Promise(() => undefined));
@@ -179,5 +201,10 @@ test('로고를 못 불러오면 감추고, 표가 옆으로 넘치면 안내를
   window.dispatchEvent(new Event('resize'));
   expect(table.className).toBe('');
   need(document, '#logo').dispatchEvent(new Event('error'));
+  expect(need(document, '#logo').className).toBe('erp-est-hidden');
+});
+
+test('화면을 열기 전에 이미 깨진 로고도 감춘다', async () => {
+  await open({ logoWidth: 0 });
   expect(need(document, '#logo').className).toBe('erp-est-hidden');
 });

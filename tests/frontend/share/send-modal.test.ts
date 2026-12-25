@@ -237,3 +237,26 @@ test('옛 스크립트나 이 스크립트가 먼저 맡았으면 단추를 다�
   expect(Reflect.get(window, '__FOMS_SHARE_BOUND')).toBe(true);
   expect(await loadScript()).toBe(0);
 });
+
+test('창을 다시 열면 앞에 만든 링크로 보내지 않는다', async () => {
+  const { server } = await start();
+  await click('#open');
+  await click('#erp-share-create-btn');
+  expect(address()).toBe(LINK.url);
+  await click('#open');
+  const before = server.requests.length;
+  await click('#erp-share-sms-btn');
+  await click('#erp-share-alimtalk-btn');
+  expect([address(), server.requests.length - before]).toEqual(['', 0]);
+});
+
+test('맡은 단추를 누르면 브라우저의 기본 동작을 막는다', async () => {
+  await start();
+  const press = (selector: string) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    need(document, selector).dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect([press('#open'), press('#tablet')]).toEqual([true, false]);
+  await settled();
+});
