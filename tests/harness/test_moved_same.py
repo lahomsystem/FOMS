@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import moving_styles, moving_templates
 from tests.support.moving_code import MOVES, NEW, OLD, build
 from tools.qa import move_code, moved_same
 
@@ -246,3 +247,65 @@ def test_a_dropped_script_needs_a_reason_and_a_wrong_table_fails(script: Sample,
     write(script.moves / "S1.json", {"moves": {TYPED: {"from": [f"{SCRIPT}:nothing"]}}})
     assert script.run(kind="ts") == 1
     assert "nothing 이 없다" in capsys.readouterr().out
+
+
+# 템플릿과 CSS
+
+
+@pytest.fixture(params=["html", "css"])
+def sheets(request: pytest.FixtureRequest, tmp_path: Path) -> tuple[Path, str, str]:
+    """옮긴 템플릿이나 CSS 가 든 작은 저장소: (저장소, 갈래, 새 파일). 표에는 다른 갈래의 줄도 섞여 있다."""
+    kind, tool = request.param, {"html": moving_templates, "css": moving_styles}[request.param]
+    table = tool.moved(tmp_path)
+    moves = json.loads(table.read_text(encoding="utf-8"))["moves"]
+    others = {"foms/areas/board/rows.py": {"from": ["foms/rows.py:rows"]}, "frontend/board/rows.ts": {"from": ["static/js/rows.js:rows"]}}
+    write(tmp_path / moved_same.MOVES / "board/S1.json", {"moves": {**others, **moves}})
+    table.unlink()
+    return tmp_path, kind, tool.NEW
+
+
+def test_moved_sheets_pass_in_a_mixed_table(sheets: tuple[Path, str, str], capsys: Said) -> None:
+    root, kind, _ = sheets
+    assert moved_same.main(["board", "--kind", kind], root) == 0
+    assert "표 1개를 견줌 · 모자란 것 0개" in capsys.readouterr().out
+
+
+def test_a_changed_sheet_fails_even_with_a_reason(sheets: tuple[Path, str, str], capsys: Said) -> None:
+    """견주는 도구는 다른 것이 있어도 0 으로 끝난다. 적은 글을 읽지 않으면 놓친다."""
+    root, kind, new = sheets
+    text = (root / new).read_text(encoding="utf-8")
+    write(root / new, text.replace("board" if kind == "html" else "is-late", "changed"))
+    write(root / moved_same.MOVES / "board/S1.by_hand.json", {new: WHY})
+    assert moved_same.main(["board", "--kind", kind], root) == 1
+    assert f"→ {new}" in next(line for line in capsys.readouterr().out.splitlines() if line.startswith("[모자람] S1.json: ["))
+    assert moved_same.main(["second", "--kind", kind], root) == 0, "다른 구역은 이 표를 보지 않는다"
+
+
+def test_a_lost_rule_fails(tmp_path: Path, capsys: Said) -> None:
+    table = moving_styles.moved(tmp_path)
+    write(tmp_path / moved_same.MOVES / "board/S1.json", table.read_text(encoding="utf-8"))
+    new = tmp_path / moving_styles.NEW
+    write(new, new.read_text(encoding="utf-8").replace(".bd-old { color: gray; }", ""))
+    assert moved_same.main(["board", "--kind", "css"], tmp_path) == 1
+    assert "[모자람] S1.json: [없어짐]" in capsys.readouterr().out
+
+
+def test_a_wrong_sheet_table_fails(sheets: tuple[Path, str, str], capsys: Said) -> None:
+    root, kind, new = sheets
+    write(root / moved_same.MOVES / "board/S1.json", {"moves": {new: {"from": [f"static/nowhere.{kind}"]}}})
+    assert moved_same.main(["board", "--kind", kind], root) == 1
+    assert "[모자람] S1.json: " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kind", ["html", "css"])
+def test_tables_without_sheets_are_not_compared(sample: Sample, capsys: Said, kind: str) -> None:
+    assert sample.run(kind=kind) == 0
+    assert f"[알림] 견줄 {kind} 표가 없습니다: sample" in capsys.readouterr().out
+
+
+@needs_node
+def test_scripts_are_compared_in_a_table_with_sheets(script: Sample) -> None:
+    table = json.loads((script.moves / "S1.json").read_text(encoding="utf-8"))
+    table["moves"] |= {**moving_templates.MOVES, moving_styles.NEW: {"from": [moving_styles.OLD]}}
+    write(script.moves / "S1.json", table)
+    assert script.run(kind="ts") == 0
