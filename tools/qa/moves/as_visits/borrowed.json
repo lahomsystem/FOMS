@@ -1,0 +1,5 @@
+{
+  "foms.api.cs.as_construction_push.is_construction_member": "시공팀에 알리는 함수는 시공 구역이 옮긴다. 옮기면 그 구역 service 의 같은 이름으로 바꾼다.",
+  "foms.api.cs.as_construction_push.push_as_room_after_register": "시공팀에 알리는 함수는 시공 구역이 옮긴다. 옮기면 그 구역 service 의 같은 이름으로 바꾼다.",
+  "foms.api.erp_orders_structured._finalize_draft_state": "초안을 진짜 주문으로 굳히는 함수가 주문 저장 API 안에 있다. 주문 구역이 옮기면 그 구역의 service 함수로 바꾼다."
+}

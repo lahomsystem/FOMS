@@ -560,7 +560,9 @@
     "foms.web.auth:log_access": "foms.core.auth:log_access",
     "foms.api.cs.as_orders:login_required": "foms.core.auth:login_required",
     "foms.api.files:build_file_view_url": "foms.core.files:file_view_url",
-    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url"
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.web.auth:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.api.cs.as_orders:get_user_by_id": "foms.core.auth:get_user_by_id"
   },
   "lift_imports": true,
   "drop_decorators": [

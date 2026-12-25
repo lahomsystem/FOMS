@@ -171,6 +171,24 @@
       "reason": "협력사 주문 정보 고치기(update_partner_info — 고객 · 주소 · 실측 · 희망 시공일) — items_edit 와 같은 틀: lock_order_row(FOR UPDATE) 뒤 structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다."
     },
     {
+      "path": "foms/areas/as_visits/routes/answers.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/api/cs/as_orders.py 의 _run_sd_mutation 를 새 구역 폴더로 옮긴 사본 — 행 잠금 · 쓰는 값 · 차례까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/as_visits/routes/register_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/api/cs/as_orders.py 의 AS 접수(임시 주문 표시 정리) 를 새 구역 폴더로 옮긴 사본 — 행 잠금 · 쓰는 값 · 차례까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/as_visits/service/cycle_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/services/orders/as_cycle_service.py 의 AS 등록 · 상태 전이 를 새 구역 폴더로 옮긴 사본 — 행 잠금 · 쓰는 값 · 차례까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
       "path": "foms/areas/partner_portal/service/items_edit.py",
       "classification": "CANONICAL",
       "owner": "PARTNER-FOMS-3",

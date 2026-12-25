@@ -1,0 +1,136 @@
+"""AS 저장 주소가 함께 쓰는 것(주문 찾기 · 오류 답 · 요청 열쇠 · 주문 문서 고치기)."""
+
+import logging
+from typing import Any, Callable, Dict, List, Optional
+
+from flask import jsonify, request
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from foms.areas.as_visits.schemas.policies import POLICY_AS_LOG_APPEND
+from foms.areas.as_visits.service.content import (
+    load_order_structured_data_for_update as _load_order_structured_data_for_update,
+)
+from foms.areas.as_visits.service.receipts import _request_hash, _scope_hash
+from foms.areas.as_visits.service.upload_anchor import (
+    append_as_upload_park,
+    lock_as_upload_anchor,
+    peek_as_upload_anchor,
+)
+from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.orders.revision import RevisionError, execute_order_mutation
+from models import Order
+
+logger = logging.getLogger("foms.api.cs.as_orders")
+
+
+def _idempotency_key(body: dict[str, Any]) -> Optional[str]:
+    """요청 idempotency key(헤더 우선, body fallback, ≤64자). 없으면 None."""
+    key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
+    key = str(key).strip() if key is not None else ""
+    return key[:64] if key else None
+
+
+def _load_active_order(db, order_id):
+    """활성 주문을 로드하고, 없거나 삭제됐으면 404 JSON 튜플을 돌려준다."""
+    order = db.get(Order, order_id)
+    if not order or order.status == "DELETED" or order.deleted_at is not None:
+        return None, (jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404)
+    return order, None
+
+
+def _as_error_response(db, exc: Exception):
+    """AS cycle/REV 계약 위반을 409 로, 그 외는 500 으로 매핑하고 rollback 한다.
+
+    :class:`ASCycleError` 는 ValueError 파생이고, structured_data 무결성 실패도 ValueError
+    로 올라온다(둘 다 낙관/무결성 계열 = 409). 그 밖의 예외만 500 이다.
+    """
+    db.rollback()
+    if isinstance(exc, (ValueError, RevisionError)):
+        return jsonify({"success": False, "message": str(exc)}), 409
+    logger.error("AS command failed", exc_info=True)
+    return jsonify({"success": False, "message": str(exc)}), 500
+
+
+def _run_sd_mutation(
+    db: Session, *, order_id: int, actor_user_id: int, policy_id: str, command_id: str,
+    apply: Callable[[Dict[str, Any], Order], None], body: Dict[str, Any],
+) -> None:
+    """AS cycle 전이가 아닌 sd 기록(as_log·as_billing)을 REV-00 원자 mutation 으로 감싼다.
+
+    상태축을 바꾸지 않으므로 transition·``OrderEvent``·legacy status 재계산은 하지 않고,
+    row lock(lost update 차단)·version bump·idempotency receipt 만 얻는다. ``apply(sd, order)``
+    는 잠긴 row 아래에서 무손실 로드한 sd 사본을 mutate 한다(commit 은 호출자 소유).
+
+    Args:
+        db: 요청 세션. order_id: 대상 주문. actor_user_id: actor.
+        policy_id: receipt 정책 식별자. command_id: scope hash 구성 문자열.
+        apply: 잠긴 sd 를 mutate 하는 콜러블. body: 요청 payload(hash·idempotency).
+
+    Returns:
+        None. 계약 위반은 ValueError/RevisionError 로 전파된다(호출부가 409 매핑).
+    """
+    def _mutate(sess: Session, orders: List[Order]) -> Dict[int, List[str]]:
+        order = orders[0]
+        sd = _load_order_structured_data_for_update(order)
+        apply(sd, order)
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
+        sync_erp_flat_columns(order, sd)
+        sess.flush()
+        return {order.id: [f"ORDER_DETAIL:{order.id}", "ORDERS_INDEX"]}
+
+    execute_order_mutation(
+        db, actor_user_id=actor_user_id, policy_id=policy_id, order_ids=[order_id],
+        scope_hash=_scope_hash(command_id, order_id), request_hash=_request_hash(body),
+        mutation=_mutate, idempotency_key=_idempotency_key(body),
+    )
+
+
+def ensure_as_upload_anchor_on_order(db: Session, order: Order, user) -> str:
+    """현재 회차 접수/주차 id 를 돌려준다. 없으면 주차 메모를 만든다 (AS-BIND-01).
+
+    업로드 경로가 빈 as_log_id 를 보낼 때와 ``POST .../as/upload-anchor`` 가 공유한다.
+    주차 append 는 REV-00 mutation 으로만 한다(직접 flag_modified 금지).
+
+    Args:
+        db: 요청 세션.
+        order: 대상 주문(호출 후 refresh 될 수 있음).
+        user: 업로드 직원.
+
+    Returns:
+        결합할 as_log 항목 id.
+
+    Raises:
+        ValueError: 앵커를 만들거나 읽지 못함.
+    """
+    lock_as_upload_anchor(db, order.id)
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    existing = peek_as_upload_anchor(sd)
+    if existing:
+        return existing
+
+    captured: dict[str, str] = {}
+    actor_id = int(getattr(user, "id", 0) or 0)
+
+    def _apply(locked_sd: Dict[str, Any], _locked: Order) -> None:
+        lock_as_upload_anchor(db, order.id)
+        found = peek_as_upload_anchor(locked_sd)
+        captured["id"] = found or append_as_upload_park(locked_sd, user)
+
+    _run_sd_mutation(
+        db,
+        order_id=order.id,
+        actor_user_id=actor_id,
+        policy_id=POLICY_AS_LOG_APPEND,
+        command_id="AS_UPLOAD_ANCHOR",
+        apply=_apply,
+        body={"op": "as-upload-anchor", "order_id": order.id},
+    )
+    db.refresh(order)
+    result = captured.get("id") or peek_as_upload_anchor(
+        order.structured_data if isinstance(order.structured_data, dict) else {}
+    )
+    if not result:
+        raise ValueError("AS 첨부 위치를 만들지 못했습니다.")
+    return result
