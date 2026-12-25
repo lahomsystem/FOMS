@@ -234,7 +234,7 @@
 | dashboard.js <a> href=${downloadUrl} 다운로드 | static/js/construction/dashboard.js:218 |  | frontend/construction_home/pc/attachment-cards.ts (download_url) |  |
 | dashboard.js <button> class=btn btn-outline-danger 삭제 | static/js/construction/dashboard.js:222 | type=button onclick=deleteAttachmentFromCategory('${__activeAttachmentCategory}', ` + index + `, '${a.id}') | frontend/construction_home/pc/attachment-cards.ts | 누르기 as_installer_look |
 | dashboard.js <button> data-order-id= + esc(String(orderId)) + 완료 준비 열기 | static/js/construction/dashboard.js:730 | type=button | frontend/construction_home/gate/sheet.ts, frontend/construction_home/tablet/work.ts 등 11곳 | 누르기 as_installer_look |
-| dashboard.js <div> data-notification-id= + n.id + ' + ' | static/js/construction/dashboard.js:1320 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 |  |
+| dashboard.js <div> data-notification-id= + n.id + ' + ' | static/js/construction/dashboard.js:1320 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 | 시공 화면의 종 단추는 이 칸을 부르지 않는다. 견준 화면 278개에서 이 칸 말고는 같음 |
 | dashboard.js <input> name=alert_type | static/js/construction/dashboard.js:1171 |  | templates/construction_home/pc/filters.html |  |
 | dashboard.js <input> class= | static/js/construction/dashboard.js:1216 |  | frontend/construction_home/pc/list.ts (createElement) |  |
 | foms-as-done.js <span> data-asdone-new | static/js/construction/foms-as-done.js:79 |  | frontend/construction_home/site/as-photos.ts | 누르기 construction_work_after |
@@ -254,9 +254,9 @@
 | as-installer-board.js <button> data-asi-region= + esc(g.name) + ' + esc(g.name) + ' | static/js/cs/as-installer-board.js:109 | type=button | frontend/as_installer/board-view.ts | 화면 as_installer_screens, 누르기 as_installer_look |
 | as-installer-detail.js <button> data-asi-close ← | static/js/cs/as-installer-detail.js:25 | type=button | frontend/as_installer/detail.ts, templates/as_installer/detail.html | 화면 as_installer_screens, 누르기 as_installer_look |
 | as-installer-verdict.js <button> data-v-drop= + i + × | static/js/cs/as-installer-verdict.js:30 | type=button | frontend/as_installer/verdict.ts | 누르기 as_installer_save |
-| erp-construction-only.js <select> id=erp-construction-only-from | static/js/orders/erp-construction-only.js:172 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
-| erp-construction-only.js <button> id=erp-construction-only-save 시공일 저장 | static/js/orders/erp-construction-only.js:173 | type=button | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
-| erp-item-construction-done.js <button> data-erp-item-done-undo 되돌리기 | static/js/orders/erp-item-construction-done.js:49 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) |  |
+| erp-construction-only.js <select> id=erp-construction-only-from | static/js/orders/erp-construction-only.js:172 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-construction-only.js <button> id=erp-construction-only-save 시공일 저장 | static/js/orders/erp-construction-only.js:173 | type=button | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-item-construction-done.js <button> data-erp-item-done-undo 되돌리기 | static/js/orders/erp-item-construction-done.js:49 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 | complete_gate_sheet.html <button> data-foms-cgate-close 닫기 | templates/construction/partials/complete_gate_sheet.html:25 | type=button | templates/construction_home/gate/sheet.html | 누르기 as_installer_look |
 | complete_gate_sheet.html <input> data-foms-no-capture | templates/construction/partials/complete_gate_sheet.html:51, templates/construction/partials/complete_gate_sheet.html:91 | type=file | templates/construction_home/gate/sheet.html, templates/as_installer/body.html 등 4곳 | 화면 as_installer_screens, 누르기 as_installer_look |
 | complete_gate_sheet.html <span> aria-label=사진 올리기 사진 올리기 | templates/construction/partials/complete_gate_sheet.html:52, templates/construction/partials/complete_gate_sheet.html:92 |  | templates/construction_home/gate/sheet.html, frontend/construction_home/work/upload.ts 등 4곳 | 누르기 as_installer_look |
@@ -381,7 +381,7 @@
 | modals.html <textarea> id=erp-cons-as-content | templates/construction/partials/modals.html:112 |  | templates/construction_home/pc/modals.html | 누르기 as_installer_look |
 | modals.html <input> id=erp-cons-as-input | templates/construction/partials/modals.html:117 | type=file | templates/construction_home/pc/modals.html | 누르기 as_installer_look |
 | modals.html <button> id=erp-cons-as-btn | templates/construction/partials/modals.html:129 | type=button onclick=submitAsAccept() | templates/construction_home/pc/modals.html | 누르기 as_installer_look |
-| scripts.html <button> class=notification-panel__close | templates/construction/partials/scripts.html:11 | onclick=toggleNotificationPanel() | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 |  |
+| scripts.html <button> class=notification-panel__close | templates/construction/partials/scripts.html:11 | onclick=toggleNotificationPanel() | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 | 시공 화면의 종 단추는 이 칸을 부르지 않는다. 견준 화면 278개에서 이 칸 말고는 같음 |
 | scripts.html <button> class=btn btn-sm btn-outline-secondary | templates/construction/partials/scripts.html:16 | onclick=markAllNotificationsRead() | frontend/construction_home/pc/attachment-cards.ts, templates/construction_home/pc/filters.html 등 3곳 | 화면 as_installer_screens, 누르기 as_installer_look |
 | tablet_first_body.html <button> data-ship-days-nav=-1 &#9664; | templates/construction/partials/tablet_first_body.html:25 | type=button | templates/construction_home/tablet/first.html | 누르기 construction_work_after, 누르기 construction_work_gate |
 | tablet_first_body.html <a> data-ship-day={{ F.selected }} {{ F.selected }} | templates/construction/partials/tablet_first_body.html:28 |  | templates/construction_home/tablet/first.html | 누르기 construction_work_after, 누르기 construction_work_gate |
@@ -455,7 +455,7 @@
 | foms-as-done.js change | static/js/construction/foms-as-done.js:264 |  | frontend/construction_home/site/as-done.ts, frontend/as_installer/verdict.ts 등 7곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | foms-as-done.js input | static/js/construction/foms-as-done.js:268 |  | frontend/construction_home/site/as-done.ts, frontend/construction_home/site/as-left.ts 등 5곳 |  |
 | foms-as-done.js keydown | static/js/construction/foms-as-done.js:274 |  | frontend/as_installer/detail.ts, frontend/construction_home/site/as-dialog.ts 등 6곳 | 누르기 as_installer_look, 누르기 as_installer_save |
-| foms-as-done.js DOMContentLoaded | static/js/construction/foms-as-done.js:297 |  | 없앰: 새 스크립트는 화면 조각과 함께 실려 바로 시작한다(frontend/shell/start.ts) |  |
+| foms-as-done.js DOMContentLoaded | static/js/construction/foms-as-done.js:297 |  | 없앰: 새 스크립트는 화면 조각과 함께 실려 바로 시작한다(frontend/shell/start.ts) | 시작 시험과 드나드는 장면(shell)에서 바로 시작함 |
 | foms-as-left.js change | static/js/construction/foms-as-left.js:132 |  | frontend/construction_home/site/as-left.ts, frontend/as_installer/verdict.ts 등 7곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | foms-as-left.js input | static/js/construction/foms-as-left.js:138 |  | frontend/construction_home/site/as-left.ts, frontend/construction_home/site/as-done.ts 등 5곳 |  |
 | foms-as-left.js click | static/js/construction/foms-as-left.js:144 |  | frontend/construction_home/site/as-left.ts, frontend/as_installer/board.ts 등 15곳 | 누르기 as_installer_look, 누르기 as_installer_save |
@@ -486,7 +486,7 @@
 | as-installer-board.js pointerup | static/js/cs/as-installer-board.js:169 |  | frontend/as_installer/board.ts, frontend/construction_home/gate/signature.ts | 누르기 as_installer_look, 누르기 as_installer_save |
 | as-installer-board.js click | static/js/cs/as-installer-board.js:180 |  | frontend/as_installer/board.ts, frontend/as_installer/detail.ts 등 15곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | as-installer-board.js foms:main-content-swapped | static/js/cs/as-installer-board.js:204 |  | frontend/as_installer/detail.ts, frontend/construction_home/tablet/work.ts | 누르기 as_installer_look, 누르기 as_installer_save |
-| as-installer-board.js DOMContentLoaded | static/js/cs/as-installer-board.js:205 |  | 없앰: 새 스크립트는 화면 조각과 함께 실려 바로 시작한다(frontend/shell/start.ts) |  |
+| as-installer-board.js DOMContentLoaded | static/js/cs/as-installer-board.js:205 |  | 없앰: 새 스크립트는 화면 조각과 함께 실려 바로 시작한다(frontend/shell/start.ts) | 시작 시험과 드나드는 장면(shell)에서 바로 시작함 |
 | as-installer-detail.js click | static/js/cs/as-installer-detail.js:45 |  | frontend/as_installer/detail.ts, frontend/as_installer/board.ts 등 15곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | as-installer-detail.js keydown | static/js/cs/as-installer-detail.js:60 |  | frontend/as_installer/detail.ts, frontend/construction_home/site/as-dialog.ts 등 6곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | as-installer-detail.js foms:main-content-swapped | static/js/cs/as-installer-detail.js:64 |  | frontend/as_installer/detail.ts, frontend/construction_home/tablet/work.ts | 누르기 as_installer_look, 누르기 as_installer_save |
@@ -494,14 +494,14 @@
 | as-installer-verdict.js change | static/js/cs/as-installer-verdict.js:153 |  | frontend/as_installer/verdict.ts, frontend/construction_home/site/as-done.ts 등 7곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | tablet-construction-workmode.js click | static/js/foms/tablet-construction-workmode.js:75, static/js/foms/tablet-construction-workmode.js:222, static/js/foms/tablet-construction-workmode.js:295, static/js/foms/tablet-construction-workmode.js:332, static/js/foms/tablet-construction-workmode.js:355 |  | frontend/construction_home/tablet/work.ts, frontend/construction_home/gate/sheet.ts 등 15곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | tablet-construction-workmode.js keydown | static/js/foms/tablet-construction-workmode.js:343 |  | frontend/construction_home/tablet/work.ts, frontend/construction_home/gate/sheet.ts 등 6곳 | 누르기 as_installer_look, 누르기 as_installer_save |
-| tablet-construction-workmode.js DOMContentLoaded | static/js/foms/tablet-construction-workmode.js:413 |  | 없앰: 새 스크립트는 화면 조각과 함께 실려 바로 시작한다(frontend/shell/start.ts) |  |
+| tablet-construction-workmode.js DOMContentLoaded | static/js/foms/tablet-construction-workmode.js:413 |  | 없앰: 새 스크립트는 화면 조각과 함께 실려 바로 시작한다(frontend/shell/start.ts) | 시작 시험과 드나드는 장면(shell)에서 바로 시작함 |
 | tablet-construction-workmode.js foms:main-content-swapped | static/js/foms/tablet-construction-workmode.js:417 |  | frontend/construction_home/tablet/work.ts, frontend/as_installer/detail.ts | 누르기 as_installer_look, 누르기 as_installer_save |
 | erp-construction-only.js click | static/js/orders/erp-construction-only.js:177 |  | frontend/construction_home/gate/sheet.ts, frontend/construction_home/gate/thumbs.ts 등 15곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | erp-construction-only.js change | static/js/orders/erp-construction-only.js:181 |  | frontend/construction_home/gate/sheet.ts, frontend/construction_home/gate/visit-rows.ts 등 7곳 | 누르기 as_installer_look, 누르기 as_installer_save |
-| erp-construction-only.js DOMContentLoaded | static/js/orders/erp-construction-only.js:191 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
+| erp-construction-only.js DOMContentLoaded | static/js/orders/erp-construction-only.js:191 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 | erp-item-construction-done.js click | static/js/orders/erp-item-construction-done.js:190 |  | frontend/construction_home/site/as-done.ts, frontend/construction_home/gate/sheet.ts 등 15곳 | 누르기 as_installer_look, 누르기 as_installer_save |
 | erp-item-construction-done.js foms:main-content-swapped | static/js/orders/erp-item-construction-done.js:191 |  | frontend/construction_home/tablet/work.ts, frontend/as_installer/detail.ts | 누르기 as_installer_look, 누르기 as_installer_save |
-| erp-item-construction-done.js DOMContentLoaded | static/js/orders/erp-item-construction-done.js:195 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) |  |
+| erp-item-construction-done.js DOMContentLoaded | static/js/orders/erp-item-construction-done.js:195 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 
 ## JS 누르는 자리 (53)
 
@@ -509,7 +509,7 @@
 |---|---|---|---|---|
 | dashboard.js .erp-construction-action | static/js/construction/dashboard.js:645 |  | frontend/construction_home/tablet/work.ts, frontend/construction_home/work/actions.ts | 누르기 construction_work_after, 누르기 construction_work_gate |
 | dashboard.js .erp-btn-attachments-preview | static/js/construction/dashboard.js:1258 |  | frontend/construction_home/pc/list.ts |  |
-| dashboard.js #notification-list .notification-item[data-notification-id] | static/js/construction/dashboard.js:1341 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 |  |
+| dashboard.js #notification-list .notification-item[data-notification-id] | static/js/construction/dashboard.js:1341 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 | 시공 화면의 종 단추는 이 칸을 부르지 않는다. 견준 화면 278개에서 이 칸 말고는 같음 |
 | foms-as-done.js [data-fld-detail] | static/js/construction/foms-as-done.js:15 |  | frontend/construction_home/site/as-done.ts, frontend/construction_home/site/as-form.ts 등 4곳 | 누르기 construction_work_after, 누르기 construction_work_gate |
 | foms-as-done.js [data-asdone-form] | static/js/construction/foms-as-done.js:100, static/js/construction/foms-as-done.js:116, static/js/construction/foms-as-done.js:270 |  | frontend/construction_home/site/as-done.ts, frontend/construction_home/site/as-form.ts 등 4곳 | 누르기 construction_work_after |
 | foms-as-done.js .fld-asdone__photo | static/js/construction/foms-as-done.js:115 |  | frontend/construction_home/site/as-form.ts, frontend/construction_home/site/as-photos.ts 등 3곳 | 누르기 construction_work_after |
@@ -557,9 +557,9 @@
 | tablet-construction-workmode.js .foms-cwork-viewer__panel | static/js/foms/tablet-construction-workmode.js:323, static/js/foms/tablet-construction-workmode.js:362 |  | frontend/construction_home/tablet/stage.ts | 누르기 construction_work_pc |
 | tablet-construction-workmode.js [data-cwork-stage-img] | static/js/foms/tablet-construction-workmode.js:336, static/js/foms/tablet-construction-workmode.js:348 |  | frontend/construction_home/tablet/stage.ts | 누르기 construction_work_pc |
 | tablet-construction-workmode.js .foms-cwork-sheet-chip[data-cwork-sheet-idx] | static/js/foms/tablet-construction-workmode.js:359 |  | frontend/construction_home/tablet/stage.ts | 누르기 construction_work_pc |
-| erp-construction-only.js .card | static/js/orders/erp-construction-only.js:87 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
-| erp-construction-only.js [data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="collapse"], .nav-link, .flatpickr-calendar | static/js/orders/erp-construction-only.js:91 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
-| erp-construction-only.js .col-md-6 | static/js/orders/erp-construction-only.js:175 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
+| erp-construction-only.js .card | static/js/orders/erp-construction-only.js:87 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-construction-only.js [data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="collapse"], .nav-link, .flatpickr-calendar | static/js/orders/erp-construction-only.js:91 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-construction-only.js .col-md-6 | static/js/orders/erp-construction-only.js:175 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 
 ## JS 부르는 주소 (27)
 
@@ -575,10 +575,10 @@
 | dashboard.js /api/orders/${orderId}/attachments?category=${category} | static/js/construction/dashboard.js:751 |  | frontend/as_installer/verdict-save.ts, frontend/construction_home/gate/signature.ts 등 8곳 | 누르기 as_installer_save |
 | dashboard.js /api/orders/${orderId}/attachments/${id} | static/js/construction/dashboard.js:761 |  | frontend/as_installer/verdict-save.ts, frontend/construction_home/gate/signature.ts 등 9곳 | 누르기 construction_work_pc |
 | dashboard.js /api/orders/${orderId}/as/register | static/js/construction/dashboard.js:846 |  | frontend/construction_home/site/as-left.ts, frontend/construction_home/work/as-accept.ts | 누르기 construction_work_pc |
-| dashboard.js /erp/api/notifications?limit=20 | static/js/construction/dashboard.js:1299 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 |  |
-| dashboard.js /erp/api/notifications/${notificationId}/read | static/js/construction/dashboard.js:1361 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 |  |
+| dashboard.js /erp/api/notifications?limit=20 | static/js/construction/dashboard.js:1299 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 | 시공 화면의 종 단추는 이 칸을 부르지 않는다. 견준 화면 278개에서 이 칸 말고는 같음 |
+| dashboard.js /erp/api/notifications/${notificationId}/read | static/js/construction/dashboard.js:1361 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 | 시공 화면의 종 단추는 이 칸을 부르지 않는다. 견준 화면 278개에서 이 칸 말고는 같음 |
 | dashboard.js /erp/notifications/${notificationId}/open | static/js/construction/dashboard.js:1363 |  | frontend/as_installer/board-state.ts, frontend/as_installer/board-view.ts 등 6곳 |  |
-| dashboard.js /erp/api/notifications/read-all | static/js/construction/dashboard.js:1372 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 |  |
+| dashboard.js /erp/api/notifications/read-all | static/js/construction/dashboard.js:1372 |  | 없앰: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 종 단추는 공용 알림 창을 연다 | 시공 화면의 종 단추는 이 칸을 부르지 않는다. 견준 화면 278개에서 이 칸 말고는 같음 |
 | foms-as-done.js /api/orders/ | static/js/construction/foms-as-done.js:160, static/js/construction/foms-as-done.js:178, static/js/construction/foms-as-done.js:190 |  | frontend/as_installer/verdict-save.ts, frontend/construction_home/site/as-left.ts 등 11곳 | 누르기 as_installer_save, 답 as_installer_write |
 | foms-as-left.js /api/orders/ | static/js/construction/foms-as-left.js:100 |  | frontend/construction_home/site/as-left.ts, frontend/as_installer/verdict-save.ts 등 11곳 | 누르기 as_installer_save, 답 as_installer_write |
 | foms-cgate-thumbs.js /api/orders/ | static/js/construction/foms-cgate-thumbs.js:72, static/js/construction/foms-cgate-thumbs.js:135 |  | frontend/construction_home/gate/thumbs.ts, frontend/as_installer/verdict-save.ts 등 11곳 | 누르기 as_installer_save, 답 as_installer_write |
@@ -621,10 +621,10 @@
 | foms-visit-items.js data-foms-visit-items-loading | static/js/construction/foms-visit-items.js:147 |  | frontend/construction_home/gate/visit-rows.ts | 누르기 construction_work_gate |
 | foms-visit-items.js data-foms-visit-items-failed | static/js/construction/foms-visit-items.js:157 |  | frontend/construction_home/gate/visit-rows.ts |  |
 | tablet-construction-workmode.js data-cwork-active-idx | static/js/foms/tablet-construction-workmode.js:379 |  | frontend/construction_home/tablet/stage.ts, templates/construction_home/tablet/work.html | 누르기 construction_work_pc |
-| erp-construction-only.js data-erp-co-locked | static/js/orders/erp-construction-only.js:96 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
-| erp-item-construction-done.js data-erp-item-done-undo | static/js/orders/erp-item-construction-done.js:52 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) |  |
-| erp-item-construction-done.js data-uid | static/js/orders/erp-item-construction-done.js:53 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) |  |
-| erp-item-construction-done.js data-name | static/js/orders/erp-item-construction-done.js:54 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) |  |
+| erp-construction-only.js data-erp-co-locked | static/js/orders/erp-construction-only.js:96 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-item-construction-done.js data-erp-item-done-undo | static/js/orders/erp-item-construction-done.js:52 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-item-construction-done.js data-uid | static/js/orders/erp-item-construction-done.js:53 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
+| erp-item-construction-done.js data-name | static/js/orders/erp-item-construction-done.js:54 |  | 뺌: 주문 화면의 제품별 시공 완료(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 | erp-item-construction-done.js data-busy | static/js/orders/erp-item-construction-done.js:126 |  | frontend/construction_home/gate/complete.ts, frontend/construction_home/work/complete.ts | 누르기 construction_work_pc |
 
 ## JS 내보내는 신호 (2)
@@ -632,7 +632,7 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | foms-complete-gate.js foms:cgate-evidence | static/js/construction/foms-complete-gate.js:134 |  | frontend/construction_home/gate/state.ts (cgate-evidence) |  |
-| erp-construction-only.js foms:change-reason-required | static/js/orders/erp-construction-only.js:156 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) |  |
+| erp-construction-only.js foms:change-reason-required | static/js/orders/erp-construction-only.js:156 |  | 뺌: 주문 화면의 시공만 보기(주문 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 
 ## 화면이 넘기는 주소 (4)
 
@@ -692,7 +692,7 @@
 | orders.deleted_at | foms/api/construction/undo.py, foms/services/orders/construction_finish_service.py |  | foms/services/as_dashboard_display.py |  |
 | orders.customer_name | foms/api/cs/as_construction_push.py, foms/services/construction/as_board.py, foms/services/construction/undo_screen.py |  | foms/areas/as_installer/queries/board.py | 답 as_installer_read, 답 as_installer_write |
 | order_mutation_receipts.expires_at | foms/api/cs/as_installer_verdict.py |  | foms/areas/as_installer/service/verdict.py | 답 as_installer_read, 답 as_installer_write |
-| security_logs.id | foms/api/orders/item_construction_done.py, foms/services/kakao_alimtalk_construction.py, foms/services/orders/items_construction_gate.py |  | 뺌: 주문 화면의 제품별 시공 완료와 알림톡이 남기는 기록(그 구역이 옮긴다) |  |
+| security_logs.id | foms/api/orders/item_construction_done.py, foms/services/kakao_alimtalk_construction.py, foms/services/orders/items_construction_gate.py |  | 뺌: 주문 화면의 제품별 시공 완료와 알림톡이 남기는 기록(그 구역이 옮긴다) | 옛 파일이 그대로 남아 주문 화면에서만 실린다(시공 화면 템플릿에는 없음) |
 | security_logs.user_id | foms/api/orders/item_construction_done.py, foms/services/kakao_alimtalk_construction.py, foms/services/orders/items_construction_gate.py |  | foms/services/orders/admin_override.py, foms/services/security_log_writer.py | 답 as_installer_read, 답 as_installer_write |
 | security_logs.message | foms/api/orders/item_construction_done.py, foms/services/kakao_alimtalk_construction.py, foms/services/orders/items_construction_gate.py |  | foms/services/orders/admin_override.py, foms/services/security_log_writer.py | 답 as_installer_read, 답 as_installer_write |
 | security_logs.action | foms/api/orders/item_construction_done.py, foms/services/kakao_alimtalk_construction.py |  | foms/services/orders/admin_override.py, foms/services/security_log_writer.py | 답 as_installer_read, 답 as_installer_write |
