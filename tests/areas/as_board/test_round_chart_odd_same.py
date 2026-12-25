@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from foms.areas.as_board.service import round_chart as new
+from foms.areas.as_board.service import round_parts
 from foms.services.orders import as_round_chart as old
 from tests.areas.as_board.test_round_chart_same import ONE, TODAY, TWO, _entry, _files, _mixed_order, _order
 
@@ -168,3 +169,9 @@ def test_long_texts_are_cut_the_same(length, filler):
 def test_billing_is_said_the_same(billing, line):
     sd = _order([_entry("a", "system", text=line), _entry("b", "plan")], ONE, "c1", shipment={"as_billing": billing})
     assert _answer(new, sd, {}) == _answer(old, sd, {})
+
+
+@pytest.mark.parametrize("text", ["방문일 확정:2026-12-09", "방문일 확정:  2026-12-09 : 오전 ", " 방문일 확정: ", "방문일 취소", None])
+def test_visit_day_in_a_round_is_read_the_same(text):
+    lines = [{"text": "방문일 확정: 2026-12-01"}, {"text": text}]
+    assert round_parts._round_visit_date(lines) == old._round_visit_date(lines)
