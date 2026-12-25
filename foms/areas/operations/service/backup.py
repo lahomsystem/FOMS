@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy.orm import Session, scoped_session
 
 from foms.core.clock import now_utc_naive
-from foms.core.settings import read_setting
+from foms.core.settings import saved_setting
 from foms.services.backup_status import HEARTBEAT_SETTING_KEY
 
 #: 백업은 하루에 한 번 돈다. 조금 늦을 수 있으니 24시간에 여섯 시간을 더한다.
@@ -17,7 +17,8 @@ STALE_AFTER_HOURS = 30
 
 def load_heartbeat(session: Session | scoped_session) -> dict[str, Any] | None:
     """마지막으로 성공한 백업의 기록. 한 번도 없었으면 None."""
-    return read_setting(session, HEARTBEAT_SETTING_KEY) or None
+    heartbeat = saved_setting(session, HEARTBEAT_SETTING_KEY).value
+    return heartbeat if isinstance(heartbeat, dict) else None
 
 
 def evaluate_backup_status(

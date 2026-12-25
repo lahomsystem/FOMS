@@ -203,7 +203,7 @@ def test_stored_heartbeat_leads_to_the_same_judgement(app, stored):
         db_session.add(SystemSetting(setting_key=old_backup.HEARTBEAT_SETTING_KEY, setting_value=stored))
         db_session.commit()
     old, new = old_backup.load_heartbeat(db_session), new_backup.load_heartbeat(db_session)
-    assert new == (old or None)
+    assert new == old
     assert new_backup.evaluate_backup_status(new, now=NOW) == old_backup.evaluate_backup_status(old, now=NOW)
 
 

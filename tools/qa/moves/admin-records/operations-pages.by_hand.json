@@ -12,7 +12,7 @@
     "test": "tests/domains/test_operations_same_answers.py::test_backup_is_judged_the_same"
   },
   "load_heartbeat": {
-    "why": "설정 표를 직접 읽지 않고 공용 설정 함수로 읽는다. 저장된 값이 사전이 아니거나 비었으면 전과 같이 기록이 없는 것으로 본다.",
+    "why": "설정 표를 직접 읽지 않고 공용 설정 함수로 읽는다. 저장된 값이 사전이 아니면 전과 같이 기록이 없는 것으로 본다.",
     "test": "tests/domains/test_operations_same_answers.py::test_stored_heartbeat_leads_to_the_same_judgement"
   },
   "ops_approval_review": {
