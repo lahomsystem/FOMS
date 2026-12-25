@@ -30,13 +30,13 @@ _GROUPS = ("customer", "order", "drawing")
 
 
 def _order_stage_label(order: Order) -> str:
-    """Human-readable workflow stage for search disambiguation."""
+    """결과 줄에 적을 단계 이름. 이름이 같은 손님을 가려볼 수 있게 한다."""
     code = resolve_order_stage_code(order)
     return STAGE_LABELS.get(code, code) or "-"
 
 
 def _order_schedule_dates(order: Order) -> tuple[str | None, str | None]:
-    """Measurement/construction dates from structured_data schedule."""
+    """주문 문서에 적힌 실측일과 시공일."""
     sd = _ensure_dict(order.structured_data)
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     measurement = schedule.get("measurement") if isinstance(schedule.get("measurement"), dict) else {}
@@ -45,7 +45,7 @@ def _order_schedule_dates(order: Order) -> tuple[str | None, str | None]:
 
 
 def _order_schedule_summary(order: Order) -> str:
-    """Compact schedule line for search overlay disambiguation."""
+    """결과 줄에 짧게 적을 일정. 이름이 같은 손님을 가려볼 수 있게 한다."""
     sd = _ensure_dict(order.structured_data)
     meas, cons = _order_schedule_dates(order)
     schedule = resolve_queue_card_schedule(
@@ -58,7 +58,7 @@ def _order_schedule_summary(order: Order) -> str:
 
 
 def _order_search_href(order: Order, search_query: str) -> str:
-    """Deep link: ERP queue focus when possible, otherwise order edit."""
+    """누르면 갈 주소. ERP 주문은 그 주문이 있는 목록으로, 나머지는 주문 고치기 화면으로 간다."""
     if getattr(order, "is_erp_order", False):
         return build_order_queue_focus_href(order, search_query=search_query)
     return f"/edit/{order.id}?open=erp-order"

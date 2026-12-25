@@ -8,7 +8,7 @@ _CHOSUNG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 
 
 def _compact(text: str | None) -> str:
-    """Remove whitespace for comparison."""
+    """견줄 때 쓰도록 빈칸을 없앤다."""
     normalized = _normalize_for_search(text)
     return "".join(normalized.split()).lower()
 
@@ -28,7 +28,7 @@ def _is_four_digit_query(query: str) -> bool:
 
 
 def _to_chosung(text: str) -> str:
-    """Hangul syllables → initial consonant jamo string."""
+    """한글 낱자마다 첫소리만 뽑아 잇는다."""
     out: list[str] = []
     for char in text:
         if "가" <= char <= "힣":
@@ -42,6 +42,6 @@ def _to_chosung(text: str) -> str:
 
 
 def is_chosung_query(query: str) -> bool:
-    """True when query is jamo-only (e.g. ㄱㅁㅇ)."""
+    """찾는 말이 첫소리로만 되어 있는가(예: ㄱㅁㅇ)."""
     compact = _compact(query)
     return bool(compact) and all(ch in _CHOSUNG for ch in compact)

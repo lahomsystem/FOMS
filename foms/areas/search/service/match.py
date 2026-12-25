@@ -11,7 +11,7 @@ from models import Order
 
 
 def matches_query(haystack: str | None, query: str) -> bool:
-    """Substring or chosung-prefix match."""
+    """글 가운데 찾는 말이 들어 있거나 첫소리로 맞는가."""
     if not query.strip():
         return False
     compact_h = _compact(haystack)
@@ -42,7 +42,7 @@ def _order_phone(order: Order) -> str:
 
 
 def _order_address(order: Order) -> str:
-    """Display address from structured_data site paths, then Order column."""
+    """보일 주소. 주문 문서의 현장 주소를 먼저 보고, 없으면 주문의 주소 칸을 본다."""
     sd = _ensure_dict(order.structured_data)
     site = sd.get("site") if isinstance(sd.get("site"), dict) else {}
     for candidate in (
@@ -57,13 +57,13 @@ def _order_address(order: Order) -> str:
 
 
 def _format_contact_subtitle(phone: str, address: str) -> str:
-    """Single-line fallback subtitle: phone · address."""
+    """이름 아래 한 줄: 전화 · 주소."""
     parts = [part for part in (phone, address) if part]
     return " · ".join(parts)
 
 
 def _matches_phone(phone: str | None, erp_phone_digits: str | None, query: str) -> bool:
-    """Match formatted phone text or indexed digit column."""
+    """전화번호가 맞는가. 적힌 글과 숫자만 모은 칸을 모두 본다."""
     if matches_query(phone, query):
         return True
     digits_q = extract_phone_digit_query(query)
