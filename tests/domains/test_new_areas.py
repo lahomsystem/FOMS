@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from importlib import import_module
 from importlib.util import find_spec
@@ -50,6 +51,7 @@ def modes(monkeypatch) -> dict[str, str]:
     monkeypatch.delenv(area_switch.LOCAL_ENV, raising=False)
     monkeypatch.setattr(area_switch, "REMEMBER_SECONDS", 0)
     monkeypatch.setattr(area_switch, "_read", lambda: dict(chosen))
+    monkeypatch.setattr(area_switch, "_broken", set())  # 견본 구역이 넘어진 표시를 다음 시험에 남기지 않는다
     return chosen
 
 
@@ -129,7 +131,7 @@ def test_every_new_view_is_attached_to_the_real_app(app, area) -> None:
     routes, views = _routes(area), _new_views(area)
     blueprints = getattr(routes, "BLUEPRINTS", ())
     assert routes is None or views or blueprints, "routes 가 있는데 내놓은 주소가 없다"
-    assert app.extensions["area_switch"].get(area) == (import_module(f"foms.areas.{area}").TITLE if views else None)
+    assert app.extensions["area_switch"].get(area) == (import_module(f"foms.areas.{area}").TITLE if views or not blueprints else None)
     for endpoint in views:
         assert app.view_functions[endpoint].__code__.co_filename == area_switch.__file__
     for blueprint in blueprints:
@@ -148,17 +150,24 @@ def test_switch_screen_is_in_no_area(app) -> None:
     assert not [area for area in new_areas.area_names() if screen & _new_views(area).keys()]
 
 
-def test_all_areas_on_app_boots(app) -> None:
-    """모두 켜고 새로 띄운 앱의 주소 표가, 끄고 띄운 이 시험의 앱과 같다."""
+def _boot_addresses(turned_on: str) -> list[list[str]]:
+    """이 구역들을 켜고 앱을 따로 띄워 받은 주소 표."""
     code = ("import json; from app import app; from tests.domains.test_new_areas import _addresses; "
             "print('ADDRESSES' + json.dumps(_addresses(app)))")
     done = subprocess.run(
         [sys.executable, "-X", "utf8", "-c", code], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=180, check=False,
-        env={**os.environ, "DATABASE_URL": "sqlite:///:memory:", area_switch.LOCAL_ENV: ",".join(new_areas.area_names())},
+        env={**os.environ, "DATABASE_URL": "sqlite:///:memory:", area_switch.LOCAL_ENV: turned_on},
     )
     assert done.returncode == 0, done.stderr
     printed = next(line for line in done.stdout.splitlines() if line.startswith("ADDRESSES"))
-    assert json.loads(printed.removeprefix("ADDRESSES")) == _addresses(app)
+    return json.loads(printed.removeprefix("ADDRESSES"))
+
+
+def test_all_areas_on_app_boots() -> None:
+    """모두 켜고 띄운 앱과 모두 끄고 띄운 앱의 주소 표가 같다. 함께 쓰는 ``app`` 에는 다른 시험이 단 주소가 섞여 있어 견주지 못한다."""
+    with ThreadPoolExecutor() as pool:
+        turned_on, turned_off = pool.map(_boot_addresses, (",".join(new_areas.area_names()), ""))
+    assert turned_on == turned_off
 
 
 GOOD_VIEW = "'old_page': lambda: 'new'"
