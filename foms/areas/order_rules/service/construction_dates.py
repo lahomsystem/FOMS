@@ -58,7 +58,7 @@ def remaining_construction_dates(sd: Any, after: datetime.date) -> list[str]:
 
 
 def short_date_label(day_iso: str) -> str:
-    """``2026-11-05`` → ``11/5`` (화면 한 줄용)."""
+    """``YYYY-MM-DD`` → ``M/D`` (화면 한 줄용)."""
     day = datetime.date.fromisoformat(day_iso)
     return f"{day.month}/{day.day}"
 
@@ -67,7 +67,7 @@ def remaining_construction_note(sd: Any, today: Optional[datetime.date] = None) 
     """[시공 완료] 확인 창의 한 줄 — 오늘보다 뒤 시공일이 남았을 때만. 없으면 빈 글.
 
     제품마다 '시공 끝'(2단계)이 켜져 있고 나눠 시공하는 주문이면, '시공 끝' 제품의 날짜는 세지 않고
-    남은 제품의 시공일만 본다(설계서 2026-11-21-item-construction-done 5.1).
+    남은 제품의 시공일만 본다.
     """
     day = today or get_today_kst()
     remaining = _split_remaining_dates(sd, day)

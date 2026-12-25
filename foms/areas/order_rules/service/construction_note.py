@@ -88,21 +88,53 @@ def note_problem(sd: Any, line: Any) -> Optional[str]:
     return "이미 같은 메모가 있어요." if clean in note_lines(sd) else None
 
 
-def _alert_drawing_team(db: Any, order: Any, old_sd: dict, sd: dict, user: Any) -> list[tuple[str, Any, bool]]:
-    """도면팀 알림(apply) — 시공일 쓰기와 같은 인자 · 같은 실패 처리(알림 실패가 메모 저장을 막지 않는다)."""
+def alert_drawing_team(
+    db: Any, order: Any, old_sd: dict, sd: dict, *, apply_alert: Any, actor_id: Any, actor_name: str, failed_log: str,
+) -> list[tuple[str, Any, bool]]:
+    """도면팀 알림(apply). 알림 실패가 저장을 막지 않고 ``failed_log`` 로 기록만 한다. 시공일 저장도 같이 쓴다.
+
+    ``apply_alert`` 는 부르는 모듈이 들고 있는 알림 함수다(시험이 모듈마다 바꿔 끼운다).
+    """
     try:
-        notif, created = apply_drawing_order_change_alert(
-            db, order, old_sd, sd, actor_user_id=getattr(user, "id", None),
-            actor_name=getattr(user, "name", None) or "SYSTEM",
+        notif, created = apply_alert(
+            db, order, old_sd, sd, actor_user_id=actor_id, actor_name=actor_name,
             old_notes=getattr(order, "notes", None), new_notes=getattr(order, "notes", None),
             old_is_regional=getattr(order, "is_regional", None), new_is_regional=getattr(order, "is_regional", None),
             old_construction_type=getattr(order, "construction_type", None),
             new_construction_type=getattr(order, "construction_type", None),
         )
         return [("drawing", notif, created)]
-    except Exception:  # noqa: BLE001 — 도면팀 알림 실패가 메모 저장을 막으면 안 된다(시공일 쓰기와 같다)
-        log_handled_exception("construction note drawing alert")
+    except Exception:  # noqa: BLE001 — 도면팀 알림 실패가 저장을 막으면 안 된다(field_update 와 같다)
+        log_handled_exception(failed_log)
         return []
+
+
+def _alert_drawing_team(db: Any, order: Any, old_sd: dict, sd: dict, user: Any) -> list[tuple[str, Any, bool]]:
+    """메모 저장의 도면팀 알림 — 쓰는 사람을 행위자로 적는다."""
+    return alert_drawing_team(
+        db, order, old_sd, sd, apply_alert=apply_drawing_order_change_alert, actor_id=getattr(user, "id", None),
+        actor_name=getattr(user, "name", None) or "SYSTEM", failed_log="construction note drawing alert",
+    )
+
+
+def store_document_and_log(
+    db: Any, order: Any, old_sd: dict, sd: dict, actor_user_id: Any,
+) -> tuple[list, str, int]:
+    """고친 문서를 주문에 대입하고 납작 칸 · 변경 원장까지 쓴다(커밋 없음). 시공일 저장도 같이 쓴다.
+
+    Returns:
+        (바뀐 칸 목록, 변경 묶음 번호, 원장 줄 수).
+    """
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    sync_erp_flat_columns(order, sd)
+    order.structured_updated_at = now_utc_naive()
+
+    changes = diff_structured(old_sd, sd, max_changes=-1).changes
+    change_set_id = str(uuid.uuid4())
+    count = record_field_changes(db, changes, order_id=int(order.id), actor_user_id=actor_user_id,
+                                 change_set_id=change_set_id)
+    return changes, change_set_id, count
 
 
 def _apply(db: Any, order: Any, user: Any, line: str) -> NoteWrite:
@@ -119,15 +151,7 @@ def _apply(db: Any, order: Any, user: Any, line: str) -> NoteWrite:
     sd["notes"] = notes
     notifications = _alert_drawing_team(db, order, old_sd, sd, user)
 
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    sync_erp_flat_columns(order, sd)
-    order.structured_updated_at = now_utc_naive()
-
-    changes = diff_structured(old_sd, sd, max_changes=-1).changes
-    change_set_id = str(uuid.uuid4())
-    count = record_field_changes(db, changes, order_id=int(order.id), actor_user_id=getattr(user, "id", None),
-                                 change_set_id=change_set_id)
+    _changes, change_set_id, count = store_document_and_log(db, order, old_sd, sd, getattr(user, "id", None))
     return NoteWrite(before_lines=len(before), change_set_id=change_set_id, change_count=count,
                      notifications=notifications)
 

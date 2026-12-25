@@ -4,20 +4,16 @@ from __future__ import annotations
 
 import copy
 import datetime
-import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.service.construction_dates import all_construction_dates, pick_nearest_date, split_date_text
-from foms.areas.order_rules.service.diff import diff_structured
-from foms.areas.order_rules.service.field_change_writer import record_field_changes
+from foms.areas.order_rules.service.construction_note import alert_drawing_team, store_document_and_log
 from foms.areas.order_rules.service.item_construction_done import is_split_order, remaining_lines
 from foms.areas.order_rules.service.mutation import bump_mutation_version
 from foms.areas.order_rules.service.state_axes import read_main_stage
-from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
-from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import is_item_construction_done_enabled
 from foms.services.notifications.drawing_order_change import (
@@ -63,7 +59,7 @@ def _construction(sd: dict[str, Any]) -> dict[str, Any]:
     return construction
 
 
-#: 날짜 여럿을 한 칸에 적을 때의 이음 글 — 주문 칸 "2026-11-05, 2026-11-17" 과 같다.
+#: 날짜 여럿을 한 칸에 적을 때의 이음 글 — 주문 칸에 적힌 모양과 같다.
 DATE_JOIN = ", "
 
 #: 고른 날이 주문 시공일에 없을 때(화면이 오래됐거나 다른 사람이 먼저 옮겼다).
@@ -179,8 +175,55 @@ def _date_lists(sd: dict[str, Any]) -> tuple:
             tuple(tuple(split_date_text(item.get("construction_date"))) for item in items))
 
 
+def _construction_slot(sd: dict[str, Any]) -> dict[str, Any]:
+    """쓸 수 있는 ``schedule.construction`` 칸 — 없거나 dict 가 아니면 빈 dict 로 만든다(``sd`` 를 고친다)."""
+    if not isinstance(sd.get("schedule"), dict):
+        sd["schedule"] = {}
+    if not isinstance(sd["schedule"].get("construction"), dict):
+        sd["schedule"]["construction"] = {}
+    return sd["schedule"]["construction"]
+
+
+def _day_to_move(sd: dict[str, Any], order_days: list, from_date: Any, to_date: str, today: Any) -> str | None:
+    """나눠 시공하는 주문에서 옮길 날. 날은 두고 시간만 바꾸는 것이면 ``None``.
+
+    :raises ScheduleInputError: ``from_date`` 가 이 주문의 시공일이 아닐 때.
+    """
+    known = set(all_construction_dates(sd)) | set(order_days)
+    if str(from_date or "").strip():
+        from_day = clean_date(from_date)
+        if not from_day or from_day not in known:
+            raise ScheduleInputError(FROM_DATE_MISSING_MESSAGE)
+        return from_day
+    if to_date in known:
+        return None
+    return nearest_order_date(sd, today)
+
+
+def _move_one_day(sd: dict[str, Any], order_days: list, from_day: str, to_date: str) -> str:
+    """주문 칸 · 제품 칸에 적힌 ``from_day`` 를 ``to_date`` 로 바꾼다. 날 목록이 그대로면 원래 글로 되돌리고 빈 글."""
+    construction = sd["schedule"]["construction"]
+    before = _date_lists(sd)
+    items = [item for item in (sd.get("items") or []) if isinstance(item, dict)]
+    original_order = construction.get("date")
+    original_items = [(item, "construction_date" in item, item.get("construction_date")) for item in items]
+    if from_day in order_days:
+        construction["date"] = _replace_day(order_days, from_day, to_date)
+    for item in items:
+        item_days = split_date_text(item.get("construction_date"))
+        if from_day in item_days:
+            item["construction_date"] = _replace_day(item_days, from_day, to_date)
+    if _date_lists(sd) != before:
+        return from_day
+    construction["date"] = original_order
+    for item, had_key, text in original_items:
+        if had_key:
+            item["construction_date"] = text
+    return ""
+
+
 def move_construction_date(sd: dict[str, Any], *, from_date: Any, to_date: str, today: Any = None) -> str:
-    """'어느 날을 어느 날로' — 이미 복사한 ``sd`` 의 시공일 하나만 옮긴다(제자리 수정 · 순수 함수, 설계서 8절 N8).
+    """'어느 날을 어느 날로' — 이미 복사한 ``sd`` 의 시공일 하나만 옮긴다(제자리 수정 · 순수 함수).
 
     * 주문 칸이 비었거나 나눠 시공하는 주문(``is_split_order``)이 아니면 지금처럼 주문 칸을 ``to_date`` 로 통째로
       바꾸고 제품 칸은 두며 빈 글을 돌려준다.
@@ -193,42 +236,16 @@ def move_construction_date(sd: dict[str, Any], *, from_date: Any, to_date: str, 
     :raises ScheduleInputError: ``from_date`` 가 이 주문의 시공일이 아닐 때.
     :returns: 옮긴 날(``YYYY-MM-DD``). 통째로 바꿨거나 날이 그대로면 빈 글.
     """
-    if not isinstance(sd.get("schedule"), dict):
-        sd["schedule"] = {}
-    if not isinstance(sd["schedule"].get("construction"), dict):
-        sd["schedule"]["construction"] = {}
-    construction = sd["schedule"]["construction"]
+    construction = _construction_slot(sd)
     order_days = split_date_text(construction.get("date"))
     if not order_days or not is_split_order(sd):
         sync_items_for_whole_write(sd, to_date)
         construction["date"] = to_date
         return ""
-    known = set(all_construction_dates(sd)) | set(order_days)
-    if str(from_date or "").strip():
-        from_day = clean_date(from_date)
-        if not from_day or from_day not in known:
-            raise ScheduleInputError(FROM_DATE_MISSING_MESSAGE)
-    elif to_date in known:
+    from_day = _day_to_move(sd, order_days, from_date, to_date, today)
+    if from_day is None:
         return ""
-    else:
-        from_day = nearest_order_date(sd, today)
-    before = _date_lists(sd)
-    items = [item for item in (sd.get("items") or []) if isinstance(item, dict)]
-    original_order = construction.get("date")
-    original_items = [(item, "construction_date" in item, item.get("construction_date")) for item in items]
-    if from_day in order_days:
-        construction["date"] = _replace_day(order_days, from_day, to_date)
-    for item in items:
-        item_days = split_date_text(item.get("construction_date"))
-        if from_day in item_days:
-            item["construction_date"] = _replace_day(item_days, from_day, to_date)
-    if _date_lists(sd) == before:
-        construction["date"] = original_order
-        for item, had_key, text in original_items:
-            if had_key:
-                item["construction_date"] = text
-        return ""
-    return from_day
+    return _move_one_day(sd, order_days, from_day, to_date)
 
 
 def move_preview_day(sd: Any, current: str) -> str:
@@ -290,6 +307,34 @@ def validate_schedule_input(date: Any, time: Any) -> tuple[str, str]:
     return clean, text
 
 
+def _set_schedule_day(old_sd: dict[str, Any], sd: dict[str, Any], date: str, from_date: Any) -> tuple[str, str]:
+    """복사본 ``sd`` 에 시공일을 쓴다. 돌려주는 값은 (주문 칸에 남은 날 글, 옮긴 날)."""
+    construction = _construction_slot(sd)
+    if date and one_day_move_applies(old_sd):  # 비우기(협력사 판 [되돌리기])는 늘 통째로
+        moved_from = move_construction_date(sd, from_date=from_date, to_date=date)
+        return str(construction.get("date") or ""), moved_from
+    sync_items_for_whole_write(sd, date)  # 스위치 켜짐 · 나눠 시공 아님 → 날이 적힌 제품 칸도 같은 값(되돌리기면 비움)
+    construction["date"] = date
+    return date, ""
+
+
+def _alert_production_team(
+    db: Any, order: Any, change: tuple[str, str], actor_id: Any, actor_name: str,
+) -> list[tuple[str, Any, bool]]:
+    """생산팀 알림(apply). ``change`` 는 (앞 날, 뒤 날). 알림 실패가 저장을 막지 않는다."""
+    old_day, new_day = change
+    change_text = f"{_dates_to_md(old_day or None)} → {_dates_to_md(new_day or None)}"
+    try:
+        notif, created = apply_production_change_alert(
+            db, order, "construction_date", change_text,
+            actor_user_id=actor_id, actor_name=actor_name,
+        )
+        return [("production", notif, created)]
+    except Exception:  # noqa: BLE001 — 생산팀 알림 실패도 저장을 막지 않는다
+        log_handled_exception("construction schedule production alert")
+        return []
+
+
 def write_construction_schedule(
     db,
     order: Any,
@@ -316,60 +361,23 @@ def write_construction_schedule(
     new_time = before_time if (keep_existing_time and before_time) else time
 
     sd = copy.deepcopy(old_sd)
-    if not isinstance(sd.get("schedule"), dict):
-        sd["schedule"] = {}
-    schedule = sd["schedule"]
-    if not isinstance(schedule.get("construction"), dict):
-        schedule["construction"] = {}
-    moved_from = ""
     to_day = date
-    if date and one_day_move_applies(old_sd):  # 비우기(협력사 판 [되돌리기])는 늘 통째로
-        moved_from = move_construction_date(sd, from_date=from_date, to_date=date)
-        date = str(schedule["construction"].get("date") or "")
-    else:
-        sync_items_for_whole_write(sd, date)  # 스위치 켜짐 · 나눠 시공 아님 → 날이 적힌 제품 칸도 같은 값(되돌리기면 비움)
-        schedule["construction"]["date"] = date
-    schedule["construction"]["time"] = new_time
+    date, moved_from = _set_schedule_day(old_sd, sd, date, from_date)
+    sd["schedule"]["construction"]["time"] = new_time
 
     actor_id = getattr(user, "id", None)
     actor_name = getattr(user, "name", None) or "SYSTEM"
-    notifications: list[tuple[str, Any, bool]] = []
-    try:
-        notif, created = apply_drawing_order_change_alert(
-            db, order, old_sd, sd, actor_user_id=actor_id, actor_name=actor_name,
-            old_notes=getattr(order, "notes", None), new_notes=getattr(order, "notes", None),
-            old_is_regional=getattr(order, "is_regional", None), new_is_regional=getattr(order, "is_regional", None),
-            old_construction_type=getattr(order, "construction_type", None),
-            new_construction_type=getattr(order, "construction_type", None),
-        )
-        notifications.append(("drawing", notif, created))
-    except Exception:  # noqa: BLE001 — 도면팀 알림 실패가 시공일 저장을 막으면 안 된다(field_update 와 같다)
-        log_handled_exception("construction schedule drawing alert")
+    notifications = alert_drawing_team(db, order, old_sd, sd, apply_alert=apply_drawing_order_change_alert,
+                                       actor_id=actor_id, actor_name=actor_name,
+                                       failed_log="construction schedule drawing alert")
     if before_date != date or (moved_from and moved_from != to_day):
-        if moved_from:  # 날 하나만 옮겼다 — 알림 글도 "어느 날 → 어느 날"
-            change_text = f"{_dates_to_md(moved_from)} → {_dates_to_md(to_day or None)}"
-        else:
-            change_text = f"{_dates_to_md(before_date or None)} → {_dates_to_md(date or None)}"
-        try:
-            notif, created = apply_production_change_alert(
-                db, order, "construction_date", change_text,
-                actor_user_id=actor_id, actor_name=actor_name,
-            )
-            notifications.append(("production", notif, created))
-        except Exception:  # noqa: BLE001 — 생산팀 알림 실패도 저장을 막지 않는다
-            log_handled_exception("construction schedule production alert")
+        # 날 하나만 옮겼으면 알림 글도 "어느 날 → 어느 날"
+        change = (moved_from, to_day) if moved_from else (before_date, date)
+        notifications += _alert_production_team(db, order, change, actor_id, actor_name)
 
     if sd != old_sd:
         bump_mutation_version(order)  # 이 주문을 먼저 열어 둔 화면이 저장할 때 바뀐 것을 안다
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    sync_erp_flat_columns(order, sd)
-    order.structured_updated_at = now_utc_naive()
-
-    changes = diff_structured(old_sd, sd, max_changes=-1).changes
-    change_set_id = str(uuid.uuid4())
-    count = record_field_changes(db, changes, order_id=int(order.id), actor_user_id=actor_id,
-                                 change_set_id=change_set_id)
+    changes, change_set_id, count = store_document_and_log(db, order, old_sd, sd, actor_id)
     return ScheduleWrite(
         before_date=before_date, before_time=before_time, date=date, time=new_time,
         change_set_id=change_set_id, change_count=count,
@@ -395,7 +403,7 @@ class ScheduleConflict(RuntimeError):
 
 
 def confirm_partner_request(db, order: Any, user: Any, *, date: Any, time: Any) -> ScheduleWrite:
-    """출고 화면 협력사 희망 판 [확정] — 잠근 협력사 주문의 첫 시공일(설계서 §2.3).
+    """출고 화면 협력사 희망 판 [확정] — 잠근 협력사 주문의 첫 시공일.
 
     부르는 쪽이 ``lock_order_row`` 로 잠그고 협력사 주문인지 본다. 이미 시공일이 있거나 시공이 시작된
     단계면 :class:`ScheduleConflict`. 시공시간이 이미 있으면 그대로 둔다(바꾸면 사유 대상이 된다).
@@ -404,7 +412,7 @@ def confirm_partner_request(db, order: Any, user: Any, *, date: Any, time: Any) 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if str(getattr(order, "erp_construction_date", "") or "").strip() or not request_open(sd, order.erp_stage_code or ""):
         raise ScheduleConflict("다른 사람이 먼저 시공일을 정했어요.")
-    # 판에 보이는 첫 날 — 확정 대기 주문은 보통 비어 있어 옮길 날 없이 지금처럼 쓴다(설계서 8절).
+    # 판에 보이는 첫 날 — 확정 대기 주문은 보통 비어 있어 옮길 날 없이 지금처럼 쓴다.
     return write_construction_schedule(db, order, user, date=clean, time=text, keep_existing_time=True,
                                        from_date=first_order_date(sd))
 

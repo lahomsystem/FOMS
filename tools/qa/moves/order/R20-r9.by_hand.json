@@ -50,5 +50,21 @@
   "close_logistics_on_complete": {
     "why": "밖에서 부르는 이름 하나로 모았다",
     "test": "tests/areas/order_rules/test_same_r9b.py::test_close_before_as"
+  },
+  "move_construction_date": {
+    "why": "옮길 날 고르기와 하루 옮기기를 함수로 떼었다",
+    "test": "tests/areas/order_rules/test_same_r9a.py::test_move_functions"
+  },
+  "write_construction_schedule": {
+    "why": "날 쓰기와 생산팀 알림을 떼고, 도면팀 알림과 문서 저장은 메모 저장과 함께 쓰는 함수를 부른다",
+    "test": "tests/areas/order_rules/test_same_r9a.py::test_write_schedule"
+  },
+  "_alert_drawing_team": {
+    "why": "시공일 저장과 겹치던 대목을 함께 쓰는 함수로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9a.py::test_add_note"
+  },
+  "foms/services/orders/construction_note.py:_apply": {
+    "why": "시공일 저장과 겹치던 대목을 함께 쓰는 함수로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9a.py::test_add_note"
   }
 }

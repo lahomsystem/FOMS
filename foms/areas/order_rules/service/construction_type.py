@@ -18,7 +18,7 @@ def normalize_regional_construction_type(value: Any) -> str:
     return normalized if normalized in REGIONAL_CONSTRUCTION_TYPES else ""
 
 
-#: 상차일을 주문 화면 · 채널톡 PUSH 에 보이는 지방주문 구분(2026-12-14 사장님 지시: 협력사만).
+#: 상차일을 주문 화면 · 채널톡 PUSH 에 보이는 지방주문 구분(협력사만).
 PARTNER_CONSTRUCTION_TYPE = "협력사 시공"
 
 
