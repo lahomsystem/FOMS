@@ -12,7 +12,7 @@ from foms.areas.construction_home.queries.orders import (
     paginate_construction_orders,
     scheduled_wait_ids,
 )
-from foms.areas.construction_home.schemas.days import _DayRow, parse_day
+from foms.areas.construction_home.schemas.days import DayRow, parse_day
 from foms.areas.construction_home.schemas.filters import parse_construction_dashboard_filters
 from foms.areas.construction_home.schemas.stages import (
     CONSTRUCTION_BROWSE_CAP,
@@ -114,7 +114,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | 
     has_cons, has_as = kinds if kinds else (not as_hides_main_flow(focus), as_hides_main_flow(focus))
     # 협력사 희망일 줄인가 — 첫 화면 줄과 같은 판정(우리 시공일 줄이 없고 희망일이 그 날). 쿼리 1번.
     wish = bool(day) and not kinds and has_cons and pending_request_ids_by_date(db.query(Order).filter(Order.id == focus.id), [day]).get(focus.id) == day
-    row = _DayRow(focus, day, has_cons=has_cons, has_as=has_as, is_wish=wish)
+    row = DayRow(focus, day, has_cons=has_cons, has_as=has_as, is_wish=wish)
     site = build_day_cards([row], day=day)[0]
     attach_undo([site], [focus], user, get_today_kst())  # 마지막에 누른 처리의 취소 단추
     attach_as_drawings(db, [site], [row])  # AS 방문 상세 — 도면 탭 맨 앞에 AS 도면(쿼리 많아야 1번)

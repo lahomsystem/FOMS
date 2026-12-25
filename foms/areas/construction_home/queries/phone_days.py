@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy import and_, case, distinct, func, select, union_all
 
-from foms.areas.construction_home.queries.tablet_days import _day_pairs
+from foms.areas.construction_home.queries.tablet_days import day_pairs
 from foms.areas.construction_home.schemas.days import schedule_kinds
 from foms.areas.construction_home.schemas.stages import CONSTRUCTION_DONE_STAGE_CODES
 from foms.services.orders.remake_state import enabled as remake_enabled
@@ -23,7 +23,7 @@ def count_week(db: Any, conds: list[Any], days: list[str]) -> dict[str, dict[str
     """
     if not days:
         return {}
-    pairs = _day_pairs(sorted(set(days)), with_kinds=True)
+    pairs = day_pairs(sorted(set(days)), with_kinds=True)
     done_id = case((and_(Order.erp_stage_code.in_(CONSTRUCTION_DONE_STAGE_CODES), pairs.c.has_cons == 1), Order.id))
     stmt = (
         select(pairs.c.day, func.count(distinct(Order.id)), func.count(distinct(done_id)))

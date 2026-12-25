@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from tools.qa.behave.construction_steps import (
-    GATE, PAGE, REASON, choose, refuse_posts, sign, write)
+    GATE, PAGE, REASON, choose, enter, refuse_posts, sign, write)
 from tools.qa.behave.construction_steps import LOOK as LOOK
 from tools.qa.behave.tab import Run, Tab
 
@@ -27,6 +27,7 @@ def _site(tab: Tab, order: int, panel: str = "") -> None:
 
 def pc_start(tab: Tab) -> None:
     """시작하고 취소한다. 앞에 한 번은 거절당하고 한 번은 끊긴다."""
+    enter(tab)
     _row(tab, "시공손님급함")
     for status in (500, 0):
         refuse_posts(tab, "**/construction/start", status)
@@ -39,6 +40,7 @@ def pc_start(tab: Tab) -> None:
 
 def pc_complete(tab: Tab) -> None:
     """완료 창에서 사진 없이, 거절당하고, 사진을 넣고 끝낸다."""
+    enter(tab)
     _row(tab, "시공손님시작")
     tab.click('.erp-construction-action[data-action="completeConstruction"]', ms=1200)
     tab.click("#erp-cons-complete-btn", name="사진 없이", ms=1500)
@@ -52,6 +54,7 @@ def pc_complete(tab: Tab) -> None:
 
 def pc_after_done(tab: Tab) -> None:
     """끝낸 집에 사진을 더 올리고 AS 를 접수한다."""
+    enter(tab)
     _row(tab, "시공손님오늘끝")
     tab.click('.erp-construction-action[data-action="reuploadConstructionPhotos"]', ms=1200)
     tab.click("#erp-cons-reupload-btn", name="사진 없이", ms=1000)
@@ -66,6 +69,7 @@ def pc_after_done(tab: Tab) -> None:
 
 def phone_start(tab: Tab) -> None:
     """휴대폰에서 시작을 누르고 곧바로 한 번 더 누른 뒤 취소한다."""
+    enter(tab)
     _site(tab, 2)
     if tab.visible(START).count():
         tab.visible(START).first.dblclick()
@@ -76,6 +80,7 @@ def phone_start(tab: Tab) -> None:
 
 def phone_gate(tab: Tab) -> None:
     """완료 전 확인 창: 사진 없이 · 사진 · 서명 · 끊김 · 저장."""
+    enter(tab)
     _site(tab, 75)
     tab.click(OPEN_GATE, ms=1200)
     if tab.visible(SAVE_GATE).count():
@@ -95,6 +100,7 @@ def phone_gate(tab: Tab) -> None:
 
 def phone_gate_closed(tab: Tab) -> None:
     """사진을 올리다가 창을 닫고 다시 연다."""
+    enter(tab)
     _site(tab, 78)
     tab.click(OPEN_GATE, ms=1200)
     choose(tab, f'{GATE} [data-foms-cgate-input="before"]', 1, "시공 전 사진", 3000)
@@ -105,6 +111,7 @@ def phone_gate_closed(tab: Tab) -> None:
 
 def phone_fail(tab: Tab) -> None:
     """시공 불가: 까닭 없이 · 까닭을 골라 저장 · 취소."""
+    enter(tab)
     _site(tab, 76)
     tab.click('[data-action="constructionFail"]', ms=1200)
     tab.click(f"{REASON} [data-foms-reason-submit]", name="까닭 없이", ms=900)
@@ -119,6 +126,7 @@ def phone_fail(tab: Tab) -> None:
 
 def phone_undo(tab: Tab) -> None:
     """끝낸 집을 되돌린다. 먼저 한 번 끊긴다."""
+    enter(tab)
     _site(tab, 79, "done")
     if not tab.visible(UNDO).count():
         _site(tab, 79)
@@ -130,6 +138,7 @@ def phone_undo(tab: Tab) -> None:
 
 def phone_items(tab: Tab) -> None:
     """나눠 끝내는 집에서 오늘 할 것만 끝낸다."""
+    enter(tab)
     _site(tab, 85)
     tab.click(OPEN_GATE, ms=1500)
     choose(tab, f'{GATE} [data-foms-cgate-input="after"]', 2, "사진 올림", 3500)
@@ -139,6 +148,7 @@ def phone_items(tab: Tab) -> None:
 
 def phone_as_done(tab: Tab) -> None:
     """AS 방문 집: 글을 적고 사진을 넣어 끝낸 뒤 고치고 취소한다."""
+    enter(tab)
     _site(tab, 91, "done")
     write(tab, '[data-asdone-form]:not([hidden]) [data-asdone-text]', "경첩을 바꿈", "글 적음")
     choose(tab, "[data-asdone-form]:not([hidden]) [data-asdone-file]", 1, "사진 고름")
@@ -155,6 +165,7 @@ def phone_as_done(tab: Tab) -> None:
 
 def phone_as_left(tab: Tab) -> None:
     """AS 가 남았다고 고르고 접수한다."""
+    enter(tab)
     _site(tab, 92, "done")
     if tab.visible(".fld-asleft__opt").count():
         tab.click(".fld-asleft__opt", 1, ms=900)
@@ -164,6 +175,7 @@ def phone_as_left(tab: Tab) -> None:
 
 def tablet_fail(tab: Tab) -> None:
     """태블릿의 자세한 표에서 시공 불가를 누르고 닫는다."""
+    enter(tab)
     tab.go(f"{PAGE}?focus_order=77")
     if tab.visible("[data-cwork-fail]").count():
         tab.click("[data-cwork-fail]", ms=1200)

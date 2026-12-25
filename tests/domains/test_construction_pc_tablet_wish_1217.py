@@ -10,7 +10,7 @@ from __future__ import annotations
 import datetime
 
 from db import db_session
-from foms.services.construction import tablet_view as tv
+from tests.support import construction_home_paths as home_code
 from tests.support.construction_home_paths import mark_wish_dates, scheduled_wait_ids, wish_dates_for
 from tests.support.construction_home_paths import build_construction_row_dtos
 from foms.services.datetime_kst import get_today_kst
@@ -29,12 +29,12 @@ def test_tablet_detail_left_list_marks_wish_row_with_time(db) -> None:
     wish_id = _wish_order("희망태블릿", wish=_d(1), time="오후")
     plain_id = _plain_order("시공일태블릿", day=_d(1), stage="CONSTRUCTION")
     focus = db_session.get(Order, wish_id)
-    out = tv.build_detail(db_session, focus=focus, user=_admin(), mine_only=False, partner_org="",
+    out = home_code.build_detail(db_session, focus=focus, user=_admin(), mine_only=False, partner_org="",
                           date_arg=_d(1), worker_arg="", today=TODAY)
     rows = {o.id: o for o in out["orders"]}
-    assert getattr(rows[wish_id], tv.ROW_IS_WISH_ATTR) is True
-    assert getattr(rows[wish_id], tv.ROW_WISH_TIME_ATTR) == "오후"
-    assert getattr(rows[plain_id], tv.ROW_IS_WISH_ATTR) is False  # 대조군 — 우리 시공일 집
+    assert getattr(rows[wish_id], home_code.ROW_IS_WISH_ATTR) is True
+    assert getattr(rows[wish_id], home_code.ROW_WISH_TIME_ATTR) == "오후"
+    assert getattr(rows[plain_id], home_code.ROW_IS_WISH_ATTR) is False  # 대조군 — 우리 시공일 집
 
 
 def test_tablet_workmode_template_draws_wish_pill() -> None:

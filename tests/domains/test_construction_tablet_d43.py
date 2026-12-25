@@ -23,8 +23,8 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
-from foms.services.construction import tablet_first as tf
-from foms.services.construction import tablet_view as tv
+from tests.support import construction_home_paths as home_code
+from tests.support.construction_home_paths import patch_target
 from foms.services.datetime_kst import get_today_kst
 from models import Order, OrderScheduleDate, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
@@ -148,10 +148,10 @@ def test_view_only_account_right_note_is_photo_count_only(client, monkeypatch) -
 
 
 def test_production_progress_unit() -> None:
-    assert tf.production_progress({}) is None
-    assert tf.production_progress({"production": {"steps": []}}) is None
-    assert tf.production_progress({"production": {"steps": STEPS_3}}) == {"done": 2, "total": 3, "last": "조립"}
-    assert tf.production_note({"production": {"steps": [{"key": "cut", "done": False}]}}) == "아직 생산 중이에요"
+    assert home_code.production_progress({}) is None
+    assert home_code.production_progress({"production": {"steps": []}}) is None
+    assert home_code.production_progress({"production": {"steps": STEPS_3}}) == {"done": 2, "total": 3, "last": "조립"}
+    assert home_code.production_note({"production": {"steps": [{"key": "cut", "done": False}]}}) == "아직 생산 중이에요"
 
 
 # ── a52 AS 방문 집 ───────────────────────────────────────────────────────────
@@ -219,8 +219,8 @@ def test_undated_zero_has_no_line_and_worker_filter_applies(client, monkeypatch)
 def test_undated_cap_reports_more(client, monkeypatch) -> None:
     for i in range(3):
         _order(f"가짜캡{i}")
-    monkeypatch.setattr(tf, "DAY_ROWS_CAP", 2)
-    monkeypatch.setattr(tv, "DAY_ROWS_CAP", 2)
+    monkeypatch.setattr(*patch_target("DAY_ROWS_CAP_READ"), 2)
+    monkeypatch.setattr(*patch_target("DAY_ROWS_CAP_UNDATED"), 2)
     _login(client, monkeypatch)
     left = _cut(_get(client, "?undated=1"), 'class="foms-cwork-timeline"', "</aside>")
     assert len(re.findall(r'class="foms-cwork-card[ "]', left)) == 2 and "더 있는 집은 안 보여요" in left
@@ -276,10 +276,10 @@ def test_old_deeplink_as_house_picks_as_visit_day_not_construction_day() -> None
     시공일(오늘 +1)이 AS 방문일(오늘 +3)보다 가까워도 AS 방문일을 고른다. AS 아닌 집은 시공일.
     """
     oid = _order("가짜딥링크AS", kinds={"construction": _d(1), "as_visit": _d(3)}, status="AS_RECEIVED")
-    assert tv.resolve_focus_day(db_session, oid, is_as=True) == _d(3)
-    assert tv.resolve_focus_day(db_session, oid, is_as=False) == _d(1)
+    assert home_code.resolve_focus_day(db_session, oid, is_as=True) == _d(3)
+    assert home_code.resolve_focus_day(db_session, oid, is_as=False) == _d(1)
     only_c = _order("가짜딥링크AS시공일만", kinds={"construction": _d(2)}, status="AS_RECEIVED")
-    assert tv.resolve_focus_day(db_session, only_c, is_as=True) == _d(2)  # AS 방문일이 없으면 다른 종류로
+    assert home_code.resolve_focus_day(db_session, only_c, is_as=True) == _d(2)  # AS 방문일이 없으면 다른 종류로
 
 
 # ── D44 상세 왼쪽 목록 다듬기 ────────────────────────────────────────────────

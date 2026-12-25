@@ -4,22 +4,22 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, or_, select
-
+from foms.areas.construction_home.queries.done_records import fetch_done_photos, fetch_sealed_evidences
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.as_installer_done import installer_done_entry
-from models import OrderAttachment, OrderConstructionAttempt
 
 __all__ = ["build_done_photos", "mark_signatures"]
 
 
 def _ids(evidence: Any, key: str) -> set[int]:
+    """증빙 한 묶음에서 ``key`` 칸의 첨부 번호들."""
     values = evidence.get(key) if isinstance(evidence, dict) else None
     return {v for v in values if isinstance(v, int)} if isinstance(values, list) else set()
 
 
 def _view(att: Any) -> dict:
+    """사진 · 동영상 하나를 화면에 그릴 값."""
     key = str(att.storage_key or "")
     is_video = str(att.file_type or "") == "video"
     return {"id": att.id, "url": f"/api/files/view/{key}", "is_video": is_video,
@@ -29,15 +29,14 @@ def _view(att: Any) -> dict:
 def _evidences(db: Any, order: Any) -> list[dict]:
     """지금 증빙 + 지난 방문에 봉인된 증빙(나눠 시공 · 재방문). 쿼리 1번."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    sealed = db.execute(select(OrderConstructionAttempt.evidence)
-                        .where(OrderConstructionAttempt.order_id == order.id)).scalars()
+    sealed = fetch_sealed_evidences(db, order.id)
     construction = sd.get("construction")
     live = construction.get("evidence") if isinstance(construction, dict) else None
     return [ev for ev in (live, *sealed) if isinstance(ev, dict)]
 
 
 def mark_signatures(db: Any, order: Any, items: list[dict]) -> None:
-    """시공 첨부 목록 줄마다 고객 서명인지(``is_signature``) 적는다 — [사진 다시 올리기]가 서명은 지우지 않게(12-22)."""
+    """시공 첨부 목록 줄마다 고객 서명인지(``is_signature``) 적는다 — [사진 다시 올리기]가 서명은 지우지 않게."""
     signatures = {ev.get("signature_att_id") for ev in _evidences(db, order)} if items else set()
     for item in items:
         item["is_signature"] = item.get("id") in signatures
@@ -56,15 +55,8 @@ def build_done_photos(db: Any, order: Any) -> list[dict]:
     signatures = {ev.get("signature_att_id") for ev in evidences}
 
     as_log_id = str((installer_done_entry(sd, current_cycle(sd)) or {}).get("id") or "")
-    wanted = OrderAttachment.category == "construction"
-    if as_log_id:
-        wanted = or_(wanted, and_(OrderAttachment.category == "as", OrderAttachment.as_log_id == as_log_id))
-    rows = db.execute(
-        select(OrderAttachment).where(OrderAttachment.order_id == order.id, wanted)
-        .order_by(OrderAttachment.sort_order.asc().nulls_last(), OrderAttachment.id.asc())).scalars()
-
     groups: dict[str, list[dict]] = {"시공 전 사진": [], "시공 후 사진": [], "고객 서명": [], "AS 완결 사진": []}
-    for att in rows:
+    for att in fetch_done_photos(db, order.id, as_log_id):
         if att.deleted_at is not None or not att.storage_key:
             continue
         if att.category == "as":

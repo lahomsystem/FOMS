@@ -8,7 +8,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.construction import phone_home as ph
+from tests.support import construction_home_paths as home_code
 from tests.domains.test_auth_finance import _make_user
 from tests.domains.test_construction_phone_home import TODAY, _admin, _d, _order, db  # noqa: F401 — fixture
 
@@ -34,7 +34,7 @@ def _two_day() -> int:
 
 
 def _mine(user, day):
-    return ph.build_phone_home(db_session, user=user, mine_only=True, today=TODAY, selected=day)
+    return home_code.build_phone_home(db_session, user=user, mine_only=True, today=TODAY, selected=day)
 
 
 def test_앞날_기사는_뒷날에_그_집이_안_뜨고_띠_수도_빠진다(db) -> None:
@@ -60,7 +60,7 @@ def test_뒷날_기사는_뒷날만_그날_사람만(db) -> None:
 def test_관리자는_두_날_다(db) -> None:
     oid = _two_day()
     for day in (_d(0), _d(2)):
-        home = ph.build_phone_home(db_session, user=_admin(), mine_only=False, today=TODAY, selected=day)
+        home = home_code.build_phone_home(db_session, user=_admin(), mine_only=False, today=TODAY, selected=day)
         assert oid in [c["id"] for c in home["cards"]]
 
 
@@ -68,7 +68,7 @@ def test_관리자는_두_날_다(db) -> None:
 # 태블릿 · PC 시공 첫 화면과 상세 왼쪽 목록도 같은 판정(사장님 2026-12-12 '태블릿 · PC 도 살펴보기')
 # --------------------------------------------------------------------------
 def _tablet(user, day, *, mine_only=True, worker=None):
-    from foms.services.construction.tablet_first import build_tablet_first
+    from tests.support.construction_home_paths import build_tablet_first
     return build_tablet_first(db_session, user=user, mine_only=mine_only, selected=day, worker=worker,
                               worker_settings=[], today=TODAY)
 
@@ -96,7 +96,7 @@ def test_태블릿_시공자_칸을_고르면_그_사람이_가는_날만(db) ->
 
 
 def test_상세_왼쪽_목록도_그날_안_가는_집은_뺀다(db) -> None:
-    from foms.services.construction.tablet_view import build_detail
+    from tests.support.construction_home_paths import build_detail
     from models import Order
     oid = _two_day()
     other = _order("가짜옆집", days=[_d(2)])

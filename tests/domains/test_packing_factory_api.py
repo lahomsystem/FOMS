@@ -16,7 +16,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction.tablet_first import _packing_fields
+from tests.support.construction_home_paths import _packing_fields
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import get_today_kst
 from foms.services.shipment import packing_factory as pf

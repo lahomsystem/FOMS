@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime
 
 from db import db_session
-from foms.services.construction import tablet_first as tf
+from tests.support import construction_home_paths as home_code
 from foms.services.orders import remake_state as rs
 from models import Order, OrderScheduleDate
 from tests.domains.test_auth_finance import _make_user
@@ -86,7 +86,7 @@ def _remake_order(day: str, visit_day: str, *, stage: str = "CONSTRUCTION", rema
 
 
 def _first_screen_ids(selected: str) -> list[int]:
-    result = tf.build_tablet_first(db_session, user=_make_user("ADMIN", "CS"), mine_only=False,
+    result = home_code.build_tablet_first(db_session, user=_make_user("ADMIN", "CS"), mine_only=False,
                                    worker_settings=[{"name": "최우진", "capacity": 10, "off_dates": []}],
                                    selected=selected, today=datetime.date(2026, 12, 14))
     return [r["id"] for s in result["sections"] if s["date"] == selected for g in s["groups"] for r in g["rows"]]

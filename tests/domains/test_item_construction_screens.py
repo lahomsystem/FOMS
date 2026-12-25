@@ -26,7 +26,7 @@ from werkzeug.security import generate_password_hash
 from tests.support.asset_urls import asset_url_call
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
-from foms.services.construction import tablet_first as tf
+from tests.support import construction_home_paths as home_code
 from tests.support.construction_home_paths import build_construction_row_dtos, patch_target
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import item_construction_view as icv
@@ -195,10 +195,10 @@ def test_tablet_first_product_text_marks_done_items(monkeypatch) -> None:
             self.shipment_visible_items = sd["items"]
             self.product = "가짜장"
 
-    assert tf._product_text(_R(_split_sd())) == "부엌가구 · 끝, 화장대"
-    assert tf._product_text(_R(_split_sd(done=False))) == "부엌가구 외 1"  # 대조군: 지금 글 그대로
+    assert home_code._product_text(_R(_split_sd())) == "부엌가구 · 끝, 화장대"
+    assert home_code._product_text(_R(_split_sd(done=False))) == "부엌가구 외 1"  # 대조군: 지금 글 그대로
     monkeypatch.setenv(FLAG, "0")
-    assert tf._product_text(_R(_split_sd())) == "부엌가구 외 1"
+    assert home_code._product_text(_R(_split_sd())) == "부엌가구 외 1"
 
 
 @pytest.mark.parametrize("role,team,stage,can", [

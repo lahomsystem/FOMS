@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.construction.tablet_view import day_row_kinds
+from tests.support.construction_home_paths import day_row_kinds
 from models import Order, OrderScheduleDate
 from tests.domains.test_construction_wish_day_1217 import _d, _plain_order
 

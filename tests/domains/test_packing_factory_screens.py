@@ -20,7 +20,7 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.construction.tablet_first import _packing_fields
+from tests.support.construction_home_paths import _packing_fields
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.shipment.packing_access import (
@@ -328,14 +328,14 @@ def test_css_contracts():
 
 def test_construction_first_screen_wraps_split_packing_text(app):
     """시공 탭 첫 화면 '출고' 칸 — 공장 둘로 나뉜 포장 글만 상태 split(두 줄 모양) · 모양 파일 실을지(has_packing_split)."""
-    from foms.services.construction import tablet_first as tf
+    from tests.support import construction_home_paths as home_code
 
     mixed = _order(f"pt{next(_seq)}", f2=True, packing=_checked_f1("x"))
     plain = _order(f"pt{next(_seq)}", f2=False)
     admin = User(username=f"pft-{next(_seq)}", password="x", role="ADMIN", team="CS", name="가짜관리", is_active=True)
     db_session.add(admin)
     db_session.commit()
-    first = tf.build_tablet_first(db_session, user=admin, mine_only=False, worker_settings=[], worker="", today=get_today_kst())
+    first = home_code.build_tablet_first(db_session, user=admin, mine_only=False, worker_settings=[], worker="", today=get_today_kst())
     rows = {r["id"]: r for s in first["sections"] for g in s["groups"] for r in g["rows"]}
     assert rows[mixed]["packing_state"] == "split" and rows[mixed]["packing_text"] == "포장 1공장 0/4 · 2공장 0/3"
     assert rows[plain]["packing_state"] != "split" and first["has_packing_split"] is True

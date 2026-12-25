@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from tools.qa.behave.construction_steps import LOOK as LOOK
-from tools.qa.behave.construction_steps import PAGE, ROOT, round_trips
+from tools.qa.behave.construction_steps import PAGE, ROOT, enter, round_trips
 from tools.qa.behave.tab import Run, Tab
 
 AWAY = "/erp/completion"
@@ -47,6 +47,7 @@ def pc_shell(tab: Tab) -> None:
 
 def tablet_days(tab: Tab) -> None:
     """날짜 띠를 옮기고 하루를 고르고 더 보기를 연다."""
+    enter(tab)
     tab.go(PAGE)
     tab.click(DAY_NAV, ms=1500)
     tab.click('[data-ship-day="2026-12-17"]', ms=1500)
@@ -57,17 +58,18 @@ def tablet_days(tab: Tab) -> None:
     tab.back()
 
 
-def tablet_ranges(tab: Tab) -> None:
-    """자세한 표에서 기간을 바꾸고 집을 고른다."""
-    tab.go(f"{PAGE}?focus_order=78")
-    for name in ("tomorrow", "week", "all", "today"):
-        tab.click(f'[data-cwork-range="{name}"]', ms=900)
-    for button in ("[data-cwork-more]", "[data-cwork-back]"):
-        if tab.visible(button).count():
-            tab.click(button, ms=900)
+def tablet_modes(tab: Tab) -> None:
+    """왼쪽 목록이 있는 세 화면(한 집 · 날짜 없는 집 · 찾기)을 열고 날짜 목록으로 돌아간다."""
+    enter(tab)
+    for query, name in (("focus_order=78", "한 집"), ("undated=1", "날짜 없는 집"), ("q=시공손님", "찾기")):
+        tab.go(f"{PAGE}?{query}", name)
+        if tab.visible("[data-cwork-more]").count():
+            tab.click("[data-cwork-more]", ms=900)
+        tab.click("[data-cwork-back]", ms=2500)
 
 
 def tablet_shell(tab: Tab) -> None:
+    enter(tab)
     round_trips(tab, PAGE, ROOT, AWAY)
     tab.click('[data-ship-day="2026-12-17"]', ms=1500)
     tab.back()
@@ -75,6 +77,7 @@ def tablet_shell(tab: Tab) -> None:
 
 def phone_week(tab: Tab) -> None:
     """요일 띠에서 날을 옮기고 집을 열었다가 돌아온다."""
+    enter(tab)
     tab.go(PAGE)
     tab.click('.fld-week__day[data-date="2026-12-17"]', ms=1500)
     tab.click('.fld-week__day[data-date="2026-12-16"]', ms=1500)
@@ -86,6 +89,7 @@ def phone_week(tab: Tab) -> None:
 
 def phone_tabs(tab: Tab) -> None:
     """현장 상세의 칸을 바꾸고 도면을 연다."""
+    enter(tab)
     for order in (1, 78, 99):
         tab.go(f"{PAGE}?focus_order={order}", f"집 {order}")
         for name in ("info", "done", "drawing"):
@@ -99,6 +103,7 @@ def phone_tabs(tab: Tab) -> None:
 
 def phone_filters(tab: Tab) -> None:
     """휴대폰 홈의 거르기를 연다."""
+    enter(tab)
     tab.go(PAGE)
     if tab.visible(".erp-mobile-queue-filters__open").count():
         tab.click(".erp-mobile-queue-filters__open", ms=900)
@@ -108,6 +113,7 @@ def phone_filters(tab: Tab) -> None:
 
 
 def phone_shell(tab: Tab) -> None:
+    enter(tab)
     round_trips(tab, PAGE, ROOT, "/erp/shipment")
     tab.click('.fld-week__day[data-date="2026-12-17"]', ms=1500)
     tab.click(".fld-card__name", ms=1500)
@@ -116,7 +122,7 @@ def phone_shell(tab: Tab) -> None:
 
 RUNS = [
     Run("admin", "pc", pc_alerts), Run("sales", "pc", pc_alerts), Run("admin", "pc", pc_rows), Run("admin", "pc", pc_shell),
-    Run("admin", "tablet", tablet_days), Run("installer", "tablet", tablet_days), Run("admin", "tablet", tablet_ranges),
+    Run("admin", "tablet", tablet_days), Run("installer", "tablet", tablet_days), Run("admin", "tablet", tablet_modes),
     Run("admin", "tablet", tablet_shell), Run("installer", "phone", phone_week), Run("admin", "phone", phone_week),
     Run("installer", "phone", phone_tabs), Run("admin", "phone", phone_filters), Run("installer", "phone", phone_shell),
 ]

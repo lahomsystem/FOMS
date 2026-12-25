@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.construction import phone_home as ph
+from tests.support import construction_home_paths as home_code
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.item_construction_view import visit_day
 from models import Order
@@ -70,7 +70,7 @@ def test_split_card_carries_remaining_note_and_visit_day(db) -> None:
     plain = _cons_order("보통", days=[_d(0)])
     db_session.get(Order, plain).as_received_date = "2026-12-01"
     db_session.commit()
-    result = ph.build_phone_home(db_session, user=_admin(), mine_only=False, today=TODAY)
+    result = home_code.build_phone_home(db_session, user=_admin(), mine_only=False, today=TODAY)
     cards = {c["id"]: c for c in result["cards"]}
     assert cards[split]["remaining_construction_note"].endswith("시공이 남아 있어요"), cards[split]
     assert cards[split]["item_done_visit_date"] == visit_day(_d(0))
@@ -85,7 +85,7 @@ def test_factory_packing_card_flags_packing_split(db) -> None:
     """공장 꼴 포장(2공장 장이 섞임) 카드만 ``packing_split`` — 첫 화면은 하나라도 있으면 ``has_packing_split``."""
     f2 = _pf_order("pc", f2=True, packing=_checked_f1("pc"))
     plain = _pf_order("plain", f2=False)
-    result = ph.build_phone_home(db_session, user=_admin(), mine_only=False)
+    result = home_code.build_phone_home(db_session, user=_admin(), mine_only=False)
     cards = {c["id"]: c for c in result["cards"]}
     assert cards[f2]["packing_split"] is True and cards[plain]["packing_split"] is False
     assert result["has_packing_split"] is True

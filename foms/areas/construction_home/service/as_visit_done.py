@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
+from foms.areas.construction_home.queries.done_records import load_attachments, load_by_user
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.construction.as_board import as_complete_denial
 from foms.services.datetime_kst import format_datetime_kst
@@ -13,7 +14,6 @@ from foms.services.orders.as_cycle_service import AS_COMPLETED, current_cycle, c
 from foms.services.orders.as_installer_done import can_modify_installer_done, installer_done_entry
 from foms.services.orders.as_log import current_reception_entry
 from foms.services.orders.team_labels import TEAM_LABELS
-from models import OrderAttachment, User
 
 STATE_OPEN = "open"
 STATE_DONE_INSTALLER = "done_installer"
@@ -21,7 +21,7 @@ STATE_DONE_OFFICE = "done_office"
 
 
 def _month_day(iso: Any) -> str:
-    """``2026-12-15`` · ``2026-12-15 09:10`` → ``12월 15일``. 읽을 수 없으면 빈 글."""
+    """``YYYY-MM-DD`` 로 시작하는 글 → ``몇 월 며칠`` 꼴. 읽을 수 없으면 빈 글."""
     text = str(iso or "").strip()[:10]
     try:
         d = datetime.date.fromisoformat(text)
@@ -42,6 +42,7 @@ def _plain(html: Any) -> str:
 
 
 def _reception_view(sd: dict, by_user: Any) -> dict:
+    """지금 AS 접수 줄의 글 · 접수한 사람 · 접수한 날."""
     entry = current_reception_entry(sd) or {}
     by = str(entry.get("by") or "").strip()
     who = f"{_team_short(by_user)} {by}".strip() if by_user is not None else by
@@ -54,6 +55,7 @@ def _reception_view(sd: dict, by_user: Any) -> dict:
 
 
 def _photo_views(attachments: list[Any], log_id: str) -> list[dict]:
+    """그 완료 줄에 묶인, 지우지 않은 사진 · 동영상을 화면에 그릴 값."""
     out: list[dict] = []
     for att in attachments or []:
         if getattr(att, "category", "") != "as" or getattr(att, "as_log_id", None) != log_id:
@@ -67,23 +69,6 @@ def _photo_views(attachments: list[Any], log_id: str) -> list[dict]:
         thumb = "" if is_video else (list_thumb_url(key) or "")
         out.append({"id": att.id, "url": f"/api/files/view/{key}", "thumb_url": thumb, "is_video": is_video})
     return out
-
-
-def _load_by_user(db: Any, sd: dict) -> Any:
-    """접수한 사람(팀 표기용) — 접수 줄의 ``by_id`` 로 1건만 읽는다. 없으면 None."""
-
-    by_id = (current_reception_entry(sd) or {}).get("by_id")
-    return db.get(User, by_id) if db is not None and isinstance(by_id, int) else None
-
-
-def _load_attachments(db: Any, order_id: int, log_id: str) -> list[Any]:
-    from sqlalchemy import select
-
-    stmt = (select(OrderAttachment)
-            .where(OrderAttachment.order_id == order_id, OrderAttachment.category == "as",
-                   OrderAttachment.as_log_id == log_id)
-            .order_by(OrderAttachment.sort_order.asc().nulls_last(), OrderAttachment.id.asc()))
-    return list(db.execute(stmt).scalars())
 
 
 def build_as_done_view(order: Any, user: Any, today: str, attachments: list[Any] | None = None, *,
@@ -106,7 +91,7 @@ def build_as_done_view(order: Any, user: Any, today: str, attachments: list[Any]
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     cycle = current_cycle(sd)
     if by_user is None:
-        by_user = _load_by_user(db, sd)
+        by_user = load_by_user(db, sd)
     view: dict = {
         "state": STATE_OPEN, "reception": _reception_view(sd, by_user), "done": None,
         "can_complete": False, "can_modify": False, "deny": "",
@@ -123,9 +108,9 @@ def build_as_done_view(order: Any, user: Any, today: str, attachments: list[Any]
         return view
     log_id = str(entry.get("id") or "")
     can_modify = can_modify_installer_done(sd, user, today)
-    # 완결 사진은 다음 날에도 보인다(사장님 2026-12-22 "다음 날에도 보이기").
+    # 완결 사진은 다음 날에도 보인다.
     if attachments is None and db is not None and log_id:
-        attachments = _load_attachments(db, order.id, log_id)
+        attachments = load_attachments(db, order.id, log_id)
     photos = _photo_views(attachments or [], log_id)
     view["state"] = STATE_DONE_INSTALLER
     view["done"] = {"log_id": log_id, "date_label": date_label, "by": str(entry.get("by") or "").strip(),

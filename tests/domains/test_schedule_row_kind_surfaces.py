@@ -15,8 +15,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction import tablet_first as tf
-from foms.services.construction import tablet_view as tv
+from tests.support import construction_home_paths as home_code
 from tests.support.construction_home_paths import CONSTRUCTION_ACTIVE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import schedule_row_kind as rk
@@ -99,7 +98,7 @@ def _admin_ns() -> SimpleNamespace:
 def test_constants_match_the_read_models_they_restate() -> None:
     """잎 모듈이 다시 적은 값은 출고 · 시공 읽기 모델의 값과 같다(한쪽만 바뀌면 화면끼리 어긋난다)."""
     assert rk.AS_ORDER_STATUSES == tuple(AS_SHIPMENT_STATUSES)
-    assert set(rk.MAIN_FLOW_OPEN_STAGE_CODES) == set(tf.PRODUCTION_STAGE_CODES) | set(CONSTRUCTION_ACTIVE_STAGE_CODES)
+    assert set(rk.MAIN_FLOW_OPEN_STAGE_CODES) == set(home_code.PRODUCTION_STAGE_CODES) | set(CONSTRUCTION_ACTIVE_STAGE_CODES)
     assert "CS" not in rk.MAIN_FLOW_OPEN_STAGE_CODES and "COMPLETED" not in rk.MAIN_FLOW_OPEN_STAGE_CODES  # M2
 
 
@@ -130,7 +129,7 @@ def test_row_is_as_reads_attached_kind_then_falls_back_to_order_only() -> None:
 # ── 태블릿 시공 탭 ───────────────────────────────────────────────────────────
 
 def _first(**kw) -> dict:
-    return tf.build_tablet_first(db_session, user=_admin_ns(), mine_only=False, worker_settings=WORKERS, worker="", **kw)
+    return home_code.build_tablet_first(db_session, user=_admin_ns(), mine_only=False, worker_settings=WORKERS, worker="", **kw)
 
 
 def _rows(result: dict, day: str | None = None) -> dict[int, dict]:
@@ -236,8 +235,8 @@ def test_old_deeplink_of_open_main_flow_as_order_opens_its_construction_day(app)
     oid = _order("가짜딥링크열린AS", stage="CONSTRUCTION", status="AS_RECEIVED", cons=_d(1), as_visit=_d(3))
     closed = _order("가짜딥링크닫힌AS", stage="COMPLETED", status="AS_RECEIVED", cons=_d(1), as_visit=_d(3))
     args = dict(user=_admin_ns(), mine_only=False, partner_org="", date_arg=None, worker_arg="")
-    assert tv.build_detail(db_session, focus=db_session.get(Order, oid), **args)["date"] == _d(1)
-    assert tv.build_detail(db_session, focus=db_session.get(Order, closed), **args)["date"] == _d(3)  # 대조군
+    assert home_code.build_detail(db_session, focus=db_session.get(Order, oid), **args)["date"] == _d(1)
+    assert home_code.build_detail(db_session, focus=db_session.get(Order, closed), **args)["date"] == _d(3)  # 대조군
 
 
 def test_old_deeplink_prefers_upcoming_as_visit_when_construction_days_are_past(app) -> None:
@@ -246,9 +245,9 @@ def test_old_deeplink_prefers_upcoming_as_visit_when_construction_days_are_past(
     plain_past = _order("가짜지난시공일반", stage="CONSTRUCTION", cons=_d(-3), as_visit=_d(2))  # 대조군: AS 아님
     both_past = _order("가짜둘다지남AS", stage="CONSTRUCTION", status="AS_RECEIVED", cons=_d(-3), as_visit=_d(-1))
     args = dict(user=_admin_ns(), mine_only=False, partner_org="", date_arg=None, worker_arg="")
-    assert tv.build_detail(db_session, focus=db_session.get(Order, past_cons), **args)["date"] == _d(2)
-    assert tv.build_detail(db_session, focus=db_session.get(Order, plain_past), **args)["date"] == _d(-3)
-    assert tv.build_detail(db_session, focus=db_session.get(Order, both_past), **args)["date"] == _d(-3)
+    assert home_code.build_detail(db_session, focus=db_session.get(Order, past_cons), **args)["date"] == _d(2)
+    assert home_code.build_detail(db_session, focus=db_session.get(Order, plain_past), **args)["date"] == _d(-3)
+    assert home_code.build_detail(db_session, focus=db_session.get(Order, both_past), **args)["date"] == _d(-3)
 
 
 def test_undated_list_includes_construction_stage_as_order(app) -> None:
@@ -256,8 +255,8 @@ def test_undated_list_includes_construction_stage_as_order(app) -> None:
     plain = _order("가짜날짜없음", stage="CONSTRUCTION")
     _order("가짜생산날짜없는AS", stage="PRODUCTION", status="AS_RECEIVED")   # 대조군: 생산 단계는 날짜 미정에 안 든다
     _order("가짜완료날짜없는AS", stage="COMPLETED", status="AS_RECEIVED")    # 대조군
-    conds = tf.scope_conditions(user=_admin_ns(), mine_only=False, partner_org="", worker="")
-    assert [o.id for o in tf.fetch_undated_orders(db_session, conds)] == [as_undated, plain]
+    conds = home_code.scope_conditions(user=_admin_ns(), mine_only=False, partner_org="", worker="")
+    assert [o.id for o in home_code.fetch_undated_orders(db_session, conds)] == [as_undated, plain]
     assert _first()["undated_count"] == 2
 
 

@@ -10,11 +10,11 @@ from foms.areas.construction_home.schemas.days import (
     DAY_ROWS_CAP,
     REMAKE_KIND,
     UNDATED_KEY,
-    _DayRow,
-    _PAIR_JOIN,
-    _PAIR_KIND,
-    _PAIR_KIND_REMAKE,
-    _PAIR_ORDER,
+    PAIR_JOIN,
+    PAIR_KIND,
+    PAIR_KIND_REMAKE,
+    PAIR_ORDER,
+    DayRow,
     schedule_kinds,
 )
 from foms.areas.construction_home.schemas.stages import CONSTRUCTION_ACTIVE_STAGE_CODES
@@ -33,7 +33,7 @@ from models import Order, OrderScheduleDate
 _ONE, _ZERO = literal_column("1"), literal_column("0")
 
 
-def _day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
+def day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
     """그 날들의 (주문, 날짜) 묶음 — 일정 줄을 주문 번호로만 이어 종류 짝을 보고 겹침을 없앤다(주문 조건은 바깥에서).
 
     쿼리 A · B 가 같은 꼴을 쓴다: 작은 묶음(색인 ``(kind, date, order_id)`` + 주문 번호 색인)을 먼저 만들고 바깥에서
@@ -49,9 +49,9 @@ def _day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
         cols += [func.max(case((cond, _ONE), else_=_ZERO)).label(label)
                  for cond, label in ((cons_kind, "has_cons"), (OrderScheduleDate.kind == "as_visit", "has_as"))]
         cols.append(_ZERO.label("is_wish"))
-    stmt = select(*cols).join(_PAIR_ORDER, _PAIR_JOIN).where(
+    stmt = select(*cols).join(PAIR_ORDER, PAIR_JOIN).where(
         OrderScheduleDate.kind.in_(schedule_kinds()), OrderScheduleDate.date.in_(days),
-        _PAIR_KIND_REMAKE if remake else _PAIR_KIND)
+        PAIR_KIND_REMAKE if remake else PAIR_KIND)
     stmt = stmt.group_by(OrderScheduleDate.order_id, OrderScheduleDate.date) if with_kinds else stmt.distinct()
     # 협력사 희망일 갈래(출고 탭과 같은 판정 ``partner_request_on``): 우리 시공일 줄이 없는 협력사 주문을 희망일 그 날에 넣는다.
     # 시공 줄이 하나라도 생기면 이 갈래에서 빠지므로 두 갈래가 겹치지 않는다(시공일이 이긴다). 줄 종류는 시공 줄 · 희망 표식 1.
@@ -66,7 +66,7 @@ def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: st
     """쿼리 A · B 가 함께 쓰는 주문 조건 목록(전부 AND).
 
     단계는 거르지 않는다 — 출고팀이 시공일을 잡았으면(일정 줄 또는 협력사 희망일) 접수 · 실측 · 도면 · 고객컨펌 ·
-    생산 · 시공 · 완료 어느 단계든 그 날에 든다(사장님 2026-12-17). 생산에 아직 안 넘어간 집은 줄에 "도면 대기"로 보인다.
+    생산 · 시공 · 완료 어느 단계든 그 날에 든다. 생산에 아직 안 넘어간 집은 줄에 "도면 대기"로 보인다.
     어느 날 무슨 줄로 드는지는 일정 줄 종류 짝(AS 방문일은 늘, 시공일은 본 흐름이 열렸을 때만)이 정한다.
 
     Args:
@@ -87,7 +87,7 @@ def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: st
     name = str(worker or "").strip()
     if name:
         dialect = _current_dialect_name()
-        # 지금 시공자 칸 또는 본 시공자 칸(AS 접수가 앞 칸을 비워도 본 시공 기사로 고른다 — 설계서 2026-12-15 §2.2).
+        # 지금 시공자 칸 또는 본 시공자 칸(AS 접수가 앞 칸을 비워도 본 시공 기사로 고른다).
         conds.append(or_(
             _json_string_token_condition(Order.structured_data["shipment"]["construction_workers"], name, dialect_name=dialect),
             _json_string_token_condition(Order.structured_data["shipment"][MAIN_INSTALLERS_KEY], name, dialect_name=dialect),
@@ -96,7 +96,7 @@ def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: st
 
 
 def undated_conditions(conds: list[Any]) -> list[Any]:
-    """날짜 미정 집(D43 a51) = 첫 화면 조건 + 시공대기 · 시공중 단계 + 시공 일정 줄 없음.
+    """날짜 미정 집 = 첫 화면 조건 + 시공대기 · 시공중 단계 + 시공 일정 줄 없음.
 
     생산 단계 · 완료 단계 집은 들지 않는다. AS 상태여도 시공 단계면 든다(본 흐름이 열려 있다).
     mine · 협력사 · 사람 칸은 ``conds`` 그대로.
@@ -113,7 +113,7 @@ def count_houses_by_date(db: Any, conds: list[Any], dates: Iterable[str], *, wit
     days = sorted(set(dates))
     if not days:
         return {}
-    pairs = _day_pairs(days)
+    pairs = day_pairs(days)
     stmt = (
         select(pairs.c.day.label("d"), func.count(distinct(Order.id)).label("n"))
         .select_from(pairs)
@@ -133,13 +133,13 @@ def fetch_undated_orders(db: Any, conds: list[Any], cap: int | None = None) -> l
     return db.query(Order).filter(*undated_conditions(conds)).order_by(Order.id.asc()).limit(cap + 1).all()
 
 
-def fetch_day_orders(db: Any, conds: list[Any], dates: Iterable[str], cap: int | None = None) -> list[_DayRow]:
+def fetch_day_orders(db: Any, conds: list[Any], dates: Iterable[str], cap: int | None = None) -> list[DayRow]:
     """쿼리 B — 날짜들의 그날 줄(주문 · 날짜 · 줄 종류), 날짜 · 주문 번호 순으로 합쳐 ``cap``(기본 ``DAY_ROWS_CAP``) 까지."""
     cap = DAY_ROWS_CAP if cap is None else cap
     days = sorted(set(dates))
     if not days:
         return []
-    pairs = _day_pairs(days, with_kinds=True)
+    pairs = day_pairs(days, with_kinds=True)
     rows = (
         db.query(Order, pairs.c.day, pairs.c.has_cons, pairs.c.has_as, pairs.c.is_wish)
         .join(pairs, pairs.c.oid == Order.id)
@@ -148,5 +148,5 @@ def fetch_day_orders(db: Any, conds: list[Any], dates: Iterable[str], cap: int |
         .limit(cap)
         .all()
     )
-    return [_DayRow(order, str(day), has_cons=bool(cons), has_as=bool(as_), is_wish=bool(wish))
+    return [DayRow(order, str(day), has_cons=bool(cons), has_as=bool(as_), is_wish=bool(wish))
             for order, day, cons, as_, wish in rows]

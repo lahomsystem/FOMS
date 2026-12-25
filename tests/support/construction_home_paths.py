@@ -24,6 +24,7 @@ _UNDO = "foms.services.construction.undo_screen"
 _AS_DONE = "foms.services.construction.as_visit_done"
 _WEB = "foms.web.construction.dashboard"
 _NEW = "foms.areas.construction_home"
+_NEW_DONE_RECORDS = f"{_NEW}.queries.done_records"
 _NEW_ORDERS = f"{_NEW}.queries.orders"
 _NEW_PHONE_DAYS = f"{_NEW}.queries.phone_days"
 _NEW_PREVIEWS = f"{_NEW}.queries.previews"
@@ -145,16 +146,16 @@ _CODE = {
     "_KINDS": (f"{_TABLET}:_KINDS", f"{_NEW_DAYS}:_KINDS"),
     "REMAKE_KIND": (f"{_TABLET}:REMAKE_KIND", f"{_NEW_DAYS}:REMAKE_KIND"),
     "schedule_kinds": (f"{_TABLET}:schedule_kinds", f"{_NEW_DAYS}:schedule_kinds"),
-    "_PAIR_ORDER": (f"{_TABLET}:_PAIR_ORDER", f"{_NEW_DAYS}:_PAIR_ORDER"),
-    "_PAIR_JOIN": (f"{_TABLET}:_PAIR_JOIN", f"{_NEW_DAYS}:_PAIR_JOIN"),
-    "_PAIR_KIND": (f"{_TABLET}:_PAIR_KIND", f"{_NEW_DAYS}:_PAIR_KIND"),
-    "_PAIR_KIND_REMAKE": (f"{_TABLET}:_PAIR_KIND_REMAKE", f"{_NEW_DAYS}:_PAIR_KIND_REMAKE"),
-    "_DayRow": (f"{_TABLET}:_DayRow", f"{_NEW_DAYS}:_DayRow"),
+    "_PAIR_ORDER": (f"{_TABLET}:_PAIR_ORDER", f"{_NEW_DAYS}:PAIR_ORDER"),
+    "_PAIR_JOIN": (f"{_TABLET}:_PAIR_JOIN", f"{_NEW_DAYS}:PAIR_JOIN"),
+    "_PAIR_KIND": (f"{_TABLET}:_PAIR_KIND", f"{_NEW_DAYS}:PAIR_KIND"),
+    "_PAIR_KIND_REMAKE": (f"{_TABLET}:_PAIR_KIND_REMAKE", f"{_NEW_DAYS}:PAIR_KIND_REMAKE"),
+    "_DayRow": (f"{_TABLET}:_DayRow", f"{_NEW_DAYS}:DayRow"),
     "parse_day": (f"{_TABLET}:parse_day", f"{_NEW_DAYS}:parse_day"),
     "strip_dates": (f"{_TABLET}:strip_dates", f"{_NEW_DAYS}:strip_dates"),
     "_ONE": (f"{_TABLET}:_ONE", f"{_NEW_TABLET_DAYS}:_ONE"),
     "_ZERO": (f"{_TABLET}:_ZERO", f"{_NEW_TABLET_DAYS}:_ZERO"),
-    "_day_pairs": (f"{_TABLET}:_day_pairs", f"{_NEW_TABLET_DAYS}:_day_pairs"),
+    "_day_pairs": (f"{_TABLET}:_day_pairs", f"{_NEW_TABLET_DAYS}:day_pairs"),
     "scope_conditions": (f"{_TABLET}:scope_conditions", f"{_NEW_TABLET_DAYS}:scope_conditions"),
     "undated_conditions": (f"{_TABLET}:undated_conditions", f"{_NEW_TABLET_DAYS}:undated_conditions"),
     "count_houses_by_date": (f"{_TABLET}:count_houses_by_date", f"{_NEW_TABLET_DAYS}:count_houses_by_date"),
@@ -174,14 +175,14 @@ _CODE = {
     "PRODUCTION_STAGE_CODES": (f"{_CELLS}:PRODUCTION_STAGE_CODES", f"{_NEW_TABLET_CELLS}:PRODUCTION_STAGE_CODES"),
     "CONFIRM_STAGE_CODES": (f"{_CELLS}:CONFIRM_STAGE_CODES", f"{_NEW_TABLET_CELLS}:CONFIRM_STAGE_CODES"),
     "_CLOCK_RE": (f"{_CELLS}:_CLOCK_RE", f"{_NEW_TABLET_CELLS}:_CLOCK_RE"),
-    "_time_fields": (f"{_CELLS}:_time_fields", f"{_NEW_TABLET_CELLS}:_time_fields"),
-    "_district_split": (f"{_CELLS}:_district_split", f"{_NEW_TABLET_CELLS}:_district_split"),
+    "_time_fields": (f"{_CELLS}:_time_fields", f"{_NEW_TABLET_CELLS}:time_fields"),
+    "_district_split": (f"{_CELLS}:_district_split", f"{_NEW_TABLET_CELLS}:district_split"),
     "_packing_fields": (f"{_CELLS}:_packing_fields", f"{_NEW_TABLET_CELLS}:_packing_fields"),
-    "_drawing_fields": (f"{_CELLS}:_drawing_fields", f"{_NEW_TABLET_CELLS}:_drawing_fields"),
+    "_drawing_fields": (f"{_CELLS}:_drawing_fields", f"{_NEW_TABLET_CELLS}:drawing_fields"),
     "production_progress": (f"{_CELLS}:production_progress", f"{_NEW_TABLET_CELLS}:production_progress"),
     "production_note": (f"{_CELLS}:production_note", f"{_NEW_TABLET_CELLS}:production_note"),
-    "_stage_label": (f"{_CELLS}:_stage_label", f"{_NEW_TABLET_CELLS}:_stage_label"),
-    "_ship_cell": (f"{_CELLS}:_ship_cell", f"{_NEW_TABLET_CELLS}:_ship_cell"),
+    "_stage_label": (f"{_CELLS}:_stage_label", f"{_NEW_TABLET_CELLS}:stage_label"),
+    "_ship_cell": (f"{_CELLS}:_ship_cell", f"{_NEW_TABLET_CELLS}:ship_cell"),
     # 태블릿 상세
     "tablet_mode": (f"{_VIEW}:tablet_mode", f"{_NEW_TABLET_VIEW}:tablet_mode"),
     "day_label": (f"{_VIEW}:day_label", f"{_NEW_TABLET_VIEW}:day_label"),
@@ -237,8 +238,8 @@ _CODE = {
     "_plain": (f"{_AS_DONE}:_plain", f"{_NEW_AS_VISIT_DONE}:_plain"),
     "_reception_view": (f"{_AS_DONE}:_reception_view", f"{_NEW_AS_VISIT_DONE}:_reception_view"),
     "_photo_views": (f"{_AS_DONE}:_photo_views", f"{_NEW_AS_VISIT_DONE}:_photo_views"),
-    "_load_by_user": (f"{_AS_DONE}:_load_by_user", f"{_NEW_AS_VISIT_DONE}:_load_by_user"),
-    "_load_attachments": (f"{_AS_DONE}:_load_attachments", f"{_NEW_AS_VISIT_DONE}:_load_attachments"),
+    "_load_by_user": (f"{_AS_DONE}:_load_by_user", f"{_NEW_DONE_RECORDS}:load_by_user"),
+    "_load_attachments": (f"{_AS_DONE}:_load_attachments", f"{_NEW_DONE_RECORDS}:load_attachments"),
     "build_as_done_view": (f"{_AS_DONE}:build_as_done_view", f"{_NEW_AS_VISIT_DONE}:build_as_done_view"),
     # 시공 화면 주소
     "_SPLIT_STAGE_CHIPS": (f"{_WEB}:_SPLIT_STAGE_CHIPS", f"{_NEW_PAGE}:_SPLIT_STAGE_CHIPS"),
@@ -258,6 +259,11 @@ _PATCHES = {
     "build_dashboard_cache_key": (f"{_WEB}:build_dashboard_cache_key", f"{_NEW_PAGE}:build_dashboard_cache_key"),
     "compute_construction_summary_blob": (f"{_WEB}:compute_construction_summary_blob", f"{_NEW_PAGE}:compute_construction_summary_blob"),
     "CONSTRUCTION_DASHBOARD_PAGE_SIZE": (f"{_WEB}:CONSTRUCTION_DASHBOARD_PAGE_SIZE", f"{_NEW_PAGE}:CONSTRUCTION_DASHBOARD_PAGE_SIZE"),
+    # 하루 줄 상한은 줄을 읽는 곳 · 첫 화면 · 날짜 없는 집 목록이 저마다 읽는다.
+    "DAY_ROWS_CAP_READ": (f"{_TABLET}:DAY_ROWS_CAP", f"{_NEW_TABLET_DAYS}:DAY_ROWS_CAP"),
+    "DAY_ROWS_CAP_FIRST": (f"{_TABLET}:DAY_ROWS_CAP", f"{_NEW_TABLET_FIRST}:DAY_ROWS_CAP"),
+    "DAY_ROWS_CAP_UNDATED": (f"{_VIEW}:DAY_ROWS_CAP", f"{_NEW_TABLET_VIEW}:DAY_ROWS_CAP"),
+    "DAY_ROWS_LIMIT": (f"{_PHONE}:DAY_ROWS_LIMIT", f"{_NEW_PHONE_HOME}:DAY_ROWS_LIMIT"),
 }
 
 _FILES = {

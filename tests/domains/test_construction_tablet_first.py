@@ -14,7 +14,8 @@ import pytest
 from sqlalchemy import event
 
 from db import db_session, engine
-from foms.services.construction import tablet_first as tf
+from tests.support import construction_home_paths as home_code
+from tests.support.construction_home_paths import patch_target
 from tests.support.construction_home_paths import (
     CONSTRUCTION_BROWSE_CAP,
     apply_construction_list_scope_filter,
@@ -64,7 +65,7 @@ def _order(customer: str, *, day: str | None, stage: str = "CONSTRUCTION", statu
 
 
 def _first(user=None, *, mine=False, **kw):
-    return tf.build_tablet_first(db_session, user=user, mine_only=mine, worker_settings=WORKERS, today=TODAY, **kw)
+    return home_code.build_tablet_first(db_session, user=user, mine_only=mine, worker_settings=WORKERS, today=TODAY, **kw)
 
 
 def _ids(result) -> dict[str, list[int]]:
@@ -172,7 +173,8 @@ def test_zero_day_points_to_next_day_and_preview_only(db) -> None:
 def test_cap_overflow_is_reported_not_silently_dropped(db, monkeypatch) -> None:
     for i in range(3):
         _order(f"캡고객{i}", day=_d(0))
-    monkeypatch.setattr(tf, "DAY_ROWS_CAP", 2)
+    monkeypatch.setattr(*patch_target("DAY_ROWS_CAP_READ"), 2)
+    monkeypatch.setattr(*patch_target("DAY_ROWS_CAP_FIRST"), 2)
     sec = _first(_admin())["sections"][0]
     assert sec["count"] == 3 and sum(len(g["rows"]) for g in sec["groups"]) == 2 and sec["hidden"] == 1
 
@@ -273,9 +275,9 @@ def test_count_and_row_queries_use_case_kind_pair_not_cross_table_or(db) -> None
 
 
 def test_bad_date_falls_back_to_today() -> None:
-    assert tf.parse_day("2026-02-30") is None and tf.parse_day("x") is None and tf.parse_day("2026-11-13") == "2026-11-13"
-    assert tf.resolve_default_worker(None, login_names=[" 최우진 "], option_names=["최우진"]) == "최우진"
-    assert tf.resolve_default_worker("", login_names=["최우진"], option_names=["최우진"]) == ""
+    assert home_code.parse_day("2026-02-30") is None and home_code.parse_day("x") is None and home_code.parse_day("2026-11-13") == "2026-11-13"
+    assert home_code.resolve_default_worker(None, login_names=[" 최우진 "], option_names=["최우진"]) == "최우진"
+    assert home_code.resolve_default_worker("", login_names=["최우진"], option_names=["최우진"]) == ""
 
 
 def test_before_production_stages_with_dated_house_show_as_drawing_wait_any_distance(db) -> None:
@@ -301,7 +303,7 @@ def test_before_production_stages_with_dated_house_show_as_drawing_wait_any_dist
 
 def test_phone_card_drawing_wait_blocks_start() -> None:
     """폰 카드 — '도면 대기' 집은 단계 글이 그대로이고 [시공 시작]이 막힌다. 대조군: 시공대기 집은 시작할 수 있다."""
-    from foms.services.construction.phone_home import _settle_phase
+    from tests.support.construction_home_paths import _settle_phase
 
     wait = {"stage": "도면 대기"}
     _settle_phase(wait)
@@ -313,7 +315,7 @@ def test_phone_card_drawing_wait_blocks_start() -> None:
 
 def test_detail_rows_keep_drawing_wait_house_and_note(db) -> None:
     """상세(3분할) 줄 — 첫 화면 '도면 대기' 줄을 눌러 들어와도 집이 보이고, 시공 단추 대신 안내 한 줄이 붙는다."""
-    from foms.services.construction.tablet_view import annotate_rows
+    from tests.support.construction_home_paths import annotate_rows
     from tests.support.construction_home_paths import build_construction_row_dtos
 
     oid = _order("컨펌상세", day=_d(0), stage="CONFIRM", status="CONFIRM")

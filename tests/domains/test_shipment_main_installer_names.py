@@ -11,8 +11,8 @@ import itertools
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.construction import day_absent
-from foms.services.construction.tablet_first import _DayRow
+from tests.support import construction_home_paths as home_code
+from tests.support.construction_home_paths import _DayRow
 from foms.services.orders.schedule_row_kind import row_is_as
 from foms.services.shipment import phone_rows
 from foms.services.shipment.main_installers import has_main
@@ -89,8 +89,8 @@ def test_시공_화면_시공자_칸_거르기도_줄_종류로(app) -> None:
     cons_row = _DayRow(order, CONS, has_cons=True, has_as=False)
     as_row = _DayRow(order, VISIT, has_cons=False, has_as=True)
     rows = [cons_row, as_row]
-    assert day_absent.absent_pairs(rows, worker=NOW) == {(order.id, CONS)}
-    assert day_absent.absent_pairs(rows, worker=MAIN) == {(order.id, VISIT)}
+    assert home_code.absent_pairs(rows, worker=NOW) == {(order.id, CONS)}
+    assert home_code.absent_pairs(rows, worker=MAIN) == {(order.id, VISIT)}
 
 
 def test_폰_세부_창_본_시공자_줄은_본_시공자_칸을_고친다(app, monkeypatch) -> None:

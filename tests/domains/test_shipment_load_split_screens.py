@@ -17,7 +17,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction import tablet_first as tf
+from tests.support import construction_home_paths as home_code
 from foms.services.datetime_kst import get_today_kst
 from foms.services.shipment_dashboard_display import shipment_load_text
 from models import Order, OrderScheduleDate, User
@@ -150,7 +150,7 @@ def test_construction_first_screen_row_and_css_gate(app):
     admin = User(username="load-cons", password="x", role="ADMIN", team="CS", name="가짜관리", is_active=True)
     db_session.add(admin)
     db_session.commit()
-    first = tf.build_tablet_first(db_session, user=admin, mine_only=False, worker_settings=[], worker="",
+    first = home_code.build_tablet_first(db_session, user=admin, mine_only=False, worker_settings=[], worker="",
                                   today=get_today_kst())
     rows = {r["id"]: r for s in first["sections"] for g in s["groups"] for r in g["rows"]}
     assert rows[plain]["load_text"] is None
@@ -158,7 +158,7 @@ def test_construction_first_screen_row_and_css_gate(app):
     assert first["has_load_split"] is True
     db_session.query(Order).filter(Order.id != plain).delete()
     db_session.commit()
-    again = tf.build_tablet_first(db_session, user=admin, mine_only=False, worker_settings=[], worker="",
+    again = home_code.build_tablet_first(db_session, user=admin, mine_only=False, worker_settings=[], worker="",
                                   today=get_today_kst())
     assert again["has_load_split"] is False
 

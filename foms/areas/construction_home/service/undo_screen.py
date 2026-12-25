@@ -5,9 +5,9 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable
 
+from foms.areas.construction_home.queries.done_records import fetch_failed_orders
 from foms.services.construction.undo import undo_view
 from foms.services.datetime_kst import to_utc_naive
-from models import Order, OrderEvent
 
 #: 오늘 시공 불가로 넘긴 집을 첫 화면에 다시 보여 주는 최대 수.
 FAILED_LIMIT = 10
@@ -30,15 +30,8 @@ def failed_today(db: Any, user: Any, today: datetime.date, shown_ids: Iterable[i
     if user is None:
         return []
     start = to_utc_naive(datetime.datetime.combine(today, datetime.time.min, tzinfo=_KST))
-    pressed = (db.query(OrderEvent.order_id)
-               .filter(OrderEvent.event_type == "CONSTRUCTION_REWORKED",
-                       OrderEvent.created_by_user_id == user.id, OrderEvent.created_at >= start))
-    query = db.query(Order).filter(Order.active_filter(), Order.id.in_(pressed))
-    shown = list(shown_ids)
-    if shown:
-        query = query.filter(Order.id.notin_(shown))
     found = []
-    for order in query.order_by(Order.id.asc()).limit(FAILED_LIMIT).all():
+    for order in fetch_failed_orders(db, user.id, start, list(shown_ids), FAILED_LIMIT):
         undo = undo_view(order, user, today)
         if undo and undo["action"] == "fail":
             customer = ((order.structured_data or {}).get("parties") or {}).get("customer") or {}

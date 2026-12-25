@@ -9,9 +9,27 @@ ROOT = ".erp-construction-dashboard"
 GATE = ".foms-cgate-sheet"
 CANVAS = "[data-foms-cgate-canvas]"
 REASON = "[data-foms-reason-sheet]"
-LOOK = Look(page=PAGE, screen=Screen(whole=(ROOT, GATE, REASON, ".modal.show"), texts=(".toast", ".foms-toast"), history=True), rest=700)
+#: 화면과 상관없이 제때 도는 요청. 컴퓨터가 바쁘면 차례가 바뀐다.
+QUIET = ("/api/notices", "notif", "favicon")
+LOOK = Look(page=PAGE, screen=Screen(whole=(ROOT, GATE, REASON, ".modal.show"), texts=(".toast", ".foms-toast"), history=True), rest=700, quiet=QUIET)
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000"
                     "1ff56c7258d0000000049454e44ae426082")
+
+
+#: 올림 이름표에 붙는 무작위 수를 차례가 정해진 수로 바꾼다. 차례는 화면을 새로 열어도 이어진다.
+STEADY_RANDOM = """Math.random = () => {
+    const turn = Number(sessionStorage.getItem('qa-random') || 0) + 1;
+    sessionStorage.setItem('qa-random', String(turn));
+    return (turn * 0.6180339887498949) % 1;
+};"""
+
+
+def enter(tab: Tab, page: str = PAGE) -> None:
+    """묶음의 첫걸음. 화면을 한 번 열어 기기 쿠키를 심는다. 쿠키가 없는 첫 화면은 휴대폰 · 태블릿에서도 옛 목록이다."""
+    tab.page.add_init_script(STEADY_RANDOM)
+    tab.page.goto(tab.base + page, wait_until="load")
+    tab.page.wait_for_timeout(2500)
+    tab.forget()
 
 
 def pictures(count: int) -> list[dict[str, object]]:

@@ -10,5 +10,41 @@
   "foms/services/construction/drawing_glance.py:__all__": {
     "why": "다른 구역도 도면인지 가리는 함수를 부르도록 is_drawing_file_entry 를 더했다",
     "test": "tests/areas/test_construction_home_rows.py::test_drawing_check_is_open_to_other_areas"
+  },
+  "foms/services/construction/tablet_first.py:build_day_section": {
+    "why": "깊게 들어간 묶음 고리를 줄마다 도는 함수로 나눴다.",
+    "test": "tests/areas/test_construction_home_tablet.py::test_first_screen_is_the_same"
+  },
+  "foms/services/construction/tablet_first.py:build_tablet_first": {
+    "why": "한 함수가 길어 날짜 띠 · 날짜별 묶음을 만드는 일을 나눴다.",
+    "test": "tests/areas/test_construction_home_tablet.py::test_first_screen_is_the_same"
+  },
+  "foms/services/construction/tablet_view.py:resolve_focus_day": {
+    "why": "DB 읽기를 queries 로 옮겼다.",
+    "test": "tests/areas/test_construction_home_tablet.py::test_day_to_open_is_the_same"
+  },
+  "foms/services/construction/tablet_view.py:day_row_kinds": {
+    "why": "DB 읽기를 queries 로 옮겼다.",
+    "test": "tests/areas/test_construction_home_tablet.py::test_day_to_open_is_the_same"
+  },
+  "foms/services/construction/phone_home.py:build_phone_home": {
+    "why": "한 함수가 길어 고른 날 카드 · 주간 띠 · 다음 날을 만드는 일을 나눴다.",
+    "test": "tests/areas/test_construction_home_phone.py::test_phone_home_is_the_same"
+  },
+  "foms/services/construction/done_photos.py:_evidences": {
+    "why": "DB 읽기를 queries 로 옮겼다.",
+    "test": "tests/areas/test_construction_home_phone.py::test_done_photos_are_the_same"
+  },
+  "foms/services/construction/done_photos.py:build_done_photos": {
+    "why": "DB 읽기를 queries 로 옮겼다.",
+    "test": "tests/areas/test_construction_home_phone.py::test_done_photos_are_the_same"
+  },
+  "foms/services/construction/undo_screen.py:failed_today": {
+    "why": "DB 읽기를 queries 로 옮겼다.",
+    "test": "tests/areas/test_construction_home_phone.py::test_undo_buttons_are_the_same"
+  },
+  "foms/services/construction/as_visit_done.py:_load_attachments": {
+    "why": "DB 읽기를 queries 로 옮기고 정렬 값을 끝낸 사진과 함께 쓴다.",
+    "test": "tests/areas/test_construction_home_phone.py::test_as_visit_reads_are_the_same"
   }
 }
