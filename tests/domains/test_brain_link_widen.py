@@ -26,7 +26,7 @@ from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.quality import _can_link
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent.handoff_learning_gates import AGENT
+from tests.support.assistant_paths import handoff_learning_gates_AGENT as AGENT
 from tests.support.brain_support import NOW, agent_judge, create, link, person
 
 DOC = {"approved_by": "합성", "approved_at": "2026-10-20"}

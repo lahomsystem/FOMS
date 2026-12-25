@@ -18,7 +18,8 @@ import pytest
 
 from db import db_session
 from foms.services import datetime_kst
-from foms.services.installer_pay.settings import SETTINGS_KEY
+from tests.support import crew_pay_paths
+from tests.support.crew_pay_paths import SETTINGS_KEY
 from models import InstallerPayStatement, Order, SystemSetting
 from tests.domains.test_auth_finance import _make_user
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
@@ -55,7 +56,7 @@ _PHONE = "010-9999-8888"
 @pytest.fixture(autouse=True)
 def _fresh_live_cache():
     """마감 전 달 셈은 프로세스 안에 5분 담긴다 — 시험끼리 새지 않게 앞뒤로 비운다."""
-    from foms.services.installer_pay import live_cache
+    from tests.support.crew_pay_paths import live_cache
 
     live_cache.drop()
     yield
@@ -75,7 +76,7 @@ def _settings(workers: list[dict]) -> None:
         db_session.add(row)
     row.setting_value = {"workers": workers, "phone_level": "all"}
     db_session.commit()
-    from foms.web.installer_pay import reset_linked_cache_for_tests
+    from tests.support.crew_pay_paths import reset_linked_cache_for_tests
 
     reset_linked_cache_for_tests()  # 서랍은 60초 표를 본다 — 설정을 바꾼 시험은 표도 비운다
 
@@ -301,7 +302,7 @@ def test_recent_list_says_before_payment_not_closed(app, today):
 
 
 def test_css_font_sizes_follow_screen_zoom():
-    css = Path("static/css/contexts/installer_pay/my-statement.css").read_text(encoding="utf-8")
+    css = Path(crew_pay_paths.MY_STYLE_SOURCE).read_text(encoding="utf-8")
     sizes = re.findall(r"font-size:\s*([^;}]+)", css)
     assert sizes and all(re.fullmatch(r"calc\([\d.]+px \* var\(--foms-fs, 1\)\)", v.strip()) for v in sizes), sizes
 
@@ -390,7 +391,7 @@ def test_no_customer_personal_info(app, today):
 
 
 def test_template_has_no_inline_style():
-    src = Path("templates/installer_pay/my_statement.html").read_text(encoding="utf-8")
+    src = Path(f"templates/{crew_pay_paths.MY_TEMPLATE}").read_text(encoding="utf-8")
     assert not re.search(r"\sstyle\s*=", src)
 
 

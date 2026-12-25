@@ -12,8 +12,7 @@ from datetime import date
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import live_cache, phone_view
-from foms.services.installer_pay.phone_view_lines import _day_lines
+from tests.support.crew_pay_paths import _day_lines, live_cache, live_months_kept, phone_view
 from models import InstallerPayInquiry
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes · ctx 는 픽스처
     DAY, MONTH, URL, _check_all, _close, _order, ctx, fakes, settings_payload,
@@ -88,7 +87,7 @@ def test_inquiry_on_closed_month_checks_against_the_snapshot(ctx):
 
 
 def _primed() -> bool:
-    return bool(live_cache._CACHE)
+    return live_months_kept() > 0
 
 
 def test_advance_and_void_drop_the_whole_phone_cache(ctx):

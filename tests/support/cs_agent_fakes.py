@@ -16,10 +16,7 @@ from anthropic.types.beta import BetaMessage
 from sqlalchemy import func, select
 
 from db import db_session
-from foms.services.cs_agent import channel_read as cr
-from foms.services.cs_agent import read_budget as rb
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.state import KST, ChatState
+from tests.support.assistant_paths import channel_read as cr, ChatState, KST, read_budget as rb, state_store as ss
 from models import ChannelInboundEventLog, CsAgentChat, CsAgentMessage
 
 LAHOM_CHANNEL = "201824"

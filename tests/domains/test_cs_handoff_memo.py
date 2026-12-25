@@ -15,16 +15,11 @@ import pytest
 from sqlalchemy import select
 
 from db import db_session
-from foms.services.cs_agent import brain, drafting, loop, memo, realtime, send, turns
-from foms.services.cs_agent import handoff_memo as hm
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.ask_human import ASK_HUMAN_MEMO_HEAD
-from foms.services.cs_agent.brain_prompt import HANDOFF_NONE, HANDOFF_REASONS
-from foms.services.cs_agent.checks import REASONS
-from foms.services.cs_agent.drafting_read import HANDOFF_MEMO_HEAD, MEMO_NOTE_HEAD, ChatLine, memo_snippets
-from foms.services.cs_agent.handoff_memo_settings import HANDOFF_BUTTONS_FIELD, HANDOFF_MEMO_FIELD
-from foms.services.cs_agent.memo import REASON_BAD_BUTTONS, MemoResult
-from foms.services.cs_agent.masking import MaskLeak, mask
+from tests.support.assistant_paths import (
+    ASK_HUMAN_MEMO_HEAD, brain, ChatLine, drafting, HANDOFF_BUTTONS_FIELD, handoff_memo as hm, HANDOFF_MEMO_FIELD,
+    HANDOFF_MEMO_HEAD, HANDOFF_NONE, HANDOFF_REASONS, loop, mask, MaskLeak, memo, MEMO_NOTE_HEAD, memo_snippets,
+    MemoResult, realtime, REASON_BAD_BUTTONS, REASONS, send, settings as st, turns,
+)
 from models import CsAgentTurn, SystemSetting
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
     CUSTOMER, NOTE, NOW, PRIVATE, FakeBrain, FakePoster, channel, customer, result, run,

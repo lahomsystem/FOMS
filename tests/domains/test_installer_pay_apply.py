@@ -11,14 +11,21 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.installer_pay.days import KIND_FILL, KIND_FREIGHT, REASON_NO_TAX_TYPE, DayOverride, Extra
-from foms.services.installer_pay.entry_inputs import entries_to_inputs
-from foms.services.installer_pay.issues import CORE_CODES, collect_issues
-from foms.services.installer_pay.lines import (
-    REASON_NO_WORKER,
-    REASON_NOT_INSTALL,
-    REASON_ORPHAN_OVERRIDE,
+from tests.support.crew_pay_paths import (
+    DayOverride,
+    Extra,
+    KIND_FILL,
+    KIND_FREIGHT,
+    REASON_NO_TAX_TYPE,
+    entries_to_inputs,
+)
+from tests.support.crew_pay_paths import (
+    CORE_CODES,
     LineOverride,
+    REASON_NOT_INSTALL,
+    REASON_NO_WORKER,
+    REASON_ORPHAN_OVERRIDE,
+    collect_issues,
 )
 from models import InstallerPayEntry, Order
 from tests.domains._installer_pay_support import D, calc, day_of, it, lines_of, od, person

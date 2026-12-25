@@ -10,11 +10,10 @@ import datetime
 
 from db import db_session
 from foms.persistence.brain.models import BrainLink, BrainObject
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge, KnowledgeItem
-from foms.services.cs_agent.onto_settings import OntoFlags, onto_flags
-from foms.services.cs_agent.ontology import Ontology, OntoItem, load_ontology
-from foms.services.cs_agent.ontology_text import LINKS_NOTE, OLD_HEAD, ONTO_HEAD
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, brain_prompt as bp, KnowledgeItem, LINKS_NOTE, load_ontology, OLD_HEAD, onto_flags, ONTO_HEAD,
+    OntoFlags, OntoItem, Ontology,
+)
 
 TODAY = datetime.date(2026, 12, 7)
 LINKS = {"urgent-install": ("install-date-confirm",), "install-date-confirm": ("urgent-install",)}

@@ -36,7 +36,7 @@ def test_unlisted_company_name_has_no_meaning_dash_not_a_repeated_label():
 
 def test_dictionary_covers_every_standard_and_tool_name():
     """서버가 내는 표준 이름 · 도구 이름이 새로 늘면 사전에도 넣어야 한다(빠지면 '관리용 이름'으로 보인다)."""
-    from foms.services.ai_staff.registry import TOOLS
+    from tests.support.ai_staff_paths import TOOLS
     from foms.services.brain.ontology_view import LINK_STANDARDS, PROP_STANDARDS, TYPE_STANDARDS
     plain = _words("w.PLAIN")
     names = {*TYPE_STANDARDS.values(), *LINK_STANDARDS.values(), *PROP_STANDARDS.values(), *TOOLS}

@@ -38,10 +38,10 @@ from foms.services.brain.proposals import Proposer, propose_link, propose_retire
 from foms.services.brain.review_rules import confirm_value, phone_ok
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object, kst_day
-from foms.services.cs_agent.handoff_learning_link import label_owners
-from foms.services.cs_agent.handoff_learning_prompt import knowledge_rows as night_rows
-from foms.services.cs_agent.onto_find import find_items
-from foms.services.cs_agent.photo_learning_prompt import knowledge_rows as photo_rows
+from tests.support.assistant_paths import (
+    find_items, handoff_learning_prompt_knowledge_rows as night_rows, label_owners,
+    photo_learning_prompt_knowledge_rows as photo_rows,
+)
 from foms.services.wdcalculator.catalog import Catalog
 from tests.support.brain_support import NOW, REASON, create, person
 
@@ -282,7 +282,7 @@ def test_decision_text_has_no_amount(world):
 
 
 def test_daily_cap_shared_with_backfill_script(world, monkeypatch):
-    from foms.services.cs_agent.handoff_learning_backfill import REASON_HEAD, run_backfill
+    from tests.support.assistant_paths import REASON_HEAD, run_backfill
 
     spec = importlib.util.spec_from_file_location("brain_cq_cards_ut", _SCRIPT)
     script = importlib.util.module_from_spec(spec)

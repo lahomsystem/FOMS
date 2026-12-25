@@ -12,7 +12,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-CSS_FILES = sorted((ROOT / "static" / "css").rglob("*.css"))
+# 화면 빌드는 중괄호가 빠져도 통과하므로 새 화면 CSS 도 여기서 본다.
+CSS_FILES = sorted((ROOT / "static" / "css").rglob("*.css")) + sorted(
+    (ROOT / "frontend").rglob("*.css")
+)
 
 
 def _unbalanced_at(text: str) -> int | None:
@@ -43,7 +46,9 @@ def _unbalanced_at(text: str) -> int | None:
 
 
 def test_css_files_found():
-    assert len(CSS_FILES) > 50
+    roots = [p.relative_to(ROOT).parts[0] for p in CSS_FILES]
+    assert roots.count("static") > 50
+    assert "frontend" in roots
 
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda p: p.relative_to(ROOT).as_posix())

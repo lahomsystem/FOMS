@@ -1,0 +1,66 @@
+{
+  "bpToPercent": {
+    "why": "빈 요율은 부르는 쪽이 거르고, 뒤에 붙이던 % 를 여기서 붙인다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "percentToBp": {
+    "why": "글만 받게 꼴을 정했다. 음수는 앞의 숫자 확인에서 이미 걸린다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "readRate": {
+    "why": "고리를 for…of 로 쓰고, 칸 이름을 화면에 적힌 글에서 읽는다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "drawList": {
+    "why": "한 줄 그리기를 함수로 나눴다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "drawHistory": {
+    "why": "한 줄 그리기를 함수로 나눴다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "fillSelect": {
+    "why": "칸을 비우는 일을 옛 브라우저에도 있는 방법으로 바꿨다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "call": {
+    "why": "공용 도우미 shell/api 로 보내고 받는다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "status": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "find": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "select": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "draw": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "reload": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "submitProfile": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "submitRate": {
+    "why": "화면 하나를 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "resetForm": {
+    "why": "넣는 칸을 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  },
+  "startEdit": {
+    "why": "넣는 칸을 맡는 클래스의 함수로 옮겼다",
+    "test": "tests/frontend/commission/settings.test.ts"
+  }
+}

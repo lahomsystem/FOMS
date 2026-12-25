@@ -1,0 +1,11 @@
+{
+  "foms.api.channel.channel_integration.run_manual_push": "채널톡 구역이 옮기면 그 구역 service 의 손으로 보내기로 바꾼다. 보낸 방 · 글 · 막혔을 때 답이 같은지 견준다.",
+  "foms.api.cs.as_orders.register_as_from_payload": "AS 구역이 옮기면 foms.areas.<AS 구역>.service 의 접수 함수로 바꾼다. 접수 뒤 단계 · 이력 · 알림 줄 수를 견준다.",
+  "foms.api.files.common.DRAWING_ATTACHMENT_EXTRA_EXTENSIONS": "파일 구역이 옮기면 그 구역 service 가 내주는 도면 파일 확장자 목록으로 바꾼다.",
+  "foms.api.files.common.get_erp_media_max_size": "파일 구역이 옮기면 그 구역 service 가 내주는 올릴 수 있는 크기로 바꾼다.",
+  "foms.api.files.common.parse_attachment_item_index": "파일 구역이 옮기면 그 구역 service 가 내주는 품목 번호 읽기로 바꾼다.",
+  "foms.api.files.order_routes.ATTACHMENT_ADDED": "파일 구역이 옮기면 그 구역 service 의 이력 이름으로 바꾼다.",
+  "foms.api.files.order_routes.ATTACHMENT_META_UPDATED": "파일 구역이 옮기면 그 구역 service 의 이력 이름으로 바꾼다.",
+  "foms.api.files.order_routes.emit_attachment_event": "파일 구역이 옮기면 그 구역 service 의 이력 남기기로 바꾼다. 이력 줄의 칸이 같은지 견준다.",
+  "foms.api.wdcalculator.blueprint.load_products": "견적 구역이 옮기면 그 구역 service 가 내주는 제품 목록으로 바꾼다."
+}

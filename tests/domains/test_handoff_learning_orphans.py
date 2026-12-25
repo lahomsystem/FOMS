@@ -13,11 +13,10 @@ from db import db_session
 from foms.services.brain.errors import BrainError
 from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent import handoff_learning_link_prompt as lp
-from foms.services.cs_agent import handoff_learning_orphans as orph
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, LINK_FIELD, ORPHAN_FIELD
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning_link as link,
+    handoff_learning_link_prompt as lp, handoff_learning_orphans as orph, LINK_FIELD, ORPHAN_FIELD, read_settings,
+)
 from models import SystemSetting
 from tests.domains.test_cs_handoff_learning import on
 from tests.domains.test_cs_learn_link import (  # noqa: F401 — world 는 fixture

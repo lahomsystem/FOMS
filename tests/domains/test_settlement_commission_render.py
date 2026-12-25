@@ -34,6 +34,7 @@ from tests.domains.test_settlement_dashboard_render import (
     _tab_buttons,
     _tab_panels,
 )
+from tests.support import commission_paths
 from tests.support.asset_urls import asset_url_call
 
 SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
@@ -236,10 +237,15 @@ def test_rendered_page_carries_pinned_deferred_assets(client, app):
     """프래그먼트 · 전체 문서 둘 다 핀 붙은 링크를 싣고, 스크립트는 defer 다(perf G1)."""
     _login_allowed(client, role="STAFF", team="ACCOUNTING")
 
+    # 새 화면은 조각 여덟 개를 파일 하나로 묶어 싣는다. 두 화면의 파일이 섞여 실리면 안 된다.
+    is_old = commission_paths.TAB_SCRIPT in JS_ASSETS
+    scripts = JS_ASSETS if is_old else (commission_paths.TAB_SCRIPT,)
+    others = ("dist/commission.js", "dist/commission.css") if is_old else ALL_ASSETS
     for html in (_fragment_html(client), _full_html(client)):
-        for asset in ALL_ASSETS:
+        for asset in (commission_paths.TAB_STYLE, *scripts):
             assert _pins_for(asset, html), f"{asset} 링크에 ?v= 핀이 없다"
-        for asset in JS_ASSETS:
+        assert not [asset for asset in others if _pins_for(asset, html)]
+        for asset in scripts:
             tag = re.search(r"<script\b[^>]*" + re.escape(asset) + r"[^>]*>", html)
             assert tag and "defer" in tag.group(0), asset
 

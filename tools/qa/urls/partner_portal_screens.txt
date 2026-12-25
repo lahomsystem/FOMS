@@ -1,0 +1,86 @@
+# 협력사 화면(홈 · 주문 한 장 · 새 주문 · 출고 · 거래명세서 · 공지)에서 누르는 장면. tools/qa/fixtures/partner_work.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py partner_portal <새 코드 폴더> screens
+# 저장하거나 보내는 단추는 누르지 않는다(서버 자료가 바뀌면 다음 장면이 달라진다). 저장은 behave/partner_portal.py 에서 누른다.
+# 안 읽은 공지는 창으로 떠서 화면을 덮으므로, 단추는 공지를 다 읽은 계정(a2)으로 누른다. 휴대폰에만 나오는 달력은 partner_portal_screens_phone.txt 에 있다.
+# PC 와 휴대폰은 같은 일을 하는 단추가 따로 있어 선택자 둘을 쉼표로 잇는다. 화면에 보이는 쪽을 누른다.
+
+# 홈: 달력 · 거른 목록 · 빈 목록 · 200건에서 잘린 목록
+@a1 /partner
+@a1 /partner?cal=2027-01
+@a1 /partner?stage=%EC%83%9D%EC%82%B0%20%EC%A4%91
+@a1 /partner?mine=1
+@a1 /partner?turn=1
+@a1 /partner?aftercare=1
+@a1 /partner?q=%EC%97%86%EB%8A%94%EC%86%90%EB%8B%98
+@a2 /partner?mine=1 >> .pp-sort--pc .pp-sort__btn, .pp-mlist .pp-sort__btn
+@b1 /partner?mine=1
+@b1 /partner?q=%EC%98%9B
+
+# 주문 한 장: 단계마다
+@a1 /partner/orders/1
+@a1 /partner/orders/3
+@a1 /partner/orders/4
+@a1 /partner/orders/5
+@a1 /partner/orders/6
+@a1 /partner/orders/7
+@a1 /partner/orders/8
+@a1 /partner/orders/9
+@a1 /partner/orders/10
+@a1 /partner/orders/11
+@a1 /partner/orders/12
+@a1 /partner/orders/13
+@a1 /partner/orders/15
+@a1 /partner/orders/16
+@a1 /partner/orders/17
+@a1 /partner/orders/19
+@a1 /partner/orders/22
+@b1 /partner/orders/23
+
+# 주문 한 장: 탭과 창
+@a2 /partner/orders/3 >> .pp-tabs [data-pp-tab="drawing"], .pp-mtabs [data-pp-tab="drawing"]
+@a2 /partner/orders/7 >> .pp-tabs [data-pp-tab="drawing"], .pp-mtabs [data-pp-tab="drawing"]
+@a2 /partner/orders/8 >> .pp-tabs [data-pp-tab="drawing"], .pp-mtabs [data-pp-tab="drawing"]
+@a2 /partner/orders/11 >> .pp-tabs [data-pp-tab="completion"], .pp-mtabs [data-pp-tab="completion"]
+@a2 /partner/orders/12 >> .pp-tabs [data-pp-tab="completion"], .pp-mtabs [data-pp-tab="completion"]
+@a2 /partner/orders/9 >> .pp-tabs [data-pp-tab="history"], .pp-mtabs [data-pp-tab="history"]
+@a2 /partner/orders/11 >> .pp-tabs [data-pp-tab="statements"], .pp-mtabs [data-pp-tab="statements"]
+@a2 /partner/orders/3 >> [data-pp-add-spec]
+@a2 /partner/orders/3 >> [data-pp-product-pick]
+@a2 /partner/orders/3 >> [data-pp-product-pick] >> .ppp__close
+@a2 /partner/orders/3 >> [data-pp-delete-open]
+@a2 /partner/orders/3 >> [data-pp-delete-open] >> [data-pp-delete-cancel]
+@a2 /partner/orders/11 >> [data-pp-as-open]
+@a2 /partner/orders/12 >> [data-pp-as-open]
+
+# 새 주문
+@a1 /partner/orders/new
+@a2 /partner/orders/new >> label[for="ppMeasuredYes"]
+@a2 /partner/orders/new >> label[for="ppMeasuredNo"]
+@a2 /partner/orders/new >> [data-pp-add-spec] >> [data-pp-remove-spec]
+@a2 /partner/orders/new >> [data-pp-product-pick] >> .ppp-item--custom
+
+# 출고
+@a1 /partner/shipments
+@a1 /partner/shipments?date=2026-12-24
+@a1 /partner/shipments?date=2027-01-01
+@a2 /partner/shipments >> .pp-ship__day
+
+# 거래명세서와 공지
+@a1 /partner/statements
+@a1 /partner/statements?month=2026-11
+@a2 /partner/statements >> .pp-st__products summary
+@a2 /partner/statements >> .pp-st__step
+@a1 /partner/statements/2
+@a1 /partner/statements/3
+@a2 /partner/statements/2 >> [data-pp-copy]
+@a1 /partner/statements/2/print
+@b1 /partner/statements/10
+@a1 /partner/notices
+@b1 /partner/notices
+
+# 다른 협력사 것과 없는 것, 협력사가 갈 수 없는 화면
+@a1 /partner/orders/23
+@a1 /partner/statements/10
+@a1 /partner/orders/999
+@a1 /erp/partner-statements
+@admin /partner

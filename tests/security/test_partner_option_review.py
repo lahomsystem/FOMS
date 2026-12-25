@@ -10,10 +10,10 @@ from __future__ import annotations
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.partners.item_options import diff_options
 from models import Order, OrderItemOption, SecurityLog, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, _to_confirm, _user, world  # noqa: F401
 from tests.security.test_partner_item_options import PRICES, _item, priced  # noqa: F401 — 단가표 판 준비물 재사용
+from tests.support.partner_portal_paths import diff_options
 
 
 def _rows(oid, stage):

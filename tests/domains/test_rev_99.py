@@ -61,10 +61,12 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 까닭을 이 주석에 한 줄 남긴다.
 #: 2026-11-30: 커밋해 둔 인벤토리(JSON)와 견주던 것을 이 상수로 바꿨다. 그 JSON 은 푸시 전
 #: 도구가 자동으로 다시 만들어 새 EXTERNAL 이 그대로 기준이 됐다(9월 11일 24 → 11월 30일 34).
-#: 2026-12-25: 34 → 35. 수정 제작 시작은 예전부터 행만 잠그고 버전은 올리지 않았는데, 파일 전체가
+#: 2026-12-25: 협력사 구역을 새 폴더로 옮긴 사본 여섯 자리(foms/areas/partner_*)를 더해 34 → 40. 새 쓰기가 아니라
+#: 옛 자리와 같은 코드이고, 옛 파일을 지울 때 여섯을 도로 뺀다.
+#: 2026-12-25: 한 자리 더한다. 수정 제작 시작은 예전부터 행만 잠그고 버전은 올리지 않았는데, 파일 전체가
 #: CANONICAL 인 ``foms/api/production/orders.py`` 안에 있어 세지 않았다. 새 코드가 이 동작을 그대로 옮겨
-#: ``foms/areas/production_steps/service/rework.py`` 로 떼어 내면서 드러났다. 버전을 올리게 고치면 34 로 내린다.
-_EXTERNAL_BASELINE = 35
+#: ``foms/areas/production_steps/service/rework.py`` 로 떼어 내면서 드러났다. 버전을 올리게 고치면 하나 뺀다.
+_EXTERNAL_BASELINE = 40
 
 
 def _load_scanner():

@@ -13,9 +13,7 @@ from foms.persistence.brain.vectors import vector_metadata
 from foms.services.brain.chat_settings import CASE_FIELD, EMBED_FIELD, read_chat_settings
 from foms.services.brain.embed_sources import run_embed
 from foms.services.brain.embeddings import embedder_source
-from foms.services.cs_agent import case_material
-from foms.services.cs_agent.case_meaning import merge_ranks
-from foms.services.cs_agent.drafting_read import ChatLine
+from tests.support.assistant_paths import case_material, ChatLine, merge_ranks
 from models import CsAgentTurn
 from tests.support.brain_chat_support import NOW_KST, axis, chat_on, fake_embedder
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
@@ -80,9 +78,7 @@ def test_meaning_adds_close_same_brand_cases_only_when_on(cases):
 
 @pytest.mark.parametrize("on", [False, True])
 def test_the_draft_passes_the_panel_switch_and_its_clock(channel, monkeypatch, on):
-    from foms.services.cs_agent import drafting
-    from foms.services.cs_agent import settings as st
-    from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD
+    from tests.support.assistant_paths import drafting, ONTO_CASES_FIELD, settings as st
     from models import SystemSetting
     from tests.domains.test_cs_drafting import FakeBrain, customer, result, run
 
@@ -100,7 +96,7 @@ def test_the_draft_passes_the_panel_switch_and_its_clock(channel, monkeypatch, o
 
 def test_marks_and_greetings_do_not_count_as_similarity(app):
     """첨부 · 가림 표시와 인사말만 겹친 사례는 비슷하지 않다 — 표시를 빼고 재며, 남는 글이 너무 짧으면 사례를 싣지 않는다."""
-    from foms.services.cs_agent.drafting_read import FILE_NOTE
+    from tests.support.assistant_paths import FILE_NOTE
     _case("c-marks", f"안녕하세요 [이름]님 {FILE_NOTE} [전화] 선반 깊이 문의")
     pick = case_material.similar_cases_for_question
     assert case_material.comparable_text(f"안녕하세요 [이름] {FILE_NOTE} [링크:a.com] 선반").split() == ["선반"]

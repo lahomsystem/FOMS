@@ -54,7 +54,7 @@ def _sd(name: str, today: str, *, f2: bool, stage: str = "CONSTRUCTION", code: s
         for j, entry in enumerate(files):
             entry["item_uids"] = [b if j == 2 else a]
         sd["drawing_factory"] = {"sheets": {f"{code}-s2": 2}, "files": {}, "at": "2026-11-24T00:00:00+00:00",
-                                 "by_name": "오가람"}
+                                 "by_name": "이영희"}
     return sd
 
 
@@ -180,12 +180,12 @@ def test_templates_gate_every_spot_with_no_output_when_absent():
 
 def test_partner_shipment_tab_has_no_load_split():
     """협력사는 상차하지 않는다 — 협력사 출고 탭 줄 · 템플릿에 상차 줄이 없다."""
-    from foms.services.partners import shipment_board
+    from tests.support.partner_portal_paths import shipment_board_module
 
-    src = Path(shipment_board.__file__).read_text(encoding="utf-8")
+    src = Path(shipment_board_module.__file__).read_text(encoding="utf-8")
     assert "load_split" not in src and "shipment_load_text" not in src
     for tpl in (ROOT / "templates").rglob("*.html"):
-        if "partner" in tpl.as_posix():
+        if "partner" in tpl.relative_to(ROOT).as_posix():
             text = tpl.read_text(encoding="utf-8")
             assert "load_split" not in text and "load_text" not in text, tpl
 
@@ -253,7 +253,7 @@ def _order_by_item(name: str, *, f2: bool = True) -> int:
          "item_uids": [uid[u]]} for j, u in enumerate("aab")]
     if f2:
         sd["drawing_factory"] = {"sheets": {f"{code}-s1": 2, f"{code}-s2": 2}, "files": {}, "at": "2026-12-07T00:00:00+00:00",
-                                 "by_name": "오가람"}
+                                 "by_name": "이영희"}
     o.structured_data = sd
     db_session.commit()
     return oid

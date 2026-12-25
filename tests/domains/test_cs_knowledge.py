@@ -18,8 +18,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.cs_agent import knowledge as kn
-from foms.services.cs_agent import knowledge_doc as kd
+from tests.support.assistant_paths import knowledge as kn, knowledge_doc as kd
 from models import SecurityLog, SystemSetting, SystemSettingReceipt, User
 
 _SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "tools" / "ops" / "cs_agent_knowledge.py"

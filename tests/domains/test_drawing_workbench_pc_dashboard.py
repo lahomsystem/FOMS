@@ -429,7 +429,7 @@ def test_construction_cell_shows_partner_requested_date_when_unconfirmed() -> No
     # 날짜 있으면 파랑, '시공일 미정'처럼 날짜 없으면 회색(사용자 11-05).
     assert "dw-cdate-badge is-{{ r.construction_requested_level|default('info') }} me-1" in body
     assert "construction_requested_level = 'info' if str((_req or {}).get('date') or '').strip() else 'none'" in route
-    from foms.services.partners.schedule_request import pending_request, request_text
+    from tests.support.partner_portal_paths import pending_request, request_text
     sd = {"partner_intake": {"requested_construction": {"date": "2026-11-20", "time": "오전"}}}
     assert request_text(pending_request(sd, "DRAWING")) == "2026-11-20 오전"
     sd["schedule"] = {"construction": {"date": "2026-11-21"}}

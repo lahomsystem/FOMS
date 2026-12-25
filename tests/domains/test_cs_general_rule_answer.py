@@ -16,19 +16,13 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified  # noqa: F401 — 시험 뼈대와 같은 import 길
 
 from db import db_session
-from foms.services.ai_staff import instructions as staff_instructions
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import handoff_rule_text as hrt
-from foms.services.cs_agent import loop, memo, rewrite, send_flow
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_instructions import INSTRUCTIONS
-from foms.services.cs_agent.brain_photos import PHOTO_RULE
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
-from foms.services.cs_agent.onto_settings import (
-    GENERAL_RULE_FIELD, OntoFlags, general_rule_mode, with_general_rule,
+from foms.core.company import current_company
+from tests.support.ai_staff_paths import instructions as staff_instructions
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, brain_instructions_INSTRUCTIONS as INSTRUCTIONS, brain_prompt as bp, GENERAL_RULE_FIELD,
+    general_rule_mode, handoff_rule_text as hrt, loop, memo, OLD_RULE, ONTO_RULE, OntoFlags, Ontology, PHOTO_RULE,
+    rewrite, send_flow, settings as st, with_general_rule,
 )
-from foms.services.cs_agent.ontology import Ontology
-from foms.services.cs_agent.ontology_text import OLD_RULE, ONTO_RULE
 from models import SystemSetting
 from tests.domains import test_ai_staff_evals as ev
 from tests.domains.test_ai_staff_evals import FakeClient, world  # noqa: F401 — fixture
@@ -57,7 +51,7 @@ def _bytes(text):
 
 # ── 1. 끔이면 바이트까지 같다 ─────────────────────────────────────────────
 def test_off_is_byte_for_byte_the_old_instructions():
-    old = INSTRUCTIONS.format(label=bp.ENABLED_BRANDS["LAHOM"], length=bp.length_rule(bp.LENGTH_DEFAULT))
+    old = INSTRUCTIONS.format(label=current_company().ai_brand.label, length=bp.length_rule(bp.LENGTH_DEFAULT))
     assert _bytes(bp.instructions("LAHOM")) == _bytes(old)
     assert _bytes(bp.instructions("LAHOM", knowledge=BASE)) == _bytes(old)
     assert _bytes(bp.instructions("LAHOM", knowledge=ApprovedKnowledge("LAHOM", 3, general_rule=False))) == _bytes(old)

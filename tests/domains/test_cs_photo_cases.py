@@ -13,12 +13,10 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain_cases, case_material, image_store, weekly_fix
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import CASES_PHOTO_HEAD, QUOTE, CaseItem
-from foms.services.cs_agent.image_read import RULES_VERSION
-from foms.services.cs_agent.image_summaries import summaries_by_turn
-from foms.services.cs_agent.knowledge import load_approved
+from tests.support.assistant_paths import (
+    brain_cases, case_material, CaseItem, CASES_PHOTO_HEAD, image_store, load_approved, QUOTE, RULES_VERSION,
+    settings as st, summaries_by_turn, weekly_fix,
+)
 from models import CsAgentImageRead
 from tests.domains.test_cs_case_memory import QUESTION, _lines, case_row
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, run  # noqa: F401 — channel 은 fixture

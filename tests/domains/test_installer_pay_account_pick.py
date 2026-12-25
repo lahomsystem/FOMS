@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.installer_pay.settings_phone import worker_account_choices
+from tests.support.crew_pay_paths import worker_account_choices
 from tests.domains.test_auth_finance import _login, _make_user
 
 URL = "/api/installer-pay"

@@ -20,8 +20,8 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.ai_staff import registry as staff
-from foms.services.cs_agent import graft_step
+from tests.support.ai_staff_paths import registry as staff
+from tests.support.assistant_paths import graft_step
 from foms.services.erp_actions import as_warranty, preview
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from tests.domains.test_cs_drafting import FakeBrain, channel, result, run, turn  # noqa: F401 — channel 은 fixture

@@ -1,0 +1,62 @@
+{% extends "orders/layout.html" %}
+{#- 시공 기사가 폰에서 보는 내 시공비 화면. 화면 자료는 라우트가 넘기는 `view` 하나다. 공개 수준이 '한 일 · 금액만'이면 서버가
+    단가 · 나누기 전 자수 · 세금 줄의 열쇠를 빼고 주므로, 열쇠가 없으면 그 줄을 그리지 않는다. -#}
+{% block head %}<title>내 시공비 - 가구 주문 관리 시스템</title>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('dist/crew-pay-my.css') }}">{% endblock %}
+{% block content %}
+<div class="erp-dashboard erp-pro erp-mobile-shell foms-ip-page"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% set erp_sub_nav_active = 'my_installer_pay' %}
+  {# 계정이 안 이어진 사람은 서랍에 이 칸이 없어 머리 제목이 첫 칸으로 떨어지므로 제목을 직접 적는다. #}
+  {% set mobile_shell_title = '내 시공비' %}
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <div class="foms-shell-desktop-only">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-receipt"></i><span>내 시공비</span></h1>
+  </header>
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  </div>
+  {#- 문의 사유 단추 글(합니다체). 열쇠는 view.reasons 의 code 와 같고, 서버 글은 단추 차례와 열쇠로만 쓴다. -#}
+  {% set polite = {'UNITS': '자수가 다릅니다', 'MATE': '같이 간 사람이 다릅니다', 'MISSING_DAY': '빠진 날이 있습니다',
+                   'FREIGHT_EXTRA': '운임 · 추가', 'OTHER': '기타'} %}
+  {% set reason_text = {} %}
+  {% for r in view.reasons %}{% set _ = reason_text.update({r.label: polite.get(r.code, r.label)}) %}{% endfor %}
+<div class="foms-ip" data-ip-root data-api="{{ view.inquiry_api }}" data-month="{{ view.month }}"
+  data-focus-id="{{ view.focus_ask.id if view.focus_ask else '' }}">
+  {% if view.state == 'hidden' %}
+    <section class="foms-ip__notice" aria-label="안내">{{ view.notice }}</section>
+  {% elif view.state == 'unlinked' %}
+    <section class="foms-ip__notice" aria-label="안내">이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요.</section>
+  {% else %}
+    <nav class="foms-ip__month" aria-label="달 바꾸기">
+      {% if view.prev_url %}<a class="foms-ip__nav" href="{{ view.prev_url }}" aria-label="지난 달"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-left"></i></span>{% endif %}
+      <span class="foms-ip__month-label">{{ view.month_label }}</span>
+      {% if view.next_url %}<a class="foms-ip__nav" href="{{ view.next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>{% endif %}
+    </nav>
+    {% if view.hero %}
+      {% include 'crew_pay/partials/my_top.html' %}
+      {% include 'crew_pay/partials/my_days.html' %}
+    {% else %}
+    <section class="foms-ip__notice" aria-label="안내">이 달에는 시공비 내역이 없습니다.</section>
+    {% endif %}
+    {% if view.past %}
+    <div class="foms-ip__sec">지난 달 <small>누르면 그 달 명세서</small></div>
+    <nav class="foms-ip__past" aria-label="지난 달 명세서">
+      {% for p in view.past %}
+      <a href="{{ p.url }}"{% if p.active %} class="is-on" aria-current="page"{% endif %}>
+        <span class="foms-ip__mm">{{ p.label }}</span>
+        <span class="foms-ip__badge is-{{ p.badge.kind }}">{{ p.badge.text }}</span>
+        <span class="foms-ip__nn">{{ p.net }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% include 'crew_pay/partials/my_month_asks.html' %}
+    {% include 'crew_pay/partials/my_sheet.html' %}
+  {% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ asset_url('dist/crew-pay-my.js') }}" defer></script>{% endblock %}

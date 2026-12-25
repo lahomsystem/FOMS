@@ -7,12 +7,12 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.partners.price_list import active_price_list, save_price_list
 from models import Order, PartnerStatement, SecurityLog, User
 from tests.security.partner_fixtures import _client, _user, world  # noqa: F401
 from tests.security.test_partner_item_options import SHEET, _item, _rows, priced  # noqa: F401
 from tests.security.test_partner_option_review import _as, _drafter, _partner_order, _to_confirm, _transfer
 from tests.security.test_partner_statements import API, _confirmed_order, _cs, _draft
+from tests.support.partner_admin_paths import active_price_list, save_price_list
 
 BASE = 1214810  # 가로 3,700 → 12.3 자 × 98,765
 DOOR = 176543   # 슬라이딩 거울 도어 1짝

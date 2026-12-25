@@ -1,0 +1,92 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-settings.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/settings/freight-box.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:buildFreightBox as freightBox",
+        "static/js/settlement/installer-pay-settings-extra.js:collectFreight"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/freight-preview.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:explain"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/as-box.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:asRow",
+        "static/js/settlement/installer-pay-settings-extra.js:asEmpty as syncEmptyRow",
+        "static/js/settlement/installer-pay-settings-extra.js:buildAsBox as asBox"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/account-pick.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:accountPick"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/workers-box.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:payNote",
+        "static/js/settlement/installer-pay-settings-extra.js:workerRow",
+        "static/js/settlement/installer-pay-settings-extra.js:buildWorkersBox as workersBox"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/history.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:historyList as toggleHistory"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/extra-boxes.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-extra.js:bindSettingsExtra as extraBoxes"
+      ]
+    },
+    "frontend/crew_pay/tab/entries/catalog.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-extra.js:loadCatalog"
+      ]
+    },
+    "frontend/crew_pay/tab/entries/extra-form.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-extra.js:optionText",
+        "static/js/settlement/installer-pay-extra.js:logText as savedText",
+        "static/js/settlement/installer-pay-extra.js:stepper"
+      ]
+    },
+    "frontend/crew_pay/tab/entries/extra.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-extra.js:dayExtras as savedExtras",
+        "static/js/settlement/installer-pay-extra.js:openExtra"
+      ]
+    },
+    "frontend/crew_pay/tab/entries/fix-units.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-override.js:splitStart as splitOf"
+      ]
+    },
+    "frontend/crew_pay/tab/entries/fix-form.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-override.js:radio",
+        "static/js/settlement/installer-pay-override.js:autoText"
+      ]
+    },
+    "frontend/crew_pay/tab/entries/override.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-override.js:TITLES",
+        "static/js/settlement/installer-pay-override.js:contextLines as contextOf",
+        "static/js/settlement/installer-pay-override.js:openFix",
+        "static/js/settlement/installer-pay-override.js:fixButton",
+        "static/js/settlement/installer-pay-override.js:lineFixButton",
+        "static/js/settlement/installer-pay-override.js:dayFixButton"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-settings-extra.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-extra.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-override.js": "dist/crew-pay.js"
+  }
+}

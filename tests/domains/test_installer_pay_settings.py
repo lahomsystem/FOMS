@@ -21,8 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from db import Base, db_session
-from foms.services.installer_pay import settings as ips
-from foms.services.installer_pay.classify import find_category
+from tests.support.crew_pay_paths import find_category, settings as ips
 from models import InstallerPayDistance, InstallerPayEntry, InstallerPayStatement, SystemSetting, User
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -314,7 +313,7 @@ class _FakeViews:
 
 
 def test_live_cache_remembers_then_drop_and_version_renew(app, monkeypatch):
-    from foms.services.installer_pay import live_cache
+    from tests.support.crew_pay_paths import live_cache
     fake = _FakeViews()
     monkeypatch.setattr(live_cache, "month_view", fake)
     live_cache.drop()
@@ -322,9 +321,7 @@ def test_live_cache_remembers_then_drop_and_version_renew(app, monkeypatch):
     first["people"].append("고침")   # 받은 쪽이 고쳐도 기억은 그대로
     assert live_cache.month(db_session, "2026-12")["n"] == 1 and fake.calls == 1
     assert live_cache.month(db_session, "2026-12")["people"] == [{"k": 1}]
-    live_cache.drop("2026-11")      # 다른 달을 지워도 이 달은 그대로
-    assert live_cache.month(db_session, "2026-12")["n"] == 1
-    live_cache.drop("2026-12")
+    live_cache.drop()
     assert live_cache.month(db_session, "2026-12")["n"] == 2
     uid = _make_user()              # 설정 version 이 바뀌면 새로 셈
     ips.save_settings(db_session, _payload(), base_version=0, actor_user_id=uid)
@@ -333,10 +330,23 @@ def test_live_cache_remembers_then_drop_and_version_renew(app, monkeypatch):
     live_cache.drop()
 
 
-def test_live_cache_expires_after_five_minutes_and_skips_closed(app, monkeypatch):
+def test_old_live_cache_drop_of_another_month_keeps_this_month(app, monkeypatch):
+    """옛 기억만 달을 골라 지운다. 새 기억은 저장할 때마다 모두 지워 늘 새로 셈한다(test_crew_pay_live_memory.py)."""
     from foms.services.installer_pay import live_cache
+    monkeypatch.setattr(live_cache, "month_view", _FakeViews())
+    live_cache.drop()
+    live_cache.month(db_session, "2026-12")
+    live_cache.drop("2026-11")      # 다른 달을 지워도 이 달은 그대로
+    assert live_cache.month(db_session, "2026-12")["n"] == 1
+    live_cache.drop("2026-12")
+    assert live_cache.month(db_session, "2026-12")["n"] == 2
+    live_cache.drop()
+
+
+def test_live_cache_expires_after_five_minutes_and_skips_closed(app, monkeypatch):
+    from tests.support.crew_pay_paths import live_cache, patch_target
     clock = [1000.0]
-    monkeypatch.setattr(live_cache, "_now", lambda: clock[0])
+    monkeypatch.setattr(*patch_target("live_clock"), lambda: clock[0])
     fake = _FakeViews()
     monkeypatch.setattr(live_cache, "month_view", fake)
     live_cache.drop()

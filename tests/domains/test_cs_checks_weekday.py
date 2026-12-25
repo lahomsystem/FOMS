@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.cs_agent.checks import CheckResult, check_draft
-from foms.services.cs_agent.checks_rules import _date_promise_count
+from tests.support.assistant_paths import _date_promise_count, check_draft, CheckResult
 
 KAKAO = "appKakao"
 

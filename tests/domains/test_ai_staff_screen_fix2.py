@@ -23,8 +23,7 @@ import pytest
 
 from db import db_session
 from foms.persistence.graft.models import AiAgentRun, ErpActionProposal
-from foms.services.ai_staff import ask_eval, evals, evals_view
-from foms.services.ai_staff.views import staff_detail, staff_list
+from tests.support.ai_staff_paths import ask_eval, evals, evals_view, staff_detail, staff_list
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.usage_events import READER_CS_DRAFT, record_uses
 from foms.services.datetime_kst import now_utc_naive

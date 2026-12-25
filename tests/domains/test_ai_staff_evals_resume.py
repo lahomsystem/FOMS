@@ -24,8 +24,8 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals, evals_handoff, evals_meaning, evals_resume, evals_run
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
+from tests.support.ai_staff_paths import evals, evals_handoff, evals_meaning, evals_resume, evals_run
+from tests.support.assistant_paths import ApprovedKnowledge
 from models import SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixture
     KNOWLEDGE, NOW, FakeClient, _item, _results, _run, _world_turns, world,

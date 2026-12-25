@@ -28,12 +28,11 @@ from PIL import Image
 from sqlalchemy import CheckConstraint
 
 from db import db_session
-from foms.api import cs_agent_edit_detail as edit_api
-from foms.services.cs_agent import edit_detail, edit_photos
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.edit_detail_settings import DETAIL_FIELD, PHOTOS_FIELD
+from tests.support.assistant_paths import (
+    cs_agent_edit_detail_api as edit_api, DETAIL_FIELD, edit_detail, edit_photos, PHOTOS_FIELD, settings as st,
+)
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
-from foms.web import cs_agent_send as edit_web
+from tests.support.assistant_paths import cs_agent_send_page as edit_web
 from models import CsAgentTurn, CsAgentTurnPhoto, SecurityLog, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_send import FakeSender, fresh, posted, press, switches, user
@@ -149,7 +148,8 @@ def test_sending_never_waits_for_the_detail_and_a_failed_save_leaves_the_sent_re
     login(client, staff)
     turn_id = posted(ready)
     html = client.get(f"/cs-agent/turns/{turn_id}/edit?c=uc-1").get_data(as_text=True)
-    assert "data-cs-detail" in html and "data-cs-detail-file" in html and "edit-detail.js" in html
+    assert "data-cs-detail" in html and "data-cs-detail-file" in html
+    assert "edit-detail.js" in html or "dist/assistant-send.js" in html  # 옛 화면 · 새 화면
     assert post_detail(client, turn_id, DETAIL).status_code == 409  # 보내기 전에는 저장할 곳이 없다
     sender = FakeSender(ready)
     assert press(app, ready, turn_id, staff.id, sender, mode="edited", text=EDITED).code == "sent"

@@ -12,9 +12,7 @@ from fractions import Fraction
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import settings as ips
-from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS, day_min_units
-from foms.services.installer_pay.statements import add_filled_units
+from tests.support.crew_pay_paths import DEFAULT_MIN_DAY_UNITS, add_filled_units, day_min_units, settings as ips
 from tests.domains._installer_pay_support import CONFIG, calc, day_of, it, od
 
 EARLY, LATE = "2026-12-01", "2026-12-03"

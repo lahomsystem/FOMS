@@ -16,15 +16,11 @@ import pytest
 from sqlalchemy import select
 
 from db import db_session
-from foms.services.cs_agent import brain, brain_photos, brain_prompt, image_prep
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent.brain_photos import PHOTO_RULE, PHOTOS_HEAD, PhotoEntry
-from foms.services.cs_agent.drafting_read import HANDOFF_MEMO_HEAD, MEMO_IMAGE_HEAD
-from foms.services.cs_agent.handoff_memo import HANDOFF_TEXTS, PHOTO_READ_TEXT
-from foms.services.cs_agent.handoff_memo_settings import HANDOFF_MEMO_FIELD
-from foms.services.cs_agent.image_preread import PrereadMemory, run_preread_tick
-from foms.services.cs_agent.photo_step import PhotoRead, note_line, stored_photos, unread_code
+from tests.support.assistant_paths import (
+    brain, brain_photos, brain_prompt, HANDOFF_MEMO_FIELD, HANDOFF_MEMO_HEAD, HANDOFF_TEXTS, image_prep,
+    MEMO_IMAGE_HEAD, note_line, PHOTO_READ_TEXT, PHOTO_RULE, PhotoEntry, PhotoRead, PHOTOS_HEAD, PrereadMemory,
+    QUOTE, run_preread_tick, settings as st, stored_photos, unread_code,
+)
 from models import CsAgentImageRead
 from tests.domains.test_cs_brain import request as brain_request
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run, set_switch, turn  # noqa: F401

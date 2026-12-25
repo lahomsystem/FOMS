@@ -19,11 +19,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.persistence.graft.models import ErpActionProposal
-from foms.services.ai_staff import sweeps
-from foms.services.ai_staff.levels import levels_view
-from foms.services.ai_staff.views import staff_detail
+from tests.support.ai_staff_paths import levels_view, staff_detail, sweeps
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent.brain_models import MODEL, model_name
+from tests.support.assistant_paths import MODEL, model_name
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.graft_flags import FLAGS
 from models import CsAgentTurn, Order, User

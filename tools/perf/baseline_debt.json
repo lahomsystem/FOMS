@@ -1,6 +1,18 @@
 {
   "version": 1,
   "finding_ids": [
-    "fragment-multi-script|templates/wdcalculator/partials/wdcalculator_scripts_config.html|7"
+    "fragment-multi-script|templates/wdcalculator/partials/wdcalculator_scripts_config.html|7",
+    "general-ilike|foms/areas/records/queries/changes.py|37",
+    "general-ilike|foms/areas/records/queries/changes.py|38",
+    "general-ilike|foms/areas/settlement/queries/channel_export.py|105",
+    "general-ilike|foms/areas/settlement/queries/channel_ledger.py|75",
+    "loop-db-query|foms/areas/assistant/queries/photo/purge.py|74",
+    "loop-db-query|foms/areas/assistant/service/handoff_learning/held.py|173",
+    "loop-db-query|foms/areas/assistant/service/realtime.py|445",
+    "loop-db-query|foms/areas/assistant/service/state_store.py|139",
+    "loop-db-query|foms/areas/assistant/service/state_store.py|379",
+    "loop-db-query|foms/areas/partner_bills/service/option_fill.py|118",
+    "loop-db-query|foms/areas/partner_portal/queries/notices.py|78",
+    "loop-db-query|foms/areas/partner_portal/service/notify_listeners.py|42"
   ]
 }

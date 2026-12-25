@@ -1,0 +1,15 @@
+# AI 직원의 저장 주소. 위에서 아래로 차례대로 돌려야 한다. 시험 돌리기는 줄을 세우는 데까지만 본다.
+POST /api/ai-staff/levels {} => 400
+POST /api/ai-staff/evals/settings {"cap_usd": "8", "past_size": 4}
+POST /api/ai-staff/evals/settings {"cap_usd": "글"} => 400
+POST /api/ai-staff/evals/fix-set {}
+POST /api/ai-staff/evals/fix-set {"clear": true}
+POST /api/ai-staff/evals/grow {"id": 1, "action": "approve"}
+POST /api/ai-staff/evals/grow {"id": 2, "action": "reject"}
+POST /api/ai-staff/evals/grow {"id": 4, "action": "remove"}
+POST /api/ai-staff/evals/grow {"id": 999, "action": "approve"} => 409
+POST /api/ai-staff/evals/marks {"mark": "없음", "answer": "pass"} => 400
+POST /api/ai-staff/evals/run {} => 202
+@staff POST /api/ai-staff/evals/settings {"cap_usd": "1"} => 403
+/api/ai-staff
+/api/ai-staff/evals/grow

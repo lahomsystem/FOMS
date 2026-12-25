@@ -1,14 +1,15 @@
 """협력사 화면 테스트 공용 준비물(PARTNER-02·03) — test_partner_portal*.py 가 같이 쓴다."""
 from __future__ import annotations
 
+import hashlib
 import io
 import itertools
 
 import pytest
 
-import foms.api.partner as partner_api
 from db import db_session
-from models import Order, PartnerOrg, User
+from models import Order, OrderMutationReceipt, PartnerOrg, User
+from tests.support import partner_admin_paths, partner_portal_paths
 from tests.support.client_helpers import client_for_user_or_anon as _client
 
 _counter = itertools.count(1)
@@ -77,13 +78,9 @@ class _FakeStorage:
 @pytest.fixture
 def fake_storage(monkeypatch):
     storage = _FakeStorage()
-    monkeypatch.setattr(partner_api, "get_storage", lambda: storage)
-    monkeypatch.setattr(partner_api, "schedule_order_attachment_thumbnail_generation", lambda *a, **k: None)
-    # AS 접수 · 파일(2026-11-13 — foms/api/partner/as_intake.py 로 옮김)도 같은 가짜 저장소로.
-    import foms.api.partner.as_intake as partner_as_api
-
-    monkeypatch.setattr(partner_as_api, "get_storage", lambda: storage)
-    monkeypatch.setattr(partner_as_api, "schedule_order_attachment_thumbnail_generation", lambda *a, **k: None)
+    # 주문 · 도면 · AS 접수 파일이 모두 같은 가짜 저장소로 간다.
+    partner_portal_paths.patch_all(monkeypatch, "get_storage", lambda: storage)
+    partner_portal_paths.patch_all(monkeypatch, "schedule_order_attachment_thumbnail_generation", lambda *a, **k: None)
     return storage
 
 
@@ -154,14 +151,19 @@ def _to_stage(order_id, stage):
 
 @pytest.fixture
 def logo_storage(monkeypatch):
-    import foms.web.admin.partners as admin_partners
-
     storage = _LogoStorage()
-    monkeypatch.setattr(admin_partners, "get_storage", lambda: storage)
-    monkeypatch.setattr(partner_api, "get_storage", lambda: storage)
+    monkeypatch.setattr(*partner_admin_paths.patch_target("get_storage"), lambda: storage)
+    for reader in ("get_storage@orders", "get_storage@drawing"):
+        monkeypatch.setattr(*partner_portal_paths.patch_target(reader), lambda: storage)
     return storage
 
 
 @pytest.fixture
 def quiet_push(monkeypatch):
-    monkeypatch.setattr(partner_api, "enqueue_push_for_notification", lambda *a, **k: None)
+    monkeypatch.setattr(*partner_portal_paths.patch_target("revision_push"), lambda *a, **k: None)
+
+
+def moved_by(order_id: int, command: str) -> int:
+    """이 주문을 그 이름의 일로 다음 단계에 보낸 기록의 수."""
+    scope = hashlib.sha256(f"{command}:{order_id}".encode("utf-8")).hexdigest()
+    return db_session.query(OrderMutationReceipt).filter_by(scope_hash=scope).count()

@@ -15,10 +15,10 @@ import re
 import pytest
 
 from db import db_session
-from foms.services.partners.item_options import ItemOptionsError, clean_item_options, options_summary, pick_lists
-from foms.services.partners.price_list import save_price_list
 from models import Order, OrderItemOption, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_admin_paths import save_price_list
+from tests.support.partner_portal_paths import ItemOptionsError, clean_item_options, options_summary, pick_lists
 
 
 def _row(key, name, price, *, role="option", kind="count", unit="개", pick=None, only=None, pickable=True, cond=None):
@@ -198,9 +198,11 @@ def test_product_tree_groups_classified_products_and_puts_the_rest_under_etc():
 
 def test_new_order_page_ships_names_only(app, priced):
     html = _client(app, db_session.get(User, priced["partner_a"])).get("/partner/orders/new").get_data(as_text=True)
-    assert "data-pp-option-catalog" in html and "data-pp-optfield" in html and "partner-item-options.js" in html
+    assert "data-pp-option-catalog" in html and "data-pp-optfield" in html
+    # 새 화면은 고르기 창과 옵션 칸을 한 파일로 싣는다.
+    assert "dist/partner-portal-new-order.js" in html or ("partner-item-options.js" in html and "partner-product-picker.js" in html)
     assert "몰딩 여닫이" in _attr(html, "data-pp-product-names") and "측면 마감판(EP)" in _attr(html, "data-pp-option-catalog")
-    assert '"tree"' in _attr(html, "data-pp-product-names") and "partner-product-picker.js" in html  # 3단 고르기 창
+    assert '"tree"' in _attr(html, "data-pp-product-names")  # 3단 고르기 창
     assert not any(price in html for price in PRICES)
     other = _client(app, db_session.get(User, priced["partner_b"])).get("/partner/orders/new").get_data(as_text=True)
     assert "data-pp-option-catalog" not in other and "data-pp-optfield" not in other  # 대조군

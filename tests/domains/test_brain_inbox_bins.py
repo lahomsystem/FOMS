@@ -391,7 +391,7 @@ LEARN = "agent:cs_handoff_learning"
 def test_rule_bin_widens_to_the_night_learning_links_of_the_widened_kinds(proposer, kind, link_to, want):
     """설계 글 2026-11-26 7.2 — 밤 배우기가 사장님께 여쭙는 잇기는 ⑥ 규칙 잇기 칸에 모인다. 금액 · 꼭 같이 · 같이 안 됨은 ② 한
     장씩, 사람 · 다른 에이전트 제안 · 빼기도 ② 그대로(대조군)."""
-    from foms.services.cs_agent.handoff_learning_gates import AGENT
+    from tests.support.assistant_paths import handoff_learning_gates_AGENT as AGENT
 
     ends = {"proposed_by": proposer, "link_from": "lahom/handoff-a", "link_to": link_to}
     assert card_bin("link_add", "fact", None, kind, **ends) == want

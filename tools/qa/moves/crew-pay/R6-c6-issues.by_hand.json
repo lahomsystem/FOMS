@@ -1,0 +1,270 @@
+{
+  "LEFT_OUT": {
+    "why": "같은 표를 꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "TONE": {
+    "why": "OTHER 는 기본색과 같아 뺐다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "WHY": {
+    "why": "이름이 들어가는 글 하나는 reasonOf 가 만든다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "keyOf": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "FOLD": {
+    "why": "뜻이 드러나게 이름을 바꿨다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "whyOf": {
+    "why": "까닭 글을 고르는 차례는 같다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "infoSpan": {
+    "why": "글 토막을 모으는 차례와 주문 링크는 같다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "card": {
+    "why": "종류 칸과 이름표를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "moreButton": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "lead": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "P.openAsConfirm": {
+    "why": "창의 칸과 저장을 VisitForm 으로 나눴다. 보내는 값은 같다",
+    "test": "tests/frontend/crew_pay/issues-visit.test.ts"
+  },
+  "btn": {
+    "why": "모양을 이름으로 고른다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "pick": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "box": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "row": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "say": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "run": {
+    "why": "저장하는 동안 칸의 단추를 잠그고 틀리면 모두 다시 켜는 것까지 같다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "P.ipSettings": {
+    "why": "받아 둔 설정을 이 파일에서만 들고 있다. 늘 새로 읽는 것은 readSettings 다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "saveSettings": {
+    "why": "다시 읽어 고친 뒤 그 번호로 저장하는 차례는 같다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "settings": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "priceFor": {
+    "why": "날짜에 맞는 단가 찾기는 창들과 같은 함수를 쓴다. 서버가 날짜를 늘 같은 꼴로 주어 결과가 같다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "categories": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "siteId": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "eachDay": {
+    "why": "도는 차례는 같다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "P.ipFindLine": {
+    "why": "처음 맞는 줄을 찾는 것은 같다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "findDay": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "workersAt": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "siteAddress": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "orderIdsFor": {
+    "why": "거리를 모르는 현장을 고르는 차례는 같다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "dismissButton": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "openDistance": {
+    "why": "창과 저장하는 차례는 같다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX": {
+    "why": "까닭마다 고치는 함수를 바로 적은 표다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "P.ipFixCell": {
+    "why": "지역 없음도 운임 고치기로 함께 갈라 준다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "WORKERS_MAX": {
+    "why": "같은 수다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "hasUnits": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "pickPayload": {
+    "why": "보내는 값은 같다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "finish": {
+    "why": "끝났다는 글과 카드 바꾸기는 같다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "P.ipPickWorker": {
+    "why": "체크 칸들을 WorkerChecks 로 나눴다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "P.ipPickCategory": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "P.ipAsPayDecide": {
+    "why": "꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "dayLabel": {
+    "why": "kindCell 안에서 바로 만든다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "place": {
+    "why": "find.ts 의 customerLine 이 고객이나 주소가 적힌 첫 줄을 찾는다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "fixed": {
+    "why": "IssuesScreen.markFixed 가 맡는다. 고친 카드를 남기는 것도 같다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "head": {
+    "why": "IssuesScreen.draw 가 머리와 돌아가기 단추를 그린다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "render": {
+    "why": "IssuesScreen 의 drawList 와 drawKind 로 나눴다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "focus": {
+    "why": "IssuesScreen 의 goToTarget 과 findCard, unfold 로 나눴다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "view": {
+    "why": "IssuesScreen.toggle 이 맡는다. 알릴 곳(P.onIssuesView)을 만드는 코드가 없어 부르지 않는다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "P.showIssues": {
+    "why": "IssuesScreen.show 가 맡는다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "P.hideIssues": {
+    "why": "IssuesScreen.hide 가 맡는다. 닫혀 있으면 아무것도 하지 않는다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "P.loadIssues": {
+    "why": "IssuesScreen 의 load 와 receive 로 나눴다. 늦게 온 답을 버리는 것도 같다",
+    "test": "tests/frontend/crew_pay/issues.test.ts"
+  },
+  "people": {
+    "why": "find.ts 의 eachDay 하나만 써서 그 안에 넣었다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.NO_CATEGORY": {
+    "why": "FIXES 표가 pickCategory 를 바로 부른다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "FIX.NO_WORKER": {
+    "why": "FIXES 표가 pickWorker 를 바로 부른다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "FIX.WORKERS_CHANGED": {
+    "why": "FIXES 표가 pickWorker 를 바로 부른다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "FIX.AS_PAY_DECIDE": {
+    "why": "FIXES 표가 decideAsPay 를 바로 부른다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "FIX.NO_DISTANCE": {
+    "why": "distance.ts 의 fixDistance 와 measureAgain 으로 나눴다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.UNKNOWN_NAME": {
+    "why": "fix.ts 의 renameWorker 다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "FIX.AS_CHECK": {
+    "why": "amounts.ts 의 fixVisit 다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.ZERO_UNITS": {
+    "why": "amounts.ts 의 fillUnits 다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.ORPHAN_OVERRIDE": {
+    "why": "fix.ts 의 clearOverride 다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.NO_TAX_TYPE": {
+    "why": "fix.ts 의 chooseTaxType 다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.NO_RATE": {
+    "why": "fix.ts 의 fixLine 이다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.NOT_INSTALL": {
+    "why": "fix.ts 의 fixLine 이다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.FILL_HELD": {
+    "why": "fix.ts 의 fixDay 다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "FIX.FREIGHT_HELD": {
+    "why": "fix.ts 의 fixDay 다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  },
+  "kit": {
+    "why": "함수를 바로 가져다 써서 없앴다",
+    "test": "tests/frontend/crew_pay/issues-pick.test.ts"
+  },
+  "fixCell": {
+    "why": "지역 없음을 FIXES 표에 바로 적어 옛 함수를 감쌀 일이 없다",
+    "test": "tests/frontend/crew_pay/issues-fix.test.ts"
+  }
+}

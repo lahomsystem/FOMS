@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from db import db_session
 from foms.services import channel_client, channel_send
-from foms.services.cs_agent import send, send_flow
+from tests.support.assistant_paths import send, send_flow
 from models import CsAgentMessage
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_send import fresh, posted, press, ready, token, user  # noqa: F401 — ready 는 fixture

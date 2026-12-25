@@ -24,7 +24,7 @@ from foms.services.brain.inbox_bins import ADMIN_WIDE_BINS
 from foms.services.brain.proposals import Proposer, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link
-from foms.services.cs_agent.handoff_learning_link import asked_before
+from tests.support.assistant_paths import asked_before
 from tests.support.brain_card_polish_support import (
     HAUD_LINE, LATER, MEASURE, POLICY, RULE, SLIDE, STEP, SWING, polish_world, recheck_card, rule_link,
 )

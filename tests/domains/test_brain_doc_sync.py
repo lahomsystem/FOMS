@@ -20,7 +20,7 @@ from foms.services.brain.errors import BrainDocSyncError
 from foms.services.brain.proposals import Proposer, propose_delete, propose_retire, propose_update
 from foms.services.brain.rollback import rollback_release
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import knowledge as kn
+from foms.services.cs_agent import knowledge as kn  # 이 일을 부르는 쪽(두뇌 구역)이 옛 모듈을 쓴다
 from models import SecurityLog
 from tests.domains.test_brain_import import docs, import_now, load_script, run_script, store_docs
 from tests.support.brain_support import NOW, REASON, create, person

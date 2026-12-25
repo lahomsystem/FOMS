@@ -19,9 +19,7 @@ from foms.services.brain.constants import DOC_TYPES, is_doc_item
 from foms.services.brain.proposals import Proposer, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import knowledge as kn
-from foms.services.cs_agent import knowledge_doc as kd
-from foms.services.cs_agent import quote_calc as qc
+from tests.support.assistant_paths import knowledge as kn, knowledge_doc as kd, quote_calc as qc
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import NOW, REASON, create, person
 from tests.support.cs_quote_support import MOLD, ask, evaluate, space

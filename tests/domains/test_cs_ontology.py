@@ -12,14 +12,11 @@ import pytest
 
 from db import db_session
 from foms.persistence.brain.models import BrainObject
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_instructions import INSTRUCTIONS
-from foms.services.cs_agent.checks import check_draft
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge, KnowledgeItem
-from foms.services.cs_agent.onto_settings import ONTO_FIELDS, OntoFlags, onto_flags
-from foms.services.cs_agent.ontology import Ontology, OntoItem, load_ontology, with_ontology
-from foms.services.cs_agent.ontology_text import EXTRA_HEAD, OLD_HEAD, OLD_RULE, ONTO_HEAD, ONTO_RULE
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, brain_instructions_INSTRUCTIONS as INSTRUCTIONS, brain_prompt as bp, check_draft, EXTRA_HEAD,
+    KnowledgeItem, load_ontology, OLD_HEAD, OLD_RULE, ONTO_FIELDS, onto_flags, ONTO_HEAD, ONTO_RULE, OntoFlags,
+    OntoItem, Ontology, settings as st, with_ontology,
+)
 from models import SystemSetting
 from tests.domains.test_cs_photo_read import PHONE
 

@@ -14,10 +14,15 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+function isPieces(value: Value): value is readonly Html[] {
+  return Array.isArray(value) && value.every((part) => part instanceof Html);
+}
+
+/** 글이어야 할 칸에 묶음이나 목록이 들어 있어도 멈추지 않는다. 한 주문 때문에 목록이 통째로 안 그려지면 안 된다. */
 function render(value: Value): string {
   if (value == null) return '';
   if (value instanceof Html) return value.text;
-  if (typeof value === 'object') return value.map((part) => part.text).join('');
+  if (isPieces(value)) return value.map((part) => part.text).join('');
   return escapeHtml(String(value));
 }
 

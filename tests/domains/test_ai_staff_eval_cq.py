@@ -20,8 +20,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals
-from foms.services.ai_staff.evals_cq import TAGS_KEY, cq_exam, read_tags, verdict
+from tests.support.ai_staff_paths import cq_exam, evals, read_tags, TAGS_KEY, verdict
 from foms.services.datetime_kst import now_utc_naive
 from models import CsAgentTurn, SecurityLog, SystemSetting, User
 
