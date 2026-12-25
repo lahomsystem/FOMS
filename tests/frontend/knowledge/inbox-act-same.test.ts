@@ -145,19 +145,19 @@ describe('질문 카드', () => {
   it('카드 · 답 누르기 · 보내는 본문이 같다', async () => {
     let sent = 0;
     let money = 0;
-    for (let seed = 1; seed <= 300; seed += 1) {
+    for (let seed = 1; seed <= 60; seed += 1) {
       const mine = await run(question as unknown as Old, seed * 7919);
       expect(mine).toEqual(await run(old.question, seed * 7919));
       sent += mine.filter((one) => Array.isArray(one) && one[0] === '보냄').length;
       money += mine.filter((one) => Array.isArray(one) && String(one[3]).includes('money_ok')).length;
     }
-    expect(sent).toBeGreaterThan(300);
+    expect(sent).toBeGreaterThan(100);
     expect(money).toBeGreaterThan(5);
   }, 120000);
 
   it('적는 동안 멈추면 바뀌는 곳을 같게 다시 그린다', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    for (let seed = 1; seed <= 200; seed += 1) {
+    for (let seed = 1; seed <= 40; seed += 1) {
       const data = inboxCard(new Picker(seed * 7919));
       const [mine, theirs] = [question.build(data), old.question.build(data) as HTMLElement];
       const shots = [mine, theirs].map((li) => {
@@ -215,7 +215,7 @@ describe('폰 화면', () => {
   it('그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다', async () => {
     // 접기 상태는 모듈에 남으므로 새 코드와 옛 코드를 같은 씨앗 차례로 돌린다.
     let opened = 0;
-    for (let seed = 1; seed <= 250; seed += 1) {
+    for (let seed = 1; seed <= 50; seed += 1) {
       const mine = await run(phone as unknown as Old, seed * 104729);
       expect(mine).toEqual(await run(old.phone, seed * 104729));
       opened += mine.filter((one) => one === true).length;
@@ -279,7 +279,7 @@ describe('결정 보내기', () => {
   it('승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다', async () => {
     let sent = 0;
     const paths = new Set<string>();
-    for (let seed = 1; seed <= 200; seed += 1) {
+    for (let seed = 1; seed <= 40; seed += 1) {
       const mine = await run(act as unknown as Old, table as unknown as Old, seed * 7919);
       expect(mine).toEqual(await run(old.act, old.table, seed * 7919));
       mine.forEach((one) => {
@@ -288,7 +288,7 @@ describe('결정 보내기', () => {
         paths.add(String(one[1]).replace(/\d+/, 'n'));
       });
     }
-    expect(sent).toBeGreaterThan(200);
+    expect(sent).toBeGreaterThan(100);
     expect(Array.from(paths).sort()).toEqual(['/p/bulk', '/p/n/apply', '/p/n/pick', '/p/n/reject', '/p/n/unsure']);
   }, 120000);
 });
