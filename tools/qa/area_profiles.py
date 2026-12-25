@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from tools.qa.before_after import Client
 from tools.qa.page_steps import Step
 from tools.qa.page_text import Screen
 
@@ -139,6 +140,7 @@ class AreaProfile:
         presses, phone_presses: 스위치를 바꾼 뒤 눌러 볼 것(PC · 태블릿, 휴대폰).
         stage_addresses: 스테이징의 진짜 자료를 보고 물어볼 주소를 고른다. 비우면 `api` 목록의 읽기 주소를 쓴다.
         stage_steps: 스테이징에서 그 크기에 누를 것을 고른다. 비우면 `presses` 를 쓴다.
+        stage_enter: 관리자가 볼 수 없는 화면이면, 로그인한 연결을 받아 볼 수 있는 계정으로 대신 들어간다.
     """
 
     page: str
@@ -158,6 +160,7 @@ class AreaProfile:
     phone_presses: tuple[Step, ...] = ()
     stage_addresses: Callable[[Get], list[str]] | None = None
     stage_steps: Callable[[Get, str], list[Step]] | None = None
+    stage_enter: Callable[[Client], None] | None = None
 
     def shots_for(self, size: str) -> tuple[Shot, ...]:
         return self.phone_shots if size == "phone" else self.shots

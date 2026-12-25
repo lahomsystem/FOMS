@@ -86,14 +86,16 @@ def chosen_mode(html: str, area: str) -> str:
 class AreaSwitch:
     """관리 화면의 구역 스위치. 바꾼 뒤 정말 그쪽 화면이 나오는지 확인한다."""
 
-    def __init__(self, boss: Client, area: str, page_path: str, new_mark: str | None) -> None:
+    def __init__(self, boss: Client, area: str, page_path: str, new_mark: str | None, viewer: Client | None = None) -> None:
         """Args:
             boss: 관리자로 로그인한 연결.
             area: 구역 이름.
             page_path: 그 구역의 화면 주소.
             new_mark: 새 화면에만 있는 글. 비우면 묶음 파일로 알아본다(`shows_new_code`). None 이면 스위치 화면에 적힌 값만 본다.
+            viewer: 관리자가 볼 수 없는 화면이면, 그 화면을 볼 수 있는 계정의 연결.
         """
         self.boss, self.area, self.page_path, self.new_mark = boss, area, page_path, new_mark
+        self.viewer = viewer or boss
 
     def turn(self, mode: str, rest: Callable[[float], Any] = time.sleep) -> None:
         """스위치를 바꾸고 서버가 새 값을 읽을 때까지 쉰다. 바뀌지 않으면 RuntimeError.
@@ -112,4 +114,4 @@ class AreaSwitch:
     def _took(self, mode: str) -> bool:
         if self.new_mark is None:
             return chosen_mode(self.boss.send(Visit("", SWITCHES))[2], self.area) == mode
-        return shows_new_code(self.boss.send(Visit("", self.page_path))[2], self.area, self.new_mark) == (mode != "old")
+        return shows_new_code(self.viewer.send(Visit("", self.page_path))[2], self.area, self.new_mark) == (mode != "old")

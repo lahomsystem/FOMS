@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.before_after import Client, Visit
 from tools.qa.page_steps import Step, click, go, narrow
 
 PAGE = "/partner"
@@ -17,6 +18,16 @@ SHOTS = (
     Shot("new", "새 주문", (go(f"{PAGE}/orders/new"),)))
 PC_SHOTS = (*SHOTS, Shot("order", "주문 한 장", (go(ORDERS), FIRST_ROW), optional=True))
 PRESSES = (go(ORDERS), narrow(-240), narrow(240), go(f"{PAGE}/shipments"), narrow(-240), narrow(240))
+
+
+def stage_enter(viewer: Client) -> None:
+    """협력사 관리 화면에 있는 첫 협력사 계정으로 대신 들어간다. 쓸 수 있는 계정이 없으면 LookupError."""
+    listed = viewer.send(Visit("", "/admin/partners"))[2]
+    for number in dict.fromkeys(re.findall(r"/admin/partners/users/(\d+)/", listed)):
+        viewer.send(Visit("", f"/switch-user/{number}", "POST", form={}))
+        if viewer.send(Visit("", PAGE))[0] == 200:
+            return
+    raise LookupError("스테이징에 쓸 수 있는 협력사 계정이 없습니다")
 
 
 def _numbers(get: Get, address: str, kind: str, most: int) -> list[str]:
@@ -63,4 +74,5 @@ PROFILE = AreaProfile(
     presses=PRESSES,
     phone_presses=PRESSES,
     stage_addresses=stage_addresses,
-    stage_steps=stage_steps)
+    stage_steps=stage_steps,
+    stage_enter=stage_enter)

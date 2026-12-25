@@ -249,7 +249,10 @@ def run(area: str, what: str, sizes: list[str], folder: Path) -> int:
 
     profile, bad = profile_of(area), 0
     stage = Stage()
-    switch = AreaSwitch(stage, area, profile.page, profile.new_mark)
+    if profile.stage_enter:
+        profile.stage_enter(stage)
+    boss = Stage() if profile.stage_enter else stage
+    switch = AreaSwitch(boss, area, profile.page, profile.new_mark, viewer=stage)
 
     def turn(mode: str) -> None:
         switch.turn(mode, rest=lambda seconds: time.sleep(seconds + SLOWER))

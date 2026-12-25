@@ -258,6 +258,30 @@ def test_a_page_that_looks_the_same_is_checked_on_the_switch_page(area, stuck):
         switch.turn("all", rest=lambda _seconds: None)
 
 
+def test_a_page_the_boss_cannot_open_is_checked_by_its_own_viewer():
+    turned = []
+    boss = SimpleNamespace(send=lambda visit: (turned.append(visit.form["mode"]), (302, {}, ""))[1] if visit.method == "POST" else (403, {}, ""))
+    viewer = SimpleNamespace(send=lambda visit: (200, {}, "dist/partner-portal.js" if turned[-1] == "all" else ""))
+    switch = AreaSwitch(boss, "partner_portal", "/partner", "", viewer=viewer)
+    for mode in ("old", "all", "old"):
+        switch.turn(mode, rest=lambda _seconds: None)
+    assert turned == ["old", "all", "old"]
+
+
+def test_the_partner_screens_are_seen_with_the_first_partner_account_that_opens():
+    asked = []
+
+    def send(visit):
+        asked.append((visit.method, visit.path))
+        page = 'action="/admin/partners/users/81/phone" action="/admin/partners/users/83/phone"' if visit.path == "/admin/partners" else ""
+        return (200 if visit.path != "/partner" or ("POST", "/switch-user/83") in asked else 302), {}, page
+
+    profile_of("partner_portal").stage_enter(SimpleNamespace(send=send))
+    assert asked[-2:] == [("POST", "/switch-user/83"), ("GET", "/partner")]
+    with pytest.raises(LookupError, match="협력사 계정"):
+        profile_of("partner_portal").stage_enter(SimpleNamespace(send=lambda _visit: (200, {}, "")))
+
+
 def test_only_the_new_side_turns_the_switch_on(monkeypatch):
     monkeypatch.setenv("FOMS_NEW_AREAS", "left_on_by_someone")
     sides = environments(["settlement", "completion"])
