@@ -19,10 +19,13 @@ from foms.areas.ai_staff.service.instructions import instructions_view
 from foms.areas.ai_staff.service.levels import LevelError, save_levels
 from foms.areas.ai_staff.service.views import staff_detail, staff_list, staff_viewer
 from foms.core.db import get_db
+from foms.core.settings import SettingConflictError
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.graft_flags import enabled
 
 logger = logging.getLogger("foms.api.ai_staff")
+#: 저장이 안 된 오류. 설정 줄을 처음 만드는 순간이 겹쳐도 같은 답을 준다.
+_SAVE_ERRORS = (SQLAlchemyError, SettingConflictError)
 _NOT_FOUND = "찾을 수 없습니다."
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤에 다시 시도해 주세요."
 _QUEUE_DOWN = "지금은 시험을 시작할 수 없습니다. 잠시 뒤에 다시 시도해 주세요."
@@ -111,7 +114,7 @@ def ai_staff_levels() -> tuple[Any, int]:
         if exc.code == "LEVEL_FORBIDDEN":
             return _reply(404, None, _NOT_FOUND)
         return _reply(400, {"code": exc.code, "fields": list(exc.fields)}, exc.message)
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 수준 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
@@ -147,7 +150,7 @@ def ai_staff_evals_run() -> tuple[Any, int]:
     except EvalError as exc:
         db.rollback()
         return _eval_refused(exc)
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 돌리기 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
@@ -163,7 +166,7 @@ def _release_queued(db: Any, run_id: int) -> None:
     try:
         update_run(db, run_id, now_utc_naive(), status=FAILED, code="queue_unavailable")
         db.commit()
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 줄 풀기 DB 오류 run=%s", run_id)
 
@@ -181,7 +184,7 @@ def ai_staff_evals_settings() -> tuple[Any, int]:
     except EvalError as exc:
         db.rollback()
         return _eval_refused(exc)
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 설정 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
@@ -201,7 +204,7 @@ def ai_staff_evals_fix_set() -> tuple[Any, int]:
     except EvalError as exc:
         db.rollback()
         return _eval_refused(exc)
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 문제 고정 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
@@ -236,7 +239,7 @@ def ai_staff_evals_mark_save() -> tuple[Any, int]:
     except EvalError as exc:
         db.rollback()
         return _eval_refused(exc)
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 채점 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
@@ -271,7 +274,7 @@ def ai_staff_evals_grow_save() -> tuple[Any, int]:
     except EvalError as exc:
         db.rollback()
         return _eval_refused(exc)
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 문제 후보 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)

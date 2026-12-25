@@ -20,10 +20,13 @@ from foms.areas.assistant.service.settings import (
 )
 from foms.areas.assistant.service.turns import DRAFT_MODES
 from foms.core.db import get_db
+from foms.core.settings import SettingConflictError
 from foms.services.datetime_kst import now_kst, now_utc_naive
 from foms.services.wdcalculator.catalog import read_catalog
 
 logger = logging.getLogger("foms.api.admin.cs_agent")
+#: 저장이 안 된 오류. 설정 줄을 처음 만드는 순간이 겹쳐도 같은 답을 준다.
+_SAVE_ERRORS = (SQLAlchemyError, SettingConflictError)
 
 
 def _fail(status: int, error: str, data: Optional[dict[str, Any]] = None) -> tuple[Any, int]:
@@ -80,7 +83,7 @@ def cs_agent_switch_loop() -> tuple[Any, int]:
     session = get_db()
     try:
         changed = change_loop(session, on=on, actor_user_id=actor_id, now=now_kst())
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         session.rollback()
         logger.warning("[CS 관리] 비상 정지 값을 쓰지 못했다 user=%s on=%s", actor_id, on)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
@@ -98,7 +101,7 @@ def cs_agent_switch_draft() -> tuple[Any, int]:
     session = get_db()
     try:
         changed = change_draft_mode(session, mode=mode, actor_user_id=actor_id, now=now_kst())
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         session.rollback()
         logger.warning("[CS 관리] 초안 스위치 값을 쓰지 못했다 user=%s mode=%s", actor_id, mode)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
@@ -156,7 +159,7 @@ def cs_agent_calculator_check() -> tuple[Any, int]:
     except CheckError:
         session.rollback()
         return _fail(400, "계산기 제품 설정이 아직 저장된 적이 없습니다. 계산기 제품 설정에서 먼저 저장해 주세요.")
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         session.rollback()
         logger.warning("[CS 관리] 계산기 값 확인을 쓰지 못했다 user=%s", actor_id)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")

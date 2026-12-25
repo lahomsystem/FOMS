@@ -23,6 +23,7 @@ FILE_HOST, AI_HOST = "files.example", "api.anthropic.com"
 DOORS = {
     "requests": "requests.adapters.HTTPAdapter.send",
     "ai": "httpx2.HTTPTransport.handle_request",
+    "alimtalk": "httpx.HTTPTransport.handle_request",  # 알림톡 꾸러미가 쓰는 길. AI 가 쓰는 httpx2 와 다른 꾸러미다
     "push": "pywebpush.webpush",
     "queue": "foms.services.jobs.queue._rq_queue",
     "queue_status": "foms.services.jobs.queue.get_rq_runtime_status",
@@ -47,6 +48,7 @@ class Doors:
         fakes = {
             "requests": lambda _adapter, request, **_kwargs: self._requests(request),
             "ai": lambda _transport, request: self._ai(request),
+            "alimtalk": lambda _transport, request: self._refuse(f"{request.method} {request.url.host}{request.url.path}"),
             "push": self._push,
             "queue": self,  # 이미 붙은 큐처럼 — 함수를 먼저 가져간 모듈도 이것을 받는다
             "queue_status": lambda: {"state": "reachable", "worker_count": 1, "worker_count_known": True},

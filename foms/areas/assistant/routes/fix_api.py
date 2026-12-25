@@ -10,9 +10,12 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.assistant.service.weekly_fix.store import decide, list_proposals
 from foms.core.db import get_db
+from foms.core.settings import SettingConflictError
 from foms.services.datetime_kst import now_kst
 
 logger = logging.getLogger("foms.api.cs_agent_fix_proposals")
+#: 저장이 안 된 오류. 설정 줄을 처음 만드는 순간이 겹쳐도 같은 답을 준다.
+_SAVE_ERRORS = (SQLAlchemyError, SettingConflictError)
 
 _MESSAGES = {
     "approved": "승인했어요 — 회사 지식에 넣었고, AI 상담 기준 답도 새 판으로 바뀌었어요.",
@@ -66,7 +69,7 @@ def cs_agent_fix_decide(proposal_id: str) -> tuple[Any, int]:
     try:
         result = decide(session, proposal_id, decision=body.get("decision"), user=user, note=body.get("note"),
                         now=now_kst())
-    except SQLAlchemyError:
+    except _SAVE_ERRORS:
         session.rollback()
         logger.warning("[CS 주간 고침 API] DB 오류 proposal=%s", proposal_id)
         return _reply(500, None, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")

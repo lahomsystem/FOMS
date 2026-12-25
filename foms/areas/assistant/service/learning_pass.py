@@ -18,14 +18,18 @@ from foms.areas.assistant.service.latest_model_check import run_latest_models
 from foms.areas.assistant.service.photo.desc import run_photo_desc
 from foms.areas.assistant.service.photo.learning import run_photo_learning
 from foms.areas.assistant.service.weekly_fix.run import run_weekly_fix
+from foms.core.settings import SettingConflictError
 from foms.services.brain import word_search
 from foms.services.brain.case_link import run_case_link
+from foms.services.brain.embeddings import BrainError as SharedBrainError
 
 logger = logging.getLogger("foms.services.cs_agent.learning_pass")
 __all__ = ["run_learning"]
 
 #: 학습 몫이 바퀴를 깨지 않게 받는 실패 — 두뇌 · DB · 저장소(입출력) · 그림 꼴. 그 밖의 예외는 버그라 그대로 올린다.
-_HANDLED = (BrainError, SQLAlchemyError, OSError, ValueError)
+#: 회사 지식(``foms.services.brain``)은 제가 쓰는 두뇌 오류를 내고, 설정 줄을 처음 만드는 순간이 겹치면 설정 충돌이 난다.
+_BRAIN_ERRORS = (BrainError, SharedBrainError)
+_HANDLED = (*_BRAIN_ERRORS, SettingConflictError, SQLAlchemyError, OSError, ValueError)
 
 
 def _quiet(result: dict[str, Any]) -> bool:
@@ -57,7 +61,7 @@ def run_learning(session: Any, *, now: datetime.datetime, stop_check: Callable[[
         except _HANDLED as exc:
             session.rollback()
             logger.warning("[CS 학습] %s 실패 — 바퀴는 이어 간다 code=%s", name,
-                           exc.code if isinstance(exc, BrainError) else type(exc).__name__)
+                           exc.code if isinstance(exc, _BRAIN_ERRORS) else type(exc).__name__)
             result = {"error": type(exc).__name__}
         if not _quiet(result):
             out[name] = result

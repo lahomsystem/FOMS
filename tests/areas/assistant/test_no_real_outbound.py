@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 import requests
 
@@ -43,3 +44,10 @@ def test_unknown_address_fails_on_the_spot(monkeypatch):
     with pytest.raises(pytest.fail.Exception, match="정해 둔 답이 없는"):
         requests.get("https://unknown.example/x", timeout=1)
     assert doors.unknown == ["GET unknown.example/x"] and set(DOORS) >= {"requests", "ai", "push"}
+
+
+def test_alimtalk_road_is_closed(monkeypatch):
+    doors = Doors().install(monkeypatch)
+    with pytest.raises(pytest.fail.Exception, match="정해 둔 답이 없는"), httpx.Client() as client:
+        client.post("https://alimtalk.example/send")
+    assert doors.unknown == ["POST alimtalk.example/send"]
