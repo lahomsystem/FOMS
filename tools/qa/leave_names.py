@@ -32,7 +32,7 @@ from tools.qa.code_names import Import, uses_of  # noqa: E402
 from tools.qa.code_tree import Module, Tree, Unit  # noqa: E402
 from tools.qa.move_table import Place, TableError  # noqa: E402
 from tools.qa.moved_tables import BY_HAND, MovedTables, read_tables  # noqa: E402
-from tools.qa.old_callers import ALL, Asked, callers, dotted_of, loaded_with  # noqa: E402
+from tools.qa.old_callers import ALL, Asked, callers, dotted_of, load_way, loaded_with  # noqa: E402
 from tools.qa.same_code import AS_TABLE, DECLARED, DIFFERENT, GONE, NOTES, SAME, Fact, Judge, Pair  # noqa: E402
 
 LONGEST_LINE = 120
@@ -147,21 +147,8 @@ def _circles(old: OldFile) -> Iterator[str]:
         sources = [*module.imports.values(), *(s for unit in module.units.values() for s in unit.uses.outer.values() if s)] if module else []
         if any(old.new.path_of(source.module) == path or old.new.resolve(source).place == path for source in sources):
             yield f"새 파일이 옛 파일에서 가져옴: {home} → {path}"
-        elif way := _way(old, home):
+        elif way := load_way(home, {path}, lambda here: old.thinned.get(here) or loaded_with(old.new, here)):
             yield f"새 파일을 읽는 길에 옛 파일이 있음: {' → '.join(way)}"
-
-
-def _way(old: OldFile, start: str) -> list[str]:
-    """새 파일 ``start`` 를 읽을 때 옛 파일까지 이어지는 길. 없으면 빈 목록."""
-    ways, waiting = {start: [start]}, [start]
-    while waiting:
-        here = waiting.pop(0)
-        for path in sorted((old.thinned.get(here) or loaded_with(old.new, here)) - ways.keys()):
-            ways[path] = [*ways[here], path]
-            if path == old.module.path:
-                return ways[path]
-            waiting.append(path)
-    return []
 
 
 def _split_values(old: OldFile) -> Iterator[str]:

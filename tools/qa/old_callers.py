@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import ast
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Container, Iterable, Iterator
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -98,6 +98,19 @@ def loaded_with(tree: Tree, path: str) -> set[str]:
     names = {dotted_of(path)} | ({name for node in _run_on_load(module) for name in _modules(node, module)} if module else set())
     folders = {".".join(name.split(".")[:end]) for name in names for end in range(1, name.count(".") + 2)}
     return {found for name in folders if (found := tree.path_of(name))} - {path}
+
+
+def load_way(start: str, goals: Container[str], loads: Callable[[str], Iterable[str]]) -> list[str]:
+    """``start`` 를 읽을 때 ``goals`` 가운데 하나까지 이어지는 가장 짧은 길. 없으면 빈 목록. ``loads`` 는 파일이 읽는 파일을 준다."""
+    ways, waiting = {start: [start]}, [start]
+    while waiting:
+        here = waiting.pop(0)
+        if here in goals:
+            return ways[here]
+        for path in sorted(set(loads(here)) - ways.keys()):
+            ways[path] = [*ways[here], path]
+            waiting.append(path)
+    return []
 
 
 def _run_on_load(module: Module) -> Iterator[ast.stmt]:
