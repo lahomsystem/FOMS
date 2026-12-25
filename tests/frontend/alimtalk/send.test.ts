@@ -246,6 +246,18 @@ describe('무엇을 보낼지 고르는 창', () => {
     }
   });
 
+  it('처음 누름은 막고, 창이 닫힌 뒤 다시 누른 것은 막지 않는다', async () => {
+    const log = await same(ready(), async ({ log: seen, click, settle }) => {
+      await click('#erp-alimtalk-picker-btn');
+      const first = new MouseEvent('click', { bubbles: true, cancelable: true });
+      document.querySelector('#erp-share-open-btn-sheet')!.dispatchEvent(first);
+      seen.push(['처음 누름을 막았나', first.defaultPrevented]);
+      await settle();
+    });
+    expect(picked(log, '처음 누름을 막았나')).toEqual([[true]]);
+    expect(picked(log, '누름')).toContainEqual(['erp-share-open-btn-sheet', false]);
+  });
+
   it('창이나 bootstrap 이 없으면 보내기로 바로 간다', async () => {
     for (const lacking of [{ windows: false }, { bootstrap: false }]) {
       const log = await same({ ...ready(), ...lacking }, ({ click }) => click('#erp-alimtalk-picker-btn'));

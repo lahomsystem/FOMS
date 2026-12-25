@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import datetime
+import itertools
 
 import pytest
 from sqlalchemy import event
 
 from db import db_session, engine
 from foms.areas.alimtalk.routes import failures as new
+from foms.areas.alimtalk.service import failures as rows
 from foms.web.admin import alimtalk_failures as old
 from models import DomainSideEffectOutbox, Order, OrderEvent
 from tests.support.session_login import login_new_user
@@ -96,3 +98,17 @@ def test_who_may_open_same(app, see, role):
         with app.app_context():
             login_new_user(client, "staff_b", role=role)
     assert both()[2] == "[]"
+
+
+ERRORS = [None, "", "in_flight", "balance", "처음 보는 까닭"]
+KINDS = [None, "", "drawing", "estimate", "bundle", "모르는 종류"]
+
+
+@pytest.mark.parametrize("event_type", ["ALIMTALK_FAILED", "ALIMTALK_SENT", "SHARE_ALIMTALK", "SHARE_SMS"])
+def test_one_row_words_same(event_type):
+    """상태와 까닭이 어긋나게 남은 기록도 옛 코드와 똑같이 가르고 똑같은 말로 적는지 본다."""
+    for status, error, kind, manual, by in itertools.product([None, "failed", "sent", "in_flight"], ERRORS, KINDS, [None, True], [None, 3]):
+        one = OrderEvent(event_type=event_type, created_by_user_id=by,
+                         payload={"status": status, "error": error, "kind": kind, "manual": manual})
+        for name in ("_is_failure", "_kind_label", "_reason_label", "_source_label"):
+            assert getattr(rows, name)(one) == getattr(old, name)(one), (name, one.payload)
