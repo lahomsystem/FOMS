@@ -88,3 +88,32 @@ it('보이는 메뉴가 하나도 없으면 보내지 않고, 하나라도 켜�
   expect(refused).toEqual([true, false]);
   expect(steps.map((step) => step.zero)).toEqual([true, true, true, false, true, true]);
 });
+
+it('안내를 띄울 때만 옛것처럼 그 자리로 화면을 옮긴다', async () => {
+  const moved = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+  const actions = [press('dashboard'), press('history'), save, click('[data-menu-zero-close]'), press('measure')];
+  const calls: unknown[][] = [];
+  for (const side of ['old', 'new'] as const) {
+    moved.mockClear();
+    await run(side, pageHtml(ROWS, '["as"]'), actions);
+    calls.push([...moved.mock.calls]);
+  }
+  expect(calls).toEqual([[[{ block: 'center' }]], [[{ block: 'center' }]]]);
+  moved.mockRestore();
+});
+
+it('팀 기본값을 알려 주는 속성이 없어도 옛것처럼 빈 목록으로 본다', async () => {
+  const html = pageHtml(ROWS, '[]').replace(/ data-menu-(default|conditional)='[^']*'/g, '');
+  const shown = await run('new', html, [press('measure'), save]);
+  expect(shown).toEqual(await run('old', html, [press('measure'), save]));
+  expect(shown.steps[0]?.marks.map(([, text]) => text)).toEqual(['이 사람만 보임', '', '이 사람만 보임', '이 사람만 보임', '']);
+});
+
+it('메뉴 줄이 아닌 칸을 바꾸면 안내를 그대로 둔다', async () => {
+  const html = pageHtml(ROWS, '["as"]').replace('<span data-menu-count></span>', '<span data-menu-count></span><input id="other">');
+  const change = () => { document.querySelector('#other')?.dispatchEvent(new Event('change', { bubbles: true })); };
+  const actions = [press('dashboard'), press('history'), save, change];
+  const shown = await run('new', html, actions);
+  expect(shown).toEqual(await run('old', html, actions));
+  expect(shown.steps[actions.length]?.zero).toBe(false);
+});
