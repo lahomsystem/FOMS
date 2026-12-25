@@ -31,6 +31,7 @@ from foms.services.orders import (
     order_flag_permissions,
 )
 from foms.services.orders import order_mutation_policy as old_policy
+from tests.support.new_names import find, name_in
 
 ROLES = ("ADMIN", "MANAGER", "STAFF", "VIEWER", "FREELANCER", "", None, "staff")
 TEAMS = ("CS", "SALES", "DRAWING", "PRODUCTION", "CONSTRUCTION", "SHIPMENT", "MEASURE", "ACCOUNTING", "HAUDPLUS",
@@ -109,7 +110,7 @@ def test_named_gates_and_unknown_policy() -> None:
 
 def test_files_are_the_same() -> None:
     for name in ("_POLICY_PATH", "_TEMPLATES_PATH", "_QUEST_TEMPLATES_PATH"):
-        assert os.path.realpath(getattr(erp_policy_constants, name)) == os.path.realpath(getattr(policy_constants, name))
+        assert os.path.realpath(getattr(erp_policy_constants, name)) == os.path.realpath(find(policy_constants, name))
     assert os.path.realpath(old_policy._MANIFEST_PATH) == os.path.realpath(policy_request._MANIFEST_PATH)
     assert old_policy.load_policy_manifest() == policy_request.load_policy_manifest()
 
@@ -123,7 +124,7 @@ def test_reading_the_files(name: str, path: str, text: str | None, tmp_path: Any
     assert getattr(erp_policy_data_access, name)() == getattr(policy_data, name)()
     file = tmp_path / "one.json"
     for module in (erp_policy_data_access, policy_data):
-        monkeypatch.setattr(module, path, str(file))
+        monkeypatch.setattr(module, name_in(module, path), str(file))
         monkeypatch.setattr(module, "_CACHE", dict.fromkeys(module._CACHE))
     if text is not None:
         file.write_text(text, encoding="utf-8")

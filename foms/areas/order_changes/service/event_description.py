@@ -8,19 +8,19 @@ from typing import Any
 
 from foms.areas.order_changes.service.event_describe import (
     CONSTRUCTION_UNDONE_TEXTS,
-    _describe_channel_push,
-    _describe_item_construction_done,
-    _describe_naver_claim_approve,
-    _describe_naver_link_change,
-    _describe_naver_return_reject,
-    _describe_part_claim,
-    _describe_quest_approval,
-    _describe_remake,
+    describe_channel_push,
+    describe_item_construction_done,
+    describe_naver_claim_approve,
+    describe_naver_link_change,
+    describe_naver_return_reject,
+    describe_part_claim,
+    describe_quest_approval,
+    describe_remake,
 )
 from foms.areas.order_changes.service.event_words import (
-    _empty_transition_label,
-    _is_empty_display_value,
-    _override_drawing_suffix,
+    empty_transition_label,
+    is_empty_display_value,
+    override_drawing_suffix,
     translate_admin_override_gates,
     translate_event_type_to_korean,
     translate_payload_field,
@@ -85,7 +85,7 @@ def _describe_stage_override(event_type: str, before_kr: str, after_kr: str, pay
     text = f"진행 단계를 '{before_kr}'에서 '{after_kr}'로 강제 변경했습니다"
     text = f"{text} (사유: {reason})" if reason else text
     # 확정 안 된 도면으로 생산 뒤에 넘긴 때만 도면 상태를 덧붙인다(되돌린 때에는 군말이다).
-    return text + _override_drawing_suffix(payload) if payload.get("drawing_unconfirmed") else text
+    return text + override_drawing_suffix(payload) if payload.get("drawing_unconfirmed") else text
 
 
 def _describe_admin_override(event_type: str, before_kr: str, after_kr: str, payload: dict[str, Any]) -> str:
@@ -95,7 +95,7 @@ def _describe_admin_override(event_type: str, before_kr: str, after_kr: str, pay
     return (
         "관리자가 검사를 건너뛰고 진행했습니다 "
         f"(건너뛴 검사: {gates_kr or '-'}, 사유: {reason or '-'})"
-        f"{_override_drawing_suffix(payload)}"
+        f"{override_drawing_suffix(payload)}"
     )
 
 
@@ -154,7 +154,7 @@ def _describe_change_reverted(event_type: str, before_kr: str, after_kr: str, pa
 
 # 이벤트 종류 → 설명을 만드는 함수. 넘기는 값은 (종류, 바뀌기 전, 바뀐 뒤, 딸린 값).
 _DESCRIBERS: dict[str, Callable[[str, str, str, dict[str, Any]], str]] = {
-    "QUEST_APPROVAL_CHANGED": lambda event_type, before_kr, after_kr, payload: _describe_quest_approval(payload),
+    "QUEST_APPROVAL_CHANGED": lambda event_type, before_kr, after_kr, payload: describe_quest_approval(payload),
     "STAGE_CHANGED": _describe_stage_changed,
     "STAGE_AUTO_TRANSITIONED": _describe_stage_auto,
     "STAGE_OVERRIDE": _describe_stage_override,
@@ -164,16 +164,16 @@ _DESCRIBERS: dict[str, Callable[[str, str, str, dict[str, Any]], str]] = {
     "CONSTRUCTION_UNDONE": _describe_construction_undone,
     "AS_CANCELLED": _describe_as_cancelled,
     "AS_CLOSED_NO_VISIT": _describe_as_closed,
-    "ITEM_CONSTRUCTION_DONE": lambda event_type, b, a, payload: _describe_item_construction_done(event_type, payload),
-    "ITEM_CONSTRUCTION_DONE_UNDONE": lambda event_type, b, a, payload: _describe_item_construction_done(event_type, payload),
-    "CONSTRUCTION_VISIT_DONE": lambda event_type, b, a, payload: _describe_item_construction_done(event_type, payload),
+    "ITEM_CONSTRUCTION_DONE": lambda event_type, b, a, payload: describe_item_construction_done(event_type, payload),
+    "ITEM_CONSTRUCTION_DONE_UNDONE": lambda event_type, b, a, payload: describe_item_construction_done(event_type, payload),
+    "CONSTRUCTION_VISIT_DONE": lambda event_type, b, a, payload: describe_item_construction_done(event_type, payload),
     "OWNER_TEAM_CHANGED": _describe_owner_team,
-    "NAVER_ORDER_ATTACHED": lambda event_type, b, a, payload: _describe_naver_link_change(event_type, payload),
-    "NAVER_ORDER_DETACHED": lambda event_type, b, a, payload: _describe_naver_link_change(event_type, payload),
-    "NAVER_RETURN_REJECTED": lambda event_type, b, a, payload: _describe_naver_return_reject(payload),
-    "NAVER_CANCEL_APPROVED": lambda event_type, b, a, payload: _describe_naver_claim_approve(event_type, payload),
-    "NAVER_RETURN_APPROVED": lambda event_type, b, a, payload: _describe_naver_claim_approve(event_type, payload),
-    "CHANNELTALK_PUSH": lambda event_type, b, a, payload: _describe_channel_push(payload),
+    "NAVER_ORDER_ATTACHED": lambda event_type, b, a, payload: describe_naver_link_change(event_type, payload),
+    "NAVER_ORDER_DETACHED": lambda event_type, b, a, payload: describe_naver_link_change(event_type, payload),
+    "NAVER_RETURN_REJECTED": lambda event_type, b, a, payload: describe_naver_return_reject(payload),
+    "NAVER_CANCEL_APPROVED": lambda event_type, b, a, payload: describe_naver_claim_approve(event_type, payload),
+    "NAVER_RETURN_APPROVED": lambda event_type, b, a, payload: describe_naver_claim_approve(event_type, payload),
+    "CHANNELTALK_PUSH": lambda event_type, b, a, payload: describe_channel_push(payload),
     "CHANGE_REVERTED": _describe_change_reverted,
 }
 
@@ -197,10 +197,10 @@ def generate_change_description(
     """이벤트 종류에 따라 이해하기 쉬운 설명을 만든다."""
     payload = payload or {}
 
-    claim_text = _describe_part_claim(event_type, payload)
+    claim_text = describe_part_claim(event_type, payload)
     if claim_text:
         return claim_text
-    remake_text = _describe_remake(event_type, payload)
+    remake_text = describe_remake(event_type, payload)
     if remake_text:
         return remake_text
 
@@ -226,15 +226,15 @@ def _resolve_payload_transition(
 
     if not from_present:
         from_label: str | None = None
-    elif _is_empty_display_value(from_raw):
-        from_label = _empty_transition_label(event_type)
+    elif is_empty_display_value(from_raw):
+        from_label = empty_transition_label(event_type)
     else:
         from_label = translate_payload_field(event_type, from_key, from_raw) or None
 
     if not to_present:
         to_label: str | None = None
-    elif _is_empty_display_value(to_raw):
-        to_label = _empty_transition_label(event_type)
+    elif is_empty_display_value(to_raw):
+        to_label = empty_transition_label(event_type)
     else:
         to_label = translate_payload_field(event_type, to_key, to_raw) or None
 
@@ -275,8 +275,8 @@ def format_timeline_description(event_type: str, payload: dict[str, Any]) -> str
         return f"{left} -> {right}"
 
     if event_type == "CHANNELTALK_PUSH":
-        return _describe_channel_push(payload)
-    remake_text = _describe_remake(event_type, payload)
+        return describe_channel_push(payload)
+    remake_text = describe_remake(event_type, payload)
     if remake_text:
         return remake_text
 

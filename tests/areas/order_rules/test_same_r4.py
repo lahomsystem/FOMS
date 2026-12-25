@@ -11,7 +11,8 @@ from typing import Any
 
 import pytest
 import sqlalchemy.orm
-from flask import Flask, session as flask_session
+from flask import Flask
+from flask import session as flask_session
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
@@ -19,11 +20,18 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.areas.order_rules.queries import payment_sync as new_payment_queries
 from foms.areas.order_rules.service import (
     balance_due as new_balance,
+)
+from foms.areas.order_rules.service import (
     date_specs as new_specs,
+)
+from foms.areas.order_rules.service import (
     date_sync as new_date,
+)
+from foms.areas.order_rules.service import (
     payment_sync as new_payment,
 )
-from foms.services import order_date_sync as old_date, order_payment_sync as old_payment
+from foms.services import order_date_sync as old_date
+from foms.services import order_payment_sync as old_payment
 from foms.services.notifications import measure_same_day, shipment_change
 from foms.services.orders import balance_due as old_balance
 from models import Order, OrderEvent, OrderScheduleDate

@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from foms.areas.order_field.service.field_effects import _finalize_field_update_alerts, _invalidate_field_update_caches
-from foms.areas.order_field.service.field_values import _LEDGER_SD_TWIN, _ORDER_FORM_COLUMNS, _ledger_flat_change
+from foms.areas.order_field.service.field_effects import finalize_field_update_alerts, invalidate_field_update_caches
+from foms.areas.order_field.service.field_values import LEDGER_SD_TWIN, ORDER_FORM_COLUMNS, ledger_flat_change
 from foms.areas.order_field.service.field_writers import FieldEdit
 from foms.core.alimtalk import maybe_send_measure_alimtalk
 from foms.core.auth import log_access
@@ -25,7 +25,7 @@ def record_change(edit: FieldEdit) -> None:
     order, field = edit.order, edit.field
     ledger_changes, flat_change = _ledger_lines(edit)
     # 주문 화면에도 있는 값이 정말 바뀌었을 때만 주문 번호를 올린다(단계 전환은 전환 함수가 이미 올렸다).
-    if edit.doc != edit.doc_before or (flat_change is not None and field in _ORDER_FORM_COLUMNS):
+    if edit.doc != edit.doc_before or (flat_change is not None and field in ORDER_FORM_COLUMNS):
         bump_mutation_version(order)
     change_set_id = str(uuid.uuid4())
     recorded_rows = record_field_changes(
@@ -73,11 +73,11 @@ def _ledger_lines(edit: FieldEdit) -> tuple[list[dict[str, Any]], dict[str, Any]
             edit.doc,
             max_changes=-1,
         ).changes)
-    flat_change = _ledger_flat_change(
+    flat_change = ledger_flat_change(
         edit.order, field, edit.status_snapshot if field == "status" else edit.old_value
     )
     if flat_change is not None:
-        twin_path = _LEDGER_SD_TWIN.get(field)
+        twin_path = LEDGER_SD_TWIN.get(field)
         if twin_path is None or twin_path not in {c.get("path") for c in ledger_changes}:
             ledger_changes.append(flat_change)
     return ledger_changes, flat_change
@@ -97,5 +97,5 @@ def run_after_commit(edit: FieldEdit) -> None:
         notify_installer_assigned(db, order, added_names(order_names(edit.doc_before), order_names(edit.doc)),
                                   actor_user_id=edit.user_id)
     if edit.doc_changed:
-        _finalize_field_update_alerts(db, *edit.alerts)
-    _invalidate_field_update_caches(order, field, edit.status_snapshot)
+        finalize_field_update_alerts(db, *edit.alerts)
+    invalidate_field_update_caches(order, field, edit.status_snapshot)

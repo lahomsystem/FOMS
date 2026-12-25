@@ -32,7 +32,7 @@ from foms.services.orders.order_transition_service import (
 # 전이가 outbox 에 넣는 side-effect 는 Order command notification/cache/geocode 이므로
 # source_domain 은 ORDER_EVENT 다(§2.3: "Order command notification/cache/geocode→ORDER_EVENT").
 # 전이가 만든 OrderEvent row 를 source 로 참조해 one-of FK 매트릭스를 만족한다.
-_SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
+SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
 
 
 # --------------------------------------------------------------------------- #
@@ -63,7 +63,7 @@ def _apply_logistics(
     shipment["logistics_status"] = value
 
 
-def _apply_hold(
+def apply_hold(
     sd: Dict[str, Any], order: Order, value: str, *,
     actor_user_id: int, now: datetime.datetime, reason: Optional[str],
 ) -> None:
@@ -83,10 +83,10 @@ def _apply_hold(
 # axis → (writer, 유효 값 enum). AS/construction/delete 는 cycle/attempt/soft-delete 하위
 # 상태기계라 하류(STATE-AS-01·STATE-CONST-CS-01·DELETE-CORE-00)가 소유한다 — 엔진에
 # writer 를 두지 않고, registry 가 그 축 command 를 등록하면 그때 추가한다.
-_AXIS_WRITERS: Dict[str, Callable[..., None]] = {
+AXIS_WRITERS: Dict[str, Callable[..., None]] = {
     AXIS_MAIN: _apply_main,
     AXIS_LOGISTICS: _apply_logistics,
-    AXIS_HOLD: _apply_hold,
+    AXIS_HOLD: apply_hold,
 }
 
 
@@ -218,12 +218,12 @@ _AXIS_ATTR: Dict[str, str] = {
 }
 
 
-def _axis_value(axes: OrderStateAxes, axis: str) -> Optional[str]:
+def axis_value(axes: OrderStateAxes, axis: str) -> Optional[str]:
     """canonical read model 에서 지정 축의 현재 값을 뽑는다."""
     return getattr(axes, _AXIS_ATTR[axis])
 
 
-def _changed_families(order_id: int, axis: str, before: Optional[str],
+def changed_families(order_id: int, axis: str, before: Optional[str],
                       after: str, extras: Tuple[str, ...]) -> List[str]:
     """§2.3 line 407: ``{ORDER_DETAIL,ORDERS_INDEX,STAGE:before,STAGE:after} ∪ extras``.
 

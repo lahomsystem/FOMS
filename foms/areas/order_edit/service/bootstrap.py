@@ -8,7 +8,7 @@ from foms.services.orders.as_cycle_view import as_cycle_detail_payload
 from foms.services.orders.as_drawing_files import without_drafts
 
 
-def _build_erp_order_bootstrap(order, user=None):
+def build_erp_order_bootstrap(order, user=None):
     """서버 렌더 시점에 ERP Order 상세 데이터를 인라인 JSON 부트스트랩으로 제공.
 
     클라이언트 `/api/orders/<id>/structured` 응답과 동일한 shape를 사용해

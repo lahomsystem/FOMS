@@ -16,7 +16,7 @@ from foms.services.orders.estimate_defaults import (
 from models import Order
 
 
-def _lock_draft_row(db: Session, order_id: int) -> Optional[Order]:
+def lock_draft_row(db: Session, order_id: int) -> Optional[Order]:
     """``FOR UPDATE`` 로 잠근 최신 행을 돌려준다. 자동 저장이 진짜 주문을 초안으로 되돌리지 못하게 한다.
 
     저장 버튼은 같은 줄을 잠그고 초안을 진짜 주문으로 바꾼다. 자동 저장이 잠그지 않고 미리 읽어 둔
@@ -39,7 +39,7 @@ def _lock_draft_row(db: Session, order_id: int) -> Optional[Order]:
     )
 
 
-def _lock_draft_token_if_supported(db: Session, draft_token: str) -> None:
+def lock_draft_token_if_supported(db: Session, draft_token: str) -> None:
     """Serialize same-token draft creation on PostgreSQL."""
     if not draft_token:
         return
@@ -59,7 +59,7 @@ def _lock_draft_token_if_supported(db: Session, draft_token: str) -> None:
         logger.warning("draft token lock failed: %s", e, exc_info=True)
 
 
-def _add_draft_order(db: Session, structured: dict, now: datetime.datetime) -> Order:
+def add_draft_order(db: Session, structured: dict, now: datetime.datetime) -> Order:
     """빈 ERP 초안 주문 한 줄을 넣고 번호를 받는다(커밋하지 않는다)."""
     order = Order(
         received_date=now.strftime('%Y-%m-%d'),

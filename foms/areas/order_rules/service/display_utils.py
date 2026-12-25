@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 
-def _ensure_dict(data: Any) -> dict[str, Any]:
+def ensure_dict(data: Any) -> dict[str, Any]:
     """Ensure data is a dict, properly parsing stringified JSON if needed (migration fix)."""
     if isinstance(data, dict):
         return data

@@ -36,7 +36,7 @@ def _current_drawing_ids(sd: dict) -> "list[int]":
     return [int(x) for x in ids if str(x).isdigit()] if isinstance(ids, list) else []
 
 
-def _compensate_drawing_assignee(db: Any, sd: dict, payload: dict) -> dict:
+def compensate_drawing_assignee(db: Any, sd: dict, payload: dict) -> dict:
     """도면 담당자를 바꾸기 전 사람으로 되돌린다. 고치는 칸은 여기 적힌 것뿐이고 요청이 고를 수 없다.
 
     Args:

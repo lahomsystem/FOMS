@@ -26,6 +26,7 @@ from foms.services.orders.as_cycle_service import ASCycleError
 from foms.services.orders.revision import RevisionError
 from models import Order, OrderEvent, OrderMutationReceipt, OrderTask, SecurityLog, User
 from tests.support.item_construction_seed import seed_sd
+from tests.support.new_names import name_in
 
 ORDER_IDS = itertools.count(910_001)
 USERS = itertools.count(810_001)
@@ -308,7 +309,7 @@ def test_single_breaks_midway(app: Any, send: Any, trace: list[str], monkeypatch
         raise RuntimeError("고장")
 
     for module in (old_service, new_service):
-        monkeypatch.setattr(module, "_audit_stage_override_status", broken)
+        monkeypatch.setattr(module, name_in(module, "_audit_stage_override_status"), broken)
     real = app.logger.error
 
     def noted(*args: Any, **kwargs: Any) -> None:

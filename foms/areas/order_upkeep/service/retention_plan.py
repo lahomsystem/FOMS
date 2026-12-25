@@ -24,17 +24,17 @@ PACKET_ID = "DELETE-RETENTION-01"
 DEFAULT_PHASE = "apply"
 
 # 주문을 휴지통에 넣을 때 ``deleted_at`` 에 적는 꼴.
-_DELETED_AT_FORMAT = "%Y-%m-%d %H:%M:%S"
+DELETED_AT_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 # 아주 지운 주문은 되돌릴 수 없어서 기본을 1년으로 넉넉히 둔다. 더 짧아야 하면 부르는 쪽이 값을 넘긴다.
 DEFAULT_RETENTION_DAYS = 365
 DEFAULT_BATCH_SIZE = 500
 
 # 지우는 일이 한 번에 하나만 돌게 하는 잠금 이름.
-_ADVISORY_LOCK_KEY = cache_name("delete_retention_apply")
+ADVISORY_LOCK_KEY = cache_name("delete_retention_apply")
 
 # 주문을 꼭 가리켜야 해서 연결을 끊을 수 없지만, 주문과 함께 지워도 되는 딸린 줄.
-# 여기에 없는 표가 주문을 꼭 가리키면 아무것도 지우지 않고 멈춘다(``_assert_fk_coverage``).
+# 여기에 없는 표가 주문을 꼭 가리키면 아무것도 지우지 않고 멈춘다(``assert_fk_coverage``).
 _DELETE_CHILD_REFERRERS = frozenset({
     ("order_mutation_read_resources", "order_id"),  # 주문을 읽은 기록
 })
@@ -66,18 +66,18 @@ class DeleteRetentionResult:
     storage_targets: Optional[dict] = None
 
 
-def _canonical_bytes(obj: Any) -> bytes:
+def canonical_bytes(obj: Any) -> bytes:
     """같은 자료면 언제나 같은 글자가 되게 칸 차례를 맞춰 JSON 으로 적는다."""
     return json.dumps(
         obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=json_default,
     ).encode("utf-8")
 
 
-def _sha256_hex(data: bytes) -> str:
+def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _classify_referrers() -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[tuple[str, str]]]:
+def classify_referrers() -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[tuple[str, str]]]:
     """주문을 지울 때 DB 가 알아서 정리하지 않는 칸을 ``(비울 칸, 함께 지울 칸, 어떻게 할지 모르는 칸)`` 으로 나눈다.
 
     * 비울 칸: 비워도 되는 칸이라 줄은 남기고 주문과의 연결만 끊는다.
@@ -103,13 +103,13 @@ def _classify_referrers() -> tuple[list[tuple[str, str]], list[tuple[str, str]],
     return sorted(nullable), sorted(delete_children), sorted(notnull_unhandled)
 
 
-def _assert_fk_coverage() -> None:
+def assert_fk_coverage() -> None:
     """주문을 지울 때 어떻게 할지 정해 두지 않은 딸린 줄이 있으면 멈춘다. 모르는 자료를 말없이 지우지 않으려는 것이다.
 
     Raises:
         DeleteRetentionFKError: 정해 두지 않은 칸이 있다.
     """
-    _, _, unhandled = _classify_referrers()
+    _, _, unhandled = classify_referrers()
     if unhandled:
         raise DeleteRetentionFKError(
             f"unhandled NOT NULL non-cascade referrers to orders.id: {unhandled}; "
@@ -118,12 +118,12 @@ def _assert_fk_coverage() -> None:
         )
 
 
-def _parse_deleted_at(value: Optional[str]) -> Optional[datetime.datetime]:
+def parse_deleted_at(value: Optional[str]) -> Optional[datetime.datetime]:
     """휴지통에 넣은 때를 읽는다. 못 읽으면 None 이고, 그 주문은 지우지 않는다."""
     if not value:
         return None
     try:
-        return datetime.datetime.strptime(value, _DELETED_AT_FORMAT)
+        return datetime.datetime.strptime(value, DELETED_AT_FORMAT)
     except (ValueError, TypeError):
         return None
 
@@ -146,7 +146,7 @@ def select_retention_targets(
     cutoff = (now or now_utc_naive()) - datetime.timedelta(days=retention_days)
     targets = []
     for oid, deleted_at in trashed_orders(session):
-        parsed = _parse_deleted_at(deleted_at)
+        parsed = parse_deleted_at(deleted_at)
         if parsed is not None and parsed < cutoff:
             targets.append(int(oid))
     return targets
@@ -165,10 +165,10 @@ def _attachment_ref_sha256(row: dict[str, Any]) -> str:
         "category": row.get("category"),
         "file_size": row.get("file_size"),
     }
-    return _sha256_hex(_canonical_bytes(ident))
+    return sha256_hex(canonical_bytes(ident))
 
 
-def _order_snapshot(session: Session, order_id: int) -> Optional[dict[str, Any]]:
+def order_snapshot(session: Session, order_id: int) -> Optional[dict[str, Any]]:
     """지우기 전의 주문 한 줄과 첨부 파일 줄을 그대로 담는다. 주문이 없으면 None."""
     order = order_row(session, order_id)
     if order is None:

@@ -31,7 +31,7 @@ def _items_total_from_draft_items(items: list[dict[str, Any]]) -> int:
     return total
 
 
-def _draft_flags(data: dict[str, Any]) -> dict[str, Any]:
+def draft_flags(data: dict[str, Any]) -> dict[str, Any]:
     """draft_v1.data.flags 를 정규화한다(주문 구분: 지방주문·두 번째 공장·긴급).
 
     Args:
@@ -58,12 +58,12 @@ def _draft_flags(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _draft_load_date(data: dict[str, Any], flags: dict[str, Any]) -> str:
+def draft_load_date(data: dict[str, Any], flags: dict[str, Any]) -> str:
     """지방주문 상차일(YYYY-MM-DD)을 뽑는다.
 
     Args:
         data: draft_v1 payload 의 data 객체.
-        flags: :func:`_draft_flags` 결과.
+        flags: :func:`draft_flags` 결과.
 
     Returns:
         지방주문이고 값이 있으면 상차일 문자열, 아니면 빈 문자열.
@@ -146,7 +146,7 @@ def _apply_draft_flags_and_money(
     """긴급·공장 표시와 예약금·합계를 적는다."""
     # flags.urgent 는 sync_erp_flat_columns 가 order.erp_urgent 로, factory2 는
     # 대시보드의 두 번째 공장 배지가 읽는 canonical 키다. 지방주문은 Order 컬럼이라 여기 없다.
-    flags = _draft_flags(data)
+    flags = draft_flags(data)
     structured["flags"] = {
         "urgent": flags["urgent"],
         "urgent_reason": flags["urgent_reason"],
@@ -169,7 +169,7 @@ def _apply_draft_flags_and_money(
     }
 
 
-def _draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
+def draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
     """Map draft_v1.data to ERP structured_data for order creation."""
     items_in = data.get("items") if isinstance(data.get("items"), list) else []
     items = [_draft_item(raw) for raw in items_in if isinstance(raw, dict)]
@@ -208,7 +208,7 @@ def _draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
     return structured
 
 
-def _first_product_name(structured_data: dict[str, Any]) -> str:
+def first_product_name(structured_data: dict[str, Any]) -> str:
     items = structured_data.get("items") or []
     if not isinstance(items, list):
         return ""
@@ -220,10 +220,10 @@ def _first_product_name(structured_data: dict[str, Any]) -> str:
     return ""
 
 
-def _draft_list_row(row: OrderDraft) -> dict[str, Any]:
+def draft_list_row(row: OrderDraft) -> dict[str, Any]:
     """초안 1건을 목록 카드 한 줄로 줄인다.
 
-    고객명·주소는 등록(submit)이 읽는 것과 **같은 변환**(:func:`_draft_payload_to_structured`)
+    고객명·주소는 등록(submit)이 읽는 것과 **같은 변환**(:func:`draft_payload_to_structured`)
     으로 뽑는다. 두 경로가 갈리면 목록에 보이는 이름과 등록되는 이름이 달라진다.
     어느 칸이든 비어 있을 수 있으므로(초안이다) 없으면 ``None`` 이다.
 
@@ -233,7 +233,7 @@ def _draft_list_row(row: OrderDraft) -> dict[str, Any]:
     """
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
-    structured = _draft_payload_to_structured(data)
+    structured = draft_payload_to_structured(data)
     customer = ((structured.get("parties") or {}).get("customer") or {})
     name = (customer.get("name") or "").strip()
     address = ((structured.get("site") or {}).get("address_full") or "").strip()
@@ -295,7 +295,7 @@ def _draft_attachment_tmp_keys(payload: Any, folder_prefix: str) -> list[str]:
     return keys
 
 
-def _enqueue_draft_attachment_cleanup(db: Any, uid: int, draft_key: str, row: Any) -> int:
+def enqueue_draft_attachment_cleanup(db: Any, uid: int, draft_key: str, row: Any) -> int:
     """Enqueue one STORAGE_DELETE outbox row per orphaned draft attachment (enqueue only).
 
     The wizard draft is a WIZARD_PENDING side-effect source; the actual R2 delete is
@@ -325,7 +325,7 @@ def _enqueue_draft_attachment_cleanup(db: Any, uid: int, draft_key: str, row: An
     return len(keys)
 
 
-def _inherit_draft_send_history(
+def inherit_draft_send_history(
     db: Session, *, draft_key: str, user_id: int, structured_data: dict[str, Any]
 ) -> dict[str, Any]:
     """초안 발송 이력을 **새 주문 sd 로 병합한 새 dict 를 돌려준다**(WIZ-SEND-01 D4').

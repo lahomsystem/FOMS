@@ -66,7 +66,7 @@ def test_regress_to_received() -> None:
         sd = {"workflow": {"stage": stage}, "schedule": {"measurement": {"date": date}}, "parties": parties}
         order = SimpleNamespace(is_erp_order=erp, raw_order_string=None, structured_data=sd)
         answer = old_api._should_auto_regress_to_received(order, had)
-        assert new_preserve._should_auto_regress_to_received(order, had) == answer, (had, erp, stage, date, parties)
+        assert new_preserve.should_auto_regress_to_received(order, had) == answer, (had, erp, stage, date, parties)
         seen.add(answer)
     assert seen == {True, False}
 
@@ -104,7 +104,7 @@ def test_missing_required_fields() -> None:
     for name, phone, site, product in itertools.product(names, phones, sites, products):
         sd = {"parties": {"customer": {"name": name, "phone": phone}}, "site": site,
               "items": [{"product_name": product}]}
-        _both(old_api._missing_required_structured_fields, new_preserve._missing_required_structured_fields, sd)
+        _both(old_api._missing_required_structured_fields, new_preserve.missing_required_structured_fields, sd)
 
 
 def _locked_samples() -> list[Any]:

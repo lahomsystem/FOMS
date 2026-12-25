@@ -20,8 +20,17 @@ from foms.areas.order_new.service import draft_attachments as new_files
 from foms.areas.order_new.service import draft_payload as new_payload
 from foms.services import order_draft_attachments as old_files
 from foms.services.orders import order_create as old_create
-from models import DomainSideEffectOutbox, Order, OrderAssignment, OrderAttachment, OrderEvent, OrderItemIdentity, User
+from models import (
+    DomainSideEffectOutbox,
+    Order,
+    OrderAssignment,
+    OrderAttachment,
+    OrderEvent,
+    OrderItemIdentity,
+    User,
+)
 from tests.postgres._helpers import pg_session
+from tests.support.new_names import find
 
 NOW = datetime.datetime(2026, 1, 2, 3, 4, 5)
 
@@ -80,7 +89,7 @@ PAYLOADS = [
 @pytest.mark.parametrize("data", PAYLOADS)
 def test_payload_to_structured(data: dict[str, Any]) -> None:
     old = outcome(lambda: old_wizard._draft_payload_to_structured(data))
-    assert outcome(lambda: new_payload._draft_payload_to_structured(data)) == old
+    assert outcome(lambda: new_payload.draft_payload_to_structured(data)) == old
 
 
 def test_draft_list_row() -> None:
@@ -89,7 +98,7 @@ def test_draft_list_row() -> None:
             draft_key="k", step=2, updated_at=NOW, expires_at=NOW + datetime.timedelta(days=3),
             payload={"data": data}, send_history={"alimtalk": {"sent": True}},
         )
-        assert dumped(new_payload._draft_list_row(row)) == dumped(old_wizard._draft_list_row(row))
+        assert dumped(new_payload.draft_list_row(row)) == dumped(old_wizard._draft_list_row(row))
 
 
 KEY_PAYLOADS = [
@@ -109,7 +118,7 @@ def test_attachment_keys_and_cleanup(payload: Any, monkeypatch: pytest.MonkeyPat
         calls: list[Any] = []
         monkeypatch.setattr(module, "enqueue_side_effect", lambda db, _calls=calls, **kw: _calls.append(dumped(kw)))
         row = SimpleNamespace(id=7, order_id=None, payload=payload)
-        calls.append(module._enqueue_draft_attachment_cleanup(None, 1, "k", row))
+        calls.append(find(module, "_enqueue_draft_attachment_cleanup")(None, 1, "k", row))
         seen.append(calls)
     assert seen[0] == seen[1]
 

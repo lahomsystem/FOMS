@@ -81,14 +81,14 @@
       "about": "쓰다 만 주문을 주문 문서 모양으로 바꾼다.",
       "from": [
         "foms/api/erp_order_draft.py:_items_total_from_draft_items",
-        "foms/api/erp_order_draft.py:_draft_flags",
-        "foms/api/erp_order_draft.py:_draft_load_date",
-        "foms/api/erp_order_draft.py:_draft_payload_to_structured",
-        "foms/api/erp_order_draft.py:_first_product_name",
-        "foms/api/erp_order_draft.py:_draft_list_row",
+        "foms/api/erp_order_draft.py:_draft_flags as draft_flags",
+        "foms/api/erp_order_draft.py:_draft_load_date as draft_load_date",
+        "foms/api/erp_order_draft.py:_draft_payload_to_structured as draft_payload_to_structured",
+        "foms/api/erp_order_draft.py:_first_product_name as first_product_name",
+        "foms/api/erp_order_draft.py:_draft_list_row as draft_list_row",
         "foms/api/erp_order_draft.py:_draft_attachment_tmp_keys",
-        "foms/api/erp_order_draft.py:_enqueue_draft_attachment_cleanup",
-        "foms/api/erp_order_draft.py:_inherit_draft_send_history"
+        "foms/api/erp_order_draft.py:_enqueue_draft_attachment_cleanup as enqueue_draft_attachment_cleanup",
+        "foms/api/erp_order_draft.py:_inherit_draft_send_history as inherit_draft_send_history"
       ]
     },
     "foms/areas/order_new/queries/draft_payload.py": {
@@ -96,7 +96,7 @@
       "from": [
         "foms/api/erp_order_draft.py:WIZARD_DRAFT_KEY_META",
         "foms/api/erp_order_draft.py:_RESUBMIT_LOOKBACK",
-        "foms/api/erp_order_draft.py:_already_submitted_order_id"
+        "foms/api/erp_order_draft.py:_already_submitted_order_id as already_submitted_order_id"
       ]
     },
     "foms/areas/order_new/routes/page.py": {
@@ -123,16 +123,16 @@
       "about": "주문을 올리기 전에 고객에게 보낼 알림을 준비하고 보낸 것을 적는다.",
       "from": [
         "foms/api/erp_order_draft_send.py:logger",
-        "foms/api/erp_order_draft_send.py:_SEND_ROLES",
+        "foms/api/erp_order_draft_send.py:_SEND_ROLES as SEND_ROLES",
         "foms/api/erp_order_draft_send.py:_MIN_CHANGE_NOTE_LEN",
         "foms/api/erp_order_draft_send.py:_MAX_CHANGE_NOTE_LEN",
         "foms/api/erp_order_draft_send.py:_PUSH_CHANGE_LOG_CAP",
         "foms/api/erp_order_draft_send.py:_DUPLICATE_SEND_WINDOW_SECONDS",
-        "foms/api/erp_order_draft_send.py:_envelope",
-        "foms/api/erp_order_draft_send.py:_draft_structured",
-        "foms/api/erp_order_draft_send.py:_draft_partner_load_date",
+        "foms/api/erp_order_draft_send.py:_envelope as answer_envelope",
+        "foms/api/erp_order_draft_send.py:_draft_structured as draft_structured",
+        "foms/api/erp_order_draft_send.py:_draft_partner_load_date as draft_partner_load_date",
         "foms/api/erp_order_draft_send.py:_send_history",
-        "foms/api/erp_order_draft_send.py:_last_entry",
+        "foms/api/erp_order_draft_send.py:_last_entry as last_entry",
         "foms/api/erp_order_draft_send.py:_actor_name",
         "foms/api/erp_order_draft_send.py:_parse_sent_at",
         "foms/api/erp_order_draft_send.py:_is_duplicate_send",
@@ -146,7 +146,7 @@
     "foms/areas/order_new/queries/send.py": {
       "about": "주문을 올리기 전에 고객에게 보낼 알림을 준비하고 보낸 것을 적는다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/api/erp_order_draft_send.py:_load_draft"
+        "foms/api/erp_order_draft_send.py:_load_draft as load_draft"
       ]
     },
     "foms/areas/order_new/routes/send.py": {

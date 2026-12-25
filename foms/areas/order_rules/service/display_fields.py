@@ -2,7 +2,7 @@
 
 from foms.areas.order_rules.service.construction_dates import pick_nearest_date, split_date_text
 from foms.areas.order_rules.service.display_names import (
-    _normalize_date_to_yyyymmdd,
+    normalize_date_to_yyyymmdd,
     clean_dict_like_name,
     manager_display_name,
     normalize_manager_name,
@@ -196,7 +196,7 @@ def _apply_product_summary(order, items) -> None:
 def _schedule_day(entry):
     """일정 칸 하나의 날짜를 YYYY-MM-DD 로. 비어 있으면 None."""
     raw = entry.get('date')
-    return _normalize_date_to_yyyymmdd(raw) if raw else None
+    return normalize_date_to_yyyymmdd(raw) if raw else None
 
 
 def _apply_schedule(order, schedule) -> bool:
@@ -224,7 +224,7 @@ def _apply_schedule(order, schedule) -> bool:
 
     # 기존 주문(실측일 컬럼): ERP Beta가 아니거나 schedule.measurement.date 없을 때 DB measurement_date 정규화만
     if not (is_erp_order and measurement_date) and getattr(order, 'measurement_date', None):
-        normalized_legacy = _normalize_date_to_yyyymmdd(order.measurement_date)
+        normalized_legacy = normalize_date_to_yyyymmdd(order.measurement_date)
         if normalized_legacy:
             order.measurement_date = normalized_legacy
     return is_erp_order
@@ -271,7 +271,7 @@ def _stage_label(stage):
     return stage
 
 
-def _erp_get_stage(order, structured_data):
+def erp_get_stage(order, structured_data):
     try:
         st = ((structured_data or {}).get('workflow') or {}).get('stage')
         if st:
@@ -281,11 +281,11 @@ def _erp_get_stage(order, structured_data):
     return '주문접수'
 
 
-def _erp_has_media(order, attachments_count: int):
+def erp_has_media(order, attachments_count: int):
     return attachments_count > 0
 
 
-def _erp_alerts(order, structured_data, attachments_count: int):
+def erp_alerts(order, structured_data, attachments_count: int):
     urgent = _erp_get_urgent_flag(structured_data)
     meas_text = (((structured_data or {}).get('schedule') or {}).get('measurement') or {}).get('date')
     cons_text = (((structured_data or {}).get('schedule') or {}).get('construction') or {}).get('date')

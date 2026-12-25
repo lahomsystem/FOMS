@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from foms.areas.order_lookup.queries.open_orders import _by_address, _by_phone, _construction_dates, _open_orders
+from foms.areas.order_lookup.queries.open_orders import orders_by_address, orders_by_phone, construction_dates, read_open_orders
 from foms.services.erp_sync_columns import is_placeholder_phone
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.phone_search import normalize_phone_digits, split_phone_pieces
@@ -46,13 +46,13 @@ def _matches(
     db: Any, *, phone: Any, address: Any, exclude_order_id: Optional[int], scope_clause: Any
 ) -> list[tuple[Any, str]]:
     """걸린 주문 ``(줄, 근거)`` — 전화로 걸린 것 먼저, 그다음 주소로만 걸린 것(각각 새 주문 먼저)."""
-    base = _open_orders(exclude_order_id, scope_clause)
+    base = read_open_orders(exclude_order_id, scope_clause)
     seen: dict[int, tuple[Any, str]] = {}
-    for row in _by_phone(db, base, _input_phones(phone)):
+    for row in orders_by_phone(db, base, _input_phones(phone)):
         seen.setdefault(int(row.id), (row, "phone"))
     by_phone = sorted(seen.values(), key=lambda pair: -int(pair[0].id))
     by_address = [
-        (row, "address") for row in _by_address(db, base, address) if int(row.id) not in seen
+        (row, "address") for row in orders_by_address(db, base, address) if int(row.id) not in seen
     ]
     return by_phone + by_address
 
@@ -91,7 +91,7 @@ def find_open_orders_with_more(
         db, phone=phone, address=address, exclude_order_id=exclude_order_id, scope_clause=scope_clause
     )
     shown = matches[: max(0, int(limit))]
-    dates = _construction_dates(db, [int(row.id) for row, _ in shown])
+    dates = construction_dates(db, [int(row.id) for row, _ in shown])
     orders = [
         {
             "order_id": int(row.id),

@@ -9,9 +9,9 @@ from typing import Any, Dict, Optional
 
 from foms.areas.order_rules.service.policy_constants import (
     DEFAULT_OWNER_TEAM_BY_STAGE,
-    _POLICY_PATH,
-    _QUEST_TEMPLATES_PATH,
-    _TEMPLATES_PATH,
+    POLICY_PATH,
+    QUEST_TEMPLATES_PATH,
+    TEMPLATES_PATH,
 )
 
 _CACHE: Dict[str, Any] = {
@@ -89,17 +89,17 @@ def _load_cached(name: str, mtime_name: str, path: str, make_default: Callable[[
 
 def get_policy() -> Dict[str, Any]:
     """정책 JSON. 파일이 없거나 깨져도 기본값으로 동작한다."""
-    return _load_cached("policy", "policy_mtime", _POLICY_PATH, _default_policy)
+    return _load_cached("policy", "policy_mtime", POLICY_PATH, _default_policy)
 
 
 def get_task_templates() -> Dict[str, Any]:
     """단계마다 저절로 만드는 할 일의 본."""
-    return _load_cached("templates", "tpl_mtime", _TEMPLATES_PATH, _default_templates)
+    return _load_cached("templates", "tpl_mtime", TEMPLATES_PATH, _default_templates)
 
 
 def get_quest_templates() -> Dict[str, Any]:
     """단계마다 승인받을 일의 본."""
-    return _load_cached("quest_templates", "quest_tpl_mtime", _QUEST_TEMPLATES_PATH, _default_templates)
+    return _load_cached("quest_templates", "quest_tpl_mtime", QUEST_TEMPLATES_PATH, _default_templates)
 
 
 def get_stage(sd: Dict[str, Any]) -> Optional[str]:

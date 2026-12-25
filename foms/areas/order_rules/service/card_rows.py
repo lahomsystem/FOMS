@@ -10,28 +10,28 @@ from foms.areas.order_rules.queries.card_files import attachment_counts, events_
 from foms.areas.order_rules.service.as_round_images import add_as_rounds, as_round_images
 from foms.areas.order_rules.service.board_state import build_board_state, production_run_ids_for
 from foms.areas.order_rules.service.card_attachments import (
-    _QUEUE_DRAWING_CATEGORIES,
-    _group_attachments_by_item_index,
-    _mobile_timeline_event_dict,
+    QUEUE_DRAWING_CATEGORIES,
+    group_attachments_by_item_index,
+    mobile_timeline_event_dict,
     batch_resolve_queue_attachment_preview_items,
     mobile_attachment_categories,
     mobile_timeline_events,
 )
 from foms.areas.order_rules.service.card_badges import (
-    _single_attachment_count,
+    single_attachment_count,
     product_subtitle_from_sd,
     resolve_manager_phone_for_queue,
     stage_badge_label,
     stage_badge_modifier,
 )
 from foms.areas.order_rules.service.card_detail import (
-    _mobile_attachment_item_dict,
+    mobile_attachment_item_dict,
     mobile_amount_summary,
     mobile_attachment_items,
     mobile_product_items,
 )
-from foms.areas.order_rules.service.display_fields import _erp_alerts, _erp_get_stage, _erp_has_media
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.service.display_fields import erp_alerts, erp_get_stage, erp_has_media
+from foms.areas.order_rules.schemas.document import ensure_dict
 from foms.areas.order_rules.service.manager_names import manager_label_from_parties
 from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.quest_display import (
@@ -101,9 +101,9 @@ def drawing_attachment_counts(db, orders: list[Any]) -> dict[int, int]:
     Returns:
         ``{order_id: 도면 수}`` — 도면이 없는 주문은 키가 없다.
     """
-    sd_by_order = {o.id: _ensure_dict(getattr(o, "structured_data", None)) for o in orders}
+    sd_by_order = {o.id: ensure_dict(getattr(o, "structured_data", None)) for o in orders}
     return _batch_attachment_counts(
-        db, list(sd_by_order), categories=_QUEUE_DRAWING_CATEGORIES, structured_data_by_order=sd_by_order
+        db, list(sd_by_order), categories=QUEUE_DRAWING_CATEGORIES, structured_data_by_order=sd_by_order
     )
 
 
@@ -133,7 +133,7 @@ def _batch_mobile_attachment_items(
         bucket = out.get(int(att.order_id))
         if bucket is None or len(bucket) >= limit_per_order:
             continue
-        bucket.append(_mobile_attachment_item_dict(att))
+        bucket.append(mobile_attachment_item_dict(att))
     return out
 
 
@@ -152,7 +152,7 @@ def _batch_mobile_timeline_events(
         bucket = out.get(int(ev.order_id))
         if bucket is None or len(bucket) >= limit_per_order:
             continue
-        bucket.append(_mobile_timeline_event_dict(ev))
+        bucket.append(mobile_timeline_event_dict(ev))
     return out
 
 
@@ -169,10 +169,10 @@ def build_mobile_queue_batch_context(
             (시공·출고 대시보드). Detail attachment grids still load all categories.
     """
     order_ids = [o.id for o in orders]
-    sds = [_ensure_dict(getattr(o, "structured_data", None)) for o in orders]
+    sds = [ensure_dict(getattr(o, "structured_data", None)) for o in orders]
     # 교체된 옛 도면 판정용 — 이미 읽은 structured_data 를 넘겨 다시 읽지 않는다.
     sd_by_order = dict(zip(order_ids, sds))
-    preview_categories = _QUEUE_DRAWING_CATEGORIES if drawing_preview_only else None
+    preview_categories = QUEUE_DRAWING_CATEGORIES if drawing_preview_only else None
     return MobileQueueBatchContext(
         attachment_counts=_batch_attachment_counts(
             db, order_ids, categories=preview_categories,
@@ -195,10 +195,10 @@ def build_mobile_queue_batch_context(
 
 def _row_stage(db, order, sd: dict[str, Any], current_user, cnt: int, batch_ctx) -> tuple:
     """단계 · 알림 · 담당자 이름 · 지금 할 일을 차례로 구한다."""
-    stage = _erp_get_stage(order, sd)
+    stage = erp_get_stage(order, sd)
     stage_key = stage if isinstance(stage, str) else ""
     stage_code = STAGE_NAME_TO_CODE.get(stage_key, stage_key)
-    alerts = _erp_alerts(order, sd, cnt)
+    alerts = erp_alerts(order, sd, cnt)
     user_map = batch_ctx.user_map if batch_ctx is not None else load_assignee_user_map(db, sd)
     quest = build_current_quest_payload(
         sd=sd,
@@ -227,7 +227,7 @@ def _row_files(db, order, sd: dict[str, Any], current_user, batch_ctx) -> tuple[
         else mobile_attachment_items(db, order.id, limit=50, structured_data=sd)
     )
     product_items = mobile_product_items(sd, attachments)
-    _, common_attachments = _group_attachments_by_item_index(
+    _, common_attachments = group_attachments_by_item_index(
         attachments,
         item_count=len([i for i in (sd.get("items") or []) if isinstance(i, dict)]),
     )
@@ -293,11 +293,11 @@ def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None
     batch_ctx(MobileQueueBatchContext)가 주어지면 주문별 단건 조회 대신 사전 일괄조회
     결과를 사용한다(N+1 제거). None이면 기존 동작과 100% 동일.
     """
-    sd = _ensure_dict(getattr(order, "structured_data", None))
+    sd = ensure_dict(getattr(order, "structured_data", None))
     cnt = (
         batch_ctx.attachment_counts.get(order.id, 0)
         if batch_ctx is not None
-        else _single_attachment_count(db, order.id, sd)
+        else single_attachment_count(db, order.id, sd)
     )
     stage, stage_code, alerts, user_map, quest = _row_stage(db, order, sd, current_user, cnt, batch_ctx)
     files, product_items = _row_files(db, order, sd, current_user, batch_ctx)
@@ -320,7 +320,7 @@ def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None
         "stage_badge_label": stage_badge_label(stage),
         "product_subtitle": product_subtitle_from_sd(sd),
         "alerts": alerts,
-        "has_media": _erp_has_media(order, cnt),
+        "has_media": erp_has_media(order, cnt),
         "attachments_count": cnt,
         **files,
         "timeline_events": timeline_events,

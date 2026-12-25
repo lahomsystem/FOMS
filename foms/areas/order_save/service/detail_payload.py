@@ -1,6 +1,6 @@
 """주문 상세에 내려줄 자료를 만든다."""
 
-from foms.areas.order_rules.service.display_utils import _ensure_dict
+from foms.areas.order_rules.service.display_utils import ensure_dict
 from foms.services.erp_quest_display import load_assignee_user_map_batch, resolve_order_role_assignees
 
 
@@ -49,8 +49,8 @@ def _extract_row_id_and_structured_data(row):
         tuple[int | None, dict]: (order_id, structured_data)
     """
     if isinstance(row, dict):
-        return row.get("id"), _ensure_dict(row.get("structured_data"))
-    return getattr(row, "id", None), _ensure_dict(getattr(row, "structured_data", None))
+        return row.get("id"), ensure_dict(row.get("structured_data"))
+    return getattr(row, "id", None), ensure_dict(getattr(row, "structured_data", None))
 
 
 def build_order_detail_payload_map(db, rows):

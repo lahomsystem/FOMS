@@ -24,7 +24,7 @@ def _referring_fks() -> list[tuple[str, str, str]]:
     return out
 
 
-def _dependency_totals(session: Session, order_ids: list[int]) -> dict[str, int]:
+def dependency_totals(session: Session, order_ids: list[int]) -> dict[str, int]:
     """이 주문들에 딸린 줄이 표마다 몇 줄인지 센다."""
     totals: dict[str, int] = {}
     if not order_ids:

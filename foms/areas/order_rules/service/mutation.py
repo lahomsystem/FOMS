@@ -12,7 +12,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 from sqlalchemy.orm import Session
 
 from foms.areas.order_rules.queries.mutation import (
-    _lookup_receipt,
+    lookup_receipt,
     lock_orders,
     save_read_resources,
     save_receipt,
@@ -192,7 +192,7 @@ def _saved_answer(
     actor_user_id, policy_id, idempotency_key = key
     if idempotency_key is None:
         return None
-    existing = _lookup_receipt(session, actor_user_id, policy_id, idempotency_key)
+    existing = lookup_receipt(session, actor_user_id, policy_id, idempotency_key)
     if existing is None:
         return None
     if now > existing.expires_at:

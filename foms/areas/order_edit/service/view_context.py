@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from foms.areas.order_edit.queries.view_context import build_order_creator
-from foms.areas.order_edit.service.bootstrap import _build_erp_order_bootstrap
+from foms.areas.order_edit.service.bootstrap import build_erp_order_bootstrap
 from foms.core.db import get_db
 from foms.services.as_dashboard_display import build_schedule_link_drift
 from foms.services.erp_display import apply_erp_display_fields
@@ -99,7 +99,7 @@ def build_order_edit_get_context(order: Order, user: Any | None = None) -> dict[
 
     erp_bootstrap = None
     if is_erp_order_record(order):
-        erp_bootstrap = _build_erp_order_bootstrap(order, user=user)
+        erp_bootstrap = build_erp_order_bootstrap(order, user=user)
 
     # AS 기준 일정 드리프트 배너(주문 상세 최상단). 세 표면(전체 편집 페이지 · 태블릿 split
     # 패널 · HTMX 상세 fragment)이 모두 이 컨텍스트를 거치므로 여기 한 곳에서 계산한다.

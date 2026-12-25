@@ -182,7 +182,7 @@ SITE_EXTRA_PATH = "shipment.site_extra"
 #: 시점에 :func:`~foms.services.audit_message_display.describe_change` 가 앞에 붙인다 —
 #: 그대로 두면 화면에 ``현장 특이사항 특이사항 2건 → 특이사항 3건`` 이 뜬다. 그래서 같은
 #: 사정을 먼저 겪은 ``spec_rows``(표시값 ``3행``, 라벨 ``규격표``)의 규칙을 따른다.
-_SITE_EXTRA_UNIT = "건"
+SITE_EXTRA_UNIT = "건"
 
 #: 표시값이 같아 보이는 변경 행의 ``after`` 에 붙이는 표식 — **공용 상수**.
 #:
@@ -226,7 +226,7 @@ class DiffResult(NamedTuple):
     truncated: int
 
 
-def _is_numeric_path(path: str) -> bool:
+def is_numeric_path(path: str) -> bool:
     """경로가 금액류인지(숫자 정규화 대상인지) 판정한다.
 
     :param path: 점 경로.
@@ -247,7 +247,7 @@ def _prune_empty(value: Any) -> Any:
 
     :param value: 원시 값(중첩 dict/list 허용).
     :return: 내용이 남으면 걷어낸 값, 전부 비었으면 ``None``. ``False``·``0`` 은 값으로 본다
-        (빈값 여부는 :func:`_is_unset` 이 경로 성격과 함께 판정한다).
+        (빈값 여부는 :func:`is_unset` 이 경로 성격과 함께 판정한다).
     """
     if isinstance(value, dict):
         pruned_map = {key: pruned for key, item in value.items()
@@ -266,14 +266,14 @@ def _prune_empty(value: Any) -> Any:
     return value
 
 
-def _is_unset(normalized: Any, *, numeric: bool) -> bool:
+def is_unset(normalized: Any, *, numeric: bool) -> bool:
     """정규 값이 "지정하지 않음"과 같은 뜻인지 판정한다.
 
     폼이 처음 저장될 때 미지정 키가 기본값으로 채워진다(체크 안 한 체크박스 → ``False``,
     빈 금액 칸 → ``0``, 빈 목록 → ``[]``). 이것을 변경으로 적으면 원장이 소음으로 덮여
     **진짜 변경이 묻힌다** — 양쪽이 모두 이 상태일 때만 기록에서 뺀다(값→0 은 실제 변경이라 남긴다).
 
-    :param normalized: :func:`_normalize` 를 거친 값.
+    :param normalized: :func:`normalize_value` 를 거친 값.
     :param numeric: 금액류 경로면 ``True`` — 이때만 ``0`` 을 미지정과 같게 본다
         (``"0900"`` 같은 시각·코드 값을 훼손하지 않기 위해 경로를 가린다).
     :return: 미지정과 같은 뜻이면 ``True``.
@@ -283,7 +283,7 @@ def _is_unset(normalized: Any, *, numeric: bool) -> bool:
     return bool(numeric and normalized == "0")
 
 
-def _normalize(value: Any, *, numeric: bool) -> Any:
+def normalize_value(value: Any, *, numeric: bool) -> Any:
     """비교용 정규 값으로 옮긴다(빈값 동치 + 금액 숫자 동치).
 
     :param value: 원시 값.
@@ -321,7 +321,7 @@ def _normalize(value: Any, *, numeric: bool) -> Any:
     return text
 
 
-def _get_path(source: Any, path: str) -> Any:
+def value_at(source: Any, path: str) -> Any:
     """점 경로로 값을 꺼낸다(중간이 dict 가 아니면 ``None``).
 
     :param source: ``structured_data`` dict.
@@ -343,7 +343,7 @@ def get_path(source: Any, path: str) -> Any:
     :param path: ``schedule.measurement.date`` 형태 경로.
     :return: 값 또는 ``None``.
     """
-    return _get_path(source, path)
+    return value_at(source, path)
 
 
 def normalize_for_ledger(value: Any, path: str) -> Any:
@@ -362,7 +362,7 @@ def normalize_for_ledger(value: Any, path: str) -> Any:
     :param path: 그 값의 점 경로(금액·HTML·JSON 규칙 판정에 쓴다).
     :return: 정규화·축소·절단된 값(빈값은 ``None``).
     """
-    return _display_for_ledger(path, _normalize(value, numeric=_is_numeric_path(path)))
+    return _display_for_ledger(path, normalize_value(value, numeric=is_numeric_path(path)))
 
 
 def strip_markup(text: str) -> str:
@@ -381,7 +381,7 @@ def strip_markup(text: str) -> str:
 def _compact_json_text(text: str) -> str | None:
     """JSON 문자열을 **빈 칸을 걷어낸** 안정 직렬화로 다시 적는다.
 
-    평면 ``options`` 컬럼은 값이 JSON 문자열이라 ``_normalize`` 의 dict 가지를 타지 못하고
+    평면 ``options`` 컬럼은 값이 JSON 문자열이라 ``normalize_value`` 의 dict 가지를 타지 못하고
     원문 그대로 실린다. 그런데 ``direct`` 옵션의 **빈 스켈레톤만 162자**라(실측)
     :data:`_VALUE_LIMIT` 를 이미 넘는다 — ``misc``·``quote``·``option_detail`` 처럼 뒤쪽에
     직렬화되는 칸은 무엇을 고쳐도 원장에 ``A… → A…`` 로 남았다. 빈 칸을 걷어내면 같은 값이
@@ -399,7 +399,7 @@ def _compact_json_text(text: str) -> str | None:
         parsed = json.loads(text)
     except (TypeError, ValueError):
         return text
-    compact = _normalize(parsed, numeric=False)
+    compact = normalize_value(parsed, numeric=False)
     if compact is None:
         return None
     return compact if isinstance(compact, str) else text
@@ -424,7 +424,7 @@ def _display_for_ledger(path: str, value: Any) -> Any:
     :data:`CONTENT_MODIFIED_MARK` 로 구분한다.
 
     :param path: 원장 경로.
-    :param value: :func:`_normalize` 를 거친 값.
+    :param value: :func:`normalize_value` 를 거친 값.
     :return: 절단된 표시값.
     """
     if isinstance(value, str):
@@ -462,7 +462,7 @@ def _op_of(before: Any, after: Any) -> str:
     return "set"
 
 
-def _change(
+def change_line(
     path: str,
     before: Any,
     after: Any,

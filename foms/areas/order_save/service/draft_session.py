@@ -9,14 +9,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_save.queries.draft_session import (
-    _add_draft_order,
-    _lock_draft_row,
-    _lock_draft_token_if_supported,
+    add_draft_order,
+    lock_draft_row,
+    lock_draft_token_if_supported,
 )
 from foms.areas.order_save.schemas.save import (
     ORDER_DRAFT_CREATED_EVENT,
-    _CUSTOMER_PLACEHOLDERS,
-    _ERP_DRAFT_TOKEN_MAX_LENGTH,
+    CUSTOMER_PLACEHOLDERS,
+    ERP_DRAFT_TOKEN_MAX_LENGTH,
 )
 from foms.areas.order_save.service.draft_cookie import (
     current_draft_id,
@@ -25,7 +25,7 @@ from foms.areas.order_save.service.draft_cookie import (
     known_draft_ids,
     use_draft,
 )
-from foms.areas.order_save.service.save_events import _emit_draft_created_event, _event_actor_user_id
+from foms.areas.order_save.service.save_events import emit_draft_created_event, event_actor_user_id
 from foms.services.datetime_kst import now_kst, now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_draft
 from foms.services.erp_sync_columns import sync_erp_flat_columns
@@ -37,17 +37,17 @@ from foms.services.shipment.packing_factory import strip_client_packing_state
 from models import Order, OrderEvent
 
 
-def _coerce_draft_token(value: Any) -> str:
+def coerce_draft_token(value: Any) -> str:
     """Return a compact draft idempotency token from request data."""
     if not isinstance(value, str):
         return ''
     token = value.strip()
-    if not token or len(token) > _ERP_DRAFT_TOKEN_MAX_LENGTH:
+    if not token or len(token) > ERP_DRAFT_TOKEN_MAX_LENGTH:
         return ''
     return token
 
 
-def _coerce_draft_order_id(value: Any) -> int:
+def coerce_draft_order_id(value: Any) -> int:
     """화면이 보낸 초안 번호를 양의 정수로 바꾼다. 번호가 아니면 0."""
     try:
         return max(int(value or 0), 0)
@@ -57,7 +57,7 @@ def _coerce_draft_order_id(value: Any) -> int:
 
 def _draft_created_by_me() -> Any:
     """지금 사용자가 만든 초안만 고르는 조건. 로그인한 사용자를 모르면 None."""
-    actor_user_id = _event_actor_user_id()
+    actor_user_id = event_actor_user_id()
     if actor_user_id is None:
         return None
     return exists().where(
@@ -67,7 +67,7 @@ def _draft_created_by_me() -> Any:
     )
 
 
-def _find_existing_draft_by_token(db: Session, draft_token: str) -> Optional[Order]:
+def find_existing_draft_by_token(db: Session, draft_token: str) -> Optional[Order]:
     """같은 화면에서 지금 로그인한 사람이 만든, 아직 열려 있는 초안을 찾는다.
 
     화면이 보낸 표만 믿지 않는다. 초안을 만든 기록이 지금 사람의 것일 때만 돌려주고,
@@ -91,7 +91,7 @@ def _find_existing_draft_by_token(db: Session, draft_token: str) -> Optional[Ord
     return None
 
 
-def _lock_my_draft(db: Session, order_id: int) -> Optional[Order]:
+def lock_my_draft(db: Session, order_id: int) -> Optional[Order]:
     """화면이 번호로 가리킨 초안을 잠가 돌려준다. 내가 쓰던 것이 아니면 None(이미 저장된 주문이면 그 주문)."""
     if not order_id:
         return None
@@ -99,7 +99,7 @@ def _lock_my_draft(db: Session, order_id: int) -> Optional[Order]:
         mine = _draft_created_by_me()
         if mine is None or db.query(Order.id).filter(Order.id == order_id, mine).first() is None:
             return None
-    return _lock_draft_row(db, order_id)
+    return lock_draft_row(db, order_id)
 
 
 def _written_on_another_page(order: Order, draft_token: str) -> bool:
@@ -126,9 +126,9 @@ def _resolve_draft_for_autosave(
     Returns:
         (열려 있는 draft Order 또는 None, 승격 감지 여부).
     """
-    asked_id = order_id if _lock_my_draft(db, order_id) else current_draft_id()
+    asked_id = order_id if lock_my_draft(db, order_id) else current_draft_id()
     if asked_id:
-        order = _lock_draft_row(db, asked_id)
+        order = lock_draft_row(db, asked_id)
         if order is not None and not is_erp_order_draft(order):
             forget_draft(asked_id)
             return None, True
@@ -146,21 +146,21 @@ def _resolve_session_draft(db: Session, draft_token: str = '', order_id: int = 0
         draft_token: Browser-page idempotency token (optional).
         order_id: 화면이 쓰고 있는 초안 번호(선택).
     """
-    asked = _lock_my_draft(db, order_id)
+    asked = lock_my_draft(db, order_id)
     if asked is not None and is_erp_order_draft(asked):
         use_draft(asked.id)
         return asked
     if current_draft_id():
-        order = _lock_draft_row(db, current_draft_id())
+        order = lock_draft_row(db, current_draft_id())
         if order is None or not is_erp_order_draft(order):
             forget_draft(current_draft_id())
         elif _written_on_another_page(order, draft_token):
             hold_current_draft()
         else:
             return order
-    token_order = _find_existing_draft_by_token(db, draft_token)
+    token_order = find_existing_draft_by_token(db, draft_token)
     if token_order:
-        locked = _lock_draft_row(db, token_order.id)
+        locked = lock_draft_row(db, token_order.id)
         if locked and is_erp_order_draft(locked):
             use_draft(locked.id)
             return locked
@@ -217,7 +217,7 @@ def _structured_has_customer_content(structured_data: dict) -> bool:
     customer = (((structured_data.get('parties') or {}).get('customer')) or {})
     name = (customer.get('name') or '').strip()
     phone = (customer.get('phone') or '').strip()
-    if name and name not in _CUSTOMER_PLACEHOLDERS:
+    if name and name not in CUSTOMER_PLACEHOLDERS:
         return True
     return bool(phone) and phone != ERP_DRAFT_PLACEHOLDER_PHONE
 
@@ -340,10 +340,10 @@ def _create_draft(db: Session, draft_token: str, created_via: str) -> Order:
     """새 ERP 초안 주문을 만들고 커밋한 뒤 이 브라우저가 쓰는 초안으로 삼는다."""
     now = now_kst()
     structured = _blank_draft_structured(created_via, draft_token)
-    order = _add_draft_order(db, structured, now)
+    order = add_draft_order(db, structured, now)
     sync_erp_flat_columns(order, structured)
     # 생성 감사 기록은 같은 트랜잭션에 태운다 — 생성이 되돌려지면 함께 사라진다.
-    _emit_draft_created_event(db, order.id, structured['meta']['created_via'])
+    emit_draft_created_event(db, order.id, structured['meta']['created_via'])
     db.commit()
     # 초안은 어느 대시보드에도 없어 생성만으로는 비울 캐시가 없다(승격 경로가 비운다).
     db.refresh(order)
@@ -365,8 +365,8 @@ def _created_answer(order: Order, reused: bool) -> tuple[dict, int]:
 
 def open_new_draft(db: Session, draft_token: str, payload: dict) -> tuple[dict, int]:
     """'새 주문' 화면이 쓸 초안을 돌려준다. 이어 쓸 것이 없으면 만든다."""
-    _lock_draft_token_if_supported(db, draft_token)
-    order = _resolve_session_draft(db, draft_token, _coerce_draft_order_id(payload.get('order_id')))
+    lock_draft_token_if_supported(db, draft_token)
+    order = _resolve_session_draft(db, draft_token, coerce_draft_order_id(payload.get('order_id')))
     if order:
         return _created_answer(order, reused=True)
     return _created_answer(_create_draft(db, draft_token, 'ADD_ORDER'), reused=False)
@@ -378,9 +378,9 @@ def autosave_draft(db: Session, draft_token: str, payload: dict) -> tuple[dict, 
     if structured_data is not None and not isinstance(structured_data, dict):
         return {'success': False, 'message': 'structured_data는 JSON 객체여야 합니다.'}, 400
 
-    _lock_draft_token_if_supported(db, draft_token)
+    lock_draft_token_if_supported(db, draft_token)
     order, already_promoted = _resolve_draft_for_autosave(
-        db, draft_token, _coerce_draft_order_id(payload.get('order_id')))
+        db, draft_token, coerce_draft_order_id(payload.get('order_id')))
     if already_promoted:
         # 명시 저장이 먼저 커밋됨 → 자동저장은 no-op(draft 부활·중복 행 방지).
         return {'success': True, 'order_id': None, 'updated_at': None, 'skipped': 'already_promoted'}, 200

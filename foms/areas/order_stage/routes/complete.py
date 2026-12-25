@@ -14,7 +14,7 @@ from foms.areas.order_stage.service.admin_override import (
     resolve_admin_override,
 )
 from foms.areas.order_stage.service.item_done_undo import item_construction_done_undo_response
-from foms.areas.order_stage.service.status_common import _idempotency_key
+from foms.areas.order_stage.service.status_common import idempotency_key_of
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
@@ -93,7 +93,7 @@ def api_cs_complete(order_id):
         from_stage = read_main_stage(order)
         failed = complete_order_as_cs(
             db, order, actor_user=user, actor_user_id=user_id, body=body,
-            idempotency_key=_idempotency_key(request.headers.get("Idempotency-Key"), body),
+            idempotency_key=idempotency_key_of(request.headers.get("Idempotency-Key"), body),
             override=override, punched=punched,
             expected_version=expected_version,
         )

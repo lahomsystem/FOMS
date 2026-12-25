@@ -8,9 +8,9 @@ from urllib.parse import urlparse
 from flask import flash, g, jsonify, redirect, request, session, url_for
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.order_edit.service.ledger import _erp_sd_customer
+from foms.areas.order_edit.service.ledger import erp_sd_customer
 from foms.services.audit_message_display import FIELD_LABELS as AUDIT_FIELD_LABELS
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.schemas.document import ensure_dict
 from foms.core.auth import get_user_by_id, log_access
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_sync_columns import sync_as_axis_column, sync_erp_flat_columns
@@ -24,7 +24,7 @@ from foms.services.orders.status_constants import STATUS
 from foms.services.orders.structured_diff import diff_structured
 
 
-def _parse_order_options(order):
+def parse_order_options(order):
     """주문의 옵션 글(options)을 풀어 화면에 채울 값으로 만든다.
 
     Args:
@@ -77,7 +77,7 @@ def _parse_order_options(order):
     return option_type, online_options, direct_options
 
 
-def _apply_edit_to_structured_data(order, measurement_date, measurement_time, scheduled_date, customer_name, phone):
+def apply_edit_to_structured_data(order, measurement_date, measurement_time, scheduled_date, customer_name, phone):
     """ERP 주문이면 폼 값을 structured_data 에 맞추고, 아니면 AS 축 컬럼만 맞춘다.
 
     Args:
@@ -101,7 +101,7 @@ def _apply_edit_to_structured_data(order, measurement_date, measurement_time, sc
     _sd = getattr(order, 'structured_data', None)
     # structured_data가 빈 dict여도 실측/시공·site 정합이 필요함 (and _sd는 {}에서 falsy로 전체 스킵됨)
     if is_erp_order_record(order) and _sd is not None:
-        sd = _ensure_dict(_sd)
+        sd = ensure_dict(_sd)
         if isinstance(sd, dict):
             audit_old_sd = copy.deepcopy(sd)
             schedule = sd.setdefault('schedule', {})
@@ -147,7 +147,7 @@ def _apply_edit_to_structured_data(order, measurement_date, measurement_time, sc
     return site_address_jsonb_changed, sd_ledger_changes
 
 
-def _read_edit_form_values(order, db):
+def read_edit_form_values(order, db):
     """주문 수정 폼에서 칸 값을 읽는다(안 보낸 칸은 주문의 현재 값을 쓴다).
 
     Args:
@@ -165,7 +165,7 @@ def _read_edit_form_values(order, db):
     # 폼이 그 칸을 안 보냈을 때의 기본값은 **정본(sd)** 이 먼저다. flat 컬럼을
     # 기본값으로 쓰면, 어긋나 있는 주문(운영 130건)에서 부분 저장 한 번이 옛 값을
     # 정본 쪽으로 되돌려 쓴다 — 화면에 보이지도 않은 값이 정본을 덮는 셈이다.
-    _sd_customer = _erp_sd_customer(_o)
+    _sd_customer = erp_sd_customer(_o)
     customer_name = request.form.get(
         'customer_name',
         (_sd_customer.get('name') or '').strip() or (getattr(_o, 'customer_name', None) or ''),
@@ -225,7 +225,7 @@ def _read_edit_form_values(order, db):
     )
 
 
-def _collect_edit_changes(
+def collect_edit_changes(
     order, *, received_date, received_time, customer_name, phone, address, product, notes, status,
     measurement_date, measurement_time, completion_date, manager_name, scheduled_date,
     as_received_date, as_completed_date, shipping_scheduled_date, options_data_json_to_save,
@@ -236,7 +236,7 @@ def _collect_edit_changes(
 
     Args:
         order: 주문 ORM 인스턴스.
-        received_date 외: 폼에서 읽은 칸 값(`_read_edit_form_values` 가 돌려준 값).
+        received_date 외: 폼에서 읽은 칸 값(`read_edit_form_values` 가 돌려준 값).
 
     Returns:
         (changes, is_regional_new, is_self_measurement_new, construction_type_new,
@@ -302,7 +302,7 @@ def _collect_edit_changes(
     return changes, is_regional_new, is_self_measurement_new, construction_type_new, new_payment_amount
 
 
-def _describe_order_changes(changes):
+def describe_order_changes(changes):
     """바뀐 칸을 사람이 읽는 글(`라벨: 전 ⇒ 후`) 목록으로 만든다.
 
     Args:
@@ -364,7 +364,7 @@ def _describe_order_changes(changes):
     return change_descriptions
 
 
-def _log_and_respond_order_edit(
+def log_and_respond_order_edit(
     order_id, customer_name, change_descriptions, change_set_id, ledger_changes, regional_missing_return,
 ):
     """주문 수정 저장 뒤 접근 로그를 남기고 요청에 맞는 응답을 돌려준다.

@@ -6,8 +6,8 @@ import datetime
 import logging
 from typing import Any
 
-from foms.areas.order_new.queries.send import _load_draft
-from foms.areas.order_new.service.draft_payload import _draft_flags, _draft_load_date, _draft_payload_to_structured
+from foms.areas.order_new.queries.send import load_draft
+from foms.areas.order_new.service.draft_payload import draft_flags, draft_load_date, draft_payload_to_structured
 from foms.areas.order_new.service.drafts import (
     SEND_KIND_ALIMTALK,
     SEND_KIND_CHANNEL_MEASURE,
@@ -34,7 +34,7 @@ from models import OrderDraft, User
 logger = logging.getLogger("foms.api.erp_order_draft_send")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: 초안으로 안내를 보낼 수 있는 권한. 초안 저장 · PC 에서 손으로 보내기와 같다(VIEWER 는 못 보낸다).
-_SEND_ROLES = ["ADMIN", "MANAGER", "STAFF"]
+SEND_ROLES = ["ADMIN", "MANAGER", "STAFF"]
 
 #: 재전송 변경 메모 길이 규칙 — PC 채널톡 수동 푸쉬와 같은 값
 #: (``channel_integration._MIN_CHANGE_NOTE_LEN`` / ``_MAX_CHANGE_NOTE_LEN``).
@@ -53,26 +53,26 @@ _DUPLICATE_SEND_WINDOW_SECONDS = 10
 # ---------------------------------------------------------------------------
 # 공통 헬퍼
 # ---------------------------------------------------------------------------
-def _envelope(data: Any, error: str | None, status: int = 200) -> tuple[dict[str, Any], int]:
+def answer_envelope(data: Any, error: str | None, status: int = 200) -> tuple[dict[str, Any], int]:
     """답 본문 ``{success, data, error}`` 와 상태 번호."""
     return {"success": error is None, "data": data, "error": error}, status
 
 
-def _draft_structured(row: OrderDraft) -> dict[str, Any]:
+def draft_structured(row: OrderDraft) -> dict[str, Any]:
     """초안 payload 를 주문 자료(structured_data)로 바꾼다. 초안을 주문으로 올릴 때와 같은 함수를 쓴다."""
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
-    return _draft_payload_to_structured(data)
+    return draft_payload_to_structured(data)
 
 
-def _draft_partner_load_date(row: OrderDraft) -> str:
+def draft_partner_load_date(row: OrderDraft) -> str:
     """협력사 지방주문 초안의 상차일(PUSH 본문의 ``상차일`` 줄). 아니면 빈 문자열."""
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
-    flags = _draft_flags(data)
+    flags = draft_flags(data)
     if flags.get("regional_construction_type") != PARTNER_CONSTRUCTION_TYPE:
         return ""
-    return _draft_load_date(data, flags)
+    return draft_load_date(data, flags)
 
 
 def _send_history(row: OrderDraft) -> dict[str, Any]:
@@ -80,7 +80,7 @@ def _send_history(row: OrderDraft) -> dict[str, Any]:
     return row.send_history if isinstance(row.send_history, dict) else {}
 
 
-def _last_entry(row: OrderDraft, kind: str) -> dict[str, Any] | None:
+def last_entry(row: OrderDraft, kind: str) -> dict[str, Any] | None:
     """종류별 마지막 발송 이력 1건(없으면 ``None``)."""
     entry = _send_history(row).get(kind)
     return entry if isinstance(entry, dict) else None
@@ -264,12 +264,12 @@ def _finish_send(
             "초안 발송 이력 기록 실패 — 메시지는 이미 나갔다 (draft_key=%s, kind=%s)",
             row.draft_key, kind,
         )
-        return _envelope({**data, "history_recorded": False}, "history_not_recorded", 500)
+        return answer_envelope({**data, "history_recorded": False}, "history_not_recorded", 500)
 
     _audit_draft_send(action=action, row=row, uid=uid, sent=sent, error=error,
                       detail=audit_detail)
     db.commit()
-    return _envelope(data, error)
+    return answer_envelope(data, error)
 
 
 # ---------------------------------------------------------------------------
@@ -280,10 +280,10 @@ def _draft_to_send(
 ) -> tuple[OrderDraft | None, tuple[dict[str, Any], int] | None]:
     """보낼 내 초안을 줄 잠금까지 잡아 읽는다. 보낼 수 없으면 초안 대신 거절하는 답을 준다."""
     if not configured:
-        return None, _envelope(None, "not_configured", 503)
-    row = _load_draft(body.get("draft_key") or "", uid, for_update=True)
+        return None, answer_envelope(None, "not_configured", 503)
+    row = load_draft(body.get("draft_key") or "", uid, for_update=True)
     if row is None:
-        return None, _envelope(None, "draft_not_found", 404)
+        return None, answer_envelope(None, "draft_not_found", 404)
     return row, None
 
 
@@ -297,19 +297,19 @@ def send_draft_alimtalk(uid: int, body: Any) -> tuple[dict[str, Any], int]:
     row, refused = _draft_to_send(uid, body, configured=alimtalk_is_configured())
     if refused is not None:
         return refused
-    if _is_duplicate_send(_last_entry(row, SEND_KIND_ALIMTALK)):
-        return _envelope(None, "duplicate_request", 409)
+    if _is_duplicate_send(last_entry(row, SEND_KIND_ALIMTALK)):
+        return answer_envelope(None, "duplicate_request", 409)
 
     db = get_db()
-    sd = _draft_structured(row)
+    sd = draft_structured(row)
     reason = draft_ineligible_reason(sd)
     if reason is not None:
         # 보내지 않았으므로 이력에는 적지 않는다(주문으로 올릴 때 없던 실패가 따라간다).
         _audit_draft_send(action="ALIMTALK_DRAFT_SENT", row=row, uid=uid,
                           sent=False, error=reason, detail={"template": "measure"})
         db.commit()
-        return _envelope({"sent": False, "error": reason, "message_id": None,
-                          "last": _last_entry(row, SEND_KIND_ALIMTALK)}, reason)
+        return answer_envelope({"sent": False, "error": reason, "message_id": None,
+                          "last": last_entry(row, SEND_KIND_ALIMTALK)}, reason)
 
     entry, sent = _send_alimtalk(row, sd, uid)
     return _finish_send(
@@ -357,22 +357,22 @@ def push_draft_to_measure_room(uid: int, body: Any) -> tuple[dict[str, Any], int
     if refused is not None:
         return refused
 
-    prev = _last_entry(row, SEND_KIND_CHANNEL_MEASURE)
+    prev = last_entry(row, SEND_KIND_CHANNEL_MEASURE)
     is_resend = bool(prev and prev.get("pushed"))
     change_note, note_error = _validate_change_note(body.get("change_note"), is_resend=is_resend)
     if note_error is not None:
-        return _envelope(None, note_error, 400)
+        return answer_envelope(None, note_error, 400)
     if _is_duplicate_send(prev):
-        return _envelope(None, "duplicate_request", 409)
+        return answer_envelope(None, "duplicate_request", 409)
 
     sent_by_name = _actor_name(uid)
     result = push_measure_room_for_draft(
-        sd=_draft_structured(row),
+        sd=draft_structured(row),
         files=collect_draft_measure_files(row.payload),
         user_id=uid,
         user_name=sent_by_name,
         change_note=change_note,
-        load_date=_draft_partner_load_date(row),
+        load_date=draft_partner_load_date(row),
     )
     if not result.get("sent"):
         return _push_failed(row, uid, str(result.get("error") or "send_failed"), is_resend=is_resend)
@@ -396,5 +396,5 @@ def _push_failed(row: OrderDraft, uid: int, error: str, *, is_resend: bool) -> t
                       sent=False, error=error,
                       detail={"push_kind": "measure_room", "is_resend": is_resend})
     get_db().commit()
-    return _envelope({"sent": False, "error": error, "files_count": 0},
+    return answer_envelope({"sent": False, "error": error, "files_count": 0},
                      error, _PUSH_ERROR_STATUS.get(error, 502))

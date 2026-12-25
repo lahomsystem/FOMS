@@ -5,7 +5,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.as_dashboard_display import build_schedule_link_drift
-from foms.areas.order_rules.service.display_utils import _ensure_dict
+from foms.areas.order_rules.service.display_utils import ensure_dict
 from foms.services.erp_mobile_order_display import build_mobile_queue_batch_context, build_mobile_queue_order_row
 from foms.services.erp_order_deeplink import resolve_edit_return_back_endpoint
 from foms.services.erp_permissions import can_edit_erp, can_view_order_amounts
@@ -75,7 +75,7 @@ def erp_order_label(order_id: int):
     if not order:
         abort(404)
 
-    sd = _ensure_dict(order.structured_data) if order.structured_data else {}
+    sd = ensure_dict(order.structured_data) if order.structured_data else {}
     customer_name = (
         ((sd.get('parties') or {}).get('customer') or {}).get('name')
         or order.customer_name

@@ -9,7 +9,7 @@ from foms.services.audit_message_display import describe_field_change
 from foms.services.orders.audit_order_context import order_audit_context
 
 
-def _audit_stage_override_status(results: list[dict[str, Any]], user_id: Any) -> None:
+def audit_stage_override_status(results: list[dict[str, Any]], user_id: Any) -> None:
     """강제로 단계를 바꿔 달라진 ``status`` 를 감사 줄로 남긴다.
 
     ``STAGE_OVERRIDE`` 이력에는 앞 단계만 있고 앞 ``status`` 가 없어, 그것만으로는 되돌릴 수 없다.

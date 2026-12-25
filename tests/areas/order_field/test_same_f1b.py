@@ -21,12 +21,26 @@ from foms.core.company import current_company
 from foms.services import kakao_alimtalk
 from foms.services.erp_display import clean_dict_like_name
 from foms.services.notifications import installer_notices
-from foms.services.orders import as_assignees, drawing_fix_marks, manager_names, order_field_change_writer, stage_override
+from foms.services.orders import (
+    as_assignees,
+    drawing_fix_marks,
+    manager_names,
+    order_field_change_writer,
+    stage_override,
+)
 from foms.services.partners import notify as partner_notify
 from foms.services.shipment import main_installers
 from models import Base
 from tests.areas.order_field import test_same_f1a as base
-from tests.areas.order_field.test_same_f1a import NEW_HOMES, OVERRIDE, logged, open_as, plain, sent
+from tests.areas.order_field.test_same_f1a import (
+    NEW_HOMES,
+    OVERRIDE,
+    logged,
+    open_as,
+    plain,
+    sent,
+)
+from tests.support.new_names import name_in
 
 FIRST_ORDER, FIRST_USER = 1_080_001, 980_001
 Both = Callable[[Callable[["Desk"], Any]], tuple[Any, dict[str, list[str]], list[Any]]]
@@ -75,10 +89,10 @@ class Desk(base.Desk):
 
     def swap(self, home: Any, name: str, stand_in: Any) -> None:
         """원래 자리와, 옛 · 새 모듈이 맨 위에서 묶어 둔 같은 이름을 모두 바꾼다."""
-        self.patch.setattr(home, name, stand_in)
+        self.patch.setattr(home, name_in(home, name), stand_in)
         for bound in (old,) if not self.is_new else NEW_HOMES:
-            if hasattr(bound, name):
-                self.patch.setattr(bound, name, stand_in)
+            if hasattr(bound, here := name_in(bound, name)):
+                self.patch.setattr(bound, here, stand_in)
 
     def press(self, actor: Any, order_id: Any, field: str, value: Any, key: str | None = None, **more: Any) -> tuple[Any, int]:
         return self.send(actor, {"order_id": order_id, "field": field, "value": value, **more}, key)

@@ -10,9 +10,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_field.queries.orders import find_order
 from foms.areas.order_field.service.field_effects import (
-    _apply_field_update_change_alerts,
-    _bridge_as_completed_date,
-    _team_scope_error,
+    apply_field_update_change_alerts,
+    bridge_as_completed_date,
+    team_scope_error,
 )
 from foms.areas.order_field.service.field_record import record_change, run_after_commit
 from foms.areas.order_field.service.field_status import (
@@ -24,8 +24,8 @@ from foms.areas.order_field.service.field_status import (
 from foms.areas.order_field.service.field_values import (
     ORDER_UPDATE_ALLOWED_FIELDS,
     STRUCTURED_SYNC_FIELDS,
-    _build_order_update_response,
-    _clear_as_pending_if_both_as_dates_empty,
+    build_order_update_response,
+    clear_as_pending_if_both_as_dates_empty,
 )
 from foms.areas.order_field.service.field_writers import Answer, FieldEdit, write_into_doc
 from foms.areas.order_stage.service.admin_override import (
@@ -66,7 +66,7 @@ def update_order_field_from_payload(
     """주문의 칸 하나를 고치고, 주문 내용(``structured_data``)과 표의 칸을 함께 맞춘다.
 
     로그인 확인과 주문 정책 확인은 부르는 쪽 몫이다. AS 완료일 칸은 값을 바로 쓰지 않고
-    AS 건을 완료 · 완료 취소하는 :func:`_bridge_as_completed_date` 에 맡긴다.
+    AS 건을 완료 · 완료 취소하는 :func:`bridge_as_completed_date` 에 맡긴다.
 
     Args:
         data: 요청 본문 dict(``order_id`` · ``field``/``field_name`` · ``value``/``new_value`` …).
@@ -115,7 +115,7 @@ def _answer_before_write(edit: FieldEdit) -> Answer | None:
         return refused
     # AS 완료 · 완료 취소는 AS 건의 상태를 옮기는 일이라 여느 칸처럼 쓰지 않는다.
     if edit.field == "as_completed_date":
-        return _bridge_as_completed_date(edit.db, edit.order, edit.user, edit.value, edit.data, edit.user_id)
+        return bridge_as_completed_date(edit.db, edit.order, edit.user, edit.value, edit.data, edit.user_id)
     if edit.field == "status":
         return answer_status_without_plain_write(edit)
     return None
@@ -137,7 +137,7 @@ def _refuse_by_right(edit: FieldEdit) -> Answer | None:
     if field not in ORDER_UPDATE_ALLOWED_FIELDS:
         return {"success": False, "message": f"허용되지 않은 필드입니다: {field}"}, 400
 
-    return _team_scope_error(user, field, edit.value)
+    return team_scope_error(user, field, edit.value)
 
 
 def _refuse_by_override(edit: FieldEdit) -> Answer | None:
@@ -187,7 +187,7 @@ def _write_field(edit: FieldEdit) -> Answer:
     record_change(edit)
     edit.db.commit()
     run_after_commit(edit)
-    return _build_order_update_response(order, field, edit.value, edit.doc), 200
+    return build_order_update_response(order, field, edit.value, edit.doc), 200
 
 
 def _regional_construction_type(order: Order, value: Any) -> Any:
@@ -234,7 +234,7 @@ def _save_doc(edit: FieldEdit) -> None:
     """바뀐 주문 내용을 주문에 다시 넣고, 따라 바뀌는 표의 칸과 알림을 맞춘다."""
     order, field, doc = edit.order, edit.field, edit.doc
     if edit.is_erp and field in ("as_received_date", "as_visit_date"):
-        if _clear_as_pending_if_both_as_dates_empty(order, doc):
+        if clear_as_pending_if_both_as_dates_empty(order, doc):
             edit.doc_changed = True
     # 값이 정말 바뀌었을 때만 AS 기록에 한 줄 남긴다. AS 방문일 · 가능시간은 화면이 이 주소로만 보낸다.
     if edit.as_event and isinstance(doc, dict):
@@ -242,7 +242,7 @@ def _save_doc(edit: FieldEdit) -> None:
         edit.doc_changed = True
     if not edit.doc_changed:
         return
-    edit.alerts = _apply_field_update_change_alerts(
+    edit.alerts = apply_field_update_change_alerts(
         edit.db, order, field, edit.doc_before, doc, edit.old_value,
         edit.user, edit.username, edit.cons_change,
     )

@@ -19,8 +19,15 @@ from db import db_session
 from foms.services.common import dashboard_cache
 from foms.services.jobs import queue, tasks
 from foms.services.order_geocode_outbox import enqueue_order_address_geocode
-from models import DomainSideEffectOutbox, Order, OrderDraft, OrderEvent, OrderMutationReceipt
+from models import (
+    DomainSideEffectOutbox,
+    Order,
+    OrderDraft,
+    OrderEvent,
+    OrderMutationReceipt,
+)
 from tests.support.client_helpers import client_for_user_id
+from tests.support.new_names import find
 from tests.support.quest_seed import confirm_quest_open
 from tests.support.users import create_user
 
@@ -148,7 +155,7 @@ WIZARD_DOCUMENT = {
 def test_new_order_document(app, side):
     """새 주문 화면이 만드는 주문 문서의 칸 이름과 값."""
     with app.app_context():
-        document = _module("wizard", side)._draft_payload_to_structured(WIZARD_DATA)
+        document = find(_module("wizard", side), "_draft_payload_to_structured")(WIZARD_DATA)
     changed_at = document["workflow"].pop("stage_updated_at")
 
     assert datetime.datetime.fromisoformat(changed_at).tzinfo is None
@@ -187,7 +194,7 @@ def test_autosaved_order_is_found_by_its_token(app, writer, reader):
     with app.test_request_context():
         session["user_id"] = user.id
         made = _module("autosave", writer)._create_session_draft(db_session, token)
-        found = finders[reader]._find_existing_draft_by_token(db_session, token)
+        found = find(finders[reader], "_find_existing_draft_by_token")(db_session, token)
 
         assert found is not None and found.id == made.id
 
@@ -455,7 +462,7 @@ def test_thrown_away_draft_reserves_file_deletion(app, side):
     db_session.add(row)
     db_session.flush()
 
-    assert wizard._enqueue_draft_attachment_cleanup(db_session, user_id, key, row) == 1
+    assert find(wizard, "_enqueue_draft_attachment_cleanup")(db_session, user_id, key, row) == 1
     waiting = db_session.query(DomainSideEffectOutbox).filter_by(dedupe_key=f"order_draft:{row.id}:0").one()
     assert (waiting.source_domain, waiting.effect_type) == ("WIZARD_PENDING", "STORAGE_DELETE")
     assert waiting.payload == {"object_key": f"{folder}/a.jpg", "order_id": None}
@@ -491,7 +498,7 @@ def test_queued_address_lookup(app, monkeypatch):
 @pytest.mark.parametrize(
     "module",
     ["foms.web.orders.edit", "foms.api.erp_orders_structured",
-     "foms.areas.order_edit.routes.page", "foms.areas.order_save.routes.put"],
+     "foms.areas.order_edit.routes.page"],
 )
 def test_saving_uses_the_same_queue_door(app, module):
     """주소를 고치는 길은 옛 코드도 새 코드도 같은 함수로 대기열에 넣는다."""

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from foms.areas.order_rules.service.display_fields import _erp_get_stage
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.service.display_fields import erp_get_stage
+from foms.areas.order_rules.schemas.document import ensure_dict
 from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
 from foms.services.production.home_access import PRODUCTION_HOME_PATH
 from foms.services.production.nav_target import HOME_ORDER_PARAM, PRODUCTION_HOME_ENDPOINT
@@ -62,10 +62,10 @@ def resolve_order_stage_code(order: Order) -> str:
     Returns:
         Stage code string (e.g. ``DRAWING``, ``MEASURE``).
     """
-    sd = _ensure_dict(order.structured_data)
-    stage_raw = order.erp_stage_code or order.status or _erp_get_stage(order, sd) or ""
+    sd = ensure_dict(order.structured_data)
+    stage_raw = order.erp_stage_code or order.status or erp_get_stage(order, sd) or ""
     if str(stage_raw).lower() in {"erpbeta", "erporder"}:
-        stage_raw = _erp_get_stage(order, sd) or "RECEIVED"
+        stage_raw = erp_get_stage(order, sd) or "RECEIVED"
     return STAGE_NAME_TO_CODE.get(stage_raw, stage_raw) or "RECEIVED"
 
 

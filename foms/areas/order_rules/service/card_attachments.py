@@ -13,9 +13,9 @@ from foms.services.order_event_display import format_timeline_meta, translate_ev
 
 # 실측이 끝난 단계(도면·컨펌)부터는 지난 실측일보다 앞으로 올 시공일이 카드에 유용하다.
 # 실측일은 시공일이 없을 때만 대신 쓴다.
-_MEASUREMENT_PRIORITY_STAGE_CODES = frozenset({"RECEIVED", "HAPPYCALL", "MEASURE"})
+MEASUREMENT_PRIORITY_STAGE_CODES = frozenset({"RECEIVED", "HAPPYCALL", "MEASURE"})
 
-_CONSTRUCTION_PRIORITY_STAGE_CODES = frozenset(
+CONSTRUCTION_PRIORITY_STAGE_CODES = frozenset(
     {"DRAWING", "CONFIRM", "PRODUCTION", "CONSTRUCTION", "CONSTRUCTING", "SHIPMENT"}
 )
 
@@ -30,10 +30,10 @@ _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
 # Soft cap: gallery must hydrate all previewable images (card chrome still shows 5+N).
 # Align with detail `_batch_mobile_attachment_items` default (50).
 _MAX_QUEUE_PREVIEW_COUNT = 50
-_QUEUE_DRAWING_CATEGORIES = frozenset({"drawing"})
+QUEUE_DRAWING_CATEGORIES = frozenset({"drawing"})
 
 
-def _mobile_timeline_event_dict(ev) -> dict[str, Any]:
+def mobile_timeline_event_dict(ev) -> dict[str, Any]:
     """OrderEvent → 모바일 타임라인 항목 dict (per-row·batch 공용)."""
     payload = ev.payload if isinstance(ev.payload, dict) else {}
     event_type = ev.event_type or ""
@@ -58,7 +58,7 @@ def mobile_timeline_events(db, order_id: int, *, limit: int = 12) -> list[dict[s
     except Exception:  # noqa: BLE001 — 지나온 일을 못 읽어도 상세 화면은 연다
         return []
 
-    return [_mobile_timeline_event_dict(ev) for ev in rows]
+    return [mobile_timeline_event_dict(ev) for ev in rows]
 
 
 def _is_image_filename(filename: str | None) -> bool:
@@ -66,7 +66,7 @@ def _is_image_filename(filename: str | None) -> bool:
     return bool(name) and name.endswith(_IMAGE_SUFFIXES)
 
 
-def _attachment_thumbnail_url(attachment) -> str | None:
+def attachment_thumbnail_url(attachment) -> str | None:
     """Small generated thumb (typically max 300px) — queue cards only."""
     thumb_key = (getattr(attachment, "thumbnail_key", None) or "").strip()
     if thumb_key:
@@ -74,7 +74,7 @@ def _attachment_thumbnail_url(attachment) -> str | None:
     return None
 
 
-def _attachment_full_view_url(attachment) -> str | None:
+def attachment_full_view_url(attachment) -> str | None:
     """Full-resolution image view URL for grid tiles and modal preview."""
     storage_key = (getattr(attachment, "storage_key", None) or "").strip()
     if not storage_key:
@@ -86,27 +86,27 @@ def _attachment_full_view_url(attachment) -> str | None:
     return None
 
 
-def _attachment_small_url(attachment) -> str | None:
+def attachment_small_url(attachment) -> str | None:
     """작은 칸(40~110px) 그림 주소 — 그림이면 320px 작은 그림 길, 아니면 만들어 둔 ``thumbnail_key``.
 
     옛 300px 썸네일(``thumb_``)을 먼저 쓰지 않는다 — 원본 보기 길(no-store 302)로 나가 브라우저가 기억하지 못해
     탭에 다시 들어갈 때마다 또 받는다. 작은 그림 길은 30일 캐시. 주소는 원본 key 에서 계산만 한다(조회 없음).
     """
-    small = list_thumb_url(getattr(attachment, "storage_key", None)) if _attachment_full_view_url(attachment) else None
-    return small or _attachment_thumbnail_url(attachment)
+    small = list_thumb_url(getattr(attachment, "storage_key", None)) if attachment_full_view_url(attachment) else None
+    return small or attachment_thumbnail_url(attachment)
 
 
 def _attachment_image_url(attachment) -> str | None:
     """Resolve preview URL for queue cards (prefer thumbnail for bandwidth)."""
-    return _attachment_thumbnail_url(attachment) or _attachment_full_view_url(attachment)
+    return attachment_thumbnail_url(attachment) or attachment_full_view_url(attachment)
 
 
 def _queue_preview_item_from_attachment(att) -> dict[str, str] | None:
     """Thumb + full view + download for one queue-card attachment."""
-    view_url = _attachment_full_view_url(att)
+    view_url = attachment_full_view_url(att)
     if not view_url:
         return None
-    thumb_url = _attachment_small_url(att) or view_url
+    thumb_url = attachment_small_url(att) or view_url
     filename = (getattr(att, "filename", None) or "").strip()
     cat = (getattr(att, "category", None) or "measurement").strip().lower()
     category_labels = {
@@ -181,7 +181,7 @@ def _preview_items_by_order(
     return out
 
 
-def _group_attachments_by_item_index(
+def group_attachments_by_item_index(
     attachments: list[dict[str, Any]],
     *,
     item_count: int,

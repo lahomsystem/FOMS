@@ -7,10 +7,10 @@ from typing import Any
 from foms.core.files import file_download_url
 from foms.areas.order_rules.queries.card_files import detail_attachments
 from foms.areas.order_rules.service.card_attachments import (
-    _attachment_full_view_url,
-    _attachment_small_url,
-    _attachment_thumbnail_url,
-    _group_attachments_by_item_index,
+    attachment_full_view_url,
+    attachment_small_url,
+    attachment_thumbnail_url,
+    group_attachments_by_item_index,
     mobile_attachment_categories,
 )
 from foms.areas.order_rules.service.display_fields import (
@@ -41,7 +41,7 @@ def mobile_product_items(
     raw_items = [raw for raw in items[:limit] if isinstance(raw, dict)]
     item_count = len(raw_items)
     collapse_all = item_count > 1
-    att_by_index, _common = _group_attachments_by_item_index(
+    att_by_index, _common = group_attachments_by_item_index(
         attachments or [],
         item_count=item_count,
     )
@@ -228,7 +228,7 @@ def _balance_label(value: Any) -> str | None:
     return text[1:] if text.startswith("-") else text
 
 
-def _mobile_attachment_item_dict(att) -> dict[str, Any]:
+def mobile_attachment_item_dict(att) -> dict[str, Any]:
     """OrderAttachment → 모바일 첨부 그리드 항목 dict (per-row·batch 공용)."""
     category_labels = {
         "measurement": "실측",
@@ -239,8 +239,8 @@ def _mobile_attachment_item_dict(att) -> dict[str, Any]:
     }
     cat = (att.category or "measurement").lower()
     label = att.filename or category_labels.get(cat, cat)
-    thumb_url = _attachment_thumbnail_url(att)
-    view_url = _attachment_full_view_url(att)
+    thumb_url = attachment_thumbnail_url(att)
+    view_url = attachment_full_view_url(att)
     storage_key = (getattr(att, "storage_key", None) or "").strip()
     download_url = file_download_url(storage_key) if storage_key else None
     return {
@@ -251,7 +251,7 @@ def _mobile_attachment_item_dict(att) -> dict[str, Any]:
         "thumb_url": thumb_url,
         # 3열 칸(약 110px)의 <img src> — 그림이면 320px 작은 그림 길(흰 바탕 · 회전 반영), 아니면 옛 thumb_url.
         # 옛 300px 썸네일(thumb_)을 먼저 쓰지 않는다 — 투명 PNG 도면이 검정으로 나오고 폰 사진이 눕는다. 누르면 view_url(원본).
-        "tile_url": _attachment_small_url(att),
+        "tile_url": attachment_small_url(att),
         "view_url": view_url,
         "download_url": download_url,
     }
@@ -272,4 +272,4 @@ def mobile_attachment_items(
     except Exception:  # noqa: BLE001 — 첨부를 못 읽어도 상세 화면은 연다
         return []
 
-    return [_mobile_attachment_item_dict(att) for att in rows]
+    return [mobile_attachment_item_dict(att) for att in rows]

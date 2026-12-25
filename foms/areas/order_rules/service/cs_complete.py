@@ -8,7 +8,7 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.queries.gates import idempotency_receipt_exists
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.schemas.document import ensure_dict
 from foms.areas.order_rules.service.complete_path import cs_quest_missing_teams, uses_regional_completion
 from foms.areas.order_rules.service.items_construction_gate import (
     close_remaining_items as mark_remaining_items_done,
@@ -102,7 +102,7 @@ def apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: An
         if attempt.completed_at is None:
             attempt.completed_at = now_utc_naive()
             attempt.completed_by = user.name if user else None
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    sd = copy.deepcopy(ensure_dict(order.structured_data))
     wf = sd.setdefault("workflow", {})
     wf["stage_updated_by"] = user.name if user else "Unknown"
     hist = wf.get("history") or []
@@ -149,7 +149,7 @@ def _completion_gate(db: Any, order: Order, actor_id: Any, idem_key: Optional[st
             message = "진행 중인 지방 주문만 완료할 수 있습니다." if regional else "CS 상태에서만 완료할 수 있습니다."
             return {"success": False, "code": "INVALID_STAGE", "message": message}, 409
         punched.append("INVALID_STAGE")
-    hit = cs_gate_code(order, _ensure_dict(order.structured_data))
+    hit = cs_gate_code(order, ensure_dict(order.structured_data))
     if hit is not None:
         if override is None:
             return _gate_refusal(*hit)

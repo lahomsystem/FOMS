@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_save.queries.payment_confirm import find_active_order, find_user
-from foms.areas.order_save.schemas.save import _PAYMENT_TYPE_LABELS, logger
+from foms.areas.order_save.schemas.save import PAYMENT_TYPE_LABELS, logger
 from foms.core.auth import log_access
 from foms.core.cache import DASHBOARD_FAMILY_ORDERS, invalidate_dashboard_families
 from foms.core.db import get_db
@@ -97,7 +97,7 @@ def _write_audit(order: Any, order_id: Any, payment_type: str, confirmed: Any, p
     log_access(
         describe_order_action(
             order_id=order_id, action=audit_action,
-            note=_PAYMENT_TYPE_LABELS.get(payment_type, payment_type), **audit_context,
+            note=PAYMENT_TYPE_LABELS.get(payment_type, payment_type), **audit_context,
         ),
         user_id,
         auto_commit=False,

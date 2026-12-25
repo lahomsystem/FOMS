@@ -7,7 +7,7 @@ from foms.services.orders.construction_type import normalize_regional_constructi
 from models import Order
 
 
-def _field_affects_totals(field: str) -> bool:
+def field_affects_totals(field: str) -> bool:
     """이 인라인 필드가 **금액 파생값을 바꾸는가**.
 
     ``totals`` 는 ``items[].price`` 와 ``payment.*`` 에서만 나온다
@@ -29,7 +29,7 @@ def _field_affects_totals(field: str) -> bool:
     return len(parts) >= 3 and parts[0] == "items" and parts[2] == "price"
 
 
-def _denied_flag_paths(
+def find_denied_flag_paths(
     order: Order,
     payload: Mapping[str, Any],
     *,
@@ -70,7 +70,7 @@ def _denied_flag_paths(
 HAPPY_CALL_VALUES = frozenset({'부재', '콜백'})
 
 
-def _normalize_happy_call(flags: dict) -> None:
+def normalize_happy_call(flags: dict) -> None:
     """``flags.happy_call`` 을 허용값(부재·콜백)만 남긴다. 빈 값·낯선 값은 키째 뺀다."""
     value = flags.get('happy_call')
     value = value.strip() if isinstance(value, str) else ''
@@ -80,7 +80,7 @@ def _normalize_happy_call(flags: dict) -> None:
         flags.pop('happy_call', None)
 
 
-def _restore_locked_factory2(old_sd: Mapping[str, Any], structured_data: dict) -> None:
+def restore_locked_factory2(old_sd: Mapping[str, Any], structured_data: dict) -> None:
     """저장하기 바로 전에 ``flags.factory2`` 를 저장돼 있던 값으로 되돌린다.
 
     ``flags`` 는 화면이 보낸 값이 통째로 들어가는 자리라, 바꿀 권한이 없는 사람의 값은
@@ -97,7 +97,7 @@ def _restore_locked_factory2(old_sd: Mapping[str, Any], structured_data: dict) -
 
 
 #: 상차일 입력 형식(``<input type="date">`` 값).
-_ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 #: 통째 저장이 바꾸는 주문 줄의 칸 → 변경 내역에 적을 이름.
 #:
@@ -135,7 +135,7 @@ def _flat_text_value(value: Any) -> Optional[str]:
     return text_value or None
 
 
-def _flat_flag_changes(order: Order, old_values: Mapping[str, Any]) -> list[dict[str, Any]]:
+def flat_flag_changes(order: Order, old_values: Mapping[str, Any]) -> list[dict[str, Any]]:
     """주문 줄에서 바뀐 칸을 변경 내역의 모양으로 만든다.
 
     자가실측 · 지방주문 · 시공구분 · 접수일 · 접수시간 · 주문비고는 문서 밖에 있어

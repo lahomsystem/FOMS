@@ -3,8 +3,8 @@
 import copy
 from typing import Any, Optional, Tuple
 
-from foms.areas.order_save.queries.preserve import _pin_form_stage_to_server
-from foms.areas.order_save.schemas.save import _CUSTOMER_PLACEHOLDERS, _PRODUCT_PLACEHOLDERS
+from foms.areas.order_save.queries.preserve import pin_form_stage_to_server
+from foms.areas.order_save.schemas.save import CUSTOMER_PLACEHOLDERS, PRODUCT_PLACEHOLDERS
 from foms.core.company import current_company
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_record
@@ -25,7 +25,7 @@ from foms.services.shipment.main_installers import (
 from models import Order
 
 
-def _missing_required_structured_fields(structured_data: dict) -> list[str]:
+def missing_required_structured_fields(structured_data: dict) -> list[str]:
     parties = structured_data.get('parties') or {}
     customer = (parties.get('customer') or {}) if isinstance(parties, dict) else {}
     site = structured_data.get('site') or {}
@@ -39,18 +39,18 @@ def _missing_required_structured_fields(structured_data: dict) -> list[str]:
     product_name = _first_product_name_from_structured_data(structured_data)
 
     missing = []
-    if not customer_name or customer_name in _CUSTOMER_PLACEHOLDERS:
+    if not customer_name or customer_name in CUSTOMER_PLACEHOLDERS:
         missing.append('고객명')
     if not customer_phone or customer_phone == ERP_DRAFT_PLACEHOLDER_PHONE:
         missing.append('전화번호')
     if not address or address == '-':
         missing.append('주소')
-    if not product_name or product_name in _PRODUCT_PLACEHOLDERS:
+    if not product_name or product_name in PRODUCT_PLACEHOLDERS:
         missing.append('제품명')
     return missing
 
 
-def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: dict,
+def preserve_or_normalize_construction_workers(old_sd: dict, structured_data: dict,
                                                 actor: Optional[Tuple[Optional[int], str]] = None) -> None:
     """Keep shipment construction workers unless the caller explicitly sends the field.
 
@@ -186,7 +186,7 @@ _AUTO_MEASURE_FROM_STAGES = ('RECEIVED', '주문접수')
 _AUTO_RECEIVED_FROM_STAGES = ('MEASURE', '실측')
 
 
-def _structured_measurement_date(structured_data: dict) -> str:
+def structured_measurement_date(structured_data: dict) -> str:
     """schedule.measurement.date 원문을 공백 제거해 반환한다(없으면 빈 문자열)."""
     if not isinstance(structured_data, dict):
         return ''
@@ -218,7 +218,7 @@ def _is_lahom_like_orderer(structured_data: dict) -> bool:
     return (not name) or name == current_company().default_orderer
 
 
-def _should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> bool:
+def should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> bool:
     """접수 건을 실측 단계로 올려야 하는지 판정한다(상태는 쓰지 않는다).
 
     두 경로가 있다(둘 다 출발은 RECEIVED, 목적지는 MEASURE — 전진 1칸뿐):
@@ -251,7 +251,7 @@ def _should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> 
     stage_now = str(workflow.get('stage') or '').strip()
     if stage_now not in _AUTO_MEASURE_FROM_STAGES:
         return False
-    if _structured_measurement_date(sd):
+    if structured_measurement_date(sd):
         # 명시적 stage-override 가 방금 접수로 되돌린 건은 자동 전진 대상이 아니다.
         # 자동 전진 조건은 "실측일이 있으면"이라는 **상태** 조건이라 저장할 때마다 다시
         # 성립한다 — 표식을 안 보면 사용자가 건 역행이 폼 저장 한 번마다 취소된다.
@@ -261,7 +261,7 @@ def _should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> 
     return bool(getattr(order, 'is_regional', False) or getattr(order, 'is_self_measurement', False))
 
 
-def _should_auto_regress_to_received(order: Order, had_measurement_date: bool) -> bool:
+def should_auto_regress_to_received(order: Order, had_measurement_date: bool) -> bool:
     """실측일이 지워진 실측 주문을 접수로 되돌릴지 판정한다(상태는 쓰지 않는다).
 
     자동 전진의 대칭. 이전에 실측일이 있었고 이번 저장에서 비워진 MEASURE 만
@@ -285,7 +285,7 @@ def _should_auto_regress_to_received(order: Order, had_measurement_date: bool) -
     workflow = sd.get('workflow') if isinstance(sd.get('workflow'), dict) else {}
     if str(workflow.get('stage') or '').strip() not in _AUTO_RECEIVED_FROM_STAGES:
         return False
-    if _structured_measurement_date(sd):
+    if structured_measurement_date(sd):
         return False
     return True
 
@@ -357,7 +357,7 @@ def _force_preserve_as_lifecycle(old_sd: dict, structured_data: dict) -> None:
         structured_data.pop("as_lifecycle", None)
 
 
-def _preserve_operational_structured_state(old_sd: dict, structured_data: dict) -> None:
+def preserve_operational_structured_state(old_sd: dict, structured_data: dict) -> None:
     """Preserve non-form operational state during ERP order full-form saves."""
     if not isinstance(old_sd, dict) or not isinstance(structured_data, dict):
         return
@@ -388,6 +388,6 @@ def _preserve_operational_structured_state(old_sd: dict, structured_data: dict) 
     # lock_server_owned_keys 가 폼 값과 무관하게 서버값으로 고정한다.
     # 폼 저장의 암묵 전이 0: 단계는 서버값으로 고정하고, AS 전용 API 소관
     # 키(as_billing·as_log·as_lifecycle)는 폼 스냅샷이 되돌리지 못하게 서버값으로 되돌린다.
-    _pin_form_stage_to_server(old_sd, structured_data)
+    pin_form_stage_to_server(old_sd, structured_data)
     _force_preserve_as_server_state(old_sd, structured_data)
     _force_preserve_as_lifecycle(old_sd, structured_data)

@@ -161,7 +161,7 @@ def _day_from_parts(value):
     return None
 
 
-def _normalize_date_to_yyyymmdd(value):
+def normalize_date_to_yyyymmdd(value):
     """실측일/시공일 등 날짜 값을 YYYY-MM-DD 문자열로 통일. 표시 오류(월/일 뒤바뀜 등) 방지."""
     if value is None:
         return None

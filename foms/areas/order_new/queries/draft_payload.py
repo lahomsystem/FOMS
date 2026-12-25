@@ -19,7 +19,7 @@ WIZARD_DRAFT_KEY_META = "wizard_draft_key"
 _RESUBMIT_LOOKBACK = datetime.timedelta(days=1)
 
 
-def _already_submitted_order_id(
+def already_submitted_order_id(
     db: Session, *, draft_key: str, customer_name: str, user_id: int
 ) -> int | None:
     """이 초안 키로 **내가** 최근 하루 안에 만든(지우지 않은) 주문 번호. 없으면 None.

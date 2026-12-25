@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.order_rules.service.display_fields import erp_payment_amount_from_structured
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.schemas.document import ensure_dict
 from foms.services.erp_template_filters import payment_confirmed_bool
 from foms.services.estimate_service import _extract_discount_amount, _extract_free_input_amount
 
@@ -43,6 +43,6 @@ def balance_remaining(sd: dict) -> int | None:
 
 def balance_due(sd: dict) -> int:
     """아직 받지 못한 잔금(원). [잔금 확인]을 눌렀거나 금액을 모르면 0."""
-    if payment_confirmed_bool(_ensure_dict(sd.get("payment")).get("balance_confirmed")):
+    if payment_confirmed_bool(ensure_dict(sd.get("payment")).get("balance_confirmed")):
         return 0
     return max(0, balance_remaining(sd) or 0)

@@ -10,12 +10,12 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.areas.order_changes.queries.history import find_order, find_user
 from foms.areas.order_changes.queries.undo import find_event
 from foms.areas.order_changes.service.field_history import Answer
-from foms.areas.order_changes.service.undo_drawing import CompensationRejected, _compensate_drawing_assignee
+from foms.areas.order_changes.service.undo_drawing import CompensationRejected, compensate_drawing_assignee
 from models import OrderEvent, SecurityLog
 
 # 일의 종류마다 되돌리는 함수. 여기 없는 종류는 되돌릴 수 없다.
 _COMPENSATION_REGISTRY = {
-    'DRAWING_ASSIGNEE_SET': _compensate_drawing_assignee,
+    'DRAWING_ASSIGNEE_SET': compensate_drawing_assignee,
 }
 
 

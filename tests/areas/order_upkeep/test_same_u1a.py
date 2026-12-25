@@ -22,7 +22,10 @@ from foms.areas.order_upkeep.service import retention_apply as new_apply
 from foms.areas.order_upkeep.service import retention_plan as new_plan
 from foms.services.common.table_version_counter import SESSION_DIRTY_TABLES_KEY
 from foms.services.orders import delete_retention as old
-from foms.services.security.ops_approval import compute_scope_sha256, nonce_hash_from_secret
+from foms.services.security.ops_approval import (
+    compute_scope_sha256,
+    nonce_hash_from_secret,
+)
 from models import (
     Base,
     Notification,
@@ -35,6 +38,7 @@ from models import (
     UploadDraft,
     User,
 )
+from tests.support.new_names import name_in
 from tests.support.ops_approval_seed import principal_version
 
 NOW = datetime.datetime(2026, 1, 2, 3, 4, 5)
@@ -103,10 +107,10 @@ class Desk:
 
     def replace(self, name: str, value: Any) -> None:
         """그 이름을 쓰는 모듈마다 바꿔 끼운다."""
-        having = [module for module in self.code.modules if hasattr(module, name)]
+        having = [module for module in self.code.modules if hasattr(module, name_in(module, name))]
         assert having
         for module in having:
-            self.patch.setattr(module, name, value)
+            self.patch.setattr(module, name_in(module, name), value)
 
     def run(self, plan: dict[str, Any] | None = None, **asked: Any) -> Any:
         """한 번 돌리고, 되면 커밋하고 막히면 되돌린다. 커밋하기 전에 바뀌었다고 적힌 표 이름도 함께 돌려준다."""
@@ -341,4 +345,4 @@ def test_errors_and_lock_name_are_the_old_ones() -> None:
     for module, name in ((new_plan, "DeleteRetentionError"), (new_plan, "DeleteRetentionFKError"),
                          (new_apply, "DeleteRetentionError"), (new_apply, "DeleteRetentionDriftError")):
         assert getattr(module, name) is getattr(old, name)
-    assert new_plan._ADVISORY_LOCK_KEY == old._ADVISORY_LOCK_KEY
+    assert new_plan.ADVISORY_LOCK_KEY == old._ADVISORY_LOCK_KEY

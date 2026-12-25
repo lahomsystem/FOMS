@@ -13,33 +13,33 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_save.queries.put import find_order, latest_version
-from foms.areas.order_save.queries.save_events import _actor_name
+from foms.areas.order_save.queries.save_events import read_actor_name
 from foms.areas.order_save.schemas.put import PutAnswer, PutCaller, PutForm, SaveNotes
 from foms.areas.order_save.schemas.save import STRUCTURED_PUT_POLICY_ID, logger
 from foms.areas.order_save.service.flat_columns import (
-    _flat_flag_changes,
-    _normalize_happy_call,
-    _restore_locked_factory2,
+    flat_flag_changes,
+    normalize_happy_call,
+    restore_locked_factory2,
 )
 from foms.areas.order_save.service.form_projection import project_structured_form
 from foms.areas.order_save.service.item_removal_guard import guard_confirmed_item_removal
 from foms.areas.order_save.service.preserve import (
-    _preserve_operational_structured_state,
-    _preserve_or_normalize_construction_workers,
+    preserve_operational_structured_state,
+    preserve_or_normalize_construction_workers,
 )
 from foms.areas.order_save.service.put_after import finish_save
 from foms.areas.order_save.service.put_check import check_form, read_form
 from foms.areas.order_save.service.put_guards import guard_payment_confirmation, guard_schedule_link_ref
 from foms.areas.order_save.service.save_events import (
-    _apply_structured_side_effects,
-    _diff_detail,
-    _emit_drawing_order_change_if_needed,
-    _emit_production_change_if_needed,
-    _finalize_draft_state,
-    _new_change_set_id,
-    _record_structured_events,
-    _save_note,
-    _sync_identity_flat_columns,
+    apply_structured_side_effects,
+    diff_detail,
+    emit_drawing_order_change_if_needed,
+    emit_production_change_if_needed,
+    finalize_draft_state,
+    new_change_set_id,
+    record_structured_events,
+    save_note,
+    sync_identity_flat_columns,
 )
 from foms.core.auth import log_access
 from foms.core.cache import order_dashboard_cache_axes
@@ -179,7 +179,7 @@ def _write_history(
             put_diff.total + len(put_flat_changes),
             put_diff.truncated,
         )
-    put_change_set = _new_change_set_id()
+    put_change_set = new_change_set_id()
     sd = form.structured_data
     # 금액 · 일정 · 단계가 바뀐 저장이면 화면이 저장 뒤에 까닭을 묻는다. 물을지는 서버만 정한다.
     put_reason_required = is_reason_required(
@@ -194,13 +194,13 @@ def _write_history(
     )
     log_access(
         describe_order_action(order_id=order_id, action='ORDER_STRUCTURED_SAVED',
-                              note=_save_note('전체 저장', put_diff), **put_context),
+                              note=save_note('전체 저장', put_diff), **put_context),
         caller.user_id,
         auto_commit=False,
         action='ORDER_STRUCTURED_SAVED', target_type='order', target_id=int(order_id),
         detail={
             'mode': 'full',
-            **_diff_detail(put_diff, put_change_set, put_reason_required),
+            **diff_detail(put_diff, put_change_set, put_reason_required),
             **put_context,
         },
     )
@@ -238,7 +238,7 @@ def _write_locked_order(
             notes.address_changed = True
             reset_order_geocode_on_address_change(o, new_addr)
     # 문서가 없는 요청에서도 남긴다(접수일 · 접수시간 · 비고만 고치는 저장이 있다).
-    notes.flat_changes = _flat_flag_changes(o, old_flat_values)
+    notes.flat_changes = flat_flag_changes(o, old_flat_values)
     return {o.id: [f"ORDER_DETAIL:{o.id}", "ORDERS_INDEX"]}
 
 
@@ -293,11 +293,11 @@ def _write_document(
     _keep_server_owned(sess, db, o, old_sd, form, caller)
     # 화면 저장은 단계를 바꾸지 않는다. 실측일에 따른 단계 옮김은 커밋 뒤에 따로 한다.
     t0 = time.perf_counter()
-    _record_structured_events(sess, o, old_sd, structured_data, caller.user_id)
-    _apply_structured_side_effects(sess, o.id, structured_data)
+    record_structured_events(sess, o, old_sd, structured_data, caller.user_id)
+    apply_structured_side_effects(sess, o.id, structured_data)
     side_effect_time = (time.perf_counter() - t0) * 1000
     logger.info(f"save latency - side_effects: {side_effect_time:.1f}ms")
-    notes.draft_cleared = _finalize_draft_state(o, structured_data, form.now, old_sd)
+    notes.draft_cleared = finalize_draft_state(o, structured_data, form.now, old_sd)
     _raise_change_alerts(sess, o, old_sd, structured_data, old_flat_values, caller, notes)
     _settle_items(old_sd, audit_old_sd, structured_data)
     # 내역에는 바뀐 칸을 모두 남긴다. 줄이는 것은 화면에 보일 때만이다.
@@ -307,7 +307,7 @@ def _write_document(
     flag_modified(o, 'structured_data')
     sync_erp_flat_columns(o, structured_data)
     # 손님 이름 · 전화 칸은 위 함수가 맞추지 않아 따로 맞춘다.
-    _sync_identity_flat_columns(o, structured_data)
+    sync_identity_flat_columns(o, structured_data)
     # 담당자만 적힌 수집 주문은 여기서 영업 담당을 붙인다. 이미 잠근 안이라 새로 잠그지 않는 길을 쓴다.
     auto_assign_sales_owner_from_manager(
         sess, order_id=o.id, structured_data=structured_data,
@@ -322,14 +322,14 @@ def _keep_server_owned(sess: Session, db: Any, o: Order, old_sd: dict, form: Put
         structured_data['workflow'] = {}
     if not structured_data.get('flags'):
         structured_data['flags'] = {}
-    _normalize_happy_call(structured_data['flags'])
+    normalize_happy_call(structured_data['flags'])
     if not form.factory2_editable:
-        _restore_locked_factory2(old_sd, structured_data)
+        restore_locked_factory2(old_sd, structured_data)
     if not structured_data.get('assignments'):
         structured_data['assignments'] = {}
-    _preserve_operational_structured_state(old_sd, structured_data)
-    _preserve_or_normalize_construction_workers(
-        old_sd, structured_data, actor=_actor_name(db, caller.user_id, caller.username))
+    preserve_operational_structured_state(old_sd, structured_data)
+    preserve_or_normalize_construction_workers(
+        old_sd, structured_data, actor=read_actor_name(db, caller.user_id, caller.username))
     normalize_manager_party(structured_data)
     project_structured_form(old_sd, structured_data)
     # 결제 확인 칸은 결제 확인 주소만 바꾼다. AS 기준 일정은 이 사람이 읽을 수 있는 주문에만 잇는다.
@@ -348,7 +348,7 @@ def _raise_change_alerts(
     caller: PutCaller, notes: SaveNotes,
 ) -> None:
     """도면 · 생산 쪽에 알릴 바뀜이 있으면 알림 줄을 만든다. 내보내는 것은 커밋 뒤다."""
-    notes.drawing_notif, notes.drawing_notif_created = _emit_drawing_order_change_if_needed(
+    notes.drawing_notif, notes.drawing_notif_created = emit_drawing_order_change_if_needed(
         sess,
         o,
         old_sd,
@@ -362,7 +362,7 @@ def _raise_change_alerts(
         session_user_id=caller.user_id,
         session_username=caller.username,
     )
-    notes.prod_notif, notes.prod_notif_created = _emit_production_change_if_needed(
+    notes.prod_notif, notes.prod_notif_created = emit_production_change_if_needed(
         sess, o, old_sd, structured_data,
         session_user_id=caller.user_id, session_username=caller.username,
     )

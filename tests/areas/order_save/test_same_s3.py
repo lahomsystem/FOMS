@@ -22,6 +22,7 @@ from foms.areas.order_save.service import draft_session as new
 from models import Base, Order, User
 from tests.areas.order_quest.conftest import _empty_tables, _Watch, plain
 from tests.support.confirm_seed import seed_user
+from tests.support.new_names import name_in
 
 FIRST_ORDER = 900_001
 NOW = datetime.datetime(2030, 5, 10, 9, 30)
@@ -44,7 +45,8 @@ class Desk:
 
     def mine(self, old_name: str, value: Any, new_module: Any = new) -> None:
         """이번에 도는 쪽의 이름 하나를 바꿔 끼운다."""
-        self.patch.setattr(new_module if self.is_new else old, old_name, value)
+        module = new_module if self.is_new else old
+        self.patch.setattr(module, name_in(module, old_name), value)
 
     def press(self, name: str, body: Any = None, headers: dict[str, str] | None = None) -> tuple[Any, int]:
         db_session.remove()
@@ -306,7 +308,7 @@ def test_meaningful_content(notes: Any) -> None:
 @pytest.mark.parametrize("dialect", ["postgresql", "sqlite"])
 def test_token_lock(caplog: pytest.LogCaptureFixture, error: Exception | None, dialect: str) -> None:
     seen = []
-    for lock in (old._lock_draft_token_if_supported, new_queries._lock_draft_token_if_supported):
+    for lock in (old._lock_draft_token_if_supported, new_queries.lock_draft_token_if_supported):
         sent: list[str] = []
         bind = SimpleNamespace(dialect=SimpleNamespace(name=dialect))
         fail = _raise(error) if error else (lambda statement, values: sent.append(f"{statement} {values}"))

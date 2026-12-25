@@ -118,8 +118,8 @@
       "about": "제안을 올리고 받아들이고 물리고 미룬다 — DB 를 읽고 쓰는 곳.",
       "from": [
         "foms/services/erp_actions/lifecycle.py:_TAKEN",
-        "foms/services/erp_actions/lifecycle.py:_lock",
-        "foms/services/erp_actions/lifecycle.py:_taken"
+        "foms/services/erp_actions/lifecycle.py:_lock as lock_proposal",
+        "foms/services/erp_actions/lifecycle.py:_taken as is_taken"
       ]
     },
     "foms/areas/order_inbox/service/preview.py": {
@@ -189,7 +189,7 @@
     "foms/areas/order_inbox/queries/preview.py": {
       "about": "제안을 받아들이면 무엇이 바뀌는지 미리 보인다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/services/erp_actions/preview.py:_drawing_people"
+        "foms/services/erp_actions/preview.py:_drawing_people as drawing_people"
       ]
     },
     "foms/areas/order_inbox/service/registry.py": {
@@ -297,8 +297,8 @@
       "from": [
         "foms/services/erp_actions/views.py:RATE_DAYS",
         "foms/services/erp_actions/views.py:EST_CARD_SECONDS",
-        "foms/services/erp_actions/views.py:_visible_brain_keys",
-        "foms/services/erp_actions/views.py:_card_seconds",
+        "foms/services/erp_actions/views.py:_visible_brain_keys as visible_brain_keys",
+        "foms/services/erp_actions/views.py:_card_seconds as card_seconds",
         "foms/services/erp_actions/views.py:approval_rate"
       ]
     },
@@ -383,7 +383,7 @@
     "foms/areas/order_inbox/queries/notify.py": {
       "about": "제안 알림을 받을 사람을 읽는다 — DB 를 읽는 곳.",
       "from": [
-        "foms/services/erp_actions/notify.py:_users"
+        "foms/services/erp_actions/notify.py:_users as users_by_id"
       ]
     },
     "foms/areas/order_inbox/service/notice_retry.py": {

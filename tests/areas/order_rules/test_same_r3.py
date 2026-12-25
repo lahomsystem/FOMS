@@ -16,18 +16,36 @@ import pytest
 
 from foms.areas.order_rules.service import (
     board_state as new_board,
+)
+from foms.areas.order_rules.service import (
     complete_path as new_path,
+)
+from foms.areas.order_rules.service import (
     initial_stage as new_first,
+)
+from foms.areas.order_rules.service import (
     stage_override as new_override,
+)
+from foms.areas.order_rules.service import (
     transition as new_move,
 )
 from foms.areas.order_rules.service.state_axes import LOGISTICS_VALUES
 from foms.services.orders import (
-    remake_state,
     board_state_display as old_board,
+)
+from foms.services.orders import (
     complete_path_policy as old_path,
+)
+from foms.services.orders import (
     initial_workflow_stage as old_first,
+)
+from foms.services.orders import (
     order_transition_service as old_move,
+)
+from foms.services.orders import (
+    remake_state,
+)
+from foms.services.orders import (
     stage_override as old_override,
 )
 from models import DomainSideEffectOutbox, Order, OrderEvent, OrderMutationReceipt, User

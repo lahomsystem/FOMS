@@ -26,7 +26,7 @@ from foms.services.orders.regional_checklist import mark_checklist_flag
 from models import OrderEvent
 
 
-def _audit_quest(order, action, user_id, note=None, extra=None) -> None:
+def audit_quest(order, action, user_id, note=None, extra=None) -> None:
     """퀘스트 행위 1건을 구조화 감사로 남긴다(내용은 :func:`build_order_action_audit`)."""
     message, actor, fields = build_order_action_audit(order, action, user_id, note=note, extra=extra)
     log_access(message, actor, **fields)
@@ -35,7 +35,7 @@ def _audit_quest(order, action, user_id, note=None, extra=None) -> None:
 # 전용 command 로만 진행하는 stage — 단독 quest 승인은 409 로 거부한다. DRAWING 은 도면 전달 · 수령확정이
 # 실제 전용 경로다. CONFIRM 은 여기에 없다: 최종 승인이 quest 종결 + ``blueprint.customer_confirmed`` 기록 뒤
 # CONFIRM→PRODUCTION 을 전이한다.
-_COMMAND_REQUIRED_STAGES = frozenset({"DRAWING"})
+COMMAND_REQUIRED_STAGES = frozenset({"DRAWING"})
 
 #: 전이 receipt scope 구성용 command 식별자(라우트 단일 진입점 — 실제 stage command 는
 #: quest_transition_service 의 _STAGE_ADVANCE 가 고른다).
@@ -44,7 +44,7 @@ _QUEST_APPROVE_COMMAND = "QUEST_APPROVE"
 #: MEASURE→DRAWING 전이가 함께 켜는 체크리스트 컬럼.
 #: 버튼 확인문이 "실측을 완료하고 도면 단계로 넘길까요?"(quest_approve_cta.py)라고 약속하므로
 #: 단계만 옮기고 끝내면 문구와 동작이 어긋난다 — 실측완료 표시를 같은 tx 에서 함께 켠다.
-_MEASURE_DONE_FIELD = "measurement_completed"
+MEASURE_DONE_FIELD = "measurement_completed"
 
 
 def _has_measurement_checklist(order) -> bool:
@@ -107,7 +107,7 @@ def _request_hash(body) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _already_transitioned_into(sd, current_stage_code: str) -> bool:
+def already_transitioned_into(sd, current_stage_code: str) -> bool:
     """종결(COMPLETED)된 quest 중 다음 단계가 ``current_stage_code`` 인 것이 있는가.
 
     있으면 이 단계는 그 quest 의 최종 승인으로 이미 들어온 것이고, 현 단계 quest 가 없는
@@ -128,7 +128,7 @@ def _already_transitioned_into(sd, current_stage_code: str) -> bool:
     return False
 
 
-def _complete_cs_after_approve(db, order, user, user_id, payload, idempotency_header=None):
+def complete_cs_after_approve(db, order, user, user_id, payload, idempotency_header=None):
     """CS 최종 승인 뒤 같은 tx 에서 최종 완료(CS_COMPLETE)까지 보낸다.
 
     완료 정본 경로 :func:`complete_order_as_cs` 를 그대로 탄다(attempt 봉인·history·감사).
@@ -166,7 +166,7 @@ _CS_COMPLETE_BLOCK_MESSAGES = {
 }
 
 
-def _transition_error_response(exc: Exception) -> tuple[dict[str, Any], int]:
+def transition_error_response(exc: Exception) -> tuple[dict[str, Any], int]:
     """전이 엔진/REV helper 예외를 거절 답으로 매핑한다.
 
     Args:
@@ -180,7 +180,7 @@ def _transition_error_response(exc: Exception) -> tuple[dict[str, Any], int]:
     return {"success": False, "code": code, "message": str(exc)}, status
 
 
-def _advance_after_approve(db, order, user_id, payload, idempotency_header, reason, now, drawing_gate_waived):
+def advance_after_approve(db, order, user_id, payload, idempotency_header, reason, now, drawing_gate_waived):
     """quest 완료에 따른 단계 전이를 정본 서비스에 맡긴다. 전이 결과(없으면 None)를 돌려준다."""
     return advance_stage_on_quest_completion(
         db,
@@ -196,7 +196,7 @@ def _advance_after_approve(db, order, user_id, payload, idempotency_header, reas
     )
 
 
-def _handed_alert_rows(db, order, from_stage, transition_result, user) -> list:
+def handed_alert_rows(db, order, from_stage, transition_result, user) -> list:
     """고객컨펌 → 생산 넘김이 실제로 일어났으면 영업 담당 알림 줄을 같은 트랜잭션에 만든다.
 
     다시 보낸 요청(replay)이나 다른 단계 전이는 보내지 않는다. 알림이 깨져도 넘김은 그대로(빈 목록).
@@ -212,7 +212,7 @@ def _handed_alert_rows(db, order, from_stage, transition_result, user) -> list:
         return []
 
 
-def _finalize_handed_alert(db, rows) -> None:
+def finalize_handed_alert(db, rows) -> None:
     """커밋 뒤 푸시 · 배지 · 실시간. 실패해도 넘김 결과는 그대로."""
     if not rows:
         return
@@ -242,7 +242,7 @@ def _add_approval_event(db, order, user_id, *, what, stage, reason, emergency_ov
     ))
 
 
-def _record_assignee_approval(db, order, current_quest, user_id, username, now, current_stage_code,
+def record_assignee_approval(db, order, current_quest, user_id, username, now, current_stage_code,
                               current_stage_name, current_stage_norm, emergency_override, override_reason):
     """담당자 승인 기록을 quest 에 쓰고 승인 이벤트를 더한다. ``(is_complete, missing_teams)`` 를 돌려준다."""
     domain = None
@@ -279,7 +279,7 @@ def _record_assignee_approval(db, order, current_quest, user_id, username, now, 
     return is_complete, missing_teams
 
 
-def _record_team_approval(db, order, sd, user, user_id, username, now, current_quest, effective_team,
+def record_team_approval(db, order, sd, user, user_id, username, now, current_quest, effective_team,
                           current_stage_code, current_stage_name, current_stage_norm,
                           emergency_override, override_reason):
     """팀 승인 기록을 quest 에 쓰고 승인 이벤트를 더한다. ``(is_complete, missing_teams)`` 를 돌려준다."""
@@ -313,7 +313,7 @@ def _record_team_approval(db, order, sd, user, user_id, username, now, current_q
     return is_complete, missing_teams
 
 
-def _complete_quest_record(sd, quest_index, current_quest, is_complete, current_stage_norm, username, now):
+def complete_quest_record(sd, quest_index, current_quest, is_complete, current_stage_norm, username, now):
     """승인이 끝났으면 quest 를 COMPLETED 로 마킹하고, 고객컨펌이면 blueprint 에 고객 컨펌 사실을 남긴다."""
     sd["quests"][quest_index] = current_quest
 
@@ -335,7 +335,7 @@ def _complete_quest_record(sd, quest_index, current_quest, is_complete, current_
         sd["blueprint"] = blueprint
 
 
-def _mark_measure_done_after_approve(db, order, user_id, auto_transitioned, current_stage_code):
+def mark_measure_done_after_approve(db, order, user_id, auto_transitioned, current_stage_code):
     """실측→도면 전이가 실제로 일어났으면 실측완료 표시를 켠다. 원장 묶음 번호(없으면 None)를 돌려준다."""
     checklist_change_set = None
     if (
@@ -345,7 +345,7 @@ def _mark_measure_done_after_approve(db, order, user_id, auto_transitioned, curr
     ):
         checklist_change_set = str(uuid.uuid4())
         if not mark_checklist_flag(
-            db, order, _MEASURE_DONE_FIELD, True,
+            db, order, MEASURE_DONE_FIELD, True,
             actor_user_id=user_id,
             change_set_id=checklist_change_set,
         ):
@@ -354,7 +354,7 @@ def _mark_measure_done_after_approve(db, order, user_id, auto_transitioned, curr
     return checklist_change_set
 
 
-def _approved_next_stage_name(order, current_stage_name, transition_result, cs_completed):
+def approved_next_stage_name(order, current_stage_name, transition_result, cs_completed):
     """승인 답에 실을 다음 단계 이름을 돌려준다(없으면 None)."""
     next_stage_for_response = None
     CODE_TO_STAGE_NAME = {v: k for k, v in STAGE_NAME_TO_CODE.items()}

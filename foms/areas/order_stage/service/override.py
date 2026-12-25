@@ -26,7 +26,7 @@ from foms.areas.order_rules.service.mutation import (
 )
 from foms.areas.order_rules.service.stage_moves import AS_OVERLAY_BLOCK_MESSAGE, OVERRIDE_ALLOWED_ROLES
 from foms.areas.order_rules.service.stage_override import apply_stage_override
-from foms.areas.order_stage.queries.override import _audit_stage_override_status
+from foms.areas.order_stage.queries.override import audit_stage_override_status
 from foms.areas.order_stage.service.admin_override import (
     Answer,
     admin_override_error,
@@ -268,7 +268,7 @@ def _execute_override(
                 captured=captured, close_items=ask.close_items, user_name=ask.user_name,
             ),
         )
-        _audit_stage_override_status(captured["results"], user_id)
+        audit_stage_override_status(captured["results"], user_id)
         db.commit()
     except ItemsConstructionOpen as exc:
         db.rollback()

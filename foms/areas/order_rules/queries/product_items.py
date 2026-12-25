@@ -1,6 +1,6 @@
 """주문의 품목 줄을 읽는다 — DB 를 읽고 쓰는 곳."""
 
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.schemas.document import ensure_dict
 from models import OrderAttachment
 
 #: 실측 사진으로 보는 첨부 갈래.
@@ -9,7 +9,7 @@ _MEASUREMENT_CATEGORIES = ['measurement', 'measure_photo', 'photo']
 
 def product_item_rows(order):
     """주문 문서의 품목을 화면에서 쓰는 줄 목록으로 옮긴다(사진 칸은 비워 둔다)."""
-    s_data = _ensure_dict(order.structured_data)
+    s_data = ensure_dict(order.structured_data)
     raw = s_data.get('items') or s_data.get('products') or s_data.get('product_items') or []
     if isinstance(raw, dict):
         raw = [raw]

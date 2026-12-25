@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, Optional
 
 from foms.areas.order_rules.service.state_axes import legacy_status_projection, read_hold, read_state_axes
-from foms.areas.order_rules.service.transition_commands import _apply_hold
+from foms.areas.order_rules.service.transition_commands import apply_hold
 from foms.services.datetime_kst import now_utc_naive
 
 
@@ -23,7 +23,7 @@ def release_hold_axis_in_sd(sd: Dict[str, Any], order: Any, *, actor_user_id: An
     """
     if read_hold(SimpleNamespace(structured_data=sd, status=getattr(order, "status", None))) != "HELD":
         return False
-    _apply_hold(sd, order, "NONE", actor_user_id=actor_user_id, now=now or now_utc_naive(), reason=None)
+    apply_hold(sd, order, "NONE", actor_user_id=actor_user_id, now=now or now_utc_naive(), reason=None)
     return True
 
 

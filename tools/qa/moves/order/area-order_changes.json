@@ -37,7 +37,7 @@
         "foms/api/events.py:CompensationRejected",
         "foms/api/events.py:_split_names",
         "foms/api/events.py:_current_drawing_ids",
-        "foms/api/events.py:_compensate_drawing_assignee"
+        "foms/api/events.py:_compensate_drawing_assignee as compensate_drawing_assignee"
       ]
     },
     "foms/areas/order_changes/service/undo_event.py": {
@@ -102,12 +102,12 @@
         "foms/services/order_event_display.py:_APPROVAL_STATUS_MAP",
         "foms/services/order_event_display.py:_APPROVAL_EVENT_TYPES",
         "foms/services/order_event_display.py:_ASSIGNEE_EVENT_TYPES",
-        "foms/services/order_event_display.py:_is_empty_display_value",
+        "foms/services/order_event_display.py:_is_empty_display_value as is_empty_display_value",
         "foms/services/order_event_display.py:_lookup_status_map",
         "foms/services/order_event_display.py:_translate_drawing_status",
-        "foms/services/order_event_display.py:_override_drawing_suffix",
+        "foms/services/order_event_display.py:_override_drawing_suffix as override_drawing_suffix",
         "foms/services/order_event_display.py:_translate_approval_status",
-        "foms/services/order_event_display.py:_empty_transition_label",
+        "foms/services/order_event_display.py:_empty_transition_label as empty_transition_label",
         "foms/services/order_event_display.py:translate_target_to_korean",
         "foms/services/order_event_display.py:translate_event_type_to_korean",
         "foms/services/order_event_display.py:translate_reason_to_korean",
@@ -120,22 +120,22 @@
       "about": "있었던 일 하나를 한 줄 글로 푼다.",
       "from": [
         "foms/services/order_event_display.py:_CHANNEL_PUSH_KIND_LABELS",
-        "foms/services/order_event_display.py:_describe_channel_push",
-        "foms/services/order_event_display.py:_describe_naver_link_change",
-        "foms/services/order_event_display.py:_describe_naver_return_reject",
-        "foms/services/order_event_display.py:_describe_naver_claim_approve",
+        "foms/services/order_event_display.py:_describe_channel_push as describe_channel_push",
+        "foms/services/order_event_display.py:_describe_naver_link_change as describe_naver_link_change",
+        "foms/services/order_event_display.py:_describe_naver_return_reject as describe_naver_return_reject",
+        "foms/services/order_event_display.py:_describe_naver_claim_approve as describe_naver_claim_approve",
         "foms/services/order_event_display.py:_TEAM_APPROVAL_TARGET_PREFIX",
-        "foms/services/order_event_display.py:_describe_quest_approval",
+        "foms/services/order_event_display.py:_describe_quest_approval as describe_quest_approval",
         "foms/services/order_event_display.py:_short_day_label",
-        "foms/services/order_event_display.py:_describe_item_construction_done",
+        "foms/services/order_event_display.py:_describe_item_construction_done as describe_item_construction_done",
         "foms/services/order_event_display.py:CONSTRUCTION_UNDONE_TEXTS",
         "foms/services/order_event_display.py:_REMAKE_REASON_KR",
         "foms/services/order_event_display.py:_REMAKE_FIXED_TEXT",
-        "foms/services/order_event_display.py:_describe_remake",
+        "foms/services/order_event_display.py:_describe_remake as describe_remake",
         "foms/services/order_event_display.py:_PRODUCTION_PART_KR",
         "foms/services/order_event_display.py:_toward",
         "foms/services/order_event_display.py:_object",
-        "foms/services/order_event_display.py:_describe_part_claim"
+        "foms/services/order_event_display.py:_describe_part_claim as describe_part_claim"
       ]
     },
     "foms/areas/order_changes/service/event_description.py": {

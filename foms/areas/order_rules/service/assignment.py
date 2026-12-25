@@ -7,7 +7,7 @@ from typing import Iterable, List, Optional, Sequence
 
 from sqlalchemy.orm import Session
 
-from foms.areas.order_rules.queries.assignment import _active_query
+from foms.areas.order_rules.queries.assignment import active_query
 from foms.areas.order_rules.service.mutation import MutationResult, execute_order_mutation
 from foms.areas.order_rules.service.policy import team_has_capability
 from foms.services.datetime_kst import now_utc_naive
@@ -111,7 +111,7 @@ def _replace_active(
     이미 배정된 user 는 그대로 두어 source/assigned_at 이력을 보존한다. release 는 hard
     delete 하지 않고 active=false + released_* 로 이력을 남긴다(한 tx).
     """
-    current = {row.user_id: row for row in _active_query(session, order_id, domain).all()}
+    current = {row.user_id: row for row in active_query(session, order_id, domain).all()}
     target = set(target_ids)
     for uid, row in current.items():
         if uid not in target:
@@ -163,7 +163,7 @@ def set_sales_assignee(
 
     def _mut(sess: Session, orders):
         order = orders[0]
-        current = {r.user_id for r in _active_query(sess, order.id, "SALES").all()}
+        current = {r.user_id for r in active_query(sess, order.id, "SALES").all()}
         replacing = bool(current) and current != {user_id}
         clean = _clean_reason(reason, required=replacing)
         _replace_active(
@@ -263,7 +263,7 @@ def release_assignment(
     def _mut(sess: Session, orders):
         order = orders[0]
         row = (
-            _active_query(sess, order.id, domain)
+            active_query(sess, order.id, domain)
             .filter(OrderAssignment.user_id == user_id)
             .one_or_none()
         )
@@ -292,7 +292,7 @@ def active_assignee_ids(session: Session, order_id: int, domain: str) -> List[in
     JSONB 이름 배열 대신 이 함수만 권한 판정에 쓴다(get_assignee_ids 의 ID-row 대체).
     """
     _validate_domain(domain)
-    rows = _active_query(session, order_id, domain).with_entities(OrderAssignment.user_id)
+    rows = active_query(session, order_id, domain).with_entities(OrderAssignment.user_id)
     return sorted(uid for (uid,) in rows)
 
 

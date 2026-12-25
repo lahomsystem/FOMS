@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from models import User
 
 
-def _actor_name(db: Session, user_id: Any, username: Optional[str]) -> Tuple[Optional[int], str]:
+def read_actor_name(db: Session, user_id: Any, username: Optional[str]) -> Tuple[Optional[int], str]:
     """로그인한 사람의 번호 · 표시 이름.
 
     Args:

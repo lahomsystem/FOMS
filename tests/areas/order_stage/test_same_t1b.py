@@ -18,6 +18,7 @@ from foms.services.common import dashboard_cache
 from foms.services.orders.status_constants import BULK_ACTION_STATUS
 from tests.areas.order_stage import test_same_t1a as one
 from tests.support.item_construction_seed import seed_sd
+from tests.support.new_names import name_in
 
 both = one.both
 Desk, PUNCH, MISSING = one.Desk, one.PUNCH, 1_049_999
@@ -305,9 +306,10 @@ def test_breaks_midway(both: one.Both, name: str) -> None:
     """둘째 주문에서 예외가 나면 앞 주문도 되감고 500 과 기록을 남긴다."""
     def story(d: Desk) -> Any:
         module = new_bulk if d.is_new else old_status
-        count, real = iter(range(99)), getattr(module, name)
+        here = name_in(module, name)
+        count, real = iter(range(99)), getattr(module, here)
         last = 0 if name == "marks_by_order" else 1
-        d.patch.setattr(module, name, lambda *a, **k: one._boom() if next(count) == last else real(*a, **k))
+        d.patch.setattr(module, here, lambda *a, **k: one._boom() if next(count) == last else real(*a, **k))
         ids = [d.order("PRODUCTION"), d.order("PRODUCTION")]
         return _send(d, ids, "CONSTRUCTION", **PUNCH), [d.saved(i).status for i in ids]
 

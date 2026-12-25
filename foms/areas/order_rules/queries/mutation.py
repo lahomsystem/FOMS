@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from models import Order, OrderMutationReadResource, OrderMutationReceipt
 
 
-def _lookup_receipt(
+def lookup_receipt(
     session: Session, actor_user_id: int, policy_id: str, idempotency_key: str
 ) -> Optional[OrderMutationReceipt]:
     """(actor, policy, key) 로 기존 receipt 를 조회(없으면 None)."""
@@ -89,7 +89,7 @@ def save_receipt(session: Session, receipt: OrderMutationReceipt) -> Optional[Or
         session.flush()
     except IntegrityError:
         session.rollback()
-        winner = None if key is None else _lookup_receipt(session, actor_user_id, policy_id, key)
+        winner = None if key is None else lookup_receipt(session, actor_user_id, policy_id, key)
         if winner is None:
             raise
         return winner

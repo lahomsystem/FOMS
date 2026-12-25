@@ -8,8 +8,8 @@ from typing import Any
 from foms.areas.order_save.schemas.put import PutCaller, PutForm, SaveNotes
 from foms.areas.order_save.schemas.save import logger
 from foms.areas.order_save.service.preserve import (
-    _should_auto_advance_to_measure,
-    _should_auto_regress_to_received,
+    should_auto_advance_to_measure,
+    should_auto_regress_to_received,
 )
 from foms.areas.order_stage.service.status import apply_canonical_main_stage
 from foms.core.alimtalk import maybe_send_measure_alimtalk
@@ -59,10 +59,10 @@ def _move_stage_for_measurement_date(db: Any, order: Any, order_id: int, form: P
 
     저장과 다른 트랜잭션으로 옮겨야 단계 이벤트와 바깥 일이 다른 단계 옮김과 같은 길로 남는다.
     """
-    if _should_auto_advance_to_measure(order, form.requested_stage):
+    if should_auto_advance_to_measure(order, form.requested_stage):
         auto_target = 'MEASURE'
         auto_body = {'auto': 'MEASUREMENT_DATE_SET', 'order_id': order_id}
-    elif _should_auto_regress_to_received(order, form.had_measurement_date):
+    elif should_auto_regress_to_received(order, form.had_measurement_date):
         auto_target = 'RECEIVED'
         auto_body = {'auto': 'MEASUREMENT_DATE_CLEARED', 'order_id': order_id}
     else:

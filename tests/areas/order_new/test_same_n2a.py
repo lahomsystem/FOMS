@@ -22,6 +22,7 @@ from foms.services import order_draft_attachments as old_files
 from foms.services import order_draft_service as old_store
 from models import Base, Order, OrderDraft, User
 from tests.areas.order_quest.conftest import _empty_tables, _Watch, plain
+from tests.support.new_names import name_in
 
 ME, OTHER, FIRST_ORDER = 830_001, 830_002, 930_001
 KEY = "new-n2a"
@@ -327,10 +328,11 @@ def test_submit_saved_draft_after_sending(both: Both) -> None:
 def test_unknown_stage_becomes_received(both: Both) -> None:
     def story(desk: Desk) -> Any:
         module = new_submit if desk.is_new else old
-        real = module._draft_payload_to_structured
+        name = name_in(module, "_draft_payload_to_structured")
+        real = getattr(module, name)
         answers = []
         for number, stage in enumerate(("없는단계", None, " MEASURE ")):
-            desk.patch.setattr(module, "_draft_payload_to_structured", lambda data, stage=stage: {**real(data), "workflow": {"stage": stage}})
+            desk.patch.setattr(module, name, lambda data, stage=stage: {**real(data), "workflow": {"stage": stage}})
             answers.append(desk.submit(draft_key=f"new-{number}", payload=paper())[0]["data"]["order_id"])
         return [desk.order(number).status for number in answers]
 

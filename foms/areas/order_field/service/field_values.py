@@ -55,7 +55,7 @@ STRUCTURED_SYNC_FIELDS = {
 }
 
 #: 평면 컬럼을 바꾸는 칸 → 바뀐 칸 기록에 적을 경로. 평면 컬럼은 **점 없는 컬럼 이름**을 쓴다.
-#: ``_LEDGER_SD_TWIN`` 에 있는 칸은 같은 저장에서 sd 쌍둥이가 함께 바뀌므로, 그 sd 경로가
+#: ``LEDGER_SD_TWIN`` 에 있는 칸은 같은 저장에서 sd 쌍둥이가 함께 바뀌므로, 그 sd 경로가
 #: 바뀐 것 목록에 실렸으면 평면 줄을 만들지 않는다 — 한 번 바꾼 것이 경로 두 벌로
 #: 쪼개지면 감사 화면의 ``path_template`` 거르기가 반쪽만 잡는다.
 _LEDGER_FLAT_PATHS: dict[str, str] = {
@@ -79,7 +79,7 @@ _LEDGER_FLAT_PATHS: dict[str, str] = {
 
 #: 같은 저장에서 함께 쓰이는 sd 쌍둥이 경로(중복 억제용). 비ERP 주문은 sd 를 아예 읽지
 #: 않으므로 쌍둥이가 없고, 그때만 평면 경로가 유일한 기록이 된다.
-_LEDGER_SD_TWIN: dict[str, str] = {
+LEDGER_SD_TWIN: dict[str, str] = {
     # ``status`` 는 여기 **없다**. ``order.status`` 와 ``workflow.stage`` 는 일부러 나눈
     # 두 값이다 — AS 접수 주문은 status 가 AS 로 바뀌어도 workflow.stage 는 MEASURE 로
     # 남는다(``stage_override.as_overlay_status`` 의 설명글 참고). 쌍둥이로 묶어 평면 줄을
@@ -91,7 +91,7 @@ _LEDGER_SD_TWIN: dict[str, str] = {
 
 #: ``structured_data`` 에는 없지만 주문 화면이 저장할 때 함께 보내는 평면 컬럼. 여기서 바꾸면 먼저 열어 둔 주문 화면의
 #: 값이 옛것이 되므로 주문 번호를 올린다.
-_ORDER_FORM_COLUMNS: frozenset[str] = frozenset({"construction_type", "shipping_scheduled_date"})
+ORDER_FORM_COLUMNS: frozenset[str] = frozenset({"construction_type", "shipping_scheduled_date"})
 
 #: 불리언 컬럼 — ``None`` 과 ``False`` 는 같은 뜻이라 op 는 항상 ``set`` 이다.
 _LEDGER_BOOL_FIELDS: frozenset[str] = frozenset({
@@ -123,7 +123,7 @@ def _ledger_text_value(value: Any) -> str | None:
     return text_value or None
 
 
-def _ledger_flat_change(order: Order, field: str, before_raw: Any) -> dict[str, Any] | None:
+def ledger_flat_change(order: Order, field: str, before_raw: Any) -> dict[str, Any] | None:
     """평면 컬럼 1개의 원장 change dict 를 만든다(변경 없으면 ``None``).
 
     Args:
@@ -141,8 +141,8 @@ def _ledger_flat_change(order: Order, field: str, before_raw: Any) -> dict[str, 
     if field in _LEDGER_BOOL_FIELDS:
         # 요청 값은 아직 flush 전이라 "true"/1 같은 원시 표현일 수 있다. 컬럼 타입에 기대지
         # 않고 요청 해석과 같은 규칙으로 접는다(bool("false") 가 True 인 함정 회피).
-        before_bool = _coerce_bool_value(before_raw) if before_raw is not None else False
-        after_bool = _coerce_bool_value(after_raw) if after_raw is not None else False
+        before_bool = coerce_bool_value(before_raw) if before_raw is not None else False
+        after_bool = coerce_bool_value(after_raw) if after_raw is not None else False
         if before_bool == after_bool:
             return None
         return {"path": path, "before": before_bool, "after": after_bool, "op": "set"}
@@ -165,7 +165,7 @@ def ensure_path(parent: dict[str, Any], key: str) -> dict[str, Any]:
     return child
 
 
-def _clear_as_pending_if_both_as_dates_empty(order: Order, structured_data: dict[str, Any]) -> bool:
+def clear_as_pending_if_both_as_dates_empty(order: Order, structured_data: dict[str, Any]) -> bool:
     """접수일과 schedule.as_visit.date가 모두 비면 미결 플래그를 끈다.
 
     미결 버튼이 방문일 기준이지만, 접수·방문이 모두 소거되면 AS 접수 화면으로
@@ -191,7 +191,7 @@ def _clear_as_pending_if_both_as_dates_empty(order: Order, structured_data: dict
     return True
 
 
-def _as_date_changed(old_value: Any, new_value: Any) -> bool:
+def as_date_changed(old_value: Any, new_value: Any) -> bool:
     """AS 날짜 두 값이 실제로 다른지 판정(표기 차이는 무시, 빈 값끼리는 같음).
 
     Args:
@@ -206,7 +206,7 @@ def _as_date_changed(old_value: Any, new_value: Any) -> bool:
     )
 
 
-def _coerce_bool_value(value: Any) -> bool:
+def coerce_bool_value(value: Any) -> bool:
     """폼과 JSON 으로 온 참 · 거짓 값을 같은 뜻으로 읽는다."""
     if isinstance(value, bool):
         return value
@@ -215,7 +215,7 @@ def _coerce_bool_value(value: Any) -> bool:
     return str(value).strip().lower() in ("1", "true", "yes", "y", "on")
 
 
-def _build_order_update_response(
+def build_order_update_response(
     order: Order,
     field: str,
     fallback_value: Any,

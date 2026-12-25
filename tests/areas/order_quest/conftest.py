@@ -37,7 +37,7 @@ class Desk:
         self.log: list[str] = []
         self.handed: list[list[int]] = []
         self.emptied: list[Any] = []
-        patch.setattr(new if is_new else old, "_finalize_handed_alert", lambda _db, rows: self.handed.append([r.target_user_id for r in rows]))
+        patch.setattr(new if is_new else old, "finalize_handed_alert" if is_new else "_finalize_handed_alert", lambda _db, rows: self.handed.append([r.target_user_id for r in rows]))
         patch.setattr(dashboard_cache, "invalidate_all_dashboard_slice_caches", lambda *a, **k: self.emptied.append("모두"))
         patch.setattr(dashboard_cache, "invalidate_dashboard_families", lambda *a, **k: self.emptied.append((a, k)))
 

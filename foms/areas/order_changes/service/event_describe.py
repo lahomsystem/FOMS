@@ -20,7 +20,7 @@ _CHANNEL_PUSH_KIND_LABELS: dict[str, str] = {
 }
 
 
-def _describe_channel_push(payload: dict[str, Any]) -> str:
+def describe_channel_push(payload: dict[str, Any]) -> str:
     """채널톡 PUSH 1건을 "어느 방으로 보냈나(재전송인지)" 문장으로 만든다.
 
     Args:
@@ -36,7 +36,7 @@ def _describe_channel_push(payload: dict[str, Any]) -> str:
     return f"채널톡 {label}를 보냈습니다"
 
 
-def _describe_naver_link_change(event_type: str, payload: dict[str, Any]) -> str:
+def describe_naver_link_change(event_type: str, payload: dict[str, Any]) -> str:
     """네이버 수집분 연결·해제를 "무엇이 얼마" 문장으로 만든다.
 
     이 문장이 없으면 바뀐 내역 줄이 기본값 "변경 이력"으로 나와
@@ -66,7 +66,7 @@ def _describe_naver_link_change(event_type: str, payload: dict[str, Any]) -> str
     return f"{head} {count}건 · {amount:,}원{tail}"
 
 
-def _describe_naver_return_reject(payload: dict[str, Any]) -> str:
+def describe_naver_return_reject(payload: dict[str, Any]) -> str:
     """반품 거부를 "몇 건에 무슨 말을 보냈나" 문장으로 만든다.
 
     **보낸 문장을 그대로 싣는다.** 요약하면 이 줄이 쓸모를 잃는다 — 나중에 분쟁이 오면
@@ -92,10 +92,10 @@ def _describe_naver_return_reject(payload: dict[str, Any]) -> str:
     return f"{head} — 보낸 문장: “{reason}”" if reason else head
 
 
-def _describe_naver_claim_approve(event_type: str, payload: dict[str, Any]) -> str:
+def describe_naver_claim_approve(event_type: str, payload: dict[str, Any]) -> str:
     """취소·반품 **승인**을 "몇 건에 얼마가 환불됐나" 문장으로 만든다.
 
-    거부(:func:`_describe_naver_return_reject`)와 짝이다. 거부는 보낸 **문장**이 핵심이고
+    거부(:func:`describe_naver_return_reject`)와 짝이다. 거부는 보낸 **문장**이 핵심이고
     승인은 **돈이 나갔다**는 사실이 핵심이라, 싣는 값이 다르다 — 승인에는 구매자에게 가는
     문장 자체가 없다(네이버 규격이 본문을 받지 않는다).
 
@@ -123,7 +123,7 @@ def _describe_naver_claim_approve(event_type: str, payload: dict[str, Any]) -> s
 _TEAM_APPROVAL_TARGET_PREFIX = "quest.team_approvals."
 
 
-def _describe_quest_approval(payload: dict[str, Any]) -> str:
+def describe_quest_approval(payload: dict[str, Any]) -> str:
     """퀘스트 승인 이력 문장. 옛 기록(team·stage 없음)은 target·domain 에서 되살린다."""
     target = str(payload.get("target") or "")
     team = str(payload.get("team") or "").strip()
@@ -154,7 +154,7 @@ def _short_day_label(raw: Any) -> str:
     return f"{day.month}/{day.day}"
 
 
-def _describe_item_construction_done(event_type: str, payload: dict[str, Any]) -> str:
+def describe_item_construction_done(event_type: str, payload: dict[str, Any]) -> str:
     """제품마다 '시공 끝' 이벤트 3종의 한 줄 — 제품 이름 · 남은 시공 · 되돌린 이유를 함께 보여 준다."""
     raw_names = payload.get("names")
     names = " · ".join(str(n).strip() for n in raw_names if str(n).strip()) if isinstance(raw_names, list) else ""
@@ -193,7 +193,7 @@ _REMAKE_FIXED_TEXT = {
 }
 
 
-def _describe_remake(event_type: str, payload: dict[str, Any]) -> str:
+def describe_remake(event_type: str, payload: dict[str, Any]) -> str:
     """재시공 기록 한 줄 — "재시공 1회 — 상부장 2번 · 제작 잘못 · 사진 3장"(시안 Main 66-69줄). 재시공이 아니면 ""."""
     if event_type == "REMAKE_REGISTERED":
         raw = payload.get("items")
@@ -235,7 +235,7 @@ def _object(name: str) -> str:
     return f"{name}을"
 
 
-def _describe_part_claim(event_type: str, payload: dict[str, Any]) -> str:
+def describe_part_claim(event_type: str, payload: dict[str, Any]) -> str:
     """파트 카드의 기록 가운데 새로 생긴 것만 글로 푼다. 담당 바꾸기 · 시작 취소 · 같이 작업 ·
     반장이 남의 시작을 취소하기 · 공정 칸 손 체크다.
 

@@ -10,15 +10,15 @@ from typing import Any, NamedTuple, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_save.schemas.save import logger
-from foms.areas.order_save.service.flat_columns import _field_affects_totals
+from foms.areas.order_save.service.flat_columns import field_affects_totals
 from foms.areas.order_save.service.form_projection import recompute_totals
 from foms.areas.order_save.service.save_events import (
-    _diff_detail,
-    _emit_drawing_order_change_if_needed,
-    _emit_production_change_if_needed,
-    _new_change_set_id,
-    _record_structured_events,
-    _save_note,
+    diff_detail,
+    emit_drawing_order_change_if_needed,
+    emit_production_change_if_needed,
+    new_change_set_id,
+    record_structured_events,
+    save_note,
 )
 from foms.core.alimtalk import maybe_send_measure_alimtalk
 from foms.core.auth import log_access
@@ -158,7 +158,7 @@ def _patched_document(order: Any, old_sd: dict, field: str, value: Any) -> dict:
     # 품목의 '도면 없음' 은 도면을 확정하면 잠긴다. 이 길로도 못 바꾸게 옛 값을 지킨다.
     keep_item_no_drawing(old_sd, structured_data)
     # 금액의 바탕이 되는 칸을 고쳤으면 따라 나오는 값도 바로 다시 센다(통째 저장이 하는 것과 같다).
-    if _field_affects_totals(field):
+    if field_affects_totals(field):
         recompute_totals(structured_data)
 
     if field == 'site.address_full':
@@ -180,8 +180,8 @@ def _write_document(
     db: Any, order: Any, before: _Before, structured_data: dict, caller: PatchCaller, now: datetime.datetime,
 ) -> _Alerts:
     """바뀐 일을 이벤트 · 알림으로 남기고 새 문서를 주문 줄에 쓴다. 알림은 커밋 뒤에 마무리하도록 돌려준다."""
-    _record_structured_events(db, order, before.sd, structured_data, caller.user_id)
-    drawing_notif, drawing_notif_created = _emit_drawing_order_change_if_needed(
+    record_structured_events(db, order, before.sd, structured_data, caller.user_id)
+    drawing_notif, drawing_notif_created = emit_drawing_order_change_if_needed(
         db,
         order,
         before.sd,
@@ -195,7 +195,7 @@ def _write_document(
         session_user_id=caller.user_id,
         session_username=caller.username,
     )
-    prod_notif, prod_notif_created = _emit_production_change_if_needed(
+    prod_notif, prod_notif_created = emit_production_change_if_needed(
         db, order, before.sd, structured_data,
         session_user_id=caller.user_id, session_username=caller.username,
     )
@@ -218,7 +218,7 @@ def _write_history(
     patch_context = order_audit_context(order)
     # 변경 내역에는 바뀐 칸을 모두 싣는다. 개수 한도는 감사 기록의 화면용 칸에만 건다.
     patch_diff = diff_structured(old_sd, structured_data, max_changes=-1)
-    patch_change_set = _new_change_set_id()
+    patch_change_set = new_change_set_id()
     # 까닭을 물을지는 저장한 뒤에 서버가 정한다. 이 길은 칸을 벗어날 때 저절로 저장하므로 창을 띄우지 않고,
     # 화면이 답을 보고 띠를 띄운다.
     patch_reason_required = is_reason_required(
@@ -234,14 +234,14 @@ def _write_history(
     )
     log_access(
         describe_order_action(order_id=order_id, action='ORDER_STRUCTURED_SAVED',
-                              note=_save_note('인라인 수정', patch_diff), **patch_context),
+                              note=save_note('인라인 수정', patch_diff), **patch_context),
         user_id,
         auto_commit=False,
         action='ORDER_STRUCTURED_SAVED', target_type='order', target_id=int(order_id),
         detail={
             'mode': 'inline',
             'field': field,
-            **_diff_detail(patch_diff, patch_change_set, patch_reason_required),
+            **diff_detail(patch_diff, patch_change_set, patch_reason_required),
             **patch_context,
         },
     )

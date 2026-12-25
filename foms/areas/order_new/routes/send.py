@@ -8,14 +8,14 @@ from typing import Any
 
 from flask import jsonify, request, session
 
-from foms.areas.order_new.queries.send import _load_draft
+from foms.areas.order_new.queries.send import load_draft
 from foms.areas.order_new.service.drafts import SEND_KIND_ALIMTALK, SEND_KIND_CHANNEL_MEASURE
 from foms.areas.order_new.service.send import (
-    _SEND_ROLES,
-    _draft_partner_load_date,
-    _draft_structured,
-    _envelope,
-    _last_entry,
+    SEND_ROLES,
+    draft_partner_load_date,
+    draft_structured,
+    answer_envelope,
+    last_entry,
     push_draft_to_measure_room,
     send_draft_alimtalk,
 )
@@ -63,42 +63,42 @@ def _signed_in(view: Callable[[int], tuple[dict[str, Any], int]]) -> Callable[[]
             return blocked
         uid = _user_id()
         if uid is None:
-            return _reply(_envelope(None, "unauthorized", 401))
+            return _reply(answer_envelope(None, "unauthorized", 401))
         return _reply(view(uid))
     return checked
 
 
 def _preview(uid: int, describe: Callable[[OrderDraft], dict[str, Any]]) -> tuple[dict[str, Any], int]:
     """주소에 적힌 내 초안을 찾아 미리보기를 만든다."""
-    row = _load_draft(request.args.get("draft_key") or "", uid)
+    row = load_draft(request.args.get("draft_key") or "", uid)
     if row is None:
-        return _envelope(None, "draft_not_found", 404)
-    return _envelope(describe(row), None)
+        return answer_envelope(None, "draft_not_found", 404)
+    return answer_envelope(describe(row), None)
 
 
 def _alimtalk_preview(row: OrderDraft) -> dict[str, Any]:
-    sd = _draft_structured(row)
+    sd = draft_structured(row)
     reason = draft_ineligible_reason(sd)
     return {
         "text": render_preview(sd),
         "eligible": reason is None,
         "ineligible_reason": reason,
-        "last": _last_entry(row, SEND_KIND_ALIMTALK),
+        "last": last_entry(row, SEND_KIND_ALIMTALK),
         "configured": alimtalk_is_configured(),
     }
 
 
 def _push_preview(row: OrderDraft) -> dict[str, Any]:
     return {
-        "text": build_measure_push_text(_draft_structured(row), load_date=_draft_partner_load_date(row)),
+        "text": build_measure_push_text(draft_structured(row), load_date=draft_partner_load_date(row)),
         "files_count": len(collect_draft_measure_files(row.payload)),
-        "last": _last_entry(row, SEND_KIND_CHANNEL_MEASURE),
+        "last": last_entry(row, SEND_KIND_CHANNEL_MEASURE),
         "configured": channel_is_configured(),
     }
 
 
 @login_required
-@role_required(_SEND_ROLES)
+@role_required(SEND_ROLES)
 @_signed_in
 def api_draft_alimtalk_preview(uid: int) -> tuple[dict[str, Any], int]:
     """초안 알림톡 미리보기(서버가 만든 글 · 보낼 수 있는지 · 마지막 이력).
@@ -111,7 +111,7 @@ def api_draft_alimtalk_preview(uid: int) -> tuple[dict[str, Any], int]:
 
 
 @login_required
-@role_required(_SEND_ROLES)
+@role_required(SEND_ROLES)
 @_signed_in
 def api_draft_alimtalk_send(uid: int) -> tuple[dict[str, Any], int]:
     """초안 알림톡 보내기(요청 본문에서 ``draft_key`` 만 읽는다).
@@ -124,7 +124,7 @@ def api_draft_alimtalk_send(uid: int) -> tuple[dict[str, Any], int]:
 
 
 @login_required
-@role_required(_SEND_ROLES)
+@role_required(SEND_ROLES)
 @_signed_in
 def api_draft_channel_push_preview(uid: int) -> tuple[dict[str, Any], int]:
     """초안 실측방 채널톡 미리보기(서버가 만든 글 · 첨부 수 · 마지막 이력).
@@ -136,7 +136,7 @@ def api_draft_channel_push_preview(uid: int) -> tuple[dict[str, Any], int]:
 
 
 @login_required
-@role_required(_SEND_ROLES)
+@role_required(SEND_ROLES)
 @_signed_in
 def api_draft_channel_push_send(uid: int) -> tuple[dict[str, Any], int]:
     """초안을 채널톡 실측방으로 보내기(글과 첨부 모두 서버가 저장된 초안으로 다시 만든다).

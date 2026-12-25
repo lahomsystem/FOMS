@@ -18,19 +18,34 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.service import (
     quest_approve_authz as new_authz,
+)
+from foms.areas.order_rules.service import (
     quest_approve_cta as new_cta,
+)
+from foms.areas.order_rules.service import (
     quest_transition as new_move,
 )
 from foms.core.company import current_company
 from foms.services.auth.partner_scope import PARTNER_SOURCE_MARKER
 from foms.services.orders import (
     quest_approve_authz as old_authz,
+)
+from foms.services.orders import (
     quest_approve_cta as old_cta,
+)
+from foms.services.orders import (
     quest_transition_service as old_move,
 )
 from foms.services.orders.erp_policy_quests import create_quest_from_template
 from foms.services.orders.final_drawing_gate import FINAL_UPLOAD_FLAG
-from models import DomainSideEffectOutbox, Order, OrderAssignment, OrderEvent, OrderMutationReceipt, User
+from models import (
+    DomainSideEffectOutbox,
+    Order,
+    OrderAssignment,
+    OrderEvent,
+    OrderMutationReceipt,
+    User,
+)
 from tests.postgres._helpers import pg_session
 
 NOW = datetime.datetime(2026, 1, 2, 3, 4, 5)

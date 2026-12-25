@@ -32,7 +32,7 @@ _COLUMNS = (
 )
 
 
-def _open_orders(exclude_order_id: Optional[int], scope_clause: Any):
+def read_open_orders(exclude_order_id: Optional[int], scope_clause: Any):
     """진행 중 주문 고르기(칸만) — 부르는 쪽이 축 조건 · 상한을 더한다."""
     stmt = select(*_COLUMNS).where(
         Order.active_filter(),
@@ -52,7 +52,7 @@ def _open_orders(exclude_order_id: Optional[int], scope_clause: Any):
     return stmt.order_by(Order.id.desc())
 
 
-def _by_phone(db: Any, base: Any, phones: tuple[str, ...]) -> list[Any]:
+def orders_by_phone(db: Any, base: Any, phones: tuple[str, ...]) -> list[Any]:
     """그 번호가 든 진행 중 주문(새 주문 먼저). 포함 검색 뒤 번호 조각이 정확히 같은 줄만 남긴다."""
     found: list[Any] = []
     for piece in phones:
@@ -64,7 +64,7 @@ def _by_phone(db: Any, base: Any, phones: tuple[str, ...]) -> list[Any]:
     return found
 
 
-def _by_address(db: Any, base: Any, address: Any) -> list[Any]:
+def orders_by_address(db: Any, base: Any, address: Any) -> list[Any]:
     """같은 집의 진행 중 주문. 호수가 없거나 적힌 시 · 구가 다른 주소는 남의 집으로 본다."""
     key = unit_address_key(address)
     if key is None or not same_unit_address(address, address):  # 자기와 견주면 호수가 있는지만 남는다
@@ -76,7 +76,7 @@ def _by_address(db: Any, base: Any, address: Any) -> list[Any]:
     return [row for row in rows if same_unit_address(address, row.address)]
 
 
-def _construction_dates(db: Any, order_ids: list[int]) -> dict[int, list[str]]:
+def construction_dates(db: Any, order_ids: list[int]) -> dict[int, list[str]]:
     """주문별 시공일 전부(날짜순 · 겹침 없이). 납작 칸은 첫 날짜만 담아 이틀 시공을 한 날로 보여 준다."""
     if not order_ids:
         return {}

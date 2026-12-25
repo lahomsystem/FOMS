@@ -33,10 +33,10 @@ from foms.areas.order_rules.service.transition_commands import TransitionError
 from foms.areas.order_stage.queries.status import find_order
 from foms.areas.order_stage.service.admin_override import Answer, record_admin_override_event
 from foms.areas.order_stage.service.status_common import (
-    _idempotency_key,
-    _request_hash,
-    _scope_hash,
-    _transition_error_response,
+    idempotency_key_of,
+    request_hash_of,
+    scope_hash_of,
+    transition_error_response,
 )
 from foms.areas.order_stage.service.status_gates import (
     StatusWrite,
@@ -56,7 +56,7 @@ from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from models import Order, OrderEvent
 
 
-def _bulk_audit(order, old_status, new_status, user_id) -> None:
+def bulk_audit(order, old_status, new_status, user_id) -> None:
     """한꺼번에 바꾼 주문 하나를 감사 기록에 남긴다. 문장은 화면에 보이는 말을 만드는 함수가 짓는다.
 
     여러 건은 커밋을 한 번에 하므로 ``auto_commit=False`` 로 같은 커밋에 싣는다.
@@ -168,13 +168,13 @@ def apply_canonical_main_stage(
             actor_user_id=actor_user_id,
             expected_from=read_main_stage(order),
             target_value=target_main,
-            scope_hash=_scope_hash("SET_MAIN_STAGE", order.id),
-            request_hash=_request_hash(body),
+            scope_hash=scope_hash_of("SET_MAIN_STAGE", order.id),
+            request_hash=request_hash_of(body),
             idempotency_key=idempotency_key,
         )
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     return None
 
 
@@ -246,7 +246,7 @@ def _answer_without_writing(order: Order | None, new_status: str) -> Answer | No
     return None
 
 
-def _complete(db: Any, write: StatusWrite) -> Answer | None:
+def complete_order(db: Any, write: StatusWrite) -> Answer | None:
     """관리자가 뚫은 완료. 실패하면 ``(본문, 상태 번호)``, 되면 None.
 
     뚫어도 완료는 CS 완료 서비스 한 길만 쓴다. 시공 기록을 닫고 이력을 남기는 일까지 함께 해서
@@ -275,7 +275,7 @@ def _write_as_is(db: Any, write: StatusWrite, today: Callable[[], Any]) -> None:
     _sync_erp_stage(order, write.new_status, write.user_id, db, bulk=write.bulk)
 
 
-def _move_stage(db: Any, write: StatusWrite, today: Callable[[], Any]) -> Answer | None:
+def move_stage(db: Any, write: StatusWrite, today: Callable[[], Any]) -> Answer | None:
     """완료가 아닌 단계 쓰기. 물류 · 본 단계는 정식 전환으로, 나머지는 바로 쓴다. 막히면 ``(본문, 상태 번호)``."""
     order, new_status = write.order, write.new_status
     # 본 단계 쓰기 앞에서 물류 표시를 닫는다. 남기면 다음 계산에서 '설치예정'이 되살아난다.
@@ -359,12 +359,12 @@ def update_order_status_response(
     write = StatusWrite(
         order=order, new_status=new_status, old_status=getattr(order, "status", None) or "", from_stage=from_stage,
         user=user, user_id=user_id, body=data, override=override,
-        idempotency_key=_idempotency_key(idempotency_header, data),
+        idempotency_key=idempotency_key_of(idempotency_header, data),
     )
     refusal = gate_refusal(db, write)
     if refusal is None and write.completes:
-        refusal = _complete(db, write)
+        refusal = complete_order(db, write)
     elif refusal is None:
         # 완료된 주문에 물류 값을 다시 찍지 않는다. 찍으면 완료 탭에서 또 빠진다.
-        refusal = completed_logistics_response(order, new_status) or _move_stage(db, write, get_today_kst_func)
+        refusal = completed_logistics_response(order, new_status) or move_stage(db, write, get_today_kst_func)
     return refusal if refusal is not None else _commit_and_answer(db, write)

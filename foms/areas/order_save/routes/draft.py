@@ -5,15 +5,15 @@ from flask import jsonify, request
 from foms.areas.order_save.schemas.save import ERP_DRAFT_EVENT_VIA, ORDER_DRAFT_DISCARDED_EVENT, logger
 from foms.areas.order_save.service.draft_cookie import current_draft_id, forget_draft
 from foms.areas.order_save.service.draft_session import (
-    _coerce_draft_order_id,
-    _coerce_draft_token,
-    _find_existing_draft_by_token,
-    _lock_my_draft,
+    coerce_draft_order_id,
+    coerce_draft_token,
+    find_existing_draft_by_token,
+    lock_my_draft,
     autosave_draft,
     draft_offer,
     open_new_draft,
 )
-from foms.areas.order_save.service.save_events import _event_actor_user_id
+from foms.areas.order_save.service.save_events import event_actor_user_id
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.platform.db_lock_timeout import SAVE_FAILED_MESSAGE, is_lock_wait_timeout, lock_wait_timeout_payload
@@ -29,7 +29,7 @@ def api_erp_create_draft():
     db = get_db()
     try:
         payload = request.get_json(silent=True) or {}
-        draft_token = _coerce_draft_token(
+        draft_token = coerce_draft_token(
             payload.get('draft_token') or request.headers.get('X-ERP-Draft-Token')
         )
         body, status = open_new_draft(db, draft_token, payload)
@@ -63,7 +63,7 @@ def api_erp_draft_autosave():
     db = get_db()
     try:
         payload = request.get_json(silent=True) or {}
-        draft_token = _coerce_draft_token(
+        draft_token = coerce_draft_token(
             payload.get('draft_token') or request.headers.get('X-ERP-Draft-Token')
         )
         body, status = autosave_draft(db, draft_token, payload)
@@ -107,14 +107,14 @@ def api_erp_discard_draft():
     db = get_db()
     try:
         payload = request.get_json(silent=True) or {}
-        draft_token = _coerce_draft_token(
+        draft_token = coerce_draft_token(
             payload.get('draft_token') or request.headers.get('X-ERP-Draft-Token')
         )
-        asked_id = _coerce_draft_order_id(payload.get('order_id'))
+        asked_id = coerce_draft_order_id(payload.get('order_id'))
         order_id = asked_id or current_draft_id()
-        order = _lock_my_draft(db, order_id)
+        order = lock_my_draft(db, order_id)
         if order is None and not asked_id:  # 번호로 가리킨 초안이 없다고 표식으로 찾으면 지금 쓰는 초안을 지운다
-            order = _find_existing_draft_by_token(db, draft_token)
+            order = find_existing_draft_by_token(db, draft_token)
         if order is not None and is_erp_order_draft(order):
             order.status = 'DELETED'
             # 정리 크론(tools/cron/cleanup_order_drafts.py)과 같은 모양 — 휴지통이 "초안이었다"를
@@ -127,7 +127,7 @@ def api_erp_discard_draft():
                 order_id=order.id,
                 event_type=ORDER_DRAFT_DISCARDED_EVENT,
                 payload={'via': ERP_DRAFT_EVENT_VIA},
-                created_by_user_id=_event_actor_user_id(),
+                created_by_user_id=event_actor_user_id(),
             ))
             db.commit()
         forget_draft(order_id)

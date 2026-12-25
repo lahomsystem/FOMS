@@ -3,7 +3,7 @@
 import copy
 
 
-def _pin_form_stage_to_server(old_sd: dict, structured_data: dict) -> None:
+def pin_form_stage_to_server(old_sd: dict, structured_data: dict) -> None:
     """폼 payload 의 workflow.stage 를 서버 현재 단계로 고정한다(단계 불변).
 
     structured PUT 은 폼 데이터만 저장하고 단계 전이는 하지 않는다.

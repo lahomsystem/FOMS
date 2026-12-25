@@ -28,7 +28,7 @@ from foms.areas.order_stage.service.admin_override import (
     record_admin_override_event,
     resolve_admin_override,
 )
-from foms.areas.order_stage.service.status import _bulk_audit, _complete, _move_stage
+from foms.areas.order_stage.service.status import bulk_audit, complete_order, move_stage
 from foms.areas.order_stage.service.status_bulk_answer import (
     AS_KEPT,
     AS_ORDERS,
@@ -39,7 +39,7 @@ from foms.areas.order_stage.service.status_bulk_answer import (
     BulkResult,
     bulk_answer,
 )
-from foms.areas.order_stage.service.status_common import _idempotency_key
+from foms.areas.order_stage.service.status_common import idempotency_key_of
 from foms.areas.order_stage.service.status_gates import StatusWrite, shut_gates
 from foms.areas.order_trash.service.trash_mirror import invalidate_trash_caches, soft_delete_with_trash_mirror
 from foms.core.auth import get_user_by_id, log_access
@@ -171,11 +171,11 @@ def _change(db: Any, write: StatusWrite, result: BulkResult, today: Callable[[],
     바꾼 수에는 남아서, 여기서 모두 멈춘다.
     """
     if write.completes:
-        refusal = _complete(db, write)
+        refusal = complete_order(db, write)
         if refusal is not None:
             db.rollback()
     else:
-        refusal = _move_stage(db, write, today)
+        refusal = move_stage(db, write, today)
     if refusal is not None:
         return refusal
     if write.as_kept:
@@ -187,7 +187,7 @@ def _change(db: Any, write: StatusWrite, result: BulkResult, today: Callable[[],
             db, write.order, override=write.override, gates=write.punched, route=_ROUTE, axis="MAIN",
             from_value=write.from_stage, to_value=write.new_status, bulk=True,
         )
-    _bulk_audit(write.order, write.old_status, write.as_kept or write.new_status, write.user_id)
+    bulk_audit(write.order, write.old_status, write.as_kept or write.new_status, write.user_id)
     result.updated += 1
     return None
 
@@ -265,5 +265,5 @@ def bulk_update_order_status_response(
         )
     return _change_all(
         db, valid_ids, new_status, include_as=data.get("include_as") is True, user=user, user_id=user_id,
-        override=override, idempotency_key=_idempotency_key(idempotency_header, {}), today=get_today_kst_func,
+        override=override, idempotency_key=idempotency_key_of(idempotency_header, {}), today=get_today_kst_func,
     )

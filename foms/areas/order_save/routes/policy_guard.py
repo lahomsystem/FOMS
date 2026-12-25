@@ -11,8 +11,8 @@ from foms.areas.order_rules.service.policy import (
     Decision,
     POLICY_REGISTRY,
     Policy,
-    _WRITE_METHODS,
-    _int_or_none,
+    WRITE_METHODS,
+    int_or_none,
     evaluate_policy,
 )
 from foms.areas.order_rules.service.policy_request import EXEMPT, ROUTE_POLICIES, policy_id_for_endpoint, user_can
@@ -55,7 +55,7 @@ def _current_user() -> Any:
 def _order_id_from_request() -> Optional[int]:
     """route view_args 에서 order_id 추출(assignment 조회용)."""
     args = request.view_args or {}
-    return _int_or_none(args.get("order_id"))
+    return int_or_none(args.get("order_id"))
 
 
 def _active_ids_for(policy: Policy) -> Optional[list[int]]:
@@ -98,7 +98,7 @@ def _audit(decision: Decision) -> None:
     실행 전에 막아 본 트랜잭션 commit 이 없으니, 거기에 얹으면 기록이 사라진다.
     dedupe 는 헬퍼가 (user or IP, endpoint, action) 60초 창으로 처리한다.
     """
-    user_id = _int_or_none(session.get("user_id"))
+    user_id = int_or_none(session.get("user_id"))
     current_app.logger.warning(
         "auth-policy blocked: endpoint=%s code=%s path=%s user=%s",
         request.endpoint, decision.code, request.path, user_id,
@@ -127,7 +127,7 @@ def enforce_order_mutation_policy() -> Any:
     Returns:
         차단 시 응답, 통과 시 ``None``.
     """
-    if request.method not in _WRITE_METHODS:
+    if request.method not in WRITE_METHODS:
         return None
     if not _policy_active():
         return None

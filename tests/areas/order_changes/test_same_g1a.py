@@ -21,7 +21,14 @@ from foms.areas.order_changes.routes import reasons as new_reasons
 from foms.areas.order_changes.service import display_name as new_name
 from foms.areas.order_changes.service import field_history, set_reason
 from foms.core.area import one_job
-from models import Order, OrderChangeReason, OrderEvent, OrderFieldChange, SecurityLog, User
+from models import (
+    Order,
+    OrderChangeReason,
+    OrderEvent,
+    OrderFieldChange,
+    SecurityLog,
+    User,
+)
 
 ORDER, OTHER, EMPTY, MISSING = 960_001, 960_002, 960_003, 960_099
 ADMIN, STAFF, NOBODY = 860_001, 860_002, 860_099

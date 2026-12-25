@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from foms.areas.order_quest.service.approve_steps import _COMMAND_REQUIRED_STAGES, _already_transitioned_into
+from foms.areas.order_quest.service.approve_steps import COMMAND_REQUIRED_STAGES, already_transitioned_into
 from foms.areas.order_rules.service.draft_guard import draft_not_promoted_body, is_unpromoted_draft
 from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.policy_data import get_stage
@@ -102,7 +102,7 @@ def _check_stage(approval: Approval) -> Optional[Answer]:
 def _check_command_stage(approval: Approval) -> Optional[Answer]:
     """전용 경로로만 넘기는 단계. 관리자가 뚫으면 이 검사만 건너뛰고, 뒤 전이가 거절하면 그대로 답한다."""
     stage_code = approval.stage_code
-    if stage_code not in _COMMAND_REQUIRED_STAGES:
+    if stage_code not in COMMAND_REQUIRED_STAGES:
         return None
     if approval.admin_override is None:
         return {
@@ -145,7 +145,7 @@ def _pick_quest(approval: Approval) -> Optional[Answer]:
     if not quest:
         # 최종 승인으로 단계가 넘어간 직후 같은 버튼이 다시 온 것이면 새 단계의 quest 를 만들지 않는다.
         # 만들면 엉뚱한 팀 승인이 남아 다음 단계가 잠긴다.
-        if not approval.team and _already_transitioned_into(sd, stage_code):
+        if not approval.team and already_transitioned_into(sd, stage_code):
             return {
                 'success': False,
                 'code': 'ALREADY_TRANSITIONED',

@@ -14,13 +14,13 @@
         "foms/web/orders/trash.py:logger",
         "foms/web/orders/trash.py:_build_erp_order_options_summary",
         "foms/web/orders/trash.py:_TRASH_ROW_KEYS",
-        "foms/web/orders/trash.py:_TRASH_COLUMNS",
+        "foms/web/orders/trash.py:_TRASH_COLUMNS as TRASH_COLUMNS",
         "foms/web/orders/trash.py:TrashDisplayRow",
         "foms/web/orders/trash.py:_trash_display_row",
-        "foms/web/orders/trash.py:_build_trash_display_orders",
-        "foms/web/orders/trash.py:_invalidate_dashboard_caches_after_delete",
-        "foms/web/orders/trash.py:_restore_trashed_order",
-        "foms/web/orders/trash.py:_flash_restore_result"
+        "foms/web/orders/trash.py:_build_trash_display_orders as build_trash_display_orders",
+        "foms/web/orders/trash.py:_invalidate_dashboard_caches_after_delete as invalidate_dashboard_caches_after_delete",
+        "foms/web/orders/trash.py:_restore_trashed_order as restore_trashed_order",
+        "foms/web/orders/trash.py:_flash_restore_result as flash_restore_result"
       ]
     },
     "foms/areas/order_trash/routes/mobile.py": {

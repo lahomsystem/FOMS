@@ -13,27 +13,27 @@
         "foms/api/orders/field_update.py:ORDER_UPDATE_ALLOWED_FIELDS",
         "foms/api/orders/field_update.py:STRUCTURED_SYNC_FIELDS",
         "foms/api/orders/field_update.py:_LEDGER_FLAT_PATHS",
-        "foms/api/orders/field_update.py:_LEDGER_SD_TWIN",
-        "foms/api/orders/field_update.py:_ORDER_FORM_COLUMNS",
+        "foms/api/orders/field_update.py:_LEDGER_SD_TWIN as LEDGER_SD_TWIN",
+        "foms/api/orders/field_update.py:_ORDER_FORM_COLUMNS as ORDER_FORM_COLUMNS",
         "foms/api/orders/field_update.py:_LEDGER_BOOL_FIELDS",
         "foms/api/orders/field_update.py:_ledger_text_value",
-        "foms/api/orders/field_update.py:_ledger_flat_change",
+        "foms/api/orders/field_update.py:_ledger_flat_change as ledger_flat_change",
         "foms/api/orders/field_update.py:ensure_path",
-        "foms/api/orders/field_update.py:_clear_as_pending_if_both_as_dates_empty",
-        "foms/api/orders/field_update.py:_as_date_changed",
-        "foms/api/orders/field_update.py:_coerce_bool_value",
-        "foms/api/orders/field_update.py:_build_order_update_response"
+        "foms/api/orders/field_update.py:_clear_as_pending_if_both_as_dates_empty as clear_as_pending_if_both_as_dates_empty",
+        "foms/api/orders/field_update.py:_as_date_changed as as_date_changed",
+        "foms/api/orders/field_update.py:_coerce_bool_value as coerce_bool_value",
+        "foms/api/orders/field_update.py:_build_order_update_response as build_order_update_response"
       ]
     },
     "foms/areas/order_field/service/field_effects.py": {
       "about": "칸 하나를 고친 뒤 따라오는 일(AS 완료일 · 알림 · 캐시).",
       "from": [
-        "foms/api/orders/field_update.py:_bridge_as_completed_date",
-        "foms/api/orders/field_update.py:_team_scope_error",
-        "foms/api/orders/field_update.py:_complete_order_by_cs_override",
-        "foms/api/orders/field_update.py:_apply_field_update_change_alerts",
-        "foms/api/orders/field_update.py:_finalize_field_update_alerts",
-        "foms/api/orders/field_update.py:_invalidate_field_update_caches"
+        "foms/api/orders/field_update.py:_bridge_as_completed_date as bridge_as_completed_date",
+        "foms/api/orders/field_update.py:_team_scope_error as team_scope_error",
+        "foms/api/orders/field_update.py:_complete_order_by_cs_override as complete_order_by_cs_override",
+        "foms/api/orders/field_update.py:_apply_field_update_change_alerts as apply_field_update_change_alerts",
+        "foms/api/orders/field_update.py:_finalize_field_update_alerts as finalize_field_update_alerts",
+        "foms/api/orders/field_update.py:_invalidate_field_update_caches as invalidate_field_update_caches"
       ]
     },
     "foms/areas/order_field/service/field_update.py": {

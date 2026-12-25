@@ -7,10 +7,10 @@ from typing import Any, Optional
 
 from foms.areas.order_save.schemas.put import PutCaller, PutForm
 from foms.areas.order_save.schemas.save import logger
-from foms.areas.order_save.service.flat_columns import _ISO_DATE_RE, _denied_flag_paths
+from foms.areas.order_save.service.flat_columns import ISO_DATE_RE, find_denied_flag_paths
 from foms.areas.order_save.service.preserve import (
-    _missing_required_structured_fields,
-    _structured_measurement_date,
+    missing_required_structured_fields,
+    structured_measurement_date,
 )
 from foms.services.audit_writer import record_access_denied
 from foms.services.orders.construction_type import normalize_regional_construction_type
@@ -48,7 +48,7 @@ def check_form(order: Any, order_id: int, form: PutForm, caller: PutCaller) -> O
     sd = form.structured_data
     workflow = (sd or {}).get('workflow') if isinstance(sd, dict) else None
     form.requested_stage = str((workflow or {}).get('stage') or '').strip() if isinstance(workflow, dict) else ''
-    form.had_measurement_date = bool(_structured_measurement_date(
+    form.had_measurement_date = bool(structured_measurement_date(
         order.structured_data if isinstance(order.structured_data, dict) else {}
     ))
     return (
@@ -62,7 +62,7 @@ def _clean_shipping_date(form: PutForm) -> Optional[Answer]:
     if form.shipping_scheduled_date is None:
         return None
     form.shipping_scheduled_date = str(form.shipping_scheduled_date).strip()
-    if form.shipping_scheduled_date and not _ISO_DATE_RE.match(form.shipping_scheduled_date):
+    if form.shipping_scheduled_date and not ISO_DATE_RE.match(form.shipping_scheduled_date):
         return {'success': False, 'message': '상차일 형식이 올바르지 않습니다(YYYY-MM-DD).'}, 400
     return None
 
@@ -77,7 +77,7 @@ def _lock_flags_without_permission(order: Any, order_id: int, form: PutForm, cal
     form.factory2_editable = can_toggle_factory2_flag(caller.user)
     if flags_editable and form.factory2_editable:
         return
-    denied_flag_paths = _denied_flag_paths(
+    denied_flag_paths = find_denied_flag_paths(
         order,
         form.payload,
         regional_locked=not flags_editable,
@@ -109,7 +109,7 @@ def _check_document(order_id: int, form: PutForm) -> Optional[Answer]:
     if structured_data is not None and not isinstance(structured_data, dict):
         return {'success': False, 'message': 'structured_data는 JSON 객체여야 합니다.'}, 400
     if structured_data is not None:
-        missing = _missing_required_structured_fields(structured_data)
+        missing = missing_required_structured_fields(structured_data)
         if missing:
             logger.warning(f"[ERP_ORDER] 필수값 누락 저장 차단 order_id={order_id}: {missing}")
             return {'success': False, 'message': f"필수 항목을 입력해주세요: {', '.join(missing)}"}, 400

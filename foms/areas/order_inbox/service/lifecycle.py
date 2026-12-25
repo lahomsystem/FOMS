@@ -8,7 +8,7 @@ from typing import Any, Mapping, Optional
 
 from sqlalchemy.exc import IntegrityError
 
-from foms.areas.order_inbox.queries.lifecycle import _lock, _taken
+from foms.areas.order_inbox.queries.lifecycle import lock_proposal, is_taken
 from foms.areas.order_inbox.service.access import can_decide
 from foms.areas.order_inbox.service.freshness import expiry as _expiry
 from foms.areas.order_inbox.service.notify import proposal_created
@@ -145,7 +145,7 @@ def _actor_id(actor: Any) -> Optional[int]:
 
 def _decidable(session: Any, proposal_id: Any, actor: Any, *, lock_order: bool) -> tuple[Any, ActionSpec, Any]:
     """잠근 제안 · 할 일 · 주문 — 없거나 결정할 수 없으면 ``ACTION_FORBIDDEN``(없는 것과 같은 404)."""
-    row = _lock(session, proposal_id)
+    row = lock_proposal(session, proposal_id)
     spec = ACTIONS.get(row.action) if row is not None else None
     order = None
     if row is not None and row.order_id is not None:
@@ -239,7 +239,7 @@ def propose(session: Any, *, action: str, proposed_by: str, order: Any, params: 
         preview=fns.preview(action, order, clean), reason=text, evidence=proofs, level=level, status=STATUS_OPEN,
         base_version=getattr(order, "mutation_version", None), dedupe_key=key, source_kind=source_kind,
         source_ref=source_ref, created_at=now, expires_at=_expiry(now, clean, fns.deadline(action, order, clean)))
-    if _taken(session, row) or not _insert(session, row):
+    if is_taken(session, row) or not _insert(session, row):
         return None
     keys = [proof["ref"] for proof in proofs if proof["kind"] == "brain"]
     record_uses(session, keys, READER_ERP_ACTION, "proposal", row.id, now)
@@ -354,7 +354,7 @@ def _execute(session: Any, runner: Runner, request: RunRequest) -> RunOutcome:
 
 def _finish(session: Any, request: RunRequest, outcome: RunOutcome) -> dict[str, Any]:
     """③ 결과 · 감사 커밋. 막힘이면 ``open`` 으로 되돌리고 ``ACTION_PRECONDITION``."""
-    row = _lock(session, request.proposal_id)
+    row = lock_proposal(session, request.proposal_id)
     if row is not None and row.status != STATUS_EXECUTED:
         if outcome.status == OUTCOME_BLOCKED:
             row.status, row.result, row.error_code = STATUS_OPEN, None, None

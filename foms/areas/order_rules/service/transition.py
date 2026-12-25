@@ -25,10 +25,10 @@ from foms.areas.order_rules.service.transition_commands import (
     ItemsConstructionOpenError,
     StageConflictError,
     TransitionCommand,
-    _AXIS_WRITERS,
-    _SIDEFX_SOURCE_DOMAIN,
-    _axis_value,
-    _changed_families,
+    AXIS_WRITERS,
+    SIDEFX_SOURCE_DOMAIN,
+    axis_value,
+    changed_families,
     get_command,
 )
 from foms.services.datetime_kst import now_utc_naive
@@ -110,7 +110,7 @@ def _check_gates(order: Order, move: _Move, actual_from: str) -> None:
 def _write_axis(sess: Session, order: Order, move: _Move, actual_from: str) -> OrderStateAxes:
     """축 값과 옛 상태 글을 쓰고, 쓴 뒤의 축을 돌려준다."""
     sd = copy.deepcopy(order.structured_data or {})
-    write = _AXIS_WRITERS[move.command.axis]
+    write = AXIS_WRITERS[move.command.axis]
     write(sd, order, move.target_value, actor_user_id=move.actor_user_id, now=move.now, reason=move.reason)
     # 생산을 벗어나면 도면 [수정 시작] 표시도 같은 사본에서 지운다
     release_on_stage_exit(
@@ -152,7 +152,7 @@ def _queue_effect(sess: Session, order: Order, move: _Move, actual_from: str, ev
     effect_type = move.command.effect_type
     row = enqueue_side_effect(
         sess,
-        source_domain=_SIDEFX_SOURCE_DOMAIN,
+        source_domain=SIDEFX_SOURCE_DOMAIN,
         source_id=event.id,
         effect_type=effect_type,
         payload={
@@ -173,14 +173,14 @@ def _move_order(sess: Session, order: Order, move: _Move, captured: Dict[str, An
     ensure_order_promoted(order)
     command = move.command
     axes_before = read_state_axes(order)
-    actual_from = _axis_value(axes_before, command.axis)
+    actual_from = axis_value(axes_before, command.axis)
     _check_gates(order, move, actual_from)
     axes_after = _write_axis(sess, order, move, actual_from)
     event = _record_event(sess, order, move, actual_from)
     outbox_id = _queue_effect(sess, order, move, actual_from, event)
     captured.update(axes_before=axes_before, axes_after=axes_after, event_id=event.id, outbox_id=outbox_id)
     return {
-        order.id: _changed_families(order.id, command.axis, actual_from, move.target_value, command.extra_families)
+        order.id: changed_families(order.id, command.axis, actual_from, move.target_value, command.extra_families)
     }
 
 

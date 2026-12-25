@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from models import OrderAssignment
 
 
-def _active_query(session: Session, order_id: int, domain: str):
+def active_query(session: Session, order_id: int, domain: str):
     """(order, domain) 의 active 배정 row 쿼리."""
     return session.query(OrderAssignment).filter(
         OrderAssignment.order_id == order_id,

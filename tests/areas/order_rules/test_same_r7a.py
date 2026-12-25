@@ -17,6 +17,7 @@ from foms.areas.order_rules.service import card_detail as new_detail
 from foms.services import erp_mobile_order_display as old
 from models import Order, OrderAttachment, OrderEvent, User
 from tests.postgres._helpers import pg_session
+from tests.support.new_names import find
 
 NUMBERS = itertools.count(780_001)
 START = datetime.datetime(2026, 12, 16, 9, 0)
@@ -32,7 +33,7 @@ def tried(call: Any, *args: Any, **kwargs: Any) -> Any:
 
 def assert_same(name: str, new: Any, *args: Any, **kwargs: Any) -> Any:
     before = tried(getattr(old, name), *copy.deepcopy(args), **copy.deepcopy(kwargs))
-    after = tried(getattr(new, name), *copy.deepcopy(args), **copy.deepcopy(kwargs))
+    after = tried(find(new, name), *copy.deepcopy(args), **copy.deepcopy(kwargs))
     assert after == before, (name, args, kwargs)
     return before
 
@@ -93,7 +94,7 @@ def sql_of(engine: Any, db: Any, call: Any, *args: Any, **kwargs: Any) -> tuple[
 
 def same_reads(engine: Any, db: Any, name: str, new: Any, *args: Any, **kwargs: Any) -> Any:
     before = sql_of(engine, db, getattr(old, name), *args, **kwargs)
-    after = sql_of(engine, db, getattr(new, name), *args, **kwargs)
+    after = sql_of(engine, db, find(new, name), *args, **kwargs)
     assert after == before, (name, args, kwargs)
     return before
 
@@ -136,7 +137,7 @@ def test_read_failures() -> None:
                             ("_attachment_count", new_badges, (1,)),
                             ("_single_attachment_count", new_badges, (1, {}))):
         kwargs = {"structured_data": {}} if name == "mobile_attachment_items" else {}
-        assert getattr(new, name)(Broken(), *args, **kwargs) == getattr(old, name)(Broken(), *args, **kwargs)
+        assert find(new, name)(Broken(), *args, **kwargs) == getattr(old, name)(Broken(), *args, **kwargs)
 
 
 def test_discount_failure_keeps_count(cards: Any, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,7 +148,7 @@ def test_discount_failure_keeps_count(cards: Any, monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(old, "discount_superseded_drawing_rows", boom)
     monkeypatch.setattr(new_badges, "discount_superseded_drawing_rows", boom)
-    assert new_badges._single_attachment_count(db, ids[0], sd) == old._single_attachment_count(db, ids[0], sd) == 7
+    assert new_badges.single_attachment_count(db, ids[0], sd) == old._single_attachment_count(db, ids[0], sd) == 7
 
 
 PRICES = [None, "", 0, 1200000, "1200000.7", "협의", "nan"]

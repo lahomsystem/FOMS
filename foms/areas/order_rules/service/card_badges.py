@@ -6,8 +6,8 @@ from typing import Any
 
 from foms.areas.order_rules.queries.card_files import count_attachments
 from foms.areas.order_rules.service.card_attachments import (
-    _CONSTRUCTION_PRIORITY_STAGE_CODES,
-    _MEASUREMENT_PRIORITY_STAGE_CODES,
+    CONSTRUCTION_PRIORITY_STAGE_CODES,
+    MEASUREMENT_PRIORITY_STAGE_CODES,
 )
 from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.drawing_confirm_cleanup import discount_superseded_drawing_rows
@@ -125,12 +125,12 @@ def resolve_queue_card_schedule(
     meas = _normalize_schedule_date(measurement_date)
     cons = _normalize_schedule_date(construction_date)
 
-    if code in _CONSTRUCTION_PRIORITY_STAGE_CODES:
+    if code in CONSTRUCTION_PRIORITY_STAGE_CODES:
         if cons:
             return {"label": "시공", "value": cons}
         if meas:
             return {"label": "실측", "value": meas}
-    if code in _MEASUREMENT_PRIORITY_STAGE_CODES:
+    if code in MEASUREMENT_PRIORITY_STAGE_CODES:
         if meas:
             return {"label": "실측", "value": meas}
         if cons:
@@ -174,7 +174,7 @@ def _attachment_count(db, order_id: int) -> int:
         return 0
 
 
-def _single_attachment_count(db, order_id: int, sd: dict[str, Any]) -> int:
+def single_attachment_count(db, order_id: int, sd: dict[str, Any]) -> int:
     """단건 첨부 개수 — 배치처럼 교체된 옛 도면 행을 빼고 센다(배치 == 단건).
 
     옛 도면 빼기 조회가 실패하면 원래 개수로 넘어간다(fail-open) — 개수 하나 때문에 행 전체가

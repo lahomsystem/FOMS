@@ -17,7 +17,10 @@ from foms.areas.order_new.routes import send as new
 from foms.areas.order_new.service import send as new_send
 from foms.core.area import one_job
 from foms.services import channel_draft_push, kakao_alimtalk
-from foms.services.order_draft_service import SEND_KIND_ALIMTALK, SEND_KIND_CHANNEL_MEASURE
+from foms.services.order_draft_service import (
+    SEND_KIND_ALIMTALK,
+    SEND_KIND_CHANNEL_MEASURE,
+)
 from models import Base, OrderDraft, User
 from tests.areas.order_quest.conftest import _empty_tables, _Watch, plain
 from tests.support.solapi_fixtures import solapi_env

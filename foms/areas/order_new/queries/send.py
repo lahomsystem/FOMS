@@ -6,7 +6,7 @@ from foms.core.db import get_db
 from models import OrderDraft
 
 
-def _load_draft(draft_key: str, uid: int, *, for_update: bool = False) -> OrderDraft | None:
+def load_draft(draft_key: str, uid: int, *, for_update: bool = False) -> OrderDraft | None:
     """**소유자 본인의** 초안 1건을 읽는다(남의 draft_key 로는 절대 발송되지 않는다).
 
     Args:

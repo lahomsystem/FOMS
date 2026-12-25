@@ -5,18 +5,18 @@ import uuid
 from flask import current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for
 
 from foms.areas.order_edit.service.edit_form import (
-    _apply_edit_to_structured_data,
-    _collect_edit_changes,
-    _describe_order_changes,
-    _log_and_respond_order_edit,
-    _parse_order_options,
-    _read_edit_form_values,
+    apply_edit_to_structured_data,
+    collect_edit_changes,
+    describe_order_changes,
+    log_and_respond_order_edit,
+    parse_order_options,
+    read_edit_form_values,
 )
 from foms.areas.order_edit.service.ledger import (
-    _REGIONAL_CHECKLIST_FIELDS,
-    _checklist_ledger_changes,
-    _flat_change,
-    _flat_ledger_changes,
+    REGIONAL_CHECKLIST_FIELDS,
+    checklist_ledger_changes,
+    flat_change,
+    flat_ledger_changes,
 )
 from foms.areas.order_edit.service.view_context import build_order_edit_get_context
 from foms.core.auth import get_request_user, login_required, role_required
@@ -118,7 +118,7 @@ def edit_order(order_id):
                 return redirect(url_for('order_pages.index'))
             construction_only = True
 
-    option_type, online_options, direct_options = _parse_order_options(order)
+    option_type, online_options, direct_options = parse_order_options(order)
 
     if request.method == 'POST':
         try:
@@ -126,12 +126,12 @@ def edit_order(order_id):
                 received_date, received_time, customer_name, phone, address, product, notes, status,
                 measurement_date, measurement_time, completion_date, manager_name, scheduled_date,
                 as_received_date, as_completed_date, shipping_scheduled_date, options_data_json_to_save,
-            ) = _read_edit_form_values(order, db)
+            ) = read_edit_form_values(order, db)
 
             _od = lambda a, d=None: getattr(order, a, d)
             (
                 changes, is_regional_new, is_self_measurement_new, construction_type_new, new_payment_amount,
-            ) = _collect_edit_changes(
+            ) = collect_edit_changes(
                 order,
                 received_date=received_date, received_time=received_time, customer_name=customer_name,
                 phone=phone, address=address, product=product, notes=notes, status=status,
@@ -179,7 +179,7 @@ def edit_order(order_id):
             elif not is_cabinet_new:
                 setattr(order, 'cabinet_status', None)
             setattr(order, 'construction_type', construction_type_new)
-            site_address_jsonb_changed, sd_ledger_changes = _apply_edit_to_structured_data(
+            site_address_jsonb_changed, sd_ledger_changes = apply_edit_to_structured_data(
                 order, measurement_date, measurement_time, scheduled_date, customer_name, phone,
             )
             if site_address_jsonb_changed and 'address' not in changes:
@@ -188,23 +188,23 @@ def edit_order(order_id):
             # 쓰기 직전 값을 떠야 before/after 가 남는다(비지방 주문은 루프 자체가 안 돈다).
             checklist_before = {
                 field: bool(getattr(order, field, False))
-                for field in _REGIONAL_CHECKLIST_FIELDS
+                for field in REGIONAL_CHECKLIST_FIELDS
             }
             if bool(getattr(order, 'is_regional', False)):
-                for f in _REGIONAL_CHECKLIST_FIELDS:
+                for f in REGIONAL_CHECKLIST_FIELDS:
                     setattr(order, f, f in request.form)
 
             # AUDIT-GAP-01: 원장 행은 저장과 **같은 트랜잭션**에 싣는다(아래 commit 이 함께 커밋).
             # record_field_changes 는 이미 fail-open 이라 여기서 다시 감싸지 않는다.
             change_set_id = str(uuid.uuid4())
             ledger_changes = list(sd_ledger_changes)
-            ledger_changes.extend(_flat_ledger_changes(changes))
-            cabinet_status_change = _flat_change(
+            ledger_changes.extend(flat_ledger_changes(changes))
+            cabinet_status_change = flat_change(
                 'cabinet_status', cabinet_status_before, getattr(order, 'cabinet_status', None)
             )
             if cabinet_status_change:
                 ledger_changes.append(cabinet_status_change)
-            ledger_changes.extend(_checklist_ledger_changes(order, checklist_before))
+            ledger_changes.extend(checklist_ledger_changes(order, checklist_before))
             record_field_changes(
                 db, ledger_changes,
                 order_id=int(order_id),
@@ -230,9 +230,9 @@ def edit_order(order_id):
             if 'address' in changes or site_address_jsonb_changed:
                 enqueue_geocode_order_address(order_id)
 
-            change_descriptions = _describe_order_changes(changes)
+            change_descriptions = describe_order_changes(changes)
 
-            return _log_and_respond_order_edit(
+            return log_and_respond_order_edit(
                 order_id, customer_name, change_descriptions, change_set_id, ledger_changes,
                 regional_missing_return,
             )

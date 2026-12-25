@@ -12,12 +12,12 @@ from foms.areas.order_rules.service.diff_values import (
     MAX_CHANGES,
     SCALAR_PATHS,
     SITE_EXTRA_PATH,
-    _SITE_EXTRA_UNIT,
-    _change,
-    _get_path,
-    _is_numeric_path,
-    _is_unset,
-    _normalize,
+    SITE_EXTRA_UNIT,
+    change_line,
+    value_at,
+    is_numeric_path,
+    is_unset,
+    normalize_value,
 )
 from foms.areas.order_rules.service.item_uid import item_uid_of
 from foms.services.shipment.item_load import load_label, loads_by_position
@@ -43,7 +43,7 @@ def _item_name(item: dict[str, Any]) -> str | None:
     :param item: 품목 dict.
     :return: 이름 문자열 또는 ``None``.
     """
-    name = _normalize(item.get("product_name"), numeric=False)
+    name = normalize_value(item.get("product_name"), numeric=False)
     return name if isinstance(name, str) else None
 
 
@@ -86,9 +86,9 @@ def _site_extra_summary(source: Any) -> tuple[Any, str | None]:
 
     :param source: ``structured_data``.
     :return: ``(비교키, 표시값)`` — 표시값은 ``3건`` (라벨은 읽기 시점에 붙는다,
-        :data:`_SITE_EXTRA_UNIT` 참조). 내용 있는 항목이 하나도 없으면 ``(None, None)``.
+        :data:`SITE_EXTRA_UNIT` 참조). 내용 있는 항목이 하나도 없으면 ``(None, None)``.
     """
-    entries = _get_path(source, SITE_EXTRA_PATH)
+    entries = value_at(source, SITE_EXTRA_PATH)
     if not isinstance(entries, list):
         return None, None
 
@@ -106,7 +106,7 @@ def _site_extra_summary(source: Any) -> tuple[Any, str | None]:
     if not normalized:
         return None, None
     key = json.dumps(normalized, sort_keys=True, ensure_ascii=False)
-    return key, f"{len(normalized)}{_SITE_EXTRA_UNIT}"
+    return key, f"{len(normalized)}{SITE_EXTRA_UNIT}"
 
 
 def _diff_site_extra(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
@@ -122,7 +122,7 @@ def _diff_site_extra(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         return
     if new_display is not None and new_display == old_display:
         new_display = f"{new_display}{CONTENT_MODIFIED_MARK}"
-    yield _change(SITE_EXTRA_PATH, old_display, new_display)
+    yield change_line(SITE_EXTRA_PATH, old_display, new_display)
 
 
 def _diff_item_pair(
@@ -140,18 +140,18 @@ def _diff_item_pair(
     name = _item_name(new_item) or _item_name(old_item)
     for field in ITEM_FIELDS:
         path = f"items.{index}.{field}"
-        numeric = _is_numeric_path(path)
-        before = _normalize(old_item.get(field), numeric=numeric)
-        after = _normalize(new_item.get(field), numeric=numeric)
+        numeric = is_numeric_path(path)
+        before = normalize_value(old_item.get(field), numeric=numeric)
+        after = normalize_value(new_item.get(field), numeric=numeric)
         if before == after:
             continue
-        if _is_unset(before, numeric=numeric) and _is_unset(after, numeric=numeric):
+        if is_unset(before, numeric=numeric) and is_unset(after, numeric=numeric):
             continue  # 미지정 ↔ 기본값(0·False·빈 목록)은 변경이 아니다.
-        yield _change(path, before, after, item=name, uid=item_uid_of(new_item))
+        yield change_line(path, before, after, item=name, uid=item_uid_of(new_item))
     old_key, old_display = _spec_rows_summary(old_item)
     new_key, new_display = _spec_rows_summary(new_item)
     if old_key != new_key:
-        yield _change(f"items.{index}.spec_rows", old_display, new_display,
+        yield change_line(f"items.{index}.spec_rows", old_display, new_display,
                       item=name, uid=item_uid_of(new_item))
 
 
@@ -175,7 +175,7 @@ def _diff_items_by_uid(
         uid = item_uid_of(new_item)
         old_item = old_by_uid.get(uid)
         if old_item is None:
-            yield _change(f"items.{index}", None, _item_name(new_item) or "(이름 없음)",
+            yield change_line(f"items.{index}", None, _item_name(new_item) or "(이름 없음)",
                           op="add", uid=uid)
             continue
         yield from _diff_item_pair(index, old_item, new_item)
@@ -183,7 +183,7 @@ def _diff_items_by_uid(
     for index, old_item in enumerate(old_items):
         uid = item_uid_of(old_item)
         if uid not in new_uids:
-            yield _change(f"items.{index}", _item_name(old_item) or "(이름 없음)", None,
+            yield change_line(f"items.{index}", _item_name(old_item) or "(이름 없음)", None,
                           op="remove", uid=uid)
 
 
@@ -211,9 +211,9 @@ def _diff_items(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         yield from _diff_item_pair(index, old_items[index], new_items[index])
 
     for index in range(common, len(new_items)):
-        yield _change(f"items.{index}", None, _item_name(new_items[index]) or "(이름 없음)", op="add")
+        yield change_line(f"items.{index}", None, _item_name(new_items[index]) or "(이름 없음)", op="add")
     for index in range(common, len(old_items)):
-        yield _change(f"items.{index}", _item_name(old_items[index]) or "(이름 없음)", None, op="remove")
+        yield change_line(f"items.{index}", _item_name(old_items[index]) or "(이름 없음)", None, op="remove")
 
 
 #: 품목 시공자 원장 경로 꼬리(``items.<n>.workers`` — 제품별 시공자, 감사용).
@@ -257,10 +257,10 @@ def _diff_item_workers(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
     for index, item in enumerate(_items_of(new_sd)):
         if not item or isinstance(item.get("cancel"), dict):
             continue
-        before = _normalize(_item_workers_of(old_sd, item), numeric=False)
-        after = _normalize(_item_workers_of(new_sd, item), numeric=False)
+        before = normalize_value(_item_workers_of(old_sd, item), numeric=False)
+        after = normalize_value(_item_workers_of(new_sd, item), numeric=False)
         if before != after:
-            yield _change(f"items.{index}.{ITEM_WORKERS_FIELD}", before, after,
+            yield change_line(f"items.{index}.{ITEM_WORKERS_FIELD}", before, after,
                           item=_item_name(item), uid=item_uid_of(item))
 
 
@@ -298,7 +298,7 @@ def _diff_item_load(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         if before is None or before == after or index >= len(items):
             continue
         item = items[index]
-        yield _change(f"items.{index}.{ITEM_LOAD_FIELD}", load_label(before), load_label(after),
+        yield change_line(f"items.{index}.{ITEM_LOAD_FIELD}", load_label(before), load_label(after),
                       item=_item_name(item), uid=item_uid_of(item))
 
 
@@ -332,14 +332,14 @@ def diff_structured(
 
     collected: list[dict[str, Any]] = []
     for path in SCALAR_PATHS:
-        numeric = _is_numeric_path(path)
-        before = _normalize(_get_path(old_doc, path), numeric=numeric)
-        after = _normalize(_get_path(new_doc, path), numeric=numeric)
+        numeric = is_numeric_path(path)
+        before = normalize_value(value_at(old_doc, path), numeric=numeric)
+        after = normalize_value(value_at(new_doc, path), numeric=numeric)
         if before == after:
             continue
-        if _is_unset(before, numeric=numeric) and _is_unset(after, numeric=numeric):
+        if is_unset(before, numeric=numeric) and is_unset(after, numeric=numeric):
             continue  # 미지정 ↔ 기본값(0·False·빈 목록)은 변경이 아니다.
-        collected.append(_change(path, before, after))
+        collected.append(change_line(path, before, after))
 
     collected.extend(_diff_site_extra(old_doc, new_doc))
     collected.extend(_diff_items(old_doc, new_doc))

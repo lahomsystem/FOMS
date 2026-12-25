@@ -13,7 +13,7 @@ from foms.api.cs.as_orders import (
     _request_hash,
     _scope_hash,
 )
-from foms.areas.order_field.service.field_values import _as_date_changed, _build_order_update_response
+from foms.areas.order_field.service.field_values import as_date_changed, build_order_update_response
 from foms.areas.order_rules.service.cs_complete import complete_order_as_cs
 from foms.areas.order_stage.service.admin_override import record_admin_override_event
 from foms.core.auth import log_access
@@ -81,7 +81,7 @@ _EXTRA_FAMILIES_BY_FIELD: dict[str, tuple[str, ...]] = {
 _DRAWING_ALERT_FIELDS = frozenset({"measurement_date", "scheduled_date", "construction_type", "address"})
 
 
-def _bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dict[str, Any], user_id: Any) -> Answer:
+def bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dict[str, Any], user_id: Any) -> Answer:
     """AS 완료일 칸을 AS 건의 완료 · 완료 취소 명령으로 바꿔 처리한다.
 
     AS 대시보드와 태블릿 비교 화면의 완료 버튼이 이 칸을 보낸다. 값을 바로 쓰면 주문 상태까지
@@ -101,16 +101,16 @@ def _bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dic
         return {"success": False, "message": "완료일 형식이 올바르지 않습니다. (YYYY-MM-DD)"}, 400
     structured_data = getattr(order, "structured_data", None) or {}
     before_completed = _normalize_date_to_yyyymmdd(getattr(order, "as_completed_date", None))
-    if not _as_date_changed(getattr(order, "as_completed_date", None), normalized):
+    if not as_date_changed(getattr(order, "as_completed_date", None), normalized):
         # 같은 값을 다시 저장하면 아무것도 남기지 않는다. 덧붙이기만 하는 기록이 겹쳐 쌓이면 안 된다.
-        return _build_order_update_response(order, "as_completed_date", value, structured_data), 200
+        return build_order_update_response(order, "as_completed_date", value, structured_data), 200
     refused = _run_as_cycle_command(db, order, user, normalized, body)
     if refused is not None:
         return refused
     _record_as_completed_change(db, order, before_completed, normalized, value, user_id)
     db.commit()
     _invalidate_shipment_asrec_caches("field_update:as_completed_date")
-    return _build_order_update_response(
+    return build_order_update_response(
         order, "as_completed_date", value, getattr(order, "structured_data", None) or {}), 200
 
 
@@ -209,7 +209,7 @@ def _record_as_completed_change(
     )
 
 
-def _team_scope_error(user: Any, field: str, value: Any) -> Answer | None:
+def team_scope_error(user: Any, field: str, value: Any) -> Answer | None:
     """담당자 · 상태 칸은 그 칸을 맡은 팀만 고친다. 이 주소는 직원 모두에게 열려 있어 칸마다 따로 본다.
 
     담당자와 주문 단계 상태는 주문서의 칸이라 영업 · CS(``ERP_EDIT``)만, 물류 보드의 상태
@@ -234,7 +234,7 @@ def _team_scope_error(user: Any, field: str, value: Any) -> Answer | None:
     }, 403
 
 
-def _complete_order_by_cs_override(
+def complete_order_by_cs_override(
     db: Any,
     order: Order,
     user: Any,
@@ -290,7 +290,7 @@ def _log_forced_complete(order: Order, user_id: Any, old_status: Any) -> None:
     )
 
 
-def _apply_field_update_change_alerts(
+def apply_field_update_change_alerts(
     db: Any,
     order: Order,
     field: str,
@@ -366,7 +366,7 @@ def _production_date_alert(db: Any, order: Order, prod_cons_change: tuple[Any, A
     )
 
 
-def _finalize_field_update_alerts(
+def finalize_field_update_alerts(
     db: Any,
     drawing_notif: Any,
     drawing_notif_created: bool,
@@ -394,7 +394,7 @@ def _finalize_field_update_alerts(
         )
 
 
-def _invalidate_field_update_caches(order: Order, field: str, status_snapshot: Any) -> None:
+def invalidate_field_update_caches(order: Order, field: str, status_snapshot: Any) -> None:
     """칸 하나를 고친 뒤 대시보드 · AS 추천 캐시를 비운다(실패는 경고만 남기고 이어 간다)."""
     # AS 상태인 주문은 어느 칸을 고쳐도 비운다.
     as_context = status_snapshot in ("AS", "AS_RECEIVED", "AS_COMPLETED")

@@ -21,6 +21,7 @@ from foms.services import order_display_utils as old_utils
 from foms.services import order_timeline_v3 as old_timeline
 from models import Order, OrderAttachment, OrderEvent, User
 from tests.postgres._helpers import pg_session
+from tests.support.new_names import find
 
 NUMBERS = itertools.count(810_001)
 PEOPLE = itertools.count(815_001)
@@ -55,7 +56,7 @@ def as_text(value: Any) -> str:
 def test_display_utils(value: Any) -> None:
     for name in ("_ensure_dict", "format_options_for_display"):
         before = tried(getattr(old_utils, name), copy.deepcopy(value))
-        after = tried(getattr(new_utils, name), copy.deepcopy(value))
+        after = tried(find(new_utils, name), copy.deepcopy(value))
         assert after == before and type(after) is type(before), (name, value)
 
 

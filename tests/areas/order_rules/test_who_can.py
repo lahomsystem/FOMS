@@ -23,7 +23,15 @@ from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_actions.lifecycle import propose
 from foms.services.erp_sync_columns import sync_erp_flat_columns
-from models import Order, OrderDraft, OrderEvent, OrderFieldChange, OrderFreelancerLink, PartnerOrg, User
+from models import (
+    Order,
+    OrderDraft,
+    OrderEvent,
+    OrderFieldChange,
+    OrderFreelancerLink,
+    PartnerOrg,
+    User,
+)
 from tests.support.client_helpers import client_for_user_or_anon
 from tests.support.freelancer_designate import designate
 from tests.support.graft_switches import switches  # noqa: F401

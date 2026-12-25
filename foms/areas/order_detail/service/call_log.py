@@ -13,7 +13,7 @@ from typing import Any, List, Mapping, NamedTuple, Optional, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.order_detail.queries.call_log import _resolve_by_name, find_order
+from foms.areas.order_detail.queries.call_log import resolve_by_name, find_order
 from foms.core.auth import get_user_by_id, log_access
 from foms.core.cache import (
     DASHBOARD_FAMILY_MEASUREMENT,
@@ -139,7 +139,7 @@ def log_call_response(
     idempotency_key = (read_header("Idempotency-Key") or "").strip() or None
 
     call = _CallWrite(order_id, result, memo, measurement_date, user_id)
-    by_name = _resolve_by_name(db, user_id, username)
+    by_name = resolve_by_name(db, user_id, username)
     captured: dict = {}
     try:
         outcome = _save_call(db, order, call, by_name, expected_versions, idempotency_key, captured)

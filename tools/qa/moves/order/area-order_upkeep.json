@@ -6,30 +6,30 @@
         "foms/services/orders/delete_retention.py:OPERATION_ID",
         "foms/services/orders/delete_retention.py:PACKET_ID",
         "foms/services/orders/delete_retention.py:DEFAULT_PHASE",
-        "foms/services/orders/delete_retention.py:_DELETED_AT_FORMAT",
+        "foms/services/orders/delete_retention.py:_DELETED_AT_FORMAT as DELETED_AT_FORMAT",
         "foms/services/orders/delete_retention.py:DEFAULT_RETENTION_DAYS",
         "foms/services/orders/delete_retention.py:DEFAULT_BATCH_SIZE",
-        "foms/services/orders/delete_retention.py:_ADVISORY_LOCK_KEY",
+        "foms/services/orders/delete_retention.py:_ADVISORY_LOCK_KEY as ADVISORY_LOCK_KEY",
         "foms/services/orders/delete_retention.py:_DELETE_CHILD_REFERRERS",
         "foms/services/orders/delete_retention.py:DeleteRetentionError",
         "foms/services/orders/delete_retention.py:DeleteRetentionDriftError",
         "foms/services/orders/delete_retention.py:DeleteRetentionFKError",
         "foms/services/orders/delete_retention.py:DeleteRetentionResult",
-        "foms/services/orders/delete_retention.py:_canonical_bytes",
-        "foms/services/orders/delete_retention.py:_sha256_hex",
-        "foms/services/orders/delete_retention.py:_classify_referrers",
-        "foms/services/orders/delete_retention.py:_assert_fk_coverage",
-        "foms/services/orders/delete_retention.py:_parse_deleted_at",
+        "foms/services/orders/delete_retention.py:_canonical_bytes as canonical_bytes",
+        "foms/services/orders/delete_retention.py:_sha256_hex as sha256_hex",
+        "foms/services/orders/delete_retention.py:_classify_referrers as classify_referrers",
+        "foms/services/orders/delete_retention.py:_assert_fk_coverage as assert_fk_coverage",
+        "foms/services/orders/delete_retention.py:_parse_deleted_at as parse_deleted_at",
         "foms/services/orders/delete_retention.py:select_retention_targets",
         "foms/services/orders/delete_retention.py:_attachment_ref_sha256",
-        "foms/services/orders/delete_retention.py:_order_snapshot"
+        "foms/services/orders/delete_retention.py:_order_snapshot as order_snapshot"
       ]
     },
     "foms/areas/order_upkeep/queries/retention_plan.py": {
       "about": "오래된 휴지통 주문 가운데 아주 지울 것을 고르고 계획을 세운다 — DB 를 읽고 쓰는 곳.",
       "from": [
         "foms/services/orders/delete_retention.py:_referring_fks",
-        "foms/services/orders/delete_retention.py:_dependency_totals"
+        "foms/services/orders/delete_retention.py:_dependency_totals as dependency_totals"
       ]
     },
     "foms/areas/order_upkeep/service/retention_apply.py": {

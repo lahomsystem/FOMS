@@ -144,7 +144,7 @@ def both(app: Flask, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[Stor
     monkeypatch.setattr(dashboard_cache, "invalidate_dashboard_families", lambda *a, **k: emptied.append((a, k)))
     monkeypatch.setattr(old_runners, "invalidate_all_dashboard_slice_caches", lambda: emptied.append("모두"))
     monkeypatch.setattr(old_quest, "_finalize_handed_alert", lambda _db, rows: None)
-    monkeypatch.setattr(new_approve, "_finalize_handed_alert", lambda _db, rows: None)
+    monkeypatch.setattr(new_approve, "finalize_handed_alert", lambda _db, rows: None)
 
     def run(story: Story) -> tuple[Any, list[str]]:
         seen = []
@@ -242,7 +242,7 @@ def test_drawing_people(both: Any) -> None:
         seed.user(team=" DRAWING ")
         seed.user(team="CS")
         order = seed.order()
-        code = new_people._drawing_people if is_new else fns._drawing_people
+        code = new_people.drawing_people if is_new else fns._drawing_people
         db_session.refresh(order)
         return call(code, order), call(code, None)
 

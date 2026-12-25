@@ -7,11 +7,11 @@ from sqlalchemy import String
 
 from foms.areas.order_trash.service.soft_delete import soft_delete_order
 from foms.areas.order_trash.service.trash_rows import (
-    _TRASH_COLUMNS,
-    _build_trash_display_orders,
-    _flash_restore_result,
-    _invalidate_dashboard_caches_after_delete,
-    _restore_trashed_order,
+    TRASH_COLUMNS,
+    build_trash_display_orders,
+    flash_restore_result,
+    invalidate_dashboard_caches_after_delete,
+    restore_trashed_order,
     logger,
 )
 from foms.core.auth import get_user_by_id, log_access, login_required, role_required
@@ -75,7 +75,7 @@ def delete_order(order_id):
 
         # 삭제 즉시 반영: 대시보드 read-slice 캐시(TTL 최대 300초)를 무효화하지 않으면
         # 삭제한 주문이 실측 날짜별 집계 등에 최대 5분 잔존한다(2026-08-10 운영 사고).
-        _invalidate_dashboard_caches_after_delete("order_delete")
+        invalidate_dashboard_caches_after_delete("order_delete")
 
         try:
             from foms.services.notifications.production_change import finalize_production_change_alert
@@ -112,7 +112,7 @@ def trash():
     # status=='DELETED' 미러(DELETE-BULK 전이기)에 의존하지 않는다.
     # ORM 인스턴스가 아니라 컬럼 행으로 읽는다(표시 행으로 옮겨 담을 뿐이라 식별자 지도가
     # 필요 없다). 술어·정렬·전량 표시는 그대로다 — 휴지통 화면에는 페이지가 없다.
-    query = db.query(*_TRASH_COLUMNS).filter(Order.deleted_at.isnot(None))
+    query = db.query(*TRASH_COLUMNS).filter(Order.deleted_at.isnot(None))
     if search_term:
         search_pattern = f"%{search_term}%"
         query = query.filter(
@@ -124,7 +124,7 @@ def trash():
             | (Order.notes.like(search_pattern))
             | (Order.structured_data.cast(String).like(search_pattern))
         )
-    orders = _build_trash_display_orders(query.order_by(Order.deleted_at.desc()).all())
+    orders = build_trash_display_orders(query.order_by(Order.deleted_at.desc()).all())
     parent = gnav_orders_layout_parent()
     html = render_template(
         "orders/trash.html",
@@ -163,7 +163,7 @@ def restore_orders():
         for order in orders:
             if int(order.id) in rejected_draft_ids:
                 continue
-            change = _restore_trashed_order(db, order, actor_user_id)
+            change = restore_trashed_order(db, order, actor_user_id)
             restored_ids.append(int(order.id))
             # 주문마다 번호가 남는 감사행(예전 요약 한 줄에는 번호가 없었다 — 2026-10-05 조사).
             log_access(
@@ -180,8 +180,8 @@ def restore_orders():
         )
         db.commit()
         # 복원도 주문이 모든 탭에 다시 나타나는 전이 → 삭제와 동일하게 즉시 무효화.
-        _invalidate_dashboard_caches_after_delete("order_restore")
-        _flash_restore_result(len(restored_ids), rejected_draft_ids)
+        invalidate_dashboard_caches_after_delete("order_restore")
+        flash_restore_result(len(restored_ids), rejected_draft_ids)
     except Exception as exc:
         db.rollback()
         flash(f"주문 복원 중 오류가 발생했습니다: {str(exc)}", "error")

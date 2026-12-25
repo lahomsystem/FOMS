@@ -7,7 +7,7 @@ from typing import Any, Iterable
 
 from sqlalchemy import func, or_
 
-from foms.areas.order_inbox.queries.notify import _users
+from foms.areas.order_inbox.queries.notify import users_by_id
 from foms.areas.order_inbox.service.access import can_run, can_settle
 from foms.areas.order_inbox.service.registry import ACTIONS, ActionSpec
 from foms.services.ai_staff.registry import agent_of
@@ -38,7 +38,7 @@ PENDING_KEY = "foms_erp_action_push_pending"
 
 def _deciders(session: Any, ids: Iterable[int], spec: ActionSpec, order: Any) -> list[int]:
     """번호들 가운데 이 제안을 볼 · 승인할 수 있는 사람(번호 순) — 사용자 줄은 한 질의로 읽는다."""
-    users = _users(session, ids)
+    users = users_by_id(session, ids)
     return [uid for uid in sorted(users) if can_run(users[uid], spec, order)]
 
 
@@ -85,7 +85,7 @@ def recipients(session: Any, proposal: Any) -> list[int]:
     if spec is None or order is None:
         return []
     names = order_manager_names(order.structured_data, getattr(order, "manager_name", None))
-    people = _users(session, manager_name_recipient_ids(session, names, order.id) if names else ())
+    people = users_by_id(session, manager_name_recipient_ids(session, names, order.id) if names else ())
     managers = [uid for uid in sorted(people) if can_run(people[uid], spec, order)]
     settled = any(can_settle(people[uid], spec, order) for uid in managers)
     admins = _deciders(session, broad_recipient_ids(session, func.upper(User.role) == ADMIN_ROLE), spec, order)

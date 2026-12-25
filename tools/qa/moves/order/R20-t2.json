@@ -25,7 +25,7 @@
     "foms/areas/order_stage/queries/override.py": {
       "about": "단계를 건너뛰어 바꾼다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/api/orders/stage_override.py:_audit_stage_override_status"
+        "foms/api/orders/stage_override.py:_audit_stage_override_status as audit_stage_override_status"
       ]
     },
     "foms/areas/order_stage/service/override_targets.py": {
@@ -112,7 +112,7 @@
       "from": [
         "foms/services/orders/erp_automation.py:_ACTIVE_STATUSES",
         "foms/services/orders/erp_automation.py:_meta_auto_key",
-        "foms/services/orders/erp_automation.py:_active_auto_tasks_by_key"
+        "foms/services/orders/erp_automation.py:_active_auto_tasks_by_key as active_auto_tasks_by_key"
       ]
     },
     "foms/areas/order_stage/service/auto_tasks.py": {
@@ -129,7 +129,7 @@
     "foms.api.orders:update_order_status": "foms.areas.order_stage.routes.status:update_order_status",
     "foms.api.orders:bulk_update_order_status": "foms.areas.order_stage.routes.status:bulk_update_order_status",
     "foms.api.orders.status:_POLICY_SET_MAIN_STAGE": "foms.areas.order_stage.service.status:_POLICY_SET_MAIN_STAGE",
-    "foms.api.orders.status:_bulk_audit": "foms.areas.order_stage.service.status:_bulk_audit",
+    "foms.api.orders.status:_bulk_audit": "foms.areas.order_stage.service.status:bulk_audit",
     "foms.api.orders.status:_single_audit": "foms.areas.order_stage.service.status:_single_audit",
     "foms.api.orders.status:should_canonicalize_main_status": "foms.areas.order_stage.service.status:should_canonicalize_main_status",
     "foms.api.orders.status:apply_canonical_main_stage": "foms.areas.order_stage.service.status:apply_canonical_main_stage",
@@ -138,16 +138,16 @@
     "foms.api.orders.status:_parse_expected_versions": "foms.areas.order_stage.service.status_bulk:_parse_expected_versions",
     "foms.api.orders.status:_bulk_soft_delete_response": "foms.areas.order_stage.service.status_bulk:_bulk_soft_delete_response",
     "foms.api.orders.status:bulk_update_order_status_response": "foms.areas.order_stage.service.status_bulk:bulk_update_order_status_response",
-    "foms.api.orders.status_common:_idempotency_key": "foms.areas.order_stage.service.status_common:_idempotency_key",
-    "foms.api.orders.status_common:_scope_hash": "foms.areas.order_stage.service.status_common:_scope_hash",
-    "foms.api.orders.status_common:_request_hash": "foms.areas.order_stage.service.status_common:_request_hash",
-    "foms.api.orders.status_common:_transition_error_response": "foms.areas.order_stage.service.status_common:_transition_error_response",
+    "foms.api.orders.status_common:_idempotency_key": "foms.areas.order_stage.service.status_common:idempotency_key_of",
+    "foms.api.orders.status_common:_scope_hash": "foms.areas.order_stage.service.status_common:scope_hash_of",
+    "foms.api.orders.status_common:_request_hash": "foms.areas.order_stage.service.status_common:request_hash_of",
+    "foms.api.orders.status_common:_transition_error_response": "foms.areas.order_stage.service.status_common:transition_error_response",
     "foms.api.orders.status_logistics:apply_canonical_logistics": "foms.areas.order_stage.service.status_logistics:apply_canonical_logistics",
     "foms.api.orders.status_logistics:close_logistics_or_error": "foms.areas.order_stage.service.status_logistics:close_logistics_or_error",
     "foms.api.orders.status_logistics:completed_logistics_response": "foms.areas.order_stage.service.status_logistics:completed_logistics_response",
     "foms.api.cs.complete:_POLICY_CS_COMPLETE": "foms.areas.order_stage.routes.complete:_POLICY_CS_COMPLETE",
     "foms.api.cs.complete:_CS_STAGES": "foms.areas.order_stage.routes.complete:_CS_STAGES",
-    "foms.api.cs.complete:_idempotency_key": "foms.areas.order_stage.routes.complete:_idempotency_key",
+    "foms.api.cs.complete:_idempotency_key": "foms.areas.order_stage.service.status_common:idempotency_key_of",
     "foms.api.cs.complete:api_cs_complete": "foms.areas.order_stage.routes.complete:api_cs_complete",
     "foms.api.orders:api_order_item_construction_done_undo": "foms.areas.order_stage.routes.complete:api_order_item_construction_done_undo",
     "foms.api.orders.item_construction_done:logger": "foms.areas.order_stage.service.item_done_undo:logger",

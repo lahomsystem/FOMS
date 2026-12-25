@@ -7,7 +7,7 @@ import datetime
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Optional
 
-from foms.areas.order_inbox.queries.preview import _drawing_people
+from foms.areas.order_inbox.queries.preview import drawing_people
 from foms.areas.order_inbox.service.registry import ActionShapeError, get
 from foms.services.as_content_safety import sanitize_as_content_html
 from foms.services.auth.partner_scope import is_partner_order
@@ -403,7 +403,7 @@ FUNCTIONS: dict[str, ActionFns] = {
 
 #: (할 일, 넣을 값) → 고를 값 목록 함수(주문을 받는다). 뒤 일감이 더한다.
 CHOICE_SOURCES: dict[tuple[str, str], Callable[[Any], list[dict[str, Any]]]] = {
-    ("assign_draftsman", "user_ids"): _drawing_people,
+    ("assign_draftsman", "user_ids"): drawing_people,
 }
 
 

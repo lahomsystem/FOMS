@@ -11,7 +11,7 @@
       "about": "주문 한 건의 단계를 바꾼다.",
       "from": [
         "foms/api/orders/status.py:_POLICY_SET_MAIN_STAGE",
-        "foms/api/orders/status.py:_bulk_audit",
+        "foms/api/orders/status.py:_bulk_audit as bulk_audit",
         "foms/api/orders/status.py:_single_audit",
         "foms/api/orders/status.py:should_canonicalize_main_status",
         "foms/api/orders/status.py:apply_canonical_main_stage",
@@ -30,10 +30,10 @@
     "foms/areas/order_stage/service/status_common.py": {
       "about": "단계를 바꿀 때 함께 쓰는 작은 도구.",
       "from": [
-        "foms/api/orders/status_common.py:_idempotency_key",
-        "foms/api/orders/status_common.py:_scope_hash",
-        "foms/api/orders/status_common.py:_request_hash",
-        "foms/api/orders/status_common.py:_transition_error_response"
+        "foms/api/orders/status_common.py:_idempotency_key as idempotency_key_of",
+        "foms/api/orders/status_common.py:_scope_hash as scope_hash_of",
+        "foms/api/orders/status_common.py:_request_hash as request_hash_of",
+        "foms/api/orders/status_common.py:_transition_error_response as transition_error_response"
       ]
     },
     "foms/areas/order_stage/service/status_logistics.py": {
@@ -69,7 +69,7 @@
     "foms/areas/order_stage/queries/override.py": {
       "about": "단계를 건너뛰어 바꾼다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/api/orders/stage_override.py:_audit_stage_override_status"
+        "foms/api/orders/stage_override.py:_audit_stage_override_status as audit_stage_override_status"
       ]
     },
     "foms/areas/order_stage/service/override_targets.py": {
@@ -156,7 +156,7 @@
       "from": [
         "foms/services/orders/erp_automation.py:_ACTIVE_STATUSES",
         "foms/services/orders/erp_automation.py:_meta_auto_key",
-        "foms/services/orders/erp_automation.py:_active_auto_tasks_by_key"
+        "foms/services/orders/erp_automation.py:_active_auto_tasks_by_key as active_auto_tasks_by_key"
       ]
     },
     "foms/areas/order_stage/service/auto_tasks.py": {

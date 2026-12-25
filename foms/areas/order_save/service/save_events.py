@@ -7,13 +7,13 @@ from typing import Any, Optional, Tuple
 
 from sqlalchemy.orm import Session, object_session
 
-from foms.areas.order_save.queries.save_events import _actor_name
+from foms.areas.order_save.queries.save_events import read_actor_name
 from foms.areas.order_save.schemas.save import (
     ERP_DRAFT_EVENT_VIA,
     ORDER_CREATED_EVENT,
     ORDER_DRAFT_CREATED_EVENT,
-    _CUSTOMER_PLACEHOLDERS,
-    _PRODUCT_PLACEHOLDERS,
+    CUSTOMER_PLACEHOLDERS,
+    PRODUCT_PLACEHOLDERS,
     logger,
 )
 from foms.areas.order_save.service.draft_cookie import forget_draft, known_draft_ids
@@ -37,7 +37,7 @@ from models import Order, OrderEvent
 _DETAIL_CHANGES_BUDGET = 3200
 
 
-def _new_change_set_id() -> str:
+def new_change_set_id() -> str:
     """저장 한 번을 묶는 번호를 만든다.
 
     감사 기록(``security_logs.detail['change_set']``)과 변경 내역(``order_field_changes.change_set_id``)에
@@ -46,7 +46,7 @@ def _new_change_set_id() -> str:
     return str(uuid.uuid4())
 
 
-def _save_note(base: str, diff: DiffResult) -> str:
+def save_note(base: str, diff: DiffResult) -> str:
     """저장 로그 문장의 꼬리말을 만든다.
 
     변경이 있으면 저장 종류 뒤에 요약을 붙인다 — ``전체 저장 · 실측일 8/12 → 8/14 외 3건``.
@@ -60,7 +60,7 @@ def _save_note(base: str, diff: DiffResult) -> str:
     return f"{base} · {summary}" if summary else base
 
 
-def _diff_detail(diff: DiffResult, change_set_id: str, reason_required: bool = False) -> dict:
+def diff_detail(diff: DiffResult, change_set_id: str, reason_required: bool = False) -> dict:
     """변경 비교 결과를 ``security_logs.detail`` 조각으로 만든다.
 
     화면에 보일 몫만 담는다. 바뀐 칸 수를 :data:`~foms.services.orders.structured_diff.MAX_CHANGES` 로 자르고,
@@ -97,7 +97,7 @@ def _diff_detail(diff: DiffResult, change_set_id: str, reason_required: bool = F
     return detail
 
 
-def _record_structured_events(
+def record_structured_events(
     db: Session,
     order: Order,
     old_sd: dict,
@@ -179,7 +179,7 @@ def _record_owner_team_change(
         logger.warning("OWNER_TEAM_CHANGED event record failed: %s", e, exc_info=True)
 
 
-def _apply_structured_side_effects(db: Session, order_id: int, structured_data: dict) -> None:
+def apply_structured_side_effects(db: Session, order_id: int, structured_data: dict) -> None:
     """auto-task 적용."""
     try:
         apply_auto_tasks(db, order_id, structured_data)
@@ -187,7 +187,7 @@ def _apply_structured_side_effects(db: Session, order_id: int, structured_data: 
         logger.warning("[ERP_ORDER] auto-task apply: %s", e, exc_info=True)
 
 
-def _emit_drawing_order_change_if_needed(
+def emit_drawing_order_change_if_needed(
     db: Session,
     order: Order,
     old_sd: dict,
@@ -204,7 +204,7 @@ def _emit_drawing_order_change_if_needed(
 ) -> Tuple[Any, bool]:
     """도면팀 ERP_ORDER_CHANGED 알림·history 반영. 실패해도 저장은 계속."""
     try:
-        actor_id, actor_name = _actor_name(db, session_user_id, session_username)
+        actor_id, actor_name = read_actor_name(db, session_user_id, session_username)
         return apply_drawing_order_change_alert(
             db,
             order,
@@ -224,7 +224,7 @@ def _emit_drawing_order_change_if_needed(
         return None, False
 
 
-def _emit_production_change_if_needed(
+def emit_production_change_if_needed(
     db: Session,
     order: Order,
     old_sd: dict,
@@ -245,7 +245,7 @@ def _emit_production_change_if_needed(
         if old_date == new_date:
             return None, False
 
-        actor_id, actor_name = _actor_name(db, session_user_id, session_username)
+        actor_id, actor_name = read_actor_name(db, session_user_id, session_username)
         return apply_production_change_alert(
             db,
             order,
@@ -260,7 +260,7 @@ def _emit_production_change_if_needed(
         return None, False
 
 
-def _event_actor_user_id() -> Optional[int]:
+def event_actor_user_id() -> Optional[int]:
     """생성 이벤트의 actor(로그인한 사람 번호).
 
     요청 밖(백필 스크립트·워커)에서 호출돼도 예외를 던지지 않고 ``None`` 을 돌려준다 —
@@ -272,7 +272,7 @@ def _event_actor_user_id() -> Optional[int]:
     return event_actor_and_source()[0]
 
 
-def _emit_draft_created_event(db: Session, order_id: int, created_via: str) -> None:
+def emit_draft_created_event(db: Session, order_id: int, created_via: str) -> None:
     """초안을 새로 만들었을 때 ``ORDER_DRAFT_CREATED`` 이벤트를 하나 남긴다.
 
     이미 있는 초안을 다시 저장할 때는 부르지 않는다. 언제 누가 이 초안을 열었는지만 남기면 된다.
@@ -285,7 +285,7 @@ def _emit_draft_created_event(db: Session, order_id: int, created_via: str) -> N
         order_id=order_id,
         event_type=ORDER_DRAFT_CREATED_EVENT,
         payload={'via': ERP_DRAFT_EVENT_VIA, 'created_via': created_via},
-        created_by_user_id=_event_actor_user_id(),
+        created_by_user_id=event_actor_user_id(),
     ))
 
 
@@ -316,7 +316,7 @@ def _emit_order_created_event(order: Order) -> None:
         order_id=order.id,
         event_type=ORDER_CREATED_EVENT,
         payload=created_event_payload(db, order, {'via': ERP_DRAFT_EVENT_VIA, 'status': order.status}),
-        created_by_user_id=_event_actor_user_id(),
+        created_by_user_id=event_actor_user_id(),
     ))
 
 
@@ -324,7 +324,7 @@ def _emit_order_created_event(order: Order) -> None:
 _is_placeholder_phone = is_placeholder_phone
 
 
-def _sync_identity_flat_columns(order: Order, structured_data: dict) -> None:
+def sync_identity_flat_columns(order: Order, structured_data: dict) -> None:
     """고객 신원 flat 컬럼(``customer_name``·``phone``)을 structured_data 에 맞춘다.
 
     **왜 저장 경로마다 부르는가.** ``structured_data`` 가 정본이고 flat 컬럼은 SQL 이
@@ -350,7 +350,7 @@ def _sync_identity_flat_columns(order: Order, structured_data: dict) -> None:
     customer = ((structured_data.get('parties') or {}).get('customer') or {})
     cust_name = (customer.get('name') or '').strip()
     # draft 가 심어둔 플레이스홀더는 실제 값을 덮지 않는다.
-    if cust_name and cust_name not in _CUSTOMER_PLACEHOLDERS:
+    if cust_name and cust_name not in CUSTOMER_PLACEHOLDERS:
         order.customer_name = cust_name
     sync_identity_phone_column(order, structured_data)
 
@@ -375,14 +375,14 @@ def _sync_promoted_flat_columns(order: Order, structured_data: dict) -> None:
     if items and isinstance(items, list) and len(items) > 0:
         first_product = (items[0].get('product_name') or '').strip()
 
-    _sync_identity_flat_columns(order, structured_data)
+    sync_identity_flat_columns(order, structured_data)
     if addr and addr != '-':
         order.address = addr
-    if first_product and first_product not in _PRODUCT_PLACEHOLDERS:
+    if first_product and first_product not in PRODUCT_PLACEHOLDERS:
         order.product = first_product
 
 
-def _finalize_draft_state(
+def finalize_draft_state(
     order: Order,
     structured_data: Optional[dict],
     now: datetime.datetime,

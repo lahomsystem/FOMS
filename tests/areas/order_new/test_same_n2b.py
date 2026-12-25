@@ -11,7 +11,14 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from flask import Flask, g, get_flashed_messages, make_response, render_template, session
+from flask import (
+    Flask,
+    g,
+    get_flashed_messages,
+    make_response,
+    render_template,
+    session,
+)
 from sqlalchemy.orm import Session
 
 from db import db_session, engine

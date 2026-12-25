@@ -56,10 +56,10 @@
         "foms/services/orders/open_order_lookup.py:_PHONE_SCAN_CAP",
         "foms/services/orders/open_order_lookup.py:_ADDRESS_SCAN_CAP",
         "foms/services/orders/open_order_lookup.py:_COLUMNS",
-        "foms/services/orders/open_order_lookup.py:_open_orders",
-        "foms/services/orders/open_order_lookup.py:_by_phone",
-        "foms/services/orders/open_order_lookup.py:_by_address",
-        "foms/services/orders/open_order_lookup.py:_construction_dates"
+        "foms/services/orders/open_order_lookup.py:_open_orders as read_open_orders",
+        "foms/services/orders/open_order_lookup.py:_by_phone as orders_by_phone",
+        "foms/services/orders/open_order_lookup.py:_by_address as orders_by_address",
+        "foms/services/orders/open_order_lookup.py:_construction_dates as construction_dates"
       ]
     }
   },

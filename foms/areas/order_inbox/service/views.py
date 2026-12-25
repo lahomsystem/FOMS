@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from sqlalchemy import and_, func, or_, select
 
-from foms.areas.order_inbox.queries.views import _card_seconds, _visible_brain_keys, approval_rate, narrowed
+from foms.areas.order_inbox.queries.views import card_seconds, visible_brain_keys, approval_rate, narrowed
 from foms.areas.order_inbox.service.access import can_run, runnable_actions, scoped_reader
 from foms.areas.order_inbox.service.construction_notice import param_shown
 from foms.areas.order_inbox.service.registry import ACTIONS, REJECT_CODES, REJECT_LABELS, TIME_SLOTS
@@ -225,13 +225,13 @@ def inbox(session: Any, user: Any, now: datetime.datetime) -> dict[str, Any]:
         query = _scoped(select(ErpActionProposal, Order), user, _ACTIONABLE)
         rows = session.execute(query.order_by(ErpActionProposal.created_at.desc(), ErpActionProposal.id.desc())
                                .limit(INBOX_LIMIT)).all()
-    keys = _visible_brain_keys(session, user, [row for row, _order in rows])
+    keys = visible_brain_keys(session, user, [row for row, _order in rows])
     cards = [card(row, order, now, keys) for row, order in rows]
     awake = [item for item in cards if not item["snoozed"]]
     by_agent = {key: sum(1 for item in awake if item["agent"] == key) for key in AGENT_KEYS}
     return {"cards": cards, "counts": {"total": len(awake), "by_agent": by_agent, "snoozed": len(cards) - len(awake)},
             "reject_codes": [{"value": code, "label": REJECT_LABELS[code]} for code in REJECT_CODES],
-            "est_seconds": _card_seconds(session, now) * len(awake) if awake else 0}
+            "est_seconds": card_seconds(session, now) * len(awake) if awake else 0}
 
 
 def hidden_notice(row: ErpActionProposal, order: Any) -> str:
@@ -278,7 +278,7 @@ def detail(session: Any, user: Any, proposal_id: Any, now: datetime.datetime) ->
     if row is None or spec is None or not can_run(user, spec, order):
         return None
     params = dict(row.params or {})
-    out = card(row, order, now, _visible_brain_keys(session, user, [row]))
+    out = card(row, order, now, visible_brain_keys(session, user, [row]))
     out.update({
         "reason": row.reason or "", "changes": list(row.preview or []),
         "steps": fns.steps(row.action, order, params), "rate": approval_rate(session, row.proposed_by, row.action, now),

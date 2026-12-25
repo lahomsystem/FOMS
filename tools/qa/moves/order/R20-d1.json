@@ -41,7 +41,7 @@
     "foms/areas/order_detail/queries/call_log.py": {
       "about": "고객과 통화한 것을 주문에 적는다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/api/orders/call_log.py:_resolve_by_name"
+        "foms/api/orders/call_log.py:_resolve_by_name as resolve_by_name"
       ]
     },
     "foms/areas/order_detail/service/qr.py": {

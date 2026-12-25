@@ -17,16 +17,27 @@ from foms.api import notifications as badge_api
 from foms.api.orders import field_update as old
 from foms.areas.order_field.routes import api as new_api
 from foms.areas.order_field.service import field_effects as new_effects
-from foms.areas.order_field.service import field_record, field_status, field_update, field_writers
+from foms.areas.order_field.service import (
+    field_record,
+    field_status,
+    field_update,
+    field_writers,
+)
 from foms.core.area import one_job
 from foms.services import shipment_as_recommendation_cache as as_rec_cache
 from foms.services.common import dashboard_cache
 from foms.services.construction.as_board import AsCompleteDenied
 from foms.services.erp_display import clean_dict_like_name
-from foms.services.notifications import drawing_order_change, production_change, push_sender, realtime_notifications
+from foms.services.notifications import (
+    drawing_order_change,
+    production_change,
+    push_sender,
+    realtime_notifications,
+)
 from foms.services.orders import as_cycle_service
 from models import Base, Order, User
 from tests.areas.order_quest.conftest import plain as without_time
+from tests.support.new_names import find, name_in
 
 FIRST_ORDER, FIRST_USER = 1_070_001, 970_001
 OVERRIDE = {"admin_override": True, "admin_override_reason": "급한 납기", "override_reason": "급한 납기"}
@@ -72,10 +83,10 @@ class Desk:
 
     def swap(self, home: Any, name: str, stand_in: Any) -> None:
         """원래 자리의 함수를 바꿔 끼운다. 새 코드는 맨 위에서 이름을 묶으므로 묶인 이름도 함께 바꾼다."""
-        self.patch.setattr(home, name, stand_in)
+        self.patch.setattr(home, name_in(home, name), stand_in)
         for new_home in NEW_HOMES if self.is_new else ():
-            if hasattr(new_home, name):
-                self.patch.setattr(new_home, name, stand_in)
+            if hasattr(new_home, bound := name_in(new_home, name)):
+                self.patch.setattr(new_home, bound, stand_in)
 
     def user(self, team: str | None = "CS", role: str = "STAFF", name: str = "홍길동") -> User:
         number, self.next_user = self.next_user, self.next_user + 1
@@ -115,7 +126,7 @@ class Desk:
             if user_id is not None:
                 session["user_id"] = user_id
             extra = (user_id,) if self.is_new and name == "_bridge_as_completed_date" else ()
-            answer = getattr(self.effects, name)(*args, *extra)
+            answer = find(self.effects, name)(*args, *extra)
             if isinstance(answer, Response) or (isinstance(answer, tuple) and len(answer) == 2 and isinstance(answer[1], int)):
                 response = _answer(answer)
                 return response.get_json(), response.status_code

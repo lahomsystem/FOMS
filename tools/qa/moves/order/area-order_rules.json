@@ -25,7 +25,7 @@
     "foms/areas/order_rules/queries/mutation.py": {
       "about": "주문을 바꾸는 하나뿐인 문. 같은 요청이 두 번 와도 한 번만 바꾸고, 그사이 남이 바꿨으면 알린다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/services/orders/revision.py:_lookup_receipt",
+        "foms/services/orders/revision.py:_lookup_receipt as lookup_receipt",
         "foms/services/orders/revision.py:lock_order_row",
         "foms/services/orders/revision.py:_expire_clean_cached_orders"
       ]
@@ -35,7 +35,7 @@
       "from": [
         "foms/services/orders/order_mutation_policy.py:_TEAM_NORMALIZE",
         "foms/services/orders/order_mutation_policy.py:_TEAM_CAPABILITY_ALIASES",
-        "foms/services/orders/order_mutation_policy.py:_WRITE_METHODS",
+        "foms/services/orders/order_mutation_policy.py:_WRITE_METHODS as WRITE_METHODS",
         "foms/services/orders/order_mutation_policy.py:ANCILLARY_ALLOWLIST",
         "foms/services/orders/order_mutation_policy.py:Policy",
         "foms/services/orders/order_mutation_policy.py:_p",
@@ -51,7 +51,7 @@
         "foms/services/orders/order_mutation_policy.py:_FREELANCER_ORDER_CHECK",
         "foms/services/orders/order_mutation_policy.py:_is_active_freelancer",
         "foms/services/orders/order_mutation_policy.py:evaluate_policy",
-        "foms/services/orders/order_mutation_policy.py:_int_or_none",
+        "foms/services/orders/order_mutation_policy.py:_int_or_none as int_or_none",
         "foms/services/orders/order_mutation_policy.py:user_can_read_order"
       ]
     },
@@ -106,9 +106,9 @@
         "foms/services/orders/erp_policy_constants.py:STAGES_REQUIRING_TEAM",
         "foms/services/orders/erp_policy_constants.py:_REPO_ROOT",
         "foms/services/orders/erp_policy_constants.py:_DATA_DIR",
-        "foms/services/orders/erp_policy_constants.py:_POLICY_PATH",
-        "foms/services/orders/erp_policy_constants.py:_TEMPLATES_PATH",
-        "foms/services/orders/erp_policy_constants.py:_QUEST_TEMPLATES_PATH"
+        "foms/services/orders/erp_policy_constants.py:_POLICY_PATH as POLICY_PATH",
+        "foms/services/orders/erp_policy_constants.py:_TEMPLATES_PATH as TEMPLATES_PATH",
+        "foms/services/orders/erp_policy_constants.py:_QUEST_TEMPLATES_PATH as QUEST_TEMPLATES_PATH"
       ]
     },
     "foms/areas/order_rules/service/flag_permissions.py": {
@@ -140,7 +140,7 @@
     "foms/areas/order_rules/service/transition_commands.py": {
       "about": "단계를 옮기는 명령의 이름과 그 명령이 바꾸는 축.",
       "from": [
-        "foms/services/orders/order_transition_service.py:_SIDEFX_SOURCE_DOMAIN",
+        "foms/services/orders/order_transition_service.py:_SIDEFX_SOURCE_DOMAIN as SIDEFX_SOURCE_DOMAIN",
         "foms/services/orders/order_transition_service.py:TransitionError",
         "foms/services/orders/order_transition_service.py:UnknownTransitionCommandError",
         "foms/services/orders/order_transition_service.py:InvalidTransitionError",
@@ -149,15 +149,15 @@
         "foms/services/orders/order_transition_service.py:ItemsConstructionOpenError",
         "foms/services/orders/order_transition_service.py:_apply_main",
         "foms/services/orders/order_transition_service.py:_apply_logistics",
-        "foms/services/orders/order_transition_service.py:_apply_hold",
-        "foms/services/orders/order_transition_service.py:_AXIS_WRITERS",
+        "foms/services/orders/order_transition_service.py:_apply_hold as apply_hold",
+        "foms/services/orders/order_transition_service.py:_AXIS_WRITERS as AXIS_WRITERS",
         "foms/services/orders/order_transition_service.py:TransitionCommand",
         "foms/services/orders/order_transition_service.py:_cmd",
         "foms/services/orders/order_transition_service.py:COMMAND_REGISTRY",
         "foms/services/orders/order_transition_service.py:get_command",
         "foms/services/orders/order_transition_service.py:_AXIS_ATTR",
-        "foms/services/orders/order_transition_service.py:_axis_value",
-        "foms/services/orders/order_transition_service.py:_changed_families"
+        "foms/services/orders/order_transition_service.py:_axis_value as axis_value",
+        "foms/services/orders/order_transition_service.py:_changed_families as changed_families"
       ]
     },
     "foms/areas/order_rules/service/transition.py": {
@@ -337,23 +337,23 @@
       "about": "주문 문서에서 일정 날짜를 모은다.",
       "from": [
         "foms/services/order_date_sync.py:logger",
-        "foms/services/order_date_sync.py:_CONSTRUCTION_EVENT_GUARD",
-        "foms/services/order_date_sync.py:_CONSTRUCTION_EVENT_STATE",
-        "foms/services/order_date_sync.py:_DASHCACHE_DATES_KEY",
-        "foms/services/order_date_sync.py:_DASHCACHE_MEMBERSHIP_KEY",
-        "foms/services/order_date_sync.py:_DASHCACHE_ALL",
+        "foms/services/order_date_sync.py:_CONSTRUCTION_EVENT_GUARD as CONSTRUCTION_EVENT_GUARD",
+        "foms/services/order_date_sync.py:_CONSTRUCTION_EVENT_STATE as CONSTRUCTION_EVENT_STATE",
+        "foms/services/order_date_sync.py:_DASHCACHE_DATES_KEY as DASHCACHE_DATES_KEY",
+        "foms/services/order_date_sync.py:_DASHCACHE_MEMBERSHIP_KEY as DASHCACHE_MEMBERSHIP_KEY",
+        "foms/services/order_date_sync.py:_DASHCACHE_ALL as DASHCACHE_ALL",
         "foms/services/order_date_sync.py:_MEMBERSHIP_COLUMNS",
         "foms/services/order_date_sync.py:_normalize_date_str",
         "foms/services/order_date_sync.py:collect_order_schedule_date_specs",
-        "foms/services/order_date_sync.py:_schedule_date_signature",
+        "foms/services/order_date_sync.py:_schedule_date_signature as schedule_date_signature",
         "foms/services/order_date_sync.py:_spec_signature",
         "foms/services/order_date_sync.py:_resolve_item_id_map",
         "foms/services/order_date_sync.py:sync_order_dates",
-        "foms/services/order_date_sync.py:_dates_from_rows",
-        "foms/services/order_date_sync.py:_construction_dates_from_rows",
-        "foms/services/order_date_sync.py:_committed_is_draft",
+        "foms/services/order_date_sync.py:_dates_from_rows as dates_from_rows",
+        "foms/services/order_date_sync.py:_construction_dates_from_rows as construction_dates_from_rows",
+        "foms/services/order_date_sync.py:_committed_is_draft as committed_is_draft",
         "foms/services/order_date_sync.py:_workflow_stage",
-        "foms/services/order_date_sync.py:_order_membership_changed"
+        "foms/services/order_date_sync.py:_order_membership_changed as order_membership_changed"
       ]
     },
     "foms/areas/order_rules/service/date_sync.py": {
@@ -475,7 +475,7 @@
         "foms/services/orders/structured_diff.py:SENSITIVE_ITEM_TEMPLATE",
         "foms/services/orders/structured_diff.py:SENSITIVE_ITEM_OPS",
         "foms/services/orders/structured_diff.py:SITE_EXTRA_PATH",
-        "foms/services/orders/structured_diff.py:_SITE_EXTRA_UNIT",
+        "foms/services/orders/structured_diff.py:_SITE_EXTRA_UNIT as SITE_EXTRA_UNIT",
         "foms/services/orders/structured_diff.py:CONTENT_MODIFIED_MARK",
         "foms/services/orders/structured_diff.py:_EMPTY_TOKENS",
         "foms/services/orders/structured_diff.py:_VALUE_LIMIT",
@@ -484,11 +484,11 @@
         "foms/services/orders/structured_diff.py:_MARKUP_TEXT_PATHS",
         "foms/services/orders/structured_diff.py:_JSON_TEXT_PATHS",
         "foms/services/orders/structured_diff.py:DiffResult",
-        "foms/services/orders/structured_diff.py:_is_numeric_path",
+        "foms/services/orders/structured_diff.py:_is_numeric_path as is_numeric_path",
         "foms/services/orders/structured_diff.py:_prune_empty",
-        "foms/services/orders/structured_diff.py:_is_unset",
-        "foms/services/orders/structured_diff.py:_normalize",
-        "foms/services/orders/structured_diff.py:_get_path",
+        "foms/services/orders/structured_diff.py:_is_unset as is_unset",
+        "foms/services/orders/structured_diff.py:_normalize as normalize_value",
+        "foms/services/orders/structured_diff.py:_get_path as value_at",
         "foms/services/orders/structured_diff.py:get_path",
         "foms/services/orders/structured_diff.py:normalize_for_ledger",
         "foms/services/orders/structured_diff.py:strip_markup",
@@ -496,7 +496,7 @@
         "foms/services/orders/structured_diff.py:_display_for_ledger",
         "foms/services/orders/structured_diff.py:_clip",
         "foms/services/orders/structured_diff.py:_op_of",
-        "foms/services/orders/structured_diff.py:_change"
+        "foms/services/orders/structured_diff.py:_change as change_line"
       ]
     },
     "foms/areas/order_rules/service/diff.py": {
@@ -646,7 +646,7 @@
     "foms/areas/order_rules/queries/assignment.py": {
       "about": "주문의 담당을 정하고 푼다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/services/orders/assignment.py:_active_query"
+        "foms/services/orders/assignment.py:_active_query as active_query"
       ]
     },
     "foms/areas/order_rules/service/order_flags.py": {
@@ -745,22 +745,22 @@
     "foms/areas/order_rules/service/card_attachments.py": {
       "about": "주문 카드에 보일 첨부 그림의 주소를 고른다.",
       "from": [
-        "foms/services/erp_mobile_order_display.py:_MEASUREMENT_PRIORITY_STAGE_CODES",
-        "foms/services/erp_mobile_order_display.py:_CONSTRUCTION_PRIORITY_STAGE_CODES",
+        "foms/services/erp_mobile_order_display.py:_MEASUREMENT_PRIORITY_STAGE_CODES as MEASUREMENT_PRIORITY_STAGE_CODES",
+        "foms/services/erp_mobile_order_display.py:_CONSTRUCTION_PRIORITY_STAGE_CODES as CONSTRUCTION_PRIORITY_STAGE_CODES",
         "foms/services/erp_mobile_order_display.py:_MOBILE_ATTACHMENT_CATEGORY_ORDER",
         "foms/services/erp_mobile_order_display.py:_IMAGE_SUFFIXES",
         "foms/services/erp_mobile_order_display.py:_MAX_QUEUE_PREVIEW_COUNT",
-        "foms/services/erp_mobile_order_display.py:_QUEUE_DRAWING_CATEGORIES",
-        "foms/services/erp_mobile_order_display.py:_mobile_timeline_event_dict",
+        "foms/services/erp_mobile_order_display.py:_QUEUE_DRAWING_CATEGORIES as QUEUE_DRAWING_CATEGORIES",
+        "foms/services/erp_mobile_order_display.py:_mobile_timeline_event_dict as mobile_timeline_event_dict",
         "foms/services/erp_mobile_order_display.py:mobile_timeline_events",
         "foms/services/erp_mobile_order_display.py:_is_image_filename",
-        "foms/services/erp_mobile_order_display.py:_attachment_thumbnail_url",
-        "foms/services/erp_mobile_order_display.py:_attachment_full_view_url",
-        "foms/services/erp_mobile_order_display.py:_attachment_small_url",
+        "foms/services/erp_mobile_order_display.py:_attachment_thumbnail_url as attachment_thumbnail_url",
+        "foms/services/erp_mobile_order_display.py:_attachment_full_view_url as attachment_full_view_url",
+        "foms/services/erp_mobile_order_display.py:_attachment_small_url as attachment_small_url",
         "foms/services/erp_mobile_order_display.py:_attachment_image_url",
         "foms/services/erp_mobile_order_display.py:_queue_preview_item_from_attachment",
         "foms/services/erp_mobile_order_display.py:batch_resolve_queue_attachment_preview_items",
-        "foms/services/erp_mobile_order_display.py:_group_attachments_by_item_index",
+        "foms/services/erp_mobile_order_display.py:_group_attachments_by_item_index as group_attachments_by_item_index",
         "foms/services/erp_mobile_order_display.py:mobile_attachment_categories"
       ]
     },
@@ -769,7 +769,7 @@
       "from": [
         "foms/services/erp_mobile_order_display.py:mobile_product_items",
         "foms/services/erp_mobile_order_display.py:mobile_amount_summary",
-        "foms/services/erp_mobile_order_display.py:_mobile_attachment_item_dict",
+        "foms/services/erp_mobile_order_display.py:_mobile_attachment_item_dict as mobile_attachment_item_dict",
         "foms/services/erp_mobile_order_display.py:mobile_attachment_items"
       ]
     },
@@ -784,7 +784,7 @@
         "foms/services/erp_mobile_order_display.py:format_queue_card_schedule_summary",
         "foms/services/erp_mobile_order_display.py:product_subtitle_from_sd",
         "foms/services/erp_mobile_order_display.py:_attachment_count",
-        "foms/services/erp_mobile_order_display.py:_single_attachment_count",
+        "foms/services/erp_mobile_order_display.py:_single_attachment_count as single_attachment_count",
         "foms/services/erp_mobile_order_display.py:resolve_manager_phone_for_queue"
       ]
     },
@@ -821,14 +821,14 @@
     "foms/areas/order_rules/service/display_utils.py": {
       "about": "주문을 화면에 보일 때 쓰는 작은 도구.",
       "from": [
-        "foms/services/order_display_utils.py:_ensure_dict",
+        "foms/services/order_display_utils.py:_ensure_dict as ensure_dict",
         "foms/services/order_display_utils.py:format_options_for_display"
       ]
     },
     "foms/areas/order_rules/schemas/document.py": {
       "about": "JSONB 칸에 든 주문 문서를 dict 로 읽는다.",
       "from": [
-        "foms/services/erp_display.py:_ensure_dict"
+        "foms/services/erp_display.py:_ensure_dict as ensure_dict"
       ]
     },
     "foms/areas/order_rules/service/display_names.py": {
@@ -842,7 +842,7 @@
         "foms/services/erp_display.py:manager_display_name",
         "foms/services/erp_display.py:normalize_manager_name",
         "foms/services/erp_display.py:clean_dict_like_name",
-        "foms/services/erp_display.py:_normalize_date_to_yyyymmdd"
+        "foms/services/erp_display.py:_normalize_date_to_yyyymmdd as normalize_date_to_yyyymmdd"
       ]
     },
     "foms/areas/order_rules/service/display_fields.py": {
@@ -856,9 +856,9 @@
         "foms/services/erp_display.py:erp_shipping_price_from_structured",
         "foms/services/erp_display.py:apply_erp_display_fields",
         "foms/services/erp_display.py:_erp_get_urgent_flag",
-        "foms/services/erp_display.py:_erp_get_stage",
-        "foms/services/erp_display.py:_erp_has_media",
-        "foms/services/erp_display.py:_erp_alerts",
+        "foms/services/erp_display.py:_erp_get_stage as erp_get_stage",
+        "foms/services/erp_display.py:_erp_has_media as erp_has_media",
+        "foms/services/erp_display.py:_erp_alerts as erp_alerts",
         "foms/services/erp_display.py:_sales_domain_fallback_match",
         "foms/services/erp_display.py:_can_modify_sales_domain",
         "foms/services/erp_display.py:_drawing_status_label",

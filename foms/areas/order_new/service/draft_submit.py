@@ -6,16 +6,16 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from foms.areas.order_new.queries.draft_payload import WIZARD_DRAFT_KEY_META, _already_submitted_order_id
+from foms.areas.order_new.queries.draft_payload import WIZARD_DRAFT_KEY_META, already_submitted_order_id
 from foms.areas.order_new.queries.drafts import delete_draft, get_draft
 from foms.areas.order_new.service.create import create_order
 from foms.areas.order_new.service.draft_attachments import promote_draft_attachments
 from foms.areas.order_new.service.draft_payload import (
-    _draft_flags,
-    _draft_load_date,
-    _draft_payload_to_structured,
-    _first_product_name,
-    _inherit_draft_send_history,
+    draft_flags,
+    draft_load_date,
+    draft_payload_to_structured,
+    first_product_name,
+    inherit_draft_send_history,
 )
 from foms.areas.order_new.service.draft_save import Answer
 from foms.core.auth import log_access
@@ -42,13 +42,13 @@ def submit_draft(user_id: int, draft_key: str, sent_payload: Any) -> Answer:
     if payload is None:
         return {"success": False, "error": "NO_DRAFT"}, 400
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
-    structured_data = _draft_payload_to_structured(data)
+    structured_data = draft_payload_to_structured(data)
     basics = _order_basics(structured_data)
     missing = _missing_fields(basics, data)
     if missing:
         return {"success": False, "error": "VALIDATION", "fields": missing}, 400
 
-    existing_order_id = _already_submitted_order_id(
+    existing_order_id = already_submitted_order_id(
         db, draft_key=draft_key, customer_name=basics["customer_name"], user_id=user_id
     )
     if existing_order_id is not None:
@@ -79,7 +79,7 @@ def _order_basics(structured_data: dict[str, Any]) -> dict[str, str]:
         "customer_name": (customer.get("name") or "").strip(),
         "phone": (customer.get("phone") or "").strip(),
         "address": ((structured_data.get("site") or {}).get("address_full") or "").strip(),
-        "product": _first_product_name(structured_data),
+        "product": first_product_name(structured_data),
     }
 
 
@@ -96,7 +96,7 @@ def _missing_fields(basics: dict[str, str], data: dict[str, Any]) -> list[str]:
     missing = [label for field, label, placeholder in _REQUIRED if basics[field] in ("", placeholder)]
     if missing:
         return missing
-    flags = _draft_flags(data)
+    flags = draft_flags(data)
     if flags["regional_order"] and not flags["regional_construction_type"]:
         return ["지방주문 구분 (하우드/협력사)"]
     return []
@@ -109,7 +109,7 @@ def _create_from_draft(
     """주문 · 첨부 · 기록을 만들고 초안을 지운다. 저장은 부른 쪽이 한 번에 한다."""
     order_fields = _order_fields(data, basics, structured_data)
     # 등록 전에 보낸 안내의 흔적은 초안을 지우기 전에 읽어, 주문을 만들기 전에 얹는다.
-    structured_data = _inherit_draft_send_history(
+    structured_data = inherit_draft_send_history(
         db, draft_key=draft_key, user_id=user_id, structured_data=structured_data
     )
     order = create_order(
@@ -138,7 +138,7 @@ def _create_from_draft(
 
 def _order_fields(data: dict[str, Any], basics: dict[str, str], structured_data: dict[str, Any]) -> dict[str, Any]:
     """주문 표의 칸에 적을 값."""
-    flags = _draft_flags(data)
+    flags = draft_flags(data)
     stage = ((structured_data.get("workflow") or {}).get("stage") or "RECEIVED").strip()
     return {
         "received_date": str(data.get("received_date") or get_today_kst().strftime("%Y-%m-%d")),
@@ -152,5 +152,5 @@ def _order_fields(data: dict[str, Any], basics: dict[str, str], structured_data:
         "is_regional": flags["regional_order"],
         "construction_type": flags["regional_construction_type"] or None,
         # 지방 화면의 '상차 예정 알림'은 이 칸을 읽는다.
-        "shipping_scheduled_date": _draft_load_date(data, flags) or None,
+        "shipping_scheduled_date": draft_load_date(data, flags) or None,
     }

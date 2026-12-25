@@ -16,7 +16,14 @@ from foms.areas.order_rules.service import construction_schedule as new_sched
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import construction_note as old_note
 from foms.services.orders import construction_schedule as old_sched
-from models import Notification, Order, OrderEvent, OrderFieldChange, OrderMutationReceipt, User
+from models import (
+    Notification,
+    Order,
+    OrderEvent,
+    OrderFieldChange,
+    OrderMutationReceipt,
+    User,
+)
 from tests.postgres._helpers import pg_session
 
 ORDER_IDS = itertools.count(790_001)

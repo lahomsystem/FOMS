@@ -12,7 +12,7 @@ def find_order(db: Any, order_id: int) -> Optional[Order]:
     return db.query(Order).filter(Order.id == order_id).first()
 
 
-def _resolve_by_name(db: Any, user_id: Optional[int], username: Optional[str]) -> str:
+def resolve_by_name(db: Any, user_id: Optional[int], username: Optional[str]) -> str:
     """통화한 사람의 이름. 없으면 로그인 아이디, 그것도 없으면 SYSTEM."""
     user = db.query(User).filter(User.id == user_id).first() if user_id else None
     if user and getattr(user, "name", None):

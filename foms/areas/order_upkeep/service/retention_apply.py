@@ -8,7 +8,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy.orm import Session
 
 from foms.areas.order_upkeep.queries.retention_plan import (
-    _dependency_totals,
+    dependency_totals,
     delete_children,
     delete_trashed_orders,
     unlink_orders,
@@ -21,14 +21,14 @@ from foms.areas.order_upkeep.service.retention_plan import (
     DeleteRetentionResult,
     OPERATION_ID,
     PACKET_ID,
-    _ADVISORY_LOCK_KEY,
-    _DELETED_AT_FORMAT,
-    _assert_fk_coverage,
-    _canonical_bytes,
-    _classify_referrers,
-    _order_snapshot,
-    _parse_deleted_at,
-    _sha256_hex,
+    ADVISORY_LOCK_KEY,
+    DELETED_AT_FORMAT,
+    assert_fk_coverage,
+    canonical_bytes,
+    classify_referrers,
+    order_snapshot,
+    parse_deleted_at,
+    sha256_hex,
     select_retention_targets,
 )
 from foms.services.common.table_version_counter import mark_tables_dirty
@@ -57,10 +57,10 @@ def _build_plan_core(
     kept: list[int] = []
     orders_snap: list[dict[str, Any]] = []
     for oid in sorted({int(x) for x in order_ids}):
-        snap = _order_snapshot(session, oid)
+        snap = order_snapshot(session, oid)
         if snap is None:
             continue  # 이미 지워졌다
-        parsed = _parse_deleted_at(snap["order"].get("deleted_at"))
+        parsed = parse_deleted_at(snap["order"].get("deleted_at"))
         if parsed is None or parsed >= cutoff:
             continue  # 되살렸거나 기간이 안 됐다
         kept.append(oid)
@@ -74,7 +74,7 @@ def _build_plan_core(
         "retention_days": retention_days,
         "exact_order_ids": kept,
         "expected_count": len(kept),
-        "dependency_totals": _dependency_totals(session, kept),
+        "dependency_totals": dependency_totals(session, kept),
         "orders": orders_snap,
     }
     return core
@@ -97,7 +97,7 @@ def build_delete_plan(
         계획. ``plan_sha256`` 은 계획 전체의 해시, ``count_sha256`` 은 주문 번호와 수의 해시다.
         만든 때(``generated_at``)는 부를 때마다 달라서 해시에 넣지 않는다.
     """
-    _assert_fk_coverage()
+    assert_fk_coverage()
     now = now or now_utc_naive()
     if order_ids is None:
         order_ids = select_retention_targets(session, retention_days=retention_days, now=now)
@@ -105,15 +105,15 @@ def build_delete_plan(
         session, order_ids, retention_days=retention_days, now=now,
         packet_id=packet_id, phase=phase,
     )
-    count_sha256 = _sha256_hex(_canonical_bytes(
+    count_sha256 = sha256_hex(canonical_bytes(
         {"exact_order_ids": core["exact_order_ids"], "expected_count": core["expected_count"]}
     ))
-    plan_sha256 = _sha256_hex(_canonical_bytes(core))
+    plan_sha256 = sha256_hex(canonical_bytes(core))
     return {
         **core,
         "count_sha256": count_sha256,
         "plan_sha256": plan_sha256,
-        "generated_at": now.strftime(_DELETED_AT_FORMAT),
+        "generated_at": now.strftime(DELETED_AT_FORMAT),
     }
 
 
@@ -148,7 +148,7 @@ def _hard_delete(session: Session, order_ids: list[int], *, batch_size: int, pla
     Raises:
         DeleteRetentionError: 지운 수가 지우려던 수와 다르다.
     """
-    nullable, children, _ = _classify_referrers()
+    nullable, children, _ = classify_referrers()
     # SQL 로 바로 지우면 표가 바뀐 것을 화면이 모른다. 커밋할 때 알리도록 표 이름을 적어 둔다.
     mark_tables_dirty(
         session,
@@ -190,7 +190,7 @@ def _delete_with_approval(
 ) -> DeleteRetentionResult:
     """승인을 쓰고 계획에 적힌 주문을 지운다. 둘은 한 번에 커밋되거나 함께 되돌아간다."""
     order_ids = list(plan["exact_order_ids"])
-    wait_for_lock(session, _ADVISORY_LOCK_KEY)
+    wait_for_lock(session, ADVISORY_LOCK_KEY)
     scope = _ops_scope(plan)
     # 줄이 사라지면 파일 자리를 알 수 없어 먼저 모은다. 파일은 부르는 쪽이 커밋한 뒤에 지운다.
     storage_targets = storage_targets_for_orders(session, order_ids)
@@ -241,7 +241,7 @@ def apply_delete_retention(
         DeleteRetentionFKError: 어떻게 할지 정해 두지 않은 딸린 줄이 있다.
         ApprovalConsumeError: 승인이 없거나, 지났거나, 이미 썼거나, 다른 일의 것이다.
     """
-    _assert_fk_coverage()
+    assert_fk_coverage()
     now = now or now_utc_naive()
     live = build_delete_plan(
         session,

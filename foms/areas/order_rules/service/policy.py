@@ -22,7 +22,7 @@ _TEAM_NORMALIZE = {"MEASURE": "SALES"}
 #: 남아야 정산 화면 게이트(:mod:`foms.services.settlement_channel_access`)가 회계팀을
 #: 구분할 수 있기 때문이다. 그래서 "값 치환"이 아니라 "capability 추가"로 표현한다.
 _TEAM_CAPABILITY_ALIASES: dict[str, tuple[str, ...]] = {"ACCOUNTING": ("CS",)}
-_WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 #: §2.1 line 155: role hard deny 의 exact ancillary 예외 6종(채팅 3종은 CHAT-DEL-01 로 지움). VIEWER 도 자기
 #: notification/subscription/urgent-call 에만 이 allowlist 를 쓸 수 있고, 각 route 가
@@ -411,13 +411,13 @@ def _staff_decision(policy: Policy, user: Any, active_assignee_ids: Optional[lis
 
     # 배정된 사람이 하나도 없으면 팀만 보고 통과한다. 이름으로는 견주지 않는다.
     if policy.assignment and active_assignee_ids:
-        uid = _int_or_none(getattr(user, "id", None))
+        uid = int_or_none(getattr(user, "id", None))
         if uid is None or uid not in active_assignee_ids:
             return _forbid("이 주문에 배정된 담당자만 가능합니다.")
     return _ALLOW
 
 
-def _int_or_none(value: Any) -> Optional[int]:
+def int_or_none(value: Any) -> Optional[int]:
     try:
         return int(value)
     except (TypeError, ValueError):

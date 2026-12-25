@@ -6,7 +6,7 @@ from flask import flash
 from sqlalchemy import inspect as sa_inspect
 
 from foms.areas.order_trash.service.soft_delete import restore_order
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.schemas.document import ensure_dict
 from foms.services.erp_display import apply_erp_display_fields
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.order_display_utils import format_options_for_display
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 def _build_erp_order_options_summary(structured_data):
     """ERP Order item 옵션을 read-only 표시용 요약 문자열로 변환."""
-    sd = _ensure_dict(structured_data)
+    sd = ensure_dict(structured_data)
     raw_items = sd.get("items") or []
     if isinstance(raw_items, dict):
         raw_items = [raw_items]
@@ -51,7 +51,7 @@ def _build_erp_order_options_summary(structured_data):
 #: ``deepcopy``)과 같은 속성 집합이라 템플릿·``apply_erp_display_fields`` 가 읽는 칸이 빠질 수
 #: 없다(빠지면 Jinja 는 예외 없이 빈칸을 그린다 — 그래서 고르지 않고 전부 싣는다).
 _TRASH_ROW_KEYS = tuple(attr.key for attr in sa_inspect(Order).column_attrs)
-_TRASH_COLUMNS = tuple(getattr(Order, key) for key in _TRASH_ROW_KEYS)
+TRASH_COLUMNS = tuple(getattr(Order, key) for key in _TRASH_ROW_KEYS)
 
 
 class TrashDisplayRow:
@@ -73,7 +73,7 @@ def _trash_display_row(order) -> TrashDisplayRow:
     return TrashDisplayRow({key: getattr(order, key) for key in _TRASH_ROW_KEYS})
 
 
-def _build_trash_display_orders(orders):
+def build_trash_display_orders(orders):
     """휴지통 목록 표시 행에 ERP Order display 정보를 덧입힌다.
 
     입력 행은 고치지 않는다 — 표시 속성은 :class:`TrashDisplayRow` 에만 붙는다.
@@ -88,7 +88,7 @@ def _build_trash_display_orders(orders):
         order_display.is_unrestorable_draft = is_unrestorable_trashed_draft(order)
 
         if is_erp_order_record(order) and getattr(order, "structured_data", None):
-            order_display.structured_data = _ensure_dict(order.structured_data)
+            order_display.structured_data = ensure_dict(order.structured_data)
             apply_erp_display_fields(order_display)
 
             options_summary = _build_erp_order_options_summary(order_display.structured_data)
@@ -104,7 +104,7 @@ def _build_trash_display_orders(orders):
     return display_orders
 
 
-def _invalidate_dashboard_caches_after_delete(reason: str) -> None:
+def invalidate_dashboard_caches_after_delete(reason: str) -> None:
     """삭제/복원 commit 뒤 대시보드 캐시를 무효화한다(실패는 로그만 남기고 무시).
 
     캐시 무효화 실패가 삭제 자체(이미 commit 됨)를 실패로 만들면 안 되므로 fail-open이며,
@@ -123,7 +123,7 @@ def _invalidate_dashboard_caches_after_delete(reason: str) -> None:
         logger.warning("post %s dashboard cache invalidate failed", reason, exc_info=True)
 
 
-def _restore_trashed_order(db, order, actor_user_id) -> dict:
+def restore_trashed_order(db, order, actor_user_id) -> dict:
     """휴지통 행 1건을 복원하고 감사용 전후 값을 돌려준다(커밋은 호출부).
 
     Args:
@@ -155,7 +155,7 @@ def _restore_trashed_order(db, order, actor_user_id) -> dict:
     }
 
 
-def _flash_restore_result(restored_count: int, rejected_draft_ids: list) -> None:
+def flash_restore_result(restored_count: int, rejected_draft_ids: list) -> None:
     """복원 결과 안내. 초안을 뺐으면 번호와 이유를 함께 알린다."""
     if restored_count or not rejected_draft_ids:
         flash(f"{restored_count}개 주문이 성공적으로 복원되었습니다.", "success")

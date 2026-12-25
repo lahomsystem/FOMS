@@ -115,10 +115,10 @@ MONEY: tuple[Any, ...] = (
 
 def test_dates_and_documents() -> None:
     for value in DATES:
-        assert_same(old._normalize_date_to_yyyymmdd, new_names._normalize_date_to_yyyymmdd, value)
+        assert_same(old._normalize_date_to_yyyymmdd, new_names.normalize_date_to_yyyymmdd, value)
     for value in (None, "", 0, [], {}, {"a": 1}, '{"a": 1}', "[1]", "깨진{", 5, [1]):
-        assert_same(old._ensure_dict, document._ensure_dict, value)
-        assert (tried(document._ensure_dict, value) is value) == (tried(old._ensure_dict, value) is value), value
+        assert_same(old._ensure_dict, document.ensure_dict, value)
+        assert (tried(document.ensure_dict, value) is value) == (tried(old._ensure_dict, value) is value), value
     order = SimpleNamespace(id=1, structured_data='{"items": [{"product_name": "글자 장"}]}')
     assert new_items.product_item_rows(order)[0]["product_name"] == "글자 장"
 
@@ -201,8 +201,8 @@ def test_stage_alerts_and_sales(monkeypatch: pytest.MonkeyPatch) -> None:
                            "schedule": {"construction": {"date": "2026-12-17"}, "measurement": {"date": "2026-12-18"}}})
     for sd in documents_:
         assert_same(old._erp_get_urgent_flag, new_fields._erp_get_urgent_flag, sd)
-        assert_same(old._erp_get_stage, new_fields._erp_get_stage, None, sd)
-        assert_same(old._erp_alerts, new_fields._erp_alerts, None, sd, 0)
+        assert_same(old._erp_get_stage, new_fields.erp_get_stage, None, sd)
+        assert_same(old._erp_alerts, new_fields.erp_alerts, None, sd, 0)
     user = SimpleNamespace(id=1, name="영업 담당", username="sales", role="STAFF", team="SALES", is_active=True)
     cases: list[Any] = [{}, {"parties": {"manager": "영업 담당"}}, {"workflow": {"current_quest": {"owner_person": "SALES"}}},
                         {"assignments": {"sales_assignee_user_ids": [9]}, "parties": {"manager": "sales"}}, "글"]

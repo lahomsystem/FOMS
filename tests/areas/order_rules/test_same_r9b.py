@@ -14,17 +14,33 @@ import pytest
 
 from foms.areas.order_rules.service import (
     construction_finish as new_finish,
+)
+from foms.areas.order_rules.service import (
     cs_complete as new_cs,
+)
+from foms.areas.order_rules.service import (
     items_construction_gate as new_gate,
+)
+from foms.areas.order_rules.service import (
     transition as new_move,
+)
+from foms.areas.order_rules.service import (
     transition_commands as new_commands,
 )
 from foms.areas.order_rules.service.mutation import RevisionConflictError as NewConflict
-from foms.areas.order_rules.service.transition_commands import StageConflictError as NewStageConflict
+from foms.areas.order_rules.service.transition_commands import (
+    StageConflictError as NewStageConflict,
+)
 from foms.services.orders import (
     construction_finish_service as old_finish,
+)
+from foms.services.orders import (
     cs_complete_service as old_cs,
+)
+from foms.services.orders import (
     items_construction_gate as old_gate,
+)
+from foms.services.orders import (
     order_transition_service as old_move,
 )
 from foms.services.orders.revision import RevisionConflictError as OldConflict

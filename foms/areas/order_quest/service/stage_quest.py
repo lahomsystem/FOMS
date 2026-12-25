@@ -9,7 +9,7 @@ from typing import Any, Callable, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_quest.service.approve_checks import STAGE_CODE_TO_NAME, Answer
-from foms.areas.order_quest.service.approve_steps import _audit_quest
+from foms.areas.order_quest.service.approve_steps import audit_quest
 from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.policy_data import get_stage
 from foms.areas.order_rules.service.quest_approve_authz import find_stage_quest
@@ -77,7 +77,7 @@ def create_stage_quest(
 
     sd["quests"].append(quest)
     _put_on_order(order, sd, datetime.datetime.now())
-    _audit_quest(order, "QUEST_CREATED", user_id, note=stage, extra={"stage": stage, "owner": owner_person})
+    audit_quest(order, "QUEST_CREATED", user_id, note=stage, extra={"stage": stage, "owner": owner_person})
     _commit(db)
     return {'success': True, 'quest': quest}, 200
 
@@ -113,7 +113,7 @@ def change_quest_status(order_id: int, read_payload: Callable[[], Any], user_id:
     changed = _with_status(quest, status, owner_person, user_id, reason, now)
     sd["quests"] = [*sd["quests"][:index], changed, *sd["quests"][index + 1:]]
     _put_on_order(order, sd, now)
-    _audit_quest(order, "QUEST_STATUS_CHANGED", user_id, note=status, extra={"status": status, "reason": reason})
+    audit_quest(order, "QUEST_STATUS_CHANGED", user_id, note=status, extra={"status": status, "reason": reason})
     _commit(db)
     return {'success': True, 'quest': changed}, 200
 

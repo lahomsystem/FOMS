@@ -20,7 +20,7 @@ from foms.core.area import one_job
 from foms.services.common import dashboard_cache
 from foms.web.orders import dashboard as old_page
 from models import Base, Order, User
-from tests.areas.order_quest.conftest import _Watch, _empty_tables, plain
+from tests.areas.order_quest.conftest import _empty_tables, _Watch, plain
 from tests.support.confirm_seed import seed_user
 
 FIRST_ORDER = 1_090_001

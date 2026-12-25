@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.order_rules.service.display_fields import _erp_get_stage
+from foms.areas.order_rules.service.display_fields import erp_get_stage
 from foms.areas.order_rules.service.item_construction_view import partial_board_label, partial_visit_closed
 from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.quest_approve_cta import display_quest_title
@@ -14,7 +14,7 @@ from foms.services.production_read_model import _kpi_stage_label_from_erp_stage,
 
 
 def construction_display_stage(order, structured_data):
-    stage = _erp_get_stage(order, structured_data)
+    stage = erp_get_stage(order, structured_data)
     workflow = structured_data.get("workflow")
     history = (workflow.get("history") if isinstance(workflow, dict) else None) or []
     is_started = any(
@@ -35,7 +35,7 @@ def production_run_ids_for(db: Any, orders: list[Any], sds_by_id: dict[int, Any]
     """생산 단계 주문만 골라 current run 이 있는 id 집합. 고른 것이 없으면 쿼리 0회."""
     picked = [
         o for o in orders
-        if STAGE_NAME_TO_CODE.get(_erp_get_stage(o, sds_by_id.get(o.id) or {}), '') == 'PRODUCTION'
+        if STAGE_NAME_TO_CODE.get(erp_get_stage(o, sds_by_id.get(o.id) or {}), '') == 'PRODUCTION'
     ]
     if not picked:
         return set()

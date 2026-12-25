@@ -2,7 +2,7 @@
 
 from foms.areas.order_rules.service.display_fields import erp_deposit_amount_from_structured
 from foms.areas.order_rules.service.display_names import (
-    _normalize_date_to_yyyymmdd,
+    normalize_date_to_yyyymmdd,
     clean_dict_like_name,
     manager_display_name,
 )
@@ -103,8 +103,8 @@ def sync_erp_flat_columns(order, structured_data: dict) -> None:
     meas_raw = (schedule.get('measurement') or {}).get('date')
     cons_raw = (schedule.get('construction') or {}).get('date')
 
-    order.erp_measurement_date = _normalize_date_to_yyyymmdd(meas_raw)
-    order.erp_construction_date = _normalize_date_to_yyyymmdd(cons_raw)
+    order.erp_measurement_date = normalize_date_to_yyyymmdd(meas_raw)
+    order.erp_construction_date = normalize_date_to_yyyymmdd(cons_raw)
     order.measurement_date = order.erp_measurement_date or ""
     order.scheduled_date = order.erp_construction_date or ""
 

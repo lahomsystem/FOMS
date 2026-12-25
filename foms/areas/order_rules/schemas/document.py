@@ -3,7 +3,7 @@
 import json
 
 
-def _ensure_dict(data):
+def ensure_dict(data):
     """JSONB 필드가 문자열로 오인될 경우를 대비해 딕셔너리로 확실히 변환"""
     if not data:
         return {}

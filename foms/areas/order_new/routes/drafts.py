@@ -9,7 +9,7 @@ from typing import Any
 from flask import jsonify, request, session
 
 from foms.areas.order_new.queries.drafts import delete_draft, get_draft
-from foms.areas.order_new.service.draft_payload import _draft_list_row, _enqueue_draft_attachment_cleanup
+from foms.areas.order_new.service.draft_payload import draft_list_row, enqueue_draft_attachment_cleanup
 from foms.areas.order_new.service.draft_save import save_draft, upload_draft_attachment
 from foms.areas.order_new.service.draft_submit import submit_draft
 from foms.areas.order_new.service.drafts import draft_to_api_dict, list_open_drafts
@@ -100,7 +100,7 @@ def api_list_order_drafts() -> tuple[Any, int]:
         return jsonify({"success": False, "error": "UNAUTHORIZED"}), 401
 
     rows = list_open_drafts(get_db(), uid, now=now_utc_naive())
-    return jsonify({"success": True, "data": {"drafts": [_draft_list_row(r) for r in rows]}}), 200
+    return jsonify({"success": True, "data": {"drafts": [draft_list_row(r) for r in rows]}}), 200
 
 
 @login_required
@@ -130,7 +130,7 @@ def api_delete_order_draft(uid: int, draft_key: str) -> tuple[Any, int]:
     db = get_db()
     row = get_draft(db, uid, draft_key)
     if row is not None:
-        _enqueue_draft_attachment_cleanup(db, uid, draft_key, row)
+        enqueue_draft_attachment_cleanup(db, uid, draft_key, row)
         delete_draft(db, uid, draft_key)
     db.commit()
     return jsonify({"success": True}), 200

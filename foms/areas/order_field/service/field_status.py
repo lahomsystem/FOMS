@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.order_field.service.field_effects import _complete_order_by_cs_override
-from foms.areas.order_field.service.field_values import _build_order_update_response, ensure_path
+from foms.areas.order_field.service.field_effects import complete_order_by_cs_override
+from foms.areas.order_field.service.field_values import build_order_update_response, ensure_path
 from foms.areas.order_field.service.field_writers import Answer, FieldEdit
 from foms.areas.order_rules.service.logistics_overlay import should_canonicalize_logistics_status
 from foms.areas.order_stage.service.admin_override import GATE_STEPS_INCOMPLETE, record_admin_override_event
 from foms.areas.order_stage.service.status import apply_canonical_main_stage, should_canonicalize_main_status
-from foms.areas.order_stage.service.status_common import _idempotency_key
+from foms.areas.order_stage.service.status_common import idempotency_key_of
 from foms.areas.order_stage.service.status_logistics import (
     apply_canonical_logistics,
     close_logistics_or_error,
@@ -50,7 +50,7 @@ def answer_status_without_plain_write(edit: FieldEdit) -> Answer | None:
         return items_open_body(order), 409
     # 권한이 아니라 길과 상태가 어긋난 것이라 403 이 아니라 409 다.
     if rejects_completed_field_write(order, value):
-        refused = _complete_order_by_cs_override(
+        refused = complete_order_by_cs_override(
             db, order, edit.user, edit.user_id, edit.data, edit.override, edit.punched)
         if refused is not None:
             return refused
@@ -61,7 +61,7 @@ def answer_status_without_plain_write(edit: FieldEdit) -> Answer | None:
 
 def _status_answer(order: Any) -> Answer:
     """지금 저장돼 있는 상태로 만든 성공 답."""
-    body = _build_order_update_response(
+    body = build_order_update_response(
         order, "status", getattr(order, "status", None), getattr(order, "structured_data", None) or {})
     return body, 200
 
@@ -100,7 +100,7 @@ def move_stage(edit: FieldEdit) -> Answer | None:
 
 def _request_key(edit: FieldEdit) -> str | None:
     """같은 요청을 두 번 처리하지 않게 하는 열쇠. 머리글이 먼저고 없으면 본문에서 찾는다."""
-    return _idempotency_key(edit.read_key_header(), edit.data)
+    return idempotency_key_of(edit.read_key_header(), edit.data)
 
 
 def _pass_stage_gates(edit: FieldEdit) -> Answer | None:

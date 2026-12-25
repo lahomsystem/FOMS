@@ -11,7 +11,7 @@
       "about": "주문 한 건의 단계를 바꾼다.",
       "from": [
         "foms/api/orders/status.py:_POLICY_SET_MAIN_STAGE",
-        "foms/api/orders/status.py:_bulk_audit",
+        "foms/api/orders/status.py:_bulk_audit as bulk_audit",
         "foms/api/orders/status.py:_single_audit",
         "foms/api/orders/status.py:should_canonicalize_main_status",
         "foms/api/orders/status.py:apply_canonical_main_stage",
@@ -30,10 +30,10 @@
     "foms/areas/order_stage/service/status_common.py": {
       "about": "단계를 바꿀 때 함께 쓰는 작은 도구.",
       "from": [
-        "foms/api/orders/status_common.py:_idempotency_key",
-        "foms/api/orders/status_common.py:_scope_hash",
-        "foms/api/orders/status_common.py:_request_hash",
-        "foms/api/orders/status_common.py:_transition_error_response"
+        "foms/api/orders/status_common.py:_idempotency_key as idempotency_key_of",
+        "foms/api/orders/status_common.py:_scope_hash as scope_hash_of",
+        "foms/api/orders/status_common.py:_request_hash as request_hash_of",
+        "foms/api/orders/status_common.py:_transition_error_response as transition_error_response"
       ]
     },
     "foms/areas/order_stage/service/status_logistics.py": {
@@ -56,7 +56,7 @@
     "foms.api.orders.stage_override:_override_user": "foms.areas.order_stage.service.override:_override_user",
     "foms.api.orders.stage_override:_parse_override_payload": "foms.areas.order_stage.service.override:_parse_override_payload",
     "foms.api.orders.stage_override:_parse_bulk_ids": "foms.areas.order_stage.service.override:_parse_bulk_ids",
-    "foms.api.orders.stage_override:_audit_stage_override_status": "foms.areas.order_stage.queries.override:_audit_stage_override_status",
+    "foms.api.orders.stage_override:_audit_stage_override_status": "foms.areas.order_stage.queries.override:audit_stage_override_status",
     "foms.api.orders.stage_override:_apply_locked_overrides": "foms.areas.order_stage.service.override:_apply_locked_overrides",
     "foms.api.orders.stage_override:_execute_bulk_override": "foms.areas.order_stage.service.override:_execute_bulk_override",
     "foms.api.orders.stage_override:_bulk_override_success": "foms.areas.order_stage.service.override:_bulk_override_success",
@@ -127,12 +127,12 @@
     "foms.api.orders.stage_override_admin:extended_bulk_response": "foms.areas.order_stage.service.admin_override_reply:extended_bulk_response",
     "foms.services.orders.erp_automation:_ACTIVE_STATUSES": "foms.areas.order_stage.queries.auto_tasks:_ACTIVE_STATUSES",
     "foms.services.orders.erp_automation:_meta_auto_key": "foms.areas.order_stage.queries.auto_tasks:_meta_auto_key",
-    "foms.services.orders.erp_automation:_active_auto_tasks_by_key": "foms.areas.order_stage.queries.auto_tasks:_active_auto_tasks_by_key",
+    "foms.services.orders.erp_automation:_active_auto_tasks_by_key": "foms.areas.order_stage.queries.auto_tasks:active_auto_tasks_by_key",
     "foms.services.orders.erp_automation:ensure_auto_task": "foms.areas.order_stage.service.auto_tasks:ensure_auto_task",
     "foms.services.orders.erp_automation:apply_auto_tasks": "foms.areas.order_stage.service.auto_tasks:apply_auto_tasks",
     "foms.api.cs.complete:_POLICY_CS_COMPLETE": "foms.areas.order_stage.routes.complete:_POLICY_CS_COMPLETE",
     "foms.api.cs.complete:_CS_STAGES": "foms.areas.order_stage.routes.complete:_CS_STAGES",
-    "foms.api.cs.complete:_idempotency_key": "foms.areas.order_stage.routes.complete:_idempotency_key",
+    "foms.api.cs.complete:_idempotency_key": "foms.areas.order_stage.service.status_common:idempotency_key_of",
     "foms.api.cs.complete:api_cs_complete": "foms.areas.order_stage.routes.complete:api_cs_complete",
     "foms.api.orders:api_order_item_construction_done_undo": "foms.areas.order_stage.routes.complete:api_order_item_construction_done_undo",
     "foms.api.orders.item_construction_done:logger": "foms.areas.order_stage.service.item_done_undo:logger",

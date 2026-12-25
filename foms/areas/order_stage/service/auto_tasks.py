@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.service.auto_tasks import build_auto_tasks
-from foms.areas.order_stage.queries.auto_tasks import _active_auto_tasks_by_key
+from foms.areas.order_stage.queries.auto_tasks import active_auto_tasks_by_key
 from foms.services.datetime_kst import now_utc_naive
 from models import OrderTask
 
@@ -69,7 +69,7 @@ def ensure_auto_task(
     Returns:
         고친 할 일의 번호. 새로 만들었으면 None.
     """
-    existing = _active_auto_tasks_by_key(db, order_id).get(auto_key)
+    existing = active_auto_tasks_by_key(db, order_id).get(auto_key)
 
     meta_obj = dict(meta) if isinstance(meta, dict) else {}
     meta_obj.setdefault("auto_key", auto_key)

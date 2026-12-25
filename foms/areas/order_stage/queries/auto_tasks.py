@@ -21,7 +21,7 @@ def _meta_auto_key(meta: Any) -> Optional[str]:
     return text or None
 
 
-def _active_auto_tasks_by_key(db, order_id: int) -> Dict[str, OrderTask]:
+def active_auto_tasks_by_key(db, order_id: int) -> Dict[str, OrderTask]:
     """주문에서 아직 끝나지 않은 자동 할 일을 ``auto_key`` 별로 준다. 한 번에 읽는다.
 
     예전 자료에는 같은 이름이 여럿 있을 수 있다. 그때는 번호가 가장 작은 것 하나만 준다.

@@ -366,7 +366,7 @@ def test_error_answers(app: Any, name: str) -> None:
              "KeyError": KeyError("x")}[name]
     with app.test_request_context("/x"):
         was, code = old_common._transition_error_response(error)
-    assert new_common._transition_error_response(error) == (was.get_json(), code)
+    assert new_common.transition_error_response(error) == (was.get_json(), code)
     assert old_status.TransitionError is new_status.TransitionError
 
 
@@ -377,7 +377,7 @@ def test_key_reading(app: Any, header: str | None, body: dict) -> None:
     with app.test_request_context("/x", headers={"Idempotency-Key": header} if header is not None else None):
         was = old_common._idempotency_key(body)
         assert old_complete._idempotency_key(body) == was
-    assert new_common._idempotency_key(header, body) == was
+    assert new_common.idempotency_key_of(header, body) == was
 
 
 # ── 여러 건 쪽에서 맞춘 줄 ─────────────────────────────────────────────

@@ -85,7 +85,7 @@ _APPROVAL_EVENT_TYPES = frozenset({"QUEST_APPROVAL_CHANGED"})
 _ASSIGNEE_EVENT_TYPES = frozenset({"DRAWING_ASSIGNEE_SET", "ASSIGNMENT_CHANGED", "manager_changed"})
 
 
-def _is_empty_display_value(value: Any) -> bool:
+def is_empty_display_value(value: Any) -> bool:
     """값이 없거나 빈 글자이거나 'None' 같은 글자면 True."""
     if value in (None, ""):
         return True
@@ -110,7 +110,7 @@ def _translate_drawing_status(value: Any) -> str:
     return _lookup_status_map(value, _DRAWING_STATUS_MAP)
 
 
-def _override_drawing_suffix(payload: dict[str, Any]) -> str:
+def override_drawing_suffix(payload: dict[str, Any]) -> str:
     """강제 변경·관리자 뚫기 한 줄 끝에 붙일 '넘긴 순간의 도면 상태'.
 
     고객컨펌 완료(CONFIRMED)이거나 도면 상태를 적지 않던 때의 기록이면 빈 글자.
@@ -135,7 +135,7 @@ def _translate_approval_status(value: Any) -> str:
     return _lookup_status_map(value, _APPROVAL_STATUS_MAP)
 
 
-def _empty_transition_label(event_type: str) -> str:
+def empty_transition_label(event_type: str) -> str:
     """지나온 길에서 바뀌기 전이나 뒤의 값이 비었을 때 보일 글."""
     return "없음"
 
@@ -358,9 +358,9 @@ _PAYLOAD_TRANSLATORS: dict[str, tuple[tuple[str, ...], Callable[[Any], str]]] = 
 
 def translate_payload_field(event_type: str, field: str, value: Any) -> str:
     """지나온 길에 보일 값(to · from · before · after)을 우리말로 옮긴다."""
-    if _is_empty_display_value(value):
+    if is_empty_display_value(value):
         if event_type in _ASSIGNEE_EVENT_TYPES or event_type in _APPROVAL_EVENT_TYPES:
-            return _empty_transition_label(event_type)
+            return empty_transition_label(event_type)
         return ""
 
     fields, translate = _PAYLOAD_TRANSLATORS.get(event_type, ((), str))
@@ -371,7 +371,7 @@ def translate_payload_field(event_type: str, field: str, value: Any) -> str:
 
 def translate_value_to_korean(target: str, value: Any) -> str:
     """값을 한글로 변환."""
-    if _is_empty_display_value(value):
+    if is_empty_display_value(value):
         return "없음"
 
     if isinstance(value, bool):

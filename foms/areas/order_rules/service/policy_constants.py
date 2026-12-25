@@ -72,6 +72,6 @@ STAGES_REQUIRING_TEAM: Dict[str, List[str]] = {
     "PRODUCTION": ['"생산"', '"PRODUCTION"'],
     "CONSTRUCTION": [],
 }
-_POLICY_PATH = str(data_file("erp_policy.json"))
-_TEMPLATES_PATH = str(data_file("erp_task_templates.json"))
-_QUEST_TEMPLATES_PATH = str(data_file("erp_quest_templates.json"))
+POLICY_PATH = str(data_file("erp_policy.json"))
+TEMPLATES_PATH = str(data_file("erp_task_templates.json"))
+QUEST_TEMPLATES_PATH = str(data_file("erp_quest_templates.json"))

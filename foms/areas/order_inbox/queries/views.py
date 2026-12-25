@@ -29,7 +29,7 @@ def narrowed(query: Any, actions: tuple[str, ...], statuses: Iterable[str], read
     return query
 
 
-def _visible_brain_keys(session: Any, user: Any, rows: Iterable[ErpActionProposal]) -> set[str]:
+def visible_brain_keys(session: Any, user: Any, rows: Iterable[ErpActionProposal]) -> set[str]:
     """근거 칩의 회사 지식 키 가운데 이 사람이 볼 수 있는 것(지금 판 · 보기 범위 — 질의 하나)."""
     keys = sorted({str(item.get("ref")) for row in rows for item in (row.evidence or [])
                    if isinstance(item, dict) and item.get("kind") == "brain"})
@@ -41,7 +41,7 @@ def _visible_brain_keys(session: Any, user: Any, rows: Iterable[ErpActionProposa
     return set(session.execute(query).scalars())
 
 
-def _card_seconds(session: Any, now: datetime.datetime) -> int:
+def card_seconds(session: Any, now: datetime.datetime) -> int:
     """카드 한 장에 드는 시간(초) — 지난 2주 결정의 본 시간 평균, 없으면 :data:`EST_CARD_SECONDS`."""
     average = session.execute(select(func.avg(ErpActionProposal.view_ms)).where(
         ErpActionProposal.decided_at >= now - datetime.timedelta(days=RATE_DAYS),

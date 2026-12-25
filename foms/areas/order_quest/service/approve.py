@@ -16,18 +16,18 @@ from foms.areas.order_quest.service.approve_checks import (
     refuse_approval,
 )
 from foms.areas.order_quest.service.approve_steps import (
-    _MEASURE_DONE_FIELD,
-    _advance_after_approve,
-    _approved_next_stage_name,
-    _audit_quest,
-    _complete_cs_after_approve,
-    _complete_quest_record,
-    _finalize_handed_alert,
-    _handed_alert_rows,
-    _mark_measure_done_after_approve,
-    _record_assignee_approval,
-    _record_team_approval,
-    _transition_error_response,
+    MEASURE_DONE_FIELD,
+    advance_after_approve,
+    approved_next_stage_name,
+    audit_quest,
+    complete_cs_after_approve,
+    complete_quest_record,
+    finalize_handed_alert,
+    handed_alert_rows,
+    mark_measure_done_after_approve,
+    record_assignee_approval,
+    record_team_approval,
+    transition_error_response,
 )
 from foms.areas.order_rules.service.policy import normalize_team
 from foms.areas.order_rules.service.quest_approve_authz import approval_slot_team
@@ -131,9 +131,9 @@ def _approve(
 
 def _complete_cs_again(approval: Approval) -> Answer:
     """승인은 끝났는데 CS 에 남은 주문(보류로 막혔던 것 등)을 같은 버튼으로 최종 완료까지 다시 보낸다."""
-    _audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
+    audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
                  extra={'team': approval.team, 'retransition': True})
-    completed, blocked, refusal = _complete_cs_after_approve(
+    completed, blocked, refusal = complete_cs_after_approve(
         approval.db, approval.order, approval.user, approval.user_id, approval.payload, approval.idempotency_header)
     if refusal is not None:
         return refusal
@@ -154,7 +154,7 @@ def _complete_cs_again(approval: Approval) -> Answer:
 def _advance_again(approval: Approval) -> Answer:
     """강제 단계 변경으로 되돌아온 주문의 완료 quest. 승인 기록은 손대지 않고 전이만 다시 건다."""
     now = datetime.datetime.now()
-    _audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
+    audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
                  extra={'team': approval.team, 'retransition': True})
     transition, refusal = _advance(approval, f'{approval.stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now)
     if refusal is not None:
@@ -187,7 +187,7 @@ def _approve_open_quest(approval: Approval) -> Answer:
         return moved.refusal
     _record_admin_override(approval)
     # 실측 → 도면으로 정말 넘어갔을 때만 실측완료도 같은 저장에 켠다(되풀이 요청이면 켜지 않는다).
-    measure_change_set = _mark_measure_done_after_approve(
+    measure_change_set = mark_measure_done_after_approve(
         approval.db, approval.order, approval.user_id, moved.auto_transitioned, approval.stage_code)
     _commit_and_notify(approval, moved.transition)
     if measure_change_set:
@@ -201,7 +201,7 @@ def _approve_open_quest(approval: Approval) -> Answer:
         'auto_transitioned': moved.auto_transitioned,
         'retransitioned': False,
         'completion_blocked': moved.completion_blocked,
-        'next_stage': _approved_next_stage_name(
+        'next_stage': approved_next_stage_name(
             approval.order, approval.stage_name, moved.transition, moved.cs_completed) if is_complete else None,
     }, 200
 
@@ -218,12 +218,12 @@ def _record_approval(approval: Approval, now: datetime.datetime) -> Optional[tup
         payload_team=a.team, emergency_override=a.emergency_override,
     ) or normalize_team(a.user.team)
     if a.quest.get("approval_mode", "team") == "assignee":
-        return _record_assignee_approval(
+        return record_assignee_approval(
             a.db, a.order, a.quest, a.user_id, a.username, now, a.stage_code,
             a.stage_name, a.stage_norm, a.emergency_override, a.override_reason)
     if not slot_team:
         return None
-    return _record_team_approval(
+    return record_team_approval(
         a.db, a.order, a.sd, a.user, a.user_id, a.username, now, a.quest, slot_team,
         a.stage_code, a.stage_name, a.stage_norm, a.emergency_override, a.override_reason)
 
@@ -231,13 +231,13 @@ def _record_approval(approval: Approval, now: datetime.datetime) -> Optional[tup
 def _put_on_order(approval: Approval, is_complete: bool, now: datetime.datetime) -> None:
     """승인을 주문에 얹는다. 단계를 옮기기 전에 얹어야 전이가 읽는 문서에 승인이 들어 있다."""
     order, sd = approval.order, approval.sd
-    _complete_quest_record(
+    complete_quest_record(
         sd, approval.quest_index, approval.quest, is_complete, approval.stage_norm, approval.username, now)
     order.structured_data = sd
     flag_modified(order, "structured_data")
     order.updated_at = now
     sync_erp_flat_columns(order, sd)
-    _audit_quest(order, "QUEST_APPROVED", approval.user_id, note=approval.team, extra={"team": approval.team})
+    audit_quest(order, "QUEST_APPROVED", approval.user_id, note=approval.team, extra={"team": approval.team})
 
 
 def _advance(
@@ -245,13 +245,13 @@ def _advance(
 ) -> tuple[Optional[TransitionResult], Optional[Answer]]:
     """단계를 옮기고 ``(전이 결과, 거절 답)`` 을 돌려준다. 넘길 단계가 없으면 둘 다 None 이다."""
     try:
-        return _advance_after_approve(
+        return advance_after_approve(
             approval.db, approval.order, approval.user_id, approval.payload, approval.idempotency_header,
             reason, now, approval.drawing_gate_waived,
         ), None
     except (TransitionError, RevisionError) as error:
         approval.db.rollback()
-        return None, _transition_error_response(error)
+        return None, transition_error_response(error)
 
 
 def _move_on(approval: Approval, now: datetime.datetime) -> _Moved:
@@ -261,7 +261,7 @@ def _move_on(approval: Approval, now: datetime.datetime) -> _Moved:
         return _Moved(refusal=refusal)
     moved = _Moved(transition, auto_transitioned=transition is not None and not transition.replayed)
     if approval.stage_code == 'CS':
-        moved.cs_completed, moved.completion_blocked, moved.refusal = _complete_cs_after_approve(
+        moved.cs_completed, moved.completion_blocked, moved.refusal = complete_cs_after_approve(
             approval.db, approval.order, approval.user, approval.user_id, approval.payload, approval.idempotency_header)
         moved.auto_transitioned = moved.auto_transitioned or moved.cs_completed
     return moved
@@ -280,9 +280,9 @@ def _commit_and_notify(approval: Approval, transition: Optional[TransitionResult
 
     단계가 옮겨지면 떠난 단계와 도착한 단계의 캐시는 저장 순간에 따로 비워진다. 여기서는 주문 목록만 비운다.
     """
-    handed_rows = _handed_alert_rows(approval.db, approval.order, approval.stage_code, transition, approval.user)
+    handed_rows = handed_alert_rows(approval.db, approval.order, approval.stage_code, transition, approval.user)
     approval.db.commit()
-    _finalize_handed_alert(approval.db, handed_rows)
+    finalize_handed_alert(approval.db, handed_rows)
     invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
 
 
@@ -292,8 +292,8 @@ def _log_measure_done(approval: Approval, change_set: str) -> None:
     context = order_audit_context(order)
     log_access(
         describe_field_change(
-            order_id=order.id, field=_MEASURE_DONE_FIELD, before=False, after=True, has_before=True, **context),
+            order_id=order.id, field=MEASURE_DONE_FIELD, before=False, after=True, has_before=True, **context),
         approval.user_id,
         action="ORDER_CHECKLIST_UPDATED", target_type="order", target_id=order.id,
-        detail={"field": _MEASURE_DONE_FIELD, "before": False, "after": True, "change_set": change_set, **context},
+        detail={"field": MEASURE_DONE_FIELD, "before": False, "after": True, "change_set": change_set, **context},
     )

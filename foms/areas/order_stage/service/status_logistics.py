@@ -11,9 +11,9 @@ from foms.areas.order_rules.service.transition import transition_order
 from foms.areas.order_rules.service.transition_commands import TransitionError
 from foms.areas.order_stage.service.admin_override import Answer
 from foms.areas.order_stage.service.status_common import (
-    _request_hash,
-    _scope_hash,
-    _transition_error_response,
+    request_hash_of,
+    scope_hash_of,
+    transition_error_response,
 )
 
 
@@ -53,13 +53,13 @@ def apply_canonical_logistics(
             actor_user_id=actor_user_id,
             expected_from=current,
             target_value=target,
-            scope_hash=_scope_hash("SET_LOGISTICS_STATUS", order.id),
-            request_hash=_request_hash(body),
+            scope_hash=scope_hash_of("SET_LOGISTICS_STATUS", order.id),
+            request_hash=request_hash_of(body),
             idempotency_key=idempotency_key,
         )
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     return None
 
 
@@ -69,7 +69,7 @@ def close_logistics_or_error(db: Any, order: Any, new_status: Any, *, actor_user
         close_logistics_before_main(db, order, new_status, actor_id=actor_user_id)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     return None
 
 

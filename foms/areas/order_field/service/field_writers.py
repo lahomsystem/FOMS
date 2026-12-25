@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Any, Callable
 
-from foms.areas.order_field.service.field_values import _as_date_changed, _coerce_bool_value, ensure_path
+from foms.areas.order_field.service.field_values import as_date_changed, coerce_bool_value, ensure_path
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
@@ -99,7 +99,7 @@ def write_into_doc(edit: FieldEdit) -> Answer | None:
 
 def _write_flag(edit: FieldEdit) -> None:
     """출고 묶음의 예 · 아니오 칸(AS 대기 · AS 도면 · 영업 배송)."""
-    ensure_path(edit.doc, "shipment")[edit.field] = _coerce_bool_value(edit.value)
+    ensure_path(edit.doc, "shipment")[edit.field] = coerce_bool_value(edit.value)
 
 
 def _write_workers(edit: FieldEdit) -> None:
@@ -170,7 +170,7 @@ def _write_as_visit_day(edit: FieldEdit) -> Answer | None:
     old_visit = ((edit.doc_before.get("schedule") or {}).get("as_visit") or {}).get("date")
     as_visit["date"] = value
     setattr(edit.order, "as_visit_date", normalized_visit)
-    if _as_date_changed(old_visit, value):
+    if as_date_changed(old_visit, value):
         edit.as_event = f"방문일 확정: {normalized_visit}" if trimmed else "방문일 취소"
     return None
 

@@ -23,17 +23,17 @@ from models import OrderScheduleDate
 logger = logging.getLogger(__name__)
 
 #: 시공일 변경 이벤트 재진입 가드 키(``Session.info``).
-_CONSTRUCTION_EVENT_GUARD = "foms_construction_date_event_in_flush"
+CONSTRUCTION_EVENT_GUARD = "foms_construction_date_event_in_flush"
 
 #: 트랜잭션 단위 시공일 이벤트 합치기 상태 키(``Session.info``).
-_CONSTRUCTION_EVENT_STATE = "foms_construction_date_event_state"
+CONSTRUCTION_EVENT_STATE = "foms_construction_date_event_state"
 
 #: 커밋 뒤 비울 대시보드 family 모음(``Session.info``). 값은 family 문자열 집합, ``"*"`` 는 전부.
-_DASHCACHE_DATES_KEY = "foms_dashcache_order_dates"
+DASHCACHE_DATES_KEY = "foms_dashcache_order_dates"
 
 #: 이번 트랜잭션에서 주문의 탭 소속 축(status·삭제·ERP·단계·초안)이 바뀌었는가(``Session.info``).
-_DASHCACHE_MEMBERSHIP_KEY = "foms_dashcache_order_membership_changed"
-_DASHCACHE_ALL = "*"
+DASHCACHE_MEMBERSHIP_KEY = "foms_dashcache_order_membership_changed"
+DASHCACHE_ALL = "*"
 
 #: 탭 소속을 가르는 평면 컬럼 — 모든 family 기준 쿼리의 active/draft 필터와 단계 범위.
 _MEMBERSHIP_COLUMNS = ("status", "deleted_at", "is_erp_order", "erp_stage_code")
@@ -158,7 +158,7 @@ def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _schedule_date_signature(rows: Any) -> tuple[tuple[str, str, str, Any], ...]:
+def schedule_date_signature(rows: Any) -> tuple[tuple[str, str, str, Any], ...]:
     """Return the comparable schedule-date relationship signature."""
     return tuple(
         sorted(
@@ -217,7 +217,7 @@ def sync_order_dates(order: Any, db_session: Any = None) -> bool:
         db_session = get_db()
 
     specs = collect_order_schedule_date_specs(order)
-    if _schedule_date_signature(getattr(order, "schedule_dates", [])) == _spec_signature(specs):
+    if schedule_date_signature(getattr(order, "schedule_dates", [])) == _spec_signature(specs):
         return False
 
     item_id_map = _resolve_item_id_map(order, db_session, specs)
@@ -238,7 +238,7 @@ def sync_order_dates(order: Any, db_session: Any = None) -> bool:
     return True
 
 
-def _dates_from_rows(rows: Any, kind: str) -> set[str]:
+def dates_from_rows(rows: Any, kind: str) -> set[str]:
     """일정 row 목록에서 ``kind`` 가 같은 정규화 날짜 집합을 뽑는다.
 
     Args:
@@ -258,8 +258,8 @@ def _dates_from_rows(rows: Any, kind: str) -> set[str]:
     return dates
 
 
-def _construction_dates_from_rows(rows: Any) -> set[str]:
-    """일정 row 목록에서 정규화된 시공일 집합을 뽑는다(:func:`_dates_from_rows` 래퍼).
+def construction_dates_from_rows(rows: Any) -> set[str]:
+    """일정 row 목록에서 정규화된 시공일 집합을 뽑는다(:func:`dates_from_rows` 래퍼).
 
     Args:
         rows: ``OrderScheduleDate`` 유사 객체 목록(``kind``·``date`` 속성 필요).
@@ -267,10 +267,10 @@ def _construction_dates_from_rows(rows: Any) -> set[str]:
     Returns:
         정규화된 시공일 문자열 집합. 시공일이 없으면 빈 집합.
     """
-    return _dates_from_rows(rows, "construction")
+    return dates_from_rows(rows, "construction")
 
 
-def _committed_is_draft(order: Any) -> bool:
+def committed_is_draft(order: Any) -> bool:
     """이번 flush **직전**(마지막 flush/로드 시점) 주문이 ERP 드래프트였는지 본다.
 
     드래프트 승격(PUT 이 ``status='DRAFT'`` → 단계 코드로 바꾸는 경로)은 실측일 집합이
@@ -304,7 +304,7 @@ def _workflow_stage(structured_data: Any) -> str:
     return str((workflow or {}).get("stage") or "") if isinstance(workflow, dict) else ""
 
 
-def _order_membership_changed(order: Any) -> bool:
+def order_membership_changed(order: Any) -> bool:
     """이번 flush 에서 주문의 탭 소속을 가르는 값이 바뀌었는가(SQLAlchemy 속성 기록으로 본다).
 
     status·삭제·ERP 여부·단계 코드·초안 표식·``workflow.stage`` 중 하나라도 바뀌면 True.
@@ -324,7 +324,7 @@ def _order_membership_changed(order: Any) -> bool:
     for name in _MEMBERSHIP_COLUMNS:
         if getattr(attrs, name).history.has_changes():
             return True
-    if _committed_is_draft(order) != is_erp_order_draft(order):
+    if committed_is_draft(order) != is_erp_order_draft(order):
         return True
     sd_hist = attrs.structured_data.history
     old_values = list(sd_hist.deleted) or list(sd_hist.unchanged)

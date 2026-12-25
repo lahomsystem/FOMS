@@ -17,6 +17,7 @@ from foms.areas.order_quest.service import approve_steps as new_steps
 from models import Notification, User
 from tests.areas.order_quest.conftest import Desk, plain
 from tests.support.confirm_seed import confirmed_drawing_sd
+from tests.support.new_names import find
 from tests.support.quest_seed import confirm_quest_completed, confirm_quest_open
 
 Both = Callable[[Callable[[Desk], Any]], tuple[Any, dict[str, list[str]]]]
@@ -358,8 +359,8 @@ def test_handed_alert_after_commit(monkeypatch: pytest.MonkeyPatch, caplog: pyte
     for module in (old, new_steps):
         monkeypatch.setattr(module, "finalize_drawing_handed_to_production_alert", send)
         caplog.clear()
-        module._finalize_handed_alert(None, [])
-        module._finalize_handed_alert(None, [7])
+        find(module, "_finalize_handed_alert")(None, [])
+        find(module, "_finalize_handed_alert")(None, [7])
         assert len([r for r in caplog.records if "alert finalize" in r.getMessage()]) == int(breaks)
     assert emptied == [[7], [7]]
 

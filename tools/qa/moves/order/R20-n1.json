@@ -81,14 +81,14 @@
       "about": "쓰다 만 주문을 주문 문서 모양으로 바꾼다.",
       "from": [
         "foms/api/erp_order_draft.py:_items_total_from_draft_items",
-        "foms/api/erp_order_draft.py:_draft_flags",
-        "foms/api/erp_order_draft.py:_draft_load_date",
-        "foms/api/erp_order_draft.py:_draft_payload_to_structured",
-        "foms/api/erp_order_draft.py:_first_product_name",
-        "foms/api/erp_order_draft.py:_draft_list_row",
+        "foms/api/erp_order_draft.py:_draft_flags as draft_flags",
+        "foms/api/erp_order_draft.py:_draft_load_date as draft_load_date",
+        "foms/api/erp_order_draft.py:_draft_payload_to_structured as draft_payload_to_structured",
+        "foms/api/erp_order_draft.py:_first_product_name as first_product_name",
+        "foms/api/erp_order_draft.py:_draft_list_row as draft_list_row",
         "foms/api/erp_order_draft.py:_draft_attachment_tmp_keys",
-        "foms/api/erp_order_draft.py:_enqueue_draft_attachment_cleanup",
-        "foms/api/erp_order_draft.py:_inherit_draft_send_history"
+        "foms/api/erp_order_draft.py:_enqueue_draft_attachment_cleanup as enqueue_draft_attachment_cleanup",
+        "foms/api/erp_order_draft.py:_inherit_draft_send_history as inherit_draft_send_history"
       ]
     },
     "foms/areas/order_new/queries/draft_payload.py": {
@@ -96,7 +96,7 @@
       "from": [
         "foms/api/erp_order_draft.py:WIZARD_DRAFT_KEY_META",
         "foms/api/erp_order_draft.py:_RESUBMIT_LOOKBACK",
-        "foms/api/erp_order_draft.py:_already_submitted_order_id"
+        "foms/api/erp_order_draft.py:_already_submitted_order_id as already_submitted_order_id"
       ]
     }
   },
@@ -115,19 +115,19 @@
     "foms.api.erp_order_draft:api_upload_order_draft_attachment": "foms.areas.order_new.routes.drafts:api_upload_order_draft_attachment",
     "foms.api.erp_order_draft:api_submit_order_draft": "foms.areas.order_new.routes.drafts:api_submit_order_draft",
     "foms.api.erp_order_draft_send:logger": "foms.areas.order_new.service.send:logger",
-    "foms.api.erp_order_draft_send:_SEND_ROLES": "foms.areas.order_new.service.send:_SEND_ROLES",
+    "foms.api.erp_order_draft_send:_SEND_ROLES": "foms.areas.order_new.service.send:SEND_ROLES",
     "foms.api.erp_order_draft_send:_MIN_CHANGE_NOTE_LEN": "foms.areas.order_new.service.send:_MIN_CHANGE_NOTE_LEN",
     "foms.api.erp_order_draft_send:_MAX_CHANGE_NOTE_LEN": "foms.areas.order_new.service.send:_MAX_CHANGE_NOTE_LEN",
     "foms.api.erp_order_draft_send:_PUSH_CHANGE_LOG_CAP": "foms.areas.order_new.service.send:_PUSH_CHANGE_LOG_CAP",
     "foms.api.erp_order_draft_send:_DUPLICATE_SEND_WINDOW_SECONDS": "foms.areas.order_new.service.send:_DUPLICATE_SEND_WINDOW_SECONDS",
     "foms.api.erp_order_draft_send:_user_id": "foms.areas.order_new.routes.send:_user_id",
     "foms.api.erp_order_draft_send:_require_wizard": "foms.areas.order_new.routes.send:_require_wizard",
-    "foms.api.erp_order_draft_send:_envelope": "foms.areas.order_new.service.send:_envelope",
-    "foms.api.erp_order_draft_send:_load_draft": "foms.areas.order_new.queries.send:_load_draft",
-    "foms.api.erp_order_draft_send:_draft_structured": "foms.areas.order_new.service.send:_draft_structured",
-    "foms.api.erp_order_draft_send:_draft_partner_load_date": "foms.areas.order_new.service.send:_draft_partner_load_date",
+    "foms.api.erp_order_draft_send:_envelope": "foms.areas.order_new.service.send:answer_envelope",
+    "foms.api.erp_order_draft_send:_load_draft": "foms.areas.order_new.queries.send:load_draft",
+    "foms.api.erp_order_draft_send:_draft_structured": "foms.areas.order_new.service.send:draft_structured",
+    "foms.api.erp_order_draft_send:_draft_partner_load_date": "foms.areas.order_new.service.send:draft_partner_load_date",
     "foms.api.erp_order_draft_send:_send_history": "foms.areas.order_new.service.send:_send_history",
-    "foms.api.erp_order_draft_send:_last_entry": "foms.areas.order_new.service.send:_last_entry",
+    "foms.api.erp_order_draft_send:_last_entry": "foms.areas.order_new.service.send:last_entry",
     "foms.api.erp_order_draft_send:_actor_name": "foms.areas.order_new.service.send:_actor_name",
     "foms.api.erp_order_draft_send:_parse_sent_at": "foms.areas.order_new.service.send:_parse_sent_at",
     "foms.api.erp_order_draft_send:_is_duplicate_send": "foms.areas.order_new.service.send:_is_duplicate_send",

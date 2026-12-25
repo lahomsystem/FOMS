@@ -10,7 +10,7 @@ from foms.services.erp_actions.registry import STATUS_EXECUTING, STATUS_FAILED, 
 _TAKEN = (STATUS_OPEN, STATUS_EXECUTING, STATUS_FAILED, STATUS_REJECTED)
 
 
-def _lock(session: Any, proposal_id: Any) -> Optional[ErpActionProposal]:
+def lock_proposal(session: Any, proposal_id: Any) -> Optional[ErpActionProposal]:
     """제안 줄을 ``FOR UPDATE`` 로 잠근 최신 값(없으면 ``None``)."""
     if isinstance(proposal_id, bool) or not isinstance(proposal_id, int):
         return None
@@ -18,7 +18,7 @@ def _lock(session: Any, proposal_id: Any) -> Optional[ErpActionProposal]:
             .populate_existing().with_for_update().first())
 
 
-def _taken(session: Any, row: ErpActionProposal) -> bool:
+def is_taken(session: Any, row: ErpActionProposal) -> bool:
     """새 줄과 같은 열쇠의 제안이 열림 · 실행 중 · 실패 · 거절로 있나.
 
     열쇠에는 주문 번호가 들어 있다(:func:`.registry.dedupe_key`). 주문 번호 조건을 같이 걸어 ``(order_id, status)`` 색인

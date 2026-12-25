@@ -9,16 +9,16 @@ from sqlalchemy.orm import Session
 
 from foms.areas.order_rules.service.construction_time_mirror import mirror_construction_time
 from foms.areas.order_rules.service.date_specs import (
-    _CONSTRUCTION_EVENT_GUARD,
-    _CONSTRUCTION_EVENT_STATE,
-    _DASHCACHE_ALL,
-    _DASHCACHE_DATES_KEY,
-    _DASHCACHE_MEMBERSHIP_KEY,
-    _committed_is_draft,
-    _construction_dates_from_rows,
-    _dates_from_rows,
-    _order_membership_changed,
-    _schedule_date_signature,
+    CONSTRUCTION_EVENT_GUARD,
+    CONSTRUCTION_EVENT_STATE,
+    DASHCACHE_ALL,
+    DASHCACHE_DATES_KEY,
+    DASHCACHE_MEMBERSHIP_KEY,
+    committed_is_draft,
+    construction_dates_from_rows,
+    dates_from_rows,
+    order_membership_changed,
+    schedule_date_signature,
     logger,
     sync_order_dates,
 )
@@ -49,7 +49,7 @@ def _collect_dashcache_scope(
     예전에는 일정 행이 하나라도 바뀌거나 새 주문이 생기면 7 family 를 전부 비웠다. 지금은
     바뀐 일정 **종류**가 읽히는 family 만 모은다(``dashboard_families_for_schedule_change``).
     전부 비우는 경우는 그대로 둔다 — 새 비초안 주문(모든 탭에 새로 나타날 수 있다), 같은
-    트랜잭션의 소속 축 변화(:func:`_order_membership_changed`), 모르는 일정 종류.
+    트랜잭션의 소속 축 변화(:func:`order_membership_changed`), 모르는 일정 종류.
     초안은 어느 대시보드에도 없으므로(모든 family 기준 쿼리가 ``active_filter`` 로 뺀다)
     새 초안·초안끼리의 날짜 변경은 아무것도 모으지 않는다.
 
@@ -58,17 +58,17 @@ def _collect_dashcache_scope(
         order: 대상 주문.
         is_new: 이번 flush 에서 처음 영속되는 주문인가.
         schedule_changed: 이번 flush 에서 일정 행이 재빌드됐는가.
-        before_signature: 재빌드 전 일정 행 서명(:func:`_schedule_date_signature`).
+        before_signature: 재빌드 전 일정 행 서명(:func:`schedule_date_signature`).
     """
     if is_new:
         if not is_erp_order_draft(order):
-            session.info.setdefault(_DASHCACHE_DATES_KEY, set()).add(_DASHCACHE_ALL)
+            session.info.setdefault(DASHCACHE_DATES_KEY, set()).add(DASHCACHE_ALL)
         return
-    if _order_membership_changed(order):
-        session.info[_DASHCACHE_MEMBERSHIP_KEY] = True
+    if order_membership_changed(order):
+        session.info[DASHCACHE_MEMBERSHIP_KEY] = True
     if not schedule_changed:
         return
-    if is_erp_order_draft(order) and _committed_is_draft(order):
+    if is_erp_order_draft(order) and committed_is_draft(order):
         return
     # 출처(source)만 바뀐 행(평면 컬럼 동기화로 legacy_column ↔ beta_schedule)은 날짜가 같아
     # 어느 캐시 DTO 도 바꾸지 않는다 — (종류, 날짜, 품목 위치)로만 비교한다.
@@ -76,14 +76,14 @@ def _collect_dashcache_scope(
         return {(kind, date, item_index) for kind, date, _source, item_index in signature}
 
     changed_rows = _dated(before_signature) ^ _dated(
-        _schedule_date_signature(getattr(order, "schedule_dates", []))
+        schedule_date_signature(getattr(order, "schedule_dates", []))
     )
     if not changed_rows:
         return
     kinds = {row[0] for row in changed_rows}
     item_level = any(row[2] is not None for row in changed_rows)
     families = dashboard_families_for_schedule_change(kinds, item_level=item_level)
-    session.info.setdefault(_DASHCACHE_DATES_KEY, set()).update(families)
+    session.info.setdefault(DASHCACHE_DATES_KEY, set()).update(families)
 
 
 def _join_construction_dates(dates: set[str]) -> str:
@@ -113,17 +113,17 @@ def _pending_event_state(session: Any) -> dict[Any, dict[str, Any]]:
     Returns:
         ``{order_id: {"origin": set[str], "event": OrderEvent}}`` (없으면 새로 만들어 반환).
     """
-    state = session.info.get(_CONSTRUCTION_EVENT_STATE)
+    state = session.info.get(CONSTRUCTION_EVENT_STATE)
     if not isinstance(state, dict):
         state = {}
-        session.info[_CONSTRUCTION_EVENT_STATE] = state
+        session.info[CONSTRUCTION_EVENT_STATE] = state
     return state
 
 
 def pending_construction_date_changes(session: Any) -> dict[int, dict[str, str]]:
     """이번 트랜잭션에서 **아직 커밋되지 않은** 주문별 시공일 변경을 읽기 전용으로 노출한다.
 
-    :data:`_CONSTRUCTION_EVENT_STATE` 의 뷰다. 소비자(출고 벨 알림 등)가 내부 상태 구조나
+    :data:`CONSTRUCTION_EVENT_STATE` 의 뷰다. 소비자(출고 벨 알림 등)가 내부 상태 구조나
     아직 flush 중일 수 있는 ``OrderEvent`` 객체에 직접 손대지 않게 하려고 값만 복사해 준다.
     ``__all__`` 에는 넣지 않는다 — 공개 계약은 네임스페이스 표면 테스트가 3개로 고정한다.
 
@@ -134,7 +134,7 @@ def pending_construction_date_changes(session: Any) -> dict[int, dict[str, str]]
         ``{order_id: {"from": "...", "to": "..."}}``. 변경이 없으면 빈 dict.
     """
     changes: dict[int, dict[str, str]] = {}
-    for order_id, entry in (session.info.get(_CONSTRUCTION_EVENT_STATE) or {}).items():
+    for order_id, entry in (session.info.get(CONSTRUCTION_EVENT_STATE) or {}).items():
         payload = getattr(entry.get("event"), "payload", None)
         if not isinstance(payload, dict):
             continue
@@ -223,13 +223,13 @@ def _sync_order_and_emit_event(session: Any, order: Any, *, allow_event: bool) -
         일정 row 가 실제로 재빌드됐으면 True.
     """
     before = (
-        _construction_dates_from_rows(getattr(order, "schedule_dates", []))
+        construction_dates_from_rows(getattr(order, "schedule_dates", []))
         if allow_event
         else set()
     )
     changed = bool(sync_order_dates(order, session))
     if changed and allow_event:
-        after = _construction_dates_from_rows(getattr(order, "schedule_dates", []))
+        after = construction_dates_from_rows(getattr(order, "schedule_dates", []))
         _emit_construction_date_event(session, order, before, after)
     return changed
 
@@ -249,7 +249,7 @@ def _detect_measure_same_day(
         None. 판정 상태는 ``session.info`` 에 쌓인다(발송은 커밋 뒤).
     """
 
-    after = _dates_from_rows(getattr(order, "schedule_dates", []), "measurement")
+    after = dates_from_rows(getattr(order, "schedule_dates", []), "measurement")
     detect_same_day_additions(
         session,
         order,
@@ -274,8 +274,8 @@ def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
         obj for obj in session.new.union(session.dirty) if isinstance(obj, order_cls)
     ]
     # 재진입 가드: 이 훅 안에서 다시 flush 가 돌더라도 같은 변경을 두 번 기록하지 않는다.
-    reentrant = bool(session.info.get(_CONSTRUCTION_EVENT_GUARD))
-    session.info[_CONSTRUCTION_EVENT_GUARD] = True
+    reentrant = bool(session.info.get(CONSTRUCTION_EVENT_GUARD))
+    session.info[CONSTRUCTION_EVENT_GUARD] = True
     try:
         for order in changed_orders:
             # 시공시간 두 칸(주문 화면 일정 · 출고 화면)을 서로 맞춘다 — 어느 화면에서 바꿔도 같이 보인다.
@@ -286,13 +286,13 @@ def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
             # 당일 실측 긴급 알림은 신규 주문도 본다(이전 = 빈 집합). 재진입 flush 만 제외.
             allow_measure = not reentrant
             measure_before: set[str] = (
-                _dates_from_rows(getattr(order, "schedule_dates", []), "measurement")
+                dates_from_rows(getattr(order, "schedule_dates", []), "measurement")
                 if allow_measure and not is_new
                 else set()
             )
-            was_draft = _committed_is_draft(order) if allow_measure and not is_new else False
+            was_draft = committed_is_draft(order) if allow_measure and not is_new else False
             before_signature = (
-                () if is_new else _schedule_date_signature(getattr(order, "schedule_dates", []))
+                () if is_new else schedule_date_signature(getattr(order, "schedule_dates", []))
             )
             order_schedule_changed = _sync_order_and_emit_event(
                 session, order, allow_event=allow_event
@@ -307,7 +307,7 @@ def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
                 before_signature=before_signature,
             )
     finally:
-        session.info[_CONSTRUCTION_EVENT_GUARD] = reentrant
+        session.info[CONSTRUCTION_EVENT_GUARD] = reentrant
 
 
 def _sync_dates_before_flush(session: Any, flush_context: Any, instances: Any) -> None:
@@ -316,7 +316,7 @@ def _sync_dates_before_flush(session: Any, flush_context: Any, instances: Any) -
 
 def _forget_construction_events(session: Any, previous_transaction: Any) -> None:
     """롤백된 트랜잭션의 이벤트 참조를 버린다. 다음 트랜잭션으로 새어가면 안 된다."""
-    session.info.pop(_CONSTRUCTION_EVENT_STATE, None)
+    session.info.pop(CONSTRUCTION_EVENT_STATE, None)
 
 
 def _clear_dashboards_after_commit(session: Any) -> None:
@@ -325,14 +325,14 @@ def _clear_dashboards_after_commit(session: Any) -> None:
     날짜 하나가 여러 현황판의 숫자를 바꾸므로 일정 종류마다 비울 범위가 정해져 있다. 단계 이동 ·
     삭제 · 초안 승격이 섞이면 어느 탭이 바뀔지 모르므로 전부 비운다.
     """
-    session.info.pop(_CONSTRUCTION_EVENT_STATE, None)
-    scope = session.info.pop(_DASHCACHE_DATES_KEY, None)
-    membership_changed = session.info.pop(_DASHCACHE_MEMBERSHIP_KEY, None)
+    session.info.pop(CONSTRUCTION_EVENT_STATE, None)
+    scope = session.info.pop(DASHCACHE_DATES_KEY, None)
+    membership_changed = session.info.pop(DASHCACHE_MEMBERSHIP_KEY, None)
     if not scope:
         return
     try:
         families = tuple(f for f in ALL_DASHBOARD_FAMILIES if f in scope)
-        if _DASHCACHE_ALL in scope or membership_changed or families == ALL_DASHBOARD_FAMILIES:
+        if DASHCACHE_ALL in scope or membership_changed or families == ALL_DASHBOARD_FAMILIES:
             invalidate_all_dashboard_slice_caches()
         else:
             invalidate_dashboard_families(*families)

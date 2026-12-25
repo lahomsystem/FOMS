@@ -20,6 +20,7 @@ from foms.areas.order_save.service import save_events as new_events
 from foms.services import erp_order_detail as old_detail
 from foms.services.orders import structured_form_projection as old_form
 from models import Order, OrderEvent, User
+from tests.support.new_names import find
 
 WEB = Flask("s1b")
 WEB.secret_key = "s1b"
@@ -66,7 +67,7 @@ def test_record_structured_events(caplog: pytest.LogCaptureFixture, user_id: Any
                 session["user_id"] = user_id
             old_api._record_structured_events(old_bag, order, old_sd, new_sd)
         old_log = _logged(caplog)
-        new_events._record_structured_events(new_bag, order, old_sd, new_sd, user_id)
+        new_events.record_structured_events(new_bag, order, old_sd, new_sd, user_id)
         assert new_bag.rows == old_bag.rows, (old_sd, new_sd)
         assert _logged(caplog) == old_log, (old_sd, new_sd)
 
@@ -84,7 +85,7 @@ def test_actor_name(app: Flask) -> None:
         with WEB.test_request_context():
             session.update({"user_id": user_id, "username": username})
             old = old_api._actor_name(db_session)
-        assert new_queries._actor_name(db_session, user_id, username) == old, (user_id, username)
+        assert new_queries.read_actor_name(db_session, user_id, username) == old, (user_id, username)
         seen.append(old)
     assert (850_001, "지어낸이") in seen and (None, "SYSTEM") in seen
 
@@ -121,18 +122,18 @@ def test_change_alerts(app: Flask, monkeypatch: pytest.MonkeyPatch, caplog: pyte
                    old_api._emit_production_change_if_needed(db_session, order, old_sd, new_sd))
         old_seen, old_log = calls[:], _logged(caplog)
         calls.clear()
-        new = (new_events._emit_drawing_order_change_if_needed(db_session, order, old_sd, new_sd, **extra, **who),
-               new_events._emit_production_change_if_needed(db_session, order, old_sd, new_sd, **who))
+        new = (new_events.emit_drawing_order_change_if_needed(db_session, order, old_sd, new_sd, **extra, **who),
+               new_events.emit_production_change_if_needed(db_session, order, old_sd, new_sd, **who))
         assert (new, calls, _logged(caplog)) == (old, old_seen, old_log), (old_sd, new_sd)
         calls.clear()
 
 
 def test_event_actor_user_id() -> None:
-    assert new_events._event_actor_user_id() == old_api._event_actor_user_id() is None
+    assert new_events.event_actor_user_id() == old_api._event_actor_user_id() is None
     for value in (None, 0, 850_001, "850001", "글자", "", -1):
         with WEB.test_request_context():
             session["user_id"] = value
-            assert new_events._event_actor_user_id() == old_api._event_actor_user_id(), value
+            assert new_events.event_actor_user_id() == old_api._event_actor_user_id(), value
 
 
 def _order(sd: dict, **columns: Any) -> Order:
@@ -167,9 +168,9 @@ def _run_finalize(module: Any, structured: Any, before: Any, cookie: Any) -> tup
         if cookie is not None:
             session["erp_draft_order_id"] = cookie
         order = _order({})
-        first = module._finalize_draft_state(order, given, now, copy.deepcopy(before))
-        again = module._finalize_draft_state(order, copy.deepcopy(structured), now, copy.deepcopy(before))
-        module._emit_draft_created_event(db_session, order.id, "ADD_ORDER")
+        first = find(module, "_finalize_draft_state")(order, given, now, copy.deepcopy(before))
+        again = find(module, "_finalize_draft_state")(order, copy.deepcopy(structured), now, copy.deepcopy(before))
+        find(module, "_emit_draft_created_event")(db_session, order.id, "ADD_ORDER")
         answer = (first, again, given, dict(session), _state(order))
     db_session.rollback()
     return answer

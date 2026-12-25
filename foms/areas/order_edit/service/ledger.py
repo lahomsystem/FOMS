@@ -49,7 +49,7 @@ _LEDGER_BOOL_KEYS: frozenset[str] = frozenset({
 _LEDGER_NUMERIC_PATHS: frozenset[str] = frozenset({'payment_amount'})
 
 #: 지방 체크리스트 6종 — 이 폼은 ``changes`` dict 에 담지 않고 setattr 만 한다(순서 = 저장 루프 순서).
-_REGIONAL_CHECKLIST_FIELDS: tuple[str, ...] = (
+REGIONAL_CHECKLIST_FIELDS: tuple[str, ...] = (
     'measurement_completed',
     'regional_sales_order_upload',
     'regional_blueprint_sent',
@@ -90,7 +90,7 @@ def _is_ledger_unset(value: Any, *, numeric: bool) -> bool:
     return bool(numeric and value == "0")
 
 
-def _flat_change(path: str, before: Any, after: Any) -> dict[str, Any] | None:
+def flat_change(path: str, before: Any, after: Any) -> dict[str, Any] | None:
     """평면 컬럼 변경 1건을 원장 change dict 로 만든다.
 
     저장 값은 sd diff 와 **같은 함수**(:func:`normalize_for_ledger`)를 거친다 — 빈값 동치와
@@ -118,7 +118,7 @@ def _flat_change(path: str, before: Any, after: Any) -> dict[str, Any] | None:
     return {'path': path, 'before': old_value, 'after': new_value, 'op': op}
 
 
-def _flat_ledger_changes(changes: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+def flat_ledger_changes(changes: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """폼이 모은 ``changes`` 중 sd 쌍둥이가 없는 평면 컬럼만 원장 change 목록으로 옮긴다.
 
     :param changes: ``{필드: {'old','new'}}`` — 사람이 읽는 메시지용으로 이 라우트가 모은 dict.
@@ -132,13 +132,13 @@ def _flat_ledger_changes(changes: dict[str, dict[str, Any]]) -> list[dict[str, A
         before, after = values.get('old'), values.get('new')
         if field in _LEDGER_BOOL_KEYS:
             before, after = bool(before), bool(after)
-        row = _flat_change(path, before, after)
+        row = flat_change(path, before, after)
         if row:
             rows.append(row)
     return rows
 
 
-def _checklist_ledger_changes(order: Order, before: dict[str, bool]) -> list[dict[str, Any]]:
+def checklist_ledger_changes(order: Order, before: dict[str, bool]) -> list[dict[str, Any]]:
     """지방 체크리스트 6종 변경을 원장 change 목록으로 만든다.
 
     이 6종은 ``changes`` dict 에 담기지 않고 setattr 만 되므로, 쓰기 **직전**에 뜬 스냅샷과
@@ -149,14 +149,14 @@ def _checklist_ledger_changes(order: Order, before: dict[str, bool]) -> list[dic
     :return: 원장 change dict 목록.
     """
     rows: list[dict[str, Any]] = []
-    for field in _REGIONAL_CHECKLIST_FIELDS:
-        row = _flat_change(field, before.get(field, False), bool(getattr(order, field, False)))
+    for field in REGIONAL_CHECKLIST_FIELDS:
+        row = flat_change(field, before.get(field, False), bool(getattr(order, field, False)))
         if row:
             rows.append(row)
     return rows
 
 
-def _erp_sd_customer(order) -> dict:
+def erp_sd_customer(order) -> dict:
     """ERP 주문의 ``structured_data.parties.customer`` (없으면 빈 dict).
 
     비ERP 주문은 sd 자체가 없으므로 늘 빈 dict 다 — 호출부가 flat 컬럼으로 떨어진다.
