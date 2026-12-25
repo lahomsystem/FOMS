@@ -462,5 +462,45 @@
   "erpAppendAsReceiveFiles": {
     "why": "파일 칸을 filesField 로 찾고 더할 목록에 형을 달았다. 하는 일은 같다.",
     "test": "tests/frontend/order_edit/e3-5.test.ts::고른 파일을 카드로 보여 주고 지운다"
+  },
+  "__erpAttachments": {
+    "why": "이름에서 밑줄을 떼고 담는 것의 형을 달았다. 처음 값은 똑같이 빈 목록이다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::번호로 첨부를 찾고 지금 쓰는 첨부만 센다"
+  },
+  "ERP_ATTACHMENT_CATEGORY_LABELS": {
+    "why": "분류 이름이 다섯 가지로 정해지도록 형만 다르게 적었다. 분류와 글자는 그대로다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::%s 에서 받은 첨부를 분류마다 보여 준다"
+  },
+  "erpPatchAttachmentItemIndex": {
+    "why": "부르는 곳 어디서도 쓰지 않던 돌려주는 값을 뺐다. 보내는 요청과 실패할 때 던지는 글은 그대로다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::첨부를 다른 품목에 잇거나 푼다"
+  },
+  "erpLoadAttachments": {
+    "why": "지난 AS 회차 화면을 hub 로 찾고 형을 달았다. 받는 차례와 줄 세우기는 그대로다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::%s 에서 지난 AS 회차가 있으면 AS 자리에 그 화면을 넣는다"
+  },
+  "erpSyncAttachmentPreviewActions": {
+    "why": "길어서 품목 고르기 · 연결 풀기 · 삭제 단추를 맞추는 함수 셋으로 나눴다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::크게 보는 창의 단추를 지금 첨부에 맞춘다"
+  },
+  "erpBuildAttachmentMediaTile": {
+    "why": "칸에 넣을 그림 고르기를 따로 뺐다. 폰과 PC 에서 고르는 차례는 그대로다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::꼬리표와 이름을 옛 화면과 똑같이 만든다"
+  },
+  "erpRenderAttachments": {
+    "why": "길어서 무리 나누기 · 폰 무리 · PC 무리 · PC 카드로 나눴다. 첨부가 있으면 무리도 꼭 하나는 있어 한 번도 돌지 않던 폰의 빈 화면 갈래는 뺐다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::%s 에서 분류 하나만 있거나 아무것도 없을 때도 같다"
+  },
+  "erpUploadItemAttachments": {
+    "why": "임시 칸과 진행 막대와 보내기를 attachment-pending.ts 로 뺐다. 공통 첨부 올리기도 같은 코드를 쓸 수 있다. 보이는 것과 보내는 것은 그대로다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::%s 에서 임시 칸과 진행 막대를 보여 준다"
+  },
+  "erpExpandMobileAttachmentSections": {
+    "why": "칸이 하나뿐인 목록을 도는 고리를 풀고, 펼치는 도구와 지난 AS 회차를 hub 로 찾는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::첨부가 있을 때만 접힌 칸을 편다"
+  },
+  "erpRenderItemAttachmentPanels": {
+    "why": "PC 칸의 그림과 카드 만들기를 따로 뺐다. 화면에 들어가는 글자는 그대로다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::품목이 하나뿐이면 품목을 고르지 않은 실측도 보여 준다"
   }
 }
