@@ -1,0 +1,1314 @@
+diff --git a/frontend/as_board/attachment-order.ts b/frontend/as_board/attachment-order.ts
+new file mode 100644
+index 000000000..2b1de7d24
+--- /dev/null
++++ b/frontend/as_board/attachment-order.ts
+@@ -0,0 +1,162 @@
++/**
++ * 올리기 전의 사진 차례를 정하는 칸. 끌어 놓기 · 앞뒤 단추 · 빼기로 차례를 바꾼다.
++ * 주문 화면과 협력사 화면도 같은 이름으로 부른다.
++ */
++import { html, setHtml, type Html } from '../shell/html';
++import { offer, oldScriptRan } from '../shell/hub';
++import { closestOf } from './listen';
++import type { FileOrder } from './outside';
++
++const NAME = 'fomsAsAttachmentOrder';
++const ITEM = '.as-attach-order__item';
++
++interface Item {
++  file: File;
++  url: string;
++}
++
++interface Options {
++  onChange?: (files: File[]) => void;
++}
++
++/** 칸 하나가 들고 있는 것. */
++interface Box {
++  container: HTMLElement;
++  options: Options;
++  items: Item[];
++  dragFrom: number;
++}
++
++function revokeUrls(items: (Item | undefined)[]): void {
++  items.forEach((item) => {
++    if (!item?.url) return;
++    try {
++      window.URL.revokeObjectURL(item.url);
++    } catch {
++      // 이미 버린 미리보기 주소는 그냥 둔다.
++    }
++  });
++}
++
++function toItem(file: File): Item {
++  let url = '';
++  if (file && file.type && file.type.indexOf('image/') === 0) {
++    try {
++      url = URL.createObjectURL(file);
++    } catch {
++      // 미리보기 주소를 못 만들면 파일 이름만 보여 준다.
++    }
++  }
++  return { file, url };
++}
++
++/** `from` 자리의 것을 `to` 자리로 옮긴 새 목록. 옮길 수 없으면 받은 목록 그대로다. */
++export function moveItem<T>(list: T[], from: number, to: number): T[] {
++  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
++  const next = list.slice();
++  const taken = next.splice(from, 1)[0] as T;
++  next.splice(to, 0, taken);
++  return next;
++}
++
++function cardOf(item: Item, idx: number): Html {
++  const name = item.file && item.file.name ? item.file.name : 'file';
++  const media = item.url
++    ? html`<img src="${item.url}" alt="${name}">`
++    : html`<span class="as-attach-order__name">${name}</span>`;
++  return html`<div class="as-attach-order__item" draggable="true" data-idx="${idx}">
++    <span class="as-attach-order__ord">${idx + 1}</span>
++    ${media}
++    <div class="as-attach-order__tools">
++    <button type="button" class="as-attach-order__nudge" data-dir="-1" aria-label="앞으로">▲</button>
++    <button type="button" class="as-attach-order__nudge" data-dir="1" aria-label="뒤로">▼</button>
++    <button type="button" class="as-attach-order__remove" aria-label="삭제"><i class="fas fa-times" aria-hidden="true"></i></button>
++    </div></div>`;
++}
++
++function paint({ container, items }: Box): void {
++  if (!items.length) {
++    container.innerHTML = '';
++    container.hidden = true;
++    return;
++  }
++  container.hidden = false;
++  setHtml(container, html`${items.map(cardOf)}`);
++}
++
++function filesOf(box: Box): File[] {
++  return box.items.map((item) => item.file);
++}
++
++/** 다시 그리고, 바뀐 차례를 알린다. */
++function changed(box: Box): void {
++  paint(box);
++  if (typeof box.options.onChange === 'function') box.options.onChange(filesOf(box));
++}
++
++function onClick(box: Box, event: Event): void {
++  const card = closestOf(event, ITEM);
++  if (!card || !box.container.contains(card)) return;
++  const idx = Number(card.getAttribute('data-idx'));
++  if (closestOf(event, '.as-attach-order__remove')) {
++    revokeUrls([box.items[idx]]);
++    box.items.splice(idx, 1);
++    changed(box);
++    return;
++  }
++  const nudge = closestOf(event, '.as-attach-order__nudge');
++  if (!nudge) return;
++  box.items = moveItem(box.items, idx, idx + Number(nudge.getAttribute('data-dir')));
++  changed(box);
++}
++
++function onDrop(box: Box, event: DragEvent): void {
++  const card = closestOf(event, ITEM);
++  if (!card || box.dragFrom < 0) return;
++  event.preventDefault();
++  box.items = moveItem(box.items, box.dragFrom, Number(card.getAttribute('data-idx')));
++  box.dragFrom = -1;
++  changed(box);
++}
++
++/** 이벤트는 칸 자신에 단다. 창이 화면을 떠나도 남으면 그 안에서 계속 눌린다. */
++function wire(box: Box): void {
++  const { container } = box;
++  container.addEventListener('click', (event) => onClick(box, event));
++  container.addEventListener('dragstart', (event) => {
++    const card = closestOf(event, ITEM);
++    if (!card) return;
++    box.dragFrom = Number(card.getAttribute('data-idx'));
++    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
++  });
++  container.addEventListener('dragover', (event) => { if (box.dragFrom >= 0) event.preventDefault(); });
++  container.addEventListener('drop', (event) => onDrop(box, event));
++  container.addEventListener('dragend', () => { box.dragFrom = -1; });
++}
++
++function mount(container: HTMLElement, options: Options = {}): FileOrder {
++  const box: Box = { container, options, items: [], dragFrom: -1 };
++  wire(box);
++  return {
++    setFiles(files: File[]): void {
++      revokeUrls(box.items);
++      box.items = (files || []).map(toItem);
++      changed(box);
++    },
++    addFiles(files: File[]): void {
++      box.items = box.items.concat((files || []).map(toItem));
++      changed(box);
++    },
++    getFiles: () => filesOf(box),
++    clear(): void {
++      revokeUrls(box.items);
++      box.items = [];
++      changed(box);
++    },
++  };
++}
++
++/** 옛 스크립트가 이미 내놓았으면 그것을 그대로 쓴다. */
++export function offerAttachmentOrder(): void {
++  if (!oldScriptRan(NAME)) offer(NAME, { mount, moveItem }, { forOldScripts: true });
++}
+diff --git a/frontend/as_board/camera-bar.ts b/frontend/as_board/camera-bar.ts
+new file mode 100644
+index 000000000..cd3477b61
+--- /dev/null
++++ b/frontend/as_board/camera-bar.ts
+@@ -0,0 +1,28 @@
++/** 휴대폰의 바로 찍기 줄. 촬영 단추로 창을 열고 닫으며, 사진 고르기는 공용 도구에 맡긴다. */
++import { ask } from '../shell/hub';
++
++interface PhotoCapture {
++  initPhotoCapture?: (root: Element) => void;
++}
++
++/** 창마다 한 번만 단다. 표시는 옛 스크립트와 같이 써서 둘이 함께 실려도 하나만 단다. */
++export function wireCameraBar(): void {
++  const openButton = document.querySelector('[data-foms-as-camera-open]');
++  const modal = document.querySelector<HTMLElement>('#foms-as-camera-modal');
++  if (!openButton || !modal || modal.dataset.fomsAsCameraBound === '1') return;
++  modal.dataset.fomsAsCameraBound = '1';
++
++  openButton.addEventListener('click', () => {
++    modal.hidden = false;
++    document.body.classList.add('foms-as-camera-open');
++  });
++  modal.querySelectorAll('[data-foms-as-camera-close]').forEach((button) => {
++    button.addEventListener('click', () => {
++      modal.hidden = true;
++      document.body.classList.remove('foms-as-camera-open');
++    });
++  });
++
++  const capture = ask<PhotoCapture>('FOMSPhotoCapture');
++  if (typeof capture?.initPhotoCapture === 'function') capture.initPhotoCapture(modal);
++}
+diff --git a/frontend/as_board/columns.ts b/frontend/as_board/columns.ts
+new file mode 100644
+index 000000000..31b37981b
+--- /dev/null
++++ b/frontend/as_board/columns.ts
+@@ -0,0 +1,161 @@
++/**
++ * PC 표의 열 너비를 끌어서 조절하고 기억한다.
++ * 기본 너비는 CSS(`#as-dashboard-table col[data-col-key]`)가 갖고, 여기서는 손으로 바꾼 너비만 덮는다.
++ * 그래서 처음 너비로 되돌릴 때는 덮은 것을 지우기만 하면 된다.
++ */
++import { oldScriptRan } from '../shell/hub';
++import { closestOf, listen } from './listen';
++
++/** 옛 스크립트가 문서에 이벤트를 달았다는 표시. */
++const OLD_MARK = '__FOMS_AS_COLUMNS_BOUND';
++const TABLE_ID = 'as-dashboard-table';
++const STORAGE_KEY = 'foms.asDashboard.columnWidths.v1';
++const RESET_BTN_ID = 'as-btn-reset-column-widths';
++/** PC 표가 보이기 시작하는 창 너비. */
++const DESKTOP_MIN_WIDTH = 768;
++
++/**
++ * 열마다 끌어서 줄일 수 있는 가장 좁은 너비(px). 그 열의 내용이 읽히는 최소 너비다.
++ * address · content 는 더 낮추면 글이 한 글자씩 세로로 흐른다.
++ */
++const MIN_WIDTHS: Record<string, number> = {
++  order: 56,
++  received: 88,
++  visit: 150,
++  completed: 150,
++  manager: 64,
++  workers: 80,
++  customer: 96,
++  address: 180,
++  attach: 48,
++  blueprint: 44,
++  content: 200,
++  status: 76,
++};
++
++type Widths = Record<string, number>;
++
++/** 저장해 둔 너비. 값이 깨졌거나 저장소가 막혔으면 빈 것이다. */
++function loadSavedWidths(): Widths {
++  try {
++    const raw = localStorage.getItem(STORAGE_KEY);
++    if (!raw) return {};
++    const parsed: unknown = JSON.parse(raw);
++    return parsed && typeof parsed === 'object' ? (parsed as Widths) : {};
++  } catch {
++    return {};
++  }
++}
++
++function saveWidths(widths: Widths): void {
++  try {
++    localStorage.setItem(STORAGE_KEY, JSON.stringify(widths));
++  } catch {
++    // 저장소를 막아 둔 브라우저에서는 기억만 하지 않는다.
++  }
++}
++
++function isDesktop(): boolean {
++  return window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`).matches;
++}
++
++function getCols(table: Element): NodeListOf<HTMLElement> {
++  return table.querySelectorAll<HTMLElement>('colgroup col[data-col-key]');
++}
++
++function applySavedWidths(table: Element, saved: Widths): void {
++  getCols(table).forEach((col) => {
++    const width = saved[col.dataset.colKey ?? ''];
++    if (typeof width === 'number' && width > 0) col.style.width = width + 'px';
++  });
++}
++
++/** 지금 그려진 너비 전부. 한 열을 옮기면 옆 열의 너비도 바뀌므로 통째로 저장한다. */
++function collectWidths(table: Element): Widths {
++  const widths: Widths = {};
++  getCols(table).forEach((col) => {
++    const width = Math.round(col.getBoundingClientRect().width);
++    if (width > 0) widths[col.dataset.colKey ?? ''] = width;
++  });
++  return widths;
++}
++
++/** 손잡이를 끄는 동안 너비를 바꾸고, 놓으면 저장한다. 손잡이가 포인터를 붙들어 표 밖으로 나가도 끊기지 않는다. */
++function drag(e: PointerEvent, table: HTMLElement, col: HTMLElement, min: number): void {
++  const handle = e.currentTarget as HTMLElement;
++  const startX = e.clientX;
++  const startWidth = col.getBoundingClientRect().width;
++
++  table.classList.add('col-resizing');
++  document.body.classList.add('col-resizing-active');
++  try {
++    handle.setPointerCapture(e.pointerId);
++  } catch {
++    // 붙들지 못해도 손잡이 위에서는 끌린다.
++  }
++
++  const onMove = (ev: PointerEvent): void => {
++    col.style.width = Math.max(min, startWidth + (ev.clientX - startX)) + 'px';
++  };
++  const onUp = (): void => {
++    handle.removeEventListener('pointermove', onMove);
++    handle.removeEventListener('pointerup', onUp);
++    handle.removeEventListener('pointercancel', onUp);
++    table.classList.remove('col-resizing');
++    document.body.classList.remove('col-resizing-active');
++    saveWidths(collectWidths(table));
++  };
++
++  handle.addEventListener('pointermove', onMove);
++  handle.addEventListener('pointerup', onUp);
++  handle.addEventListener('pointercancel', onUp);
++}
++
++function onHandlePointerDown(e: PointerEvent, table: HTMLElement): void {
++  if (!isDesktop() || e.button !== 0) return;
++  const th = (e.currentTarget as Element).closest<HTMLElement>('th[data-col-key]');
++  if (!th) return;
++  const key = th.dataset.colKey ?? '';
++  const col = table.querySelector<HTMLElement>(`colgroup col[data-col-key="${key}"]`);
++  if (!col) return;
++  e.preventDefault();
++  e.stopPropagation();
++  drag(e, table, col, MIN_WIDTHS[key] || 48);
++}
++
++/** 표 하나에 한 번만 단다. 표를 새로 받으면 새 표라 다시 단다. 표시는 옛 스크립트와 같이 쓴다. */
++function bindHandles(table: HTMLElement): void {
++  if (table.dataset.asResizeBound === '1') return;
++  table.dataset.asResizeBound = '1';
++  table.querySelectorAll<HTMLElement>('thead th[data-col-key] .col-resize-handle').forEach((handle) => {
++    handle.addEventListener('pointerdown', (e) => onHandlePointerDown(e, table));
++  });
++}
++
++function fitColumns(): void {
++  const table = document.getElementById(TABLE_ID);
++  if (!table || !isDesktop()) return;
++  applySavedWidths(table, loadSavedWidths());
++  bindHandles(table);
++}
++
++/** 처음 너비로 되돌린다. */
++function onReset(e: Event): void {
++  if (!closestOf(e, '#' + RESET_BTN_ID)) return;
++  try {
++    localStorage.removeItem(STORAGE_KEY);
++  } catch {
++    // 저장소를 막아 두었으면 지울 것도 없다.
++  }
++  const table = document.getElementById(TABLE_ID);
++  if (table) getCols(table).forEach((col) => { col.style.width = ''; });
++}
++
++/** 지금 표를 맞추고, 화면 조각이 바뀌거나 PC 표를 늦게 받으면 다시 맞춘다. 옛 스크립트가 켜져 있으면 그쪽에 맡긴다. */
++export function listenColumns(): void {
++  const unlessOld = (act: (e: Event) => void) => (e: Event): void => { if (!oldScriptRan(OLD_MARK)) act(e); };
++  fitColumns();
++  listen(document, 'foms:erp-shell-fragment-swapped' as keyof DocumentEventMap, unlessOld(fitColumns));
++  listen(document, 'foms:as-pc-table-loaded' as keyof DocumentEventMap, unlessOld(fitColumns));
++  listen(document, 'click', unlessOld(onReset));
++}
+diff --git a/frontend/as_board/main.ts b/frontend/as_board/main.ts
+index 6e00c828a..6eece69b5 100644
+--- a/frontend/as_board/main.ts
++++ b/frontend/as_board/main.ts
+@@ -1,9 +1,12 @@
+ /** AS 화면을 켠다. 이 스크립트는 화면이 열릴 때마다 처음부터 다시 돈다. */
+ import { stopWhenRemoved } from '../shell/screen';
+ import { startScreen } from '../shell/start';
++import { offerAttachmentOrder } from './attachment-order';
+ import { offerGalleryActions } from './attachments';
++import { wireCameraBar } from './camera-bar';
+ import { listenCancel } from './cancel';
+ import { listenCloseNoVisit } from './close-no-visit';
++import { listenColumns } from './columns';
+ import { bindAsDateAndWorkerInputs } from './date-inputs';
+ import { listenToEvents } from './events';
+ import { offerFinishAsk } from './finish-ask';
+@@ -13,6 +16,7 @@ import { scrollToFocusedOrder, wireTimelineHint } from './list-load';
+ import { stops } from './listen';
+ import { watchPcTable } from './pc-table';
+ import { offerPushConfirm } from './push-confirm';
++import { listenTabletCompare } from './tablet-compare';
+ 
+ startScreen('.erp-as-dashboard', '__fomsAsDashboardAbortController', (root) => {
+   scrollToFocusedOrder();
+@@ -24,7 +28,11 @@ startScreen('.erp-as-dashboard', '__fomsAsDashboardAbortController', (root) => {
+   listenToEvents();
+   listenCancel();
+   listenCloseNoVisit();
++  listenColumns();
+   watchPcTable();
++  offerAttachmentOrder();
++  wireCameraBar();
++  listenTabletCompare();
+   bindAsDateAndWorkerInputs(document);
+   loadConstructionWorkerOptions().catch(() => undefined);
+   stopWhenRemoved(root, stops);
+diff --git a/frontend/as_board/tablet-compare.ts b/frontend/as_board/tablet-compare.ts
+new file mode 100644
+index 000000000..cab3403cb
+--- /dev/null
++++ b/frontend/as_board/tablet-compare.ts
+@@ -0,0 +1,139 @@
++/**
++ * 태블릿 가로 AS 전후 대조 카드의 [일정 변경] · [AS 완료] 단추와 방문일 글.
++ * 카드는 휴대폰 새 화면을 쓰는 사람에게만 그려진다. 카드가 없는 화면에서는 눌릴 것이 없다.
++ * 방문일 저장은 날짜 칸이 스스로 한다(date-inputs.ts).
++ */
++import { ask, oldScriptRan } from '../shell/hub';
++import { closestOf, listen } from './listen';
++
++/** 옛 스크립트가 문서에 이벤트를 달았다는 표시. */
++const OLD_MARK = '__FOMS_TABLET_AS_COMPARE_BOUND';
++
++interface Toasts {
++  Toast?: { getOrCreateInstance(element: Element, options: { delay: number }): { show(): void } };
++}
++
++/** 서버와 같은 한국 시각의 오늘(YYYY-MM-DD). */
++function todayKstIso(): string {
++  const now = new Date();
++  const kst = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 9 * 3600000);
++  let month = String(kst.getMonth() + 1);
++  let day = String(kst.getDate());
++  if (month.length < 2) month = '0' + month;
++  if (day.length < 2) day = '0' + day;
++  return kst.getFullYear() + '-' + month + '-' + day;
++}
++
++/**
++ * 지금 화면의 알림 띠에 글을 띄운다. 저장하는 사이 화면이 바뀌면 새 화면의 띠에 뜬다.
++ * 띠나 띄우는 도구가 없으면 실패만 콘솔에 남긴다.
++ */
++function showToast(message: string, isError = false): void {
++  const box = document.getElementById('saveToast');
++  const toasts = ask<Toasts>('bootstrap')?.Toast;
++  if (!box || !toasts) {
++    if (isError) console.warn('[tablet-as-compare]', message);
++    return;
++  }
++  const text = document.getElementById('toastMessage');
++  if (text) text.textContent = message;
++  box.classList.toggle('bg-danger', isError);
++  box.classList.toggle('bg-success', !isError);
++  toasts.getOrCreateInstance(box, { delay: 2000 }).show();
++}
++
++function findCard(element: Element): HTMLElement | null {
++  return element.closest<HTMLElement>('.foms-as-compare-card');
++}
++
++/** 카드의 방문일 칸에서 달력을 연다. */
++function openReschedule(button: Element): void {
++  const card = findCard(button);
++  if (!card) return;
++  const input = card.querySelector<HTMLInputElement>('.editable-date-as[data-field="as_visit_date"]');
++  if (!input) {
++    showToast('방문일 입력을 찾지 못했습니다.', true);
++    return;
++  }
++  input.focus();
++  if (typeof input.showPicker !== 'function') return;
++  try {
++    input.showPicker();
++  } catch {
++    // 달력을 못 여는 기기에서는 칸에 바로 적는다.
++  }
++}
++
++/** 저장이 끝난 카드를 'AS완료'로 바꿔 그린다. */
++function markCardComplete(button: Element): void {
++  const card = findCard(button);
++  if (card) {
++    card.classList.remove('is-pending');
++    const badge = card.querySelector('.foms-as-compare-card__status');
++    if (badge) {
++      badge.textContent = 'AS완료';
++      badge.classList.remove('foms-stage-badge--cs');
++      badge.classList.add('foms-stage-badge--completed');
++    }
++  }
++  const done = document.createElement('span');
++  done.className = 'foms-as-compare-btn foms-as-compare-btn--done';
++  done.setAttribute('aria-disabled', 'true');
++  done.title = 'AS 완료됨';
++  done.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i><span>완료됨</span>';
++  if (button.parentNode) button.parentNode.replaceChild(done, button);
++}
++
++async function saveCompleted(orderId: string): Promise<void> {
++  const res = await fetch('/api/update_order_field', {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    credentials: 'same-origin',
++    body: JSON.stringify({ order_id: orderId, field_name: 'as_completed_date', new_value: todayKstIso() }),
++  });
++  const data = (await res.json()) as { success?: boolean; message?: string } | null;
++  if (!data || !data.success) throw new Error((data && data.message) || 'AS 완료 저장에 실패했습니다.');
++}
++
++/** 완료일을 오늘로 저장한다. 그러면 서버가 상태를 AS 완료로 바꾼다. */
++async function completeAs(button: HTMLButtonElement): Promise<void> {
++  const orderId = button.dataset.orderId;
++  if (!orderId || button.disabled) return;
++  button.disabled = true;
++  try {
++    await saveCompleted(orderId);
++    markCardComplete(button);
++    showToast('AS 완료로 처리했습니다.');
++  } catch (error) {
++    button.disabled = false;
++    showToast('저장 실패: ' + String((error as Error | null)?.message || error || ''), true);
++  }
++}
++
++function onClick(e: Event): void {
++  const reschedule = closestOf(e, '.foms-as-compare-reschedule');
++  if (reschedule) {
++    e.preventDefault();
++    openReschedule(reschedule);
++    return;
++  }
++  const complete = closestOf<HTMLButtonElement>(e, '.foms-as-compare-complete');
++  if (!complete) return;
++  e.preventDefault();
++  void completeAs(complete);
++}
++
++/** 날짜 칸 위에 겹쳐 보이는 글을 새 값으로 바꾼다. */
++function syncVisitDateText(e: Event): void {
++  const input = e.target instanceof HTMLInputElement ? e.target : null;
++  if (!input || !input.classList.contains('foms-as-compare-visit__date')) return;
++  const text = input.closest('.foms-as-compare-visit__datewrap')?.querySelector('.foms-as-compare-visit__datetext-value');
++  if (text) text.textContent = input.value || '미정';
++}
++
++/** 옛 스크립트가 켜져 있으면 그쪽에 맡긴다. 뒤늦게 켜질 수 있어 이벤트가 올 때마다 본다. */
++export function listenTabletCompare(): void {
++  const unlessOld = (act: (e: Event) => void) => (e: Event): void => { if (!oldScriptRan(OLD_MARK)) act(e); };
++  listen(document, 'click', unlessOld(onClick));
++  listen(document, 'change', unlessOld(syncVisitDateText));
++}
+diff --git a/tests/frontend/as_board/attachment-order.test.ts b/tests/frontend/as_board/attachment-order.test.ts
+new file mode 100644
+index 000000000..874d374a3
+--- /dev/null
++++ b/tests/frontend/as_board/attachment-order.test.ts
+@@ -0,0 +1,187 @@
++/** 올리기 전의 사진 차례를 정하는 칸. */
++import { describe, expect, it, vi } from 'vitest';
++
++import { runOld, type Note } from './confirm-kit';
++import { board } from './pieces';
++import { expectSame, type Options, type Stage } from './support';
++
++const OLD = 'static/js/cs/as-attachment-order.js';
++const BOX = '.as-attach-order';
++const SCREEN = board('<div class="as-attach-order" hidden></div><button type="button" id="outside">바깥</button>');
++const nth = (index: number, what = '') => `${BOX} [data-idx="${index}"] ${what}`.trim();
++const back = (index: number) => nth(index, '[data-dir="1"]');
++const front = (index: number) => nth(index, '[data-dir="-1"]');
++
++interface Order {
++  setFiles(files: File[]): void;
++  addFiles(files: File[]): void;
++  getFiles(): File[];
++  clear(): void;
++}
++type Maker = { mount(box: Element, options?: object): Order; moveItem(list: unknown[], from: number, to: number): unknown[] };
++
++const maker = (): Maker => Reflect.get(window, 'fomsAsAttachmentOrder') as Maker;
++const file = (name: string, type = 'image/png') => new File(['x'], name, { type });
++const FILES = [file('가.png'), file('나.pdf', 'application/pdf'), file('다.png')];
++
++let note: Note = () => undefined;
++const names = (files: File[]) => files.map((one) => one.name);
++const tell = (files: File[]) => note('차례', names(files));
++const mount = (options: object | undefined = { onChange: tell }): Order => maker().mount(document.querySelector(BOX) as Element, options);
++
++function setup(more: Partial<Options> = {}): Options {
++  return {
++    html: SCREEN,
++    scripts: [OLD],
++    tools: (given) => { note = given; return {}; },
++    before: () => {
++      vi.spyOn(URL, 'createObjectURL').mockImplementation((one) => `blob:${encodeURIComponent((one as File).name)}`);
++      vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => { note('주소 버림', url); });
++    },
++    ...more,
++  };
++}
++
++const drag = (name: string, data?: { effectAllowed: string }): Event => {
++  const event = new Event(name, { bubbles: true, cancelable: true });
++  Object.defineProperty(event, 'dataTransfer', { value: data ?? null });
++  return event;
++};
++
++describe('차례 칸', () => {
++  it('담고, 앞뒤로 옮기고, 빼고, 비운다', async () => {
++    const { screens, log } = await expectSame(setup(), async ({ press, keep }) => {
++      const order = mount();
++      order.setFiles(FILES);
++      keep();
++      await press(back(0));
++      await press(front(2));
++      keep();
++      await press(front(0));
++      await press(back(2));
++      await press(nth(1));
++      await press(nth(1, '.as-attach-order__remove i'));
++      keep();
++      order.addFiles([file('라.png'), file('', 'image/png')]);
++      note('담긴 것', names(order.getFiles()));
++      keep();
++      order.setFiles(FILES);
++      order.clear();
++    });
++    expect(screens[0]).toContain('as-attach-order__name');
++    expect(screens[screens.length - 1]).toContain('hidden=""');
++    expect(JSON.stringify(log)).toContain('주소 버림');
++  });
++
++  it('하나씩 다 빼면 칸을 감춘다', async () => {
++    await expectSame(setup(), async ({ press }) => {
++      mount().setFiles([file('가.png')]);
++      await press(nth(0, '.as-attach-order__remove'));
++    });
++  });
++
++  it('이름에 든 따옴표와 꺾쇠는 글자로 남는다', async () => {
++    const { screens } = await expectSame(setup(), () => { mount().setFiles([file('<b>"\'&.pdf', 'application/pdf'), file('<i>"&.png')]); });
++    expect(screens[0]).toContain('&lt;b&gt;');
++  });
++
++  it('미리보기 주소를 못 만들거나 못 버려도 멈추지 않는다', async () => {
++    await expectSame(setup({
++      before: () => {
++        vi.spyOn(URL, 'createObjectURL').mockImplementationOnce(() => { throw new Error('못 만듦'); }).mockImplementation(() => 'blob:x');
++        vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => { throw new Error('못 버림'); });
++      },
++    }), ({ keep }) => {
++      const order = mount();
++      order.setFiles([file('가.png'), file('다.png')]);
++      keep();
++      order.clear();
++    });
++  });
++
++  it('바뀐 것을 알릴 곳이 없어도 된다', async () => {
++    await expectSame(setup(), async ({ press }) => {
++      mount(undefined).setFiles(FILES);
++      await press(back(0));
++    });
++  });
++
++  it('자리를 벗어나면 받은 목록을 그대로 둔다', async () => {
++    await expectSame(setup(), () => {
++      const list = [1, 2, 3];
++      for (const [from, to] of [[0, 0], [-1, 1], [1, -1], [3, 1], [1, 3], [0, 2], [2, 0]] as const) {
++        const moved = maker().moveItem(list, from, to);
++        note('옮김', [moved, moved === list]);
++      }
++    });
++  });
++
++  it('끌어다 놓아 차례를 바꾼다', async () => {
++    const { log } = await expectSame(setup(), async ({ send }) => {
++      mount().setFiles(FILES);
++      const data = { effectAllowed: '' };
++      note('막힘', [await send(nth(0), drag('dragover')), await send(nth(0), drag('drop'))]);
++      await send(nth(0), drag('dragstart', data));
++      note('끌기', data.effectAllowed);
++      note('막힘', [await send(BOX, drag('drop')), await send(nth(2), drag('dragover'))]);
++      await send(nth(2), drag('drop'));
++      await send(nth(1), drag('dragstart'));
++      await send(BOX, drag('dragend'));
++      await send(nth(0), drag('drop'));
++      await send(BOX, drag('dragstart'));
++      await send(nth(0), drag('drop'));
++    });
++    expect(JSON.stringify(log)).toContain('["차례",["나.pdf","다.png","가.png"]]');
++  });
++
++  it('칸이 body 에 남으면 화면을 옮겨도 눌린다', async () => {
++    const { log } = await expectSame(setup(), async ({ press, swap }: Stage) => {
++      const box = document.createElement('div');
++      box.id = 'drawer';
++      document.body.append(box);
++      maker().mount(box, { onChange: tell }).setFiles(FILES);
++      await swap('<main>다른 화면</main>');
++      await press('#drawer [data-idx="0"] [data-dir="1"]');
++      await swap(SCREEN);
++      await press('#drawer [data-idx="0"] .as-attach-order__remove');
++    });
++    expect(log.filter((one) => (one as unknown[])[0] === '차례')).toHaveLength(3);
++  });
++});
++
++describe('옛 스크립트와 한 문서에 있을 때', () => {
++  const start = async (): Promise<void> => {
++    vi.stubGlobal('fetch', async () => new Response('{}'));
++    vi.resetModules();
++    await import('../../../frontend/as_board/main');
++  };
++  const forget = (): void => {
++    for (const name of ['fomsAsAttachmentOrder', '__AS_ATTACH_ORDER_BOUND', 'fomsHub']) Reflect.deleteProperty(window, name);
++  };
++
++  it('옛것이 먼저 내놓았으면 덮지 않는다', async () => {
++    forget();
++    runOld(OLD);
++    const old = maker();
++    document.body.innerHTML = SCREEN;
++    await start();
++    expect(maker()).toBe(old);
++    forget();
++  });
++
++  it('새것이 먼저여도 칸 하나는 한 번만 움직이고, 화면을 다시 열어도 내놓은 것이 있다', async () => {
++    forget();
++    document.body.innerHTML = SCREEN;
++    await start();
++    const first = maker();
++    document.body.innerHTML = SCREEN;
++    await start();
++    expect(maker()).not.toBe(first);
++    runOld(OLD);
++    const changes: string[][] = [];
++    maker().mount(document.querySelector(BOX) as Element, { onChange: (files: File[]) => changes.push(names(files)) }).setFiles(FILES);
++    document.querySelector<HTMLElement>(back(0))?.click();
++    expect(changes).toEqual([['가.png', '나.pdf', '다.png'], ['나.pdf', '가.png', '다.png']]);
++    forget();
++  });
++});
+diff --git a/tests/frontend/as_board/camera-bar.test.ts b/tests/frontend/as_board/camera-bar.test.ts
+new file mode 100644
+index 000000000..cfb2e45f9
+--- /dev/null
++++ b/tests/frontend/as_board/camera-bar.test.ts
+@@ -0,0 +1,102 @@
++/** 휴대폰의 바로 찍기 줄. */
++import { describe, expect, it, vi } from 'vitest';
++
++import { runOld, type Note } from './confirm-kit';
++import { board } from './pieces';
++import { expectSame, type Options } from './support';
++
++const OLD = 'static/js/foms/as-camera-bar.js';
++const OPEN = '[data-foms-as-camera-open]';
++const CLOSE = '[data-foms-as-camera-close]';
++const MODAL = '<div id="foms-as-camera-modal" hidden><button type="button" data-foms-as-camera-close>✕</button><button type="button" data-foms-as-camera-close id="second">닫기</button></div>';
++const SCREEN = board(`<section><button type="button" data-foms-as-camera-open><i>촬영</i></button>${MODAL}</section>`);
++
++let note: Note = () => undefined;
++const capture: Options['tools'] = (given) => ({ FOMSPhotoCapture: { initPhotoCapture: (root: Element) => given('사진 도구', root.id) } });
++const shown = () => [document.getElementById('foms-as-camera-modal')?.hidden, document.body.classList.contains('foms-as-camera-open')];
++/** 화면이 켜지며 늘 나가는 요청은 빼고 사진 도구를 켠 기록만 본다. */
++const turned = (log: unknown[]) => log.filter((one) => (one as unknown[])[0] === '사진 도구');
++/** body 의 표시는 화면 글에 담기지 않아 따로 적는다. */
++const tell = (): void => note('창 상태', shown());
++const states = (log: unknown[]) => log.filter((one) => (one as unknown[])[0] === '창 상태').map((one) => (one as unknown[])[1]);
++const setup = (more: Partial<Options> = {}): Options => ({
++  html: SCREEN,
++  scripts: [OLD],
++  ...more,
++  tools: (given) => {
++    note = given;
++    return (more.tools ?? capture)?.(given) ?? {};
++  },
++});
++
++describe('바로 찍기', () => {
++  it('단추로 창을 열고 두 닫기 단추로 닫는다', async () => {
++    const { log } = await expectSame(setup(), async ({ press }) => {
++      await press(`${OPEN} i`);
++      tell();
++      await press(CLOSE);
++      tell();
++      await press(OPEN);
++      await press('#second');
++      tell();
++    });
++    expect(turned(log)).toEqual([['사진 도구', 'foms-as-camera-modal']]);
++    expect(states(log)).toEqual([[false, true], [true, false], [true, false]]);
++  });
++
++  it.each<[string, Options['tools']]>([['도구가 없', () => ({})], ['도구에 켜는 함수가 없', () => ({ FOMSPhotoCapture: {} })]])('%s어도 열린다', async (_name, tools) => {
++    const seen: boolean[][] = [];
++    await expectSame(setup({ tools }), async ({ press }) => {
++      await press(OPEN);
++      seen.push(shown() as boolean[]);
++      await press(CLOSE);
++    });
++    expect(seen).toEqual([[false, true], [false, true]]);
++  });
++
++  it.each([['창이', board('<button type="button" data-foms-as-camera-open></button>')], ['단추가', board(MODAL)]])('%s 없으면 아무것도 달지 않는다', async (_name, html) => {
++    const { log } = await expectSame(setup({ html }));
++    expect(turned(log)).toEqual([]);
++  });
++
++  it('옛것이 먼저 달았으면 다시 달지 않는다', async () => {
++    const { log } = await expectSame(setup({ scripts: [], before: () => { runOld(OLD); } }), async ({ press }) => {
++      await press(OPEN);
++      tell();
++      await press(CLOSE);
++    });
++    expect(turned(log)).toHaveLength(1);
++    expect(states(log)).toEqual([[false, true]]);
++  });
++
++  it('새것이 먼저 달았으면 뒤에 켜진 옛것이 다시 달지 않는다', async () => {
++    const { log } = await expectSame(setup(), async ({ press }) => {
++      runOld(OLD);
++      await press(OPEN);
++      tell();
++    });
++    expect(turned(log)).toHaveLength(1);
++    expect(states(log)).toEqual([[false, true]]);
++  });
++});
++
++describe('화면을 옮길 때', () => {
++  it('새 창에 다시 달고, 열린 채 떠난 body 표시는 옛것처럼 남는다', async () => {
++    const turns: string[] = [];
++    vi.stubGlobal('fetch', async () => new Response('{}'));
++    Reflect.set(window, 'FOMSPhotoCapture', { initPhotoCapture: (root: Element) => turns.push(root.id) });
++    const open = async (): Promise<void> => {
++      document.body.innerHTML = SCREEN;
++      vi.resetModules();
++      await import('../../../frontend/as_board/main');
++    };
++    await open();
++    document.querySelector<HTMLElement>(OPEN)?.click();
++    await open();
++    expect(shown()).toEqual([true, true]);
++    document.querySelector<HTMLElement>(OPEN)?.click();
++    document.querySelector<HTMLElement>(CLOSE)?.click();
++    expect([turns.length, shown()]).toEqual([2, [true, false]]);
++    Reflect.deleteProperty(window, 'FOMSPhotoCapture');
++  });
++});
+diff --git a/tests/frontend/as_board/chart-photos.test.ts b/tests/frontend/as_board/chart-photos.test.ts
+index 1ce319732..887f75fb3 100644
+--- a/tests/frontend/as_board/chart-photos.test.ts
++++ b/tests/frontend/as_board/chart-photos.test.ts
+@@ -16,6 +16,8 @@ const answers = { [LOG]: json({ success: true, html: entry('L9'), entry: { id: '
+ const screen = board(table(row({ timeline: cell() })) + chart());
+ type Tools = NonNullable<Options['tools']>;
+ const both: Tools = (note) => ({ ...uploads(note), ...ordering(note) });
++/** 차례 칸을 붙이지 못하는 화면. 새 화면은 이미 걸린 것을 덮지 않아 옛것과 같은 처지가 된다. */
++const noOrder: Tools = (note) => ({ ...uploads(note), fomsAsAttachmentOrder: { mount: () => null } });
+ const count = (log: unknown[], what: string): number => log.filter((one) => Array.isArray(one) && one[0] === what).length;
+ 
+ const TEXT = `${DOCK} .as-timeline__text`;
+@@ -31,7 +33,7 @@ beforeEach(() => {
+ });
+ 
+ describe('새 기록에 사진 붙이기', () => {
+-  it.each([['차례 칸이 있을 때', both], ['차례 칸이 없을 때', uploads]] as const)('%s 고른 사진을 기록 뒤에 올린다', async (_name, tools) => {
++  it.each([['차례 칸이 있을 때', both], ['차례 칸이 없을 때', noOrder]] as const)('%s 고른 사진을 기록 뒤에 올린다', async (_name, tools) => {
+     const { log } = await expectSame({ html: screen, answers, tools }, async (stage) => {
+       await stage.send(INPUT, choose(INPUT, picture('가.png'), picture('나.pdf', 'application/pdf')));
+       stage.keep();
+@@ -176,7 +178,7 @@ describe('적은 기록에 사진 더 붙이기', () => {
+   });
+ 
+   it('차례 칸이 없으면 붙여 넣는 대로 올린다', async () => {
+-    const { log } = await expectSame({ html: kept, answers, tools: uploads }, async ({ press, send }) => {
++    const { log } = await expectSame({ html: kept, answers, tools: noOrder }, async ({ press, send }) => {
+       await press('.as-tl-item__attach');
+       await send(STAGE, paste(picture('a')));
+     });
+diff --git a/tests/frontend/as_board/columns.test.ts b/tests/frontend/as_board/columns.test.ts
+new file mode 100644
+index 000000000..83b80a826
+--- /dev/null
++++ b/tests/frontend/as_board/columns.test.ts
+@@ -0,0 +1,175 @@
++/** PC 표의 열 너비. */
++import { describe, expect, it, vi } from 'vitest';
++
++import { runOld, type Note } from './confirm-kit';
++import { board } from './pieces';
++import { expectSame, type Options, type Stage } from './support';
++
++const OLD = 'static/js/cs/as-dashboard-columns.js';
++const KEY = 'foms.asDashboard.columnWidths.v1';
++const RESET = '#as-btn-reset-column-widths';
++const KEYS = ['order', 'address', 'content', 'etc'];
++const TABLE = `<table id="as-dashboard-table"><colgroup>${KEYS.map((key) => `<col data-col-key="${key}">`).join('')}</colgroup>
++  <thead><tr>${KEYS.map((key) => `<th data-col-key="${key}">${key}<button type="button" class="col-resize-handle"></button></th>`).join('')}
++  <th data-col-key="gone"><button type="button" class="col-resize-handle"></button></th></tr></thead></table>`;
++const BUTTON = '<button type="button" id="as-btn-reset-column-widths"><i>되돌리기</i></button>';
++const SCREEN = board(BUTTON + TABLE);
++const PHONE = board(`${BUTTON}<div id="slot"></div>`);
++const handle = (key: string) => `th[data-col-key="${key}"] .col-resize-handle`;
++const SAVED = JSON.stringify({ order: 70, address: 300, content: -5, etc: '90' });
++
++let note: Note = () => undefined;
++const stored = (): void => note('저장된 것', localStorage.getItem(KEY));
++const pointer = (name: string, x = 0, button = 0): Event => new MouseEvent(name, { bubbles: true, cancelable: true, clientX: x, button });
++
++/** 저장과 지우기를 적는 저장소. `blocked` 면 쓰기와 지우기를 거절한다. */
++function fakeStorage(saved: string | null, blocked: boolean): object {
++  const kept = new Map<string, string>(saved === null ? [] : [[KEY, saved]]);
++  const refuse = (): void => { if (blocked) throw new Error('막힘'); };
++  return {
++    getItem: (name: string) => kept.get(name) ?? null,
++    setItem: (name: string, value: string) => {
++      refuse();
++      if (name === KEY) note('저장', value);
++      kept.set(name, value);
++    },
++    removeItem: (name: string) => {
++      refuse();
++      if (name === KEY) note('지움');
++      kept.delete(name);
++    },
++    clear: () => kept.clear(),
++  };
++}
++
++/** 그려진 너비는 적힌 너비(없으면 100)로 치고, 그려진 너비는 적힌 너비(없으면 100)로 친다. */
++function setup(saved: string | null = null, more: Partial<Options> = {}, blocked = false): Options {
++  return {
++    html: SCREEN,
++    scripts: [OLD],
++    tools: (given) => { note = given; return { localStorage: fakeStorage(saved, blocked) }; },
++    ...more,
++    before: () => {
++      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
++        return { width: parseFloat(this.style.width) || 100.4 } as DOMRect;
++      });
++      more.before?.();
++    },
++  };
++}
++
++async function dragBy({ send }: Stage, key: string, by: number, end = 'pointerup'): Promise<void> {
++  note('누름 막힘', !(await send(handle(key), pointer('pointerdown', 500))));
++  note('끄는 중', [document.body.className, document.querySelector('table')?.className]);
++  await send(handle(key), pointer('pointermove', 500 + by));
++  await send(handle(key), pointer(end));
++  await send(handle(key), pointer('pointermove', 900));
++}
++
++/** 셸은 화면을 갈아 끼운 뒤 조각 신호도 보낸다. */
++async function shellSwap({ swap }: Stage, html: string): Promise<void> {
++  await swap(html);
++  document.dispatchEvent(new CustomEvent('foms:erp-shell-fragment-swapped'));
++}
++
++const count = (log: unknown[], what: string) => log.filter((one) => (one as unknown[])[0] === what).length;
++
++describe('열 너비', () => {
++  it.each([['있는 값', SAVED], ['깨진 값', '{'], ['수', '5'], ['없음(null)', 'null'], ['빈 글', '']])('열 때 저장해 둔 너비를 덮는다(%s)', async (_name, saved) => {
++    await expectSame(setup(saved));
++  });
++
++  it('좁은 창에서는 덮지도 끌리지도 않는다', async () => {
++    const { log } = await expectSame(setup(SAVED, { wide: false }), async (stage) => { await dragBy(stage, 'order', 30); stored(); });
++    expect(count(log, '저장')).toBe(0);
++  });
++
++  it.each([['order', 30], ['order', -500], ['address', -500], ['content', -500], ['etc', -500]])('%s 열을 %i 만큼 끌면 하한을 지켜 저장한다', async (key, by) => {
++    const { log } = await expectSame(setup(SAVED), async (stage) => { await dragBy(stage, key, by); });
++    expect(count(log, '저장')).toBe(1);
++  });
++
++  it('포인터가 끊겨도 저장하고, 붙들 수 있으면 붙든다', async () => {
++    Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: () => note('붙듦') });
++    const { log } = await expectSame(setup(), async (stage) => { await dragBy(stage, 'order', 10, 'pointercancel'); });
++    Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
++    expect(count(log, '붙듦')).toBe(1);
++    expect(count(log, '저장')).toBe(1);
++  });
++
++  it('오른쪽 단추와 열이 없는 손잡이는 지나친다', async () => {
++    const { log } = await expectSame(setup(), async ({ send }) => {
++      note('막힘', [await send(handle('order'), pointer('pointerdown', 0, 2)), await send(handle('gone'), pointer('pointerdown'))]);
++    });
++    expect(count(log, '저장')).toBe(0);
++  });
++
++  it('저장소가 막혀 저장하지 못해도 너비는 바뀐다', async () => {
++    const { log } = await expectSame(setup(null, {}, true), async (stage) => { await dragBy(stage, 'order', 30); });
++    expect(count(log, '저장')).toBe(0);
++  });
++
++  it.each([['', false], ['(저장소가 막혀도)', true]])('되돌리기를 누르면 덮은 너비를 지운다%s', async (_name, blocked) => {
++    await expectSame(setup(SAVED, {}, blocked), async ({ press }) => { await press(`${RESET} i`); stored(); });
++  });
++
++  it.each(['foms:as-pc-table-loaded', 'foms:erp-shell-fragment-swapped'])('표가 늦게 오면 %s 신호에 맞춘다', async (signal) => {
++    const { log } = await expectSame(setup(SAVED, { html: PHONE }), async (stage) => {
++      (document.getElementById('slot') as HTMLElement).innerHTML = TABLE;
++      document.dispatchEvent(new CustomEvent(signal));
++      document.dispatchEvent(new CustomEvent(signal));
++      stage.keep();
++      await dragBy(stage, 'order', 30);
++    });
++    expect(count(log, '저장')).toBe(1);
++  });
++
++  it('화면을 나갔다 와도 한 번만 지운다', async () => {
++    const { log } = await expectSame(setup(SAVED), async (stage) => {
++      await shellSwap(stage, '<main>다른 화면</main>');
++      await shellSwap(stage, SCREEN);
++      await shellSwap(stage, SCREEN);
++      stage.keep();
++      await stage.press(RESET);
++    });
++    expect(count(log, '지움')).toBe(1);
++  });
++
++  it('끄는 사이 화면이 바뀌면 옛것처럼 끄는 표시가 남는다', async () => {
++    const { screens } = await expectSame(setup(), async (stage) => {
++      const { send, keep } = stage;
++      await send(handle('order'), pointer('pointerdown', 500));
++      await shellSwap(stage, SCREEN);
++      note('남은 표시', document.body.className);
++      keep();
++      document.body.className = '';
++    });
++    expect(screens[0]).not.toContain('col-resizing');
++  });
++});
++
++describe('옛 스크립트와 한 문서에 있을 때', () => {
++  const both = async ({ press, send }: Stage): Promise<void> => {
++    await dragBy({ send } as Stage, 'order', 30);
++    await press(RESET);
++    document.dispatchEvent(new CustomEvent('foms:as-pc-table-loaded'));
++  };
++
++  it('옛것이 먼저 켜져 있으면 한 번씩만 움직인다', async () => {
++    let drop = (): void => undefined;
++    const { log } = await expectSame(setup(SAVED, { scripts: [], before: () => { drop = runOld(OLD); } }), async (stage) => {
++      await both(stage);
++      drop();
++    });
++    expect([count(log, '저장'), count(log, '지움')]).toEqual([1, 1]);
++  });
++
++  it('새 화면을 본 뒤 옛것이 켜져도 한 번씩만 움직인다', async () => {
++    const { log } = await expectSame(setup(SAVED, { scripts: [] }), async (stage) => {
++      const drop = runOld(OLD);
++      await both(stage);
++      drop();
++    });
++    expect([count(log, '저장'), count(log, '지움')]).toEqual([1, 1]);
++  });
++});
+diff --git a/tests/frontend/as_board/support.ts b/tests/frontend/as_board/support.ts
+index 673c39524..409953c57 100644
+--- a/tests/frontend/as_board/support.ts
++++ b/tests/frontend/as_board/support.ts
+@@ -102,6 +102,8 @@ function snapshot(): string {
+     element.toggleAttribute('hidden', away);
+   }
+   copy.querySelectorAll('[data-started]').forEach((root) => root.removeAttribute('data-started'));
++  // 열 너비 손잡이를 달았다는 표시. 새 화면은 늘 달지만 옛 쪽은 그 옛 스크립트를 실어야 단다.
++  copy.querySelectorAll('[data-as-resize-bound]').forEach((table) => table.removeAttribute('data-as-resize-bound'));
+   copy.querySelectorAll('*').forEach((element) => {
+     if (element.getAttribute('class')?.trim() === '') element.removeAttribute('class');
+     if (element.getAttribute('style')?.trim() === '') element.removeAttribute('style');
+diff --git a/tests/frontend/as_board/tablet-compare.test.ts b/tests/frontend/as_board/tablet-compare.test.ts
+new file mode 100644
+index 000000000..8f6ea876d
+--- /dev/null
++++ b/tests/frontend/as_board/tablet-compare.test.ts
+@@ -0,0 +1,174 @@
++/** 태블릿 가로 AS 전후 대조 카드. */
++import { describe, expect, it, vi } from 'vitest';
++
++import { runOld, type Note } from './confirm-kit';
++import { board } from './pieces';
++import { cut, expectSame, json, late, page, type Options } from './support';
++
++const OLD = 'static/js/foms/tablet-as-compare.js';
++const SAVE = 'POST /api/update_order_field';
++const DONE = '.foms-as-compare-complete';
++const AGAIN = '.foms-as-compare-reschedule';
++const DATE = '.foms-as-compare-visit__date';
++
++const visit = `<span class="foms-as-compare-visit__datewrap"><span class="foms-as-compare-visit__datetext-value">2026-12-16</span>
++  <input type="date" class="editable-date-as foms-as-compare-visit__date" value="2026-12-16" data-order-id="7" data-field="as_visit_date"></span>`;
++const card = ({ input = visit, id = 'data-order-id="7"' } = {}) => `<article class="foms-as-compare-card is-pending" data-order-id="7">
++  <span class="foms-as-compare-card__status foms-stage-badge foms-stage-badge--cs">접수</span>${input}
++  <div><button type="button" class="foms-as-compare-btn foms-as-compare-reschedule"><span>일정 변경</span></button>
++  <button type="button" class="foms-as-compare-btn foms-as-compare-complete" ${id}><i></i><span>AS 완료</span></button></div></article>`;
++const SCREEN = board(card());
++const ok = { [SAVE]: json({ success: true }) };
++
++let note: Note = () => undefined;
++function setup(more: Partial<Options> = {}): Options {
++  return {
++    html: SCREEN,
++    answers: ok,
++    scripts: [OLD],
++    ...more,
++    tools: (given) => { note = given; return more.tools?.(given) ?? {}; },
++    before: () => {
++      vi.spyOn(console, 'warn').mockImplementation((...parts) => { note('콘솔', parts); });
++      Object.defineProperty(HTMLInputElement.prototype, 'showPicker', {
++        configurable: true, writable: true, value(this: HTMLInputElement) { note('달력', this.dataset.field); },
++      });
++      more.before?.();
++    },
++  };
++}
++const count = (log: unknown[], what: string) => log.filter((one) => (one as unknown[])[0] === what).length;
++
++describe('AS 완료', () => {
++  it('오늘 날짜로 저장하고 카드를 완료로 바꾼다', async () => {
++    const { log, screens } = await expectSame(setup(), async ({ press }) => { await press(`${DONE} span`); });
++    expect(JSON.stringify(log)).toContain('"new_value":"2026-12-15"');
++    expect(screens[0]).toContain('완료됨');
++  });
++
++  it('한국 시각으로 날이 바뀌었으면 다음 날이다', async () => {
++    const { log } = await expectSame(setup(), async ({ press }) => {
++      vi.setSystemTime(new Date('2027-01-08T16:00:00Z'));
++      await press(DONE);
++    });
++    expect(JSON.stringify(log)).toContain('"new_value":"2027-01-09"');
++  });
++
++  it.each([['까닭이 있는 거절', json({ success: false, message: '이미 끝났습니다.' })], ['까닭 없는 거절', json({ success: false })],
++    ['빈 답', json(null)], ['끊김', cut], ['답이 글', page]])('%s이면 단추를 되살린다', async (_name, answer) => {
++    const { log, screens } = await expectSame(setup({ answers: { [SAVE]: answer } }), async ({ press }) => { await press(DONE); });
++    expect(count(log, '알림')).toBe(1);
++    expect(screens[0]).not.toContain('완료됨');
++  });
++
++  it('두 번 눌러도 한 번 보낸다', async () => {
++    const { log } = await expectSame(setup({ answers: { [SAVE]: late(500, json({ success: true })) } }), async ({ press, pass }) => {
++      await press(DONE);
++      await press(DONE);
++      await pass(500);
++    });
++    expect(count(log, SAVE)).toBe(1);
++  });
++
++  it('주문 번호가 없으면 보내지 않는다', async () => {
++    const { log } = await expectSame(setup({ html: board(card({ id: '' })) }), async ({ press }) => { await press(DONE); });
++    expect(count(log, SAVE)).toBe(0);
++  });
++
++  it('띠가 없으면 실패만 콘솔에 남긴다', async () => {
++    const answers = { [SAVE]: [json({ success: true }), json({ success: false })] };
++    const html = `<div class="erp-as-dashboard">${card()}</div>`;
++    const { log } = await expectSame(setup({ html, answers }), async ({ press, swap }) => {
++      await press(DONE);
++      await swap(html);
++      await press(DONE);
++    });
++    expect(count(log, '콘솔')).toBe(1);
++  });
++
++  it('알림 도구가 없어도 실패를 콘솔에 남기고 멈추지 않는다', async () => {
++    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
++    vi.stubGlobal('fetch', async () => json({ success: false, message: '거절' })());
++    document.body.innerHTML = SCREEN;
++    vi.resetModules();
++    await import('../../../frontend/as_board/main');
++    document.querySelector<HTMLElement>(DONE)?.click();
++    await vi.waitFor(() => { expect(warned).toHaveBeenCalledWith('[tablet-as-compare]', '저장 실패: 거절'); });
++  });
++
++  it('저장하는 사이 화면을 옮기면 새 화면의 띠에 알린다', async () => {
++    const { log, screens } = await expectSame(setup({ answers: { [SAVE]: late(500, json({ success: true })) } }), async ({ press, swap, pass }) => {
++      await press(DONE);
++      await swap(SCREEN);
++      await pass(500);
++    });
++    expect(count(log, '알림')).toBe(1);
++    expect(screens[0]).toContain('AS 완료로 처리했습니다.');
++    expect(screens[0]).not.toContain('완료됨');
++  });
++
++  it('카드 밖의 같은 단추도 보낸다', async () => {
++    await expectSame(setup({ html: board('<button type="button" class="foms-as-compare-complete" data-order-id="7">AS 완료</button>') }),
++      async ({ press }) => { await press(DONE); });
++  });
++});
++
++describe('일정 변경과 방문일 글', () => {
++  it('방문일 칸으로 가서 달력을 연다', async () => {
++    const { log, screens } = await expectSame(setup(), async ({ press }) => { await press(`${AGAIN} span`); });
++    expect(count(log, '달력')).toBe(1);
++    expect(screens[0]).toContain('focused=""');
++  });
++
++  it.each([['못 열', () => { throw new Error('막힘'); }], ['여는 함수가 없', undefined]])('달력을 %s어도 칸으로 간다', async (_name, value) => {
++    const before = (): void => { Object.defineProperty(HTMLInputElement.prototype, 'showPicker', { configurable: true, value }); };
++    const { screens } = await expectSame(setup({ before }), async ({ press }) => { await press(AGAIN); });
++    expect(screens[0]).toContain('focused=""');
++  });
++
++  it('방문일 칸이 없으면 알리고, 카드 밖 단추는 지나친다', async () => {
++    const { log } = await expectSame(setup({ html: board(`${card({ input: '' })}<button type="button" class="foms-as-compare-reschedule" id="loose">x</button>`) }),
++      async ({ press }) => {
++        await press('#loose');
++        await press(`.foms-as-compare-card ${AGAIN}`);
++      });
++    expect(count(log, '알림')).toBe(1);
++  });
++
++  it.each(['2026-12-20', ''])('날짜를 %s 로 고치면 겹쳐 보이는 글도 바뀐다', async (value) => {
++    const { screens } = await expectSame(setup(), async ({ put }) => { await put(DATE, value, 'change'); });
++    expect(screens[0]).toContain(value || '미정');
++  });
++
++  it('다른 칸의 change 와 감싼 자리가 없는 칸은 지나친다', async () => {
++    await expectSame(setup({ html: board('<input id="a"><input id="b" class="foms-as-compare-visit__date">') }), async ({ put }) => {
++      await put('#a', '1', 'change');
++      await put('#b', '2', 'change');
++    });
++  });
++});
++
++describe('옛 스크립트와 한 문서에 있을 때', () => {
++  const act = async (press: (selector: string) => Promise<void>): Promise<void> => {
++    await press(AGAIN);
++    await press(DONE);
++  };
++
++  it('옛것이 먼저 켜져 있으면 한 번만 움직인다', async () => {
++    let drop = (): void => undefined;
++    const { log } = await expectSame(setup({ scripts: [], before: () => { drop = runOld(OLD); } }), async ({ press }) => {
++      await act(press);
++      drop();
++    });
++    expect([count(log, '달력'), count(log, SAVE)]).toEqual([1, 1]);
++  });
++
++  it('새 화면을 본 뒤 옛것이 켜져도 한 번만 움직인다', async () => {
++    const { log } = await expectSame(setup({ scripts: [] }), async ({ press }) => {
++      const drop = runOld(OLD);
++      await act(press);
++      drop();
++    });
++    expect([count(log, '달력'), count(log, SAVE)]).toEqual([1, 1]);
++  });
++});
+diff --git a/tools/qa/moves/as-visits/R16-f2b.script.json b/tools/qa/moves/as-visits/R16-f2b.script.json
+new file mode 100644
+index 000000000..484b24ba3
+--- /dev/null
++++ b/tools/qa/moves/as-visits/R16-f2b.script.json
+@@ -0,0 +1,51 @@
++{
++  "moves": {
++    "frontend/as_board/attachment-order.ts": {
++      "about": "올리기 전의 사진 차례를 정하는 칸. 끌어 놓기 · 앞뒤 단추 · 빼기로 차례를 바꾼다. 주문 화면과 협력사 화면도 같은 이름으로 부른다.",
++      "from": [
++        "static/js/cs/as-attachment-order.js:revokeUrls",
++        "static/js/cs/as-attachment-order.js:toItem",
++        "static/js/cs/as-attachment-order.js:moveItem",
++        "static/js/cs/as-attachment-order.js:mount"
++      ]
++    },
++    "frontend/as_board/columns.ts": {
++      "about": "PC 표의 열 너비를 끌어서 조절하고 기억한다. 기본 너비는 CSS 가 갖고, 손으로 바꾼 너비만 덮는다.",
++      "from": [
++        "static/js/cs/as-dashboard-columns.js:TABLE_ID",
++        "static/js/cs/as-dashboard-columns.js:STORAGE_KEY",
++        "static/js/cs/as-dashboard-columns.js:RESET_BTN_ID",
++        "static/js/cs/as-dashboard-columns.js:DESKTOP_MIN_WIDTH",
++        "static/js/cs/as-dashboard-columns.js:MIN_WIDTHS",
++        "static/js/cs/as-dashboard-columns.js:loadSavedWidths",
++        "static/js/cs/as-dashboard-columns.js:saveWidths",
++        "static/js/cs/as-dashboard-columns.js:DESKTOP_MQ",
++        "static/js/cs/as-dashboard-columns.js:isDesktop",
++        "static/js/cs/as-dashboard-columns.js:getCols",
++        "static/js/cs/as-dashboard-columns.js:applySavedWidths",
++        "static/js/cs/as-dashboard-columns.js:collectWidths",
++        "static/js/cs/as-dashboard-columns.js:onHandlePointerDown",
++        "static/js/cs/as-dashboard-columns.js:bindHandles",
++        "static/js/cs/as-dashboard-columns.js:init as fitColumns"
++      ]
++    },
++    "frontend/as_board/camera-bar.ts": {
++      "about": "휴대폰의 바로 찍기 줄. 촬영 단추로 창을 열고 닫으며, 사진 고르기는 공용 도구에 맡긴다.",
++      "from": [
++        "static/js/foms/as-camera-bar.js:initAsCameraBar as wireCameraBar"
++      ]
++    },
++    "frontend/as_board/tablet-compare.ts": {
++      "about": "태블릿 가로 AS 전후 대조 카드의 일정 변경 · AS 완료 단추와 방문일 글.",
++      "from": [
++        "static/js/foms/tablet-as-compare.js:todayKstIso",
++        "static/js/foms/tablet-as-compare.js:showToast",
++        "static/js/foms/tablet-as-compare.js:findCard",
++        "static/js/foms/tablet-as-compare.js:openReschedule",
++        "static/js/foms/tablet-as-compare.js:markCardComplete",
++        "static/js/foms/tablet-as-compare.js:completeAs",
++        "static/js/foms/tablet-as-compare.js:syncVisitDateText"
++      ]
++    }
++  }
++}

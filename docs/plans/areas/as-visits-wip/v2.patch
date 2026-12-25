@@ -1148,3 +1148,861 @@ index 25613de1d..5a809bd2e 100644
 -        attachment.sort_order = next_sort + index
 -    return len(rows)
 +    return _move_to(db, order, rows, target)
+diff --git a/tests/areas/as_visits/service_pair.py b/tests/areas/as_visits/service_pair.py
+new file mode 100644
+index 000000000..4269ce8c7
+--- /dev/null
++++ b/tests/areas/as_visits/service_pair.py
+@@ -0,0 +1,71 @@
++"""AS 서비스 함수를 옛 자리와 새 자리에서 같은 값으로 바로 부르는 도구."""
++
++from __future__ import annotations
++
++import datetime
++from collections.abc import Callable
++from typing import Any
++
++from db import db_session
++from foms.areas.as_visits.service import close_no_visit, cycle_cancel, cycle_register, cycle_steps
++from foms.services.orders import as_close_no_visit as old_close
++from foms.services.orders import as_cycle_cancel as old_cancel
++from foms.services.orders import as_cycle_service as old_cycle
++from foms.services.orders.as_cycle_service import ASCycleError
++from foms.services.orders.revision import RevisionError
++from tests.areas.as_visits.register_pair import Side, Step, new_run
++
++#: 명령을 누른 때.
++AT = datetime.datetime(2026, 4, 8, 3, 0, 0)
++STEPS = ("schedule_as_cycle", "unschedule_as_cycle", "start_as_cycle", "complete_as_cycle", "reopen_as_cycle",
++         "clear_as_completed_date")
++
++#: 함수 이름마다 (옛 모듈, 새 모듈).
++PLACES = {
++    "register_as_cycle": (old_cycle, cycle_register),
++    "cancel_as_cycle": (old_cancel, cycle_cancel),
++    "close_as_without_visit": (old_close, close_no_visit),
++    **{name: (old_cycle, cycle_steps) for name in STEPS},
++}
++
++
++def order_log(text: str) -> Callable[[dict[str, Any]], None]:
++    """같은 저장에 남기는 부수 기록. 부른 때의 지금 건 번호와 접수 글도 함께 적는다."""
++    def hook(sd: dict[str, Any]) -> None:
++        shipment = sd.setdefault("shipment", {})
++        shipment.setdefault("seen", []).append(
++            [text, (sd.get("as_lifecycle") or {}).get("current_cycle_id"), shipment.get("as_content")])
++        shipment["as_billing"] = {"amount": 7000, "confirmed": False}
++
++    return hook
++
++
++def act(name: str, **given: Any) -> Step:
++    """서비스 함수를 한 번 부르고 저장한다. 거절하면 되돌리고 까닭을 답으로 준다."""
++    def step(side: Side) -> tuple[int, Any]:
++        old, new = PLACES[name]
++        module = new if side.run is new_run else old
++        for place in (old_cycle, cycle_register, cycle_steps):
++            side.patch.setattr(place, "_today_str", lambda: "2026-04-08")
++        values = {"order_id": 1, "actor_user_id": 1, "scope_hash": f"scope-{name}", "request_hash": "asked",
++                  "now": AT, **given}
++        with side.app.app_context():
++            try:
++                done = getattr(module, name)(db_session, **values)
++            except (ASCycleError, RevisionError) as err:
++                db_session.rollback()
++                return 409, [type(err).__name__, str(err)]
++            db_session.commit()
++            return 200, [done.replayed, done.version_step(), len(done.body["resources"])]
++
++    return step
++
++
++def opened(**given: Any) -> Step:
++    """AS 한 건을 접수한다."""
++    return act("register_as_cycle", **{"as_content": "<p>문이 안 닫힘</p>", **given})
++
++
++START = act("start_as_cycle", reason="방문", description="문짝 조정")
++FINISH = act("complete_as_cycle", note="고침")
++VISIT = act("schedule_as_cycle", visit_date="2026-04-10", visit_time="14:00")
+diff --git a/tests/areas/as_visits/test_cancel_same.py b/tests/areas/as_visits/test_cancel_same.py
+new file mode 100644
+index 000000000..d621d6874
+--- /dev/null
++++ b/tests/areas/as_visits/test_cancel_same.py
+@@ -0,0 +1,235 @@
++"""AS 접수를 취소하는 새 함수가 옛 함수와 똑같이 되돌리고 똑같이 거절하는지 본다."""
++
++from __future__ import annotations
++
++from functools import partial
++from typing import Any
++
++import pytest
++
++from db import db_session
++from foms.areas.as_visits.service import cycle_cancel
++from models import Order
++from tests.areas.as_visits.register_pair import Side, Step, add_order, add_people, compare
++from tests.areas.as_visits.service_pair import FINISH, START, VISIT, act, opened, order_log
++
++CANCEL = act("cancel_as_cycle", reason=" 잘못 접수 ", actor_name="이영희")
++BILLING = {"amount": 5000, "confirmed": True, "decided_at": "2026-03-01T00:00:00"}
++DELIVERY = {"sales_delivery": {"user_id": 3, "assigned_at": "2026-03-01"}, "sales_delivery_method": "parcel"}
++
++
++@pytest.fixture
++def both(app, monkeypatch, caplog):
++    """두 코드를 견주는 함수. 1번 사람이 누른다."""
++    return partial(compare, app, monkeypatch, caplog, add_people()["office"])
++
++
++def edit(change: Any) -> Step:
++    """앞뒤 명령 사이에 다른 사람이 주문을 고친다. ``change`` 는 (주문, 주문 문서)를 받는다."""
++    def step(side: Side) -> tuple[int, Any]:
++        with side.app.app_context():
++            order = db_session.get(Order, 1)
++            sd = {**order.structured_data, "shipment": dict(order.structured_data.get("shipment") or {})}
++            change(order, sd)
++            order.structured_data = sd
++            db_session.commit()
++        return 0, None
++
++    return step
++
++
++def forget_before(_order: Order, sd: dict[str, Any]) -> None:
++    """접수 전 값을 적기 전에 만든 건처럼 그 칸을 뺀다."""
++    life = sd["as_lifecycle"]
++    sd["as_lifecycle"] = {**life, "cycles": [
++        {key: value for key, value in case.items() if key != "pre_register"} for case in life["cycles"]]}
++
++
++def refused(left: Any) -> str | None:
++    """마지막 명령을 거절한 까닭. 받아들였으면 None."""
++    status, body = left.answers[-1]
++    return body[1] if status == 409 else None
++
++
++FIRST = {
++    "빈 주문": {},
++    "시공자와 비용": {"shipment": {"construction_workers": ["김철수"], "as_billing": BILLING, "as_content": "앞 글",
++                             **DELIVERY}},
++    "품목마다 나눔": {"shipment": {"construction_workers": ["김철수", "이영희"],
++                             "item_workers": {"0": ["김철수"], "1": ["이영희"]}},
++                "items": [{"product_name": "붙박이장", "quantity": 1}, {"product_name": "신발장", "quantity": 1}]},
++    "방문일": {"schedule": {"as_visit": {"date": "2026-03-01", "time": "10:00", "shipment_recommendation": {"a": 1}}}},
++}
++
++
++@pytest.mark.parametrize("forget", [False, True])
++@pytest.mark.parametrize("stage", ["COMPLETED", "PRODUCTION", "SCHEDULED"])
++@pytest.mark.parametrize("name", FIRST)
++def test_only_case(both, name, stage, forget):
++    add_order(stage, **FIRST[name])
++    asked = opened(as_worker_names=["홍길동"], shipping_scheduled_date="2026-04-20", sd_hook=order_log("비용 심기"))
++    left = both(asked, VISIT, *([edit(forget_before)] if forget else []), CANCEL)
++    if refused(left) is None:
++        life = left.document["as_lifecycle"]
++        assert life["cycles"] == [] and life["current_cycle_id"] is None
++        assert life["cancelled_cycles"][0]["cancel_reason"] == "잘못 접수"
++
++
++@pytest.mark.parametrize("forget", [False, True])
++@pytest.mark.parametrize("name", FIRST)
++def test_case_after_a_finished_one(both, name, forget):
++    add_order(**FIRST[name])
++    left = both(opened(received_date="2026-04-01"), VISIT, START, FINISH,
++                opened(as_content="<p>또 안 닫힘</p>", received_date="2026-04-08", as_worker_names=["이영희"]),
++                *([edit(forget_before)] if forget else []), CANCEL)
++    row = left.rows["orders"][0]
++    first = left.document["as_lifecycle"]["cycles"]
++    assert len(first) == 1 and left.document["as_lifecycle"]["current_cycle_id"] == first[0]["cycle_id"]
++    assert (row["as_received_date"], row["as_completed_date"]) == ("2026-04-01", "2026-04-08")
++
++
++def test_two_cancelled_cases_are_both_kept(both):
++    add_order()
++    left = both(opened(), CANCEL, opened(as_content="둘째"), CANCEL)
++    assert [case["initial_content"] for case in left.document["as_lifecycle"]["cancelled_cycles"]] == [
++        "<p>문이 안 닫힘</p>", "둘째"]
++
++
++@pytest.mark.parametrize("kept", [None, "글", {"a": 1}])
++def test_broken_cancelled_list(both, kept):
++    add_order()
++
++    def spoil(_order: Order, sd: dict[str, Any]) -> None:
++        sd["as_lifecycle"] = {**sd["as_lifecycle"], "cancelled_cycles": kept}
++
++    left = both(opened(), edit(spoil), CANCEL)
++    assert len(left.document["as_lifecycle"]["cancelled_cycles"]) == 1
++
++
++def later_workers(_order: Order, sd: dict[str, Any]) -> None:
++    sd["shipment"]["construction_workers"] = ["박도면"]
++
++
++def later_items(_order: Order, sd: dict[str, Any]) -> None:
++    sd["shipment"]["item_workers"] = {"0": ["박도면"]}
++
++
++def later_shipping(order: Order, _sd: dict[str, Any]) -> None:
++    order.shipping_scheduled_date = "2026-05-01"
++
++
++def later_hold(order: Order, _sd: dict[str, Any]) -> None:
++    order.status = "ON_HOLD"
++
++
++def later_delivery(_order: Order, sd: dict[str, Any]) -> None:
++    sd["shipment"].update(sales_delivery={"user_id": 3, "assigned_at": "2026-04-09"},
++                          sales_delivery_parcel={"sent_at": "2026-04-09"})
++
++
++@pytest.mark.parametrize("forget", [False, True])
++@pytest.mark.parametrize("change", [later_workers, later_items, later_shipping, later_hold, later_delivery])
++def test_changed_after_register(both, change, forget):
++    add_order(**FIRST["품목마다 나눔"])
++    both(opened(as_worker_names=["홍길동"], shipping_scheduled_date="2026-04-20"), edit(change),
++         *([edit(forget_before)] if forget else []), CANCEL)
++
++
++@pytest.mark.parametrize("billing", [
++    BILLING, {**BILLING, "confirmed": False}, {**BILLING, "decided_at": "2026-04-09T00:00:00"}, {"confirmed": True}, None])
++def test_billing_when_before_is_unknown(both, billing):
++    add_order()
++
++    def decide(_order: Order, sd: dict[str, Any]) -> None:
++        sd["shipment"]["as_billing"] = billing
++
++    both(opened(), edit(forget_before), edit(decide), CANCEL)
++
++
++@pytest.mark.parametrize(("ready", "why"), [
++    ((), None), ((START,), cycle_cancel.NOT_RECEIVED_MESSAGE), ((START, FINISH), cycle_cancel.NOT_RECEIVED_MESSAGE)])
++def test_only_received_can_be_cancelled(both, ready, why):
++    add_order()
++    assert refused(both(opened(), *ready, CANCEL)) == why
++
++
++def test_nothing_to_cancel(both):
++    add_order()
++    assert refused(both(CANCEL)) == "취소할 AS 접수가 없습니다."
++
++
++@pytest.mark.parametrize("reason", ["", " ", None, "가" * 500, "가" * 501])
++def test_reason_length(both, reason):
++    add_order()
++    both(opened(), act("cancel_as_cycle", reason=reason))
++
++
++def test_other_case_number_and_version(both):
++    add_order()
++    asked = partial(act, "cancel_as_cycle", reason="잘못")
++    left = both(opened(), asked(cycle_id="다른 건"), asked(expected_version=9), asked(expected_version=2))
++    assert [status for status, _ in left.answers] == [200, 409, 409, 200]
++
++
++def test_right_case_number_and_same_request_twice(both):
++    add_order(as_lifecycle={"current_cycle_id": "c1", "cycles": [{
++        "cycle_id": "c1", "opened_at": "2026-04-01T00:00:00",
++        "transitions": [{"command": "AS_REGISTER", "to_status": "RECEIVED", "to": "RECEIVED"}]}]})
++    asked = act("cancel_as_cycle", reason="잘못", cycle_id="c1", idempotency_key="k1", now=None)
++    left = both(asked, asked)
++    assert [body[0] for _, body in left.answers] == [False, True]
++
++
++@pytest.mark.parametrize(("status", "owner", "blocks"), [
++    ("WAITING", None, True), ("IN_PROGRESS", "지금", True), ("RETURNED", "다른 건", False), ("CONFIRMED", "지금", False)])
++def test_open_drawing_request(both, status, owner, blocks):
++    add_order()
++
++    def ask_drawing(_order: Order, sd: dict[str, Any]) -> None:
++        now = sd["as_lifecycle"]["current_cycle_id"]
++        round_ = {"round_id": "r1", "status": status, "cycle_id": now if owner == "지금" else owner}
++        sd["as_drawing"] = {"current_round_id": "r1", "rounds": [round_]}
++
++    assert refused(both(opened(), edit(ask_drawing), CANCEL)) == (cycle_cancel.DRAWING_OPEN_MESSAGE if blocks else None)
++
++
++OLD_LINE = {"id": "a", "type": "memo", "text": "앞선 AS", "by": "홍길동", "ts": "2026-03-01T00:00:00"}
++
++
++@pytest.mark.parametrize(("line", "blocks"), [
++    (OLD_LINE, True), ({**OLD_LINE, "deleted": True}, False), ({**OLD_LINE, "ts": "2026-05-01T00:00:00"}, False),
++    ({**OLD_LINE, "ts": "2026-05-01T00:00:00", "legacy": True}, True), ({**OLD_LINE, "ts": None}, True), ("글", False)])
++@pytest.mark.parametrize("forget", [False, True])
++def test_older_line_without_case(both, line, blocks, forget):
++    add_order()
++
++    def write(_order: Order, sd: dict[str, Any]) -> None:
++        sd["shipment"]["as_log"] = [line, *(sd["shipment"].get("as_log") or [])]
++
++    left = both(opened(), edit(write), *([edit(forget_before)] if forget else []), CANCEL)
++    assert refused(left) == (cycle_cancel.PRIOR_UNKNOWN_MESSAGE if blocks and forget else None)
++
++
++@pytest.mark.parametrize("stage", ["CS", "AS_RECEIVED", ""])
++def test_old_order_without_case_record(both, stage):
++    order = add_order(shipment={"as_content": "옛 접수 글", "as_log": [OLD_LINE]})
++    order.status = "AS_RECEIVED"
++    order.structured_data = {**order.structured_data, "workflow": {"stage": stage}}
++    db_session.commit()
++    assert (refused(both(CANCEL)) is None) == (stage == "CS")
++
++
++def test_lines_of_the_case_are_hidden(both):
++    add_order()
++
++    def write(_order: Order, sd: dict[str, Any]) -> None:
++        now = sd["as_lifecycle"]["current_cycle_id"]
++        sd["shipment"]["as_log"] = [
++            {**OLD_LINE, "id": "b", "ts": "2026-04-08T04:00:00", "cycle_id": now},
++            {**OLD_LINE, "id": "c", "ts": "2026-04-08T04:00:00", "cycle_id": now, "deleted": True, "deleted_by": "홍길동"},
++            {**OLD_LINE, "id": "d", "cycle_id": "다른 건"}]
++
++    left = both(opened(), edit(write), act("cancel_as_cycle", reason="잘못"))
++    lines = {line["id"]: line for line in left.document["shipment"]["as_log"]}
++    assert lines["b"]["deleted_by"] == "시스템" and lines["c"]["deleted_by"] == "홍길동" and "deleted" not in lines["d"]
++    assert "cycle_id" not in left.document["shipment"]["as_log"][-1]
+diff --git a/tests/areas/as_visits/test_content_text_same.py b/tests/areas/as_visits/test_content_text_same.py
+new file mode 100644
+index 000000000..bcf42f513
+--- /dev/null
++++ b/tests/areas/as_visits/test_content_text_same.py
+@@ -0,0 +1,79 @@
++"""공장 · 접수 화면에 보일 AS 내용 글이 옛 함수와 같은지 본다."""
++
++from __future__ import annotations
++
++import copy
++import itertools
++from typing import Any
++
++import pytest
++
++from foms.areas.as_visits.service import content_text
++from foms.services.orders import as_content_text as old_text
++
++TEXTS = [
++    None, "", " ", "문짝 교체", "출장비 5만원 입금", "문짝 교체 5만 5천 원 입금 완료", "문짝 교체비용 3만 원", "비용 안내",
++    "문짝 교체, 5만원 받기로 함, 서랍 레일 조정", "문짝 교체 / 유상 청구 / 경첩 수리", "12/18 문짝 교체 3만원", "1. 문짝 교체 2. 잔금 확인",
++    "문짝 교체(5만원)", "문짝 교체(12/18 출장비)", "문짝 (경첩 수리 2만원 입금)", "문짝 교체(안쪽)", "(5만원) 문짝 교체 3만원",
++    "원판 3 원판 교체", "선반 800*2000 교체", "950,820 상판", "4월 8일", "2026-04-08", "4/8(수)", "수요일 방문", "4/8 문짝",
++    "홍길동 123456789012 계좌 문짝", "홍길동 010-0000-0000 입금 문짝", "₩30000 문짝 조정", "3만원\n문짝 교체\n\n잔금 2만",
++    "<p>문짝 <b>교체</b></p><p>5만원 입금</p>", "&lt;문짝&gt; 교체", "카드로 결제 문짝", "문짝 유상 3만", "문짝 무상", "3 만 문짝", "3천 원 문짝",
++    "문짝·경첩 3만원", "문짝.  서랍 3만원", "총 10만원 받음 문짝 수리 완료",
++]
++
++
++def answers(module: Any, sd: Any) -> list[Any]:
++    """주문 하나로 만든 세 가지 글."""
++    return [getattr(module, name)(copy.deepcopy(sd))
++            for name in ("current_as_content_text", "as_factory_text", "as_reception_text")]
++
++
++@pytest.mark.parametrize("text", TEXTS)
++def test_without_money(text):
++    if text is not None:
++        assert content_text.without_money(text) == old_text.without_money(text)
++    for where in ("reception", "memo", "as_content"):
++        line = {"id": "a", "type": where, "text": text, "ts": "2026-04-01T00:00:00"}
++        shipment = {"as_content": text} if where == "as_content" else {"as_log": [line]}
++        assert answers(content_text, {"shipment": shipment}) == answers(old_text, {"shipment": shipment})
++
++
++def note(name: str, kind: str, text: Any, case: str | None, ts: str | None, **more: Any) -> dict[str, Any]:
++    return {"id": name, "type": kind, "text": text, "cycle_id": case, "ts": ts, **more}
++
++
++EARLY, LATE = "2026-04-01T00:00:00", "2026-04-03T00:00:00"
++LOGS = {
++    "없음": None,
++    "목록이 아님": {"a": 1},
++    "접수만": [note("r", "reception", "<p>문짝 교체 3만원</p>", "c1", EARLY)],
++    "날짜뿐인 접수와 메모": [note("r", "reception", "4월 8일", "c1", EARLY), note("a", "memo", "서랍 수리", "c1", EARLY),
++                    note("b", "memo", "2만원 입금", "c1", LATE)],
++    "같은 때 메모": [note("a", "memo", "서랍 수리", "c1", LATE), note("b", "memo", "문짝 수리", "c1", LATE)],
++    "다른 건 메모": [note("a", "memo", "서랍 수리", None, EARLY), note("b", "memo", "문짝 수리", "c0", LATE)],
++    "지운 메모와 옛 글": [note("a", "memo", "서랍 수리", "c1", None), note("b", "memo", "문짝 수리", "c1", LATE, deleted=True),
++                  note("c", "memo", "경첩 수리", "c1", LATE, legacy=True), "글"],
++    "시스템 글": [note("a", "system", "문짝 수리", "c1", LATE)],
++}
++CASES: dict[str, Any] = {
++    "건 없음": {},
++    "접수한 건": {"as_lifecycle": {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1"}]}},
++    "옛 주문에서 이은 건": {"as_lifecycle": {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1", "origin": "LEGACY_BRIDGE"}]}},
++}
++
++
++@pytest.mark.parametrize(("log", "case", "before"), itertools.product(LOGS, CASES, [None, "<p>선반 처짐</p>", "4/8"]))
++def test_which_line_is_shown(log, case, before):
++    sd = {**CASES[case], "shipment": {"as_log": LOGS[log], "as_content": before}}
++    assert answers(content_text, sd) == answers(old_text, sd)
++
++
++def test_newest_useful_memo_wins():
++    sd = {**CASES["접수한 건"], "shipment": {"as_log": LOGS["날짜뿐인 접수와 메모"]}}
++    assert answers(content_text, sd) == ["2만원 입금", "서랍 수리", "4월 8일"]
++    assert content_text.without_money("문짝 교체 5만 5천 원 입금 완료") == "문짝 교체"
++
++
++@pytest.mark.parametrize("sd", [{}, {"shipment": None}, {"shipment": {}}])
++def test_empty_order(sd):
++    assert answers(content_text, sd) == answers(old_text, sd) == ["", "", ""]
+diff --git a/tests/areas/as_visits/test_cycle_same.py b/tests/areas/as_visits/test_cycle_same.py
+new file mode 100644
+index 000000000..c4dd8bc76
+--- /dev/null
++++ b/tests/areas/as_visits/test_cycle_same.py
+@@ -0,0 +1,206 @@
++"""AS 를 접수하고 방문일을 잡고 끝내는 새 함수가 옛 함수와 똑같이 저장하고 똑같이 거절하는지 본다."""
++
++from __future__ import annotations
++
++from functools import partial
++from typing import Any
++
++import pytest
++
++from tests.areas.as_visits.register_pair import add_order, add_people, compare
++from tests.areas.as_visits.service_pair import FINISH, START, VISIT, act, opened, order_log
++
++
++@pytest.fixture
++def both(app, monkeypatch, caplog):
++    """두 코드를 견주는 함수. 1번 사람이 누른다."""
++    return partial(compare, app, monkeypatch, caplog, add_people()["office"])
++
++
++def codes(left: Any) -> list[int]:
++    """부른 것마다 받아들였는지(200) 거절했는지(409)."""
++    return [status for status, _ in left.answers]
++
++
++REOPEN = act("reopen_as_cycle", reason="다시 봐야 함")
++CLEAR = act("clear_as_completed_date")
++UNSCHEDULE = act("unschedule_as_cycle", reason="손님이 미룸")
++CLOSE = act("close_as_without_visit", reason=" 전화로 끝남 ")
++PRESSED = {"방문일": VISIT, "방문일 지움": UNSCHEDULE, "시작": START, "완료": FINISH, "다시 열기": REOPEN,
++           "완료일 지움": CLEAR, "방문 없이 종료": CLOSE}
++READY = {"접수": (), "진행": (START,), "완료": (START, FINISH)}
++ALLOWED = {
++    ("방문일", "접수"), ("방문일", "진행"), ("방문일 지움", "접수"), ("방문일 지움", "진행"), ("시작", "접수"),
++    ("완료", "진행"), ("다시 열기", "완료"), ("완료일 지움", "접수"), ("완료일 지움", "진행"),
++    ("방문 없이 종료", "접수"), ("방문 없이 종료", "진행"),
++}
++
++
++@pytest.mark.parametrize("ready", READY)
++@pytest.mark.parametrize("name", PRESSED)
++def test_each_step_from_each_state(both, name, ready):
++    add_order(shipment={"construction_workers": ["김철수"], "as_billing": {"amount": 5000, "confirmed": True}})
++    left = both(opened(), *READY[ready], PRESSED[name])
++    assert codes(left)[-1] == (200 if (name, ready) in ALLOWED else 409)
++
++
++@pytest.mark.parametrize("name", PRESSED)
++def test_order_without_any_case(both, name):
++    add_order()
++    assert codes(both(PRESSED[name])) == [409]
++
++
++GIVEN = {
++    "schedule_as_cycle": {"visit_date": "2026-04-10"},
++    "unschedule_as_cycle": {"reason": "미룸"},
++    "start_as_cycle": {"reason": "방문", "description": "조정"},
++    "complete_as_cycle": {"note": "고침"},
++    "reopen_as_cycle": {"reason": "다시"},
++    "clear_as_completed_date": {},
++    "close_as_without_visit": {"reason": "전화로 끝남"},
++}
++READY_FOR = {"complete_as_cycle": (START,), "reopen_as_cycle": (START, FINISH)}
++
++
++@pytest.mark.parametrize("name", GIVEN)
++def test_same_request_twice_is_done_once(both, name):
++    add_order()
++    twice = act(name, idempotency_key="k1", **GIVEN[name])
++    left = both(opened(), *READY_FOR.get(name, ()), twice, twice)
++    assert codes(left)[-2:] == [200, 200]
++    assert [answer[0] for _, answer in left.answers[-2:]] == [False, True]
++
++
++@pytest.mark.parametrize("name", GIVEN)
++def test_wrong_case_number(both, name):
++    add_order()
++    left = both(opened(), *READY_FOR.get(name, ()), act(name, cycle_id="다른 건", **GIVEN[name]))
++    assert codes(left)[-1] == 409
++
++
++@pytest.mark.parametrize("version", [1, 99])
++@pytest.mark.parametrize("name", ["start_as_cycle", "complete_as_cycle", "reopen_as_cycle", "close_as_without_visit"])
++def test_version_number(both, name, version):
++    add_order()
++    ready = (opened(), *READY_FOR.get(name, ()))
++    fits = version == 1
++    left = both(*ready, act(name, expected_version=len(ready) + 1 if fits else version, **GIVEN[name]))
++    assert codes(left)[-1] == (200 if fits else 409)
++
++
++@pytest.mark.parametrize("name", ["schedule_as_cycle", "unschedule_as_cycle", "complete_as_cycle", "reopen_as_cycle",
++                                  "clear_as_completed_date"])
++def test_extra_note_in_the_same_save(both, name):
++    add_order()
++    left = both(opened(), *READY_FOR.get(name, ()), act(name, sd_hook=order_log("부수 기록"), **GIVEN[name]))
++    assert codes(left)[-1] == 200 and left.document["shipment"]["seen"][0][0] == "부수 기록"
++
++
++OLD_STATUS = {"schedule_as_cycle": "AS_RECEIVED", "unschedule_as_cycle": "AS_RECEIVED", "start_as_cycle": "AS_RECEIVED",
++              "complete_as_cycle": "AS", "reopen_as_cycle": "AS_COMPLETED", "clear_as_completed_date": "AS",
++              "close_as_without_visit": "AS_RECEIVED"}
++
++
++@pytest.mark.parametrize("bridge", [{}, {"legacy_bridge": True}, {"legacy_bridge": False}])
++@pytest.mark.parametrize("name", OLD_STATUS)
++def test_old_order_without_case_record(both, name, bridge):
++    add_order(OLD_STATUS[name], shipment={"as_content": "옛 접수 글"})
++    if name in ("start_as_cycle", "close_as_without_visit"):  # 건 기록을 세울지 고르는 칸이 없다
++        bridge = {}
++    left = both(act(name, **bridge, **GIVEN[name]))
++    assert codes(left) == [200 if name == "close_as_without_visit" or bridge.get("legacy_bridge") else 409]
++
++
++@pytest.mark.parametrize(("name", "given"), [
++    ("schedule_as_cycle", {"visit_date": "4월 10일"}), ("schedule_as_cycle", {"visit_date": "2026-04-10", "visit_time": "25시"}),
++    ("schedule_as_cycle", {"visit_date": "2026-04-10", "visit_time": ""}),
++    ("unschedule_as_cycle", {"reason": " "}), ("unschedule_as_cycle", {"reason": "가" * 501}),
++    ("start_as_cycle", {"reason": "", "description": "조정"}), ("start_as_cycle", {"reason": "방문", "description": ""}),
++    ("start_as_cycle", {"reason": "가" * 501, "description": "조정"}),
++    ("start_as_cycle", {"reason": "방문", "description": "가" * 5001}),
++    ("reopen_as_cycle", {"reason": ""}), ("reopen_as_cycle", {"reason": "가" * 501}),
++    ("complete_as_cycle", {"note": "가" * 5001}), ("complete_as_cycle", {"completed_date": "어제"}),
++    ("close_as_without_visit", {"reason": "  "}), ("close_as_without_visit", {"reason": "가" * 501}),
++    ("close_as_without_visit", {"reason": "가" * 500}), ("close_as_without_visit", {"reason": None}),
++])
++def test_words_that_do_not_fit(both, name, given):
++    add_order()
++    both(opened(), *READY_FOR.get(name, ()), act(name, **given))
++
++
++def test_done_on_a_chosen_day_and_straight_from_received(both):
++    add_order(shipment={"construction_workers": ["김철수"], "as_billing": {"amount": 5000, "confirmed": True}})
++    left = both(opened(as_worker_names=["김철수"]), VISIT,
++                act("complete_as_cycle", completed_date="2026-04-07", allow_from=("RECEIVED", "IN_PROGRESS")))
++    case = left.document["as_lifecycle"]["cycles"][0]
++    assert case["completed_date"] == "2026-04-07" and case["billing_snapshot"]["amount"] == 5000
++
++
++@pytest.mark.parametrize("stage", ["CS", "CONSTRUCTION"])
++@pytest.mark.parametrize("last", [FINISH, CLOSE])
++def test_main_flow_left_in_cs(both, stage, last):
++    add_order(stage)
++    left = both(opened(), START, last)
++    assert left.document["workflow"]["stage"] == ("COMPLETED" if stage == "CS" else "CONSTRUCTION")
++
++
++def test_time_is_now_when_not_given(both):
++    add_order()
++    left = both(opened(now=None), act("start_as_cycle", reason="방문", description="조정", now=None),
++                act("complete_as_cycle", now=None), act("reopen_as_cycle", reason="다시", now=None),
++                act("close_as_without_visit", reason="끝", now=None))
++    assert codes(left) == [200] * 5
++
++
++def test_reopened_case_forgets_how_it_ended(both):
++    add_order(shipment={"as_billing": {"amount": 5000, "confirmed": True}})
++    left = both(opened(), CLOSE, REOPEN)
++    case = left.document["as_lifecycle"]["cycles"][0]
++    assert not {"completed_date", "no_visit", "billing_snapshot"} & set(case)
++
++
++# ---- 접수 ----
++
++
++@pytest.mark.parametrize("given", [
++    {}, {"as_content": ""}, {"as_content": "가" * 5001}, {"shipping_scheduled_date": "2026-04-20"},
++    {"shipping_scheduled_date": "곧"}, {"received_date": "2026-04-01", "source_screen": "erp_as_dashboard"},
++    {"recurrence": True}, {"as_worker_names": ["이영희"]}, {"as_worker_names": [" 김철수 "]}, {"keep_workers": True},
++    {"keep_workers": True, "as_worker_names": ["이영희"]}, {"expected_version": 1}, {"expected_version": 9},
++    {"sd_hook": order_log("비용 심기")}, {"actor_user_id": 2},
++])
++@pytest.mark.parametrize("stage", ["COMPLETED", "PRODUCTION", "RECEIVED"])
++def test_new_case(both, stage, given):
++    add_order(stage, shipment={"construction_workers": ["김철수"], "as_content": "앞 글", "as_billing": {"amount": 100}})
++    both(opened(**given))
++
++
++def test_new_case_forgets_the_last_visit(both):
++    add_order(schedule={"as_visit": {"date": "2026-03-01", "time": "10:00", "availability": "평일"}})
++    left = both(opened(), VISIT, START, FINISH, opened(sd_hook=order_log("두 번째")))
++    first, second = left.document["as_lifecycle"]["cycles"]
++    assert first["transitions"][0]["payload"]["visit_cleared"] is True
++    assert second["transitions"][0]["payload"]["visit_cleared"] is True
++    # 부수 기록은 새 건을 연 뒤, 접수 글을 덮기 전에 남긴다.
++    assert left.document["shipment"]["seen"] == [["두 번째", second["cycle_id"], "<p>문이 안 닫힘</p>"]]
++    assert second["pre_register"]["as_completed_date"] == "2026-04-08"
++    assert left.rows["orders"][0]["as_completed_date"] is None
++
++
++@pytest.mark.parametrize("ready", [(), (START,)])
++def test_open_case_refuses_another(both, ready):
++    add_order()
++    assert codes(both(opened(), *ready, opened()))[-1] == 409
++
++
++def test_items_with_their_own_workers(both):
++    add_order(shipment={"construction_workers": ["김철수", "이영희"], "item_workers": {"0": ["김철수"], "1": ["이영희"]}},
++              items=[{"product_name": "붙박이장", "quantity": 1}, {"product_name": "신발장", "quantity": 1}])
++    both(opened(as_worker_names=["홍길동"]))
++
++
++def test_same_register_request_twice(both):
++    add_order()
++    twice = opened(idempotency_key="k1", shipping_scheduled_date="2026-04-20")
++    left = both(twice, twice, opened(idempotency_key="k1", request_hash="다른 내용"))
++    assert codes(left) == [200, 200, 409] and len(left.document["as_lifecycle"]["cycles"]) == 1
+diff --git a/tests/areas/as_visits/test_save_same.py b/tests/areas/as_visits/test_save_same.py
+new file mode 100644
+index 000000000..7b7410b33
+--- /dev/null
++++ b/tests/areas/as_visits/test_save_same.py
+@@ -0,0 +1,53 @@
++"""AS 를 저장한 뒤 목록 캐시를 비우는 새 함수가 옛 함수와 같은 캐시를 같은 차례로 비우는지 본다."""
++
++from __future__ import annotations
++
++from typing import Any
++
++import pytest
++
++from foms.api.cs import as_orders as old_save
++from foms.areas.as_visits.service import save
++from foms.services import shipment_as_recommendation_cache as recommendations
++from foms.services.common import dashboard_cache as dashboard
++
++EMPTIES = ("invalidate_all_dashboard_slice_caches", "invalidate_dashboard_families")
++
++
++def emptied(monkeypatch: Any, caplog: Any, module: Any, name: str, fails: str, *given: Any, **named: Any) -> Any:
++    """비운 캐시와 남긴 로그. ``fails`` 를 이름에 담은 함수는 오류를 낸다."""
++    calls: list[Any] = []
++
++    def fake(kind: str) -> Any:
++        def empty(*args: Any, **kwargs: Any) -> None:
++            calls.append((kind, args, kwargs))
++            if fails and fails in kind:
++                raise RuntimeError("캐시에 닿지 않음")
++        return empty
++
++    caplog.clear()
++    with monkeypatch.context() as patch:
++        for kind in EMPTIES:
++            patch.setattr(dashboard, kind, fake(kind))
++            patch.setattr(save, kind, fake(kind))
++        patch.setattr(recommendations, "invalidate_shipment_as_recommendation_cache", fake("recommendation"))
++        getattr(module, name)(*given, **named)
++    return calls, [(one.name, one.levelname, one.getMessage(), bool(one.exc_info)) for one in caplog.records]
++
++
++@pytest.mark.parametrize("fails", ["", "dashboard", "recommendation"])
++@pytest.mark.parametrize(("given", "dashboards"), [
++    ({}, "invalidate_all_dashboard_slice_caches"), ({"shipment": True}, "invalidate_all_dashboard_slice_caches"),
++    ({"record_only": True}, None), ({"record_only": True, "shipment": True}, "invalidate_dashboard_families")])
++def test_shipment_caches(app, monkeypatch, caplog, given, dashboards, fails):
++    old, new = (emptied(monkeypatch, caplog, module, "_invalidate_shipment_asrec_caches", fails, "as_start", **given)
++                for module in (old_save, save))
++    assert new == old
++    assert [call[0] for call in new[0]] == [*([dashboards] if dashboards else []), "recommendation"]
++    assert bool(new[1]) == (fails == "recommendation" or bool(fails and dashboards))
++
++
++@pytest.mark.parametrize("fails", ["", "dashboard"])
++def test_drawing_caches(app, monkeypatch, caplog, fails):
++    old, new = (emptied(monkeypatch, caplog, module, "_invalidate_drawing_dashboards", fails) for module in (old_save, save))
++    assert new == old and len(new[0]) == 1 and len(new[1]) == bool(fails)
+diff --git a/tests/areas/as_visits/test_upload_anchor_same.py b/tests/areas/as_visits/test_upload_anchor_same.py
+new file mode 100644
+index 000000000..386e2a7b9
+--- /dev/null
++++ b/tests/areas/as_visits/test_upload_anchor_same.py
+@@ -0,0 +1,178 @@
++"""AS 사진을 접수 줄로 옮기는 새 함수와 사진을 올릴 때 잡는 잠금이 옛 것과 같은지 본다."""
++
++from __future__ import annotations
++
++import copy
++from functools import partial
++from types import SimpleNamespace
++from typing import Any
++
++import pytest
++from sqlalchemy.exc import OperationalError
++
++from db import db_session
++from foms.areas.as_visits.service import upload_anchor
++from foms.services.orders import as_upload_anchor as old_anchor
++from models import Order, OrderAttachment
++from tests.areas.as_visits.register_pair import Side, Step, add_order, add_people, add_photo, compare, new_run
++
++
++@pytest.fixture
++def people(app):
++    """사진을 올리는 사람들."""
++    return add_people()
++
++
++@pytest.fixture
++def both(app, people, monkeypatch, caplog):
++    """두 코드를 견주는 함수."""
++    return partial(compare, app, monkeypatch, caplog, people["office"])
++
++
++def line(name: str, kind: str = "reception", **more: Any) -> dict[str, Any]:
++    """AS 기록 한 줄."""
++    return {"id": name, "type": kind, "text": name, "ts": "2026-04-01T00:00:00", "by": "홍길동", **more}
++
++
++def parked(name: str, **more: Any) -> dict[str, Any]:
++    """사진만 먼저 올린 자리."""
++    return line(name, "memo", as_upload_park=True, **more)
++
++
++def move(name: str, log: Any, *given: Any, **named: Any) -> Step:
++    """사진을 옮기고 저장한다. 고친 주문 문서도 답에 넣는다."""
++    def step(side: Side) -> tuple[int, Any]:
++        module = upload_anchor if side.run is new_run else old_anchor
++        with side.app.app_context():
++            order = db_session.get(Order, 1)
++            sd = {"shipment": {"as_log": copy.deepcopy(log)}}
++            middle = (sd,) if name.startswith("promote") else ()
++            moved = getattr(module, name)(db_session, order, *middle, *given, **named)
++            db_session.commit()
++            return 200, [moved, sd]
++
++    return step
++
++
++def photos(left: Any) -> list[tuple[str | None, int | None]]:
++    """사진마다 붙은 줄과 차례."""
++    return [(row["as_log_id"], row["sort_order"]) for row in left.rows["order_attachments"]]
++
++
++promote = partial(move, "promote_parked_as_attachments", deleted_by="이영희")
++
++
++@pytest.mark.parametrize(("log", "target", "moved"), [
++    ([parked("p"), line("r")], "r", 3), ([parked("p"), line("r")], " r ", 3), ([parked("p"), line("r")], "", 0),
++    ([parked("p"), line("r")], None, 0), ([parked("p"), line("r")], "없는 줄", 0), ([line("r")], "r", 0), ("글", "r", 0),
++    ([parked("p", round=1), line("r", round=2)], "r", 0), ([parked("p"), line("r", round=1)], "r", 3),
++    ([parked("p", round=2), parked("q", round=1), line("r", round=2)], "r", 3),
++    ([parked("p"), parked("q"), line("r")], "r", 4), ([parked("p", deleted=True), line("r")], "r", 0),
++    ([parked("p"), line("r", deleted=True)], "r", 0), ([parked(""), parked("p"), "글", line("r")], "r", 3),
++    ([line("p", "memo", as_upload_park="예"), line("r")], "r", 0), ([parked("p"), line("r", round=0)], "r", 3),
++    # 같은 번호가 둘이면 앞의 것이 속한 회차를 본다.
++    ([parked("p", round=2), line("r", round=2), line("r", round=1)], "r", 3),
++])
++def test_promote(both, people, log, target, moved):
++    add_order()
++    add_order()
++    for order in (3, 1, 2):
++        add_photo(people["office"], "p", order)
++    add_photo(people["installer"], "q", 1)
++    add_photo(people["office"], "r", 5)
++    add_photo(people["office"], None)
++    for column, value in (("category", "measurement"), ("order_id", 2)):
++        other = db_session.get(OrderAttachment, add_photo(people["office"], "p", 4))
++        setattr(other, column, value)
++    db_session.commit()
++    left = both(promote(log, target))
++    assert left.answers[-1][1][0] == moved
++    if moved:
++        assert photos(left)[0] == ("r", 5 + moved) and photos(left)[1] == ("r", 6)
++
++
++bind = partial(move, "bind_reception_attachments", None)
++
++
++@pytest.mark.parametrize(("ids", "moved"), [
++    ([3, 1, 2], 2), ([2, 1, 1], 2), ([], 0), (None, 0), ("1", 0), ({"1": 1}, 0), ([True, "2", 2.0, None], 0), ([5, 6, 7, 99], 0),
++    ([*range(1000, 1099), 1], 1), ([*range(1000, 1100), 1], 0),
++])
++def test_bind(both, people, ids, moved):
++    add_order()
++    add_order()
++    office = people["office"]
++    add_photo(office, "old", 1)
++    add_photo(office, None)
++    add_photo(office, "r", 4)
++    add_photo(office, "old", 3)
++    add_photo(people["installer"], "old", 2)
++    db_session.get(OrderAttachment, add_photo(office, "old", 4)).category = "measurement"
++    db_session.commit()
++    db_session.get(OrderAttachment, add_photo(office, "old", 5)).order_id = 2
++    db_session.commit()
++    left = both(bind("r", ids, user_id=office))
++    assert left.answers[-1][1][0] == moved
++    if ids == [2, 1, 1]:
++        assert photos(left)[:2] == [("r", 6), ("r", 5)]
++
++
++@pytest.mark.parametrize(("target", "user"), [("", 1), (None, 1), (" r ", 1), ("r", None), ("r", 99)])
++def test_bind_needs_target_and_person(both, people, target, user):
++    add_order()
++    add_photo(people["office"], "old", 1)
++    both(bind(target, [1], user_id=user))
++
++
++@pytest.mark.parametrize(("source", "target", "moved"), [
++    ("a", "b", 2), (" a ", " b ", 2), ("a", "a", 0), ("a", " a", 0), ("", "b", 0), (None, "b", 0), ("a", "", 0), ("a", None, 0)])
++def test_carry_over(both, people, source, target, moved):
++    add_order()
++    add_order()
++    for name, order in (("a", 2), ("a", 1), ("b", 7)):
++        add_photo(people["office"], name, order)
++    for column, value in (("category", "measurement"), ("order_id", 2)):
++        setattr(db_session.get(OrderAttachment, add_photo(people["office"], "a", 9)), column, value)
++        db_session.commit()
++    left = both(move("carry_over_reception_attachments", None, source, target))
++    assert left.answers[-1][1][0] == moved
++    if moved:
++        assert photos(left)[:3] == [("b", 9), ("b", 8), ("b", 7)]
++
++
++class Bank:
++    """잠금 문장을 받아 적는 가짜 세션."""
++
++    def __init__(self, kind: str | None, fails: Exception | None = None) -> None:
++        self.kind, self.fails, self.asked = kind, fails, []
++
++    def get_bind(self) -> Any:
++        """어떤 DB 인지."""
++        return SimpleNamespace(dialect=SimpleNamespace(name=self.kind)) if self.kind else None
++
++    def execute(self, sentence: Any, values: dict[str, Any]) -> None:
++        """받은 문장을 적고, 정해 둔 오류를 낸다."""
++        self.asked.append((str(sentence), values))
++        if self.fails:
++            raise self.fails
++
++
++@pytest.mark.parametrize("order_id", [7, "7", "일곱"])
++@pytest.mark.parametrize("fails", [None, OperationalError("SELECT", {}, Exception("57014")), ValueError("이상함")])
++@pytest.mark.parametrize("kind", ["postgresql", "sqlite", None])
++def test_lock(caplog, kind, fails, order_id):
++    seen = []
++    for module in (old_anchor, upload_anchor):
++        caplog.clear()
++        bank = Bank(kind, fails)
++        try:
++            raised = module.lock_as_upload_anchor(bank, order_id)
++        except OperationalError as err:
++            raised = str(err)
++        logs = [(one.name, one.levelname, one.getMessage(), bool(one.exc_info)) for one in caplog.records]
++        seen.append((bank.asked, raised, logs))
++    assert seen[0] == seen[1]
++    asked, raised, logs = seen[1]
++    works = kind == "postgresql" and order_id != "일곱"
++    assert asked == ([("SELECT pg_advisory_xact_lock(hashtext(:k))", {"k": "as-upload-anchor:7"})] if works else [])
++    assert bool(raised) == (works and isinstance(fails, OperationalError))

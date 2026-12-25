@@ -1019,15 +1019,16 @@ index 000000000..7e6218cd5
 +    return None
 diff --git a/tests/areas/as_board/page_samples.py b/tests/areas/as_board/page_samples.py
 new file mode 100644
-index 000000000..c9f9d5c12
+index 000000000..a6c628140
 --- /dev/null
 +++ b/tests/areas/as_board/page_samples.py
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,101 @@
 +"""AS 화면 시험이 함께 쓰는 도구. 같은 주소를 옛 코드와 새 코드에 보내고, 나온 것을 견줄 수 있는 꼴로 담는다."""
 +
 +from __future__ import annotations
 +
 +import copy
++import re
 +from dataclasses import dataclass, field
 +from typing import Any
 +
@@ -1036,14 +1037,16 @@ index 000000000..c9f9d5c12
 +
 +from db import engine
 +from foms.areas.as_board.routes import page as new_page, panels as new_panels
-+from models import Order
++from models import Order, User
 +from tests.areas.as_board.list_samples import sql_of
 +from tests.areas.as_board.test_screens_same import NEW_NAMES
 +
 +#: 요청마다 새로 만들어지는 물건이라 견줄 뜻이 없는 값. ``brands`` 는 새 템플릿만 받는다.
 +NOT_COMPARED = {"g", "request", "session", "brands"}
-+#: 걸린 시간을 적는 머리글. 값은 돌릴 때마다 다르니 이름만 견준다.
-+TIMED = ("X-FOMS-ERP-Render-Ms", "X-FOMS-ERP-Phases", "Server-Timing", "Date", "Content-Length", "Set-Cookie", "ETag")
++#: 걸린 시간이나 크기를 적는 머리글. 숫자는 돌릴 때마다 다르니 빼고 견준다. 잰 단계의 이름은 남는다.
++COUNTED = ("X-FOMS-EPT-B7", "Server-Timing", "Content-Length")
++#: 요청마다 새로 짓거나 느릴 때만 덧붙는 값이라 있는지만 견주는 머리글.
++FRESH = ("X-Request-ID", "X-FOMS-REQ-DIAG", "Set-Cookie", "ETag")
 +
 +
 +@dataclass
@@ -1062,6 +1065,8 @@ index 000000000..c9f9d5c12
 +    """주문은 칸 값과 덧붙인 표시 값으로 풀고, 나머지는 그 순간의 값으로 베낀다."""
 +    if isinstance(value, Order):
 +        return {name: _plain(inner) for name, inner in vars(value).items() if name != "_sa_instance_state"}
++    if isinstance(value, User):
++        return value.id
 +    if isinstance(value, dict):
 +        return {key: _plain(inner) for key, inner in value.items()}
 +    if isinstance(value, (list, tuple)):
@@ -1069,6 +1074,13 @@ index 000000000..c9f9d5c12
 +    if callable(value):
 +        return getattr(value, "__name__", type(value).__name__)
 +    return copy.copy(value)
++
++
++def _steady(name: str, value: str) -> str:
++    """머리글 값에서 돌릴 때마다 달라지는 것을 뺀다."""
++    if name in FRESH:
++        return ""
++    return re.sub(r"[\d.]+", "", value) if name.startswith(COUNTED) else value
 +
 +
 +@pytest.fixture
@@ -1091,7 +1103,7 @@ index 000000000..c9f9d5c12
 +        with template_rendered.connected_to(note, app):
 +            answer, sent = sql_of(engine, lambda: client.get(address))
 +        seen.status, seen.move_to, seen.new_code_ran = answer.status_code, answer.headers.get("Location"), len(ran)
-+        seen.headers = [(name, "" if name in TIMED else value) for name, value in answer.headers]
++        seen.headers = [(name, _steady(name, value)) for name, value in answer.headers]
 +        seen.sql = [(text, repr(values)) for text, values in sent]
 +        return seen
 +
@@ -1104,7 +1116,7 @@ index 000000000..c9f9d5c12
 +
 +def check_same(old: Seen, new: Seen) -> None:
 +    """새 코드가 정말 돌았고, 상태 · 머리글 · SQL · 템플릿에 넘긴 값이 모두 같은지 본다."""
-+    assert (old.new_code_ran, new.new_code_ran) == (0, 1)
++    assert (old.new_code_ran, new.new_code_ran) == (0, 1), "옛 코드와 새 코드가 한 번씩 답해야 합니다"
 +    assert (new.status, new.move_to) == (old.status, old.move_to)
 +    assert new.headers == old.headers, sorted(set(new.headers) ^ set(old.headers))
 +    assert new.sql == old.sql, [pair for pair in zip(old.sql, new.sql) if pair[0] != pair[1]][:1]
@@ -1114,10 +1126,10 @@ index 000000000..c9f9d5c12
 +        assert after == before, [name for name in before if after[name] != before[name]]
 diff --git a/tests/areas/as_board/test_page_address_same.py b/tests/areas/as_board/test_page_address_same.py
 new file mode 100644
-index 000000000..31d935d79
+index 000000000..a759a4d39
 --- /dev/null
 +++ b/tests/areas/as_board/test_page_address_same.py
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,237 @@
 +"""AS 화면의 주소 셋이 갈래마다 옛 코드와 똑같이 답하는지 본다."""
 +
 +from __future__ import annotations
@@ -1273,22 +1285,30 @@ index 000000000..31d935d79
 +    assert old.drawn[-1][1]["total_orders"] == 0
 +
 +
-+@pytest.mark.parametrize(("role", "team"), [
-+    ("STAFF", "CONSTRUCTION"), ("MANAGER", "SALES"), ("VIEWER", "CS"), ("STAFF", None), ("STAFF", "ACCOUNTING"),
-+])
-+@pytest.mark.parametrize("phone", [True, False])
-+def test_viewer_same(client, ids, ask_both, monkeypatch, role, team, phone):  # noqa: F811 — 위에서 받은 준비물을 쓴다
-+    """보는 사람과 기기에 따라. 시공팀에게는 사진이 없고, 폰에는 작은 그림이 붙는다."""
++def _device(client, monkeypatch, user_id: int, *, phone: bool) -> None:
++    """폰이면 폰 화면을 켜고 쿠키도 폰으로, 아니면 PC 로 맞춘다."""
 +    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-+    monkeypatch.setenv("FOMS_V3_AS_THUMB_ENABLED", "true")
-+    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(_login(client, role, team)) if phone else "")
++    monkeypatch.delenv("FOMS_V3_AS_THUMB_ENABLED", raising=False)
++    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user_id) if phone else "")
 +    client.set_cookie("foms_ptr", "coarse" if phone else "fine")
 +    client.set_cookie("foms_vw", "narrow" if phone else "wide")
++
++
++@pytest.mark.parametrize(("role", "team", "phone"), [
++    ("STAFF", "CONSTRUCTION", False),  # 폰으로 열면 기사님 화면이 나온다(맨 아래 시험)
++    *((role, team, phone) for phone in (True, False)
++      for role, team in (("MANAGER", "SALES"), ("VIEWER", "CS"), ("STAFF", None), ("STAFF", "ACCOUNTING"))),
++])
++def test_viewer_same(client, ids, ask_both, monkeypatch, role, team, phone):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """보는 사람과 기기에 따라. 시공팀에게는 사진이 없고, 작은 그림 자리는 폰에만 켜진다."""
++    installer = {"as_installer": True} if team == "CONSTRUCTION" else {}
++    _device(client, monkeypatch, _login(client, role, team, **installer), phone=phone)
 +    for query in ("", "bucket=pending&foms_shell=fragment"):
 +        old, new = ask_both(f"/erp/as?{query}")
 +        check_same(old, new)
-+        if old.drawn:
-+            assert old.drawn[-1][1]["can_view_as_photos"] is (team != "CONSTRUCTION")
++        values = old.drawn[-1][1]
++        assert values["can_view_as_photos"] is (team != "CONSTRUCTION")
++        assert values["rows"] and all(row["as_thumb_enabled"] is phone for row in values["rows"])
 +
 +
 +def test_partner_cookie_same(client, ids, ask_both):  # noqa: F811 — 위에서 받은 준비물을 쓴다
@@ -1299,11 +1319,9 @@ index 000000000..31d935d79
 +    check_same(*ask_both("/erp/as"))
 +
 +
-+def test_installer_phone_same(client, ids, ask_both):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++def test_installer_phone_same(client, ids, ask_both, monkeypatch):  # noqa: F811 — 위에서 받은 준비물을 쓴다
 +    """AS 담당 기사님 폰은 주소 값을 읽기 전에 기사님 화면으로 답한다."""
-+    _login(client, "STAFF", "CONSTRUCTION", as_installer=True)
-+    client.set_cookie("foms_ptr", "coarse")
-+    client.set_cookie("foms_vw", "narrow")
++    _device(client, monkeypatch, _login(client, "STAFF", "CONSTRUCTION", as_installer=True), phone=True)
 +    old, new = ask_both("/erp/as?open_map=1")
 +    assert old.status == 200 and old.drawn[-1][0] == "cs/as_installer.html"
 +    assert new == old
@@ -1349,6 +1367,92 @@ index 000000000..31d935d79
 +    old, new = ask_both(f"/erp/as/{address}/{order_id}")
 +    check_same(old, new)
 +    assert old.status == 404
+diff --git a/tests/areas/as_board/test_page_values_same.py b/tests/areas/as_board/test_page_values_same.py
+new file mode 100644
+index 000000000..a0a5b63e2
+--- /dev/null
++++ b/tests/areas/as_board/test_page_values_same.py
+@@ -0,0 +1,80 @@
++"""AS 화면의 주소를 나눈 작은 함수들이 옛 함수와 같은 답을 내는지 본다. 화면을 열어서는 닿기 어려운 값까지 넣는다."""
++
++from __future__ import annotations
++
++from types import SimpleNamespace
++
++import pytest
++from sqlalchemy.dialects import postgresql, sqlite
++from sqlalchemy.orm import Query
++
++from foms.areas.as_board.queries import page_orders, page_search
++from foms.areas.as_board.schemas import page_values
++from foms.areas.as_board.service import page_move
++from foms.web.cs import as_dashboard as old_page
++from models import Order
++
++DIALECTS = {"postgresql": postgresql.dialect(), "sqlite": sqlite.dialect()}
++DOCUMENTS = [None, "", "{깨짐", {}, {"shipment": None}, {"shipment": {}}, {"shipment": {"sales_delivery": True}},
++             {"shipment": {"sales_delivery": "true"}}, {"shipment": {"sales_delivery": 1}},
++             '{"shipment": {"sales_delivery": true}}']
++
++
++def _sql(query: Query, dialect: str) -> tuple[str, dict]:
++    made = query.statement.compile(dialect=DIALECTS[dialect])
++    return str(made), dict(made.params)
++
++
++@pytest.mark.parametrize("text", [None, "", "  ", "영업 / 택배", "ABC  d\te", "\u1112\u1169\u11bc 길동", 19, 0])
++def test_compact_text_same(text):
++    """자모가 떨어진 글자는 붙이고, 빈칸은 없애고, 큰 글자는 작게."""
++    assert page_values._compact_search_text(text) == old_page._compact_search_text(text)
++
++
++@pytest.mark.parametrize("text", [None, "", "/", "영업택배", "영업/택배", "/영업//택배/", "영업택배2", "택배"])
++def test_sales_delivery_word_same(text):
++    assert page_move._is_sales_delivery_search(text) is old_page._is_sales_delivery_search(text)
++
++
++@pytest.mark.parametrize("document", DOCUMENTS)
++@pytest.mark.parametrize("status", ["AS_COMPLETED", "AS_RECEIVED", None])
++@pytest.mark.parametrize("done", [None, "", "2026-12-10"])
++def test_tab_of_order_same(document, status, done):
++    """끝난 날이 있어야 완료 탭이다."""
++    order = SimpleNamespace(structured_data=document, status=status, as_completed_date=done)
++    assert page_move._order_is_sales_delivery(order) is old_page._order_is_sales_delivery(order)
++    assert page_move._erp_as_tab_for_order(order) == old_page._erp_as_tab_for_order(order)
++
++
++@pytest.mark.parametrize("dialect", list(DIALECTS))
++@pytest.mark.parametrize("text", ["홍길동", " 부품이 모자 ", "19", "", "  "])
++def test_search_same(dialect, text):
++    """DB 종류마다 검색 식이 다르다. 빈 검색어는 거르지 않는다."""
++    base = Query(Order)
++    old = old_page._erp_order_search_filter(
++        base, text, dialect_name=dialect, use_postgres_regex=dialect == "postgresql")
++    new = page_search.search_orders(base, text, dialect_name=dialect)
++    assert _sql(new, dialect) == _sql(old, dialect)
++    assert (new is base) is (not text.strip())
++    plain = page_search._erp_order_search_filter(base, text)
++    assert _sql(plain, dialect) == _sql(old_page._erp_order_search_filter(base, text), dialect)
++
++
++@pytest.mark.parametrize(("asked", "orders", "shown"), [
++    (1, 0, (1, 0)), (9, 0, (9, 0)), (0, 0, (1, 0)), (-3, 5, (1, 1)), (1, 100, (1, 1)), (2, 100, (1, 1)),
++    (2, 101, (2, 2)), (3, 201, (3, 3)), (4, 201, (3, 3)),
++])
++def test_page_number(asked, orders, shown):
++    """백 건마다 한 쪽. 한 건도 없으면 넘친 번호가 그대로 남는다."""
++    assert page_values.fit_page(asked, orders) == shown
++
++
++@pytest.mark.parametrize(("db", "name"), [
++    (SimpleNamespace(), ""),
++    (SimpleNamespace(get_bind=lambda: None), ""),
++    (SimpleNamespace(get_bind=lambda: SimpleNamespace(dialect=None)), ""),
++    (SimpleNamespace(get_bind=lambda: SimpleNamespace(dialect=SimpleNamespace(name=None))), ""),
++    (SimpleNamespace(get_bind=lambda: SimpleNamespace(dialect=SimpleNamespace(name="PostgreSQL"))), "postgresql"),
++])
++def test_dialect_name(db, name):
++    assert page_orders.dialect_name_of(db) == name
 diff --git a/tests/contracts/runtime/foms_namespace_surface_tests.py b/tests/contracts/runtime/foms_namespace_surface_tests.py
 index d5bd735ad..bcacf856f 100644
 --- a/tests/contracts/runtime/foms_namespace_surface_tests.py
