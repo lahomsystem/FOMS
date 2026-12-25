@@ -17,173 +17,126 @@ import {
 import { adjustTextareaHeight, erpGetPartnerLoadDate, getOrdererValue } from './orderer';
 import { erpReadScheduleTimeValue } from './times';
 
-export function erpGenerateConversionText() {
-    const getVal = (id) => {
-        const el = document.getElementById(id);
-        return el ? (el.value || '').trim() : '';
-    };
+const cellValue = (id: string): string => {
+    const cell = document.getElementById(id) as HTMLInputElement | null;
+    return cell ? (cell.value || '').trim() : '';
+};
 
-    const formatDateToKorean = erpFormatConversionDateToKorean;
+/** 고객과 일정. 값이 없는 줄은 뺀다. */
+function headText(): string {
+    const line = erpAppendConversionTextLine;
+    const factory2 = document.querySelector<HTMLInputElement>('#erp-factory2');
+    const constructionDate = cellValue('erp-construction-date');
 
-    let measurementDate = getVal('erp-measurement-date');
-    measurementDate = formatDateToKorean(measurementDate);
-
-    // 시간: select가 직접입력이면 input 값 사용
-    const measurementTime = erpReadScheduleTimeValue('erp-measurement-time-select', 'erp-measurement-time');
-
-    const customerName = getVal('erp-customer-name');
-    let orderer = typeof getOrdererValue === 'function' ? getOrdererValue() : getVal('erp-orderer');
-    if (!orderer) orderer = '라홈'; // Default
-
-    let constructionDate = getVal('erp-construction-date');
-    if (!constructionDate) constructionDate = '상담'; // Default
-    else constructionDate = formatDateToKorean(constructionDate);
-
-    const constructionTime = erpReadScheduleTimeValue('erp-construction-time-select', 'erp-construction-time');
-
-    const address = getVal('erp-address');
-    const phone = getVal('erp-customer-phone');
-    const factory2Checked = !!document.getElementById('erp-factory2')?.checked;
-
-    // Header + customer (값 없는 라인은 제외)
-    // 라홈시스템(factory2) 체크 시 실측일 위에 ★★ 표기
-    let text = '';
-    if (factory2Checked) text += '★★\n';
-    text = erpAppendConversionTextLine(text, '실측일', measurementDate);
-    text = erpAppendConversionTextLine(text, '시   간', measurementTime);
-    // 실측 특이사항 → 실측 블록(실측일/시간) 바로 아래
-    text = erpAppendConversionTextLine(text, '실측 특이사항', getVal('erp-measurement-note'));
+    let text = factory2?.checked ? '★★\n' : '';
+    text = line(text, '실측일', erpFormatConversionDateToKorean(cellValue('erp-measurement-date')));
+    text = line(text, '시   간', erpReadScheduleTimeValue('erp-measurement-time-select', 'erp-measurement-time'));
+    text = line(text, '실측 특이사항', cellValue('erp-measurement-note'));
     if (text) text += '\n';
-    text = erpAppendConversionTextLine(text, '고객명', customerName);
-    text = erpAppendConversionTextLine(text, '발주사', orderer);
-    text = erpAppendConversionTextLine(text, '시공일', constructionDate);
-    // 협력사 지방주문 상차일 — 시공일 바로 아래(서버 미러 channel_measure_message._header_block 과 같은 자리)
-    text = erpAppendConversionTextLine(text, '상차일', formatDateToKorean(erpGetPartnerLoadDate() || ''));
-    // 시공 특이사항 → 시공일 바로 아래 (변환·채널톡 PUSH 공통 텍스트)
-    text = erpAppendConversionTextLine(text, '시공 특이사항', getVal('erp-construction-note'));
-    text = erpAppendConversionTextLine(text, '시공시간', constructionTime);
-    text = erpAppendConversionTextLine(text, '주  소', address);
-    // 주소 특이사항 → 주소 바로 아래
-    text = erpAppendConversionTextLine(text, '주소 특이사항', getVal('erp-address-note'));
-    text = erpAppendConversionTextLine(text, '연락처', phone);
-    // 연락처 특이사항 → 연락처 바로 아래
-    text = erpAppendConversionTextLine(text, '연락처 특이사항', getVal('erp-phone-note'));
-    if (text && !text.endsWith('\n\n')) text += '\n';
+    text = line(text, '고객명', cellValue('erp-customer-name'));
+    text = line(text, '발주사', getOrdererValue() || '라홈');
+    text = line(text, '시공일', constructionDate ? erpFormatConversionDateToKorean(constructionDate) : '상담');
+    // 서버가 만드는 글도 상차일을 시공일 바로 아래에 둔다.
+    text = line(text, '상차일', erpFormatConversionDateToKorean(erpGetPartnerLoadDate()));
+    text = line(text, '시공 특이사항', cellValue('erp-construction-note'));
+    text = line(text, '시공시간', erpReadScheduleTimeValue('erp-construction-time-select', 'erp-construction-time'));
+    text = line(text, '주  소', cellValue('erp-address'));
+    text = line(text, '주소 특이사항', cellValue('erp-address-note'));
+    text = line(text, '연락처', cellValue('erp-customer-phone'));
+    text = line(text, '연락처 특이사항', cellValue('erp-phone-note'));
+    return text.endsWith('\n\n') ? text : text + '\n';
+}
 
-    // Items
-    const rows = erpGetItemRows();
-    const itemCount = rows.length;
-    let visibleItemIndex = 0;
-
-    rows.forEach((row) => {
-        const getRowVal = (key) => erpReadItemFieldValue(row, key);
-
-        const extraInput = getRowVal('extra_input');
-
-        const pName = getRowVal('product_name');
-        // Spec: 다중 행 수집 (W합/표시용은 출고 대시보드에서 처리)
-        const rawSpec = getRowVal('spec');
-        const specParts = [];
-        row.querySelectorAll('.erp-spec-row').forEach(sr => {
-            const w = (sr.querySelector('[data-erp="spec_width"]')?.value ?? '').trim();
-            const d = (sr.querySelector('[data-erp="spec_depth"]')?.value ?? '').trim();
-            const h = (sr.querySelector('[data-erp="spec_height"]')?.value ?? '').trim();
-            const one = [w, d, h].filter(Boolean).join('*');
-            if (one) specParts.push(one);
-        });
-        const spec = rawSpec || (specParts.length ? specParts.join(', ') : '');
-
-        const internal = getRowVal('internal');
-        const color = getRowVal('color');
-        const option = getRowVal('option_detail');
-        const handle = getRowVal('handle');
-        const misc = getRowVal('misc');
-        const itemPrice = getRowVal('price');
-
-        let itemText = '';
-        itemText = erpAppendConversionTextLine(itemText, '제품명', pName);
-        itemText = erpAppendConversionTextLine(itemText, '규 격', spec);
-        itemText = erpAppendConversionTextLine(itemText, '내 부', internal);
-        itemText = erpAppendConversionTextLine(itemText, '색 상', color);
-        itemText = erpAppendConversionTextLine(itemText, '옵 션', option);
-        itemText = erpAppendConversionTextLine(itemText, '손잡이', handle);
-        itemText = erpAppendConversionTextLine(itemText, '기 타', misc);
-        itemText = erpAppendConversionMoneyLine(itemText, '항목 견적', itemPrice);
-        itemText = erpAppendConversionExtraInputLine(itemText, extraInput);
-        if (!itemText) return;
-
-        visibleItemIndex += 1;
-        if (itemCount >= 2) {
-            text += `${visibleItemIndex}.\n`;
-        }
-        text += itemText;
-        text += '\n';
+/** 규격 칸에 적은 것이 있으면 그것을, 없으면 줄마다 `W*D*H` 로 이은 것을 쓴다. */
+function itemSpec(row: Element): string {
+    const sizes: string[] = [];
+    row.querySelectorAll('.erp-spec-row').forEach((specRow) => {
+        const size = ['spec_width', 'spec_depth', 'spec_height']
+            .map((key) => (specRow.querySelector<HTMLInputElement>(`[data-erp="${key}"]`)?.value ?? '').trim())
+            .filter(Boolean)
+            .join('*');
+        if (size) sizes.push(size);
     });
+    return erpReadItemFieldValue(row, 'spec') || sizes.join(', ');
+}
 
-    // Footer: 채널톡/발주방 공유용 고정 포맷 (담당자 + 출고가 + 예약금 + 배송 + 잔금)
-    const manager = getVal('erp-manager');
-    const itemsTotal = erpSumItemsSubtotal();
-    const depositAmount = erpParseDepositValue();
-    const discountAmount = erpParseDiscountValue();
-    const totals = erpBuildTotals(itemsTotal, depositAmount, discountAmount, erpParseFreeInputAmount());
-    const freeInputVal = erpParseFreeInputText();
+function itemText(row: Element): string {
+    const line = erpAppendConversionTextLine;
+    let text = line('', '제품명', erpReadItemFieldValue(row, 'product_name'));
+    text = line(text, '규 격', itemSpec(row));
+    text = line(text, '내 부', erpReadItemFieldValue(row, 'internal'));
+    text = line(text, '색 상', erpReadItemFieldValue(row, 'color'));
+    text = line(text, '옵 션', erpReadItemFieldValue(row, 'option_detail'));
+    text = line(text, '손잡이', erpReadItemFieldValue(row, 'handle'));
+    text = line(text, '기 타', erpReadItemFieldValue(row, 'misc'));
+    text = erpAppendConversionMoneyLine(text, '항목 견적', erpReadItemFieldValue(row, 'price'));
+    return erpAppendConversionExtraInputLine(text, erpReadItemFieldValue(row, 'extra_input'));
+}
 
-    const footerStart = text.length;
-    text = erpAppendConversionTextLine(text, '담당자', manager);
-    if (text.length > footerStart) text += '\n';
+/** 품목 줄이 둘 넘게 있으면 번호를 붙인다. 적은 것이 없는 품목은 빼고 센다. */
+function itemsText(): string {
+    const rows = erpGetItemRows();
+    const written = rows.map(itemText).filter(Boolean);
+    return written.map((text, at) => (rows.length >= 2 ? `${at + 1}.\n` : '') + text + '\n').join('');
+}
+
+/** 담당자와 금액. */
+function footText(): string {
+    const totals = erpBuildTotals(
+        erpSumItemsSubtotal(), erpParseDepositValue(), erpParseDiscountValue(), erpParseFreeInputAmount()
+    );
+    const balanceSuffix = erpIsBalancePaymentConfirmed()
+        ? erpBalanceConfirmedSuffix({ ...window.__erpLastStructuredData?.payment, balance_confirmed: true })
+        : '';
+    const cashReceipt = cellValue('erp-cash-receipt');
+
+    let text = erpAppendConversionTextLine('', '담당자', cellValue('erp-manager'));
+    if (text) text += '\n';
     text = erpAppendConversionMoneyLine(text, '출고가', totals.shipping_price);
     text = erpAppendConversionMoneyLine(text, '예약금(선금)', totals.deposit_amount);
-    text = erpAppendConversionFreeInputBlock(text, freeInputVal);
-    const balanceSuffix = erpIsBalancePaymentConfirmed()
-        ? erpBalanceConfirmedSuffix(Object.assign(
-            {}, (window.__erpLastStructuredData && window.__erpLastStructuredData.payment) || {},
-            { balance_confirmed: true }))
-        : '';
+    text = erpAppendConversionFreeInputBlock(text, erpParseFreeInputText());
     text = erpAppendConversionMoneyLine(text, '잔금', totals.final_amount, balanceSuffix);
-    const balanceNoteVal = getVal('erp-balance-note');
-    text = erpAppendConversionTextLine(text, '잔금메모', balanceNoteVal);
-    const cashReceiptVal = getVal('erp-cash-receipt');
-    if (erpHasConversionTextValue(cashReceiptVal) && totals.final_amount > 0) {
-        text += '\n';
-    }
-    text = erpAppendConversionTextLine(text, '현금영수증', cashReceiptVal);
-    text = text.replace(/\n+$/, '');
+    text = erpAppendConversionTextLine(text, '잔금메모', cellValue('erp-balance-note'));
+    if (erpHasConversionTextValue(cashReceipt) && totals.final_amount > 0) text += '\n';
+    return erpAppendConversionTextLine(text, '현금영수증', cashReceipt);
+}
 
-    const textarea = document.getElementById('erp-conversion-text');
-    if (textarea) {
-        textarea.value = text;
-        adjustTextareaHeight(textarea); // Auto-resize if helper exists
+/** 화면에 적힌 주문을 보낼 글로 바꿔 글 칸에 넣는다. */
+export function erpGenerateConversionText(): void {
+    const text = (headText() + itemsText() + footText()).replace(/\n+$/, '');
+    const textarea = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text');
+    if (!textarea) return;
+    textarea.value = text;
+    adjustTextareaHeight(textarea);
+}
+
+/** 고른 글을 브라우저의 옛 복사 명령으로 복사한다. */
+function copySelected(onError?: (error: unknown) => void): void {
+    try {
+        if (document.execCommand('copy')) alert('텍스트가 복사되었습니다.');
+        else alert('복사에 실패했습니다. 수동으로 복사해주세요.');
+    } catch (err) {
+        onError?.(err);
+        alert('복사에 실패했습니다. 수동으로 복사해주세요.');
     }
 }
 
-export function erpCopyToClipboard() {
-    const textarea = document.getElementById('erp-conversion-text');
+export function erpCopyToClipboard(): void {
+    const textarea = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text');
     if (!textarea || !textarea.value) return;
 
     textarea.select();
-    textarea.setSelectionRange(0, 99999); // Mobile compatibility
+    // 휴대폰에서는 select 만으로 다 골라지지 않는다.
+    textarea.setSelectionRange(0, 99999);
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(textarea.value).then(() => {
             alert('텍스트가 복사되었습니다.');
-        }).catch(err => {
+        }).catch((err) => {
             console.error('Clipboard API 실패, execCommand 시도:', err);
-            try {
-                const successful = document.execCommand('copy');
-                if (successful) alert('텍스트가 복사되었습니다.');
-                else alert('복사에 실패했습니다. 수동으로 복사해주세요.');
-            } catch (e) {
-                alert('복사에 실패했습니다. 수동으로 복사해주세요.');
-            }
+            copySelected();
         });
-    } else {
-        try {
-            const successful = document.execCommand('copy');
-            if (successful) alert('텍스트가 복사되었습니다.');
-            else alert('복사에 실패했습니다. 수동으로 복사해주세요.');
-        } catch (err) {
-            console.error('Copy failed:', err);
-            alert('복사에 실패했습니다. 수동으로 복사해주세요.');
-        }
+        return;
     }
+    copySelected((err) => console.error('Copy failed:', err));
 }

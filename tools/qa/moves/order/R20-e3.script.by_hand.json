@@ -598,5 +598,57 @@
   "applyErpPhoneFormat": {
     "why": "bindPhoneFormat 안으로 옮기고 형을 달았다. 하는 일은 같다.",
     "test": "tests/frontend/order_edit/e3-7-page.test.ts::적을 때와 떠날 때, 직접 입력을 끌 때 하이픈을 넣는다"
+  },
+  "erpAppendConversionTextLine": {
+    "why": "첫 줄과 나머지 줄을 나눠 받아 for…of 로 붙인다. 붙는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
+  },
+  "erpAppendConversionExtraInputLine": {
+    "why": "줄을 붙이는 같은 코드가 두 벌이라 erpAppendConversionTextLine 에 '추가 입력'을 넘겨 부른다. 붙는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
+  },
+  "erpAppendConversionMoneyLine": {
+    "why": "뒤에 붙일 글을 담던 변수를 없애고 바로 잇는다. 붙는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
+  },
+  "_erpIsBalancePaymentConfirmed": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::잔금 단추가 켜져 있으면 확인됐다고 적는다"
+  },
+  "erpFormatConversionDateToKorean": {
+    "why": "월과 일을 Number 로 읽고 한 줄로 돌려준다. 바뀌는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
+  },
+  "erpGenerateConversionText": {
+    "why": "138줄이라 고객 · 품목 · 금액을 만드는 headText · itemsText · footText 로 나눴다. 만드는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
+  },
+  "erpCopyToClipboard": {
+    "why": "두 번 적힌 옛 복사 명령을 copySelected 하나로 모았다. 뜨는 알림은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::보낼 글을 복사한다"
+  },
+  "getMeasurementDayModal": {
+    "why": "누른 자리에 형을 달고 듣는 함수를 화살표로 적었다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
+  },
+  "openMeasurementDayModal": {
+    "why": "닫기 단추가 있을 때만 커서를 두는 것을 ?. 로 적었다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
+  },
+  "loadMeasurementPanel": {
+    "why": "고른 날짜 · 한 줄 · 그날 목록 · 누르기를 selectedDay · dayHtml · casesHtml · bindDays 로 나눴다. 그리는 화면은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
+  },
+  "_erpLoadDeferredSurfaceDecorations": {
+    "why": "불러 쓰는 함수가 늘 있어 있는지 묻던 줄을 빼고 then 으로 이었다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
+  },
+  "_erpYieldForFirstPaint": {
+    "why": "requestAnimationFrame 이 없는 브라우저를 위한 갈래를 뺐다. 지금 쓰는 브라우저에는 모두 있다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
+  },
+  "fomsMountErpOrderSurface": {
+    "why": "달력 · 실측 새로 받기 · 채널톡 보내기를 date-pickers.ts · measure-refresh.ts · channel-push.ts 로 옮기고, 묶는 일은 mountOnce 로 나눴다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
   }
 }

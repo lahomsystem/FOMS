@@ -1,10 +1,36 @@
 /** 실측 일정을 날짜별로 보여 준다. */
 import { escapeHtml } from './words';
 
-// ============================================
-// ERP Order: 실측 일정 미러링 패널 (14일, 30초 갱신, 클릭 시 실측일 입력)
-// ============================================
-export function renderMeasurementSchedulerCountBadges(item) {
+interface MeasureCase {
+    region_label?: string;
+    scope_label?: string;
+    time?: string;
+    customer_name?: string;
+    address?: string;
+}
+
+interface MeasureDay {
+    date: string;
+    day_label: string;
+    count?: number;
+    count_regional?: number;
+    count_metro?: number;
+    is_weekend?: boolean;
+    is_holiday?: boolean;
+    is_today?: boolean;
+    cases?: MeasureCase[];
+}
+
+interface DayWindow {
+    date: string;
+    dayLabel: string;
+    countsHtml: string;
+    bodyHtml: string;
+}
+
+type PickerPage = Window & { _erpMeasurementDatePicker?: { selectedDates?: Date[] } | null };
+
+export function renderMeasurementSchedulerCountBadges(item: Pick<MeasureDay, 'count' | 'count_regional' | 'count_metro'>): string {
     const total = Number(item.count) || 0;
     const regional = Number(item.count_regional) || 0;
     const metro = Number(item.count_metro) || 0;
@@ -17,12 +43,8 @@ export function renderMeasurementSchedulerCountBadges(item) {
     );
 }
 
-/**
- * 실측 일정 패널의 날짜별 건 목록 모달을 생성(최초 1회)하고 반환한다.
- * 패널 카드 안에서 펼치면 컨테이너 폭에 눌려 읽기 어려워 body 직속 모달로 띄운다.
- * @returns {HTMLElement} 모달 루트 엘리먼트
- */
-function getMeasurementDayModal() {
+/** 그날의 실측 목록 창. 카드 안에서 펼치면 좁아 읽기 어려우므로 body 에 한 번 만들어 두고 계속 쓴다. */
+function getMeasurementDayModal(): HTMLElement {
     let modal = document.getElementById('erp-measurement-day-modal');
     if (modal) return modal;
     modal = document.createElement('div');
@@ -39,18 +61,13 @@ function getMeasurementDayModal() {
         '<div class="erp-measure-day-modal__body"></div>' +
         '</div>';
     document.body.appendChild(modal);
-    modal.addEventListener('click', function (e) {
-        // 빈 곳(백드롭) 또는 닫기 버튼 클릭 시 닫는다.
-        if (e.target.closest('[data-erp-measure-day-close]')) closeMeasurementDayModal();
+    modal.addEventListener('click', (e) => {
+        if ((e.target as Element).closest('[data-erp-measure-day-close]')) closeMeasurementDayModal();
     });
     return modal;
 }
 
-/**
- * 실측 일정 모달을 닫는다.
- * @returns {void}
- */
-export function closeMeasurementDayModal() {
+export function closeMeasurementDayModal(): void {
     const modal = document.getElementById('erp-measurement-day-modal');
     if (!modal || modal.hidden) return;
     modal.hidden = true;
@@ -58,24 +75,15 @@ export function closeMeasurementDayModal() {
     document.removeEventListener('keydown', handleMeasurementDayModalKeydown, true);
 }
 
-/**
- * 모달 열림 중 ESC 키 처리.
- * @param {KeyboardEvent} e 키 이벤트
- * @returns {void}
- */
-function handleMeasurementDayModalKeydown(e) {
+function handleMeasurementDayModalKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape' || e.key === 'Esc') {
         e.stopPropagation();
         closeMeasurementDayModal();
     }
 }
 
-/**
- * 실측 일정 모달을 화면 정중앙에 띄운다(주변은 블러 처리).
- * @param {{date: string, dayLabel: string, countsHtml: string, bodyHtml: string}} payload 표시 내용
- * @returns {void}
- */
-export function openMeasurementDayModal(payload) {
+/** 그날의 실측 목록을 화면 한가운데에 띄운다. */
+export function openMeasurementDayModal(payload: DayWindow): void {
     const modal = getMeasurementDayModal();
     const title = modal.querySelector('.erp-measure-day-modal__title');
     const body = modal.querySelector('.erp-measure-day-modal__body');
@@ -89,127 +97,118 @@ export function openMeasurementDayModal(payload) {
     modal.hidden = false;
     document.body.classList.add('erp-measure-day-modal-open');
     document.addEventListener('keydown', handleMeasurementDayModalKeydown, true);
-    const closeBtn = modal.querySelector('.btn-close');
-    if (closeBtn) closeBtn.focus();
+    modal.querySelector<HTMLElement>('.btn-close')?.focus();
 }
 
-export async function loadMeasurementPanel() {
+/** 표시할 날짜. 화면에 적힌 것이 없으면 실측일 달력에서 고른 첫날이다. */
+function selectedDay(panel: HTMLElement): string {
+    const written = (panel.dataset.selectedDate || '').trim();
+    const picked = (window as PickerPage)._erpMeasurementDatePicker?.selectedDates?.[0];
+    if (written || !picked) return written;
+    return picked.getFullYear() + '-' + String(picked.getMonth() + 1).padStart(2, '0') + '-' + String(picked.getDate()).padStart(2, '0');
+}
+
+const scopeOf = (one: MeasureCase): string => one.scope_label || '수도권';
+const regionOf = (one: MeasureCase): string => one.region_label || '지역 미상';
+
+function caseHtml(one: MeasureCase): string {
+    const time = escapeHtml(one.time || '');
+    const timeBadge = time
+        ? `<span class="erp-measure-day-time">${time}</span>`
+        : '<span class="erp-measure-day-time erp-measure-day-time--unknown">시간미정</span>';
+    // 시각 글의 폭이 달라도 이름과 주소의 왼쪽 줄이 맞도록 감싸지 않고 셋을 나란히 둔다.
+    return `<div class="erp-measure-day-case">${timeBadge}` +
+        `<span class="erp-measure-day-case__name">${escapeHtml(one.customer_name || '이름없음')}</span>` +
+        `<span class="erp-measure-day-case__addr">${escapeHtml(one.address || '-')}</span>` +
+        `</div>`;
+}
+
+/** 서버가 지역끼리 모아 시각이 이른 차례로 준다. 권역과 지역이 바뀌는 자리마다 제목과 건수를 넣는다. */
+function casesHtml(cases: MeasureCase[]): string {
+    const countOf = (nameOf: (one: MeasureCase) => string, name: string): number => cases.filter((one) => nameOf(one) === name).length;
+    let html = '<div class="measurement-cases-list d-none mt-2 pt-2 border-top">';
+    cases.forEach((one, index) => {
+        const before = cases[index - 1];
+        const scope = scopeOf(one);
+        const region = regionOf(one);
+        if (!before || scope !== scopeOf(before)) {
+            html += '<div class="erp-measure-day-scope erp-measure-day-scope--' + (scope === '지방' ? 'regional' : 'metro') + '">' +
+                escapeHtml(scope) + '<span class="erp-measure-day-scope__count">' + countOf(scopeOf, scope) + '건</span></div>';
+        }
+        if (!before || region !== regionOf(before)) {
+            html += '<div class="erp-measure-day-region">' + escapeHtml(region) +
+                '<span class="erp-measure-day-region__count">' + countOf(regionOf, region) + '건</span></div>';
+        }
+        html += caseHtml(one);
+    });
+    return html + '</div>';
+}
+
+function dayOffBadge(item: MeasureDay): string {
+    if (item.is_holiday) return '<span class="badge bg-danger">휴일</span>';
+    return item.is_weekend ? '<span class="badge bg-warning text-dark">주말</span>' : '';
+}
+
+function dayHtml(item: MeasureDay, selectedDate: string): string {
+    const klasses = ['measurement-panel-item', 'measurement-panel-item-oneline'];
+    if (item.is_weekend) klasses.push('is-weekend');
+    if (item.is_holiday) klasses.push('is-holiday');
+    if (item.is_today) klasses.push('is-today');
+    if (item.date === selectedDate) klasses.push('is-selected');
+    return '<div class="' + klasses.join(' ') + '" data-date="' + escapeHtml(item.date) + '">' +
+        '<div class="erp-scheduler-panel-row" role="button" tabindex="0">' +
+        '<span class="measurement-panel-date">' + escapeHtml(item.date) + '</span>' +
+        '<span class="measurement-panel-day">(' + escapeHtml(item.day_label) + ')</span>' +
+        dayOffBadge(item) +
+        renderMeasurementSchedulerCountBadges(item) +
+        '</div>' +
+        (item.cases && item.cases.length > 0 ? casesHtml(item.cases) : '') +
+        '</div>';
+}
+
+/** 누른 날짜를 표시하고 그날의 목록을 창으로 띄운다. */
+function openDay(panel: HTMLElement, el: HTMLElement): void {
+    const dateStr = el.dataset.date;
+    if (!dateStr) return;
+    panel.querySelectorAll('.measurement-panel-item').forEach((other) => other.classList.remove('is-selected'));
+    el.classList.add('is-selected');
+    openMeasurementDayModal({
+        date: dateStr,
+        dayLabel: el.querySelector('.measurement-panel-day')?.textContent?.trim() ?? '',
+        countsHtml: el.querySelector('.erp-scheduler-count-group')?.outerHTML ?? '',
+        bodyHtml: el.querySelector('.measurement-cases-list')?.innerHTML
+            ?? '<div class="small text-muted py-2 text-center">해당 날짜에 실측 건이 없습니다.</div>',
+    });
+}
+
+function bindDays(panel: HTMLElement): void {
+    panel.querySelectorAll<HTMLElement>('.measurement-panel-item').forEach((el) => {
+        const header = el.querySelector<HTMLElement>('.erp-scheduler-panel-row');
+        if (!header) return;
+        header.addEventListener('click', () => openDay(panel, el));
+        header.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            openDay(panel, el);
+        });
+    });
+}
+
+/** 앞으로 두 주의 실측 일정을 받아 그린다. */
+export async function loadMeasurementPanel(): Promise<void> {
     const panel = document.getElementById('erp-order-measurement-panel');
     if (!panel) return;
     try {
-        const url = '/api/erp/measurement/summary';
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!data || !data.success || !Array.isArray(data.panel_dates)) {
+        const res = await fetch('/api/erp/measurement/summary');
+        const data = await res.json() as { success?: boolean; panel_dates?: MeasureDay[] } | null;
+        if (!data?.success || !Array.isArray(data.panel_dates)) {
             panel.innerHTML = '<div class="small text-muted py-2">데이터를 불러올 수 없습니다.</div>';
             return;
         }
-        let selectedDate = (panel.dataset.selectedDate || '').trim();
-        if (!selectedDate && window._erpMeasurementDatePicker && window._erpMeasurementDatePicker.selectedDates && window._erpMeasurementDatePicker.selectedDates.length > 0) {
-            const d = window._erpMeasurementDatePicker.selectedDates[0];
-            selectedDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        }
-        let html = '';
-        data.panel_dates.forEach(function (item) {
-            const klasses = ['measurement-panel-item', 'measurement-panel-item-oneline'];
-            if (item.is_weekend) klasses.push('is-weekend');
-            if (item.is_holiday) klasses.push('is-holiday');
-            if (item.is_today) klasses.push('is-today');
-            if (item.date === selectedDate) klasses.push('is-selected');
-            const badges = [];
-            if (item.is_holiday) badges.push('<span class="badge bg-danger">휴일</span>');
-            else if (item.is_weekend) badges.push('<span class="badge bg-warning text-dark">주말</span>');
-            html += '<div class="' + klasses.join(' ') + '" data-date="' + escapeHtml(item.date) + '">';
-            html += '<div class="erp-scheduler-panel-row" role="button" tabindex="0">';
-            html += '<span class="measurement-panel-date">' + escapeHtml(item.date) + '</span>';
-            html += '<span class="measurement-panel-day">(' + escapeHtml(item.day_label) + ')</span>';
-            html += badges.join('');
-            html += renderMeasurementSchedulerCountBadges(item);
-            html += '</div>';
-            
-            if (item.cases && item.cases.length > 0) {
-                html += '<div class="measurement-cases-list d-none mt-2 pt-2 border-top">';
-                // 서버가 지역(시/도·시군구) 묶음 → 방문시각 이른 순으로 내려준다.
-                // 같은 지역 구간의 첫 건 앞에 지역 제목을 넣어 묶음이 눈에 보이게 한다.
-                const regionCounts = {};
-                const scopeCounts = {};
-                item.cases.forEach(function (c) {
-                    const key = c.region_label || '지역 미상';
-                    regionCounts[key] = (regionCounts[key] || 0) + 1;
-                    const scope = c.scope_label || '수도권';
-                    scopeCounts[scope] = (scopeCounts[scope] || 0) + 1;
-                });
-                let lastRegion = null;
-                let lastScope = null;
-                item.cases.forEach(function(c) {
-                    const scope = c.scope_label || '수도권';
-                    if (scope !== lastScope) {
-                        lastScope = scope;
-                        // 권역 색점은 패널 건수 뱃지 범례(지방=주황, 수도권=초록)와 같은 규약.
-                        const scopeMod = scope === '지방' ? 'regional' : 'metro';
-                        html += '<div class="erp-measure-day-scope erp-measure-day-scope--' + scopeMod + '">' +
-                            escapeHtml(scope) +
-                            '<span class="erp-measure-day-scope__count">' + scopeCounts[scope] + '건</span></div>';
-                    }
-                    const region = c.region_label || '지역 미상';
-                    if (region !== lastRegion) {
-                        lastRegion = region;
-                        html += '<div class="erp-measure-day-region">' + escapeHtml(region) +
-                            '<span class="erp-measure-day-region__count">' + regionCounts[region] + '건</span></div>';
-                    }
-                    const t = escapeHtml(c.time || '');
-                    const n = escapeHtml(c.customer_name || '이름없음');
-                    const a = escapeHtml(c.address || '-');
-                    const timeBadge = t
-                        ? `<span class="erp-measure-day-time">${t}</span>`
-                        : '<span class="erp-measure-day-time erp-measure-day-time--unknown">시간미정</span>';
-                    // 시각 뱃지 폭이 문구마다 달라도 이름·주소 왼쪽선이 흔들리지 않도록
-                    // 래퍼 없이 grid 셀 3개로 배치한다(CSS: auto 1fr 2행).
-                    html += `<div class="erp-measure-day-case">${timeBadge}` +
-                        `<span class="erp-measure-day-case__name">${n}</span>` +
-                        `<span class="erp-measure-day-case__addr">${a}</span>` +
-                        `</div>`;
-                });
-                html += '</div>';
-            }
-            
-            html += '</div>';
-        });
-        panel.innerHTML = html;
+        const selectedDate = selectedDay(panel);
+        panel.innerHTML = data.panel_dates.map((item) => dayHtml(item, selectedDate)).join('');
         panel.classList.add('measurement-panel-list');
-        panel.querySelectorAll('.measurement-panel-item').forEach(function (el) {
-            const header = el.querySelector('.erp-scheduler-panel-row');
-            if (header) {
-                const openDay = function () {
-                    const dateStr = el.dataset.date;
-                    if (!dateStr) return;
-
-                    // 어느 날짜를 눌렀는지 패널에서도 보이도록 선택 표시를 유지한다.
-                    panel.querySelectorAll('.measurement-panel-item').forEach(function (x) { x.classList.remove('is-selected'); });
-                    el.classList.add('is-selected');
-
-                    // 목록은 카드 폭에 눌리지 않도록 화면 정중앙 모달로 띄운다.
-                    const casesList = el.querySelector('.measurement-cases-list');
-                    const dayEl = el.querySelector('.measurement-panel-day');
-                    const countsEl = el.querySelector('.erp-scheduler-count-group');
-                    openMeasurementDayModal({
-                        date: dateStr,
-                        dayLabel: dayEl ? dayEl.textContent.trim() : '',
-                        countsHtml: countsEl ? countsEl.outerHTML : '',
-                        bodyHtml: casesList
-                            ? casesList.innerHTML
-                            : '<div class="small text-muted py-2 text-center">해당 날짜에 실측 건이 없습니다.</div>'
-                    });
-                };
-                header.addEventListener('click', openDay);
-                header.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openDay();
-                    }
-                });
-            }
-        });
+        bindDays(panel);
     } catch (e) {
         console.error('loadMeasurementPanel:', e);
         panel.innerHTML = '<div class="small text-danger py-2">로드 실패</div>';
