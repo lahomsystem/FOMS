@@ -1,0 +1,6 @@
+{
+ "foms/web/drawing/workbench.py:_build_drawing_turn": {
+  "why": "차례마다 보일 글 고르기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_turn_label_is_the_same"
+ }
+}

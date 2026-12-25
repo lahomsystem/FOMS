@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from itertools import zip_longest
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
@@ -128,6 +130,42 @@ def _item_snapshot(item: Any) -> Dict[str, str]:
     return out
 
 
+def _item_field_changes(idx: int, old_it: dict, new_it: dict) -> List[Dict[str, str]]:
+    """같은 자리 제품의 칸별 before→after 줄."""
+    old_snap = _item_snapshot(old_it)
+    new_snap = _item_snapshot(new_it)
+    rows: List[Dict[str, str]] = []
+    # ``spec`` 을 먼저 본다 — 같은 치수가 여러 칸에 담겼을 때 살아남는 줄이 '스펙'이 된다.
+    for key in sorted(set(old_snap) | set(new_snap), key=lambda k: (k != "spec", k)):
+        old_v, new_v = old_snap.get(key), new_snap.get(key)
+        # 스펙 문자열과 동일하면 스펙행 행은 중복 — 숨김.
+        if key == "spec_rows" and old_v == old_snap.get("spec") and new_v == new_snap.get("spec"):
+            continue
+        label = _ITEM_FIELD_LABELS.get(key, "내용" if key.startswith("_") else key)
+        _add_change(rows, f"items.{idx}.{key}", f"항목{idx + 1} {label}", old_v, new_v)
+    return dedupe_dimension_rows(rows)
+
+
+def _item_changes(idx: int, old_it: Any, new_it: Any, *, keep_item_add_rows: bool) -> List[Dict[str, str]]:
+    """제품 한 자리의 변경 줄. 새로 생기거나 없어진 제품은 한 줄로만 적는다."""
+    path, prefix = f"items.{idx}", f"항목{idx + 1}"
+    if old_it is None and isinstance(new_it, dict):
+        if not keep_item_add_rows:
+            return []  # 도면 착수 전 품목 추가 = 접수 내용 채우기(최초 입력)
+        # 신규 행의 필드별 (없음)→값 줄은 남기지 않는다 — 추가 줄 하나로 충분하고,
+        # 나머지는 최초 입력이라 진짜 수정을 가린다.
+        name = _norm_scalar(new_it.get("product_name")) or f"#{idx + 1}"
+        return [{"path": path, "label": f"{prefix} 추가", "from": "(없음)", "to": name}]
+    if new_it is None and isinstance(old_it, dict):
+        name = _norm_scalar(old_it.get("product_name")) or f"#{idx + 1}"
+        return [{"path": path, "label": f"{prefix} 삭제", "from": name, "to": "(없음)"}]
+    if isinstance(old_it, dict) and isinstance(new_it, dict):
+        return _item_field_changes(idx, old_it, new_it)
+    rows: List[Dict[str, str]] = []
+    _add_change(rows, path, prefix, old_it, new_it)
+    return rows
+
+
 def _append_item_field_changes(
     changes: List[Dict[str, str]],
     old_sd: dict,
@@ -145,75 +183,20 @@ def _append_item_field_changes(
     """
     old_items = old_sd.get("items") if isinstance(old_sd.get("items"), list) else []
     new_items = new_sd.get("items") if isinstance(new_sd.get("items"), list) else []
-    max_n = max(len(old_items), len(new_items))
-    for idx in range(max_n):
-        old_it = old_items[idx] if idx < len(old_items) else None
-        new_it = new_items[idx] if idx < len(new_items) else None
-        prefix = f"항목{idx + 1}"
-        if old_it is None and isinstance(new_it, dict):
-            if not keep_item_add_rows:
-                continue  # 도면 착수 전 품목 추가 = 접수 내용 채우기(최초 입력)
-            name = _norm_scalar(new_it.get("product_name")) or f"#{idx + 1}"
-            changes.append({
-                "path": f"items.{idx}",
-                "label": f"{prefix} 추가",
-                "from": "(없음)",
-                "to": name,
-            })
-            # 신규 행의 필드별 (없음)→값 줄은 남기지 않는다 — 추가 줄 하나로 충분하고,
-            # 나머지는 최초 입력이라 진짜 수정을 가린다.
-            continue
-        if new_it is None and isinstance(old_it, dict):
-            name = _norm_scalar(old_it.get("product_name")) or f"#{idx + 1}"
-            changes.append({
-                "path": f"items.{idx}",
-                "label": f"{prefix} 삭제",
-                "from": name,
-                "to": "(없음)",
-            })
-            continue
-        if not isinstance(old_it, dict) or not isinstance(new_it, dict):
-            _add_change(
-                changes,
-                f"items.{idx}",
-                prefix,
-                old_it,
-                new_it,
-            )
-            continue
-        old_snap = _item_snapshot(old_it)
-        new_snap = _item_snapshot(new_it)
-        item_rows: List[Dict[str, str]] = []
-        # ``spec`` 을 먼저 본다 — 같은 치수가 여러 칸에 담겼을 때 살아남는 줄이 '스펙'이 된다.
-        for key in sorted(set(old_snap) | set(new_snap), key=lambda k: (k != "spec", k)):
-            label_key = _ITEM_FIELD_LABELS.get(key, key if not key.startswith("_") else "내용")
-            old_v = old_snap.get(key)
-            new_v = new_snap.get(key)
-            # 스펙 문자열과 동일하면 스펙행 행은 중복 — 숨김.
-            if key == "spec_rows":
-                if old_v == old_snap.get("spec") and new_v == new_snap.get("spec"):
-                    continue
-            _add_change(
-                item_rows,
-                f"items.{idx}.{key}",
-                f"{prefix} {label_key}",
-                old_v,
-                new_v,
-            )
-        changes.extend(dedupe_dimension_rows(item_rows))
+    for idx, (old_it, new_it) in enumerate(zip_longest(old_items, new_items)):
+        changes.extend(_item_changes(idx, old_it, new_it, keep_item_add_rows=keep_item_add_rows))
 
-    old_spec = old_sd.get("spec_rows")
-    new_spec = new_sd.get("spec_rows")
-    if json.dumps(old_spec, ensure_ascii=False, sort_keys=True, default=str) != json.dumps(
-        new_spec, ensure_ascii=False, sort_keys=True, default=str
-    ):
+    old_spec, new_spec = old_sd.get("spec_rows"), new_sd.get("spec_rows")
+    if _fingerprint(old_spec) != _fingerprint(new_spec):
         _add_change(
-            changes,
-            "spec_rows",
-            "스펙행",
-            format_spec_rows_display(old_spec) or "(없음)",
-            format_spec_rows_display(new_spec) or "(없음)",
+            changes, "spec_rows", "스펙행",
+            format_spec_rows_display(old_spec) or "(없음)", format_spec_rows_display(new_spec) or "(없음)",
         )
+
+
+def _fingerprint(value: Any) -> str:
+    """값이 같은지 견줄 때 쓰는 글자(키 차례는 보지 않는다)."""
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
 
 
 def _add_change(
@@ -347,6 +330,74 @@ def drawing_impacting_changes(
     return [c for c in (changes or []) if is_drawing_impacting_path(c.get("path"))]
 
 
+def _dict_at(sd: dict, key: str) -> dict:
+    """``sd[key]`` 가 dict 면 그대로, 아니면 빈 dict."""
+    value = sd.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def _schedule_reader(kind: str, field: str) -> Callable[[dict], Any]:
+    """일정의 ``kind`` 묶음에서 ``field`` 칸을 읽는 함수를 만든다."""
+    return lambda sd: _dict_at(_dict_at(sd, "schedule"), kind).get(field)
+
+
+#: 제품보다 먼저 적는 칸: (경로, 이름표, 읽는 법). 이 차례대로 타임라인에 나온다.
+_HEAD_FIELDS: Tuple[Tuple[str, str, Callable[[dict], Any]], ...] = (
+    # MULTI-MGR-01: 대표 말고 다른 담당자만 바뀌어도 알린다.
+    ("parties.manager.name", "담당자", lambda sd: order_manager_label(sd) or _party_name(sd, "manager")),
+    ("parties.customer.name", "고객명", lambda sd: _party_name(sd, "customer")),
+    ("parties.customer.phone", "연락처", lambda sd: _party_phone(sd, "customer")),
+    ("parties.orderer.name", "발주사", lambda sd: _party_name(sd, "orderer")),
+    ("shipment.construction_workers", "시공 담당자", _shipment_workers),
+    ("site.address", "주소", extract_address_from_structured_data),
+    ("schedule.measurement.date", "실측일", _schedule_reader("measurement", "date")),
+    ("schedule.measurement.time", "실측시간", _schedule_reader("measurement", "time")),
+    ("schedule.construction.date", "시공일", _schedule_reader("construction", "date")),
+    ("schedule.construction.time", "시공시간", _schedule_reader("construction", "time")),
+)
+
+_NOTE_FIELDS = (
+    ("phone_note", "연락처 특이사항"),
+    ("address_note", "주소 특이사항"),
+    ("measurement_note", "실측 특이사항"),
+)
+
+_FLAG_FIELDS = (
+    ("urgent", "긴급"),
+    ("urgent_reason", "긴급사유"),
+    ("factory2", "라홈시스템 계약"),  # noqa: FOMS1 — 저장된 옛 알림과 같은 칸 이름이어야 한다
+    ("self_measure", "자가실측"),
+    ("special_notes", "특이사항"),
+    ("special_note", "특이사항"),
+)
+#: 플래그 묶음에 있어도 따로 적지 않는 메모 칸.
+_UNLISTED_FLAGS = frozenset({"memo", "remark", "notes"})
+
+
+def _append_note_changes(changes: List[Dict[str, str]], old_sd: dict, new_sd: dict) -> None:
+    """비고 묶음을 칸별로 적는다. 적을 칸이 없으면 묶음째 한 줄로 적는다."""
+    if _notes_object_fingerprint(old_sd) == _notes_object_fingerprint(new_sd):
+        return
+    old_notes, new_notes = _dict_at(old_sd, "notes"), _dict_at(new_sd, "notes")
+    rows: List[Dict[str, str]] = []
+    for key, label in _NOTE_FIELDS:
+        _add_change(rows, f"notes.{key}", label, old_notes.get(key), new_notes.get(key))
+    if not rows:
+        _add_change(rows, "notes.object", "비고(상세)", old_notes, new_notes)
+    changes.extend(rows)
+
+
+def _append_flag_changes(changes: List[Dict[str, str]], old_sd: dict, new_sd: dict) -> None:
+    """플래그를 칸별로 적는다. 이름표가 없는 플래그는 이름 차례로 뒤에 적는다."""
+    if _flags_fingerprint(old_sd) == _flags_fingerprint(new_sd):
+        return
+    old_flags, new_flags = _dict_at(old_sd, "flags"), _dict_at(new_sd, "flags")
+    named = {key for key, _label in _FLAG_FIELDS}
+    others = sorted((set(old_flags) | set(new_flags)) - named - _UNLISTED_FLAGS)
+    for key, label in (*_FLAG_FIELDS, *((key, f"플래그({key})") for key in others)):
+        _add_change(changes, f"flags.{key}", label, old_flags.get(key), new_flags.get(key))
+
+
 def compute_drawing_relevant_changes(
     old_sd: dict,
     new_sd: dict,
@@ -369,64 +420,8 @@ def compute_drawing_relevant_changes(
     new_sd = new_sd if isinstance(new_sd, dict) else {}
     changes: List[Dict[str, str]] = []
 
-    # --- 당사자 ---
-    _add_change(
-        changes,
-        "parties.manager.name",
-        "담당자",
-        # MULTI-MGR-01: 대표 말고 다른 담당자만 바뀌어도 알린다.
-        order_manager_label(old_sd) or _party_name(old_sd, "manager"),
-        order_manager_label(new_sd) or _party_name(new_sd, "manager"),
-    )
-    _add_change(
-        changes,
-        "parties.customer.name",
-        "고객명",
-        _party_name(old_sd, "customer"),
-        _party_name(new_sd, "customer"),
-    )
-    _add_change(
-        changes,
-        "parties.customer.phone",
-        "연락처",
-        _party_phone(old_sd, "customer"),
-        _party_phone(new_sd, "customer"),
-    )
-    _add_change(
-        changes,
-        "parties.orderer.name",
-        "발주사",
-        _party_name(old_sd, "orderer"),
-        _party_name(new_sd, "orderer"),
-    )
-    _add_change(
-        changes,
-        "shipment.construction_workers",
-        "시공 담당자",
-        _shipment_workers(old_sd),
-        _shipment_workers(new_sd),
-    )
-
-    # --- 주소·일정 ---
-    _add_change(
-        changes,
-        "site.address",
-        "주소",
-        extract_address_from_structured_data(old_sd),
-        extract_address_from_structured_data(new_sd),
-    )
-    old_sched = old_sd.get("schedule") if isinstance(old_sd.get("schedule"), dict) else {}
-    new_sched = new_sd.get("schedule") if isinstance(new_sd.get("schedule"), dict) else {}
-    old_meas = old_sched.get("measurement") if isinstance(old_sched.get("measurement"), dict) else {}
-    new_meas = new_sched.get("measurement") if isinstance(new_sched.get("measurement"), dict) else {}
-    old_cons = old_sched.get("construction") if isinstance(old_sched.get("construction"), dict) else {}
-    new_cons = new_sched.get("construction") if isinstance(new_sched.get("construction"), dict) else {}
-    _add_change(changes, "schedule.measurement.date", "실측일", old_meas.get("date"), new_meas.get("date"))
-    _add_change(changes, "schedule.measurement.time", "실측시간", old_meas.get("time"), new_meas.get("time"))
-    _add_change(changes, "schedule.construction.date", "시공일", old_cons.get("date"), new_cons.get("date"))
-    _add_change(changes, "schedule.construction.time", "시공시간", old_cons.get("time"), new_cons.get("time"))
-
-    # --- 제품/스펙 (필드별 before→after) ---
+    for path, label, read in _HEAD_FIELDS:
+        _add_change(changes, path, label, read(old_sd), read(new_sd))
     _append_item_field_changes(
         changes,
         old_sd,
@@ -434,64 +429,10 @@ def compute_drawing_relevant_changes(
         # 도면 착수 전이면 품목 추가도 최초 입력이다 — 도면이 틀어지는 사고가 아니다.
         keep_item_add_rows=drawing_work_started(new_sd),
     )
-
-    # --- 메모·플래그·결제·지방 ---
     _add_change(changes, "notes", "주문비고", old_notes, new_notes)
-    if _notes_object_fingerprint(old_sd) != _notes_object_fingerprint(new_sd):
-        # 세부 필드별 표기 (연락처/주소/실측 비고)
-        old_notes_obj = old_sd.get("notes") if isinstance(old_sd.get("notes"), dict) else {}
-        new_notes_obj = new_sd.get("notes") if isinstance(new_sd.get("notes"), dict) else {}
-        for key, label in (
-            ("phone_note", "연락처 특이사항"),
-            ("address_note", "주소 특이사항"),
-            ("measurement_note", "실측 특이사항"),
-        ):
-            _add_change(
-                changes,
-                f"notes.{key}",
-                label,
-                old_notes_obj.get(key) if isinstance(old_notes_obj, dict) else None,
-                new_notes_obj.get(key) if isinstance(new_notes_obj, dict) else None,
-            )
-        # dict가 아니거나 위 키 외 변경만 있으면 묶음
-        if not any(c.get("path", "").startswith("notes.") for c in changes):
-            _add_change(
-                changes,
-                "notes.object",
-                "비고(상세)",
-                old_notes_obj if isinstance(old_notes_obj, dict) else old_sd.get("notes"),
-                new_notes_obj if isinstance(new_notes_obj, dict) else new_sd.get("notes"),
-            )
-
-    if _flags_fingerprint(old_sd) != _flags_fingerprint(new_sd):
-        old_flags = old_sd.get("flags") if isinstance(old_sd.get("flags"), dict) else {}
-        new_flags = new_sd.get("flags") if isinstance(new_sd.get("flags"), dict) else {}
-        for key, label in (
-            ("urgent", "긴급"),
-            ("urgent_reason", "긴급사유"),
-            ("factory2", "라홈시스템 계약"),  # noqa: FOMS1 — 저장된 옛 알림과 같은 칸 이름이어야 한다
-            ("self_measure", "자가실측"),
-            ("special_notes", "특이사항"),
-            ("special_note", "특이사항"),
-        ):
-            _add_change(changes, f"flags.{key}", label, old_flags.get(key), new_flags.get(key))
-        # 남은 flags 키
-        all_keys = set(old_flags) | set(new_flags)
-        covered = {
-            "urgent", "urgent_reason", "factory2", "self_measure",
-            "special_notes", "special_note", "memo", "remark", "notes",
-        }
-        for key in sorted(all_keys - covered):
-            _add_change(changes, f"flags.{key}", f"플래그({key})", old_flags.get(key), new_flags.get(key))
-
+    _append_note_changes(changes, old_sd, new_sd)
+    _append_flag_changes(changes, old_sd, new_sd)
     _append_payment_changes(changes, old_sd, new_sd)
-
     _add_change(changes, "is_regional", "지방주문", old_is_regional, new_is_regional)
-    _add_change(
-        changes,
-        "construction_type",
-        "지방시공유형",
-        old_construction_type,
-        new_construction_type,
-    )
+    _add_change(changes, "construction_type", "지방시공유형", old_construction_type, new_construction_type)
     return changes

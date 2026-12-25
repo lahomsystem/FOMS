@@ -127,6 +127,20 @@ def sends_only_other_sheets(old_files: Any, new_files: Any, structured_data: Any
     )
 
 
+def _dead_sheet_numbers(old_files: list, sheets: list[str]) -> set[int]:
+    """마법사에서 지운 시트의 옛 판이 있는 자리(0부터).
+
+    지운 시트의 옛 판을 남기면 새 시트의 도면과 함께 한 장 더 있는 것처럼 보인다.
+    시트 신원이 있는 엔트리만 본다. ``sheet_id`` 없는 판(직접 올린 파일 · 옛 판)과 시트 목록이 빈
+    주문은 건드리지 않는다.
+    """
+    live = set(sheets)
+    if not live:
+        return set()
+    ids = [clean_sheet_id(f.get("sheet_id")) if isinstance(f, dict) else "" for f in old_files]
+    return {i for i, sid in enumerate(ids) if sid and sid not in live}
+
+
 def replace_same_sheet_files(
     old_files: list, new_files: list, structured_data: Any,
 ) -> tuple[list[dict], list[dict], list[int]]:
@@ -155,16 +169,7 @@ def replace_same_sheet_files(
 
     old_sheets = [_entry_sheet(f, sole_sheet) for f in old_files]
     slot_new: dict[int, dict] = {}
-    # 마법사에서 지운 시트의 옛 판은 뺀다("침대 수납장" 시트를 지우고
-    # "침대 수납장 2" 를 새로 만들어 다시 보냈더니 지운 시트의 옛 판이 남아 3장이 됐다).
-    # 시트 신원이 있는 엔트리만 — sheet_id 없는 판(직접 올린 파일·옛 판)과 시트 목록이 빈
-    # 주문은 건드리지 않는다.
-    live = set(sheets)
-    dropped: set[int] = {
-        i for i, f in enumerate(old_files)
-        if live and isinstance(f, dict)
-        and clean_sheet_id(f.get("sheet_id")) and clean_sheet_id(f.get("sheet_id")) not in live
-    }
+    dropped = _dead_sheet_numbers(old_files, sheets)
     rest: list[dict] = []
     for nf in new_files:
         sid = clean_sheet_id((nf or {}).get("sheet_id"))
@@ -178,11 +183,7 @@ def replace_same_sheet_files(
         slot_new[positions[0]] = nf
         dropped.update(positions[1:])
 
-    base: list[dict] = []
-    for i, entry in enumerate(old_files):
-        if i in dropped:
-            continue
-        base.append(slot_new.get(i, entry))
+    base = [slot_new.get(i, entry) for i, entry in enumerate(old_files) if i not in dropped]
     replaced = sorted(i + 1 for i in (set(slot_new) | dropped))
     return base, rest, replaced
 

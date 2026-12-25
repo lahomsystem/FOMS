@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, List
 
+from foms.areas.drawing_base.service.notice_rows import customer_name, send_notice_rows
 from foms.areas.drawing_base.service.notice_target import drawing_notice_target
 from foms.services import channel_client
 from foms.services.auth.partner_scope import is_partner_sd
@@ -12,9 +13,7 @@ from foms.services.channel_manager_room import resolve_manager_room
 from foms.services.channel_policy import build_message_blocks, get_routing_group_id
 from foms.services.cs_agent.memo import is_production
 from foms.services.notifications.facts import make_facts
-from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.notifications.recipients import fan_out_new_notification, resolve_recipients_for_notification
+from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.manager_names import order_manager_label
 from models import Notification
@@ -33,16 +32,6 @@ def build_message(customer: str, filename: str, reason: str, actor_name: str) ->
     who = f" ({actor_name})" if actor_name else ""
     head = f"{customer} — " if customer else ""
     return f"{head}{filename} 도면을 뺐습니다. 사유: {reason}{who}"
-
-
-def _customer_name(order: Any) -> str:
-    name = str(getattr(order, "customer_name", None) or "").strip()
-    if name:
-        return name
-    sd = getattr(order, "structured_data", None)
-    parties = sd.get("parties") if isinstance(sd, dict) else None
-    customer = parties.get("customer") if isinstance(parties, dict) else None
-    return str((customer or {}).get("name") or "").strip() if isinstance(customer, dict) else ""
 
 
 def _title(customer: str) -> str:
@@ -72,7 +61,7 @@ def apply_drawing_file_removed_alert(
     """
 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    customer = _customer_name(order)
+    customer = customer_name(order)
     message = build_message(customer, filename, reason, actor_name)
     common = dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=_title(customer), message=message,
                   facts=_facts(sheet_no), created_by_user_id=actor_user_id, created_by_name=actor_name or None,
@@ -105,41 +94,31 @@ def finalize_drawing_file_removed_alert(db: Any, notifications: List[Notificatio
 
     배지 캐시 지우기는 API 층 함수라 부르는 라우트가 ``invalidate_badges`` 로 넘긴다(서비스 → API 의존 금지).
     """
-    if not notifications:
-        return
+    send_notice_rows(db, notifications, NOTIFICATION_TYPE, invalidate_badges=invalidate_badges)
 
-    for notif in notifications:
-        try:
-            enqueue_push_for_notification(notif.id, db=db)
-            user_ids = {uid for uid, _source in resolve_recipients_for_notification(db, notif)}
-            if invalidate_badges is not None:
-                invalidate_badges(user_ids)
-            emit_erp_notification_to_users(user_ids, {
-                "notification_id": notif.id, "order_id": notif.order_id,
-                "notification_type": NOTIFICATION_TYPE, "title": notif.title, "message": notif.message,
-            })
-        except Exception:  # noqa: BLE001 — 알림 실패는 빼기 결과와 무관
-            logger.warning("[DRAWING_FILE_REMOVED] finalize failed (notification %s)", getattr(notif, "id", None),
-                           exc_info=True)
+
+def _drawing_room_ids(db: Any, order: Any) -> list[str]:
+    """글을 보낼 방 번호. 도면방이 먼저이고 담당자 개인방이 뒤다(겹치면 한 번만)."""
+    group_ids: list[str] = []
+    room = str(get_routing_group_id("manual", {"push_kind": "drawing_room"}) or "").strip()
+    if room:
+        group_ids.append(room)
+    try:
+        for raw in resolve_manager_room(db, order).group_ids or []:
+            gid = str(raw or "").strip()
+            if gid and gid not in group_ids:
+                group_ids.append(gid)
+    except Exception:  # noqa: BLE001 — 개인방을 못 찾아도 도면방은 보낸다
+        logger.warning("[DRAWING_FILE_REMOVED] manager room lookup failed", exc_info=True)
+    return group_ids
 
 
 def send_drawing_room_message(db: Any, order: Any, text: str) -> int:
     """채널톡 도면방과 담당자 개인방에 글 한 줄을 보낸다. 운영에서만. 보낸 방 수를 돌려준다(못 보내면 0)."""
     try:
-
         if not is_production() or not channel_client.is_configured():
             return 0
-        group_ids = []
-        room = str(get_routing_group_id("manual", {"push_kind": "drawing_room"}) or "").strip()
-        if room:
-            group_ids.append(room)
-        try:
-            for gid in resolve_manager_room(db, order).group_ids or []:
-                gid = str(gid or "").strip()
-                if gid and gid not in group_ids:
-                    group_ids.append(gid)
-        except Exception:  # noqa: BLE001 — 개인방을 못 찾아도 도면방은 보낸다
-            logger.warning("[DRAWING_FILE_REMOVED] manager room lookup failed", exc_info=True)
+        group_ids = _drawing_room_ids(db, order)
         sent = 0
         blocks = build_message_blocks("manual", {"order_id": order.id, "text": text})
         for gid in group_ids:

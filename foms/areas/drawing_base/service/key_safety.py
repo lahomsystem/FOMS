@@ -7,12 +7,10 @@ import posixpath
 from collections.abc import Iterable, Mapping
 from typing import Any, Optional
 
-from sqlalchemy import or_
-
+from foms.areas.drawing_base.queries.key_safety import live_attachment_keys, live_inspect_photo_keys
 from foms.areas.drawing_base.service.transfer import _is_drawing_key
 from foms.services.files.list_thumb import list_thumb_source_key
 from foms.services.files.upload_authz import ALLOWED_UPLOAD_SUBFOLDERS
-from models import OrderAttachment, ProductionInspectPhoto
 
 logger = logging.getLogger(__name__)
 
@@ -183,21 +181,9 @@ def _attachment_keys_in_use(db: Any, order_id: int, candidates: set[str],
     if not candidates:
         return set()
 
-    q = db.query(OrderAttachment.storage_key, OrderAttachment.thumbnail_key).filter(
-        OrderAttachment.order_id == order_id,
-        OrderAttachment.deleted_at.is_(None),
-        or_(OrderAttachment.storage_key.in_(list(candidates)),
-            OrderAttachment.thumbnail_key.in_(list(candidates))),
-    )
     excluded = [int(i) for i in exclude_attachment_ids or () if i is not None]
-    if excluded:
-        q = q.filter(OrderAttachment.id.notin_(excluded))
-    used: set[str] = set()
-    for storage_key, thumbnail_key in q.all():
-        for k in (storage_key, thumbnail_key):
-            if k in candidates:
-                used.add(k)
-    return used
+    rows = live_attachment_keys(db, order_id, list(candidates), excluded)
+    return {k for pair in rows for k in pair if k in candidates}
 
 
 def _inspect_photo_keys_in_use(db: Any, order_id: int, candidates: set[str]) -> set[str]:
@@ -206,12 +192,7 @@ def _inspect_photo_keys_in_use(db: Any, order_id: int, candidates: set[str]) -> 
         return set()
 
     sources = {k: list_thumb_source_key(k) or k for k in candidates}
-    rows = db.query(ProductionInspectPhoto.storage_key).filter(
-        ProductionInspectPhoto.order_id == order_id,
-        ProductionInspectPhoto.deleted_at.is_(None),
-        ProductionInspectPhoto.storage_key.in_(sorted(set(sources.values()))),
-    )
-    alive = {storage_key for (storage_key,) in rows}
+    alive = live_inspect_photo_keys(db, order_id, sorted(set(sources.values())))
     return {k for k, source in sources.items() if source in alive}
 
 

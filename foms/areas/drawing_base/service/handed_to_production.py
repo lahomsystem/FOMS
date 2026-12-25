@@ -2,23 +2,19 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any, List
 
+from foms.areas.drawing_base.service.notice_rows import customer_name, send_notice_rows
 from foms.services.auth.partner_scope import is_partner_order
-from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import (
     fan_out_new_notification,
     manager_name_recipient_ids,
-    resolve_recipients_for_notification,
 )
 from foms.services.orders.assignment import active_assignee_ids
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.manager_names import order_manager_label
 from models import Notification
 
-logger = logging.getLogger(__name__)
 NOTIFICATION_TYPE = "DRAWING_HANDED_TO_PRODUCTION"
 _TITLE = "생산으로 넘어감"
 
@@ -27,16 +23,6 @@ def build_message(order_id: Any, customer: str) -> str:
     """알림 본문 — "#1234 ○○건축 — 도면팀이 최종 도면을 올리고 생산으로 넘겼어요."."""
     head = f"#{order_id} {customer}".strip() if customer else f"#{order_id}"
     return f"{head} — 도면팀이 최종 도면을 올리고 생산으로 넘겼어요."
-
-
-def _customer_name(order: Any) -> str:
-    name = str(getattr(order, "customer_name", None) or "").strip()
-    if name:
-        return name
-    sd = getattr(order, "structured_data", None)
-    parties = sd.get("parties") if isinstance(sd, dict) else None
-    customer = parties.get("customer") if isinstance(parties, dict) else None
-    return str(customer.get("name") or "").strip() if isinstance(customer, dict) else ""
 
 
 def sales_recipient_ids(db: Any, order: Any, actor_user_id: int | None) -> list[int]:
@@ -65,7 +51,7 @@ def apply_drawing_handed_to_production_alert(
     recipients = sales_recipient_ids(db, order, actor_user_id)
     if not recipients:
         return []
-    customer = _customer_name(order)
+    customer = customer_name(order)
     message = build_message(order.id, customer)
     title = f"{_TITLE} — {customer}" if customer else _TITLE  # 종 목록 제목 '무슨 일 — 고객 이름'
     rows = [
@@ -88,16 +74,4 @@ def finalize_drawing_handed_to_production_alert(db: Any, notifications: List[Not
 
     배지 캐시 지우기는 API 층 함수라 부르는 라우트가 ``invalidate_badges`` 로 넘긴다(서비스 → API 의존 금지).
     """
-    for notif in notifications or []:
-        try:
-            enqueue_push_for_notification(notif.id, db=db)
-            user_ids = {uid for uid, _source in resolve_recipients_for_notification(db, notif)}
-            if invalidate_badges is not None:
-                invalidate_badges(user_ids)
-            emit_erp_notification_to_users(user_ids, {
-                "notification_id": notif.id, "order_id": notif.order_id,
-                "notification_type": NOTIFICATION_TYPE, "title": notif.title, "message": notif.message,
-            })
-        except Exception:  # noqa: BLE001 — 알림 실패는 넘김 결과와 무관
-            logger.warning("[DRAWING_HANDED_TO_PRODUCTION] finalize failed (notification %s)",
-                           getattr(notif, "id", None), exc_info=True)
+    send_notice_rows(db, notifications, NOTIFICATION_TYPE, invalidate_badges=invalidate_badges)

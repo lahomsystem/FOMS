@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from sqlalchemy import and_, func, or_
-
-from foms.areas.drawing_base.queries.confirm_cleanup import load_structured_data_by_order
+from foms.areas.drawing_base.queries.confirm_cleanup import (
+    count_superseded_rows,
+    load_structured_data_by_order,
+    read_drawing_rows,
+    without_superseded_rows,
+)
 from foms.areas.drawing_base.service.key_safety import history_referenced_keys
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
-from models import OrderAttachment
 
 #: 도면 교체를 판정할 전달 이력 항목과 그 안의 파일 목록 필드. 수정요청(REQUEST_REVISION)의
 #: files 는 영업이 올린 참고사진이라 도면 교체와 무관하다 — 넣지 않는다.
@@ -71,6 +73,12 @@ def resolve_final_drawing_files(structured_data: Any) -> list[dict[str, str]]:
     ]
 
 
+def _history_file_keys(item: dict[str, Any]) -> set[str]:
+    """전달 이력 한 줄이 도면으로 가리킨 storage key 들(key 가 없는 파일은 빈 글자로 들어온다)."""
+    fields = _DRAWING_HISTORY_FIELDS.get(str(item.get("action") or "").upper(), ())
+    return {_file_key(entry) for field in fields for entry in item.get(field) or []}
+
+
 def superseded_drawing_keys(structured_data: Any) -> frozenset[str]:
     """교체된 옛 도면의 storage key 집합.
 
@@ -88,15 +96,9 @@ def superseded_drawing_keys(structured_data: Any) -> frozenset[str]:
     current = {_file_key(f) for f in (sd.get("drawing_current_files") or [])}
     transferred: set[str] = set()
     for item in sd.get("drawing_transfer_history") or []:
-        if not isinstance(item, dict):
-            continue
-        fields = _DRAWING_HISTORY_FIELDS.get(str(item.get("action") or "").upper(), ())
-        for field in fields:
-            for entry in item.get(field) or []:
-                key = _file_key(entry)
-                if key:
-                    transferred.add(key)
-    return frozenset(transferred - current)
+        if isinstance(item, dict):
+            transferred.update(_history_file_keys(item))
+    return frozenset(transferred - current - {""})
 
 
 def is_superseded_drawing_row(row: Any, keys: frozenset[str]) -> bool:
@@ -106,19 +108,10 @@ def is_superseded_drawing_row(row: Any, keys: frozenset[str]) -> bool:
     return category == _DRAWING_CATEGORY and storage_key in keys
 
 
-def _superseded_row_clause(structured_data_by_order: Mapping[int, Any]) -> Any:
-    """``도면 AND 주문별 옛 key`` SQL 조건 — 옛 key 가 있는 주문이 없으면 None."""
-    per_order = []
-    for order_id, sd in structured_data_by_order.items():
-        keys = superseded_drawing_keys(sd)
-        if keys:
-            per_order.append(and_(
-                OrderAttachment.order_id == int(order_id),
-                OrderAttachment.storage_key.in_(sorted(keys)),
-            ))
-    if not per_order:
-        return None
-    return and_(func.lower(OrderAttachment.category) == _DRAWING_CATEGORY, or_(*per_order))
+def _superseded_keys_by_order(structured_data_by_order: Mapping[int, Any]) -> dict[int, list[str]]:
+    """옛 key 가 있는 주문만 ``{order_id: [옛 key …]}`` 로 모은다."""
+    keys_by_order = {int(oid): sorted(superseded_drawing_keys(sd)) for oid, sd in structured_data_by_order.items()}
+    return {oid: keys for oid, keys in keys_by_order.items() if keys}
 
 
 def exclude_superseded_drawing_rows(query: Any, structured_data_by_order: Mapping[int, Any]) -> Any:
@@ -131,11 +124,8 @@ def exclude_superseded_drawing_rows(query: Any, structured_data_by_order: Mappin
     Returns:
         뺄 행이 없으면 받은 쿼리 그대로, 있으면 ``NOT (도면 AND 주문별 옛 key)`` 를 건 쿼리.
     """
-    clause = _superseded_row_clause(structured_data_by_order)
-    if clause is None:
-        return query
-    # category·storage_key 는 NOT NULL 이라 NOT(...) 이 NULL 로 새지 않는다.
-    return query.filter(~clause)
+    keys_by_order = _superseded_keys_by_order(structured_data_by_order)
+    return without_superseded_rows(query, keys_by_order) if keys_by_order else query
 
 
 def superseded_drawing_row_counts(db: Any, structured_data_by_order: Mapping[int, Any]) -> dict[int, int]:
@@ -151,16 +141,8 @@ def superseded_drawing_row_counts(db: Any, structured_data_by_order: Mapping[int
     Returns:
         ``{order_id: 옛 도면 행 수}`` — 0 인 주문은 빠진다.
     """
-    clause = _superseded_row_clause(structured_data_by_order)
-    if clause is None:
-        return {}
-    rows = (
-        db.query(OrderAttachment.order_id, func.count(OrderAttachment.id))
-        .filter(clause)
-        .group_by(OrderAttachment.order_id)
-        .all()
-    )
-    return {int(oid): int(cnt or 0) for oid, cnt in rows}
+    keys_by_order = _superseded_keys_by_order(structured_data_by_order)
+    return count_superseded_rows(db, keys_by_order) if keys_by_order else {}
 
 
 def discount_superseded_drawing_rows(
@@ -235,15 +217,7 @@ def stray_drawing_rows(db: Any, order_id: int, structured_data: Any) -> list[Any
     if not resolve_final_drawing_files(structured_data):
         return []
     referenced = history_referenced_keys(structured_data)
-    rows = (
-        db.query(OrderAttachment)
-        .filter(
-            OrderAttachment.order_id == order_id,
-            func.lower(OrderAttachment.category) == _DRAWING_CATEGORY,
-        )
-        .order_by(OrderAttachment.created_at.desc(), OrderAttachment.id.desc())
-        .all()
-    )
+    rows = read_drawing_rows(db, order_id)
     return [r for r in rows if str(r.storage_key or "").strip() not in referenced]
 
 

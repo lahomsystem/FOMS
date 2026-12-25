@@ -22,41 +22,34 @@ def _norm_scalar(value: Any) -> str:
     return str(value).strip()
 
 
+def _spec_row_text(row: Any) -> str:
+    """스펙행 하나를 ``WxDxH`` 로 적는다. 비어 있는 치수는 건너뛴다."""
+    if not isinstance(row, dict):
+        return _norm_scalar_plain(row)
+    sizes = (
+        row.get("spec_width") or row.get("w") or row.get("width"),
+        row.get("spec_depth") or row.get("d") or row.get("depth"),
+        row.get("spec_height") or row.get("h") or row.get("height"),
+    )
+    return "x".join(text for text in (str(size or "").strip() for size in sizes) if text)
+
+
 def format_spec_rows_display(val: Any) -> str:
     """스펙행 사람 표기. JSON 금지 — ``WxDxH`` (복수 행은 `` / ``)."""
-    if val is None or val == "":
-        return ""
     raw: Any = val
     if isinstance(val, str):
-        s = val.strip()
-        if not s or s == "(없음)":
-            return "" if s != "(없음)" else "(없음)"
-        if s.startswith("["):
-            try:
-                raw = json.loads(s)
-            except (TypeError, ValueError, json.JSONDecodeError):
-                return s
-        else:
-            return s
+        text = val.strip()
+        if not text.startswith("["):
+            return text
+        try:
+            raw = json.loads(text)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return text
     if isinstance(raw, dict):
         raw = [raw]
     if not isinstance(raw, list):
         return _norm_scalar_plain(raw)
-
-    lines: List[str] = []
-    for row in raw:
-        if not isinstance(row, dict):
-            piece = _norm_scalar_plain(row)
-            if piece:
-                lines.append(piece)
-            continue
-        w = str(row.get("spec_width") or row.get("w") or row.get("width") or "").strip()
-        d = str(row.get("spec_depth") or row.get("d") or row.get("depth") or "").strip()
-        h = str(row.get("spec_height") or row.get("h") or row.get("height") or "").strip()
-        parts = [p for p in (w, d, h) if p]
-        if parts:
-            lines.append("x".join(parts))
-    return " / ".join(lines)
+    return " / ".join(text for text in map(_spec_row_text, raw) if text)
 
 
 def _norm_scalar_plain(value: Any) -> str:
@@ -98,60 +91,48 @@ _STRUCT_FIELD_LABELS: Dict[str, str] = {
 }
 
 
+_SIZE_KEYS = ("spec_width", "spec_depth", "spec_height", "w", "d", "h", "width", "depth", "height")
+
+
+def _has_size(value: Any) -> bool:
+    """치수 칸이 하나라도 있는 dict 인가."""
+    return isinstance(value, dict) and any(key in value for key in _SIZE_KEYS)
+
+
+def _display_text(text: str) -> str:
+    """글자 값 표기. JSON 을 글자로 담은 값은 풀어서 적는다."""
+    if text[:1] + text[-1:] not in ("{}", "[]"):
+        return text
+    try:
+        parsed = json.loads(text)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return text
+    return format_value_for_display(parsed) or "(구조 변경)"
+
+
+def _display_dict(value: Dict[Any, Any]) -> str:
+    """dict 를 ``이름표 값`` 의 나열로 적는다. 빈 값은 뺀다."""
+    parts: List[str] = []
+    for key, nested in value.items():
+        text = format_value_for_display(nested)
+        if text:
+            label = _ITEM_FIELD_LABELS.get(key) or _STRUCT_FIELD_LABELS.get(key) or str(key)
+            parts.append(f"{label} {text}")
+    return ", ".join(parts)
+
+
 def format_value_for_display(val: Any) -> str:
     """변경 이력 from/to 표기 SSOT. JSON·dict/list repr 절대 금지."""
-    if val is None:
-        return ""
-    if isinstance(val, bool):
-        return "1" if val else "0"
-    if isinstance(val, (int, float)):
-        return str(val)
     if isinstance(val, str):
-        s = val.strip()
-        if not s or s == "(없음)":
-            return s
-        if (s.startswith("{") and s.endswith("}")) or (s.startswith("[") and s.endswith("]")):
-            try:
-                parsed = json.loads(s)
-            except (TypeError, ValueError, json.JSONDecodeError):
-                return s
-            formatted = format_value_for_display(parsed)
-            return formatted if formatted else "(구조 변경)"
-        return s
+        return _display_text(val.strip())
     if isinstance(val, list):
-        if not val:
-            return ""
         # 스펙행 형태면 WxDxH
-        if any(
-            isinstance(x, dict)
-            and any(k in x for k in ("spec_width", "spec_depth", "spec_height", "w", "d", "h", "width", "depth", "height"))
-            for x in val
-        ):
-            spec = format_spec_rows_display(val)
-            if spec:
-                return spec
-        parts = [format_value_for_display(x) for x in val]
-        return ", ".join(p for p in parts if p)
+        spec = format_spec_rows_display(val) if any(map(_has_size, val)) else ""
+        return spec or ", ".join(text for text in map(format_value_for_display, val) if text)
     if isinstance(val, dict):
-        if not val:
-            return ""
         # 단일 치수 dict
-        if any(k in val for k in ("spec_width", "spec_depth", "spec_height", "w", "d", "h", "width", "depth", "height")):
-            spec = format_spec_rows_display([val])
-            if spec:
-                return spec
-        parts: List[str] = []
-        for key, nested in val.items():
-            nested_s = format_value_for_display(nested)
-            if not nested_s:
-                continue
-            label = (
-                _ITEM_FIELD_LABELS.get(key)
-                or _STRUCT_FIELD_LABELS.get(key)
-                or str(key)
-            )
-            parts.append(f"{label} {nested_s}")
-        return ", ".join(parts)
+        spec = format_spec_rows_display([val]) if _has_size(val) else ""
+        return spec or _display_dict(val)
     return _norm_scalar_plain(val)
 
 

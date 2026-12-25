@@ -28,6 +28,15 @@ def _history_event_at_raw(event: Mapping[str, Any]) -> str:
     return str(event.get('transferred_at') or event.get('at') or event.get('updated_at') or '').strip()
 
 
+def _turn_label(status: str, handover: str, has_assignee: bool) -> str:
+    """지금 누가 움직일 차례인지 알려 주는 글."""
+    if status == 'CONFIRMED':
+        return {'waiting': '도면팀 최종 도면 차례', 'ready': '도면팀 생산 넘김 차례'}.get(handover, '완료')
+    if status in ('TRANSFERRED', 'RETURNED'):
+        return '영업 확인 차례' if status == 'TRANSFERRED' else '도면팀 수정 차례'
+    return '도면팀 작업 차례' if has_assignee else '도면 담당 지정 필요'
+
+
 def _build_drawing_turn(
     drawing_status: str,
     has_assignee: bool,
@@ -56,18 +65,7 @@ def _build_drawing_turn(
             'sub': (f'도면팀 {transfer_round}차 전달' if transfer_round else '도면 전달 대기') + f' · 도면 {file_count}장',
             'tone': 'other',
         }
-    if status == 'TRANSFERRED':
-        label = '영업 확인 차례'
-    elif status == 'RETURNED':
-        label = '도면팀 수정 차례'
-    elif status == 'CONFIRMED' and handover == 'waiting':
-        label = '도면팀 최종 도면 차례'
-    elif status == 'CONFIRMED' and handover == 'ready':
-        label = '도면팀 생산 넘김 차례'
-    elif status == 'CONFIRMED':
-        label = '완료'
-    else:
-        label = '도면팀 작업 차례' if has_assignee else '도면 담당 지정 필요'
+    label = _turn_label(status, handover, has_assignee)
     awaiting_handover = status == 'CONFIRMED' and handover in ('waiting', 'ready')
     is_mine = (
         (status == 'TRANSFERRED' and can_confirm_receipt)

@@ -1,0 +1,6 @@
+{
+ "foms/services/orders/drawing_transfer.py:replace_same_sheet_files": {
+  "why": "빠질 옛 장의 번호 고르기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_same_sheet_replacement_is_the_same"
+ }
+}

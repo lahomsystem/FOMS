@@ -149,9 +149,6 @@ def final_drawing_block(order: Any = None, *, sd: Any = None, stage: Any = None)
 
 
 def handover_block(order: Any) -> Optional[GateBlock]:
-    """전이 엔진 방어선이 보는 두 겹 — 먼저 도면 확정(DRAWING_STATUS), 그다음 최종 도면 올림(FINAL_DRAWING_PENDING).
-
-    ``DRAWING_GATED_COMMANDS`` 는 엔진이 한 줄로 읽도록 여기서도 내보낸다.
-    """
+    """전이 엔진 방어선이 보는 두 겹 — 먼저 도면 확정(DRAWING_STATUS), 그다음 최종 도면 올림(FINAL_DRAWING_PENDING)."""
     sd = getattr(order, "structured_data", None)
     return confirm_exit_block(sd) or final_drawing_block(order, sd=sd)

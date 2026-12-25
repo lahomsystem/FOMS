@@ -167,6 +167,58 @@ def _parse_cancel_items(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _check_cancel_targets(sd: dict[str, Any], cancels: list[dict[str, Any]]) -> None:
+    """취소할 제품이 이 주문에 살아 있고, 취소한 뒤에도 만들 제품이 남는지 본다. 아니면 거절한다."""
+    by_ref = _items_by_ref(sd)
+    for c in cancels:
+        item = by_ref.get(c["uid"])
+        if item is None:
+            raise PartialConfirmError("UNKNOWN_ITEM", "이 주문에 없는 제품이에요. 화면을 새로 고쳐 주세요.")
+        if is_item_cancelled(item):
+            raise PartialConfirmError("ITEM_ALREADY_CANCELLED", "이미 취소된 제품이에요.")
+
+    cancel_uids = {c["uid"] for c in cancels}
+    remaining = [it for ref, it in by_ref.items() if not is_item_cancelled(it) and ref not in cancel_uids]
+    if by_ref and not remaining:
+        raise PartialConfirmError(
+            "NO_ITEMS_LEFT", "생산할 제품이 없어요. 전부 취소라면 주문 취소로 처리해 주세요.")
+
+
+def _selected_keys(current_keys: list[str], final_drawing_keys: Any) -> list[str]:
+    """최종 도면으로 고른 key 목록. 도면 번호 순서를 지키고, ``None`` 이면 지금 도면 모두다."""
+    if final_drawing_keys is None:
+        return list(current_keys)
+    if not isinstance(final_drawing_keys, list):
+        raise PartialConfirmError("INVALID_FINAL_DRAWINGS", "최종 도면 목록 형식이 올바르지 않아요.")
+    wanted = {str(k or "").strip() for k in final_drawing_keys} - {""}
+    if wanted - set(current_keys):
+        raise PartialConfirmError(
+            "UNKNOWN_DRAWING", "지금 도면 목록에 없는 도면이 있어요. 화면을 새로 고쳐 주세요.")
+    return [k for k in current_keys if k in wanted]
+
+
+def _split_final_and_excluded(
+    sd: dict[str, Any], current: list[dict[str, Any]], selected: list[str], cancel_uids: set[str], *, picked: bool,
+) -> tuple[list[str], list[dict[str, Any]]]:
+    """지금 도면을 공장으로 갈 key 와 빠질 도면으로 가른다. ``picked`` 는 사람이 최종 도면을 직접 골랐는지다."""
+    excluded: list[dict[str, Any]] = []
+    final_keys: list[str] = []
+    for entry in current:
+        key = _file_key(entry)
+        linked = file_item_uids(sd, entry)
+        only_cancelled = bool(linked) and all(u in cancel_uids for u in linked)
+        if only_cancelled and picked and key in selected:
+            raise PartialConfirmError(
+                "CANCELLED_ITEM_DRAWING_SELECTED", "취소한 제품의 도면은 최종 도면에 넣을 수 없어요.")
+        if only_cancelled:
+            excluded.append({"key": key, "reason": EXCLUDE_REASON_ITEM_CANCELLED, "item_uids": linked})
+        elif key in selected:
+            final_keys.append(key)
+        else:
+            excluded.append({"key": key, "reason": EXCLUDE_REASON_NOT_SELECTED, "item_uids": linked})
+    return final_keys, excluded
+
+
 def plan_partial_confirm(
     structured_data: dict[str, Any],
     final_drawing_keys: Any,
@@ -191,54 +243,49 @@ def plan_partial_confirm(
 
     sd = structured_data if isinstance(structured_data, dict) else {}
     current = [f for f in (sd.get("drawing_current_files") or []) if _file_key(f)]
-    current_keys = [_file_key(f) for f in current]
-
-    by_ref = _items_by_ref(sd)
-    items = list(by_ref.values())
-    for c in cancels:
-        item = by_ref.get(c["uid"])
-        if item is None:
-            raise PartialConfirmError("UNKNOWN_ITEM", "이 주문에 없는 제품이에요. 화면을 새로 고쳐 주세요.")
-        if is_item_cancelled(item):
-            raise PartialConfirmError("ITEM_ALREADY_CANCELLED", "이미 취소된 제품이에요.")
-
-    cancel_uids = {c["uid"] for c in cancels}
-    remaining = [it for ref, it in by_ref.items() if not is_item_cancelled(it) and ref not in cancel_uids]
-    if items and not remaining:
-        raise PartialConfirmError(
-            "NO_ITEMS_LEFT", "생산할 제품이 없어요. 전부 취소라면 주문 취소로 처리해 주세요.")
-
-    if final_drawing_keys is None:
-        selected = list(current_keys)
-    else:
-        if not isinstance(final_drawing_keys, list):
-            raise PartialConfirmError("INVALID_FINAL_DRAWINGS", "최종 도면 목록 형식이 올바르지 않아요.")
-        wanted = {str(k or "").strip() for k in final_drawing_keys} - {""}
-        unknown = wanted - set(current_keys)
-        if unknown:
-            raise PartialConfirmError(
-                "UNKNOWN_DRAWING", "지금 도면 목록에 없는 도면이 있어요. 화면을 새로 고쳐 주세요.")
-        selected = [k for k in current_keys if k in wanted]  # 도면 번호 순서 유지
-
-    excluded: list[dict[str, Any]] = []
-    final_keys: list[str] = []
-    for entry, key in zip(current, current_keys):
-        linked = file_item_uids(sd, entry)
-        only_cancelled = bool(linked) and all(u in cancel_uids for u in linked)
-        if only_cancelled:
-            if final_drawing_keys is not None and key in selected:
-                raise PartialConfirmError(
-                    "CANCELLED_ITEM_DRAWING_SELECTED", "취소한 제품의 도면은 최종 도면에 넣을 수 없어요.")
-            excluded.append({"key": key, "reason": EXCLUDE_REASON_ITEM_CANCELLED, "item_uids": linked})
-        elif key in selected:
-            final_keys.append(key)
-        else:
-            excluded.append({"key": key, "reason": EXCLUDE_REASON_NOT_SELECTED, "item_uids": linked})
-
-    if current_keys and not final_keys:
+    _check_cancel_targets(sd, cancels)
+    selected = _selected_keys([_file_key(f) for f in current], final_drawing_keys)
+    final_keys, excluded = _split_final_and_excluded(
+        sd, current, selected, {c["uid"] for c in cancels}, picked=final_drawing_keys is not None)
+    if current and not final_keys:
         raise PartialConfirmError("NO_FINAL_DRAWING", "공장으로 갈 도면을 하나 이상 골라 주세요.")
 
     return PartialConfirmPlan(final_keys=final_keys, excluded=excluded, cancels=cancels)
+
+
+def _mark_cancelled_items(
+    structured_data: dict[str, Any], plan: PartialConfirmPlan, *, actor_user_id: int | None, at_iso: str, source: str,
+) -> dict[str, str]:
+    """취소한 제품에 취소 표시를 남긴다. uid 가 없던 제품에는 새로 매기고 ``{idx:N: 새 uid}`` 를 돌려준다."""
+    by_ref = {c["uid"]: c for c in plan.cancels}
+    minted: dict[str, str] = {}
+    raw_items = structured_data.get("items") if isinstance(structured_data.get("items"), list) else []
+    for i, item in enumerate(raw_items):
+        ref = item_ref(raw_items, i)
+        if ref in by_ref and isinstance(item, dict):
+            c = by_ref[ref]
+            if ref.startswith(_IDX_PREFIX):
+                item[ITEM_UID_KEY] = minted.setdefault(ref, str(uuid.uuid4()))
+            item["cancel"] = {
+                "at": at_iso, "by_user_id": actor_user_id,
+                "reason": c["reason"], "note": c["note"], "source": source,
+            }
+    return minted
+
+
+def _move_excluded_files(structured_data: dict[str, Any], plan: PartialConfirmPlan, at_iso: str) -> list[Any]:
+    """최종 도면만 현재 목록에 남기고, 빠진 도면을 까닭과 함께 덧붙인 목록을 돌려준다."""
+    current = [f for f in (structured_data.get("drawing_current_files") or []) if _file_key(f)]
+    excluded_by_key = {e["key"]: e for e in plan.excluded}
+    keep = set(plan.final_keys)
+    structured_data["drawing_current_files"] = [f for f in current if _file_key(f) in keep]
+
+    moved = list(structured_data.get("drawing_excluded_files") or [])
+    for f in current:
+        key = _file_key(f)
+        if key in excluded_by_key:
+            moved.append(dict(f, excluded_reason=excluded_by_key[key]["reason"], excluded_at=at_iso))
+    return moved
 
 
 def apply_partial_confirm(
@@ -255,30 +302,9 @@ def apply_partial_confirm(
         확정 이력 항목에 붙일 요약 ``{final_drawing_keys, excluded_drawings,
         cancelled_item_uids, estimate_needs_update}``.
     """
-    by_ref = {c["uid"]: c for c in plan.cancels}
-    minted: dict[str, str] = {}  # idx:N → 새 uid
-    raw_items = structured_data.get("items") if isinstance(structured_data.get("items"), list) else []
-    for i, item in enumerate(raw_items):
-        ref = item_ref(raw_items, i)
-        if ref in by_ref and isinstance(item, dict):
-            c = by_ref[ref]
-            if ref.startswith(_IDX_PREFIX):
-                item[ITEM_UID_KEY] = minted.setdefault(ref, str(uuid.uuid4()))
-            item["cancel"] = {
-                "at": at_iso, "by_user_id": actor_user_id,
-                "reason": c["reason"], "note": c["note"], "source": source,
-            }
-
-    current = [f for f in (structured_data.get("drawing_current_files") or []) if _file_key(f)]
-    excluded_by_key = {e["key"]: e for e in plan.excluded}
-    keep = set(plan.final_keys)
-    structured_data["drawing_current_files"] = [f for f in current if _file_key(f) in keep]
-
-    moved = list(structured_data.get("drawing_excluded_files") or [])
-    for f in current:
-        key = _file_key(f)
-        if key in excluded_by_key:
-            moved.append(dict(f, excluded_reason=excluded_by_key[key]["reason"], excluded_at=at_iso))
+    minted = _mark_cancelled_items(
+        structured_data, plan, actor_user_id=actor_user_id, at_iso=at_iso, source=source)
+    moved = _move_excluded_files(structured_data, plan, at_iso)
     for e in plan.excluded:
         e["item_uids"] = [minted.get(u, u) for u in e.get("item_uids") or []]
     for c in plan.cancels:

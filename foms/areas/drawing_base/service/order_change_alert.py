@@ -199,20 +199,56 @@ def _find_mergeable_history(
     return idx
 
 
-def apply_drawing_order_change_alert(
-    db: Session,
-    order: Order,
+#: 앞 줄에 합칠 때 다시 쓰는 칸.
+_MERGED_FIELDS = ("changes", "changed_fields", "note", "at", "acked", "by_user_id", "by_user_name")
+
+
+def _record_change(
     old_sd: dict,
     new_sd: dict,
+    changes: List[Dict[str, str]],
     *,
     actor_user_id: Optional[int],
     actor_name: str,
-    old_notes: Any = None,
-    new_notes: Any = None,
-    old_is_regional: Any = None,
-    new_is_regional: Any = None,
-    old_construction_type: Any = None,
-    new_construction_type: Any = None,
+    now: _dt.datetime,
+) -> Tuple[Dict[str, Any], bool]:
+    """변경을 ``new_sd`` 의 이력에 적는다. 같은 사람이 곧바로 또 고쳤으면 앞 줄에 합친다.
+
+    Returns:
+        (적은 이력 한 줄, 앞 줄에 합쳤는지).
+    """
+    # Form PUT may send a stale drawing_transfer_history snapshot — always base on DB old_sd.
+    history = list(copy.deepcopy((old_sd or {}).get("drawing_transfer_history") or []))
+    merge_idx = _find_mergeable_history(history, actor_user_id=actor_user_id, now=now)
+    merged = merge_idx is not None
+    # 칸이 빠진 옛 줄에 합칠 때 새 칸이 붙는 차례도 정해 둔다.
+    entry: Dict[str, Any] = (
+        {**dict.fromkeys(history[merge_idx]), **dict.fromkeys(_MERGED_FIELDS), **history[merge_idx]}
+        if merged else {"action": HISTORY_ACTION})
+    rows = _merge_change_lists(entry.get("changes") or [], changes) if merged else list(changes)
+    entry.update({
+        "by_user_id": actor_user_id,
+        "by_user_name": actor_name,
+        "at": _now_str(),
+        "note": summarize_changes(rows),
+        "changed_fields": [c.get("path") for c in rows if c.get("path")],
+        "changes": rows,
+        "acked": False,
+    })
+    if merged:
+        history[merge_idx] = entry
+    else:
+        history.append(entry)
+    new_sd["drawing_transfer_history"] = history
+    return entry, merged
+
+
+def apply_drawing_order_change_alert(
+    db: Session, order: Order, old_sd: dict, new_sd: dict,
+    *, actor_user_id: Optional[int], actor_name: str,
+    old_notes: Any = None, new_notes: Any = None,
+    old_is_regional: Any = None, new_is_regional: Any = None,
+    old_construction_type: Any = None, new_construction_type: Any = None,
 ) -> Tuple[Optional[Notification], bool]:
     """diff·게이트 후 history/pending/Notification 반영.
 
@@ -227,93 +263,55 @@ def apply_drawing_order_change_alert(
         return None, False
 
     changes = compute_drawing_relevant_changes(
-        old_sd,
-        new_sd,
-        old_notes=old_notes,
-        new_notes=new_notes,
-        old_is_regional=old_is_regional,
-        new_is_regional=new_is_regional,
-        old_construction_type=old_construction_type,
-        new_construction_type=new_construction_type,
+        old_sd, new_sd, old_notes=old_notes, new_notes=new_notes,
+        old_is_regional=old_is_regional, new_is_regional=new_is_regional,
+        old_construction_type=old_construction_type, new_construction_type=new_construction_type,
     )
-    if not changes:
-        return None, False
-    if not should_alert_drawing_team(order, new_sd):
+    if not changes or not should_alert_drawing_team(order, new_sd):
         return None, False
 
     now = now_utc_naive()
-    impacting = drawing_impacting_changes(changes)
-    note = summarize_changes(changes)
-    # Form PUT may send a stale drawing_transfer_history snapshot — always base on DB old_sd.
-    history = list(copy.deepcopy((old_sd or {}).get("drawing_transfer_history") or []))
-    merge_idx = _find_mergeable_history(history, actor_user_id=actor_user_id, now=now)
+    entry, merged = _record_change(
+        old_sd, new_sd, changes, actor_user_id=actor_user_id, actor_name=actor_name, now=now)
+    # 합쳤으면 누적분으로 판정한다 — 앞선 변경에 도면 항목이 있었으면 배지·알림을 유지한다.
+    if not drawing_impacting_changes(entry["changes"]):
+        # 도면과 무관한 변경 — 작업실 타임라인에만 남기고 알림·배지는 만들지 않는다.
+        # 기존 플래그는 건드리지 않는다(앞선 미확인 도면 변경이 지워지면 안 된다).
+        return None, False
+    _set_pending_flag(new_sd, True)
 
-    if merge_idx is not None:
-        entry = dict(history[merge_idx])
-        merged = _merge_change_lists(entry.get("changes") or [], changes)
-        entry["changes"] = merged
-        entry["changed_fields"] = [c.get("path") for c in merged if c.get("path")]
-        entry["note"] = summarize_changes(merged)
-        entry["at"] = _now_str()
-        entry["acked"] = False
-        entry["by_user_id"] = actor_user_id
-        entry["by_user_name"] = actor_name
-        history[merge_idx] = entry
-        new_sd["drawing_transfer_history"] = history
-        # 누적분 기준으로 판정한다 — 앞선 변경에 도면 항목이 있었으면 배지·알림을 유지한다.
-        merged_impacting = drawing_impacting_changes(merged)
-        if merged_impacting:
-            _set_pending_flag(new_sd, True)
-        else:
-            # 비영향 변경은 기존 배지를 끄지도 켜지도 않는다(앞선 미확인 도면 변경 보호).
-            return None, False
+    title, facts = _alert_title(new_sd), _alert_facts(entry["changes"])
+    message = f"주문 #{order.id} — {entry['note']} (변경: {actor_name})"
+    # 이력만 합쳐지고 알림 줄이 없으면 새로 만든다.
+    notif = _find_mergeable_notification(
+        db, int(order.id), actor_user_id=actor_user_id, now=now) if merged else None
+    if notif is not None:
+        notif.title, notif.message, notif.facts = title, message, facts
+        return notif, False
+    return _add_notification(
+        db, order, title=title, message=message, facts=facts,
+        actor_user_id=actor_user_id, actor_name=actor_name), True
 
-        notif = _find_mergeable_notification(
-            db, int(order.id), actor_user_id=actor_user_id, now=now
-        )
-        if notif is not None:
-            notif.title = _alert_title(new_sd)
-            notif.message = f"주문 #{order.id} — {entry['note']} (변경: {actor_name})"
-            notif.facts = _alert_facts(merged)
-            return notif, False
-        # history만 merge되고 알림 row가 없으면 새로 생성
-        note = entry["note"]
 
-    else:
-        entry = {
-            "action": HISTORY_ACTION,
-            "by_user_id": actor_user_id,
-            "by_user_name": actor_name,
-            "at": _now_str(),
-            "note": note,
-            "changed_fields": [c.get("path") for c in changes if c.get("path")],
-            "changes": list(changes),
-            "acked": False,
-        }
-        history.append(entry)
-        new_sd["drawing_transfer_history"] = history
-        if impacting:
-            _set_pending_flag(new_sd, True)
-        else:
-            # 도면과 무관한 변경 — 작업실 타임라인에만 남기고 알림·배지는 만들지 않는다.
-            # 기존 플래그는 건드리지 않는다(앞선 미확인 도면 변경이 지워지면 안 된다).
-            return None, False
-
+def _add_notification(
+    db: Session, order: Order, *, title: str, message: str, facts: Optional[dict],
+    actor_user_id: Optional[int], actor_name: str,
+) -> Notification:
+    """도면팀 알림 줄을 만들고 받을 사람마다 나눠 적는다."""
     notif = Notification(
         order_id=int(order.id),
         notification_type=NOTIFICATION_TYPE,
         target_team="DRAWING",
-        title=_alert_title(new_sd),
-        facts=_alert_facts(entry.get("changes") or changes),
-        message=f"주문 #{order.id} — {note} (변경: {actor_name})",
+        title=title,
+        facts=facts,
+        message=message,
         created_by_user_id=actor_user_id,
         created_by_name=actor_name,
     )
     db.add(notif)
     db.flush()
-
     fan_out_new_notification(db, notif, actor_user_id=actor_user_id)
-    return notif, True
+    return notif
 
 
 def finalize_drawing_order_change_alert(
