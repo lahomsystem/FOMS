@@ -13,9 +13,11 @@ from tools.qa.profiles.crew_pay import API, CLOSE_PANEL, MINE, OPEN_WORKER, PAGE
 
 ROOTS = ("#foms-settle-ip-root", ".foms-ip-page")
 LOOK = Look(page=PAGE, screen=Screen(whole=ROOTS, texts=ROOTS, unseen=UNSEEN, history=True, styled=True), quiet=("/api/notices", "notif", "favicon"), rest=1000)
-#: 화면의 요청 함수로 보내고, 받은 답을 [번호, 글] 로 돌려준다.
-SEND = """([method, url, body]) => window.FomsSettleInstallerPay.request(method, url, body)
-    .then(() => [200, ''], err => [err.status, err.message])"""
+#: 저장 요청을 보내고 받은 답을 [번호, 거절한 까닭] 으로 돌려준다.
+SEND = """async ([method, url, body]) => {
+    const answer = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    return [answer.status, (await answer.json()).error || ''];
+}"""
 OK, CLOSE_DIALOG = "[data-settlement-ip-dok]", "[data-settlement-ip-dclose]"
 REASON = "[data-settlement-ip-dbody] textarea"
 CHECK = "[data-settlement-ip-rows] [data-settlement-ip-check]"
@@ -79,6 +81,47 @@ def office_issues(tab: Tab) -> None:
     tab.reload()
 
 
+def card(code: str) -> str:
+    """확인 필요 화면에서 그 종류의 카드."""
+    return f'.s-ipi-card[data-code="{code}"]:not(.is-fixed)'
+
+
+def office_fix(tab: Tab) -> None:
+    """확인 필요 카드에서 바로 고친다. 고르지 않고 눌러 거절도 받아 본다."""
+    tab.go(f"{TAB}&ip_month=2026-10")
+    tab.click("[data-settlement-ip-issues-for]", name="확인 필요", ms=2200)
+    for code, button in (("NO_CATEGORY", "분류 정하기"), ("NO_WORKER", "시공자 정하기"), ("ZERO_UNITS", "자수 넣기"), ("AS_CHECK", "금액 정하기")):
+        tab.click(f'{card(code)} button:has-text("{button}")', name=f"고르지 않고 {button}", ms=1500)
+    tab.pick(f"{card('NO_CATEGORY')} select", 1)
+    tab.press(f"{card('NO_CATEGORY')} .s-ipi-rule input", ms=100)
+    tab.click(f'{card("NO_CATEGORY")} button:has-text("분류 정하기")', name="이 한 건만 분류 정함", ms=2500)
+    tab.press(f"{card('NO_WORKER')} .s-ipi-who-box", 0, ms=100)
+    tab.click(f"{card('NO_WORKER')} .s-ipi-who-box", 1, name="두 명 고름")
+    tab.click(f'{card("NO_WORKER")} button:has-text("시공자 정하기")', name="두 명으로 정함", ms=2500)
+    tab.pick(f"{card('ZERO_UNITS')} select", 1)
+    write(tab, f"{card('ZERO_UNITS')} input", "2.4")
+    tab.click(f'{card("ZERO_UNITS")} button:has-text("자수 넣기")', name="자수 넣음", ms=2500)
+    tab.pick(f"{card('AS_CHECK')} select", 1)
+    tab.click(f'{card("AS_CHECK")} button:has-text("금액 정하기")', name="AS 금액 정함", ms=2500)
+    tab.click(f'{card("AS_CHECK")} button:has-text("안 갔음")', name="안 갔음", ms=2500)
+    tab.reload()
+
+
+def office_detail(tab: Tab) -> None:
+    """내역 창에서 금액 · 운임 · 추가 금액을 고치고 되돌린다. 체크도 넣었다 뺀다."""
+    tab.go(f"{TAB}&ip_month=2026-10")
+    tab.click(of("나래"), name="나래 내역")
+    panel = "[data-settlement-ip-panel]"
+    for button in ("시공비 직접 고치기", "운임 직접 고치기", "추가 금액 넣기", "금액 직접 넣기"):
+        target = f'{panel} button:is(:text-is("{button}"), [title*="{button}"], [aria-label*="{button}"])'
+        if tab.click(target, name=button):
+            tab.click(OK, name=f"{button}: 빈 채로 저장")
+            tab.click(CLOSE_DIALOG, name=f"{button}: 그만둠")
+    tab.click(f'{panel} input[type="checkbox"]', name="체크", ms=1500)
+    tab.click(f'{panel} input[type="checkbox"]', name="체크 풀기", ms=1500)
+    tab.reload()
+
+
 def office_advance(tab: Tab) -> None:
     """가불을 적고 지운다."""
     tab.go(f"{TAB}&ip_month=2026-10")
@@ -115,9 +158,8 @@ def office_settings(tab: Tab) -> None:
     write(tab, "[data-ip-phone]", "02-000-1234")
     tab.snap("고치고 저장 전")
     tab.click("[data-ip-phone-box] [data-ip-save]", name="저장", ms=1800)
-    tab.note("낡은 설정", tab.page.evaluate("""() => window.FomsSettleInstallerPay
-        .request('PUT', '/api/installer-pay/settings', {base_version: window.__old.version, settings: window.__old.settings})
-        .then(() => [200, ''], err => [err.status, err.message])"""))
+    stale = tab.page.evaluate("() => ({base_version: window.__old.version, settings: window.__old.settings})")
+    send(tab, "낡은 설정", "PUT", "/settings", stale)
     tab.click("[data-settlement-ip-settings-back]", name="돌아가기")
     tab.reload()
 
@@ -204,7 +246,7 @@ def phone_hidden(tab: Tab) -> None:
 
 
 RUNS = [
-    *(Run("admin", "pc", scene) for scene in (office_look, office_workers, office_issues, office_advance, office_twice, office_settings)),
+    *(Run("admin", "pc", scene) for scene in (office_look, office_workers, office_issues, office_advance, office_twice, office_fix, office_detail, office_settings)),
     Run("admin", "pc", close_stale), Run("admin", "pc", close_month), Run("accounting", "pc", close_accounting),
     Run("installer", "phone", phone_mine), Run("installer2", "phone", phone_others), Run("unlinked", "phone", phone_others),
     Run("admin", "pc", phone_shut), Run("installer", "phone", phone_hidden)]
