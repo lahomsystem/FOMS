@@ -19,7 +19,7 @@ from foms.services.orders.as_schedule_link import (
 from models import Order
 
 
-def _shipment_names(order: Order) -> Optional[List[Any]]:
+def shipment_names(order: Order) -> Optional[List[Any]]:
     """주문에 적힌 시공자 이름 목록 그대로. 칸이 없으면 None 이다."""
     sd = getattr(order, "structured_data", None) or {}
     shipment = sd.get("shipment") if isinstance(sd, dict) else None
@@ -29,13 +29,13 @@ def _shipment_names(order: Order) -> Optional[List[Any]]:
     return copy.deepcopy(raw) if isinstance(raw, list) else None
 
 
-def _normalized_ship_names(ship: Order) -> List[str]:
+def normalized_ship_names(ship: Order) -> List[str]:
     """출고 줄의 시공자 이름. 이름판에 저장할 때와 똑같이 다듬는다."""
-    patch = build_shipment_settings_patch({"construction_workers": _shipment_names(ship) or []})
+    patch = build_shipment_settings_patch({"construction_workers": shipment_names(ship) or []})
     return list(patch.get("construction_workers") or [])
 
 
-def _write_as_names(sd: dict, names: Optional[List[Any]]) -> None:
+def write_as_names(sd: dict, names: Optional[List[Any]]) -> None:
     """AS 문서의 시공자 이름을 바꾼다. 받은 문서를 그 자리에서 고친다.
 
     ``names`` 가 None 이면 칸을 지운다. 목록이면 이름판을 저장하는 함수로 적어, 출고의 다른 칸은
@@ -49,7 +49,7 @@ def _write_as_names(sd: dict, names: Optional[List[Any]]) -> None:
     sd["shipment"] = apply_shipment_settings(sd, {"construction_workers": list(names)})["shipment"]
 
 
-def _build_apply_snapshot(
+def build_apply_snapshot(
     as_id: int, cycle_id: str, ship_date: str, prev_date: str, prev_time: str,
     prev_crew_ids: List[int], ship_crew_ids: List[int], prev_names: Optional[List[Any]],
     applied_names: Optional[List[str]], rec_transition_id: Optional[int], *,
@@ -67,7 +67,7 @@ def _build_apply_snapshot(
     }
 
 
-def _make_apply_mutator(
+def make_apply_mutator(
     ship_id: int, ship_date: str, applied_names: Optional[List[str]],
     system_log_text: Optional[str], actor_user_id: int, now: datetime.datetime,
 ) -> Callable[[dict], None]:
@@ -79,14 +79,14 @@ def _make_apply_mutator(
             user_id=actor_user_id, user_name="", now=now,
         )
         if applied_names:
-            _write_as_names(sd, applied_names)
+            write_as_names(sd, applied_names)
         if system_log_text:
             append_system_log(sd, text=system_log_text)
 
     return _apply_as_mutator
 
 
-def _make_cancel_mutator(
+def make_cancel_mutator(
     as_order: Order, rec: Dict[str, Any], owns_link: bool, system_log_text: Optional[str],
 ) -> Optional[Callable[[dict], None]]:
     """뗄 때 AS 문서에서 바꿀 것. 바꿀 것이 하나도 없으면 None 을 준다.
@@ -95,7 +95,7 @@ def _make_cancel_mutator(
     때만 되돌리고, 이름을 적어 두지 않은 옛 기록이면 그대로 둔다.
     """
     applied = rec.get("applied_names")
-    restore_names = bool(applied) and _shipment_names(as_order) == list(applied)
+    restore_names = bool(applied) and shipment_names(as_order) == list(applied)
     previous = rec.get("previous_names")
     previous = list(previous) if isinstance(previous, list) else None
 
@@ -103,7 +103,7 @@ def _make_cancel_mutator(
         if owns_link:
             clear_link(sd)
         if restore_names:
-            _write_as_names(sd, previous)
+            write_as_names(sd, previous)
         if system_log_text:
             append_system_log(sd, text=system_log_text)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import Response, jsonify, request, session
 
-from foms.areas.ship_setup.routes.settings import _reference_policy_decision
+from foms.areas.ship_setup.routes.settings import reference_policy_decision
 from foms.areas.ship_setup.service import logos as svc
 from foms.core.auth import log_access, login_required
 from foms.core.db import get_db
@@ -19,7 +19,7 @@ def _fail(message: str, status: int, code: str | None = None):
 
 
 def _denied():
-    _user, decision = _reference_policy_decision()
+    _user, decision = reference_policy_decision()
     if decision.allowed:
         return None
     return _fail(decision.reason, decision.status, decision.code)

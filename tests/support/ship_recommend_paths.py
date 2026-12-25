@@ -17,7 +17,7 @@ _CODE = {
     ),
     "_build_linked_schedules_for_targets": (
         "foms.api.shipment.recommendations:_build_linked_schedules_for_targets",
-        "foms.areas.ship_recommend.service.linked:_build_linked_schedules_for_targets",
+        "foms.areas.ship_recommend.service.linked:build_linked_schedules_for_targets",
     ),
     "_build_targets_for_order_ids": (
         "foms.api.shipment.recommendations:_build_targets_for_order_ids",
@@ -57,7 +57,7 @@ _CODE = {
 _PATCHES: dict[str, tuple[str, str]] = {
     "_build_linked_schedules_for_targets": (
         "foms.api.shipment.recommendations:_build_linked_schedules_for_targets",
-        "foms.areas.ship_recommend.service.targets:_build_linked_schedules_for_targets",
+        "foms.areas.ship_recommend.service.targets:build_linked_schedules_for_targets",
     ),
     "get_cached_target": (
         "foms.api.shipment.recommendations:get_cached_target",
@@ -77,7 +77,7 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
     "_compute_recommendation_payload": (
         "foms.api.shipment.recommendations:_compute_recommendation_payload",
-        "foms.areas.ship_recommend.routes.recommend:_compute_recommendation_payload",
+        "foms.areas.ship_recommend.routes.recommend:compute_recommendation_payload",
     ),
     "render_template": (
         "foms.api.shipment.recommendations:render_template",

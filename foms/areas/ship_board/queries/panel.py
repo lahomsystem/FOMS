@@ -19,7 +19,7 @@ from foms.services.partners.schedule_request import (
 from models import Order, OrderScheduleDate
 
 # 출고 목록 행(패널 · 목록 fallback 쿼리 공용)이 읽는 Order 칼럼 — 빠지면 행마다 칼럼 하나씩 지연 로드(N+1)가 난다.
-# structured_data 는 64KB JSONB 라 패널에선 빼고 _hydrate_structured_data 로 필요한 행만 배치 주입한다.
+# structured_data 는 64KB JSONB 라 패널에선 빼고 hydrate_structured_data 로 필요한 행만 배치 주입한다.
 # 폰이 98문 · 태블릿 37문이던 원인이었다. 아래 뒤쪽 칼럼을 읽는 곳 —
 #   partner_org_id      : 이 라우트 unpaid_order_ids 대상 고르기
 #   is_self_measurement : dashboard_main.html 고객 칸 '자가실측' 표시
@@ -28,7 +28,7 @@ from models import Order, OrderScheduleDate
 #   erp_stage_code      : 줄 종류 판정(schedule_row_kind — AS 상태 주문의 본 흐름이 열렸는가) · 패널 집계
 #   is_regional · shipping_scheduled_date : 별도 시공 '지방 상차' 판정(separate_install — 지방 주문 + 상차 예정일)
 #                         · 패널 집계 · 줄 판정
-_SHIPMENT_ROW_COLUMNS = (
+SHIPMENT_ROW_COLUMNS = (
     Order.id, Order.scheduled_date, Order.as_received_date, Order.as_completed_date,
     Order.status, Order.is_erp_order,
     Order.customer_name, Order.manager_name, Order.phone, Order.address,
@@ -39,12 +39,12 @@ _SHIPMENT_ROW_COLUMNS = (
 )
 
 
-def _shipment_dashboard_order_scope():
+def dashboard_orders_only():
     """출고 대시보드 상단 패널·목록에 포함되는 주문 범위."""
     return shipment_dashboard_order_scope()
 
 
-def _hydrate_structured_data(db, orders: list) -> None:
+def hydrate_structured_data(db, orders: list) -> None:
     """structured_data 미로드 주문들에 배치 1쿼리로 JSONB를 주입한다(N+1·dirty 없음).
 
     panel_query가 load_only에서 structured_data를 deferred 처리하므로, 실제로
@@ -73,11 +73,11 @@ def _hydrate_structured_data(db, orders: list) -> None:
         set_committed_value(o, 'structured_data', id_map.get(o.id))
 
 
-def _preload_schedule_dates(db, orders: list) -> None:
+def preload_schedule_dates(db, orders: list) -> None:
     """일정 줄이 안 실린 AS 상태 주문에 배치 1쿼리로 일정 줄을 싣는다(N+1 없음).
 
     줄 종류 판정(``attach_shipment_row_kinds``)은 본 흐름이 열린 AS 주문의 일정 줄을 읽는다. 패널 · 날짜 쿼리는
-    일정 줄을 함께 싣지만 협력사 희망일 줄(``_partner_pending_orders``)은 주문만 읽어 와 주문마다 지연 로드가 난다.
+    일정 줄을 함께 싣지만 협력사 희망일 줄(``partner_pending_orders``)은 주문만 읽어 와 주문마다 지연 로드가 난다.
     대상이 없으면 쿼리를 쓰지 않는다.
     """
     need = [o for o in orders if is_as_order(o) and 'schedule_dates' in inspect(o).unloaded]
@@ -91,7 +91,7 @@ def _preload_schedule_dates(db, orders: list) -> None:
         set_committed_value(o, 'schedule_dates', by_order.get(o.id, []))
 
 
-def _erp_order_search_filter(query, q):
+def erp_order_search_filter(query, q):
     """고객·연락처·담당·주소·품목·주문번호·ERP 노출 필드·structured_data 전반."""
     if not q or not q.strip():
         return query
@@ -104,7 +104,7 @@ def _erp_order_search_filter(query, q):
     )
 
 
-def _partner_pending_orders(scoped_orders_query, dates: list[str], current_user, mine_only: bool) -> list[tuple]:
+def partner_pending_orders(scoped_orders_query, dates: list[str], current_user, mine_only: bool) -> list[tuple]:
     """dates 에 희망 시공일이 든 시공일 없는 협력사 주문 (주문, 희망일, 제작 완료 뒤 포함) — 그날 건수 · 자수 · 목록에.
 
     협력사는 주문 · 실측까지만 하고 시공은 우리가 한다. 내 담당만(mine · 시공팀)이면
@@ -124,7 +124,7 @@ def construction_orders_on(db, day: str) -> list[Order]:
     return (
         db.query(Order)
         .filter(Order.active_filter())
-        .filter(_shipment_dashboard_order_scope())
+        .filter(dashboard_orders_only())
         .join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
         .filter(
             OrderScheduleDate.kind == 'construction',

@@ -1,4 +1,5 @@
 /** 출고 정보 고치기 창. 누른 단추의 값으로 칸을 채우고, 저장하면 화면을 다시 받는다. */
+import { reasonText } from '../../shell/api';
 import { listenOnDocument } from '../lib/listen';
 import type { Drawer } from './drawer';
 import { announceSaved } from './saved';
@@ -100,7 +101,7 @@ async function send(orderId: string, edit: Edit): Promise<void> {
   });
   // 로그인 화면처럼 JSON 이 아닌 답은 까닭을 모르는 실패로 본다.
   const answer = (await response.json().catch(() => ({}))) as Answer;
-  if (!response.ok || !answer.success) throw new Error(answer.message || answer.error || '저장에 실패했습니다.');
+  if (!response.ok || !answer.success) throw new Error(answer.message || reasonText(answer.error) || '저장에 실패했습니다.');
 }
 
 /** 세부 창을 다시 받기 전에 또 열어도 고친 값이 보이게 단추에 적어 둔다. */

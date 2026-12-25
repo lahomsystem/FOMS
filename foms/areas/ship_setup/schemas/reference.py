@@ -11,7 +11,7 @@ SHIPMENT_REFERENCE_POLICY_ID = "SHIPMENT_REFERENCE"
 SHIPMENT_REFERENCE_SETTING_KEY = "erp_shipment_settings"
 
 #: 요청에 넣을 수 있는 칸. 다른 칸이 있으면 400 이다.
-_ALLOWED_FIELDS = frozenset(
+ALLOWED_FIELDS = frozenset(
     {
         "construction_time",
         "drawing_managers",
@@ -23,21 +23,21 @@ _ALLOWED_FIELDS = frozenset(
         "orderer_options",
     }
 )
-_MAX_CONSTRUCTION_TIME = 50
-_MAX_DRAWING_MANAGERS = 100
-_MAX_MEASUREMENT_MANAGERS = 100
-_MAX_SITE_EXTRA = 100
+MAX_CONSTRUCTION_TIME = 50
+MAX_DRAWING_MANAGERS = 100
+MAX_MEASUREMENT_MANAGERS = 100
+MAX_SITE_EXTRA = 100
 
 #: AS 기사(이름만 — AS 는 자수를 세지 않는다).
-_MAX_AS_TECHNICIANS = 100
-_MAX_CONSTRUCTION_WORKERS = 100
+MAX_AS_TECHNICIANS = 100
+MAX_CONSTRUCTION_WORKERS = 100
 
 #: 발주사 선택지(주문 화면 발주사 칸 · 태블릿 실측 발주사 칸 — 이름만).
-_MAX_ORDERER_OPTIONS = 50
-_MAX_WORKER_NAME_LEN = 200
+MAX_ORDERER_OPTIONS = 50
+MAX_WORKER_NAME_LEN = 200
 
 #: 별도 시공(이름 + 종류 — 우리 시공팀이 안 가는 시공).
-_MAX_SEPARATE_INSTALLERS = 50
+MAX_SEPARATE_INSTALLERS = 50
 
 #: 시공자 목록과 별도 시공 상자에 같은 이름이 있을 때 화면에 그대로 보이는 글(저장할 때 막는다).
 SEPARATE_OVERLAP_MESSAGE = "이미 시공자에 있는 이름이에요"

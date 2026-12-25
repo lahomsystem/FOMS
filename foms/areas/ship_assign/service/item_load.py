@@ -9,7 +9,7 @@ from collections.abc import Collection
 from typing import Any, Iterable, Optional
 
 from foms.areas.ship_assign.service.item_workers import (
-    _uid_or_mint,
+    uid_or_mint,
     outsource_refs,
     ref_aliases,
 )
@@ -246,7 +246,7 @@ def apply_item_load_to_sd(sd: dict[str, Any], changes: Any, by_name: str = '',
     items = sd['items']
     uid_of_ref: dict[str, str] = {}
     for r in rows:
-        uid_of_ref[r['ref']] = _uid_or_mint(items[r['pos']])
+        uid_of_ref[r['ref']] = uid_or_mint(items[r['pos']])
     stored: dict[str, int] = {}
     for r in rows:
         place = loads_by_pos[r['pos']]
@@ -388,7 +388,7 @@ def day_load_summary(orders: Iterable[Any]) -> dict[str, int]:
     return count_day_loads((places, len(_our_loads(order))) for order, places in placed if places)
 
 
-def _visible_refs(order: Any) -> Optional[set[str]]:
+def visible_refs(order: Any) -> Optional[set[str]]:
     """그날 보이는 품목 참조(출고 줄이 ``shipment_visible_items`` 를 붙였을 때만) — 없으면 None(주문 전체)."""
     visible = getattr(order, 'shipment_visible_items', None)
     if not isinstance(visible, list):
@@ -401,7 +401,7 @@ def _visible_refs(order: Any) -> Optional[set[str]]:
 
 def _day_counts_by_place(order: Any) -> dict[int, int]:
     """그날 싣는 제품 수를 상차지마다 센다. 두 곳(12) 제품은 양쪽에 한 개씩, 외주 품목은 뺀다."""
-    visible = _visible_refs(order)
+    visible = visible_refs(order)
     loads = [load for ref, load in _our_loads(order).items() if visible is None or ref in visible]
     return Counter(place for load in loads for place in places_of_load(load))
 

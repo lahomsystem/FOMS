@@ -9,7 +9,7 @@ from typing import Any
 
 from foms.areas.ship_assign.service.item_workers import day_item_names, row_names
 from foms.areas.ship_assign.service.order_days import (
-    _normalize_worker_name,
+    normalize_worker_name,
     extract_all_construction_dates,
     extract_as_visit_dates,
     is_sales_delivery_order,
@@ -163,7 +163,7 @@ def _add_crew_and_units(order: Any, window: tuple, views: dict[str, Any], worker
         view = views.get(key)
         # 남은 인원에서 빼는 사람 = 그날 품목에 든 설정 시공자(품목마다 날이 다르면 그날 안 가는 사람은 빼지 않는다).
         # 품목 칸이 없는 주문은 주문 목록 그대로다.
-        names = {_normalize_worker_name(name) for name in day_worker_names(order, key, view)}
+        names = {normalize_worker_name(name) for name in day_worker_names(order, key, view)}
         known = {name for name in names if name and name in worker_name_map}
         if known:
             workers.setdefault(key, set()).update(known)
@@ -272,7 +272,7 @@ def _remaining_panel_date(date_str: str, marks: dict[str, bool], worker_settings
     """그날 남은 자수와 인원 칸 — 쉬는 시공자를 뺀 자수 · 인원에서 이미 잡힌 만큼을 뺀다."""
     available_workers = [w for w in worker_settings if date_str not in (w.get('off_dates') or [])]
     base_capacity = sum((w.get('capacity') or 0) for w in available_workers)
-    assigned_count = sum(1 for w in available_workers if _normalize_worker_name(w.get('name')) in assigned_names)
+    assigned_count = sum(1 for w in available_workers if normalize_worker_name(w.get('name')) in assigned_names)
     remaining_workers = max(len(available_workers) - assigned_count, 0)
     remaining_capacity = max(base_capacity - used_capacity, 0)
     return {

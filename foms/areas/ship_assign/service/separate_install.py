@@ -15,7 +15,7 @@ from foms.areas.ship_assign.service.item_workers import (
 )
 from foms.areas.ship_assign.service.main_installers import main_applies, main_view
 from foms.areas.ship_assign.service.order_days import (
-    _normalize_worker_name,
+    normalize_worker_name,
     visible_items_for_dates,
 )
 from foms.services.erp_shipment_settings import (
@@ -112,7 +112,7 @@ def separate_map(settings: Any) -> dict[str, str]:
         이름(앞뒤 공백 빼고 소문자 — 출고 화면 시공자 견주기와 같은 규칙) → ``partner`` | ``outsource``.
     """
     raw = settings.get('separate_installers') if isinstance(settings, dict) else None
-    return {_normalize_worker_name(e['name']): e['kind'] for e in normalize_separate_installers(raw)}
+    return {normalize_worker_name(e['name']): e['kind'] for e in normalize_separate_installers(raw)}
 
 
 def known_names(settings: Any) -> frozenset[str]:
@@ -129,10 +129,10 @@ def known_names(settings: Any) -> frozenset[str]:
     names: set[str] = set()
     workers = settings.get('construction_workers')
     for worker in workers if isinstance(workers, list) else []:
-        norm = _normalize_worker_name(worker.get('name') if isinstance(worker, dict) else worker)
+        norm = normalize_worker_name(worker.get('name') if isinstance(worker, dict) else worker)
         if norm:
             names.add(norm)
-    names.update(_normalize_worker_name(n) for n in normalize_as_technicians(settings.get('as_technicians')))
+    names.update(normalize_worker_name(n) for n in normalize_as_technicians(settings.get('as_technicians')))
     names.update(separate_map(settings))
     return frozenset(n for n in names if n)
 
@@ -163,14 +163,14 @@ def names_hit(sd: Any, sep_map: dict[str, str]) -> bool:
     생산 탭(``foms/services/production/separate_rows.py``)이 행 수백 개를 다 판정하지 않으려고 쓴다(쿼리 0).
     """
     data = sd if isinstance(sd, dict) else {}
-    return bool(sep_map) and any(_normalize_worker_name(n) in sep_map for n in _worker_names(data))
+    return bool(sep_map) and any(normalize_worker_name(n) in sep_map for n in _worker_names(data))
 
 
 def _kinds_of(names: Iterable[str], sep_map: dict[str, str]) -> tuple[str, ...]:
     """별도 이름들의 종류(겹침 없이 이름 차례대로)."""
     out: list[str] = []
     for name in names:
-        kind = sep_map.get(_normalize_worker_name(name))
+        kind = sep_map.get(normalize_worker_name(name))
         if kind and kind not in out:
             out.append(kind)
     return tuple(out)
@@ -196,7 +196,7 @@ def load_mark_text(loading: datetime.date, stage_code: Any, today: Optional[date
 
 def _load_view(names: list[str], sep_map: dict[str, str], units: list[float], mark: str) -> SeparateView:
     """지방 상차 줄 — 건수 밖 · 별도 묶음 · 남은 자수에서 빼는 자수 0. 같이 적힌 별도 이름의 종류도 배지로 붙인다."""
-    seps = tuple(n for n in names if _normalize_worker_name(n) in sep_map)
+    seps = tuple(n for n in names if normalize_worker_name(n) in sep_map)
     return SeparateView(
         counted=False, separate=True, kinds=(SEPARATE_KIND_LOAD, *_kinds_of(seps, sep_map)),
         our_units=0.0, separate_units=float(sum(units)),
@@ -210,14 +210,14 @@ def _named_view(names: list[str], per_item: list[list[str]], sep_map: dict[str, 
     ``units`` = 그날 품목마다 자수(``per_item`` 과 같은 차례). 그날 품목이 없으면(품목 없는 주문) 주문 목록을 품목 하나처럼
     본다.
     """
-    seps = tuple(n for n in names if _normalize_worker_name(n) in sep_map)
+    seps = tuple(n for n in names if normalize_worker_name(n) in sep_map)
     ours = tuple(n for n in names if n not in seps)
     total = float(sum(units))
     if not seps:  # 별도 이름이 든 품목 없음 — 지금 그대로.
         return SeparateView(our_units=total, our_names=ours)
     kinds = _kinds_of(seps, sep_map)
     rows = list(zip(units, per_item)) or [(0.0, list(names))]
-    sep_only = [unit for unit, row in rows if row and all(_normalize_worker_name(n) in sep_map for n in row)]
+    sep_only = [unit for unit, row in rows if row and all(normalize_worker_name(n) in sep_map for n in row)]
     if len(sep_only) == len(rows):
         # 그날 품목 모두 이름이 있고 별도 이름뿐 — 건수 밖 · 별도 묶음으로 옮긴다.
         # 협력사가 끼면 우리 공장에서 만든다.
@@ -226,8 +226,8 @@ def _named_view(names: list[str], per_item: list[list[str]], sep_map: dict[str, 
     # 별도 이름뿐인 품목만 남은 자수에서 뺀다(빈 품목 · 우리 이름이 든 품목은 넣는다). 한 품목에 둘이 같이 들었으면 그 품목은
     # 우리 것으로 세고 '품목 나누기 필요'.
     separate_units = float(sum(sep_only))
-    mixed = any(any(_normalize_worker_name(n) in sep_map for n in row)
-                and any(_normalize_worker_name(n) not in sep_map for n in row) for _it, row in rows)
+    mixed = any(any(normalize_worker_name(n) in sep_map for n in row)
+                and any(normalize_worker_name(n) not in sep_map for n in row) for _it, row in rows)
     return SeparateView(
         kinds=kinds, our_units=total - separate_units, separate_units=separate_units,
         our_names=ours, separate_names=seps, needs_item_marks=mixed,
@@ -252,7 +252,7 @@ def _with_unknown(view: SeparateView, names: list[str], sep_map: dict[str, str],
         return view
     known_set = known if isinstance(known, (set, frozenset)) else set(known)
     unknown = tuple(n for n in names
-                    if _normalize_worker_name(n) not in known_set and _normalize_worker_name(n) not in sep_map)
+                    if normalize_worker_name(n) not in known_set and normalize_worker_name(n) not in sep_map)
     return replace(view, unknown_names=unknown) if unknown else view
 
 

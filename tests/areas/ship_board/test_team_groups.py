@@ -63,18 +63,18 @@ SHEETS: dict[str, Any] = {
 @pytest.mark.parametrize("sheet", SHEETS)
 @pytest.mark.parametrize("rows", ROWS)
 def test_묶음_머리는_옛것과_같다(app, rows, sheet) -> None:
-    new = team_groups._compute_shipment_team_group_meta(ROWS[rows](), TEAMS, SHEETS[sheet])
+    new = team_groups.compute_shipment_team_group_meta(ROWS[rows](), TEAMS, SHEETS[sheet])
     assert new == old._compute_shipment_team_group_meta(ROWS[rows](), TEAMS, SHEETS[sheet])
 
 
 def test_묶음_머리의_값(app) -> None:
-    meta = team_groups._compute_shipment_team_group_meta([*ROWS["두 줄"](), _row([STRANGER])], TEAMS)
+    meta = team_groups.compute_shipment_team_group_meta([*ROWS["두 줄"](), _row([STRANGER])], TEAMS)
     assert meta[OURS] == {"units": "25.0", "count": 2, "capacity": "40.0", "remaining": "15.0", "other": ""}
     assert (meta[STRANGER]["capacity"], meta[STRANGER]["remaining"]) == (None, None)
 
 
 def test_사람_몫이_있으면_그것을_쓰고_다른_묶음을_알린다(app) -> None:
-    head = team_groups._compute_shipment_team_group_meta(ROWS["두 줄"](), TEAMS, SHEETS["사람 몫"])[OURS]
+    head = team_groups.compute_shipment_team_group_meta(ROWS["두 줄"](), TEAMS, SHEETS["사람 몫"])[OURS]
     assert (head["units"], head["count"], head["remaining"]) == ("7.2", 4, "32.8")
     assert OURS_2 in head["other"]
 

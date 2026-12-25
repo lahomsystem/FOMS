@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
 from foms.areas.ship_assign.service.item_load import (
-    _visible_refs,
+    visible_refs,
     item_load_lines,
     places_of_load,
 )
@@ -21,7 +21,7 @@ from foms.areas.ship_assign.service.item_workers import (
 )
 from foms.areas.ship_assign.service.main_installers import main_applies, main_names
 from foms.areas.ship_assign.service.order_days import (
-    _normalize_worker_name,
+    normalize_worker_name,
     visible_items_for_dates,
 )
 from foms.areas.ship_assign.service.separate_install import names_sd
@@ -70,7 +70,7 @@ def _names(shipment: dict[str, Any], key: str, single: str = '') -> list[str]:
     return names
 
 
-def _site_extra(shipment: dict[str, Any]) -> list[str]:
+def sheet_site_extra(shipment: dict[str, Any]) -> list[str]:
     """현장 추가 정보 줄(글 또는 {text})."""
     out = []
     for value in shipment.get('site_extra') or []:
@@ -150,7 +150,7 @@ def _people(card: dict[str, Any], sd: dict[str, Any], shipment: dict[str, Any], 
         'workers': workers,  # 시공자 고르기 단추가 그대로 받는 전체 목록
         'workers_ours': ours,  # 화면 글 — 우리 시공자만, 외주 시공 이름은 끝에 따로
         'workers_out': outsource,
-        'site_extra': _site_extra(shipment),
+        'site_extra': sheet_site_extra(shipment),
     }
 
 
@@ -192,7 +192,7 @@ def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: boo
     lines = [] if is_as else item_load_lines(order)
     if lines:
         order.shipment_visible_items = visible_items_for_dates(order, target_date=target_date or None)
-        visible = _visible_refs(order)
+        visible = visible_refs(order)
         lines = lines if visible is None else [ln for ln in lines if ln['ref'] in visible]
     if not lines:
         return {'lines': [], 'places': [], 'notify': []}
@@ -204,7 +204,7 @@ def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: boo
             'notify': receiving_manager_names(db, names, order.id) if names and editable else []}
 
 
-def _is_installer(user: Any) -> bool:
+def is_installer(user: Any) -> bool:
     """시공팀 사람인가(관리자 뺌) — 세부 창에서 할 일 단추(도면 창구 등) · [QR 라벨] · 아래 [주문 열기] 줄을 뺀다."""
     return bool(user) and getattr(user, 'role', None) != 'ADMIN' and normalize_team(getattr(user, 'team', None)) == 'CONSTRUCTION'
 
@@ -269,7 +269,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     links = _order_links(order, link, can_edit_order)
     time = row_time_text(order)
     unpaid = bool(getattr(order, 'partner_org_id', None)) and order.id in unpaid_order_ids(db, [order.id])
-    installer = _is_installer(user)
+    installer = is_installer(user)
     product = _product_names(items) or (strip_product_w_filter(order.product or '') or '')
     photos = inspect_photos.rows_by_order(db, [order.id]).get(order.id, [])
     return {
@@ -292,7 +292,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
 
 def _hidden_views(order: Any, user: Any, day: str) -> set[str]:
     """시공팀이면 그날 다른 사람 품목 도면(시공 탭 현장 도면과 같은 규칙). 그 밖은 빈 묶음."""
-    return other_people_drawing_views(order, user, day) if day and _is_installer(user) else set()
+    return other_people_drawing_views(order, user, day) if day and is_installer(user) else set()
 
 
 def phone_drawings(db, order: Any, *, user: Any = None, day: str = '') -> list[dict[str, str]]:
@@ -325,7 +325,7 @@ def phone_assign_view(order: Any, items: list, sheet_sep: Any, sep_map: dict[str
     il = None
     if not is_as:
         proxy = SimpleNamespace(structured_data=order.structured_data, shipment_visible_items=items)
-        il = build_item_lines(proxy, sheet_sep, lambda n: None, lambda n: sep_map.get(_normalize_worker_name(n), ''))
+        il = build_item_lines(proxy, sheet_sep, lambda n: None, lambda n: sep_map.get(normalize_worker_name(n), ''))
     multi = bool(il and len(il['lines']) > 1)
     return {'lines': il['lines'] if il else [], 'json': il['json'] if il else [], 'multi': multi,
             'single_ref': (il['lines'][0]['ref'] if il and il['per_item'] and len(il['lines']) == 1 else ''),

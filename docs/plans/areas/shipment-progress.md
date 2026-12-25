@@ -2,6 +2,16 @@
 
 가지는 `clean/shipment`, 계획서는 `docs/plans/2026-12-25-r15-shipment-plan.md`, 작업표는 `shipment-tasks.json` 이다. 창이 요약되면 `docs/guides/AREA_MOVE_GUIDE.md` 와 이 글을 다시 읽고 이어서 한다.
 
+## 지금 하는 것
+
+일정판(`ship_board`)의 화면을 구역 표로 한 번에 견주고(R15-b11 의 마지막 몫), 새 CSS 의 설명글을 쉬운 말로 고친다.
+
+## 다음에 할 것
+
+1. 기능 목록 `shipment.md` 의 '확인' 빈칸 32개를 근거와 함께 채운다.
+2. R15-z1(앞의 네 스위치 끝 확인)과 R15-z2(일정판 끝 확인 · 속도)를 한다.
+3. 스위치마다 `area_gate.py` 를 돌리고, 사람 이름을 한 번 더 훑고, 마지막 보고를 쓴다.
+
 ## 덩이마다 어디까지 왔나
 
 켜는 차례는 `dayoff` → `ship_setup` → `ship_recommend` → `ship_assign` → `ship_board` 다. 끝난 덩이는 아직 없다.

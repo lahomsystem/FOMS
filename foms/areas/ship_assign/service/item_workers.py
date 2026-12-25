@@ -160,7 +160,7 @@ def _live(sd: dict[str, Any]) -> list[tuple[int, dict[str, Any]]]:
     return [(i, it) for i, it in enumerate(items) if isinstance(it, dict) and not is_item_cancelled(it)]
 
 
-def _uid_or_mint(item: dict[str, Any]) -> str:
+def uid_or_mint(item: dict[str, Any]) -> str:
     """품목 uid — 없으면 새로 단다(제자리 — '시공 끝' · 별도 표시와 같은 방식, 부르는 쪽이 사본을 넘긴다)."""
     uid = item_uid_of(item)
     if uid is None:
@@ -218,7 +218,7 @@ def fill_from_order(sd: dict[str, Any], sep_map: Optional[dict[str, str]]) -> di
     use_marks = bool(ours and seps and any(item_uid_of(it) in marked for _i, it in live))
     out: dict[str, list[str]] = {}
     for _i, it in live:
-        uid = _uid_or_mint(it)
+        uid = uid_or_mint(it)
         out[uid] = list(seps if uid in marked else ours) if use_marks else list(names)
     return out
 
@@ -239,7 +239,7 @@ def normalize_item_workers(sd: dict[str, Any]) -> None:
         return
     fresh: dict[str, list[str]] = {}
     for _i, it in _live(sd):
-        uid = _uid_or_mint(it)
+        uid = uid_or_mint(it)
         fresh[uid] = clean_names(raw.get(uid))
     if not fresh:  # 살아 있는 품목이 없다 — 나눌 것이 없으니 지도만 지운다(주문 목록은 그대로).
         shipment.pop(ITEM_WORKERS_KEY, None)
@@ -276,7 +276,7 @@ def set_item_workers(sd: dict[str, Any], requested: dict[str, list[str]],
     for ref, names in requested.items():
         item = by_ref.get(aliases.get(ref, ref))
         if item is not None:
-            resolved[_uid_or_mint(item)] = list(names)
+            resolved[uid_or_mint(item)] = list(names)
     if not resolved:
         return False
     shipment = sd.setdefault('shipment', {})
@@ -319,7 +319,7 @@ def apply_order_workers(sd: dict[str, Any], names: list[str], sep_map: Optional[
     added = [n for n in new if norm_name(n) not in old_keys]
     fresh: dict[str, list[str]] = {}
     for _i, it in live:
-        uid = _uid_or_mint(it)
+        uid = uid_or_mint(it)
         fresh[uid] = [n for n in clean_names(mapping.get(uid)) if norm_name(n) not in removed]
     first = fresh[item_uid_of(live[0][1]) or '']
     for name in added:
@@ -369,7 +369,7 @@ def outsource_refs(sd: Any, sep_map: Optional[dict[str, str]]) -> frozenset[str]
 def minted_refs(old_sd: Any, new_sd: Any) -> dict[str, str]:
     """저장하며 uid 를 새로 단 품목의 참조 바뀜 ``{'idx:<자리>': uid}`` — 저장 API 응답(화면이 같은 주문 칸의 참조를 고친다).
 
-    uid 가 없던 옛 품목은 ``idx:<자리>`` 로 가리키는데, 품목 칸을 쓰면 살아 있는 품목 모두에 uid 가 붙어(:func:`_uid_or_mint`)
+    uid 가 없던 옛 품목은 ``idx:<자리>`` 로 가리키는데, 품목 칸을 쓰면 살아 있는 품목 모두에 uid 가 붙어(:func:`uid_or_mint`)
     그 뒤로 ``idx:`` 참조는 버려진다(``item_ref`` 규칙). 화면이 열린 채로 다음 품목을 고를 수 있게 바뀐 참조를 알려 준다.
     """
     def _items(sd: Any) -> list[Any]:

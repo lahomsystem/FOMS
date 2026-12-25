@@ -6,8 +6,8 @@ from typing import Any
 
 from foms.areas.ship_assign.service.order_days import is_as_order
 from foms.areas.ship_board.queries.panel import (
-    _SHIPMENT_ROW_COLUMNS,
-    _preload_schedule_dates,
+    SHIPMENT_ROW_COLUMNS,
+    preload_schedule_dates,
 )
 from foms.areas.ship_board.service import phone_view
 from foms.areas.ship_board.service.balance_badge import sees_balance
@@ -15,7 +15,7 @@ from foms.areas.ship_board.service.page_panel import PanelPart
 from foms.areas.ship_board.service.page_rows import RowsPart, crew_names
 from foms.areas.ship_board.service.page_scope import PageAsk
 from foms.areas.ship_board.service.phone_scope import VIEW_MINE, table_args
-from foms.areas.ship_board.service.phone_sheet import _is_installer
+from foms.areas.ship_board.service.phone_sheet import is_installer
 from foms.services.erp_permissions import can_edit_shipment
 from foms.services.production.inspect_photo_field import attach_row_counts
 
@@ -54,11 +54,11 @@ def build_ship_phone(db: Any, ask: PageAsk, panel: PanelPart, rows: RowsPart) ->
     phone = phone_view.build_ship_phone(
         rows=rows.rows, search_q=ask.search_q, selected_date=ask.selected_date, date_range=ask.span, today=ask.today,
         worker_settings=crew.workers, settings=crew.raw, sep_map=crew.separate, known=crew.known,
-        search=lambda: phone_view.search_pairs(panel.scoped, today=ask.today, columns=_SHIPMENT_ROW_COLUMNS),
-        preload=lambda orders: _preload_schedule_dates(db, orders),
+        search=lambda: phone_view.search_pairs(panel.scoped, today=ask.today, columns=SHIPMENT_ROW_COLUMNS),
+        preload=lambda orders: preload_schedule_dates(db, orders),
         mine_user=None if ask.freelancer else ask.mine_user, scope=ask.scope,
         pending=rows.hoped_only if ask.phone_mine_list else ())
-    if _is_installer(ask.user):
+    if is_installer(ask.user):
         phone_view.hide_outsource(phone)
     if not sees_balance(ask.user):
         phone_view.hide_balance(phone)

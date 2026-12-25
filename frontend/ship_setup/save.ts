@@ -1,4 +1,5 @@
 /** 저장 단추. 다른 사람이 먼저 저장했으면 덮어쓰지 않도록 판 번호를 함께 보낸다. */
+import { reasonText } from '../shell/api';
 import { need } from './need';
 import { collectSettings } from './read-lists';
 
@@ -25,7 +26,7 @@ function post(version: number): Promise<Response> {
 
 function refusal(status: number, answer: Answer | null): string {
   if (status === 409) return TAKEN;
-  return answer?.error || answer?.message || '저장 실패';
+  return reasonText(answer?.error) || answer?.message || '저장 실패';
 }
 
 export function startSaving(screen: HTMLElement): void {

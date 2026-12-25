@@ -1,4 +1,5 @@
 /** 희망일을 시공일로 정하고, 5초 안에는 되돌리게 한다. */
+import { reasonText } from '../../shell/api';
 import type { Hope } from './chip';
 import { mdDow, ro } from './chip';
 import { toast } from './notice';
@@ -72,7 +73,7 @@ async function flush(): Promise<void> {
       return;
     }
     chip.classList.remove('is-saving');
-    toast(reply?.error || reply?.message || '시공일을 저장하지 못했어요.', { ms: NOTICE_MS });
+    toast(reasonText(reply?.error) || reply?.message || '시공일을 저장하지 못했어요.', { ms: NOTICE_MS });
     if (response.status === 409) reloadSoon();
   } catch {
     chip.classList.remove('is-saving');
@@ -112,7 +113,7 @@ export async function revert(button: HTMLButtonElement): Promise<void> {
       return;
     }
     button.disabled = false;
-    toast(reply?.error || reply?.message || '되돌리지 못했어요.', { ms: NOTICE_MS });
+    toast(reasonText(reply?.error) || reply?.message || '되돌리지 못했어요.', { ms: NOTICE_MS });
   } catch {
     button.disabled = false;
     toast('되돌리지 못했어요. 인터넷 연결을 확인해 주세요.', { ms: NOTICE_MS });

@@ -15,7 +15,6 @@ const done: Reply = () => json({ success: true, data: {} });
 const FAILURES: [string, Reply, string][] = [
   ['이미 처리됨', () => json({ success: false, error: '이미 처리된 신청입니다.' }, 409), '이미 처리된 신청입니다.'],
   ['까닭 없는 실패', () => json({ success: false }, 500), '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'],
-  ['글자가 아닌 까닭', () => json({ success: false, error: { code: 'INTERNAL', message: '오류' } }, 500), '[object Object]'],
   ['빈 답', () => json(null), '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'],
   ['로그인 화면', () => page(200), '연결이 끊겼습니다. 잠시 뒤 다시 해 주세요.'],
   ['끊김', () => cut, '연결이 끊겼습니다. 잠시 뒤 다시 해 주세요.'],

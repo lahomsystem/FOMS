@@ -9,7 +9,7 @@ from typing import Any
 
 from foms.areas.ship_assign.service.load_view import day_summary
 from foms.areas.ship_assign.service.order_days import (
-    _normalize_worker_name,
+    normalize_worker_name,
     visible_spec_units,
 )
 from foms.areas.ship_assign.service.separate_install import row_names_sd
@@ -47,7 +47,7 @@ def _row_workers(order: Any) -> list[str]:
     seen: set[str] = set()
     for w in raw:
         text = str(w or '').strip()
-        norm = _normalize_worker_name(text)
+        norm = normalize_worker_name(text)
         if norm and norm not in seen:
             seen.add(norm)
             names.append(text)
@@ -60,7 +60,7 @@ def _color_for(position: int) -> int:
 
 
 def _row_shares(view: Any, as_row: bool, units: float, ours: list[str]) -> dict[str, float]:
-    """줄 하나의 사람별 자수 ``{정규화 이름: 자수}`` — AS 줄 · 자수 없는 줄은 0(D25 · 답 2).
+    """줄 하나의 사람별 자수 ``{정규화 이름: 자수}`` — AS 줄 · 자수 없는 줄은 0.
 
     판정이 붙은 줄은 품목 몫(``view.shares``)을, 판정 없이 부르는 곳(시공 탭 · 협력사 출고 탭)은 지금처럼 줄 자수 ÷ 우리 이름 수.
     자수가 0 인 줄(ERP 가 아닌 옛 주문 — ``visible_spec_units`` 가 0)은 몫도 0 이다(지금 셈과 같게).
@@ -68,8 +68,8 @@ def _row_shares(view: Any, as_row: bool, units: float, ours: list[str]) -> dict[
     if as_row or not units:
         return {}
     if view is not None and view.names is not None:
-        return {_normalize_worker_name(name): float(share) for name, share in view.shares}
-    norms = {_normalize_worker_name(n) for n in ours}
+        return {normalize_worker_name(name): float(share) for name, share in view.shares}
+    norms = {normalize_worker_name(n) for n in ours}
     our_units = units if view is None else (0.0 if view.separate else max(units - float(view.separate_units or 0.0), 0.0))
     return {norm: our_units / len(norms) for norm in norms} if norms else {}
 
@@ -83,8 +83,8 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
     # 판정이 붙은 줄은 그날 품목 이름, 아니면 주문 목록(지금 그대로).
     per_item = view is not None and view.names is not None
     names = list(view.names) if per_item else _row_workers(order)
-    sep_norms = {_normalize_worker_name(n) for n in getattr(view, 'separate_names', ())} if view is not None else set()
-    ours = [n for n in names if _normalize_worker_name(n) not in sep_norms]
+    sep_norms = {normalize_worker_name(n) for n in getattr(view, 'separate_names', ())} if view is not None else set()
+    ours = [n for n in names if normalize_worker_name(n) not in sep_norms]
     is_sep = bool(view is not None and view.separate and not as_row)
     entry = {
         'order': order,
@@ -101,9 +101,9 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
         return entry, SEPARATE_GROUP_KEY
     if per_item and not as_row:
         # 묶음 = 그날 품목을 차례로 보며 처음 나오는 우리 시공자 — 우리 이름이 없으면 '시공자 없음'.
-        return entry, _normalize_worker_name(ours[0] if ours else '')
+        return entry, normalize_worker_name(ours[0] if ours else '')
     head = ours[0] if ours else (names[0] if names else '')
-    return entry, _normalize_worker_name(head)
+    return entry, normalize_worker_name(head)
 
 
 def _elsewhere(prepared_keys: list[tuple[dict, str]], ordered: list[tuple[str, list[dict]]],
@@ -115,7 +115,7 @@ def _elsewhere(prepared_keys: list[tuple[dict, str]], ordered: list[tuple[str, l
     counts: dict[str, dict[str, int]] = {}
     for entry, key in prepared_keys:
         for name in entry['names']:
-            norm = _normalize_worker_name(name)
+            norm = normalize_worker_name(name)
             if norm != key:
                 counts.setdefault(norm, {})[key] = counts.get(norm, {}).get(key, 0) + 1
         if entry['empty_items'] and key not in ('', SEPARATE_GROUP_KEY):
@@ -136,7 +136,7 @@ def _separate_people(separate_installers: list | None) -> dict[str, tuple[str, s
         if not isinstance(entry, dict):
             continue
         name = str(entry.get('name') or '').strip()
-        norm = _normalize_worker_name(name)
+        norm = normalize_worker_name(name)
         kind = str(entry.get('kind') or '').strip()
         if norm and kind and norm not in out:
             out[norm] = (name, kind)
@@ -182,11 +182,11 @@ class _DayPeople:
 
     def color_of(self, name: str) -> int | None:
         """이름의 색 번호. 모르는 이름이면 None."""
-        return self.colors.get(_normalize_worker_name(name))
+        return self.colors.get(normalize_worker_name(name))
 
     def separate_kind_of(self, name: str) -> str:
         """별도 시공 종류 열쇠. 별도 시공이 아니면 빈 글자."""
-        return self.separate.get(_normalize_worker_name(name), ('', ''))[1]
+        return self.separate.get(normalize_worker_name(name), ('', ''))[1]
 
 
 def build_tablet_day_sheet(
@@ -239,7 +239,7 @@ def _settings_people(worker_settings: list | None) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for worker in worker_settings or []:
         name = str((worker or {}).get('name') or '').strip()
-        norm = _normalize_worker_name(name)
+        norm = normalize_worker_name(name)
         if norm and norm not in out:
             out[norm] = {**worker, 'name': name}
     return out
@@ -249,7 +249,7 @@ def _first_spellings(names: Iterable[str]) -> dict[str, str]:
     """``{정규화 이름: 처음 나온 글자 그대로의 이름}``."""
     out: dict[str, str] = {}
     for name in names:
-        out.setdefault(_normalize_worker_name(name), name)
+        out.setdefault(normalize_worker_name(name), name)
     return out
 
 
@@ -281,7 +281,7 @@ def _ordered_groups(keyed: list[tuple[dict, str]], crew: list[str]) -> list[tupl
 def _assign_colors(ordered: list[tuple[str, list[dict]]], others: Iterable[str]) -> dict[str, int]:
     """사람마다 색 번호를 준다 — 묶음 주인 → 줄에 나온 사람(화면 차례) → 그날 줄이 없는 사람(``others``)."""
     owners = (key for key, _entries in ordered if key != SEPARATE_GROUP_KEY)
-    in_rows = (_normalize_worker_name(name) for _key, entries in ordered for entry in entries for name in entry['names'])
+    in_rows = (normalize_worker_name(name) for _key, entries in ordered for entry in entries for name in entry['names'])
     colors: dict[str, int] = {}
     for norm in chain(owners, in_rows, others):
         if norm and norm not in colors:
@@ -335,7 +335,7 @@ def _sheet_row(entry: dict, no: int, people: _DayPeople, separate: bool) -> dict
         'is_as': entry['is_as'],
         'as_visit_too': entry['as_visit_too'],
         'units': entry['units'],
-        'workers': [{'name': name, 'color_index': people.colors[_normalize_worker_name(name)]} for name in entry['names']],
+        'workers': [{'name': name, 'color_index': people.colors[normalize_worker_name(name)]} for name in entry['names']],
     }
     if separate:
         items = None if entry['is_as'] else build_item_lines(
@@ -354,7 +354,7 @@ def _people_board(ordered: list[tuple[str, list[dict]]], people: _DayPeople, tar
     units: dict[str, float] = {}
     for entry in chain.from_iterable(entries for _key, entries in ordered):
         for name in entry['names']:
-            norm = _normalize_worker_name(name)
+            norm = normalize_worker_name(name)
             counts[norm] = counts.get(norm, 0) + 1
             units[norm] = units.get(norm, 0.0) + entry['shares'].get(norm, 0.0)
     tech_only = [norm for norm in people.technicians if norm not in people.crew]

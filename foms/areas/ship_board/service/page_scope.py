@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from foms.areas.ship_board.schemas.filters import ShipmentDashboardFilters
-from foms.areas.ship_board.service.page_parts import _ship_phone_v2_on
+from foms.areas.ship_board.service.page_parts import ship_phone_v2_on
 from foms.areas.ship_board.service.phone_scope import VIEW_MINE, PhoneScope, phone_scope
 from foms.services.auth.freelancer_lists import is_list_freelancer
 
@@ -133,7 +133,7 @@ def read_page_ask(user: Any, today: datetime.date, filters: ShipmentDashboardFil
         use_range=filters.use_range, selected_date=filters.selected_date,
         day_locked=filters.user_locked_calendar_date, mine_only=filters.mine_only,
         is_construction=filters.is_construction, partner_org=partner_org, freelancer=freelancer,
-        pc_table_only=pc_table_only, phone_v2=_ship_phone_v2_on(user, pc_table_only=pc_table_only))
+        pc_table_only=pc_table_only, phone_v2=ship_phone_v2_on(user, pc_table_only=pc_table_only))
     return _in_phone_scope(ask, view_arg) if ask.phone_v2 else ask
 
 

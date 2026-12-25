@@ -78,11 +78,11 @@ def is_sales_delivery_sd(sd) -> bool:
 _ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 
-def _normalize_worker_name(name):
+def normalize_worker_name(name):
     return str(name or '').strip().lower()
 
 
-def _get_order_construction_date(order):
+def get_order_construction_date(order):
     """주문의 시공일을 정한다."""
     date_value = None
     if order.is_erp_order and order.structured_data:
@@ -135,7 +135,7 @@ def extract_all_construction_dates(order):
     """대표 시공일과 품목마다 적힌 시공일을 모두 모은다. 일정 줄이 있으면 그것만, 없으면 주문 칸을 읽는다."""
     if getattr(order, 'schedule_dates', None) is not None:
         return {d.date for d in order.schedule_dates if d.kind == 'construction' and d.date}
-    dates = _comma_parts(_get_order_construction_date(order))
+    dates = _comma_parts(get_order_construction_date(order))
     if is_erp_order_record(order) and getattr(order, 'structured_data', None):
         sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         for it in active_items(sd):
@@ -189,7 +189,7 @@ def visible_items_for_dates(
     td = str(_normalize_date_str(target_date)) if target_date else None
     df = str(_normalize_date_str(date_from)) if use_range else None
     dt = str(_normalize_date_str(date_to)) if use_range else None
-    order_dates = _split_date_set(_get_order_construction_date(order))
+    order_dates = _split_date_set(get_order_construction_date(order))
 
     visible: list[dict] = []
     for it in items:

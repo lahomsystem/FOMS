@@ -13,7 +13,7 @@ from foms.areas.ship_recommend.service.as_link_commit import (
     cancel_or_detach_as_recommendation_and_commit,
 )
 from foms.areas.ship_recommend.service.targets import (
-    _compute_recommendation_payload,
+    compute_recommendation_payload,
     logger,
 )
 from foms.core.auth import get_user_by_id, login_required, role_required
@@ -64,7 +64,7 @@ def _answer_recommendations(
 
     db = get_db()
     started = time.perf_counter()
-    body = _compute_recommendation_payload(
+    body = compute_recommendation_payload(
         db=db, order_ids=order_ids, selected_date=selected_date, **options
     )
     serialize_started = time.perf_counter()

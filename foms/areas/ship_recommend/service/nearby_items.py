@@ -23,7 +23,7 @@ GEOCODE_WORKERS = 10
 _AS_NEARBY_EXCLUDED_STATUSES = ("AS_RECEIVED", "AS_COMPLETED", "DELETED")
 _SELF_MEASUREMENT_STATUSES = ("SELF_MEASUREMENT", "SELF_MEASURED")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_LOGGER = logging.getLogger("foms.services.schedule_recommendations")
+LOGGER = logging.getLogger("foms.services.schedule_recommendations")
 
 
 def get_order_schedule_date(order, ref_date: str | None = None):

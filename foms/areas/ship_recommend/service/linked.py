@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from foms.areas.ship_recommend.queries.orders import _load_orders_map, _worker_name_map
+from foms.areas.ship_recommend.queries.orders import load_orders_map, worker_names_by_id
 from foms.areas.ship_recommend.service.nearby_items import (
     get_order_display_customer_name,
 )
@@ -25,7 +25,7 @@ def _render_asrec_timelines(db, as_order_ids: list[int], render: Callable[..., s
     uniq = sorted({int(aid) for aid in as_order_ids})
     if not uniq:
         return {}
-    as_orders = _load_orders_map(db, uniq)  # 몇 건이든 한 번에 읽는다.
+    as_orders = load_orders_map(db, uniq)  # 몇 건이든 한 번에 읽는다.
     html_by_id: dict[int, str] = {}
     for aid in uniq:
         order = as_orders.get(aid)
@@ -40,7 +40,7 @@ def _render_asrec_timelines(db, as_order_ids: list[int], render: Callable[..., s
     return html_by_id
 
 
-def _enrich_recommendations(
+def enrich_recommendations(
     targets_payload: list[dict[str, Any]],
     link_as_to_shipment: dict[int, int],
     *,
@@ -111,7 +111,7 @@ def _linked_row(rec: dict[str, Any], as_order: Order, name_by_id: dict[int, str]
     }
 
 
-def _build_linked_schedules_for_targets(
+def build_linked_schedules_for_targets(
     db,
     shipment_ids: list[int],
     link_map: dict[int, int],
@@ -123,11 +123,11 @@ def _build_linked_schedules_for_targets(
         shipment_ids: 출고 주문 번호.
         link_map: 쓰지 않는다. 옛 코드와 부르는 꼴을 맞추려고 둔다.
     """
-    ships = _load_orders_map(db, shipment_ids)
+    ships = load_orders_map(db, shipment_ids)
     snapshots = {sid: _linked_snapshots(ships.get(sid)) for sid in shipment_ids}
     every = [rec for recs in snapshots.values() for rec in recs]
-    as_orders = _load_orders_map(db, [int(rec["as_order_id"]) for rec in every])
-    name_by_id = _worker_name_map(db, [wid for rec in every for wid in (rec.get("applied_crew_ids") or [])])
+    as_orders = load_orders_map(db, [int(rec["as_order_id"]) for rec in every])
+    name_by_id = worker_names_by_id(db, [wid for rec in every for wid in (rec.get("applied_crew_ids") or [])])
     return {
         sid: [
             _linked_row(rec, as_orders[int(rec["as_order_id"])], name_by_id)

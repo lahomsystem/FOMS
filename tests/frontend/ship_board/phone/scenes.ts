@@ -10,7 +10,7 @@ import { sameAsOld } from '../watched';
 
 /** 옛 고치기 창의 스크립트는 템플릿 안에 있어, 떼어 낸 파일을 돌린다. */
 function cutInlineScript(): string {
-  const template = readFileSync('templates/shipment/partials/shipment_mobile_edit_sheet.html', 'utf8');
+  const template = readFileSync('templates/shipment/partials/shipment_mobile_edit_sheet.html', 'utf8').replace(/\r\n/g, '\n');
   const script = /<script>([\s\S]*)<\/script>/.exec(template)?.[1];
   if (!script) throw new Error('고치기 창에 스크립트가 없습니다.');
   const file = join(mkdtempSync(join(tmpdir(), 'phone-edit-')), 'edit.js');
@@ -107,16 +107,18 @@ export function answerSheets(server: Server, more = editButton()): void {
 
 interface Extra {
   answers?: (server: Server) => void;
+  /** 옛것과 일부러 다르게 한 곳은 `onlyNew` 를 준다. */
+  run?: typeof sameAsOld;
 }
 
-export function play(act: (watch: Watch) => Promise<void>, { answers = answerSheets }: Extra = {}): Promise<Seen> {
+export function play(act: (watch: Watch) => Promise<void>, { answers = answerSheets, run = sameAsOld }: Extra = {}): Promise<Seen> {
   document.documentElement.className = '';
   vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
   vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function left(this: HTMLElement) {
     return this.id === 'chip-2' ? 300 : 10;
   });
   runAgain = runOld;
-  return sameAsOld({
+  return run({
     markup: `<main id="main-content">${screen(PHONE)}</main>`,
     oldScripts: OLD_SCRIPTS,
     start: () => {

@@ -87,7 +87,7 @@ def test_새_화면을_그릴_요청인가(app, monkeypatch, asked) -> None:
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "7")
     for user in (SimpleNamespace(id=7), SimpleNamespace(id=8), None):
         with app.test_request_context("/erp/shipment" + ("?ship_pc_table=1" if asked else "")):
-            assert page_parts._ship_phone_v2_on(user, pc_table_only=asked) == old_page._ship_phone_v2_on(user)
+            assert page_parts.ship_phone_v2_on(user, pc_table_only=asked) == old_page._ship_phone_v2_on(user)
 
 
 @pytest.mark.parametrize("cookies, shown", [("foms_ptr=fine; foms_vw=wide", False), ("foms_ptr=fine; foms_vw=narrow", True)])
@@ -96,7 +96,7 @@ def test_넓은_PC_창은_새_화면을_안_그린다(app, monkeypatch, cookies,
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "7")
     user = SimpleNamespace(id=7)
     with app.test_request_context("/erp/shipment", headers={"Cookie": cookies}):
-        assert page_parts._ship_phone_v2_on(user, pc_table_only=False) is shown
+        assert page_parts.ship_phone_v2_on(user, pc_table_only=False) is shown
         assert old_page._ship_phone_v2_on(user) is shown
 
 

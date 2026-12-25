@@ -9,7 +9,7 @@ from typing import Any, Callable
 from sqlalchemy.orm import Session, load_only
 
 from foms.areas.ship_recommend.service.nearby_items import (
-    _LOGGER,
+    LOGGER,
     GEOCODE_WORKERS,
     NEARBY_MAX_RESULTS,
     SEARCH_RADII_KM,
@@ -50,7 +50,7 @@ def resolve_nearby_start_coordinates(
     return start_lat, start_lng
 
 
-def _geocode_region_prefixes() -> tuple[str, ...]:
+def geocode_region_prefixes() -> tuple[str, ...]:
     return (
         "서울",
         "경기",
@@ -81,7 +81,7 @@ def _candidate_coordinates(
 
     address = item["address"]
     lat, lng, _, _ = converter.analyze_address(address)
-    if not lat and not address.startswith(_geocode_region_prefixes()):
+    if not lat and not address.startswith(geocode_region_prefixes()):
         lat, lng, _, _ = converter.analyze_address(f"경기 {address}")
     return item, lat, lng
 
@@ -218,7 +218,7 @@ def compute_nearby_success_payload(
     시공 후보와 실측 후보가 같은 셈을 쓴다. ``compute_construction_nearby_success_payload`` 는
     이 함수의 다른 이름이다.
     """
-    warn = log_warning or _LOGGER.warning
+    warn = log_warning or LOGGER.warning
     pool = _within_reach(_geocode_candidates(valid_items, converter, warn), start_lat, start_lng)
     chosen = {
         "by_distance": sorted(pool, key=lambda item: (item["_dist_km"], item.get("date") or "9999-99-99")),

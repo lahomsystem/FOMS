@@ -12,15 +12,15 @@ from sqlalchemy.orm import Session
 from foms.areas.ship_assign.service.item_workers import clean_names, order_names
 from foms.areas.ship_recommend.service.as_link import (
     ASRecommendationError,
-    _lock_pair,
-    _read_snapshots,
-    _require_open_cycle,
-    _safe_int,
-    _write_ship_recommendations,
+    lock_pair,
+    read_snapshots,
+    require_open_cycle,
+    safe_int,
+    write_ship_recommendations,
 )
 from foms.areas.ship_recommend.service.as_link_parts import (
-    _shipment_names,
-    _write_as_names,
+    shipment_names,
+    write_as_names,
 )
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_log import append_system_log
@@ -37,20 +37,20 @@ def _names(raw: Optional[List[Any]]) -> List[str]:
 
 def _snapshot_to_follow(ship: Order, as_order: Order) -> Optional[Dict[str, Any]]:
     """AS 를 출고 시공자에 맞춰야 하면 새로 적을 연결 기록을, 그대로 둘 것이면 None 을 준다."""
-    rec = next((r for r in _read_snapshots(ship) if _safe_int(r.get("as_order_id")) == as_order.id), None)
+    rec = next((r for r in read_snapshots(ship) if safe_int(r.get("as_order_id")) == as_order.id), None)
     if rec is None:
         return None
     link = read_link(as_order.structured_data or {}) or {}
-    if link.get("source") != SOURCE_SHIPMENT or _safe_int(link.get("ref_order_id")) != ship.id:
+    if link.get("source") != SOURCE_SHIPMENT or safe_int(link.get("ref_order_id")) != ship.id:
         return None
     try:
-        _require_open_cycle(as_order, None)
+        require_open_cycle(as_order, None)
     except ASRecommendationError:
         return None
     remembered = rec.get("applied_names")
     if remembered is None:
         remembered = rec.get("previous_names")
-    current = _names(_shipment_names(as_order))
+    current = _names(shipment_names(as_order))
     ship_names = order_names(ship.structured_data or {})
     # 넣은 뒤 AS 시공자를 손으로 바꿨으면 그대로 둔다.
     if current != _names(remembered) or current == ship_names:
@@ -60,7 +60,7 @@ def _snapshot_to_follow(ship: Order, as_order: Order) -> Optional[Dict[str, Any]
 
 def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) -> bool:
     """AS 하나를 출고 시공자에 맞춘다(한 tx, 커밋까지). 바꿨으면 True."""
-    ship, as_order = _lock_pair(session, ship_id, as_id)
+    ship, as_order = lock_pair(session, ship_id, as_id)
     snapshot = _snapshot_to_follow(ship, as_order)
     if snapshot is None:
         return False
@@ -69,11 +69,11 @@ def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) ->
                 else f"출고 #{ship.id} 시공자 비움 따라 비움")
 
     def _mutator(sd: dict) -> None:
-        _write_as_names(sd, list(ship_names))
+        write_as_names(sd, list(ship_names))
         append_system_log(sd, text=log_text)
 
     change_set_id = str(uuid.uuid4())
-    change_count = _write_ship_recommendations(
+    change_count = write_ship_recommendations(
         session, ship.id, as_order.id, snapshot, actor_user_id=actor_user_id,
         event_type="AS_RECOMMENDATION_WORKERS_SYNCED",
         payload={
@@ -106,7 +106,7 @@ def sync_linked_as_workers(session: Session, *, ship_order: Order, actor_user_id
         시공자를 바꾼 AS 주문 id 목록.
     """
     ship_id = int(ship_order.id)
-    as_ids = [i for i in (_safe_int(r.get("as_order_id")) for r in _read_snapshots(ship_order)) if i]
+    as_ids = [i for i in (safe_int(r.get("as_order_id")) for r in read_snapshots(ship_order)) if i]
     changed: List[int] = []
     for as_id in as_ids:
         try:

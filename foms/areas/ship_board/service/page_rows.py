@@ -17,13 +17,13 @@ from foms.areas.ship_assign.service.order_days import (
 from foms.areas.ship_assign.service.separate_install import row_names_sd, row_shows_main
 from foms.areas.ship_board.queries.page import far_rows
 from foms.areas.ship_board.queries.panel import (
-    _hydrate_structured_data,
-    _partner_pending_orders,
-    _preload_schedule_dates,
+    hydrate_structured_data,
+    partner_pending_orders,
+    preload_schedule_dates,
 )
 from foms.areas.ship_board.service.balance_badge import balance_paid
 from foms.areas.ship_board.service.page_panel import CrewSettings, PanelPart
-from foms.areas.ship_board.service.page_parts import _date_span
+from foms.areas.ship_board.service.page_parts import date_span
 from foms.areas.ship_board.service.page_scope import PageAsk
 from foms.areas.ship_board.service.readiness import attach_ship_readiness
 from foms.areas.ship_board.service.rows import (
@@ -73,7 +73,7 @@ def build_rows(db: Any, ask: PageAsk, panel: PanelPart) -> RowsPart:
     already = {row.id for row in rows}
     hoped_only = [(order, day) for order, day in hoped if order.id not in already]
     rows = (rows + [order for order, _day in hoped_only])[:_ROWS_LIMIT]
-    _hydrate_structured_data(db, rows)
+    hydrate_structured_data(db, rows)
     rows = _with_day_values(db, ask, rows, panel.crew)
     _attach_cell_values(db, ask, rows)
     sort_shipment_rows(rows, target_date=ask.day)
@@ -99,7 +99,7 @@ def _panel_covers(ask: PageAsk) -> bool:
 
 def _rows_from_panel(db: Any, ask: PageAsk, panel: PanelPart) -> list[Any]:
     """패널 주문 가운데 보는 날에 서는 것. AS 주문은 날짜를 문서에서도 찾으므로 먼저 문서를 채운다."""
-    _hydrate_structured_data(db, [order for order in panel.orders if is_as_order(order)])
+    hydrate_structured_data(db, [order for order in panel.orders if is_as_order(order)])
     first, last = ask.span or (ask.selected_date, ask.selected_date)
     return [order for order in panel.orders
             if any(first <= str(day) <= last for day in extract_dashboard_target_dates(order))]
@@ -113,17 +113,17 @@ def _rows_from_db(ask: PageAsk, panel: PanelPart) -> list[Any]:
 
 def _hoped_on_shown_days(ask: PageAsk, panel: PanelPart) -> list[tuple[Any, str]]:
     """보는 날의 협력사 희망일. 패널이 이미 읽은 날이면 다시 읽지 않는다."""
-    days = _date_span(*ask.span) if ask.span else [ask.selected_date]
+    days = date_span(*ask.span) if ask.span else [ask.selected_date]
     if set(days) <= set(ask.panel_days):
         return [(order, day) for order, day in panel.hoped if day in days]
-    return _partner_pending_orders(panel.scoped, days, ask.user, ask.mine_only)
+    return partner_pending_orders(panel.scoped, days, ask.user, ask.mine_only)
 
 
 def _with_day_values(db: Any, ask: PageAsk, rows: list[Any], crew: CrewSettings) -> list[Any]:
     """그날 품목 · 줄 종류 · 재시공 방문 · 별도 시공 · 시공자 이름을 붙인다. 영업과 택배가 전한 AS 줄은 뺀다."""
     for row in rows:
         row.shipment_visible_items = visible_items_for_dates(row, **ask.day_args)
-    _preload_schedule_dates(db, rows)
+    preload_schedule_dates(db, rows)
     attach_shipment_row_kinds(rows, **ask.day_args)
     attach_remake_visit_text(rows, **ask.day_args)
     rows = drop_sales_delivery_as_rows(rows)

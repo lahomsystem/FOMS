@@ -69,10 +69,10 @@
    ------------------------------------------------------------
    판은 한 벌이다. 태블릿 가로 코호트(코어 MQ + body.erp-mobile-v2-layout)에서는 표 위 자리에서 숨기고,
    위 줄 [협력사 희망 N]이 출고 뿌리에 .is-prb-drop-open 을 붙이면 위 줄 바로 아래에 고정 서랍으로 보인다
-   (자리 = tablet-prb-drop.js 가 재서 넘기는 --prb-drop-top/left/width, 배율 전 px). 표는 밀리지 않고 뒤에 막이 깔린다.
+   (자리 = frontend/ship_board/tablet 의 서랍 코드가 재서 넘기는 --prb-drop-top/left/width, 배율 전 px). 표는 밀리지 않고 뒤에 막이 깔린다.
    정하기 창(.prb-pop 1990) · 알림(.prb-toast 2100)은 서랍(1070) 위에 뜬다.
    서랍 안에서는 머리 접기를 쓰지 않는다(늘 펼침). 손가락 크기: 7칸 × 2줄 · 이름 단추 50px · 글자 13px 이상 ·
-   주말 · 휴일은 칠 대신 회색 글자 · 파랑 칠 없음(D29). PC(fine) · 폰 · 세로에서는 아래 기본 숨김 두 줄만 걸린다.
+   주말 · 휴일은 칠 대신 회색 글자 · 파랑 칠 없음. PC(fine) · 폰 · 세로에서는 아래 기본 숨김 두 줄만 걸린다.
    ============================================================= */
 .prb-drop-close,
 .prb-drop-scrim { display: none; }
@@ -199,6 +199,6 @@
   body.erp-mobile-v2-layout .prb-pop .form-control { min-height: 44px !important; font-size: calc(15px * var(--foms-fs, 1)) !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   body.erp-mobile-v2-layout .prb-pop .btn { min-height: 44px; font-size: calc(14px * var(--foms-fs, 1)) !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   body.erp-mobile-v2-layout .prb-seg button { min-height: 44px; font-size: calc(14px * var(--foms-fs, 1)); }
-  /* 기록 '옮김' 꼬리표 — 칠 없이 테두리 글자(D29) */
+  /* 기록 '옮김' 꼬리표 — 칠 없이 테두리 글자 */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-moved { background: transparent; color: var(--foms-text-secondary, #4b525d); border: 1px solid var(--foms-border-default, #c7ccd4); font-size: calc(13px * var(--foms-fs, 1)); }
 }

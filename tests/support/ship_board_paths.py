@@ -151,19 +151,19 @@ _CODE = {
     ),
     "_SHIPMENT_ROW_COLUMNS": (
         "foms.web.shipment.dashboard:_SHIPMENT_ROW_COLUMNS",
-        "foms.areas.ship_board.queries.panel:_SHIPMENT_ROW_COLUMNS",
+        "foms.areas.ship_board.queries.panel:SHIPMENT_ROW_COLUMNS",
     ),
     "_hydrate_structured_data": (
         "foms.web.shipment.dashboard:_hydrate_structured_data",
-        "foms.areas.ship_board.queries.panel:_hydrate_structured_data",
+        "foms.areas.ship_board.queries.panel:hydrate_structured_data",
     ),
     "_partner_pending_orders": (
         "foms.web.shipment.dashboard:_partner_pending_orders",
-        "foms.areas.ship_board.queries.panel:_partner_pending_orders",
+        "foms.areas.ship_board.queries.panel:partner_pending_orders",
     ),
     "_preload_schedule_dates": (
         "foms.web.shipment.dashboard:_preload_schedule_dates",
-        "foms.areas.ship_board.queries.panel:_preload_schedule_dates",
+        "foms.areas.ship_board.queries.panel:preload_schedule_dates",
     ),
     "compute_team_remaining_units_for_date": (
         "foms.web.shipment.dashboard:compute_team_remaining_units_for_date",
@@ -213,7 +213,7 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
     "page:_compute_shipment_team_group_meta": (
         "foms.web.shipment.dashboard:_compute_shipment_team_group_meta",
-        "foms.areas.ship_board.service.page_tablet:_compute_shipment_team_group_meta",
+        "foms.areas.ship_board.service.page_tablet:compute_shipment_team_group_meta",
     ),
     "page:shipment_pending_requests": (
         "foms.web.shipment.dashboard:shipment_pending_requests",

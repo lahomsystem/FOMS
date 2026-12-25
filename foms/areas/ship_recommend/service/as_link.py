@@ -16,11 +16,11 @@ from foms.areas.ship_assign.service.crew_assignments import (
     replace_workers,
 )
 from foms.areas.ship_recommend.service.as_link_parts import (
-    _build_apply_snapshot,
-    _make_apply_mutator,
-    _make_cancel_mutator,
-    _normalized_ship_names,
-    _shipment_names,
+    build_apply_snapshot,
+    make_apply_mutator,
+    make_cancel_mutator,
+    normalized_ship_names,
+    shipment_names,
 )
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_date_sync import _normalize_date_str
@@ -62,7 +62,7 @@ def _hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _lock_pair(session: Session, ship_id: int, as_id: int) -> Tuple[Order, Order]:
+def lock_pair(session: Session, ship_id: int, as_id: int) -> Tuple[Order, Order]:
     """출고와 AS 주문을 번호 차례로 잠근다. 차례가 같아야 두 요청이 서로를 기다리다 멈추지 않는다."""
     if int(ship_id) == int(as_id):
         raise ASRecommendationError("출고건과 AS건이 동일합니다.", 400, "SAME_ORDER")
@@ -136,7 +136,7 @@ def _screen_visit_date(as_order: Order, proj: Dict[str, Any]) -> str:
     return _norm_day(read_as_visit_date(sd))
 
 
-def _require_open_cycle(as_order: Order, cycle_id: Optional[str]) -> Dict[str, Any]:
+def require_open_cycle(as_order: Order, cycle_id: Optional[str]) -> Dict[str, Any]:
     """AS 의 지금 회차. 없거나 끝났거나 화면이 보던 회차가 아니면 409 다."""
     proj = project_current_as_cycle(as_order)
     if proj is None:
@@ -157,7 +157,7 @@ def _resolve_worker_names(session: Session, worker_ids: List[int]) -> List[str]:
     return [name_by_id[i] for i in worker_ids if i in name_by_id]
 
 
-def _read_snapshots(ship: Order) -> List[Dict[str, Any]]:
+def read_snapshots(ship: Order) -> List[Dict[str, Any]]:
     """출고 주문에 적힌 AS 연결 기록."""
     sd = getattr(ship, "structured_data", None) or {}
     if not isinstance(sd, dict):
@@ -210,7 +210,7 @@ def _change_as_order(
     return rows
 
 
-def _write_ship_recommendations(
+def write_ship_recommendations(
     session: Session, ship_id: int, as_id: int, snapshot: Optional[Dict[str, Any]],
     *, actor_user_id: int, event_type: str, payload: Dict[str, Any],
     now: datetime.datetime, as_sd_mutator: Optional[Callable[[dict], Any]] = None,
@@ -251,7 +251,7 @@ def _write_ship_recommendations(
     return captured["rows"]
 
 
-def _safe_int(value: Any) -> Optional[int]:
+def safe_int(value: Any) -> Optional[int]:
     """느슨한 int 변환(실패 시 None) — 링크 ``ref_order_id`` 비교 전용."""
     try:
         return int(value)
@@ -286,8 +286,8 @@ def _copy_ship_to_as(
             409, "AS_VISIT_CONFLICT",
         )
     prev_crew_ids = active_worker_ids(session, as_order.id)
-    ship_names = _normalized_ship_names(ship)
-    prev_names = _shipment_names(as_order)
+    ship_names = normalized_ship_names(ship)
+    prev_names = shipment_names(as_order)
     _schedule_visit(
         session, ship, as_order, proj["cycle_id"], visit_date=ship_date, visit_time=prev_time,
         tag="sched", actor_user_id=actor_user_id, now=now,
@@ -297,7 +297,7 @@ def _copy_ship_to_as(
         session, order_id=as_order.id, worker_ids=ship_crew_ids,
         reason="AS 추천 적용", actor_user_id=actor_user_id, now=now,
     )
-    return _build_apply_snapshot(
+    return build_apply_snapshot(
         as_order.id, proj["cycle_id"], ship_date, prev_date, prev_time,
         prev_crew_ids, ship_crew_ids, prev_names, ship_names or None, transition_id,
         forced=overwrites, actor_user_id=actor_user_id, now=now,
@@ -319,18 +319,18 @@ def apply_as_recommendation(
     """
     now = now or now_utc_naive()
     change_set_id = change_set_id or str(uuid.uuid4())
-    ship, as_order = _lock_pair(session, shipment_order_id, as_order_id)
+    ship, as_order = lock_pair(session, shipment_order_id, as_order_id)
     _validate_shipment_target(ship)
     _check_version(ship, shipment_version)
     _check_version(as_order, as_version)
     ship_date = _require_ship_date(ship)
     ship_crew_ids = active_worker_ids(session, ship.id)
     snapshot = _copy_ship_to_as(
-        session, ship, as_order, _require_open_cycle(as_order, cycle_id), ship_date=ship_date,
+        session, ship, as_order, require_open_cycle(as_order, cycle_id), ship_date=ship_date,
         ship_crew_ids=ship_crew_ids, force=force, actor_user_id=actor_user_id, now=now,
     )
     names = snapshot["applied_names"]
-    change_count = _write_ship_recommendations(
+    change_count = write_ship_recommendations(
         session, ship.id, as_order.id, snapshot, actor_user_id=actor_user_id,
         event_type="AS_RECOMMENDATION_APPLIED",
         payload={
@@ -340,7 +340,7 @@ def apply_as_recommendation(
             "change_method": "API", "source_screen": source_screen or "erp_shipment_dashboard",
         },
         now=now, change_set_id=change_set_id,
-        as_sd_mutator=_make_apply_mutator(ship.id, ship_date, names, system_log_text, actor_user_id, now),
+        as_sd_mutator=make_apply_mutator(ship.id, ship_date, names, system_log_text, actor_user_id, now),
     )
     return {
         "as_order_id": as_order.id, "applied_date": ship_date,
@@ -356,7 +356,7 @@ def apply_as_recommendation(
 
 def _snapshot_to_cancel(ship: Order, as_order: Order, transition_id: Optional[int]) -> Dict[str, Any]:
     """뗄 연결 기록을 찾는다. 기록이 없거나 화면이 보던 것과 다르면 거절한다."""
-    rec = next((r for r in _read_snapshots(ship)
+    rec = next((r for r in read_snapshots(ship)
                 if int(r.get("as_order_id") or 0) == as_order.id), None)
     if rec is None:
         raise ASRecommendationError("추천으로 연결된 AS 일정이 아닙니다.", 409, "NO_RECOMMENDATION")
@@ -421,19 +421,19 @@ def cancel_as_recommendation(
     """
     now = now or now_utc_naive()
     change_set_id = change_set_id or str(uuid.uuid4())
-    ship, as_order = _lock_pair(session, shipment_order_id, as_order_id)
+    ship, as_order = lock_pair(session, shipment_order_id, as_order_id)
     _check_version(ship, shipment_version)
     _check_version(as_order, as_version)
     rec = _snapshot_to_cancel(ship, as_order, recommendation_transition_id)
-    proj = _require_open_cycle(as_order, cycle_id)
+    proj = require_open_cycle(as_order, cycle_id)
     _refuse_if_changed_by_hand(session, as_order, proj, rec)
     _restore_visit_and_crew(
         session, ship, as_order, proj["cycle_id"], rec, actor_user_id=actor_user_id, now=now)
 
     restored_date = str(rec.get("previous_visit_date") or "")
     link = read_link(as_order.structured_data or {}) or {}
-    owns_link = link.get("source") == SOURCE_SHIPMENT and _safe_int(link.get("ref_order_id")) == ship.id
-    change_count = _write_ship_recommendations(
+    owns_link = link.get("source") == SOURCE_SHIPMENT and safe_int(link.get("ref_order_id")) == ship.id
+    change_count = write_ship_recommendations(
         session, ship.id, as_order.id, None, actor_user_id=actor_user_id,
         event_type="AS_RECOMMENDATION_CANCELLED",
         payload={
@@ -443,7 +443,7 @@ def cancel_as_recommendation(
             "source_screen": "erp_shipment_dashboard",
         },
         now=now, change_set_id=change_set_id,
-        as_sd_mutator=_make_cancel_mutator(as_order, rec, owns_link, system_log_text),
+        as_sd_mutator=make_cancel_mutator(as_order, rec, owns_link, system_log_text),
     )
     return {
         "as_order_id": as_order.id, "cleared_visit_date": str(rec.get("applied_visit_date") or ""),

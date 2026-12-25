@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Callable, NamedTuple
 
-from foms.areas.ship_recommend.service.nearby import _geocode_region_prefixes
+from foms.areas.ship_recommend.service.nearby import geocode_region_prefixes
 from foms.areas.ship_recommend.service.nearby_items import (
-    _LOGGER,
+    LOGGER,
     GEOCODE_WORKERS,
     haversine_km,
 )
@@ -22,7 +22,7 @@ def _geocode_address_for_batch(
     if not (address or "").strip():
         return None, None
     lat, lng, _, _ = converter.analyze_address(address)
-    if not lat and not address.startswith(_geocode_region_prefixes()):
+    if not lat and not address.startswith(geocode_region_prefixes()):
         lat, lng, _, _ = converter.analyze_address(f"경기 {address}")
     return lat, lng
 
@@ -334,7 +334,7 @@ def recommend_nearby_schedules_for_targets(
     route_provider: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """출고 줄마다 함께 갈 만한 가까운 AS 를 고른다."""
-    warn = log_warning or _LOGGER.warning
+    warn = log_warning or LOGGER.warning
     active = targets[:max_targets_per_request]
     warnings = [] if len(targets) <= max_targets_per_request else [
         f"출고 기준 건이 {max_targets_per_request}건을 초과하여 앞선 {max_targets_per_request}건만 처리했습니다."

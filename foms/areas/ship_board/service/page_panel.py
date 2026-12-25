@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.orm import Query
 
-from foms.areas.ship_assign.service.order_days import _normalize_worker_name
+from foms.areas.ship_assign.service.order_days import normalize_worker_name
 from foms.areas.ship_assign.service.separate_install import (
     judge_order,
     known_names,
@@ -17,10 +17,10 @@ from foms.areas.ship_assign.service.separate_install import (
 )
 from foms.areas.ship_board.queries.page import board_orders, panel_orders
 from foms.areas.ship_board.queries.panel import (
-    _hydrate_structured_data,
-    _partner_pending_orders,
+    hydrate_structured_data,
+    partner_pending_orders,
 )
-from foms.areas.ship_board.service.page_parts import _pick_shipment_search_focus_date
+from foms.areas.ship_board.service.page_parts import pick_shipment_search_focus_date
 from foms.areas.ship_board.service.page_scope import PageAsk
 from foms.areas.ship_board.service.read_model import (
     compute_shipment_derived_template_payloads,
@@ -117,11 +117,11 @@ def build_panel(db: Any, ask: PageAsk) -> tuple[PageAsk, PanelPart]:
     """
     scoped = board_orders(db, partner_org=ask.partner_org, freelancer=ask.user if ask.freelancer else None,
                           search_q=ask.search_q)
-    found = _pick_shipment_search_focus_date(scoped, ask.today) if ask.picks_search_day else None
+    found = pick_shipment_search_focus_date(scoped, ask.today) if ask.picks_search_day else None
     orders = _panel_orders(db, scoped, ask)
     crew = _read_crew()
     counts_key, counts = _count_days(db, ask, orders, crew)
-    hoped = _partner_pending_orders(scoped, ask.panel_days, ask.user, ask.mine_only)
+    hoped = partner_pending_orders(scoped, ask.panel_days, ask.user, ask.mine_only)
     counts = _add_hoped(counts, hoped, crew)
     if ask.picks_search_day:
         ask = replace(ask, selected_date=found or _first_busy_day(counts) or ask.selected_date)
@@ -136,7 +136,7 @@ def _panel_orders(db: Any, scoped: Query, ask: PageAsk) -> list[Any]:
     orders = panel_orders(scoped, ask.today_text, ask.panel_end)
     if not ask.mine_user:
         return orders
-    _hydrate_structured_data(db, orders)
+    hydrate_structured_data(db, orders)
     return [order for order in orders if is_order_related_to_user(order, ask.user)]
 
 
@@ -147,7 +147,7 @@ def _read_crew() -> CrewSettings:
     separate = separate_map(raw)
     return CrewSettings(
         raw=raw, workers=workers,
-        by_name={_normalize_worker_name(w['name']): w for w in workers if w.get('name')},
+        by_name={normalize_worker_name(w['name']): w for w in workers if w.get('name')},
         separate=separate, known=known_names(raw),
         separate_mark=_short_hash(json.dumps(sorted(separate.items()), ensure_ascii=False)))
 
@@ -182,7 +182,7 @@ def _count_days(db: Any, ask: PageAsk, orders: list[Any], crew: CrewSettings) ->
     """
     def compute() -> dict[str, Any]:
         # 담아 둔 값이 없을 때만 패널 주문의 큰 문서를 읽는다.
-        _hydrate_structured_data(db, orders)
+        hydrate_structured_data(db, orders)
         return compute_shipment_panel_aggregates(orders, ask.today, ask.panel_last, crew.by_name,
                                                  separate_map=crew.separate)
 
@@ -210,7 +210,7 @@ def _add_hoped(counts: DayCounts, hoped: list[tuple[Any, str]], crew: CrewSettin
             continue
         counts.construction[day] = counts.construction.get(day, 0) + 1
         counts.units[day] = counts.units.get(day, 0.0) + our_spec_units(order, day, view)
-        names = {_normalize_worker_name(name) for name in day_worker_names(order, day, view)}
+        names = {normalize_worker_name(name) for name in day_worker_names(order, day, view)}
         counts.workers.setdefault(day, set()).update(names & crew.by_name.keys())
     return counts
 

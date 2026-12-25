@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 
 from foms.areas.ship_recommend.service.as_link import (
     ASRecommendationError,
-    _lock_pair,
-    _read_snapshots,
-    _safe_int,
-    _write_ship_recommendations,
+    lock_pair,
+    read_snapshots,
+    safe_int,
+    write_ship_recommendations,
     apply_as_recommendation,
     cancel_as_recommendation,
 )
@@ -39,10 +39,10 @@ def detach_as_recommendation(
     링크는 이 출고건이 만든 것일 때만 지운다(다른 기준에 손으로 재매칭한 링크는 보존).
     """
     now = now or now_utc_naive()
-    ship, as_order = _lock_pair(session, shipment_order_id, as_order_id)
+    ship, as_order = lock_pair(session, shipment_order_id, as_order_id)
     as_link = read_link(as_order.structured_data or {})
     owns_link = (
-        as_link is not None and _safe_int(as_link.get("ref_order_id")) == ship.id
+        as_link is not None and safe_int(as_link.get("ref_order_id")) == ship.id
         and as_link.get("source") == SOURCE_SHIPMENT
     )
 
@@ -52,7 +52,7 @@ def detach_as_recommendation(
         if system_log_text:
             append_system_log(sd, text=system_log_text)
 
-    _write_ship_recommendations(
+    write_ship_recommendations(
         session, ship.id, as_order.id, None, actor_user_id=actor_user_id,
         event_type="AS_RECOMMENDATION_DETACHED",
         payload={
@@ -80,10 +80,10 @@ def detach_as_recommendation_and_commit(
 
 def has_as_recommendation_snapshot(ship: Order, as_order_id: int) -> bool:
     """출고 Order 에 이 AS 건의 추천 snapshot 이 남아 있는가(넣기로 만든 연결인지 판별)."""
-    return any(int(r.get("as_order_id") or 0) == int(as_order_id) for r in _read_snapshots(ship))
+    return any(int(r.get("as_order_id") or 0) == int(as_order_id) for r in read_snapshots(ship))
 
 
-def _invalidate_after_commit(reason: str) -> None:
+def invalidate_after_commit(reason: str) -> None:
     """커밋 뒤 출고·주문 목록 캐시와 AS 추천 캐시를 비운다(best-effort, 실패해도 응답은 성공).
 
     AS 추천 적용/취소는 출고 줄의 AS 소속과 방문일을 바꾸고 workflow.stage 는 바꾸지 않는다 →
@@ -105,8 +105,7 @@ def _commit_with_audit(
 ) -> None:
     """감사 로그(SecurityLog)를 더하고 커밋한다. ``result`` 에서 change_set·change_count 를 뺀다.
 
-    D35-b: 감사 헤더 ``detail['change_set']`` 이 AS 주문 변경 원장 행과 잇는 열쇠다 — 행이 0이어도
-    열쇠는 늘 넣는다. 커밋이 실패하면 롤백하고 예외를 그대로 올린다.
+    기록의 ``detail['change_set']`` 은 AS 주문이 바뀐 기록과 잇는 열쇠다. 바뀐 줄이 하나도 없어도 늘 넣는다. 커밋이 실패하면 롤백하고 예외를 그대로 올린다.
     """
     change_set = result.pop("change_set", None)
     change_count = result.pop("change_count", 0)
@@ -142,7 +141,7 @@ def _change_and_commit(
     except Exception:
         session.rollback()
         raise
-    _invalidate_after_commit(cache_reason)
+    invalidate_after_commit(cache_reason)
     return result
 
 

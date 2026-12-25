@@ -1,4 +1,5 @@
 /** 시공자의 휴무 정보를 받고, 신청과 취소를 보낸다. */
+import { reasonText } from '../../shell/api';
 import { yearMonth } from '../days';
 import { send } from '../send';
 
@@ -42,7 +43,7 @@ export class DayoffBook {
   async load(): Promise<void> {
     const answer = await readInfo();
     this.info = answer.success ? answer.data ?? {} : null;
-    this.problem = answer.success ? '' : String(answer.error || LOAD_FAILED);
+    this.problem = answer.success ? '' : reasonText(answer.error) || LOAD_FAILED;
     this.afterLoad(this.info);
   }
 }

@@ -6,16 +6,16 @@ from collections.abc import Callable
 from typing import Any
 
 from foms.areas.ship_setup.schemas.reference import (
-    _ALLOWED_FIELDS,
-    _MAX_AS_TECHNICIANS,
-    _MAX_CONSTRUCTION_TIME,
-    _MAX_CONSTRUCTION_WORKERS,
-    _MAX_DRAWING_MANAGERS,
-    _MAX_MEASUREMENT_MANAGERS,
-    _MAX_ORDERER_OPTIONS,
-    _MAX_SEPARATE_INSTALLERS,
-    _MAX_SITE_EXTRA,
-    _MAX_WORKER_NAME_LEN,
+    ALLOWED_FIELDS,
+    MAX_AS_TECHNICIANS,
+    MAX_CONSTRUCTION_TIME,
+    MAX_CONSTRUCTION_WORKERS,
+    MAX_DRAWING_MANAGERS,
+    MAX_MEASUREMENT_MANAGERS,
+    MAX_ORDERER_OPTIONS,
+    MAX_SEPARATE_INSTALLERS,
+    MAX_SITE_EXTRA,
+    MAX_WORKER_NAME_LEN,
     SEPARATE_OVERLAP_MESSAGE,
     ShipmentReferenceDuplicateError,
     ShipmentReferenceSchemaError,
@@ -118,8 +118,8 @@ def _validate_drawing_managers(raw: Any) -> list[dict[str, str]]:
     """도면 담당 목록을 검사한다. 100명까지이고, 이름이 겹치면 422 다."""
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("drawing_managers는 리스트여야 합니다.")
-    if len(raw) > _MAX_DRAWING_MANAGERS:
-        raise ShipmentReferenceSchemaError(f"drawing_managers는 최대 {_MAX_DRAWING_MANAGERS}개입니다.")
+    if len(raw) > MAX_DRAWING_MANAGERS:
+        raise ShipmentReferenceSchemaError(f"drawing_managers는 최대 {MAX_DRAWING_MANAGERS}개입니다.")
     out: list[dict[str, str]] = []
     seen: set[str] = set()
     for entry in raw:
@@ -139,9 +139,9 @@ def _validate_measurement_managers(raw: Any) -> list[dict[str, Any]]:
     """실측 담당 목록을 검사한다. 100명까지다."""
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("measurement_managers는 리스트여야 합니다.")
-    if len(raw) > _MAX_MEASUREMENT_MANAGERS:
+    if len(raw) > MAX_MEASUREMENT_MANAGERS:
         raise ShipmentReferenceSchemaError(
-            f"measurement_managers는 최대 {_MAX_MEASUREMENT_MANAGERS}개입니다."
+            f"measurement_managers는 최대 {MAX_MEASUREMENT_MANAGERS}개입니다."
         )
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -173,9 +173,9 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
     """
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("construction_workers는 리스트여야 합니다.")
-    if len(raw) > _MAX_CONSTRUCTION_WORKERS:
+    if len(raw) > MAX_CONSTRUCTION_WORKERS:
         raise ShipmentReferenceSchemaError(
-            f"construction_workers는 최대 {_MAX_CONSTRUCTION_WORKERS}개입니다."
+            f"construction_workers는 최대 {MAX_CONSTRUCTION_WORKERS}개입니다."
         )
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -184,9 +184,9 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
         name = strip_worker_name_digits(str((entry.get("name") if is_dict else entry) or "").strip())
         if not name:
             continue
-        if len(name) > _MAX_WORKER_NAME_LEN:
+        if len(name) > MAX_WORKER_NAME_LEN:
             raise ShipmentReferenceSchemaError(
-                f"시공자 이름은 {_MAX_WORKER_NAME_LEN}자 이하여야 합니다."
+                f"시공자 이름은 {MAX_WORKER_NAME_LEN}자 이하여야 합니다."
             )
         phone = str((entry.get("phone") if is_dict else "") or "").strip()
         if len(phone) > 50:
@@ -197,7 +197,7 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
         row: dict[str, Any] = {
             "name": name,
             "capacity": _coerce_worker_capacity(entry.get("capacity") if is_dict else None),
-            "off_dates": _normalize_off_dates(entry.get("off_dates") if is_dict else None),
+            "off_dates": normalize_off_dates(entry.get("off_dates") if is_dict else None),
         }
         if phone:  # 시공자 전화는 있을 때만 칸을 둔다
             row["phone"] = phone
@@ -219,9 +219,9 @@ def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
     """
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.")
-    if len(raw) > _MAX_SEPARATE_INSTALLERS:
+    if len(raw) > MAX_SEPARATE_INSTALLERS:
         raise ShipmentReferenceSchemaError(
-            f"별도 시공은 {_MAX_SEPARATE_INSTALLERS}개까지 넣을 수 있어요."
+            f"별도 시공은 {MAX_SEPARATE_INSTALLERS}개까지 넣을 수 있어요."
         )
     out: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -231,9 +231,9 @@ def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
         name = str(entry.get("name") or "").strip()
         if not name:
             continue
-        if len(name) > _MAX_WORKER_NAME_LEN:
+        if len(name) > MAX_WORKER_NAME_LEN:
             raise ShipmentReferenceSchemaError(
-                f"별도 시공 이름은 {_MAX_WORKER_NAME_LEN}자까지 쓸 수 있어요."
+                f"별도 시공 이름은 {MAX_WORKER_NAME_LEN}자까지 쓸 수 있어요."
             )
         kind = entry.get("kind")
         if kind not in SEPARATE_INSTALLER_KINDS:
@@ -245,7 +245,7 @@ def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
     return out
 
 
-def _check_separate_overlap(stored: Any, canonical: dict[str, Any]) -> None:
+def check_separate_overlap(stored: Any, canonical: dict[str, Any]) -> None:
     """시공자 목록과 별도 시공 목록에 같은 이름이 있으면 422 로 막는다.
 
     요청에 없는 쪽은 저장된 값과 견준다. 그래서 한쪽만 저장해도 막힌다. 두 쪽 다 요청에 없으면
@@ -281,7 +281,7 @@ def _coerce_worker_capacity(value: Any) -> int:
     return capacity if capacity >= 0 else DEFAULT_ERP_WORKER_CAPACITY
 
 
-def _normalize_off_dates(raw: Any) -> list[str]:
+def normalize_off_dates(raw: Any) -> list[str]:
     """쉬는 날 목록에서 공백과 빈 값, 겹친 날을 빼고 차례는 그대로 둔다. 목록이 아니면 빈 목록이다."""
     if not isinstance(raw, list):
         return []
@@ -310,13 +310,13 @@ def _coerce_sort_order(value: Any) -> int:
 
 def _validate_as_technicians(raw: Any) -> list[str]:
     return _trimmed_string_list(
-        raw, field="as_technicians", max_items=_MAX_AS_TECHNICIANS, max_len=200
+        raw, field="as_technicians", max_items=MAX_AS_TECHNICIANS, max_len=200
     )
 
 
 def _validate_orderer_options(raw: Any) -> list[str]:
     return _trimmed_string_list(
-        raw, field="orderer_options", max_items=_MAX_ORDERER_OPTIONS, max_len=40
+        raw, field="orderer_options", max_items=MAX_ORDERER_OPTIONS, max_len=40
     )
 
 
@@ -344,13 +344,13 @@ def validate_reference_payload(payload: Any) -> dict[str, Any]:
     """
     if not isinstance(payload, dict):
         raise ShipmentReferenceSchemaError("payload는 객체여야 합니다.")
-    unknown = set(payload) - _ALLOWED_FIELDS
+    unknown = set(payload) - ALLOWED_FIELDS
     if unknown:
         raise ShipmentReferenceSchemaError(f"허용되지 않은 필드: {sorted(unknown)}")
     canonical: dict[str, Any] = {
         "construction_time": _trimmed_string_list(
             payload.get("construction_time", []),
-            field="construction_time", max_items=_MAX_CONSTRUCTION_TIME, max_len=50,
+            field="construction_time", max_items=MAX_CONSTRUCTION_TIME, max_len=50,
         ),
         "drawing_managers": _validate_drawing_managers(payload.get("drawing_managers", [])),
         "measurement_managers": _validate_measurement_managers(
@@ -358,7 +358,7 @@ def validate_reference_payload(payload: Any) -> dict[str, Any]:
         ),
         "site_extra": _trimmed_string_list(
             payload.get("site_extra", []),
-            field="site_extra", max_items=_MAX_SITE_EXTRA, max_len=500,
+            field="site_extra", max_items=MAX_SITE_EXTRA, max_len=500,
         ),
     }
     canonical.update(

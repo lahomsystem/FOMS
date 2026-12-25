@@ -7,10 +7,10 @@ from copy import deepcopy
 from typing import Any, Callable
 
 from foms.areas.ship_assign.service.separate_install import judge_order, separate_map
-from foms.areas.ship_recommend.queries.orders import _load_orders_map
+from foms.areas.ship_recommend.queries.orders import load_orders_map
 from foms.areas.ship_recommend.service.linked import (
-    _build_linked_schedules_for_targets,
-    _enrich_recommendations,
+    build_linked_schedules_for_targets,
+    enrich_recommendations,
 )
 from foms.areas.ship_recommend.service.nearby_items import (
     get_order_display_customer_name,
@@ -45,7 +45,7 @@ def _build_targets_for_order_ids(db, order_ids: list[int]) -> list[dict[str, Any
 
     별도 시공 줄은 우리 시공팀이 가지 않으므로 뺀다. 우리 시공자와 별도 시공자가 함께 든 주문은 남긴다.
     """
-    shipment_orders = _load_orders_map(db, order_ids)
+    shipment_orders = load_orders_map(db, order_ids)
     sep_map = separate_map(load_erp_shipment_settings()) if shipment_orders else {}
     targets_in: list[dict[str, Any]] = []
     for oid in order_ids:
@@ -202,14 +202,14 @@ def _add_screen_parts(
 ) -> None:
     """화면에 보일 연결 상태 · AS 이력 · 이미 붙은 AS 목록을 답에 채운다."""
     with phase("asrec_enrich"):
-        _enrich_recommendations(answers, linked, db=db, render=render)
+        enrich_recommendations(answers, linked, db=db, render=render)
     with phase("asrec_linked"):
-        linked_by = _build_linked_schedules_for_targets(db, order_ids, linked)
+        linked_by = build_linked_schedules_for_targets(db, order_ids, linked)
     for answer in answers:
         answer["linked_as_schedules"] = linked_by.get(int(answer["order_id"]), [])
 
 
-def _compute_recommendation_payload(
+def compute_recommendation_payload(
     *,
     db,
     order_ids: list[int],

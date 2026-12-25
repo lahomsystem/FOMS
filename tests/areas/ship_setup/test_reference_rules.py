@@ -19,10 +19,10 @@ def _outcome(rules: Any, error: type[Exception], call: str, *args: Any) -> tuple
         return type(refused).__name__, str(refused), refused.status_code, refused.error_code
 
 
-def _same(call: str, *args: Any) -> tuple:
-    """옛 함수와 새 함수의 끝이 같은지 보고 그 끝을 준다."""
+def _same(call: str, *args: Any, new_name: str = "") -> tuple:
+    """옛 함수와 새 함수의 끝이 같은지 보고 그 끝을 준다. 이름이 바뀐 함수는 ``new_name`` 에 새 이름을 준다."""
     old = _outcome(old_rules, old_rules.ShipmentReferenceError, call, *args)
-    new = _outcome(new_rules, new_errors.ShipmentReferenceError, call, *args)
+    new = _outcome(new_rules, new_errors.ShipmentReferenceError, new_name or call, *args)
     assert new == old
     return new
 
@@ -163,4 +163,5 @@ def test_옛_화면이_읽는_모양으로_바꾼다(raw) -> None:
     ("글자", {"separate_installers": [{"name": "가짜기사갑", "kind": "partner"}]}, False),
 ])
 def test_시공자와_별도_시공이_겹치는지(stored, canonical, clash) -> None:
-    assert (_same("_check_separate_overlap", stored, canonical)[0] != "값") == clash
+    outcome = _same("_check_separate_overlap", stored, canonical, new_name="check_separate_overlap")
+    assert (outcome[0] != "값") == clash

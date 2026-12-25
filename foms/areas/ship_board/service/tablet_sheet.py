@@ -9,8 +9,8 @@ from foms.areas.ship_assign.service.change_alerts import collect_shipment_change
 from foms.areas.ship_assign.service.item_load import item_load_lines, load_places
 from foms.areas.ship_assign.service.load_view import day_load_lines
 from foms.areas.ship_assign.service.order_days import (
-    _get_order_construction_date,
-    _normalize_worker_name,
+    get_order_construction_date,
+    normalize_worker_name,
     is_as_order,
     order_spec_units,
     visible_items_for_dates,
@@ -23,7 +23,7 @@ from foms.areas.ship_assign.service.separate_install import (
     separate_map,
 )
 from foms.areas.ship_board.service.phone_sheet import (
-    _site_extra,
+    sheet_site_extra,
     phone_assign_view,
     phone_sheet_context,
 )
@@ -88,7 +88,7 @@ def _attach_change_alerts(db, order: Any, user: Any) -> None:
 
 def _target_date(order: Any, asked: str) -> str:
     """보여 줄 날. 주소에 날짜 꼴로 오면 그날, 아니면 주문의 첫 시공일."""
-    first_day = (_get_order_construction_date(order) or '').split(',')[0].strip()
+    first_day = (get_order_construction_date(order) or '').split(',')[0].strip()
     return asked if len(asked) == 10 and asked[4] == '-' and asked[7] == '-' else first_day
 
 
@@ -136,7 +136,7 @@ def _item_workers(day: SheetDay) -> list | None:
     names_by_item = day.separate.item_names
     if not day.separate.split or day.is_as or len(names_by_item) != len(day.items):
         return None
-    kinds = [[day.sep_map.get(_normalize_worker_name(name), '') for name in names] for names in names_by_item]
+    kinds = [[day.sep_map.get(normalize_worker_name(name), '') for name in names] for names in names_by_item]
     return [[(name, kind, KIND_LABELS.get(kind, '')) for name, kind in zip(names, row)]
             for names, row in zip(names_by_item, kinds)]
 
@@ -176,7 +176,7 @@ def _document_part(day: SheetDay) -> dict[str, Any]:
     return {
         'construction_time': str(shipment.get('construction_time') or ''),
         'plan_time': str(plan.get('time') or '').strip(),
-        'site_memo': ' / '.join(_site_extra(shipment)),
+        'site_memo': ' / '.join(sheet_site_extra(shipment)),
         'construction_note': str(_ensure_dict(day.sd.get('notes')).get('construction_note') or '').strip(),
         'has_as_info': has_as_info,
         'as_content': shipment_as_content_text(day.sd) if has_as_info else '',

@@ -7,9 +7,9 @@ from sqlalchemy.orm import Query, load_only, selectinload
 
 from foms.areas.ship_assign.service.order_days import shipment_as_visit_condition
 from foms.areas.ship_board.queries.panel import (
-    _SHIPMENT_ROW_COLUMNS,
-    _erp_order_search_filter,
-    _shipment_dashboard_order_scope,
+    SHIPMENT_ROW_COLUMNS,
+    erp_order_search_filter,
+    dashboard_orders_only,
 )
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter
 from foms.services.common.partner_order_filter import partner_order_clause
@@ -32,13 +32,13 @@ def board_orders(db: Any, *, partner_org: str, freelancer: Any, search_q: str) -
     query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
     if freelancer is not None:
         query = query.filter(*freelancer_mine_sql_filter(freelancer))
-    return _erp_order_search_filter(query, search_q).filter(_shipment_dashboard_order_scope())
+    return erp_order_search_filter(query, search_q).filter(dashboard_orders_only())
 
 
 def panel_orders(orders: Query, first_day: str, last_day: str) -> list[Order]:
     """14일 패널의 주문. 큰 주문 문서는 싣지 않는다 — 쓰는 줄에만 나중에 한꺼번에 채운다."""
     query = _with_schedule(orders).filter(OrderScheduleDate.date >= first_day, OrderScheduleDate.date <= last_day)
-    return _newest_first(query, _SHIPMENT_ROW_COLUMNS).all()
+    return _newest_first(query, SHIPMENT_ROW_COLUMNS).all()
 
 
 def far_rows(orders: Query, *, day: str | None, span: tuple[str, str] | None) -> list[Order]:
@@ -48,7 +48,7 @@ def far_rows(orders: Query, *, day: str | None, span: tuple[str, str] | None) ->
         query = query.filter(OrderScheduleDate.date >= span[0], OrderScheduleDate.date <= span[1])
     else:
         query = query.filter(OrderScheduleDate.date == day)
-    return _newest_first(query, (*_SHIPMENT_ROW_COLUMNS, Order.structured_data)).limit(_FAR_ROWS_LIMIT).all()
+    return _newest_first(query, (*SHIPMENT_ROW_COLUMNS, Order.structured_data)).limit(_FAR_ROWS_LIMIT).all()
 
 
 def _with_schedule(orders: Query) -> Query:

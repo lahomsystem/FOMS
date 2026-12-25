@@ -1,4 +1,5 @@
 /** 발주사 로고 탭. 더하기 · 이름 바꾸기 · 그림 바꾸기 · 지우기는 누르는 즉시 저장한다. */
+import { reasonText } from '../shell/api';
 import { need } from './need';
 
 interface Logo {
@@ -35,7 +36,7 @@ async function call(url: string, options: RequestInit): Promise<LogoList | null>
   try {
     const res = await fetch(url, options);
     const data = await res.json();
-    if (!res.ok || !data.success) { say(data.error || data.message || '처리하지 못했습니다.', true); return null; }
+    if (!res.ok || !data.success) { say(reasonText(data.error) || data.message || '처리하지 못했습니다.', true); return null; }
     return data.data;
   } catch {
     say('네트워크 오류로 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.', true);

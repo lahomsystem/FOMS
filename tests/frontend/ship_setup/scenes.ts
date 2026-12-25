@@ -26,7 +26,7 @@ function oldScreenScript(): string {
 const OLD_SCRIPTS = [oldScreenScript(), 'static/js/shipment/orderer-logos.js'];
 
 function template(name: string): string {
-  return readFileSync(`templates/ship_setup/${name}.html`, 'utf8');
+  return readFileSync(`templates/ship_setup/${name}.html`, 'utf8').replace(/\r\n/g, '\n');
 }
 
 /** 진짜 템플릿으로 만든 화면. 목록마다 줄이 하나씩 있다. `fill` 로 값을 채우거나 자리를 뺀다. */

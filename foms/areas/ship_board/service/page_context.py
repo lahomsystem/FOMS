@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from foms.areas.ship_board.service.page_panel import PanelPart
-from foms.areas.ship_board.service.page_parts import _panel_off_names
+from foms.areas.ship_board.service.page_parts import panel_off_names
 from foms.areas.ship_board.service.page_rows import RowsPart
 from foms.areas.ship_board.service.page_scope import PageAsk
 from foms.areas.ship_board.service.page_tablet import TabletPart
@@ -94,7 +94,7 @@ def _panel_values(panel: PanelPart) -> dict[str, Any]:
     """14일 패널."""
     return {
         "construction_panel_dates": panel.construction_dates,
-        "ship_off_names": _panel_off_names(panel.crew.workers, panel.construction_dates),
+        "ship_off_names": panel_off_names(panel.crew.workers, panel.construction_dates),
         "remaining_panel_dates": panel.remaining_dates,
     }
 

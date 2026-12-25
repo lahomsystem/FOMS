@@ -20,7 +20,7 @@ from foms.areas.ship_assign.service.save_order import SavedChanges
 from foms.areas.ship_assign.service.save_request import ITEM_LOAD_KEY, SaveRequest
 from foms.areas.ship_assign.service.separate_install import separate_map
 from foms.areas.ship_recommend.service.as_link_commit import (
-    _invalidate_after_commit as invalidate_after_as_recommendation_commit,
+    invalidate_after_commit as invalidate_after_as_recommendation_commit,
 )
 from foms.areas.ship_recommend.service.as_link_sync import sync_linked_as_workers
 from foms.core.cache import (

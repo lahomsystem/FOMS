@@ -266,7 +266,7 @@ _CODE = {
     ),
     "_normalize_worker_name": (
         "foms.services.shipment_dashboard_helpers:_normalize_worker_name",
-        "foms.areas.ship_assign.service.order_days:_normalize_worker_name",
+        "foms.areas.ship_assign.service.order_days:normalize_worker_name",
     ),
     "extract_all_construction_dates": (
         "foms.services.shipment_dashboard_helpers:extract_all_construction_dates",

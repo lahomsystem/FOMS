@@ -37,7 +37,7 @@ def _current_settings_version() -> int:
     return saved_setting(get_db(), ERP_SHIPMENT_SETTINGS_KEY).version
 
 
-def _reference_policy_decision():
+def reference_policy_decision():
     """명단을 고칠 수 있는 사람인지 요청 내용을 읽기 전에 본다. 주소의 권한 꾸밈이 꺼져 있어도 막힌다."""
     user = get_user_by_id(session.get("user_id"))
     return user, reference_decision(user)
@@ -102,7 +102,7 @@ def api_erp_shipment_settings_save():
     ``If-Match`` 머리글이나 본문의 ``settings_version`` 으로 보낸다. ``Idempotency-Key`` 머리글이 있으면
     같은 요청을 두 번 받아도 한 번만 저장한다.
     """
-    user, decision = _reference_policy_decision()
+    user, decision = reference_policy_decision()
     if not decision.allowed:
         return _refused(decision.reason, decision.code, decision.status)
 

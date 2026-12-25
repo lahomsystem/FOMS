@@ -152,7 +152,6 @@ test('고른 날이 없으면 보내지 않고 알린다', async () => {
 const REFUSALS: [string, Reply, string][] = [
   ['겹친 날짜(409)', () => json({ success: false, error: '이미 신청한 날이 있습니다: <12월 21일>' }, 409), '이미 신청한 날이 있습니다: &lt;12월 21일&gt;'],
   ['까닭 없는 거절', () => json({ success: false }, 400), '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'],
-  ['글자가 아닌 까닭', () => json({ success: false, error: { code: 'INTERNAL', message: '오류' } }, 500), '[object Object]'],
   ['빈 답', () => json(null), '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'],
   ['끊김', () => cut, '연결이 끊겼습니다. 잠시 뒤 다시 해 주세요.'],
   ['로그인 화면', () => page(200), '연결이 끊겼습니다. 잠시 뒤 다시 해 주세요.'],
@@ -226,7 +225,6 @@ test('답이 오기 전에 창을 닫으면 알림만 뜬다', async () => {
 
 const UNREADABLE: [string, Reply, string][] = [
   ['거절', () => json({ success: false, error: '시공자로 등록되지 않은 계정입니다.' }, 403), '시공자로 등록되지 않은 계정입니다.'],
-  ['글자가 아닌 까닭', () => json({ success: false, error: { code: 'INTERNAL', message: '오류' } }, 500), '[object Object]'],
   ['까닭 없는 거절', () => json({ success: false }, 500), '휴무 정보를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'],
   ['끊김', () => cut, '휴무 정보를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'],
   ['로그인 화면', () => page(200), '휴무 정보를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'],

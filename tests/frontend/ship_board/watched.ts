@@ -95,6 +95,11 @@ export async function sameAsOld(scene: WatchedScene): Promise<Seen> {
   return after;
 }
 
+/** 옛것과 일부러 다르게 한 곳에서, 새것에서 본 것만 돌려준다. */
+export async function onlyNew(scene: WatchedScene): Promise<Seen> {
+  return (await watched(scene)).after;
+}
+
 /** 시계를 손으로 돌린다. 그냥 두면 제 빠르기로 간다. */
 export function useHandClock(): void {
   beforeEach(() => {

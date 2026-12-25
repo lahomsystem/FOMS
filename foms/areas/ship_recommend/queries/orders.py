@@ -7,7 +7,7 @@ from sqlalchemy.orm import load_only
 from models import InstallationWorker, Order
 
 
-def _load_orders_map(db, ids: list[int]) -> dict[int, Order]:
+def load_orders_map(db, ids: list[int]) -> dict[int, Order]:
     if not ids:
         return {}
     rows = (
@@ -37,7 +37,7 @@ def _load_orders_map(db, ids: list[int]) -> dict[int, Order]:
     return {o.id: o for o in rows}
 
 
-def _worker_name_map(db, worker_ids: list) -> dict[int, str]:
+def worker_names_by_id(db, worker_ids: list) -> dict[int, str]:
     """crew worker_id 들을 **한 번에** display_name 으로 해석한다(연결 표시용).
 
     연결된 추천마다 따로 읽으면 추천 수만큼 쿼리가 늘어난다.

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { Server } from '../../support/server';
 import { cut, delayed, json, page } from '../../support/server';
 import type { Watch } from '../watched';
-import { useHandClock } from '../watched';
+import { onlyNew, useHandClock } from '../watched';
 import { answerSheets, editButton, fakeOffcanvas, fakeShell, look, play, press, swap } from './scenes';
 
 useHandClock();
@@ -109,7 +109,6 @@ test.each<[string, Parameters<Server['on']>[1], string]>([
   ['까닭 없는 거절', () => json({ success: true }, 500), '저장에 실패했습니다.'],
   ['로그인 화면', () => page(200), '저장에 실패했습니다.'],
   ['끊긴 인터넷', () => cut, 'Failed to fetch'],
-  ['묶음으로 온 까닭', () => json({ success: false, error: { code: 'NO', message: '안 됩니다.' } }), '[object Object]'],
 ])('%s이면 까닭을 보이고 창을 그대로 둔다', async (_, reply, text) => {
   let tries = 0;
   await play(async (watch) => {
@@ -123,6 +122,16 @@ test.each<[string, Parameters<Server['on']>[1], string]>([
     await hidden(watch);
     expect(error.className).toBe('d-none');
   }, { answers: answering((sent) => { tries += 1; return tries === 1 ? reply(sent) : saved(); }) });
+});
+
+test('묶음으로 온 까닭은 그 안의 글을 보인다(옛 코드는 [object Object] 를 보였다)', async () => {
+  const refusal = { success: false, error: { code: 'NO', message: '안 됩니다.' } };
+  const seen = await play(async (watch) => {
+    await openEditor(watch);
+    await submit(watch);
+    watch.note('까닭', watch.find('[data-shipment-mobile-edit-error]').textContent);
+  }, { answers: answering(() => json(refusal)), run: onlyNew });
+  expect(seen.calls).toContainEqual(['까닭', '안 됩니다.']);
 });
 
 test('저장하는 동안 단추를 막고, 그사이 또 보내면 두 번 간다', async () => {

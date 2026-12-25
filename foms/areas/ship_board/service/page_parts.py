@@ -17,7 +17,7 @@ from foms.services.shipment.remake_board import kind_condition as remake_kind_co
 from models import Order, OrderScheduleDate
 
 
-def _ship_phone_v2_on(current_user, *, pc_table_only: bool) -> bool:
+def ship_phone_v2_on(current_user, *, pc_table_only: bool) -> bool:
     """폰 출고 새 화면(하루 출고표)을 그릴 요청인가.
 
     모바일 셸 · 폰 폭 표면일 때만. 폰 [저장]이 표만 받는 요청(``pc_table_only``, 주소의 ``ship_pc_table=1``)은 새 화면을 그리지 않는다
@@ -29,7 +29,7 @@ def _ship_phone_v2_on(current_user, *, pc_table_only: bool) -> bool:
     return (is_mobile_v2_shell(resolve_shell_variant_cached(uid)) and wants_mobile_width_surfaces())
 
 
-def _panel_off_names(worker_settings: list, panel_dates: list) -> dict:
+def panel_off_names(worker_settings: list, panel_dates: list) -> dict:
     """왼쪽 '날짜별 시공' 줄에 붙일 받은 휴무 이름 ``{날짜: [이름, ...]}``."""
     wanted = {str(item.get('date')) for item in panel_dates or [] if isinstance(item, dict)}
     out: dict = {}
@@ -40,7 +40,7 @@ def _panel_off_names(worker_settings: list, panel_dates: list) -> dict:
     return out
 
 
-def _date_span(start: str, end: str) -> list[str]:
+def date_span(start: str, end: str) -> list[str]:
     """'YYYY-MM-DD' 두 날짜 사이(양 끝 포함) 날짜 목록. 형식이 틀리면 빈 목록."""
     try:
         d0 = datetime.date.fromisoformat(start)
@@ -50,12 +50,12 @@ def _date_span(start: str, end: str) -> list[str]:
     return [(d0 + datetime.timedelta(days=i)).isoformat() for i in range((d1 - d0).days + 1)]
 
 
-def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
+def pick_shipment_search_focus_date(scoped_orders_query, today_kst):
     """
     검색어가 있을 때 14일 패널 밖의 시공·AS 방문 일정도 포함해 포커스 날짜를 고른다.
 
     Args:
-        scoped_orders_query: active_filter + 검색 + _shipment_dashboard_order_scope()까지 적용된 쿼리.
+        scoped_orders_query: active_filter + 검색 + dashboard_orders_only()까지 적용된 쿼리.
         today_kst: 오늘(KST) 기준 datetime.
 
     Returns:
@@ -93,7 +93,7 @@ def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
     return max(past_only)
 
 
-def _elsewhere_text(entries: list | None) -> str:
+def elsewhere_text(entries: list | None) -> str:
     """묶음 머리 "1건은 ○○ 묶음에" — 하루치 출고표 묶음의 ``elsewhere`` 자료를 글로."""
     parts = []
     for e in entries or []:

@@ -22,7 +22,7 @@ from foms.areas.ship_setup.schemas.reference import (
     ShipmentReferencePreconditionError,
 )
 from foms.areas.ship_setup.service.reference_rules import (
-    _check_separate_overlap,
+    check_separate_overlap,
     validate_reference_payload,
 )
 from foms.core.clock import now_utc_naive
@@ -95,7 +95,7 @@ def update_shipment_reference_lists(
         raise ShipmentReferenceConflictError(stored.version)
     # 시공자 ↔ 별도 시공 겹침은 잠근 저장값과 견준다(요청에 한쪽만 실려도 막는다).
     saved = stored.value if isinstance(stored.value, dict) else {}
-    _check_separate_overlap(saved, canonical)
+    check_separate_overlap(saved, canonical)
 
     _write(session, _merged(saved, canonical), if_match_version)
     version = stored.version + 1

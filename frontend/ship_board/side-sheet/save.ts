@@ -1,4 +1,5 @@
 /** 세부 창에서 고친 시공시간을 저장한다. */
+import { reasonText } from '../../shell/api';
 import { reloadScreen } from '../lib/reload-screen';
 import { closeDrawer, drawerBody, make } from './drawer';
 
@@ -38,7 +39,7 @@ async function refusal(response: Response): Promise<string | null> {
   if (response.status === 403) return '고칠 권한이 없어요';
   const answer = await response.json().catch(() => null) as Answer | null;
   if (response.ok && answer?.success) return null;
-  return answer?.message || answer?.error || '저장하지 못했어요';
+  return answer?.message || reasonText(answer?.error) || '저장하지 못했어요';
 }
 
 export async function save(button: HTMLButtonElement): Promise<void> {

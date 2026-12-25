@@ -8,7 +8,7 @@ from typing import Any
 from foms.areas.ship_board.service.day_sheet import build_tablet_day_sheet, pc_card_rows
 from foms.areas.ship_board.service.page_panel import CrewSettings
 from foms.areas.ship_board.service.page_rows import RowsPart
-from foms.areas.ship_board.service.team_groups import _compute_shipment_team_group_meta
+from foms.areas.ship_board.service.team_groups import compute_shipment_team_group_meta
 from foms.services.erp_shipment_settings import normalize_separate_installers
 
 
@@ -41,4 +41,4 @@ def build_tablet(rows: RowsPart, crew: CrewSettings, day: str | None) -> TabletP
         rows.rows, crew.workers, day, as_technicians=crew.raw.get('as_technicians'), separate=True,
         separate_installers=normalize_separate_installers(crew.raw.get('separate_installers')))
     return TabletPart(sheet=sheet, cards=pc_card_rows(sheet),
-                      group_meta=_compute_shipment_team_group_meta(rows.rows, crew.workers, sheet))
+                      group_meta=compute_shipment_team_group_meta(rows.rows, crew.workers, sheet))

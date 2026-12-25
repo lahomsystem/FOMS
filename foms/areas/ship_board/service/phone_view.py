@@ -32,12 +32,12 @@ def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, lim
     """검색어에 맞는 (주문, 날짜) 짝 — 가까운 날부터 ``limit`` 짝(쿼리 한 번).
 
     가까운 날 = 오늘 이후(오늘 포함) 이른 날부터, 그다음 지난날 늦은 날부터 — 지금 폰 검색이 고르던 "가장 가까운 하루"
-    (``_pick_shipment_search_focus_date``)와 같은 차례. 같은 날 시공 · AS 방문이 겹친 주문은 한 짝.
+    (``pick_shipment_search_focus_date``)와 같은 차례. 같은 날 시공 · AS 방문이 겹친 주문은 한 짝.
 
     Args:
         scoped_query: 출고 범위 · 검색어 · 협력사 · 프리랜서 조건까지 건 ``db.query(Order)``.
         today: KST 오늘.
-        columns: 줄이 읽는 주문 칸(라우트 ``_SHIPMENT_ROW_COLUMNS``) — ``structured_data`` 와 같이 한 번에 싣는다.
+        columns: 줄이 읽는 주문 칸(라우트 ``SHIPMENT_ROW_COLUMNS``) — ``structured_data`` 와 같이 한 번에 싣는다.
         limit: 짝 상한.
 
     Returns:

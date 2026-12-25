@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 from foms.areas.ship_assign.service.item_load import (
-    _visible_refs,
+    visible_refs,
     count_day_loads,
     item_load_lines,
     item_load_map,
@@ -47,7 +47,7 @@ def day_load_lines(order: Any) -> list[dict[str, Any]]:
     if row_is_as(order):
         return []
     lines = [ln for ln in item_load_lines(order) if not ln.get('outsource')]
-    visible = _visible_refs(order)
+    visible = visible_refs(order)
     return lines if visible is None else [ln for ln in lines if ln['ref'] in visible]
 
 

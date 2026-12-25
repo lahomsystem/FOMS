@@ -1,4 +1,5 @@
 /** 시공일이 바뀐 주문의 표시를 [확인]으로 지운다. */
+import { reasonText } from '../../shell/api';
 import { listenOnDocument } from '../lib/listen';
 import { jumpToAddressed, onChipClick } from './jump';
 
@@ -70,7 +71,7 @@ async function onAckClick(button: HTMLButtonElement): Promise<void> {
       return;
     }
     button.disabled = false;
-    showFailure(button, `확인 실패: ${reply.error || reply.message || '확인 처리 실패'}`);
+    showFailure(button, `확인 실패: ${reasonText(reply.error) || reply.message || '확인 처리 실패'}`);
   } catch (error) {
     button.disabled = false;
     console.error('시공일이 바뀐 것을 확인하지 못했습니다.', error);
