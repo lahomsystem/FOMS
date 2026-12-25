@@ -29,7 +29,7 @@ STATUS_CANCELLED = "CANCELLED"
 OPEN_STATUSES = (STATUS_WAITING, STATUS_IN_PROGRESS, STATUS_TRANSFERRED, STATUS_RETURNED)
 SOURCE_AS_REQUEST = "AS_REQUEST"
 SOURCE_DRAWING_FIRST = "DRAWING_FIRST"
-_MAX_MEMO = 2000   # 여러 줄 부탁 글(AS 화면 작은 창 · 접수 창, 설계서 §4.4 2판)
+_MAX_MEMO = 2000   # 여러 줄 부탁 글(AS 화면 작은 창 · 접수 창)
 _MAX_NOTE = 500
 _MAX_HISTORY = 200
 
@@ -304,7 +304,7 @@ def sheet_png_block_reason(order: Any, sd: Mapping, sheet_id: str) -> Optional[s
 
 
 def drawing_starter_may_upload_as_photo(user: Any, sd: Mapping, as_log_id: Any) -> bool:
-    """도면팀이 AS 사진을 올려도 되는 단 한 경우 — 사용자 결정 2026-11-11 "AS 도면 시작 창에서만".
+    """도면팀이 AS 사진을 올려도 되는 단 한 경우 — AS 도면 시작 창에서 올릴 때뿐이다.
 
     본인이 [AS 도면 시작] 창에서 AS 접수까지 하고 연 차수가 아직 작업중이고, 업로드가 그 접수 기록
     (``as_log_id``)에 묶일 때만 참이다. 그 밖의 AS 사진 권한(``upload_authz`` ``CONSTRUCTION_EDIT``)은 그대로다.
@@ -402,7 +402,7 @@ def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_is
 
 
 def confirm_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str) -> dict:
-    """확정 대기 → 확인함. 영업 담당·AS 담당 중 한 명이면 끝(사용자 11-11)."""
+    """확정 대기 → 확인함. 영업 담당·AS 담당 중 한 명이면 끝."""
     cur = _require_open(sd, (STATUS_TRANSFERRED,), "확인할 AS 도면이 아직 오지 않았어요.")
     cur["status"] = STATUS_CONFIRMED
     cur["confirmed_at"] = now_iso

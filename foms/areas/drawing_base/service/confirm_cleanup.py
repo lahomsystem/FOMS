@@ -35,12 +35,12 @@ def _normalize_file_entry(entry: dict[str, Any]) -> dict[str, str]:
     out = {
         "key": key,
         "filename": filename,
-        # 저장 URL 은 믿지 않는다(SPEC §4.3.4 — 검증 없이 저장된 옛 값). key 로만 만든다.
+        # 저장 URL 은 믿지 않는다(검증 없이 저장된 옛 값). key 로만 만든다.
         "view_url": f"/api/files/view/{key}" if key else "",
         "download_url": f"/api/files/download/{key}" if key else "",
     }
     # 마법사 시트 신원은 확정 뒤에도 남긴다 — 확정 뒤 같은 시트 재전달이 옛 판을 찾는 축이다
-    # (replace_same_sheet_files, 2026-10-04 주문 5407).
+    # (replace_same_sheet_files).
     sheet_id = clean_sheet_id(entry.get("sheet_id"))
     if sheet_id:
         out["sheet_id"] = sheet_id
@@ -218,7 +218,7 @@ def drop_superseded_drawing_rows(
 
 
 def stray_drawing_rows(db: Any, order_id: int, structured_data: Any) -> list[Any]:
-    """도면 칸에 따로 올라온 파일 — 도면 작업실 사본 카드(2026-10-27, 주문 5690).
+    """도면 칸에 따로 올라온 파일 — 도면 작업실 사본 카드.
 
     살아 있는 ``category='drawing'`` 첨부 중 도면 기록(현재본·전달·확정·수정요청 참고사진)이
     한 번도 가리킨 적 없는 행이다. 주문 화면 '직접 업로드' 배지처럼 최종 도면이 있을 때만

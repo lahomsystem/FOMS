@@ -29,7 +29,7 @@ WHY_FIXING = "fixing"
 WHY_FACTORY = "factory"
 REQUEST_OPEN = "open"
 
-#: 숫자를 읽을 때 끝소리에 받침이 있는 끝자리(일 · 삼 · 육 · 칠 · 팔 · 영 → 은, 이 · 사 · 오 · 구 → 는) — §2-3 조사.
+#: 숫자를 읽을 때 끝소리에 받침이 있는 끝자리(일 · 삼 · 육 · 칠 · 팔 · 영 → 은, 이 · 사 · 오 · 구 → 는) — 조사 고르기.
 _FINAL_DIGITS = frozenset("136780")
 
 
@@ -76,7 +76,7 @@ def _fix_table(sd: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 def sales_request_idents(sd: Any) -> frozenset[str]:
     """대상을 고른 영업 요청(생산 · 시공 단계 RETURNED)이 막는 열쇠 — 새 줄은 ``target_idents``, 옛 줄은 ``target_drawing_keys`` 를 지금
-    도면으로 푼다(§3-2). 통째 요청 · 요청 없음은 빈 것(통째는 :func:`blocked` 의 ``whole``)."""
+    도면으로 푼다. 통째 요청 · 요청 없음은 빈 것(통째는 :func:`blocked` 의 ``whole``)."""
     request = targeted_revision_request(sd)
     if request is None:
         return frozenset()
@@ -91,7 +91,7 @@ def fixing_idents(sd: Any) -> frozenset[str]:
 
 
 def open_request_idents(sd: Any) -> frozenset[str]:
-    """열린 공장 요청의 대상 열쇠(사장님 답 "요청하면 바로 막기")."""
+    """열린 공장 요청의 대상 열쇠("요청하면 바로 막기")."""
     requests = _fix_table(sd).get("requests")
     out: list[str] = []
     for request in requests if isinstance(requests, list) else []:
@@ -101,7 +101,7 @@ def open_request_idents(sd: Any) -> frozenset[str]:
 
 
 def blocked(sd: Any) -> Block:
-    """주문 하나의 막힘(§3-3) — 통째(지금 규칙) + 도면별(생산 · 시공 단계에서만: 영업 요청 대상 ∪ 고치는 중 ∪ 열린 공장 요청).
+    """주문 하나의 막힘 — 통째(지금 규칙) + 도면별(생산 · 시공 단계에서만: 영업 요청 대상 ∪ 고치는 중 ∪ 열린 공장 요청).
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -155,7 +155,7 @@ def factory_has_blocked(sd: Any, factory: int, *, block: Optional[Block] = None)
 
 
 def complete_blocked(sd: Any, *, block: Optional[Block] = None) -> bool:
-    """[제작 완료]가 막히는지 — 통째 또는 막힌 도면이 하나라도(사장님 답 Q7 "그 도면이 끝날 때까지 막힘")."""
+    """[제작 완료]가 막히는지 — 통째 또는 막힌 도면이 하나라도("그 도면이 끝날 때까지 막힘")."""
     block = block if block is not None else blocked(sd)
     return block.whole or bool(blocked_entries(sd, block=block))
 
@@ -167,13 +167,13 @@ def factory_complete_blocked(sd: Any, factory: int, *, final: bool, block: Optio
 
 
 # --------------------------------------------------------------------------- #
-# 통째 작업에서 막힌 도면 빼기(§3-6 ①)
+# 통째 작업에서 막힌 도면 빼기
 # --------------------------------------------------------------------------- #
 def expand_plan(sd: Any) -> Optional[dict[str, Any]]:
-    """통째 작업을 도면별 표시로 풀어 적을지 — 통째가 아니고 지금 도면 중 막힌 장이 1장 이상일 때만(풀이 §11-6).
+    """통째 작업을 도면별 표시로 풀어 적을지 — 통째가 아니고 지금 도면 중 막힌 장이 1장 이상일 때만.
 
     범위는 막히지 않은 지금 도면 **전부**다(공장을 가리지 않는다) — 공정 칸은 주문 하나에 값 하나라 막힌 도면이 없으면 반장 한 번에
-    두 공장 장이 모두 완료되는 지금 규칙(설계서 2026-11-23 C8)과 같은 범위여야 한다(2026-11-25 D1 검토 판결 A).
+    두 공장 장이 모두 완료되는 지금 규칙과 같은 범위여야 한다.
 
     Args:
         sd: 주문 ``structured_data``.
@@ -195,7 +195,7 @@ def expand_plan(sd: Any) -> Optional[dict[str, Any]]:
 
 
 def expand_confirm(sd: Any) -> Optional[dict[str, Any]]:
-    """통째 작업 확인 창 본문 재료(§2-4 · §10) — ``{done, numbers, tail}`` 또는 None(지금 글 그대로).
+    """통째 작업 확인 창 본문 재료 — ``{done, numbers, tail}`` 또는 None(지금 글 그대로).
 
     화면(``foms-production-sheet-parts.js``)이 "이 주문의 도면 {sheets}장 중 {done}장이 {파트} 완료로 처리돼요. " + ``tail`` 로 잇는다.
     ``sheets``(N) 와 ``done``(M)은 같은 모집단 — 주문 전체 지금 도면 · 그중 처리될 장.
@@ -220,7 +220,7 @@ def expanded_words(numbers: list[int]) -> dict[str, str]:
 def blocked_left_numbers(sd: Any, left_keys: Iterable[str], *, block: Optional[Block] = None) -> list[int]:
     """그 파트에 남은 장(``left_keys``)이 **도면별로 막힌 장뿐**이면 그 장 번호, 아니면 빈 목록(남은 장 없음 · 처리할 장 있음 · 통째).
 
-    공정 줄이 [끝] 대신 "도면 2 고치는 중"을 보일지(2026-11-25 D1 검토 판결 D) — 누르면 처리할 장이 없어 거절되는 길을 없앤다.
+    공정 줄이 [끝] 대신 "도면 2 고치는 중"을 보일지 — 누르면 처리할 장이 없어 거절되는 길을 없앤다.
     """
     block = block if block is not None else blocked(sd)
     left = set(left_keys)
@@ -233,7 +233,7 @@ def blocked_left_numbers(sd: Any, left_keys: Iterable[str], *, block: Optional[B
 
 
 # --------------------------------------------------------------------------- #
-# 글 꼴(새 글 둘 — §10)
+# 글 꼴(새 글 둘)
 # --------------------------------------------------------------------------- #
 def numbers_text(numbers: Iterable[int]) -> str:
     """도면 번호 줄 — "2" · "2 · 3"."""
@@ -246,7 +246,7 @@ def number_topic(n: int) -> str:
 
 
 def fixing_label(numbers: Iterable[int]) -> str:
-    """도면별 막힘 글 "도면 2 고치는 중" · "도면 2 · 3 고치는 중"(배지 · 공정 줄 · 작업 시트, §10 '공장 막힘(번호)')."""
+    """도면별 막힘 글 "도면 2 고치는 중" · "도면 2 · 3 고치는 중"(배지 · 공정 줄 · 작업 시트)."""
     return f"도면 {numbers_text(numbers)} 수정 중"
 
 
@@ -266,7 +266,7 @@ def expand_done_text(total: int, done: int, part_label: str, numbers: list[int])
 
 
 # --------------------------------------------------------------------------- #
-# 수정본 보내기의 풀림 · 이어받기(D2 — §3-4 · §3-5, 전달 쓰기가 같은 JSON 사본에서 부른다)
+# 수정본 보내기의 풀림 · 이어받기(전달 쓰기가 같은 JSON 사본에서 부른다)
 # --------------------------------------------------------------------------- #
 #: ``drawing_fix.log`` · ``file_successor`` 에 남기는 줄 수(넘으면 앞을 버림 — 전체 기록은 ``OrderEvent``).
 FIX_LOG_CAP = 50
@@ -274,7 +274,7 @@ LOG_DONE = "done"
 
 
 def file_successor(sd: Any) -> dict[str, str]:
-    """파일 도면 이어받기 표(``drawing_fix.file_successor`` — 새 key → 옛 key, §3-5). 없으면 빈 사전."""
+    """파일 도면 이어받기 표(``drawing_fix.file_successor`` — 새 key → 옛 key). 없으면 빈 사전."""
     raw = _fix_table(sd).get("file_successor")
     return {str(k): str(v) for k, v in raw.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(raw, dict) else {}
 
@@ -288,7 +288,7 @@ def _writable_fix(sd: dict[str, Any]) -> dict[str, Any]:
 
 
 def release_fixing_on_transfer(sd: dict[str, Any], idents: Iterable[str], *, by_name: str, at: str) -> list[int]:
-    """수정본 전달이 건드린 열쇠의 [수정 시작] 표시를 지운다(제자리 — §3-4). 안 건드린 도면은 그대로 막힘.
+    """수정본 전달이 건드린 열쇠의 [수정 시작] 표시를 지운다(제자리). 안 건드린 도면은 그대로 막힘.
 
     공장 요청은 :func:`close_requests_on_transfer` 가 따로 닫는다. 지운 것이 있으면 ``log`` 에 ``done`` 한 줄(최근
     :data:`FIX_LOG_CAP` 줄).
@@ -316,21 +316,21 @@ def release_fixing_on_transfer(sd: dict[str, Any], idents: Iterable[str], *, by_
 
 
 def request_checked(request: Any) -> bool:
-    """공장 요청이 [반영 완료] 표시됐는지(``checked`` — 설계서 §3-2 · N5, ``checked_by_name`` · ``checked_at`` 와 같이 적힌다).
+    """공장 요청이 [반영 완료] 표시됐는지(``checked`` — ``checked_by_name`` · ``checked_at`` 와 같이 적힌다).
 
-    [반영 완료]는 상태(``state``)를 바꾸지 않는다 — 수정본이 갈 때까지 그 도면은 막힌 채다(사장님 "요청하면 바로 막기").
+    [반영 완료]는 상태(``state``)를 바꾸지 않는다 — 수정본이 갈 때까지 그 도면은 막힌 채다("요청하면 바로 막기").
     """
     return isinstance(request, dict) and request.get("checked") is True
 
 
 def unhandled_requests(sd: Any) -> list[dict[str, Any]]:
-    """[반영 완료]도 [요청 반려]도 안 된 공장 요청(열림 + 체크 안 됨) — 하나라도 있으면 수정본을 못 보낸다(§4-2 ``FACTORY_REQUEST_OPEN``)."""
+    """[반영 완료]도 [요청 반려]도 안 된 공장 요청(열림 + 체크 안 됨) — 하나라도 있으면 수정본을 못 보낸다(``FACTORY_REQUEST_OPEN``)."""
     requests = _fix_table(sd).get("requests")
     return [r for r in requests or [] if isinstance(r, dict) and r.get("state") == REQUEST_OPEN and not request_checked(r)]
 
 
 def request_left(request: Any) -> list[str]:
-    """공장 요청이 아직 막는 열쇠 = ``targets`` − ``resolved``(수정본이 간 열쇠, 2026-11-25 D2 지휘 N — "고치는 도면만 막기 ·
+    """공장 요청이 아직 막는 열쇠 = ``targets`` − ``resolved``(수정본이 간 열쇠 — "고치는 도면만 막기
     수정본을 보내면 풀림"). 요청이 열린 동안만 뜻이 있다(닫힌 요청은 부르는 쪽이 거른다)."""
     if not isinstance(request, dict) or not isinstance(request.get("targets"), list):
         return []
@@ -349,7 +349,7 @@ def _target_numbers(request: dict[str, Any], idents: Iterable[str]) -> list[int]
 
 def close_requests_on_transfer(sd: dict[str, Any], idents: Iterable[str], *, by_name: str, at: str) -> list[str]:
     """수정본 전달이 건드린 열쇠를 열린 공장 요청의 ``resolved`` 에 적고, 대상이 모두 풀린 요청만 ``done``(+ ``done_at``)으로
-    닫는다(제자리 — 설계서 §3-4 "안 건드린 도면은 그대로 막힘", 지휘 N).
+    닫는다(제자리 — "안 건드린 도면은 그대로 막힘").
 
     일부만 풀린 요청은 ``open`` · ``checked`` 그대로 — 남은 도면은 막힌 채이고, 도면팀이 남은 도면을 마저 보내거나 [요청 반려]로
     닫는다. 풀린 것이 있으면 ``log`` 에 ``done`` 한 줄(이번에 풀린 열쇠 · 번호 · 손댄 요청 · 닫은 요청).
@@ -388,7 +388,7 @@ def close_requests_on_transfer(sd: dict[str, Any], idents: Iterable[str], *, by_
 
 
 def inherit_file_successors(sd: dict[str, Any], pairs: dict[str, str], old_files: Iterable[Any]) -> None:
-    """파일로 올린 도면이 고른 도면을 이어받는다(제자리 — §3-5): ``file_successor[새 key] = 옛 key`` · 옛 도면 공장.
+    """파일로 올린 도면이 고른 도면을 이어받는다(제자리): ``file_successor[새 key] = 옛 key`` · 옛 도면 공장.
 
     공장은 옛 도면(그 항목의 시트 신원 · key — :func:`~foms.services.orders.drawing_factory.sheet_factory`)이 2공장일 때만 새
     key 를 2공장 줄로 적는다(1공장이면 줄 없음 — 지금 규칙). 막힘 풀림은 :func:`release_fixing_on_transfer`(건드린 열쇠)가 한다.

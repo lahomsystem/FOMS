@@ -75,7 +75,7 @@ def _one(name: Any) -> list[str]:
 
 
 def is_worked(parts: dict[str, dict[str, Any]]) -> bool:
-    """작업이 닿은 도면인지(§2-3)."""
+    """작업이 닿은 도면인지."""
     return any(p["state"] != NONE for p in parts.values())
 
 
@@ -104,9 +104,9 @@ def working_people(entry: dict[str, Any], rows: dict[str, dict[str, Any]]) -> di
 
 
 def worked_sentence(no: int, parts: dict[str, dict[str, Any]], people: Optional[dict[str, list[str]]] = None) -> str:
-    """경고 한 문장(§2-3) — 완료가 있으면 완료 문장, 아니면 작업 중 문장(작업이 안 닿았으면 빈 글).
+    """경고 한 문장 — 완료가 있으면 완료 문장, 아니면 작업 중 문장(작업이 안 닿았으면 빈 글).
 
-    ``people`` = :func:`working_people`(주면 셋 이상을 "박엣지 · 최엣지 외 1명이" — Q20 문장 꼴, 안 주면 칸 이름 그대로).
+    ``people`` = :func:`working_people`(주면 셋 이상을 "박엣지 · 최엣지 외 1명이" 꼴로, 안 주면 칸 이름 그대로).
     """
     finished = [PRODUCTION_PART_LABELS[p] for p, info in parts.items() if info["state"] in (DONE, BASIC)]
     head = f"도면 {no}{number_topic(no)}"
@@ -115,7 +115,7 @@ def worked_sentence(no: int, parts: dict[str, dict[str, Any]], people: Optional[
     working = next(((p, info) for p, info in parts.items() if info["state"] == WORKING), None)
     if working is None:
         return ""
-    who = subject_particle(mc.name_sentence((people or {}).get(working[0]) or [working[1]["name"]]))  # 문장 꼴 "외 n명"(Q20)
+    who = subject_particle(mc.name_sentence((people or {}).get(working[0]) or [working[1]["name"]]))  # 문장 꼴 "외 n명"
     return f"{head} {who + ' ' if who else ''}{PRODUCTION_PART_LABELS[working[0]]} 작업 중인 도면입니다. {AGAIN}"
 
 
@@ -134,7 +134,7 @@ def entry_parts(sd: Any, entry: dict[str, Any], ctx: dict[str, Any]) -> dict[str
 def worked_warnings(sd: Any, marks: Iterable[Any], changed: Iterable[tuple[int, dict[str, Any]]]) -> list[dict[str, Any]]:
     """바뀌거나 빠지는 옛 도면 중 작업이 닿은 것의 경고 ``[{no, ident, text, line}]``(옛 번호 순 — 409 ``WORKED_DRAWING`` 자료).
 
-    ``ident`` 는 화면이 [그래도 보내기] 뒤 ``ack_worked`` 목록으로 돌려보내는 열쇠다(물어본 도면만 지나간다 — D2 검토 I).
+    ``ident`` 는 화면이 [그래도 보내기] 뒤 ``ack_worked`` 목록으로 돌려보내는 열쇠다(물어본 도면만 지나간다).
     """
     ctx = progress_context(sd, marks)
     out = []
@@ -147,14 +147,14 @@ def worked_warnings(sd: Any, marks: Iterable[Any], changed: Iterable[tuple[int, 
 
 
 def order_made_warning() -> list[dict[str, Any]]:
-    """시공 대기 주문 경고(§2-3 답 7 — 409 ``ORDER_MADE`` 자료). ``order_made`` 표지 = 화면이 ``ack_order_made`` 로 돌려보낸다."""
+    """시공 대기 주문 경고(409 ``ORDER_MADE`` 자료). ``order_made`` 표지 = 화면이 ``ack_order_made`` 로 돌려보낸다."""
     return [{"no": None, "ident": None, "order_made": True, "text": ORDER_MADE_TEXT, "line": ORDER_MADE_LINE}]
 
 
 def _open_requests_by_ident(sd: Any) -> dict[str, list[dict[str, Any]]]:
     """열린 공장 요청(``state == 'open'`` — 막는 요청)을 **남은 대상** 열쇠마다 ``{id, from, checked, left}``(R1).
 
-    ``left`` = 아직 막는 열쇠(``targets`` − ``resolved`` — 수정본이 간 열쇠는 빠진다, 지휘 N). 풀린 도면에는 그 요청이 안 붙는다.
+    ``left`` = 아직 막는 열쇠(``targets`` − ``resolved`` — 수정본이 간 열쇠는 빠진다). 풀린 도면에는 그 요청이 안 붙는다.
     """
     table = sd.get("drawing_fix") if isinstance(sd, dict) else None
     out: dict[str, list[dict[str, Any]]] = {}

@@ -200,7 +200,7 @@ def _request_write(db: Any, user: Any, order_id: int, rid: str, payload: Any, *,
                                policy_id=REJECT_POLICY_ID if rejecting else CHECK_POLICY_ID, payload=payload, write=_assign)
     _record_request(db, order, user, req, numbers, rejecting=rejecting)
     notification = _reject_notification(db, order, user, req, numbers) if rejecting else None
-    if rejecting:  # 반영 완료 체크는 막힘이 그대로라 알람이 없다(설계서 2026-11-28 §1-2 #20)
+    if rejecting:  # 반영 완료 체크는 막힘이 그대로라 알람이 없다
         floor_alarm.note(db, "fix_rejected", order_id, user, numbers=numbers, request_user_id=req.get("by_user_id"), reason=note)
     return {"changed": True, "request": req, "order": order, "notification": notification}
 

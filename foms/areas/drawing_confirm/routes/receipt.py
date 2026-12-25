@@ -33,7 +33,7 @@ from foms.services.partners.notify import notify_partner_drawing_ready
 
 
 def receipt_edit_required(f):
-    """고객컨펌 완료의 문 — ERP 수정 권한에 도면팀을 더한다(12-21 사장님). 팀 목록을 넓히면 주문 수정 전체가 열린다."""
+    """고객컨펌 완료의 문 — ERP 수정 권한에 도면팀을 더한다. 팀 목록을 넓히면 주문 수정 전체가 열린다."""
     @wraps(f)
     def wrapped(*args, **kwargs):
         user = get_user_by_id(session.get('user_id'))

@@ -171,7 +171,7 @@ def _sort_workbench_rows(rows: list[dict[str, Any]], sort_by: str, production_ta
             )
 
     # 모바일 기본 목록(무한스크롤) 전용 핀: '내 차례'를 앞으로(안정 정렬로 그룹 보존).
-    # 생산 전 확정 대기 주문은 그보다 앞이다(주문 5625 — 운영에서 4쪽·8쪽 뒤에 묻혔다).
+    # 생산 전 확정 대기 주문은 그보다 앞이다(운영에서 4쪽·8쪽 뒤에 묻혔다).
     # 명시 정렬(?sort=)이 있으면 사용자가 고른 순서를 덮지 않도록 생략한다.
     if not sort_by:
         rows.sort(key=lambda r: (

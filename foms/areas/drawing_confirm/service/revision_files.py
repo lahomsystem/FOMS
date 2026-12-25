@@ -16,7 +16,7 @@ __all__ = [
     "revision_reference_display_rows",
 ]
 
-#: 한 수정요청에 실을 수 있는 참고 파일 수 상한(화면 업로드 상한과 맞출 값은 확인 필요 — SPEC §10.5).
+#: 한 수정요청에 실을 수 있는 참고 파일 수 상한(화면 업로드 상한과 맞출 값은 확인 필요).
 MAX_REVISION_FILES = 20
 
 _IMAGE_EXTENSIONS = (

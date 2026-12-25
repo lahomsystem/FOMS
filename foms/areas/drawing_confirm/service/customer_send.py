@@ -8,13 +8,13 @@ from typing import Any, Mapping, NamedTuple
 from foms.areas.drawing_confirm.service.handover_view import empty_handover_view
 from foms.services import kakao_alimtalk as ka
 
-# 버튼 목록 항목 키(PC 결정 바 · 모바일 하단 바가 같은 목록을 순회한다, §3.0 + Q5).
+# 버튼 목록 항목 키(PC 결정 바 · 모바일 하단 바가 같은 목록을 순회한다).
 BAR_KEYS: tuple[str, ...] = (
     "send", "resend", "rev_customer", "rev_sales", "ok", "ok_no_customer", "rev_post",
     "approve_confirm", "production", "cancel_revision", "edit_revision", "urgent_call",
 )
 
-# 버튼 목록 항목 하나의 필드. slot 은 "main" | "more"(모바일 바 넘침 규칙, §3.0).
+# 버튼 목록 항목 하나의 필드. slot 은 "main" | "more"(모바일 바 넘침 규칙).
 BAR_ITEM_FIELDS: tuple[str, ...] = ("key", "label", "tone", "slot")
 
 # 스위치 꺼짐 = 지금 고정 표 이름(foms/api/share.py _SMS_KIND_LABEL 과 같은 글자).
@@ -73,20 +73,20 @@ def round_text(round_no: int) -> str:
 def empty_customer_send_view() -> dict[str, Any]:
     """``customer_send`` 의 모든 키를 빈 값으로(새 버튼·줄은 하나도 안 보인다). 부를 때마다 새 객체."""
     return {
-        # 회차(§4.3)
+        # 회차
         "round": 0,
         "round_text": "",
         "round_at": "",
         "is_append": False,
         "arrived_at_text": "",
         "arrival_label": "",
-        # 보내기 가능·번호(§4.5, Q5-②)
+        # 보내기 가능·번호
         "can_send": False,
         "has_phone": False,
         "phone_masked": "",
         "can_change_phone": False,
         "can_save_phone": False,
-        # 이번 회차 발송·열람(§4.4)
+        # 이번 회차 발송·열람
         "sent_this_round": False,
         "sent_text": "",
         # 추가 전달 뒤: 같은 회차 앞 전달분을 보낸 시각·경로("11:52 알림톡"). 없으면 "".
@@ -101,30 +101,30 @@ def empty_customer_send_view() -> dict[str, Any]:
         "turn_hint": "",
         "steps": [],
         "prev_summary": "",
-        # 시트 미리보기(§3.5 가)
+        # 시트 미리보기
         "doc_label_drawing": _DEFAULT_DOC_LABEL_DRAWING,
         "doc_label_bundle": _DEFAULT_DOC_LABEL_BUNDLE,
         "bundle_both_template": False,
-        # 상담 먼저 알림톡(설계서 2026-10-20) — 켜지면 [계약서만]·[한 번에/따로따로]가 보인다
+        # 상담 먼저 알림톡 — 켜지면 [계약서만]·[한 번에/따로따로]가 보인다
         "consult_template": False,
-        # 고객 OK · 컨펌(§3.5 나)
+        # 고객 OK · 컨펌
         "can_customer_ok": False,
         "can_approve_after_confirm": False,
-        # 버튼 목록(§3.0 + Q5)
+        # 버튼 목록
         "bar": [],
-        # 요청 고치기 미리 채움(Q5-③)
+        # 요청 고치기 미리 채움
         "edit_revision": {},
-        # 전달 취소 경고(§3.4)
+        # 전달 취소 경고
         "cancel_warning_text_pc": "",
         "cancel_warning_text_mobile": "",
-        # 고객컨펌 뒤 생산으로 넘기기(2026-12-15) — drawing_handover_view.build_handover_view 가 채운다
+        # 고객컨펌 뒤 생산으로 넘기기 — drawing_handover_view.build_handover_view 가 채운다
         "handover": empty_handover_view(),
     }
 
 
 CUSTOMER_SEND_KEYS: tuple[str, ...] = tuple(empty_customer_send_view())
 
-# ── 고객 문서 이름(알림톡 ``#{문서종류}`` · 문자 본문 · 공유 화면 제목, §4.3 · Q3 · Q6) ──────────
+# ── 고객 문서 이름(알림톡 ``#{문서종류}`` · 문자 본문 · 공유 화면 제목) ──────────
 #: ``"1"`` 일 때만 켜진다. 없거나 다른 값이면 지금 고정 표 그대로(배포 없이 되돌리기).
 SHARE_ROUND_DOC_LABEL_ENV = "FOMS_SHARE_ROUND_DOC_LABEL"
 
@@ -151,14 +151,14 @@ def share_doc_label(sd: Mapping[str, Any] | None, kind: str) -> str:
 
 
 def share_round_label(sd: Mapping[str, Any] | None) -> str:
-    """공유 화면 제목 앞 회차("2차", Q3) — 스위치가 켜지고 회차 2 이상일 때만, 아니면 ""."""
+    """공유 화면 제목 앞 회차("2차") — 스위치가 켜지고 회차 2 이상일 때만, 아니면 ""."""
     if not round_doc_label_enabled():
         return ""
     info = drawing_round_info(sd)
     return round_text(info.round) if info.round >= 2 else ""
 
 
-# ── 발송 이벤트 표지(§4.4) · 이번 발송 번호(Q5-②) ─────────────────────────────────────────────
+# ── 발송 이벤트 표지 · 이번 발송 번호 ─────────────────────────────────────────────
 #: 발송 본문 ``source_screen`` 으로 받는 값(목록 밖이면 키를 넣지 않는다).
 SEND_SOURCE_SCREENS: tuple[str, ...] = ("drawing_tab",)
 

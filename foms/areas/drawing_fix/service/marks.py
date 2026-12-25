@@ -24,7 +24,7 @@ LOG_STOP = "stop"
 #: 단계가 생산 밖으로 나가며 저절로 풀린 줄(``OrderEvent`` payload ``via`` · ``log`` 의 ``via``).
 VIA_STAGE_EXIT = "stage_exit"
 
-#: 거절 code(§4-2).
+#: 거절 code.
 FIX_FORBIDDEN = "FIX_FORBIDDEN"
 FIX_STAGE = "FIX_STAGE"
 FIX_NOT_CURRENT = "FIX_NOT_CURRENT"
@@ -47,7 +47,7 @@ STAGE_WRITE_HOOKS: list[Callable[..., Any]] = []
 
 
 class FixRefusal(Exception):
-    """[수정 시작] · [수정 취소] 거절 — ``status`` · ``code`` · ``message``(§4-2 글)."""
+    """[수정 시작] · [수정 취소] 거절 — ``status`` · ``code`` · ``message``."""
 
     def __init__(self, status: int, code: str) -> None:
         super().__init__(code)
@@ -175,7 +175,7 @@ def fixing_rows(sd: Any) -> list[dict[str, Any]]:
 
 def clear_fixing_on_stage_exit(sd: dict[str, Any], *, from_stage: Any, to_stage: Any, by_name: str,
                                at: str) -> list[dict[str, Any]]:
-    """주문이 **생산 단계에서 다른 단계로** 가는 쓰기 안에서 [수정 시작] 표시를 모두 지운다(제자리 — 사장님 답 "둘 다", 2026-11-25).
+    """주문이 **생산 단계에서 다른 단계로** 가는 쓰기 안에서 [수정 시작] 표시를 모두 지운다(제자리 — "둘 다").
 
     생산 → 시공(제작 완료) · 고객컨펌 등 되돌림 · 강제 단계 변경 모두 "나감"이다. 생산 → 생산 · 그 밖 → 생산(수정 제작 · 완료 취소)은
     아무것도 안 한다(나갈 때 이미 지웠다). 지운 것이 있으면 ``log`` 에 ``stop`` 한 줄(``via: stage_exit``). 공장 요청(``requests``)은
@@ -217,7 +217,7 @@ def written_by_current_stage_move(payload: Any, stage_now: Any) -> bool:
     """이 이벤트가 **주문의 지금 단계를 만든 단계 쓰기**가 같이 남긴 줄인가 — 적어 둔 표지(``via`` · ``to``)로 읽는다(시각 아님).
 
     단계 쓰기는 단계 시각을 먼저 읽고, 같이 남기는 이 줄은 그 뒤(flush 때) 찍힌다. 시계 눈금이 그 사이보다 굵으면 두 시각이 같아져
-    "창 시작 뒤인가"를 시각으로는 못 가린다(2026-11-28 — '바뀐 것'에서 "도면 수정 취소" 줄이 가끔 빠짐). 표지가 있으면 같은 때여도 '뒤'다.
+    "창 시작 뒤인가"를 시각으로는 못 가린다('바뀐 것'에서 "도면 수정 취소" 줄이 가끔 빠짐). 표지가 있으면 같은 때여도 '뒤'다.
     """
     stage = normalize_stage_code(stage_now)
     return isinstance(payload, dict) and payload.get("via") == VIA_STAGE_EXIT and bool(stage) and payload.get("to") == stage
@@ -226,7 +226,7 @@ def written_by_current_stage_move(payload: Any, stage_now: Any) -> bool:
 def release_on_stage_exit(session: Any, order_id: int, sd: Any, *, from_stage: Any, to_stage: Any, user_id: Any,
                           at: Optional[str] = None, by_name: Optional[str] = None) -> list[dict[str, Any]]:
     """단계를 바꾸는 쓰기 자리마다 부르는 한 함수 — 생산 밖으로 나가면 [수정 시작] 표시를 같은 사본에서 지우고(제자리)
-    '바뀐 것' "도면 수정 취소" 이벤트를 같은 세션에 더한다. 열린 공장 요청도 같은 사본에서 닫는다(D4 — 사장님 답 "둘 다",
+    '바뀐 것' "도면 수정 취소" 이벤트를 같은 세션에 더한다. 열린 공장 요청도 같은 사본에서 닫는다("둘 다",
     ``drawing_fix_requests.close_on_stage_exit``: ``done`` + ``via: stage_exit``, 알림 · '바뀐 것' 줄 없음). 부르는 쪽이 사본 재대입 ·
     ``flag_modified`` · 커밋을 한다.
 
@@ -234,7 +234,7 @@ def release_on_stage_exit(session: Any, order_id: int, sd: Any, *, from_stage: A
     이름(``by_name``)을 안 주면 지울 것이 있을 때만 그 사람 행을 읽는다(보통 같은 세션에 이미 있어 쿼리 0). ``at`` 을 안 주면 지금(UTC).
 
     먼저 :data:`STAGE_WRITE_HOOKS` 를 차례로 부른다 — 지금은 생산으로 **들어가는** 쓰기에서 남은 '도면 없음' 카드 줄을 지금 도면 줄로 한 번
-    옮기기(``order_card_carry.carry_on_production_entry`` — 2026-11-28 ⓑ 검토 2, 사장님 "고침". 생산 진입이 아니거나 확정 도면 0장이면
+    옮기기(``order_card_carry.carry_on_production_entry`` — 생산 진입이 아니거나 확정 도면 0장이면
     쿼리 0, 아니면 표시 줄 읽기 1). 이 함수가 단계 쓰기 자리마다 불리는 한 곳이라 여기서 부른다 — 부르는 쪽의 감사 · 이벤트 · 단계 축 쓰기
     순서는 그대로다.
 
@@ -265,7 +265,7 @@ def numbers_note(rows: list[dict[str, Any]]) -> str:
 
 
 def confirm_text(numbers: list[int], *, starting: bool) -> str:
-    """확인 창 본문(§10) — 화면 JS 와 같은 글(시험 · 서버 쪽 정본).
+    """확인 창 본문 — 화면 JS 와 같은 글(시험 · 서버 쪽 정본).
 
     시작 "도면 2를 고치는 중으로 표시할까요? 공장에서 도면 2만 작업이 막혀요." · 취소 "도면 2 수정을 취소할까요? 공장에서 도면 2를
     다시 작업할 수 있어요."(조사 을/를 = 숫자 끝소리 — :func:`~foms.services.orders.drawing_fix.number_topic` 과 같은 표).

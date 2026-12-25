@@ -33,7 +33,7 @@ STAGE_CONSTRUCTION = "CONSTRUCTION"
 _STAGE_BY_MIRROR = {"PRODUCTION": STAGE_PRODUCTION, "생산": STAGE_PRODUCTION, "CONSTRUCTION": STAGE_CONSTRUCTION,
                     "시공": STAGE_CONSTRUCTION}
 
-#: 새 글(§10).
+#: 화면 글.
 STAGE_WORDS = {STAGE_PRODUCTION: "생산", STAGE_CONSTRUCTION: "시공 대기"}
 MADE_TEXT = "제작 완료"
 MARK_SALES = "수정 요청 · 영업"
@@ -72,7 +72,7 @@ def _stored_numbers(request: dict[str, Any], left: list[str]) -> list[int]:
 def open_factory_requests(sd: Any, numbers: dict[str, int]) -> list[dict[str, Any]]:
     """아직 막는 공장 요청(``state == "open"`` 이고 남은 열쇠가 있음) — ``[{name, at, numbers}]`` 요청 시각 순.
 
-    번호는 **남은** 열쇠(``drawing_fix.request_left`` = targets − resolved — 수정본이 간 도면은 빠진다, D2 지휘 N)를 지금 도면으로
+    번호는 **남은** 열쇠(``drawing_fix.request_left`` = targets − resolved — 수정본이 간 도면은 빠진다)를 지금 도면으로
     다시 센다(못 세면 적힌 번호 중 그 열쇠 몫). 남은 열쇠가 없는 요청은 막지 않으므로 뺀다.
     """
     table = sd.get(DRAWING_FIX_KEY) if isinstance(sd, dict) else None
@@ -102,7 +102,7 @@ def _join(*parts: str) -> str:
 
 
 def _next_action(sales: Optional[dict[str, Any]], factory: list[dict[str, Any]], fixing: list[dict[str, Any]]) -> str:
-    """다음 액션(§10) — 열린 요청 중 오래된 것, 없으면 고치는 중. 아무것도 없으면 빈 글(지금 글 그대로)."""
+    """다음 액션 — 열린 요청 중 오래된 것, 없으면 고치는 중. 아무것도 없으면 빈 글(지금 글 그대로)."""
     asks = ([(_ts(sales["at"]), _join("영업 수정 요청", sales["name"]))] if sales else []) + [
         (_ts(r["at"]), _join("공장 수정 요청", r["name"], f"도면 {numbers_text(r['numbers'])}" if r["numbers"] else ""))
         for r in factory]
@@ -192,7 +192,7 @@ def attach_progress_lines(db: Any, page_rows: list[dict[str, Any]], sd_by_id: di
 # 상세 '공장 진행' 칸
 # --------------------------------------------------------------------------- #
 def _cell(part: str, info: dict[str, Any]) -> dict[str, str]:
-    """파트 칸 하나(§10) — 완료 초록 · 작업 중 분홍 · 미정 점선(무채색 없음)."""
+    """파트 칸 하나 — 완료 초록 · 작업 중 분홍 · 미정 점선(무채색 없음)."""
     label, name, state = PRODUCTION_PART_LABELS[part], str(info.get("name") or "").strip(), info.get("state")
     if state == DONE:
         tail = f" · {name}{HAND_TAIL}" if info.get("hand") and name else (f" · {name}" if name else "")
@@ -218,7 +218,7 @@ def _detail_row(sd: Any, row: dict[str, Any], *, entry: dict[str, Any], fixing: 
         "made_text": f"{factory_label(factory)} {MADE_TEXT}" if not made and factory_made(sd, factory) else "",
         "fixing_text": _join(MARK_FIXING, fix["by_name"], md_hm(fix["at"])) if fix else "",
         "requests": asks, "blocked": bool(fix or asks),
-        # [수정 시작]은 생산 단계만(시공 대기 없음 — 지휘 풀이), [수정 취소]는 고치는 중인 도면이면 시공 대기에도(사장님 답 "둘 다")
+        # [수정 시작]은 생산 단계만(시공 대기 없음), [수정 취소]는 고치는 중인 도면이면 시공 대기에도("둘 다")
         "can_start": can_fix and not made and not fix, "can_stop": can_fix and bool(fix),
         "confirm_start": confirm_text([row["no"]], starting=True), "confirm_stop": confirm_text([row["no"]], starting=False),
     }
@@ -230,7 +230,7 @@ def fix_progress_view(db: Any, order: Any, sd: Any, user: Any) -> Optional[dict[
     Returns:
         ``{order_id, made, count, two_factories, can_fix, parts: [파트 이름], rows: [...]}``. 단추는 ``can_fix_production_drawing``
         (도면팀 누구나 + 관리자 — 서버와 같은 술어)일 때만: [수정 시작]은 생산 단계만, [수정 취소]는 고치는 중인 도면이면 시공 대기에도
-        (옛 표시가 남은 시공 대기 주문을 풀 길 — 사장님 답 "둘 다"). ``can_fix`` = 단추가 하나라도 있는지(확인 창 JS 를 싣는다).
+        (옛 표시가 남은 시공 대기 주문을 풀 길 — "둘 다"). ``can_fix`` = 단추가 하나라도 있는지(확인 창 JS 를 싣는다).
     """
     stage = read_main_stage(order)
     entries = resolve_final_drawing_files(sd)

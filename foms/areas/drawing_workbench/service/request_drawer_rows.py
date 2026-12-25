@@ -29,9 +29,9 @@ T_CONFIRMED = "DRAWING_CUSTOMER_CONFIRMED"
 T_ORDER_CHANGED = "ERP_ORDER_CHANGED"
 T_AS = ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION")
 T_DEADLINE = ("DRAWING_DEADLINE_DUE", "DRAWING_HANDOFF_DUE")
-T_REMAKE = "REMAKE_REGISTERED"  # 재시공 접수(사장님 12-21 "요청 알림에 재시공건도 받을 수 있게")
+T_REMAKE = "REMAKE_REGISTERED"  # 재시공 접수("요청 알림에 재시공건도 받을 수 있게")
 
-#: 서랍이 읽는 알림 — 요청만(사장님 12-21 "주문 내용 변경 이런 잡스러운건 다 빼고, 수정 요청 등만" → 긴급 · AS 도 남김).
+#: 서랍이 읽는 알림 — 요청만("주문 내용 변경 이런 잡스러운건 다 빼고, 수정 요청 등만" → 긴급 · AS 도 남김).
 #: 주문 내용 변경(T_ORDER_CHANGED) · 고객컨펌 완료(T_CONFIRMED) · 마감(T_DEADLINE)은 읽지 않는다.
 TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS, T_REMAKE)
 
@@ -287,7 +287,7 @@ def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping
             if item["status"] not in _UNFINISHED:
                 continue  # 시공일 지난 주문 — 끝난 것은 뺀다
             if n.get("archived_at") or n.get("dismissed_at"):
-                continue  # 시공일 지난 줄은 [확인]을 누르면 안 끝났어도 뺀다(사장님 12-23 "확인 하면 없어지게")
+                continue  # 시공일 지난 줄은 [확인]을 누르면 안 끝났어도 뺀다("확인 하면 없어지게")
             item["late"] = True
         items.append(item)
     items.sort(key=lambda it: (it["at"], it["id"]), reverse=True)

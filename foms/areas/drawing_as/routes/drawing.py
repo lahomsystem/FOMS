@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 #: 도면팀(시작 · 보내기 · 그만두기) — 매니페스트 가드와 같은 정책.
 DRAWING_POLICY_ID = "DRAWING_TEAM"
 
-#: 영업 · CS(확인 · 고쳐 달라기) — AS 담당과 영업 담당 중 한 명이면 끝(사용자 11-11).
+#: 영업 · CS(확인 · 고쳐 달라기) — AS 담당과 영업 담당 중 한 명이면 끝.
 CONFIRM_POLICY_ID = "ERP_EDIT"
 
 #: REV-00 receipt 정책 식별자(권한 판정에는 쓰지 않는다).
@@ -78,7 +78,7 @@ def _load_order(db, order_id: int):
             or not getattr(order, "is_erp_order", False)):
         return None, _fail("주문을 찾을 수 없어요.", 404, "NOT_FOUND")
     if getattr(order, "partner_org_id", None):
-        # 협력사 주문은 담당 · 명세서 흐름이 따로 있어 1차 범위 밖이다(설계서 §7).
+        # 협력사 주문은 담당 · 명세서 흐름이 따로 있어 1차 범위 밖이다.
         return None, _fail("협력사 주문은 아직 AS 도면을 쓸 수 없어요.", 409, "PARTNER_ORDER")
     return order, None
 
@@ -147,7 +147,7 @@ def api_as_drawing_get(order_id: int):
             # 저장된 URL 은 믿지 않는다 — key 로만 같은 출처 주소를 만든다(작업실 갤러리와 같은 규칙).
             for f in out["files"]:
                 f["view_url"] = "/api/files/view/" + str(f.get("key") or "")
-                # 96x68 칸 <img src> 전용 320px 작은 그림(SPEC 2026-11-19). 링크(크게 보기)는 view_url(원본).
+                # 96x68 칸 <img src> 전용 320px 작은 그림. 링크(크게 보기)는 view_url(원본).
                 f["small_url"] = list_thumb_url(f.get("key"))
         return out
 
@@ -169,7 +169,7 @@ def api_as_drawing_start(order_id: int):
 
     열린 AS 접수가 있으면 거기에 묶는다. 없으면 ``as_register.content`` 로 AS 접수를 함께 한다 —
     지금 AS 접수 본체(``register_as_from_payload``)를 그대로 불러 같은 mutation 안에서 차수를 연다.
-    채널톡 접수(AS PUSH)는 화면이 이 응답 뒤에 따로 부른다(설계서 §4.2-5).
+    채널톡 접수(AS PUSH)는 화면이 이 응답 뒤에 따로 부른다.
     """
     user, err = _guard(DRAWING_POLICY_ID)
     if err:
@@ -228,7 +228,7 @@ def api_as_drawing_start(order_id: int):
 
 
 def api_as_drawing_request(order_id: int):
-    """AS 화면 'AS도면' 칸 [도면팀 부탁] — 열린 AS 접수에 AS 도면 부탁만 붙인다(설계서 §4.4).
+    """AS 화면 'AS도면' 칸 [도면팀 부탁] — 열린 AS 접수에 AS 도면 부탁만 붙인다.
 
     접수 창 체크(흐름 1)와 같은 차수(``AS_REQUEST`` · ``WAITING``) · 같은 알림 · 같은 폰 알림을 쓰지만
     AS 접수는 다시 저장하지 않는다(접수 기록 · 접수일 · 사진 그대로). 권한은 확인 단추와 같은 영업 · CS.

@@ -75,8 +75,8 @@ def erp_drawing_workbench_dashboard():
         include_confirmed = True
     # 검색어를 넣으면 수령확정 건도 찾는다. 검색은 모집단 **안에서만** 돈다
     # (아래 행 필터 `q in (r['search_hay'])`). 수령확정 주문은 기본 모집단 밖이라
-    # 고객 이름을 정확히 쳐도 결과가 0 이었다 — 2026-09-15 주문 5177(임인경):
-    # 전날 수령확정을 한 뒤 `?q=임인경` 으로 찾을 수 없었고, `include_confirmed=1` 을
+    # 고객 이름을 정확히 쳐도 결과가 0 이었다:
+    # 전날 수령확정을 한 뒤 `?q=<고객 이름>` 으로 찾을 수 없었고, `include_confirmed=1` 을
     # 손으로 붙이면 나왔다. 위 status 결합과 같은 축이다: 노이즈를 줄이려는 기본값이
     # 사용자가 명시한 조회 의도(검색어)보다 앞서면 안 된다.
     if q:
@@ -90,7 +90,7 @@ def erp_drawing_workbench_dashboard():
     mobile_v2_active = is_mobile_v2_shell(
         resolve_shell_variant_cached(current_user.id if current_user else None)
     )
-    # '생산 중' 칸(설계서 2026-11-25 §2-1, D3) — 생산 단계 + 시공일이 오늘이거나 남은 시공 대기. 다른 칸 · 기본 목록은 그대로.
+    # '생산 중' 칸 — 생산 단계 + 시공일이 오늘이거나 남은 시공 대기. 다른 칸 · 기본 목록은 그대로.
     production_tab = status_filter == PRODUCTION_TAB_STATUS
     _today = get_today_kst().isoformat()
 
@@ -119,11 +119,11 @@ def erp_drawing_workbench_dashboard():
         "partner_org": partner_org,
         "confirmed": bool(include_confirmed),
     }
-    # 켜진 프리랜서는 "내 것"이 연결 표라(FCOMM-01 §6.1) 표시를 하나 더 넣는다 — 같은 계정이 프리랜서로 지정된
+    # 켜진 프리랜서는 "내 것"이 연결 표라 표시를 하나 더 넣는다 — 같은 계정이 프리랜서로 지정된
     # 직후 TTL 동안 직원 범위로 센 '누적 완료' 숫자를 받지 않게. 다른 사용자의 키는 그대로다.
     if is_list_freelancer(current_user):
         _seed_fp["freelancer"] = True
-    # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §6.1): 검색어가 있으면 시공이 끝난
+    # 완료 주문 AS 도면: 검색어가 있으면 시공이 끝난
     # 주문도 SQL 로 찾는다(검색어 술어로 좁힌 뒤라 완료 주문 전체를 불러오지 않는다). 키에 검색어를 넣는다.
     _as_tokens = search_query_tokens(q_raw) if q else []
     as_search_clause = (
@@ -152,7 +152,7 @@ def erp_drawing_workbench_dashboard():
     order_ids = [int(x) for x in (_seed_blob.get("order_ids") or [])]
     # '생산 중' 칸: 모집단 SQL 두 번(요청 · 고치는 중 전부 + 나머지 시공일 순 1,000건) — 하이드레이트는 기본 큐와 한 번에
     # (프로세스 맵 다른 칸 숫자는 기본 큐 줄로 그대로 센다). 다른 칸 · 기본 목록은 이 길을 타지 않는다(쿼리 0 증가).
-    # 캐시에 두지 않는다 — 생산 · 시공 단계 쓰기는 도면 캐시 갈래를 지우지 않아 5분까지 낡는다(D3 검토 4).
+    # 캐시에 두지 않는다 — 생산 · 시공 단계 쓰기는 도면 캐시 갈래를 지우지 않아 5분까지 낡는다.
     _production_blob = fetch_production_tab_order_ids(orders_query, today=_today) if production_tab else {}
     production_ids = [int(x) for x in (_production_blob.get("order_ids") or [])]
     production_id_set = set(production_ids)
@@ -242,11 +242,11 @@ def erp_drawing_workbench_dashboard():
             filters={'q': q_raw, 'status': status_filter, 'mine': '1' if mine_only else '', 'unread': '1' if unread_only else '', 'due_today': '1' if due_today_only else '', 'overdue': '1' if overdue_only else '', 'assignee': assignee_filter_raw, 'dday3': '1' if dday3_only else '', 'pending': '1' if pending_only else '', 'include_confirmed': '1' if include_confirmed else ''},
             can_edit_erp=_can_edit_erp,
             erp_mine_only=mine_only,
-            # '생산 중' 칸(설계서 2026-11-25 §2-1) — 줄 값 · 상한 안내("더 있는 N건은 안 보여요.")
+            # '생산 중' 칸 — 줄 값 · 상한 안내("더 있는 N건은 안 보여요.")
             production_tab=production_tab,
             production_hidden=int(_production_blob.get('hidden') or 0),
             board_b4=board_b4,
-            dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면(§12)
+            dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면
         )
     )
     apply_ept_b7_render_headers(

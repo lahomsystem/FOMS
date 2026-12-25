@@ -42,7 +42,7 @@ from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)
 
-# CS·SALES·DRAWING(설계서 2026-11-11-item-cancel-drawing-team) — 도면 작업실 버튼(can_cancel_items)과 같은 정책.
+# CS·SALES·DRAWING — 도면 작업실 버튼(can_cancel_items)과 같은 정책.
 ITEM_CANCEL_POLICY_ID = "ITEM_CANCEL"
 
 
@@ -73,12 +73,12 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
         at_iso = now_utc_naive().isoformat()
         summary = apply_partial_confirm(sd, plan, actor_user_id=user.id, at_iso=at_iso,
                                         source=CANCEL_SOURCE_AFTER_CONFIRM)
-        # 품목마다 시공자를 나눈 주문이면 같은 저장 안에서 품목 칸을 맞춘다 — 취소 품목 이름이 합친 목록에서 빠진다
-        # (제품별 시공자 §5.4). 품목 칸이 없는 주문은 아무것도 안 한다.
+        # 품목마다 시공자를 나눈 주문이면 같은 저장 안에서 품목 칸을 맞춘다 — 취소 품목 이름이 합친 목록에서 빠진다.
+        # 품목 칸이 없는 주문은 아무것도 안 한다.
         normalize_item_workers(sd)
-        # 남은 확정 도면으로 파트 공정 칸을 같은 사본에서 맞춘다(생산·시공 단계만, 설계서 §15.5 ②).
+        # 남은 확정 도면으로 파트 공정 칸을 같은 사본에서 맞춘다(생산·시공 단계만).
         sync_steps_in_drawing_write(sess, order, sd, actor_user_id=user.id, trigger=TRIGGER_ITEM_CANCEL)
-        # 확정 도면에서 빠진 장의 열린 '작업 중' 기록은 같은 tx 에서 '작업 멈춤'으로 닫는다(사장님 2026-12-02 답 230 ①).
+        # 확정 도면에서 빠진 장의 열린 '작업 중' 기록은 같은 tx 에서 '작업 멈춤'으로 닫는다.
         dropped = [e["key"] for e in summary.get("excluded_drawings") or [] if e.get("key")]
         stopped = stop_excluded_sheets(sess, order, dropped, user)
         order.structured_data = sd
@@ -86,11 +86,11 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
         event_payload = cancel_event_payload(plan, summary)
         sess.add(OrderEvent(order_id=order.id, event_type=ITEM_CANCEL_EVENT, payload=event_payload, created_by_user_id=user.id))
         captured["summary"] = summary
-        # 사유는 도면 작업실 화면과 같은 한글 표(고객 변심 · 기타 — 사장님 2026-12-02 답 217 ②, 옛 'customer_change'). 메모 글은 안 싣는다.
+        # 사유는 도면 작업실 화면과 같은 한글 표(고객 변심 · 기타 — 옛 'customer_change'). 메모 글은 안 싣는다.
         names = _cancelled_item_names(sd, at_iso) or [f"{len(plan.cancels)}개"]
         word = _REASON_LABELS.get(reason, "")
         _audit(sess, order, user, event_payload, ", ".join(names) + (f" · {word}" if word else ""))
-        # 생산 변경 알림(F-13, 설계서 §7 · 2026-11-09): 생산 단계면 CS·영업·생산 팀마다 row 1 + 폰 push.
+        # 생산 변경 알림: 생산 단계면 CS·영업·생산 팀마다 row 1 + 폰 push.
         # merge=False — 60초 합치기가 같은 라벨 row 의 본문을 덧써 품목 2개 중 첫 이름이 사라지고 폰도 안 간다.
         detail = ", ".join(names) + " 취소" + (f" · {word}" if word else "")
         try:
@@ -99,8 +99,8 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
                 actor_user_id=user.id, actor_name=(getattr(user, "name", None) or getattr(user, "username", "") or ""),
                 merge=False,
                 count=len(plan.cancels),
-                # 현장 알람은 이번 취소로 확정 도면에서 빠지는 장을 작업하던 사람에게(답 217 ① — 설계서 2026-11-28 현장 알람 §4-9 의 3).
-                # 그 몫은 위에서 이미 닫혀 커밋 뒤 알람이 읽을 때는 작업 중이 아니다 — 닫힌 사람을 같이 넘긴다(답 230 ①).
+                # 현장 알람은 이번 취소로 확정 도면에서 빠지는 장을 작업하던 사람에게 간다.
+                # 그 몫은 위에서 이미 닫혀 커밋 뒤 알람이 읽을 때는 작업 중이 아니다 — 닫힌 사람을 같이 넘긴다.
                 floor_material={"drawing_keys": dropped, "stopped": stopped},
             )
         except Exception:  # noqa: BLE001 - 알림 실패가 취소를 막으면 안 된다

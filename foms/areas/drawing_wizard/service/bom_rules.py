@@ -18,7 +18,7 @@ DEFAULT_RULES_LABEL = "d1"
 #: 규칙 숫자 고치기 정책 — 프리셋(WIZ-PRESET-01)과 같은 DRAWING team + Admin.
 BOM_RULES_POLICY_ID = "DRAWING_TEAM"
 
-#: 설계서 §3.3 표의 숫자(mm). 키 이름은 bom-calc.js 가 그대로 읽는다.
+#: 계산 규칙 숫자(mm). 키 이름은 bom-calc.js 가 그대로 읽는다.
 DEFAULT_RULES: dict = {
     "door_gap_phoenix_pair": 34,     # 피닉스바 쌍문: (모듈 − 34) ÷ 2
     "door_gap_phoenix_single": 30,   # 피닉스바 외짝: 모듈 − 30

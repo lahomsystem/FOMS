@@ -103,7 +103,7 @@ def resolve_row_image_list(
 
     for entry in entries:
         key = entry["key"]
-        # 저장 URL 은 믿지 않는다(SPEC §4.3.4). 위 조회 여부만 저장 URL 유무로 정하고(기존 동작),
+        # 저장 URL 은 믿지 않는다. 위 조회 여부만 저장 URL 유무로 정하고(기존 동작),
         # 화면에 싣는 URL 은 늘 key 로 만든다.
         entry["view_url"] = file_view_url(key)
         entry["download_url"] = file_download_url(key)
@@ -116,7 +116,7 @@ def resolve_row_image_list(
         small = list_thumb_url(key) or (file_view_url(thumb_key) if thumb_key else None)
         if small:
             entry["thumb_url"] = small
-        # 태블릿 갤러리 칸(220~380 x 180, 2배 화면) 전용 640 중간 크기 그림(SPEC 2026-11-20-mid-size-image) — 320 은
+        # 태블릿 갤러리 칸(220~380 x 180, 2배 화면) 전용 640 중간 크기 그림 — 320 은
         # 흐리다. 그림이 아니면 None → 갤러리는 원본(view_url). 폰 카드(76px)는 위 thumb_url(320) 그대로.
         entry["mid_url"] = mid_thumb_url(key)
     return entries
@@ -138,7 +138,7 @@ def pick_row_thumbnail_url(image_files: list[dict[str, str]]) -> str | None:
 
 
 def build_stray_drawing_files(db: Any, order: Any, structured_data: Any, user: Any) -> list[dict[str, Any]]:
-    """도면 작업실 '도면 칸에 따로 올라온 파일' 카드 행(2026-10-27, 주문 5690 사본).
+    """도면 작업실 '도면 칸에 따로 올라온 파일' 카드 행.
 
     대상 판정은 :func:`foms.services.drawing_confirm_cleanup.stray_drawing_rows` 가 한다.
     지우기는 첨부 삭제 API 를 그대로 쓰므로 ``can_delete`` 도 그 API 의 권한 함수 답이다.

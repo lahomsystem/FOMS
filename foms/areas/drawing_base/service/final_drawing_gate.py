@@ -93,7 +93,7 @@ def final_drawing_progress(sd: Any) -> dict[str, Any]:
 
 
 def keep_current_files(sd: Any, *, final_upload: bool) -> tuple[list[dict[str, str]], Optional[tuple[str, str]]]:
-    """최종 도면 올리기 '기존 유지'(사장님 2026-12-22) — 새 파일 없이 지금 도면을 그대로 최종으로 올릴 파일 목록.
+    """최종 도면 올리기 '기존 유지' — 새 파일 없이 지금 도면을 그대로 최종으로 올릴 파일 목록.
 
     Args:
         sd: 전달이 쓰는 ``structured_data`` 사본.

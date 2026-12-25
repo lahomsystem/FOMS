@@ -9,7 +9,7 @@ from models import OrderAttachment
 def _transfer_target_info(target_team, target_manager_name, target_role) -> str:
     """도면 전달 완료 안내 글의 "[…]에 알림이 전송되었습니다" 칸 — 알림 줄의 받는 쪽과 같게 적는다.
 
-    CS 팀이면 팀 이름, 이름만 있으면 "영업팀 - 이름", 영업팀 전체에 이름을 더한 알림(직접 등록 프리랜서 — 2026-12-02 사장님 답 186)이면
+    CS 팀이면 팀 이름, 이름만 있으면 "영업팀 - 이름", 영업팀 전체에 이름을 더한 알림(직접 등록 프리랜서)이면
     "영업팀 전체 · 이름", 이름이 없으면 "관리자" · "영업팀". 관리자를 더한 알림('양산' 주문)은 뒤에 " · 관리자".
 
     Args:
@@ -40,7 +40,7 @@ def _mark_order_push_stale(s_data, old_files, updated_files, now_str):
     """발주 PUSH 뒤에 현재 도면 목록이 바뀌었으면 PUSH 이력에 바뀐 시각을 남긴다.
 
     발주 PUSH 는 그때의 도면 첨부를 공장 방에 보낸다. 그 뒤 재전달로 목록이 바뀌어도
-    아무 표시가 없어 공장이 옛 도면으로 일했다(2026-10-02 주문 5407). 주문 화면의 발주 PUSH
+    아무 표시가 없어 공장이 옛 도면으로 일했다. 주문 화면의 발주 PUSH
     흔적 칩이 이 필드를 읽어 "도면 바뀜 — 다시 보내기"를 띄운다.
     """
     push = s_data.get('channeltalk_push_drawing')
@@ -80,7 +80,7 @@ def _register_transfer_drawing_files(db, s_data, order_id, actor_uid, *, new_fil
             # OrderAttachment category='drawing', foms/api/files/order_routes.py)은 전달·수령확정
             # 뒤에도 영구 공백이었다. 전달은 도면이 그 정본에 등록되는 유일한 시점이므로
             # 여기서 행 없는 key 를 만든다(고객컨펌 완료는 파일을 지우지 않고 이 전달이 계산한
-            # drawing_current_files 를 그대로 확정한다 — 2026-09-29).
+            # drawing_current_files 를 그대로 확정한다).
             existing_keys = {
                 row[0] for row in db.query(OrderAttachment.storage_key).filter(
                     OrderAttachment.order_id == order_id,

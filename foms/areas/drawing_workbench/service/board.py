@@ -41,7 +41,7 @@ PRODUCTION_DAYS_AHEAD = 60
 ST_PRODUCTION = "PRODUCTION"
 
 #: 이 인자 가운데 하나라도 값이 있으면 옛 목록(칸 · 검색 · 쪽 · 필터를 고른 요청). ``view``(셸 조각) · ``mine`` 은 첫 화면 그대로.
-#: ``?list=1`` 만으로는 옛 목록을 열지 않는다(12-20 사장님 "legacy 리스트는 없애" — [목록으로 보기] 단추도 뺐다).
+#: ``?list=1`` 만으로는 옛 목록을 열지 않는다([목록으로 보기] 단추도 없다).
 _LIST_SHAPING_ARGS = (
     "status", "q", "search", "page", "sort", "focus_order", "unread", "due_today", "overdue",
     "dday3", "pending", "include_confirmed", "assignee",
@@ -56,7 +56,7 @@ def wants_board_b4(req: Any, user: Any = None) -> bool:
     """이 요청이 PC 첫 화면인가 — 목록을 고르는 인자가 없고, 폰 · 태블릿 가로 화면이 아니다(쿠키만 읽음).
 
     도면 작업실 PC 화면 대상(도면팀 · 관리자, ``tablet_pc_same``)은 태블릿 가로에서도 PC 날짜 판을 본다
-    (12-20 사장님 "테블릿도 이 화면을 띄우라고 > 테블릿에 UI 최적화 해서"). 폰 폭(좁은 창)은 그대로 뺀다.
+    태블릿도 이 화면을 쓴다. 폰 폭(좁은 창)은 그대로 뺀다.
     """
     args = getattr(req, "args", None) or {}
     if any(str(args.get(name) or "").strip() for name in _LIST_SHAPING_ARGS):
@@ -151,7 +151,7 @@ def board_row(row: Mapping[str, Any], order: Any, *, user: Any, role: str, today
         "chg": bool(row.get("order_change_pending")),
         "pend": int(row.get("pending_count") or 0),
         "mine": _is_mine(order, user, role),
-        # 최종 도면 올리기 · 생산 넘기기는 도면팀 누구나 · 관리자 — 담당이 아니어도 단추를 보인다(사장님 12-20).
+        # 최종 도면 올리기 · 생산 넘기기는 도면팀 누구나 · 관리자 — 담당이 아니어도 단추를 보인다.
         "act": bool(st in ("FINAL_WAIT", "READY") and can_upload_final_drawing(user, order)),
         "url": detail_url,
     }
@@ -275,7 +275,7 @@ def build_board_b4(
 
 
 # --------------------------------------------------------------------------- #
-# 재시공(장 하나만 다시 만들기) — 설계서 2026-12-16-remake-one-item §6, 시안 DrawingQueue 21-54줄.
+# 재시공(장 하나만 다시 만들기) — 시안 DrawingQueue 21-54줄.
 # --------------------------------------------------------------------------- #
 #: 기사님이 고른 까닭 — remake_state.REASONS 와 같은 값.
 REMAKE_REASON_WORDS = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
@@ -286,7 +286,7 @@ REMAKE_FIX_FALLBACK_REASON = "drawing"
 
 def remake_chip(orders_query: Any, detail_url: str) -> dict[str, Any] | None:
     """칩 "재시공 접수 N" — 도면팀이 아직 길을 안 고른(RECEIVED) 주문 수 · 가장 먼저 받은 주문 주소 · 주문 목록.
-    2건 이상이면 칩을 눌러 목록에서 고른다(12-21 사장님 "재시공 2건인데 들어가보면 1건"). 0건 · 스위치 꺼짐이면 None."""
+    2건 이상이면 칩을 눌러 목록에서 고른다. 0건 · 스위치 꺼짐이면 None."""
 
     if orders_query is None or not remake_state.enabled():
         return None

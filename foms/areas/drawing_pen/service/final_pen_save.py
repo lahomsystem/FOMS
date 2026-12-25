@@ -33,7 +33,7 @@ TRANSFER_NOTE = "펜으로 최종 확인"
 #: 바꿔 끼운 장이 옛 장에서 이어받는 신원 칸 — 공장 지정(``sheet_id``) · 마법사 저장 창 지문(``sig``) · 확정 뒤 품목 취소(``item_uids``).
 IDENTITY_FIELDS = ("sheet_id", "sig", "item_uids")
 
-#: 펜으로 저장한 장의 표시 칸 — 처음 원본 그림 key · 펜 기록 JSON key(다시 열면 원본 위에 기록을 다시 얹는다, 사장님 12-21).
+#: 펜으로 저장한 장의 표시 칸 — 처음 원본 그림 key · 펜 기록 JSON key(다시 열면 원본 위에 기록을 다시 얹는다).
 PEN_BASE_FIELD = "pen_base_key"
 PEN_NOTE_FIELD = "pen_note_key"
 

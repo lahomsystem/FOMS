@@ -76,7 +76,7 @@ def api_get_drawing_wizard(order_id):
             'can_save': _can_save_wizard(current_user, order),
             'drew_default': current_user.name if current_user else '',
             'pending_count': len(_pending_list(sd)),
-            # 장의 공장(설계서 2026-11-23 §6-3) — 서버가 읽어 준다(마법사 상태에 안 넣음). 2공장 시트만 열쇠, 없으면 1공장.
+            # 장의 공장 — 서버가 읽어 준다(마법사 상태에 안 넣음). 2공장 시트만 열쇠, 없으면 1공장.
             'factory_by_sheet': factory_by_sheet(sd),
             # 로고 팝업 버튼 — 출고 설정 '발주사 로고' 에 등록한 발주사들(하우드 · 라홈은 팝업에 늘 있다).
             'logo_options': logo_options(load_logo_entries(db)),
@@ -162,7 +162,7 @@ def api_put_drawing_wizard(order_id):
                     raise _WizardStaleError(saved.get('updated_at'), saved.get('updated_by_name'))
             elif base_updated_at:
                 # 클라이언트는 서버 상태 위에서 편집 중인데 그 상태가 사라졌다 — 덮어쓰지 않는다.
-                # 2026-09-10 주문 5177: 폼 전체 저장(PUT /structured, mode=full)이
+                # 폼 전체 저장(PUT /structured, mode=full)이
                 # structured_data['drawing_wizard'] 키를 통째로 지웠고, 종전 검사는
                 # ``isinstance(saved, dict) and ...`` 라서 saved 가 None 이면 통째로
                 # 건너뛰었다. 그래서 상태가 사라진 직후의 첫 저장이 무조건 200 이 됐고
@@ -178,7 +178,7 @@ def api_put_drawing_wizard(order_id):
                 for sh in prev_sheets if isinstance(sh, dict)
             )
             projected = _project_wizard_state(saved, state)
-            # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §3-3): 시공이 끝난 주문은
+            # 완료 주문 AS 도면: 시공이 끝난 주문은
             # 원래 시트·지난 차수 시트를 저장된 그대로 지키고, 열린 차수의 새 시트에 차수 표시를 붙인다.
             # 거절(409) 대신 서버값을 지킨다 — 자동 저장이 실패를 반복하면 도면팀 화면이 멈춘다.
             locked_sheets, lock_report = apply_sheet_lock(
@@ -195,7 +195,7 @@ def api_put_drawing_wizard(order_id):
             projected['updated_by'] = current_user.id
             projected['updated_by_name'] = current_user.name
             sd['drawing_wizard'] = projected
-            # 담당 미지정 주문을 도면팀이 저장하면 그 사람을 담당으로(2026-09-30 사용자 결정) —
+            # 담당 미지정 주문을 도면팀이 저장하면 그 사람을 담당으로
             # 잠근 최신 sd 위에서, 같은 트랜잭션·같은 버전 +1 로.
             captured['auto_assigned'] = maybe_auto_assign_wizard_saver(sess, o.id, sd, current_user)
             o.structured_data = sd
@@ -209,7 +209,7 @@ def api_put_drawing_wizard(order_id):
             outcome = _run_wizard_mutation(db, order_id, current_user, data, _mutate)
             _audit_wizard(order, "DRAWING_WIZARD_SAVED", extra={
                 # 자동저장/수동저장 구분은 서버가 가진 유일한 근거다(payload 최상위 `auto`).
-                # 2026-09-10 조사는 이 값이 없어 "SHEET_SAVED 감사행 부재 + 45초 정각 일치"
+                # 조사는 이 값이 없어 "SHEET_SAVED 감사행 부재 + 45초 정각 일치"
                 # 라는 정황 추론에 기댔다. 규모는 before/after 를 함께 남긴다 — 한 행만으로
                 # "몇 장 몇 개에서 몇 개가 됐는지"가 읽혀야 다음 사고를 정황 없이 판정한다.
                 "auto": bool(data.get('auto')),

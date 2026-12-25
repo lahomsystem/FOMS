@@ -24,7 +24,7 @@ _TITLE = "생산으로 넘어감"
 
 
 def build_message(order_id: Any, customer: str) -> str:
-    """알림 본문 — "#6385 반올림건축 — 도면팀이 최종 도면을 올리고 생산으로 넘겼어요."."""
+    """알림 본문 — "#1234 ○○건축 — 도면팀이 최종 도면을 올리고 생산으로 넘겼어요."."""
     head = f"#{order_id} {customer}".strip() if customer else f"#{order_id}"
     return f"{head} — 도면팀이 최종 도면을 올리고 생산으로 넘겼어요."
 

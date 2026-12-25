@@ -60,7 +60,7 @@ STAGE_PRODUCTION = "PRODUCTION"
 
 
 def can_fix_production_drawing(user: Any, order: Any) -> bool:
-    """생산 · 시공 단계 주문의 수정본 보내기 권한 — 도면팀 누구나 + 관리자(설계서 2026-11-25 §4-1, 사장님 답 4).
+    """생산 · 시공 단계 주문의 수정본 보내기 권한 — 도면팀 누구나 + 관리자.
 
     단계가 생산 · 시공(``is_drawing_hotfix_stage`` — 전달 API 의 바로 반영 판정과 같은 함수)이고
     ``erp_policy_permissions.can_set_sheet_factory``(도면팀 STAFF · MANAGER + 관리자)와 같은 사람이면 참 — 그 주문 도면 담당이
@@ -77,7 +77,7 @@ def can_fix_production_drawing(user: Any, order: Any) -> bool:
 
 
 def can_upload_final_drawing(user: Any, order: Any) -> bool:
-    """고객컨펌 단계 최종 도면 올리기 권한 — 도면팀 누구나 + 관리자, 담당이 아니어도 · 없어도(사장님 12-20).
+    """고객컨펌 단계 최종 도면 올리기 권한 — 도면팀 누구나 + 관리자, 담당이 아니어도 · 없어도.
 
     단계 판정은 전달 API 의 최종 도면 올림 판정(``final_drawing_gate.is_final_upload`` — 고객컨펌 · 영업 확정 CONFIRMED ·
     협력사 아님)과 같은 함수다. 도면 단계의 첫 전달 · 전달 취소는 지금처럼 담당 몫(``can_transfer_drawing``).
@@ -121,7 +121,7 @@ def ack_idents(raw: Any) -> set[str]:
 
 def precheck(sd: Any, *, note: str, new_files: list[dict[str, Any]], picks: dict[str, str],
              old_files: list[Any]) -> Optional[tuple[dict[str, Any], int]]:
-    """생산 · 시공 단계 앞 검사(§5 순서) — 메모 → 파일 바꿀 도면 → 열린 공장 요청. 통과면 None.
+    """생산 · 시공 단계 앞 검사 — 메모 → 파일 바꿀 도면 → 열린 공장 요청. 통과면 None.
 
     Args:
         sd: 주문 ``structured_data``(읽기만). note: 전달 메모(공백만은 빈 글).
@@ -146,11 +146,11 @@ def manual_picks(new_files: list[dict[str, Any]], picks: dict[str, str]) -> dict
 
 def worked_refusal(db: Any, order: Any, sd: Any, plan: FilePlan, old_files: list[Any], *, acked: set[str],
                    ack_order_made: bool) -> tuple[Optional[tuple[dict[str, Any], int]], Optional[list[Any]]]:
-    """보내기 전 확인(§2-3) — 시공 단계면 409 ``ORDER_MADE``, 생산 단계에서 바뀌는 도면에 작업이 닿았으면 409 ``WORKED_DRAWING``.
+    """보내기 전 확인 — 시공 단계면 409 ``ORDER_MADE``, 생산 단계에서 바뀌는 도면에 작업이 닿았으면 409 ``WORKED_DRAWING``.
 
     시공 단계는 ``ack_order_made`` 면 지나간다. 생산 단계는 작업이 닿은 도면 열쇠가 **모두** ``acked``(물어본 도면 목록)에 있을
-    때만 지나가고, 하나라도 빠지면 빠진 도면 글로 다시 409 — 저장 전 예측으로 물은 뒤 보낼 시트가 늘어도 안 물은 도면은 못 지나간다
-    (D2 검토 I). 생산 단계에서 표시 줄을 읽었으면 그 줄을 돌려준다(손 처리 풀기가 다시 쓴다 — 한 번만 읽음).
+    때만 지나가고, 하나라도 빠지면 빠진 도면 글로 다시 409 — 저장 전 예측으로 물은 뒤 보낼 시트가 늘어도 안 물은 도면은 못 지나간다.
+    생산 단계에서 표시 줄을 읽었으면 그 줄을 돌려준다(손 처리 풀기가 다시 쓴다 — 한 번만 읽음).
 
     Returns:
         (거절 또는 None, 읽은 표시 줄 또는 None).
@@ -182,11 +182,11 @@ def _naive_utc(raw: Any) -> Optional[datetime.datetime]:
 
 def expand_hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any], *, new_keys: set[str],
                       user: Any) -> list[str]:
-    """손 처리 파트를 도면별 표시로 풀어 적는다(§3-6 ② — 사장님 답 Q13 "고친 도면만 다시 할 일로").
+    """손 처리 파트를 도면별 표시로 풀어 적는다("고친 도면만 다시 할 일로").
 
     카드를 한 장도 안 쓴 채 칸이 켜진 파트마다, 이번에 **안 바뀐** 지금 도면을 ``DONE`` 으로 쓴다 — 완료한 사람 = 칸을 켠 사람(칸
     ``by_name``) · 시각 = 칸 시각(장별 기록 이벤트의 ``by_name`` 도 같은 사람 — ``expand_hand_step``). 칸에 이름이 없으면 이름은 빈 채
-    (보낸 도면팀원을 완료한 사람으로 적지 않는다 — D2 검토 F), 칸 시각도 없으면 지금. 그 뒤 동기화가 새 판(줄 없음)을
+    (보낸 도면팀원을 완료한 사람으로 적지 않는다), 칸 시각도 없으면 지금. 그 뒤 동기화가 새 판(줄 없음)을
     보고 칸을 끈다. 안 바뀐 도면이 하나도 없으면(모든 장을 고침) 쓸 줄이 없어 동기화가 그 파트를 못 보므로 칸을 여기서 끈다(같은
     칸 바꾸기 함수 · 같은 이벤트). 검수 준비 문(``INSPECT_NOT_READY``)은 걸지 않는다 — 이미 손으로 끝낸 일을 장마다 옮겨 적을 뿐이고
     전달이 중간에 막히면 안 된다.
@@ -218,14 +218,14 @@ def expand_hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any],
 def apply_fix_writes(db: Any, order: Any, sd: dict[str, Any], *, plan: FilePlan, old_files: list[Any],
                      picks: dict[str, str], marks: Optional[list[Any]], user: Any, by_name: str,
                      at_iso: str) -> dict[str, Any]:
-    """생산 · 시공 단계 전달 쓰기(같은 JSON 사본 ``sd`` — 부르는 쪽이 재대입 · ``flag_modified``)(§3-4 ~ §3-7).
+    """생산 · 시공 단계 전달 쓰기(같은 JSON 사본 ``sd`` — 부르는 쪽이 재대입 · ``flag_modified``).
 
     * 건드린 열쇠(:func:`~foms.services.orders.drawing_transfer_plan.touched_idents`)의 고치는 중 표시를 지우고, 그 열쇠를 가리키는
       열린 공장 요청을 ``done`` 으로 닫는다 — 안 건드린 도면 · 요청은 그대로(막힘 그대로).
     * 파일로 올린 도면이 고른 도면의 공장 · '바뀐 도면' 짝을 이어받는다(``file_successor``).
     * 생산 단계: 손 처리 파트 풀어 쓰기(:func:`expand_hand_parts`). 확정 도면이 0장 → n장이거나 미정 아닌 ``@order`` 줄이 남았으면(생산 ·
       시공) 대신 '도면 없음' 카드 옮기기(:func:`~foms.services.production.order_card_carry.carry_order_card` — 카드 줄 · 손 체크 파트를
-      지금 도면 줄로, 2026-11-28 흐름 §3-5 · ⓑ 검토 2). 표시 줄은 여기서 한 번 읽는다(부르는 쪽이 이미 읽었으면 그 줄).
+      지금 도면 줄로). 표시 줄은 여기서 한 번 읽는다(부르는 쪽이 이미 읽었으면 그 줄).
     * 건드린 열쇠의 공장 꼴 패킹 줄 체크를 푼다(출발 보고 뒤는 그대로 — ``release_packing_checks``).
 
     Returns:
@@ -241,9 +241,9 @@ def apply_fix_writes(db: Any, order: Any, sd: dict[str, Any], *, plan: FilePlan,
     new_keys = {str(f.get("key") or "") for f in plan.updated_files if str(f.get("key") or "") not in old_keys}
     marks = marks if marks is not None else load_marks(db, order.id)  # 표시 줄 읽기 한 번 — 옮기기 판정 · 손 처리 풀기가 같이 쓴다
     if (new_keys and first_arrival(order, sd)) or leftover_order_card(sd, marks):
-        # 0장 → n장(2026-11-28 흐름 §3-5 · 답 27 · 33 · 35) 또는 도면은 있는데 '도면 없음' 카드 줄이 남은 주문(바로 반영 단계 밖에서 도면을
-        # 받음 — ⓑ 검토 2): 카드 줄 · 손 체크 파트를 지금 도면 줄로 한 번 옮긴다(풀어 쓰기 대신 — 모든 장이 새 장이면 풀어 쓰기는 손 체크
-        # 칸을 끈다). 생산 · 시공 둘 다(first_arrival — 칸 맞추기와 같은 단계, ⓑ 검토 1)
+        # 0장 → n장 또는 도면은 있는데 '도면 없음' 카드 줄이 남은 주문(바로 반영 단계 밖에서 도면을
+        # 받음): 카드 줄 · 손 체크 파트를 지금 도면 줄로 한 번 옮긴다(풀어 쓰기 대신 — 모든 장이 새 장이면 풀어 쓰기는 손 체크
+        # 칸을 끈다). 생산 · 시공 둘 다(first_arrival — 칸 맞추기와 같은 단계)
         carried = carry_order_card(db, order, sd, marks, user=user, before_keys=old_keys)
     elif read_main_stage(order) == STAGE_PRODUCTION and new_keys and any(step_done_map(sd).values()):
         expanded = expand_hand_parts(db, order, sd, marks, new_keys=new_keys, user=user)

@@ -12,7 +12,7 @@ from models import OrderAttachment
 
 
 def build_as_media(db: Any, order_id: int, sd: Mapping[str, Any]) -> dict[str, Any]:
-    """실행판 AS 카드의 사진 · 동영상(설계서 §4.4 2판) — 조회 1번.
+    """실행판 AS 카드의 사진 · 동영상 — 조회 1번.
 
     AS 첨부(``category='as'``) 중 지금 차수 부탁 기록(``request_log_id``)과 지금 AS 접수 기록에 묶인 것만.
     흐름 1(접수 창 사진) · 흐름 2(시작 창 사진) · AS 화면 부탁(작은 창 사진)이 모두 여기에 모인다.

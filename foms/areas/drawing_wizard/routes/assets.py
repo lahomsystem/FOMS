@@ -46,7 +46,7 @@ _ASSET_RAW_MIMETYPES = {
     '.gif': 'image/gif',
 }
 
-# 마법사 부가 쓰기 2곳(시트 PNG 대기 등록 · 대기 삭제) — 행 잠금 + 버전 +1(2026-09-30).
+# 마법사 부가 쓰기 2곳(시트 PNG 대기 등록 · 대기 삭제) — 행 잠금 + 버전 +1.
 DRAWING_WIZARD_SHEET_PNG_POLICY_ID = 'DRAWING_WIZARD_SHEET_PNG'
 
 
@@ -223,7 +223,7 @@ def api_post_drawing_wizard_sheet_png(order_id):
         sheet_id = re.sub(r'[^A-Za-z0-9_-]', '', str(raw_sheet_id))[:40] or 'sheet'
         sheet_name = str(request.form.get('sheet_name') or sheet_id)[:_MAX_SHEET_NAME_LEN]
         sig = _clean_pending_sig(request.form.get('sig'))
-        # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §3-3): 원래 시트 그림은 대기함에 넣지 않는다.
+        # 완료 주문 AS 도면: 원래 시트 그림은 대기함에 넣지 않는다.
         blocked = sheet_png_block_reason(order, _load_structured_data(order), sheet_id)
         if blocked:
             return jsonify({'success': False, 'error': 'SHEET_LOCKED', 'message': blocked}), 409
@@ -236,7 +236,7 @@ def api_post_drawing_wizard_sheet_png(order_id):
             return jsonify({'success': False, 'message': '파일 업로드에 실패했습니다.'}), 500
         key = result.get('key')
 
-        # 업로드(느린 외부 호출)는 잠금 밖에서, 기록은 잠근 최신 행 위에서(2026-09-30 — 예전에는
+        # 업로드(느린 외부 호출)는 잠금 밖에서, 기록은 잠근 최신 행 위에서(예전에는
         # 잠금 없이 읽은 옛 dict 를 되써서 그 사이 커밋된 전달·수정요청을 지웠다).
         order = _lock_active_order(db, order_id)
         if order is None or not _can_save_wizard(current_user, order):
@@ -272,7 +272,7 @@ def api_post_drawing_wizard_sheet_png(order_id):
         }
         if sig:
             pending[sheet_id]['sig'] = sig
-        # 옛 대기 파일은 지금 어떤 도면 기록(전달된 현재본·이력·버전)도 안 쓸 때만 지운다(§10-14).
+        # 옛 대기 파일은 지금 어떤 도면 기록(전달된 현재본·이력·버전)도 안 쓸 때만 지운다.
         stale = _deletable_after(db, order_id, sd, [old_key] if old_key and old_key != key else [])
         # 담당 미지정이면 저장한 도면팀 사용자를 담당으로 — 같은 잠금 쓰기(버전 +1 한 번)에 싣는다.
         auto_assigned = maybe_auto_assign_wizard_saver(db, order_id, sd, current_user)

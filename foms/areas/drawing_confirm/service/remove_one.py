@@ -61,7 +61,7 @@ def clean_reason(value: Any) -> str:
 def can_remove_drawing_before_confirm(user: Any, order: Any) -> bool:
     """[빼기] 단추를 보일지 — 허용 상태이고, 지금 도면이 2장 이상이며, 이 사람이 뺄 수 있다.
 
-    프리랜서 영업은 영업팀이라 정책은 통과하지만, 자기 주문(:func:`user_can_read_order`)에서만 뺀다(2026-12-08 사장님).
+    프리랜서 영업은 영업팀이라 정책은 통과하지만, 자기 주문(func:`user_can_read_order`)에서만 뺀다.
 
     화면(주문 화면 첨부 '도면' 칸 · 도면 작업실 도면 목록)은 이 한 함수로 단추를 가른다. 서버 라우트도 같은 세 가지를
     다시 판정하므로(상태 · 0장 · 권한) 화면이 틀려도 서버가 막는다.

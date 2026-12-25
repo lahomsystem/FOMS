@@ -176,7 +176,7 @@ def _row_latest_fields(
         'ERP_ORDER_CHANGED': '주문 변경',
         'REMOVE': '도면 빼기',
     }.get(h_action, h_action or '-')
-    # 최근 이벤트 note 는 write-time 고정본이라 2026-07-16 이전 엔트리에 raw JSON 이 박제돼 있다.
+    # 최근 이벤트 note 는 write-time 고정본이라 이전 엔트리에 raw JSON 이 박제돼 있다.
     # 실행판(상세)과 동일하게 렌더마다 changes 를 재변환해 표시 문자열을 만든다(추가 쿼리 없음).
     # latest_event_parts: 같은 재변환 결과의 조각 리스트(PC 목록 세로 스택·접기용).
     # 비변경 이벤트는 빈 리스트 → 템플릿이 기존 note 1줄 표기로 폴백한다.
@@ -219,10 +219,10 @@ def _row_summary_fields(
 ) -> dict[str, Any]:
     """줄의 주문 · 고객 · 시공일 · 제품 요약 · 담당 칸 값을 만든다."""
     construction_date = _resolve_construction_date_display(o, sd)
-    # 협력사(라운즈 등) 주문은 우리 시공일 전엔 보낸 희망 시공일을 보인다(사용자 11-05). sd 는 이미 읽었다.
+    # 협력사(라운즈 등) 주문은 우리 시공일 전엔 보낸 희망 시공일을 보인다. sd 는 이미 읽었다.
     _req = None if construction_date else pending_request(sd, o.erp_stage_code or '')
     construction_requested = request_text(_req)
-    # 날짜 없는 희망(예: '시공일 미정')은 회색, 날짜 있으면 파란색(사용자 11-05).
+    # 날짜 없는 희망(예: '시공일 미정')은 회색, 날짜 있으면 파란색.
     construction_requested_level = 'info' if str((_req or {}).get('date') or '').strip() else 'none'
     # 제품 요약(고객·제품 카드용) — 이미 로드된 sd['items']에서 파생(추가 쿼리 없음).
     _sd_items = active_items(sd)  # 취소 품목은 카드 요약에서 뺀다
@@ -298,7 +298,7 @@ def _row_status_fields(
         'has_saved_work': has_saved_work,
         'bucket': bucket,
         'drawing_status_label': _drawing_row_status_label(bucket, drawing_status),
-        'is_on_hold': erp_row_is_on_hold(o, stage_code),  # 상태 배지 옆 '보류' 표(사장님 답 2026-11-29, 쿼리 0)
+        'is_on_hold': erp_row_is_on_hold(o, stage_code),  # 상태 배지 옆 '보류' 표(쿼리 0)
         'file_count': len(drawing_files),
         'transfer_round': transfer_round,
         'round_text': round_text(transfer_round),
@@ -431,7 +431,7 @@ def _build_workbench_row(
     # 같은 주문을 다르게 말하지 않게 막힘(gated)도 상세와 같은 판정으로 넘긴다(2d 리뷰).
     can_transfer_row = can_transfer_drawing(current_user, o) or can_upload_final_drawing(current_user, o)
     can_confirm_row = bool(can_sales and drawing_status == 'TRANSFERRED')
-    transfer_round = drawing_round_info(sd).round  # 회차(Q2) — 수정요청 없는 추가 전달은 같은 회차
+    transfer_round = drawing_round_info(sd).round  # 회차 — 수정요청 없는 추가 전달은 같은 회차
     # 미확인 = 영업 요청(반영 체크 전) + 생산팀이 보낸 공장 요청(반영 완료 · 반려 전). 공장 요청은 이력(history)이 아니라 drawing_fix 표에 있다.
     unchecked_requests = _unchecked_revision_request_count(history) + len(unhandled_requests(sd))
     gated_row = bool(drawing_status == 'RETURNED' and has_pending_unchecked_drawing_revision_requests(sd))

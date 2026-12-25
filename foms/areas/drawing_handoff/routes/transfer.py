@@ -46,7 +46,7 @@ def api_order_transfer_drawing(order_id):
         # pending_sheet_ids 가 오면 해당 대기 시트의 {key, filename} 을 파일 목록에 병합하고,
         # 그 sheet_id 들만 스냅샷 저장 + pending 제거를 전달 쓰기에 싣는다(없으면 기존 동작 불변).
         pending_sheet_ids = [str(x) for x in (data.get('pending_sheet_ids') or []) if str(x)]
-        # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §6.3): 마법사 [저장] 창
+        # 완료 주문 AS 도면: 마법사 [저장] 창
         # '도면 발송'은 AS 도면 보내기로 잇는다 — 원래 최종 도면은 바뀌지 않는다(transfer-pending 과 같은 길).
         if pending_sheet_ids and is_as_drawing_stage(order):
             return transfer_pending_as(db, order, current_user, data.get('note', ''))
@@ -59,7 +59,7 @@ def api_order_transfer_drawing(order_id):
                 for p in materialize_pending_snapshot(order)
                 if p['sheet_id'] in wanted
             ]
-            # 그림 없는 빈 시트는 서버가 한 번 더 뺀다(설계서 2026-12-16-blank-drawing-sheets). 시트를 못 찾으면 빼지 않는다.
+            # 그림 없는 빈 시트는 서버가 한 번 더 뺀다. 시트를 못 찾으면 빼지 않는다.
             blank = blank_sheet_ids(order.structured_data, [p['sheet_id'] for p in pending_files])
             if blank:
                 pending_files = [p for p in pending_files if p['sheet_id'] not in blank]
@@ -70,7 +70,7 @@ def api_order_transfer_drawing(order_id):
         # 저장된 대기 도면(primary)을 앞에, 직접 올린 파일(supplementary)을 뒤에 둔다.
         files = pending_files + manual_files
         stale_keys = []
-        # 협력사 주문: 도면팀이 전달 창에서 고친 옵션(설계서 2026-11-03-partner-statement §5.3) — 검사는 지금,
+        # 협력사 주문: 도면팀이 전달 창에서 고친 옵션 — 검사는 지금,
         # 쓰기는 전달 쓰기와 같은 트랜잭션(prepare_structured)에서.
         try:
             review = prepare_review_options(db, order, data.get('partner_options'))

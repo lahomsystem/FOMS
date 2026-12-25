@@ -79,7 +79,7 @@ def _actor_name(user: Any) -> str:
 
 
 def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[str, Any]) -> None:
-    """감사 1행(같은 tx) — "주문 #4182 (구슬기) — 도면 공장 지정: 도면 2/3 1공장 → 2공장"."""
+    """감사 1행(같은 tx) — "주문 #1234 (홍길동) — 도면 공장 지정: 도면 2/3 1공장 → 2공장"."""
     context = order_audit_context(order)
     db.add(SecurityLog(user_id=user.id, action=action, target_type="order", target_id=int(order.id),
                        message=describe_order_action(order_id=order.id, action=action, note=note, **context),
@@ -87,7 +87,7 @@ def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[
 
 
 def _refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefusal) -> None:
-    """막힌 옮김 · 권한 거절은 감사에 거절 한 줄만(§11) — 본 tx 는 이미 되감았다."""
+    """막힌 옮김 · 권한 거절은 감사에 거절 한 줄만 — 본 tx 는 이미 되감았다."""
     order = db.get(Order, order_id)
     if order is None:
         return
@@ -100,7 +100,7 @@ def _refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefus
 
 
 def _needs_confirm(stage: Any, changes: list[Any]) -> bool:
-    """생산 단계에서 지금 확정 도면 장(``keys`` 있음)을 옮기는지 — 확인 창 대상(§4-13 표 둘째 줄)."""
+    """생산 단계에서 지금 확정 도면 장(``keys`` 있음)을 옮기는지 — 확인 창 대상."""
     return STAGE_FORWARD_RANK.get(str(stage or "")) == STAGE_FORWARD_RANK["PRODUCTION"] and any(c.keys for c in changes)
 
 
@@ -130,7 +130,7 @@ def _mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], 
                             payload={"changes": rows, "by_name": _actor_name(user), "stage": stage}))
         _audit(sess, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows})
         # 생산 현장 알람 — 옮겨 간 공장마다 하나(옮겨진 도면 · 옮기기 전 공장을 모아서). 받는 사람은 그 도면을 작업한 사람 + 옮기기 전 · 뒤
-        # 공장 반장(2026-12-09 사장님 결정). 지금은 일이 시작된 도면 옮김을 위에서 막아 실제로는 반장만 받는다.
+        # 공장 반장. 지금은 일이 시작된 도면 옮김을 위에서 막아 실제로는 반장만 받는다.
         for after in sorted({change.after for change in changes}):
             mine = [change for change in changes if change.after == after]
             floor_alarm.note(sess, "factory_moved", order.id, user, drawing_keys=[k for change in mine for k in change.keys],

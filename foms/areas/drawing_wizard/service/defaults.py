@@ -18,7 +18,7 @@ from foms.services.shipment import orderer_logos
 __all__ = ["build_wizard_defaults", "resolve_assignee_drew_en"]
 _CONSULT_PLACEHOLDER = "상담"
 
-# 헤더 체크박스 8키 (설계서 §5). 기본값은 전부 False.
+# 헤더 체크박스 8키. 기본값은 전부 False.
 _WIZARD_CHECK_KEYS = (
     "d_site",
     "d_double",
@@ -273,7 +273,7 @@ def build_wizard_defaults(
     """주문 데이터로 도면 마법사 폼 기본값(자동 채움)을 계산한다.
 
     저장된 마법사 상태가 없을 때 최초 로드에서 폼 셀을 채우는 서버 계산
-    SSOT다. 설계서 §4 매핑을 그대로 구현한다.
+    SSOT다.
 
     Args:
         order: Order ORM 인스턴스(``erp_construction_date`` / ``manager_name`` 참조).

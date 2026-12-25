@@ -50,7 +50,7 @@ def erp_drawing_workbench_tablet_sheet(order_id: int) -> Any:
     pending = _pending_list(sd)
     versions = wizard.get('versions') if isinstance(wizard.get('versions'), list) else []
     # 썸네일 스트립: 자동 저장된 시트 PNG. 신규 쿼리 없음(이미 로드된 sd).
-    # 120x84 칸 ``<img src>`` = 320px 작은 그림 길(``thumb_url``, SPEC 2026-11-19), 눌러 크게 보기
+    # 120x84 칸 ``<img src>`` = 320px 작은 그림 길(``thumb_url``), 눌러 크게 보기
     # (``data-view-url`` → GlobalImageViewer) = 원본(``view_url``). 둘을 한 값으로 쓰면 뷰어가 320px 를 띄운다.
     sheet_strip = []
     for entry in pending:
@@ -72,9 +72,9 @@ def erp_drawing_workbench_tablet_sheet(order_id: int) -> Any:
     }
 
     # '시트 전달'(마법사 transfer-pending → perform_drawing_transfer)은 서버 전달 권한과 같은
-    # 술어를 쓴다(관리자 · 지정 도면 담당, M14-a 화면 == 서버 — 생산·시공 단계는 도면팀 누구나, 설계서 2026-11-25 §4-1).
+    # 술어를 쓴다(관리자 · 지정 도면 담당, M14-a 화면 == 서버 — 생산·시공 단계는 도면팀 누구나).
     # 담당 아닌 도면팀은 이유 한 줄.
-    can_transfer = can_send_drawing(current_user, order)  # 고객컨펌 단계 최종 도면도 도면팀 누구나(12-20)
+    can_transfer = can_send_drawing(current_user, order)  # 고객컨펌 단계 최종 도면도 도면팀 누구나
     # 생산·시공 단계는 메모 꼭 적기 · '바뀐 도면' 줄 · 보내기 전 확인을 거친다(D2 · M) — 막는 까닭도 서버 전달과 같은 판정.
     fix = _hotfix_sheet_view(order, sd) if (can_transfer and is_drawing_hotfix_stage(order)) else None
     show_transfer_assignee_only_hint = bool(

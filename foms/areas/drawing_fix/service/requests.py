@@ -36,10 +36,10 @@ LOG_REJECT = "reject"
 VIA_STAGE_EXIT = "stage_exit"
 STAGE_PRODUCTION = "PRODUCTION"
 
-#: 사진 상한(사장님 답 Q4 "있으면 올리기" 3장까지).
+#: 사진 상한("있으면 올리기" 3장까지).
 MAX_PHOTOS = 3
 
-#: 거절 code(§4-2) · 생산 단계 아님(§4-2 에 글이 없어 공장 완료 API 의 지금 글을 그대로 쓴다).
+#: 거절 code · 생산 단계 아님(공장 완료 API 의 글을 그대로 쓴다).
 REQUEST_FORBIDDEN = "REQUEST_FORBIDDEN"
 REQUEST_NOTE_REQUIRED = "REQUEST_NOTE_REQUIRED"
 REQUEST_PICK = "REQUEST_PICK"
@@ -68,7 +68,7 @@ MESSAGES = {
 
 
 class RequestRefusal(Exception):
-    """공장 요청 · 반려 · 반영 완료 거절 — ``status`` · ``code`` · ``message``(§4-2 글)."""
+    """공장 요청 · 반려 · 반영 완료 거절 — ``status`` · ``code`` · ``message``."""
 
     def __init__(self, status: int, code: str, message: Optional[str] = None) -> None:
         super().__init__(code)
@@ -78,7 +78,7 @@ class RequestRefusal(Exception):
 
 
 # --------------------------------------------------------------------------- #
-# 누가(§4-1)
+# 누가
 # --------------------------------------------------------------------------- #
 def can_request_people(user: Any) -> bool:
     """[도면 수정 요청]을 누를 수 있는 사람인지(주문 · 도면과 상관없는 몫) — 관리자 · 반장 · 파트 계정."""
@@ -86,7 +86,7 @@ def can_request_people(user: Any) -> bool:
 
 
 def can_request_entry(user: Any, sd: Any, entry: dict[str, Any]) -> bool:
-    """그 도면에 요청할 수 있는지 — 관리자는 모든 도면, 반장 · 파트 계정은 자기 공장 도면만(사장님 2026-11-25 답 "자기 공장 도면만" —
+    """그 도면에 요청할 수 있는지 — 관리자는 모든 도면, 반장 · 파트 계정은 자기 공장 도면만("자기 공장 도면만"
     카드 쓰기 ``factory_gate`` 와 같은 ``can_write_sheet``). 창 고르기 · 판 단추 · 사진 길 주문 문 · 서버 판정이 모두 이 함수다."""
     mode = part_view_mode(user)
     if mode == VIEW_ADMIN:
@@ -105,7 +105,7 @@ def forbidden_message(user: Any, sd: Any, entries: Iterable[dict[str, Any]]) -> 
 
 
 def can_request_drawing_fix(user: Any, order: Any, entries: Iterable[dict[str, Any]]) -> bool:
-    """공장 요청 술어(§4-1) — 단계가 생산이고, 사람이 되고, 고른 도면이 모두 그 사람 몫인지(고른 도면이 없으면 사람 · 단계만).
+    """공장 요청 술어 — 단계가 생산이고, 사람이 되고, 고른 도면이 모두 그 사람 몫인지(고른 도면이 없으면 사람 · 단계만).
 
     Args:
         user: 누른 사람(이미 읽은 행). order: 주문. entries: 고른 확정 도면 항목.
@@ -270,7 +270,7 @@ def open_requests(sd: Any) -> list[dict[str, Any]]:
 
 
 def close_on_stage_exit(sd: dict[str, Any], *, by_name: str, at: str, to_stage: str) -> list[str]:
-    """단계가 생산 밖으로 나가는 쓰기 안에서 열린 공장 요청을 모두 닫는다(사장님 답 "둘 다" — 저절로 풂).
+    """단계가 생산 밖으로 나가는 쓰기 안에서 열린 공장 요청을 모두 닫는다("둘 다" — 저절로 풂).
 
     상태는 설계서 값 안에서 ``done``(닫힘)으로 두고, 수정본으로 닫힌 것이 아니라는 까닭을 요청 줄 ``via: stage_exit`` · ``done_at`` 과
     ``log`` 의 ``done`` 줄(``via: stage_exit`` · ``to``)에 남긴다 — 반려가 아니므로 반려한 사람 · 사유 · 알림은 없다. ``drawing_fix`` 칸과
@@ -301,7 +301,7 @@ def close_on_stage_exit(sd: dict[str, Any], *, by_name: str, at: str, to_stage: 
 
 
 # --------------------------------------------------------------------------- #
-# 글(§10)
+# 글
 # --------------------------------------------------------------------------- #
 def numbers_label(numbers: list[int]) -> str:
     """감사 · '바뀐 것' 글의 번호 "도면 3" · "도면 2 · 3"."""
@@ -309,28 +309,28 @@ def numbers_label(numbers: list[int]) -> str:
 
 
 def reject_body(numbers: list[int]) -> str:
-    """[요청 반려] 창 본문(§2-2 · §10) — "반려 사유를 적어 주세요. 요청한 사람에게 알림이 가고, 도면 3 막힘이 풀려요."."""
+    """[요청 반려] 창 본문 — "반려 사유를 적어 주세요. 요청한 사람에게 알림이 가고, 도면 3 막힘이 풀려요."."""
     return f"반려 사유를 적어 주세요. 요청한 사람에게 알림이 가고, {numbers_label(numbers)} 막힘이 풀려요."
 
 
 def order_label(order_id: int, customer: str) -> str:
-    """알림 글의 주문 표기 — "주문 #5801 (정하늘)"(영업 수정 요청 알림과 같은 꼴)."""
+    """알림 글의 주문 표기 — "주문 #1234 (홍길동)"(영업 수정 요청 알림과 같은 꼴)."""
     return f"주문 #{order_id}" + (f" ({customer})" if customer else "")
 
 
 def request_message(order_id: int, customer: str, numbers: list[int], note: str) -> str:
-    """공장 요청 알림 글(§10) — 반려 알림과 같은 말투 · 같은 번호 꼴(2026-11-26): "… 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: …"."""
+    """공장 요청 알림 글 — 반려 알림과 같은 말투 · 같은 번호 꼴: "… 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: …"."""
     target = f" 대상: {numbers_label(numbers)}." if numbers else ""
     return f"{order_label(order_id, customer)} 공장 도면 수정 요청이 접수됐어요.{target} 사유: {note}"
 
 
 def reject_message(order_id: int, customer: str, numbers: list[int], note: str) -> str:
-    """반려 알림 글(§10) — "주문 #5801 (정하늘) 도면 3 수정 요청이 반려됐어요. 사유: …"."""
+    """반려 알림 글 — "주문 #1234 (홍길동) 도면 3 수정 요청이 반려됐어요. 사유: …"."""
     return f"{order_label(order_id, customer)} {numbers_label(numbers)} 수정 요청이 반려됐어요. 사유: {note}"
 
 
 def reject_detail(numbers: list[int], note: str) -> str:
-    """생산 '바뀐 것' 반려 줄의 자세한 글(§2-4 · §10) — "도면 3 · 사유: …"(누가 · 언제는 화면이 앞에 붙인다)."""
+    """생산 '바뀐 것' 반려 줄의 자세한 글 — "도면 3 · 사유: …"(누가 · 언제는 화면이 앞에 붙인다)."""
     return f"{numbers_label(numbers)} · 사유: {note}" if note else numbers_label(numbers)
 
 

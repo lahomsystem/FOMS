@@ -40,7 +40,7 @@ _STATUS_LABELS = {
     STATUS_CANCELLED: "그만둠",
 }
 
-#: 실행판 AS 카드 머리의 상태 글(시안 2026-12-24 ②). 없는 상태는 목록과 같은 글을 쓴다.
+#: 실행판 AS 카드 머리의 상태 글(시안 ②). 없는 상태는 목록과 같은 글을 쓴다.
 _CARD_STATUS_LABELS = {
     STATUS_WAITING: "도면팀 대기중",
     STATUS_IN_PROGRESS: "도면팀 작업중",
@@ -56,7 +56,7 @@ def _visit_text(sd: Mapping[str, Any]) -> str:
 
 
 def _month_day(raw: Any) -> str:
-    """``2026-12-23`` → ``12/23``. 날짜 모양이 아니면 받은 글 그대로."""
+    """``연-월-일`` → ``월/일``. 날짜 모양이 아니면 받은 글 그대로."""
     text = str(raw or "").strip()
     return f"{text[5:7]}/{text[8:10]}" if len(text) >= 10 and text[4] == text[7] == "-" else text
 

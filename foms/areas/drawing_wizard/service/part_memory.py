@@ -45,7 +45,7 @@ class PartMemoryError(ValueError):
 
 def real_orders(query):
     """기억 줄 조회에서 시험 주문(고객 이름 ``CLAUDE-TEST-``)과 휴지통 주문 줄을 뺀다(주문 표와 잇는다).
-    운영 점검 시험 그림이 학습 요약 숫자에 섞이고(2026-10-27 첫 요약 '사람 1/85' 가 시험 줄), 시험 그림에 고른
+    운영 점검 시험 그림이 학습 요약 숫자에 섞이고(첫 요약 '사람 1/85' 가 시험 줄), 시험 그림에 고른
     이름표를 실제 주문 그림이 따를 수 있었다. 휴지통에서 되살린 주문의 줄은 다시 쓰인다."""
     return query.join(Order, Order.id == DrawingPartMemory.order_id).filter(
         Order.not_deleted_filter(), ~Order.customer_name.startswith(TEST_ORDER_PREFIX))

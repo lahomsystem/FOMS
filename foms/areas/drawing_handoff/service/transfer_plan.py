@@ -8,7 +8,7 @@ from typing import Any, Optional
 from foms.areas.drawing_base.service.fix import fix_ident
 from foms.areas.drawing_base.service.transfer import clean_sheet_id, replace_same_sheet_files, sends_only_other_sheets
 
-#: 파일 도면을 새 도면으로 더할 때 ``replace_of`` 값(§3-5).
+#: 파일 도면을 새 도면으로 더할 때 ``replace_of`` 값.
 NEW_TARGET = "NEW"
 MISSING_TARGET_MESSAGE = '일부 교체 대상 도면을 찾을 수 없습니다. 목록을 새로고침 후 다시 시도해주세요.'
 PICK_ONE_MESSAGE = '수정본 재전송 시 교체할 도면 번호를 선택해주세요.'
@@ -47,7 +47,7 @@ def _split(new_files: list[dict[str, Any]], picks: Optional[dict[str, str]]) -> 
     """``picks`` 가 있으면 바꿀 도면을 고른 직접 올린 파일을 떼어 낸다 — (지금 규칙으로 갈 파일, 고른 파일).
 
     생산 · 시공 단계는 앞 검사가 직접 올린 파일마다 고름을 요구하므로 직접 올린 파일이 모두 떨어진다. 고객컨펌 단계 최종 도면
-    올림은 고름이 없는 파일도 받는다(그 파일은 지금 규칙으로 간다 — 2026-12-15 주문 6385).
+    올림은 고름이 없는 파일도 받는다(그 파일은 지금 규칙으로 간다).
     """
     if picks is None:
         return list(new_files), []
@@ -105,7 +105,7 @@ def _apply_picks(plan: FilePlan, picked: list[dict[str, Any]], picks: dict[str, 
     """고른 파일 — 고른 도면 자리에서 바꾸고 '새 도면'은 끝에 더한다(전체 교체면 자리는 그대로 두고 짝만).
 
     한 도면은 한 번만 바뀐다: 두 파일이 같은 도면을 고르거나, 이번 시트 새 판이 이미 바꾼(짝지은) 도면 · 빠지는 도면을 고르면
-    400 ``PICK_TARGET``(화면은 그 도면 단추를 끈다 — 검토 D).
+    400 ``PICK_TARGET``(화면은 그 도면 단추를 끈다).
     """
     targets = [picks.get(_key(nf)) for nf in picked if picks.get(_key(nf)) != NEW_TARGET]
     if len(set(targets)) != len(targets) or set(targets) & set(plan.pairs.values()):
@@ -152,14 +152,14 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
         :class:`FilePlan`. ``error`` 가 있으면 부른 쪽이 400 으로 답한다.
     """
     mode = (mode or "").upper()
-    # 영업 고객컨펌 완료 전(TRANSFERRED)에 방식 없이 다시 보내면 전체 교체(2026-09-30 주문 5331 — APPEND 로 회차가 쌓였다).
+    # 영업 고객컨펌 완료 전(TRANSFERRED)에 방식 없이 다시 보내면 전체 교체(APPEND 로 회차가 쌓였다).
     if not mode and not replace_target_keys and not is_retransfer and drawing_status == "TRANSFERRED":
         mode = "REPLACE_ALL"
     is_retransfer = is_retransfer or drawing_status == "RETURNED"
     rest_new, picked = _split(new_files, picks)
     targets = list(replace_target_keys)
-    # 바로 반영인데 방식이 없고 확정 도면이 한 장뿐이면 그 장을 바꾼다(주문 5690) — 단 이번 파일이 모두 다른 마법사 시트로
-    # 증명되면 더한다(2026-11-20 M19). 생산 · 시공 단계는 직접 올린 파일이 고른 도면으로 신원이 정해지므로 시트 파일만 본다.
+    # 바로 반영인데 방식이 없고 확정 도면이 한 장뿐이면 그 장을 바꾼다 — 단 이번 파일이 모두 다른 마법사 시트로
+    # 증명되면 더한다(M19). 생산 · 시공 단계는 직접 올린 파일이 고른 도면으로 신원이 정해지므로 시트 파일만 본다.
     other = bool(hotfix and mode in ("", "APPEND") and not targets
                  and sends_only_other_sheets(old_files, rest_new if picks is not None else new_files, sd))
     if hotfix and not mode and not targets and not is_retransfer and len(old_files) == 1 and not other:
@@ -167,7 +167,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
     plan = FilePlan(list(old_files), mode, is_retransfer, other, targets)
     if is_retransfer and not new_files:
         plan.error = NEED_FILE_MESSAGE
-    elif not new_files and not old_files:   # 결과 0장 전달 막기(2026-09-08 운영 24건 — 대시보드 길은 빈 files 를 보낸다)
+    elif not new_files and not old_files:   # 결과 0장 전달 막기(대시보드 길은 빈 files 를 보낸다)
         plan.error = NO_FILE_MESSAGE
     if plan.error or not new_files:
         return plan
@@ -177,7 +177,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
         plan.updated_files = list(new_files)
         _pair_same_sheets(plan, old_files, new_files)
     else:
-        # 같은 시트 옛 판은 상태 · 방식과 상관없이 그 자리에서 바꾼다(2026-10-04 주문 5407). 남은 파일만 지금 규칙으로.
+        # 같은 시트 옛 판은 상태 · 방식과 상관없이 그 자리에서 바꾼다. 남은 파일만 지금 규칙으로.
         base, rest, plan.sheet_replaced_numbers = replace_same_sheet_files(old_files, rest_new, sd)
         plan.replaced_numbers.extend(plan.sheet_replaced_numbers)
         _pair_same_sheets(plan, old_files, rest_new)
@@ -189,7 +189,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
 
 
 def pending_send_mode(mode: str, drawing_status: str) -> str:
-    """대기 시트를 한꺼번에 보내는 길(태블릿 '시트 전달' · ``transfer-pending``)의 방식 — 보낸 시트의 옛 판만 바꾼다(사장님 2026-12-24).
+    """대기 시트를 한꺼번에 보내는 길(태블릿 '시트 전달' · ``transfer-pending``)의 방식 — 보낸 시트의 옛 판만 바꾼다.
 
     영업 고객컨펌 전(TRANSFERRED)에 방식이 비면 전체 교체가 되어, 한 장만 다시 보내도 다른 시트 도면이 모두 빠졌다. 마법사 [저장] 창과
     같이 ``APPEND`` 로 보내면 같은 시트 자리 교체 규칙이 그 시트만 바꾼다. 부른 쪽이 방식을 정했거나 다른 상태면 그대로 둔다.
@@ -216,11 +216,11 @@ def _pair_same_sheets(plan: FilePlan, old_files: list, new_files: list) -> None:
 
 
 def changed_numbers(old_files: list, updated_files: list, pairs: dict[str, str]) -> dict[str, list[int]]:
-    """바뀐 도면 번호(§3-4 ``changed``) — ``replaced`` = 새 판이 들어온 옛 도면(**옛 번호**), ``added`` = 짝 없는 새 도면(새 번호),
+    """바뀐 도면 번호(``changed``) — ``replaced`` = 새 판이 들어온 옛 도면(**옛 번호**), ``added`` = 짝 없는 새 도면(새 번호),
     ``removed`` = 새 목록에 없고 대신 들어온 판도 없는 옛 도면(**옛 번호**).
 
     고침 · 빠짐은 보내기 전 모두가 아는 번호(경고 글 · 공장 화면과 같은 번호)라 "도면 2 (고침) · 도면 2 (빠짐)" 처럼 겹치지 않는다
-    (2026-11-25 D2 검토 E). 보내는 창 줄 · 공장 '바뀐 것' · 알림 글 · 이력 ``changed`` 가 모두 이 값 하나를 쓴다.
+    보내는 창 줄 · 공장 '바뀐 것' · 알림 글 · 이력 ``changed`` 가 모두 이 값 하나를 쓴다.
     """
     old_no: dict[str, int] = {}
     for no, entry in enumerate(old_files, 1):
@@ -242,13 +242,13 @@ def changed_numbers(old_files: list, updated_files: list, pairs: dict[str, str])
 
 
 def changed_old_entries(old_files: list, updated_files: list) -> list[tuple[int, dict[str, Any]]]:
-    """이번에 바뀌거나 빠지는 옛 도면 ``(옛 번호, 항목)`` — 작업이 닿았는지 볼 대상(§2-3)."""
+    """이번에 바뀌거나 빠지는 옛 도면 ``(옛 번호, 항목)`` — 작업이 닿았는지 볼 대상."""
     new_keys = {_key(f) for f in updated_files}
     return [(no, f) for no, f in enumerate(old_files, 1) if isinstance(f, dict) and _key(f) not in new_keys]
 
 
 def touched_idents(old_files: list, updated_files: list) -> set[str]:
-    """이번 전달이 건드린 열쇠(§3-4) — 바뀌거나 빠진 옛 도면 · 새로 들어온 판의 열쇠(같은 시트 새 판은 옛 판과 같은 열쇠)."""
+    """이번 전달이 건드린 열쇠 — 바뀌거나 빠진 옛 도면 · 새로 들어온 판의 열쇠(같은 시트 새 판은 옛 판과 같은 열쇠)."""
     old_keys = {_key(f) for f in old_files}
     out = {fix_ident(f) for _no, f in changed_old_entries(old_files, updated_files)}
     out |= {fix_ident(f) for f in updated_files if _key(f) not in old_keys}
@@ -256,7 +256,7 @@ def touched_idents(old_files: list, updated_files: list) -> set[str]:
 
 
 def changed_words(changed: Optional[dict[str, list[int]]]) -> str:
-    """공장 '바뀐 것' · 알림 글(§10) — "도면 2 바뀜 · 도면 6 새로 추가 · 도면 4 빠짐"(없으면 빈 글)."""
+    """공장 '바뀐 것' · 알림 글 — "도면 2 바뀜 · 도면 6 새로 추가 · 도면 4 빠짐"(없으면 빈 글)."""
     changed = changed or {}
     parts = []
     for name, tail in (("replaced", "바뀜"), ("added", "새로 추가"), ("removed", "빠짐")):
@@ -274,7 +274,7 @@ def changed_detail(changed: Optional[dict[str, list[int]]], note: str) -> str:
 
 
 def changed_line(changed: Optional[dict[str, list[int]]]) -> str:
-    """보내는 창 글(§10) — "바뀐 도면: 도면 2 (고침) · 도면 6 (새 도면) · 도면 4 (빠짐)"(없으면 빈 글)."""
+    """보내는 창 글 — "바뀐 도면: 도면 2 (고침) · 도면 6 (새 도면) · 도면 4 (빠짐)"(없으면 빈 글)."""
     changed = changed or {}
     parts = [f"도면 {n} ({word})" for name, word in (("replaced", "고침"), ("added", "새 도면"), ("removed", "빠짐"))
              for n in changed.get(name) or []]

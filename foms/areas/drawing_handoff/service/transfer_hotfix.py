@@ -14,7 +14,7 @@ DRAWING_HOTFIX_CONFIRM_NOTE = '생산·시공 단계 — 도면팀 바로 반영
 
 
 def _apply_hotfix_confirm(s_data, *, now_str, user_id, user_name):
-    """생산·시공 단계 전달을 바로 최종 도면으로 만든다(영업 고객컨펌 완료 생략, 2026-10-27 결정).
+    """생산·시공 단계 전달을 바로 최종 도면으로 만든다(영업 고객컨펌 완료 생략).
 
     전달 이력 끝 ``TRANSFER``(hotfix) 뒤에 ``CONFIRM_RECEIPT``(auto_confirm)를 붙이고 도면 상태를
     ``CONFIRMED`` 로 둔다 — 고객컨펌 완료 라우트(``erp_orders_draftsman``)와 같은 흔적이라 생산
@@ -42,7 +42,7 @@ def _apply_hotfix_confirm(s_data, *, now_str, user_id, user_name):
 def _hotfix_production_detail(current_user, user_name, *, answered_revision, changed=None, note=''):
     """생산 변경 알림 본문 — 도면팀이 스스로 고친 것과 영업 수정 요청에 답한 것을 가른다.
 
-    뒤에 바뀐 도면 번호 · 메모를 붙인다(설계서 2026-11-25 §6 — "도면 2 바뀜 · 메모: …", 없으면 지금 글 그대로).
+    뒤에 바뀐 도면 번호 · 메모를 붙인다("도면 2 바뀜 · 메모: …", 없으면 지금 글 그대로).
     """
     team = (getattr(current_user, 'team', None) or '').strip().upper()
     who = f"{'도면팀 ' if team == 'DRAWING' else ''}{user_name} 님이"
@@ -52,7 +52,7 @@ def _hotfix_production_detail(current_user, user_name, *, answered_revision, cha
 
 
 def _notify_remake_to_factory(db, order, actor_user_id):
-    """고친 장 전달로 재시공이 공장으로 넘어가면 반장 ERP 알림 한 번(설계서 2026-12-16-remake-one-item §4).
+    """고친 장 전달로 재시공이 공장으로 넘어가면 반장 ERP 알림 한 번.
 
     커밋 뒤에 부른다 — 알림이 실패해도 전달 쓰기는 그대로다(notify 가 예외를 삼키고, 여기서도 한 번 더 막는다).
     """

@@ -37,7 +37,7 @@ def split_text(sd: Any) -> str:
 
 
 def wizard_factory_view(sd: Any, *, can_set: bool, stage: Optional[str]) -> Optional[dict[str, Any]]:
-    """마법사 페이지 설정 ``factory`` — 탭 앞 2공장 표시 · 도구 줄 공장 지정(§8-5 첫 두 줄).
+    """마법사 페이지 설정 ``factory`` — 탭 앞 2공장 표시 · 도구 줄 공장 지정.
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -55,7 +55,7 @@ def wizard_factory_view(sd: Any, *, can_set: bool, stage: Optional[str]) -> Opti
 
 
 def workbench_factory_view(sd: Any, *, order_id: int, can_set: bool, stage: Optional[str]) -> Optional[dict[str, Any]]:
-    """작업실 '현재 버전' 타일 · 보낼 시트 칸 · 전달 창 한 줄(§8-5 셋째 · 넷째 줄)에 쓰는 값.
+    """작업실 '현재 버전' 타일 · 보낼 시트 칸 · 전달 창 한 줄에 쓰는 값.
 
     Args:
         sd: 주문 ``structured_data``(읽기만).

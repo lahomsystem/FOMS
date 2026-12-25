@@ -123,7 +123,7 @@ def api_order_cancel_transfer(order_id):
             ]
         else:
             restored_files = []
-        # 그 전달 뒤에 [빼기]로 뺀 도면은 되살리지 않는다(설계서 2026-12-08 컨펌 전 도면 한 장 빼기).
+        # 그 전달 뒤에 [빼기]로 뺀 도면은 되살리지 않는다.
         restored_before_drop = bool(restored_files)
         restored_files = drop_removed(restored_files, removed_keys_since_latest_transfer(history))
 
@@ -173,7 +173,7 @@ def api_order_cancel_transfer(order_id):
         s_data['drawing_current_files'] = restored_files
         s_data['last_drawing_transfer'] = restored_transfer
         s_data['drawing_transfer_history'] = history
-        # 되살린 목록으로 파트 공정 칸을 같은 사본에서 맞춘다(생산·시공 단계만, 설계서 §15.5 ②).
+        # 되살린 목록으로 파트 공정 칸을 같은 사본에서 맞춘다(생산·시공 단계만).
         sync_steps_in_drawing_write(db, order, s_data, actor_user_id=current_user.id,
                                     trigger=TRIGGER_TRANSFER_CANCEL)
 

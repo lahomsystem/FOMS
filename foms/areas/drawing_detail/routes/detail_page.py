@@ -60,7 +60,7 @@ from models import Order, User
 
 def _build_handoff_files(order_id: int, drawing_files: list[Any], history: list[Mapping[str, Any]], selected_key: str) -> list[dict[str, Any]]:
     """Build drawing file rows for the mobile handoff list/detail surfaces."""
-    # 회차 = 설계서 2026-09-29 Q2 규칙(1 + 마지막 전달 앞 수정요청 수) — 화면의 모든 "N차" 가 같은 함수.
+    # 회차 = 1 + 마지막 전달 앞 수정요청 수 — 화면의 모든 "N차" 가 같은 함수.
     latest_transfer_round = drawing_round_info({'drawing_transfer_history': history}).round
     latest_transfer_note = ''
     revision_targets: set[int] = set()
@@ -83,7 +83,7 @@ def _build_handoff_files(order_id: int, drawing_files: list[Any], history: list[
         file_map = file_obj if isinstance(file_obj, Mapping) else {}
         key = _drawing_file_key(file_obj, idx)
         filename = str(file_map.get('filename') or key.rsplit('/', 1)[-1] or f'{idx + 1}번 도면')
-        # 저장된 view_url·download_url 은 쓰지 않는다(SPEC §4.3.4) — key 로만 만들고,
+        # 저장된 view_url·download_url 은 쓰지 않는다 — key 로만 만들고,
         # 이 주문 폴더 key 가 아니면 비운다(템플릿은 빈 값이면 링크·이미지를 그리지 않는다).
         own = is_own_order_key(order_id, key)
         view_url = f'/api/files/view/{key}' if own else ''
@@ -180,7 +180,7 @@ def erp_drawing_workbench_detail(order_id):
             h['source_tag'] = revision_source_tag(h, request_round_by_index.get(h_index, 0))
     revision_requests = [h for h in history if h.get('action') == 'REQUEST_REVISION']
     revision_requests.reverse()
-    # 직원이 한 요청 줄의 표 "수정 요청 · 영업"(사장님 2026-11-26 — 공장 요청 줄 "수정 요청 · 공장"과 같은 꼴). 요청한 사람 팀을 한 번에 읽는다.
+    # 직원이 한 요청 줄의 표 "수정 요청 · 영업"(공장 요청 줄 "수정 요청 · 공장"과 같은 꼴). 요청한 사람 팀을 한 번에 읽는다.
     _staff_ids = sorted({int(r['by_user_id']) for r in revision_requests if not r.get('source_tag') and str(r.get('by_user_id') or '').isdigit()})
     _teams = dict(db.query(User.id, User.team).filter(User.id.in_(_staff_ids)).all()) if _staff_ids else {}  # perf-ok: 요청한 사람 id IN 한 번
     for r in revision_requests:
@@ -259,7 +259,7 @@ def erp_drawing_workbench_detail(order_id):
         {'label': '최신 전달본 확인', 'ok': bool(drawing_files)},
         {'label': '요청사항 확인', 'ok': unread_total == 0},
     ]
-    transfer_round = drawing_round_info(s_data).round  # 회차(Q2)
+    transfer_round = drawing_round_info(s_data).round  # 회차
     (
         handoff_invalid_drawing_key, handoff_view, handoff_files, selected_file,
         selected_index, handoff_prev_url, handoff_next_url,
@@ -294,7 +294,7 @@ def erp_drawing_workbench_detail(order_id):
         # 확인은 주문 단위다. 데스크톱 변경 이력 카드에서도 가장 최근 미확인 건 하나에만 버튼을 붙인다.
         _mark_order_change_ack_targets(order_change_events, handoff_thread)
     # 주문 변경 이력은 도면 쪽(도면 작업 참여자 + 관리자)만 본다 — 영업 아이디는 자기가 바꾼
-    # 주문을 도면 화면에서 다시 읽을 까닭이 없다(2026-09-30 사용자 결정). 확인 권한과 같은 축.
+    # 주문을 도면 화면에서 다시 읽을 까닭이 없다. 확인 권한과 같은 축.
     history_for_view = history
     history_json_for_view = history_raw
     if not can_ack_order_change:
@@ -316,18 +316,18 @@ def erp_drawing_workbench_detail(order_id):
     # 도면 상세 전용: 공통 실측 이미지(항목에 매핑되지 않은 첨부) 수집
     common_measure_photos = _common_measure_photos(db, order_id, product_items)
     measure_photos = []  # 템플릿 호환용 (미사용)
-    # 완료 주문 AS 도면 카드(설계서 §4.4 2판): 값은 조회 0, 사진 · 동영상은 카드가 보일 때만 조회 1번.
+    # 완료 주문 AS 도면 카드: 값은 조회 0, 사진 · 동영상은 카드가 보일 때만 조회 1번.
     as_drawing_detail = build_as_drawing_detail(order, s_data, current_user)
     if as_drawing_detail.get("show"):
         as_drawing_detail["media"] = build_as_media(db, order_id, s_data)
-    # 도면 칸에 따로 올라온 파일(사본) — 도면팀이 여기서 지운다(주문 5690). 도면팀은 ERP 주문
+    # 도면 칸에 따로 올라온 파일(사본) — 도면팀이 여기서 지운다. 도면팀은 ERP 주문
     # 화면을 못 연다(can_edit_erp). PC 상세만 그린다.
     stray_drawing_files = build_stray_drawing_files(db, order, s_data, current_user)
-    # 장의 공장(설계서 2026-11-23 §8-5) — 2공장 장이 없고 고를 수도 없으면 None(현재 버전 · 보낼 시트 칸 그대로). 조회 0.
+    # 장의 공장 — 2공장 장이 없고 고를 수도 없으면 None(현재 버전 · 보낼 시트 칸 그대로). 조회 0.
     sheet_factory = workbench_factory_view(
         s_data, order_id=order.id, can_set=bool(current_user and can_set_sheet_factory(current_user)),
         stage=read_main_stage(order))
-    # '공장 진행' 칸 · 머리 "생산 작업 시트 열기"(설계서 2026-11-25 §2-2, D3) — 생산 · 시공 단계만(그 밖 None · 조회 0, 생산은 표시 1번).
+    # '공장 진행' 칸 · 머리 "생산 작업 시트 열기" — 생산 · 시공 단계만(그 밖 None · 조회 0, 생산은 표시 1번).
     fix_progress = fix_progress_view(db, order, s_data, current_user)
     production_sheet_url = (
         url_for('erp_production_page.erp_production_sheet_page', order_id=order.id)
@@ -383,7 +383,7 @@ def erp_drawing_workbench_detail(order_id):
         can_cancel_revision_request=can_cancel_revision_request,
         can_cancel_transfer=can_cancel_transfer,
         can_edit_erp=can_edit_erp(current_user),
-        dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면(§12)
+        dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면
         my_id=current_user.id if current_user else 0,
         my_role=current_user.role if current_user else '',
         my_team=current_user.team if current_user else '',
@@ -396,12 +396,12 @@ def erp_drawing_workbench_detail(order_id):
         sheet_factory=sheet_factory,
         sheet_factory_send=pending_split_text(drawing_pending, sheet_factory['by_sheet']) if sheet_factory else '',
         fix_progress=fix_progress,
-        # 요청사항 칸 공장 요청 줄 · [반영 완료] · [요청 반려](설계서 2026-11-25 §2-2, D4) — 조회 0, 공장 요청이 없으면 빈 목록.
+        # 요청사항 칸 공장 요청 줄 · [반영 완료] · [요청 반려] — 조회 0, 공장 요청이 없으면 빈 목록.
         factory_requests=factory_requests,
         production_sheet_url=production_sheet_url,
-        # 완료 주문 AS 도면 카드·맨 위 단추(설계서 2026-11-11-as-drawing-after-completion §6.1) — 조회 0.
+        # 완료 주문 AS 도면 카드·맨 위 단추 — 조회 0.
         as_drawing=as_drawing_detail,
-        remake=remake_card_view(db, order, s_data, current_user),  # 재시공 카드(설계서 2026-12-16 §6) — 꺼지면 None
+        remake=remake_card_view(db, order, s_data, current_user),  # 재시공 카드 — 꺼지면 None
         # 생산·시공 단계 = 보내면 영업 확인 없이 바로 최종(전달 창 안내·기본 교체).
         drawing_hotfix_stage=is_drawing_hotfix_stage(order),
         item_link=item_link_view(order, s_data),  # 제품마다 시공일이 다르면 전달 창에서 어느 제품 도면인지 묻는다 — 아니면 None
@@ -417,9 +417,9 @@ def erp_drawing_workbench_detail(order_id):
         ok_scope=build_ok_scope(s_data),
         confirm_result=build_confirm_result_view(s_data),
         can_cancel_items=evaluate_policy(POLICY_REGISTRY['ITEM_CANCEL'], current_user).allowed if current_user else False,
-        # 컨펌 전 도면 한 장 [빼기] 단추(설계서 2026-12-08) — 허용 상태 · 2장 이상 · 권한. 서버 라우트가 같은 세 가지를 다시 막는다.
+        # 컨펌 전 도면 한 장 [빼기] 단추 — 허용 상태 · 2장 이상 · 권한. 서버 라우트가 같은 세 가지를 다시 막는다.
         can_remove_drawing_file=can_remove_drawing_before_confirm(current_user, order),
-        # 도면 탭 고객 보내기 화면값(설계서 2026-09-29 §4.5) — 모든 키가 늘 있다. 조회 2번(발송 이벤트·링크).
+        # 도면 탭 고객 보내기 화면값 — 모든 키가 늘 있다. 조회 2번(발송 이벤트·링크).
         customer_send=build_customer_send_view(
             db, order, s_data, current_user, drawing_status=drawing_status,
             sales_side=can_request_revision, can_confirm_receipt=can_confirm_receipt,

@@ -32,8 +32,7 @@ _PENDING_SIG_RE = re.compile(r'^v\d{1,2}:[0-9a-z.]{1,32}$')
 def _clean_pending_sig(raw) -> str | None:
     """[저장] 때 브라우저가 보낸 그림 지문(``'v1:' + sheetSig``)을 형식만 보고 받는다.
 
-    다시 연 마법사가 전달본이 '예전 것'인지 정확히 가리는 기준일 뿐이라 틀리면 거절하지 않고 버린다
-    (설계서 ``docs/plans/2026-10-26-drawing-wizard-sheet-integrity-spec.md`` §2.2).
+    다시 연 마법사가 전달본이 '예전 것'인지 정확히 가리는 기준일 뿐이라 틀리면 거절하지 않고 버린다.
     """
     s = str(raw or '').strip()
     return s if _PENDING_SIG_RE.match(s) else None
@@ -71,7 +70,7 @@ def _pending_list(sd: dict) -> list[dict]:
 def _alive_pending_list(sd: dict) -> list[dict]:
     """``_pending_list`` 에서 지금 마법사에 남아 있는 시트의 것만 남긴다.
 
-    탭 ×로 지운 시트의 대기 그림이 ``pending`` 에 남아 작업실 전달에 다시 실렸다(운영 6102, 2026-12-08).
+    탭 ×로 지운 시트의 대기 그림이 ``pending`` 에 남아 작업실 전달에 다시 실렸다.
     ``sheets`` 가 목록이 아니면(옛 자료) 거르지 않고 그대로 돌려준다.
     """
     items = _pending_list(sd)
@@ -197,8 +196,8 @@ def stage_pending_snapshot(sd: dict, order_id, current_user, sheet_ids=None,
 def _current_sigs(sd: dict) -> list[dict]:
     """지금 전달본의 시트별 그림 지문 [{sheet_id, sig}] — 지문이 없는 옛 전달본은 ``sig`` 가 ``None``.
 
-    저장 창(save-send.js)이 [저장] + 발송 때 전달본과 달라진 다른 시트를 다시 그려 함께 보낸다
-    (설계서 ``docs/specs/2026-11-06-wizard-send-stale-sheets_SPEC.md`` §2.2). 시트 id 가 없는 항목은 뺀다.
+    저장 창(save-send.js)이 [저장] + 발송 때 전달본과 달라진 다른 시트를 다시 그려 함께 보낸다.
+    시트 id 가 없는 항목은 뺀다.
     """
     out = []
     for f in (sd.get('drawing_current_files') or []) if isinstance(sd, dict) else []:

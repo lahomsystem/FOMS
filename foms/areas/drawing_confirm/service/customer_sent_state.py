@@ -11,7 +11,7 @@ from foms.areas.drawing_confirm.service.customer_send import RoundInfo
 from foms.services.datetime_kst import parse_datetime_utc
 from models import OrderEvent, OrderShareToken
 
-#: '상담 먼저' 카톡 실패 때 워커가 보낸 링크 문자(``SHARE_SMS.payload.source``) — 설계서 2026-10-21.
+#: '상담 먼저' 카톡 실패 때 워커가 보낸 링크 문자(``SHARE_SMS.payload.source``).
 FALLBACK_SMS_LABEL = "카톡 실패 → 문자"
 _CHANNEL_LABELS = {"SHARE_ALIMTALK": "알림톡", "SHARE_SMS": "회사 문자"}
 _SEND_EVENT_TYPES = ("SHARE_ALIMTALK", "SHARE_SMS")

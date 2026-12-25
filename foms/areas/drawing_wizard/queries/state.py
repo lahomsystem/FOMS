@@ -14,7 +14,7 @@ def _build_measure_photos(db, order) -> list[dict]:
     주문 실측 첨부(``measurement``/``measure_photo``/``photo``)를 최신순으로 모아,
     ``item_index`` 가 제품 범위를 벗어나거나 음수·None 이면 공통(``item_index=None``)으로
     정규화한다(주문 상세의 common_measure_photos 규칙과 동일). ``thumb_url`` 은 64px 칸 · V2 점수 매기기(48px
-    캔버스)용 작은 그림 — 원본이 그림이면 320px 작은 그림 길(SPEC 2026-11-19, 흰 바탕 · 회전 반영 · 30일 캐시),
+    캔버스)용 작은 그림 — 원본이 그림이면 320px 작은 그림 길(흰 바탕 · 회전 반영 · 30일 캐시),
     아니면 지금처럼 ``thumbnail_key`` 우선(없으면 ``storage_key``)의 ``/api/files/view/`` 경로다. 눌러 넣기는
     ``key`` 로 원본을 복사한다(``import-attachment``). 실측 원본은 읽기만 하며 변경하지 않는다.
     """

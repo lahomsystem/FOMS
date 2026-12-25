@@ -23,7 +23,7 @@ def _cancelled_item_names(sd: dict, at_iso: str) -> list[str]:
 
 
 def _audit(sess, order: Order, user, payload: dict, note: str) -> None:
-    """보안 기록 한 줄(사장님 2026-12-02 답 244 (가)) — 취소 쓰기와 같은 tx(호출자 세션을 넘겨 ``get_db()`` 를 새로 붙이지 않는다).
+    """보안 기록 한 줄 — 취소 쓰기와 같은 tx(호출자 세션을 넘겨 ``get_db`` 를 새로 붙이지 않는다).
 
     글 = "주문 #번호 (고객명) — 확정 뒤 제품 취소: 품목 · 사유". 고객명까지만(``order_audit_context`` — 연락처 · 주소는 안 넣는다).
     detail = 주문 기록 사건 payload(취소 품목 · 빠진 도면) + 그 표기.

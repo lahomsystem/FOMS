@@ -70,7 +70,7 @@ def _sheet_transfer_block_reason(sd: dict) -> str:
 def _hotfix_sheet_view(order: Order, sd: dict) -> dict:
     """생산 · 시공 단계 '시트 전달'(transfer-pending — 대기 시트 전부, 방식 없음)을 서버 전달과 같은 함수로 미리 본다(D2 · M).
 
-    막는 까닭(서버 전달과 같은 차례) = [반영 완료] · [요청 반려] 안 된 공장 요청(§4-2 ``FACTORY_REQUEST_OPEN`` 글) → 반영 안 한 영업
+    막는 까닭(서버 전달과 같은 차례) = [반영 완료] · [요청 반려] 안 된 공장 요청(``FACTORY_REQUEST_OPEN`` 글) → 반영 안 한 영업
     요청(지금 글) → 자리 계산 거절(지금 글). '바뀐 도면' 줄 = ``plan_transfer_files`` → ``changed_numbers`` → ``changed_line``(작업실 · 마법사와 같은 계산).
 
     Returns:
@@ -97,8 +97,8 @@ def _hotfix_sheet_view(order: Order, sd: dict) -> dict:
 def _sheet_transfer_replaced_count(sd: dict) -> int:
     """'시트 전달'로 새 판이 들어와 바뀔 옛 도면 장수(없으면 0) — 시트에 미리 적어 보인다.
 
-    같은 시트의 옛 판만 바뀐다(replace_same_sheet_files, 2026-10-04 주문 5407). 영업 고객컨펌 전(TRANSFERRED)도 같다
-    (``pending_send_mode``, 사장님 2026-12-24 — 전에는 전체 교체라 다른 시트 도면이 모두 빠졌다).
+    같은 시트의 옛 판만 바뀐다(replace_same_sheet_files). 영업 고객컨펌 전(TRANSFERRED)도 같다
+    (``pending_send_mode``, 전에는 전체 교체라 다른 시트 도면이 모두 빠졌다).
     """
     current_files = sd.get('drawing_current_files')
     current_files = current_files if isinstance(current_files, list) else []

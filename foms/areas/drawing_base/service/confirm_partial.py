@@ -28,7 +28,7 @@ __all__ = [
     "preserve_item_cancel_state",
 ]
 
-#: 취소 사유 — 고객 변심 · 기타(메모 필수). 2026-10-12 사용자 결정.
+#: 취소 사유 — 고객 변심 · 기타(메모 필수). .
 CANCEL_REASONS = ("customer_change", "other")
 CANCEL_NOTE_MAX = 200
 CANCEL_SOURCE_DRAWING_CONFIRM = "drawing_confirm"
@@ -87,7 +87,7 @@ def _file_key(entry: Any) -> str:
 
 
 #: uid 가 아직 없는 옛 품목을 가리키는 임시 참조 접두사(``idx:<배열 위치>``). uid 는 ERP 폼
-#: 저장 때만 발급돼, 마법사로 만든 주문·진행 중 주문의 품목엔 없다(2026-10-12 스테이징 실측).
+#: 저장 때만 발급돼, 마법사로 만든 주문·진행 중 주문의 품목엔 없다.
 #: 취소를 적용하는 순간 그 품목에 uid 를 새로 발급한다.
 _IDX_PREFIX = "idx:"
 
@@ -357,10 +357,10 @@ EXCLUDE_REASON_ITEM_CANCELLED_AFTER = "item_cancelled_after_confirm"
 def plan_after_confirm_cancel(
     structured_data: dict[str, Any], uid: str, reason: Any, note: Any, exclude_drawing_keys: Any = None,
 ) -> PartialConfirmPlan:
-    """확정 뒤 품목 하나 취소 계획(설계서 §10). 그 품목에만 묶인 최종 도면은 제외 대상.
+    """확정 뒤 품목 하나 취소 계획. 그 품목에만 묶인 최종 도면은 제외 대상.
 
     ``exclude_drawing_keys`` 로 같이 뺄 최종 도면을 직접 고른다 — 직접 올린 도면은 품목 연결이
-    없어 자동으로 안 빠지기 때문이다(2026-10-12 스테이징: 화장대를 취소해도 화장대 도면이
+    없어 자동으로 안 빠지기 때문이다(예: 화장대를 취소해도 화장대 도면이
     공장 도면에 남았다). ``None`` 이면 연결된 도면만 자동 제외.
 
     Raises:

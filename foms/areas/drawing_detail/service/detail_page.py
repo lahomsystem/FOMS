@@ -163,7 +163,7 @@ def _event_target_files(
     """이력 이벤트의 대상 도면을 "번호 + 파일 이름 + 썸네일" 행으로 만든다.
 
     번호만 보이면 도면 장 안의 페이지 번호(마법사 시트 번호)와 ERP 전달 순번이 달라
-    도면팀이 다른 도면을 고칠 수 있다(2026-10-12 #5600). key 를 먼저 맞추고, key 가
+    도면팀이 다른 도면을 고칠 수 있다. key 를 먼저 맞추고, key 가
     지금 목록에 없으면(수정본으로 교체됨) 이력에 남은 옛 파일 이름·그림을 저장된 번호로
     보여 준다 — 요청은 그 옛 판을 보고 쓴 것이다. 그것도 없으면 번호만.
     """
@@ -236,7 +236,7 @@ def _revision_thread_fields(event: Mapping[str, Any], order_id: int | None) -> d
 
 
 def _target_files_text(event: Mapping[str, Any], targets: list[int]) -> str:
-    """대상 도면 글자 — 이름이 있으면 "2번 · 보테가 슬라이딩", 없으면 "2번 대상"(#5600)."""
+    """대상 도면 글자 — 이름이 있으면 "2번 · 보테가 슬라이딩", 없으면 "2번 대상"."""
     named = [
         f"{t.get('no')}번 · {t.get('name')}"
         for t in (event.get('target_files') or []) if isinstance(t, Mapping) and t.get('name')
@@ -329,15 +329,15 @@ def _build_handoff_thread(
 
 
 def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> dict[str, str]:
-    """상세 머리의 주문 정보 — 시공일 · 제품 · 주소(사장님 12-20 "어떤 주문 건인지도 알아야지").
+    """상세 머리의 주문 정보 — 시공일 · 제품 · 주소("어떤 주문 건인지도 알아야지").
 
-    도면팀 칸은 목록 줄처럼 칸마다 따로 보이고(사장님 12-20 "리스트형으로"), 그 밖은 text 한 줄로 보인다.
+    도면팀 칸은 목록 줄처럼 칸마다 따로 보이고("리스트형으로"), 그 밖은 text 한 줄로 보인다.
     """
     names = [str((it.get('product_name') or '').strip()) for it in active_items(sd)
              if isinstance(it, dict) and (it.get('product_name') or '').strip()]
     product = (names[0] + (f' 외 {len(names) - 1}' if len(names) > 1 else '')) if names else ''
     when = _resolve_construction_date_display(o, sd)
-    if len(when) == 10 and when[4] == '-':  # 2026-12-24 → 12/24(목록 줄과 같은 짧은 꼴)
+    if len(when) == 10 and when[4] == '-':  # 연-월-일 → 월/일(목록 줄과 같은 짧은 꼴)
         when = f'{int(when[5:7])}/{int(when[8:10])}'
     address = str(getattr(o, 'address', '') or '').strip()
     parts = [f'시공 {when}' if when else '시공일 미정', product, address]
@@ -400,8 +400,8 @@ def _detail_button_permissions(current_user, order, s_data, drawing_status, late
     )
     # 전달 버튼 = 서버 전달 권한과 같은 술어(관리자 · 지정 도면 담당, M14-a 화면 == 서버).
     # 담당 아닌 도면팀은 버튼 대신 "담당자만 전달할 수 있어요" 한 줄.
-    # 생산·시공 단계는 도면팀 누구나 · 관리자(설계서 2026-11-25 §4-1 — 전달 API 와 같은 술어).
-    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나(사장님 12-20).
+    # 생산·시공 단계는 도면팀 누구나 · 관리자(전달 API 와 같은 술어).
+    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나.
     can_transfer = can_send_drawing(current_user, order)
     # 전달 취소 표시는 도면팀+관리자로 한정(아래 최종 게이트) — 전달 버튼과 별개 축.
     is_transfer_authorized_team = bool(is_admin or is_drawing_team)
@@ -415,7 +415,7 @@ def _detail_button_permissions(current_user, order, s_data, drawing_status, late
     sales_side = is_sales_side(current_user, order, s_data)
     # 수정요청/수령확정=영업측 전용(도면팀에는 안 보임). 관리자는 예외로 무조건 통과.
     can_request_revision = sales_side
-    # 고객컨펌 완료는 도면팀도 모든 주문에서 한다(2026-12-21 사장님 — 서버 판정과 같은 잣대).
+    # 고객컨펌 완료는 도면팀도 모든 주문에서 한다(서버 판정과 같은 잣대).
     can_confirm_receipt = bool(
         (sales_side or is_drawing_team) and drawing_status == 'TRANSFERRED'
     )

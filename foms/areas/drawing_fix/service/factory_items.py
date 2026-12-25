@@ -12,7 +12,7 @@ from foms.services.production.factory_constants import FACTORY_2
 def factory_by_item(sd: Any) -> dict[str, dict[int, int]]:
     """제품마다 묶인 도면의 공장 — ``{품목 참조: {공장: 장수}}``. 쿼리 0(이미 든 주문 JSON).
 
-    출고 화면 제품 줄 칩(사장님 2026-12-07 시안 2)의 재료. 품목 참조는 ``item_ref`` 값(uid 또는 ``idx:<자리>``), 도면이 어느 제품에
+    출고 화면 제품 줄 칩(시안 2)의 재료. 품목 참조는 ``item_ref`` 값(uid 또는 ``idx:<자리>``), 도면이 어느 제품에
     묶였는지는 ``file_item_uids``(명시 ``item_uids`` 우선, 없으면 마법사 시트의 ``product_index``)가 정한다. 도면이 안 묶인
     제품은 키가 없다(칩 없음). 2공장 장이 하나도 없는 주문은 ``{}`` — 1공장뿐인 화면은 지금 그대로.
     """

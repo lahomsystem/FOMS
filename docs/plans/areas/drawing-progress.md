@@ -38,7 +38,10 @@
 
 ## 확인 결과
 
-- `same_code.py R19-m0.json`: 옛 함수 · 클래스 999개 가운데 같음 929 · 주석만 다름 1 · 표대로만 다름 69. 상수 573개 가운데 같음 571 · 다름 2(위 `__all__` 둘)
+- `same_code.py R19-m0.json`: 옛 함수 · 클래스 999개 가운데 같음 738 · 주석만 다름 161 · 표대로만 다름 44 · 부르는 것이 다름 55 · 다름 1. 상수 573개 가운데 같음 524 · 주석만 다름 47 · 다름 2(위 `__all__` 둘)
+  - '부르는 것이 다름' 55의 뿌리는 모두 `logger` 하나다. 파일을 나누면서 로거가 파일마다 생겼는데, 표는 `logger` 를 한 가지로만 적을 수 있어 표에 담지 못했다. 바뀌는 것은 기록에 찍히는 모듈 이름뿐이다.
+  - '다름' 1(`api_order_transfer_drawing`)은 함수 안의 import 를 파일 위로 올린 것이다.
+- `clean_area.py` 에 걸린 줄: as 19 · base 26 · confirm 45 · detail 21 · fix 12 · handoff 46 · wizard 57 · workbench 21(합 247, 옮긴 직후에는 442). `drawing_agent` · `drawing_pen` 은 손보는 중이라 따로 잰다. 남은 것은 거의 긴 함수, 같은 코드, 까닭 없는 `noqa` 다.
 - `pytest test_rev_99.py test_new_areas.py`: 74 passed
 - `ruff check .`: All checks passed / `import app`: APP_OK
-- `smoke_select.py --run`: 도는 중(12-25 14:57)
+- `smoke_select.py --run`: 도는 중. 80% 까지 실패가 한 건 보였고, 끝나면 무엇인지 확인해 적는다

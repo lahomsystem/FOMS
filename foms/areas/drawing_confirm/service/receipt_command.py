@@ -82,7 +82,7 @@ def write_receipt_structured(db: Any, order: Any, s_data: dict[str, Any], *,
     커밋은 호출자 몫이다.
     """
     final_sd = copy.deepcopy(s_data)
-    attach_customer_ok(final_sd, body)  # 고객 OK 기록(선택, 설계서 2026-09-29 §4.2) — 마지막 CONFIRM_RECEIPT 에
+    attach_customer_ok(final_sd, body)  # 고객 OK 기록(선택) — 마지막 CONFIRM_RECEIPT 에
 
     def _apply(target: Any) -> None:
         target.structured_data = final_sd
@@ -115,7 +115,7 @@ def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_nam
 
     :func:`advance_receipt_stage` 로 단계를 옮긴(또는 건너뛴) **뒤에** 부른다. 도면 상태 CONFIRMED ·
     워크플로 이력 · CONFIRM_RECEIPT 전달 이력 · 최종 도면 확정 · 구조화 쓰기 · 이벤트 · 감사 줄을 남긴다.
-    커밋은 호출자 몫이다. 협력사 확인(사용자 2026-10-28: FOMS 와 같은 2단계)은 ``actor_name`` 에
+    커밋은 호출자 몫이다. 협력사 확인(FOMS 와 같은 2단계)은 ``actor_name`` 에
     "이름 (협력사)", ``source_screen`` 에 협력사 화면을 넣는다.
 
     :returns: 고객컨펌 완료 뒤의 단계 코드.
@@ -151,7 +151,7 @@ def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_nam
     if partial_plan is not None:
         partial_summary = apply_partial_confirm(
             s_data, partial_plan, actor_user_id=actor_user_id, at_iso=request_at)
-        # 품목마다 시공자를 나눈 주문이면 취소 품목을 품목 칸에서 빼고 합친 목록을 다시 만든다(제품별 시공자 §5.4).
+        # 품목마다 시공자를 나눈 주문이면 취소 품목을 품목 칸에서 빼고 합친 목록을 다시 만든다.
         normalize_item_workers(s_data)
 
     now_str = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')

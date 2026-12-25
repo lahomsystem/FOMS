@@ -39,7 +39,7 @@ def _target_chips(order_id: int, request: dict[str, Any], current: dict[str, tup
     return rows
 
 
-#: 단계가 생산 밖으로 나가며 닫힌 요청의 기록 줄 앞글(사장님 2026-11-25 답 글자 그대로).
+#: 단계가 생산 밖으로 나가며 닫힌 요청의 기록 줄 앞글(글자 그대로).
 STAGE_CLOSED_TEXT = "주문 단계 변경으로 수정불가"
 
 

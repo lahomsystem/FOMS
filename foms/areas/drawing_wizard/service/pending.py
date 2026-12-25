@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from foms.services.datetime_kst import now_utc_naive
 from models import DRAWING_WIZARD_PENDING_TTL_SECONDS, DrawingWizardPending
 
-#: 허용 state 전이 그래프(§2.6 line 530). DELETED 는 terminal(빈 집합).
+#: 허용 state 전이 그래프. DELETED 는 terminal(빈 집합).
 _TRANSITIONS: dict[str, frozenset[str]] = {
     "READY": frozenset({"CLAIMED", "DELETE_PENDING", "QUARANTINED"}),
     "CLAIMED": frozenset({"DELETE_PENDING", "DELETED", "QUARANTINED"}),

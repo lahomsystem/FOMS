@@ -59,7 +59,7 @@ def _file_keys(files: Any) -> set[str]:
 def history_referenced_keys(sd: Any) -> frozenset[str]:
     """도면 기록(현재본·마지막 전달·이력)이 가리키는 key 집합 — 마법사 제외.
 
-    전달 취소의 **행** 보존 판정에 쓴다(§4.5): 복원 현재본이나 남은 이력이 가리키는 도면의
+    전달 취소의 **행** 보존 판정에 쓴다: 복원 현재본이나 남은 이력이 가리키는 도면의
     첨부 행은 남긴다. 이력 중 TRANSFER ``files``·``previous_current_files``,
     CONFIRM_RECEIPT ``files``, REQUEST_REVISION ``files``(요청 고치기 전 ``edits[].files`` 포함),
     REVISION_CANCELLED ``request.files``(같은 규칙) 를 모은다. 모르는 action 은 건너뛴다.
@@ -96,7 +96,7 @@ def history_referenced_keys(sd: Any) -> frozenset[str]:
 
 
 def _request_file_keys(entry: Mapping) -> set[str]:
-    """수정요청 항목의 참고 파일 key — 지금 ``files`` 와 요청 고치기 전 ``edits[].files``(Q5-③)."""
+    """수정요청 항목의 참고 파일 key — 지금 ``files`` 와 요청 고치기 전 ``edits[].files``."""
     keys = _file_keys(entry.get("files"))
     for edit in entry.get("edits") or []:
         if isinstance(edit, Mapping):
@@ -132,7 +132,7 @@ def drawing_keys_in_use(sd: Any) -> frozenset[str]:
         obj = current.get("object_key")
         if isinstance(obj, str) and obj.strip():
             keys.add(obj.strip())
-    # 완료 주문 AS 도면 차수(설계서 2026-11-11-as-drawing-after-completion §6.5): 차수 파일·이력은
+    # 완료 주문 AS 도면 차수: 차수 파일·이력은
     # 마법사 대기함에서 옮겨 온 그림이다. 빠지면 마법사 다시 저장 때 R2 에서 지워진다.
     keys |= as_drawing_keys(sd)
     return frozenset(keys)
@@ -219,7 +219,7 @@ def referenced_keys(db: Any, order_id: int, sd: Any, candidates: Iterable[str], 
                     exclude_attachment_ids: Iterable[int] = ()) -> dict[str, str]:
     """후보 중 지금 **쓰이는** key 와 그 이유(경로 모양은 보지 않는다).
 
-    STORAGE_DELETE 핸들러 재확인(§4.5)이 쓴다: 예약 뒤 7일 사이에 그 key 가 다시 현재본이
+    STORAGE_DELETE 핸들러 재확인이 쓴다: 예약 뒤 7일 사이에 그 key 가 다시 현재본이
     되었거나 다른 첨부 행이 쓰면 지우지 않는다.
 
     Returns:

@@ -36,7 +36,7 @@ def _sales_items(
     can_confirm_receipt: bool, can_cancel_revision: bool, can_edit_revision: bool,
     can_approve_after_confirm: bool,
 ) -> tuple[list[dict[str, str]], str | None]:
-    """영업 쪽 버튼(§3.0 표 순서)과 주 버튼 키."""
+    """영업 쪽 버튼과 주 버튼 키."""
     status = (drawing_status or "").upper()
     items: list[dict[str, str]] = []
     primary: str | None = None
@@ -69,7 +69,7 @@ def _sales_items(
             primary = "approve_confirm"
         elif normalize_stage_code(stage_code) != "CONFIRM":
             # 생산으로 넘어간 뒤에만 [생산 현황 보기]를 둔다. 고객컨펌 단계에서 최종 도면을
-            # 기다리는 동안은 갈 곳이 없는 단추라 두지 않는다(2026-12-16).
+            # 기다리는 동안은 갈 곳이 없는 단추라 두지 않는다.
             items.append(_item("production"))
     if primary is None and items:
         primary = items[0]["key"]
@@ -130,11 +130,11 @@ def build_customer_send_bar(
         and (drawing_status or "").upper() == "CONFIRMED"
         and normalize_stage_code(str(stage_code or "")) == "CONFIRM"
     ):
-        # 도면팀 — 고객컨펌 뒤 최종 도면을 올리고 생산으로 넘긴다(2026-12-15 사장님).
+        # 도면팀 — 고객컨펌 뒤 최종 도면을 올리고 생산으로 넘긴다.
         items = [_item("approve_confirm")]
         _assign_slots(items, "approve_confirm", drawing_mobile_buttons)
     elif can_confirm_receipt and (drawing_status or "").upper() == "TRANSFERRED":
-        # 도면팀 — 모든 주문의 고객컨펌 완료(2026-12-21 사장님). 보내기 · 수정 요청은 영업 몫이라 빼고 이것만.
+        # 도면팀 — 모든 주문의 고객컨펌 완료. 보내기 · 수정 요청은 영업 몫이라 빼고 이것만.
         # 모바일 바는 도면 쪽 버튼 + 긴급 한 칸을 먼저 두고, 자리가 없으면 [더 보기]로 보낸다(바 3칸).
         key = "ok" if sent_this_round else "ok_no_customer"
         items = [_item(key)]

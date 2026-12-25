@@ -79,7 +79,7 @@ def api_order_request_revision(order_id):
                                 else '참고 파일 경로가 올바르지 않습니다. 파일을 다시 올려 주세요.'),
                     'error': 'INVALID_REVISION_FILE',
                 }), 400
-        # 출처·받은 경로(선택, 설계서 2026-09-29 §4.1) — 목록 밖 값은 행 잠금·쓰기 전에 400.
+        # 출처·받은 경로(선택) — 목록 밖 값은 행 잠금·쓰기 전에 400.
         source_fields, source_err = parse_revision_source(data)
         if source_err:
             return jsonify({'success': False, 'code': source_err, 'error': source_err,
@@ -148,7 +148,7 @@ def api_order_request_revision(order_id):
             'target_drawing_numbers': target_drawing_numbers if target_drawing_numbers else None,
             'target_drawing_key': target_drawing_keys[0] if len(target_drawing_keys) == 1 else None,
             'target_drawing_number': target_drawing_numbers[0] if len(target_drawing_numbers) == 1 else None,
-            # 도면 열쇠(sheet:<시트 id> · file:<저장 key>) — 생산 · 시공 단계 요청은 이 도면만 막는다(설계서 2026-11-25 §3-2 · C3)
+            # 도면 열쇠(sheet:<시트 id> · file:<저장 key>) — 생산 · 시공 단계 요청은 이 도면만 막는다
             'target_idents': idents_for_keys(s_data, target_drawing_keys) or None,
             **source_fields,
         })
@@ -168,7 +168,7 @@ def api_order_request_revision(order_id):
         customer_name = _order_customer_name(s_data)
         msg = (notification_message_prefix(source_fields) + _order_label(order_id, customer_name)
                + " 도면 수정 요청이 접수됐어요.")
-        if target_drawing_numbers:  # 공장 요청 글과 같은 번호 꼴 "도면 2" · "도면 2 · 3"(사장님 11-27)
+        if target_drawing_numbers:  # 공장 요청 글과 같은 번호 꼴 "도면 2" · "도면 2 · 3"
             msg += f" 대상: {numbers_label(target_drawing_numbers)}."
         msg += f" 메모: {note}"
         if files:
@@ -223,7 +223,7 @@ def api_order_request_revision(order_id):
                 'customer_name': customer_name,
                 # ACTION-REQUIRED 등급: 도면팀 화면에 확인을 눌러야 닫히는 창을 띄운다.
                 # 등급 판정은 서버가 한다(프런트는 이 키만 본다). 긴급 호출(P0, urgent)과 달리
-                # 전체화면 빨강이 아니라 중앙 확인창이다 — 2026-09-11 알림 개편.
+                # 전체화면 빨강이 아니라 중앙 확인창이다 — 알림 개편.
                 'interrupt': True,
             },
         )
@@ -244,7 +244,7 @@ def api_order_request_revision(order_id):
 @login_required
 @erp_edit_required
 def api_order_edit_revision_request(order_id):
-    """도면팀 확인 전 수정요청 고치기(사용자 결정 Q5-③, 설계서 2026-09-29).
+    """도면팀 확인 전 수정요청 고치기.
 
     본문 ``{note, files, source, received_via, target_file_keys?}`` — 보내지 않은 칸은 그대로.
     판정·항목 고치기는 :mod:`foms.services.orders.drawing_revision_edit`. 첫 조회부터 행 잠금,
@@ -338,7 +338,7 @@ def api_order_cancel_revision_request(order_id):
     빼되, 이력 끝에 ``REVISION_CANCELLED``(원래 요청 전체 복사·취소자·시각·이유)를 붙여
     "이 단계에서 수정요청이 있었다"가 남게 한다(M2). **파일은 지우지 않는다** — 예전에는
     참고 파일을 커밋 전에 R2 에서 지워 커밋이 실패하면 파일만 사라졌다.
-    도면팀이 '반영 완료'를 누르고 작업 중이어도 취소할 수 있다(Q3 추천안 — 기록·알림으로 남김).
+    도면팀이 '반영 완료'를 누르고 작업 중이어도 취소할 수 있다(기록·알림으로 남김).
     권한은 전달취소(도면팀)와 대칭으로 영업측+관리자(도면팀 제외) 전용.
     본문은 선택 ``{reason}`` 이고 본문·Content-Type 이 없어도 된다(지금 화면 두 곳).
 

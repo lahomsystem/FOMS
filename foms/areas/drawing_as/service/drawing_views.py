@@ -61,7 +61,7 @@ _STATUS_TEXT = {
     STATUS_CONFIRMED: "확인함",
 }
 
-#: AS 화면 'AS도면' 칸은 폭이 54px 이라 칸 제목과 겹치는 'AS 도면'·'도면팀' 을 뺀 짧은 글을 쓴다(스테이징 실화면 11-12).
+#: AS 화면 'AS도면' 칸은 폭이 54px 이라 칸 제목과 겹치는 'AS 도면'·'도면팀' 을 뺀 짧은 글을 쓴다.
 _SHORT_TEXT = {
     STATUS_WAITING: "대기중",
     STATUS_IN_PROGRESS: "작업중",
@@ -103,7 +103,7 @@ def status_view(sd: Any) -> Optional[dict]:
 
 
 def can_request(order: Any) -> bool:
-    """AS 화면 'AS도면' 칸에 [도면팀 부탁]을 낼 줄인가(설계서 §4.4) — 이미 읽은 값으로만(조회 0).
+    """AS 화면 'AS도면' 칸에 [도면팀 부탁]을 낼 줄인가 — 이미 읽은 값으로만(조회 0).
 
     시공이 끝난 주문 · 열린 AS 접수 · 열린 AS 도면 없음 · 협력사 주문 아님. 서버 주소
     ``/drawing/as/request`` 가 같은 조건으로 막는다.

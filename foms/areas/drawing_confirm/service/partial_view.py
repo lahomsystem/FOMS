@@ -54,7 +54,7 @@ def build_ok_scope(structured_data: Any) -> dict[str, Any]:
             "no": no,
             "filename": str(f.get("filename") or key.rsplit("/", 1)[-1]),
             "view_url": f"/api/files/view/{key}",
-            # 56px 칸 <img src> 전용 320px 작은 그림 길(SPEC 2026-11-19) — 그림이 아니면 None(화면이 view_url 로).
+            # 56px 칸 <img src> 전용 320px 작은 그림 길 — 그림이 아니면 None(화면이 view_url 로).
             "small_url": list_thumb_url(key),
             "item_uids": linked,
             "item_names": [names[u] for u in linked if u in names],
@@ -73,7 +73,7 @@ _EXCLUDE_LABELS = {
     EXCLUDE_REASON_ITEM_CANCELLED: "제품 취소",
     EXCLUDE_REASON_NOT_SELECTED: "최종 도면에서 뺌",
     EXCLUDE_REASON_ITEM_CANCELLED_AFTER: "확정 뒤 제품 취소",
-    # drawing_blank_cleanup.EXCLUDE_REASON_BLANK_SHEET — 이미 뜬 빈 도면 카드 치우기(설계서 2026-12-16 (A) 3).
+    # drawing_blank_cleanup.EXCLUDE_REASON_BLANK_SHEET — 이미 뜬 빈 도면 카드 치우기.
     "blank_sheet": "그림 없는 장",
 }
 
@@ -108,7 +108,7 @@ def build_confirm_result_view(structured_data: Any) -> dict[str, Any]:
         })
     flags = sd.get("flags") if isinstance(sd.get("flags"), dict) else {}
     estimate = bool(flags.get("estimate_needs_update"))
-    # 확정 뒤 취소 후보(§10) — 확정됐고 남은 생산 품목이 2개 이상일 때만(마지막 하나는 주문 취소 몫).
+    # 확정 뒤 취소 후보 — 확정됐고 남은 생산 품목이 2개 이상일 때만(마지막 하나는 주문 취소 몫).
     alive = [(ref, it) for ref, it in _items_by_ref(sd).items() if not is_item_cancelled(it)]
     active = [
         {"uid": ref, "name": str(it.get("product_name") or it.get("name") or "제품").strip()}

@@ -46,7 +46,7 @@ def _gate(db: Any, order_id: int, *, lock: bool) -> tuple[Any, Any]:
     order = lock_order_row(db, order_id) if lock else db.get(Order, order_id, populate_existing=True)
     if order is None:
         raise pen.FinalPenRefusal("NOT_FOUND")
-    if not can_send_drawing(user, order):  # 최종 도면 단계는 도면팀 누구나 · 관리자(사장님 12-20)
+    if not can_send_drawing(user, order):  # 최종 도면 단계는 도면팀 누구나 · 관리자
         raise pen.FinalPenRefusal("PEN_FORBIDDEN")
     return user, order
 

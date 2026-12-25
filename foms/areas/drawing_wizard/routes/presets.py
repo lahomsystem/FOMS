@@ -120,7 +120,7 @@ def api_post_drawing_wizard_presets():
 
 @login_required
 def api_get_drawing_wizard_bom_rules():
-    """자재표 계산 규칙 숫자(주문 무관 전역)와 기본값·고치기 권한을 반환한다(설계서 §3.6).
+    """자재표 계산 규칙 숫자(주문 무관 전역)와 기본값·고치기 권한을 반환한다.
 
     ``version`` 은 저장 때 If-Match 로 되보낸다(저장 없으면 0, 판 이름 ``d1``).
     """
@@ -138,7 +138,7 @@ def api_get_drawing_wizard_bom_rules():
 
 @login_required
 def api_post_drawing_wizard_bom_rules():
-    """자재표 계산 규칙 숫자를 저장한다(전역 SystemSetting, 도면팀·관리자, 설계서 §3.6).
+    """자재표 계산 규칙 숫자를 저장한다(전역 SystemSetting, 도면팀·관리자).
 
     Body: ``{rules, settings_version?}`` · optional 헤더 ``If-Match``. 형식 위반 400 ·
     version 누락 428 · 불일치 409(현재 version 동봉) · SecurityLog 감사. Order 는 건드리지 않는다.
@@ -182,7 +182,7 @@ def api_post_drawing_wizard_bom_rules():
 
 
 # --------------------------------------------------------------------------- #
-# 그림 종류 기억(실시간 학습) — 설계 정본 docs/plans/2026-10-26-drawing-part-memory-spec.md
+# 그림 종류 기억(실시간 학습)
 # --------------------------------------------------------------------------- #
 _PART_MEMORY_MAX_BODY = 128 * 1024
 
@@ -207,7 +207,7 @@ def _part_memory_guard(order_id: int):
 
 @login_required
 def api_post_drawing_wizard_part_memory(order_id):
-    """그림 종류 기억 남기기 — 특징 숫자(float16 base64) · 이름표를 주문·그림 키마다 덮어쓴다(설계서 §3.2 · §3.7-1).
+    """그림 종류 기억 남기기 — 특징 숫자(float16 base64) · 이름표를 주문·그림 키마다 덮어쓴다.
 
     Body ``{items: [{key, f?, fv?, label?, src?, ai?, conf?, head?}]}`` 최대 30줄. 응답 ``{saved, missing}``
     — missing 은 특징이 아직 없는 그림 키(브라우저가 모델이 있으면 특징만 다시 보낸다). 꺼져 있으면 ``enabled: false``.

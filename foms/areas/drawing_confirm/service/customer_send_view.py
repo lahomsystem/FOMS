@@ -69,7 +69,7 @@ def _when_long(dt: datetime.datetime | None) -> str:
 
 
 def can_approve_after_confirm(user: Any, order: Any, sd: Any) -> bool:
-    """확정한 뒤 이 사용자가 고객 컨펌 승인에서 200 을 받을 것인가(§4.4-4).
+    """확정한 뒤 이 사용자가 고객 컨펌 승인에서 200 을 받을 것인가.
 
     단계가 도면·고객컨펌일 때만 참일 수 있다(확정 뒤 재수정의 재확정 — 생산 이후 — 는 False).
     quest 는 승인 라우트와 **같은 함수**(``find_stage_quest_for_approve``)로 고른다.
@@ -127,7 +127,7 @@ def _cancel_warnings(sd: Mapping[str, Any], info: RoundInfo, detail: str) -> tup
     else:
         consequence = f"취소하면 고객 화면에서도 {rt}가 사라지고 {round_text(after.round)}가 다시 보여요."
     base = f"영업이 이 {rt} 도면을 고객에게 이미 보냈어요({detail}). {consequence} "
-    # Q5-④: PC·모바일 둘 다 전달 취소 창에 [영업에게 먼저 알리기](긴급 호출 창) 버튼이 있다.
+    # PC·모바일 둘 다 전달 취소 창에 [영업에게 먼저 알리기](긴급 호출 창) 버튼이 있다.
     text = base + "영업에게 먼저 알리려면 [영업에게 먼저 알리기]를 누르세요. 그래도 전달을 취소할까요?"
     return text, text
 
@@ -142,7 +142,7 @@ def _prev_summary(sd: Mapping[str, Any], info: RoundInfo, sends: tuple[Send, ...
     hi = (parse_datetime_utc(cur_times[0]) if cur_times and cur_times[0] else None) or round_dt
     history = [h if isinstance(h, Mapping) else {} for h in (sd.get("drawing_transfer_history") or [])]
     rounds = request_rounds(history)
-    # 수정 요청은 출처(고객·영업)로 나누지 않고 한 줄로 센다(2026-09-30 사용자 결정).
+    # 수정 요청은 출처(고객·영업)로 나누지 않고 한 줄로 센다.
     requests = sum(1 for r in rounds.values() if r == prev)
     sent = any(s.status == "sent" and (s.tagged_round == prev if s.tagged_round_at is not None
                                        else in_window(s.at, prev_times[0], hi)) for s in sends)
@@ -183,7 +183,7 @@ def build_customer_send_view(
     drawing_status: str, sales_side: bool, can_confirm_receipt: bool, can_cancel_revision: bool,
     is_admin: bool, is_drawing_participant: bool, drawing_mobile_buttons: int,
 ) -> dict[str, Any]:
-    """작업실 상세 ``customer_send`` 화면값(§4.5 약속 — 키는 ``empty_customer_send_view`` 와 같다)."""
+    """작업실 상세 ``customer_send`` 화면값(키는 ``empty_customer_send_view`` 와 같다)."""
     view = empty_customer_send_view()
     sd = sd if isinstance(sd, Mapping) else {}
     status = (drawing_status or "").upper()
@@ -266,7 +266,7 @@ def build_customer_send_view(
         can_approve_after_confirm=bool(view["can_approve_after_confirm"]),
         show_urgent_call=bool(is_drawing_participant), drawing_mobile_buttons=drawing_mobile_buttons,
     )
-    # 고객컨펌 뒤 생산으로 넘기기 — 최종 도면을 다 안 올렸으면 [생산으로 넘기기]를 끈다(2026-12-15).
+    # 고객컨펌 뒤 생산으로 넘기기 — 최종 도면을 다 안 올렸으면 [생산으로 넘기기]를 끈다.
     view["handover"] = build_handover_view(order, sd, drawing_status=status)
     view["bar"] = apply_handover_to_bar(view["bar"], view["handover"])
     return view

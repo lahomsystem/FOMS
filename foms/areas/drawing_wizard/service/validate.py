@@ -26,27 +26,25 @@ _PEN_MIN_WIDTH, _PEN_MAX_WIDTH = 1, 20
 _COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 # 그림 종류 이름표(optional ``part``) — 브라우저 AI 자동 분류 결과와 사람 수정 기록.
-# 설계 정본: docs/plans/2026-10-23-drawing-part-label-feedback-spec.md §3.1
 _PART_LABELS = (
     '정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판',
-    '서랍 단면', '부품 상세', '사진', '그림 아님', '탑뷰', '사이드뷰', '미분류',   # 탑뷰 · 사이드뷰 2026-10-28(숫자키 없음)
+    '서랍 단면', '부품 상세', '사진', '그림 아님', '탑뷰', '사이드뷰', '미분류',   # 탑뷰 · 사이드뷰 (숫자키 없음)
 )
 _PART_SOURCES = ('ai', 'user')
 
-# arr = 자동 배치가 놓은 자리 [x, y, w, h] — 지금 자리와 견줘 사람이 옮긴 거리를 잰다(설계서 §3.2 기록).
+# arr = 자동 배치가 놓은 자리 [x, y, w, h] — 지금 자리와 견줘 사람이 옮긴 거리를 잰다(기록).
 _PART_FIELDS = frozenset({'label', 'src', 'ai', 'conf', 'head', 'arr'})
 _PART_HEAD_RE = re.compile(r'^[A-Za-z0-9._-]{1,16}$')
 _PART_ARR_XY = (-2000, 5000)
 _PART_ARR_WH = (1, 5000)
 
 # AI 도면팀원 검수 메모 기록(optional 시트 ``review``) — 끈 메모 · 보인 메모 key 목록(학습 요약이 메모마다 센다).
-# 설계 정본: docs/plans/2026-10-27-drawing-ai-teammate-spec.md §2 A1 · 브라우저 계약 static/js/drawing/review-memo.js
+# A1 · 브라우저 계약 static/js/drawing/review-memo.js
 _REVIEW_FIELDS = ('off', 'seen')
 _REVIEW_KEY_RE = re.compile(r'^[0-9A-Za-z가-힣:_.-]{1,40}$')
 _MAX_REVIEW_KEYS = 40
 
 # 자재표 계산 칸(optional 시트 ``calc``) — 입력값·마지막 계산 글자·규칙 판·모드(그림자/넣기).
-# 설계 정본: docs/plans/2026-10-23-drawing-part-label-feedback-spec.md §3.3 · §3.6
 _CALC_FIELDS = frozenset({'in', 'out', 'rules', 'mode'})
 _CALC_MODES = ('shadow', 'insert')
 _CALC_RULES_RE = re.compile(r'^[A-Za-z0-9._-]{1,16}$')
@@ -490,7 +488,7 @@ def _count_dup_object_ids(sheets: list) -> int:
 
 
 def _validate_wizard_state(state, order_id: int) -> str | None:
-    """도면 마법사 상태 스키마·크기 캡을 검증한다(설계서 §5). 정상이면 None."""
+    """도면 마법사 상태 스키마·크기 캡을 검증한다. 정상이면 None."""
     if not isinstance(state, dict):
         return '저장 데이터 형식이 올바르지 않습니다.'
     if state.get('v') != 1:
@@ -506,7 +504,7 @@ def _validate_wizard_state(state, order_id: int) -> str | None:
             return sheet_error
     dup = _count_dup_object_ids(sheets)
     if dup:
-        # 1판은 기록만 한다(설계서 2026-10-26 §1.2-3) — 운영에서 2주 동안 0건이면 거절(400)로 바꾸는 PR 을 따로 낸다.
+        # 1판은 기록만 한다 — 운영에서 2주 동안 0건이면 거절(400)로 바꾸는 PR 을 따로 낸다.
         # 브라우저가 불러올 때·저장 직전에 겹친 id 를 떼므로(sheet-ids.js) 여기 오는 것은 옛 화면이거나 새 버그 길이다.
         logger.warning("DRAWING_WIZARD_DUP_OBJECT_ID order=%s dup=%s", order_id, dup)
     try:

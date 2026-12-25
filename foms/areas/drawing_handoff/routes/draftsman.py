@@ -148,7 +148,7 @@ def assign_draftsman_from_payload(order_id, data, user_id):
     """도면 담당자 지정 (다수 가능)
 
     지금 길(:func:`api_order_assign_draftsman`)과 승인 대기 실행기(``foms/api/erp_action_runners.py``)가 같은
-    본체를 부른다(설계서 2026-11-14-foms-graft 3.12). 떼어 낼 때 바꾼 것은 요청 본문과 세션 사용자 번호를
+    본체를 부른다. 떼어 낼 때 바꾼 것은 요청 본문과 세션 사용자 번호를
     인자로 받은 것뿐이다 — 판정 · 순서 · 글 · 로그 · 커밋 자리는 그대로다. 로그인(장식자)과 앞 문지기(주문 정책
     가드)는 부르는 쪽 몫이다.
 

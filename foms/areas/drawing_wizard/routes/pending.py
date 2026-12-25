@@ -75,7 +75,7 @@ def api_delete_drawing_wizard_pending(order_id: int, sheet_id: str):
     db = None
     try:
         db = get_db()
-        # 첫 조회부터 행 잠금(2026-09-30) — 판정·deepcopy 는 잠근 최신 행 위에서.
+        # 첫 조회부터 행 잠금 — 판정·deepcopy 는 잠근 최신 행 위에서.
         order = _lock_active_order(db, order_id)
         if not order:
             return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
@@ -165,7 +165,7 @@ def api_post_drawing_wizard_transfer_pending(order_id):
 
         data = request.get_json(silent=True) or {}
         note = data.get('note') or ''
-        # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §4.3): 시공이 끝난 주문에서
+        # 완료 주문 AS 도면: 시공이 끝난 주문에서
         # [저장] 창의 보내기는 AS 도면 보내기다 — 원래 최종 도면으로 가지 않는다(화면은 그대로).
         if is_as_drawing_stage(order):
             return transfer_pending_as(db, order, current_user, note)
@@ -178,7 +178,7 @@ def api_post_drawing_wizard_transfer_pending(order_id):
         pending_items = _alive_pending_list(sd_now)
         if not pending_items:
             return jsonify({'success': False, 'message': '전달할 대기 도면이 없습니다.'}), 400
-        # 그림 없는 빈 시트는 서버가 한 번 더 뺀다(설계서 2026-12-16-blank-drawing-sheets). 시트를 못 찾으면 빼지 않는다.
+        # 그림 없는 빈 시트는 서버가 한 번 더 뺀다. 시트를 못 찾으면 빼지 않는다.
         blank = blank_sheet_ids(sd_now, [p['sheet_id'] for p in pending_items])
         if blank:
             pending_items = [p for p in pending_items if p['sheet_id'] not in blank]
@@ -197,9 +197,9 @@ def api_post_drawing_wizard_transfer_pending(order_id):
             note=note, mode=mode, files=files,
             prepare_structured=lambda sd: stage_pending_snapshot(
                 sd, order_id, current_user, sheet_ids=snapshot_ids, stale_keys=stale_keys),
-            # 생산·시공 단계 보내기 전 확인(설계서 2026-11-25 §2-3) — 물어본 도면 열쇠 목록 · 시공 대기 표지
+            # 생산·시공 단계 보내기 전 확인 — 물어본 도면 열쇠 목록 · 시공 대기 표지
             ack_worked=data.get('ack_worked'), ack_order_made=bool(data.get('ack_order_made')),
-            sheet_factories=data.get('sheet_factories'),   # 바로 반영 창에서 함께 고른 공장(사장님 12-22)
+            sheet_factories=data.get('sheet_factories'),   # 바로 반영 창에서 함께 고른 공장
         )
         if not payload.get('success'):
             return jsonify(payload), status

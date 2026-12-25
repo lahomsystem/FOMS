@@ -33,7 +33,7 @@ def _preview_files(order: Order, sd: dict[str, Any], sheets: list[str], picks: l
 
 
 def _targets_needed(sd: dict[str, Any], old_files: list, new_files: list, hotfix: bool) -> bool:
-    """전달 창 '교체 대상 도면 선택'이 이번 전달에 쓰이는지 — 생산 · 시공 단계에서 거짓이면 작업실 창이 그 칸을 숨긴다(2026-12-15 사장님
+    """전달 창 '교체 대상 도면 선택'이 이번 전달에 쓰이는지 — 생산 · 시공 단계에서 거짓이면 작업실 창이 그 칸을 숨긴다(
     "위에서 이미 고르는데 아래 단추는 왜 있냐" — 고르는 곳을 파일마다 고르기 한 곳으로).
 
     그 단계에서 교체 대상은 같은 시트 자리를 못 찾은 마법사 시트 파일에만 쓰인다(``plan_transfer_files`` — 직접 올린 파일은 파일마다

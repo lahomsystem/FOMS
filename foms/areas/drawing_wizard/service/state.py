@@ -45,7 +45,7 @@ def _build_products(db, order) -> list[dict]:
     """마법사 좌측 제품 리스트 소스 [{index, name, spec, price}] 를 구성한다.
 
     ``build_product_items_for_order`` 정규화 결과(이름/규격/가격)를 재사용한다.
-    "도면 없음" 품목은 ``no_drawing: True`` 를 더한다(아닌 품목은 키 없음 — 설계서 2026-12-16 (B)).
+    "도면 없음" 품목은 ``no_drawing: True`` 를 더한다(아닌 품목은 키 없음).
     품목 번호(index)는 주문 품목 순서 그대로라 빼지 않고 표시만 한다.
     """
     products = []

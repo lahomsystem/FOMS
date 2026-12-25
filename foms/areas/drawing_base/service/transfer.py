@@ -10,7 +10,7 @@ from typing import Any
 from foms.services.orders.state_axes import read_main_stage
 
 #: 도면팀이 보내면 영업 고객컨펌 완료 없이 바로 최종 도면이 되는 주문 단계(바로 반영).
-#: 2026-10-27 사용자 결정 — 생산·시공 중 도면 핫픽스는 도면팀이 고친 대로 바로 쓴다.
+#: 생산·시공 중 도면 핫픽스는 도면팀이 고친 대로 바로 쓴다.
 #: 도면·고객컨펌 단계는 지금처럼 영업 확정을 거친다.
 DRAWING_HOTFIX_STAGES = frozenset({"PRODUCTION", "CONSTRUCTION"})
 
@@ -33,8 +33,7 @@ _SHEET_SIG_RE = re.compile(r"^v\d{1,2}:[0-9a-z.]{1,32}$")
 def clean_sheet_sig(value: Any) -> str:
     """시트 그림 지문을 검증해 돌려준다(모양이 다르면 빈 문자열).
 
-    다시 연 마법사가 "전달본이 지금 시트와 같은가"를 가리는 기준일 뿐이라 틀리면 거절하지 않고 버린다
-    (설계서 ``docs/specs/2026-11-06-wizard-send-stale-sheets_SPEC.md`` §2.1).
+    다시 연 마법사가 "전달본이 지금 시트와 같은가"를 가리는 기준일 뿐이라 틀리면 거절하지 않고 버린다.
     """
     text = str(value or "").strip()
     return text if _SHEET_SIG_RE.match(text) else ""
@@ -63,7 +62,7 @@ def order_by_wizard_sheets(new_files: list, structured_data: Any) -> list:
     """이번 전달 파일 중 마법사 시트 파일을 마법사 시트 순서(도면 장 번호)로 줄 세운다(순수 계산).
 
     전달 목록은 [저장] 순서로 쌓여 도면 장에 찍힌 번호(마법사 1장·2장)와 ERP 번호가 뒤집혔다
-    (2026-10-12 주문 5600: 1장 보테가 슬라이딩이 ERP 2번). 시트 파일이 차지한 자리 안에서만
+    (1장 보테가 슬라이딩이 ERP 2번). 시트 파일이 차지한 자리 안에서만
     순서를 바꾸고, 시트가 없는 파일(직접 올린 파일)은 제자리에 둔다. 이미 전달된 도면의 번호는
     건드리지 않는다 — 옛 수정요청·알림의 번호가 다른 도면을 가리키게 된다.
     """
@@ -85,7 +84,7 @@ def order_by_wizard_sheets(new_files: list, structured_data: Any) -> list:
 def _entry_sheet(entry: Any, sole_sheet: str) -> str:
     """전달본 엔트리의 마법사 시트 id(모르면 빈 문자열).
 
-    ``sheet_id`` 가 없는 옛 엔트리(2026-10-04 이전 전달)는 마법사 시트가 정확히 1개(``sole_sheet``)이고
+    ``sheet_id`` 가 없는 옛 엔트리(이전 전달)는 마법사 시트가 정확히 1개(``sole_sheet``)이고
     key 가 마법사 산출물 경로일 때만 그 시트로 본다. 그 밖(직접 올린 파일)은 추정하지 않는다.
     """
     if not isinstance(entry, dict):
@@ -100,9 +99,9 @@ def _entry_sheet(entry: Any, sole_sheet: str) -> str:
 def sends_only_other_sheets(old_files: Any, new_files: Any, structured_data: Any) -> bool:
     """현재 도면이 살아 있는 시트 S 의 한 장이고, 이번 파일이 모두 S 가 아닌 시트의 도면인가(순수 계산).
 
-    생산·시공 단계에서 방식 없이 보내면 한 장뿐인 최종 도면을 바꾼다(2026-10-27 결정 3). 그 규칙이 다른
-    시트(다른 제품) 도면까지 지우지 않게 가르는 조건이다 — 참이면 호출측은 바꾸지 않고 더한다
-    (설계서 2026-11-20-multi-item-split-schedule §7.2 · M19). 가를 수 있는 것은 "다른 제품"이 아니라
+    생산·시공 단계에서 방식 없이 보내면 한 장뿐인 최종 도면을 바꾼다. 그 규칙이 다른
+    시트(다른 제품) 도면까지 지우지 않게 가르는 조건이다 — 참이면 호출측은 바꾸지 않고 더한다.
+    가를 수 있는 것은 "다른 제품"이 아니라
     "다른 시트"다. 시트 신원을 모르면 거짓이다: 현재 도면이 직접 올린 파일이거나 지운 시트의 판일 때,
     이번 파일에 ``sheet_id`` 없는 파일(직접 올린 파일)이 하나라도 섞였을 때.
 
@@ -133,15 +132,13 @@ def replace_same_sheet_files(
 ) -> tuple[list[dict], list[dict], list[int]]:
     """새 파일 중 마법사 시트가 같은 옛 엔트리를 **그 자리에서** 바꾼다(순수 계산).
 
-    도면팀이 마지막에 저장·전달한 판이 시트(제품)별 1순위다(2026-10-04 사용자 결정, 주문
-    5407: 영업 고객컨펌 완료 뒤 같은 시트 2판을 APPEND 로 보내 1판·2판이 함께 남았다). 상태와
+    도면팀이 마지막에 저장·전달한 판이 시트(제품)별 1순위다(영업 고객컨펌 완료 뒤 같은 시트 2판을 APPEND 로 보내 1판·2판이 함께 남았다). 상태와
     상관없이 같다. 다른 시트 도면은 건드리지 않는다 — 주문 전체 교체는 제품이 여럿인 주문에서
     고치지 않은 도면까지 지운다.
 
-    옛 엔트리의 시트는 ``sheet_id`` 로 판정한다. ``sheet_id`` 가 없는 옛 엔트리(2026-10-04
-    이전 전달)는 마법사 시트가 정확히 1개이고 key 가 마법사 산출물 경로일 때만 그 시트로 본다.
+    옛 엔트리의 시트는 ``sheet_id`` 로 판정한다. ``sheet_id`` 가 없는 옛 엔트리는 마법사 시트가 정확히 1개이고 key 가 마법사 산출물 경로일 때만 그 시트로 본다.
     같은 시트 옛 엔트리가 여럿이면(예전 APPEND 누적) 첫 자리에 새 판을 넣고 나머지는 뺀다.
-    ``sheet_id`` 가 지금 마법사 시트 목록에 없는 옛 엔트리(지운 시트)도 뺀다(2026-11-09 주문 5896).
+    ``sheet_id`` 가 지금 마법사 시트 목록에 없는 옛 엔트리(지운 시트)도 뺀다.
 
     Args:
         old_files: 현재 ``drawing_current_files``.
@@ -158,8 +155,8 @@ def replace_same_sheet_files(
 
     old_sheets = [_entry_sheet(f, sole_sheet) for f in old_files]
     slot_new: dict[int, dict] = {}
-    # 마법사에서 지운 시트의 옛 판은 뺀다(2026-11-09 주문 5896: "침대 수납장" 시트를 지우고
-    # "침대 수납장 2" 를 새로 만들어 다시 보냈더니 지운 시트의 11-02 판이 남아 3장이 됐다).
+    # 마법사에서 지운 시트의 옛 판은 뺀다("침대 수납장" 시트를 지우고
+    # "침대 수납장 2" 를 새로 만들어 다시 보냈더니 지운 시트의 옛 판이 남아 3장이 됐다).
     # 시트 신원이 있는 엔트리만 — sheet_id 없는 판(직접 올린 파일·옛 판)과 시트 목록이 빈
     # 주문은 건드리지 않는다.
     live = set(sheets)
@@ -290,7 +287,7 @@ def materialize_transfer_attachments(order_id: int, files: Any) -> list[dict]:
         sheet_id = clean_sheet_id(f.get("sheet_id"))
         if sheet_id:
             entry["sheet_id"] = sheet_id
-            # [저장] 때 그림 지문 — 다시 연 마법사가 이 전달본이 지금 시트와 같은지 가린다(2026-11-06 설계서 §2.1).
+            # [저장] 때 그림 지문 — 다시 연 마법사가 이 전달본이 지금 시트와 같은지 가린다.
             sig = clean_sheet_sig(f.get("sig"))
             if sig:
                 entry["sig"] = sig

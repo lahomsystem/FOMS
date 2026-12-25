@@ -101,13 +101,12 @@ def perform_drawing_transfer(
 ):
     """도면 전달 핵심 처리 — ``transfer-drawing`` 및 작업실 ``transfer-pending`` 공용.
 
-    생산 · 시공 단계(바로 반영)는 두 길이 같은 차례로 수정본 규칙을 거친다(설계서 2026-11-25 D2 §5 —
-    ``drawing_fix_transfer``): 권한(도면팀 누구나 · 담당 없음 통과) → 메모 → 파일 바꿀 도면(``files[].replace_of``) → 열린 공장
+    생산 · 시공 단계(바로 반영)는 두 길이 같은 차례로 수정본 규칙을 거친다(``drawing_fix_transfer``): 권한(도면팀 누구나 · 담당 없음 통과) → 메모 → 파일 바꿀 도면(``files[].replace_of``) → 열린 공장
     요청 → 지금 검사들 → 작업이 닿은 도면 409(그 도면 열쇠가 모두 ``ack_worked`` 목록에 있으면 지나감) · 시공 단계 409
     (``ack_order_made`` 면 지나감) → 같은 사본에 풀림 · 요청 닫기 · 이어받기 · 손 처리 풀기 · 패킹 풀기. 이력 ``TRANSFER`` 줄에
     ``changed``. 그 밖 단계는 지금 그대로다.
 
-    고객컨펌 단계에서 영업이 확정(CONFIRMED)한 뒤 보내는 전달은 최종 도면 올림이다(2026-12-15 주문 6385 —
+    고객컨펌 단계에서 영업이 확정(CONFIRMED)한 뒤 보내는 전달은 최종 도면 올림이다(
     :func:`~foms.services.orders.final_drawing_gate.is_final_upload`): 도면 상태는 CONFIRMED 그대로, 이력 ``TRANSFER`` 줄에
     ``final_upload``, 파일마다 바꿀 도면(``files[].replace_of``)은 바로 반영과 같은 교체 규칙. 바로 반영의 메모 · 공장 요청 검사 ·
     생산팀 알림과 영업 전달 알림은 없다.
@@ -149,11 +148,11 @@ def perform_drawing_transfer(
             except Exception:
                 s_data = {}
 
-    # 생산·시공 단계 = 도면팀이 보내면 영업 확인 없이 바로 최종(바로 반영, 2026-10-27 결정).
+    # 생산·시공 단계 = 도면팀이 보내면 영업 확인 없이 바로 최종(바로 반영).
     hotfix = is_drawing_hotfix_stage(order)
-    # 그 단계에서는 도면팀 누구나 · 관리자가 보낸다 — 담당 없음이어도(설계서 2026-11-25 §4-1, 사장님 답 4).
+    # 그 단계에서는 도면팀 누구나 · 관리자가 보낸다 — 담당 없음이어도.
     can_fix = can_fix_production_drawing(current_user, order)
-    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나 · 관리자 — 담당이 아니어도 · 없어도(사장님 12-20).
+    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나 · 관리자 — 담당이 아니어도 · 없어도.
     can_fix = can_fix or can_upload_final_drawing(current_user, order)
     draw_assignee_ids = get_assignee_ids(order, 'DRAWING_DOMAIN')
     if not draw_assignee_ids and not can_fix:
@@ -177,7 +176,7 @@ def perform_drawing_transfer(
             msg += ' (긴급 시 사유와 함께 오버라이드를 사용하세요.)'
         return {'success': False, 'message': msg}, 403
 
-    # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §6.3): 시공이 끝난 주문에서
+    # 완료 주문 AS 도면: 시공이 끝난 주문에서
     # 마법사 시트 그림은 원래 최종 도면으로 보내지 않는다 — 원래 도면이 AS 도면으로 바뀐다.
     # AS 시트는 AS 도면 전달(/drawing/as/transfer)로, 원래 시트는 잠겨 있다.
     if is_as_drawing_stage(order) and any(
@@ -193,16 +192,16 @@ def perform_drawing_transfer(
     # WIZ-TRANSFER helper 로 전달 소스 조립(인라인 재구현 금지). 도면 key 경로만 통과시켜
     # 실측/일반 첨부 유출을 차단한다(drawing_current_files leak 함정 SSOT).
     new_files = materialize_transfer_attachments(order_id, files or [])
-    # 도면 장 번호(마법사 시트 순서)와 ERP 번호를 맞춘다(2026-10-12 주문 5600).
+    # 도면 장 번호(마법사 시트 순서)와 ERP 번호를 맞춘다.
     new_files = order_by_wizard_sheets(new_files, s_data)
     old_files = list(s_data.get('drawing_current_files', []) or [])
     # 고객컨펌 단계 · 영업 확정 뒤 = 최종 도면 올림(도면 상태 그대로 · 바꿀 도면 고르기는 바로 반영과 같은 규칙).
     final_upload = is_final_upload(order, s_data, drawing_status=drawing_status, hotfix=hotfix)
-    if keep_current:   # 최종 도면 올리기 '기존 유지'(사장님 12-22) — 새 파일 없이 지금 도면을 그대로 최종으로(도면 목록은 그대로)
+    if keep_current:   # 최종 도면 올리기 '기존 유지' — 새 파일 없이 지금 도면을 그대로 최종으로(도면 목록은 그대로)
         new_files, refused = keep_current_files(s_data, final_upload=final_upload)
         if refused:
             return refusal(400, *refused)
-    # 생산·시공 단계 수정본 앞 검사(설계서 2026-11-25 §5 순서 — 메모 → 파일 바꿀 도면 → 열린 공장 요청).
+    # 생산·시공 단계 수정본 앞 검사(메모 → 파일 바꿀 도면 → 열린 공장 요청).
     picks = collect_picks(files or []) if (hotfix or final_upload) and not keep_current else {}
     if hotfix:
         refused = precheck(s_data, note=note, new_files=new_files, picks=picks, old_files=old_files)
@@ -222,7 +221,7 @@ def perform_drawing_transfer(
     user_name = current_user.name if current_user else 'Unknown'
 
     # 새 도면 목록 계산(지금 규칙 그대로 — 방식 기본값 · 같은 시트 자리 교체 · 교체 대상 · 한 장이면 교체 · 다른 시트면 더하기,
-    # 미리 보기 R1 과 같은 함수). 생산·시공 단계는 직접 올린 파일을 고른 도면 자리에(설계서 2026-11-25 §3-5).
+    # 미리 보기 R1 과 같은 함수). 생산·시공 단계는 직접 올린 파일을 고른 도면 자리에.
     plan = keep_current_plan(old_files) if keep_current else plan_transfer_files(
         old_files, new_files, s_data, drawing_status=drawing_status, hotfix=hotfix or final_upload, mode=mode,
         replace_target_keys=replace_target_keys, is_retransfer=is_retransfer,
@@ -237,16 +236,16 @@ def perform_drawing_transfer(
     updated_files = plan.updated_files
     replaced_target_numbers = plan.replaced_numbers
     sheet_replaced_numbers = plan.sheet_replaced_numbers
-    # 제품마다 시공일이 다른 주문 — 올린 도면마다 어느 제품 도면인지(12-24). 적기는 신원 이어받기 뒤 같은 사본에.
+    # 제품마다 시공일이 다른 주문 — 올린 도면마다 어느 제품 도면인지. 적기는 신원 이어받기 뒤 같은 사본에.
     refused, item_links = check_item_links(order, s_data, item_links, new_files=new_files, updated_files=updated_files)
     if refused is not None:
         return refused
-    # 보내기 전 확인(§2-3) — 시공 단계 409 ORDER_MADE · 작업이 닿은 도면 409 WORKED_DRAWING(ack_worked 면 지나감).
+    # 보내기 전 확인 — 시공 단계 409 ORDER_MADE · 작업이 닿은 도면 409 WORKED_DRAWING(ack_worked 면 지나감).
     marks = None
     if hotfix:
         refused, marks = worked_refusal(db, order, s_data, plan, old_files, acked=ack_idents(ack_worked),
                                         ack_order_made=bool(ack_order_made))
-        # 바로 반영 창에서 함께 고른 공장(사장님 12-22) — 확인은 첫 DB 쓰기 앞, 적기는 바로 반영 쓰기 뒤 같은 사본에.
+        # 바로 반영 창에서 함께 고른 공장 — 확인은 첫 DB 쓰기 앞, 적기는 바로 반영 쓰기 뒤 같은 사본에.
         refused, factory_items = (refused, []) if refused is not None else check_hotfix_factory(
             db, order, s_data, current_user, sheet_factories, updated_files=updated_files, old_files=old_files, pairs=plan.pairs)
         if refused is not None:
@@ -280,7 +279,7 @@ def perform_drawing_transfer(
     changed = None
     if hotfix:
         transfer_info['hotfix'] = True
-        # 바뀐 도면 번호(설계서 2026-11-25 §3-4) — 공장 '바뀐 것' 글 · 알림 글이 읽는다.
+        # 바뀐 도면 번호 — 공장 '바뀐 것' 글 · 알림 글이 읽는다.
         changed = changed_numbers(old_files, updated_files, plan.pairs)
         transfer_info['changed'] = changed
     if final_upload:
@@ -299,7 +298,7 @@ def perform_drawing_transfer(
         keep_picked_identity(picks, old_files)(s_data)
     fix_result = None
     if hotfix:
-        # 같은 사본에서 — 고치는 중 풀림 · 파일 이어받기 · 손 처리 풀기(생산) · 패킹 줄 체크 풀기(설계서 2026-11-25 §3-4 ~ §3-7).
+        # 같은 사본에서 — 고치는 중 풀림 · 파일 이어받기 · 손 처리 풀기(생산) · 패킹 줄 체크 풀기.
         fix_result = apply_fix_writes(
             db, order, s_data, plan=plan, old_files=old_files, picks=picks, marks=marks, user=current_user,
             by_name=user_name, at_iso=now_utc_naive().isoformat() + '+00:00',
@@ -307,7 +306,7 @@ def perform_drawing_transfer(
         apply_hotfix_factory(db, order, s_data, current_user, factory_items)
     write_item_links(s_data, item_links)
     # 생산·시공 단계: 새 key 는 파트 표시가 없어 '안 봄'이다 — 카드로 일한 파트의 공정 칸을 같은 사본에서 맞춘다
-    # (설계서 §15.5 ②, 바로 반영 확정이 목록을 다시 쓴 뒤라 쓰기 직전에 본다).
+    # (바로 반영 확정이 목록을 다시 쓴 뒤라 쓰기 직전에 본다).
     sync_steps_in_drawing_write(db, order, s_data, trigger=TRIGGER_TRANSFER,
                                 actor_user_id=actor_uid if actor_uid is not None else user_id)
 
@@ -356,12 +355,12 @@ def perform_drawing_transfer(
         notification_message += f" ({customer_name})"
     notification_message += (
         " 도면팀이 고친 도면을 바로 반영했습니다. 확인할 필요 없습니다." if hotfix
-        # 협력사 주문은 협력사 직원이 FOMS 영업처럼 확인 · 수정 요청한다(사용자 2026-10-28) — CS 는 확인용.
+        # 협력사 주문은 협력사 직원이 FOMS 영업처럼 확인 · 수정 요청한다 — CS 는 확인용.
         else " 도면을 협력사에 보냈습니다(협력사가 확인합니다)." if is_partner_sd(s_data)
         else " 도면이 준비되었습니다."
     )
     if hotfix:
-        # 바뀐 도면 번호 · 메모(설계서 2026-11-25 §6) — 번호가 없으면 지금 글(" 메모: …") 그대로.
+        # 바뀐 도면 번호 · 메모 — 번호가 없으면 지금 글(" 메모: …") 그대로.
         hotfix_detail = changed_detail(changed, note)
         if hotfix_detail:
             notification_message += f" {hotfix_detail}"
@@ -370,7 +369,7 @@ def perform_drawing_transfer(
 
     new_notification = None
     if not final_upload:   # 최종 도면 올림은 영업 · 고객에게 전달 알림을 보내지 않는다(넘길 때 영업 담당에게 따로 알림)
-        # 알림 사실 칸(설계서 2026-12-17 §3-4) — 폰 글이 번호 · 협력사 여부를 여기서 읽는다. 못 적어도 알림은 만든다.
+        # 알림 사실 칸 — 폰 글이 번호 · 협력사 여부를 여기서 읽는다. 못 적어도 알림은 만든다.
         transfer_facts = None
         try:
             if hotfix:
@@ -385,7 +384,7 @@ def perform_drawing_transfer(
                     source_type='PARTNER' if is_partner_sd(s_data) else None)
         except (ValueError, TypeError):
             logger.warning('drawing transfer facts failed order=%s', order_id, exc_info=True)
-        # 종 목록 제목은 '무슨 일 — 고객 이름' 꼴(설계서 §4-1). 폰 글은 이 제목이 아니라 사실 칸으로 만든다.
+        # 종 목록 제목은 '무슨 일 — 고객 이름' 꼴. 폰 글은 이 제목이 아니라 사실 칸으로 만든다.
         title_head = '도면 바로 반영' if hotfix else '도면 전달'
         new_notification = Notification(
             order_id=order_id,
@@ -411,7 +410,7 @@ def perform_drawing_transfer(
         if hotfix:
             # 생산 현장 알람(작업 중인 사람만) — 바뀐 옛 key 는 이 자리만 안다. 보내기는 아래 finalize 가 한다(커밋 뒤).
             floor_alarm.note(db, "drawing_replaced", order_id, current_user, **floor_alarm.replaced_material(old_files, updated_files, fix_result))
-            # 생산팀 전원이 알아야 한다(2026-10-27 결정) — 앞 알림과 합치지 않아 폰 알림이 늘 나간다.
+            # 생산팀 전원이 알아야 한다 — 앞 알림과 합치지 않아 폰 알림이 늘 나간다.
             prod_notif, prod_notif_created = apply_production_change_alert(
                 db, order, "drawing_hotfix",
                 _hotfix_production_detail(current_user, user_name,
@@ -458,7 +457,7 @@ def perform_drawing_transfer(
     notify_partner_drawing_ready(db, order)  # 협력사 주문이면 협력사 직원에게 "도면이 올라왔습니다"(웹 푸시)
     regional_share_svc.after_drawing_transfer(db, order)  # 지방 주문: 처음 도면은 고객에게 자동 발송 예약, 아니면 관리자에게 물음(예외는 삼킴)
     # 목록 작은 그림(320px)을 워커에 미리 예약 — 커밋 뒤라 실패해도 전달은 그대로다(큐 함수는 예외를 올리지 않고
-    # 큐가 없으면 조용히 건너뛴다. 못 만들면 목록이 처음 본 순간 다시 예약한다). SPEC 2026-11-19 §3-2.
+    # 큐가 없으면 조용히 건너뛴다. 못 만들면 목록이 처음 본 순간 다시 예약한다).
     try:
         schedule_list_thumbs([((nf or {}).get('key') or '').strip() for nf in new_files])
     except Exception:

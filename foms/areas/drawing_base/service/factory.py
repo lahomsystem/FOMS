@@ -77,7 +77,7 @@ def _factory_of(entry: dict[str, Any], sheets: dict[str, int], files: dict[str, 
 
 
 def sheet_factory(sd: Any, entry: dict[str, Any]) -> int:
-    """장 하나의 공장 — ``sheet_id`` 가 표에 있으면 그 값 → key 가 표에 있으면 그 값 → 1(§4-13). 쿼리 0.
+    """장 하나의 공장 — ``sheet_id`` 가 표에 있으면 그 값 → key 가 표에 있으면 그 값 → 1. 쿼리 0.
 
     Args:
         sd: 주문 ``structured_data``.
@@ -97,13 +97,13 @@ def current_factories(sd: Any) -> list[tuple[dict[str, Any], int]]:
 
 
 def present_factories(sd: Any) -> tuple[int, ...]:
-    """있는 공장(§4-1) — 지금 장들의 공장 모음(정의 순서). 1공장만이면 한 공장 주문(오늘과 같은 길)."""
+    """있는 공장 — 지금 장들의 공장 모음(정의 순서). 1공장만이면 한 공장 주문(오늘과 같은 길)."""
     found = {factory for _entry, factory in current_factories(sd)}
     return tuple(f for f in FACTORIES if f in found)
 
 
 def has_second_factory(sd: Any) -> bool:
-    """지금 장 중 2공장 장이 하나라도 있는지 — 없으면 모든 2공장 그림이 꺼진다(지금 화면 그대로, §3)."""
+    """지금 장 중 2공장 장이 하나라도 있는지 — 없으면 모든 2공장 그림이 꺼진다(지금 화면 그대로)."""
     sheets, files = _table(sd)
     if not sheets and not files:
         return False
@@ -142,7 +142,7 @@ def _part_order(row: Any) -> int:
 
 
 def hand_checked_parts(sd: Any, marks: Iterable[Any]) -> tuple[str, ...]:
-    """공정 칸을 손으로 체크한 파트(§4-2 왼쪽 칸 — 그 파트 카드를 한 장도 안 쓴 채 칸이 켜짐) = 그 주문 모든 장이 그 파트 완료.
+    """공정 칸을 손으로 체크한 파트(왼쪽 칸 — 그 파트 카드를 한 장도 안 쓴 채 칸이 켜짐) = 그 주문 모든 장이 그 파트 완료.
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -157,7 +157,7 @@ def hand_checked_parts(sd: Any, marks: Iterable[Any]) -> tuple[str, ...]:
 
 
 def sheet_work(key: str, marks: Iterable[Any], *, hand_parts: Iterable[str] = ()) -> Optional[dict[str, Any]]:
-    """장(지금 key)에 걸린 일 — 일이 시작된 장(§4-1 C3′ · 사장님 "아무도 맡거나 완료하지 않은 장만 옮긴다")이면 무엇이, 아니면 None.
+    """장(지금 key)에 걸린 일 — 일이 시작된 장("아무도 맡거나 완료하지 않은 장만 옮긴다")이면 무엇이, 아니면 None.
 
     Args:
         key: 확정 도면 key.
@@ -166,8 +166,8 @@ def sheet_work(key: str, marks: Iterable[Any], *, hand_parts: Iterable[str] = ()
 
     Returns:
         완료(재단 기본 포함)를 누른 사람이 있는 파트가 있으면 ``{kind: 'done', part, name}``(공정 순 첫 파트, 이름 = 완료를 누른 사람 —
-        "재단 1/2 완료" 줄도 여기: 남은 사람이 시작 취소하면 저절로 완료(Q6)라 시작 취소 부탁으로는 못 옮긴다), 작업하는 사람만 있으면
-        ``{kind: 'held', part, name}``(이름 = 아직 완료 안 누른 사람 이름 줄 "김민준 · 박엣지 외 1" — multi-holder Q20), 표시 줄은 없는데
+        "재단 1/2 완료" 줄도 여기: 남은 사람이 시작 취소하면 저절로 완료라 시작 취소 부탁으로는 못 옮긴다), 작업하는 사람만 있으면
+        ``{kind: 'held', part, name}``(이름 = 아직 완료 안 누른 사람 이름 줄 "김민준 · 박엣지 외 1"), 표시 줄은 없는데
         손 체크한 공정이 있으면 ``{kind: 'hand', part, parts, name: ''}``.
         NONE 줄만 있거나 줄이 없고 손 체크도 없으면 None(일이 시작 안 된 장 — 옮길 수 있다).
     """
@@ -216,13 +216,13 @@ def _final_particle(word: str, with_final: str, without_final: str) -> str:
 
 def work_block_message(work: dict[str, Any], *, from_factory: int, to_factory: int,
                        people: Optional[list[str]] = None) -> str:
-    """일이 시작된 장을 옮기려 할 때의 글(409 ``SHEET_HAS_WORK``, §4-13 — 완료 · 작업 중을 갈라, multi-holder §8-2 21).
+    """일이 시작된 장을 옮기려 할 때의 글(409 ``SHEET_HAS_WORK`` — 완료 · 작업 중을 갈라 적는다).
 
     Args:
         work: :func:`sheet_work` 결과.
         from_factory: 지금 공장.
         to_factory: 옮기려던 공장.
-        people: :func:`work_people`(주면 셋 이상을 "김민준 · 박엣지 외 1명이" — Q20 문장 꼴, 안 주면 ``work['name']``).
+        people: :func:`work_people`(주면 셋 이상을 "김민준 · 박엣지 외 1명이" 꼴로, 안 주면 ``work['name']``).
 
     Returns:
         해요체 한 문장 둘("2공장으로 옮길 수 없어요 — …").
@@ -232,7 +232,7 @@ def work_block_message(work: dict[str, Any], *, from_factory: int, to_factory: i
         labels = " · ".join(PRODUCTION_PART_LABELS.get(p, p) for p in work["parts"])
         return f"{head}{subject_particle(labels)} 이미 작업 완료된 주문이에요. 옮기려면 공정 칸 작업부터 취소해 주세요."
     part = PRODUCTION_PART_LABELS.get(work["part"], work["part"])
-    # 문장 속 이름 — 셋 이상이면 "김민준 · 박엣지 외 1명"(Q20, 토씨는 지금 함수가 '명' 받침으로 고른다)
+    # 문장 속 이름 — 셋 이상이면 "김민준 · 박엣지 외 1명"(토씨는 지금 함수가 '명' 받침으로 고른다)
     name = mc.name_sentence(people or [str(work.get("name") or "")])
     if work["kind"] == "done":
         who = subject_particle(name) if name else "다른 사람이"
@@ -244,7 +244,7 @@ def work_block_message(work: dict[str, Any], *, from_factory: int, to_factory: i
 
 
 def factory_done_entry(sd: Any, factory: int) -> Optional[dict[str, Any]]:
-    """공장 완료 표지가 **살아 있는지**(§4-14) — 항목이 있고 지금 그 공장 장 key 모음 ⊆ 저장한 ``keys`` 면 그 항목, 아니면 None.
+    """공장 완료 표지가 **살아 있는지** — 항목이 있고 지금 그 공장 장 key 모음 ⊆ 저장한 ``keys`` 면 그 항목, 아니면 None.
 
     새 판(새 key)이 그 공장에 오면 저절로 풀리고, 그 공장 장이 하나도 없으면(있는 공장이 아님) 버린다. 표지는 3단계 ⑥(공장별
     제작 완료)이 ``structured_data.production.factory_done`` 에 쓴다 — 이 묶음은 읽기만 한다.
@@ -305,7 +305,7 @@ def plan_factory_changes(sd: dict[str, Any], items: list[dict[str, Any]], *, sta
                          load_marks: Callable[[], list[Any]]) -> list[FactoryChange]:
     """요청(장 하나 또는 여럿) → 바꿀 것. 하나라도 막히면 :class:`SheetFactoryRefusal`(아무것도 안 바꿈). 같은 값이면 빠진다.
 
-    판정(§4-13 표): 바꿀 것이 있는데 시공 대기 이후면 409 ``ORDER_DONE``. 지금 장이 걸린 옮김이면 **단계와 상관없이** 표시 줄을
+    판정: 바꿀 것이 있는데 시공 대기 이후면 409 ``ORDER_DONE``. 지금 장이 걸린 옮김이면 **단계와 상관없이** 표시 줄을
     읽어(``load_marks`` — 쿼리 1, 안 보낸 시트만이면 0) 일이 시작된 장(``SHEET_HAS_WORK`` — 완료 · 담당 · 손 체크 갈라 ``blocked``)을
     막는다. 강제 단계 변경으로 생산에서 고객컨펌 · 도면으로 되돌린 주문도 표시 줄 · 손 체크 칸이 남아 있으면 막히고, 한 번도 생산에
     안 간 주문은 표시 줄 · 체크가 없어 그냥 된다. 공장 완료 표지(``FACTORY_DONE``)는 생산 단계(또는 단계를 모름)에서만 본다 — 표지는
@@ -399,7 +399,7 @@ def apply_factory_changes(sd: dict[str, Any], changes: list[FactoryChange], *, b
 
 def strip_client_factory_state(sd: Any) -> list[str]:
     """손님 쪽이 보낸 ``structured_data`` 에서 서버 소유 공장 칸을 뺀다(제자리) — ``drawing_factory`` · ``production.factory_done`` ·
-    ``drawing_fix``(생산 넘어간 주문의 도면 수정 — 설계서 2026-11-25 §3-8).
+    ``drawing_fix``(생산 넘어간 주문의 도면 수정).
 
     주문 만들기(``order_create._prepare_structured``) · 초안 자동 저장(``erp_orders_structured.api_erp_draft_autosave``)처럼 손님 쪽
     JSON 을 통째로 저장하는 길이 부른다. 공장 지정 API · 공장별 완료(3단계 ⑥) · 도면 수정 API 만 이 칸을 쓴다.
@@ -444,7 +444,7 @@ def change_note(rows: list[dict[str, Any]]) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# 상차 줄(§4-15, 3단계 ⑦ 화면이 쓴다)
+# 상차 줄
 # --------------------------------------------------------------------------- #
 def factory_made(sd: Any, factory: int) -> bool:
     """그 공장 몫이 제작 완료인지 — 한 곳 판정(출고 상차 줄의 "(제작 중)" 꼬리 · 패킹 [N공장 상차 완료] 문이 같이 쓴다).
