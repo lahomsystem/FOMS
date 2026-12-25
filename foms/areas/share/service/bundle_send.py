@@ -3,25 +3,36 @@
 from __future__ import annotations
 
 import logging
-import time
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.share.queries.send import active_order
+from foms.areas.share.schemas.token import SnapshotTooLargeError
+from foms.areas.share.service.alimtalk_form import (
+    AlimtalkContent,
+    AlimtalkForm,
+    choose_form,
+    dispatch,
+    fill_form,
+    result_fields,
+)
+from foms.areas.share.service.send_record import claim_send, finish_send
+from foms.areas.share.service.snapshot import build_estimate_snapshot
+from foms.areas.share.service.token import create_share_token
 from foms.core.clock import now_utc_naive
 from foms.core.db import db_session
 from foms.core.jobs import enqueue_side_effect
-from foms.core.order_doc import lock_order_row
-from foms.services import kakao_alimtalk as ka, order_share as share_service, share_consult
+from foms.services import kakao_alimtalk as ka
 from foms.services.audit_message_display import describe_order_action
 from foms.services.auth.partner_scope import is_partner_order
-from foms.services.orders import share_send_variables as share_vars
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_customer_send import resolve_send_phone, send_event_tags
 from foms.services.security_log_writer import record_security_log
-from models import DomainSideEffectOutbox, Order, OrderEvent
+from models import DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken
 
 logger = logging.getLogger("foms.services.orders.share_bundle_send")
 
@@ -54,6 +65,9 @@ _ERROR_LABELS = {
 }
 _ERROR_FALLBACK = "보내기 실패"
 
+#: 이 파일이 보내는 링크 종류(도면과 계약서를 함께).
+_KIND = "bundle"
+
 
 def error_label(code: Any) -> str:
     """오류 코드의 한글 라벨. 모르는 코드는 '보내기 실패'."""
@@ -81,6 +95,17 @@ def _phone_tail(phone: Optional[str]) -> Optional[str]:
     return digits[-4:] or None
 
 
+def _trace_tags(outbox_id: Optional[int], to_phone: Optional[str]) -> dict[str, Any]:
+    """이벤트에 남길 대기열 줄 번호와 받는 번호 끝 네 자리. 없는 것은 뺀다."""
+    tags: dict[str, Any] = {}
+    if outbox_id is not None:
+        tags["outbox_id"] = int(outbox_id)
+    tail = _phone_tail(to_phone)
+    if tail:
+        tags["phone_tail"] = tail
+    return tags
+
+
 def _record_early_failure(db, order: Order, *, trigger: str, error: str, outbox_id: Optional[int],
                           to_phone: Optional[str]) -> Optional[int]:
     """벤더 호출 전에 막힌 자동 · 관리자 발송을 실패 이벤트로 남긴다(대시보드 빨간 배지용).
@@ -92,13 +117,8 @@ def _record_early_failure(db, order: Order, *, trigger: str, error: str, outbox_
         payload: dict[str, Any] = {
             "share_id": None, "kind": "bundle", "status": "failed", "error": error,
             "sent_by": None, "auto": {"trigger": trigger},
-            **send_event_tags(order.structured_data, {}),
+            **send_event_tags(order.structured_data, {}), **_trace_tags(outbox_id, to_phone),
         }
-        if outbox_id is not None:
-            payload["outbox_id"] = int(outbox_id)
-        tail = _phone_tail(to_phone)
-        if tail:
-            payload["phone_tail"] = tail
         event = OrderEvent(order_id=order.id, event_type="SHARE_ALIMTALK", payload=payload,
                            created_by_user_id=None)
         db.add(event)
@@ -139,6 +159,29 @@ def record_failure_after_rollback(db, order_id: int, *, trigger: str, error: str
     return _record_early_failure(db, order, trigger=trigger, error=error, outbox_id=outbox_id, to_phone=to_phone)
 
 
+@dataclass(frozen=True)
+class _Request:
+    """누가 어떤 계기로 부른 보내기인가."""
+
+    db: Any
+    actor_user_id: Optional[int]
+    trigger: str
+    outbox_id: Optional[int]
+
+
+@dataclass(frozen=True)
+class _Sending:
+    """확인을 모두 지나 이제 보낼 것."""
+
+    order: Order
+    order_id: int
+    share: OrderShareToken
+    form: AlimtalkForm
+    content: AlimtalkContent
+    to_phone: str
+    context: dict[str, Any]
+
+
 def send_bundle_alimtalk(order_id: int, *, actor_user_id: Optional[int], trigger: str,
                          session: Optional[Session] = None,
                          outbox_id: Optional[int] = None) -> dict[str, Any]:
@@ -162,167 +205,139 @@ def send_bundle_alimtalk(order_id: int, *, actor_user_id: Optional[int], trigger
     """
     if trigger not in TRIGGERS:
         raise ValueError(f"unknown trigger {trigger!r}")
-    db = session if session is not None else db_session
+    req = _Request(session if session is not None else db_session, actor_user_id, trigger, outbox_id)
 
-    order = (db.query(Order).filter(Order.id == order_id, Order.active_filter()).one_or_none())
+    order = active_order(req.db, order_id)
     if order is None:
         return _result(False, "skipped", "order_not_found")
-    # PARTNER-02: 협력사 주문 고객에게는 우리가 보내지 않는다(협력사가 따로 연락 — 2026-10-08 결정).
+    # 협력사 주문의 고객에게는 협력사가 따로 연락한다.
     if is_partner_order(order):
         return _result(False, "skipped", ka.PARTNER_ORDER_REASON)
-
-    body: dict[str, Any] = {}
-    to_phone, _override, phone_err = resolve_send_phone(order.structured_data, body)
+    to_phone, _override, phone_err = resolve_send_phone(order.structured_data, {})
     if phone_err:
-        eid = (_record_early_failure(db, order, trigger=trigger, error=phone_err,
-                                     outbox_id=outbox_id, to_phone=None)
-               if trigger != "manual" else None)
-        return _result(False, "skipped", phone_err, eid)
-
-    brand = ka.resolve_brand(order.structured_data or {})
-    pf_id = ka._env(f"SOLAPI_PF_ID_{brand}")
-    kind = "bundle"
-    use_consult = bool(share_consult.consult_template_id(brand))
-    use_both = (not use_consult) and bool(share_vars._both_template_id(brand))
-    if use_consult:
-        template_id = share_consult.consult_template_id(brand)
-    elif use_both:
-        template_id = share_vars._both_template_id(brand)
-    else:
-        template_id = ka._env(f"SOLAPI_TEMPLATE_SHARE_ID_{brand}")
-    from_phone, sender_source = share_vars._resolve_sender(order, brand)
-    if not (pf_id and template_id and from_phone):
-        eid = (_record_early_failure(db, order, trigger=trigger, error="not_configured",
-                                     outbox_id=outbox_id, to_phone=to_phone)
-               if trigger != "manual" else None)
-        return _result(False, "skipped", "not_configured", eid)
-
-    # --- 공유 링크 발급(api_share_create 와 같은 규칙: bundle = 계약서 스냅샷 동반) ---
+        return _blocked(req, order, phone_err, None)
+    form = choose_form(order, _KIND)
+    if form is None:
+        return _blocked(req, order, "not_configured", to_phone)
     try:
-        snapshot = share_service.build_estimate_snapshot(order)
-        row, token = share_service.create_share_token(
-            db, order.id, kind, created_by_user_id=actor_user_id, snapshot=snapshot)
-    except share_service.SnapshotTooLargeError:
-        return _snapshot_too_large(db, order, trigger, outbox_id, to_phone)
+        sending = _prepare(req, order, form, to_phone)
+    except SnapshotTooLargeError:
+        return _snapshot_too_large(req.db, order, trigger, outbox_id, to_phone)
+    return _send_prepared(req, sending)
+
+
+def _blocked(req: _Request, order: Order, error: str, to_phone: Optional[str]) -> dict[str, Any]:
+    """보내기 전에 막힌 결과. 자동 · 관리자 발송이면 실패 이벤트도 남긴다."""
+    event_id = None
+    if req.trigger != "manual":
+        event_id = _record_early_failure(req.db, order, trigger=req.trigger, error=error,
+                                         outbox_id=req.outbox_id, to_phone=to_phone)
+    return _result(False, "skipped", error, event_id)
+
+
+def _prepare(req: _Request, order: Order, form: AlimtalkForm, to_phone: str) -> _Sending:
+    """공유 링크를 만들어 감사 기록을 남기고, 알림톡에 채울 값을 만든다.
+
+    Raises:
+        SnapshotTooLargeError: 계약서 사본이 너무 클 때.
+    """
+    share, token = create_share_token(
+        req.db, order.id, _KIND, created_by_user_id=req.actor_user_id,
+        snapshot=build_estimate_snapshot(order))
     # commit 대신 flush — 관리자 라우트가 잡은 주문 행 잠금을 in_flight 선점 commit 까지 이어 간다.
     # 중간 commit 이 잠금을 풀면 [다시 보내기] 두 번째 요청이 아직 'failed' 를 보고 통과한다.
-    db.flush()
+    req.db.flush()
     context = order_audit_context(order)
     # 감사에는 토큰 원문·URL 을 남기지 않는다(감사 원장에 bearer 자격 축적 금지).
     record_security_log(
-        describe_order_action(order_id=order.id, action="SHARE_LINK_CREATED", note=kind, **context),
-        actor_user_id,
+        describe_order_action(order_id=order.id, action="SHARE_LINK_CREATED", note=_KIND, **context),
+        req.actor_user_id,
         action="SHARE_LINK_CREATED", target_type="order", target_id=int(order.id),
-        detail={"share_id": row.id, "kind": kind, "expires_at": row.expires_at.isoformat(),
-                "trigger": trigger, **context},
+        detail={"share_id": share.id, "kind": _KIND, "expires_at": share.expires_at.isoformat(),
+                "trigger": req.trigger, **context},
         auto_commit=False,
-        db=db,
+        db=req.db,
     )
+    content = fill_form(req.db, form, order, kind=_KIND, token=token)
+    return _Sending(order, int(order.id), share, form, content, to_phone, context)
 
-    pair_ids: dict[str, int] = {}
-    consult_tags: dict[str, Any] = {}
-    if use_consult:
-        code = share_consult.new_code()
-        variables = share_vars._share_consult_variables(order, kind=kind, code=code, brand=brand)
-        consult_tags = {"consult": share_consult.build_consult_record(
-            order_id=order.id, code=code, kind=kind, split=False)}
-    elif use_both:
-        try:
-            drawing_row, drawing_token, estimate_row, estimate_token = share_vars._issue_pair_tokens(
-                order, session=db)
-        except share_service.SnapshotTooLargeError:
-            return _snapshot_too_large(db, order, trigger, outbox_id, to_phone)
-        variables = share_vars._share_both_variables(
-            order, drawing_token=drawing_token, estimate_token=estimate_token, brand=brand)
-        pair_ids = {"drawing_share_id": drawing_row.id, "estimate_share_id": estimate_row.id}
-    else:
-        variables = share_vars._share_alimtalk_variables(order, kind=kind, token=token, brand=brand)
 
-    # --- 선점 insert (단추와 같은 계약 — 벤더 호출 전 commit) ---
-    bucket = int(time.time()) // share_vars._SMS_BUCKET_SECONDS
+def _new_event(req: _Request, sending: _Sending) -> OrderEvent:
+    """보내기 전에 넣을 이벤트."""
+    order, content = sending.order, sending.content
     payload: dict[str, Any] = {
-        "share_id": row.id, "kind": kind, "status": "in_flight", "sent_by": actor_user_id,
-        **send_event_tags(order.structured_data, body), **pair_ids, **consult_tags,
+        "share_id": sending.share.id, "kind": _KIND, "status": "in_flight", "sent_by": req.actor_user_id,
+        **send_event_tags(order.structured_data, {}), **content.pair_ids, **content.consult_tags,
+        **_trace_tags(req.outbox_id, sending.to_phone),
     }
-    if trigger != "manual":
-        payload["auto"] = {"trigger": trigger}
-    if outbox_id is not None:
-        payload["outbox_id"] = int(outbox_id)
-    tail = _phone_tail(to_phone)
-    if tail:
-        payload["phone_tail"] = tail
-    event = OrderEvent(order_id=order.id, event_type="SHARE_ALIMTALK", payload=payload,
-                       created_by_user_id=actor_user_id)
-    try:
-        db.add(event)
-        db.flush()
-        outbox_row = enqueue_side_effect(
-            db,
-            source_domain="ORDER_EVENT",
-            source_id=event.id,
-            effect_type="SHARE_ALIMTALK",
-            # 토큰 원문 미격납(bearer) — 동기 전용, 워커 재발송 금지(단추와 같은 계약).
-            payload={"share_id": row.id, "order_id": order.id, "sync_only": True},
-            dedupe_key=f"share_alimtalk:{row.id}:{bucket}",
-        )
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        return _result(False, "skipped", "duplicate_send")
-    event_id = int(event.id)
-    outbox_row_id = int(outbox_row.id)  # 뒤 기록이 깨져 rollback 해도 DONE 표시를 되살릴 수 있게 미리 잡는다
+    if req.trigger != "manual":
+        payload["auto"] = {"trigger": req.trigger}
+    return OrderEvent(order_id=order.id, event_type="SHARE_ALIMTALK", payload=payload,
+                      created_by_user_id=req.actor_user_id)
 
-    # --- 동기 발송 — 알림톡 실패 시 Solapi failover 가 from_ 번호로 SMS 대체발송(상담 먼저는 끔) ---
-    error: Optional[str] = None
-    message_id: Optional[str] = None
+
+def _send_prepared(req: _Request, sending: _Sending) -> dict[str, Any]:
+    """자리를 먼저 잡고 보낸 뒤 결과를 적는다."""
+    event = _new_event(req, sending)
+    outbox_row = claim_send(req.db, event)
+    if outbox_row is None:
+        return _result(False, "skipped", "duplicate_send")
+    # 뒤 기록이 깨져 되돌린 뒤에도 상태를 다시 적을 수 있게, 보내기 전에 번호를 잡아 둔다.
+    event_id, outbox_row_id = int(event.id), int(outbox_row.id)
+    error, message_id = _dispatch_logged(req, sending)
+    recorded = _record_result(req, sending, event, outbox_row, error, message_id)
+    if not recorded:
+        _save_status_only(req.db, event_id, error, sending.form.sender_source, outbox_row_id)
+    audited = _audit_sent(req, sending, error)
+    return _result(error is None, "sent" if error is None else "failed", error, event_id,
+                   record_error=not (recorded and audited))
+
+
+def _dispatch_logged(req: _Request, sending: _Sending) -> tuple[Optional[str], Optional[str]]:
+    """알림톡을 보내고 ``(오류 이름, 메시지 번호)`` 를 돌려준다."""
     try:
-        message_id = ka._solapi_send(to=to_phone, from_=from_phone, pf_id=pf_id,
-                                     template_id=template_id, variables=variables,
-                                     **({"disable_sms": True} if use_consult else {}))
-    except Exception as exc:  # 벤더/네트워크 실패 분류 — 조용한 실패 금지
+        return None, dispatch(sending.form, sending.content, sending.to_phone)
+    except Exception as exc:  # noqa: BLE001 — 업체 · 통신 실패는 종류를 가려 결과로 돌려준다
         error = ka._classify_error(exc)
         logger.warning("도면+계약서 알림톡 발송 실패: share_id=%s trigger=%s source=%s error=%s (%s)",
-                       row.id, trigger, sender_source, error, exc)
+                       sending.share.id, req.trigger, sending.form.sender_source, error, exc)
+        return error, None
 
-    record_error = False
+
+def _record_result(req: _Request, sending: _Sending, event: OrderEvent,
+                   outbox_row: DomainSideEffectOutbox, error: Optional[str],
+                   message_id: Optional[str]) -> bool:
+    """보낸 결과를 적는다. 이미 보낸 뒤라 실패해도 예외를 올리지 않고 거짓을 돌려준다."""
     try:
-        event.payload = {**(event.payload or {}), "status": "sent" if error is None else "failed",
-                         "error": error, "sender_source": sender_source}
-        if use_consult and message_id:
-            event.payload["consult"] = {**event.payload["consult"], "message_id": message_id}
-        flag_modified(event, "payload")
-        outbox_row.status = "DONE"
-        outbox_row.completed_at = now_utc_naive()
-        # 발송 흔적(화면 칩) — sd 를 통째로 되쓰므로 바로 앞에서 행을 잠근다(§4.6).
-        lock_order_row(db, order.id)
-        ka.record_share_history(db, order, kind=kind, channel="alimtalk",
-                                share_id=row.id, error=error, sent_by=actor_user_id)
-        db.commit()
-    except Exception:  # noqa: BLE001 — 벤더 발송은 이미 끝났다. 뒤 기록 실패로 예외를 올리지 않는다
-        db.rollback()
-        record_error = True
-        logger.exception("[regional-auto-share] 발송 뒤 기록 실패 order=%s event=%s", order_id, event_id)
-        _save_status_only(db, event_id, error, sender_source, outbox_row_id)
+        finish_send(req.db, sending.order, event, outbox_row, channel="alimtalk", error=error,
+                    result=result_fields(sending.form, event, message_id))
+    except Exception:
+        req.db.rollback()
+        logger.exception("[regional-auto-share] 발송 뒤 기록 실패 order=%s", sending.order_id)
+        return False
+    return True
 
+
+def _audit_sent(req: _Request, sending: _Sending, error: Optional[str]) -> bool:
+    """보냈다는 감사 기록을 남긴다. 실패해도 보낸 결과는 바꾸지 않고 거짓을 돌려준다."""
+    order_id = sending.order_id
     try:
         record_security_log(
             describe_order_action(order_id=order_id, action="SHARE_ALIMTALK_SENT",
-                                  note=None if error is None else f"실패: {error}", **context),
-            actor_user_id,
-            action="SHARE_ALIMTALK_SENT", target_type="order", target_id=int(order_id),
-            detail={"share_id": row.id, "kind": kind, "sent": error is None, "error": error,
-                    "to": ka._mask_phone(to_phone), "trigger": trigger,
-                    "template": ("share_consult" if use_consult
-                                 else "share_both" if use_both else "share"),
-                    "sender_source": sender_source, **pair_ids, **context},
-            db=db,
+                                  note=None if error is None else f"실패: {error}", **sending.context),
+            req.actor_user_id,
+            action="SHARE_ALIMTALK_SENT", target_type="order", target_id=order_id,
+            detail={"share_id": sending.share.id, "kind": _KIND, "sent": error is None, "error": error,
+                    "to": ka._mask_phone(sending.to_phone), "trigger": req.trigger,
+                    "template": sending.form.name, "sender_source": sending.form.sender_source,
+                    **sending.content.pair_ids, **sending.context},
+            db=req.db,
         )
-    except Exception:  # noqa: BLE001 — 감사 기록 실패가 발송 결과를 바꾸면 안 된다
-        db.rollback()
-        record_error = True
+    except Exception:
+        req.db.rollback()
         logger.exception("[regional-auto-share] 발송 감사 기록 실패 order=%s", order_id)
-    return _result(error is None, "sent" if error is None else "failed", error, event_id,
-                   record_error=record_error)
+        return False
+    return True
 
 
 def _save_status_only(db, event_id: int, error: Optional[str], sender_source: Optional[str],
@@ -341,7 +356,7 @@ def _save_status_only(db, event_id: int, error: Optional[str], sender_source: Op
                          "error": error, "sender_source": sender_source, "record_error": True}
         flag_modified(event, "payload")
         db.commit()
-    except Exception:  # noqa: BLE001
+    except Exception:
         db.rollback()
         logger.exception("[regional-auto-share] 이벤트 상태 재기록 실패 event=%s", event_id)
 

@@ -158,33 +158,117 @@
     "foms/areas/share/service/send_text.py": {
       "about": "공유 링크 문자의 글을 짓고, 보내다 안 되면 다른 번호로 한 번 더 보낸다.",
       "from": [
-        "foms/api/share.py:_BRAND_LABEL",
-        "foms/api/share.py:_send_sms_with_fallback",
-        "foms/api/share.py:share_link_message"
+        "foms/api/share.py:_send_sms_with_fallback as send_sms_with_fallback",
+        "foms/api/share.py:share_link_message",
+        "foms/api/share.py:_BRAND_LABEL"
       ]
     },
     "foms/areas/share/service/send_variables.py": {
       "about": "공유 알림톡에 넣을 값과 보내는 번호를 정한다.",
       "from": [
-        "foms/services/orders/share_send_variables.py:*"
+        "foms/services/orders/share_send_variables.py:logger",
+        "foms/services/orders/share_send_variables.py:_manager_sender_phone",
+        "foms/services/orders/share_send_variables.py:_settings_manager_phone",
+        "foms/services/orders/share_send_variables.py:_resolve_sender as resolve_sender",
+        "foms/services/orders/share_send_variables.py:_REGIONAL_CONTACT_PHONE_DEFAULTS",
+        "foms/services/orders/share_send_variables.py:_REGIONAL_CONTACT_PHONE_ENV_PREFIX",
+        "foms/services/orders/share_send_variables.py:_is_regional_order",
+        "foms/services/orders/share_send_variables.py:_regional_contact_phone",
+        "foms/services/orders/share_send_variables.py:_share_contact_name",
+        "foms/services/orders/share_send_variables.py:_share_contact_phone",
+        "foms/services/orders/share_send_variables.py:_share_alimtalk_variables as share_alimtalk_variables",
+        "foms/services/orders/share_send_variables.py:_BOTH_TEMPLATE_ENV_PREFIX",
+        "foms/services/orders/share_send_variables.py:_both_template_id as both_template_id",
+        "foms/services/orders/share_send_variables.py:_share_both_variables as share_both_variables",
+        "foms/services/orders/share_send_variables.py:_share_consult_variables as share_consult_variables",
+        "foms/services/orders/share_send_variables.py:_issue_pair_tokens as issue_pair_tokens"
       ]
     },
     "foms/areas/share/service/bundle_send.py": {
       "about": "도면과 계약서를 한 번에 알림톡으로 보낸다.",
       "from": [
-        "foms/services/orders/share_bundle_send.py:*"
+        "foms/services/orders/share_bundle_send.py:logger",
+        "foms/services/orders/share_bundle_send.py:__all__",
+        "foms/services/orders/share_bundle_send.py:TRIGGERS",
+        "foms/services/orders/share_bundle_send.py:AUTO_EFFECT_TYPE",
+        "foms/services/orders/share_bundle_send.py:AUTO_REQUEST_EVENT_TYPE",
+        "foms/services/orders/share_bundle_send.py:_ERROR_LABELS",
+        "foms/services/orders/share_bundle_send.py:_ERROR_FALLBACK",
+        "foms/services/orders/share_bundle_send.py:error_label",
+        "foms/services/orders/share_bundle_send.py:_label",
+        "foms/services/orders/share_bundle_send.py:_result",
+        "foms/services/orders/share_bundle_send.py:_phone_tail",
+        "foms/services/orders/share_bundle_send.py:_record_early_failure",
+        "foms/services/orders/share_bundle_send.py:_snapshot_too_large",
+        "foms/services/orders/share_bundle_send.py:record_failure_after_rollback",
+        "foms/services/orders/share_bundle_send.py:send_bundle_alimtalk",
+        "foms/services/orders/share_bundle_send.py:_save_status_only",
+        "foms/services/orders/share_bundle_send.py:auto_dedupe_key",
+        "foms/services/orders/share_bundle_send.py:enqueue_auto_bundle_send"
       ]
     },
     "foms/areas/share/service/consult.py": {
       "about": "상담 먼저 알림톡: 고객이 누르면 확인코드를 맞춰 보고 상담 창에 링크를 써 준다.",
       "from": [
-        "foms/services/share_consult.py:*"
+        "foms/services/share_consult.py:logger",
+        "foms/services/share_consult.py:__all__",
+        "foms/services/share_consult.py:CONSULT_TEMPLATE_ENV_PREFIX",
+        "foms/services/share_consult.py:MAX_DELIVERIES",
+        "foms/services/share_consult.py:_CODE_ALPHABET",
+        "foms/services/share_consult.py:_CODE_LEN",
+        "foms/services/share_consult.py:_ORDER_NO_RE",
+        "foms/services/share_consult.py:_CODE_RE",
+        "foms/services/share_consult.py:_BOT_NAME",
+        "foms/services/share_consult.py:consult_template_id",
+        "foms/services/share_consult.py:new_code",
+        "foms/services/share_consult.py:hash_code",
+        "foms/services/share_consult.py:build_consult_record",
+        "foms/services/share_consult.py:parse_consult_message",
+        "foms/services/share_consult.py:_find_request",
+        "foms/services/share_consult.py:_revoked_by_staff",
+        "foms/services/share_consult.py:BaseUrlMissingError",
+        "foms/services/share_consult.py:_public_url as public_url",
+        "foms/services/share_consult.py:_issue_links",
+        "foms/services/share_consult.py:_customer_name",
+        "foms/services/share_consult.py:LinkMessage",
+        "foms/services/share_consult.py:build_link_messages",
+        "foms/services/share_consult.py:_send_link_message",
+        "foms/services/share_consult.py:_order_url",
+        "foms/services/share_consult.py:_note",
+        "foms/services/share_consult.py:_record",
+        "foms/services/share_consult.py:is_customer_message",
+        "foms/services/share_consult.py:handle_user_chat_message"
       ]
     },
     "foms/areas/share/service/consult_sms.py": {
       "about": "상담 먼저 알림톡이 카톡으로 가지 못했으면 링크를 문자로 보낸다.",
       "from": [
-        "foms/api/share_sms_fallback.py:*"
+        "foms/api/share_sms_fallback.py:logger",
+        "foms/api/share_sms_fallback.py:__all__",
+        "foms/api/share_sms_fallback.py:FIRST_CHECK_AFTER",
+        "foms/api/share_sms_fallback.py:GIVE_UP_AFTER",
+        "foms/api/share_sms_fallback.py:_DELIVERED",
+        "foms/api/share_sms_fallback.py:_PENDING",
+        "foms/api/share_sms_fallback.py:_ROUND_TAGS",
+        "foms/api/share_sms_fallback.py:_candidates",
+        "foms/api/share_sms_fallback.py:_mark",
+        "foms/api/share_sms_fallback.py:_send_link_sms",
+        "foms/api/share_sms_fallback.py:_judge_one",
+        "foms/api/share_sms_fallback.py:run_consult_sms_sweep"
+      ]
+    },
+    "foms/areas/share/schemas/consult.py": {
+      "about": "상담 먼저 알림톡이 쓰는 문서 이름표.",
+      "from": [
+        "foms/services/share_consult.py:_KIND_TO_DOCS",
+        "foms/services/share_consult.py:DOC_LABELS",
+        "foms/services/share_consult.py:docs_for_kind"
+      ]
+    },
+    "foms/areas/share/service/send_record.py": {
+      "about": "공유 링크 보내기의 앞뒤 기록: 보내기 전에 자리를 잡고, 보낸 뒤 결과를 적는다.",
+      "from": [
+        "foms/services/orders/share_send_variables.py:_SMS_BUCKET_SECONDS as _BUCKET_SECONDS"
       ]
     }
   },

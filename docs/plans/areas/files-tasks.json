@@ -423,7 +423,11 @@
     "foms/areas/share/service/bundle_send.py",
     "foms/areas/share/service/consult.py",
     "foms/areas/share/service/consult_sms.py",
-    "foms/areas/share/queries/send.py"
+    "foms/areas/share/queries/send.py",
+    "foms/areas/share/schemas/consult.py",
+    "foms/areas/share/service/send_record.py",
+    "foms/areas/share/service/alimtalk_form.py",
+    "foms/areas/share/service/send_variables.py"
    ],
    "worker": "fixer",
    "model": "opus",

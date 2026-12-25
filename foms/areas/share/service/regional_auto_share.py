@@ -9,13 +9,14 @@ from foms.areas.share.service.bundle_send import enqueue_auto_bundle_send, error
 from foms.core.clock import format_datetime_kst
 from foms.core.notify import fan_out_new_notification
 from foms.core.order_doc import lock_order_row
+from foms.core.settings import saved_setting
 from foms.services import kakao_alimtalk as ka
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications import push_sender
 from foms.services.notifications.facts import safe_facts
 from foms.services.orders.drawing_customer_send import drawing_round_info
-from models import Notification, Order, OrderEvent, SystemSetting
+from models import Notification, Order, OrderEvent
 
 logger = logging.getLogger("foms.services.orders.regional_auto_share")
 SETTING_KEY = "regional_auto_share"
@@ -56,8 +57,7 @@ def is_transfer_upload(value: Any) -> bool:
 
 def is_enabled(db: Any) -> bool:
     """스위치가 켜졌나. 줄이 없거나 꼴이 틀리면 꺼짐. 값은 ``{"enabled": true}`` (불리언 자체도 허용)."""
-    row = db.get(SystemSetting, SETTING_KEY)
-    value = getattr(row, "setting_value", None) if row is not None else None
+    value = saved_setting(db, SETTING_KEY).value
     if isinstance(value, Mapping):
         return value.get("enabled") is True
     return value is True
@@ -308,7 +308,7 @@ def after_drawing_transfer(db: Any, order: Optional[Order]) -> None:
     except Exception:  # noqa: BLE001 — 끝난 넘기기를 되돌리지 않는다
         try:
             db.rollback()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 — 되돌리기까지 실패하면 기록만 남긴다
             log_handled_exception("regional auto share rollback")
         log_handled_exception("regional auto share after_drawing_transfer")
 
@@ -323,7 +323,7 @@ def after_drawing_upload(db: Any, order: Optional[Order], attachment_ids: Iterab
     except Exception:  # noqa: BLE001 — 끝난 업로드를 되돌리지 않는다
         try:
             db.rollback()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 — 되돌리기까지 실패하면 기록만 남긴다
             log_handled_exception("regional auto share rollback")
         log_handled_exception("regional auto share after_drawing_upload")
 
