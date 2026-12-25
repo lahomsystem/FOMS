@@ -39,7 +39,7 @@ def _audit(db, message: str, action: str, target_type: str, target_id: int, **de
 def partners():
     db = get_db()
     return render_template(
-        "admin/partners.html",
+        "partner_admin/partners.html",
         rows=list_partner_orgs_with_users(db),
         push_devices=push_device_counts(db),
     )
@@ -52,7 +52,7 @@ def partner_price_list(org_id: int):
     org = _org_or_none(get_db(), org_id)
     if org is None:
         abort(404)
-    return render_template("admin/partner_price_list.html", org=org,
+    return render_template("partner_admin/price_list.html", org=org,
                            api_base=f"/api/admin/partners/{org.id}/price-lists")
 
 
@@ -64,7 +64,7 @@ def partner_statement_profile(org_id: int):
     org = _org_or_none(get_db(), org_id)
     if org is None:
         abort(404)
-    return render_template("admin/partner_statement_profile.html", org=org,
+    return render_template("partner_admin/statement_profile.html", org=org,
                            api_url=f"/api/admin/partners/{org.id}/statement-profile")
 
 
