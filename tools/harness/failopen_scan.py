@@ -58,7 +58,8 @@ ROOT_RUNTIME = (
 )
 
 _LOG_METHODS = {"error", "warning", "warn", "exception", "critical", "info", "debug"}
-_LOG_FUNCS = {"log_handled_exception", "capture_exception"}
+#: ``warn`` 은 추천 계산이 부르는 쪽에서 받은 로거의 warning 이다(``warn = log_warning or LOGGER.warning``).
+_LOG_FUNCS = {"log_handled_exception", "capture_exception", "warn"}
 _MARKER_INTENTIONAL = "failopen: intentional"
 _MARKER_FAIL_CLOSED = "failopen: fail-closed"
 

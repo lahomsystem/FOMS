@@ -46,7 +46,8 @@ _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "failopen_scan.py"
 #: 169 → 168 (2026-10-01 성능 P1-4): 출고 AS 추천 후보 풀의 직렬 지오코딩(로거 없는 catch)을 없앴다.
 #: 150 → 147 (2026-12-24 코드 정리): 부르는 화면이 없는 주소를 지우면서 그 안의 무로깅 broad catch 3건이
 #: 함께 사라졌다.
-_SWALLOW_BASELINE = 146
+#: 146 → 138 (2026-12-26): 추천 계산은 받은 로거의 ``warn`` 으로 이미 적고 있었다. 훑는 도구가 그것을 알아보게 했다.
+_SWALLOW_BASELINE = 138
 
 
 def _load_scanner():
@@ -118,6 +119,14 @@ def test_logger_less_swallow_is_not_labelled_log_and_continue():
     # fail-closed/marker 판정이 항상 우선한다(분리로 인한 강등 금지).
     assert disp({**base, "reraises": True}, None) == "FAIL_CLOSED"
     assert disp(base, "intentional") == "INTENTIONAL"
+
+
+def test_warn_handed_in_by_the_caller_counts_as_logging():
+    """``warn`` 은 받은 로거다. 비슷한 이름은 로거로 치지 않는다."""
+    facts = scan_mod._body_facts
+    source = "try:\n    work()\nexcept Exception as exc:\n    {}('못 찾음: %s', exc)\n"
+    assert facts(_only_handler(source.format("warn")))["logs"]
+    assert not facts(_only_handler(source.format("warn_user")))["logs"]
 
 
 def test_nested_marker_does_not_leak_to_outer():
