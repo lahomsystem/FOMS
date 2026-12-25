@@ -193,7 +193,7 @@ def clean_objects(objects: Any) -> list[dict[str, Any]]:
     """기록 원본 검사 — 종류 넷(펜 · 화살표 · 글 · 흰 네모)과 정한 색 · 굵기만 받고, 정한 칸만 남긴 새 목록을 돌려준다(모르는 칸은 버린다).
 
     Raises:
-        NoteRefusal: 꼴이 틀림 · 빈 목록 400 ``BAD_REQUEST``, 300개 · 한 선 2,000점 · 전체 400KB 를 넘음 413 ``NOTE_TOO_LARGE``.
+        NoteRefusal: 꼴이 틀림 · 빈 목록 400 ``BAD_REQUEST``, 20,000개 · 한 선 2,000점 · 전체 8MB 를 넘음 413 ``NOTE_TOO_LARGE``.
     """
     if not isinstance(objects, list) or not objects:
         raise NoteRefusal("BAD_REQUEST")
