@@ -1,4 +1,5 @@
 /** 하나만 고르는 규격 창. */
+import { ask } from '../../shell/hub';
 import {
   PANEL_GAP,
   PANEL_MARGIN,
@@ -11,7 +12,32 @@ import {
 } from './picker-place';
 
 // ============================ 단일 선택(wd-cat-*) ============================
-export let single = null;
+interface PickChoice {
+  value: string | number;
+  text: string;
+}
+
+export interface PickOneOptions {
+  title?: string;
+  anchor?: HTMLElement | null;
+  current?: string | number | null;
+  topItems?: PickChoice[];
+  groups?: { label?: string; items?: PickChoice[] }[];
+  onPick?: (value: string | number) => void;
+}
+
+interface SingleView {
+  backdrop: HTMLDivElement;
+  panel: HTMLDivElement;
+  body: HTMLDivElement;
+  titleEl: HTMLSpanElement;
+  anchor: HTMLElement | null;
+  onPick: ((value: string | number) => void) | null;
+  _scrollParents?: (HTMLElement | Window)[] | null;
+  _onReposition?: (() => void) | null;
+}
+
+export let single: SingleView | null = null;
 
 function ensureSingleOverlay() {
   if (single) return single;
@@ -59,20 +85,20 @@ function ensureSingleOverlay() {
   return single;
 }
 
-function bindReposition(anchor) {
+function bindReposition(anchor: HTMLElement | null) {
   unbindReposition();
   if (!single || !anchor) return;
   single._scrollParents = getScrollParents(anchor);
   single._onReposition = function () { positionSingle(); };
   for (let i = 0; i < single._scrollParents.length; i++) {
-    single._scrollParents[i].addEventListener('scroll', single._onReposition, { passive: true });
+    single._scrollParents[i]!.addEventListener('scroll', single._onReposition, { passive: true });
   }
 }
 
 function unbindReposition() {
   if (!single || !single._scrollParents || !single._onReposition) return;
   for (let i = 0; i < single._scrollParents.length; i++) {
-    single._scrollParents[i].removeEventListener('scroll', single._onReposition);
+    single._scrollParents[i]!.removeEventListener('scroll', single._onReposition);
   }
   single._scrollParents = null;
   single._onReposition = null;
@@ -118,7 +144,8 @@ export function positionSingle() {
     }
   }
   // 화면 크기 배율: 위 계산은 보이는 px(rect · innerHeight), style 은 배율 전 px.
-  const uiZoom = (window.fomsUiZoom ? window.fomsUiZoom() : 1);
+  const zoomOf = ask<() => number>('fomsUiZoom');
+  const uiZoom = (zoomOf ? zoomOf() : 1);
   panel.style.width = (width / uiZoom) + 'px';
   panel.style.left = (left / uiZoom) + 'px';
   panel.style.top = (top / uiZoom) + 'px';
@@ -142,7 +169,7 @@ export function closeSingle() {
  * opts: { title, anchor(트리거 el), current,
  *         topItems:[{value,text}], groups:[{label, items:[{value,text}]}], onPick(value) }
  */
-export function openSingle(opts) {
+export function openSingle(opts: PickOneOptions) {
   opts = opts || {};
   const ov = ensureSingleOverlay();
   ov.anchor = opts.anchor || null;
@@ -152,8 +179,9 @@ export function openSingle(opts) {
   const body = ov.body;
   body.innerHTML = '';
 
-  function commit(value) {
-    const cb = ov.onPick;
+  function commit(value: string | number) {
+    // ov 는 위에서 늘 만들어져 있다. 함수 안에서는 형이 좁혀지지 않아 ! 를 붙인다.
+    const cb = ov!.onPick;
     closeSingle();
     if (cb) cb(value);
   }
@@ -175,8 +203,8 @@ export function openSingle(opts) {
       '<span class="wd-cat-group__name"></span>' +
       '<span class="wd-cat-group__meta"><span class="wd-cat-group__count"></span>' +
       '<span class="wd-cat-group__chev">\u25be</span></span>';
-    header.querySelector('.wd-cat-group__name').textContent = g.label || '';
-    header.querySelector('.wd-cat-group__count').textContent = (g.items || []).length + '개';
+    header.querySelector('.wd-cat-group__name')!.textContent = g.label || '';
+    header.querySelector('.wd-cat-group__count')!.textContent = (g.items || []).length + '개';
     const list = document.createElement('div');
     list.className = 'wd-cat-group__list';
     (g.items || []).forEach(function (o) {
@@ -198,7 +226,7 @@ export function openSingle(opts) {
   document.body.classList.add('wd-cat-open');
   bindReposition(ov.anchor);
   positionSingle();
-  const openLists = ov.panel.querySelectorAll('.wd-cat-group.is-open .wd-cat-group__list');
-  for (let k = 0; k < openLists.length; k++) openLists[k].style.maxHeight = openLists[k].scrollHeight + 'px';
+  const openLists = ov.panel.querySelectorAll<HTMLElement>('.wd-cat-group.is-open .wd-cat-group__list');
+  for (let k = 0; k < openLists.length; k++) openLists[k]!.style.maxHeight = openLists[k]!.scrollHeight + 'px';
   window.requestAnimationFrame(positionSingle);
 }

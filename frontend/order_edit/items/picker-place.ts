@@ -10,7 +10,7 @@ export function isMobile() {
   return !!(window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches);
 }
 
-export function makeOptRow(text, isSelected, onClick) {
+export function makeOptRow(text: string, isSelected: boolean, onClick: () => void) {
   const row = document.createElement('button');
   row.type = 'button';
   row.className = 'wd-cat-opt' + (isSelected ? ' is-selected' : '');
@@ -19,7 +19,7 @@ export function makeOptRow(text, isSelected, onClick) {
   return row;
 }
 
-export function expandCatGroup(groupEl, listEl, open) {
+export function expandCatGroup(groupEl: HTMLElement, listEl: HTMLElement, open: boolean) {
   groupEl.classList.toggle('is-open', open);
   listEl.style.maxHeight = open ? listEl.scrollHeight + 'px' : '0px';
   if (single && single.panel.classList.contains('is-open')) {
@@ -27,8 +27,8 @@ export function expandCatGroup(groupEl, listEl, open) {
   }
 }
 
-export function getScrollParents(el) {
-  const parents = [];
+export function getScrollParents(el: HTMLElement | null): (HTMLElement | Window)[] {
+  const parents: (HTMLElement | Window)[] = [];
   let node = el && el.parentElement;
   while (node && node !== document.documentElement) {
     const style = window.getComputedStyle(node);

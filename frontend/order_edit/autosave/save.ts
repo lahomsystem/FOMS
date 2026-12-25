@@ -7,9 +7,6 @@ import { loading, setSuspended, suspended } from './hold';
 import { isAddDraftMode, isEditMode, saveEditLocal, saveLocal } from './kept';
 import { showIndicator } from './restore';
 
-export { captureEditBaseline, editBaselineJson, isEditPayloadDirty } from './baseline';
-export { showRestoreBanner } from './resume';
-export { collectWaiting, offerWaiting, waiting } from './waiting';
 
 const LOCAL_DEBOUNCE_MS = 700;
 const SERVER_DEBOUNCE_MS = 2500;

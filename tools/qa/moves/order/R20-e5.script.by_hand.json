@@ -1,0 +1,34 @@
+{
+  "static/js/orders/erp-items-master-detail.js:isActive": {
+    "why": "erpIsMobileFormContext 를 window 전역 대신 import 해서 부른다. 판단은 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:rows": {
+    "why": "erpGetItemRows 를 window 전역 대신 import 해서 부른다. 돌려주는 줄은 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:applyVisibility": {
+    "why": "erpBindAutosizeTextareas 를 import 해서 부르고 줄의 형을 받는다. 보이는 줄은 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:bindHeightSync": {
+    "why": "window 표시를 형을 단 창 객체로 읽고 쓴다. 표시 이름과 차례는 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:bindKeyboard": {
+    "why": "window 표시와 눌린 칸을 형을 단 변수로 받는다. 거르는 조건은 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:init": {
+    "why": "erpIsMobileFormContext 를 import 해서 부른다. 시작 차례는 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:rowPriceText": {
+    "why": "erpFormatMoneyKRW 를 import 해서 부르고 줄의 형을 적었다. 글은 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-spec-picker.js:positionSingle": {
+    "why": "화면 배율 함수 fomsUiZoom 을 ask 로 찾는다. 없으면 1 인 것은 그대로다",
+    "test": "tests/frontend/order_edit/e5a.test.ts"
+  }
+}

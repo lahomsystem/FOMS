@@ -4,7 +4,37 @@ import { closeSingle, openSingle } from './pick-one';
 import { isMobile } from './picker-place';
 
 // ============================ 다중 선택(wd-madd-*) ============================
-let multi = null;
+interface PickEntry {
+  key: string;
+  label?: string;
+  meta?: string;
+  payload?: unknown;
+}
+
+interface PickEntryGroup {
+  label?: string;
+  items?: PickEntry[];
+}
+
+export interface PickManyOptions {
+  title?: string;
+  groups?: PickEntryGroup[];
+  selectedKeys?: string[];
+  onConfirm?: (payloads: unknown[]) => void;
+}
+
+interface MultiView {
+  backdrop: HTMLDivElement;
+  panel: HTMLDivElement;
+  body: HTMLDivElement;
+  titleEl: HTMLSpanElement;
+  searchInput: HTMLInputElement;
+  addBtn: HTMLButtonElement;
+  selected: Map<string, unknown> | null;
+  onConfirm: ((payloads: unknown[]) => void) | null;
+}
+
+let multi: MultiView | null = null;
 
 function ensureMultiOverlay() {
   if (multi) return multi;
@@ -65,14 +95,15 @@ function ensureMultiOverlay() {
   return multi;
 }
 
-function makeCheckRow(item) {
+// 아래 함수들의 multi! · selected! 는 창이 열려 있는 동안 늘 있다.
+function makeCheckRow(item: PickEntry) {
   const row = document.createElement('label');
   row.className = 'wd-madd-opt';
   row.setAttribute('data-search', ((item.label || '') + ' ' + (item.meta || '')).toLowerCase());
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.className = 'wd-madd-opt__cb';
-  cb.checked = multi.selected.has(item.key);
+  cb.checked = multi!.selected!.has(item.key);
   const text = document.createElement('span');
   text.className = 'wd-madd-opt__label';
   text.textContent = item.label || '';
@@ -80,8 +111,8 @@ function makeCheckRow(item) {
   meta.className = 'wd-madd-opt__meta';
   meta.textContent = item.meta || '';
   cb.addEventListener('change', function () {
-    if (cb.checked) { multi.selected.set(item.key, item.payload); row.classList.add('is-checked'); }
-    else { multi.selected.delete(item.key); row.classList.remove('is-checked'); }
+    if (cb.checked) { multi!.selected!.set(item.key, item.payload); row.classList.add('is-checked'); }
+    else { multi!.selected!.delete(item.key); row.classList.remove('is-checked'); }
     updateMultiFooter();
   });
   if (cb.checked) row.classList.add('is-checked');
@@ -91,13 +122,13 @@ function makeCheckRow(item) {
   return row;
 }
 
-function expandMaddGroup(groupEl, listEl, open) {
+function expandMaddGroup(groupEl: HTMLElement, listEl: HTMLElement, open: boolean) {
   groupEl.classList.toggle('is-open', open);
   listEl.style.maxHeight = open ? listEl.scrollHeight + 'px' : '0px';
 }
 
-function renderMultiGroups(groups) {
-  const body = multi.body;
+function renderMultiGroups(groups: PickEntryGroup[]) {
+  const body = multi!.body;
   body.innerHTML = '';
   if (!groups || !groups.length) {
     const empty = document.createElement('div');
@@ -116,8 +147,8 @@ function renderMultiGroups(groups) {
       '<span class="wd-madd-group__name"></span>' +
       '<span class="wd-madd-group__meta"><span class="wd-madd-group__count"></span>' +
       '<span class="wd-madd-group__chev">\u25be</span></span>';
-    header.querySelector('.wd-madd-group__name').textContent = g.label || '';
-    header.querySelector('.wd-madd-group__count').textContent = (g.items || []).length + '개';
+    header.querySelector('.wd-madd-group__name')!.textContent = g.label || '';
+    header.querySelector('.wd-madd-group__count')!.textContent = (g.items || []).length + '개';
     const list = document.createElement('div');
     list.className = 'wd-madd-group__list';
     (g.items || []).forEach(function (item) { list.appendChild(makeCheckRow(item)); });
@@ -128,26 +159,26 @@ function renderMultiGroups(groups) {
     groupEl.appendChild(list);
     body.appendChild(groupEl);
     // 이미 선택된 항목이 있는 그룹은 펼쳐서 보이게
-    const hasChecked = (g.items || []).some(function (it) { return multi.selected.has(it.key); });
+    const hasChecked = (g.items || []).some(function (it) { return multi!.selected!.has(it.key); });
     expandMaddGroup(groupEl, list, hasChecked);
   });
 }
 
-function applyMultiFilter(query) {
+function applyMultiFilter(query: string) {
   if (!multi) return;
   const q = (query || '').trim().toLowerCase();
-  const groups = multi.body.querySelectorAll('.wd-madd-group');
+  const groups = multi.body.querySelectorAll<HTMLElement>('.wd-madd-group');
   for (let i = 0; i < groups.length; i++) {
-    const group = groups[i];
-    const rows = group.querySelectorAll('.wd-madd-opt');
+    const group = groups[i]!;
+    const rows = group.querySelectorAll<HTMLElement>('.wd-madd-opt');
     let visible = 0;
     for (let j = 0; j < rows.length; j++) {
-      const match = !q || rows[j].getAttribute('data-search').indexOf(q) !== -1;
-      rows[j].style.display = match ? '' : 'none';
+      const match = !q || rows[j]!.getAttribute('data-search')!.indexOf(q) !== -1;
+      rows[j]!.style.display = match ? '' : 'none';
       if (match) visible++;
     }
     group.style.display = visible ? '' : 'none';
-    const list = group.querySelector('.wd-madd-group__list');
+    const list = group.querySelector<HTMLElement>('.wd-madd-group__list')!;
     if (q) expandMaddGroup(group, list, visible > 0);
     else expandMaddGroup(group, list, (group.querySelectorAll('.wd-madd-opt.is-checked').length > 0));
   }
@@ -155,14 +186,14 @@ function applyMultiFilter(query) {
 
 function updateMultiFooter() {
   if (!multi) return;
-  const n = multi.selected.size;
+  const n = multi.selected!.size;
   multi.addBtn.textContent = n > 0 ? ('적용 (' + n + ')') : '적용';
 }
 
 function confirmMulti() {
   if (!multi) return;
-  const payloads = [];
-  multi.selected.forEach(function (p) { payloads.push(p); });
+  const payloads: unknown[] = [];
+  multi.selected!.forEach(function (p) { payloads.push(p); });
   const cb = multi.onConfirm;
   closeMulti();
   if (cb) cb(payloads);
@@ -182,16 +213,16 @@ function closeMulti() {
  * opts: { title, groups:[{label, items:[{key,label,meta,payload}]}],
  *         selectedKeys:[key...], onConfirm(payloads[]) }
  */
-function openMulti(opts) {
+function openMulti(opts: PickManyOptions) {
   opts = opts || {};
   const ov = ensureMultiOverlay();
   ov.onConfirm = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
   ov.selected = new Map();
-  (opts.selectedKeys || []).forEach(function (k) { ov.selected.set(k, { __preselect: true, key: k }); });
+  (opts.selectedKeys || []).forEach(function (k) { ov.selected!.set(k, { __preselect: true, key: k }); });
   // 사전선택 payload는 groups에서 실제 payload로 교체(렌더 전 보정)
   (opts.groups || []).forEach(function (g) {
     (g.items || []).forEach(function (it) {
-      if (ov.selected.has(it.key)) ov.selected.set(it.key, it.payload);
+      if (ov.selected!.has(it.key)) ov.selected!.set(it.key, it.payload);
     });
   });
   ov.titleEl.textContent = opts.title || '옵션 선택';
@@ -206,8 +237,9 @@ function openMulti(opts) {
 }
 
 export function startSpecPicker(): void {
-  if (window.__erpSpecPickerBound) return;
-  window.__erpSpecPickerBound = true;
+  const page = window as Window & { __erpSpecPickerBound?: boolean };
+  if (page.__erpSpecPickerBound) return;
+  page.__erpSpecPickerBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
 
   offer('ErpSpecPicker', { openSingle: openSingle, openMulti: openMulti, closeSingle: closeSingle, closeMulti: closeMulti }, { forOldScripts: true });
 }

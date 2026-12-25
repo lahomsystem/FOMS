@@ -7,6 +7,13 @@ import { emptyStateHtml, escapeHtml, pipClass, rowIsEmpty, rowPriceText, rowSpec
 let selectedIdx = 0;
 let searchQuery = '';
 
+/** 두 번 걸지 않으려고 window 에 남기는 표시. 옛 스크립트와 이름이 같아 어느 한쪽만 걸린다. */
+type FlagPage = Window & {
+  __ERP_ITEMS_MD_BOUND?: boolean;
+  __ERP_ITEMS_MD_KEYDOWN?: boolean;
+  __ERP_ITEMS_MD_HEIGHT_OBS?: ResizeObserver;
+};
+
 function shell() {
   return document.querySelector('.erp-items-master-detail-shell');
 }
@@ -23,20 +30,20 @@ function railListEl() {
   return document.getElementById('erp-md-rail-list');
 }
 
-function clampIndex(idx) {
+function clampIndex(idx: number) {
   const list = rows();
   if (!list.length) return 0;
   return Math.max(0, Math.min(idx, list.length - 1));
 }
 
-function shouldShowEmptyState(list) {
-  return list.length === 1 && rowIsEmpty(list[0]) && !searchQuery.trim();
+function shouldShowEmptyState(list: HTMLElement[]) {
+  return list.length === 1 && rowIsEmpty(list[0]!) && !searchQuery.trim();
 }
 
 function syncRailHeight() {
   if (!isActive()) return;
-  const rail = shell()?.querySelector('.item-rail');
-  const detail = shell()?.querySelector('.item-detail');
+  const rail = shell()?.querySelector<HTMLElement>('.item-rail');
+  const detail = shell()?.querySelector<HTMLElement>('.item-detail');
   if (!rail || !detail) return;
   const h = detail.offsetHeight;
   if (h > 0) rail.style.minHeight = h + 'px';
@@ -92,7 +99,7 @@ function renderRail() {
   listEl.classList.remove('is-empty-state');
 
   list.forEach(function (row, i) {
-    const nameRaw = String(row.querySelector('[data-erp="product_name"]')?.value || '').trim();
+    const nameRaw = String(row.querySelector<HTMLInputElement>('[data-erp="product_name"]')?.value || '').trim();
     const isEmpty = rowIsEmpty(row);
     const name = nameRaw || '미입력';
     const spec = rowSpecText(row);
@@ -133,7 +140,7 @@ function renderRail() {
   syncRailHeight();
 }
 
-function selectItem(idx) {
+function selectItem(idx: number) {
   if (!isActive()) return;
   const list = rows();
   if (!list.length) {
@@ -162,7 +169,7 @@ function refresh() {
   renderRail();
 }
 
-function afterRemove(removedIndex) {
+function afterRemove(removedIndex: number) {
   if (!isActive()) return;
   const list = rows();
   if (!list.length) {
@@ -174,17 +181,18 @@ function afterRemove(removedIndex) {
 }
 
 function bindHeightSync() {
-  if (window.__ERP_ITEMS_MD_HEIGHT_OBS) return;
+  const page = window as FlagPage;
+  if (page.__ERP_ITEMS_MD_HEIGHT_OBS) return;
   const detail = shell()?.querySelector('.item-detail');
   if (!detail || typeof ResizeObserver === 'undefined') return;
-  window.__ERP_ITEMS_MD_HEIGHT_OBS = new ResizeObserver(function () {
+  page.__ERP_ITEMS_MD_HEIGHT_OBS = new ResizeObserver(function () { // noqa: FOMS1 — 옛 스크립트와 함께 보는 감시기
     syncRailHeight();
   });
-  window.__ERP_ITEMS_MD_HEIGHT_OBS.observe(detail);
+  page.__ERP_ITEMS_MD_HEIGHT_OBS.observe(detail);
 }
 
 function bindControls() {
-  const root = shell();
+  const root = shell() as HTMLElement | null;
   if (!root || root.dataset.erpMdControlsBound === '1') return;
   root.dataset.erpMdControlsBound = '1';
 
@@ -193,7 +201,7 @@ function bindControls() {
   });
 
   document.getElementById('erp-md-rail-search')?.addEventListener('input', function (e) {
-    searchQuery = e.target.value || '';
+    searchQuery = (e.target as HTMLInputElement).value || '';
     renderRail();
   });
 
@@ -209,7 +217,7 @@ function bindControls() {
 
   document.getElementById('erp-md-rail-summary-btn')?.addEventListener('click', function () {
     const lines = rows().map(function (row, i) {
-      const name = String(row.querySelector('[data-erp="product_name"]')?.value || '').trim() || '(미입력)';
+      const name = String(row.querySelector<HTMLInputElement>('[data-erp="product_name"]')?.value || '').trim() || '(미입력)';
       return (i + 1) + '. ' + name + ' · ' + (rowSpecText(row) || '—') + ' · ' + (rowPriceText(row) || '—');
     });
     if (lines.length && typeof window.alert === 'function') {
@@ -219,12 +227,14 @@ function bindControls() {
 }
 
 function bindKeyboard() {
-  if (window.__ERP_ITEMS_MD_KEYDOWN) return;
-  window.__ERP_ITEMS_MD_KEYDOWN = true;
+  const page = window as FlagPage;
+  if (page.__ERP_ITEMS_MD_KEYDOWN) return;
+  page.__ERP_ITEMS_MD_KEYDOWN = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
   document.addEventListener('keydown', function (e) {
     if (!isActive()) return;
-    const tag = (e.target && e.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    const target = e.target as HTMLElement | null;
+    const tag = (target && target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
     if (!e.ctrlKey) return;
     if (e.key === 'ArrowUp') {
       e.preventDefault();
@@ -252,8 +262,9 @@ function tryInit() {
 }
 
 export function startItemsMaster(): void {
-  if (window.__ERP_ITEMS_MD_BOUND) return;
-  window.__ERP_ITEMS_MD_BOUND = true;
+  const page = window as FlagPage;
+  if (page.__ERP_ITEMS_MD_BOUND) return;
+  page.__ERP_ITEMS_MD_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
 
   offer('ErpItemsMasterDetail', {
     isActive: isActive,
