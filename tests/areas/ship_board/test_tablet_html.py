@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -396,7 +398,8 @@ CSS_SCENES = {
     # 상차 단추 모양은 늘 싣는 출고 일정판 묶음에 들어 있어 따로 싣지 않는다.
     "출고표": (TABLET_GRID, {}, ["css/components/foms-load-pick.css"], []),
     "옆 창의 상차 단추": (
-        SIDE_SHEET, _sheet_values(load_lines=LOAD_LINES), ["css/components/foms-load-pick.css"], [],
+        # 옆 창은 다른 탭으로 가도 남는다. 출고 묶음의 CSS 는 그때 빠지므로 옆 창이 따로 싣는다.
+        SIDE_SHEET, _sheet_values(load_lines=LOAD_LINES), ["css/components/foms-load-pick.css"], ["dist/ship-board-load-pick.css"],
     ),
     "옆 창의 두 공장 상차 글": (
         SIDE_SHEET, _sheet_values(load_text="상차 1공장 1장 · 2공장 1장"),
@@ -420,3 +423,14 @@ def test_싣는_CSS_가_정한_대로_바뀐다(app, scene) -> None:
 
     assert LINK.findall(before) == old_css
     assert LINK.findall(after) == new_css
+
+
+def test_옆_창이_싣는_CSS_에_상차_단추의_모양이_들어_있다() -> None:
+    """이름이 비슷한 상차 글 CSS(ship-board-load.css)를 실으면 다른 탭에서 단추 모양이 풀린다."""
+    folder = Path("frontend/ship_board")
+    styles = json.loads((folder / "entries.json").read_text(encoding="utf-8"))["styles"]
+
+    look = (folder / styles["ship-board-load-pick.css"]).read_text(encoding="utf-8")
+
+    for name in (".ship-sheet-load__row", ".ship-load__btn", ".ship-load--tab"):
+        assert name in look

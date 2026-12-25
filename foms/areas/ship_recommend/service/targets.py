@@ -204,7 +204,7 @@ def _add_screen_parts(
     with phase("asrec_enrich"):
         enrich_recommendations(answers, linked, db=db, render=render)
     with phase("asrec_linked"):
-        linked_by = build_linked_schedules_for_targets(db, order_ids, linked)
+        linked_by = build_linked_schedules_for_targets(db, order_ids)
     for answer in answers:
         answer["linked_as_schedules"] = linked_by.get(int(answer["order_id"]), [])
 

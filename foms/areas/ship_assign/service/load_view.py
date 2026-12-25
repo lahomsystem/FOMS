@@ -24,7 +24,14 @@ _PRODUCTION_RANK = STAGE_FORWARD_RANK["PRODUCTION"]
 
 
 def load_split_by_item(order: Any, sd: Any) -> Optional[dict[str, Any]]:
-    """상차 줄 — ``{text, factories: [{factory, items, done}]}`` 또는 None(위 설명). ``order`` 가 None 이면 AS 거르기를 건너뛴다."""
+    """주문의 제품을 상차지마다 몇 개씩 싣는지 한 줄로 만든다.
+
+    AS 주문이거나, 제품이 없거나, 2공장에서 만들거나 싣는 제품이 하나도 없으면 줄이 없다. ``order`` 가
+    None 이면 AS 인지는 보지 않는다.
+
+    Returns:
+        ``{text, factories: [{factory, items, done}]}``. 보일 줄이 없으면 None.
+    """
     if not isinstance(sd, dict) or (order is not None and row_is_as(order)):
         return None
     table = item_load_map(sd)

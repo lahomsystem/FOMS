@@ -3,6 +3,7 @@
   "styles": {
     "ship-board.css": "main.css",
     "ship-board-load.css": "styles/load-split.css",
+    "ship-board-load-pick.css": "styles/load-pick.css",
     "ship-board-ready.css": "styles/ready-badge.css",
     "ship-board-phone.css": "phone.css",
     "ship-board-table.css": "table.css",

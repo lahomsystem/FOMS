@@ -1,4 +1,4 @@
-"""휴대폰 출고 화면 한 벌을 모은다."""
+"""휴대폰 출고 화면에 보일 것을 모은다."""
 
 from __future__ import annotations
 

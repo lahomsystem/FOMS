@@ -114,14 +114,12 @@ def _linked_row(rec: dict[str, Any], as_order: Order, name_by_id: dict[int, str]
 def build_linked_schedules_for_targets(
     db,
     shipment_ids: list[int],
-    link_map: dict[int, int],
 ) -> dict[int, list[dict[str, Any]]]:
     """출고 주문마다 이미 붙은 AS 목록. 출고 주문에 적힌 연결 기록에서 만든다.
 
     Args:
         db: 세션.
         shipment_ids: 출고 주문 번호.
-        link_map: 쓰지 않는다. 옛 코드와 부르는 꼴을 맞추려고 둔다.
     """
     ships = load_orders_map(db, shipment_ids)
     snapshots = {sid: _linked_snapshots(ships.get(sid)) for sid in shipment_ids}

@@ -9,7 +9,7 @@
   "_compute_recommendation_payload": {"why": "저장된 것 꺼내기 · 잠그기 · 셈해 저장하기 · 답 만들기를 작은 함수로 나눴다. AS 이력을 그리는 함수는 주소 쪽에서 받는다.", "test": "tests/areas/ship_recommend/test_prewarm.py::test_all_ships_are_worked_out_and_unlocked"},
   "_render_asrec_timelines": {"why": "화면 틀을 그리는 함수를 주소 쪽에서 받아 쓴다.", "test": "tests/areas/ship_recommend/test_recommend_view.py::test_nearby_as_orders_are_shown"},
   "_enrich_recommendations": {"why": "화면 틀을 그리는 함수를 받아 쓰고, 없으면 이력을 그리지 않는다.", "test": "tests/areas/ship_recommend/test_recommend_view.py::test_nearby_as_orders_are_shown"},
-  "_build_linked_schedules_for_targets": {"why": "연결 기록 읽기 · 이름 바꾸기 · 한 줄 만들기를 작은 함수로 나눴다.", "test": "tests/areas/ship_recommend/test_recommend_view.py::test_linked_as_orders_are_listed"},
+  "_build_linked_schedules_for_targets": {"why": "연결 기록 읽기 · 이름 바꾸기 · 한 줄 만들기를 작은 함수로 나눴다. 받아만 두고 쓰지 않던 link_map 인자를 뺐다.", "test": "tests/areas/ship_recommend/test_recommend_view.py::test_linked_as_orders_are_listed"},
   "api_shipment_as_recommendations": {"why": "보기와 미리 셈에 되풀이되던 앞뒤를 한 함수로 모았다.", "test": "tests/areas/ship_recommend/test_recommend_view.py::test_request_values"},
   "api_shipment_as_recommendations_prewarm": {"why": "보기와 미리 셈에 되풀이되던 앞뒤를 한 함수로 모았다.", "test": "tests/areas/ship_recommend/test_prewarm.py::test_all_ships_are_worked_out_and_unlocked"},
   "api_shipment_as_recommendations_apply": {"why": "붙이기와 떼기에 되풀이되던 앞뒤를 한 함수로 모았다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_apply_is_same"},

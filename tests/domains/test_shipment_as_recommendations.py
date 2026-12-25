@@ -12,7 +12,8 @@ from models import InstallationWorker, Order, OrderEvent, OrderScheduleDate, Use
 
 import tests.support.ship_recommend_paths as shipment_rec_api
 import foms.services.shipment_as_recommendation_cache as shipment_rec_cache
-from tests.support.ship_assign_paths import active_worker_ids, assign_worker
+from foms.services.crew.assignments import assign_worker
+from tests.support.ship_assign_paths import active_worker_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_cycle_service import (
     project_current_as_cycle,

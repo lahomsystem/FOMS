@@ -7,6 +7,7 @@ RUNS 는 서버 하나를 이어서 쓴다. 앞 묶음이 저장한 것이 뒤 �
 """
 from __future__ import annotations
 
+from tools.qa.behave import ship_board_leave as leave
 from tools.qa.behave import ship_board_names as names
 from tools.qa.behave import ship_board_pc as pc
 from tools.qa.behave import ship_board_phone as phone
@@ -65,4 +66,7 @@ RUNS = all_settled([
     Run("shipper", "tablet", recommend.rec_open),
     Run("shipper", "phone", recommend.rec_open),
     Run("admin", "pc", recommend.rec_apply),
+    Run("admin", "pc", leave.leave_note),
+    Run("shipper", "tablet", leave.leave_sheet),
+    Run("admin", "pc", leave.leave_recommend),
 ])

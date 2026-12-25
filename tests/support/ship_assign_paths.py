@@ -15,10 +15,6 @@ _CODE = {
         "foms.services.crew.assignments:active_worker_ids",
         "foms.areas.ship_assign.service.crew_assignments:active_worker_ids",
     ),
-    "assign_worker": (
-        "foms.services.crew.assignments:assign_worker",
-        "foms.areas.ship_assign.service.crew_assignments:assign_worker",
-    ),
     "day_places_refs": (
         "foms.services.shipment.day_load:day_places_refs",
         "foms.areas.ship_assign.service.load_view:day_places_refs",

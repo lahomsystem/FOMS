@@ -22,7 +22,8 @@ from __future__ import annotations
 import time
 
 
-from tests.support.ship_assign_paths import active_worker_ids, assign_worker
+from foms.services.crew.assignments import assign_worker
+from tests.support.ship_assign_paths import active_worker_ids
 from foms.services.orders.as_cycle_service import (
     project_current_as_cycle,
     register_as_cycle,

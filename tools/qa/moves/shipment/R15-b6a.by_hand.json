@@ -257,7 +257,7 @@
   },
   "static/js/shipment/ship-item-load.js:@274": {
     "why": "startItemLoad 의 listenOnDocument 로 옮기고, 단추마다 할 일을 표로 적어 pressFirst 에 넘긴다",
-    "test": "tests/frontend/ship_board/item-load/staged.test.ts::화면을 떠나면 더 듣지 않는다"
+    "test": "tests/frontend/ship_board/item-load/staged.test.ts::다른 탭에서도 남은 서랍의 상차가 눌리고, 새 출고 화면이 오면 그만 듣는다"
   },
   "static/js/shipment/ship-item-load-both.js:onBoth": {
     "why": "window.FomsShipLoad 를 거치지 않고 choose 를 바로 부른다. 끄면 만든 공장으로 돌아가는 것은 같다",

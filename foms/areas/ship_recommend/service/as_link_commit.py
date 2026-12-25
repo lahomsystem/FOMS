@@ -71,7 +71,7 @@ def detach_as_recommendation_and_commit(
     audit_label: str = "AS 탭 기준 일정 연결만 해제", cache_reason: str = "api_as_schedule_link",
     **kwargs: Any,
 ) -> Dict[str, Any]:
-    """:func:`detach_as_recommendation` + 감사 로그 + 커밋 + 캐시 무효화 한 벌."""
+    """방문일과 담당은 두고 연결만 푼 뒤, 감사 로그를 적어 커밋하고 캐시를 비운다."""
     return _change_and_commit(
         detach_as_recommendation, session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
         actor_user_id=actor_user_id, audit_label=audit_label, cache_reason=cache_reason, **kwargs,
@@ -150,11 +150,11 @@ def apply_as_recommendation_and_commit(
     audit_label: str = "출고 대시보드 AS 추천 적용", cache_reason: str = "shipment_as_recommendations_apply",
     **kwargs: Any,
 ) -> Dict[str, Any]:
-    """출고 [넣기]와 AS 탭 [매칭]이 **같이 부르는** 넣기 한 벌(적용 + 감사 로그 + 커밋 + 캐시 무효화).
+    """AS 를 출고 줄에 붙이고 감사 로그를 적어 커밋한 뒤, 캐시를 비우고 기사님께 알린다.
 
-    :func:`apply_as_recommendation` 의 인자(``cycle_id``·``force``·``system_log_text`` 등)를 그대로
-    받는다. 실패하면 롤백하고 예외(:class:`ASRecommendationError`·``ASCycleError`` 등)를 올린다 —
-    HTTP 변환은 호출자 몫이다.
+    출고 [넣기]와 AS 탭 [매칭]이 함께 부른다. 나머지 인자(``cycle_id`` · ``force`` ·
+    ``system_log_text`` 등)는 :func:`apply_as_recommendation` 에 그대로 넘긴다. 실패하면 롤백하고 예외를
+    올린다. 답으로 바꾸는 일은 부르는 쪽이 한다.
     """
     result = _change_and_commit(
         apply_as_recommendation, session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
@@ -185,7 +185,10 @@ def cancel_as_recommendation_and_commit(
     audit_label: str = "출고 대시보드 AS 추천 취소", cache_reason: str = "shipment_as_recommendations_cancel",
     **kwargs: Any,
 ) -> Dict[str, Any]:
-    """출고 [취소]와 AS 탭 [매칭됨 → 해제]가 같이 부르는 취소 한 벌(복원 + 감사 로그 + 커밋 + 캐시)."""
+    """붙인 AS 를 떼어 앞 방문일과 담당으로 되돌리고, 감사 로그를 적어 커밋한 뒤 캐시를 비운다.
+
+    출고 [취소]와 AS 탭 [매칭됨 → 해제]가 함께 부른다.
+    """
     return _change_and_commit(
         cancel_as_recommendation, session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
         actor_user_id=actor_user_id, audit_label=audit_label, cache_reason=cache_reason, **kwargs,

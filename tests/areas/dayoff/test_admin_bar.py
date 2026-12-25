@@ -74,3 +74,14 @@ def test_싣는_줄을_빼면_누구에게나_옛_줄과_같다() -> None:
     for role, team, is_construction, is_freelancer in people:
         page = {"current_user": _user(role, team), "is_construction_team": is_construction, "shipment_freelancer_view": is_freelancer}
         assert without_assets(_bar(NEW, **page)) == without_assets(_bar(OLD, area_is_new=lambda name: False, **page)), (role, team, is_construction, is_freelancer)
+
+
+@pytest.mark.parametrize("sheet", ["admin.css", "worker.css"])
+def test_시공_첫_화면의_모양은_두_묶음에_모두_들어_있다(sheet: str) -> None:
+    """관리자는 홈이나 출고에서 받은 CSS 로 시공 첫 화면을 본다. 한쪽에서만 빠지면 단추가 작아진다."""
+    folder = Path("frontend/dayoff")
+
+    assert "@import './construction-home.css';" in (folder / sheet).read_text(encoding="utf-8")
+    home = (folder / "construction-home.css").read_text(encoding="utf-8")
+    for look in (".erp-construction-mobile-v2 a.fld-listlink {", ".erp-construction-mobile-v2 a.fld-paycard {"):
+        assert look in home

@@ -35,16 +35,21 @@
         "foms/services/shipment_dashboard_helpers.py:visible_spec_units"
       ]
     },
-    "foms/areas/ship_assign/service/crew_workers.py": {
-      "about": "시공 작업자 명부.",
-      "from": [
-        "foms/services/crew/workers.py:*"
-      ]
-    },
     "foms/areas/ship_assign/service/crew_assignments.py": {
       "about": "주문에 붙인 시공 작업자 기록.",
       "from": [
-        "foms/services/crew/assignments.py:*"
+        "foms/services/crew/workers.py:CrewError",
+        "foms/services/crew/workers.py:CrewValidationError",
+        "foms/services/crew/assignments.py:MAX_INSTALLATION_WORKERS",
+        "foms/services/crew/assignments.py:REASON_MAX",
+        "foms/services/crew/assignments.py:AssignmentCapExceededError",
+        "foms/services/crew/assignments.py:InactiveWorkerError",
+        "foms/services/crew/assignments.py:_lock_order",
+        "foms/services/crew/assignments.py:_active_rows",
+        "foms/services/crew/assignments.py:_assert_active_worker",
+        "foms/services/crew/assignments.py:_clean_reason",
+        "foms/services/crew/assignments.py:replace_workers",
+        "foms/services/crew/assignments.py:active_worker_ids"
       ]
     }
   },
