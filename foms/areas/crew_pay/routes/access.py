@@ -9,8 +9,9 @@ from typing import Any, Optional, TypeVar
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.crew_pay.schemas.month_names import valid_month
 from foms.areas.crew_pay.service.entries import EntryError
-from foms.areas.crew_pay.service.inquiries import MSG_BAD_MONTH, valid_month
+from foms.areas.crew_pay.service.inquiries import MSG_BAD_MONTH
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
 from foms.services.settlement_channel_access import is_accounting_or_admin
@@ -27,6 +28,12 @@ def ok(data: Any, status: int = 200):
 
 def fail(status: int, error: str, data: Any = None):
     return jsonify({"success": False, "data": data, "error": error}), status
+
+
+def request_body() -> dict[str, Any]:
+    """보내온 JSON. 사전이 아니면 빈 사전으로 본다."""
+    body = request.get_json(silent=True)
+    return body if isinstance(body, dict) else {}
 
 
 def accounting_user() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:

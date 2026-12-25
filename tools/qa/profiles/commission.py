@@ -6,18 +6,22 @@ from __future__ import annotations
 
 import json
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, go, key, narrow, pick
 
 MINE, TAB, API = "/erp/my-commission", "/erp/settlement?tab=commission", "/api/sales-commission"
 #: 준비물의 첫 프리랜서. 관리자는 누구 것을 볼지 적어야 내 수수료가 열린다.
-PAGE = f"{MINE}?user_id=9"
+MY_PAGE = f"{MINE}?user_id=9"
+#: 스위치가 바뀌었는지 보는 첫 화면. 주소에 물음표가 있으면 옮겨 간 곳을 알아보지 못한다.
+PAGE = "/erp/settlement"
 MONTHS = ("2026-09", "2026-10", "2026-11", "2026-12")
 ROW, DRAWING, ESCAPE = ".foms-mc__sum", ".foms-mc__item[open] [data-foms-mc-drawing]", key("Escape")
 OPEN_ROW = click(f'.foms-mc__item:has([data-foms-mc-drawing]) {ROW}')
 #: 탭은 이름 차례로 첫 프리랜서의 지난달(11월)을 연다.
 NOVEMBER = (go(TAB),)
 CLOSE_WINDOW, DEDUCT_WINDOW = click("[data-settlement-cm-close-open]"), click("[data-settlement-cm-ded]")
+
+MY_FIRST = Shot("first", "처음", (go(MY_PAGE),))
 
 
 def stage_addresses(get: Get) -> list[str]:
@@ -34,7 +38,7 @@ def stage_addresses(get: Get) -> list[str]:
 
 
 MY_PRESSES: tuple[Step, ...] = (
-    click(ROW), OPEN_ROW, click(DRAWING), key("ArrowRight"), ESCAPE, click(".foms-mc__basis-btn", 1), click(ROW),
+    go(MY_PAGE), click(ROW), OPEN_ROW, click(DRAWING), key("ArrowRight"), ESCAPE, click(".foms-mc__basis-btn", 1), click(ROW),
     click(".foms-mc__basis-btn"), click(".foms-mc__step"), click(ROW), click(".foms-mc__recent-month"))
 TAB_PRESSES: tuple[Step, ...] = (
     *NOVEMBER, click('[data-settlement-cm-basis="measurement"]'), click('[data-settlement-cm-basis="completion"]'),
@@ -62,19 +66,19 @@ PROFILE = AreaProfile(
         BehaveRun("tab", "commission", ("tab_*",)),
         BehaveRun("settings", "commission", ("settings_*",))),
     shots=(
-        FIRST,
+        MY_FIRST,
         Shot("row", "주문을 펼침", (OPEN_ROW,)),
         Shot("viewer", "도면 크게 보기", (click(DRAWING),)),
         Shot("measured", "실측 기준", (ESCAPE, click(".foms-mc__basis-btn", 1))),
-        Shot("closed", "마감한 달", (go(f"{PAGE}&month=2026-10"),)),
+        Shot("closed", "마감한 달", (go(f"{MY_PAGE}&month=2026-10"),)),
         Shot("tab", "정산 화면의 수수료 탭", NOVEMBER),
         Shot("deduct", "차감 창", (DEDUCT_WINDOW,)),
         Shot("close", "마감 창", (ESCAPE, CLOSE_WINDOW))),
     phone_shots=(
-        FIRST,
+        MY_FIRST,
         Shot("row", "주문을 펼침", (OPEN_ROW,)),
         Shot("viewer", "도면 크게 보기", (click(DRAWING),)),
-        Shot("closed", "마감한 달", (go(f"{PAGE}&month=2026-10"),))),
+        Shot("closed", "마감한 달", (go(f"{MY_PAGE}&month=2026-10"),))),
     presses=(*MY_PRESSES, narrow(-240), narrow(240), *TAB_PRESSES),
     phone_presses=MY_PRESSES,
     stage_addresses=stage_addresses)

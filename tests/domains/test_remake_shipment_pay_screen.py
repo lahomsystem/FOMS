@@ -17,7 +17,7 @@ import pytest
 
 from tests.support.crew_pay_paths import build_export, month_view as mv, order_from_structured
 from foms.services.orders import remake_state as rs
-from tests.support.crew_pay_paths import statement_words as web
+from foms.web import installer_pay as web
 from tests.domains._installer_pay_support import D, M, calc, person
 
 RV_DAY = "2026-12-20"

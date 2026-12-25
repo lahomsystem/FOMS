@@ -5,9 +5,9 @@ from __future__ import annotations
 from flask import abort, g, render_template, request, url_for
 
 from foms.areas.crew_pay.routes.linked import current_linked_name
+from foms.areas.crew_pay.schemas.month_names import valid_month
 from foms.areas.crew_pay.service import phone_view
 from foms.areas.crew_pay.service.settings_phone import phone_is_hidden
-from foms.areas.crew_pay.service.statement_words import _MONTH_RE
 from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.core.auth import login_required
 from foms.core.db import get_db
@@ -36,7 +36,7 @@ def my_installer_pay():
     today = datetime_kst.get_today_kst()
     this_month = today.strftime("%Y-%m")
     asked = request.args.get("month", "")
-    month = asked if _MONTH_RE.match(asked) and asked <= this_month else this_month
+    month = asked if valid_month(asked) and asked <= this_month else this_month
 
     def link(target: str) -> str:
         return url_for("installer_pay_web.my_installer_pay", month=target)

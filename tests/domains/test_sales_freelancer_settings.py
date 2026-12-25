@@ -5,9 +5,12 @@
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from db import db_session
+from foms.services.notifications import badge_cache
 from foms.services.sales_commission.settings import (
     SETTINGS_KEY,
     FreelancerSettingsError,
@@ -294,6 +297,19 @@ def test_open_live_connection_is_cut_only_for_an_active_freelancer(app, monkeypa
     saved = client.post(API, json={"user_id": sales_id, **_payload(active=active), "version": 0})
     assert saved.status_code == 200
     assert cut == ([sales_id] if active else [])
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_saving_forgets_the_bell_number_only_for_an_active_freelancer(app, active):
+    """켜서 저장하면 옛 알림이 숨으므로, 기억해 둔 종 숫자도 지워야 바로 줄어든다. 다른 사람 것은 그대로 둔다."""
+    sales, other = _make_user("STAFF", "SALES"), _make_user("STAFF", "SALES")
+    sales_id, other_id = sales.id, other.id
+    client, _user = _as(app, "ADMIN", "CS")
+    badge_cache._badge_cache.update({sales_id: (5, time.time() + 600), other_id: (7, time.time() + 600)})
+    saved = client.post(API, json={"user_id": sales_id, **_payload(active=active), "version": 0})
+    assert saved.status_code == 200
+    assert (sales_id in badge_cache._badge_cache) is not active
+    assert other_id in badge_cache._badge_cache
 
 
 def test_page_admin_has_edit_controls(app):

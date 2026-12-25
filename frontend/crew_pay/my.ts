@@ -32,7 +32,8 @@ function focusAsked(root: HTMLElement): void {
   line.scrollIntoView({ block: 'center' });
 }
 
-startScreen('[data-ip-root]', 'js/installer_pay/my-statement.js', (root) => {
+// 옛 스크립트는 window 에 이름을 남기지 않아 둘째 칸이 비었다. 문서에 남는 것은 사라진 옛 문의 창을 닫는 Esc 하나라 새 화면과 겹치지 않는다.
+startScreen('[data-ip-root]', '', (root) => {
   wireSheet(root);
   focusAsked(root);
 });

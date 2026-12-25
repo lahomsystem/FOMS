@@ -396,7 +396,6 @@ _CODE = {
         "foms.areas.crew_pay.service.inquiry_notice:notify_inquiry_created",
     ),
     # installer_pay
-    "statement_words": ("foms.web.installer_pay", "foms.areas.crew_pay.service.statement_words"),
     "reset_linked_cache_for_tests": (
         "foms.web.installer_pay:reset_linked_cache_for_tests",
         "foms.web.installer_pay:reset_linked_cache_for_tests",

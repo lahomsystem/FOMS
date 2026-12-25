@@ -5,10 +5,9 @@ from __future__ import annotations
 import logging
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-from flask import request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from foms.areas.crew_pay.routes.access import accounting_user, fail, ok
+from foms.areas.crew_pay.routes.access import SAVE_FAILED, accounting_user, fail, ok, request_body
 from foms.areas.crew_pay.service import live_cache
 from foms.areas.crew_pay.service.distance import measure_now, origin_from_settings
 from foms.areas.crew_pay.service.distance_refresh import mark_for_refresh
@@ -22,7 +21,6 @@ from models import Order, SecurityLog
 logger = logging.getLogger(__name__)
 KM_MAX = 10_000
 REFRESH_MAX = 200
-_SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _ORIGIN_NOT_FOUND = "기준 주소의 위치를 찾지 못했습니다. 주소를 도로명이나 지번까지 정확히 적어 주세요."
 _ORIGIN_LOOKUP_FAILED = "기준 주소의 위치를 지금 찾을 수 없습니다. 잠시 뒤 다시 저장해 주세요."
 
@@ -57,11 +55,6 @@ def _fill_origin_coords(settings) -> str | None:
     return None
 
 
-def _body() -> dict:
-    body = request.get_json(silent=True)
-    return body if isinstance(body, dict) else {}
-
-
 def api_get_settings():
     """설정 읽기(줄이 없으면 version 0 과 처음 값)."""
     _actor, denied = accounting_user()
@@ -79,7 +72,7 @@ def api_save_settings():
     actor, denied = accounting_user()
     if denied:
         return denied
-    body = _body()
+    body = request_body()
     base_version = body.get("base_version", body.get("version"))
     origin_error = _fill_origin_coords(body.get("settings"))
     if origin_error:
@@ -106,7 +99,7 @@ def api_save_settings():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 설정 저장 실패")
-        return fail(500, _SAVE_FAILED)
+        return fail(500, SAVE_FAILED)
     return ok({"version": version, "settings": cleaned})
 
 
@@ -115,7 +108,7 @@ def api_freight_preview():
     _actor, denied = accounting_user()
     if denied:
         return denied
-    body = _body()
+    body = request_body()
     try:
         km = int(Decimal(str(body.get("km"))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     except (InvalidOperation, ValueError, TypeError):
@@ -148,7 +141,7 @@ def api_refresh_distances():
     actor, denied = accounting_user()
     if denied:
         return denied
-    ids = _order_ids(_body().get("order_ids"))
+    ids = _order_ids(request_body().get("order_ids"))
     if ids is None:
         return fail(400, f"다시 잴 주문을 1 ~ {REFRESH_MAX}건 골라 주세요.")
     db = get_db()
@@ -163,7 +156,7 @@ def api_refresh_distances():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 거리 다시 재기 표시 실패")
-        return fail(500, _SAVE_FAILED)
+        return fail(500, SAVE_FAILED)
     measured = _measure_marked(db, marked.to_measure, origin)
     live_cache.drop()   # 거리는 주문에 붙어 어느 달인지 모른다 — 전부 지운다
     return ok({"refreshed": marked.refreshed, "not_measured_yet": marked.waiting, "skipped": marked.skipped,

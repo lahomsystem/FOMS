@@ -26,4 +26,4 @@ function openDrawing(event: MouseEvent): void {
   if (isBigPhotoOpen()) event.preventDefault();
 }
 
-startScreen('.foms-mc', 'js/sales_commission/my-commission-drawings.js', (root) => root.addEventListener('click', openDrawing));
+startScreen('.foms-mc', '__FOMS_MC_DRAWINGS_BOUND', (root) => root.addEventListener('click', openDrawing));

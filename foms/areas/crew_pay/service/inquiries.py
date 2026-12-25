@@ -6,6 +6,7 @@ import re
 from typing import Any, Mapping, Optional
 
 from foms.areas.crew_pay.queries.users import names_by_user
+from foms.areas.crew_pay.schemas.month_names import valid_month
 from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings
@@ -26,7 +27,6 @@ REASONS = {
 LINE_KINDS = ("item", "fill", "as", "remake", "manual", "freight", "extra")
 MAX_MESSAGE = 500
 MAX_ANSWER = 1000
-_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _DAY_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
 MSG_UNLINKED = "이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요."
 MSG_BAD_MONTH = "달은 2026-11 처럼 연도-월로 적어 주세요."
@@ -51,11 +51,6 @@ class InquiryError(Exception):
 # --------------------------------------------------------------------------- #
 # 신원 · 입력 거르기
 # --------------------------------------------------------------------------- #
-def valid_month(month: Any) -> bool:
-    """``YYYY-MM`` 꼴인가."""
-    return isinstance(month, str) and bool(_MONTH_RE.match(month))
-
-
 def linked_worker_name(db: Any, user_id: int) -> Optional[str]:
     """계정이 붙은 기사님 이름(시공비 설정을 바로 읽음). 기존 내 시공비 화면과 같은 함수를 쓴다. 없으면 None."""
     return linked_names_from_value(saved_setting(db, SETTINGS_KEY, fresh=True).value).get(int(user_id))

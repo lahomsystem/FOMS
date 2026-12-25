@@ -501,7 +501,6 @@
         "foms/services/installer_pay/inquiries.py:LINE_KINDS",
         "foms/services/installer_pay/inquiries.py:MAX_MESSAGE",
         "foms/services/installer_pay/inquiries.py:MAX_ANSWER",
-        "foms/services/installer_pay/inquiries.py:_MONTH_RE",
         "foms/services/installer_pay/inquiries.py:_DAY_RE",
         "foms/services/installer_pay/inquiries.py:MSG_UNLINKED",
         "foms/services/installer_pay/inquiries.py:MSG_BAD_MONTH",
@@ -513,7 +512,6 @@
         "foms/services/installer_pay/inquiries.py:MSG_NOT_FOUND",
         "foms/services/installer_pay/inquiries.py:MSG_ALREADY_DONE",
         "foms/services/installer_pay/inquiries.py:InquiryError",
-        "foms/services/installer_pay/inquiries.py:valid_month",
         "foms/services/installer_pay/inquiries.py:linked_worker_name",
         "foms/services/installer_pay/inquiries.py:_text",
         "foms/services/installer_pay/inquiries.py:clean_line_ref",
@@ -651,42 +649,15 @@
         "foms/web/installer_pay.py:my_installer_pay"
       ]
     },
-    "foms/areas/crew_pay/service/statement_words.py": {
-      "about": "옛 명세서의 글 셈(재시공 시험이 부른다).",
-      "from": [
-        "foms/web/installer_pay.py:_MONTH_RE",
-        "foms/web/installer_pay.py:TAX_WITHHOLD",
-        "foms/web/installer_pay.py:TAX_VAT",
-        "foms/web/installer_pay.py:TAX_NONE",
-        "foms/web/installer_pay.py:_DAY_RE",
-        "foms/web/installer_pay.py:_WEEKDAYS",
-        "foms/web/installer_pay.py:_TAX_LABELS",
-        "foms/web/installer_pay.py:_ADJ_WHAT",
-        "foms/web/installer_pay.py:_KIND_CARRY",
-        "foms/web/installer_pay.py:_int",
-        "foms/web/installer_pay.py:_won",
-        "foms/web/installer_pay.py:_signed_won",
-        "foms/web/installer_pay.py:_month_word",
-        "foms/web/installer_pay.py:_day_label",
-        "foms/web/installer_pay.py:_units",
-        "foms/web/installer_pay.py:_positive",
-        "foms/web/installer_pay.py:_order_no",
-        "foms/web/installer_pay.py:_kst_md",
-        "foms/web/installer_pay.py:_counted",
-        "foms/web/installer_pay.py:_product_row",
-        "foms/web/installer_pay.py:_decided_remake",
-        "foms/web/installer_pay.py:_day_view",
-        "foms/web/installer_pay.py:_adjust_view",
-        "foms/web/installer_pay.py:_statement_view"
-      ]
-    },
     "foms/areas/crew_pay/schemas/month_names.py": {
-      "about": "달 이름(YYYY-MM)을 앞뒤로 옮긴다.",
+      "about": "달 이름(YYYY-MM)의 꼴을 보고, 앞뒤로 옮긴다.",
       "from": [
         "foms/services/installer_pay/adjust.py:WINDOW_MONTHS",
         "foms/services/installer_pay/adjust.py:shift_month",
         "foms/services/installer_pay/adjust.py:months_around",
-        "foms/services/installer_pay/lines.py:_in_month as in_month"
+        "foms/services/installer_pay/lines.py:_in_month as in_month",
+        "foms/services/installer_pay/inquiries.py:_MONTH_RE",
+        "foms/services/installer_pay/inquiries.py:valid_month"
       ]
     },
     "foms/areas/crew_pay/schemas/worker_key.py": {

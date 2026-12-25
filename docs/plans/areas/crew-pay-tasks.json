@@ -408,8 +408,7 @@
     "foms/areas/crew_pay/routes/read.py",
     "foms/areas/crew_pay/routes/settings.py",
     "foms/areas/crew_pay/routes/ticks.py",
-    "foms/areas/crew_pay/routes/year.py",
-    "foms/areas/crew_pay/service/statement_words.py"
+    "foms/areas/crew_pay/routes/year.py"
    ],
    "worker": "fixer",
    "model": "opus",

@@ -57,4 +57,4 @@ function start(root: HTMLElement): void {
   watchTab(tab);
 }
 
-startScreen('[data-foms-settlement-commission]', 'js/settlement/commission.js', start);
+startScreen('[data-foms-settlement-commission]', 'FomsSettleCommission', start);

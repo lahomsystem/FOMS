@@ -8,7 +8,16 @@ from typing import Any, Callable
 from flask import g, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.crew_pay.routes.access import accounting_month, accounting_user, asked_month, fail, ok
+from foms.areas.crew_pay.routes.access import (
+    SAVE_FAILED,
+    accounting_month,
+    accounting_user,
+    asked_month,
+    fail,
+    ok,
+    request_body,
+)
+from foms.areas.crew_pay.schemas.month_names import valid_month
 from foms.areas.crew_pay.service.inquiries import (
     InquiryError,
     MSG_BAD_MONTH,
@@ -19,7 +28,6 @@ from foms.areas.crew_pay.service.inquiries import (
     linked_worker_name,
     list_mine,
     list_month,
-    valid_month,
 )
 from foms.areas.crew_pay.service.inquiry_lines import assert_my_line
 from foms.areas.crew_pay.service.inquiry_notice import notify_inquiry_answered, notify_inquiry_created
@@ -29,14 +37,8 @@ from foms.core.db import get_db
 from models import InstallerPayInquiry, SecurityLog
 
 logger = logging.getLogger(__name__)
-_SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _READ_FAILED = "자료를 읽지 못했습니다. 잠시 뒤 다시 해 주세요."
 _NAME_MAX = 40
-
-
-def _body() -> dict:
-    body = request.get_json(silent=True)
-    return body if isinstance(body, dict) else {}
 
 
 def _my_user() -> tuple[Any, Any]:
@@ -65,7 +67,7 @@ def api_create_my_inquiry():
     user, denied = _my_user()
     if denied:
         return denied
-    body = _body()
+    body = request_body()
     db = get_db()
     try:
         row = create_inquiry(db, user=user, month=body.get("month"), line_ref=body.get("line_ref"),
@@ -83,7 +85,7 @@ def api_create_my_inquiry():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 문의 저장 실패 user=%s", getattr(user, "id", None))
-        return fail(500, _SAVE_FAILED)
+        return fail(500, SAVE_FAILED)
     _notify(notify_inquiry_created, view["id"], int(user.id))
     return ok({"inquiry": view}, 201)
 
@@ -133,7 +135,7 @@ def api_answer_inquiry(inquiry_id: int):
         return denied
     db = get_db()
     try:
-        row = answer_inquiry(db, inquiry_id=inquiry_id, actor=actor, answer=_body().get("answer"))
+        row = answer_inquiry(db, inquiry_id=inquiry_id, actor=actor, answer=request_body().get("answer"))
         view = inquiry_view(row)
         db.add(SecurityLog(user_id=int(actor.id), action="INSTALLER_PAY_INQUIRY_ANSWERED",
                            target_type="installer_pay_inquiry", target_id=inquiry_id,
@@ -145,7 +147,7 @@ def api_answer_inquiry(inquiry_id: int):
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 문의 답 저장 실패 id=%s", inquiry_id)
-        return fail(500, _SAVE_FAILED)
+        return fail(500, SAVE_FAILED)
     _notify(notify_inquiry_answered, inquiry_id, int(actor.id))
     return ok({"inquiry": view})
 

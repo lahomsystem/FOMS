@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date
 from typing import Any, Optional
 
 from foms.areas.crew_pay.queries.statement_rows import statement_rows
 from foms.areas.crew_pay.service.month_view import month_view
+from foms.areas.crew_pay.schemas.month_names import valid_month
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings_locked
 from foms.areas.crew_pay.schemas.month_kinds import STATUS_CLOSED, STATUS_OPEN, STATUS_PAID
@@ -15,7 +15,6 @@ from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services.datetime_kst import now_utc_naive
 from models import InstallerPayStatement
 
-MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 REASON_MAX = 500
 _CLOSED_MSG = "이미 마감한 달입니다. 고칠 것이 있으면 관리자가 마감을 풀어 주세요."
 
@@ -38,7 +37,7 @@ class ClosingError(Exception):
 # --------------------------------------------------------------------------- #
 def _month(value: Any) -> str:
     month = str(value or "").strip()
-    if not MONTH_RE.match(month):
+    if not valid_month(month):
         raise ClosingError("달을 YYYY-MM 꼴로 보내 주세요.")
     return month
 

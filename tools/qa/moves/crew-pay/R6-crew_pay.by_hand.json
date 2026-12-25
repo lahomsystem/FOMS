@@ -231,14 +231,6 @@
     "why": "기사님 찾기는 요청에 한 번만 한다. 서랍용 60초 표는 옛 자리에 둔다",
     "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
   },
-  "foms/web/installer_pay.py:_day_view": {
-    "why": "돈이 되는 줄 모으기를 함수로 뺐다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_closed_month_same"
-  },
-  "foms/web/installer_pay.py:_statement_view": {
-    "why": "요약 줄과 세금 줄을 함수로 뺐다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_closed_month_same"
-  },
   "foms/services/installer_pay/days.py:person_totals": {
     "why": "하루 셈과 사람 합계를 짧은 함수로 나누고 person_totals 로 뺐다",
     "test": "tests/domains/test_crew_pay_money_same.py::test_days_and_totals_same"
@@ -248,7 +240,7 @@
     "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
   },
   "foms/web/installer_pay.py:_linked_names": {
-    "why": "설정을 구역의 load_settings 로 읽는다. 이름을 고르는 셈은 그대로다",
+    "why": "설정을 phone_view 의 settings_value 로 읽는다. 이름을 고르는 셈은 그대로다",
     "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
   },
   "foms/api/installer_pay/settings_api.py:_route_converter": {
@@ -258,5 +250,69 @@
   "foms/api/installer_pay/settings_api.py:_geocode": {
     "why": "길 찾기를 바탕의 문(foms.core.address)으로 부른다. 문이 옛 변환기를 그대로 만든다",
     "test": "tests/domains/test_installer_pay_distance.py"
+  },
+  "foms/api/installer_pay/entries_api.py:api_create_entry": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다. 답과 기록하는 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/entries_api.py:api_void_entry": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다. 답과 기록하는 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/entries_api.py:api_manual_distance": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다. 답과 기록하는 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/entries_api.py:_SAVE_FAILED": {
+    "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/entries_api.py:_body": {
+    "why": "routes/access.py 의 request_body 하나로 모았다. 하는 일은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/closing_api.py:_SAVE_FAILED": {
+    "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/closing_api.py:_body": {
+    "why": "routes/access.py 의 request_body 하나로 모았다. 하는 일은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/settings_api.py:_SAVE_FAILED": {
+    "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/settings_api.py:_body": {
+    "why": "routes/access.py 의 request_body 하나로 모았다. 하는 일은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:_SAVE_FAILED": {
+    "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_inquiries_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:_body": {
+    "why": "routes/access.py 의 request_body 하나로 모았다. 하는 일은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_inquiries_same"
+  },
+  "foms/api/installer_pay/entries_api.py:_drop": {
+    "why": "live_cache.drop 을 바로 부른다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/services/installer_pay/closing.py:MONTH_RE": {
+    "why": "달의 꼴은 schemas/month_names.py 의 valid_month 하나로 본다. 정규식은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_closing_and_carry_same"
+  },
+  "foms/services/installer_pay/closing.py:_month": {
+    "why": "달의 꼴은 schemas/month_names.py 의 valid_month 하나로 본다. 정규식은 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_closing_and_carry_same"
+  },
+  "foms/services/installer_pay/inquiry_lines.py:_is_month_wide": {
+    "why": "이름만 바꾼 함수라 없애고 is_month_wide 를 바로 부른다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_inquiries_same"
+  },
+  "foms/services/installer_pay/inquiry_lines.py:assert_my_line": {
+    "why": "이름만 바꾼 함수라 없애고 is_month_wide 를 바로 부른다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_inquiries_same"
   }
 }

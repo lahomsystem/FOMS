@@ -8,7 +8,7 @@ from typing import Any, Callable
 from flask import request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from foms.areas.crew_pay.routes.access import accounting_user, fail, ok
+from foms.areas.crew_pay.routes.access import SAVE_FAILED, accounting_user, fail, ok, request_body
 from foms.areas.crew_pay.service.closing import (
     ClosingError,
     close_month,
@@ -23,14 +23,8 @@ from foms.areas.crew_pay.service import live_cache
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)
-_SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _BUSY = "그사이 다른 사람이 같은 일을 했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 _ADMIN_ONLY = "관리자만 할 수 있습니다."
-
-
-def _body() -> dict:
-    body = request.get_json(silent=True)
-    return body if isinstance(body, dict) else {}
 
 
 def _is_admin(user: Any) -> bool:
@@ -56,7 +50,7 @@ def _run(actor: Any, work: Callable[[Any], dict], *, action: str, target_id: Any
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] %s 실패", action)
-        return fail(500, _SAVE_FAILED)
+        return fail(500, SAVE_FAILED)
     return ok(data, status)
 
 
@@ -65,7 +59,7 @@ def api_set_check():
     actor, denied = accounting_user()
     if denied:
         return denied
-    body = _body()
+    body = request_body()
     return _run(actor, lambda db: set_check(db, body, actor_user_id=int(actor.id)),
                 action="INSTALLER_PAY_CHECKED", target_id=None,
                 message=lambda d: f"설치 시공비 확인 끝 {'켬' if d['checked'] else '끔'}: {d['month']} {d['worker']}")
@@ -95,7 +89,7 @@ def api_close_month():
     actor, denied = accounting_user()
     if denied:
         return denied
-    month = _body().get("month")
+    month = request_body().get("month")
     return _run(actor, lambda db: close_month(db, month, actor_user_id=int(actor.id)),
                 action="INSTALLER_PAY_CLOSED", target_id=None, status=201,
                 message=lambda d: f"설치 시공비 마감: {d['month']} {d['people']}명 합계 {d['total']:,}원")
@@ -108,7 +102,7 @@ def api_reopen_month(month: str):
         return denied
     if not _is_admin(actor):
         return fail(403, _ADMIN_ONLY)
-    reason = _body().get("reason")
+    reason = request_body().get("reason")
     return _run(actor, lambda db: reopen_month(db, month, reason=reason, actor_user_id=int(actor.id)),
                 action="INSTALLER_PAY_REOPENED", target_id=None,
                 message=lambda d: f"설치 시공비 마감 풀기: {d['month']} {d['people']}명")
@@ -131,7 +125,7 @@ def api_undo_paid(statement_id: int):
         return denied
     if not _is_admin(actor):
         return fail(403, _ADMIN_ONLY)
-    reason = _body().get("reason")
+    reason = request_body().get("reason")
     return _run(actor, lambda db: undo_paid(db, statement_id, reason=reason, actor_user_id=int(actor.id)),
                 action="INSTALLER_PAY_PAID_UNDONE", target_id=statement_id,
                 message=lambda d: f"설치 시공비 돈 드림 되돌림: {d['month']} {d['worker']}")

@@ -126,4 +126,5 @@ class SettingsScreen {
   }
 }
 
-startScreen('[data-sf-root]', 'js/admin/sales-freelancers.js', (root) => new SettingsScreen(root).start());
+// 옛 스크립트는 window 에 이름을 남기지 않아 둘째 칸이 비었다. 화면 뿌리 안에만 귀를 달아 화면이 바뀌면 함께 사라지므로 새로 읽지 않아도 된다.
+startScreen('[data-sf-root]', '', (root) => new SettingsScreen(root).start());

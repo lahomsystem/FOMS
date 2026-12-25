@@ -1,10 +1,17 @@
-"""달 이름(`YYYY-MM`)을 앞뒤로 옮기고 날과 견준다."""
+"""달 이름(`YYYY-MM`)의 꼴을 보고, 앞뒤로 옮기고 날과 견준다."""
 
 from __future__ import annotations
 
-from typing import Optional
+import re
+from typing import Any, Optional
 
 WINDOW_MONTHS = 3
+_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def valid_month(month: Any) -> bool:
+    """``YYYY-MM`` 꼴인가."""
+    return isinstance(month, str) and bool(_MONTH_RE.match(month))
 
 
 def shift_month(month: str, delta: int) -> str:

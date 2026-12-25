@@ -19,9 +19,6 @@ def _key(ref: Mapping[str, Any]) -> tuple:
     return _ref_key({**ref, "item_name": str(ref.get("item_name") or "")[:120]})
 
 
-_is_month_wide = is_month_wide
-
-
 def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
     keys = phone_view.linked_keys(db, name)
     row = phone_view.my_statement(db, user_id, month, keys)
@@ -44,15 +41,15 @@ def assert_my_line(db: Any, *, user_id: int, name: str, month: str, ref: Mapping
     달 전체 문의는 줄을 가리키지 않으니 줄 확인은 건너뛰고, 그 달에 답 안 한 달 전체 문의가 이미 있으면 400
     (``MSG_DUP_OPEN_MONTH``)이다 — 날짜 줄 문의와 같은 결.
     """
-    month_wide = _is_month_wide(ref)
+    month_wide = is_month_wide(ref)
     if not month_wide and _key(ref) not in _my_line_keys(db, user_id, name, month):
         raise InquiryError(MSG_BAD_LINE)
     rows = (db.query(InstallerPayInquiry.line_ref)
             .filter(InstallerPayInquiry.user_id == int(user_id), InstallerPayInquiry.month == month,
                     InstallerPayInquiry.status == OPEN).all())
     if month_wide:
-        if any(isinstance(r[0], Mapping) and _is_month_wide(r[0]) for r in rows):
+        if any(isinstance(r[0], Mapping) and is_month_wide(r[0]) for r in rows):
             raise InquiryError(MSG_DUP_OPEN_MONTH)
         return
-    if any(isinstance(r[0], Mapping) and not _is_month_wide(r[0]) and _key(r[0]) == _key(ref) for r in rows):
+    if any(isinstance(r[0], Mapping) and not is_month_wide(r[0]) and _key(r[0]) == _key(ref) for r in rows):
         raise InquiryError(MSG_DUP_OPEN)

@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import request
-
-from foms.areas.crew_pay.routes.access import accounting_user, ok, save_or_refuse
+from foms.areas.crew_pay.routes.access import accounting_user, ok, request_body, save_or_refuse
 from foms.areas.crew_pay.service.line_ticks import create_tick, tick_dict, void_tick
 from models import SecurityLog
 
@@ -25,10 +23,10 @@ def api_create_tick():
     actor, denied = accounting_user()
     if denied:
         return denied
-    body = request.get_json(silent=True)
+    body = request_body()
 
     def work(db):
-        tick, old = create_tick(db, body if isinstance(body, dict) else {}, actor_user_id=int(actor.id))
+        tick, old = create_tick(db, body, actor_user_id=int(actor.id))
         _log(db, actor, "INSTALLER_PAY_TICK_CREATED", tick, f"설치 시공비 줄 체크: {tick.work_date.isoformat()}",
              replaces=old.id if old is not None else None)
         return tick, old

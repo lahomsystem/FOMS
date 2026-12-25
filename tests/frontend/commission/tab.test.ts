@@ -2,10 +2,12 @@
 
 import { expect, it } from 'vitest';
 import { need, setShell, settled } from '../support/screen';
-import { cut, delayed, json, page } from '../support/server';
+import { cut, delayed, json, page, type Sent } from '../support/server';
 import {
   bad, basis, change, enter, expectSame, good, inputOf, keep, PEOPLE, PERSON, PUT, RATE, ROW, ROWS, savedRow,
 } from './support';
+
+const putBodies = (sent: Sent[]) => sent.filter((each) => each.method === 'PUT').map((each) => each.body as Record<string, unknown>);
 
 it('모든 모양의 줄과 합계와 비슷한 이름을 같게 그린다', () => expectSame(async () => undefined));
 
@@ -83,6 +85,27 @@ it('바뀐 것이 없거나 틀린 값은 보내지 않는다', async () => {
     await change(root, inputOf(root, 101), '150000');
   });
   expect(sent.filter((each) => each.method === 'PUT')).toEqual([]);
+});
+
+it('시공비는 1조 원까지만 보낸다', async () => {
+  const sent = await expectSame(async (root, server) => {
+    server.on(PUT(101), () => savedRow(101, { install_cost: 1000000000000 }));
+    await change(root, inputOf(root, 101), '1000000000001');
+    await change(root, inputOf(root, 101), '1000000000000');
+  });
+  expect(putBodies(sent).map((body) => body.install_cost)).toEqual([1000000000000]);
+});
+
+it('줄 없이 판 번호만 온 답이면, 모아 둔 값을 그 번호로 이어 보낸다', async () => {
+  const sent = await expectSame(async (root, server) => {
+    const slow = delayed();
+    server.on(PUT(101), () => slow.reply);
+    await change(root, inputOf(root, 101), '1000');
+    await change(root, inputOf(root, 101), '2000');
+    server.on(PUT(101), () => savedRow(101, { install_cost: 2000 }));
+    slow.send(good({ input: { version: 8 } }));
+  });
+  expect(putBodies(sent).map((body) => body.version)).toEqual([2, 8]);
 });
 
 it('Enter 는 저장하고 다음 줄의 같은 칸으로 간다', () => expectSame(async (root, server) => {

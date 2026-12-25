@@ -79,8 +79,13 @@ async function outcome(run: () => unknown, act: Act, { tab = 'commission', setup
   return { seen, requests, asked: [...asked], modals };
 }
 
+/** 옛 스크립트가 남긴 이름을 지운다. 남아 있으면 새 스크립트는 화면을 새로 읽고 시작하지 않는다. */
+function forgetOld(): void {
+  Reflect.deleteProperty(window, 'FomsSettleCommission');
+}
+
 function runOld(): void {
-  delete (window as unknown as Record<string, unknown>).FomsSettleCommission;
+  forgetOld();
   for (const script of OLD_SCRIPTS) new Function(script)();
 }
 
@@ -106,6 +111,7 @@ export async function expectSame(act: Act, options: Options = {}): Promise<Sent[
   };
   const old = await outcome(runOld, watched, options);
   side = 1;
+  forgetOld();
   vi.resetModules();
   const now = (await outcome(() => import('../../../frontend/commission/main'), watched, options)) as { requests: Sent[] };
   expect(shots[1]).toEqual(shots[0]);

@@ -10,6 +10,10 @@ from foms.services.installer_pay import live_cache as old_live_cache
 MONTH = "2031-03"
 
 
+def _kept_keys() -> list[tuple]:
+    return [key for _company, key in live_cache._LIVE._kept]
+
+
 @pytest.fixture
 def counted(monkeypatch):
     """셈한 횟수를 세고, 설정 판과 마감 여부를 시험이 정하게 한다."""
@@ -52,6 +56,21 @@ def test_saving_on_either_side_forgets(counted, drop):
     live_cache.month(None, MONTH)
     drop()
     assert live_cache.month(None, MONTH)["people"][0]["pay"] == 2
+
+
+def test_old_drop_empties_the_new_memory(counted):
+    """옛 기억이 지워지면 다시 쓰이지 않을 달들이 메모리에 남지 않는다."""
+    for month in ("2031-01", "2031-02", MONTH):
+        live_cache.month(None, month)
+    old_live_cache.drop()
+    live_cache.month(None, MONTH)
+    assert [key[0] for key in _kept_keys()] == [MONTH]
+
+
+def test_only_six_months_are_kept(counted):
+    for number in range(1, 10):
+        live_cache.month(None, f"2031-{number:02d}")
+    assert len(_kept_keys()) == 6
 
 
 def test_drop_while_computing_is_not_kept(counted, monkeypatch):

@@ -1397,15 +1397,12 @@ def test_phone_closed_month_same(quiet, monkeypatch):
         out = {m: [phone(service, me, m), phone(service, me, m, name=None), phone(service, other, m, name="이이")] for m in months}
         out["달들"] = [answer(service("phone_view").my_months, db_session, u, k) for u in (me, other) for k in (
             None, frozenset({"김일"}))]
-        words = importlib.import_module("foms.web.installer_pay") if service is old else service("statement_words")
-        rows = db_session.query(InstallerPayStatement).order_by(InstallerPayStatement.id).all()
-        out["옛 명세서"] = [answer(words._statement_view, r) for r in rows]
         return out
 
     said = twice(monkeypatch, story)["답"]
     assert said["2027-01"][0]["state"] == "closed" and said["2026-12"][0]["hero"]["badge"]["kind"] == "paid"
     assert said["2026-06"][0]["state"] == "empty" and said["2026-04"][0]["state"] == "empty"
-    assert len(said["달들"][0]) == 6 and "모자란 5,000원" in repr(said["옛 명세서"])
+    assert len(said["달들"][0]) == 6
 
 
 # ── 설정 ─────────────────────────────────────────────────────────────────────

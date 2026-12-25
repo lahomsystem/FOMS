@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import request
-
-from foms.areas.crew_pay.routes.access import accounting_user, fail, ok, save_or_refuse
+from foms.areas.crew_pay.routes.access import accounting_user, fail, ok, request_body, save_or_refuse
 from foms.areas.crew_pay.service.entries import EntryError
 from foms.areas.crew_pay.service.manual_entries import create_manual, manual_dict, manual_order, void_manual
 from foms.core.db import get_db
@@ -41,10 +39,10 @@ def api_create_manual():
     actor, denied = accounting_user()
     if denied:
         return denied
-    body = request.get_json(silent=True)
+    body = request_body()
 
     def work(db):
-        row, old = create_manual(db, body if isinstance(body, dict) else {}, actor_user_id=int(actor.id))
+        row, old = create_manual(db, body, actor_user_id=int(actor.id))
         _log(db, actor, "INSTALLER_PAY_MANUAL_CREATED", row, f"설치 시공비 직접 넣은 줄: {row.work_date.isoformat()}",
              replaces=old.id if old is not None else None)
         return row, old
