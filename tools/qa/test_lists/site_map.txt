@@ -1,5 +1,6 @@
 # 지도 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
 tests/domains/test_map_*.py
+tests/domains/test_site_map_*.py
 tests/domains/test_foms_map_generator.py
 tests/domains/test_as_map_snapshot.py
 tests/domains/test_measurement_map_geocode_requeue.py
