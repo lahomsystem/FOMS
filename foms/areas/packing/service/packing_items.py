@@ -1,4 +1,4 @@
-"""packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문 하나의 패킹이 얼마나 됐는지."""
 
 from __future__ import annotations
 
@@ -14,16 +14,10 @@ from foms.areas.packing.service.packing_factory import packing_glance
 
 
 def packing_state(sd: Any, day_items: Optional[list] = None) -> dict[str, Any]:
-    """패킹 체크 상태 — 출고 준비 배지 · 세부 창 패킹 줄이 같이 읽는다(쿼리 0).
+    """출고 준비 배지와 세부 창이 함께 읽는 패킹 숫자. 쿼리는 하지 않는다.
 
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        day_items: 그날 보이는 품목(줄에 붙은 ``shipment_visible_items``) — 주면 그날 품목 줄만 센다(공장 꼴은 도면 장 단위라 그대로).
-
-    Returns:
-        ``{checked, total, persisted, done, text}`` — ``done`` = 줄이 있고 모두 체크(사장님 2026-12-03 답 1 "패킹 체크가 다 끝나면").
-        패킹을 한 번도 안 연 주문(저장 없음)은 1공장 목록이면 기본 목록 수(체크 0), 공장 꼴이면 공장 줄 수(체크 0) — 늘 ``done`` 아님.
-        ``text`` = "3/6" · 공장 꼴 두 공장이면 "1공장 3/4 · 2공장 0/3"(시공 태블릿과 같은 글).
+    `{checked, total, persisted, done, text}` 를 돌려준다. `day_items` 를 주면 그날 품목의 줄만 센다. 공장마다
+    나눈 주문은 도면 장마다 한 줄이라 줄이지 않는다. 패킹을 저장한 적이 없으면 `done` 은 늘 False 다.
     """
     persisted = stored_packing(sd) is not None
     if is_factory_layout(sd):

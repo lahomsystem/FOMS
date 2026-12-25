@@ -1,4 +1,4 @@
-"""packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공장마다 나눈 패킹의 줄과 숫자를 읽는다. 쿼리는 하지 않는다."""
 
 from __future__ import annotations
 
@@ -33,11 +33,8 @@ from foms.services.orders.drawing_transfer import clean_sheet_id
 from foms.services.shipment.item_load import item_load_map
 
 
-# --------------------------------------------------------------------------- #
-# 읽기
-# --------------------------------------------------------------------------- #
 def stored_packing(sd: Any) -> Optional[dict[str, Any]]:
-    """저장된 패킹(items 가 목록인 것만) — 없으면 None."""
+    """저장된 패킹. 없거나 줄 목록이 깨졌으면 None."""
     shipment = sd.get("shipment") if isinstance(sd, dict) else None
     packing = shipment.get("packing") if isinstance(shipment, dict) else None
     if isinstance(packing, dict) and isinstance(packing.get("items"), list):
@@ -46,10 +43,10 @@ def stored_packing(sd: Any) -> Optional[dict[str, Any]]:
 
 
 def is_factory_layout(sd: Any) -> bool:
-    """공장 꼴인가 — 지금 2공장 장이 있거나, 고른 상차지 때문에 2공장 묶음에 드는 장이 있거나, 공장 꼴로 저장한 적이 있다.
+    """패킹을 공장마다 나눠 보일 주문인지.
 
-    상차지만 2공장으로 골랐고 그리로 갈 확정 도면 장이 없으면(도면 없는 주문 등) 지금 목록 그대로 — 공장 꼴로 바꾸면 제품 줄이
-    사라지고 철물 한 줄만 남는다(스테이징 확인 2026-12-07, 사용자 결정 '도면 없으면 예전처럼').
+    2공장에서 만드는 도면이 있거나, 2공장에서 싣기로 한 도면이 있거나, 이미 공장마다 나눠 저장했으면 True 다.
+    싣는 곳만 2공장이고 확정 도면이 없으면 False 다. 나누면 제품 줄이 사라지고 철물 한 줄만 남기 때문이다.
     """
     if not isinstance(sd, dict):
         return False
@@ -85,7 +82,7 @@ def _doc_label(sd: dict[str, Any], entry: dict[str, Any], index: int, refs: dict
 
 
 def _doc_rows(sd: Any) -> list[tuple[str, dict[str, Any], int, int]]:
-    """도면 장 줄 열쇠 — ``(줄 열쇠, 항목, 드는 공장 묶음, 만든 공장)``. 묶음은 고른 상차지를 따른다(``packing_load``)."""
+    """도면 장마다 `(줄 열쇠, 도면, 싣는 공장, 만든 공장)`. 싣는 공장은 고른 상차지를 따른다."""
     sd = sd if isinstance(sd, dict) else {}
     loads, out = item_load_map(sd), []
     moved = moved_loads(sd)
@@ -103,12 +100,12 @@ def _doc_rows(sd: Any) -> list[tuple[str, dict[str, Any], int, int]]:
 
 
 def doc_line_keys(sd: Any) -> list[tuple[str, dict[str, Any], int]]:
-    """도면 장 줄 열쇠 — 지금 확정 도면 장마다 ``(줄 열쇠, 항목, 공장 묶음)``(도면 번호 순). 같은 시트가 두 번 오면 ``sheet:<id>:2``."""
+    """도면 장마다 `(줄 열쇠, 도면, 싣는 공장)`. 같은 시트가 두 번 오면 뒤에 `:2` 를 붙인다."""
     return [(key, entry, factory) for key, entry, factory, _made in _doc_rows(sd)]
 
 
 def factory_lines(sd: Any) -> list[dict[str, Any]]:
-    """공장 꼴 줄 전부(공장 순 → 도면 장 · 철물 · 더한 줄) — 저장 상태를 열쇠로 얹는다. 쿼리 0."""
+    """공장마다 도면 · 철물 · 더한 줄 차례로 늘어놓고, 저장된 체크와 누락 신고를 얹는다."""
     sd = sd if isinstance(sd, dict) else {}
     packing = stored_packing(sd) or {}
     stored = [r for r in packing.get("items") or [] if isinstance(r, dict) and r.get("key")]
@@ -131,11 +128,11 @@ def factory_lines(sd: Any) -> list[dict[str, Any]]:
 
 def _loaded_alive(packing: dict[str, Any], factory: int, lines: list[dict[str, Any]], made: bool = True,
                   made_at: Any = None) -> Optional[dict[str, Any]]:
-    """그 공장 상차 완료 기록이 살아 있으면 그 기록 — 출발 뒤면 기록만 있으면, 출발 전이면 열쇠 ⊆ 기록 · 줄 모두 체크 · 그 체크가
-    모두 기록 시각 이전일 때만(풀었다 다시 체크한 줄이 있으면 다시 눌러야 한다). 저장값은 고치지 않는다.
+    """아직 유효한 상차 완료 기록. 없으면 None. 저장값은 고치지 않는다.
 
-    출발 전에는 그 공장이 제작 완료(``made``)여야 하고, 완료 표지 시각(``made_at``)이 기록 시각 이후면(상차 완료 뒤 제작 완료를
-    취소했다가 다시 완료) 풀린 것으로 본다 — 체크 풀기와 같은 꼴(사장님 2026-11-24 "상차 완료도 풀림" · "제작 완료 뒤에만")."""
+    출발 보고를 했으면 기록이 있기만 하면 된다. 그 전에는 제작이 끝나 있고, 줄이 늘지 않았고, 모든 줄이 체크돼
+    있어야 한다. 기록보다 늦게 체크한 줄이 있거나 제작 완료를 다시 했으면 상차 완료도 다시 눌러야 한다.
+    """
     record = (packing.get(LOADED_KEY) or {}).get(str(factory)) if isinstance(packing.get(LOADED_KEY), dict) else None
     if not isinstance(record, dict):
         return None
@@ -154,11 +151,13 @@ def _loaded_alive(packing: dict[str, Any], factory: int, lines: list[dict[str, A
 
 
 def factory_groups(sd: Any, lines: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
-    """공장마다 묶음 — ``{factory, label, lines, checked, total, loaded, made}``(loaded = 살아 있는 상차 완료 기록 또는 None,
-    made = 그 공장 제작 완료 — ``drawing_factory.factory_made``, 출고 상차 줄 "(제작 중)" 과 같은 판정)."""
+    """공장마다 묶은 `{factory, label, lines, checked, total, loaded, made}`.
+
+    `loaded` 는 유효한 상차 완료 기록(없으면 None), `made` 는 그 묶음의 제작이 끝났는지다.
+    """
     lines = factory_lines(sd) if lines is None else lines
     packing = stored_packing(sd) or {}
-    made_by = {key: made for key, _e, _f, made in _doc_rows(sd)}  # 장을 만든 공장 — 묶음 제작 완료는 이쪽으로 본다
+    made_by = {key: made for key, _e, _f, made in _doc_rows(sd)}  # 제작이 끝났는지는 싣는 곳이 아니라 만든 공장으로 본다
     groups = []
     for f in FACTORIES:
         own = [l for l in lines if l["factory"] == f]
@@ -174,7 +173,7 @@ def factory_groups(sd: Any, lines: Optional[list[dict[str, Any]]] = None) -> lis
 
 
 def legacy_count(sd: Any) -> int:
-    """옛 꼴(제품 3줄)로 체크 · 누락 신고한 줄 수 — 공장 꼴 목록에는 없는 줄(출발 보고 전에만 화면 안내)."""
+    """제품마다 나눠 체크하던 때의 줄 가운데 공장 꼴 목록에 없는 것의 수. 출발 보고 전에만 화면이 알려 준다."""
     packing = stored_packing(sd) or {}
     if packing.get("departed_at"):
         return 0
@@ -183,7 +182,7 @@ def legacy_count(sd: Any) -> int:
 
 
 def factory_payload(sd: Any, user_factories: tuple[int, ...]) -> dict[str, Any]:
-    """API 응답 data(공장 꼴) — 지금 응답 칸(items · checked_count · issues_count · total · persisted · departed_*) + 묶음 칸."""
+    """화면에 보낼 자료. 1공장뿐인 주문의 칸에 공장 묶음 칸을 더한 것이다."""
     lines = factory_lines(sd)
     groups = factory_groups(sd, lines)
     packing = stored_packing(sd)

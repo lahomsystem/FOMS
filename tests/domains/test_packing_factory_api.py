@@ -10,12 +10,17 @@
 """
 from __future__ import annotations
 
+import copy
 import itertools
+import json
+import re
 
 import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.api.shipment import packing as old
+from foms.areas.packing.routes import api as new
 from foms.services.construction.tablet_first import _packing_fields
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import get_today_kst
@@ -460,3 +465,54 @@ def test_auth_guard_lets_production_writers_through(client, app, extra, status):
             app.config.pop("AUTH_POLICY_ENABLED", None)
         else:
             app.config["AUTH_POLICY_ENABLED"] = prev
+
+
+# --------------------------------------------------------------------------- #
+# 옛 코드와 새 코드(foms/areas/packing)가 같은 요청에 같은 답을 하고 같은 문서를 남기는지
+# --------------------------------------------------------------------------- #
+_STAMP = re.compile(r"\d{4}-\d\d-\d\dT[\d:.]+(\+00:00)?|custom_\d+")
+_ALL = "모두"
+_LIST = [{"updates": [{"key": "item0_body", "checked": True}, {"key": "없는 줄", "checked": True}, "글자"]},
+         {"updates": [{"key": "item0_door", "issue": "damaged"}]}, {"updates": [{"key": "item0_door", "issue": ""}]},
+         {"add": {"label": " 유리 ", "qty": "3"}}, {"add": {"label": "나사", "qty": -2}}, {"add": {"label": "피스", "qty": "여럿"}},
+         {"departed": True}, {"updates": _ALL, "departed": True}, {"departed": True}, {"loaded": 1}]
+_FACTORY = [{"updates": [{"key": "hardware:1", "checked": True}]}, {"updates": [{"key": "hardware:2", "issue": "short"}]},
+            {"add": {"label": "유리", "factory": 2}}, {"add": {"label": "유리"}}, {"loaded": 1}, {"departed": True},
+            {"updates": _ALL, "loaded": 1}, {"loaded": 1}, {"loaded": 2}, {"departed": True},
+            {"updates": [{"key": "hardware:1", "checked": False}]}]
+_WRONG = [{}, {"updates": "글자"}, {"add": []}, {"add": {"label": " "}}, {"loaded": 3}, {"updates": [{"key": "x", "issue": "분실"}]}]
+
+
+def _play(client, sd: dict, bodies: list[dict]) -> list:
+    """요청을 차례로 보내고 답과, 그때마다 남은 문서와 사건을 모은다. 시각과 새 줄 번호는 가린다."""
+    oid = _order(copy.deepcopy(sd))
+    seen = []
+    for body in bodies:
+        if body.get("updates") == _ALL:
+            rows = client.get(URL.format(oid)).get_json().get("data", {}).get("items", [])
+            body = {**body, "updates": [{"key": row["key"], "checked": True} for row in rows]}
+        for answer in (client.post(URL.format(oid), json=body), client.get(URL.format(oid)),
+                       client.get(URL.format(oid) + f"?date={get_today_kst().isoformat()}")):
+            data = answer.get_json()
+            if isinstance(data.get("data"), dict):
+                data["data"].pop("mutation_receipt", None)
+            seen.append([answer.status_code, data])
+        seen.append(_fresh(oid))
+    events = db_session.query(OrderEvent).filter_by(order_id=oid).order_by(OrderEvent.id)
+    seen.append([[event.event_type, event.payload] for event in events])
+    return json.loads(_STAMP.sub("때", json.dumps(seen, ensure_ascii=False, sort_keys=True)))
+
+
+@pytest.mark.parametrize("who", [{"role": "ADMIN", "team": "CS"}, {"team": "PRODUCTION", "parts": ["cut"]},
+                                 {"team": "PRODUCTION", "parts": ["edge"], "factory": 2}, {"team": "SHIPMENT"}, {"team": "DRAWING"}])
+@pytest.mark.parametrize("f2,bodies", [((), _LIST + _WRONG), ((3, 4), _FACTORY + _WRONG)])
+def test_new_code_answers_and_stores_the_same(client, monkeypatch, who, f2, bodies):
+    _user(client, **who)
+    sd, results = _sd(f2=f2, direct=1), []
+    for get_view, save_view in ((old.api_shipment_packing_get, old.api_shipment_packing_save),
+                                (new.packing_get, new.packing_save)):
+        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_get", get_view)
+        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_save", save_view)
+        results.append(_play(client, sd, bodies))
+    assert results[0] == results[1]
+    assert 500 not in [step[0] for step in results[0] if isinstance(step, list) and step]

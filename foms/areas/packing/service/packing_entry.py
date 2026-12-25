@@ -1,4 +1,4 @@
-"""packing_entry.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 작업 시트의 [패킹] 단추."""
 
 from __future__ import annotations
 
@@ -15,15 +15,10 @@ from models import Order
 
 
 def packing_prod_entry(order_id: Any, user: Any) -> Optional[dict[str, Any]]:
-    """[패킹] 칸을 그릴지 · 무엇을 쓸지 — 패킹을 체크하는 사람이고 이 주문에 내 공장 줄이 있을 때만.
+    """[패킹] 단추에 쓸 값. 패킹을 체크할 수 없거나 이 주문에 맡은 줄이 없으면 None.
 
-    Args:
-        order_id: 작업 시트 주문 번호.
-        user: 로그인한 사용자.
-
-    Returns:
-        ``{order_id, split, text, departed}`` 또는 None. split = 공장 꼴(새 모듈이 연다) · 아니면 지금 목록(옛 모듈).
-        text = 숫자 글 — 공장 꼴은 내 공장 몫("2공장 2/3", 관리자는 "1공장 3/4 · 2공장 0/3"), 지금 목록은 "3/6", 저장 전이면 빈 글.
+    `{order_id, split, text, departed}` 를 돌려준다. `split` 은 공장마다 나눈 주문인지다. `text` 는 "3/6" 이나
+    "2공장 2/3" 이고, 저장한 적이 없으면 비어 있다. 주문은 이 요청이 이미 읽은 것만 본다.
     """
     mine = packing_factories(user)
     try:
@@ -39,7 +34,7 @@ def packing_prod_entry(order_id: Any, user: Any) -> Optional[dict[str, Any]]:
     packing = stored_packing(sd)
     departed = bool((packing or {}).get("departed_at"))
     glance = packing_glance(sd)
-    if glance is None:  # 1공장뿐 — 모든 줄이 1공장 몫
+    if glance is None:
         if DEFAULT_FACTORY not in mine:
             return None
         items = [r for r in (packing or {}).get("items") or [] if isinstance(r, dict)]
@@ -48,6 +43,6 @@ def packing_prod_entry(order_id: Any, user: Any) -> Optional[dict[str, Any]]:
     own = [grp for grp in factory_groups(sd) if grp["factory"] in mine]
     if not own:
         return None
-    # 단추 칸이 좁아 내 공장 몫만("2공장 2/3") — 두 공장을 다 체크하는 사람(관리자)은 둘 다
+    # 단추 칸이 좁아 맡은 공장만 적는다
     text = " · ".join(f"{grp['label']} {grp['checked']}/{grp['total']}" for grp in own) if glance["present"] else ""
     return {"order_id": oid, "split": True, "text": text, "departed": departed}

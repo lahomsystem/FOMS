@@ -1,4 +1,4 @@
-"""packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""누가 패킹을 보고, 체크하고, 어느 공장 줄을 맡는지 정한다. 이미 읽은 사용자 칸만 본다."""
 
 from __future__ import annotations
 
@@ -31,19 +31,15 @@ def _live(user: Any) -> bool:
 
 
 def is_production_account(user: Any) -> bool:
-    """생산팀 계정(관리자 아님)인지 — 패킹은 자기 공장 몫만."""
+    """생산팀 계정인지. 관리자는 아니다. 생산팀은 자기 공장 줄만 체크한다."""
     return _role(user) != "ADMIN" and team_has_capability(getattr(user, "team", None), PRODUCTION_TEAMS)
 
 
 def can_write_packing(user: Any) -> bool:
-    """출고 패킹 줄을 체크(쓰기)할 수 있는지 — 정책 ``PACKING_WRITE`` 문지기 · 화면 단추가 같이 본다.
+    """패킹 줄을 체크할 수 있는지. 저장 주소의 권한과 화면 단추가 함께 쓴다.
 
-    Args:
-        user: 사용자 객체(None 허용). 이미 읽은 행의 칸만 본다 — 쿼리 0.
-
-    Returns:
-        관리자, 시공팀 직원 · 매니저, 카드 · 공정을 쓰는 생산팀 계정(파트 계정 · 반장 — 직원 · 매니저 같음)이면 True. 출고 · CS ·
-        영업 · 다른 팀은 False(보기만 — :func:`can_view_packing`). 파트도 반장도 아닌 생산팀은 매니저여도 False(사장님 2026-11-25).
+    관리자, 시공팀 직원과 매니저, 부품을 쓸 수 있는 생산팀 계정이면 True 다. 파트도 반장도 아닌 생산팀은
+    매니저여도 False 다. 출고, CS, 영업은 보기만 한다(`can_view_packing`).
     """
     if not _live(user):
         return False
@@ -61,8 +57,10 @@ def can_write_packing(user: Any) -> bool:
 
 
 def can_view_packing(user: Any) -> bool:
-    """패킹 목록(GET)을 열 수 있는지 — 체크할 수 있는 사람 + 출고 · CS(회계) · 영업 · 시공 팀 직원 · 매니저 · 조회 전용(예전 읽기 문)
-    + 팀과 상관없이 켜진 MANAGER(보기만 — 2026-11-25)."""
+    """패킹 목록을 열 수 있는지.
+
+    체크할 수 있는 사람과 모든 팀의 매니저, 그리고 출고 · CS · 영업 · 시공 팀의 직원과 조회 전용 계정이 연다.
+    """
     if can_write_packing(user):
         return True
     if not _live(user):
@@ -74,7 +72,7 @@ def can_view_packing(user: Any) -> bool:
 
 
 def packing_factories(user: Any) -> tuple[int, ...]:
-    """이 사람이 체크할 수 있는 공장 줄 — 생산팀 계정은 자기 공장 하나, 그 밖 체크하는 사람은 두 공장, 못 하면 빈 tuple."""
+    """이 사람이 체크할 수 있는 공장. 생산팀은 자기 공장 하나, 다른 사람은 두 공장이고, 못 하면 비어 있다."""
     if not can_write_packing(user):
         return ()
     if is_production_account(user):
@@ -83,9 +81,5 @@ def packing_factories(user: Any) -> tuple[int, ...]:
 
 
 def single_factory_can_check(user: Any) -> list[int]:
-    """1공장뿐인 주문(옛 꼴) 응답의 ``can_check`` — 공장 꼴 응답의 ``can_check``(체크할 수 있는 공장들)와 같은 뜻.
-
-    모든 줄이 1공장 몫이라 1공장 줄을 체크하는 사람만 ``[1]``, 그 밖(보기만 · 2공장 생산팀 계정)은 ``[]``. 저장 문
-    (``packing_factory.require_first_factory``)과 같은 판정이다.
-    """
+    """1공장뿐인 주문에서 이 사람이 체크할 수 있는 공장. 1공장을 맡으면 `[1]`, 아니면 `[]` 다."""
     return [DEFAULT_FACTORY] if DEFAULT_FACTORY in packing_factories(user) else []

@@ -1,4 +1,4 @@
-"""packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공장마다 나눈 패킹이 주문 문서에 쓰는 이름."""
 
 from __future__ import annotations
 
