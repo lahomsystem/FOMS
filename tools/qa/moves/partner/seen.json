@@ -41,7 +41,7 @@
   "foms/services/partners/order_delete.py": ["7f7e495ec4310c79", "", "CLOSED_MESSAGE", "DELETABLE_STAGES", "MAX_REASON", "PartnerDeleteError", "_notify", "channel_notice_text", "delete_partner_order", "logger", "partner_delete_open", "send_channel_notice"],
   "foms/services/partners/order_list.py": ["04637c00902b56b6", "", "AFTERCARE_LABELS", "AS_DONE_BADGE", "MAX_ROWS", "PARTNER_PIPELINE", "REVISION_BADGE", "REVISION_WORK", "TURN_LABEL", "_PHONE_DIGITS_MIN", "_SCAN_LIMIT", "_STEP_OF_LABEL", "_WORK", "_as_action", "_done_work", "_drawing_status", "_matches_query", "_rows", "_work_text", "as_finished", "partner_list_filters", "partner_order_board", "partner_turn_count", "stage_badge_text"],
   "foms/services/partners/orders.py": ["3ec00e5213e51580", "", "ATTRIBUTE_KEYS", "DIM_LIMIT", "MAX_ITEMS", "MAX_SPEC_ROWS", "PARTNER_ORDER_NOTIFICATION_TYPE", "PartnerOrderError", "SPEC_KEYS", "_PARTNER_STAGE_LABELS", "_TEXT_LIMIT", "_clean_item", "_clean_spec_rows", "_dim", "_text", "clean_partner_items", "create_partner_order", "named_raw_items", "notify_partner_teams", "partner_stage_label", "prepare_options_or_raise"],
-  "foms/services/partners/orgs.py": ["7cf9e369edacc369", "", "PartnerAdminError", "_clean", "create_partner_org", "create_partner_user", "get_partner_user", "list_partner_orgs_with_users", "load_partner_org_names", "reset_partner_user_password", "update_partner_user_phone"],
+  "foms/services/partners/orgs.py": ["7cf9e369edacc369", "0fa0b9be9823dd1e", "PartnerAdminError", "_clean", "create_partner_org", "create_partner_user", "get_partner_user", "list_partner_orgs_with_users", "reset_partner_user_password", "update_partner_user_phone"],
   "foms/services/partners/payments.py": ["2b99f933e813227b", "", "MAX_AMOUNT", "_TEXT_LIMIT", "_active", "_amount", "_text", "allocate", "paid_total", "payment_rows", "record_payment", "unpaid_order_ids", "void_payment"],
   "foms/services/partners/price_list.py": ["3f9ddf0cc9e548e8", "", "DEFAULT_RULES", "DIMS", "KINDS", "MAX_HTML_BYTES", "MAX_ITEMS", "MAX_NAMES", "MAX_TEXT", "PriceListConflict", "PriceListError", "ROLES", "UNITS", "_BAND_MAX", "_DATA_RE", "_KEY_RE", "_band_cond", "_cell", "_check_names", "_clean_item", "_cond", "_fill_band_mins", "_names", "_price", "_retire_missing", "_text", "_tree", "active_price_list", "clean_sheet", "import_sheets", "infer_item", "item_name", "item_price", "iter_items", "list_versions", "parse_source_html", "save_price_list", "sheet_from_source", "version_summary"],
   "foms/services/partners/revision.py": ["e3a06cacbde2b09e", "", "DRAWING_REVISION_REQUEST_POLICY_ID", "MAX_NOTE", "PartnerRevisionError", "REVISION_FOLDER", "pending_revision_for_partner", "request_partner_revision"],
@@ -137,7 +137,7 @@
     "foms/api/partner_price_list.py:api_list_price_lists → foms/areas/partner_admin/routes/price_list.py:api_list_price_lists": {"old": "55bfaa230c78192a", "new": "8ad98e83e23ffc1e", "verdict": "표대로만 다름", "dropped": "@partner_price_list_api_bp.route('/<int:org_id>/price-lists', methods=['GET'], endpoint='list_price_lists')"},
     "foms/api/partner_price_list.py:api_save_price_list → foms/areas/partner_admin/routes/price_list.py:api_save_price_list": {"old": "ce165c146e53dea4", "new": "25f78ad63863f820", "verdict": "부르는 것이 다름", "calls": {"save_price_list → foms/areas/partner_admin/service/price_list.py:save_price_list": "foms/services/partners/price_list.py:save_price_list → foms/areas/partner_admin/service/price_list.py:save_price_list"}, "dropped": "@partner_price_list_api_bp.route('/<int:org_id>/price-lists', methods=['POST'], endpoint='save_price_list')"},
     "foms/api/partner_price_list.py:api_save_statement_profile → foms/areas/partner_admin/routes/price_list.py:api_save_statement_profile": {"old": "d37c79f4d59fd962", "new": "8c21708e439e6fa1", "verdict": "부르는 것이 다름", "calls": {"save_profile → foms/areas/partner_admin/service/statement_profile.py:save_profile": "foms/services/partners/statement_profile.py:save_profile → foms/areas/partner_admin/service/statement_profile.py:save_profile", "_profile_payload → foms/areas/partner_admin/routes/price_list.py:_profile_payload": "foms/api/partner_price_list.py:_profile_payload → foms/areas/partner_admin/routes/price_list.py:_profile_payload"}, "dropped": "@partner_price_list_api_bp.route('/<int:org_id>/statement-profile', methods=['POST'], endpoint='save_statement_profile')"},
-    "foms/api/partner_price_list.py:logger → foms/areas/partner_admin/routes/price_list.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/api/partner_price_list.py:logger → foms/areas/partner_admin/routes/price_list.py:logger": {"old": "1d92d1e396e121c7", "new": "7ada6a2f7ded443e", "verdict": "표대로만 다름"},
     "foms/services/partners/logo.py:LOGO_MIMETYPES → foms/areas/partner_admin/service/logo.py:LOGO_MIMETYPES": {"old": "11c623b2fe761436", "new": "11c623b2fe761436", "verdict": "같음"},
     "foms/services/partners/logo.py:LOGO_NONE → foms/areas/partner_admin/service/logo.py:LOGO_NONE": {"old": "2dff6561600f4fd3", "new": "2dff6561600f4fd3", "verdict": "같음"},
     "foms/services/partners/logo.py:LOGO_PARTNER → foms/areas/partner_admin/service/logo.py:LOGO_PARTNER": {"old": "4b1a5711b6769ff9", "new": "4b1a5711b6769ff9", "verdict": "주석만 다름"},
@@ -160,7 +160,6 @@
     "foms/services/partners/orgs.py:create_partner_user → foms/areas/partner_admin/service/orgs.py:create_partner_user": {"old": "75349b3f3691a96d", "new": "0db44afcad742f03", "verdict": "같음"},
     "foms/services/partners/orgs.py:get_partner_user → foms/areas/partner_admin/queries/orgs.py:get_partner_user": {"old": "81912a930388b261", "new": "81912a930388b261", "verdict": "같음"},
     "foms/services/partners/orgs.py:list_partner_orgs_with_users → foms/areas/partner_admin/queries/orgs.py:list_partner_orgs_with_users": {"old": "01728970b1c2cdfd", "new": "01728970b1c2cdfd", "verdict": "같음"},
-    "foms/services/partners/orgs.py:load_partner_org_names → foms/areas/partner_admin/queries/orgs.py:load_partner_org_names": {"old": "8697c9ded447aa32", "new": "8697c9ded447aa32", "verdict": "같음"},
     "foms/services/partners/orgs.py:reset_partner_user_password → foms/areas/partner_admin/service/orgs.py:reset_partner_user_password": {"old": "4394712fae668c2c", "new": "4394712fae668c2c", "verdict": "같음"},
     "foms/services/partners/orgs.py:update_partner_user_phone → foms/areas/partner_admin/service/orgs.py:update_partner_user_phone": {"old": "5cabf9ac233024d2", "new": "40b717a9ae29314a", "verdict": "같음"},
     "foms/services/partners/price_list.py:DEFAULT_RULES → foms/areas/partner_admin/service/price_list.py:DEFAULT_RULES": {"old": "ef4b7c98aa5bf20b", "new": "ef4b7c98aa5bf20b", "verdict": "같음"},
@@ -240,10 +239,10 @@
     "db.py": "e5b0397c25164962",
     "foms/api/partner_price_list.py": "de33b107c9a98d32",
     "foms/areas/partner_admin/queries/logo.py": "544be0f3bd704203",
-    "foms/areas/partner_admin/queries/orgs.py": "f5c00184e091b05d",
+    "foms/areas/partner_admin/queries/orgs.py": "c83e2e2bcab5126b",
     "foms/areas/partner_admin/queries/price_list.py": "619f7afa7f2c60ba",
     "foms/areas/partner_admin/routes/pages.py": "7aa1b33782d8de52",
-    "foms/areas/partner_admin/routes/price_list.py": "b7755f26e07be572",
+    "foms/areas/partner_admin/routes/price_list.py": "922f403c71c9d2ed",
     "foms/areas/partner_admin/service/logo.py": "310423d30b400085",
     "foms/areas/partner_admin/service/orgs.py": "6f317301779ba410",
     "foms/areas/partner_admin/service/price_list.py": "4fbd5863c87b5b83",
@@ -279,7 +278,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "660d9296ede6ba5e"
+   "text": "7ce1038d350ca5d5"
   },
   "R5-a2.script": {
    "pairs": {
@@ -380,7 +379,7 @@
     "foms/api/partner_payments_staff.py:api_list → foms/areas/partner_bills/routes/payments.py:api_list": {"old": "cb83433da841ca28", "new": "b061450f9db7bb5a", "verdict": "표대로만 다름", "dropped": "@partner_payments_staff_api_bp.route('', methods=['GET'], endpoint='list')"},
     "foms/api/partner_payments_staff.py:api_record → foms/areas/partner_bills/routes/payments.py:api_record": {"old": "a3abf4ed92f3f31c", "new": "564894e9c9ef433e", "verdict": "표대로만 다름", "dropped": "@partner_payments_staff_api_bp.route('', methods=['POST'], endpoint='record')"},
     "foms/api/partner_payments_staff.py:api_void → foms/areas/partner_bills/routes/payments.py:api_void": {"old": "ae83eb421f27e848", "new": "b25536810ada0ede", "verdict": "표대로만 다름", "dropped": "@partner_payments_staff_api_bp.route('/<int:payment_id>/void', methods=['POST'], endpoint='void')"},
-    "foms/api/partner_payments_staff.py:logger → foms/areas/partner_bills/routes/payments.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/api/partner_payments_staff.py:logger → foms/areas/partner_bills/routes/payments.py:logger": {"old": "1d92d1e396e121c7", "new": "daa7576b32abb2e9", "verdict": "표대로만 다름"},
     "foms/api/partner_staff_gate.py:fail → foms/areas/partner_bills/routes/gate.py:fail": {"old": "97f1d6a6f8cbb624", "new": "97f1d6a6f8cbb624", "verdict": "같음"},
     "foms/api/partner_staff_gate.py:staff → foms/areas/partner_bills/routes/gate.py:staff": {"old": "45d52d1cd32c6e18", "new": "d8120a0d324ceb13", "verdict": "같음"},
     "foms/api/partner_statements_staff.py:_FAILED → foms/areas/partner_bills/routes/statements.py:_FAILED": {"old": "4e718b3f41434b99", "new": "4e718b3f41434b99", "verdict": "같음"},
@@ -409,7 +408,7 @@
     "foms/api/partner_statements_staff.py:api_save_width_presets → foms/areas/partner_bills/routes/statements.py:api_save_width_presets": {"old": "bf796ee5627556af", "new": "95b00f1d383b4a7b", "verdict": "표대로만 다름", "dropped": "@partner_statements_staff_api_bp.route('/width-presets/<int:org_id>', methods=['POST'], endpoint='save_width_presets')"},
     "foms/api/partner_statements_staff.py:api_void → foms/areas/partner_bills/routes/statements.py:api_void": {"old": "776801463472197a", "new": "62125890f91dd976", "verdict": "표대로만 다름", "dropped": "@partner_statements_staff_api_bp.route('/<int:statement_id>/void', methods=['POST'], endpoint='void')"},
     "foms/api/partner_statements_staff.py:drawing_card → foms/areas/partner_bills/service/drawing_card.py:drawing_card": {"old": "67674c4eb7b14345", "new": "8d635df724f5a3f0", "verdict": "주석만 다름"},
-    "foms/api/partner_statements_staff.py:logger → foms/areas/partner_bills/routes/statements.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/api/partner_statements_staff.py:logger → foms/areas/partner_bills/routes/statements.py:logger": {"old": "1d92d1e396e121c7", "new": "cde2a2a50ba7dfbe", "verdict": "표대로만 다름"},
     "foms/services/partners/drawing_confirm.py:final_drawings_for_partner → foms/areas/partner_portal/service/drawing_confirm.py:final_drawings_for_partner": {"old": "d116f171a9260d51", "new": "d116f171a9260d51", "verdict": "주석만 다름", "beside": true},
     "foms/services/partners/item_options.py:_index → foms/areas/partner_portal/service/item_options.py:_index": {"old": "a7a0af98e37007cb", "new": "bd56b0988d136c90", "verdict": "같음", "beside": true},
     "foms/services/partners/item_options.py:_label → foms/areas/partner_portal/service/item_options.py:_label": {"old": "0ecb98afabef422a", "new": "695e2b4f3bdb0554", "verdict": "같음", "beside": true},
@@ -594,8 +593,8 @@
     "foms/areas/partner_bills/queries/statements.py": "a3e3998ae79a2c67",
     "foms/areas/partner_bills/routes/gate.py": "5389110fc232c396",
     "foms/areas/partner_bills/routes/pages.py": "3b54e7665a63a8c0",
-    "foms/areas/partner_bills/routes/payments.py": "c38fb65fb8f42e99",
-    "foms/areas/partner_bills/routes/statements.py": "5dc9c46e1ee1156f",
+    "foms/areas/partner_bills/routes/payments.py": "aa295cc02a1f6f4f",
+    "foms/areas/partner_bills/routes/statements.py": "3038db7bd50167cc",
     "foms/areas/partner_bills/schemas/statements.py": "05bc4434f597490b",
     "foms/areas/partner_bills/service/drawing_card.py": "939255aec8a12471",
     "foms/areas/partner_bills/service/option_correct.py": "e15b54fedd9b6086",
@@ -656,7 +655,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "7d792938819b8bb2"
+   "text": "5579c328f3ddaf73"
   },
   "R5-b2": {
    "pairs": {
@@ -666,7 +665,7 @@
     "foms/api/partner_option_fill_staff.py:api_fill_get → foms/areas/partner_bills/routes/option_fill.py:api_fill_get": {"old": "d670560297aca9c5", "new": "b9ca9465a800a7da", "verdict": "표대로만 다름", "dropped": "@partner_option_fill_api_bp.route('/orders/<int:order_id>/options', methods=['GET'], endpoint='fill_get')"},
     "foms/api/partner_option_fill_staff.py:api_fill_list → foms/areas/partner_bills/routes/option_fill.py:api_fill_list": {"old": "44e50894807e56e7", "new": "311bec143e90307d", "verdict": "표대로만 다름", "dropped": "@partner_option_fill_api_bp.route('/fill', methods=['GET'], endpoint='fill_list')"},
     "foms/api/partner_option_fill_staff.py:api_fill_save → foms/areas/partner_bills/routes/option_fill.py:api_fill_save": {"old": "a08e4223b82eb88c", "new": "d5ed02db18377abd", "verdict": "부르는 것이 다름", "calls": {"fill_options → foms/areas/partner_bills/service/option_fill.py:fill_options": "foms/services/partners/option_fill.py:fill_options → foms/areas/partner_bills/service/option_fill.py:fill_options"}, "dropped": "@partner_option_fill_api_bp.route('/orders/<int:order_id>/options', methods=['POST'], endpoint='fill_save')"},
-    "foms/api/partner_option_fill_staff.py:logger → foms/areas/partner_bills/routes/option_fill.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/api/partner_option_fill_staff.py:logger → foms/areas/partner_bills/routes/option_fill.py:logger": {"old": "1d92d1e396e121c7", "new": "7fb6e11d3542b1e5", "verdict": "표대로만 다름"},
     "foms/api/partner_options_staff.py:api_order_partner_options → foms/areas/partner_bills/routes/options.py:api_order_partner_options": {"old": "f39786587dde4722", "new": "c0c30bff05f0ce23", "verdict": "표대로만 다름", "dropped": "@partner_options_staff_api_bp.route('/api/orders/<int:order_id>/partner-options', methods=['GET'], endpoint='order_partner_options')"},
     "foms/api/partner_staff_gate.py:fail → foms/areas/partner_bills/routes/gate.py:fail": {"old": "97f1d6a6f8cbb624", "new": "97f1d6a6f8cbb624", "verdict": "같음", "beside": true},
     "foms/api/partner_staff_gate.py:staff → foms/areas/partner_bills/routes/gate.py:staff": {"old": "45d52d1cd32c6e18", "new": "d8120a0d324ceb13", "verdict": "같음", "beside": true},
@@ -755,7 +754,7 @@
     "foms/areas/partner_bills/queries/option_fill.py": "27efff90ec2b63b4",
     "foms/areas/partner_bills/queries/statements.py": "a3e3998ae79a2c67",
     "foms/areas/partner_bills/routes/gate.py": "5389110fc232c396",
-    "foms/areas/partner_bills/routes/option_fill.py": "5fb351f956bafb8b",
+    "foms/areas/partner_bills/routes/option_fill.py": "29ea0ba25bc3cb14",
     "foms/areas/partner_bills/routes/options.py": "12206d5fa03ac6a6",
     "foms/areas/partner_bills/schemas/statements.py": "05bc4434f597490b",
     "foms/areas/partner_bills/service/option_correct.py": "e15b54fedd9b6086",
@@ -795,7 +794,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "2368546fc24f7ae3"
+   "text": "94fa469ca22247fd"
   },
   "R5-b3.script": {
    "pairs": {
@@ -1023,7 +1022,7 @@
     "foms/services/partners/order_delete.py:_notify → foms/areas/partner_portal/service/order_delete.py:_notify": {"old": "34dd81824c164638", "new": "a1003e6c51f24246", "verdict": "부르는 것이 다름", "calls": {"fan_out_new_notification → foms/core/notify.py:fan_out_new_notification": "foms/services/notifications/recipients.py:fan_out_new_notification → foms/core/notify.py:fan_out_new_notification"}},
     "foms/services/partners/order_delete.py:channel_notice_text → foms/areas/partner_portal/service/order_delete.py:channel_notice_text": {"old": "fca3cb1f7678c68c", "new": "fca3cb1f7678c68c", "verdict": "같음"},
     "foms/services/partners/order_delete.py:delete_partner_order → foms/areas/partner_portal/service/order_delete.py:delete_partner_order": {"old": "569dcb27546a2c2d", "new": "6e75b3ad4165faf2", "verdict": "부르는 것이 다름", "calls": {"_notify → foms/areas/partner_portal/service/order_delete.py:_notify": "foms/services/partners/order_delete.py:_notify → foms/areas/partner_portal/service/order_delete.py:_notify"}},
-    "foms/services/partners/order_delete.py:logger → foms/areas/partner_portal/service/order_delete.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/services/partners/order_delete.py:logger → foms/areas/partner_portal/service/order_delete.py:logger": {"old": "1d92d1e396e121c7", "new": "cb5c6d5bd94aaa11", "verdict": "표대로만 다름"},
     "foms/services/partners/order_delete.py:partner_delete_open → foms/areas/partner_portal/service/order_delete.py:partner_delete_open": {"old": "8143aa4e64ea0fb0", "new": "8143aa4e64ea0fb0", "verdict": "같음"},
     "foms/services/partners/order_delete.py:send_channel_notice → foms/areas/partner_portal/service/order_delete.py:send_channel_notice": {"old": "414829af6b1ae8af", "new": "68ed9a89b221a058", "verdict": "표대로만 다름"},
     "foms/services/partners/order_list.py:AS_DONE_BADGE → foms/areas/partner_portal/service/order_list.py:AS_DONE_BADGE": {"old": "fb03acd9e8d69601", "new": "fb03acd9e8d69601", "verdict": "같음", "beside": true},
@@ -1124,7 +1123,7 @@
     "foms/areas/partner_portal/service/items_edit.py": "932a2e4d3f2a1ced",
     "foms/areas/partner_portal/service/manager.py": "613817069449085e",
     "foms/areas/partner_portal/service/measure_ready.py": "eb36458e341063da",
-    "foms/areas/partner_portal/service/order_delete.py": "6718dd03e41293c9",
+    "foms/areas/partner_portal/service/order_delete.py": "288533720c2c6884",
     "foms/areas/partner_portal/service/order_list.py": "b04e29c8f875f1ef",
     "foms/areas/partner_portal/service/orders.py": "8a6619846eaca71f",
     "foms/areas/partner_portal/service/schedule_request.py": "943e790b103c1dd7",
@@ -1182,7 +1181,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "624597de99c080a2"
+   "text": "d94a9e250d859dd7"
   },
   "R5-p2": {
    "pairs": {
@@ -1474,7 +1473,7 @@
     "foms/areas/partner_portal/service/items_edit.py": "932a2e4d3f2a1ced",
     "foms/areas/partner_portal/service/list_view.py": "4ed11dec5d9cf260",
     "foms/areas/partner_portal/service/measure_ready.py": "eb36458e341063da",
-    "foms/areas/partner_portal/service/order_delete.py": "6718dd03e41293c9",
+    "foms/areas/partner_portal/service/order_delete.py": "288533720c2c6884",
     "foms/areas/partner_portal/service/order_list.py": "b04e29c8f875f1ef",
     "foms/areas/partner_portal/service/orders.py": "8a6619846eaca71f",
     "foms/areas/partner_portal/service/revision.py": "17a5f3bb7894afb4",
@@ -1557,10 +1556,10 @@
     "foms/web/partner/__init__.py": "de1865f8a6f14105",
     "foms/web/partner/statements.py": "a6cc10b739d6c111",
     "models.py": "b21a1d0f9a4faaf7",
-    "tools/qa/moves/partner/R5-p1.json": "624597de99c080a2"
+    "tools/qa/moves/partner/R5-p1.json": "d94a9e250d859dd7"
    },
    "rest": {},
-   "text": "29aa6e53884a69fa"
+   "text": "c53ba10a3a806e07"
   },
   "R5-p3": {
    "pairs": {
@@ -1590,15 +1589,15 @@
     "foms/api/partner/as_intake.py:_ok → foms/areas/partner_portal/routes/as_intake.py:_ok": {"old": "57d2634275ea307d", "new": "57d2634275ea307d", "verdict": "같음"},
     "foms/api/partner/as_intake.py:_own_order → foms/areas/partner_portal/routes/as_intake.py:_own_order": {"old": "21a8f1d4d4561171", "new": "", "verdict": "없어짐"},
     "foms/api/partner/as_intake.py:_own_order → foms/areas/partner_portal/routes/gate.py:own_order": {"old": "21a8f1d4d4561171", "new": "21a8f1d4d4561171", "verdict": "주석만 다름", "beside": true},
-    "foms/api/partner/as_intake.py:_push → foms/areas/partner_portal/routes/as_intake.py:_push": {"old": "17e3c21d4910355f", "new": "52a8f1075a7fb14d", "verdict": "주석만 다름"},
+    "foms/api/partner/as_intake.py:_push → foms/areas/partner_portal/routes/as_intake.py:_push": {"old": "17e3c21d4910355f", "new": "52a8f1075a7fb14d", "verdict": "표대로만 다름"},
     "foms/api/partner/as_intake.py:_record → foms/areas/partner_portal/routes/as_intake.py:_record": {"old": "63945ed363f5b45e", "new": "01943455b4a7afc5", "verdict": "다름"},
-    "foms/api/partner/as_intake.py:_register → foms/areas/partner_portal/routes/as_intake.py:_register": {"old": "43b57c55f12877a3", "new": "ebee97e6a6fa3757", "verdict": "같음"},
+    "foms/api/partner/as_intake.py:_register → foms/areas/partner_portal/routes/as_intake.py:_register": {"old": "43b57c55f12877a3", "new": "ebee97e6a6fa3757", "verdict": "표대로만 다름"},
     "foms/api/partner/as_intake.py:_store_file → foms/areas/partner_portal/routes/as_intake.py:_store_file": {"old": "0934fd86b73d83a0", "new": "4a106a59ec957f1e", "verdict": "부르는 것이 다름", "calls": {"get_storage → foms/core/files.py:get_storage": "foms/services/storage.py:get_storage → foms/core/files.py:get_storage"}},
     "foms/api/partner/as_intake.py:_store_request_photos → foms/areas/partner_portal/routes/as_intake.py:_store_request_photos": {"old": "b2594832cd73f25b", "new": "1b6721ec989f4ad4", "verdict": "부르는 것이 다름", "calls": {"_store_file → foms/areas/partner_portal/routes/as_intake.py:_store_file": "foms/api/partner/as_intake.py:_store_file → foms/areas/partner_portal/routes/as_intake.py:_store_file"}},
     "foms/api/partner/as_intake.py:_unsent_attachment_ids → foms/areas/partner_portal/routes/as_intake.py:_unsent_attachment_ids": {"old": "70f516d2aba5ef6f", "new": "5f374db1ba5537d8", "verdict": "같음"},
     "foms/api/partner/as_intake.py:as_form → foms/areas/partner_portal/routes/as_intake.py:as_form": {"old": "94fa4975aac6e9de", "new": "795be1c0277acb32", "verdict": "부르는 것이 다름", "calls": {"list_thumb_url → foms/core/files.py:list_thumb_url": "foms/services/files/list_thumb.py:list_thumb_url → foms/core/files.py:list_thumb_url"}, "dropped": "@partner_as_bp.route('/orders/<int:order_id>/as', methods=['GET'])"},
     "foms/api/partner/as_intake.py:edit_as → foms/areas/partner_portal/routes/as_intake.py:edit_as": {"old": "fb005f72e85c02d2", "new": "056ce079bbd5a95c", "verdict": "부르는 것이 다름", "calls": {"_record → foms/areas/partner_portal/routes/as_intake.py:_record": "foms/api/partner/as_intake.py:_record → foms/areas/partner_portal/routes/as_intake.py:_record", "_finish → foms/areas/partner_portal/routes/as_intake.py:_finish": "foms/api/partner/as_intake.py:_finish → foms/areas/partner_portal/routes/as_intake.py:_finish"}, "dropped": "@partner_as_bp.route('/orders/<int:order_id>/as/edit', methods=['POST'])"},
-    "foms/api/partner/as_intake.py:logger → foms/areas/partner_portal/routes/as_intake.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/api/partner/as_intake.py:logger → foms/areas/partner_portal/routes/as_intake.py:logger": {"old": "1d92d1e396e121c7", "new": "c02bdac618570c8f", "verdict": "표대로만 다름"},
     "foms/api/partner/as_intake.py:push_as → foms/areas/partner_portal/routes/as_intake.py:push_as": {"old": "5007aabaff2adc9f", "new": "c972be2fc88f8489", "verdict": "표대로만 다름", "dropped": "@partner_as_bp.route('/orders/<int:order_id>/as/push', methods=['POST'])"},
     "foms/api/partner/as_intake.py:register_as → foms/areas/partner_portal/routes/as_intake.py:register_as": {"old": "9b6598585ceeea4b", "new": "5fa14f9a513f6d1c", "verdict": "부르는 것이 다름", "calls": {"_record → foms/areas/partner_portal/routes/as_intake.py:_record": "foms/api/partner/as_intake.py:_record → foms/areas/partner_portal/routes/as_intake.py:_record", "_finish → foms/areas/partner_portal/routes/as_intake.py:_finish": "foms/api/partner/as_intake.py:_finish → foms/areas/partner_portal/routes/as_intake.py:_finish"}, "dropped": "@partner_as_bp.route('/orders/<int:order_id>/as', methods=['POST'])"},
     "foms/api/partner/as_intake.py:upload_as_file → foms/areas/partner_portal/routes/as_intake.py:upload_as_file": {"old": "e9f348ed7722e7b5", "new": "3df585eaad7783eb", "verdict": "부르는 것이 다름", "calls": {"_store_file → foms/areas/partner_portal/routes/as_intake.py:_store_file": "foms/api/partner/as_intake.py:_store_file → foms/areas/partner_portal/routes/as_intake.py:_store_file"}, "dropped": "@partner_as_bp.route('/orders/<int:order_id>/as/files', methods=['POST'])"},
@@ -1615,7 +1614,7 @@
     "foms/api/partner/channel_push.py:_send → foms/areas/partner_portal/routes/channel_push.py:_send": {"old": "62281324186dd4b9", "new": "02d5661abdaebae2", "verdict": "표대로만 다름"},
     "foms/api/partner/channel_push.py:auto_drawing_push → foms/areas/partner_portal/routes/channel_push.py:auto_drawing_push": {"old": "7aa0b2e32c61cbbd", "new": "bbad4af05ecb54bb", "verdict": "표대로만 다름"},
     "foms/api/partner/channel_push.py:auto_measure_push → foms/areas/partner_portal/routes/channel_push.py:auto_measure_push": {"old": "4db1170d83d811d3", "new": "553db2f1391231dd", "verdict": "표대로만 다름"},
-    "foms/api/partner/channel_push.py:logger → foms/areas/partner_portal/routes/channel_push.py:logger": {"old": "1d92d1e396e121c7", "new": "1d92d1e396e121c7", "verdict": "같음"},
+    "foms/api/partner/channel_push.py:logger → foms/areas/partner_portal/routes/channel_push.py:logger": {"old": "1d92d1e396e121c7", "new": "38d9750e3280f482", "verdict": "표대로만 다름"},
     "foms/api/partner/channel_push.py:preview_channel_push → foms/areas/partner_portal/routes/channel_push.py:preview_channel_push": {"old": "c8e119a86c0bb643", "new": "1249420bcb2bc587", "verdict": "표대로만 다름", "dropped": "@partner_channel_push_bp.route('/orders/<int:order_id>/channel-push', methods=['GET'])"},
     "foms/api/partner/channel_push.py:request_drawing → foms/areas/partner_portal/routes/channel_push.py:request_drawing": {"old": "be005c95469dda6d", "new": "9d9fc5ff132c4787", "verdict": "다름", "dropped": "@partner_channel_push_bp.route('/orders/<int:order_id>/request-drawing', methods=['POST'])"},
     "foms/api/partner/channel_push.py:send_channel_push → foms/areas/partner_portal/routes/channel_push.py:send_channel_push": {"old": "f9e8ce08059d2f5a", "new": "3e93505a9170f1f3", "verdict": "표대로만 다름", "dropped": "@partner_channel_push_bp.route('/orders/<int:order_id>/channel-push', methods=['POST'])"},
@@ -1731,8 +1730,8 @@
     "foms/areas/partner_portal/queries/completion.py": "46a228a1b28b2c8e",
     "foms/areas/partner_portal/queries/notify.py": "16e15e192f741e47",
     "foms/areas/partner_portal/queries/orders.py": "d51415f921eed205",
-    "foms/areas/partner_portal/routes/as_intake.py": "60fac1ca821303ae",
-    "foms/areas/partner_portal/routes/channel_push.py": "2dd4aa2fa2bc50ac",
+    "foms/areas/partner_portal/routes/as_intake.py": "fe0801cb53705cf7",
+    "foms/areas/partner_portal/routes/channel_push.py": "0d39170d8bbc2c72",
     "foms/areas/partner_portal/routes/drawing.py": "7620a1da48706a63",
     "foms/areas/partner_portal/routes/gate.py": "ad405265cfffafd1",
     "foms/areas/partner_portal/schemas/completion.py": "29544e39573b8927",
@@ -1819,11 +1818,11 @@
     "foms/services/partners/schedule_request.py": "44521fd430bf4891",
     "foms/services/storage.py": "d175bdc3207603c4",
     "models.py": "b21a1d0f9a4faaf7",
-    "tools/qa/moves/partner/R5-p1.json": "624597de99c080a2",
-    "tools/qa/moves/partner/R5-p2.json": "29aa6e53884a69fa"
+    "tools/qa/moves/partner/R5-p1.json": "d94a9e250d859dd7",
+    "tools/qa/moves/partner/R5-p2.json": "c53ba10a3a806e07"
    },
    "rest": {},
-   "text": "7324dd10eb94df4b"
+   "text": "4f879cc179199ced"
   },
   "R5-p4a.script": {
    "pairs": {

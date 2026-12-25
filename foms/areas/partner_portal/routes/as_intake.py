@@ -34,7 +34,7 @@ from foms.services.files.upload_policy import ERP_MEDIA_ALLOWED_EXTENSIONS
 from foms.services.order_attachment_thumbnail import schedule_order_attachment_thumbnail_generation
 from models import Notification, Order, OrderAttachment, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.partner.as_intake")
 
 AS_FOLDER = "as"
 MAX_FILES_PER_RECEPTION = 20

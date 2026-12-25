@@ -3,10 +3,6 @@
     "why": "똑같은 _ok 가 두 파일에 있어 routes/gate.py 의 ok 하나로 모았다. 답의 모양과 캐시 머리글은 같다.",
     "test": "tests/security/test_partner_statements.py::test_draft_amounts_custom_blocks_issue_then_issue_locks_and_numbers"
   },
-  "foms/api/partner_payments_staff.py:_ok": {
-    "why": "똑같은 _ok 가 두 파일에 있어 routes/gate.py 의 ok 하나로 모았다. 답의 모양과 캐시 머리글은 같다.",
-    "test": "tests/security/test_partner_payments.py::test_record_void_balance_and_next_prev_balance"
-  },
   "erp_partner_statements": {
     "why": "새 폴더의 템플릿을 그린다. 넘기는 값과 볼 수 있는 사람은 같다.",
     "test": "tests/security/test_partner_statements.py::test_page_carries_the_notified_order_for_the_row_mark"

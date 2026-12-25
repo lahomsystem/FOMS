@@ -18,7 +18,7 @@ from foms.core.db import get_db
 from foms.services.partners.statements import ISSUED
 from models import PartnerOrg, PartnerStatement, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.partner_payments_staff")
 _FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 

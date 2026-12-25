@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import func
 
@@ -52,14 +52,3 @@ def list_partner_orgs_with_users(db) -> list[dict[str, Any]]:
         }
         for o in orgs
     ]
-
-
-def load_partner_org_names(db, orders: Iterable[Any]) -> dict[int, str]:
-    """화면 표식용 ``{partner_org_id: 이름}`` — 협력사 주문이 없으면 쿼리하지 않는다."""
-    ids = {getattr(o, "partner_org_id", None) for o in orders}
-    ids.discard(None)
-    if not ids:
-        return {}
-    return dict(
-        db.query(PartnerOrg.id, PartnerOrg.name).filter(PartnerOrg.id.in_(ids)).all()  # perf-ok: 페이지 안 협력사 id
-    )

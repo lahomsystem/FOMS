@@ -54,6 +54,22 @@
 
 - 덩이 확인(z1)은 `partner_admin` 부터 하는 중이다. 나머지는 위 '지금'을 본다.
 
+## 옛 코드 지울 때
+
+새 코드에 옮겨 두었지만 아직 옛 자리의 것이 불린다. 옛 파일을 지울 때 부르는 쪽을 새 자리로 잇는다.
+
+- `foms/areas/partner_bills/service/statement_reminder.py` 의 발행 대기 알림 `remind_unissued_partner_statements`. 지금은 `scripts/maintenance/run_notification_escalation.py` 가 옛것을 부른다.
+- `foms/areas/partner_bills/service/payments.py` 의 `unpaid_order_ids`. 지금은 출고의 `foms/web/shipment/dashboard.py` 와 `phone_sheet.py` 가 옛것을 부른다.
+- `foms/areas/partner_portal/` 의 함수 14개
+  - `service/schedule_request.py`: `partner_request_after` · `pending_request_counts` · `pending_request_rows` · `pending_request_orders` · `shipment_pending_requests` · `recent_partner_schedule_changes`
+  - `service/notify.py`: `notify_partner_drawing_ready` · `notify_partner_as_visit` · `notify_partner_construction_done` · `notify_partner_construction_undone`
+  - `service/notify_listeners.py`: `register_partner_construction_date_listener`. 등록은 한 번만 한다. 지금은 `foms/services/order_date_sync.py` 가 옛것을 등록한다.
+  - `service/item_options.py`: `prepare_review_options`
+  - `queries/notices.py`: `create_partner_notice`
+  - `queries/order_list.py`: `partner_turn_count`
+- `foms/areas/partner_admin/service/logo.py` 의 `partner_logo_mode`. 지금은 도면 쪽이 옛것을 부른다.
+- 옮기지 않고 뺀 것: 옛 `foms/services/partners/orgs.py` 의 `load_partner_org_names`. 옛 코드에서도 부르는 곳이 없다. 옛 파일과 함께 지운다.
+
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 
 막힌 것

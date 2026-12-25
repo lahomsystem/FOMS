@@ -1,7 +1,9 @@
 """협력사 관리 화면: 없는 협력사 · 로고 · 기록 · 양식 정보의 기본값. 옛 코드와 새 코드가 똑같이 지킨다."""
 from __future__ import annotations
 
+import html
 import io
+from pathlib import Path
 
 import pytest
 
@@ -85,3 +87,69 @@ def test_first_profile_save_works_without_a_version_but_the_next_one_does_not(ad
     body = {"supplier": {"name": "가짜공급"}, "receiver": {}}
     assert admin.post(url, json=body).status_code == 200
     assert admin.post(url, json=body).status_code == 409
+
+
+def _post(client, address: str, **form) -> str:
+    """보내고 돌아온 화면의 글."""
+    got = client.post(address, data=form, follow_redirects=True)
+    assert got.status_code == 200
+    db_session.expire_all()
+    return html.unescape(got.get_data(as_text=True))
+
+
+def test_partner_is_turned_off_and_on_again(admin, world):  # noqa: F811 — pytest fixture
+    address = f"/admin/partners/{world['org_a']}/toggle"
+    assert "'가나가구'을(를) 껐습니다." in _post(admin, address)
+    assert db_session.get(PartnerOrg, world["org_a"]).is_active is False
+    assert db_session.get(PartnerOrg, world["org_b"]).is_active is True
+    assert "'가나가구'을(를) 켰습니다." in _post(admin, address)
+    assert db_session.get(PartnerOrg, world["org_a"]).is_active is True
+
+
+def test_partner_account_is_turned_off_and_on_again(admin, world):  # noqa: F811 — pytest fixture
+    name = db_session.get(User, world["partner_a"]).username
+    address = f"/admin/partners/users/{world['partner_a']}/toggle"
+    assert f"계정 '{name}'을(를) 껐습니다." in _post(admin, address)
+    assert db_session.get(User, world["partner_a"]).is_active is False
+    assert db_session.get(User, world["partner_a2"]).is_active is True
+    assert f"계정 '{name}'을(를) 켰습니다." in _post(admin, address)
+    assert db_session.get(User, world["partner_a"]).is_active is True
+    log_off, log_on = _logs("PARTNER_USER_TOGGLED")
+    assert log_off.detail == {"is_active": False} and log_on.detail == {"is_active": True}
+
+
+def test_same_partner_name_is_refused(admin, world):  # noqa: F811 — pytest fixture
+    page = _post(admin, "/admin/partners", name="  가나가구 ", biz_reg_no="000-00-00000")
+    assert "같은 이름의 협력사가 이미 있습니다." in page and "만들었습니다" not in page
+    kept, = db_session.query(PartnerOrg).filter(PartnerOrg.name == "가나가구")
+    assert kept.id == world["org_a"] and kept.biz_reg_no is None
+    assert db_session.query(PartnerOrg).count() == 2 and _logs("PARTNER_ORG_CREATED") == []
+
+
+def test_same_account_id_is_refused(admin, world):  # noqa: F811 — pytest fixture
+    """아이디는 협력사가 달라도, 우리 직원이 쓰는 것이어도 겹치면 안 된다."""
+    before = db_session.query(User).count()
+    for user_id in (world["partner_a"], world["staff"]):
+        name = db_session.get(User, user_id).username
+        page = _post(admin, f"/admin/partners/{world['org_b']}/users", username=f" {name} ", name="새 직원",
+                     password="Strong-Pass-2026!", contact_phone="010-5555-6666")
+        assert "이미 사용 중인 아이디입니다." in page and "만들었습니다" not in page
+        assert db_session.query(User).filter(User.username == name).one().id == user_id
+    assert db_session.query(User).count() == before and _logs("PARTNER_USER_CREATED") == []
+
+
+def test_new_account_is_saved_for_that_partner(admin, world):  # noqa: F811 — pytest fixture
+    """위 시험의 짝: 겹치지 않는 아이디면 같은 값으로 만들어진다."""
+    page = _post(admin, f"/admin/partners/{world['org_b']}/users", username="new-partner-user", name="새 직원",
+                 password="Strong-Pass-2026!", contact_phone="010-5555-6666")
+    assert "계정 'new-partner-user'을(를) 만들었습니다." in page
+    made = db_session.query(User).filter(User.username == "new-partner-user").one()
+    assert (made.partner_org_id, made.role, made.is_active) == (world["org_b"], "PARTNER", True)
+
+
+def test_nothing_asks_for_partner_names_by_order():
+    """옮기지 않고 뺀 ``load_partner_org_names`` 를 부르는 코드가 없다. 옛 파일의 정의 한 줄만 남아 있다."""
+    root = Path(__file__).resolve().parents[2]
+    lines = [line.strip() for folder in ("foms", "scripts") for path in sorted((root / folder).rglob("*.py"))
+             for line in path.read_text(encoding="utf-8").splitlines() if "load_partner_org_names" in line]
+    assert all(line.startswith("def ") for line in lines)

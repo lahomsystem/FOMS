@@ -13,7 +13,7 @@ from foms.areas.partner_portal.service.item_options import ItemOptionsError
 from foms.core.db import get_db
 from models import Order, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.partner_option_fill_staff")
 
 
 def api_fill_list():

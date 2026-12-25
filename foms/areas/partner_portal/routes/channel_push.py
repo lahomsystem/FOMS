@@ -29,7 +29,7 @@ from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.partner.channel_push")
 
 _SEND_FAILED = "지금은 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요."
 AUTO_SENT_NOTE = "발주방에 도면을 보냈습니다."

@@ -18,7 +18,7 @@ from foms.services.orders.revision import lock_order_row
 from foms.services.orders.soft_delete import soft_delete_order
 from models import Notification, PartnerOrg, PartnerStatement, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.partners.order_delete")
 
 #: "이대로 만들어 주세요"(제작 요청) 전 단계 — 이 단계에서만 협력사가 지운다.
 DELETABLE_STAGES = ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM")

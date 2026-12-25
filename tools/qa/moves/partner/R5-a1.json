@@ -52,11 +52,10 @@
    ]
   },
   "foms/areas/partner_admin/queries/orgs.py": {
-   "about": "협력사와 협력사 계정을 만들고 켜고 끈다 — DB 읽고 쓰기.",
+   "about": "협력사와 협력사 계정을 만들고 켜고 끈다 — DB 읽고 쓰기. 옛 orgs.py 의 load_partner_org_names 는 옛 코드에서도 부르는 곳이 없어 옮기지 않는다.",
    "from": [
     "foms/services/partners/orgs.py:get_partner_user",
-    "foms/services/partners/orgs.py:list_partner_orgs_with_users",
-    "foms/services/partners/orgs.py:load_partner_org_names"
+    "foms/services/partners/orgs.py:list_partner_orgs_with_users"
    ]
   },
   "foms/areas/partner_admin/service/logo.py": {

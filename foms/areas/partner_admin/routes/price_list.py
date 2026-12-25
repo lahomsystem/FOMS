@@ -28,7 +28,7 @@ from foms.areas.partner_admin.service.statement_profile import (
 from foms.core.db import get_db
 from models import PartnerOrg, PartnerPriceList, SecurityLog, User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.partner_price_list")
 
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 

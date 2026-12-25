@@ -30,7 +30,7 @@ from foms.core.db import get_db
 from foms.services.orders.drawing_confirm_partial import file_item_uids
 from models import Order, PartnerOrg, PartnerStatement, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.partner_statements_staff")
 _FAILED = "처리하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 

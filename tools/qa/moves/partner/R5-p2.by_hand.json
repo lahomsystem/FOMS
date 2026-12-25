@@ -78,5 +78,17 @@
   "foms/services/partners/notices.py:create_partner_notice": {
     "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
     "test": "tests/security/test_partner_notice.py::test_notice_goes_to_partner_staff_only_once"
+  },
+  "foms/web/partner/__init__.py:home": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값은 같다. 설명 글에서 결정 날짜만 뺐다.",
+    "test": "tests/security/test_partner_list_sort.py::test_home_is_calendar_dashboard_and_orders_tab_is_list"
+  },
+  "foms/web/partner/__init__.py:shipments": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값은 같다. 설명 글에서 결정 날짜만 뺐다.",
+    "test": "tests/security/test_partner_shipment_tab.py::test_page_shows_only_own_company_and_no_internal_memo"
+  },
+  "foms/web/partner/__init__.py:new_order": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값은 같다. 설명 글에서 결정 날짜만 뺐다.",
+    "test": "tests/security/test_partner_new_order.py::test_new_order_uses_our_item_frame_picker_and_address_window"
   }
 }
