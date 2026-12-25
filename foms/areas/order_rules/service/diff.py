@@ -162,7 +162,7 @@ def _diff_items_by_uid(
     """uid 로 짝지어 품목 변경을 낸다 (ORDER-ITEM-UID).
 
     위치가 아니라 identity 로 맞추므로 중간 삽입·순서 변경이 "여러 품목 변경"으로 번지지 않는다.
-    **순서만 바뀐 품목은 기록하지 않는다** — 값이 그대로면 변경이 아니다(사용자 결정 2026-08-11).
+    **순서만 바뀐 품목은 기록하지 않는다** — 값이 그대로면 변경이 아니다(사용자 결정).
 
     :param old_items: 이전 품목 목록(전부 uid 보유).
     :param new_items: 이후 품목 목록(전부 uid 보유).
@@ -216,7 +216,7 @@ def _diff_items(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         yield _change(f"items.{index}", _item_name(old_items[index]) or "(이름 없음)", None, op="remove")
 
 
-#: 품목 시공자 원장 경로 꼬리(``items.<n>.workers`` — 제품별 시공자, 설계서 2026-12-04-per-item-installer §5.3 감사).
+#: 품목 시공자 원장 경로 꼬리(``items.<n>.workers`` — 제품별 시공자, 감사용).
 #: 값은 품목 안이 아니라 품목 밖 서버 소유 칸(``shipment.item_workers`` — 품목 uid 열쇠)에 있어 :data:`ITEM_FIELDS` 로는 못 읽는다.
 ITEM_WORKERS_FIELD = "workers"
 
@@ -264,7 +264,7 @@ def _diff_item_workers(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
                           item=_item_name(item), uid=item_uid_of(item))
 
 
-#: 상차지 원장 경로 꼬리(``items.<n>.load`` — 제품별 상차지, 2026-12-07). 값은 품목 밖 서버 소유 칸(``shipment.item_load``)에 있다.
+#: 상차지 원장 경로 꼬리(``items.<n>.load`` — 제품별 상차지). 값은 품목 밖 서버 소유 칸(``shipment.item_load``)에 있다.
 ITEM_LOAD_FIELD = "load"
 
 

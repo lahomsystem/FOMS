@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any, NamedTuple
 
-#: 감사 대상 스칼라 경로(2026-08-11 staging 주문 3,412건 키 분포 조사 기반).
+#: 감사 대상 스칼라 경로(주문 문서의 키 분포를 조사해 고른 것).
 #: 여기 없는 경로는 기록하지 않는다 — 파생/캐시 값(``totals`` 재계산 결과 제외 대상 아님에
 #: 주의: totals 는 금액이라 포함한다)과 별도 원장이 있는 값(``shipment.as_log`` = AS 타임라인,
 #: ``payment.*_confirmed*`` = ``PAYMENT_CONFIRMED`` action, 도면 = ``drawing_revisions``)은 뺀다.
@@ -28,9 +28,9 @@ SCALAR_PATHS: tuple[str, ...] = (
     "parties.customer.name",
     "parties.customer.phone",
     # 보조 연락처. 수집이 채우고 폼은 렌더하지 않는다 — 원장에 없으면 사라져도 흔적이 없다
-    # (2026-08-20 유실 사고: 누가 언제 지웠는지 남지 않았다).
+    # (값이 사라졌는데 누가 언제 지웠는지 남지 않은 일이 있었다).
     "parties.customer.phone2",
-    # 발주사(라홈/하우드). 주문한 사람은 아래 buyer 다 — ORDERER-AXIS-01.
+    # 발주사. 주문한 사람은 아래 buyer 다 — ORDERER-AXIS-01.
     "parties.orderer.name",
     "parties.orderer.phone",
     "parties.buyer.name",
@@ -45,8 +45,8 @@ SCALAR_PATHS: tuple[str, ...] = (
     "workflow.stage",
     "flags.urgent",
     "flags.urgent_reason",
-    # 라홈시스템 계약(flags.factory2 — 실제 2공장과 다른 것, 2026-11-23 §8-7). 견적서 공급자·입금 계좌를 가르는 값이라 누가 언제 돌렸는지가
-    # 남아야 한다 — 2026-08-26 이전에는 토글 이력이 어디에도 없었다.
+    # 다른 회사 시스템으로 맺는 계약(flags.factory2 — 실제 2공장과 다른 것). 견적서 공급자·입금 계좌를 가르는 값이라 누가 언제 돌렸는지가
+    # 남아야 한다.
     "flags.factory2",
     # 해피콜 상태(부재·콜백) — 비고 옆 드롭다운.
     "flags.happy_call",
@@ -67,7 +67,7 @@ SCALAR_PATHS: tuple[str, ...] = (
     "payment.free_input",
     "payment.cash_receipt",
     # 잔금 조건을 적는 자유 칸. 금액이 아니라 약속(``설치 후 현금``)이 적히는 자리라
-    # 분쟁에서 자주 인용되는데 2026-08-26 이전에는 누가 언제 고쳤는지가 없었다 (AUDIT-GAP-01).
+    # 분쟁에서 자주 인용되므로 누가 언제 고쳤는지가 남아야 한다 (AUDIT-GAP-01).
     "payment.balance_note",
     # --- 출고/시공 ---
     "shipment.sales_delivery",
@@ -101,7 +101,7 @@ ITEM_FIELDS: tuple[str, ...] = (
     "internal",
     "measurement_date",
     "construction_date",
-    "no_drawing",  # 도면 없음 표시(설계서 2026-12-16 (B)) — True 일 때만 실린다
+    "no_drawing",  # 도면 없음 표시 — True 일 때만 실린다
 )
 
 #: 숫자로 정규화해 비교할 경로 꼬리(``"1,300"`` 과 ``1300`` 을 같은 값으로 본다).
@@ -114,7 +114,7 @@ MAX_CHANGES = 40
 #: 변경 사유를 물어야 하는 **제품 세부 내역** 경로(ORDER-REASON-00). 값은 경로 템플릿이라
 #: ``path_template_of`` 로 정규화한 뒤 대조한다(품목 번호와 무관하게 판정된다).
 #:
-#: 축을 셋(시공일·금액·제품 세부)으로 좁힌 것은 사용자 결정(2026-08-14)이다. 전 경로에
+#: 축을 셋(시공일·금액·제품 세부)으로 좁힌 것은 사용자 결정이다. 전 경로에
 #: 사유를 물으면 직원이 귀찮아서 아무 값이나 고르고, 그 순간 기록의 가치가 0 이 된다.
 #: 여기서 빠지는 것: 실측일·AS 방문일·단계(``workflow.stage``)·연락처·주소·비고.
 #:
@@ -134,7 +134,7 @@ ITEM_DETAIL_TEMPLATES: frozenset[str] = frozenset({
     "items.*.misc",
 })
 
-#: 단계 이동(취소·보류 포함) — 사용자 결정(2026-08-14)으로 축에 되살렸다. "왜 취소했나"는
+#: 단계 이동(취소·보류 포함) — 사용자 결정으로 축에 되살렸다. "왜 취소했나"는
 #: 분쟁에서 가장 자주 묻는 질문이고, 운영 실측상 단계 변경은 2일간 0건이라 빈도 비용도 없다.
 #:
 #: **주의**: FOMS 의 "주문 취소"는 구조화 저장이 아니라 **휴지통 이동**(``ORDER_SOFT_DELETED``,
@@ -144,7 +144,7 @@ STAGE_TEMPLATES: frozenset[str] = frozenset({"workflow.stage"})
 
 #: 시공 일정 경로. 다른 일정과 달리 **확정(CONFIRM) 이후**에만 사유를 묻는다 —
 #: 접수·실측·도면 단계의 시공일은 아직 "잡는 중"인 값이라 바뀌는 게 정상이다.
-#: 운영 실측(2026-08-13): 시공일 변경이 전체 사유 요구의 27% 로 단일 최대 기여였다.
+#: 운영 실측: 시공일 변경이 전체 사유 요구의 27% 로 단일 최대 기여였다.
 CONSTRUCTION_SCHEDULE_TEMPLATES: frozenset[str] = frozenset({
     "schedule.construction.date",
     "schedule.construction.time",
@@ -243,7 +243,7 @@ def _prune_empty(value: Any) -> Any:
     ``{"address_note": "", "construction_note": ""}`` 처럼 **키만 있고 내용이 없는** 객체는
     "비고를 입력했다"가 아니라 폼이 빈 칸을 그대로 저장한 흔적이다. 걷어내지 않으면
     저장 버튼만 눌러도 원장에 ``비고 (없음) → {"address_note": "", …}`` 가 쌓인다
-    (2026-08-14 운영 실측).
+    (운영 실측).
 
     :param value: 원시 값(중첩 dict/list 허용).
     :return: 내용이 남으면 걷어낸 값, 전부 비었으면 ``None``. ``False``·``0`` 은 값으로 본다
@@ -382,7 +382,7 @@ def _compact_json_text(text: str) -> str | None:
     """JSON 문자열을 **빈 칸을 걷어낸** 안정 직렬화로 다시 적는다.
 
     평면 ``options`` 컬럼은 값이 JSON 문자열이라 ``_normalize`` 의 dict 가지를 타지 못하고
-    원문 그대로 실린다. 그런데 ``direct`` 옵션의 **빈 스켈레톤만 162자**라(2026-08-26 실측)
+    원문 그대로 실린다. 그런데 ``direct`` 옵션의 **빈 스켈레톤만 162자**라(실측)
     :data:`_VALUE_LIMIT` 를 이미 넘는다 — ``misc``·``quote``·``option_detail`` 처럼 뒤쪽에
     직렬화되는 칸은 무엇을 고쳐도 원장에 ``A… → A…`` 로 남았다. 빈 칸을 걷어내면 같은 값이
     53자로 줄어 **바뀐 칸이 그대로 보인다**.
@@ -411,7 +411,7 @@ def _display_for_ledger(path: str, value: Any) -> Any:
     :data:`_VALUE_LIMIT` 는 컬럼 상한이라 늘릴 수 없다. 그러면 그 예산을 무엇에 쓰느냐가
     문제인데, 두 경로는 예산을 **내용이 아닌 껍데기**에 쓰고 있었다:
 
-    * ``shipment.as_content`` = sanitize 된 HTML. 2026-08-26 실측에서 여는 태그
+    * ``shipment.as_content`` = sanitize 된 HTML. 실측에서 여는 태그
       (``<div class="as-body"><p style="…">``)만 56자를 먹어 실텍스트가 64자밖에 남지 않았고,
       본문 중간중간의 태그가 남은 예산도 갉아먹는다. 태그를 먼저 벗기면 같은 120자에
       본문이 훨씬 많이 들어간다.

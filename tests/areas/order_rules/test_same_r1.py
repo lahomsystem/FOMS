@@ -30,12 +30,12 @@ class Desk:
 
     def __init__(self, engine: Any, code: Any, name: str) -> None:
         self.engine, self.code, self.db = engine, code, pg_session(engine)
-        user = User(username=f"same_r1_{name}_{id(self)}", password="x", name="작업자", role="STAFF", is_active=True)
         self.orders = [
             Order(id=next(ORDER_IDS), received_date="2026-01-01", customer_name="손님", phone="010-0000-0000", address="서울", product="장",
                   erp_stage_code="MEASURE", structured_data={"n": 0, "workflow": {"stage": " DRAWING "}})
             for _ in range(2)
         ]
+        user = User(username=f"same_r1_{name}_{self.orders[0].id}", password="x", name="작업자", role="STAFF", is_active=True)
         self.db.add_all([user, *self.orders])
         self.db.commit()
         self.actor, self.ids = user.id, [order.id for order in self.orders]

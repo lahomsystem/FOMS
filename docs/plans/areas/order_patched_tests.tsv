@@ -1,0 +1,225 @@
+시험 파일	줄	바꿔치기하는 옛 이름	새 코드에서 그 이름을 읽는 모듈	옛 이름을 바꾸면 새 코드에도 듣는가
+tests/domains/test_admin_override_status_audit.py	86	foms.api.orders.status.complete_order_as_cs	foms.areas.order_stage.service.status foms.areas.order_stage.service.status_bulk	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_ai_staff_sweeps.py	54	foms.services.erp_actions.preview._ineligible_reason	foms.areas.order_inbox.service.preview	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_app_init.py	104	foms.services.order_date_sync.register_date_sync_listener	foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_as_received_date_kst.py	191	foms.api.orders.get_today_kst	foms.areas.order_stage.routes.status	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_as_received_date_kst.py	214	foms.api.orders.get_today_kst	foms.areas.order_stage.routes.status	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_as_register_keeps_other_edits.py	68	foms.services.orders.construction_finish_service.close_main_flow	foms.areas.order_rules.service.construction_finish	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_audit_gap_ghost_rows.py	109	foms.services.orders.revision._lookup_receipt	foms.areas.order_rules.queries.mutation foms.areas.order_rules.service.mutation	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_alimtalk.py	61	foms.services.erp_actions.runners.finalize_schedule_notifications	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_alimtalk.py	62	foms.services.orders.construction_schedule.apply_drawing_order_change_alert	foms.areas.order_rules.service.construction_schedule	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_alimtalk.py	63	foms.services.orders.construction_schedule.apply_production_change_alert	foms.areas.order_rules.service.construction_schedule	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_date_move_one_day.py	294	foms.services.orders.construction_schedule.write_construction_schedule	foms.areas.order_rules.service.construction_schedule foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_date_move_one_day.py	303	foms.services.orders.construction_schedule.request_open	foms.areas.order_rules.service.construction_schedule	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_date_move_one_day.py	312	foms.services.erp_actions.runners.finalize_schedule_notifications	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_dates_helper.py	112	foms.services.orders.construction_dates.get_today_kst	foms.areas.order_rules.service.construction_dates	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_dates_helper.py	114	foms.services.orders.construction_dates.get_today_kst	foms.areas.order_rules.service.construction_dates	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_dates_helper.py	116	foms.services.orders.construction_dates.get_today_kst	foms.areas.order_rules.service.construction_dates	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_note.py	56	foms.services.orders.construction_note.apply_drawing_order_change_alert	foms.areas.order_rules.service.construction_note	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_note.py	57	foms.services.orders.construction_note.finalize_drawing_order_change_alert	foms.areas.order_rules.service.construction_note	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_note.py	122	foms.services.orders.construction_note.apply_drawing_order_change_alert	foms.areas.order_rules.service.construction_note	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_construction_phone_home.py	163	foms.services.orders.item_construction_view.get_today_kst	foms.areas.order_rules.service.item_construction_view	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_cs_wam_graft.py	57	foms.services.erp_actions.runners.finalize_note_notifications	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_draft_lifecycle.py	185	foms.services.orders.order_create.get_or_create_identity	foms.areas.order_new.service.create	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_drawing_remove_one_before_confirm.py	413	foms.services.orders.order_mutation_policy._is_active_freelancer	foms.areas.order_rules.service.policy	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_drawing_tablet_pc_same.py	78	foms.services.orders.order_mutation_policy._TEAM_CAPABILITY_ALIASES	foms.areas.order_rules.service.policy	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_drawing_wizard_defaults.py	25	foms.services.erp_mobile_order_display.resolve_manager_phone_for_queue	foms.areas.order_rules.service.card_badges foms.areas.order_rules.service.card_rows	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_drawing_wizard_defaults.py	300	foms.services.erp_mobile_order_display.resolve_manager_phone_for_queue	foms.areas.order_rules.service.card_badges foms.areas.order_rules.service.card_rows	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_api.py	78	foms.services.erp_actions.registry.ACTIONS	foms.areas.order_inbox.service.registry foms.areas.order_inbox.service.access foms.areas.order_inbox.service.lifecycle foms.areas.order_inbox.service.notify foms.areas.order_inbox.service.views	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_api.py	134	foms.services.erp_actions.views.param_shown	foms.areas.order_inbox.service.views	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_api.py	142	foms.api.erp_action_runners.RUNNERS	foms.areas.order_inbox.service.run_handlers foms.areas.order_inbox.routes.api	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_api.py	156	foms.api.erp_action_runners.RUNNERS	foms.areas.order_inbox.service.run_handlers foms.areas.order_inbox.routes.api	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_api.py	167	foms.api.erp_action_runners.RUNNERS	foms.areas.order_inbox.service.run_handlers foms.areas.order_inbox.routes.api	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_core_runners.py	253	foms.services.erp_actions.preview.FUNCTIONS	foms.areas.order_inbox.service.preview	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_core_runners.py	331	foms.api.erp_action_runners.policy_id_for_endpoint	foms.areas.order_inbox.service.run_handlers	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_core_runners.py	426	foms.services.erp_actions.preview.get_today_kst	foms.areas.order_inbox.service.preview	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_core_runners.py	427	foms.services.erp_actions.preview._env_flag	foms.areas.order_inbox.service.preview	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_core_runners.py	428	foms.services.erp_actions.preview._ineligible_reason	foms.areas.order_inbox.service.preview	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_core_runners.py	65	foms.api.erp_action_runners.{?}	-	이름을 손으로 확인
+tests/domains/test_erp_actions_lifecycle.py	84	foms.services.erp_actions.registry.ACTIONS	foms.areas.order_inbox.service.registry foms.areas.order_inbox.service.access foms.areas.order_inbox.service.lifecycle foms.areas.order_inbox.service.notify foms.areas.order_inbox.service.views	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_lifecycle.py	118	foms.services.erp_actions.lifecycle._taken	foms.areas.order_inbox.queries.lifecycle foms.areas.order_inbox.service.lifecycle	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_lifecycle.py	445	foms.services.erp_actions.runners.finalize_note_notifications	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_measure_notice.py	117	foms.services.erp_actions.construction_notice.notice.block_reason	foms.areas.order_inbox.service.construction_notice	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_measure_notice.py	147	foms.services.erp_actions.measure_notice.get_today_kst	foms.areas.order_inbox.service.measure_notice	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_measure_notice.py	171	foms.services.erp_actions.measure_notice.get_today_kst	foms.areas.order_inbox.service.measure_notice	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_notify.py	50	foms.services.erp_actions.notify.enqueue_push_for_notification	-	새 코드에 그 이름이 없다
+tests/domains/test_erp_actions_notify.py	267	foms.services.erp_actions.notify.fan_out_new_notification	foms.areas.order_inbox.service.notify	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_registry.py	211	foms.services.erp_actions.registry.get_today_kst	foms.areas.order_inbox.service.registry	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	47	foms.services.erp_actions.runners.finalize_schedule_notifications	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	48	foms.services.erp_actions.runners.finalize_note_notifications	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	49	foms.services.orders.construction_schedule.apply_drawing_order_change_alert	foms.areas.order_rules.service.construction_schedule	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	51	foms.services.orders.construction_schedule.apply_production_change_alert	foms.areas.order_rules.service.construction_schedule	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	53	foms.services.erp_actions.runners.invalidate_all_dashboard_slice_caches	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	54	foms.services.erp_actions.runners.invalidate_shipment_as_recommendation_cache	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	141	foms.services.erp_actions.runners.confirm_partner_request	foms.areas.order_inbox.service.runners	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	203	foms.services.erp_actions.preview._ineligible_reason	foms.areas.order_inbox.service.preview	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_actions_runners.py	253	foms.api.erp_action_runners.register_as_from_payload	foms.areas.order_inbox.service.run_handlers	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_kst_boundary_dates.py	37	foms.services.orders.erp_policy_tasks.get_today_kst	foms.areas.order_rules.service.auto_tasks	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	234	foms.services.erp_mobile_order_display.resolve_manager_phone_from_measurement_settings	foms.areas.order_rules.service.card_badges	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	244	foms.services.erp_mobile_order_display.resolve_manager_phone_from_measurement_settings	foms.areas.order_rules.service.card_badges	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	263	foms.services.erp_mobile_order_display._attachment_count	foms.areas.order_rules.service.card_badges	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	264	foms.services.erp_mobile_order_display.resolve_manager_phone_for_queue	foms.areas.order_rules.service.card_badges foms.areas.order_rules.service.card_rows	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	29	foms.services.erp_mobile_order_display.build_file_view_url	foms.areas.order_rules.service.card_attachments	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	66	foms.services.erp_mobile_order_display.build_file_view_url	foms.areas.order_rules.service.card_attachments	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	85	foms.services.erp_mobile_order_display.build_file_view_url	foms.areas.order_rules.service.card_attachments	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	107	foms.services.erp_mobile_order_display.build_file_view_url	foms.areas.order_rules.service.card_attachments	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	458	foms.services.erp_mobile_order_display._erp_has_media	foms.areas.order_rules.service.card_rows	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	459	foms.services.erp_mobile_order_display._attachment_count	foms.areas.order_rules.service.card_badges	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	30	foms.services.erp_mobile_order_display.build_file_download_url	foms.areas.order_rules.service.card_attachments foms.areas.order_rules.service.card_detail	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	67	foms.services.erp_mobile_order_display.build_file_download_url	foms.areas.order_rules.service.card_attachments foms.areas.order_rules.service.card_detail	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_mobile_order_display.py	108	foms.services.erp_mobile_order_display.build_file_download_url	foms.areas.order_rules.service.card_attachments foms.areas.order_rules.service.card_detail	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_order_draft_wizard.py	687	foms.api.erp_order_draft.get_storage	foms.areas.order_new.routes.drafts	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_order_draft_wizard.py	720	foms.api.erp_order_draft.get_storage	foms.areas.order_new.routes.drafts	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_order_draft_wizard.py	721	foms.services.order_draft_attachments.get_storage	foms.areas.order_new.service.draft_attachments	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	63	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	95	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	96	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	97	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	98	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	99	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	124	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	125	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	126	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	127	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	128	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	193	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	194	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	195	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	196	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	222	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	223	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	224	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	225	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	343	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	344	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	345	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	346	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	419	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	420	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	421	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	422	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	423	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	468	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	469	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	470	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	471	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	472	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	566	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	567	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	568	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	569	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	577	foms.api.erp_orders_structured.reset_order_geocode_on_address_change	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	578	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	616	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	617	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	618	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	619	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	748	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	749	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	750	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	940	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	941	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	942	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	943	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	944	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	945	foms.api.erp_orders_structured._emit_drawing_order_change_if_needed	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	969	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	970	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	971	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	972	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	973	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1262	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1263	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1264	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1265	foms.api.erp_orders_structured.sync_erp_flat_columns	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1266	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1358	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1359	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_orders_structured_put.py	1360	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_product_items.py	54	foms.services.erp_product_items.OrderAttachment	foms.areas.order_rules.queries.product_items foms.areas.order_rules.service.product_items	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_structured_utc_timestamps.py	41	foms.api.erp_orders_structured.now_utc_naive	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.payment_confirm foms.areas.order_save.routes.put foms.areas.order_save.service.preserve	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_structured_utc_timestamps.py	63	foms.api.erp_orders_structured.now_utc_naive	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.payment_confirm foms.areas.order_save.routes.put foms.areas.order_save.service.preserve	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_erp_structured_utc_timestamps.py	74	foms.api.erp_orders_structured.now_utc_naive	foms.areas.order_save.queries.draft_session foms.areas.order_save.routes.draft foms.areas.order_save.routes.payment_confirm foms.areas.order_save.routes.put foms.areas.order_save.service.preserve	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_final_drawing_handover.py	158	foms.api.quest._finalize_handed_alert	foms.areas.order_quest.service.approve foms.areas.order_quest.service.approve_steps	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_final_drawing_handover.py	234	foms.api.quest._finalize_handed_alert	foms.areas.order_quest.service.approve foms.areas.order_quest.service.approve_steps	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_final_drawing_handover.py	250	foms.api.quest._finalize_handed_alert	foms.areas.order_quest.service.approve foms.areas.order_quest.service.approve_steps	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_format_datetime_kst.py	208	foms.services.erp_display.now_utc_naive	foms.areas.order_rules.service.display_fields	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_graft_ask_erp.py	328	foms.services.orders.order_mutation_policy._GATE_CACHE	-	새 코드에 그 이름이 없다
+tests/domains/test_graft_char_measurement_date.py	275	foms.api.orders.field_update.log_access	foms.areas.order_field.service.field_effects foms.areas.order_field.service.field_update	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_graft_char_measurement_date.py	281	foms.api.orders.field_update.record_field_changes	foms.areas.order_field.service.field_effects foms.areas.order_field.service.field_update	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_graft_char_measurement_date.py	287	foms.api.orders.field_update.sync_erp_flat_columns	foms.areas.order_field.service.field_update	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_graft_char_quest_approve.py	483	foms.api.quest._audit_quest	foms.areas.order_quest.routes.api foms.areas.order_quest.service.approve foms.areas.order_quest.service.approve_steps	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_graft_char_quest_approve.py	489	foms.services.orders.quest_transition_service._append_next_stage_quest	foms.areas.order_rules.service.quest_transition	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_graft_char_quest_approve.py	495	foms.services.orders.order_transition_service.enqueue_side_effect	foms.areas.order_rules.service.transition	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_inline_patch_row_lock.py	62	foms.api.erp_orders_structured.lock_order_row	foms.areas.order_save.routes.patch	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_item_construction_done_api.py	316	foms.services.orders.order_transition_service.read_state_axes	foms.areas.order_rules.service.transition	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_item_construction_screens.py	435	foms.services.orders.item_construction_view.POLICY_REGISTRY	foms.areas.order_rules.service.item_construction_view	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_kakao_alimtalk_trigger.py	61	foms.api.erp_orders_structured.maybe_send_measure_alimtalk	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_kakao_alimtalk_trigger.py	73	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_kakao_alimtalk_trigger.py	74	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_kakao_alimtalk_trigger.py	75	foms.api.erp_orders_structured.enqueue_geocode_order_address	foms.areas.order_save.routes.put	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_lock_wait_timeout_response.py	74	foms.api.erp_orders_structured._lock_draft_token_if_supported	foms.areas.order_save.routes.draft foms.areas.order_save.service.draft_session	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_lock_wait_timeout_response.py	87	foms.api.erp_orders_structured._lock_draft_token_if_supported	foms.areas.order_save.routes.draft foms.areas.order_save.service.draft_session	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_multi_date_imminent_m20.py	35	foms.services.orders.erp_policy_tasks.get_today_kst	foms.areas.order_rules.service.auto_tasks	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_multi_date_imminent_m20.py	36	foms.services.orders.erp_policy_tasks._business_days_until	-	새 코드에 그 이름이 없다
+tests/domains/test_multi_date_imminent_m20.py	38	foms.services.erp_display.get_today_kst	foms.areas.order_rules.service.display_fields	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	72	foms.api.orders.nearby.resolve_nearby_start_coordinates	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	92	foms.api.orders.nearby.compute_nearby_success_payload	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	214	foms.api.orders.nearby.resolve_nearby_start_coordinates	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	223	foms.api.orders.nearby.load_measurement_nearby_valid_items	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	231	foms.api.orders.nearby.load_construction_nearby_valid_items	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	248	foms.api.orders.nearby.compute_construction_nearby_success_payload	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	271	foms.api.orders.nearby.resolve_nearby_start_coordinates	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	276	foms.api.orders.nearby.load_construction_nearby_valid_items	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_nearby_measurement_kind.py	279	foms.api.orders.nearby.compute_construction_nearby_success_payload	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_copy_api.py	114	foms.services.order_copy.now_kst	foms.areas.order_list.service.copy	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_copy_api.py	280	foms.api.orders.copy.invalidate_all_dashboard_slice_caches	foms.areas.order_list.service.copy_request	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_create_service.py	192	foms.services.orders.order_create.get_or_create_identity	foms.areas.order_new.service.create	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_created_open_order_ids.py	138	foms.services.orders.open_order_lookup._matches	foms.areas.order_lookup.service.open_orders	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_created_open_order_ids.py	172	foms.services.orders.open_order_lookup._by_phone	foms.areas.order_lookup.queries.open_orders foms.areas.order_lookup.service.open_orders	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_date_sync.py	102	foms.services.order_date_sync.get_db	foms.areas.order_rules.service.date_specs	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_date_sync.py	103	foms.services.order_date_sync.collect_order_schedule_date_specs	foms.areas.order_rules.service.date_specs	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_date_sync.py	111	foms.services.order_date_sync.OrderScheduleDate	foms.areas.order_rules.service.date_specs	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_date_sync.py	136	foms.services.order_date_sync.collect_order_schedule_date_specs	foms.areas.order_rules.service.date_specs	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_date_sync.py	162	foms.services.order_date_sync.sync_order_dates	foms.areas.order_rules.service.date_specs foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_date_sync.py	189	foms.services.order_date_sync.sync_order_dates	foms.areas.order_rules.service.date_specs foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_draft_late_save.py	102	foms.services.order_draft_service._apply_draft_fields	foms.areas.order_new.service.drafts	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_draft_late_save.py	153	foms.services.order_draft_service.get_draft	foms.areas.order_new.queries.drafts foms.areas.order_new.service.drafts foms.areas.order_new.routes.drafts	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_draft_model.py	193	foms.services.order_draft_service.get_draft	foms.areas.order_new.queries.drafts foms.areas.order_new.service.drafts foms.areas.order_new.routes.drafts	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_order_field_changes_ledger.py	176	foms.services.orders.order_field_change_writer.build_change_rows	foms.areas.order_rules.service.field_change_writer	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_orders_boundary_contract.py	72	foms.api.orders.nearby.resolve_nearby_start_coordinates	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_orders_boundary_contract.py	86	foms.api.orders.nearby.compute_construction_nearby_success_payload	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_orders_boundary_contract.py	91	foms.api.orders.nearby.load_construction_nearby_valid_items	foms.areas.order_lookup.service.nearby	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_orders_dashboard_multi_date_kpi.py	25	foms.services.erp_display.get_today_kst	foms.areas.order_rules.service.display_fields	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_orders_dashboard_summary_cache_key.py	46	foms.web.orders.dashboard.build_dashboard_cache_key	-	새 코드에 그 이름이 없다
+tests/domains/test_production_write_access.py	115	foms.services.orders.order_mutation_policy.POLICY_REGISTRY	foms.areas.order_rules.service.policy foms.areas.order_rules.service.policy_request foms.areas.order_save.routes.policy_guard foms.areas.order_detail.service.call_log foms.areas.order_edit.service.view_context foms.areas.order_inbox.service.access foms.areas.order_inbox.service.run_handlers foms.areas.order_lookup.service.storage foms.areas.order_rules.service.item_construction_view foms.areas.order_stage.service.item_done_undo	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_production_write_access.py	191	foms.services.orders.order_mutation_policy.POLICY_REGISTRY	foms.areas.order_rules.service.policy foms.areas.order_rules.service.policy_request foms.areas.order_save.routes.policy_guard foms.areas.order_detail.service.call_log foms.areas.order_edit.service.view_context foms.areas.order_inbox.service.access foms.areas.order_inbox.service.run_handlers foms.areas.order_lookup.service.storage foms.areas.order_rules.service.item_construction_view foms.areas.order_stage.service.item_done_undo	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_quest_surfaces_retransition_and_team_buttons.py	381	foms.services.orders.quest_approve_authz.active_assignee_ids	foms.areas.order_rules.service.quest_approve_authz	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_quest_surfaces_retransition_and_team_buttons.py	386	foms.services.orders.quest_approve_authz.active_assignee_ids	foms.areas.order_rules.service.quest_approve_authz	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_regional_direct_complete.py	140	foms.services.orders.cs_complete_service.transition_order	foms.areas.order_rules.service.cs_complete	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_regional_direct_complete.py	216	foms.services.orders.cs_complete_service._close_logistics_on_complete	foms.areas.order_rules.service.cs_complete	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_separate_install_calendars_1203.py	267	foms.web.orders.dashboard.company_separate_fingerprint	-	새 코드에 그 이름이 없다
+tests/domains/test_shipment_item_workers_writes.py	78	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_item_workers_writes.py	79	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_item_workers_writes.py	80	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_item_workers_writes.py	125	foms.api.erp_orders_structured._SHIPMENT_SERVER_OWNED_KEYS	foms.areas.order_save.service.preserve	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_item_workers_writes.py	126	foms.api.erp_orders_structured.is_split	foms.areas.order_save.service.preserve	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_separate_items_save.py	134	foms.api.erp_orders_structured._record_structured_events	foms.areas.order_save.routes.patch foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_separate_items_save.py	135	foms.api.erp_orders_structured._apply_structured_side_effects	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_separate_items_save.py	136	foms.api.erp_orders_structured._finalize_draft_state	foms.areas.order_save.routes.put foms.areas.order_save.service.save_events	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_shipment_separate_items_save.py	160	foms.api.erp_orders_structured._SHIPMENT_SERVER_OWNED_KEYS	foms.areas.order_save.service.preserve	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_startup_pure.py	66	foms.services.order_date_sync.register_date_sync_listener	foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_startup_pure.py	84	foms.services.order_date_sync.register_date_sync_listener	foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_startup_pure.py	127	foms.services.order_date_sync.register_date_sync_listener	foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_startup_pure.py	144	foms.services.order_date_sync.register_date_sync_listener	foms.areas.order_rules.service.date_sync	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_superseded_drawing_counts.py	173	foms.services.erp_mobile_order_display.discount_superseded_drawing_rows	foms.areas.order_rules.service.card_badges	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_wizard_draft_send_routes.py	71	foms.api.erp_order_draft_send.channel_is_configured	foms.areas.order_new.routes.send	아니요. 새 자리를 바꿔야 한다
+tests/domains/test_wizard_draft_send_routes.py	383	foms.api.erp_order_draft_send.channel_is_configured	foms.areas.order_new.routes.send	아니요. 새 자리를 바꿔야 한다
+tests/postgres/test_confirm_gate_concurrency_pg.py	142	foms.api.quest.lock_order_row	foms.areas.order_quest.service.approve	아니요. 새 자리를 바꿔야 한다
+tests/postgres/test_drawing_send_edit_row_lock_pg.py	207	foms.api.erp_orders_structured.lock_order_row	foms.areas.order_save.routes.patch	아니요. 새 자리를 바꿔야 한다
+tests/postgres/test_erp_actions_pg.py	83	foms.services.erp_actions.lifecycle._taken	foms.areas.order_inbox.queries.lifecycle foms.areas.order_inbox.service.lifecycle	아니요. 새 자리를 바꿔야 한다
+tests/postgres/test_open_order_lookup_pg.py	128	foms.services.orders.open_order_lookup._by_phone	foms.areas.order_lookup.queries.open_orders foms.areas.order_lookup.service.open_orders	아니요. 새 자리를 바꿔야 한다
+tests/postgres/test_order_create.py	102	foms.services.orders.order_create.get_or_create_identity	foms.areas.order_new.service.create	아니요. 새 자리를 바꿔야 한다
+tests/postgres/test_startup_backfill.py	451	foms.services.orders.erp_flat_backfill.sync_erp_flat_columns	foms.areas.order_upkeep.service.flat_backfill	아니요. 새 자리를 바꿔야 한다
+tests/security/test_freelancer_decisions.py	291	foms.services.order_draft_attachments.get_storage	foms.areas.order_new.service.draft_attachments	아니요. 새 자리를 바꿔야 한다
+tests/services/integrations/test_naver_triage.py	433	foms.services.orders.assignment.set_sales_assignee	foms.areas.order_rules.service.assignment	아니요. 새 자리를 바꿔야 한다

@@ -41,6 +41,23 @@ def item_uid_of(item: Any) -> str | None:
     return value if len(value) == _UID_LENGTH else None
 
 
+def _claimed_uids(new_items: list[dict[str, Any]], known: set[str]) -> tuple[list[str | None], set[str]]:
+    """품목이 들고 온 uid 가운데 이 주문에 이미 있던 것을 먼저 확정한다(위치 상속보다 우선).
+
+    :param new_items: 저장될 품목 목록.
+    :param known: 저장 전 품목의 uid 모음.
+    :return: (자리별 확정 uid, 이미 쓴 uid).
+    """
+    used: set[str] = set()
+    settled: list[str | None] = [None] * len(new_items)
+    for index, item in enumerate(new_items):
+        claimed = item_uid_of(item)
+        if claimed and claimed in known and claimed not in used:
+            used.add(claimed)
+            settled[index] = claimed
+    return settled, used
+
+
 def ensure_item_uids(old_sd: Any, new_sd: Any) -> int:
     """저장될 문서의 모든 품목에 안정 uid 를 보장한다(in-place).
 
@@ -65,15 +82,8 @@ def ensure_item_uids(old_sd: Any, new_sd: Any) -> int:
     known: set[str] = {uid for uid in (item_uid_of(item) for item in old_items) if uid}
     by_position = [item_uid_of(item) for item in old_items]
 
-    used: set[str] = set()
-    settled: list[str | None] = [None] * len(new_items)
-
     # 1패스: 클라이언트가 정당하게 들고 온 uid 를 먼저 확정한다(위치 상속보다 우선).
-    for index, item in enumerate(new_items):
-        claimed = item_uid_of(item)
-        if claimed and claimed in known and claimed not in used:
-            used.add(claimed)
-            settled[index] = claimed
+    settled, used = _claimed_uids(new_items, known)
 
     # 2패스: 남은 자리에 같은 위치의 옛 uid → 없으면 새 발급.
     issued = 0
