@@ -1,5 +1,25 @@
 # 수당 · 시공비 — 진행 글
 
+**다 됐음.** 두 스위치(`commission` · `crew_pay`)의 코드와 시험을 모두 끝냈다. 검토에서 나온 여덟 가지와 마지막 두 가지도 고쳤다.
+
+마지막으로 고친 두 가지:
+
+- '확인 필요'의 [이름 바꾸기]가 크롬 80 · 사파리 14 에서도 저장된다. `structuredClone` 대신 옛 화면처럼 JSON 으로 복사한다.
+- 내역 창의 'N일 · X자'는 옛 화면과 같은 차례로 더한다. 0.05 단위가 섞여도 끝자리가 같다.
+- 둘 다 시험을 붙였고, 고치기 전 코드로 돌리면 그 시험이 실패하는 것을 확인했다.
+
+`area_gate.py commission crew_pay` 결과: 구역 검사 열두 가지는 통과했다. 발맞춤 장부는 한 번 실패해서 다시 적은 뒤 그 검사만 따로 돌려 통과했다.
+저장소 전체 시험(smoke)에는 실패가 다섯 개 남아 있어 도구의 끝 답은 아직 '실패'다. 다섯 개 모두 이 구역의 시험이 아니다.
+
+- `test_mockup_compare_fill.py` 네 개: 이 컴퓨터에 화면 선반(`FOMS_CDN_SHELF`)이 켜져 있으면 실패하고, 끄면 통과한다.
+- `test_settlement_channel_export_scope.py` 의 `test_stopping_partway_closes_the_database_cursor`: 정산 쪽 시험이고, 혼자 돌려도 실패한다.
+
+알아 둘 것:
+
+- 옛것과 새것 견주기(`compare`)는 여기서 다시 돌리지 않았다. 전체 총괄이 GitHub 에서 끝낸 것은 마지막 두 가지를 고치기 전 코드다.
+- `test_installer_pay_api.py` 의 `test_query_count_does_not_grow_with_orders` 는 앞서 한 번 실패했고 이번에는 통과했다. 가끔 실패할 수 있다.
+- `test_crew_pay_tab_assets.py` 가 켜 둔 스위치 값이 3초 동안 남아 다음 시험을 새 코드로 보내던 것을 고쳤다. `test_settlement_page_route.py` 에도 같은 뒷정리가 없다. 정산 쪽에서 넣으면 된다.
+
 가지 `clean/crew-pay`. 계획서 `docs/plans/2026-12-25-r6-crew-pay-plan.md`, 작업표 `crew-pay-tasks.json`.
 
 ## 작업별 상태
@@ -76,8 +96,10 @@
 
 ## 남은 것
 
-- 두 구역의 견주기와 끝 확인(`area_gate.py`).
-- 그다음 화면 검토, 두 스위치의 `area_gate.py`, 옛것과 새것 견주기를 모두 돌린다.
+- 스테이징에 올리는 일은 전체 총괄이 맡는다.
+- 기능 목록의 '확인' 빈칸 620줄이 남았다. `feature_seen.py` 와 `feature_match.py --write` 로 채운다. 모두 채우기 전에는 운영에서 켜지 않는다.
+- `foms/areas/commission/service/deduction_notify.py` 는 아직 부르는 곳이 없다. 정산 쪽에서 이어야 한다.
+- 고치지 않고 그대로 옮긴 옛 결함은 계획서 8절에 있다.
 
 ## 안내서에서 막히거나 모호했던 것
 
