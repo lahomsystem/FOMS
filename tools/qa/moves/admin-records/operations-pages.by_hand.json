@@ -1,0 +1,22 @@
+{
+  "backup_status": {
+    "why": "새 템플릿을 그린다. 넘기는 값은 전과 같다.",
+    "test": "tests/domains/test_operations_backup_page.py::test_board_after_a_recent_backup"
+  },
+  "backup_heartbeat": {
+    "why": "거절하는 답을 refused 로, 남길 기록을 _heartbeat_log 로 나눴다. 답과 저장하는 값은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_heartbeat_address_answers_and_stores_the_same"
+  },
+  "evaluate_backup_status": {
+    "why": "같은 모양의 사전을 네 번 적던 것을 _verdict 로 모았다. 판단과 글은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_backup_is_judged_the_same"
+  },
+  "load_heartbeat": {
+    "why": "설정 표를 직접 읽지 않고 공용 설정 함수로 읽는다. 저장된 값이 사전이 아니거나 비었으면 전과 같이 기록이 없는 것으로 본다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_stored_heartbeat_leads_to_the_same_judgement"
+  },
+  "ops_approval_review": {
+    "why": "승인하고 거절하는 뒷부분을 _approve 로, 화면 그리기를 _review_page 로 나눴다. 답과 기록은 전과 같다.",
+    "test": "tests/domains/test_operations_approval_page.py::test_approver_is_the_signed_in_person"
+  }
+}

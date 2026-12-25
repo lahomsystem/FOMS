@@ -1,0 +1,30 @@
+{
+  "ingest_rum_event": {
+    "why": "거절하는 답을 refused 로 모으고, 값을 살피는 함수가 요청을 직접 읽지 않게 주소를 넘긴다. 답과 남기는 값은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_measurement_address_answers_and_writes_the_same"
+  },
+  "rum_report": {
+    "why": "로그인과 관리자를 살피는 글을 refuse_unless_admin 으로, 거절하는 답을 refused 로 모았다. 답은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_speed_report_address_answers_the_same"
+  },
+  "_validate_rum_payload": {
+    "why": "47줄짜리 함수를 기본 값 · 멈춤 기록 · 걸린 시간 나누기로 나눴다. 살피는 차례와 거절하는 글은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_every_measurement_is_judged_the_same"
+  },
+  "KEY_PREFIX": {
+    "why": "Redis 이름을 공용 cache_name 으로 만들게 되어 앞말을 따로 두지 않는다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_counting_a_measurement_leaves_the_same_values"
+  },
+  "build_rum_key": {
+    "why": "Redis 이름을 직접 잇지 않고 공용 cache_name 으로 만든다. 나오는 이름은 전과 같아 옛 코드가 쌓은 값을 이어서 쓴다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_counting_a_measurement_leaves_the_same_values"
+  },
+  "record_metric": {
+    "why": "함께 쓰는 Redis 를 찾는 일을 _shared_redis 로 나눴다. 쌓는 값은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_counting_a_measurement_leaves_the_same_values"
+  },
+  "build_rum_report": {
+    "why": "측정값 한 가지를 견주는 일을 따로 나눴다. 보고서의 값과 경고 글은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_speed_report_is_the_same"
+  }
+}
