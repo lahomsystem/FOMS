@@ -16,19 +16,12 @@ from foms.areas.naver.service.household import claim_call_order, product_class_k
 from foms.areas.naver.service.link_state import _is_addon_link, _naver_dispatched_at, _state
 from models import ExternalOrderLink
 
-#: :func:`plan_claim_scope` 가 아는 클레임 축과 사람 말.
+#: :func:`plan_claim_scope` 가 받는 일과 화면에 쓰는 말.
 _PLAN_ACTION_LABEL = {"cancel": "취소", "return": "반품"}
 
 
 def _normalize_product_order_ids(values: Any) -> list[str]:
-    """상품주문 id 목록을 정규화한다 — ``str(x).strip()``, 빈 값 제거, 순서 보존 중복 제거.
-
-    Args:
-        values: 호출자가 준 목록(문자열·정수가 섞여 올 수 있다). None 은 빈 목록으로 본다.
-
-    Returns:
-        정규화된 문자열 목록.
-    """
+    """상품주문번호를 글자로 다듬는다. 빈 값과 겹친 값은 빼고 차례는 지킨다."""
     seen: set[str] = set()
     out: list[str] = []
     for value in values or ():
@@ -43,15 +36,14 @@ def _normalize_product_order_ids(values: Any) -> list[str]:
 def resolve_claim_scope(links: list[ExternalOrderLink],
                         product_order_ids: Optional[list[str]]
                         ) -> tuple[list[ExternalOrderLink], list[str]]:
-    """호출자가 고른 상품주문 id 를 집의 행으로 푼다 (NVCLAIM-PARTIAL-01 §0).
+    """고른 상품주문번호에 맞는 연결 줄을 찾는다.
 
     Args:
-        links: 집 전체 링크(수집 순서).
-        product_order_ids: ``None`` = 키 부재 = 집 전체. 목록이면 그 id 만(정규화는 여기서).
+        links: 한 집의 연결 줄 전부.
+        product_order_ids: ``None`` 이면 집 전체, 목록이면 그 상품주문만.
 
     Returns:
-        ``(scope 행 목록 — links 순서, 이 집에 없는 id — 준 순서)``.
-        None 이면 ``(list(links), [])``.
+        ``(고른 줄, 이 집에 없는 번호)``. 줄은 ``links`` 차례, 번호는 받은 차례다.
     """
     if product_order_ids is None:
         return list(links), []
@@ -63,20 +55,18 @@ def resolve_claim_scope(links: list[ExternalOrderLink],
 
 
 def _claim_row_reason(link: ExternalOrderLink, action: str) -> tuple[str, str]:
-    """상품주문 1건을 왜 보낼 수 없는지 — ``(reason, reason_code)``. 보낼 수 있으면 ``("", "")``.
+    """이 상품주문을 보낼 수 없는 까닭과 그 코드를 준다. 보낼 수 있으면 둘 다 빈 글자다.
 
-    화면은 **reason_code 로만 분기**하고 reason 은 그대로 출력한다(계약 §1). 판정 순서는
-    :func:`cancel_sendable` / :func:`return_sendable` 의 조건 순서와 같다.
+    :func:`cancel_sendable` · :func:`return_sendable` 과 같은 차례로 따진다. 화면은 코드로 갈라 보여 준다.
 
     Args:
-        link: 수집 링크.
+        link: 연결 줄.
         action: ``cancel`` / ``return``.
 
     Returns:
-        ``(사람이 읽는 사유, 코드)``. 코드는 ``canceled_ours``·``dispatched``·``not_dispatched``·
-        ``return_requested``·``claim``·``""`` 중 하나.
+        ``(까닭, 코드)``. 코드는 ``canceled_ours`` · ``dispatched`` · ``not_dispatched`` ·
+        ``return_requested`` · ``claim`` 가운데 하나다.
     """
-
     state = _state(link)
     dispatched = bool(state.get("dispatched_at") or _naver_dispatched_at(link))
     if action == "cancel":
@@ -96,39 +86,40 @@ def _claim_row_reason(link: ExternalOrderLink, action: str) -> tuple[str, str]:
     return "", ""
 
 
+def _already_sent(link: ExternalOrderLink, action: str) -> bool:
+    """우리가 이미 취소했거나 반품을 접수한 상품주문인지 본다."""
+    if action == "cancel":
+        return bool(_state(link).get("canceled_at"))
+    return bool(_return_state(link).get("requested_at"))
+
+
+def _ids(rows: list[ExternalOrderLink]) -> list[str]:
+    """연결 줄의 상품주문번호 목록을 준다."""
+    return [str(row.external_id) for row in rows]
+
+
 def _plan_selection(links: list[ExternalOrderLink], *, action: str,
                     product_order_ids: Optional[list[str]]
                     ) -> tuple[dict[str, list[ExternalOrderLink]], list[str]]:
-    """계약 §1 규칙 ①~⑦ — 행 묶음을 만든다(:func:`plan_claim_scope` 의 계산부).
-
-    Args:
-        links: 집 전체 링크.
-        action: ``cancel`` / ``return``.
-        product_order_ids: 세 의미(None / [] / 목록).
+    """고른 줄을 이미 보낸 것 · 막힌 것 · 보낼 것으로 가른다.
 
     Returns:
-        ``({"selected","already","blocked","selected_ok","auto","todo","gap"}, unknown_ids)``.
+        ``(묶음 이름마다의 줄, 이 집에 없는 번호)``. ``auto`` 는 본품을 따라 저절로 든 추가구성상품,
+        ``todo`` 는 네이버를 부를 차례대로 세운 보낼 줄, ``gap`` 은 함께 보내야 하는데 빠진 추가구성상품이다.
     """
     sendable = cancel_sendable if action == "cancel" else return_sendable
-    if action == "cancel":
-        done = lambda row: bool(_state(row).get("canceled_at"))  # noqa: E731
-    else:
-        done = lambda row: bool(_return_state(row).get("requested_at"))  # noqa: E731
     scope, unknown = resolve_claim_scope(links, product_order_ids)
-    # ① 키 부재 = 보낼 수 있는 전부(오늘 동작), 목록 = 그 행(막힌 것도 포함해 아래서 가른다).
     selected = [row for row in scope if sendable(row)] if product_order_ids is None else scope
-    # ② 이미 우리가 처리한 행은 조용히 제외(멱등, C5). ③ 나머지 중 술어 거짓 = 막힘.
-    already = [row for row in selected if done(row)]
+    already = [row for row in selected if _already_sent(row, action)]
     blocked = [row for row in selected if row not in already and not sendable(row)]
     selected_ok = [row for row in selected if row not in already and row not in blocked]
-    # ⑤ 본품이 들었으면 남은 추가구성상품을 자동 동반(FAQ 3880 — 이미 처리된 것은 빼고).
+    # 네이버는 본품보다 그 추가구성상품을 먼저 처리하라고 요구한다. 본품이 들었으면 남은 것을 함께 보낸다.
     auto: list[ExternalOrderLink] = []
     if any(not _is_addon_link(row) for row in selected_ok):
         ok_ids = frozenset(str(row.external_id) for row in selected_ok)
         auto = [row for row in links
                 if _is_addon_link(row) and row not in selected_ok and sendable(row)
                 and not addon_return_covered(row, ok_ids)]
-    # ⑥ 호출 순서(추가구성상품 먼저). ⑦ 범위 규격 재검사 — 자동 동반이 못 채운 구멍.
     todo = claim_call_order(selected_ok + auto)
     gap = addon_return_gap(links, todo)
     return ({"selected": selected, "already": already, "blocked": blocked,
@@ -136,7 +127,7 @@ def _plan_selection(links: list[ExternalOrderLink], *, action: str,
 
 
 def _plan_message(plan: dict[str, Any]) -> str:
-    """plan 의 상태를 사람 문장 하나로(우선순위: unknown → blocked → gap → 빈 대상 → "")."""
+    """보낼 수 없는 까닭을 한 문장으로 준다. 까닭이 여럿이면 가장 먼저 풀어야 할 것만 말한다."""
     label = _PLAN_ACTION_LABEL[plan["action"]]
     if plan["unknown"]:
         return "이 주문에 없는 상품주문입니다: " + ", ".join(plan["unknown"])
@@ -154,7 +145,7 @@ def _plan_message(plan: dict[str, Any]) -> str:
 
 def _plan_row(link: ExternalOrderLink, *, action: str, sendable: bool,
               groups: dict[str, list[ExternalOrderLink]]) -> dict[str, Any]:
-    """plan ``rows`` 의 한 줄 — 화면이 체크박스 한 줄을 그리는 데 필요한 것 전부."""
+    """상품주문 하나를 화면의 고르는 줄로 만든다."""
     reason, code = _claim_row_reason(link, action)
     auto = link in groups["auto"]
     if auto and not reason:
@@ -172,27 +163,25 @@ def _plan_row(link: ExternalOrderLink, *, action: str, sendable: bool,
 
 def plan_claim_scope(links: list[ExternalOrderLink], *, action: str,
                      product_order_ids: Optional[list[str]]) -> dict[str, Any]:
-    """취소·반품 요청의 **대상 범위 계획** — 순수 함수(session·client·네이버 없음), NVCLAIM-PARTIAL-01 T5.
-
-    화면 미리보기(``claim-plan`` 라우트)와 서버 처리(:func:`cancel_order`·:func:`request_return`)
-    가 **같은 함수**로 대상을 계산한다 — 모달이 재진술하는 목록이 곧 서버 ``todo`` 다(계약 C1).
+    """취소 · 반품을 보낼 상품주문을 정한다. 화면의 미리 보기와 실제로 보내는 쪽이 함께 쓴다.
 
     Args:
-        links: 집 전체 링크(수집 순서).
-        action: ``cancel`` / ``return`` (그 밖은 :class:`ValueError`).
-        product_order_ids: ``None`` = 키 부재 = 보낼 수 있는 전부 / ``[]`` = 빈 선택(``ok`` 거짓,
-            "대상 상품주문을 고르세요.") / ``[id…]`` = 그 행만(+ 자동 동반).
+        links: 한 집의 연결 줄 전부.
+        action: ``cancel`` / ``return``.
+        product_order_ids: ``None`` 이면 보낼 수 있는 것 전부, 목록이면 그 상품주문만. 빈 목록이면
+            ``ok`` 가 거짓이다. 본품을 고르면 남은 추가구성상품이 저절로 든다.
 
     Returns:
-        ``action`` · ``selected``(사용자가 고른 id — None 이면 selected 전체 id) · ``todo``(호출
-        순서) · ``auto_added`` · ``already`` · ``gap`` · ``blocked``([{external_id, reason,
-        reason_code}]) · ``unknown`` · ``ok`` · ``message`` · ``rows``(집 전체, claim_call_order 순).
+        상품주문번호 목록 ``selected`` · ``todo``(부를 차례) · ``auto_added`` · ``already`` · ``gap`` · ``unknown``,
+        막힌 줄과 까닭 ``blocked``, 보내도 되는지 ``ok``, 안 되는 까닭 ``message``, 화면에 그릴 줄 ``rows``.
+
+    Raises:
+        ValueError: ``action`` 이 다른 값일 때.
     """
     if action not in _PLAN_ACTION_LABEL:
         raise ValueError(f"알 수 없는 클레임 축입니다: {action}")
     sendable = cancel_sendable if action == "cancel" else return_sendable
     groups, unknown = _plan_selection(links, action=action, product_order_ids=product_order_ids)
-    ids = lambda rows: [str(row.external_id) for row in rows]  # noqa: E731
     blocked = []
     for row in groups["blocked"]:
         reason, code = _claim_row_reason(row, action)
@@ -201,11 +190,11 @@ def plan_claim_scope(links: list[ExternalOrderLink], *, action: str,
     plan: dict[str, Any] = {
         "action": action,
         "selected": (_normalize_product_order_ids(product_order_ids)
-                     if product_order_ids is not None else ids(groups["selected"])),
-        "todo": ids(groups["todo"]),
-        "auto_added": ids(groups["auto"]),
-        "already": ids(groups["already"]),
-        "gap": ids(groups["gap"]),
+                     if product_order_ids is not None else _ids(groups["selected"])),
+        "todo": _ids(groups["todo"]),
+        "auto_added": _ids(groups["auto"]),
+        "already": _ids(groups["already"]),
+        "gap": _ids(groups["gap"]),
         "blocked": blocked,
         "unknown": list(unknown),
     }
