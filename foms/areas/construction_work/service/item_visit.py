@@ -1,96 +1,70 @@
-"""제품별로 나눠 시공하는 집의 방문 한 번을 끝낸다(다 끝남 · 일부만 끝남)."""
+"""제품별로 나눠 시공하는 집에서 누른 [시공 완료]. 다 끝났는지 일부만 끝났는지 가려 이어 준다."""
 
 from __future__ import annotations
 
 import copy
 import datetime
-import uuid
 from typing import Any, Optional
 
-from flask import jsonify
-from sqlalchemy.orm.attributes import flag_modified
-
-from foms.areas.construction_work.queries.attempts import current_attempt, receipt_exists
-from foms.areas.construction_work.schemas.policy import (
-    COMPLETE_SUCCESS_MESSAGE,
-    CONSTRUCTION_STAGES,
-    POLICY_COMPLETE,
+from foms.areas.construction_work.queries.attempts import receipt_exists
+from foms.areas.construction_work.schemas.policy import POLICY_COMPLETE
+from foms.areas.construction_work.service.complete import evidence_refusal, stage_refusal
+from foms.areas.construction_work.service.requests import Reply, WorkRequest, is_gone
+from foms.areas.construction_work.service.visit_finish import full_complete
+from foms.areas.construction_work.service.visit_parts import (
+    ERR_NOT_FOUND,
+    POLICY_VISIT,
+    PRODUCTION_STAGES,
+    Visit,
+    refuse,
 )
-from foms.areas.construction_work.service.requests import (
-    apply_complete_side_effects,
-    audit_construction,
-    evidence_gate_missing,
-    fresh_evidence,
-    live_evidence,
-    request_hash,
-    scheduled_date,
-    scope_hash,
-    transition_error,
-)
-from foms.services.construction import undo as undo_log
-from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
-from foms.services.erp_display import _ensure_dict
-from foms.services.feature_flags import env_bool
+from foms.areas.construction_work.service.visit_partial import partial_visit
+from foms.core.clock import get_today_kst
+from foms.core.order_doc import lock_order_row, read_doc
 from foms.services.measurement.visit_check import normalize_visit_date
-from foms.services.notifications.installer_notices import done_installer_names, notify_construction_done
-from foms.services.orders.admin_override import record_admin_override_event
-from foms.services.orders.construction_finish_service import finish_gate_code, finish_gate_response
-from foms.services.orders.construction_visit import (
-    PARTIAL_VISIT_NOTE_PREFIX,
-    VISITED_STATUS,
-    names_for_uids,
-    partial_visit_note,
-    remaining_entries,
-)
-from foms.services.orders.item_construction_done import (
-    SOURCE_VISIT,
-    apply_done_marks,
-    remaining_lines,
-    remaining_summary,
-)
-from foms.services.orders.order_transition_service import TransitionError, transition_order
-from foms.services.orders.remake_service import close_on_complete as close_remake_on_complete
-from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
-from foms.services.orders.state_axes import read_main_stage
-from foms.services.partners.notify import notify_partner_construction_done
-from models import Order, OrderConstructionAttempt, OrderEvent, OrderMutationReceipt
+from foms.services.orders.construction_finish_service import FINISH_GATE_MESSAGES, finish_gate_code
+from foms.services.orders.gate_helpers import punch_or_return
+from foms.services.orders.item_construction_done import apply_done_marks, remaining_lines
+from models import Order
 
-#: 부분 방문 receipt 범위(완료와 다른 정책 문자열 — 같은 키로 완료를 다시 눌러도 방문 replay 가 아니다).
-_POLICY_CONSTRUCTION_VISIT = "STATE_CONSTRUCTION_VISIT"
-
-#: 처음 응답을 영수증에 함께 적어 두는 칸 — 같은 키로 다시 보내면 이 몸을 그대로 돌려준다.
-_RESPONSE_KEY = "construction_response"
-
-#: 고를 수 있는 시공한 날 — 오늘(KST) 포함 지난 14일, 앞날은 안 된다.
+#: 고를 수 있는 시공한 날. 오늘까지 14일이고 앞날은 안 된다.
 VISIT_DATE_WINDOW_DAYS = 14
-ITEM_CONSTRUCTION_DONE = "ITEM_CONSTRUCTION_DONE"
-CONSTRUCTION_VISIT_DONE = "CONSTRUCTION_VISIT_DONE"
-_PRODUCTION_STAGES = ("생산", "PRODUCTION")
-_ERR_NOT_FOUND = "주문을 찾을 수 없습니다."
-_ERR_DATE = "날짜 형식이 올바르지 않습니다 (YYYY-MM-DD)."
 _ERR_DONE_ITEMS = "오늘 끝낸 제품을 골라 주세요"
 _ERR_PRODUCTION = "제작 완료를 먼저 눌러 주세요"
 _ERR_STALE = "목록이 바뀌었어요. 다시 열어 골라 주세요"
 _ERR_VISIT_DATE = f"시공한 날은 오늘부터 {VISIT_DATE_WINDOW_DAYS - 1}일 전까지만 고를 수 있어요"
 
 
-def _is_gone(order: Optional[Order]) -> bool:
-    return (
-        order is None
-        or getattr(order, "status", None) == "DELETED"
-        or getattr(order, "deleted_at", None) is not None
-    )
+def split_complete_response(db: Any, order_id: int, work: WorkRequest) -> Reply:
+    """나눠 시공하는 주문의 [시공 완료]. 남은 제품을 다 끝냈으면 주문을 완료하고, 아니면 이번 방문만 닫는다.
+
+    그사이 바뀐 주문을 보고 판단하지 않도록 주문을 잠그고 다시 읽은 뒤에 검사한다.
+    """
+    order = lock_order_row(db, order_id)
+    if is_gone(order):
+        return refuse(ERR_NOT_FOUND, 404)
+    note = (work.body.get("completion_note") or "").strip()
+    visit = Visit(work, get_today_kst().isoformat(), note, wanted=[], punched=[])
+    # 다시 보낸 요청은 검사하지 않는다. 저장하는 쪽이 영수증을 찾아 처음 답을 돌려준다.
+    if receipt_exists(db, work.user_id, POLICY_VISIT, work.idem_key):
+        return partial_visit(db, order, visit)
+    if receipt_exists(db, work.user_id, POLICY_COMPLETE, work.idem_key):
+        return full_complete(db, order, visit, replay=True)
+
+    day_iso = _visit_day(work.body)
+    if day_iso is None:
+        return refuse(_ERR_VISIT_DATE, 400, code="VISIT_DATE_OUT_OF_RANGE")
+    visit = visit._replace(day_iso=day_iso, wanted=_done_refs(work.body))
+    refusal = _items_refusal(order, visit.wanted)
+    if refusal is not None:
+        return refusal
+    full = _finishes_order(order, visit)
+    refusal = _work_refusal(order, visit, full)
+    if refusal is not None:
+        return refusal
+    return full_complete(db, order, visit) if full else partial_visit(db, order, visit)
 
 
-def _fail(error: str, status: int, **extra: Any):
-    payload: dict[str, Any] = {"success": False, "data": None, "error": error, "message": error}
-    payload.update(extra)
-    return jsonify(payload), status
-
-
-# --------------------------------------------------------------------------- #
-# [시공 완료] 나눠 시공 갈래
-# --------------------------------------------------------------------------- #
 def _done_refs(body: dict[str, Any]) -> list[str]:
     raw = body.get("done_item_uids")
     if not isinstance(raw, list):
@@ -104,8 +78,7 @@ def _done_refs(body: dict[str, Any]) -> list[str]:
 
 
 def _visit_day(body: dict[str, Any]) -> Optional[str]:
-    """방문 날 — ``visit_date`` 가 없으면 오늘(KST). 있으면 ``YYYY-MM-DD`` 이고 오늘 포함 지난
-    :data:`VISIT_DATE_WINDOW_DAYS` 일 안이어야 한다(앞날 · 형식 오류는 None)."""
+    """시공한 날. 안 적었으면 오늘이고, 형식이 틀렸거나 고를 수 있는 날이 아니면 None 이다."""
     raw = body.get("visit_date")
     today = get_today_kst()
     if raw is None or raw == "":
@@ -117,255 +90,40 @@ def _visit_day(body: dict[str, Any]) -> Optional[str]:
     return day_iso
 
 
-def _remember_response(db: Any, read_receipt_id: Optional[str], payload: dict[str, Any]) -> None:
-    """처음 응답을 같은 거래의 영수증에 적는다 — 같은 키 다시 보내기가 처음과 같은 몸을 받는다."""
-    if not read_receipt_id:
-        return
-    receipt = (db.query(OrderMutationReceipt)
-               .filter(OrderMutationReceipt.read_receipt_id == read_receipt_id).first())
-    if receipt is not None:
-        receipt.response_body = {**(receipt.response_body or {}), _RESPONSE_KEY: payload}
-
-
-def _replayed(db: Any, stored_body: Any, fallback: dict[str, Any]):
-    """다시 보내기 응답 — 영수증에 적어 둔 처음 몸, 없으면(옛 영수증) ``fallback``."""
-    db.commit()  # 잠금만 풀어 준다(쓴 것 없음).
-    stored = stored_body.get(_RESPONSE_KEY) if isinstance(stored_body, dict) else None
-    return jsonify(stored if isinstance(stored, dict) else fallback)
-
-
-def _user_name(user: Any) -> str:
-    return getattr(user, "name", None) or "Unknown"
-
-
-def split_complete_response(db: Any, order_id: int, *, body: dict[str, Any], user: Any, user_id: Any,
-                            override: Any, idem_key: Optional[str]):
-    """스위치가 켜진 나눠 시공 주문의 [시공 완료] — 부분 방문 또는 완료(설계서 5.3).
-
-    판정은 잠근 최신 행으로 한다(:func:`lock_order_row`). 본문 ``done_item_uids`` 는 남은 제품의
-    참조(uid 또는 ``idx:N``)여야 한다 — 모르는 참조가 하나라도 있으면 창이 낡은 것이라 409 로 돌려보낸다.
-    ``visit_date`` 는 오늘(KST) 포함 지난 :data:`VISIT_DATE_WINDOW_DAYS` 일 안(없으면 오늘).
-    """
-    order = lock_order_row(db, order_id)
-    if _is_gone(order):
-        return _fail(_ERR_NOT_FOUND, 404)
-    ctx = {
-        "body": body, "user": user, "user_id": user_id, "override": override, "idem_key": idem_key,
-        "day_iso": get_today_kst().isoformat(), "note": (body.get("completion_note") or "").strip(),
-    }
-    # 같은 키 재요청은 문을 다시 보지 않는다 — 엔진이 replay 하고 영수증에 적어 둔 처음 몸을 돌려준다.
-    if receipt_exists(db, user_id, _POLICY_CONSTRUCTION_VISIT, idem_key):
-        return _partial_visit(db, order, [], [], ctx)
-    if receipt_exists(db, user_id, POLICY_COMPLETE, idem_key):
-        return _full_complete(db, order, [], [], ctx, replay=True)
-
-    day_iso = _visit_day(body)
-    if day_iso is None:
-        return _fail(_ERR_VISIT_DATE, 400, code="VISIT_DATE_OUT_OF_RANGE")
-    ctx["day_iso"] = day_iso
-    sd = _ensure_dict(order.structured_data)
-    remaining_before = remaining_lines(sd)
-    open_refs = {line.ref for line in remaining_before}
-    wanted = _done_refs(body)
-    if remaining_before and not wanted:
-        return _fail(_ERR_DONE_ITEMS, 400, code="DONE_ITEMS_REQUIRED")
-    # 창을 연 뒤 제품 목록이 바뀌었다(이미 끝남 · 취소 · 폼 저장으로 이름표가 붙음) — 고른 것을 믿지 않는다.
+def _items_refusal(order: Order, wanted: list[str]) -> Optional[Reply]:
+    """고른 제품이 없거나 남은 제품이 아니면 거절하는 답."""
+    open_refs = {line.ref for line in remaining_lines(read_doc(order.structured_data))}
+    if open_refs and not wanted:
+        return refuse(_ERR_DONE_ITEMS, 400, code="DONE_ITEMS_REQUIRED")
+    # 창을 연 뒤 제품이 끝났거나 취소됐을 수 있다. 하나라도 모르는 제품이면 고른 것을 모두 믿지 않는다.
     if any(ref not in open_refs for ref in wanted):
-        return _fail(_ERR_STALE, 409, code="VISIT_ITEMS_STALE")
-    preview = copy.deepcopy(sd)
-    apply_done_marks(preview, wanted, day_iso=ctx["day_iso"], at_iso="", user_id=None, user_name="")
-    full = not remaining_lines(preview)
-    stage_code = order.erp_stage_code
-    if full and stage_code in _PRODUCTION_STAGES:
-        return _fail(_ERR_PRODUCTION, 400, code="PRODUCTION_NOT_DONE")
-
-    punched: list[str] = []
-    if env_bool("FOMS_CONSTRUCTION_GATE_ENABLED", default=True):
-        missing = evidence_gate_missing(order)
-        if missing:
-            if override is None:
-                return (jsonify({"success": False, "error": "완료 요건 미충족", "message": "완료 요건 미충족",
-                                 "data": {"missing": missing}}), 400)
-            punched.append("EVIDENCE_MISSING")
-    allowed_stages = CONSTRUCTION_STAGES if full else CONSTRUCTION_STAGES + _PRODUCTION_STAGES
-    if stage_code not in allowed_stages:
-        if override is None:
-            return jsonify({"success": False, "code": "INVALID_STAGE",
-                            "message": "시공중 상태에서만 시공을 완료할 수 있습니다."}), 409
-        punched.append("INVALID_STAGE")
-    if full:
-        gate = finish_gate_code(order)  # 마지막 방문 = 주문 완료 — 보류 · 열린 AS 면 막는다(부분 방문은 그대로 된다).
-        if gate is not None:
-            if override is None:
-                return finish_gate_response(gate)
-            punched.append(gate)
-        return _full_complete(db, order, wanted, punched, ctx)
-    return _partial_visit(db, order, wanted, punched, ctx)
+        return refuse(_ERR_STALE, 409, code="VISIT_ITEMS_STALE")
+    return None
 
 
-def _item_done_event(order_id: int, uids: list[str], names: list[str], day_iso: str,
-                     attempt_id: Optional[str], user_id: Any) -> OrderEvent:
-    return OrderEvent(
-        order_id=order_id, event_type=ITEM_CONSTRUCTION_DONE,
-        payload={"item_uids": uids, "names": names, "date": day_iso, "attempt_id": attempt_id,
-                 "source": SOURCE_VISIT},
-        created_by_user_id=user_id,
-    )
+def _finishes_order(order: Order, visit: Visit) -> bool:
+    """고른 제품을 끝내면 남는 제품이 없는가. 사본에 찍어 보기만 한다."""
+    preview = copy.deepcopy(read_doc(order.structured_data))
+    apply_done_marks(preview, visit.wanted, day_iso=visit.day_iso, at_iso="", user_id=None, user_name="")
+    return not remaining_lines(preview)
 
 
-def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str], ctx: dict[str, Any],
-                   *, replay: bool = False):
-    """마지막 방문 — 남은 제품을 찍고 같은 거래에서 CONSTRUCTION→COMPLETED 전이(지금의 시공 완료).
-
-    ``replay`` 면 주문은 이미 완료다. 엔진의 앞 검사(출발 단계)를 지나 영수증 replay 에 닿도록 이 명령의
-    출발 단계를 넘긴다 — 엔진은 잠근 뒤 영수증을 먼저 보고 저장된 결과를 돌려준다.
-    """
-    user, user_id, override, day_iso = ctx["user"], ctx["user_id"], ctx["override"], ctx["day_iso"]
-    from_stage = "CONSTRUCTION" if replay else read_main_stage(order)
-    marked: list[str] = []
-    before = undo_log.capture(db, order)   # 찍기 전 값 — [시공 완료 취소]가 되돌린다
-    if wanted:
-        attempt = current_attempt(db, order.id)
-        sd = copy.deepcopy(_ensure_dict(order.structured_data))
-        marked = apply_done_marks(
-            sd, wanted, day_iso=day_iso, at_iso=now_kst().isoformat(timespec="seconds"),
-            user_id=user_id, user_name=_user_name(user), source=SOURCE_VISIT,
-            attempt_id=attempt.id if attempt is not None else None)
-        order.structured_data = sd
-        flag_modified(order, "structured_data")
-        db.add(_item_done_event(order.id, marked, names_for_uids(sd, marked), day_iso,
-                                attempt.id if attempt is not None else None, user_id))
-        # 전이 엔진은 깨끗한 주문을 비우고 잠금 조회로 다시 채운다 — 먼저 내려 보내야 찍은 표시가
-        # 그 재조회(와 엔진 안 문지기)에도 보인다. 실패하면 호출자 rollback 으로 함께 사라진다.
-        db.flush()
-    try:
-        result = transition_order(
-            db, command_id="CONSTRUCTION_COMPLETE", order_id=order.id,
-            actor_user_id=user_id, expected_from=from_stage, target_value="COMPLETED",
-            scope_hash=scope_hash("CONSTRUCTION_COMPLETE", order.id),
-            request_hash=request_hash(ctx["body"]), idempotency_key=ctx["idem_key"],
-            emergency_override=bool(override),
-            reason=(override.reason if override is not None else None),
-        )
-    except (TransitionError, RevisionError) as exc:
-        db.rollback()
-        refusal, status = transition_error(exc)
-        return jsonify(refusal), status
-
-    payload = {
-        "success": True, "message": COMPLETE_SUCCESS_MESSAGE, "new_status": "COMPLETED",
-        "data": {"mode": "complete", "remaining_summary": "", "remaining": [], "done_item_uids": marked},
-        "error": None,
-    }
-    if result.replayed:
-        return _replayed(db, result.mutation.body, payload)
-    visit = {"date": day_iso, "item_uids": marked} if marked else None
-    apply_complete_side_effects(db, order, user, user_id, ctx["note"], visit=visit)
-    close_remake_on_complete(order, actor_user_id=user_id)   # 재방문 [시공 완료] — 재시공 건도 닫는다
-    undo_log.record(db, order, before, action=undo_log.COMPLETE, user_id=user_id, day=day_iso)
-    if override is not None and punched:
-        record_admin_override_event(
-            db, order, override=override, gates=punched,
-            route="erp_orders_construction.api_construction_complete", axis="MAIN",
-            from_value=from_stage, to_value="COMPLETED")
-    _remember_response(db, result.mutation.read_receipt_id, payload)
-    db.commit()
-    notify_partner_construction_done(db, order)
-    notify_construction_done(db, order, done_installer_names(order, user), actor_user_id=user_id)  # 설계서 2026-12-17 §3
-    return jsonify(payload)
-
-
-def _seal_visit_attempt(attempt: OrderConstructionAttempt, sd: dict[str, Any], marked: list[str],
-                        ctx: dict[str, Any]) -> None:
-    """지금 방문 줄을 VISITED 로 닫고 사진 · 서명 사본 + ``visit`` 을 봉인한다(설계서 4.2 ①)."""
-    snapshot = live_evidence(sd)
-    snapshot["visit"] = {"date": ctx["day_iso"], "item_uids": list(marked)}
-    attempt.evidence = snapshot
-    attempt.status = VISITED_STATUS
-    attempt.is_current = False
-    attempt.completed_at = now_utc_naive()
-    attempt.completed_by = getattr(ctx["user"], "name", None)
-    if ctx["note"]:
-        attempt.completion_note = ctx["note"]
-
-
-def _partial_visit(db: Any, order: Order, wanted: list[str], punched: list[str], ctx: dict[str, Any]):
-    """부분 방문 — 고른 제품만 '시공 끝', 방문 봉인, 사진 · 서명 칸 비움. 단계 · 상태 · 알림 그대로."""
-    user, user_id, override, day_iso = ctx["user"], ctx["user_id"], ctx["override"], ctx["day_iso"]
-    captured: dict[str, Any] = {}
-
-    def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
-        o = orders[0]
-        before = undo_log.capture(sess, o)
-        sd = copy.deepcopy(_ensure_dict(o.structured_data))
-        attempt = current_attempt(sess, o.id)
-        if attempt is None:  # [시공 시작] 없이 끝낸 옛 흐름 — 방문 기록이 남도록 닫힌 줄을 하나 만든다.
-            attempt = OrderConstructionAttempt(id=str(uuid.uuid4()), order_id=o.id, status=VISITED_STATUS,
-                                               is_current=False, scheduled_date=scheduled_date(sd))
-            sess.add(attempt)
-        marked = apply_done_marks(
-            sd, wanted, day_iso=day_iso, at_iso=now_kst().isoformat(timespec="seconds"),
-            user_id=user_id, user_name=_user_name(user), source=SOURCE_VISIT, attempt_id=attempt.id)
-        _seal_visit_attempt(attempt, sd, marked, ctx)  # 사진 · 서명 칸을 비우기 전에 봉인한다.
-        construction = sd.get("construction") if isinstance(sd.get("construction"), dict) else {}
-        construction["evidence"] = fresh_evidence()  # 첨부 줄 · 파일은 지우지 않는다(참조만 비움).
-        sd["construction"] = construction
-        names = names_for_uids(sd, marked)
-        note = partial_visit_note(names, sd)
-        if ctx["note"]:
-            note += " | 코멘트: " + ctx["note"][:100]
-        wf = sd.get("workflow") if isinstance(sd.get("workflow"), dict) else {}
-        hist = wf.get("history") if isinstance(wf.get("history"), list) else []
-        hist.append({"stage": read_main_stage(o) or "CONSTRUCTION", "updated_at": now_utc_naive().isoformat(),
-                     "updated_by": _user_name(user), "note": note})
-        wf["history"] = hist
-        sd["workflow"] = wf
-        o.structured_data = sd
-        flag_modified(o, "structured_data")
-        summary = remaining_summary(sd)
-        sess.add(_item_done_event(o.id, marked, names, day_iso, attempt.id, user_id))
-        sess.add(OrderEvent(
-            order_id=o.id, event_type=CONSTRUCTION_VISIT_DONE,
-            payload={"attempt_id": attempt.id, "date": day_iso, "item_uids": marked, "names": names,
-                     "remaining_summary": summary},
-            created_by_user_id=user_id,
-        ))
-        undo_log.record(sess, o, before, action=undo_log.VISIT, user_id=user_id, day=day_iso,
-                        attempt_id=attempt.id)
-        captured.update(attempt_id=attempt.id, marked=marked, names=names, summary=summary)
-        return {o.id: [f"ORDER_DETAIL:{o.id}", "ORDERS_INDEX"]}
-
-    try:
-        result = execute_order_mutation(
-            db, actor_user_id=user_id, policy_id=_POLICY_CONSTRUCTION_VISIT, order_ids=[order.id],
-            scope_hash=scope_hash("CONSTRUCTION_VISIT", order.id), request_hash=request_hash(ctx["body"]),
-            mutation=_mutate, idempotency_key=ctx["idem_key"],
-        )
-    except RevisionError as exc:
-        db.rollback()
-        return jsonify({"success": False, "data": None, "error": str(exc), "code": exc.error_code}), exc.status_code
-
-    sd_after = _ensure_dict(order.structured_data)
-    summary = remaining_summary(sd_after)
-    payload = {
-        "success": True,
-        "message": f"{PARTIAL_VISIT_NOTE_PREFIX}으로 기록했어요." + (f" 남은 시공: {summary}" if summary else ""),
-        "data": {"mode": "visit", "remaining_summary": summary, "remaining": remaining_entries(sd_after),
-                 "attempt_id": captured.get("attempt_id"), "done_item_uids": captured.get("marked", [])},
-        "error": None,
-    }
-    if result.replayed:
-        return _replayed(db, result.body, payload)
-    audit_construction(
-        order, CONSTRUCTION_VISIT_DONE, user_id, note=" · ".join(captured["names"]) or None,
-        extra={"attempt_id": captured["attempt_id"], "date": day_iso, "item_uids": captured["marked"],
-               "remaining_summary": captured["summary"], "completion_note": ctx["note"] or None},
-    )
-    if override is not None and punched:
-        record_admin_override_event(
-            db, order, override=override, gates=punched,
-            route="erp_orders_construction.api_construction_complete", axis="CONSTRUCTION",
-            from_value="", to_value="")
-    _remember_response(db, result.read_receipt_id, payload)
-    db.commit()
-    return jsonify(payload)
+def _work_refusal(order: Order, visit: Visit, full: bool) -> Optional[Reply]:
+    """제작 · 증빙 · 단계 · 보류를 차례로 보고, 막히면 거절하는 답을 준다. 건너뛴 검사는 `visit.punched` 에 적는다."""
+    override, punched = visit.work.override, visit.punched
+    in_production = order.erp_stage_code in PRODUCTION_STAGES
+    if full and in_production:  # 제작이 안 끝난 주문은 관리자도 완료하지 못한다.
+        return refuse(_ERR_PRODUCTION, 400, code="PRODUCTION_NOT_DONE")
+    refusal = punch_or_return(evidence_refusal(order), "EVIDENCE_MISSING", override, punched)
+    if refusal is not None:
+        return refusal
+    if not in_production:  # 일부만 끝내는 방문은 제작 중에도 된다.
+        refusal = punch_or_return(stage_refusal(order), "INVALID_STAGE", override, punched)
+    if refusal is not None or not full:
+        return refusal
+    code = finish_gate_code(order)  # 마지막 방문은 주문을 완료하므로 보류와 열린 AS 도 본다.
+    if code is None:
+        return None
+    message = FINISH_GATE_MESSAGES[code]
+    return punch_or_return(({"success": False, "code": code, "message": message, "error": message}, 409),
+                           code, override, punched)

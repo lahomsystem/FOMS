@@ -6,8 +6,8 @@ from flask import request
 
 from foms.areas.construction_work.routes.common import Answer, answer, read_work, refuse_override, with_order
 from foms.areas.construction_work.schemas.policy import COMPLETE_ROUTE, START_ROUTE
-from foms.areas.construction_work.service import item_visit
 from foms.areas.construction_work.service.complete import complete_construction, remake_refusal
+from foms.areas.construction_work.service.item_visit import split_complete_response
 from foms.areas.construction_work.service.start import start_construction
 from foms.core.auth import login_required
 from foms.services.erp_permissions import erp_construction_edit_required
@@ -48,9 +48,7 @@ def _complete(db: Any, order: Order) -> Answer:
     if remake is not None:
         return answer(remake)
     if split_flow_active(order.structured_data):
-        return item_visit.split_complete_response(
-            db, order.id, body=body, user=work.user, user_id=work.user_id, override=work.override,
-            idem_key=work.idem_key)
+        return answer(split_complete_response(db, order.id, work))
     return answer(complete_construction(db, order, work, completion_note))
 
 

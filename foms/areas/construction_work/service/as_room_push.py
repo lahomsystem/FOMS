@@ -6,11 +6,11 @@ import logging
 from typing import Any
 
 from foms.api.channel.channel_integration import run_manual_push
+from foms.areas.construction_work.queries.undo import live_order
 from foms.services.channel_as_push_cycle import PUSH_HISTORY_KEY, judge_as_push
 from foms.services.channel_dispatch import dispatch_order_event
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.order_mutation_policy import normalize_team
-from models import Order
 
 logger = logging.getLogger("foms.api.cs.as_construction_push")
 RESEND_NOTE = "시공팀이 접수 내용을 다시 보냈습니다"
@@ -20,15 +20,15 @@ __all__ = ["is_construction_member", "push_as_room_after_cancel", "push_as_room_
 
 
 def is_construction_member(user: Any) -> bool:
-    """시공팀 사람인가(관리자 뺌 — 출고 세부 창 ``_is_installer`` 와 같은 판정)."""
+    """시공팀 사람인가. 관리자는 시공팀이어도 뺀다."""
     return bool(user) and getattr(user, "role", None) != "ADMIN" and normalize_team(getattr(user, "team", None)) == "CONSTRUCTION"
 
 
-def push_as_room_after_register(db, user: Any, order_id: int) -> dict[str, Any]:
-    """접수 직후 AS방 보내기 한 건. 반환 ``{"sent": bool, "message": str}``."""
+def push_as_room_after_register(db: Any, user: Any, order_id: int) -> dict[str, Any]:
+    """접수한 바로 뒤 AS방에 글을 보낸다. ``{"sent": 보냈나, "message": 화면에 보일 글}`` 을 돌려준다."""
     try:
         db.expire_all()
-        order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
+        order = live_order(db, order_id)
         if order is None:
             return {"sent": False, "message": FAILED_NOTE}
         sd = order.structured_data if isinstance(order.structured_data, dict) else {}
@@ -36,7 +36,7 @@ def push_as_room_after_register(db, user: Any, order_id: int) -> dict[str, Any]:
         body, status = run_manual_push(
             db, {"order_id": order.id, "text": "", "push_kind": "as", "change_note": note}, user,
         )
-    except Exception:  # noqa: BLE001 - 접수는 끝났다, 보내기 실패만 알린다
+    except Exception:  # noqa: BLE001 — 접수는 이미 끝났으므로, 어떤 오류든 보내지 못했다고만 알린다
         db.rollback()
         log_handled_exception("construction AS push")
         return {"sent": False, "message": FAILED_NOTE}
@@ -48,9 +48,9 @@ def push_as_room_after_register(db, user: Any, order_id: int) -> dict[str, Any]:
 
 
 def push_as_room_after_cancel(order: Any, user: Any, cycle_id: Any) -> bool:
-    """시공 탭 [AS 접수 취소] 뒤 — 그 건의 접수 글이 AS방에 나갔을 때만 취소 글을 올린다(사장님 2026-12-22).
+    """AS 접수를 취소한 뒤, 접수 글이 AS방에 나갔던 건이면 취소 글을 올린다. 보냈으면 True.
 
-    본문을 서버가 접수 글로 바꾸는 :func:`run_manual_push` 대신 바로 보낸다. 실패해도 취소는 그대로다.
+    `run_manual_push` 는 글을 접수 글로 바꿔 보내므로 쓰지 않는다. 보내지 못해도 취소는 그대로다.
     """
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     history = sd.get(PUSH_HISTORY_KEY) if isinstance(sd.get(PUSH_HISTORY_KEY), dict) else {}
@@ -63,6 +63,6 @@ def push_as_room_after_cancel(order: Any, user: Any, cycle_id: Any) -> bool:
             "order_id": order.id, "customer_name": order.customer_name, "text": text, "push_kind": "as",
             "files": [], "pushed_by_name": name}, raise_on_error=True)
         return bool(sent.get("success"))
-    except Exception:  # noqa: BLE001 - 취소는 끝났다, 보내기 실패만 남긴다
+    except Exception:  # noqa: BLE001 — 취소는 이미 끝났으므로, 어떤 오류든 기록에만 남긴다
         log_handled_exception("construction AS cancel push")
         return False

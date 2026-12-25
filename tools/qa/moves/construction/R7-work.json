@@ -13,7 +13,7 @@
       ]
     },
     "foms/areas/construction_work/queries/attempts.py": {
-      "about": "지금 열려 있는 시공 방문 기록과, 같은 요청이 앞서 끝났는지를 DB 에서 찾는다.",
+      "about": "열려 있는 시공 방문 기록 · 닫힌 방문의 증빙 · 저장 영수증을 DB 에서 찾는다.",
       "from": [
         "foms/api/construction/orders.py:_current_attempt as current_attempt",
         "foms/services/orders/gate_helpers.py:idempotency_receipt_exists as receipt_exists"
@@ -31,7 +31,8 @@
         "foms/api/construction/orders.py:_scheduled_date as scheduled_date",
         "foms/api/construction/orders.py:_evidence_gate_missing as evidence_gate_missing",
         "foms/api/construction/orders.py:_audit_construction as audit_construction",
-        "foms/api/construction/orders.py:_apply_complete_side_effects as apply_complete_side_effects"
+        "foms/api/construction/orders.py:_apply_complete_side_effects as apply_complete_side_effects",
+        "foms/api/construction/item_done.py:_is_gone as is_gone"
       ]
     },
     "foms/areas/construction_work/routes/start_complete.py": {
@@ -48,33 +49,47 @@
         "foms/api/construction/orders.py:api_construction_evidence_remove"
       ]
     },
-    "foms/areas/construction_work/service/item_visit.py": {
-      "about": "제품별로 나눠 시공하는 집의 방문 한 번을 끝낸다(다 끝남 · 일부만 끝남).",
+    "foms/areas/construction_work/service/visit_parts.py": {
+      "about": "나눠 시공하는 주문의 방문을 끝내거나 닫을 때 함께 쓰는 토막.",
       "from": [
-        "foms/api/construction/item_done.py:_POLICY_CONSTRUCTION_VISIT",
+        "foms/api/construction/item_done.py:_POLICY_CONSTRUCTION_VISIT as POLICY_VISIT",
         "foms/api/construction/item_done.py:_RESPONSE_KEY",
-        "foms/api/construction/item_done.py:VISIT_DATE_WINDOW_DAYS",
         "foms/api/construction/item_done.py:ITEM_CONSTRUCTION_DONE",
-        "foms/api/construction/item_done.py:CONSTRUCTION_VISIT_DONE",
-        "foms/api/construction/item_done.py:_PRODUCTION_STAGES",
-        "foms/api/construction/item_done.py:_ERR_NOT_FOUND",
-        "foms/api/construction/item_done.py:_ERR_DATE",
+        "foms/api/construction/item_done.py:_PRODUCTION_STAGES as PRODUCTION_STAGES",
+        "foms/api/construction/item_done.py:_ERR_NOT_FOUND as ERR_NOT_FOUND",
+        "foms/api/construction/item_done.py:_ERR_DATE as ERR_DATE",
+        "foms/api/construction/item_done.py:_fail as refuse",
+        "foms/api/construction/item_done.py:_remember_response as remember_response",
+        "foms/api/construction/item_done.py:_replayed as replayed",
+        "foms/api/construction/item_done.py:_user_name as user_name",
+        "foms/api/construction/item_done.py:_item_done_event as item_done_event"
+      ]
+    },
+    "foms/areas/construction_work/service/item_visit.py": {
+      "about": "제품별로 나눠 시공하는 집의 [시공 완료]. 다 끝났는지 일부만 끝났는지 가린다.",
+      "from": [
+        "foms/api/construction/item_done.py:VISIT_DATE_WINDOW_DAYS",
         "foms/api/construction/item_done.py:_ERR_DONE_ITEMS",
         "foms/api/construction/item_done.py:_ERR_PRODUCTION",
         "foms/api/construction/item_done.py:_ERR_STALE",
         "foms/api/construction/item_done.py:_ERR_VISIT_DATE",
-        "foms/api/construction/item_done.py:_is_gone",
-        "foms/api/construction/item_done.py:_fail",
         "foms/api/construction/item_done.py:_done_refs",
         "foms/api/construction/item_done.py:_visit_day",
-        "foms/api/construction/item_done.py:_remember_response",
-        "foms/api/construction/item_done.py:_replayed",
-        "foms/api/construction/item_done.py:_user_name",
-        "foms/api/construction/item_done.py:split_complete_response",
-        "foms/api/construction/item_done.py:_item_done_event",
-        "foms/api/construction/item_done.py:_full_complete",
+        "foms/api/construction/item_done.py:split_complete_response"
+      ]
+    },
+    "foms/areas/construction_work/service/visit_finish.py": {
+      "about": "나눠 시공하는 주문의 마지막 방문. 주문을 완료한다.",
+      "from": [
+        "foms/api/construction/item_done.py:_full_complete as full_complete"
+      ]
+    },
+    "foms/areas/construction_work/service/visit_partial.py": {
+      "about": "나눠 시공하는 주문의 방문 하나를 닫는다. 단계는 그대로다.",
+      "from": [
+        "foms/api/construction/item_done.py:CONSTRUCTION_VISIT_DONE",
         "foms/api/construction/item_done.py:_seal_visit_attempt",
-        "foms/api/construction/item_done.py:_partial_visit"
+        "foms/api/construction/item_done.py:_partial_visit as partial_visit"
       ]
     },
     "foms/areas/construction_work/routes/visit_items.py": {
@@ -91,9 +106,9 @@
       ]
     },
     "foms/areas/construction_work/service/fail.py": {
-      "about": "시공 불가 뒤처리(단계 되돌림 · 다시 잡은 날 · 이력).",
+      "about": "시공 불가. 단계를 되돌리고 방문 기록 · 이력 · 다시 잡은 날을 남긴다.",
       "from": [
-        "foms/api/construction/orders.py:_apply_fail_side_effects"
+        "foms/api/construction/orders.py:_apply_fail_side_effects as apply_fail_side_effects"
       ]
     },
     "foms/areas/construction_work/routes/fail.py": {
@@ -102,10 +117,74 @@
         "foms/api/construction/orders.py:api_construction_fail"
       ]
     },
-    "foms/areas/construction_work/service/undo.py": {
-      "about": "시공 처리를 되돌릴 값을 적어 두고, 마지막 처리를 취소한다.",
+    "foms/areas/construction_work/schemas/undo.py": {
+      "about": "시공 처리 취소가 쓰는 이름과 단추 글, 취소할 수 없을 때의 오류.",
       "from": [
-        "foms/services/construction/undo.py:*"
+        "foms/services/construction/undo.py:POLICY_CONSTRUCTION_UNDO",
+        "foms/services/construction/undo.py:EVENT_CONSTRUCTION_UNDONE",
+        "foms/services/construction/undo.py:START",
+        "foms/services/construction/undo.py:VISIT",
+        "foms/services/construction/undo.py:COMPLETE",
+        "foms/services/construction/undo.py:FAIL",
+        "foms/services/construction/undo.py:AS_REGISTER",
+        "foms/services/construction/undo.py:AS_AGAIN",
+        "foms/services/construction/undo.py:LABELS",
+        "foms/services/construction/undo.py:_AS_ACTIONS as AS_ACTIONS",
+        "foms/services/construction/undo.py:KEEP",
+        "foms/services/construction/undo.py:KEEP_EVIDENCE",
+        "foms/services/construction/undo.py:_RECEIVER_EVENTS as RECEIVER_EVENTS",
+        "foms/services/construction/undo.py:_PATHS as PATHS",
+        "foms/services/construction/undo.py:_VISIT_STAGES as VISIT_STAGES",
+        "foms/services/construction/undo.py:UndoError"
+      ]
+    },
+    "foms/areas/construction_work/service/undo_values.py": {
+      "about": "취소 기록과 견줄 주문 문서의 칸을 읽고, 앞 값으로 되돌린다.",
+      "from": [
+        "foms/services/construction/undo.py:_get as read_value",
+        "foms/services/construction/undo.py:_put as write_value",
+        "foms/services/construction/undo.py:_snapshot as snapshot",
+        "foms/services/construction/undo.py:_sd as doc_of",
+        "foms/services/construction/undo.py:_as_cycle_count as as_cycle_count",
+        "foms/services/construction/undo.py:_remake_id as remake_id",
+        "foms/services/construction/undo.py:_has_evidence as has_evidence"
+      ]
+    },
+    "foms/areas/construction_work/service/undo_record.py": {
+      "about": "시공 처리를 나중에 취소할 수 있게, 누르기 앞뒤의 값을 주문 문서에 적어 둔다.",
+      "from": [
+        "foms/services/construction/undo.py:capture",
+        "foms/services/construction/undo.py:_push",
+        "foms/services/construction/undo.py:_entry",
+        "foms/services/construction/undo.py:record",
+        "foms/services/construction/undo.py:as_register_hook",
+        "foms/services/construction/undo.py:start_evidence"
+      ]
+    },
+    "foms/areas/construction_work/service/undo_check.py": {
+      "about": "취소할 처리를 고르고, 이 사람이 지금 취소해도 되는지 본다.",
+      "from": [
+        "foms/services/construction/undo.py:_cycle_alive",
+        "foms/services/construction/undo.py:_top as _top_entry",
+        "foms/services/construction/undo.py:_may_undo",
+        "foms/services/construction/undo.py:_order_block",
+        "foms/services/construction/undo.py:_finishes as finishes",
+        "foms/services/construction/undo.py:_db_block",
+        "foms/services/construction/undo.py:undo_view"
+      ]
+    },
+    "foms/areas/construction_work/service/undo_restore.py": {
+      "about": "취소할 때 방문 기록과 주문 문서의 칸을 누르기 전으로 되돌린다.",
+      "from": [
+        "foms/services/construction/undo.py:_restore_attempt as restore_attempt",
+        "foms/services/construction/undo.py:_restore_values as restore_values",
+        "foms/services/construction/undo.py:_reopen_remake as reopen_remake"
+      ]
+    },
+    "foms/areas/construction_work/service/undo.py": {
+      "about": "시공 처리의 마지막 한 단계를 취소한다.",
+      "from": [
+        "foms/services/construction/undo.py:undo_last"
       ]
     },
     "foms/areas/construction_work/routes/undo.py": {

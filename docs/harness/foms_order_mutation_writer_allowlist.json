@@ -63,6 +63,18 @@
       "reason": "foms/api/construction/orders.py 의 시공 사진 · 서명 올리기와 빼기를 새 구역 폴더로 옮긴 사본 — 주소 함수가 lock_order_row(FOR UPDATE)로 잠근 주문만 고치고 커밋은 주소 함수가 한다. 버전을 올리지 않는 것도 옛 코드와 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
     },
     {
+      "path": "foms/areas/construction_work/service/fail.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "foms/api/construction/orders.py 의 시공 불가 뒤처리를 새 구역 폴더로 옮긴 사본 — 같은 거래의 transition_order(CONSTRUCTION_REWORK) 나 execute_order_mutation(방문만 닫을 때)이 잠그고 version bump · receipt 를 한 주문에 이력과 다시 잡은 날을 남긴다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/construction_work/service/visit_finish.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-02",
+      "reason": "foms/api/construction/item_done.py 의 마지막 방문을 새 구역 폴더로 옮긴 사본 — 잠근 행에 '시공 끝' 표시를 찍고 flush 한 뒤 같은 거래의 transition_order 가 version bump · receipt 를 한다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
       "path": "foms/api/construction/item_done.py",
       "classification": "CANONICAL",
       "owner": "ITEM-CONSTRUCTION-DONE-02",
@@ -295,6 +307,12 @@
       "classification": "CANONICAL",
       "owner": "STATE-CONST-CS-01",
       "reason": "시공 탭 처리 취소(설계서 2026-12-22-construction-undo) — undo_last 는 REV-00 execute_order_mutation(STATE_CONSTRUCTION_UNDO 정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 고친다. record 는 시공 시작 · 끝 · 불가 단추의 REV-00 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. 둘 다 structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
+    },
+    {
+      "path": "foms/areas/construction_work/service/undo_record.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 처리의 취소 기록(foms/services/construction/undo.py 의 record 를 옮긴 것) — 시공 시작 · 끝 · 불가의 REV-00 execute_order_mutation 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
     },
     {
       "path": "foms/core/order_doc.py",

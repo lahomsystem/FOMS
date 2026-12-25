@@ -52,7 +52,7 @@ def complete_construction(db: Any, order: Order, work: WorkRequest, completion_n
 
     before = undo_log.capture(db, order)
     try:
-        result = _move_to_completed(db, order, work, from_stage)
+        result = move_to_completed(db, order, work, from_stage)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
         return transition_error(exc)
@@ -74,10 +74,10 @@ def complete_construction(db: Any, order: Order, work: WorkRequest, completion_n
 def _refusal(db: Any, order: Order, work: WorkRequest, punched: list[str]) -> Optional[Reply]:
     """지금 완료할 수 없으면 거절하는 답. 관리자가 건너뛴 검사는 `punched` 에 적는다."""
     # 사진 · 서명은 다시 보낸 요청에서도 본다. 단계는 앞 요청이 이미 옮겼으니 처음 온 요청에서만 본다.
-    refusal = punch_or_return(_evidence_refusal(order), "EVIDENCE_MISSING", work.override, punched)
+    refusal = punch_or_return(evidence_refusal(order), "EVIDENCE_MISSING", work.override, punched)
     if refusal is not None or receipt_exists(db, work.user_id, POLICY_COMPLETE, work.idem_key):
         return refusal
-    refusal = punch_or_return(_stage_refusal(order), "INVALID_STAGE", work.override, punched)
+    refusal = punch_or_return(stage_refusal(order), "INVALID_STAGE", work.override, punched)
     if refusal is not None:
         return refusal
     code = finish_gate_code(order)
@@ -88,7 +88,7 @@ def _refusal(db: Any, order: Order, work: WorkRequest, punched: list[str]) -> Op
     return punch_or_return(held, code, work.override, punched)
 
 
-def _evidence_refusal(order: Order) -> Optional[Reply]:
+def evidence_refusal(order: Order) -> Optional[Reply]:
     """시공 뒤 사진 두 장과 서명이 모자라면 거절하는 답. 환경변수로 끌 수 있다."""
     missing = evidence_gate_missing(order) if env_bool("FOMS_CONSTRUCTION_GATE_ENABLED", default=True) else []
     if not missing:
@@ -97,7 +97,7 @@ def _evidence_refusal(order: Order) -> Optional[Reply]:
             "data": {"missing": missing}}, 400
 
 
-def _stage_refusal(order: Order) -> Optional[Reply]:
+def stage_refusal(order: Order) -> Optional[Reply]:
     """시공 단계가 아니면 거절하는 답."""
     if order.erp_stage_code in CONSTRUCTION_STAGES:
         return None
@@ -105,7 +105,7 @@ def _stage_refusal(order: Order) -> Optional[Reply]:
             "message": "시공중 상태에서만 시공을 완료할 수 있습니다."}, 409
 
 
-def _move_to_completed(db: Any, order: Order, work: WorkRequest, from_stage: Optional[str]) -> TransitionResult:
+def move_to_completed(db: Any, order: Order, work: WorkRequest, from_stage: Optional[str]) -> TransitionResult:
     """주문 단계를 완료로 옮긴다. 저장(commit)은 부른 쪽이 한다."""
     override = work.override
     return transition_order(

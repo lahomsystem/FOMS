@@ -24,23 +24,71 @@
     "test": "tests/areas/test_construction_work_evidence.py::test_remove"
   },
   "foms/api/construction/orders.py:api_construction_fail": {
-    "why": "오류 도우미가 돌려준 값을 여기서 답으로 만들고, 되풀이 열쇠를 방문만 닫는 함수에 넘긴다. 답은 같다",
-    "test": "tests/areas/test_construction_work_start_complete.py::test_fail_address"
+    "why": "주문 찾기와 오류 답은 with_order 로, 까닭 읽기와 저장은 service/fail.py 로 나눴다. 검사 · 저장의 차례와 답은 같다",
+    "test": "tests/areas/test_construction_work_fail.py::test_each_reason"
   },
   "foms/api/construction/item_done.py:split_complete_response": {
-    "why": "되풀이 열쇠를 본문에서 다시 읽지 않고 부르는 쪽에서 받는다. 값은 같다",
-    "test": "tests/areas/test_construction_work_start_complete.py::test_split_visit"
+    "why": "제품 · 제작 · 증빙 · 단계 · 보류 검사를 작은 함수로 나누고, 요청을 한 묶음으로 받아 (JSON, 상태 코드)를 돌려준다. 검사 차례와 답은 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_held_order"
   },
   "foms/api/construction/item_done.py:_full_complete": {
-    "why": "오류 도우미가 돌려준 (JSON, 상태 코드)를 여기서 답으로 만든다. 답은 같다",
-    "test": "tests/areas/test_construction_work_start_complete.py::test_split_visit"
+    "why": "제품에 찍는 일과 단계를 옮기는 일을 나누고 (JSON, 상태 코드)를 돌려준다. 저장과 알림의 차례는 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_last_visit"
   },
   "foms/api/construction/visit_fail.py:visit_fail_response": {
-    "why": "되풀이 열쇠를 본문에서 다시 읽지 않고 부르는 쪽에서 받는다. 값은 같다",
-    "test": "tests/areas/test_construction_work_start_complete.py::test_split_start_while_in_production"
+    "why": "저장하는 일을 작은 함수로 나누고 (JSON, 상태 코드)를 돌려준다. 남는 값과 답은 같다",
+    "test": "tests/areas/test_construction_work_fail.py::test_visit_while_in_production"
   },
   "foms/api/construction/undo.py:api_construction_undo": {
-    "why": "되풀이 열쇠를 읽는 도우미의 이름만 바뀌었다",
-    "test": "tests/areas/test_construction_work_start_complete.py::test_undo_address"
+    "why": "되돌리기와 감사 기록은 _undo, 오류 답은 _refusal, 저장 뒤 알림은 _after_commit 으로 나눴다. 검사 · 저장 · 알림의 차례와 답은 같다",
+    "test": "tests/areas/test_construction_work_undo.py::test_error_while_undoing"
+  },
+  "foms/api/construction/orders.py:_apply_fail_side_effects": {
+    "why": "방문 닫기 · 불가 기록 · 진행 이력 · 다시 잡은 날을 작은 함수로 나누고, 까닭은 한 묶음(FailReport)으로 받는다. 남는 값은 같다",
+    "test": "tests/areas/test_construction_work_fail.py::test_each_reason"
+  },
+  "foms/api/construction/item_done.py:_partial_visit": {
+    "why": "저장 · 진행 이력 · 답 만들기를 작은 함수로 나누고 (JSON, 상태 코드)를 돌려준다. 남는 값과 답은 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_part_of_the_items"
+  },
+  "foms/api/construction/item_done.py:_seal_visit_attempt": {
+    "why": "시공한 날 · 말 · 사람을 dict 대신 Visit 묶음에서 읽는다. 담는 값은 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_part_of_the_items_after_start"
+  },
+  "foms/api/construction/item_done.py:_fail": {
+    "why": "답을 만드는 일을 routes 로 옮겨 (JSON, 상태 코드)만 돌려준다. 글과 코드는 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_old_list"
+  },
+  "foms/api/construction/item_done.py:_remember_response": {
+    "why": "영수증 찾기를 queries/attempts.py 로 옮겼다. 적는 값은 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_same_key_twice"
+  },
+  "foms/api/construction/item_done.py:_replayed": {
+    "why": "답을 만드는 일을 routes 로 옮겨 (JSON, 200)을 돌려준다. 글은 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_same_key_twice"
+  },
+  "foms/api/construction/item_done.py:api_construction_visit_items": {
+    "why": "거절하는 답을 answer 로 만든다. 답은 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_item_list"
+  },
+  "foms/api/construction/visit_fail.py:_sealed_attachment_ids": {
+    "why": "닫힌 방문 읽기를 queries/attempts.py 로 옮겼다. 고르는 번호는 같다",
+    "test": "tests/areas/test_construction_work_visit.py::test_photo_of_a_closed_visit"
+  },
+  "foms/services/construction/undo.py:_entry": {
+    "why": "맨 뒤 이벤트 번호를 읽는 일을 queries/undo.py 의 last_event_id 로 옮겼다. 적는 값은 같다",
+    "test": "tests/areas/test_construction_work_undo.py::test_undo_either_way"
+  },
+  "foms/services/construction/undo.py:_db_block": {
+    "why": "받은 팀의 이벤트를 읽는 일을 queries/undo.py 의 event_types_after 로 옮겼다. 막는 까닭과 보는 차례는 같다",
+    "test": "tests/areas/test_construction_work_undo.py::test_blocked"
+  },
+  "foms/services/construction/undo.py:undo_last": {
+    "why": "주문 되돌리기 · AS 건 취소 · 단계 · 출고 상태를 함수 넷으로 나누고, 문서는 editing 으로 고친다. 차례와 flush 자리는 같다",
+    "test": "tests/areas/test_construction_work_undo.py::test_undo_either_way"
+  },
+  "foms/api/cs/as_construction_push.py:push_as_room_after_register": {
+    "why": "지우지 않은 주문을 읽는 일을 queries/undo.py 의 live_order 로 옮겼다. 답은 같다",
+    "test": "tests/areas/test_construction_work_undo.py::test_tell_as_room_after_register"
   }
 }

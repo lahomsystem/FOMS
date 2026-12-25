@@ -34,3 +34,16 @@ def receipt_exists(db: Any, actor_user_id: Any, policy_id: str, idem_key: Option
         .first()
         is not None
     )
+
+
+def read_receipt(db: Any, read_receipt_id: str) -> Optional[OrderMutationReceipt]:
+    """번호로 찾은 저장 영수증(없으면 None)."""
+    return db.query(OrderMutationReceipt).filter(OrderMutationReceipt.read_receipt_id == read_receipt_id).first()
+
+
+def sealed_evidence(db: Any, order_id: int, statuses: tuple[str, ...]) -> list[Any]:
+    """주문의 방문 가운데 상태가 `statuses` 인 것들에 담긴 증빙 묶음."""
+    rows = (db.query(OrderConstructionAttempt.evidence)
+            .filter(OrderConstructionAttempt.order_id == order_id,
+                    OrderConstructionAttempt.status.in_(statuses)).all())
+    return [evidence for (evidence,) in rows]
