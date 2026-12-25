@@ -59,7 +59,8 @@ PROFILE = AreaProfile(
     shots=(
         FIRST,
         Shot("list", "끝난 주문", (pick(f"{FORM} [name=stage]", COMPLETED), SUBMIT)),
-        Shot("open", "줄을 폄", (OPEN_ROW,)),
+        # 태블릿 목록에는 펴는 화살표가 없다.
+        Shot("open", "줄을 폄", (OPEN_ROW,), optional=True),
         Shot("page", "둘째 쪽", (click(".page-link", 1),))),
     phone_shots=(FIRST, Shot("list", "단계를 고름", (click(CHIPS, 8),))),
     presses=(pick(f"{FORM} [name=stage]", COMPLETED), SUBMIT, OPEN_ROW, OPEN_ROW, key("Escape"), click(".page-link", 1),

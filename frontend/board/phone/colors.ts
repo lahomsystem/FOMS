@@ -1,5 +1,7 @@
 /** 달력의 칸 색 기준을 고치는 시트. 관리자와 팀장이 고치고 모든 직원이 같은 색을 본다. */
 
+import { oldScriptRan } from '../../shell/hub';
+
 interface Colors {
   yellow_from?: number | null;
   pink_from?: number | null;
@@ -214,12 +216,19 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+/** 옛 스크립트도 문서에서 듣는다. 둘 다 받으면 저장이 두 번 나가므로, 일이 생길 때마다 보고 물러난다. */
+function listen<K extends keyof DocumentEventMap>(type: K, handler: (event: DocumentEventMap[K]) => void): void {
+  document.addEventListener(type, (event) => {
+    if (!oldScriptRan('__FOMS_TOWER_COLORS_BOUND')) handler(event);
+  });
+}
+
 /** 톱니 단추는 달을 넘길 때마다 새로 생기므로 문서에서 듣는다. 화면을 여러 번 열어도 한 번만 건다. */
 export function listenForColors(): void {
   const page = document.documentElement;
   if (page.dataset.towerColors) return;
   page.dataset.towerColors = 'listening';
-  document.addEventListener('click', onClick);
-  document.addEventListener('submit', onSubmit);
-  document.addEventListener('keydown', onKeydown);
+  listen('click', onClick);
+  listen('submit', onSubmit);
+  listen('keydown', onKeydown);
 }

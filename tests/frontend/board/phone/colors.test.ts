@@ -1,6 +1,6 @@
 /** 달력의 칸 색 기준을 고치는 시트. */
 
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { cut, json } from '../../support/server';
 import { need, press, settled, textOf } from '../../support/screen';
 import { COLORS, COLORS_SHEET, MONTH, SAVE_COLORS, openTower, swapped } from './tower-screen';
@@ -124,4 +124,13 @@ test('화면을 여러 번 갈아 끼워도 기준을 한 번만 받는다', asy
   await press(root, OPEN);
   await settled();
   expect(server.sentTo(COLORS)).toHaveLength(1);
+});
+
+test('옛 스크립트가 듣고 있으면 물러나, 저장이 두 번 나가지 않는다', async () => {
+  const { root, server } = await openColors();
+  Object.assign(window, { __FOMS_TOWER_COLORS_BOUND: true });
+  onTestFinished(() => { Reflect.deleteProperty(window, '__FOMS_TOWER_COLORS_BOUND'); });
+  root.addEventListener('submit', (event) => event.preventDefault());
+  await save(root, '100', '200');
+  expect(server.sentTo(SAVE_COLORS)).toEqual([]);
 });

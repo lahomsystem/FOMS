@@ -11,11 +11,13 @@ const BUTTONS = [
   ['수정 요청 보내기', '#erpDrawingRevisionModal .btn-danger', 'submitDrawingRevision'],
 ] as const;
 
-/** 셸이 화면을 갈아 끼우는 것처럼 새 뿌리를 놓는다. */
+const CHOSEN = /\{% if[^%]*%\}(?:selected|checked)\{% endif %\}/g;
+
+/** 셸이 화면을 갈아 끼우는 것처럼, 아무것도 고르지 않은 새 화면을 놓는다. */
 function show(html: string): HTMLElement {
   const root = document.createElement('div');
   root.className = 'erp-dashboard-orders';
-  root.innerHTML = plainHtml(html);
+  root.innerHTML = plainHtml(html.replace(CHOSEN, ''));
   document.body.replaceChildren(root);
   return root;
 }
@@ -54,6 +56,32 @@ test.each(FILTERS)('거르는 칸 %s 을 바꾸면 거르기 줄을 한 번 보�
 
   expect(submit.mock.contexts).toEqual([need(root, '#erp-filters-form')]);
   expect(searched).not.toHaveBeenCalled();
+});
+
+/** 스크립트가 실리기 전에 단계를 고르고 긴급만을 켠다. */
+function choseEarly(): HTMLElement {
+  const root = show(filtersHtml);
+  need<HTMLSelectElement>(root, '[name=stage]').value = '생산';
+  need<HTMLInputElement>(root, '#f-urgent').checked = true;
+  return root;
+}
+
+test('스크립트가 실리기 전에 고른 것도 거르기 줄을 한 번 보낸다', async () => {
+  const root = choseEarly();
+  const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+  await runScript();
+
+  expect(submit.mock.contexts).toEqual([need(root, '#erp-filters-form')]);
+});
+
+test.each([['back_forward', 0], ['reload', 0], ['navigate', 1]])('주소로 연 화면(%s)에서 먼저 바뀐 칸은 %i 번 보낸다', async (type, times) => {
+  choseEarly();
+  const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+  vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+  vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as unknown as PerformanceEntry]);
+  await runScript();
+
+  expect(submit).toHaveBeenCalledTimes(times);
 });
 
 test('찾는 말을 고치는 것만으로는 보내지 않는다', async () => {
