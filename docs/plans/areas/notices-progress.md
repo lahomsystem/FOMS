@@ -61,6 +61,7 @@
 | `templates/orders/partials/erp_order_tab.html:630` | 알림톡 보내기 창 | `alimtalk` |
 | `templates/orders/partials/erp_order_tab_mobile.html:589,590` | 알림톡 보내기 창 · 고르는 창 | `alimtalk` |
 | `templates/orders/partials/erp_order_js.html:24` | 알림톡 보내기 스크립트 | `alimtalk` |
+| `templates/partials/shared/layout_head.html:673` · `templates/drawing/wizard.html:19` · `templates/brain/ds/layout.html:28` · `templates/measurement/map_view.html:1328` | 급한 알림 창 CSS | `alerts` |
 
 ## 전체 총괄이 알아 둘 것
 

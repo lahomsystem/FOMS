@@ -670,7 +670,7 @@
        standalone 화면(도면 마법사·실측 지도)은 자기 템플릿에서 같은 파일을 싣는다.
        대시보드 옆 칸(?pane=1)은 바깥 화면이 이미 알리므로 알림 · 소켓을 싣지 않는다. #}
     {% if current_user and request.args.get('pane') != '1' %}
-    <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
+    {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
     <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>

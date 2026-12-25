@@ -1325,7 +1325,7 @@
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
     <!-- 긴급 알림 빨간 창(SPEC 2026-10-02 urgent-alert-everywhere) — standalone 지도에서도 띄운다. -->
-    <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
+    {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
 </head>
 
 <body>

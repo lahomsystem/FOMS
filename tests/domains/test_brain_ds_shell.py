@@ -17,7 +17,7 @@ from jinja2 import ChoiceLoader, DictLoader
 
 from db import db_session
 from foms.services.graft_flags import FLAGS
-from tests.support import notice_board_paths as notice_paths
+from tests.support import alerts_paths, notice_board_paths as notice_paths
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from tests.support.brain_screen_support import world
 from tests.support.client_helpers import client_for_user_id as _client
@@ -124,7 +124,7 @@ def test_urgent_red_popup_and_notice_popup_are_wired(app, ids, monkeypatch):
     _switch(monkeypatch, "brain_ui", "all")
     _resp, body, _names = _get(app, _client(app, ids["cs_mgr"]), "/brain?tab=search")
     head = body[:body.index("</head>")]
-    urgent_css = "css/components/foms-urgent-alert.css"
+    urgent_css = alerts_paths.urgent_style
     assert asset_url_call(urgent_css) in LAYOUT_HEAD.read_text(encoding="utf-8")
     assert hashed_asset_ref(urgent_css) in head  # 전역 머리와 같은 파일 · 같은 주소(w6-13)
     assert head.index("js/foms/urgent-sound.js") < head.index("js/foms/foms-urgent-alert.js")

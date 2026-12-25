@@ -29,7 +29,12 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
 }
 
-_TABLE = AreaPaths("alerts", _CODE, _PATCHES, {})
+#: 화면이 싣는 스크립트 · CSS. dist 파일은 빌드 전이면 주소에 판 번호가 없어, 시험은 이름만 본다.
+_FILES: dict[str, tuple[str, str]] = {
+    "urgent_style": ("css/components/foms-urgent-alert.css", "dist/alerts-urgent.css"),
+}
+
+_TABLE = AreaPaths("alerts", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:
