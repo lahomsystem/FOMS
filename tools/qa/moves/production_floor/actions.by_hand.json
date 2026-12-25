@@ -1,0 +1,190 @@
+{
+  "static/js/production/foms-production-as-done.js:setStatus": {
+    "why": "성공 글을 적는 곳이 없어 실패 글만 남기고, 10초에 이름을 붙였다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::글은 10초 뒤에 지우고, 그사이 바뀐 글은 두고 간다"
+  },
+  "static/js/production/foms-production-as-done.js:paint": {
+    "why": "완료 줄은 doneLabel, 단추는 doneButton 으로 나누었다. 체크 그림은 요소를 하나씩 만들지 않고 정해진 글로 넣는다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::저장하면 그 칸에 누른 사람과 때가 나온다"
+  },
+  "static/js/production/foms-production-as-done.js:lock": {
+    "why": "배열로 바꾸지 않고 바로 돌고, 한 줄에 몰아 쓴 것을 풀었다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::답을 기다리는 동안에는 칸을 잠그고 두 번째 누름을 버린다"
+  },
+  "static/js/production/foms-production-as-done.js:send": {
+    "why": "보내는 일은 lib/write 의 write 가 한다. 이 화면은 끊긴 저장을 줄 세우지 않아 queued 답이 오지 않으므로 그 갈래를 뺐다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::취소하면 단추가 처음 꼴로 돌아온다"
+  },
+  "static/js/production/foms-production-as-done.js:failText": {
+    "why": "불량 알리기와 함께 쓰도록 정해 둔 글을 인자로 받는다. 답은 늘 객체라 빈 답을 살피지 않는다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::까닭이 없거나 알 수 없는 답이면 정해 둔 글을 보인다"
+  },
+  "static/js/production/foms-production-rq-image.js:cardOf": {
+    "why": "짧은 이름을 풀고 배열로 바꿔 거르던 것을 find 로 바꿨다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::도면에 열쇠가 있으면 번호보다 열쇠로 찾는다"
+  },
+  "static/js/production/foms-production-rq-image.js:hide": {
+    "why": "그림 칸을 바깥 변수 대신 인자로 받는다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::그림 주소가 없거나 그림을 못 받으면 숨긴다"
+  },
+  "static/js/production/foms-production-rq-image.js:render": {
+    "why": "srcOf 를 안으로 옮겼다. 요청 창에서는 도면을 한 장만 고를 수 있어 고른 한 장을 바로 찾는다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::보던 도면을 크게 보이고 도면 번호를 알려 준다"
+  },
+  "static/js/production/foms-production-rq-image.js:attr": {
+    "why": "화살표 함수와 ?? 로 적었다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::보던 도면을 크게 보이고 도면 번호를 알려 준다"
+  },
+  "static/js/production/foms-production-defect-report.js:pad": {
+    "why": "padStart 로 바꿨다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::사유만 보내고 시트에 최근 불량을 적은 뒤 닫는다"
+  },
+  "static/js/production/foms-production-defect-report.js:hm": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::사유만 보내고 시트에 최근 불량을 적은 뒤 닫는다"
+  },
+  "static/js/production/foms-production-defect-report.js:fmtAt": {
+    "why": "글자 더하기를 템플릿 글로 바꾸고 Number.isNaN 을 쓴다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::서버가 최근 불량을 주지 않으면 고른 사유를 적는다"
+  },
+  "static/js/production/foms-production-defect-report.js:newKey": {
+    "why": "글자 더하기를 템플릿 글로 바꾸고 줄을 나누었다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::randomUUID 가 없는 브라우저에서도 열린다"
+  },
+  "static/js/production/foms-production-defect-report.js:q": {
+    "why": "선택자 대신 자리 이름을 받고, 창을 바깥 변수 대신 인자로 받는다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::누구 주문인지 적고 첫 사유에 초점을 둔다"
+  },
+  "static/js/production/foms-production-defect-report.js:setError": {
+    "why": "창을 인자로 받는다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::사유 없이 알리면 골라 달라고 하고, 고르면 그 글을 지운다"
+  },
+  "static/js/production/foms-production-defect-report.js:setBusy": {
+    "why": "창을 인자로 받고 ?. 로 줄였다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::고른 것을 바꾸지 못한다"
+  },
+  "static/js/production/foms-production-defect-report.js:pick": {
+    "why": "[알리기]를 켜고 끄는 syncSend 를 합치고, 창을 비울 때도 함께 쓴다. 보내는 중인지는 press 가 먼저 가른다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::사유는 하나만 골라지고 [알리기]가 켜진다"
+  },
+  "static/js/production/foms-production-defect-report.js:dropUrl": {
+    "why": "창을 인자로 받는다. 받치는 브라우저에는 늘 있는 revokeObjectURL 을 살피지 않는다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::고른 사진을 보여 주고, 바꾸거나 빼면 앞 사진을 놓아준다"
+  },
+  "static/js/production/foms-production-defect-report.js:showPhoto": {
+    "why": "사진을 넣고 빼는 일과 보여 주는 일을 하나로 합쳤다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::고른 사진을 보여 주고, 바꾸거나 빼면 앞 사진을 놓아준다"
+  },
+  "static/js/production/foms-production-defect-report.js:memoText": {
+    "why": "창을 인자로 받는다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::메모는 한 줄로 줄이고 100자까지만 보낸다"
+  },
+  "static/js/production/foms-production-defect-report.js:upload": {
+    "why": "사진 올리기 다리(uploadPhotos)로 부르고 async 로 적었다. 줄이는 크기 1920 은 공용 스크립트가 정해 둔 값과 같아 적지 않는다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::사진을 먼저 올리고 그 번호를 함께 보낸다"
+  },
+  "static/js/production/foms-production-defect-report.js:post": {
+    "why": "보내는 일은 lib/write 의 write 가 하고, 여기서는 본문과 열쇠만 만든다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::사진을 먼저 올리고 그 번호를 함께 보낸다"
+  },
+  "static/js/production/foms-production-defect-report.js:failText": {
+    "why": "끊김과 서버 글은 refusedText 가 맡고, 이미 알린 불량만 여기서 가른다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::앞서 들어간 불량을 바꿔 다시 알리면 이미 알렸다고 한다"
+  },
+  "static/js/production/foms-production-defect-report.js:netLine": {
+    "why": "이름을 풀고 끊겼는지를 lost 로 받는다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::인터넷이 끊겼으면 연결 표시도 바꾸고, 이어지면 되돌린다"
+  },
+  "static/js/production/foms-production-defect-report.js:reported": {
+    "why": "최근 불량 줄을 showLatest 로 나누었다. 연결 표시는 답을 받은 곳에서 이미 바꾸므로 다시 부르지 않는다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::첫 화면의 공정 탭에서는 누른 시트에만 적는다"
+  },
+  "static/js/production/foms-production-defect-report.js:submit": {
+    "why": "사진을 올리고 알리는 차례를 report 로 나누고 async 로 적었다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::사진을 못 올리면 알리지 않고 창에 남긴다"
+  },
+  "static/js/production/foms-production-defect-report.js:open": {
+    "why": "새 상태는 newReport, 비우기는 clearWindow 로 나누었다. 자판 듣기는 시작할 때 한 번 단다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::다시 열면 지난번에 고른 것이 비어 있다"
+  },
+  "static/js/production/foms-production-defect-report.js:close": {
+    "why": "문서에 붙어 있는지를 isConnected 로 본다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::닫으면 연 단추로 초점이 돌아간다"
+  },
+  "static/js/production/foms-production-defect-report.js:isOpen": {
+    "why": "열린 창 안에서 일어난 일인지도 함께 보고, 맞으면 그 창을 준다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::창이 닫혀 있으면 사진도 누르기도 듣지 않는다"
+  },
+  "static/js/production/foms-production-defect-report.js:bindBox": {
+    "why": "듣는 함수만 남기고, 초점을 옮기는 일을 moveFocus 로 나누었다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::Tab 은 창 안에서만 돈다"
+  },
+  "static/js/production/foms-production-defect-report.js:takeFile": {
+    "why": "창을 인자로 받고, 사진을 넣는 일은 setPhoto 가 한다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::사진이 아닌 파일은 받지 않고, 꼴을 모르는 파일은 받는다"
+  },
+  "static/js/production/foms-production-as-done.js:T": {
+    "why": "글을 바꾸는 일은 lib/words 의 T 가 한다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::영어 화면에서는 취소 단추에 무엇을 취소하는지까지 적는다"
+  },
+  "static/js/production/foms-production-as-done.js:EN": {
+    "why": "한 곳에서만 물어 doneLabel 안에 적었다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::영어 화면에서는 취소 단추에 무엇을 취소하는지까지 적는다"
+  },
+  "static/js/production/foms-production-as-done.js:el": {
+    "why": "lib/dom 의 el 을 쓴다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::저장하면 그 칸에 누른 사람과 때가 나온다"
+  },
+  "static/js/production/foms-production-as-done.js:two": {
+    "why": "nowLabel 만 쓰던 것이라 함께 뺐다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::인터넷이 끊겼으면 다시 눌러 달라고 한다"
+  },
+  "static/js/production/foms-production-as-done.js:nowLabel": {
+    "why": "줄 세운 저장에만 쓰던 때다. 이 저장은 줄 세우지 않아 불리지 않는다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::인터넷이 끊겼으면 다시 눌러 달라고 한다"
+  },
+  "static/js/production/foms-production-as-done.js:mutate": {
+    "why": "lib/write 의 write 가 같은 요청을 보낸다.",
+    "test": "tests/frontend/production_floor/as-done.test.ts::공용 저장 함수가 없는 화면에서도 저장하고 까닭을 보인다"
+  },
+  "static/js/production/foms-production-rq-image.js:toArr": {
+    "why": "Array.from 을 바로 쓴다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::다른 도면을 고르면 그 도면으로 바꾼다"
+  },
+  "static/js/production/foms-production-rq-image.js:current": {
+    "why": "한 곳에서만 물어 cardOf 안에 적었다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::보던 도면을 크게 보이고 도면 번호를 알려 준다"
+  },
+  "static/js/production/foms-production-rq-image.js:mainOpt": {
+    "why": "여러 장 가운데 하나를 고르던 일이다. 요청 창은 한 장만 고르게 하므로 render 가 고른 한 장을 바로 찾는다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::다른 도면을 고르면 그 도면으로 바꾼다"
+  },
+  "static/js/production/foms-production-rq-image.js:srcOf": {
+    "why": "한 줄이라 render 안에 적었다.",
+    "test": "tests/frontend/production_floor/rq-image.test.ts::내 펜 기록을 함께 보낼 때는 기록을 합친 그림을 보인다"
+  },
+  "static/js/production/foms-production-defect-report.js:T": {
+    "why": "글을 바꾸는 일은 lib/words 의 T 가 한다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::영어 화면에서도 영어로 연다"
+  },
+  "static/js/production/foms-production-defect-report.js:TX": {
+    "why": "글을 쓰는 자리에 바로 적고 T 로 바꾼다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::영어 화면에서도 영어로 연다"
+  },
+  "static/js/production/foms-production-defect-report.js:toArr": {
+    "why": "Array.from 과 forEach 를 바로 쓴다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::Tab 은 창 안에서만 돈다"
+  },
+  "static/js/production/foms-production-defect-report.js:syncSend": {
+    "why": "사유가 바뀔 때만 부르던 것이라 chooseReason 에 합쳤다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::사유는 하나만 골라지고 [알리기]가 켜진다"
+  },
+  "static/js/production/foms-production-defect-report.js:dropPhoto": {
+    "why": "setPhoto 에 사진 없이 부르는 것과 같아 합쳤다.",
+    "test": "tests/frontend/production_floor/defect-report.test.ts::고른 사진을 보여 주고, 바꾸거나 빼면 앞 사진을 놓아준다"
+  },
+  "static/js/production/foms-production-defect-report.js:succeeded": {
+    "why": "줄 세운 저장이 없고 실패 답은 write 가 가려 result.ok 만 본다.",
+    "test": "tests/frontend/production_floor/defect-send.test.ts::까닭이 없거나 알 수 없는 답이면 정해 둔 글을 보인다"
+  }
+}

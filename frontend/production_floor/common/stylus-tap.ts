@@ -1,0 +1,208 @@
+/**
+ * 펜으로 찍으면 브라우저의 click 을 기다리지 않고 뗀 때 바로 단추를 누른다. 손가락과 마우스는 브라우저에 맡긴다.
+ * 안드로이드 크롬은 펜 끝이 조금 떨리거나 0.5초 넘게 대고 있으면 click 을 내지 않고, 단추 사이 틈에 떨어지면 아무것도 누르지 않는다.
+ */
+
+import { oldScriptRan } from '../../shell/hub';
+import { aimAt, type Aim, buttonOf, canScroll, distanceTo, isLocked, isOffLimits, nearest, SNAP } from './stylus-tap-hit';
+import { count, isCounting, offerTapStat, timeNextPaint } from './stylus-tap-stat';
+import { listen, whileShown } from './while-shown';
+
+/** 뗀 자리가 단추 밖이어도 이만큼(px)은 같은 단추로 본다. */
+const NEAR = 8;
+/** 이보다 많이(px) 움직이면 끌기다. */
+const MOVE = 24;
+/** 이보다 오래(ms) 대고 있으면 찍기가 아니다. */
+const HOLD = 1200;
+/** 눌렀다고 보는 필압. 펜을 드는 동안에도 0.01 쯤이 온다. */
+const FIRM = 0.04;
+/** 누른 뒤 이 시간(ms) 안에 오는 브라우저의 click 을 한 번 막는다. */
+const GUARD = 800;
+
+/** 지금 대고 있는 펜. */
+interface Touching extends Aim {
+  id: number;
+  x: number;
+  y: number;
+  since: number;
+  /** 처음 자리에서 가장 멀리 간 거리. */
+  farthest: number;
+  /** 브라우저가 끌기로 가져갔다. 뗀 자리는 touchend 로 안다. */
+  cancelled: boolean;
+  /** 필압이 온 적이 있다. 필압을 늘 0 으로 주는 기기는 뗐다는 알림만 본다. */
+  felt: boolean;
+  firm: boolean;
+  /** 눌려 있던 마지막 자리. */
+  last: [x: number, y: number];
+}
+
+let pen: Touching | null = null;
+let guard: (Aim & { until: number }) | null = null;
+let pressing = false;
+
+const showPressed = (button: HTMLElement, on: boolean): void => { button.classList.toggle('is-pen-down', on); };
+
+function letGo(): void {
+  if (pen) showPressed(pen.button, false);
+  pen = null;
+}
+
+const dropGuard = (): void => { guard = null; };
+
+function onDown(event: PointerEvent): void {
+  // 펜을 쥔 손바닥은 touch 로 함께 올 수 있어 마우스와 펜만 막기를 푼다.
+  if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+  dropGuard();
+  if (event.pointerType === 'mouse') return;
+  letGo();
+  if (event.button > 0 || !event.isPrimary) return;
+  if (!event.defaultPrevented) touch(event);
+  else if (isCounting() && nearest(event.clientX, event.clientY, SNAP)) count('stage');
+}
+
+function touch({ target, pointerId, clientX: x, clientY: y, pressure }: PointerEvent): void {
+  if (isOffLimits(target)) return;
+  const aim = aimAt(target, x, y);
+  if (!aim) {
+    if (isCounting() && nearest(x, y, SNAP * 2)) count('tries', 'gap');
+    return;
+  }
+  count('tries');
+  pen = { ...aim, id: pointerId, x, y, since: performance.now(), farthest: 0, cancelled: false, felt: pressure > 0, firm: pressure >= FIRM, last: [x, y] };
+  showPressed(aim.button, true);
+}
+
+/** 펜이 뜬 채로 누름이 먼저 왔다. 진짜로 눌린 자리에서 단추를 다시 잡고, 없으면 처음 단추를 그대로 둔다. */
+function aimAgain(held: Touching, x: number, y: number): void {
+  const aim = aimAt(document.elementFromPoint(x, y), x, y);
+  if (aim && aim.button !== held.button) {
+    showPressed(held.button, false);
+    showPressed(aim.button, true);
+    Object.assign(held, aim);
+  }
+  Object.assign(held, { x, y, farthest: 0, firm: true });
+}
+
+/** 필압으로 보아 펜을 뗐으면 뗀 자리를 준다. 뗐다는 알림이 늦게 오는 기기가 있다. */
+function liftedAt(held: Touching, { pressure, clientX, clientY }: PointerEvent): [x: number, y: number] | null {
+  if (pressure > 0) return held.firm && pressure < FIRM ? held.last : null;
+  return held.felt ? [clientX, clientY] : null;
+}
+
+function onMove(event: PointerEvent): void {
+  if (!pen || event.pointerId !== pen.id) return;
+  const { clientX: x, clientY: y, pressure } = event;
+  if (!pen.cancelled) {
+    if (pressure >= FIRM && !pen.firm) aimAgain(pen, x, y);
+    const lifted = liftedAt(pen, event);
+    if (lifted) {
+      count('early');
+      finish(pen, ...lifted);
+      return;
+    }
+  }
+  pen.farthest = Math.max(pen.farthest, Math.hypot(x - pen.x, y - pen.y));
+  if (pressure >= FIRM || !pen.firm) pen.last = [x, y];
+  if (pressure > 0) pen.felt = true;
+}
+
+/** 찍기가 아니면 그 까닭을 준다. */
+function whyNot({ button, snapped, since, farthest, ...from }: Touching, x: number, y: number): 'long' | 'move' | 'out' | null {
+  if (performance.now() - since > HOLD) return 'long';
+  if (Math.max(farthest, Math.hypot(x - from.x, y - from.y)) > MOVE) return 'move';
+  const reach = NEAR + (snapped ? SNAP : 0);
+  return !button.isConnected || isLocked(button) || distanceTo(button, x, y) > reach ? 'out' : null;
+}
+
+function finish(held: Touching, x: number, y: number): void {
+  letGo();
+  const why = whyNot(held, x, y);
+  if (why) {
+    count(why);
+    return;
+  }
+  const pressedAt = performance.now();
+  guard = { button: held.button, snapped: held.snapped, until: pressedAt + GUARD };
+  pressing = true;
+  try {
+    held.button.click();
+  } finally {
+    pressing = false;
+  }
+  count('hits');
+  timeNextPaint(pressedAt);
+}
+
+function onUp({ pointerId, clientX, clientY }: PointerEvent): void {
+  if (pen && pointerId === pen.id) finish(pen, clientX, clientY);
+}
+
+function onCancel({ pointerId }: PointerEvent): void {
+  if (!pen || pointerId !== pen.id) return;
+  pen.cancelled = true;
+  showPressed(pen.button, false);
+}
+
+/** 끌기를 막는다. 펜을 대고 있어도 손바닥이 낸 touch 는 그대로 둔다. */
+function keepFromDragging(event: TouchEvent): void {
+  const { touchType } = (event.changedTouches[0] ?? {}) as { touchType?: string };
+  if (event.cancelable && (!touchType || touchType === 'stylus')) event.preventDefault();
+}
+
+/** 굴러갈 것이 없는 자리는 닿을 때부터 막는다. 뜬 채 온 펜이 크게 흔들려도 찍기가 끊기지 않는다. */
+function onTouchStart(event: TouchEvent): void {
+  if (pen && !pen.cancelled && !canScroll(pen.button)) keepFromDragging(event);
+}
+
+/** 굴러가는 자리는 찍기로 보는 거리까지만 막는다. 닿을 때부터 막으면 목록을 펜으로 굴릴 수 없다. */
+function onTouchMove(event: TouchEvent): void {
+  if (pen && !pen.cancelled && pen.farthest <= MOVE) keepFromDragging(event);
+}
+
+function onTouchEnd({ changedTouches }: TouchEvent): void {
+  if (!pen?.cancelled) return;
+  const finger = changedTouches[0];
+  if (finger) finish(pen, finger.clientX, finger.clientY);
+  else letGo();
+}
+
+/** 이미 누른 찍기에 뒤따라온 브라우저의 click 을 한 번 막는다. 그냥 두면 두 번 눌린다. */
+function onClick(event: MouseEvent): void {
+  if (pressing || !guard) return;
+  const { button, snapped, until } = guard;
+  if (performance.now() > until) {
+    dropGuard();
+    return;
+  }
+  // 틈에서 옆 단추로 옮긴 찍기의 click 은 단추가 아닌 곳에 온다.
+  if (!button.contains(event.target as Node) && !(snapped && !buttonOf(event.target))) return;
+  dropGuard();
+  count('native');
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+/** 단추를 펜으로 오래 대도 메뉴나 글 고르기가 나오지 않게 한다. */
+function onMenu(event: MouseEvent): void {
+  if (pen && !pen.cancelled) event.preventDefault();
+}
+
+export function startStylusTap(): void {
+  // 옛 스크립트가 아직 듣고 있으면 한 번 찍을 때 두 번 눌린다.
+  if (oldScriptRan('FomsPenTapStat')) return;
+  offerTapStat();
+  whileShown([
+    // 그림 칸이 먼저 가져갔는지 보려고 문서까지 올라온 뒤에 듣는다.
+    listen(document, 'pointerdown', onDown),
+    listen(document, 'pointermove', onMove, { passive: true }),
+    listen(document, 'pointerup', onUp),
+    listen(document, 'pointercancel', onCancel),
+    listen(document, 'touchstart', onTouchStart, { passive: false }),
+    listen(document, 'touchmove', onTouchMove, { passive: false }),
+    listen(document, 'touchend', onTouchEnd, { passive: true }),
+    listen(document, 'contextmenu', onMenu),
+    listen(document, 'keydown', dropGuard),
+    listen(window, 'click', onClick, { capture: true }),
+    letGo,
+  ]);
+}

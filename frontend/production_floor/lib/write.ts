@@ -41,9 +41,11 @@ async function sendPlainly<T>(url: string, options: RequestInit, unreadable: str
 }
 
 /** `unreadable` 은 공용 저장 함수가 없는 화면에서 답을 읽지 못했을 때의 글이다. */
-export function write<T = Record<string, unknown>>(url: string, body: object, unreadable = ''): Promise<Written<T>> {
+export function write<T = Record<string, unknown>>(
+  url: string, body: object, unreadable = '', headers: Record<string, string> = {},
+): Promise<Written<T>> {
   const options: RequestInit = {
-    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
   };
   const { fomsMutationFetch } = window as Writers;
   return fomsMutationFetch ? fomsMutationFetch<T>(url, options) : sendPlainly<T>(url, options, unreadable);

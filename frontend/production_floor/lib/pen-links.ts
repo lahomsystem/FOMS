@@ -1,4 +1,4 @@
-/** 도면 구역이 내놓는 펜 스크립트를 찾는다. */
+/** 도면 구역이 내놓는 펜과 도면 수정 요청 스크립트를 찾는다. */
 import { ask } from '../../shell/hub';
 
 type Card = HTMLElement;
@@ -21,11 +21,33 @@ export interface PenTouch {
 }
 export const penTouch = (): PenTouch | null => ask<PenTouch>('FomsPenTouch');
 
+/** 수정을 요청할 수 있는 도면 하나. `key` 는 없을 수 있다. */
+export interface RequestSheet {
+  no: number | string;
+  key?: string;
+}
+
+/** 열려 있는 [도면 수정 요청] 창. 창을 열 때마다 새 객체다. */
+export interface RequestState {
+  orderId: string | null;
+  opts?: RequestSheet[];
+  /** 고른 도면 번호. */
+  picked?: Record<string, boolean>;
+}
+
+/** 도면 수정 요청. 창이 닫혀 있으면 `state` 가 null 을 준다. */
+export interface PartRequest {
+  state: () => RequestState | null;
+}
+export const partRequest = (): PartRequest | null => ask<PartRequest>('FomsPartRequest');
+
 /** 사람마다 따로 남긴 생산 기록. */
 export interface PenOwners {
   first: (card: Card | undefined, settings: Record<string, unknown>) => Shown;
   src: (card: Card, show: Shown) => string;
   render: (bar: Element, card: Card, show: Shown, isImage: boolean) => void;
   done: (card: Card, show: Shown | null, before: Shown) => Shown;
+  /** 요청에 내 생산 기록을 함께 보낼 때 그 기록을 합친 그림의 주소. */
+  penUrl: (request: RequestState, sheet: RequestSheet) => string | undefined;
 }
 export const penOwners = (): PenOwners | null => ask<PenOwners>('FomsPenOwners');

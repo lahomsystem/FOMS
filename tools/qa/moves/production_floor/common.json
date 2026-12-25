@@ -1,0 +1,112 @@
+{
+  "about": "생산 첫 화면과 작업 시트가 함께 쓰는 셋: 영어 표시, 펜 찍기, 줄로 돌아가기. 펜과 줄의 듣기는 while-shown.ts 가 화면을 떠날 때 뗀다. 번역의 HUMAN · PLACE 는 lang-find.ts 에, 표를 담던 cache 는 lang-table.ts 의 table 에 있다. 펜의 now 는 performance.now() 를 바로 쓰고, 숫자를 담던 n 과 DEBUG 는 stylus-tap-stat.ts 의 tally 하나로 모았다. 줄의 __FOMS_PROD_ROW_RETURN 은 두 번 듣는 것을 막던 표시라 세우지 않고, 옛 스크립트가 있는지 볼 때만 읽는다.",
+  "moves": {
+    "frontend/production_floor/common/lang-table.ts": {
+      "about": "번역 표 읽기",
+      "from": [
+        "static/js/production/foms-production-lang.js:load",
+        "static/js/production/foms-production-lang.js:L.t as translate",
+        "static/js/production/foms-production-lang.js:L.on as isEnglish",
+        "static/js/production/foms-production-lang.js:host as wordsBody",
+        "static/js/production/foms-production-lang.js:bare as fixedText",
+        "static/js/production/foms-production-lang.js:free as openSlots",
+        "static/js/production/foms-production-lang.js:SLOT as SHAPES",
+        "static/js/production/foms-production-lang.js:P as PART",
+        "static/js/production/foms-production-lang.js:PI as PART_ITEM"
+      ]
+    },
+    "frontend/production_floor/common/lang-find.ts": {
+      "about": "화면 글 한 줄의 번역 찾기",
+      "from": [
+        "static/js/production/foms-production-lang.js:slot as slotValue",
+        "static/js/production/foms-production-lang.js:find",
+        "static/js/production/foms-production-lang.js:L.text as translateText"
+      ]
+    },
+    "frontend/production_floor/common/lang.ts": {
+      "about": "화면에 들어온 글 바꾸기, 시작",
+      "from": [
+        "static/js/production/foms-production-lang.js:L.raw as keepAsWritten",
+        "static/js/production/foms-production-lang.js:L.name as nameLine",
+        "static/js/production/foms-production-lang.js:kept as isKept",
+        "static/js/production/foms-production-lang.js:L.tree as translateTree",
+        "static/js/production/foms-production-lang.js:watch as watchScreen",
+        "static/js/production/foms-production-lang.js:ATTR as ATTRIBUTES"
+      ]
+    },
+    "frontend/production_floor/common/stylus-tap-hit.ts": {
+      "about": "누를 단추 찾기",
+      "from": [
+        "static/js/production/foms-production-stylus-tap.js:SNAP",
+        "static/js/production/foms-production-stylus-tap.js:ACT as BUTTON",
+        "static/js/production/foms-production-stylus-tap.js:SKIP as LEAVE",
+        "static/js/production/foms-production-stylus-tap.js:actOf as buttonOf",
+        "static/js/production/foms-production-stylus-tap.js:gapTo as distanceTo",
+        "static/js/production/foms-production-stylus-tap.js:nearest",
+        "static/js/production/foms-production-stylus-tap.js:rolls as canScroll"
+      ]
+    },
+    "frontend/production_floor/common/stylus-tap-stat.ts": {
+      "about": "펜 진단 숫자",
+      "from": [
+        "static/js/production/foms-production-stylus-tap.js:count",
+        "static/js/production/foms-production-stylus-tap.js:track as timeNextPaint",
+        "static/js/production/foms-production-stylus-tap.js:line",
+        "static/js/production/foms-production-stylus-tap.js:counts"
+      ]
+    },
+    "frontend/production_floor/common/stylus-tap.ts": {
+      "about": "펜을 대고 뗄 때 하는 일, 시작",
+      "from": [
+        "static/js/production/foms-production-stylus-tap.js:NEAR",
+        "static/js/production/foms-production-stylus-tap.js:MOVE",
+        "static/js/production/foms-production-stylus-tap.js:HOLD",
+        "static/js/production/foms-production-stylus-tap.js:FIRM",
+        "static/js/production/foms-production-stylus-tap.js:GUARD",
+        "static/js/production/foms-production-stylus-tap.js:press as showPressed",
+        "static/js/production/foms-production-stylus-tap.js:drop as letGo",
+        "static/js/production/foms-production-stylus-tap.js:onDown",
+        "static/js/production/foms-production-stylus-tap.js:retarget as aimAgain",
+        "static/js/production/foms-production-stylus-tap.js:onMove",
+        "static/js/production/foms-production-stylus-tap.js:finish",
+        "static/js/production/foms-production-stylus-tap.js:onUp",
+        "static/js/production/foms-production-stylus-tap.js:onCancel",
+        "static/js/production/foms-production-stylus-tap.js:onTouchStart",
+        "static/js/production/foms-production-stylus-tap.js:onTouchMove",
+        "static/js/production/foms-production-stylus-tap.js:onTouchEnd",
+        "static/js/production/foms-production-stylus-tap.js:onClick",
+        "static/js/production/foms-production-stylus-tap.js:onMenu"
+      ]
+    },
+    "frontend/production_floor/common/row-return-back.ts": {
+      "about": "누른 줄 적기, 그 줄로 돌아가기",
+      "from": [
+        "static/js/production/foms-production-row-return.js:KEY",
+        "static/js/production/foms-production-row-return.js:KEEP_MS",
+        "static/js/production/foms-production-row-return.js:ROW",
+        "static/js/production/foms-production-row-return.js:home as homeScreen",
+        "static/js/production/foms-production-row-return.js:read as recall",
+        "static/js/production/foms-production-row-return.js:drop as forget",
+        "static/js/production/foms-production-row-return.js:linksTo",
+        "static/js/production/foms-production-row-return.js:bindBack as linkBack",
+        "static/js/production/foms-production-row-return.js:cameBack",
+        "static/js/production/foms-production-row-return.js:restore as showOpenedRow",
+        "static/js/production/foms-production-row-return.js:go as holdAt"
+      ]
+    },
+    "frontend/production_floor/common/row-return.ts": {
+      "about": "줄 누르기, 시작",
+      "from": [
+        "static/js/production/foms-production-row-return.js:OPEN_MS",
+        "static/js/production/foms-production-row-return.js:TOUCH_MS",
+        "static/js/production/foms-production-row-return.js:NEAR",
+        "static/js/production/foms-production-row-return.js:SHEET",
+        "static/js/production/foms-production-row-return.js:clearOpening",
+        "static/js/production/foms-production-row-return.js:onTouch",
+        "static/js/production/foms-production-row-return.js:gap as gapTo",
+        "static/js/production/foms-production-row-return.js:onPulled",
+        "static/js/production/foms-production-row-return.js:onClick"
+      ]
+    }
+  }
+}
