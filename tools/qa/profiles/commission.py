@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot, recent_months
 from tools.qa.page_steps import Step, click, go, key, narrow, pick
 
 MINE, TAB, API = "/erp/my-commission", "/erp/settlement?tab=commission", "/api/sales-commission"
@@ -14,7 +14,6 @@ MINE, TAB, API = "/erp/my-commission", "/erp/settlement?tab=commission", "/api/s
 MY_PAGE = f"{MINE}?user_id=9"
 #: 스위치가 바뀌었는지 보는 첫 화면. 주소에 물음표가 있으면 옮겨 간 곳을 알아보지 못한다.
 PAGE = "/erp/settlement"
-MONTHS = ("2026-09", "2026-10", "2026-11", "2026-12")
 ROW, DRAWING, ESCAPE = ".foms-mc__sum", ".foms-mc__item[open] [data-foms-mc-drawing]", key("Escape")
 OPEN_ROW = click(f'.foms-mc__item:has([data-foms-mc-drawing]) {ROW}')
 #: 탭은 이름 차례로 첫 프리랜서의 지난달(11월)을 연다.
@@ -24,13 +23,20 @@ CLOSE_WINDOW, DEDUCT_WINDOW = click("[data-settlement-cm-close-open]"), click("[
 MY_FIRST = Shot("first", "처음", (go(MY_PAGE),))
 
 
+def _freelancers(get: Get) -> list[int]:
+    """그 서버에서 켜 둔 프리랜서의 계정 번호. 없으면 빈 화면끼리 견주고 '같다'고 하게 되므로 멈춘다."""
+    numbers = [person["user_id"] for person in json.loads(get(f"{API}/freelancers")[1])["data"]["freelancers"]]
+    if not numbers:
+        raise RuntimeError("켜 둔 프리랜서가 없어 견줄 것이 없습니다. '프리랜서' 관리 화면에서 한 사람을 정한 뒤 다시 합니다")
+    return numbers
+
+
 def stage_addresses(get: Get) -> list[str]:
     """프리랜서마다 달과 기준을 바꿔 가며 묻는다. 마감 · 지급 · 저장은 부르지 않는다."""
-    people = json.loads(get(f"{API}/freelancers")[1])["data"]["freelancers"]
     out = [f"{API}/freelancers"]
-    for number in (person["user_id"] for person in people[:4]):
+    for number in _freelancers(get)[:4]:
         out += [f"{API}/closings?user_id={number}", f"{MINE}?user_id={number}"]
-        for month in MONTHS:
+        for month in recent_months(8):
             who = f"user_id={number}&month={month}"
             out += [f"{path}?{who}{basis}" for path in (f"{API}/rows", MINE) for basis in ("&basis=completion", "&basis=measurement")]
             out.append(f"{API}/closings/preview?{who}")
@@ -44,6 +50,13 @@ TAB_PRESSES: tuple[Step, ...] = (
     *NOVEMBER, click('[data-settlement-cm-basis="measurement"]'), click('[data-settlement-cm-basis="completion"]'),
     pick("[data-settlement-cm-user]", 1), pick("[data-settlement-cm-user]", 0), click("[data-settlement-cm-near] summary"),
     click("[data-settlement-cm-peek-open]"), click("[data-settlement-cm-peek-close]"), DEDUCT_WINDOW, ESCAPE, CLOSE_WINDOW, ESCAPE)
+
+
+def stage_steps(get: Get, size: str) -> list[Step]:
+    """준비물의 직원 번호 대신 그 서버의 첫 프리랜서 번호로 연다."""
+    first = go(f"{MINE}?user_id={_freelancers(get)[0]}")
+    return [first if step == MY_FIRST.steps[0] else step for step in PROFILE.presses_for(size)]
+
 
 PROFILE = AreaProfile(
     page=PAGE,
@@ -81,4 +94,5 @@ PROFILE = AreaProfile(
         Shot("closed", "마감한 달", (go(f"{MY_PAGE}&month=2026-10"),))),
     presses=(*MY_PRESSES, narrow(-240), narrow(240), *TAB_PRESSES),
     phone_presses=MY_PRESSES,
-    stage_addresses=stage_addresses)
+    stage_addresses=stage_addresses,
+    stage_steps=stage_steps)

@@ -23,6 +23,7 @@
 """
 from __future__ import annotations
 
+import datetime
 import importlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -171,6 +172,13 @@ class AreaProfile:
     def screen(self) -> Screen:
         """뿌리와 열린 창을 모양까지 옮겨 적는 꼴. 모양은 계산된 값으로 견주므로, 모양을 내려고 붙인 속성은 적지 않는다."""
         return Screen(whole=(self.root, self.windows), unseen=("class", "style", "hidden", *self.unseen), styled=True)
+
+
+def recent_months(count: int) -> list[str]:
+    """이번 달까지 이어지는 `count` 달(`2026-12` 꼴). 진짜 자료를 달마다 묻는 표가 쓴다."""
+    today = datetime.date.today()
+    last = today.year * 12 + today.month
+    return [f"{number // 12}-{number % 12 + 1:02}" for number in range(last - count, last)]
 
 
 def area_names() -> list[str]:
