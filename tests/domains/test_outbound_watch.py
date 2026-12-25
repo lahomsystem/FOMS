@@ -107,6 +107,31 @@ for go in (lambda: socket.getaddrinfo("db.invalid", 5432), lambda: socket.getadd
         pass
 '''
 
+LOCAL_PROXY = '''
+import os, socket, urllib.request
+import httpx, requests
+from tools.qa.outbound_guard import block_outbound
+
+proxy = socket.create_server(("127.0.0.1", 0))
+where = "http://127.0.0.1:%d" % proxy.getsockname()[1]
+for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+    os.environ[name] = os.environ[name.lower()] = where
+block_outbound(lambda kind, target: print("막음", kind, target) or target)
+print("남은 설정", sorted(urllib.request.getproxies()))
+for get in (requests.get, httpx.get, urllib.request.urlopen):
+    for url in ("http://name.invalid/", "https://name.invalid/"):
+        try:
+            get(url, timeout=2)
+        except (OSError, httpx.HTTPError):
+            pass
+proxy.setblocking(False)
+try:
+    proxy.accept()
+    print("프록시까지 갔음")
+except BlockingIOError:
+    print("프록시에 온 것 없음")
+'''
+
 COMPARE_SERVER = '''
 import sys
 from pathlib import Path
@@ -174,6 +199,12 @@ def test_a_named_host_can_be_looked_up_but_not_reached() -> None:
     done = _python("-c", ALLOWED_NAME)
     assert done.returncode == 0, done.stderr
     assert done.stdout.split("\n")[:-1] == ["막음 DNS other.invalid", "막음 CONNECT 192.0.2.1:5432"]
+
+
+def test_a_proxy_on_this_computer_does_not_carry_requests_outside() -> None:
+    done = _python("-c", LOCAL_PROXY)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.split("\n")[:-1] == ["남은 설정 ['no']", *["막음 DNS name.invalid"] * 6, "프록시에 온 것 없음"]
 
 
 def test_compare_server_writes_the_request_down_before_it_is_blocked(tmp_path: Path) -> None:
