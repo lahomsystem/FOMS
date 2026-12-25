@@ -38,7 +38,7 @@ import foms.services.orders.drawing_hotfix_factory as old_hotfix
 from db import Base, db_session, engine
 from foms.services.production import floor_alarm
 from models import Order, User
-from tests.support.drawing_new_names import names_in
+from tests.support.drawing_new_names import found_names
 
 MODULES = (old_fix, old_read, old_factory, old_marks, old_requests, old_transfer, old_hotfix, new_fix_routes, new_fix, new_read,
            new_factory_routes, new_factory, new_marks, new_requests, new_transfer, new_hotfix)
@@ -119,7 +119,7 @@ class BothSides:
 
     def everywhere(self, name: str, value: Any) -> None:
         """그 이름을 쓰는 옛 · 새 모듈을 모두 바꿔 끼운다."""
-        found = [(module, called) for module in MODULES for called in names_in(module, name)]
+        found = [(module, called) for module in MODULES for called in found_names(module, name)]
         assert found, name
         for module, called in found:
             self.patch.setattr(module, called, value)

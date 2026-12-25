@@ -58,7 +58,13 @@
     "foms/areas/drawing_confirm/service/partial_view.py": {
       "about": "제품별 확정 표시의 규칙.",
       "from": [
-        "foms/services/orders/drawing_confirm_partial_view.py:*"
+        "foms/services/orders/drawing_confirm_partial_view.py:__all__",
+        "foms/services/orders/drawing_confirm_partial_view.py:_spec_text",
+        "foms/services/orders/drawing_confirm_partial_view.py:build_ok_scope",
+        "foms/services/orders/drawing_confirm_partial_view.py:_REASON_LABELS as REASON_LABELS",
+        "foms/services/orders/drawing_confirm_partial_view.py:_EXCLUDE_LABELS",
+        "foms/services/orders/drawing_confirm_partial_view.py:cancel_label",
+        "foms/services/orders/drawing_confirm_partial_view.py:build_confirm_result_view"
       ]
     },
     "foms/areas/drawing_confirm/service/handover_view.py": {

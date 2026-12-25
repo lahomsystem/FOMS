@@ -12,7 +12,7 @@ _RENAMED = {
 }
 
 
-def names_in(code: Any, old_name: str) -> list[str]:
+def found_names(code: Any, old_name: str) -> list[str]:
     """모듈 ``code`` 에 있는 이름만 준다. 옛 이름이 먼저이고, 하나도 없으면 빈 목록이다."""
     names = dict.fromkeys((old_name, _RENAMED.get(old_name, ""), old_name.lstrip("_")))
     return [name for name in names if name and hasattr(code, name)][:1]
@@ -24,7 +24,7 @@ def name_in(code: Any, old_name: str) -> str:
     Raises:
         AttributeError: 옛 이름도 새 이름도 없다.
     """
-    for name in names_in(code, old_name):
+    for name in found_names(code, old_name):
         return name
     raise AttributeError(f"{code.__name__} 에 {old_name} 이(가) 없습니다")
 

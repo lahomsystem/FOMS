@@ -12,7 +12,7 @@ import pytest
 
 from foms.api.drawing import wizard as old
 from tests.areas.drawing_wizard import world
-from tests.support.drawing_new_names import in_code, names_in
+from tests.support.drawing_new_names import found_names, in_code
 
 from foms.areas.drawing_wizard.service import validate as new  # isort: skip
 
@@ -217,6 +217,6 @@ def test_kept_names() -> None:
     from foms.areas.drawing_wizard.service import validate_calc
 
     names = [name for name in vars(old) if name.startswith("_") and name.upper() == name and not name.startswith("__")]
-    found = {name: getattr(code, called) for code in (new, validate_calc) for name in names for called in names_in(code, name)}
+    found = {name: getattr(code, called) for code in (new, validate_calc) for name in names for called in found_names(code, name)}
     assert len(found) > 35
     assert found == {name: getattr(old, name) for name in found}

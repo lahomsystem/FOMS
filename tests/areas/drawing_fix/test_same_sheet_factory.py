@@ -183,7 +183,7 @@ def test_row_shapes() -> None:
         for raw in (rows, None if rnd.random() < 0.1 else tuple(rows) if rnd.random() < 0.1 else rows):
             want = _shape(old._items, {"items": raw})
             assert _shape(new.asked_items, {"items": raw}) == want
-            assert _shape(new_hotfix.asked_items, raw) == _shape(old_hotfix._items, raw)
+            assert _shape(new_hotfix._items, raw) == _shape(old_hotfix._items, raw)
             passed += isinstance(want[0], list)
     assert 300 < passed < 5700
 
