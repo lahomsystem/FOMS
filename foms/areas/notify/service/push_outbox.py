@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import datetime as _dt
 import logging
-import os
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.core.settings import env_text
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications import push_sender
 from models import DomainSideEffectOutbox, Notification
@@ -34,10 +34,10 @@ _ENV_WARNED = False
 
 
 def _warn_missing_env_once() -> None:
-    global _ENV_WARNED
+    global _ENV_WARNED  # noqa: PLW0603 — 이 프로세스에서 한 번만 알리면 되고, 시험이 이 이름을 되돌려 놓는다
     if _ENV_WARNED:
         return
-    missing = [name for name in REQUIRED_ENV if not (os.environ.get(name) or "").strip()]
+    missing = [name for name in REQUIRED_ENV if not env_text(name)]
     if not missing:
         return
     _ENV_WARNED = True

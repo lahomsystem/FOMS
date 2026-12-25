@@ -1,0 +1,121 @@
+# 종 알림에서 저장하거나 보내는 주소. tools/qa/fixtures/alerts.py 자료와 함께 쓰고, 위에서 아래로 차례대로 돌린다.
+# `qa_write=1` 이 붙은 주소에는 준비물 서버가 막이 머리글을 붙인다. 붙지 않은 주소는 거절된다.
+
+# 막이 머리글이 없으면 어느 것도 바꿀 수 없다
+@sales POST /erp/api/notifications/1/read => 403
+@sales POST /erp/api/notifications/1/archive => 403
+@sales POST /erp/api/notifications/7/ack => 403
+@sales POST /erp/api/notifications/read-all => 403
+@sales POST /erp/api/notifications/archive-all => 403
+POST /erp/api/notifications/send {"title": "안내", "target_type": "ALL"} => 403
+@sales POST /erp/api/urgent-call {"order_id": 2, "target_user_id": 4} => 403
+@sales POST /erp/api/notifications/push/subscribe {"endpoint": "https://push.example.com/send/7"} => 403
+@sales DELETE /erp/api/notifications/push/subscribe {"endpoint": "https://push.example.com/send/2"} => 403
+@sales POST /erp/api/notifications/push/test {} => 403
+@sales POST /erp/api/notifications/push/event {"notification_id": 1, "event": "opened"} => 403
+
+# 권한이 없는 사람
+@partner POST /erp/api/notifications/read-all?qa_write=1 => 403
+@partner POST /erp/api/notifications/13/read?qa_write=1 => 403
+@partner POST /erp/api/urgent-call?qa_write=1 {"order_id": 6, "target_user_id": 4} => 403
+@partner POST /erp/api/notifications/push/subscribe?qa_write=1 {} => 400
+@sales POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "ALL"} => 403
+@viewer POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "ALL"} => 403
+
+# 하나씩 읽기 · 보관 · 확인: 내 것, 이미 한 것, 남의 것, 없는 것, 받은 줄이 없는 옛 알림
+@sales POST /erp/api/notifications/1/read?qa_write=1
+@sales POST /erp/api/notifications/1/read?qa_write=1
+@viewer POST /erp/api/notifications/7/read?qa_write=1 => 404
+@sales POST /erp/api/notifications/999/read?qa_write=1 => 404
+@freelancer POST /erp/api/notifications/16/read?qa_write=1 => 404
+@sales /erp/api/notifications/badge
+@sales POST /erp/api/notifications/1/archive?qa_write=1
+@sales POST /erp/api/notifications/1/archive?qa_write=1
+@viewer POST /erp/api/notifications/7/archive?qa_write=1 => 404
+@sales POST /erp/api/notifications/999/archive?qa_write=1 => 404
+@sales POST /erp/api/notifications/7/ack?qa_write=1
+@sales POST /erp/api/notifications/7/ack?qa_write=1
+@viewer POST /erp/api/notifications/8/ack?qa_write=1 => 404
+@sales POST /erp/api/notifications/999/ack?qa_write=1 => 404
+@sales /erp/api/notifications/pending-interrupts
+@sales /erp/api/notifications
+
+# 눌러 연 기록과 닫은 기록, 틀린 값
+@two_devices POST /erp/api/notifications/push/event?qa_write=1 {"notification_id": 14, "event": "opened"}
+@two_devices POST /erp/api/notifications/push/event?qa_write=1 {"notification_id": 14, "event": "closed"}
+@two_devices POST /erp/api/notifications/push/event?qa_write=1 {"notification_id": 14, "event": "other"} => 400
+@two_devices POST /erp/api/notifications/push/event?qa_write=1 {"notification_id": "abc", "event": "opened"} => 400
+@two_devices POST /erp/api/notifications/push/event?qa_write=1 {} => 400
+@viewer POST /erp/api/notifications/push/event?qa_write=1 {"notification_id": 7, "event": "opened"} => 404
+
+# 한꺼번에 읽기 · 보관. 다음 사람 것은 그대로다
+@drawing POST /erp/api/notifications/read-all?qa_write=1
+@drawing POST /erp/api/notifications/archive-all?qa_write=1
+@drawing /erp/api/notifications
+@shipment POST /erp/api/notifications/read-all?qa_write=1
+@shipment POST /erp/api/notifications/archive-all?qa_write=1
+@shipment /erp/api/notifications/badge
+@production /erp/api/notifications/badge
+@all_off POST /erp/api/notifications/read-all?qa_write=1
+
+# 휴대폰 알림 켜기 · 다시 켜기 · 끄기, 틀린 값, 남의 기기
+@viewer POST /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/7", "keys": {"p256dh": "BPtestkey", "auth": "testauth"}, "platform": "android", "browser": "chrome", "permission_state": "granted"}
+@viewer POST /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/7", "keys": {"p256dh": "BPtestkey2", "auth": "testauth2"}, "platform": "ios"}
+@drawing POST /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/7", "keys": {"p256dh": "BPtestkey2", "auth": "testauth2"}} => 403
+@cut_off POST /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/5", "keys": {"p256dh": "BPtestkey", "auth": "testauth"}}
+@viewer POST /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "http://push.example.com/send/8", "keys": {"p256dh": "a", "auth": "b"}} => 400
+@viewer POST /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/8"}
+@viewer POST /erp/api/notifications/push/subscribe?qa_write=1 {} => 400
+@viewer DELETE /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/2"} => 404
+@drawing DELETE /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/7"} => 404
+@drawing DELETE /erp/api/notifications/push/subscribe?qa_write=1 {"endpoint": "https://push.example.com/send/7"} => 404
+@drawing DELETE /erp/api/notifications/push/subscribe?qa_write=1 {} => 400
+
+# 시험 알림: 받음, 두 기기 가운데 하나가 끊김, 받는 쪽 고장, 켜지 않음, 관리자만 남의 기기로
+@sales POST /erp/api/notifications/push/test?qa_write=1 {}
+@two_devices POST /erp/api/notifications/push/test?qa_write=1 {}
+@two_devices POST /erp/api/notifications/push/test?qa_write=1 {}
+@shipment POST /erp/api/notifications/push/test?qa_write=1 {}
+@viewer POST /erp/api/notifications/push/test?qa_write=1 {}
+POST /erp/api/notifications/push/test?qa_write=1 {"user_id": 5}
+@cs_manager POST /erp/api/notifications/push/test?qa_write=1 {"user_id": 5} => 403
+
+# 알림 보내기: 모두 · 팀 · 사람, 급한 것, 주문을 단 것, 틀린 값, 모두 꺼 둔 사람
+POST /erp/api/notifications/send?qa_write=1 {"title": "모두에게", "message": "내일은 쉽니다", "target_type": "ALL"}
+@cs_manager POST /erp/api/notifications/send?qa_write=1 {"title": "영업팀에", "message": "견적을 확인해 주세요", "target_type": "TEAM", "target_team": "SALES"}
+POST /erp/api/notifications/send?qa_write=1 {"title": "두 사람에게", "target_type": "USER", "target_user_ids": [5, 13], "order_id": 2}
+POST /erp/api/notifications/send?qa_write=1 {"title": "급한 알림", "message": "바로 봐 주세요", "is_urgent": true, "target_type": "USER", "target_user_ids": [5, 14, 16]}
+POST /erp/api/notifications/send?qa_write=1 {"title": "꺼 둔 사람", "target_type": "USER", "target_user_ids": [15]} => 400
+POST /erp/api/notifications/send?qa_write=1 {"title": "", "target_type": "ALL"} => 400
+POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "OTHER"} => 400
+POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "TEAM"} => 400
+POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "TEAM", "target_team": "NOWHERE"}
+POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "USER"} => 400
+POST /erp/api/notifications/send?qa_write=1 {"title": "안내", "target_type": "USER", "target_user_ids": [999]}
+POST /erp/api/notifications/send?qa_write=1 => 400
+
+# 급한 호출: 한 사람 · 여러 사람, 나 자신, 없는 사람, 협력사, 긴 글, 없는 주문, 프리랜서
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 13, "message": "도면을 봐 주세요"}
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_ids": [13, 14], "message": "출고를 봐 주세요"}
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 5, "message": "나에게"} => 400
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 999, "message": "없는 사람"} => 404
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 11, "message": "협력사"} => 422
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 7, "message": "알림을 받지 않는 팀"} => 422
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "message": "받는 사람 없음"} => 400
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 999, "target_user_id": 13, "message": "없는 주문"} => 404
+@sales POST /erp/api/urgent-call?qa_write=1 {"target_user_id": 13, "message": "주문 없이"}
+@viewer POST /erp/api/urgent-call?qa_write=1 {"order_id": 3, "target_user_id": 14, "message": "보기만 하는 사람"}
+@freelancer POST /erp/api/urgent-call?qa_write=1 {"order_id": 3, "target_user_id": 4, "message": "프리랜서의 호출"}
+
+# 한 주문에서 한 시간에 다섯 번까지
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 13, "message": "세 번째"}
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 13, "message": "네 번째"}
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 13, "message": "다섯 번째"} => 429
+@sales POST /erp/api/urgent-call?qa_write=1 {"order_id": 2, "target_user_id": 13, "message": "여섯 번째"} => 429
+
+# 보낸 뒤 받은 사람이 보는 것
+@sales /erp/api/notifications
+@drawing /erp/api/notifications
+@drawing /erp/api/notifications/pending-interrupts
+@all_off /erp/api/notifications
+/erp/api/notifications/push/subscriptions-status

@@ -43,7 +43,7 @@ def _is_active_admin(user: Any) -> bool:
 def validate_off(db: Any, user: Any, off_keys: Optional[list[str]]) -> Optional[str]:
     """이 저장 때문에 관리 줄을 켠 활성 관리자가 0명이 되면 막는 한글 문장, 괜찮으면 ``None``.
 
-    저장 전에 한 명 이상이던 줄이 저장 뒤 0명이 될 때만 막는다(설계서 §7-2 "한 명도 남지 않게 되는 저장").
+    저장 전에 한 명 이상이던 줄이 저장 뒤 0명이 될 때만 막는다.
     이미 0명인 줄은 이 저장 탓이 아니니 막지 않는다 — 직원 저장까지 막히지 않게.
 
     Args:
@@ -56,7 +56,7 @@ def validate_off(db: Any, user: Any, off_keys: Optional[list[str]]) -> Optional[
     me = int(me) if me is not None else None
     with db.no_autoflush:  # 저장 전 값(DB 에 있는 그대로)을 센다 — 세션에서 고친 칸이 먼저 써지지 않게
         rows = (db.query(User.id, User.notification_off)
-                .filter(func.upper(User.role) == "ADMIN", User.is_active == True)  # noqa: E712
+                .filter(func.upper(User.role) == "ADMIN", User.is_active == True)  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
                 .all())  # perf-ok: 관리자 수만큼(수 명)
     before = [_clean(value) for (uid, value) in rows]
     after = [_clean(value) for (uid, value) in rows if uid != me]

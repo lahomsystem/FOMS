@@ -1,0 +1,42 @@
+{
+  "foms/services/notifications/push_sender.py:_build_payload": {
+    "why": "종류에 맞는 제목과 본문을 고르는 갈래를 _title_and_body 로 떼어 냈다. 만드는 내용은 전과 같다.",
+    "test": "tests/domains/test_notify_payload_same.py::test_payload_of_every_kind"
+  },
+  "foms/services/notifications/push_sender.py:_web_push_enabled": {
+    "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
+    "test": "tests/domains/test_notify_push_same.py::test_settings_read_the_same"
+  },
+  "foms/services/notifications/push_sender.py:_vapid_private_key": {
+    "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
+    "test": "tests/domains/test_notify_push_same.py::test_settings_read_the_same"
+  },
+  "foms/services/notifications/push_sender.py:_vapid_claims_sub": {
+    "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
+    "test": "tests/domains/test_notify_push_same.py::test_settings_read_the_same"
+  },
+  "foms/services/notifications/push_sender.py:_deliver_one": {
+    "why": "기기 한 곳에 보내는 일과 끊긴 구독을 만료로 적는 일을 테스트 푸시와 함께 쓰는 함수로 떼어 냈다.",
+    "test": "tests/domains/test_notify_push_same.py::test_many_devices_with_mixed_answers"
+  },
+  "foms/services/notifications/push_sender.py:_send_push_impl": {
+    "why": "보내지 않을 까닭 찾기 · 받을 사람 고르기 · 기기마다 보내기를 함수로 나눴다. 조회와 저장 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_push_same.py::test_many_devices_with_mixed_answers"
+  },
+  "foms/services/notifications/push_sender.py:_send_test_impl": {
+    "why": "보내기와 만료 적기를 알림 보내기와 같은 함수로 한다. 답과 커밋하는 때는 전과 같다.",
+    "test": "tests/domains/test_notify_push_same.py::test_test_push"
+  },
+  "foms/services/notifications/push_sender.py:enqueue_push_for_notification": {
+    "why": "대기열을 함수 안에서 불러오지 않고 공용 문(foms.core.jobs)으로 얻는다. 부를 때마다 옛 자리의 함수를 찾아 쓴다.",
+    "test": "tests/domains/test_notify_push_same.py::test_waiting_line"
+  },
+  "foms/services/notifications/push_overlap.py:overlapped_users": {
+    "why": "앞뒤 2분 안의 알림을 읽는 조회를 _nearby_rows 로 떼어 냈다. 조회는 전과 같이 한 번이다.",
+    "test": "tests/domains/test_notify_push_same.py::test_who_already_heard"
+  },
+  "foms/services/notifications/notification_push_delivery.py:_warn_missing_env_once": {
+    "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
+    "test": "tests/domains/test_notify_push_same.py::test_background_job"
+  }
+}

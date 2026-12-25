@@ -8,7 +8,7 @@ from typing import Any
 from flask import current_app
 from sqlalchemy.exc import InvalidRequestError, SQLAlchemyError
 
-from db import db_session
+from foms.core.db import db_session
 from foms.services.notifications.choice_catalog import item_key_for_type, users_who_turned_off
 from foms.services.notifications.realtime_notifications import PRODUCTION_FLOOR_ROOM, USER_ROOM_PREFIX
 
@@ -22,7 +22,7 @@ def user_room(user_id: Any) -> str:
 
 
 def emit_erp_notification_to_users(user_ids: Any, payload: Any = None) -> int:
-    """Emit an ERP notification event to each valid user room."""
+    """받는 사람마다 개인 방으로 알림 신호를 보내고 보낸 사람 수를 돌려준다."""
     if not user_ids:
         return 0
 
@@ -69,13 +69,13 @@ def emit_production_drawing_changed(order_id: Any) -> bool:
             return False
         socketio.emit(PRODUCTION_DRAWING_EVENT, payload, room=PRODUCTION_FLOOR_ROOM)
         return True
-    except Exception:  # noqa: BLE001 - 보내기 실패가 도면 전달을 깨면 안 된다
+    except Exception:  # noqa: BLE001 — 보내기 실패가 도면 전달을 깨면 안 된다
         logger.warning("[realtime] production_drawing_changed 전송 실패 (order=%s)", order_id, exc_info=True)
         return False
 
 
 def _drop_turned_off(user_ids: Any, notification_type: Any) -> list:
-    """받는 사람에서 이 알림 줄을 꺼 둔 사람을 뺀다(choice_catalog — 설계서 2026-12-18 §6-4).
+    """받는 사람에서 이 알림 줄을 꺼 둔 사람을 뺀다(choice_catalog).
 
     payload 의 ``notification_type`` 으로 거른다. 종류를 못 읽거나(닫기 신호 등) 어느 줄에도 없으면 거르지 않는다.
     조회가 실패해도 거르지 않고 보낸다(화면 창이 안 뜨는 쪽보다 낫다).

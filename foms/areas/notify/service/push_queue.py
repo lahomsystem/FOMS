@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any, Dict
 
 from foms.areas.notify.queries.push import _pending_states
 from foms.areas.notify.schemas.push_rules import _PUSH_TASK, _TERMINAL_STATUSES, _TRUTHY
 from foms.core.db import get_db
-from foms.services.jobs.queue import get_rq_queue, get_rq_runtime_status
+from foms.core.jobs import get_rq_queue, get_rq_runtime_status
+from foms.core.settings import env_text
 from models import Notification, NotificationDeliveryStatus, NotificationEvent, NotificationEventType
 
 logger = logging.getLogger("foms.services.notifications.push_sender")
@@ -17,7 +17,7 @@ logger = logging.getLogger("foms.services.notifications.push_sender")
 
 def _web_push_enabled() -> bool:
     """``FOMS_WEB_PUSH_ENABLED`` env 가 truthy 인지 반환(기본 off)."""
-    return (os.environ.get("FOMS_WEB_PUSH_ENABLED", "") or "").strip().lower() in _TRUTHY
+    return env_text("FOMS_WEB_PUSH_ENABLED").lower() in _TRUTHY
 
 
 def _mark_queue_unavailable(db: Any, notification_id: int) -> None:
@@ -51,9 +51,8 @@ def enqueue_push_for_notification(
     - 큐 없음·Redis 닿지 않음 → 대상 state 를 queue_unavailable 로 표시하고 이벤트를
       남긴다(조용히 버리지 않음). 호출측 API 는 이 reason 으로 os_push 미보장을 노출할 수 있다.
     - Redis 는 닿는데 worker 가 0대(확실히 0대든 못 셌든) → **그래도 enqueue 한다**. job 은
-      Redis 에 남아 있다가 worker 가 뜨면 나간다. WORKER 재배포 중 약 1분은 worker 가 0대라,
-      예전처럼 여기서 막으면 그 사이 알림의 폰 배너가 재시도 없이 버려졌다(2026-09-30 운영
-      시험 알림 801). 너무 늦게 꺼낸 job 은 :data:`QUEUED_PUSH_STALE_AFTER` 가 버린다.
+      Redis 에 남아 있다가 worker 가 뜨면 나간다. WORKER 를 새로 배포하는 약 1분은 worker 가 0대라,
+      여기서 막으면 그 사이 알림의 폰 배너가 재시도 없이 버려진다. 너무 늦게 꺼낸 job 은 :data:`QUEUED_PUSH_STALE_AFTER` 가 버린다.
       진짜로 큐가 죽었다면 아래 ``q.enqueue`` 가 예외를 내고, 그 예외를 잡는 ``except`` 가
       같은 queue_unavailable 로 처리한다(자기교정).
     - 정상 → RQ 문자열 경로로 enqueue.
@@ -85,7 +84,7 @@ def enqueue_push_for_notification(
         if no_live_worker:
             logger.info("[push] worker 0대 — Redis 에 대기 enqueue id=%s", notification_id)
         return {"enqueued": True, "reason": "waiting_for_worker" if no_live_worker else None}
-    except Exception as exc:  # noqa: BLE001 - enqueue 실패도 미보장으로 표기
+    except Exception as exc:  # noqa: BLE001 — enqueue 실패도 미보장으로 표기
         logger.error("[push] enqueue failed id=%s: %s", notification_id, exc, exc_info=True)
         _mark_queue_unavailable(db, int(notification_id))
         db.commit()

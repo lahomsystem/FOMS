@@ -1,0 +1,68 @@
+# 공지에서 읽기만 하는 주소. tools/qa/fixtures/alerts.py 자료와 함께 쓴다. 공지 번호는 alerts_rows.py 의 NOTICES 차례다.
+# 화면(HTML)은 notice_board_screens.txt 가 같은 주소를 열어 견준다.
+
+# 받는 사람: 본사 · 팀 · 협력사마다 보이는 공지가 다르다
+/api/notices
+@cs_manager /api/notices
+@sales /api/notices
+@drawing /api/notices
+@installer /api/notices
+@freelancer /api/notices
+@viewer /api/notices
+@partner /api/notices
+/api/notices?view=popup
+@cs_manager /api/notices?view=popup
+@sales /api/notices?view=popup
+@drawing /api/notices?view=popup
+@freelancer /api/notices?view=popup
+@partner /api/notices?view=popup
+/api/notices?view=other
+/notices
+@sales /notices
+@sales /notices?filter=unread
+@sales /notices?filter=other
+@partner /partner/notices
+@sales /partner/notices => 403
+@partner /notices => 302
+
+# 사진: 큰 것 · 작은 것, 없는 차례, 받는 사람이 아님, 지운 공지
+@sales /api/notices/9/images/0
+@sales /api/notices/9/images/2?thumb=1
+@sales /api/notices/9/images/3 => 404
+@partner /api/notices/9/images/0 => 404
+@sales /api/notices/8/images/0 => 404
+@sales /api/notices/999/images/0 => 404
+
+# 관리 화면과 그 자료
+/admin/notices
+/admin/notices/new
+/admin/notices/3/edit
+/admin/notices/9/edit
+/admin/notices/8/edit => 404
+/admin/notices/999/edit => 404
+/admin/notices/1/status
+/admin/notices/5/status
+/admin/notices/999/status => 404
+@cs_manager /admin/notices
+@sales /admin/notices => 302
+@partner /admin/notices => 302
+/api/admin/notices
+/api/admin/notices/1
+/api/admin/notices/9
+/api/admin/notices/8 => 404
+/api/admin/notices/999 => 404
+/api/admin/notices/1/status
+/api/admin/notices/3/status
+/api/admin/notices/4/status
+/api/admin/notices/5/status
+/api/admin/notices/999/status => 404
+/api/admin/notices/audience-options
+/api/admin/notices/images/file?key=notices/images/202612/00000000000000000000000000000001.png
+/api/admin/notices/images/file?key=notices/images/202612/00000000000000000000000000000009.png => 404
+/api/admin/notices/images/file?key=../secret.png => 404
+/api/admin/notices/images/file => 404
+@cs_manager /api/admin/notices
+@sales /api/admin/notices => 403
+@sales /api/admin/notices/1/status => 403
+@sales /api/admin/notices/audience-options => 403
+@partner /api/admin/notices => 403

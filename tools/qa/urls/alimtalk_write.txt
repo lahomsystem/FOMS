@@ -1,0 +1,31 @@
+# 알림톡을 보내고 도착을 확인하는 주소. tools/qa/fixtures/alerts.py 자료와 함께 위에서 아래로 돌린다. 바깥에는 보내지 않는다.
+
+# 보낼 수 없는 사람
+@viewer POST /api/kakao/alimtalk/send-manual/1 => 403
+@partner POST /api/kakao/alimtalk/send-manual/6 => 403
+@viewer POST /api/kakao/alimtalk/confirm-channel/2 => 403
+@partner POST /api/kakao/alimtalk/confirm-channel/6 => 403
+
+# 이미 보낸 것의 도착 확인: 알림톡 · 문자로 감 · 이미 확인함 · 실패한 것 · 보낸 적 없음 · 없는 주문
+POST /api/kakao/alimtalk/confirm-channel/2
+POST /api/kakao/alimtalk/confirm-channel/2
+@sales POST /api/kakao/alimtalk/confirm-channel/3
+POST /api/kakao/alimtalk/confirm-channel/8
+POST /api/kakao/alimtalk/confirm-channel/4
+POST /api/kakao/alimtalk/confirm-channel/7
+POST /api/kakao/alimtalk/confirm-channel/999 => 404
+
+# 손으로 보내기: 받음 · 또 보냄 · 연결이 끊김 · 전화 없음 · 때가 아님 · 협력사 주문 · 없는 주문
+POST /api/kakao/alimtalk/send-manual/1
+POST /api/kakao/alimtalk/confirm-channel/1
+@sales POST /api/kakao/alimtalk/send-manual/2
+@cs_manager POST /api/kakao/alimtalk/send-manual/8
+POST /api/kakao/alimtalk/send-manual/5
+POST /api/kakao/alimtalk/send-manual/7
+POST /api/kakao/alimtalk/send-manual/6
+POST /api/kakao/alimtalk/send-manual/999 => 404
+
+# 보낸 뒤의 미리 보기
+/api/kakao/alimtalk/preview/1
+/api/kakao/alimtalk/preview/2
+/api/kakao/alimtalk/preview/8

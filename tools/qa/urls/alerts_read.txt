@@ -1,0 +1,92 @@
+# 종 알림에서 읽기만 하는 주소. tools/qa/fixtures/alerts.py 자료와 함께 쓴다. 알림 번호는 alerts_rows.py 의 ALERTS 차례다.
+# 화면(HTML)은 새 코드가 다른 템플릿을 쓰므로 늘 다르게 나온다. 화면은 alerts_screens.txt 가 같은 주소를 열어 견준다.
+
+# 알림 목록: 모두, 안 읽은 것만, 몇 개만, 숫자가 아닌 개수
+/erp/api/notifications
+/erp/api/notifications?unread_only=true
+/erp/api/notifications?limit=3
+/erp/api/notifications?limit=0
+/erp/api/notifications?limit=900
+/erp/api/notifications?limit=abc => 500
+@cs_manager /erp/api/notifications
+@sales /erp/api/notifications
+@sales /erp/api/notifications?unread_only=true
+@drawing /erp/api/notifications
+@production /erp/api/notifications
+@shipment /erp/api/notifications
+@installer /erp/api/notifications
+@freelancer /erp/api/notifications
+@viewer /erp/api/notifications
+@accounting /erp/api/notifications
+@all_off /erp/api/notifications
+@two_devices /erp/api/notifications
+@partner /erp/api/notifications => 403
+
+# 안 읽은 수와 휴대폰 상태. 두 번째는 잠깐 기억해 둔 값이다
+/erp/api/notifications/badge
+/erp/api/notifications/badge
+@sales /erp/api/notifications/badge
+@sales /erp/api/notifications/badge
+@installer /erp/api/notifications/badge
+@all_off /erp/api/notifications/badge
+@partner /erp/api/notifications/badge => 403
+/erp/api/notifications/mobile-state
+@sales /erp/api/notifications/mobile-state
+@two_devices /erp/api/notifications/mobile-state
+@cut_off /erp/api/notifications/mobile-state
+@viewer /erp/api/notifications/mobile-state
+@partner /erp/api/notifications/mobile-state => 403
+
+# 아직 확인하지 않은 급한 알림
+/erp/api/notifications/pending-interrupts
+@sales /erp/api/notifications/pending-interrupts
+@shipment /erp/api/notifications/pending-interrupts
+@drawing /erp/api/notifications/pending-interrupts
+@cs_manager /erp/api/notifications/pending-interrupts
+@partner /erp/api/notifications/pending-interrupts => 403
+@sales /erp/api/notifications/pending-urgent
+@shipment /erp/api/notifications/pending-urgent
+@drawing /erp/api/notifications/pending-urgent
+@partner /erp/api/notifications/pending-urgent => 403
+
+# 급한 호출을 보낼 사람
+/erp/api/urgent-targets
+@sales /erp/api/urgent-targets
+@freelancer /erp/api/urgent-targets
+@viewer /erp/api/urgent-targets
+@partner /erp/api/urgent-targets => 403
+
+# 휴대폰 알림의 열쇠 · 상태 · 켠 사람 목록
+/erp/api/notifications/push/vapid-public-key
+@sales /erp/api/notifications/push/vapid-public-key
+@partner /erp/api/notifications/push/vapid-public-key
+/erp/api/notifications/push/health
+@sales /erp/api/notifications/push/health => 403
+/erp/api/notifications/push/subscriptions-status
+/erp/api/notifications/push/subscriptions-status?team=SALES
+/erp/api/notifications/push/subscriptions-status?team=NOWHERE
+@cs_manager /erp/api/notifications/push/subscriptions-status => 403
+@sales /erp/api/notifications/push/subscriptions-status => 403
+
+# 알림을 누르면 가는 곳: 종류마다 하나, 남의 알림, 없는 알림
+/erp/notifications/1/open => 302
+/erp/notifications/2/open => 302
+/erp/notifications/3/open => 302
+/erp/notifications/4/open => 302
+@installer /erp/notifications/5/open => 302
+@cs_manager /erp/notifications/6/open => 302
+@sales /erp/notifications/7/open => 302
+/erp/notifications/9/open => 302
+/erp/notifications/12/open => 302
+@partner /erp/notifications/13/open => 302
+/erp/notifications/14/open => 302
+@sales /erp/notifications/15/open => 302
+@freelancer /erp/notifications/16/open => 302
+@viewer /erp/notifications/7/open => 302
+/erp/notifications/999/open => 302
+
+# 알림 보내기 화면
+/admin/notifications
+@cs_manager /admin/notifications
+@sales /admin/notifications => 302
+@partner /admin/notifications => 302

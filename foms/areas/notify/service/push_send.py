@@ -5,10 +5,8 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import logging
-import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from db import db_session
 from foms.areas.notify.queries.push import (
     _active_subscriptions,
     _installer_day,
@@ -30,7 +28,8 @@ from foms.areas.notify.schemas.push_rules import (
 from foms.areas.notify.service.push_overlap import PUSH_OVERLAP_SKIPPED, earlier_production_phrases, overlapped_users
 from foms.areas.notify.service.push_payload import _build_payload, _payload_for_recipient, _test_payload
 from foms.areas.notify.service.push_queue import _web_push_enabled
-from foms.core.db import get_db
+from foms.core.db import db_session, get_db
+from foms.core.settings import env_text
 from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.facts import read_facts
 from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
@@ -49,19 +48,18 @@ logger = logging.getLogger("foms.services.notifications.push_sender")
 
 def _vapid_private_key() -> str:
     """VAPID 개인키 문자열(미설정 시 빈 문자열)."""
-    return (os.environ.get("VAPID_PRIVATE_KEY", "") or "").strip()
+    return env_text("VAPID_PRIVATE_KEY")
 
 
 def _vapid_claims_sub() -> str:
     """VAPID ``sub`` 클레임(mailto). 미설정 시 운영 기본 주소."""
-    return (
-        os.environ.get("VAPID_CLAIMS_SUB", "") or ""
-    ).strip() or "mailto:lahomsystem@gmail.com"
+    default = "mailto:lahomsystem@gmail.com"  # noqa: FOMS1 — 회사 정보에 푸시 연락처 칸이 없어 옛 기본 주소를 그대로 쓴다
+    return env_text("VAPID_CLAIMS_SUB", default)
 
 
 def _import_pywebpush() -> Tuple[Any, Any]:
     """``(webpush, WebPushException)`` 반환. 미설치면 ImportError 를 그대로 전파."""
-    from pywebpush import WebPushException, webpush  # lazy import
+    from pywebpush import WebPushException, webpush  # noqa: PLC0415 — 이 꾸러미가 없어도 서버는 떠야 한다
 
     return webpush, WebPushException
 
@@ -99,6 +97,33 @@ def _update_state_status(state: NotificationUserState, any_success: bool) -> Non
     )
 
 
+def _call_webpush(webpush: Any, sub: NotificationPushSubscription, payload_json: str, urgency: str) -> None:
+    """구독 한 곳에 보낸다.
+
+    ``vapid_claims`` 와 ``headers`` 는 **호출마다 새 dict** 여야 한다. pywebpush 는
+    ``vapid_claims`` 에 aud(엔드포인트 출처)·exp 를 직접 써 넣으므로, 한 dict 를 여러
+    구독에 돌려 쓰면 두 번째 구독(다른 push 서비스)이 첫 구독의 aud 로 서명돼 거부된다.
+    """
+    webpush(
+        {"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
+        payload_json,
+        vapid_private_key=_vapid_private_key(),
+        vapid_claims={"sub": _vapid_claims_sub()},
+        ttl=PUSH_TTL_SECONDS,
+        headers={"Urgency": urgency},
+        timeout=PUSH_HTTP_TIMEOUT_SECONDS,
+    )
+
+
+def _expire_if_gone(sub: NotificationPushSubscription, exc: Any) -> Tuple[Any, bool]:
+    """(응답 번호, 구독이 끊겼는가). 끊긴 구독은 만료로 적는다."""
+    code = getattr(getattr(exc, "response", None), "status_code", None)
+    gone = code in (404, 410)
+    if gone and sub.revoked_at is None:
+        sub.revoked_at = _now()
+    return code, gone
+
+
 def _deliver_one(
     db: Any,
     notif: Notification,
@@ -109,32 +134,13 @@ def _deliver_one(
     web_push_exc: Any,
     urgency: str,
 ) -> str:
-    """단일 구독 발송. 'sent' / 'revoked' / 'failed' 중 하나를 반환(예외 미전파).
-
-    ``vapid_claims`` 와 ``headers`` 는 **호출마다 새 dict** 여야 한다. pywebpush 는
-    ``vapid_claims`` 에 aud(엔드포인트 출처)·exp 를 직접 써 넣으므로, 한 dict 를 여러
-    구독에 돌려 쓰면 두 번째 구독(다른 push 서비스)이 첫 구독의 aud 로 서명돼 거부된다.
-    """
+    """단일 구독 발송. 'sent' / 'revoked' / 'failed' 중 하나를 반환(예외 미전파)."""
     ep_hash = _endpoint_hash(sub.endpoint)
-    sub_info = {
-        "endpoint": sub.endpoint,
-        "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
-    }
     try:
-        webpush(
-            sub_info,
-            payload_json,
-            vapid_private_key=_vapid_private_key(),
-            vapid_claims={"sub": _vapid_claims_sub()},
-            ttl=PUSH_TTL_SECONDS,
-            headers={"Urgency": urgency},
-            timeout=PUSH_HTTP_TIMEOUT_SECONDS,
-        )
+        _call_webpush(webpush, sub, payload_json, urgency)
     except web_push_exc as exc:  # 구독 만료/유효성 실패
-        code = getattr(getattr(exc, "response", None), "status_code", None)
-        if code in (404, 410):
-            if sub.revoked_at is None:
-                sub.revoked_at = _now()
+        code, gone = _expire_if_gone(sub, exc)
+        if gone:
             _record_event(db, notif, state, NotificationEventType.PUSH_FAILED,
                           ep_hash, {"code": code, "reason": "gone"})
             return "revoked"
@@ -142,7 +148,7 @@ def _deliver_one(
         _record_event(db, notif, state, NotificationEventType.PUSH_FAILED,
                       ep_hash, {"code": code})
         return "failed"
-    except Exception as exc:  # noqa: BLE001 - 다음 구독 계속(raise 안 함)
+    except Exception as exc:  # noqa: BLE001 — 한 기기가 실패해도 다음 기기로 넘어간다
         logger.error("[push] unexpected send error hash=%s: %s", ep_hash, exc)
         _record_event(db, notif, state, NotificationEventType.PUSH_FAILED,
                       ep_hash, {"error": "send_error"})
@@ -180,6 +186,86 @@ def _drop_overlapped(db: Any, notif: Notification, states: List[Any]) -> List[An
     return kept
 
 
+def _skipped(reason: str) -> Dict[str, Any]:
+    """아무에게도 보내지 않았다는 답."""
+    return {"sent": 0, "failed": 0, "revoked": 0, "reason": reason}
+
+
+def _reason_not_to_send(notif: Notification, max_age: Optional[_dt.timedelta]) -> Optional[str]:
+    """누가 받든 폰을 울리지 않을 알림이면 그 까닭. 보낼 알림이면 None."""
+    if not _should_push(notif):
+        return "severity_skipped"
+    if max_age is not None and notif.created_at is not None and notif.created_at < _now() - max_age:
+        logger.info("[push] 알림 %s 이 %s 넘게 지나 보내지 않음", notif.id, max_age)
+        return "stale"
+    if is_list_only(notif.notification_type, notif.title, read_facts(notif)):
+        # 도면 바로 반영(영업 · CS 가 받는 도면 전달)은 종 목록에만 남기고 폰은 울리지 않는다.
+        return "list_only"
+    return None
+
+
+def _states_to_ring(db: Any, notif: Notification, skip_attempted: bool) -> Tuple[List[Any], Set[int]]:
+    """폰을 울릴 받는 줄과, 알림을 안 받는 팀이지만 이 종류만 폰으로 받는 사람."""
+    states = _pending_states(db, notif.id)
+    muted = muted_user_ids(db, (s.user_id for s in states))
+    # 배정 · 휴무 결정은 시공팀도 폰으로 받는다(muted_teams 예외) — 대신 앱 숫자는 0으로 둔다(목록 · 배지가 안 보이므로).
+    exempt_muted = set(muted) if push_exempt(notif.notification_type) else set()
+    muted = muted - exempt_muted
+    if muted:  # 시공팀은 알림을 받지 않는다 — 상태를 직접 만드는 길(긴급 호출 등)까지 여기서 막는다
+        states = [s for s in states if int(s.user_id) not in muted]
+    # 관리자가 이 알림 줄을 꺼 둔 사람은 폰도 울리지 않는다 — 다른 길로 상태가 이미 생겼어도(choice_catalog).
+    turned_off = users_who_turned_off(db, (s.user_id for s in states), notif.notification_type) if states else set()
+    if turned_off:
+        states = [s for s in states if int(s.user_id) not in turned_off]
+    if skip_attempted:
+        states = [
+            s for s in states
+            if s.last_delivery_status != NotificationDeliveryStatus.PUSH_ATTEMPTED
+        ]
+    return states, exempt_muted
+
+
+def _payload_of(db: Any, notif: Notification) -> Dict[str, Any]:
+    """받는 사람 모두에게 같은 알림 내용."""
+    return _build_payload(
+        notif,
+        _order_customer_name(db, notif),
+        partner_recipient=_notice_recipient_is_partner(db, notif),
+        construction_day=_installer_day(db, notif),
+        production_phrases=(
+            earlier_production_phrases(db, notif)
+            if (notif.notification_type or "").strip().upper() == "PRODUCTION_ORDER_CHANGED"
+            else None
+        ),
+    )
+
+
+def _ring_devices(
+    db: Any, notif: Notification, states: List[Any], exempt_muted: Set[int], webpush: Any, web_push_exc: Any,
+) -> Dict[str, Any]:
+    """받는 사람의 기기마다 보내고 몇 곳에 갔는지 센다. 끊긴 구독은 실패로도 센다."""
+    base_payload = _payload_of(db, notif)
+    urgency = _urgency(notif)
+    unread_by_user = {uid: n for uid, n in _unread_counts(db, (s.user_id for s in states)).items()
+                      if uid not in exempt_muted}
+    count = {"sent": 0, "failed": 0, "revoked": 0}
+    for state in states:
+        subs = _active_subscriptions(db, state.user_id)
+        if not subs:
+            continue
+        payload_json = _payload_for_recipient(
+            base_payload, unread_by_user.get(int(state.user_id), 0)
+        )
+        outcomes = [
+            _deliver_one(db, notif, state, sub, payload_json, webpush, web_push_exc, urgency) for sub in subs
+        ]
+        count["sent"] += outcomes.count("sent")
+        count["revoked"] += outcomes.count("revoked")
+        count["failed"] += len(outcomes) - outcomes.count("sent")
+        _update_state_status(state, "sent" in outcomes)
+    return {**count, "reason": None}
+
+
 def _send_push_impl(
     db: Any,
     notification_id: int,
@@ -197,89 +283,33 @@ def _send_push_impl(
     의 정본은 발송 함수 하나여야 하고, 호출자마다 검사를 복제하면 규칙이 두 벌이 된다.
     """
     if not _web_push_enabled():
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "flag_off"}
+        return _skipped("flag_off")
 
     notif = (
         db.query(Notification).filter(Notification.id == int(notification_id)).first()
     )
     if notif is None:
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "notification_not_found"}
-    if not _should_push(notif):
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "severity_skipped"}
-    if max_age is not None and notif.created_at is not None and notif.created_at < _now() - max_age:
-        logger.info("[push] 알림 %s 이 %s 넘게 지나 보내지 않음", notif.id, max_age)
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "stale"}
-    if is_list_only(notif.notification_type, notif.title, read_facts(notif)):
-        # 도면 바로 반영(영업 · CS 가 받는 도면 전달)은 종 목록에만 남기고 폰은 울리지 않는다(사장님 답 2026-12-17).
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "list_only"}
+        return _skipped("notification_not_found")
+    reason = _reason_not_to_send(notif, max_age)
+    if reason:
+        return _skipped(reason)
 
-    states = _pending_states(db, notif.id)
-    muted = muted_user_ids(db, (s.user_id for s in states))
-    # 배정 · 휴무 결정은 시공팀도 폰으로 받는다(muted_teams 예외) — 대신 앱 숫자는 0으로 둔다(목록 · 배지가 안 보이므로).
-    exempt_muted = set(muted) if push_exempt(notif.notification_type) else set()
-    muted = muted - exempt_muted
-    if muted:  # 시공팀은 알림을 받지 않는다 — 상태를 직접 만드는 길(긴급 호출 등)까지 여기서 막는다
-        states = [s for s in states if int(s.user_id) not in muted]
-    # 관리자가 이 알림 줄을 꺼 둔 사람은 폰도 울리지 않는다 — 다른 길로 상태가 이미 생겼어도(choice_catalog, 설계서 2026-12-18 §6-3).
-    turned_off = users_who_turned_off(db, (s.user_id for s in states), notif.notification_type) if states else set()
-    if turned_off:
-        states = [s for s in states if int(s.user_id) not in turned_off]
-    if skip_attempted:
-        states = [
-            s for s in states
-            if s.last_delivery_status != NotificationDeliveryStatus.PUSH_ATTEMPTED
-        ]
+    states, exempt_muted = _states_to_ring(db, notif, skip_attempted)
     if not states:
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "no_pending_states"}
-
+        return _skipped("no_pending_states")
     states = _drop_overlapped(db, notif, states)
     if not states:
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "overlapped"}
+        return _skipped("overlapped")
 
     try:
         webpush, web_push_exc = _import_pywebpush()
     except ImportError:
         logger.error("[push] pywebpush 미설치 - 발송 불가")
-        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "pywebpush_unavailable"}
+        return _skipped("pywebpush_unavailable")
 
-    base_payload = _build_payload(
-        notif,
-        _order_customer_name(db, notif),
-        partner_recipient=_notice_recipient_is_partner(db, notif),
-        construction_day=_installer_day(db, notif),
-        production_phrases=(
-            earlier_production_phrases(db, notif)
-            if (notif.notification_type or "").strip().upper() == "PRODUCTION_ORDER_CHANGED"
-            else None
-        ),
-    )
-    urgency = _urgency(notif)
-    unread_by_user = {uid: n for uid, n in _unread_counts(db, (s.user_id for s in states)).items()
-                      if uid not in exempt_muted}
-    sent = failed = revoked = 0
-    for state in states:
-        subs = _active_subscriptions(db, state.user_id)
-        if not subs:
-            continue
-        payload_json = _payload_for_recipient(
-            base_payload, unread_by_user.get(int(state.user_id), 0)
-        )
-        any_success = False
-        for sub in subs:
-            outcome = _deliver_one(
-                db, notif, state, sub, payload_json, webpush, web_push_exc, urgency
-            )
-            if outcome == "sent":
-                sent += 1
-                any_success = True
-            elif outcome == "revoked":
-                revoked += 1
-                failed += 1
-            else:
-                failed += 1
-        _update_state_status(state, any_success)
+    result = _ring_devices(db, notif, states, exempt_muted, webpush, web_push_exc)
     db.flush()
-    return {"sent": sent, "failed": failed, "revoked": revoked, "reason": None}
+    return result
 
 
 def send_push_for_notification(
@@ -341,32 +371,18 @@ def _send_test_impl(db: Any, subscription_id: int, owns: bool) -> Dict[str, Any]
         return {"sent": False, "reason": "no_active_subscription"}
 
     ep_hash = _endpoint_hash(sub.endpoint)
-    sub_info = {
-        "endpoint": sub.endpoint,
-        "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
-    }
     payload = json.dumps(_test_payload(), ensure_ascii=False)
     try:
-        webpush(
-            sub_info,
-            payload,
-            vapid_private_key=_vapid_private_key(),
-            vapid_claims={"sub": _vapid_claims_sub()},
-            ttl=PUSH_TTL_SECONDS,
-            headers={"Urgency": "normal"},
-            timeout=PUSH_HTTP_TIMEOUT_SECONDS,
-        )
+        _call_webpush(webpush, sub, payload, "normal")
     except web_push_exc as exc:
-        code = getattr(getattr(exc, "response", None), "status_code", None)
-        if code in (404, 410):
-            if sub.revoked_at is None:
-                sub.revoked_at = _now()
+        code, gone = _expire_if_gone(sub, exc)
+        if gone:
             if owns:
                 db.commit()
             return {"sent": False, "reason": "subscription_expired", "code": code}
         logger.warning("[push] test webpush failed hash=%s code=%s", ep_hash, code)
         return {"sent": False, "reason": "push_failed", "code": code}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — 어떤 까닭으로 실패해도 화면에는 실패했다고 답한다
         logger.error("[push] test send error hash=%s: %s", ep_hash, exc)
         return {"sent": False, "reason": "push_failed"}
     return {"sent": True, "reason": None}

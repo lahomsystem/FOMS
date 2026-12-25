@@ -11,7 +11,7 @@ from foms.services.sales_commission.links import cached_snapshot
 from foms.services.sales_commission.names import normalize_name
 from models import NotificationUserState, OrderFreelancerLink, User
 
-# PARTNER-01: 넓은 경로(전체·role·팀·담당자 이름)는 우리 직원만 받는다. 외부 협력사 계정은
+# 넓은 경로(전체·role·팀·담당자 이름)는 우리 직원만 받는다. 외부 협력사 계정은
 # target_user_id 로 직접 지정한 알림만 받는다(이름이 우연히 같아도 내부 알림이 새지 않게).
 INTERNAL_USERS_ONLY = User.partner_org_id.is_(None)
 
@@ -54,7 +54,7 @@ def active_freelancer_ids(db) -> frozenset:
 def broad_recipient_ids(db, *conditions) -> Set[int]:
     """넓은 경로(전체 · 역할 · 팀 · 관리자 포함) 받는 사람 — 켜진 우리 직원 중 조건에 맞는 사람.
 
-    협력사 계정과 켜진 프리랜서는 뺀다(FCOMM-01 겹 5). 조건을 여러 개 주면 모두 맞아야 한다.
+    협력사 계정과 켜진 프리랜서는 뺀다. 조건을 여러 개 주면 모두 맞아야 한다.
 
     Args:
         db: SQLAlchemy 세션.
@@ -64,7 +64,7 @@ def broad_recipient_ids(db, *conditions) -> Set[int]:
         user id 집합.
     """
     rows = db.query(User.id).filter(
-        User.is_active == True, INTERNAL_USERS_ONLY, *conditions  # noqa: E712
+        User.is_active == True, INTERNAL_USERS_ONLY, *conditions  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
     ).yield_per(500)
     ids = {int(uid) for (uid,) in rows}
     if not ids:
@@ -83,7 +83,7 @@ def _recipients_by_name(db, names: Sequence[str], order_id: Any) -> Dict[str, Se
     """담당 이름 하나하나가 담당 이름 경로로 닿는 사람 — :func:`manager_name_recipient_ids` · :func:`receiving_manager_names` 의 한 벌 규칙.
 
     이름이 같은 켜진 우리 직원(협력사 아님)이 받는다. 켜진 프리랜서는 이름(계정 이름 또는 설정의 맞출 이름)이 그 이름이고
-    **그 주문에 연결 줄이 있을 때만** 받는다 — 이름만 같으면 남의 주문 알림이 간다(J8). ``order_id`` 가 없으면 프리랜서는 받지 않는다.
+    **그 주문에 연결 줄이 있을 때만** 받는다 — 이름만 같으면 남의 주문 알림이 간다. ``order_id`` 가 없으면 프리랜서는 받지 않는다.
 
     Args:
         db: SQLAlchemy 세션(쿼리: 이름 1개 + 켜진 프리랜서 후보가 있고 주문 번호가 있으면 연결 줄 1개 — 맞출 이름 표는 캐시).
@@ -94,7 +94,7 @@ def _recipients_by_name(db, names: Sequence[str], order_id: Any) -> Dict[str, Se
         ``{이름: 받는 user id 집합}`` — 아무도 안 닿는 이름은 빈 집합.
     """
     rows = db.query(User.id, User.name).filter(
-        User.name.in_(names), User.is_active == True, INTERNAL_USERS_ONLY  # noqa: E712
+        User.name.in_(names), User.is_active == True, INTERNAL_USERS_ONLY  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
     ).yield_per(500)
     accounts: Dict[str, Set[int]] = {}
     for uid, account_name in rows:
@@ -117,7 +117,7 @@ def _recipients_by_name(db, names: Sequence[str], order_id: Any) -> Dict[str, Se
         .filter(
             OrderFreelancerLink.order_id == oid,
             OrderFreelancerLink.user_id.in_(sorted(wanted)),
-            User.is_active == True,  # noqa: E712
+            User.is_active == True,  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
             INTERNAL_USERS_ONLY,
         )
         .distinct()
@@ -131,7 +131,7 @@ def matching_manager_names(db, names: Sequence[str]) -> List[str]:
 
     알림을 만드는 쪽이 ``target_manager_name`` 에 남길 이름을 고를 때 쓴다(생산 불량 알림 ``production_defect_notice.sales_names`` ·
     주문 번호 없이 부른 도면 알림 ``drawing_notice_target`` — 주문 번호가 있는 도면 알림은 :func:`receiving_manager_names`).
-    켜진 프리랜서는 계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(J8) 맞출 이름도 남긴다 — 버리면 그 담당이 "안 맞는 이름"이 되어 정작 담당 프리랜서가 못 받는다. 실제로 받는지는 :func:`manager_name_recipient_ids`
+    켜진 프리랜서는 계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로 맞출 이름도 남긴다 — 버리면 그 담당이 "안 맞는 이름"이 되어 정작 담당 프리랜서가 못 받는다. 실제로 받는지는 :func:`manager_name_recipient_ids`
     가 그 주문의 연결 줄로 다시 본다. 계정 이름 맞추기는 예전 그대로다(켜진 계정 모두).
 
     Args:
@@ -148,7 +148,7 @@ def matching_manager_names(db, names: Sequence[str]) -> List[str]:
     condition = User.name.in_(names)
     if freelancer_of:
         condition = or_(condition, User.id.in_(sorted(set(freelancer_of.values()))))
-    rows = db.query(User.id, User.name).filter(condition, User.is_active == True).all()  # noqa: E712
+    rows = db.query(User.id, User.name).filter(condition, User.is_active == True).all()  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
     account_names = {str(name) for _uid, name in rows}
     active_ids = {int(uid) for uid, _name in rows}
     return [name for name in names if name in account_names or freelancer_of.get(name) in active_ids]
@@ -164,7 +164,7 @@ def _linked_rows(db, order_id: int, relations: Sequence[str],
             OrderFreelancerLink.order_id == order_id,
             OrderFreelancerLink.relation.in_(list(relations)),
             OrderFreelancerLink.user_id.in_(sorted(active_ids)),
-            User.is_active == True,  # noqa: E712
+            User.is_active == True,  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
             INTERNAL_USERS_ONLY,
         )
         .all()
@@ -200,7 +200,7 @@ def ensure_user_states(
     muted = muted_user_ids(db, recipient_source_map.keys())  # 시공팀은 알림을 받지 않는다(muted_teams)
     if push_exempt(getattr(notification, "notification_type", None)):  # 배정 · 휴무 결정은 시공팀도 폰으로 받는다
         muted = set()
-    # 관리자가 사용자 수정 화면에서 이 알림 줄을 끈 사람도 받지 않는다(choice_catalog — 설계서 2026-12-18 §6-1).
+    # 관리자가 사용자 수정 화면에서 이 알림 줄을 끈 사람도 받지 않는다(choice_catalog).
     muted = set(muted) | users_who_turned_off(db, recipient_source_map.keys(), getattr(notification, "notification_type", None))
     existing = {
         int(uid)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from models import NotificationEvent
 
 # 배지 카운트 캐시: user_id -> (count, expiry_unix_ts). DB 부하 감소용.
-_badge_cache: dict = {}
+_badge_cache: dict = {}  # noqa: FOMS1 — 읽는 화면과 지우는 쪽이 한 프로세스에서 같은 그릇을 봐야 한다
 BADGE_CACHE_TTL_SECONDS = 30
 
 

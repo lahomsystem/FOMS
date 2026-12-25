@@ -43,7 +43,7 @@ def _order_customer_name(db: Any, notif: Any) -> str:
             .filter(Order.id == int(oid))
             .first()
         )
-    except Exception as exc:  # noqa: BLE001 - 이름이 없어도 배너는 나가야 한다
+    except Exception as exc:  # noqa: BLE001 — 이름이 없어도 배너는 나가야 한다
         logger.warning("[push] customer name lookup failed order=%s: %s", oid, exc)
         return ""
     if row is None:
@@ -61,7 +61,7 @@ def _installer_day(db: Any, notif: Any) -> str:
         return ""
     try:
         sd = db.query(Order.structured_data).filter(Order.id == int(oid)).scalar()
-    except Exception as exc:  # noqa: BLE001 - 날짜를 몰라도 배너는 나간다(시공 첫 화면 오늘로 연다)
+    except Exception as exc:  # noqa: BLE001 — 날짜를 몰라도 배너는 나간다(시공 첫 화면 오늘로 연다)
         logger.warning("[push] installer day lookup failed order=%s: %s", oid, exc)
         return ""
     return assigned_day(sd, get_today_kst())
@@ -76,7 +76,7 @@ def _notice_recipient_is_partner(db: Any, notif: Any) -> bool:
         return False
     try:
         org_id = db.query(User.partner_org_id).filter(User.id == int(uid)).scalar()
-    except Exception as exc:  # noqa: BLE001 - 주소를 몰라도 배너는 나가야 한다(본사 목록으로 연다)
+    except Exception as exc:  # noqa: BLE001 — 주소를 몰라도 배너는 나가야 한다(본사 목록으로 연다)
         logger.warning("[push] notice recipient lookup failed user=%s: %s", uid, exc)
         return False
     return org_id is not None

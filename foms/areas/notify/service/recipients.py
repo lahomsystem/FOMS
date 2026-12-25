@@ -31,12 +31,12 @@ def manager_name_recipient_ids(db, target_manager_name: Any, order_id: Any = Non
     """담당 이름 경로 받는 사람.
 
     이름이 같은 켜진 우리 직원(협력사 아님)이 받는다. 켜진 프리랜서는 이름(계정 이름 또는 설정의 맞출 이름)이
-    대상 이름에 있고 **그 주문에 연결 줄이 있을 때만** 받는다 — 이름만 같으면 남의 주문 알림이 간다(J8).
+    대상 이름에 있고 **그 주문에 연결 줄이 있을 때만** 받는다 — 이름만 같으면 남의 주문 알림이 간다.
     ``order_id`` 가 없으면 프리랜서는 받지 않는다. 이름마다 보는 규칙은 :func:`_recipients_by_name` 한 벌이다.
 
     Args:
         db: SQLAlchemy 세션.
-        target_manager_name: 담당 이름(여러 명이면 ``"김의종, 한용희"`` 처럼 이어 쓴 값 · 목록).
+        target_manager_name: 담당 이름(여러 명이면 ``"홍길동, 김철수"`` 처럼 이어 쓴 값 · 목록).
         order_id: 알림이 가리키는 주문 번호(없으면 None).
 
     Returns:
@@ -49,7 +49,7 @@ def manager_name_recipient_ids(db, target_manager_name: Any, order_id: Any = Non
 
 
 def receiving_manager_names(db, names: Sequence[str], order_id: Any) -> List[str]:
-    """담당 이름 가운데 그 주문 알림을 담당 이름 경로로 **실제로 받는 사람이 있는** 것(2026-12-02 사장님 답 203).
+    """담당 이름 가운데 그 주문 알림을 담당 이름 경로로 **실제로 받는 사람이 있는** 것.
 
     :func:`matching_manager_names` 는 켜진 계정 이름 · 켜진 프리랜서 맞출 이름과 맞는지만 본다. 그래서 켜진 프리랜서의 계정 이름만
     같은 남의 주문(그 주문에 연결 줄 없음)이나 협력사 계정 이름은 "맞는 이름"으로 남는데, 받는 사람 펼치기(:func:`manager_name_recipient_ids`)는
@@ -79,9 +79,9 @@ class LinkedFreelancer(NamedTuple):
 
 def linked_freelancers(db, order_id: Any, relations: Sequence[str],
                        already: Sequence[str] = ()) -> List[LinkedFreelancer]:
-    """그 주문에 ``relations`` 연결 줄이 있는 켜진 프리랜서 — 담당 이름 경로에 더할 맞출 이름(2026-12-02 사장님 답 181 · 185 · 186).
+    """그 주문에 ``relations`` 연결 줄이 있는 켜진 프리랜서 — 담당 이름 경로에 더할 맞출 이름.
 
-    개인영업 주문은 프리랜서 이름이 발주사 칸에 들어가고 저장 훅이 ``ORDERER`` 줄을 만든다(FCOMM-01 §3.1 — 그 사람이 수수료 주인).
+    개인영업 주문은 프리랜서 이름이 발주사 칸에 들어가고 저장 훅이 ``ORDERER`` 줄을 만든다(그 사람이 수수료 주인이다).
     켜진 프리랜서가 직접 등록한 주문에는 ``CREATOR`` 줄이 생긴다. 담당 칸 이름만 맞춰 보면 이 사람들이 빠진다. 판정은 이름 칸 글자를
     다시 읽지 않고 저장 훅이 만든 연결 줄로 한다(맞추는 규칙은 ``sales_commission.links.desired_links`` 한 벌). 어느 관계를 넣을지는
     알림마다 부르는 쪽이 정한다(도면 알림 = 발주사 · 직접 등록, 생산 불량 알림 = 발주사). 실제로 받는지는
@@ -146,13 +146,13 @@ def resolve_recipients_for_notification(db, notification) -> List[Tuple[int, str
         for uid in broad_recipient_ids(db, team_cond):
             source_by_user[uid] = NotificationRecipientSource.TARGET_TEAM
 
-    # MULTI-MGR-01: 담당자 여러 명 알림은 "김의종, 한용희" 처럼 이어 넣는다. 프리랜서는 연결 줄이 있어야 받는다.
+    # 담당자가 여러 명인 알림은 "홍길동, 김철수" 처럼 이어 넣는다. 프리랜서는 연결 줄이 있어야 받는다.
     for uid in manager_name_recipient_ids(db, notification.target_manager_name, notification.order_id):
         source_by_user[uid] = NotificationRecipientSource.TARGET_MANAGER_NAME
 
     if notification.target_user_id is not None:
         active = db.query(User.id).filter(
-            User.id == notification.target_user_id, User.is_active == True  # noqa: E712
+            User.id == notification.target_user_id, User.is_active == True  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
         ).first()
         if active is not None:
             source_by_user[int(notification.target_user_id)] = (
@@ -178,8 +178,7 @@ def fan_out_new_notification(
     :param db: SQLAlchemy 세션
     :param notification: id 가 채워진 `models.Notification` 인스턴스
     :param actor_user_id: 알림을 만든 사용자 id(감사용, 선택)
-    :param skip_admins: True 면 관리자(``role == 'ADMIN'``)는 팀 · 이름 경로에 걸려도 받지 않는다(생산 변경 알림 —
-        사장님 2026-12-14 "관리자는 생산 관련 알람 안 받게").
+    :param skip_admins: True 면 관리자(``role == 'ADMIN'``)는 팀 · 이름 경로에 걸려도 받지 않는다(생산 변경 알림에 쓴다).
     :return: 이번 호출에서 신규 생성된 NotificationUserState 리스트
     """
     recipients = resolve_recipients_for_notification(db, notification)

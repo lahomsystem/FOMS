@@ -16,7 +16,7 @@ def _urgent_pending_query(db: Any):
         db.query(NotificationUserState, Notification)
         .join(Notification, Notification.id == NotificationUserState.notification_id)
         .filter(
-            Notification.is_urgent == True,  # noqa: E712
+            Notification.is_urgent == True,  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
             NotificationUserState.ack_at.is_(None),
             NotificationUserState.resolved_at.is_(None),
             # 생산 현장 알람은 늘 뺀다(환경 변수로 못 푼다) — 기계 앞이라 못 누른 알람마다 매니저 · 관리자 폰이 울리면 안 된다.
@@ -33,7 +33,7 @@ def _urgent_pending_query(db: Any):
 
 def _role_user_ids(db: Any, role: str, team: Optional[str]) -> List[int]:
     """지정 role 의 활성 사용자 id 목록(team 이 있으면 팀 일치로 좁힘)."""
-    q = db.query(User.id).filter(User.role == role, User.is_active == True)  # noqa: E712
+    q = db.query(User.id).filter(User.role == role, User.is_active == True)  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
     if team:
         q = q.filter(func.upper(User.team) == team.strip().upper())
     return [int(r[0]) for r in q]

@@ -20,25 +20,9 @@ OVERLAP_WINDOW = _dt.timedelta(minutes=2)
 _NOT_DELIVERED = frozenset({NotificationDeliveryStatus.PUSH_FAILED, NotificationDeliveryStatus.QUEUE_UNAVAILABLE})
 
 
-def overlapped_users(
-    db: Any, notif: Notification, user_ids: Iterable[int],
-    is_push: Optional[Callable[[Any, bool], bool]] = None,
-) -> Dict[int, int]:
-    """``{사람 id: 겹친 알림 id}`` — 이 알림을 폰으로 보내지 않을 사람과 까닭이 된 알림.
-
-    ``is_push(종류, 긴급)`` 를 주면 폰 알림 대상이 아닌 앞선 알림(환경변수로 빠진 종류 등)은 치지 않는다.
-    앞선 알림이 이 사람에게 보내기 실패 · 큐 장애로 끝났어도 치지 않는다.
-
-    조회는 한 번(같은 주문의 앞뒤 2분 알림 × 받는 사람). 주문이 없거나 묶음이 없는 알림은 조회하지 않는다.
-    """
-    ids = sorted({int(u) for u in user_ids if u is not None})
-    if not ids or not notif.order_id or bool(notif.is_urgent) or notif.created_at is None:
-        return {}
-    mine_facts = read_facts(notif)
-    mine = overlap_slot(notif.notification_type, notif.title, mine_facts)
-    if mine is None:
-        return {}
-    rows = (
+def _nearby_rows(db: Any, notif: Notification, ids: List[int]) -> List[Any]:
+    """같은 주문에서 앞뒤 2분 안에 만든 다른 알림과 그 알림을 받는 사람(``ids`` 안에서만)."""
+    return (
         db.query(
             Notification.id,
             Notification.notification_type,
@@ -59,8 +43,28 @@ def overlapped_users(
         .order_by(Notification.id)
         .all()
     )
+
+
+def overlapped_users(
+    db: Any, notif: Notification, user_ids: Iterable[int],
+    is_push: Optional[Callable[[Any, bool], bool]] = None,
+) -> Dict[int, int]:
+    """``{사람 id: 겹친 알림 id}`` — 이 알림을 폰으로 보내지 않을 사람과 까닭이 된 알림.
+
+    ``is_push(종류, 긴급)`` 를 주면 폰 알림 대상이 아닌 앞선 알림(환경변수로 빠진 종류 등)은 치지 않는다.
+    앞선 알림이 이 사람에게 보내기 실패 · 큐 장애로 끝났어도 치지 않는다.
+
+    조회는 한 번(같은 주문의 앞뒤 2분 알림 × 받는 사람). 주문이 없거나 묶음이 없는 알림은 조회하지 않는다.
+    """
+    ids = sorted({int(u) for u in user_ids if u is not None})
+    if not ids or not notif.order_id or bool(notif.is_urgent) or notif.created_at is None:
+        return {}
+    mine_facts = read_facts(notif)
+    mine = overlap_slot(notif.notification_type, notif.title, mine_facts)
+    if mine is None:
+        return {}
     skipped: Dict[int, int] = {}
-    for other_id, other_type, other_title, other_facts, other_urgent, user_id, delivery in rows:
+    for other_id, other_type, other_title, other_facts, other_urgent, user_id, delivery in _nearby_rows(db, notif, ids):
         if delivery in _NOT_DELIVERED:
             continue
         if is_push is not None and not is_push(other_type, bool(other_urgent)):

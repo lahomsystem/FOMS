@@ -72,7 +72,7 @@ def _special_payload(
             payload["tag"] = tag
         return payload
     if is_brain_ask_notification_type(ntype):
-        # 물어보기 [팀에 묻기] — 제목 고정 + '<○○팀>에 물어본 질문이 왔어요'(질문 글 · 묻는 사람 · 답 없음, D240).
+        # 물어보기 [팀에 묻기] — 제목 고정 + '<○○팀>에 물어본 질문이 왔어요'(질문 글 · 묻는 사람 · 답 없음).
         title, body = brain_ask_push_text(row_title)
         payload = {"title": title, "body": body,
                    "data": {"notification_id": notif_id, "deep_link": open_path(notif_id)}}
@@ -110,7 +110,7 @@ def _apply_tag(
         # JS 에서 빈 배열은 truthy 라 []를 그대로 보내면 진동이 꺼진다.
         payload["vibrate"] = [] if ntype == "WORKER_RECOVERED" else [80, 40, 80]
     elif ntype == NOTIFY_DRAFT_READY and cs_draft_chat(notif.message):
-        # 상담마다 같은 tag — 갈아 끼운 새 초안 알림이 잠금화면의 앞 알림을 바꾸고(쌓이지 않음) 다시 울린다(검수 R16-2).
+        # 상담마다 같은 tag — 갈아 끼운 새 초안 알림이 잠금화면의 앞 알림을 바꾸고(쌓이지 않음) 다시 울린다.
         payload["tag"] = f"foms-cs-draft-{cs_draft_chat(notif.message)}"
         payload["renotify"] = True
     elif ntype == "MEASURE_SAME_DAY_ADDED":
@@ -127,6 +127,29 @@ def _apply_tag(
             payload["renotify"] = True
 
 
+def _title_and_body(
+    notif: Notification, ntype: str, name: str, facts: Dict[str, Any], row_title: str,
+    production_phrases: Optional[List[str]],
+) -> Tuple[str, str]:
+    """협력사 알림 · 공장 도면 요청 · 도면 마감 · 그 밖의 알림에 맞는 (제목, 본문)."""
+    if is_partner_notification_type(ntype):
+        # 협력사 알림 문장은 협력사 알림 서비스가 주소 · 메모 없이, 고객 이름을 가려서 만든다.
+        return partner_push_text(ntype, notif.message)
+    if is_factory_request_type(ntype) and notif.order_id:
+        # 공장 도면 수정 요청 · 반려 — 제목 + 번호 · 고객 이름 · 고정 글(사유는 잠금 화면에 싣지 않는다).
+        return factory_request_push_text(ntype, int(notif.order_id), name)
+    if ntype == DRAWING_DEADLINE_DUE:
+        # 도면 마감 — 제목은 코드가 만든 글일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다). 여럿을 모은 줄은 번호가 없다.
+        return drawing_deadline_push_text(row_title, notif.order_id, name)
+    oid = int(notif.order_id) if notif.order_id else None
+    # 공지(ANNOUNCEMENT · URGENT_ANNOUNCEMENT)만 보낸 사람 이름(created_by_name)을 함께 읽는다 — 제목 "공지 · 이름".
+    sender = (getattr(notif, "created_by_name", "") or "") if ntype in ANNOUNCEMENT_TYPES else ""
+    title, body = _order_bound_text(bool(notif.is_urgent), ntype, oid, name, row_title, facts, sender)
+    if ntype == "PRODUCTION_ORDER_CHANGED" and production_phrases and len(production_phrases) > 1:
+        body = merged_production_body(name, oid, production_phrases)
+    return title, body
+
+
 def _build_payload(
     notif: Notification,
     customer_name: str = "",
@@ -138,10 +161,10 @@ def _build_payload(
     """push payload 구성. 알림 row 의 title/message(주소·사유·메모)는 읽지 않는다.
 
     글은 알림의 사실 칸(``facts``)과 종류로 만든다(``push_text``). 예외: 공지(``FOMS_NOTICE``)는 알림 title(= 공지 제목)을
-    본문에 싣고(내용은 싣지 않는다 — 공지 설계서 §7), 관리자 공지(``ANNOUNCEMENT`` · ``URGENT_ANNOUNCEMENT``)도 알림 title
-    (= 공지 제목)을 본문에, 보낸 사람 이름(``created_by_name``)을 제목에 싣고(공지 본문 message 는 읽지 않는다 — 2026-12-18),
+    본문에 싣고(내용은 싣지 않는다), 관리자 공지(``ANNOUNCEMENT`` · ``URGENT_ANNOUNCEMENT``)도 알림 title
+    (= 공지 제목)을 본문에, 보낸 사람 이름(``created_by_name``)을 제목에 싣고(공지 본문 message 는 읽지 않는다),
     물어보기 [팀에 묻기](``BRAIN_ASK_TEAM``)는 알림 title 에서 코드가 만든
-    팀 이름만 읽는다(D240). 생산 변경 · 도면 전달 · 지방 도면 묻기는 제목의 정해진 앞머리 글만 종류를 가리는 데 쓴다.
+    팀 이름만 읽는다. 생산 변경 · 도면 전달 · 지방 도면 묻기는 제목의 정해진 앞머리 글만 종류를 가리는 데 쓴다.
     네이버 취소 · 반품(``NAVER_ORDER_CLAIMED``)은 제목 맨 앞 상태 이름(반품 요청 · 직권취소 완료 등)만 읽는다.
 
     누르면 열리는 곳(``data.deep_link``)은 ``/erp/notifications/<알림 번호>/open`` 하나다. 협력사 직원용 알림과
@@ -163,22 +186,7 @@ def _build_payload(
     if special is not None:
         return special
     partner = is_partner_notification_type(ntype)
-    if partner:
-        # 협력사 알림 문장은 협력사 알림 서비스가 주소 · 메모 없이, 고객 이름을 가려서 만든다.
-        title, body = partner_push_text(ntype, notif.message)
-    elif is_factory_request_type(ntype) and notif.order_id:
-        # 공장 도면 수정 요청 · 반려 — 제목 + 번호 · 고객 이름 · 고정 글(사유는 잠금 화면에 싣지 않는다).
-        title, body = factory_request_push_text(ntype, int(notif.order_id), name)
-    elif ntype == DRAWING_DEADLINE_DUE:
-        # 도면 마감 — 제목은 코드가 만든 글일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다). 여럿을 모은 줄은 번호가 없다.
-        title, body = drawing_deadline_push_text(row_title, notif.order_id, name)
-    else:
-        oid = int(notif.order_id) if notif.order_id else None
-        # 공지(ANNOUNCEMENT · URGENT_ANNOUNCEMENT)만 보낸 사람 이름(created_by_name)을 함께 읽는다 — 제목 "공지 · 이름".
-        sender = (getattr(notif, "created_by_name", "") or "") if ntype in ANNOUNCEMENT_TYPES else ""
-        title, body = _order_bound_text(urgent, ntype, oid, name, row_title, facts, sender)
-        if ntype == "PRODUCTION_ORDER_CHANGED" and production_phrases and len(production_phrases) > 1:
-            body = merged_production_body(name, oid, production_phrases)
+    title, body = _title_and_body(notif, ntype, name, facts, row_title, production_phrases)
     deep_link = partner_deep_link(int(notif.order_id)) if partner and notif.order_id else open_path(notif_id)
     if ntype == INSTALLER_PAY_ANSWERED:
         # 시공팀은 /erp/notifications/<id>/open 을 못 지난다(URL 문지기) — 내 시공비 화면 그 문의로 바로 연다.

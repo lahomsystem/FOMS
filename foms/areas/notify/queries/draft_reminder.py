@@ -13,7 +13,7 @@ from models import Order, User
 
 def _admin_user_ids(db: Any) -> List[int]:
     """활성 ADMIN id 목록."""
-    rows = db.query(User.id).filter(User.role == "ADMIN", User.is_active == True)  # noqa: E712
+    rows = db.query(User.id).filter(User.role == "ADMIN", User.is_active == True)  # noqa: E712 — SQL 조건이라 is True 로 쓸 수 없다
     return [int(r[0]) for r in rows]
 
 
@@ -25,8 +25,8 @@ def _phone_digits(raw: Any) -> str:
 def _same_phone_order_exists(db: Any, digits: str, created_at: Optional[_dt.datetime]) -> bool:
     """같은 연락처의 (지우지 않은) 주문이 초안 생성 앞뒤 창 안에 있는가.
 
-    다른 초안으로 같은 고객을 이미 등록한 경우를 거른다 — 운영 10-21~23 이름 적힌 미등록 초안
-    8개 중 4개가 그랬다. 이름이 아니라 연락처로 본다("조윤정 (추가건" 같은 이름 꾸밈).
+    다른 초안으로 같은 고객을 이미 등록한 경우를 거른다. 이름에는 "홍길동 (추가건" 처럼 덧붙인 글이 있어
+    이름이 아니라 연락처로 본다.
     """
     if len(digits) < 8:
         return False

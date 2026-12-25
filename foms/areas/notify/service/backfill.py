@@ -41,6 +41,19 @@ def has_ambiguous_event(db, notification_id: int) -> bool:
     return row is not None
 
 
+def _count_only(db, notification, source_by_user: Dict[int, str], ambiguous: bool) -> Dict[str, int]:
+    """DB 에 넣지 않고 새로 생길 받는 줄과 이벤트 수만 센다."""
+    existing = {
+        int(uid)
+        for (uid,) in db.query(NotificationUserState.user_id).filter(
+            NotificationUserState.notification_id == notification.id
+        )
+    }
+    states_created = sum(1 for uid in source_by_user if int(uid) not in existing)
+    ambiguous_events = 1 if (ambiguous and not has_ambiguous_event(db, notification.id)) else 0
+    return {'states_created': states_created, 'ambiguous_events': ambiguous_events}
+
+
 def process_notification(db, notification, dry_run: bool = False) -> Dict[str, int]:
     """Notification 1건을 backfill. state 생성 + audit event 를 idempotent 하게 기록.
 
@@ -54,21 +67,12 @@ def process_notification(db, notification, dry_run: bool = False) -> Dict[str, i
     read_at_by_user, ambiguous = compute_read_and_ambiguous(notification, source_by_user)
 
     if dry_run:
-        existing = {
-            int(uid)
-            for (uid,) in db.query(NotificationUserState.user_id).filter(
-                NotificationUserState.notification_id == notification.id
-            )
-        }
-        states_created = sum(1 for uid in source_by_user if int(uid) not in existing)
-        ambiguous_events = 1 if (ambiguous and not has_ambiguous_event(db, notification.id)) else 0
-        return {'states_created': states_created, 'ambiguous_events': ambiguous_events}
+        return _count_only(db, notification, source_by_user, ambiguous)
 
     created = ensure_user_states(db, notification, source_by_user, read_at_by_user)
     for state in created:
-        # 백필 state 의 생성 시각은 실행 시점이 아니라 원본 알림 시각이 SSOT 다.
-        # 실행 머신 로컬 TZ(naive now)가 DB/워커 TZ 와 다르면 escalation cutoff
-        # 판정이 시간대 차만큼 밀리는 skew 가 생긴다 (2026-07-04 운영에서 확인).
+        # 받는 줄의 만든 시각은 지금이 아니라 원래 알림의 시각이다. 돌리는 컴퓨터의 시간대가 서버와 다르면
+        # 지금 시각을 넣었을 때 긴급 알림을 다시 울릴 때를 그 차이만큼 잘못 잡는다.
         state.created_at = notification.created_at
         state.updated_at = notification.created_at
         db.add(
