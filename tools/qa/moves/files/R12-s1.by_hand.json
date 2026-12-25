@@ -1,0 +1,54 @@
+{
+  "token_days": {
+    "why": "환경변수를 공통 함수 env_text 로 읽는다. 정해지는 날수는 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_how_many_days_a_link_lives"
+  },
+  "build_estimate_snapshot": {
+    "why": "회사 칸 · 계좌 칸 · 글 · 금액을 고르는 일을 작은 함수로 나눴다. 담는 칸과 차례는 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_copy_values_and_size_limit"
+  },
+  "_resolve_share_target": {
+    "why": "화면을 만들지 않고 안내 글과 답 번호를 돌려주게 하고 밑줄을 뗐다. 확인하는 차례는 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_every_link_state_and_kind_gets_the_same_answer"
+  },
+  "_record_view_history": {
+    "why": "이름으로 바로 부르고, 실패하면 전과 같은 기록만 남기고 화면은 보여 준다. 밑줄을 뗐다.",
+    "test": "tests/domains/test_share_new_routes.py::test_estimate_trouble"
+  },
+  "_collect_drawing_files": {
+    "why": "한 줄씩 담는 같은 글을 하나로 모으고 밑줄을 뗐다. 고르는 도면과 차례는 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_which_drawings_are_collected"
+  },
+  "_SHEET_IMAGE_ERRORS": {
+    "why": "Pillow 를 파일 맨 위에서 바로 부른다. 잡는 오류는 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_storage_trouble_gets_the_same_answer"
+  },
+  "_flatten_image": {
+    "why": "Pillow 를 파일 맨 위에서 바로 부른다. 하는 일은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_storage_trouble_gets_the_same_answer"
+  },
+  "_paste_resized": {
+    "why": "Pillow 를 파일 맨 위에서 바로 부른다. 하는 일은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_storage_trouble_gets_the_same_answer"
+  },
+  "_compose_drawing_sheet": {
+    "why": "늘 깔려 있는 Pillow 가 없을 때의 갈래를 없애고 짧게 고쳤다. 만들어지는 사진은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_long_sheet_is_shrunk_or_refused"
+  },
+  "view_shared_order": {
+    "why": "도면 화면 · 버킷 고르기 · 열람 횟수와 기록을 작은 함수로 나눴다. 화면 · 머리글 · 기록은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_every_link_state_and_kind_gets_the_same_answer"
+  },
+  "download_shared_drawings_zip": {
+    "why": "합본 사진과 함께 쓰는 확인을 _open_download 로 모으고, 묶는 일은 pack_drawings 로 옮겼다. 답 · 머리글 · 기록은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_every_link_state_and_kind_gets_the_same_answer"
+  },
+  "download_shared_drawings_sheet": {
+    "why": "묶음 파일과 함께 쓰는 확인을 _open_download 로 모았다. 답 · 머리글 · 기록은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_every_link_state_and_kind_gets_the_same_answer"
+  },
+  "api_share_create": {
+    "why": "문자에 담을 글 만들기와 기록 남기기를 두 함수로 나눴다. 저장하고 기록하는 차례는 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_create_link_for_every_person"
+  }
+}

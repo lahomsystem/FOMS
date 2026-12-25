@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import datetime
-import os
 import secrets
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.share.schemas.token import SHARE_KINDS, _DEFAULT_TOKEN_DAYS, hash_token
+from foms.areas.share.schemas.token import SHARE_KINDS, DEFAULT_TOKEN_DAYS, hash_token
 from foms.core.clock import now_utc_naive
+from foms.core.settings import env_text
 from models import OrderShareToken
 
 
@@ -18,13 +18,13 @@ def token_days() -> int:
     """공유 토큰 유효기간(일).
 
     Returns:
-        env ``FOMS_SHARE_TOKEN_DAYS`` 의 양의 정수 값, 아니면 기본 30(사용자 결정 D3).
+        env ``FOMS_SHARE_TOKEN_DAYS`` 의 양의 정수 값, 아니면 기본 30.
     """
     try:
-        days = int(os.environ.get('FOMS_SHARE_TOKEN_DAYS', ''))
+        days = int(env_text('FOMS_SHARE_TOKEN_DAYS'))
     except ValueError:
-        return _DEFAULT_TOKEN_DAYS
-    return days if days > 0 else _DEFAULT_TOKEN_DAYS
+        return DEFAULT_TOKEN_DAYS
+    return days if days > 0 else DEFAULT_TOKEN_DAYS
 
 
 def create_share_token(
@@ -41,7 +41,7 @@ def create_share_token(
         order_id: 대상 주문 id.
         kind: ``SHARE_KINDS`` 중 하나('drawing'|'estimate').
         created_by_user_id: 발급 직원 id(감사 표시용, 선택).
-        snapshot: estimate 전용 동결 렌더 데이터(T6 빌더 산출물, 선택).
+        snapshot: estimate 전용 동결 렌더 데이터(선택).
 
     Returns:
         (저장된 row, 토큰 원문) 튜플. row 는 flush 되어 id 가 있다.

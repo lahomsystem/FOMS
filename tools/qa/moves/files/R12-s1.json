@@ -5,10 +5,10 @@
       "from": [
         "foms/services/order_share.py:SHARE_KINDS",
         "foms/services/order_share.py:SNAPSHOT_KINDS",
-        "foms/services/order_share.py:_DEFAULT_TOKEN_DAYS",
+        "foms/services/order_share.py:_DEFAULT_TOKEN_DAYS as DEFAULT_TOKEN_DAYS",
         "foms/services/order_share.py:SNAPSHOT_MAX_BYTES",
         "foms/services/order_share.py:SNAPSHOT_TOO_LARGE_MSG",
-        "foms/services/order_share.py:_SNAPSHOT_ITEM_KEYS",
+        "foms/services/order_share.py:_SNAPSHOT_ITEM_KEYS as SNAPSHOT_ITEM_KEYS",
         "foms/services/order_share.py:SnapshotTooLargeError",
         "foms/services/order_share.py:VERIFY_OK",
         "foms/services/order_share.py:VERIFY_NOT_FOUND",
@@ -66,15 +66,14 @@
     "foms/areas/share/service/customer_target.py": {
       "about": "고객이 연 링크가 살아 있는지 가리고, 안 되면 안내 화면을 준다.",
       "from": [
-        "foms/api/share.py:_MSG_NOT_FOUND",
-        "foms/api/share.py:_MSG_GONE",
-        "foms/api/share.py:_MSG_UNAVAILABLE",
-        "foms/api/share.py:_error_page",
-        "foms/api/share.py:_resolve_share_target",
-        "foms/api/share.py:_release_db_before_storage",
-        "foms/api/share.py:_is_kakao_inapp",
-        "foms/api/share.py:_live_estimate_snapshot",
-        "foms/api/share.py:_record_view_history"
+        "foms/api/share.py:_MSG_NOT_FOUND as MSG_NOT_FOUND",
+        "foms/api/share.py:_MSG_GONE as MSG_GONE",
+        "foms/api/share.py:_MSG_UNAVAILABLE as MSG_UNAVAILABLE",
+        "foms/api/share.py:_resolve_share_target as resolve_share_target",
+        "foms/api/share.py:_release_db_before_storage as release_db_before_storage",
+        "foms/api/share.py:_is_kakao_inapp as is_kakao_inapp",
+        "foms/api/share.py:_live_estimate_snapshot as live_estimate_snapshot",
+        "foms/api/share.py:_record_view_history as record_view_history"
       ]
     },
     "foms/areas/share/service/drawing_files.py": {
@@ -82,20 +81,19 @@
       "from": [
         "foms/api/share.py:_PRESIGN_SECONDS",
         "foms/api/share.py:_IMAGE_EXTS",
-        "foms/api/share.py:_UNSAFE_NAME_CHARS",
-        "foms/api/share.py:_attachment_disposition",
-        "foms/api/share.py:_is_image",
-        "foms/api/share.py:_collect_drawing_files",
-        "foms/api/share.py:_safe_name_part"
+        "foms/api/share.py:_UNSAFE_NAME_CHARS as UNSAFE_NAME_CHARS",
+        "foms/api/share.py:_attachment_disposition as attachment_disposition",
+        "foms/api/share.py:_is_image as is_image",
+        "foms/api/share.py:_collect_drawing_files as collect_drawing_files",
+        "foms/api/share.py:_safe_name_part as safe_name_part"
       ]
     },
     "foms/areas/share/service/zip.py": {
       "about": "도면을 한 묶음(zip)으로 줄 때의 한도와 파일 이름.",
       "from": [
-        "foms/api/share.py:_ZIP_KINDS",
-        "foms/api/share.py:_ZIP_MAX_TOTAL_BYTES",
+        "foms/api/share.py:_ZIP_KINDS as ZIP_KINDS",
+        "foms/api/share.py:_ZIP_MAX_TOTAL_BYTES as ZIP_MAX_TOTAL_BYTES",
         "foms/api/share.py:_ZIP_SPOOL_MAX_BYTES",
-        "foms/api/share.py:_ZIP_CHUNK_BYTES",
         "foms/api/share.py:_MSG_ZIP_TOO_LARGE",
         "foms/api/share.py:_MSG_ZIP_PARTIAL",
         "foms/api/share.py:_zip_entry_name"
@@ -108,7 +106,6 @@
         "foms/api/share.py:_SHEET_GAP",
         "foms/api/share.py:_SHEET_MAX_PIXELS",
         "foms/api/share.py:_SHEET_IMAGE_ERRORS",
-        "foms/api/share.py:_SHEET_GATE",
         "foms/api/share.py:_SHEET_POOL_NAME",
         "foms/api/share.py:_SHEET_WAIT_SECONDS",
         "foms/api/share.py:_MSG_SHEET_PARTIAL",
@@ -120,13 +117,13 @@
         "foms/api/share.py:_compose_drawing_sheet",
         "foms/api/share.py:_compose_sheet_job",
         "foms/api/share.py:_read_sheet_blobs",
-        "foms/api/share.py:_build_sheet_png"
+        "foms/api/share.py:_build_sheet_png as build_sheet_png"
       ]
     },
     "foms/areas/share/routes/customer.py": {
       "about": "고객이 로그인 없이 여는 공유 화면과 내려받기 주소.",
       "from": [
-        "foms/api/share.py:_share_headers",
+        "foms/api/share.py:_ZIP_CHUNK_BYTES",
         "foms/api/share.py:view_shared_order",
         "foms/api/share.py:download_shared_drawings_zip",
         "foms/api/share.py:download_shared_drawings_sheet"
@@ -135,9 +132,10 @@
     "foms/areas/share/routes/common.py": {
       "about": "직원 쪽 공유 주소가 함께 쓰는 답 모양과 가리는 규칙.",
       "from": [
-        "foms/api/share.py:_SHARE_ROLES",
-        "foms/api/share.py:_envelope",
-        "foms/api/share.py:_share_hidden_from_user"
+        "foms/api/share.py:_SHARE_ROLES as SHARE_ROLES",
+        "foms/api/share.py:_envelope as envelope",
+        "foms/api/share.py:_share_hidden_from_user as share_hidden_from_user",
+        "foms/api/share.py:_error_page as error_page"
       ]
     },
     "foms/areas/share/routes/staff.py": {

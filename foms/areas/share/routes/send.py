@@ -10,7 +10,7 @@ from flask import request, session, url_for
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.share.routes.common import _SHARE_ROLES, _envelope, _share_hidden_from_user
+from foms.areas.share.routes.common import SHARE_ROLES, envelope, share_hidden_from_user
 from foms.areas.share.service.send_text import _send_sms_with_fallback
 from foms.areas.share.service.send_variables import (
     _SMS_BUCKET_SECONDS,
@@ -37,7 +37,7 @@ logger = logging.getLogger("foms.api.share")
 
 
 @login_required
-@role_required(_SHARE_ROLES)
+@role_required(SHARE_ROLES)
 def api_share_send_sms(share_id: int):
     """공유 링크 문자 발송(LMS) — 발급 직후 화면에서만 가능(D2·플랜 §1).
 
@@ -57,20 +57,20 @@ def api_share_send_sms(share_id: int):
         토큰 불일치 400, 죽은 링크 410, 미설정 503.
     """
     row = db_session.get(OrderShareToken, share_id)
-    if row is None or _share_hidden_from_user(row):
-        return _envelope(None, 'share_not_found', 404)
+    if row is None or share_hidden_from_user(row):
+        return envelope(None, 'share_not_found', 404)
 
     body = request.get_json(silent=True) or {}
     body = body if isinstance(body, dict) else {}
     token = str(body.get('token') or '')
     if not token or share_service.hash_token(token) != row.token_hash:
         # 해시-온리 저장 — 원문 없이는 URL 재구성 불가. 목록의 과거 항목은 재발급 유도.
-        return _envelope(None, 'token_mismatch', 400)
+        return envelope(None, 'token_mismatch', 400)
 
     _, code = share_service.verify_token(db_session, token)
     if code != share_service.VERIFY_OK:
         # 만료·회수 링크의 문자 발송 금지(죽은 링크 문자 차단 — 플랜 T8 계약).
-        return _envelope(None, f'share_{code}', 410)
+        return envelope(None, f'share_{code}', 410)
 
     order = (
         db_session.query(Order)
@@ -78,21 +78,21 @@ def api_share_send_sms(share_id: int):
         .one_or_none()
     )
     if order is None:
-        return _envelope(None, 'order_not_found', 404)
+        return envelope(None, 'order_not_found', 404)
     # PARTNER-02: 협력사 주문 고객에게는 우리가 보내지 않는다(협력사가 따로 연락 — 2026-10-08 결정).
     if is_partner_order(order):
-        return _envelope(None, ka.PARTNER_ORDER_REASON, 409)
+        return envelope(None, ka.PARTNER_ORDER_REASON, 409)
 
     # 보내기 창 '번호 바꾸기'(Q5-②): 본문 to_phone 은 이번 발송에만 쓰고 원문은 저장하지 않는다.
     to_phone, phone_override, phone_err = resolve_send_phone(order.structured_data, body)
     if phone_err:
-        return _envelope(None, phone_err, 400)
+        return envelope(None, phone_err, 400)
 
     actor_user_id = session.get('user_id')
     brand = ka.resolve_brand(order.structured_data or {})
     from_phone, sender_source = _resolve_sender(order, brand)
     if not from_phone:
-        return _envelope(None, 'not_configured', 503)
+        return envelope(None, 'not_configured', 503)
 
     kind_label = share_doc_label(order.structured_data, row.kind)
     url = url_for('share_view.view_shared_order', token=token, _external=True)
@@ -130,7 +130,7 @@ def api_share_send_sms(share_id: int):
         db_session.commit()
     except IntegrityError:
         db_session.rollback()
-        return _envelope(None, 'duplicate_send', 409)
+        return envelope(None, 'duplicate_send', 409)
 
     # --- 동기 발송 (WORKER_OFF — 알림톡 T0.decision 계승) ---
     error, attempts = _send_sms_with_fallback(
@@ -162,11 +162,11 @@ def api_share_send_sms(share_id: int):
                 **({'to_phone_override': True} if phone_override else {}),
                 'sender_source': attempts[-1]['source'] if attempts else None, **context},
     )
-    return _envelope({'sent': error is None, 'error': error, 'last_share': last_share}, error)
+    return envelope({'sent': error is None, 'error': error, 'last_share': last_share}, error)
 
 
 @login_required
-@role_required(_SHARE_ROLES)
+@role_required(SHARE_ROLES)
 def api_share_send_alimtalk(share_id: int):
     """공유 링크 알림톡 발송 — 발급 직후 화면에서만 가능(send-sms 와 대칭).
 
@@ -186,18 +186,18 @@ def api_share_send_alimtalk(share_id: int):
         토큰 불일치 400, 죽은 링크 410, 미설정 503.
     """
     row = db_session.get(OrderShareToken, share_id)
-    if row is None or _share_hidden_from_user(row):
-        return _envelope(None, 'share_not_found', 404)
+    if row is None or share_hidden_from_user(row):
+        return envelope(None, 'share_not_found', 404)
 
     body = request.get_json(silent=True) or {}
     body = body if isinstance(body, dict) else {}
     token = str(body.get('token') or '')
     if not token or share_service.hash_token(token) != row.token_hash:
-        return _envelope(None, 'token_mismatch', 400)
+        return envelope(None, 'token_mismatch', 400)
 
     _, code = share_service.verify_token(db_session, token)
     if code != share_service.VERIFY_OK:
-        return _envelope(None, f'share_{code}', 410)
+        return envelope(None, f'share_{code}', 410)
 
     order = (
         db_session.query(Order)
@@ -205,15 +205,15 @@ def api_share_send_alimtalk(share_id: int):
         .one_or_none()
     )
     if order is None:
-        return _envelope(None, 'order_not_found', 404)
+        return envelope(None, 'order_not_found', 404)
     # PARTNER-02: 협력사 주문 고객에게는 우리가 보내지 않는다(협력사가 따로 연락 — 2026-10-08 결정).
     if is_partner_order(order):
-        return _envelope(None, ka.PARTNER_ORDER_REASON, 409)
+        return envelope(None, ka.PARTNER_ORDER_REASON, 409)
 
     # 보내기 창 '번호 바꾸기'(Q5-②): 본문 to_phone 은 이번 발송에만 쓰고 원문은 저장하지 않는다.
     to_phone, phone_override, phone_err = resolve_send_phone(order.structured_data, body)
     if phone_err:
-        return _envelope(None, phone_err, 400)
+        return envelope(None, phone_err, 400)
 
     actor_user_id = session.get('user_id')
     brand = ka.resolve_brand(order.structured_data or {})
@@ -234,7 +234,7 @@ def api_share_send_alimtalk(share_id: int):
         template_id = ka._env(f'SOLAPI_TEMPLATE_SHARE_ID_{brand}')
     from_phone, sender_source = _resolve_sender(order, brand)
     if not (pf_id and template_id and from_phone):
-        return _envelope(None, 'not_configured', 503)
+        return envelope(None, 'not_configured', 503)
 
     pair_ids: dict[str, int] = {}
     consult_tags: dict[str, Any] = {}
@@ -248,7 +248,7 @@ def api_share_send_alimtalk(share_id: int):
             drawing_row, drawing_token, estimate_row, estimate_token = _issue_pair_tokens(order)
         except share_service.SnapshotTooLargeError:
             db_session.rollback()
-            return _envelope(None, 'snapshot_too_large', 400)
+            return envelope(None, 'snapshot_too_large', 400)
         variables = _share_both_variables(order, drawing_token=drawing_token,
                                           estimate_token=estimate_token, brand=brand)
         pair_ids = {'drawing_share_id': drawing_row.id, 'estimate_share_id': estimate_row.id}
@@ -282,7 +282,7 @@ def api_share_send_alimtalk(share_id: int):
         db_session.commit()
     except IntegrityError:
         db_session.rollback()
-        return _envelope(None, 'duplicate_send', 409)
+        return envelope(None, 'duplicate_send', 409)
 
     # --- 동기 발송 — 알림톡 실패 시 Solapi failover 가 from_ 번호로 SMS 대체발송 ---
     error: Optional[str] = None
@@ -326,7 +326,7 @@ def api_share_send_alimtalk(share_id: int):
                              else 'share_both' if use_both else 'share'),
                 'sender_source': sender_source, **pair_ids, **context},
     )
-    return _envelope({'sent': error is None, 'error': error, 'last_share': last_share}, error)
+    return envelope({'sent': error is None, 'error': error, 'last_share': last_share}, error)
 
 
 NEW_VIEWS = {

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import io
 import logging
-import threading
 from typing import Any, Optional
 
-from foms.api.share import Image, UnidentifiedImageError, _PILLOW_AVAILABLE
-from foms.areas.share.service.customer_target import _MSG_UNAVAILABLE
-from foms.areas.share.service.zip import _ZIP_MAX_TOTAL_BYTES
+from PIL import Image, UnidentifiedImageError
+
+from foms.api.share import _SHEET_GATE
+from foms.areas.share.service.customer_target import MSG_UNAVAILABLE
+from foms.areas.share.service.zip import ZIP_MAX_TOTAL_BYTES
 from foms.core.jobs import run_cpu_dedicated
 
 logger = logging.getLogger("foms.api.share")
@@ -30,17 +31,8 @@ _SHEET_GAP = 16
 #: (static/js/orders/share-contract.js 의 MAX_CANVAS_PIXELS).
 _SHEET_MAX_PIXELS = 16_000_000
 
-#: Pillow 가 던지는 좁은 예외 묶음. broad ``except Exception`` 은 failopen 인벤토리
-#: 게이트가 잡으므로 쓰지 않는다(UnidentifiedImageError 는 OSError 하위지만 명시한다).
-_SHEET_IMAGE_ERRORS: tuple[type[BaseException], ...] = (OSError, ValueError,
-                                                        UnidentifiedImageError)
-if _PILLOW_AVAILABLE:  # DecompressionBombError 는 Exception 직계라 따로 넣어야 한다
-    _SHEET_IMAGE_ERRORS = _SHEET_IMAGE_ERRORS + (Image.DecompressionBombError,)
-
-#: 합본은 프로세스마다 한 번에 하나만 만든다. 큰 합본 하나가 원본 바이트 · 캔버스로 수백 MB 를
-#: 쓰므로 여럿이 겹치면 web 메모리가 터진다. R2 를 읽기 **전에** 줄을 세운다(받은 원본도 메모리다).
-#: gunicorn 이 gevent 패치를 먼저 하므로(app.py) 이 세마포는 기다리는 동안 다른 요청에 양보한다.
-_SHEET_GATE = threading.BoundedSemaphore(1)
+#: 사진을 풀거나 저장할 때 Pillow 가 내는 오류.
+_SHEET_IMAGE_ERRORS = (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError)
 
 # 합본 전용 일꾼 스레드 이름 — 공용 풀(펜 메모 · HEIC · 도면 자르기)과 따로 돈다.
 _SHEET_POOL_NAME = 'share-sheet'
@@ -137,60 +129,38 @@ def _paste_resized(sheet, blob: bytes, width: int, height: int, offset: int) -> 
 
 def _compose_drawing_sheet(blobs: list[bytes], *,
                            share_id: int) -> tuple[Optional[bytes], Optional[str]]:
-    """도면 이미지들을 세로로 이어 붙인 합본 PNG 를 만든다.
+    """도면 사진을 세로로 이어 붙여 PNG 한 장으로 만든다.
 
-    카카오톡 인앱 웹뷰는 ``<a download>`` 를 무시하고 ``window.print()`` 도 없다.
-    남는 길은 **이미지를 길게 눌러 사진첩에 저장**뿐이라, 여러 장을 한 장으로 합쳐
-    한 번의 롱프레스로 전부 가져가게 한다(ZIP 은 폰에서 풀 수단이 없다).
-
-    폭은 가장 넓은 장 기준으로 통일하되 :data:`_SHEET_MAX_WIDTH` 를 상한으로 둔다.
-    총 픽셀이 :data:`_SHEET_MAX_PIXELS` 를 넘으면 **거절하지 않고** 비율대로 줄여
-    맞춘다 — 여기서 거절하면 고객이 도면을 받을 길이 아예 없어진다.
-
-    두 바퀴로 돈다(설계서 2026-12-21 3.2). 첫 바퀴는 머리만 읽어 크기로 배치를 정하고,
-    둘째 바퀴는 한 장씩 풀어 줄여 붙이고 바로 닫는다 — 예전처럼 모든 장을 원본 크기로
-    한꺼번에 풀어 들지 않는다. 줄이기는 그대로 LANCZOS 이고 미리 줄여 읽기(draft)는 쓰지 않는다
-    (도면의 가는 선이 뭉개진다). 그래서 결과 바이트는 예전과 같다. DB · 저장소 · ``request`` 를
-    쓰지 않는 순수 계산이라 :func:`run_cpu_dedicated` 로 넘길 수 있다.
+    먼저 크기만 읽어 자리를 정하고, 그다음 한 장씩 풀어 붙이고 닫는다. 모두 한꺼번에 풀면 메모리가 모자란다.
+    가는 선이 뭉개지지 않게 미리 줄여 읽지 않는다. DB 와 요청을 쓰지 않아 일꾼 스레드에서 돌 수 있다.
 
     Args:
-        blobs: 이미지 원본 바이트 목록(순서 = 화면 카드 순서).
-        share_id: 로그 식별자(토큰 원문은 남기지 않는다).
+        blobs: 사진 원본 목록(화면 차례).
+        share_id: 로그에 적을 공유 번호.
 
     Returns:
-        성공이면 ``(png 바이트, None)``. 실패면 ``(None, 고객 안내 문구)``.
+        ``(PNG, None)`` 또는 ``(None, 고객 안내 글)``.
     """
-    if not _PILLOW_AVAILABLE:
-        logger.error('공유 합본 사진 fail-closed: Pillow 미설치 (share_id=%s)', share_id)
-        return None, _MSG_UNAVAILABLE
-
-    sheet = None
     try:
         sizes: list[tuple[int, int]] = []
         for blob in blobs:
-            with Image.open(io.BytesIO(blob)) as head:  # 머리만 읽는다(풀지 않음)
+            with Image.open(io.BytesIO(blob)) as head:
                 sizes.append(head.size)
-
         width, heights, total = _sheet_plan(sizes, share_id=share_id)
         if width is None:
             return None, _MSG_SHEET_TOO_LARGE
-
-        sheet = Image.new('RGB', (width, total), (255, 255, 255))
-        offset = 0
-        for blob, height in zip(blobs, heights):
-            _paste_resized(sheet, blob, width, height, offset)
-            offset += height + _SHEET_GAP
-        buffer = io.BytesIO()
-        sheet.save(buffer, format='PNG')
+        with Image.new('RGB', (width, total), (255, 255, 255)) as sheet:
+            offset = 0
+            for blob, height in zip(blobs, heights):
+                _paste_resized(sheet, blob, width, height, offset)
+                offset += height + _SHEET_GAP
+            buffer = io.BytesIO()
+            sheet.save(buffer, format='PNG')
         return buffer.getvalue(), None
     except _SHEET_IMAGE_ERRORS:
-        # broad catch 금지(failopen 인벤토리) — Pillow 가 실제로 던지는 타입만 잡는다.
         logger.error('공유 합본 사진 합성 실패: share_id=%s files=%d',
                      share_id, len(blobs), exc_info=True)
         return None, _MSG_SHEET_PARTIAL
-    finally:
-        if sheet is not None:
-            sheet.close()
 
 
 def _compose_sheet_job(blobs: list[bytes], share_id: int) -> tuple[Optional[bytes], Optional[str]]:
@@ -202,7 +172,7 @@ def _read_sheet_blobs(storage: Any, images: list[dict[str, str]],
                       share_id: int) -> tuple[Optional[list[bytes]], Optional[str]]:
     """합본에 쓸 원본 바이트를 R2 에서 읽는다(트랜잭션 밖에서 부른다).
 
-    받은 원본 바이트 합계에 ZIP 과 같은 상한(:data:`_ZIP_MAX_TOTAL_BYTES`)을 둔다.
+    받은 원본 바이트 합계에 ZIP 과 같은 상한(:data:`ZIP_MAX_TOTAL_BYTES`)을 둔다.
 
     Args:
         storage: R2 저장소.
@@ -223,15 +193,15 @@ def _read_sheet_blobs(storage: Any, images: list[dict[str, str]],
                          share_id, entry['key'])
             return None, _MSG_SHEET_PARTIAL
         total_bytes += len(blob)
-        if total_bytes > _ZIP_MAX_TOTAL_BYTES:
+        if total_bytes > ZIP_MAX_TOTAL_BYTES:
             logger.error('공유 합본 사진 용량 초과: share_id=%s bytes=%s limit=%s files=%s',
-                         share_id, total_bytes, _ZIP_MAX_TOTAL_BYTES, len(images))
+                         share_id, total_bytes, ZIP_MAX_TOTAL_BYTES, len(images))
             return None, _MSG_SHEET_TOO_LARGE
         blobs.append(blob)
     return blobs, None
 
 
-def _build_sheet_png(storage: Any, images: list[dict[str, str]],
+def build_sheet_png(storage: Any, images: list[dict[str, str]],
                      share_id: int) -> tuple[Optional[bytes], Optional[str]]:
     """줄을 서서(프로세스마다 한 번에 하나) 원본을 읽고 합본을 만든다.
 
@@ -244,7 +214,7 @@ def _build_sheet_png(storage: Any, images: list[dict[str, str]],
     if not _SHEET_GATE.acquire(timeout=_SHEET_WAIT_SECONDS):
         logger.warning('공유 합본 사진 줄 대기 초과: share_id=%s wait=%ss',
                        share_id, _SHEET_WAIT_SECONDS)
-        return None, _MSG_UNAVAILABLE
+        return None, MSG_UNAVAILABLE
     try:
         blobs, message = _read_sheet_blobs(storage, images, share_id)
         if blobs is None:
