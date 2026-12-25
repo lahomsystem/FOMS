@@ -1,0 +1,33 @@
+{
+ "moves": {
+  "frontend/drawing_base/items/item-cancel.ts": {
+   "about": "제품 취소와 한 장 빼기 — drawing-item-cancel.",
+   "from": [
+    "static/js/foms/drawing-item-cancel.js:MODAL_ID",
+    "static/js/foms/drawing-item-cancel.js:target",
+    "static/js/foms/drawing-item-cancel.js:busy",
+    "static/js/foms/drawing-item-cancel.js:q",
+    "static/js/foms/drawing-item-cancel.js:showError",
+    "static/js/foms/drawing-item-cancel.js:key",
+    "static/js/foms/drawing-item-cancel.js:payloadBody",
+    "static/js/foms/drawing-item-cancel.js:submit"
+   ]
+  },
+  "frontend/drawing_base/items/remove-one.ts": {
+   "about": "제품 취소와 한 장 빼기 — drawing-remove-one.",
+   "from": [
+    "static/js/foms/drawing-remove-one.js:MODAL_ID",
+    "static/js/foms/drawing-remove-one.js:target",
+    "static/js/foms/drawing-remove-one.js:busy",
+    "static/js/foms/drawing-remove-one.js:MODAL_HTML",
+    "static/js/foms/drawing-remove-one.js:q",
+    "static/js/foms/drawing-remove-one.js:ensureModal",
+    "static/js/foms/drawing-remove-one.js:showError",
+    "static/js/foms/drawing-remove-one.js:syncSubmit",
+    "static/js/foms/drawing-remove-one.js:idemKey",
+    "static/js/foms/drawing-remove-one.js:submit",
+    "static/js/foms/drawing-remove-one.js:open"
+   ]
+  }
+ }
+}

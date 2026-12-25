@@ -49,6 +49,10 @@ os.environ.setdefault("FOMS_BASE_URL", "https://foms.test")
 
 from sqlalchemy import text
 
+from tests.support import outbound_watch
+
+_outbound = outbound_watch.start()  # 앱을 읽는 동안 나가려는 것도 막는다
+
 from app import app as flask_app
 from db import db_session, Base, engine
 from models import (
@@ -134,6 +138,7 @@ from tests import _big_run_lock, _pg_lane_notice  # noqa: E402
 
 @pytest.hookimpl(trylast=True)
 def pytest_configure(config):
+    config.pluginmanager.register(_outbound)
     _big_run_lock.configure(config)
 
 

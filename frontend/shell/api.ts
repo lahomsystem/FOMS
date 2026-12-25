@@ -22,9 +22,15 @@ export class Refused extends Error {
   }
 }
 
+/** 서버가 적은 까닭에서 직원이 읽을 글을 꺼낸다. 글로 올 때도 있고 `{code, message}` 로 올 때도 있다. 글이 없으면 빈 글이다. */
+export function reasonText(reason: unknown): string {
+  const text = reason && typeof reason === 'object' ? (reason as { message?: unknown }).message : reason;
+  return text ? String(text) : '';
+}
+
 /** 서버가 적어 준 까닭. 적힌 것이 없으면 상태 번호를 적는다. */
 export function reasonOrStatus(reason: unknown, response: Response): string {
-  return reason ? String(reason) : `서버 응답 오류 (HTTP ${response.status})`;
+  return reasonText(reason) || `서버 응답 오류 (HTTP ${response.status})`;
 }
 
 async function call<T>(url: string, options: RequestInit): Promise<{ response: Response; body: Envelope<T> | null }> {
@@ -38,6 +44,13 @@ async function call<T>(url: string, options: RequestInit): Promise<{ response: R
 export async function getData<T>(url: string, refusalText: RefusalText): Promise<T> {
   const { response, body } = await call<T>(url, { headers: { Accept: 'application/json' } });
   if (response.ok && body?.success === true && body.data) return body.data;
+  throw new Refused(refusalText(response, body), response.status);
+}
+
+/** 답을 통째로 받아 온다. 내용을 `data` 에 담지 않고 답의 바깥 칸에 늘어놓는 옛 주소에 쓴다. `success` 칸이 없으면 받아들인 것으로 본다. */
+export async function getWhole<T extends object>(url: string, refusalText: RefusalText): Promise<T> {
+  const { response, body } = await call<unknown>(url, { headers: { Accept: 'application/json' } });
+  if (response.ok && body && body.success !== false) return body as T;
   throw new Refused(refusalText(response, body), response.status);
 }
 

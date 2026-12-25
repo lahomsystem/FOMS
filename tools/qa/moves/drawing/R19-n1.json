@@ -1,0 +1,52 @@
+{
+  "moves": {
+    "foms/areas/drawing_pen/service/final_pen_save.py": {
+      "about": "확정 도면 위에 펜으로 쓴 것 저장의 규칙.",
+      "from": [
+        "foms/services/orders/final_pen_save.py:*"
+      ]
+    },
+    "foms/areas/drawing_pen/routes/final_pen.py": {
+      "about": "확정 도면 펜의 주소.",
+      "from": [
+        "foms/api/drawing/final_pen.py:MAX_PAYLOAD_CHARS",
+        "foms/api/drawing/final_pen.py:_ok",
+        "foms/api/drawing/final_pen.py:_fail",
+        "foms/api/drawing/final_pen.py:_refused",
+        "foms/api/drawing/final_pen.py:_gate",
+        "foms/api/drawing/final_pen.py:_payload",
+        "foms/api/drawing/final_pen.py:api_order_final_pen_get",
+        "foms/api/drawing/final_pen.py:api_order_final_pen_put"
+      ]
+    },
+    "foms/areas/drawing_pen/service/final_pen.py": {
+      "about": "확정 도면 펜의 규칙.",
+      "from": [
+        "foms/api/drawing/final_pen.py:_Unauthorized",
+        "foms/api/drawing/final_pen.py:_saved_state"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

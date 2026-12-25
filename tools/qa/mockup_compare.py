@@ -27,6 +27,7 @@ if str(REPO) not in sys.path:
 
 from tools.qa import mockup_diff as md  # noqa: E402
 from tools.qa import mockup_extract as mx  # noqa: E402
+from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.mockup_compare_report import (  # noqa: E402
     CODE_NAMES, DIFF, EMPTY, SAME, TOOL, draw_images, words_table, write_report)
 
@@ -190,7 +191,7 @@ def _outside(route: Any) -> None:
     """
     req = route.request
     if req.method == "GET" and req.resource_type in LOOK_ONLY:
-        route.continue_()
+        send(route)
     else:
         route.abort()
 

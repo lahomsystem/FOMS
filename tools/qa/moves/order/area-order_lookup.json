@@ -1,0 +1,159 @@
+{
+  "moves": {
+    "foms/areas/order_lookup/routes/api.py": {
+      "about": "주문을 찾는 주소(가까운 주문 · 같은 고객의 열린 주문 · 달력에 올릴 주문).",
+      "from": [
+        "foms/api/orders/__init__.py:api_orders_nearby",
+        "foms/api/orders/__init__.py:api_orders",
+        "foms/api/orders/__init__.py:api_open_orders_for_customer"
+      ]
+    },
+    "foms/areas/order_lookup/service/nearby.py": {
+      "about": "가까운 곳의 주문을 찾는다.",
+      "from": [
+        "foms/api/orders/nearby.py:NEARBY_KINDS",
+        "foms/api/orders/nearby.py:MEASUREMENT_ROUTE_TIMEOUT_SEC",
+        "foms/api/orders/nearby.py:_kind_is_empty",
+        "foms/api/orders/nearby.py:nearby_orders_response"
+      ]
+    },
+    "foms/areas/order_lookup/service/calendar.py": {
+      "about": "달력에 올릴 주문을 만든다.",
+      "from": [
+        "foms/api/orders/calendar.py:_STATUS_COLORS",
+        "foms/api/orders/calendar.py:_apply_erp_order_display_overrides",
+        "foms/api/orders/calendar.py:_build_start_date_value",
+        "foms/api/orders/calendar.py:_build_status_time_map",
+        "foms/api/orders/calendar.py:calendar_orders_response"
+      ]
+    },
+    "foms/areas/order_lookup/service/open_for_customer.py": {
+      "about": "같은 고객의 열린 주문을 답한다.",
+      "from": [
+        "foms/api/orders/open_for_customer.py:open_orders_for_customer_response"
+      ]
+    },
+    "foms/areas/order_lookup/service/open_orders.py": {
+      "about": "전화와 주소로 같은 고객의 열린 주문을 찾는다.",
+      "from": [
+        "foms/services/orders/open_order_lookup.py:logger",
+        "foms/services/orders/open_order_lookup.py:OPEN_ORDER_NOTICE_LIMIT",
+        "foms/services/orders/open_order_lookup.py:OPEN_ORDER_RECORD_CAP",
+        "foms/services/orders/open_order_lookup.py:_MAX_INPUT_PHONES",
+        "foms/services/orders/open_order_lookup.py:_input_phones",
+        "foms/services/orders/open_order_lookup.py:_is_placeholder",
+        "foms/services/orders/open_order_lookup.py:_matches",
+        "foms/services/orders/open_order_lookup.py:_stage_label",
+        "foms/services/orders/open_order_lookup.py:find_open_orders_with_more",
+        "foms/services/orders/open_order_lookup.py:find_open_orders_for_customer",
+        "foms/services/orders/open_order_lookup.py:created_event_payload"
+      ]
+    },
+    "foms/areas/order_lookup/queries/open_orders.py": {
+      "about": "전화와 주소로 같은 고객의 열린 주문을 찾는다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/open_order_lookup.py:DONE_STAGE_CODES",
+        "foms/services/orders/open_order_lookup.py:_PHONE_SCAN_CAP",
+        "foms/services/orders/open_order_lookup.py:_ADDRESS_SCAN_CAP",
+        "foms/services/orders/open_order_lookup.py:_COLUMNS",
+        "foms/services/orders/open_order_lookup.py:_open_orders",
+        "foms/services/orders/open_order_lookup.py:_by_phone",
+        "foms/services/orders/open_order_lookup.py:_by_address",
+        "foms/services/orders/open_order_lookup.py:_construction_dates"
+      ]
+    },
+    "foms/areas/order_lookup/routes/blueprint.py": {
+      "about": "주문에 붙은 도면 한 장을 올리고 읽고 지우는 주소.",
+      "from": [
+        "foms/api/erp_orders_blueprint.py:logger",
+        "foms/api/erp_orders_blueprint.py:_TICKET_CATEGORY",
+        "foms/api/erp_orders_blueprint.py:_POLICY",
+        "foms/api/erp_orders_blueprint.py:_GENERIC_ERROR",
+        "foms/api/erp_orders_blueprint.py:_current_user",
+        "foms/api/erp_orders_blueprint.py:_err",
+        "foms/api/erp_orders_blueprint.py:_require_policy",
+        "foms/api/erp_orders_blueprint.py:api_upload_blueprint",
+        "foms/api/erp_orders_blueprint.py:api_blueprint_complete",
+        "foms/api/erp_orders_blueprint.py:api_get_blueprint",
+        "foms/api/erp_orders_blueprint.py:api_delete_blueprint",
+        "foms/api/erp_orders_blueprint.py:_content_type"
+      ]
+    },
+    "foms/areas/order_lookup/service/blueprint.py": {
+      "about": "주문에 붙은 도면 한 장을 적고 지운다.",
+      "from": [
+        "foms/services/orders/blueprint_projection.py:BLUEPRINT_KEY",
+        "foms/services/orders/blueprint_projection.py:CURRENT_SUBKEY",
+        "foms/services/orders/blueprint_projection.py:VIEW_URL_PREFIX",
+        "foms/services/orders/blueprint_projection.py:EVENT_SET",
+        "foms/services/orders/blueprint_projection.py:EVENT_REPLACED",
+        "foms/services/orders/blueprint_projection.py:EVENT_DELETED",
+        "foms/services/orders/blueprint_projection.py:PROVENANCE_TICKET",
+        "foms/services/orders/blueprint_projection.py:PROVENANCE_BACKFILL",
+        "foms/services/orders/blueprint_projection.py:STORAGE_DELETE",
+        "foms/services/orders/blueprint_projection.py:get_current_blueprint",
+        "foms/services/orders/blueprint_projection.py:_view_url",
+        "foms/services/orders/blueprint_projection.py:derive_object_key",
+        "foms/services/orders/blueprint_projection.py:_write_current",
+        "foms/services/orders/blueprint_projection.py:_enqueue_storage_delete",
+        "foms/services/orders/blueprint_projection.py:set_current_blueprint",
+        "foms/services/orders/blueprint_projection.py:clear_current_blueprint"
+      ]
+    },
+    "foms/areas/order_lookup/queries/blueprint.py": {
+      "about": "주문에 붙은 도면 한 장을 적고 지운다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/blueprint_projection.py:_new_event",
+        "foms/services/orders/blueprint_projection.py:_remove_attachment"
+      ]
+    },
+    "foms/areas/order_lookup/routes/storage.py": {
+      "about": "수납장 현황 화면과 칸을 고치는 주소.",
+      "from": [
+        "foms/web/admin/storage.py:storage_dashboard",
+        "foms/web/admin/storage.py:update_storage_field"
+      ]
+    },
+    "foms/areas/order_lookup/service/storage.py": {
+      "about": "수납장 칸 하나를 고치고 적는다.",
+      "from": [
+        "foms/web/admin/storage.py:STORAGE_CABINET_COMMAND",
+        "foms/web/admin/storage.py:STORAGE_SHIPPING_COMMAND",
+        "foms/web/admin/storage.py:_STORAGE_TYPED_FIELDS",
+        "foms/web/admin/storage.py:_VALID_CABINET_STATUSES",
+        "foms/web/admin/storage.py:_json_error",
+        "foms/web/admin/storage.py:_coerce_shipping_fee",
+        "foms/web/admin/storage.py:_authorize_storage_field",
+        "foms/web/admin/storage.py:_validate_storage_value",
+        "foms/web/admin/storage.py:_storage_hashes",
+        "foms/web/admin/storage.py:_storage_ledger_text",
+        "foms/web/admin/storage.py:_storage_ledger_op",
+        "foms/web/admin/storage.py:_parse_if_match",
+        "foms/web/admin/storage.py:_commit_storage_field",
+        "foms/web/admin/storage.py:update_storage_field_response"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

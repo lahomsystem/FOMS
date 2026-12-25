@@ -1,0 +1,14 @@
+{
+  "moves": {
+    "foms/core/job_queue.py": {
+      "about": "뒤에서 돌 일을 대기열에 넣는다.",
+      "from": [
+        "foms/services/jobs/queue.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

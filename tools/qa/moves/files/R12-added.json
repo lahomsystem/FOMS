@@ -1,0 +1,35 @@
+{
+  "moves": {
+    "foms/areas/attachments/service/drawing_upload_guard.py": {
+      "about": "도면 칸에 올려도 되는 파일인지 본다.",
+      "from": [
+        "foms/services/files/drawing_upload_guard.py:*"
+      ]
+    },
+    "foms/areas/share/service/regional_auto_share.py": {
+      "about": "지방 주문의 공유 링크를 저절로 보낸다.",
+      "from": [
+        "foms/services/orders/regional_auto_share.py:*"
+      ]
+    },
+    "foms/areas/share/service/regional_auto_share_worker.py": {
+      "about": "저절로 보내기를 워커에서 이어 한다.",
+      "from": [
+        "foms/services/orders/regional_auto_share_worker.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "attachments_bp.route",
+    "files_bp.route",
+    "share_api_bp.route",
+    "share_view_bp.after_request",
+    "share_view_bp.get",
+    "share_view_bp.route"
+  ]
+}

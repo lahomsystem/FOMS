@@ -1,0 +1,162 @@
+{
+  "moves": {
+    "foms/areas/order_new/service/drafts.py": {
+      "about": "쓰다 만 주문을 저장하고 다시 읽는다.",
+      "from": [
+        "foms/services/order_draft_service.py:_DRAFT_V1_REQUIRED",
+        "foms/services/order_draft_service.py:_NEW_DRAFT_TTL_DAYS",
+        "foms/services/order_draft_service.py:_EDIT_DRAFT_TTL_HOURS",
+        "foms/services/order_draft_service.py:SEND_KIND_ALIMTALK",
+        "foms/services/order_draft_service.py:SEND_KIND_CHANNEL_MEASURE",
+        "foms/services/order_draft_service.py:_SEND_KINDS",
+        "foms/services/order_draft_service.py:has_send_history_clause",
+        "foms/services/order_draft_service.py:OrderDraftConflictError",
+        "foms/services/order_draft_service.py:OrderDraftUnchanged",
+        "foms/services/order_draft_service.py:OrderDraftNotFoundError",
+        "foms/services/order_draft_service.py:format_updated_at",
+        "foms/services/order_draft_service.py:parse_updated_at",
+        "foms/services/order_draft_service.py:_expires_at_for_key",
+        "foms/services/order_draft_service.py:validate_draft_payload",
+        "foms/services/order_draft_service.py:list_open_drafts",
+        "foms/services/order_draft_service.py:_open_draft_conditions",
+        "foms/services/order_draft_service.py:count_open_drafts",
+        "foms/services/order_draft_service.py:draft_to_api_dict",
+        "foms/services/order_draft_service.py:_is_user_key_unique_violation",
+        "foms/services/order_draft_service.py:_apply_draft_fields",
+        "foms/services/order_draft_service.py:_check_not_stale",
+        "foms/services/order_draft_service.py:_flush_changed",
+        "foms/services/order_draft_service.py:_insert_or_recover_draft",
+        "foms/services/order_draft_service.py:upsert_draft",
+        "foms/services/order_draft_service.py:record_draft_send",
+        "foms/services/order_draft_service.py:write_draft_send_history_meta",
+        "foms/services/order_draft_service.py:get_draft_send_history"
+      ]
+    },
+    "foms/areas/order_new/queries/drafts.py": {
+      "about": "쓰다 만 주문을 저장하고 다시 읽는다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/order_draft_service.py:get_draft",
+        "foms/services/order_draft_service.py:delete_draft"
+      ]
+    },
+    "foms/areas/order_new/service/draft_blank.py": {
+      "about": "새 주문의 빈 틀.",
+      "from": [
+        "foms/services/order_draft_blank.py:_DEFAULT_ORDERER",
+        "foms/services/order_draft_blank.py:_default_orderer",
+        "foms/services/order_draft_blank.py:_DEFAULT_ITEM_TEXT",
+        "foms/services/order_draft_blank.py:_ITEM_TEXT_DEFAULT_KEYS",
+        "foms/services/order_draft_blank.py:_is_zero_amount",
+        "foms/services/order_draft_blank.py:_has_value",
+        "foms/services/order_draft_blank.py:_item_has_value",
+        "foms/services/order_draft_blank.py:is_blank_draft_data"
+      ]
+    },
+    "foms/areas/order_new/service/create.py": {
+      "about": "주문 한 건을 새로 만든다.",
+      "from": [
+        "foms/services/orders/order_create.py:_BLANK_ADDRESSES",
+        "foms/services/orders/order_create.py:CREATED_EVENT",
+        "foms/services/orders/order_create.py:OrderCreateError",
+        "foms/services/orders/order_create.py:OwnerPolicyError",
+        "foms/services/orders/order_create.py:resolve_order_owner",
+        "foms/services/orders/order_create.py:_prepare_structured",
+        "foms/services/orders/order_create.py:_mint_item_identities",
+        "foms/services/orders/order_create.py:create_order"
+      ]
+    },
+    "foms/areas/order_new/service/draft_attachments.py": {
+      "about": "쓰다 만 주문에 붙인 파일을 주문으로 옮긴다.",
+      "from": [
+        "foms/services/order_draft_attachments.py:_DRAFT_KEY_SAFE",
+        "foms/services/order_draft_attachments.py:logger",
+        "foms/services/order_draft_attachments.py:sanitize_draft_key_for_storage",
+        "foms/services/order_draft_attachments.py:draft_attachment_folder",
+        "foms/services/order_draft_attachments.py:validate_draft_attachment_upload",
+        "foms/services/order_draft_attachments.py:is_own_draft_attachment_key",
+        "foms/services/order_draft_attachments.py:promote_draft_attachments"
+      ]
+    },
+    "foms/areas/order_new/service/draft_payload.py": {
+      "about": "쓰다 만 주문을 주문 문서 모양으로 바꾼다.",
+      "from": [
+        "foms/api/erp_order_draft.py:_items_total_from_draft_items",
+        "foms/api/erp_order_draft.py:_draft_flags",
+        "foms/api/erp_order_draft.py:_draft_load_date",
+        "foms/api/erp_order_draft.py:_draft_payload_to_structured",
+        "foms/api/erp_order_draft.py:_first_product_name",
+        "foms/api/erp_order_draft.py:_draft_list_row",
+        "foms/api/erp_order_draft.py:_draft_attachment_tmp_keys",
+        "foms/api/erp_order_draft.py:_enqueue_draft_attachment_cleanup",
+        "foms/api/erp_order_draft.py:_inherit_draft_send_history"
+      ]
+    },
+    "foms/areas/order_new/queries/draft_payload.py": {
+      "about": "쓰다 만 주문을 주문 문서 모양으로 바꾼다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/api/erp_order_draft.py:WIZARD_DRAFT_KEY_META",
+        "foms/api/erp_order_draft.py:_RESUBMIT_LOOKBACK",
+        "foms/api/erp_order_draft.py:_already_submitted_order_id"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.orders.listing:_form_owner_user_id": "foms.areas.order_new.routes.page:_form_owner_user_id",
+    "foms.web.orders.listing:add_order": "foms.areas.order_new.routes.page:add_order",
+    "foms.api.erp_order_draft:_wizard_enabled": "foms.areas.order_new.routes.drafts:_wizard_enabled",
+    "foms.api.erp_order_draft:_require_wizard": "foms.areas.order_new.routes.drafts:_require_wizard",
+    "foms.api.erp_order_draft:_user_id": "foms.areas.order_new.routes.drafts:_user_id",
+    "foms.api.erp_order_draft:api_get_order_draft": "foms.areas.order_new.routes.drafts:api_get_order_draft",
+    "foms.api.erp_order_draft:api_list_order_drafts": "foms.areas.order_new.routes.drafts:api_list_order_drafts",
+    "foms.api.erp_order_draft:api_put_order_draft": "foms.areas.order_new.routes.drafts:api_put_order_draft",
+    "foms.api.erp_order_draft:api_delete_order_draft": "foms.areas.order_new.routes.drafts:api_delete_order_draft",
+    "foms.api.erp_order_draft:api_upload_order_draft_attachment": "foms.areas.order_new.routes.drafts:api_upload_order_draft_attachment",
+    "foms.api.erp_order_draft:api_submit_order_draft": "foms.areas.order_new.routes.drafts:api_submit_order_draft",
+    "foms.api.erp_order_draft_send:logger": "foms.areas.order_new.service.send:logger",
+    "foms.api.erp_order_draft_send:_SEND_ROLES": "foms.areas.order_new.service.send:_SEND_ROLES",
+    "foms.api.erp_order_draft_send:_MIN_CHANGE_NOTE_LEN": "foms.areas.order_new.service.send:_MIN_CHANGE_NOTE_LEN",
+    "foms.api.erp_order_draft_send:_MAX_CHANGE_NOTE_LEN": "foms.areas.order_new.service.send:_MAX_CHANGE_NOTE_LEN",
+    "foms.api.erp_order_draft_send:_PUSH_CHANGE_LOG_CAP": "foms.areas.order_new.service.send:_PUSH_CHANGE_LOG_CAP",
+    "foms.api.erp_order_draft_send:_DUPLICATE_SEND_WINDOW_SECONDS": "foms.areas.order_new.service.send:_DUPLICATE_SEND_WINDOW_SECONDS",
+    "foms.api.erp_order_draft_send:_user_id": "foms.areas.order_new.service.send:_user_id",
+    "foms.api.erp_order_draft_send:_require_wizard": "foms.areas.order_new.service.send:_require_wizard",
+    "foms.api.erp_order_draft_send:_envelope": "foms.areas.order_new.service.send:_envelope",
+    "foms.api.erp_order_draft_send:_load_draft": "foms.areas.order_new.queries.send:_load_draft",
+    "foms.api.erp_order_draft_send:_draft_structured": "foms.areas.order_new.service.send:_draft_structured",
+    "foms.api.erp_order_draft_send:_draft_partner_load_date": "foms.areas.order_new.service.send:_draft_partner_load_date",
+    "foms.api.erp_order_draft_send:_send_history": "foms.areas.order_new.service.send:_send_history",
+    "foms.api.erp_order_draft_send:_last_entry": "foms.areas.order_new.service.send:_last_entry",
+    "foms.api.erp_order_draft_send:_actor_name": "foms.areas.order_new.service.send:_actor_name",
+    "foms.api.erp_order_draft_send:_parse_sent_at": "foms.areas.order_new.service.send:_parse_sent_at",
+    "foms.api.erp_order_draft_send:_is_duplicate_send": "foms.areas.order_new.service.send:_is_duplicate_send",
+    "foms.api.erp_order_draft_send:_audit_draft_send": "foms.areas.order_new.service.send:_audit_draft_send",
+    "foms.api.erp_order_draft_send:_validate_change_note": "foms.areas.order_new.service.send:_validate_change_note",
+    "foms.api.erp_order_draft_send:_build_push_entry": "foms.areas.order_new.service.send:_build_push_entry",
+    "foms.api.erp_order_draft_send:_finish_send": "foms.areas.order_new.service.send:_finish_send",
+    "foms.api.erp_order_draft_send:api_draft_alimtalk_preview": "foms.areas.order_new.routes.send:api_draft_alimtalk_preview",
+    "foms.api.erp_order_draft_send:api_draft_alimtalk_send": "foms.areas.order_new.routes.send:api_draft_alimtalk_send",
+    "foms.api.erp_order_draft_send:api_draft_channel_push_preview": "foms.areas.order_new.routes.send:api_draft_channel_push_preview",
+    "foms.api.erp_order_draft_send:_PUSH_ERROR_STATUS": "foms.areas.order_new.routes.send:_PUSH_ERROR_STATUS",
+    "foms.api.erp_order_draft_send:api_draft_channel_push_send": "foms.areas.order_new.routes.send:api_draft_channel_push_send"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "moves": {
+    "foms/core/guard/write.py": {
+      "about": "같은 자리에서 온 저장 요청만 받는다.",
+      "from": [
+        "foms/services/request_write_guard.py:*"
+      ]
+    },
+    "foms/core/guard/phases.py": {
+      "about": "요청이 단계마다 얼마나 걸렸는지 잰다.",
+      "from": [
+        "foms/services/common/request_phase_profile.py:*"
+      ]
+    },
+    "foms/core/guard/rate.py": {
+      "about": "요청 횟수를 세어 넘치면 막는다.",
+      "from": [
+        "foms/services/rate_limit.py:*"
+      ]
+    },
+    "foms/core/login/lockout.py": {
+      "about": "로그인을 여러 번 틀리면 잠근다.",
+      "from": [
+        "foms/services/security/auth_rate/login_lockout.py:*"
+      ]
+    },
+    "foms/core/login/lock_crypto.py": {
+      "about": "잠금 기록에 쓰는 암호 도우미.",
+      "from": [
+        "foms/services/security/auth_rate/crypto.py:*"
+      ]
+    },
+    "foms/core/login/lock_keys.py": {
+      "about": "잠금 열쇠의 상태.",
+      "from": [
+        "foms/services/security/auth_rate/key_state.py:*"
+      ]
+    },
+    "foms/core/login/lock_state.py": {
+      "about": "잠금 기록을 읽고 쓴다.",
+      "from": [
+        "foms/services/security/auth_rate/state_ops.py:*"
+      ]
+    },
+    "foms/core/login/password.py": {
+      "about": "비밀번호 규칙.",
+      "from": [
+        "foms/services/security/password_policy.py:*"
+      ]
+    },
+    "foms/core/login/session_guard.py": {
+      "about": "세션을 지킨다.",
+      "from": [
+        "foms/services/security/session_guard.py:*"
+      ]
+    },
+    "foms/core/login/requests.py": {
+      "about": "가입 · 비밀번호 재설정 요청.",
+      "from": [
+        "foms/services/security/account_requests.py:*"
+      ]
+    },
+    "foms/core/login/after.py": {
+      "about": "로그인한 뒤 갈 곳.",
+      "from": [
+        "foms/services/post_auth_navigation.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

@@ -1,0 +1,30 @@
+{
+  "moves": {
+    "foms/core/records/security.py": {
+      "about": "누가 무엇을 했는지 보안 기록에 남긴다.",
+      "from": ["foms/services/security_log_writer.py:*"]
+    },
+    "foms/core/records/audit.py": {
+      "about": "기록에 남길 내용을 다듬어 적는다.",
+      "from": ["foms/services/audit_writer.py:*"]
+    },
+    "foms/core/records/errors.py": {
+      "about": "잡아서 넘긴 오류를 기록한다.",
+      "from": ["foms/services/error_logging.py:*"]
+    },
+    "foms/core/records/activity.py": {
+      "about": "직원이 마지막으로 쓴 때를 적는다.",
+      "from": ["foms/services/user_activity.py:*"]
+    },
+    "foms/core/records/order_context.py": {
+      "about": "주문 기록에 함께 적을 주문 정보를 모은다.",
+      "from": ["foms/services/orders/audit_order_context.py:*"]
+    },
+    "foms/core/records/order_action.py": {
+      "about": "주문에 한 일을 기록에 남긴다.",
+      "from": ["foms/services/orders/order_action_audit.py:*"]
+    }
+  },
+  "keep_calling": {"db:get_db": "foms.core.db:get_db"},
+  "lift_imports": true
+}

@@ -1,0 +1,126 @@
+{
+  "moves": {
+    "foms/areas/drawing_wizard/service/pending.py": {
+      "about": "도면 마법사 임시본의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_wizard_pending.py:_TRANSITIONS",
+        "foms/services/orders/drawing_wizard_pending.py:DrawingWizardPendingError",
+        "foms/services/orders/drawing_wizard_pending.py:PendingStateError",
+        "foms/services/orders/drawing_wizard_pending.py:PendingConcurrencyError",
+        "foms/services/orders/drawing_wizard_pending.py:_exports_prefix",
+        "foms/services/orders/drawing_wizard_pending.py:_validate_object_key",
+        "foms/services/orders/drawing_wizard_pending.py:record_pending",
+        "foms/services/orders/drawing_wizard_pending.py:transition",
+        "foms/services/orders/drawing_wizard_pending.py:mark_delete_pending",
+        "foms/services/orders/drawing_wizard_pending.py:mark_deleted"
+      ]
+    },
+    "foms/areas/drawing_wizard/queries/pending.py": {
+      "about": "도면 마법사 임시본에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/orders/drawing_wizard_pending.py:get_pending"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/blank_cleanup.py": {
+      "about": "빈 도면 시트 정리의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_blank_cleanup.py:*"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/blank_sheet.py": {
+      "about": "빈 도면 시트 가리기의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_blank_sheet.py:*"
+      ]
+    },
+    "foms/areas/drawing_wizard/routes/assets.py": {
+      "about": "도면 마법사의 주소.",
+      "from": [
+        "foms/api/drawing/wizard.py:_MAX_ASSET_BYTES",
+        "foms/api/drawing/wizard.py:_ALLOWED_ASSET_EXTENSIONS",
+        "foms/api/drawing/wizard.py:_ASSET_RAW_MIMETYPES",
+        "foms/api/drawing/wizard.py:DRAWING_WIZARD_SHEET_PNG_POLICY_ID",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_asset",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_import_attachment",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_sheet_png",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard_asset_raw"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/pending_versions.py": {
+      "about": "도면 마법사의 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_MAX_VERSIONS",
+        "foms/api/drawing/wizard.py:_versions_prefix",
+        "foms/api/drawing/wizard.py:_PENDING_SIG_RE",
+        "foms/api/drawing/wizard.py:_clean_pending_sig",
+        "foms/api/drawing/wizard.py:_pending_list",
+        "foms/api/drawing/wizard.py:_alive_pending_list",
+        "foms/api/drawing/wizard.py:_append_sheet_version",
+        "foms/api/drawing/wizard.py:delete_stale_version_files",
+        "foms/api/drawing/wizard.py:stage_pending_snapshot",
+        "foms/api/drawing/wizard.py:_current_sigs",
+        "foms/api/drawing/wizard.py:transfer_pending_as"
+      ]
+    },
+    "foms/areas/drawing_wizard/routes/pending.py": {
+      "about": "도면 마법사의 주소.",
+      "from": [
+        "foms/api/drawing/wizard.py:DRAWING_WIZARD_PENDING_DELETE_POLICY_ID",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard_pending",
+        "foms/api/drawing/wizard.py:api_delete_drawing_wizard_pending",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_transfer_pending",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard_versions",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard_version_content"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/assets.py": {
+      "about": "도면 마법사의 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_deletable_after"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/pending_delete.py": {
+      "about": "도면 마법사의 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_enqueue_pending_export_delete",
+        "foms/api/drawing/wizard.py:_enqueue_attachment_delete"
+      ]
+    },
+    "foms/areas/drawing_wizard/routes/presets.py": {
+      "about": "도면 마법사의 주소.",
+      "from": [
+        "foms/api/drawing/wizard.py:_preset_if_match",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard_presets",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_presets",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard_bom_rules",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_bom_rules",
+        "foms/api/drawing/wizard.py:_PART_MEMORY_MAX_BODY",
+        "foms/api/drawing/wizard.py:_part_memory_guard",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_part_memory",
+        "foms/api/drawing/wizard.py:api_post_drawing_wizard_part_memory_match"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

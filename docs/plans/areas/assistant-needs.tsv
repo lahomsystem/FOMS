@@ -12,7 +12,7 @@ role_required 와 토큰으로 들어오는 길(core/auth)	역할로 막는 데�
 저장소(core/files)	사진을 올리고 내려받고 지운다	assistant 의 edit/photos · photo_purge(두 파일 8줄)	foms/services/storage 의 get_storage
 앱 안 알림 보내기(core 또는 알림 구역 service)	직원에게 새 알림 한 줄과 푸시를 보낸다	assistant 의 staff_alert · drafting/post	foms/services/notifications/recipients.py 의 fan_out_new_notification
 채널톡 읽기 · 쓰기 문(core 또는 채널톡 구역 service)	상담방 글 읽기 · 안쪽 메모 올리기 · 답 보내기를 한 자리로 모은다. 11번이 requests 로 바로 읽는 길(channel_read · image/fetch)도 여기로	assistant 의 channel_read · image/fetch · memo · send/reply · handoff/send	foms/services/channel_memo.py · channel_send.py · channel_client.py
-move_code.py: 표 여러 장이 서로의 새 자리를 알게 하기	지금은 한 표에 없는 이름을 옛 자리에서 부른다. 그래서 11번은 세 구역을 표 한 장(R11-m0)에 담았다. keep_calling 을 다른 표에서 읽어 오게 하면 작업마다 나눠 돌릴 수 있다	R11-m0	p1/mover/tools/qa/move_code.py
+move_code.py: 표 여러 장이 서로의 새 자리를 알게 하기	지금은 한 표에 없는 이름을 옛 자리에서 부른다. 그래서 11번은 세 구역을 표 한 장(R11-m0)에 담았다. keep_calling 을 다른 표에서 읽어 오게 하면 작업마다 나눠 돌릴 수 있다	R11-m0	tools/qa/move_code.py
 feature_list.py: scripts/maintenance/ 와 상수 이름으로 읽는 환경 값	'뒤에서 도는 일'에 워커 바퀴 셋이 빠지고 '설정'에 AI 열쇠 · 하루 상한 · 작은 창 앱 id 가 빠진다	docs/plans/areas/assistant.md	tools/qa/feature_list.py
 clean_area.py: '옮겨 놓고 손보는 중'인 구역 받아 주기	도구가 옮긴 그대로의 파일은 깨끗 검사에 걸린다(설정 · 환경 값 · 스레드를 바로 씀, 설명글의 날짜). 걸린 수가 늘지만 않으면 통과하는 기준 숫자를 구역마다 두면 옮긴 날 바로 가리킬 수 있고, 손보기는 새 자리에서 작은 배포로 한다. 없으면 가족마다 다 손본 뒤에야 가리킨다	R11-m0 과 손보는 작업 열여섯	static/css 인라인 스타일 기준 숫자 시험(줄기만 하는 숫자)
 move_code.py: 로거 이름 지키기	logging.getLogger(__name__) 이 새 자리에서는 다른 이름이 된다. 옛 이름을 글자로 박아 주는 선택지	로거를 둔 파일 80개쯤(미리 보기의 '파일 자리에 따라 값이 달라짐' 81줄)	foms/services/cs_agent/drafting_pass.py:54(이미 글자로 적은 곳)

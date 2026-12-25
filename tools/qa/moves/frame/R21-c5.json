@@ -1,0 +1,10 @@
+{
+  "moves": {
+    "foms/core/board_cache.py": {
+      "about": "목록 화면이 받아 둔 것을 기억하고, 주문이 바뀌면 지운다.",
+      "from": ["foms/services/common/dashboard_cache.py:*"]
+    }
+  },
+  "keep_calling": {"db:get_db": "foms.core.db:get_db"},
+  "lift_imports": true
+}

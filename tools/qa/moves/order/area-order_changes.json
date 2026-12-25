@@ -1,0 +1,163 @@
+{
+  "moves": {
+    "foms/areas/order_changes/routes/events.py": {
+      "about": "주문에 있었던 일과 바뀐 칸을 보여 주는 주소.",
+      "from": [
+        "foms/api/events.py:api_order_events",
+        "foms/api/events.py:_FIELD_CHANGE_SET_LIMIT",
+        "foms/api/events.py:_FIELD_CHANGE_ROW_LIMIT",
+        "foms/api/events.py:api_order_field_changes"
+      ]
+    },
+    "foms/areas/order_changes/routes/reasons.py": {
+      "about": "바꾼 까닭을 고르고 적고 세는 주소.",
+      "from": [
+        "foms/api/events.py:api_change_reason_stats",
+        "foms/api/events.py:api_change_reason_codes",
+        "foms/api/events.py:api_set_order_change_reason"
+      ]
+    },
+    "foms/areas/order_changes/routes/change_events.py": {
+      "about": "한 주문의 바뀜과 내가 한 바뀜을 차례로 보여 주는 주소.",
+      "from": [
+        "foms/api/events.py:api_order_change_events",
+        "foms/api/events.py:api_my_change_events"
+      ]
+    },
+    "foms/areas/order_changes/routes/undo.py": {
+      "about": "바꾼 것을 되돌리는 주소.",
+      "from": [
+        "foms/api/events.py:CompensationRejected",
+        "foms/api/events.py:_split_names",
+        "foms/api/events.py:_current_drawing_ids",
+        "foms/api/events.py:_compensate_drawing_assignee",
+        "foms/api/events.py:_COMPENSATION_REGISTRY",
+        "foms/api/events.py:api_compensate_change_event",
+        "foms/api/events.py:api_restore_field_change"
+      ]
+    },
+    "foms/areas/order_changes/service/display_name.py": {
+      "about": "주문을 사람이 알아볼 이름으로 부른다.",
+      "from": [
+        "foms/api/events.py:get_order_display_name"
+      ]
+    },
+    "foms/areas/order_changes/service/reasons.py": {
+      "about": "바꾼 까닭이 꼭 있어야 하는지 가리고 적는다.",
+      "from": [
+        "foms/services/orders/change_reason.py:logger",
+        "foms/services/orders/change_reason.py:AMOUNT_MATERIAL_ABSOLUTE",
+        "foms/services/orders/change_reason.py:AMOUNT_MATERIAL_RATIO",
+        "foms/services/orders/change_reason.py:REASON_ATTACH_WINDOW",
+        "foms/services/orders/change_reason.py:REASON_NOTE_LIMIT",
+        "foms/services/orders/change_reason.py:REASON_OTHER",
+        "foms/services/orders/change_reason.py:REASON_UNSPECIFIED",
+        "foms/services/orders/change_reason.py:REASON_CODES",
+        "foms/services/orders/change_reason.py:REASON_LABELS",
+        "foms/services/orders/change_reason.py:reason_label",
+        "foms/services/orders/change_reason.py:_as_amount",
+        "foms/services/orders/change_reason.py:_is_edit_of_existing_value",
+        "foms/services/orders/change_reason.py:is_material_amount_change",
+        "foms/services/orders/change_reason.py:is_reason_required",
+        "foms/services/orders/change_reason.py:normalize_reason",
+        "foms/services/orders/change_reason.py:ReasonAttachError",
+        "foms/services/orders/change_reason.py:attach_reason",
+        "foms/services/orders/change_reason.py:_insert_reason",
+        "foms/services/orders/change_reason.py:record_action_reason",
+        "foms/services/orders/change_reason.py:reasons_for_change_sets",
+        "foms/services/orders/change_reason.py:reason_stats"
+      ]
+    },
+    "foms/areas/order_changes/service/field_restore.py": {
+      "about": "바뀐 칸 하나를 앞의 값으로 되돌린다.",
+      "from": [
+        "foms/services/orders/field_restore.py:RESTORABLE_PATHS",
+        "foms/services/orders/field_restore.py:TRUNCATION_MARK",
+        "foms/services/orders/field_restore.py:RestoreRejected",
+        "foms/services/orders/field_restore.py:_is_truncated",
+        "foms/services/orders/field_restore.py:write_path",
+        "foms/services/orders/field_restore.py:plan_restore",
+        "foms/services/orders/field_restore.py:describe_restorability",
+        "foms/services/orders/field_restore.py:apply_restore"
+      ]
+    },
+    "foms/areas/order_changes/service/event_words.py": {
+      "about": "있었던 일의 종류와 값을 우리말로 옮긴다.",
+      "from": [
+        "foms/services/order_event_display.py:_STAGE_EVENT_TYPES",
+        "foms/services/order_event_display.py:_ADMIN_OVERRIDE_GATE_LABELS",
+        "foms/services/order_event_display.py:translate_admin_override_gates",
+        "foms/services/order_event_display.py:_EMPTY_DISPLAY_VALUES",
+        "foms/services/order_event_display.py:_DRAWING_STATUS_MAP",
+        "foms/services/order_event_display.py:_APPROVAL_STATUS_MAP",
+        "foms/services/order_event_display.py:_APPROVAL_EVENT_TYPES",
+        "foms/services/order_event_display.py:_ASSIGNEE_EVENT_TYPES",
+        "foms/services/order_event_display.py:_is_empty_display_value",
+        "foms/services/order_event_display.py:_lookup_status_map",
+        "foms/services/order_event_display.py:_translate_drawing_status",
+        "foms/services/order_event_display.py:_override_drawing_suffix",
+        "foms/services/order_event_display.py:_translate_approval_status",
+        "foms/services/order_event_display.py:_empty_transition_label",
+        "foms/services/order_event_display.py:translate_target_to_korean",
+        "foms/services/order_event_display.py:translate_event_type_to_korean",
+        "foms/services/order_event_display.py:translate_reason_to_korean",
+        "foms/services/order_event_display.py:translate_stage_code",
+        "foms/services/order_event_display.py:translate_payload_field",
+        "foms/services/order_event_display.py:translate_value_to_korean"
+      ]
+    },
+    "foms/areas/order_changes/service/event_describe.py": {
+      "about": "있었던 일 하나를 한 줄 글로 푼다.",
+      "from": [
+        "foms/services/order_event_display.py:_CHANNEL_PUSH_KIND_LABELS",
+        "foms/services/order_event_display.py:_describe_channel_push",
+        "foms/services/order_event_display.py:_describe_naver_link_change",
+        "foms/services/order_event_display.py:_describe_naver_return_reject",
+        "foms/services/order_event_display.py:_describe_naver_claim_approve",
+        "foms/services/order_event_display.py:_TEAM_APPROVAL_TARGET_PREFIX",
+        "foms/services/order_event_display.py:_describe_quest_approval",
+        "foms/services/order_event_display.py:_short_day_label",
+        "foms/services/order_event_display.py:_describe_item_construction_done",
+        "foms/services/order_event_display.py:CONSTRUCTION_UNDONE_TEXTS",
+        "foms/services/order_event_display.py:_REMAKE_REASON_KR",
+        "foms/services/order_event_display.py:_REMAKE_FIXED_TEXT",
+        "foms/services/order_event_display.py:_describe_remake",
+        "foms/services/order_event_display.py:_PRODUCTION_PART_KR",
+        "foms/services/order_event_display.py:_toward",
+        "foms/services/order_event_display.py:_object",
+        "foms/services/order_event_display.py:_describe_part_claim"
+      ]
+    },
+    "foms/areas/order_changes/service/event_description.py": {
+      "about": "바뀐 내역과 지나온 길에 보일 설명을 만든다.",
+      "from": [
+        "foms/services/order_event_display.py:generate_change_description",
+        "foms/services/order_event_display.py:_resolve_payload_transition",
+        "foms/services/order_event_display.py:format_timeline_meta",
+        "foms/services/order_event_display.py:format_timeline_description"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

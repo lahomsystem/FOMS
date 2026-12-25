@@ -1,0 +1,158 @@
+{
+  "moves": {
+    "foms/areas/drawing_wizard/service/bom_rules.py": {
+      "about": "자재 셈 규칙의 규칙.",
+      "from": [
+        "foms/services/drawing_wizard_bom_rules.py:BOM_RULES_KEY",
+        "foms/services/drawing_wizard_bom_rules.py:DEFAULT_RULES_LABEL",
+        "foms/services/drawing_wizard_bom_rules.py:BOM_RULES_POLICY_ID",
+        "foms/services/drawing_wizard_bom_rules.py:DEFAULT_RULES",
+        "foms/services/drawing_wizard_bom_rules.py:RULE_RANGES",
+        "foms/services/drawing_wizard_bom_rules.py:_HEIGHTS_KEY",
+        "foms/services/drawing_wizard_bom_rules.py:_HEIGHT_RANGE",
+        "foms/services/drawing_wizard_bom_rules.py:_MAX_HEIGHTS",
+        "foms/services/drawing_wizard_bom_rules.py:BomRulesError",
+        "foms/services/drawing_wizard_bom_rules.py:BomRulesSchemaError",
+        "foms/services/drawing_wizard_bom_rules.py:BomRulesPreconditionError",
+        "foms/services/drawing_wizard_bom_rules.py:BomRulesConflictError",
+        "foms/services/drawing_wizard_bom_rules.py:_is_int",
+        "foms/services/drawing_wizard_bom_rules.py:_valid_int",
+        "foms/services/drawing_wizard_bom_rules.py:_valid_heights",
+        "foms/services/drawing_wizard_bom_rules.py:_valid_value",
+        "foms/services/drawing_wizard_bom_rules.py:validate_bom_rules",
+        "foms/services/drawing_wizard_bom_rules.py:_merge_stored",
+        "foms/services/drawing_wizard_bom_rules.py:_label",
+        "foms/services/drawing_wizard_bom_rules.py:load_bom_rules",
+        "foms/services/drawing_wizard_bom_rules.py:update_bom_rules"
+      ]
+    },
+    "foms/areas/drawing_wizard/queries/bom_rules.py": {
+      "about": "자재 셈 규칙에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/drawing_wizard_bom_rules.py:_AUDIT_ACTION",
+        "foms/services/drawing_wizard_bom_rules.py:_AUDIT_TARGET",
+        "foms/services/drawing_wizard_bom_rules.py:_NO_CHANGE",
+        "foms/services/drawing_wizard_bom_rules.py:_last_change"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/defaults.py": {
+      "about": "도면 양식 기본값의 규칙.",
+      "from": [
+        "foms/services/drawing_wizard_defaults.py:*"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/part_memory.py": {
+      "about": "그림 조각 기억의 규칙.",
+      "from": [
+        "foms/services/drawing_wizard_part_memory.py:POLICY_KEY",
+        "foms/services/drawing_wizard_part_memory.py:DEFAULT_POLICY",
+        "foms/services/drawing_wizard_part_memory.py:FEAT_DIM",
+        "foms/services/drawing_wizard_part_memory.py:FEAT_BYTES",
+        "foms/services/drawing_wizard_part_memory.py:FEAT_B64_LEN",
+        "foms/services/drawing_wizard_part_memory.py:MAX_ITEMS",
+        "foms/services/drawing_wizard_part_memory.py:SOURCES",
+        "foms/services/drawing_wizard_part_memory.py:_FEAT_V_RE",
+        "foms/services/drawing_wizard_part_memory.py:_ID_RE",
+        "foms/services/drawing_wizard_part_memory.py:_DOOR_PAIRS",
+        "foms/services/drawing_wizard_part_memory.py:_NEIGHBORS",
+        "foms/services/drawing_wizard_part_memory.py:_FULL_RELOAD_S",
+        "foms/services/drawing_wizard_part_memory.py:TEST_ORDER_PREFIX",
+        "foms/services/drawing_wizard_part_memory.py:PartMemoryError",
+        "foms/services/drawing_wizard_part_memory.py:real_orders",
+        "foms/services/drawing_wizard_part_memory.py:load_policy",
+        "foms/services/drawing_wizard_part_memory.py:_decode_feat",
+        "foms/services/drawing_wizard_part_memory.py:_key_ok",
+        "foms/services/drawing_wizard_part_memory.py:_items_list",
+        "foms/services/drawing_wizard_part_memory.py:parse_items",
+        "foms/services/drawing_wizard_part_memory.py:parse_follow_items",
+        "foms/services/drawing_wizard_part_memory.py:parse_spread",
+        "foms/services/drawing_wizard_part_memory.py:_HumanIndex",
+        "foms/services/drawing_wizard_part_memory.py:_INDEX",
+        "foms/services/drawing_wizard_part_memory.py:_door_only",
+        "foms/services/drawing_wizard_part_memory.py:decide",
+        "foms/services/drawing_wizard_part_memory.py:follow",
+        "foms/services/drawing_wizard_part_memory.py:spread"
+      ]
+    },
+    "foms/areas/drawing_wizard/queries/part_memory.py": {
+      "about": "그림 조각 기억에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/drawing_wizard_part_memory.py:MAX_ROWS_PER_ORDER",
+        "foms/services/drawing_wizard_part_memory.py:UNSURE",
+        "foms/services/drawing_wizard_part_memory.py:save_items"
+      ]
+    },
+    "foms/areas/drawing_wizard/queries/presets.py": {
+      "about": "도면 양식 묶음에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/drawing_wizard_presets.py:WIZ_PRESET_POLICY_ID",
+        "foms/services/drawing_wizard_presets.py:DRAWING_WIZARD_PRESETS_KEY",
+        "foms/services/drawing_wizard_presets.py:current_presets_version",
+        "foms/services/drawing_wizard_presets.py:_lookup_preset_receipt",
+        "foms/services/drawing_wizard_presets.py:_write_presets"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/presets.py": {
+      "about": "도면 양식 묶음의 규칙.",
+      "from": [
+        "foms/services/drawing_wizard_presets.py:IDEMPOTENCY_REPLAY_WINDOW",
+        "foms/services/drawing_wizard_presets.py:MAX_PRESETS",
+        "foms/services/drawing_wizard_presets.py:MAX_LABEL_LEN",
+        "foms/services/drawing_wizard_presets.py:MAX_TEXT_LEN",
+        "foms/services/drawing_wizard_presets.py:sanitize_wizard_presets",
+        "foms/services/drawing_wizard_presets.py:load_wizard_presets",
+        "foms/services/drawing_wizard_presets.py:_ALLOWED_ITEM_KEYS",
+        "foms/services/drawing_wizard_presets.py:WizardPresetError",
+        "foms/services/drawing_wizard_presets.py:WizardPresetSchemaError",
+        "foms/services/drawing_wizard_presets.py:WizardPresetPreconditionError",
+        "foms/services/drawing_wizard_presets.py:WizardPresetConflictError",
+        "foms/services/drawing_wizard_presets.py:WizardPresetIdempotencyExpiredError",
+        "foms/services/drawing_wizard_presets.py:WizardPresetIdempotencyConflictError",
+        "foms/services/drawing_wizard_presets.py:validate_wizard_presets",
+        "foms/services/drawing_wizard_presets.py:request_hash_for",
+        "foms/services/drawing_wizard_presets.py:PresetUpdateResult",
+        "foms/services/drawing_wizard_presets.py:_result_from_receipt",
+        "foms/services/drawing_wizard_presets.py:_preset_replay",
+        "foms/services/drawing_wizard_presets.py:_record_preset_receipt",
+        "foms/services/drawing_wizard_presets.py:update_wizard_presets"
+      ]
+    },
+    "foms/areas/drawing_wizard/routes/page.py": {
+      "about": "도면 마법사 화면의 주소.",
+      "from": [
+        "foms/web/drawing/wizard.py:_WIZARD_UIS",
+        "foms/web/drawing/wizard.py:_WIZARD_UI_COOKIE",
+        "foms/web/drawing/wizard.py:_wizard_ui",
+        "foms/web/drawing/wizard.py:erp_drawing_workbench_wizard"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/page.py": {
+      "about": "도면 마법사 화면의 규칙.",
+      "from": [
+        "foms/web/drawing/wizard.py:_save_send_config"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

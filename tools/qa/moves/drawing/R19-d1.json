@@ -1,0 +1,67 @@
+{
+  "moves": {
+    "foms/areas/drawing_detail/service/detail_page.py": {
+      "about": "도면 작업판의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench.py:_DRAWING_IMAGE_EXTENSIONS",
+        "foms/web/drawing/workbench.py:_is_drawing_image",
+        "foms/web/drawing/workbench.py:_drawing_file_key",
+        "foms/web/drawing/workbench.py:_event_target_numbers",
+        "foms/web/drawing/workbench.py:_history_event_at_text",
+        "foms/web/drawing/workbench.py:_history_event_sort_key",
+        "foms/web/drawing/workbench.py:_history_event_after",
+        "foms/web/drawing/workbench.py:_ORDER_CHANGE_ITEM_PREFIX",
+        "foms/web/drawing/workbench.py:_build_order_change_line",
+        "foms/web/drawing/workbench.py:_build_handoff_viewer_files",
+        "foms/web/drawing/workbench.py:_history_file_names",
+        "foms/web/drawing/workbench.py:_event_target_files",
+        "foms/web/drawing/workbench.py:_revision_reference_files",
+        "foms/web/drawing/workbench.py:_revision_thread_fields",
+        "foms/web/drawing/workbench.py:_target_files_text",
+        "foms/web/drawing/workbench.py:_cancelled_revision_fields",
+        "foms/web/drawing/workbench.py:_build_handoff_thread",
+        "foms/web/drawing/workbench.py:_detail_order_brief",
+        "foms/web/drawing/workbench.py:_build_detail_history",
+        "foms/web/drawing/workbench.py:_detail_button_permissions",
+        "foms/web/drawing/workbench.py:_collect_order_change_events",
+        "foms/web/drawing/workbench.py:_mark_order_change_ack_targets"
+      ]
+    },
+    "foms/areas/drawing_detail/routes/detail_page.py": {
+      "about": "도면 작업판의 주소.",
+      "from": [
+        "foms/web/drawing/workbench.py:_build_handoff_files",
+        "foms/web/drawing/workbench.py:_pick_handoff_drawing",
+        "foms/web/drawing/workbench.py:erp_drawing_workbench_detail"
+      ]
+    },
+    "foms/areas/drawing_detail/queries/detail_page.py": {
+      "about": "도면 작업판에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/web/drawing/workbench.py:_common_measure_photos"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

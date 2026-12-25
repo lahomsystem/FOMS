@@ -1,3 +1,5 @@
+import { oldScriptRan } from './hub';
+
 /**
  * 화면의 시작 함수를 뿌리마다 한 번만 부른다.
  *
@@ -9,7 +11,7 @@
 export function startScreen(selector: string, oldScript: string, start: (root: HTMLElement) => void): void {
   const root = document.querySelector<HTMLElement>(selector);
   if (!root || root.dataset.started) return;
-  if (oldScript in window) {
+  if (oldScriptRan(oldScript)) {
     window.location.reload();
     return;
   }

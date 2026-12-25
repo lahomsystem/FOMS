@@ -34,11 +34,14 @@ export function listenWhileShown(root: HTMLElement, { onBack, onResize, onChange
   document.addEventListener(SWAPPED, handleSwap);
 }
 
-/** 저장이 끝난 뒤 지금 열린 화면이 목록을 다시 받게 하고, 다 받을 때까지 기다린다. 그사이 화면을 나갔다 왔어도 새 화면이 듣는다. */
+/**
+ * 저장이 끝난 뒤 지금 열린 화면이 목록을 다시 받게 하고, 다 받을 때까지 기다린다. 그사이 화면을 나갔다 왔어도 새 화면이 듣는다.
+ * 저장은 이미 끝났으므로 목록을 못 받아도 던지지 않는다. 던지면 부른 쪽이 저장에 실패한 줄 안다.
+ */
 export async function announceChange(): Promise<void> {
   const reloads: Promise<void>[] = [];
   document.dispatchEvent(new CustomEvent(CHANGED, { detail: reloads }));
-  await Promise.all(reloads);
+  await Promise.all(reloads.map((reload) => reload.catch((error: unknown) => console.error('저장한 뒤 목록을 다시 받지 못했습니다.', error))));
 }
 
 /** 다른 화면으로 옮겨 이 화면이 사라지면 알리는 신호. */

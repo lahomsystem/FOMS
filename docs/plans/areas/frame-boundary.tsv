@@ -1,0 +1,327 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+app.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+db.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/api/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/api/events.py	주문	주문 변경 까닭 · 사건 기록 · 주문 조각 주소
+foms/api/fragment.py	주문	주문 변경 까닭 · 사건 기록 · 주문 조각 주소
+foms/api/health.py	공용 틀 · 뼈대	살아 있는지 묻는 주소
+foms/core/__init__.py	공용 틀 · core	이미 새 코드
+foms/core/answers.py	공용 틀 · core	이미 새 코드
+foms/core/auth.py	공용 틀 · core	이미 새 코드
+foms/core/clock.py	공용 틀 · core	이미 새 코드
+foms/core/company.py	공용 틀 · core	이미 새 코드
+foms/core/db.py	공용 틀 · core	이미 새 코드
+foms/core/jobs.py	공용 틀 · core	이미 새 코드
+foms/core/money.py	공용 틀 · core	이미 새 코드
+foms/core/settings.py	공용 틀 · core	이미 새 코드
+foms/persistence/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/persistence/graft/__init__.py	상담 AI · AI 직원	AI 가 채워 주는 칸. 틀은 꽂는 자리만 준다
+foms/persistence/graft/models.py	상담 AI · AI 직원	AI 가 채워 주는 칸. 틀은 꽂는 자리만 준다
+foms/persistence/main/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/persistence/main/db.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/persistence/main/models.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/app_factory.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/area_switch.py	공용 틀 · core	이미 새 코드
+foms/platform/base_url.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/blueprints.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/client_ip_trust.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/db_leak_trace.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/db_lock_timeout.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/erp_blueprint.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/http.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/logging_setup.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/new_areas.py	공용 틀 · core	이미 새 코드
+foms/platform/realtime.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/request_limits.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/security_headers.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/platform/sentry_setup.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/app_init.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/asset_urls.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/audit_message_display.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/audit_writer.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/auth/__init__.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_designation.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_edit_guards.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_lists.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_menu.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_scope.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_screens/__init__.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/auth/freelancer_screens/completion.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '완료'로 잡는다)
+foms/services/auth/freelancer_screens/drawing.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '도면'로 잡는다)
+foms/services/auth/freelancer_screens/history.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/auth/freelancer_screens/naver_history.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '네이버'로 잡는다)
+foms/services/auth/freelancer_screens/production.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '생산'로 잡는다)
+foms/services/auth/freelancer_screens/shipment.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '출고'로 잡는다)
+foms/services/auth/freelancer_screens/wdcalculator.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '견적 계산기'로 잡는다)
+foms/services/common/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/common/business_calendar.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/common/dashboard_cache.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/common/ept_b7_profile.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/erp_mine_filter.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/erp_navigation_contract.py	공용 틀 · frame	틀이 메뉴와 화면을 그릴 때 쓰는 서버 쪽 도우미
+foms/services/common/erp_shell_http.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/fragment_revalidation.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/html_whitespace.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/jsonb_projection.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/menu_choice.py	공용 틀 · frame	틀이 메뉴와 화면을 그릴 때 쓰는 서버 쪽 도우미
+foms/services/common/release_watch.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/common/request_phase_profile.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '도면'로 잡는다)
+foms/services/common/table_version_counter.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/common/template_warm.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/context_processors.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/datetime_kst.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/db_url_resolver.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/erp_dashboard_search.py	공용 틀 · core	4번이 공용 틀로 넘긴 것 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/erp_display.py	주문	주문 글 읽기 도우미. 공용으로 쓰이는 몫(_ensure_dict 등)은 core/order_doc 가 문을 낸다
+foms/services/erp_inline_patch.py	주문	주문 규칙
+foms/services/erp_permissions.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/erp_policy.py	주문	주문 규칙
+foms/services/erp_search_text_column.py	공용 틀 · core	4번이 공용 틀로 넘긴 것 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/erp_template_filters.py	공용 틀 · frame	틀이 메뉴와 화면을 그릴 때 쓰는 서버 쪽 도우미
+foms/services/erp_utils.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/error_logging.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/feature_flags.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/foms_split_view.py	공용 틀 · frame	틀이 메뉴와 화면을 그릴 때 쓰는 서버 쪽 도우미
+foms/services/gnav_contract.py	공용 틀 · frame	틀이 메뉴와 화면을 그릴 때 쓰는 서버 쪽 도우미
+foms/services/graft_flags.py	상담 AI · AI 직원	AI 가 채워 주는 칸. 틀은 꽂는 자리만 준다
+foms/services/integrations/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/integrations/kma/__init__.py	현황판 · 검색	날씨는 현황판만 쓴다(확인: dashboard_control_tower · web/orders/dashboard)
+foms/services/integrations/kma/seoul_daily_weather.py	현황판 · 검색	날씨는 현황판만 쓴다(확인: dashboard_control_tower · web/orders/dashboard)
+foms/services/integrations/kma/weather_classify.py	현황판 · 검색	날씨는 현황판만 쓴다(확인: dashboard_control_tower · web/orders/dashboard)
+foms/services/jobs/__init__.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다
+foms/services/jobs/queue.py	공용 틀 · core	4번이 공용 틀로 넘긴 것 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/jobs/tasks.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다 (도구는 지금 '주문'로 잡는다)
+foms/services/loop_heartbeat.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다
+foms/services/orders/audit_order_context.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/orders/order_action_audit.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/outbound_msg_guard.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다
+foms/services/phone_search.py	공용 틀 · core	4번이 공용 틀로 넘긴 것 (도구는 지금 '현황판 · 검색'로 잡는다)
+foms/services/post_auth_navigation.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/railway_env.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/rate_limit.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/record_only_effects.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다
+foms/services/request_utils.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '도면'로 잡는다)
+foms/services/request_write_guard.py	공용 틀 · core	모든 구역이 빌리는 바탕 (도구는 지금 '도면'로 잡는다)
+foms/services/security/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/services/security/account_requests.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다 (도구는 지금 '도면'로 잡는다)
+foms/services/security/auth_rate/__init__.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/auth_rate/crypto.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/auth_rate/key_state.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/auth_rate/login_lockout.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/auth_rate/state_ops.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/backfill/__init__.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/backfill/artifact_root.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/backfill/crypto.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/backfill/manifest.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/backfill/runs.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/__init__.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/cli_support.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/families.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/mark_ops.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/mode_manifest.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/transactional.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/cutover/wdc_link_fence.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/ops_control_root.py	공용 틀 · 보안 운영 도구	운영 승인 도구의 뿌리. 화면이 부르지 않는다. 3번 operations 와 주인을 정한다
+foms/services/security/password_policy.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/session_guard.py	공용 틀 · core	로그인 뒤 갈 곳 · 비밀번호 규칙 · 로그인 잠금. account 와 뼈대가 함께 쓴다
+foms/services/security/signing/__init__.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/signing/activate_ops.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/signing/activation_cli.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/signing/prepare_ops.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/signing/signing_key_format.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security/signing/signing_keys.py	공용 틀 · 보안 운영 도구	명령으로 돌리는 보안 도구. 주소가 없어 스위치가 없다. 3번 operations 와 주인을 정할 것
+foms/services/security_log_writer.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/sidefx_outbox.py	공용 틀 · core	모든 구역이 빌리는 바탕
+foms/services/sidefx_worker.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다
+foms/services/user_activity.py	공용 틀 · core	3번이 공용 틀로 넘긴 기록 · 승인 도구 (도구는 지금 '관리자 · 기록'로 잡는다)
+foms/services/worker_watchdog.py	공용 틀 · 워커	워커가 도는 코드. 배포로만 바뀌고 되돌린다
+foms/web/__init__.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+foms/web/auth/__init__.py	공용 틀 · core	이름만 다시 내보내는 얇은 파일로 남는다
+foms/web/auth/menu_choice_form.py	관리자 · 기록	사용자 관리 · 팀 메뉴(3번 company_admin 이 가져간다)
+foms/web/auth/team_menus.py	관리자 · 기록	사용자 관리 · 팀 메뉴(3번 company_admin 이 가져간다)
+models.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+run.py	공용 틀 · 뼈대	앱을 세우는 코드. 스위치로 가를 수 없다
+static/css/components/foms-a2hs-bar.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-alpine-toast.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-bottom-nav.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-buttons.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-call-log.css	현황판 · 검색	현황판과 검색 창만 쓴다
+static/css/components/foms-change-reason.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-chip-strip.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-detail-extras.css	주문	휴대폰 주문 상세의 모양(짐작: 틀 묶음에서만 실린다)
+static/css/components/foms-detail-hero.css	주문	휴대폰 주문 상세의 모양(짐작: 틀 묶음에서만 실린다)
+static/css/components/foms-draft-resume.css	주문	주문 화면 것
+static/css/components/foms-flatpickr-theme.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-form-field.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-graft-cells.css	상담 AI · AI 직원	AI 가 채워 주는 칸. 틀은 꽂는 자리만 준다
+static/css/components/foms-inline-edit.css	주문	주문 화면 것
+static/css/components/foms-inspect-viewer.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-item-options.css	협력사	협력사 넷 · 도면 하나가 싣는다
+static/css/components/foms-kv-row.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-mobile-delete.css	주문	주문 화면 것
+static/css/components/foms-mobile-filter-bar.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-mobile-select.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-product-item.css	주문	주문 화면 것
+static/css/components/foms-qr-scan.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-queue-card-v2.css	공용 틀 · frame	4번이 공용 틀로 넘긴 것. 틀이 싣는다 (도구는 지금 '현황판 · 검색'로 잡는다)
+static/css/components/foms-reason-sheet.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-sticky-action-bar.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-swipe-actions.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-sync-badge.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-tablet-day-strip.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-tablet-side-sheet.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-theme-toggle.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-ui-zoom.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/components/foms-v2-domain-heroes.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/01-intro-tokens.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/02-base-layout.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/03-card-pipeline.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/04-filter-table-badges-buttons.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/05-date-through-toast.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/06-mobile-print-utilities.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/07-forms-responsive-filters.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/09-mobile-erp-optimization.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/10-erp-mobile-v2-shell.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/11-queue-family-mobile.css	공용 틀 · frame	4번이 공용 틀로 넘긴 것. 틀이 싣는다 (도구는 지금 '현황판 · 검색'로 잡는다)
+static/css/foundation/erp-pro/12-runtime-shell-loading.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/erp-pro/13-foms-shell-bridge.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/foms-mobile-v2-surfaces-hide.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/foms-shell.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/foms-split-view.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/foms-tablet-landscape.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/foms-tablet-rail.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/foms-tokens.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/css/foundation/style-pro-max.css	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/common/foms-schedule-map.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/components/foms-mobile-select.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/erp-sub-nav-sticky.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/a2hs-prompt.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/alpine-store.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/bottom-nav-shell.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/draft-device.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/draft.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/draft_resume.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/erp-mine-only.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/foms-floor-alarm.js	생산	생산 화면이 싣는다(출고 한 곳이 빌린다)
+static/js/foms/foms-nav-triage-badge.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/foms-qr-scan.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/foms-reason-sheet.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/foms-urgent-keytrap.js	알림	긴급 호출. 틀은 꽂는 자리만 준다
+static/js/foms/foms-write.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/font-scale.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/fragment-loader.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/graft-cells.js	상담 AI · AI 직원	AI 가 채워 주는 칸. 틀은 꽂는 자리만 준다
+static/js/foms/haptic.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/inline-edit.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/kv-copy.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/mobile-detail-delete.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/mobile-detail-products.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/mobile-tower-colors.js	현황판 · 검색	현황판과 검색 창만 쓴다
+static/js/foms/mobile-tower.js	현황판 · 검색	현황판과 검색 창만 쓴다
+static/js/foms/offline-queue.js	공용 틀 · frame	4번이 공용 틀로 넘긴 것. 틀이 싣는다 (도구는 지금 '현황판 · 검색'로 잡는다)
+static/js/foms/product-item.js	주문	주문 화면과 마법사만 싣는다(확인: 싣는 자리를 셌다)
+static/js/foms/rum-baseline.js	공용 틀 · frame	모든 화면에 실린다 (도구는 지금 '관리자 · 기록'로 잡는다)
+static/js/foms/scroll-stuck-probe.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/split-shell.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/sync.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/tablet-bulk-select.js	현황판 · 검색	현황판과 검색 창만 쓴다
+static/js/foms/tablet-density-toggle.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/tablet-domain-sheets.js	생산	생산 화면이 싣는다(출고 한 곳이 빌린다)
+static/js/foms/tablet-rail-nav.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/tablet-side-sheet.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/theme.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/ui-zoom.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/urgent-call.js	알림	긴급 호출. 틀은 꽂는 자리만 준다
+static/js/foms/urgent-sound.js	알림	긴급 호출. 틀은 꽂는 자리만 준다
+static/js/foms/visual-viewport.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/foms/voice-input.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/global-nav-runtime.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/blueprint-viewer-global.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/column-resizer.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/common_utils.js	실측	실측 화면 둘만 싣는다
+static/js/runtime/erp-mobile-shell.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/erp-shell.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-pointer-hint-boot.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-release-watch.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-screen-hint-boot.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-shell-mode-boot.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-theme-boot.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-viewport-hint-boot.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/foms-wide-surface-recover.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/layout-head-init.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/layout-scripts-chat.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/layout-scripts-core.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/js/runtime/script.js	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+static/sw.js	공용 틀 · frame	모든 화면에 실린다
+templates/auth/add_user.html	관리자 · 기록	사용자 관리 · 팀 메뉴(3번 company_admin 이 가져간다)
+templates/auth/edit_user.html	관리자 · 기록	사용자 관리 · 팀 메뉴(3번 company_admin 이 가져간다)
+templates/auth/layout.html	공용 틀 · account	로그인 · 가입 · 비밀번호 재설정 · 내 정보 화면
+templates/auth/login.html	공용 틀 · account	로그인 · 가입 · 비밀번호 재설정 · 내 정보 화면
+templates/auth/password_reset_request.html	공용 틀 · account	로그인 · 가입 · 비밀번호 재설정 · 내 정보 화면 (도구는 지금 '도면'로 잡는다)
+templates/auth/profile.html	공용 틀 · account	로그인 · 가입 · 비밀번호 재설정 · 내 정보 화면
+templates/auth/register.html	공용 틀 · account	로그인 · 가입 · 비밀번호 재설정 · 내 정보 화면
+templates/auth/team_menus.html	관리자 · 기록	사용자 관리 · 팀 메뉴(3번 company_admin 이 가져간다)
+templates/auth/user_list.html	관리자 · 기록	사용자 관리 · 팀 메뉴(3번 company_admin 이 가져간다)
+templates/macros/foms_kv.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양
+templates/partials/shared/alpine_layout.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/channel_mark.html	채널톡	이름대로 제 구역 것
+templates/partials/shared/csrf_bootstrap.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/css_bundles/erp-pro.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/css_bundles/foms-load-split.html	출고	이름대로 제 구역 것
+templates/partials/shared/css_bundles/foms-mobile-surfaces.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/css_bundles/foms-packing-factory.html	생산	이름대로 제 구역 것
+templates/partials/shared/css_bundles/foms-tablet-bundle.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/css_bundles/sheet-factory.html	생산	이름대로 제 구역 것
+templates/partials/shared/erp_mobile_bottom_nav.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/erp_mobile_early_tap.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/erp_mobile_menu_drawer.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/erp_mobile_notification_panel.html	알림	이름대로 제 구역 것
+templates/partials/shared/erp_mobile_order_timeline_sheet.html	주문	주문 상세 조각
+templates/partials/shared/erp_mobile_queue_card_v2.html	현황판 · 검색	현황판과 검색 창만 쓴다
+templates/partials/shared/erp_mobile_shell.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/erp_mobile_shell_header.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/erp_sub_nav.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_alpine_toast.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_app_shell.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_attachment_preview_modal.html	파일 · 공유 링크	첨부 미리 보기
+templates/partials/shared/foms_density_toggle.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_font_scale_control.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_master_list.html	현황판 · 검색	현황판과 검색 창만 쓴다
+templates/partials/shared/foms_mobile_queue_attachment_preview_bundle.html	파일 · 공유 링크	첨부 미리 보기
+templates/partials/shared/foms_order_contact_kv.html	주문	주문 상세 조각
+templates/partials/shared/foms_order_detail_fragment.html	주문	주문 상세 조각
+templates/partials/shared/foms_p2_surface_bundle.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_reason_sheet.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_search_overlay.html	현황판 · 검색	현황판과 검색 창만 쓴다
+templates/partials/shared/foms_search_results_partial.html	현황판 · 검색	현황판과 검색 창만 쓴다
+templates/partials/shared/foms_side_tab.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_split_shell.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_tablet_rail.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_theme_toggle.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/foms_ui_zoom_control.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/htmx_layout.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/js_chains/erp-dashboard-entry.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/js_chains/measurement-entry.html	실측	이름대로 제 구역 것
+templates/partials/shared/js_chains/shipment-entry.html	출고	이름대로 제 구역 것
+templates/partials/shared/layout_flash.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/layout_head.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/layout_nav.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/layout_scripts.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/mobile_queue_pager.html	현황판 · 검색	현황판과 검색 창만 쓴다
+templates/partials/shared/mobile_surface_omitted_marker.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+templates/partials/shared/naver_bulk_dispatch_button.html	네이버	이름대로 제 구역 것
+templates/partials/shared/notice_popup.html	알림	이름대로 제 구역 것
+templates/partials/shared/status_select_options.html	주문	주문 상세 조각
+templates/partials/shared/urgent_call.html	알림	긴급 호출. 틀은 꽂는 자리만 준다
+templates/partials/shared/wide_surface_omitted_marker.html	공용 틀 · frame	모든 화면에 실리는 틀 · 스크립트 · 모양 (도구는 지금 '파일 · 공유 링크'로 잡는다)
+wdcalculator_db.py	견적 계산기	견적 계산기의 DB. 바탕은 문(core/db)만 낸다
+wdcalculator_models.py	견적 계산기	견적 계산기의 DB. 바탕은 문(core/db)만 낸다
+foms/web/auth/routes.py:ROLES · TEAMS · log_access · get_user_by_* · get_request_user · login_required · role_required (119~384줄)	공용 틀 · core	권한 도우미. 83개 파일이 빌린다
+foms/web/auth/routes.py:_login_locked_response · _note_login_failure · login · logout · switch_user · switch_back (386~637줄)	공용 틀 · account	로그인 · 로그아웃 · 대리 로그인
+foms/web/auth/routes.py:register · password_reset_request (639~777줄)	공용 틀 · account	가입 · 비밀번호 재설정 요청
+foms/web/auth/routes.py:사용자 관리 폼 도우미와 /admin/users 일곱 주소 (779~1490줄)	관리자 · 기록	3번 company_admin 이 가져간다
+foms/web/auth/routes.py:profile (1492~1550줄)	공용 틀 · account	내 정보

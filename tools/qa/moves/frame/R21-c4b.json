@@ -1,0 +1,14 @@
+{
+  "moves": {
+    "foms/core/records/words.py": {
+      "about": "기록 한 줄을 사람이 읽는 글로 바꾼다.",
+      "from": [
+        "foms/services/audit_message_display.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}
