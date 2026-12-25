@@ -1,0 +1,41 @@
+{
+ "moves": {
+  "templates/remake/report_sheet.html": {
+   "about": "시공 기사가 다시 만들 장을 접수하는 창.",
+   "from": ["templates/construction/partials/remake_report_sheet.html"]
+  },
+  "templates/remake/visit_board.html": {
+   "about": "출고 화면 맨 위에서 재방문 날짜와 기사를 정하는 줄.",
+   "from": ["templates/shipment/partials/remake_board.html"]
+  },
+  "templates/remake/factory_cards.html": {
+   "about": "공장이 다시 만들 장을 보여 주는 카드.",
+   "from": ["templates/production/partials/home_remake.html"]
+  },
+  "frontend/remake/css/report.css": {
+   "about": "폰 시공 화면의 접수 창과 재시공 줄 · 재방문 카드.",
+   "from": ["static/css/components/foms-remake-phone.css"]
+  },
+  "frontend/remake/css/visit.css": {
+   "about": "출고 화면 맨 위의 재방문 줄.",
+   "from": ["static/css/contexts/shipment/remake-board.css"]
+  },
+  "frontend/remake/css/factory.css": {
+   "about": "생산 첫 화면의 재시공 카드.",
+   "from": ["static/css/contexts/production/remake.css"]
+  }
+ },
+ "assets": {
+  "css/components/foms-remake-phone.css": "dist/remake-report.css",
+  "css/contexts/shipment/remake-board.css": "dist/remake-visit.css",
+  "css/contexts/production/remake.css": "dist/remake-factory.css",
+  "js/construction/foms-remake-report.js": "dist/remake-report.js",
+  "js/construction/foms-remake-cancel.js": "dist/remake-cancel.js",
+  "js/shipment/shipment-remake.js": "dist/remake-visit.js",
+  "js/production/foms-production-remake.js": "dist/remake-factory.js"
+ },
+ "loads": {
+  "old": ["static/css/components/foms-remake-phone.css", "static/css/contexts/shipment/remake-board.css", "static/css/contexts/production/remake.css"],
+  "new": ["frontend/remake/css/report.css", "frontend/remake/css/visit.css", "frontend/remake/css/factory.css"]
+ }
+}

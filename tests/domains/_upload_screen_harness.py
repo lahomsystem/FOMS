@@ -176,6 +176,11 @@ def _read(rel: str) -> str:
         assert len(hits) == 1, f"{path} 에서 '{mark}' 가 든 인라인 스크립트를 하나로 못 찾음({len(hits)}개)"
         assert "{{" not in hits[0] and "{%" not in hits[0], f"{path} 인라인 스크립트에 jinja 글이 있다"
         return hits[0]
+    if rel.startswith("dist/"):
+        built = ROOT / "static" / rel
+        if not built.exists():
+            pytest.skip("npm run build 를 먼저 해야 있는 파일입니다.")
+        return built.read_text(encoding="utf-8")
     return (JS / rel).read_text(encoding="utf-8")
 
 
@@ -186,7 +191,8 @@ def _inline(src: str) -> str:
     return "<script>" + src.replace("</script", "<\\/script") + "</script>"
 
 
-def _render(rel: str, **ctx) -> str:
+def _render(rel: str, new_area: str = "", **ctx) -> str:
+    """템플릿을 그린다. new_area 를 주면 그 구역은 새 화면으로 그린다."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(TPL)), undefined=jinja2.ChainableUndefined)
     env.globals.update(
         url_for=lambda *a, **k: "/x",
@@ -194,6 +200,7 @@ def _render(rel: str, **ctx) -> str:
         csrf_token=lambda: "t",
         T=lambda s, *a, **k: s,
         no_tr=lambda *a, **k: "",
+        area_is_new=lambda name: name == new_area,
     )
     html = env.get_template(rel).render(**ctx)
     html = re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.S)

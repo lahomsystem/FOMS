@@ -1,4 +1,4 @@
-{#- 기사님 [재시공 접수] 바닥 시트(시안 PhoneReport.dc.html 23-65줄, 설계서 2026-12-16-remake-one-item §6).
+{% if area_is_new('remake') %}{% include 'remake/report_sheet.html' %}{% else %}{#- 기사님 [재시공 접수] 바닥 시트(시안 PhoneReport.dc.html 23-65줄, 설계서 2026-12-16-remake-one-item §6).
     dashboard_body.html 이 폰 시공 화면에 한 번만 싣는다 — 스위치 flag_remake(FOMS_REMAKE_ENABLED)가 꺼지면 이 파일을 아예 싣지 않는다.
     여는 단추는 카드 · 현장 상세의 [data-remake-open="<주문 id>"](mobile_site_card.html · mobile_site_detail.html).
     장 목록은 열 때 GET /api/orders/<id>/remake/form 으로 받아 그린다. 접수 = 사진(시공 첨부)을 먼저 올리고 POST /api/orders/<id>/remake.
@@ -53,4 +53,4 @@
   </div>
 </div>
 <script data-foms-run-once src="{{ asset_url('js/construction/foms-remake-report.js') }}" defer></script>
-<script data-foms-run-once src="{{ asset_url('js/construction/foms-remake-cancel.js') }}" defer></script>
+<script data-foms-run-once src="{{ asset_url('js/construction/foms-remake-cancel.js') }}" defer></script>{% endif %}

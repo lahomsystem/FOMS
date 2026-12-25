@@ -171,8 +171,9 @@ def test_construction_as_done_photo(browser, photos, r2) -> None:
 _REMAKE_GUARD = "    if (typeof window.fomsUploadOrderAttachmentsBatch !== 'function') return { ids: [], failed: st.files.length };\n"
 
 
-def _remake_screen(browser, files, r2=True, replacements=()):
-    sheet = _render("construction/partials/remake_report_sheet.html")
+def _remake_screen(browser, files, r2=True, replacements=(), new=False):
+    sheet = _render("construction/partials/remake_report_sheet.html", new_area="remake" if new else "")
+    script = ("dist/remake-report.js", True) if new else ("construction/foms-remake-report.js", True)
     body = '<button type="button" id="open" data-remake-open="5">재시공 접수</button>' + sheet
 
     def drive(page):
@@ -187,13 +188,14 @@ def _remake_screen(browser, files, r2=True, replacements=()):
         ("GET", r"/api/orders/5/remake/form$", {"success": True, "data": {"items": [{"ref": "r1", "name": "장", "spec": ""}]}}),
         ("POST", r"/api/orders/5/remake$", {"success": True, "data": {}}),
     ]
-    return _run_screen(browser, body, [_UP, ("construction/foms-remake-report.js", True)], drive, api=api, r2=r2,
+    return _run_screen(browser, body, [_UP, script], drive, api=api, r2=r2,
                        replacements=replacements, expect=len(files))
 
 
 @pytest.mark.parametrize("r2", _R2, ids=_R2_IDS)
-def test_construction_remake_report_photo(browser, photos, r2) -> None:
-    _check(_remake_screen(browser, photos, r2))
+@pytest.mark.parametrize("new", [False, True], ids=["old", "new"])
+def test_construction_remake_report_photo(browser, photos, r2, new) -> None:
+    _check(_remake_screen(browser, photos, r2, new=new))
 
 
 # ── 음성 대조: 줄이기 샛길을 넣으면 위 시험이 잡아야 한다 ─────────────

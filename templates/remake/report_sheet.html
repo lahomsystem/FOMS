@@ -1,0 +1,52 @@
+{# 시공 기사가 다시 만들 장을 접수하는 창. 폰 시공 화면에 하나만 싣고 카드와 현장 상세의 [재시공 접수]가 연다.
+   사진 칸에 data-foms-no-capture 가 있어야 카메라만 열리지 않고 갤러리도 고를 수 있다. -#}
+<div class="fld-rm-dim" data-remake-sheet hidden>
+  <div class="fld-rm-sheet" role="dialog" aria-modal="true" aria-labelledby="fld-rm-title">
+    <div class="fld-rm-sheet__grip" aria-hidden="true"><span></span></div>
+    <div class="fld-rm-sheet__head">
+      <h2 class="fld-rm-sheet__title" id="fld-rm-title">다시 만들 장 접수</h2>
+      <p class="fld-rm-sheet__sub">잘못 나온 장만 골라 주세요. 나머지는 그대로 둡니다.</p>
+    </div>
+    <div class="fld-rm-sheet__body">
+      <section class="fld-rm-sec" aria-labelledby="fld-rm-q1">
+        <div class="fld-rm-sec__title" id="fld-rm-q1">1. 어느 장인가요?</div>
+        <div class="fld-rm-items" data-remake-items>
+          <p class="fld-rm-wait">장 목록을 불러오는 중입니다.</p>
+        </div>
+      </section>
+      <section class="fld-rm-sec" aria-labelledby="fld-rm-q2">
+        <div class="fld-rm-sec__title" id="fld-rm-q2">2. 왜 다시 만드나요?</div>
+        <div class="fld-rm-grid fld-rm-grid--4">
+          <button type="button" class="fld-rm-choice" data-remake-reason="make" aria-pressed="false">제작 잘못</button>
+          <button type="button" class="fld-rm-choice" data-remake-reason="drawing" aria-pressed="false">도면 잘못</button>
+          <button type="button" class="fld-rm-choice" data-remake-reason="measure" aria-pressed="false">실측 잘못</button>
+          <button type="button" class="fld-rm-choice" data-remake-reason="unknown" aria-pressed="false">모름</button>
+        </div>
+      </section>
+      <section class="fld-rm-sec" aria-labelledby="fld-rm-q3">
+        <div class="fld-rm-sec__title" id="fld-rm-q3">3. 사진 · 내용</div>
+        <div class="fld-rm-photos" data-remake-strip>
+          <label class="fld-rm-add">
+            <input type="file" accept="image/*,video/*" multiple hidden data-foms-no-capture data-remake-file>
+            <span class="fld-rm-add__box" role="button" aria-label="사진 더하기">+</span>
+          </label>
+        </div>
+        <textarea class="fld-rm-note" rows="2" maxlength="500" placeholder="무엇이 잘못 나왔는지 적어 주세요" aria-label="내용" data-remake-note></textarea>
+      </section>
+      <section class="fld-rm-sec" aria-labelledby="fld-rm-q4">
+        <div class="fld-rm-sec__title" id="fld-rm-q4">4. 나머지는 설치했나요?</div>
+        <div class="fld-rm-grid fld-rm-grid--2">
+          <button type="button" class="fld-rm-choice fld-rm-choice--soft" data-remake-rest="1" aria-pressed="true">네, 나머지는 설치</button>
+          <button type="button" class="fld-rm-choice fld-rm-choice--soft" data-remake-rest="0" aria-pressed="false">아니요, 전부 못 함</button>
+        </div>
+      </section>
+      <p class="fld-rm-msg" data-remake-msg role="alert" hidden></p>
+    </div>
+    <div class="fld-rm-sheet__foot">
+      <button type="button" class="fld-rm-foot__close" data-remake-act="close">닫기</button>
+      <button type="button" class="fld-rm-foot__send" data-remake-act="submit">재시공 접수</button>
+    </div>
+  </div>
+</div>
+<script data-foms-run-once src="{{ asset_url('dist/remake-report.js') }}" defer></script>
+<script data-foms-run-once src="{{ asset_url('dist/remake-cancel.js') }}" defer></script>

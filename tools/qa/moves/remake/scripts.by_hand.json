@@ -1,0 +1,118 @@
+{
+ "static/js/construction/foms-remake-report.js:seq": {
+  "why": "쓰는 곳마다 하나씩 올리던 수를 nextNumber() 로 감쌌다. 나오는 번호는 같다.",
+  "test": "tests/frontend/remake/report.test.ts::장과 까닭을 골라야 보낼 수 있고, 같은 내용을 다시 보내면 같은 열쇠를 쓴다"
+ },
+ "static/js/construction/foms-remake-report.js:q": {
+  "why": "창이 없으면 null 인 것을 물음표 점으로 줄였다.",
+  "test": "tests/frontend/remake/report.test.ts::열면 장 목록을 그리고, 닫기 · 바깥 · Escape 로 닫으면 연 단추로 돌아간다"
+ },
+ "static/js/construction/foms-remake-report.js:showMsg": {
+  "why": "창 안의 자리를 find 로 찾는다.",
+  "test": "tests/frontend/remake/report.test.ts::목록을 못 받은 답: %s"
+ },
+ "static/js/construction/foms-remake-report.js:NET_ERR": {
+  "why": "출고의 같은 글에는 마침표가 없어, 마침표를 뺀 글을 함께 쓰고 접수와 취소에서는 settle 이 마침표를 붙인다.",
+  "test": "tests/frontend/remake/report.test.ts::목록을 못 받은 답: %s"
+ },
+ "static/js/construction/foms-remake-report.js:api": {
+  "why": "보내는 일(post)과 답을 읽는 일(settle)로 나눠 취소와 함께 쓴다.",
+  "test": "tests/frontend/remake/report.test.ts::목록을 못 받은 답: %s"
+ },
+ "static/js/construction/foms-remake-report.js:pickedRefs": {
+  "why": "배열 만들기를 Array.from 하나로 줄였다.",
+  "test": "tests/frontend/remake/report.test.ts::장과 까닭을 골라야 보낼 수 있고, 같은 내용을 다시 보내면 같은 열쇠를 쓴다"
+ },
+ "static/js/construction/foms-remake-report.js:itemLabel": {
+  "why": "글을 만드는 식만 줄였다.",
+  "test": "tests/frontend/remake/report.test.ts::열면 장 목록을 그리고, 닫기 · 바깥 · Escape 로 닫으면 연 단추로 돌아간다"
+ },
+ "static/js/construction/foms-remake-report.js:drawItems": {
+  "why": "칸을 하나씩 만들던 것을 html 글틀로 바꾸고, 안내 한 줄은 drawNote 로 꺼내 불러오는 중에도 쓴다. 값은 글틀이 안전하게 바꿔 넣는다.",
+  "test": "tests/frontend/remake/report.test.ts::열면 장 목록을 그리고, 닫기 · 바깥 · Escape 로 닫으면 연 단추로 돌아간다"
+ },
+ "static/js/construction/foms-remake-report.js:clearPhotos": {
+  "why": "미리보기 주소를 버리는 일을 forget 으로 꺼냈다.",
+  "test": "tests/frontend/remake/report.test.ts::사진은 먼저 올리고 올라간 번호만 접수에 묶는다"
+ },
+ "static/js/construction/foms-remake-report.js:onFilesChosen": {
+  "why": "사진 칸 하나를 그리는 일을 chipOf 로 꺼내고 html 글틀로 바꿨다.",
+  "test": "tests/frontend/remake/report.test.ts::사진은 먼저 올리고 올라간 번호만 접수에 묶는다"
+ },
+ "static/js/construction/foms-remake-report.js:removePhoto": {
+  "why": "미리보기 주소를 버리는 일을 forget 으로 꺼냈다.",
+  "test": "tests/frontend/remake/report.test.ts::사진은 먼저 올리고 올라간 번호만 접수에 묶는다"
+ },
+ "static/js/construction/foms-remake-report.js:uploadPhotos": {
+  "why": "공용 함수를 shell/bridges/photos 를 거쳐 부른다. 스크립트가 없거나 던지면 모두 못 올린 것으로 세는 것은 같다.",
+  "test": "tests/frontend/remake/report.test.ts::사진을 다 못 올리면 접수하지 않고 몇 장인지 알린다: %s"
+ },
+ "static/js/construction/foms-remake-report.js:errText": {
+  "why": "답이 없는 때가 이제 없어 그 갈래를 뺐다. 끊겼을 때도 settle 이 까닭을 적은 답을 준다.",
+  "test": "tests/frontend/remake/report.test.ts::목록을 못 받은 답: %s"
+ },
+ "static/js/construction/foms-remake-report.js:refresh": {
+  "why": "두 줄의 눌림 표시를 press 로 묶었다.",
+  "test": "tests/frontend/remake/report.test.ts::장과 까닭을 골라야 보낼 수 있고, 같은 내용을 다시 보내면 같은 열쇠를 쓴다"
+ },
+ "static/js/construction/foms-remake-report.js:openSheet": {
+  "why": "칸을 비우는 일을 startOver 로 꺼냈다. 앞 주문의 사진을 비우는 일이 먼저가 됐지만 그사이에 다른 일이 끼지 않아 결과는 같다.",
+  "test": "tests/frontend/remake/report.test.ts::답을 기다리는 사이 다른 주문을 열거나 닫으면 늦게 온 답은 그리지 않는다"
+ },
+ "static/js/construction/foms-remake-report.js:closeSheet": {
+  "why": "물음표 점으로 줄였다.",
+  "test": "tests/frontend/remake/report.test.ts::열면 장 목록을 그리고, 닫기 · 바깥 · Escape 로 닫으면 연 단추로 돌아간다"
+ },
+ "static/js/construction/foms-remake-report.js:submit": {
+  "why": "못 보냈을 때 단추를 풀고 글을 띄우는 일을 stop 으로 묶었다.",
+  "test": "tests/frontend/remake/report.test.ts::장과 까닭을 골라야 보낼 수 있고, 같은 내용을 다시 보내면 같은 열쇠를 쓴다"
+ },
+ "static/js/construction/foms-remake-cancel.js:openAs": {
+  "why": "다시 읽기를 reload 로 꺼내고, AS 창을 열 수 없는 때를 먼저 돌려보낸다.",
+  "test": "tests/frontend/remake/cancel.test.ts::취소하면 적어 둔 글을 AS 내용에 넣고, AS 창을 닫으면 화면을 다시 읽는다"
+ },
+ "static/js/construction/foms-remake-cancel.js:cancelRemake": {
+  "why": "서버 부르기를 접수와 함께 쓰는 settle 로 바꿨다.",
+  "test": "tests/frontend/remake/cancel.test.ts::못 하면 까닭을 띄우고 단추를 다시 푼다: %s"
+ },
+ "static/js/shipment/shipment-remake.js:chosen": {
+  "why": "배열 만들기를 Array.from 하나로 줄였다.",
+  "test": "tests/frontend/remake/visit.test.ts::고른 기사가 단추에 적히고 모두 빼면 미정이 된다"
+ },
+ "static/js/shipment/shipment-remake.js:closePops": {
+  "why": "물음표 점으로 줄였다.",
+  "test": "tests/frontend/remake/visit.test.ts::기사 창은 하나만 열리고, 바깥을 누르거나 Escape 를 누르면 닫힌다"
+ },
+ "static/js/shipment/shipment-remake.js:syncWorkerButton": {
+  "why": "이름을 누르면 켜고 끄는 일과 단추 글을 고치는 일을 함께 한다. 옛것은 켜고 끄는 일을 듣는 자리에서 했다.",
+  "test": "tests/frontend/remake/visit.test.ts::고른 기사가 단추에 적히고 모두 빼면 미정이 된다"
+ },
+ "static/js/shipment/shipment-remake.js:save": {
+  "why": "보내고 답을 가리는 일을 saveVisit 로 꺼냈다.",
+  "test": "tests/frontend/remake/visit.test.ts::저장하면 알리고 화면을 다시 읽는다. 단추는 잠긴 채 둔다"
+ },
+ "static/js/production/foms-production-remake.js:T": {
+  "why": "영어 표가 있는지 보던 식을 물음표 점으로 줄였다.",
+  "test": "tests/frontend/remake/factory.test.ts::영어 계정이면 영어 표를 거친다"
+ },
+ "static/js/production/foms-production-remake.js:send": {
+  "why": "된 일과 까닭을 묶어 주던 답을 까닭 하나로 줄였다. 저장됐으면 null 이다.",
+  "test": "tests/frontend/remake/factory.test.ts::못 하면 까닭을 10초 띄우고 단추를 되돌린다: %s"
+ },
+ "static/js/production/foms-production-remake.js:markMaking": {
+  "why": "시작 단추를 잠그는 일은 바로 뒤에 act 가 모든 단추를 되돌릴 때 하므로 뺐다.",
+  "test": "tests/frontend/remake/factory.test.ts::제작 시작은 단추를 제작 중으로 바꾸고, 완료하면 카드를 빼고 남은 수를 줄인다"
+ },
+ "static/js/production/foms-production-remake.js:setStatus": {
+  "why": "그새 바뀐 글이면 일찍 돌아가게 했다.",
+  "test": "tests/frontend/remake/factory.test.ts::그새 다른 글이 적혔으면 지우지 않는다"
+ },
+ "static/js/production/foms-production-remake.js:dropCard": {
+  "why": "카드를 remove() 로 뺀다.",
+  "test": "tests/frontend/remake/factory.test.ts::제작 시작은 단추를 제작 중으로 바꾸고, 완료하면 카드를 빼고 남은 수를 줄인다"
+ },
+ "static/js/production/foms-production-remake.js:act": {
+  "why": "시작부터 저장하는 일을 saveUpTo 로 꺼냈다. 실패한 뒤 완료 단추를 누르기 전 값으로 되돌리던 것을 늘 풀게 했다. 화면은 완료 단추를 처음부터 잠가 내보내지 않으니 결과가 같다.",
+  "test": "tests/frontend/remake/factory.test.ts::못 하면 까닭을 10초 띄우고 단추를 되돌린다: %s"
+ }
+}
