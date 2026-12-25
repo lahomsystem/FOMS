@@ -43,7 +43,10 @@
 - `client.py` 의 `import requests` 는 앱이 켜질 때 이미 불러오는 꾸러미라 파일 맨 위에 둬도 순서가 달라지지 않는다. 그대로 둔다.
 - 토큰 보관: 옛 코드는 Redis 를 못 쓰면 부를 때마다 새로 받았고, 새 코드는 그 프로세스의 메모리에 둔다.
 - 합친 표의 이름을 `R18-whole.json` 으로 바꿨다. 이름 차례가 맨 뒤여야 도구가 합본으로 보고 건너뛴다.
-- 하는 중: f3. 그다음은 c4 · j4. 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다).
+- c4 끝: 클레임 살피기와 모두 다시 읽기. j4 첫 몫 끝: 발송 대상 고르기와 미리 보기. d1 끝: 워크벤치의 세는 SQL · 이름표 · 전체 내역.
+- 하는 중: j4 나머지(저절로 발송) · w1(관리자 실행 주소) · d2(한 줄 만들기). 그다음은 d3~d6 · a1~a4 · k1 · 화면.
+- 반품 접수와 취소의 호출 간격(`CLAIM_CALL_SPACER`)은 옛 코드와 새 코드에 하나씩 있다. 한 프로세스에서 둘이 함께 돌 때는 간격을 서로 나누지 않으니, 켤 때 옛 쪽 부름이 남아 있지 않은지 본다.
+- 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다). `foms/services/orders/order_mutation_policy.py` 는 `run_now_access:can_run_ingest_now` 의 옛 자리를 글자로 적어 뒀다.
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 
