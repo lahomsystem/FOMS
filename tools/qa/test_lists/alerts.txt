@@ -1,6 +1,7 @@
 # 알림 종 · 급한 알림 · 휴대폰 알림의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
 tests/domains/test_alerts_*_same.py
 tests/domains/test_notify_*_same.py
+tests/domains/test_notify_once_contract.py
 tests/domains/test_notification_*.py
 tests/domains/test_urgent_*.py
 tests/domains/test_push_badge_ttl.py
