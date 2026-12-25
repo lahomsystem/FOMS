@@ -1,0 +1,205 @@
+/* 출고 화면 협력사 희망 시공일 2주 판 — templates/shipment/partials/partner_request_board.html
+   목업 E안. */
+.prb .card-header { gap: 8px; }
+/* 머리 줄 어디를 눌러도 접고 편다(사용자 11-04) */
+.prb-head { cursor: pointer; user-select: none; }
+.prb-head:hover { background: #f8fafc !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+.prb-head:focus-visible { outline: 2px solid var(--erp-primary); outline-offset: -2px; }
+.prb-note { font-size: 0.875rem; color: var(--erp-text-muted); }
+.prb-muted { color: var(--erp-text-muted); }
+.prb-soon { color: #dc2626; font-weight: 600; margin-left: 4px; font-size: 0.875rem; }
+.prb-link { color: var(--erp-primary); text-decoration: none; }
+.prb-link:hover { text-decoration: underline; }
+.prb-textbtn { border: 0; background: none; color: var(--erp-text-secondary); font-size: 0.875rem; padding: 2px 4px; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.prb-textbtn:hover { color: var(--erp-primary); }
+
+/* 접기 — 머리 한 줄만 남긴다(사람마다 브라우저에 기억) */
+.prb .prb-when-folded { display: none; }
+.prb.is-folded .prb-when-folded { display: inline; }
+.prb.is-folded .prb-when-open { display: none; }
+.prb.is-folded .prb-body { display: none; }
+
+/* 낮은 한 줄 판(E-2) — 14칸을 한 줄에, 칸 안에는 이름만 */
+.prb-board { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; padding: 6px 8px; }
+.prb-cell { border: 1px solid var(--erp-border); border-radius: 6px; background: #fff; min-width: 0; display: flex; flex-direction: column; }
+.prb-cell.is-off { background: #fffaf0; }
+.prb-cell.is-over { outline: 2px dashed var(--erp-primary); outline-offset: -2px; }
+.prb-cell__head { padding: 2px 4px; font-size: 0.875rem; line-height: 1.3; border-bottom: 1px solid var(--erp-border-light); }
+.prb-cell__head b { font-size: 0.875rem; }
+.prb-cell__rem { display: block; }
+.prb-cell__body { padding: 2px; display: flex; flex-direction: column; gap: 2px; }
+.prb-cell .prb-chip { font-size: 0.875rem; padding: 0 4px; }
+
+.prb-chip { display: block; font-size: 0.875rem; border: 1px solid #bfdbfe; background: var(--erp-primary-bg, #eff6ff); color: #1d4ed8; border-radius: 4px; padding: 1px 6px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prb-chip[draggable="true"] { cursor: grab; }
+.prb-chip:hover { border-color: var(--erp-primary); color: #1d4ed8; }
+.prb-chip.is-saving { opacity: .5; pointer-events: none; }
+/* 2공장 꼬리표 칩(모양은 foms-factory-chip.css) — 이름 뒤 한 칸 띄움만. 글자 크기는 두지 않는다. */
+.prb-chip .foms-fac { margin-left: 4px; }
+
+/* 기록 — 평소 마지막 1줄, [N건 보기]로 펼침 */
+.prb-log { border-top: 1px solid var(--erp-border-light); padding: 5px 10px; font-size: 0.875rem; }
+.prb-log .prb-log__more { display: none; }
+.prb-log.is-open .prb-log__more { display: flex; }
+.prb-log .prb-when-log-open { display: none; }
+.prb-log.is-open .prb-when-log-open { display: inline; }
+.prb-log.is-open .prb-when-log-closed { display: none; }
+.prb-log__row { padding: 2px 0; display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }
+.prb-moved { font-size: 0.875rem; color: #b45309; background: #fef3c7; border-radius: 4px; padding: 0 5px; }
+
+/* 시공일 정하기 작은 창 · 알림 */
+.prb-pop { position: absolute; z-index: 1990; width: 320px; background: #fff; border: 1px solid var(--erp-border); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); padding: 12px 14px; font-size: calc(13px * var(--foms-fs, 1)); display: flex; flex-direction: column; gap: 10px; }
+.prb-pop__title { font-weight: 700; font-size: calc(14px * var(--foms-fs, 1)); }
+.prb-pop__row { display: flex; align-items: center; gap: 8px; }
+.prb-pop__row > label { flex: 0 0 36px; color: var(--erp-text-muted); margin: 0; }
+.prb-pop .form-control { padding: 3px 8px !important; font-size: calc(13px * var(--foms-fs, 1)) !important; border-radius: 6px !important; min-height: 0 !important; height: auto !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+.prb-pop .btn { padding: 3px 10px !important; font-size: calc(12px * var(--foms-fs, 1)) !important; line-height: 1.4 !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+.prb-pop__load { font-size: calc(12px * var(--foms-fs, 1)); color: var(--erp-text-muted); }
+.prb-pop__load.is-tight { color: #dc2626; font-weight: 600; }
+.prb-pop__btns { display: flex; justify-content: flex-end; gap: 6px; }
+.prb-seg { display: inline-flex; border: 1px solid var(--erp-border); border-radius: 6px; overflow: hidden; }
+.prb-seg button { border: 0; background: #fff; padding: 5px 14px; font-size: calc(13px * var(--foms-fs, 1)); border-left: 1px solid var(--erp-border); }
+.prb-seg button:first-child { border-left: 0; }
+.prb-seg button.is-on { background: var(--erp-primary); color: #fff; }
+.prb-seg button:disabled { opacity: .6; }
+.prb-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 2100; display: flex; gap: 14px; align-items: center; font-size: calc(14px * var(--foms-fs, 1)); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.prb-toast button { background: none; border: 0; color: #93c5fd; font-weight: 600; padding: 0; }
+
+/* =============================================================
+   태블릿 가로 — 위에서 내려오는 서랍(시안 안 22)
+   ------------------------------------------------------------
+   판은 한 벌이다. 태블릿 가로 코호트(코어 MQ + body.erp-mobile-v2-layout)에서는 표 위 자리에서 숨기고,
+   위 줄 [협력사 희망 N]이 출고 뿌리에 .is-prb-drop-open 을 붙이면 위 줄 바로 아래에 고정 서랍으로 보인다
+   (자리 = tablet-prb-drop.js 가 재서 넘기는 --prb-drop-top/left/width, 배율 전 px). 표는 밀리지 않고 뒤에 막이 깔린다.
+   정하기 창(.prb-pop 1990) · 알림(.prb-toast 2100)은 서랍(1070) 위에 뜬다.
+   서랍 안에서는 머리 접기를 쓰지 않는다(늘 펼침). 손가락 크기: 7칸 × 2줄 · 이름 단추 50px · 글자 13px 이상 ·
+   주말 · 휴일은 칠 대신 회색 글자 · 파랑 칠 없음(D29). PC(fine) · 폰 · 세로에서는 아래 기본 숨김 두 줄만 걸린다.
+   ============================================================= */
+.prb-drop-close,
+.prb-drop-scrim { display: none; }
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb { display: none; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment.is-prb-drop-open .prb {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    z-index: 1070;
+    top: var(--prb-drop-top, 0px);
+    left: var(--prb-drop-left, 0px);
+    width: var(--prb-drop-width, 100%);
+    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - var(--prb-drop-top, 0px) - 12px);
+    overflow-y: auto;
+    margin: 0 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    border-radius: 0 0 18px 18px;
+    background: var(--foms-surface-base, #fff);
+    box-shadow: 0 14px 32px rgba(20, 23, 28, 0.22) !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment.is-prb-drop-open .prb-drop-scrim {
+    display: block;
+    position: fixed;
+    z-index: 1069;
+    top: var(--prb-drop-top, 0px);
+    left: var(--prb-drop-left, 0px);
+    width: var(--prb-drop-width, 100%);
+    bottom: 0;
+    background: rgba(20, 23, 28, 0.32);
+  }
+  body.erp-mobile-v2-layout:has(.erp-dashboard-shipment.is-prb-drop-open) { overflow: hidden; }
+
+  /* 머리 — 접기 없이 제목 한 줄(숫자 배지는 칠 없이 글자로) */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-head {
+    pointer-events: none;
+    cursor: default;
+    padding: 12px 16px 8px !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-head .fw-bold { font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800 !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-head .badge {
+    padding: 0;
+    margin-left: 4px;
+    background: transparent !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    color: inherit;
+    font-size: calc(17px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-head .prb-textbtn,
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb .prb-when-folded { display: none; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb .prb-when-open { display: inline; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb.is-folded .prb-body { display: block; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-note { font-size: calc(14px * var(--foms-fs, 1)); }
+
+  /* 14칸 → 7칸 × 2줄 */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-board {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 16px 8px;
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell { border-radius: 10px; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell.is-off { background: var(--foms-surface-base, #fff); }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell__head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 5px 9px 4px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell__head b { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell.is-off .prb-cell__head { color: var(--foms-text-tertiary, #6b7380); }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell.is-off .prb-cell__head b { font-weight: 700; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-soon { margin-left: 0; font-size: calc(13px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell__rem { display: inline; margin-left: auto; font-size: calc(13px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-cell__body { padding: 5px; gap: 5px; min-height: 60px; }
+
+  /* 이름 단추 — 높이 50px, 이름 아래 줄에 회사(여러 협력사일 때), 칠 없음 */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 50px;
+    padding: 3px 10px;
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    border-radius: 9px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #1f2733);
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip:hover { border-color: var(--foms-text-primary, #1f2733); color: var(--foms-text-primary, #1f2733); }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip__name,
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip__co { overflow: hidden; text-overflow: ellipsis; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip__co {
+    display: block;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip__paren { display: none; }
+
+  /* 최근 정한 기록 — 누름 칸 44px (판 밖) */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-log { padding: 0 6px 0 16px; font-size: calc(14px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-log__row { align-items: center; min-height: 44px; }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-textbtn { min-height: 44px; padding: 0 10px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+
+  /* 서랍 아래 가장자리 [닫기 ▴] */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment.is-prb-drop-open .prb-drop-close {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+    background: var(--foms-surface-raised, #f7f8fa);
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+
+  /* 정하기 창(문서 끝에 붙는다) — 같은 창 · 같은 글, 누름 칸만 44px */
+  body.erp-mobile-v2-layout .prb-pop { font-size: calc(14px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout .prb-pop .form-control { min-height: 44px !important; font-size: calc(15px * var(--foms-fs, 1)) !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  body.erp-mobile-v2-layout .prb-pop .btn { min-height: 44px; font-size: calc(14px * var(--foms-fs, 1)) !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  body.erp-mobile-v2-layout .prb-seg button { min-height: 44px; font-size: calc(14px * var(--foms-fs, 1)); }
+  /* 기록 '옮김' 꼬리표 — 칠 없이 테두리 글자(D29) */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-moved { background: transparent; color: var(--foms-text-secondary, #4b525d); border: 1px solid var(--foms-border-default, #c7ccd4); font-size: calc(13px * var(--foms-fs, 1)); }
+}

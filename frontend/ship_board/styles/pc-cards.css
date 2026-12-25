@@ -1,0 +1,394 @@
+/* =============================================================
+   PC 출고 탭 — 표 안쪽 카드 모양 · 사람 색 덩어리 · 이름판
+   ------------------------------------------------------------
+   PC 표(#shipment-dashboard-table)를 그대로 두고 모양만 바꾼다 — 표에 붙은 기능(바로 쓰기 · 칸 너비 · 이미지 저장 ·
+   AS 추천)은 그대로다. 마크업 = templates/shipment/partials/dashboard_main.html(줄의 data-card · 시공자 칸 단추),
+   줄 순서 · 번호 · 사람 색 = foms/services/shipment/tablet_day_sheet.py pc_card_rows(태블릿 하루치 출고표와 같은 값).
+   이 파일의 모든 규칙은 PC 문지기(마우스 · 992px 이상) 안에만 둔다 — 태블릿 가로(터치) · 폰 · 좁은 창은 무영향.
+   글자 크기는 지금 PC 표 값을 건드리지 않는다(PC 는 화면 크기 80% 로 본다 — 줄이지 않는다).
+   이름판 글자 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 13px.
+   ============================================================= */
+@media (min-width: 992px) and (pointer: fine) {
+
+  /* --- 바탕: 카드가 떠 보이게 표 둘레에 옅은 판 --- */
+  .shipment-table-wrapper[data-ship-people] {
+    --ship-line: var(--foms-border-subtle, #dde1e6);
+    --ship-rowline: #e8ebf0;
+    --ship-text: var(--foms-text-primary, #14171c);
+    --ship-text3: var(--foms-text-tertiary, #6b7380);
+    --ship-danger: var(--foms-color-danger-600, #dc2626);
+    --ship-danger-50: var(--foms-color-danger-50, #fef2f2);
+    --ship-miss-line: #f5c2c2;
+    padding: 2px 10px 10px;
+    border-radius: 12px;
+    background: var(--foms-surface-sunken, #f1f3f6);
+  }
+  /* 전역 .table 은 줄마다 떨어진 판(border-spacing 0 4px 강제 · 줄 그림자 · 줄 끝 둥글기)이다 — 카드 안 줄은 붙인다. */
+  #shipment-dashboard-table[data-ship-card] {
+    border-collapse: separate !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    border-spacing: 0 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    margin-bottom: 0;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr {
+    box-shadow: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* --- 머리 줄: 칠 없이 한 줄, 세로 선 없음(칸 너비 손잡이는 그대로) --- */
+  #shipment-dashboard-table[data-ship-card] > thead > tr > th,
+  #shipment-dashboard-table[data-ship-card] > thead > tr > th:not(:last-child) {
+    border: 0 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    border-bottom: 1px solid var(--foms-border-default, #c1c7d0) !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    background: transparent;
+    box-shadow: none;
+    color: var(--ship-text3);
+  }
+  #shipment-dashboard-table[data-ship-card] .shipment-th-detail { display: none; }
+  #shipment-dashboard-table[data-ship-card] .shipment-th-no { display: inline; }
+
+  /* --- 카드 사이 틈 줄(+ 시공자 없음 n건) --- */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap { display: table-row; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap > td {
+    height: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    line-height: 1;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap.is-miss > td {
+    padding: 10px 10px 4px;
+    text-align: left;
+  }
+  #shipment-dashboard-table[data-ship-card] .shipment-card-gap__lbl {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--ship-danger);
+  }
+
+  /* --- 줄 · 칸: 세로 선 없음 · 가는 가로 선 · 카드 테두리 --- */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td,
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td:not(:last-child) {
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--ship-rowline);
+    background-color: var(--foms-surface-base, #fff);
+    box-shadow: none;
+    vertical-align: middle;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-customer-done {
+    background-color: #cfe2ff;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td:first-child { border-left: 1px solid var(--ship-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td:last-child { border-right: 1px solid var(--ship-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="first"] > td { border-top: 1px solid var(--ship-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="last"] > td { border-bottom: 1px solid var(--ship-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="first"] > td:first-child { border-top-left-radius: 12px; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="first"] > td:last-child { border-top-right-radius: 12px; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="last"] > td:first-child { border-bottom-left-radius: 12px; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="last"] > td:last-child { border-bottom-right-radius: 12px; }
+  /* 시공자 없음 카드 = 옅은 빨간 테두리 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="miss"] > td:first-child { border-left-color: var(--ship-miss-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="miss"] > td:last-child { border-right-color: var(--ship-miss-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="miss"][data-card~="first"] > td { border-top-color: var(--ship-miss-line); }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="miss"][data-card~="last"] > td { border-bottom-color: var(--ship-miss-line); }
+
+  /* 마우스 올린 줄 · 세부 창이 열린 줄 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row:hover > td:not(.shipment-customer-done) { background-color: #f3f5f9; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.is-sheet-open > td:not(.shipment-customer-done) { background-color: #eceff5; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.is-sheet-open > td:first-child { box-shadow: inset 4px 0 0 var(--ship-text); }
+
+  /* --- 첫 칸: 번호 + 연필 --- */
+  #shipment-dashboard-table[data-ship-card] .shipment-card-no {
+    display: inline-block;
+    min-width: 1.3em;
+    margin-right: 2px;
+    text-align: center;
+    color: var(--ship-text3);
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td[data-col-key="detail"] {
+    padding-left: 6px;
+    padding-right: 2px;
+    white-space: nowrap;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td[data-col-key="detail"] > .d-flex {
+    display: inline-flex !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    vertical-align: middle;
+  }
+
+  /* --- 제품 · 규격은 굵게(크기는 그대로) --- */
+  #shipment-dashboard-table[data-ship-card] .shipment-product-line,
+  #shipment-dashboard-table[data-ship-card] .shipment-spec-line { font-weight: 700; }
+
+  /* --- 시공자 칸: 사람 색 덩어리. 같은 구성의 이어지는 줄은 위아래로 붙는다(is-top · is-bottom 만 둥글게). --- */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn {
+    position: relative;
+    padding: 0;
+    border-bottom-color: transparent;
+    background-color: var(--foms-surface-base, #fff) !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    background: var(--foms-surface-base, #fff) !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row:hover > td.shipment-worker-cell.has-wk-btn {
+    background-color: #f3f5f9 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    background: #f3f5f9 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="last"] > td.shipment-worker-cell.has-wk-btn {
+    border-bottom-color: var(--ship-line);
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="miss"][data-card~="last"] > td.shipment-worker-cell.has-wk-btn {
+    border-bottom-color: var(--ship-miss-line);
+  }
+  #shipment-dashboard-table[data-ship-card] td.shipment-worker-cell.has-wk-btn > .shipment-workers-list { display: none; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn {
+    position: absolute;
+    top: 0;
+    right: 8px;
+    bottom: 0;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ship-text);
+    font: inherit;
+    overflow: hidden;
+    opacity: 1;
+  }
+  #shipment-dashboard-table[data-ship-card] button.shipment-wk-btn[data-ship-worker-cell] { cursor: pointer; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-top { top: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-bottom { bottom: 5px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-empty { top: 5px; bottom: 5px; border-radius: 10px; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn[data-ship-worker-cell]:hover,
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn[data-ship-worker-cell]:focus-visible,
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-open { box-shadow: inset 0 0 0 2px var(--ship-text); outline: 0; }
+  #shipment-dashboard-table[data-ship-card] .foms-tablet-shipgrid__who {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 4px;
+    background: var(--ship-pc, #e9ecef);
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #shipment-dashboard-table[data-ship-card] .foms-tablet-shipgrid__add {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    border: 1.5px dashed var(--ship-danger);
+    border-radius: 10px;
+    background: var(--ship-danger-50);
+    color: var(--ship-danger);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* 시공자 칸이 있는 줄은 덩어리가 보이도록 최소 높이 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn { height: 46px; }
+
+  /* 사람 색 1~10 — 태블릿(foms-tablet-day-strip.css) · PC 표 PASTEL_COLORS 와 같은 값 · 같은 순서. */
+  #shipment-dashboard-table [data-ship-color="1"], .foms-ship-names [data-ship-color="1"] { --ship-pc: #B8D4E3; }
+  #shipment-dashboard-table [data-ship-color="2"], .foms-ship-names [data-ship-color="2"] { --ship-pc: #FFE5CC; }
+  #shipment-dashboard-table [data-ship-color="3"], .foms-ship-names [data-ship-color="3"] { --ship-pc: #E8D5E9; }
+  #shipment-dashboard-table [data-ship-color="4"], .foms-ship-names [data-ship-color="4"] { --ship-pc: #D5E9D5; }
+  #shipment-dashboard-table [data-ship-color="5"], .foms-ship-names [data-ship-color="5"] { --ship-pc: #F0D5D5; }
+  #shipment-dashboard-table [data-ship-color="6"], .foms-ship-names [data-ship-color="6"] { --ship-pc: #D5D5E9; }
+  #shipment-dashboard-table [data-ship-color="7"], .foms-ship-names [data-ship-color="7"] { --ship-pc: #FFF0D5; }
+  #shipment-dashboard-table [data-ship-color="8"], .foms-ship-names [data-ship-color="8"] { --ship-pc: #D5E9E5; }
+  #shipment-dashboard-table [data-ship-color="9"], .foms-ship-names [data-ship-color="9"] { --ship-pc: #F5D5E5; }
+  #shipment-dashboard-table [data-ship-color="10"], .foms-ship-names [data-ship-color="10"] { --ship-pc: #E9E5D5; }
+
+  /* --- 이름판(문서 끝에 붙는 떠 있는 판) — 태블릿 이름판(tablet-day-sheet.css)과 같은 모양, 마우스 크기.
+     PC 는 글자 입력 칸이 늘 열려 있다 — [직접 쓰기] 단추는 숨긴다. --- */
+  .foms-ship-names {
+    width: 460px;
+  }
+  .foms-ship-names__close {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    margin: -6px -6px 0 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: calc(18px * var(--foms-fs, 1));
+    color: var(--foms-text-secondary, #4b525d);
+    cursor: pointer;
+  }
+  .foms-ship-names__close:hover { background: var(--foms-surface-raised, #f7f8fa); }
+  .foms-ship-names__grid {
+    max-height: calc(100dvh - 300px);
+  }
+  .foms-ship-names__nb {
+    height: 54px;
+  }
+  .foms-ship-names__nb:hover { background: var(--foms-surface-raised, #f7f8fa); }
+  .foms-ship-names__nb small {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  .foms-ship-names__nb small.is-over { color: var(--foms-color-danger-600, #dc2626); }
+  .foms-ship-names__write,
+  .foms-ship-names__write[hidden] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .foms-ship-names__input {
+    height: 40px;
+  }
+  .foms-ship-names__foot {
+    grid-template-columns: 1fr;
+  }
+  .foms-ship-names__foot [data-ship-act="write"] { display: none; }
+  .foms-ship-names__btn {
+    height: 40px;
+  }
+  .foms-ship-names__btn:hover { background: var(--foms-surface-raised, #f7f8fa); }
+
+  /* --- 품목 줄(제품별 시공자 — 목업 ①) ---
+     그날 품목이 둘 이상인 줄(tr[data-item-lines])만 제품 줄 · 규격 줄 · 시공자 단추를 같은 높이(46px × 글자 배율)로 맞춘다 —
+     글자 크기 단추를 눌러도 줄이 맞는다. 제품 이름은 두 줄까지 보이고 넘치면 말줄임(전체 이름 = title · 세부 창). 품목 하나인 줄은
+     지금 모양 그대로. 시공자 단추(item_worker_cells.html): 위 품목과 사람이 같으면(is-cont) 사람 색만 이어져 한 칸처럼 보이고
+     이름은 첫 칸에만, 마우스를 올리면 '이 품목만 바꾸기'. 이웃 줄과 덩어리를 잇지 않는다(tablet_day_sheet.pc_card_rows). --- */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td.shipment-product-cell,
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td[data-col-key="spec"],
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td[data-col-key="load"],
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td.shipment-worker-cell.has-iw {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    vertical-align: top;
+  }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-list,
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-list { gap: 0 !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-load-line {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: calc(46px * var(--foms-fs, 1));
+    border-bottom: 1px dashed var(--ship-rowline);
+  }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-load-line:last-child { border-bottom: 0; }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-line,
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-line {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: calc(46px * var(--foms-fs, 1));
+    border-bottom: 1px dashed var(--ship-rowline);
+    overflow: hidden;
+  }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-line:last-child,
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-line:last-child { border-bottom: 0; }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .ship-iw-pn {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn.has-iw {
+    height: auto;
+    padding-left: 8px;
+    padding-right: 8px;
+    border-bottom-color: var(--ship-rowline);
+  }
+  #shipment-dashboard-table[data-ship-card] .ship-iw { display: flex; flex-direction: column; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: calc(46px * var(--foms-fs, 1));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ship-text);
+    font: inherit;
+    text-align: center;
+  }
+  #shipment-dashboard-table[data-ship-card] button.ship-iw__btn[data-ship-worker-cell] { cursor: pointer; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-cont) { padding-top: 4px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-run) { padding-bottom: 4px; }
+  /* 같이 시공하는 사람은 옆으로 나란히 — 품목 줄이 이어지면 사람마다 색 기둥 하나로 읽힌다(위아래로 쌓으면 줄무늬가 된다) */
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: row;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-cont) .ship-iw__blob { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+  /* 이어진 칸은 1px 겹쳐 그려 배율(80%) · 글자 크기에서 생기는 실금을 덮는다 */
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-cont .ship-iw__blob { margin-top: -1px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-run) .ship-iw__blob { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob > .foms-tablet-shipgrid__who { gap: 6px; min-width: 0; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-cont .ship-iw__blob > .foms-tablet-shipgrid__who > * { visibility: hidden; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__same {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--ship-text);
+    white-space: nowrap;
+  }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn[data-ship-worker-cell]:hover,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn[data-ship-worker-cell]:focus-visible,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-open,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-picked { box-shadow: inset 0 0 0 2px var(--ship-text); border-radius: 10px; outline: 0; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:hover .ship-iw__same,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:focus-visible .ship-iw__same,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-open .ship-iw__same { display: flex; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-load-cell { white-space: nowrap; }
+  /* 고객 이름이 칸보다 길면 옆 칸(대리점)에 붙지 않게 … 으로 줄인다 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td[data-label="고객"] > div:first-child { overflow: hidden; text-overflow: ellipsis; }
+  /* 별도 시공 배지가 붙은 사람은 이름 밑에 배지 — 옆에 두면 이름이 "가…"로 사라진다 */
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob > .foms-tablet-shipgrid__who:has(> .ship-sep-kb) { flex-direction: column; gap: 1px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob .ship-sep-kb { min-height: 18px; max-width: 100%; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob .ship-iw__n { max-width: 100%; }
+  #shipment-dashboard-table[data-ship-card] .shipment-load-line { min-height: calc(30px * var(--foms-fs, 1)); display: flex; align-items: center; }
+
+  /* 위 머리 줄 요약: 'N집 · 제품 N개 · [1] N집 · [2] N집 · 두 곳 들르는 집 N' */
+  .shipment-load-summary {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 10px;
+    padding: 12px 20px;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px #e6e8ee;
+    color: #475569;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-variant-numeric: tabular-nums;
+  }
+  .shipment-load-summary__title { display: flex; flex-direction: column; }
+  .shipment-load-summary__day { font-size: calc(13px * var(--foms-fs, 1)); color: #64748b; }
+  .shipment-load-summary__title strong { font-size: calc(18px * var(--foms-fs, 1)); color: #0f172a; }
+  .shipment-load-summary__sep { width: 1px; height: 32px; background: #e6e8ee; }
+  .shipment-load-summary__grp { display: inline-flex; align-items: center; gap: 8px; }
+  .shipment-load-summary__grp strong { font-size: calc(16px * var(--foms-fs, 1)); color: #0f172a; }
+  .shipment-load-summary__both { display: inline-flex; align-items: center; gap: 6px; }
+  .shipment-load-summary__both strong { color: #0f172a; }
+  .shipment-load-summary__hint { margin-left: auto; color: #94a3b8; }
+}

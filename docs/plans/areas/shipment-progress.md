@@ -29,6 +29,12 @@
 - dayoff 비교 52 · 다름 1, ship_setup 비교 67 · 다름 27, ship_recommend 비교 45 · 다름 0, ship_assign 비교 59 · 다름 0.
 - 답이 달라진 것은 없다. 다른 것은 둘이다. 설정을 저장할 때 바탕의 설정 문이 판 번호를 한 번 더 읽어 SQL 이 1~2번 는다. 로고 줄의 설명 칸이 빈다(바탕의 문이 못 적는다. `shipment-needs.tsv` 에 적었다).
 
+## 일정판 CSS
+
+- 옛 CSS 열둘(5,300줄쯤)을 `frontend/ship_board/styles/` 의 스무 파일로 나눠 옮겼다. 나눈 직후 규칙과 선언의 차례 목록이 옛것과 모두 같았다(3,809줄). 그 뒤 똑같은 선언이 되풀이되던 네 곳(PC · 태블릿 이름판, 세부 창 단추, 휴대폰 단추, 태블릿 펼침 판)만 한 번씩 적게 합쳤다. 이 넷은 화면에서 계산된 값으로 다시 견준다.
+- 태블릿 이름판의 함께 쓰는 모양은 앞에 붙던 `body.erp-mobile-v2-layout` 이 빠져 세기가 낮아졌다. 화면 견주기에서 꼭 볼 곳이다.
+- 묶음은 여섯이다. 늘 싣는 `ship-board.css` 와, 필요한 화면에서만 싣는 load · ready · phone · table · partner. 공용 `foms-tablet-day-strip.css` 는 `ship-board.css` 앞에 싣는다.
+
 ## 고치지 않고 적어 두는 옛 동작
 
 - 배정 저장 주소에 본문을 목록으로 보내면 500 이다. 시공자를 `construction_workers` 로 11명 보내면 받지만 품목 칸으로 보내면 422 다.

@@ -1,0 +1,458 @@
+/* =============================================================
+   폰 출고 새 화면 — '내 주문 | 전체' 탭 · 내 주문 2주 일정표 · [전체] 하루 출고표 · 검색 결과 · 아래에서 올라오는 세부 창
+   목업 docs/design/mockups/mobile-shipment-schedule-bc.html('내 주문' 처음 화면 · '전체' 화면 · 세부 창 — 값은 목업 그대로)
+   '내 주문' 줄 · 날짜 머리는 검색 결과와 같은 규칙(.ship-ph-row--find · .ship-ph-day__h — 목업 B 줄).
+   ------------------------------------------------------------
+   마크업 = templates/shipment/partials/shipment_phone*.html, 움직임 = static/js/shipment/phone-ship-sheet.js.
+   폰에만 실린다(dashboard_main.html 링크 줄).
+   준비 배지 · 단계 띠 · 상자 = ready-badge.css(색은 재서 고른 값 — 여기서 안 바꾼다). 줄 왼쪽 띠는 그 파일의
+   [data-ready] 가 주는 --ship-rd-band 를 읽는다. 별도 시공 종류 배지 = separate-install.css(.ship-sep-kb).
+   별도 시공 묶음 색 = 별도 시공 설계서 §8 청록(#0f766e · #f0fdfa · #115e59 · #99d8cf) — 목업 노랑이 아니다.
+   사람 색 1~10 = PC 출고 탭 PASTEL_COLORS 순서(foms-tablet-day-strip.css 와 같은 값 — 그 파일은 태블릿 문지기 안이라 여기 다시 둔다).
+   모든 규칙은 지금 폰 문지기(foms-shipment-mobile.css 와 같은 식) 안. 글자 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 14px,
+   누르는 자리 44px 이상, vh 는 화면 크기 배율로 나눈다. 인라인 style 없음.
+   ============================================================= */
+@media (max-width: 991.98px),
+  ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .ship-ph {
+    --ph-t1: #14171c;
+    --ph-t2: #4b525d;
+    --ph-t3: #5d6470;
+    --ph-line: #dde1e6;
+    --ph-line2: #c1c7d0;
+    --ph-rowline: #e8ebf0;
+    --ph-raised: #f7f8fa;
+    --ph-brand: #4a55b8;
+    --ph-brand-d: #3a4490;
+    --ph-brand-50: #eef0fb;
+    --ph-danger: #b91c1c;
+    --ph-danger-50: #fef2f2;
+    --ph-danger-line: #f5c2c2;
+    --ph-as-fg: #6d28d9;
+    --ph-as-bd: #c4b5fd;
+    --ph-sep: #0f766e;
+    --ph-sep-bg: #f0fdfa;
+    --ph-sep-fg: #115e59;
+    --ph-sep-bd: #99d8cf;
+  }
+  .ship-ph [data-ship-color="1"] { --ph-pc: #B8D4E3; }
+  .ship-ph [data-ship-color="2"] { --ph-pc: #FFE5CC; }
+  .ship-ph [data-ship-color="3"] { --ph-pc: #E8D5E9; }
+  .ship-ph [data-ship-color="4"] { --ph-pc: #D5E9D5; }
+  .ship-ph [data-ship-color="5"] { --ph-pc: #F0D5D5; }
+  .ship-ph [data-ship-color="6"] { --ph-pc: #D5D5E9; }
+  .ship-ph [data-ship-color="7"] { --ph-pc: #FFF0D5; }
+  .ship-ph [data-ship-color="8"] { --ph-pc: #D5E9E5; }
+  .ship-ph [data-ship-color="9"] { --ph-pc: #F5D5E5; }
+  .ship-ph [data-ship-color="10"] { --ph-pc: #E9E5D5; }
+
+  /* 지금 카드 화면 section 의 여백(12px 16px)을 걷고 줄들이 폭을 다 쓴다 — 아래 메뉴 높이만큼 끝 여백 */
+  body.erp-mobile-v2-layout .erp-shipment-mobile-v2.foms-shell-body.ship-ph {
+    padding: 0 0 calc(var(--foms-shell-bottom-nav-h, 72px) + 16px);
+    gap: 0;
+    align-content: start;
+    color: var(--ph-t1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- 머리 줄: 찾기 칸 · [AS추천] · [저장] · [+] 주문 만들기 --- */
+  .ship-ph-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--foms-surface-base, #fff);
+    border-bottom: 1px solid var(--ph-rowline);
+  }
+  .ship-ph-find {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+  .ship-ph-find__ic {
+    position: absolute;
+    left: 12px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    color: var(--ph-t3);
+    pointer-events: none;
+  }
+  .ship-ph-find__q {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    padding: 0 10px 0 36px;
+    border: 1px solid var(--ph-line2);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--ph-t1);
+    font-size: calc(16px * var(--foms-fs, 1));
+  }
+  .ship-ph-find__q:focus {
+    outline: none;
+    border-color: var(--ph-brand);
+    box-shadow: 0 0 0 3px rgba(74, 85, 184, .2);
+  }
+  .ship-ph-find__q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  /* [찾기 닫기](×)가 있을 때만 오른쪽 자리를 비운다 — 머리 줄에 단추가 넷이면 찾기 칸이 좁아 빈 칸 안내 글이 잘렸다 */
+  .ship-ph-find.has-x .ship-ph-find__q { padding-right: 40px; }
+  .ship-ph-find__x {
+    position: absolute;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--ph-t2);
+    font-size: calc(16px * var(--foms-fs, 1));
+    text-decoration: none;
+  }
+  .ship-ph-hbtn {
+    flex: 0 0 auto;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--ph-line2);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--ph-t1);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* [+] 주문 만들기 — 떠 있는 단추(foms-shell-fab)가 오른쪽 아래 줄의 준비 배지를 가려 머리 줄 끝으로 옮겼다.
+     같은 파랑 바탕 · 흰 + (지금 떠 있는 단추와 같은 그림), 누르는 자리 44px. 줄어드는 것은 찾기 칸뿐이다. */
+  .ship-ph-hbtn--add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-color: var(--ph-brand);
+    background: var(--ph-brand);
+    color: #fff;
+    font-size: calc(18px * var(--foms-fs, 1));
+    text-decoration: none;
+  }
+  .ship-ph-hbtn--add:focus-visible { outline: 3px solid var(--ph-brand-d); outline-offset: 2px; }
+
+  /* --- '내 주문 | 전체' 탭(목업 .tabs — 고른 탭은 굵은 글 + 아래 줄, '전체'는 숫자 없음) --- */
+  .ship-ph-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--foms-surface-base, #fff);
+    border-bottom: 1px solid var(--ph-line);
+  }
+  .ship-ph-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--ph-t2);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ship-ph-tab[aria-current="page"] { color: var(--ph-t1); font-weight: 800; box-shadow: inset 0 -3px 0 var(--ph-brand); }
+  .ship-ph-tab:focus-visible { outline: 3px solid var(--ph-brand); outline-offset: -3px; }
+  .ship-ph-tab__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--ph-brand); }
+  .ship-ph-tab__n { font-weight: 700; }
+  .ship-ph-tab__late { color: var(--ship-rd-late-fg, #991b1b); font-weight: 800; }
+
+  /* --- 날짜 칩 줄: [오늘] + 칩(가로로 밀기) + 끝 [다른 날] --- */
+  .ship-ph-dates {
+    display: flex;
+    gap: 6px;
+    padding: 6px 0 6px 12px;
+    background: var(--foms-surface-base, #fff);
+  }
+  .ship-ph-today {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border: 1px solid #c7cdf0;
+    border-radius: 10px;
+    background: var(--ph-brand-50);
+    color: var(--ph-brand-d);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .ship-ph-today.is-on { border: 2.5px solid var(--ph-brand-d); }
+  .ship-ph-chips {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-right: 12px;
+    scrollbar-width: none;
+  }
+  .ship-ph-chips::-webkit-scrollbar { display: none; }
+  .ship-ph-chip {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 62px;
+    height: 52px;
+    padding: 0 9px;
+    border: 1px solid var(--ph-line2);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--ph-t1);
+    text-decoration: none;
+  }
+  .ship-ph-chip b { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.25; white-space: nowrap; }
+  .ship-ph-chip span { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.25; color: var(--ph-t3); white-space: nowrap; }
+  .ship-ph-chip i { font-style: normal; font-weight: 800; }
+  .ship-ph-chip .ship-ph-chip__as { color: var(--ph-as-fg); }
+  .ship-ph-chip .ship-ph-chip__sep { color: var(--ph-sep); }
+  .ship-ph-chip.is-off b { color: #c81e1e; }
+  .ship-ph-chip.is-today { border: 1.5px dashed var(--ph-t2); }
+  .ship-ph-chip.is-sel { border: 2.5px solid var(--ph-t1); }
+  .ship-ph-other { flex: 0 0 auto; margin: 0; }
+  .ship-ph-other__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    height: 52px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--ph-line2);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--ph-brand-d);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* 날짜 칸은 단추 위를 덮는 투명 칸 — 누르면 기기 달력이 바로 열린다(고르면 phone-ship-sheet.js 가 보낸다) */
+  .ship-ph-other__date {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* --- 그날 준비 한 줄 요약 --- */
+  .ship-ph-sum {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    margin: 0;
+    padding: 4px 16px;
+    overflow: hidden;
+    background: var(--foms-surface-base, #fff);
+    border-top: 1px solid var(--ph-rowline);
+    border-bottom: 1px solid var(--ph-line);
+    color: var(--ph-t2);
+    font-size: calc(14px * var(--foms-fs, 1));
+    white-space: nowrap;
+    flex-wrap: wrap; /* 상차 요약까지 한 줄에 안 들어가면 상차 묶음이 다음 줄로 내려간다(오른쪽이 잘리지 않게) */
+    row-gap: 2px;
+  }
+  .ship-ph-sum__ld { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding-left: 8px; flex: 0 0 auto; }
+  .ship-ph-sum__mix { display: inline-flex; align-items: center; gap: 4px; }
+  .ship-ph-sum__dot { width: 12px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f0abfc 50%, #67e8f9 50%); }
+  .ship-ph-sum__d { margin-right: 8px; font-weight: 800; color: var(--ph-t1); }
+  .ship-ph-sum__d.is-off { color: #c81e1e; }
+  .ship-ph-sum b { font-weight: 800; color: var(--ph-t1); }
+  .ship-ph-sum .is-late,
+  .ship-ph-sum .is-late b { color: var(--ship-rd-late-fg, #991b1b); }
+  .ship-ph-sum i { margin: 0 6px; font-style: normal; color: var(--ph-t3); }
+
+  /* --- 시공자 묶음 · 줄 --- */
+  .ship-ph-list { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 8px; }
+  .ship-ph-card {
+    overflow: hidden;
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--ph-line);
+    border-radius: 12px;
+  }
+  .ship-ph-card--miss,
+  .ship-ph-card--as_miss { border-color: var(--ph-danger-line); }
+  .ship-ph-card--sep { border: 1.5px dashed var(--ph-sep-bd); }
+  .ship-ph-gh {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--ph-rowline);
+    color: var(--ph-t3);
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+  .ship-ph-gh--miss,
+  .ship-ph-gh--as_miss {
+    background: var(--ph-danger-50);
+    color: var(--ph-danger);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  .ship-ph-gh--sep {
+    background: var(--ph-sep-bg);
+    color: var(--ph-sep-fg);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  .ship-ph-gh--sep span { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-who {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--ph-pc);
+    color: var(--ph-t1);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .ship-ph-row {
+    display: grid;
+    row-gap: 2px;
+    width: 100%;
+    min-height: 60px;
+    padding: 6px 12px 6px 17px;
+    border: 0;
+    border-bottom: 1px solid var(--ph-rowline);
+    background: var(--foms-surface-base, #fff);
+    color: var(--ph-t1);
+    text-align: left;
+    box-shadow: inset 5px 0 0 var(--ph-band, transparent);
+  }
+  .ship-ph-row:last-child { border-bottom: 0; }
+  .ship-ph-row[data-ready] { --ph-band: var(--ship-rd-band); }
+  .ship-ph-row:active { background: #f5f7fb; }
+  .ship-ph-row:focus-visible { outline: 3px solid var(--ph-brand); outline-offset: -3px; }
+  .ship-ph-row.is-open { background: #eceff5; }
+  .ship-ph-row__l1,
+  .ship-ph-row__l2 { display: flex; align-items: center; min-width: 0; }
+  .ship-ph-row__l1 { gap: 7px; min-height: 26px; }
+  .ship-ph-row__l2 { gap: 6px; min-height: 22px; color: var(--ph-t2); font-size: calc(15px * var(--foms-fs, 1)); }
+  .ship-ph-row__no { flex: 0 0 auto; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .ship-ph-row__cu {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  .ship-ph-row__l1 .ship-rb { flex: 0 0 auto; }
+  .ship-ph-row__ld { display: inline-flex; flex: 0 0 auto; gap: 3px; }
+  .ship-ph-row__pr {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 72%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ph-t1);
+    font-weight: 600;
+  }
+  .ship-ph-row__ad {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(14px * var(--foms-fs, 1));
+  }
+  .ship-ph-row__ad::before { content: "·"; margin-right: 6px; color: var(--ph-t3); }
+  .ship-ph-row__l2 .ship-sep-kb { flex: 0 0 auto; }
+  .ship-ph-unset { color: var(--ph-t2); }
+  /* '내 주문' 2주 · 검색 결과 줄(목업 B 줄) — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백. 둘째 줄은 목업처럼 14px 보조 글
+     (제품 · 시공자가 한 빛깔 — 굵은 고객 이름과 끝 배지가 먼저 읽힌다) */
+  .ship-ph-row--find { min-height: 64px; padding-left: 14px; }
+  .ship-ph-row--find .ship-ph-row__l2 { font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-row--find .ship-ph-row__pr { color: inherit; font-weight: 500; }
+
+  /* 시공시간 알약(오전 파랑 · 오후 핑크 — 지금 PC 표 값) · 시간 미정 · AS 방문 딱지 · 긴급 */
+  .ship-ph-tm {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--ph-t2);
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ship-ph-tm[data-tone="am"] { background: #dbeafe; color: #1e4f9c; border-color: #a9c8f5; }
+  .ship-ph-tm[data-tone="pm"] { background: #fde2ec; color: #a3245a; border-color: #f4b3cb; }
+  .ship-ph-tm.is-none { padding: 0; }
+  .ship-ph-as,
+  .ship-ph-urgent {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .ship-ph-as { border: 1.5px solid var(--ph-as-bd); background: #fff; color: var(--ph-as-fg); }
+  .ship-ph-urgent { background: #fee2e2; color: var(--ph-danger); }
+
+  .ship-ph-empty,
+  .ship-ph-note {
+    margin: 0;
+    padding: 28px 16px;
+    border: 1px solid var(--ph-line);
+    border-radius: 12px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--ph-t3);
+    font-size: calc(15px * var(--foms-fs, 1));
+    text-align: center;
+    word-break: keep-all;
+  }
+  .ship-ph-empty b { display: block; margin-bottom: 4px; color: var(--ph-t1); font-size: calc(16px * var(--foms-fs, 1)); }
+  .ship-ph-note { padding: 12px 16px; border-style: dashed; font-size: calc(14px * var(--foms-fs, 1)); }
+
+  /* --- '내 주문' 2주 · 검색 결과: 날짜 머리(위에 붙는다 — 셸 머리 바로 아래) --- */
+  .ship-ph-list.is-mine,
+  .ship-ph-list.is-find { gap: 6px; }
+  .ship-ph-day { display: flex; flex-direction: column; gap: 4px; }
+  .ship-ph-day__h {
+    position: sticky;
+    top: calc(var(--foms-shell-header-h, 56px) + var(--foms-safe-area-top, 0px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    margin: 0;
+    padding: 0 4px;
+    background: var(--foms-surface-overlay, #f3f4f6);
+    color: #3b4049;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  .ship-ph-day__rel { color: var(--ph-brand-d); }
+  .ship-ph-day__h .is-off { color: #c81e1e; }
+}

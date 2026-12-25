@@ -1,0 +1,282 @@
+/**
+ * Shipment dashboard mobile/tablet v2.
+ */
+
+.erp-shipment-mobile-v2,
+.erp-shipment-mobile-v2 > * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.erp-shipment-mobile-v2 .foms-mobile-queue-list {
+  display: grid;
+  gap: var(--foms-space-4, 16px);
+  min-width: 0;
+}
+
+.erp-shipment-mobile-card {
+  display: grid;
+}
+
+.erp-shipment-mobile-v2 .queue-card,
+.erp-shipment-mobile-v2 .foms-queue-card-v2 {
+  display: grid;
+  gap: var(--foms-space-1, 4px);
+  padding: var(--foms-space-3, 12px);
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-lg, 16px);
+  background: var(--foms-surface-base, #fff);
+  box-shadow: var(--foms-shadow-sm, 0 6px 18px rgba(17, 24, 39, 0.06));
+  min-width: 0;
+}
+
+/* 카드 통합: 상세가 카드 안으로 들어와 하단 코너를 평평하게 깎던 규칙은
+   불필요(자기완결 카드의 라운드 코너를 깨므로 제거). --with-detail 클래스는 JS 동기
+   계약(syncShipmentMobileDetail)에서 계속 토글되나 시각 효과는 없다. */
+
+.erp-shipment-mobile-v2 .queue-card__head,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--foms-space-2, 8px);
+  min-width: 0;
+}
+
+.erp-shipment-mobile-v2 .queue-card__time,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__time {
+  margin-left: auto;
+  color: var(--foms-text-tertiary, #64748b);
+  font-size: var(--foms-font-size-xs, 12px);
+}
+
+.erp-shipment-mobile-v2 .queue-card__title,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__title {
+  margin: 0;
+  color: var(--foms-text-primary, #131e29);
+  font-size: var(--foms-font-size-base, 16px);
+  font-weight: var(--foms-font-weight-semibold, 700);
+  line-height: var(--foms-line-height-snug, 1.35);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.erp-shipment-mobile-v2 .queue-card__subtitle,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__subtitle {
+  display: block;
+  margin-top: 2px;
+  color: var(--foms-text-secondary, #556b82);
+  font-size: var(--foms-font-size-sm, 14px);
+  font-weight: var(--foms-font-weight-normal, 400);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.erp-shipment-mobile-v2 .queue-card__meta,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--foms-space-1, 4px) var(--foms-space-3, 12px);
+  margin: 0;
+  font-size: var(--foms-font-size-sm, 14px);
+}
+
+.erp-shipment-mobile-v2 .queue-card__meta > div,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__meta > div {
+  min-width: 0;
+}
+
+.erp-shipment-mobile-v2 .foms-queue-card-v2__meta-full {
+  grid-column: 1 / -1;
+}
+
+.erp-shipment-mobile-v2 .foms-queue-card-v2__customer {
+  margin-right: 0.35rem;
+}
+
+.erp-shipment-mobile-v2 .queue-card__meta dt,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__meta dt {
+  margin: 0;
+  color: var(--foms-text-tertiary, #64748b);
+  font-size: var(--foms-font-size-xs, 12px);
+}
+
+.erp-shipment-mobile-v2 .queue-card__meta dd,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__meta dd {
+  margin: 0;
+  color: var(--foms-text-primary, #131e29);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.erp-shipment-mobile-v2 .queue-card__action,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__action {
+  display: flex;
+  gap: var(--foms-space-2, 8px);
+  padding-top: var(--foms-space-2, 8px);
+  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
+}
+
+.erp-shipment-mobile-v2 .queue-card__action .foms-btn,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__action .foms-btn {
+  flex: 1;
+}
+
+.erp-shipment-mobile-v2 .queue-card__attachments,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__attachments {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--foms-space-2, 8px);
+}
+
+.erp-shipment-mobile-v2 .queue-card__attach-thumb,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__attach-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--foms-radius-md, 12px);
+  background: linear-gradient(135deg, #cbd5e1, #64748b);
+  flex-shrink: 0;
+}
+
+.erp-shipment-mobile-v2 .queue-card__attach-thumb--gallery-only,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__attach-thumb--gallery-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
+}
+
+.erp-shipment-mobile-v2 .queue-card__attach-more,
+.erp-shipment-mobile-v2 .foms-queue-card-v2__attach-more {
+  color: var(--foms-text-tertiary, #64748b);
+  font-size: var(--foms-font-size-xs, 12px);
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-shipment-mobile-v2 .queue-card__attach-more[data-foms-erp-attachment-preview-more],
+.erp-shipment-mobile-v2 .foms-queue-card-v2__attach-more[data-foms-erp-attachment-preview-more] {
+  cursor: pointer;
+  min-height: var(--foms-touch-target-min, 44px);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ── 카드 통합: 푸터 1라인(상세·ERP 편집·출고 정보 수정) ────────────
+   공용 카드 푸터는 <992에서 flex-basis 50%로 3개+ 버튼이 2줄로 접힌다. 출고 카드는
+   nowrap + flex:1 1 0(동일 비율)로 1라인을 유지하고, 좁으면 텍스트를 클립한다. AS
+   전용 '추천 취소'는 내용 폭만 차지(0 0 auto)해 주요 3버튼이 남는 폭을 공평히 나눈다.
+   특이도(0,4,1)로 base .foms-queue-card-v2__action .foms-btn(0,3,1)을 이긴다. */
+body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action {
+  flex-wrap: nowrap;
+}
+
+body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action .foms-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__action .js-shipment-as-rec-cancel {
+  flex: 0 0 auto;
+}
+
+/* ── 작업 1: '출고 정보 수정' 바텀시트 높이 ─────────────────────────
+   기본 offcanvas-bottom(~30vh)은 6필드+저장 폼을 가려 스크롤 없이 수정이 어렵다.
+   85vh로 키우되(safe-area/노치 반영), 내부 offcanvas-body가 스스로 스크롤한다. */
+#erp-shipment-mobile-edit-sheet.offcanvas-bottom {
+  height: calc(85vh / var(--foms-ui-zoom, 1));
+  height: min(calc(85vh / var(--foms-ui-zoom, 1)), calc(calc(100dvh / var(--foms-ui-zoom, 1)) - env(safe-area-inset-top, 0px)));
+  max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - env(safe-area-inset-top, 0px));
+}
+
+#erp-shipment-mobile-edit-sheet .offcanvas-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--foms-space-4, 16px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 셸 매트릭스 통합: 모바일 UI 표시 arm을 폭 단독 게이트에서 셸
+   매트릭스 열거식으로 재스코프한다. 폰(전 폭) + 태블릿 세로(≥992 coarse portrait)
+   에서만 폰 UI를 띄우고, 태블릿 가로(≥992 coarse landscape)와 992–1365.98 fine/none
+   창은 PC 표면(출고 legacy 데스크톱 대시보드)을 유지한다. iPad Air 가로(1180)에서
+   출고만 폰 UI가 떠 태블릿 모드(PC 표면+레일+터치)가 불가능하던 문제를 봉합.
+   [변경점] 992–1365.98 fine/none 창: 기존 폰 UI → PC 표면으로 통합(의도적).
+   [arm 원래 목적] v2 셸 배경 세팅 + PC 표면(.erp-shipment-desktop-shell) 숨김 +
+   모바일-v2 대시보드/FAB 노출.
+   (orientation: portrait 리터럴은 이 파일에서 허용 — 금지 가드는 foms-split-view.css
+   한정이며 shell/bridge 매트릭스 파일 전례를 따른다.) */
+@media (max-width: 991.98px),
+  ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] {
+    background: var(--foms-surface-overlay, #f3f4f6);
+  }
+
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-shipment-desktop-shell {
+    display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+
+  body.erp-mobile-v2-layout .erp-shipment-mobile-v2.foms-mobile-v2-dashboard {
+    display: grid !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+
+  body.erp-mobile-v2-layout .erp-shipment-mobile-v2 .foms-shell-fab {
+    display: flex !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+
+  body.erp-mobile-v2-layout .erp-shipment-mobile-v2.foms-shell-body {
+    padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px)
+      calc(var(--foms-shell-bottom-nav-h, 72px) + var(--foms-space-4, 16px));
+    gap: var(--foms-space-3, 12px);
+  }
+}
+
+[data-theme='dark'] .erp-shipment-mobile-v2 .queue-card__attach-thumb,
+[data-theme='dark'] .erp-shipment-mobile-v2 .foms-queue-card-v2__attach-thumb {
+  background: linear-gradient(135deg, var(--foms-surface-muted), var(--foms-text-tertiary));
+}
+
+/* 셸 매트릭스 통합: 밴드 내 폰 UI 레이아웃 정제(셸 720px 중앙 정렬)를, ≥992에서 폰 UI가 실제로 뜨는 태블릿 세로(coarse portrait)에만
+   적용한다. 구 992–1365.98 폭 밴드는 fine/none 창까지 포함했으나 그 창은 위 gate 1
+   에서 PC 표면으로 넘어가 이 정제가 무의미해졌다(태블릿 가로도 PC 표면이라 제외).
+   [arm 원래 목적] 태블릿 폭에서 폰 UI가 화면을 꽉 채우지 않도록 중앙 정렬. */
+@media ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .erp-shipment-mobile-v2.foms-shell-body {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-top: 1.25rem;
+    padding-bottom: 2rem;
+  }
+}
+
+/* 알림에서 넘어온 주문 카드 짚기(focus_order) — shipment-change-alert.js 가 .erp-ship-change-flash 를 잠깐 단다. */
+.erp-shipment-mobile-v2 .queue-card.erp-ship-change-flash {
+  scroll-margin-top: 72px;
+  outline: 3px solid var(--erp-danger-dark, #dc2626);
+  outline-offset: -3px;
+  animation: erp-ship-card-focus-flash 0.9s ease-out 2;
+}
+
+@keyframes erp-ship-card-focus-flash {
+  from { background: #fecaca; }
+  to { background: var(--foms-surface-base, #fff); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-shipment-mobile-v2 .queue-card.erp-ship-change-flash {
+    animation: none;
+    background: #fee2e2;
+  }
+}
