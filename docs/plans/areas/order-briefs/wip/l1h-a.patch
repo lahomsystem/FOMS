@@ -1,4 +1,28 @@
 # base 74b6b9c49b116e4c73c5c616c524bf2f37a98279
+diff --git a/frontend/order_list/page/foms-as-cycle-badge.css b/frontend/order_list/page/foms-as-cycle-badge.css
+index ccca94681..2eba5f742 100644
+--- a/frontend/order_list/page/foms-as-cycle-badge.css
++++ b/frontend/order_list/page/foms-as-cycle-badge.css
+@@ -1,8 +1,5 @@
+-/* AS 건(cycle) 표식 — 주문 상세 재접수 모달용.
+-   "N번째 AS" = 보라 알약(건), "재발" = 빨강 칩. 색은 목업 as-reintake-workbench.html
+-   확정값이며 회차 차트(.as-rchart-cycle-badge, foms-as-round-chart.css)와 같은 값이다 —
+-   같은 뜻의 배지가 화면마다 다른 색이면 "다른 것"으로 읽힌다.
+-   회차 차트 CSS 는 AS 대시보드·지도 전용이라 주문 편집 화면에 실리지 않아 여기 따로 둔다. */
++/* AS 표시: 'N번째 AS' 는 보라색 알약이다. AS 대시보드와 지도의 회차 표에 붙는 표시와 색이 같다.
++   같은 뜻의 표시가 화면마다 다른 색이면 다른 것으로 읽힌다. 그 표의 모양은 주문 화면에 실리지 않아 여기에 따로 둔다. */
+ 
+ .foms-as-cycle-badge {
+   display: inline-block;
+@@ -17,7 +14,7 @@
+   vertical-align: middle;
+ }
+ 
+-/* 주문 화면 시공 담당자 칸 — AS 를 받은 주문의 "본 시공자" 줄과 "시공자 이력" 한 줄(설계서 2026-12-22-as-main-installer-visible §5.1) */
++/* 주문 화면의 시공 담당자 칸: AS 를 받은 주문의 '본 시공자' 줄과 '시공자 이력' 한 줄 */
+ .erp-as-owners__main,
+ .erp-as-owners__history {
+   font-size: calc(13px * var(--foms-fs, 1));
 diff --git a/frontend/order_list/page/list-page.css b/frontend/order_list/page/list-page.css
 deleted file mode 100644
 index 7e413d832..000000000
@@ -1167,9 +1191,48 @@ index c6e4d17d2..1963d0175 100644
  {% from 'partials/shared/channel_mark.html' import channel_mark %}
  {% from 'partials/shared/channel_mark.html' import partner_mark %}
  <div class="erp-pro order-list-container">
+diff --git a/tools/qa/moves/order/R20-look-order_list.json b/tools/qa/moves/order/R20-look-order_list.json
+index 9c7b58596..c877e0c07 100644
+--- a/tools/qa/moves/order/R20-look-order_list.json
++++ b/tools/qa/moves/order/R20-look-order_list.json
+@@ -12,10 +12,31 @@
+         "static/css/components/foms-as-cycle-badge.css"
+       ]
+     },
+-    "frontend/order_list/page/list-page.css": {
+-      "about": "list-page 화면 모양.",
++    "frontend/order_list/page/toolbar.css": {
++      "about": "목록 위 네이버 띠 · 머리 · 도구바 · 검색의 모양.",
+       "from": [
+-        "static/css/foundation/erp-pro/08-order-list-page.css"
++        "static/css/foundation/erp-pro/08-order-list-page.css:14-147",
++        "static/css/foundation/erp-pro/08-order-list-page.css:474-538"
++      ]
++    },
++    "frontend/order_list/page/table.css": {
++      "about": "표 상자 · 머리 줄 · 거르기 줄 · 주문 줄 · 배지의 모양.",
++      "from": [
++        "static/css/foundation/erp-pro/08-order-list-page.css:148-339",
++        "static/css/foundation/erp-pro/08-order-list-page.css:539-545"
++      ]
++    },
++    "frontend/order_list/page/columns.css": {
++      "about": "열 너비 · 고객명 · 라홈 표시 · 작업 칸의 모양.",
++      "from": [
++        "static/css/foundation/erp-pro/08-order-list-page.css:6-13",
++        "static/css/foundation/erp-pro/08-order-list-page.css:340-462"
++      ]
++    },
++    "frontend/order_list/page/long-text.css": {
++      "about": "길게 적힌 옵션과 비고를 줄이고 펼치는 모양.",
++      "from": [
++        "static/css/foundation/erp-pro/08-order-list-page.css:463-473"
+       ]
+     }
+   }
 diff --git a/frontend/order_list/page/columns.css b/frontend/order_list/page/columns.css
 new file mode 100644
-index 000000000..11626bb8c
+index 000000000..09ebaf561
 --- /dev/null
 +++ b/frontend/order_list/page/columns.css
 @@ -0,0 +1,144 @@
@@ -1310,7 +1373,7 @@ index 000000000..11626bb8c
 +  width: auto;
 +  min-width: 32px;
 +  min-height: 32px;
-+  padding: 4px 6px !important;
++  padding: 4px 6px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
 +  font-size: 0.875rem;
 +}
 +
@@ -1319,7 +1382,7 @@ index 000000000..11626bb8c
 +}
 diff --git a/frontend/order_list/page/long-text.css b/frontend/order_list/page/long-text.css
 new file mode 100644
-index 000000000..2c37be8a7
+index 000000000..8fc28a52e
 --- /dev/null
 +++ b/frontend/order_list/page/long-text.css
 @@ -0,0 +1,159 @@
@@ -1377,7 +1440,7 @@ index 000000000..2c37be8a7
 +}
 +
 +:where(.order-list-container) .notes-summary {
-+  display: block !important;
++  display: block !important; /* noqa: FOMS1 — 펼칠 때 스크립트가 style 로 감춰도 한 줄 글은 그대로 보인다 */
 +  flex-grow: 1;
 +  box-sizing: border-box;
 +  width: 100%;
@@ -1434,9 +1497,9 @@ index 000000000..2c37be8a7
 +  align-items: center;
 +  justify-content: center;
 +  min-width: 32px;
-+  padding: 6px 8px !important;
++  padding: 6px 8px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
 +  line-height: 1.2;
-+  border-radius: 4px !important;
++  border-radius: 4px !important; /* noqa: FOMS1 — 전역 단추 모서리가 !important 다 */
 +  cursor: pointer;
 +  pointer-events: auto;
 +}
@@ -1475,7 +1538,7 @@ index 000000000..2c37be8a7
 +}
 +
 +:where(.order-list-container) #toggle-all-notes {
-+  padding: 2px 6px !important;
++  padding: 2px 6px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
 +  line-height: 1;
 +}
 +
@@ -1484,7 +1547,7 @@ index 000000000..2c37be8a7
 +}
 diff --git a/frontend/order_list/page/table.css b/frontend/order_list/page/table.css
 new file mode 100644
-index 000000000..690b80f51
+index 000000000..225fc06ec
 --- /dev/null
 +++ b/frontend/order_list/page/table.css
 @@ -0,0 +1,200 @@
@@ -1521,7 +1584,7 @@ index 000000000..690b80f51
 +
 +@media (max-width: 576px) {
 +  :where(.order-list-container) .order-list-table-container .table-fixed-header {
-+    max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 320px);
++    max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 300px);
 +  }
 +}
 +
@@ -1541,7 +1604,7 @@ index 000000000..690b80f51
 +  z-index: 100;
 +  isolation: isolate;
 +  overflow: hidden;
-+  background: #f8f9fa !important;
++  background: #f8f9fa !important; /* noqa: FOMS1 — 전역 표가 머리 칸의 바탕을 !important 로 비운다 */
 +  box-shadow: 0 1px 0 #dee2e6;
 +  box-sizing: border-box;
 +  min-height: 38px;
@@ -1555,7 +1618,7 @@ index 000000000..690b80f51
 +
 +/* 머리 줄은 38px 다. 거르기 줄이 38px 아래에 붙으므로 둘을 함께 바꾼다. */
 +:where(.order-list-container) .order-list-table-container .table-fixed-header thead > tr:first-child > th {
-+  padding: 3px var(--erp-space-md) !important;
++  padding: 3px var(--erp-space-md) !important; /* noqa: FOMS1 — 전역 표가 머리 칸 여백을 !important 로 12px 로 잡는다 */
 +  height: 38px;
 +}
 +
@@ -1600,16 +1663,16 @@ index 000000000..690b80f51
 +  height: 34px;
 +  min-height: 34px;
 +  vertical-align: middle;
-+  background: #ffffff !important;
++  background: #ffffff !important; /* noqa: FOMS1 — 전역 표가 머리 칸의 바탕을 !important 로 비운다 */
 +  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 +}
 +
 +:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row > th {
-+  padding: 2px 3px !important;
++  padding: 2px 3px !important; /* noqa: FOMS1 — 전역 표가 머리 칸 여백을 !important 로 12px 로 잡는다 */
 +}
 +
 +:where(.order-list-container) .order-list-table-container .column-filter-row th.filter-buttons-cell {
-+  border-bottom: 1px solid var(--erp-border) !important;
++  border-bottom: 1px solid var(--erp-border) !important; /* noqa: FOMS1 — 전역 표가 머리 칸의 테두리를 !important 로 없앤다 */
 +}
 +
 +:where(.order-list-container) .order-list-table-container .column-filter-row input,
@@ -1625,14 +1688,14 @@ index 000000000..690b80f51
 +
 +:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-control.column-filter,
 +:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
-+  padding: 4px 8px !important;
-+  font-size: 0.875rem !important;
++  padding: 4px 8px !important; /* noqa: FOMS1 — 전역 입력칸 여백이 !important 다 */
++  font-size: 0.875rem !important; /* noqa: FOMS1 — 전역 입력칸 글자가 !important 로 16px 다 */
 +  line-height: 1.3;
 +}
 +
 +/* 고르는 칸은 오른쪽 화살표 자리를 남긴다. */
 +:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
-+  padding-right: 26px !important;
++  padding-right: 26px !important; /* noqa: FOMS1 — 전역 고르는 칸의 여백이 !important 다 */
 +  background-position: right 6px center;
 +}
 +
@@ -1651,11 +1714,11 @@ index 000000000..690b80f51
 +}
 +
 +:where(.order-list-container) .order-list-table-container tbody tr:hover {
-+  background: var(--erp-bg-hover) !important;
++  background: var(--erp-bg-hover) !important; /* noqa: FOMS1 — 전역 표가 마우스를 올린 줄의 바탕을 !important 로 칠한다 */
 +}
 +
 +:where(.order-list-container) .order-list-table-container tbody tr.selected {
-+  background: var(--erp-primary-bg) !important;
++  background: var(--erp-primary-bg) !important; /* noqa: FOMS1 — 전역 표가 마우스를 올린 줄의 바탕을 !important 로 칠한다 */
 +}
 +
 +:where(.order-list-container) .order-list-table-container tbody td {
@@ -1678,14 +1741,14 @@ index 000000000..690b80f51
 +
 +:where(.order-list-container) .bg-purple {
 +  background-color: #9b59b6;
-+  color: #fff !important;
++  color: #fff;
 +  border: 1px solid #7d3c98;
 +}
 +
 +@media (prefers-reduced-motion: reduce) {
 +  .order-list-container * {
-+    animation: none !important;
-+    transition: none !important;
++    animation: none !important; /* noqa: FOMS1 — 움직임을 줄여 달라고 한 사람에게는 모든 움직임을 끈다 */
++    transition: none !important; /* noqa: FOMS1 — 전역 단추의 움직임이 !important 다 */
 +  }
 +}
 diff --git a/frontend/order_list/page/toolbar.css b/frontend/order_list/page/toolbar.css
@@ -1927,5 +1990,256 @@ index 000000000..06266c4c4
 +
 +  :where(.order-list-container) .order-list-bulk-actions__label {
 +    font-size: var(--erp-font-size-xs);
++  }
++}
+diff --git a/tests/areas/order_list/test_same_l1h_a.py b/tests/areas/order_list/test_same_l1h_a.py
+new file mode 100644
+index 000000000..29b014afd
+--- /dev/null
++++ b/tests/areas/order_list/test_same_l1h_a.py
+@@ -0,0 +1,209 @@
++"""주문 목록 화면의 모양을 CSS 파일로 꺼낸 뒤에도 옛것과 같은 화면을 그리는지 본다."""
++
++from __future__ import annotations
++
++import mimetypes
++import os
++import re
++from html.parser import HTMLParser
++from pathlib import Path
++from types import SimpleNamespace
++from typing import Any
++from urllib.parse import urlsplit
++
++import pytest
++from flask import render_template
++
++from app import app
++
++ROOT = Path(__file__).resolve().parents[3]
++PAGE = ROOT / "frontend/order_list/page"
++PIECES = ["toolbar.css", "table.css", "columns.css", "long-text.css"]
++OLD_GLOBAL = "08-order-list-page.css"
++STATUS = {"RECEIVED": "접수", "ON_HOLD": "보류", "AS_RECEIVED": "AS 접수", "REGIONAL_MEASURED": "지방 실측",
++          "COMPLETED": "완료"}
++
++Event = tuple[str, str, tuple[tuple[str, str], ...]]
++
++
++class _Page(HTMLParser):
++    """태그 · 속성 · 글을 차례대로 적는다. <style> 덩이와 빈칸만 있는 글은 뺀다."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.events: list[Event] = []
++        self.styles = 0
++        self._in_style = False
++
++    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
++        if tag == "style":
++            self.styles += 1
++            self._in_style = True
++        else:
++            self.events.append(("열기", tag, tuple((name, value or "") for name, value in attrs)))
++
++    def handle_endtag(self, tag: str) -> None:
++        if tag == "style":
++            self._in_style = False
++        else:
++            self.events.append(("닫기", tag, ()))
++
++    def handle_data(self, data: str) -> None:
++        text = " ".join(data.split())
++        if text and not self._in_style:
++            self.events.append(("글", text, ()))
++
++
++def _parse(html: str) -> _Page:
++    page = _Page()
++    page.feed(html)
++    return page
++
++
++def _is_own_css(event: Event) -> bool:
++    return event[1] == "link" and "dist/order-list.css" in dict(event[2]).get("href", "")
++
++
++def _order(number: int, **values: Any) -> SimpleNamespace:
++    base = dict(id=number, received_date="2026-01-02", received_time="10:30", customer_name="홍길동",
++                phone="010-0000-0000", address="서울시 어딘가 1길 2", product="붙박이장", options="", notes="",
++                status="RECEIVED", payment_amount=1200000, measurement_date="2026-01-05", measurement_time="14:00",
++                scheduled_date="2026-01-20", manager_name="김철수", happy_call="", is_regional=False,
++                orderer_name="", channel_source=None, partner_name=None, structured_data={})
++    return SimpleNamespace(**{**base, **values})
++
++
++ORDERS = [
++    _order(1, options='{"product_name": "옷장", "color": "흰색", "misc": "서랍"}', notes="문 앞에 놓아 주세요. " * 8,
++           happy_call="부재"),
++    _order(2, options='{"online_options_summary": "색상: 흰색\\n폭: 1200", "option_type": "direct"}',
++           customer_name="[복사: 원본 #1] 이영희", notes="짧은 비고", status="ON_HOLD"),
++    _order(3, options="아주 긴 옵션 글 " * 9, address="경기도 어딘가 긴 주소 " * 12, is_regional=True,
++           orderer_name="라홈", status="AS_RECEIVED", channel_source="NAVER"),
++    _order(4, options="짧은 옵션", status="REGIONAL_MEASURED", payment_amount=None, happy_call="콜백"),
++]
++
++
++def _draw(template: str, parent: str, orders: list[SimpleNamespace]) -> str:
++    with app.test_request_context("/"):
++        html = render_template(
++            template, parent_template=parent, orders=orders, STATUS=STATUS, ALL_STATUS=STATUS,
++            BULK_ACTION_STATUS=STATUS, status_list=STATUS, active_column_filters={"id": "1"}, naver_triage_pending=3,
++            current_status=None, current_region=None, search_query="", page=1, per_page=100, total_orders=len(orders))
++    return re.sub(r'(name="csrf-token" content=")[^"]*', r"\1", html)
++
++
++@pytest.mark.parametrize("parent", ["orders/layout.html", "orders/gnav_swap_shell.html"])
++@pytest.mark.parametrize("orders", [ORDERS, []], ids=["주문 있음", "비었음"])
++def test_the_list_page_draws_the_same(parent: str, orders: list[SimpleNamespace]) -> None:
++    old = _parse(_draw("orders/index.html", parent, orders))
++    new = _parse(_draw("order_list/index.html", parent, orders))
++    assert [event for event in new.events if not _is_own_css(event)] == old.events
++    assert sum(map(_is_own_css, new.events)) == 1
++    assert new.styles == old.styles - 1
++
++
++def _rules(name: str) -> str:
++    return re.sub(r"/\*.*?\*/", "", (PAGE / name).read_text(encoding="utf-8"), flags=re.S)
++
++
++@pytest.mark.parametrize("name", PIECES)
++def test_no_rule_reaches_other_pages(name: str) -> None:
++    """다른 화면으로 옮겨 가도 이 CSS 는 남아 있다. 규칙마다 주문 목록 안에서만 듣게 막아 둔다."""
++    heads = [head.strip() for head in re.findall(r"([^{}]+)\{", _rules(name)) if not head.strip().startswith("@")]
++    assert heads
++    loose = [one.strip() for head in heads for one in re.split(r",(?![^(]*\))", head)
++             if ".order-list-container" not in one]
++    assert loose == []
++
++
++SNAPSHOT = """() => [document.body, ...document.querySelectorAll('.order-list-container, .order-list-container *')]
++  .filter(e => !['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'OPTION'].includes(e.tagName))
++  .flatMap(e => ['', '::before', '::after'].map(part => {
++    const look = getComputedStyle(e, part || null), box = e.getBoundingClientRect();
++    if (part && ['none', 'normal'].includes(look.content)) return '';
++    return [e.tagName, e.id, e.className, part, box.x, box.y, box.width, box.height,
++      ...[...look].filter(p => !p.startsWith('--')).map(p => p + ':' + look.getPropertyValue(p))].join('|');
++  }))"""
++FINISH = "() => document.getAnimations().forEach(a => { try { a.finish(); } catch { a.cancel(); } })"
++OPEN_LONG_TEXT = """() => document.querySelectorAll('.options-cell, .notes-cell').forEach(cell => {
++  const full = cell.querySelector('.options-full-content, .notes-full-content');
++  if (!full) return;
++  cell.querySelector('.options-summary, .notes-summary').style.display = 'none';
++  full.style.display = 'block';
++  cell.classList.add('expanded');
++})"""
++PICK_ROWS = """() => {
++  document.querySelectorAll('tbody tr:nth-child(odd)').forEach(row => row.classList.add('selected'));
++  document.body.classList.add('resizing');
++}"""
++
++
++def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool) -> dict[str, list[str]]:
++    shelf = Path(os.environ.get("FOMS_CDN_SHELF") or "/nowhere")
++    own_css = "\n".join((PAGE / name).read_text(encoding="utf-8") for name in PIECES)
++
++    def answer(route: Any) -> None:
++        url = urlsplit(route.request.url)
++        file = ROOT / url.path.lstrip("/") if url.hostname == "list.test" else shelf / str(url.hostname) / url.path[1:]
++        if url.path == "/":
++            route.fulfill(body=html, content_type="text/html; charset=utf-8")
++        elif url.path.endswith("dist/order-list.css"):
++            route.fulfill(body=own_css, content_type="text/css; charset=utf-8")
++        elif file.name == OLD_GLOBAL and not with_old_global:
++            route.fulfill(body="", content_type="text/css")
++        elif file.suffix != ".js" and file.is_file():
++            route.fulfill(body=file.read_bytes(), content_type=mimetypes.guess_type(file.name)[0] or "font/woff2",
++                          headers={"access-control-allow-origin": "*"})
++        else:
++            route.abort()
++
++    context = browser.new_context(viewport={"width": width, "height": 900}, reduced_motion=motion)
++    page = context.new_page()
++    page.route("**/*", answer)
++    page.goto("http://list.test/")
++    page.evaluate("document.fonts.ready")
++    seen: dict[str, list[str]] = {}
++
++    def keep(name: str) -> None:
++        page.evaluate(FINISH)
++        seen[name] = page.evaluate(SNAPSHOT)
++
++    keep("처음")
++    page.evaluate(OPEN_LONG_TEXT)
++    keep("긴 글을 펼침")
++    page.evaluate(PICK_ROWS)
++    keep("줄을 고르고 열 너비를 끄는 중")
++    for spot in ("tbody tr:nth-child(1) td.th-id", "tbody tr:nth-child(2) td.th-id", "#toggle-all-notes",
++                 "tbody .toggle-options"):
++        target = page.locator(spot).first
++        if target.is_visible():
++            target.hover(force=True)
++            keep(f"마우스를 올림 {spot}")
++    context.close()
++    return seen
++
++
++@pytest.mark.parametrize(("width", "motion"), [(1440, "no-preference"), (390, "no-preference"), (1440, "reduce")])
++def test_the_list_page_looks_the_same_in_a_browser(width: int, motion: str) -> None:
++    """옛 전역 CSS 를 나중에 빼도 모양이 그대로여야 해서, 새 화면은 그것이 있을 때와 없을 때를 모두 본다."""
++    sync_api = pytest.importorskip("playwright.sync_api")
++    old_html = re.sub(r"<script\b.*?</script>", "", _draw("orders/index.html", "orders/layout.html", ORDERS), flags=re.S)
++    new_html = re.sub(r"<script\b.*?</script>", "", _draw("order_list/index.html", "orders/layout.html", ORDERS),
++                      flags=re.S)
++    with sync_api.sync_playwright() as play:
++        try:
++            browser = play.chromium.launch()
++        except sync_api.Error:
++            pytest.skip("크로미움이 없다")
++        old = _looks(browser, old_html, width, motion, with_old_global=True)
++        for with_old_global in (True, False):
++            new = _looks(browser, new_html, width, motion, with_old_global=with_old_global)
++            for scene, before in old.items():
++                assert len(before) > 100
++                different = [(a, b) for a, b in zip(before, new[scene], strict=True) if a != b]
++                assert not different, (scene, with_old_global, _first(different[0]))
++
++
++def _first(pair: tuple[str, str]) -> list[tuple[str, str]]:
++    return [(a, b) for a, b in zip(pair[0].split("|"), pair[1].split("|")) if a != b][:5]
+diff --git a/tools/qa/moves/order/R20-look-order_list.by_hand.json b/tools/qa/moves/order/R20-look-order_list.by_hand.json
+new file mode 100644
+index 000000000..9c41cd1e1
+--- /dev/null
++++ b/tools/qa/moves/order/R20-look-order_list.by_hand.json
+@@ -0,0 +1,30 @@
++{
++  "templates/orders/index.html": {
++    "why": "화면에 적혀 있던 <style> 을 frontend/order_list/page 의 CSS 네 개로 꺼내고 그 자리에 dist/order-list.css 를 싣는다. 나머지 태그와 글은 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:14-147": {
++    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 보이는 모양은 크로미움에서 옛것과 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:474-538": {
++    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 표에 듣던 좁은 화면 규칙은 table.css 로 갔다. 보이는 모양은 크로미움에서 옛것과 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:148-339": {
++    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 없어도 되는 !important 를 뗐다. 보이는 모양은 크로미움에서 옛것과 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:539-545": {
++    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 화면 전체(.erp-pro *)에 걸리던 동작 줄이기를 주문 목록 안으로 좁혔다. 옛 전역 파일이 실리는 동안 다른 화면은 그대로다. 보이는 모양은 크로미움에서 옛것과 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:340-462": {
++    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 열 너비는 <style> 의 값이 이겨서 그 값을 남겼다. 보이는 모양은 크로미움에서 옛것과 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:463-473": {
++    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 모든 줄 펼치기 단추와 줄마다 있는 펼치기 단추를 나눠 적었다. 보이는 모양은 크로미움에서 옛것과 같다",
++    "test": "tests/areas/order_list/test_same_l1h_a.py"
 +  }
 +}

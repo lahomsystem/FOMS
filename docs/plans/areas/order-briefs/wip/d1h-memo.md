@@ -1,3 +1,4 @@
 - 지시 글: /home/user/FOMS/docs/plans/areas/order-briefs/hand-html.md , next/d1h.md
 - 사본 뜸
 - 타임라인 style 둘을 class 로, 조각 4개 설명글 고침
+- 시험 22개 · by_hand · vitest 3개 · 일부러 깨기 끝. 다음: 화면 견주기(1440 · 390)
