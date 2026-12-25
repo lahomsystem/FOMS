@@ -2,6 +2,6 @@
 #   python -X utf8 tools/qa/speed_pair.py --old <옛 폴더> --new <새 폴더> --data board --urls tools/qa/urls/history_speed.txt
 /erp/history/
 /erp/history/?view=fragment
-/erp/history/?q=%EC%8B%9C%ED%97%98
+/erp/history/?q=%EC%8B%9C%ED%97%98 => 302
 /erp/history/?page=2
 @sales /erp/history/

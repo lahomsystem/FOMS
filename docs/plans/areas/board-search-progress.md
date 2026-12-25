@@ -16,6 +16,7 @@
 - 검색 · 현황판의 템플릿과 CSS 를 도구로 옮겼고, 옛 화면이 싣는 줄에 갈림 줄을 넣었다. 자리는 `foms_app_shell.html` 의 셋(`search.js`, 휴대폰 현황판 스크립트 넷, 검색 창 틀)과 `css_bundles/foms-mobile-surfaces.html` 의 하나(검색 CSS)다. 스위치를 끄면 옛 줄이 그대로 나간다.
 - 갈림 줄을 넣은 파일과 줄: `templates/partials/shared/foms_app_shell.html` 15줄(검색 스크립트) · 17줄부터(휴대폰 현황판 스크립트 넷) · 37줄(검색 창 틀), `templates/partials/shared/css_bundles/foms-mobile-surfaces.html` 의 검색 창 CSS 한 줄과 휴대폰 첫 화면 · 날씨 띠 CSS 두 줄.
 - 하는 중: 현황판 템플릿과 CSS 에서 `style=` · `on…=` · `!important` 떼기(R4-b3 의 a · b · c), 날씨와 달력 사진(R4-b5), 태블릿에서 주문 여럿 고르기(R4-b6). R4-b3 가 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
+- `test_board_page_same.py::test_devices_are_the_same[ADMIN-None-phone]` 이 새 스위치에서 한 번 빨갰다. 여덟 번 더 돌렸을 때는 모두 통과했고 원인은 아직 모른다. 다시 나오면 두 답의 다른 곳부터 본다.
 - 새 화면의 달력 사진은 `vite.config.mjs` 에 `base` 한 줄이 들어와야 보인다(needs 에 적었다). 이것이 들어오기 전에는 현황판을 켜면 안 된다.
 
 ## 이미 들어 있는 것 (12-25 전체 총괄이 넣음)
