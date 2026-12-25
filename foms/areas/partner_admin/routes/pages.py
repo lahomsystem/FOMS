@@ -14,10 +14,9 @@ from foms.areas.partner_admin.service.orgs import (
     update_partner_user_phone,
 )
 from foms.areas.partner_portal.service.notify import push_device_counts
-from foms.core.auth import log_access, login_required
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.core.files import get_storage
-from foms.web.auth import role_required
 from models import PartnerOrg
 
 

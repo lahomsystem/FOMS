@@ -12,7 +12,7 @@ from tools.qa.page_text import Screen
 
 PAGE = "/admin/partners"
 ROOTS = ("[data-partner-org-id]", "[data-pl-root]", "[data-sp-root]")
-LOOK = Look(page=PAGE, screen=Screen(whole=(*ROOTS, ".alert"), texts=ROOTS, history=True))
+LOOK = Look(page=PAGE, screen=Screen(whole=(*ROOTS, ".alert"), texts=ROOTS, history=True, styled=True, unseen=("class", "style", "hidden")))
 #: 이름만 PNG 인 작은 파일. 서버는 이름으로 로고를 가린다.
 PICTURE = {"name": "logo.png", "mimeType": "image/png", "buffer": b"\x89PNG\r\n\x1a\n"}
 TEXT_FILE = {"name": "logo.txt", "mimeType": "text/plain", "buffer": "글자".encode()}

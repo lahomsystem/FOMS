@@ -10,7 +10,7 @@ from tools.qa.page_text import Screen
 
 PAGE = "/erp/partner-statements"
 ROOTS = ("[data-ps-root]", "[data-pse-root]", "[data-pof-root]", "[data-pwp-root]")
-LOOK = Look(page=PAGE, screen=Screen(whole=(*ROOTS, *PICKERS), texts=(*ROOTS, *PICKERS), history=True), quiet=QUIET)
+LOOK = Look(page=PAGE, screen=Screen(whole=(*ROOTS, *PICKERS), texts=(*ROOTS, *PICKERS), history=True, styled=True, unseen=("class", "style", "hidden")), quiet=QUIET)
 ACTIONS = "[data-pse-actions]"
 GROUPS = "[data-pse-groups]"
 OPTIONS = ".foms-pse__optfix"

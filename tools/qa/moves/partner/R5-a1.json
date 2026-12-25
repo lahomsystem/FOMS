@@ -147,6 +147,7 @@
   }
  },
  "keep_calling": {
+  "foms.web.auth:role_required": "foms.core.auth:role_required",
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
   "foms.api.partner_staff_gate:fail": "foms.areas.partner_bills.routes.gate:fail",

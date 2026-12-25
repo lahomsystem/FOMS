@@ -237,6 +237,9 @@
   }
  },
  "keep_calling": {
+  "foms.services.channel_client:is_configured": "foms.core.channeltalk:is_configured",
+  "foms.services.channel_client:build_channel_bot_name": "foms.core.channeltalk:build_channel_bot_name",
+  "foms.services.channel_client:send_group_message": "foms.core.channeltalk:send_group_message",
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
   "foms.web.admin.partners:_back": "foms.areas.partner_admin.routes.pages:_back",

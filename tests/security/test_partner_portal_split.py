@@ -32,6 +32,9 @@ def _pair(name: str) -> tuple[Any, Any]:
 def _shape(value: Any) -> str:
     """값을 글로. 시각은 자릿수 꼴만, 임의 번호는 표시만 남긴다."""
     text = _UUID.sub("<번호>", repr(value))
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    for before in (0, 1):  # 접수 시각은 분까지만 적힌다. 옛것과 새것 사이에 분이 넘어가도 같은 글로 본다
+        text = text.replace(f"'{now - datetime.timedelta(minutes=before):%H:%M}'", "'<지금>'")
     return _CLOCK.sub(lambda m: "<시각>" if m[0].startswith("datetime") else re.sub(r"\d+", "9", m[0]), text)
 
 

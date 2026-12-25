@@ -18,7 +18,7 @@ tests/domains/test_phone_format_same_everywhere.py
 tests/domains/test_production_crit_b_css.py
 tests/domains/test_production_defect_list_tag.py
 tests/domains/test_production_home_ship_dates.py
-# test_request_body_limits.py 는 여기 넣지 않는다. 읽히는 순간 앱에 시험용 주소를 더해 test_new_areas 가 빨개진다. 따로 돌린다.
+tests/domains/test_request_body_limits.py
 tests/domains/test_review_followup_1108.py
 tests/domains/test_schedule_row_kind_surfaces.py
 tests/domains/test_separate_install_calendars_1203.py

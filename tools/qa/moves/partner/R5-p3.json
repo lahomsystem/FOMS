@@ -1,4 +1,5 @@
 {
+ "after": ["R5-p1.json", "R5-p2.json"],
  "moves": {
   "foms/areas/partner_portal/routes/drawing.py": {
    "about": "협력사가 도면을 승인하고 받고 수정을 요청하는 주소.",

@@ -6,9 +6,9 @@ from flask import g, jsonify, request, url_for
 
 from foms.areas.partner_portal.routes.gate import fail, refresh_team_badges
 from foms.areas.partner_portal.service.order_delete import PartnerDeleteError, delete_partner_order, send_channel_notice
+from foms.core.cache import invalidate_dashboard_caches_after_delete_transition
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import partner_required
-from foms.services.common.dashboard_cache import invalidate_dashboard_caches_after_delete_transition
 from foms.services.orders.revision import RevisionError
 
 

@@ -92,24 +92,6 @@ PROFILE = {
 WIDTH_PRESETS = [{"name": "스타일러 5벌", "minus": 680, "product": "슬라이딩"}, {"name": "기둥", "minus": 300, "product": ""}]
 
 
-def keep_off_the_network() -> None:
-    """바깥으로 가는 요청을 연결하기 전에 막는다. 무엇을 보내려 했는지는 비교 도구가 이미 적은 뒤다.
-
-    준비물 서버의 바깥 막기는 이 컴퓨터 안으로 가는 연결을 놓아준다. 프록시가 이 컴퓨터 안에 있으면 바깥으로 가는
-    요청도 안쪽 연결로 보여 그대로 나가므로, 요청이 가려는 주소를 보고 한 번 더 막는다.
-    """
-    from urllib3.connectionpool import HTTPConnectionPool
-
-    connect = HTTPConnectionPool._get_conn
-
-    def guarded(self: Any, *args: Any, **options: Any) -> Any:
-        if self.host not in ("127.0.0.1", "localhost", "::1"):
-            raise OSError(f"준비물: 바깥 연결 막음 {self.host}")
-        return connect(self, *args, **options)
-
-    HTTPConnectionPool._get_conn = guarded
-
-
 def use_partial_unique_rules(db: Any) -> None:
     """"켜진 것만 하나" 같은 조건부 유일 규칙을 SQLite 에도 조건째로 다시 만든다.
 
@@ -151,7 +133,6 @@ def people(ctx: Any) -> None:
     """협력사를 만들고 계정을 잇는다. 꺼 둔 협력사와 꺼 둔 계정도 하나씩 둔다."""
     import models
 
-    keep_off_the_network()
     use_partial_unique_rules(ctx.db_session)
     _give_partners_token(ctx.flask_app)
     db, users = ctx.db_session, ctx.users

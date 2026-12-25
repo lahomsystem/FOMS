@@ -9,11 +9,11 @@ from typing import Any
 from foms.areas.partner_portal.service.items_edit import partner_notice_team
 from foms.areas.partner_portal.service.orders import partner_stage_label
 from foms.areas.partner_portal.service.view import build_partner_order_view
+from foms.core.channeltalk import build_channel_bot_name, is_configured, send_group_message
+from foms.core.notify import fan_out_new_notification
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import partner_can_read_order
-from foms.services.channel_client import build_channel_bot_name, is_configured, send_group_message
 from foms.services.channel_policy import ChannelGroupBlockedError, get_routing_group_id
-from foms.core.notify import fan_out_new_notification
 from foms.services.orders.revision import lock_order_row
 from foms.services.orders.soft_delete import soft_delete_order
 from models import Notification, PartnerOrg, PartnerStatement, SecurityLog
