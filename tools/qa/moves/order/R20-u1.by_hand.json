@@ -30,5 +30,25 @@
   "foms/services/orders/delete_retention.py:apply_delete_retention": {
     "why": "90줄 함수에서 승인받은 계획과 견주는 곳과 지우는 곳을 나눴다",
     "test": "tests/areas/order_upkeep/test_same_u1a.py::test_deletes_only_what_is_due"
+  },
+  "foms/services/orders/erp_flat_artifact.py:ArtifactError": {
+    "why": "예외를 두 벌로 만들지 않고 옛 모듈의 것을 불러 쓴다",
+    "test": "tests/areas/order_upkeep/test_same_u1b.py::test_errors_are_the_old_ones"
+  },
+  "foms/services/orders/erp_flat_backfill.py:ApplyAuthorizationError": {
+    "why": "예외를 두 벌로 만들지 않고 옛 모듈의 것을 불러 쓴다",
+    "test": "tests/areas/order_upkeep/test_same_u1b.py::test_errors_are_the_old_ones"
+  },
+  "foms/services/orders/erp_flat_artifact.py:write_audit_artifact": {
+    "why": "긴 함수를 목록 잠그기 · 요약 적기 · 건수 모으기로 나눴다. 적는 파일의 글자와 차례는 옛것과 같다",
+    "test": "tests/areas/order_upkeep/test_same_u1b.py::test_writes_the_same_files"
+  },
+  "foms/services/orders/erp_flat_artifact.py:load_audit_artifact": {
+    "why": "긴 함수를 요약 확인과 목록 풀기로 나눴다. 읽는 차례와 막는 말은 옛것과 같다",
+    "test": "tests/areas/order_upkeep/test_same_u1b.py::test_reads_the_same_record"
+  },
+  "foms/services/orders/erp_flat_backfill.py:run_backfill": {
+    "why": "긴 함수를 차례 잡기 · 묶음 돌리기 · 묶음 하나 채우기로 나눴다. SQL 과 커밋하는 자리는 옛것과 같다",
+    "test": "tests/areas/order_upkeep/test_same_u1b.py::test_fills_every_batch"
   }
 }

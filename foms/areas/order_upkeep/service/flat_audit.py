@@ -9,8 +9,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from foms.services.erp_order_flags import is_erp_order_record
-from foms.services.erp_sync_columns import sync_erp_flat_columns, sync_identity_phone_column
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns, sync_identity_phone_column
 from foms.services.phone_search import normalize_phone_digits
 from foms.services.security.backfill.manifest import compute_manifest_sha256, compute_mapping_sha256
 from models import Order
@@ -23,8 +23,8 @@ SAFE = "SAFE"
 AMBIGUOUS = "AMBIGUOUS"
 CLASSIFICATIONS: Tuple[str, ...] = (CLEAN, SAFE, AMBIGUOUS)
 
-# structured_data 에서 sync_erp_flat_columns 가 파생하는 flat 컬럼(비교 대상, 결정적 순서).
-# payment_amount 는 금전 필드라 분류에서 특별 취급한다(drift 면 AMBIGUOUS).
+# 주문 문서에서 뽑아 적는 목록용 칸. 이 차례대로 견준다.
+# 금액 칸(payment_amount)이 어긋나면 저절로 고치지 않고 사람이 보게 한다.
 DERIVED_COLUMNS: Tuple[str, ...] = (
     "manager_name",
     "erp_measurement_date",
@@ -41,24 +41,21 @@ DERIVED_COLUMNS: Tuple[str, ...] = (
 )
 _FINANCIAL_COLUMN = "payment_amount"
 
-# 신원 flat 컬럼 — sync_erp_flat_columns 계약 밖이라 저장 경로가 따로 맞춘다
-# (:func:`~foms.services.erp_sync_columns.sync_identity_phone_column`). 2026-09-02 이전
-# 저장분은 옛 번호가 남아 대시보드 검색에 걸린다(#4147, 2026-10-06 실측 46건).
+# 전화 칸은 위의 칸과 따로 맞춘다(``sync_identity_phone_column``).
+# 예전에 저장한 주문에는 옛 번호가 남아 있어 대시보드에서 검색되지 않을 수 있다.
 IDENTITY_COLUMNS: Tuple[str, ...] = ("phone",)
 _DELETED_STATUS = "DELETED"
 
-# ambiguous 사유 코드.
+# 사람이 봐야 하는 까닭.
 MALFORMED = "MALFORMED_STRUCTURED_DATA"
 PAYMENT_DRIFT = "PAYMENT_AMOUNT_DRIFT"
 
 
 class _DeriveShim:
-    """sync_erp_flat_columns 의 기대 파생 값을 read-only 로 포획하는 경량 shim.
+    """주문을 건드리지 않고 목록용 칸이 어떤 값이어야 하는지 알아보는 빈 그릇.
 
-    실제 주문 row 를 mutate 하지 않도록 sync 가 읽는 속성(``is_erp_order``·``phone``)만
-    복제하고, sync 가 쓰는 flat 컬럼은 현재 값으로 초기화한다. sync 적용 후 각 속성이
-    기대 파생 값을 담는다(무조건 덮어쓰는 컬럼은 파생 값, ``payment_amount`` 는 pa=None
-    이면 현재 값 유지 — 라이브 sync 동작과 동일).
+    칸을 맞추는 함수가 읽는 값만 주문에서 베껴 오고, 함수가 적는 값은 이 그릇에 받는다.
+    금액은 주문 문서에 없으면 지금 값이 그대로 남는다.
     """
 
     def __init__(self, order: Any) -> None:
@@ -69,7 +66,7 @@ class _DeriveShim:
 
 
 def column_schema_sha256() -> str:
-    """flat 컬럼 스키마의 결정적 sha256(artifact AAD·manifest 바인딩용)."""
+    """어떤 칸을 견주었는지 나타내는 해시. 기록이 같은 칸 목록으로 만들어졌는지 볼 때 쓴다."""
     payload = json.dumps(
         {
             "columns": list(DERIVED_COLUMNS),
@@ -83,21 +80,21 @@ def column_schema_sha256() -> str:
 
 
 def source_sha(structured_data: Any) -> str:
-    """주문 structured_data(SSOT 소스)의 결정적 sha256(backfill drift 감지)."""
+    """주문 문서의 해시. 그사이 주문이 바뀌었는지 볼 때 쓴다."""
     payload = json.dumps(structured_data, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
 class FlatColumnAudit:
-    """한 주문의 flat 컬럼 정합 분류 결과(read-only).
+    """주문 하나를 살펴본 결과.
 
     Attributes:
-        order_id: 주문 id.
-        classification: CLEAN/SAFE/AMBIGUOUS.
-        drift_columns: 현재 값 != 파생 값인 컬럼 목록(결정적 순서).
-        reason: AMBIGUOUS 사유(MALFORMED/PAYMENT_DRIFT), 그 외 None.
-        src_sha: structured_data 소스 fingerprint(drift 감지용).
+        order_id: 주문 번호.
+        classification: 맞음(CLEAN) · 다시 채워도 됨(SAFE) · 사람이 봐야 함(AMBIGUOUS).
+        drift_columns: 어긋난 칸 이름.
+        reason: 사람이 봐야 하는 까닭. 나머지는 None.
+        src_sha: 살펴볼 때의 주문 문서 해시.
     """
 
     order_id: int
@@ -108,17 +105,17 @@ class FlatColumnAudit:
 
 
 def _expected_flat_values(order: Any, structured_data: Dict[str, Any]) -> Dict[str, Any]:
-    """read-only shim 에 sync 를 적용해 각 flat 컬럼의 기대 파생 값을 반환한다."""
+    """주문 문서대로라면 목록용 칸마다 어떤 값이어야 하는지 돌려준다."""
     shim = _DeriveShim(order)
     sync_erp_flat_columns(shim, structured_data)
     return {column: getattr(shim, column, None) for column in DERIVED_COLUMNS}
 
 
 def _phone_drifts(order: Any, structured_data: Dict[str, Any]) -> bool:
-    """flat ``phone`` 이 정본 고객 전화와 실제로 어긋났는가.
+    """전화 칸이 주문 문서의 손님 전화와 정말 다른지 본다.
 
-    삭제된 주문은 화면·검색 어디에도 안 나오므로 대상이 아니다. 숫자만 비교하고, 옛 값의
-    숫자가 정본 숫자 안에 들어 있으면(다전화 주문의 첫 번호 등) 같은 사람이라 drift 가 아니다.
+    지운 주문은 화면에도 검색에도 나오지 않으니 보지 않는다. 숫자만 견주고, 전화가 여럿인 주문처럼
+    지금 번호가 문서의 번호 안에 들어 있으면 같은 사람으로 본다.
     """
     if getattr(order, "status", None) == _DELETED_STATUS:
         return False
@@ -132,13 +129,9 @@ def _phone_drifts(order: Any, structured_data: Dict[str, Any]) -> bool:
 
 
 def classify_order(order: Any) -> Optional[FlatColumnAudit]:
-    """한 주문을 CLEAN/SAFE/AMBIGUOUS 로 분류한다(read-only, 대상 아니면 None).
+    """주문 하나를 맞음 · 다시 채워도 됨 · 사람이 봐야 함으로 나눈다. 주문은 고치지 않는다.
 
-    Args:
-        order: ``id``·``is_erp_order``·``structured_data``·flat 컬럼을 가진 주문 row.
-
-    Returns:
-        :class:`FlatColumnAudit` 또는 ``None``(비-ERP/structured_data None → 대상 제외).
+    ERP 주문이 아니거나 주문 문서가 비었으면 ``None`` 을 돌려준다.
     """
     if not is_erp_order_record(order):
         return None
@@ -166,7 +159,7 @@ def classify_order(order: Any) -> Optional[FlatColumnAudit]:
 
 @dataclass
 class AuditReport:
-    """전체 주문 flat 컬럼 정합 audit 요약(coverage 원장)."""
+    """모든 주문을 살펴본 결과."""
 
     total: int = 0
     counts: Dict[str, int] = field(default_factory=lambda: {c: 0 for c in CLASSIFICATIONS})
@@ -174,17 +167,15 @@ class AuditReport:
     ambiguous_audits: List[FlatColumnAudit] = field(default_factory=list)
 
     def safe_targets(self) -> List[Tuple[int, str]]:
-        """SAFE 주문의 ``(order_id, src_sha)`` 목록(order_id 오름차순·apply 입력)."""
+        """다시 채워도 되는 주문의 ``(주문 번호, 문서 해시)`` 목록. 번호가 작은 것부터다."""
         return [(a.order_id, a.src_sha) for a in self.safe_audits]
 
     def manifest_sha256(self) -> str:
-        """run identity 용 manifest sha256(packet/phase/tool/source composite/schema)."""
-
+        """찾은 결과를 요약한 내용의 해시."""
         return compute_manifest_sha256(self.manifest_dict())
 
     def mapping_sha256(self) -> str:
-        """SAFE 결정 목록의 canonical mapping sha256(order_id → RESYNC_FLAT)."""
-
+        """다시 채울 주문 목록의 해시."""
         entries = [
             {
                 "identity_fields": {"order_id": a.order_id},
@@ -197,7 +188,7 @@ class AuditReport:
         return compute_mapping_sha256(entries)
 
     def source_composite_sha256(self) -> str:
-        """SAFE 주문 소스 fingerprint 의 결정적 합성 sha256(전체 drift 감지)."""
+        """다시 채울 주문들의 문서 해시를 모두 묶은 해시."""
         payload = json.dumps(
             [[a.order_id, a.src_sha] for a in self.safe_audits],
             sort_keys=True,
@@ -206,7 +197,7 @@ class AuditReport:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def masked_counts(self) -> Dict[str, int]:
-        """approval-scope/summary 용 정수 카운트(PII 0)."""
+        """건수만 담은 표. 손님 정보는 들어 있지 않다."""
         return {
             "total": self.total,
             "safe": self.counts[SAFE],
@@ -229,27 +220,18 @@ class AuditReport:
 
 
 def iter_orders(session, *, batch_size: int = 1000) -> Iterable[Any]:
-    """모든 주문 row 를 스트리밍(read-only, 전수 coverage)."""
-
+    """모든 주문을 번호 차례로 조금씩 읽는다."""
     for order in session.query(Order).order_by(Order.id).yield_per(batch_size):
         yield order
 
 
 def audit_orders(session, *, batch_size: int = 1000) -> AuditReport:
-    """전체 주문을 분류해 SAFE/ambiguous 목록과 coverage 원장을 만든다(mutation 0).
-
-    Args:
-        session: SQLAlchemy Session(read-only 로만 사용).
-        batch_size: 스트리밍 yield_per 크기.
-
-    Returns:
-        :class:`AuditReport`.
-    """
+    """모든 주문을 살펴보고 건수와 어긋난 주문 목록을 만든다. 주문은 고치지 않는다."""
     report = AuditReport()
     for order in iter_orders(session, batch_size=batch_size):
         result = classify_order(order)
         if result is None:
-            continue  # 비-ERP / structured_data None → 대상 아님.
+            continue  # 살펴볼 주문이 아니다.
         report.total += 1
         report.counts[result.classification] += 1
         if result.classification == SAFE:
@@ -261,11 +243,9 @@ def audit_orders(session, *, batch_size: int = 1000) -> AuditReport:
     return report
 
 
-# --------------------------------------------------------------------------- #
-# CSV payloads (암호화 전 plaintext — PII 없이 order_id/사유/컬럼명만)
-# --------------------------------------------------------------------------- #
+# 아래 두 목록에는 주문 번호 · 까닭 · 칸 이름만 적는다. 손님 정보는 적지 않는다.
 def safe_csv(report: AuditReport) -> str:
-    """SAFE 주문 CSV(order_id, src_sha, drift_columns, decision). 암호화 대상."""
+    """다시 채워도 되는 주문의 CSV."""
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["order_id", "src_sha", "drift_columns", "decision"])
@@ -275,7 +255,7 @@ def safe_csv(report: AuditReport) -> str:
 
 
 def ambiguous_csv(report: AuditReport) -> str:
-    """AMBIGUOUS 주문 CSV(order_id, src_sha, reason, drift_columns). 암호화 대상·수동 검토."""
+    """사람이 봐야 하는 주문의 CSV."""
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["order_id", "src_sha", "reason", "drift_columns"])
@@ -285,7 +265,7 @@ def ambiguous_csv(report: AuditReport) -> str:
 
 
 def parse_safe_csv(plaintext: str) -> List[Tuple[int, str]]:
-    """복호화한 safe.csv 를 ``(order_id, src_sha)`` 목록으로 파싱(apply 입력)."""
+    """``safe_csv`` 로 만든 글을 ``(주문 번호, 문서 해시)`` 목록으로 되돌린다."""
     targets: List[Tuple[int, str]] = []
     for row in csv.DictReader(io.StringIO(plaintext)):
         targets.append((int(row["order_id"]), row["src_sha"]))

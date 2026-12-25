@@ -10,34 +10,33 @@ from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from sqlalchemy.orm import Session
 
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns, sync_identity_phone_column
 from foms.areas.order_upkeep.service.flat_audit import CLEAN, PACKET_ID, PHASE, classify_order, source_sha
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_sync_columns import sync_erp_flat_columns, sync_identity_phone_column
+
+# 옛 도구와 새 코드가 같은 예외를 잡아야 해서 옛 모듈의 것을 그대로 쓴다(두 벌로 만들지 않는다).
+from foms.services.orders.erp_flat_backfill import ApplyAuthorizationError
 from foms.services.security.backfill import runs
 from models import Order
 
 DEFAULT_BATCH_SIZE = 500
 
 
-class ApplyAuthorizationError(RuntimeError):
-    """bare ``--apply``(approval-token 부재) 등 apply 권한 계약 위반."""
-
-
 def resolve_apply_mode(
     *, apply: bool, dry_run: bool, approval_token_file: Optional[str]
 ) -> bool:
-    """apply/dry-run 인자를 검증해 apply 여부를 결정한다(bare ``--apply`` 거부).
+    """정말 고칠지 확인만 할지 정한다. 승인 파일 없이 고치라고 하면 막는다.
 
     Args:
-        apply: ``--apply`` 플래그.
-        dry_run: ``--dry-run`` 플래그.
-        approval_token_file: ``--approval-token-file`` 경로(없으면 None).
+        apply: ``--apply`` 를 적었는지.
+        dry_run: ``--dry-run`` 을 적었는지.
+        approval_token_file: ``--approval-token-file`` 에 적은 자리. 없으면 None.
 
     Returns:
-        ``True`` = apply, ``False`` = dry-run(기본).
+        정말 고치면 ``True``, 확인만 하면 ``False``. 아무것도 적지 않으면 확인만 한다.
 
     Raises:
-        ApplyAuthorizationError: apply·dry-run 동시 지정, 또는 approval-token 없는 apply.
+        ApplyAuthorizationError: 둘을 함께 적었거나, 승인 파일 없이 고치라고 했다.
     """
     if apply and dry_run:
         raise ApplyAuthorizationError("--apply and --dry-run are mutually exclusive.")
@@ -53,7 +52,7 @@ def resolve_apply_mode(
 
 @dataclass
 class BackfillReport:
-    """backfill apply 결과 요약."""
+    """다시 채운 결과."""
 
     run_id: str = ""
     state: str = ""
@@ -69,21 +68,19 @@ def _chunks(items: Sequence[Any], size: int) -> List[Sequence[Any]]:
 
 
 def _batch_fingerprint(pairs: Sequence[Tuple[int, str]]) -> str:
-    """(order_id, src_sha) 목록의 결정적 fingerprint(batch drift 비교용)."""
+    """``(주문 번호, 문서 해시)`` 목록의 해시. 그사이 주문이 바뀌었는지 견줄 때 쓴다."""
     payload = json.dumps(sorted(pairs), ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _live_source_sha(session: Session, order_id: int) -> str:
-    """현재 DB 주문 structured_data 의 소스 fingerprint(audit 시점 대비 drift 감지)."""
-
+    """지금 DB 에 있는 주문 문서의 해시."""
     sd = session.query(Order.structured_data).filter(Order.id == order_id).scalar()
     return source_sha(sd)
 
 
 def _resync_batch(session: Session, order_ids: Sequence[int], report: BackfillReport) -> None:
-    """batch 내 SAFE 주문의 flat 컬럼을 재동기(runs.write_batch business write 콜백)."""
-
+    """이번 묶음에 든 주문의 목록용 칸을 주문 문서에 맞춘다."""
     for order_id in order_ids:
         order = session.get(Order, order_id)
         if order is None or order.structured_data is None:
@@ -91,7 +88,7 @@ def _resync_batch(session: Session, order_ids: Sequence[int], report: BackfillRe
         if not isinstance(order.structured_data, dict):
             continue
         sync_erp_flat_columns(order, order.structured_data)
-        # 신원 phone 도 저장 경로와 같은 규칙으로 맞춘다(audit 의 IDENTITY_COLUMNS 짝).
+        # 전화 칸도 주문을 저장할 때와 같은 규칙으로 맞춘다.
         sync_identity_phone_column(order, order.structured_data)
         report.resynced_orders += 1
 
@@ -108,26 +105,15 @@ def run_backfill(
     now: Optional[datetime.datetime] = None,
     activate_approval: Optional[Callable[[Session, Any], None]] = None,
 ) -> BackfillReport:
-    """SAFE 주문을 BACKFILL 인프라로 wrap 해 flat 컬럼을 재동기하고 DONE 처리한다.
+    """찾아 둔 주문의 목록용 칸을 묶음마다 다시 채우고 커밋한다. 끊기면 다음에 이어서 한다.
 
     Args:
-        session: SQLAlchemy Session(호출자가 batch 마다 commit).
-        db_instance_id: run identity 의 target DB 식별자.
-        owner_identity: lease owner 식별자(원문 저장 안 됨 — hash 만).
-        safe_targets: SAFE 주문 ``(order_id, expected_src_sha)`` 목록(audit/artifact 산출).
-        manifest_sha256: run identity manifest sha(approval-scope 와 일치해야 함).
-        mapping_sha256: run identity mapping sha.
-        batch_size: batch 당 주문 수(기본 500).
-        now: 결정적 타임스탬프(테스트·resume 주입용).
-        activate_approval: seq<1 일 때 approval seq≥1 을 활성화하는 훅(운영은
-            ``runs.consume_backfill_apply``; 없으면 acquire_lease 가 거부).
-
-    Returns:
-        :class:`BackfillReport` — run 상태·coverage·재동기 수.
+        owner_identity: 누가 돌리는지. 해시만 남긴다.
+        safe_targets: 다시 채울 주문의 ``(주문 번호, 찾을 때의 문서 해시)`` 목록.
+        activate_approval: 처음 돌릴 때 승인을 쓰는 함수. 승인이 없으면 시작하지 못한다.
     """
     now = now or now_utc_naive()
     targets = sorted(safe_targets, key=lambda t: t[0])
-
     run = runs.ensure_run(
         session,
         packet_id=PACKET_ID,
@@ -138,74 +124,85 @@ def run_backfill(
         total_rows=len(targets),
         now=now,
     )
-    run_id = run.run_id
-
-    # 최초 apply 만 approval 소비(seq1). resume 는 이미 seq≥1 이라 재소비하지 않는다.
+    report = BackfillReport(run_id=run.run_id, total_rows=len(targets))
+    # 승인은 처음 한 번만 쓴다. 이어서 할 때는 이미 쓴 승인으로 간다.
     if (run.current_approval_seq or 0) < 1 and activate_approval is not None:
         activate_approval(session, run)
         session.commit()
-
-    report = BackfillReport(run_id=run_id, total_rows=len(targets))
-    raw_token, _ = runs.new_lease_token()
-    runs.acquire_lease(
-        session,
-        run_id,
-        owner_identity_hash=runs.owner_hash(owner_identity),
-        raw_token=raw_token,
-        now=now,
-    )
-    session.commit()
-
-    already = run.completed_rows or 0
-    remaining = targets[already:]
-    base_seq = already // batch_size
-
-    for offset, batch in enumerate(_chunks(remaining, batch_size), start=1):
-        seq = base_seq + offset
-        expected_fp = _batch_fingerprint(list(batch))
-        live_fp = _batch_fingerprint([(oid, _live_source_sha(session, oid)) for oid, _ in batch])
-        checkpoint = hashlib.sha256(
-            f"{run_id}:{seq}:{sorted(oid for oid, _ in batch)}".encode("utf-8")
-        ).hexdigest()
-        order_ids = [oid for oid, _ in batch]
-        outcome = runs.write_batch(
-            session,
-            run_id,
-            raw_token=raw_token,
-            expected_fingerprint=expected_fp,
-            live_fingerprint=live_fp,
-            batch_business_write=lambda s, ids=order_ids: _resync_batch(s, ids, report),
-            completed_delta=len(batch),
-            batch_seq=seq,
-            checkpoint_sha256=checkpoint,
-            now=now,
-        )
-        session.commit()
-        report.batches += 1
-        if outcome.stopped_drift:
-            report.stopped_drift = True
-            report.state = "STOPPED_DRIFT"
-            report.completed_rows = outcome.completed_rows
-            return report
-
-    completed = runs.complete_run(session, run_id, raw_token=raw_token, now=now)
+    turn = _take_turn(session, report.run_id, owner_identity, now)
+    if not _write_batches(session, turn, targets, run.completed_rows or 0, batch_size, report):
+        return report
+    completed = runs.complete_run(session, report.run_id, raw_token=turn.raw_token, now=now)
     session.commit()
     report.state = completed.state
     report.completed_rows = completed.completed_rows or 0
     return report
 
 
+@dataclass(frozen=True)
+class _Turn:
+    """한 번에 한 사람만 돌리도록 잡아 둔 차례."""
+
+    run_id: str
+    raw_token: bytes
+    now: datetime.datetime
+
+
+def _take_turn(session: Session, run_id: str, owner_identity: str, now: datetime.datetime) -> _Turn:
+    """다른 사람이 돌리고 있지 않으면 차례를 잡고 커밋한다."""
+    raw_token, _ = runs.new_lease_token()
+    runs.acquire_lease(
+        session, run_id, owner_identity_hash=runs.owner_hash(owner_identity), raw_token=raw_token, now=now
+    )
+    session.commit()
+    return _Turn(run_id, raw_token, now)
+
+
+def _write_batches(
+    session: Session,
+    turn: _Turn,
+    targets: Sequence[Tuple[int, str]],
+    already: int,
+    batch_size: int,
+    report: BackfillReport,
+) -> bool:
+    """이미 끝난 ``already`` 건 다음부터 묶음마다 채운다. 주문이 그사이 바뀌어 멈추면 ``False``."""
+    base_seq = already // batch_size
+    for seq, batch in enumerate(_chunks(targets[already:], batch_size), start=base_seq + 1):
+        outcome = _write_one_batch(session, turn, seq, batch, report)
+        session.commit()
+        report.batches += 1
+        if outcome.stopped_drift:
+            report.stopped_drift = True
+            report.state = "STOPPED_DRIFT"
+            report.completed_rows = outcome.completed_rows
+            return False
+    return True
+
+
+def _write_one_batch(
+    session: Session, turn: _Turn, seq: int, batch: Sequence[Tuple[int, str]], report: BackfillReport
+) -> runs.BatchOutcome:
+    """묶음 하나를 채우고 어디까지 했는지 적는다. 찾을 때와 문서가 달라졌으면 채우지 않는다."""
+    order_ids = [oid for oid, _ in batch]
+    live_fp = _batch_fingerprint([(oid, _live_source_sha(session, oid)) for oid in order_ids])
+    checkpoint = hashlib.sha256(f"{turn.run_id}:{seq}:{sorted(order_ids)}".encode("utf-8")).hexdigest()
+    return runs.write_batch(
+        session,
+        turn.run_id,
+        raw_token=turn.raw_token,
+        expected_fingerprint=_batch_fingerprint(list(batch)),
+        live_fingerprint=live_fp,
+        batch_business_write=lambda s: _resync_batch(s, order_ids, report),
+        completed_delta=len(batch),
+        batch_seq=seq,
+        checkpoint_sha256=checkpoint,
+        now=turn.now,
+    )
+
+
 def count_flat_drift(session: Session, order_ids: Sequence[int]) -> int:
-    """주어진 주문 중 flat 컬럼 drift 가 남은 수(before/after verify).
-
-    Args:
-        session: SQLAlchemy Session(read-only).
-        order_ids: 검사할 주문 id 목록.
-
-    Returns:
-        여전히 SAFE/AMBIGUOUS drift 인 주문 수(CLEAN 은 0 으로 셈).
-    """
-
+    """이 주문들 가운데 목록용 칸이 아직 어긋난 주문이 몇 건인지 센다. 없는 주문은 세지 않는다."""
     drifting = 0
     for order_id in order_ids:
         order = session.get(Order, order_id)
