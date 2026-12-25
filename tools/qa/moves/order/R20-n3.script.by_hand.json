@@ -1,0 +1,38 @@
+{
+  "productTitle": {
+    "why": "칸 값을 읽는 줄을 readValue 부름으로 합침",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "formatPriceSummaryDisplay": {
+    "why": "window.erpFormatDepositDisplay 를 ask 로 찾아 부름",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "buildSummary": {
+    "why": "규격 모으기를 specTexts · sizeText 로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "enhanceHead": {
+    "why": "번호 · 제목 칸, 펼침 단추, 듣기 묶기를 함수 셋으로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "bindTitleSync": {
+    "why": "듣기 안의 일을 showTyped 로 빼고 칸 이름 견주기를 목록으로 바꿈",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "window.fomsProductItem.init": {
+    "why": "root 가 없을 때 문서를 쓰는 값을 scope 라는 이름으로 담음",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "toggleWizardRow": {
+    "why": "접힘 모양 맞추기를 showFold 로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "initWizardProducts": {
+    "why": "카드 하나 붙이기를 startCard · bindCardHead · bindCardInputs 로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "buildWizardSummary": {
+    "why": "규격 한 줄 잇기를 sizeText 로 합침",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  }
+}

@@ -1,46 +1,46 @@
 /** 제품 줄을 접었을 때 보이는 요약 글. */
+import { ask } from '../../shell/hub';
 
-export function productTitle(row) {
-  const nameEl = row.querySelector('[data-erp="product_name"]');
-  const name = nameEl && nameEl.value ? String(nameEl.value).trim() : "";
-  return name || "제품명 미입력";
+export function readValue(el: HTMLInputElement | null): string {
+  return el && el.value ? String(el.value).trim() : "";
 }
 
-export function formatPriceSummaryDisplay(priceEl) {
+/** 규격 한 줄의 가로 · 깊이 · 높이 칸을 `×` 로 잇는다. 칸을 찾는 속성 이름은 화면마다 다르다. */
+export function sizeText(specRow: Element, attribute: 'data-erp' | 'data-product-field'): string {
+  return ["spec_width", "spec_depth", "spec_height"]
+    .map((field) => readValue(specRow.querySelector<HTMLInputElement>(`[${attribute}="${field}"]`)))
+    .filter(Boolean)
+    .join("×");
+}
+
+export function productTitle(row: Element): string {
+  return readValue(row.querySelector<HTMLInputElement>('[data-erp="product_name"]')) || "제품명 미입력";
+}
+
+export function formatPriceSummaryDisplay(priceEl: HTMLInputElement | null): string {
   if (!priceEl || !priceEl.value) return "";
   const raw = String(priceEl.value).trim();
   if (raw.endsWith("원")) return raw;
   const digits = raw.replace(/[^0-9]/g, "");
   if (!digits) return "";
   const n = parseInt(digits, 10);
-  if (typeof window.erpFormatDepositDisplay === "function") {
-    return window.erpFormatDepositDisplay(n);
-  }
+  // 주문 화면이 금액 꼴을 내놓았으면 그것을 쓴다.
+  const format = ask<(amount: number) => string>('erpFormatDepositDisplay');
+  if (typeof format === "function") return format(n);
   return n.toLocaleString("ko-KR") + "원";
 }
 
-export function buildSummary(row) {
-  const specs = [];
-  const rawSpecEl = row.querySelector('[data-erp="spec"]');
-  const rawSpec = rawSpecEl && rawSpecEl.value ? String(rawSpecEl.value).trim() : "";
-  if (rawSpec) {
-    specs.push(rawSpec.replace(/\s+/g, " "));
-  } else {
-    row.querySelectorAll(".erp-spec-row").forEach(function (specRow) {
-      const w = specRow.querySelector('[data-erp="spec_width"]');
-      const d = specRow.querySelector('[data-erp="spec_depth"]');
-      const h = specRow.querySelector('[data-erp="spec_height"]');
-      const parts = [w, d, h]
-        .map(function (el) {
-          return el && el.value ? String(el.value).trim() : "";
-        })
-        .filter(Boolean);
-      if (parts.length) specs.push(parts.join("×"));
-    });
-  }
-  const priceEl = row.querySelector('[data-erp="price"]');
-  const priceDisplay = formatPriceSummaryDisplay(priceEl);
-  const chunks = [];
+/** 한 칸에 적은 규격이 있으면 그것만, 없으면 규격 줄마다 하나씩 모은다. */
+function specTexts(row: Element): string[] {
+  const rawSpec = readValue(row.querySelector<HTMLInputElement>('[data-erp="spec"]'));
+  if (rawSpec) return [rawSpec.replace(/\s+/g, " ")];
+  return Array.from(row.querySelectorAll(".erp-spec-row"), (specRow) => sizeText(specRow, 'data-erp')).filter(Boolean);
+}
+
+export function buildSummary(row: Element): string {
+  const specs = specTexts(row);
+  const priceDisplay = formatPriceSummaryDisplay(row.querySelector<HTMLInputElement>('[data-erp="price"]'));
+  const chunks: string[] = [];
   if (specs.length) chunks.push(specs.join(" / "));
   if (priceDisplay) chunks.push(priceDisplay);
   return chunks.join(" · ") || productTitle(row);

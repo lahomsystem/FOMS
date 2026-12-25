@@ -2788,35 +2788,35 @@
   },
   "R20-n3.script": {
    "pairs": {
-    "static/js/foms/product-item.js:bindTitleSync → frontend/order_new/add/product-rows.ts:bindTitleSync": {"old": "08f67c157a81e90c", "new": "8ea14cf8c89efcfc", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:buildSummary → frontend/order_new/add/summary.ts:buildSummary": {"old": "c5038e42b9edd003", "new": "4c19ccea455e7f49", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:buildWizardSummary → frontend/order_new/add/wizard-rows.ts:buildWizardSummary": {"old": "4ed4263a498c4bcd", "new": "7893d907ef85127f", "verdict": "선언만 다름"},
+    "static/js/foms/product-item.js:bindTitleSync → frontend/order_new/add/product-rows.ts:bindTitleSync": {"old": "08f67c157a81e90c", "new": "66509e3c3e4b672b", "verdict": "다름"},
+    "static/js/foms/product-item.js:buildSummary → frontend/order_new/add/summary.ts:buildSummary": {"old": "c5038e42b9edd003", "new": "57e972107a04ec99", "verdict": "다름"},
+    "static/js/foms/product-item.js:buildWizardSummary → frontend/order_new/add/wizard-rows.ts:buildWizardSummary": {"old": "4ed4263a498c4bcd", "new": "6ba49b5e20acf446", "verdict": "다름"},
     "static/js/foms/product-item.js:enhanceAll → frontend/order_new/add/product-rows.ts:enhanceAll": {"old": "5aecb55f988bcd0d", "new": "bb53dc0188fc9518", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:enhanceHead → frontend/order_new/add/product-rows.ts:enhanceHead": {"old": "01356c117ed6949f", "new": "1584931b76f95c85", "verdict": "선언만 다름"},
+    "static/js/foms/product-item.js:enhanceHead → frontend/order_new/add/product-rows.ts:enhanceHead": {"old": "01356c117ed6949f", "new": "0c3b188649816995", "verdict": "다름"},
     "static/js/foms/product-item.js:enhanceRow → frontend/order_new/add/product-rows.ts:enhanceRow": {"old": "c267c66e32f350df", "new": "a56cbe77d15b009f", "verdict": "같음"},
     "static/js/foms/product-item.js:ensureAutosave → frontend/order_new/add/product-rows.ts:ensureAutosave": {"old": "b14e17c66752aa5b", "new": "e461fc892f5434c4", "verdict": "선언만 다름"},
     "static/js/foms/product-item.js:ensureSummary → frontend/order_new/add/product-rows.ts:ensureSummary": {"old": "189484983d7339b9", "new": "83f154bfa1a7b378", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:formatPriceSummaryDisplay → frontend/order_new/add/summary.ts:formatPriceSummaryDisplay": {"old": "5a41fe524137e807", "new": "d1e1e4a0c759a5fe", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:initWizardProducts → frontend/order_new/add/wizard-rows.ts:initWizardProducts": {"old": "bf0b9cc8cb225702", "new": "f9e73b151cbee702", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:productTitle → frontend/order_new/add/summary.ts:productTitle": {"old": "d3b3019f4fd56cb3", "new": "6814fd7445bc8507", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:readValue → frontend/order_new/add/wizard-rows.ts:readValue": {"old": "f345f0d2d1945517", "new": "7f97939f19f8d21b", "verdict": "같음"},
+    "static/js/foms/product-item.js:formatPriceSummaryDisplay → frontend/order_new/add/summary.ts:formatPriceSummaryDisplay": {"old": "5a41fe524137e807", "new": "337a9788030e288a", "verdict": "다름"},
+    "static/js/foms/product-item.js:initWizardProducts → frontend/order_new/add/wizard-rows.ts:initWizardProducts": {"old": "bf0b9cc8cb225702", "new": "c38e0195a952798a", "verdict": "다름"},
+    "static/js/foms/product-item.js:productTitle → frontend/order_new/add/summary.ts:productTitle": {"old": "d3b3019f4fd56cb3", "new": "b57a148bf02ffeb6", "verdict": "다름"},
+    "static/js/foms/product-item.js:readValue → frontend/order_new/add/summary.ts:readValue": {"old": "f345f0d2d1945517", "new": "7f97939f19f8d21b", "verdict": "같음"},
     "static/js/foms/product-item.js:showAutosave → frontend/order_new/add/product-rows.ts:showAutosave": {"old": "db9e9714410b79ca", "new": "fa7b3aee29aa6b41", "verdict": "선언만 다름"},
     "static/js/foms/product-item.js:toggleRow → frontend/order_new/add/product-rows.ts:toggleRow": {"old": "ec83b0b668ffe8f8", "new": "3fd62f65dc8cb27a", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:toggleWizardRow → frontend/order_new/add/wizard-rows.ts:toggleWizardRow": {"old": "87dbe2c2bbf8215a", "new": "b5f139bf5f7c6328", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:window.fomsProductItem.init → frontend/order_new/add/product-rows.ts:init": {"old": "3ddb200d8ba87496", "new": "e8cb2954d8455b5d", "verdict": "선언만 다름"},
+    "static/js/foms/product-item.js:toggleWizardRow → frontend/order_new/add/wizard-rows.ts:toggleWizardRow": {"old": "87dbe2c2bbf8215a", "new": "e38e5d406d8c5d6f", "verdict": "다름"},
+    "static/js/foms/product-item.js:window.fomsProductItem.init → frontend/order_new/add/product-rows.ts:init": {"old": "3ddb200d8ba87496", "new": "bbc9ddc78d8cc756", "verdict": "다름"},
     "static/js/foms/product-item.js:wizardCardNumber → frontend/order_new/add/wizard-rows.ts:wizardCardNumber": {"old": "c3f2c6ac25f81260", "new": "70e8ff22349d5018", "verdict": "선언만 다름"},
     "static/js/foms/product-item.js:wrapRowBodies → frontend/order_new/add/product-rows.ts:wrapRowBodies": {"old": "6c98e9c29906198f", "new": "465f29d892260fa3", "verdict": "같음"}
    },
    "reads": {
-    "frontend/order_new/add/product-rows.ts": "33ec62bdb98b009f",
-    "frontend/order_new/add/summary.ts": "54bb772b86bc91ba",
-    "frontend/order_new/add/wizard-rows.ts": "3968428b68af72ba",
+    "frontend/order_new/add/product-rows.ts": "3ea6b6fa7a072a90",
+    "frontend/order_new/add/summary.ts": "90403aeb846969dd",
+    "frontend/order_new/add/wizard-rows.ts": "9b96118a413bd919",
     "static/js/foms/product-item.js": "0d383ef89d7081c4"
    },
    "rest": {
     "static/js/foms/product-item.js": "3352e66f7941c38f"
    },
-   "text": "6b93ef9ac8e1ef97"
+   "text": "68c49b59246b8e7e"
   },
   "R20-n4.script": {
    "pairs": {

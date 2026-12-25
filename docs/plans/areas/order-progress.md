@@ -4,8 +4,8 @@
 
 ## 지금 하는 것 · 다음에 할 것
 
-- 지금 하는 것: e8b · e7a · n3w 화면 스크립트
-- 다음에 할 것: e7b · n4a · n4b · n5a · n5b · n6w, 그다음 템플릿과 CSS
+- 지금 하는 것: e8b · e7a · n4a 화면 스크립트
+- 다음에 할 것: e7b · n4b · n5a · n5b · n6w, 그다음 템플릿과 CSS
 
 ## 덩이마다 어디까지 왔나
 
@@ -147,6 +147,7 @@
 - R20-d3 첫 몫 됨: 시험 31개, 틀리게 바꾼 90곳 모두 잡힘. 화면을 갈아 끼울 때: 받아 둔 첨부 · 사진 묶음 · 칸 너비 · 알림 · 전체화면 단추를 봄. 시공 화면이 첨부 목록 이름을 제 것으로 바꿔 걸어도 지금 걸린 것을 읽게 고침.
 - R20-d3 둘째 몫 됨: 시험 99개, 틀리게 바꾼 86곳 모두 잡힘. 화면을 갈아 끼울 때: 상세 다시 받기, 첨부 받는 중과 사진 올리는 중과 담당 저장 중에 옮기기를 봤고 같음.
 - R20-e4 첫 몫 됨(저절로 저장): 시험 130개, 틀리게 바꾼 159곳 가운데 157곳 잡힘(남은 둘은 결과가 같음). 화면을 갈아 끼울 때: 끊긴 채 고치고 옮겼다가 이어진 뒤 돌아와 새로 고치기, 저장이 끝나기 전에 옮겼다가 돌아와 같은 칸 고치기, 이어쓸지 묻는 띠가 뜬 채 옮기기를 봤고 같음.
+- n3w(order_new/add 의 summary · product-rows · wizard-rows) 손봄. 까닭 없는 것 0, 형 오류 0. startProductItem 은 마법사 시작보다 먼저 부르고, 주문 고치기 화면도 쓰니 order_new 의 작은 묶음(제품 줄만)으로 따로 뽑아 두 화면이 싣게 한다. wizard/product-cards.ts · wizard/start.ts 는 ask('fomsProductItem') 로 묻게 고친다(n4b). 화면을 갈아 끼울 때: 문서 듣기 셋을 한 번만 걸게 고쳤고, 나머지는 봤고 같다.
 - e5b(items 의 catalog · options · calc · calc-fields · view · wdc-split)와 e6w(fields 의 date-multi · name-chips · discounts · send-trace) 손봄. 시험 order_edit 539 passed, 맡은 파일 까닭 없는 것 0, 형 오류 0, clean_area 는 회사 이름 한 줄(items/catalog.ts:75)만 남음. main.ts 차례: startWdcSplit → startSpecPicker → startSpecCalc. startOrderItemsView 는 모든 화면에서 돌아야 하니 따로 싣는다. 화면을 갈아 끼울 때: 할인 줄은 시작할 때 비우게 고쳤고, 나머지는 봤고 같다.
 - e8a(push-confirm · as-receive-draft · as-rounds · as-drawing) 손봄. 시험 order_edit 496 passed, 맡은 파일 까닭 없는 것 0, 형 오류 0. main.ts 차례: startPushConfirm · startAsReceiveDraft · startAsRounds 는 startErpOrderShared 앞, startAsDrawing 은 뒤. 화면을 갈아 끼울 때: 봤고 같다(옛것처럼 새 칸에 안 걸리는 둘은 계획서 8절).
 - e4b(이어쓰기 · 화면 돌리기 · 칸 바로 저장)와 e5a(품목 목록 · 규격 고르기 창) 손봄. 시험 order_edit 443 passed, 맡은 파일 까닭 없는 것 0, 형 오류 0. main.ts 차례: startItemsMaster(./items/master), startSpecPicker(./items/pick-many), startOrderCohort(./autosave/cohort), startOrderAutosave(./autosave/start), 품목 스크립트 뒤 startInlineEdit(./autosave/inline). 화면을 갈아 끼울 때: 저장 중 옮기기 · 되돌리기 띠가 뜬 채 옮기기 · body 의 규격 창을 봤고 같다. 칸 바로 저장은 늦게 끝난 저장이 처음 주문에 남도록 화면마다 묶음을 새로 만든다.

@@ -3,6 +3,7 @@
     "frontend/order_new/add/summary.ts": {
       "about": "제품 줄을 접었을 때 보이는 요약 글.",
       "from": [
+        "static/js/foms/product-item.js:readValue",
         "static/js/foms/product-item.js:productTitle",
         "static/js/foms/product-item.js:formatPriceSummaryDisplay",
         "static/js/foms/product-item.js:buildSummary"
@@ -29,7 +30,6 @@
         "static/js/foms/product-item.js:wizardCardNumber",
         "static/js/foms/product-item.js:toggleWizardRow",
         "static/js/foms/product-item.js:initWizardProducts",
-        "static/js/foms/product-item.js:readValue",
         "static/js/foms/product-item.js:buildWizardSummary"
       ]
     }
