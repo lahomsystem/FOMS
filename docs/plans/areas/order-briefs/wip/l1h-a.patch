@@ -1169,7 +1169,7 @@ index c6e4d17d2..1963d0175 100644
  <div class="erp-pro order-list-container">
 diff --git a/frontend/order_list/page/columns.css b/frontend/order_list/page/columns.css
 new file mode 100644
-index 000000000..a870d277d
+index 000000000..11626bb8c
 --- /dev/null
 +++ b/frontend/order_list/page/columns.css
 @@ -0,0 +1,144 @@
@@ -1288,7 +1288,7 @@ index 000000000..a870d277d
 +  vertical-align: middle;
 +}
 +
-+:where(.order-list-container) .order-list-table-container td.th-actions {
++:where(.order-list-container) .order-list-table-container .table-fixed-header td.th-actions {
 +  padding: 4px;
 +  overflow: hidden;
 +}
@@ -1319,10 +1319,10 @@ index 000000000..a870d277d
 +}
 diff --git a/frontend/order_list/page/long-text.css b/frontend/order_list/page/long-text.css
 new file mode 100644
-index 000000000..678cfecb2
+index 000000000..2c37be8a7
 --- /dev/null
 +++ b/frontend/order_list/page/long-text.css
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,159 @@
 +/* 주문 목록의 옵션 · 비고 칸: 한 줄로 줄여 보이고, 단추를 누르면 아래에 모두 펼친다. */
 +
 +:where(.order-list-container) .options-cell,
@@ -1434,13 +1434,18 @@ index 000000000..678cfecb2
 +  align-items: center;
 +  justify-content: center;
 +  min-width: 32px;
-+  min-height: 28px;
 +  padding: 6px 8px !important;
 +  line-height: 1.2;
-+  font-size: 0.85rem;
 +  border-radius: 4px !important;
 +  cursor: pointer;
 +  pointer-events: auto;
++}
++
++/* 좁은 화면에서도 줄이 높아지지 않게 단추를 키우지 않는다. */
++:where(.order-list-container) .order-list-table-container .options-cell .toggle-options,
++:where(.order-list-container) .order-list-table-container .notes-cell .toggle-notes {
++  min-height: 28px;
++  font-size: 0.85rem;
 +}
 +
 +:where(.order-list-container) .order-list-table-container .table-fixed-header button.toggle-notes,
@@ -1479,7 +1484,7 @@ index 000000000..678cfecb2
 +}
 diff --git a/frontend/order_list/page/table.css b/frontend/order_list/page/table.css
 new file mode 100644
-index 000000000..a3075906d
+index 000000000..690b80f51
 --- /dev/null
 +++ b/frontend/order_list/page/table.css
 @@ -0,0 +1,200 @@
@@ -1641,7 +1646,7 @@ index 000000000..a3075906d
 +/* 주문 줄: 위에 붙은 머리 줄 아래로 지나가게 층을 맨 밑에 둔다. */
 +:where(.order-list-container) .order-list-table-container tbody tr {
 +  position: relative;
-+  z-index: 0;
++  z-index: 0 !important; /* noqa: FOMS1 — 전역 표가 마우스를 올린 줄의 층을 1 로 올린다 */
 +  transition: background var(--erp-transition-fast);
 +}
 +

@@ -1,0 +1,736 @@
+# base 1f4175798648ef3c50c7849d8aa5a0c526db7e25
+diff --git a/frontend/order_detail/mobile/foms-detail-extras.css b/frontend/order_detail/mobile/foms-detail-extras.css
+index 94e946235..3014d7922 100644
+--- a/frontend/order_detail/mobile/foms-detail-extras.css
++++ b/frontend/order_detail/mobile/foms-detail-extras.css
+@@ -1,127 +1,254 @@
+-/* P1 mockup — attach grid (C07) + timeline (mobile-order-detail.html) */
+-
+-@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+-  body.erp-mobile-v2-layout .foms-detail-section__count {
+-    font-size: var(--foms-font-size-sm);
+-    color: var(--foms-text-tertiary);
+-  }
+-
+-  body.erp-mobile-v2-layout .attach-grid,
+-  body.erp-mobile-v2-layout .foms-attach-grid {
+-    display: grid;
+-    grid-template-columns: repeat(3, 1fr);
+-    gap: var(--foms-space-2);
+-  }
+-
+-  body.erp-mobile-v2-layout .attach-item,
+-  body.erp-mobile-v2-layout .foms-attach-item {
+-    aspect-ratio: 1;
+-    border-radius: var(--foms-radius-md);
+-    border: none;
+-    display: flex;
+-    align-items: flex-end;
+-    padding: var(--foms-space-2);
+-    text-decoration: none;
+-    color: #fff;
+-    font-size: calc(11px * var(--foms-fs, 1));
+-    font-weight: var(--foms-font-weight-semibold);
+-    background: linear-gradient(135deg, #6366f1, #4338ca);
+-  }
+-
+-  body.erp-mobile-v2-layout .foms-attach-item--measurement {
+-    background: linear-gradient(135deg, #9ea4ff, #5a67d8);
+-  }
+-
+-  body.erp-mobile-v2-layout .foms-attach-item--drawing {
+-    background: linear-gradient(135deg, #60a5fa, #2563eb);
+-  }
+-
+-  body.erp-mobile-v2-layout .foms-attach-item--construction {
+-    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+-  }
+-
+-  body.erp-mobile-v2-layout .foms-attach-item--as {
+-    background: linear-gradient(135deg, #f472b6, #db2777);
+-  }
+-
+-  body.erp-mobile-v2-layout .attach-add,
+-  body.erp-mobile-v2-layout .foms-attach-add {
+-    aspect-ratio: 1;
+-    border-radius: var(--foms-radius-md);
+-    border: 2px dashed var(--foms-border-subtle);
+-    background: var(--foms-surface-overlay);
+-    color: var(--foms-text-tertiary);
+-    display: flex;
+-    align-items: center;
+-    justify-content: center;
+-    font-size: calc(20px * var(--foms-fs, 1));
+-    text-decoration: none;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline,
+-  body.erp-mobile-v2-layout .foms-timeline {
+-    display: grid;
+-    gap: var(--foms-space-3);
+-    position: relative;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item,
+-  body.erp-mobile-v2-layout .foms-timeline-item {
+-    display: grid;
+-    grid-template-columns: 24px 1fr;
+-    gap: var(--foms-space-3);
+-    position: relative;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item::before,
+-  body.erp-mobile-v2-layout .foms-timeline-item::before {
+-    content: "";
+-    position: absolute;
+-    left: 11px;
+-    top: 24px;
+-    bottom: -12px;
+-    width: 2px;
+-    background: var(--foms-border-subtle);
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item:last-child::before,
+-  body.erp-mobile-v2-layout .foms-timeline-item:last-child::before {
+-    display: none;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item__dot,
+-  body.erp-mobile-v2-layout .foms-timeline-item__dot {
+-    width: 24px;
+-    height: 24px;
+-    border-radius: var(--foms-radius-full);
+-    background: var(--foms-interactive-primary);
+-    color: #fff;
+-    font-size: calc(12px * var(--foms-fs, 1));
+-    display: flex;
+-    align-items: center;
+-    justify-content: center;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item__title,
+-  body.erp-mobile-v2-layout .foms-timeline-item__title {
+-    font-size: var(--foms-font-size-base);
+-    font-weight: var(--foms-font-weight-semibold);
+-    margin: 0 0 2px;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item__meta,
+-  body.erp-mobile-v2-layout .foms-timeline-item__meta {
+-    font-size: var(--foms-font-size-sm);
+-    color: var(--foms-text-tertiary);
+-  }
+-
+-  body.erp-mobile-v2-layout .foms-quick-action--disabled {
+-    opacity: 0.45;
+-    pointer-events: none;
+-  }
+-
+-  body.erp-mobile-v2-layout .foms-quick-action--button {
+-    border: none;
+-    background: var(--foms-surface-overlay);
+-  }
+-}
++/* 휴대폰 주문 상세의 사진 칸과 진행 이력. 위쪽 카드 파일(foms-detail-hero)보다 뒤에 싣는다. */
++
++
++
++@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
++
++  body.erp-mobile-v2-layout .foms-detail-section__count {
++
++    font-size: var(--foms-font-size-sm);
++
++    color: var(--foms-text-tertiary);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .attach-grid,
++
++  body.erp-mobile-v2-layout .foms-attach-grid {
++
++    display: grid;
++
++    grid-template-columns: repeat(3, 1fr);
++
++    gap: var(--foms-space-2);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .attach-item,
++
++  body.erp-mobile-v2-layout .foms-attach-item {
++
++    aspect-ratio: 1;
++
++    border-radius: var(--foms-radius-md);
++
++    border: none;
++
++    display: flex;
++
++    align-items: flex-end;
++
++    padding: var(--foms-space-2);
++
++    text-decoration: none;
++
++    color: #fff;
++
++    font-size: calc(11px * var(--foms-fs, 1));
++
++    font-weight: var(--foms-font-weight-semibold);
++
++    background: linear-gradient(135deg, #6366f1, #4338ca);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .foms-attach-item--measurement {
++
++    background: linear-gradient(135deg, #9ea4ff, #5a67d8);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .foms-attach-item--drawing {
++
++    background: linear-gradient(135deg, #60a5fa, #2563eb);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .foms-attach-item--construction {
++
++    background: linear-gradient(135deg, #a78bfa, #7c3aed);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .foms-attach-item--as {
++
++    background: linear-gradient(135deg, #f472b6, #db2777);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .attach-add,
++
++  body.erp-mobile-v2-layout .foms-attach-add {
++
++    aspect-ratio: 1;
++
++    border-radius: var(--foms-radius-md);
++
++    border: 2px dashed var(--foms-border-subtle);
++
++    background: var(--foms-surface-overlay);
++
++    color: var(--foms-text-tertiary);
++
++    display: flex;
++
++    align-items: center;
++
++    justify-content: center;
++
++    font-size: calc(20px * var(--foms-fs, 1));
++
++    text-decoration: none;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline,
++
++  body.erp-mobile-v2-layout .foms-timeline {
++
++    display: grid;
++
++    gap: var(--foms-space-3);
++
++    position: relative;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline-item,
++
++  body.erp-mobile-v2-layout .foms-timeline-item {
++
++    display: grid;
++
++    grid-template-columns: 24px 1fr;
++
++    gap: var(--foms-space-3);
++
++    position: relative;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline-item::before,
++
++  body.erp-mobile-v2-layout .foms-timeline-item::before {
++
++    content: "";
++
++    position: absolute;
++
++    left: 11px;
++
++    top: 24px;
++
++    bottom: -12px;
++
++    width: 2px;
++
++    background: var(--foms-border-subtle);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline-item:last-child::before,
++
++  body.erp-mobile-v2-layout .foms-timeline-item:last-child::before {
++
++    display: none;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline-item__dot,
++
++  body.erp-mobile-v2-layout .foms-timeline-item__dot {
++
++    width: 24px;
++
++    height: 24px;
++
++    border-radius: var(--foms-radius-full);
++
++    background: var(--foms-interactive-primary);
++
++    color: #fff;
++
++    font-size: calc(12px * var(--foms-fs, 1));
++
++    display: flex;
++
++    align-items: center;
++
++    justify-content: center;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline-item__title,
++
++  body.erp-mobile-v2-layout .foms-timeline-item__title {
++
++    font-size: var(--foms-font-size-base);
++
++    font-weight: var(--foms-font-weight-semibold);
++
++    margin: 0 0 2px;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .timeline-item__meta,
++
++  body.erp-mobile-v2-layout .foms-timeline-item__meta {
++
++    font-size: var(--foms-font-size-sm);
++
++    color: var(--foms-text-tertiary);
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .foms-quick-action--disabled {
++
++    opacity: 0.45;
++
++    pointer-events: none;
++
++  }
++
++
++
++  body.erp-mobile-v2-layout .foms-quick-action--button {
++
++    border: none;
++
++    background: var(--foms-surface-overlay);
++
++  }
++
++}
++
+diff --git a/frontend/order_detail/mobile/foms-detail-hero.css b/frontend/order_detail/mobile/foms-detail-hero.css
+index 7c6fa8680..cba5b70df 100644
+--- a/frontend/order_detail/mobile/foms-detail-hero.css
++++ b/frontend/order_detail/mobile/foms-detail-hero.css
+@@ -1,4 +1,4 @@
+-/* P1 mockup — mobile order detail hero, quick actions, sections */
++/* 휴대폰 주문 상세의 맨 위 카드 · 바로 누르는 단추 · 묶음 */
+ 
+ @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+   body.erp-mobile-v2-layout .foms-detail-page .foms-shell-body {
+@@ -7,11 +7,9 @@
+     padding-top: 0;
+   }
+ 
+-  /* 가로 넘침 막기(2026-11-16 스테이징 실측: 폰 390px 에서 문서 폭 427px). 본문 grid 의 칸이
+-     auto(= 안의 가장 긴 안 끊기는 줄의 폭)라, 주문 진행 단계 줄의 '시각 · 처리한 사람'(줄바꿈 금지)이나
+-     끊김 없는 영문 · 숫자 한 줄만 길어도 본문 전체가 화면보다 넓어졌다. 그러면 브라우저가 페이지를 줄여
+-     고정 머리줄 · 아래 탭 단추 자리가 어긋나 다른 단추가 눌렸다. 칸을 화면 폭에 묶고, 긴 글은 칸 안에서 꺾는다
+-     (단계 줄의 시각 · 사람은 원래 규칙대로 말줄임). */
++  /* 가로 넘침 막기. 본문 grid 칸이 auto 라서 줄이 안 바뀌는 긴 글(진행 단계의 시각 · 처리한 사람, 띄어쓰기 없는 영문 · 숫자)이 하나만
++     있어도 본문이 화면보다 넓어지고, 고정 머리줄 · 아래 탭 자리가 어긋나 다른 단추가 눌린다. 칸을 화면 폭에 묶고
++     긴 글은 칸 안에서 꺾는다(단계 줄의 시각 · 사람은 말줄임). */
+   body.erp-mobile-v2-layout .foms-detail-page .foms-shell-body {
+     grid-template-columns: minmax(0, 1fr);
+     overflow-wrap: anywhere;
+@@ -72,7 +70,7 @@
+     background: var(--foms-surface-overlay);
+     border: none;
+     border-radius: var(--foms-radius-md);
+-    /* 2026-11-05 점검 A10: 11px 은 아래 줄 이름(13px)보다 작았고, 단추로 된 '복사' 만 16px 였다. 넷 다 13px. */
++    /* 네 단추 글자는 모두 13px 이다. 아래 줄 이름(13px)보다 작거나 복사 단추만 커지지 않게 한다. */
+     font-size: calc(13px * var(--foms-fs, 1));
+     color: var(--foms-text-secondary);
+     cursor: pointer;
+@@ -98,8 +96,7 @@
+     margin-bottom: var(--foms-space-3);
+   }
+ 
+-  /* 2026-11-05 점검 A10: 묶음 제목(12px · 옅은 회색)이 그 안의 줄 이름(.foms-kv-row__label 13px · 같은 회색)보다
+-     작아 위계가 뒤집혀 있었다. 14px · 한 단계 진한 회색으로 줄 이름 위에 세운다. */
++  /* 묶음 제목은 줄 이름(.foms-kv-row__label 13px)보다 위로 보이게 14px 에 한 단계 진한 회색을 쓴다. */
+   body.erp-mobile-v2-layout .foms-detail-section__title {
+     font-size: var(--foms-font-size-sm);
+     font-weight: var(--foms-font-weight-bold);
+@@ -146,7 +143,7 @@
+   body.erp-mobile-v2-layout .foms-quick-action--button {
+     border: none;
+     background: var(--foms-surface-overlay);
+-    /* 2026-11-05 점검 A10: `font: inherit` 가 위 13px 를 16px 로 되돌렸다 — 글꼴 · 줄 높이만 물려받는다. */
++    /* font 를 통째로 물려받으면 위의 13px 가 16px 로 돌아가므로 글꼴 · 줄 높이만 물려받는다. */
+     font-family: inherit;
+     line-height: inherit;
+   }
+@@ -220,30 +217,6 @@
+     gap: var(--foms-space-3);
+   }
+ 
+-  body.erp-mobile-v2-layout .timeline-item,
+-  body.erp-mobile-v2-layout .foms-timeline-item {
+-    display: grid;
+-    grid-template-columns: 24px 1fr;
+-    gap: var(--foms-space-3);
+-    position: relative;
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item::before,
+-  body.erp-mobile-v2-layout .foms-timeline-item::before {
+-    content: '';
+-    position: absolute;
+-    left: 11px;
+-    top: 24px;
+-    bottom: -12px;
+-    width: 2px;
+-    background: var(--foms-border-subtle);
+-  }
+-
+-  body.erp-mobile-v2-layout .timeline-item:last-child::before,
+-  body.erp-mobile-v2-layout .foms-timeline-item:last-child::before {
+-    display: none;
+-  }
+-
+   body.erp-mobile-v2-layout .timeline-item__dot,
+   body.erp-mobile-v2-layout .foms-timeline-item__dot {
+     width: 24px;
+@@ -284,9 +257,8 @@
+     color: var(--foms-text-tertiary);
+   }
+ 
+-  /* Order edit + mobile detail: shell chrome must pin to the viewport while the
+-     form scrolls. Sticky alone fails when any ancestor is a non-scrolling overflow
+-     box (nested container-fluid on orders/layout). Fixed chrome + body padding. */
++  /* 주문 수정 · 휴대폰 상세: 폼을 내려도 머리줄과 아래 줄이 화면에 붙어 있어야 한다. 위 요소 가운데 스크롤 없는
++     overflow 상자가 있으면 sticky 가 듣지 않아, 고정(fixed)으로 두고 그만큼 본문에 여백을 준다. */
+   body.erp-mobile-v2-layout
+     .foms-detail-page-wrap.erp-mobile-shell[data-erp-mobile-v2='true'] {
+     /* 고정 CTA 바 높이(실측 75px) = 세로 패딩(12*2) + 버튼(50) + 상단 보더(1) + 여유 */
+@@ -326,15 +298,13 @@
+     position: fixed;
+     left: 0;
+     right: 0;
+-    /* 원위치(하단 네비 위) 고정 — 모바일 키보드가 떠도 위로 밀려 올라가지 않는다.
+-       (keyboard-h lift 제거: 키보드가 바를 덮고, 입력 종료 시 다시 노출.) */
++    /* 아래 탭 위에 고정한다. 휴대폰 글자판이 떠도 위로 밀려 올라가지 않고, 입력이 끝나면 다시 보인다. */
+     bottom: calc(
+       var(--foms-shell-bottom-nav-h, 72px) + env(safe-area-inset-bottom, 0px)
+     );
+     z-index: 110;
+-    /* sticky arm 의 full-bleed 음수 좌우 마진(-1rem)을 반드시 되돌린다. position:fixed
+-       + left/right:0 에 그 마진이 남으면 바가 뷰포트보다 32px 넓어져(-16 ~ 406px)
+-       좌우 패딩이 화면 밖으로 나가고 마지막 버튼이 화면 끝에 붙어 잘려 보인다. */
++    /* 좌우 음수 여백(-1rem)은 되돌린다. fixed + left/right:0 에 그 여백이 남으면 바가 화면보다 32px 넓어져
++       마지막 단추가 잘려 보인다. */
+     margin-left: 0;
+     margin-right: 0;
+     margin-bottom: 0;
+diff --git a/frontend/order_detail/mobile/foms-mobile-attach-tabs.css b/frontend/order_detail/mobile/foms-mobile-attach-tabs.css
+index 955c6a69b..c5fb6a247 100644
+--- a/frontend/order_detail/mobile/foms-mobile-attach-tabs.css
++++ b/frontend/order_detail/mobile/foms-mobile-attach-tabs.css
+@@ -1,4 +1,4 @@
+-/* Mobile order detail — attachment category tabs + collapsed panel */
++/* 휴대폰 주문 상세의 첨부 분류 탭과 접어 둔 사진 칸 */
+ 
+ .foms-mobile-attach-panel {
+   border: 1px solid var(--foms-border-subtle, #e5e7eb);
+diff --git a/frontend/order_detail/mobile/foms-order-label.css b/frontend/order_detail/mobile/foms-order-label.css
+index bd1005b4e..c0b829829 100644
+--- a/frontend/order_detail/mobile/foms-order-label.css
++++ b/frontend/order_detail/mobile/foms-order-label.css
+@@ -1,4 +1,4 @@
+-/* B4 QR 인쇄 라벨 — 인쇄 전용 소형 스타일(고객명·주문번호·품목·QR). */
++/* QR 인쇄 라벨(고객명 · 주문번호 · 품목 · QR) — 인쇄 전용 작은 화면 */
+ .foms-label-body {
+   margin: 0;
+   padding: 24px;
+diff --git a/frontend/order_detail/mobile/foms-order-timeline.css b/frontend/order_detail/mobile/foms-order-timeline.css
+index 684e6db5e..4e02bd671 100644
+--- a/frontend/order_detail/mobile/foms-order-timeline.css
++++ b/frontend/order_detail/mobile/foms-order-timeline.css
+@@ -1,16 +1,8 @@
+-/* =========================================================================
+-   FOMS v2 모바일 — 주문 8단계 스테이지 타임라인 (상세 인라인 + 360° 바텀시트)
+-   옛 v3 셸 CSS의 .fos-tl-* 서브셋을 v2 자산으로 이식한 파일(v3 셸은 2026-09-28 삭제 —
+-   이제 .fos-* 규칙의 유일한 정본이다). 스테이지 색은 아래 --foms-st-* 토큰으로 자체 정의.
+-   소비처:
+-     1) 상세 페이지 인라인 타임라인 — orders/partials/order_detail_timeline_stages.html (.foms-tl-*)
+-     2) 큐 카드 360° 트리거(.foms-tl-trigger) + 바텀시트(.foms-tl-sheet):
+-        시트 body에는 fragment(orders/partials/order_timeline_sheet_body.html, .fos-* 클래스)가
+-        주입되므로 .foms-tl-sheet 스코프 하위에만 .fos-* 서브셋을 이식한다
+-        (전역 오염 금지).
+-   ========================================================================= */
++/* 휴대폰 주문 8단계 타임라인 — 상세 화면 안의 것(.foms-tl-*)과 아래에서 올라오는 창(.foms-tl-sheet).
++   창 안에 넣는 조각의 .fos-* 규칙은 다른 화면에 번지지 않게 .foms-tl-sheet 아래에만 둔다.
++   단계 색은 아래 --foms-st-* 와 --st-* 값이고, 줄마다 단계 class 로 골라 쓴다. */
+ 
+-/* ---- 1. 스테이지 토큰 8단계 (라이트 — v3 §1.4와 동일 값) ------------------ */
++/* ---- 1. 8단계 색 ------------------------------------------------------- */
+ :root {
+   --foms-st-received: #64748B;
+   --foms-st-measure: #15803D;
+@@ -22,7 +14,17 @@
+   --foms-st-completed: #047857;
+ }
+ 
+-/* ---- 2. 상세 인라인 8단계 타임라인 (.foms-tl-*, 네이티브 details) --------- */
++/* 단계마다 쓰는 색 */
++.foms-tl-item--sc-received { --foms-sc: var(--foms-st-received); }
++.foms-tl-item--sc-measure { --foms-sc: var(--foms-st-measure); }
++.foms-tl-item--sc-drawing { --foms-sc: var(--foms-st-drawing); }
++.foms-tl-item--sc-confirm { --foms-sc: var(--foms-st-confirm); }
++.foms-tl-item--sc-production { --foms-sc: var(--foms-st-production); }
++.foms-tl-item--sc-construction { --foms-sc: var(--foms-st-construction); }
++.foms-tl-item--sc-cs { --foms-sc: var(--foms-st-cs); }
++.foms-tl-item--sc-completed { --foms-sc: var(--foms-st-completed); }
++
++/* ---- 2. 상세 화면 안의 타임라인 (.foms-tl-*, details) --------- */
+ .foms-tl { position: relative; display: flex; flex-direction: column; gap: 0; padding-left: 6px; }
+ .foms-tl-current { margin: 0 0 10px; font-size: calc(13px * var(--foms-fs, 1)); color: #5F5950; font-weight: 700; }
+ .foms-tl-current strong { color: #201C17; }
+@@ -35,7 +37,7 @@
+ .foms-tl-summary { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; border-radius: 12px; background: #fff; border: 1px solid #E4E0D8; box-shadow: 0 1px 2px rgba(32, 28, 23, .05); min-height: 44px; }
+ .foms-tl-summary::-webkit-details-marker { display: none; }
+ .foms-tl-label { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: #201C17; white-space: nowrap; }
+-/* 2026-11-05 점검 A15: '진행중' 10px → 12px(아래 시트의 같은 글자도). */
++/* '진행중' 글자는 12px 이다(아래 창의 같은 글자도). */
+ .foms-tl-now { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 800; color: var(--foms-sc); letter-spacing: .04em; white-space: nowrap; }
+ .foms-tl-meta { margin-left: auto; font-size: calc(12px * var(--foms-fs, 1)); color: #5F5950; font-variant-numeric: tabular-nums; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .foms-tl-caret { color: #8F887D; transition: transform .2s; flex: 0 0 auto; font-size: calc(12px * var(--foms-fs, 1)); }
+@@ -44,14 +46,14 @@
+ .foms-tl-body { padding: 8px 2px 2px 2px; }
+ .foms-tl-note { background: #EFECE6; border: 1px solid #E4E0D8; border-radius: 10px; padding: 10px 12px; font-size: calc(13px * var(--foms-fs, 1)); color: #201C17; line-height: 1.5; }
+ 
+-/* 변경 이력 접힘 섹션 (details 래퍼) */
++/* 접어 두는 변경 이력 */
+ .foms-detail-changelog > summary { cursor: pointer; list-style: none; }
+ .foms-detail-changelog > summary::-webkit-details-marker { display: none; }
+ .foms-detail-changelog__summary { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+ .foms-detail-changelog__summary::after { content: "⌄"; margin-left: auto; color: #8F887D; transition: transform .2s; }
+ .foms-detail-changelog[open] > .foms-detail-changelog__summary::after { transform: rotate(180deg); }
+ 
+-/* ---- 3. 큐 카드 360° 트리거 + 바텀시트 크롬 ------------------------------- */
++/* ---- 3. 목록 카드의 여는 단추와 창 ------------------------------- */
+ .foms-tl-trigger { flex: 0 0 auto; width: 44px; height: 44px; min-width: 44px; border-radius: 12px; display: inline-grid; place-items: center; border: 1px solid #E4E0D8; background: #fff; color: #5F5950; cursor: pointer; margin-left: auto; }
+ .foms-tl-trigger:active { transform: scale(.94); }
+ .foms-queue-card-v2__head .foms-tl-trigger { margin-left: 8px; }
+@@ -59,8 +61,7 @@
+ .foms-tl-sheet__loading { padding: 24px; text-align: center; color: #8F887D; font-size: calc(14px * var(--foms-fs, 1)); }
+ .foms-tl-sheet__error { padding: 24px; text-align: center; color: #5F5950; font-size: calc(14px * var(--foms-fs, 1)); }
+ 
+-/* 로딩 스켈레톤(3행 + 텍스트 폴백) — foms-order-timeline-sheet.js buildSkeleton 주입.
+-   옛 v3 셸의 .fos-skeleton/.sk 를 시트 스코프로 이식(라이트 #EFECE6/#F8F6F2). */
++/* 불러오는 동안 보이는 회색 자리(3줄과 글). 창 쪽 스크립트가 넣는다. */
+ .foms-tl-sheet .fos-skeleton-wrap { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+ .foms-tl-sheet .fos-skeleton { background: #FFFFFF; border: 1px solid #E4E0D8; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 12px; }
+ .foms-tl-sheet .fos-skeleton__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #EFECE6; }
+@@ -74,8 +75,7 @@
+ @media (prefers-reduced-motion: reduce) { .foms-tl-sheet .sk::after { animation: none; } }
+ .foms-tl-sheet.offcanvas-bottom { height: auto; max-height: calc(82vh / var(--foms-ui-zoom, 1)); border-radius: 16px 16px 0 0; }
+ 
+-/* ---- 4. 시트 body 주입 fragment(.fos-*) 스코프 이식 -----------------------
+-   order_timeline_sheet_body.html 이 쓰는 .fos-* 변수/클래스를 .foms-tl-sheet 하위로만 정의. */
++/* ---- 4. 창 안에 넣는 조각(.fos-*) — .foms-tl-sheet 아래에서만 -------------- */
+ .foms-tl-sheet {
+   --fos-bg0: #F6F4F0; --fos-bg1: #FFFFFF; --fos-bg2: #EFECE6;
+   --fos-tx0: #201C17; --fos-tx1: #5F5950; --fos-tx2: #8F887D; --fos-line: #E4E0D8;
+@@ -85,6 +85,14 @@
+   --st-cs: #BE185D; --st-completed: #047857;
+   color: var(--fos-tx0);
+ }
++.foms-tl-sheet .fos-tl-item--sc-received { --sc: var(--st-received); }
++.foms-tl-sheet .fos-tl-item--sc-measure { --sc: var(--st-measure); }
++.foms-tl-sheet .fos-tl-item--sc-drawing { --sc: var(--st-drawing); }
++.foms-tl-sheet .fos-tl-item--sc-confirm { --sc: var(--st-confirm); }
++.foms-tl-sheet .fos-tl-item--sc-production { --sc: var(--st-production); }
++.foms-tl-sheet .fos-tl-item--sc-construction { --sc: var(--st-construction); }
++.foms-tl-sheet .fos-tl-item--sc-cs { --sc: var(--st-cs); }
++.foms-tl-sheet .fos-tl-item--sc-completed { --sc: var(--st-completed); }
+ .foms-tl-sheet .fos-tl-wrap { display: flex; flex-direction: column; gap: 12px; }
+ .foms-tl-sheet .fos-tl-head-row { display: flex; flex-direction: column; gap: 4px; }
+ .foms-tl-sheet .fos-tl-cur { font-size: calc(13px * var(--foms-fs, 1)); color: var(--fos-tx1); font-weight: 700; }
+diff --git a/frontend/order_detail/mobile/foms-orderer-logos.css b/frontend/order_detail/mobile/foms-orderer-logos.css
+index 75427d6e9..55376ed72 100644
+--- a/frontend/order_detail/mobile/foms-orderer-logos.css
++++ b/frontend/order_detail/mobile/foms-orderer-logos.css
+@@ -1,4 +1,4 @@
+-/* 출고 설정 '발주사 로고' 탭 (templates/shipment/partials/orderer_logos_tab.html) */
++/* 출고 설정의 '발주사 로고' 탭에서 쓰는 모양 */
+ .orderer-logo-thumb {
+   width: 96px;
+   height: 36px;
+diff --git a/templates/order_detail/erp_mobile_order_timeline_sheet.html b/templates/order_detail/erp_mobile_order_timeline_sheet.html
+index 946a8e307..fa6161e1a 100644
+--- a/templates/order_detail/erp_mobile_order_timeline_sheet.html
++++ b/templates/order_detail/erp_mobile_order_timeline_sheet.html
+@@ -1,8 +1,6 @@
+-{# 주문 진행 360° 타임라인 바텀시트 (모바일 v2). foms-tl-trigger 탭 → foms-order-timeline-sheet.js 가
+-   GET /api/foms/fragment/order/<id>/timeline fragment 를 [data-foms-tl-sheet-body]에 주입한다.
+-   erp_mobile_notification_panel.html 패턴 모방 · Fixed overlay(.erp-mobile-shell-chrome 밖 렌더).
+-   생산 화면 영어 보기(사장님 답 265): 제목 · 닫기 · 불러오는 글은 생산 틀 전역 T(그 요청이 생산 화면 영어로 묶였을 때만 영어 — 다른 화면 ·
+-   한글은 받은 글 그대로)로 그린다. T 가 없는 앱(생산 Blueprint 를 안 단 곳)은 지금 글 그대로. #}
++{# 주문 진행 타임라인이 아래에서 올라오는 창(휴대폰). 여는 단추(foms-tl-trigger)를 누르면 창 쪽 스크립트가
++   GET /api/foms/fragment/order/<id>/timeline 을 받아 [data-foms-tl-sheet-body] 에 넣는다.
++   생산 화면을 영어로 보는 요청이면 제목 · 닫기 · 불러오는 글을 T 로 바꿔 쓰고, T 가 없으면 받은 글 그대로 쓴다. #}
+ <div class="offcanvas offcanvas-bottom foms-tl-sheet" tabindex="-1" id="foms-order-timeline-sheet" data-foms-tl-sheet aria-labelledby="foms-order-timeline-sheet-title">
+   <div class="offcanvas-header">
+     <h5 class="offcanvas-title" id="foms-order-timeline-sheet-title"><i class="fas fa-timeline" aria-hidden="true"></i> {{ T('주문 진행') if T is defined else '주문 진행' }}</h5>
+diff --git a/templates/order_detail/foms_order_contact_kv.html b/templates/order_detail/foms_order_contact_kv.html
+index 0987b38f3..f5f75741c 100644
+--- a/templates/order_detail/foms_order_contact_kv.html
++++ b/templates/order_detail/foms_order_contact_kv.html
+@@ -1,4 +1,4 @@
+-{# P1-07: shared order contact KV rows with deeplinks #}
++{# 주문의 연락처 · 주소 줄. 전화 걸기와 지도 열기 링크가 함께 붙는다. #}
+ {% from 'macros/foms_kv.html' import foms_kv_row, foms_kv_list %}
+ 
+ {% macro foms_order_contact_kv(order, include_manager=false, include_schedule=false, schedule_label=None, schedule_value=None) -%}
+diff --git a/templates/order_detail/order_detail_timeline_stages.html b/templates/order_detail/order_detail_timeline_stages.html
+index 7254418ef..b8fb797bf 100644
+--- a/templates/order_detail/order_detail_timeline_stages.html
++++ b/templates/order_detail/order_detail_timeline_stages.html
+@@ -1,21 +1,14 @@
+-{# =========================================================================
+-   v2 모바일 주문 상세 — 8단계 수직 스테이지 타임라인 (읽기 전용).
+-   소비 컨텍스트: timeline (foms.services.order_timeline_v3.load_order_timeline
+-     결과) — order_id, customer_name, current_code, current_label,
+-     stages[]{code,label,sc,state,when,who,note}.
+-   orders/partials/order_timeline_sheet_body.html(바텀시트용)의 구조를 v2 컨벤션
+-   (foms-tl-*, 네이티브 details)으로 옮긴 페이지 내장판이다.
+-   접기/펼치기는 네이티브 <details>/<summary> — 신규 JS 없음.
+-   현재 단계는 open 상태로 내려간다(현장 우선 정보).
+-   스테이지 색은 style="--foms-sc:..." 동적 CSS 변수 주입만 사용(인라인 스타일 예외).
+-   ========================================================================= #}
++{# 휴대폰 주문 상세에 끼워 넣는 8단계 세로 타임라인(보기만 한다).
++   timeline 값은 order_id, customer_name, current_code, current_label, stages[]{code,label,sc,state,when,who,note} 이다.
++   접기 · 펼치기는 브라우저의 details/summary 로 하고, 지금 단계만 펼친 채 내려간다.
++   단계 색은 class 의 foms-tl-item--sc-<단계> 로 정한다. #}
+ {%- set _t = timeline or {} -%}
+ {%- set _stages = _t.stages or [] -%}
+ {% if _stages %}
+ <div class="foms-tl" data-foms-tl-stages="{{ _t.order_id }}">
+   <p class="foms-tl-current">현재 단계 · <strong>{{ _t.current_label or '-' }}</strong></p>
+   {% for s in _stages %}
+-  <details class="foms-tl-item foms-tl-item--{{ s.state }}" style="--foms-sc:var(--foms-st-{{ s.sc }})"{% if s.state == 'current' %} open{% endif %}>
++  <details class="foms-tl-item foms-tl-item--{{ s.state }} foms-tl-item--sc-{{ s.sc }}"{% if s.state == 'current' %} open{% endif %}>
+     <summary class="foms-tl-summary" aria-label="{{ s.label }} 단계 상세 접기/펼치기">
+       <span class="foms-tl-dot" aria-hidden="true"></span>
+       <span class="foms-tl-label">{{ s.label }}</span>
+diff --git a/templates/order_detail/order_timeline_sheet_body.html b/templates/order_detail/order_timeline_sheet_body.html
+index a2b6ece82..44fed8db4 100644
+--- a/templates/order_detail/order_timeline_sheet_body.html
++++ b/templates/order_detail/order_timeline_sheet_body.html
+@@ -1,14 +1,7 @@
+-{# =========================================================================
+-   주문 360° 8단계 수직 타임라인 (읽기/표시 전용) — 모바일 v2 타임라인 바텀시트 body.
+-   foms/api/fragment.py:order_timeline_fragment 가 렌더해 바텀시트(.foms-tl-sheet) body에 주입.
+-   소비 컨텍스트: timeline(load_order_timeline 결과) — order_id, customer_name,
+-     current_code, current_label, stages[]{code,label,sc,state,when,who,note}.
+-   접기/펼치기는 static/js/foms/foms-order-timeline-sheet.js 위임(data-tl-toggle).
+-   스타일은 static/css/components/foms-order-timeline.css 의 .foms-tl-sheet .fos-* 스코프.
+-   (원래 옛 v3 셸의 persona_order360.html 이었다. v3 셸 삭제(2026-09-28) 때
+-    v2 시트가 계속 쓰는 이 조각만 옮겼다 — .fos-* 클래스 이름은 그때의 흔적이다.)
+-   현재 단계 카드는 is-open으로 펼친 상태로 내려간다(현장 우선 정보).
+-   ========================================================================= #}
++{# 휴대폰에서 아래에서 올라오는 창에 넣는 주문 8단계 타임라인(보기만 한다).
++   timeline 값은 order_id, customer_name, current_code, current_label, stages[]{code,label,sc,state,when,who,note} 이다.
++   접기 · 펼치기는 창 쪽 스크립트가 data-tl-toggle 을 보고 한다. 모양은 .foms-tl-sheet 아래의 .fos-* 규칙이다.
++   지금 단계만 펼친 채 내려가고, 단계 색은 class 의 fos-tl-item--sc-<단계> 로 정한다. #}
+ {%- set _t = timeline or {} -%}
+ {%- set _stages = _t.stages or [] -%}
+ <div class="fos-tl-wrap" data-fos-order360="{{ _t.order_id }}">
+@@ -19,8 +12,7 @@
+   {% if _stages %}
+   <div class="fos-timeline">
+     {% for s in _stages %}
+-    <div class="fos-tl-item{% if s.state == 'done' %} is-done{% elif s.state == 'current' %} is-current{% endif %}"
+-         style="--sc:var(--st-{{ s.sc }})">
++    <div class="fos-tl-item{% if s.state == 'done' %} is-done{% elif s.state == 'current' %} is-current{% endif %} fos-tl-item--sc-{{ s.sc }}">
+       <span class="fos-tl-dot"></span>
+       <div class="fos-tl-card{% if s.state == 'current' %} is-open{% endif %}">
+         <button type="button" class="fos-tl-head" data-tl-toggle
+@@ -56,7 +48,7 @@
+     <span class="fos-empty__sub">이 주문은 아직 단계 이력이 기록되지 않았습니다.</span>
+   </div>
+   {% endif %}
+-  {# 시트 → 전체 상세 직행 (F-lite): 시트 닫고 카드 다시 찾을 필요 없이 원탭 이동 #}
++  {# 창에서 바로 전체 상세로 간다. 창을 닫고 카드를 다시 찾지 않아도 된다. #}
+   {% if _t.order_id %}
+   <a class="fos-btn fos-btn--primary" href="{{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=_t.order_id) }}">
+     전체 상세 보기 <i class="fas fa-arrow-right" aria-hidden="true"></i>
