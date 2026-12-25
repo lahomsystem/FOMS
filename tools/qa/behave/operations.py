@@ -44,14 +44,18 @@ def approval_wrong_then_right(tab: Tab) -> None:
 
 
 def approval_by_enter_key(tab: Tab) -> None:
+    """엔터로 승인하고, 새로고침해 승인된 채로 남았는지 본다."""
     _open_waiting(tab, 2)
     tab.page.fill(PASSWORD, "qa-pass-1")
     tab.key("Enter", name="엔터로 승인", ms=1500, on=PASSWORD)
+    tab.reload()
 
 
 def approval_too_late(tab: Tab) -> None:
+    """시간이 지난 요청을 승인해 보고, 새로고침해 그대로인지 본다."""
     tab.go(APPROVAL + approval_id(3))
     _type_password(tab, "qa-pass-1")
+    tab.reload()
 
 
 def approval_finished(tab: Tab) -> None:

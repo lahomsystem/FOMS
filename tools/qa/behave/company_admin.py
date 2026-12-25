@@ -22,8 +22,9 @@ DELETE = 'form[action*="/delete/"] button'
 
 
 def _edit(tab: Tab, user_id: int) -> None:
+    """수정 화면을 열고 7초 뒤에 적는다. 공용 스크립트가 5초 뒤에 `.alert` 를 모두 지워, 그 앞에 적으면 지워지는 때가 장면과 겹친다."""
     tab.page.goto(f"{tab.base}{PAGE}/edit/{user_id}", wait_until="load")
-    tab.snap(f"사용자 {user_id} 수정", 3500)
+    tab.snap(f"사용자 {user_id} 수정", 7000)
 
 
 def _send(tab: Tab, target: str, nth: int = 0, name: str = "") -> None:
@@ -33,6 +34,11 @@ def _send(tab: Tab, target: str, nth: int = 0, name: str = "") -> None:
 
 def _save(tab: Tab, name: str = "저장") -> None:
     _send(tab, SAVE, name=name)
+
+
+def _uncheck_menus(tab: Tab) -> None:
+    """켜진 메뉴를 한꺼번에 끈다. 하나씩 누르면 5초가 지나 저장을 막는 알림이 먼저 지워진다."""
+    tab.page.locator(MENU).evaluate_all("boxes => boxes.filter(box => box.checked).forEach(box => box.click())")
 
 
 def _refuse_dialogs(tab: Tab, target: str) -> None:
@@ -54,11 +60,11 @@ def menu_choice(tab: Tab) -> None:
         _edit(tab, user_id)
         tab.click_each(MENU, 20)
         tab.click("[data-menu-reset]")
-    _edit(tab, 5)
-    for _ in range(tab.page.locator(MENU + ":checked").count()):
-        tab.click(MENU + ":checked", 0, ms=120)
-    _save(tab, "메뉴를 모두 끄고 저장")
-    tab.click("[data-menu-zero-close]")
+    tab.page.goto(f"{tab.base}{PAGE}/edit/5", wait_until="load")
+    _uncheck_menus(tab)
+    tab.click(SAVE, name="메뉴를 모두 끄고 저장", ms=400)
+    tab.click("[data-menu-zero-close]", ms=300)
+    tab.page.wait_for_timeout(6500)
     tab.click(MENU, 1)
     _save(tab, "메뉴를 하나만 켜고 저장")
     _edit(tab, 5)
@@ -66,8 +72,8 @@ def menu_choice(tab: Tab) -> None:
 
 def notifications(tab: Tab) -> None:
     _edit(tab, 16)
-    tab.click_each("[data-notif-toggle]", 12)
-    tab.click_each("[data-notif-group-check]", 12)
+    tab.click_each("[data-notif-toggle]", 12, ms=500)  # 단추 색이 다 바뀐 뒤에 적는다
+    tab.click_each("[data-notif-group-check]", 12, ms=500)
     tab.click("[data-notif-item]:visible", 1)
     tab.click("[data-notif-all-on]")
     tab.click("[data-notif-item]:visible", 0)
