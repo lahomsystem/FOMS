@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import copy
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, scoped_session
 from sqlalchemy.orm.attributes import flag_modified
@@ -16,6 +18,7 @@ from foms.services.feature_flags import env_bool
 from models import SystemSetting
 
 __all__ = [
+    "SavedSetting",
     "SettingConflictError",
     "data_file",
     "env_bool",
@@ -24,7 +27,7 @@ __all__ = [
     "is_production",
     "locked_setting",
     "read_setting",
-    "setting_version",
+    "saved_setting",
     "write_setting",
 ]
 
@@ -32,6 +35,25 @@ __all__ = [
 flag = env_bool
 
 _DATA_FOLDER = Path(__file__).resolve().parents[2] / "data"
+
+#: 판 번호를 아예 적지 않았다는 표. 화면이 빠뜨려 None 이 넘어온 것과 가른다.
+_NOT_GIVEN: Any = object()
+
+#: 세션의 `info` 에 '이번 트랜잭션에서 잠갔는데 줄이 없던 설정'을 적어 두는 자리.
+_SEEN_ABSENT = "foms.core.settings.seen_absent"
+
+
+@dataclass(frozen=True)
+class SavedSetting:
+    """저장된 설정 한 줄. 값과 판 번호를 한 번에 읽어 서로 어긋나지 않는다.
+
+    Attributes:
+        value: 저장된 모양 그대로의 사본. 줄이 없으면 None 이다.
+        version: 판 번호. 줄이 없으면 0 이다.
+    """
+
+    value: Any
+    version: int
 
 
 class SettingConflictError(RuntimeError):
@@ -51,75 +73,123 @@ class SettingConflictError(RuntimeError):
         self.current_version = current_version
 
 
-def read_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:
-    """설정 한 줄의 값을 돌려준다.
+def saved_setting(db: Session | scoped_session, key: str) -> SavedSetting:
+    """설정 한 줄의 값과 판 번호를 함께 읽는다. 화면에 판 번호를 내줄 때는 반드시 이것을 쓴다.
 
     Args:
         db: `foms.core.db.get_db` 가 내준 세션.
         key: `system_settings` 표의 이름.
+    """
+    return _saved(db.get(SystemSetting, key))
+
+
+def read_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:
+    """dict 로 저장해 둔 설정의 값을 돌려준다.
 
     Returns:
-        저장된 값의 사본. 줄이 없거나 저장된 모양이 dict 가 아니면 빈 dict.
+        저장된 값의 사본. 줄이 없거나 값이 비었으면 빈 dict.
+
+    Raises:
+        TypeError: 목록처럼 dict 가 아닌 것이 저장돼 있을 때. 빈 값으로 알고 덮어쓰지 않게 멈춘다.
     """
-    row = db.get(SystemSetting, key)
-    value = row.setting_value if row is not None else None
-    return dict(value) if isinstance(value, dict) else {}
+    value = saved_setting(db, key).value
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise TypeError(f"설정 {key!r} 에는 dict 가 아니라 {type(value).__name__} 가 저장돼 있습니다. saved_setting 으로 읽으세요.")
+    return value
 
 
-def setting_version(db: Session | scoped_session, key: str) -> int:
-    """설정 한 줄의 판 번호. 화면이 읽어 갔다가 저장할 때 함께 보내, 그사이 남이 고쳤는지 견준다. 줄이 없으면 0 이다."""
-    row = db.get(SystemSetting, key)
-    return int(row.version or 0) if row is not None else 0
+def locked_setting(db: Session | scoped_session, key: str) -> SavedSetting:
+    """설정 한 줄을 잠그고 가장 최근 값과 판 번호를 돌려준다. 읽은 값을 고쳐 다시 쓸 때 쓴다.
 
-
-def locked_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:
-    """설정 한 줄을 잠그고 가장 최근 값을 돌려준다. 읽은 값을 고쳐 다시 쓸 때 쓴다.
-
-    잠금은 부르는 쪽이 커밋하거나 되돌릴 때 풀린다. 줄이 없으면 빈 줄을 만들어 잠근다.
-
-    Returns:
-        저장된 값의 사본. 저장된 모양이 dict 가 아니면 빈 dict.
+    잠금은 부르는 쪽이 커밋하거나 되돌릴 때 풀린다. 줄이 없어도 잠기지만 줄을 만들지는 않는다.
     """
-    value = _locked_row(db, key).setting_value
-    return copy.deepcopy(value) if isinstance(value, dict) else {}
+    row = _locked_row(db, key)
+    if row is None:
+        _seen_absent(db).add(key)
+    else:
+        _seen_absent(db).discard(key)
+    return _saved(row)
 
 
 def write_setting(
-    db: Session | scoped_session, key: str, value: Any, *, expected_version: int | None = None
+    db: Session | scoped_session,
+    key: str,
+    value: Any,
+    *,
+    expected_version: int | None = _NOT_GIVEN,
+    description: str | None = None,
 ) -> None:
-    """설정 한 줄의 값을 바꾸고 판 번호를 하나 올린다. 줄이 없으면 만든다.
+    """설정 한 줄의 값을 바꾸고 판 번호를 하나 올린다. 줄이 없으면 1판으로 만든다.
 
     커밋도 되돌리기도 부르는 쪽이 한다. 다른 저장과 함께 되거나 함께 안 되게 하려는 것이다.
 
     Args:
-        expected_version: 화면이 읽어 간 판 번호. 줄이 없을 때 읽었으면 0 이다.
-            주지 않으면 견주지 않고 덮어쓴다.
+        expected_version: 화면이 읽어 간 판 번호. 줄이 없을 때 읽었으면 0 이다. 화면이 빠뜨려 None 이면 거절한다.
+            화면 없이 도는 뒷일만 이 칸을 아예 적지 않는다. 그러면 견주지 않고 저장한다.
+        description: 무슨 설정인지 적은 글. 줄을 새로 만들 때만 적힌다.
 
     Raises:
-        SettingConflictError: 지금 판 번호가 `expected_version` 과 다를 때. 값은 바뀌지 않는다.
+        SettingConflictError: 판 번호가 다르거나, 줄이 없다고 본 뒤에 다른 쪽이 먼저 만들었을 때. 값은 바뀌지 않는다.
     """
     row = _locked_row(db, key)
-    current = int(row.version or 0)
-    if expected_version is not None and expected_version != current:
+    current = _saved(row).version
+    made_by_other = row is not None and key in _seen_absent(db)
+    if made_by_other or (expected_version is not _NOT_GIVEN and expected_version != current):
         raise SettingConflictError(current)
-    row.setting_value = copy.deepcopy(value)
+    kept = copy.deepcopy(value)
+    if row is None:
+        _add_row(db, SystemSetting(setting_key=key, setting_value=kept, version=1, description=description))
+        _seen_absent(db).discard(key)
+        return
+    row.setting_value = kept
     row.version = current + 1
     flag_modified(row, "setting_value")
     db.flush()  # 세션이 저절로 내려보내지 않아, 이어서 잠그고 읽으면 방금 쓴 값이 옛 값으로 덮인다.
 
 
-def _locked_row(db: Session | scoped_session, key: str) -> SystemSetting:
-    """줄을 잠가 돌려준다. 다른 요청이 같은 줄을 먼저 만들었으면 그 줄을 잠근다."""
+def _saved(row: SystemSetting | None) -> SavedSetting:
+    if row is None:
+        return SavedSetting(None, 0)
+    return SavedSetting(copy.deepcopy(row.setting_value), int(row.version or 0))
+
+
+def _locked_row(db: Session | scoped_session, key: str) -> SystemSetting | None:
+    """줄을 잠가 돌려준다. 줄이 없으면 이름으로 잠그고, 기다리는 사이에 생겼는지 다시 본다.
+
+    SQLite 는 쓰는 쪽이 하나뿐이라 이름으로 잠그지 않는다.
+    """
     row = db.get(SystemSetting, key, populate_existing=True, with_for_update=True)
-    if row is not None:
-        return row
-    row = SystemSetting(setting_key=key, setting_value={}, version=0)
+    if row is None and db.get_bind().dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"foms:setting:{key}"})
+        row = db.get(SystemSetting, key, populate_existing=True, with_for_update=True)
+    return row
+
+
+def _seen_absent(db: Session | scoped_session) -> set[str]:
+    """이번 트랜잭션에서 잠갔을 때 줄이 없던 설정 이름들.
+
+    옛 코드는 이름으로 거는 잠금을 모른 채 줄을 만든다. 그 줄을 못 본 채 덮지 않으려고 적어 둔다.
+    """
+    now = db.connection().get_transaction()
+    seen_in, keys = db.info.get(_SEEN_ABSENT, (None, set()))
+    if seen_in is not now:
+        keys = set()
+        db.info[_SEEN_ABSENT] = (now, keys)
+    return keys
+
+
+def _add_row(db: Session | scoped_session, row: SystemSetting) -> None:
+    """새 줄을 넣는다. 옛 코드가 먼저 만들어 둔 줄이 있으면 덮지 않고 거절한다."""
+    key = row.setting_key
+    db.flush()  # 부르는 쪽이 넣어 둔 다른 줄의 오류를 아래에서 설정이 겹친 것으로 잘못 보지 않게 한다.
     try:
         with db.begin_nested():
             db.add(row)
-    except IntegrityError:
-        return db.get_one(SystemSetting, key, populate_existing=True, with_for_update=True)
-    return row
+    except IntegrityError as error:
+        made = db.get(SystemSetting, key, populate_existing=True)
+        raise SettingConflictError(_saved(made).version) from error
 
 
 def data_file(name: str) -> Path:
