@@ -18,14 +18,7 @@ from foms.areas.knowledge.service.inbox.inbox_groups import split_groups
 from foms.areas.knowledge.service.inbox.lane_facts import lanes_of
 from foms.areas.knowledge.service.inbox.link_words import link_question, link_sentence
 from foms.areas.knowledge.service.inbox.reject_notes import is_unsure
-from foms.areas.knowledge.service.inbox.review_rules import (
-    AGENT_PREFIX,
-    ai_cutoff,
-    confirm_value,
-    is_agent,
-    phone_ok,
-    week_start,
-)
+from foms.areas.knowledge.service.inbox.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.areas.knowledge.service.items.access import approval_problem, approver_layers, name_approver, wide_bins
 from foms.areas.knowledge.service.items.browse import name_order, pref_name
 from foms.areas.knowledge.service.items.card import actor_label, people_names

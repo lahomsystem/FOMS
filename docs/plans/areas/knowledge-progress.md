@@ -9,7 +9,7 @@ PYTEST_PLUGINS=tests.support.knowledge_paths python -X utf8 tools/qa/area_gate.p
   새 코드  4641 passed, 64 skipped
   npm_test Test Files 102 passed · Tests 1228 passed
 smoke_select.py --since-ref <바탕> --run
-  (도는 중)
+  36 failed, 24072 passed, 276 skipped               (종료 코드 1. 까닭은 아래)
 feature_match.py knowledge --seen <폴더>
   모두 1407줄 · 채워진 것 1407
 switch_moment.py knowledge
@@ -25,6 +25,10 @@ side_by_side.py knowledge (네 번)
   태블릿 AI 직원은 네 번 모두 다름, PC 찾기 · 물어보기는 8~18점, 나머지 같음
 ```
 
+- **넓은 시험의 실패 36개.** 지금 남은 것 가운데 구역에서 고칠 것은 없다.
+  - 30개는 이 클라우드 환경 탓이다. 가드 시험 29개는 클라우드에서 묻지 않고 거절하기 때문이고(`CLAUDE_CODE_REMOTE` 를 빼면 모두 통과), `test_outbound_watch.py` 1개는 중계 설정이 더 있기 때문이다.
+  - 1개는 고쳤다. `inbox.py` 가 딱 500줄이라 걸렸다(지금 493줄).
+  - 5개는 바탕의 시험이 갖고 있는 목록에 새 자리를 더해야 통과한다: `test_propose_create_callers.py` · `test_notification_type_catalog.py` · `test_hand_pins.py` 둘 · `test_frontend_build.py`. 더할 줄은 `knowledge-needs.tsv` 에 적었다. **합치기 전에 더하지 않으면 CI 가 빨갛다.**
 - **AI 직원 화면의 높이.** 화면이 좁을 때 표 한 줄에 0.6px, 폰 전체로 17px 이 다르게 나올 때가 있다. 옛 화면은 열 때마다 두 높이를 오가고(18번 가운데 3번이 큰 쪽) 새 화면은 늘 큰 쪽이다. 표의 첫 줄을 칸마다 견주면 높이와 거기서 나온 값 말고는 계산된 스타일이 모두 같다. 이 컴퓨터의 글꼴로 본 것이라 스테이징에서 한 번 볼 것.
 - PostgreSQL 에서 두 사람이 정확히 함께 저장하는 것은 돌려 보지 않았다.
 - `open_tabs.py` 에 회사 지식 화면은 나오지 않는다. 나온 여덟 줄은 네이버 · 실측 · 출고 화면과 함께 쓰는 틀의 것이다.
@@ -151,7 +155,7 @@ side_by_side.py knowledge (네 번)
 
 1. '옛 화면에만 있는 것'을 사장님께 여쭙는다.
 2. 켤 때 `brain_ui` 를 모두에게 켜거나, `graft_flags.py` 의 `REQUIRES` 에서 두 줄을 뺀다.
-3. `knowledge-needs.tsv` 의 바탕 고치기를 정한다. 그때까지 새 코드로 구역 시험을 돌릴 때는 `PYTEST_PLUGINS=tests.support.knowledge_paths` 를 켠다. 켜지 않으면 옛 화면 파일을 보는 시험이 실패한다.
+3. `knowledge-needs.tsv` 의 바탕 고치기를 한다. 시험 목록 다섯 군데는 합치기 전에 꼭 더한다. 그때까지 새 코드로 구역 시험을 돌릴 때는 `PYTEST_PLUGINS=tests.support.knowledge_paths` 를 켠다. 켜지 않으면 옛 화면 파일을 보는 시험이 실패한다.
 4. 워커와 밤 작업은 아직 옛 코드로 돈다. 옛 코드를 지우기 전에 새 자리로 돌린다.
 5. 옛 코드를 지우면 옛것과 견주는 시험(`*-same.test.ts`, `test_knowledge_*same.py` 등)도 함께 없어진다.
 6. 화면 글과 저장하는 글에 남은 '정본 · 설계서 10.3 · D174' 같은 말은 옛것과 같아야 해서 바꾸지 않았다. 켠 뒤에 고친다.
