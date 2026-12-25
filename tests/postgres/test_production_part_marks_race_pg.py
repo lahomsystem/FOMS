@@ -22,10 +22,10 @@ import time
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.services.production.part_mark_write as part_mark_write
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.production import mark_crew
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
+from tests.support.production_marks_paths import module
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
 from tests.postgres._helpers import pg_session as _session
 
@@ -119,7 +119,7 @@ def _arm_plain(monkeypatch, mode):
     if mode != "plain":
         return None
     a_read = threading.Event()
-    real_order_marks = part_mark_write.order_marks
+    real_order_marks = module("part_mark_write").order_marks
 
     def _plain_fetch(db, order_id):
         return db.query(Order).filter(Order.id == order_id).first()
@@ -129,8 +129,8 @@ def _arm_plain(monkeypatch, mode):
         a_read.set()
         return rows
 
-    monkeypatch.setattr(part_mark_write, "lock_order_row", _plain_fetch)
-    monkeypatch.setattr(part_mark_write, "order_marks", _read_then_signal)
+    monkeypatch.setattr(module("part_mark_write"), "lock_order_row", _plain_fetch)
+    monkeypatch.setattr(module("part_mark_write"), "order_marks", _read_then_signal)
     return a_read
 
 

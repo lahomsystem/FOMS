@@ -1,9 +1,10 @@
-"""order_card_carry.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 없이 만들던 주문에 도면이 처음 오면, '도면 없음' 카드에 적힌 작업을 새 도면 줄로 옮긴다."""
 
 from __future__ import annotations
 
 import copy
 import datetime
+from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import insert, update
@@ -47,20 +48,19 @@ from models import OrderEvent, ProductionPartMark
 
 _PRODUCTION = "PRODUCTION"
 
-#: 이벤트 ``via`` · 옮긴 뒤 ``@order`` 줄을 미정으로 돌린 기록 줄의 ``action``(기록용 낱말 — 쓰기 API 가 받는 누름이 아니다).
+#: 옮기면서 남긴 기록의 ``via``. ``ACTION_ORDER_CARD`` 는 옛 카드를 미정으로 돌린 기록의 ``action`` 이고, 사람이 누르는 단추는 아니다.
 VIA_ORDER_CARD = "order_card"
 ACTION_ORDER_CARD = "order_card"
 
-#: 옮긴 줄 이벤트의 ``action`` — 그 상태가 되는 누름(바뀐 기록이 "맡음" · "완료" · "기본"으로 읽는다).
+#: 옮길 상태마다 새 도면 줄 기록에 적을 ``action``. 바뀐 기록 창이 '맡음 · 완료 · 기본'으로 읽는다.
 _COPY_ACTIONS = {MARK_STATE_NEED: ACTION_TAKE, MARK_STATE_DONE: ACTION_DONE, MARK_STATE_BASIC: ACTION_BASIC}
 
 
 def first_arrival(order: Any, sd: Any) -> bool:
-    """이 쓰기가 도면 바로 반영 단계(생산 · 시공 — ``is_drawing_hotfix_stage``, 공정 칸 맞추기와 같은 판정) 주문의 확정 도면을
-    0장 → n장으로 바꾸는지 — ``order.structured_data`` = 쓰기 전(잠근 행), ``sd`` = 쓸 사본.
+    """생산이나 시공 단계 주문의 확정 도면이 이번 저장으로 0장에서 1장 이상이 되는지.
 
-    시공 단계도 본다: '도면 없음' 카드로 네 파트를 끝내 제작 완료한 주문에 도면이 처음 오면, 안 옮기면 칸 맞추기가 새 장(줄 없음)을
-    보고 켜진 칸 넷을 다 끈다(2026-11-28 ⓑ 검토 1).
+    ``order`` 에는 저장하기 전 문서가, ``sd`` 에는 저장할 사본이 들어 있어야 한다. 시공 단계도 보는 까닭은
+    '도면 없음' 카드로 제작을 끝낸 주문 때문이다. 옮기지 않으면 공정 칸 맞추기가 비어 있는 새 도면을 보고 켜진 칸을 모두 끈다.
     """
     before = getattr(order, "structured_data", None)
     return (is_drawing_hotfix_stage(order) and not resolve_final_drawing_files(before if isinstance(before, dict) else {})
@@ -68,19 +68,19 @@ def first_arrival(order: Any, sd: Any) -> bool:
 
 
 def leftover_order_card(sd: Any, marks: Iterable[Any]) -> bool:
-    """확정 도면이 1장 이상인데 미정 아닌 ``@order`` 줄이 남았는지 — 바로 반영 단계 밖에서 도면을 받은 주문(ⓑ 검토 2, 쿼리 0)."""
+    """확정 도면이 있는데 '도면 없음' 카드에도 작업이 남아 있는지. 생산 단계 밖에서 도면을 받은 주문이 이렇다."""
     return bool(resolve_final_drawing_files(sd if isinstance(sd, dict) else {})) and bool(order_card_parts(marks))
 
 
 def _worker_name(row: Any) -> Optional[str]:
-    """옮긴 줄 이벤트의 ``by_name`` — 완료 · 기본 = 완료한 사람, 작업 중 = 맡은 사람(목록 첫 사람)."""
+    """기록에 적을 이름. 완료와 기본은 끝낸 사람, 작업 중은 맡은 사람이다."""
     if str(row.state) in (MARK_STATE_DONE, MARK_STATE_BASIC):
         return row.done_by_name or None
     return row.picked_by_name or None
 
 
 def _copy(order: Any, src: Any, entry: dict[str, Any], part: str, user: Any, now: datetime.datetime) -> tuple[dict, dict]:
-    """``@order`` 줄 → 새 도면 key 줄 값 · 이벤트(사람 · 시각 · 목록 그대로, 쓴 사람 · 쓴 때만 이번 쓰기)."""
+    """'도면 없음' 카드 줄을 베낀 새 도면 줄과 그 기록. 일한 사람과 시각은 그대로 두고 고친 사람과 고친 때만 새로 적는다."""
     values = {column: getattr(src, column, None) for column in MARK_COLUMNS}
     values.update(order_id=int(order.id), drawing_key=entry["key"], sheet_id=entry.get("sheet_id"), part=part,
                   holders=copy.deepcopy(src.holders), updated_by_user_id=getattr(user, "id", None), updated_at=now)
@@ -94,7 +94,7 @@ def _copy(order: Any, src: Any, entry: dict[str, Any], part: str, user: Any, now
 
 
 def _clear(order: Any, src: Any, part: str, keys: list[str], user: Any, now: datetime.datetime) -> MarkWrite:
-    """옮긴 ``@order`` 줄을 미정으로(같은 빌더 — 수정 제작의 미정 돌리기와 같은 꼴), 이벤트에 옮긴 key 들."""
+    """옮기고 난 '도면 없음' 카드 줄을 미정으로 돌린다. 기록에는 어느 도면으로 옮겼는지 남긴다."""
     write = plan_write(order, order_entry(), src, part=part, target=MARK_STATE_NONE, user=user, action=ACTION_ORDER_CARD,
                        override=False, now=now)
     write.event["payload"].update(via=VIA_ORDER_CARD, to_keys=keys)
@@ -103,12 +103,11 @@ def _clear(order: Any, src: Any, part: str, keys: list[str], user: Any, now: dat
 
 def _hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any], user: Any, now: datetime.datetime,
                 before_keys: Iterable[str]) -> list[str]:
-    """손으로 체크한 파트를 지금 도면 key 마다 완료로 풀어 적는다 — 칸을 켠 사람 · 칸 시각(35번 답).
+    """손으로 켠 공정 칸을 지금 도면마다 완료로 풀어 적고, 그 공정들을 돌려준다. 끝낸 사람과 시각은 칸을 켠 사람과 시각이다.
 
-    손 체크 = 공정 칸 켜짐 + 그 파트에 ``@order`` · 쓰기 전 확정 도면(``before_keys``) 어디에도 미정 아닌 줄 없음. 0장 → n장이면 쓰기 전
-    도면이 없어 ``@order`` 만 본다(0장 주문의 ``part_progress.parts_in_use`` 와 같은 기준) — 도면이 n → 0장이 된 주문의 옛 판 줄은 세지 않는다.
-    ``drawing_factory.hand_checked_parts``(옛 판 줄 포함 ``cards_used``)로 고르면 옛 판에서 끝낸 · 작업 중인 파트가 빠져 칸 맞추기가 켜진
-    칸을 끈다(2026-11-28 ⓑ 검토 3). 쓰기 전 도면에서 카드를 쓴 파트는 손 체크가 아니다(그 도면 줄이 판정 — 칸 맞추기 몫).
+    칸이 켜졌는데 '도면 없음' 카드에도, 저장하기 전 도면(``before_keys``)에도 작업이 없으면 손으로 켠 것이다.
+    더 옛날 도면에 남은 줄은 세지 않는다. 그것까지 세면 옛 도면에서 끝낸 공정이 빠져 칸 맞추기가 켜진 칸을 끈다.
+    저장하기 전 도면에 작업이 있던 공정은 손으로 켠 것이 아니라서 칸 맞추기에 맡긴다.
     """
     production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
     steps = {str(s.get("key")): s for s in production.get("steps") or [] if isinstance(s, dict)}
@@ -124,63 +123,77 @@ def _hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any], user:
     return done
 
 
-def carry_order_card(db: Any, order: Any, sd: dict[str, Any], marks: Iterable[Any], *, user: Any,
-                     before_keys: Iterable[str] = ()) -> list[str]:
-    """도면이 처음 왔을 때 옮기기(모듈 머리말) — 부르는 쪽이 :func:`first_arrival` · :func:`leftover_order_card` 를 이미 봤다. 표마다 문
-    한 번(장 · 파트 수와 무관).
+@dataclass
+class _Moves:
+    """한꺼번에 저장하려고 모아 둔 것. ``parts`` 는 새 도면 줄을 하나라도 넣은 공정이다."""
 
-    Args:
-        db: 세션(같은 tx — 주문은 잠겨 있다).
-        order: 잠근 주문.
-        sd: 쓸 ``structured_data`` 사본(확정 도면이 들어 있다 — 읽기만).
-        marks: 그 주문 표시 줄(잠금 아래에서 읽은 것 — 쓴 뒤 세션에서 만료시켜 뒤 칸 맞추기가 새 값을 다시 읽게 한다).
-        user: 쓴 사람(보낸 사람 · 단계를 바꾼 사람 — 이벤트 사람).
-        before_keys: 쓰기 전 확정 도면 key(손 체크 고르기 — :func:`_hand_parts`. 0장 → n장이면 빈 것).
+    inserts: list[dict[str, Any]] = field(default_factory=list)
+    events: list[dict[str, Any]] = field(default_factory=list)
+    clears: list[MarkWrite] = field(default_factory=list)
+    parts: list[str] = field(default_factory=list)
 
-    Returns:
-        옮긴 파트 key 들(새 도면 줄을 한 줄이라도 넣은 ``@order`` 파트 · 손 체크, 공정 순서).
+
+def _target_entries(sd: dict[str, Any], src: Any) -> list[dict[str, Any]]:
+    """카드 줄을 옮겨 적을 도면. 완료와 기본은 모든 도면에, 작업 중은 1공장 도면에만 옮긴다.
+
+    '도면 없음' 카드는 1공장 카드라서, 작업 중인 것을 2공장 도면에 옮기면 맡은 사람이 끝낼 수 없다.
     """
-    marks = list(marks)
     entries = resolve_final_drawing_files(sd)
-    first_factory = [e for e in entries if sheet_factory(sd, e) == DEFAULT_FACTORY]
+    if str(src.state) != MARK_STATE_NEED:
+        return entries
+    return [e for e in entries if sheet_factory(sd, e) == DEFAULT_FACTORY]
+
+
+def _plan_moves(order: Any, sd: dict[str, Any], marks: list[Any], user: Any, now: datetime.datetime) -> _Moves:
+    """공정마다 '도면 없음' 카드 줄을 어느 도면에 옮길지 정한다. 이미 줄이 있는 도면은 건드리지 않는다."""
+    moves = _Moves()
     by_part = marks_by_part(marks)
-    now = now_utc_naive()
-    inserts: list[dict[str, Any]] = []
-    events: list[dict[str, Any]] = []
-    clears: list[MarkWrite] = []
-    carried: list[str] = []
     for part in PRODUCTION_PART_KEYS:
         rows = by_part.get(part, {})
         src = rows.get(ORDER_CARD_KEY)
         if src is None or str(src.state or MARK_STATE_NONE) not in _COPY_ACTIONS:
             continue
         keys: list[str] = []
-        # 작업 중은 1공장 장에만('도면 없음' 카드는 1공장 카드 — 2공장 장에 옮기면 그 사람이 못 끝내고 내 공정에도 안 나온다), 완료 · 기본은
-        # 모든 장에(2026-11-28 ⓑ 검토 4). 1공장 장이 없으면 작업 중은 어디에도 안 옮기고 @order 줄만 미정으로 돌린다
-        for entry in first_factory if str(src.state) == MARK_STATE_NEED else entries:
-            if entry["key"] in rows or entry["key"] in keys:  # 이미 그 key · 파트 줄이 있으면 그대로(같은 key 두 번도 한 줄)
+        for entry in _target_entries(sd, src):
+            if entry["key"] in rows or entry["key"] in keys:
                 continue
             values, event = _copy(order, src, entry, part, user, now)
-            inserts.append(values)
-            events.append(event)
+            moves.inserts.append(values)
+            moves.events.append(event)
             keys.append(entry["key"])
-        clears.append(_clear(order, src, part, keys, user, now))
+        moves.clears.append(_clear(order, src, part, keys, user, now))
         if keys:
-            carried.append(part)
-    if inserts:
-        db.execute(insert(ProductionPartMark), inserts)
-    if clears:
-        db.execute(update(ProductionPartMark), [{"id": w.row_id, **w.values} for w in clears])
-        events += [w.event for w in clears]
+            moves.parts.append(part)
+    return moves
+
+
+def _save_moves(db: Any, moves: _Moves) -> None:
+    """모아 둔 것을 표마다 문 하나로 저장한다. 도면이나 공정이 많아도 문 수는 늘지 않는다."""
+    if moves.inserts:
+        db.execute(insert(ProductionPartMark), moves.inserts)
+    if moves.clears:
+        db.execute(update(ProductionPartMark), [{"id": w.row_id, **w.values} for w in moves.clears])
+    events = moves.events + [w.event for w in moves.clears]
     if events:
         db.execute(insert(OrderEvent), events)
+
+
+def carry_order_card(db: Any, order: Any, sd: dict[str, Any], marks: Iterable[Any], *, user: Any,
+                     before_keys: Iterable[str] = ()) -> list[str]:
+    """'도면 없음' 카드의 작업과 손으로 켠 공정을 새 도면 줄로 옮기고, 옮긴 공정을 공정 차례로 돌려준다.
+
+    부르는 쪽이 주문을 잠그고 ``first_arrival`` 이나 ``leftover_order_card`` 로 옮길 때인지 먼저 본다.
+    ``sd`` 는 확정 도면이 들어 있는 저장할 사본이고 여기서는 읽기만 한다. ``marks`` 는 잠근 뒤 읽은 표시 줄,
+    ``before_keys`` 는 저장하기 전 확정 도면이다.
+    """
+    marks = list(marks)
+    now = now_utc_naive()
+    moves = _plan_moves(order, sd, marks, user, now)
+    _save_moves(db, moves)
     hand = _hand_parts(db, order, sd, marks, user, now, before_keys)
-    if clears or hand:
-        # 위 문들(@order 줄 미정 돌리기 · 손 체크 풀어 쓰기의 한 문장 넣기 · 고치기)은 세션에 든 줄 사본을 고치지 않는다. 부르는 쪽이 이
-        # 줄 목록을 쥐고 있으면(전달 길 — worked_refusal 이 읽어 돌려준 줄을 라우트가 칸 맞추기 끝까지 쥔다) 뒤 칸
-        # 맞추기(sync_steps_in_drawing_write)의 다시 읽기가 같은 세션의 그 줄을 옛 값 그대로 돌려준다 — 만료시켜 새 값을 읽게 한다
-        # (안 하면 손 체크로 완료로 고친 지금 도면 줄이 옛 '미정'으로 읽혀 켜진 칸이 꺼진다 — 시험
-        # test_leftover_order_card_on_a_hotfix_transfer_carries_and_keeps_steps_on)
+    if moves.clears or hand:
+        # 위에서 쓴 문은 세션이 들고 있는 줄을 고치지 않는다. 그대로 두면 뒤따르는 공정 칸 맞추기가 옛 '미정'을 읽고
+        # 켜진 칸을 끈다. 줄을 만료시켜 새 값을 읽게 한다.
         for row in marks:
             db.expire(row)
-    return [part for part in PRODUCTION_PART_KEYS if part in carried or part in hand]
+    return [part for part in PRODUCTION_PART_KEYS if part in moves.parts or part in hand]

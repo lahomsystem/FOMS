@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from foms.api.production import pen_log
+from tests.support.production_marks_paths import forget_pen_counts
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _login,
     _make_user,
@@ -26,9 +26,9 @@ ENDPOINT = "production_pen_log.api_production_pen_log"
 
 @pytest.fixture(autouse=True)
 def _fresh_rate_table():
-    pen_log._recent.clear()
+    forget_pen_counts("pen_log")
     yield
-    pen_log._recent.clear()
+    forget_pen_counts("pen_log")
 
 
 def _client(app, uid: int):
@@ -149,6 +149,8 @@ def test_rate_limit_429_after_120_posts_per_minute(app, caplog):
 
 
 def test_rate_table_is_capped_by_clearing(monkeypatch):
+    from foms.api.production import pen_log
+
     monkeypatch.setattr(pen_log, "_MAX_TRACKED_USERS", 3)
     for uid in (1, 2, 3):
         pen_log._too_many(uid)

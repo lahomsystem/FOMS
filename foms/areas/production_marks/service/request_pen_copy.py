@@ -37,15 +37,12 @@ def parse_note_id(body: Any) -> Optional[int]:
 
 def check_pen_note(db: Any, order_id: int, user: Any, note_id: int,
                    entries: list[dict[str, Any]]) -> tuple[ProductionDrawingNote, OrderAttachment]:
-    """붙일 기록 줄과 그 합친 그림 첨부를 검사해 돌려준다(§5-3 차례).
-
-    Args:
-        db: 세션. order_id: 요청 주문. user: 누른 사람. note_id: ``pen_note.note_id``. entries: 요청에 고른 확정 도면 항목(``key`` 를 가짐).
+    """도면 요청에 붙일 펜 기록과 그 그림 첨부를 검사해 돌려준다. ``entries`` 는 요청에서 고른 확정 도면이다.
 
     Raises:
-        RequestRefusal: 펜 기록 스위치가 꺼졌거나 쓰기 문(:func:`~foms.services.production.pen_record.can_write`)을 못 지나면
-            403 ``PEN_FORBIDDEN``(기록 줄은 보지 않는다) · 없는 줄 · 다른 주문 줄 400 ``BAD_REQUEST``(있는지 없는지 알려 주지 않는다) ·
-            남의 줄 403 ``PEN_FORBIDDEN`` · 고른 도면 밖 400 ``BAD_REQUEST`` · 그림이 지워졌거나 없음 409 ``NOTE_CHANGED``.
+        RequestRefusal: 펜 기록을 쓸 수 없는 사람이거나 남의 기록이면 403 ``PEN_FORBIDDEN``. 없는 기록 · 다른 주문의 기록 ·
+            고르지 않은 도면의 기록이면 400 ``BAD_REQUEST`` 로, 그 기록이 있는지는 알려 주지 않는다.
+            그림이 지워졌으면 409 ``NOTE_CHANGED``.
     """
     if not pen_record.can_write(user):  # 스위치 꺼짐 · '펜 기록 쓰기' 칸 꺼짐 — 펜 저장 API 와 같은 문
         raise _refuse(403, PEN_FORBIDDEN)

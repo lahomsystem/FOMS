@@ -150,7 +150,9 @@ def test_save_note_holds_no_row_lock_and_no_connection_while_composing(pg_engine
     from sqlalchemy.orm import sessionmaker
     from sqlalchemy.pool import QueuePool
 
-    from foms.services.production import drawing_note_write as writer
+    from tests.support.production_marks_paths import module
+
+    writer = module("drawing_note_write")
     from models import User
 
     key = "orders/1/drawing/a.png"

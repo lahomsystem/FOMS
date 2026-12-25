@@ -51,10 +51,7 @@ def attach_production_drawing_gate(db: Any, rows: Iterable[dict[str, Any]], orde
 
 
 def _per_drawing_badge(sd: dict[str, Any]) -> dict[str, str] | None:
-    """도면별 막힘 배지(2026-11-25 설계서 §2-4 "통째 막힘은 지금 글, 도면별 막힘은 '도면 2 고치는 중'") — 없으면 None.
-
-    통째 배지(:func:`production_drawing_badge`)가 없을 때만 부른다. 말풍선은 도면 판 막힌 칸 까닭 글 그대로(새 글 없음). 쿼리 0.
-    """
+    """도면 몇 장만 고치는 중일 때 붙일 배지. 없으면 None 이다. 주문 전체가 막혔을 때의 배지가 먼저라, 그것이 없을 때만 부른다."""
     numbers = per_drawing_numbers(sd)
     if not numbers:
         return None

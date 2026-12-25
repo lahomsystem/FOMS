@@ -1,4 +1,4 @@
-"""part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문 하나의 부품 표시와 공정 칸이 바뀐 기록을 읽는다."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def fetch_history_events(db: Any, order_id: int) -> tuple[list[OrderEvent], bool
     return list(reversed(rows[:HISTORY_CAP])), truncated
 
 
-def _missing_names(db: Any, events: list[OrderEvent]) -> dict[int, str]:
+def missing_names(db: Any, events: list[OrderEvent]) -> dict[int, str]:
     """이름 스냅샷이 없는 옛 이벤트의 사용자 이름 — 있을 때만 쿼리 1(``id IN``)."""
     ids = sorted({int(e.created_by_user_id) for e in events if e.created_by_user_id is not None
                   and not (isinstance(e.payload, dict) and (e.payload.get("by_name") or e.payload.get(UNKNOWN_FINISHER)))})

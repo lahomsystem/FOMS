@@ -16,53 +16,50 @@ from foms.areas.production_base.service import pen_record
 from foms.areas.production_base.service.drawing_notes_read import note_at, note_view_url
 from foms.areas.production_base.service.part_board import is_part_thumb_image
 from foms.areas.production_base.service.part_mark_notes import actor_name
+from foms.areas.production_marks.queries.event_trail import add_event_and_audit
 from foms.core.files import get_storage
-from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.cpu_offload import run_cpu
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
-from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import (
     Order,
     OrderAttachment,
-    OrderEvent,
     ProductionDrawingNote,
-    SecurityLog,
 )
 
 SAVED_EVENT = "PRODUCTION_DRAWING_NOTE_SAVED"
 DELETED_EVENT = "PRODUCTION_DRAWING_NOTE_DELETED"
 STORAGE_DELETE = "STORAGE_DELETE"
 
-#: 받는 값(§3-2 — 위자드 저장 꼴과 칸 이름이 같다).
+#: 받는 기록 종류와 색. 칸 이름은 도면 만들기 화면이 저장하는 꼴과 같다.
 NOTE_TYPES = ("pen", "arrow", "text", "rect")
 INK_COLORS = ("#e11d1d", "#1c62d6", "#000000")
 
-# 형광펜 노랑 · 초록 · 분홍(12-20 질문 창 답) — 노랑은 옛 기록 색 그대로. 굵기는 밀대 8 ~ 40, 돋보기 칸은 ÷ 배율(0.05 칸 · 최소 0.2)
+# 형광펜은 노랑 · 초록 · 분홍이고 굵기는 40 까지 쓴다. 돋보기로 키운 칸에서는 굵기를 배율로 나눈다
 HIGHLIGHT_COLORS = ("#ffd400", "#22e06b", "#ff5fb4")
 HIGHLIGHT_COLOR, HIGHLIGHT_WIDTH, HIGHLIGHT_OPACITY = HIGHLIGHT_COLORS[0], 24, 0.4
 HIGHLIGHT_WIDTH_MAX = 40
 
-# 화이트(12-20 "두 가지 다") — 붓 = 흰 불투명 선(밀대 4 ~ 60), 네모 = 흰색으로 꽉 채운 {type:'rect'}
+# 화이트 붓은 흰 불투명 선이고 굵기는 60 까지, 화이트 네모는 흰색으로 꽉 채운 ``rect`` 다
 WHITE_COLOR, WHITE_WIDTH_MAX = "#ffffff", 60
 
-# 펜 · 화살표 굵기: 1 ~ 9 를 0.5 씩(12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 옛 단추 3 · 5 · 9 도 이 안)
+# 펜과 화살표 굵기. 화면 밀대는 1 부터 9 까지이고, 돋보기에서는 배율로 나눠 0.2 까지 가늘어진다
 STROKE_WIDTH_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_STEP = 0.2, 9, 0.05
-MAX_OBJECTS = 20000  # 사실상 끝없이(12-17 사장님 "무한대로 저장") — 기록 원본 8MB 가 진짜 막이다
-MAX_POINTS = 2000  # 한 선의 점(x, y 한 쌍) 수
-MAX_NOTE_BYTES = 8 * 1024 * 1024  # 검사한 기록 원본(빈칸 없는 JSON) 전체
+MAX_OBJECTS = 20000  # 사실상 끝이 없다. 실제로 막는 것은 아래 기록 원본 크기다
+MAX_POINTS = 2000  # 선 하나에 찍힌 점의 수. x 와 y 한 쌍이 점 하나다
+MAX_NOTE_BYTES = 8 * 1024 * 1024  # 검사를 마친 기록 원본 전체를 빈칸 없는 JSON 으로 적은 크기
 MAX_TEXT_CHARS = 40
-_YIELD_EVERY = 200  # 객체 이 수마다 한 번 양보
+_YIELD_EVERY = 200  # 이만큼 검사할 때마다 다른 요청에 차례를 넘긴다
 FONT_SIZE_RANGE = (8, 200)
 COORD_LIMIT = 100_000
 BASE_RANGE = (1, 10_000)
 
-#: 펜 기록 투명 PNG(태블릿이 원본 긴 변 · 최대 2,956px 로 그린다) · 원본 그림의 한계.
-MAX_INK_BYTES = 10 * 1024 * 1024  # 플랫폼 본문 캡(request_limits ``pen_note``)이 이보다 크다
+#: 태블릿이 보내는 투명 펜 그림과 원본 그림의 한계. 태블릿은 긴 변을 2,956px 까지로 그린다.
+MAX_INK_BYTES = 10 * 1024 * 1024  # 요청 본문 한도(request_limits 의 ``pen_note``)는 이보다 크다
 MAX_INK_SIDE = 4096
 MAX_BASE_PIXELS = 40_000_000
 
@@ -74,7 +71,7 @@ MESSAGES = {
     "BAD_REQUEST": "보낸 값이 올바르지 않아요.",
     "SAVE_FAILED": "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
     "NOT_FOUND": "주문을 찾을 수 없어요.",
-    # 내 줄끼리만 견주니 부딪히는 쪽은 늘 나(다른 태블릿) — 이름 대신 '다른 곳'(설계서 2026-12-19 §6-5)
+    # 내 기록끼리만 견주므로 부딪히는 쪽은 늘 다른 태블릿에서 저장한 나다. 그래서 이름 대신 '다른 곳'이라고 적는다
     "NOTE_CHANGED": "다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요.",
 }
 
@@ -83,7 +80,7 @@ _STATUS = {"PEN_FORBIDDEN": 403, "DRAWING_NOT_CURRENT": 409, "NOT_AN_IMAGE": 400
 
 
 class NoteRefusal(Exception):
-    """요청을 거절하는 까닭(상태 · 코드 · 글) — API 가 ``{success: false, data: {code}, error: 글}`` 로 바꾼다."""
+    """저장하거나 읽을 수 없는 까닭. 상태 번호와 코드, 화면에 보일 글을 담는다."""
 
     def __init__(self, code: str, message: Optional[str] = None) -> None:
         self.code, self.status = code, _STATUS[code]
@@ -93,9 +90,9 @@ class NoteRefusal(Exception):
 
 @dataclass
 class NoteJob:
-    """한 요청 — 주문 · 장 · 본 버전 + (저장만) 기록 원본 · 좌표 기준 · 펜 기록 PNG. ``uploaded`` = 이 요청이 저장소에 올린 key.
+    """저장하거나 지우는 요청 하나. ``uploaded`` 에는 이 요청이 저장소에 올린 그림을 적어 둔다.
 
-    ``owner`` = 몸에 실려 온 기록 주인(없으면 None = 나). 나 말고 다른 사람이면 403 — 쓰는 줄은 언제나 로그인한 사람의 것이다.
+    ``owner`` 는 화면이 보낸 기록 주인이고 없으면 나다. 다른 사람이면 거절한다. 쓰는 줄은 언제나 로그인한 사람의 것이다.
     """
 
     order_id: int
@@ -109,9 +106,6 @@ class NoteJob:
     uploaded: list[str] = field(default_factory=list)
 
 
-# --------------------------------------------------------------------------- #
-# 받는 값 검사(§3-2)
-# --------------------------------------------------------------------------- #
 def _number(value: Any) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or abs(value) > COORD_LIMIT:
@@ -279,12 +273,12 @@ def _find_order(db: Any, order_id: int, *, lock: bool) -> Optional[Order]:
 
 
 def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True) -> tuple[Order, dict[str, Any], int]:
-    """쓰기 문 → (잠금) → 주문 · 확정 도면 · 그림 도면 검사. ``(주문, 확정 도면 항목, 도면 번호)``.
+    """쓸 수 있는 사람인지, 주문과 도면이 그대로인지 보고 ``(주문, 확정 도면, 도면 번호)`` 를 돌려준다.
 
-    ``lock=False`` 는 저장의 첫 걸음(잠금 없이 미리 보기)이다. 거절 순서와 글은 잠그는 길과 같다.
+    ``lock=False`` 는 저장하기 전에 잠그지 않고 미리 볼 때 쓴다. 거절하는 차례와 글은 잠글 때와 같다.
     """
     if not pen_record.can_write(user) or job.owner not in (None, int(user.id)):
-        raise NoteRefusal("PEN_FORBIDDEN")  # 남의 줄은 고칠 수도 지울 수도 없다(설계서 2026-12-19 §5-1)
+        raise NoteRefusal("PEN_FORBIDDEN")  # 남의 기록은 고칠 수도 지울 수도 없다
     order = _find_order(db, job.order_id, lock=lock)
     if (order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order
             or not user_can_read_order(user, order)):
@@ -322,17 +316,10 @@ def _retire_picture(db: Any, user: Any, attachment_id: Optional[int], event_id: 
                             dedupe_key=f"attachment:{old.id}:{object_key}", available_at=now + ATTACHMENT_PURGE_GRACE, now=now)
 
 
-def _event_and_audit(db: Any, user: Any, order: Order, kind: str, payload: dict[str, Any], note: str,
-                     now: datetime.datetime) -> OrderEvent:
-    """이벤트 한 줄(기록 원본 없음) + 감사 한 줄 — 같은 tx."""
-    event = OrderEvent(order_id=order.id, event_type=kind, payload=payload, created_by_user_id=user.id, created_at=now)
-    db.add(event)
-    db.flush()
-    context = order_audit_context(order)
-    db.add(SecurityLog(user_id=user.id, action=kind, target_type="order", target_id=int(order.id),
-                       message=describe_order_action(order_id=order.id, action=kind, note=note, **context),
-                       detail={**payload, **context}))
-    return event
+def _event_payload(user: Any, job: NoteJob, number: int, version: int, count: int, attachment_id: Optional[int]) -> dict[str, Any]:
+    """저장과 지우기가 함께 쓰는 기록 내용. 펜으로 그린 원본은 넣지 않는다."""
+    return {"drawing_key": job.key, "drawing_no": number, "version": version, "count": count,
+            "attachment_id": attachment_id, "owner_user_id": int(user.id)}
 
 
 def _store_picture(job: NoteJob, number: int, png: bytes) -> str:
@@ -345,20 +332,19 @@ def _store_picture(job: NoteJob, number: int, png: bytes) -> str:
     return key
 
 
-def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
-    """저장의 세 걸음(잠금 없이 보기 → 잠금 밖에서 합치기 · 올리기 → 잠그고 다시 보기 · 쓰기). 커밋은 API 가 한다.
+@dataclass
+class _Picture:
+    """합쳐서 저장소에 올린 그림과, 검사를 마친 기록 값."""
 
-    Returns:
-        ``{"note": {id, owner_id, version, view_url, by, at}}``(id = 기록 줄 id — 수정 요청 pen_note 가 쓴다).
+    objects: list[dict[str, Any]]
+    base_w: int
+    base_h: int
+    size: int
+    storage_key: str
 
-    Raises:
-        NoteRefusal: 거절(§6-5). sqlalchemy ``IntegrityError``: 같은 사람의 동시 첫 저장(API 가 409 ``NOTE_CHANGED`` 로 바꾼다).
-    """
-    # 1걸음 — 잠금 없이 먼저 보기. 거절이면 지금과 같은 답, 통과하면 DB 연결을 풀에 돌려준다(합치는 몇 초 동안 쥐지 않게)
-    _, _, number = _locked_entry(db, user, job, lock=False)
-    _compare(_note_row(db, job.order_id, job.key, int(user.id)), job.seen_version)
-    db.rollback()
-    # 2걸음 — 트랜잭션 밖에서 무거운 일(값 검사 · 원본 읽기 · 합치기 · 올리기). DB 를 쓰지 않는다
+
+def _make_picture(job: NoteJob, number: int) -> _Picture:
+    """값을 검사하고 원본 그림에 펜 기록을 합쳐 저장소에 올린다. DB 는 쓰지 않는다."""
     objects = clean_objects(job.objects)
     base_w, base_h = clean_base(job.base_w), clean_base(job.base_h)
     if not job.ink:
@@ -366,37 +352,61 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     raw = get_storage().read_file_bytes(job.key)
     if not raw:
         raise NoteRefusal("SAVE_FAILED")
-    png = run_cpu(compose_note_png, raw, job.ink)  # 순수 계산(바이트 → 바이트)만 진짜 스레드에서
-    storage_key = _store_picture(job, number, png)
-    # 3걸음 — 잠그고 다시 보기(도면이 그대로인지 · 버전이 그대로인지). 거절이면 올린 그림은 API 가 지운다
-    order, entry, number = _locked_entry(db, user, job)
-    row = _note_row(db, job.order_id, job.key, int(user.id))
-    _compare(row, job.seen_version)
-    now, name = now_utc_naive(), actor_name(user)
-    picture = OrderAttachment(order_id=order.id, filename=picture_name(number, name), file_type="image", category="production",
-                              file_size=len(png), storage_key=storage_key, thumbnail_key=None, user_id=user.id)
-    db.add(picture)
-    db.flush()
-    previous = row.attachment_id if row is not None else None
-    values = {"objects": objects, "base_w": base_w, "base_h": base_h, "sheet_id": entry.get("sheet_id"), "drawing_no": number,
-              "attachment_id": picture.id, "updated_by_user_id": user.id, "updated_by_name": name, "updated_at": now,
-              "owner_name": name}
+    png = run_cpu(compose_note_png, raw, job.ink)
+    return _Picture(objects, base_w, base_h, len(png), _store_picture(job, number, png))
+
+
+def _write_row(db: Any, order_id: int, job: NoteJob, user: Any, row: Optional[ProductionDrawingNote],
+               values: dict[str, Any]) -> ProductionDrawingNote:
+    """내 기록 줄을 새로 넣거나 고친다. 같은 사람의 첫 저장이 겹치면 여기서 ``IntegrityError`` 가 난다."""
     if row is None:
-        row = ProductionDrawingNote(order_id=order.id, drawing_key=job.key, version=1, created_by_user_id=user.id,
-                                    created_at=now, owner_user_id=user.id, **values)
+        row = ProductionDrawingNote(order_id=order_id, drawing_key=job.key, version=1, created_by_user_id=user.id,
+                                    created_at=values["updated_at"], owner_user_id=user.id, **values)
         db.add(row)
     else:
         for column, value in values.items():
             setattr(row, column, value)
         row.version = int(row.version) + 1
-    db.flush()  # 같은 사람의 동시 첫 저장이면 여기서 유일 제약(IntegrityError)
-    payload = {"drawing_key": job.key, "drawing_no": number, "version": int(row.version), "count": len(objects),
-               "attachment_id": picture.id, "owner_user_id": int(user.id)}
-    event = _event_and_audit(db, user, order, SAVED_EVENT, payload,
-                             f"도면 {number} · 기록 {len(objects)}개 · {int(row.version)}번째 저장", now)
+    db.flush()
+    return row
+
+
+def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
+    """내 기록을 저장한다. 커밋은 부르는 쪽이 한다.
+
+    잠그지 않고 먼저 보고, DB 연결을 돌려준 채로 그림을 합쳐 올린 다음, 주문을 잠그고 다시 보고 쓴다.
+    그림을 합치는 몇 초 동안 주문과 연결을 쥐고 있지 않으려는 차례다. 다시 볼 때 거절되면 올린 그림은 부르는 쪽이 지운다.
+
+    Returns:
+        ``{"note": {id, owner_id, version, view_url, by, at}}``. ``id`` 는 도면 요청에 펜 기록을 붙일 때 쓴다.
+
+    Raises:
+        NoteRefusal: 저장할 수 없는 까닭.
+        IntegrityError: 같은 사람의 첫 저장 둘이 겹쳤다. 부르는 쪽이 ``NOTE_CHANGED`` 로 바꾼다.
+    """
+    _, _, number = _locked_entry(db, user, job, lock=False)
+    _compare(_note_row(db, job.order_id, job.key, int(user.id)), job.seen_version)
+    db.rollback()
+    made = _make_picture(job, number)
+    order, entry, number = _locked_entry(db, user, job)
+    row = _note_row(db, job.order_id, job.key, int(user.id))
+    _compare(row, job.seen_version)
+    now, name = now_utc_naive(), actor_name(user)
+    picture = OrderAttachment(order_id=order.id, filename=picture_name(number, name), file_type="image", category="production",
+                              file_size=made.size, storage_key=made.storage_key, thumbnail_key=None, user_id=user.id)
+    db.add(picture)
+    db.flush()
+    previous = row.attachment_id if row is not None else None
+    row = _write_row(db, order.id, job, user, row, {
+        "objects": made.objects, "base_w": made.base_w, "base_h": made.base_h, "sheet_id": entry.get("sheet_id"),
+        "drawing_no": number, "attachment_id": picture.id, "updated_by_user_id": user.id, "updated_by_name": name,
+        "updated_at": now, "owner_name": name})
+    count, version = len(made.objects), int(row.version)
+    event = add_event_and_audit(db, user, order, SAVED_EVENT, _event_payload(user, job, number, version, count, picture.id),
+                                f"도면 {number} · 기록 {count}개 · {version}번째 저장", now)
     _retire_picture(db, user, previous, event.id, now)
-    return {"note": {"id": int(row.id), "owner_id": int(user.id), "version": int(row.version), "view_url": note_view_url(storage_key),
-                     "by": name or "", "at": note_at(now)}}
+    return {"note": {"id": int(row.id), "owner_id": int(user.id), "version": version,
+                     "view_url": note_view_url(made.storage_key), "by": name or "", "at": note_at(now)}}
 
 
 def delete_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
@@ -414,11 +424,10 @@ def delete_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
         return {"note": None}
     now = now_utc_naive()
     count = len(row.objects) if isinstance(row.objects, list) else 0
-    payload = {"drawing_key": job.key, "drawing_no": number, "version": int(row.version), "count": count,
-               "attachment_id": row.attachment_id, "owner_user_id": int(user.id)}
     attachment_id = row.attachment_id
+    payload = _event_payload(user, job, number, int(row.version), count, attachment_id)
     db.delete(row)
-    event = _event_and_audit(db, user, order, DELETED_EVENT, payload, f"도면 {number} · 기록 {count}개", now)
+    event = add_event_and_audit(db, user, order, DELETED_EVENT, payload, f"도면 {number} · 기록 {count}개", now)
     _retire_picture(db, user, attachment_id, event.id, now)
     return {"note": None}
 

@@ -16,13 +16,14 @@ from pathlib import Path
 
 import pytest
 
-from foms.api.production import pen_rec
+from tests.support.production_marks_paths import forget_pen_counts, module
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _login,
     _make_user,
     _reset_rate_limits,
 )
 
+pen_rec = module("pen_rec")
 ROOT = Path(__file__).resolve().parents[2]
 URL = "/api/production/pen-rec"
 STATE = "/api/production/pen-rec/state"
@@ -54,11 +55,11 @@ class FakeStorage:
 
 @pytest.fixture(autouse=True)
 def _fresh_state(monkeypatch):
-    pen_rec._recent.clear()
+    forget_pen_counts("pen_rec")
     monkeypatch.delenv("FOMS_PEN_REC_USER_IDS", raising=False)
     monkeypatch.setattr(pen_rec, "get_today_kst", lambda: TODAY)
     yield
-    pen_rec._recent.clear()
+    forget_pen_counts("pen_rec")
 
 
 @pytest.fixture

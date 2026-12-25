@@ -1,4 +1,4 @@
-"""part_marks_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공장 화면이 되풀이해서 묻는 '그 뒤에 바뀐 부품 표시'를 읽는다."""
 
 from __future__ import annotations
 
@@ -25,18 +25,17 @@ from models import Order, ProductionPartMark
 
 def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime, *,
                loaded: Optional[dict[int, Any]] = None, lead: bool = False) -> tuple[list[ProductionPartMark], dict[str, Any]]:
-    """그 주문들 표시 줄 중 ``updated_at > since`` 인 줄 + 주문마다 지금 막힘 — 쿼리 한 번(+ 바뀐 주문이 있을 때만 그 주문 JSON 한 번).
+    """주문들에서 ``since`` 뒤에 바뀐 표시 줄과, 주문마다 지금 무엇이 막혔는지를 쿼리 한 번으로 읽는다.
 
-    살아 있는 ERP 주문 · 생산 첫 화면 단계(``PRODUCTION_HOME_STAGE_CODES``, 첫 화면 행 쿼리와 같은 범위)만 남긴다. 주문 ⟕ 표시 줄이라 바뀐
-    표시 줄이 없는 주문도 한 줄로 와서 막힘을 싣는다(보류는 표시 줄을 안 바꾼다).
+    생산 첫 화면에 나오는 단계의 살아 있는 ERP 주문만 본다. 바뀐 표시 줄이 없는 주문도 막힘은 함께 준다.
+    보류를 걸거나 풀어도 표시 줄은 바뀌지 않기 때문이다. 바뀐 주문이 있을 때만 그 주문들의 문서를 한 번 더 읽는다.
 
     Args:
-        loaded: 주면 막힘을 새로 계산하느라 읽은 주문 JSON 을 여기에 담고, 그 한 번에 표시 줄이 바뀐 주문 JSON 도 같이 읽는다
-            (:func:`fetch_finish` 가 다시 읽지 않게 — 검수 파트 계정만 넘긴다).
-        lead: 받는 사람이 보류를 풀 수 있는지(반장 · 관리자 — 보류 까닭 글만 가른다, 사장님 2026-12-02 답 193).
+        loaded: 주면 이번에 읽은 주문 문서를 여기에 담는다. ``fetch_finish`` 가 다시 읽지 않게 하려고 검수 파트 계정만 넘긴다.
+        lead: 보는 사람이 보류를 풀 수 있는지. 보류 까닭 글만 달라진다.
 
     Returns:
-        (바뀐 표시 줄 — ``updated_at`` · ``id`` 순, ``{주문 id 글: {all, keys}}``).
+        바뀐 표시 줄을 고친 시각과 id 순으로 늘어놓은 목록과 ``{주문 id 글: {all, keys}}``.
     """
     rows = (
         db.query(Order.id, Order.mutation_version, Order.status, Order.erp_stage_code, ProductionPartMark)
@@ -67,17 +66,17 @@ def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime, *,
 
 
 def fetch_finish(db: Any, user: Any, touched: set[int], blocks: dict[str, Any], loaded: dict[int, Any]) -> dict[str, Any]:
-    """검수 파트 계정의 완료 카드 [제작 완료] 재료 — ``touched``(이번 받기에 표시 줄이 바뀌었거나 막힘을 새로 계산한 주문)만.
+    """검수 파트 계정의 완료 카드에 [제작 완료] 단추를 보일지 정하는 값. ``touched`` 에 든 주문만 본다.
 
-    판 맥락(:func:`~foms.services.production.part_board_ctx._finish_offers`)과 같은 규칙: 주문 통째 막힘(보류 · 도면 고치는 중 · 생산 단계
-    아님 — ``blocks[id].all``)이 있으면 None, 아니면 :func:`~foms.services.production.finish_offer.card_finish` 그대로(공정 넷이 실제로
-    다 끝났는지 · 섞인 주문은 내 공장). 화면은 받은 값으로 그 주문 검수 카드의 단추를 넣고 뺀다(짐작하지 않는다).
+    규칙은 화면을 처음 그릴 때와 같다. 주문 전체가 막혔으면(보류 · 도면 고치는 중 · 생산 단계 아님) None 이고,
+    아니면 ``finish_offer.card_finish`` 의 답 그대로다. 화면은 이 값만 보고 단추를 넣거나 뺀다.
 
     Args:
-        loaded: :func:`fetch_sync` 가 이미 읽은 주문 JSON(없는 주문만 한 번 더 읽는다).
+        touched: 이번에 표시 줄이 바뀌었거나 막힘을 새로 계산한 주문.
+        loaded: ``fetch_sync`` 가 이미 읽은 주문 문서. 여기에 없는 주문만 더 읽는다.
 
     Returns:
-        ``{주문 id 글: 재료 또는 None}``. 검수 파트 계정이 아니거나 ``touched`` 가 비면 빈 사전(쿼리 0).
+        ``{주문 id 글: 값 또는 None}``. 검수 파트 계정이 아니거나 ``touched`` 가 비면 쿼리 없이 빈 사전이다.
     """
     if not touched or not is_inspect_account(user):
         return {}

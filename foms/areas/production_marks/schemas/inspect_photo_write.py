@@ -1,4 +1,4 @@
-"""inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""검수 사진을 올릴 때 쓰는 요청 꼴과 거절 글."""
 
 from __future__ import annotations
 

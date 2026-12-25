@@ -1,8 +1,7 @@
-"""inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""검수 사진을 올린다."""
 
 from __future__ import annotations
 
-import datetime
 import os
 import uuid
 from typing import Any, Optional
@@ -18,6 +17,7 @@ from foms.areas.production_base.service.part_mark_write import (
     current_entry,
 )
 from foms.areas.production_base.service.part_marks_query import order_marks
+from foms.areas.production_marks.queries.event_trail import add_event_and_audit
 from foms.areas.production_marks.schemas.inspect_photo_write import (
     _FORMATS,
     ADDED_EVENT,
@@ -31,18 +31,17 @@ from foms.areas.production_marks.schemas.inspect_photo_write import (
     logger,
 )
 from foms.core.files import get_storage
-from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.files.heic_convert import full_size_jpeg_if_heic
-from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
-from models import Order, OrderEvent, ProductionInspectPhoto, SecurityLog
+from models import Order, ProductionInspectPhoto
 
 
-def _alive_order(user: Any, order: Optional[Order]) -> Order:
+def alive_order(user: Any, order: Optional[Order]) -> Order:
+    """지워지지 않은 ERP 주문이고 이 사람이 볼 수 있으면 그대로 돌려주고, 아니면 404 로 거절한다."""
     if (order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order
             or not user_can_read_order(user, order)):
         raise MarkRefusal(404, "NOT_FOUND", NOT_FOUND_MESSAGE)
@@ -53,7 +52,7 @@ def _check_add(db: Any, user: Any, job: PhotoJob, *, lock: bool) -> tuple[Order,
     """올려도 되는지 — ``(주문, 지금 확정 도면, 공장)``. 잠그는 길과 안 잠그는 길의 거절이 같다."""
     order = (lock_order_row(db, job.order_id) if lock
              else db.query(Order).filter(Order.id == job.order_id).populate_existing().first())
-    _alive_order(user, order)
+    alive_order(user, order)
     check_order(order)
     entry = current_entry(order, job.key)
     sd = order.structured_data or {}
@@ -99,19 +98,8 @@ def _store(job: PhotoJob) -> tuple[str, str, int]:
     return key, original[-255:], size
 
 
-def _event_and_audit(db: Any, user: Any, order: Order, kind: str, payload: dict[str, Any], note: str,
-                     now: datetime.datetime) -> OrderEvent:
-    event = OrderEvent(order_id=order.id, event_type=kind, payload=payload, created_by_user_id=user.id, created_at=now)
-    db.add(event)
-    db.flush()
-    context = order_audit_context(order)
-    db.add(SecurityLog(user_id=user.id, action=kind, target_type="order", target_id=int(order.id),
-                       message=describe_order_action(order_id=order.id, action=kind, note=note, **context),
-                       detail={**payload, **context}))
-    return event
-
-
-def _number(sd: Any, key: str) -> int:
+def drawing_number(sd: Any, key: str) -> int:
+    """지금 확정 도면에서 몇 번째 도면인지. 없으면 0 이다."""
     return next((n for n, entry in enumerate(ip.current_entries(sd), 1) if entry["key"] == key), 0)
 
 
@@ -122,13 +110,13 @@ def _already_added(row: ProductionInspectPhoto) -> dict[str, Any]:
 
 
 def add_photo(db: Any, user: Any, job: PhotoJob) -> dict[str, Any]:
-    """사진 한 장 올리기(커밋 전까지).
+    """검수 사진 한 장을 올린다. 커밋은 부르는 쪽이 한다. 같은 요청이 또 오면 먼저 올린 사진을 돌려준다.
 
     Returns:
-        ``{"photo": …}``(:func:`~foms.services.production.inspect_photos.photo_view`).
+        ``{"photo": …}``. 안에 든 값은 ``inspect_photos.photo_view`` 가 만든다.
 
     Raises:
-        MarkRefusal: 거절(상태 · 코드 · 글).
+        MarkRefusal: 올릴 수 없는 까닭.
     """
     done = ip.find_upload(db, job.order_id, int(user.id), job.token)
     if done is not None:
@@ -147,8 +135,8 @@ def add_photo(db: Any, user: Any, job: PhotoJob) -> dict[str, Any]:
                                  upload_token=job.token or None, created_by_name=actor_name(user), created_at=now)
     db.add(row)
     db.flush()
-    number = _number(order.structured_data, job.key)
-    _event_and_audit(db, user, order, ADDED_EVENT,
+    number = drawing_number(order.structured_data, job.key)
+    add_event_and_audit(db, user, order, ADDED_EVENT,
                      {"photo_id": int(row.id), "drawing_key": job.key, "drawing_no": number, "factory": factory},
                      f"도면 {number} · 검수 사진 1장", now)
     return {"photo": ip.photo_view(row)}

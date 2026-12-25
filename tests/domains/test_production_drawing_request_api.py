@@ -23,7 +23,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.support.asset_urls import hashed_asset_ref
-import foms.api.production.drawing_request as request_api
+from tests.support.production_marks_paths import module
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
 from foms.services.notifications import push_sender
@@ -38,6 +38,7 @@ from tests.support.production_open_home import cohort, open_home  # noqa: F401 (
 from tests.support.production_part_claim_seed import code, fresh, login, make_order, make_user, mark
 from tests.support.production_steps_seed import mark_order_inspected
 
+request_api = module("drawing_request")
 URL = "/api/orders/{oid}/production/drawing-request"
 PHOTO = "/api/orders/{oid}/production/drawing-request/photo"
 FORBIDDEN = "도면 수정 요청은 반장이나 그 도면 파트 담당만 할 수 있어요."

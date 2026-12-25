@@ -10,10 +10,11 @@ import json
 import pytest
 
 from db import db_session
-from foms.services.production import drawing_note_write as writer
+from tests.support.production_marks_paths import module
 from models import ProductionDrawingNote
 from tests.domains.test_production_drawing_notes_api import (  # noqa: F401 — fixture 도 가져온다
     _login, _person, _switch_off_by_default, body, code, note_row, order_with_drawings, pen, pictures, put, storage, switch_on)
+writer = module("drawing_note_write")
 
 
 def test_save_that_loses_during_compose_is_note_changed_and_drops_the_picture(client, storage, switch_on, monkeypatch):

@@ -5,19 +5,19 @@ from __future__ import annotations
 import base64
 import binascii
 import logging
-import os
 import re
-import time
 import zlib
 from datetime import date, timedelta
 
-from flask import Blueprint, g, jsonify, request
+from flask import g, request
 
 from foms.areas.production_base.service.home_access import can_view_production_home
+from foms.areas.production_marks.routes.answers import fail, ok
+from foms.areas.production_marks.service.pen_rate import PenRate
 from foms.core.files import get_storage
+from foms.core.settings import env_text
 from foms.services.datetime_kst import get_today_kst
 
-production_pen_rec_bp = Blueprint("production_pen_rec", __name__, url_prefix="/api/production")
 _logger = logging.getLogger("foms.pen_rec")
 _END_DATE = date(2027, 1, 31)  # 이 날까지만 녹화를 받는다
 _ENV_USERS = "FOMS_PEN_REC_USER_IDS"
@@ -30,20 +30,13 @@ _MAX_SEQ = 39
 _MAX_TOTAL = 40
 _MAX_ROWS = 40000
 _MAX_UNZIPPED = 1024 * 1024
-_RATE_LIMIT = 60
-_RATE_WINDOW_SEC = 60.0
-_MAX_TRACKED_USERS = 1000
-_recent: dict[int, list[float]] = {}  # 계정 번호 → 최근 1분 안에 받은 시각들(프로세스 안)
-
-
-def _fail(status: int, code: str, message: str):
-    return jsonify({"success": False, "data": {"code": code}, "error": message}), status
+_rate = PenRate(60)
 
 
 def _allowed_ids() -> set[int]:
     """환경변수 목록에서 허용 계정 번호를 읽는다. 비었거나 숫자가 아닌 칸은 건너뛴다."""
     ids: set[int] = set()
-    for part in (os.environ.get(_ENV_USERS) or "").split(","):
+    for part in env_text(_ENV_USERS).split(","):
         part = part.strip()
         if part.isdigit():
             ids.add(int(part))
@@ -55,17 +48,6 @@ def _is_allowed(user) -> bool:
     if not can_view_production_home(user):
         return False
     return user.id in _allowed_ids() and get_today_kst() <= _END_DATE
-
-
-def _too_many(user_id: int) -> bool:
-    """한 계정이 1분에 60번을 넘게 보냈으면 True(이번 요청도 센다). 계정 1000 개를 넘으면 표를 비운다."""
-    now = time.monotonic()
-    if user_id not in _recent and len(_recent) >= _MAX_TRACKED_USERS:
-        _recent.clear()
-    hits = [t for t in _recent.get(user_id, ()) if now - t < _RATE_WINDOW_SEC]
-    hits.append(now)
-    _recent[user_id] = hits
-    return len(hits) > _RATE_LIMIT
 
 
 def _int_in(value, low: int, high: int) -> int | None:
@@ -134,35 +116,34 @@ def api_production_pen_rec_state():
     """이 계정이 펜 녹화를 해도 되는지 알려 준다."""
     user = getattr(g, "current_user", None)
     allowed = user is not None and _is_allowed(user)
-    response = jsonify({"success": True, "data": {"allowed": bool(allowed), "until": _END_DATE.isoformat()}, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
+    return ok({"allowed": bool(allowed), "until": _END_DATE.isoformat()})
 
 
 def api_production_pen_rec():
     """녹화 조각 받기 — 검사하고, 통과하면 받은 gz 를 그대로 R2 비공개에 둔다."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return _fail(401, "LOGIN_REQUIRED", "다시 로그인해 주세요.")
+        return fail(401, "LOGIN_REQUIRED", "다시 로그인해 주세요.")
     if not _is_allowed(user):
-        return _fail(403, "NOT_ALLOWED", "펜 녹화를 쓸 수 있는 계정이 아니에요.")
-    if _too_many(user.id):
-        return _fail(429, "TOO_MANY", "너무 자주 보냈어요. 잠시 뒤 다시 보내 주세요.")
+        return fail(403, "NOT_ALLOWED", "펜 녹화를 쓸 수 있는 계정이 아니에요.")
+    if _rate.too_many(user.id):
+        return fail(429, "TOO_MANY", "너무 자주 보냈어요. 잠시 뒤 다시 보내 주세요.")
     body = _clean_body(request.get_json(silent=True))
     if body is None:
-        return _fail(400, "BAD_REC", "보낸 값이 올바르지 않아요.")
+        return fail(400, "BAD_REC", "보낸 값이 올바르지 않아요.")
     sid, seq, _total, rows, raw = body
     today = get_today_kst()
     key = f"diag/pen-rec/{today.isoformat()}/{user.id}-{sid}/{seq:03d}.csv.gz"
     storage = get_storage()
     if not storage.put_private_bytes(key, raw, "application/gzip"):
-        return _fail(503, "STORE_FAILED", "저장하지 못했어요. 잠시 뒤 다시 보내 주세요.")
+        return fail(503, "STORE_FAILED", "저장하지 못했어요. 잠시 뒤 다시 보내 주세요.")
     if seq == 0:
         _clean_old_folders(today)
     _logger.info("foms_pen_rec user=%s sid=%s seq=%s rows=%s bytes=%s", user.id, sid, seq, rows, len(raw))
-    response = jsonify({"success": True, "data": {"seq": seq}, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
+    return ok({"seq": seq})
 
 
-__all__ = ["api_production_pen_rec", "api_production_pen_rec_state", "production_pen_rec_bp"]
+NEW_VIEWS = {
+    "production_pen_rec.api_production_pen_rec_state": api_production_pen_rec_state,
+    "production_pen_rec.api_production_pen_rec": api_production_pen_rec,
+}

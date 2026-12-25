@@ -1,11 +1,10 @@
-"""part_marks.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""부품 표시를 바꾸는 주소와, 바꾸기 전에 물어보는 주소."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from flask import g, request
-from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.factory_scope import factory_gate
@@ -49,29 +48,27 @@ from foms.areas.production_base.service.part_receivers import (
     order_and_mark,
 )
 from foms.areas.production_marks.queries.part_mark_bulk import bulk_basic
-from foms.areas.production_marks.routes.part_mark_answers import _fail, _ok, _run
-from foms.core.db import get_db
+from foms.areas.production_marks.routes.part_mark_answers import run_read, run_write
 from foms.services.orders.drawing_factory import sheet_factory
 
-#: 일괄 기본 한 번의 장 수 상한(화면 한 장 카드 캡과 같다).
+#: 한 번에 바꿀 수 있는 도면 수. 화면 하나가 보여 주는 카드 수와 같다.
 BULK_MAX_ITEMS = 200
 
-#: '기본'(재단) · '조립 없음'(조립)이 없는 파트(엣지 · 검수)에 그 누름이 올 때의 거절.
+#: '기본'이나 '조립 없음'이 없는 파트(엣지 · 검수)에 그 요청이 왔을 때의 거절.
 BASIC_NOT_ALLOWED = "BASIC_NOT_ALLOWED"
 BASIC_NOT_ALLOWED_MESSAGE = "이 파트에는 없는 처리예요."
 
-#: PC [완료 처리](``check``)는 감독 단추라 반장 · 관리자만 누른다.
+#: PC 의 [완료 처리](``check``)는 반장과 관리자만 누른다.
 CHECK_FORBIDDEN_MESSAGE = "[완료 처리]는 반장이나 관리자만 할 수 있어요."
 
-#: 미리 보기가 받는 누름 — 표시 줄을 미정으로 돌릴 수 있는 취소 셋(내 시작 취소 · 반장이 남의 시작 취소 · 완료 취소/기본 취소).
+#: 미리 물어볼 수 있는 취소 셋: 내 시작 취소, 남의 시작 취소, 완료나 기본 취소.
 PREVIEW_ACTIONS: tuple[str, ...] = (ACTION_RELEASE, ACTION_REMOVE, ACTION_UNDO)
 _PREVIEW_TEXT_ARGS = ("drawing_key", "part", "action", "seen", "seen_me")
 _PREVIEW_ID_ARGS = ("order_id", "seen_by", "target_user_id")
-_READ_FAILED = "확인하지 못했어요. 잠시 뒤 다시 해 주세요."
 
 
 def _with_crew(data: dict[str, Any], user: Any) -> dict[str, Any]:
-    """응답 표시마다 누른 사람 몫 칸(``crew`` — 이름 줄 · 내 몫, :func:`~part_card_crew.crew_view`)을 붙인다(쿼리 0)."""
+    """답에 실은 표시마다 함께 일하는 사람 이름과 누른 사람의 몫을 붙인다."""
     attach_crew(data.get("mark"), user)
     for item in data.get("applied") or []:
         attach_crew(item, user)
@@ -81,7 +78,7 @@ def _with_crew(data: dict[str, Any], user: Any) -> dict[str, Any]:
 
 
 def _int_id(value: Any) -> int:
-    """양의 정수 id(불린 · 글은 거절)."""
+    """주문 번호. 양의 정수가 아니면 거절한다."""
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         raise MarkRefusal(400, "BAD_REQUEST", "주문 번호가 올바르지 않아요.")
     return value
@@ -101,62 +98,56 @@ def _choice(value: Any, allowed: tuple[str, ...], label: str) -> str:
     return text
 
 
-#: 보기만 하는 파트(엣지 — 사장님 2026-12-10)에 쓰려 할 때. 화면에는 단추가 없으니 낡은 화면 · 직접 부른 요청만 여기 닿는다.
+#: 보기만 하는 파트(엣지)를 바꾸려 할 때의 거절. 화면에 단추가 없어 낡은 화면이 보낸 요청에서만 나온다.
 PART_VIEW_ONLY = "PART_VIEW_ONLY"
 PART_VIEW_ONLY_MESSAGE = "엣지는 보기만 하는 공정이에요. 누르지 않아도 다음 공정으로 넘어가요."
 
 
 def _work_part(value: Any) -> str:
-    """쓰기 요청의 파트 — 네 key 중 하나이고 보기만 하는 파트(:data:`VIEW_ONLY_PARTS`)가 아니어야 한다."""
+    """바꿀 파트. 모르는 파트이거나 보기만 하는 파트면 거절한다."""
     part = _choice(value, PRODUCTION_PART_KEYS, "파트")
     if part in VIEW_ONLY_PARTS:
         raise MarkRefusal(403, PART_VIEW_ONLY, PART_VIEW_ONLY_MESSAGE)
     return part
 
 
+def _person_id(value: Any, label: str) -> Any:
+    """사람 번호. 보내지 않으면 None, 양의 정수가 아니면 거절한다."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise MarkRefusal(400, "BAD_REQUEST", f"{label} 값이 올바르지 않아요.")
+    return value
+
+
 def _seen_by(body: dict[str, Any], action: str) -> Any:
-    """``seen_by`` — 안 보냄(:data:`SEEN_BY_UNSET`) · null(담당 없음으로 봄) · 양의 정수. 담당 바꾸기는 이것이나 대상을 꼭 보낸다."""
+    """화면이 본 담당. null 은 담당이 없었다는 뜻이고, 담당 바꾸기는 이것이나 ``target_user_id`` 를 꼭 보내야 한다."""
     if "seen_by" not in body:
         if action == ACTION_TAKEOVER and body.get("target_user_id") is None:
             raise MarkRefusal(400, "BAD_REQUEST", "본 담당 값이 올바르지 않아요.")
         return SEEN_BY_UNSET
-    value = body.get("seen_by")
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise MarkRefusal(400, "BAD_REQUEST", "본 담당 값이 올바르지 않아요.")
-    return value
+    return _person_id(body.get("seen_by"), "본 담당")
 
 
 def _seen_me(body: dict[str, Any]) -> Any:
-    """``seen_me`` — 안 보냄(None — 옛 화면, 견주지 않음) · none · held · done."""
+    """화면이 본 내 몫(none · held · done). 보내지 않으면 None 이고 견주지 않는다."""
     if body.get("seen_me") is None:
         return None
     return _choice(body.get("seen_me"), SHARE_VALUES, "본 내 몫")
 
 
 def _target_uid(body: dict[str, Any]) -> Any:
-    """``target_user_id`` — 안 보냄(None) · 양의 정수(바꾸기 · 시작 취소 대상)."""
-    value = body.get("target_user_id")
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise MarkRefusal(400, "BAD_REQUEST", "고른 사람 값이 올바르지 않아요.")
-    return value
+    """담당 바꾸기와 시작 취소의 대상."""
+    return _person_id(body.get("target_user_id"), "고른 사람")
 
 
 def _to_uid(body: dict[str, Any]) -> Any:
-    """``to_user_id`` — 안 보냄(None — 누른 사람이 받는다) · 양의 정수(담당 바꾸기에서 받는 사람)."""
-    value = body.get("to_user_id")
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise MarkRefusal(400, "BAD_REQUEST", "받는 사람 값이 올바르지 않아요.")
-    return value
+    """담당 바꾸기에서 받는 사람. 보내지 않으면 누른 사람이 받는다."""
+    return _person_id(body.get("to_user_id"), "받는 사람")
 
 
 def _seen_cancel(body: dict[str, Any]) -> Any:
-    """``seen_cancel`` — 안 보냄(None — 옛 화면 · 다른 화면, 견주지 않음) · true(줄이 보였다) · false(안 보였다). 그 밖은 400."""
+    """제작 시작도 함께 취소된다는 안내를 화면이 보여 줬는지. 보내지 않으면 None 이고 견주지 않는다."""
     value = body.get("seen_cancel")
     if value is not None and not isinstance(value, bool):
         raise MarkRefusal(400, "BAD_REQUEST", "본 취소 안내 값이 올바르지 않아요.")
@@ -164,7 +155,7 @@ def _seen_cancel(body: dict[str, Any]) -> Any:
 
 
 def _actor() -> Any:
-    """로그인한 사람(``_set_current_user`` 가 비활성 · 끊긴 세션은 이미 비웠다)."""
+    """로그인한 사람. 없으면 거절한다."""
     user = getattr(g, "current_user", None)
     if user is None:
         raise MarkRefusal(401, "AUTH_REQUIRED", "로그인이 필요해요.")
@@ -172,12 +163,12 @@ def _actor() -> Any:
 
 
 def _gate_part(user: Any, part: str) -> bool:
-    """파트 문(D53 · D55 · 2026-11-23 §4-12 · §5). 통과하면 남의 장을 대신 처리할 수 있는지(관리자 · 대신)를 돌려준다.
+    """이 사람이 그 파트를 바꿀 수 있는지 보고, 남이 맡은 도면도 처리할 수 있는지를 돌려준다.
 
-    관리자 · 대신(반장) = 네 파트 모두 + 덮어쓰기. 파트 계정 = 계정 파트들 중 하나만(여러 파트도 됨).
+    관리자와 반장은 모든 파트를, 파트 계정은 자기 파트만 바꾼다.
 
     Raises:
-        MarkRefusal: 쓸 수 없는 계정 403 ``PART_REQUIRED`` · 내 파트 밖 403 ``PART_FORBIDDEN``.
+        MarkRefusal: 파트가 없는 계정(``PART_REQUIRED``)이거나 자기 파트가 아닐 때(``PART_FORBIDDEN``).
     """
     mode = part_view_mode(user)
     if mode in (VIEW_ADMIN, VIEW_SUB):
@@ -190,7 +181,7 @@ def _gate_part(user: Any, part: str) -> bool:
 
 
 def _parse_one(body: dict[str, Any]) -> MarkRequest:
-    """한 장 몸 → :class:`MarkRequest`(검사 순서: 주문 · 장 · 파트 · 누름 · 본 상태 · 본 담당 · 본 내 몫 · 대상 · 받는 사람)."""
+    """보낸 값을 읽는다. 여러 개가 틀리면 아래에 적힌 차례에서 맨 앞의 것으로 거절한다."""
     order_id, key = _int_id(body.get("order_id")), _drawing_key(body.get("drawing_key"))
     part = _work_part(body.get("part"))
     action = _choice(body.get("action"), MARK_ACTIONS, "누름")
@@ -200,31 +191,30 @@ def _parse_one(body: dict[str, Any]) -> MarkRequest:
 
 
 def api_part_mark():
-    """도면 한 장 · 내 파트 표시 하나를 바꾼다(작업 시작 · 같이 작업 · 기본 · 완료 · 되돌리기 · 시작 취소 · 담당 바꾸기 ·
-    PC [완료 처리]). 멱등 다시 보냄은 200."""
+    """도면 한 장의 파트 표시 하나를 바꾼다. 이미 그렇게 된 것을 다시 보내면 성공으로 답한다."""
 
     def _handle(db: Any) -> dict[str, Any]:
         user = _actor()
         body = request.get_json(silent=True) or {}
-        req, shown = _parse_one(body), _seen_cancel(body)  # 몸 검사(400)는 지금처럼 파트 문(403)보다 먼저
+        req, shown = _parse_one(body), _seen_cancel(body)  # 값이 틀린 것(400)을 권한(403)보다 먼저 알린다
         override = _gate_part(user, req.part)
         if req.action == ACTION_BASIC and req.part not in BASIC_ALLOWED_PARTS:
             raise MarkRefusal(400, BASIC_NOT_ALLOWED, BASIC_NOT_ALLOWED_MESSAGE)
         if req.action == ACTION_CHECK and not override:
             raise MarkRefusal(403, "PART_FORBIDDEN", CHECK_FORBIDDEN_MESSAGE)
         if req.action == ACTION_TAKEOVER and (req.to_uid not in (None, user.id) or req.seen == "none") and not override:
-            raise MarkRefusal(403, GIVE_FORBIDDEN, GIVE_FORBIDDEN_MESSAGE)  # 남에게 주기 · 미정 카드 주기는 반장 · 관리자만(11-28)
+            raise MarkRefusal(403, GIVE_FORBIDDEN, GIVE_FORBIDDEN_MESSAGE)  # 남에게 주거나 아무도 안 맡은 것을 주는 일
         data = mark_one(db, user, override, req, seen_cancel=shown)
-        floor_alarm.note_mark(db, user, req, data)  # 커밋 전 — 세션 주머니에 적기만(약속 3)
+        floor_alarm.note_mark(db, user, req, data)  # 적어 두기만 한다. 보내는 것은 저장된 뒤다
         return _with_crew(data, user)
 
-    return _run(_handle)
+    return run_write(_handle)
 
 
 def _parse_bulk(body: dict[str, Any]) -> tuple[str, list[tuple[int, str]]]:
-    """일괄 몸 → (파트, 보낸 순서의 (주문, 장) 목록 · 겹침 제거)."""
+    """파트와, 보낸 차례대로 겹치지 않게 모은 (주문, 도면) 목록."""
     part = _work_part(body.get("part"))
-    word = basic_word(part)  # 재단 "기본" · 조립 "조립 없음"(둘 다 받침으로 끝나 '으로')
+    word = basic_word(part)  # "기본"과 "조립 없음" 모두 받침으로 끝나 뒤에 '으로'가 붙는다
     if _choice(body.get("seen"), SEEN_VALUES, "본 상태") != "none":
         raise MarkRefusal(400, "BAD_REQUEST", f"안 본 도면만 한 번에 {word}으로 할 수 있어요.")
     items = body.get("items")
@@ -242,7 +232,7 @@ def _parse_bulk(body: dict[str, Any]) -> tuple[str, list[tuple[int, str]]]:
 
 
 def api_part_marks_basic():
-    """재단 [남은 N장 모두 기본] · 조립 [남은 N장 모두 조립 없음] — 화면이 보낸 목록만. 맞는 장만 바꾸고 나머지는 ``skipped`` 로(전부 실패해도 200)."""
+    """남은 도면을 한 번에 기본(조립은 조립 없음)으로 바꾼다. 바꾸지 못한 것은 ``skipped`` 에 담고, 모두 못 바꿔도 200 이다."""
 
     def _handle(db: Any) -> dict[str, Any]:
         user = _actor()
@@ -252,11 +242,11 @@ def api_part_marks_basic():
             raise MarkRefusal(400, BASIC_NOT_ALLOWED, BASIC_NOT_ALLOWED_MESSAGE)
         return _with_crew(bulk_basic(db, user, override, pairs, part), user)
 
-    return _run(_handle)
+    return run_write(_handle)
 
 
 def _preview_body(args: Any) -> dict[str, Any]:
-    """미리 보기 질의 → 한 장 쓰기 몸과 같은 꼴(같은 :func:`_parse_one` 이 검사한다). 번호 칸은 정수로, 빈 ``seen_by`` 는 null(담당 없음으로 봄)."""
+    """주소에 실린 값을 표시 바꾸기 요청과 같은 꼴로 바꾼다. 빈 ``seen_by`` 는 담당이 없었다는 뜻이다."""
     body: dict[str, Any] = {key: args.get(key) for key in _PREVIEW_TEXT_ARGS if key in args}
     for key in _PREVIEW_ID_ARGS:
         if key not in args:
@@ -265,44 +255,41 @@ def _preview_body(args: Any) -> dict[str, Any]:
         if text.isascii() and text.isdigit():
             body[key] = int(text)
         else:
-            body[key] = None if key == "seen_by" and not text else text  # 숫자가 아닌 글은 _parse_one 이 400 으로 거절
+            body[key] = None if key == "seen_by" and not text else text  # 숫자가 아닌 글은 _parse_one 이 거절한다
     return body
 
 
-def api_part_mark_cancel_preview():
-    """[<파트> 시작 취소] · [<파트> 완료 취소] · [기본 취소]를 누르기 전 — 지금 그 취소를 누르면 제작 시작도 같이 취소되는지(``run_cancelled``). 읽기 전용.
+def _run_cancelled(db: Any) -> bool:
+    """이 취소를 지금 누르면 제작 시작도 함께 취소되는지."""
+    user = _actor()
+    req = _parse_one(_preview_body(request.args))
+    override = _gate_part(user, req.part)
+    if req.action not in PREVIEW_ACTIONS:
+        raise MarkRefusal(400, "BAD_REQUEST", "누름 값이 올바르지 않아요.")
+    return bool(mark_one(db, user, override, req, dry=True)["run_cancelled"])
 
-    문 · 검사 · 판정은 한 장 쓰기와 같다(같은 ``_parse_one`` · ``_gate_part`` · ``mark_one`` — ``dry`` 라 잠금 · 쓰기만 없다). 누르면 거절될
-    누름(409 — 낡은 화면 · 막힌 주문)은 같이 취소될 것도 없으니 ``False``, 그 밖 거절(400 · 401 · 403 · 404)은 쓰기와 같은 답이다.
+
+def api_part_mark_cancel_preview():
+    """취소를 누르기 전에, 제작 시작도 함께 취소되는지(``run_cancelled``) 알려 준다.
+
+    검사와 판정은 실제로 누를 때와 같다. 눌러도 거절될 취소(409)는 함께 취소될 것이 없으니 거짓으로 답한다.
     """
-    db = get_db()
-    try:
-        user = _actor()
-        req = _parse_one(_preview_body(request.args))
-        override = _gate_part(user, req.part)
-        if req.action not in PREVIEW_ACTIONS:
-            raise MarkRefusal(400, "BAD_REQUEST", "누름 값이 올바르지 않아요.")
-        cancelled = bool(mark_one(db, user, override, req, dry=True)["run_cancelled"])
-    except MarkRefusal as refusal:
-        db.rollback()
-        if refusal.status == 409:
-            return _ok({"run_cancelled": False})
-        return _fail(MarkRefusal(refusal.status, refusal.code, refusal.message))
-    except SQLAlchemyError:
-        db.rollback()
-        return _fail(MarkRefusal(500, "READ_FAILED", _READ_FAILED))
-    db.rollback()  # 읽기만 했다 — 세션에 남은 것이 있어도 버린다
-    return _ok({"run_cancelled": cancelled})
+
+    def _handle(db: Any) -> dict[str, Any]:
+        try:
+            return {"run_cancelled": _run_cancelled(db)}
+        except MarkRefusal as refusal:
+            if refusal.status != 409:
+                raise
+            return {"run_cancelled": False}
+
+    return run_read(_handle)
 
 
 def api_part_mark_receivers():
-    """반장 · 관리자의 [담당 바꾸기 ›] 창 "누구에게 줄까요?" — 그 도면을 넘겨받을 수 있는 사람들(맨 앞 '나'). 읽기 전용 · 쿼리 2.
+    """그 도면을 넘겨받을 수 있는 사람들(맨 앞은 나). 반장과 관리자의 담당 바꾸기 창이 쓴다."""
 
-    문은 쓰기와 같다(로그인 · 파트 문 · 반장/관리자 — 파트 계정 403 ``GIVE_FORBIDDEN`` · 남의 공장 도면 403 ``OTHER_FACTORY``). 판정은
-    쓰기와 같은 함수(:func:`~foms.services.production.part_receivers.can_receive`)라 목록에 있는 사람은 쓰기도 받는다(그사이 바뀌면 쓰기가 409).
-    """
-    db = get_db()
-    try:
+    def _handle(db: Any) -> dict[str, Any]:
         user = _actor()
         body = _preview_body(request.args)
         order_id, key = _int_id(body.get("order_id")), _drawing_key(body.get("drawing_key"))
@@ -314,12 +301,15 @@ def api_part_mark_receivers():
         gate = factory_gate(user, order.structured_data, entry, action=ACTION_TAKEOVER, row=row)
         if gate is not None:
             raise MarkRefusal.from_gate(gate)
-        people = list_people(db, user, part, sheet_factory(order.structured_data, entry), row, seat)
-    except MarkRefusal as refusal:
-        db.rollback()
-        return _fail(MarkRefusal(refusal.status, refusal.code, refusal.message))
-    except SQLAlchemyError:
-        db.rollback()
-        return _fail(MarkRefusal(500, "READ_FAILED", _READ_FAILED))
-    db.rollback()  # 읽기만 했다
-    return _ok({"people": people})
+        return {"people": list_people(db, user, part, sheet_factory(order.structured_data, entry), row, seat)}
+
+    return run_read(_handle)
+
+
+#: 옛 endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "production_part_marks.api_part_mark": api_part_mark,
+    "production_part_marks.api_part_marks_basic": api_part_marks_basic,
+    "production_part_marks.api_part_mark_cancel_preview": api_part_mark_cancel_preview,
+    "production_part_marks.api_part_mark_receivers": api_part_mark_receivers,
+}

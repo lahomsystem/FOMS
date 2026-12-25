@@ -37,6 +37,7 @@ from models import (
     SecurityLog,
     User,
 )
+from tests.support.production_marks_paths import module
 from tests.domains.test_production_home_query_count import _count_queries
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _check, _lead
 from tests.domains.test_production_multi_holder_api import _audits
@@ -390,7 +391,7 @@ ROLLBACK_EXTRA_CAP = 14
 def _measure(client, monkeypatch, prepare, press, *, planner: bool) -> int:
     with monkeypatch.context() as patch:
         if not planner:
-            patch.setattr(part_mark_write, "plan_start_rollback", lambda *args, **kwargs: None)
+            patch.setattr(module("part_mark_write"), "plan_start_rollback", lambda *args, **kwargs: None)
         order = prepare()
         resp, n = _count_queries(lambda: press(order))
     assert resp.status_code == 200, resp.get_json()

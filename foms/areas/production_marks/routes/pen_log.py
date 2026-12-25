@@ -6,14 +6,14 @@ import json
 import logging
 import math
 import re
-import time
 from typing import Any
 
-from flask import Blueprint, g, jsonify, request
+from flask import g, request
 
 from foms.areas.production_base.service.home_access import can_view_production_home
+from foms.areas.production_marks.routes.answers import fail, ok
+from foms.areas.production_marks.service.pen_rate import PenRate
 
-production_pen_log_bp = Blueprint("production_pen_log", __name__, url_prefix="/api/production")
 _logger = logging.getLogger("foms.pen")
 _KEY_RE = re.compile(r"^[a-z]{1,8}$")
 _STR_RE = re.compile(r"^[a-z0-9_.-]{1,24}$")
@@ -21,14 +21,7 @@ _MAX_KEYS = 40
 _MAX_LIST = 64
 _MAX_ABS = 1e6
 _MAX_STROKES = 20
-_RATE_LIMIT = 120
-_RATE_WINDOW_SEC = 60.0
-_MAX_TRACKED_USERS = 1000
-_recent: dict[int, list[float]] = {}  # 계정 번호 → 최근 1분 안에 받은 시각들(프로세스 안)
-
-
-def _fail(status: int, code: str, message: str):
-    return jsonify({"success": False, "data": {"code": code}, "error": message}), status
+_rate = PenRate(120)
 
 
 def _num(value: Any) -> int | float | None:
@@ -84,36 +77,23 @@ def _clean_body(payload: Any) -> tuple[dict[str, Any], list[dict[str, Any]]] | N
     return dev, cleaned
 
 
-def _too_many(user_id: int) -> bool:
-    """한 계정이 1분에 120번을 넘게 보냈으면 True(이번 요청도 센다). 계정 1000 개를 넘으면 표를 비운다."""
-    now = time.monotonic()
-    if user_id not in _recent and len(_recent) >= _MAX_TRACKED_USERS:
-        _recent.clear()
-    hits = [t for t in _recent.get(user_id, ()) if now - t < _RATE_WINDOW_SEC]
-    hits.append(now)
-    _recent[user_id] = hits
-    return len(hits) > _RATE_LIMIT
-
-
 def api_production_pen_log():
     """펜 진단 묶음 받기 — 검사만 하고 획마다 ``foms_pen`` 로그 한 줄."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return _fail(401, "LOGIN_REQUIRED", "다시 로그인해 주세요.")
+        return fail(401, "LOGIN_REQUIRED", "다시 로그인해 주세요.")
     if not can_view_production_home(user):
-        return _fail(403, "FORBIDDEN", "생산 화면을 볼 수 있는 직원만 보낼 수 있어요.")
-    if _too_many(user.id):
-        return _fail(429, "TOO_MANY", "너무 자주 보냈어요. 잠시 뒤 다시 보내 주세요.")
+        return fail(403, "FORBIDDEN", "생산 화면을 볼 수 있는 직원만 보낼 수 있어요.")
+    if _rate.too_many(user.id):
+        return fail(429, "TOO_MANY", "너무 자주 보냈어요. 잠시 뒤 다시 보내 주세요.")
     body = _clean_body(request.get_json(silent=True))
     if body is None:
-        return _fail(400, "BAD_LOG", "보낸 값이 올바르지 않아요.")
+        return fail(400, "BAD_LOG", "보낸 값이 올바르지 않아요.")
     dev, strokes = body
     for stroke in strokes:
         _logger.info(json.dumps({"event": "foms_pen", "user": user.id, "dev": dev, "s": stroke},
                                 ensure_ascii=False, separators=(",", ":")))
-    response = jsonify({"success": True, "data": {"n": len(strokes)}, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
+    return ok({"n": len(strokes)})
 
 
-__all__ = ["api_production_pen_log", "production_pen_log_bp"]
+NEW_VIEWS = {"production_pen_log.api_production_pen_log": api_production_pen_log}

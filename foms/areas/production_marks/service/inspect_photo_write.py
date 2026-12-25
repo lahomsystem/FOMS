@@ -1,4 +1,4 @@
-"""inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""검수 사진을 지운다."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from typing import Any
 from foms.areas.production_base.service import inspect_photos as ip
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.part_mark_write import MarkRefusal
+from foms.areas.production_marks.queries.event_trail import add_event_and_audit
 from foms.areas.production_marks.queries.inspect_photo_write import (
-    _alive_order,
-    _event_and_audit,
-    _number,
+    alive_order,
+    drawing_number,
 )
 from foms.areas.production_marks.schemas.inspect_photo_write import (
     FORBIDDEN_MESSAGE,
@@ -38,7 +38,7 @@ def delete_photo(db: Any, user: Any, photo_id: int) -> dict[str, Any]:
     found = ip.find_row(db, photo_id)
     if found is None:
         raise MarkRefusal(404, "NOT_FOUND", PHOTO_GONE_MESSAGE)
-    order = _alive_order(user, lock_order_row(db, int(found.order_id)))
+    order = alive_order(user, lock_order_row(db, int(found.order_id)))
     row = ip.find_row(db, photo_id)  # 잠근 뒤 다시 — 그 사이 다른 태블릿이 먼저 지웠을 수 있다
     if row is None:
         raise MarkRefusal(404, "NOT_FOUND", PHOTO_GONE_MESSAGE)
@@ -52,8 +52,8 @@ def delete_photo(db: Any, user: Any, photo_id: int) -> dict[str, Any]:
         raise MarkRefusal(403, "FORBIDDEN", FORBIDDEN_MESSAGE)
     now = now_utc_naive()
     row.deleted_at, row.deleted_by_user_id, row.deleted_by_name = now, user.id, actor_name(user)
-    number = _number(sd, key)
-    event = _event_and_audit(db, user, order, DELETED_EVENT,
+    number = drawing_number(sd, key)
+    event = add_event_and_audit(db, user, order, DELETED_EVENT,
                              {"photo_id": int(row.id), "drawing_key": key, "drawing_no": number, "factory": factory},
                              f"도면 {number} · 검수 사진 1장" if number else "검수 사진 1장", now)
     enqueue_side_effect(db, source_domain="ORDER_EVENT", source_id=event.id, effect_type="STORAGE_DELETE",

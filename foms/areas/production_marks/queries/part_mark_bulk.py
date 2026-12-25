@@ -1,4 +1,4 @@
-"""part_mark_bulk.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""고른 도면 여러 장을 한꺼번에 '기본'으로 표시한다."""
 
 from __future__ import annotations
 
@@ -50,11 +50,12 @@ def lock_orders(db: Any, order_ids: list[int]) -> dict[int, Order]:
 
 def _bulk_one(user: Any, admin: bool, order: Optional[Order], key: str, row: Any,
               cut_rows: list[Any], part: str = BASIC_ALLOWED_PART) -> tuple[Optional[MarkWrite], list[MarkWrite]]:
-    """일괄의 장 하나 — 한 장 쓰기와 같은 검사(남의 공장 · 보류 · 도면 고치는 중 · 손 체크 포함). → (쓸 것(이미 내가 기본이면 None),
-    같은 시트 옛 줄의 열린 몫 닫기 — 한 장 쓰기와 같은 :func:`~part_mark_write.restart_writes`, 사장님 2026-12-02 답 195 ②).
+    """도면 한 장을 '기본'으로 표시할 내용. 한 장씩 누를 때와 똑같이 공장 · 보류 · 도면 고치는 중 · 손으로 켠 칸을 본다.
+
+    둘째 값은 같은 시트의 옛 도면에 열려 있던 몫을 닫는 줄이다. 이미 내가 기본으로 표시한 도면이면 쓸 것이 없어 첫 값이 None 이다.
 
     Raises:
-        MarkRefusal: 이 장만 건너뛸 까닭(``reason`` = 코드).
+        MarkRefusal: 이 도면만 건너뛸 까닭. ``reason`` 이 코드다.
     """
     order = check_order(order)
     entry = current_entry(order, key, order_card=False)  # 주문 카드(@order)는 일괄 대상이 아니다 — 409 DRAWING_NOT_CURRENT 로 건너뜀

@@ -17,10 +17,10 @@ import datetime
 import pytest
 
 from foms.services.production import mark_crew as mc
-from foms.services.production import part_mark_write
 from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import MarkSnapshot, holder_rows
+from tests.support.production_marks_paths import module
 from tests.domains.test_production_cancel_notice_1127 import _pair
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _check, _lead
 from tests.domains.test_production_multi_holder_api import _audits, _names
@@ -33,7 +33,7 @@ T_ISO = "2026-11-28T01:00:00.123456+00:00"
 @pytest.fixture
 def frozen(monkeypatch):
     """표시 쓰기가 읽는 시계를 한 시각에 세운다 — 모든 누름이 같은 시각을 적는다(시계 눈금 하나 안에 두 요청이 든 꼴)."""
-    monkeypatch.setattr(part_mark_write, "now_utc_naive", lambda: T)
+    monkeypatch.setattr(module("part_mark_write"), "now_utc_naive", lambda: T)
     return T
 
 

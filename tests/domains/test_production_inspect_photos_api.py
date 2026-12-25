@@ -11,8 +11,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.files.list_thumb import list_thumb_key
-from foms.services.production import inspect_photo_write as writer
-from foms.services.production import inspect_photos as ip
+from tests.support.production_marks_paths import module
 from models import (
     DomainSideEffectOutbox,
     Order,
@@ -29,6 +28,8 @@ from tests.domains.test_production_part_marks_api import _code, _login, _order, 
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.query_count import count_queries
 
+writer = module("inspect_photo_write")
+ip = module("inspect_photos")
 URL = "/api/production/inspect-photos"
 
 
@@ -123,7 +124,7 @@ def test_inspector_adds_sees_and_deletes(client, storage):
     row = db_session.get(ProductionInspectPhoto, photo["id"])
     assert row.deleted_by_name == "이검수" and row.deleted_at is not None
     kinds = [e.event_type for e in db_session.query(OrderEvent).filter_by(order_id=order.id).order_by(OrderEvent.id)]
-    assert kinds == [writer.ADDED_EVENT, writer.DELETED_EVENT]
+    assert kinds == ["PRODUCTION_INSPECT_PHOTO_ADDED", "PRODUCTION_INSPECT_PHOTO_DELETED"]
     assert db_session.query(SecurityLog).filter(SecurityLog.action.in_(kinds)).count() == 2
     job = db_session.query(DomainSideEffectOutbox).filter_by(effect_type="STORAGE_DELETE").one()
     assert job.payload["object_key"] == row.storage_key and job.available_at > row.deleted_at

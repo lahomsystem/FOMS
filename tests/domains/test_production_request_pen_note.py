@@ -18,10 +18,9 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
-import foms.api.production.drawing_request as request_api
+from tests.support.production_marks_paths import module
 from db import db_session
 from foms.services.production.drawing_note_write import MESSAGES
-from foms.services.production.request_pen_copy import copy_name, discard_copy, parse_note_id
 from foms.services.storage import StorageAdapter
 from models import Order, OrderAttachment, ProductionDrawingNote, User
 from tests.support.drawing_fix_workbench_seed import day, make_order as workbench_order, sd_of, sales_request
@@ -29,6 +28,8 @@ from tests.support.drawing_fix_workbench_seed import login as workbench_login, p
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_part_claim_seed import code, fresh, login, make_order, make_user
 
+request_api = module("drawing_request")
+pen_copy = module("request_pen_copy")
 URL = "/api/orders/{oid}/production/drawing-request"
 PNG = b"\x89PNG\r\n\x1a\nfake-merged-picture"
 COPY_FOLDER = "drawing_gateway/revisions"
@@ -194,7 +195,7 @@ def test_copy_goes_under_drawing_gateway_revisions_and_lives_apart_from_the_phot
     req = res.get_json()["data"]["request"]
     pen = req["pen"]
     assert pen["key"].startswith(f"orders/{seed.id}/{COPY_FOLDER}/") and pen["key"] == sent.storage.uploads[0]
-    assert pen["filename"] == "도면1_펜기록_박반장.png" == copy_name(1, "박반장")
+    assert pen["filename"] == "도면1_펜기록_박반장.png" == pen_copy.copy_name(1, "박반장")
     assert (pen["by"], pen["drawing_no"]) == ("박반장", 1) and pen["at"].endswith("Z")
     assert len(req["photos"]) == 3 and all(p["key"] != pen["key"] for p in req["photos"])
     assert sent.storage.objects[pen["key"]] == PNG                        # 그 순간 그림 그대로
@@ -274,13 +275,13 @@ def test_rolled_back_request_deletes_its_copy(client, sent, who, monkeypatch):
 
 
 def test_helpers_discard_and_parse_are_safe(sent):
-    discard_copy(sent.storage, None)
-    discard_copy(sent.storage, {"filename": "x"})
+    pen_copy.discard_copy(sent.storage, None)
+    pen_copy.discard_copy(sent.storage, {"filename": "x"})
     assert sent.storage.deleted == []
-    discard_copy(sent.storage, {"key": "orders/1/drawing_gateway/revisions/x.png"})
+    pen_copy.discard_copy(sent.storage, {"key": "orders/1/drawing_gateway/revisions/x.png"})
     assert sent.storage.deleted == ["orders/1/drawing_gateway/revisions/x.png"]
-    assert parse_note_id({}) is None and parse_note_id({"pen_note": None}) is None and parse_note_id({"pen_note": {"note_id": 5}}) == 5
-    assert copy_name(None, "") == "펜기록.png" and copy_name(2, "김/재:단") == "도면2_펜기록_김재단.png"
+    assert pen_copy.parse_note_id({}) is None and pen_copy.parse_note_id({"pen_note": None}) is None and pen_copy.parse_note_id({"pen_note": {"note_id": 5}}) == 5
+    assert pen_copy.copy_name(None, "") == "펜기록.png" and pen_copy.copy_name(2, "김/재:단") == "도면2_펜기록_김재단.png"
 
 
 @pytest.mark.parametrize("why", ["switch_off", "no_pen_write"])
@@ -301,13 +302,13 @@ def test_pen_note_is_403_when_the_switch_is_off_or_the_account_cannot_write(clie
 
 def test_discard_failure_is_logged_not_swallowed(sent, monkeypatch):
     logged: list[str] = []
-    monkeypatch.setattr("foms.services.production.request_pen_copy.log_handled_exception", logged.append)
+    monkeypatch.setattr(pen_copy, "log_handled_exception", logged.append)
 
     def broken(_key):
         raise OSError("가짜 지우기 실패")
 
     sent.storage.delete_file = broken
-    discard_copy(sent.storage, {"key": "orders/1/drawing_gateway/revisions/x.png"})   # 응답을 바꾸지 않게 예외는 밖으로 안 나간다
+    pen_copy.discard_copy(sent.storage, {"key": "orders/1/drawing_gateway/revisions/x.png"})   # 응답을 바꾸지 않게 예외는 밖으로 안 나간다
     assert len(logged) == 1 and "orders/1/drawing_gateway/revisions/x.png" in logged[0]
 
 
