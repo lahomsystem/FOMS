@@ -508,14 +508,17 @@ def _aging_summary(scoped_rows: list[dict]) -> list[dict]:
 
 
 def _totals(rows: list[dict]) -> dict:
-    """필터 적용 후 행들의 금액 합. `None`(금액 미상)은 합산에서 뺀다."""
+    """필터 적용 후 행들의 금액 합. `None`(금액 미상)은 합산에서 뺀다.
+
+    ``balance`` 는 아직 못 받은 주문의 잔금만 더한다. 화면이 '미수 잔금 합'으로 보여 주는 값이다.
+    """
     def _sum(field: str) -> int:
         return sum(r[field] for r in rows if isinstance(r[field], int))
 
     return {
         "shipping_price": _sum("shipping_price"),
         "deposit": _sum("deposit"),
-        "balance": _sum("balance"),
+        "balance": sum(r["balance"] for r in rows if r["receivable"]),
         "overpaid": _sum("overpaid"),
         "receivable_count": sum(1 for r in rows if r["receivable"]),
         "unknown_completion_count": sum(1 for r in rows if not r["completion_date"]),

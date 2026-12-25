@@ -314,12 +314,14 @@ def _aging_summary(rows: list[ListRow]) -> list[AgingSummary]:
 
 
 def _totals(rows: list[ListRow]) -> ListTotals:
+    """걸러 낸 주문의 합계. 잔금은 아직 못 받은 주문만 더한다(화면의 '미수 잔금 합')."""
+    unpaid = [row for row in rows if row["receivable"]]
     return {
         "shipping_price": _known_sum(rows, "shipping_price"),
         "deposit": _known_sum(rows, "deposit"),
-        "balance": _known_sum(rows, "balance"),
+        "balance": _known_sum(unpaid, "balance"),
         "overpaid": _known_sum(rows, "overpaid"),
-        "receivable_count": sum(row["receivable"] for row in rows),
+        "receivable_count": len(unpaid),
         "unknown_completion_count": sum(not row["completion_date"] for row in rows),
     }
 
