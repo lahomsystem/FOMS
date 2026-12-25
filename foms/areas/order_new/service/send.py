@@ -10,12 +10,12 @@ from flask import jsonify, session
 
 from foms.areas.order_new.service.draft_payload import _draft_flags, _draft_load_date, _draft_payload_to_structured
 from foms.areas.order_new.service.drafts import OrderDraftNotFoundError, record_draft_send
+from foms.core.auth import log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.feature_flags import wizard_new_order_enabled
 from foms.services.orders.construction_type import PARTNER_CONSTRUCTION_TYPE
-from foms.web.auth import log_access
 from models import OrderDraft, User
 
 logger = logging.getLogger(__name__)

@@ -21,6 +21,7 @@ from foms.areas.order_stage.service.status import (
     should_canonicalize_main_status,
 )
 from foms.areas.order_stage.service.status_logistics import apply_canonical_logistics, close_logistics_or_error
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.erp_display import get_today_kst
 from foms.services.erp_order_flags import is_erp_order_record
@@ -45,7 +46,6 @@ from foms.services.orders.status_constants import BULK_ACTION_STATUS, STATUS
 from foms.services.orders.trash_mirror import invalidate_trash_caches, soft_delete_with_trash_mirror
 from foms.services.production.complete_move import production_complete_move_block
 from foms.services.production.part_marks_query import marks_by_order
-from foms.web.auth import get_user_by_id, log_access
 from models import Order
 
 

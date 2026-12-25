@@ -479,6 +479,23 @@ function recaptureBaseline() {
   try { captureEditBaseline(); } catch (e) {}
 }
 
+/**
+ * PUSH 나 AS 도면 확인이 주문 번호를 from 에서 to 로 올렸다. 이 폼에 없는 기록만 적으니, 그 앞 번호를 보고 쓴 작업본은 새 번호를 본
+ * 것과 같다 — 안 옮기면 이어쓴 뒤 저장할 때 고친 사람이 없는데 덮어쓸지 묻는다.
+ */
+function followRecordVersion(from, to) {
+  if (!isEditMode()) return;
+  function move(snap) {
+    if (snap.base_version === from) snap.base_version = to;
+    return snap;
+  }
+  const working = readJson(workStorageKey());
+  if (working && working.base_version === from) {
+    try { localStorage.setItem(workStorageKey(), JSON.stringify(move(working))); } catch (e) {}
+  }
+  updateWaiting(move);
+}
+
 export function startOrderAutosave(): void {
   if (window.__ERP_AUTOSAVE_BOUND) return;
 
@@ -520,7 +537,7 @@ export function startOrderAutosave(): void {
   });
 
   window.__ERP_AUTOSAVE_BOUND = true;
-  offer('fomsErpAutosave', { clearLocal: clearLocal, saveServer: saveServer, start: start, isDirty: isDirty, hasUnsavedEdits: hasUnsavedEdits, recaptureBaseline: recaptureBaseline }, { forOldScripts: true });
+  offer('fomsErpAutosave', { clearLocal: clearLocal, saveServer: saveServer, start: start, isDirty: isDirty, hasUnsavedEdits: hasUnsavedEdits, recaptureBaseline: recaptureBaseline, followRecordVersion: followRecordVersion }, { forOldScripts: true });
 
   // erp-order-shared.js가 surface를 준비한 뒤 시작. ERP 탭이 늦게 활성화되는
   // 경우(?open=erp-order 아님)도 탭 최초 표시에서 start.

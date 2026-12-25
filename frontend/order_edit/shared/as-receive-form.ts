@@ -5,7 +5,7 @@ import { erpAsReceiveCanReseedBilling, erpOpenAsReceiveModal } from './as-receiv
 import { erpShowLatestAfterAsRegister } from './load';
 import { erpNotifyAsReceiveResult, erpSetStatus } from './notice';
 import { erpResolveCurrentOrderId } from './order-id';
-import { erpApplyAsStageDisplay } from './orderer';
+import { erpShowRegisteredAsStatus } from './orderer';
 import { erpFocusWithoutScroll, erpSaveStructured } from './save';
 import { erpApplyAsOwnersAfterRegister, erpApplyAsRegisterWorkers } from './workers';
 
@@ -359,8 +359,7 @@ export function initAsReceiveModal() {
                 if (window.fomsAsReceiveDraft) window.fomsAsReceiveDraft.clear(targetId);
                 // workflow.stage 는 건드리지 않고 표시만 바꾼다 - AS 축은 본공정 stage 와
                 // 직교하고(STATE-AS-01), 서버 _pin_form_stage_to_server 가 폐기한다.
-                if (stageInput) stageInput.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
-                erpApplyAsStageDisplay(true);
+                erpShowRegisteredAsStatus(stageInput, regData.new_status);
 
                 bootstrap.Modal.getInstance(modalEl)?.hide();
                 erpSetStatus('AS 접수 저장 중...');

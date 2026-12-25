@@ -3,7 +3,7 @@
 from flask import current_app, flash, redirect, request, session, url_for
 
 from foms.areas.order_list.service.copy import OrderCopyError, copy_orders_batch
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_field_change
 from foms.services.datetime_kst import now_utc_naive
@@ -14,7 +14,6 @@ from foms.services.orders.order_create import OrderCreateError
 from foms.services.orders.state_axes import open_as_outranks_main_status_write
 from foms.services.orders.status_constants import STATUS
 from foms.services.request_utils import get_preserved_filter_args
-from foms.web.auth import get_user_by_id, log_access, role_required
 from foms.web.orders.listing import _form_owner_user_id
 from models import Order
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_field_change
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.web.auth import log_access
 
 
 def _audit_stage_override_status(results: list[dict[str, Any]], user_id: Any) -> None:

@@ -317,13 +317,16 @@ def test_listeners_hang_only_once(sides: tuple[Side, Side]) -> None:
 def test_who_saved(user: Any) -> None:
     app = Flask(__name__)
     app.secret_key = "x"
-    pairs = ((old_date, new_date), (old_payment, new_payment))
+    pairs = (
+        (old_date._resolve_event_actor_and_source, new_date.event_actor_and_source),
+        (old_payment._resolve_event_actor_and_source, new_payment._resolve_event_actor_and_source),
+    )
     for old, new in pairs:
-        assert new._resolve_event_actor_and_source() == old._resolve_event_actor_and_source() == (None, "system")
+        assert new() == old() == (None, "system")
         with app.test_request_context("/orders/1"):
             flask_session["user_id"] = user
-            answer = old._resolve_event_actor_and_source()
-            assert new._resolve_event_actor_and_source() == answer
+            answer = old()
+            assert new() == answer
             assert answer == (int(user) if str(user or "").isdigit() else None, "/orders/1")
 
 

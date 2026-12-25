@@ -6,7 +6,7 @@ from flask import current_app, flash, make_response, redirect, render_template, 
 from sqlalchemy import String, or_
 
 from foms.areas.order_list.service.listing import HAPPY_CALL_BADGE_STAGES, _extract_orderer_from_options
-from foms.core.auth import login_required
+from foms.core.auth import get_request_user, login_required
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import partner_mark_name
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
@@ -23,7 +23,6 @@ from foms.services.post_auth_navigation import (
     should_use_erp_mobile_home,
 )
 from foms.services.request_utils import get_search_query_arg
-from foms.web.auth import get_request_user
 from models import Order
 
 

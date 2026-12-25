@@ -8,6 +8,7 @@ from typing import Any, Optional
 from flask import current_app, jsonify, request, session
 from sqlalchemy.orm import Session
 
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
@@ -15,7 +16,6 @@ from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_mutation_policy import Decision, POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.orders.status_constants import CABINET_STATUS
-from foms.web.auth import get_user_by_id, log_access
 from models import Order, OrderEvent
 
 #: typed adapter 가 쓰는 유일한 두 필드(generic coercion 금지). OrderEvent.event_type·receipt

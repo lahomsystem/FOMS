@@ -66,6 +66,7 @@ import {
   ERP_ORDER_ENABLED,
   erpCanUsePersistedOrderAction,
   erpEnsureDraftOrderId,
+  erpFollowRecordVersion,
   erpGetDraftEndpoint,
   erpGetDraftRequestToken,
   erpIsDraftBackedOrder,
@@ -131,6 +132,7 @@ export function offerOrderEditNames(): void {
   offer('erpRefreshSpecCalcForOrderer', erpRefreshSpecCalcForOrderer, { forOldScripts: true });
   offer('syncWorkflowStageByOrderer', syncWorkflowStageByOrderer, { forOldScripts: true });
   offer('erpApplyAsStageDisplay', erpApplyAsStageDisplay, { forOldScripts: true });
+  offer('erpFollowRecordVersion', erpFollowRecordVersion, { forOldScripts: true });
   offer('syncWorkflowStageByMeasurementDate', syncWorkflowStageByMeasurementDate, { forOldScripts: true });
   offer('adjustTextareaHeight', adjustTextareaHeight, { forOldScripts: true });
   offer('erpGetDraftEndpoint', erpGetDraftEndpoint, { forOldScripts: true });

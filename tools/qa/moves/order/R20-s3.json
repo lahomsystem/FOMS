@@ -150,7 +150,13 @@
     "foms.api.erp_orders_structured:api_get_order_detail_payload": "foms.areas.order_save.routes.read:api_get_order_detail_payload",
     "foms.api.erp_orders_structured:api_patch_order_structured_fields": "foms.areas.order_save.routes.patch:api_patch_order_structured_fields",
     "foms.api.erp_orders_structured:api_put_order_structured": "foms.areas.order_save.routes.put:api_put_order_structured",
-    "foms.api.erp_orders_structured:api_payment_confirm": "foms.areas.order_save.routes.payment_confirm:api_payment_confirm"
+    "foms.api.erp_orders_structured:api_payment_confirm": "foms.areas.order_save.routes.payment_confirm:api_payment_confirm",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

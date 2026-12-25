@@ -34,6 +34,6 @@ def resolve_initial_workflow_stage(
     if _has_measurement_date(schedule, items):
         return "MEASURE"
     orderer_name = (orderer or "").strip()
-    if orderer_name and orderer_name != current_company().brand_keyword:
+    if orderer_name and orderer_name != current_company().default_orderer:
         return "MEASURE"
     return "RECEIVED"

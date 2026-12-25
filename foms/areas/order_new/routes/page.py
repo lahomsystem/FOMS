@@ -7,7 +7,7 @@ from typing import Optional
 from flask import current_app, flash, redirect, render_template, request, session, url_for
 
 from foms.areas.order_new.service.create import OrderCreateError, create_order, resolve_order_owner
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
 from foms.services.feature_flags import should_render_new_order_wizard
@@ -20,7 +20,6 @@ from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
 )
 from foms.services.request_utils import redirect_if_legacy_open_erp_beta
-from foms.web.auth import get_user_by_id, log_access, role_required
 from models import User
 
 

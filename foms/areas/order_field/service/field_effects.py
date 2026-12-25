@@ -15,6 +15,7 @@ from foms.api.cs.as_orders import (
     _scope_hash,
 )
 from foms.areas.order_field.service.field_values import _as_date_changed, _build_order_update_response
+from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_field_change
 from foms.services.construction.as_board import AsCompleteDenied, require_as_completer
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
@@ -38,7 +39,6 @@ from foms.services.orders.order_mutation_policy import user_can
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.status_constants import is_logistics_board_status
 from foms.services.shipment_change_alerts import _dates_to_md
-from foms.web.auth import log_access
 from models import Order
 
 

@@ -21,6 +21,7 @@ import {
   ERP_ORDER_ENABLED,
   ORDER_ID,
   erpCanUsePersistedOrderAction,
+  erpFollowRecordVersion,
   erpIsDraftBackedOrder,
   getErpOrderConfigElement,
   isErpOrderDraftMode,
@@ -333,6 +334,7 @@ export function fomsMountErpOrderSurface() {
                     return;
                 }
                 if (result.success) {
+                    erpFollowRecordVersion(orderId, result);
                     if (typeof erpMarkChannelPushSent === 'function') {
                         erpMarkChannelPushSent(pushKind, new Date().toISOString());
                     }
@@ -365,6 +367,7 @@ export function fomsMountErpOrderSurface() {
             const data = await resp.json();
 
             if (data.success) {
+                erpFollowRecordVersion(orderId, data);
                 if (typeof erpMarkChannelPushSent === 'function') {
                     erpMarkChannelPushSent(pushKind, new Date().toISOString());
                 }

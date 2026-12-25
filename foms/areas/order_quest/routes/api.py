@@ -8,7 +8,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_quest.service.approve import approve_quest_from_payload
 from foms.areas.order_quest.service.approve_steps import _audit_quest
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.erp_policy import (
     STAGE_LABELS,
@@ -20,7 +20,6 @@ from foms.services.erp_policy import (
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.quest_approve_authz import find_stage_quest as _find_stage_quest
 from foms.services.orders.quest_approve_cta import display_quest_title
-from foms.web.auth import role_required
 from models import Order, User
 
 

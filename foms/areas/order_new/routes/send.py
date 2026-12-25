@@ -23,7 +23,7 @@ from foms.areas.order_new.service.send import (
     _user_id,
     _validate_change_note,
 )
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.channel_client import is_configured as channel_is_configured
 from foms.services.channel_draft_push import collect_draft_measure_files, push_measure_room_for_draft
@@ -38,7 +38,6 @@ from foms.services.kakao_alimtalk import (
     render_preview,
     send_alimtalk_for_sd,
 )
-from foms.web.auth import role_required
 
 
 # ---------------------------------------------------------------------------

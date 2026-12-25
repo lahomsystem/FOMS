@@ -129,7 +129,13 @@
     "foms.api.erp_order_draft:_inherit_draft_send_history": "foms.areas.order_new.service.draft_payload:_inherit_draft_send_history",
     "foms.api.erp_order_draft:WIZARD_DRAFT_KEY_META": "foms.areas.order_new.queries.draft_payload:WIZARD_DRAFT_KEY_META",
     "foms.api.erp_order_draft:_RESUBMIT_LOOKBACK": "foms.areas.order_new.queries.draft_payload:_RESUBMIT_LOOKBACK",
-    "foms.api.erp_order_draft:_already_submitted_order_id": "foms.areas.order_new.queries.draft_payload:_already_submitted_order_id"
+    "foms.api.erp_order_draft:_already_submitted_order_id": "foms.areas.order_new.queries.draft_payload:_already_submitted_order_id",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

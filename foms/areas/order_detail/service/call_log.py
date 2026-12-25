@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_detail.queries.call_log import _resolve_by_name
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
-from foms.web.auth import get_user_by_id, log_access
 from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)

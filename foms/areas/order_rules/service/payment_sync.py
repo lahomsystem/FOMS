@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from foms.areas.order_rules.queries.payment_sync import load_committed_structured_data
 from foms.areas.order_rules.service import date_sync
 from foms.areas.order_rules.service.display_fields import erp_deposit_amount_from_structured
+from foms.core.auth import event_actor_and_source
 from foms.services.estimate_service import (
     _extract_discount_amount,
     _extract_free_input_amount,
@@ -148,11 +149,11 @@ def _is_draft_structured_data(sd: Any) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# actor·세션 상태 (date_sync 의 것을 가져다 쓴다)
+# actor·세션 상태
 # --------------------------------------------------------------------------- #
 def _resolve_event_actor_and_source() -> tuple[int | None, str]:
-    """이벤트 기록자(actor)와 쓰기 경로 힌트 — ``date_sync`` 의 것을 머리말만 바꿔 쓴다."""
-    return date_sync._resolve_event_actor_and_source("[PaymentSync]", logger)
+    """이벤트 기록자(actor)와 쓰기 경로 힌트 — 바탕의 것을 머리말만 바꿔 쓴다."""
+    return event_actor_and_source("[PaymentSync]", logger)
 
 
 def _origin_state(session: Any) -> dict[int, dict[str, Any]]:

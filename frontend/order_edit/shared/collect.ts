@@ -10,7 +10,7 @@ import { _erpBoolConfirmed } from './words';
  * 이 폼에 칸이 없는 최상위 키. 저장(PUT /structured)은 본문 전체로 JSONB 를 바꿔 끼우므로 화면 사본의 값을 그대로 되실어
  * 보낸다(AS as_content 등). 사람이 이 폼에서 고친 것이 아니라서, 자동 저장은 '고친 것이 있나'를 볼 때 이 키를 뺀다
  * (erp-order-autosave.js editedParts).
- * 도면 축·퀘스트·고객확인(blueprint)은 싣지 않는다 — 서버가 폼 값과 무관하게 저장 순간의 서버값으로 고정한다
+ * 도면 축·퀘스트·고객확인(blueprint)·PUSH 기록은 싣지 않는다 — 서버가 폼 값과 무관하게 저장 순간의 서버값으로 고정한다
  * (structured_form_projection.lock_server_owned_keys). 화면 사본에는 ERP_LOCAL_ONLY_TRACE_KEYS 로 옮겨 담는다.
  */
 export const ERP_PRESERVED_TOP_LEVEL_KEYS = [
@@ -18,11 +18,6 @@ export const ERP_PRESERVED_TOP_LEVEL_KEYS = [
     'assignments',
     'meta',
     'estimate_preview',
-    'channeltalk_push',
-    'channeltalk_push_drawing',
-    'channeltalk_push_estimate',
-    'channeltalk_push_as',
-    'channeltalk_push_measure_room',
 ];
 
 export function erpCollectStructured() {

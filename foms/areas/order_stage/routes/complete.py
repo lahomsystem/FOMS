@@ -11,13 +11,12 @@ from foms.areas.order_stage.service.admin_override import (
     resolve_admin_override,
 )
 from foms.areas.order_stage.service.item_done_undo import item_construction_done_undo_response
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.orders.complete_path_policy import uses_regional_completion
 from foms.services.orders.cs_complete_service import CS_STAGES, POLICY_CS_COMPLETE, complete_order_as_cs
 from foms.services.orders.state_axes import read_main_stage
-from foms.web.auth import get_user_by_id
 from models import Order
 
 _POLICY_CS_COMPLETE = POLICY_CS_COMPLETE

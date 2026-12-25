@@ -115,7 +115,13 @@
     "foms.services.order_event_display:generate_change_description": "foms.areas.order_changes.service.event_description:generate_change_description",
     "foms.services.order_event_display:_resolve_payload_transition": "foms.areas.order_changes.service.event_description:_resolve_payload_transition",
     "foms.services.order_event_display:format_timeline_meta": "foms.areas.order_changes.service.event_description:format_timeline_meta",
-    "foms.services.order_event_display:format_timeline_description": "foms.areas.order_changes.service.event_description:format_timeline_description"
+    "foms.services.order_event_display:format_timeline_description": "foms.areas.order_changes.service.event_description:format_timeline_description",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

@@ -7,10 +7,10 @@ from typing import Optional
 from flask import current_app, jsonify, request, session
 
 from foms.areas.order_list.service.copy import OrderCopyError, copy_orders_batch
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.common.dashboard_cache import invalidate_all_dashboard_slice_caches
 from foms.services.orders.order_create import OrderCreateError
-from foms.web.auth import get_user_by_id, log_access
 
 
 def _valid_order_ids(raw_order_ids) -> list[int]:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.api.files.routes import build_file_download_url
+from foms.core.files import file_download_url
 from foms.areas.order_rules.queries.card_files import detail_attachments
 from foms.areas.order_rules.service.card_attachments import (
     _attachment_full_view_url,
@@ -242,7 +242,7 @@ def _mobile_attachment_item_dict(att) -> dict[str, Any]:
     thumb_url = _attachment_thumbnail_url(att)
     view_url = _attachment_full_view_url(att)
     storage_key = (getattr(att, "storage_key", None) or "").strip()
-    download_url = build_file_download_url(storage_key) if storage_key else None
+    download_url = file_download_url(storage_key) if storage_key else None
     return {
         "label": label,
         "category": cat,

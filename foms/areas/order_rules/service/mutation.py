@@ -62,6 +62,11 @@ class MutationResult:
     read_receipt_id: str
     replayed: bool
 
+    def version_step(self) -> dict:
+        """화면이 들고 있는 판 번호를 따라 올릴 때 쓰는 앞 번호와 새 번호."""
+        version = self.body["resources"][0]["resulting_version"]
+        return {"base_mutation_version": version - 1, "mutation_version": version}
+
 
 def _replay(receipt: OrderMutationReceipt) -> MutationResult:
     """저장된 receipt 를 replay 결과로 감싼다."""

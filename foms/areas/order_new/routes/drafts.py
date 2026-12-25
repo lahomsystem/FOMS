@@ -7,7 +7,7 @@ from typing import Any
 
 from flask import jsonify, request, session
 
-from foms.api.files.routes import build_file_view_url
+from foms.core.files import file_view_url
 from foms.areas.order_new.queries.draft_payload import WIZARD_DRAFT_KEY_META, _already_submitted_order_id
 from foms.areas.order_new.queries.drafts import delete_draft, get_draft
 from foms.areas.order_new.service.create import create_order
@@ -35,7 +35,7 @@ from foms.areas.order_new.service.drafts import (
     upsert_draft,
     validate_draft_payload,
 )
-from foms.core.auth import login_required
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
@@ -48,7 +48,6 @@ from foms.services.orders.estimate_defaults import (
 )
 from foms.services.orders.status_constants import STATUS
 from foms.services.storage import get_storage
-from foms.web.auth import log_access, role_required
 
 
 def _wizard_enabled() -> bool:
@@ -268,7 +267,7 @@ def api_upload_order_draft_attachment() -> tuple[Any, int]:
                 "data": {
                     "tmp_key": tmp_key,
                     "filename": file.filename,
-                    "view_url": build_file_view_url(tmp_key),
+                    "view_url": file_view_url(tmp_key),
                 },
             }
         ),

@@ -14,13 +14,12 @@ from foms.areas.order_trash.service.trash_rows import (
     _restore_trashed_order,
     logger,
 )
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.gnav_contract import gnav_orders_layout_parent, wants_gnav_fragment
 from foms.services.orders.change_reason import reason_label, record_action_reason
 from foms.services.orders.draft_guard import DRAFT_NOT_RESTORABLE_LABEL, is_unrestorable_trashed_draft
 from foms.services.request_utils import get_preserved_filter_args
-from foms.web.auth import get_user_by_id, log_access, role_required
 from models import Order
 
 

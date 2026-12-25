@@ -388,7 +388,13 @@
     "foms.services.erp_actions.construction_notice:steps": "foms.areas.order_inbox.service.construction_notice:steps",
     "foms.services.erp_actions.construction_notice:ran": "foms.areas.order_inbox.service.construction_notice:ran",
     "foms.services.erp_actions.construction_notice:deadline": "foms.areas.order_inbox.service.construction_notice:deadline",
-    "foms.services.erp_actions.construction_notice:scope": "foms.areas.order_inbox.service.construction_notice:scope"
+    "foms.services.erp_actions.construction_notice:scope": "foms.areas.order_inbox.service.construction_notice:scope",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

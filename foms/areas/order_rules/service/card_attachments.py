@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from foms.api.files.routes import build_file_download_url, build_file_view_url
+from foms.core.files import file_download_url, file_view_url
 from foms.areas.order_rules.queries.card_files import preview_attachments, recent_events
 from foms.services.drawing_confirm_cleanup import drop_superseded_drawing_rows
 from foms.services.files.list_thumb import list_thumb_url
@@ -70,7 +70,7 @@ def _attachment_thumbnail_url(attachment) -> str | None:
     """Small generated thumb (typically max 300px) — queue cards only."""
     thumb_key = (getattr(attachment, "thumbnail_key", None) or "").strip()
     if thumb_key:
-        return build_file_view_url(thumb_key)
+        return file_view_url(thumb_key)
     return None
 
 
@@ -82,7 +82,7 @@ def _attachment_full_view_url(attachment) -> str | None:
     file_type = (getattr(attachment, "file_type", None) or "").strip().lower()
     filename = getattr(attachment, "filename", None)
     if file_type == "image" or _is_image_filename(filename):
-        return build_file_view_url(storage_key)
+        return file_view_url(storage_key)
     return None
 
 
@@ -118,7 +118,7 @@ def _queue_preview_item_from_attachment(att) -> dict[str, str] | None:
     }
     label = filename or category_labels.get(cat, "첨부")
     storage_key = (getattr(att, "storage_key", None) or "").strip()
-    download_url = build_file_download_url(storage_key) if storage_key else view_url
+    download_url = file_download_url(storage_key) if storage_key else view_url
     return {
         "thumb": thumb_url,
         "view": view_url,

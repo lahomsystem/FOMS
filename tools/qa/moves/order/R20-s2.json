@@ -145,7 +145,13 @@
     "foms.api.erp_orders_structured:_CUSTOMER_PLACEHOLDERS": "foms.areas.order_save.schemas.save:_CUSTOMER_PLACEHOLDERS",
     "foms.api.erp_orders_structured:_PRODUCT_PLACEHOLDERS": "foms.areas.order_save.schemas.save:_PRODUCT_PLACEHOLDERS",
     "foms.api.erp_orders_structured:_ERP_DRAFT_TOKEN_MAX_LENGTH": "foms.areas.order_save.schemas.save:_ERP_DRAFT_TOKEN_MAX_LENGTH",
-    "foms.api.erp_orders_structured:_PAYMENT_TYPE_LABELS": "foms.areas.order_save.schemas.save:_PAYMENT_TYPE_LABELS"
+    "foms.api.erp_orders_structured:_PAYMENT_TYPE_LABELS": "foms.areas.order_save.schemas.save:_PAYMENT_TYPE_LABELS",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

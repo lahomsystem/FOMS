@@ -17,7 +17,7 @@ from foms.areas.order_save.service.save_events import (
     _record_structured_events,
     _save_note,
 )
-from foms.core.auth import login_required
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.common.dashboard_cache import (
@@ -41,7 +41,6 @@ from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
 )
 from foms.services.orders.structured_diff import diff_structured
-from foms.web.auth import log_access, role_required
 
 
 @login_required

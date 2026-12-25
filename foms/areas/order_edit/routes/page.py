@@ -19,7 +19,7 @@ from foms.areas.order_edit.service.ledger import (
     _flat_ledger_changes,
 )
 from foms.areas.order_edit.service.view_context import build_order_edit_get_context
-from foms.core.auth import login_required
+from foms.core.auth import get_request_user, login_required, role_required
 from foms.core.db import get_db
 from foms.services.erp_order_deeplink import resolve_edit_return_back_endpoint
 from foms.services.erp_order_flags import is_erp_order_record
@@ -32,7 +32,6 @@ from foms.services.orders.logistics_overlay import close_logistics_before_main
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.regional_missing_orders import MISSING_ORDERS_EDIT_RETURN_URL, MISSING_ORDERS_RETURN_TO
 from foms.services.request_utils import get_preserved_filter_args, redirect_if_legacy_open_erp_beta
-from foms.web.auth import get_request_user, role_required
 from models import Order
 
 

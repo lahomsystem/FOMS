@@ -156,6 +156,24 @@ export function erpApplyAsStageDisplay(force) {
     stageEl.selectedIndex = 0;
 }
 
+/**
+ * AS 접수가 바꾼 AS 상태를 화면에 적는다. 끝난 AS 를 다시 접수하면 화면을 그릴 때 적힌 '완료'가 남아 있어, 단계 칸과
+ * 배지가 새로 고칠 때까지 'AS 완료'로 보인다.
+ */
+export function erpShowRegisteredAsStatus(stageEl, newStatus) {
+    const label = { AS_RECEIVED: '접수', AS: '처리' }[newStatus] || '접수';
+    if (stageEl) {
+        stageEl.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
+        stageEl.dataset.erpAsLabel = label;
+    }
+    const badge = document.querySelector('[data-erp-as-status].badge, .erp-mobile-stage-row__as');
+    if (badge) {
+        badge.setAttribute('data-erp-as-status', newStatus || 'AS_RECEIVED');
+        badge.textContent = 'AS: ' + label;
+    }
+    erpApplyAsStageDisplay(true);
+}
+
 export const syncWorkflowStageByMeasurementDate =
     window.syncWorkflowStageByMeasurementDate ||
     function syncWorkflowStageByMeasurementDate() {

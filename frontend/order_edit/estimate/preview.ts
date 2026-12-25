@@ -686,6 +686,7 @@ async function _runEstimateChannelPush(btn, resendState) {
         const data = await resp.json();
 
         if (data.success) {
+            if (typeof window.erpFollowRecordVersion === 'function') window.erpFollowRecordVersion(orderId, data);
             if (typeof window.erpMarkChannelPushSent === 'function') {
                 window.erpMarkChannelPushSent('estimate', new Date().toISOString());
             }

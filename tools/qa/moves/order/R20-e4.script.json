@@ -90,7 +90,8 @@
         "static/js/orders/erp-order-autosave.js:settleEditSnaps",
         "static/js/orders/erp-order-autosave.js:start",
         "static/js/orders/erp-order-autosave.js:isDirty",
-        "static/js/orders/erp-order-autosave.js:recaptureBaseline"
+        "static/js/orders/erp-order-autosave.js:recaptureBaseline",
+        "static/js/orders/erp-order-autosave.js:followRecordVersion"
       ]
     },
     "frontend/order_edit/autosave/restore.ts": {

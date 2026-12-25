@@ -22,7 +22,7 @@ from foms.areas.order_save.service.draft_session import (
     _structured_has_meaningful_content,
 )
 from foms.areas.order_save.service.save_events import _emit_draft_created_event, _event_actor_user_id
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.platform.db_lock_timeout import SAVE_FAILED_MESSAGE, is_lock_wait_timeout, lock_wait_timeout_payload
 from foms.services.datetime_kst import now_kst, now_utc_naive
@@ -36,7 +36,6 @@ from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_PRODUCT,
 )
 from foms.services.shipment.packing_factory import strip_client_packing_state
-from foms.web.auth import role_required
 from models import Order, OrderEvent
 
 

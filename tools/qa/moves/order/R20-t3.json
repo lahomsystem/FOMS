@@ -136,7 +136,13 @@
     "foms.services.orders.erp_automation:_meta_auto_key": "foms.areas.order_stage.queries.auto_tasks:_meta_auto_key",
     "foms.services.orders.erp_automation:_active_auto_tasks_by_key": "foms.areas.order_stage.queries.auto_tasks:_active_auto_tasks_by_key",
     "foms.services.orders.erp_automation:ensure_auto_task": "foms.areas.order_stage.service.auto_tasks:ensure_auto_task",
-    "foms.services.orders.erp_automation:apply_auto_tasks": "foms.areas.order_stage.service.auto_tasks:apply_auto_tasks"
+    "foms.services.orders.erp_automation:apply_auto_tasks": "foms.areas.order_stage.service.auto_tasks:apply_auto_tasks",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

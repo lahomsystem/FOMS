@@ -2,9 +2,8 @@
 
 from foms.areas.order_stage.service.status import update_order_status_response
 from foms.areas.order_stage.service.status_bulk import bulk_update_order_status_response
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.services.erp_display import get_today_kst
-from foms.web.auth import role_required
 
 
 @login_required

@@ -42,7 +42,7 @@ from foms.areas.order_save.service.save_events import (
     _save_note,
     _sync_identity_flat_columns,
 )
-from foms.core.auth import login_required
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.areas.order_save.routes.if_match import if_match_enforced
 from foms.services.audit_message_display import describe_order_action
@@ -79,7 +79,6 @@ from foms.services.orders.revision import (
 from foms.services.orders.structured_diff import DiffResult, diff_structured
 from foms.services.orders.structured_item_uid import ensure_item_uids
 from foms.services.shipment.item_workers import normalize_item_workers, order_names
-from foms.web.auth import log_access, role_required
 from models import Order
 
 

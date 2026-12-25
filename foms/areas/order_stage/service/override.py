@@ -26,6 +26,7 @@ from foms.areas.order_stage.service.override_targets import (
     classify_override_target,
     split_override_targets,
 )
+from foms.core.auth import log_access
 from foms.core.db import get_db
 from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
@@ -39,7 +40,6 @@ from foms.services.orders.items_construction_gate import (
 from foms.services.orders.logistics_overlay import close_logistics_before_main
 from foms.services.orders.revision import MAX_RESOURCES, RevisionError, execute_order_mutation
 from foms.services.orders.stage_override import AS_OVERLAY_BLOCK_MESSAGE, OVERRIDE_ALLOWED_ROLES, apply_stage_override
-from foms.web.auth import log_access
 from models import Order, User
 
 #: override mutation 의 receipt idempotency scope 문자열(POLICY_REGISTRY 무관 — REV-00 receipt

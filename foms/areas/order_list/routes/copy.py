@@ -1,8 +1,7 @@
 """고른 주문을 복사하는 주소."""
 
 from foms.areas.order_list.service.copy_request import copy_orders_response
-from foms.core.auth import login_required
-from foms.web.auth import role_required
+from foms.core.auth import login_required, role_required
 
 
 @login_required

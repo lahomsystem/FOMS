@@ -71,6 +71,7 @@
         "static/js/orders/erp-order-shared.js:erpSavedStagePastReceived",
         "static/js/orders/erp-order-shared.js:syncWorkflowStageByOrderer",
         "static/js/orders/erp-order-shared.js:erpApplyAsStageDisplay",
+        "static/js/orders/erp-order-shared.js:erpShowRegisteredAsStatus",
         "static/js/orders/erp-order-shared.js:syncWorkflowStageByMeasurementDate",
         "static/js/orders/erp-order-shared.js:adjustTextareaHeight"
       ]
@@ -84,6 +85,7 @@
         "static/js/orders/erp-order-shared.js:erpGetDraftRequestToken",
         "static/js/orders/erp-order-shared.js:erpSetDraftBanner",
         "static/js/orders/erp-order-shared.js:erpSetOrderId",
+        "static/js/orders/erp-order-shared.js:erpFollowRecordVersion",
         "static/js/orders/erp-order-shared.js:erpEnsureDraftOrderId",
         "static/js/orders/erp-order-shared.js:erpRequireOrderIdOrWarn",
         "static/js/orders/erp-order-shared.js:erpResolveCurrentOrderId",
@@ -155,8 +157,8 @@
         "static/js/orders/erp-order-shared.js:erpCalculateRemaining",
         "static/js/orders/erp-order-shared.js:erpBindPriceInput",
         "static/js/orders/erp-order-shared.js:erpBindAllPriceInputs",
-        "static/js/orders/erp-order-shared.js:@4364 as bindErpFreeInputTextField",
-        "static/js/orders/erp-order-shared.js:@4374 as bindErpBalanceNoteControls"
+        "static/js/orders/erp-order-shared.js:@4391 as bindErpFreeInputTextField",
+        "static/js/orders/erp-order-shared.js:@4401 as bindErpBalanceNoteControls"
       ]
     },
     "frontend/order_edit/shared/item-rows.ts": {
@@ -278,7 +280,7 @@
     "frontend/order_edit/shared/as-receive-form.ts": {
       "about": "AS 접수 창의 값을 확인하고 보낸다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:@3955 as initAsReceiveModal"
+        "static/js/orders/erp-order-shared.js:@3983 as initAsReceiveModal"
       ]
     },
     "frontend/order_edit/shared/as-receive-files.ts": {
@@ -427,7 +429,7 @@
     "frontend/order_edit/shared/sections.ts": {
       "about": "휴대폰에서 주문서의 구획으로 옮겨 간다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:@3898 as initErpMobileSecNav"
+        "static/js/orders/erp-order-shared.js:@3926 as initErpMobileSecNav"
       ]
     },
     "frontend/order_edit/shared/address-search.ts": {

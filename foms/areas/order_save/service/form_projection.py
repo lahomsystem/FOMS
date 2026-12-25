@@ -84,6 +84,16 @@ SERVER_LOCKED_KEYS = frozenset({
     # 폼은 이 키를 렌더하지도 보내지도 않는다. 잠그지 않으면 주문 저장 한 번에 차감을 지우거나
     # 취소 표시를 붙여 수수료 · 시공비 차감을 피할 수 있었다(T18 R2 — 모든 직원에게 열린 구멍).
     "settlement",
+    # 채널톡 PUSH 기록은 보낼 때 서버만 쓴다. 주문 화면은 '보냈다'만 알고 어느 글로 · 어느 AS 건으로 나갔는지는
+    # 모른다 — 화면이 든 옛 기록으로 덮으면 같은 AS 를 다시 보낼 때 [수정]이 아니라 새 AS 접수로 또 나간다.
+    "channeltalk_push",
+    "channeltalk_push_drawing",
+    "channeltalk_push_estimate",
+    "channeltalk_push_as",
+    "channeltalk_push_measure_room",
+    "channeltalk_push_drawing_room",
+    "channeltalk_push_as_drawing_room",
+    "channeltalk_push_urgent_measure",
 })
 
 #: 부모 키 안에서 잠그는 하위 키. 도면 배정은 도면 전달 권한의 기준값이고(도면 담당 지정 API 만

@@ -26,6 +26,7 @@ from foms.areas.order_stage.service.status_logistics import (
     close_logistics_or_error,
     completed_logistics_response,
 )
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_field_change
 from foms.services.datetime_kst import now_utc_naive
@@ -61,7 +62,6 @@ from foms.services.orders.status_constants import (
     is_logistics_board_status,
 )
 from foms.services.production.complete_move import production_complete_move_block
-from foms.web.auth import get_user_by_id, log_access
 from models import Order, OrderEvent
 
 # --- STATE-LEGACY-01: generic 메인 파이프라인 전이 canonical command 등록 -------------

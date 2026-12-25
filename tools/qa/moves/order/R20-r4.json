@@ -28,7 +28,6 @@
       "from": [
         "foms/services/order_date_sync.py:_collect_dashcache_scope",
         "foms/services/order_date_sync.py:_join_construction_dates",
-        "foms/services/order_date_sync.py:_resolve_event_actor_and_source",
         "foms/services/order_date_sync.py:_pending_event_state",
         "foms/services/order_date_sync.py:pending_construction_date_changes",
         "foms/services/order_date_sync.py:_discard_pending_event",
@@ -861,7 +860,13 @@
     "foms.services.orders.quest_transition_service:find_stage_quest_for_approve": "foms.areas.order_rules.service.quest_transition:find_stage_quest_for_approve",
     "foms.services.orders.quest_transition_service:_stage_quest_complete": "foms.areas.order_rules.service.quest_transition:_stage_quest_complete",
     "foms.services.orders.quest_transition_service:_append_next_stage_quest": "foms.areas.order_rules.service.quest_transition:_append_next_stage_quest",
-    "foms.services.orders.quest_transition_service:advance_stage_on_quest_completion": "foms.areas.order_rules.service.quest_transition:advance_stage_on_quest_completion"
+    "foms.services.orders.quest_transition_service:advance_stage_on_quest_completion": "foms.areas.order_rules.service.quest_transition:advance_stage_on_quest_completion",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

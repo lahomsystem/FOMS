@@ -3,8 +3,7 @@
 from foms.areas.order_lookup.service.calendar import calendar_orders_response
 from foms.areas.order_lookup.service.nearby import nearby_orders_response
 from foms.areas.order_lookup.service.open_for_customer import open_orders_for_customer_response
-from foms.core.auth import login_required
-from foms.web.auth import role_required
+from foms.core.auth import login_required, role_required
 
 
 @login_required

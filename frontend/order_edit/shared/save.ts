@@ -14,12 +14,13 @@ import { erpSaveStructuredOnce } from './save-once';
  * 덮이면 같은 예약 안내가 한 번 더 나간다. 서버 쪽 보존은 _OPERATIONAL_TOP_LEVEL_KEYS 와
  * structured_form_projection.preserve_non_form_keys 가 한다(키가 빠져 오면 옛 값을 되살림).
  */
-// channeltalk_push_drawing_room: 도면방 PUSH 는 도면 마법사에서만 보낸다. 주문 화면은 이 기록을
-// 바꾸지 않으므로 PUT 에 실을 이유가 없고(실으면 마법사가 그 사이 쓴 기록을 덮는다), 화면 사본에만
-// 남겨 PUSH 흔적 칩이 저장 뒤에도 사라지지 않게 한다(2026-09-23).
+// channeltalk_push*: PUSH 기록은 보낼 때 서버가 적고 폼 저장에서는 잠근다. 화면은 '보냈다'만 알고 어느 글로 나갔는지는
+// 모르므로 PUT 에 싣지 않고, 화면 사본에만 남겨 PUSH 흔적 칩이 저장 뒤에도 사라지지 않게 한다.
 // 도면 축·퀘스트·고객확인(2026-09-29 도면 결함 2차 M1): 서버가 폼 저장에서 잠그는 키라 PUT 에 싣지
 // 않는다(실으면 폼을 연 뒤 도면팀이 바꾼 상태를 낡은 사본으로 되돌리려 한다). 화면 사본에서만 유지한다.
-const ERP_LOCAL_ONLY_TRACE_KEYS = ['alimtalk_measurement', 'alimtalk_share', 'channeltalk_push_drawing_room',
+const ERP_LOCAL_ONLY_TRACE_KEYS = ['alimtalk_measurement', 'alimtalk_share',
+    'channeltalk_push', 'channeltalk_push_drawing', 'channeltalk_push_estimate', 'channeltalk_push_as',
+    'channeltalk_push_measure_room', 'channeltalk_push_drawing_room',
     'quests', 'drawing', 'blueprint', 'drawing_status', 'drawing_transferred', 'drawing_confirmed_at',
     'drawing_confirmed_by', 'drawing_current_files', 'drawing_transfer_history', 'last_drawing_transfer',
     'drawing_assignees'];

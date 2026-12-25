@@ -115,7 +115,13 @@
     "foms.api.events:_COMPENSATION_REGISTRY": "foms.areas.order_changes.routes.undo:_COMPENSATION_REGISTRY",
     "foms.api.events:api_compensate_change_event": "foms.areas.order_changes.routes.undo:api_compensate_change_event",
     "foms.api.events:api_restore_field_change": "foms.areas.order_changes.routes.undo:api_restore_field_change",
-    "foms.api.events:get_order_display_name": "foms.areas.order_changes.service.display_name:get_order_display_name"
+    "foms.api.events:get_order_display_name": "foms.areas.order_changes.service.display_name:get_order_display_name",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
   },
   "lift_imports": true,
   "drop_decorators": [

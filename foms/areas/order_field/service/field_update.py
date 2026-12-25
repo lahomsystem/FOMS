@@ -35,6 +35,7 @@ from foms.areas.order_field.service.field_values import (
     _ledger_flat_change,
     ensure_path,
 )
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.as_content_safety import (
     load_order_structured_data_for_update as _load_order_structured_data_for_update,
@@ -76,7 +77,6 @@ from foms.services.production.complete_move import production_complete_move_bloc
 from foms.services.shipment.item_workers import apply_order_workers, is_split, order_names
 from foms.services.shipment.main_installers import keep_main_on_change
 from foms.services.shipment.separate_install import separate_map
-from foms.web.auth import get_user_by_id, log_access
 from models import Order
 
 

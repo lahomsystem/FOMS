@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from sqlalchemy import event, inspect as sa_inspect
@@ -24,7 +23,7 @@ from foms.areas.order_rules.service.date_specs import (
     sync_order_dates,
 )
 from foms.areas.order_rules.service.order_flags import is_erp_order_draft
-from foms.services import order_date_sync
+from foms.core.auth import event_actor_and_source
 from foms.services.common.dashboard_cache import (
     ALL_DASHBOARD_FAMILIES,
     dashboard_families_for_schedule_change,
@@ -99,24 +98,6 @@ def _join_construction_dates(dates: set[str]) -> str:
         이른 날부터 쉼표로 이은 문자열(빈 집합이면 빈 문자열).
     """
     return ",".join(sorted(dates))
-
-
-def _resolve_event_actor_and_source(
-    log_prefix: str = "[DateSync]", log: logging.Logger | None = None
-) -> tuple[int | None, str]:
-    """이벤트 기록자(actor)와 쓰기 경로 힌트를 구한다.
-
-    요청 컨텍스트가 있으면 세션 사용자 id 와 Flask endpoint 를, 없으면(부팅 백필·스크립트·
-    워커) ``(None, "system")`` 을 돌려준다. 요청 밖 flush 에서 절대 예외를 던지지 않는다.
-
-    Args:
-        log_prefix: 요청 밖 실패를 기록할 때 붙일 머리말(결제 맞추기는 ``[PaymentSync]``).
-        log: 기록할 로거(없으면 이 모듈 로거).
-
-    Returns:
-        ``(actor_user_id, source)`` — actor 는 미확인 시 ``None``.
-    """
-    return order_date_sync._resolve_event_actor_and_source(log_prefix, log or logger)
 
 
 def _pending_event_state(session: Any) -> dict[Any, dict[str, Any]]:
@@ -202,7 +183,7 @@ def _emit_construction_date_event(
         return
     state = _pending_event_state(session)
     entry = state.get(order.id)
-    actor_id, source = _resolve_event_actor_and_source()
+    actor_id, source = event_actor_and_source()
     if entry is None:
         event = OrderEvent(
             order_id=order.id,
