@@ -80,11 +80,7 @@
   "static/css/settlement/settlement-installer-pay-remake.css": ["1c94cf27ce79ba51", "5a7aba7f5db9054b"],
   "static/css/settlement/settlement-installer-pay-settings.css": ["c62c38465b80ca76", "572a257da87a20dc"],
   "static/css/settlement/settlement-installer-pay.css": ["2314636a1106959d", "a841f31b8e76e2ba"],
-  "static/js/settlement/installer-pay-detail-as.js": ["bb8ad70cb46e2c0b", "7a7ee63ca236c5ea"],
-  "static/js/settlement/installer-pay-detail-check.js": ["3f68398dc270bf37", "cf9b08bc2548ce21"],
-  "static/js/settlement/installer-pay-detail-pending.js": ["784b24df97cc2dcf", "764411d580b9ce79"],
   "static/js/settlement/installer-pay-detail-picks.js": ["c8219ec12fe93ed8", "94f29c8517599b1a"],
-  "static/js/settlement/installer-pay-detail-remake.js": ["fe11d2f52ca6adae", "23fda0ba3d2590bd"],
   "static/js/settlement/installer-pay-detail.js": ["f294a001ab26ca0e", "7d7080b8ce0b195c"],
   "static/js/settlement/installer-pay-issues-fix.js": ["5a7838721dcdab83", "9af85850081c140e"],
   "static/js/settlement/installer-pay-issues-fix2.js": ["afcffd12e96ff8a8", "f2898bdc340f7d64"],
@@ -170,7 +166,7 @@
    "reads": {
     "frontend/crew_pay/tab/address.ts": "d3c9e2c4b3bae334",
     "frontend/crew_pay/tab/dialog.ts": "ed7f3045901ec93c",
-    "frontend/crew_pay/tab/dom.ts": "ecc8d8b490008a5b",
+    "frontend/crew_pay/tab/dom.ts": "6d03ccbf93f929dd",
     "frontend/crew_pay/tab/draw.ts": "72b8cf940d798757",
     "frontend/crew_pay/tab/fields.ts": "fc942033cb9e4175",
     "frontend/crew_pay/tab/load.ts": "784dcd85dc6edadf",
@@ -207,7 +203,7 @@
     "static/js/settlement/installer-pay-adjust.js:P.adjustBox → frontend/crew_pay/tab/panel/adjust.ts:adjustBox": {"old": "7287566fc718e1dc", "new": "3689ae49f4482c00", "verdict": "다름", "calls": {"el → add (frontend/crew_pay/tab/dom)": ""}},
     "static/js/settlement/installer-pay-adjust.js:P.panelExcel → frontend/crew_pay/tab/panel/adjust.ts:excelButton": {"old": "d8d2b5c85c99dc2d", "new": "763933b83e860440", "verdict": "다름", "calls": {"P.actButton → actButton (frontend/crew_pay/tab/closing/buttons)": ""}},
     "static/js/settlement/installer-pay-adjust.js:P.panelNotices → frontend/crew_pay/tab/panel/adjust.ts:panelNotices": {"old": "563015c1d11e654c", "new": "dd26ff6496e33c9b", "verdict": "다름", "calls": {"P.noticesOf → noticesOf (frontend/crew_pay/tab/closing/notices)": ""}},
-    "static/js/settlement/installer-pay-adjust.js:P.panelState → frontend/crew_pay/tab/panel/adjust.ts:panelState": {"old": "ad8b151611812967", "new": "edf1344070318766", "verdict": "다름"},
+    "static/js/settlement/installer-pay-adjust.js:P.panelState → frontend/crew_pay/tab/panel/adjust.ts:panelState": {"old": "ad8b151611812967", "new": "a05628704e556fbf", "verdict": "다름"},
     "static/js/settlement/installer-pay-adjust.js:adjustTable → frontend/crew_pay/tab/panel/adjust.ts:adjustRow": {"old": "3df44fba788c59c3", "new": "6892aea2430daf01", "verdict": "다름"},
     "static/js/settlement/installer-pay-adjust.js:checkBox → frontend/crew_pay/tab/panel/adjust.ts:checkBox": {"old": "3e58ae8cb745888e", "new": "88c5b6f8c083da1f", "verdict": "다름", "calls": {"el → make (frontend/crew_pay/tab/dom)": "", "add → add (frontend/crew_pay/tab/dom)": ""}},
     "static/js/settlement/installer-pay-adjust.js:checkHint → frontend/crew_pay/tab/panel/adjust.ts:checkHint": {"old": "340d23f112f3487c", "new": "bcb0ae0c70c13e43", "verdict": "다름", "calls": {"el → make (frontend/crew_pay/tab/dom)": ""}},
@@ -238,7 +234,7 @@
     "frontend/crew_pay/tab/charts/frame.ts": "a89659356ce0e469",
     "frontend/crew_pay/tab/charts/part.ts": "42509d44aa6afe41",
     "frontend/crew_pay/tab/charts/shapes.ts": "6a7d83f55f83679d",
-    "frontend/crew_pay/tab/panel/adjust.ts": "1d63594a598d901d",
+    "frontend/crew_pay/tab/panel/adjust.ts": "d1a8d6b345c7e796",
     "static/js/settlement/installer-pay-adjust.js": "0f6e9ab9780725b4",
     "static/js/settlement/installer-pay-charts.js": "c9cc3fcd9ca69bb8",
     "tools/qa/moves/crew-pay/R6-c6-table.json": "7355508da5881181",
@@ -382,6 +378,98 @@
    },
    "text": "ddeabdd5115ba883"
   },
+  "R6-c6-inquiry": {
+   "pairs": {
+    "static/js/settlement/installer-pay-inquiry.js:P.inquiryPanel → frontend/crew_pay/tab/panel/inquiry.ts:drawInquiries": {"old": "5114a0d161877f80", "new": "d8e482d18e114879", "verdict": "다름", "calls": {"refresh → refreshInquiries (frontend/crew_pay/tab/inquiry-list)": ""}},
+    "static/js/settlement/installer-pay-inquiry.js:buildBox → frontend/crew_pay/tab/panel/inquiry-box.ts:inquiryBox": {"old": "c64efa67dcf4dbf0", "new": "8831f18a4a5c8ca3", "verdict": "다름", "calls": {"el → make (frontend/crew_pay/tab/dom)": "", "add → add (frontend/crew_pay/tab/dom)": ""}},
+    "static/js/settlement/installer-pay-inquiry.js:clear → frontend/crew_pay/tab/panel/inquiry.ts:clear": {"old": "b9b8f98ff4e8e0e6", "new": "d4c5da24f9ae225f", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:draw → frontend/crew_pay/tab/panel/inquiry.ts:draw": {"old": "08b11303dc3c9755", "new": "24102d8072b4bc44", "verdict": "다름", "calls": {"mine → inquiriesOf (frontend/crew_pay/tab/inquiry-list)": ""}},
+    "static/js/settlement/installer-pay-inquiry.js:findLine → frontend/crew_pay/tab/panel/inquiry-line.ts:findLine": {"old": "9a1761af5faf7817", "new": "2a3d55c2d879bbb1", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:findRow → frontend/crew_pay/tab/panel/inquiry-line.ts:findRow": {"old": "01fca667edde5ed7", "new": "c4e9d9e5094be99a", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:fixButton → frontend/crew_pay/tab/panel/inquiry-box.ts:fixButton": {"old": "b90a5a48078e9ba7", "new": "ae597c1d1b808036", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:icon → frontend/crew_pay/tab/panel/inquiry-box.ts:icon": {"old": "301bec540c2cdbba", "new": "2665d5f45622e36d", "verdict": "다름", "calls": {"el → make (frontend/crew_pay/tab/dom)": ""}},
+    "static/js/settlement/installer-pay-inquiry.js:phoneOf → frontend/crew_pay/tab/panel/inquiry-box.ts:phoneOf": {"old": "ded7b58209521408", "new": "5245ecb21a07585d", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:redrawNow → frontend/crew_pay/tab/panel/inquiry.ts:redraw": {"old": "dfd6f398e37183f7", "new": "00f9a796e4a39f73", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:say → frontend/crew_pay/tab/panel/inquiry-box.ts:say": {"old": "e9e299f11e8b73df", "new": "02618f1fadd63743", "verdict": "다름"},
+    "static/js/settlement/installer-pay-inquiry.js:send → frontend/crew_pay/tab/panel/inquiry-box.ts:send": {"old": "b690268f92fe2967", "new": "70effc6f0af8c429", "verdict": "다름", "calls": {"P.request → save": ""}},
+    "static/js/settlement/installer-pay-inquiry.js:when → frontend/crew_pay/tab/panel/inquiry-box.ts:stampText": {"old": "f202b5e3d5caa508", "new": "f507e78f66e82bc9", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/crew_pay/tab/panel/inquiry-box.ts": "eac8c13e11fa6e6a",
+    "frontend/crew_pay/tab/panel/inquiry-line.ts": "52ba35f07aad9db0",
+    "frontend/crew_pay/tab/panel/inquiry.ts": "36e1ffe0a4f181f4",
+    "static/js/settlement/installer-pay-inquiry.js": "8e82d1b6f6ba4183",
+    "tools/qa/moves/crew-pay/R6-c6-entries.json": "455610c23477f412",
+    "tools/qa/moves/crew-pay/R6-c6-manual.json": "154ac11fe888d1d0",
+    "tools/qa/moves/crew-pay/R6-c6-settings.json": "4ca905a8a86ba899",
+    "tools/qa/moves/crew-pay/R6-c6-table.json": "7355508da5881181",
+    "tools/qa/moves/crew-pay/R6-c6.json": "9b0062a2d9ade148"
+   },
+   "rest": {
+    "static/js/settlement/installer-pay-inquiry.js": "a500e8f3f52c874f"
+   },
+   "text": "c070ff7056eb93b4"
+  },
+  "R6-c6-lines": {
+   "pairs": {
+    "static/js/settlement/installer-pay-detail-as.js:P.asProdCell → frontend/crew_pay/tab/panel/as-cell.ts:asProductCell": {"old": "f959f50ced1dc52a", "new": "ef8d6807a45563ab", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-as.js:billingChips → frontend/crew_pay/tab/panel/as-cell.ts:billingChips": {"old": "d0e1af1012260f79", "new": "208a959e581fe2e5", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-as.js:checkChips → frontend/crew_pay/tab/panel/as-cell.ts:checkChips": {"old": "57b96d659cc253ef", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-as.js:chipRow → frontend/crew_pay/tab/panel/as-cell.ts:chipRow": {"old": "2240e5e2e2110502", "new": "2ba74df67adfbb32", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-as.js:faultButton → frontend/crew_pay/tab/panel/as-cell.ts:faultButton": {"old": "fbbe3e0cc47f8322", "new": "e16cfd9b8248f2e1", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-as.js:small → frontend/crew_pay/tab/panel/as-cell.ts:small": {"old": "20f63bdaa23a91ec", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-as.js:stateChip → frontend/crew_pay/tab/panel/as-cell.ts:stateChip": {"old": "2ca6a6480cd5cc5a", "new": "fb5de92b2a3a4cf7", "verdict": "다름", "calls": {"P.chip → chip (frontend/crew_pay/tab/dom)": ""}},
+    "static/js/settlement/installer-pay-detail-check.js:P.tickCount → frontend/crew_pay/tab/panel/ticks.ts:tickCount": {"old": "30e40f3629682043", "new": "1e3b1c7a5a4bf859", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-check.js:P.tickPanel → frontend/crew_pay/tab/panel/ticks.ts:addTickColumn": {"old": "573b5e7a54eb98ea", "new": "00cc5bdbe4d76e50", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-check.js:colorOf → frontend/crew_pay/tab/panel/ticks.ts:colorOf": {"old": "02312035c5b6d68f", "new": "9e3cd4173f232060", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-check.js:send → frontend/crew_pay/tab/panel/ticks.ts:send": {"old": "3e391cfd3d17c242", "new": "07ee8a347fdd53ef", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-check.js:staleNote → frontend/crew_pay/tab/panel/ticks.ts:staleNote": {"old": "8559c1439d662254", "new": "3f91acec39666fb4", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-check.js:tell → frontend/crew_pay/tab/panel/ticks.ts:tell": {"old": "3fb9b389e6eb76d8", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-check.js:tickCell → frontend/crew_pay/tab/panel/ticks.ts:tickCell": {"old": "d30aba2360f6c796", "new": "4f363e43a639552f", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-check.js:url → frontend/crew_pay/tab/panel/ticks.ts:url": {"old": "99f2370ec37502da", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-check.js:when → frontend/crew_pay/tab/panel/ticks.ts:when": {"old": "37fdc8bf5d014bd0", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-pending.js:P.pendingProd → frontend/crew_pay/tab/panel/pending.ts:pendingProductCell": {"old": "aeb85e541bb3f1ad", "new": "d3eda7207e45199c", "verdict": "다름", "calls": {"add → add (frontend/crew_pay/tab/dom)": "", "el → make (frontend/crew_pay/tab/dom)": ""}},
+    "static/js/settlement/installer-pay-detail-pending.js:P.pendingUnits → frontend/crew_pay/tab/panel/pending.ts:pendingUnitsCell": {"old": "f74cd3246f2efb3c", "new": "b3751933f61816f5", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-pending.js:P.withPending → frontend/crew_pay/tab/panel/pending.ts:withPending": {"old": "5c2485ce98568564", "new": "70cadd1027fba2d1", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:P.remakeKeep → frontend/crew_pay/tab/panel/remake.ts:firstPayNote": {"old": "c9e3ae7926625a44", "new": "1cb8fc26b75012a3", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:P.remakeMoney → frontend/crew_pay/tab/panel/remake-line.ts:remakeMoney": {"old": "4d5b781fe8ddc0b2", "new": "54696c431a1df746", "verdict": "다름", "calls": {"el → make (frontend/crew_pay/tab/dom)": "", "add → add (frontend/crew_pay/tab/dom)": "", "small → smallText (frontend/crew_pay/tab/panel/small-table)": "", "P.canWrite → canWrite (frontend/crew_pay/tab/state)": ""}},
+    "static/js/settlement/installer-pay-detail-remake.js:P.remakeProd → frontend/crew_pay/tab/panel/remake-line.ts:remakeProductCell": {"old": "faee18a179ba10d3", "new": "bf3eb4c7170d2f28", "verdict": "다름", "calls": {"el → firstWorkText": ""}},
+    "static/js/settlement/installer-pay-detail-remake.js:P.withRemake → frontend/crew_pay/tab/panel/remake-line.ts:withRemakes": {"old": "1d326847e84e1efb", "new": "d5cc1cb80d9aece9", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:chg → frontend/crew_pay/tab/panel/remake.ts:markChip": {"old": "97779bb5a853411d", "new": "c6c85de04b59f1cc", "verdict": "다름", "calls": {"P.chip → chip (frontend/crew_pay/tab/dom)": ""}},
+    "static/js/settlement/installer-pay-detail-remake.js:decide → frontend/crew_pay/tab/panel/remake-line.ts:decide": {"old": "1064c9addc2a7927", "new": "24e0d85157030ef5", "verdict": "다름", "calls": {"P.numValue → numberIn (frontend/crew_pay/tab/number-box)": "", "P.toast → toast (frontend/crew_pay/tab/toast)": "", "P.request → request (frontend/crew_pay/tab/server)": ""}},
+    "static/js/settlement/installer-pay-detail-remake.js:hitsFor → frontend/crew_pay/tab/panel/remake.ts:laterVisits": {"old": "32c2b87b182c3482", "new": "0f099180fbdc6e59", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:itemsText → frontend/crew_pay/tab/panel/remake-line.ts:itemsText": {"old": "2ec2391e563c47f6", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-remake.js:openFor → frontend/crew_pay/tab/panel/remake.ts:unscheduled": {"old": "bc1fa654b91dfcb3", "new": "9f7d21147dd602fe", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:paidElsewhere → frontend/crew_pay/tab/panel/remake.ts:isPaidElsewhere": {"old": "5129a6a44afe9618", "new": "a7094450652e3283", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:partName → frontend/crew_pay/tab/panel/remake.ts:partText": {"old": "133b32fd26fda8a9", "new": "73e8f3a745e070ec", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:remakeLines → frontend/crew_pay/tab/panel/remake.ts:remakesOf": {"old": "87175540049df027", "new": "3eb71d6688613bd3", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:scrollToOpen → frontend/crew_pay/tab/panel/remake.ts:scrollToUndecided": {"old": "b815bb3da4785d3d", "new": "2b64f1e6801016b6", "verdict": "다름"},
+    "static/js/settlement/installer-pay-detail-remake.js:small → frontend/crew_pay/tab/panel/remake.ts:small": {"old": "20f63bdaa23a91ec", "new": "", "verdict": "없어짐"},
+    "static/js/settlement/installer-pay-detail-remake.js:wrap → frontend/crew_pay/tab/panel/remake.ts:wrap": {"old": "2cf394fa5caf6772", "new": "", "verdict": "없어짐"}
+   },
+   "reads": {
+    "frontend/crew_pay/tab/panel/as-cell.ts": "542e402c77b4c10c",
+    "frontend/crew_pay/tab/panel/pending.ts": "f22f2157bceff4f8",
+    "frontend/crew_pay/tab/panel/remake-line.ts": "5864ec24178e31d0",
+    "frontend/crew_pay/tab/panel/remake.ts": "d9d311eea444e052",
+    "frontend/crew_pay/tab/panel/ticks.ts": "f33e0e5142ee41a8",
+    "static/js/settlement/installer-pay-detail-as.js": "bb8ad70cb46e2c0b",
+    "static/js/settlement/installer-pay-detail-check.js": "3f68398dc270bf37",
+    "static/js/settlement/installer-pay-detail-pending.js": "784b24df97cc2dcf",
+    "static/js/settlement/installer-pay-detail-remake.js": "fe11d2f52ca6adae",
+    "tools/qa/moves/crew-pay/R6-c6-charts.json": "579f64bd9b1d2e10",
+    "tools/qa/moves/crew-pay/R6-c6-manual.json": "154ac11fe888d1d0",
+    "tools/qa/moves/crew-pay/R6-c6-table.json": "7355508da5881181",
+    "tools/qa/moves/crew-pay/R6-c6.json": "9b0062a2d9ade148"
+   },
+   "rest": {
+    "static/js/settlement/installer-pay-detail-as.js": "6ec05be764b0e6f8",
+    "static/js/settlement/installer-pay-detail-check.js": "861ba058a1387986",
+    "static/js/settlement/installer-pay-detail-pending.js": "451720ec7694a4b5",
+    "static/js/settlement/installer-pay-detail-remake.js": "43dc14131a3432d3"
+   },
+   "text": "535c82dc85dd126e"
+  },
   "R6-c6-manual": {
    "pairs": {
     "static/js/settlement/installer-pay-advance.js:P.advancePanel → frontend/crew_pay/tab/panel/advance.ts:drawAdvances": {"old": "68c7f89158e121b3", "new": "58e8a524287aa85f", "verdict": "다름"},
@@ -430,7 +518,7 @@
    },
    "reads": {
     "frontend/crew_pay/tab/panel/advance.ts": "7adeb6c1cf8dd599",
-    "frontend/crew_pay/tab/panel/edited.ts": "2b6415c1758efb0b",
+    "frontend/crew_pay/tab/panel/edited.ts": "8ef74d5005d83466",
     "frontend/crew_pay/tab/panel/manual-dialog.ts": "0ebfae1d2b0d5a02",
     "frontend/crew_pay/tab/panel/manual-draft.ts": "3d831f730796b8b9",
     "frontend/crew_pay/tab/panel/manual-form.ts": "ddba93f914bb0e7d",
@@ -515,7 +603,7 @@
   "R6-c6-table": {
    "pairs": {
     "static/js/settlement/installer-pay-close.js:P.bindClose → frontend/crew_pay/tab/closing/actions.ts:listenToClosing": {"old": "3064da6b3056dc0e", "new": "ebfaf89d5afddbaa", "verdict": "다름"},
-    "static/js/settlement/installer-pay-close.js:P.decoratePerson → frontend/crew_pay/tab/closing/check-cell.ts:decoratePerson": {"old": "4594eb3907ee1d48", "new": "0f310f58c65aba13", "verdict": "다름", "calls": {"add → add (frontend/crew_pay/tab/dom)": "", "P.chip → chip (frontend/crew_pay/tab/dom)": ""}},
+    "static/js/settlement/installer-pay-close.js:P.decoratePerson → frontend/crew_pay/tab/closing/check-cell.ts:decoratePerson": {"old": "4594eb3907ee1d48", "new": "d8275dcc2378d1ef", "verdict": "다름", "calls": {"add → add (frontend/crew_pay/tab/dom)": "", "P.chip → chip (frontend/crew_pay/tab/dom)": ""}},
     "static/js/settlement/installer-pay-close.js:P.isAdmin → frontend/crew_pay/tab/closing/actions.ts:isAdmin": {"old": "dd36a299e62533bb", "new": "", "verdict": "없어짐"},
     "static/js/settlement/installer-pay-close.js:P.noticesOf → frontend/crew_pay/tab/closing/notices.ts:noticesOf": {"old": "000948a1a4a86bbe", "new": "fc8eeb67c3db51a8", "verdict": "다름"},
     "static/js/settlement/installer-pay-close.js:attr → frontend/crew_pay/tab/closing/actions.ts:attr": {"old": "990761c43b7150c1", "new": "", "verdict": "없어짐"},
@@ -588,10 +676,10 @@
    "reads": {
     "frontend/crew_pay/tab/closing/actions.ts": "d46d5ecac332af7c",
     "frontend/crew_pay/tab/closing/buttons.ts": "ee0a3f8fbbbcb631",
-    "frontend/crew_pay/tab/closing/check-cell.ts": "acde005e65d40d3b",
+    "frontend/crew_pay/tab/closing/check-cell.ts": "5c48ec592f569df6",
     "frontend/crew_pay/tab/closing/notices.ts": "a112317a5f52a61f",
     "frontend/crew_pay/tab/closing/paid.ts": "c61e8cb2d6e35ccd",
-    "frontend/crew_pay/tab/inquiry-list.ts": "ee8c9898dba7eb5b",
+    "frontend/crew_pay/tab/inquiry-list.ts": "88c2261d6f8141a7",
     "frontend/crew_pay/tab/sums.ts": "20ae7a8cc0c2d2ec",
     "frontend/crew_pay/tab/table/cells.ts": "594673dc4199825c",
     "frontend/crew_pay/tab/table/part.ts": "c59a99aa657a93cc",
@@ -609,7 +697,7 @@
    "rest": {
     "static/js/settlement/installer-pay-close.js": "3a9f9e85e3f6c4a7",
     "static/js/settlement/installer-pay-detail-manual.js": "d0d4290744528438",
-    "static/js/settlement/installer-pay-inquiry.js": "fb3e93496b7ddf9f",
+    "static/js/settlement/installer-pay-inquiry.js": "a500e8f3f52c874f",
     "static/js/settlement/installer-pay-kpis.js": "0980595ad7102546",
     "static/js/settlement/installer-pay-rows.js": "f7f42f942c1da855"
    },

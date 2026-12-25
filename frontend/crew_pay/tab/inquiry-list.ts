@@ -26,6 +26,11 @@ export function lastBook(tab: Tab): InquiryBook | undefined {
   return books.get(tab);
 }
 
+/** 방금 받아서 다시 받지 않아도 된다. */
+export function isFresh(book: InquiryBook): boolean {
+  return !!book.list && Date.now() - book.receivedAt < FRESH_MS;
+}
+
 function bookOf(tab: Tab, month: string): InquiryBook {
   const last = books.get(tab);
   if (last?.month === month) return last;
@@ -62,8 +67,7 @@ export function inquiriesOf(book: InquiryBook | undefined, person: Pick<Person, 
 async function countUnanswered(tab: Tab, person: Person): Promise<number> {
   const { month } = tab.state;
   const last = bookOf(tab, month);
-  const isFresh = last.list && Date.now() - last.receivedAt < FRESH_MS;
-  const book = isFresh ? last : await refreshInquiries(tab, month);
+  const book = isFresh(last) ? last : await refreshInquiries(tab, month);
   return inquiriesOf(book, person).filter((inquiry) => inquiry.status === 'OPEN').length;
 }
 

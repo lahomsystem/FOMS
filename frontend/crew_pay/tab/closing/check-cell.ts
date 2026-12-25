@@ -1,6 +1,7 @@
 /** 표에서 사람마다 맨 앞에 두는 칸. 마감 전에는 확인 끝 상자, 마감한 뒤에는 돈 드림 단추를 둔다. */
 
 import { add, chip, make } from '../dom';
+import { remakeCountChip } from '../panel/remake';
 import type { Tab } from '../state';
 import type { Person } from '../types';
 import { koreanDay } from '../words';
@@ -39,7 +40,7 @@ function paidCell({ isAdmin }: Tab, person: Person): HTMLTableCellElement {
     isAdmin && statement ? actButton('되돌리기', 'paid-undo', key, 's-ops-btn--xs') : null);
 }
 
-/** 사람 줄에 맨 앞 칸과 색을 넣고, 이름 옆에 지난달 조정과 알림을 단다. */
+/** 사람 줄에 맨 앞 칸과 색을 넣고, 이름 옆에 지난달 조정과 알림, 재시공 건수를 단다. */
 export function decoratePerson(tab: Tab, person: Person, row: HTMLTableRowElement, name: HTMLElement): void {
   const closed = !!tab.state.data?.closed;
   row.insertBefore(closed ? paidCell(tab, person) : checkCell(person), row.firstChild);
@@ -50,4 +51,6 @@ export function decoratePerson(tab: Tab, person: Person, row: HTMLTableRowElemen
   if (adjustments) add(name, ' ', chip(`지난달 조정 ${adjustments}줄`, 'vio', '오른쪽 창에서 줄마다 볼 수 있습니다.'));
   const notices = noticesOf(tab, person);
   if (notices.length) add(name, ' ', chip(`알림 ${notices.length}건`, 'org', notices.map(noticeText).join('\n')));
+  const remakes = remakeCountChip(person);
+  if (remakes) add(name, ' ', remakes);
 }

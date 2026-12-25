@@ -3,7 +3,7 @@
 type Text = string | number | null | undefined;
 /** 넣을 것이 없으면 null 이나 false 를 준다. */
 export type Child = Node | string | number | null | undefined | false;
-export type ChipTone = 'ok' | 'warn' | 'bad' | 'info' | 'vio' | 'org' | 'asv' | 'manual';
+export type ChipTone = 'ok' | 'warn' | 'bad' | 'info' | 'vio' | 'org' | 'asv' | 'manual' | 'rose' | 'teal' | 'remake';
 
 /** 탭의 자리 이름표. `slot('rows')` 는 표의 몸통이다. */
 export function slot(name: string): string {

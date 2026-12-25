@@ -9,6 +9,7 @@ import type { Adjustment } from '../line-types';
 import type { Tab } from '../state';
 import type { Person } from '../types';
 import { koreanDay, monthLabel, shortDay, signed, won } from '../words';
+import { undecidedChip } from './remake';
 
 const COLUMNS = ['원래 달', '날짜', '주문', '무엇'];
 const NUMBER_COLUMNS = ['전에 드린 돈', '지금 셈', '조정'];
@@ -42,12 +43,15 @@ function paidState({ isAdmin }: Tab, person: Person): (HTMLElement | null)[] {
   return [chip(`${koreanDay(paidAt)} 돈 드림`, 'ok'), isAdmin && statement ? actButton('되돌리기', 'paid-undo', key, 's-ipp-btn') : null];
 }
 
-/** 창 머리 셋째 줄의 왼쪽. 마감 전에는 확인 끝, 마감한 뒤에는 돈 드림을 둔다. */
-export function panelState(tab: Tab, person: Person): (HTMLElement | null)[] {
-  if (tab.state.data?.closed) return paidState(tab, person);
+function checkState(tab: Tab, person: Person): (HTMLElement | null)[] {
   const stale = person.check_stale
     ? chip('확인 뒤 바뀜', 'bad', '확인 끝을 누른 뒤 줄 내용이 바뀌었습니다. 다시 보고 눌러 주세요.') : null;
   return [checkBox(person), stale, checkHint(tab, person)];
+}
+
+/** 창 머리 셋째 줄의 왼쪽. 마감 전에는 확인 끝, 마감한 뒤에는 돈 드림을 두고, 정할 재시공 금액이 있으면 끝에 알린다. */
+export function panelState(tab: Tab, person: Person): (HTMLElement | null)[] {
+  return [...(tab.state.data?.closed ? paidState : checkState)(tab, person), undecidedChip(tab, person)];
 }
 
 export function excelButton({ worker }: Person): HTMLButtonElement {

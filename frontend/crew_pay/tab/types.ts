@@ -1,7 +1,7 @@
 /** 서버가 주는 답의 모양. 화면 조각이 쓰는 칸만 적는다. */
 
 import type { ExtraLine } from './entries/types';
-import type { Adjustment, Advance, Amount, DayLine, ManualLine, YearMonth } from './line-types';
+import type { Adjustment, Advance, Amount, AsLine, DayLine, ManualLine, PendingLine, RemakeLine, YearMonth } from './line-types';
 
 export type TaxType = 'WITHHOLD_3_3' | 'VAT_10' | 'NONE' | 'UNSET';
 
@@ -26,7 +26,10 @@ export interface Day {
   total?: Amount;
   product_amount?: Amount;
   lines?: DayLine[];
-  as_lines?: DayLine[];
+  as_lines?: AsLine[];
+  /** 자수를 읽지 못해 시공비 줄이 생기지 않은 품목. */
+  pending?: PendingLine[];
+  remake_lines?: RemakeLine[];
   /** 직접 넣은 줄. */
   manuals?: ManualLine[];
   /** 그날 넣은 추가 금액. */
@@ -81,6 +84,10 @@ export interface Person {
   advance_total?: Amount;
   /** 지난달에서 넘어온 가불. */
   advance_carry_in?: Amount;
+  /** 전화번호. 서버가 주지 않는 달도 있고, 칸 이름이 셋 가운데 하나다. */
+  phone?: string | null;
+  worker_phone?: string | null;
+  tel?: string | null;
 }
 
 /** 한 달 화면의 답. */
@@ -183,7 +190,16 @@ export interface Inquiry {
   worker_key: string;
   status: string;
   created_at?: string | null;
+  /** 문의한 날짜와 품목. 달 전체를 물었으면 비어 있다. */
+  line_ref?: InquiryTarget | null;
+  reason_label?: string | null;
+  message?: string | null;
+  answer?: string | null;
+  answered_by_name?: string | null;
+  answered_at?: string | null;
 }
+
+export type InquiryTarget = Partial<Pick<DayLine, 'order_id' | 'item_ref' | 'item_name'>> & { day?: string | null };
 
 /** 줄마다 넣을 수 있는 추가 항목. */
 export interface ExtraItem {

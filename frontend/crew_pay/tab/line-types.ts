@@ -37,7 +37,91 @@ export interface DayLine {
   /** AS 에 가지 않았다. */
   absent?: boolean;
   worker?: string | null;
+  tick?: Tick | null;
+  tick_stale?: StaleTick | null;
+  /** 이 주문에서 다시 갈 날을 아직 잡지 않은 재시공. */
+  remake_open?: RemakeOrder[];
 }
+
+/** 회계팀이 줄을 보고 남긴 체크. */
+export interface Tick {
+  id: number;
+  by?: string | null;
+  at?: string | null;
+  /** 체크한 사람의 색 번호. */
+  color?: number | null;
+}
+
+/** 체크한 뒤 줄이 고쳐져 저절로 풀린 체크. 고친 사람과 시각, 고친 것이 적혀 있다. */
+export interface StaleTick {
+  id: number;
+  by?: string | null;
+  at?: string | null;
+  what?: string | null;
+}
+
+/** AS 방문 한 줄. */
+export interface AsLine extends DayLine {
+  order_id?: number;
+  /** 어느 AS 건인지. */
+  cycle_id?: string | null;
+  billing?: string | null;
+  /** 유상 AS 에서 고객이 내는 금액. */
+  customer_amount?: Amount;
+  confirmed?: boolean;
+  /** 월급을 받는 기사님이라 방문비가 없다. */
+  salaried?: boolean;
+  /** 시공 잘못으로 표시한 AS 건이다. */
+  installer_fault?: boolean;
+  /** 잘못 시공한 기사님이 직접 다시 갔다. */
+  fault_own?: boolean;
+  as_content?: string | null;
+  /** 일정표에 적힌 기사님. */
+  slot_worker?: string | null;
+  record?: EditRecord | null;
+}
+
+/** 자수를 읽지 못한 품목. */
+export interface PendingLine {
+  order_id: number;
+  item_ref: string;
+  item_name?: string | null;
+  customer_name?: string | null;
+  address?: string | null;
+}
+
+/** 주문 하나에서 다시 만드는 것. */
+export interface RemakeOrder {
+  /** 다시 만드는 품목. 비어 있으면 주문의 모든 품목이다. */
+  refs?: string[];
+  items?: (string | null)[];
+}
+
+/** 재시공하러 다시 간 한 줄. */
+export interface RemakeLine extends RemakeOrder {
+  order_id: number;
+  cycle_id: string;
+  day: string;
+  worker?: string | null;
+  /** 금액을 받는 기사님. 여럿이 갔으면 첫 사람이다. */
+  payer?: string | null;
+  amount?: Amount;
+  /** 금액을 정했다. */
+  decided?: boolean;
+  reason?: string | null;
+  first_day?: string | null;
+  first_workers?: string[];
+  customer_name?: string | null;
+  address?: string | null;
+}
+
+/** 내역 표에 그릴 한 줄. */
+export type DetailRow =
+  | { kind: 'line'; line: DayLine }
+  | { kind: 'as'; line: AsLine }
+  | { kind: 'pending'; line: PendingLine }
+  /** `total` 은 합계 칸에 보일 금액이다. 아직 정하지 않았거나 다른 줄에서 정하면 비운다. */
+  | { kind: 'remake'; line: RemakeLine & { total: Amount } };
 
 export interface ManualLine extends DayLine {
   units?: Amount;

@@ -1,0 +1,75 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-table.json",
+    "R6-c6-charts.json",
+    "R6-c6-manual.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/panel/as-cell.ts": {
+      "about": "AS 방문 줄의 제품 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-as.js:chipRow",
+        "static/js/settlement/installer-pay-detail-as.js:stateChip",
+        "static/js/settlement/installer-pay-detail-as.js:billingChips",
+        "static/js/settlement/installer-pay-detail-as.js:small",
+        "static/js/settlement/installer-pay-detail-as.js:checkChips",
+        "static/js/settlement/installer-pay-detail-as.js:faultButton",
+        "static/js/settlement/installer-pay-detail-as.js:P.asProdCell as asProductCell"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/pending.ts": {
+      "about": "자수를 못 읽어 시공비 줄이 생기지 않은 품목.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-pending.js:P.withPending as withPending",
+        "static/js/settlement/installer-pay-detail-pending.js:P.pendingProd as pendingProductCell",
+        "static/js/settlement/installer-pay-detail-pending.js:P.pendingUnits as pendingUnitsCell"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/remake.ts": {
+      "about": "재시공이 있다는 표시.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-remake.js:remakeLines as remakesOf",
+        "static/js/settlement/installer-pay-detail-remake.js:chg as markChip",
+        "static/js/settlement/installer-pay-detail-remake.js:paidElsewhere as isPaidElsewhere",
+        "static/js/settlement/installer-pay-detail-remake.js:hitsFor as laterVisits",
+        "static/js/settlement/installer-pay-detail-remake.js:openFor as unscheduled",
+        "static/js/settlement/installer-pay-detail-remake.js:partName as partText",
+        "static/js/settlement/installer-pay-detail-remake.js:P.remakeKeep as firstPayNote",
+        "static/js/settlement/installer-pay-detail-remake.js:scrollToOpen as scrollToUndecided",
+        "static/js/settlement/installer-pay-detail-remake.js:small",
+        "static/js/settlement/installer-pay-detail-remake.js:wrap"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/remake-line.ts": {
+      "about": "재시공 줄과 그 금액 정하기.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-remake.js:P.withRemake as withRemakes",
+        "static/js/settlement/installer-pay-detail-remake.js:itemsText",
+        "static/js/settlement/installer-pay-detail-remake.js:P.remakeProd as remakeProductCell",
+        "static/js/settlement/installer-pay-detail-remake.js:decide",
+        "static/js/settlement/installer-pay-detail-remake.js:P.remakeMoney as remakeMoney"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/ticks.ts": {
+      "about": "품목 줄마다 회계팀이 다는 체크.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-check.js:when",
+        "static/js/settlement/installer-pay-detail-check.js:tell",
+        "static/js/settlement/installer-pay-detail-check.js:url",
+        "static/js/settlement/installer-pay-detail-check.js:colorOf",
+        "static/js/settlement/installer-pay-detail-check.js:send",
+        "static/js/settlement/installer-pay-detail-check.js:staleNote",
+        "static/js/settlement/installer-pay-detail-check.js:tickCell",
+        "static/js/settlement/installer-pay-detail-check.js:P.tickCount as tickCount",
+        "static/js/settlement/installer-pay-detail-check.js:P.tickPanel as addTickColumn"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-detail-as.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-detail-pending.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-detail-remake.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-detail-check.js": "dist/crew-pay.js"
+  }
+}

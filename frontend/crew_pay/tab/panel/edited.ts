@@ -17,7 +17,7 @@ interface Note {
 }
 
 /** 해와 초를 뗀 시각. 시각이 없으면 날짜만, 읽지 못하면 빈 글이다. */
-function shortTime(at: string): string {
+export function shortTime(at: string): string {
   const found = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(at);
   if (!found) return '';
   return shortDay(found[1]) + (found[2] ? ` ${found[2]}` : '');
