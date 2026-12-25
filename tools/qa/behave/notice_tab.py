@@ -17,6 +17,15 @@ def still(tab: Tab) -> None:
     tab.page.add_init_script(STILL)
 
 
+def arrive(tab: Tab, path: str = "", name: str = "") -> None:
+    """주소를 연다(주소가 없으면 새로고침). 늦게 나가는 네이버 대기 수 요청은 어느 장면에 드는지가 그때그때 달라 차례를 보지 않는다."""
+    if path:
+        tab.page.goto(tab.base + path, wait_until="load")
+    else:
+        tab.page.reload(wait_until="load")
+    tab.snap(name or ("처음" if path else "새로고침"), 4000, merge="pending-count")
+
+
 def close_urgent(tab: Tab) -> None:
     """떠 있는 급한 알림을 모두 확인한다. 이 창이 떠 있으면 그 아래 단추를 누를 수 없다."""
     for _ in range(5):

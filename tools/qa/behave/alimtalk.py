@@ -31,7 +31,7 @@ FAILED = json.dumps({"success": False, "error": "not_configured"}, ensure_ascii=
 def _order(tab: Tab, order_id: int) -> None:
     still(tab)
     tab.page.goto(f"{tab.base}/edit/{order_id}?open=erp-order", wait_until="load")
-    tab.snap(f"주문 {order_id}", 3000, merge="/attachments")
+    tab.snap(f"주문 {order_id}", 6000, merge="/attachments")
     close_urgent(tab)
     close_notices(tab)
 
