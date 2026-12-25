@@ -12,11 +12,17 @@
 |---|---|---|
 | R20-a1 표와 목록 | 됨 | 도면 파일 둘을 빼고 `erp_actions` 의 `notify` · `notice_retry` 를 `order_inbox` 표에 넣었다. 안 쓰인 주소 목록은 도구가 없어 전체 총괄 몫 |
 | R20-c0 빈 틀 | 됨 | 파이썬 폴더 14개, 화면이 있는 덩이 9개에 `entries.json` 과 빈 `main.ts`. 빌드 · 형 검사 · `npm test` · ruff 종료 0 |
-| R20-m0 파이썬 옮기기 | 하는 중 | 표 14장 모두 `--write`. `same_code.py` 14장 까닭 없는 다름 0. 앱 주소 수 앞뒤 701. 남은 것: 등록을 세는 시험 · 템플릿과 CSS 복사 |
-| R20-p1 준비물 · 주소 목록 · 장면 | 다음 | |
-| R20-p2 시험 목록 · 고정 시험 | 다음 | |
-| R20-m1 스크립트 옮기기 | 다음 | |
+| R20-m0 파이썬 옮기기 | 하는 중 | 표 14장 모두 `--write`. `same_code.py` 14장 까닭 없는 다름 0. 앱 주소 수 앞뒤 701. 템플릿과 CSS 56개는 글자 그대로 복사했다. 남은 것: 등록을 세는 시험(p2 가 함께 만든다) |
+| R20-h1 여럿이 쓰는 조각 | 됨 | 여덟 조각을 `templates/order_rules/shared/` 에 두었다. `test_same_h1.py` 14 passed |
+| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 일꾼이 사본에서 한다 |
+| R20-p2 시험 목록 · 고정 시험 | 하는 중 | 일꾼이 사본에서 한다 |
+| R20-m1 스크립트 옮기기 | 하는 중 | 일꾼이 사본에서 한다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
+
+## 전체 총괄이 알린 것
+
+- 푸시는 `git push origin HEAD:refs/heads/clean/order 2>&1 | tail -2` 꼴만 쓰고, 결과를 변수가 든 자리에 남기지 않는다. `git checkout -- <파일>` · `git reset --hard` · `git add -f` · 강제 푸시 · `psql` 로 DB 고치기는 쓰지 않는다. 고친 파일을 되돌릴 때는 `git restore <파일>` 을 쓴다. 일꾼에게도 그대로 넘긴다.
+- 덩이가 끝나지 않았어도 한 시간에 한 번은 올린다.
 
 ## 정한 것과 까닭
 
@@ -26,6 +32,8 @@
 - 주문을 쓰는 새 파일 열은 옛 파일과 같은 갈래로 저장 길 명단(`foms_order_mutation_writer_allowlist.json`)에 올렸다. 계약이 없는 자리는 올리지 않고 `test_rev_99.py` 의 기준값을 34에서 47로 올렸다. 열은 옛 자리에도 있던 것의 사본이고, 셋(초안 자동 저장 · 칸 하나 고치기 · 입금 확인)은 옛 파일이 통째로 명단에 올라 있어 가려져 있던 자리다.
 - 튜플로 한꺼번에 담는 상수(`AUDIT_*` · `DECIDED_*` · `MODE_*` · `STATUS_*` · `KIND_*` · `OUTCOME_*` 등)는 표에 적을 수 없어 새 코드가 옛 모듈에서 불러온다. 손보는 작업에서 새 자리에 적는다.
 - `erp_actions/notify.py` 의 세션 듣개 둘과 `_send_pending` 은 옮기지 않았다. 새것도 달면 알림이 두 번 나간다. 옛 듣개가 새 코드가 적은 것까지 한 번만 보낸다. 옛 코드를 지울 때 옮겨야 한다.
+- `parts` 라는 폴더는 `.gitignore` 가 무시한다. 그래서 `templates/order_rules/shared/` 와 `templates/order_edit/panels/` 로 이름을 바꾸고 계획서와 작업표도 고쳤다.
+- 잔금 배지 조각(`order_rules/shared/deposit_coin_badge.html`)은 회사 이름을 값 `brand_label` 로 받는다. 끼우는 화면이 `current_company().brand_label` 을 넘겨야 한다. 이 조각을 새로 끼우는 다른 구역도 같다.
 
 ## 갈림 줄을 넣은 곳
 

@@ -1,0 +1,121 @@
+/* C14 foms-product-item-accordion (P1-04, COMPONENT_LIBRARY_MOBILE.md) */
+
+.foms-product-item,
+.erp-item-row.foms-product-item {
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-lg, 12px);
+  margin-bottom: 0.75rem;
+  background: var(--foms-surface-base, #fff);
+}
+
+.foms-product-item__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.foms-product-item__index {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--foms-color-brand-700, #1d4ed8);
+  background: var(--foms-color-brand-50, #eff6ff);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+}
+
+.foms-product-item__title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.foms-product-item__expand {
+  border: 0;
+  background: transparent;
+  color: var(--foms-text-tertiary, #6b7280);
+  font-size: 1rem;
+  line-height: 1;
+  /* 2026-11-05 점검 A15: 펼침 단추가 글자 크기(21x18px)뿐이었다. 누르는 자리를 44x44px 로 넓히되
+     머리 줄 여백(위아래 0.65rem · 오른쪽 0.75rem) 안으로만 넓혀 머리 줄 높이는 그대로 둔다. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -12px -10px 0;
+  border-radius: 999px;
+}
+
+/* 제품 카드 삭제(마법사) — 카드가 2개 이상일 때만 노출(hidden 속성은 JS가 제어) */
+.foms-product-item__remove {
+  border: 0;
+  background: transparent;
+  color: var(--foms-color-danger-600, #dc2626);
+  font-size: 0.9rem;
+  line-height: 1;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.foms-product-item__remove[hidden] {
+  display: none;
+}
+
+.foms-product-item__remove:active {
+  background: var(--foms-color-danger-50, #fef2f2);
+}
+
+.foms-product-item--collapsed .foms-product-item__body {
+  display: none;
+}
+
+.foms-product-item__body {
+  padding: 0 0.75rem 0.75rem;
+}
+
+.foms-product-item__summary {
+  display: none;
+  padding: 0.5rem 0.75rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--foms-text-secondary, #4b5563);
+}
+
+.foms-product-item--collapsed .foms-product-item__summary {
+  display: block;
+}
+
+.foms-product-item__autosave {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--foms-color-success-600, #059669);
+  padding: 0 0.75rem 0.5rem;
+}
+
+.foms-product-item__autosave.is-visible {
+  display: flex;
+}
+
+.foms-product-item__autosave-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.foms-product-item__photos {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.foms-product-item__photos .foms-attach-grid {
+  margin-top: 0.25rem;
+}

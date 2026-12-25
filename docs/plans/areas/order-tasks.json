@@ -146,7 +146,7 @@
   },
   {
    "id": "R20-h1",
-   "title": "여럿이 쓰는 화면 조각 여덟: 시공 · 실측 · 현황판이 끼워 쓰는 주문 조각을 새 자리(templates/order_rules/parts/)에 만든다. 옛 조각은 그대로 둔다. 바탕에 여럿이 쓰는 조각 자리가 생기면 그리로 옮긴다",
+   "title": "여럿이 쓰는 화면 조각 여덟: 시공 · 실측 · 현황판이 끼워 쓰는 주문 조각을 새 자리(templates/order_rules/shared/)에 만든다. 옛 조각은 그대로 둔다. 바탕에 여럿이 쓰는 조각 자리가 생기면 그리로 옮긴다",
    "depends": [
     "R20-c0"
    ],
@@ -163,7 +163,7 @@
     "templates/partials/shared/status_select_options.html"
    ],
    "new_files": [
-    "templates/order_rules/parts/*.html"
+    "templates/order_rules/shared/*.html"
    ],
    "worker": "fixer",
    "model": "sonnet",
@@ -2163,9 +2163,9 @@
     "static/css/orders/erp-construction-only.css"
    ],
    "new_files": [
-    "templates/order_edit/parts/*.html",
-    "frontend/order_edit/parts/*.ts",
-    "frontend/order_edit/parts/parts.css"
+    "templates/order_edit/panels/*.html",
+    "frontend/order_edit/panels/*.ts",
+    "frontend/order_edit/panels/panels.css"
    ],
    "worker": "fixer",
    "model": "sonnet",

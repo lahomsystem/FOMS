@@ -1,0 +1,25 @@
+{% extends "orders/layout.html" %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">
+{# MOBILE-DELETE-01: surfaces 번들 로드 여부와 무관하게 이 페이지가 직접 싣는다. #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid erp-pro erp-mobile-shell foms-detail-page-wrap"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  {% include 'orders/partials/order_detail_mobile_v2.html' %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-attachments.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-products.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-quest.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-delete.js') }}" defer></script>
+{% endblock %}

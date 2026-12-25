@@ -1,0 +1,487 @@
+{% from 'macros/foms_kv.html' import foms_kv_row, foms_kv_list %}
+{% from 'orders/partials/as_drift_banner.html' import render_as_schedule_drift_banner %}
+
+{% macro mobile_attach_grid(attachments, order_id, show_add=false) -%}
+  {% if attachments or show_add %}
+    <div class="attach-grid foms-attach-grid" data-foms-attachment-preview-gallery>
+      {% for att in attachments %}
+        {% if att.view_url or att.thumb_url %}
+          <button
+            type="button"
+            class="attach-item foms-attach-item foms-attach-item--{{ att.category }}"
+            data-foms-attachment-preview
+            data-foms-attachment-view-url="{{ att.view_url or att.thumb_url }}"
+            data-foms-attachment-label="{{ att.label }}"
+            {% if att.download_url %}data-foms-attachment-download-url="{{ att.download_url }}"{% endif %}
+            title="{{ att.label }}">
+            <img src="{{ att.tile_url or att.view_url or att.thumb_url }}" alt="" loading="lazy" decoding="async">
+            <span class="attach-item__label foms-attach-item__label">{{ att.label }}</span>
+          </button>
+        {% else %}
+          <a
+            class="attach-item foms-attach-item foms-attach-item--{{ att.category }}"
+            href="{{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments"
+            title="{{ att.label }}">
+            <span class="attach-item__label foms-attach-item__label">{{ att.label }}</span>
+          </a>
+        {% endif %}
+      {% endfor %}
+      {% if show_add %}
+        <a
+          class="attach-add foms-attach-add"
+          href="{{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments"
+          aria-label="첨부 추가">
+          <i class="fas fa-plus" aria-hidden="true"></i>
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+{# 도면팀이 보낸 AS 도면(시안 2026-12-24 ③) — 읽기만. 카드 하나가 단추 하나라 넘기기 목록에 두 번 들어가지 않는다. PDF 는 새 창. #}
+{% macro mobile_as_rounds(as_rounds) -%}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-images.css') }}">
+  <div class="foms-as-img" data-foms-attachment-preview-gallery>
+    {% for rnd in as_rounds %}
+      <div class="foms-as-img__sub">도면팀 AS 도면 · {{ rnd.no }}차 <small>{{ rnd.sent_label }}</small></div>
+      <div class="foms-as-img__grid">
+        {% for f in rnd.files %}
+          {% if f.is_image %}
+            <button type="button" class="foms-as-img__card" data-foms-attachment-preview
+              data-foms-attachment-view-url="{{ f.view_url }}" data-foms-attachment-label="{{ f.name }}"
+              data-foms-attachment-download-url="{{ f.download_url }}" title="{{ f.filename }}">
+              <span class="foms-as-img__badge">AS 도면</span>
+              <span class="foms-as-img__pic"><img src="{{ f.thumbnail_url }}" alt="" loading="lazy" decoding="async"></span>
+              <span class="foms-as-img__row"><span class="foms-as-img__name">{{ f.name }}</span><span class="foms-as-img__btn">보기</span></span>
+            </button>
+          {% else %}
+            <a class="foms-as-img__card" href="{{ f.view_url }}" target="_blank" rel="noopener" title="{{ f.filename }}">
+              <span class="foms-as-img__badge">AS 도면</span>
+              <span class="foms-as-img__pic foms-as-img__pic--pdf">{{ 'PDF' if f.is_pdf else '파일' }}</span>
+              <span class="foms-as-img__row"><span class="foms-as-img__name">{{ f.name }}</span><span class="foms-as-img__btn">보기</span></span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro mobile_attach_category_panel(categories, order_id, show_add=false) -%}
+  {% if categories %}
+    {% set attach_total = categories|map(attribute='count')|sum %}
+    {% set attach_summary_parts = [] %}
+    {% for cat in categories %}
+      {% set _ = attach_summary_parts.append(cat.label ~ ' ' ~ cat.count) %}
+    {% endfor %}
+    <div class="foms-mobile-attach-panel foms-mobile-attach-panel--collapsed" data-foms-mobile-attach-panel>
+      <button
+        type="button"
+        class="foms-mobile-attach-panel__toggle"
+        data-foms-mobile-attach-panel-toggle
+        aria-expanded="false">
+        <span class="foms-mobile-attach-panel__summary">
+          첨부 {{ attach_total }}건{% if attach_summary_parts %} · {{ attach_summary_parts|join(' · ') }}{% endif %}
+        </span>
+        <span class="foms-mobile-attach-panel__chev" aria-hidden="true">⌄</span>
+      </button>
+      <div class="foms-mobile-attach-panel__body">
+        {% if categories|length > 1 %}
+          <div class="foms-mobile-attach-tabs" role="tablist" aria-label="첨부 카테고리">
+            {% for cat in categories %}
+              <button
+                type="button"
+                class="foms-mobile-attach-tab{% if loop.first %} is-active{% endif %}"
+                role="tab"
+                data-foms-mobile-attach-tab="{{ cat.key }}"
+                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                aria-controls="foms-mobile-attach-panel-{{ order_id }}-{{ cat.key }}">
+                {{ cat.label }}
+                <span class="foms-mobile-attach-tab__count">{{ cat.count }}</span>
+              </button>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% for cat in categories %}
+          <div
+            id="foms-mobile-attach-panel-{{ order_id }}-{{ cat.key }}"
+            class="foms-mobile-attach-tabpanel{% if not loop.first %} is-hidden{% endif %}"
+            role="tabpanel"
+            data-foms-mobile-attach-tabpanel="{{ cat.key }}">
+            {% if categories|length == 1 %}
+              <div class="foms-mobile-attach-tabpanel__label">{{ cat.label }}</div>
+            {% endif %}
+            {% if cat.as_rounds %}
+              {{ mobile_as_rounds(cat.as_rounds) }}
+              {% if cat['items'] %}<div class="foms-as-img__sub">AS 사진</div>{% endif %}
+            {% endif %}
+            {{ mobile_attach_grid(cat['items'], order_id, show_add=show_add and loop.last) }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+<div class="foms-detail-page">
+  {# 맨 위 줄 ⚡ 긴급 호출이 이 주문을 미리 고르는 표지(urgent-call.js contextOrder). #}
+  <span hidden data-urgent-context-order-id="{{ order.id }}" data-urgent-context-order-label="{{ ('#' ~ order.id ~ ' ' ~ order.customer_name) if order.customer_name else '' }}"></span>
+  <div class="foms-shell-body">
+    {# AS 기준 일정 드리프트 — hero 위(상세 최상단). 편집 페이지와 같은 매크로/판정/자산. #}
+    {{ render_as_schedule_drift_banner(as_schedule_drift, order.id) }}
+    {# MOBILE-DELETE-01: ⋯ 메뉴·확인 시트·되돌리기 토스트(권한 있을 때만 마크업). #}
+    {% include 'orders/partials/order_delete_mobile_sheet.html' %}
+    <header class="detail-hero foms-detail-hero">
+      <div class="detail-hero__badges foms-detail-hero__badges">
+        <span class="foms-stage-badge foms-stage-badge{{ order.stage_badge_modifier|default('--received') }}">
+          {{ order.stage_badge_label|default(order.stage or '-') }}
+        </span>
+        {% if order.alerts.urgent %}
+          <span class="foms-badge foms-badge--alert">긴급</span>
+        {% endif %}
+      </div>
+      <h1 class="detail-hero__customer foms-detail-hero__customer">{{ order.customer_name or '-' }}</h1>
+      {% if order.product_subtitle %}
+        <p class="detail-hero__product foms-detail-hero__product">{{ order.product_subtitle }}</p>
+      {% endif %}
+    </header>
+
+    {% set safe_phone = (order.phone or '')|replace('-', '')|replace(' ', '') %}
+    {% set has_phone = safe_phone and safe_phone != '-' %}
+    {% set has_address = order.address and order.address != '-' %}
+    {% set copy_summary = (order.customer_name or '') ~ ' / ' ~ (order.phone or '') ~ ' / ' ~ (order.address or '') %}
+    {% set amount = order.amount_summary or {} %}
+    {% set is_measure_stage = order.stage_code == 'MEASURE' or order.stage in ['MEASURE', '실측'] %}
+    {# 담당자 승인 CTA는 하단 고정바가 SSOT — 같은 버튼을 '현재 작업' 섹션에 다시 그리면 중복 표기가 된다. #}
+    {% set quest_assignee_approval = (order.current_quest.assignee_approval or {}) if order.current_quest else {} %}
+    {# 버튼 문구는 서버(quest_approve_cta.build_approve_cta)가 만든다. #}
+    {% set quest_approve_label = (order.current_quest.approve_label if order.current_quest else '') or '확인' %}
+    {% set sticky_quest_approve = (
+         is_measure_stage
+         and order.current_quest
+         and order.current_quest.title
+         and order.current_quest.approval_mode == 'assignee'
+         and order.current_quest.approve_label
+         and order.current_quest.can_assignee_approve
+         and not quest_assignee_approval.get('approved')
+         and not order.current_quest.is_done
+       ) %}
+
+    <div class="quick-actions foms-quick-actions" role="toolbar" aria-label="빠른 작업">
+      {% if has_phone %}
+        <a class="quick-action foms-quick-action" href="tel:{{ safe_phone }}">
+          <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-phone"></i></span>
+          전화
+        </a>
+      {% else %}
+        <span class="quick-action foms-quick-action foms-quick-action--disabled" aria-disabled="true">
+          <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-phone"></i></span>
+          전화
+        </span>
+      {% endif %}
+      {% if has_address %}
+        <a class="quick-action foms-quick-action" href="https://map.kakao.com/?q={{ order.address|urlencode }}" target="_blank" rel="noopener">
+          <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-map-marker-alt"></i></span>
+          지도
+        </a>
+      {% else %}
+        <span class="quick-action foms-quick-action foms-quick-action--disabled" aria-disabled="true">
+          <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-map-marker-alt"></i></span>
+          지도
+        </span>
+      {% endif %}
+      {% if has_phone %}
+        <a class="quick-action foms-quick-action" href="sms:{{ safe_phone }}">
+          <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-comment-dots"></i></span>
+          채팅
+        </a>
+      {% else %}
+        <span class="quick-action foms-quick-action foms-quick-action--disabled" aria-disabled="true">
+          <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-comment-dots"></i></span>
+          채팅
+        </span>
+      {% endif %}
+      <button
+        type="button"
+        class="quick-action foms-quick-action foms-quick-action--button"
+        data-copy-value="{{ copy_summary|e }}"
+        data-copy-label="주문 요약">
+        <span class="quick-action__icon foms-quick-action__icon"><i class="fas fa-copy"></i></span>
+        복사
+      </button>
+    </div>
+
+    <section class="foms-detail-section" aria-labelledby="foms-detail-customer-title">
+      <div class="foms-detail-section__head">
+        <h2 class="foms-detail-section__title" id="foms-detail-customer-title">고객 정보</h2>
+      </div>
+      {{ foms_kv_list([
+        {'label': '이름', 'value': order.customer_name or '-'},
+        {'label': '연락처', 'value': order.phone or '-', 'tel_value': order.phone, 'copy_value': order.phone},
+        {'label': '주소', 'value': order.address or '-', 'map_query': order.address, 'copy_value': order.address},
+        {'label': '발주사', 'value': order.orderer_name or '-'},
+      ]) }}
+    </section>
+
+    {% set role_assignees = order.role_assignees or {} %}
+    <section class="foms-detail-section" aria-labelledby="foms-detail-assignee-title">
+      <div class="foms-detail-section__head">
+        <h2 class="foms-detail-section__title" id="foms-detail-assignee-title">담당</h2>
+      </div>
+      {{ foms_kv_list([
+        {'label': '실측 담당', 'value': role_assignees.get('measurement_assignee') or '-'},
+        {'label': '도면 담당', 'value': role_assignees.get('drawing_assignee') or '-'},
+        {'label': '시공 담당', 'value': role_assignees.get('construction_assignee') or '-'},
+      ]) }}
+    </section>
+
+    <section class="foms-detail-section" aria-labelledby="foms-detail-schedule-title">
+      <div class="foms-detail-section__head">
+        <h2 class="foms-detail-section__title" id="foms-detail-schedule-title">일정</h2>
+      </div>
+      {{ foms_kv_list([
+        {'label': '접수', 'value': order.received_date or '-'},
+        {'label': '실측', 'value': order.measurement_date or '-'},
+        {'label': '시공', 'value': order.construction_date or '-'},
+      ]) }}
+    </section>
+
+    {% if order.product_items %}
+      <section class="foms-detail-section" aria-labelledby="foms-detail-products-title">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-products-title">제품</h2>
+          <span class="foms-detail-section__count">{{ order.product_items|length }}건</span>
+        </div>
+        {% for item in order.product_items %}
+          <div class="product-item foms-product-item{% if item.collapsed_default %} foms-product-item--collapsed{% endif %}{% if item.cancel_label %} foms-product-item--cancelled{% endif %}" data-foms-product-item>
+            <header class="product-item__head foms-product-item__head" data-foms-product-toggle role="button" tabindex="0" aria-expanded="{{ 'false' if item.collapsed_default else 'true' }}">
+              <span class="product-item__index foms-product-item__index">항목 {{ item.index }}</span>
+              <span class="product-item__title foms-product-item__title">{{ item.title }}</span>{% if item.cancel_label %}<span class="foms-product-item__cancel">{{ item.cancel_label }}</span>{% endif %}
+              <button type="button" class="product-item__expand foms-product-item__expand" aria-label="{{ '펼치기' if item.collapsed_default else '접기' }}">{{ '⌄' if item.collapsed_default else '⌃' }}</button>
+            </header>
+            <p class="product-item__summary foms-product-item__summary">{{ item.summary }}</p>
+            <div class="product-item__body foms-product-item__body">
+              {{ foms_kv_list([
+                {'label': '사이즈', 'value': item.size or '-'},
+                {'label': '내부', 'value': item.internal or '-'},
+                {'label': '색상', 'value': item.color or '-'},
+                {'label': '옵션', 'value': item.option_detail or '-'},
+                {'label': '손잡이', 'value': item.handle or '-'},
+                {'label': '기타·설치', 'value': item.misc or '-'},
+                {'label': '추가입력', 'value': item.extra_input or '-', 'pre_line': True},
+              ] + ([{'label': '품목 금액', 'value': item.price_label or '-'}] if show_amounts | default(true) else [])) }}
+              {% if item.attachment_categories %}
+                <div class="product-item__photos foms-product-item__photos">
+                  {{ mobile_attach_category_panel(item.attachment_categories, order.id) }}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {% if show_amounts | default(true) %}{# 생산팀(D7)은 금액 절이 없다 — 값도 서버에서 안 보낸다 #}
+    <section class="foms-detail-section" aria-labelledby="foms-detail-amount-title">
+      <div class="foms-detail-section__head">
+        <h2 class="foms-detail-section__title" id="foms-detail-amount-title">금액</h2>
+      </div>
+      {{ foms_kv_list([
+        {'label': '출고가', 'value': amount.items_total_label or '-'},
+        {'label': '계약금', 'value': amount.deposit_label or '-'},
+      ] + ([{'label': '할인', 'value': amount.discount_label}] if amount.discount_label else []) + [
+        {'label': '잔금', 'value': amount.balance_label or '-'},
+      ] + ([{'label': '과입금', 'value': amount.overpaid_label}] if amount.overpaid_label else [])) }}
+    </section>
+    {% endif %}
+
+    {% if order.board_state %}
+      {% set bs = order.board_state %}
+      <section class="foms-detail-section" id="foms-detail-quest" aria-labelledby="foms-detail-quest-title" tabindex="-1">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-quest-title">현재 작업</h2>
+        </div>
+        <p class="mb-0">{{ bs.title or bs.label }}</p>
+        {% if bs.link_endpoint %}
+          <a class="foms-btn foms-btn--secondary foms-btn--full" href="{{ url_for(bs.link_endpoint, **bs.link_params) }}">{{ bs.link_label }}</a>
+        {% endif %}
+      </section>
+    {% elif order.current_quest and order.current_quest.title %}
+      <section class="foms-detail-section" id="foms-detail-quest" aria-labelledby="foms-detail-quest-title" tabindex="-1">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-quest-title">현재 작업</h2>
+        </div>
+        <p class="mb-0">{{ order.current_quest.title }}</p>
+        {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 고객컨펌 완료 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
+           비관리자는 버튼이 빠지고, 관리자는 경고 모양 버튼 → 사유 시트(FomsAdminOverride)로 뚫는다. #}
+        {% if order.current_quest.approve_blocked %}
+          <p class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ order.current_quest.approve_blocked_reason }}</p>
+        {% endif %}
+        {# approve_label 이 비면 버튼 없음(도면·시공·완료 단계). 끝난 작업은 완료 배지. #}
+        {# 노출 조건은 **서버 권한 게이트와 같은 답**이어야 한다. 예전에는 can_edit_erp 만으로도
+           버튼이 떠서, 필수 승인 팀이 아닌 사람이 누르면 403 을 맞았다(2026-09-13 운영 신고).
+           can_assignee_approve 가 이제 서버와 같은 팀 술어를 포함한다. #}
+        {% set approvable_teams = order.current_quest.approvable_teams or [] %}
+        {% set can_approve_quest = (order.current_quest and (order.current_quest.can_assignee_approve or approvable_teams))
+             and order.current_quest.approve_label %}
+        {% if order.current_quest.is_done %}
+          {# 완료 quest 인데 단계가 그대로인 막다른 길(강제 단계 변경 뒤) — 승인 버튼과 같은 이름으로
+             다음 단계로 다시 넘긴다. 같은 이름의 완료 배지는 넘길 수 없을 때만. #}
+          {% if order.current_quest.can_retransition %}
+            <div class="foms-detail-action-stack mt-3">
+              <button
+                type="button"
+                class="foms-btn foms-btn--primary foms-btn--full erp-mobile-quest-retransition{% if order.current_quest.approve_blocked %} foms-btn--warning{% endif %}"
+                data-order-id="{{ order.id }}"
+                data-approve-label="{{ order.current_quest.retransition_label }}"
+                data-confirm="{{ order.current_quest.retransition_confirm }}"
+                data-refresh-anchor="#foms-detail-quest">
+                {{ order.current_quest.retransition_label }}
+              </button>
+            </div>
+          {% else %}
+            <span class="foms-badge foms-badge--count erp-quest-done" role="status">{{ order.current_quest.done_label }}</span>
+          {% endif %}
+        {% elif can_approve_quest %}
+          <div class="foms-detail-action-stack mt-3" id="mobile-quest-approvals-{{ order.id }}">
+            {% if order.current_quest.approval_mode == 'assignee' %}
+              {% set assignee_approval = order.current_quest.assignee_approval or {} %}
+              {% if assignee_approval.get('approved') %}
+                <span class="foms-badge foms-badge--count">완료</span>
+              {% elif sticky_quest_approve %}
+                {# 하단 고정바에 같은 버튼이 이미 있으므로 여기서는 그리지 않는다. #}
+              {% else %}
+                <button
+                  type="button"
+                  class="foms-btn foms-btn--primary foms-btn--full erp-mobile-quest-approve-assignee{% if order.current_quest.approve_blocked %} foms-btn--warning{% endif %}"
+                  data-order-id="{{ order.id }}"
+                  data-approve-label="{{ quest_approve_label }}"
+                  data-confirm="{{ order.current_quest.approve_confirm }}"
+                  data-refresh-anchor="#foms-detail-quest">
+                  {{ quest_approve_label }}
+                </button>
+              {% endif %}
+            {% else %}
+              {% for team in order.current_quest.required_approvals or [] %}
+                {% set approved = (order.current_quest.team_approvals or {}).get(team) %}
+                {% if approved is mapping %}
+                  {% set is_approved = approved.get('approved') %}
+                {% else %}
+                  {% set is_approved = approved %}
+                {% endif %}
+                {% if is_approved %}
+                  <span class="foms-badge foms-badge--count">{{ team|team_label }} 완료</span>
+                {% elif team not in approvable_teams %}
+                  {# 서버가 403 을 줄 팀은 버튼 대신 이름만 — 화면과 서버가 같은 답. #}
+                  <span class="foms-badge foms-badge--count">{{ team|team_label }} 대기</span>
+                {% else %}
+                  <button
+                    type="button"
+                    class="foms-btn foms-btn--primary foms-btn--full erp-mobile-quest-approve-team{% if order.current_quest.approve_blocked %} foms-btn--warning{% endif %}"
+                    data-order-id="{{ order.id }}"
+                    data-team="{{ team }}"
+                    data-approve-label="{{ quest_approve_label }}"
+                    data-confirm="{{ team|team_label }}으로 진행합니다.&#10;{{ order.current_quest.approve_confirm }}"
+                    data-refresh-anchor="#foms-detail-quest">
+                    {{ quest_approve_label }}
+                  </button>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if order.stage_code == 'DRAWING' or order.stage in ['DRAWING', '도면'] %}
+      <section class="foms-detail-section" aria-labelledby="foms-detail-drawing-title">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-drawing-title">도면 작업</h2>
+        </div>
+        <p class="mb-0">도면 진행 중 — 실측 내용을 수정하면 도면팀에 변경 내용이 자동 통지됩니다.</p>
+        <a class="foms-btn foms-btn--secondary foms-btn--full" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order.id) }}">
+          도면 창구 열기
+        </a>
+      </section>
+    {% endif %}
+
+    {% if order.common_attachment_categories %}
+      <section class="foms-detail-section" aria-labelledby="foms-detail-attach-title">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-attach-title">공통 첨부</h2>
+        </div>
+        {{ mobile_attach_category_panel(order.common_attachment_categories, order.id, show_add=true) }}
+      </section>
+    {% elif order.attachments_count is defined and order.attachments_count > 0 and not order.product_items %}
+      <section class="foms-detail-section" aria-labelledby="foms-detail-attach-title">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-attach-title">첨부</h2>
+        </div>
+        <p class="mb-0 foms-tabular">{{ order.attachments_count }}건</p>
+      </section>
+    {% endif %}
+
+    {% if timeline and timeline.stages %}
+      <section class="foms-detail-section" aria-labelledby="foms-detail-progress-title">
+        <div class="foms-detail-section__head">
+          <h2 class="foms-detail-section__title" id="foms-detail-progress-title">주문 진행</h2>
+        </div>
+        {% include 'orders/partials/order_detail_timeline_stages.html' %}
+      </section>
+    {% endif %}
+
+    {% if order.timeline_events %}
+      <section class="foms-detail-section" aria-labelledby="foms-detail-timeline-title">
+        <details class="foms-detail-changelog">
+          <summary class="foms-detail-section__head foms-detail-changelog__summary">
+            <h2 class="foms-detail-section__title" id="foms-detail-timeline-title">변경 이력</h2>
+            <span class="foms-detail-section__count">{{ order.timeline_events|length }}건</span>
+          </summary>
+          <div class="timeline foms-timeline">
+            {% for ev in order.timeline_events %}
+              <div class="timeline-item foms-timeline-item{% if ev.done %} timeline-item--done foms-timeline-item--done{% endif %}">
+                <div class="timeline-item__dot foms-timeline-item__dot" aria-hidden="true">✓</div>
+                <div class="timeline-item__body foms-timeline-item__body">
+                  <h3 class="timeline-item__title foms-timeline-item__title">{{ ev.title }}</h3>
+                  {% if ev.meta %}
+                    <span class="timeline-item__meta foms-timeline-item__meta">{{ ev.meta }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </details>
+      </section>
+    {% endif %}
+  </div>
+
+  <div class="foms-detail-sticky-cta">
+    {% if sticky_quest_approve %}
+      <button
+        type="button"
+        class="foms-btn foms-btn--primary foms-btn--full erp-mobile-quest-approve-assignee{% if order.current_quest.approve_blocked %} foms-btn--warning{% endif %}"
+        data-order-id="{{ order.id }}"
+        data-approve-label="{{ quest_approve_label }}"
+        data-confirm="{{ order.current_quest.approve_confirm }}"
+        data-refresh-anchor="#foms-detail-quest">
+        {{ quest_approve_label }}
+      </button>
+    {% endif %}
+    {# 완료 버튼이 함께 뜨는 실측 단계에서는 편집 링크를 보조 버튼으로 낮춰 CTA 위계를 유지한다. #}
+    <a class="foms-btn {{ 'foms-btn--secondary' if is_measure_stage else 'foms-btn--primary' }} foms-btn--full" href="{{ url_for('order_edit.edit_order', order_id=order.id, open='erp-order') }}">
+      ERP 주문 편집
+    </a>
+  </div>
+</div>
+
+{% include 'partials/shared/foms_attachment_preview_modal.html' %}
+
+{# 퀘스트 승인 CTA 동작은 static/js/foms/erp-quest-approve.js 가 맡는다(큐 카드와 공용).
+   예전 인라인 스크립트는 해시만 바꾸는 location.href 로 새로고침을 시도해, 승인이 성공해도
+   화면이 그대로이고 버튼이 disabled 로 굳었다. #}
+{# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
+   하나라도 빠지면 재시도가 무음으로 실패한다. #}
+{% include 'partials/shared/foms_reason_sheet.html' %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>

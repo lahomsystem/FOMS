@@ -19,3 +19,4 @@ tools/qa/in_step.py(만드는 중)에 바라는 것 둘	하나, 주문은 구역
 foms.core.auth: 역할 · 팀을 보는 문	role_required 와 팀 판정을 바탕에서 받는다. 지금은 login_required 와 current_user 뿐이다 더하여 log_access · role_required · get_user_by_id · get_request_user. 지금은 foms.web.auth 에 있어 덩이 열셋이 빌려 쓴다고 적는다(빌려 쓰는 줄 56개 가운데 31개가 이것이다)	모든 routes	foms/web/auth.py
 tools/qa/areas.py: 주문 구역의 경계	order-boundary.tsv 대로 넘겨받은 파일을 주문으로, 내보낸 파일을 그 구역으로 돌리고 새 폴더 열넷의 OLD_AREA 가 가리킬 이름을 둔다. in_step.py 가 구역의 파일을 이 표로 고른다	R20-a1 · in_step.py	tools/qa/areas.py
 주소가 없는 구역 폴더의 스위치	폴더를 만들면 스위치가 저절로 생긴다. order_upkeep 는 주소가 없어 켜도 달라지는 것이 없다. 스위치 화면에서 빼거나 그렇다고 보이게 한다	R20-c0	foms/platform/area_switch.py
+템플릿에서 회사 표시 이름을 읽는 자리	모든 템플릿이 current_company() 의 brand_label 을 값으로 넘기지 않고 바로 읽는다	잔금 배지 조각을 끼우는 화면 모두	templates/partials/shared/deposit_coin_badge.html

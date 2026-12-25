@@ -1,0 +1,88 @@
+{# 단계 강제 변경 창. 한 화면에 한 번만 끼운다.
+   받는 값: current_user(모든 화면에 있다). 여닫는 일은 단계 강제 변경 스크립트가 한다. #}
+{% set _can_stage_override = current_user is defined and current_user and current_user.role in ['ADMIN', 'MANAGER'] %}
+{# AS · 삭제로 옮기는 것은 관리자만 한다. 매니저에게는 고를 칸을 아예 그리지 않는다. #}
+{% set _is_stage_override_admin = current_user is defined and current_user and current_user.role == 'ADMIN' %}
+<div class="modal fade" id="erpStageOverrideModal" tabindex="-1" aria-labelledby="erpStageOverrideModalLabel" aria-hidden="true"
+     data-can-stage-override="{{ '1' if _can_stage_override else '0' }}">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="erpStageOverrideModalLabel">
+                    <i class="fas fa-exchange-alt text-warning"></i> 단계 강제 변경
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">
+                    역행·건너뛰기는 사유와 확인이 필요합니다. 도면·이관 이력은 삭제되지 않습니다.
+                </p>
+                <p class="small text-muted mb-2 d-none" id="erp-stage-override-bulk-hint"></p>
+                <div class="mb-2">
+                    <label class="form-label mb-0">현재 단계</label>
+                    <div class="form-control form-control-sm bg-light" id="erp-stage-override-from" readonly>—</div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="erp-stage-override-to">목표 단계 <span class="text-danger">*</span></label>
+                    <select class="form-select form-select-sm" id="erp-stage-override-to">
+                        <optgroup label="본공정">
+                            <option value="RECEIVED">주문접수</option>
+                            <option value="MEASURE">실측</option>
+                            <option value="DRAWING">도면</option>
+                            <option value="CONFIRM">고객컨펌</option>
+                            <option value="PRODUCTION">생산</option>
+                            <option value="CONSTRUCTION">시공</option>
+                            <option value="CS">CS</option>
+                            <option value="COMPLETED">완료</option>
+                        </optgroup>
+                        {% if _is_stage_override_admin %}
+                        <optgroup label="AS·삭제(관리자 전용)">
+                            <option value="AS_RECEIVED">AS 접수(AS 건을 연다)</option>
+                            <option value="AS">AS 진행</option>
+                            <option value="AS_COMPLETED">AS 완료</option>
+                            <option value="DELETED">삭제(휴지통)</option>
+                        </optgroup>
+                        {% endif %}
+                    </select>
+                    <div class="form-text" id="erp-stage-override-mode-hint"></div>
+                    {# AS · 삭제를 고르면 무슨 일이 일어나는지 알려 준다. as-kept 는 끝나지 않은 AS 가 있는 주문을 본공정으로 옮길 때 쓴다. #}
+                    <div class="alert alert-warning py-2 mt-2 d-none" id="erp-stage-override-target-warning"
+                         role="alert" data-foms-no-autodismiss
+                         data-warning-as="본공정 단계는 그대로 두고 AS 건만 엽니다."
+                         data-warning-as-kept="AS 표시는 그대로 남습니다. 잘못 접수한 AS 는 [AS 접수 취소]로 지워 주세요."
+                         data-warning-deleted="휴지통으로 보냅니다. 복구할 수 있습니다."></div>
+                    {# 고객컨펌이 끝나지 않은 도면을 생산 뒤로 넘길 때 알린다. 막지는 않는다. 글은 서버와 같은 글자를 스크립트가 넣는다. #}
+                    <div class="alert alert-warning py-2 mt-2 d-none" id="erp-stage-override-drawing-warning"
+                         role="alert" data-foms-no-autodismiss></div>
+                </div>
+                {# 여러 건을 한꺼번에 바꿀 때만 보인다. #}
+                <div class="form-check mb-2 d-none" id="erp-stage-override-include-as-row">
+                    <input class="form-check-input" type="checkbox" id="erp-stage-override-include-as">
+                    <label class="form-check-label" for="erp-stage-override-include-as">
+                        AS 접수·완료 상태인 주문도 함께 바꾸기
+                    </label>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="erp-stage-override-reason">사유 <span class="text-danger">*</span></label>
+                    <textarea class="form-control form-control-sm" id="erp-stage-override-reason" rows="3"
+                        placeholder="예: 실측 재방문 — 치수 오류 (비밀번호·개인정보 금지)"></textarea>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="erp-stage-override-confirm">
+                    <label class="form-check-label" for="erp-stage-override-confirm">
+                        이 변경이 의도된 운영 조치임을 확인합니다.
+                    </label>
+                </div>
+                {# data-foms-no-autodismiss 가 없으면 알림 상자를 5초 뒤 지우는 공용 스크립트가 실패한 까닭까지 지운다. #}
+                <div class="alert alert-danger py-2 mt-2 d-none" id="erp-stage-override-error"
+                     role="alert" data-foms-no-autodismiss></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-warning" id="erp-stage-override-submit">
+                    <i class="fas fa-check"></i> 강제 변경 실행
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

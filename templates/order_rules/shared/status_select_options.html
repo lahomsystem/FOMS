@@ -1,0 +1,116 @@
+{#
+  상태를 고르는 칸의 줄들. 완료 · AS · 삭제는 저마다 정해진 단추로만 바꾸므로 여기서 고를 수 없다.
+  지금 상태가 그 가운데 하나면 그 줄만 남겨 보이는 값과 보내는 값이 어긋나지 않게 한다.
+
+  받는 값: status_map(코드 → 이름) · current_status(지금 상태 코드 또는 None).
+  부르는 화면에서 읽는 값: STATUS(코드 → 이름, 없어도 된다). 그래서 `with context` 로 불러온다.
+#}
+{%- macro assignable_status_options(status_map, current_status) -%}
+  {%- set _terminal = ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED', 'DELETED'] -%}
+  {%- set _cur = (current_status or '') | string -%}
+  {%- if _cur and (_cur in _terminal or _cur not in status_map) -%}
+  <option value="{{ _cur }}" selected>{{ STATUS.get(_cur, _cur) if STATUS is defined else status_map.get(_cur, _cur) }}</option>
+  {%- endif -%}
+  {%- for code, name in status_map.items() if code not in _terminal -%}
+  <option value="{{ code }}"{% if _cur == code %} selected{% endif %}>{{ name }}</option>
+  {%- endfor -%}
+{%- endmacro -%}
+
+{#
+  완료 단추. 이미 끝난 주문에는 그리지 않는다.
+  어디로 보낼지, 막혔으면 왜 막혔는지는 서버가 준 cta 만 읽고 정한다.
+
+  받는 값: order_id · current_status ·
+    cta {visible, enabled, endpoint, label, confirm, blocked_reason, blocked_href, blocked_link_label}.
+    cta 를 안 주면 상태 칸을 바로 바꾸는 단추를 그린다.
+#}
+{%- macro complete_order_control(order_id, current_status, cta=None) -%}
+  {%- set _terminal = ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED', 'DELETED'] -%}
+  {%- set _cur = (current_status or '') | string -%}
+  {%- if cta is none -%}
+    {%- if _cur not in _terminal -%}
+  <button type="button" class="btn btn-sm btn-success mt-1 js-complete-order"
+          data-order-id="{{ order_id }}" data-field="status" data-value="COMPLETED"
+          data-confirm="이 주문을 완료 처리할까요? 완료된 주문 섹션으로 이동합니다."
+          title="이 주문을 완료 상태로 변경합니다">
+    <i class="fas fa-check-circle"></i> 완료
+  </button>
+    {%- endif -%}
+  {%- elif cta.visible -%}
+    {%- if cta.enabled -%}
+  <button type="button" class="btn btn-sm btn-success mt-1 js-complete-order"
+          data-order-id="{{ order_id }}" data-complete-endpoint="{{ cta.endpoint }}"
+          {% if cta.endpoint != 'cs_complete' %}data-field="status" data-value="COMPLETED"{% endif %}
+          data-confirm="{{ cta.confirm }}"
+          title="이 주문을 완료 상태로 변경합니다">
+    <i class="fas fa-check-circle"></i> {{ cta.label }}
+  </button>
+    {%- else -%}
+  <button type="button" class="btn btn-sm btn-success mt-1" disabled
+          data-order-id="{{ order_id }}" title="{{ cta.blocked_reason }}">
+    <i class="fas fa-check-circle"></i> {{ cta.label }}
+  </button>
+  {# 휴대폰과 태블릿에서는 title 을 볼 수 없어 까닭을 글로도 적는다. #}
+  <span class="foms-complete-blocked-reason">{{ cta.blocked_reason }}</span>
+      {%- if cta.blocked_href -%}
+  <a class="btn btn-sm btn-link js-complete-blocked-link" href="{{ cta.blocked_href }}">{{ cta.blocked_link_label|default('승인하러 가기', true) }}</a>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#
+  AS 완료 단추. 상태를 바로 쓰지 않고 완료일 칸을 보내야 AS 완료 목록과 기록에 함께 남는다.
+
+  받는 값: order_id · current_status · today('YYYY-MM-DD').
+#}
+{%- macro as_complete_control(order_id, current_status, today) -%}
+  {%- if (current_status or '') | string == 'AS_RECEIVED' -%}
+  <button type="button" class="btn btn-sm btn-success mt-1 js-complete-order"
+          data-order-id="{{ order_id }}" data-field="as_completed_date" data-value="{{ today }}"
+          data-confirm="AS를 완료 처리할까요? AS 대시보드 '완료' 탭으로 이동합니다."
+          title="AS를 완료 처리합니다 (AS 대시보드 완료 탭으로 이동)">
+    <i class="fas fa-check-circle"></i> AS완료
+  </button>
+  {%- endif -%}
+{%- endmacro -%}
+
+{#
+  보기만 하는 상태 표시.
+
+  받는 값: label(보일 글자) · tone(scheduled · shipped · progress · as · completed · hold).
+#}
+{%- macro board_status_badge(label, tone) -%}
+  <span class="foms-board-status-badge foms-board-status-badge--{{ tone }}">{{ label }}</span>
+{%- endmacro -%}
+
+{#
+  실측을 마치고 도면 단계로 넘기는 단추. 그릴지 말지는 서버가 준 cta 만 읽고 정한다.
+  같은 줄의 도면 파일 단추와 헷갈리면 되돌리기 어려운 단계가 넘어가므로 그림과 색을 다르게 둔다.
+
+  받는 값: order_id · cta {visible, enabled, label, confirm, blocked_reason}.
+#}
+{%- macro drawing_transfer_control(order_id, cta) -%}
+  {%- if cta and cta.visible -%}
+  <button type="button" class="btn btn-sm btn-outline-primary js-drawing-transfer"
+          data-order-id="{{ order_id }}" data-confirm="{{ cta.confirm }}"
+          {% if cta.enabled %}title="실측을 완료하고 본공정 단계를 도면으로 넘깁니다"{% else %}disabled title="{{ cta.blocked_reason }}"{% endif %}>
+    <i class="fas fa-arrow-right"></i> {{ cta.label }}
+  </button>
+  {%- endif -%}
+{%- endmacro -%}
+
+{#
+  도면 작업실로 가는 링크.
+
+  받는 값: order_id · ids(링크를 그릴 주문 번호들).
+#}
+{%- macro drawing_workbench_link(order_id, ids) -%}
+  {%- if ids and order_id in ids -%}
+  <a class="btn btn-sm btn-outline-secondary"
+     href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order_id) }}"
+     title="이 주문의 도면 작업실로 이동합니다">
+    <i class="fas fa-pencil-ruler"></i> 도면 작업실
+  </a>
+  {%- endif -%}
+{%- endmacro -%}

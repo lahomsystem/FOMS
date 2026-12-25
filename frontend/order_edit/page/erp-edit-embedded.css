@@ -1,0 +1,153 @@
+/* 태블릿 실측 견적서 iframe (?embedded=1) — 글로벌 크롬 은닉, PC 견적 pane 만.
+   body.foms-edit-embedded 는 orders/layout.html 이 query 로 부여. */
+
+body.foms-edit-embedded .layout-global-nav,
+body.foms-edit-embedded .foms-tablet-rail,
+body.foms-edit-embedded .erp-mobile-shell-chrome,
+body.foms-edit-embedded .erp-mobile-bottom-nav,
+body.foms-edit-embedded .foms-shell-desktop-only {
+  display: none !important;
+}
+
+body.foms-edit-embedded #main-content {
+  padding-left: 0 !important;
+  margin: 0 !important;
+}
+
+body.foms-edit-embedded .foms-detail-page-wrap,
+body.foms-edit-embedded .erp-edit-shell,
+body.foms-edit-embedded .erp-edit-col {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 부모 태블릿 탭(주문/계산기/견적서)과 중복되는 outer 세그먼트 숨김 — pane 만 노출. */
+body.foms-edit-embedded #orderTabs,
+body.foms-edit-embedded .erp-mobile-segment-header {
+  display: none !important;
+}
+
+body.foms-edit-embedded .card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 자손 선택자여야 한다 — ERP pane 은 코호트 래퍼(#erp-order-form-legacy/-mobile) 안에
+   들어 있어 `.tab-content > .tab-pane` 로는 잡히지 않는다(임베드 화면 하단에 ERP 카드가
+   89px 삐져나오던 원인). #orderTabContent 하위로 한정해 견적서 pane 만 남긴다. */
+body.foms-edit-embedded #orderTabContent .tab-pane {
+  display: none !important;
+}
+
+body.foms-edit-embedded .tab-content > #erp-estimate.tab-pane {
+  display: block !important;
+  opacity: 1 !important;
+}
+
+body.foms-edit-embedded,
+body.foms-edit-embedded html {
+  height: 100%;
+  overflow: auto;
+  background: #fff;
+}
+
+/* 태블릿 실측 견적서 iframe: 문서 중앙 정렬 — 모바일 arm(<=991.98)의
+   .erp-est-viewport-inner(700px)가 auto 마진 없이 좌측 고정되던 것을 보정.
+   viewport 가 700px 보다 좁으면 margin:auto 는 무해(overflow 스크롤 유지). */
+body.foms-edit-embedded .erp-est-viewport-inner {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 대시보드 나눠 보기의 옆 칸(?pane=1) — 메뉴는 바깥 화면에 있으니 숨기고, 저장 줄을 맨 아래에 붙인다. */
+body.foms-edit-pane {
+  --foms-shell-header-h: 0px;
+  --foms-shell-bottom-nav-h: 0px;
+}
+
+body.foms-edit-pane .skip-link,
+body.foms-edit-pane .layout-header,
+body.foms-edit-pane .layout-global-nav,
+body.foms-edit-pane .foms-tablet-rail,
+body.foms-edit-pane .erp-mobile-shell-chrome {
+  display: none !important;
+}
+
+/* --- outer 탭 pane 가시성(TAB-PANE-NEST-01) ---------------------------------
+   부트스트랩은 `.tab-content > .tab-pane { display:none }` 로만 비활성 pane 을 접는다.
+   ERP pane 은 모바일 코호트 래퍼(#erp-order-form-legacy / #erp-order-form-mobile)
+   안에 들어 있어 이 선택자에 걸리지 않았고, 비활성일 때 `.fade`(opacity:0)만 남아
+   3,500px 넘는 자리를 그대로 차지했다 — 계산기·견적서·변경 이력 탭 내용이 화면 맨 아래로
+   밀리고, 안 보이는 ERP 입력칸이 클릭을 가로챈다.
+   중첩 깊이와 무관하게 비활성 pane 을 접는다(부트스트랩과 같은 판정 기준 = .active). */
+#orderTabContent .tab-pane:not(.active) {
+  display: none;
+}
+
+/* --- 변경 이력 탭(ORDER-DIFF-02) ------------------------------------------
+   저장 1회 = 카드 1장, 그 안에 바뀐 필드가 줄로 선다. 값에 고객 입력이 섞이므로
+   줄바꿈은 anywhere 로 둔다(긴 주소·비고가 카드를 넘치게 하지 않는다). */
+.foms-change-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.foms-change-set {
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.5rem;
+  padding: 0.75rem 0.875rem;
+}
+
+.foms-change-set-head {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color, #6c757d);
+  margin-bottom: 0.375rem;
+}
+
+.foms-change-set-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.foms-change-set-list > li {
+  overflow-wrap: anywhere;
+}
+
+/* 품목명은 인덱스만으로 헤매지 않게 붙이는 보조 표기라 본문보다 흐리게. */
+.foms-change-item-tag {
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+/* --- 최초 입력 접기 (ORDER-DIFF-02) -------------------------------------- */
+
+/* 빈칸이 처음 채워진 줄은 접어 둔다 — 기록·되돌리기는 그대로 두고 시선만 진짜 수정에 준다. */
+.foms-change-set-fold {
+  margin-top: 0.375rem;
+}
+
+.foms-change-set-fold__summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.foms-change-set-fold[open] > .foms-change-set-fold__summary {
+  margin-bottom: 0.25rem;
+}
+
+/* --- 변경 사유 (ORDER-REASON-00) ----------------------------------------- */
+
+/* 이력 카드에서 "왜"는 변경 목록보다 먼저 읽히는 값이라 위·강조로 둔다. */
+.foms-change-set-reason {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-body-color, #212529);
+  margin-bottom: 0.375rem;
+}

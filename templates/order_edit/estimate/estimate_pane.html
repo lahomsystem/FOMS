@@ -1,0 +1,823 @@
+{#
+견적서/계약서 프리뷰 탭 pane
+- Bootstrap pill tab-pane: id="erp-estimate"
+- JS: static/js/orders/estimate-preview.js, static/js/orders/estimate-table-columns.js
+#}
+<style>
+.erp-est-hidden { display: none !important; }
+
+/* 모바일·PC 공통: PC 견적서 폭(700px) */
+.erp-est-viewport {
+    max-width: 100%;
+    margin: 0 auto;
+    padding-bottom: 4px;
+}
+
+.erp-est-viewport-stage {
+    width: 100%;
+}
+
+.erp-est-viewport-inner {
+    width: 700px;
+}
+
+@media (max-width: 991.98px) {
+    .erp-est-viewport.erp-est-hidden {
+        display: none !important;
+    }
+    .erp-est-mobile-preview-card {
+        display: block;
+        margin: 0 8px 8px;
+        padding: 8px;
+        background: #f4f4f4;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .erp-est-mobile-preview-card:focus-visible {
+        outline: 2px solid var(--foms-border-focus, #0d6efd);
+        outline-offset: 2px;
+    }
+    .erp-est-mobile-preview-img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 42vh;
+        object-fit: contain;
+        background: #fff;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+    .erp-est-mobile-preview-hint {
+        margin-top: 6px;
+        font-size: calc(11px * var(--foms-fs, 1));
+        color: #888;
+        text-align: center;
+    }
+    .erp-est-mobile-preview-fallback {
+        margin: 0 8px 8px;
+        font-size: calc(12px * var(--foms-fs, 1));
+    }
+    .erp-est-viewport {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (min-width: 992px) {
+    .erp-est-viewport {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .erp-est-viewport-stage {
+        height: auto !important;
+    }
+    .erp-est-viewport-inner {
+        position: static;
+        transform: none !important;
+        margin: 0 auto;
+    }
+    .erp-est-mobile-preview-card {
+        display: none !important;
+    }
+}
+
+.erp-est-doc {
+    background: #fff;
+    border: 1px solid #bbb;
+    box-shadow: 0 1px 8px rgba(0,0,0,.06);
+    width: 700px;
+    min-width: 700px;
+    max-width: 700px;
+    margin: 12px auto;
+    font-family: 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', sans-serif;
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #222;
+    line-height: 1.5;
+    overflow: hidden;
+    position: relative;
+    box-sizing: border-box;
+}
+
+/* ── 상단 무지개 바 ── */
+.erp-est-topbar {
+    height: 4px;
+    background: linear-gradient(90deg,
+        #d32f2f 0%, #d32f2f 12.5%,
+        #f57c00 12.5%, #f57c00 25%,
+        #fbc02d 25%, #fbc02d 37.5%,
+        #388e3c 37.5%, #388e3c 50%,
+        #1976d2 50%, #1976d2 62.5%,
+        #512da8 62.5%, #512da8 75%,
+        #5d4037 75%, #5d4037 87.5%,
+        #616161 87.5%, #616161 100%);
+}
+
+/* ── 헤더: 로고 + 웹사이트 ── */
+.erp-est-header {
+    padding: 18px 28px 0;
+}
+/* ── 로고 크기: 발주사별 CSS 클래스로 제어 ── */
+.erp-est-logo-img {
+    height: 44px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+}
+.erp-est-logo--lahom {
+    max-width: 180px;
+}
+.erp-est-logo--haud {
+    max-width: none;
+}
+.erp-est-website {
+    font-size: calc(10px * var(--foms-fs, 1));
+    color: #888;
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+}
+
+/* ── 계약번호 줄 ── */
+.erp-est-num-row {
+    padding: 12px 28px 0;
+    font-size: calc(12px * var(--foms-fs, 1));
+}
+.erp-est-num-label {
+    color: #444;
+    font-weight: 600;
+    margin-right: 20px;
+}
+.erp-est-num-value {
+    font-weight: 700;
+    color: #111;
+}
+
+/* ── 사업자/고객 정보 2단 ── */
+.erp-est-info-box {
+    margin: 14px 28px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.erp-est-info-left {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+}
+.erp-est-info-right {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+}
+/* 갈색 bar: padding 제외한 content 높이에만 */
+.erp-est-info-left::before,
+.erp-est-info-right::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 12px;
+    width: 6px;
+    background: #ede8de;
+    border-radius: 1px;
+}
+.erp-est-info-title {
+    font-weight: 700;
+    font-size: calc(12.5px * var(--foms-fs, 1));
+    color: #111;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+.erp-est-info-tbl {
+    width: 100%;
+    border-collapse: collapse;
+}
+.erp-est-info-tbl td {
+    padding: 3px 0;
+    font-size: calc(11px * var(--foms-fs, 1));
+    vertical-align: top;
+    line-height: 1.7;
+    color: #333;
+}
+.erp-est-lbl {
+    color: #555;
+    width: 68px;
+    min-width: 68px;
+    white-space: nowrap;
+    font-weight: 400;
+    padding-right: 10px;
+}
+.erp-est-info-right .erp-est-lbl {
+    width: 62px;
+    min-width: 62px;
+}
+.erp-est-spacer td {
+    height: 8px;
+}
+
+/* ── 안내 문구 ── */
+.erp-est-notice-text {
+    text-align: center;
+    padding: 18px 28px 10px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #333;
+    letter-spacing: 0.3px;
+}
+
+/* ── 계약 내용 테이블 ── */
+.erp-est-contract {
+    margin: 0 28px;
+    max-width: 100%;
+    overflow: visible;
+}
+.erp-est-contract-title {
+    text-align: center;
+    font-weight: 700;
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #222;
+    background: #ede8de;
+    padding: 8px 0;
+    border: none;
+    letter-spacing: 1px;
+}
+.erp-est-tbl {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    border: none;
+}
+.erp-est-tbl th {
+    position: relative;
+    background: #faf8f4;
+    border: none;
+    border-bottom: 1px solid #c5b9a6;
+    padding: 7px 6px;
+    text-align: center;
+    font-weight: 600;
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.erp-est-tbl td {
+    border: none;
+    border-bottom: 1px solid #d4cbbe;
+    padding: 7px 6px;
+    font-size: calc(11px * var(--foms-fs, 1));
+    text-align: center;
+    color: #333;
+    overflow: hidden;
+    word-break: break-word;
+}
+.erp-est-tbl td.text-end {
+    text-align: right;
+    white-space: nowrap;
+}
+.erp-est-tbl td:nth-child(4) {
+    white-space: nowrap;
+}
+.erp-est-tbl-wrap {
+    position: relative;
+}
+.erp-est-tbl-wrap > .grip-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 0;
+    overflow: visible;
+    z-index: 4;
+    pointer-events: none;
+}
+.erp-est-tbl-wrap > .grip-container .grip-handle {
+    pointer-events: auto;
+}
+.erp-est-contract .grip-container {
+    z-index: 4;
+}
+.erp-est-contract .grip-handle {
+    z-index: 5 !important;
+}
+.erp-est-contract .grip-handle .erp-est-col-resizer-grip {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: rgba(13, 110, 253, 0.18);
+    opacity: 0.42;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+    pointer-events: none;
+}
+.erp-est-contract .grip-handle:hover .erp-est-col-resizer-grip,
+.erp-est-contract .grip-handle.erp-est-col-resizer-active .erp-est-col-resizer-grip {
+    opacity: 1;
+    background: rgba(13, 110, 253, 0.56);
+}
+.erp-est-contract .grip-container.erp-est-exporting {
+    display: none;
+}
+.erp-est-empty-msg {
+    color: #999;
+    padding: 24px 0;
+}
+.erp-est-add-row td {
+    padding: 3px 0;
+    border-bottom: 1px dashed #d4cbbe;
+    background: #fff;
+}
+.erp-est-add-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid #d4cbbe;
+    border-radius: 50%;
+    background: #fff;
+    color: #6f6256;
+    font-size: calc(10px * var(--foms-fs, 1));
+    line-height: 1;
+    cursor: pointer;
+}
+.erp-est-add-row-btn:hover,
+.erp-est-add-row-btn:focus-visible {
+    border-color: #9f8f7a;
+    color: #333;
+    outline: none;
+}
+.erp-est-manual-row td {
+    background: #fffdf9;
+}
+.erp-est-manual-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    outline: none;
+    resize: none;
+}
+.erp-est-manual-row td.text-end .erp-est-manual-input {
+    text-align: right;
+}
+.erp-est-manual-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.erp-est-manual-delete {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    background: transparent;
+    color: #9a8e80;
+    font-size: calc(10px * var(--foms-fs, 1));
+    line-height: 1;
+    cursor: pointer;
+}
+.erp-est-manual-delete:hover,
+.erp-est-manual-delete:focus-visible {
+    color: #c0392b;
+    outline: none;
+}
+.erp-est-exporting .erp-est-edit-control,
+.erp-est-export-clone .erp-est-edit-control {
+    display: none !important;
+}
+
+/* ── 규격 셀 다중 라인 ── */
+.erp-est-td-spec {
+    white-space: pre-line;
+    text-align: left;
+    line-height: 1.7;
+}
+
+/* ── 인감 도장 ── */
+.erp-est-stamp {
+    position: absolute;
+    left: 100px;
+    top: 54px;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 2;
+}
+.erp-est-stamp.erp-est-stamp--factory2 {
+    width: 30px;
+    height: 30px;
+}
+
+/* ── 결제정보 + 합계 하단 ── */
+.erp-est-pay-box {
+    margin: 10px 28px 0;
+    display: grid;
+    grid-template-columns: 55fr 45fr;
+    gap: 10px;
+}
+.erp-est-pay-left {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+}
+.erp-est-pay-right {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+/* 갈색 bar: padding 제외한 content 높이에만 */
+.erp-est-pay-left::before,
+.erp-est-pay-right::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 12px;
+    width: 6px;
+    background: #ede8de;
+    border-radius: 1px;
+}
+.erp-est-pay-title {
+    font-weight: 700;
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #111;
+    margin-bottom: 6px;
+}
+.erp-est-bank-line {
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: #333;
+    margin-top: 2px;
+}
+.erp-est-bank-line .fw-bold {
+    font-weight: 700;
+}
+.erp-est-pay-account-block + .erp-est-pay-account-block {
+    margin-top: 8px;
+}
+.erp-est-pay-holder {
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    color: #444;
+    margin-top: 3px;
+}
+.erp-est-pay-warn {
+    font-size: calc(10px * var(--foms-fs, 1));
+    color: #c62828;
+    margin-top: 6px;
+    font-weight: 500;
+}
+.erp-est-sep {
+    margin: 0 6px;
+    color: #999;
+}
+.erp-est-sum-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 4px 0;
+    font-size: calc(12.5px * var(--foms-fs, 1));
+}
+.erp-est-sum-label {
+    color: #333;
+    font-weight: 600;
+}
+.erp-est-sum-value {
+    font-weight: 700;
+    font-size: calc(14px * var(--foms-fs, 1));
+    color: #111;
+}
+.erp-est-sum-deposit {
+    color: #888;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+.erp-est-sum-free-input {
+    color: #555;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+.erp-est-sum-free-input-val {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #333;
+    font-weight: 700;
+}
+.erp-est-sum-deposit-val {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #888;
+}
+.erp-est-sum-discount {
+    color: #888;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+.erp-est-sum-discount-val {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #c0392b;
+    font-weight: 700;
+}
+.erp-est-sum-balance {
+    border-top: 1px solid #ccc;
+    margin-top: 8px;
+    padding-top: 8px;
+}
+.erp-est-sum-balance .erp-est-sum-value {
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+}
+.erp-est-sum-balance-val {
+    color: #111;
+}
+
+/* ── 하단 푸터 ── */
+.erp-est-footer {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 28px 16px 18px;
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: #555;
+    margin-top: 14px;
+    margin-left: 28px;
+    margin-right: 28px;
+}
+.erp-est-footer::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 16px;
+    width: 6px;
+    background: #ede8de;
+    border-radius: 1px;
+}
+.erp-est-footer-date {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.erp-est-footer-date .erp-est-lbl {
+    font-weight: 600;
+    color: #444;
+}
+.erp-est-footer-legal {
+    font-size: calc(10px * var(--foms-fs, 1));
+    color: #888;
+}
+
+/* ── 이미지 저장용 오프스크린 클론 (PC 700px 고정) ── */
+.erp-est-export-clone {
+    position: fixed !important;
+    left: -10000px !important;
+    top: 0 !important;
+    margin: 0 !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+}
+</style>
+
+<div class="tab-pane fade" id="erp-estimate" role="tabpanel" aria-labelledby="erp-estimate-tab">
+
+    <!-- 툴바: 컬럼 초기화 + 이미지 저장 -->
+    <div class="d-flex justify-content-end align-items-center gap-2 px-2 pt-2 pb-1 erp-est-hidden" id="est-toolbar">
+        <button id="btn-est-reset-column-widths" type="button"
+                class="erp-pro-btn erp-pro-btn--secondary d-none d-lg-inline-flex"
+                title="계약 내용 테이블 컬럼 폭을 기본값으로 초기화">
+            <i class="fas fa-arrows-alt-h"></i>
+            <span class="ms-1">컬럼 초기화</span>
+        </button>
+        <button id="btn-est-channel-push" type="button" class="erp-pro-btn erp-pro-btn--primary" disabled
+                title="견적서 이미지를 채널톡 견적서 방으로 전송" aria-label="견적서 채널톡 전송">
+            <i class="fas fa-paper-plane"></i>
+            <span class="d-none d-sm-inline ms-1">견적서 PUSH</span>
+        </button>
+        <button id="btn-est-export" type="button" class="erp-pro-btn erp-pro-btn--secondary" disabled
+                title="견적서를 이미지 파일로 저장" aria-label="견적서 이미지 저장">
+            <i class="fas fa-file-image"></i>
+            <span class="d-none d-md-inline ms-1">이미지 저장</span>
+        </button>
+    </div>
+
+    <div id="est-loading" class="text-center py-4 erp-est-hidden">
+        <div class="spinner-border spinner-border-sm text-secondary" role="status">
+            <span class="visually-hidden">로딩 중</span>
+        </div>
+        <span class="ms-2 text-muted">견적서를 불러오는 중...</span>
+    </div>
+
+    <div id="est-empty" class="alert alert-warning py-2 erp-est-hidden">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span id="est-empty-msg">주문을 먼저 저장한 후 견적서를 확인할 수 있습니다.</span>
+    </div>
+
+    <div class="erp-est-mobile-preview-card erp-est-hidden" id="est-mobile-preview" role="button" tabindex="0"
+         aria-label="견적서 크게 보기">
+        <img id="est-mobile-preview-img" class="erp-est-mobile-preview-img" alt="견적서 미리보기">
+        <div class="erp-est-mobile-preview-hint">탭하여 확대 · 두 손가락으로 확대/축소</div>
+    </div>
+
+    <div id="est-mobile-preview-fallback" class="alert alert-info py-2 erp-est-mobile-preview-fallback erp-est-hidden">
+        <i class="fas fa-info-circle"></i>
+        <span id="est-mobile-preview-fallback-msg">이미지 미리보기를 만들 수 없어 원본 견적서를 표시합니다.</span>
+    </div>
+
+    <div class="erp-est-viewport erp-est-hidden" id="est-viewport">
+    <div class="erp-est-viewport-stage" id="est-viewport-stage">
+    <div class="erp-est-viewport-inner" id="est-viewport-inner">
+    <div id="est-document" class="erp-est-doc">
+
+        <!-- 상단 컬러 바 -->
+        <div class="erp-est-topbar"></div>
+
+        <!-- 헤더: 로고 + 웹사이트 -->
+        <div class="erp-est-header">
+            <img id="est-logo-img"
+                 src="{{ url_for('static', filename='images/lahom-logo.png') }}"
+                 data-lahom-src="{{ url_for('static', filename='images/lahom-logo.png') }}"
+                 data-factory2-src="{{ url_for('static', filename='images/lahom-logo-en.png') }}"
+                 data-haud-src="{{ url_for('static', filename='images/haud-logo.png') }}"
+                 alt="LAHOM" class="erp-est-logo-img">
+            <div class="erp-est-website">www.haudsystem.com</div>
+        </div>
+
+        <!-- 계약번호 -->
+        <div class="erp-est-num-row">
+            <span class="erp-est-num-label">계약번호</span>
+            <span class="erp-est-num-value" id="est-estimate-number">-</span>
+        </div>
+
+        <!-- 사업자 정보 + 고객 정보 -->
+        <div class="erp-est-info-box">
+            <div class="erp-est-info-left">
+                <div class="erp-est-info-title">사업자 정보</div>
+                <table class="erp-est-info-tbl">
+                    <tbody>
+                        <tr><td class="erp-est-lbl">상호</td><td id="est-company-name">주식회사 하우드시스템</td></tr>
+                        <tr>
+                            <td class="erp-est-lbl">대표자</td>
+                            <td><span id="est-company-ceo">김성일</span></td>
+                        </tr>
+                        <tr><td class="erp-est-lbl">등록번호</td><td id="est-company-biznum">503-88-02558</td></tr>
+                        <tr><td class="erp-est-lbl">소재지</td><td id="est-company-address">경기도 김포시 대곶면 오니산로 153번길 82</td></tr>
+                        <tr><td class="erp-est-lbl">업태</td><td id="est-company-industry">제조 도소매 / 목재 가구</td></tr>
+                        <tr class="erp-est-spacer"><td colspan="2"></td></tr>
+                        <tr><td class="erp-est-lbl">전화번호</td><td id="est-company-phone">031-985-4261</td></tr>
+                        <tr><td class="erp-est-lbl">고객센터</td><td id="est-company-center">1566-0703</td></tr>
+                    </tbody>
+                </table>
+                <!-- 인감 도장: info-left 기준 절대위치 -->
+                <img id="est-stamp-img"
+                     src="{{ url_for('static', filename='images/company-stamp.png') }}"
+                     data-default-src="{{ url_for('static', filename='images/company-stamp.png') }}"
+                     data-factory2-src="{{ url_for('static', filename='images/lahom-company-stamp.png') }}"
+                     alt="인감"
+                     class="erp-est-stamp erp-est-hidden"
+                     onerror="this.classList.add('erp-est-hidden')">
+            </div>
+            <div class="erp-est-info-right">
+                <div class="erp-est-info-title">고객 정보</div>
+                <table class="erp-est-info-tbl">
+                    <tr><td class="erp-est-lbl">고객명</td><td id="est-customer-name">-</td></tr>
+                    <tr><td class="erp-est-lbl">연락처</td><td id="est-customer-phone">-</td></tr>
+                    <tr><td class="erp-est-lbl">시공현장</td><td id="est-site-address">-</td></tr>
+                    <tr><td class="erp-est-lbl">견적일자</td><td id="est-estimate-date">-</td></tr>
+                    <tr><td class="erp-est-lbl">시공일자</td><td id="est-construction-date">-</td></tr>
+                    <tr class="erp-est-spacer"><td colspan="2"></td></tr>
+                    <tr><td class="erp-est-lbl">담당자</td><td id="est-manager-name">-</td></tr>
+                    <tr><td class="erp-est-lbl">연락처</td><td id="est-manager-phone">-</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 안내 문구 -->
+        <div class="erp-est-notice-text">
+            아래와 같이 계약서를 발부하오니 양지하여 주십시오.
+        </div>
+
+        <!-- 계약 내용 -->
+        <div class="erp-est-contract">
+            <div class="erp-est-contract-title">계약 내용</div>
+            <div class="erp-est-tbl-wrap">
+            <table class="erp-est-tbl" id="erp-estimate-items-table">
+                <colgroup>
+                    <col data-col-key="name">
+                    <col data-col-key="spec">
+                    <col data-col-key="color">
+                    <col data-col-key="qty">
+                    <col data-col-key="amount">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th class="erp-est-th-name" data-col-key="name">품명</th>
+                        <th class="erp-est-th-spec" data-col-key="spec">규격</th>
+                        <th class="erp-est-th-color" data-col-key="color">색상</th>
+                        <th class="erp-est-th-qty" data-col-key="qty">수량</th>
+                        <th class="erp-est-th-amount" data-col-key="amount">금액 <span class="small">(VAT 포함)</span></th>
+                    </tr>
+                </thead>
+                <tbody id="est-items-tbody">
+                    <tr id="est-items-empty">
+                        <td colspan="5" class="text-center erp-est-empty-msg">등록된 제품이 없습니다</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+        <!-- 결제정보 + 합계 -->
+        <div class="erp-est-pay-box">
+            <div class="erp-est-pay-left">
+                <div class="erp-est-pay-title">결제정보</div>
+                <div id="est-pay-accounts">
+                    <div class="erp-est-pay-account-block">
+                        <div class="erp-est-bank-line">
+                            <span class="fw-bold">기업은행</span>
+                            <span class="erp-est-sep">|</span>
+                            <span>461-082990-04-011</span>
+                        </div>
+                        <div class="erp-est-pay-holder">예금주 : 주식회사 하우드시스템</div>
+                    </div>
+                    <div class="erp-est-pay-account-block">
+                        <div class="erp-est-bank-line">
+                            <span class="fw-bold">국민은행</span>
+                            <span class="erp-est-sep">|</span>
+                            <span>818737-00-002568</span>
+                        </div>
+                        <div class="erp-est-pay-holder">예금주 : 주식회사 하우드시스템</div>
+                    </div>
+                </div>
+                <div class="erp-est-pay-warn" id="est-pay-notice">* 입금 시 예약금을 제외한 잔금만 납부 바랍니다.</div>
+            </div>
+            <div class="erp-est-pay-right">
+                <div class="erp-est-sum-row">
+                    <span class="erp-est-sum-label">출고가</span>
+                    <span class="erp-est-sum-value" id="est-total-amount">₩0</span>
+                </div>
+                <div id="est-free-input-rows"></div>
+                <div class="erp-est-sum-row erp-est-sum-deposit erp-est-hidden" id="est-deposit-row">
+                    <span class="erp-est-sum-label">예약금</span>
+                    <span class="erp-est-sum-value erp-est-sum-deposit-val" id="est-deposit-amount">₩0</span>
+                </div>
+                <div class="erp-est-sum-row erp-est-sum-discount erp-est-hidden" id="est-discount-row">
+                    <span class="erp-est-sum-label">할인</span>
+                    <span class="erp-est-sum-value erp-est-sum-discount-val" id="est-discount-amount">₩0</span>
+                </div>
+                <div class="erp-est-sum-row erp-est-sum-balance">
+                    <span class="erp-est-sum-label">잔금</span>
+                    <span class="erp-est-sum-value erp-est-sum-balance-val" id="est-balance-amount">₩0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단: 작성일자 + 법적 효력 -->
+        <div class="erp-est-footer">
+            <div class="erp-est-footer-date">
+                <span class="erp-est-lbl">작성 일자</span>
+                <span id="est-created-date">-</span>
+            </div>
+            <div class="erp-est-footer-legal" id="est-legal-notice">
+                본 계약서는 공급자와 계약자간에 법적 효력을 지니고 있습니다.
+            </div>
+        </div>
+
+    </div>
+    </div>
+    </div>
+    </div>
+
+<!-- 모바일 견적서 확대 모달 (첨부 미리보기와 동일 줌 UX) -->
+<div class="modal fade foms-global-preview-modal" id="erpEstimatePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-file-contract"></i> 견적서</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                <div id="erp-estimate-preview-body"></div>
+            </div>
+            <div class="modal-footer">
+                {# iOS 는 data: URL 이미지를 길게 눌러도 사진 앱에 저장되지 않는다 — 공유 시트를
+                   거쳐야 사진 보관함에 들어간다. 이 버튼 탭이 그 새 사용자 제스처다(비동기
+                   캡처 뒤의 share() 는 활성화를 잃어 시트가 안 열린다). 파일 공유를 못 하는
+                   브라우저에서는 estimate-preview.js 가 숨긴다. #}
+                <button type="button" class="btn btn-primary" id="btn-est-preview-save" hidden>
+                    <i class="fas fa-download"></i> 사진에 저장
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>

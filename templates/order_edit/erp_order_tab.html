@@ -1,0 +1,832 @@
+{#
+ERP Order Tab Pane (shared between add_order and edit_order)
+- Optional: order (for edit_order); add_order may pass none.
+- JS expects a tab button with id="erp-order-tab" to hook tab shown events.
+#}
+{# add_order passes true; edit leaves unset → false (no legacy erp_beta_default_stage_received). #}
+{% set erp_order_default_stage_received = erp_order_default_stage_received if erp_order_default_stage_received is defined else false %}
+{% set erp_order_active = erp_order_active or false %}
+{% set erp_as_status_label = {'AS_RECEIVED': '접수', 'AS': '처리', 'AS_COMPLETED': '완료'}.get(order.status) if order is defined and order else none %}
+{% set erp_as_can_reregister = order is defined and order and order.status in ['AS_RECEIVED', 'AS'] %}
+{# AS-INTAKE-01: AS 가 열려 있지 않은 저장된 주문에만 '첫 AS 접수' 입구를 낸다. 드롭다운 옵션(2026-09-04 제거)과 달리 workflow.stage 를 건드리지 않는다. #}
+{% set erp_as_can_receive = order is defined and order and order.id and not erp_as_can_reregister and order.status != 'AS_COMPLETED' %}
+{# 네이버 스마트스토어 표식(naver_commerce.constants.SOURCE_MARKER) — 읽기 전용 표시.
+
+   **"자동 수집된 주문"이라고 단정하지 않는다**(2026-08-30). 2026-08-28 에 도크 게이트를
+   `naver_linked` 로 가르기 전에는 **붙이기가 이 키를 덮어썼다** — 예약금 건처럼 ERP 에
+   직접 등록한 주문에 재결제를 붙이면 그 주문이 네이버 출신으로 뒤집혔다. 과거 오염분은
+   소급 구별이 불가능하다(운영 실측 2026-08-30: 의심 최대 3건). 그래서 뱃지는 둘 다 참인
+   말만 한다 — "네이버 수집분이 연결돼 있다". 신규분은 붙이기가 이 키를 안 쓰므로 정확하다.
+   상세: docs/plans/2026-08-28-structured-source-dual-meaning-followup.md #}
+{% set erp_is_naver_intake = order is defined and order and (order.structured_data or {}).get('source') == 'NAVER_SMARTSTORE' %}
+<div class="tab-pane fade{% if erp_order_active %} show active{% endif %}" id="erp-order" role="tabpanel" lang="ko" data-erp-surface="1"{% if erp_order_active %} data-erp-ready="1"{% endif %}>
+    <div class="card border-secondary" data-erp-order-id="{{ order.id if order is defined and order else 0 }}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="fw-bold">
+                <i class="fas fa-layer-group"></i> ERP Order
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                {% if erp_is_naver_intake %}
+                <span class="badge bg-dark" data-erp-order-source="NAVER_SMARTSTORE"
+                    title="네이버 스마트스토어 수집분이 연결된 주문입니다 — 자동 수집으로 만들어졌거나, 나중에 수집분을 붙였습니다">
+                    <i class="fas fa-store"></i> 네이버 연결
+                </span>
+                {% endif %}
+                <span class="badge bg-success d-none erp-autosave-toast" id="erp-autosave-indicator" aria-live="polite">✓ 자동저장됨</span>
+                <span class="badge bg-success">
+                    ON
+                </span>
+            </div>
+        </div>
+        <div class="card-body foms-page-form">
+            <div class="alert alert-info py-2" id="erp-draft-banner" style="display:none;" data-foms-no-autodismiss>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="fas fa-bolt"></i>
+                        새 ERP Order 주문이 자동 생성되었습니다. (주문번호: <span class="fw-bold" id="erp-draft-order-id">-</span>)
+                    </div>
+                    <a class="btn btn-sm btn-outline-primary" id="erp-draft-edit-link" href="#" style="display:none;">
+                        <i class="fas fa-external-link-alt"></i> 편집 화면 열기
+                    </a>
+                </div>
+            </div>
+
+            <div class="alert alert-warning py-2 erp-restore-banner" id="erp-restore-banner" style="display:none;" data-foms-no-autodismiss role="status">
+                <div class="erp-restore-inner">
+                    <div class="erp-restore-msg">
+                        <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                        <span class="erp-restore-text">저장하지 않은 작성 내용이 있습니다.</span>
+                        <span class="text-muted erp-restore-time" id="erp-restore-time"></span>
+                    </div>
+                    <div class="erp-restore-actions">
+                        <button type="button" class="btn btn-sm btn-warning erp-restore-btn" id="erp-restore-resume">
+                            <i class="fas fa-rotate-left" aria-hidden="true"></i> 이어쓰기
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary erp-restore-btn" id="erp-restore-discard">
+                            버리기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {# 같은 고객의 진행 중 주문 안내(설계서 2026-11-20 6.2) — erp-same-customer-notice.js 가 채운다. 저장은 막지 않는다.
+               복사로 만든 주문(접수 단계)은 도착했을 때 한 번 묻도록 그 주문의 연락처 · 주소를 실어 둔다.
+               비었을 때 d-none 이 아니라 visually-hidden 인 까닭: 화면 낭독기가 채워지기 전부터 알림 자리를 알아야 첫 안내를 읽는다. #}
+            {% set _sc_meta = order.structured_data.get('meta') if order is defined and order and order.structured_data is mapping else none %}
+            {% set _sc_copied = _sc_meta is mapping and _sc_meta.get('created_via') == 'ORDER_COPY' and (order.erp_stage_code or 'RECEIVED') == 'RECEIVED' %}
+            <div class="alert alert-warning py-2 visually-hidden" id="erp-same-customer-notice" role="status" aria-live="polite" data-foms-no-autodismiss
+                data-lookup-url="{{ url_for('orders.api_open_orders_for_customer') }}"
+                {% if order is defined and order %}data-order-id="{{ order.id }}"{% endif %}
+                {% if _sc_copied %}data-copy-arrival="true" data-copy-phone="{{ order.phone or '' }}" data-copy-address="{{ order.address or '' }}"{% endif %}></div>
+
+            {# edit 화면은 견적서를 계산기 우측 outer 탭으로 올린다(erp_estimate_in_outer_tab=true).
+               add_order 등 단독 포함 화면은 inner pill '계약서'를 그대로 유지한다. #}
+            {% if not erp_estimate_in_outer_tab %}
+            <ul class="nav nav-pills mb-3 erp-order-tabs-nav" id="erpOrderTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="erp-form-tab" data-bs-toggle="pill" data-bs-target="#erp-form"
+                        type="button" role="tab">
+                        <i class="fas fa-pen"></i> 구조화 입력
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="erp-estimate-tab" data-bs-toggle="pill" data-bs-target="#erp-estimate"
+                        type="button" role="tab">
+                        <i class="fas fa-file-contract"></i> 계약서
+                    </button>
+                </li>
+            </ul>
+            {% endif %}
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="erp-form" role="tabpanel">
+                    <div class="small text-muted mb-2">
+                        저장 대상: orders.structured_data(JSONB) / raw_order_text / confidence
+                    </div>
+
+                    <div class="row g-2">
+                        {# 접수 3칸(접수인 | 접수일 | 접수시간)은 예전 접수일+접수시간 자리(8/12)를 3등분한다.
+                           1200px 미만은 1/3 칸에 날짜가 잘려서 한 줄 전체를 쓰고 긴급 칸은 아랫줄로 간다. #}
+                        <div class="col-xl-8">
+                            <div class="erp-received-trio">
+                                <div class="erp-received-trio__cell">
+                                    <span class="form-label mb-1 d-block" id="erp-received-by-label">접수인</span>
+                                    {% include "orders/partials/erp_received_by.html" %}
+                                </div>
+                                <div class="erp-received-trio__cell">
+                                    <label class="form-label mb-1" for="erp-received-date">접수일</label>
+                                    <input type="date" class="form-control form-control-sm" id="erp-received-date"
+                                        autocomplete="off">
+                                </div>
+                                <div class="erp-received-trio__cell">
+                                    <label class="form-label mb-1" for="erp-received-time">접수시간</label>
+                                    <input type="time" class="form-control form-control-sm" id="erp-received-time"
+                                        autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xl-4 erp-urgent-col">
+                            {# 라벨 줄 = 체크 3개(긴급·자가실측·지방주문) 한 줄. 왼쪽 접수 3칸 라벨과 같은 높이라
+                               긴급 사유 칸이 접수 입력과 한 줄에 선다. 줄바꿈 금지 — 넘치면 사유 칸이 밀린다
+                               (전에는 '긴급 발주' 글자까지 있어 지방주문이 둘째 줄로 넘어갔다). #}
+                            <div class="erp-urgent-head">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="erp-urgent-flag"
+                                        autocomplete="off">
+                                    <label class="form-check-label" for="erp-urgent-flag">긴급</label>
+                                </div>
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="erp-self-measurement"
+                                        autocomplete="off">
+                                    <label class="form-check-label" for="erp-self-measurement">자가실측</label>
+                                </div>
+                                {# ORDER-FLAG-01: 무권한이면 숨기지 말고 비활성으로 둔다 — DOM 에서
+                                   빼면 폼 수집기가 false 를 실어 보내 저장 한 번에 값이 지워진다. #}
+                                <div class="form-check mb-0"{% if not can_toggle_order_flags %} title="지방주문은 라홈팀(CS)·관리자만 변경할 수 있습니다."{% endif %}>
+                                    <input class="form-check-input" type="checkbox" id="erp-regional-order"
+                                        autocomplete="off"{% if not can_toggle_order_flags %} disabled{% endif %}>
+                                    <label class="form-check-label" for="erp-regional-order">지방주문</label>
+                                </div>
+                            </div>
+                            <input type="text" class="form-control form-control-sm" id="erp-urgent-reason"
+                                placeholder="긴급 사유 (예: 시공일 임박/현장 변경/자재 이슈 등)" autocomplete="off" lang="ko">
+                            <div class="mt-2 d-none" id="erp-regional-construction-type-field">
+                                <label class="form-label mb-1" for="erp-regional-construction-type">지방주문 구분</label>
+                                <select class="form-select form-select-sm" id="erp-regional-construction-type" autocomplete="off" disabled>
+                                    <option value="">하우드/협력사 선택</option>
+                                    <option value="하우드 시공">하우드</option>
+                                    <option value="협력사 시공">협력사</option>
+                                </select>
+                                {# 협력사 지방주문만 상차일을 적는다(2026-12-14). 지방 대시보드 상차 예정일과 같은 칸
+                                   (orders.shipping_scheduled_date) — 어느 쪽에서 고쳐도 같은 값이고 채널톡 PUSH 에도 실린다. #}
+                                <div class="mt-2 d-none" id="erp-partner-load-date-field">
+                                    <label class="form-label mb-1" for="erp-partner-load-date">상차일</label>
+                                    <input type="date" class="form-control form-control-sm" id="erp-partner-load-date" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">고객명</label>
+                            <input type="text" class="form-control form-control-sm" id="erp-customer-name"
+                                autocomplete="off" lang="ko">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">연락처</label>
+                            <input type="tel" class="form-control form-control-sm" id="erp-customer-phone"
+                                autocomplete="tel" lang="ko">
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" id="erp-manual-phone-input"
+                                    autocomplete="off">
+                                <label class="form-check-label" for="erp-manual-phone-input">수동입력</label>
+                            </div>
+                            <button class="btn btn-sm btn-link p-0 mt-1 text-secondary" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#erp-collapse-phone-note"
+                                aria-expanded="false" aria-controls="erp-collapse-phone-note">
+                                <i class="fas fa-chevron-down small"></i> 연락처 특이사항
+                            </button>
+                            <div class="collapse mt-1" id="erp-collapse-phone-note">
+                                <input type="text" class="form-control form-control-sm" id="erp-phone-note"
+                                    placeholder="예: 부재중/문자 요청/통화 가능 시간 등" autocomplete="off" lang="ko">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <label class="form-label mb-0">발주사</label>
+                                <label class="form-check form-check-inline mb-0 small">
+                                    <input type="checkbox" class="form-check-input" id="erp-orderer-direct" autocomplete="off">
+                                    <span class="form-check-label">직접입력</span>
+                                </label>
+                                {# ORDER-FLAG-01: 비활성만 하고 제거하지 않는다(위 지방주문과 같은 이유). #}
+                                <label class="form-check form-check-inline mb-0 small"{% if not can_toggle_factory2_flag %} title="라홈시스템은 라홈팀(CS)·영업팀·관리자만 변경할 수 있습니다."{% endif %}>
+                                    <input type="checkbox" class="form-check-input" id="erp-factory2" autocomplete="off"{% if not can_toggle_factory2_flag %} disabled{% endif %}>
+                                    <span class="form-check-label">라홈시스템</span>
+                                </label>
+                            </div>
+                            <select class="form-select form-select-sm" id="erp-orderer-select">
+                                {# 선택지는 출고 설정 '발주사' 목록(기본 라홈 · 하우드 · 숨고 · AHWI · 최진호 — foms/services/context_processors.py). #}
+                                {% set orderer_opts = foms_orderer_select_options() %}
+                                {% for o_name in orderer_opts %}<option value="{{ o_name }}">{{ o_name }}</option>{% endfor %}
+                                {# FCOMM-01 D3: 켜진 프리랜서 맞출 이름 — 고르면 그 프리랜서 개인영업 주문(foms/web/sales_commission.py). #}
+                            </select>
+                            <input type="text" class="form-control form-control-sm mt-1 d-none" id="erp-orderer" autocomplete="off" lang="ko" placeholder="발주사 직접 입력">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label mb-1" for="erp-manager">담당자</label>
+                            {# MULTI-MGR-01: 뱃지 여러 개(첫 뱃지 = 대표). 값 보관 칸은 erp-name-chips.js 가 숨긴다. #}
+                            <input type="text" class="form-control form-control-sm" id="erp-manager" list="manager_name_options" autocomplete="off" lang="ko" placeholder="목록에서 고르거나 직접 입력" data-name-chips data-name-chips-primary>
+                            <datalist id="manager_name_options">
+                                {% for name in foms_manager_name_options() %}
+                                <option value="{{ name }}"></option>
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        {% set erp_as_owners = foms_order_as_owner_view(order.structured_data) if order is defined and order else {'has_as': false} %}
+                        <div class="col-md-4"{% if erp_as_owners.has_as %} data-erp-as-owners{% endif %}>
+                            {% if erp_as_owners.has_as %}
+                            {# AS-MAIN-VISIBLE U4: AS 를 받은 주문만 — 본 시공자(읽기만) · AS 기사(아래 칸) · 이력 한 줄. 값은 서버 order_as_owner_view 한 곳. #}
+                            <div class="erp-as-owners__main"><span class="erp-as-owners__label">본 시공자</span> <span data-erp-as-main-names>{{ erp_as_owners.main_names | join(', ') or '미정' }}</span></div>
+                            {% endif %}
+                            <label class="form-label mb-1" for="erp-construction-workers">{{ 'AS 기사' if erp_as_owners.has_as else '시공 담당자' }}</label>
+                            <input type="text" class="form-control form-control-sm" id="erp-construction-workers" autocomplete="off" lang="ko" placeholder="{{ '미정 — 이름 입력 후 Enter' if erp_as_owners.has_as else '이름 입력 후 Enter' }}" data-name-chips data-name-chips-sep="newline">
+                            {% if erp_as_owners.history_line %}
+                            <div class="erp-as-owners__history" data-erp-as-history><span class="erp-as-owners__label">시공자 이력</span> {{ erp_as_owners.history_line }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <label class="form-label mb-0" for="erp-workflow-stage">본공정 단계</label>
+                                {% if erp_as_status_label %}
+                                <span class="badge text-bg-info" data-erp-as-status="{{ order.status }}">AS: {{ erp_as_status_label }}</span>
+                                {% endif %}
+                                {% if erp_as_can_reregister %}
+                                <button type="button" class="btn btn-sm btn-outline-info py-0"
+                                    data-erp-as-reregister-open data-order-id="{{ order.id }}">AS 접수 수정</button>
+                                {% elif erp_as_can_receive %}
+                                <button type="button" class="btn btn-sm btn-outline-info py-0"
+                                    data-erp-as-receive-open data-order-id="{{ order.id }}">AS 접수</button>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex gap-1 align-items-start">
+                                <select class="form-select form-select-sm" id="erp-workflow-stage"
+                                    data-erp-as-active="{{ '1' if erp_as_status_label else '' }}"
+                                    data-erp-as-label="{{ erp_as_status_label or '' }}">
+                                    <option value="">-</option>
+                                    <option value="RECEIVED"{% if erp_order_default_stage_received %} selected{% endif %}>주문접수</option>
+                                    <option value="MEASURE">실측</option>
+                                    <option value="DRAWING">도면</option>
+                                    <option value="CONFIRM">고객컨펌</option>
+                                    <option value="PRODUCTION">생산</option>
+                                    <option value="CONSTRUCTION">시공</option>
+                                    <option value="CS">CS</option>
+                                    <option value="COMPLETED">완료</option>
+                                </select>
+                                {% if current_user is defined and current_user and current_user.role in ['ADMIN', 'MANAGER'] %}
+                                <button type="button" class="btn btn-outline-warning btn-sm text-nowrap"
+                                    data-erp-stage-override-open
+                                    data-order-id="{{ order.id if order is defined and order else 0 }}"
+                                    data-drawing-status="{{ (order.structured_data if order is defined and order else none) | effective_drawing_status }}"
+                                    title="역행·건너뛰기는 사유 확인 후 강제 변경">
+                                    <i class="fas fa-exchange-alt"></i> 강제
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label mb-1">비고</label>
+                            {# 해피콜 상태(부재·콜백)는 비고 글과 따로 flags.happy_call 에 저장한다 —
+                               실측·출고 화면은 Order.notes 만 읽으므로 직접 입력한 글만 보인다. #}
+                            <div class="input-group input-group-sm">
+                                <select class="form-select form-select-sm flex-grow-0 w-auto" id="erp-happy-call" autocomplete="off" aria-label="해피콜 상태">
+                                    <option value="">직접입력</option>
+                                    <option value="부재">부재</option>
+                                    <option value="콜백">콜백</option>
+                                </select>
+                                <input type="text" class="form-control form-control-sm" id="erp-notes" placeholder="주문 비고 (대시보드·주문편집과 동일)" autocomplete="off" lang="ko">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <label class="form-label mb-0">주소</label>
+                                <button class="btn btn-outline-primary btn-sm" type="button"
+                                    id="erp-address-search-btn">
+                                    <i class="fas fa-search"></i> 찾기
+                                </button>
+                            </div>
+                            <input type="text" class="form-control form-control-sm" id="erp-address"
+                                placeholder="주소를 입력하거나 찾기 버튼을 클릭하세요" autocomplete="off" lang="ko">
+                            <button class="btn btn-sm btn-link p-0 mt-1 text-secondary text-decoration-none collapsed"
+                                id="erp-collapse-address-note-btn" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#erp-collapse-address-note"
+                                aria-expanded="false" aria-controls="erp-collapse-address-note">
+                                <i class="fas fa-chevron-down small"></i> 주소 특이사항
+                            </button>
+                            <div class="collapse mt-1" id="erp-collapse-address-note">
+                                <input type="text" class="form-control form-control-sm" id="erp-address-note"
+                                    placeholder="예: 주차/출입/엘리베이터/경비실 등" autocomplete="off" lang="ko">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <div class="card border-0 shadow-sm h-100 mb-3">
+                                <div class="card-header bg-white py-1 px-2 fw-bold small">
+                                    <i class="fas fa-calendar-day"></i> 실측 일정 현황
+                                </div>
+                                <div class="card-body p-1">
+                                    <div id="erp-order-measurement-panel" class="measurement-panel-list">
+                                        <div class="text-center py-3 text-muted small">
+                                            <i class="fas fa-spinner fa-spin"></i> 로딩 중...
+                                        </div>
+                                    </div>
+                                    <div class="small text-muted mt-1 px-1">향후 14일 · 30초 갱신 · <span class="badge erp-scheduler-count--total px-1">전체</span> <span class="badge erp-scheduler-count--regional px-1">지방</span> <span class="badge erp-scheduler-count--metro px-1">수도권</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label mb-1">실측일</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control form-control-sm" id="erp-measurement-date"
+                                            placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
+                                            title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+                                        <button type="button" class="btn btn-outline-secondary" id="erp-measurement-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label mb-1">시공일</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control form-control-sm" id="erp-construction-date"
+                                            placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
+                                            title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+                                        <button type="button" class="btn btn-outline-secondary" id="erp-construction-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
+                                    </div>
+                                    {% include "orders/partials/erp_partner_requested_construction.html" %}
+                                </div>
+                                <div class="col-md-6">
+                                    <button class="btn btn-sm btn-link p-0 mt-1 text-secondary" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#erp-collapse-measure-note"
+                                        aria-expanded="false" aria-controls="erp-collapse-measure-note">
+                                        <i class="fas fa-chevron-down small"></i> 실측 특이사항
+                                    </button>
+                                    <div class="collapse mt-2" id="erp-collapse-measure-note">
+                                        <div class="mt-1">
+                                            <label class="form-label mb-1">실측 특이사항</label>
+                                            <input type="text" class="form-control form-control-sm" id="erp-measurement-note"
+                                                placeholder="예: 시간 변경 가능/현장 특이사항/준비물 등" autocomplete="off" lang="ko">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <button class="btn btn-sm btn-link p-0 mt-1 text-secondary" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#erp-collapse-construction-note"
+                                        aria-expanded="false" aria-controls="erp-collapse-construction-note">
+                                        <i class="fas fa-chevron-down small"></i> 시공 특이사항
+                                    </button>
+                                    <div class="collapse mt-2" id="erp-collapse-construction-note">
+                                        <div class="mt-1">
+                                            <label class="form-label mb-1" for="erp-construction-note">시공 특이사항</label>
+                                            <input type="text" class="form-control form-control-sm" id="erp-construction-note"
+                                                placeholder="예: 시공 시 주의사항/현장 요청사항 등" autocomplete="off" lang="ko">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label mb-1">실측시간</label>
+                                    <select class="form-select form-select-sm" id="erp-measurement-time-select"
+                                        autocomplete="off">
+                                        <option value="">시간 선택</option>
+                                        <option value="오전">오전</option>
+                                        <option value="오후">오후</option>
+                                        <option value="종일">종일</option>
+                                        <option value="__direct__">직접 입력</option>
+                                    </select>
+                                    <input type="text" class="form-control form-control-sm mt-2 d-none" id="erp-measurement-time"
+                                        placeholder="예: 10:30 / 오전 / 오후 / 종일" autocomplete="off" lang="ko">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label mb-1">시공시간</label>
+                                    <select class="form-select form-select-sm" id="erp-construction-time-select"
+                                        autocomplete="off">
+                                        <option value="">시간 선택</option>
+                                        <option value="오전">오전</option>
+                                        <option value="오후">오후</option>
+                                        <option value="종일">종일</option>
+                                        <option value="__direct__">직접 입력</option>
+                                    </select>
+                                    <input type="text" class="form-control form-control-sm mt-2 d-none" id="erp-construction-time"
+                                        placeholder="예: 10:30 / 오전 / 오후 / 종일" autocomplete="off" lang="ko">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-bold"><i class="fas fa-box"></i> 제품 항목(1..n)</div>
+                    </div>
+                    <div class="erp-items-section erp-items-master-detail-shell">
+                        <div class="erp-order-body erp-items-master-detail">
+                            <aside class="item-rail" aria-label="제품 항목 목록">
+                                <div class="item-rail__head">
+                                    <div class="item-rail__row">
+                                        <h2 class="item-rail__title">
+                                            제품 항목
+                                            <span class="item-rail__count" id="erp-md-rail-count">0</span>
+                                        </h2>
+                                        <button type="button" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm" id="erp-md-rail-add-item">+ 항목</button>
+                                    </div>
+                                    <input type="search" class="item-rail__search" id="erp-md-rail-search" placeholder="제품명 검색…" aria-label="항목 검색">
+                                </div>
+                                <div class="item-rail__list" id="erp-md-rail-list" role="listbox"></div>
+                                <div class="item-rail__foot">
+                                    <div class="item-rail__total">
+                                        <span>출고가 합계</span>
+                                        <strong id="erp-md-rail-total">0원</strong>
+                                    </div>
+                                    <button type="button" class="erp-pro-btn erp-pro-btn--secondary erp-pro-btn--sm erp-pro-btn--full" id="erp-md-rail-summary-btn">전체 항목 요약</button>
+                                </div>
+                            </aside>
+                            <main class="item-detail foms-page-form" aria-label="선택 항목 편집">
+                                <div class="item-detail__scroll">
+                                    {% set _icd = item_construction_done_view(order, current_user if current_user is defined else none) if (order is defined and order) else none %}<div id="erp-items"{% if _icd %} data-item-construction-done='{{ _icd|tojson }}'{% endif %}></div>
+                                </div>
+                                <footer class="item-detail__foot">
+                                    <div class="item-detail__kbd" aria-label="키보드 단축키 안내">
+                                        <span class="item-detail__kbd-hint">
+                                            <kbd>Ctrl</kbd> + <kbd>↑</kbd><kbd>↓</kbd> 항목 이동
+                                        </span>
+                                        <span class="item-detail__kbd-pos" id="erp-md-nav-pos">1 / 1</span>
+                                    </div>
+                                    <div class="item-detail__actions">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="erp-md-btn-prev" title="이전 항목">◀ 이전</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="erp-md-btn-next">다음 항목 ▶</button>
+                                    </div>
+                                </footer>
+                            </main>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 erp-items-action-row">
+                        <button class="btn btn-primary" type="button" id="erp-save-btn">
+                            <i class="fas fa-save"></i> 저장
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" id="erp-add-item-btn">
+                            <i class="fas fa-plus"></i> 항목 추가
+                        </button>
+                    </div>
+
+                    <div class="d-flex flex-column align-items-end gap-2 mt-2 erp-amount-block">
+                        <div class="d-flex justify-content-end align-items-center gap-2 w-100" style="max-width: 16rem;">
+                            <span class="fw-bold text-nowrap">출고가</span>
+                            <div class="badge bg-primary text-end erp-amount-value" id="erp-items-total">0원</div>
+                        </div>
+                        <div id="erp-deposit-section" class="d-flex justify-content-end align-items-center gap-2 w-100" style="max-width: 16rem;">
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="erp-payment-confirm-btn" data-payment-type="deposit" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} onclick="window.erpTogglePayment(this, 'deposit')" title="미확인 - 클릭하여 확인 완료 처리" style="background: none; border: 0; padding: 0.1rem; cursor: pointer;"{% else %} title="예약금 확인 상태(변경 권한 없음)" style="background: none; border: 0; padding: 0.1rem; cursor: default;" aria-disabled="true"{% endif %}>
+                                    <img src="{{ url_for('static', filename='images/pay-coin-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="예약금">
+                                </button>
+                                <button type="button" id="erp-coupon-icon" class="erp-coupon-icon-btn" aria-expanded="false" aria-controls="erp-coupon-box" title="쿠폰 내역 보기" aria-label="쿠폰 내역 보기" hidden></button>
+                                <label for="erp-deposit-amount" class="form-label mb-0 fw-bold text-nowrap">예약금(선금)</label>
+                            </div>
+                            <input type="text" id="erp-deposit-amount" data-erp="deposit_amount" inputmode="numeric" placeholder="0원" maxlength="24" class="erp-amount-value erp-amount-value--deposit" title="숫자 입력 시 1,000단위 쉼표가 적용됩니다.">
+                        </div>
+                        {# 네이버 쿠폰(2026-11-24) — 쿠폰을 쓴 네이버 주문에서만 erp-naver-coupon.js 가 채운다. 보기만 하는 칸. #}
+                        <div id="erp-coupon-line" class="erp-coupon-line" hidden></div>
+                        <div id="erp-coupon-box" class="erp-coupon-box" hidden></div>
+                        {% if deposit_last_change %}<div class="erp-deposit-who">{{ deposit_last_change.by }} {{ deposit_last_change.at }} 고침</div>{% endif %}
+                        <div id="erp-free-input-section" class="d-flex justify-content-end align-items-center gap-2 w-100" style="max-width: 16rem; display: none;">
+                            <input type="text" id="erp-free-input-text" maxlength="128" placeholder="항목명" class="erp-amount-value erp-amount-value--free-input-text text-end" title="항목명 등 자유 텍스트">
+                            <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
+                        </div>
+                        {# 할인 항목 줄(이름+금액) — erp-discount-items.js. 합계는 숨은 #erp-discount-amount 에 써서 기존 잔금 계산이 그대로 읽는다. #}
+                        <div id="erp-discount-section" class="erp-discount-box w-100" style="display: none;">
+                            <div class="erp-discount-head">
+                                <span class="form-label mb-0 fw-bold text-nowrap">할인</span>
+                                <span id="erp-discount-sum" class="erp-discount-sum foms-tabular" hidden></span>
+                                <button type="button" id="erp-discount-add" class="erp-discount-add-btn">+ 추가</button>
+                            </div>
+                            <div id="erp-discount-list" class="erp-discount-list"></div>
+                            <input type="hidden" id="erp-discount-amount" value="">
+                        </div>
+                        <div id="erp-remaining-section" class="d-flex justify-content-end align-items-center gap-2 w-100" style="max-width: 16rem; display: none;">
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="erp-payment-confirm-btn" data-payment-type="balance" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} onclick="window.erpTogglePayment(this, 'balance')" title="미확인 - 클릭하여 확인 완료 처리" style="background: none; border: 0; padding: 0.1rem; cursor: pointer;"{% else %} title="잔금 확인 상태(변경 권한 없음)" style="background: none; border: 0; padding: 0.1rem; cursor: default;" aria-disabled="true"{% endif %}>
+                                    <img src="{{ url_for('static', filename='images/pay-bill-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="잔금">
+                                </button>
+                                <label class="form-label mb-0 fw-bold text-nowrap">잔금</label>
+                            </div>
+                            <div class="erp-amount-value erp-amount-value--balance text-end" id="erp-remaining-amount">0원</div>
+                        </div>
+                        <div id="erp-balance-method-section" class="erp-balance-method-section" data-editable="{{ '1' if policy_can('FINANCE_MUTATION') else '0' }}" hidden>
+                            <div class="erp-balance-method-row">
+                                <label for="erp-balance-method" class="form-label mb-0 text-nowrap erp-balance-method-label">결제수단</label>
+                                <select id="erp-balance-method" class="erp-balance-method-select" aria-label="잔금 결제수단">
+                                    <option value="">선택</option>
+                                    <option value="네이버">네이버</option>
+                                    <option value="카드">카드</option>
+                                    <option value="계좌입금">계좌입금</option>
+                                    <option value="custom">직접입력</option>
+                                </select>
+                            </div>
+                            <div id="erp-balance-method-text-row" class="erp-balance-method-row" hidden>
+                                <input type="text" id="erp-balance-method-text" class="erp-balance-method-text" maxlength="20" placeholder="예: 현금" aria-label="잔금 결제수단 직접입력">
+                            </div>
+                        </div>
+                        <div id="erp-balance-note-toggle-row" class="d-flex justify-content-end w-100 erp-balance-note-toggle-row" style="max-width: 16rem;" hidden>
+                            <button type="button" id="erp-balance-note-toggle" class="erp-balance-note-add-btn" title="잔금 메모 추가" aria-label="잔금 메모 추가" aria-expanded="false" aria-controls="erp-balance-note-section">+</button>
+                        </div>
+                        <div id="erp-balance-note-section" class="d-flex justify-content-end align-items-center gap-2 w-100 erp-balance-note-section" style="max-width: 16rem;" hidden>
+                            <input type="text" id="erp-balance-note" inputmode="text" placeholder="잔금 메모" maxlength="512" class="erp-amount-value erp-amount-value--balance-note text-end" title="잔금 관련 메모. 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다.">
+                        </div>
+                        <div id="erp-cash-receipt-section" class="d-flex justify-content-end align-items-center gap-2 w-100" style="max-width: 16rem; display: none;">
+                            <label for="erp-cash-receipt" class="form-label mb-0 fw-bold text-nowrap">현금영수증</label>
+                            <input type="text" id="erp-cash-receipt" inputmode="text" placeholder="연락처 입력" maxlength="512" class="erp-amount-value erp-amount-value--cash-receipt text-end" title="현금영수증 발급 연락처(휴대폰 등). 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다.">
+                        </div>
+                    </div>
+
+                    <div class="small text-muted mt-2" id="erp-status-text"></div>
+
+                    <div class="card border-secondary mt-3">
+                        <div class="card-header d-flex justify-content-between align-items-center py-2">
+                            <div class="fw-bold small"><i class="fas fa-file-alt"></i> 기존주문 변환 (텍스트 생성)</div>
+                            <div>
+                                <button class="btn btn-sm erp-push-btn--drawing" type="button" id="erp-channeltalk-push-drawing-btn" title="변환 텍스트 + 도면 첨부만 발주방으로 전송">
+                                    <i class="fas fa-paper-plane"></i> 발주 PUSH
+                                </button>
+                                {% if measure_done_cta and measure_done_cta.visible and measure_done_cta.enabled %}
+                                {# 실측 끝 · 도면 넘기기(2026-11-02): 저장 → 도면 단계 → 영발을 한 번에(erp-measure-done.js). #}
+                                <button class="btn btn-sm btn-success erp-measure-done-btn" type="button" data-erp-measure-done
+                                    data-order-id="{{ order.id }}" data-confirm="{{ measure_done_cta.confirm }}" title="저장하고 도면 단계로 넘기며 영발방에 보냅니다">
+                                    <i class="fas fa-ruler-combined"></i> 실측 끝 · 도면 넘기기
+                                </button>
+                                {% endif %}
+                                <button class="btn btn-sm btn-primary" type="button" id="erp-channeltalk-push-btn" title="변환 텍스트 + 실측 첨부만 영발방으로 전송">
+                                    <i class="fas fa-paper-plane"></i> 영발 PUSH
+                                </button>
+                                <button class="btn btn-sm erp-push-btn--measure-room" type="button" id="erp-channeltalk-push-measure-btn" title="변환 텍스트 + 실측 첨부만 실측방으로 전송">
+                                    <i class="fas fa-paper-plane"></i> 실측 PUSH
+                                </button>
+                                <button class="btn btn-sm btn-info" type="button" id="erp-channeltalk-push-as-btn" title="AS 접수 내용 + AS 첨부만 AS방으로 전송">
+                                    <i class="fas fa-wrench"></i> AS PUSH
+                                </button>
+                                <div class="btn-group" id="erp-alimtalk-menu">
+                                    <button class="btn btn-sm erp-alimtalk-btn--kakao dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="고객에게 카카오 알림톡 발송 (실패 시 문자 대체발송)">
+                                        <i class="fas fa-comment-dots"></i> 알림톡
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><button class="dropdown-item erp-alimtalk-send-btn" type="button" id="erp-alimtalk-send-btn">예약 내역 (실측 예약 안내)</button></li>
+                                        <li><button class="dropdown-item erp-share-alimtalk-quick-btn" type="button" id="erp-share-alimtalk-quick-btn" data-share-kind="drawing">도면 발송</button></li>
+                                        <li><button class="dropdown-item erp-share-alimtalk-quick-btn" type="button" id="erp-share-alimtalk-quick-est-btn" data-share-kind="estimate">계약서 발송</button></li>
+                                        <li><button class="dropdown-item erp-share-alimtalk-quick-btn" type="button" id="erp-share-alimtalk-quick-bundle-btn" data-share-kind="bundle">도면+계약서 발송</button></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><button class="dropdown-item erp-share-open-btn" type="button" id="erp-share-open-btn" title="링크 복사·문자·카톡 공유·발급 이력·회수"><i class="fas fa-clock-rotate-left"></i> 공유 링크 관리 (이력·회수)</button></li>
+                                    </ul>
+                                </div>
+                                <span class="erp-alimtalk-status small text-muted ms-1"></span>
+                                <button class="btn btn-sm btn-secondary" type="button" id="erp-gen-text-btn">
+                                    <i class="fas fa-sync"></i> 변환
+                                </button>
+                                <button class="btn btn-sm btn-success" type="button" id="erp-copy-text-btn">
+                                    <i class="fas fa-copy"></i> 복사
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 발송 기록: 알림톡·링크·PUSH 를 한 가지 칩 규칙으로 왼쪽부터(erp-send-trace.js) -->
+                        <div class="erp-send-trace erp-send-trace--wide px-2 pt-2" data-erp-send-trace="wide"></div>
+                        <div class="card-body p-2">
+                            <textarea class="form-control form-control-sm bg-light" id="erp-conversion-text" rows="8" readonly
+                                placeholder="변환 버튼을 누르면 텍스트가 생성됩니다."></textarea>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <div class="fw-bold mb-2"><i class="fas fa-paperclip"></i> 공통 첨부(사진/동영상)</div>
+                    <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;"
+                        data-erp-attachment-paste-zone="common" tabindex="0"
+                        aria-label="공통 첨부 파일 업로드 영역. 이미지를 붙여넣으면 바로 업로드됩니다.">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <select id="erp-attachments-category" class="form-select form-select-sm" style="max-width: 140px;">
+                                <option value="measurement">실측</option>
+                                <option value="drawing">도면</option>
+                                <option value="construction">시공</option>
+                                <option value="as">AS</option>
+                                {# 생산 도면 펜 기록의 합친 그림 분류(설계서 2026-11-28 §5) — 스위치가 꺼지면 항목이 없다(서버는 분류 값을 받고, 올리기는 생산팀 · 관리자만) #}
+                                {% if flag_pen_record %}<option value="production">생산</option>{% endif %}
+                            </select>
+                            <div class="foms-as-kind" role="group" aria-label="올리는 것" data-as-kind-category-select="erp-attachments-category" hidden><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
+                            <input type="file" id="erp-attachments-input" accept="image/*,video/*" multiple data-foms-no-capture
+                                class="form-control form-control-sm" style="max-width: 420px;">
+                            <button class="btn btn-sm btn-outline-primary" type="button"
+                                id="erp-attachments-upload-btn">
+                                <i class="fas fa-upload"></i> 업로드
+                            </button>
+                            <small class="text-muted">여러 개 선택 가능 · 캡처 이미지는 이 박스를 클릭 후 Ctrl+V로 바로 업로드</small>
+                        </div>
+                        <div class="small text-muted mt-2" id="erp-attachments-status"></div>
+                        <div id="erp-attachments-progress" class="mt-2 d-none">
+                            <div class="progress" style="height: 18px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" id="erp-attachments-progress-bar" role="progressbar" style="width: 0%">0%</div>
+                            </div>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            공통 첨부는 아래 갤러리에서 제품 항목으로 연결/해제할 수 있습니다.
+                        </div>
+                    </div>
+                    {# 완료 주문 AS 도면 묶음(설계서 2026-11-11-as-drawing-after-completion §4.3-5) — 원래 도면 갤러리와 따로.
+                       erp-as-drawing-panel.js 가 GET /api/orders/<id>/drawing/as 로 채우고, AS 도면이 없으면 숨긴 채 둔다. #}
+                    {% if order is defined and order and order.id %}
+                    <section class="dw-as-card d-none" id="erp-as-drawing-panel" data-order-id="{{ order.id }}" aria-label="AS 도면"></section>
+                    {% endif %}
+                    <div class="row g-2 mt-2" id="erp-attachments-gallery" data-can-remove-drawing-file="{{ '1' if can_remove_drawing_file|default(false) else '' }}"></div>
+                </div>
+
+                {% if not erp_estimate_in_outer_tab %}
+                {% include 'orders/partials/estimate_pane.html' %}
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'orders/partials/erp_channel_push_resend_modal.html' %}
+{% include 'orders/partials/erp_alimtalk_modal.html' %}
+{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}
+{% include 'orders/partials/erp_share_modal.html' %}
+
+<!-- ERP 주소 검색 모달 -->
+<div class="modal fade" id="erpAddressSearchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-map-marker-alt"></i> 주소 검색</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" id="erp-address-modal-query" placeholder="예: 송파대로 345"
+                        autocomplete="off">
+                    <button class="btn btn-primary" type="button" id="erp-address-modal-search-btn">
+                        <i class="fas fa-search"></i> 검색
+                    </button>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">상세주소</label>
+                    <input type="text" class="form-control form-control-sm" id="erp-address-modal-detail"
+                        placeholder="동/호/현관/경비실 등" autocomplete="off">
+                </div>
+                <div id="erp-address-modal-status" class="small text-muted mb-2"></div>
+                <div class="list-group" id="erp-address-modal-results"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="erp-address-modal-apply-btn">
+                    <i class="fas fa-check"></i> 입력
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AS 접수 모달 (ERP Order: 진행단계 AS접수 선택 시) -->
+<div class="modal fade" id="asReceiveModal" tabindex="-1" aria-labelledby="asReceiveModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="asReceiveModalLabel"><i class="fas fa-exclamation-circle text-warning"></i> AS 접수</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {# AS-REINTAKE T6: 아래 3블록은 모드별 조건부다(erp-order-shared.js erpApplyAsReceiveMode).
+                   edit=열린 건 갱신 안내 / reintake=지난 건 요약 + 빈 증상 칸 + 재발 체크 + 경고. #}
+                <div class="border border-info rounded p-2 mb-3 d-none" id="as-receive-same-cycle-note">
+                    <div class="small fw-bold">이건 새 건이 아니에요. 같은 건을 다시 접수하는 거예요.</div>
+                    <div class="small text-muted">AS 건 수는 늘지 않아요 — 접수 내용·상차일만 바뀝니다.</div>
+                </div>
+                <details class="mb-3 d-none" id="as-receive-prev-wrap">
+                    <summary class="small fw-bold" id="as-receive-prev-summary">지난 AS 요약 보기</summary>
+                    <div class="border rounded p-2 mt-2" id="as-receive-prev-body">
+                        <div class="small" data-prev-row="ordinal"><span class="text-muted me-1">건</span><span data-prev-val="ordinal"></span></div>
+                        <div class="small" data-prev-row="received"><span class="text-muted me-1">접수</span><span data-prev-val="received"></span></div>
+                        <div class="small" data-prev-row="completed"><span class="text-muted me-1">완료</span><span data-prev-val="completed"></span></div>
+                        {# 증상=그 건 접수 원문 발췌, 처리=그 건이 몇 차까지 갔는지(목업 4-C).
+                           값 출처는 서버 as_cycle_view.with_cycle_detail_extras — 근거가 없으면
+                           빈 문자열/0 으로 와서 JS 가 줄을 통째로 숨긴다(추정 금지). #}
+                        <div class="small" data-prev-row="symptom"><span class="text-muted me-1">증상</span><span data-prev-val="symptom"></span></div>
+                        <div class="small" data-prev-row="billing"><span class="text-muted me-1">비용</span><span data-prev-val="billing"></span></div>
+                        <div class="small" data-prev-row="rounds"><span class="text-muted me-1">처리</span><span data-prev-val="rounds"></span></div>
+                    </div>
+                </details>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="as-receive-content">AS 내용 <span class="text-danger">*</span></label>
+                    <textarea id="as-receive-content" class="form-control" rows="5"
+                        placeholder="예: 슬라이딩 붙박이장 가운데 문이 내려앉음(안닫힘)&#10;금일 오후 4시반~6시반까지 통화 어려우심"></textarea>
+                    <div class="mt-2 d-none" id="as-receive-prefill-tools">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="as-receive-load-prev">지난 증상 불러오기</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="as-receive-clear-content">&#8634; 지우기</button>
+                        <div class="small text-muted mt-1 d-none" id="as-receive-load-hint">지난 증상을 넣었어요 — 이번 내용으로 꼭 고쳐 쓰세요.</div>
+                    </div>
+                </div>
+                <div class="mb-3 d-none" id="as-receive-recurrence-wrap">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="as-receive-recurrence">
+                        <label class="form-check-label" for="as-receive-recurrence">지난 건과 같은 증상이 또 생겼어요 <strong>(재발)</strong></label>
+                    </div>
+                </div>
+                <div class="mb-3" id="as-receive-worker-wrap" data-kept-stages='{{ foms_as_worker_kept_stages()|tojson }}'>
+                    <label class="form-label fw-bold" for="as-receive-worker-names">AS 기사</label>
+                    <input type="text" class="form-control" id="as-receive-worker-names" list="as-receive-worker-options" autocomplete="off" lang="ko" placeholder="미정" data-erp-as-worker-input>
+                    <datalist id="as-receive-worker-options"></datalist>
+                    <div class="small text-muted mt-1">안 고르면 미정으로 둡니다.</div>
+                </div>
+                <div class="mb-3" id="as-receive-fault-wrap">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="as-receive-installer-fault">
+                        <label class="form-check-label" for="as-receive-installer-fault">시공자 잘못으로 난 AS 예요 <strong>(시공 잘못)</strong></label>
+                        <div class="small text-muted">체크하면 이 AS 는 시공비를 주지 않아요. 나중에 AS 탭에서 바꿀 수 있어요.</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">비용 구분</label>
+                    <span id="as-receive-since-badge" class="badge bg-secondary ms-2 d-none"></span>
+                    <div class="btn-group w-100 as-receive-billing-seg" role="group" aria-label="AS 비용 구분">
+                        <input type="radio" class="btn-check" name="as-receive-billing" id="as-billing-free" value="free" checked>
+                        <label class="btn btn-outline-success" for="as-billing-free">무상(추정)</label>
+                        <input type="radio" class="btn-check" name="as-receive-billing" id="as-billing-paid" value="paid">
+                        <label class="btn btn-outline-warning" for="as-billing-paid">유상</label>
+                        <input type="radio" class="btn-check" name="as-receive-billing" id="as-billing-undecided" value="undecided">
+                        <label class="btn btn-outline-secondary" for="as-billing-undecided">미정</label>
+                    </div>
+                    <div class="mt-2 d-none" id="as-receive-amount-wrap">
+                        <label class="form-label" for="as-receive-amount">예상 금액(원)</label>
+                        <input type="number" min="0" step="1000" id="as-receive-amount" class="form-control" placeholder="선택 입력">
+                    </div>
+                    <div class="small text-muted mt-1 d-none" id="as-receive-billing-locked-note">
+                        🔒 잠김 유지 — 같은 AS 건이라 여기서는 비용을 못 바꿔요. 판정 변경은 AS 대시보드에서 하세요.
+                    </div>
+                </div>
+                <div class="mb-3 d-none" id="as-receive-shipping-wrap">
+                    <label class="form-label fw-bold" for="as-receive-shipping-date">상차일 (지방주문)</label>
+                    <input type="date" id="as-receive-shipping-date" class="form-control">
+                    <div class="small text-muted mt-1">지방주문은 상차일 입력 시 지방 대시보드 "상차 예정 알림"으로 자동 등록됩니다. (선택)</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">사진/동영상 첨부</label>
+                    <div class="foms-photo-capture" data-foms-photo-capture data-target-input="as-receive-files">
+                        <div class="foms-photo-capture__actions d-grid gap-2 mb-2">
+                            <button type="button" class="btn btn-primary btn-lg" data-action="camera">
+                                <i class="fas fa-camera me-2"></i> 카메라로 촬영
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="gallery">
+                                <i class="fas fa-images me-2"></i> 갤러리에서 선택
+                            </button>
+                        </div>
+                        {#- 카메라 입력은 accept="image/*" 단독 + capture 만 둔다. video/*·.gif 를 섞거나 multiple 을
+                            주면 안드로이드·iOS 가 카메라 대신 갤러리 선택기를 연다(2026-09-21 제보).
+                            동영상·여러 장은 아래 갤러리 입력이 맡는다. -#}
+                        <input type="file" id="as-receive-files" class="visually-hidden"
+                            accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+                        <input type="file" class="visually-hidden foms-photo-capture__gallery-input"
+                            multiple accept="image/*,video/*,.gif" tabindex="-1" aria-hidden="true">
+                        <div class="border rounded p-2 bg-light" data-erp-attachment-paste-zone="as-receive" data-show-on="desktop" tabindex="0"
+                            aria-label="AS 사진 동영상 첨부. PC에서는 이 영역을 클릭한 뒤 Ctrl+V로 이미지를 붙여넣을 수 있습니다.">
+                            <div class="small text-muted">PC: 이 영역을 클릭한 뒤 Ctrl+V로 캡처 이미지를 추가할 수 있습니다.</div>
+                        </div>
+                        <div class="small text-muted mt-1">동영상 10MB 초과 시 업로드가 지연될 수 있습니다.</div>
+                    </div>
+                    <div class="foms-as-kind" role="group" aria-label="올리는 것" data-as-kind-scope="as-receive"><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
+                    <div id="as-receive-preview" class="row g-2 mt-1 as-attach-order"></div>
+                </div>
+                {# 되돌릴 수 없음 경고(reintake 전용). .alert 를 쓰지 않는다 —
+                   script.js 가 .alert 를 5초 뒤 자동으로 닫아 상시 경고가 사라진다. #}
+                <div class="border border-danger rounded p-2 d-none" id="as-receive-hard-warn" data-foms-no-autodismiss>
+                    <div class="small fw-bold text-danger">접수하면 이 3가지가 바로 일어나요 — 되돌리기 없음</div>
+                    <ol class="small mb-0 ps-3">
+                        <li>지난 AS 의 <strong>완료일이 지워져요.</strong></li>
+                        <li>이 주문의 <strong>AS 접수일이 오늘로 바뀌어요.</strong></li>
+                        <li>AS 대시보드에서 이 주문이 <strong>완료 탭에서 미완료 탭으로 옮겨가요.</strong></li>
+                    </ol>
+                </div>
+                {# 완료 주문 AS 도면 흐름 1(설계서 2026-11-11-as-drawing-after-completion §4.1): 체크 한 줄.
+                   시공이 끝난 주문에서만 보인다(erpRefreshAsDrawingRequest). 'AS도면' 체크 칸과는 다른 칸이다. #}
+                <div class="border rounded p-2 mt-2 d-none" id="as-receive-drawing-wrap">
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="checkbox" id="as-receive-drawing-request">
+                        <label class="form-check-label fw-semibold" for="as-receive-drawing-request">도면팀에 정확한 도면 부탁</label>
+                    </div>
+                    <div class="d-none" id="as-receive-drawing-memo-wrap">
+                        <label class="form-label small mb-1" for="as-receive-drawing-memo">무엇을 그려야 하나요 (비우면 AS 내용)</label>
+                        <textarea class="form-control form-control-sm" id="as-receive-drawing-memo" rows="3" maxlength="2000"
+                            placeholder="줄을 바꿔 여러 줄로 써도 돼요"></textarea>
+                    </div>
+                    <div class="small text-muted d-none" id="as-receive-drawing-open-note">도면팀이 이미 AS 도면을 그리고 있어요.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                {# 잘못 접수한 AS 걷어 내기 — 현재 AS 가 접수 상태이고 관리자 · CS 능력일 때만(API 와 같은 판정 as_cancel_allowed).
+                   주문 상태 글이 아니라 AS 건으로 판정한다(건은 열려 있는데 상태 글이 본 흐름인 주문도 있다). #}
+                {% if order is defined and order and (order|as_cancel_allowed(current_user if current_user is defined else none)) %}
+                <button type="button" class="btn btn-outline-danger"
+                    data-erp-as-cancel data-order-id="{{ order.id }}">이 AS 접수 취소</button>
+                {% endif %}
+                {# [방문 없이 종료] — 방문하지 않고 이 AS 를 완료로 닫는다(접수 취소 단추 바로 오른쪽, 둘 다 왼쪽). 접수 · 진행 중 모두 그린다.
+                   적어 둔 방문일(schedule.as_visit.date)은 사유 창 안내 글에만 쓴다. 판정은 API 와 같은 필터 as_close_no_visit_allowed. #}
+                {% if order is defined and order and (order|as_close_no_visit_allowed(current_user if current_user is defined else none)) %}
+                {% set _nv_sd = order.structured_data if order.structured_data is mapping else {} %}
+                {% set _nv_sched = _nv_sd.get('schedule') %}
+                {% set _nv_visit = _nv_sched.get('as_visit') if _nv_sched is mapping else none %}
+                {% set _nv_date = _nv_visit.get('date') if _nv_visit is mapping else '' %}
+                <button type="button" class="btn erp-as-novisit-btn me-auto"
+                    data-erp-as-close-no-visit data-order-id="{{ order.id }}" data-visit-date="{{ _nv_date or '' }}">방문 없이 종료</button>
+                {% endif %}
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary" id="as-receive-submit-btn">
+                    <i class="fas fa-check"></i> AS 접수 확인
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
