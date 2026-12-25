@@ -40,7 +40,7 @@ def installer_phone_response():
     if not _phone_installer(user):
         return None
     board = build_installer_board(get_db(), user, view="date", week=None, state="open", today=get_today_kst())
-    template = "cs/partials/as_installer_body.html" if wants_erp_shell_tab_body(request) else "cs/as_installer.html"
+    template = "as_installer/body.html" if wants_erp_shell_tab_body(request) else "as_installer/page.html"
     body = render_template(template, board=board, user_name=str(getattr(user, "name", "") or "").strip())
     response = make_response(body)
     apply_erp_shell_fragment_headers(response, request)
@@ -64,7 +64,7 @@ def erp_as_installer_detail(order_id: int):
     atts = as_attachments(db, order_id)
     atts.sort(key=attachment_sort_key)
     detail = build_installer_detail(order, user, get_today_kst(), atts, db=db)
-    return render_template("cs/partials/as_installer_detail.html", d=detail)
+    return render_template("as_installer/detail.html", d=detail)
 
 
 #: endpoint 이름 → 새 view.

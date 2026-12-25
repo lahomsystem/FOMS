@@ -49,7 +49,14 @@ _PATCHES = {
     "is_mobile_v2_shell": (f"{_PAGE}:is_mobile_v2_shell", f"{_NEW_PAGE}:is_mobile_v2_shell"),
 }
 
-_TABLE = AreaPaths("as_installer", _CODE, _PATCHES, {})
+_FILES = {
+    # templates 아래 경로. 온 화면 · 본문 · 상세 조각.
+    "PAGE_TEMPLATE": ("cs/as_installer.html", "as_installer/page.html"),
+    "BODY_TEMPLATE": ("cs/partials/as_installer_body.html", "as_installer/body.html"),
+    "DETAIL_TEMPLATE": ("cs/partials/as_installer_detail.html", "as_installer/detail.html"),
+}
+
+_TABLE = AreaPaths("as_installer", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

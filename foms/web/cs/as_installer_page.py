@@ -12,6 +12,8 @@ from typing import Any
 from flask import abort, g, make_response, render_template, request
 
 from db import get_db
+from foms.areas.as_installer.routes import page as new_page
+from foms.core.area import uses_new
 from foms.services.as_dashboard_helpers import erp_as_scope_condition
 from foms.services.attachment_sort import attachment_sort_key
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
@@ -43,6 +45,8 @@ def _phone_installer(user: Any) -> bool:
 
 def installer_phone_response():
     """AS 담당 기사님 폰이면 새 AS 탭 응답, 아니면 None(사무실 화면을 그대로 그린다)."""
+    if uses_new("as_installer"):
+        return new_page.installer_phone_response()
     user = getattr(g, "current_user", None)
     if not _phone_installer(user):
         return None

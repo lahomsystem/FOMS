@@ -11,6 +11,7 @@ import pathlib
 import pytest
 
 from tests.domains.test_as_installer_verdict_api import _login_installer, _open_as
+from tests.support import as_installer_paths
 from tests.support.as_installer_paths import pretend_phone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -29,7 +30,7 @@ def test_as_installer_phone_gets_new_screen_only(client, phone) -> None:
     assert resp.status_code == 200
     assert "data-asi-root" in html
     assert "재접수" not in html
-    assert "as-installer-board.js" in html
+    assert "as-installer-board.js" in html or "dist/as-installer.js" in html
 
 
 def test_wide_cookie_keeps_office_screen(client, phone) -> None:
@@ -94,10 +95,9 @@ def test_plain_installer_cannot_open_other_installers_as(client) -> None:
     assert [r["order_id"] for r in rows] == [mine]
 
 
-@pytest.mark.parametrize("rel", ["templates/cs/partials/as_installer_body.html",
-                                 "templates/cs/partials/as_installer_detail.html", "templates/cs/as_installer.html"])
-def test_new_templates_have_no_inline_style(rel: str) -> None:
-    assert "style=" not in (ROOT / rel).read_text(encoding="utf-8")
+@pytest.mark.parametrize("name", ["BODY_TEMPLATE", "DETAIL_TEMPLATE", "PAGE_TEMPLATE"])
+def test_new_templates_have_no_inline_style(name: str) -> None:
+    assert "style=" not in (ROOT / "templates" / getattr(as_installer_paths, name)).read_text(encoding="utf-8")
 
 
 def _detail_of(sd: dict, today: str = "2026-12-17") -> dict:
@@ -130,7 +130,7 @@ def test_timeline_text_is_sanitized_html_not_double_escaped() -> None:
     text = _detail_of(sd)["timeline"][0]["text"]
     assert "&amp;lt;" not in text and "&amp;amp;" not in text
     assert "&lt;교체&gt;" in text and "<script" not in text
-    html = (ROOT / "templates/cs/partials/as_installer_detail.html").read_text(encoding="utf-8")
+    html = (ROOT / "templates" / as_installer_paths.DETAIL_TEMPLATE).read_text(encoding="utf-8")
     assert "{{ t.text|safe }}" in html
 
 

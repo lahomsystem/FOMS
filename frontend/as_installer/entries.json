@@ -1,0 +1,8 @@
+{
+  "screens": {
+    "as-installer": "main.ts"
+  },
+  "styles": {
+    "as-installer.css": "main.css"
+  }
+}

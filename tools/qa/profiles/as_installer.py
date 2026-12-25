@@ -13,7 +13,6 @@ PROFILE = AreaProfile(
     root=".erp-as-installer",
     fixture="construction",
     tests="as_installer.txt",
-    new_mark=None,
     away="/erp/construction/dashboard",
     api=(
         ApiRun("read", READ, NEW_YEAR),

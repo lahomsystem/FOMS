@@ -16,6 +16,14 @@ from tests.areas._as_installer_support import BOARD, DETAIL, VERDICT, Scene, cod
 
 OLD_PAGE, NEW_PAGE = "foms.web.cs.as_installer_page", "foms.areas.as_installer.routes.page"
 _CSRF = re.compile(r'(name="csrf[-_]token" (?:content|value)=")[^"]+')
+_FILE_TAG = re.compile(r"""<link rel="stylesheet" href="(?P<style>[^"]+)">|<script[^>]* src="(?P<script>[^"]+)"[^>]*></script>""")
+#: 본문 글이나 그린 때에 따라 달라지는 머리글. 있는지만 본다.
+_BY_BODY = {"Content-Length", "ETag", "Date"}
+#: 묶음 안으로 옮긴 옛 파일 → 묶음.
+_BUNDLED = {
+    "css/components/foms-as-installer.css": "dist/as-installer.css",
+    **dict.fromkeys((f"js/cs/as-installer-{part}.js" for part in ("board", "detail", "verdict")), "dist/as-installer.js"),
+}
 Edit = Callable[[dict], Any]
 
 
@@ -179,6 +187,21 @@ def _phone_page(scene: Scene, page: Any, name: str, query: str = "", cookie: str
         return response.status_code, html, dict(response.headers)
 
 
+def _with_bundle_names(page: tuple[int, str, dict] | None) -> tuple[int, list[str], dict] | None:
+    """옮긴 파일을 싣는 줄은 묶음 이름만 남긴다. 이어진 같은 이름은 하나로 센다. 나머지 줄은 그대로 둔다."""
+    if page is None:
+        return None
+    status, html, headers = page
+    lines: list[str] = []
+    for line in html.splitlines():
+        tag = _FILE_TAG.fullmatch(line.strip())
+        name = re.sub(r"^/static/|\?.*$", "", tag["style"] or tag["script"]) if tag else ""
+        kept = _BUNDLED.get(name, name if name in _BUNDLED.values() else line)
+        if kept == line or lines[-1:] != [kept]:
+            lines.append(kept)
+    return status, lines, {key: "있음" if key in _BY_BODY else value for key, value in headers.items()}
+
+
 def test_phone_first_page(client, monkeypatch) -> None:
     """AS 담당 기사의 휴대폰 첫 화면. 사무실과 넓은 화면은 None 이라 사무실 화면을 그린다."""
     pages = [importlib.import_module(name) for name in (OLD_PAGE, NEW_PAGE)]
@@ -190,9 +213,9 @@ def test_phone_first_page(client, monkeypatch) -> None:
     seen = []
     for case in (("홍길동",), ("홍길동", f"?{enc.ERP_SHELL_FRAGMENT_QUERY_PARAM}={enc.VIEW_FRAGMENT}"), ("홍길동", "", "foms_vw=wide"),
                  ("김철수", "", "foms_vw=wide"), ("이영희",)):
-        old, new = (_phone_page(scene, page, *case) for page in pages)
+        old, new = (_with_bundle_names(_phone_page(scene, page, *case)) for page in pages)
         assert old == new, case
-        seen.append("없음" if old is None else "전체" if "<!DOCTYPE" in old[1] else "조각")
+        seen.append("없음" if old is None else "전체" if "<!DOCTYPE" in "".join(old[1]) else "조각")
     assert seen == ["전체", "조각", "없음", "전체", "없음"]
 
 

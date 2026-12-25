@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import copy
-import datetime
+import datetime as dt
 import importlib
 import json
 import re
@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+import time_machine
 from sqlalchemy import event
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -50,7 +51,7 @@ PEOPLE = {"이영희": ("ADMIN", "CS", None), "홍길동": ("STAFF", "CONSTRUCTI
 
 def day(shift: int = 0) -> str:
     """오늘(한국 시각)에서 ``shift`` 일 뒤 날짜."""
-    return (get_today_kst() + datetime.timedelta(days=shift)).isoformat()
+    return (get_today_kst() + dt.timedelta(days=shift)).isoformat()
 
 
 class Scene:
@@ -178,6 +179,8 @@ def twice(client: Any, monkeypatch: pytest.MonkeyPatch, story: Callable[[Scene],
     def committed(_session: Any) -> None:
         calls.append(["확정"])
 
+    # 둘이 같은 시각에서 시작한다. 화면에 분까지 적히므로 도는 사이 분이 바뀌면 달라 보인다.
+    started = dt.datetime.now(dt.timezone.utc).replace(second=5)
     results = []
     event.listen(db_session.session_factory, "after_commit", committed)
     try:
@@ -188,7 +191,8 @@ def twice(client: Any, monkeypatch: pytest.MonkeyPatch, story: Callable[[Scene],
             monkeypatch.setenv("FOMS_NEW_AREAS", switch)
             scene = Scene(client)
             calls.clear()
-            story(scene)
+            with time_machine.travel(started):
+                story(scene)
             outside = list(calls)
             results.append(_steady({"답": scene.answers, "저장": _stored_rows(), "바깥": outside}))
     finally:

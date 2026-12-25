@@ -19,3 +19,4 @@ frontend/shell/reason-sheet.ts:askReason(options)	까닭을 고르는 창을 여
 frontend/shell/bridges/photos.ts:UploadOptions 의 quality 와 onFileDone 의 entry · result 타입	사진 품질(0.8)을 넘기고, 한 장이 끝날 때 원래 파일과 첨부 번호를 읽는다	construction_home/gate/photos.ts	static/js/construction/foms-complete-gate.js:handlePhotoUpload(360줄)
 frontend/shell/send.ts 의 plainSave(url, options)	중복 막는 열쇠를 저절로 붙이지 않고 15초 제한도 없이, 답 전체를 돌려주는 저장 요청	construction_home: AS 끝내기 · 남은 AS · 처리 취소(지금은 lib/plain-save.ts)	static/js/construction/foms-as-done.js:api · foms-cons-undo.js:post
 frontend/shell/hub.ts 의 kept(name, first)	화면을 갈아 끼워도 이어지는 값을 두는 곳	construction_home: 처리 취소 · 주간 띠 · AS 사진 번호(지금은 lib/kept.ts)	옛 스크립트의 파일 전체 값
+frontend/shell/api.ts:HTML 조각을 받는 함수	서버가 그린 HTML 조각을 받아 온다. 없어서 화면이 fetch 를 직접 부른다	as_installer: AS 상세(frontend/as_installer/detail.ts)	static/js/cs/as-installer-detail.js:openDetail(21줄)

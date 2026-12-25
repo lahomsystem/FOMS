@@ -1,0 +1,10 @@
+{
+  "templates/cs/as_installer.html": {
+    "why": "이 틀이 품는 본문에서 스타일과 스크립트를 묶음으로 싣는다. 그 줄을 빼고 그린 화면은 같다.",
+    "test": "tests/areas/test_as_installer_screens_same.py::test_phone_first_page"
+  },
+  "templates/cs/partials/as_installer_body.html": {
+    "why": "화면 스크립트 셋을 묶음 하나(dist/as-installer.js)로 싣는다. 화면을 열 때마다 처음부터 다시 도는 스크립트라 한 번만 돌리는 표시는 뺐다. 스타일도 묶음 이름으로 싣는다.",
+    "test": "tests/areas/test_as_installer_screens_same.py::test_phone_first_page"
+  }
+}
