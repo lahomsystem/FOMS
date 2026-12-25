@@ -112,3 +112,14 @@ def test_not_configured_and_no_order_same(ask, monkeypatch):
     assert ask(SENT)[0]["error"] == "not_configured"
     assert new.confirm_channel(987654) == old.confirm_channel(987654)
     assert new_provider.is_configured("LAHOM") is False
+
+
+@pytest.mark.parametrize("home", [old, new])
+def test_session_is_closed(db, monkeypatch, home):  # noqa: F811 — 불러온 준비물을 이름으로 받는다
+    """없는 주문이어도 빌린 세션을 돌려준다."""
+    borrowed, closed = home._session_factory(), []
+    give_back = borrowed.close
+    monkeypatch.setattr(borrowed, "close", lambda: closed.append(True) or give_back())
+    monkeypatch.setattr(home, "_session_factory", lambda: borrowed)
+    assert home.confirm_channel(987654)["error"] == "order_not_found"
+    assert closed == [True]
