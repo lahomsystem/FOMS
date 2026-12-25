@@ -1,141 +1,127 @@
 /** 첨부를 크게 보여 준다. */
+import { ask } from '../../shell/hub';
 import { erpSyncAttachmentPreviewActions } from './attachment-rights';
 import { erpSupersededBadgeHtml } from './attachment-tile';
-import { erpAttachments, erpNormalizeAttachmentCategory } from './attachments';
+import { type Attachment, erpAttachments, erpNormalizeAttachmentCategory } from './attachments';
 import { escapeHtml } from './words';
 
-function erpReleaseAttachmentPreviewModalFocus(modalEl) {
-    if (!modalEl) return;
+/** 미리보기 창. 띄우기 전에 커서가 있던 요소를 창에 적어 두고 닫을 때 돌려준다. */
+interface PreviewModal extends HTMLElement {
+    _fomsPreviewReturnFocus?: HTMLElement | null;
+}
+
+interface FullscreenPhotos {
+    files: { view_url: string; download_url: string; filename: string; key: string | null }[];
+    index: number;
+}
+
+type BindModalReset = (modal: HTMLElement, bodyId: string, hooks: {
+    saveFocusOnShow: boolean;
+    releaseFocusOnHide: () => void;
+    restoreFocusOnHidden: () => void;
+}) => void;
+
+type BindImageZoom = (body: HTMLElement, options: {
+    ensureModalReset: () => void;
+    fullscreen: () => FullscreenPhotos | null;
+}) => void;
+
+/** 가려진 창 안에 커서가 남으면 브라우저가 경고하므로 닫기 전에 뺀다. */
+function erpReleaseAttachmentPreviewModalFocus(modalEl: PreviewModal): void {
     const active = document.activeElement;
-    if (active && (modalEl === active || modalEl.contains(active))) {
-        if (typeof active.blur === 'function') active.blur();
-    }
-    if (modalEl === document.activeElement && typeof modalEl.blur === 'function') {
-        modalEl.blur();
-    }
+    if (active instanceof HTMLElement && modalEl.contains(active)) active.blur();
 }
 
-function erpRestoreAttachmentPreviewModalFocus(modalEl) {
-    if (!modalEl) return;
-    const target = modalEl._fomsPreviewReturnFocus || modalEl._erpPreviewReturnFocus;
+function erpRestoreAttachmentPreviewModalFocus(modalEl: PreviewModal): void {
+    const target = modalEl._fomsPreviewReturnFocus;
     modalEl._fomsPreviewReturnFocus = null;
-    modalEl._erpPreviewReturnFocus = null;
-    if (!target || typeof target.focus !== 'function' || !document.contains(target)) return;
-    if (target === modalEl || modalEl.contains(target)) return;
-    try {
-        target.focus({ preventScroll: true });
-    } catch (err) {
-        try { target.focus(); } catch (ignored) { /* noop */ }
-    }
+    if (!target || typeof target.focus !== 'function' || !document.contains(target) || modalEl.contains(target)) return;
+    target.focus({ preventScroll: true });
 }
 
-export function erpEnsureAttachmentPreviewModalZoomReset() {
-    const modalEl = document.getElementById('erpAttachmentPreviewModal');
-    if (!modalEl || typeof window.fomsBindAttachmentPreviewModalZoomReset !== 'function') return;
-    window.fomsBindAttachmentPreviewModalZoomReset(modalEl, 'erp-attachment-preview-body', {
+/** 창을 닫을 때 확대한 크기와 커서를 되돌리게 한다. 여러 번 불러도 창 하나에는 한 번만 걸린다. */
+export function erpEnsureAttachmentPreviewModalZoomReset(): void {
+    const modalEl = document.querySelector<PreviewModal>('#erpAttachmentPreviewModal');
+    if (!modalEl) return;
+    ask<BindModalReset>('fomsBindAttachmentPreviewModalZoomReset')?.(modalEl, 'erp-attachment-preview-body', {
         saveFocusOnShow: true,
-        releaseFocusOnHide: function () {
-            erpReleaseAttachmentPreviewModalFocus(modalEl);
-        },
-        restoreFocusOnHidden: function () {
-            erpRestoreAttachmentPreviewModalFocus(modalEl);
-        }
+        releaseFocusOnHide: () => erpReleaseAttachmentPreviewModalFocus(modalEl),
+        restoreFocusOnHidden: () => erpRestoreAttachmentPreviewModalFocus(modalEl),
     });
 }
 
-function erpBindAttachmentPreviewImageZoom(bodyEl, attachmentId) {
-    if (typeof window.fomsBindAttachmentPreviewImageZoom !== 'function') return;
-    window.fomsBindAttachmentPreviewImageZoom(bodyEl, {
+function erpBindAttachmentPreviewImageZoom(body: HTMLElement, attachmentId: Attachment['id']): void {
+    ask<BindImageZoom>('fomsBindAttachmentPreviewImageZoom')?.(body, {
         ensureModalReset: erpEnsureAttachmentPreviewModalZoomReset,
-        // 클릭 시점에 평가한다 — 삭제·재로딩으로 첨부 목록이 바뀌어도 최신 목록으로 연다.
-        fullscreen: function () { return erpBuildAttachmentFullscreenPayload(attachmentId); }
+        // 창을 띄운 뒤에 첨부가 지워질 수 있어 누를 때의 목록으로 연다.
+        fullscreen: () => erpBuildAttachmentFullscreenPayload(attachmentId),
     });
 }
 
-// 서명된 R2 URL 은 만료된다 — 미리보기·뷰어는 항상 앱 라우트(/api/files/...)로 간다.
-function erpStableAttachmentUrls(attachment) {
-    const a = attachment || {};
-    const storageKey = a.storage_key || (a.download_url && String(a.download_url).replace(/^\/api\/files\/download\//, ''));
-    const storagePath = storageKey ? storageKey.split('/').map(function (s) { return encodeURIComponent(s); }).join('/') : '';
-    function isSignedStorageUrl(url) {
-        return /(?:^|\/\/|[.])r2\.cloudflarestorage\.com/i.test(url || '') ||
-            /(?:[?&](?:X-Amz-Signature|Signature)=)/i.test(url || '');
-    }
-    const stableViewUrl = storagePath ? `/api/files/view/${storagePath}` : '#';
-    const stableDownloadUrl = storagePath ? `/api/files/download/${storagePath}` : '#';
+/** 저장소가 바로 내준 주소는 시간이 지나면 끊긴다. */
+function isSignedStorageUrl(url: string | null | undefined): boolean {
+    return /(?:^|\/\/|[.])r2\.cloudflarestorage\.com/i.test(url || '') ||
+        /(?:[?&](?:X-Amz-Signature|Signature)=)/i.test(url || '');
+}
+
+/** 창을 오래 띄워 두어도 끊기지 않게 우리 서버의 파일 주소로 바꾼다. */
+function erpStableAttachmentUrls(a: Attachment) {
+    const storageKey = a.storage_key || a.download_url?.replace(/^\/api\/files\/download\//, '') || null;
+    const path = storageKey?.split('/').map(encodeURIComponent).join('/');
+    const stable = (kind: 'view' | 'download'): string => (path ? `/api/files/${kind}/${path}` : '#');
     return {
-        storageKey: storageKey || null,
-        viewUrl: isSignedStorageUrl(a.view_url) ? stableViewUrl : (a.view_url || stableViewUrl),
-        downloadUrl: isSignedStorageUrl(a.download_url) ? stableDownloadUrl : (a.download_url || stableDownloadUrl)
+        storageKey,
+        viewUrl: !a.view_url || isSignedStorageUrl(a.view_url) ? stable('view') : a.view_url,
+        downloadUrl: !a.download_url || isSignedStorageUrl(a.download_url) ? stable('download') : a.download_url,
     };
 }
 
-// 뷰어 좌우 이동 대상 = 같은 주문의 이미지 첨부. 갤러리 카드 분기(type === 'image')와 같은
-// 잣대여야 화면에 문서로 보이는 첨부가 뷰어 사이에 끼지 않는다.
-function erpAttachmentIsImage(a) {
-    return String((a && a.file_type) || '').toLowerCase() === 'image';
+/** 첨부 목록이 그림으로 보여 주는 것과 같은 잣대다. 다르면 문서가 사진 사이에 낀다. */
+function erpAttachmentIsImage(a: Attachment): boolean {
+    return String(a.file_type || '').toLowerCase() === 'image';
 }
 
-function erpBuildAttachmentFullscreenPayload(attachmentId) {
-    const targetId = Number(attachmentId);
-    // 갤러리는 measurement→drawing→construction→as 로 묶어 그린다(erpRenderAttachments).
-    // 화살표 순서가 화면 순서와 어긋나면 사용자가 본 적 없는 순서로 넘어가므로 같은 순서로 세운다.
-    const order = ['measurement', 'drawing', 'construction', 'as', 'production'];
-    const all = Array.isArray(erpAttachments) ? erpAttachments : [];
-    // 뷰어에는 '교체됨' 표시가 없다 — 누른 첨부와 같은 무리(현재 / 교체된 옛 도면)만 넘김 목록에
-    // 담아 표시 없이 옛 도면으로 넘어가지 않게 한다(R4).
-    const clicked = all.find(function (a) { return Number(a.id) === targetId; });
-    const superseded = !!(clicked && clicked.is_superseded);
-    const images = all.filter(function (a) {
-        return erpAttachmentIsImage(a) && !!a.is_superseded === superseded;
-    });
-    const sorted = images
-        .map(function (a, i) { return { a: a, i: i, rank: order.indexOf(erpNormalizeAttachmentCategory(a.category)) }; })
-        .sort(function (x, y) {
-            const rx = x.rank < 0 ? order.length : x.rank;
-            const ry = y.rank < 0 ? order.length : y.rank;
-            return rx === ry ? x.i - y.i : rx - ry;
-        })
-        .map(function (e) { return e.a; });
-    const index = sorted.findIndex(function (a) { return Number(a.id) === targetId; });
-    // 클릭한 첨부가 목록에 없으면 엉뚱한 이미지를 여는 대신 모달 안 확대로 되돌린다.
+/** 첨부 목록이 분류를 늘어놓는 차례. 화살표로 넘기는 차례도 이것을 따른다. */
+const CATEGORY_ORDER = ['measurement', 'drawing', 'construction', 'as', 'production'];
+
+/**
+ * 전체 화면에서 화살표로 넘겨 볼 사진들. 누른 것이 사진이 아니면 없다.
+ * 전체 화면에는 '교체됨' 표시가 없으므로 지금 도면과 교체된 옛 도면을 섞지 않는다.
+ */
+function erpBuildAttachmentFullscreenPayload(attachmentId: Attachment['id']): FullscreenPhotos | null {
+    const isClicked = (a: Attachment): boolean => Number(a.id) === Number(attachmentId);
+    const superseded = !!erpAttachments.find(isClicked)?.is_superseded;
+    const rank = (a: Attachment): number => CATEGORY_ORDER.indexOf(erpNormalizeAttachmentCategory(a.category));
+    const photos = erpAttachments
+        .filter((a) => erpAttachmentIsImage(a) && !!a.is_superseded === superseded)
+        .sort((x, y) => rank(x) - rank(y));
+    const index = photos.findIndex(isClicked);
     if (index < 0) return null;
-    const files = sorted.map(function (a) {
+    const files = photos.map((a) => {
         const urls = erpStableAttachmentUrls(a);
         return {
             view_url: urls.viewUrl,
             download_url: urls.downloadUrl,
             filename: a.filename || '이미지',
-            key: urls.storageKey
+            key: urls.storageKey,
         };
     });
-    return { files: files, index: index };
+    return { files, index };
 }
 
-export function erpOpenAttachmentPreview(attachmentId) {
-    const targetId = Number(attachmentId);
-    const a = (erpAttachments || []).find(x => Number(x.id) === targetId);
-    if (!a) return;
-    const modalEl = document.getElementById('erpAttachmentPreviewModal');
-    const body = document.getElementById('erp-attachment-preview-body');
-    const dl = document.getElementById('erp-attachment-preview-download');
-    if (!modalEl || !body || !dl) return;
-
-    const urls = erpStableAttachmentUrls(a);
-    const viewUrl = urls.viewUrl;
-    const downloadUrl = urls.downloadUrl;
-    dl.href = downloadUrl;
-    erpSyncAttachmentPreviewActions(a);
-
+/** 창 안에 넣을 화면. 동영상은 틀고, 문서는 내려받게 하고, 나머지는 그림으로 보여 준다. */
+function previewHtml(a: Attachment, viewUrl: string, downloadUrl: string): string {
+    const caption = `<div class="small text-muted mt-2 erp-attachment-preview-caption">${erpSupersededBadgeHtml(a)}${escapeHtml(a.filename || '')}</div>`;
     if (a.file_type === 'video') {
-        body.innerHTML = `
+        return `
 <div class="ratio ratio-16x9 bg-dark rounded" style="overflow:hidden;">
 <video src="${viewUrl}" controls autoplay style="width:100%;height:100%;"></video>
 </div>
-<div class="small text-muted mt-2 erp-attachment-preview-caption">${erpSupersededBadgeHtml(a)}${escapeHtml(a.filename || '')}</div>
+${caption}
 `;
-    } else if (a.file_type === 'file') {
-        body.innerHTML = `
+    }
+    if (a.file_type === 'file') {
+        return `
 <div class="d-flex flex-column align-items-center justify-content-center text-center p-4" style="min-height: 280px;">
 <i class="fas fa-file-alt text-secondary mb-3" style="font-size: 3rem;"></i>
 <div class="fw-semibold mb-2">${erpSupersededBadgeHtml(a)}${escapeHtml(a.filename || '파일')}</div>
@@ -145,18 +131,27 @@ export function erpOpenAttachmentPreview(attachmentId) {
 </a>
 </div>
 `;
-    } else {
-        body.innerHTML = `
-<img src="${viewUrl}" alt="${escapeHtml(a.filename || '')}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
-<div class="small text-muted mt-2 erp-attachment-preview-caption">${erpSupersededBadgeHtml(a)}${escapeHtml(a.filename || '')}</div>
-`;
-        erpBindAttachmentPreviewImageZoom(body, a.id);
     }
+    return `
+<img src="${viewUrl}" alt="${escapeHtml(a.filename || '')}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
+${caption}
+`;
+}
 
+export function erpOpenAttachmentPreview(attachmentId: Attachment['id']): void {
+    const a = erpAttachments.find((one) => Number(one.id) === Number(attachmentId));
+    if (!a) return;
+    const modalEl = document.getElementById('erpAttachmentPreviewModal');
+    const body = document.getElementById('erp-attachment-preview-body');
+    const download = document.querySelector<HTMLAnchorElement>('#erp-attachment-preview-download');
+    if (!modalEl || !body || !download) return;
+
+    const { viewUrl, downloadUrl } = erpStableAttachmentUrls(a);
+    download.href = downloadUrl;
+    erpSyncAttachmentPreviewActions(a);
+    body.innerHTML = previewHtml(a, viewUrl, downloadUrl);
+    if (a.file_type !== 'video' && a.file_type !== 'file') erpBindAttachmentPreviewImageZoom(body, a.id);
     erpEnsureAttachmentPreviewModalZoomReset();
-
-    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    modal.show();
-
-    // Keep preview media on stable app routes; direct R2 signed URLs expire in long-lived modals.
+    // 창을 띄우는 bootstrap 은 모든 화면이 먼저 싣는다.
+    window.bootstrap!.Modal!.getOrCreateInstance!(modalEl).show();
 }

@@ -1,25 +1,17 @@
 /** 연락처 칸에 하이픈을 넣는다. */
 import { formatPhoneAuto } from './words';
 
+/** '직접 입력'을 켰거나 여러 줄로 적은 연락처는 적은 그대로 둔다. */
 export function bindPhoneFormat(): void {
-  // ERP Order: 연락처 자동 포맷 처리
-  const erpManualPhone = document.getElementById('erp-manual-phone-input');
-  const erpPhoneInput = document.getElementById('erp-customer-phone');
-  function applyErpPhoneFormat() {
-      if (!erpPhoneInput) return;
-      if (erpManualPhone && erpManualPhone.checked) return;
-      const raw = erpPhoneInput.value || '';
-      if (/\n/.test(raw)) return;
-      erpPhoneInput.value = formatPhoneAuto(raw);
-  }
-  if (erpPhoneInput) {
-      erpPhoneInput.addEventListener('input', applyErpPhoneFormat);
-      erpPhoneInput.addEventListener('blur', applyErpPhoneFormat);
-      erpPhoneInput.addEventListener('change', applyErpPhoneFormat);
-  }
-  if (erpManualPhone) {
-      erpManualPhone.addEventListener('change', function () {
-          if (!this.checked) applyErpPhoneFormat();
-      });
-  }
+    const byHand = document.querySelector<HTMLInputElement>('#erp-manual-phone-input');
+    const phone = document.querySelector<HTMLInputElement>('#erp-customer-phone');
+    if (!phone) return;
+    const applyErpPhoneFormat = (): void => {
+        if (byHand?.checked) return;
+        const raw = phone.value || '';
+        if (/\n/.test(raw)) return;
+        phone.value = formatPhoneAuto(raw);
+    };
+    for (const event of ['input', 'blur', 'change']) phone.addEventListener(event, applyErpPhoneFormat);
+    byHand?.addEventListener('change', applyErpPhoneFormat);
 }

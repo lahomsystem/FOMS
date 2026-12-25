@@ -502,5 +502,101 @@
   "erpRenderItemAttachmentPanels": {
     "why": "PC 칸의 그림과 카드 만들기를 따로 뺐다. 화면에 들어가는 글자는 그대로다.",
     "test": "tests/frontend/order_edit/e3-6.test.ts::품목이 하나뿐이면 품목을 고르지 않은 실측도 보여 준다"
+  },
+  "erpReleaseAttachmentPreviewModalFocus": {
+    "why": "형을 달고, 부르는 쪽이 늘 창을 주므로 창이 없을 때의 갈래를 뺐다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::창을 닫을 때 커서를 빼고 원래 자리로 돌려준다"
+  },
+  "erpRestoreAttachmentPreviewModalFocus": {
+    "why": "형을 달고 창이 없을 때의 갈래와 커서를 못 옮겼을 때 다시 해 보는 갈래를 뺐다. 커서 옮기기는 오류를 내지 않는다. 값을 넣는 곳이 없던 옛 칸도 읽지 않는다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::창을 닫을 때 커서를 빼고 원래 자리로 돌려준다"
+  },
+  "erpEnsureAttachmentPreviewModalZoomReset": {
+    "why": "창에 거는 함수를 허브에서 그때그때 찾아 쓴다. 창이나 그 함수가 없으면 그냥 끝나는 것은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::창을 닫을 때 커서를 빼고 원래 자리로 돌려준다"
+  },
+  "erpBindAttachmentPreviewImageZoom": {
+    "why": "확대 함수를 허브에서 그때그때 찾아 쓴다. 넘기는 값은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::전체 화면에서 넘겨 볼 사진을 목록 차례대로 준다"
+  },
+  "erpStableAttachmentUrls": {
+    "why": "곧 끊기는 저장소 주소인지 보는 일을 isSignedStorageUrl 로 나누고 겹치던 주소 만들기를 하나로 모았다. 나오는 주소는 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::종류마다 알맞은 화면을 넣고 끊기지 않는 주소를 쓴다"
+  },
+  "erpAttachmentIsImage": {
+    "why": "형을 달고, 늘 첨부를 받으므로 첨부가 없을 때의 갈래를 뺐다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::전체 화면에서 넘겨 볼 사진을 목록 차례대로 준다"
+  },
+  "erpBuildAttachmentFullscreenPayload": {
+    "why": "형을 달고 분류 차례를 CATEGORY_ORDER 로 꺼냈다. 고르는 사진과 차례는 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::전체 화면에서 넘겨 볼 사진을 목록 차례대로 준다"
+  },
+  "erpOpenAttachmentPreview": {
+    "why": "종류마다 넣는 화면을 previewHtml 로 나눴다. 화면 글과 부르는 차례는 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::종류마다 알맞은 화면을 넣고 끊기지 않는 주소를 쓴다"
+  },
+  "erpResolveCommonAttachmentInput": {
+    "why": "형을 달고 파일 칸 찾기를 짧게 적었다. 고르는 칸은 같다.",
+    "test": "tests/frontend/order_edit/e3-7.test.ts::누른 단추에 맞는 파일 칸을 연다"
+  },
+  "erpOpenCommonAttachmentPicker": {
+    "why": "부르는 쪽이 이미 칸을 확인하므로 칸이 없을 때의 갈래를 뺐다.",
+    "test": "tests/frontend/order_edit/e3-7.test.ts::누른 단추에 맞는 파일 칸을 연다"
+  },
+  "erpUploadSelectedAttachments": {
+    "why": "형을 달고 짧게 적었다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-7.test.ts::고른 파일이 있으면 올리고 칸을 비운다"
+  },
+  "erpDrawingFinalCount": {
+    "why": "형을 달고 짧게 적었다. 세는 법은 같다.",
+    "test": "tests/frontend/order_edit/e3-7.test.ts::최종 도면이 있으면 묻고 올린다"
+  },
+  "erpUploadCommonAttachmentFiles": {
+    "why": "길어서 AS 자리 준비 · 임시 칸 · 보내기를 나눴다.",
+    "test": "tests/frontend/order_edit/e3-7.test.ts::되돌아온 도면은 다시 올릴 때 떠 있는 주문에 올린다"
+  },
+  "erpDeleteAttachment": {
+    "why": "형을 달았다.",
+    "test": "tests/frontend/order_edit/e3-7.test.ts::지우는 사이 옮겨도 그 화면의 목록을 다시 받는다"
+  },
+  "erpBuildClipboardImageFilename": {
+    "why": "파일 대신 그림 종류만 받고 확장자를 표로 꺼냈다. 짓는 이름은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::붙인 그림에 시각으로 이름을 지어 올린다"
+  },
+  "erpGetClipboardImageFiles": {
+    "why": "파일을 새로 못 만들면 받은 그대로 쓰던 갈래를 뺐다. 지금 쓰는 브라우저는 모두 만들 수 있다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::붙인 그림에 시각으로 이름을 지어 올린다"
+  },
+  "erpFindAttachmentPasteZone": {
+    "why": "형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::자리마다 갈 곳이 다르다"
+  },
+  "erpSetAttachmentPasteZoneActive": {
+    "why": "부르는 쪽이 늘 자리를 주므로 자리가 없을 때의 갈래를 뺐다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::누르거나 커서가 들어온 자리를 파랗게 두른다"
+  },
+  "erpHandleAttachmentPaste": {
+    "why": "제품 칸에 붙이는 일을 pasteToItem 으로 나눴다. 가는 곳은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::자리마다 갈 곳이 다르다"
+  },
+  "erpBindAsReceiveModalPaste": {
+    "why": "글 적는 칸인지 보는 일을 isTyping 으로 나누고, 커서를 못 옮겼을 때 다시 해 보는 갈래를 뺐다. 커서 옮기기는 오류를 내지 않는다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::AS 접수 창은 커서를 붙이는 자리로 옮기고 거기서 받는다"
+  },
+  "erpBindAttachmentPasteUpload": {
+    "why": "겹치던 테두리 듣기를 하나로 모으고, 커서를 못 옮겼을 때 다시 해 보는 갈래를 뺐다.",
+    "test": "tests/frontend/order_edit/e3-7-screen.test.ts::누르거나 커서가 들어온 자리를 파랗게 두른다"
+  },
+  "initErpMobileSecNav": {
+    "why": "불러오자마자 돌던 것을 부를 때 돌게 하고, 옮겨 가기와 펴고 기다리기를 나눴다.",
+    "test": "tests/frontend/order_edit/e3-7-page.test.ts::접힌 구획은 펴진 뒤에 옮기고 마지막에 누른 것만 따른다"
+  },
+  "doAddressSearch": {
+    "why": "주소 찾기 창의 일을 addressFinder 안에 모으고 주소 한 줄 만들기를 나눴다. 화면 글과 보내는 주소는 같다.",
+    "test": "tests/frontend/order_edit/e3-7-page.test.ts::찾은 주소를 고르고 상세주소와 함께 넣는다"
+  },
+  "applyErpPhoneFormat": {
+    "why": "bindPhoneFormat 안으로 옮기고 형을 달았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-7-page.test.ts::적을 때와 떠날 때, 직접 입력을 끌 때 하이픈을 넣는다"
   }
 }
