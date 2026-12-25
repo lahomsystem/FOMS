@@ -134,5 +134,41 @@
   "renderRevisionTargetSelector": {
     "why": "고르는 칸과 안내 글 만들기를 따로 나눴다. 보이는 글과 미리 골라 두는 도면은 같다.",
     "test": "tests/frontend/order_detail/d3a-drawing.test.ts::한 장이면 미리 고르고, 없으면 없다고 적는다"
+  },
+  "openRevisionRequestModal": {
+    "why": "비울 칸을 한꺼번에 돌고, 창이나 메모 칸이 없으면 그 자리에서 멈추게 형을 달았다",
+    "test": "tests/frontend/order_detail/d3b-drawing.test.ts::열 때마다 적던 글을 비우고, 창을 열지 않았으면 보내지 않는다"
+  },
+  "submitDrawingRevision": {
+    "why": "칸 읽기 · 빠진 것 보기 · 요청 보내기를 함수로 나눴다. 묻는 차례와 보내는 내용은 같다",
+    "test": "tests/frontend/order_detail/d3b-drawing.test.ts::메모와 도면 번호와 사진 수를 보내기 전에 본다"
+  },
+  "uploadRevisionGatewayFiles": {
+    "why": "자리 받기 · 저장소로 올리기 · 서버를 거쳐 올리기를 함수로 나눠 drawing-upload.ts 로 옮겼다",
+    "test": "tests/frontend/order_detail/d3b-drawing.test.ts::한꺼번에 받은 자리가 없으면 파일마다 따로 받는다"
+  },
+  "renderErpDraftsmanCheckboxList": {
+    "why": "한 줄 만들기를 떼어 냈고, 크롬 86 앞 판에 없는 replaceChildren 대신 글을 비운다",
+    "test": "tests/frontend/order_detail/d3b-assign.test.ts::도면팀 사람을 보이고 이미 정한 사람을 골라 둔다"
+  },
+  "openDraftsmanAssignModal": {
+    "why": "도면팀 목록 받기와 이미 정한 사람 받기를 함수로 나눴다",
+    "test": "tests/frontend/order_detail/d3b-assign.test.ts::목록을 못 받거나 비었으면 글로 알린다"
+  },
+  "saveDraftsmanAssignment": {
+    "why": "저장 요청을 떼어 냈고, 상세는 창 이름을 거치지 않고 바로 불러온다",
+    "test": "tests/frontend/order_detail/d3b-assign.test.ts::고른 사람을 저장하고 창을 닫은 뒤 상세를 불러온다"
+  },
+  "fetchOrderDetailPayload": {
+    "why": "받아 둔 것을 한 번만 읽고 받은 답에 형을 달았다",
+    "test": "tests/frontend/order_detail/d3b.test.ts::받는 동안 글을 보이고 한 번 받은 것은 다시 받지 않는다"
+  },
+  "loadOrderDetail": {
+    "why": "다시 받기 · 그리기 · 카드 만들기를 함수와 파일로 나눴다. 첨부를 담는 곳은 창에 걸린 것을 쓴다",
+    "test": "tests/frontend/order_detail/d3b.test.ts::첨부만 못 받았으면 다시 펼칠 때 첨부만 다시 받는다"
+  },
+  "USE_DIRECT_UPLOAD": {
+    "why": "불러오기만 해서는 화면을 읽지 않게, 시작할 때 directUpload 가 정해 같은 이름으로 내놓는다",
+    "test": "tests/frontend/order_detail/d3b-drawing.test.ts::바로 올리기를 껐거나 먼저 정한 값이 있으면 그대로 따른다"
   }
 }

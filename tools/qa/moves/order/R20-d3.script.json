@@ -84,11 +84,21 @@
         "static/js/orders/dashboard/erp-dashboard-drawing.js:USE_DIRECT_UPLOAD",
         "static/js/orders/dashboard/erp-dashboard-drawing.js:__currentRevisionOrderId as currentRevisionOrderId",
         "static/js/orders/dashboard/erp-dashboard-drawing.js:openRevisionRequestModal",
-        "static/js/orders/dashboard/erp-dashboard-drawing.js:uploadRevisionGatewayFiles",
         "static/js/orders/dashboard/erp-dashboard-drawing.js:MAX_REVISION_FILES",
-        "static/js/orders/dashboard/erp-dashboard-drawing.js:submitDrawingRevision",
-        "static/js/orders/dashboard/erp-dashboard-drawing.js:__currentAssignOrderId",
-        "static/js/orders/dashboard/erp-dashboard-drawing.js:__drawingUsersCache",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:submitDrawingRevision"
+      ]
+    },
+    "frontend/order_detail/panel/drawing-upload.ts": {
+      "about": "수정 요청에 붙인 사진을 올린다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:uploadRevisionGatewayFiles"
+      ]
+    },
+    "frontend/order_detail/panel/drawing-assign.ts": {
+      "about": "도면을 그릴 사람을 정하는 창.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:__currentAssignOrderId as currentAssignOrderId",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:__drawingUsersCache as drawingUsersCache",
         "static/js/orders/dashboard/erp-dashboard-drawing.js:renderErpDraftsmanCheckboxList",
         "static/js/orders/dashboard/erp-dashboard-drawing.js:openDraftsmanAssignModal",
         "static/js/orders/dashboard/erp-dashboard-drawing.js:saveDraftsmanAssignment"
@@ -109,7 +119,7 @@
       "about": "주문 상세를 불러와 그린다.",
       "from": [
         "static/js/orders/dashboard/erp-dashboard-detail-dom.js:safeJsonFetch",
-        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:__orderDetailPayloadCache",
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:__orderDetailPayloadCache as orderDetailPayloadCache",
         "static/js/orders/dashboard/erp-dashboard-detail-dom.js:fetchOrderDetailPayload",
         "static/js/orders/dashboard/erp-dashboard-detail-dom.js:loadOrderDetail"
       ]
