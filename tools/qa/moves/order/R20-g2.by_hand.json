@@ -1,0 +1,14 @@
+{
+  "translate_event_type_to_korean": {
+    "why": "함수 안에 있던 이름표를 모듈 표로 꺼냈다",
+    "test": "tests/areas/order_changes/test_same_g2a.py::test_event_type_names_are_same"
+  },
+  "translate_payload_field": {
+    "why": "종류마다 늘어놓은 갈래를 옮길 칸과 함수를 적은 표로 바꿨다",
+    "test": "tests/areas/order_changes/test_same_g2a.py::test_payload_fields_are_same"
+  },
+  "generate_change_description": {
+    "why": "종류마다 늘어놓은 갈래를 늘 같은 말 표와 종류별 작은 함수로 나눴다",
+    "test": "tests/areas/order_changes/test_same_g2a.py::test_change_descriptions_are_same"
+  }
+}

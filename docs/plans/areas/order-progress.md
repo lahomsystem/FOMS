@@ -113,3 +113,4 @@
 - R20-g1 됨: 바뀜 목록과 되돌리기 둘을 작은 함수로 나누고 일은 service, 읽기는 queries 로 보냈다(시험 `test_same_g1b.py`). 합본 표 `area-order_changes.json` 과 R20-g2.json 도 새 자리로 고쳤다.
 - R20-f1 첫 몫(칸을 고친 뒤 따라오는 일 — AS 완료일 · 팀 확인 · 관리자가 뚫은 완료 · 알림 · 캐시) 됨: `test_same_f1a.py`. 칸마다 값을 받아 저장하는 본체(field_update)는 다음 몫.
 - R20-n2 둘째 몫(주문 등록 화면 열기 · 저장) 됨: `test_same_n2b.py`. 초안 안내 보내기(send)는 다음 몫.
+- R20-g2 첫 몫(있었던 일을 우리말로 옮기는 글) 됨: `test_same_g2a.py`. 칸 되돌리기 · 바꾼 까닭은 다음 몫.
