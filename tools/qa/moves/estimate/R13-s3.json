@@ -7,12 +7,6 @@
         "foms/services/orders/estimate_defaults.py:ESTIMATE_LEGAL_NOTICE"
       ]
     },
-    "foms/areas/order_estimate/queries/numbers.py": {
-      "about": "견적서 번호를 매긴다.",
-      "from": [
-        "foms/services/estimate_service.py:generate_estimate_number"
-      ]
-    },
     "foms/areas/order_estimate/service/from_order.py": {
       "about": "주문 문서에서 견적서에 실을 줄과 금액을 뽑는다.",
       "from": [
@@ -26,13 +20,6 @@
         "foms/services/estimate_service.py:extract_estimate_data_from_order"
       ]
     },
-    "foms/areas/order_estimate/service/issued.py": {
-      "about": "견적서를 만들어 두고 고친다.",
-      "from": [
-        "foms/services/estimate_service.py:create_estimate",
-        "foms/services/estimate_service.py:update_estimate"
-      ]
-    },
     "foms/areas/order_estimate/routes/preview.py": {
       "about": "주문 화면 견적서 탭이 부르는 주소.",
       "from": [
@@ -41,29 +28,6 @@
         "foms/api/erp_estimates.py:_payment_info_for_order",
         "foms/api/erp_estimates.py:_estimate_info_variants",
         "foms/api/erp_estimates.py:get_estimate_preview"
-      ]
-    },
-    "foms/areas/order_estimate/routes/issued.py": {
-      "about": "만들어 둔 견적서를 다루는 주소.",
-      "from": [
-        "foms/api/erp_estimates.py:ESTIMATE_POLICY_ID",
-        "foms/api/erp_estimates.py:CMD_ESTIMATE_CREATE",
-        "foms/api/erp_estimates.py:CMD_ESTIMATE_UPDATE",
-        "foms/api/erp_estimates.py:CMD_ESTIMATE_DELETE",
-        "foms/api/erp_estimates.py:CMD_ESTIMATE_CANCEL",
-        "foms/api/erp_estimates.py:EVENT_ESTIMATE_CREATED",
-        "foms/api/erp_estimates.py:EVENT_ESTIMATE_UPDATED",
-        "foms/api/erp_estimates.py:EVENT_ESTIMATE_DELETED",
-        "foms/api/erp_estimates.py:EVENT_ESTIMATE_CANCELLED",
-        "foms/api/erp_estimates.py:_deny_if_not_erp_edit",
-        "foms/api/erp_estimates.py:parse_if_match_versions",
-        "foms/api/erp_estimates.py:_run_estimate_mutation",
-        "foms/api/erp_estimates.py:_attach_headers",
-        "foms/api/erp_estimates.py:create_order_estimate",
-        "foms/api/erp_estimates.py:list_order_estimates",
-        "foms/api/erp_estimates.py:get_estimate",
-        "foms/api/erp_estimates.py:update_estimate_api",
-        "foms/api/erp_estimates.py:delete_estimate"
       ]
     }
   },
