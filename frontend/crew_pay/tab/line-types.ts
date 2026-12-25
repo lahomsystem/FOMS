@@ -46,6 +46,51 @@ export interface DayLine {
   slot_worker?: string | null;
   /** 유상 AS 로 고객에게 받는 금액. */
   customer_amount?: Amount;
+  /** 이 품목만 시공자를 따로 정했다. */
+  workers_picked?: boolean;
+  worker_pick_entry_id?: number | null;
+  worker_pick_record?: EditRecord | null;
+  /** 이 품목만 분류를 따로 정했다. */
+  category_picked?: boolean;
+  category_pick_entry_id?: number | null;
+  category_pick_record?: EditRecord | null;
+  /** 시공을 마쳤다. */
+  done?: boolean;
+  /** 지방 단가로 계산했다. */
+  regional?: boolean;
+  /** 외주 기사님과 함께 시공했다. */
+  with_outsource?: boolean;
+  /** 시공자 칸에 적힌 이름을 둘로 나누어 읽었다. */
+  name_split?: boolean;
+  price_label?: string | null;
+  /** 재시공이라 단가의 절반만 준다. */
+  remake_half?: boolean;
+  override_record?: EditRecord | null;
+  total?: Amount;
+}
+
+/** 시공자를 지워 시공비에서 뺀 품목. */
+export interface ClearedLine {
+  day: string;
+  customer_name?: string | null;
+  item_name?: string | null;
+  /** 원래 맡았던 기사님. */
+  workers?: string[];
+  record?: EditRecord | null;
+  entry_id?: number | null;
+}
+
+/** 하루의 채움과 운임을 정하지 못했거나 직접 고친 자취. */
+export interface DayEdits {
+  /** 아직 정하지 못했다. 까닭이 글로 오기도 한다. */
+  fill_held?: boolean | string;
+  fill_overridden?: boolean;
+  fill_override_record?: EditRecord | null;
+  freight_held?: boolean | string;
+  freight_overridden?: boolean;
+  freight_override_record?: EditRecord | null;
+  /** 운임을 거리 대신 지역으로 정했을 때의 지역 이름. */
+  freight_region?: string | null;
 }
 
 /** 회계팀이 줄을 보고 남긴 체크. */
@@ -68,6 +113,7 @@ export interface StaleTick {
 /** AS 방문 한 줄. */
 export interface AsLine extends DayLine {
   order_id?: number;
+  entry_id?: number | null;
   /** 어느 AS 건인지. */
   cycle_id?: string | null;
   billing?: string | null;

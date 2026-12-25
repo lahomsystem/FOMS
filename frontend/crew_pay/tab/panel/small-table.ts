@@ -3,7 +3,7 @@
 import { add, make } from '../dom';
 import { daysInMonth, shortDay, weekday } from '../words';
 
-const COLUMNS = ['날짜', '주문 · 고객', '제품', '자수', '시공비', '추가', '운임', '합계'];
+export const COLUMNS = ['날짜', '주문 · 고객', '제품', '자수', '시공비', '추가', '운임', '합계'];
 const NUMBER_COLUMNS = ['자수', '시공비', '운임', '합계'];
 /** 날짜 차례를 볼 때 견줄 줄. 하루의 첫 줄과, 이미 끼워 둔 줄이다. */
 const DATED_ROWS = 'tr.is-dstart, tr.s-ipa-row, tr.s-ipm-row';
@@ -38,12 +38,16 @@ export function textButton(className: string, text: string, onClick: () => void)
   return button;
 }
 
-/** 내역이 하나도 없는 달에 쓰는 빈 표. 지난달 조정 상자가 있으면 그 앞에 둔다. */
-function addEmptyTable(body: HTMLElement): HTMLTableElement {
+/** 칸 이름만 있고 줄은 없는 내역 표. */
+export function headedTable(className: string): HTMLTableElement {
   const columns = COLUMNS.map((_name, at) => make('col', `s-ipp-col${at + 1}`));
   const names = COLUMNS.map((name) => make('th', NUMBER_COLUMNS.includes(name) ? 's-ipp-num' : '', name));
-  const table = add(make('table', 's-ipp-det s-ipa-tbl'),
-    add(make('colgroup'), ...columns), add(make('thead'), add(make('tr'), ...names)), make('tbody'));
+  return add(make('table', className), add(make('colgroup'), ...columns), add(make('thead'), add(make('tr'), ...names)));
+}
+
+/** 내역이 하나도 없는 달에 쓰는 빈 표. 지난달 조정 상자가 있으면 그 앞에 둔다. */
+function addEmptyTable(body: HTMLElement): HTMLTableElement {
+  const table = add(headedTable('s-ipp-det s-ipa-tbl'), make('tbody'));
   body.insertBefore(table, body.querySelector('.s-ipp-adj'));
   return table;
 }

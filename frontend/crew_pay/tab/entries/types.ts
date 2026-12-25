@@ -18,4 +18,6 @@ export interface ExtraLine {
   amount?: number | string | null;
   created_at?: string | null;
   created_by?: string | null;
+  reason?: string | null;
+  entry_id?: number | null;
 }

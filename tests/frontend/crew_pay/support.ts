@@ -8,22 +8,10 @@ import { createTab } from '../../../frontend/crew_pay/tab/state';
 import type { Tab } from '../../../frontend/crew_pay/tab/state';
 import { need, openShell, settled } from '../support/screen';
 import { json, startServer } from '../support/server';
-import type { Reply, Sent, Server } from '../support/server';
+import type { Reply, Server } from '../support/server';
 
-/**
- * 아직 새 코드로 옮기지 않은 조각이 그리는 자리. 견줄 때 화면에서 뺀다.
- * 조각을 옮기면 그 줄을 지운다. 다 지워지면 탭 전체를 견주는 것이다.
- */
-const NOT_MOVED = [
-  '[data-settlement-ip-panel]', // detail
-];
 /** 이음 자리에 적기만 하는 시험에서는 거르기 조각이 처음에 스스로 맞추는 칸을 견주지 않는다. */
 const DRAWN_BY_PARTS = ['[data-settlement-ip-filters]', '[data-settlement-ip-view]'];
-/** 아직 옮기지 않은 조각이 탭 틀에 적는 속성. */
-const NOT_MOVED_ATTRIBUTES = ['style']; // detail 의 창 높이
-/** 아직 옮기지 않은 조각이 보내는 요청. */
-const NOT_MOVED_REQUESTS: string[] = [];
-
 /** 옛 화면이 스크립트를 싣던 차례. */
 const OLD_ORDER = [
   'num', 'core', 'settings-rules', 'settings', 'settings-regions', 'settings-extra', 'settings-phone', 'extra', 'override',
@@ -206,14 +194,12 @@ export async function openBoth(): Promise<{ old: { names: OldNames; tab: OldTab;
   };
 }
 
-const isMoved = (sent: Sent): boolean => !NOT_MOVED_REQUESTS.includes(sent.path);
-
 /** 화면에 남은 것과 보낸 요청. 어느 쪽이 켰는지 적어 둔 표시는 뺀다. */
 export function outcomeOf({ root, server, calls, watchParts }: Opened): object {
   const copy = root.cloneNode(true) as HTMLElement;
-  for (const selector of [...NOT_MOVED, ...(watchParts ? DRAWN_BY_PARTS : [])]) for (const node of copy.querySelectorAll(selector)) node.remove();
-  for (const name of ['data-started', 'data-settlement-ip-mounted', ...NOT_MOVED_ATTRIBUTES]) copy.removeAttribute(name);
-  return { html: copy.outerHTML.replace(/ class=""/g, '').split('\n'), requests: server.requests.filter(isMoved), calls };
+  for (const selector of watchParts ? DRAWN_BY_PARTS : []) for (const node of copy.querySelectorAll(selector)) node.remove();
+  for (const name of ['data-started', 'data-settlement-ip-mounted']) copy.removeAttribute(name);
+  return { html: copy.outerHTML.replace(/ class=""/g, '').split('\n'), requests: server.requests, calls };
 }
 
 /** 주소를 모아 쓸 때까지 기다린다. */

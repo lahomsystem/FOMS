@@ -1,7 +1,7 @@
 /** 서버가 주는 답의 모양. 화면 조각이 쓰는 칸만 적는다. */
 
 import type { ExtraLine } from './entries/types';
-import type { Adjustment, Advance, Amount, AsLine, DayLine, ManualLine, PendingLine, RemakeLine, YearMonth } from './line-types';
+import type { Adjustment, Advance, Amount, AsLine, ClearedLine, DayEdits, DayLine, ManualLine, PendingLine, RemakeLine, YearMonth } from './line-types';
 
 export type TaxType = 'WITHHOLD_3_3' | 'VAT_10' | 'NONE' | 'UNSET';
 
@@ -14,7 +14,7 @@ export type Site = string | number | {
 };
 
 /** 한 사람의 하루. */
-export interface Day {
+export interface Day extends DayEdits {
   day: string;
   min_units?: number | string | null;
   sites?: Site[];
@@ -64,6 +64,8 @@ export interface Person {
   units_filled?: Amount;
   /** 확인이 필요한 까닭. */
   checks?: string[];
+  /** 시공비에서 뺀 품목. */
+  cleared?: ClearedLine[];
   checked?: boolean;
   checked_at?: string | null;
   can_check?: boolean;
@@ -128,6 +130,8 @@ export interface Year {
 export interface Tax {
   tax_income?: Amount;
   tax_local?: Amount;
+  income?: Amount;
+  local?: Amount;
   vat?: Amount;
 }
 

@@ -8,6 +8,7 @@ import { listenToClosing } from './tab/closing/actions';
 import { barPart } from './tab/closing/bar';
 import { filtersPart } from './tab/filters/part';
 import { issuesPart } from './tab/issues/part';
+import { detailPart } from './tab/panel/part';
 import { listenToTable, loadWhenActive } from './tab/screen';
 import { settingsPart } from './tab/settings/part';
 import { createTab } from './tab/state';
@@ -26,6 +27,7 @@ startScreen('[data-foms-settlement-installer-pay]', 'FomsSettleInstallerPay', (r
   tab.parts.filters = filtersPart(tab);
   tab.parts.closing = barPart(tab);
   tab.parts.issues = issuesPart(tab);
+  tab.parts.detail = detailPart(tab);
   loadWhenActive(tab);
   stopWhenRemoved(root, tab.stops);
 });
