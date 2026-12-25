@@ -1,0 +1,103 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/load.ts": {
+   "about": "서버에서 불러와 화면에 펼치기.",
+   "from": [
+    "static/js/drawing/wizard.js:hydrated",
+    "static/js/drawing/wizard.js:loadFailed",
+    "static/js/drawing/wizard.js:canSave",
+    "static/js/drawing/wizard.js:defaults",
+    "static/js/drawing/wizard.js:logoOptions",
+    "static/js/drawing/wizard.js:products",
+    "static/js/drawing/wizard.js:measurePhotos",
+    "static/js/drawing/wizard.js:customerName",
+    "static/js/drawing/wizard.js:load",
+    "static/js/drawing/wizard.js:handleConflict"
+   ]
+  },
+  "frontend/drawing_wizard/core/save.ts": {
+   "about": "저장 단추와 자동 저장.",
+   "from": [
+    "static/js/drawing/wizard.js:saveInFlight",
+    "static/js/drawing/wizard.js:saveFailed",
+    "static/js/drawing/wizard.js:lastSavedAt",
+    "static/js/drawing/wizard.js:lastSaveAuto",
+    "static/js/drawing/wizard.js:autoConflictWarned",
+    "static/js/drawing/wizard.js:save",
+    "static/js/drawing/wizard.js:tickAutosave",
+    "static/js/drawing/wizard.js:saveAll",
+    "static/js/drawing/wizard.js:queueSheets",
+    "static/js/drawing/wizard.js:finishSaveAll",
+    "static/js/drawing/wizard.js:openSaveSend"
+   ]
+  },
+  "frontend/drawing_wizard/core/sheet-png.ts": {
+   "about": "시트를 그림 파일로 굽고 전달 대기함에 넣기.",
+   "from": [
+    "static/js/drawing/wizard.js:_html2canvasPromise",
+    "static/js/drawing/wizard.js:ensureHtml2canvas",
+    "static/js/drawing/wizard.js:canvasToPngBlob",
+    "static/js/drawing/wizard.js:postSheetPngBlob",
+    "static/js/drawing/wizard.js:pushSheetPng",
+    "static/js/drawing/wizard.js:saveSheetPng",
+    "static/js/drawing/wizard.js:IMG_SETTLE_MS",
+    "static/js/drawing/wizard.js:waitForSheetImages",
+    "static/js/drawing/wizard.js:eachSheetToBlob",
+    "static/js/drawing/wizard.js:sheetPngFilename",
+    "static/js/drawing/wizard.js:withExportMode"
+   ]
+  },
+  "frontend/drawing_wizard/core/export.ts": {
+   "about": "그림 파일로 내려받기.",
+   "from": [
+    "static/js/drawing/wizard.js:exportFilename",
+    "static/js/drawing/wizard.js:exportPng",
+    "static/js/drawing/wizard.js:fsSafe",
+    "static/js/drawing/wizard.js:todayMMDD",
+    "static/js/drawing/wizard.js:exportSheetFilename",
+    "static/js/drawing/wizard.js:exportFolderName",
+    "static/js/drawing/wizard.js:exportAll",
+    "static/js/drawing/wizard.js:exportAllFallbackDownloads"
+   ]
+  },
+  "frontend/drawing_wizard/core/export-folder.ts": {
+   "about": "저장할 폴더를 고르고 기억하기.",
+   "from": [
+    "static/js/drawing/wizard.js:DIR_DB_NAME",
+    "static/js/drawing/wizard.js:DIR_STORE",
+    "static/js/drawing/wizard.js:DIR_KEY",
+    "static/js/drawing/wizard.js:savedDirHandle",
+    "static/js/drawing/wizard.js:openDirDb",
+    "static/js/drawing/wizard.js:withDirStore",
+    "static/js/drawing/wizard.js:loadSavedDirHandle",
+    "static/js/drawing/wizard.js:rememberDirHandle",
+    "static/js/drawing/wizard.js:forgetDirHandle",
+    "static/js/drawing/wizard.js:renderExportDirRow",
+    "static/js/drawing/wizard.js:ensureDirPermission",
+    "static/js/drawing/wizard.js:pickDirThenExport",
+    "static/js/drawing/wizard.js:openDirectoryPicker",
+    "static/js/drawing/wizard.js:changeExportDir",
+    "static/js/drawing/wizard.js:exportAllToDirectory"
+   ]
+  },
+  "frontend/drawing_wizard/core/versions.ts": {
+   "about": "이전 버전 보기와 되돌리기.",
+   "from": [
+    "static/js/drawing/wizard.js:openVersionDialog",
+    "static/js/drawing/wizard.js:closeVersionDialog",
+    "static/js/drawing/wizard.js:renderVersionList",
+    "static/js/drawing/wizard.js:restoreVersion"
+   ]
+  },
+  "frontend/drawing_wizard/core/room-push.ts": {
+   "about": "도면방으로 보내기.",
+   "from": [
+    "static/js/drawing/wizard.js:fetchRoomPushPreview",
+    "static/js/drawing/wizard.js:sendRoomPush",
+    "static/js/drawing/wizard.js:CHANGE_NOTE_MAX",
+    "static/js/drawing/wizard.js:askChangeNote",
+    "static/js/drawing/wizard.js:pushDrawingRoom"
+   ]
+  }
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/tool-mode.ts": {
+   "about": "고르기 · 글 · 도형 · 펜 가운데 지금 쓰는 도구.",
+   "from": [
+    "static/js/drawing/wizard.js:annoMode",
+    "static/js/drawing/wizard.js:penColor",
+    "static/js/drawing/wizard.js:penWidth",
+    "static/js/drawing/wizard.js:penMode",
+    "static/js/drawing/wizard.js:hiColor",
+    "static/js/drawing/wizard.js:hiWidth",
+    "static/js/drawing/wizard.js:syncSegActive",
+    "static/js/drawing/wizard.js:setAnnoMode",
+    "static/js/drawing/wizard.js:setPenMode",
+    "static/js/drawing/wizard.js:setPenColor",
+    "static/js/drawing/wizard.js:setPenWidth",
+    "static/js/drawing/wizard.js:setHiColor",
+    "static/js/drawing/wizard.js:setHiWidth",
+    "static/js/drawing/wizard.js:syncPenPalette",
+    "static/js/drawing/wizard.js:updateModeHint"
+   ]
+  },
+  "frontend/drawing_wizard/core/pointer.ts": {
+   "about": "그림 판을 눌렀을 때 할 일 가르기.",
+   "from": [
+    "static/js/drawing/wizard.js:lastDownTs",
+    "static/js/drawing/wizard.js:lastDownX",
+    "static/js/drawing/wizard.js:lastDownY",
+    "static/js/drawing/wizard.js:onStageMouseDown",
+    "static/js/drawing/wizard.js:onStageDblClick"
+   ]
+  },
+  "frontend/drawing_wizard/core/shape-draw.ts": {
+   "about": "도형을 끌어서 그리기.",
+   "from": [
+    "static/js/drawing/wizard.js:shapeDrawActive",
+    "static/js/drawing/wizard.js:lastStrokeColor",
+    "static/js/drawing/wizard.js:lastStrokeWidth",
+    "static/js/drawing/wizard.js:updateSelectedShape",
+    "static/js/drawing/wizard.js:startDrawShape",
+    "static/js/drawing/wizard.js:constrainShapeEnd",
+    "static/js/drawing/wizard.js:finishDrawShape"
+   ]
+  },
+  "frontend/drawing_wizard/core/pen-draw.ts": {
+   "about": "펜으로 그리고 지우개로 지우기.",
+   "from": [
+    "static/js/drawing/wizard.js:isDrawingPen",
+    "static/js/drawing/wizard.js:lastPointerType",
+    "static/js/drawing/wizard.js:onStagePointerDown",
+    "static/js/drawing/wizard.js:commitPenObject",
+    "static/js/drawing/wizard.js:startPenStroke",
+    "static/js/drawing/wizard.js:annoNodeFromHit",
+    "static/js/drawing/wizard.js:startEraseStroke"
+   ]
+  },
+  "frontend/drawing_wizard/core/text-edit.ts": {
+   "about": "그림 판의 글을 제자리에서 고치기.",
+   "from": [
+    "static/js/drawing/wizard.js:editingTextarea",
+    "static/js/drawing/wizard.js:editCtx",
+    "static/js/drawing/wizard.js:commitActiveEdit",
+    "static/js/drawing/wizard.js:textJustOpenedUntil",
+    "static/js/drawing/wizard.js:updateSelectedText",
+    "static/js/drawing/wizard.js:createTextAt",
+    "static/js/drawing/wizard.js:fillOverlay",
+    "static/js/drawing/wizard.js:caretToEnd",
+    "static/js/drawing/wizard.js:selectAllIn",
+    "static/js/drawing/wizard.js:selectionInside",
+    "static/js/drawing/wizard.js:startEditText"
+   ]
+  },
+  "frontend/drawing_wizard/core/edit-toolbar.ts": {
+   "about": "글을 고치는 동안 쓰는 도구 줄.",
+   "from": [
+    "static/js/drawing/wizard.js:applyEditStyle",
+    "static/js/drawing/wizard.js:applyEditColor",
+    "static/js/drawing/wizard.js:applyEditBold",
+    "static/js/drawing/wizard.js:setEditFontSize",
+    "static/js/drawing/wizard.js:setEditAlign",
+    "static/js/drawing/wizard.js:showEditToolbar",
+    "static/js/drawing/wizard.js:hideEditToolbar",
+    "static/js/drawing/wizard.js:positionEditToolbar",
+    "static/js/drawing/wizard.js:syncEditToolbar",
+    "static/js/drawing/wizard.js:insertPresetIntoEdit",
+    "static/js/drawing/wizard.js:renderEditPresetMenu"
+   ]
+  },
+  "frontend/drawing_wizard/core/preset-menu.ts": {
+   "about": "도면팀이 함께 쓰는 문구 묶음.",
+   "from": [
+    "static/js/drawing/wizard.js:userPresets",
+    "static/js/drawing/wizard.js:presetsVersion",
+    "static/js/drawing/wizard.js:PRESETS_ENDPOINT",
+    "static/js/drawing/wizard.js:renderPresetMenu",
+    "static/js/drawing/wizard.js:loadUserPresets",
+    "static/js/drawing/wizard.js:persistUserPresets",
+    "static/js/drawing/wizard.js:saveCurrentAsPreset",
+    "static/js/drawing/wizard.js:deleteUserPreset"
+   ]
+  },
+  "frontend/drawing_wizard/core/image-add.ts": {
+   "about": "그림을 올려 시트에 놓기.",
+   "from": [
+    "static/js/drawing/wizard.js:MAX_ASSET_BYTES",
+    "static/js/drawing/wizard.js:uploadAsset",
+    "static/js/drawing/wizard.js:placeImageFromKey",
+    "static/js/drawing/wizard.js:addImageFromFile",
+    "static/js/drawing/wizard.js:addImagesFromFiles",
+    "static/js/drawing/wizard.js:dropLogicalPos",
+    "static/js/drawing/wizard.js:bindCanvasDnd"
+   ]
+  },
+  "frontend/drawing_wizard/core/image-trim.ts": {
+   "about": "그림 자르기와 흰 여백 없애기.",
+   "from": [
+    "static/js/drawing/wizard.js:applyImageCrop",
+    "static/js/drawing/wizard.js:trimSelectedImage"
+   ]
+  }
+ }
+}

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from foms.services.auth.partner_scope import PARTNER_SOURCE_MARKER
-from foms.web.drawing.workbench_handover_badge import handover_badge_fields
+from tests.support.drawing_workbench_paths import handover_badge_fields
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -74,7 +74,7 @@ def test_both_lists_render_badge_and_css_matches_mockup():
 
 
 # ---- 기본 큐 판정(배지 주문은 컨펌 포함 없이도 든다) ----
-from foms.web.drawing.workbench import _row_queue_scope, _workbench_stats  # noqa: E402
+from tests.support.drawing_workbench_paths import _row_queue_scope, _workbench_stats  # noqa: E402
 
 
 def _scope(stage, sd, partner=None, include_confirmed=False):

@@ -16,6 +16,8 @@ from models import Order, OrderAttachment, User
 from tests.areas.drawing_workbench.drawer_world import order
 from tests.support.session_login import login_user
 
+#: 머리글에 적히는 걸린 시간.
+_TOOK = re.compile(r"\d+\.\d+|(?<==)\d+(?=;|$)")
 #: 요청마다 새로 뽑는 보안 글자.
 _NEW_EACH_TIME = re.compile(r'(nonce|name="csrf-token" content|name="csrf_token" value)="[^"]*"')
 
@@ -60,35 +62,38 @@ class Screen:
         self.name = endpoint.rsplit(".", 1)[-1]
         self.codes = codes
         self.given: dict[str, Any] = {}
+        #: False 면 템플릿을 그리지 않는다. 넘긴 값만 볼 때 빨라진다.
+        self.draw = True
 
-    def open(self, url: str, who: Any) -> dict[str, Any]:
-        """화면을 연다. 새 함수가 템플릿에 넘긴 값 · 글자 · SQL 을 준다."""
+    def open(self, url: str, who: Any, headers: dict[str, str] | None = None) -> dict[str, Any]:
+        """화면을 연다. 새 함수가 템플릿에 넘긴 값 · 글자 · 머리글 · SQL 을 준다."""
         if who is not None:
             login_user(self.client, db_session.get(User, who.id))
         # 첫 번째는 처음 부를 때만 하는 일을 미리 시켜 두는 것이라 견주지 않는다.
         old, new = self.codes
-        _, was, now = (self._once(code, url) for code in (old, old, new))
+        _, was, now = (self._once(code, url, headers) for code in (old, old, new))
         for key, value in was.items():
             assert now[key] == value, key
         return now
 
-    def _once(self, code: Any, url: str) -> dict[str, Any]:
+    def _once(self, code: Any, url: str, headers: dict[str, str] | None) -> dict[str, Any]:
         self.given = {}
 
         def view(**kwargs: Any) -> Any:
             self.given["called"] = kwargs
             answer, steps = with_sql(lambda: make_response(getattr(code, self.name)(**kwargs)))
             self.given["sql"] = steps
+            self.given["headers"] = [(name, _TOOK.sub("<시간>", value)) for name, value in answer.headers]
             return answer
 
         def shown(name: str, **passed: Any) -> str:
             self.given.update(template=name, passed={key: text(value) for key, value in passed.items()})
-            return render_template(name, **passed)
+            return render_template(name, **passed) if self.draw else name
 
         self.patch.setitem(self.client.application.view_functions, self.endpoint, view)
         self.patch.setattr(code, "render_template", shown)
         db_session.remove()
-        answer = self.client.get(url)
+        answer = self.client.get(url, headers=headers)
         db_session.remove()
         return {**self.given, "status": answer.status_code, "where": answer.headers.get("Location"),
                 "page": _NEW_EACH_TIME.sub(r'\1=""', answer.get_data(as_text=True))}

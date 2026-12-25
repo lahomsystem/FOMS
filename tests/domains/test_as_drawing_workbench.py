@@ -204,7 +204,7 @@ def test_save_window_send_becomes_as_transfer_after_completion(client, storage, 
 
 
 def test_main_transfer_function_refuses_wizard_sheet_files_after_completion(app):
-    from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
+    from tests.support.drawing_handoff_paths import perform_drawing_transfer
 
     drafter = _user("asd_draw42")
     oid = _order(drawing_ids=[drafter.id], name="방어고객")

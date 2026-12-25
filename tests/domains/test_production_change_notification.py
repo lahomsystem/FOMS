@@ -343,7 +343,7 @@ def test_hook_field_update_scheduled_date(client):
 
 
 def test_hook_drawing_transfer(app):
-    from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
+    from tests.support.drawing_handoff_paths import perform_drawing_transfer
 
     user = _make_user("tr_bell", role="ADMIN")
     _make_user("tr_st_production", role="STAFF", team="PRODUCTION")

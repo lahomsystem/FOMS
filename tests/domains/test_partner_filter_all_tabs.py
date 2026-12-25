@@ -10,7 +10,7 @@ from db import db_session
 from models import PartnerOrg
 from foms.services.datetime_kst import get_today_kst
 from tests.domains.test_settlement_aggregation import _money, _seed_order
-from tests.support import settlement_paths
+from tests.support import drawing_workbench_paths, settlement_paths
 
 
 @pytest.fixture
@@ -61,7 +61,9 @@ def test_each_tab_filters_rows_and_rejects_foreign_focus(auth_client, scoped_ord
         return cached[key]
 
     if path in modules:
-        monkeypatch.setattr(import_module(f"foms.web.{modules[path]}"), "get_or_compute_dashboard_slice", cache)
+        target = (drawing_workbench_paths.patch_target("list_cache") if path == "/erp/drawing-workbench"
+                  else (import_module(f"foms.web.{modules[path]}"), "get_or_compute_dashboard_slice"))
+        monkeypatch.setattr(*target, cache)
     orgs, ids = scoped_orders
     if path == "/erp/production/home":
         auth_client.set_cookie("foms_ptr", "fine", domain="localhost")  # 생산은 거르기 단추가 보이는 PC 만 쿠키를 따른다

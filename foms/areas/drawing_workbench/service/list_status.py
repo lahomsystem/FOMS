@@ -49,7 +49,7 @@ def _workbench_bucket(row: Mapping[str, Any]) -> str:
     """작업실 행의 파이프라인 칸 — 타일 숫자·상태 필터·행 상태 라벨이 함께 쓰는 단일 판정.
 
     - ``RETURNED``(수정요청) / ``TRANSFERRED``(확정대기) / ``CONFIRMED``(누적 완료)는 그대로.
-    - ``PENDING``·레거시 ``IN_PROGRESS`` 는 도면 담당 지정 **또는** 마법사 저장 작업이 있으면
+    - ``PENDING``·옛 자료의 ``IN_PROGRESS`` 는 도면 담당 지정 **또는** 마법사 저장 작업이 있으면
       ``IN_PROGRESS``(작업중), 둘 다 없으면 ``WAITING``(대기중).
     - 그 밖의 모르는 상태값은 ``WAITING`` — 열린 큐 네 칸의 합이 항상 '전체'와 같게 한다.
 
@@ -72,8 +72,8 @@ def _workbench_bucket(row: Mapping[str, Any]) -> str:
 def _drawing_row_status_label(bucket: str, drawing_status: str) -> str:
     """목록 행 상태 라벨: 파이프라인 칸(``_workbench_bucket``)과 같은 말을 한다.
 
-    ``_drawing_status_label`` 은 다른 소비처(상세·퀘스트) 계약이라 무변경으로 두고,
-    작업실 행 레벨에서만 오버라이드한다.
+    ``_drawing_status_label`` 은 상세 화면과 퀘스트도 쓰므로 그대로 두고,
+    작업실 목록 줄에서만 다르게 적는다.
 
     Args:
         bucket: ``_workbench_bucket`` 결과.
@@ -88,10 +88,10 @@ def _drawing_row_status_label(bucket: str, drawing_status: str) -> str:
 
 
 def _drawing_row_sla_level(construction_days: Any, drawing_status: str) -> str:
-    """도면작업실 전용 SLA: 시공일 대비 미전달 여부로 재정의.
+    """작업실 목록의 지연 표시: 시공일이 가까운데 아직 전달하지 않았는지 본다.
 
-    스테이지 진입 48h 기준(``_erp_alerts.drawing_overdue``)은 도면 지연 신호로
-    쓸모가 없어 행 레벨에서만 시공일 기준으로 대체한다(전역 alerts 는 무변경).
+    단계에 들어온 지 48시간 기준(``_erp_alerts.drawing_overdue``)은 도면 지연 신호로
+    쓸모가 없어 목록 줄에서만 시공일 기준으로 바꾼다(다른 화면의 알림은 그대로).
 
     Args:
         construction_days: 시공일까지 영업일수(경과 시 음수, 미정이면 None).
@@ -102,7 +102,7 @@ def _drawing_row_sla_level(construction_days: Any, drawing_status: str) -> str:
     """
     if construction_days is None:
         return '정상'
-    # 레거시 데이터의 'IN_PROGRESS' 리터럴도 미전달 작업분이므로 판정 대상에 포함.
+    # 옛 자료의 'IN_PROGRESS' 도 아직 전달하지 않은 것이라 함께 본다.
     if (drawing_status or '').upper() not in ('PENDING', 'RETURNED', 'IN_PROGRESS'):
         return '정상'
     if construction_days < 0:
@@ -115,7 +115,7 @@ def _drawing_row_sla_level(construction_days: Any, drawing_status: str) -> str:
 def _construction_badge_level(construction_days: Any) -> str:
     """시공일 뱃지 색상 레벨(임박도 3단 + 무일정).
 
-    SLA 뱃지(``_drawing_row_sla_level``)와 달리 도면 상태를 보지 않는 순수 일정 축이다
+    지연 표시(``_drawing_row_sla_level``)와 달리 도면 상태를 보지 않는 일정만의 표시다
     (전달 완료분도 시공일이 코앞이면 시각적으로 구분돼야 한다).
 
     Args:

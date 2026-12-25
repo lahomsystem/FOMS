@@ -1,0 +1,155 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/config.ts": {
+   "about": "화면이 받은 설정과 늘 같은 값.",
+   "from": [
+    "static/js/drawing/wizard.js:root",
+    "static/js/drawing/wizard.js:ORDER_ID",
+    "static/js/drawing/wizard.js:CONFIG",
+    "static/js/drawing/wizard.js:API_BASE",
+    "static/js/drawing/wizard.js:UI",
+    "static/js/drawing/wizard.js:HTML2CANVAS_SRC",
+    "static/js/drawing/wizard.js:STAGE_W",
+    "static/js/drawing/wizard.js:STAGE_H",
+    "static/js/drawing/wizard.js:PRESET_RIGHT_EDGE",
+    "static/js/drawing/wizard.js:ALLOWED_SIZES",
+    "static/js/drawing/wizard.js:TEXT_SIZE_STORAGE_KEY",
+    "static/js/drawing/wizard.js:ALLOWED_STROKES",
+    "static/js/drawing/wizard.js:SHAPE_TYPES",
+    "static/js/drawing/wizard.js:PEN_WIDTH_DEFAULT",
+    "static/js/drawing/wizard.js:PEN_MIN_WIDTH",
+    "static/js/drawing/wizard.js:PEN_MAX_WIDTH",
+    "static/js/drawing/wizard.js:PEN_MAX_COORDS",
+    "static/js/drawing/wizard.js:PEN_MIN_STEP_SQ",
+    "static/js/drawing/wizard.js:PEN_TENSION",
+    "static/js/drawing/wizard.js:HI_WIDTH_DEFAULT",
+    "static/js/drawing/wizard.js:HI_COLOR_DEFAULT",
+    "static/js/drawing/wizard.js:HI_OPACITY",
+    "static/js/drawing/wizard.js:CHECK_KEYS",
+    "static/js/drawing/wizard.js:PRESETS",
+    "static/js/drawing/wizard.js:PRESET_TOP_Y",
+    "static/js/drawing/wizard.js:PRESET_ROW_RIGHT",
+    "static/js/drawing/wizard.js:PRESET_ROW_LEFT",
+    "static/js/drawing/wizard.js:PRESET_SEED_Y",
+    "static/js/drawing/wizard.js:PRESET_SEED_GAP",
+    "static/js/drawing/wizard.js:PRESET_SEED_LAST_W",
+    "static/js/drawing/wizard.js:ANNO_FONT",
+    "static/js/drawing/wizard.js:TBL_X0",
+    "static/js/drawing/wizard.js:TBL_X1",
+    "static/js/drawing/wizard.js:TBL_Y1",
+    "static/js/drawing/wizard.js:COL_MIN_GAP",
+    "static/js/drawing/wizard.js:ROW_MIN_GAP",
+    "static/js/drawing/wizard.js:TOP_MIN",
+    "static/js/drawing/wizard.js:TOP_MAX",
+    "static/js/drawing/wizard.js:LAYOUT_DEFAULT",
+    "static/js/drawing/wizard.js:CELL_FONT_DEFAULT",
+    "static/js/drawing/wizard.js:CELL_FONT_MIN",
+    "static/js/drawing/wizard.js:CELL_FONT_MAX",
+    "static/js/drawing/wizard.js:DIVIDERS",
+    "static/js/drawing/wizard.js:PHOTO_DRAG_TYPE",
+    "static/js/drawing/wizard.js:AUTOSAVE_INTERVAL_MS"
+   ]
+  },
+  "frontend/drawing_wizard/core/state.ts": {
+   "about": "마법사의 여러 파일이 함께 읽고 고치는 상태.",
+   "from": [
+    "static/js/drawing/wizard.js:state",
+    "static/js/drawing/wizard.js:current",
+    "static/js/drawing/wizard.js:dirty",
+    "static/js/drawing/wizard.js:userDirty",
+    "static/js/drawing/wizard.js:autosaveSuspended",
+    "static/js/drawing/wizard.js:baseUpdatedAt",
+    "static/js/drawing/wizard.js:selected",
+    "static/js/drawing/wizard.js:selectedIds",
+    "static/js/drawing/wizard.js:dragActive"
+   ]
+  },
+  "frontend/drawing_wizard/core/rules.ts": {
+   "about": "좌표 · 크기 · 색 · 펜 점을 쓸 수 있는 값으로 다듬기.",
+   "from": [
+    "static/js/drawing/wizard.js:rid",
+    "static/js/drawing/wizard.js:newObjId",
+    "static/js/drawing/wizard.js:clamp",
+    "static/js/drawing/wizard.js:num",
+    "static/js/drawing/wizard.js:sizeOrDefault",
+    "static/js/drawing/wizard.js:loadPreferredTextSize",
+    "static/js/drawing/wizard.js:savePreferredTextSize",
+    "static/js/drawing/wizard.js:colorOrDefault",
+    "static/js/drawing/wizard.js:strokeOrDefault",
+    "static/js/drawing/wizard.js:clampCoord",
+    "static/js/drawing/wizard.js:clampDim",
+    "static/js/drawing/wizard.js:normalizeRotation",
+    "static/js/drawing/wizard.js:normalizePoints",
+    "static/js/drawing/wizard.js:isShapeType",
+    "static/js/drawing/wizard.js:isFiniteNum",
+    "static/js/drawing/wizard.js:isStrokeType",
+    "static/js/drawing/wizard.js:penWidthOrDefault",
+    "static/js/drawing/wizard.js:penOpacityOrNull",
+    "static/js/drawing/wizard.js:normalizePenPoints",
+    "static/js/drawing/wizard.js:shiftPoints",
+    "static/js/drawing/wizard.js:validBounds",
+    "static/js/drawing/wizard.js:sanitizeLayout",
+    "static/js/drawing/wizard.js:sanitizeCellFont"
+   ]
+  },
+  "frontend/drawing_wizard/core/els.ts": {
+   "about": "화면에서 찾아 둔 칸과 단추.",
+   "from": [
+    "static/js/drawing/wizard.js:els",
+    "static/js/drawing/wizard.js:cacheDom"
+   ]
+  },
+  "frontend/drawing_wizard/core/text-runs.ts": {
+   "about": "글자마다 색과 굵기가 다른 글을 다루기.",
+   "from": [
+    "static/js/drawing/wizard.js:MAX_TEXT_RUNS",
+    "static/js/drawing/wizard.js:_measureCanvas",
+    "static/js/drawing/wizard.js:sanitizeRuns",
+    "static/js/drawing/wizard.js:syncTextFromRuns",
+    "static/js/drawing/wizard.js:measureRunWidth",
+    "static/js/drawing/wizard.js:runsToLines",
+    "static/js/drawing/wizard.js:rgbToHex",
+    "static/js/drawing/wizard.js:isBoldWeight",
+    "static/js/drawing/wizard.js:extractRuns",
+    "static/js/drawing/wizard.js:firstStyleRun"
+   ]
+  },
+  "frontend/drawing_wizard/core/saved-shape.ts": {
+   "about": "저장하는 값의 모양 만들기와 불러온 값 고르기.",
+   "from": [
+    "static/js/drawing/wizard.js:cloneForm",
+    "static/js/drawing/wizard.js:serializeObjCore",
+    "static/js/drawing/wizard.js:PART_LABELS",
+    "static/js/drawing/wizard.js:sanitizePart",
+    "static/js/drawing/wizard.js:withLockFlip",
+    "static/js/drawing/wizard.js:serializeObj",
+    "static/js/drawing/wizard.js:normalizeObj",
+    "static/js/drawing/wizard.js:serializeForm",
+    "static/js/drawing/wizard.js:serializeSheet",
+    "static/js/drawing/wizard.js:serializeState",
+    "static/js/drawing/wizard.js:mergeFormDefaults",
+    "static/js/drawing/wizard.js:isAutoLogoValue",
+    "static/js/drawing/wizard.js:normalizeObjCore",
+    "static/js/drawing/wizard.js:normalizeState"
+   ]
+  },
+  "frontend/drawing_wizard/core/history.ts": {
+   "about": "시트마다 따로 두는 되돌리기.",
+   "from": [
+    "static/js/drawing/wizard.js:undoStack",
+    "static/js/drawing/wizard.js:redoStack",
+    "static/js/drawing/wizard.js:sheetHistories",
+    "static/js/drawing/wizard.js:currentSheet",
+    "static/js/drawing/wizard.js:cloneSheet",
+    "static/js/drawing/wizard.js:findObj",
+    "static/js/drawing/wizard.js:bindSheetHistory",
+    "static/js/drawing/wizard.js:resetAllHistories",
+    "static/js/drawing/wizard.js:pushUndoSnapshot",
+    "static/js/drawing/wizard.js:recordUndo",
+    "static/js/drawing/wizard.js:swapInHistory",
+    "static/js/drawing/wizard.js:undo",
+    "static/js/drawing/wizard.js:redo"
+   ]
+  }
+ }
+}

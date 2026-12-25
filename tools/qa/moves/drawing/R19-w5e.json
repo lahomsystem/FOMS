@@ -1,0 +1,130 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/part-label.ts": {
+   "about": "그림 종류를 붙이고 AI 짐작을 받기.",
+   "from": [
+    "static/js/drawing/wizard.js:partHint",
+    "static/js/drawing/wizard.js:PART_AI_TIMEOUT_MS",
+    "static/js/drawing/wizard.js:partHatch",
+    "static/js/drawing/wizard.js:partTextH",
+    "static/js/drawing/wizard.js:partUploadSeq",
+    "static/js/drawing/wizard.js:partBatchNo",
+    "static/js/drawing/wizard.js:partBusy",
+    "static/js/drawing/wizard.js:partModelReady",
+    "static/js/drawing/wizard.js:partWarmAsked",
+    "static/js/drawing/wizard.js:newPartBatch",
+    "static/js/drawing/wizard.js:recordBatchUndo",
+    "static/js/drawing/wizard.js:finishPartBatch",
+    "static/js/drawing/wizard.js:partModelCached",
+    "static/js/drawing/wizard.js:partModelAsked",
+    "static/js/drawing/wizard.js:partCheckModel",
+    "static/js/drawing/wizard.js:partProgress",
+    "static/js/drawing/wizard.js:classifyPlacedImage",
+    "static/js/drawing/wizard.js:latePartName"
+   ]
+  },
+  "frontend/drawing_wizard/core/part-memory.ts": {
+   "about": "사람이 붙인 종류를 기억하고 비슷한 그림에 알리기.",
+   "from": [
+    "static/js/drawing/wizard.js:initPartMemory",
+    "static/js/drawing/wizard.js:memoryFollow",
+    "static/js/drawing/wizard.js:isMemPart",
+    "static/js/drawing/wizard.js:memoryLabelsChanged",
+    "static/js/drawing/wizard.js:memoryAfterUserLabel",
+    "static/js/drawing/wizard.js:partTextOf",
+    "static/js/drawing/wizard.js:sheetProductText",
+    "static/js/drawing/wizard.js:hatchOf",
+    "static/js/drawing/wizard.js:applyKitchenPairs"
+   ]
+  },
+  "frontend/drawing_wizard/core/part-pick.ts": {
+   "about": "종류 이름표와 숫자 단축키로 종류 고르기.",
+   "from": [
+    "static/js/drawing/wizard.js:initPartBadges",
+    "static/js/drawing/wizard.js:partBadgeZones",
+    "static/js/drawing/wizard.js:initPartSelect",
+    "static/js/drawing/wizard.js:partThreshold",
+    "static/js/drawing/wizard.js:refreshPartBadges",
+    "static/js/drawing/wizard.js:partWith",
+    "static/js/drawing/wizard.js:PART_TIP_KEY",
+    "static/js/drawing/wizard.js:partTipShown",
+    "static/js/drawing/wizard.js:showPartLearnTip",
+    "static/js/drawing/wizard.js:setPartLabel",
+    "static/js/drawing/wizard.js:setPartLabelMany",
+    "static/js/drawing/wizard.js:PART_TYPING_MS",
+    "static/js/drawing/wizard.js:partTypedAt",
+    "static/js/drawing/wizard.js:partAllSig",
+    "static/js/drawing/wizard.js:partAllWarned",
+    "static/js/drawing/wizard.js:partSelectionSig",
+    "static/js/drawing/wizard.js:notePartTyping",
+    "static/js/drawing/wizard.js:markPartSelectAll",
+    "static/js/drawing/wizard.js:partTyping",
+    "static/js/drawing/wizard.js:partDigitBlocked",
+    "static/js/drawing/wizard.js:confirmPartLabel"
+   ]
+  },
+  "frontend/drawing_wizard/core/part-arrange.ts": {
+   "about": "시트의 그림을 자동으로 배치하기.",
+   "from": [
+    "static/js/drawing/wizard.js:partTableTop",
+    "static/js/drawing/wizard.js:PART_FRAME",
+    "static/js/drawing/wizard.js:PART_BORDER",
+    "static/js/drawing/wizard.js:partObjRect",
+    "static/js/drawing/wizard.js:partArea",
+    "static/js/drawing/wizard.js:partFormBoxes",
+    "static/js/drawing/wizard.js:partPad",
+    "static/js/drawing/wizard.js:partItem",
+    "static/js/drawing/wizard.js:partArrangePlan",
+    "static/js/drawing/wizard.js:partFreshPlan",
+    "static/js/drawing/wizard.js:partBasePlan",
+    "static/js/drawing/wizard.js:partArrangedText",
+    "static/js/drawing/wizard.js:autoArrangeImages",
+    "static/js/drawing/wizard.js:askCrowdedArrange",
+    "static/js/drawing/wizard.js:applyPartArrangement",
+    "static/js/drawing/wizard.js:partPlace",
+    "static/js/drawing/wizard.js:laidAtSlot"
+   ]
+  },
+  "frontend/drawing_wizard/core/part-split.ts": {
+   "about": "한 시트에 다 안 들어가는 그림을 새 시트로 나누기.",
+   "from": [
+    "static/js/drawing/wizard.js:partSplitPlan",
+    "static/js/drawing/wizard.js:partSplitLinks",
+    "static/js/drawing/wizard.js:partSplitGone",
+    "static/js/drawing/wizard.js:splitPartSheets",
+    "static/js/drawing/wizard.js:partSplitSource",
+    "static/js/drawing/wizard.js:partSplitHint",
+    "static/js/drawing/wizard.js:partSheetSig",
+    "static/js/drawing/wizard.js:partSplitUndone"
+   ]
+  },
+  "frontend/drawing_wizard/core/calc-panel.ts": {
+   "about": "자재표 계산 칸을 열고 닫기.",
+   "from": [
+    "static/js/drawing/wizard.js:initBomPanel",
+    "static/js/drawing/wizard.js:bomView",
+    "static/js/drawing/wizard.js:onBomPanelOpenChange"
+   ]
+  },
+  "frontend/drawing_wizard/core/side-lists.ts": {
+   "about": "왼쪽 제품 목록과 실측 사진.",
+   "from": [
+    "static/js/drawing/wizard.js:PHOTO_MAX_LONG",
+    "static/js/drawing/wizard.js:photoDragMap",
+    "static/js/drawing/wizard.js:renderProducts",
+    "static/js/drawing/wizard.js:syncProductActive",
+    "static/js/drawing/wizard.js:onProductClick",
+    "static/js/drawing/wizard.js:toggleProducts",
+    "static/js/drawing/wizard.js:openDrawer",
+    "static/js/drawing/wizard.js:closeDrawer",
+    "static/js/drawing/wizard.js:toggleDrawer",
+    "static/js/drawing/wizard.js:photoVisibleFor",
+    "static/js/drawing/wizard.js:renderPhotos",
+    "static/js/drawing/wizard.js:isTouchOnly",
+    "static/js/drawing/wizard.js:onPhotoClick",
+    "static/js/drawing/wizard.js:importMeasurePhoto",
+    "static/js/drawing/wizard.js:togglePhotos"
+   ]
+  }
+ }
+}

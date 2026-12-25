@@ -1,0 +1,122 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/tabs.ts": {
+   "about": "시트 탭 그리기 · 바꾸기 · 이름 바꾸기.",
+   "from": [
+    "static/js/drawing/wizard.js:updateEmptyOverlay",
+    "static/js/drawing/wizard.js:tabTitle",
+    "static/js/drawing/wizard.js:renderTabs",
+    "static/js/drawing/wizard.js:v2LaidWarned",
+    "static/js/drawing/wizard.js:warnV2Laid",
+    "static/js/drawing/wizard.js:switchSheet",
+    "static/js/drawing/wizard.js:uniqueSheetName",
+    "static/js/drawing/wizard.js:addSheet",
+    "static/js/drawing/wizard.js:duplicateSheet",
+    "static/js/drawing/wizard.js:renameSheet",
+    "static/js/drawing/wizard.js:sheetIndexById@5571"
+   ]
+  },
+  "frontend/drawing_wizard/core/tab-delete.ts": {
+   "about": "시트를 지우고 되살리기.",
+   "from": [
+    "static/js/drawing/wizard.js:deleteSheet",
+    "static/js/drawing/wizard.js:removeSheetAt",
+    "static/js/drawing/wizard.js:SHEET_UNDO_MS",
+    "static/js/drawing/wizard.js:sheetUndoBar",
+    "static/js/drawing/wizard.js:sheetUndoTimer",
+    "static/js/drawing/wizard.js:sheetUndoName",
+    "static/js/drawing/wizard.js:hideSheetUndoBar",
+    "static/js/drawing/wizard.js:showSheetUndoBar",
+    "static/js/drawing/wizard.js:restoreDeletedSheet"
+   ]
+  },
+  "frontend/drawing_wizard/core/pending.ts": {
+   "about": "저장된 도면 목록과 지우기.",
+   "from": [
+    "static/js/drawing/wizard.js:pendingSheetIds",
+    "static/js/drawing/wizard.js:pendingAtBySheet",
+    "static/js/drawing/wizard.js:queuedSigBySheet",
+    "static/js/drawing/wizard.js:loadedSigBySheet",
+    "static/js/drawing/wizard.js:pendingKnown",
+    "static/js/drawing/wizard.js:pendingNames",
+    "static/js/drawing/wizard.js:refreshPending",
+    "static/js/drawing/wizard.js:renderPending",
+    "static/js/drawing/wizard.js:deletePending",
+    "static/js/drawing/wizard.js:updateDeleteSavedBtn",
+    "static/js/drawing/wizard.js:queuedStateOf",
+    "static/js/drawing/wizard.js:noteQueued",
+    "static/js/drawing/wizard.js:rememberLoadedSheets",
+    "static/js/drawing/wizard.js:syncSheetSaveUi",
+    "static/js/drawing/wizard.js:confirmDeleteQueued",
+    "static/js/drawing/wizard.js:confirmDeleteSavedDrawing",
+    "static/js/drawing/wizard.js:togglePending"
+   ]
+  },
+  "frontend/drawing_wizard/core/toast.ts": {
+   "about": "화면 아래 알림 글.",
+   "from": [
+    "static/js/drawing/wizard.js:toast",
+    "static/js/drawing/wizard.js:errorToast",
+    "static/js/drawing/wizard.js:failureText"
+   ]
+  },
+  "frontend/drawing_wizard/core/save-status.ts": {
+   "about": "저장 상태 표시와 자동 저장 멈춤 · 다시 켜기.",
+   "from": [
+    "static/js/drawing/wizard.js:autosaveStopped",
+    "static/js/drawing/wizard.js:autosaveStopReason",
+    "static/js/drawing/wizard.js:updateSaveState",
+    "static/js/drawing/wizard.js:renderSaveStatus",
+    "static/js/drawing/wizard.js:stopAutosave",
+    "static/js/drawing/wizard.js:resumeAutosave",
+    "static/js/drawing/wizard.js:applyPermissions"
+   ]
+  },
+  "frontend/drawing_wizard/core/server.ts": {
+   "about": "서버와 주고받기.",
+   "from": [
+    "static/js/drawing/wizard.js:serverErrorText",
+    "static/js/drawing/wizard.js:jsonFetch",
+    "static/js/drawing/wizard.js:reloadIfSheetsLocked",
+    "static/js/drawing/wizard.js:viewUrl",
+    "static/js/drawing/wizard.js:leaving",
+    "static/js/drawing/wizard.js:exitWizard"
+   ]
+  },
+  "frontend/drawing_wizard/core/backup.ts": {
+   "about": "저장하지 못한 것을 이 브라우저에 남겼다 되살리기.",
+   "from": [
+    "static/js/drawing/wizard.js:BACKUP_DEBOUNCE_MS",
+    "static/js/drawing/wizard.js:BACKUP_MAX_CHARS",
+    "static/js/drawing/wizard.js:backupTimer",
+    "static/js/drawing/wizard.js:markDirty",
+    "static/js/drawing/wizard.js:backupKey",
+    "static/js/drawing/wizard.js:scheduleBackup",
+    "static/js/drawing/wizard.js:writeBackup",
+    "static/js/drawing/wizard.js:clearBackup",
+    "static/js/drawing/wizard.js:readBackup",
+    "static/js/drawing/wizard.js:hhmm",
+    "static/js/drawing/wizard.js:offerBackupRestore",
+    "static/js/drawing/wizard.js:restoreBackup",
+    "static/js/drawing/wizard.js:discardBackup"
+   ]
+  },
+  "frontend/drawing_wizard/core/core-events.ts": {
+   "about": "마법사 안의 사건을 다른 조각에 알리기.",
+   "from": [
+    "static/js/drawing/wizard.js:coreHandlers",
+    "static/js/drawing/wizard.js:emitCore"
+   ]
+  },
+  "frontend/drawing_wizard/core/review.ts": {
+   "about": "저장한 뒤 보여 주는 검수 메모.",
+   "from": [
+    "static/js/drawing/wizard.js:reviewCtx",
+    "static/js/drawing/wizard.js:reviewSheets",
+    "static/js/drawing/wizard.js:showReview",
+    "static/js/drawing/wizard.js:reviewLook",
+    "static/js/drawing/wizard.js:reviewOff"
+   ]
+  }
+ }
+}

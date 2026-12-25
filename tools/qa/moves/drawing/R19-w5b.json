@@ -1,0 +1,122 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/form.ts": {
+   "about": "양식 칸에 값을 그리고 적은 것을 받기.",
+   "from": [
+    "static/js/drawing/wizard.js:suppressLogoHideUntil",
+    "static/js/drawing/wizard.js:formCells",
+    "static/js/drawing/wizard.js:checkEls",
+    "static/js/drawing/wizard.js:splitPhones",
+    "static/js/drawing/wizard.js:fitCellText",
+    "static/js/drawing/wizard.js:v2PageText",
+    "static/js/drawing/wizard.js:renderForm",
+    "static/js/drawing/wizard.js:renderChecks",
+    "static/js/drawing/wizard.js:renderOrderList",
+    "static/js/drawing/wizard.js:toggleOrderList",
+    "static/js/drawing/wizard.js:orderBoxCovered",
+    "static/js/drawing/wizard.js:syncEditable",
+    "static/js/drawing/wizard.js:toggleCheck",
+    "static/js/drawing/wizard.js:wireFormEditing",
+    "static/js/drawing/wizard.js:passthroughToForm"
+   ]
+  },
+  "frontend/drawing_wizard/core/logo.ts": {
+   "about": "발주사 로고 고르기.",
+   "from": [
+    "static/js/drawing/wizard.js:isPartnerLogoOrder",
+    "static/js/drawing/wizard.js:renderLogo",
+    "static/js/drawing/wizard.js:isOrdererLogo",
+    "static/js/drawing/wizard.js:renderOrdererLogo",
+    "static/js/drawing/wizard.js:renderLogoPopupOrderers",
+    "static/js/drawing/wizard.js:openLogoPopup",
+    "static/js/drawing/wizard.js:hideLogoPopup",
+    "static/js/drawing/wizard.js:setLogo"
+   ]
+  },
+  "frontend/drawing_wizard/core/form-layout.ts": {
+   "about": "양식 표의 칸 너비 · 높이와 글자 크기 바꾸기.",
+   "from": [
+    "static/js/drawing/wizard.js:cacheLayoutEls",
+    "static/js/drawing/wizard.js:setBox",
+    "static/js/drawing/wizard.js:setHLine",
+    "static/js/drawing/wizard.js:setVLine",
+    "static/js/drawing/wizard.js:applyFormLayout",
+    "static/js/drawing/wizard.js:positionDividers",
+    "static/js/drawing/wizard.js:dividerLogical",
+    "static/js/drawing/wizard.js:commitDividerMove",
+    "static/js/drawing/wizard.js:resetDivider",
+    "static/js/drawing/wizard.js:wireDivider",
+    "static/js/drawing/wizard.js:buildDividers",
+    "static/js/drawing/wizard.js:updateDividerState",
+    "static/js/drawing/wizard.js:bumpCellFont",
+    "static/js/drawing/wizard.js:resetTableLayout"
+   ]
+  },
+  "frontend/drawing_wizard/core/new-sheet.ts": {
+   "about": "새 시트와 자재 자리표 만들기.",
+   "from": [
+    "static/js/drawing/wizard.js:newSheet",
+    "static/js/drawing/wizard.js:seedPresetObjects",
+    "static/js/drawing/wizard.js:bomTextBox",
+    "static/js/drawing/wizard.js:bomRowXs",
+    "static/js/drawing/wizard.js:moveBomRowTop",
+    "static/js/drawing/wizard.js:bomObjBox",
+    "static/js/drawing/wizard.js:isPresetPlaceholder",
+    "static/js/drawing/wizard.js:insertPresetText",
+    "static/js/drawing/wizard.js:addPreset"
+   ]
+  },
+  "frontend/drawing_wizard/core/nodes.ts": {
+   "about": "저장된 그림 · 글 · 도형을 화면에 그릴 노드로 만들기.",
+   "from": [
+    "static/js/drawing/wizard.js:buildNode",
+    "static/js/drawing/wizard.js:tagNode",
+    "static/js/drawing/wizard.js:buildText",
+    "static/js/drawing/wizard.js:buildRichText",
+    "static/js/drawing/wizard.js:_annoImgCache",
+    "static/js/drawing/wizard.js:imgLoadTimer",
+    "static/js/drawing/wizard.js:imagesLoaded",
+    "static/js/drawing/wizard.js:buildImage",
+    "static/js/drawing/wizard.js:flippedImageSource",
+    "static/js/drawing/wizard.js:buildRect",
+    "static/js/drawing/wizard.js:buildEllipse",
+    "static/js/drawing/wizard.js:buildArrow",
+    "static/js/drawing/wizard.js:buildLine",
+    "static/js/drawing/wizard.js:buildPen"
+   ]
+  },
+  "frontend/drawing_wizard/core/stage.ts": {
+   "about": "그림 판을 만들고 끌기 · 크기 바꾸기를 잇기.",
+   "from": [
+    "static/js/drawing/wizard.js:konvaStage",
+    "static/js/drawing/wizard.js:konvaLayer",
+    "static/js/drawing/wizard.js:transformer",
+    "static/js/drawing/wizard.js:zoomSharp",
+    "static/js/drawing/wizard.js:createKonva",
+    "static/js/drawing/wizard.js:altHoverAnno",
+    "static/js/drawing/wizard.js:onStageAltHover",
+    "static/js/drawing/wizard.js:syncAltCopyCursor",
+    "static/js/drawing/wizard.js:wireTransformerGroup",
+    "static/js/drawing/wizard.js:pointerLogical",
+    "static/js/drawing/wizard.js:shiftHeld",
+    "static/js/drawing/wizard.js:ROTATION_SNAPS_DEFAULT",
+    "static/js/drawing/wizard.js:ROTATION_SNAPS_SHIFT",
+    "static/js/drawing/wizard.js:shiftSnapActive",
+    "static/js/drawing/wizard.js:syncShiftRotationSnaps",
+    "static/js/drawing/wizard.js:wireAxisLock",
+    "static/js/drawing/wizard.js:wireNode",
+    "static/js/drawing/wizard.js:emitMoved",
+    "static/js/drawing/wizard.js:altDupArmed",
+    "static/js/drawing/wizard.js:startAltDuplicate"
+   ]
+  },
+  "frontend/drawing_wizard/core/node-size.ts": {
+   "about": "끌거나 크기를 바꾼 노드의 값을 그림에 적기.",
+   "from": [
+    "static/js/drawing/wizard.js:_textResizedByHandle",
+    "static/js/drawing/wizard.js:applyLiveTransform",
+    "static/js/drawing/wizard.js:commitNode"
+   ]
+  }
+ }
+}

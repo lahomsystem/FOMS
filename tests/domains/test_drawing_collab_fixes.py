@@ -12,9 +12,9 @@ from __future__ import annotations
 from datetime import date
 
 
-import foms.web.drawing.workbench as wb
 from db import db_session
 from models import Notification, NotificationUserState, Order
+from tests.support.drawing_workbench_paths import patch_target
 from tests.support.session_login import login_user as _login
 from functools import partial
 from tests.support.users import create_user
@@ -395,7 +395,7 @@ def _get_workbench_rows(client, monkeypatch, query=""):
         captured["rows"] = ctx.get("rows")
         return ""
 
-    monkeypatch.setattr(wb, "render_template", _fake_render)
+    monkeypatch.setattr(*patch_target("list_render"), _fake_render)
     res = client.get("/erp/drawing-workbench" + query)
     assert res.status_code == 200
     return captured["rows"]

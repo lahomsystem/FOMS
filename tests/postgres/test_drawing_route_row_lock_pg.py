@@ -37,7 +37,6 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_api
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 from tests.support import drawing_handoff_paths as handoff
@@ -289,7 +288,7 @@ def test_retransfer_waits_for_concurrent_revision_request(pg_engine, pg_app, mon
     history = [{"action": "TRANSFER", "transferred_at": "2026-09-28 10:00:00", "files": []}]
     oid, _sales, drafter = _seed(pg_engine, stage="CONFIRM", drawing_status="TRANSFERRED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, drawing_api, mode)
+    a_read = _arm_plain(monkeypatch, handoff.patch_target("transfer_lock_order_row")[0], mode)
 
     def _b_revision(sd):
         sd["drawing_status"] = "RETURNED"

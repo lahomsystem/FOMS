@@ -9,6 +9,7 @@ from typing import Any, Iterable, Mapping
 
 from foms.areas.drawing_fix.service.transfer import can_fix_production_drawing, can_upload_final_drawing
 from foms.areas.drawing_workbench.queries.read_model import PRODUCTION_TAB_STAGE_CODES
+from foms.areas.drawing_workbench.queries.remake import attachments_of_order, received_remake_orders
 from foms.areas.drawing_workbench.service import tablet_pc_same
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import format_datetime_kst
@@ -22,7 +23,6 @@ from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.production.drawing_arrival import drawing_deadline, parse_day
 from foms.services.production.ship_dates import SHIP_LOAD, SHIP_WISH, ship_fields
-from models import Order, OrderAttachment
 
 #: 목록 칸 네 가지 — ``workbench._workbench_bucket`` · AS 차수 상태와 같은 값.
 BOARD_BUCKETS = frozenset({"WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED"})
@@ -241,24 +241,9 @@ def build_board_b4(
             수정 요청)은 큐 줄 그대로 두고 여기서는 뺀다(한 주문이 두 칸에 서지 않게).
     """
     role = viewer_role(user)
-    by_id = {int(o.id): o for o in orders}
     detail = urls["detail"]
-    out: list[dict[str, Any]] = []
-    for row in rows:
-        if row.get("in_queue") is False:
-            continue
-        order = by_id.get(int(row["id"]))
-        item = board_row(row, order, user=user, role=role, today=today,
-                         detail_url=detail.replace("{id}", str(int(row["id"]))))
-        if item is not None:
-            out.append(item)
-    seen = {item["id"] for item in out}
-    for prod in production_rows:
-        oid = int(prod["id"])
-        item = production_board_row(prod, today=today, detail_url=detail.replace("{id}", str(oid)))
-        if item is not None and oid not in seen:
-            seen.add(oid)
-            out.append(item)
+    out = queue_board_rows(rows, orders, user=user, role=role, today=today, detail=detail)
+    out += passed_board_rows(production_rows, {item["id"] for item in out}, today=today, detail=detail)
     meta = {
         "today": today.isoformat(),
         "weekdays": [day.isoformat() for day in week_days(today)],
@@ -272,6 +257,35 @@ def build_board_b4(
     }
     dumps = {"ensure_ascii": False, "separators": (",", ":")}
     return {"rows_json": json.dumps(out, **dumps), "meta_json": json.dumps(meta, **dumps)}
+
+
+def queue_board_rows(rows: Iterable[Mapping[str, Any]], orders: Iterable[Any], *, user: Any, role: str,
+                     today: datetime.date, detail: str) -> list[dict[str, Any]]:
+    """기본 큐의 줄을 날짜 판 줄로 바꾼다. 날짜 판에 올리지 않는 줄은 뺀다."""
+    by_id = {int(o.id): o for o in orders}
+    out = []
+    for row in rows:
+        if row.get("in_queue") is False:
+            continue
+        number = int(row["id"])
+        item = board_row(row, by_id.get(number), user=user, role=role, today=today,
+                         detail_url=detail.replace("{id}", str(number)))
+        if item is not None:
+            out.append(item)
+    return out
+
+
+def passed_board_rows(production_rows: Iterable[Mapping[str, Any]], shown: set[int], *, today: datetime.date,
+                      detail: str) -> list[dict[str, Any]]:
+    """생산으로 넘어간 주문의 줄. 이미 판에 있는 주문(``shown``)은 빼서 한 주문이 두 칸에 서지 않게 한다."""
+    seen, out = set(shown), []
+    for prod in production_rows:
+        number = int(prod["id"])
+        item = production_board_row(prod, today=today, detail_url=detail.replace("{id}", str(number)))
+        if item is not None and number not in seen:
+            seen.add(number)
+            out.append(item)
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -290,8 +304,7 @@ def remake_chip(orders_query: Any, detail_url: str) -> dict[str, Any] | None:
 
     if orders_query is None or not remake_state.enabled():
         return None
-    rows = (orders_query.filter(Order.remake_status == remake_state.RECEIVED)
-            .with_entities(Order.id, Order.customer_name).order_by(Order.id).limit(100).all())
+    rows = received_remake_orders(orders_query)
     if not rows:
         return None
     items = [{"id": int(r[0]), "customer": str(r[1] or "").strip(), "href": detail_url.replace("{id}", str(int(r[0])))}
@@ -303,7 +316,7 @@ def _remake_photos(db: Any, order_id: int, photo_ids: list[Any]) -> list[dict[st
     ids = [int(p) for p in photo_ids if str(p).isdigit()]
     if not ids:
         return []
-    rows = db.query(OrderAttachment).filter(OrderAttachment.order_id == order_id, OrderAttachment.id.in_(ids)).all()
+    rows = attachments_of_order(db, order_id, ids)
     by_id = {int(r.id): r for r in rows if r.storage_key}
     return [{"name": by_id[i].filename or "사진", "url": f"/api/files/view/{by_id[i].storage_key}"}
             for i in ids if i in by_id]

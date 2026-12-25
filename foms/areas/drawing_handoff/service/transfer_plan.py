@@ -132,6 +132,19 @@ def _apply_picks(plan: FilePlan, picked: list[dict[str, Any]], picks: dict[str, 
     plan.updated_files += added
 
 
+def _place(plan: FilePlan, old_files: list, new_files: list, rest_new: list, sd: Any) -> None:
+    """새 파일을 놓는다. 모두 바꾸기가 아니면 같은 시트의 옛 판부터 그 자리에서 바꾸고, 남은 파일만 자리를 따로 정한다."""
+    if plan.mode == "REPLACE_ALL":
+        plan.replaced_numbers = list(range(1, len(old_files) + 1))
+        plan.updated_files = list(new_files)
+        _pair_same_sheets(plan, old_files, new_files)
+        return
+    base, rest, plan.sheet_replaced_numbers = replace_same_sheet_files(old_files, rest_new, sd)
+    plan.replaced_numbers.extend(plan.sheet_replaced_numbers)
+    _pair_same_sheets(plan, old_files, rest_new)
+    _place_rest(plan, base, rest)
+
+
 def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_status: str, hotfix: bool, mode: str,
                         replace_target_keys: list[str], is_retransfer: bool,
                         picks: Optional[dict[str, str]] = None) -> FilePlan:
@@ -159,7 +172,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
     rest_new, picked = _split(new_files, picks)
     targets = list(replace_target_keys)
     # 바로 반영인데 방식이 없고 확정 도면이 한 장뿐이면 그 장을 바꾼다 — 단 이번 파일이 모두 다른 마법사 시트로
-    # 증명되면 더한다(M19). 생산 · 시공 단계는 직접 올린 파일이 고른 도면으로 신원이 정해지므로 시트 파일만 본다.
+    # 증명되면 더한다. 생산 · 시공 단계는 직접 올린 파일이 고른 도면으로 신원이 정해지므로 시트 파일만 본다.
     other = bool(hotfix and mode in ("", "APPEND") and not targets
                  and sends_only_other_sheets(old_files, rest_new if picks is not None else new_files, sd))
     if hotfix and not mode and not targets and not is_retransfer and len(old_files) == 1 and not other:
@@ -171,19 +184,9 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
         plan.error = NO_FILE_MESSAGE
     if plan.error or not new_files:
         return plan
-    old_keys = [_key(f) for f in old_files]
-    if mode == "REPLACE_ALL":
-        plan.replaced_numbers = list(range(1, len(old_files) + 1))
-        plan.updated_files = list(new_files)
-        _pair_same_sheets(plan, old_files, new_files)
-    else:
-        # 같은 시트 옛 판은 상태 · 방식과 상관없이 그 자리에서 바꾼다. 남은 파일만 지금 규칙으로.
-        base, rest, plan.sheet_replaced_numbers = replace_same_sheet_files(old_files, rest_new, sd)
-        plan.replaced_numbers.extend(plan.sheet_replaced_numbers)
-        _pair_same_sheets(plan, old_files, rest_new)
-        _place_rest(plan, base, rest)
+    _place(plan, old_files, new_files, rest_new, sd)
     if picked and not plan.error:
-        _apply_picks(plan, picked, picks or {}, old_keys)
+        _apply_picks(plan, picked, picks or {}, [_key(f) for f in old_files])
     plan.replaced_numbers = sorted(set(plan.replaced_numbers))
     return plan
 

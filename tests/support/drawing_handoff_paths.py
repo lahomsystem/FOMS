@@ -11,11 +11,18 @@ _DRAFTSMAN = "foms.api.drawing.erp_orders_draftsman"
 _REVISION = "foms.api.drawing.erp_orders_revision"
 _NEW = "foms.areas.drawing_handoff"
 
-_CODE: dict[str, tuple[str, str]] = {}
+_CODE = {
+    "perform_drawing_transfer": (f"{_TRANSFER}:perform_drawing_transfer", f"{_NEW}.service.transfer:perform_drawing_transfer"),
+    "notify_remake_to_factory": (f"{_TRANSFER}:_notify_remake_to_factory",
+                                 f"{_NEW}.service.transfer_hotfix:_notify_remake_to_factory"),
+}
 
 _PATCHES = {
-    "transfer_emit": (f"{_TRANSFER}:emit_erp_notification_to_users", f"{_NEW}.service.transfer:emit_erp_notification_to_users"),
-    "transfer_now": (f"{_TRANSFER}:now_utc_naive", f"{_NEW}.service.transfer:now_utc_naive"),
+    "transfer_emit": (f"{_TRANSFER}:emit_erp_notification_to_users", f"{_NEW}.service.transfer_after:emit_erp_notification_to_users"),
+    "transfer_now": (f"{_TRANSFER}:now_utc_naive", f"{_NEW}.service.transfer_check:now_utc_naive"),
+    "transfer_lock_order_row": (f"{_TRANSFER}:lock_order_row", f"{_NEW}.routes.transfer:lock_order_row"),
+    "transfer_list_thumbs": (f"{_TRANSFER}:schedule_list_thumbs", f"{_NEW}.service.transfer_after:schedule_list_thumbs"),
+    "upload_get_storage": (f"{_TRANSFER}:get_storage", f"{_NEW}.routes.transfer:get_storage"),
     "cancel_emit": (f"{_TRANSFER}:emit_erp_notification_to_users",
                     f"{_NEW}.service.cancel_transfer_save:emit_erp_notification_to_users"),
     "cancel_now": (f"{_TRANSFER}:now_utc_naive", f"{_NEW}.queries.cancel_transfer:now_utc_naive"),

@@ -15,12 +15,12 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from tests.support.asset_urls import asset_url_call
-import foms.api.drawing.erp_orders_drawing as transfer_api
 from db import db_session
 from foms.services import construction_dashboard_display as cons
 from foms.services import erp_mobile_order_display as mob
 from foms.services.production_sheet_view import _prod_sheet_drawing_files, _prod_sheet_drawing_thumb
 from models import Order, User
+from tests.support.drawing_handoff_paths import patch_target
 from tests.support.partner_portal_paths import saved_drawing_thumbs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -177,7 +177,7 @@ def test_transfer_schedules_new_keys_after_commit(client, monkeypatch, broken):
             raise ConnectionError("queue down")
         return len(keys)
 
-    monkeypatch.setattr(transfer_api, "schedule_list_thumbs", _schedule)
+    monkeypatch.setattr(*patch_target("transfer_list_thumbs"), _schedule)
     sales, drafter = _user(f"lts{int(broken)}", "STAFF", "SALES"), _user(f"ltd{int(broken)}", "STAFF", "DRAWING")
     oid = _drawing_order(sales, drafter)
     _login(client, drafter)

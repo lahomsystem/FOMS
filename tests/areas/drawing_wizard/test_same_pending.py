@@ -22,7 +22,7 @@ from sqlalchemy import event
 import app as _app  # noqa: F401 — 앱을 먼저 불러와야 서로 물고 돌지 않는다
 import foms.api.drawing.erp_orders_drawing as old_transfer
 import foms.api.drawing.wizard as old
-import foms.areas.drawing_handoff.service.transfer as new_transfer
+import foms.areas.drawing_handoff.service.transfer_after as new_transfer
 import foms.areas.drawing_wizard.routes.pending as new
 import foms.areas.drawing_wizard.service.common as new_common
 import foms.areas.drawing_wizard.service.pending_versions as new_versions

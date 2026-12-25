@@ -14,7 +14,25 @@ _LIST = ("foms.services.drawing_workbench_read_model", f"{_QUERIES}.read_model")
 _DISPLAY = ("foms.services.drawing_workbench_display", f"{_NEW}.display")
 _AS_ROWS = ("foms.services.drawing_workbench_as_rows", f"{_NEW}.as_rows")
 
+_PAGE = "foms.web.drawing.workbench"
+_BOARD = "foms.web.drawing.workbench_board"
+_TURN = "foms.areas.drawing_base.service.turn"
+
 _CODE = {
+    "list_orders_module": (_PAGE, f"{_QUERIES}.list_page"),
+    "handover_badge_fields": ("foms.web.drawing.workbench_handover_badge:handover_badge_fields",
+                              f"{_NEW}.handover_badge:handover_badge_fields"),
+    "_build_drawing_turn": (f"{_PAGE}:_build_drawing_turn", f"{_TURN}:_build_drawing_turn"),
+    "_row_queue_scope": (f"{_PAGE}:_row_queue_scope", f"{_NEW}.list_rows:_row_queue_scope"),
+    "_row_latest_fields": (f"{_PAGE}:_row_latest_fields", f"{_NEW}.list_row_events:_row_latest_fields"),
+    **{name: (f"{_PAGE}:{name}", f"{_NEW}.list_status:{name}")
+       for name in ("_drawing_row_status_label", "_drawing_wizard_has_saved_work", "_workbench_bucket")},
+    **{name: (f"{_PAGE}:{name}", f"{_NEW}.list_filter:{name}")
+       for name in ("HANDOVER_WAIT_STATUS", "WORKBENCH_OPEN_BUCKETS", "_filter_workbench_rows", "_workbench_row_in_queue",
+                    "_workbench_stats")},
+    **{name: (f"{_BOARD}:{name}", f"{_NEW}.board:{name}")
+       for name in ("PRODUCTION_DAYS_AHEAD", "PRODUCTION_DAYS_BEHIND", "board_row", "board_state", "build_board_b4", "off_days",
+                    "production_board_row", "production_window", "remake_chip", "week_days")},
     "request_drawer": (f"{_OLD}.request_drawer", f"{_NEW}.request_drawer"),
     "tablet_pc_same": (f"{_OLD}.tablet_pc_same", f"{_NEW}.tablet_pc_same"),
     **{name: (f"{_ROWS[0]}:{name}", f"{_ROWS[1]}:{name}")
@@ -31,8 +49,11 @@ _CODE = {
 }
 
 _PATCHES = {
-    "list_production_ids": ("foms.web.drawing.workbench:fetch_production_tab_order_ids",
-                            "foms.areas.drawing_workbench.routes.list_page:fetch_production_tab_order_ids"),
+    "list_production_ids": (f"{_PAGE}:fetch_production_tab_order_ids",
+                            f"{_NEW}.list_page:fetch_production_tab_order_ids"),
+    "list_render": (f"{_PAGE}:render_template", "foms.areas.drawing_workbench.routes.list_page:render_template"),
+    "list_cache": (f"{_PAGE}:get_or_compute_dashboard_slice", f"{_NEW}.list_page:get_or_compute_dashboard_slice"),
+    "row_is_on_hold": (f"{_PAGE}:erp_row_is_on_hold", f"{_NEW}.list_rows:erp_row_is_on_hold"),
     "stray_rows": (f"{_DISPLAY[0]}:stray_drawing_rows", f"{_DISPLAY[1]}:stray_drawing_rows"),
     "as_media_round": (f"{_AS_ROWS[0]}:current_round", f"{_QUERIES}.as_rows:current_round"),
     "as_media_reception": (f"{_AS_ROWS[0]}:current_reception_entry", f"{_QUERIES}.as_rows:current_reception_entry"),

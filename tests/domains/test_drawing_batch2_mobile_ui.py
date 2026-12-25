@@ -26,7 +26,7 @@ from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
 from foms.services.datetime_kst import get_today_kst
 from foms.services.notifications.link_target import open_target
-from foms.web.drawing.workbench import _build_drawing_turn
+from tests.support.drawing_workbench_paths import _build_drawing_turn
 from models import Notification, Order, User
 
 ROOT = Path(__file__).resolve().parents[2]

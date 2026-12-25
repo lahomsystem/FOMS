@@ -19,7 +19,7 @@ import re
 import pytest
 
 from db import db_session
-from foms.web.drawing.workbench import (
+from tests.support.drawing_workbench_paths import (
     WORKBENCH_OPEN_BUCKETS,
     _drawing_row_status_label,
     _drawing_wizard_has_saved_work,

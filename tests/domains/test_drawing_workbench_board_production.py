@@ -20,7 +20,7 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.web.drawing.workbench_board import (
+from tests.support.drawing_workbench_paths import (
     PRODUCTION_DAYS_AHEAD,
     PRODUCTION_DAYS_BEHIND,
     build_board_b4,

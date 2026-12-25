@@ -1,0 +1,69 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/autofill.ts": {
+   "about": "주문에 적힌 값으로 양식 채우기.",
+   "from": [
+    "static/js/drawing/wizard.js:AUTOFILL_SKIP",
+    "static/js/drawing/wizard.js:autofillChanges",
+    "static/js/drawing/wizard.js:autofillDefaultsCache",
+    "static/js/drawing/wizard.js:fetchSheetDefaults",
+    "static/js/drawing/wizard.js:autofillOpts",
+    "static/js/drawing/wizard.js:autofillPlan",
+    "static/js/drawing/wizard.js:refreshAutofillPreview",
+    "static/js/drawing/wizard.js:closeAutofillDialog",
+    "static/js/drawing/wizard.js:applyAutofill",
+    "static/js/drawing/wizard.js:autofill",
+    "static/js/drawing/wizard.js:wireAutofillDialog"
+   ]
+  },
+  "frontend/drawing_wizard/core/core.ts": {
+   "about": "다른 조각이 마법사를 쓰는 창구.",
+   "from": [
+    "static/js/drawing/wizard.js:v1Baseline",
+    "static/js/drawing/wizard.js:v2SplitSheet",
+    "static/js/drawing/wizard.js:v2AddPresets",
+    "static/js/drawing/wizard.js:exposeCore"
+   ]
+  },
+  "frontend/drawing_wizard/core/wire-keys.ts": {
+   "about": "단축키.",
+   "from": [
+    "static/js/drawing/wizard.js:lastArrowUndoTs",
+    "static/js/drawing/wizard.js:@6674 as onKeyDown"
+   ]
+  },
+  "frontend/drawing_wizard/core/wire-paste.ts": {
+   "about": "붙여넣기 · 복사 · 잘라내기.",
+   "from": [
+    "static/js/drawing/wizard.js:@6615 as onPaste",
+    "static/js/drawing/wizard.js:onCopyCut@6657"
+   ]
+  },
+  "frontend/drawing_wizard/core/wire-view.ts": {
+   "about": "화면을 끌어 옮기고 확대하기.",
+   "from": [
+    "static/js/drawing/wizard.js:wirePan@6814",
+    "static/js/drawing/wizard.js:@6874 as onWheelZoom",
+    "static/js/drawing/wizard.js:wireTouchNav@6906"
+   ]
+  },
+  "frontend/drawing_wizard/core/wire-buttons.ts": {
+   "about": "단추와 메뉴 잇기.",
+   "from": [
+    "static/js/drawing/wizard.js:@6519 as keepEditFocus",
+    "static/js/drawing/wizard.js:@6524 as onTextSize",
+    "static/js/drawing/wizard.js:@6535 as onBold",
+    "static/js/drawing/wizard.js:@6539 as onAlignText",
+    "static/js/drawing/wizard.js:@6595 as onLogoPick",
+    "static/js/drawing/wizard.js:@6605 as closeOnOutsideClick"
+   ]
+  },
+  "frontend/drawing_wizard/core/start.ts": {
+   "about": "마법사 시작하기.",
+   "from": [
+    "static/js/drawing/wizard.js:autosaveTimer",
+    "static/js/drawing/wizard.js:init"
+   ]
+  }
+ }
+}

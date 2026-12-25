@@ -1,0 +1,107 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/core/selection.ts": {
+   "about": "고른 그림을 표시하고 다시 그리기.",
+   "from": [
+    "static/js/drawing/wizard.js:nodeById",
+    "static/js/drawing/wizard.js:rebuildAnno",
+    "static/js/drawing/wizard.js:isMultiSelect",
+    "static/js/drawing/wizard.js:selectedNodes",
+    "static/js/drawing/wizard.js:selectSingle",
+    "static/js/drawing/wizard.js:toggleInSelection",
+    "static/js/drawing/wizard.js:selectById",
+    "static/js/drawing/wizard.js:applySelection",
+    "static/js/drawing/wizard.js:deselect",
+    "static/js/drawing/wizard.js:reselect",
+    "static/js/drawing/wizard.js:selectAllOnSheet",
+    "static/js/drawing/wizard.js:startMarqueeSelect",
+    "static/js/drawing/wizard.js:marqueeHits"
+   ]
+  },
+  "frontend/drawing_wizard/core/align.ts": {
+   "about": "여러 개를 골라 줄 맞추기.",
+   "from": [
+    "static/js/drawing/wizard.js:showAlignToolbar",
+    "static/js/drawing/wizard.js:hideAlignToolbar",
+    "static/js/drawing/wizard.js:positionAlignToolbar",
+    "static/js/drawing/wizard.js:placeFloatingBar",
+    "static/js/drawing/wizard.js:shiftObjectState",
+    "static/js/drawing/wizard.js:alignSelected",
+    "static/js/drawing/wizard.js:distributeSelected",
+    "static/js/drawing/wizard.js:moveObjectBy"
+   ]
+  },
+  "frontend/drawing_wizard/core/mini-toolbar.ts": {
+   "about": "고른 것에 따라 나오는 작은 도구 줄.",
+   "from": [
+    "static/js/drawing/wizard.js:imageRatioLock",
+    "static/js/drawing/wizard.js:showMiniToolbar",
+    "static/js/drawing/wizard.js:hideMiniToolbar",
+    "static/js/drawing/wizard.js:positionMiniToolbar",
+    "static/js/drawing/wizard.js:syncTextToolbar",
+    "static/js/drawing/wizard.js:syncImageToolbar",
+    "static/js/drawing/wizard.js:syncLockEyedropButtons",
+    "static/js/drawing/wizard.js:syncShapeToolbar",
+    "static/js/drawing/wizard.js:@6561 as toggleRatioLock"
+   ]
+  },
+  "frontend/drawing_wizard/core/object-actions.ts": {
+   "about": "고른 것을 잠그기 · 뒤집기 · 지우기 · 차례 바꾸기.",
+   "from": [
+    "static/js/drawing/wizard.js:isLockedNode",
+    "static/js/drawing/wizard.js:toggleLockSelected",
+    "static/js/drawing/wizard.js:unlockAllOnSheet",
+    "static/js/drawing/wizard.js:flipSelectedImage",
+    "static/js/drawing/wizard.js:eyedropArmed",
+    "static/js/drawing/wizard.js:setEyedropUi",
+    "static/js/drawing/wizard.js:armEyedrop",
+    "static/js/drawing/wizard.js:cancelEyedrop",
+    "static/js/drawing/wizard.js:objColorOf",
+    "static/js/drawing/wizard.js:pickEyedropColor",
+    "static/js/drawing/wizard.js:spliceObject",
+    "static/js/drawing/wizard.js:removeObject",
+    "static/js/drawing/wizard.js:deleteSelected",
+    "static/js/drawing/wizard.js:duplicateSelectedInPlace",
+    "static/js/drawing/wizard.js:reorderSelected"
+   ]
+  },
+  "frontend/drawing_wizard/core/clipboard.ts": {
+   "about": "고른 것을 복사하고 붙여넣기.",
+   "from": [
+    "static/js/drawing/wizard.js:DWS_CLIP_MIME",
+    "static/js/drawing/wizard.js:dwsClip",
+    "static/js/drawing/wizard.js:objPlainText",
+    "static/js/drawing/wizard.js:copySelectedToClip",
+    "static/js/drawing/wizard.js:isOwnClip",
+    "static/js/drawing/wizard.js:freshCopy",
+    "static/js/drawing/wizard.js:emitCopiesAdded",
+    "static/js/drawing/wizard.js:pasteClipObjects",
+    "static/js/drawing/wizard.js:pastePlainTextAsObject",
+    "static/js/drawing/wizard.js:insertPlainText",
+    "static/js/drawing/wizard.js:styledClip",
+    "static/js/drawing/wizard.js:rememberStyledSelection",
+    "static/js/drawing/wizard.js:insertStyledRuns"
+   ]
+  },
+  "frontend/drawing_wizard/core/menus.ts": {
+   "about": "메뉴 · 확대 · 도움말 · 크게 보기.",
+   "from": [
+    "static/js/drawing/wizard.js:zoom",
+    "static/js/drawing/wizard.js:modalDialogOpen",
+    "static/js/drawing/wizard.js:openLightbox",
+    "static/js/drawing/wizard.js:closeLightbox",
+    "static/js/drawing/wizard.js:fitZoom",
+    "static/js/drawing/wizard.js:ZOOM_MIN",
+    "static/js/drawing/wizard.js:ZOOM_MAX",
+    "static/js/drawing/wizard.js:zoomByStep",
+    "static/js/drawing/wizard.js:helpReturnFocus",
+    "static/js/drawing/wizard.js:isHelpOpen",
+    "static/js/drawing/wizard.js:openHelp",
+    "static/js/drawing/wizard.js:closeHelp",
+    "static/js/drawing/wizard.js:setZoom",
+    "static/js/drawing/wizard.js:toggleMenu",
+    "static/js/drawing/wizard.js:closeMenus"
+   ]
+  }
+ }
+}

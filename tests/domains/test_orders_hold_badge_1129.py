@@ -17,6 +17,7 @@ from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from models import Order
+from tests.support.drawing_workbench_paths import patch_target
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_part_claim_seed import login
 
@@ -179,9 +180,8 @@ def test_hold_tag_adds_no_query(world, monkeypatch, url):
     client.get(url)  # 예열(처음 한 번만 도는 쿼리 빼기)
     on = _count(lambda: client.get(url))
     import foms.services.orders.dashboard_dto as dto
-    import foms.web.drawing.workbench as wb
     monkeypatch.setattr(dto, "erp_row_is_on_hold", lambda *_a: False)
-    monkeypatch.setattr(wb, "erp_row_is_on_hold", lambda *_a: False)
+    monkeypatch.setattr(*patch_target("row_is_on_hold"), lambda *_a: False)
     off_html = client.get(url).get_data(as_text=True)
     assert TAG not in off_html
     off = _count(lambda: client.get(url))

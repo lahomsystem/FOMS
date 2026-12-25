@@ -1,5 +1,6 @@
 """도면 작업판의 규칙."""
 
+from collections.abc import Callable
 from typing import Any, Mapping
 
 from foms.areas.drawing_workbench.service.list_status import _workbench_bucket
@@ -45,7 +46,7 @@ def _workbench_row_in_queue(
 
 def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], production_count: int) -> dict[str, int]:
     """프로세스 맵 칸별 숫자를 센다."""
-    # 프로세스 맵 카운트는 목록 필터와 무관하게 전체 큐 기준(파이프라인 bar SSOT).
+    # 프로세스 맵 카운트는 목록 필터와 무관하게 전체 큐 기준이다.
     # '전체' = 열린 큐 네 칸(대기중·작업중·수정요청·확정대기)의 합. 칸은 _workbench_bucket
     # 하나로 가르므로 네 칸 합이 늘 '전체'와 같다. 수령확정(CONFIRMED) 행은 컨펌 포함 모드
     # (토글·완료 칸·검색)에서만 rows 에 들어오므로 '전체'·보조 칸(지연·미확인·D-3·전달 대기)
@@ -68,7 +69,7 @@ def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], 
             stats['overdue'] += 1
         if r.get('unread_count', 0) > 0:
             stats['unread'] += 1
-        # 태블릿 KPI 타일 SSOT(전체 큐 기준, 목록 필터와 무관): D-3 이내 / 전달 대기(마법사 저장분).
+        # 태블릿 숫자 타일(전체 큐 기준, 목록 필터와 무관): D-3 이내 / 전달 대기(마법사 저장분).
         if r.get('construction_d3'):
             stats['d3'] += 1
         if int(r.get('pending_count') or 0) > 0:
@@ -100,38 +101,30 @@ def _filter_workbench_rows(
 ) -> list[dict[str, Any]]:
     """목록 필터(내 것 · 미확인 · 시공 임박 · 담당 · 검색어 · 칸)를 적용한다."""
     if focus_order_id:
-        # 검색 카드 딥링크: 단건만 착지시키고 목록 필터·페이지는 적용하지 않는다.
-        rows = [r for r in rows if r.get('id') == focus_order_id]
-        if mine_only:
-            rows = [r for r in rows if r.get('include_for_mine')]
-    else:
-        if mine_only:
-            rows = [r for r in rows if r.get('include_for_mine')]
-        if unread_only:
-            rows = [r for r in rows if r.get('unread_count', 0) > 0]
-        if due_today_only:
-            rows = [r for r in rows if r.get('due_today')]
-        if overdue_only:
-            rows = [r for r in rows if r.get('is_overdue')]
-        if dday3_only:
-            rows = [r for r in rows if r.get('construction_d3')]
-        if pending_only:
-            rows = [r for r in rows if int(r.get('pending_count') or 0) > 0]
-        if assignee_filter:
-            rows = [r for r in rows if assignee_filter in (r.get('assignee_text') or '').lower()]
-        if q:
-            rows = [r for r in rows if q in (r.get('search_hay') or '')]
+        # 검색 카드로 들어오면 그 주문만 보이고 다른 조건은 보지 않는다.
+        return [r for r in rows if r.get('id') == focus_order_id and (not mine_only or r.get('include_for_mine'))]
+    checks: tuple[tuple[Any, Callable[[dict[str, Any]], Any]], ...] = (
+        (mine_only, lambda r: r.get('include_for_mine')),
+        (unread_only, lambda r: r.get('unread_count', 0) > 0),
+        (due_today_only, lambda r: r.get('due_today')),
+        (overdue_only, lambda r: r.get('is_overdue')),
+        (dday3_only, lambda r: r.get('construction_d3')),
+        (pending_only, lambda r: int(r.get('pending_count') or 0) > 0),
+        (assignee_filter, lambda r: assignee_filter in (r.get('assignee_text') or '').lower()),
+        (q, lambda r: q in (r.get('search_hay') or '')),
+        (True, lambda r: is_in_tab(r, production_tab, status_filter)),
+    )
+    asked = [check for on, check in checks if on]
+    return [r for r in rows if all(check(r) for check in asked)]
 
-        if production_tab:
-            rows = [r for r in rows if r.get('in_production_tab')]
-        elif status_filter == HANDOVER_WAIT_STATUS:
-            rows = [r for r in rows if r.get('in_queue', True) and r.get('handover_badge') == 'waiting']
-        elif status_filter:
-            def _match_status(row: dict[str, Any]) -> bool:
-                """타일 숫자와 같은 판정(_workbench_bucket)으로 거른다 — 칸을 누르면 그 숫자만큼 나온다."""
-                return (row.get('bucket') or _workbench_bucket(row)) == status_filter
-            rows = [r for r in rows if _match_status(r)]
-    return rows
+
+def is_in_tab(row: dict[str, Any], production_tab: bool, status_filter: str) -> bool:
+    """줄이 고른 칸에 드는지 본다. 칸 숫자를 셀 때와 같은 판정이라 누르면 그 숫자만큼 나온다."""
+    if production_tab:
+        return bool(row.get('in_production_tab'))
+    if status_filter == HANDOVER_WAIT_STATUS:
+        return bool(row.get('in_queue', True)) and row.get('handover_badge') == 'waiting'
+    return not status_filter or (row.get('bucket') or _workbench_bucket(row)) == status_filter
 
 
 def _sort_workbench_rows(rows: list[dict[str, Any]], sort_by: str, production_tab: bool) -> None:
@@ -171,7 +164,7 @@ def _sort_workbench_rows(rows: list[dict[str, Any]], sort_by: str, production_ta
             )
 
     # 모바일 기본 목록(무한스크롤) 전용 핀: '내 차례'를 앞으로(안정 정렬로 그룹 보존).
-    # 생산 전 확정 대기 주문은 그보다 앞이다(운영에서 4쪽·8쪽 뒤에 묻혔다).
+    # 생산 전 확정 대기 주문은 그보다 앞이다(뒤쪽에 묻히면 확정이 늦어진다).
     # 명시 정렬(?sort=)이 있으면 사용자가 고른 순서를 덮지 않도록 생략한다.
     if not sort_by:
         rows.sort(key=lambda r: (

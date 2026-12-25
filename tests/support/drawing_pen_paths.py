@@ -30,7 +30,7 @@ _PATCHES = {
     "execute_single_order_write": (f"{_TRANSFER}:execute_single_order_write", f"{_NEW_TRANSFER}:execute_single_order_write"),
     "notify_partner_drawing_ready": (
         f"{_TRANSFER}:notify_partner_drawing_ready",
-        f"{_NEW_TRANSFER}:notify_partner_drawing_ready",
+        f"{_NEW_TRANSFER}_after:notify_partner_drawing_ready",
     ),
 }
 

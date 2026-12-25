@@ -20,11 +20,11 @@ from sqlalchemy.dialects import postgresql
 from werkzeug.security import generate_password_hash
 
 import foms.services.foms_unified_search as unified_search
-import foms.web.drawing.workbench as drawing_workbench
 import foms.web.orders.history as history
 from db import db_session, get_db
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, User
+from tests.support.drawing_workbench_paths import list_orders_module as drawing_workbench
 from tests.support.order_test_helpers import make_mine_order as _order
 
 _OR_MINE_RE = re.compile(r"or_\(\*\w*(mine|conds|conditions)\w*\)")

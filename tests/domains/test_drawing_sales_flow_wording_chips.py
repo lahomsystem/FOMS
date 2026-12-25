@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 
 from foms.services.orders.drawing_handover_view import _deadline_md, build_handover_view
-from foms.web.drawing import workbench as wb
+from tests.support import drawing_workbench_paths as wb
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,9 +52,8 @@ def test_turn_done_only_after_production():
 
 
 def test_latest_event_at_is_kst_not_raw_utc():
-    src = _read("foms/web/drawing/workbench.py")
-    assert "format_datetime_kst(_history_event_at_raw(last_event or {}))" in src
-    assert wb.format_datetime_kst("2026-12-15 07:16:05") == "2026-12-15 16:16:05"
+    fields = wb._row_latest_fields({}, {"action": "REMOVE", "at": "2026-12-15 07:16:05"}, None, [], "", False)
+    assert fields["latest_event_at"] == "2026-12-15 16:16:05"
 
 
 # --------------------------------------------------------------------------- 도면 마감

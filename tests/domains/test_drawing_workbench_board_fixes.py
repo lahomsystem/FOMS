@@ -106,7 +106,7 @@ def test_saved_day_is_kept():
 
 
 # ---- 4. 시공까지 끝난 주문의 '수정 요청됨' 은 기본 큐에서 뺀다 ----
-from foms.web.drawing.workbench import _row_queue_scope  # noqa: E402
+from tests.support.drawing_workbench_paths import _row_queue_scope  # noqa: E402
 
 
 def _scope(stage, *, status="RETURNED", search=None, include_confirmed=False):

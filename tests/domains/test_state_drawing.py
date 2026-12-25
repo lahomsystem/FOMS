@@ -23,7 +23,7 @@ from models import (
     OrderAttachment,
     OrderEvent,
 )
-from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
+from tests.support.drawing_handoff_paths import perform_drawing_transfer
 from tests.support.session_login import login_user as _login
 from functools import partial
 from tests.support.users import make_user

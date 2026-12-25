@@ -16,13 +16,13 @@ import pytest
 import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
 from db import db_session
-from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
 from foms.services.drawing_confirm_cleanup import (
     resolve_final_drawing_files,
     superseded_drawing_keys,
 )
 from foms.services.orders.drawing_transfer import replace_same_sheet_files, sends_only_other_sheets
 from models import Order
+from tests.support.drawing_handoff_paths import perform_drawing_transfer
 from tests.support.drawing_workbench_paths import _sheet_transfer_replaced_count
 from tests.support.users import create_user
 

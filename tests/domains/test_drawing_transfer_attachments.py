@@ -15,8 +15,8 @@ from __future__ import annotations
 from functools import partial
 
 from db import db_session
-from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
 from models import Order, OrderAttachment
+from tests.support.drawing_handoff_paths import perform_drawing_transfer
 from tests.support.users import create_user
 
 _make_user = partial(create_user, team="DRAWING", role="ADMIN")
