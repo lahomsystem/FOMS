@@ -900,7 +900,6 @@
   "foms/areas/drawing_workbench/routes/request_drawer.py": {
    "about": "요청 서랍의 주소.",
    "from": [
-    "foms/api/drawing/request_drawer.py:_inject_drawer_switch",
     "foms/api/drawing/request_drawer.py:_fail",
     "foms/api/drawing/request_drawer.py:_refusal",
     "foms/api/drawing/request_drawer.py:api_request_drawer",
@@ -1361,6 +1360,74 @@
    "from": [
     "foms/web/drawing/wizard.py:_save_send_config"
    ]
+  },
+  "foms/areas/drawing_detail/routes/blueprint.py": {
+   "about": "주문에 붙은 도면 한 장을 올리고 읽고 지우는 주소.",
+   "from": [
+    "foms/api/erp_orders_blueprint.py:logger",
+    "foms/api/erp_orders_blueprint.py:_TICKET_CATEGORY",
+    "foms/api/erp_orders_blueprint.py:_POLICY",
+    "foms/api/erp_orders_blueprint.py:_GENERIC_ERROR",
+    "foms/api/erp_orders_blueprint.py:_current_user",
+    "foms/api/erp_orders_blueprint.py:_err",
+    "foms/api/erp_orders_blueprint.py:_require_policy",
+    "foms/api/erp_orders_blueprint.py:api_upload_blueprint",
+    "foms/api/erp_orders_blueprint.py:api_blueprint_complete",
+    "foms/api/erp_orders_blueprint.py:api_get_blueprint",
+    "foms/api/erp_orders_blueprint.py:api_delete_blueprint",
+    "foms/api/erp_orders_blueprint.py:_content_type"
+   ]
+  },
+  "foms/areas/drawing_detail/service/blueprint.py": {
+   "about": "주문에 붙은 도면 한 장을 적고 지운다.",
+   "from": [
+    "foms/services/orders/blueprint_projection.py:BLUEPRINT_KEY",
+    "foms/services/orders/blueprint_projection.py:CURRENT_SUBKEY",
+    "foms/services/orders/blueprint_projection.py:VIEW_URL_PREFIX",
+    "foms/services/orders/blueprint_projection.py:EVENT_SET",
+    "foms/services/orders/blueprint_projection.py:EVENT_REPLACED",
+    "foms/services/orders/blueprint_projection.py:EVENT_DELETED",
+    "foms/services/orders/blueprint_projection.py:PROVENANCE_TICKET",
+    "foms/services/orders/blueprint_projection.py:PROVENANCE_BACKFILL",
+    "foms/services/orders/blueprint_projection.py:STORAGE_DELETE",
+    "foms/services/orders/blueprint_projection.py:get_current_blueprint",
+    "foms/services/orders/blueprint_projection.py:_view_url",
+    "foms/services/orders/blueprint_projection.py:derive_object_key",
+    "foms/services/orders/blueprint_projection.py:_write_current",
+    "foms/services/orders/blueprint_projection.py:_enqueue_storage_delete",
+    "foms/services/orders/blueprint_projection.py:set_current_blueprint",
+    "foms/services/orders/blueprint_projection.py:clear_current_blueprint"
+   ]
+  },
+  "foms/areas/drawing_detail/queries/blueprint.py": {
+   "about": "주문에 붙은 도면 한 장을 적고 지운다 — DB 를 읽고 쓰는 곳.",
+   "from": [
+    "foms/services/orders/blueprint_projection.py:_new_event",
+    "foms/services/orders/blueprint_projection.py:_remove_attachment"
+   ]
+  },
+  "foms/areas/drawing_detail/queries/blueprint_backfill.py": {
+   "about": "옛 주문의 도면 한 장을 새 자리에 채운다 — DB 를 읽고 쓰는 곳.",
+   "from": [
+    "foms/services/orders/blueprint_projection.py:BlueprintBackfillResult",
+    "foms/services/orders/blueprint_projection.py:classify_blueprint_scalar",
+    "foms/services/orders/blueprint_projection.py:_legacy_orders",
+    "foms/services/orders/blueprint_projection.py:apply_blueprint_backfill",
+    "foms/services/orders/blueprint_projection.py:remove_backfill_projection"
+   ]
+  },
+  "foms/areas/drawing_detail/service/blueprint_backfill.py": {
+   "about": "옛 주문의 도면 한 장을 새 자리에 채운다.",
+   "from": [
+    "foms/services/orders/blueprint_projection.py:BlueprintCoverageReport",
+    "foms/services/orders/blueprint_projection.py:verify_blueprint_coverage"
+   ]
+  },
+  "foms/areas/drawing_wizard/service/image_margin_trim.py": {
+   "about": "그림 둘레의 빈 여백을 잘라 낸다.",
+   "from": [
+    "foms/services/image_margin_trim.py:*"
+   ]
   }
  },
  "keep_calling": {
@@ -1383,6 +1450,7 @@
   "erp_orders_final_pen_bp.route",
   "erp_orders_item_cancel_bp.route",
   "erp_orders_revision_bp.route",
-  "erp_orders_sheet_factory_bp.route"
+  "erp_orders_sheet_factory_bp.route",
+  "erp_orders_blueprint_bp.route"
  ]
 }

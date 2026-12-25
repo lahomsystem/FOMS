@@ -283,6 +283,72 @@
       "classification": "CANONICAL",
       "owner": "CLEAN-CORE",
       "reason": "새 코드 구역이 함께 쓰는 editing — 주문 문서의 깊은 복사 · 재대입 · flag_modified 를 한곳에 모았다. REV-00 execute_order_mutation(정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 쓰고 커밋하지 않는다. 잠그지 않고 쓰는 파일은 test_rev_99.py 의 test_editing_is_only_used_where_the_order_is_locked 가 막는다."
+    },
+    {
+      "path": "foms/areas/drawing_confirm/routes/remove.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-REMOVE-ONE",
+      "reason": "foms/api/drawing/erp_orders_drawing_remove.py 를 글자 그대로 옮긴 새 자리. 컨펌 전 도면 한 장 빼기(설계서 2026-12-08-drawing-remove-one-before-confirm) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_order_mutation(DRAWING_REMOVE_ONE 정책 + If-Match + version bump + receipt) 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/areas/drawing_confirm/routes/revision.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_revision.py 를 글자 그대로 옮긴 새 자리. 수정요청·취소·반영 체크를 REV-00 execute_order_mutation 경유로 수행한다 — 세 라우트 모두 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다(version bump + receipt)."
+    },
+    {
+      "path": "foms/areas/drawing_confirm/service/receipt_command.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/services/orders/drawing_receipt_command.py 를 글자 그대로 옮긴 새 자리. 도면 수령 확정 쓰기(write_receipt_structured) — 단계 유지면 REV-00 execute_order_mutation 콜백 안에서 쓰고(version bump), 단계 이동이면 transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(FOR UPDATE 잠금 유지·버전 이미 bump, 선례 foms/api/cs/complete.py)."
+    },
+    {
+      "path": "foms/areas/drawing_fix/service/fix.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_drawing_fix.py 를 글자 그대로 옮긴 새 자리. 도면팀 [수정 시작] · [수정 취소](설계서 2026-11-25 N1 · N2) — 서버 소유 칸 structured_data.drawing_fix 를 첫 조회부터 lock_order_row(FOR UPDATE)로 잠그고, deepcopy 사본 재대입 · flag_modified 는 execute_single_order_write 콜백 안에서만 한다(버전 +1 · 영수증). 바뀐 장이 없으면 쓰지 않고 되감는다."
+    },
+    {
+      "path": "foms/areas/drawing_fix/service/sheet_factory.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_sheet_factory.py 를 글자 그대로 옮긴 새 자리. 도면 장의 공장 지정(설계서 2026-11-23-production-self-claim-and-factory2 §6-3 · §7) — 서버 소유 칸 structured_data.drawing_factory 를 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다(If-Match · 행 잠금 · 버전 +1 · 멱등 영수증). 같은 값이면 쓰지 않고 되감는다."
+    },
+    {
+      "path": "foms/areas/drawing_handoff/routes/cancel_transfer.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "WIZ-TRANSFER-01",
+      "reason": "foms/api/drawing/erp_orders_drawing.py 를 글자 그대로 옮긴 새 자리. 도면 전달·작업실 대기 전달(perform_drawing_transfer)은 lock_order_row 로 첫 조회를 잠그고 REV-00 execute_order_mutation 콜백(execute_single_order_write) 안에서 쓴다. 전달 취소는 같은 FOR UPDATE 잠금 아래에서 mutation_version 을 직접 bump 한다(회수 파일 유무와 무관, OrderEvent source outbox 예약과 같은 business tx — REV-00 계약 동등 metadata)."
+    },
+    {
+      "path": "foms/areas/drawing_handoff/routes/revision_check.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_revision.py 를 글자 그대로 옮긴 새 자리. 수정요청·취소·반영 체크를 REV-00 execute_order_mutation 경유로 수행한다 — 세 라우트 모두 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다(version bump + receipt)."
+    },
+    {
+      "path": "foms/areas/drawing_handoff/service/transfer.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "WIZ-TRANSFER-01",
+      "reason": "foms/api/drawing/erp_orders_drawing.py 를 글자 그대로 옮긴 새 자리. 도면 전달·작업실 대기 전달(perform_drawing_transfer)은 lock_order_row 로 첫 조회를 잠그고 REV-00 execute_order_mutation 콜백(execute_single_order_write) 안에서 쓴다. 전달 취소는 같은 FOR UPDATE 잠금 아래에서 mutation_version 을 직접 bump 한다(회수 파일 유무와 무관, OrderEvent source outbox 예약과 같은 business tx — REV-00 계약 동등 metadata)."
+    },
+    {
+      "path": "foms/areas/drawing_wizard/routes/state.py",
+      "classification": "CANONICAL",
+      "owner": "WIZ-01",
+      "reason": "foms/api/drawing/wizard.py 를 글자 그대로 옮긴 새 자리. 도면 마법사 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump 으로 수행한다."
+    },
+    {
+      "path": "foms/areas/drawing_wizard/service/blank_cleanup.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-BLANK-SHEET",
+      "reason": "foms/services/orders/drawing_blank_cleanup.py 를 글자 그대로 옮긴 새 자리. 이미 뜬 빈 도면 장 치우기 · 되돌리기(설계서 2026-12-16-blank-drawing-sheets, 운영 도구 tools/ops/exclude_blank_drawing_sheets.py) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_single_order_write(DRAWING_REMOVE_ONE 정책 + FOR UPDATE + version bump + receipt) 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/areas/drawing_wizard/service/common.py",
+      "classification": "CANONICAL",
+      "owner": "WIZ-01",
+      "reason": "foms/api/drawing/wizard.py 를 글자 그대로 옮긴 새 자리. 도면 마법사 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump 으로 수행한다."
     }
   ]
 }

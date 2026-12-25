@@ -61,7 +61,9 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 까닭을 이 주석에 한 줄 남긴다.
 #: 2026-11-30: 커밋해 둔 인벤토리(JSON)와 견주던 것을 이 상수로 바꿨다. 그 JSON 은 푸시 전
 #: 도구가 자동으로 다시 만들어 새 EXTERNAL 이 그대로 기준이 됐다(9월 11일 24 → 11월 30일 34).
-_EXTERNAL_BASELINE = 34
+#: 2026-12-25: 34 → 40. 도면 구역을 새 폴더로 복제하는 동안 같은 쓰기가 두 벌이 된다. 여섯 모두 옛 자리도
+#: EXTERNAL 인 것의 사본이다(AS 도면 · 주문 바뀜 알림 · 제품 취소 · 도면 파일 · 담당 지정 둘). 옛 코드를 지우면 내린다.
+_EXTERNAL_BASELINE = 40
 
 
 def _load_scanner():
