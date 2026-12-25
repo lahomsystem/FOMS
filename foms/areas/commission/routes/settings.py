@@ -59,7 +59,7 @@ def api_save_freelancer():
                                                    actor_user_id=actor_id)
         # 3단계 보기 범위: 맞출 이름 · 켜고 끔이 바뀌면 그 사람의 주문 연결을 같은 트랜잭션에서 다시 맞춘다(알림 없음).
         links = resync_freelancer_links(db, config.user_id)
-        # 겹 5: 켜진 프리랜서면 옛 알림 숨김(연결을 다시 맞춘 뒤 — 남길 알림 판정이 새 연결을 본다).
+        # 켜진 프리랜서면 옛 알림 숨김(연결을 다시 맞춘 뒤 — 남길 알림 판정이 새 연결을 본다).
         side = (apply_designation_side_effects(db, config.user_id, actor_id) if config.active
                 else {"notifications_hidden": 0})
         db.add(SecurityLog(

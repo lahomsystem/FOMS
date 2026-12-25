@@ -17,7 +17,7 @@ from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.sales_commission.names import normalize_name
 from foms.services.settlement_deductions import valid_deductions
 
-# 거래구분(§3.1). 요율 이력의 칸 이름은 :data:`RATE_FIELD_BY_DEAL` 이 정한다.
+# 거래구분. 요율 이력의 칸 이름은 :data:`RATE_FIELD_BY_DEAL` 이 정한다.
 DEAL_LAHOM = "LAHOM"  # noqa: FOMS1 — 마감 사본에 저장된 값이라 바꾸면 옛 마감을 못 읽는다
 DEAL_HAUD = "HAUD"
 DEAL_PERSONAL = "PERSONAL"
@@ -30,7 +30,7 @@ RATE_FIELD_BY_DEAL = {
     DEAL_PERSONAL: "personal_bp",
 }
 
-# 시공 완료 = 메인 단계(orders.erp_stage_code)가 이 값들(J1). order.status · AS 축은 보지 않는다.
+# 시공 완료 = 메인 단계(orders.erp_stage_code)가 이 값들. order.status · AS 축은 보지 않는다.
 COMPLETED_STAGES = frozenset({"CS", "COMPLETED"})
 
 # 세금 방식(D11).
@@ -78,7 +78,7 @@ def _to_ymd(value: Any) -> str | None:
 
 
 def eligibility_date(measurement_date: Any, received_date: Any, created_at: Any) -> str | None:
-    """대상 여부 · 실측일 기준 달의 기준 날짜(§3.2 · D15).
+    """대상 여부 · 실측일 기준 달의 기준 날짜.
 
     Args:
         measurement_date: ``schedule.measurement.date`` 원본 값.
@@ -116,7 +116,7 @@ def is_eligible(measurement_date: Any, received_date: Any, created_at: Any, star
 
 
 def completion_month(stage_code: Any, construction_date: Any) -> str | None:
-    """시공 완료 달(§3.3 · J1). 지급 기준 달이다.
+    """시공 완료 달. 지급 기준 달이다.
 
     Args:
         stage_code: ``orders.erp_stage_code``.
@@ -133,7 +133,7 @@ def completion_month(stage_code: Any, construction_date: Any) -> str | None:
 
 
 def measurement_month(measurement_date: Any, received_date: Any, created_at: Any) -> str | None:
-    """실측일 기준 달(§3.3 · D7). 보기 전용이라 단계 조건이 없다.
+    """실측일 기준 달. 보기 전용이라 단계 조건이 없다.
 
     Args:
         measurement_date: 실측일 원본 값.
@@ -196,7 +196,7 @@ def resolve_owner(
     is_naver: bool,
     match_map: Mapping[str, Any] | None,
 ) -> tuple[int | None, str | None]:
-    """수수료 주인과 거래구분(§3.1 · J8 · J10). 완전 일치만 인정한다.
+    """수수료 주인과 거래구분. 완전 일치만 인정한다.
 
     1. 발주사가 맞출 이름이면 → (그 프리랜서, 개인영업).
     2. 아니면 대표 담당자가 맞출 이름이면 → (그 프리랜서, 발주사로 정한 거래구분):
@@ -227,7 +227,7 @@ def resolve_owner(
 
 
 def commission_shipping_price(sd: Any) -> int | None:
-    """수수료용 출고가 = 주문 화면 출고가에서 취소 품목 값만 뺀 것(§3.4 · D2 · D18).
+    """수수료용 출고가 = 주문 화면 출고가에서 취소 품목 값만 뺀 것.
 
     공식과 예외 모양은 ``erp_shipping_price_from_structured`` 를 그대로 따른다(그 함수는 주문
     화면 숫자라 바꾸지 않는다). 취소 품목이 없으면 그 함수의 결과를 그대로 돌려준다.
@@ -259,7 +259,7 @@ def commission_shipping_price(sd: Any) -> int | None:
 
 
 def sales_deduction_total(sd: Any, user_id: Any) -> int:
-    """프리랜서 귀속 영업 차감 합(§3.4 · D13).
+    """프리랜서 귀속 영업 차감 합.
 
     유효한 차감(:func:`foms.services.settlement_deductions.valid_deductions` — 취소 표시 없음) 중
     부서 SALES · 귀속 사람 = ``user_id`` 인 기록의 금액 절대값을 더한다. 차감 금액은 음수로 저장된다.
@@ -292,7 +292,7 @@ def rate_bp_for(
     deal_type: str,
     override_bp: int | None,
 ) -> int | None:
-    """그 줄에 적용할 요율(basis point, 100bp = 1%)(§3.4 · D4 · D16).
+    """그 줄에 적용할 요율(basis point, 100bp = 1%).
 
     Args:
         rates: 프리랜서 요율 이력. 줄마다 ``effective_month``(``YYYY-MM``)와 거래구분별 요율 칸(:data:`RATE_FIELD_BY_DEAL`).
@@ -328,7 +328,7 @@ def rate_bp_for(
 
 
 def commission_amount(base: int, bp: int) -> int:
-    """수수료 = 기준액 × 요율, 원 단위 반올림(J3).
+    """수수료 = 기준액 × 요율, 원 단위 반올림.
 
     Args:
         base: 기준액(출고가 − 시공비 − 차감). 0 미만이면 0 으로 본다(D1).
@@ -346,7 +346,7 @@ def line_commission(
     deduction_total: int | None,
     bp: int | None,
 ) -> int | None:
-    """주문 한 줄의 수수료(§3.4 · D1).
+    """주문 한 줄의 수수료.
 
     Args:
         shipping_price: 수수료용 출고가(:func:`commission_shipping_price`).
@@ -364,7 +364,7 @@ def line_commission(
 
 
 def tax_breakdown(gross: int, tax_type: str) -> dict[str, int]:
-    """마감 합계에 세금을 한 번 매긴다(§3.5 · D11 · J3).
+    """마감 합계에 세금을 한 번 매긴다.
 
     - 3.3% 원천징수: 소득세 = 합계 × 3% (10원 미만 버림), 지방소득세 = 소득세 × 10%
       (10원 미만 버림), 실지급 = 합계 − 둘.

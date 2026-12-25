@@ -154,45 +154,45 @@ def test_zero_unit_item_with_units_override_builds_line():
 
 
 # ── §5.10 붙여 쓴 이름 나누기 ────────────────────────────
-NAMES = ["장동준", "김우일", "이교득", "고동일", "정창훈", "이기복", "최장규"]
+NAMES = ["홍길동", "김철수", "이영희", "박민수", "최지우", "정하나", "한가람"]
 
 
 def test_split_names_with_item_numbers():
-    result = split_name("장동준(12)김우일(3)이교득(45)", NAMES)
+    result = split_name("홍길동(12)김철수(3)이영희(45)", NAMES)
     assert result.split and result.ok
-    assert [(p.name, p.items) for p in result.parts] == [("장동준", (1, 2)), ("김우일", (3,)), ("이교득", (4, 5))]
-    assert names_for_item(["장동준(12)김우일(3)이교득(45)"], 3, 5, NAMES).names == ("김우일",)
-    assert names_for_item(["장동준(12)김우일(3)이교득(45)"], 5, 5, NAMES).names == ("이교득",)
+    assert [(p.name, p.items) for p in result.parts] == [("홍길동", (1, 2)), ("김철수", (3,)), ("이영희", (4, 5))]
+    assert names_for_item(["홍길동(12)김철수(3)이영희(45)"], 3, 5, NAMES).names == ("김철수",)
+    assert names_for_item(["홍길동(12)김철수(3)이영희(45)"], 5, 5, NAMES).names == ("이영희",)
 
 
 def test_split_digits_without_brackets_and_plain_names():
-    result = split_name("고동일145", NAMES)
-    assert [(p.name, p.items) for p in result.parts] == [("고동일", (1, 4, 5))]
-    assert names_for_item(["고동일145", "정창훈"], 2, 5, NAMES).names == ("정창훈",)
-    assert names_for_item(["고동일145", "정창훈"], 4, 5, NAMES).names == ("고동일", "정창훈")
-    plain = split_name("정창훈이기복최장규", NAMES)
-    assert [(p.name, p.items) for p in plain.parts] == [("정창훈", ()), ("이기복", ()), ("최장규", ())]
+    result = split_name("박민수145", NAMES)
+    assert [(p.name, p.items) for p in result.parts] == [("박민수", (1, 4, 5))]
+    assert names_for_item(["박민수145", "최지우"], 2, 5, NAMES).names == ("최지우",)
+    assert names_for_item(["박민수145", "최지우"], 4, 5, NAMES).names == ("박민수", "최지우")
+    plain = split_name("최지우정하나한가람", NAMES)
+    assert [(p.name, p.items) for p in plain.parts] == [("최지우", ()), ("정하나", ()), ("한가람", ())]
 
 
 def test_split_failures_and_no_split_cases():
-    assert names_for_item(["고동일145"], 1, 3, NAMES).failed          # 품목이 셋뿐인데 4 · 5번
-    leftover = split_name("정창훈x이기복", NAMES)
+    assert names_for_item(["박민수145"], 1, 3, NAMES).failed          # 품목이 셋뿐인데 4 · 5번
+    leftover = split_name("최지우x정하나", NAMES)
     assert leftover.leftover == "x" and not leftover.ok
-    assert split_name("정창훈", NAMES).split is False
-    stranger = split_name("홍길동", NAMES)
-    assert stranger.split is False and [p.name for p in stranger.parts] == ["홍길동"]
+    assert split_name("최지우", NAMES).split is False
+    stranger = split_name("임꺽정", NAMES)
+    assert stranger.split is False and [p.name for p in stranger.parts] == ["임꺽정"]
 
 
 def test_split_names_flow_into_lines():
     roster = Roster(names=tuple(NAMES))
-    cell = ("장동준(12)김우일(3)이교득(45)",)
+    cell = ("홍길동(12)김철수(3)이영희(45)",)
     c = calc([od(1, *(it(f"r{i}", 5, cell) for i in range(5)))], roster=roster)
     by_ref = {ln.item_ref: ln for ln in lines_of(c)}
-    assert by_ref["r2"].worker == "김우일" and by_ref["r2"].share == 5
+    assert by_ref["r2"].worker == "김철수" and by_ref["r2"].share == 5
     assert by_ref["r2"].name_split and by_ref["r2"].name_sources == cell
     assert not by_ref["r2"].checks
 
-    bad = calc([od(1, *(it(f"r{i}", 5, ("고동일145",)) for i in range(3)))], roster=roster)
+    bad = calc([od(1, *(it(f"r{i}", 5, ("박민수145",)) for i in range(3)))], roster=roster)
     assert lines_of(bad) and all(REASON_NAME_SPLIT_FAILED in ln.checks for ln in lines_of(bad))
 
 

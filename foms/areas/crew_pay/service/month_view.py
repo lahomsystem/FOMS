@@ -394,7 +394,7 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
     people, checks, readings, notices = _adjusted(db, month, by_month, settings=settings, roster=roster, reader=reader)
     people = attach_advances(db, month, people, statements_by_month=by_month, settings=settings, canon=roster.canon,
                              recompute=lambda m: _adjusted(db, m, _statements_by_month(db, m), settings=settings,
-                                                           roster=roster, reader=reader)[0])   # 가불(§3.8)
+                                                           roster=roster, reader=reader)[0])   # 가불
     people, checks, notices = without_as_duty(as_duty_keys(db, settings, roster.canon), roster.canon, people, checks,
                                               notices)   # AS 담당 기사님은 목록에서 뺀다
     for p in people:

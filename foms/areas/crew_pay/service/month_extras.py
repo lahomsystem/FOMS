@@ -15,7 +15,7 @@ from models import InstallerPayEntry, Order, User
 __all__ = ["NO_CUSTOMER", "STATUS_ALL", "STATUS_DONE", "STATUS_FILTERS", "STATUS_NOT_DONE", "decorate_people", "entry_meta",
            "entries_with_names", "fill_snapshot", "mark_co_workers", "order_info", "status_filter", "with_order_info"]
 
-#: 시공 끝 거르기(``status``) — 전체 · 끝남만 · 끝 누르지 않음만(시안 '시공 끝' 고르기).
+#: 시공 끝 거르기(``status``) — 전체 · 끝남만 · 끝 누르지 않음만('시공 끝' 고르기).
 STATUS_ALL, STATUS_DONE, STATUS_NOT_DONE = "all", "done", "notdone"
 STATUS_FILTERS = (STATUS_ALL, STATUS_DONE, STATUS_NOT_DONE)
 

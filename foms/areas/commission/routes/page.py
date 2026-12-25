@@ -56,7 +56,7 @@ def _month_for_order(db, order_id: Optional[int], viewer: Any = None) -> Optiona
     if not order_id:
         return None
     order = db.get(Order, order_id)
-    # 볼 수 없는 주문이면 달조차 알려 주지 않는다(남의 주문 번호로 시공 달 · 완료 여부를 캐는 길 — T15 지적).
+    # 볼 수 없는 주문이면 달조차 알려 주지 않는다(남의 주문 번호로 시공 달 · 완료 여부를 캐는 길).
     if order is None or not user_can_read_order(viewer, order):
         return None
     fields = calc.extract_order_fields(order.structured_data if isinstance(order.structured_data, dict) else {})

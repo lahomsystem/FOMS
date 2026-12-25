@@ -6,7 +6,7 @@ from typing import Any, Mapping, Optional
 
 __all__ = ["DEFAULT_FREIGHT", "freight_for_km", "freight_for_meters", "km_from_meters", "normalize_freight_rule"]
 
-#: 운임 규칙 처음 값(정본 §4). 열쇠 이름은 설정 모양(§5.2.2)과 같다.
+#: 운임 규칙 처음 값. 열쇠 이름은 저장한 설정과 같다.
 DEFAULT_FREIGHT: dict[str, int] = {
     "free_km": 80,      # 이 거리보다 짧으면 0원
     "base": 30_000,     # 이 거리부터 드리는 기본 운임

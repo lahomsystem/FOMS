@@ -123,7 +123,7 @@ def input_payload(order_id: int, row: Optional[SalesCommissionInput]) -> dict[st
 # 줄 만들기
 # --------------------------------------------------------------------------
 def _scope_filters() -> tuple:
-    """모든 기준 공통 — ERP 주문 · 초안/삭제 아님 · 협력사 주문 아님(§3.1 제외 규칙)."""
+    """모든 기준 공통 — ERP 주문 · 초안/삭제 아님 · 협력사 주문 아님."""
     return (
         Order.active_filter(),
         Order.is_erp_order.is_(True),
@@ -171,7 +171,7 @@ def _build_row(order: Any, sd: dict, fields: dict[str, Any], *, cfg: FreelancerC
                     if input_row is not None and input_row.install_cost is not None else None)
     override = (int(input_row.rate_override_bp)
                 if input_row is not None and input_row.rate_override_bp is not None else None)
-    # 요율은 시공 완료 달 기준(§3.4). 아직 완료 전(실측일 기준 예상 줄)이면 실측 달로 어림한다.
+    # 요율은 시공 완료 달 기준. 아직 완료 전(실측일 기준 예상 줄)이면 실측 달로 어림한다.
     rate_month = done_month or measured_month
     rate_bp = calc.rate_bp_for([r.as_dict() for r in cfg.rates], rate_month, deal_type, override)
     commission = calc.line_commission(shipping, install_cost, deduction_total, rate_bp)
@@ -332,7 +332,7 @@ def commission_rows(db, user_id: int, month: str, basis: str = BASIS_COMPLETION)
 def commission_row_for_order(db, order_id: int) -> Optional[dict[str, Any]]:
     """주문 한 건의 수수료 줄(시공비 저장 뒤 다시 그릴 때). 주인이 켜진 프리랜서가 아니거나 대상이 아니면 None.
 
-    주인은 설정의 맞출 이름으로 정한다(§3.1). 기준은 시공 완료 — 아직 완료 전이면 ``FORECAST`` 줄이다.
+    주인은 설정의 맞출 이름으로 정한다. 기준은 시공 완료 — 아직 완료 전이면 ``FORECAST`` 줄이다.
     """
     configs = active_freelancers(db)
     if not configs:
@@ -358,7 +358,7 @@ def commission_row_for_order(db, order_id: int) -> Optional[dict[str, Any]]:
 
 
 def current_values(db, order_ids: Iterable[int], user_id: int) -> dict[int, dict[str, Any]]:
-    """마감에 들어간 주문들의 지금 값 — 조정 줄 다시 계산용(설계서 §8.2 · J9 — 플랜 T12).
+    """마감에 들어간 주문들의 지금 값 — 조정 줄 다시 계산용.
 
     조회는 주문 1번 · 시공비 입력 1번. 주인 · 거래구분 · 대상 여부는 다시 판정하지 않는다(마감 때 굳힌 값을 쓴다).
     차감은 ``user_id``(굳힌 주인)에게 붙은 유효 영업 차감만 더한다. 지워졌거나 초안 · 협력사 주문은 결과에 없다.

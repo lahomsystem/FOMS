@@ -8,7 +8,7 @@ from typing import Any, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 
-#: '시공비 아님' 분류 — 0원 · 확인 필요(정본 §2 "0원, 확인 필요로").
+#: '시공비 아님' 분류 — 0원으로 두고 확인 필요에 올린다.
 CATEGORY_NOT_INSTALL = "시공비 아님"
 
 # ── 확인 필요 까닭(화면 글) ───────────────────────────────
@@ -28,7 +28,7 @@ REASON_NO_ITEMS = "품목 없음"           # 이 달 시공일이 있는데 살
 REASON_WORKERS_CHANGED = "시공자 바뀜"  # AS 접수 전 시공자와 지금 시공자 칸이 다르다(본 시공 줄을 지금 이름으로 못 센다)
 REASON_AS_PAY_DECIDE = "유상 AS · 시공비 판단 필요"  # 월급 AS 기사님이 나간 유상 AS — 회계 담당자가 드릴지 정한다
 
-#: 단가 · 금액을 직접 넣으면 풀리는 까닭(§5.1.3 · §5.1.7).
+#: 단가 · 금액을 직접 넣으면 풀리는 까닭.
 PRICE_REASONS = frozenset({REASON_NO_CATEGORY, REASON_NO_RATE, REASON_NOT_INSTALL, REASON_SIZE_CHECK})
 
 #: 누가 갔는지가 흔들리는 까닭 — 이런 줄이 든 날은 운임도 보류한다(days 참고).
@@ -38,7 +38,7 @@ NAME_REASONS = frozenset({REASON_UNKNOWN_NAME, REASON_NAME_SPLIT_FAILED, REASON_
 #: 출고 화면이 AS 방문을 싣는 상태(``shipment_dashboard_helpers.py:22``).
 AS_STATUSES = frozenset({"AS", "AS_RECEIVED", "AS_COMPLETED"})
 
-#: 옛 자료에 남았을 수 있는 취소 상태 글자(§5.1.1 주의 3).
+#: 옛 자료에 남았을 수 있는 취소 상태 글자.
 CANCELLED_STATUSES = frozenset({"CANCELLED", "CANCELED"})
 
 
@@ -65,7 +65,7 @@ class Roster:
         names: 출고 설정 시공자 · AS 기사 · 별도 시공 상자 이름(보여 줄 글자).
         separate: 별도 시공 상자 ``{정규화 이름: 'partner' | 'outsource'}``(``separate_install.separate_map`` 결과).
         as_technicians: AS 기사 이름.
-        aliases: 시공비 설정 기사님 줄의 옛 이름 ``{옛 이름: 지금 이름}`` — 한 사람으로 합친다(§5.2.6).
+        aliases: 시공비 설정 기사님 줄의 옛 이름 ``{옛 이름: 지금 이름}`` — 한 사람으로 합친다.
     """
 
     names: tuple[str, ...] = ()
@@ -170,9 +170,9 @@ class RemakeLine(RemakeDetail):
 
 @dataclass(frozen=True)
 class LineOverride:
-    """품목 줄 직접 고침(§5.1.7). ``amount`` 가 있으면 '금액 직접', 없으면 ``units`` · ``unit_price`` 로 다시 셈한다.
+    """품목 줄 직접 고침. ``amount`` 가 있으면 '금액 직접', 없으면 ``units`` · ``unit_price`` 로 다시 셈한다.
 
-    ``item_name`` · ``item_units`` 는 고칠 때 적어 둔 품목 이름 · 자수(§5.6.6 끝 줄). 적어 두었는데 지금 품목과 다르면 고침을
+    ``item_name`` · ``item_units`` 는 고칠 때 적어 둔 품목 이름 · 자수. 적어 두었는데 지금 품목과 다르면 고침을
     덮지 않고 그 줄을 '짝을 잃은 고침'으로 올린다(엉뚱한 품목에 붙지 않게). 안 적었으면(None) 견주지 않는다.
     """
 
@@ -194,7 +194,7 @@ class LineOverride:
 
 @dataclass(frozen=True)
 class Dismissal:
-    """[시공비 없음으로 확정](§5.1.9). 확정 때의 품목 이름 · 자수와 지금 값이 다르면 풀린다."""
+    """[시공비 없음으로 확정]. 확정 때의 품목 이름 · 자수와 지금 값이 다르면 풀린다."""
 
     day: str
     order_id: int
@@ -207,7 +207,7 @@ class Dismissal:
 
 @dataclass(frozen=True)
 class AsConfirm:
-    """AS 줄 확정(``kind='AS_VISIT'``, §5.1.10). ``slot_worker`` 는 자동 줄에 미리 채운 이름(빈 줄이면 "").
+    """AS 줄 확정(``kind='AS_VISIT'``). ``slot_worker`` 는 자동 줄에 미리 채운 이름(빈 줄이면 "").
 
     ``absent`` 는 '이 기사님은 실제로 안 갔다' — 그 줄을 0원으로 닫고 그날 그분의 다녀온 곳(운임)에 넣지 않는다.
     """

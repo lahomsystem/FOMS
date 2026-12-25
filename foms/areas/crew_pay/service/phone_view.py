@@ -46,10 +46,10 @@ INQUIRY_API = "/api/installer-pay/my/inquiries"
 STATE_LIVE, STATE_CLOSED, STATE_EMPTY, STATE_UNLINKED = "live", "closed", "empty", "unlinked"
 STATE_HIDDEN = "hidden"   # 설정에서 기사님 폰을 막아 둔 때
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
-_TAX_LABELS = {TAX_WITHHOLD: "3.3% 떼고 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}   # 시안 taxRows 306~308줄
-_STEPS = (("셈하는 중", "매일 바뀜"), ("사무실 확인", "금액 맞춤"), ("마감", "숫자 굳음"))   # 시안 stepsHtml 320줄
+_TAX_LABELS = {TAX_WITHHOLD: "3.3% 떼고 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}
+_STEPS = (("셈하는 중", "매일 바뀜"), ("사무실 확인", "금액 맞춤"), ("마감", "숫자 굳음"))
 
-#: 문의 사유 칩(시안 overlay5 말투). 열쇠는 ``inquiries.REASONS`` 와 같다.
+#: 문의 사유 칩. 열쇠는 ``inquiries.REASONS`` 와 같다.
 REASON_CHIPS = {"UNITS": "자수가 달라요", "MATE": "같이 간 사람이 달라요", "MISSING_DAY": "빠진 날이 있어요",
                 "FREIGHT_EXTRA": "운임 · 추가", "OTHER": "기타"}
 _KIND_CARRY = "carry"
@@ -132,7 +132,7 @@ def month_label(month: str) -> str:
 
 
 def _month_end(month: str) -> str:
-    """그 달 말일 ``M/D`` (시안 '12/31 마감')."""
+    """그 달 말일 ``M/D`` ('12/31 마감' 의 날짜)."""
     year, mon = int(month[:4]), int(month[5:7])
     return f"{mon}/{calendar.monthrange(year, mon)[1]}"
 
@@ -181,7 +181,7 @@ def _summary(person: Mapping[str, Any], tally: Mapping[str, Any], *, show_all: b
         "rows": [{"name": n, "won": signed_won(v) if signed else won(v)} for n, v, signed in parts if v],
         "gross": won(gross), "net_label": label, "net": won(net), "floor": floor,
         "advances": [], "left_label": "", "left": "",
-        "carry_out": to_int(person.get("advance_carry_out")),   # 다음 달로 넘기는 가불(§3.9)
+        "carry_out": to_int(person.get("advance_carry_out")),   # 다음 달로 넘기는 가불
     }
     if show_all:
         taxes: list[dict[str, str]] = []
@@ -202,7 +202,7 @@ def _summary(person: Mapping[str, Any], tally: Mapping[str, Any], *, show_all: b
 
 
 def _md(day: Any, pad_day: bool = False) -> str:
-    """'M/D' — 가불 줄은 시안 ADV(316줄) 대로 날을 두 자리로('12/08')."""
+    """'M/D' — 가불 줄은 날을 두 자리로 적는다('12/08')."""
     text = str(day or "")
     if not (len(text) >= 10 and text[5:7].isdigit()):
         return text
@@ -246,7 +246,7 @@ def _hero(person: Mapping[str, Any], state: str, kind: str, month: str, summary:
     advance = sum(to_int(a.get("amount")) for a in person.get("advances") or [] if isinstance(a, Mapping))
     advance += to_int(person.get("advance_carry_in"))
     sub = [f"합계 {summary['gross']}"]
-    # 지급 방식 한 줄은 두 공개 수준 모두 보인다(설계서 표 · 시안 ② 377줄). 세금 줄만 '전부'에서.
+    # 지급 방식 한 줄은 두 공개 수준 모두 보인다. 세금 줄만 '전부'에서.
     if summary.get("taxes") or (not show_all and summary["tax_label"] != _TAX_LABELS[TAX_NONE]):
         sub.append(summary["tax_label"])
     if advance and after is not None:   # 큰 숫자가 가불을 뺀 값일 때만 "뺌" 을 붙인다(큰 숫자와 안내가 늘 맞게)
@@ -317,7 +317,7 @@ def _progress(person: Mapping[str, Any], state: str) -> tuple[str, int]:
 def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, this_month: str,
           months: list[Mapping[str, Any]], row: Any, month_closed: bool, ask: Any, today: date,
           link: Callable[[str], str], unlinked: bool = False) -> dict[str, Any]:
-    """폰 화면 자료 한 벌. 칸 목록은 모듈 머리글과 설계서 §3 을 본다."""
+    """폰 화면 자료 한 벌. 칸 목록은 모듈 머리글에 있다."""
     level, office_phone, pay_day = _phone_settings(db)
     show_all = level == "all"
     view = _blank_view(level=level, office_phone=office_phone, month=month, this_month=this_month, months=months, link=link)

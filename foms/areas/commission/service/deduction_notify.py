@@ -12,7 +12,7 @@ from models import Notification, Order, User
 
 NOTIFICATION_TYPE = "SALES_COMMISSION_DEDUCTION"
 
-#: 프리랜서 내 수수료 화면(T7). 폰 알림 · 알림 목록이 같은 곳을 연다.
+#: 프리랜서 내 수수료 화면. 폰 알림 · 알림 목록이 같은 곳을 연다.
 MY_COMMISSION_URL = "/erp/my-commission"
 _SALES = "SALES"
 

@@ -31,7 +31,7 @@ __all__ = [
     "usable_distance_m",
 ]
 
-#: 기사님 하루 기준 자수(정본 §2 "기사님 하루에 5자") — 단가표 판에 ``min_day_units`` 가 없을 때 쓴다.
+#: 기사님 하루 기준 자수. 단가표 판에 ``min_day_units`` 가 없을 때 쓴다.
 DEFAULT_MIN_DAY_UNITS = 5
 KIND_FREIGHT = "freight"
 KIND_FILL = "fill"
@@ -54,7 +54,7 @@ def day_min_units(config: Optional[Mapping[str, Any]], day: str) -> Fraction:
 
 def usable_distance_m(*, current_hash: Any, stored_hash: Any, geocode_status: Any,
                       remembered_m: Optional[int]) -> Optional[int]:
-    """기억해 둔 거리를 써도 되는가(§5.1.5) — 지금 주소 지문이 저장 지문과 같고 좌표 상태가 'success' 일 때만.
+    """기억해 둔 거리를 써도 되는가 — 지금 주소 지문이 저장 지문과 같고 좌표 상태가 'success' 일 때만.
 
     주소를 고친 뒤 좌표 채우기가 잠깐 실패하면 상태만 'pending' 이 되고 지문 · 좌표는 옛것이 남는다. 그때 옛 거리를 쓰지
     않으려고 둘 다 본다. 못 쓰면 None('거리를 못 잼').
@@ -68,7 +68,7 @@ def usable_distance_m(*, current_hash: Any, stored_hash: Any, geocode_status: An
 
 @dataclass(frozen=True)
 class DayOverride:
-    """운임 · 채움 직접 고침(§5.1.7 — 하루 값이라 금액 바로 넣기만). 열쇠는 (날 · 기사님 · 고친 것)."""
+    """운임 · 채움 직접 고침(하루 값이라 금액만 넣는다). 열쇠는 (날 · 기사님 · 고친 것)."""
 
     day: str
     worker: str
@@ -79,7 +79,7 @@ class DayOverride:
 
 @dataclass(frozen=True)
 class Extra:
-    """추가 금액(§5.1.6). 넣은 그 기사님 · 그날에만 붙는다.
+    """추가 금액. 넣은 그 기사님 · 그날에만 붙는다.
 
     ``extra_key`` 로 그날 단가 묶음의 추가 항목을 고르면 단가 × 수량, '금액 직접' 항목이나 항목 없이 넣으면 ``amount``.
     """
@@ -321,7 +321,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
                  manual_km: Optional[Mapping[int, int]] = None, addresses: Optional[Mapping[int, Any]] = None,
                  day_overrides: Iterable[DayOverride] = (), extras: Iterable[Extra] = (),
                  min_units: Any = None) -> tuple[list[DayResult], list[Check]]:
-    """기사님 · 하루마다 묶어 최소 자수 채움 · 운임 · 추가 금액을 낸다(§5.1.2 '나').
+    """기사님 · 하루마다 묶어 최소 자수 채움 · 운임 · 추가 금액을 낸다.
 
     Args:
         lines: :func:`~foms.areas.crew_pay.service.lines.build_lines` 결과.

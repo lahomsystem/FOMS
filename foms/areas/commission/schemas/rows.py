@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-#: "본인 수정" 표시(§2.1-6) — 프리랜서 본인이 바꾸면 수수료가 달라지는 칸.
+#: "본인 수정" 표시 — 프리랜서 본인이 바꾸면 수수료가 달라지는 칸.
 SELF_EDIT_PATHS = (
     "parties.orderer.name",
     "schedule.measurement.date",
     "schedule.construction.date",
     "totals.shipping_price",
-    # T18 R3: 대표 담당 · 담당 명단은 수수료 주인을 정한다(바꾸기 막음은 겹 4 — 그래도 기록은 남긴다).
+    # 대표 담당과 담당 명단은 수수료 주인을 정한다. 본인은 바꾸지 못하지만, 바뀌면 기록은 남긴다.
     "parties.manager.name",
     "parties.manager.names",
 )

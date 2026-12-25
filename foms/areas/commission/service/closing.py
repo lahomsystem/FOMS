@@ -86,7 +86,7 @@ def _check_user_id(user_id: Any) -> int:
 
 
 def _normal_line(row: dict[str, Any]) -> dict[str, Any]:
-    """``DONE`` 줄 하나 → 굳힌 마감 줄(§4.3 줄 모양 + 시공 완료 달)."""
+    """``DONE`` 줄 하나 → 굳힌 마감 줄(시공 완료 달도 넣는다)."""
     return {
         "order_id": int(row["order_id"]),
         "kind": KIND_NORMAL,
@@ -104,7 +104,7 @@ def _normal_line(row: dict[str, Any]) -> dict[str, Any]:
 def _compute(db, cfg: FreelancerConfig, month: str) -> dict[str, Any]:
     """마감 줄 · 합계 · 세금 · 기다리는 줄 · 조정에서 빠진 주문(쿼리는 :func:`commission_rows` 한 번 + 조정 3번).
 
-    조정 줄(§8.2)은 F 의 앞선 마감 전부를 다시 센다 — 첫 마감은 앞선 마감이 없어 조정이 없다.
+    조정 줄은 그 프리랜서의 앞선 마감 전부를 다시 센다 — 첫 마감은 앞선 마감이 없어 조정이 없다.
     """
     data = commission_rows(db, cfg.user_id, month, BASIS_COMPLETION)
     normal: list[dict[str, Any]] = []
@@ -117,7 +117,7 @@ def _compute(db, cfg: FreelancerConfig, month: str) -> dict[str, Any]:
                             "completion_month": row.get("completion_month")})
     adjust, skipped = compute_adjustments(db, cfg.user_id)
     lines = normal + adjust
-    gross = sum(int(line["commission"]) for line in lines)  # 일반 + 조정. 0 이하면 마감 거부(§8.1)
+    gross = sum(int(line["commission"]) for line in lines)  # 일반 + 조정. 0 이하면 마감 거부
     totals = calc.tax_breakdown(gross, cfg.tax_type)
     counts = {state: sum(1 for w in waiting if w["state"] == state) for state in _WAITING_STATES}
     return {"lines": lines, "totals": totals, "waiting": waiting, "waiting_counts": counts,
@@ -262,7 +262,7 @@ def close_month(db, user_id: Any, month: Any, *, actor_user_id: Any) -> SalesCom
     uid = _check_user_id(user_id)
     if month > current_month_kst():
         raise ClosingError(MSG_FUTURE)
-    _version, configs = load_settings_locked(db)  # 같은 프리랜서의 마감 · 취소를 줄 세운다(§8.1)
+    _version, configs = load_settings_locked(db)  # 같은 프리랜서의 마감 · 취소를 줄 세운다
     cfg = configs.get(uid)
     if cfg is None or not cfg.active:
         raise ClosingError(MSG_NOT_FREELANCER, 404)

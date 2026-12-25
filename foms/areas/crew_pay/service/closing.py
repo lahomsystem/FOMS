@@ -253,7 +253,7 @@ def _paid_dict(row: InstallerPayStatement) -> dict[str, Any]:
     return {"statement_id": row.id, "month": row.month, "worker": row.worker_name, "worker_key": row.worker_key,
             "status": row.status, "paid": row.status == STATUS_PAID, "paid_at": _iso(row.paid_at),
             "paid_by_user_id": row.paid_by_user_id, "pay": int(row.net or 0),
-            # 실제로 드린 돈 = 가불을 뺀 값(§3.8). 마감 사본(lines)에 있고, 가불 칸이 없는 옛 사본은 net 그대로.
+            # 실제로 드린 돈 = 가불을 뺀 값. 마감 사본(lines)에 있고, 가불 칸이 없는 옛 사본은 net 그대로.
             "pay_after_advance": int(((row.lines or {}) if isinstance(row.lines, dict) else {})
                                      .get("pay_after_advance", row.net) or 0)}
 

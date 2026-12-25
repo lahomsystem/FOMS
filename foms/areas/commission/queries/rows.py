@@ -18,9 +18,9 @@ from models import ExternalOrderLink, Order, OrderFieldChange, SalesCommissionCl
 def closed_order_ids(db, user_id: Optional[int] = None) -> set[int]:
     """마감에 이미 들어간 주문 번호(줄 스냅샷 ``lines[].order_id``).
 
-    ``user_id`` 가 없으면 **모든 프리랜서**의 마감을 본다 — 시공 완료 기준 줄은 이것으로 거른다(J9: 한 번 F 의
+    ``user_id`` 가 없으면 **모든 프리랜서**의 마감을 본다 — 시공 완료 기준 줄은 이것으로 거른다(한 번 그 사람의
     마감에 들어간 주문은 뒤에 대표 담당 · 발주사가 바뀌어도 누구의 일반 줄에도 다시 나오지 않는다. 그 뒤 차액은
-    굳힌 주인의 조정 줄 몫이다 — T12). ``user_id`` 를 주면 그 프리랜서의 마감만 본다(조정 줄 다시 계산용).
+    굳힌 주인의 조정 줄 몫이다). ``user_id`` 를 주면 그 프리랜서의 마감만 본다(조정 줄 다시 계산용).
     마감 표는 프리랜서 수 × 달 수 줄이라 작다 — ``lines`` 칸만 읽는다.
     """
     query = db.query(SalesCommissionClosing.lines)

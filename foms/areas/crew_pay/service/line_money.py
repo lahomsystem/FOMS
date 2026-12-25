@@ -42,7 +42,7 @@ def auto_price(config: Mapping[str, Any], item: ItemIn, category: Optional[str],
         return AutoPrice(amount=0, checks=(REASON_NOT_INSTALL,))
     price = unit_price(config, category, day)
     sized = sized_price(category, item.name, item.width_mm, units, price_version(config, day), REASON_NO_RATE)
-    if sized is not None:   # 크기별 값(§5.1.3-1) — 품목 하나 값을 우리 기사님 몫(share/units)으로 나눈다
+    if sized is not None:   # 크기별 값 — 품목 하나 값을 우리 기사님 몫(share/units)으로 나눈다
         if sized.reason is not None or units <= 0:
             return AutoPrice(checks=(sized.reason or REASON_NO_RATE,))
         return AutoPrice(amount=round_won(sized.amount * share * part / units), label=sized.label)
@@ -62,7 +62,7 @@ def _same_units(given: Fraction, share: Fraction) -> bool:
 
 def apply_override(ov: Optional[LineOverride], share: Fraction, price: Optional[int], auto: Optional[int],
                    checks: list[str]) -> tuple[Fraction, Optional[int], Optional[int], list[str], bool]:
-    """품목 줄에 직접 고침을 덮는다(§5.1.7) → ``(줄 자수, 단가, 쓰는 금액, 걸린 까닭, 자수를 바꿨는가)``.
+    """품목 줄에 직접 고침을 덮는다 → ``(줄 자수, 단가, 쓰는 금액, 걸린 까닭, 자수를 바꿨는가)``.
 
     - 금액 직접: 금액만 바뀐다. 자수는 그대로라 하루 5자 판정도 그대로다.
     - 단가 · 자수: 고친 자수가 자동 몫과 다를 때만 자수를 바꾼 것으로 친다(같으면 단가만 고친 것 — 몫 그대로).

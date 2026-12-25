@@ -18,7 +18,7 @@ __all__ = [
     "unit_price",
 ]
 
-#: 첫 분류표 초안(§5.10, 차례가 곧 먼저 맞는 차례). 하부장은 하프장이다(정본 §2 12-09 답).
+#: 처음 쓰는 분류표. 앞에 적은 것이 먼저 맞는다. 하부장은 하프장으로 본다.
 DEFAULT_CATEGORY_RULES: tuple[dict[str, str], ...] = tuple(
     {"contains": contains, "category": category}
     for contains, category in (

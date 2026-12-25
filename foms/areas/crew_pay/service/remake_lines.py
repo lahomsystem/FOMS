@@ -10,7 +10,7 @@ from foms.services.orders.remake_state import OPEN_STATUSES, enabled
 KIND = "remake"
 _CLOSED_OUT = "CANCELLED"
 
-# 기사님이 고른 까닭(시안 PhoneReport 39-42줄 단추 글). 적은 말이 있으면 그 말을 먼저 보인다.
+# 기사님이 고른 까닭(폰의 단추 글). 적은 말이 있으면 그 말을 먼저 보인다.
 _REASON_WORDS = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
 
 

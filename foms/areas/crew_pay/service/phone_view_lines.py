@@ -38,7 +38,7 @@ def won(value: Any) -> str:
 
 
 def minus_won(value: Any) -> str:
-    """세금 · 가불 줄 — 시안 ``− 87,000원``(기호 뒤 한 칸)."""
+    """세금 · 가불 줄의 금액 글 ``− 87,000원``. 기호 뒤를 한 칸 띄운다."""
     return f"− {abs(to_int(value)):,}원"
 
 
@@ -57,7 +57,7 @@ def _dec(value: Any) -> Decimal:
 
 
 def units_text(value: Any) -> str:
-    """자수 글 — 시안처럼 소수 한 자리(``4.5자`` · ``5.0자``). 없으면 빈 글."""
+    """자수 글. 소수 한 자리로 적는다(``4.5자`` · ``5.0자``). 없으면 빈 글."""
     if value in (None, ""):
         return ""
     return f"{_dec(value):.1f}자"
@@ -129,7 +129,7 @@ def _item_hold_line(day: str, ln: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _short_houses(d: Mapping[str, Any]) -> list[tuple[Any, set]]:
-    """그날 최소 자수가 안 된 집(주문)과 그 집 줄의 1자 단가들 — 채움 줄 설명에 몇 집인지 적는다(설계서 §5 158줄)."""
+    """그날 최소 자수가 안 된 집(주문)과 그 집 줄의 1자 단가들 — 채움 줄 설명에 몇 집인지 적는다."""
     floor = _dec(d.get("min_units") or DEFAULT_MIN_DAY_UNITS)
     houses: dict[Any, list] = {}
     for ln in d.get("lines") or []:
@@ -342,7 +342,7 @@ def build_days(person: Mapping[str, Any], *, show_all: bool, inquiries: Iterable
 
 
 def hold_text(holds: list[tuple[str, str]]) -> str:
-    """'재시공 1건(12/11)은 사무실이 금액을 정하면 더해집니다.' (시안 ① 확인 중 칸)."""
+    """'재시공 1건(12/11)은 사무실이 금액을 정하면 더해집니다.'."""
     groups: dict[str, list[str]] = {}
     for kind, md in holds:
         groups.setdefault(_HOLD_WORD.get(kind, "시공"), []).append(md)

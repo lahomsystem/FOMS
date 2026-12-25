@@ -40,7 +40,7 @@ __all__ = [
     "run_nightly",
 ]
 
-#: 잰 길 종류. 정본 §2 — 기사님이 휴대폰 지도로 보시는 km 와 가까운 '추천 길'로 정했다.
+#: 잰 길 종류. 기사님이 휴대폰 지도로 보시는 km 와 가까운 '추천 길'로 정했다.
 ROUTE_PRIORITY = "RECOMMEND"
 
 #: 밤 한 번에 잴 수의 상한. 처음 켜는 밤에 지난 달치가 한꺼번에 몰려도 다음 밤으로 넘긴다.
@@ -56,7 +56,7 @@ NOW_TIME_BUDGET_SECONDS = 15
 #: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(AS 방문 줄도 운임 현장이다).
 _MEASURE_KINDS = ("construction", "as_visit")
 
-#: 셈에서 빼는 주문 상태 글자(설계서 §5.1.1 주의 3).
+#: 셈에서 빼는 주문 상태 글자.
 _CANCELLED = ("CANCELLED", "CANCELED")
 
 # 거리를 못 쟀을 때의 까닭(화면이 풀어 쓴다).
@@ -102,7 +102,7 @@ class MeasureTarget:
 def origin_key_for(lat: Any, lng: Any) -> Optional[str]:
     """본사 좌표 지문(64자). 소수 여섯 자리(약 10cm)로 맞춰 sha256 한다. 좌표가 없거나 깨졌으면 None.
 
-    본사를 옮기면 지문이 바뀌어 거리 기억이 전부 새로 시작한다(§5.2.5).
+    본사를 옮기면 지문이 바뀌어 거리 기억이 전부 새로 시작한다.
     """
     try:
         la, ln = float(lat), float(lng)
@@ -134,7 +134,7 @@ def _manual_meters(km: Any) -> Optional[int]:
 
 
 def _address_gate(order: Any) -> str:
-    """§5.1.5 의 조건. 지나면 빈 글, 아니면 못 잼의 까닭."""
+    """잴 수 있으면 빈 글, 아니면 못 재는 까닭."""
     current = compute_address_hash(extract_address_from_order(order))
     stored = getattr(order, "address_hash", None) or ""
     if not current or not stored:
@@ -192,7 +192,7 @@ def _reading_from_row(row: Optional[InstallerPayDistance]) -> DistanceReading:
         return DistanceReading(int(row.distance_m), source="KAKAO")
     reason = {"RETRY": REASON_RETRY, "ROUTE_FAIL": REASON_ROUTE_FAIL, "REFRESH": REASON_REFRESHING}.get(
         status, REASON_NOT_MEASURED)
-    # 다시 재는 중이거나 실패한 행의 옛 값은 보여 주기만 한다 — 셈에는 쓰지 않는다(§5.1.5, 못 잰 날은 운임 보류).
+    # 다시 재는 중이거나 실패한 행의 옛 값은 보여 주기만 한다 — 셈에는 쓰지 않는다(못 잰 날은 운임을 미뤄 둔다).
     return DistanceReading(None, reason=reason, previous_m=row.distance_m, last_error=row.last_error)
 
 

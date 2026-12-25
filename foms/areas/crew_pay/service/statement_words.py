@@ -15,7 +15,7 @@ _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _WEEKDAYS = "월화수목금토일"
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
-_TAX_LABELS = {TAX_WITHHOLD: "3.3% 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}   # 시안 ⑤ 머리 띠 글 그대로
+_TAX_LABELS = {TAX_WITHHOLD: "3.3% 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}
 _ADJ_WHAT = {"item": "시공", "manual": "직접 넣은 줄", "as": "AS 방문", "day": "그날 최소 자수 채움 · 운임 · 추가"}
 _KIND_CARRY = "carry"
 
@@ -83,7 +83,7 @@ def _order_no(order_id: Any) -> str:
 
 
 def _kst_md(value: Any) -> str:
-    """UTC 시각 → KST "03/05" (시안 ⑤ "12/01 마감함" 꼴). 없으면 빈 글."""
+    """UTC 시각 → KST "03/05" ("12/01 마감함" 의 날짜). 없으면 빈 글."""
     text = format_datetime_kst(value, "%m-%d") if value else None
     if not text:
         return ""
@@ -104,7 +104,7 @@ def _product_row(line: Mapping[str, Any]) -> dict[str, str]:
     parts = [p for p in (_order_no(line.get("order_id")), units) if p]
     edited = line.get("overridden") or line.get("units_overridden")
     if units and line.get("unit_price") is not None and not edited:
-        parts[-1] = f"{units} × {_int(line.get('unit_price')):,}원"   # 시안 ⑤ "3자 × 단가" — 고친 줄은 금액만(시안 그대로)
+        parts[-1] = f"{units} × {_int(line.get('unit_price')):,}원"   # 직접 고친 줄은 금액만 적는다
     return {"name": str(line.get("item_name") or "시공"), "meta": " · ".join(parts), "won": _won(line.get("amount"))}
 
 
@@ -134,7 +134,7 @@ def _work_rows(day: Mapping[str, Any]) -> tuple[list[dict[str, str]], int]:
 
 def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
     rows, total = _work_rows(day)
-    jobs = len(rows)   # 시안 ⑤ 날짜 줄 "2건 · 12.6자" — 건수는 제품 · AS 방문 줄만(채움 · 운임 · 추가 금액 줄은 뺀다)
+    jobs = len(rows)   # 건수는 제품 · AS 방문 줄만(채움 · 운임 · 추가 금액 줄은 뺀다)
     if _int(day.get("fill")):
         floor = _units(day.get("min_units") or DEFAULT_MIN_DAY_UNITS)   # 그날 단가표 판의 최소 자수(옛 사본은 5자)
         rows.append({"name": f"{floor}까지 채움", "meta": f"{floor}에 모자란 만큼", "won": _won(day.get("fill"))})
@@ -197,7 +197,7 @@ def _tax_rows(row: Any, gross: int, tax_type: str) -> list[dict[str, str]]:
     if gross <= 0:
         return []
     if tax_type == TAX_WITHHOLD:
-        return [{"name": "소득세 3%", "won": f"− {_int(row.tax_income):,}원"},   # 시안 ⑤ "− 30,480원" — 기호 뒤 한 칸
+        return [{"name": "소득세 3%", "won": f"− {_int(row.tax_income):,}원"},   # 빼기 기호 뒤를 한 칸 띄운다
                 {"name": "지방소득세 0.3%", "won": f"− {_int(row.tax_local):,}원"}]
     if tax_type == TAX_VAT:
         return [{"name": "부가세 10%", "won": f"+ {_int(row.vat):,}원"}]

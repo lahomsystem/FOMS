@@ -49,7 +49,7 @@ def is_month_closed(db, month: str) -> bool:
 
 
 def month_is_over(month: str, today: date) -> bool:
-    """그 달이 다 지났는가(마감은 그 달이 다 지난 뒤에만, 설계서 §5.8)."""
+    """그 달이 다 지났는가(마감은 그 달이 다 지난 뒤에만)."""
     return month < today.strftime("%Y-%m")
 
 

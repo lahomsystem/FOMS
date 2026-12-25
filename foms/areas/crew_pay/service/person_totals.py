@@ -31,7 +31,7 @@ TAX_TYPES = (TAX_WITHHOLD_3_3, TAX_VAT_10, TAX_NONE)
 
 
 def tax_breakdown(gross: int, tax_type: str) -> dict[str, int]:
-    """합계에 세금을 한 번 매긴다(``sales_commission.calc.tax_breakdown`` 과 같은 셈, §5.1.8).
+    """합계에 세금을 한 번 매긴다(``sales_commission.calc.tax_breakdown`` 과 같은 셈).
 
     - 3.3%: 소득세 = 합계 × 3% (10원 아래 버림), 지방소득세 = 소득세 × 10% (10원 아래 버림), 받을 돈 = 합계 − 둘.
     - 부가세 10%: 부가세 = 합계 × 10% (원 아래 버림), 받을 돈 = 합계 + 부가세.
@@ -57,7 +57,7 @@ def tax_breakdown(gross: int, tax_type: str) -> dict[str, int]:
 
 @dataclass
 class PersonTotal:
-    """사람 한 분의 달 합계(§5.1.2 '다')."""
+    """사람 한 분의 달 합계."""
 
     worker: str
     worker_key: str
@@ -146,11 +146,11 @@ def _finish(p: PersonTotal, tax_type: Optional[str]) -> None:
 def person_totals(lines: LinesResult, days: Iterable[DayResult], *,
                   workers: Iterable[Mapping[str, Any]] = (),
                   adjustments: Optional[Mapping[str, int]] = None) -> list[PersonTotal]:
-    """사람마다 합계와 받을 돈(§5.1.8). 확인 필요가 걸린 줄 · 날의 값은 넣지 않는다.
+    """사람마다 합계와 받을 돈. 확인 필요가 걸린 줄 · 날의 값은 넣지 않는다.
 
     Args:
         workers: 시공비 설정의 기사님 목록(``name`` · ``aliases`` · ``tax_type``).
-        adjustments: 지난달 조정 ``{이름: 원}``(§5.2.4).
+        adjustments: 지난달 조정 ``{이름: 원}``.
     """
     people = _People(lines.names)
     _add_lines(people, lines)

@@ -49,7 +49,7 @@ def add_as(builder: Any, orders: Iterable[OrderIn], confirms: Iterable[AsConfirm
                             main_keys(by_id[k[1]], builder.roster))
         else:
             _push_as(builder, line)
-    # 회차가 바뀌어 방문일 칸이 지워져도 확정한 줄은 그 행으로 그대로 세운다(§5.1.10).
+    # 회차가 바뀌어 방문일 칸이 지워져도 확정한 줄은 그 행으로 그대로 세운다.
     for k, group in confirmed.items():
         if k not in used:
             o = by_id.get(k[1])

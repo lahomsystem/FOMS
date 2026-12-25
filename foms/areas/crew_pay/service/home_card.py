@@ -36,7 +36,7 @@ def _card(db: Any, user_id: int, name: str) -> Optional[dict[str, Any]]:
         hero = {"label": f"{int(month[5:7])}월 받으실 돈" if closed else "지금까지 받으실 돈", "net": "0",
                 "badge": phone_view.badge(kind, month, None)}
     label = str(hero["label"])
-    if label.startswith("지금까지"):   # 시안: "12월 지금까지 받으실 돈" (마감된 달 글은 이미 달이 들어 있다)
+    if label.startswith("지금까지"):   # "12월 지금까지 받으실 돈" (마감된 달 글은 이미 달이 들어 있다)
         label = f"{int(month[5:7])}월 {label}"
     return {"label": label, "net": hero["net"], "badge": hero["badge"]}
 

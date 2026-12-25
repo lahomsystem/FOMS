@@ -284,7 +284,7 @@ def build_lines(month: str, orders: Iterable[OrderIn], *, roster: Roster,
                 overrides: Iterable[LineOverride] = (), dismissals: Iterable[Dismissal] = (),
                 as_confirms: Iterable[AsConfirm] = (), worker_picks: Optional[Iterable[WorkerPick]] = None,
                 category_picks: Optional[Iterable[CategoryPick]] = None) -> LinesResult:
-    """그 달(``'YYYY-MM'``) 품목 줄 · AS 줄 · 다녀온 날 · 줄 없는 확인 필요를 만든다(§5.1.2 '가' · '가-2').
+    """그 달(``'YYYY-MM'``) 품목 줄 · AS 줄 · 다녀온 날 · 줄 없는 확인 필요를 만든다.
 
     Args:
         config: 시공비 설정(``price_versions`` · ``category_rules``). 분류 규칙이 없으면 첫 분류표를 쓴다.

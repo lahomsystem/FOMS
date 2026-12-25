@@ -10,7 +10,7 @@ __all__ = ["one_decimal", "round_won", "to_fraction", "units_number", "units_tex
 
 
 def to_fraction(value: Any) -> Fraction:
-    """자수 값을 분수로. ``float`` 는 출고 화면 값 그대로 쓰려고 ``Decimal(str(값))`` 을 거친다(§5.1.1 주의 4)."""
+    """자수 값을 분수로. ``float`` 는 출고 화면 값 그대로 쓰려고 ``Decimal(str(값))`` 을 거친다."""
     if isinstance(value, Fraction):
         return value
     if isinstance(value, float):

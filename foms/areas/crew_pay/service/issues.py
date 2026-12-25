@@ -60,7 +60,7 @@ class IssueKind:
     dismissable: bool = False
 
 
-#: 화면에 늘어놓는 차례 — §5.7.3 여덟 가지가 먼저.
+#: 화면에 늘어놓는 차례. 바로 고칠 수 있는 여덟 가지가 먼저다.
 ISSUE_KINDS: tuple[IssueKind, ...] = (
     IssueKind("NO_CATEGORY", REASON_NO_CATEGORY, "LINE",
               "[분류 정하기]로 이 품목 분류를 정하거나, 설정에서 분류 규칙을 더하거나, 이 줄 단가를 직접 넣어 주세요."),
@@ -106,11 +106,11 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
               "그날 누가 다녀왔는지 먼저 확인해 주세요."),
 )
 
-#: §5.7.3 여덟 가지(시안 다섯 + 이 설계가 더한 셋).
+#: 먼저 늘어놓는 여덟 가지.
 CORE_CODES = ("NO_CATEGORY", "NO_DISTANCE", "NO_WORKER", "UNKNOWN_NAME", "ZERO_UNITS", "ORPHAN_OVERRIDE",
               "NO_TAX_TYPE", "AS_CHECK")
 
-#: [시공비 없음으로 확정]이 닫을 수 있는 종류 — '시공자 없음' · '자수 0' 둘뿐(§5.7.3 · 줄 입력 API 와 같다).
+#: [시공비 없음으로 확정]이 닫을 수 있는 종류 — '시공자 없음' · '자수 0' 둘뿐(줄 입력 주소와 같다).
 DISMISS_CODES = frozenset(k.code for k in ISSUE_KINDS if k.dismissable)
 _BY_REASON = {k.reason: k for k in ISSUE_KINDS}
 _BY_CODE = {k.code: k for k in ISSUE_KINDS}

@@ -46,7 +46,7 @@ def _add_people(acc: dict[str, dict[str, Any]], month: str, people: list[Mapping
                                    "units_filled": Decimal(0), "months": {}})
         total = int(p.get("total") or 0)
         row["total"] += total
-        row["net"] += int(p.get("pay_after_advance", p.get("pay")) or 0)   # 가불을 뺀 실지급액(§3.8)
+        row["net"] += int(p.get("pay_after_advance", p.get("pay")) or 0)   # 가불을 뺀 실지급액
         row["units_filled"] += units_number(p.get("units_filled"))
         row["months"][month] = row["months"].get(month, 0) + total
         if p.get("tax_type"):

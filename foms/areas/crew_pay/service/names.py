@@ -9,7 +9,7 @@ from foms.areas.crew_pay.schemas.worker_key import norm_name
 
 __all__ = ["ItemNames", "NamePart", "SplitResult", "aliases_from_settings", "names_for_item", "split_name"]
 
-#: 이름 사이에서 건너뛰는 글자 — 쉼표 · 띄어쓰기 · 괄호만(설계서 글자 그대로). 다른 글자는 남는 글자로 본다.
+#: 이름 사이에서 건너뛰는 글자 — 쉼표 · 띄어쓰기 · 괄호만이다. 다른 글자는 남는 글자로 본다.
 _SKIP = frozenset(" \t\r\n,()，（）")
 
 
@@ -80,7 +80,7 @@ def split_name(text: Any, roster: Iterable[Any]) -> SplitResult:
     """칸 이름 하나를 명단 이름으로 나눈다.
 
     Args:
-        text: 시공자 칸의 이름 하나(예 ``"장동준(12)김우일(3)이교득(45)"``).
+        text: 시공자 칸의 이름 하나(예 ``"홍길동(12)김철수(3)이영희(45)"``).
         roster: 명단 이름(출고 설정 시공자 · AS 기사 · 별도 시공 상자 · 옛 이름).
 
     Returns:

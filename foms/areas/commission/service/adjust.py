@@ -59,7 +59,7 @@ def frozen_by_order(closing_lines: Iterable[Any]) -> dict[int, dict[str, Any]]:
 
 
 def _rate_now(base: dict[str, Any], now: dict[str, Any]) -> int:
-    """굳힌 요율. 회계팀 지정 요율이 지금 있고 다르면 그 값(J9)."""
+    """굳힌 요율. 회계팀 지정 요율이 지금 있고 다르면 그 값."""
     override = as_int(now.get("rate_override_bp"))
     return override if override is not None else int(as_int(base.get("rate_bp")) or 0)
 

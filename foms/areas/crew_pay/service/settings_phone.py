@@ -26,7 +26,7 @@ def clean_phone_level(value: Any) -> str:
 
 
 def phone_is_hidden(settings: Any) -> bool:
-    """시공비 설정 값이 기사님 폰을 막아 둔 상태인지. 폰 화면 · 홈 칸 · 서랍 · 문의 · 답 알림이 같이 쓰는 정본."""
+    """시공비 설정 값이 기사님 폰을 막아 둔 상태인지. 폰 화면 · 홈 칸 · 서랍 · 문의 · 답 알림이 모두 이것으로 가른다."""
     level = settings.get("phone_level") if isinstance(settings, dict) else None
     return clean_phone_level(level) == PHONE_HIDDEN
 
@@ -88,7 +88,7 @@ def saved_worker_pairs(previous: Any) -> set[tuple[str, int]]:
 
 
 def linked_names_from_value(value: Any) -> dict[int, str]:
-    """시공비 설정 값에서 계정이 붙은 기사님 — {계정 번호: 이름}. 폰 화면 · 문의가 같이 쓰는 정본."""
+    """시공비 설정 값에서 계정이 붙은 기사님 — {계정 번호: 이름}. 폰 화면과 문의가 함께 쓴다."""
     workers = value.get("workers") if isinstance(value, dict) else None
     names: dict[int, str] = {}
     for worker in workers if isinstance(workers, list) else []:
