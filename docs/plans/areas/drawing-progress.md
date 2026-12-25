@@ -4,7 +4,15 @@
 
 ## 덩이마다 어디까지 왔나
 
-끝난 덩이는 아직 없다. 켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
+### 덩이 drawing_agent 끝
+
+- `area_gate.py drawing_agent --skip smoke`: 통과 11 · 실패 1. 실패는 `test_clean_area.py::test_our_new_code_is_clean` 하나로, 아직 손보지 않은 다른 도면 덩이 때문이다. 그 덩이들이 끝나면 풀린다.
+- `compare_area.py drawing_agent . all`: 갈래 6 · 같음 3 · 다름 3 · 못 돎 0. 다름 셋(14 · 14 · 4)은 모두 새 화면의 HTML 이 옛것과 다르게 적힌 것이고, PC · 태블릿 · 휴대폰 화면 견주기 셋은 같다.
+- `wrong_copies.py`: 틀리게 바꾼 277곳 가운데 275곳을 시험이 잡았다. 남은 둘은 바꿔도 결과가 같은 자리다(`routes/agent.py:74` 팀이 없는 사람의 기본 글자, `:78` 주소에서 온 번호는 비지 않음).
+- 검토(Opus): 켜는 것을 막을 다름 없음. 시험의 빈틈 둘은 메웠다.
+- 전체 smoke 는 도면 덩이를 모두 끝낸 뒤 한 번 더 돌린다.
+
+나머지 덩이는 아직이다. 켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
 
 ## 작업마다 상태
 
@@ -15,7 +23,7 @@
 | R19-m0 파이썬 옮기기 | 됨 | 새 파일 145개. 주소 62개가 모두 새 함수와 이어졌다 |
 | R19-n1 그림 판 서버 | 됨 | 저장 함수를 다섯으로 나눴다. 견주기 여섯 갈래 다름 0. 검토와 틀린 사본이 남았다 |
 | R19-b1 · b2 · b3 바닥 서버 | 됨 | `drawing_base` |
-| R19-g1 · g2 AI 도면팀원 | 됨 | 서버와 화면. 견주기와 검토 끝. 켜는 것을 막을 다름은 없었다. 틀린 사본을 돌리는 중 |
+| R19-g1 · g2 AI 도면팀원 | 됨 | 서버와 화면. 견주기와 검토 끝. 켜는 것을 막을 다름은 없었다. 틀린 사본도 끝 |
 | R19-s1 AS 도면 서버 | 됨 | 견주기 여섯 갈래 다름 0. 검토와 틀린 사본이 남았다 |
 | R19-f1 도면 고치기 서버 | 됨 | 견주기 여섯 갈래 다름 0. 검토와 틀린 사본이 남았다 |
 | R19-x1 · x3 · x4 바닥 화면 | 됨 | x3 는 표 둘(`R19-x3a` · `R19-x3b`)로 나눴다 |
