@@ -7,10 +7,6 @@
     "why": "긴 함수를 확인 · 승인 적기 · 단계 옮기기 · 저장 뒤 알림으로 나누고, 응답 대신 (본문, 상태 번호)를 준다",
     "test": "tests/areas/order_quest/test_same_q2a.py::test_one_of_two_teams_then_the_last"
   },
-  "_audit_quest": {
-    "why": "감사 기록 함수를 foms.core.auth 에서 불러온다",
-    "test": "tests/areas/order_quest/test_same_q2a.py::test_finished_quest_sends_the_order_on_again"
-  },
   "_already_transitioned_into": {
     "why": "단계 이름표와 다음 단계 묻는 함수를 새 코드에서 불러온다",
     "test": "tests/areas/order_quest/test_same_q2a.py::test_late_answer_after_stage_moved"
@@ -38,5 +34,17 @@
   "_approved_next_stage_name": {
     "why": "단계 이름표와 다음 단계 묻는 함수를 새 코드에서 불러온다",
     "test": "tests/areas/order_quest/test_same_q2a.py::test_stage_that_does_not_advance"
+  },
+  "api_order_quest_get": {
+    "why": "할 일을 찾고 틀로 만드는 규칙을 read_stage_quest 로 꺼냈다. 주소는 로그인한 사람을 읽고 답을 만든다",
+    "test": "tests/areas/order_quest/test_same_q2b.py::test_read"
+  },
+  "api_order_quest_create": {
+    "why": "규칙과 저장을 create_stage_quest 로 꺼내고, 깨졌을 때는 undo_after_crash 를 함께 쓴다",
+    "test": "tests/areas/order_quest/test_same_q2b.py::test_create"
+  },
+  "api_order_quest_update_status": {
+    "why": "규칙과 저장을 change_quest_status 로 꺼내고, 깨졌을 때는 undo_after_crash 를 함께 쓴다",
+    "test": "tests/areas/order_quest/test_same_q2b.py::test_change_status"
   }
 }
