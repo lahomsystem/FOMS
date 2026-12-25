@@ -9,6 +9,7 @@ import pytest
 
 from db import db_session
 from foms.services.crew.assignments import assign_worker
+from foms.services import shipment_as_recommendation_cache as asrec_cache
 from foms.services.shipment.as_recommendation_commit import apply_as_recommendation_and_commit
 from models import InstallationWorker, Order
 from tests.areas.ship_recommend.board import URL, Board
@@ -121,6 +122,19 @@ def test_second_look_uses_what_was_saved(bench, client) -> None:
     caches = [client.application.json.loads(answer[1])["cache"] for answer in answers]
     assert [(cache["target_hits"], cache["target_misses"]) for cache in caches] == [(0, 2), (2, 0)]
     assert _targets(client, answers[0]) == _targets(client, answers[1])
+
+
+def test_changed_as_orders_are_worked_out_again(bench, client) -> None:
+    """추천을 저장해 둔 뒤 기다리는 AS 가 바뀌면 저장한 것을 쓰지 않고 새로 셈한다."""
+    def act(board: Board, mode: str) -> list:
+        first = _show()(board, mode)
+        board.change_order(board.as_ids[0], address="경기 새로 옮긴 길 9")
+        asrec_cache._proc_candidate_expires = 0  # AS 묶음의 5분만 지난 것으로 한다. 셈한 추천은 남는다.
+        return [first, _show()(board, mode)]
+
+    answers = bench.both(lambda: Board(client), act)["answer"]
+    caches = [client.application.json.loads(answer[1])["cache"] for answer in answers]
+    assert [cache["target_misses"] for cache in caches] == [2, 2]
 
 
 def test_only_new_ships_are_worked_out(bench, client) -> None:
