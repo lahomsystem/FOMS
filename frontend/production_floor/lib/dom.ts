@@ -14,6 +14,9 @@ export function button(cls: string, text: string, act?: string): HTMLButtonEleme
   return node;
 }
 
+/** `node` 안에서 처음 찾은 요소의 글. 없으면 빈 글이다. */
+export const readText = (node: Element, selector: string): string => (node.querySelector(selector)?.textContent ?? '').trim();
+
 export const attr = (node: Element, name: string): string => node.getAttribute(name) ?? '';
 
 /** 화면에 심어 둔 값을 읽는다. 비었거나 깨졌으면 `fallback` 이다. */

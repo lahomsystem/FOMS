@@ -24,7 +24,7 @@ interface Saved {
   gave?: { self?: boolean; to: { name: string } };
   notice?: string;
   order_ready?: boolean;
-  date_ready?: boolean;
+  date_ready?: { order_id: number; date: string } | null;
   factory_ready?: ReadyFactory;
   /** 여러 장이면 주문 번호들, 한 장이면 시작됐는지. */
   run_started?: number[] | boolean;
@@ -46,7 +46,7 @@ interface Done {
 /** 이렇게 거절되면 그 주문의 카드를 바로 다시 받는다. */
 const STOP_CODES = ['HOLD_ACTIVE', 'DRAWING_REVISING', 'NOT_IN_PRODUCTION', 'CANCEL_NOTICE_STALE'];
 
-function setStatus(text: string, bad: boolean): void {
+export function setStatus(text: string, bad: boolean): void {
   const box = root.querySelector<HTMLElement>('[data-foms-home-status]');
   if (!box) return;
   // 띄우기 전에 영어로 바꾼다. 알림 자리를 잡는 쪽이 적힌 글을 기억해 견준다.

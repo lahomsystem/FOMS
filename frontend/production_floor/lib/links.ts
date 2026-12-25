@@ -58,7 +58,7 @@ export interface Swipe {
   leaveTo: (card: Card, pane: Element | null) => boolean;
   moved: (was: Card | undefined, card: Card | undefined) => void;
   step: (direction: number) => void;
-  onKey: (event: KeyboardEvent) => boolean;
+  onKey: (event: KeyboardEvent) => void;
 }
 export const swipe = (): Swipe | null => ask<Swipe>('FomsPartsSwipe');
 
@@ -68,13 +68,20 @@ export interface CrewView {
   d?: number;
   me?: string;
   who?: string;
+  /** 작업 중인 칸에 적을 글. */
+  head?: string;
   who_subj?: string;
   done?: string;
   basic?: string;
   once?: boolean;
-  others_left?: boolean;
+  /** 나 말고 아직 끝내지 않은 사람들의 이름. */
+  others_left?: string;
+  others_left_subj?: string;
   tag?: string;
-  people?: { uid: number | string; name: string; done?: boolean; subj?: string; at?: string; [name: string]: unknown }[];
+  /** 첫 사람이 시작한 때. */
+  at?: string | null;
+  day?: string | null;
+  people?: { uid: number | string; name: string; done?: boolean; subj?: string; at?: string; day?: string | null; [name: string]: unknown }[];
   [name: string]: unknown;
 }
 
@@ -112,7 +119,7 @@ export interface Pending {
   /** 넘겨받는 사람. */
   to?: number | null;
   /** 이어서 열 창. */
-  next?: string;
+  next?: string | null;
   factory?: string | null;
   /** [제작 완료도 같이]가 보였는지와 골랐는지. */
   offered?: boolean;
@@ -127,11 +134,25 @@ export interface ReadyFactory {
   message: string;
 }
 
+/** 확인 창 안의 고르는 단추. `next` 면 바로 저장하지 않고 다음 창을 연다. */
+export type Choice = readonly [action: string, text: string, tone: string, uid?: number | string | null, next?: boolean];
+
+/** 담당을 바꿀 자리. 고르면 창에 `line` 이 보인다. */
+export interface Seat {
+  uid: number | string;
+  text: string;
+  line: string;
+}
+
 /** 확인 창에 적을 글. */
 export interface ModalPlan {
+  choices?: readonly Choice[];
+  who?: readonly Seat[];
+  /** 비우면 [닫기]다. */
+  closeText?: string;
   title: string;
   body?: string;
-  next?: string;
+  next?: string | null;
   locked?: boolean;
   /** 사람을 고르지 않아도 바로 시작할 수 있는 창. */
   direct?: unknown;
@@ -160,6 +181,8 @@ export interface CellOptions {
   writable: boolean;
   /** 제 파트만 보는 직원의 화면. */
   mine: boolean;
+  /** [기본]이 있는 파트. */
+  cut?: boolean;
   /** 파트 이름. */
   label: string;
   [name: string]: unknown;
@@ -185,7 +208,7 @@ export const claim = (): Claim | null => ask<Claim>('FomsPartsClaim');
 export interface Crew {
   of: (card: Card | null) => CrewView;
   setAttrs: (card: Card, mark: Mark) => CrewView;
-  render: (card: Card, box: Element, options: unknown) => boolean;
+  render: (card: Card, box: Element, options: CellOptions) => boolean;
   plan: (action: string, card: Card) => ModalPlan | null;
   notice: (card: Card, text: string) => void;
 }
@@ -198,12 +221,20 @@ export interface Give {
 }
 export const give = (): Give | null => ask<Give>('FomsPartsGive');
 
+/** 이제 제작 완료할 수 있는 주문. 공장이나 날짜로 나눈 주문은 그 몫만이다. */
+export interface FinishOffer extends Partial<Omit<ReadyFactory, 'factory'>> {
+  factory?: string | null;
+  date?: string | null;
+  sheets?: number;
+  /** 단추에 적을 글. */
+  run?: string;
+}
+
 /** 검수 마지막 장의 제작 완료. */
 export interface Finish {
   offer: (pending: Pending, action: string, card: Card) => void;
-  last: (action: string, card: Card | null) => boolean;
-  row: (...values: unknown[]) => unknown;
-  set: (id: number | string, value: unknown) => void;
+  row: (card: Card, box: Element, canUndo: boolean, word: string, label: string) => boolean;
+  set: (id: number | string, value: FinishOffer | null) => void;
 }
 export const finish = (): Finish | null => ask<Finish>('FomsPartsFinish');
 
@@ -237,7 +268,7 @@ export interface Modal {
   error: (text: string) => void;
   lost: (text: string, nowLine: string) => void;
   nowLine: (mark: Mark | undefined) => string;
-  complete: (card: Card, sheets: number | string | ReadyFactory, pending: Pending) => void;
+  complete: (card: Card, sheets: number | string | Omit<ReadyFactory, 'factory'>, pending: Pending) => void;
   pick: (button: Element) => void;
   heldSince: (card: Card | null, subject?: string, iso?: string) => string;
   heldTitle: (card: Card, names: string) => string;
@@ -254,21 +285,3 @@ export interface InspectPhotos {
   paint: () => void;
 }
 export const inspectPhotos = (): InspectPhotos | null => ask<InspectPhotos>('FomsInspectPhotos');
-
-/** 첫 화면에 끼워 여는 작업 시트. */
-export interface SheetPage {
-  init: () => void;
-}
-export const sheetPage = (): SheetPage | null => ask<SheetPage>('FomsProductionSheetPage');
-
-/** 공정을 체크하기 전에 묻는 창과 안내 글. */
-export interface SheetParts {
-  beforeToggle: (page: HTMLElement, button: HTMLElement, done: boolean, go: (...values: unknown[]) => void, no?: () => void) => boolean;
-  refused: (page: HTMLElement, result: unknown) => boolean;
-  render: (page: HTMLElement, payload: unknown) => void;
-  why: (page: HTMLElement) => string;
-  showWhy: (status: Element, text: string) => void;
-  renderLog: (list: Element, items: unknown[], keys?: unknown, gone?: unknown) => void;
-  confirm: (options: Record<string, unknown>) => void;
-}
-export const sheetParts = (): SheetParts | null => ask<SheetParts>('FomsSheetParts');

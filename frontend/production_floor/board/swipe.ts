@@ -1,0 +1,173 @@
+/** 크게 보기에서 그날 도면을 옆으로 넘긴다. 손으로 밀기, ◀ ▶ 단추, 화살표 키가 모두 `step` 으로 온다. */
+
+import { offer } from '../../shell/hub';
+import { stopWhenRemoved } from '../../shell/screen';
+import { pageZoom } from '../../shell/zoom';
+import { root } from '../lib/home';
+import { type Swipe, board, zoom } from '../lib/links';
+import { leaveTo, listOf, sheetsOf } from './swipe-list';
+import { moved, receiveNeighbors } from './swipe-picture';
+import { isWriting, picture, viewer } from './viewer-state';
+import { stage } from './zoom-scale';
+
+/** 이보다 많이 밀면 넘긴다. */
+const TURN_PX = 90;
+const SLIDE_MS = 150;
+const EASE = 'transform .15s ease-out';
+
+/** 미는 손가락과 처음 댄 자리, 그때부터 움직인 거리. */
+let drag: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
+let turning = false;
+let timer = 0;
+/** 옆으로 민 뒤에 따라오는 누르기를 막는다. 그림이 아닌 파일이 새 창으로 열리지 않게 한다. */
+let swallow = false;
+
+const isBig = (): boolean => (zoom()?.state().scale ?? 1) > 1;
+
+const isIdle = (): boolean => !!picture && !viewer?.hidden && !turning && !isWriting();
+
+const isFree = (): boolean => isIdle() && !isBig();
+
+function slide(px: number, smooth: boolean): void {
+  picture.style.transition = smooth ? EASE : 'none';
+  picture.style.transform = px ? `translateX(${px / pageZoom()}px)` : '';
+}
+
+function rest(): void {
+  picture.style.transition = '';
+  picture.style.transform = '';
+}
+
+/** 그 방향으로 넘길 장이 없는지. */
+function isEnd(direction: number): boolean {
+  const { list, index } = board()?.at() ?? { list: [], index: 0 };
+  return index + direction < 0 || index + direction >= list.length;
+}
+
+/** 지금 장을 옆으로 밀어내고, 다 밀리면 다음 장을 반대쪽에서 들인다. */
+function turn(direction: number): void {
+  const card = board()?.current();
+  const target = (board()?.at().index ?? 0) + direction;
+  const { width } = stage.getBoundingClientRect();
+  turning = true;
+  slide(-direction * width, true);
+  timer = window.setTimeout(() => {
+    turning = false;
+    // 넘기는 사이에 닫거나 다른 장을 골랐다.
+    if (board()?.current() !== card || !isFree()) {
+      rest();
+      return;
+    }
+    board()?.go(target);
+    slide(direction * width, false);
+    void picture.offsetWidth;
+    slide(0, true);
+  }, SLIDE_MS);
+}
+
+function step(direction: number): void {
+  if (!isIdle()) return;
+  const end = isEnd(direction);
+  if (!isBig()) {
+    if (end) slide(0, true);
+    else turn(direction);
+  } else if (!end) {
+    // 키운 채로 단추를 누르면 미끄러지지 않고 바로 넘긴다.
+    board()?.go((board()?.at().index ?? 0) + direction);
+  }
+}
+
+function onPointerDown(event: PointerEvent): void {
+  swallow = false;
+  if (!event.isPrimary) {
+    // 두 번째 손가락이 닿으면 확대다.
+    if (drag) slide(0, true);
+    drag = null;
+    return;
+  }
+  if (!isFree() || event.button > 0) return;
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+  try {
+    stage.setPointerCapture(event.pointerId);
+  } catch {
+    // 벌써 뗀 손가락이면 잡지 않아도 된다.
+  }
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (!drag || event.pointerId !== drag.id) return;
+  if (!isFree()) {
+    drag = null;
+    return;
+  }
+  drag.dx = event.clientX - drag.x;
+  drag.dy = event.clientY - drag.y;
+  if (Math.abs(drag.dx) > 10) swallow = true;
+  // 끝 장은 조금만 끌려 와 더 없다는 것을 알린다.
+  slide(isEnd(drag.dx < 0 ? 1 : -1) ? drag.dx / 4 : drag.dx, false);
+}
+
+function onPointerUp(event: PointerEvent): void {
+  if (!drag || event.pointerId !== drag.id) return;
+  const { dx, dy } = drag;
+  drag = null;
+  if (!isFree()) return;
+  if (Math.abs(dx) > TURN_PX && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+  else if (dx) slide(0, true);
+}
+
+function onPointerCancel(): void {
+  if (!drag) return;
+  drag = null;
+  if (isFree()) slide(0, true);
+}
+
+function onClick(event: MouseEvent): void {
+  if (!swallow) return;
+  swallow = false;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+const isTyping = (target: EventTarget | null): boolean => target instanceof Element && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+
+/** 크게 보기 위에 다른 창이 떠 있는지. */
+function isCovered(): boolean {
+  const modal = root.querySelector<HTMLElement>('[data-pp-modal]');
+  const dialog = root.querySelector<HTMLElement>('[role="dialog"]:not([hidden]):not([data-pp-viewer])');
+  return (!!modal && !modal.hidden) || !!dialog?.offsetParent;
+}
+
+function onKey(event: KeyboardEvent): void {
+  if (!viewer || viewer.hidden || isCovered() || isTyping(event.target)) return;
+  event.preventDefault();
+  step(event.key === 'ArrowRight' ? 1 : -1);
+}
+
+function onArrow(event: KeyboardEvent): void {
+  const isArrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+  if (isArrow && !event.altKey && !event.ctrlKey && !event.metaKey) onKey(event);
+}
+
+function listenToPicture(): void {
+  picture.addEventListener('load', () => {
+    picture.classList.remove('is-wait');
+    receiveNeighbors();
+  });
+  picture.addEventListener('error', () => picture.classList.remove('is-wait'));
+  stage.addEventListener('dragstart', (event) => event.preventDefault());
+  stage.addEventListener('pointerdown', onPointerDown);
+  stage.addEventListener('pointermove', onPointerMove);
+  stage.addEventListener('pointerup', onPointerUp);
+  stage.addEventListener('pointercancel', onPointerCancel);
+  stage.addEventListener('click', onClick, true);
+}
+
+/** 도면 판이 있는 화면에서만 시작한다. */
+export function startSwipe(): void {
+  if (board()?.root !== root) return;
+  if (picture) listenToPicture();
+  offer<Swipe>('FomsPartsSwipe', { list: listOf, sheets: sheetsOf, leaveTo, moved, step, onKey });
+  document.addEventListener('keydown', onArrow);
+  stopWhenRemoved(root, [() => document.removeEventListener('keydown', onArrow), () => window.clearTimeout(timer)]);
+}

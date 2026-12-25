@@ -1,0 +1,154 @@
+{
+  "static/js/production/foms-production-parts-crew.js:LABEL": {
+    "why": "lib/home 의 cfg 에서 읽는다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::내 몫만 끝낸 카드에는 남은 사람과 완료 취소를 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:BASIC": {
+    "why": "lib/home 의 cfg 에서 읽는다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::남이 하는 재단에는 기본과 같이 작업을 함께 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:of": {
+    "why": "카드에서 읽는 일을 lib/dom 의 attr 과 safeJsonParse 로 한다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::같이 작업을 저장하면 받은 사람들을 카드에 적는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:half": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::내 몫만 끝낸 카드에는 남은 사람과 완료 취소를 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:since": {
+    "why": "날과 시각을 claim-dates 의 것으로 읽는다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::파트 직원에게 옛것처럼 묻는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:besideWork": {
+    "why": "파트를 partOf 로 읽는다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::남이 하는 재단에는 기본과 같이 작업을 함께 보인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:partOf": {
+    "why": "누를 때마다 지금 파트를 partNow 로 읽는다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::기본과 같이 끝난 재단은 두 사람을 모두 적고, 검수가 끝난 카드에는 제작 완료를 붙인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:undoRow": {
+    "why": "이름을 두 줄로 나누는 일을 nameLine 으로 꺼냈다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::내 몫만 끝낸 카드에는 남은 사람과 완료 취소를 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:basicNote": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::남이 하는 재단에는 기본과 같이 작업을 함께 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:basicBy": {
+    "why": "이름을 번역하지 않는 표시를 함께 쓰는 raw 로 단다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::기본과 같이 끝난 재단은 두 사람을 모두 적고, 검수가 끝난 카드에는 제작 완료를 붙인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:joinBtn": {
+    "why": "늘 같던 class 인자를 뺐다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::남이 하는 재단에는 기본과 같이 작업을 함께 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:basicCell": {
+    "why": "칸에 바로 붙이지 않고 만든 칸을 돌려준다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::기본으로 끝낸 재단에는 작업을 더할 수 있고, 다시 시작할 카드에는 단추 하나만 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:render": {
+    "why": "상태마다 칸을 만드는 함수로 나눴다. finish 에 넘기던 el 인자는 뺐다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::기본으로 끝낸 재단에는 작업을 더할 수 있고, 다시 시작할 카드에는 단추 하나만 보인다"
+  },
+  "static/js/production/foms-production-parts-crew.js:NAME": {
+    "why": "lib/home 의 cfg 에서 읽는다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::파트 직원에게 옛것처럼 묻는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:ME": {
+    "why": "견주는 함수로 바꿨다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::파트 직원에게 옛것처럼 묻는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:MINE": {
+    "why": "lib/home 의 cfg 에서 읽는다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::반장에게 고를 일을 옛것처럼 늘어놓는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:pending": {
+    "why": "화살표 함수로 적었다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::반장에게 고를 일을 옛것처럼 늘어놓는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:swapPlan": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::파트 직원에게 옛것처럼 묻는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:plan": {
+    "why": "할 일마다 창 글을 짓는 함수로 나눴다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::파트 직원에게 옛것처럼 묻는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:setAttrs": {
+    "why": "crew 가 없으면 빈 객체로 본다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::같이 작업을 저장하면 받은 사람들을 카드에 적는다"
+  },
+  "static/js/production/foms-production-parts-crew.js:notice": {
+    "why": "말풍선은 claim() 에서 찾는다.",
+    "test": "tests/frontend/production_floor/crew-plan.test.ts::남이 먼저 시작한 도면이면 서버의 글을 말풍선으로 띄운다"
+  },
+  "static/js/production/foms-production-parts-finish.js:finOf": {
+    "why": "읽을 수 없으면 null 대신 빈 객체를 준다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::장수나 단추 글이 없으면 카드의 장수와 [제작 완료]로 묻는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:dayLabel": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다.",
+    "test": "tests/frontend/production_floor/finish-date.test.ts::서버가 준 글이 있으면 그 글로 묻고, 단추 글이 없으면 날짜로 짓는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:setFinish": {
+    "why": "주문의 검수 카드를 찾는 일(inspectCards)과 그날 몫인지 보는 일(isForCard)을 꺼냈다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::서버가 새로 알려 준 단추를 그날 몫의 검수 카드에만 붙인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:row": {
+    "why": "el 인자를 빼고 lib/dom 의 것을 쓴다.",
+    "test": "tests/frontend/production_floor/crew-cells.test.ts::기본과 같이 끝난 재단은 두 사람을 모두 적고, 검수가 끝난 카드에는 제작 완료를 붙인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:modal": {
+    "why": "시작할 때가 아니라 파일을 읽을 때 찾는다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::한 장짜리 주문의 검수 완료 창에 단추와 글을 보인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:btn": {
+    "why": "위와 같다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::한 장짜리 주문의 검수 완료 창에 단추와 글을 보인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:LINE": {
+    "why": "이름만 바꿨다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::한 장짜리 주문의 검수 완료 창에 단추와 글을 보인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:pend": {
+    "why": "다른 파일이 읽을 수 있게 내보낸다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::연 창이 없거나 알 수 없는 알림이면 아무것도 바꾸지 않는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:last": {
+    "why": "도면 열쇠를 세는 일을 Set 으로 한다. 밖에서 부르는 곳이 없어 내놓지 않는다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::다른 장이 끝나 있으면 보이고, 아직이거나 막혔으면 보이지 않는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:offer": {
+    "why": "단추와 창 글을 lib/links 의 이름으로 부른다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::한 장짜리 주문의 검수 완료 창에 단추와 글을 보인다"
+  },
+  "static/js/production/foms-production-parts-finish.js:daySheet": {
+    "why": "카드 자료 대신 그 안의 글만 받는다.",
+    "test": "tests/frontend/production_floor/finish-date.test.ts::서버가 준 글이 있으면 그 글로 묻고, 단추 글이 없으면 날짜로 짓는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:askFinish": {
+    "why": "날짜 · 공장 · 주문의 세 갈래를 한 흐름으로 모았다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::공장 몫이면 그 공장만 끝낸다"
+  },
+  "static/js/production/foms-production-parts-finish.js:@159": {
+    "why": "장수인지 글인지 한 번만 가린다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::고르면 검수 완료를 저장한 뒤 이어서 제작 완료까지 한 번에 보낸다"
+  },
+  "static/js/production/foms-production-parts-finish.js:dateRun": {
+    "why": "요청을 saveDate 로 꺼내고 async 로 적었다. fail 은 끝부분에 들어갔다.",
+    "test": "tests/frontend/production_floor/finish-date.test.ts::카드에서 누르면 그날 제품만 묻고, 저장하면 화면을 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:@106": {
+    "why": "카드에 붙일 단추를 고르는 일을 offerFrom 으로 꺼냈다. 떠난 화면은 document.contains 대신 stopWhenRemoved 가 거른다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::떠난 화면의 카드는 고치지 않는다"
+  },
+  "static/js/production/foms-production-parts-finish.js:@142": {
+    "why": "실행 단추를 찾는 일을 runIn 으로, 저장할지 가리는 일을 finish-date 의 runDate 로 꺼냈다.",
+    "test": "tests/frontend/production_floor/finish-date.test.ts::두 번 잇달아 눌러도 한 번만 보낸다"
+  },
+  "static/js/production/foms-production-parts-finish.js:@151": {
+    "why": "실행 단추를 찾는 일을 runIn 으로 꺼냈다.",
+    "test": "tests/frontend/production_floor/finish.test.ts::[검수 완료]만 고르면 묻지 않고, 카드에 제작 완료 단추를 둔다"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "about": "크게 보기에서 도면을 옆으로 넘기는 부품. root · attr · text 는 lib/home.ts 와 lib/dom.ts, viewer · img 는 viewer-state.ts, stage 는 zoom-scale.ts 의 것을 쓰고, uiZoom 은 공용 pageZoom 을 쓴다. toArr 는 배열로 바꾸는 짧은 줄이라 쓰는 자리에 적었다. bound 는 두 번 실행되는 것을 막던 표시인데, 화면마다 한 번만 시작하므로 필요 없다. 이름 없이 달던 이벤트는 swipe.ts 의 onPointerDown · onPointerMove · onPointerUp · onPointerCancel · onClick · onKey · onArrow · listenToPicture 가 맡는다.",
+  "moves": {
+    "frontend/production_floor/board/swipe-list.ts": {
+      "about": "넘길 장의 차례",
+      "from": [
+        "static/js/production/foms-production-parts-swipe.js:listOf",
+        "static/js/production/foms-production-parts-swipe.js:sheetsOf",
+        "static/js/production/foms-production-parts-swipe.js:leaveTo"
+      ]
+    },
+    "frontend/production_floor/board/swipe-picture.ts": {
+      "about": "이름표와 앞뒤 그림 미리 받기",
+      "from": [
+        "static/js/production/foms-production-parts-swipe.js:moved",
+        "static/js/production/foms-production-parts-swipe.js:near as receiveNeighbors",
+        "static/js/production/foms-production-parts-swipe.js:kept"
+      ]
+    },
+    "frontend/production_floor/board/swipe.ts": {
+      "about": "손으로 밀기, 단추와 화살표 키로 넘기기",
+      "from": [
+        "static/js/production/foms-production-parts-swipe.js:TURN_PX",
+        "static/js/production/foms-production-parts-swipe.js:SLIDE_MS",
+        "static/js/production/foms-production-parts-swipe.js:EASE",
+        "static/js/production/foms-production-parts-swipe.js:drag",
+        "static/js/production/foms-production-parts-swipe.js:turning",
+        "static/js/production/foms-production-parts-swipe.js:swallow",
+        "static/js/production/foms-production-parts-swipe.js:big as isBig",
+        "static/js/production/foms-production-parts-swipe.js:idle as isIdle",
+        "static/js/production/foms-production-parts-swipe.js:free as isFree",
+        "static/js/production/foms-production-parts-swipe.js:slide",
+        "static/js/production/foms-production-parts-swipe.js:rest",
+        "static/js/production/foms-production-parts-swipe.js:step"
+      ]
+    }
+  }
+}
