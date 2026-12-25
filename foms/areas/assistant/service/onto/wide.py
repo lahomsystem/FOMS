@@ -16,7 +16,7 @@ from foms.persistence.brain.models import BrainLink
 
 __all__ = ["KEEP_WIDE", "ROLE_DECIDED", "ROLE_DETAIL", "WIDE_RULES", "WIDE_SOURCES", "onto_lines", "widen"]
 
-#: 넓힘이 더 읽는 ``applies_to`` 시작 유형(지금 길 :data:`.onto_find.RULE_TYPES` 밖).
+#: 넓힘이 더 읽는 ``applies_to`` 시작 유형(지금 길 :data:`onto.find.RULE_TYPES` 밖).
 WIDE_SOURCES: tuple[str, ...] = ("fact", "build_rule", "situation")
 ROLE_DECIDED, ROLE_DETAIL = "decided_by", "refines"
 
@@ -34,7 +34,7 @@ def _by_end(pairs: Iterable[tuple[str, OntoRule]]) -> dict[str, list[OntoRule]]:
 
 def _pick(rules: Sequence[OntoRule]) -> list[OntoRule]:
     """걸린 줄 고르기 — 꼭 같이 · 같이 못 함 줄(사람이 볼 제작 조건)과 넓힘 유형 :data:`KEEP_WIDE` 줄을 먼저 잡고 나머지를 쓰인
-    횟수 많은 순으로, 상한 :data:`.onto_find.MAX_RULES`. 같은 지식 · 같은 갈래는 한 줄."""
+    횟수 많은 순으로, 상한 :data:`onto.find.MAX_RULES`. 같은 지식 · 같은 갈래는 한 줄."""
     seen: set[tuple[str, str]] = set()
     unique = [rule for rule in rules if (rule.key, rule.role) not in seen and not seen.add((rule.key, rule.role))]
     ordered = [rule for _i, rule in sorted(enumerate(unique), key=lambda pair: (-pair[1].usage, pair[0]))]
@@ -100,7 +100,7 @@ def onto_lines(session: Any, cfg: Any, texts: Sequence[str], *, brand: str, day:
                staff_names: Sequence[str] = ()) -> tuple[tuple[str, ...], bool]:
     """손님 글(+ 확인된 주문 품목 이름) → (걸린 물건 칸 줄, 손님이 고른 조합이 '같이 못 함'인가). 관리 칸을 그대로 따른다 —
     '물건 찾아 따라가기' 끔이면 빈 칸, '공정 단계 · 제약 · 상황도' 켬이면 넓혀 찾고, 이름표로 제품 · 옵션을 못 찾으면 '뜻으로도
-    물건 찾기'(켬일 때), 이 모듈의 넓힘은 :data:`.onto_settings.ONTO_WIDE_FIELD` 가 켜졌을 때만."""
+    물건 찾기'(켬일 때), 이 모듈의 넓힘은 :data:`onto.settings.ONTO_WIDE_FIELD` 가 켜졌을 때만."""
     if not onto_graph_on(cfg):
         return (), False
     follow, wide = onto_follow_on(cfg), onto_wide_on(cfg)

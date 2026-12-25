@@ -91,7 +91,7 @@ def _earlier_entries(session: Any, chat_id: str, before_id: int, cutoff: Any, ro
 
 
 def unread_code(state: str, skip_code: Optional[str]) -> str:
-    """못 읽은 그림 줄 → 까닭 코드(:data:`.brain_photos.UNREAD_LABELS` 의 열쇠)."""
+    """못 읽은 그림 줄 → 까닭 코드(:data:`ai.photos.UNREAD_LABELS` 의 열쇠)."""
     code = skip_code or ""
     if state == DISCARDED or code in (SKIP_FACE, "discarded_face"):
         return "face"
@@ -151,7 +151,7 @@ def _usage(outcome: Optional[BatchOutcome]) -> Any:
 
 
 def turn_read(ctx: Any, row: Any, lines: Sequence[Any], cfg: Any) -> Optional[BatchOutcome]:
-    """이 차례 손님 그림 묶음 읽기(:func:`.image_read.read_batch` — 그 자리 시간 상한) — 차례마다 한 번. 두 번째부터는 쓰임을
+    """이 차례 손님 그림 묶음 읽기(:func:`image.read.read_batch` — 그 자리 시간 상한) — 차례마다 한 번. 두 번째부터는 쓰임을
     비운 같은 결과다(토큰 · 돈을 두 번 세지 않게). 결과는 ``ctx.image_outcomes``(차례 줄 id → 결과)에 둔다."""
     seen = ctx.image_outcomes
     if row.id in seen:
@@ -220,7 +220,7 @@ def _window_rows(session: Any, turn_id: int, chat_id: Optional[str]) -> tuple[li
 
 def stored_outcome(session: Any, turn_id: int, chat_id: Optional[str] = None) -> Optional[BatchOutcome]:
     """이 차례가 이미 읽어 둔 그림 묶음 결과(DB 줄만 본다 — 파일 · 모델 0번). 줄이 없거나 한 묶음이 아니면 ``None``.
-    'AI 시험'(:mod:`foms.services.ai_staff.evals_quote`)이 운영 그림 읽기 갈림(:func:`.image_step.turn_hook`)을 같은 규칙으로 따르려고 쓴다."""
+    'AI 시험'(:mod:`foms.areas.ai_staff.service.evals.quote`)이 운영 그림 읽기 갈림(:func:`image.step.turn_hook`)을 같은 규칙으로 따르려고 쓴다."""
     rows, _since = _window_rows(session, turn_id, chat_id)
     done = same_batch(rows)
     if done is None:

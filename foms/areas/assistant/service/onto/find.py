@@ -25,7 +25,7 @@ MAX_ITEMS, MAX_RULES = 8, 6
 class OntoRule:
     """물건에 걸린 규칙 하나 — 지식 문서 id(있으면) · 유형 · 대표 이름 · 쓰인 횟수 · 줄 갈래.
 
-    ``role`` 은 빈 글(걸린 규칙 — 지금 길)이거나 :mod:`.onto_follow` 가 다는 ``requires`` · ``excludes``(꼭 같이 · 같이 못 함) ·
+    ``role`` 은 빈 글(걸린 규칙 — 지금 길)이거나 :mod:`onto.follow` 가 다는 ``requires`` · ``excludes``(꼭 같이 · 같이 못 함) ·
     ``to``(상황이 걸린 제품 · 공정 단계)다."""
 
     key: str
@@ -38,8 +38,8 @@ class OntoRule:
 
 @dataclass(frozen=True)
 class OntoHit:
-    """찾은 물건 하나 — 키 · 유형 · 대표 이름 · 실음 칸(속성) · 걸린 규칙 · 뜻으로 찾았나(:mod:`.onto_meaning`) · 같이 못 함
-    다른 쪽 키 전부(:mod:`.onto_follow` 만 채운다 — 묶음 글에 싣지 않고 제약 넘김 판정에만 쓴다)."""
+    """찾은 물건 하나 — 키 · 유형 · 대표 이름 · 실음 칸(속성) · 걸린 규칙 · 뜻으로 찾았나(:mod:`onto.meaning`) · 같이 못 함
+    다른 쪽 키 전부(:mod:`onto.follow` 만 채운다 — 묶음 글에 싣지 않고 제약 넘김 판정에만 쓴다)."""
 
     key: str
     item_type: str
@@ -52,7 +52,7 @@ class OntoHit:
 
 def visible(model: Any, brand: str, day: datetime.date) -> tuple[Any, ...]:
     """상담 에이전트가 보는 줄 — 지금 판 · 반영 · 보기 범위 모두 · 그 브랜드와 공통 · 유효 기간 안 · 묶음 아님(묶음 이름으로는 찾지
-    않는다 — 설계 글 brain-cq-ruler 3단계. 상황 묶음 '상담 전체 공통'은 :mod:`.onto_common` 이 따로 늘 싣는다)."""
+    않는다 — 설계 글 brain-cq-ruler 3단계. 상황 묶음 '상담 전체 공통'은 :mod:`onto.common` 이 따로 늘 싣는다)."""
     return (is_current(model), model.status == STATUS_ACTIVE, model.visibility == SCOPE_ALL,
             model.brand.in_((brand, BRAND_COMMON)), in_force(model, day), not_group(model))
 

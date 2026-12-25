@@ -31,7 +31,7 @@ def _since(now: datetime.datetime, days: int) -> datetime.datetime:
 def turns_since(since: datetime.datetime) -> tuple[ColumnElement[bool], ...]:
     """``since`` 뒤 만든 차례 줄 조건 — ``(state, updated_at)`` 색인을 타는 꼴.
 
-    상태는 검사 제약의 값 전부(:data:`foms.services.cs_agent.turns.STATES` — 빠지는 줄이 없다)이고 차례 줄은 늘
+    상태는 검사 제약의 값 전부(:data:`foms.areas.assistant.service.turns.STATES` — 빠지는 줄이 없다)이고 차례 줄은 늘
     ``updated_at >= created_at`` 이라, ``created_at >= since`` 만 건 것과 같은 줄이다.
 
     Args:

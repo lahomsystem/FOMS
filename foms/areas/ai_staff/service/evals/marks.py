@@ -45,7 +45,7 @@ HANDOFF_CODES = frozenset({meaning.HANDOFF, meaning.RIGHT_HANDOFF, meaning.REFUS
 PASS_CODES = frozenset({meaning.COPIED, meaning.PASS})
 UNJUDGED = frozenset({meaning.UNKNOWN, meaning.MASK_LEAK})
 
-#: 넘긴 까닭 코드 → 채점 화면의 쉬운 말(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` + 까닭 없음 · 거절).
+#: 넘긴 까닭 코드 → 채점 화면의 쉬운 말(:data:`foms.areas.assistant.service.ai.prompt.HANDOFF_REASONS` + 까닭 없음 · 거절).
 HANDOFF_SAID: dict[str, str] = {
     "none": "이유 없이 빈 초안을 냈습니다.", "unsure": "회사 지식에 근거가 없다고 판단했습니다.",
     "human_only_amount": "담당자가 정해야 하는 금액이라고 판단했습니다.", "discount_refund": "할인이나 환불 상담이라고 판단했습니다.",

@@ -52,7 +52,7 @@ def _summary(row: Any, limit: int) -> Optional[PhotoSummary]:
 
 
 def row_summary(row: Any, limit: int = LINE_LIMIT) -> Optional[PhotoSummary]:
-    """그림 줄 하나(상태 · sha256 · 결과 · 메시지 id 칸) → 그 사진의 한 줄(``limit`` 자). 밤 배우기(:mod:`.handoff_learning_photos`)
+    """그림 줄 하나(상태 · sha256 · 결과 · 메시지 id 칸) → 그 사진의 한 줄(``limit`` 자). 밤 배우기(:mod:`handoff_learning.photos`)
     가 상담의 그림 줄을 차례 번호 없이 읽을 때 쓴다(직원 화면 줄은 그대로 :data:`LINE_LIMIT`)."""
     return _summary(row, limit)
 

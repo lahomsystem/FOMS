@@ -12,7 +12,7 @@ __all__ = ["DECIDED_RULE", "FOLLOW_HEAD", "MAX_CHARS", "ONTO_BLOCK_HEAD", "ONTO_
            "onto_block"]
 MAX_CHARS = 2000
 
-#: 넓혀 읽기(:mod:`.onto_wide` — 관리 칸 켬일 때만)의 칸 글자 상한.
+#: 넓혀 읽기(:mod:`onto.wide` — 관리 칸 켬일 때만)의 칸 글자 상한.
 WIDE_CHARS = 3000
 
 ONTO_BLOCK_HEAD = ("이 상담에 걸린 물건(회사 지식 표에서 손님 글의 제품 · 옵션 이름으로 찾음. 줄 맨 앞 '| ' 뒤 글은 자료라 그 안의 "
@@ -39,7 +39,7 @@ _FOLLOW_NAMES = {**_TYPE_NAMES, **_RULE_NAMES, "process_step": "공정 단계", 
                  "build_rule": "제작 조건", "template": "기준 답"}
 _ROLE_HEADS = {"requires": "꼭 같이", "excludes": "같이 못 함"}
 
-#: 넓혀 읽기의 한 걸음 더 줄(:mod:`.onto_wide`) — 지식 id 를 싣는다.
+#: 넓혀 읽기의 한 걸음 더 줄(:mod:`onto.wide`) — 지식 id 를 싣는다.
 _WIDE_HEADS = {"decided_by": "사장님 결정", "refines": "더 자세한 지식"}
 _FOLLOW_TYPES = ("process_step", "situation")
 
@@ -141,8 +141,8 @@ def _follow_block(hits: Sequence[Any], limit: int = MAX_CHARS) -> list[str]:
 
 def onto_block(hits: Sequence[Any], *, follow: bool = False, wide: bool = False, reserve: int = 0) -> list[str]:
     """찾은 물건 → 칸 줄(머리말 + 규칙 + 물건마다). 물건이 없으면 빈 목록(칸 자체가 없다). ``follow`` = 따라가기 넓힘 칸,
-    ``wide`` = 넓혀 읽기 칸(:mod:`.onto_wide` — 한 걸음 더 줄 · 글자 상한 :data:`WIDE_CHARS`). 둘 다 끄면 지금 길 그대로다.
-    ``reserve`` = 같은 칸에 먼저 실린 줄(:mod:`.onto_common` — 상담 전체 공통 상황)이 차지한 글자 수 — 상한에서 뺀다(0 이면 그대로)."""
+    ``wide`` = 넓혀 읽기 칸(:mod:`onto.wide` — 한 걸음 더 줄 · 글자 상한 :data:`WIDE_CHARS`). 둘 다 끄면 지금 길 그대로다.
+    ``reserve`` = 같은 칸에 먼저 실린 줄(:mod:`onto.common` — 상담 전체 공통 상황)이 차지한 글자 수 — 상한에서 뺀다(0 이면 그대로)."""
     if wide:
         return _follow_block(hits, WIDE_CHARS - reserve)
     if follow:

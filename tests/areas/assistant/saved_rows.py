@@ -26,6 +26,7 @@ def start_over() -> Any:
     db_session.rollback()
     for table in reversed(Base.metadata.sorted_tables):
         db_session.execute(table.delete())
+    db_session.expunge_all()  # 지운 줄의 객체가 세션에 남으면, 같은 번호로 새로 넣을 때 가끔 부딪힌다
     db_session.add(SystemSetting(setting_key=knowledge_key("LAHOM"), setting_value=KNOWLEDGE, version=1))
     db_session.commit()
     owner = person(db_session, "handoff-learn-admin")

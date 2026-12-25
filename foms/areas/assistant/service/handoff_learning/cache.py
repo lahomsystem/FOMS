@@ -25,14 +25,14 @@ WARM_FOR = datetime.timedelta(minutes=50)
 
 @dataclass(frozen=True)
 class NightLists:
-    """그 밤 굳힌 목록 줄 — 회사 지식(:func:`.handoff_learning_prompt.knowledge_lines`) · 온톨로지."""
+    """그 밤 굳힌 목록 줄 — 회사 지식(:func:`handoff_learning.prompt.knowledge_lines`) · 온톨로지."""
 
     knowledge: tuple[str, ...]
     ontology: tuple[str, ...]
 
 
 def ordered(rows: Sequence[Any]) -> list[Any]:
-    """항목 → 굳힐 차례(고칠 수 있는 기본 브랜드 사실 · 정책이 먼저 — :func:`.handoff_learning_prompt.knowledge_rows` 와 같은 갈래, 그
+    """항목 → 굳힐 차례(고칠 수 있는 기본 브랜드 사실 · 정책이 먼저 — :func:`handoff_learning.prompt.knowledge_rows` 와 같은 갈래, 그
     안은 키의 파이썬 글자 차례)."""
     return sorted(rows, key=lambda row: (not (row.brand == SEND_BRAND and row.item_type in ITEM_TYPES),
                                          str(row.item_key or "")))
@@ -70,7 +70,7 @@ def night_lists(session: Any, cfg: Any, day: str, rows: Sequence[Any], onto_rows
     """그 밤 굳힌 목록(모듈 설명) — 끔이면 ``None``(DB 에 닿지 않는다).
 
     같은 날 굳힌 줄이 있으면 그대로 돌려준다(읽기만). 없거나(그 밤 첫 부르기 · 켠 뒤 첫 부르기) 다른 날 것이면 지금 항목(``rows`` —
-    :func:`.handoff_learning_prompt.knowledge_rows`, ``onto_rows`` — :func:`.photo_learning_prompt.knowledge_rows`)으로 새로
+    :func:`handoff_learning.prompt.knowledge_rows`, ``onto_rows`` — :func:`photo.learning_prompt.knowledge_rows`)으로 새로
     굳혀 줄을 잠그고 적는다(커밋 — 그 사이 다른 컨테이너가 먼저 적었으면 그것을 쓴다)."""
     if cfg.get(CACHE_FIELD) is not True:
         return None

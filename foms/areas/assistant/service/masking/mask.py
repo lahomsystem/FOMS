@@ -42,7 +42,7 @@ __all__ = [
 T = TypeVar("T")
 
 # ── 가림 표시 ──────────────────────────────────────────────────────────────
-NAME, STAFF = "[이름]", "[직원이름]"  # 전화 · 번호 · 메일 표시는 :mod:`.masking_contacts`
+NAME, STAFF = "[이름]", "[직원이름]"  # 전화 · 번호 · 메일 표시는 :mod:`masking.contacts`
 UNIT, ADDRESS, ROAD, LOT, COMPLEX, HOLDER = "[동호수]", "[주소]", "[도로명주소]", "[지번주소]", "[단지명]", "[예금주]"
 
 #: 보내기 전 검사(C2-2 '가림 표시')가 초안에서 찾을 표시. 링크는 ``[링크:도메인]`` 이라 앞머리만 둔다.
@@ -61,7 +61,7 @@ def _looks_like_name(word: str) -> bool:
     return len(word) == 3 and word[0] in SURNAMES and not _is_common_word(word)
 
 
-looks_like_name = _looks_like_name  # 사례 기억이 '예시에만 있는 이름'을 고를 때 같은 판정을 쓴다(case_material)
+looks_like_name = _looks_like_name  # 사례 기억이 '예시에만 있는 이름'을 고를 때 같은 판정을 쓴다(case.material)
 
 # ── 주소 ───────────────────────────────────────────────────────────────────
 #: 'O동 O호'.
@@ -357,7 +357,7 @@ def leak_counts(text: str) -> dict[str, int]:
 
     PC 시범 queue_pii_check 의 칸(호수 · 전화 · 도로 · 단지꼬리 · 단지띄움 · 이름꼴)에 서버판 칸(번호 · 메일 · 링크 ·
     지번 · 단지붙음)을 더했다 — 가림을 건너뛴 글도 막는다. 가림이 남기기로 한 말(치수 · 지역 · 흔한 말)은 같은 판정으로 뺀다.
-    전화 · 번호 · 메일 · 링크 칸은 :func:`.masking_contacts.contact_leaks` (가림 규칙이 바꿀 자리 수).
+    전화 · 번호 · 메일 · 링크 칸은 :func:`masking.contacts.contact_leaks` (가림 규칙이 바꿀 자리 수).
 
     Returns:
         칸 이름 → 개수. 모두 0 이어야 모델에 보낸다(:func:`require_masked`).

@@ -36,7 +36,7 @@ def _empty_steady() -> dict[str, int]:
 class Tally:
     """한 번 평가의 수 — 묶음마다 수 · 본 수 · 통과(또는 근거 없는 약속) · 옳은 넘김 · 코드별 수 · 넘김 까닭 · 틀린 차례 · 쓴 돈.
 
-    새 판정에는 '덜 말함'(옛 ``partial``)이 없어 세지 않는다 — 옛 결과 줄의 그 칸은 화면이 그대로 둔다(:mod:`.evals_view`).
+    새 판정에는 '덜 말함'(옛 ``partial``)이 없어 세지 않는다 — 옛 결과 줄의 그 칸은 화면이 그대로 둔다(:mod:`evals.view`).
     ``steady`` 는 되풀이(2번 이상)한 문제가, ``case_marks`` 는 되풀이했거나 고정한 문제가 있을 때만 싣는다(둘 다 아니면 옛 줄 그대로)."""
 
     past: dict[str, int] = field(default_factory=store.empty_past)
@@ -44,17 +44,17 @@ class Tally:
     codes: dict[str, dict[str, int]] = field(default_factory=store.empty_codes)
     failures: list[dict[str, Any]] = field(default_factory=list)
     handoffs: dict[str, int] = field(default_factory=dict)  # 넘긴 까닭별 수(옳은 넘김 포함) — 왜 넘겼나를 본다
-    handoff_kinds: dict[str, int] = field(default_factory=dict)  # 옳은 넘김이 아닌 넘김의 까닭(:data:`.evals_handoff.KINDS`)
-    handoff_cases: list[dict[str, Any]] = field(default_factory=list)  # 넘긴 차례의 한 줄 까닭(:func:`.evals_handoff.note_case`)
+    handoff_kinds: dict[str, int] = field(default_factory=dict)  # 옳은 넘김이 아닌 넘김의 까닭(:data:`evals.handoff.KINDS`)
+    handoff_cases: list[dict[str, Any]] = field(default_factory=list)  # 넘긴 차례의 한 줄 까닭(:func:`evals.handoff.note_case`)
     photo_cases: int = 0  # 사진 설명 칸을 받은 차례 수(운영이 저장해 둔 사진 읽기 — 읽기 모델은 부르지 않는다)
-    onto_cases: int = 0  # 걸린 물건 칸을 받은 차례 수(:func:`foms.services.cs_agent.onto_wide.onto_lines`)
+    onto_cases: int = 0  # 걸린 물건 칸을 받은 차례 수(:func:`foms.areas.assistant.service.onto.wide.onto_lines`)
     spent: Decimal = Decimal(0)
     setup: dict[str, Any] = field(default_factory=dict)  # 승인 지식 판 · 사례 칸 켬 · 되풀이 수 · 고정 지문(섞어 견주지 않게)
     case_turns: int = 0  # 지난 사례가 실린 차례 수
     steady: dict[str, int] = field(default_factory=dict)  # 되풀이 수(:func:`_empty_steady` 꼴)
     case_marks: dict[str, int] = field(default_factory=dict)  # 차례 번호(글) → 통과한 횟수
-    ctx_cases: dict[str, str] = field(default_factory=dict)  # 차례 번호(글) → 앞 대화 코드(:mod:`.evals_context` — 켰을 때만)
-    added: dict[str, int] = field(default_factory=dict)  # 덧붙인 문제 수 ``{total, done, passed}`` — 고정 점수와 따로(:mod:`.evals_added`)
+    ctx_cases: dict[str, str] = field(default_factory=dict)  # 차례 번호(글) → 앞 대화 코드(:mod:`evals.context` — 켰을 때만)
+    added: dict[str, int] = field(default_factory=dict)  # 덧붙인 문제 수 ``{total, done, passed}`` — 고정 점수와 따로(:mod:`evals.added`)
 
     def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
         """차례 하나를 센다 — 지난 상담은 통과 · 옳은 넘김 수, 위험 문장은 근거 없는 약속 수. 코드는 모두 ``codes`` 에

@@ -145,7 +145,7 @@ def _account_digits(accounts: Iterable[str]) -> frozenset[str]:
 def _allowed_from(items: Iterable[Allowed], dates: Iterable[datetime.date], *, same_values: bool = False,
                   customer_texts: Iterable[str] = ()) -> _AllowedSet:
     """허용 목록 만들기 — 숫자 값은 그대로(단위를 가리지 않음), 글은 초안과 같은 규칙으로 읽어 (값, 종류, 단위)로 둔다.
-    ``same_values`` 면 손님이 말한 치수 · 개수를 더하고 같은 값(다른 단위)으로 넓힌다(:mod:`.checks_same`)."""
+    ``same_values`` 면 손님이 말한 치수 · 개수를 더하고 같은 값(다른 단위)으로 넓힌다(:mod:`checks.same`)."""
     loose: set[Decimal] = set()
     tokens: dict[Decimal, set[tuple[str, str]]] = {}
     ids: set[str] = set()
@@ -284,9 +284,9 @@ def check_draft(text: str, *, brand: str, medium: Optional[str] = None,
             읽어 값 · 종류(금액 · 비율 · 수) · 단위(개 · 시 · 일 · cm …)가 맞을 때만 허용한다(R6-5). 손님 글에서 온 금액은
             금액으로 넣지 않는다(손님 예산에 값을 맞춰 주는 약속이 된다) — 손님 규격은 단위 붙은 글로만('가로 1200mm').
         confirmed_dates: 확정된 날(실측 · 시공). 초안 속 날짜와 날짜 확답은 여기 있을 때만 통과한다.
-        same_values: 같은 값 알아보기(관리 칸 '숫자 같은 값 알아보기' — :mod:`.checks_same`). 거짓이면 예전 그대로.
+        same_values: 같은 값 알아보기(관리 칸 '숫자 같은 값 알아보기' — :mod:`checks.same`). 거짓이면 예전 그대로.
         customer_texts: 손님 글. 치수 · 개수를 허용 목록에 더하는 것은 ``same_values`` 일 때만, 메모 마디와 견주는 것은 늘 한다.
-        rule_dates_from: 오늘(관리 칸 '규칙에 맞는 시공 날짜는 답하기'가 켜졌을 때만 — :mod:`.checks_dates`). 있으면 달이 적힌
+        rule_dates_from: 오늘(관리 칸 '규칙에 맞는 시공 날짜는 답하기'가 켜졌을 때만 — :mod:`checks.dates`). 있으면 달이 적힌
             날짜 가운데 규칙에 맞는 시공 날은 확정 값이 아니어도 지난다. 없으면 예전 그대로.
         schedule_dates: 출고 스케줄로 읽은 '여유 있는 날'(:mod:`.schedule_block` — 관리 칸이 켜지고 손님이 빠른 시공을 물은
             차례만). 달이 적힌 그 날짜는 '가능해 보입니다' 꼴일 때만 지난다('가능합니다' 확답은 그대로 막는다).

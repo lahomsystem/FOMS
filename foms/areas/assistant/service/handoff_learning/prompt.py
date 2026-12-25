@@ -40,11 +40,11 @@ REASON_WORDS: dict[str, str] = {"unsure": "모름", "photo": "사진", "schedule
                                 "direct": "넘김 아님 — AI 초안을 안 쓰고 직원이 직접 답함",
                                 "learn_only": "넘김 아님 — AI 초안 없이 직원이 답함"}
 
-#: 고친 까닭 칩 코드 → 말(:data:`.send_view.EDIT_REASON_LABELS` 와 같다 — 시험이 맞춘다).
+#: 고친 까닭 칩 코드 → 말(:data:`send.view.EDIT_REASON_LABELS` 와 같다 — 시험이 맞춘다).
 CHIP_WORDS: dict[str, str] = {"wrong_fact": "틀린 사실", "promise": "약속", "tone": "말투", "missing": "빠짐",
                               "other": "기타"}
 
-#: 직원이 넘김 메모 [배우기]로 직접 보낸 사례의 머리표 표지(:mod:`.handoff_send`).
+#: 직원이 넘김 메모 [배우기]로 직접 보낸 사례의 머리표 표지(:mod:`handoff.send`).
 TAUGHT_MARK = "직원이 배우라고 고름"
 
 #: 지식 목록 줄 수 — 날마다 바로 반영하면 지식이 빨리 는다(기본 브랜드의 사실 · 정책이 이미 154개). 목록에 없는 항목은 두뇌가
@@ -273,7 +273,7 @@ def _schema() -> dict[str, Any]:
             "properties": {"proposals": {"type": "array", "items": item}, "ontology": {"type": "array", "items": onto}}}
 
 
-#: 밤 배우기 지식 목록 아껴 보내기(설계 글 6절 — :mod:`.handoff_learning_cache`) — 굳힌 목록 블록 머리 · 사용자 글의
+#: 밤 배우기 지식 목록 아껴 보내기(설계 글 6절 — :mod:`handoff_learning.cache`) — 굳힌 목록 블록 머리 · 사용자 글의
 #: 그 밤 꼬리 줄 머리. 굳힌 블록 글은 한 밤 동안 글자 하나 안 바뀐다(캐시 앞부분).
 FROZEN_HEADS = ("회사 지식(오늘 밤 배우기를 시작할 때 반영돼 있던 것 — 키는 대괄호 안 · 그 뒤 새로 들어가거나 바뀐 항목은 사용자 "
                 "글의 '오늘 밤 새로 들어가거나 바뀐' 줄이 맞다):",
@@ -290,7 +290,7 @@ def frozen_text(knowledge: Sequence[str], ontology: Sequence[str]) -> str:
 
 def frozen_system(frozen: Any, *, mark: bool = True) -> list[dict[str, Any]]:
     """아껴 보내기 앞부분 — ``system`` [지시문, 굳힌 목록]. ``mark`` 면 굳힌 목록 끝에 1시간 캐시 표시(그 밤 같은 모델을 또 부를
-    때만 — :func:`.handoff_learning_cache.cache_wanted`). 밤 배우기 끝 이어 붙이기(:mod:`.handoff_learning_link`)도 이 글을 보내지만
+    때만 — :func:`handoff_learning.cache.cache_wanted`). 밤 배우기 끝 이어 붙이기(:mod:`handoff_learning.link`)도 이 글을 보내지만
     구조화 출력 틀이 달라 앞부분이 갈려 표시 없이 보낸다."""
     return prompt.cache_marked([{"type": "text", "text": INSTRUCTIONS},
                                 {"type": "text", "text": frozen_text(frozen.knowledge, frozen.ontology)}],
@@ -302,13 +302,13 @@ def build_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pend
                  effort: str = "medium", images: Sequence[Mapping[str, Any]] = (), frozen: Any = None,
                  mark: bool = True) -> dict[str, Any]:
     """``beta.messages.create`` 인자 — 학습 모델, 구조화 출력, 도구 없음. ``blocks`` 는 가림 검사를 지난 사례 줄,
-    ``ontology`` 는 온톨로지 목록 줄(상황 · 제작 조건 · 제품 · 옵션 — :func:`.photo_learning_prompt.knowledge_lines`),
-    ``differs`` 는 이미 모아 둔 다른 말 줄(:func:`differs_lines`), ``effort`` 는 생각 세기(:func:`.handoff_learning_pick.model_for`),
-    ``images`` 는 사례 글 앞에 붙일 사진 블록(``사진 N`` 글 + 그림 · 문서 — :mod:`.handoff_learning_photos`). 없으면 글 블록
+    ``ontology`` 는 온톨로지 목록 줄(상황 · 제작 조건 · 제품 · 옵션 — :func:`photo.learning_prompt.knowledge_lines`),
+    ``differs`` 는 이미 모아 둔 다른 말 줄(:func:`differs_lines`), ``effort`` 는 생각 세기(:func:`handoff_learning.pick.model_for`),
+    ``images`` 는 사례 글 앞에 붙일 사진 블록(``사진 N`` 글 + 그림 · 문서 — :mod:`handoff_learning.photos`). 없으면 글 블록
     하나뿐이다(예전과 바이트까지 같다).
 
-    ``frozen`` (:class:`.handoff_learning_cache.NightLists` — 그 밤 처음 굳힌 목록 줄)이 있으면 ``system`` 을 [지시문, 굳힌 목록
-    (1시간 캐시 표시 — :func:`.brain_prompt.cache_marked`)] 둘로 하고, 사용자 글에는 지금 목록 가운데 굳힌 목록에 없는 줄(그 밤
+    ``frozen`` (:class:`handoff_learning.cache.NightLists` — 그 밤 처음 굳힌 목록 줄)이 있으면 ``system`` 을 [지시문, 굳힌 목록
+    (1시간 캐시 표시 — :func:`ai.prompt.cache_marked`)] 둘로 하고, 사용자 글에는 지금 목록 가운데 굳힌 목록에 없는 줄(그 밤
     새로 들어가거나 바뀐 항목)만 싣는다. ``mark`` 가 거짓이면 같은 글을 캐시 표시 없이(:func:`frozen_system`). ``None`` 이면(처음
     값) 캐시 표시가 없고 예전과 글자까지 같다."""
     if frozen is not None:

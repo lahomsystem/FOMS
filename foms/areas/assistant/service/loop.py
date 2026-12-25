@@ -330,7 +330,7 @@ def run_pass(session: Any, *, config: LoopConfig = LoopConfig(), stop: Optional[
 def _work(session: Any, result: PassResult, *, config: LoopConfig, stop: StopFlag, reader: OpenApiReader,
           now: datetime.datetime, clock: Callable[[], float], cal: BusinessDayFn) -> None:
     """대표가 된 바퀴의 일 — 수신 기록 → 채널톡 보정(시간 상한) → 열린 상담 상태 → 경보 · 아침 보고 → (스위치가 켜졌고 빠른 길이
-    안 돌면) 직원 직접 답을 사례로 붙이기(:mod:`.case_memory`) → 초안."""
+    안 돌면) 직원 직접 답을 사례로 붙이기(:mod:`case.memory`) → 초안."""
     stop.check()
     result.ingested = ingest_inbound(session, lookback=config.ingest_lookback, now=naive_utc(now)).inserted
     budget = config.reconcile_budget_seconds / max(1, len(config.brands))

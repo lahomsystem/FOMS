@@ -35,7 +35,7 @@ from foms.areas.assistant.service.handoff_learning import link_prompt as lp
 
 __all__ = ["LANES", "MAX_ASK", "REASON_HEAD", "SURE", "plan_lines", "run_backfill"]
 
-#: 한 번에 올리는 수 상한(관리자 하루 몫) · 제안 까닭 글 머리(밤 붙이기 :data:`.handoff_learning_link.REASON_HEAD` 와 구별).
+#: 한 번에 올리는 수 상한(관리자 하루 몫) · 제안 까닭 글 머리(밤 붙이기 :data:`handoff_learning.link.REASON_HEAD` 와 구별).
 MAX_ASK = 60
 REASON_HEAD = "쌓인 지식 잇기(되채우기)"
 SURE: tuple[str, ...] = ("high", "mid")

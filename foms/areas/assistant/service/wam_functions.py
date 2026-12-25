@@ -165,7 +165,7 @@ def _number(value: Any) -> Optional[int]:
 
 def _inline_row(session: Any, turn: int, proposal_id: int,
                 now: Optional[datetime.datetime] = None) -> Optional[ErpActionProposal]:
-    """그 차례 창에 보이는 작은 창 줄 제안(:func:`.send_view.inline_proposal` — 그 차례 것, 없으면 같은 상담 앞 차례의 같은
+    """그 차례 창에 보이는 작은 창 줄 제안(:func:`send.view.inline_proposal` — 그 차례 것, 없으면 같은 상담 앞 차례의 같은
     주문 것 · ``now`` 를 주면 기간이 남은 것)일 때만 — ``params`` 의 번호를 믿지 않는다(아니면 ``None``)."""
     row = inline_proposal(session, turn, now=now)
     return row if row is not None and row.id == proposal_id else None
@@ -222,7 +222,7 @@ def _decide_one(session: Any, turn: int, proposal_id: int, user_id: Optional[int
 
 def _handoff(method: str, session: Any, turn: int, chat: str, params: dict[str, Any], manager_id: str, *,
              secret_key: Any, now: datetime.datetime, reader: Any, sender: Optional[Callable[..., Any]]) -> FlowResult:
-    """넘김 메모 [배우기] · [흘리기] 함수(:mod:`.handoff_send`)."""
+    """넘김 메모 [배우기] · [흘리기] 함수(:mod:`handoff.send`)."""
     if method == HANDOFF_GET:
         return handoff_view(session, turn, chat_hint=chat, manager_id=manager_id, reader=reader)
     if method == HANDOFF_SEND:

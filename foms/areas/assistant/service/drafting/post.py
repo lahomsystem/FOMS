@@ -102,7 +102,7 @@ def _post(ctx: Any, row: Any, chat_id: str, *, draft: str, staff_note: str, mask
           warnings: Sequence[str], text: Optional[str] = None) -> Optional[str]:
     """메모 — '올리는 중'을 먼저 커밋 → 감싸개 → 결과 적기(R1-3). 감싸개를 부른 뒤로는 깃발과 상관없이 결과를 적는다.
 
-    ``text`` 를 주면 초안 메모 꼴(:func:`.drafting_read.memo_text`) 대신 그 글을 올린다(빠른 길의 한 줄 메모).
+    ``text`` 를 주면 초안 메모 꼴(:func:`drafting.read.memo_text`) 대신 그 글을 올린다(빠른 길의 한 줄 메모).
     """
     ctx.stop.check()  # 쓰기 전 — 깃발 뒤엔 올리기를 시작하지 않는다
     try:
@@ -142,7 +142,7 @@ def _post(ctx: Any, row: Any, chat_id: str, *, draft: str, staff_note: str, mask
 
 
 def guard_side_memo(ctx: Any, chat_id: str, sent: Any) -> Optional[str]:
-    """차례 줄을 바꾸지 않는 메모(건너뛴 차례의 넘김 메모 — :mod:`.handoff_memo`)의 막는 장치 — 초안 메모와 같은 규칙.
+    """차례 줄을 바꾸지 않는 메모(건너뛴 차례의 넘김 메모 — :mod:`handoff.memo`)의 막는 장치 — 초안 메모와 같은 규칙.
 
     비공개로 확인됐으면 일 0(``None``). 공개로 확인 → 초안 스위치 ``off``, 확인 못 함 → ``store`` 를 쓰고 커밋 → 관리자 알림 →
     이번 바퀴를 멈출 까닭(R7-1 · R7-2). 스위치를 못 쓰면(DB 오류) 올린다 — 공개였을 수 있는 메모 뒤에 켜진 채 남지 않게.

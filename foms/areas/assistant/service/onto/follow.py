@@ -34,7 +34,7 @@ FOLLOW_TYPES: tuple[str, ...] = (STEP, SITUATION)
 STEP_SOURCES: tuple[str, ...] = tuple(sorted(ALLOWED_LINKS["at_step"][0]))
 ROLE_REQUIRES, ROLE_EXCLUDES, ROLE_TO = "requires", "excludes", "to"
 
-#: 코드만 쓰는 넘김 까닭(두뇌 출력 enum 밖) — 메모 말은 :data:`.handoff_memo.HANDOFF_TEXTS`.
+#: 코드만 쓰는 넘김 까닭(두뇌 출력 enum 밖) — 메모 말은 :data:`handoff.memo.HANDOFF_TEXTS`.
 HANDOFF_CONSTRAINT = "constraint"
 
 #: 제약 넘김이 덮어쓰는 두뇌 넘김 까닭 — 모름 · 그 밖만(불만 · 할인 · 일정 같은 뚜렷한 까닭은 그대로 둔다).
@@ -46,7 +46,7 @@ def _linked(session: Any, kind: str, ends: Sequence[str], *, near: Any, far: Any
     """``near`` 끝이 ``ends`` 안인 지금 링크의 다른 쪽(``far``) 항목 — (가까운 끝, 줄) 목록, 쓰인 횟수 많은 순. ``role`` 이 있으면
     (꼭 같이 · 같이 못 함 · 상황이 걸린 곳) 대표 이름 · 지식 id 없음, 없으면(걸린 지식) 지금 길처럼 이름 · 지식 id.
 
-    다른 쪽도 보기 조건(:func:`.onto_find.visible`)을 지나야 한다 — 은퇴 · 좁은 범위 · 다른 브랜드 끝은 잇지 않는다."""
+    다른 쪽도 보기 조건(:func:`onto.find.visible`)을 지나야 한다 — 은퇴 · 좁은 범위 · 다른 브랜드 끝은 잇지 않는다."""
     if not ends:
         return []
     used = usage_total(BrainObject).label("usage")  # 판 줄 옛 값 + 따로 센 합(같은 select 안 상관 부분 질의)
@@ -83,7 +83,7 @@ def _ties(session: Any, keys: Sequence[str], brand: str, day: datetime.date) -> 
 
 
 def _top(rules: Iterable[OntoRule]) -> tuple[OntoRule, ...]:
-    """줄을 쓰인 횟수 많은 순으로 상한 :data:`.onto_find.MAX_RULES` 까지(같으면 들어온 차례)."""
+    """줄을 쓰인 횟수 많은 순으로 상한 :data:`onto.find.MAX_RULES` 까지(같으면 들어온 차례)."""
     ordered = sorted(enumerate(rules), key=lambda pair: (-pair[1].usage, pair[0]))
     return tuple(rule for _i, rule in ordered[:MAX_RULES])
 

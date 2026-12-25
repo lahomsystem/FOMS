@@ -12,33 +12,33 @@ HANDOFF_LEARN_FIELD, CASES_FIELD = "handoff_learn_enabled", "handoff_learn_cases
 EDIT_LEARN_FIELD = "edit_learn_enabled"
 AUTO_FIELD = "learn_auto_enabled"
 
-#: 밤 배우기 지식 목록 아껴 보내기(설계 글 6절 — :mod:`.handoff_learning_cache`). 처음 끔 — 끄면 요청 꼴이 예전 그대로.
+#: 밤 배우기 지식 목록 아껴 보내기(설계 글 6절 — :mod:`handoff_learning.cache`). 처음 끔 — 끄면 요청 꼴이 예전 그대로.
 CACHE_FIELD = "handoff_learn_cache_enabled"
 
-#: 밤 배우기 끝에 지식 이어 붙이기(설계 글 7.1 · 7.2 — :mod:`.handoff_learning_link`). 처음 끔 — 끄면 모델을 부르지
+#: 밤 배우기 끝에 지식 이어 붙이기(설계 글 7.1 · 7.2 — :mod:`handoff_learning.link`). 처음 끔 — 끄면 모델을 부르지
 #: 않는다. 한 밤 부르기 횟수 상한(한 번에 지식 20개까지).
 LINK_FIELD, LINK_CALLS_FIELD = "handoff_learn_link_enabled", "handoff_learn_link_calls"
 
 #: 밤 뒷길 — 새로 생기거나 이름표가 바뀐(합친) 지식을 그 이름을 말하는 옛 지식에도 잇기(설계 글 연결 수명 단계 4 —
-#: :mod:`.handoff_learning_back`). 처음 끔 — 끄면 표를 읽지 않고 이어 붙이기가 예전 그대로.
+#: :mod:`handoff_learning.back`). 처음 끔 — 끄면 표를 읽지 않고 이어 붙이기가 예전 그대로.
 BACK_FIELD = "handoff_learn_link_back"
 
-#: 낮에 사람이 승인한 지식 그날 이어 붙이기(설계 글 — :mod:`.handoff_learning_day`). 처음 끔 — 끄면 모델도 표도 건드리지 않는다.
+#: 낮에 사람이 승인한 지식 그날 이어 붙이기(설계 글 — :mod:`handoff_learning.day`). 처음 끔 — 끄면 모델도 표도 건드리지 않는다.
 LINK_DAY_FIELD = "handoff_learn_link_day_enabled"
 
-#: 외톨이 채우기 — 연결이 하나도 없는 옛 지식을 그 밤 남는 자리에 채워 잇기(:mod:`.handoff_learning_orphans`). 처음 끔 — 끄면
+#: 외톨이 채우기 — 연결이 하나도 없는 옛 지식을 그 밤 남는 자리에 채워 잇기(:mod:`handoff_learning.orphans`). 처음 끔 — 끄면
 #: 표를 읽지 않고 이어 붙이기가 예전 그대로.
 ORPHAN_FIELD = "handoff_learn_link_orphans"
 
 #: 상담 사례가 기댄 회사 지식 잇기(설계 글 — :mod:`foms.services.brain.case_link`). 처음 끔 — 끄면 표도 사례도 읽지 않는다.
 CASE_LINK_FIELD = "case_link_enabled"
 
-#: 직원이 고친 답에서 AI 시험 문제 후보 찾기(설계서 ai-eval-grow-from-corrections — :mod:`foms.services.ai_staff.evals_grow`).
+#: 직원이 고친 답에서 AI 시험 문제 후보 찾기(설계서 ai-eval-grow-from-corrections — :mod:`foms.areas.ai_staff.service.evals.grow`).
 #: 처음 끔 — 끄면 표도 상담 차례도 읽지 않는다.
 EVAL_GROW_FIELD = "eval_grow_enabled"
 
 #: AI 시험의 앞 대화를 실제 초안처럼 채널톡에서 다시 읽은 최근 30개로(설계서 eval-context-30-turns —
-#: :mod:`foms.services.ai_staff.evals_context`). 처음 끔 — 끄면 시험은 저장된 앞 대화(6줄)로 예전 그대로 풀고 아무것도 읽지 않는다.
+#: :mod:`foms.areas.ai_staff.service.evals.context`). 처음 끔 — 끄면 시험은 저장된 앞 대화(6줄)로 예전 그대로 풀고 아무것도 읽지 않는다.
 EVAL_LIVE_CONTEXT_FIELD = "eval_live_context_enabled"
 
 HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (

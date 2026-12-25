@@ -152,7 +152,7 @@ def photo_rows(session: Any, turn_id: int) -> list[dict[str, Any]]:
 # ── 자세한 이유 ──────────────────────────────────────────────────────────
 def detail_text(detail: Any) -> Union[Optional[str], DetailResult]:
     """받은 글 → 가린 글(빈 글은 ``None`` — 지움) 또는 실패 결과. 개인정보 꼴이 있으면 저장하지 않는다. 채널톡 작은 창
-    [수정하기]의 '왜 고쳤나요' 칸(:mod:`.send_flow` — 보내기와 함께 받는다)도 같은 규칙이다."""
+    [수정하기]의 '왜 고쳤나요' 칸(:mod:`send.flow` — 보내기와 함께 받는다)도 같은 규칙이다."""
     if not isinstance(detail, str) or len(detail) > MAX_DETAIL:
         return _fail("bad_request", 400, field="detail")
     if not detail.strip():

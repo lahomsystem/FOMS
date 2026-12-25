@@ -71,7 +71,7 @@ def in_window(now: datetime.datetime) -> bool:
 
 
 def _quoted(text: Optional[str]) -> list[str]:
-    """사례 글 → 줄마다 앞표(머리표 흉내 막기 — :mod:`.brain_cases` 와 같은 뜻), 가림 검사를 먼저 지난다."""
+    """사례 글 → 줄마다 앞표(머리표 흉내 막기 — :mod:`ai.cases` 와 같은 뜻), 가림 검사를 먼저 지난다."""
     body = require_masked((text or "").strip()[:CASE_CHARS])
     return [f"| {line}".rstrip() for line in body.splitlines()] or ["| (없음)"]
 

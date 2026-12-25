@@ -40,7 +40,7 @@ DOORS: dict[str, str] = {"hinged": "여닫이", "sliding": "슬라이딩", "unkn
 HANDLES: dict[str, str] = {"push": "푸쉬", "bar": "바 손잡이", "other": "그 밖", "unknown": "모름"}
 UNKNOWN_FIELDS: tuple[str, ...] = ("product", "width", "height", "door", "handle")
 
-#: 공간의 가구 종류(계산기에 없는 가구에 붙박이장 기본 값이 나가지 않게, :mod:`.quote_calc`). 칸이 없던 옛 출력은 unknown.
+#: 공간의 가구 종류(계산기에 없는 가구에 붙박이장 기본 값이 나가지 않게, :mod:`quote.calc`). 칸이 없던 옛 출력은 unknown.
 FURNITURE: dict[str, str] = {"wardrobe": "붙박이장", "other": "그 밖의 가구", "unknown": "모름"}
 BRANDS: tuple[str, ...] = ("LAHOM", "HAUD", "unknown")  # noqa: FOMS1 — AI 답 양식의 고르기 값
 _MAX_CANDIDATES, _MAX_MM, _MAX_QTY = 3, 100_000, 99
@@ -310,7 +310,7 @@ def extract_quote(request: DraftRequest, catalog: Catalog, *, client: Any = None
         request: 초안 재료(같은 상담 글 · 지식 · 길 — 지식은 준비 확인에만 쓴다).
         catalog: 계산기 설정(고를 수 있는 제품 · 옵션 id).
         client · session · now: :func:`.brain.draft_reply` 와 같다.
-        spend_key · cap: 돈 줄과 상한. 처음 값은 상담 두뇌 하루 줄 · 하루 상한이다. AI 시험(:mod:`foms.services.ai_staff.evals_quote`)은
+        spend_key · cap: 돈 줄과 상한. 처음 값은 상담 두뇌 하루 줄 · 하루 상한이다. AI 시험(:mod:`foms.areas.ai_staff.service.evals.quote`)은
             평가 줄과 '평가 줄 지금 돈 + 이번 시험에 남은 돈'을 넘긴다 — 시험이 실제 상담 하루 돈을 쓰지 않게(12-14 두 번째 시험이
             상담 하루 줄에 막혀 멈춘 일).
 

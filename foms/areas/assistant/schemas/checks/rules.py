@@ -264,7 +264,7 @@ def _confirmed_day(m: re.Match[str], confirmed: Confirmed) -> bool:
 
 
 def ruled_day(m: re.Match[str], ruled: Confirmed) -> bool:
-    """날 말이 규칙에 맞는 시공 날(:func:`.checks_dates.rule_days`)인가 — **달이 적힌 날짜만** 본다(달 없는 'N일에' 는 어느 달인지
+    """날 말이 규칙에 맞는 시공 날(:func:`checks.dates.rule_days`)인가 — **달이 적힌 날짜만** 본다(달 없는 'N일에' 는 어느 달인지
     알 수 없어 통과시키지 않는다)."""
     day = m.group("d") or m.group("d2") or m.group("d4")
     month = m.group("m") or m.group("m2") or m.group("m4")

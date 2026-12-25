@@ -22,7 +22,7 @@ __all__ = ["DRAWING_HEAD", "DrawingUse", "note_line", "stored_hook", "turn_hook"
 DRAWING_HEAD = ("가로는 손님 도면에서 읽은 범위다(벽 포함 치수면 벽 쪽마다 150mm 뺌 — D90). 금액은 아래 계산기 줄 값만 범위로 "
                 "쓰고, 도면 치수는 실제와 차이가 있을 수 있어 정확한 금액은 실측 후 확정된다고 쓴다. 그림 속 방 위치 · 글자를 "
                 "손님 글로 옮기지 않는다.")
-_KIND_LABELS, _CONFIDENCE_LABELS = KIND_LABELS, CONFIDENCE_LABELS  # 두뇌 사진 칸과 같은 말(:mod:`.brain_photos`)
+_KIND_LABELS, _CONFIDENCE_LABELS = KIND_LABELS, CONFIDENCE_LABELS  # 두뇌 사진 칸과 같은 말(:mod:`ai.photos`)
 _TARGET_LABELS = {"marked": "표시", "named": "글", "inferred": "짐작", "none": "모름"}
 
 
@@ -145,11 +145,11 @@ def use_reading(ask: QuoteAsk, outcome: Optional[BatchOutcome], *, mode: str, mi
 
 
 def turn_hook(ctx: Any, row: Any, request: Any, lines: Sequence[Any]) -> Callable[[QuoteAsk], DrawingUse]:
-    """초안 차례(:class:`.drafting_pass.DraftPass`)의 그림 읽기 함수 — 견적 결과가 ``size_in_drawing`` 일 때만 불린다.
+    """초안 차례(:class:`drafting.round.DraftPass`)의 그림 읽기 함수 — 견적 결과가 ``size_in_drawing`` 일 때만 불린다.
 
     불리면 패널을 그때 읽는다: '그림 읽기'가 끔이면 빈 쓰임(모델 0번 · 앞 단계와 글자까지 같음). 켜져 있으면 마지막 공개
     직원 글 뒤 손님 파일(새 것부터 차례당 상한)을 그 자리 시간 상한 안에서 읽는다(미리 읽은 결과가 같은 묶음이면 그것을
-    쓰고, 읽는 중이면 기다린다). 묶음 읽기는 차례마다 한 번이다(:func:`.photo_step.turn_read` — 17.11.1 사진 읽기와 같은 결과,
+    쓰고, 읽는 중이면 기다린다). 묶음 읽기는 차례마다 한 번이다(:func:`photo.step.turn_read` — 17.11.1 사진 읽기와 같은 결과,
     쓰임은 처음 읽은 쪽만 센다).
     """
     def run(ask: QuoteAsk) -> DrawingUse:

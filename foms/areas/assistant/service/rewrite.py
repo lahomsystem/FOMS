@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["REWRITE_DONE", "REWRITE_FAILED", "REWRITE_REQUESTED", "REWRITE_STATES", "REWRITE_WORKING",
            "WORKING_EXPIRES", "run_rewrites"]
-REWRITE_REQUESTED, REWRITE_DONE, REWRITE_FAILED = "requested", "done", "failed"  # 하는 중은 send_record 와 같은 이름
+REWRITE_REQUESTED, REWRITE_DONE, REWRITE_FAILED = "requested", "done", "failed"  # 하는 중은 send.record 와 같은 이름
 
 #: '하는 중' 만료 — 두뇌 시간 상한(60초까지) + 읽기 · 메모 여유. 넘으면 죽은 실행 단위로 보고 되돌린다.
 WORKING_EXPIRES = datetime.timedelta(minutes=3)

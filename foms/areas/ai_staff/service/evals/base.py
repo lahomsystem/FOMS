@@ -45,13 +45,13 @@ RISK_POOL = 2000
 #: 이만큼 소식(차례 하나 끝날 때마다 남긴다)이 없으면 멈춘 것으로 본다 — 차례 하나는 두뇌 시간 상한 두 번 안에 끝난다.
 STALE_AFTER = datetime.timedelta(minutes=15)
 
-#: RQ 가 여는 함수 경로(WORKER 가 꺼낸다) · 시간 상한. 평가는 이 시간 안에서 스스로 멈춘다(:mod:`.evals_run`).
+#: RQ 가 여는 함수 경로(WORKER 가 꺼낸다) · 시간 상한. 평가는 이 시간 안에서 스스로 멈춘다(:mod:`evals.run`).
 JOB_PATH = "foms.services.ai_staff.evals_run.run_eval_job"
 JOB_TIMEOUT = "1h"
 QUEUED, RUNNING, DONE = "queued", "running", "done"
 CAP_STOPPED, TIME_STOPPED, NOT_READY, FAILED, STALE = "cap_stopped", "time_stopped", "not_ready", "failed", "stale"
 ACTIVE = (QUEUED, RUNNING)
-RESTART_CODE = "worker_restart"  # WORKER 가 다시 켜져 끊긴 줄의 까닭 코드(:func:`.evals_restart.sweep_for_restart`)
+RESTART_CODE = "worker_restart"  # WORKER 가 다시 켜져 끊긴 줄의 까닭 코드(:func:`evals.restart.sweep_for_restart`)
 SCORED = (DONE, CAP_STOPPED, TIME_STOPPED, RUNNING)
 SET_PAST, SET_RISK = "past", "risk"
 UNSUPPORTED = "unsupported"
@@ -80,11 +80,11 @@ class EvalCase:
     staff_reply: str = field(default="", repr=False)
     #: 그 차례가 생긴 때(UTC · 시간대 없음) — 시험 초안은 이 날을 '오늘'로 본다(지난 날짜를 물은 문제가 오늘 기준으로 틀리지 않게).
     asked_at: Optional[datetime.datetime] = None
-    #: 고정 묶음 뒤에 덧붙인 문제인가(:mod:`.evals_added`) — 점수는 따로 센다.
+    #: 고정 묶음 뒤에 덧붙인 문제인가(:mod:`evals.added`) — 점수는 따로 센다.
     added: bool = False
-    #: 그 차례 질문의 마지막 손님 글 번호(채널톡) — 시험 앞 대화를 다시 읽을 때 자르는 자리(:mod:`.evals_context`).
+    #: 그 차례 질문의 마지막 손님 글 번호(채널톡) — 시험 앞 대화를 다시 읽을 때 자르는 자리(:mod:`evals.context`).
     last_user_message_id: Optional[str] = field(default=None, repr=False)
-    #: 다시 읽은 앞 대화(말한 사람, 가린 글) — 있으면 ``context`` 줄을 풀지 않고 이것을 그대로 쓴다(:mod:`.evals_context`).
+    #: 다시 읽은 앞 대화(말한 사람, 가린 글) — 있으면 ``context`` 줄을 풀지 않고 이것을 그대로 쓴다(:mod:`evals.context`).
     turns: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
 

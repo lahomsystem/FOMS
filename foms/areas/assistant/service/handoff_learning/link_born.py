@@ -36,7 +36,7 @@ __all__ = [
     "day_start", "file_born", "has_out", "mark", "open_sources", "source_evidence", "wide_sources",
 ]
 
-#: 한 번 훑는 후보 수 상한(:mod:`.handoff_learning_link` 의 ``MAX_SCAN`` 과 같은 값 — 그쪽이 여기서 가져간다).
+#: 한 번 훑는 후보 수 상한(:mod:`handoff_learning.link` 의 ``MAX_SCAN`` 과 같은 값 — 그쪽이 여기서 가져간다).
 MAX_SCAN = 500
 
 #: 이을 지식의 만든 이 — 넘긴 상담 배우기 · 사진 학습(학습 에이전트가 쓰는 지식 유형만 — 제품 · 옵션의 다른 이름 고침은 빼고).

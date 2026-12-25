@@ -190,7 +190,7 @@ def read_images(prepared: Sequence[Prepared], turns: Sequence[tuple[str, str]], 
 
 
 def merged(base: Any, extra: Optional[BrainRead]) -> Any:
-    """뽑기 쓰임(:class:`.quote_brain.QuoteAsk`)에 그림 읽기 토큰 · 돈 · 시간을 더한 사본(차례 줄의 돈이 그 차례 전부가 되게)."""
+    """뽑기 쓰임(:class:`quote.ai.QuoteAsk`)에 그림 읽기 토큰 · 돈 · 시간을 더한 사본(차례 줄의 돈이 그 차례 전부가 되게)."""
     if extra is None:
         return base
     return dataclasses.replace(base, input_tokens=base.input_tokens + extra.input_tokens,

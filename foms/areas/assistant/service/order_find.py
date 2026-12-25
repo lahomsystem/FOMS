@@ -165,7 +165,7 @@ def _words_hit(order: Any, key: str) -> bool:
 def read_profile(reader: Any, brand: str, chat_id: str, get: Any) -> Optional[tuple[str, str]]:
     """상담 읽기(``GET /open/user-chats/{id}``)의 ``user`` 칸 → (이름, 휴대폰 숫자). 칸이 없거나 못 읽으면 ``None``(한도는 올린다).
 
-    ``get`` 은 :func:`.drafting_read._get` 꼴(읽기 도우미 · 브랜드 · 경로 · 인자).
+    ``get`` 은 :func:`drafting.read._get` 꼴(읽기 도우미 · 브랜드 · 경로 · 인자).
     """
     try:
         data = get(reader, brand, f"/open/user-chats/{quote(chat_id, safe='')}", {})

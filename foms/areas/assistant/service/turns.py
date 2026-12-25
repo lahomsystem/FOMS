@@ -64,7 +64,7 @@ DRAFT_FIELD = "draft"
 DRAFT_OFF, DRAFT_STORE, DRAFT_MEMO = "off", "store", "memo"
 
 #: 배우기만("AI 초안 끄고 배움에") — 초안 두뇌를 부르지 않고 손님 글 · 사진 · 직원 답만 차례 줄에 모은다
-#: (밤 배우기 :mod:`.handoff_learning` 의 재료). 채널톡에는 아무것도 올리지 않는다.
+#: (밤 배우기 :mod:`handoff_learning.run` 의 재료). 채널톡에는 아무것도 올리지 않는다.
 DRAFT_LEARN = "learn"
 DRAFT_MODES: tuple[str, ...] = (DRAFT_OFF, DRAFT_STORE, DRAFT_MEMO, DRAFT_LEARN)
 
@@ -189,7 +189,7 @@ def mark_posting(row: CsAgentTurn, *, masked_draft: Optional[str], check_codes: 
     """'올리는 중' — 메모를 올리기 바로 전. 부르는 쪽이 **커밋한 뒤에** 채널톡을 부른다(R1-3).
 
     올릴 초안의 가린 사본(``None`` 이면 두지 않음)과 검사 코드를 같이 적는다. 가림 검사가 0 이 아니면 아무것도 바꾸지
-    않고 :class:`~foms.services.cs_agent.masking.MaskLeak`. 그사이 줄을 다른 바퀴가 바꿨으면 :class:`TurnConflict`.
+    않고 :class:`~foms.areas.assistant.service.masking.mask.MaskLeak`. 그사이 줄을 다른 바퀴가 바꿨으면 :class:`TurnConflict`.
     """
     draft, codes = _masked_or_none(masked_draft), _check_codes(check_codes)
     _write(row, (STATE_CLAIMED,), {"masked_draft": draft, "check_codes": codes}, target=STATE_POSTING, now=now)
@@ -272,7 +272,7 @@ def record_handoff(row: CsAgentTurn, *, reason: str) -> None:
 
 
 def record_note_memo(row: CsAgentTurn, *, memo_message_id: str, now: datetime.datetime) -> None:
-    """건너뛴 차례에 올린 넘김 메모(:mod:`.handoff_memo`)의 채널톡 id — 상태는 ``skipped`` 그대로, 메모 id 가 빈 줄에만(한 번).
+    """건너뛴 차례에 올린 넘김 메모(:mod:`handoff.memo`)의 채널톡 id — 상태는 ``skipped`` 그대로, 메모 id 가 빈 줄에만(한 번).
 
     그사이 다른 쪽이 메모 id 를 적었으면 :class:`TurnConflict`(아무것도 안 씀).
     """
@@ -336,7 +336,7 @@ def record_brain_result(row: CsAgentTurn, result: Any) -> None:
 
 
 def record_quote(row: CsAgentTurn, *, quote_lines: Optional[dict], usage: Any = None) -> None:
-    """견적 계산 기록(``quote_lines`` — :mod:`.quote_record`)과 뽑기 호출의 토큰 · 돈 · 시간을 선점한 줄에 적는다(C10-6 · R17-1 · R17-3).
+    """견적 계산 기록(``quote_lines`` — :mod:`quote.record`)과 뽑기 호출의 토큰 · 돈 · 시간을 선점한 줄에 적는다(C10-6 · R17-1 · R17-3).
 
     초안 두뇌 **전에** 적어, 초안 두뇌가 실패 · 놓아주기로 끝나도 뽑기 쓰임이 남는다. 뒤의 :func:`record_brain_result` 는 두
     호출을 더한 값으로 같은 칸을 덮어쓴다. ``quote_lines=None`` 이면 지난 시도의 기록을 지운다.
@@ -352,7 +352,7 @@ def record_quote(row: CsAgentTurn, *, quote_lines: Optional[dict], usage: Any = 
 
 def record_staff_reply(row: CsAgentTurn, staff_reply: Optional[str], *, judgment: Optional[str] = None,
                        case: Optional[dict[str, Any]] = None, now: datetime.datetime) -> None:
-    """직원 최종 답(공개 manager 글)의 가린 사본 · '같은 뜻' 판정 코드 · 사례 칸(``case`` — :mod:`.case_memory` 가 꼴을 맞춘
+    """직원 최종 답(공개 manager 글)의 가린 사본 · '같은 뜻' 판정 코드 · 사례 칸(``case`` — :mod:`case.memory` 가 꼴을 맞춘
     값, 사례가 아직 없는 줄만)을 끝난 줄(직원 답함 포함)에 적는다(R1-20 — 같은 가림 · 검사). 커밋은 부르는 쪽.
 
     Raises:
@@ -368,7 +368,7 @@ def record_staff_reply(row: CsAgentTurn, staff_reply: Optional[str], *, judgment
 def stale_posting(session: Any, older_than: datetime.datetime, *, limit: int = 100) -> list[CsAgentTurn]:
     """'올리는 중'으로 ``older_than``(시간대 있는 시각) 전부터 남은 줄 — 올리다 죽은 차례, 오래된 것부터.
 
-    복구 단계가 그 상담의 채널톡 글에서 우리 봇 메모(:data:`foms.services.cs_agent.memo.MEMO_BOT_NAME`)를 찾아
+    복구 단계가 그 상담의 채널톡 글에서 우리 봇 메모(:data:`foms.areas.assistant.service.memo.MEMO_BOT_NAME`)를 찾아
     :func:`mark_posted`(찾음) 또는 :func:`mark_failed`(없음)로 정리한다.
     """
     stmt = (select(CsAgentTurn)

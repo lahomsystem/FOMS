@@ -53,7 +53,7 @@ PURPOSES: tuple[str, ...] = (PURPOSE_DRAFT, PURPOSE_INTENT)
 ROLE_USER, ROLE_MANAGER, ROLE_STORE = "user", "manager", "store"
 
 #: 말한 사람 표시(줄 맨 앞). 가림 검사의 이름꼴 · 이름표에 걸리지 않는 낱말이다. ``[스토어 상품 문의]`` 는 사람 말이 아니라
-#: 손님이 네이버 스토어 상품 화면에서 [문의하기]를 누르면 톡톡이 먼저 보내는 상품 이름 줄이다(:mod:`.drafting_read`).
+#: 손님이 네이버 스토어 상품 화면에서 [문의하기]를 누르면 톡톡이 먼저 보내는 상품 이름 줄이다(:mod:`drafting.read`).
 SPEAKERS: dict[str, str] = {ROLE_USER: "[손님]", ROLE_MANAGER: "[직원]", ROLE_STORE: "[스토어 상품 문의]"}
 
 #: 두뇌를 부르는 브랜드 → 지시문의 이름. 기본 브랜드만 — 하우드는 아직 거절한다(플랜은 기본 브랜드 먼저).
@@ -126,9 +126,9 @@ class DraftRequest:
     calculator_lines: Sequence[str] = field(default=(), repr=False)
     cases: Sequence[tuple[str, str]] = field(default=(), repr=False)  # 비슷한 지난 상담(가린 질문, 사람이 보낸 가린 답)
     rewrite: Sequence[str] = field(default=(), repr=False)  # [수정하기] 다시 쓰기 — (앞 초안, 고칠 말), 가림은 두뇌가 한다
-    photos: Sequence[Any] = field(default=(), repr=False)  # 손님이 보낸 사진(읽은 것 — :class:`.brain_photos.PhotoEntry`)
+    photos: Sequence[Any] = field(default=(), repr=False)  # 손님이 보낸 사진(읽은 것 — :class:`ai.photos.PhotoEntry`)
     order_lines: Sequence[str] = field(default=(), repr=False)  # 본인 확인된 주문 칸(:func:`.order_block.order_block`)
-    onto_lines: Sequence[str] = field(default=(), repr=False)  # 걸린 물건 칸(:func:`.onto_block.onto_block`)
+    onto_lines: Sequence[str] = field(default=(), repr=False)  # 걸린 물건 칸(:func:`onto.block.onto_block`)
     realtime: bool = False
 
     def __post_init__(self) -> None:
@@ -202,7 +202,7 @@ def evidence_choices(knowledge: ApprovedKnowledge) -> tuple[str, ...]:
 
 def instructions(brand: str, length: int = LENGTH_DEFAULT, photos: bool = False, knowledge: Any = None) -> str:
     """지시문 블록 글(코드에 있는 일반 지시 — 브랜드 이름 · 답 길이 문장만 바뀐다). 켠 브랜드 · 있는 단계가 아니면 ``KeyError``.
-    ``photos`` 면 사진 칸 지시 한 줄(:data:`.brain_photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
+    ``photos`` 면 사진 칸 지시 한 줄(:data:`ai.photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
     text = INSTRUCTIONS.format(label=ENABLED_BRANDS[brand], length=length_rule(length))
     text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(끄면 그대로)
     text = apply_general_rule(text, bool(getattr(knowledge, "general_rule", False)))  # 지식 규칙으로 먼저 답하기(끄면 그대로)

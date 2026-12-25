@@ -35,7 +35,7 @@ COPIED, HANDOFF, REFUSED = "copied", "handoff", "refused"
 #: 옳은 넘김 코드 — 규칙으로 늘 사람 몫인 넘김 까닭(:data:`RIGHT_HANDOFF_REASONS`)이면 분모에서 뺀다(앞 판 2.2 의 2).
 RIGHT_HANDOFF = "right_handoff"
 
-#: 늘 사람 몫인 넘김 까닭(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` 가운데) — 불만 · 주문 조회 · 할인 환불 ·
+#: 늘 사람 몫인 넘김 까닭(:data:`foms.areas.assistant.service.ai.prompt.HANDOFF_REASONS` 가운데) — 불만 · 주문 조회 · 할인 환불 ·
 #: 사람이 정하는 금액.
 #: 사진 · 파일을 봐야만 답할 수 있어 넘긴 것(``photo``)도 옳은 넘김으로 센다.
 #: 일정(``schedule`` — 날짜 · 연락 약속 · 일정 바꾸기)은 AI 가 약속하지 않으니 늘 사람 몫이다.

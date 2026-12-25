@@ -70,14 +70,14 @@ class QuoteStep:
     human: Optional[str] = None
     usage: Optional[QuoteAsk] = None
     code: Optional[str] = None
-    item_names: tuple[str, ...] = ()  # 계산기에 없는 가구 이름(:data:`.quote_calc.HUMAN_NO_PRODUCT` 때만)
+    item_names: tuple[str, ...] = ()  # 계산기에 없는 가구 이름(:data:`quote.calc.HUMAN_NO_PRODUCT` 때만)
 
     def apply(self, request: DraftRequest) -> DraftRequest:
         """초안 재료에 계산 결과 줄을 넣는다(없으면 그대로)."""
         return dataclasses.replace(request, calculator_lines=self.lines) if self.lines else request
 
     def record(self) -> dict[str, Any]:
-        """차례 줄 ``quote_lines`` 에 남길 값(:mod:`.quote_record`)."""
+        """차례 줄 ``quote_lines`` 에 남길 값(:mod:`quote.record`)."""
         return record_value(self.status, lines=self.lines, allowed=self.allowed, code=self.human or self.code,
                             item_names=self.item_names)
 

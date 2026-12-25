@@ -82,14 +82,14 @@ class DraftPass:
         self.quoter, self.catalog_reader = quoter, catalog_reader
         self.image_client, self.image_transport, self.image_sleep = image_client, image_transport, image_sleep
         self.photo_reads: dict[int, Optional[PhotoRead]] = {}  # 차례 줄 id → 사진 읽기(차례마다 한 번)
-        self.image_outcomes: dict[int, Any] = {}  # 차례 줄 id → 묶음 읽기 결과(:func:`.photo_step.turn_read`)
+        self.image_outcomes: dict[int, Any] = {}  # 차례 줄 id → 묶음 읽기 결과(:func:`photo.step.turn_read`)
         self.order_turns: dict[int, OrderTurn] = {}  # 차례 줄 id → 주문 확인(:mod:`.order_step`)
-        self.onto_blocks: dict[int, tuple[str, ...]] = {}  # 차례 줄 id → 걸린 물건 칸(:mod:`.onto_block`)
-        self.onto_clashes: set[int] = set()  # 같이 못 함 조합을 찾은 차례 줄 id(:func:`.onto_follow.clashes` — 칸 켬일 때만)
+        self.onto_blocks: dict[int, tuple[str, ...]] = {}  # 차례 줄 id → 걸린 물건 칸(:mod:`onto.block`)
+        self.onto_clashes: set[int] = set()  # 같이 못 함 조합을 찾은 차례 줄 id(:func:`onto.follow.clashes` — 칸 켬일 때만)
         self.schedule_reads: dict[int, UrgentRead] = {}  # 차례 줄 id → 출고 스케줄 칸(:mod:`.schedule_block` — 칸 켬 · 빠른 시공 말)
 
     def photos(self, row: CsAgentTurn, lines: Sequence[ChatLine]) -> Optional[PhotoRead]:
-        """손님 사진 읽기(:func:`.photo_step.read_photos` — 끔 · 파일 없음이면 ``None``). 같은 차례면 앞 결과."""
+        """손님 사진 읽기(:func:`photo.step.read_photos` — 끔 · 파일 없음이면 ``None``). 같은 차례면 앞 결과."""
         if row.id not in self.photo_reads:
             self.photo_reads[row.id] = read_photos(self, row, lines)
         return self.photo_reads[row.id]
@@ -125,7 +125,7 @@ class DraftPass:
         return with_usage(base, self.photo_reads.get(row.id))
 
     def photo_note(self, row: CsAgentTurn, quote_note: str) -> str:
-        """직원 참고 줄 — 사진 줄(:func:`.photo_step.note_line`) · 주문 확인 줄 뒤에 견적 계산 줄(없으면 빈 글 — 예전 그대로)."""
+        """직원 참고 줄 — 사진 줄(:func:`photo.step.note_line`) · 주문 확인 줄 뒤에 견적 계산 줄(없으면 빈 글 — 예전 그대로)."""
         order = self.order_turns.get(row.id)
         urgent = self.schedule_reads.get(row.id)
         parts = (note_line(self.photo_reads.get(row.id)), order.note() if order is not None else "",
@@ -140,7 +140,7 @@ class DraftPass:
                     medium: Optional[str]) -> Any:
         """두뇌가 주문 문의로 넘긴 뒤(:func:`.order_step.lookup_after` — 끔 · 주문 문의 아님이면 그대로). 그 뒤 손님이 고른 조합이
         '같이 못 함'인 차례(:meth:`with_onto` 가 따라가기 넓힘 칸이 켜졌을 때만 적는다)는 제약 넘김
-        (:func:`.onto_follow.constraint_handoff`) — 없으면 그대로."""
+        (:func:`onto.follow.constraint_handoff`) — 없으면 그대로."""
         result = lookup_after(self, row, request, result, lines, medium)
         return constraint_handoff(result) if row.id in self.onto_clashes else result
 
@@ -169,7 +169,7 @@ class DraftPass:
 
     def with_onto(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
         """물건 찾아 따라가기(설계서 온톨로지 5절 — 끔이면 설정 한 번 읽기뿐, 그대로). 확인된 주문 품목 이름도 찾기 재료.
-        '공정 단계 · 제약 · 상황도 따라가기'(빈 재료 채우기 3판 E — 처음 끔)가 켜지면 :func:`.onto_follow.follow_items` 로 넓혀
+        '공정 단계 · 제약 · 상황도 따라가기'(빈 재료 채우기 3판 E — 처음 끔)가 켜지면 :func:`onto.follow.follow_items` 로 넓혀
         찾고, 같이 못 함 조합이면 차례를 적어 둔다(:meth:`order_again`)."""
         order = self.order_turns.get(row.id)
         extra = order.facts.products if order is not None and order.facts is not None else ()
@@ -184,7 +184,7 @@ class DraftPass:
         return dataclasses.replace(request, onto_lines=block)
 
     def quote(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Optional[QuoteStep]:
-        """견적 계산 넣기(:func:`.quote_step.prepare` — 끔 · 견적 말 없음이면 ``None``, 예전 그대로). 두뇌 오류는 올린다.
+        """견적 계산 넣기(:func:`quote.step.prepare` — 끔 · 견적 말 없음이면 ``None``, 예전 그대로). 두뇌 오류는 올린다.
 
         결과 값(상태 · 두뇌 줄 · 허용 금액 줄)과 뽑기 쓰임은 초안 두뇌 **전에** 차례 줄에 적고 커밋한다 — 보내기 · 고칠 말 ·
         다시 올리기 검사가 다시 쓰고(R17-1 · R17-2), 초안 두뇌가 실패해도 뽑기 돈이 남는다(R17-3). 이번 시도가 견적을 넣지
@@ -240,7 +240,7 @@ class DraftPass:
     def hand_off(self, row: CsAgentTurn, code: str, *, codes: Sequence[Any] = (), masked: Optional[str] = None,
                  note: str = "") -> Optional[str]:
         """두뇌 넘김 · 검사 걸림 — 예전처럼 건너뜀(:meth:`skip` — 빠른 길 꼴 그대로)을 적고 커밋한 뒤, 관리 화면 '넘김 메모'가
-        켜졌으면 까닭 메모 한 번(:func:`.handoff_memo.post_handoff_memo` — ``note`` 는 두뇌의 직원 참고). 멈출 까닭을 돌려준다."""
+        켜졌으면 까닭 메모 한 번(:func:`handoff.memo.post_handoff_memo` — ``note`` 는 두뇌의 직원 참고). 멈출 까닭을 돌려준다."""
         halt = self.skip(row, code, codes=codes, masked=masked)
         return post_handoff_memo(self, row, code, codes=codes, note=note) or halt
 
@@ -248,7 +248,7 @@ class DraftPass:
              halt: Optional[str] = None) -> Optional[str]:
         """건너뜀으로 적고 커밋(가린 초안이 가림 검사에 걸리면 초안 없이). 이번 바퀴를 멈출 까닭(``halt``)을 돌려준다.
 
-        선점한 손님 글이 채널톡 읽기에 아직 없으면(:data:`.drafting_read.SKIP_NOT_VISIBLE`) 건너뜀이 아니라 다시 집을 실패다.
+        선점한 손님 글이 채널톡 읽기에 아직 없으면(:data:`drafting.read.SKIP_NOT_VISIBLE`) 건너뜀이 아니라 다시 집을 실패다.
         """
         if code == SKIP_NOT_VISIBLE:
             return self.fail(row, code, halt=halt)

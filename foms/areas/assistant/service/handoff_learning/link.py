@@ -82,7 +82,7 @@ OWNER_ENDS: frozenset[str] = frozenset({"owner_decision", "template"})
 REASON_HEAD = "밤 배우기 이어 붙이기"
 GLYPH_REASON = f"{REASON_HEAD} — 글에 그 지식 이름이 그대로 있어요(AI 는 잇지 않았어요)"
 
-#: 밤 뒷길(:mod:`.handoff_learning_back` — 옛 지식도 잇기)에 넘기는 이 모듈(그쪽이 여기를 불러오지 않게).
+#: 밤 뒷길(:mod:`handoff_learning.back` — 옛 지식도 잇기)에 넘기는 이 모듈(그쪽이 여기를 불러오지 않게).
 _SELF = sys.modules[__name__]
 
 
@@ -100,7 +100,7 @@ def _cap(cfg: Any) -> int:
 
 def reading_done(session: Any, day: str, now: datetime.datetime, hl: Any) -> bool:
     """그 밤 사례 읽기가 끝났나 — 그 밤을 닫았거나 · 부르기 횟수 상한에 닿았거나 · 창 마지막 바퀴이고, 밤 배우기 부르기가 도는 중이
-    아님(:mod:`.handoff_learning` 의 날 표)."""
+    아님(:mod:`handoff_learning.run` 의 날 표)."""
     doc = hl._doc(session.get(SystemSetting, hl.STORE_KEY, populate_existing=True))  # noqa: SLF001 — 같은 날 표
     if hl._leased(doc, now):  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
         return False
@@ -398,7 +398,7 @@ def _pick(session: Any, day: str, sent: frozenset[str], cfg: Any) -> tuple[list[
 def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: Any,
              client: Any = None) -> dict[str, Any]:
     """붙이기 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다 — 안 돌면 ``{"off": 까닭}``. ``host`` 는 밤 배우기 모듈
-    (:mod:`.handoff_learning` — 날 표 · 창 · 부르기 시간 · 바로 반영 길을 거기서 읽는다. 그 모듈이 이 모듈을 부르므로 여기서
+    (:mod:`handoff_learning.run` — 날 표 · 창 · 부르기 시간 · 바로 반영 길을 거기서 읽는다. 그 모듈이 이 모듈을 부르므로 여기서
     불러오지 않고 넘겨받는다)."""
     if cfg.get(LINK_FIELD) is not True:
         return {"off": "link_off"}  # 끔 — 표를 읽지도 쓰지도 않는다

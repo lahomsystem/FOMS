@@ -55,7 +55,7 @@ __all__ = ["EDIT_REASON_LABELS", "MAX_CHIPS", "STATUS_LABELS", "inline_proposal"
 #: 작은 창 근거 칩 상한(설계서 3.9 — 셋까지).
 MAX_CHIPS = 3
 
-#: 고친 까닭(설계서 17.2 — 틀린 사실 · 약속 · 말투 · 빠짐 · 기타). 코드는 :data:`.case_memory.EDIT_REASONS` 순서.
+#: 고친 까닭(설계서 17.2 — 틀린 사실 · 약속 · 말투 · 빠짐 · 기타). 코드는 :data:`case.memory.EDIT_REASONS` 순서.
 EDIT_REASON_LABELS: dict[str, str] = dict(zip(EDIT_REASONS, ("틀린 사실", "약속", "말투", "빠짐", "기타")))
 
 STATUS_LABELS = {"sent": "손님께 보냈어요", "discarded": "버린 초안이에요", "superseded": "지난 초안이에요(손님이 더 썼어요)",

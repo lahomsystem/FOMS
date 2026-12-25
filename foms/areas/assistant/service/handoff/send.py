@@ -63,7 +63,7 @@ from foms.persistence.main.models import CsAgentTurn
 logger = logging.getLogger(__name__)
 __all__ = ["HANDOFF_MESSAGES", "HandoffResult", "handoff_view", "send_handoff", "skip_learning", "unskip_learning"]
 
-#: 결과 코드 → 작은 창 글(해요체 — 글 · 손님 정보 없음). 없는 코드는 초안 [보내기] 글(:data:`.send_flow.MESSAGES`).
+#: 결과 코드 → 작은 창 글(해요체 — 글 · 손님 정보 없음). 없는 코드는 초안 [보내기] 글(:data:`send.flow.MESSAGES`).
 HANDOFF_MESSAGES: dict[str, str] = {
     "write": "손님께 보낼 답을 직접 써 주세요. 보내면 오늘 밤 AI가 이 답을 배워요.",
     "sent": "손님께 보냈어요. 오늘 밤 이 답을 배워요.",

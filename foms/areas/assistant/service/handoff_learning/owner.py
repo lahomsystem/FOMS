@@ -12,7 +12,7 @@ from foms.services.brain.constants import OP_UPDATE
 
 __all__ = ["OWNER_REDO", "auto_unless_owner", "owner_decided"]
 
-#: 넣기 결과(:func:`.handoff_learning_route.file_proposals`)의 칸 — 관리자가 정한 지식이라 사람 없는 길을 멈춘 수.
+#: 넣기 결과(:func:`handoff_learning.route.file_proposals`)의 칸 — 관리자가 정한 지식이라 사람 없는 길을 멈춘 수.
 OWNER_REDO = "owner_redo"
 
 

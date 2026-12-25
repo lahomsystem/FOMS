@@ -28,7 +28,7 @@ def _texts(value: Any) -> Optional[list[str]]:
 def record_value(status: str, *, lines: Sequence[str] = (), allowed: Sequence[str] = (),
                  code: Optional[str] = None, item_names: Sequence[str] = ()) -> dict[str, Any]:
     """차례 줄에 남길 값(JSON 꼴). 모르는 상태면 ``ValueError``. ``item_names`` = 계산기에 없어 사람에게 넘긴 가구 이름
-    (12-16 — 있을 때만 칸을 둔다, 관리자 목록 :mod:`foms.services.cs_agent.missing_products`)."""
+    (12-16 — 있을 때만 칸을 둔다, 관리자 목록 :mod:`foms.areas.assistant.service.missing_products`)."""
     if status not in STATUSES:
         raise ValueError("모르는 견적 상태")
     value = {"v": RECORD_VERSION, "status": status, "lines": list(lines)[:_MAX_LINES],

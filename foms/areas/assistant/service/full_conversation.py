@@ -92,7 +92,7 @@ def next_page(data: Mapping[str, Any], params: Mapping[str, Any]) -> Optional[di
 def _pages(reader: Any, brand: str, chat_id: str, cap: int, left: Optional[Callable[[], float]], *,
            staff_files: bool = False) -> Optional[tuple[list[ChatLine], bool]]:
     """새 글부터 쪽을 넘겨 ``cap`` 개까지 — (글들, 앞 글을 덜 읽었나). 첫 쪽이 실패하면 ``None``. ``staff_files`` 는
-    :func:`.drafting_read.parse_lines` 와 같다(공개 직원 글의 파일 정보도 — 밤 배우기만)."""
+    :func:`drafting.read.parse_lines` 와 같다(공개 직원 글의 파일 정보도 — 밤 배우기만)."""
     path = f"/open/user-chats/{quote(chat_id, safe='')}/messages"
     params: dict[str, Any] = {"limit": min(MESSAGE_PAGE_LIMIT, cap), "sortOrder": "desc"}
     found: dict[str, ChatLine] = {}
@@ -206,7 +206,7 @@ def picture_talk(reader: Any, brand: str, chat_id: str, cfg: Any) -> Optional[Pi
 
 
 def quote_talk(text: str) -> list[str]:
-    """학습 재료 줄 — 줄마다 ``| `` 앞표(머리표 흉내 막기 — :mod:`.brain_cases` 와 같은 뜻)."""
+    """학습 재료 줄 — 줄마다 ``| `` 앞표(머리표 흉내 막기 — :mod:`ai.cases` 와 같은 뜻)."""
     return [f"| {line}".rstrip() for line in text.splitlines()] or ["| (없음)"]
 
 

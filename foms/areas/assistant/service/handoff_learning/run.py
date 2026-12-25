@@ -438,7 +438,7 @@ def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = 
         session.rollback()
         return {"off": off}
     day = day_id(now)
-    if not claim_day(session, day, now):  # 읽기가 끝난 밤의 바퀴 — 이어 붙이기만(:mod:`.handoff_learning_link` — 끄면 빈 dict)
+    if not claim_day(session, day, now):  # 읽기가 끝난 밤의 바퀴 — 이어 붙이기만(:mod:`handoff_learning.link` — 끄면 빈 dict)
         return {"off": "already_today", **attach_night(session, day, now=now, cfg=cfg, host=_SELF, client=client)}
     fresh_policy(session)
     pool = collect_cases(session, now, cap=POOL, edits=cfg.get(EDIT_LEARN_FIELD) is True)
@@ -479,7 +479,7 @@ def _run(session: Any, cases: list[dict[str, Any]], talks: dict[int, dict[str, A
          now: datetime.datetime, client: Any, counts: dict[str, Any], tier: str, pics: Optional[BatchPhotos] = None,
          more: bool = False) -> None:
     """사례 줄 → 두뇌 → 넣기(:func:`run_handoff_learning` 의 가운데 — 수는 ``counts`` 에 채운다). 사진은 보낼 사례 줄에 든
-    번호만 같이 보낸다(:meth:`.handoff_learning_photos.BatchPhotos.pick`)."""
+    번호만 같이 보낸다(:meth:`handoff_learning.photos.BatchPhotos.pick`)."""
     sent, blocks, dropped = _blocks(cases, talks)
     counts.update(mask_dropped=len(dropped), sent=len(sent))
     if len({case["chat_id"] for case in sent}) < EVIDENCE_MIN_CHATS:

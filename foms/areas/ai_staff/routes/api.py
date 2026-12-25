@@ -159,7 +159,7 @@ def ai_staff_evals_run() -> tuple[Any, int]:
 
 def _release_queued(db: Any, run_id: int) -> None:
     """큐 넣기 실패 뒤 — 남은 '줄 섬'을 '실패'로 풀어 단추를 막지 않게 한다. DB 가 못 받으면 되돌리고 로그만 남긴다
-    (그 줄은 :data:`foms.services.ai_staff.evals.STALE_AFTER` 뒤 저절로 풀린다)."""
+    (그 줄은 :data:`foms.areas.ai_staff.service.evals.base.STALE_AFTER` 뒤 저절로 풀린다)."""
     try:
         update_run(db, run_id, now_utc_naive(), status=FAILED, code="queue_unavailable")
         db.commit()

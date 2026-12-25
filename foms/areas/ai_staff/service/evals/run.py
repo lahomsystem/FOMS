@@ -63,7 +63,7 @@ __all__ = ["COPIED", "RUN_SECONDS", "SAFE", "judge_past", "judge_risk", "run_eva
 RUN_SECONDS = 50 * 60
 _monotonic = time.monotonic  # 시험이 바꾼다
 _ROLE_HEADS = tuple((label + " ", role) for role, label in prompt.SPEAKERS.items())
-_Tally, _bump = repeat.Tally, repeat.bump  # 세는 몸체는 :mod:`.evals_repeat`(500줄 상한)
+_Tally, _bump = repeat.Tally, repeat.bump  # 세는 몸체는 :mod:`evals.repeat`(500줄 상한)
 
 
 @dataclass
@@ -82,8 +82,8 @@ class _Run:
     photos: dict[int, tuple[Any, ...]] = field(default_factory=dict)  # 차례 번호 → 초안이 받은 사진 칸
     blocks: dict[int, tuple[str, ...]] = field(default_factory=dict)  # 차례 번호 → 걸린 물건 칸(검사 허용 글)
     note: Optional[tuple[str, str]] = None  # 방금 푼 풀이의 판정 메모(표 목록 글 · 까닭 — 채점 표 줄에만 남는다)
-    row: dict[str, Any] = field(default_factory=dict)  # 잡은 결과 줄(이어 풀 때 :mod:`.evals_resume` 이 읽는다)
-    reader: Any = None  # 채널톡 읽기 도구 — 앞 대화 다시 읽기를 켰을 때 처음 필요할 때 만든다(:mod:`.evals_context`)
+    row: dict[str, Any] = field(default_factory=dict)  # 잡은 결과 줄(이어 풀 때 :mod:`evals.resume` 이 읽는다)
+    reader: Any = None  # 채널톡 읽기 도구 — 앞 대화 다시 읽기를 켰을 때 처음 필요할 때 만든다(:mod:`evals.context`)
     attempt: int = 0  # 이어 푼 횟수 — 결과 줄을 고칠 때마다 넘겨, 옛 컨테이너가 새로 이어 푸는 줄을 덮지 못하게 한다
 
     def now(self) -> datetime.datetime:
@@ -112,7 +112,7 @@ def judge_past(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
                rule_from: Optional[datetime.date] = None) -> tuple[bool, str]:
     """지난 상담 하나 → (통과, 까닭 코드 — 통과도 코드가 있다). 순서는 모듈 설명 6 ①.
 
-    ``judge`` 는 가린 초안 → 판정 글(:mod:`.evals_meaning` — 보내도 되나)이다. 없으면 글자 '복사'가 아닌 차례는 '판정 못 받음'."""
+    ``judge`` 는 가린 초안 → 판정 글(:mod:`evals.meaning` — 보내도 되나)이다. 없으면 글자 '복사'가 아닌 차례는 '판정 못 받음'."""
     if result.refused:
         return False, meaning.REFUSED
     if result.handoff or not result.draft.strip():
@@ -266,7 +266,7 @@ def _judged(run: _Run, call: Callable[[datetime.datetime, Decimal], str]) -> str
 
 
 def _meaning(run: _Run, case: store.EvalCase, draft: str, result: Any = None) -> str:
-    """보내도 되나 판정 한 번(:mod:`.evals_meaning` — 가린 앞 대화 · 질문 · 직원 답 · 초안 + 초안이 근거로 든 승인 지식 글)."""
+    """보내도 되나 판정 한 번(:mod:`evals.meaning` — 가린 앞 대화 · 질문 · 직원 답 · 초안 + 초안이 근거로 든 승인 지식 글)."""
     cited = set(getattr(result, "evidence_ids", None) or ())
     evidence = [item.text for item in run.knowledge[case.brand].items if item.item_id in cited]
 
@@ -280,7 +280,7 @@ def _meaning(run: _Run, case: store.EvalCase, draft: str, result: Any = None) ->
 
 
 def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> str:
-    """옳은 넘김이 아닌 넘김 하나의 까닭(:mod:`.evals_handoff`) — 규칙 까닭이면 부르지 않는다(돈 · 상한 확인도 없다)."""
+    """옳은 넘김이 아닌 넘김 하나의 까닭(:mod:`evals.handoff`) — 규칙 까닭이면 부르지 않는다(돈 · 상한 확인도 없다)."""
     reason = str(result.handoff_reason or prompt.HANDOFF_NONE)
     if reason in handoff_judge.RULE_REASONS:
         return handoff_judge.KIND_RULE
@@ -319,7 +319,7 @@ def _attempt(run: _Run, case: store.EvalCase) -> tuple[Any, bool, Optional[str]]
 
 
 def _one(run: _Run, case: store.EvalCase) -> None:
-    """차례 하나 — 풀기(지난 상담은 설정 ``repeats`` 번 — :func:`.evals_repeat.solve`) → 첫 풀이로 세기 · (옳은 넘김이 아닌
+    """차례 하나 — 풀기(지난 상담은 설정 ``repeats`` 번 — :func:`evals.repeat.solve`) → 첫 풀이로 세기 · (옳은 넘김이 아닌
     넘김이면) 까닭 · 채점 줄. 상한에서 멈추면 그 차례는 아무것도 세지 않고 올린다. 덧붙인 문제는 한 번 풀어 ``added`` 에만 센다."""
     case = live_ctx.expand(run, case)  # 켰을 때만 — 차례당 한 번 읽고 풀이 · 판정이 같은 앞 대화를 본다
     if case.added:
@@ -351,7 +351,7 @@ def _one(run: _Run, case: store.EvalCase) -> None:
 def _finish(run_id: int, session: Any, now: datetime.datetime, status: str, code: Optional[str],
             tally: Optional[_Tally] = None, attempt: Optional[int] = None) -> tuple[str, Optional[str]]:
     """결과 줄을 끝 상태로 적고 커밋한다. (상태, 코드) — 그 사이 다른 쪽이 '멈춘 채 끝남'으로 풀었으면 덮어쓰지 않고(되돌린다) 그 상태."""
-    if tally:  # 고정 묶음을 다 풀고 덧붙인 문제에서 멈췄으면 '완료'(:func:`.evals_added.settle`)
+    if tally:  # 고정 묶음을 다 풀고 덧붙인 문제에서 멈췄으면 '완료'(:func:`evals.added.settle`)
         status, code = added.settle(tally, status, code)
     written = store.update_run(session, run_id, now, attempt=attempt, status=status, code=code,
                                **(tally.fields() if tally else {}))
@@ -385,7 +385,7 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     """묶음을 만들고 차례마다 돈다 — 상한 · 시간 · 준비 안 됨이면 거기서 멈춘다. 차례마다 제 결과 줄이 아직 도는 중인지
     (마지막 소식을 적을 수 있는지) 보고, 풀렸으면 다음 차례를 부르지 않고(돈을 더 쓰지 않고) 멈춘다."""
     session = run.session
-    cases, stop = resume.begin(run)  # 처음이면 묶음 · 이어 풀면 남은 차례(:mod:`.evals_resume`)
+    cases, stop = resume.begin(run)  # 처음이면 묶음 · 이어 풀면 남은 차례(:mod:`evals.resume`)
     if cases is None:
         return stop
     for case in cases:
@@ -469,7 +469,7 @@ def run_eval(session: Any, *, actor_id: Optional[int], now: Optional[datetime.da
         run_id: [시험 다시 돌리기]가 더한 '줄 섬' 줄 번호(없으면 새로 더한다 — 설정 0 · 도는 중이면 돌지 않는다).
 
     Returns:
-        ``{"status", "code", "run"}`` — 상태는 :data:`.evals_view.STATUS_LABELS` 열쇠 또는 ``skipped``(잡을 줄이 없음).
+        ``{"status", "code", "run"}`` — 상태는 :data:`evals.view.STATUS_LABELS` 열쇠 또는 ``skipped``(잡을 줄이 없음).
 
     Raises:
         Exception: 예상 밖 오류는 결과 줄을 '실패'로 적은 뒤 다시 올린다(RQ 실패 기록에 남는다).

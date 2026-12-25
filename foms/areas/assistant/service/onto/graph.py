@@ -141,6 +141,6 @@ def _with_onto(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
 
 
 def with_ontology(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
-    """승인 지식에 바꿔 묻기 대응 재료(:func:`_with_onto`)와 사진 신호 규칙 노드 글(:func:`.photo_rule_node.with_photo_rule` —
+    """승인 지식에 바꿔 묻기 대응 재료(:func:`_with_onto`)와 사진 신호 규칙 노드 글(:func:`photo.rule_node.with_photo_rule` —
     승인 · 반영된 노드가 있을 때만)을 붙인다. 둘 다 없으면 받은 객체 그대로."""
     return with_photo_rule(session, _with_onto(session, knowledge))

@@ -26,8 +26,8 @@ NOTE_CHARS, CASE_LIMIT = 120, 20
 KIND_MISSING, KIND_RULE, KIND_HELD_BACK, KIND_UNKNOWN = "missing", "rule", "held_back", "unknown"
 KINDS: tuple[str, ...] = (KIND_MISSING, KIND_RULE, KIND_HELD_BACK, KIND_UNKNOWN)
 
-#: 지시문 규칙이 늘 사람에게 넘기라고 정한 넘김 까닭(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` 가운데 — 옳은
-#: 넘김 넷 :data:`.evals_meaning.RIGHT_HANDOFF_REASONS` 은 이미 빠졌다).
+#: 지시문 규칙이 늘 사람에게 넘기라고 정한 넘김 까닭(:data:`foms.areas.assistant.service.ai.prompt.HANDOFF_REASONS` 가운데 — 옳은
+#: 넘김 넷 :data:`evals.meaning.RIGHT_HANDOFF_REASONS` 은 이미 빠졌다).
 RULE_REASONS = frozenset({"schedule", "asked_if_ai", "photo"})
 ENOUGH, LACKING = "enough", "missing"
 _KIND_OF = {ENOUGH: KIND_HELD_BACK, LACKING: KIND_MISSING}

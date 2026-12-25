@@ -28,7 +28,7 @@ RESUME_CHANGED = "resume_changed"  # 그사이 조건이 바뀌어 이어 풀지
 RELEASED = "released"  # 제 결과 줄이 이미 풀림 · 다른 이어 푼 횟수가 줄을 잡음
 _SERVICES = pathlib.Path(__file__).resolve().parents[4] / "services"  # 저장된 열쇠와 맞도록 옛 자리의 코드를 센다
 
-#: 결과 줄에 차례마다 통째로 적는 칸(:meth:`.evals_repeat.Tally.fields`) — 같은 이름에서 되살린다.
+#: 결과 줄에 차례마다 통째로 적는 칸(:meth:`evals.repeat.Tally.fields`) — 같은 이름에서 되살린다.
 _TALLY_FIELDS = ("past", "risk", "codes", "failures", "handoffs", "handoff_kinds", "handoff_cases", "onto_cases", "photo_cases",
                  "case_turns", "steady", "case_marks", "ctx_cases", "added")
 _SETUP_FIELDS = ("knowledge_versions", "eval_cases_enabled", "general_rule_answer_mode", "repeats", "set_key", "missing", "excluded")
@@ -158,6 +158,6 @@ def _again(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str
 def begin(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str, Optional[str]]]]:
     """``_loop`` 머리 — ``(풀 차례들, None)`` 또는 ``(None, (상태, 코드))``(더 돌지 않고 그 상태로 끝낸다).
 
-    ``run`` 은 :class:`.evals_run._Run`(``session`` · ``run_id`` · ``settings`` · ``cfg`` · ``knowledge`` · ``tally`` · ``row`` · ``attempt`` ·
+    ``run`` 은 :class:`evals.run._Run`(``session`` · ``run_id`` · ``settings`` · ``cfg`` · ``knowledge`` · ``tally`` · ``row`` · ``attempt`` ·
     ``now()``)다. 이어 푸는 시험이 아닌 줄(``attempt`` 0)은 처음 푸는 길이다."""
     return _again(run) if run.attempt > 0 else _first(run)

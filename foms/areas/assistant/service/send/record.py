@@ -56,7 +56,7 @@ STUCK_AFTER = datetime.timedelta(seconds=60)
 NOT_DELIVERED_AFTER = datetime.timedelta(minutes=5)
 NOT_DELIVERED = "not_delivered"
 
-#: 넘김 메모가 붙는 건너뜀 코드(:data:`.handoff_memo.MEMO_CODES` 와 같다 — 시험이 맞춘다). [배우기]는 이 차례만 연다.
+#: 넘김 메모가 붙는 건너뜀 코드(:data:`handoff.memo.MEMO_CODES` 와 같다 — 시험이 맞춘다). [배우기]는 이 차례만 연다.
 HANDOFF_CODES: tuple[str, ...] = ("handoff", "check_failed")
 
 #: [배우기]로 열지 않는 넘긴 까닭 — 'AI 냐 사람이냐'(한 줄 메모 길 :mod:`.ask_human` · 배울 사실이 없다).

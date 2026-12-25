@@ -103,7 +103,7 @@ def _similar_cards(session: Any, text: str) -> list[int]:
 def _adds(session: Any, raw: dict[str, Any], card: dict[str, Any], verdict: Placement, *, known: str,
           replies: dict[str, list[str]], approved: Sequence[str]) -> Optional[tuple[Optional[str], Any]]:
     """``adds`` — 붙일 수 있으면 (막힌 까닭, 고치기 넣는 함수), 유형만 못 고치는 대상이면 고침 제안
-    (:class:`.handoff_learning_propose.Proposal`), 그 밖에 붙일 수 없으면(모듈 설명) ``None``(새 지식으로)."""
+    (:class:`handoff_learning.propose.Proposal`), 그 밖에 붙일 수 없으면(모듈 설명) ``None``(새 지식으로)."""
     target = current_object(session, verdict.target)
     if target is None or not updatable(target) or not whole_shown(target):  # 유형만 못 고치면 고침 제안(사람 승인), 그 밖은 None
         return propose_added(session, target, card, verdict.added, known=known, replies=replies)
@@ -120,7 +120,7 @@ def _adds(session: Any, raw: dict[str, Any], card: dict[str, Any], verdict: Plac
 
 
 def clash_line(verdict: Placement) -> str:
-    """엇갈림 카드 글 첫 줄 — 판정자가 낸 어긋나는 두 구절(:data:`.handoff_learning_gates.CLASH_HEAD`)."""
+    """엇갈림 카드 글 첫 줄 — 판정자가 낸 어긋나는 두 구절(:data:`handoff_learning.gates.CLASH_HEAD`)."""
     return f"{CLASH_HEAD}회사 지식 「{verdict.clash[0]}」 ↔ 직원 「{verdict.clash[1]}」"
 
 
@@ -152,7 +152,7 @@ def _settle(session: Any, verdict: Placement, said: Said, *, raw: dict[str, Any]
     merged = _similar_cards(session, text) if pointing else []
     if verdict.verdict == ADDS:
         added = _adds(session, raw, card, verdict, known=known, replies=replies, approved=approved)
-        if added is not None:  # 고침 제안 갈래(:class:`.handoff_learning_propose.Proposal`)는 따로 센다
+        if added is not None:  # 고침 제안 갈래(:class:`handoff_learning.propose.Proposal`)는 따로 센다
             return added[0], added[1], merged, PROPOSED if isinstance(added, Proposal) else done_as or "placed_added", None
     if not numbers:
         return "numbers", None, [], None, None
@@ -195,7 +195,7 @@ def _flat(text: Optional[str]) -> str:
 
 def _is_same(raw: dict[str, Any], target: Any, text: str, approved: Sequence[str]) -> bool:
     """같음 관문 — 고치기 글은 지금 글을 품으니 짚은 항목 글과 똑같을 때만(예전 :func:`._filer` 와 같다), 그 밖은 반영된 지식
-    글과 :data:`.handoff_learning_gates.SAME_SIMILARITY` 이상 비슷하면."""
+    글과 :data:`handoff_learning.gates.SAME_SIMILARITY` 이상 비슷하면."""
     if raw.get("op") == UPDATE:
         return _flat(target.text) == _flat(text)
     return any(text_similarity(text, one) >= SAME_SIMILARITY for one in approved)
@@ -390,7 +390,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[
         cases: 이번에 두뇌에 보낸 사례(차례 id · 상담 id · 가린 직원 답 · 넘긴 까닭).
         known: 숫자 허용 글(회사 지식 반영 · 확정 + 상담 승인 지식).
         approved: 반영된 지식 글(같음 관문).
-        auto: 바로 반영(:mod:`.handoff_learning_gates` 설명 — 없으면 승인 대기로만).
+        auto: 바로 반영(:mod:`handoff_learning.gates` 설명 — 없으면 승인 대기로만).
         cfg · client: 놓을 자리 판정자(학습 돈 줄 · 패널 설정 — 끼운 판정자도 ``cfg`` 도 없으면 ``place_unavailable``).
     """
     by_id = {case["turn_id"]: case for case in cases}
@@ -403,7 +403,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[
         if code == "conflict_card":
             run.remember(plan.card)
         run.count(code or "filed")
-    if run.stopped:  # 관리자가 정한 지식이라 사람 없는 길을 멈춘 안 수(:data:`.handoff_learning_owner.OWNER_REDO`)
+    if run.stopped:  # 관리자가 정한 지식이라 사람 없는 길을 멈춘 안 수(:data:`handoff_learning.owner.OWNER_REDO`)
         run.counts[OWNER_REDO] = len(run.stopped)
     _embed_applied(session, run.applied, now)
     return run.counts

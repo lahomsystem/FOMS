@@ -42,7 +42,7 @@ MEMO_HEAD = "[AI 초안 · 손님에게 보내지 않음 · 직원이 고쳐서 
 MEMO_DRAFT_HEAD = "■ 손님께 보낼 답(초안)"
 MEMO_NOTE_HEAD = "■ 직원 참고(손님에게 보내지 마세요)"
 
-#: 넘김 메모(초안 없음 — :mod:`.handoff_memo`)의 첫 줄. 'AI 냐' 한 줄 메모(``[AI 초안 없음]``)와 앞이 겹치지 않는다.
+#: 넘김 메모(초안 없음 — :mod:`handoff.memo`)의 첫 줄. 'AI 냐' 한 줄 메모(``[AI 초안 없음]``)와 앞이 겹치지 않는다.
 HANDOFF_MEMO_HEAD = "[AI 초안 없음 · 직원이 직접 답해 주세요]"
 
 #: 직원 참고 칸에 코드가 붙이는 견적 계산 줄의 머리(C10-6) — 계산기 값 · 제품 이름이라 비공개 메모 섞임 재료에서 뺀다.
@@ -126,7 +126,7 @@ def parse_lines(brand: str, chat_id: str, items: Any, *, staff_files: bool = Fal
 
     :func:`read_lines` 와 전체 대화 읽기(:mod:`.full_conversation`)가 같이 쓴다. 파일 정보(``files``)는 손님 공개 글에만
     붙인다. ``staff_files`` 면 공개 직원 글(:attr:`.channel_read.DerivedMessage.is_answer`)에도 붙인다 — 밤 배우기만 쓴다
-    (:mod:`.handoff_learning_photos`). 내부 메모 · 봇 · 기록 글에는 늘 붙이지 않는다.
+    (:mod:`handoff_learning.photos`). 내부 메모 · 봇 · 기록 글에는 늘 붙이지 않는다.
 
     Raises:
         ValueError: 모르는 브랜드.
@@ -236,7 +236,7 @@ def public_turn(line: ChatLine) -> Optional[tuple[str, str]]:
 
 def recent_turns(turns: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
     """공개 글 짝 목록 → 두뇌에 넣는 최근 :data:`CONVERSATION_LIMIT` 개. 마지막 상품 문의 줄이 앞에서 잘리면 맨 앞에 남긴다 —
-    무엇을 묻는지는 끝까지 둔다. 실제 초안(:func:`conversation`)과 AI 시험(:mod:`foms.services.ai_staff.evals_context`)이 같은 규칙이다."""
+    무엇을 묻는지는 끝까지 둔다. 실제 초안(:func:`conversation`)과 AI 시험(:mod:`foms.areas.ai_staff.service.evals.context`)이 같은 규칙이다."""
     recent = list(turns[-CONVERSATION_LIMIT:])
     store = [turn for turn in turns if turn[0] == ROLE_STORE]
     if store and store[-1] not in recent:
@@ -252,7 +252,7 @@ def conversation(lines: Sequence[ChatLine]) -> list[tuple[str, str]]:
 
 def customer_texts(lines: Sequence[ChatLine]) -> list[str]:
     """손님 글(공개 · 글 있는 것) + 손님이 문의한 스토어 상품 이름 — 숫자 검사 '같은 값'이 손님이 말한 치수 · 개수를 허용
-    목록에 더할 때(:mod:`.checks_same`)와 물건 찾기 재료(:mod:`.drafting_pass`)로 쓴다."""
+    목록에 더할 때(:mod:`checks.same`)와 물건 찾기 재료(:mod:`drafting.round`)로 쓴다."""
     return [line.store_product or line.text for line in lines
             if (line.store_product or (line.meta.is_customer_signal and not line.meta.is_private and line.text.strip()))]
 
@@ -278,7 +278,7 @@ def memo_snippets(lines: Sequence[ChatLine]) -> list[str]:
 def memo_text(draft: str, staff_note: str) -> str:
     """내부 메모 글 — 첫 줄 표지 · 손님께 보낼 답 · 직원 참고(한 번 가려서 싣고, 비었으면 '없음').
 
-    넘김 까닭은 이 메모에 싣지 않는다 — 넘긴 차례는 따로 넘김 메모(:mod:`.handoff_memo`, 처음 끔)다.
+    넘김 까닭은 이 메모에 싣지 않는다 — 넘긴 차례는 따로 넘김 메모(:mod:`handoff.memo`, 처음 끔)다.
     """
     note = mask(staff_note).strip() if staff_note.strip() else ""
     return "\n".join((MEMO_HEAD, MEMO_DRAFT_HEAD, draft.strip(), MEMO_NOTE_HEAD, note or "없음"))

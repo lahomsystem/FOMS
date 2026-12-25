@@ -237,7 +237,7 @@ def edit_reason_or_none(value: Any) -> Any:
 
 def _validate(request: SendRequest) -> Optional[FlowResult]:
     """요청 꼴 — 고친 글은 1~:data:`MAX_TEXT` 자. 고친 까닭은 고르지 않아도 된다(``None`` 으로 둔다 — 운영에서 까닭을 안
-    골라 [보내기]가 안 됐다, 2026-11 C10-7). 고른 까닭은 :data:`.case_memory.EDIT_REASONS` 가운데 하나여야 한다."""
+    골라 [보내기]가 안 됐다, 2026-11 C10-7). 고른 까닭은 :data:`case.memory.EDIT_REASONS` 가운데 하나여야 한다."""
     if request.mode not in (MODE_AS_IS, MODE_EDITED):
         return _fail("bad_request", 400, field="mode")
     if request.mode == MODE_EDITED:
@@ -385,7 +385,7 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
     case = sent_case(lines, ai_draft=ai_draft, sent_text=text, edited=edited,
                      edit_reason=edit_reason_or_none(request.edit_reason) if edited else None)
     detail = detail_text(request.edit_detail) if detail_on else None
-    if isinstance(detail, str):  # '왜 고쳤나요'(관리 칸 '자세한 이유' 켬) — FOMS 화면 저장(:mod:`.edit_detail`)과 같은 칸
+    if isinstance(detail, str):  # '왜 고쳤나요'(관리 칸 '자세한 이유' 켬) — FOMS 화면 저장(:mod:`edit.detail`)과 같은 칸
         case.update(edit_detail_masked=detail, edit_detail_by=request.user_id, edit_detail_at=naive_utc(now))
     return _record(session, row, sent, case, text=text, now=now, warned=[p.code for p in soft])
 

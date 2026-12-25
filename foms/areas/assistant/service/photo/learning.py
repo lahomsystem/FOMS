@@ -226,7 +226,7 @@ def _link(session: Any, target: Any, raw: dict[str, Any], common: dict[str, Any]
 def _filer(session: Any, raw: dict[str, Any], *, key: str, reason: str, evidence: list[str],
            now: datetime.datetime, known: str, agent_name: str = AGENT) -> Made:
     """안 하나 → (막힌 까닭 코드, 넣는 함수). 꼴 · 대상이 틀리면 까닭만. ``agent_name`` 은 제안한 이(넘긴 상담 배우기도 이 길로
-    상황 · 제작 조건 · 비슷한 말 · 잇기를 낸다 — :mod:`.handoff_learning_onto`)."""
+    상황 · 제작 조건 · 비슷한 말 · 잇기를 낸다 — :mod:`handoff_learning.onto`)."""
     agent, kind = Proposer.agent_named(agent_name), raw.get("kind")
     common = dict(reason=reason, proposer=agent, evidence=evidence, now=naive_utc(now), known=known)
     name, text = _line(raw.get("name"), MAX_NAME), raw.get("text")

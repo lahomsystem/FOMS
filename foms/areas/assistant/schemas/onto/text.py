@@ -14,7 +14,7 @@ LINKS_NOTE = (" '이어진 지식' 줄이 있는 항목으로 답할 때는 이�
               "안내한다.")
 EXTRA_HEAD = "용어 · 규격 · 절차(승인 지식 — 사실로 써도 된다, 근거 id 로는 고르지 않는다):"
 
-#: 지시문 8번(예전 · 바뀐 글) — :func:`.brain_prompt.instructions` 가 바꿔 낀다(시험이 예전 글이 지시문에 있는지 본다).
+#: 지시문 8번(예전 · 바뀐 글) — :func:`ai.prompt.instructions` 가 바꿔 낀다(시험이 예전 글이 지시문에 있는지 본다).
 OLD_RULE = "8. 확실하지 않거나 승인 지식에 근거가 없으면 지어내지 말고 사람에게 넘긴다. 틀린 답보다 넘김이 낫다."
 
 ONTO_RULE = ("8. 손님 말이 승인 지식과 낱말 · 단위 · 맞춤법이 달라도 뜻이 같으면(다른 말 · 줄임말 · 2주와 14일 · 35cm 와 "
@@ -59,7 +59,7 @@ def links_line(knowledge: Any, item_id: str, indent: str) -> list[str]:
 
 
 def extra_lines(knowledge: Any, block: Callable[[str, str], list[str]]) -> list[str]:
-    """덧붙인 용어 · 규격 · 절차 칸(없으면 빈 목록). ``block`` 은 :func:`.brain_prompt._block`(머리표 흉내 막기)."""
+    """덧붙인 용어 · 규격 · 절차 칸(없으면 빈 목록). ``block`` 은 :func:`ai.prompt._block`(머리표 흉내 막기)."""
     onto = knowledge.onto
     if onto is None or not onto.extra:
         return []

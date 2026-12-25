@@ -27,7 +27,7 @@ STEP_DONE, STEP_SKIPPED, STEP_WARN, STEP_WAIT, STEP_FAILED = "done", "skipped", 
 STEP_STATES: tuple[str, ...] = (STEP_DONE, STEP_SKIPPED, STEP_WARN, STEP_WAIT, STEP_FAILED)
 _SKIP_HEAD = "건너뜀"
 _ORDER_PREFIX = "erp:order/"
-_TURN_REF = "cs_turn"  # 상담 차례 근거 줄 · 제안의 ``source_kind``(foms.services.cs_agent.graft_step.SOURCE_KIND)
+_TURN_REF = "cs_turn"  # 상담 차례 근거 줄 · 제안의 ``source_kind``(foms.areas.assistant.service.graft_step.SOURCE_KIND)
 
 #: 끝 코드 → 화면 말(모르는 코드는 '끝남').
 OUTCOME_LABELS: dict[str, str] = {

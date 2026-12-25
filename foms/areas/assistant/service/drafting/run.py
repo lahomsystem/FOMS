@@ -437,7 +437,7 @@ def _ask_and_place(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, 
     result = record_answer(ctx, row, result, quote, lines, brand=BRAND)
     if result.refused:
         return ctx.skip(row, SKIP_REFUSED)
-    if result.handoff:  # 넘김 — 건너뜀 + (켜졌으면) 넘김 메모(:mod:`.handoff_memo`)
+    if result.handoff:  # 넘김 — 건너뜀 + (켜졌으면) 넘김 메모(:mod:`handoff.memo`)
         return ctx.hand_off(row, SKIP_HANDOFF, note=result.staff_note)
     names = case_only_names(cases, (*(line.text for line in lines), *(item.text for item in ctx.knowledge.items)))
     return _check_and_place(ctx, row, chat_id, claimed_id, medium, lines, draft=result.draft,

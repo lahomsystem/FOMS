@@ -277,7 +277,7 @@ def _enriched(session: Any, chosen: list[tuple[tuple[str, str], Any]]) -> tuple[
 
 
 def _context_lines(value: Any, room: int) -> tuple[str, ...]:
-    """적힌 앞 대화 → 최근 :data:`~.brain_cases.CONTEXT_CASE_LINES` 줄(줄마다 자르고 가림 검사 0 인 줄만, 남은 자리
+    """적힌 앞 대화 → 최근 :data:`~ai.cases.CONTEXT_CASE_LINES` 줄(줄마다 자르고 가림 검사 0 인 줄만, 남은 자리
     ``room`` 자 안 — 넘으면 오래된 줄부터 뺀다)."""
     if not isinstance(value, str) or room <= 0:
         return ()
@@ -288,7 +288,7 @@ def _context_lines(value: Any, room: int) -> tuple[str, ...]:
 
 
 def _with_contexts(items: Sequence[Any], rows: Sequence[Any]) -> tuple[Any, ...]:
-    """'고침' · '직접 답' 사례에 앞 대화를 비슷한 사례부터 :data:`~.brain_cases.CONTEXT_LIMIT` 자까지 붙인다."""
+    """'고침' · '직접 답' 사례에 앞 대화를 비슷한 사례부터 :data:`~ai.cases.CONTEXT_LIMIT` 자까지 붙인다."""
     room, out = CONTEXT_LIMIT, []
     for item, row in zip(items, rows):
         context = _context_lines(row.masked_context, room) if row.outcome in CONTEXT_OUTCOMES else ()
@@ -322,7 +322,7 @@ def _with_photos(session: Any, items: Sequence[Any], rows: Sequence[Any]) -> tup
 def _with_meaning(session: Any, brand: str, query: str, rows: list[Any], limit: int,
                   now: datetime.datetime, before: Optional[datetime.datetime] = None,
                   exclude_chat: Optional[str] = None) -> list[Any]:
-    """③ 뜻으로 찾은 사례를 글자 순위와 섞는다(:mod:`.case_meaning` — 못 쓰면 글자 순위 그대로). 새로 든 사례는 한 번에 읽는다."""
+    """③ 뜻으로 찾은 사례를 글자 순위와 섞는다(:mod:`case.meaning` — 못 쓰면 글자 순위 그대로). 새로 든 사례는 한 번에 읽는다."""
     ids = meaning_case_ids(session, query, usable=_usable(brand), now=now, limit=limit * 2)
     if not ids:
         return rows
@@ -342,7 +342,7 @@ def similar_cases(session: Any, brand: str, lines: Sequence[ChatLine], *, limit:
 
     지금 손님 글(:func:`current_question`)이 없으면 빈 튜플. 다듬기(모듈 설명)를 지나 남은 사례만 돌려준다(두뇌가 실을 때
     가림 검사를 한 번 더 본다). DB 를 읽기만 한다 — 커밋은 부르는 쪽(두뇌가 곧 커밋한다). DB 오류면 되돌리고 빈 튜플.
-    ``with_reasons`` 면 '고침' 사례를 :class:`~.brain_cases.CaseItem` 으로 넓힌다(모듈 설명). 앞 대화가 적힌 '고침' · '직접
+    ``with_reasons`` 면 '고침' 사례를 :class:`~ai.cases.CaseItem` 으로 넓힌다(모듈 설명). 앞 대화가 적힌 '고침' · '직접
     답' 사례는 스위치와 상관없이 앞 대화를 붙인다(설계서 17.2.2). ``with_photos`` 면 그 두 꼴 사례에 손님 사진 설명 줄(17.11.1).
     ``meaning`` 이고 ``now`` 가 있으면 뜻이 가까운 사례도 섞는다(:func:`_with_meaning` — 온톨로지 10절 15, 처음 끔).
     ``before`` · ``exclude_chat`` 은 AI 시험만 넘긴다 — 그 시각보다 앞선 사례만 · 그 상담(chat)의 사례는 뺀다(둘 다 비우면 예전 그대로).

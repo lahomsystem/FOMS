@@ -100,7 +100,7 @@ def _wam_buttons(turn_id: int, pairs: tuple[tuple[str, str], ...] = ((BUTTON_SEN
 
 def handoff_buttons(turn_id: int, chat_id: str, *, path: Any) -> tuple[Button, ...]:
     """넘김 메모의 [배우기] · [흘리기] 단추 — 채널톡 안 작은 창 길(``path`` 가 작은 창 · 앱 id 있음)일 때만, 아니면 빈 값.
-    링크로 대신 달지 않는다(링크 화면은 초안 차례만 연다 — :mod:`.handoff_send` 는 작은 창 앱 함수만 받는다)."""
+    링크로 대신 달지 않는다(링크 화면은 초안 차례만 연다 — :mod:`handoff.send` 는 작은 창 앱 함수만 받는다)."""
     if path != PATH_WAM or not isinstance(chat_id, str) or not _CHAT_ID.fullmatch(chat_id):
         return ()
     return _wam_buttons(turn_id, ((BUTTON_LEARN, "learn"), (BUTTON_SKIP, "skip"))) or ()

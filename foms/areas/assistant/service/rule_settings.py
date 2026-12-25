@@ -55,7 +55,7 @@ def rule_values(stored: Any, fields: tuple[Field, ...]) -> tuple[dict[str, Any],
 
 
 def limits_from(stored: Any) -> QuoteLimits:
-    """``cs_quote_rules`` 저장 값 → :class:`.quote_rules.QuoteLimits`(순수). 반통 기준이 여닫이 최소보다 작지 않으면 둘 다 처음 값
+    """``cs_quote_rules`` 저장 값 → :class:`quote.rules.QuoteLimits`(순수). 반통 기준이 여닫이 최소보다 작지 않으면 둘 다 처음 값
     (1.5통 구간이 뒤집히지 않게)."""
     values, _wrong = rule_values(stored, QUOTE_FIELDS)
     if values["hinge_half_mm"] >= values["hinge_min_mm"]:

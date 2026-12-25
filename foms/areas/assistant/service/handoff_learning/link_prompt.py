@@ -115,7 +115,7 @@ def target_lines(rows: Sequence[Any]) -> list[str]:
 
 
 def source_lines(rows: Sequence[Any]) -> tuple[list[str], set[str]]:
-    """이을 지식 줄(글 전체 — :data:`.handoff_learning_prompt.UPDATABLE_CHARS` 자까지)과 개인정보 꼴에 걸려 뺀 키."""
+    """이을 지식 줄(글 전체 — :data:`handoff_learning.prompt.UPDATABLE_CHARS` 자까지)과 개인정보 꼴에 걸려 뺀 키."""
     out, held = [], set()
     for row in rows:
         line = (f"[{row.item_key}] {TYPE_WORDS.get(row.item_type, row.item_type)} "
@@ -131,7 +131,7 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
                  frozen: Any = None, knowledge: Sequence[str] = (), ontology: Sequence[str] = (),
                  refused: Sequence[str] = ()) -> dict[str, Any]:
     """``beta.messages.create`` 인자 — 학습 모델 · 생각 adaptive · 구조화 출력 · 도구 없음 · 대체는 그 모델이 받을 때만
-    (:func:`.handoff_learning_prompt.build_params` 와 같은 꼴). ``frozen`` (그 밤 굳힌 목록)이 있으면 밤 배우기와 같은 캐시 앞부분,
+    (:func:`handoff_learning.prompt.build_params` 와 같은 꼴). ``frozen`` (그 밤 굳힌 목록)이 있으면 밤 배우기와 같은 캐시 앞부분,
     ``knowledge`` · ``ontology`` 는 지금 목록 줄(켜면 굳힌 목록에 없는 줄만 꼬리로, 끄면 전체). ``refused`` 는 그 밤 이을 지식에
     닿는 관리자 거절 까닭 줄(:data:`REFUSED_HEAD` — 사용자 글 맨 끝, ``system`` 앞부분은 그대로)."""
     rest = [TARGET_HEAD, *(targets or ["(없음)"]), SOURCE_HEAD, *(sources or ["(없음)"]),

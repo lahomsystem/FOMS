@@ -17,7 +17,7 @@ KNOWN_BRANDS: frozenset[str] = frozenset(CHANNEL_BRANDS.values())
 KIND_TEMPLATE, KIND_FACT, KIND_POLICY = "template", "fact", "policy"
 KIND_PRICE_RULE, KIND_OWNER_DECISION = "price_rule", "owner_decision"
 
-#: 제작 조건 — 상담 견적 검사(:mod:`.quote_calc`)가 글의 ``검사:`` 줄을 읽는다(master brain 설계서 7.8 다음 9).
+#: 제작 조건 — 상담 견적 검사(:mod:`quote.calc`)가 글의 ``검사:`` 줄을 읽는다(master brain 설계서 7.8 다음 9).
 KIND_BUILD_RULE = "build_rule"
 KINDS: tuple[str, ...] = (KIND_TEMPLATE, KIND_FACT, KIND_POLICY, KIND_PRICE_RULE, KIND_OWNER_DECISION, KIND_BUILD_RULE)
 STATUS_DRAFT, STATUS_APPROVED, STATUS_RETIRED = "draft", "approved", "retired"
@@ -260,8 +260,8 @@ class ApprovedKnowledge:
     items: tuple[KnowledgeItem, ...] = ()
     problem: Optional[str] = None
     onto: Any = None  # 바꿔 묻기 대응 재료(:class:`.ontology.Ontology` — 관리 칸이 모두 꺼졌으면 None)
-    photo_rule: Optional[str] = None  # 승인 · 반영된 사진 신호 규칙 노드 글(:mod:`.photo_rule_node` — 없으면 None, 지시문 13번은 코드 글 그대로)
-    general_rule: bool = False  # 지시문 8 · 14번에 '지식 규칙으로 먼저 답하기' 문장을 끼우나(:mod:`.handoff_rule_text` — 켜는 판단은 부르는 자리가 스위치 값으로)
+    photo_rule: Optional[str] = None  # 승인 · 반영된 사진 신호 규칙 노드 글(:mod:`photo.rule_node` — 없으면 None, 지시문 13번은 코드 글 그대로)
+    general_rule: bool = False  # 지시문 8 · 14번에 '지식 규칙으로 먼저 답하기' 문장을 끼우나(:mod:`handoff.rule_text` — 켜는 판단은 부르는 자리가 스위치 값으로)
 
     def templates_for_intent(self, intent: str) -> tuple[KnowledgeItem, ...]:
         """그 의도의 승인된 기준 답 문구(문서 순서). 3a 자동 답은 이 글만 보낸다."""
@@ -290,7 +290,7 @@ class ApprovedKnowledge:
         return (*(i.text for i in self.items if HUMAN_ONLY_MARK not in i.text and INTERNAL_MARK not in i.text), *extra)
 
     def same_values(self) -> bool:
-        """숫자 검사가 같은 값을 알아볼까(관리 칸 '숫자 같은 값 알아보기' — :mod:`.checks_same`)."""
+        """숫자 검사가 같은 값을 알아볼까(관리 칸 '숫자 같은 값 알아보기' — :mod:`checks.same`)."""
         return bool(self.onto is not None and self.onto.flags.numbers)
 
 

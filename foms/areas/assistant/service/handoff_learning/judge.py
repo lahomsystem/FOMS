@@ -24,7 +24,7 @@ MODEL, EFFORT, MAX_TOKENS, TIMEOUT_S = prompt.MODEL_SONNET, "medium", 4000, 60
 #: 자리 판정자의 '규칙 아님'(``not_rule``) 줄이 같은 글을 쓴다.
 PER_UNIT_AMOUNT = "지식의 '○ 당' 값(통 당 · 개 당 · 30cm 당 등)에 수량을 곱해 맞아떨어지는 금액"
 
-#: 부딪침 · 더함 가르는 규칙(D278) — 놓을 자리 판정자(:mod:`.handoff_learning_place`)도 같은 글을 쓴다.
+#: 부딪침 · 더함 가르는 규칙(D278) — 놓을 자리 판정자(:mod:`handoff_learning.place`)도 같은 글을 쓴다.
 CONTRADICTS_RULES = (
     "같은 대상에 다른 값(숫자 · 기간 · 크기 · 금액 · 시간)을 말한다 / 지식이 안 된다 · 하지 않는다고 한 것을 된다 · "
     "한다고 한다(또는 그 반대) / 지식이 정한 조건 · 순서 · 포함 여부를 다르게 말한다 / 지식이 정한 하한 · 상한 밖도 된다고 한다 / "

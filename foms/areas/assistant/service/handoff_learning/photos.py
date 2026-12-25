@@ -45,16 +45,16 @@ ENV = "FOMS_CS_LEARN_PHOTOS"
 #: 128MB). 긴 변 :data:`LONG_EDGE` 라 걸리지 않는다.
 CUSTOMER_CAP, STAFF_CAP, BATCH_CAP = 12, 8, 40
 
-#: 그림 긴 변(낮 그림 읽기는 :data:`.image_prep.LONG_EDGE` 그대로 — 밤 배우기는 사진이 많아 작게).
+#: 그림 긴 변(낮 그림 읽기는 :data:`image.prep.LONG_EDGE` 그대로 — 밤 배우기는 사진이 많아 작게).
 LONG_EDGE = 1568
 
-#: 밤 배우기 사진 줄 설명 자 수(직원 화면 줄 :data:`.image_summaries.LINE_LIMIT` 은 그대로).
+#: 밤 배우기 사진 줄 설명 자 수(직원 화면 줄 :data:`image.summaries.LINE_LIMIT` 은 그대로).
 SUMMARY_CHARS = 240
 
 #: 묶음 하나 받기 시간 상한 · 파일 하나 받기 시간 상한(초).
 FETCH_BUDGET_S, FETCH_TIMEOUT_S = 120.0, 20.0
 
-#: 묶음 하나에 싣는 사진 · PDF 의 토큰 어림 합 상한(돈 예약과 같은 셈 — :mod:`.brain_media`). 넘는 것은 싣지 않는다 — 사진이
+#: 묶음 하나에 싣는 사진 · PDF 의 토큰 어림 합 상한(돈 예약과 같은 셈 — :mod:`ai.media`). 넘는 것은 싣지 않는다 — 사진이
 #: 한 번 부르기의 최악 어림을 하루 상한 가까이 키워 그 묶음에서 밤이 멈추지 않게.
 MEDIA_TOKEN_BUDGET = 150_000
 SEEN = "사진 그 자체를 같이 봄"
@@ -293,7 +293,7 @@ def batch_photos(session: Any, reader: Any, cfg: Any, cases: Sequence[Mapping[st
                  transport: Optional[Callable[..., Any]] = None,
                  clock: Callable[[], float] = time.monotonic) -> BatchPhotos:
     """이번 묶음 상담들의 사진(모듈 설명). 끔 · 읽기 도우미 없음 · 뜻밖의 예외면 ``base``(예전 표시 줄 —
-    :func:`.handoff_learning._photo_marks`) 그대로 · 받기 없음. 커밋한다(채널톡 읽기 동안 읽기 트랜잭션을 열어 두지 않는다)."""
+    :func:`handoff_learning.run._photo_marks`) 그대로 · 받기 없음. 커밋한다(채널톡 읽기 동안 읽기 트랜잭션을 열어 두지 않는다)."""
     chats = [chat for chat in dict.fromkeys(str(case.get("chat_id") or "") for case in cases) if chat]
     if reader is None or not chats or not talk_on(cfg) or not photos_on(cfg):
         return BatchPhotos(marks=base, reader=reader)

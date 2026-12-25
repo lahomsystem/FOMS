@@ -17,7 +17,7 @@ __all__ = ["PROPOSED", "PROPOSE_TYPES", "Proposal", "human_only", "proposable", 
 #: 셈 이름 — 더함 대상 고침 제안을 올림(사람 승인 대기).
 PROPOSED = "placed_proposed"
 
-#: 막지 않을 제안 길 관문(:data:`.handoff_learning_route.SKIP` 와 같다 — 시험이 맞춘다).
+#: 막지 않을 제안 길 관문(:data:`handoff_learning.route.SKIP` 와 같다 — 시험이 맞춘다).
 SKIP = ("conflict",)
 
 #: 고침 제안으로 올리는 대상 유형 — 공통 바탕 유형에서 넘김 학습이 고치는 유형(사실 · 정책)과 빈 설명 칸을 뺀 것.

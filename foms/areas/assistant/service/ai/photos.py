@@ -17,7 +17,7 @@ KIND_LABELS = {"floor_plan": "평면도", "hand_sketch": "손그림", "site_phot
                "other": "그 밖 그림"}
 CONFIDENCE_LABELS = {"high": "높음", "medium": "보통", "low": "낮음"}
 
-#: 못 읽은 사진의 까닭 — 정한 말만(두뇌 칸) · 직원 참고 줄의 짧은 말(:mod:`.photo_step`).
+#: 못 읽은 사진의 까닭 — 정한 말만(두뇌 칸) · 직원 참고 줄의 짧은 말(:mod:`photo.step`).
 UNREAD_LABELS = {"face": "얼굴이 보여 읽지 않음", "file": "열 수 없는 파일", "cap": "상한", "error": "읽지 못함"}
 EARLIER_LABEL = "앞서 받은"
 
@@ -34,7 +34,7 @@ PHOTO_RULE = ("13. '손님이 보낸 사진' 칸은 도우미가 사진을 읽�
 
 #: 노드 글에는 번호를 두지 않는다(숫자 관문 · 번호가 바뀌어도 글이 그대로) — 지시문에 들어갈 때 이 머리표를 붙인다.
 PHOTO_RULE_NUMBER = "13. "
-MAX_PHOTOS, TEXT_LIMIT = 20, 210 + 90  # 90 = 표시한 벽 줄 몫(:mod:`.photo_walls`)
+MAX_PHOTOS, TEXT_LIMIT = 20, 210 + 90  # 90 = 표시한 벽 줄 몫(:mod:`photo.walls`)
 _RULES_END = "\n\n상담 글 읽는 법"
 
 
@@ -99,7 +99,7 @@ def photo_block(photos: Sequence[PhotoEntry]) -> list[str]:
 
 def with_rule(instructions: str, rule: str | None = None) -> str:
     """지시문 글에 사진 칸 규칙을 12번 뒤(읽는 법 앞)에 붙인다. ``rule`` 이 없으면 코드에 박힌 :data:`PHOTO_RULE`(바이트까지 예전과 같다),
-    있으면 승인된 회사 지식 노드 글을 13번 머리표 뒤에 쓴다(:mod:`.photo_rule_node`)."""
+    있으면 승인된 회사 지식 노드 글을 13번 머리표 뒤에 쓴다(:mod:`photo.rule_node`)."""
     line = PHOTO_RULE if not rule else f"{PHOTO_RULE_NUMBER}{rule}"
     head, sep, tail = instructions.partition(_RULES_END)
     return f"{head}\n{line}{sep}{tail}" if sep else f"{instructions}\n{line}"

@@ -33,7 +33,7 @@ def with_quote(session: Any, api: Any, knowledge: ApprovedKnowledge, request: Dr
 
     견적 문의인지는 **마지막 손님 차례**의 글로만 가른다(운영이 마지막 공개 직원 글 뒤 손님 글만 넘기는 것과 같은 범위 — 앞 차례의
     크기 말만 있고 이번 글이 다른 물음이면 계산 줄을 넣지 않는다). 그림 읽기는 운영과 같은 갈림에 이미 읽어 둔 결과만 쓴다
-    (:func:`.image_step.stored_hook` — 모델 0번). 뽑기 돈은 평가 줄에 적고 ``cap`` 은 평가 줄 상한이다(실제 상담 하루 줄을
+    (:func:`foms.areas.assistant.service.image.step.stored_hook` — 모델 0번). 뽑기 돈은 평가 줄에 적고 ``cap`` 은 평가 줄 상한이다(실제 상담 하루 줄을
     쓰지 않는다 — 상한을 안 주면 뽑기를 부르지 않는다)."""
     texts = last_customer_turn(request.messages)
     step: Optional[QuoteStep] = prepare(session=session, knowledge=knowledge, request=request, texts=texts, now=now,

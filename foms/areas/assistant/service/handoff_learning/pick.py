@@ -52,7 +52,7 @@ def pick_batch(cases: Sequence[dict[str, Any]], photo_chats: Iterable[str], cap:
 
 def more_in_tier(cases: Sequence[dict[str, Any]], photo_chats: Iterable[str], tier: str, taken: int) -> bool:
     """이번 묶음(``taken`` 개) 뒤에도 같은 갈래 사례가 남나 — 그 밤 같은 모델을 또 부를지(:func:`pick_batch` 와 같은 갈래 셈).
-    밤 배우기 아껴 보내기가 캐시 표시를 달지 정할 때 쓴다(:func:`.handoff_learning_cache.cache_wanted`)."""
+    밤 배우기 아껴 보내기가 캐시 표시를 달지 정할 때 쓴다(:func:`handoff_learning.cache.cache_wanted`)."""
     hard = hard_chats(cases, photo_chats)
     return sum(1 for case in cases if (str(case.get("chat_id") or "") in hard) == (tier == HARD)) > taken
 

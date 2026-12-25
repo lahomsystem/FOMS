@@ -38,8 +38,8 @@ CODE_HANDOFF, CODE_CHECK = "handoff", "check_failed"
 MEMO_CODES: tuple[str, ...] = (CODE_HANDOFF, CODE_CHECK)
 REASON_LABEL = "까닭: "
 
-#: 두뇌가 고른 넘김 까닭(:data:`.brain_prompt.HANDOFF_REASONS`) → 쉬운 말 한 문장. ``constraint`` 는 코드만 쓰는 까닭이다
-#: (:data:`.onto_follow.HANDOFF_CONSTRAINT` — 손님이 고른 조합이 '같이 못 함'에 걸린 차례, 빈 재료 채우기 3판 E).
+#: 두뇌가 고른 넘김 까닭(:data:`ai.prompt.HANDOFF_REASONS`) → 쉬운 말 한 문장. ``constraint`` 는 코드만 쓰는 까닭이다
+#: (:data:`onto.follow.HANDOFF_CONSTRAINT` — 손님이 고른 조합이 '같이 못 함'에 걸린 차례, 빈 재료 채우기 3판 E).
 HANDOFF_TEXTS: dict[str, str] = {
     "unsure": "회사 지식에 없는 내용이에요",
     "human_only_amount": "사람이 정하는 금액을 묻는 상담이에요",
@@ -121,7 +121,7 @@ def memo_body(code: str, *, handoff_reason: Any = None, check_codes: Sequence[An
 
 
 def _photos_read(ctx: Any, row: Any) -> bool:
-    """이 차례가 손님 사진을 읽어 두뇌에 줬나 — '초안에 씀'이고 읽은 사진이 하나라도(:meth:`.drafting_pass.DraftPass.photos`)."""
+    """이 차례가 손님 사진을 읽어 두뇌에 줬나 — '초안에 씀'이고 읽은 사진이 하나라도(:meth:`drafting.round.DraftPass.photos`)."""
     photo = getattr(ctx, "photo_reads", {}).get(row.id)
     return photo is not None and photo.mode == MODE_DRAFT and photo.read > 0
 
@@ -143,7 +143,7 @@ def _repeated(lines: Sequence[ChatLine], text: str) -> bool:
 def post_handoff_memo(ctx: Any, row: Any, code: str, *, codes: Sequence[Any] = (), note: Any = "") -> Optional[str]:
     """건너뛴 차례에 넘김 메모 한 번(모듈 설명). 이번 바퀴를 멈출 까닭 — 막는 장치가 섰을 때만, 나머지는 ``None``.
 
-    ``ctx`` 는 초안 바퀴의 재료(:class:`.drafting_pass.DraftPass` — 세션 · 지금 · 깃발 · 감싸개 · 읽기 도우미 · 요약 · 스위치),
+    ``ctx`` 는 초안 바퀴의 재료(:class:`drafting.round.DraftPass` — 세션 · 지금 · 깃발 · 감싸개 · 읽기 도우미 · 요약 · 스위치),
     ``row`` 는 방금 건너뜀으로 커밋한 차례 줄, ``codes`` 는 검사 문제(코드 글자 또는 ``code`` 속성), ``note`` 는 두뇌의 직원 참고.
     """
     if code not in MEMO_CODES or ctx.stop.is_set():

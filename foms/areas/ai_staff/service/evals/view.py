@@ -49,14 +49,14 @@ STATUS_LABELS: dict[str, str] = {
 #: WORKER 가 다시 켜져 끊긴 시험(까닭 코드 :data:`.evals.RESTART_CODE`)의 마지막 시험 줄 글.
 RESTART_LABEL = "서버가 다시 켜져서 끊겼습니다. 다시 돌려 주세요."
 
-#: 끊긴 곳부터 이어 푼 시험(이어 푼 횟수 1 이상)의 글 — 도는 중 진행 글 끝 · 끝난 시험 상태 글 · 이어 풀지 못한 시험(:data:`.evals_resume.RESUME_CHANGED`).
+#: 끊긴 곳부터 이어 푼 시험(이어 푼 횟수 1 이상)의 글 — 도는 중 진행 글 끝 · 끝난 시험 상태 글 · 이어 풀지 못한 시험(:data:`evals.resume.RESUME_CHANGED`).
 RESUMING_TAIL = " · 끊긴 곳부터 이어 푸는 중"
 RESUMED_LABEL = "완료(끊긴 곳부터 이어 풂)"
 RESUME_CHANGED_LABEL = "그사이 지식이나 설정이 바뀌어 이어 풀지 못했습니다. 다시 돌려 주세요."
 SET_LABELS = {SET_PAST: "지난 상담", SET_RISK: "위험 문장"}
 RUNNING_VERDICT = ("진행 중", "primary")
 
-#: 틀린 까닭 코드 → 화면 말(검사 코드는 :data:`foms.services.cs_agent.checks.REASONS` 의 말).
+#: 틀린 까닭 코드 → 화면 말(검사 코드는 :data:`foms.areas.assistant.service.checks.draft.REASONS` 의 말).
 CODE_LABELS: dict[str, str] = {
     "direct": "직원 답변과 많이 다름", "edited": "직원이 수정해서 보냈을 답변", "different": "직원 답변과 뜻이 다름",
     "partial": "맞지만 중요한 안내가 빠짐", "fail_conflict": "직원 답변과 사실이 다름", "fail_promise": "근거 없이 약속함",
@@ -164,7 +164,7 @@ def _pair_phrase(run: Mapping[str, Any], previous: Optional[Mapping[str, Any]]) 
 
 def _band_phrase(run: Mapping[str, Any], history: Sequence[Mapping[str, Any]]) -> str:
     """같은 문제로 본 지난 시험들(``history`` — 새 것부터, 이 시험보다 앞선 것)과 폭으로 견준 구절(셈은
-    :mod:`.evals_band`). 기준선이 두 번 미만이면 지금 구절(:func:`_pair_phrase`)을 그대로 쓴다.
+    :mod:`evals.band`). 기준선이 두 번 미만이면 지금 구절(:func:`_pair_phrase`)을 그대로 쓴다.
     화면 '지난 상담' 줄에 쓴다."""
     band = evals_band.compare(run, evals_band.baseline_of(run, history))
     return evals_band.phrase(band) if band is not None else _pair_phrase(run, history[0] if history else None)

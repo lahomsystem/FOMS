@@ -41,7 +41,7 @@ def excluded_of(run: Optional[Mapping[str, Any]]) -> frozenset[str]:
 
 def _judge_of(run: Mapping[str, Any]) -> int:
     value = run.get("judge")
-    return value if _is_int(value) else 1  # 칸 없는 옛 줄은 1 판(evals_view._judge_of 와 같다)
+    return value if _is_int(value) else 1  # 칸 없는 옛 줄은 1 판(evals.view._judge_of 와 같다)
 
 
 def wins(count: int, times: int) -> bool:

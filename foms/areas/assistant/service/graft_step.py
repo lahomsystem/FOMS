@@ -91,10 +91,10 @@ def after_draft(ctx: Any, row: Any, result: Any, lines: Sequence[Any]) -> None:
     """초안 두뇌 뒤 한 걸음 — 근거 남기기 · 규칙 제안(관리 칸이 켜진 것만). 커밋하지 않는다(초안 길이 커밋한다).
 
     Args:
-        ctx: 초안 차례 재료(:class:`.drafting_pass.DraftPass` — ``session`` · ``now`` · ``stop`` · ``order_turns``).
+        ctx: 초안 차례 재료(:class:`drafting.round.DraftPass` — ``session`` · ``now`` · ``stop`` · ``order_turns``).
         row: 선점한 차례 줄(``id`` · ``brand``).
-        result: 두뇌 결과(:class:`.brain_prompt.DraftResult` — 주문 확인 뒤 최종 값).
-        lines: 이번 읽기의 상담 글(:class:`.drafting_read.ChatLine`).
+        result: 두뇌 결과(:class:`ai.prompt.DraftResult` — 주문 확인 뒤 최종 값).
+        lines: 이번 읽기의 상담 글(:class:`drafting.read.ChatLine`).
     """
     if getattr(result, "refused", False):
         return
