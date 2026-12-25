@@ -7,15 +7,18 @@
 | 덩이 | 맡는 화면과 주소 | 상태 |
 |---|---|---|
 | `records` | 보안 로그 · 파일 열람 기록 · 변경 기록 · 변경 사유 | 하는 중 |
-| `operations` | 백업 상황판 · 승인 화면 · 화면 속도 모으기 · 점검 주소 | 아직 |
-| `company_admin` | 관리자 홈 · 사용자 관리 · 팀별 메뉴 · 발송 후 미등록 초안 | 아직 |
+| `operations` | 백업 상황판 · 승인 화면 · 화면 속도 모으기 · 점검 주소 | 하는 중 |
+| `company_admin` | 관리자 홈 · 사용자 관리 · 팀별 메뉴 · 발송 후 미등록 초안 | 하는 중(사용자 관리부터) |
 
 켜기(R3-e)와 옛 코드 지우기(R3-f1)는 전체 총괄이 한다.
 
 ## 정한 것과 까닭
 
 - 관리자 홈의 '메뉴 관리' 탭은 새 화면에 넣지 않는다. 사장님이 12-25 에 「새 화면에서 빼기 (추천)」를 고르셨다. 저장 주소 `POST /admin/update_menu` 는 옛 코드가 그대로 답한다.
-- 구역 총괄은 `foms/core` 를 고치지 못한다. 계획서 4-3 에서 core 에 두기로 한 권한 · 비밀번호 · 설정 도구 가운데 아직 없는 것은 `tools/qa/moves/admin-records/borrowed.json` 에 적고 빌려 쓴다. core 에 생기면 바꿀 이름은 `admin-records-needs.tsv` 에 적는다.
+- 구역 총괄은 `foms/core` 를 고치지 못한다. 계획서 4-3 에서 core 에 두기로 한 권한 · 비밀번호 · 설정 도구 가운데 아직 없는 것은 `tools/qa/moves/<덩이>/borrowed.json` 에 적고 빌려 쓴다. core 에 생기면 바꿀 이름은 `admin-records-needs.tsv` 에 적는다.
+- 빌려 쓰는 이름은 덩이 폴더(`records` · `operations` · `company_admin`)마다 따로 적는다. `clean_area.py` 가 `admin-records` 폴더가 아니라 덩이 이름의 폴더를 읽는다. 옮길 표는 `tools/qa/moves/admin-records/` 에 그대로 둔다.
+- 견주기 준비물은 계획서처럼 하나로 묶지 않고 덩이마다 `tools/qa/fixtures/<덩이>.py` 로 만든다. 한 덩이에 줄을 더해도 다른 덩이의 화면 숫자가 흔들리지 않는다.
+- `company_admin` 은 둘로 나눠 차례로 만든다. 사용자 관리를 먼저 만들고, 그 위에 관리자 홈 · 미등록 초안 · 팀별 메뉴를 잇는다.
 
 ## 남은 것
 
