@@ -24,9 +24,9 @@ def _turn(number: int, screen: str) -> str:
 
 
 def _write(tab: Tab, target: str, text: str) -> None:
-    """칸에 글을 넣고 적는다. Enter 는 누르지 않는다."""
+    """칸에 글을 넣고, 테두리 색이 다 바뀐 뒤에 적는다. Enter 는 누르지 않는다."""
     tab.visible(target).first.fill(text)
-    tab.snap(f"적음 {target}", 200)
+    tab.snap(f"적음 {target}", 700)
 
 
 def panel_tabs(tab: Tab) -> None:
@@ -94,6 +94,7 @@ def send_twice(tab: Tab) -> None:
     tab.go(_turn(13, "send"))
     tab.page.evaluate("s => { const one = document.querySelector(s); one.click(); one.click(); one.click(); }", SEND)
     tab.snap("세 번 누름", 2500)
+    tab.reload()
 
 
 def edit_and_send(tab: Tab) -> None:

@@ -15,7 +15,7 @@
 | POST /api/admin/cs-agent/settings | foms/api/admin/cs_agent.py:126 | 저장 · 표 cs_agent_turns, notification_push_subscriptions, notifications, security_logs, side_effect_worker_heartbeats, system_setting_receipts, system_settings, users |  |  |
 | POST /api/admin/cs-agent/calculator-check | foms/api/admin/cs_agent.py:161 | 저장 · 표 cs_agent_turns, notification_push_subscriptions, notifications, security_logs, side_effect_worker_heartbeats, system_setting_receipts, system_settings, users |  |  |
 | GET /api/admin/cs-agent/missing-products | foms/api/admin/cs_agent.py:186 | 표 cs_agent_turns |  |  |
-| GET /api/cs-agent/pc-switch | foms/api/cs_agent_pc.py:114 | |  |  |
+| GET /api/cs-agent/pc-switch | foms/api/cs_agent_pc.py:114 |  |  |  |
 | GET /cs-agent/turns/<int:turn_id>/send | foms/web/cs_agent_send.py:48 | 바깥 cs_agent/channel_read.py, storage.py · 표 system_settings |  |  |
 | GET /cs-agent/turns/<int:turn_id>/edit | foms/web/cs_agent_send.py:55 | 바깥 cs_agent/channel_read.py, storage.py · 표 system_settings |  |  |
 | GET /cs-agent/turns/<int:turn_id>/photos/<int:seq> | foms/web/cs_agent_send.py:62 | 바깥 storage.py |  |  |
@@ -23,13 +23,13 @@
 | POST /api/cs-agent/turns/<int:turn_id>/discard | foms/api/cs_agent_send.py:98 | 저장 · 표 security_logs, system_settings |  |  |
 | POST /api/cs-agent/turns/<int:turn_id>/rewrite | foms/api/cs_agent_send.py:109 | 저장 · 표 security_logs, system_settings |  |  |
 | POST /api/cs-agent/turns/<int:turn_id>/reconcile | foms/api/cs_agent_send.py:121 | 바깥 cs_agent/channel_read.py · 저장 · 표 system_settings |  |  |
-| GET /api/cs-agent/turns/<int:turn_id>/status | foms/api/cs_agent_send.py:132 | |  |  |
+| GET /api/cs-agent/turns/<int:turn_id>/status | foms/api/cs_agent_send.py:132 |  |  |  |
 | GET /channel/wam/cs-draft/ | foms/web/cs_draft_wam.py:55 | 표 system_settings |  |  |
 | GET /channel/wam/cs-draft | foms/web/cs_draft_wam.py:55 | 표 system_settings |  |  |
-| GET /channel/wam/cs-draft/app.css | foms/web/cs_draft_wam.py:71 | |  |  |
-| GET /channel/wam/cs-draft/app-graft.js | foms/web/cs_draft_wam.py:71 | |  |  |
-| GET /channel/wam/cs-draft/app-handoff.js | foms/web/cs_draft_wam.py:71 | |  |  |
-| GET /channel/wam/cs-draft/app.js | foms/web/cs_draft_wam.py:71 | |  |  |
+| GET /channel/wam/cs-draft/app.css | foms/web/cs_draft_wam.py:71 |  |  |  |
+| GET /channel/wam/cs-draft/app-graft.js | foms/web/cs_draft_wam.py:71 |  |  |  |
+| GET /channel/wam/cs-draft/app-handoff.js | foms/web/cs_draft_wam.py:71 |  |  |  |
+| GET /channel/wam/cs-draft/app.js | foms/web/cs_draft_wam.py:71 |  |  |  |
 | POST /api/cs-agent/turns/<int:turn_id>/edit-detail | foms/api/cs_agent_edit_detail.py:76 | 바깥 storage.py · 저장 · 표 security_logs, system_settings |  |  |
 | POST /api/cs-agent/turns/<int:turn_id>/edit-photos | foms/api/cs_agent_edit_detail.py:87 | 바깥 storage.py · 저장 · 표 security_logs, system_settings |  |  |
 | DELETE /api/cs-agent/turns/<int:turn_id>/edit-photos/<int:seq> | foms/api/cs_agent_edit_detail.py:102 | 바깥 storage.py · 저장 · 표 security_logs |  |  |
