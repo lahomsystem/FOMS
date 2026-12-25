@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import shutil
 import subprocess
@@ -138,13 +139,20 @@ def _linked_fixture(n_recs: int) -> tuple[list[int], list[int]]:
     return ships, wids
 
 
+def _linked_schedules(ship_ids: list[int]) -> dict[int, list[dict[str, Any]]]:
+    """이미 붙은 AS 목록. 옛 함수만 쓰지 않는 셋째 인자(link_map)를 받아서, 있으면 빈 값을 넘긴다."""
+    build = shipment_rec_api._build_linked_schedules_for_targets
+    unused = [{}] if "link_map" in inspect.signature(build).parameters else []
+    return build(db_session, ship_ids, *unused)
+
+
 def test_linked_schedules_query_count_does_not_grow_with_links(app) -> None:
     """연결 1건이든 6건이든 쿼리 수가 같다(작업자 이름 배치 1회). 예전: 연결마다 +1."""
     ships1, _ = _linked_fixture(1)
     ships6, wids = _linked_fixture(6)
 
-    _, q1 = _count_sql(lambda: shipment_rec_api._build_linked_schedules_for_targets(db_session, ships1, {}))
-    out6, q6 = _count_sql(lambda: shipment_rec_api._build_linked_schedules_for_targets(db_session, ships6, {}))
+    _, q1 = _count_sql(lambda: _linked_schedules(ships1))
+    out6, q6 = _count_sql(lambda: _linked_schedules(ships6))
 
     assert q6 == q1, (q1, q6)
     # 동작 동일: 연결마다 지정 순서대로 작업자 이름
@@ -195,7 +203,7 @@ def test_prewarm_releases_db_before_kakao_and_skips_linked(client, monkeypatch) 
     real_linked = shipment_rec_api._build_linked_schedules_for_targets
     monkeypatch.setattr(
         *shipment_rec_api.patch_target("_build_linked_schedules_for_targets"),
-        lambda db, ids, lm: linked_calls.append(1) or real_linked(db, ids, lm),
+        lambda *args: linked_calls.append(1) or real_linked(*args),
     )
     sid = _ship()
 

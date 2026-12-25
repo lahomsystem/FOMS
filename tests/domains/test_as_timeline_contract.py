@@ -321,6 +321,10 @@ _AS_LOG_WRITE_CALL_SITES = {
     ("foms/services/shipment/as_recommendation_parts.py", "append_system_log"),  # 넣기
     ("foms/services/shipment/as_recommendation_commit.py", "append_system_log"),  # 연결만 해제
     ("foms/services/shipment/as_recommendation_sync.py", "append_system_log"),  # 출고 시공자 따라 맞춤(12-16)
+    # 바로 위 네 줄의 새 코드(`ship_recommend` 스위치). 같은 글을 같은 함수로 적는다. 취소와 해제는 한 파일에 있다.
+    ("foms/areas/ship_recommend/service/as_link_parts.py", "append_system_log"),
+    ("foms/areas/ship_recommend/service/as_link_commit.py", "append_system_log"),
+    ("foms/areas/ship_recommend/service/as_link_sync.py", "append_system_log"),
     # 생산 탭 [AS 생산 완료] · [취소](2026-12-22) — 본문은 서버 고정 문구('생산 완료' · '생산 완료 취소')를
     # append_production_log 가 escape 해 넣는다(사용자 입력 없음).
     ("foms/services/production/as_production_done.py", "append_production_log"),

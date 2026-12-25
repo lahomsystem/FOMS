@@ -10,16 +10,16 @@ from tools.qa.page_steps import click
 
 #: 처리할 신청을 여는 단추는 PC 와 휴대폰이 다르고, 태블릿 일정판에는 없다.
 OPEN, PHONE_OPEN = click("[data-fdo-admin-open]"), click("[data-fdo-admin-bar]")
-CLOSE = click("[data-fdo-pop-close]")
+CLOSE, PHONE_CLOSE = click("[data-fdo-pop-close]"), click("[data-fdo-admin-back]")
 
 PROFILE = AreaProfile(
     page="/erp/shipment",
-    root="[data-fdo-admin-bar], [data-fdo-admin-settings], [data-foms-dayoff-open]",
+    root="[data-fdo-admin-open], [data-fdo-admin-bar], [data-fdo-admin-settings], [data-foms-dayoff-open]",
     windows="[data-fdo-pop], [data-fdo-layer], .modal.show, dialog[open]",
     fixture="shipment",
     tests="dayoff.txt",
     new_mark="dist/dayoff-",  # 묶음이 둘이다(관리자 dayoff-admin.js, 시공팀 dayoff-worker.js)
-    away="/erp/dashboard",
+    away="/erp/construction/dashboard",
     api=(
         ApiRun("all", "dayoff_api.txt"),
         ApiRun("all-pg", "dayoff_api.txt", pg=True),
@@ -32,4 +32,4 @@ PROFILE = AreaProfile(
     shots=(FIRST, Shot("list", "처리할 신청", (OPEN,), optional=True)),
     phone_shots=(FIRST, Shot("list", "처리할 신청", (PHONE_OPEN,), optional=True)),
     presses=(OPEN, CLOSE),
-    phone_presses=(PHONE_OPEN,))
+    phone_presses=(PHONE_OPEN, PHONE_CLOSE))
