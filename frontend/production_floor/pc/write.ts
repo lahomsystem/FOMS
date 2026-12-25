@@ -53,9 +53,9 @@ function mark(sheet: PartSheet, key: string, action: string, seen: string, extra
 }
 
 /** 되돌린 뒤 작업하는 사람이 나 하나이고 아직 끝내지 않았다. */
-function onlyMe({ holders = [] }: Mark, me: PartSheet['me']): boolean {
-  const [first] = holders;
-  return holders.length === 1 && first?.user_id != null && first.user_id === me && !first.done;
+function onlyMe({ holders }: Mark, me: PartSheet['me']): boolean {
+  const first = holders?.[0];
+  return holders?.length === 1 && first?.user_id != null && first.user_id === me && !first.done;
 }
 
 /** 빈 도면이면 서버가 시작과 완료를 함께 적고, 남이 작업 중이면 남은 몫을 대신 완료한다. */

@@ -13,7 +13,9 @@
     "production-floor-sheet": "screens/sheet.ts",
     "production-floor-sheet-page": "screens/sheet-page.ts",
     "production-floor-sheet-rework": "screens/sheet-rework.ts",
-    "production-floor-step-confirm": "screens/step-confirm.ts"
+    "production-floor-step-confirm": "screens/step-confirm.ts",
+    "production-floor-pc-sheet": "screens/pc-sheet.ts",
+    "production-floor-pc-sheet-edit": "screens/pc-sheet-edit.ts"
   },
   "styles": {
     "production-floor-home.css": "css/home.css",

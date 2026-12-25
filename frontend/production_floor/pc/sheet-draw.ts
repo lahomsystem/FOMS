@@ -70,12 +70,13 @@ function fromHtml(html: string): DocumentFragment {
 
 function updateHomeRow(row: Element, cells: string, { status_html: status, late }: PartSheet): void {
   const steps = row.querySelector('.fpc-steps');
+  const state = row.querySelector('.fpc-st');
   if (!steps) return;
   // 받은 자재 칸은 주문 전체의 수다. 날짜 줄은 그날 몫만 보이므로 있던 칸을 둔다.
   const material = steps.querySelector('[data-foms-mat-day]');
   steps.replaceWith(fromHtml(cells));
   if (material) row.querySelector('[data-foms-mat]')?.replaceWith(material);
-  if (status) row.querySelector('.fpc-st')?.replaceWith(fromHtml(status));
+  if (status) state?.replaceWith(fromHtml(status));
   row.classList.toggle('is-late', late === 'late');
   row.classList.toggle('is-tight', late === 'tight');
 }
