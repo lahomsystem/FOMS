@@ -7,7 +7,6 @@ from __future__ import annotations
 
 
 from db import db_session
-from foms.services.partners.schedule_request import pending_request_texts, shipment_pending_requests
 from models import User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -16,6 +15,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     world,
 )
 from tests.support.order_sd_patch import confirm_construction as _confirm
+from tests.support.partner_portal_paths import pending_request_texts, shipment_pending_requests
 
 _REQ = {"requested_construction_date": "2026-11-03", "requested_construction_time": "오후"}
 

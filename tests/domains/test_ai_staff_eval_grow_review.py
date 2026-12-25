@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.ai_staff import evals_grow
+from tests.support.ai_staff_paths import evals_grow
 from tests.domains.test_ai_staff_eval_grow import FAIL, PASS, _added, _judge, _pool, _run, _turn, grow  # noqa: F401 — grow 는 준비물
 
 

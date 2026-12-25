@@ -14,9 +14,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.ai_staff.levels import AUDIT_LEVELS_SAVED
-from foms.services.ai_staff.registry import SETTINGS_KEY
-from foms.services.ai_staff.views import staff_viewer
+from tests.support.ai_staff_paths import AUDIT_LEVELS_SAVED, SETTINGS_KEY, staff_viewer
 from foms.services.graft_flags import FLAGS
 from models import PartnerOrg, SecurityLog, SystemSetting, User
 from tests.support.brain_screen_support import people

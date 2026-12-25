@@ -5,9 +5,12 @@
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from db import db_session
+from foms.services.notifications import badge_cache
 from foms.services.sales_commission.settings import (
     SETTINGS_KEY,
     FreelancerSettingsError,
@@ -21,6 +24,7 @@ from foms.services.sales_commission.settings import (
 )
 from models import SecurityLog, SystemSetting, User
 from tests.domains.test_auth_finance import _login, _make_user
+from tests.support import commission_paths
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 API = "/api/admin/sales-freelancers"
@@ -277,6 +281,35 @@ def test_post_denied_by_handler_even_without_policy_engine(app):
     sales = _make_user("STAFF", "SALES")
     client, _user = _as(app, "MANAGER", "ACCOUNTING")
     assert client.post(API, json={"user_id": sales.id, **_payload(), "version": 0}).status_code == 403
+    denied = client.post(f"{API}/{sales.id}/rates", json={**_RATE, "version": 0})
+    assert denied.status_code == 403 and denied.get_json()["success"] is False
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_open_live_connection_is_cut_only_for_an_active_freelancer(app, monkeypatch, active):
+    """켜서 저장한 사람만 열린 실시간 연결을 끊는다. 다시 연결하면 개인 알림만 받는다."""
+    cut = []
+    for module in ("foms.api.admin.sales_freelancers", "foms.areas.commission.routes.settings"):
+        monkeypatch.setattr(f"{module}.disconnect_realtime", cut.append)
+    sales = _make_user("STAFF", "SALES")
+    sales_id = sales.id
+    client, _user = _as(app, "ADMIN", "CS")
+    saved = client.post(API, json={"user_id": sales_id, **_payload(active=active), "version": 0})
+    assert saved.status_code == 200
+    assert cut == ([sales_id] if active else [])
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_saving_forgets_the_bell_number_only_for_an_active_freelancer(app, active):
+    """켜서 저장하면 옛 알림이 숨으므로, 기억해 둔 종 숫자도 지워야 바로 줄어든다. 다른 사람 것은 그대로 둔다."""
+    sales, other = _make_user("STAFF", "SALES"), _make_user("STAFF", "SALES")
+    sales_id, other_id = sales.id, other.id
+    client, _user = _as(app, "ADMIN", "CS")
+    badge_cache._badge_cache.update({sales_id: (5, time.time() + 600), other_id: (7, time.time() + 600)})
+    saved = client.post(API, json={"user_id": sales_id, **_payload(active=active), "version": 0})
+    assert saved.status_code == 200
+    assert (sales_id in badge_cache._badge_cache) is not active
+    assert other_id in badge_cache._badge_cache
 
 
 def test_page_admin_has_edit_controls(app):
@@ -285,7 +318,7 @@ def test_page_admin_has_edit_controls(app):
     html = resp.get_data(as_text=True)
     assert resp.status_code == 200
     assert 'data-can-edit="1"' in html and "data-sf-form" in html and "data-sf-rate-form" in html
-    assert "js/admin/sales-freelancers.js?v=" in html
+    assert f"{commission_paths.SETTINGS_SCRIPT}?v=" in html
 
 
 @pytest.mark.parametrize("role,team", [("MANAGER", "ACCOUNTING"), ("STAFF", "ACCOUNTING")])

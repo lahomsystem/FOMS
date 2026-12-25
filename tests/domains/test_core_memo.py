@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 import threading
+import weakref
+from collections import OrderedDict
 from contextlib import contextmanager
 from types import SimpleNamespace
 
@@ -94,6 +96,42 @@ def test_endless_seconds_mean_no_expiry(clock):
     clock.at += 10**9
 
     assert box.get("a") == 1
+
+
+def test_expired_values_are_let_go_when_another_is_put(clock):
+    class Answer:
+        pass
+
+    kept, old, living = TimedMemo(seconds=5, limit=100), Answer(), Answer()
+    was_old, was_living = weakref.ref(old), weakref.ref(living)
+    kept.put("지난달", old)
+    clock.at += 1
+    kept.put("이번 달", living)
+    del old, living
+    clock.at += 4
+    kept.put("다음 달", Answer())
+
+    assert was_old() is None
+    assert was_living() is kept.get("이번 달") is not None
+
+
+def test_putting_many_values_does_not_look_through_all_of_them_each_time(clock):
+    looked = []
+
+    class Watched(OrderedDict):
+        def items(self):
+            looked.append(len(self))
+            return super().items()
+
+    box = TimedMemo(seconds=5, limit=1000)
+    box._kept = Watched()
+    for number in range(500):
+        box.put(number, number)
+    clock.at += 5
+    box.put("다음", 1)
+
+    assert sum(looked) == 500
+    assert list(box._kept) == [(company_id.get(), "다음")]
 
 
 def test_least_recently_used_goes_first():

@@ -14,11 +14,11 @@ from datetime import date
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.services.partners.revision as partner_revision
 from db import db_session
 from foms.services.order_event_display import generate_change_description
 from models import Notification, Order, User
-from tests.support.drawing_confirm_paths import patch_target
+from tests.support.drawing_confirm_paths import patch_target as drawing_target
+from tests.support.partner_portal_paths import patch_target, request_partner_revision
 
 
 # ── 1. 주문 기록 글 ───────────────────────────────────────────────────────────────
@@ -75,9 +75,9 @@ def _order(manager_name, files):
 def quiet(monkeypatch):
     """실제 발송 없음 — 실시간 · 웹 푸시 대기열을 가짜로."""
     sent: list[dict] = []
-    monkeypatch.setattr(*patch_target("revision_emit"),
+    monkeypatch.setattr(*drawing_target("revision_emit"),
                         lambda user_ids, payload: sent.append(dict(payload or {})))
-    monkeypatch.setattr(*patch_target("revision_enqueue_push"), lambda *a, **k: None)
+    monkeypatch.setattr(*drawing_target("revision_enqueue_push"), lambda *a, **k: None)
     return sent
 
 
@@ -121,12 +121,12 @@ def test_staff_request_without_numbers(client, quiet):
 
 def test_partner_request_message(monkeypatch):
     """협력사 글 — 머리 "[협력사]" · "메모" · 꼬리 "(첨부 N건)" 그대로, 가운데 말투만."""
-    monkeypatch.setattr(partner_revision, "partner_can_read_order", lambda user, order: True)
-    monkeypatch.setattr(partner_revision, "normalize_revision_files",
+    monkeypatch.setattr(*patch_target("revision_can_read"), lambda user, order: True)
+    monkeypatch.setattr(*patch_target("revision_files"),
                         lambda order_id, files: ([{"key": f"orders/{order_id}/drawing_gateway/revisions/a.jpg"}], []))
     user = _user("w1127_partner", role="STAFF", team="SALES", name="김도면")
     order = _order("박반장", 1)
-    notification = partner_revision.request_partner_revision(db_session, user, order.id, "서랍 3단으로", [{}])
+    notification = request_partner_revision(db_session, user, order.id, "서랍 3단으로", [{}])
     assert notification.message == f"[협력사] 주문 #{order.id} (정하늘) 도면 수정 요청이 접수됐어요. 메모: 서랍 3단으로 (첨부 1건)"
     assert notification.title == "협력사 도면 수정 요청" and notification.target_team == "DRAWING"
     db_session.rollback()

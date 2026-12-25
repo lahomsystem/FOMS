@@ -13,15 +13,16 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.services.partners.measure_ready import drawing_request_missing
 from models import Notification, Order, OrderEvent, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
     _client,
     _create,
+    moved_by,
     world,
 )
 from tests.security.test_partner_channel_push import channel  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import drawing_request_missing
 
 ROOT = Path(__file__).resolve().parents[2]
 _PRE = {**_PAYLOAD, "measured_on": "2099-11-13",
@@ -99,6 +100,7 @@ def test_request_drawing_refuses_until_measure_data_then_moves_and_pushes_once(a
     order = db_session.get(Order, order_id)
     assert order.erp_stage_code == "DRAWING" and order.measurement_completed is True
     assert order.structured_data["assignments"]["owner_team"] == "DRAWING"
+    assert moved_by(order_id, "PARTNER_DRAWING_REQUEST") == 1
     assert "DRAWING" in _teams(order_id)
     assert len(channel) == 1 and channel[0]["push_kind"] == "measurement" and channel[0]["is_retry"] is False
     assert not channel[0]["text"].startswith("[실측 완료]")

@@ -1,0 +1,40 @@
+/* 휴대폰에서 달라지는 것. */
+/* 휴대폰 명세서 한 장: 6칸 표가 화면보다 넓어 옆으로 밀리던 것 — 줄마다 카드처럼 접는다.
+   1줄 품목 · 금액, 2줄 규격 · 수량 · 단가(고치기 · 금액 칸 그대로), 3줄 계산 근거 · 비고. 칸 차례는 JS 가 그리는 td 차례 그대로. */
+@media (max-width: 600px) {
+  .foms-pse .foms-ps__table thead { display: none; }
+  .foms-pse .foms-ps__table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 4px;
+    border-bottom: 1px solid var(--erp-border, #e5e7eb); }
+  .foms-pse .foms-ps__table td { display: block; padding: 0; border: 0; text-align: left; }
+  .foms-pse .foms-ps__table td:empty { display: none; }
+  .foms-pse .foms-ps__table tr::before { content: ""; order: 3; flex: 0 0 100%; height: 0; }  /* 1줄(품목 · 금액) 뒤 줄바꿈 */
+  .foms-pse .foms-ps__table td:nth-child(1) { order: 1; flex: 1 1 0%; min-width: 0; font-weight: 600; }
+  .foms-pse .foms-ps__table td:nth-child(5) { order: 2; font-weight: 600; }
+  .foms-pse .foms-ps__table td:nth-child(2) { order: 4; color: var(--erp-text-muted, #6b7280); }
+  .foms-pse .foms-ps__table td:nth-child(3) { order: 5; }
+  .foms-pse .foms-ps__table td:nth-child(4) { order: 6; }
+  .foms-pse .foms-ps__table td:nth-child(4)::before { content: "단가 "; color: var(--erp-text-muted, #6b7280); }
+  .foms-pse .foms-ps__table td:nth-child(6) { order: 7; flex: 1 1 100%; }
+  .foms-pse .foms-pse__custom td:nth-child(4)::before { content: "금액 "; }
+  .foms-pse .foms-pse__custom { background: #fffbeb; }
+  .foms-pse .foms-pse__custom td { background: none; }
+  .foms-pse .foms-pse__reason { min-width: 0; }
+}
+/* 휴대폰 명세서 목록: 표 칸이 좁아 "예시 / 고객"처럼 글자가 꺾이던 것 — 칸 글은 한 줄,
+   표는 제 상자 안에서 옆으로 민다(화면 전체는 밀리지 않는다). 한 장 화면(.foms-pse)은 위의 줄 카드 규칙. */
+@media (max-width: 600px) {
+  .foms-ps:not(.foms-pse) [data-ps-pending], .foms-ps:not(.foms-pse) [data-ps-fill-list],
+  .foms-ps:not(.foms-pse) [data-ps-issued], .foms-ps:not(.foms-pse) [data-pay-list] { overflow-x: auto; }
+  .foms-ps:not(.foms-pse) .foms-ps__table th, .foms-ps:not(.foms-pse) .foms-ps__table td { white-space: nowrap; }
+  /* 마지막 칸(할 일 단추)은 옆으로 밀어도 오른쪽에 붙어 있게. */
+  .foms-ps:not(.foms-pse) .foms-ps__table td:last-child, .foms-ps:not(.foms-pse) .foms-ps__table th:last-child {
+    position: sticky; right: 0; background: var(--erp-surface, #fff); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .18); }
+}
+/* 휴대폰 입력 칸 · 단추: 16px 미만 입력 칸은 아이폰이 화면을 키운다, 단추 높이는 44px 하나로. */
+@media (max-width: 600px) {
+  .foms-pse__input { min-height: 44px; padding: 8px 10px; font-size: calc(16px * var(--foms-fs, 1)); }
+  .foms-ps__payform label { max-width: 100%; grid-template-columns: minmax(0, 1fr); }  /* 16px 로 커진 명세서 고르기가 화면 밖으로 나가지 않게 */
+  .foms-ps__payform select.foms-pse__input { max-width: 100%; }
+  .foms-ps__btn { min-height: 44px; padding: 0 14px; font-size: calc(14px * var(--foms-fs, 1)); }
+  .foms-pse__date-label { margin-left: 0; flex: 0 0 100%; margin-bottom: -4px; }
+}

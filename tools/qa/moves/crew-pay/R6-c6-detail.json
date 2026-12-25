@@ -1,0 +1,133 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-table.json",
+    "R6-c6-charts.json",
+    "R6-c6-manual.json",
+    "R6-c6-entries.json",
+    "R6-c6-inquiry.json",
+    "R6-c6-lines.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/panel/undo.ts": {
+      "about": "고친 것을 되돌릴지 묻고 되돌리는 창.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-cells.js:undoButton as askToUndo"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/small-table.ts": {
+      "about": "작은 표의 칸 이름.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-cells.js:COLS as COLUMNS"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/pick-dialog.ts": {
+      "about": "시공비를 받을 기사님을 바꾸는 창과 시공비에서 빼는 창.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-picks.js:WORKERS_MAX as MOST_WORKERS",
+        "static/js/settlement/installer-pay-detail-picks.js:pickedNames as namesWith",
+        "static/js/settlement/installer-pay-detail-picks.js:itemNames as namesOnItem",
+        "static/js/settlement/installer-pay-detail-picks.js:pickBody",
+        "static/js/settlement/installer-pay-detail-picks.js:nameBox",
+        "static/js/settlement/installer-pay-detail-picks.js:changeWorkers",
+        "static/js/settlement/installer-pay-detail-picks.js:dropItem"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/picks.ts": {
+      "about": "품목 줄에 붙는 손본 표시와 단추.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-picks.js:WHAT as UNDO",
+        "static/js/settlement/installer-pay-detail-picks.js:undoButton",
+        "static/js/settlement/installer-pay-detail-picks.js:markRow as pickedRow",
+        "static/js/settlement/installer-pay-detail-picks.js:actButton as smallButton",
+        "static/js/settlement/installer-pay-detail-picks.js:lineActions as itemButtons",
+        "static/js/settlement/installer-pay-detail-picks.js:pushNote as workerMarks",
+        "static/js/settlement/installer-pay-detail-picks.js:P.pickMarks as pickMarks"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/cleared.ts": {
+      "about": "시공비에서 뺀 품목의 줄.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-picks.js:clearedRow",
+        "static/js/settlement/installer-pay-detail-picks.js:P.clearedRows as clearedOf"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/money-cells.ts": {
+      "about": "시공비 칸과 고칠 수 있는 금액.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-cells.js:redress as dress",
+        "static/js/settlement/installer-pay-detail-cells.js:money as moneyText",
+        "static/js/settlement/installer-pay-detail-cells.js:chipButton as moneyChip",
+        "static/js/settlement/installer-pay-detail-cells.js:overridden as overriddenBox",
+        "static/js/settlement/installer-pay-detail-cells.js:shortUnits as missingUnits",
+        "static/js/settlement/installer-pay-detail-cells.js:fillBox",
+        "static/js/settlement/installer-pay-detail-cells.js:workCell",
+        "static/js/settlement/installer-pay-detail-cells.js:asMoney"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/freight-cell.ts": {
+      "about": "운임 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-cells.js:freightNote as distanceNote",
+        "static/js/settlement/installer-pay-detail-cells.js:freightCell"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/cells.ts": {
+      "about": "날짜 · 주문 · 제품 · 자수 · 추가 · 합계 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-cells.js:SVG",
+        "static/js/settlement/installer-pay-detail-cells.js:doneIcon as doneMark",
+        "static/js/settlement/installer-pay-detail-cells.js:dateCell as dayCell",
+        "static/js/settlement/installer-pay-detail-cells.js:orderCell",
+        "static/js/settlement/installer-pay-detail-cells.js:prodCell as itemCell",
+        "static/js/settlement/installer-pay-detail-cells.js:unitsCell",
+        "static/js/settlement/installer-pay-detail-cells.js:removeButton as extraRow",
+        "static/js/settlement/installer-pay-detail-cells.js:extraCell",
+        "static/js/settlement/installer-pay-detail-cells.js:totalCell"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/day-table.ts": {
+      "about": "날짜별 내역 표.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-cells.js:extrasByRow as placeOf",
+        "static/js/settlement/installer-pay-detail-cells.js:dayRows",
+        "static/js/settlement/installer-pay-detail-cells.js:P.detailTable as dayTable"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/place.ts": {
+      "about": "창을 화면 위쪽 막대 바로 아래에 맞춘다.",
+      "from": [
+        "static/js/settlement/installer-pay-detail.js:P.syncPanelTop as placeTop"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/head.ts": {
+      "about": "내역 창의 머리 세 줄.",
+      "from": [
+        "static/js/settlement/installer-pay-detail.js:TAX_TONE as TAX_TONES",
+        "static/js/settlement/installer-pay-detail.js:figure",
+        "static/js/settlement/installer-pay-detail.js:taxFigures as taxFigure",
+        "static/js/settlement/installer-pay-detail.js:stepButton",
+        "static/js/settlement/installer-pay-detail.js:headLine1 as nameLine",
+        "static/js/settlement/installer-pay-detail.js:headLine2 as moneyLine",
+        "static/js/settlement/installer-pay-detail.js:headLine3 as buttonLine"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/part.ts": {
+      "about": "표에서 기사님을 누르면 열리는 오른쪽 내역 창.",
+      "from": [
+        "static/js/settlement/installer-pay-detail.js:KEEP_OPEN",
+        "static/js/settlement/installer-pay-detail.js:checkList",
+        "static/js/settlement/installer-pay-detail.js:P.renderPanel as draw",
+        "static/js/settlement/installer-pay-detail.js:P.closePanel as close",
+        "static/js/settlement/installer-pay-detail.js:P.openPanel as open",
+        "static/js/settlement/installer-pay-detail.js:P.stepPanel as step",
+        "static/js/settlement/installer-pay-detail.js:P.bindDetail as detailPart"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-detail.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-detail-cells.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-detail-picks.js": "dist/crew-pay.js"
+  }
+}

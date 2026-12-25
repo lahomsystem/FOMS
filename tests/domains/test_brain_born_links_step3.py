@@ -12,8 +12,8 @@ from db import db_session
 from foms.persistence.brain.models import BrainChange, BrainLink
 from foms.services.brain.apply import apply_change
 from foms.services.brain.born_links import parse
-from foms.services.cs_agent import photo_learning, photo_rule_node
-from foms.services.cs_agent.photo_learning_prompt import INSTRUCTIONS  # noqa: F401 — 모듈이 import 되는지만
+from tests.support.assistant_paths import photo_learning, photo_rule_node
+from tests.support.assistant_paths import photo_learning_prompt_INSTRUCTIONS as INSTRUCTIONS  # noqa: F401 — 모듈이 import 되는지만
 from tests.domains.test_cs_photo_learning import ask, evidence, on, world  # noqa: F401 — fixture
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_weekly_fix import NOW

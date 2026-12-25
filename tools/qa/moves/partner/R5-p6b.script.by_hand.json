@@ -1,0 +1,70 @@
+{
+  "static/js/partner/partner-order.js:showTab": {
+    "why": "칸을 찾는 일을 panelOf 로 떼고, 없는 탭 이름이면 칸을 모두 감추지 않고 그대로 둔다. 화면에는 그런 이름이 없다.",
+    "test": "tests/frontend/partner_portal/order-tabs.test.ts::잠긴 탭과 없는 칸은 열지 않는다"
+  },
+  "static/js/partner/partner-order.js:bindTabs": {
+    "why": "누름을 받는 함수(onClick)를 밖으로 떼어 냈다.",
+    "test": "tests/frontend/partner_portal/order-tabs.test.ts::아래 줄의 단추는 칸을 열고 그 자리로 옮긴다"
+  },
+  "static/js/partner/partner-order.js:putJson": {
+    "why": "답을 읽고 까닭을 던지는 일을 함께 쓰는 post 에 맡긴다.",
+    "test": "tests/frontend/partner_portal/order-edit.test.ts::정보 저장이 거절되면 까닭을 보이고 다시 누를 수 있다"
+  },
+  "static/js/partner/partner-order.js:bindItemsSave": {
+    "why": "품목 읽기와 사진 올리기를 전역 이름 대신 들여와 부른다.",
+    "test": "tests/frontend/partner_portal/order-edit.test.ts::사진을 못 올렸으면 알린 뒤에 목록으로 간다"
+  },
+  "static/js/partner/partner-order.js:bindInfoSave": {
+    "why": "적힌 칸을 읽는 일을 valuesOf 로 떼어 냈다.",
+    "test": "tests/frontend/partner_portal/order-edit.test.ts::정보 저장이 거절되면 까닭을 보이고 다시 누를 수 있다"
+  },
+  "static/js/partner/partner-order.js:hasStagedPhotos": {
+    "why": "이름을 하는 일에 맞추고, 고른 사진은 전역 이름 대신 들여온 함수로 센다.",
+    "test": "tests/frontend/partner_portal/order-edit.test.ts::아직 보내지 않은 사진이 있으면 묻고, 그만두면 고른 것을 되돌린다"
+  },
+  "static/js/partner/partner-order.js:bindAttachmentLinks": {
+    "why": "사진 하나의 자리를 바꾸는 일을 link 로 떼어 냈다.",
+    "test": "tests/frontend/partner_portal/order-edit.test.ts::보낸 사진을 제품에 잇거나 공통으로 돌리고 화면을 새로 연다"
+  },
+  "static/js/partner/partner-channel-push.js:request": {
+    "why": "답을 읽고 까닭을 던지는 일을 함께 쓰는 post 에 맡긴다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::거절되면 더 넣어야 할 것까지 까닭에 보인다"
+  },
+  "static/js/partner/partner-channel-push.js:send": {
+    "why": "처음 보내기와 다시 보내기를 차례로 갈라 적었다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::다시 보낼 때는 바뀐 내용을 적어 보낸다"
+  },
+  "static/js/partner/partner-channel-push.js:noteText": {
+    "why": "상태 값을 이름으로 풀어 읽는다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::아직 안 보낸 상태와 아직 열리지 않은 상태를 다르게 적는다"
+  },
+  "static/js/partner/partner-channel-push.js:bindPanel": {
+    "why": "61줄이라 단추와 글을 고쳐 보이는 일을 apply 로 떼어 냈다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::처음 보낼 때는 묻고 보내며, 보내는 동안 다른 단추도 듣지 않는다"
+  },
+  "static/js/partner/partner-channel-push.js:afterCreate": {
+    "why": "전역 이름 대신 들여와 부르고, 갈래를 앞에서 돌려보낸다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::새 주문이 도면 단계면 묻지 않고 영발방으로 한 번 보낸다"
+  },
+  "static/js/partner/partner-channel-push.js:bindDrawingRequest": {
+    "why": "함께 쓰는 post 로 보낸다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::도면을 요청하면 보낸 결과를 알리고 화면을 새로 연다"
+  },
+  "static/js/partner/partner-channel-push.js:@161": {
+    "why": "시작할 때 돌던 줄에 이름을 붙여 main.ts 가 부른다.",
+    "test": "tests/frontend/partner_portal/order-channel-push.test.ts::변환을 누르면 보낼 글과 지금 상태를 보인다"
+  },
+  "static/js/partner/partner-order-delete.js:@16": {
+    "why": "파일을 읽자마자 단추 셋을 묶던 줄을 함수 하나로 모으고, 보내는 일을 remove 로 떼어 냈다. 서버가 거절 까닭을 {code, message} 로 주면 옛 화면은 '[object Object]' 를, 새 화면은 그 글을 보인다. 그 밖의 글은 같다.",
+    "test": "tests/frontend/partner_portal/order-delete.test.ts::이유 칸을 펼치고, 그만두면 적은 것을 비우고 접는다"
+  },
+  "static/js/partner/partner-portal.js:bindMoreFiles": {
+    "why": "두 번 보내지 않게 막는 일을 onSubmit 에 맡긴다.",
+    "test": "tests/frontend/partner_portal/order-forms.test.ts::파일을 더 보내면 끝난 뒤 화면을 새로 연다"
+  },
+  "static/js/partner/partner-portal.js:bindPostForm": {
+    "why": "단추를 잠그고 새로 여는 일을 다른 폼과 함께 쓴다.",
+    "test": "tests/frontend/partner_portal/order-forms.test.ts::수정 요청을 한 번만 보내고, 사진을 못 올렸으면 알린 뒤 화면을 새로 연다"
+  }
+}

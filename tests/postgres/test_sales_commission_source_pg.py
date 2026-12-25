@@ -17,8 +17,7 @@ import pytest
 from sqlalchemy import select
 
 from foms.services import settlement_source as ss
-from foms.services.sales_commission import calc
-from foms.services.sales_commission.read_model import COMMISSION_SD_SPEC
+from tests.support.commission_paths import COMMISSION_SD_SPEC, calc
 from models import Order
 from tests.domains.settlement_source_helpers import seed_shapes
 

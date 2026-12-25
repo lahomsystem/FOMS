@@ -20,8 +20,7 @@ from foms.services.brain.apply import apply_change
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.external import catalog_source
 from foms.services.brain.proposals import Proposer, propose_retire
-from foms.services.cs_agent import handoff_learning_judge as judge
-from foms.services.cs_agent import handoff_learning_place as place
+from tests.support.assistant_paths import handoff_learning_judge as judge, handoff_learning_place as place
 from tests.support.brain_support import SYNTH_CATALOG, create, link, person
 
 TODAY = datetime.date(2026, 11, 2)

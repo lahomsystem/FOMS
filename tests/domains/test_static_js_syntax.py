@@ -14,6 +14,8 @@ CI-NODE-01: 예전에는 파일마다 ``node --check`` 프로세스를 하나씩
 export)을 쓰는 파일이 0 개이므로, node 는 이 파일들을 전부 클래식 스크립트로
 읽는다 — ``node --check`` 가 하는 일과 ``new vm.Script(...)`` 가 하는 일이 같은
 V8 파서를 같은 모드로 태우는 것이다. 검출력은 변하지 않는다.
+
+``frontend/`` 의 스크립트는 CI 의 ``npm run build`` 가 본다. 타입 검사(``tsc``)부터 돌리므로 문법이 틀리면 거기서 멈춘다.
 """
 
 from __future__ import annotations

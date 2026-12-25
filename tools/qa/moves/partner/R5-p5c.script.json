@@ -1,0 +1,31 @@
+{
+  "moves": {
+    "frontend/partner_portal/order_entry/fields.ts": {
+      "about": "제품명 · 연락처 · 날짜 · 시간 칸의 입력을 돕는다.",
+      "from": [
+        "static/js/partner/partner-order-entry.js:readNames",
+        "static/js/partner/partner-order-entry.js:asItems",
+        "static/js/partner/partner-order-entry.js:bindProductPick",
+        "static/js/partner/partner-order-entry.js:formatPhone",
+        "static/js/partner/partner-order-entry.js:bindPhone",
+        "static/js/partner/partner-order-entry.js:countsOptions",
+        "static/js/partner/partner-order-entry.js:bindDate",
+        "static/js/partner/partner-order-entry.js:bindTime",
+        "static/js/partner/partner-order-entry.js:@235 as bindFields"
+      ]
+    },
+    "frontend/partner_portal/order_entry/address.ts": {
+      "about": "주소를 찾아 현장 주소 칸에 넣는 창.",
+      "from": [
+        "static/js/partner/partner-order-entry.js:resultRow",
+        "static/js/partner/partner-order-entry.js:bindAddress"
+      ]
+    },
+    "frontend/partner_portal/order_entry/save.ts": {
+      "about": "새 주문을 저장하고 사진을 올린다.",
+      "from": [
+        "static/js/partner/partner-portal.js:bindNewOrder as bindSave"
+      ]
+    }
+  }
+}

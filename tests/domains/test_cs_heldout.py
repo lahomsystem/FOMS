@@ -13,13 +13,12 @@ import pytest
 from sqlalchemy import event, select
 
 from db import db_session, engine
-from foms.services.ai_staff import evals
+from tests.support.ai_staff_paths import evals
 from foms.persistence.brain.vectors import vector_metadata
 from foms.services.brain import embed_sources
-from foms.services.cs_agent import (
-    case_material, handoff_learning, heldout, photo_desc, photo_learning, turns, weekly_fix,
+from tests.support.assistant_paths import (
+    case_material, handoff_learning, heldout, photo_desc, photo_learning, settings as st, turns, weekly_fix,
 )
-from foms.services.cs_agent import settings as st
 from models import CsAgentTurn, CsAgentTurnPhoto, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.support.cs_agent_fakes import at, keys, naive  # noqa: F401 — keys 는 fixture

@@ -11,7 +11,6 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, load_policy_manifest
-from foms.services.partners.schedule_request import recent_partner_schedule_changes, shipment_pending_requests
 from models import Notification, Order, OrderFieldChange, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -20,6 +19,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _user,
     world,
 )
+from tests.support.partner_portal_paths import recent_partner_schedule_changes, shipment_pending_requests
 
 
 def _day(n: int) -> str:

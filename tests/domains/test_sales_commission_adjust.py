@@ -19,10 +19,14 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.sales_commission import closing as closing_mod
-from foms.services.sales_commission.adjust import compute_adjustments
-from foms.services.sales_commission.closing import ClosingError, close_month, preview_closing
-from foms.services.sales_commission.read_model import commission_rows
+from tests.support.commission_paths import (
+    ClosingError,
+    close_month,
+    closing as closing_mod,
+    compute_adjustments,
+    preview_closing,
+)
+from tests.support.commission_paths import commission_rows
 from foms.services.sales_commission.settings import SETTINGS_KEY, add_rate, load_settings
 from models import Order, SalesCommissionClosing, SalesCommissionInput, SecurityLog, SystemSetting, User
 from tests.domains.test_auth_finance import _login, _make_user
@@ -318,7 +322,7 @@ def test_negative_only_month_is_rejected_then_nets_into_next_closing(world):
 # 내려받기 · 내 수수료 화면 · 확인 창
 # --------------------------------------------------------------------------
 def test_csv_preview_api_and_freelancer_page_show_the_adjust_line(app, world, monkeypatch):
-    import foms.web.sales_commission as page
+    from tests.support.commission_paths import my_page as page
     ids, fl = world["ids"], world["fl"]
     _add_deduction(ids["a"], did="late", amount=-100_000, user_id=fl)
     _input(ids["n"], install_cost=1_000_000)

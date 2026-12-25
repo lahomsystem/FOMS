@@ -1,0 +1,85 @@
+{# 제품 항목 카드. 직원 주문 화면(erp-order-shared.js erpNewItemRow)과 같은 칸 · 같은 클래스를 쓴다.
+   editable 이면 고치는 칸(새 주문 · 접수 확인 중), 아니면 같은 칸을 읽기만(readonly).
+   스크립트(frontend/partner_portal/items/)는 data-k · data-s · data-pp-* 만 본다.
+   opts 면(협력사 단가표가 있음) 고치는 카드의 "옵션" 칸만 고르는 칸(data-pp-optfield)이다.
+   예전에 글로 적은 옵션은 칸 안에 작게 보여 준다. #}
+{% from "partner_portal/partials/photo_zone.html" import photo_zone %}
+{% macro pp_spec(spec, editable, no=None) %}
+<div class="pp-spec erp-spec-row d-flex flex-wrap gap-2 align-items-end mb-1">
+    <span class="pp-spec__no small text-muted" data-pp-spec-no>규격{% if no %} {{ no }}{% endif %}</span>
+    <div class="col-12 erp-spec-w-col"><label class="form-label mb-0 small text-muted">W(가로·총폭)</label>
+        <input class="form-control form-control-sm" data-s="spec_width" maxlength="100" value="{{ spec.spec_width or '' }}" placeholder="예: 5700(2402+1864+1434) 또는 2352+2100+2860"{% if not editable %} readonly{% endif %}></div>
+    <div class="col erp-spec-d-col"><label class="form-label mb-0 small text-muted">D(깊이)</label>
+        <input class="form-control form-control-sm" data-s="spec_depth" maxlength="100" value="{{ spec.spec_depth or '' }}" inputmode="numeric"{% if not editable %} readonly{% endif %}></div>
+    <div class="col erp-spec-h-col"><label class="form-label mb-0 small text-muted">H(높이)</label>
+        <input class="form-control form-control-sm" data-s="spec_height" maxlength="100" value="{{ spec.spec_height or '' }}" inputmode="numeric"{% if not editable %} readonly{% endif %}></div>
+    {% if editable %}<button type="button" class="btn btn-sm btn-outline-secondary" data-pp-remove-spec aria-label="이 규격 줄 빼기"><i class="fas fa-minus"></i></button>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro pp_item(it, editable, photos, no=None, pick=False, opts=False) %}
+<div class="pp-item erp-item-row" data-pp-item{% if it.uid %} data-pp-uid="{{ it.uid }}"{% endif %}>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold small erp-item-title" data-pp-item-no>항목{% if no %} {{ no }}{% endif %}</div>
+        {% if editable %}<button type="button" class="btn btn-sm btn-outline-danger" data-pp-remove-item aria-label="이 항목 빼기"><i class="fas fa-times"></i></button>{% endif %}
+    </div>
+    <div class="row g-2">
+        <div class="col-12">
+            <label class="form-label mb-1 small erp-field-label">제품명</label>
+            {% if editable and pick %}<div class="erp-calc-field">
+                <input class="form-control form-control-sm erp-calc-has-trigger" data-k="product_name" maxlength="100" value="{{ it.product_name or '' }}" placeholder="목록에서 고르거나 직접 입력" autocomplete="off">
+                <button type="button" class="erp-calc-trigger" data-pp-product-pick aria-label="제품명 목록 열기"><span aria-hidden="true">▾</span></button>
+            </div>{% else %}
+            <input class="form-control form-control-sm" data-k="product_name" maxlength="100" value="{{ it.product_name or '' }}" placeholder="예: 드레스룸 ㄷ자"{% if not editable %} readonly{% endif %}>
+            {% endif %}
+        </div>
+        <div class="col-12">
+            <label class="form-label mb-1 small erp-field-label">규격 (W × D × H)</label>
+            {% if editable %}<div class="small text-muted mb-1">W*D*H 를 붙여넣으면 나뉩니다. 복합 폭은 5700(2402+1864+1434) 처럼 그대로 적어 주세요(단위 mm).</div>{% endif %}
+            <div class="erp-spec-rows" data-pp-specs>{% for spec in it.spec_rows or [] %}{{ pp_spec(spec, editable, loop.index) }}{% endfor %}</div>
+            {% if editable %}<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-pp-add-spec><i class="fas fa-plus"></i> 규격 1행 추가</button>{% endif %}
+            {% if it.quantity and it.quantity != '1' %}<div class="small text-muted mt-1">수량 {{ it.quantity }}개</div>{% endif %}
+        </div>
+        <div class="col-12">
+            <div class="erp-preset-sheet" aria-label="제품 속성">
+                <div class="erp-preset-sheet__head">제품 속성</div>
+                <div class="erp-preset-sheet__body">
+                    {% for key, label in [('internal', '내부'), ('color', '색상'), ('option_detail', '옵션'), ('handle', '손잡이'), ('misc', '기타·설치')] %}
+                    {% if key == 'option_detail' and editable and opts %}
+                    <div class="erp-preset-row pp-optrow">
+                        <span class="erp-preset-row__label">옵션 <span class="pp-req">*</span></span>
+                        <div class="erp-preset-row__value" data-pp-optfield>{% if it.option_detail %}<div class="pp-opt-legacy" data-pp-opt-legacy>전에 적은 옵션: {{ it.option_detail }}</div>{% endif %}</div>
+                    </div>
+                    {% else %}
+                    <div class="erp-preset-row">
+                        <span class="erp-preset-row__label">{{ label }}</span>
+                        <div class="erp-preset-row__value"><input class="form-control form-control-sm" data-k="{{ key }}" maxlength="500" value="{{ it[key] or ('상담' if editable else '') }}"{% if editable %} placeholder="{{ '설치 위치 · 몰딩 · 콘센트 등' if key == 'misc' else '모르면 상담' }}"{% else %} readonly{% endif %}></div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <label class="form-label mb-1 small erp-field-label">추가 입력</label>
+            <textarea class="form-control form-control-sm" data-k="extra_input" rows="2" maxlength="2000"{% if not editable %} readonly{% endif %}>{{ it.extra_input or '' }}</textarea>
+        </div>
+        <div class="col-12">
+            {% if photos or not editable %}<div class="border rounded p-2 bg-light pp-item-photos{% if editable %} mb-2{% endif %}">
+                <div class="small fw-semibold text-muted">{{ it.product_name or '이 제품' }} 실측 사진{% if editable %} (보낸 것){% endif %}</div>
+                {% if photos %}
+                <div class="d-flex flex-wrap gap-1 mt-2" data-foms-lightbox-gallery>
+                    {% for p in photos %}<span class="pp-sent"><a class="pp-thumb" href="{{ p.url }}"{% if p.is_image %} data-foms-lightbox-src="{{ p.url }}"{% else %} target="_blank" rel="noopener"{% endif %}>{% if p.is_image %}<img src="{{ p.thumb_url }}" alt="{{ p.filename }}" loading="lazy">{% else %}{{ p.filename }}{% endif %}</a>{% if editable and p.linkable and p.id %}<button type="button" class="btn btn-sm btn-outline-secondary pp-sent__unlink" data-pp-att-unlink="{{ p.id }}" title="공통으로 이동" aria-label="{{ p.filename }} 공통으로 이동"><i class="fas fa-unlink"></i></button>{% endif %}</span>{% endfor %}
+                </div>
+                {% elif not editable %}<div class="small text-muted mt-1">이 제품에 붙인 사진이 없습니다.</div>{% endif %}
+            </div>{% endif %}
+            {% if editable %}{{ photo_zone('item', '이 제품 실측 사진', 'image/*,video/*,.heic,.heif', '아직 고른 사진이 없습니다.') }}{% endif %}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro pp_item_templates(pick=False, opts=False) %}
+<template id="ppItemRow">{{ pp_item({}, true, [], None, pick, opts) }}</template>
+<template id="ppSpecRow">{{ pp_spec({}, true) }}</template>
+{% endmacro %}

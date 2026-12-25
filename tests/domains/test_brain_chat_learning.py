@@ -239,7 +239,7 @@ def test_eval_runner_on_the_synthetic_set(app):
     assert len([q for q in qs if q.answerable]) == 30 and len([q for q in qs if not q.answerable]) == 10
     from foms.services.brain.chat_answer import answer_masked
     from foms.services.brain.chat_settings import read_chat_settings
-    from foms.services.cs_agent.masking import mask
+    from tests.support.assistant_paths import mask
 
     cfg = read_chat_settings(db_session)
     client = reader_client()

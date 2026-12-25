@@ -30,7 +30,7 @@ from foms.services.brain.eval_set import run_eval
 from foms.services.brain.read import count_items
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent.knowledge_doc import KIND_OWNER_DECISION
+from tests.support.assistant_paths import KIND_OWNER_DECISION
 from tests.support.brain_chat_eval_set import audit_questions, seed, seed_audit
 from tests.support.brain_chat_support import NOW_KST, axis, chat_world, fake_embedder
 from tests.support.brain_support import create, link, person

@@ -10,7 +10,7 @@ import copy
 
 import pytest
 
-from foms.services.installer_pay.remake_lines import remake_open_info, remake_visits_from
+from tests.support.crew_pay_paths import remake_open_info, remake_visits_from
 from foms.services.orders import remake_service as svc
 from foms.services.orders import remake_state as rs
 from models import Order

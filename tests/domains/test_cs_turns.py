@@ -19,9 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from db import db_session, engine
-from foms.services.cs_agent import loop, turns, turns_fields
-from foms.services.cs_agent.checks import Problem
-from foms.services.cs_agent.masking import MaskLeak
+from tests.support.assistant_paths import loop, MaskLeak, Problem, turns, turns_fields
 from models import CsAgentTurn, SystemSetting
 from tests.support.cs_agent_fakes import at, naive
 

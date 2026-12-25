@@ -1,0 +1,52 @@
+/* 휴대폰 틀 — 우리 위 줄 · 아래 탭(foms-mobile-surfaces 묶음)에 협력사 몫만 더한다. 조건은 우리 틀과 같다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  /* 알림 칸은 위 줄 오른쪽 칸(우리 알림 자리). 판은 위 줄 아래로 펼친다. */
+  .pp-push--m { grid-column: 4; display: flex; justify-content: center; }
+  .pp-push--m .pp-push__panel { top: calc(100% + 2px); right: 4px; }
+  .pp-push--on .erp-mobile-shell-header__notify { color: #198754; }
+  /* 아래 고정 줄(단계 버튼)은 아래 탭 위에 앉는다. */
+  .pp-actions { bottom: calc(var(--foms-shell-bottom-nav-h) + var(--foms-safe-area-bottom)); }
+  .pp-main { padding: 12px; }
+  .pp-mnav .erp-mobile-bottom-nav__item { position: relative; }
+}
+
+.pp-sheet__who { margin: 0 0 4px; font-weight: 600; }
+body.pp-sheet-open { overflow: hidden; }
+
+/* 휴대폰 목록 — 우리 검색 줄 · 칩 줄 · 큐 카드(foms-mobile-surfaces 묶음). PC 에서는 숨긴다. */
+.pp-mlist { display: none; }
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .pp-mlist { display: grid; }
+  .pp-mlist .erp-mobile-queue-filters { display: block; padding: 0; }
+  .pp-main--list { padding: 0; }
+  .pp-main--list .pp-queue { display: none; }
+  .pp-main--list .pp-me { margin: 0 16px 16px; }
+  .pp-chip--turn:not(.is-active) { background: #fff4d6; color: #8a5a00; }
+  .pp-mlist__group { margin-top: 4px; }
+}
+
+/* 휴대폰 주문 화면 — 우리 상세 위 카드(foms-detail-hero) · 칩 줄 탭 · AS 아래 시트. PC 는 카드 머리 · 탭 · 펼친 AS 칸 그대로. */
+.pp-mhero, .pp-mtabs { display: none; }
+/* 카드 머리(PC) — d-flex 대신 이 클래스로 펼친다(휴대폰에서 숨길 수 있게, Bootstrap 의 d-flex 는 덮을 수 없다). */
+.pp-order__head { display: flex; justify-content: space-between; align-items: center; }
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .pp-mhero { display: block; margin-bottom: 8px; }
+  .pp-mhero__id { margin-left: auto; color: var(--foms-text-tertiary); font-size: var(--foms-font-size-sm); }
+  .pp-mtabs {
+    position: sticky;
+    top: calc(var(--foms-shell-header-h) + var(--foms-safe-area-top));
+    z-index: calc(var(--foms-z-sticky) - 1);
+    display: flex;
+    gap: var(--foms-space-2);
+    margin: 0 -12px 8px;
+    padding: var(--foms-space-2) 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+  }
+  .pp-mtabs .foms-chip:disabled { opacity: 0.5; }
+  body.erp-mobile-v2-layout .pp-mtabs .foms-chip { flex: 1 1 0; justify-content: center; min-width: 0; min-height: 44px; font-size: 15px; white-space: nowrap; }
+  .pp-order > .card-header, .pp-order > .pp-tabs { display: none; }
+  .pp-order { border: 0; }
+}

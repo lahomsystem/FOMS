@@ -1,0 +1,91 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-table.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/panel/edited.ts": {
+      "about": "누가 언제 무엇을 고쳤는지 보이는 작은 글.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-edited.js:when as shortTime",
+        "static/js/settlement/installer-pay-detail-edited.js:noteText",
+        "static/js/settlement/installer-pay-detail-edited.js:P.editedNote as editedNote",
+        "static/js/settlement/installer-pay-detail-edited.js:P.lineEditVerb as lineEditVerb"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/small-table.ts": {
+      "about": "내역 창의 날짜 표에 줄을 끼우는 도구와 날짜 범위.",
+      "from": [
+        "static/js/settlement/installer-pay-advance.js:todayKst as koreanToday",
+        "static/js/settlement/installer-pay-advance.js:dayRange",
+        "static/js/settlement/installer-pay-advance.js:place as placeRow",
+        "static/js/settlement/installer-pay-advance.js:detTable as detailRows",
+        "static/js/settlement/installer-pay-advance.js:ownTable as addEmptyTable",
+        "static/js/settlement/installer-pay-detail-manual.js:small as smallText",
+        "static/js/settlement/installer-pay-detail-manual.js:button as textButton"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/advance.ts": {
+      "about": "내역 창에서 가불을 적고 보이고 지운다.",
+      "from": [
+        "static/js/settlement/installer-pay-advance.js:stateOf as draftOf",
+        "static/js/settlement/installer-pay-advance.js:icon as handIcon",
+        "static/js/settlement/installer-pay-advance.js:figure",
+        "static/js/settlement/installer-pay-advance.js:moneyLine as addFigures",
+        "static/js/settlement/installer-pay-advance.js:textInput as textBox",
+        "static/js/settlement/installer-pay-advance.js:field as fieldRow",
+        "static/js/settlement/installer-pay-advance.js:buildBox as AdvanceBox",
+        "static/js/settlement/installer-pay-advance.js:say",
+        "static/js/settlement/installer-pay-advance.js:save",
+        "static/js/settlement/installer-pay-advance.js:paint as drawBox",
+        "static/js/settlement/installer-pay-advance.js:drop as dropAdvance",
+        "static/js/settlement/installer-pay-advance.js:advanceRow",
+        "static/js/settlement/installer-pay-advance.js:P.advancePanel as drawAdvances",
+        "static/js/settlement/installer-pay-advance.js:tell"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/manual-draft.ts": {
+      "about": "직접 넣는 줄에 쓰던 값, 주문 찾기, 보낼 값.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-manual.js:draft as draftOf",
+        "static/js/settlement/installer-pay-detail-manual.js:stateOf as draftsOf",
+        "static/js/settlement/installer-pay-detail-manual.js:url as manualUrl",
+        "static/js/settlement/installer-pay-detail-manual.js:orderNo as orderNumber",
+        "static/js/settlement/installer-pay-detail-manual.js:findOrder",
+        "static/js/settlement/installer-pay-detail-manual.js:read as firstWrong",
+        "static/js/settlement/installer-pay-detail-manual.js:monthOf",
+        "static/js/settlement/installer-pay-detail-manual.js:shownDay"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/manual-form.ts": {
+      "about": "직접 넣는 줄의 입력 줄.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-manual.js:dayText",
+        "static/js/settlement/installer-pay-detail-manual.js:whoBox as customerBox",
+        "static/js/settlement/installer-pay-detail-manual.js:dateSelect",
+        "static/js/settlement/installer-pay-detail-manual.js:formRows",
+        "static/js/settlement/installer-pay-detail-manual.js:save",
+        "static/js/settlement/installer-pay-detail-manual.js:reload",
+        "static/js/settlement/installer-pay-detail-manual.js:tell"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/manual-dialog.ts": {
+      "about": "직접 넣은 줄을 지울지 묻는 창.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-manual.js:askDrop"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/manual.ts": {
+      "about": "직접 넣은 줄을 날짜 표에 보인다.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-manual.js:savedRow",
+        "static/js/settlement/installer-pay-detail-manual.js:P.manualPanel as drawManualLines"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-detail-edited.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-detail-manual.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-advance.js": "dist/crew-pay.js"
+  }
+}

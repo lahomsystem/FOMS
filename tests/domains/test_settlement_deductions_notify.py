@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 from db import db_session
 from foms.services.notifications import push_sender
-from foms.services.sales_commission import deduction_notify
+from tests.support.commission_paths import deduction_notify
+from foms.services.sales_commission import deduction_notify as caller_notify  # 정산이 부르는 알림
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Notification, NotificationUserState
 from tests.domains.test_auth_finance import _login, _make_user
@@ -101,7 +102,7 @@ def test_notification_failure_does_not_undo_the_deduction(client, app, monkeypat
     def _boom(*_a, **_k):
         raise RuntimeError("가상 알림 실패")
 
-    monkeypatch.setattr(deduction_notify, "fan_out_new_notification", _boom)
+    monkeypatch.setattr(caller_notify, "fan_out_new_notification", _boom)
     resp = _issue_sales(client, oid, freelancer_id)
 
     assert resp.status_code == 200 and resp.get_json()["success"] is True

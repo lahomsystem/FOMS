@@ -1,0 +1,42 @@
+# 상담 AI 의 읽는 주소. tools/qa/fixtures/assistant.py 자료와 함께 쓴다. 차례 번호와 상담은 그 파일의 표를 본다.
+/admin/cs-agent
+/api/admin/cs-agent/state
+/api/admin/cs-agent/missing-products
+/api/admin/cs-agent/fix-proposals
+@cs /admin/cs-agent => 302
+@cs /api/admin/cs-agent/state => 403
+@cs /api/admin/cs-agent/fix-proposals => 403
+
+# 보내기 화면: 차례의 상태마다 · 사람마다
+@cs /cs-agent/turns/1/send?c=uc-1
+@cs /cs-agent/turns/1/edit?c=uc-1
+@cs /cs-agent/turns/2/send?c=uc-2
+@cs /cs-agent/turns/3/send?c=uc-3
+@cs /cs-agent/turns/4/send?c=uc-4
+@cs /cs-agent/turns/5/send?c=uc-5
+@cs /cs-agent/turns/6/edit?c=uc-6
+@cs /cs-agent/turns/7/send?c=uc-7
+@cs /cs-agent/turns/8/send?c=uc-8
+@cs /cs-agent/turns/9/send?c=uc-9
+@cs /cs-agent/turns/10/edit?c=uc-10
+@cs /cs-agent/turns/1/send?c=other => 404
+@cs /cs-agent/turns/999/send => 404
+@manager /cs-agent/turns/1/send?c=uc-1 => 403
+@staff /cs-agent/turns/1/send?c=uc-1 => 403
+/cs-agent/turns/1/send?c=uc-1
+@cs /cs-agent/turns/1/photos/1 => 404
+@cs /api/cs-agent/turns/1/status
+@cs /api/cs-agent/turns/4/status
+@cs /api/cs-agent/turns/5/status
+@cs /api/cs-agent/turns/6/status
+@cs /api/cs-agent/turns/999/status => 404
+@staff /api/cs-agent/turns/1/status => 403
+
+# 채널톡 안의 작은 창과 PC 프로그램이 묻는 주소
+/channel/wam/cs-draft
+/channel/wam/cs-draft/
+/channel/wam/cs-draft/app.js
+/channel/wam/cs-draft/app-handoff.js
+/channel/wam/cs-draft/app-graft.js
+/channel/wam/cs-draft/app.css
+/api/cs-agent/pc-switch => 401

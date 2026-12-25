@@ -18,13 +18,12 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain, quote_brain as qb, quote_calc as qc, quote_record as qrec, quote_step as qs
-from foms.services.cs_agent import quote_check as qk
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_spend import BAD_RESPONSE, BrainUnavailable, SpendCapReached
-from foms.services.cs_agent.checks import check_draft
-from foms.services.cs_agent.drafting_read import MEMO_HEAD, MEMO_NOTE_HEAD, MEMO_QUOTE_HEAD, memo_snippets, memo_text
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge, KnowledgeItem
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, BAD_RESPONSE, brain, BrainUnavailable, check_draft, KnowledgeItem, MEMO_HEAD, MEMO_NOTE_HEAD,
+    MEMO_QUOTE_HEAD, memo_snippets, memo_text, quote_brain as qb, quote_calc as qc, quote_check as qk,
+    quote_record as qrec, quote_step as qs, settings as st, SpendCapReached,
+)
+from tests.support.assistant_paths import brain_spend
 from foms.services.wdcalculator import pricing
 from tests.contracts.wdcalculator.test_server_pricing_contract import _node
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
@@ -219,7 +218,7 @@ class Recording(FakeAnthropic):
 
 @pytest.fixture
 def brain_env(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
 
 
 def test_extract_quote_sends_ids_not_prices_and_reads_the_answer(brain_env):
@@ -238,7 +237,7 @@ def test_extract_quote_sends_ids_not_prices_and_reads_the_answer(brain_env):
     assert (got.quote_request, got.brand, got.unknown) == (True, "LAHOM", ("height",))
     (only,) = got.spaces
     assert (only.product_ids, only.width_mm, only.door, only.options) == ((MOLD["id"],), 2400, "sliding", ((OPTION, 1),))
-    assert got.cost_usd > 0 and brain.spent_today(db_session, now=NOW) == got.cost_usd  # 돈 줄에 바로잡혀 남는다
+    assert got.cost_usd > 0 and brain_spend.spent_today(db_session, now=NOW) == got.cost_usd  # 돈 줄에 바로잡혀 남는다
     batch = Recording(ANSWER)
     qb.extract_quote(_request(), catalog(), client=batch, session=db_session, now=NOW)
     assert batch.options[0]["timeout"] == float(st.DEFAULTS["batch_timeout_s"])  # 15분 루프 길은 그대로
@@ -246,11 +245,11 @@ def test_extract_quote_sends_ids_not_prices_and_reads_the_answer(brain_env):
 
 def test_extract_quote_on_the_eval_line_leaves_the_live_daily_line_alone(brain_env):
     """AI 시험의 견적 뽑기는 평가 줄 · 시험 상한으로 — 실제 상담 하루 줄은 그대로(12-14 두 번째 시험이 상담 하루 줄에 막힘)."""
-    from foms.services.cs_agent.brain_spend import EVAL_SPEND_KEY
+    from tests.support.assistant_paths import EVAL_SPEND_KEY
     got = qb.extract_quote(_request(), catalog(), client=Recording(ANSWER), session=db_session, now=NOW,
                            spend_key=EVAL_SPEND_KEY, cap=Decimal("3"))
-    assert brain.spent_today(db_session, now=NOW) == 0
-    assert brain.spent_today(db_session, now=NOW, key=EVAL_SPEND_KEY) == got.cost_usd > 0
+    assert brain_spend.spent_today(db_session, now=NOW) == 0
+    assert brain_spend.spent_today(db_session, now=NOW, key=EVAL_SPEND_KEY) == got.cost_usd > 0
     tight = Recording(ANSWER)
     with pytest.raises(SpendCapReached):
         qb.extract_quote(_request(), catalog(), client=tight, session=db_session, now=NOW,
@@ -368,7 +367,7 @@ def test_the_panel_switch_starts_off():
 
 
 def test_the_turn_record_carries_no_customer_text_and_passes_the_mask_check():
-    from foms.services.cs_agent.masking import leak_counts
+    from tests.support.assistant_paths import leak_counts
 
     outcome = evaluate(ask(space(options=((OPTION, 2),), height_mm=2300, door="sliding"), space(OTHER["id"], 1800)))
     record = qrec.record_value(outcome.status, lines=outcome.lines, allowed=outcome.allowed)

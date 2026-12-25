@@ -19,10 +19,7 @@ from alembic.operations import Operations
 from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import sessionmaker
 
-from foms.services.cs_agent import send_record, turns
-from foms.services.cs_agent.state import KST
-from foms.services.cs_agent.state_store import SOURCE_WEBHOOK, store_messages
-from foms.services.cs_agent.channel_read import DerivedMessage
+from tests.support.assistant_paths import DerivedMessage, KST, send_record, SOURCE_WEBHOOK, store_messages, turns
 from models import CsAgentChat, CsAgentMessage, CsAgentTurn
 
 ROOT = Path(__file__).resolve().parents[2]

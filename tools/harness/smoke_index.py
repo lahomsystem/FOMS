@@ -77,6 +77,7 @@ def naming_module(rel: str, texts: Mapping[str, str], among: Iterable[str]) -> s
     """among 가운데 파이썬 소스 rel 의 모듈 이름을 낱말로 적은 파일.
 
     흔한 이름이면 폴더 경로도 적은 것만, 한 낱말 이름(undo · parcel)이면 폴더 경로나 파일 이름(undo.py)을 적은 것만.
+    정규식은 느리니 그 글자가 아예 없는 파일은 먼저 거른다.
     """
     *parent, stem = rel[: -len(".py")].split("/")
     among = [r for r in among if r != rel]
@@ -86,15 +87,15 @@ def naming_module(rel: str, texts: Mapping[str, str], among: Iterable[str]) -> s
     if not parent or ("_" in stem and not everyday):
         return set(hits)
     file_name = None if everyday else re.compile(rf"(?<![\w-]){re.escape(stem)}\.py\b")
-    dotted = re.compile(r"\b" + r"\.".join(map(re.escape, parent)) + r"\b")
-    folder = "/".join(parent)
+    folder, package = "/".join(parent), ".".join(parent)
+    dotted = re.compile(rf"\b{re.escape(package)}\b")
     # 도구 · 훅은 폴더 이름 없이 부른다(`import edits` · `from paths import x`)
     bare = re.compile(rf"^[ \t]*(?:from {re.escape(stem)} import|import {re.escape(stem)})\b", re.MULTILINE)
     bare_import = bare if parent[0] in BARE_IMPORT_TOPS else None
     return {
         r for r in hits
-        if (bare_import and bare_import.search(texts[r])) or folder in texts[r] or dotted.search(texts[r]) or (r.rpartition("/")[0] == folder and RELATIVE_IMPORT.search(texts[r]))
-        or (file_name and file_name.search(texts[r]))
+        if (bare_import and bare_import.search(texts[r])) or folder in texts[r] or (package in texts[r] and dotted.search(texts[r])) or (r.rpartition("/")[0] == folder and RELATIVE_IMPORT.search(texts[r]))
+        or (file_name and f"{stem}.py" in texts[r] and file_name.search(texts[r]))
     }
 
 
@@ -131,6 +132,7 @@ class SourceIndex:
         """before = 바뀐 파일의 바꾸기 전 글을 주는 함수(지운 라우트 파일의 주소를 읽는 데 쓴다)."""
         self.root = root
         self.before = before
+        self._found_users: dict[str, list[str]] = {}
 
     def _read(self, exts: set[str]) -> dict[str, str]:
         found: dict[str, str] = {}
@@ -168,6 +170,11 @@ class SourceIndex:
 
     def users(self, rel: str) -> list[str]:
         """rel 의 이름을 적은 소스. 파이썬은 파이썬에서, 템플릿 · 정적 파일은 파이썬과 화면 파일에서, 둘 다 설정 파일에서도 찾는다."""
+        if rel not in self._found_users:  # 바뀐 파일 여럿이 같은 소스를 거쳐 올라간다
+            self._found_users[rel] = self._find_users(rel)
+        return self._found_users[rel]
+
+    def _find_users(self, rel: str) -> list[str]:
         base = rel.rpartition("/")[2]
         name = _word_start(rel if Path(base).stem in COMMON_STEMS else base)
         configs = {r for r, text in self.config.items() if r != rel and base in text and name.search(text)}

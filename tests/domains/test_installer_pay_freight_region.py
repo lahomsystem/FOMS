@@ -9,18 +9,17 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.installer_pay import settings as ips
-from foms.services.installer_pay.days import (
+from tests.support.crew_pay_paths import settings as ips
+from tests.support.crew_pay_paths import (
+    DayOverride,
     KIND_FREIGHT,
     REASON_FREIGHT_HELD,
     REASON_NO_DISTANCE,
     REASON_NO_REGION,
-    DayOverride,
     compute_days,
     person_totals,
 )
-from foms.services.installer_pay.issues import code_for_reason
-from foms.services.installer_pay.lines import build_lines
+from tests.support.crew_pay_paths import build_lines, code_for_reason
 from tests.domains._installer_pay_support import AS_DAY, CONFIG, D, M, ROSTER, _as_order, it, od
 
 TABLE = [{"region": "대구", "amount": 11_000}, {"region": "구미", "amount": 22_000},
@@ -61,6 +60,13 @@ def test_address_spaces_do_not_matter():
     assert _day(days).freight == 11_000
 
 
+def test_broken_table_rows_are_skipped():
+    """지역이 비었거나 금액을 읽을 수 없는 줄은 없는 것으로 보고 나머지 줄로 셈한다."""
+    broken = [{"region": "", "amount": 1}, {"region": "대구", "amount": "모름"}, {"region": "수성구", "amount": True}, None]
+    days, _c, _p = _run([od(1, it("a", 5))], table=[*broken, {"region": "대구", "amount": 11_000}])
+    assert (_day(days).freight, _day(days).freight_region) == (11_000, "대구")
+
+
 def test_longest_region_wins():
     days, _c, _p = _run([od(3, it("a", 5))])   # '대구' 도 '대구 달성' 도 들어 있다 → 긴 쪽
     assert (_day(days).freight, _day(days).freight_region) == (33_000, "대구 달성")
@@ -84,6 +90,12 @@ def test_empty_address_is_not_in_table():
     days, _c, _p = _run([od(1, it("a", 5))], addresses={1: ""})
     assert _day(days).freight_held == REASON_NO_REGION
     days, _c, _p = _run([od(1, it("a", 5))], addresses=None)
+    assert _day(days).freight_held == REASON_NO_REGION
+
+
+def test_only_the_address_of_a_site_is_matched():
+    """주소 사전에 든 다른 칸의 글에 지역 이름이 있어도 그 지역으로 보지 않는다."""
+    days, _c, _p = _run([od(1, it("a", 5))], addresses={1: {"address": "충북 청주시 가상로 4", "note": "대구 창고"}})
     assert _day(days).freight_held == REASON_NO_REGION
 
 

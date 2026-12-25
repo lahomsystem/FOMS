@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from db import db_session
 from foms.persistence.graft.models import AiAgentRun, ErpActionProposal
-from foms.services.ai_staff import sweeps
+from tests.support.ai_staff_paths import sweeps
 from tests.domains.test_ai_staff_sweeps import (  # noqa: F401 - 픽스처도 함께 가져온다
     _construction_ready, _day, _levels, _order, _site, _sweep, proposers,
 )

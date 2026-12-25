@@ -22,13 +22,13 @@ from tools.qa.before_after import read_list
 from tools.qa.behave.tab import merged_reads, request_line, request_lines
 from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
-from tools.qa.fixture_browser import shows_new_code
+from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
 from tools.qa.page_steps import click, fill, go, key, narrow
 from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
 from tools.qa.side_by_side import differ
-from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn
+from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
 from tools.qa.wrong_copies import read_report
 from tools.qa.wrong_copies import verdict as wrong_verdict
 from tools.qa.wrong_list import Wrong, wrongs_in
@@ -236,6 +236,52 @@ def test_the_new_screen_is_known_by_its_script_or_by_the_mark_in_the_table():
     assert shows_new_code('<main class="ops-new">', "operations", "ops-new") and not shows_new_code(page, "my_tasks", "ops-new")
 
 
+SWITCH_FORMS = """<form><input type="hidden" name="area" value="records">
+<button name="mode" value="old" class="btn">옛</button><button name="mode" value="all" class="btn"
+            aria-current="true">모두</button></form>
+<form><input type="hidden" name="area" value="operations"><button name="mode" value="old" class="btn"
+            aria-current="true">옛</button><button name="mode" value="all" class="btn">모두</button></form>"""
+
+
+def test_the_switch_page_tells_which_code_each_area_uses():
+    assert [chosen_mode(SWITCH_FORMS, area) for area in ("records", "operations", "company_admin")] == ["all", "old", ""]
+
+
+@pytest.mark.parametrize(("area", "stuck"), [("records", False), ("operations", True)])
+def test_a_page_that_looks_the_same_is_checked_on_the_switch_page(area, stuck):
+    boss = SimpleNamespace(send=lambda visit: (302, {}, "") if visit.method == "POST" else (200, {}, SWITCH_FORMS))
+    switch = AreaSwitch(boss, area, "/same", None)
+    if stuck:
+        with pytest.raises(RuntimeError, match="바뀌지 않았습니다"):
+            switch.turn("all", rest=lambda _seconds: None)
+    else:
+        switch.turn("all", rest=lambda _seconds: None)
+
+
+def test_a_page_the_boss_cannot_open_is_checked_by_its_own_viewer():
+    turned = []
+    boss = SimpleNamespace(send=lambda visit: (turned.append(visit.form["mode"]), (302, {}, ""))[1] if visit.method == "POST" else (403, {}, ""))
+    viewer = SimpleNamespace(send=lambda visit: (200, {}, "dist/partner-portal.js" if turned[-1] == "all" else ""))
+    switch = AreaSwitch(boss, "partner_portal", "/partner", "", viewer=viewer)
+    for mode in ("old", "all", "old"):
+        switch.turn(mode, rest=lambda _seconds: None)
+    assert turned == ["old", "all", "old"]
+
+
+def test_the_partner_screens_are_seen_with_the_first_partner_account_that_opens():
+    asked = []
+
+    def send(visit):
+        asked.append((visit.method, visit.path))
+        page = 'action="/admin/partners/users/81/phone" action="/admin/partners/users/83/phone"' if visit.path == "/admin/partners" else ""
+        return (200 if visit.path != "/partner" or ("POST", "/switch-user/83") in asked else 302), {}, page
+
+    profile_of("partner_portal").stage_enter(SimpleNamespace(send=send))
+    assert asked[-2:] == [("POST", "/switch-user/83"), ("GET", "/partner")]
+    with pytest.raises(LookupError, match="협력사 계정"):
+        profile_of("partner_portal").stage_enter(SimpleNamespace(send=lambda _visit: (200, {}, "")))
+
+
 def test_only_the_new_side_turns_the_switch_on(monkeypatch):
     monkeypatch.setenv("FOMS_NEW_AREAS", "left_on_by_someone")
     sides = environments(["settlement", "completion"])
@@ -338,3 +384,16 @@ def test_a_wrong_copy_is_caught_only_by_a_test_that_ran(tmp_path, cases, said):
     report.write_text(f"<testsuites><testsuite>{cases}</testsuite></testsuites>", encoding="utf-8")
     assert wrong_verdict(read_report(report))[0] == said
     assert wrong_verdict(read_report(tmp_path / "none.xml"))[0] == "안 열림"
+
+
+@pytest.mark.parametrize(("body", "blank"), [(["DIV|class=erp-completion|"], []), ([], ["처음"])])
+def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body: list[str], blank: list[str]) -> None:
+    class Page:
+        def goto(self, *_: object, **__: object) -> None: ...
+
+        def wait_for_timeout(self, _: int) -> None: ...
+
+        def evaluate(self, _: str, screen: object = None) -> list[str] | None:
+            return [*body, "초점=BODY", "주소=/x"] if screen else None
+
+    assert walk(Page(), profile_of("completion"), [], []).blank == blank

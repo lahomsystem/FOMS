@@ -14,11 +14,9 @@ import json
 from sqlalchemy import select
 
 from db import db_session
-from foms.services.cs_agent import image_brain, image_read
-from foms.services.cs_agent import image_rules as ir
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.image_files import FileRef
-from foms.services.cs_agent.image_notes import ABOUT_LIMIT, SUMMARY_LIMIT, clean_text
+from tests.support.assistant_paths import (
+    ABOUT_LIMIT, clean_text, FileRef, image_brain, image_read, image_rules as ir, settings as st, SUMMARY_LIMIT,
+)
 from models import CsAgentImageRead
 from tests.domains.test_cs_drafting import channel, customer  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_image_flow import KEY, chan, drawing_chat  # noqa: F401 — chan 은 fixture

@@ -27,7 +27,7 @@ from foms.services.brain.quality import missing_links, off_list_counts, quality_
 from foms.services.brain.schemas import HANDLES, MOLDINGS, QUOTE_KINDS, schema_problems
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import image_rules, quote_brain, quote_rules
+from tests.support.assistant_paths import image_rules, quote_brain, quote_rules
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import NOW, REASON, create, link, person, values
 

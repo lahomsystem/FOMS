@@ -185,9 +185,9 @@ def test_v3_셸_파일이_저장소에_없다() -> None:
     ):
         assert not (ROOT / rel).exists(), f"{rel} 가 되살아났다"
     offenders = []
-    for base in ("templates", "static/js", "static/css", "foms"):
+    for base in ("templates", "static/js", "static/css", "foms", "frontend"):
         for path in (ROOT / base).rglob("*"):
-            if path.suffix not in {".html", ".js", ".css", ".py"} or not path.is_file():
+            if path.suffix not in {".html", ".js", ".ts", ".css", ".py"} or not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")
             if any(t in text for t in ("partials/v3/", "shell_v3_eligible", "data-foms-shell-toggle")):

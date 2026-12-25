@@ -18,16 +18,12 @@ import pytest
 from anthropic.types.beta import BetaMessage
 
 from db import db_session
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import brain_spend
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_cache as cache
-from foms.services.cs_agent import handoff_learning_pick as pick
-from foms.services.cs_agent import handoff_learning_prompt as hp
-from foms.services.cs_agent.brain_media import media_tokens
-from foms.services.cs_agent.handoff_learn_settings import CACHE_FIELD, CASES_FIELD
-from foms.services.cs_agent.knowledge import load_approved
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    brain_prompt as bp, brain_spend, CACHE_FIELD, CASES_FIELD, handoff_learning as hl,
+    handoff_learning_cache as cache, handoff_learning_pick as pick, handoff_learning_prompt as hp, handoff_learning_prompt_INSTRUCTIONS as INSTRUCTIONS, load_approved,
+    media_tokens, read_settings,
+)
+from tests.support.assistant_paths import brain_price
 from models import SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import NOW, admin, handed, on, run, two  # noqa: F401 — admin · two 는 fixture
@@ -51,7 +47,7 @@ def old_build_params(blocks, knowledge, pending, *, model, cfg, ontology=(), dif
         body += block
     params = {"model": model, "max_tokens": 16000, "thinking": {"type": "adaptive"},
               "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": hp._schema()}},
-              "system": [{"type": "text", "text": hp.INSTRUCTIONS}],
+              "system": [{"type": "text", "text": INSTRUCTIONS}],
               "messages": [{"role": "user", "content": [*(dict(b) for b in images),
                                                         {"type": "text", "text": "\n".join(body)}]}]}
     if cfg.fallback_on(model):
@@ -121,7 +117,7 @@ def test_on_the_list_is_frozen_for_the_night_and_new_knowledge_rides_the_tail(tw
     first, second = client.params
     assert as_json(first["system"]) == as_json(second["system"])  # 부르기 사이에 앞부분 글자 하나 안 바뀐다
     instructions, frozen = first["system"]
-    assert instructions == {"type": "text", "text": hp.INSTRUCTIONS}  # 지시문 글 그대로 · 표시 없음
+    assert instructions == {"type": "text", "text": INSTRUCTIONS}  # 지시문 글 그대로 · 표시 없음
     assert frozen["text"].startswith(hp.FROZEN_HEADS[0])
     assert "[lahom/shelf-depth]" in frozen["text"] and "[lahom/night-fact]" not in frozen["text"]
     assert "cache_control" not in as_json(first)  # 그 밤 같은 모델을 또 부를 일이 없는 묶음 — 표시 없음(아래 시험)
@@ -205,12 +201,12 @@ def test_the_reserve_never_trusts_the_cache(admin):  # noqa: F811
     for model in ("claude-sonnet-5-5", "claude-opus-5-5"):
         off = hp.build_params(CASES, knowledge, [], model=model, cfg=cfg)
         on_ = hp.build_params(CASES, knowledge, [], model=model, cfg=cfg, frozen=frozen)
-        assert bp.worst_case_cost(on_) >= bp.worst_case_cost(off)  # 캐시를 켜도 예약은 줄지 않는다
+        assert brain_price.worst_case_cost(on_) >= brain_price.worst_case_cost(off)  # 캐시를 켜도 예약은 줄지 않는다
         assert on_["fallbacks"] == "default"  # 예비 모델이 켜져 있으면 시도 두 번 값 그대로
     tiny = {"model": "claude-sonnet-5-5", "max_tokens": 0}
     stripped, _media = media_tokens(tiny)
-    expected = (len(as_json(stripped)) + bp.RESERVE_OVERHEAD_TOKENS) * bp.PRICES["claude-sonnet-5-5"].cache_write_1h
-    assert bp.worst_case_cost(tiny) == expected / Decimal(1_000_000)  # 입력은 1시간 쓰기 값(입력의 2배)으로 잡는다
+    expected = (len(as_json(stripped)) + brain_price.RESERVE_OVERHEAD_TOKENS) * brain_price.PRICES["claude-sonnet-5-5"].cache_write_1h
+    assert brain_price.worst_case_cost(tiny) == expected / Decimal(1_000_000)  # 입력은 1시간 쓰기 값(입력의 2배)으로 잡는다
 
 
 def test_the_draft_side_cache_marker_is_unchanged(channel):  # noqa: F811

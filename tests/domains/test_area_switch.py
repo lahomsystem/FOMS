@@ -46,6 +46,12 @@ def test_who_gets_the_new_code(monkeypatch, small, mode, admin, staff, nobody) -
     assert [ask(small, u) for u in (ADMIN, STAFF, None)] == [admin, staff, nobody]
 
 
+@pytest.mark.parametrize("mode, used", [(None, []), ("old", []), ("admin", ["sample"]), ("all", ["sample"]), ("모르는 값", [])])
+def test_areas_someone_uses(monkeypatch, small, mode, used) -> None:
+    monkeypatch.setattr(area_switch, "_read", lambda: {"sample": mode, "달지 않은 구역": "all"} if mode else {})
+    assert area_switch.in_use(small) == used
+
+
 def test_turning_takes_effect_and_back(app, small) -> None:
     def turn(mode: str) -> str:
         with small.app_context():

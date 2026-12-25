@@ -1,0 +1,282 @@
+{
+  "P.manualSum": {
+    "why": "날은 늘 있는 것으로 꼴을 정해, 날이 없는지 보던 확인을 뺐다. 더하는 셈은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "groupKey": {
+    "why": "목록에서 같은 지급 방식을 찾고, 모르는 값은 그대로 UNSET 으로 본다. 다른 파일도 부르게 이름을 taxTypeOf 로 바꿨다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "nameOf": {
+    "why": "이름은 글만 받게 꼴을 정해 글로 바꾸던 일을 뺐다. worker 가 없을 때만 name 을 쓰는 것은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "static/js/settlement/installer-pay-rows.js:num": {
+    "why": "숫자 칸도 함께 쓰게 이름을 numberOr0 으로 바꿔 내보냈다. 셈은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "hasCustomer": {
+    "why": "줄 목록 셋을 펼쳐 하나로 잇는 모양만 바뀌었다. 찾는 줄과 견주는 방법은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "round1": {
+    "why": "자수에만 쓰므로 이름을 roundUnits 로 바꿔 내보냈다. 셈은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.pickedPeople": {
+    "why": "거르는 조건은 같다. 목록이 없을 때 빈 목록으로 바꾸는 일은 부르는 쪽이 한다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.visiblePeople": {
+    "why": "사람마다 되풀이하던 달 · 해와 확인 안 한 사람 조건을 먼저 셈해 두었다. 남기는 사람은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "whole": {
+    "why": "일부 날만 보이는지를 따로 셈하지 않고 showsSomeDays 를 부른다. 조건은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "unitsOf": {
+    "why": "달 전체인지를 showsSomeDays 로 묻는다. 이 셈은 달과 일 보기에서만 불리므로 옛 조건과 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "partial.P.ipPartial": {
+    "why": "이름 둘로 부르던 것을 showsSomeDays 하나로 줄였다. 조건은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.ipMoney": {
+    "why": "달 전체 금액을 읽는 일을 wholeMoney 로 나누고 세금 셈을 그 안에 넣었다. 일부 날의 셈은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "sumOf": {
+    "why": "숫자로 고치는 일은 moneyOf 가 이미 하므로, 여기서는 없는 금액만 0 으로 더한다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "unitsText": {
+    "why": "없는 값인지를 null 과 undefined 로 나눠 적었다. 나오는 글은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "numTd": {
+    "why": "칸 이름을 numberCell 로 바꿨다. 만드는 칸은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "boldTd": {
+    "why": "칸 이름을 boldCell 로 바꿨다. 만드는 칸은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "payPill": {
+    "why": "알약 모양을 한 번만 찾아 쓴다. 클래스와 글은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "extraTd": {
+    "why": "빈 금액의 '—' 는 won 이 적어 주므로 따로 가르지 않는다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "emptyRow": {
+    "why": "상자에 넣는 일은 부르는 쪽이 하고, 줄만 만들어 준다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "groupHead": {
+    "why": "확인 끝이 몇 명인지 세는 일을 progressOf 로 나눴다. 머리는 그 글을 받아 붙인다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "netNote": {
+    "why": "묶음 없이 부르는 곳은 없어 그 갈래를 뺐다. 3.3% 의 '공제 0' 과 부가세 글은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "netTd": {
+    "why": "빈 금액의 '—' 는 won 이 적어 주므로 따로 가르지 않는다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "personRow": {
+    "why": "이름 칸과 확인 단추, 세금 글을 nameCell · checksButton · payNote 로 나눴다. 만들어지는 줄은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "sumRow": {
+    "why": "금액 칸은 moneyCells 로 모으고, 소계와 전체를 subtotalRow · totalRow 로 나눴다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.renderRows": {
+    "why": "지급 방식으로 묶고 가나다로 세우는 일을 groupByTax 로 나눴다. 머리를 되돌리는 일은 part.ts 가 먼저 한다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "unitsHead": {
+    "why": "최소 자수를 겹치지 않게 모으는 데 Set 을 쓴다. 나오는 글은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.markOpenRow": {
+    "why": "속성 이름을 상수로 뺐다. 표시하는 줄은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "monthKeys": {
+    "why": "열두 달을 되풀이문 대신 Array.from 으로 만든다. 나오는 달은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "yearCells": {
+    "why": "줄에 바로 붙이지 않고 자수부터 실지급액까지의 칸 목록을 준다. 칸의 차례와 글은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "yearSum": {
+    "why": "칸마다 더하는 일을 작은 함수 하나로 모았다. 더하는 값과 자수를 맞추는 셈은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "yearSumRow": {
+    "why": "자수 칸도 sumCells 가 만들게 하고 받는 값의 차례를 바꿨다. 만들어지는 줄은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.renderYearRows": {
+    "why": "묶는 일은 groupByTax, 서버 합계를 읽는 일은 serverSum 으로 나눴다. 머리는 part.ts 가 먼저 바꾼다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "swapHead": {
+    "why": "해의 머리를 만드는 일은 yearHead 로, 달의 머리를 떼었다 끼우는 일은 tablePart 로 나눴다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "kpi": {
+    "why": "상자를 만들던 일은 부르는 쪽으로 옮기고, 받은 상자를 채우기만 한다. 안에 드는 칸은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "sumPeople": {
+    "why": "화면에 쓰는 금액 넷과 확인 건수만 더한다. 쓰지 않던 실지급액 · 조정 · 사람 수는 뺐다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "mainKpi": {
+    "why": "시공비 · 운임비 칸과 같은 moneyBox 로 모았다. 글과 클래스는 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "issuesKpi": {
+    "why": "한 해를 볼 때를 먼저 갈라 냈다. 글과 누를 수 없게 하는 때는 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "monthSummary": {
+    "why": "확인 건수를 먼저 정해 합계에 넘긴다. 서버 합계를 쓰는 때와 달 전체 건수를 쓰는 때는 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "yearSummary": {
+    "why": "이름은 pickedPeople 이 name 에서도 읽어 옮겨 담지 않는다. 쓰지 않던 사람 수는 뺐다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "P.renderKpis": {
+    "why": "숫자 칸 상자는 늘 있으므로 없는지 보던 확인을 뺐다. 칸 넷의 차례와 글은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "byName": {
+    "why": "묶는 곳에서만 쓰여 groupByTax 안에 넣었다. 가나다 차례는 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "taxOf": {
+    "why": "달 전체 금액을 읽는 wholeMoney 안에 넣었다. 소득세와 지방세를 더하는 셈은 같다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "static/js/settlement/installer-pay-kpis.js:num": {
+    "why": "표에 있는 numberOr0 과 똑같아 그것을 불러 쓴다",
+    "test": "tests/frontend/crew_pay/table.test.ts"
+  },
+  "refresh": {
+    "why": "받아 둔 달을 찾는 일은 bookOf, 받는 일은 load 로 나눴다. 같은 달을 받는 중이면 그 답을 함께 기다린다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "mine": {
+    "why": "이름을 inquiriesOf 로 바꿔 내보냈다. 거르는 조건과 차례는 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "P.inquiryGuard": {
+    "why": "문의를 세는 일을 countUnanswered 로 나눴다. 못 받았을 때 묻지 않는 것과 창의 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "apiUrl": {
+    "why": "문의 주소는 늘 하나라 INQUIRIES_URL 상수로 바꿨다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "monthOf": {
+    "why": "보는 달은 늘 tab.state.month 에 있어 그것을 바로 읽는다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "isPaid": {
+    "why": "사람에서 쓰는 두 값만 받는다. 가리는 조건은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "unpaidPeople": {
+    "why": "사람 목록이 없을 때를 물음표 두 개로 적었다. 고르는 조건은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "blockText": {
+    "why": "자료를 통째로 받지 않고 마감과 합계를 나눠 받는다. 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "noticeText": {
+    "why": "여러 글에 함께 드는 달과 이름을 앞에서 한 번만 만든다. 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "P.noticesOf": {
+    "why": "알림이 없을 때를 물음표로 적었다. 고르는 조건은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "btn": {
+    "why": "속성 이름을 상수로 빼고 이름을 actButton 으로 바꿨다. 만드는 단추는 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "checkCell": {
+    "why": "상자에 뜨는 도움말을 boxTitle 로 나눴다. 누를 수 없는 때와 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "paidCell": {
+    "why": "아직 드리지 않은 사람을 먼저 갈라 냈다. 단추가 나오는 조건은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "P.decoratePerson": {
+    "why": "달 상태를 한 번만 읽고 칸 글을 틀 글로 적었다. 붙는 색과 알약은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "toggleCheck": {
+    "why": "서버에 보내는 일은 saveCheck, 내용이 바뀌었는지 보는 일은 hasChanged 로 나눴다. 보내는 값과 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "runClose": {
+    "why": "막힌 까닭을 글로 만드는 일을 blockedText 로 나눴다. 보내는 값과 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "openReopen": {
+    "why": "창에 넘기는 이름만 hint 로 바뀌었다. 묻는 글과 보내는 값은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "openPaid": {
+    "why": "보내는 일을 sendPaid 로 나눠 모두 드림과 함께 쓴다. 묻는 글과 보내는 주소는 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "openPaidAll": {
+    "why": "차례로 보내는 일을 sendPaidAll 로 나눴다. 묻는 글과 일부만 됐을 때의 글은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "openUndoPaid": {
+    "why": "창에 넘기는 이름만 hint 로 바뀌었다. 묻는 글과 보내는 값은 같다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "P.bindClose": {
+    "why": "누른 단추를 가려 부르는 일을 runAct 로 나눴다. 명세서와 엑셀 단추는 그 단추를 맡은 조각이 듣는다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "attr": {
+    "why": "주소는 tab.urls 에 모여 있어 속성을 그때그때 읽지 않는다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "P.isAdmin": {
+    "why": "관리자인지는 tab.isAdmin 에 있어 그것을 읽는다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "q": {
+    "why": "상자는 tab.boxes 에 모여 있어 그때그때 찾지 않는다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "isYear": {
+    "why": "한 해를 보는지는 tab.state.mode 로 바로 안다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "curMonth": {
+    "why": "보는 달은 늘 tab.state.month 에 있어 그것을 바로 읽는다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  },
+  "toast": {
+    "why": "짧은 알림은 탭이 함께 쓰는 toast 를 부른다",
+    "test": "tests/frontend/crew_pay/table-closing.test.ts"
+  }
+}

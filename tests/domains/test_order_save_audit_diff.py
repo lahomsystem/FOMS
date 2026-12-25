@@ -9,9 +9,9 @@ import copy
 
 
 from db import db_session
-from foms.web.admin.audit import _security_log_row
 from models import Order, SecurityLog
 from functools import partial
+from tests.support.records_paths import security_log_row
 from tests.support.session_login import login_admin_user
 from tests.support.order_test_helpers import last_structured_save_log as _latest_save_log
 
@@ -146,7 +146,7 @@ def test_audit_screen_renders_change_rows(client):
     client.put(f"/api/orders/{order_id}/structured",
                json={"structured_data": sd, "structured_schema_version": 1})
 
-    row = _security_log_row(_latest_save_log(order_id), {})
+    row = security_log_row(_latest_save_log(order_id), {})
 
     assert row["change_total"] >= 1
     labels = [change["label"] for change in row["changes"]]
@@ -174,7 +174,7 @@ def test_legacy_field_only_detail_is_not_read_as_cleared(client):
     db_session.add(legacy)
     db_session.commit()
 
-    row = _security_log_row(legacy, {})
+    row = security_log_row(legacy, {})
 
     assert "(지움)" not in row["display"]
     assert row["display"].endswith("인라인 수정")

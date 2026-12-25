@@ -197,7 +197,10 @@ def test_no_new_large_python_files() -> None:
 
 
 def test_no_new_large_javascript_files() -> None:
-    """기준선에 없는 300줄 이상 JavaScript 파일이 새로 생기면 실패한다."""
+    """기준선에 없는 300줄 이상 JavaScript 파일이 새로 생기면 실패한다.
+
+    ``frontend/`` 의 ``.ts`` 는 ``tests/harness/test_clean_area.py`` 가 본다. 같은 300줄을 예외 없이 지킨다.
+    """
     baseline = load_baseline()
     limit = int(baseline["limits"]["js"])
     new_files = collect_new_large_files(".js", "js", "known_large_javascript")

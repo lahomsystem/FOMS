@@ -16,10 +16,10 @@ from db import db_session
 from foms.services.brain.proposals import Proposer, propose_update
 from foms.services.brain.apply import apply_change
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import handoff_learning_back as back
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, BACK_FIELD, LINK_FIELD
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    BACK_FIELD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning_back as back,
+    handoff_learning_link as link, LINK_FIELD, read_settings,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import on
 from tests.domains.test_cs_learn_link import (  # noqa: F401 — world 는 fixture

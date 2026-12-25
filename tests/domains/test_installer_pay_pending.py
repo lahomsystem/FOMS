@@ -4,9 +4,7 @@
 """
 from __future__ import annotations
 
-from foms.services.installer_pay.lines import REASON_ZERO_UNITS, Dismissal, LineOverride
-from foms.services.installer_pay.month_extras import decorate_people
-from foms.services.installer_pay.month_view import _people_rows
+from tests.support.crew_pay_paths import Dismissal, LineOverride, REASON_ZERO_UNITS, _people_rows, decorate_people
 from tests.domains._installer_pay_support import D, calc, it, od, person
 
 BOTH = ("김일", "이이")

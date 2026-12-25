@@ -8,9 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from db import db_session
-from foms.services.partners.notices import create_partner_notice, pending_partner_notices
 from models import Notification, NotificationUserState, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import NOTICE_SCRIPT, create_partner_notice, pending_partner_notices
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,7 +31,9 @@ def test_notice_goes_to_partner_staff_only_once(app, world):
     assert sent == {world["partner_a"], world["partner_b"]}  # 우리 직원 · 꺼진 계정 없음
     again = _send()
     assert {r["verdict"] for r in again} == {"SKIP_ALREADY"}
-    assert db_session.query(Notification).filter(Notification.notification_type == "PARTNER_NOTICE").count() == 2
+    notices = db_session.query(Notification).filter(Notification.notification_type == "PARTNER_NOTICE").all()
+    assert len(notices) == 2
+    assert {(n.target_type, n.is_urgent, n.is_read) for n in notices} == {("USER", False, False)}
 
 
 def test_popup_shows_until_ok_then_next_notice(app, world):
@@ -39,7 +41,7 @@ def test_popup_shows_until_ok_then_next_notice(app, world):
     _send("둘째 공지", "다")
     client = _client(app, db_session.get(User, world["partner_a"]))
     page = client.get("/partner").get_data(as_text=True)
-    assert "data-pp-notice" in page and "첫 공지" in page and "partner-notice.js" in page
+    assert "data-pp-notice" in page and "첫 공지" in page and NOTICE_SCRIPT in page
     first = pending_partner_notices(db_session, db_session.get(User, world["partner_a"]))[0]["id"]
 
     resp = client.post(f"/api/partner/notices/{first}/ack")
@@ -47,6 +49,8 @@ def test_popup_shows_until_ok_then_next_notice(app, world):
     assert [n["title"] for n in resp.get_json()["data"]["pending"]] == ["둘째 공지"]
     state = db_session.query(NotificationUserState).filter(NotificationUserState.notification_id == first).one()
     assert state.ack_at is not None and state.read_at is not None
+    db_session.expire_all()
+    assert db_session.get(Notification, first).is_read is True
 
     second = resp.get_json()["data"]["pending"][0]["id"]
     assert client.post(f"/api/partner/notices/{second}/ack").get_json()["data"]["pending"] == []

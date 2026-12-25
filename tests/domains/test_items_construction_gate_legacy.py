@@ -250,11 +250,11 @@ def test_bulk_tool_apply_rechecks_under_lock(tool) -> None:
     ("CONSTRUCTION", "plain", "0", "new"),       # 지금 규칙 그대로
 ])
 def test_partner_as_intake_mode(monkeypatch, stage, kind, flag, expected) -> None:
-    from foms.services.partners import as_intake
+    from tests.support.partner_portal_paths import as_mode
 
     monkeypatch.setenv(FLAG, flag)
     order = SimpleNamespace(erp_stage_code=stage, structured_data=seed_sd(stage, kind))
-    assert as_intake.as_mode(order) == expected
+    assert as_mode(order) == expected
 
 
 @pytest.mark.parametrize("stage,kind,flag,show", [
@@ -265,15 +265,15 @@ def test_partner_as_intake_mode(monkeypatch, stage, kind, flag, expected) -> Non
 ])
 def test_partner_completion_tab_uses_the_as_intake_rule(app, monkeypatch, stage, kind, flag, show) -> None:
     """협력사 화면 완공 사진 · AS 탭은 AS 접수와 같은 판정(stage_allows_as)을 쓴다(검수 E2-3)."""
-    from foms.services.partners import as_intake
-    from foms.web.partner import _completion_context
+    from tests.support.partner_portal_paths import completion_context as _completion_context
+    from tests.support.partner_portal_paths import stage_allows_as
 
     monkeypatch.setenv(FLAG, flag)
     order = db_session.get(Order, seed_order(stage, kind))
     with app.test_request_context():
         ctx = _completion_context(db_session, order, stage)
     assert ctx["show_completion"] is show
-    assert as_intake.stage_allows_as(stage, order.structured_data) is show
+    assert stage_allows_as(stage, order.structured_data) is show
 
 
 # ── 화면: 강제 변경 창의 확인 · 다시 보내기 ──────────────────────────────────

@@ -10,8 +10,8 @@ from decimal import Decimal
 
 import pytest
 
-from foms.services.ai_staff import evals, evals_meaning as meaning
-from foms.services.cs_agent.brain_spend import BrainNotReady, SpendCapReached
+from tests.support.ai_staff_paths import evals, evals_meaning as meaning
+from tests.support.assistant_paths import BrainNotReady, SpendCapReached
 
 NOW = datetime.datetime(2026, 12, 9, 12, 0)
 LEAK = "연락처 010-1234-5678 입니다"  # 가림 검사에 걸리는 글

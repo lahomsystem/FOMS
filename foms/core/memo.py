@@ -17,7 +17,10 @@ _MISSING: Any = object()
 
 
 class TimedMemo[Value]:
-    """`seconds` 초 동안(math.inf 면 계속) 기억한다. `limit` 개를 넘으면 가장 오래 쓰지 않은 것부터 잊는다."""
+    """`seconds` 초 동안(math.inf 면 계속) 기억한다. `limit` 개를 넘으면 가장 오래 쓰지 않은 것부터 잊는다.
+
+    시간이 지난 값은 `seconds` 마다 한 번, 다음 값을 넣을 때 함께 치운다. 열쇠가 계속 바뀌는 곳에서 쓸모없는 값이 쌓이지 않게 하려는 것이다.
+    """
 
     def __init__(self, seconds: float, limit: int) -> None:
         self._seconds = seconds
@@ -25,6 +28,7 @@ class TimedMemo[Value]:
         self._lock = Lock()
         self._kept: OrderedDict[tuple[int, Hashable], tuple[float, Value]] = OrderedDict()
         self._times_forgotten = 0
+        self._clean_after = 0.0
 
     def get(self, key: Hashable, default: Any = None) -> Any:
         full = (company_id.get(), key)
@@ -68,10 +72,20 @@ class TimedMemo[Value]:
         with self._lock:
             # 계산하는 사이 누가 잊으라고 했으면, 이 값은 바뀌기 전 자료로 계산한 것일 수 있다.
             if times_forgotten == self._times_forgotten:
+                self._drop_expired()
                 self._kept[full] = (since, value)
                 self._kept.move_to_end(full)
                 if len(self._kept) > self._limit:
                     self._kept.popitem(last=False)
+
+    def _drop_expired(self) -> None:
+        # 넣을 때마다 전부 훑으면 값이 많을수록 느려진다.
+        now = time.monotonic()
+        if now < self._clean_after:
+            return
+        self._clean_after = now + self._seconds
+        for full in [full for full, (since, _) in self._kept.items() if now - since >= self._seconds]:
+            del self._kept[full]
 
 
 def once_per_request[Value](name: str, compute: Callable[[], Value]) -> Value:
