@@ -1,11 +1,10 @@
-/** 날짜 미정 줄에서 고른 시공일을 한 번 더 묻고 저장한다. */
+/** 시공일이 없는 줄에서 고른 시공일을 한 번 더 묻고 저장한다. */
 import { html } from '../../shell/html';
-import { currentBoard, refreshBoard } from '../lib/board';
+import { buildOf, refreshBoard } from '../lib/board';
 import { dayText } from '../lib/text';
 import { type Answer, type Fields, send } from './call';
 import { makeDialog, onSubmit, openDialog, questionBody, submit } from './dialog';
 import { hideNotice, showNotice } from './notice';
-
 
 function saveDay(id: number, day: string): Promise<Answer> {
   // 시각을 함께 보내면 적어 둔 시공 시간이 지워질 수 있어 날짜만 보낸다.
@@ -30,8 +29,8 @@ export function askDay(input: HTMLInputElement): void {
     return;
   }
   const id = Number(input.dataset.mytaskId);
-  const row = currentBoard().data?.undated.find((one) => one.id === id && one.can_set);
-  if (!row) {
+  const row = buildOf(id);
+  if (!row?.can_set) {
     void refreshBoard();
     return;
   }

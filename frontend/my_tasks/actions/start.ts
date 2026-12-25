@@ -1,12 +1,13 @@
 /** 줄의 단추와 날짜 칸을 받아 맞는 창을 띄운다. */
 import { openBigPhotos } from '../../shell/shared-scripts';
-import { asDrawingOf, confirmOf, refreshBoard } from '../lib/board';
+import { asDrawingOf, buildOf, confirmOf, refreshBoard } from '../lib/board';
 import type { DrawingFile } from '../lib/types';
 import { askAsConfirm, askAsRevision } from './as-drawing';
 import { type CustomerAct, followCustomerDone, isCustomerLoading, openCustomer } from './customer';
 import { askDay } from './date';
 import { watchDays } from './day-input';
 import { closeIfMoved, isDialogOpen } from './dialog';
+import { askMeasured } from './measured';
 import { askRevision } from './revision';
 import { onSwap } from '../lib/place';
 
@@ -36,6 +37,7 @@ export function startActions(root: HTMLElement): void {
     confirm: customer('confirm'),
     revise: withRow(confirmOf, askRevision),
     zoom: withRow(confirmOf, zoom),
+    measured: withRow(buildOf, askMeasured),
   };
   const isBusy = (): boolean => isDialogOpen() || isCustomerLoading();
 

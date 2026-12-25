@@ -1,6 +1,6 @@
 /** 할 일과 일정. 여기서 한 번만 받아 휴대폰 창과 PC 서랍, 처리 단추가 나누어 쓴다. */
 import { saveCounts, savedCounts } from './counts-cache';
-import type { AsDrawing, Confirm, Counts, MyTasks } from './types';
+import type { AsDrawing, Build, Confirm, Counts, MyTasks } from './types';
 
 export interface Board {
   status: 'loading' | 'ready' | 'failed';
@@ -98,6 +98,10 @@ export function openBoard(userId: string): void {
 
 export function asDrawingOf(id: number): AsDrawing | undefined {
   return board.data?.as_drawings.find((row) => row.id === id);
+}
+
+export function buildOf(id: number): Build | undefined {
+  return [...board.data?.builds ?? [], ...board.data?.unbuilt ?? []].find((row) => row.id === id);
 }
 
 export function confirmOf(id: number): Confirm | undefined {

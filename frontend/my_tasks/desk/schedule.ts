@@ -1,62 +1,70 @@
-/** 서랍의 '내 일정': 시공일이 지난 주문, 날짜별 시공 · 실측 · AS, 날짜 미정. */
+/** 서랍의 '내 일정': 시공일이 빠른 순으로 고객마다 한 줄. 진행 단계와 처리 단추가 줄 안에 있다. */
 import { html, NOTHING, type Html } from '../../shell/html';
+import { confirmOf } from '../lib/board';
 import { orderAddress } from '../lib/links';
-import { dateBox, tagChip, unownedBox, unpaidBox, unplannedBox } from '../lib/parts';
-import { dayAndLeft, dayText, kindWord } from '../lib/text';
-import type { MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
+import { dateBox, lateBox, NO_VISIT_DAY, tagChip, unownedBox, unpaidBox, unplannedBox } from '../lib/parts';
+import { confirmSub, dayAndLeft, kindWord } from '../lib/text';
+import { isLate, nowText, paceTag, track } from '../lib/track';
+import type { Build, MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
 import { dotted, item, who } from './item';
+import { confirmTools, orderLink } from './todo';
 
 /** 휴대폰 홈 달력에서 쓰는 그림과 같다(망치 · 줄자 · 렌치). */
 const MARKS: Record<ScheduleKind, string> = {
   construction: 'mytask-mark--construction', measurement: 'mytask-mark--measurement', as: 'mytask-mark--as',
 };
 
+function chips(tags: readonly (Tag | undefined)[]): Html {
+  return tags.some(Boolean) ? html`<span class="mytask-chips">${tags.map(tagChip)}</span>` : NOTHING;
+}
+
+function buildActions(row: Build, today: string): Html {
+  const confirm = confirmOf(row.id);
+  const tools = confirm && confirmTools(confirm);
+  const measured = html`<button type="button" class="dwrd-ab dwrd-ab--ok" data-mytask-act="measured" data-mytask-id="${row.id}">실측 완료</button>`;
+  return html`${track(row)}
+    <div class="mytask-now"><p class="mytask-fact">${nowText(row)}${confirm ? html`<br>${confirmSub(confirm)}` : NOTHING}</p>${tools?.picture ?? NOTHING}</div>
+    <div class="mytask-desk-acts">${orderLink(row.id)}${tools?.buttons ?? NOTHING}${row.can_measure ? measured : NOTHING}${
+      row.can_set ? dateBox(row, today) : NOTHING}</div>`;
+}
+
+function buildRow(row: Build, today: string): Html {
+  const { id, name, due, balance } = row;
+  return html`<div class="mytask-build${isLate(row) ? ' is-late' : ''}">${item({
+    title: who(id, name),
+    badge: chips([paceTag(row, today), balance ? ['warn', `잔금 ${balance}`] : undefined]),
+    line: dotted(html`<span class="dwrd-due">${due ? `시공 ${dayAndLeft(due, today)}` : '시공일 미정'}</span>`, row.item, row.address),
+    actions: buildActions(row, today),
+  })}</div>`;
+}
+
 function title({ kind, id, name }: ScheduleRow | UndatedRow): Html {
   const link = html`<a class="mytask-go" href="${orderAddress(id, 'desk')}">${who(id, name)}</a>`;
   return html`<i class="mytask-mark ${MARKS[kind]}" aria-hidden="true"></i> ${kindWord(kind)} ${link}`;
 }
 
-function chips(tags: readonly Tag[]): Html {
-  return tags.length ? html`<span class="mytask-chips">${tags.map((tag) => tagChip(tag))}</span>` : NOTHING;
+function visitRow(row: ScheduleRow, today: string): Html {
+  const day = html`<span class="dwrd-due">${dayAndLeft(row.date, today)}</span>`;
+  return item({ title: title(row), badge: chips(row.tags), line: dotted(day, row.item, row.address) });
 }
 
-function lateRow(row: ScheduleRow, today: string): Html {
-  const over = html`<span class="mytask-over">${dayAndLeft(row.date, today)}</span>`;
-  return item({ title: title(row), badge: chips(row.tags), line: dotted(over, row.item) });
+function undatedRow(row: UndatedRow): Html {
+  return item({ title: title(row), badge: NO_VISIT_DAY, line: dotted(row.item) });
 }
 
-function datedRow(row: ScheduleRow): Html {
-  return item({ title: title(row), badge: chips(row.tags), line: dotted(row.item, row.address) });
-}
-
-function undatedRow(row: UndatedRow, today: string): Html {
-  return item({ title: title(row), badge: dateBox(row, today), line: dotted(row.item) });
-}
-
-function dayHead(text: string, isLate = false): Html {
-  return html`<div class="dwrd-sec mytask-day${isLate ? ' dwrd-sec--late' : ''}">${text}</div>`;
-}
-
-/** 서버가 날짜 차례로 주므로 날짜가 바뀌는 곳에만 머리 줄을 넣는다. */
-function days(rows: readonly ScheduleRow[], today: string): Html[] {
-  return rows.map((row, i) => {
-    if (row.date === rows[i - 1]?.date) return datedRow(row);
-    const head = row.date === today ? `오늘 ${dayText(row.date)}` : dayAndLeft(row.date, today);
-    return html`${dayHead(head)}${datedRow(row)}`;
-  });
+function section(head: string, rows: readonly Html[]): Html {
+  return rows.length ? html`<div class="dwrd-sec mytask-day">${head}</div>${rows}` : NOTHING;
 }
 
 export function scheduleBody(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, overdue, unpaid_after: unpaid, schedule, undated, unplanned, unowned } = data;
-  if (![overdue, unpaid, schedule, undated, unplanned, unowned].some((rows) => rows.length)) {
-    return html`<div class="dwrd-empty">잡힌 일정이 없습니다.</div>`;
-  }
-  return html`${unownedBox(unowned, today, opened, 'desk')}
-    ${overdue.length ? dayHead(`시공일 지남 ${overdue.length}`, true) : NOTHING}
-    ${overdue.map((row) => lateRow(row, today))}
-    ${unpaidBox(unpaid, opened, 'desk')}
-    ${days(schedule, today)}
-    ${undated.length ? dayHead(`날짜 미정 ${undated.length}`) : NOTHING}
-    ${undated.map((row) => undatedRow(row, today))}
-    ${unplannedBox(unplanned, opened, 'desk')}`;
+  const { today, counts, unowned, builds, unbuilt, schedule, undated, overdue, unpaid_after: unpaid, unplanned } = data;
+  const late = counts.risky ? ` · 늦음 ${counts.risky}` : '';
+  const visits = [...schedule.map((row) => visitRow(row, today)), ...undated.map(undatedRow)];
+  const folds = html`${lateBox(overdue, opened, 'desk')}${unpaidBox(unpaid, opened, 'desk')}${unplannedBox(unplanned, opened, 'desk')}`;
+  const all = html`${unownedBox(unowned, today, opened, 'desk')}
+    ${section(`시공 ${builds.length} · 시공일 빠른 순${late}`, builds.map((row) => buildRow(row, today)))}
+    ${section(`시공일 미정 ${unbuilt.length}`, unbuilt.map((row) => buildRow(row, today)))}
+    ${section(`실측 · AS ${visits.length}`, visits)}
+    ${folds.text ? html`<div class="mytask-folds">${folds}</div>` : NOTHING}`;
+  return all.text.trim() ? all : html`<div class="dwrd-empty">잡힌 일정이 없습니다.</div>`;
 }

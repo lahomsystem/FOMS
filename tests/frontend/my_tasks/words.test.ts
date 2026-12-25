@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import type { Confirm, Waiting } from '../../../frontend/my_tasks/lib/types';
-import { dateBox, unownedBox, unplannedBox, workingBox } from '../../../frontend/my_tasks/lib/parts';
+import type { Confirm, ScheduleRow, Waiting } from '../../../frontend/my_tasks/lib/types';
+import { dateBox, lateBox, unownedBox, unplannedBox, workingBox } from '../../../frontend/my_tasks/lib/parts';
 import { cameText, confirmBadge, confirmLeft, confirmSub, dayAndLeft, dayLeft, waitingText } from '../../../frontend/my_tasks/lib/text';
-import { setHtml, type Html } from '../../../frontend/shell/html';
+import { build, drawn, words } from './rows';
 
 const TODAY = '2026-12-24';
 
@@ -10,13 +10,6 @@ const confirm = (state: Confirm['state'], days: number | null, more: Partial<Con
   id: 9102, name: '김가상', phone: '', round: '2차', state, since: '', days, just_now: false, late: false, sub: '둘째 줄',
   due: '', files: [], can: [], ...more,
 });
-
-function drawn(content: Html): HTMLElement {
-  const box = document.createElement('div');
-  setHtml(box, content);
-  return box;
-}
-const words = (box: Element) => (box.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 it('시공일까지 며칠인지 적는다. 지났으면 며칠 지났는지 적는다', () => {
   expect(dayAndLeft('2026-12-28', TODAY)).toBe('12/28(월) · D-4');
@@ -69,12 +62,18 @@ it('실측한 지 한 달 넘은 주문은 접힌 한 줄이고, 펼치면 실�
   expect(opened.querySelector('a')?.getAttribute('href')).toBe('/erp/orders/9301/mobile');
 });
 
-it('날짜 미정 줄은 시공일만 고를 수 있고, 고객 이름에 든 기호는 글자 그대로 적는다', () => {
-  const row = { id: 9, name: '<b>가"나', item: '' };
-  const input = drawn(dateBox({ ...row, kind: 'construction', can_set: true }, TODAY)).querySelector('input');
+it('시공일 칸은 오늘부터 고를 수 있고, 고객 이름에 든 기호는 글자 그대로 적는다', () => {
+  const input = drawn(dateBox(build([], { id: 9, name: '<b>가"나' }), TODAY)).querySelector('input');
   expect([input?.getAttribute('min'), input?.getAttribute('aria-label')]).toEqual([TODAY, '<b>가"나 시공일']);
-  expect(words(drawn(dateBox({ ...row, kind: 'measurement', can_set: false }, TODAY)))).toBe('실측일 미정');
-  expect(words(drawn(dateBox({ ...row, kind: 'as', can_set: false }, TODAY)))).toBe('방문일 미정');
+});
+
+it('시공일이 지난 주문은 접힌 한 줄이고, 펼치면 시공일과 남은 일이 나온다', () => {
+  const rows: ScheduleRow[] = [{
+    date: '2026-12-22', kind: 'construction', id: 7, name: '김가상', phone: '', item: '', address: '', tags: [['risk', '출고 전'], ['warn', '잔금 48만']],
+  }];
+  expect(words(drawn(lateBox([], new Set(), 'desk')))).toBe('');
+  expect(words(drawn(lateBox(rows, new Set(), 'desk')))).toBe('시공일 지남 · 시공 완료 전 1건');
+  expect(words(drawn(lateBox(rows, new Set(['late']), 'desk')))).toContain('시공 12/22(화) · 출고 전 · 잔금 48만');
 });
 
 it('담당 없는 주문은 시공일이 지난 건수를 함께 적고, 펼치면 적힌 이름과 시공일이 나온다', () => {

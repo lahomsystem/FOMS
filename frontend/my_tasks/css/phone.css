@@ -21,8 +21,8 @@ html.mytask-sheet-open body { overflow: hidden; }
 .mytask-row > .foms-tower__field-main { flex: 1 1 0; align-items: flex-start; min-width: 0; min-height: 56px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mytask-row .foms-tower__field-time { word-break: keep-all; }
 .mytask-row .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary); }
-.mytask-row.is-late .foms-tower__field-time, .mytask-plan.is-late .foms-tower__field-time { color: #b91c1c; }
-[data-theme='dark'] .mytask-row.is-late .foms-tower__field-time, [data-theme='dark'] .mytask-plan.is-late .foms-tower__field-time { color: #fca5a5; }
+.mytask-row.is-late:not(.mytask-build) .foms-tower__field-time { color: #b91c1c; }
+[data-theme='dark'] .mytask-row.is-late:not(.mytask-build) .foms-tower__field-time { color: #fca5a5; }
 .mytask-row .foms-tower__field-amt { font-size: calc(13px * var(--foms-fs, 1)); }
 .mytask-row.is-open { border-color: var(--foms-color-brand-500, #5a67d8); }
 .mytask-row.is-open .foms-tower__field-addr { white-space: normal; }
@@ -47,3 +47,23 @@ body.erp-mobile-v2-layout .mytask-acts .foms-drawing-action-bar__btn { min-heigh
 @media (max-width: 359.98px) {
   .mytask-list .foms-tower__field-name { white-space: normal; }
 }
+
+/* 내 일정의 고객 줄 */
+.mytask-build > .foms-tower__field-main { flex-wrap: wrap; padding-bottom: 10px; }
+.mytask-build .foms-tower__field-body { flex: 1 1 0; }
+.mytask-build .foms-tower__field-time, .mytask-plan .foms-tower__field-time { flex: 0 0 calc(62px * var(--foms-fs, 1)); width: calc(62px * var(--foms-fs, 1)); }
+.mytask-build .foms-tower__field-time small, .mytask-plan .foms-tower__field-time small { display: block; white-space: nowrap; }
+.mytask-build.is-late .foms-tower__field-time small { color: inherit; }
+.mytask-setday { flex: 1 0 100%; border-top: 1px solid var(--foms-border-subtle, #e2e8f0); }
+.mytask-setday .mytask-date { flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: calc(13px * var(--foms-fs, 1)); }
+.mytask-gap { margin-top: 10px; }
+
+/* 어두운 화면의 진행 단계. PC 서랍은 늘 밝아서 휴대폰 창에만 건다. */
+[data-theme='dark'] .mytask-sheet .mytask-step::before { background: #4b5563; }
+[data-theme='dark'] .mytask-sheet .mytask-step:is(.is-done, .is-now, .is-late)::before { background: #34d399; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-todo i { border-color: #6b7280; background: none; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-now i { box-shadow: 0 0 0 4px #312e81; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-late i { box-shadow: 0 0 0 4px #7f1d1d; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-done :is(b, small) { color: #6ee7b7; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-now :is(b, small) { color: #c7d2fe; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-late :is(b, small) { color: #fca5a5; }

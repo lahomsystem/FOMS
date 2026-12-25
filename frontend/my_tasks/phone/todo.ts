@@ -101,6 +101,18 @@ function asRow(row: AsDrawing, today: string): Html {
   });
 }
 
+/** 내 일정에서 고객 컨펌을 기다리는 줄을 펼쳤을 때의 도면과 단추. */
+export function confirmBody(row: Confirm): Html {
+  const drawing = drawingName(row.round);
+  return html`${picture('zoom', row.id, `${row.name} ${drawing}`, row.files)}
+    <p class="mytask-fact"><b>${drawing}</b> · ${confirmSub(row)}</p>
+    ${confirmActions(row)}`;
+}
+
+function confirmActions(row: Confirm): Html {
+  return actions(row.id, pick(isSentOnce(row) ? SENT_BUTTONS : UNSENT_BUTTONS, row.can), NOT_MINE);
+}
+
 function confirmRow(row: Confirm, today: string): Html {
   const drawing = drawingName(row.round);
   return todoRow({
@@ -110,7 +122,7 @@ function confirmRow(row: Confirm, today: string): Html {
     sub: confirmSub(row),
     body: () => html`${picture('zoom', row.id, `${row.name} ${drawing}`, row.files)}
       <p class="mytask-fact"><b>${drawing}</b> · ${row.due ? `시공 ${dayAndLeft(row.due, today)}` : '시공일 미정'}</p>
-      ${actions(row.id, pick(isSentOnce(row) ? SENT_BUTTONS : UNSENT_BUTTONS, row.can), NOT_MINE)}`,
+      ${confirmActions(row)}`,
   });
 }
 

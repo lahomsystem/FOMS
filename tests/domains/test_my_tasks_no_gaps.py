@@ -3,7 +3,7 @@
 규칙마다 보는 시험은 다른 파일에 있다. 여기서는 어떻게 섞여도 지켜야 하는 두 가지만 본다.
 
 1. 시공이 안 끝난 내 주문은 내 일정 어딘가에 나온다.
-2. 남은 일이 있는 주문에는 다 됐다는 초록 딱지가 붙지 않는다.
+2. 시공이 안 끝난 주문은 다섯 단계가 모두 끝난 것으로 나오지 않는다.
 """
 
 from __future__ import annotations
@@ -47,6 +47,10 @@ def _places(data: MyTasks) -> dict[int, set[tuple[str, str]]]:
     for key in ("overdue", "undated"):
         for row in data[key]:
             found.setdefault(row["id"], set()).add((key, row["kind"]))
+    for row in data["builds"]:
+        found.setdefault(row["id"], set()).add((row["due"], "construction"))
+    for row in data["unbuilt"]:
+        found.setdefault(row["id"], set()).add(("undated", "construction"))
     for row in data["schedule"]:
         found.setdefault(row["id"], set()).add((row["date"], row["kind"]))
     for row in data["unplanned"]:
@@ -82,23 +86,18 @@ def test_시공이_안_끝난_주문은_어떻게_섞여도_내_일정에_나온
 
 
 @pytest.mark.parametrize("stage", STAGES)
-def test_남은_일이_있으면_다_됐다는_딱지가_안_붙는다(seller, stage):
+def test_시공이_안_끝났으면_남은_단계가_늘_하나_보인다(seller, stage):
     statuses = ("", "WAITING", "TRANSFERRED", "RETURNED", "CONFIRMED", "transferred", "returned")
-    ready = {"PRODUCTION": COMING, "CONSTRUCTION": COMING}.get(stage)
-    cases = {}
-    for status, old, built in product(statuses, (False, True), (PASSED, "2026-12-24", COMING)):
+    for status, old, built in product(statuses, (False, True), ("", "2026-12-24", COMING)):
         doc = {"drawing": {"status": status}} if old else arrived("2026-12-21T10:00", status=status)
-        cases[put_order(seller, stage, measured=PASSED, built=built, **doc)] = (status, old, built)
+        put_order(seller, stage, measured=PASSED, built=built, **doc)
     data = board(seller)
-    done = {
-        cases[row["id"]]
-        for row in (*data["overdue"], *data["schedule"])
-        if any(tone == "ok" for tone, _ in row["tags"])
-    }
-    left = {
-        case for case in done
-        if case[0].upper() in ("TRANSFERRED", "RETURNED") or (case[2] != ready and stage != "CONSTRUCTION")
-    }
-    assert left == set()
-    assert not any(case[2] == PASSED for case in done)
-    assert bool(done) is (ready is not None)
+    rows = [*data["builds"], *data["unbuilt"]]
+    assert len(rows) == len(statuses) * 6
+    for row in rows:
+        states = [step["state"] for step in row["steps"]]
+        now = states.index("now")
+        assert states == ["done"] * now + ["now"] + ["todo"] * (4 - now)
+        assert row["steps"][now]["note"]
+        if stage != "CONSTRUCTION":
+            assert now < 4

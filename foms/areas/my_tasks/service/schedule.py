@@ -1,4 +1,4 @@
-"""잡혀 있는 시공 · 실측 · AS 일정. 시공일이 지났는데 안 끝난 주문은 따로 모은다."""
+"""잡혀 있는 실측 · AS 일정과, 시공일이 지났는데 안 끝난 주문."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from foms.areas.my_tasks.service.days import next_day
 from foms.areas.my_tasks.service.gather import Gathered
 from foms.areas.my_tasks.service.row_text import as_text, items_text
 from foms.areas.my_tasks.service.stages import before_done, before_drawing
-from foms.areas.my_tasks.service.tags import build_tags
+from foms.areas.my_tasks.service.tags import missed_tags
 from foms.services.feature_flags import is_item_construction_done_enabled
 from foms.services.orders.item_construction_done import is_split_order, remaining_lines
 from foms.services.orders.sales_delivery_link import read_link
@@ -18,37 +18,32 @@ from foms.services.orders.sales_delivery_link import read_link
 __all__ = ["overdue", "schedule"]
 
 #: 같은 날에 서는 차례.
-_KINDS: tuple[ScheduleKind, ...] = ("construction", "measurement", "as")
+_KINDS: tuple[ScheduleKind, ...] = ("measurement", "as")
 
 
-def schedule(
-    got: Gathered, as_drawings: Sequence[AsDrawing], left: Mapping[int, int]
-) -> list[ScheduleRow]:
-    """오늘부터 날짜순. 같은 날은 시공 · 실측 · AS 차례이고, 그 안에서는 주문 번호 순이다.
-
-    Args:
-        left: 주문마다 남은 잔금(원).
-    """
+def schedule(got: Gathered, as_drawings: Sequence[AsDrawing]) -> list[ScheduleRow]:
+    """오늘부터 날짜순. 같은 날은 실측 · AS 차례이고, 그 안에서는 주문 번호 순이다."""
     unchecked = {row["id"] for row in as_drawings}
     rows = []
     for one in got.mine:
         for kind, day, item in _plans(got, one.id):
-            tags: list[Tag] = []
-            if kind == "construction":
-                tags = build_tags(got, one, day, left.get(one.id, 0))
-            elif kind == "as" and one.id in unchecked:
-                tags = [("warn", "AS 도면 확인 전")]
+            is_unchecked = kind == "as" and one.id in unchecked
+            tags: list[Tag] = [("warn", "AS 도면 확인 전")] if is_unchecked else []
             rows.append(_row(got, one.id, kind, day, item, tags))
     return sorted(rows, key=lambda row: (row["date"], _KINDS.index(row["kind"]), row["id"]))
 
 
 def overdue(got: Gathered, left: Mapping[int, int]) -> list[ScheduleRow]:
-    """시공일이 지났는데 시공이 안 끝난 주문. 최근에 지난 것부터 서고, 줄의 날짜는 마지막으로 지난 시공일이다."""
+    """시공일이 지났는데 시공이 안 끝난 주문. 최근에 지난 것부터 서고, 줄의 날짜는 마지막으로 지난 시공일이다.
+
+    Args:
+        left: 주문마다 남은 잔금(원).
+    """
     rows = []
     for one in got.mine:
         day = _missed_day(got, one) if before_drawing(one) or before_done(one) else ""
         if day:
-            tags = build_tags(got, one, day, left.get(one.id, 0))
+            tags = missed_tags(got, one, left.get(one.id, 0))
             rows.append(_row(got, one.id, "construction", day, items_text(got, one.id), tags))
     return sorted(rows, key=lambda row: (row["date"], row["id"]), reverse=True)
 
@@ -90,8 +85,6 @@ def _plans(got: Gathered, order_id: int) -> Iterator[tuple[ScheduleKind, str, st
     영업이 전하러 가는 날은 가장 가까운 하루만 적는다. 그날 시공팀도 가면 시공팀 줄만 남긴다.
     """
     days, today = got.days[order_id], got.today.isoformat()
-    for day in _coming(days.construction, today):
-        yield "construction", day, items_text(got, order_id)
     for day in _coming(days.measurement, today):
         yield "measurement", day, items_text(got, order_id)
     visits = _coming(days.visits, today)

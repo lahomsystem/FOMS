@@ -49,8 +49,7 @@ class Gathered:
     Attributes:
         now: 지금 시각(한국 시각).
         mine: 내 주문 전부.
-        orders: 문서째 읽은 주문. AS 가 열렸거나, 고객 컨펌을 기다리거나, 도면을 고치거나, 시공 줄이 나올 수
-            있거나, 실측일이 비었을지 모르는 주문이다.
+        orders: 문서째 읽은 주문. AS 가 열렸거나, 고객 컨펌을 기다리거나, 고객 줄이 나올 주문이다.
         days: 주문마다 시공 · 실측 · AS 가는 날. 내 주문은 모두 들어 있다.
         words: 줄에 적을 이름 · 전화 · 주소 · 품목. 화면에 나올 수 있는 주문은 모두 들어 있다.
         records: 고객 컨펌을 기다리는 주문의 보낸 기록과 링크.
@@ -93,15 +92,15 @@ def gather(db: Session | scoped_session, user: Any, now: datetime.datetime) -> G
             now.date(), max_business_days=_PAY_BUSINESS_DAYS, window_days=_PAY_WINDOW_DAYS
         )
     )
-    since = (now.date() - _MONTH).isoformat()
+    since, today = (now.date() - _MONTH).isoformat(), now.date().isoformat()
     orders = whole_orders(
-        db, [one.id for one in mine if _needs_document(one, rows.get(one.id, ()), since)]
+        db, [one.id for one in mine if _needs_document(one, rows.get(one.id, ()), since, today)]
     )
     for order in orders.values():
         set_committed_value(order, "structured_data", _tidy(order.structured_data))
         set_committed_value(order, "schedule_dates", rows.get(order.id, []))
     handed = _handed_days(db, [orders[one.id] for one in mine if one.as_open])
-    remake, today = remake_enabled(), now.date().isoformat()
+    remake = remake_enabled()
     days = {
         one.id: order_days(
             one,
@@ -127,18 +126,23 @@ def gather(db: Session | scoped_session, user: Any, now: datetime.datetime) -> G
     )
 
 
-def _needs_document(one: MineOrder, rows: Sequence[OrderScheduleDate], since: str) -> bool:
-    """문서를 통째로 봐야 가릴 수 있는 주문인지. 시공 줄이 나올 주문은 남은 잔금을 셈하느라 문서를 본다.
+def _needs_document(
+    one: MineOrder, rows: Sequence[OrderScheduleDate], since: str, today: str
+) -> bool:
+    """문서를 통째로 봐야 하는 주문인지. 고객 줄이 나올 주문은 단계마다 끝난 날과 남은 잔금을 문서에서 읽는다.
 
     Args:
-        since: 시공이 끝난 주문은 이날 시공한 것부터 본다.
+        since: 시공이 끝난 주문은 이날 시공한 것부터, 실측만 다녀온 주문은 이날 실측한 것부터 본다.
     """
-    if one.as_open or one.awaits_confirm or being_drawn(one):
-        return True
-    if one.maybe_unmeasured and not real_days(row.date for row in rows if row.kind == "measurement"):
+    if one.as_open or one.awaits_confirm or being_drawn(one) or before_done(one):
         return True
     builds = real_days(row.date for row in rows if row.kind != "measurement")
-    return bool(builds) and (builds[-1] >= since or before_drawing(one) or before_done(one))
+    if builds and (builds[-1] >= since or before_drawing(one)):
+        return True
+    if not before_drawing(one):
+        return False
+    measured = real_days(row.date for row in rows if row.kind == "measurement")
+    return not measured or since <= measured[-1] < today
 
 
 def _tidy(doc: Any) -> dict[str, Any]:

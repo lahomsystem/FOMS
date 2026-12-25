@@ -10,8 +10,18 @@ from foms.services.drawing_workbench_read_model import (
 )
 from foms.services.orders.schedule_row_kind import CONSTRUCTION_STAGE_CODES
 
-__all__ = ["before_done", "before_drawing", "being_drawn", "drawing_arrived", "is_built"]
+__all__ = [
+    "before_done",
+    "before_drawing",
+    "being_drawn",
+    "drawing_arrived",
+    "in_production",
+    "is_built",
+    "is_measuring",
+    "to_be_built",
+]
 
+_MEASURING = ("MEASURE", "실측")
 _BEFORE_PRODUCTION = (*DRAWING_STAGE_CODES, *CONFIRM_STAGE_CODES)
 _BEFORE_DONE = (*_BEFORE_PRODUCTION, *PRODUCTION_TAB_STAGE_CODES, *CONSTRUCTION_STAGE_CODES)
 _BUILT = (
@@ -25,6 +35,21 @@ _SENT_BACK = "RETURNED"
 def before_drawing(one: MineOrder) -> bool:
     """실측이 아직 안 끝난 주문인지."""
     return one.stage in BEFORE_DRAWING_STAGES
+
+
+def is_measuring(one: MineOrder) -> bool:
+    """접수가 끝나 실측 단계에 있는 주문인지."""
+    return one.stage in _MEASURING
+
+
+def in_production(one: MineOrder) -> bool:
+    """생산 단계인지."""
+    return one.stage in PRODUCTION_TAB_STAGE_CODES
+
+
+def to_be_built(one: MineOrder) -> bool:
+    """만들기가 끝나 시공만 남은 단계인지."""
+    return one.stage in CONSTRUCTION_STAGE_CODES
 
 
 def before_done(one: MineOrder) -> bool:

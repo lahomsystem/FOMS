@@ -1,4 +1,4 @@
-"""영업 '내 할 일'의 일정 — 오늘부터 잡혀 있는 시공 · 실측 · AS 와, 시공일이 지났는데 안 끝난 주문."""
+"""영업 '내 할 일'의 일정 — 오늘부터 잡혀 있는 실측 · AS 와, 시공일이 지났는데 안 끝난 주문."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from foms.areas.my_tasks.service.schedule import overdue, schedule
 from models import Order, User
 from tests.support.my_tasks_orders import (
     NOW,
-    arrived,
     as_round,
     make_seller,
     opened_as,
@@ -35,7 +34,7 @@ def seller(app) -> User:
 def rows_of(user: User) -> list[ScheduleRow]:
     db_session.expire_all()
     got = gather(db_session, user, NOW)
-    return schedule(got, as_drawings(got), unpaid(got))
+    return schedule(got, as_drawings(got))
 
 
 def _late(user: User) -> list[ScheduleRow]:
@@ -81,14 +80,13 @@ def put_as(
     })
 
 
-def test_같은_날은_시공_실측_AS_차례이고_그_안에서는_주문_번호_순이다(seller):
+def test_같은_날은_실측_AS_차례이고_그_안에서는_주문_번호_순이다(seller):
     visit = put_as(seller, visit="2026-12-28")
     measure = put_order(seller, "MEASURE", measured="2026-12-28")
-    builds = [put_order(seller, "PRODUCTION", built="2026-12-28") for _ in range(2)]
+    put_order(seller, "PRODUCTION", built="2026-12-28")
     sooner = put_order(seller, "MEASURE", measured="2026-12-27")
     assert _plans(seller) == [
-        ("2026-12-27", MEASURE, sooner), ("2026-12-28", BUILD, builds[0]), ("2026-12-28", BUILD, builds[1]),
-        ("2026-12-28", MEASURE, measure), ("2026-12-28", AS, visit),
+        ("2026-12-27", MEASURE, sooner), ("2026-12-28", MEASURE, measure), ("2026-12-28", AS, visit),
     ]
 
 
@@ -100,20 +98,10 @@ def test_줄에는_손님과_주소와_품목을_적는다(seller):
     }]
 
 
-def test_제품마다_시공일이_다르면_날마다_한_줄씩_나온다(seller):
-    number = put_order(seller, "PRODUCTION", built="2026-12-28", items=[
-        {"product_name": "붙박이장", "construction_date": "2026-12-28"},
-        {"product_name": "신발장", "construction_date": "2026-12-30"},
-        {"product_name": "책장", "construction_date": "2026-12-30"},
-    ])
-    assert _plans(seller) == [("2026-12-28", BUILD, number), ("2026-12-30", BUILD, number)]
-
-
 def test_지난_날은_안_나오고_오늘은_나온다(seller):
-    number = put_order(seller, "CONSTRUCTION", built="2026-12-23, 2026-12-24")
-    put_order(seller, "MEASURE", measured="2026-12-23")
+    number = put_order(seller, "MEASURE", measured="2026-12-23, 2026-12-24")
     put_as(seller, visit="2026-12-23")
-    assert _plans(seller) == [("2026-12-24", BUILD, number)]
+    assert _plans(seller) == [("2026-12-24", MEASURE, number)]
 
 
 @pytest.mark.parametrize(("content", "item"), [
@@ -127,28 +115,12 @@ def test_AS_줄에는_접수_내용의_첫_줄을_적는다(seller, content, ite
     assert _items(seller) == [item]
 
 
-def test_AS_와_시공이_같은_날이면_두_줄이다(seller):
-    number = put_as(seller, "CONSTRUCTION", visit="2026-12-28", built="2026-12-28",
-                    shipment={"main_installers": ["가상기사"]})
-    assert _plans(seller) == [("2026-12-28", BUILD, number), ("2026-12-28", AS, number)]
-
-
 def test_자가실측을_마친_주문의_실측일은_안_나온다(seller):
     checks = ("measurement_completed", "regional_sales_order_upload", "regional_blueprint_sent", "regional_order_upload")
     done = {"is_self_measurement": True, **dict.fromkeys(checks, True)}
     put_order(seller, "MEASURE", measured="2026-12-28", columns=done)
     left = put_order(seller, "MEASURE", measured="2026-12-28", columns={**done, "regional_order_upload": False})
     assert _plans(seller) == [("2026-12-28", MEASURE, left)]
-
-
-@pytest.mark.parametrize(("switch", "days"), [("1", ["2026-12-29"]), ("0", [])])
-def test_재시공으로_다시_가는_날은_재시공을_켰을_때만_시공으로_나온다(seller, monkeypatch, switch, days):
-    monkeypatch.setenv("FOMS_REMAKE_ENABLED", switch)
-    put_order(seller, "CONSTRUCTION", built="2026-12-20", columns={"remake_status": "MADE"}, remake={
-        "current_cycle_id": "again",
-        "cycles": [{"cycle_id": "again", "status": "MADE", "visit": {"date": "2026-12-29", "workers": ["가상기사"]}}],
-    })
-    assert [(row["date"], row["kind"]) for row in rows_of(seller)] == [(day, BUILD) for day in days]
 
 
 def test_시공을_마친_뒤_다시_잡은_시공일은_AS_로_나온다(seller):
@@ -163,7 +135,7 @@ def test_끝난_AS_는_안_나온다(seller):
 
 
 def test_남의_주문은_안_나온다(seller):
-    put_order(make_seller("other", "다른영업"), "PRODUCTION", built="2026-12-28")
+    put_order(make_seller("other", "다른영업"), "MEASURE", measured="2026-12-28")
     assert rows_of(seller) == []
 
 
@@ -239,100 +211,9 @@ def test_시공팀과_영업이_같은_날_가면_시공팀_줄만_남는다(sel
     assert _items(seller) == ["문짝 수정"]
 
 
-# 시공 줄 딱지: 시공일까지 남은 일을 빠짐없이
+# 줄에 붙는 딱지
 
-SELF_DONE = dict.fromkeys(
-    ("is_self_measurement", "measurement_completed", "regional_sales_order_upload", "regional_blueprint_sent",
-     "regional_order_upload"), True,
-)
-#: 3영업일의 마지막 날과 그다음 날. 12/25 는 쉬는 날이고 그다음은 주말이다.
-SOON, FAR = "2026-12-30", "2026-12-31"
 OWES = {"totals": {"balance_amount": 480_000}}
-
-
-def _tags(user: User, stage: str, built: str = FAR, **more: Any) -> list[tuple[str, str]]:
-    """그 단계의 주문 하나를 넣고 시공 줄에 붙은 딱지를 본다."""
-    number = put_order(user, stage, built=built, **more)
-    (found,) = (row["tags"] for row in rows_of(user) if row["id"] == number and row["kind"] == BUILD)
-    return found
-
-
-@pytest.mark.parametrize(("stage", "more", "text"), [
-    ("RECEIVED", {}, "실측일 미정"),
-    ("MEASURE", {}, "실측일 미정"),
-    ("MEASURE", {"measured": "추후통보"}, "실측일 미정"),
-    ("MEASURE", {"measured": "2026-12-24"}, "실측 12/24"),
-    ("실측", {"measured": "2026-12-20, 2026-12-30"}, "실측 12/30"),
-    ("MEASURE", {"measured": "2026-12-23"}, "실측 완료 전"),
-    ("MEASURE", {"columns": SELF_DONE}, "실측 완료 전"),
-    ("DRAWING", {}, "도면 작업 중"),
-    ("DRAWING", arrived("2026-12-21T10:00", status="RETURNED"), "도면 작업 중"),
-    ("DRAWING", arrived("2026-12-21T10:00"), "고객컨펌 전"),
-    ("CONFIRM", arrived("2026-12-21T10:00"), "고객컨펌 전"),
-    ("CONFIRM", arrived("2026-12-21T10:00", status="CONFIRMED"), "생산 전"),
-    ("PRODUCTION", arrived("2026-12-21T10:00"), "고객컨펌 전"),
-    ("PRODUCTION", arrived("2026-12-21T10:00", status="RETURNED"), "도면 작업 중"),
-])
-def test_시공_줄에는_아직_안_끝난_단계를_적는다(seller, stage, more, text):
-    assert _tags(seller, stage, **more) == [("warn", text)]
-
-
-@pytest.mark.parametrize("stage", ["PRODUCTION", "생산", "CONSTRUCTION", "시공"])
-def test_남은_일이_없으면_확인_끝이라고_적는다(seller, stage):
-    assert _tags(seller, stage) == [("ok", "✓ 확인 끝")]
-
-
-@pytest.mark.parametrize("stage", ["COMPLETED", "CS"])
-def test_오늘_시공이_끝난_주문은_시공_완료라고_적는다(seller, stage):
-    assert _tags(seller, stage, "2026-12-24", stage_at=recent()) == [("ok", "✓ 시공 완료")]
-
-
-def test_시공이_끝났다는데_갈_날이_남은_주문에는_다_됐다고_적지_않는다(seller):
-    assert _tags(seller, "COMPLETED", FAR, stage_at=recent()) == []
-    assert _tags(seller, "COMPLETED", FAR, stage_at=recent(), **OWES) == [("warn", "잔금 48만")]
-
-
-@pytest.mark.parametrize(("status", "text"), [
-    ("TRANSFERRED", "고객컨펌 전"), ("returned", "도면 작업 중"), ("CONFIRMED", "생산 전"),
-])
-def test_도면_상태가_옛_칸에만_있어도_남은_일을_적는다(seller, status, text):
-    assert _tags(seller, "CONFIRM", drawing={"status": status}) == [("warn", text)]
-
-
-def test_시공_직전에_도면이_다시_오면_확인_끝이_아니다(seller):
-    assert _tags(seller, "CONSTRUCTION", **arrived("2026-12-23T10:00")) == [("warn", "고객컨펌 전")]
-
-
-def test_어디까지_왔는지_모르는_옛_주문에는_다_됐다고_적지_않는다(seller):
-    assert _tags(seller, "보류") == []
-
-
-@pytest.mark.parametrize(("built", "expected"), [
-    ("2026-12-24", ("risk", "출고 전")), ("2026-12-25", ("risk", "출고 전")), ("2026-12-26", ("ok", "✓ 확인 끝")),
-])
-def test_생산_중인_주문은_시공_전날부터_출고_전이라고_적는다(seller, built, expected):
-    assert _tags(seller, "PRODUCTION", built) == [expected]
-
-
-@pytest.mark.parametrize(("built", "tone"), [("2026-12-24", "risk"), (SOON, "risk"), (FAR, "warn")])
-def test_쉬는_날을_빼고_사흘_안이면_급한_색이다(seller, built, tone):
-    assert _tags(seller, "DRAWING", built, **OWES) == [(tone, "도면 작업 중"), (tone, "잔금 48만")]
-
-
-def test_단계와_잔금이_함께_남으면_둘_다_적는다(seller):
-    assert _tags(seller, "PRODUCTION", "2026-12-25", **OWES) == [("risk", "출고 전"), ("risk", "잔금 48만")]
-    assert _tags(seller, "CONSTRUCTION", **OWES) == [("warn", "잔금 48만")]
-
-
-def test_잔금_확인을_누른_주문에는_잔금을_적지_않는다(seller):
-    assert _tags(seller, "CONSTRUCTION", payment={"balance_confirmed": True}, **OWES) == [("ok", "✓ 확인 끝")]
-
-
-def test_시공일이_여럿이면_날마다_그날에_맞는_딱지를_붙인다(seller):
-    put_order(seller, "PRODUCTION", built="2026-12-25, 2026-12-31", **OWES)
-    assert [row["tags"] for row in rows_of(seller)] == [
-        [("risk", "출고 전"), ("risk", "잔금 48만")], [("warn", "잔금 48만")],
-    ]
 
 
 def test_실측_줄에는_딱지가_없고_AS_줄에는_확인할_AS_도면이_있을_때만_붙는다(seller):
@@ -369,10 +250,9 @@ def test_시공이_끝났거나_어디까지_왔는지_모르는_주문은_지�
 
 
 def test_시공하러_갈_날이_남아_있으면_지난_주문이_아니다(seller):
-    today = put_order(seller, "CONSTRUCTION", built="2026-12-24")
-    again = put_order(seller, "CONSTRUCTION", built="2026-12-10, 2026-12-28")
+    put_order(seller, "CONSTRUCTION", built="2026-12-24")
+    put_order(seller, "CONSTRUCTION", built="2026-12-10, 2026-12-28")
     assert _late(seller) == []
-    assert [row["id"] for row in rows_of(seller)] == [today, again]
 
 
 _SHOES, _BOOKS = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
@@ -392,7 +272,6 @@ def test_제품마다_날이_다른_주문은_못_끝낸_앞_제품이_지난_�
     assert [(row["date"], row["id"], row["tags"]) for row in _late(seller)] == [
         ("2026-12-20", number, [("risk", "시공 완료 전")]),
     ]
-    assert [(row["date"], row["id"]) for row in rows_of(seller)] == [("2026-12-29", number)]
 
 
 def test_앞_제품에_시공_끝_표시가_있으면_지난_주문이_아니다(seller):
@@ -434,5 +313,5 @@ def test_남의_주문은_지난_주문에도_안_나온다(seller):
 ])
 def test_문서가_깨진_주문이_있어도_다른_주문은_그대로_나온다(seller, broken):
     break_doc(put_as(seller, visit="2026-12-28"), broken)
-    fine = put_order(seller, "PRODUCTION", built="2026-12-29")
-    assert ("2026-12-29", BUILD, fine) in _plans(seller)
+    fine = put_order(seller, "MEASURE", measured="2026-12-29")
+    assert ("2026-12-29", MEASURE, fine) in _plans(seller)

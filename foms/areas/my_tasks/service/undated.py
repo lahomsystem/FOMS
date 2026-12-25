@@ -1,46 +1,49 @@
-"""실측 · 시공 · AS 날짜를 아직 정하지 못한 주문."""
+"""시공일이나 AS 방문일을 아직 정하지 못한 주문."""
 
 from __future__ import annotations
 
 from foms.areas.my_tasks.queries.mine import MineOrder
-from foms.areas.my_tasks.schemas import ScheduleKind, UndatedRow, Unplanned
+from foms.areas.my_tasks.schemas import UndatedRow, Unplanned
 from foms.areas.my_tasks.service.ages import kst_text
 from foms.areas.my_tasks.service.days import last_day, next_day, visit_day
 from foms.areas.my_tasks.service.gather import Gathered
 from foms.areas.my_tasks.service.row_text import as_text, items_text
 from foms.areas.my_tasks.service.stages import before_done, before_drawing
 from foms.services.datetime_kst import parse_datetime_utc
-from foms.services.erp_permissions import can_edit_construction_schedule
 from foms.services.measurement_undated import is_measurement_undated
 from foms.services.orders.sales_delivery_link import STATUS_ASSIGNED, derive_display_state
 from foms.services.shipment_dashboard_helpers import is_sales_delivery_order
 
-__all__ = ["undated", "unplanned"]
+__all__ = ["undated", "unplanned", "without_build_day"]
 
 #: 영업이 전하기로만 하고 함께 갈 실측 주문은 아직 안 고른 상태.
 _NOT_PLANNED = "unassigned"
 
 
 def undated(got: Gathered) -> list[UndatedRow]:
-    """시공 · AS · 실측 차례이고, 그 안에서는 주문 번호 순이다. AS 와 시공이 둘 다 미정이면 두 줄이다.
-
-    실측한 지 한 달이 넘도록 시공일이 없는 주문은 `unplanned` 가 따로 모은다.
-
-    여기서 넣는 날짜는 시공일뿐이다. 실측일은 CS팀이 잡고, AS 방문일은 AS 화면에서 잡는다.
-    """
-    can_build = can_edit_construction_schedule(got.user)
+    """AS 방문일이 없는 주문. 주문 번호 순이다. 방문일은 AS 화면에서 잡는다."""
     return [
-        *(_row(got, one, "construction", can_build) for one in got.mine if _unbuilt(got, one)),
-        *(_row(got, one, "as", False) for one in got.mine if _unvisited(got, one)),
-        *(_row(got, one, "measurement", False) for one in got.mine if _unmeasured(got, one)),
+        UndatedRow(
+            kind="as", id=one.id, name=got.words[one.id].name, item=as_text(got, one.id)
+        )
+        for one in got.mine
+        if _unvisited(got, one)
     ]
 
 
-def _row(got: Gathered, one: MineOrder, kind: ScheduleKind, can_set: bool) -> UndatedRow:
-    item = as_text(got, one.id) if kind == "as" else items_text(got, one.id)
-    return UndatedRow(
-        kind=kind, id=one.id, name=got.words[one.id].name, item=item, can_set=can_set
-    )
+def without_build_day(got: Gathered) -> list[MineOrder]:
+    """시공일이 없는 주문. 시공일만 잡으면 되는 것이 먼저이고, 실측일도 없는 것이 뒤다. 그 안에서는 주문 번호 순이다.
+
+    실측한 지 한 달이 넘도록 시공일이 없는 주문은 `unplanned` 가 따로 모은다.
+    """
+    ready = [one for one in got.mine if _unbuilt(got, one)]
+    first = {one.id for one in ready}
+    unmeasured = [
+        one
+        for one in got.mine
+        if one.id not in first and not got.days[one.id].construction and _unmeasured(got, one)
+    ]
+    return ready + unmeasured
 
 
 def _unmeasured(got: Gathered, one: MineOrder) -> bool:

@@ -139,6 +139,7 @@ def _everything(seller: User, ref: int) -> list[int]:
         _measured_later(seller),
         _not_built_in_time(seller),
         _built_unpaid(seller),
+        put_order(seller, "CS", name="가상방문", columns=_AS, **opened_as()),
         put_order(seller, "MEASURE", measured="2026-10-02"),
     ]
 
@@ -226,6 +227,8 @@ _ROWS = {
     "confirms": schemas.Confirm,
     "payments": schemas.Payment,
     "waiting": schemas.Waiting,
+    "builds": schemas.Build,
+    "unbuilt": schemas.Build,
     "overdue": schemas.ScheduleRow,
     "unpaid_after": schemas.Payment,
     "schedule": schemas.ScheduleRow,
@@ -250,6 +253,8 @@ def test_답의_칸이_약속한_모양과_같다(app):
         for row in data[key]:
             assert set(row) == set(get_type_hints(shape)), key
             seen.add(row["id"])
+    for row in [*data["builds"], *data["unbuilt"]]:
+        assert all(set(one) == set(schemas.Step.__annotations__) for one in row["steps"])
     for row in [*data["as_drawings"], *data["confirms"]]:
         assert row["files"]
         assert all(set(one) == set(schemas.DrawingFile.__annotations__) for one in row["files"])
@@ -268,17 +273,17 @@ def test_단추에_적을_숫자는_할_일_목록의_줄_수다(app):
     assert data["counts"]["late"] == sum(row["late"] for row in data["confirms"])
 
 
-def test_일정_탭에_적을_숫자는_급한_색_딱지가_붙은_주문의_수다(seller):
-    """시공일이 여럿인 주문은 한 번만 센다. 시공일이 멀거나, 다 됐거나, 시공이 끝난 주문은 세지 않는다."""
+def test_일정_탭에_적을_숫자는_지금_단계가_늦은_주문의_수다(seller):
+    """시공일이 여럿인 주문은 한 번만 센다. 시공일이 지났거나, 오늘까지 끝내면 되거나, 다 만든 주문은 세지 않는다."""
     _not_built_in_time(seller)
-    put_order(seller, "PRODUCTION", built="2026-12-24, 2026-12-25")
+    put_order(seller, "PRODUCTION", built="2026-12-24, 2026-12-28")
+    put_order(seller, "DRAWING", built="2026-12-29")
     put_order(seller, "DRAWING", built="2026-12-30")
-    put_order(seller, "DRAWING", built="2026-12-31")
-    put_order(seller, "CONSTRUCTION", built="2026-12-28")
+    put_order(seller, "CONSTRUCTION", built="2026-12-24")
     _built_unpaid(seller)
     _as_with_drawing(seller)
 
-    assert board(seller)["counts"]["risky"] == 3
+    assert board(seller)["counts"]["risky"] == 2
 
 
 def test_주문이_없으면_모든_목록이_비어_있다(app):

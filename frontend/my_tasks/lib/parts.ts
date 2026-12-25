@@ -1,8 +1,8 @@
 /** 휴대폰 창과 PC 서랍이 똑같이 그리는 조각. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from './links';
-import { dayAndLeft, dayText, kindWord, waitingDue, waitingText } from './text';
-import type { Payment, Tag, UndatedRow, Unowned, Unplanned, Waiting } from './types';
+import { dayAndLeft, dayText, waitingDue, waitingText } from './text';
+import type { Build, Payment, ScheduleRow, Tag, Unowned, Unplanned, Waiting } from './types';
 
 /** 누를 수 있는 일이 없는 줄에 단추 대신 적는 글. */
 export const NOT_MINE = '지정된 주문 담당자만 처리할 수 있습니다.';
@@ -11,7 +11,7 @@ export const ONLY_LOOKS = '보기만 할 수 있는 계정이라 처리할 수 �
 
 const SLOW_DAYS = 2;
 
-const CHIPS: Record<Tag[0], string> = { risk: 'mytask-chip--risk', warn: 'mytask-chip--warn', ok: 'mytask-chip--ok' };
+const CHIPS: Record<Tag[0], string> = { risk: 'mytask-chip--risk', warn: 'mytask-chip--warn' };
 
 export function orderNo(id: number): Html {
   return html`<span class="mytask-no">#${id}</span>`;
@@ -21,14 +21,15 @@ export function tagChip(tag?: Tag): Html {
   return tag ? html`<span class="mytask-chip ${CHIPS[tag[0]]}">${tag[1]}</span>` : NOTHING;
 }
 
-/** 날짜 미정 줄의 날짜 칸. 여기서 넣을 수 없는 날짜면 '미정'이라고만 적는다. */
-export function dateBox(row: UndatedRow, today: string): Html {
-  const label = row.kind === 'as' ? '방문일' : `${kindWord(row.kind)}일`;
-  if (!row.can_set) return html`<span class="mytask-none">${label} 미정</span>`;
+/** AS 방문일은 CS팀이 잡으므로 여기서는 미정이라고만 적는다. */
+export const NO_VISIT_DAY = html`<span class="mytask-none">방문일 미정</span>`;
+
+/** 시공일이 없는 줄의 날짜 칸. */
+export function dateBox({ id, name }: Build, today: string): Html {
   return html`<label class="mytask-date">
-    <span>${label}</span>
+    <span>시공일</span>
     <input type="date" class="form-control form-control-sm erp-dashboard-date-input" min="${today}" max="9999-12-31"
-      data-mytask-date data-mytask-id="${row.id}" aria-label="${row.name} ${label}">
+      data-mytask-date data-mytask-id="${id}" aria-label="${name} 시공일">
   </label>`;
 }
 
@@ -76,6 +77,16 @@ export function unownedBox(rows: readonly Unowned[], today: string, opened: Read
     return orderLine(id, name, manager ? `${manager} · ${day}` : day, on);
   });
   return foldBox('unowned', title, list, opened);
+}
+
+/** 시공일이 지났는데 [시공 완료]를 안 누른 주문. */
+export function lateBox(rows: readonly ScheduleRow[], opened: ReadonlySet<string>, on: 'phone' | 'desk'): Html {
+  if (!rows.length) return NOTHING;
+  const list = rows.map(({ id, name, date, tags }) => {
+    const left = tags.map(([, text]) => text);
+    return orderLine(id, name, [`시공 ${dayText(date)}`, ...left].join(' · '), on);
+  });
+  return foldBox('late', html`시공일 지남 · 시공 완료 전 <b>${rows.length}건</b>`, list, opened);
 }
 
 /** 시공은 끝났는데 잔금이 남은 주문. */

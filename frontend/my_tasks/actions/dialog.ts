@@ -3,7 +3,7 @@ import { type Html, NOTHING, html, setHtml } from '../../shell/html';
 import { hideModal, isBigPhotoOpen } from '../../shell/shared-scripts';
 import { closeRow } from '../lib/open-row';
 import { refreshBoard } from '../lib/board';
-import type { Answer } from './call';
+import type { Answer, Fields } from './call';
 import { hideNotice, showNotice } from './notice';
 
 interface OpensWith {
@@ -120,7 +120,9 @@ function setWaiting(dialog: HTMLElement, waiting: boolean): void {
 }
 
 /** 한 번만 보낸다. 답이 올 때까지 창을 닫지 못하고, 거절되면 창을 둔 채 까닭을 적는다. */
-export async function submit(dialog: HTMLElement, ask: () => Promise<Answer>, doneText: string): Promise<Answer | null> {
+export async function submit(
+  dialog: HTMLElement, ask: () => Promise<Answer>, doneText: string | ((fields: Fields) => string),
+): Promise<Answer | null> {
   if (dialog.hasAttribute('data-waiting')) return null;
   showError(dialog, '');
   setWaiting(dialog, true);
@@ -128,7 +130,7 @@ export async function submit(dialog: HTMLElement, ask: () => Promise<Answer>, do
   setWaiting(dialog, false);
   if (answer.ok) {
     closeDialog(dialog);
-    finish(doneText);
+    finish(typeof doneText === 'string' ? doneText : doneText(answer.fields));
   } else {
     showError(dialog, answer.message);
     if (answer.status === 409) void refreshBoard();
