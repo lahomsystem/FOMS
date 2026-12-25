@@ -1,13 +1,9 @@
 /** 담당자와 시공자 이름을 나누고 합친다. */
+import type { OrderDocument, WorkerEntry, WorkerNames } from './types';
 
-/**
- * 괄호 밖 구분자에서만 나눈다 — "백재현(2번, 3번)" 은 한 사람이다(MULTI-MGR-01, 운영 #5579).
- * @param {string} text 나눌 글
- * @param {string} separators 구분자 글자들(예: 쉼표와 줄바꿈)
- * @returns {string[]}
- */
-export function erpSplitNamesOutsideParens(text, separators) {
-    const parts = [];
+/** 괄호 밖에 있는 구분자에서만 나눈다. "홍길동(2번, 3번)" 은 한 사람이다. 구분자는 `",\n"` 처럼 한 글자씩 이어 적는다. */
+export function erpSplitNamesOutsideParens(text: string | null | undefined, separators: string): string[] {
+    const parts: string[] = [];
     let buf = "";
     let depth = 0;
     String(text == null ? "" : text).split("").forEach(function (ch) {
@@ -24,46 +20,34 @@ export function erpSplitNamesOutsideParens(text, separators) {
     return parts;
 }
 
-export const erpNormalizeConstructionWorkers =
-    window.erpNormalizeConstructionWorkers ||
-    function erpNormalizeConstructionWorkers(value) {
-        let rawValues;
-        if (Array.isArray(value)) {
-            rawValues = value;
-        } else {
-            rawValues = erpSplitNamesOutsideParens(value || "", ",\n");
+export function erpNormalizeConstructionWorkers(value: WorkerNames): string[] {
+    let rawValues: WorkerEntry[];
+    if (Array.isArray(value)) {
+        rawValues = value;
+    } else {
+        rawValues = erpSplitNamesOutsideParens(value || "", ",\n");
+    }
+    const workers: string[] = [];
+    rawValues.forEach(function (item) {
+        let rawName = item;
+        if (item && typeof item === "object") {
+            rawName = item.name || item.text || item.value || "";
         }
-        const workers = [];
-        rawValues.forEach(function (item) {
-            let rawName = item;
-            if (item && typeof item === "object") {
-                rawName = item.name || item.text || item.value || "";
-            }
-            const name = String(rawName || "").trim();
-            if (name && workers.indexOf(name) === -1) workers.push(name);
-        });
-        return workers;
-    };
+        const name = String(rawName || "").trim();
+        if (name && workers.indexOf(name) === -1) workers.push(name);
+    });
+    return workers;
+}
 
-export const erpFormatConstructionWorkers =
-    window.erpFormatConstructionWorkers ||
-    function erpFormatConstructionWorkers(value) {
-        return erpNormalizeConstructionWorkers(value).join("\n");
-    };
+export function erpFormatConstructionWorkers(value: WorkerNames): string {
+    return erpNormalizeConstructionWorkers(value).join("\n");
+}
 
 /**
- * 주소와 상세주소를 편집용 한 칸 문자열로 합친다 (ADDR-DUP-01).
- *
- * FOMS 정본 형태는 address_full 이 이미 상세주소를 품고 address_detail 은 빈 값이지만,
- * 외부 수집분·옛 문서에는 둘 다 들어 있는 행이 있다. 그대로 이어 붙이면 같은 동·호수가
- * 두 번 붙고, 저장 시 그 문자열이 주소로 굳는다(2026-08-14 운영 실측:
- * "… 103동 605호 103동 605호"). full 이 이미 detail 로 끝나면 붙이지 않는다.
- *
- * @param {string} full 전체 주소(address_full 또는 address_main).
- * @param {string} detail 상세주소(address_detail).
- * @returns {string} 편집 칸에 넣을 주소 문자열.
+ * 주소와 상세주소를 편집 칸 하나에 넣을 글로 합친다. 밖에서 모아 온 주문과 옛 주문은 전체 주소에 상세주소가 이미 들어 있는데도
+ * 상세주소 칸이 따로 차 있다. 그대로 이으면 동 · 호수가 두 번 적힌 채 저장되므로, 이미 그 글로 끝나면 붙이지 않는다.
  */
-export function erpJoinSiteAddress(full, detail) {
+export function erpJoinSiteAddress(full: string | null | undefined, detail: string | null | undefined): string {
     const base = (full || '').trim();
     const extra = (detail || '').trim();
     if (!extra) return base;
@@ -72,19 +56,18 @@ export function erpJoinSiteAddress(full, detail) {
 }
 
 /**
- * 주문 sd 의 담당자 전체 명단(대표가 맨 앞) — 서버 order_manager_names 와 같은 규칙(MULTI-MGR-01).
- * name 이 정본이다: name 이 names 안에 있으면 맨 앞으로, 없으면 name 만(옛 "김, 이" 한 칸은 나눈다).
- * @param {Object} sd structured_data
- * @returns {string[]}
+ * 담당자 모두의 이름을 대표부터 준다. 서버가 읽는 규칙과 같다. 대표 이름이 명단에 있으면 맨 앞으로 옮기고, 없으면 명단을 버리고
+ * 대표 칸만 쓴다. 옛 주문은 대표 칸에 "홍길동, 김철수" 처럼 여럿을 적었으므로 나눈다.
  */
-export function erpManagerNamesFromSd(sd) {
+export function erpManagerNamesFromSd(sd: OrderDocument | null | undefined): string[] {
     const manager = sd && sd.parties ? sd.parties.manager : null;
     const rawName = manager && typeof manager === 'object' ? manager.name : manager;
     const primary = erpNormalizeConstructionWorkers(erpSplitNamesOutsideParens(String(rawName || ''), ',/\n'));
     const names = erpNormalizeConstructionWorkers(manager && typeof manager === 'object' ? manager.names || [] : []);
-    if (!primary.length) return [];
-    if (primary.length === 1 && names.indexOf(primary[0]) !== -1) {
-        return [primary[0]].concat(names.filter(function (n) { return n !== primary[0]; }));
+    const [first] = primary;
+    if (first === undefined) return [];
+    if (primary.length === 1 && names.indexOf(first) !== -1) {
+        return [first].concat(names.filter(function (n) { return n !== first; }));
     }
     return primary;
 }

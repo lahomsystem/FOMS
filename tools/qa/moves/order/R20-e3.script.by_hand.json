@@ -1,0 +1,162 @@
+{
+  "erpResolveDepositAmount": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::저장된 주문에서 결제 값을 읽는다"
+  },
+  "erpResolveDiscountAmount": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::저장된 주문에서 결제 값을 읽는다"
+  },
+  "erpResolveCashReceipt": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::저장된 주문에서 결제 값을 읽는다"
+  },
+  "erpResolveBalanceNote": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::저장된 주문에서 결제 값을 읽는다"
+  },
+  "erpResolveFreeInputText": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::저장된 주문에서 결제 값을 읽는다"
+  },
+  "_erpNormalizePaymentData": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::저장된 주문에서 결제 값을 읽는다"
+  },
+  "_erpBoolConfirmed": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::참 · 거짓, 화면에 넣을 글, 전화번호를 다듬는다"
+  },
+  "formatPhoneAuto": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::참 · 거짓, 화면에 넣을 글, 전화번호를 다듬는다"
+  },
+  "erpCoerceAmount": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::금액 칸을 숫자로 읽는다"
+  },
+  "erpSumFreeInputAmountFromText": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 쌍점 뒤 금액이 없을 수 있음을 드러내어 읽는다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::금액 칸을 숫자로 읽는다"
+  },
+  "erpParseFreeInputAmount": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::합계와 직접 입력 금액을 셈한다"
+  },
+  "erpBuildTotals": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::합계와 직접 입력 금액을 셈한다"
+  },
+  "erpNormalizeConstructionWorkers": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::이름과 주소를 나누고 합친다"
+  },
+  "erpFormatConstructionWorkers": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::이름과 주소를 나누고 합친다"
+  },
+  "erpManagerNamesFromSd": {
+    "why": "대표 이름이 없을 때를 첫 이름이 있는지로 가린다. 주는 이름은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::이름과 주소를 나누고 합친다"
+  },
+  "_erpPaymentIconSrc": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::결제 그림을 고른다"
+  },
+  "ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 금액은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::라홈의 예약금이 표준 금액이 아닐 때만 황금 동전을 보인다"
+  },
+  "_erpShouldShowLahomDepositGold": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 발주사를 읽는 함수가 늘 있으므로 있는지 묻던 줄도 뺐다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::라홈의 예약금이 표준 금액이 아닐 때만 황금 동전을 보인다"
+  },
+  "_erpUpdatePaymentConfirmUI": {
+    "why": "확인된 모양과 확인 전 모양을 함수 둘로 나눴다. 잔금 방법을 그리는 함수는 공용 자리에서 찾는다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::예약금과 잔금의 확인 표시를 그린다"
+  },
+  "_erpRefreshDepositCoinVisual": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 그리는 것은 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::예약금 동전만 다시 그린다"
+  },
+  "getOrdererValue": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::발주사 칸을 읽고 직접 입력 칸으로 바꾼다"
+  },
+  "toggleOrdererUI": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::발주사 칸을 읽고 직접 입력 칸으로 바꾼다"
+  },
+  "erpRefreshSpecCalcForOrderer": {
+    "why": "단가 셈 스크립트를 공용 자리에서 찾는다. 없으면 그냥 지나가는 것도 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::단가를 다시 셈하게 한다"
+  },
+  "erpGetRegionalConstructionType": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::지방주문 칸과 상차일 칸을 맞춘다"
+  },
+  "erpIsPartnerRegionalOrder": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::지방주문 칸과 상차일 칸을 맞춘다"
+  },
+  "erpGetPartnerLoadDate": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::지방주문 칸과 상차일 칸을 맞춘다"
+  },
+  "erpSyncRegionalConstructionTypeVisibility": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::지방주문 칸과 상차일 칸을 맞춘다"
+  },
+  "syncWorkflowStageByOrderer": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::발주사가 바뀌면 단계를 실측으로 올린다"
+  },
+  "erpApplyAsStageDisplay": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 끼우는 표시와 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::AS 가 진행 중이면 단계 칸에 표시를 끼운다"
+  },
+  "erpShowRegisteredAsStatus": {
+    "why": "상태값이 비어 있어도 글로 바꿔 찾는다. 적는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::AS 를 접수하면 단계 칸과 배지에 바로 적는다"
+  },
+  "syncWorkflowStageByMeasurementDate": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 단계를 손으로 바꾼 것을 적는 스크립트는 공용 자리에서 찾는다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::실측일을 넣고 빼면 단계를 한 칸 옮긴다"
+  },
+  "adjustTextareaHeight": {
+    "why": "칸이 아직 없을 수 있음을 드러냈다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-orderer.test.ts::여러 줄 칸의 높이를 글에 맞춘다"
+  },
+  "erpGetDraftEndpoint": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::초안을 만드는 주소와 표를 준다"
+  },
+  "erpGetDraftRequestToken": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::초안을 만드는 주소와 표를 준다"
+  },
+  "erpSetDraftBanner": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 빈 catch 에는 까닭을 적었다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::번호가 정해지면 안내 줄을 보이고 고른 파일을 비운다"
+  },
+  "erpSetOrderId": {
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 빈 catch 에는 까닭을 적었다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::번호가 정해지면 안내 줄을 보이고 고른 파일을 비운다"
+  },
+  "erpFollowRecordVersion": {
+    "why": "저절로 저장하는 스크립트를 공용 자리에서 찾는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::이 화면이 본 번호일 때만 새 번호를 이어받는다"
+  },
+  "erpEnsureDraftOrderId": {
+    "why": "받은 답의 모양을 적었다. 보내는 것과 알림은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::처음 저장할 때 초안을 한 번만 만든다"
+  },
+  "erpRequireOrderIdOrWarn": {
+    "why": "던진 것이 오류가 아닐 수도 있음을 드러내어 읽는다. 적는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::초안을 만들지 않아도 되거나 만들지 못하면 그대로 알린다"
+  },
+  "syncErpOrderGlobalsFromDom": {
+    "why": "바로 올리기 표시를 window 에 한 번 더 적던 줄을 뺐다. 바로 앞줄에서 이미 같은 값을 적는다.",
+    "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::화면에 적힌 주문 번호와 초안 여부를 읽는다"
+  }
+}

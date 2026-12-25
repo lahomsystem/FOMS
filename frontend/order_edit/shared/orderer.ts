@@ -1,77 +1,70 @@
 /** 발주사 · 지방주문 · 실측일에 맞춰 단계와 칸을 바꾼다. */
+import { ask } from '../../shell/hub';
 import { erpIsDraftBackedOrder } from './order-id';
 import { _erpRefreshDepositCoinVisual } from './payment-marks';
 
-export const getOrdererValue =
-    window.getOrdererValue ||
-    function getOrdererValue() {
-        const direct = document.getElementById("erp-orderer-direct");
-        const selectEl = document.getElementById("erp-orderer-select");
-        const inputEl = document.getElementById("erp-orderer");
-        if (direct && direct.checked && inputEl) return (inputEl.value || "").trim();
-        if (selectEl) return (selectEl.value || "").trim();
-        return inputEl && inputEl.value ? inputEl.value.trim() : "";
-    };
+type Select = HTMLSelectElement;
+type Input = HTMLInputElement;
 
-export const toggleOrdererUI =
-    window.toggleOrdererUI ||
-    function toggleOrdererUI() {
-        const direct = document.getElementById("erp-orderer-direct");
-        const selectEl = document.getElementById("erp-orderer-select");
-        const inputEl = document.getElementById("erp-orderer");
-        if (!direct || !selectEl || !inputEl) return;
-        if (direct.checked) {
-            selectEl.classList.add("d-none");
-            inputEl.classList.remove("d-none");
-            return;
-        }
-        selectEl.classList.remove("d-none");
-        inputEl.classList.add("d-none");
-    };
+export function getOrdererValue(): string {
+    const direct = document.querySelector<Input>("#erp-orderer-direct");
+    const selectEl = document.querySelector<Select>("#erp-orderer-select");
+    const inputEl = document.querySelector<Input>("#erp-orderer");
+    if (direct && direct.checked && inputEl) return (inputEl.value || "").trim();
+    if (selectEl) return (selectEl.value || "").trim();
+    return inputEl && inputEl.value ? inputEl.value.trim() : "";
+}
 
-export const erpRefreshSpecCalcForOrderer =
-    window.erpRefreshSpecCalcForOrderer ||
-    function erpRefreshSpecCalcForOrderer() {
-        if (window.ErpSpecCalc && typeof window.ErpSpecCalc.refreshForOrderer === "function") {
-            window.ErpSpecCalc.refreshForOrderer(document);
-        }
-    };
+export function toggleOrdererUI(): void {
+    const direct = document.querySelector<Input>("#erp-orderer-direct");
+    const selectEl = document.querySelector<Select>("#erp-orderer-select");
+    const inputEl = document.querySelector<Input>("#erp-orderer");
+    if (!direct || !selectEl || !inputEl) return;
+    if (direct.checked) {
+        selectEl.classList.add("d-none");
+        inputEl.classList.remove("d-none");
+        return;
+    }
+    selectEl.classList.remove("d-none");
+    inputEl.classList.add("d-none");
+}
 
-export function erpGetRegionalConstructionType() {
-    const selectEl = document.getElementById('erp-regional-construction-type');
+export function erpRefreshSpecCalcForOrderer(): void {
+    ask<{ refreshForOrderer?: (root: Document) => void }>("ErpSpecCalc")?.refreshForOrderer?.(document);
+}
+
+export function erpGetRegionalConstructionType(): string {
+    const selectEl = document.querySelector<Select>('#erp-regional-construction-type');
     return (selectEl?.value || '').trim();
 }
 
-/** 협력사 지방주문인가(상차일 칸 · PUSH 상차일 줄을 보이는 조건, 2026-12-14). */
-function erpIsPartnerRegionalOrder() {
-    return document.getElementById('erp-regional-order')?.checked === true
+/** 협력사 지방주문인가(상차일 칸과 푸시 글의 상차일 줄을 이때만 보인다). */
+function erpIsPartnerRegionalOrder(): boolean {
+    return document.querySelector<Input>('#erp-regional-order')?.checked === true
         && erpGetRegionalConstructionType() === '협력사 시공';
 }
 
-/**
- * 협력사 지방주문의 상차일. 협력사가 아니면 null — 저장 때 키를 빼서 서버 값을 건드리지 않는다.
- * 지방 대시보드 상차 예정일(orders.shipping_scheduled_date)과 같은 칸이다.
- */
-export function erpGetPartnerLoadDate() {
+/** 협력사 지방주문의 상차일(지방 대시보드의 상차 예정일). 협력사가 아니면 null 을 주어, 저장할 때 이 칸을 보내지 않고 서버 값을 그대로 둔다. */
+export function erpGetPartnerLoadDate(): string | null {
     if (!erpIsPartnerRegionalOrder()) return null;
-    return (document.getElementById('erp-partner-load-date')?.value || '').trim();
+    return (document.querySelector<Input>('#erp-partner-load-date')?.value || '').trim();
 }
 
-export function erpSyncPartnerLoadDateVisibility() {
+export function erpSyncPartnerLoadDateVisibility(): void {
     const fieldEl = document.getElementById('erp-partner-load-date-field');
     if (!fieldEl) return;
     fieldEl.classList.toggle('d-none', !erpIsPartnerRegionalOrder());
 }
 
-export function erpSyncRegionalConstructionTypeVisibility(options = {}) {
-    const regionalEl = document.getElementById('erp-regional-order');
+export function erpSyncRegionalConstructionTypeVisibility(options: { clear?: boolean } = {}): void {
+    const regionalEl = document.querySelector<Input>('#erp-regional-order');
     const fieldEl = document.getElementById('erp-regional-construction-type-field');
-    const selectEl = document.getElementById('erp-regional-construction-type');
+    const selectEl = document.querySelector<Select>('#erp-regional-construction-type');
     if (!regionalEl || !fieldEl || !selectEl) return;
 
     if (regionalEl.checked) {
         fieldEl.classList.remove('d-none');
-        // ORDER-FLAG-01: 지방주문 체크박스를 못 만지는 사용자는 구분도 못 바꾼다(서버도 무시한다).
+        // 지방주문 체크박스를 못 만지는 사용자는 구분도 못 바꾼다(서버도 무시한다).
         selectEl.disabled = !!regionalEl.disabled;
         erpSyncPartnerLoadDateVisibility();
         return;
@@ -86,7 +79,7 @@ export function erpSyncRegionalConstructionTypeVisibility(options = {}) {
 }
 
 /** 저장된 주문이고 서버 단계가 주문접수를 지났는가(새 주문 · 초안은 언제나 아니다). */
-function erpSavedStagePastReceived() {
+function erpSavedStagePastReceived(): boolean {
     if (erpIsDraftBackedOrder()) return false;
     const sd = window.__erpLastStructuredData;
     const stage = String((sd && sd.workflow && sd.workflow.stage) || "").trim();
@@ -94,39 +87,27 @@ function erpSavedStagePastReceived() {
 }
 
 /**
- * 발주사가 라홈이 아니면 '본공정 단계'를 '실측'으로 맞춘다 — 새 주문을 쓸 때의 기본값이다
- * (docs/specs/2026-03-04-erp-add-orderer-workflow-default.md).
- *
- * 저장된 주문은 서버 단계가 정본이다. 사람이 발주사를 바꿨을 때만 부르고, 그때도 주문접수인
- * 주문만 한 칸 올려 보여 준다(실측일을 넣을 때의 syncWorkflowStageByMeasurementDate 와 같은 규칙).
+ * 새 주문을 쓸 때 발주사가 라홈이 아니면 '본공정 단계'를 '실측'으로 맞춘다. 저장된 주문은 서버에 적힌 단계를 따른다.
+ * 사람이 발주사를 바꿨을 때만 부르고, 그때도 주문접수인 주문만 한 칸 올려 보여 준다.
  */
-export const syncWorkflowStageByOrderer =
-    window.syncWorkflowStageByOrderer ||
-    function syncWorkflowStageByOrderer() {
-        erpRefreshSpecCalcForOrderer();
-        if (typeof _erpRefreshDepositCoinVisual === "function") {
-            _erpRefreshDepositCoinVisual();
-        }
-        const orderer = (typeof getOrdererValue === "function" ? getOrdererValue() : "").trim();
-        if (orderer === "라홈" || erpSavedStagePastReceived()) return;
-        const stageEl = document.getElementById("erp-workflow-stage");
-        if (stageEl && stageEl.querySelector('option[value="MEASURE"]')) {
-            stageEl.value = "MEASURE";
-        }
-    };
+export function syncWorkflowStageByOrderer(): void {
+    erpRefreshSpecCalcForOrderer();
+    _erpRefreshDepositCoinVisual();
+    const orderer = getOrdererValue().trim();
+    if (orderer === "라홈" || erpSavedStagePastReceived()) return;
+    const stageEl = document.querySelector<Select>("#erp-workflow-stage");
+    if (stageEl && stageEl.querySelector('option[value="MEASURE"]')) {
+        stageEl.value = "MEASURE";
+    }
+}
 
 /**
- * AS 가 진행 중이면 '본공정 단계' select 맨 앞에 저장되지 않는 표시 옵션을 끼운다.
- *
- * AS 축(as_lifecycle)과 본공정 stage 는 직교한다(STATE-AS-01). 그래서 AS 접수해도
- * 드롭다운은 계속 '실측'을 보여줬고, 사용자는 저장이 안 된 것으로 읽었다. 값을 실제로
- * AS_RECEIVED 로 바꾸면 AS 종료 후 되돌릴 근거가 없어 도면·생산·시공 큐에서 주문이
- * 영구 이탈한다(2026-09-04 운영 실측 62건). 그래서 표시만 바꾸고 저장값은 본공정 그대로 둔다.
- *
- * @param {boolean} [force] AS 접수 직후처럼 data 속성 갱신 전에도 켜야 할 때 true.
+ * AS 가 진행 중이면 '본공정 단계' 고르기 맨 앞에 'AS 접수 중' 같은 표시를 끼운다. 표시가 없으면 AS 를 접수해도 '실측'으로 보여
+ * 저장이 안 된 줄 안다. 단계 값을 AS 로 바꾸면 AS 가 끝난 뒤 돌아갈 단계를 알 수 없어 주문이 도면 · 생산 · 시공 목록에서
+ * 사라지므로, 보이는 것만 바꾸고 저장하는 값은 그대로 둔다. `force` 는 AS 를 접수한 바로 뒤처럼 화면에 AS 표시가 적히기 전에도 켠다.
  */
-export function erpApplyAsStageDisplay(force) {
-    const stageEl = document.getElementById('erp-workflow-stage');
+export function erpApplyAsStageDisplay(force?: boolean): void {
+    const stageEl = document.querySelector<Select>('#erp-workflow-stage');
     if (!stageEl) return;
     const existing = stageEl.querySelector('option[data-erp-as-display]');
     if (existing) existing.remove();
@@ -136,7 +117,7 @@ export function erpApplyAsStageDisplay(force) {
     const asLabel = (stageEl.dataset.erpAsLabel || '').trim() || '접수';
     const current = stageEl.selectedIndex >= 0 ? stageEl.options[stageEl.selectedIndex] : null;
     let mainLabel = current ? (current.textContent || '').trim() : '';
-    if (mainLabel === '-') mainLabel = '';  // 빈 선택 placeholder 는 본공정이 아니다
+    if (mainLabel === '-') mainLabel = '';  // '-' 는 아직 고르지 않았다는 표시다
     const opt = document.createElement('option');
     opt.value = '';
     opt.disabled = true;
@@ -144,10 +125,8 @@ export function erpApplyAsStageDisplay(force) {
     // '접수'/'처리' 는 진행 중이라 '중' 을 붙이고, '완료' 는 끝난 상태라 안 붙인다
     // ('AS 완료 중' 은 뜻이 어긋난다).
     const asPhrase = asLabel === '완료' ? 'AS 완료' : ('AS ' + asLabel + ' 중');
-    // select 실측 폭이 163px(가용 129px)라 '본공정: X' 를 붙이면 195px 로 잘린다
-    // (2026-09-04 스테이징 실측). 보이는 글자는 짧게 두고 본공정은 title 로 넘긴다.
-    // 레거시로 stage 가 AS_* 인 주문은 그 값이 옵션 목록에 없어 선택이 비어 있다 -
-    // 없는 본공정을 지어내지 않는다.
+    // 고르기 칸이 좁아 본공정까지 적으면 잘린다. 보이는 글은 짧게 두고 본공정은 마우스를 올리면 나오는 글에 적는다.
+    // 옛 주문은 단계 값이 AS 라 고른 것이 비어 있다. 그때는 본공정을 지어내지 않는다.
     opt.textContent = asPhrase;
     const tip = mainLabel ? (asPhrase + ' · 본공정: ' + mainLabel) : asPhrase;
     opt.title = tip;
@@ -160,8 +139,9 @@ export function erpApplyAsStageDisplay(force) {
  * AS 접수가 바꾼 AS 상태를 화면에 적는다. 끝난 AS 를 다시 접수하면 화면을 그릴 때 적힌 '완료'가 남아 있어, 단계 칸과
  * 배지가 새로 고칠 때까지 'AS 완료'로 보인다.
  */
-export function erpShowRegisteredAsStatus(stageEl, newStatus) {
-    const label = { AS_RECEIVED: '접수', AS: '처리' }[newStatus] || '접수';
+export function erpShowRegisteredAsStatus(stageEl: HTMLElement | null, newStatus: string | null | undefined): void {
+    const labels: Record<string, string> = { AS_RECEIVED: '접수', AS: '처리' };
+    const label = labels[String(newStatus)] || '접수';
     if (stageEl) {
         stageEl.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
         stageEl.dataset.erpAsLabel = label;
@@ -174,34 +154,27 @@ export function erpShowRegisteredAsStatus(stageEl, newStatus) {
     erpApplyAsStageDisplay(true);
 }
 
-export const syncWorkflowStageByMeasurementDate =
-    window.syncWorkflowStageByMeasurementDate ||
-    function syncWorkflowStageByMeasurementDate() {
-        const measurementDateEl = document.getElementById("erp-measurement-date");
-        const stageEl = document.getElementById("erp-workflow-stage");
-        if (!measurementDateEl || !stageEl) return;
-        const hasMeasurementDate = (measurementDateEl.value || "").trim() !== "";
-        const current = String(stageEl.value || "").trim();
-        const orderer = (typeof getOrdererValue === "function" ? getOrdererValue() : "").trim();
-        const isLahomLike = !orderer || orderer === "라홈";
-        // 서버 자동 전진/복귀와 동일: RECEIVED↔MEASURE 1칸만. 도면 이후는 유지.
-        if (hasMeasurementDate && (!current || current === "RECEIVED") &&
-                stageEl.querySelector('option[value="MEASURE"]')) {
-            stageEl.value = "MEASURE";
-        } else if (!hasMeasurementDate && current === "MEASURE" && isLahomLike &&
-                stageEl.querySelector('option[value="RECEIVED"]')) {
-            stageEl.value = "RECEIVED";
-        }
-        if (window.FOMS_STAGE_OVERRIDE &&
-                typeof window.FOMS_STAGE_OVERRIDE.noteCurrentStage === "function") {
-            window.FOMS_STAGE_OVERRIDE.noteCurrentStage(stageEl.value);
-        }
-    };
+export function syncWorkflowStageByMeasurementDate(): void {
+    const measurementDateEl = document.querySelector<Input>("#erp-measurement-date");
+    const stageEl = document.querySelector<Select>("#erp-workflow-stage");
+    if (!measurementDateEl || !stageEl) return;
+    const hasMeasurementDate = (measurementDateEl.value || "").trim() !== "";
+    const current = String(stageEl.value || "").trim();
+    const orderer = getOrdererValue().trim();
+    const isLahomLike = !orderer || orderer === "라홈";
+    // 서버가 단계를 저절로 옮기는 규칙과 같다. 주문접수와 실측 사이만 오가고 도면부터는 그대로 둔다.
+    if (hasMeasurementDate && (!current || current === "RECEIVED") &&
+            stageEl.querySelector('option[value="MEASURE"]')) {
+        stageEl.value = "MEASURE";
+    } else if (!hasMeasurementDate && current === "MEASURE" && isLahomLike &&
+            stageEl.querySelector('option[value="RECEIVED"]')) {
+        stageEl.value = "RECEIVED";
+    }
+    ask<{ noteCurrentStage?: (stage: string) => void }>("FOMS_STAGE_OVERRIDE")?.noteCurrentStage?.(stageEl.value);
+}
 
-export const adjustTextareaHeight =
-    window.adjustTextareaHeight ||
-    function adjustTextareaHeight(textarea) {
-        if (!textarea) return;
-        textarea.style.height = "auto";
-        textarea.style.height = textarea.scrollHeight + "px";
-    };
+export function adjustTextareaHeight(textarea: HTMLElement | null | undefined): void {
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = textarea.scrollHeight + "px";
+}
