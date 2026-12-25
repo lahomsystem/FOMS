@@ -32,8 +32,9 @@
 
 ## 화면을 갈아 끼울 때 (12-25 밤, 전체 총괄이 알려 준 것)
 - 새 묶음(dist/<구역>.js)은 셸이 화면을 갈아 끼울 때마다 처음부터 다시 돈다. 모듈 맨 위에 둔 값(보내는 중 표시, 저장 줄 세우기, 받아 둔 설정, 타이머, 되돌리기 시간)은 그때마다 새로 생긴다. 옛 스크립트는 한 번만 묶는 표시(`window.__…_BOUND`, `__…Bound`)나 `data-foms-run-once` 로 싣는 까닭에 처음 값을 계속 붙드는 곳이 많다. 맡은 파일의 옛 스크립트가 그런지 먼저 본다.
-- 옛것이 값을 계속 붙들면 새것도 붙들어야 한다. 값을 `offer('이름', 값)` 으로 내놓고 다음 실행이 `ask` 로 이어받는다(hub 는 화면을 떠나도 남는다). 문서에 한 번만 묶는 듣기는 옛것처럼 한 번만 묶는다.
+- 주문 구역은 이것을 main.ts 에서 한꺼번에 푼다(총괄이 쓴다). 묶음이 처음 돌 때 화면 붙이는 함수를 hub 에 내놓고, 다시 돌면 새로 생긴 모듈은 쓰지 않고 처음 것의 함수를 불러 새 화면에 붙인다. 그래서 모듈 맨 위의 값은 옛 스크립트처럼 문서에 하나다. 파일마다 hub 로 값을 나르지 않는다.
+- 그러니 맡은 파일에서는 이렇게 한다. ⑴ 파일을 불러오기만 해서는 아무 일도 하지 않게 한다. 듣기를 묶거나 화면을 읽는 줄은 모두 `start…()` 안에 둔다. ⑵ `start…()` 는 화면이 바뀔 때마다 다시 불린다. 문서 듣기는 한 번만, 화면 요소 듣기는 새 요소마다 묶이게 한다. ⑶ 옛 스크립트가 다시 실릴 때 처음 값으로 돌아가던 값(한 번만 묶는 표시 바깥의 `var x = null` 따위)은 `start…()` 에서 똑같이 되돌리고, 돌아가지 않던 값은 그대로 둔다. 어느 쪽인지 옛 파일에서 확인해 보고에 적는다.
 - 문서 body 에 붙는 창 · 서랍 · 메모는 화면을 갈아 끼워도 남는다. 옛 화면에서 남았으면 새 화면에서도 남고, 단추가 눌리고, 적던 글이 있어야 한다. 그 안의 듣기는 창 자신에 묶거나 창이 닫힐 때 뗀다. 화면 뿌리에 묶어 두고 떠날 때 떼지 않는다.
-- 이것을 보는 시험은 시작 함수만 다시 부르지 말고 `vi.resetModules()` 뒤에 파일을 다시 불러온다. '저장이 끝나기 전에 다른 화면으로 갔다가 돌아와 같은 칸 고치기', '창이나 되돌리기 띠가 떠 있을 때 화면 옮기기'를 옛것과 견준다.
+- 맡은 파일의 시험은 화면 요소를 새것으로 바꾼 뒤 `start…()` 를 다시 불러 옛 스크립트를 다시 실은 것과 견준다. `vi.resetModules()` 뒤에 main.ts 를 다시 부르는 시험은 총괄이 main.ts 를 이을 때 쓴다. '저장이 끝나기 전에 다른 화면으로 갔다가 돌아와 같은 칸 고치기', '창이나 되돌리기 띠가 떠 있을 때 화면 옮기기'를 옛것과 견준다.
 - 보고에 한 줄로 적는다: 무엇을 봤고, 무엇을 고쳤는지. 다른 곳이 없으면 "봤고 같다".
 - 한 번만 묶거나 body 에 붙이는 옛 스크립트(작업 이름): d1 foms-order-timeline-sheet · foms-call-filter · foms-call-log / d3 erp-dashboard-attachments · core · detail-dom / e3 erp-order-shared(다섯 표시) / e4 inline-edit · erp-order-autosave · erp-order-cohort · order-detail-fragment / e5 order-items-md · erp-items-master-detail · erp-spec-calc · erp-spec-picker · erp-wdc-split / e6 erp-send-trace / e7 estimate-preview / e8 as-drift-banner · erp-as-drawing-panel · erp-channel-push-confirm · erp-item-construction-done · erp-measure-done / g3 order-change-reason / n5 wizard-attachments · wizard-send / t4 erp-stage-override / x1 mobile-detail-delete
