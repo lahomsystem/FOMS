@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, ScreenRun, Shot
-from tools.qa.page_steps import click, go, narrow
+from tools.qa.page_steps import Step, click, go, narrow
 
 LOCAL = ("FOMS_QA_LOCAL_FILES=1",)  # 서버가 파일을 바로 내주는 저장소
 
@@ -12,15 +12,25 @@ SHOTS = (
     Shot("estimate-2", "다른 주문의 계약서", (go("/s/qa-estimate-2"),)),
     Shot("drawing", "도면", (go("/s/qa-drawing-1"),)),
     Shot("photo", "도면 큰 사진", (click(".foms-share-view img"),), optional=True),
-    Shot("snapshot", "직원이 보는 고객이 본 화면", (go("/api/share/history/1/page"),), optional=True))
+    Shot("snapshot", "직원이 보는 고객이 본 화면", (go("/api/share/history/1/page"),)))
 PRESSES = (click("[data-share-print]"), narrow(-240), narrow(240))
-#: 직원이 주문 화면에서 링크 창을 여는 길.
-ORDER = go("/edit/1?open=erp-order")
+#: 직원이 주문 화면에서 링크 창을 여는 길. 고객 화면 장면이 여는 링크는 열람 횟수가 늘므로 다른 주문을 쓴다.
+ORDER = go("/edit/4?open=erp-order")
 PC_OPEN = (ORDER, click("#erp-alimtalk-menu .dropdown-toggle"), click("#erp-share-open-btn"))
 PHONE_OPEN = (ORDER, click("#erp-alimtalk-picker-btn"), click("#erp-share-open-btn-sheet"))
-MAKE = (Shot("kind", "보낼 것 고르기", (click('label[for="erp-share-kind-estimate"]'),)),
-        Shot("made", "만든 링크", (click("#erp-share-create-btn"),)),
-        Shot("seen", "고객이 본 기록", (click("[data-share-history]"),)))
+
+
+def _send_shots(opening: tuple[Step, ...], *, optional: bool) -> tuple[Shot, ...]:
+    """링크 창 장면 셋. 옛것과 새것이 자료를 함께 쓰므로 링크를 만드는 장면은 `behave/share.py` 가 본다.
+
+    태블릿은 PC 장면을 쓰는데, 길게 찍을 때 세로 화면으로 바뀌며 창이 닫혀 뒤의 둘을 건너뛴다.
+    주문 화면은 처음 열 때 글꼴이 늦게 와 칸이 몇 점 밀리므로 두 번 연다.
+    """
+    return (
+        Shot("send", "링크 창", (ORDER, *opening)),
+        Shot("kind", "보낼 것 고르기", (click('label[for="erp-share-kind-estimate"]'),), optional=optional),
+        Shot("seen", "고객이 본 기록", (click("[data-share-history]"),), optional=optional))
+
 
 PROFILE = AreaProfile(
     page="/s/qa-bundle-1",
@@ -35,7 +45,7 @@ PROFILE = AreaProfile(
         ApiRun("write-pg", "share_write.txt", pg=True),
         ApiRun("local", "share_local.txt", env=LOCAL)),
     screens=(ScreenRun("all", "share_screens.txt"),),
-    shots=(*SHOTS, Shot("send", "링크 창", PC_OPEN), *MAKE),
-    phone_shots=(*SHOTS, Shot("send", "링크 창", PHONE_OPEN), *MAKE),
+    shots=(*SHOTS, *_send_shots(PC_OPEN, optional=True)),
+    phone_shots=(*SHOTS, *_send_shots(PHONE_OPEN, optional=False)),
     presses=(*PRESSES, *PC_OPEN),
     phone_presses=(*PRESSES, *PHONE_OPEN))

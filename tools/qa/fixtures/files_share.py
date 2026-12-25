@@ -26,7 +26,8 @@ LOGINS = {
     "freelancer": {"username": "qa_freelancer", "role": "STAFF", "team": "SALES", "name": "시험프리"},
     "viewer": {"username": "qa_viewer", "role": "VIEWER", "team": None, "name": "시험보기"},
 }
-ENV = partner.ENV
+#: 폰 화면까지 켠다. 휴대폰 직원 창은 이 틀에서만 나온다.
+ENV = {**partner.ENV, "FOMS_V3_SHELL_COHORT": "all", "FOMS_SHELL_V3_ENABLED": "1", "FOMS_SHELL_V3_COHORT": "all"}
 
 PHONE = "010-0000-0000"
 FIRST_BRAND, OTHER_BRAND = "라홈", "시험발주처"  # 발주사 이름으로 보내는 틀을 가른다: 앞은 상담 먼저, 뒤는 링크 바로

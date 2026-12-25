@@ -44,6 +44,7 @@ LINKS: list[tuple[str, int, str, int, bool]] = [
     *((f"{kind}-back", 1, kind, MONTH, True) for kind in KINDS),                # 13 · 14 · 15
     *((f"{kind}-trash", 6, kind, MONTH, False) for kind in KINDS),              # 16 · 17 · 18
     *((f"{kind}-{order}", order, kind, MONTH, False) for order in (2, 3, 4, 5, 7) for kind in KINDS),  # 19 부터 셋씩
+    ("bundle-4-over", 4, "bundle", -86400, False), ("bundle-4-back", 4, "bundle", MONTH, True),  # 34 · 35 직원 창에 끝난 것과 회수한 것도 보이게
 ]
 
 
@@ -190,7 +191,7 @@ def plan_removal(db: Any, row: Any, waiting: bool) -> None:
 def add_links(ctx: Any) -> None:
     """링크를 만들고 열쇠를 정해진 값으로 바꾼다. 쓰기 목록의 첫 두 줄(1번 링크)은 방금 보낸 것으로 해 둔다."""
     import models
-    from foms.services import order_share
+    from foms.services import order_share, order_share_history
 
     db = ctx.db_session
     start = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
@@ -201,6 +202,8 @@ def add_links(ctx: Any) -> None:
         row.token_hash = order_share.hash_token(f"qa-{name}")
         row.expires_at = start + datetime.timedelta(seconds=seconds)
         row.revoked_at = start if taken_back else None
+        if name == "bundle-4":  # 1번 열람 기록. 나란히 찍기가 이 링크를 열지 않아 본 횟수가 늘 1이다
+            order_share_history.record_snapshot_view(db, row, snapshot)
     for step, effect in ((1, "SHARE_SMS"), (2, "SHARE_ALIMTALK")):
         event = models.OrderEvent(order_id=1, event_type=effect, payload={"share_id": 1, "status": "sent"})
         db.add(event)

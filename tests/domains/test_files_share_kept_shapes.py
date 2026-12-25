@@ -290,6 +290,7 @@ def test_attachment_life(code, client, staff, order, monkeypatch):
                        "category": "measurement"}
     audits = _audits()
     for name in ("FILE_UPLOADED", "FILE_DELETED", "FILE_RESTORED"):
+        assert audits[name].target_type == "order"
         detail = audits[name].detail
         assert [detail[column] for column in ("attachment_id", "filename", "category", "storage_key")] == [
             number, "a.mp4", "measurement", key]
@@ -355,6 +356,7 @@ def test_share_sms(code, client, frozen, staff, order, monkeypatch):
     assert _events() == ["SHARE_SMS"]
     payload = db_session.query(OrderEvent).one().payload
     assert {"share_id", "kind", "status", "sent_by"} <= set(payload) and payload["status"] == "sent"
+    assert _audits()["SHARE_SMS_SENT"].target_type == "order"
     detail = _audits()["SHARE_SMS_SENT"].detail
     assert (detail["share_id"], detail["kind"], detail["sent"], detail["error"]) == (share_id, "drawing", True, None)
 
@@ -373,6 +375,7 @@ def test_share_alimtalk_with_consult_first(code, client, frozen, staff, order, m
     assert {"share_id", "kind", "status", "sent_by", "consult"} <= set(payload) and payload["status"] == "sent"
     assert set(payload["consult"]) >= {"docs", "split", "code_hash", "expires_at", "deliveries"}
     assert (payload["consult"]["docs"], payload["consult"]["deliveries"]) == ("drawing", 0)
+    assert _audits()["SHARE_ALIMTALK_SENT"].target_type == "order"
     detail = _audits()["SHARE_ALIMTALK_SENT"].detail
     assert (detail["share_id"], detail["kind"], detail["sent"], detail["error"], detail["template"]) == (
         share_id, "drawing", True, None, "share_consult")
@@ -392,10 +395,14 @@ def test_bundle_alimtalk_without_login(code, order, monkeypatch, frozen):
     assert (payload["share_id"], payload["kind"], payload["status"], payload["auto"]) == (
         share_id, "bundle", "sent", {"trigger": "drawing_transfer"})
     assert (payload["consult"]["docs"], payload["consult"]["split"]) == ("both", False)
+    assert payload["consult"]["message_id"] and "sent_by" in payload
     audits = _audits()
+    for name in ("SHARE_LINK_CREATED", "SHARE_ALIMTALK_SENT"):
+        assert (audits[name].target_type, audits[name].target_id) == ("order", number)
     assert audits["SHARE_LINK_CREATED"].detail["share_id"] == share_id
     detail = audits["SHARE_ALIMTALK_SENT"].detail
-    assert (detail["share_id"], detail["sent"], detail["template"]) == (share_id, True, "share_consult")
+    assert (detail["share_id"], detail["kind"], detail["sent"], detail["template"]) == (
+        share_id, "bundle", True, "share_consult")
 
 
 def test_consult_record(code, monkeypatch):

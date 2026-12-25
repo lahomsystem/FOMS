@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -16,6 +17,8 @@ from tests.support.attachments_paths import (
     user_may_reorder_attachments,
 )
 from tests.support.session_login import login_user as _login
+
+pytestmark = pytest.mark.usefixtures("app")
 
 
 def _sales_order(*, manager_name: str = "영업담당", assignee_ids: list[int] | None = None) -> Order:

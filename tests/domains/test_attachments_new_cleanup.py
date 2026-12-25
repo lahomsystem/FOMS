@@ -60,6 +60,7 @@ def _left_behind(db):
         _ticket(order, "done", NOW - MINUTE, state="COMPLETED"),
         UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW - MINUTE, object_keys=["drafts/1.jpg", "drafts/2.jpg"]),
         UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW - 2 * MINUTE, object_keys=[]),
+        UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW - 2 * MINUTE, object_keys=None),
         UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW, object_keys=["drafts/3.jpg"]),
         UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW - MINUTE, state="CANCELLED", object_keys=["drafts/4.jpg"])])
 
