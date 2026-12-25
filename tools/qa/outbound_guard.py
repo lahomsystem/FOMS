@@ -3,12 +3,16 @@
 파이썬이 소켓을 쓸 때마다 내는 감사 알림(`sys.addaudithook`)에서 막는다. `socket` 의 함수를 바꿔 끼우면 gevent 처럼
 제 소켓을 쓰는 것과, 먼저 함수를 꺼내 둔 코드가 빠져나간다. 한번 켜면 프로그램이 끝날 때까지 꺼지지 않는다.
 
+프록시가 이 컴퓨터 안에 있으면 요청은 '안'으로 붙은 뒤 프록시가 밖으로 옮기므로 소켓만 보아서는 막히지 않는다.
+그래서 켤 때 이 프로그램이 프록시를 쓰지 않게 한다.
+
 파이썬 소켓을 쓰지 않는 것은 보이지 않는다. DB 드라이버와, 따로 띄운 프로그램(브라우저 · node · 다른 파이썬)이 그렇다.
 """
 from __future__ import annotations
 
 import asyncio
 import ipaddress
+import os
 import socket
 import sys
 from collections.abc import Callable
@@ -38,6 +42,8 @@ def block_outbound(on_try: Callable[[str, str], str], names: frozenset[str] = fr
         on_try: 막기 바로 앞에 부른다. 하려던 일(`DNS` · `CONNECT`)과 갈 곳을 받고, 오류에 적을 말을 돌려준다.
         names: 주소를 찾는 것까지는 두는 이름. psycopg 는 DB 에 붙기 전에 파이썬으로 이름을 찾는다. 붙는 것은 그대로 막는다.
     """
+    _forget_proxies()
+
     def look_up(host: Any) -> None:
         target = host.decode("utf-8", "ignore") if isinstance(host, bytes) else str(host)
         if not is_local(host) and target not in names:
@@ -57,6 +63,15 @@ def block_outbound(on_try: Callable[[str, str], str], names: frozenset[str] = fr
     sys.addaudithook(hook)
     if sys.platform == "win32":
         _watch_windows_asyncio(reach)
+
+
+def _forget_proxies() -> None:
+    """지우면 곧장 붙으려다 막히고, 장부에도 프록시가 아니라 가려던 곳이 남는다. 따로 띄우는 프로그램도 물려받는다."""
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        os.environ.pop(name, None)
+        os.environ.pop(name.lower(), None)
+    # 지우기만 하면 윈도우 · macOS 에서는 운영체제에 적어 둔 프록시를 대신 읽는다.
+    os.environ["NO_PROXY"] = os.environ["no_proxy"] = "*"
 
 
 def _watch_windows_asyncio(reach: Callable[[Any], None]) -> None:

@@ -10,7 +10,7 @@ import { parseSync } from 'vite';
 import { Plan } from './move_script/plan.mjs';
 import { Source } from './move_script/source.mjs';
 import { compareAll } from './same_script/run.mjs';
-import { WrongTable, findOld, onDisk, readNewFiles, readOldFiles, readTable } from './same_script/table.mjs';
+import { WrongTable, findOld, onDisk, readNewFiles, readOldFiles, readPages, readTable } from './same_script/table.mjs';
 
 /** 새 화면 스크립트가 사는 곳. 여기서 옮긴 줄은 옛 코드가 아니다. in_step_now.py 의 NEW_SCRIPTS 와 같다. */
 const NEW_SCRIPTS = 'frontend/';
@@ -54,7 +54,7 @@ function planned(tables, oldFiles) {
 }
 
 async function compare(table, ...others) {
-  const { pairs, gone, files } = await compareAll(readMoved(table), onDisk());
+  const { pairs, gone, files } = await compareAll(readMoved(table), { ...onDisk(), pages: readPages(table) });
   const moved = [...pairs, ...gone].map((one) => one.old).concat(planned([table, ...others], files.oldFiles));
   return {
     pairs: [
@@ -64,7 +64,8 @@ async function compare(table, ...others) {
       })),
       ...gone.map(({ entry, old }) => ({ old: oldName(entry), new: newName(entry), old_text: textOf(old), new_text: '', verdict: '없어짐', calls: [] })),
     ],
-    rest: Object.fromEntries([...files.oldFiles].map(([path, file]) => [path, restOf(file, moved.filter((unit) => unit.file === file))])),
+    // 템플릿은 in_step.py 가 파일째로 지켜본다.
+    rest: Object.fromEntries([...files.oldFiles].filter(([, file]) => !file.screen).map(([path, file]) => [path, restOf(file, moved.filter((unit) => unit.file === file))])),
   };
 }
 
@@ -80,7 +81,7 @@ function spotOf({ typed }, name) {
 async function pieces(table, folder) {
   const entries = readMoved(table);
   const readOld = folder ? (path) => readFileSync(join(folder, path), 'utf8') : onDisk().old;
-  const plan = new Plan(entries, await readOldFiles(entries, readOld));
+  const plan = new Plan(entries, await readOldFiles(entries, readOld, readPages(table)));
   await plan.finish();
   const newFiles = await readNewFiles(entries, onDisk().now);
   return plan.pieces.map(({ entry, text }) => ({ old: oldName(entry), new: newName(entry), text, now: spotOf(newFiles.get(entry.target), entry.newName) }));

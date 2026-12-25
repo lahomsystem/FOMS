@@ -66,6 +66,8 @@ NOISE = [
 
 #: 세션 쿠키에 실려 다음 화면에 한 번 뜨는 안내 글(flash). 머리글과 함께 견준다.
 NOTICE = "안내 글"
+#: 첫 주소에서 화면이 나올 때까지 따라가는 횟수.
+FIRST_SCREEN_HOPS = 5
 #: 같아야 하는 응답 머리글.
 HEADERS = ("Content-Type", "Cache-Control", "Vary", "Location", "Set-Cookie", NOTICE, "X-FOMS-ERP-FRAGMENT", "X-FOMS-ERP-FRAGMENT-TIER")
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
@@ -191,10 +193,20 @@ class Client:
         """로그인 폼으로 들어간다."""
         self.send(Visit("", "/login"))
         _, heads, _ = self.send(Visit("", "/login", "POST", form={"username": user, "password": password}))
-        _, _, page = self.send(Visit("", "/"))
-        token = re.search(r'name="csrf-token" content="([^"]+)"', page)
+        token = re.search(r'name="csrf-token" content="([^"]+)"', self._first_screen())
         self.token = token.group(1) if token else ""
         return "/login" not in (header(heads, "Location") or "/login")
+
+    def _first_screen(self) -> str:
+        """로그인하면 처음 뜨는 화면. 첫 주소가 역할마다 다른 화면으로 보내면 따라간다."""
+        path, page = "/", ""
+        for _ in range(FIRST_SCREEN_HOPS):
+            code, heads, page = self.send(Visit("", path))
+            if not 300 <= code < 400:
+                break
+            where = urllib.parse.urlsplit(urllib.parse.urljoin(path, header(heads, "Location")))
+            path = urllib.parse.urlunsplit(("", "", where.path, where.query, ""))
+        return page
 
 
 def clean(text: str, base: str) -> str:
