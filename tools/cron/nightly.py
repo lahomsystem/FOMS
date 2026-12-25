@@ -40,6 +40,7 @@ class NightlyStep:
     name: str
     script: str
     args: tuple[str, ...]
+    timeout: int = STEP_TIMEOUT_SECONDS
 
 
 # ``--execute`` / ``--apply`` are part of the contract: without them each tool is a
@@ -108,7 +109,8 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     NightlyStep("auto_complete_past_construction", "tools/cron/auto_complete_past_construction.py", ("--apply",)),
     # 옛 화면과 새 화면 견주기(설계서 2026-12-25-night-compare). 읽기만 하고, 자료를 고치는 단계가 모두 끝난 뒤에 돌아야 견주는
     # 사이에 자료가 덜 바뀐다. 환경값 FOMS_NIGHT_COMPARE 에 구역 이름이 없으면 아무것도 안 하고 exit 0. 다른 것이 있어도 exit 0.
-    NightlyStep("compare_areas", "tools/cron/compare_areas.py", ()),
+    # 구역이 늘면 한 시간 안팎이 걸린다. 마지막 단계라 오래 돌아도 다른 단계를 막지 않는다.
+    NightlyStep("compare_areas", "tools/cron/compare_areas.py", (), timeout=2 * 60 * 60),
 )
 
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -118,9 +120,9 @@ def run_step(step: NightlyStep, runner: Runner = subprocess.run) -> int:
     """Run one step in a child process (inheriting stdout/stderr) and return its exit code."""
     command = [sys.executable, str(REPO_ROOT / step.script), *step.args]
     try:
-        completed = runner(command, cwd=REPO_ROOT, timeout=STEP_TIMEOUT_SECONDS, check=False)
+        completed = runner(command, cwd=REPO_ROOT, timeout=step.timeout, check=False)
     except subprocess.TimeoutExpired:
-        logger.error("[nightly] step=%s timed out after %ds", step.name, STEP_TIMEOUT_SECONDS)
+        logger.error("[nightly] step=%s timed out after %ds", step.name, step.timeout)
         return TIMEOUT_EXIT_CODE
     except OSError:
         logger.exception("[nightly] step=%s could not start", step.name)

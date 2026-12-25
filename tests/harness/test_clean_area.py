@@ -55,7 +55,8 @@ BAD = {
     "막아 둔 코드": (SERVICE, GOOD[SERVICE] + "\n# total = sum(prices)\n", "ERA001"),
     "안 쓰는 import": (SERVICE, "import json\n" + GOOD[SERVICE], "F401"),
     "안 쓰는 함수": (SERVICE, GOOD[SERVICE] + "\n\ndef nobody_calls() -> None:\n    pass\n", "아무도 부르지 않는 nobody_calls"),
-    "이력을 적은 설명글": (SERVICE, GOOD[SERVICE].replace("합계.", "합계(2026-12-23 바꿈)."), "날짜나 정한 사람"),
+    "이력을 적은 설명글": (SERVICE, GOOD[SERVICE].replace("합계.", "합계(2026-12-23 바꿈)."), "날짜 · 정한 사람"),
+    "옛 작업 번호를 적은 설명글": (SERVICE, GOOD[SERVICE].replace("합계.", "합계(REV-00)."), "옛 작업 번호"),
     "service 에서 flask": (SERVICE, "from flask import request\n" + GOOD[SERVICE] + "\nX = request\n", "routes 밖에서 flask"),
     "거꾸로 부르기": (SERVICE, "from foms.areas.sample import routes\n" + GOOD[SERVICE] + "\nX = routes\n", "아래 계층이 위 계층을"),
     "옛 화면 부르기": (SERVICE, "from foms.web.admin import x\n" + GOOD[SERVICE] + "\nX = x\n", "아래 계층이 위 계층을"),
@@ -126,6 +127,16 @@ def test_a_function_that_has_not_moved_yet_may_be_borrowed(tmp_path: Path, line:
     assert any(says in line for line in lines) if says else not lines, lines
 
 
+@pytest.mark.parametrize("word", ["REV-00", "MULTI-MGR-01", "HB-S1", "T11", "T14-B", "P1-2", "R7-4"])
+def test_ticket_numbers_are_history(word: str) -> None:
+    assert clean_area.HISTORY.search(f"고친 까닭({word}).")
+
+
+@pytest.mark.parametrize("word", ["UTF-8", "SHA-256", "ISO-8601", "T00:00", "A4", "R2", "2027-01-W1", "KST"])
+def test_words_that_only_look_like_ticket_numbers_pass(word: str) -> None:
+    assert not clean_area.HISTORY.search(f"{word} 로 적는다.")
+
+
 def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:
     text = 'def total(prices):\n    import json  # noqa: PLC0415 — 처음 부를 때만 필요하고 무겁다\n    return json.dumps(prices)\n'
     assert not found(build(tmp_path, {**GOOD, SERVICE: text, "foms/core/money.py": ""}))
@@ -149,3 +160,28 @@ def test_a_company_name_in_a_note_is_not_counted(tmp_path: Path, path: str, text
 ])
 def test_a_forbidden_word_with_a_reason_passes(tmp_path: Path, path: str, text: str) -> None:
     assert not found(build(tmp_path, {**GOOD, path: text}))
+
+
+CSS, TS = "frontend/sample/page.css", "frontend/sample/page.ts"
+UNUSED = {
+    "이어 붙여 만드는 이름": (".sample-tone-warm { color: red; }", 'export const tone = (x: string): string => `sample-tone-${x}`;', False),
+    "주석 속 이름": ("/* .sample-old { } 는 .gone-* 자리를\n   채운다 */ .sample-total { color: red; }", "", False),
+    ":not() 안의 이름": (".sample-total:not(.nobody):not(:has(.nothing)) { color: red; }", "", False),
+    "까닭을 적은 바깥 이름": (".lib-day { color: red; } /* noqa: FOMS1 — 달력 라이브러리가 붙인다 */", "", False),
+    "아무도 안 쓰는 이름": (".nobody { color: red; }", "", True),
+    "주석 뒤의 이름": ("/* 줄 */ .nobody { color: red; }", "", True),
+    ":not() 밖의 이름": (".nobody:not(.sample-total) { color: red; }", "", True),
+    "한 줄에만 까닭을 적은 이름": (".nobody { color: red; } /* noqa: FOMS1 — 까닭 */\n.nobody b { color: red; }", "", True),
+    "앞말이 다른 이름": (".nobody-warm { color: red; }", 'export const tone = (x: string): string => `sample-tone-${x}`;', True),
+}
+
+
+@pytest.mark.parametrize("css, script, caught", UNUSED.values(), ids=UNUSED.keys())
+def test_only_a_css_name_that_no_screen_can_make_is_unused(tmp_path: Path, css: str, script: str, caught: bool) -> None:
+    lines = found(build(tmp_path, {**GOOD, CSS: f"{css}\n", TS: GOOD[TS] + script}))
+    assert ["쓰는 화면이 없는 .nobody" in line for line in lines] == [True] * caught, lines
+
+
+def test_a_name_that_only_an_old_script_uses_is_used(tmp_path: Path) -> None:
+    old = {"static/js/old.js": "row.classList.add('sample-late');\n", CSS: ".sample-late { color: red; }\n"}
+    assert not found(build(tmp_path, {**GOOD, **old}))
