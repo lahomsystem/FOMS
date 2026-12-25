@@ -93,6 +93,6 @@
  },
  "foms/services/image_margin_trim.py:trim_uniform_margins": {
   "why": "여백을 뺀 자리를 찾는 일을 _content_box 로 뗐다.",
-  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_trim"
+  "test": "tests/areas/drawing_wizard/test_same_picture.py::test_trim"
  }
 }

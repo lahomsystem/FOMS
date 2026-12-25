@@ -1,0 +1,6 @@
+{
+  "shared": {
+    "drawing-detail-final-pen": "cards/final-pen-main.ts",
+    "drawing-detail-item-link": "cards/item-link-main.ts"
+  }
+}

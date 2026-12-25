@@ -673,7 +673,7 @@
  },
  "foms/services/image_margin_trim.py:trim_uniform_margins": {
   "why": "여백을 뺀 자리를 찾는 일을 _content_box 로 뗐다.",
-  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_trim"
+  "test": "tests/areas/drawing_wizard/test_same_picture.py::test_trim"
  },
  "foms/services/drawing/request_drawer.py:applies": {
   "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 태블릿 화면과 함께 쓴다.",

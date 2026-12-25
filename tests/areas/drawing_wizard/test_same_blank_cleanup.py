@@ -21,7 +21,7 @@ import foms.areas.drawing_wizard.service.blank_cleanup as new
 import foms.services.orders.drawing_blank_cleanup as old
 from db import db_session
 from models import Order
-from tests.areas.drawing_wizard.test_same_pending import (  # noqa: F401 — 뒤의 둘은 저절로 도는 준비물이다
+from tests.areas.drawing_wizard.pending_sides import (  # noqa: F401 — 뒤의 둘은 저절로 도는 준비물이다
     _far_order_numbers,
     _last_ids,
     _new_rows,

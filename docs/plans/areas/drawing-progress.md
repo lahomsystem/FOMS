@@ -18,7 +18,7 @@
 2. (끝남) 마법사 그림 · 문구의 틀린 사본.
 3. h1 과 d1 을 받은 뒤 발맞춤 장부(`in_step.py`)를 맞춘다. 지금 빨간 26곳은 모두 두 작업이 고치는 중인 새 코드다.
 4. pen · as · fix · confirm 을 덩이마다 끝내기: 틀린 사본, `area_gate.py --skip smoke`, 검토.
-5. 서버 나머지: d1. 줄 수 가드에 걸린 시험 파일 셋(`test_same_assets.py` · `test_same_pending.py` · `test_notification_type_catalog.py`)을 나눈다.
+5. 서버 나머지: d1.
 6. 시험 표는 모두 만들었다.
 7. 마법사 몸통(w5a~h): 가를 자리와 옮기는 차례는 `drawing-wizard-split.md` 에 있다. 합본 `R19-w5.json` 으로 한 번에 옮긴 다음 나눠 맡긴다. 공용 도구 `declare.mjs` 를 먼저 고쳐야 옮긴 뒤의 견주기까지 끝난다(`drawing-needs.tsv` 맨 아래).
 8. 나머지 화면: r3b(목록 스크립트) · r3c(태블릿 스크립트 둘) · r3d(템플릿 · CSS) · d2b · d2c(나머지 카드 스크립트 11개) · d3 · w8~w11, 그다음 e1 과 z1~z4, 구역 마무리.
