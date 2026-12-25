@@ -4,9 +4,9 @@
 
 ## 지금 하는 것 · 다음에 할 것
 
-- **지금 하는 것**: 덩이마다 끝 확인(`area_gate.py <스위치> --skip smoke`). naver_act · naver_dock · naver 는 모두 '통과 12 · 실패 0'이다. naver_desk 는 다시 도는 중이다. 걸렸던 시험 둘은 옛것과 새것에 일부러 함께 묻는 권한 시험이라, 감시 틀이 막지 않게 고쳤다.
+- **지금 하는 것**: 덩이 넷(naver_act · naver_desk · naver_dock · naver) 모두 끝 확인을 마쳤다. `area_gate.py <스위치> --skip smoke` 가 저마다 '통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2'이고 종료 0 이다. 지금은 `tests/areas/naver` · 옛 목록 넷 · `smoke_select.py` 를 마지막 커밋으로 한 번 더 돌리면서 기능 목록의 '확인' 칸을 채우고 있다.
 - 스위치를 바꾸는 순간(`switch_moment.py`): naver_desk · naver_act · naver 는 네 가지 모두 같다. naver_dock 은 주문 수정 화면의 규격 계산기가 보내는 요청 셋이 다르게 잡혀 다시 보는 중이다.
-- 나란히 찍기(`side_by_side.py`): 장면 차례가 틀려 못 찍은 것을 고쳤다. 다시 찍는 중이다.
+- 나란히 찍기(`side_by_side.py`): naver 는 다른 장면 0 이다. 나머지 셋은 장면 차례가 틀려 못 찍은 것을 고쳤고, 다시 찍는 중이다.
 - 옛것과 견준 결과: naver_act 는 화면 · 주소 · 누르기 모두 같다. naver_dock 은 화면이 같고, 누르기에서 하나만 다르다(저장 실패를 콘솔에 남기는 것. 일부러 뒀다). naver 는 누르기가 같고, 쓰는 주소는 답이 같고 SQL 횟수만 늘었다. naver_desk 는 화면과 누르기가 모두 같다(`lists` · `send` 는 하나씩 다시 돌려 같아졌다).
 - 기능 목록 `naver.md` 의 '새 위치'는 531줄 모두 채웠다. '확인' 칸은 아직 비어 있다.
 - 갈림 줄은 다섯 자리에 넣었다(아래 표). `operator_required` 로 바꿀 자리는 없다: 관리자 실행 화면은 모두 그 회사의 네이버 가게 자료를 받고 고치는 일이라 회사 관리자가 봐야 한다.
@@ -17,10 +17,9 @@
 - a3(붙이고 떼기 · 남은 주문 버리기 · 다시 결제 주소) 끝: 견줌 시험 92개, 옛 시험 838개가 새 코드로 초록이다.
 - a12(만들기 · 담당 · 다시 읽기 · 발송 주소) 끝: 견줌 시험 35개, 옛 시험 838개가 새 코드로 초록이다. `test_rev_99.py` 의 수는 옮긴 사본 다섯 자리만큼 39 → 44 로 올렸다.
 - **다음에 할 것**(멈췄다면 여기서부터):
-  1. 끝 확인 넷을 종료 0 으로 만든다.
-  2. 네 스위치마다 `switch_moment.py` · `side_by_side.py` · `feature_seen.py --out <폴더>` 를 돌리고, `feature_match.py naver naver_desk naver_act naver_dock --list naver --seen <폴더> --write` 로 '확인' 칸을 채운다.
-  3. `tests/areas/naver` 와 옛 목록 넷을 마지막 커밋으로 한 번 더 돌리고, `smoke_select.py --since-ref 123bc64b0 --run` 을 돌린다.
-  4. 결과를 여기에 적고 올린다. `open_tabs.py` 는 운영 커밋과 견줘 0개로 끝났다.
+  1. naver_dock 의 `switch_moment.py`, naver_act · naver_desk · naver_dock 의 `side_by_side.py`, 네 스위치의 `feature_seen.py --out <폴더>` 를 돌리고, `feature_match.py naver naver_desk naver_act naver_dock --list naver --seen <폴더> --write` 로 '확인' 칸을 채운다.
+  2. `tests/areas/naver` 와 옛 목록 넷을 마지막 커밋으로 한 번 더 돌리고, `smoke_select.py --since-ref 123bc64b0 --run` 을 돌린다.
+  3. 결과를 여기에 적고 올린다. `open_tabs.py` 는 운영 커밋과 견줘 0개로 끝났다.
 - 검토만 하는 일꾼(r1a~r3b)은 부르지 않는다. 지침서가 바뀌어 넓은 검토는 전체 총괄이 한다.
 - 일꾼 지시 글은 `docs/plans/areas/naver-briefs/` 에 있다. 컴퓨터가 바뀌면 `/tmp/naver-briefs/` 로 옮겨 쓴다.
 
@@ -35,10 +34,10 @@
 
 | 덩이(스위치) | 주소 | 상태 |
 |---|---|---|
-| `naver_dock` | 1 | 옮기고 다듬음, 끝 확인 중 |
-| `naver_desk` | 9 | 옮기고 다듬음, 끝 확인 중 |
-| `naver` | 7 | 옮기고 다듬음, 끝 확인 중 |
-| `naver_act` | 23 | 옮기고 다듬음, 끝 확인 중 |
+| `naver_dock` | 1 | 끝 확인 통과(스위치는 꺼져 있음) |
+| `naver_desk` | 9 | 끝 확인 통과(스위치는 꺼져 있음) |
+| `naver` | 7 | 끝 확인 통과(스위치는 꺼져 있음) |
+| `naver_act` | 23 | 끝 확인 통과(스위치는 꺼져 있음) |
 
 ## 정한 것과 까닭
 
