@@ -1,0 +1,67 @@
+"""스테이징에서 진짜 자료로 옛 화면과 새 화면을 견주는 도구(`tools/qa/stage_same.py`)의 셈을 본다. 스테이징은 부르지 않는다."""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pytest
+
+from tools.qa.area_profiles import profile_of
+from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
+
+QA = Path(__file__).resolve().parents[2] / "tools/qa"
+
+
+def test_on_staging_a_screen_that_broke_is_not_a_redrawn_one():
+    old = Reply(200, "<p>옛", html=True)
+    assert redrawn(old, Reply(200, "<p>새", html=True))
+    assert not redrawn(old, Reply(500, "<p>오류", html=True)) and not redrawn(old, Reply(200, "{}", html=False))
+
+
+def test_staging_output_hides_names_and_numbers():
+    assert masked("/api/x?q=%EA%B0%80&focus_order=512&period=older&from=2026-12-01") == "/api/x?q=…&focus_order=…&period=older&from=2026-12-01"
+    assert outline("- P|class=a|홍길동 010-1234|모양=block") == "- P|class=a|가 000-0000"
+    assert outline("- 주소=/erp/x?q=%ED%99%8D&page=2") == "- 가=/erp/x?q=가&page=0"
+
+
+def test_staging_answers_stay_out_of_the_repository(tmp_path):
+    assert outside_repository(str(tmp_path)) == tmp_path.resolve()
+    with pytest.raises(argparse.ArgumentTypeError):
+        outside_repository(str(QA / "out"))
+
+
+def test_blocked_answers_are_never_compared(monkeypatch):
+    """막힌 답(429)끼리는 늘 같다. 견주지 않고 멈춰야 한다."""
+    left = [429, 429, 200, *[429] * 9]
+    monkeypatch.setattr("tools.qa.stage_same.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("tools.qa.before_after.Client.send", lambda *_: (left.pop(0), {}, "<p>"))
+    stage = Stage.__new__(Stage)
+    assert stage.get("/x") == (200, "<p>")
+    with pytest.raises(TooMany):
+        stage.get("/x")
+
+
+def test_the_switch_goes_back_to_old_even_after_being_blocked(monkeypatch):
+    rests, turned = [], []
+
+    def turn(mode):
+        turned.append(mode)
+        if len(turned) < 3:
+            raise TooMany
+
+    monkeypatch.setattr("tools.qa.stage_same.time.sleep", rests.append)
+    back_to_old(turn)
+    assert (turned, rests) == (["old"] * 3, [300, 300])
+
+
+@pytest.mark.parametrize(("body", "blank"), [(["DIV|class=erp-completion|"], []), ([], ["처음"])])
+def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body: list[str], blank: list[str]) -> None:
+    class Page:
+        def goto(self, *_: object, **__: object) -> None: ...
+
+        def wait_for_timeout(self, _: int) -> None: ...
+
+        def evaluate(self, _: str, screen: object = None) -> list[str] | None:
+            return [*body, "초점=BODY", "주소=/x"] if screen else None
+
+    assert walk(Page(), profile_of("completion"), [], []).blank == blank

@@ -4,7 +4,6 @@
 """
 from __future__ import annotations
 
-import argparse
 import importlib
 import shlex
 from dataclasses import replace
@@ -31,8 +30,6 @@ from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
 from tools.qa.same_styles import Scene, compare_scene
 from tools.qa.side_by_side import differ
-from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
-from tools.qa.states import STATES
 from tools.qa.wrong_copies import read_report
 from tools.qa.states import STATES
 from tools.qa.wrong_copies import verdict as wrong_verdict
@@ -250,12 +247,6 @@ def test_a_comparison_passes_only_when_it_saw_something_and_all_of_it_is_the_sam
     assert said == verdict_word and more.startswith(why)
 
 
-def test_on_staging_a_screen_that_broke_is_not_a_redrawn_one():
-    old = Reply(200, "<p>옛", html=True)
-    assert redrawn(old, Reply(200, "<p>새", html=True))
-    assert not redrawn(old, Reply(500, "<p>오류", html=True)) and not redrawn(old, Reply(200, "{}", html=False))
-
-
 def test_reading_the_switch_itself_is_not_counted():
     engine = create_engine("sqlite://")
 
@@ -402,42 +393,6 @@ def test_what_is_typed_never_shows_in_a_name():
     assert [step.name for step in (click("[x]", 2), key("Escape"), narrow(-240))] == ["누름 [x] [2]", "글쇠 Escape", "창 폭 -240"]
 
 
-def test_staging_output_hides_names_and_numbers():
-    assert masked("/api/x?q=%EA%B0%80&focus_order=512&period=older&from=2026-12-01") == "/api/x?q=…&focus_order=…&period=older&from=2026-12-01"
-    assert outline("- P|class=a|홍길동 010-1234|모양=block") == "- P|class=a|가 000-0000"
-    assert outline("- 주소=/erp/x?q=%ED%99%8D&page=2") == "- 가=/erp/x?q=가&page=0"
-
-
-def test_staging_answers_stay_out_of_the_repository(tmp_path):
-    assert outside_repository(str(tmp_path)) == tmp_path.resolve()
-    with pytest.raises(argparse.ArgumentTypeError):
-        outside_repository(str(QA / "out"))
-
-
-def test_blocked_answers_are_never_compared(monkeypatch):
-    """막힌 답(429)끼리는 늘 같다. 견주지 않고 멈춰야 한다."""
-    left = [429, 429, 200, *[429] * 9]
-    monkeypatch.setattr("tools.qa.stage_same.time.sleep", lambda _seconds: None)
-    monkeypatch.setattr("tools.qa.before_after.Client.send", lambda *_: (left.pop(0), {}, "<p>"))
-    stage = Stage.__new__(Stage)
-    assert stage.get("/x") == (200, "<p>")
-    with pytest.raises(TooMany):
-        stage.get("/x")
-
-
-def test_the_switch_goes_back_to_old_even_after_being_blocked(monkeypatch):
-    rests, turned = [], []
-
-    def turn(mode):
-        turned.append(mode)
-        if len(turned) < 3:
-            raise TooMany
-
-    monkeypatch.setattr("tools.qa.stage_same.time.sleep", rests.append)
-    back_to_old(turn)
-    assert (turned, rests) == (["old"] * 3, [300, 300])
-
-
 # 일부러 틀리게 바꾼 사본
 
 CODE = '''"""설명"""
@@ -487,16 +442,3 @@ def test_a_wrong_copy_is_caught_only_by_a_test_that_ran(tmp_path, cases, said):
     report.write_text(f"<testsuites><testsuite>{cases}</testsuite></testsuites>", encoding="utf-8")
     assert wrong_verdict(read_report(report))[0] == said
     assert wrong_verdict(read_report(tmp_path / "none.xml"))[0] == "안 열림"
-
-
-@pytest.mark.parametrize(("body", "blank"), [(["DIV|class=erp-completion|"], []), ([], ["처음"])])
-def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body: list[str], blank: list[str]) -> None:
-    class Page:
-        def goto(self, *_: object, **__: object) -> None: ...
-
-        def wait_for_timeout(self, _: int) -> None: ...
-
-        def evaluate(self, _: str, screen: object = None) -> list[str] | None:
-            return [*body, "초점=BODY", "주소=/x"] if screen else None
-
-    assert walk(Page(), profile_of("completion"), [], []).blank == blank
