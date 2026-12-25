@@ -149,6 +149,7 @@ def test_already_sent_same(manual, asked, sent, schedule):
     order = Order(structured_data={**sd, "alimtalk_measurement": sent})
     assert new._already_sent(order, asked, manual=manual) is old._already_sent(order, asked, manual=manual)
     assert new._already_sent(Order(), asked) is old._already_sent(Order(), asked) is False
+    assert new._already_sent(order, asked) is old._already_sent(order, asked)
 
 
 @pytest.mark.parametrize("value", [None, "", 7, "글", "2026-08-13T09:00:00", "2026-08-13"])

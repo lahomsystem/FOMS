@@ -95,6 +95,17 @@ it('고친 공지는 그 번호로 저장한다', async () => {
   expect(drawn).toContain('고친 내용을 저장했어요.');
 });
 
+it.each([['적혀 있음', '/other/api', '/other'], ['비었음', '', '']])('보낼 주소와 돌아갈 주소는 화면에 적힌 대로 쓴다 (%s)', async (_name, api, home) => {
+  const before = (): void => {
+    const root = document.querySelector('[data-notice-form]');
+    root?.setAttribute('data-api-url', api);
+    root?.setAttribute('data-page-base', home);
+  };
+  const drawn = await same({ mode: 'edit', notice: NOTICE, before }, (player) => player.submit(good(null)));
+  expect(drawn).toContain(`"요청","PUT","${api || '/api/admin/notices'}/7"`);
+  expect(drawn).toContain(`"${home || '/admin/notices'}"]`);
+});
+
 it.each(BAD)('저장하지 못하면 까닭을 보이고 단추를 다시 살린다 (%s)', async (_name, reply) => {
   const drawn = await same({}, async (player) => {
     await fill(player);
