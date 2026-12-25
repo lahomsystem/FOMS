@@ -10,5 +10,9 @@
   "register_payment_sync_listener": {
     "why": "안에 든 함수들을 밖으로 꺼냈다",
     "test": "tests/areas/order_rules/test_same_r4.py::test_listeners_hang_only_once"
+  },
+  "_emit_construction_date_event": {
+    "why": "저장한 사람과 경로를 알아내는 일을 바탕의 event_actor_and_source 에 맡겼다. 나머지 줄은 옛것 그대로다",
+    "test": "tests/areas/order_rules/test_same_r4.py::test_new_order_then_changes"
   }
 }

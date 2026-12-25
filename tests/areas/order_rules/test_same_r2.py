@@ -258,6 +258,36 @@ def test_the_guard_answers_the_same(enabled: bool, monkeypatch: pytest.MonkeyPat
     assert old_policy._ROUTE_POLICY
 
 
+def test_the_old_guard_hands_over_when_the_switch_is_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """앱에는 옛 문지기만 달려 있다. 스위치를 켜면 새 문지기가 답하고, 주소 표를 아직 안 읽었어도 똑같이 막는다."""
+    notes: list[Any] = []
+    guarded(policy_guard, monkeypatch, notes)
+    app = guarded(old_policy, monkeypatch, notes)
+    app.extensions["area_switch"] = {"order_save": "주문 저장"}
+    asked: list[str] = []
+    real = policy_guard.enforce_order_mutation_policy
+    monkeypatch.setattr(policy_guard, "enforce_order_mutation_policy", lambda: asked.append("새것") or real())
+    answers = {}
+    for areas in ("", "order_save"):
+        monkeypatch.setenv("FOMS_NEW_AREAS", areas)
+        monkeypatch.setattr(policy_request.ROUTE_POLICIES, "_ids", None)
+        assert not asked
+        answers[areas] = []
+        for who in (None, person("VIEWER", "CS"), person("STAFF", "SALES"), person("ADMIN", None)):
+            app.config["WHO"] = who
+            for path in app.config["PATHS"]:
+                got = app.test_client().post(path.replace("<order_id>", "3"))
+                answers[areas].append((got.status_code, got.get_data(), got.headers.get("X-Auth-Policy")))
+            with app.test_request_context("/"):
+                g.current_user = who
+                can = {}
+                app.update_template_context(can)
+                answers[areas].append([can["policy_can"](name) for name in sorted(old_policy.POLICY_REGISTRY)])
+    assert asked
+    assert answers[""] == answers["order_save"]
+    assert {one[0] for one in answers[""] if isinstance(one, tuple)} >= {200, 401, 403}
+
+
 @pytest.mark.parametrize("config", [{}, {"TESTING": True}, {"TESTING": True, "AUTH_POLICY_ENABLED": 1}, {"AUTH_POLICY_ENABLED": ""}])
 def test_when_the_guard_is_on(config: dict[str, Any]) -> None:
     app = Flask("on")

@@ -28,7 +28,8 @@
 | R20-r9 시공일 · 완료 | 됨 | `test_same_r9a.py` 15 passed · `test_same_r9b.py` 44 passed. 틀리게 바꾼 서른한 군데가 모두 잡혔다. 완료로 보내는 함수들의 답은 응답 객체가 아니라 `(본문, 번호)` 다. 부르는 쪽(t · q2 · f1)에서 맞춘다 |
 | R20-q1 할 일 규칙 | 됨 | `test_same_q1a.py` 60 passed · `test_same_q1b.py` 105 passed. 틀리게 바꾼 쉰두 군데 가운데 쉰 군데가 잡혔고, 나머지 둘은 지워도 답이 같은 줄이다. 이로써 `clean_area.py order_rules` 가 0줄이다 |
 | R20-n1 주문 등록의 몸 | 하는 중 | 앞 몫(만들기 · 첨부 · 문서로 바꾸기) 됨. 뒤 몫(쓰다 만 주문 저장) 하는 중 |
-| R20-q2 할 일 승인 | 하는 중 | 둘로 나눠 한다(승인 본체 / 주소) |
+| R20-q2 할 일 승인 | 하는 중 | 앞 몫(승인 본체) 됨: `test_same_q2a.py` 32 passed. 뒤 몫(주소) 하는 중 |
+| R20-t3 CS 완료 · 시공 되돌리기 | 하는 중 | |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
@@ -67,11 +68,15 @@
 
 ## 손본 함수의 까닭
 
-옛것과 달라진 함수는 `tools/qa/moves/order/R20-<작업>.by_hand.json` 에 까닭과 시험을 적는다. `python -X utf8 tools/qa/moved_same.py <스위치> --kind py` 가 빠진 것을 알려 준다. 지금 `order_rules` 에서 빠진 것은 R20-q1 의 셋뿐이다.
+옛것과 달라진 함수는 `tools/qa/moves/order/R20-<작업>.by_hand.json` 에 까닭과 시험을 적는다. `python -X utf8 tools/qa/moved_same.py <스위치> --kind py` 가 빠진 것을 알려 준다. 지금 `order_rules` 에서 빠진 것은 없다. `order_save` 는 s1~s3 을 마치며 채운다.
 
 ## 갈림 줄을 넣은 곳
 
-아직 없다.
+| 옛 파일 | 함수 | 스위치 | 가는 곳 |
+|---|---|---|---|
+| `foms/services/orders/order_mutation_policy.py` | `enforce_order_mutation_policy` · `_template_policy_can` | `order_save` | `foms/areas/order_save/routes/policy_guard.py` |
+
+- 앱에는 옛 문지기만 달아 둔다. 요청이 올 때마다 스위치를 보고 새 문지기에 넘긴다. 새 문지기는 앱에 달지 않으므로 주소 표를 처음 볼 때 읽는다. 표가 비어 있는 채로 답하면 막아야 할 사람이 지나간다(`test_same_r2.py` 의 `test_the_old_guard_hands_over_when_the_switch_is_on` 이 본다).
 
 ## 안내서에서 막히거나 모호했던 것 (2026-12-25)
 

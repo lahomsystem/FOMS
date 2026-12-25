@@ -21,19 +21,27 @@ def load_policy_manifest() -> dict[str, Any]:
 
 
 class _RoutePolicies:
-    """앱이 뜰 때 한 번 읽어 두는 주소 → 정책 이름. 앱 전체가 이 하나를 함께 본다."""
+    """한 번 읽어 두는 주소 → 정책 이름. 앱 전체가 이 하나를 함께 본다."""
 
     def __init__(self) -> None:
-        self.ids: dict[str, str] = {}
+        self._ids: Optional[dict[str, str]] = None
 
-    def load(self) -> None:
-        """표를 읽어 채운다. 표가 없거나 깨졌으면 예외를 내서 앱이 뜨지 않게 한다."""
+    @property
+    def ids(self) -> dict[str, str]:
+        """주소 → 정책 이름. 아직 읽지 않았으면 지금 읽는다(빈 표로 답하면 막아야 할 사람이 지나간다)."""
+        if self._ids is None:
+            return self.load()
+        return self._ids
+
+    def load(self) -> dict[str, str]:
+        """표를 읽어 채운다. 표가 없거나 깨졌으면 예외를 그대로 내서, 앱이 뜰 때 부르면 뜨지 않게 한다."""
         routes = load_policy_manifest().get("routes", {})
-        self.ids = {
+        self._ids = {
             endpoint: EXEMPT if meta.get("mode") == "exempt" else meta["policy_id"]
             for endpoint, meta in routes.items()
             if isinstance(meta, dict)
         }
+        return self._ids
 
 
 ROUTE_POLICIES = _RoutePolicies()
