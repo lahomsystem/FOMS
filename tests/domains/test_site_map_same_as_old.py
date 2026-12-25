@@ -107,8 +107,13 @@ def both(client, monkeypatch):
             if who:
                 login_user(client, db_session.get(User, users[who]))
             answers.append(answer(client.get(url)))
-        assert answers[1] == answers[0], (who, url)
-        return answers[0][0]
+        was, now = answers
+        if url.partition("?")[0] == "/map_view" and was[0] == 200:
+            # 화면은 새 템플릿으로 그린다. 모양까지 같은지는 test_site_map_page_same_as_old.py 가 본다.
+            assert now[0] == was[0], (who, url)
+        else:
+            assert now == was, (who, url)
+        return was[0]
 
     return _open
 
