@@ -1,0 +1,34 @@
+{
+  "static/js/production/foms-production-home-days.js:dayPane": {
+    "why": "목록을 돌려주지 않고 있는지만 답한다. 부른 쪽이 모두 있는지만 물었다.",
+    "test": "tests/frontend/production_floor/days.test.ts::한 번 받은 날은 다시 받지 않는다"
+  },
+  "static/js/production/foms-production-home-days.js:showPane": {
+    "why": "목록 찾기를 panes 로 뺐다.",
+    "test": "tests/frontend/production_floor/days.test.ts::받는 중에 이미 받은 날을 누르면 받기를 그만둔다"
+  },
+  "static/js/production/foms-production-home-days.js:setDayBusy": {
+    "why": "칸을 시작할 때 잡아 두지 않고 쓸 때 찾는다.",
+    "test": "tests/frontend/production_floor/days.test.ts::그날 목록만 받아 끼우고 주소와 [다시 받기]를 그날로 바꾼다"
+  },
+  "static/js/production/foms-production-home-days.js:markDay": {
+    "why": "배열로 바꾸지 않고 단추를 바로 돈다.",
+    "test": "tests/frontend/production_floor/days.test.ts::한 번 받은 날은 다시 받지 않는다"
+  },
+  "static/js/production/foms-production-home-days.js:keepDayUrl": {
+    "why": "셸과 [다시 받기]에 알리는 부분을 찾기와 함께 쓰는 followAddress 로 뺐다.",
+    "test": "tests/frontend/production_floor/days.test.ts::주소를 바꾸지 못해도 날은 바뀌고, 주소 없는 단추는 날짜로 주소를 만든다"
+  },
+  "static/js/production/foms-production-home-days.js:dropDayRequest": {
+    "why": "차례 번호를 따로 세지 않고, 지금 받는 요청을 비워 마지막 누름을 가린다.",
+    "test": "tests/frontend/production_floor/days.test.ts::받는 중에 이미 받은 날을 누르면 받기를 그만둔다"
+  },
+  "static/js/production/foms-production-home-days.js:fetchDay": {
+    "why": "보내기 · 답 읽기 · 끼우기를 requestDay · readDay · addPane 으로 나누고, 마지막 누름인지는 번호 대신 요청이 같은지로 본다.",
+    "test": "tests/frontend/production_floor/days.test.ts::잇달아 누르면 마지막에 누른 날만 보인다"
+  },
+  "static/js/production/foms-production-home-days.js:selectDay": {
+    "why": "고른 날을 따로 적어 두지 않고 받는 함수에 넘긴다.",
+    "test": "tests/frontend/production_floor/days.test.ts::한 번 받은 날은 다시 받지 않는다"
+  }
+}

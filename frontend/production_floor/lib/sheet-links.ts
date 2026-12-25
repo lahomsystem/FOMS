@@ -18,3 +18,19 @@ export interface SheetParts {
   confirm: (options: Record<string, unknown>) => void;
 }
 export const sheetParts = (): SheetParts | null => ask<SheetParts>('FomsSheetParts');
+
+/** 공정 줄마다 고른 주문 하나를 보여 주는 판. */
+export interface StepPanes {
+  select: (row: Element) => void;
+  ensure: (queue: Element) => void;
+  isGone: (queue: Element) => boolean;
+}
+
+/** 판을 새로 받는 부품. */
+export interface StepPaneMaker {
+  /** `hrefOf` 는 줄의 링크 주소를 준다. */
+  create: (hrefOf: (row: Element) => string) => StepPanes;
+  /** 고른 줄이 목록 밖에 있으면 보이는 자리로 굴린다. */
+  reveal: (queue: Element) => void;
+}
+export const stepPanes = (): StepPaneMaker | null => ask<StepPaneMaker>('FomsProdStepPanes');

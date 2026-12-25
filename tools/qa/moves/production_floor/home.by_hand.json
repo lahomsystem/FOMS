@@ -1,0 +1,62 @@
+{
+  "static/js/production/foms-production-home.js:setStatus": {
+    "why": "안내 칸을 시작할 때 잡아 두지 않고 쓸 때 찾는다.",
+    "test": "tests/frontend/production_floor/home-step.test.ts::저장하고 화면을 다시 받는다"
+  },
+  "static/js/production/foms-production-home.js:setOpen": {
+    "why": "참과 거짓을 글자로 고르던 것을 String 으로 바꾸고, 단추가 없는 경우를 ?. 로 거른다.",
+    "test": "tests/frontend/production_floor/home-list.test.ts::날짜 묶음을 하나씩 접고 펴면 펼친 수가 따라 바뀐다"
+  },
+  "static/js/production/foms-production-home.js:syncCtl": {
+    "why": "접힌 묶음을 한 번 세어, 펼친 수와 단추 글을 그 수로 정한다.",
+    "test": "tests/frontend/production_floor/home-list.test.ts::모두 펼치고 모두 접는다"
+  },
+  "static/js/production/foms-production-home.js:matches": {
+    "why": "찾는 글이 비었을 때를 따로 묻지 않는다. 빈 글은 어느 주문에나 들어 있다.",
+    "test": "tests/frontend/production_floor/home-list.test.ts::보기 칸을 고르면 맞는 주문이 있는 묶음을 펼치고 나머지는 숨긴다"
+  },
+  "static/js/production/foms-production-home.js:apply": {
+    "why": "묶음 하나를 고치는 부분을 showGroup 으로 뺐고, 보이는 주문 수는 세지 않고 하나라도 있는지만 본다.",
+    "test": "tests/frontend/production_floor/home-list.test.ts::맞는 주문이 없으면 없다고 알린다"
+  },
+  "static/js/production/foms-production-home.js:keepSearchUrl": {
+    "why": "주소 바꾸기와, 셸 · [다시 받기]에 알리기를 날 고르기와 함께 쓰는 replaceAddress · followAddress 로 뺐다.",
+    "test": "tests/frontend/production_floor/home-list.test.ts::찾는 글을 치면 목록을 거르고 주소와 [다시 받기]에 담는다"
+  },
+  "static/js/production/foms-production-home.js:syncBarHeight": {
+    "why": "높이를 재는 줄을 watchBar 안에 두고, 창 크기와 머리 줄을 지켜보다가 화면을 떠나면 그만두는 일까지 함께 맡겼다.",
+    "test": "tests/frontend/production_floor/home.test.ts::높이가 바뀌면 띠가 붙을 자리를 고치고, 떠나면 그만 본다"
+  },
+  "static/js/production/foms-production-home.js:selectStepTab": {
+    "why": "있는 공정인지 묻고 다시 찾던 것을 한 번에 찾고, 줄을 보이는 부분을 showQueue 로 뺐다.",
+    "test": "tests/frontend/production_floor/home-step.test.ts::지난번에 본 공정을 열고, 없는 공정이면 첫 탭을 연다"
+  },
+  "static/js/production/foms-production-home.js:mutate": {
+    "why": "공용 저장 함수가 없을 때 보내는 부분을 sendPlainly 로 뺐고, 답을 못 읽었을 때 보일 글을 부른 쪽이 정할 수 있다.",
+    "test": "tests/frontend/production_floor/home-step.test.ts::공용 저장 함수가 하나만 있으면 그것으로 보낸다"
+  },
+  "static/js/production/foms-production-home.js:finishStep": {
+    "why": "도면 창을 sheetParts 로 찾고, 단추가 화면에 남았는지는 isConnected 로 본다.",
+    "test": "tests/frontend/production_floor/home-step.test.ts::묻는 동안 또 눌러도 한 번만 묻고, 그러자고 하면 저장한다"
+  },
+  "static/js/production/foms-production-home.js:saveStep": {
+    "why": "then 대신 await 로 기다리고, 실패를 알리는 글은 언어 바꾸기와 함께 쓰는 sayFailed 로 뺐다.",
+    "test": "tests/frontend/production_floor/home-step.test.ts::두 번 눌러도 한 번만 저장한다"
+  },
+  "static/js/production/foms-production-home.js:toggleMore": {
+    "why": "눌렀을 때 링크를 막는 줄까지 여기서 맡는다.",
+    "test": "tests/frontend/production_floor/home.test.ts::줄 안에서 펼치고 접으며 작업 시트로 옮기지 않는다"
+  },
+  "static/js/production/foms-production-home.js:loadedAt": {
+    "why": "도면 카드를 받은 때를 옛 전역 객체가 아니라 화면끼리 주고받는 자리에서 찾는다.",
+    "test": "tests/frontend/production_floor/home-received.test.ts::도면 카드를 받은 때는 다른 탭으로 옮겨도 이어지고, 떠난 화면은 더 고치지 않는다"
+  },
+  "static/js/production/foms-production-home.js:tick": {
+    "why": "보일 글을 고르는 부분을 receivedText 로 빼고, 끊겼을 때 두 번 쓰던 글을 한 번만 쓴다.",
+    "test": "tests/frontend/production_floor/home-received.test.ts::1분마다 바꾸고 10분이 지나면 낡은 것으로 보인다"
+  },
+  "static/js/production/foms-production-home.js:onlineState": {
+    "why": "이름만 바꾼 showReceived 를 부른다.",
+    "test": "tests/frontend/production_floor/home-received.test.ts::끊기면 받은 시각만 보이고, 이어지면 되돌린다"
+  }
+}
