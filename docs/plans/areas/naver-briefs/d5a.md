@@ -7,3 +7,10 @@
 - `R18-d5.by_hand.json` 은 이미 있다. 그 아래에 이어 적는다.
 - 맡은 파일의 설명글 · 주석에 있는 손님 이름 · 주문번호(`#` 와 숫자 넷 · 긴 숫자) · 날짜 · 작업 번호는 지우고, 까닭은 상황으로 적는다.
 - 손으로 달라진 함수의 까닭과 시험은 `tools/qa/moves/naver/R18-d5.by_hand.json` 에 이어 적는다(있으면 지우지 않고, 없으면 만든다). `python -X utf8 tools/qa/moved_same.py naver_desk --kind py 2>&1 | grep '^\[모자람\]'` 에 제 함수가 없어야 한다.
+
+## 먼저 할 것: 앞 일꾼이 남긴 시험 네 자리 (`tests/areas/naver/test_twin_d4b.py` 에 더한다)
+코드를 일부러 틀리게 바꿔도 지금 시험이 초록인 자리다. 시험을 더한 뒤 정말 빨개지는지 틀린 코드로 한 번씩 본다.
+1. `routes/workbench.py` 의 `_ghost_discard_view(…, role=_request_role())` 에서 역할을 늘 관리자로 바꿔도 초록이다. 역할마다(관리자 · 직원 · 상담 관리자) `_pane_context` 를 옛것과 견준다. 그 까닭과 시험을 `R18-d5.by_hand.json` 에 적는다.
+2. `service/pane_views.py` 의 `_origin_view`: 옆 창에 연 집을 옛 주문에서 빼는 규칙.
+3. `service/pane_views.py` 의 `_ghost_discard_view`: 연 집(`group_key`)에 따라 달라지는 막는 글.
+4. `service/household_counts.py` 의 `_index_of_groups`: 주문번호가 없을 때 빈 답.
