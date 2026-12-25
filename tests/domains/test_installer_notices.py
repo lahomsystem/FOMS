@@ -388,7 +388,12 @@ def test_완료_알림은_기사님_시공_완료_두_길에서만_부른다() -
         if re.search(r"\bnotify_construction_done\(", p.read_text(encoding="utf-8"))
         and p.as_posix() != "foms/services/notifications/installer_notices.py"
     )
-    assert callers == ["foms/api/construction/item_done.py", "foms/api/construction/orders.py"]
+    assert callers == [
+        "foms/api/construction/item_done.py", "foms/api/construction/orders.py",
+        # 위 두 길을 옮긴 새 자리
+        "foms/areas/construction_work/routes/start_complete.py",
+        "foms/areas/construction_work/service/item_visit.py",
+    ]
 
 
 def test_AS_재방문_배정_푸시는_지난_처음_시공일이_아니라_이번_방문날() -> None:

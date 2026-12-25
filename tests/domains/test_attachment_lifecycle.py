@@ -8,7 +8,7 @@
 * **전역 기본 필터**: ``do_orm_execute`` 가 모든 ORM SELECT 에서 삭제 첨부를 제외한다
   (84 파일 사용처 무수정). ``include_deleted`` opt-in 으로만 보인다.
 * **Session 밖 Core/raw SQL 은 필터 미적용(의도)** — purge/worker 경로가 전량을 봐야 한다.
-  대신 카운트 raw SQL 2곳은 스스로 ``AND deleted_at IS NULL`` 을 들고 있어야 하고, 새
+  대신 카운트 raw SQL 은 옛 자리도 새 자리도 스스로 ``AND deleted_at IS NULL`` 을 들고 있어야 하고, 새
   우회가 생기면 allowlist 게이트가 red 가 된다.
 * **이벤트**: 업로드/메타수정/삭제/복구가 각각 ``ATTACHMENT_*`` OrderEvent 를 남기고
   타임라인 라벨이 "기타 변경"으로 떨어지지 않는다.
@@ -45,6 +45,8 @@ RAW_ORDER_ATTACHMENT_ALLOWLIST = frozenset(
     {
         "foms/services/construction_read_model.py",
         "foms/services/production_read_model.py",
+        # 위 시공 조회를 옮긴 새 자리. 삭제한 첨부를 똑같이 뺀다.
+        "foms/areas/construction_home/queries/orders.py",
         "foms/services/orders/delete_retention.py",
     }
 )
@@ -653,10 +655,13 @@ def test_no_new_raw_order_attachment_sql_outside_allowlist():
 
 @pytest.mark.parametrize(
     "relative_path",
-    ["foms/services/construction_read_model.py", "foms/services/production_read_model.py"],
+    [
+        "foms/services/construction_read_model.py", "foms/services/production_read_model.py",
+        "foms/areas/construction_home/queries/orders.py",
+    ],
 )
 def test_attachment_count_raw_sql_filters_tombstones(relative_path):
-    """카운트 raw SQL 2곳은 삭제 첨부를 스스로 제외한다(대시보드 유령 카운트 0)."""
+    """카운트 raw SQL 은 옛 자리도 새 자리도 삭제 첨부를 스스로 제외한다(대시보드 유령 카운트 0)."""
     body = (_REPO_ROOT / relative_path).read_text(encoding="utf-8")
     assert "FROM order_attachments " in body
     assert "deleted_at IS NULL" in body

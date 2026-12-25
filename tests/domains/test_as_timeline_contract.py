@@ -292,6 +292,11 @@ _AS_LOG_WRITE_CALL_SITES = {
     # 기사님 폰 [완결] / [미결](ASINST-01) — 글은 sanitize_as_content_html 를 지난 뒤 넘기고, 비면 고정 리터럴.
     ("foms/api/cs/as_installer_verdict.py", "append_completion_log"),
     ("foms/api/cs/as_installer_verdict.py", "append_verdict_log"),
+    # 위 두 파일을 옮긴 새 자리. 넘기는 글과 거르는 차례가 같다.
+    ("foms/areas/as_installer/routes/done.py", "append_completion_log"),
+    ("foms/areas/as_installer/routes/done.py", "append_system_log"),
+    ("foms/areas/as_installer/routes/verdict.py", "append_completion_log"),
+    ("foms/areas/as_installer/routes/verdict.py", "append_verdict_log"),
     ("foms/api/orders/field_update.py", "append_system_log"),  # 방문일·완료일 정본 쓰기 경로
     ("foms/services/erp_actions/runners.py", "append_system_log"),  # 접목판 AS 방문 옮기기 실행기 — AS 방문일 길과 같은 고정 머리말 + 검사한 날짜
     # 협력사 AS 접수 · 수정은 2026-11-13 부터 위 register(as_orders.py) 를 그대로 탄다(PARTNER-AS-02) — 따로 쓰는 곳이 없다.
