@@ -1,0 +1,133 @@
+# 거래명세서 구역의 저장. 막히는 값과 되는 값을 번갈아 부르고, 사이사이 다시 읽어 바뀐 값을 견준다. 명세서 번호는 partner_money 머리 글.
+# 초안 열기 — 처음 열기 · 이미 있는 초안 · 없는 주문 · 옵션이 빈 주문 · 확정 전 · 단가표가 없는 협력사
+@cs POST /api/partner-statements/orders/9/draft {}
+@cs POST /api/partner-statements/orders/9/draft {}
+@cs POST /api/partner-statements/orders/99999/draft {} => 404
+@cs POST /api/partner-statements/orders/2/draft {} => 409
+@cs POST /api/partner-statements/orders/3/draft {} => 409
+@cs POST /api/partner-statements/orders/22/draft {} => 409
+@sales POST /api/partner-statements/orders/21/draft {} => 403
+@a1 POST /api/partner-statements/orders/21/draft {} => 403
+# 초안 저장 — 커스텀 금액 · 단가 · 빼는 폭
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": [{"ref": "1-1", "unit_price": 90000}]} => 400
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": [{"ref": "1-3", "amount": "많이"}]} => 400
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": [{"ref": "1-2", "width_minus": 100}]} => 400
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": [{"ref": "1-1", "width_minus": 3700}]} => 400
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": [{"ref": "1-1", "width_minus": -5}]} => 400
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": [{"ref": "9-9", "amount": 100}]} => 409
+@cs POST /api/partner-statements/1/save {"version": 1, "edits": "글자"}
+@cs GET /api/partner-statements/1
+@cs POST /api/partner-statements/1/save {"version": 2, "edits": [{"ref": "1-3", "amount": 45000}, {"ref": "1-1", "width_minus": 680, "width_reason": "스타일러 5벌", "unit_price": 95000, "reason": "행사 단가"}]}
+@cs POST /api/partner-statements/1/save {"version": 2, "edits": [{"ref": "1-3", "amount": 1}]} => 409
+@cs GET /api/partner-statements/1
+@cs POST /api/partner-statements/1/save {"version": 3, "edits": [{"ref": "1-1", "width_minus": 0, "unit_price": 99000}]}
+@cs POST /api/partner-statements/2/save {"version": 2, "edits": []} => 409
+@cs POST /api/partner-statements/99999/save {"version": 1, "edits": []} => 404
+@sales POST /api/partner-statements/1/save {"version": 4, "edits": []} => 403
+# 다시 세기
+@cs POST /api/partner-statements/1/recalc {"version": 1} => 409
+@cs POST /api/partner-statements/1/recalc {"version": 4}
+@cs POST /api/partner-statements/2/recalc {"version": 2} => 409
+@cs POST /api/partner-statements/99999/recalc {} => 404
+# 확정 옵션 고치기
+@cs POST /api/partner-statements/1/options {"version": 5, "items": {"00000000-0000-4000-8000-000000010001": {"lines": [{"key": "r4", "qty": 1}], "customs": []}}} => 400
+@cs POST /api/partner-statements/1/options {"version": 5, "items": {"00000000-0000-4000-8000-000000010001": {"lines": [{"key": "r4", "qty": 1}], "customs": [{"text": "손잡이"}], "reason": "거울 도어로 바꿈"}}}
+@cs POST /api/partner-statements/1/options {"version": 5, "items": {"00000000-0000-4000-8000-000000010001": {"state": "none", "reason": "늦은 저장"}}} => 409
+@cs POST /api/partner-statements/1/options {"version": 6, "items": {}} => 400
+@cs POST /api/partner-statements/2/options {"version": 2, "items": {"00000000-0000-4000-8000-000000011001": {"state": "none", "reason": "발행본"}}} => 409
+@cs GET /api/partner-statements/1/options
+@sales GET /api/orders/10/partner-options
+# 발행 — 빈 금액 · 출고일 없음 · 발행
+@cs POST /api/partner-statements/1/issue {"version": 6} => 409
+@cs POST /api/partner-statements/1/save {"version": 6, "edits": [{"ref": "1-3", "amount": 45000}]}
+@cs POST /api/partner-statements/1/issue {"version": 1} => 409
+@cs POST /api/partner-statements/1/issue {"version": 7}
+@cs POST /api/partner-statements/1/issue {"version": 8} => 409
+@cs POST /api/partner-statements/11/issue {"version": 1} => 409
+@cs POST /api/partner-statements/11/issue {"version": 1, "date": "날짜 아님"} => 409
+@cs POST /api/partner-statements/11/issue {"version": 1, "date": "2026-12-16"}
+@cs POST /api/partner-statements/99999/issue {} => 404
+@a1 POST /api/partner-statements/1/issue {} => 403
+@cs GET /api/partner-statements/1
+@cs GET /erp/partner-statements/1/print
+# 수정본 — 이유 없음 · 이미 고치는 중 · 만들기 · 발행하면 옛 것 취소
+@cs POST /api/partner-statements/2/revise {"reason": ""} => 400
+@cs POST /api/partner-statements/5/revise {"reason": "한 번 더"} => 409
+@cs POST /api/partner-statements/7/revise {"reason": "취소된 것"} => 409
+@cs POST /api/partner-statements/99999/revise {"reason": "없음"} => 404
+@cs POST /api/partner-statements/2/revise {"reason": "거울 도어 수량을 고쳤습니다"}
+@cs POST /api/partner-statements/6/issue {"version": 1}
+@cs GET /api/partner-statements/5
+@cs GET /api/partner-statements/6
+# 초안 지우기
+@cs POST /api/partner-statements/13/discard {"version": 9} => 409
+@cs POST /api/partner-statements/13/discard {"version": 1}
+@cs POST /api/partner-statements/13/discard {"version": 1} => 404
+@cs POST /api/partner-statements/2/discard {"version": 2} => 409
+# 발행 취소
+@cs POST /api/partner-statements/3/void {"reason": "  "} => 400
+@cs POST /api/partner-statements/3/void {"reason": "두 번 나갔습니다"}
+@cs POST /api/partner-statements/3/void {"reason": "또"} => 409
+@cs POST /api/partner-statements/12/void {"reason": "초안"} => 409
+@cs POST /api/partner-statements/99999/void {"reason": "없음"} => 404
+# 문의에 답하기
+@cs POST /api/partner-statements/2/questions/2/answer {"text": ""} => 400
+@cs POST /api/partner-statements/2/questions/2/answer {"text": "합계는 맞습니다."}
+@cs POST /api/partner-statements/2/questions/2/answer {"text": "합계는 맞습니다. 다시 확인했습니다."}
+@cs POST /api/partner-statements/2/questions/99999/answer {"text": "없음"} => 404
+@cs POST /api/partner-statements/3/questions/1/answer {"text": "다른 명세서"} => 404
+@cs POST /api/partner-statements/2/questions/1/answer {"text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"}
+@cs GET /api/partner-statements/2
+# 한꺼번에 발행
+@sales POST /api/partner-statements/issue-complete {} => 403
+@cs POST /api/partner-statements/issue-complete {}
+@cs POST /api/partner-statements/issue-complete {}
+@cs GET /api/partner-statements/pending
+@cs GET /api/partner-statements/issued
+# 빼는 폭 단추
+@cs POST /api/partner-statements/width-presets/1 {"version": 1, "presets": [{"name": "", "minus": 100, "product": ""}]} => 400
+@cs POST /api/partner-statements/width-presets/1 {"version": 1, "presets": [{"name": "벽", "minus": 0, "product": ""}]} => 400
+@cs POST /api/partner-statements/width-presets/1 {"version": 1, "presets": [{"name": "벽", "minus": 100, "product": ""}]}
+@cs POST /api/partner-statements/width-presets/1 {"version": 1, "presets": []} => 409
+@cs POST /api/partner-statements/width-presets/2 {"version": 2, "presets": []}
+@cs POST /api/partner-statements/width-presets/999 {"version": 1, "presets": []} => 404
+@sales POST /api/partner-statements/width-presets/1 {"version": 2, "presets": []} => 403
+@cs GET /api/partner-statements/width-presets/1
+# 옵션이 빈 옛 주문 채우기
+@cs POST /api/partner-statements/orders/1/options {"items": {}} => 409
+@cs POST /api/partner-statements/orders/1/options {"items": {"00000000-0000-4000-8000-000000001001": {"base": "없는 제품", "state": "none"}}} => 409
+@cs POST /api/partner-statements/orders/1/options {"items": {"00000000-0000-4000-8000-000000001001": {"base": "슬라이딩", "state": "later"}}}
+@cs GET /api/partner-statements/orders/1/options
+@cs POST /api/partner-statements/orders/2/options {"items": {"00000000-0000-4000-8000-000000002001": {"base": "슬라이딩", "state": "later"}, "00000000-0000-4000-8000-000000002002": {"base": "슬라이딩", "state": "later"}}} => 409
+@cs POST /api/partner-statements/orders/2/options {"items": {"00000000-0000-4000-8000-000000002001": {"base": "슬라이딩", "lines": [{"key": "r4", "name": "슬라이딩 거울 도어", "qty": 2}], "customs": []}, "00000000-0000-4000-8000-000000002002": {"base": "몰딩 여닫이", "state": "none"}}}
+@cs POST /api/partner-statements/orders/99999/options {"items": {}} => 404
+@sales POST /api/partner-statements/orders/1/options {"items": {}} => 403
+@cs GET /api/partner-statements/fill
+@cs GET /api/partner-statements/pending
+@cs POST /api/partner-statements/orders/2/draft {}
+# 입금 적기와 지우기
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "", "amount": 1000} => 400
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "2026-12-16", "amount": 0} => 400
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "2026-12-16", "amount": "글자"} => 400
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "2026-12-16", "amount": 99999999999} => 400
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "2026-12-16", "amount": 1000, "statement_id": 10} => 400
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "2026-12-16", "amount": 500000, "statement_id": 2, "memo": "골라 붙임"}
+@cs POST /api/partner-payments {"org_id": 1, "paid_on": "2026-12-16", "amount": 3000000, "memo": "여러 장에 나뉨"}
+@cs POST /api/partner-payments {"org_id": 999, "paid_on": "2026-12-16", "amount": 7000, "memo": "없는 협력사"}
+@cs POST /api/partner-payments {"org_id": 2, "paid_on": "2026-12-16", "amount": 7000, "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"}
+@cs POST /api/partner-payments/5/void {"reason": ""} => 400
+@cs POST /api/partner-payments/5/void {"reason": "다른 회사 입금"}
+@cs POST /api/partner-payments/5/void {"reason": "또"} => 409
+@cs POST /api/partner-payments/99999/void {"reason": "없음"} => 404
+@sales POST /api/partner-payments {"org_id": 1} => 403
+@a1 POST /api/partner-payments/6/void {"reason": "협력사"} => 403
+@cs GET /api/partner-payments?org_id=1
+@cs GET /api/partner-payments/export.csv?org_id=1&month=2026-12
+# 저장한 뒤 협력사가 보는 장부
+@a1 GET /partner/statements
+@a1 GET /partner/statements/2
+# 로그인하지 않은 사람
+@admin POST /admin/partners/users/10/toggle form {} => 302
+@guest GET /partner => 302
+@guest POST /api/partner-statements/issue-complete {} => 403
+@guest POST /api/partner-payments {"org_id": 1} => 403
