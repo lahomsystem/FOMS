@@ -21,3 +21,4 @@ tools/qa/areas.py: 주문 구역의 경계	order-boundary.tsv 대로 넘겨받�
 주소가 없는 구역 폴더의 스위치	폴더를 만들면 스위치가 저절로 생긴다. order_upkeep 는 주소가 없어 켜도 달라지는 것이 없다. 스위치 화면에서 빼거나 그렇다고 보이게 한다	R20-c0	foms/platform/area_switch.py
 템플릿에서 회사 표시 이름을 읽는 자리	모든 템플릿이 current_company() 의 brand_label 을 값으로 넘기지 않고 바로 읽는다	잔금 배지 조각을 끼우는 화면 모두	templates/partials/shared/deposit_coin_badge.html
 권한 문지기를 새 것으로 바꿔 다는 줄	`register_order_mutation_policy(app)` 를 `foms/areas/order_save/routes/policy_guard.py` 의 것으로 부른다. 옛것과 함께 달면 요청마다 두 번 돌고 거부 기록도 두 번 남으니 하나만 단다	주소 전부	foms/platform/app_factory.py 의 문지기 다는 줄 · foms/services/orders/order_mutation_policy.py
+foms.core: 저장한 사람과 주소를 알려 주는 도우미	요청 안에서는 로그인한 사람 번호와 요청 주소를, 요청 밖에서는 정해진 빈 값을 돌려준다. `service` 에서는 `flask` 를 쓸 수 없어 옛 함수를 빌려 부른다	order_rules/service/date_sync.py · payment_sync.py	foms/services/order_date_sync.py 의 `_resolve_event_actor_and_source`

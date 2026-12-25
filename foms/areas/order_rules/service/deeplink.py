@@ -11,8 +11,7 @@ from foms.services.production.home_access import PRODUCTION_HOME_PATH
 from foms.services.production.nav_target import HOME_ORDER_PARAM, PRODUCTION_HOME_ENDPOINT
 from models import Order
 
-# 단계별 큐 대시보드 (STAGE_DASHBOARD_URL SSOT). 생산은 누구든 새 첫 화면(설계서 2026-11-21-production-pc-viewer §9-7 ·
-# 2026-11-27 옛 보드 없애기 §5-1 — 옛 보드는 없다).
+# 단계마다 여는 화면. 생산은 누구든 생산 첫 화면으로 간다.
 STAGE_DASHBOARD_URL: dict[str, str] = {
     "RECEIVED": "/erp/dashboard",
     "MEASURE": "/erp/measurement",
@@ -27,8 +26,8 @@ STAGE_DASHBOARD_URL: dict[str, str] = {
     "AS_COMPLETED": "/erp/as",
 }
 
-# 돌아가기 열쇠. ``erp_production_dashboard`` 는 옛 링크(즐겨찾기 · 옛 알림)에 실려 올 수 있어 열쇠 글자만 받고 첫 화면으로
-# 보낸다(§9-8 · 2026-11-27 옛 보드 없애기 — 옛 보드 endpoint 는 없다).
+# 돌아가기 열쇠. ``erp_production_dashboard`` 는 옛 링크(즐겨찾기 · 옛 알림)에 실려 올 수 있어 열쇠 글자만 받고
+# 생산 첫 화면으로 보낸다.
 RETURN_TO_BACK_ENDPOINT: dict[str, str] = {
     "erp_measurement_dashboard": "erp_measurement_dashboard.erp_measurement_dashboard",
     "erp_shipment_dashboard": "erp_shipment_page.erp_shipment_dashboard",
@@ -104,7 +103,7 @@ def build_order_queue_focus_href(
     stage_code = resolve_order_stage_code(order)
     base = STAGE_DASHBOARD_URL.get(stage_code, "/erp/dashboard").split("?")[0]
     if base == PRODUCTION_HOME_PATH:
-        # 생산 첫 화면은 ``order=`` 하나로 그 주문의 날 장을 고른다(§9-10). 검색어는 첫 화면이 읽지 않는다.
+        # 생산 첫 화면은 ``order=`` 하나로 그 주문의 날을 고른다. 검색어는 첫 화면이 읽지 않는다.
         return f"{PRODUCTION_HOME_PATH}?{HOME_ORDER_PARAM}={order.id}"
     params: list[str] = []
 

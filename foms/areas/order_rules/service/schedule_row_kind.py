@@ -33,7 +33,7 @@ AS_VISIT_TOO_TEXT = "AS 방문도"
 ROW_IS_AS_ATTR = "schedule_row_is_as"
 ROW_AS_VISIT_TOO_ATTR = "schedule_as_visit_too"
 
-#: 시공 줄에 붙이는 AS 방문 글 — 같은 날이면 "AS 방문도", 기간 보기에서 다른 날이면 "AS 방문 12/14"(사장님 12-15 "날짜 붙여 보이기").
+#: 시공 줄에 붙이는 AS 방문 글 — 같은 날이면 "AS 방문도", 기간 보기에서 다른 날이면 "AS 방문 12/14".
 ROW_AS_VISIT_TEXT_ATTR = "schedule_as_visit_text"
 
 #: 줄 종류를 정한 날(하루 보기의 그날 · 기간 보기의 시작일, 모르면 None) — 본 시공자 이름을 그날 기준으로 고를 때 읽는다.
@@ -173,7 +173,7 @@ def construction_line_clause(entity: Any) -> Any:
 
 
 def remake_visit_line_clause(entity: Any) -> Any:
-    """SQL — 재시공 재방문 일정 줄을 시공 줄로 그리는 주문: 열린 재시공 건이 있고 시공 단계(설계서 2026-12-16-remake-one-item §5).
+    """SQL — 재시공 재방문 일정 줄을 시공 줄로 그리는 주문: 열린 재시공 건이 있고 시공 단계.
 
     평면 칸(``remake_status``)이 열린 값이면 열린 건이다 — 구조 자료를 열지 않는다. 주문 표 한 곳 안의 조건이라 CASE 한 갈래로 든다.
     """

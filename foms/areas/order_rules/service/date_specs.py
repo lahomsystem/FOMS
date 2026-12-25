@@ -62,165 +62,100 @@ def _normalize_date_str(s: Any) -> Any:
     return s
 
 
-def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
-    """Build the normalized schedule-date payloads for a single order."""
-    specs: list[dict[str, Any]] = []
+def _split_days(raw: str) -> list[Any]:
+    """쉼표로 이은 날짜 글자를 하나씩 나눠 ``YYYY-MM-DD`` 로 다듬는다. 빈 조각은 버린다."""
+    return [_normalize_date_str(part.strip()) for part in raw.split(",") if part.strip()]
 
-    m_dates = set()
-    is_erp_order = is_erp_order_record(order)
-    sd = (
-        order.structured_data
-        if is_erp_order and isinstance(getattr(order, "structured_data", None), dict)
-        else {}
-    )
-    beta_m = (sd.get("schedule") or {}).get("measurement") or {}
-    beta_measurement_raw = beta_m.get("date") if isinstance(beta_m, dict) else None
 
-    def _looks_like_yyyymmdd(raw: Any) -> bool:
-        normalized = _normalize_date_str(str(raw or "").strip())
-        return bool(re.match(r"^\d{4}-\d{2}-\d{2}$", str(normalized or "")))
+def _has_full_date(raw: Any) -> bool:
+    """``YYYY-MM-DD`` 로 읽히는 날짜가 하나라도 들어 있는가."""
+    return any(re.match(r"^\d{4}-\d{2}-\d{2}$", str(day)) for day in _split_days(str(raw or "")))
 
-    has_beta_measurement_date = any(
-        _looks_like_yyyymmdd(d)
-        for d in str(beta_measurement_raw or "").split(",")
-    )
 
-    legacy_m = getattr(order, "measurement_date", None)
-    if legacy_m and not (is_erp_order and has_beta_measurement_date):
-        for d in str(legacy_m).split(","):
-            if d.strip():
-                nd = _normalize_date_str(d.strip())
-                specs.append(
-                    {
-                        "kind": "measurement",
-                        "date": nd,
-                        "source": "legacy_column",
-                        "item_index": None,
-                    }
-                )
-                m_dates.add(nd)
+def _date_spec(kind: str, day: Any, source: str, item_index: int | None = None) -> dict[str, Any]:
+    return {"kind": kind, "date": day, "source": source, "item_index": item_index}
 
-    if is_erp_order and sd:
-        if isinstance(beta_m, dict):
-            bmd = beta_m.get("date")
-            if bmd:
-                for d in str(bmd).split(","):
-                    if d.strip():
-                        nd = _normalize_date_str(d.strip())
-                        if nd not in m_dates:
-                            specs.append(
-                                {
-                                    "kind": "measurement",
-                                    "date": nd,
-                                    "source": "beta_schedule",
-                                    "item_index": None,
-                                }
-                            )
-                            m_dates.add(nd)
 
-        for idx, it in enumerate(sd.get("items") or []):
-            if isinstance(it, dict) and not is_item_cancelled(it):  # 취소 품목 날짜는 동기화 안 함
-                imd = it.get("measurement_date")
-                if imd:
-                    for d in str(imd).split(","):
-                        if d.strip():
-                            nd = _normalize_date_str(d.strip())
-                            if nd not in m_dates:
-                                specs.append(
-                                    {
-                                        "kind": "measurement",
-                                        "date": nd,
-                                        "source": "beta_item",
-                                        "item_index": idx,
-                                    }
-                                )
-                                m_dates.add(nd)
+def _legacy_column_specs(kind: str, raw: Any) -> list[dict[str, Any]]:
+    """주문 칸에 적힌 날짜. 같은 날이 두 번 적혀 있으면 두 줄 그대로 둔다."""
+    return [_date_spec(kind, day, "legacy_column") for day in _split_days(str(raw))] if raw else []
 
-    as_visit_dates = set()
-    if isinstance(getattr(order, "structured_data", None), dict):
-        sd = order.structured_data
-        schedule = sd.get("schedule") or {}
-        as_visit = schedule.get("as_visit") or {}
-        visit_date = (as_visit.get("date") or "").strip() if isinstance(as_visit, dict) else ""
-        if visit_date:
-            for d in visit_date.split(","):
-                if d.strip():
-                    nd = _normalize_date_str(d.strip())
-                    if nd not in as_visit_dates:
-                        specs.append(
-                            {
-                                "kind": "as_visit",
-                                "date": nd,
-                                "source": "structured_schedule",
-                                "item_index": None,
-                            }
-                        )
-                        as_visit_dates.add(nd)
 
-    # 재시공 재방문(설계서 2026-12-16-remake-one-item §5) — 열린 건은 remake_visit, 닫힌 건은 remake_done(정산만 읽음).
-    # 시공일 칸에는 얹지 않는다.
-    for remake_kind, remake_day in remake_schedule_rows(getattr(order, "structured_data", None)):
-        specs.append({"kind": remake_kind, "date": _normalize_date_str(remake_day),
-                      "source": "structured_remake", "item_index": None})
-
-    c_dates = set()
-    legacy_c = getattr(order, "scheduled_date", None)
-    if legacy_c:
-        for d in str(legacy_c).split(","):
-            if d.strip():
-                nd = _normalize_date_str(d.strip())
-                specs.append(
-                    {
-                        "kind": "construction",
-                        "date": nd,
-                        "source": "legacy_column",
-                        "item_index": None,
-                    }
-                )
-                c_dates.add(nd)
-
-    if is_erp_order and sd:
-        s_date = None
-        sc = sd.get("schedule") or {}
-        if isinstance(sc, dict):
-            cd = sc.get("construction") or {}
-            if isinstance(cd, dict):
-                s_date = (cd.get("date") or "").strip() or None
-
-        if s_date:
-            for d in s_date.split(","):
-                if d.strip():
-                    nd = _normalize_date_str(d.strip())
-                    if nd not in c_dates:
-                        specs.append(
-                            {
-                                "kind": "construction",
-                                "date": nd,
-                                "source": "beta_schedule",
-                                "item_index": None,
-                            }
-                        )
-                        c_dates.add(nd)
-
-        for idx, it in enumerate(sd.get("items") or []):
-            if isinstance(it, dict) and not is_item_cancelled(it):  # 취소 품목 날짜는 동기화 안 함
-                icd = it.get("construction_date")
-                if icd:
-                    for d in str(icd).split(","):
-                        if d.strip():
-                            nd = _normalize_date_str(d.strip())
-                            if nd not in c_dates:
-                                specs.append(
-                                    {
-                                        "kind": "construction",
-                                        "date": nd,
-                                        "source": "beta_item",
-                                        "item_index": idx,
-                                    }
-                                )
-                                c_dates.add(nd)
-
+def _unseen_specs(
+    kind: str, raw: str, source: str, seen: set[Any], item_index: int | None = None
+) -> list[dict[str, Any]]:
+    """아직 나오지 않은 날짜만 줄로 만들고, 나온 날짜로 ``seen`` 에 적는다."""
+    specs = []
+    for day in _split_days(raw):
+        if day not in seen:
+            specs.append(_date_spec(kind, day, source, item_index))
+            seen.add(day)
     return specs
+
+
+def _item_specs(kind: str, items: Any, seen: set[Any]) -> list[dict[str, Any]]:
+    """품목마다 적힌 날짜(``measurement_date`` · ``construction_date``). 취소한 품목은 뺀다."""
+    specs: list[dict[str, Any]] = []
+    for idx, item in enumerate(items or []):
+        if not isinstance(item, dict) or is_item_cancelled(item):
+            continue
+        raw = item.get(f"{kind}_date")
+        if raw:
+            specs += _unseen_specs(kind, str(raw), "beta_item", seen, idx)
+    return specs
+
+
+def _measurement_specs(order: Any, sd: dict[str, Any]) -> list[dict[str, Any]]:
+    """실측일. 주문 문서에 제대로 된 날짜가 있으면 주문 칸의 날짜는 쓰지 않는다."""
+    schedule = (sd.get("schedule") or {}).get("measurement") or {}
+    raw = schedule.get("date") if isinstance(schedule, dict) else None
+    legacy = getattr(order, "measurement_date", None)
+    specs = [] if _has_full_date(raw) else _legacy_column_specs("measurement", legacy)
+    seen = {spec["date"] for spec in specs}
+    if raw:
+        specs += _unseen_specs("measurement", str(raw), "beta_schedule", seen)
+    return specs + _item_specs("measurement", sd.get("items"), seen)
+
+
+def _as_visit_specs(structured_data: Any) -> list[dict[str, Any]]:
+    """AS 방문일. ERP 주문이 아니어도 읽는다."""
+    if not isinstance(structured_data, dict):
+        return []
+    as_visit = (structured_data.get("schedule") or {}).get("as_visit") or {}
+    raw = (as_visit.get("date") or "").strip() if isinstance(as_visit, dict) else ""
+    return _unseen_specs("as_visit", raw, "structured_schedule", set())
+
+
+def _remake_specs(structured_data: Any) -> list[dict[str, Any]]:
+    """재시공 재방문일. 열린 건은 ``remake_visit``, 닫힌 건은 정산만 읽는 ``remake_done`` 이다."""
+    return [
+        _date_spec(kind, _normalize_date_str(day), "structured_remake")
+        for kind, day in remake_schedule_rows(structured_data)
+    ]
+
+
+def _construction_specs(order: Any, sd: dict[str, Any]) -> list[dict[str, Any]]:
+    """시공일. 주문 칸 · 주문 문서 · 품목 차례로 모은다."""
+    specs = _legacy_column_specs("construction", getattr(order, "scheduled_date", None))
+    seen = {spec["date"] for spec in specs}
+    construction = (sd.get("schedule") or {}).get("construction") or {}
+    if isinstance(construction, dict):
+        raw = (construction.get("date") or "").strip()
+        specs += _unseen_specs("construction", raw, "beta_schedule", seen)
+    return specs + _item_specs("construction", sd.get("items"), seen)
+
+
+def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
+    """주문 하나의 일정 날짜를 실측 · AS 방문 · 재시공 재방문 · 시공 차례로 모은다."""
+    is_erp_order = is_erp_order_record(order)
+    structured_data = getattr(order, "structured_data", None)
+    sd = structured_data if is_erp_order and isinstance(structured_data, dict) else {}
+    return [
+        *_measurement_specs(order, sd),
+        *_as_visit_specs(structured_data),
+        *_remake_specs(structured_data),
+        *_construction_specs(order, sd),
+    ]
 
 
 def _schedule_date_signature(rows: Any) -> tuple[tuple[str, str, str, Any], ...]:

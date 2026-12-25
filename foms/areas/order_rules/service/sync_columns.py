@@ -15,11 +15,8 @@ from foms.services.phone_search import normalize_phone_digits
 def is_placeholder_phone(phone: str) -> bool:
     """실제 연락처가 아닌 자리표시자 전화인가.
 
-    ``000-0000-0000`` 한 값만 막던 시절의 구멍: 운영 주문 #4648 의 정본에
-    ``000000000`` 이 들어가 있다(사람이 편집 중 남긴 값). 문자열 비교 한 줄로는 그 변형을
-    못 걸러서, 정본을 따라가는 flat 동기가 **진짜 번호를 자리표시자로 덮는다.**
-
-    판정은 숫자만 남긴 뒤에 한다 — 하이픈 유무·자릿수 변형이 전부 같은 값으로 접힌다.
+    자리표시자는 줄표가 있기도 하고 자릿수가 다르기도 해서 숫자만 남긴 뒤에 본다. 못 걸러 내면
+    주문 문서를 따라가는 칸 맞추기가 진짜 번호를 자리표시자로 덮는다.
 
     Args:
         phone: 정본에 들어 있는 전화 문자열.
@@ -27,11 +24,9 @@ def is_placeholder_phone(phone: str) -> bool:
     Returns:
         자리표시자(전부 0이거나 숫자가 모자람)면 True.
 
-    >>> is_placeholder_phone('000-0000-0000')
-    True
     >>> is_placeholder_phone('000000000')
     True
-    >>> is_placeholder_phone('010-3468-7933')
+    >>> is_placeholder_phone('01000000001')
     False
     """
     digits = normalize_phone_digits(phone or '') or ''
@@ -71,19 +66,13 @@ def _parse_stage_updated_at(value):
 
 
 def sync_as_axis_column(order, structured_data: dict) -> None:
-    """AS 축 플랫 투영(``orders.as_axis_status``)을 동기화한다 (AS-AXIS-01).
+    """AS 축 플랫 투영(``orders.as_axis_status``)을 동기화한다.
 
-    **ERP 여부와 직교한 축이라 ERP 게이트 밖에 있다.** 게이트 안에 있던 동안, AS 완료
-    커맨드가 ``order.status`` 는 무조건 쓰고 이 컬럼만 못 써서 비ERP AS 주문이 완료 후에도
-    미완료 탭에 남았다(2026-09-03 운영 실측 3건 — #1315·#1119·#1706, 전부
-    ``is_erp_order=False``). 탭 술어는 이 컬럼을, 뱃지는 status 를 보므로 초록 'AS완료'
-    뱃지를 단 채 미완료 목록에 갇힌다.
+    ERP 주문이 아니어도 맞춘다. 탭은 이 칸을 보고 배지는 ``status`` 를 보므로, 빠뜨리면 AS 를
+    끝낸 주문이 'AS완료' 배지를 단 채 미완료 목록에 남는다.
 
-    **값이 나오면 갱신하고, 안 나오면 기존 값을 지우지 않는다.** as_lifecycle 이 없는
-    레거시 AS 주문(운영 566건 중 506건)은 유도 근거가 status 뿐이라, status 를 COMPLETED 로
-    덮는 write 가 이 동기화를 지나면 투영까지 지워져 2026-08-14 사고가 그대로 재현된다
-    (2026-08-18 스테이징 실측으로 확인). AS 이력은 한번 생기면 사라지지 않는 축이므로
-    (종료도 COMPLETED 라는 값이다) 암묵적 삭제는 규약 위반이다.
+    값이 나오면 고치고, 안 나오면 있던 값을 지우지 않는다. ``as_lifecycle`` 이 없는 옛 AS 주문은
+    근거가 ``status`` 뿐이라, ``status`` 가 COMPLETED 로 덮이면 AS 를 했다는 기록까지 사라진다.
 
     Args:
         order: 대상 주문(ORM).

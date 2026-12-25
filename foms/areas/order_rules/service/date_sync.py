@@ -24,6 +24,7 @@ from foms.areas.order_rules.service.date_specs import (
     sync_order_dates,
 )
 from foms.areas.order_rules.service.order_flags import is_erp_order_draft
+from foms.services import order_date_sync
 from foms.services.common.dashboard_cache import (
     ALL_DASHBOARD_FAMILIES,
     dashboard_families_for_schedule_change,
@@ -95,7 +96,7 @@ def _join_construction_dates(dates: set[str]) -> str:
         dates: 정규화된 시공일 집합.
 
     Returns:
-        ``"2026-07-20,2026-07-28"`` 형태 문자열(빈 집합이면 빈 문자열).
+        이른 날부터 쉼표로 이은 문자열(빈 집합이면 빈 문자열).
     """
     return ",".join(sorted(dates))
 
@@ -115,19 +116,7 @@ def _resolve_event_actor_and_source(
     Returns:
         ``(actor_user_id, source)`` — actor 는 미확인 시 ``None``.
     """
-    try:
-        from flask import has_request_context, request
-        from flask import session as flask_session
-
-        if not has_request_context():
-            return None, "system"
-        raw_user_id = flask_session.get("user_id")
-        actor = int(raw_user_id) if str(raw_user_id or "").strip().isdigit() else None
-        source = str(request.endpoint or request.path or "request")[:80]
-        return actor, source
-    except (RuntimeError, ImportError, ValueError, TypeError) as exc:
-        (log or logger).debug("%s actor resolve skipped outside request: %s", log_prefix, exc)
-        return None, "system"
+    return order_date_sync._resolve_event_actor_and_source(log_prefix, log or logger)
 
 
 def _pending_event_state(session: Any) -> dict[Any, dict[str, Any]]:
@@ -340,61 +329,50 @@ def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
         session.info[_CONSTRUCTION_EVENT_GUARD] = reentrant
 
 
-def register_date_sync_listener() -> None:
-    """Register the SQLAlchemy ``before_flush`` listener used for date sync.
+def _sync_dates_before_flush(session: Any, flush_context: Any, instances: Any) -> None:
+    _run_date_sync_flush(session, Order)
 
-    이 훅은 **모든 쓰기가 통과하는 유일 지점**이라, 시공일 변경 이벤트
-    (``CONSTRUCTION_DATE_CHANGED``)의 SSOT 도 여기다. 라우트/서비스별 emit 은 두지 않는다
-    (경로가 늘어날 때마다 구멍이 생기고 중복 기록이 난다).
 
-    같은 이유로 그 이벤트의 소비자인 **출고 벨 알림 리스너도 여기서 함께 등록**한다
-    (:func:`foms.services.notifications.shipment_change.register_shipment_change_alert_listener`).
-    등록 지점이 갈리면 "이벤트는 나는데 알림만 안 오는" 반쪽 배선이 생긴다.
+def _forget_construction_events(session: Any, previous_transaction: Any) -> None:
+    """롤백된 트랜잭션의 이벤트 참조를 버린다. 다음 트랜잭션으로 새어가면 안 된다."""
+    session.info.pop(_CONSTRUCTION_EVENT_STATE, None)
+
+
+def _clear_dashboards_after_commit(session: Any) -> None:
+    """이번 트랜잭션에서 모은 범위만큼 대시보드 캐시를 비운다.
+
+    날짜 하나가 여러 현황판의 숫자를 바꾸므로 일정 종류마다 비울 범위가 정해져 있다. 단계 이동 ·
+    삭제 · 초안 승격이 섞이면 어느 탭이 바뀔지 모르므로 전부 비운다.
     """
+    session.info.pop(_CONSTRUCTION_EVENT_STATE, None)
+    scope = session.info.pop(_DASHCACHE_DATES_KEY, None)
+    membership_changed = session.info.pop(_DASHCACHE_MEMBERSHIP_KEY, None)
+    if not scope:
+        return
+    try:
+        families = tuple(f for f in ALL_DASHBOARD_FAMILIES if f in scope)
+        if _DASHCACHE_ALL in scope or membership_changed or families == ALL_DASHBOARD_FAMILIES:
+            invalidate_all_dashboard_slice_caches()
+        else:
+            invalidate_dashboard_families(*families)
+    except Exception as exc:  # noqa: BLE001 — 이미 커밋한 저장을 캐시 때문에 실패로 만들지 않는다
+        logger.warning("[DashCache] after_commit invalidate failed (non-fatal): %s", exc, exc_info=True)
 
-    @event.listens_for(Session, "before_flush")
-    def before_flush(session, flush_context, instances):
-        _run_date_sync_flush(session, Order)
 
-    @event.listens_for(Session, "after_soft_rollback")
-    def _reset_construction_event_state(session, previous_transaction):
-        # 롤백된 트랜잭션의 이벤트 참조는 무효다 — 다음 트랜잭션으로 새어가면 안 된다.
-        session.info.pop(_CONSTRUCTION_EVENT_STATE, None)
+def register_date_sync_listener() -> None:
+    """일정 표를 맞추는 리스너와, 시공일 · 실측일이 바뀐 것을 받아 알리는 리스너를 함께 건다.
 
-    @event.listens_for(Session, "after_commit")
-    def _dashcache_after_commit_schedule_sync(session):
-        session.info.pop(_CONSTRUCTION_EVENT_STATE, None)
-        scope = session.info.pop(_DASHCACHE_DATES_KEY, None)
-        membership_changed = session.info.pop(_DASHCACHE_MEMBERSHIP_KEY, None)
-        if not scope:
-            return
-        try:
-            # 날짜는 실측/출고만의 축이 아니다(2026-08-10 조사): 시공일은 시공 D-3·생산 D-2
-            # 숫자판, 실측일은 orders·생산 D-4 숫자판도 흔든다 — 종류별 범위가 그걸 담는다
-            # (dashboard_cache._SCHEDULE_KIND_FAMILIES). 도면 큐(접수순 id)·이력(검색·접수일)
-            # 캐시는 일정 날짜를 담지 않는다. 단계 이동·삭제·초안 승격 같은 소속 변화가 같은
-            # 트랜잭션에 섞이면 어느 탭이 바뀔지 모르므로 예전처럼 전부 비운다.
-            families = tuple(f for f in ALL_DASHBOARD_FAMILIES if f in scope)
-            if _DASHCACHE_ALL in scope or membership_changed or families == ALL_DASHBOARD_FAMILIES:
-                invalidate_all_dashboard_slice_caches()
-            else:
-                invalidate_dashboard_families(*families)
-        except Exception as exc:
-            logger.warning(
-                "[DashCache] after_commit invalidate failed (non-fatal): %s",
-                exc,
-                exc_info=True,
-            )
-
-    # 소비자 배선: 시공일 변경 이벤트를 벨/푸시로 내보내는 before_commit·after_commit 리스너.
-    # (자체 중복 등록 가드가 있어 이 함수가 여러 번 불려도 알림이 2배로 나지 않는다.)
+    모든 저장이 지나는 자리가 여기뿐이라 시공일 변경 이벤트(``CONSTRUCTION_DATE_CHANGED``)도 여기서만
+    남긴다. 알리는 쪽을 다른 데서 걸면 이벤트는 나는데 알림만 안 갈 수 있다. 두 번 불러도 한 번만 걸린다.
+    """
+    for name, listener in (
+        ("before_flush", _sync_dates_before_flush),
+        ("after_soft_rollback", _forget_construction_events),
+        ("after_commit", _clear_dashboards_after_commit),
+    ):
+        if not event.contains(Session, name, listener):
+            event.listens_for(Session, name)(listener)
 
     register_shipment_change_alert_listener()
-
-    # 소비자 배선: 실측일에 오늘(KST)이 새로 들어온 주문을 커밋 뒤 영업에게 알린다.
-    # 판정 입력은 위 before_flush 가 모은다(자체 중복 등록 가드가 있다).
-
     register_measure_same_day_listener()
-
-    # 소비자 배선: 협력사 주문의 시공일이 정해지거나 바뀌면 그 협력사 직원에게 웹 푸시(PARTNER-FOMS 6-2).
     register_partner_construction_date_listener(pending_construction_date_changes)

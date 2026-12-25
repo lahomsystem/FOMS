@@ -20,7 +20,10 @@
 | R20-r1 주문 쓰기 문 | 됨 | `test_same_r1.py` 11 passed(PostgreSQL 에서 옛 함수와 나란히 돌려 답 · 영수증 · 주문 값 · 오류를 견준다). `same_code.py` 의 다름 둘은 나눈 `execute_order_mutation` 과 자리를 옮긴 `if_match_enforced` 다. 일부러 틀리게 해 보는 확인은 p1 의 자료가 온 뒤에 한다 |
 | R20-r2 화면에 보일 글과 순서 | 됨 | `test_same_r2.py` 80 passed |
 | R20-r3 단계 전이 | 됨 | `test_same_r3.py` 76 passed. 명령 · 단계 쌍 · 막히는 까닭마다 답 · 기록 · 뒷일 상자 · 오류가 같다. 딥링크 도우미 `_deeplink` 는 고정 글자로 바꿔 없앴고, 요청 안과 밖에서 옛것과 같은 주소가 나오는지 시험이 본다 |
-| R20-r4 · R20-r5 | 하는 중 | 일꾼이 사본에서 한다 |
+| R20-r4 날짜 · 입금 · 색인 칸 맞추기 | 됨 | `test_same_r4.py` 53 passed. 서른세 군데를 틀리게 바꿔 모두 잡혔다. 옛것은 날짜 듣개 등록을 두 번 부르면 두 번 걸리고 새것은 한 번만 걸린다(유일한 차이) |
+| R20-r5 품목 · 이름 | 됨 | `test_same_r5.py` 20 passed |
+| R20-r6 담당 · 직접 배송 · 바로 가는 주소 | 됨 | `test_same_r6.py` 7 passed. 아홉 군데를 틀리게 바꿔 모두 잡혔다. 영업 직접 배송을 읽는 일은 `queries/sales_delivery_map.py` 로 나눴다 |
+| R20-r8 표시 칸 | 하는 중 | 일꾼이 사본에서 한다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
@@ -46,6 +49,7 @@
 
 - 새 파일이 옛 파일의 사본이라, 파일 이름을 적어 둔 옛 시험이 새 파일을 모른다고 빨갛다: `test_deleted_at_write_convention.py` · `test_attachment_lifecycle.py` · `test_confirm_drawing_gate.py` · `test_as_timeline_contract.py` · `test_state_guard.py`. 파일이 계속 나뉘므로 마지막 길로 한 번에 올린다.
 - 손보면 저절로 줄어드는 것: 함수 안 import 수 · 기록 없는 넓은 except 수 · 100줄 넘는 함수 · 파일 길이 · `test_our_new_code_is_clean` · 화면 묶음을 부르는 템플릿이 없다는 `test_every_built_file_is_called_by_a_template`.
+- 바탕(`clean/base`)에서도 똑같이 실패하는 것 다섯: `test_settlement_channel_export_scope.py` 의 `test_stopping_partway_closes_the_database_cursor` 와 `tests/harness/test_mockup_compare_fill.py` 넷. 이 구역과 상관없다.
 - 옮긴 스크립트에 형이 없어 `npm run check` 가 실패한다.
 
 ## 주문서 큰 스크립트를 이어서 손볼 사람에게

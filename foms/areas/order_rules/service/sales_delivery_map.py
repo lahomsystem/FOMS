@@ -4,33 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, or_
-from sqlalchemy.orm import Session, load_only
+from sqlalchemy.orm import Session
 
+from foms.areas.order_rules.queries.sales_delivery_map import sales_delivery_orders
 from foms.areas.order_rules.service.sales_delivery_link import derive_display_state, read_link
 from foms.services.as_content_safety import as_content_html_to_text
-from foms.services.as_dashboard_helpers import _erp_as_incomplete_condition, _has_text_value, _json_text_expr
-from foms.services.as_dashboard_read_model import build_as_tab_query_conditions
-from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.schedule_recommendations import get_order_display_address, get_order_display_customer_name
 from models import Order
 
 # 카드 한 줄에 들어가는 길이. 넘으면 말줄임한다.
 _ITEM_TEXT_MAX = 60
 _INCLUDED_STATES = ("assigned", "delivered")
-
-
-def _dialect_name(db: Session) -> str:
-    """세션 바인드의 dialect 이름을 소문자로 반환한다('postgresql'/'sqlite'/'').
-
-    Args:
-        db: SQLAlchemy 세션.
-
-    Returns:
-        dialect 이름(소문자). 바인드가 없으면 빈 문자열.
-    """
-    bind = db.get_bind() if hasattr(db, "get_bind") else None
-    return ((bind.dialect.name or "") if bind and bind.dialect else "").lower()
 
 
 def _item_text_of(sd: dict[str, Any] | None) -> str:
@@ -77,58 +61,37 @@ def _row_to_item(order: Order, link: dict[str, Any], state: str) -> dict[str, An
     }
 
 
-def build_sales_delivery_by_ref(db: Session, *, cap: int = 300, partner_org: str = '') -> dict[str, Any]:
-    """미완료 AS ∩ 영업/택배 배정 건을 실측 주문 id(ref_order_id) 로 역방향 인덱싱한다.
-
-    모집단은 `build_as_tab_query_conditions()["sales_delivery_condition"]`
-    (= 미완료 AS ∩ `sales_delivery=true`, AS 탭 카운트와 같은 SSOT) **또는** 미완료 AS ∩
-    배정 링크(`sales_delivery_link.status`)가 있는 건이다. 한 AS 건에 전달과 방문이 섞이면
-    영업/전달 분류를 꺼 두어(미완료 탭 유지) 배정만 거는 업무가 있다 — 분류만 보면 그런
-    배정이 실측 표에서 사라진다(운영 #5432, 2026-10-29).
-    그중 실제로 실측 일정에 배정된 링크가 있고(`read_link`) method 가 parcel 이
-    아닌(`derive_display_state` ∈ assigned|delivered) 건만 결과에 담는다 — 미배정·택배
-    전환 건은 실측 대시보드에 보여줄 배정 정보가 없다.
-
-    Args:
-        db: SQLAlchemy 세션.
-        cap: 전량 로드 상한(대시보드 캡 공시 규약). 모집단이 이를 넘으면 뒤쪽은
-            잘리고 `truncated=True` 로 공시한다.
-
-    Returns:
-        `{"by_ref": {ref_order_id: [item, ...]}, "total": int, "truncated": bool}`.
-        `total` 은 `by_ref` 에 실제로 담긴 건수(모집단 전체가 아니라 링크가 있는 건만).
-    """
-    dialect_name = _dialect_name(db)
-    conditions = build_as_tab_query_conditions(dialect_name=dialect_name)
-    linked_condition = and_(
-        _erp_as_incomplete_condition(),
-        _has_text_value(_json_text_expr(
-            "shipment", "sales_delivery_link", "status", dialect_name=dialect_name)),
-    )
-    query = (
-        db.query(Order)
-        .options(load_only(Order.id, Order.customer_name, Order.address, Order.phone, Order.structured_data))
-        .filter(Order.active_filter(), partner_order_clause(partner_org),
-                or_(conditions["sales_delivery_condition"], linked_condition))
-        .order_by(Order.id.desc())
-    )
-    rows = query.limit(cap + 1).all()
-    truncated = len(rows) > cap
-    rows = rows[:cap]
-
+def _group_by_ref(orders: list[Order]) -> dict[int, list[dict[str, Any]]]:
+    """배정 링크가 있고 택배가 아닌 건만 실측 주문 번호로 묶는다."""
     by_ref: dict[int, list[dict[str, Any]]] = {}
-    for order in rows:
+    for order in orders:
         sd = order.structured_data if isinstance(order.structured_data, dict) else None
         link = read_link(sd)
         if link is None:
             continue
         state = derive_display_state(sd)
-        if state not in _INCLUDED_STATES:
-            continue
         ref_id = link.get("ref_order_id")
-        if ref_id is None:
+        if state not in _INCLUDED_STATES or ref_id is None:
             continue
         by_ref.setdefault(ref_id, []).append(_row_to_item(order, link, state))
+    return by_ref
 
+
+def build_sales_delivery_by_ref(db: Session, *, cap: int = 300, partner_org: str = '') -> dict[str, Any]:
+    """끝나지 않은 AS 가운데 영업이 전달할 건을 실측 주문 번호(ref_order_id)로 묶는다.
+
+    아직 배정하지 않았거나 택배로 바꾼 건은 실측 화면에 보여 줄 배정 정보가 없어 뺀다.
+
+    Args:
+        db: SQLAlchemy 세션.
+        cap: 한 번에 읽는 최대 건수. 넘으면 뒤쪽을 자르고 `truncated=True` 로 알린다.
+        partner_org: 협력사 번호를 적은 글자. "all" 이면 협력사 주문만, 비어 있으면 거르지 않는다.
+
+    Returns:
+        `{"by_ref": {ref_order_id: [item, ...]}, "total": int, "truncated": bool}`.
+        `total` 은 `by_ref` 에 실제로 담긴 건수다.
+    """
+    rows = sales_delivery_orders(db, limit=cap + 1, partner_org=partner_org)
+    by_ref = _group_by_ref(rows[:cap])
     total = sum(len(items) for items in by_ref.values())
-    return {"by_ref": by_ref, "total": total, "truncated": truncated}
+    return {"by_ref": by_ref, "total": total, "truncated": len(rows) > cap}

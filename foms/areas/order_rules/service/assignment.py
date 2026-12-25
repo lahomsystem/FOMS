@@ -157,6 +157,16 @@ def _families(order_id: int) -> dict:
     return {order_id: ["ORDERS_INDEX", f"ORDER_DETAIL:{order_id}"]}
 
 
+def _run_on_order(
+    session: Session, order_id: int, mutation, expected_version: Optional[int], **request,
+) -> MutationResult:
+    """주문 한 건을 고친다. 판 번호를 받았을 때만 그 번호가 맞는지 확인한다."""
+    versions = None if expected_version is None else {order_id: expected_version}
+    return execute_order_mutation(
+        session, order_ids=[order_id], expected_versions=versions, mutation=mutation, **request,
+    )
+
+
 # --------------------------------------------------------------------------- #
 # commands (전부 execute_order_mutation 재사용)
 # --------------------------------------------------------------------------- #
@@ -188,12 +198,9 @@ def set_sales_assignee(
                     {"user_id": user_id, "reason": clean}, ts)
         return _families(order.id)
 
-    return execute_order_mutation(
-        session, actor_user_id=actor_user_id, policy_id="SET_SALES_ASSIGNEE",
-        order_ids=[order_id],
-        expected_versions=None if expected_version is None else {order_id: expected_version},
-        scope_hash=scope_hash, request_hash=request_hash,
-        idempotency_key=idempotency_key, mutation=_mut, now=ts,
+    return _run_on_order(
+        session, order_id, _mut, expected_version, policy_id="SET_SALES_ASSIGNEE", actor_user_id=actor_user_id,
+        scope_hash=scope_hash, request_hash=request_hash, idempotency_key=idempotency_key, now=ts,
     )
 
 
@@ -230,47 +237,31 @@ def replace_sales_owner_in_tx(
                 {"user_id": user_id, "reason": clean}, ts)
 
 
-def _set_assignees(
-    session: Session, *, domain: str, event_type: str, policy_id: str,
-    actor_user_id: int, order_id: int, user_ids: Sequence[int], reason: Optional[str],
-    scope_hash: str, request_hash: str, expected_version: Optional[int],
-    idempotency_key: Optional[str], now: Optional[datetime.datetime],
+def set_construction_assignees(
+    session: Session, *, actor_user_id: int, order_id: int, user_ids: Sequence[int],
+    reason: Optional[str] = None, now: Optional[datetime.datetime] = None,
+    expected_version: Optional[int] = None, **request,
 ) -> MutationResult:
-    """DRAWING/CONSTRUCTION 1..20 replace 공용 구현."""
+    """시공 담당을 활성 사용자 1..20 명으로 바꾼다 (event CONSTRUCTION_ASSIGNMENTS_REPLACED).
+
+    시공 담당 권한은 이 배정만 보고 판단한다. ``request`` 는 :func:`set_sales_assignee` 와 같은
+    요청 표시(``scope_hash`` · ``request_hash`` · ``idempotency_key``)다.
+    """
     ts = now or now_utc_naive()
     target_ids = resolve_assignee_ids(session, user_ids)
     clean = _clean_reason(reason, required=False)
 
     def _mut(sess: Session, orders):
         order = orders[0]
-        _replace_active(sess, order.id, domain, target_ids, actor_user_id=actor_user_id,
+        _replace_active(sess, order.id, "CONSTRUCTION", target_ids, actor_user_id=actor_user_id,
                         add_source="TEAM_REPLACE", reason=clean, now=ts)
-        _emit_event(sess, order.id, event_type, actor_user_id,
+        _emit_event(sess, order.id, "CONSTRUCTION_ASSIGNMENTS_REPLACED", actor_user_id,
                     {"user_ids": target_ids, "reason": clean}, ts)
         return _families(order.id)
 
-    return execute_order_mutation(
-        session, actor_user_id=actor_user_id, policy_id=policy_id, order_ids=[order_id],
-        expected_versions=None if expected_version is None else {order_id: expected_version},
-        scope_hash=scope_hash, request_hash=request_hash,
-        idempotency_key=idempotency_key, mutation=_mut, now=ts,
-    )
-
-
-def set_construction_assignees(
-    session: Session, *, actor_user_id: int, order_id: int, user_ids: Sequence[int],
-    reason: Optional[str] = None, scope_hash: str, request_hash: str,
-    expected_version: Optional[int] = None, idempotency_key: Optional[str] = None,
-    now: Optional[datetime.datetime] = None,
-) -> MutationResult:
-    """CONSTRUCTION 배정을 active user 1..20 로 replace (event
-    CONSTRUCTION_ASSIGNMENTS_REPLACED). 이 ID 만 authorization 에 사용한다."""
-    return _set_assignees(
-        session, domain="CONSTRUCTION", event_type="CONSTRUCTION_ASSIGNMENTS_REPLACED",
-        policy_id="SET_CONSTRUCTION_ASSIGNEES", actor_user_id=actor_user_id,
-        order_id=order_id, user_ids=user_ids, reason=reason, scope_hash=scope_hash,
-        request_hash=request_hash, expected_version=expected_version,
-        idempotency_key=idempotency_key, now=now,
+    return _run_on_order(
+        session, order_id, _mut, expected_version, policy_id="SET_CONSTRUCTION_ASSIGNEES",
+        actor_user_id=actor_user_id, now=ts, **request,
     )
 
 
@@ -309,12 +300,9 @@ def release_assignment(
                     {"domain": domain, "user_id": user_id, "reason": clean}, ts)
         return _families(order.id)
 
-    return execute_order_mutation(
-        session, actor_user_id=actor_user_id, policy_id="RELEASE_ASSIGNMENT",
-        order_ids=[order_id],
-        expected_versions=None if expected_version is None else {order_id: expected_version},
-        scope_hash=scope_hash, request_hash=request_hash,
-        idempotency_key=idempotency_key, mutation=_mut, now=ts,
+    return _run_on_order(
+        session, order_id, _mut, expected_version, policy_id="RELEASE_ASSIGNMENT", actor_user_id=actor_user_id,
+        scope_hash=scope_hash, request_hash=request_hash, idempotency_key=idempotency_key, now=ts,
     )
 
 

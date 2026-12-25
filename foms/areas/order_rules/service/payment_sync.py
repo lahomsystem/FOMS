@@ -5,11 +5,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy import event, inspect as sa_inspect, select
+from sqlalchemy import event, inspect as sa_inspect
 from sqlalchemy.orm import Session
 
+from foms.areas.order_rules.queries.payment_sync import load_committed_structured_data
+from foms.areas.order_rules.service import date_sync
 from foms.areas.order_rules.service.display_fields import erp_deposit_amount_from_structured
-from foms.services import order_date_sync
 from foms.services.estimate_service import (
     _extract_discount_amount,
     _extract_free_input_amount,
@@ -44,9 +45,6 @@ _PAYMENT_ORIGIN_STATE = "foms_payment_origin_state"
 
 #: 트랜잭션 단위 pending 이벤트 맵 키(``Session.info``).
 _PAYMENT_EVENT_STATE = "foms_payment_event_state"
-
-#: 리스너 중복 등록 가드(``register_payment_sync_listener`` 는 멱등).
-_LISTENERS_REGISTERED = False
 
 
 # --------------------------------------------------------------------------- #
@@ -150,11 +148,11 @@ def _is_draft_structured_data(sd: Any) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# actor·세션 상태 (order_date_sync 의 것을 가져다 쓴다)
+# actor·세션 상태 (date_sync 의 것을 가져다 쓴다)
 # --------------------------------------------------------------------------- #
 def _resolve_event_actor_and_source() -> tuple[int | None, str]:
-    """이벤트 기록자(actor)와 쓰기 경로 힌트 — ``order_date_sync`` 의 것을 머리말만 바꿔 쓴다."""
-    return order_date_sync._resolve_event_actor_and_source("[PaymentSync]", logger)
+    """이벤트 기록자(actor)와 쓰기 경로 힌트 — ``date_sync`` 의 것을 머리말만 바꿔 쓴다."""
+    return date_sync._resolve_event_actor_and_source("[PaymentSync]", logger)
 
 
 def _origin_state(session: Any) -> dict[int, dict[str, Any]]:
@@ -222,28 +220,6 @@ def _payment_dirty_orders(session: Any, order_cls: Any) -> list[Any]:
     return candidates
 
 
-def _load_committed_structured_data(session: Any, order_ids: list[int]) -> dict[int, Any]:
-    """flush 전 committed ``structured_data`` 를 **배치 1회** SELECT 로 읽는다.
-
-    ``session.connection()`` 의 Core 실행이라 autoflush 로 이 훅에 재진입하지 않고, 같은
-    트랜잭션 커넥션을 쓰므로 커넥션 풀 추가 checkout 도 없다.
-
-    Args:
-        session: 현재 flush 중인 세션.
-        order_ids: 조회 대상 주문 id 목록.
-
-    Returns:
-        ``{order_id: structured_data}``(행이 없으면 키 없음).
-    """
-    if not order_ids:
-        return {}
-
-    table = Order.__table__
-    stmt = select(table.c.id, table.c.structured_data).where(table.c.id.in_(order_ids))
-    rows = session.connection().execute(stmt).fetchall()
-    return {int(row[0]): row[1] for row in rows}
-
-
 def _event_payload(field: str, before: Any, after: Any, source: str, extra: dict | None) -> dict:
     """``PAYMENT_CHANGED`` payload 를 만든다.
 
@@ -298,7 +274,7 @@ def _apply_field_change(
 
     if before == after:
         if pending is not None:
-            order_date_sync._discard_pending_event(session, pending)
+            date_sync._discard_pending_event(session, pending)
             state.pop(key, None)
         return
 
@@ -361,7 +337,7 @@ def _run_payment_sync_flush(session: Any, order_cls: Any) -> None:
 
     origin_state = _origin_state(session)
     missing = [order.id for order in candidates if order.id not in origin_state]
-    committed = _load_committed_structured_data(session, missing)
+    committed = load_committed_structured_data(session, missing)
     for order_id in missing:
         sd = committed.get(order_id)
         origin_state[order_id] = {
@@ -382,31 +358,30 @@ def _run_payment_sync_flush(session: Any, order_cls: Any) -> None:
         session.info[_PAYMENT_EVENT_GUARD] = False
 
 
+def _payment_before_flush(session: Any, flush_context: Any, instances: Any) -> None:
+    _run_payment_sync_flush(session, Order)
+
+
+def _payment_after_commit(session: Any) -> None:
+    session.info.pop(_PAYMENT_ORIGIN_STATE, None)
+    session.info.pop(_PAYMENT_EVENT_STATE, None)
+
+
+def _payment_after_soft_rollback(session: Any, previous_transaction: Any) -> None:
+    """롤백된 트랜잭션의 처음 값과 이벤트 참조를 버린다. 다음 트랜잭션으로 새어가면 안 된다."""
+    session.info.pop(_PAYMENT_ORIGIN_STATE, None)
+    session.info.pop(_PAYMENT_EVENT_STATE, None)
+
+
 def register_payment_sync_listener() -> None:
-    """전역 ``Session`` 에 금액 변경 이벤트 리스너를 **1회** 등록한다.
+    """입금이 바뀐 것을 적는 리스너를 건다. 두 번 불러도 한 번만 걸린다.
 
-    ``PAYMENT_CHANGED`` 의 유일한 emit 지점이다. 라우트/서비스별 emit 은 두지 않는다 —
-    결제확인 토글 라우트가 편집 0줄로도 포착되는 것이 이 설계가 맞다는 신호다.
-
-    Returns:
-        None.
+    ``PAYMENT_CHANGED`` 는 여기서만 남긴다. 저장하는 주소마다 따로 남기지 않는다.
     """
-    global _LISTENERS_REGISTERED
-    if _LISTENERS_REGISTERED:
-        return
-    _LISTENERS_REGISTERED = True
-
-    @event.listens_for(Session, "before_flush")
-    def _payment_before_flush(session, flush_context, instances):
-        _run_payment_sync_flush(session, Order)
-
-    @event.listens_for(Session, "after_soft_rollback")
-    def _payment_after_soft_rollback(session, previous_transaction):
-        # 롤백된 트랜잭션의 origin·이벤트 참조는 무효다 — 다음 트랜잭션으로 새어가면 안 된다.
-        session.info.pop(_PAYMENT_ORIGIN_STATE, None)
-        session.info.pop(_PAYMENT_EVENT_STATE, None)
-
-    @event.listens_for(Session, "after_commit")
-    def _payment_after_commit(session):
-        session.info.pop(_PAYMENT_ORIGIN_STATE, None)
-        session.info.pop(_PAYMENT_EVENT_STATE, None)
+    for name, listener in (
+        ("before_flush", _payment_before_flush),
+        ("after_soft_rollback", _payment_after_soft_rollback),
+        ("after_commit", _payment_after_commit),
+    ):
+        if not event.contains(Session, name, listener):
+            event.listens_for(Session, name)(listener)
