@@ -27,6 +27,11 @@ BILLING_LINES = [
     "비용 확정: 유상", "방문일 취소", "방문일 확정: ", "방문일 변경: 2026-12-09", "가능시간: ", "가능시간 초기화",
 ]
 
+AVAILABLE = [
+    None, {}, [], "주말", 3, ["주말"], {"days": " 주말 ", "time": " 오전 ", "note": " 전화 먼저 "}, {"time": "오후"},
+    {"days": 6, "time": 10, "note": 7}, {"days": None, "time": None, "note": None}, {"note": "글"},
+]
+
 
 def _places(node: Any) -> list[tuple[Any, Any]]:
     """바꿔 끼울 수 있는 자리 모두."""
@@ -48,6 +53,24 @@ def _broken(pick: random.Random) -> dict:
         node, key = pick.choice(_places(sd))
         node[key] = copy.deepcopy(pick.choice(ODD))
     return sd
+
+
+def _with_number_ids(node: Any) -> Any:
+    """건 번호와 줄 번호를 글자 대신 숫자로 적은 옛 자료."""
+    if isinstance(node, dict):
+        ids = ("id", "cycle_id", "current_cycle_id")
+        return {key: int("".join(filter(str.isdigit, value)) or 0) if key in ids and isinstance(value, str)
+                else _with_number_ids(value) for key, value in node.items()}
+    return [_with_number_ids(one) for one in node] if isinstance(node, list) else node
+
+
+def _padded(pick: random.Random, node: Any) -> Any:
+    """글마다 어쩌다 앞뒤에 빈칸이나 줄 바꿈이 붙은 자료."""
+    if isinstance(node, dict):
+        return {key: _padded(pick, value) for key, value in node.items()}
+    if isinstance(node, list):
+        return [_padded(pick, one) for one in node]
+    return pick.choice([" {} ", "\n{}", "{}\n "]).format(node) if isinstance(node, str) and pick.random() < 0.1 else node
 
 
 def _answer(module: Any, sd: Any, files: Any) -> Any:
@@ -76,6 +99,48 @@ def test_odd_values_give_the_same_answer(seed):
         assert _answer(new, sd, files) == expected, sd
         drawn += isinstance(expected, dict)
     assert drawn > 100, "멈추는 자료끼리만 견주면 안 됩니다"
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("cycles", ["그대로", "하나만", "없음"])
+def test_padded_words_and_number_ids_give_the_same_answer(seed, cycles):
+    pick = random.Random(2000 + seed)
+    drawn = 0
+    for _ in range(150):
+        sd = _mixed_order(pick)
+        life = sd.get("as_lifecycle")
+        if cycles != "그대로" and isinstance(life, dict):
+            life["cycles"] = life["cycles"][:1] if cycles == "하나만" else pick.choice([None, []])
+            life["current_cycle_id"] = pick.choice([life["cycles"][0]["cycle_id"] if life["cycles"] else None, "c9", None])
+        if pick.random() < 0.3:
+            for entry in sd["shipment"]["as_log"]:
+                entry.pop("cycle_id", None)
+        sd = _padded(pick, copy.deepcopy(sd))
+        sd = _with_number_ids(sd) if pick.random() < 0.4 else sd
+        expected = _answer(old, sd, _attached(sd))
+        assert _answer(new, sd, _attached(sd)) == expected, sd
+        drawn += isinstance(expected, dict)
+    assert drawn > 75, "멈추는 자료끼리만 견주면 안 됩니다"
+
+
+@pytest.mark.parametrize("available", AVAILABLE)
+@pytest.mark.parametrize("time", [None, " 10:00 ", 10, ""])
+@pytest.mark.parametrize("old_date", [None, " 2026-12-15 ", 20261215])
+def test_visit_words_are_the_same(available, time, old_date):
+    schedule = {"as_visit": {"date": None, "time": time, "availability": available}}
+    sd = _order([_entry("a", "plan")], ONE, "c1", schedule=schedule, shipment={"as_visit_date": old_date})
+    assert _answer(new, sd, {}) == _answer(old, sd, {})
+
+
+@pytest.mark.parametrize("content", [None, "", "글 a", 5, " 글 a "])
+@pytest.mark.parametrize("text", [None, "", "글 a", 5, " 글 a "])
+@pytest.mark.parametrize("deleted", [True, False])
+def test_symptom_words_are_the_same(content, text, deleted):
+    log = [_entry("a", "reception", text=text, deleted=deleted, cycle_id="c1"), _entry("b", "reception", text="글 a", cycle_id="c1")]
+    for entries in (log[:1], log):
+        sd = copy.deepcopy(_order(entries, ONE, "c1", shipment={"as_content": content}))
+        sd["as_lifecycle"]["cycles"][0]["initial_content"] = content
+        assert _answer(new, sd, {}) == _answer(old, sd, {})
 
 
 @pytest.mark.parametrize("length", [39, 40, 41, 59, 60, 61, 119, 120, 121])
