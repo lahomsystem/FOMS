@@ -15,11 +15,9 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.api.channel.channel_integration as channel_integration
-import foms.api.partner.as_intake as partner_as_api
 import foms.services.channel_policy as channel_policy
 from db import db_session
 from foms.services.channel_as_push_cycle import judge_as_push
-from foms.services.partners import as_intake as svc
 from models import Notification, Order, OrderAttachment, OrderFieldChange, SecurityLog, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _client,
@@ -28,6 +26,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     fake_storage,
     world,
 )
+from tests.support.partner_portal_paths import DEFAULT_RESEND_NOTE, patch_target, push_change_note
 
 
 @pytest.fixture
@@ -47,7 +46,7 @@ def pushes(monkeypatch):
         db.commit()
         return {"success": True}, 200
 
-    monkeypatch.setattr(partner_as_api, "run_manual_push", _fake)
+    monkeypatch.setattr(*patch_target("as_channel_push"), _fake)
     return sent
 
 
@@ -109,7 +108,7 @@ def test_register_refused_before_construction_and_while_open(app, world, pushes)
 
 def test_push_failure_keeps_registration(app, world, monkeypatch):
     order_id, client = _completed_order(app, world)
-    monkeypatch.setattr(partner_as_api, "run_manual_push", lambda *a, **k: ({"success": False, "message": "x"}, 503))
+    monkeypatch.setattr(*patch_target("as_channel_push"), lambda *a, **k: ({"success": False, "message": "x"}, 503))
     body = client.post(f"/api/partner/orders/{order_id}/as", data={"content": "문짝 처짐"}).get_json()
     assert body["success"] is True and body["data"]["push_sent"] is False
     assert _sd(order_id)["as_lifecycle"]["cycles"]  # 접수는 남는다
@@ -189,14 +188,14 @@ def test_second_as_first_push_is_not_a_resend():
               {"cycle_id": "c1", "opened_at": "2026-09-30T00:00:00", "transitions": []},
               {"cycle_id": "c2", "opened_at": "2026-11-13T00:00:00", "transitions": []}]}}
     order = SimpleNamespace(structured_data=sd)
-    assert svc.push_change_note(order, "무시") == ""
+    assert push_change_note(order, "무시") == ""
     verdict = judge_as_push(sd)
     assert (verdict.resend, verdict.cycle_id, verdict.headline) == (False, "c2", "새 AS 접수 (2번째 AS)")
     sd["channeltalk_push_as"]["sent_at"] = "2026-11-13T01:00:00+00:00"  # 이 건에서 이미 보냄
-    assert svc.push_change_note(order, "문 3짝") == "문 3짝"
-    assert svc.push_change_note(order, "") == svc.DEFAULT_RESEND_NOTE
+    assert push_change_note(order, "문 3짝") == "문 3짝"
+    assert push_change_note(order, "") == DEFAULT_RESEND_NOTE
     assert judge_as_push(sd).headline == ""
-    assert svc.push_change_note(SimpleNamespace(structured_data={}), "x") == ""  # 처음 보냄
+    assert push_change_note(SimpleNamespace(structured_data={}), "x") == ""  # 처음 보냄
 
 
 # ── 창 값 · 목록 · 다른 회사 ─────────────────────────────────────────────────

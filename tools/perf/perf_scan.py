@@ -21,6 +21,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))  # 파일을 직접 돌려도 tools 를 찾는다
+from tools.perf import new_code_scan  # noqa: E402
 GUIDE = "docs/guides/PERFORMANCE_GUARDRAILS.md"
 RADAR_GUIDE = "docs/guides/ERP_SLOWDOWN_RADAR.md"
 BASELINE_DEBT = Path(__file__).resolve().parent / "baseline_debt.json"
@@ -228,7 +230,7 @@ class RadarReport:
 
 
 def _is_hot_path(path: str) -> bool:
-    return any(path.startswith(p) or p in path for p in HOT_PATH_PREFIXES)
+    return any(path.startswith(p) or p in path for p in HOT_PATH_PREFIXES) or new_code_scan.is_hot(path)
 
 
 def _load_baseline_debt() -> set[str]:
@@ -489,8 +491,11 @@ def _scan_loop_db_added_lines(
         return
     if not any(path.startswith(p) for p in ("foms/", "services/", "apps/")):
         return
+    loop_query = new_code_scan.LOOP_QUERY if new_code_scan.is_hot(path) else _LOOP_QUERY_RE
     for i, (start_lineno, line) in enumerate(added):
         if not re.match(r"^\s*for\b", line) or line.strip().endswith("# perf-ok"):
+            continue
+        if new_code_scan.reads_in_batches(path, line):
             continue
         base_indent = len(line) - len(line.lstrip())
         for j in range(i + 1, len(added)):
@@ -500,7 +505,7 @@ def _scan_loop_db_added_lines(
             indent = len(inner) - len(inner.lstrip())
             if indent <= base_indent:
                 break
-            if _LOOP_QUERY_RE.search(inner) and "# perf-ok" not in inner:
+            if loop_query.search(inner) and "# perf-ok" not in inner:
                 _append_finding(
                     findings,
                     _LOOP_DB_RULE,
@@ -545,6 +550,15 @@ def _scan_shell_polling(path: str, text: str, findings: list[Finding], replayed_
             guard_mode=guard_mode,
         )
         break
+
+
+def _scan_new_script(path: str, findings: list[Finding], *, guard_mode: bool) -> None:
+    if not path.startswith("frontend/") or not path.endswith(".ts"):
+        return
+    for rule, lineno, text in new_code_scan.script_troubles(ROOT, path):
+        sev = "high" if rule == _SHELL_REPLAYED_SCRIPT_RULE else "medium"
+        fix = "화면을 떠날 때 떼거나(removeEventListener · clearInterval) entries.json 의 shared 로 옮긴다."
+        _append_finding(findings, rule, sev, "interaction-debt", path, lineno, text, fix, guard_mode=guard_mode)
 
 
 def _scan_shared_inline_scripts(path: str, text: str, findings: list[Finding], *, guard_mode: bool) -> None:
@@ -658,6 +672,7 @@ def _scan_file_full(path: str, findings: list[Finding], replayed_js: set[str], *
     _scan_loop_db_queries(path, lines, findings, guard_mode=guard_mode)
     _scan_shell_polling(path, text, findings, replayed_js, guard_mode=guard_mode)
     _scan_shared_inline_scripts(path, text, findings, guard_mode=guard_mode)
+    _scan_new_script(path, findings, guard_mode=guard_mode)
     if path.startswith("static/"):
         js_rel = path[len("static/") :].replace("\\", "/")
         if js_rel in replayed_js and _unsafe_replayed_js(js_rel):
@@ -752,6 +767,7 @@ def guard(base: str) -> list[Finding]:
             continue
         _scan_shell_polling(path, text, findings, replayed_js, guard_mode=True)
         _scan_shared_inline_scripts(path, text, findings, guard_mode=True)
+        _scan_new_script(path, findings, guard_mode=True)
         if _is_fragment_scripts_partial(path):
             _scan_fragment_multi_script(path, text, findings, guard_mode=True)
     _scan_sw_network_first_timeout(findings, guard_mode=True)
@@ -761,7 +777,7 @@ def guard(base: str) -> list[Finding]:
 def audit() -> list[Finding]:
     findings: list[Finding] = []
     replayed_js = _collect_fragment_replayed_js_paths()
-    globs = ["templates/**/*.html", "static/**/*.js", "foms/**/*.py", "services/**/*.py", "apps/**/*.py"]
+    globs = ["templates/**/*.html", "static/**/*.js", "frontend/**/*.ts", "foms/**/*.py", "services/**/*.py", "apps/**/*.py"]
     seen: set[str] = set()
     for g in globs:
         for fp in ROOT.glob(g):

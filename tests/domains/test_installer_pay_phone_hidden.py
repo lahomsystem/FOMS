@@ -9,11 +9,15 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import home_card, live_cache
-from foms.services.installer_pay.settings import SETTINGS_KEY
-from foms.services.installer_pay.settings_phone import MSG_PHONE_HIDDEN, phone_is_hidden
-from foms.services.notifications.installer_pay_inquiry_notice import notify_inquiry_answered
-from foms.web.installer_pay import reset_linked_cache_for_tests
+from tests.support.crew_pay_paths import (
+    MSG_PHONE_HIDDEN,
+    SETTINGS_KEY,
+    home_card,
+    live_cache,
+    notify_inquiry_answered,
+    phone_is_hidden,
+)
+from tests.support.crew_pay_paths import reset_linked_cache_for_tests
 from models import InstallerPayInquiry, Notification, SystemSetting, User
 from tests.domains.test_auth_finance import _make_user
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes 는 픽스처

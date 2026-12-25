@@ -19,7 +19,7 @@ from db import db_session
 from foms.persistence.brain.models import BrainChange, BrainObject, BrainRelease
 from foms.services.brain import doc_bridge, doc_import
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import knowledge as kn
+from tests.support.assistant_paths import knowledge as kn
 from tests.support.brain_support import NOW, person
 
 _SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "maintenance" / "brain_import_knowledge.py"

@@ -20,8 +20,7 @@ from sqlalchemy import event
 from db import db_session
 from foms.services.common import address_converter as ac
 from foms.services.geocode_helpers import compute_address_hash
-from foms.services.installer_pay import distance as dist
-from foms.services.installer_pay.freight import km_from_meters
+from tests.support.crew_pay_paths import distance as dist, km_from_meters
 from models import InstallerPayDistance, InstallerPayStatement, Order, OrderScheduleDate
 
 TODAY = date(2026, 12, 9)
@@ -158,6 +157,7 @@ def test_meters_to_km_rounds_once():
     assert km_from_meters(85460) == 85  # 85.46km — 85.5km 로 먼저 줄인 뒤 다시 반올림하면 86 이 된다
     assert km_from_meters(85500) == 86
     assert km_from_meters(499) == 0
+    assert km_from_meters(0) == 0   # 본사와 같은 자리
 
 
 def test_origin_key_is_stable_and_none_for_bad_input():
@@ -375,7 +375,7 @@ def test_nightly_step_is_registered():
 
 
 def test_cron_run_without_origin_logs_and_does_nothing(app):
-    from foms.services.installer_pay import settings as ips
+    from tests.support.crew_pay_paths import settings as ips
     from tools.cron import installer_pay_distances as script
 
     _order()
@@ -387,7 +387,7 @@ def test_cron_run_without_origin_logs_and_does_nothing(app):
 
 
 def test_cron_run_with_origin_measures(app):
-    from foms.services.installer_pay import settings as ips
+    from foms.services.installer_pay import settings as ips  # 밤 작업에는 스위치가 없어 늘 옛 셈이 돈다
     from tools.cron import installer_pay_distances as script
 
     order = _order(lat=40.1)

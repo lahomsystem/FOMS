@@ -29,7 +29,6 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.orders import dashboard_control_tower as tower
 from foms.services.orders.calendar_company_load import company_separate_fingerprint
-from foms.services.partners.construction_calendar import partner_construction_calendar
 from tests.support.ship_assign_paths import construction_counts_ours
 from tests.support.ship_assign_paths import separate_map
 from models import Order, OrderScheduleDate, PartnerOrg, SystemSetting
@@ -49,6 +48,7 @@ from tests.domains.test_shipment_separate_install_counts import (
 from tests.security.test_freelancer_lists import _client as _fl_client
 from tests.security.test_freelancer_lists import _designate, _named_user
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from tests.support.partner_portal_paths import partner_construction_calendar
 
 URL = "/erp/shipment"
 

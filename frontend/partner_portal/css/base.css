@@ -1,0 +1,99 @@
+/* Bootstrap · style-pro-max · foms-tokens · erp-pro 를 먼저 싣고, 여기에는 협력사 화면에만 있는 것만 둔다.
+   어두운 화면은 직원 화면처럼 따로 맞추지 않는다. */
+:root {
+  --pp-bg: #f6f7f9;
+  --pp-surface: #ffffff;
+  --pp-text: #1f2328;
+  --pp-muted: #6b7280;
+  --pp-border: #d9dde3;
+  --pp-primary: #2457d6;
+  --pp-primary-text: #ffffff;
+  --pp-danger: #c62828;
+  --pp-stage-bg: #e8eefc;
+  --pp-stage-text: #1d3f99;
+}
+
+* { box-sizing: border-box; }
+/* hidden 을 붙인 칸은 무엇이든 숨긴다(규격 줄 · 항목 빼기 버튼을 하나뿐일 때 숨긴다). */
+[hidden] { display: none !important; } /* noqa: FOMS1 — Bootstrap 의 d-flex · d-grid 가 display 를 !important 로 정한다 */
+
+.pp-body { margin: 0; background: var(--pp-bg); color: var(--pp-text); }
+
+/* 머리줄 · 메뉴 줄은 우리 layout-header · layout-global-nav 모양(Bootstrap). 좁은 화면 규칙은 우리 layout_head 와 같은 값. */
+/* 머리줄이 메뉴 줄보다 위에 쌓여야 "알림 받기" 판이 메뉴 줄에 가려지지 않는다. */
+.pp-header { position: relative; z-index: 1035; padding: 1rem 1.5rem; }
+.pp-brand { min-width: 0; color: inherit; text-decoration: none; }
+.pp-logout, .pp-admin-back { margin: 0; }
+.pp-user { color: var(--pp-muted); font-size: 14px; white-space: nowrap; }
+.pp-header__actions { flex-shrink: 0; }
+.pp-header__actions .btn { white-space: nowrap; }
+.pp-nav .nav-link { font-weight: 600; }
+
+.pp-main { max-width: 860px; margin: 0 auto; padding: 16px; }
+/* 주문 화면은 우리 /edit 처럼 넓게. 아래 고정 단계 줄 자리를 비운다. */
+.pp-main--wide { max-width: none; padding: 16px 24px 24px; }
+
+.pp-help, .pp-empty, .pp-muted { color: var(--pp-muted); }
+.pp-help { font-size: 14px; }
+
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--pp-border);
+  border-radius: 8px;
+  background: var(--pp-surface);
+  color: var(--pp-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pp-btn:disabled { opacity: 0.6; cursor: default; }
+
+
+.pp-stage {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pp-stage-bg);
+  color: var(--pp-stage-text);
+  font-size: 14px;
+}
+
+.pp-section {
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+
+.pp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 12px; }
+.pp-dl dt { color: var(--pp-muted); }
+.pp-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+.pp-memo { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--pp-bg); white-space: pre-wrap; }
+.pp-files { margin: 0 0 12px; padding-left: 18px; }
+.pp-files a { color: var(--pp-primary); overflow-wrap: anywhere; }
+
+.pp-form { display: grid; gap: 12px; }
+
+.pp-field { display: grid; gap: 4px; font-size: 14px; color: var(--pp-muted); }
+.pp-field input, .pp-field textarea, .pp-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--pp-border);
+  border-radius: 8px;
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font: inherit;
+  /* 16px 보다 작으면 아이폰이 누를 때 화면을 키운다. */
+  font-size: 16px;
+}
+
+.pp-spec__no { flex-basis: 100%; font-weight: 600; }

@@ -8,11 +8,9 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.cs_agent import quote_brain as qb
+from tests.support.assistant_paths import quote_brain as qb
 from foms.services.wdcalculator import catalog as cat
-from foms.services.cs_agent import quote_record as qrec
-from foms.services.cs_agent import store_products as sp
-from foms.services.cs_agent.brain_prompt import ROLE_STORE
+from tests.support.assistant_paths import quote_record as qrec, ROLE_STORE, store_products as sp
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run, turn  # noqa: F401 — fixture
 from tests.domains.test_cs_store_inquiry import store_blocks
 from tests.support.cs_agent_fakes import at, keys  # noqa: F401 — keys 는 fixture

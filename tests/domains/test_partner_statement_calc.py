@@ -10,8 +10,16 @@ import copy
 
 import pytest
 
-from foms.services.partners.statement_edits import _carry_edits, _set_price
-from foms.services.partners.statement_calc import apply_width_minus, calc_item, line_width, parse_mm, summarize, width_qty
+from tests.support.partner_bills_paths import (
+    _carry_edits,
+    _set_price,
+    apply_width_minus,
+    calc_item,
+    line_width,
+    parse_mm,
+    summarize,
+    width_qty,
+)
 
 
 def _item(key, name, price, **meta):

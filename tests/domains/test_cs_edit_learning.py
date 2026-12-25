@@ -15,10 +15,9 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain_cases, brain_prompt, case_material, photo_purge
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE, CaseItem
-from foms.services.cs_agent.edit_detail_settings import CASE_REASONS_FIELD
+from tests.support.assistant_paths import (
+    brain_cases, brain_prompt, case_material, CASE_REASONS_FIELD, CaseItem, photo_purge, QUOTE, settings as st,
+)
 from models import CsAgentTurnPhoto, SystemSetting
 from tests.domains.test_cs_case_memory import QUESTION, _lines, case_row
 from tests.domains.test_cs_drafting import DRAFT, FakeBrain, channel, customer, result, run  # noqa: F401 — fixture

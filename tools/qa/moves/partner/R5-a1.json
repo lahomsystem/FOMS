@@ -22,6 +22,7 @@
   "foms/areas/partner_admin/routes/price_list.py": {
    "about": "단가표와 거래명세서 양식 정보를 읽고 저장하는 주소.",
    "from": [
+    "foms/api/partner_price_list.py:logger",
     "foms/api/partner_price_list.py:_SAVE_FAILED",
     "foms/api/partner_price_list.py:_ok",
     "foms/api/partner_price_list.py:_fail",
@@ -51,11 +52,10 @@
    ]
   },
   "foms/areas/partner_admin/queries/orgs.py": {
-   "about": "협력사와 협력사 계정을 만들고 켜고 끈다 — DB 읽고 쓰기.",
+   "about": "협력사와 협력사 계정을 만들고 켜고 끈다 — DB 읽고 쓰기. 옛 orgs.py 의 load_partner_org_names 는 옛 코드에서도 부르는 곳이 없어 옮기지 않는다.",
    "from": [
     "foms/services/partners/orgs.py:get_partner_user",
-    "foms/services/partners/orgs.py:list_partner_orgs_with_users",
-    "foms/services/partners/orgs.py:load_partner_org_names"
+    "foms/services/partners/orgs.py:list_partner_orgs_with_users"
    ]
   },
   "foms/areas/partner_admin/service/logo.py": {
@@ -146,6 +146,7 @@
   }
  },
  "keep_calling": {
+  "foms.web.auth:role_required": "foms.core.auth:role_required",
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
   "foms.api.partner_staff_gate:fail": "foms.areas.partner_bills.routes.gate:fail",

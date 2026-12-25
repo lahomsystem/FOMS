@@ -18,7 +18,7 @@ import pytest
 
 from db import db_session
 from foms.persistence.brain.models import BrainChangeRequest
-from foms.services.ai_staff.registry import level_of
+from tests.support.ai_staff_paths import level_of
 from foms.services.brain import change_request as cr
 from foms.services.brain.change_request_props import PROP_FIELDS, PROP_NAMES
 from foms.services.brain.store import current_link, current_object

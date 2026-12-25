@@ -17,9 +17,8 @@ import pytest
 
 from db import db_session
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals, evals_view
-from foms.services.ai_staff.evals_calibrate import (
-    MIN_EACH, MIN_GRADED, binomial_cdf, bootstrap_range, calibrate, quantile, rogan_gladen,
+from tests.support.ai_staff_paths import (
+    binomial_cdf, bootstrap_range, calibrate, evals, evals_view, MIN_EACH, MIN_GRADED, quantile, rogan_gladen,
 )
 from foms.services.brain.scope import viewer_of
 from foms.services.datetime_kst import now_utc_naive

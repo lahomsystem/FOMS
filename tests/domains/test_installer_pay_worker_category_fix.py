@@ -17,8 +17,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services import datetime_kst
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.line_types import REASON_NO_CATEGORY, REASON_NO_WORKER, REASON_WORKERS_CHANGED
+from tests.support.crew_pay_paths import REASON_NO_CATEGORY, REASON_NO_WORKER, REASON_WORKERS_CHANGED, month_view as mv
 from models import InstallerPayEntry, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 

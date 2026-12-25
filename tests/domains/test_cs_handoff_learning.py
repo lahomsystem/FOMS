@@ -23,16 +23,13 @@ from foms.services.brain.display import AGENT_LABELS
 from foms.services.brain.inbox import open_rows
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import learning_pass
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, CASES_FIELD, EDIT_LEARN_FIELD, HANDOFF_LEARN_FIELD
-from foms.services.cs_agent.handoff_learning_gates import AGENT, CLASH_HEAD
-from foms.services.cs_agent.handoff_learning_place import placer_source
-from foms.services.cs_agent.handoff_learning_prompt import (
-    ANCHOR_MARK, CHIP_WORDS, INSTRUCTIONS, TALK_HEAD, TAUGHT_MARK, WHOLE_HEAD, anchor_mark, case_lines,
+from tests.support.assistant_paths import (
+    ANCHOR_MARK, anchor_mark, case_lines, CASES_FIELD, CHIP_WORDS, CLASH_HEAD, EDIT_LEARN_FIELD, EDIT_REASON_LABELS,
+    HANDOFF_LEARN_FIELD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl,
+    handoff_learning_gates_AGENT as AGENT, handoff_learning_prompt_INSTRUCTIONS as INSTRUCTIONS,
+    handoff_learning_prompt_TALK_HEAD as TALK_HEAD, learning_pass, load_approved, placer_source, TAUGHT_MARK,
+    WHOLE_HEAD,
 )
-from foms.services.cs_agent.send_view import EDIT_REASON_LABELS
-from foms.services.cs_agent.knowledge import load_approved
 from models import CsAgentImageRead, CsAgentLearnHeld, CsAgentTurn
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_photo_cases import read_row

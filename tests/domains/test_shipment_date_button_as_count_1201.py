@@ -31,6 +31,7 @@ from tests.domains.test_schedule_row_kind_surfaces import (  # noqa: F401 — _r
     _order,
     _reset_cache,
 )
+from tests.support.partner_portal_paths import shipment_board_module
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "/erp/shipment"
@@ -217,4 +218,4 @@ def test_partner_shipment_tab_is_untouched() -> None:
     for path in (ROOT / "templates/partner").rglob("*.html"):
         text = path.read_text(encoding="utf-8")
         assert "as_count" not in text and "foms-ship-day__as" not in text, path
-    assert "construction_panel_dates" not in _read("foms/services/partners/shipment_board.py")
+    assert "construction_panel_dates" not in Path(shipment_board_module.__file__).read_text(encoding="utf-8")

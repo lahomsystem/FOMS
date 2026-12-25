@@ -3,6 +3,7 @@
   "foms/areas/partner_bills/routes/option_fill.py": {
    "about": "옵션이 빈 주문에 옵션을 채우는 주소.",
    "from": [
+    "foms/api/partner_option_fill_staff.py:logger",
     "foms/api/partner_option_fill_staff.py:_ok",
     "foms/api/partner_option_fill_staff.py:api_fill_list",
     "foms/api/partner_option_fill_staff.py:api_fill_get",
@@ -111,7 +112,6 @@
   "foms.services.partners.orgs:update_partner_user_phone": "foms.areas.partner_admin.service.orgs:update_partner_user_phone",
   "foms.services.partners.orgs:reset_partner_user_password": "foms.areas.partner_admin.service.orgs:reset_partner_user_password",
   "foms.services.partners.orgs:list_partner_orgs_with_users": "foms.areas.partner_admin.queries.orgs:list_partner_orgs_with_users",
-  "foms.services.partners.orgs:load_partner_org_names": "foms.areas.partner_admin.queries.orgs:load_partner_org_names",
   "foms.services.partners.logo:LOGO_MIMETYPES": "foms.areas.partner_admin.service.logo:LOGO_MIMETYPES",
   "foms.services.partners.logo:MAX_LOGO_BYTES": "foms.areas.partner_admin.service.logo:MAX_LOGO_BYTES",
   "foms.services.partners.logo:LOGO_PARTNER": "foms.areas.partner_admin.service.logo:LOGO_PARTNER",

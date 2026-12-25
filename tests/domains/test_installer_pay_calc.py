@@ -12,15 +12,18 @@ import pytest
 
 from decimal import Decimal
 from fractions import Fraction
-from foms.services.installer_pay.classify import find_category
-from foms.services.installer_pay.days import (
+from tests.support.crew_pay_paths import (
     REASON_FREIGHT_HELD,
     REASON_NO_DISTANCE,
     TAX_WITHHOLD_3_3,
+    find_category,
     usable_distance_m,
 )
-from foms.services.installer_pay.freight import freight_for_km, freight_for_meters
-from foms.services.installer_pay.lines import (
+from tests.support.crew_pay_paths import freight_for_km, freight_for_meters
+from tests.support.crew_pay_paths import (
+    AsConfirm,
+    Dismissal,
+    LineOverride,
     REASON_AS_CHECK,
     REASON_AS_NAME_ON_MAIN,
     REASON_NO_CATEGORY,
@@ -29,9 +32,6 @@ from foms.services.installer_pay.lines import (
     REASON_NO_WORKER,
     REASON_WORKERS_CHANGED,
     REASON_ZERO_UNITS,
-    AsConfirm,
-    Dismissal,
-    LineOverride,
     as_workers_changed,
     order_from_structured,
     to_fraction,

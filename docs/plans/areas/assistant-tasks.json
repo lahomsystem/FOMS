@@ -186,7 +186,7 @@
     "foms/areas/assistant/schemas/checks/same.py",
     "foms/areas/assistant/service/checks/dates.py",
     "foms/areas/assistant/service/checks/draft.py",
-    "foms/areas/assistant/service/drafting/pass.py",
+    "foms/areas/assistant/service/drafting/round.py",
     "foms/areas/assistant/service/drafting/post.py",
     "foms/areas/assistant/service/drafting/read.py",
     "foms/areas/assistant/service/drafting/run.py",

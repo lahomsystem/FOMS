@@ -9,13 +9,12 @@ from __future__ import annotations
 
 import datetime
 
-from foms.services.ai_staff import evals_meaning
+from tests.support.ai_staff_paths import evals_meaning
 from foms.services.common.business_calendar import add_business_days
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_instructions import INSTRUCTIONS
-from foms.services.cs_agent.checks import check_draft
-from foms.services.cs_agent.checks_dates import MIN_BUSINESS_DAYS, rule_days
-from foms.services.cs_agent.onto_settings import DATE_RULE_FIELD, date_rule_from
+from tests.support.assistant_paths import (
+    brain_instructions_INSTRUCTIONS as INSTRUCTIONS, check_draft, DATE_RULE_FIELD, date_rule_from, MIN_BUSINESS_DAYS,
+    rule_days, settings as st,
+)
 
 TODAY = datetime.date(2026, 12, 7)  # 월요일(합성 기준일)
 

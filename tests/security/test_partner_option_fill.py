@@ -7,8 +7,6 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.partners.item_options import ItemOptionsError, confirm_partner_options
-from foms.services.partners.price_list import save_price_list
 from models import Order, OrderItemOption, SecurityLog, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
 from tests.security.test_partner_item_options import PRICES, SHEET, _item, _rows
@@ -16,6 +14,8 @@ from tests.security.test_partner_statement_portal import _partner
 from tests.security.test_partner_statements import API, _cs
 
 import pytest
+from tests.support.partner_admin_paths import save_price_list
+from tests.support.partner_portal_paths import ItemOptionsError, confirm_partner_options
 
 
 def _old_order(app, w, *, stage="PRODUCTION", names=("슬라이딩", "붙박이장")):

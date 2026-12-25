@@ -19,9 +19,9 @@ from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from foms.services.partners.price_list import save_price_list
 from models import (Order, OrderItemOption, PartnerOrg, PartnerPayment, PartnerPriceList, PartnerStatement,
                     PartnerStatementQuestion)
+from tests.support.partner_admin_paths import save_price_list
 
 ROOT = Path(__file__).resolve().parents[2]
 _SHEET = {"schema": 1, "brand": "t", "seq": 1, "retired": [], "categories": [

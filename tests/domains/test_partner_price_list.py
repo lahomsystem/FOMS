@@ -13,18 +13,18 @@ import json
 import pytest
 
 from db import db_session
-from foms.services.partners.price_list import (
+from models import PartnerOrg, PartnerPriceList
+from tests.support.partner_admin_paths import (
     PriceListConflict,
     PriceListError,
     active_price_list,
     clean_sheet,
     import_sheets,
-    iter_items,
     item_name,
+    iter_items,
     save_price_list,
 )
-from foms.services.partners.statement_calc import calc_item
-from models import PartnerOrg, PartnerPriceList
+from tests.support.partner_bills_paths import calc_item
 
 SOURCE = {"brands": {
     "test": [

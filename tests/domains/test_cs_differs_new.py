@@ -15,10 +15,9 @@ import pytest
 from db import db_session
 from foms.services.brain.ai_gates import JudgeUnavailable, judge_source
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
-from foms.services.cs_agent.handoff_learning_gates import MERGED_ACTION
-from foms.services.cs_agent.handoff_learning_place import placer_source
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl, MERGED_ACTION, placer_source,
+)
 from models import SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin, changes, handed, on  # noqa: F401 — admin 은 fixture
@@ -91,8 +90,7 @@ def test_a_new_detail_also_closes_the_earlier_card_that_said_the_same(admin):
 
 # ── 다른 말 전용 판정자(모델 길 — 합성 판정자 없이 가짜 두뇌로) ───────────────
 def _verdict(client, cfg=None, **kw):
-    from foms.services.cs_agent.handoff_learning_judge import differs_verdict
-    from foms.services.cs_agent.settings import read_settings
+    from tests.support.assistant_paths import differs_verdict, read_settings
     return differs_verdict(db_session, target_key=TARGET, title="합성 콘센트 자리 타공", text=NEW_TEXT,
                            cfg=read_settings(db_session, log=False) if cfg is None else cfg, now=NOW, client=client, **kw)
 
@@ -103,7 +101,7 @@ def _verdict(client, cfg=None, **kw):
     ({"verdict": "maybe", "why": "합성"}, "unknown"),  # 정한 꼴이 아닌 답 — 카드로 둔다
 ])
 def test_the_differs_judge_asks_one_way_with_the_target_on_the_learning_line(admin, answer, want):
-    from foms.services.cs_agent import handoff_learning_judge as judge
+    from tests.support.assistant_paths import handoff_learning_judge as judge
     on(**{AUTO_FIELD: True})
     client = FakeAnthropic(answer)
     assert _verdict(client) == want
@@ -117,7 +115,7 @@ def test_the_differs_judge_asks_one_way_with_the_target_on_the_learning_line(adm
 
 
 def test_the_differs_judge_is_unavailable_without_a_learning_cap(admin):
-    from foms.services.cs_agent.settings import read_settings
+    from tests.support.assistant_paths import read_settings
     on(**{AUTO_FIELD: True, "learning_cap_usd_panel": None})
     client = FakeAnthropic({"verdict": "adds", "why": "합성"})
     assert _verdict(client, cfg=read_settings(db_session, log=False)) == "unavailable" and client.params == []

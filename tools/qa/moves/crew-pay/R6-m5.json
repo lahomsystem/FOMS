@@ -1,0 +1,57 @@
+{
+  "moves": {
+    "templates/commission/settings.html": {
+      "about": "프리랜서 수수료 설정 화면. 고치는 칸은 관리자에게만 나간다.",
+      "from": [
+        "templates/admin/sales_freelancers.html"
+      ]
+    },
+    "frontend/commission/settings.css": {
+      "about": "프리랜서 수수료 설정 화면의 꾸밈.",
+      "from": [
+        "static/css/contexts/admin/sales-freelancers.css"
+      ]
+    },
+    "frontend/commission/settings/rates.ts": {
+      "from": [
+        "static/js/admin/sales-freelancers.js:bpToPercent as percentText",
+        "static/js/admin/sales-freelancers.js:percentToBp as readPercent",
+        "static/js/admin/sales-freelancers.js:readRate as readRates"
+      ]
+    },
+    "frontend/commission/settings/server.ts": {
+      "from": [
+        "static/js/admin/sales-freelancers.js:call"
+      ]
+    },
+    "frontend/commission/settings/tables.ts": {
+      "from": [
+        "static/js/admin/sales-freelancers.js:TAX_LABELS",
+        "static/js/admin/sales-freelancers.js:drawList",
+        "static/js/admin/sales-freelancers.js:drawHistory"
+      ]
+    },
+    "frontend/commission/settings/person-form.ts": {
+      "from": [
+        "static/js/admin/sales-freelancers.js:fillSelect as fill",
+        "static/js/admin/sales-freelancers.js:resetForm as PersonForm.startNew",
+        "static/js/admin/sales-freelancers.js:startEdit as PersonForm.startEdit"
+      ]
+    },
+    "frontend/commission/settings.ts": {
+      "from": [
+        "static/js/admin/sales-freelancers.js:status as SettingsScreen.say",
+        "static/js/admin/sales-freelancers.js:find as SettingsScreen.personOf",
+        "static/js/admin/sales-freelancers.js:select as SettingsScreen.select",
+        "static/js/admin/sales-freelancers.js:draw as SettingsScreen.take",
+        "static/js/admin/sales-freelancers.js:reload as SettingsScreen.reload",
+        "static/js/admin/sales-freelancers.js:submitProfile as SettingsScreen.savePerson",
+        "static/js/admin/sales-freelancers.js:submitRate as SettingsScreen.saveRate"
+      ]
+    }
+  },
+  "assets": {
+    "css/contexts/admin/sales-freelancers.css": "dist/commission-settings.css",
+    "js/admin/sales-freelancers.js": "dist/commission-settings.js"
+  }
+}

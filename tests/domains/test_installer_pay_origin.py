@@ -6,7 +6,7 @@ from tests.domains.test_installer_pay_api import PAY_SETTINGS, URL, _client, _sa
 
 def test_settings_fills_origin_coords_when_address_changes(app, monkeypatch):
     """화면은 기준 주소를 고치면 좌표를 비워 보낸다 — 서버가 찾아 채워야 운임 셈이 멈추지 않는다."""
-    from foms.api.installer_pay import settings_api
+    from tests.support.crew_pay_paths import settings_api
     calls = []
     monkeypatch.setattr(settings_api, "_geocode", lambda addr: calls.append(addr) or (37.5, 126.5))
     client, _ = _client(app)
@@ -20,7 +20,7 @@ def test_settings_fills_origin_coords_when_address_changes(app, monkeypatch):
 
 
 def test_settings_origin_not_found_is_400_and_not_saved(app, monkeypatch):
-    from foms.api.installer_pay import settings_api
+    from tests.support.crew_pay_paths import settings_api
     client, _ = _client(app)
     payload = dict(PAY_SETTINGS, origin={"address": "없는 주소", "lat": None, "lng": None})
     monkeypatch.setattr(settings_api, "_geocode", lambda addr: (None, None))

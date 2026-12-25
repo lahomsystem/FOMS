@@ -18,10 +18,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import inspect, select, text
 
-from foms.services.cs_agent import case_material, turns
-from foms.services.cs_agent.channel_read import DerivedMessage
-from foms.services.cs_agent.drafting_read import ChatLine
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import case_material, ChatLine, DerivedMessage, KST, turns
 from models import CsAgentTurn
 
 ROOT = Path(__file__).resolve().parents[2]

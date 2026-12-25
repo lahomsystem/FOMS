@@ -15,15 +15,11 @@ from foms.services.brain.apply import apply_change
 from foms.services.brain.constants import SITUATION_GROUP_HEAD
 from foms.services.brain.proposals import Proposer, propose_retire
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent import onto_block as block_module
-from foms.services.cs_agent.onto_block import FOLLOW_HEAD, MAX_CHARS, ONTO_BLOCK_HEAD, WIDE_CHARS
-from foms.services.cs_agent.onto_common import (
-    COMMON_CHARS, COMMON_HEAD, COMMON_RULES, MAX_ANSWERS, MAX_SITUATIONS, TEXT_CHARS, common_block, common_lines,
+from tests.support.assistant_paths import (
+    common_block, COMMON_CHARS, COMMON_HEAD, common_lines, COMMON_RULES, FOLLOW_HEAD, MAX_ANSWERS, MAX_CHARS,
+    MAX_SITUATIONS, onto_block as block_module, ONTO_BLOCK_HEAD, ONTO_FOLLOW_FIELD, ONTO_GRAPH_FIELD, onto_lines,
+    ONTO_WIDE_FIELD, QUOTE, settings as st, TEXT_CHARS, WIDE_CHARS,
 )
-from foms.services.cs_agent.onto_settings import ONTO_FOLLOW_FIELD, ONTO_GRAPH_FIELD, ONTO_WIDE_FIELD
-from foms.services.cs_agent.onto_wide import onto_lines
 from models import SystemSetting
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run, turn  # noqa: F401
 from tests.domains.test_brain_plan_labels import PHONE

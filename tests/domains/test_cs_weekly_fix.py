@@ -12,13 +12,13 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain_spend, turns, weekly_fix, weekly_fix_gates, weekly_fix_store
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.edit_detail_settings import DETAIL_FIELDS, WEEKLY_FIELD
+from tests.support.assistant_paths import (
+    brain_spend, DETAIL_FIELDS, settings as st, turns, WEEKLY_FIELD, weekly_fix, weekly_fix_gates, weekly_fix_store,
+)
 from foms.persistence.brain.models import BrainObject
 from foms.services.brain import doc_bridge, doc_import
 from foms.services.brain.store import current_object
-from foms.services.cs_agent.knowledge import load_approved, read_stored
+from tests.support.assistant_paths import load_approved, read_stored
 from models import CsAgentTurn, CsAgentTurnPhoto, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_send import user

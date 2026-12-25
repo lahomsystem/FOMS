@@ -1,0 +1,46 @@
+{
+  "_audit": {
+    "why": "감사 기록을 예전 이름 log_access 대신 그것이 부르던 record_security_log 로 바로 남긴다. 남는 이름과 칸은 옛 코드와 새 코드에서 같은지 시험이 견준다.",
+    "test": "tests/domains/test_partner_kept_shapes.py::test_everything_saved_keeps_its_name_and_shape"
+  },
+  "partners": {
+    "why": "새 폴더의 템플릿을 그리고, 휴대폰 알림을 켠 기기 수는 바탕의 이름(push_device_counts)으로 센다. 넘기는 값은 같다.",
+    "test": "tests/security/test_partner_push.py::test_admin_partner_page_shows_push_device_count"
+  },
+  "partner_price_list": {
+    "why": "새 폴더의 템플릿을 그린다. 설명 글에서 옛 파일 이름을 뺐다.",
+    "test": "tests/security/test_partner_price_list_api.py::test_price_list_page_is_admin_only"
+  },
+  "partner_statement_profile": {
+    "why": "새 폴더의 템플릿을 그린다. 설명 글에서 옛 파일 이름을 뺐다. 넘기는 값은 같다.",
+    "test": "tests/security/test_partner_statements.py::test_profile_admin_only_prefix_and_print"
+  },
+  "partners_upload_logo": {
+    "why": "파일 창고를 바탕의 문(core.files)으로 연다. 두는 자리와 파일 이름은 같다.",
+    "test": "tests/security/test_partner_portal_stage3.py::test_wizard_logo_partner_none_and_ours_unchanged"
+  },
+  "partners_logo": {
+    "why": "파일 창고를 바탕의 문(core.files)으로 연다. 돌려주는 그림은 같다.",
+    "test": "tests/security/test_partner_portal_stage3.py::test_wizard_logo_partner_none_and_ours_unchanged"
+  },
+  "sheet_from_source": {
+    "why": "100줄이 넘던 함수를 열쇠 주기, 줄 읽기, 분류 읽기로 나눴다. 여러 파일을 넣어 옛 함수와 답이 같은지 견준다.",
+    "test": "tests/domains/test_partner_admin_price_split.py::test_sheet_from_source_answers_like_the_old_one"
+  },
+  "clean_sheet": {
+    "why": "긴 함수를 줄 다듬기, 분류 다듬기, 제품 차례로 나눴다. 맞는 표와 틀린 표를 넣어 옛 함수와 답이 같은지 견준다.",
+    "test": "tests/domains/test_partner_admin_price_split.py::test_clean_sheet_answers_like_the_old_one"
+  },
+  "_row": {
+    "why": "설정 표를 직접 읽던 도우미다. 이제 바탕의 설정 문(saved_setting · locked_setting)이 그 일을 한다.",
+    "test": "tests/security/test_partner_statements.py::test_profile_admin_only_prefix_and_print"
+  },
+  "load_profile": {
+    "why": "설정을 바탕의 문으로 읽는다. 없을 때 번호 0, 기본값을 채우는 것은 같다.",
+    "test": "tests/security/test_partner_statements.py::test_profile_admin_only_prefix_and_print"
+  },
+  "save_profile": {
+    "why": "설정을 바탕의 문으로 잠그고 쓴다. 번호가 어긋나면 같은 글로 409 를 내고, 저장하는 모양과 설명 글도 같다.",
+    "test": "tests/security/test_partner_statements.py::test_profile_admin_only_prefix_and_print"
+  }
+}

@@ -16,8 +16,7 @@ import pytest
 from itsdangerous import URLSafeSerializer
 
 from db import db_session
-from foms.services.ai_staff import evals
-from foms.services.ai_staff.evals_repeat import AUDIT_SET_EXCLUDED, AUDIT_SET_FIXED
+from tests.support.ai_staff_paths import AUDIT_SET_EXCLUDED, AUDIT_SET_FIXED, evals
 from foms.services.graft_flags import FLAGS
 from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY, load_write_guard_manifest

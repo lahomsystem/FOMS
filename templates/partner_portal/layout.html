@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}협력사 주문{% endblock %} · {{ org.name }}</title>
+    {# 우리 화면과 같은 CSS 를 싣되 공용 레이아웃은 쓰지 않는다. 내부 메뉴 · 배지 · 알림 · 채팅이 협력사에게 보이면 안 된다.
+       기초 CSS 는 layout_head.html 과 같은 주소로 싣는다. 주소가 다르면 같은 파일을 두 번 내려받는다. #}
+    {% include "partials/shared/csrf_bootstrap.html" %}
+    {# 아이폰은 홈 화면에 추가한 앱에서만 알림을 받는다. 협력사 앱은 /partner 에서 열려야 하므로 매니페스트가 따로 있다. #}
+    <link rel="manifest" href="{{ url_for('static', filename='manifest-partner.json') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('icons/foms-icon-180.png') }}">
+    <meta name="theme-color" content="#0070f2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="협력사 주문">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-GLhlTQ8iRABdZLl6O3oVMWSktQOp6b7In1Zl3/Jr59b6EGGoI1aFkw7cmDA6j6gD" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/style-pro-max.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
+    {% include 'partials/shared/css_bundles/erp-pro.html' %}
+    {% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+    {% block styles %}{% endblock %}{% if false %}{% block mobile_back %}{% endblock %}{% endif %}
+    <link rel="stylesheet" href="{{ asset_url('dist/partner-portal.css') }}">
+</head>
+{% set pp_back = self.mobile_back() | trim %}
+{% set pp_tab = 'notices' if request.endpoint == 'partner_portal.notices' else 'ship' if request.endpoint == 'partner_portal.shipments' else 'new' if request.endpoint == 'partner_portal.new_order' else ('turn' if request.args.get('turn') == '1' else ('done' if (request.args.get('stage') == '완료' or request.args.get('aftercare') == '1') else ('home' if (view is defined and view == 'home') else 'orders'))) %}
+<body class="pp-body erp-mobile-v2-layout">
+<div class="erp-mobile-shell pp-shell" data-erp-mobile-v2="true">
+    {# 휴대폰(992px 미만)의 위 줄과 아래 탭. PC 의 머리줄과 메뉴 줄은 그 아래에 있다. #}
+    <div class="erp-mobile-shell-chrome">
+        <header class="erp-mobile-shell-header foms-shell-header pp-mheader" aria-label="협력사 위 줄">
+            <div class="erp-mobile-shell-header__inner">
+                {% if pp_back %}
+                <a class="erp-mobile-shell-header__home foms-icon-btn" href="{{ pp_back }}" aria-label="뒤로 가기"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
+                {% else %}
+                <button type="button" class="erp-mobile-shell-header__menu foms-icon-btn" data-pp-sheet-open="ppMoreSheet" aria-controls="ppMoreSheet" aria-label="더보기"><i class="fas fa-bars" aria-hidden="true"></i></button>
+                {% endif %}
+                <div class="erp-mobile-shell-header__context"><strong class="erp-mobile-shell-header__title foms-shell-title">{% block mobile_title %}{{ org.name }}{% endblock %}</strong></div>
+                <div class="pp-push pp-push--m" data-pp-webpush>
+                    <button type="button" class="foms-icon-btn erp-mobile-shell-header__notify pp-push__btn" data-pp-push-toggle aria-expanded="false" aria-label="알림 받기"><i class="fas fa-bell" aria-hidden="true"></i><span class="visually-hidden" data-pp-push-label>알림 받기</span></button>
+                    {% include "partner_portal/partials/push_panel.html" %}
+                </div>
+            </div>
+        </header>
+        {% macro tab(id, href, icon, label, badge=0) %}<a class="erp-mobile-bottom-nav__item{% if pp_tab == id %} is-active{% endif %}" href="{{ href }}" data-pp-nav="{{ id }}" aria-current="{{ 'page' if pp_tab == id else 'false' }}"><i class="fas {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span>{% if badge %}<span class="erp-mobile-bottom-nav__badge" aria-label="내 차례 {{ badge }}건">{{ badge if badge < 100 else '99+' }}</span>{% endif %}</a>{% endmacro %}
+        <nav class="erp-mobile-bottom-nav pp-mnav" aria-label="협력사 주요 메뉴">
+            {{ tab('home', url_for('partner_portal.home'), 'fa-house', '홈') }}
+            {{ tab('orders', url_for('partner_portal.home', view='orders'), 'fa-layer-group', '주문') }}
+            {{ tab('turn', url_for('partner_portal.home', turn='1'), 'fa-compass-drafting', '도면 확인', partner_turn_count or 0) }}
+            {{ tab('new', url_for('partner_portal.new_order'), 'fa-plus', '새 주문') }}
+            {{ tab('ship', url_for('partner_portal.shipments'), 'fa-truck', '출고') }}
+            {{ tab('done', url_for('partner_portal.home', aftercare='1'), 'fa-camera', '완공·AS') }}
+        </nav>
+    </div>
+    <header class="bg-light d-flex justify-content-between align-items-center gap-2 layout-header pp-header foms-shell-desktop-only">
+        <a class="mb-0 h3 layout-header__title pp-brand" href="{{ url_for('partner_portal.home') }}">{{ org.name }} · 주문</a>
+        <div class="d-flex align-items-center gap-2 pp-header__actions">
+            {# 관리자가 협력사 계정으로 들어와 본 경우에만 — 로그아웃 없이 자기 계정으로 돌아간다. #}
+            {% if session.get('impersonating_from') %}
+            <form method="post" action="{{ url_for('auth.switch_back') }}" class="pp-admin-back">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary">관리자로 돌아가기</button>
+            </form>
+            {% endif %}
+            <div class="pp-push" data-pp-webpush>
+                <button type="button" class="btn btn-sm btn-outline-primary pp-push__btn" data-pp-push-toggle aria-expanded="false"><i class="fas fa-bell"></i> <span data-pp-push-label>알림 받기</span></button>
+                {% include "partner_portal/partials/push_panel.html" %}
+            </div>
+            {% if g.current_user %}<span class="pp-user"><i class="fas fa-user-circle"></i> {{ g.current_user.name }}</span>{% endif %}
+            <form method="post" action="{{ url_for('auth.logout') }}" class="pp-logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">로그아웃</button>
+            </form>
+        </div>
+    </header>
+    <nav class="layout-global-nav navbar navbar-light bg-light border-bottom px-2 px-lg-4 pp-nav foms-shell-desktop-only" aria-label="협력사 메뉴">
+        <ul class="navbar-nav flex-row flex-wrap gap-3">
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_portal.home') }}"><i class="fas fa-layer-group"></i> {{ org.name }} 주문</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_portal.home', turn='1') }}"><i class="fas fa-compass-drafting"></i> 도면 확인{% if partner_turn_count %} <span class="badge rounded-pill bg-danger">{{ partner_turn_count }}</span>{% endif %}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_portal.shipments') }}"><i class="fas fa-truck"></i> 출고</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_portal.home', aftercare='1') }}"><i class="fas fa-camera"></i> 완공 사진 · AS</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_portal.new_order') }}"><i class="fas fa-plus"></i> 새 주문</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_statements_portal.ledger') }}"><i class="fas fa-file-invoice"></i> 거래명세서</a></li>
+            {# 안 읽은 수는 공지 목록에서 읽을 때 foms-notice-popup.js 가 줄인다. #}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('partner_portal.notices') }}"><i class="fas fa-bullhorn"></i> 공지사항 <span class="badge rounded-pill bg-danger" data-foms-notice-unread{% if not partner_notice_unread %} hidden{% endif %}>{{ partner_notice_unread or 0 }}</span></a></li>
+        </ul>
+    </nav>
+    <main class="pp-main {% block main_class %}{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<div class="foms-reason-sheet pp-sheet" id="ppMoreSheet" data-pp-sheet hidden>
+    <div class="foms-reason-sheet__backdrop" data-pp-sheet-close></div>
+    <div class="foms-reason-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="ppMoreTitle">
+        <div class="foms-reason-sheet__head">
+            <h2 class="foms-reason-sheet__title" id="ppMoreTitle">더보기</h2>
+            <button type="button" class="foms-reason-sheet__close" data-pp-sheet-close aria-label="닫기"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <p class="pp-sheet__who"><i class="fas fa-user-circle" aria-hidden="true"></i> {% if g.current_user %}{{ g.current_user.name }} · {% endif %}{{ org.name }}</p>
+        <p class="small text-muted">알림은 위 줄 오른쪽 종 단추에서 켜고 끕니다.</p>
+        <div class="d-grid gap-2">
+            <a class="btn btn-outline-primary" href="{{ url_for('partner_statements_portal.ledger') }}"><i class="fas fa-file-invoice" aria-hidden="true"></i> 거래명세서</a>
+            <a class="btn btn-outline-primary" href="{{ url_for('partner_portal.notices') }}"><i class="fas fa-bullhorn" aria-hidden="true"></i> 공지사항 <span class="badge rounded-pill bg-danger" data-foms-notice-unread{% if not partner_notice_unread %} hidden{% endif %}>{{ partner_notice_unread or 0 }}</span></a>
+            {% if session.get('impersonating_from') %}
+            <form method="post" action="{{ url_for('auth.switch_back') }}" class="d-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-primary">관리자로 돌아가기</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('auth.logout') }}" class="d-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary">로그아웃</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% include "partner_portal/partials/notice_modal.html" %}
+    <script src="{{ asset_url('js/runtime/upload-progress.js') }}" defer></script>
+    <script src="{{ asset_url('dist/partner-portal-shell.js') }}" defer></script>
+</body>
+</html>

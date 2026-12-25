@@ -20,15 +20,11 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, select
 
 from db import db_session
-from foms.services.cs_agent import image_prep, image_read, image_store, quote_calc as qc
-from foms.services.cs_agent import quote_record as qrec
-from foms.services.cs_agent import realtime, settings as st
-from foms.services.cs_agent.drafting_pass import DraftPass
-from foms.services.cs_agent.drafting_read import MEMO_IMAGE_HEAD, MEMO_NOTE_HEAD
-from foms.services.cs_agent.image_files import FileRef
-from foms.services.cs_agent.image_preread import PrereadMemory, run_preread_tick
-from foms.services.cs_agent.image_step import DRAWING_HEAD
-from foms.services.cs_agent.turns import LEGACY_CLAIM_AFTER
+from tests.support.assistant_paths import (
+    DraftPass, DRAWING_HEAD, FileRef, image_prep, image_read, image_store, LEGACY_CLAIM_AFTER, MEMO_IMAGE_HEAD,
+    MEMO_NOTE_HEAD, PrereadMemory, quote_calc as qc, quote_record as qrec, realtime, run_preread_tick,
+    settings as st,
+)
 from models import CsAgentImageRead
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
     FakeBrain, FakePoster, channel, customer, result, run, set_switch, turn,
@@ -131,7 +127,7 @@ def test_draft_mode_puts_the_range_into_the_calculator(chan):
 
 
 def _check():
-    from foms.services.cs_agent.quote_check import observe
+    from tests.support.assistant_paths import observe
     return observe(db_session, catalog(), now=_now())
 
 
@@ -187,9 +183,9 @@ def test_haud_goes_to_a_person_before_any_image_read(chan):
 
 
 def test_the_daily_money_cap_stops_the_image_call_before_sending(chan, monkeypatch):
-    from foms.services.cs_agent import brain
+    from tests.support.assistant_paths import brain_spend
 
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "0.2")  # 초안 한 번은 되지만 그림 읽기 최악값 예약은 상한을 넘는다
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "0.2")  # 초안 한 번은 되지만 그림 읽기 최악값 예약은 상한을 넘는다
     image_switch("draft", draft_max_tokens=2000, image_max_tokens=16000)
     drawing_chat(chan)
     client = FakeAnthropic(GOOD)

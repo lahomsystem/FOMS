@@ -12,12 +12,14 @@ import datetime
 from sqlalchemy.orm import Session
 
 import foms.services.orders.dashboard_control_tower as tower
-from foms.services.partners.construction_calendar import partner_construction_calendar
-from foms.services.partners.orders import create_partner_order
-from foms.services.partners.schedule_request import pending_request_counts
 from tests.support.ship_board_paths import _partner_pending_orders
 from models import Order, PartnerOrg, User
 from tests.postgres._helpers import time_suffix as _suffix
+from tests.support.partner_portal_paths import (
+    create_partner_order,
+    partner_construction_calendar,
+    pending_request_counts,
+)
 
 _DAY = "2031-03-04"
 _TODAY = datetime.date(2031, 3, 1)

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.partners.order_list import partner_list_filters, partner_order_board
 from models import Order, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -16,6 +15,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _to_stage,
     world,
 )
+from tests.support.partner_portal_paths import partner_list_filters, partner_order_board
 
 
 def _order(app, partner_id, name, phone="010-1234-5678") -> int:

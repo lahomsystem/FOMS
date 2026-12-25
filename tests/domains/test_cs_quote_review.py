@@ -14,16 +14,12 @@ from decimal import Decimal
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import loop, memo, quote_brain as qb, quote_calc as qc, quote_record as qrec
-from foms.services.cs_agent import quote_check as qk, quote_step as qs, rewrite, send_flow, turns
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_spend import API_ERROR, DAILY_CAP_REACHED, BrainUnavailable, SpendCapReached
-from foms.services.cs_agent.drafting_read import MEMO_NOTE_HEAD, memo_text
-from foms.services.cs_agent.drafting_summary import DraftSummary
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
-from foms.services.cs_agent.masking import mask
-from foms.services.cs_agent.realtime import CLAIM_MARGIN, CLAIM_TTL, claim_ttl
-from foms.services.cs_agent.settings import PanelSettings
+from tests.support.assistant_paths import (
+    API_ERROR, ApprovedKnowledge, BrainUnavailable, CLAIM_MARGIN, CLAIM_TTL, claim_ttl, DAILY_CAP_REACHED,
+    DraftSummary, loop, mask, memo, MEMO_NOTE_HEAD, memo_text, PanelSettings, quote_brain as qb, quote_calc as qc,
+    quote_check as qk, quote_record as qrec, quote_step as qs, rewrite, send_flow, settings as st, SpendCapReached,
+    turns,
+)
 from foms.services.wdcalculator import catalog as cat
 from foms.services.wdcalculator import pricing
 from tests.domains.test_cs_drafting import NOTE, FakeBrain, FakePoster, channel, customer, result, run, turn  # noqa: F401

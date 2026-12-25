@@ -1,0 +1,206 @@
+{
+  "static/js/settlement/installer-pay-detail-cells.js:undoButton": {
+    "why": "단추는 부르는 쪽에서 만들고 까닭을 묻는 창만 남겼다. 추가 금액 빼기와 정한 값 되돌리기도 같은 창을 쓴다. 보내는 주소와 몸은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:COLS": {
+    "why": "숫자 칸인지를 0 과 1 대신 읽히는 값으로 적었다. 칸 이름과 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:redress": {
+    "why": "읽어 주는 이름을 모든 곳에서 주므로 있는지 묻는 것을 뺐다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:money": {
+    "why": "단추를 만드는 함수를 맨 뒤에 받는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:chipButton": {
+    "why": "단추를 만드는 함수를 맨 뒤에 받는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:overridden": {
+    "why": "여덟 개로 늘어놓던 값을 묶어 받고, 하나씩 붙이던 것을 한꺼번에 넣는다. 글과 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:shortUnits": {
+    "why": "하루 최소 자수를 words.ts 의 것으로 읽는다. 셈은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:fillBox": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 보류, 채움, 직접 고침의 글과 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:workCell": {
+    "why": "품목 줄의 금액과 줄 갈래를 itemMoney 와 rowMoney 로 나눴다. 넣는 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:asMoney": {
+    "why": "고칠 수 있는지 묻고 글이나 단추로 보이는 것을 moneyText 에 맡겼다. 여는 창에 넘기는 값은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:freightNote": {
+    "why": "설정 받기, 장소 찾기, 단가표 고르기를 함수로 나눴다. 첫 단가표보다 이른 것을 고르지 않는 것까지 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:freightCell": {
+    "why": "금액이나 보류를 보이는 것을 freightMoney 로 나눴다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:doneIcon": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 그림과 글은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:dateCell": {
+    "why": "날짜와 요일은 small-table.ts 의 dateCell 을 같이 쓰고 그날 자수만 더한다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:orderCell": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:prodCell": {
+    "why": "칩 줄은 as-cell.ts 의 chipRow 를 같이 쓰고, 확인할 까닭 칩은 그 자리에서 만든다. 재시공 표시는 이 칸에서 바로 넣는다. 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:unitsCell": {
+    "why": "한꺼번에 넣고, 단가가 없을 때의 글을 먼저 정한다. 나오는 글은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:removeButton": {
+    "why": "추가 금액 한 줄을 그리는 extraRow 에 합치고 묻는 창은 askToUndo 를 쓴다. 보내는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:extraCell": {
+    "why": "한 줄을 그리는 것을 extraRow 와 extraText 로 나눴다. 글과 단추의 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:totalCell": {
+    "why": "빈 값을 ?? 로 묻는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:extrasByRow": {
+    "why": "줄마다 목록을 만드는 대신 금액 하나가 붙을 줄의 번째를 준다. 찾는 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:dayRows": {
+    "why": "줄 모으기, 제품 칸, 자수 칸, 줄 모양, 줄 하나 그리기를 함수로 나눴다. AS 제품 칸은 늘 as-cell.ts 의 것을 쓰므로, 그것이 없을 때 쓰던 asProdCell 은 없앴다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-cells.js:P.detailTable": {
+    "why": "표 머리는 small-table.ts 의 headedTable 을 같이 쓰고, 뺀 품목을 날 사이에 끼우는 일을 여기서 한다. 끼우는 자리는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:pickedNames": {
+    "why": "itemNames 와 하는 일이 같아 하나로 합치고, 찾을 줄의 조건을 받는다. 이름의 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:itemNames": {
+    "why": "이름을 모으는 일은 namesWith 에 맡기고 조건만 준다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:pickBody": {
+    "why": "받은 객체를 고치지 않고 새로 만든다. 보내는 몸은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:nameBox": {
+    "why": "이름 목록 대신 체크할지를 받는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:changeWorkers": {
+    "why": "설정을 읽는 일만 남기고 창 열기, 이름 묶음, 사람 수 확인을 openWorkers, nameGroup, countProblem 으로 나눴다. 글과 보내는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:dropItem": {
+    "why": "창 위쪽 두 줄은 contextOf 로 시공자 바꾸기와 같이 쓴다. 글과 보내는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:WHAT": {
+    "why": "안내 글의 이름을 창이 받는 이름(hint)에 맞췄다. 글은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:undoButton": {
+    "why": "단추는 smallButton 으로 만들고 묻는 창은 askToUndo 를 쓴다. 글과 보내는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:markRow": {
+    "why": "되돌리기 단추를 만들어서 받는다. 단추를 다는 조건은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:actButton": {
+    "why": "단추 만들기는 small-table.ts 의 textButton 을 같이 쓴다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:lineActions": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 단추를 다는 조건과 글은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:pushNote": {
+    "why": "목록에 덧붙이던 함수를 없애고 workerMarks 와 categoryMarks 가 표시와 고친 사람을 함께 준다. 기록이 없으면 넣지 않는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:P.pickMarks": {
+    "why": "시공자 표시와 분류 표시를 workerMarks 와 categoryMarks 로 나눴다. 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-picks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:clearedRow": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 글과 차례는 같다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-picks.js:P.clearedRows": {
+    "why": "날을 거르고 차례를 맞추는 일만 남겼다. 날 사이에 끼우는 일은 표를 그리는 dayTable 이 한다",
+    "test": "tests/frontend/crew_pay/detail-cells.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:P.syncPanelTop": {
+    "why": "붙어 있는 줄을 먼저 모으고 가장 낮은 자리를 고른다. 배율로 나누는 것과 적는 값은 같다",
+    "test": "tests/frontend/crew_pay/detail-place.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:figure": {
+    "why": "설명과 굵은 글씨인지를 이름 붙여 받는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:taxFigures": {
+    "why": "칸이 많아야 하나라 목록 대신 하나를 준다. 3.3% 칸은 withheld 로 나눴다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:stepButton": {
+    "why": "잠글지를 늘 참 거짓으로 받는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:headLine1": {
+    "why": "줄 수 세기와 닫기 단추를 lineCount 와 closeButton 으로 나눴다. 지급 방식을 모르면 미정으로 보는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:headLine2": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:headLine3": {
+    "why": "하나씩 붙이던 것을 한꺼번에 넣는다. 단추를 잠그는 조건은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:checkList": {
+    "why": "마감한 달인지 묻는 것과 안내 글을 함께 준다. 나오는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:P.renderPanel": {
+    "why": "사람 찾기는 그 자리에서 하고, 몸통과 창 채우기를 panelBody 와 fillPanel 로 나눴다. 그리는 차례와 스크롤 자리를 지키는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:P.closePanel": {
+    "why": "표와 주소를 맞추는 함수가 늘 있어 있는지 묻는 것을 뺐다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:P.openPanel": {
+    "why": "표와 주소를 맞추는 함수가 늘 있어 있는지 묻는 것을 뺐다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:P.stepPanel": {
+    "why": "차례를 벗어나면 다음 사람이 없는 것으로 알아본다. 양 끝에서 멈추는 것은 같다",
+    "test": "tests/frontend/crew_pay/detail.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail.js:P.bindDetail": {
+    "why": "창 안의 단추, 닫기, 자리 맞추기를 나눴다. 화면을 떠날 때 듣던 것을 거두는 일은 tab.stops 가 한다",
+    "test": "tests/frontend/crew_pay/detail-place.test.ts"
+  }
+}

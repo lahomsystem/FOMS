@@ -1,0 +1,6 @@
+/* 차례를 지킨다 — 뒤에 적은 파일이 앞의 규칙을 이긴다. */
+@import './css/list.css';
+@import './css/statement.css';
+@import './css/option-fill.css';
+@import './css/phone.css';
+@import './css/width.css';

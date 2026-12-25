@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import event
 
 from db import db_session
-from foms.services.ai_staff import registry as a
+from tests.support.ai_staff_paths import registry as a
 from foms.services.erp_actions.registry import ACTIONS, MAX_LEVEL, MODE_HUMAN
 from models import SystemSetting
 

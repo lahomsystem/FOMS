@@ -1,0 +1,7 @@
+/* 휴대폰. 한 줄에 품목이 둘인 표(4칸)는 좁은 화면에서 이름이 한두 글자씩 꺾이므로, 표를 넓혀 칸 안에서 옆으로 민다. */
+@media (max-width: 600px) {
+  .foms-pl__col .foms-pl__tab:has(tr > :nth-child(4)) { min-width: 560px; }
+  .foms-pl-kb { margin-left: 4px; }
+  .foms-pl-tree__price { min-width: 0; }  /* 좁은 화면은 이름 칸이 꺾이지 않게 고정 폭을 푼다 */
+  .foms-pl-tree__move { min-width: 36px; height: 32px; }
+}

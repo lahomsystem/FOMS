@@ -13,6 +13,9 @@ CODE_DIRS = ("foms", "scripts", "tools")  # 운영 코드가 사는 곳 — 시�
 PATTERN = re.compile(r"\bpropose_create\b")
 
 CALLERS = frozenset({
+    "foms/areas/assistant/service/handoff_learning/gates.py",
+    "foms/areas/assistant/service/photo/learning.py",
+    "foms/areas/assistant/service/photo/rule_node.py",
     "foms/services/brain/action_runner.py",
     "foms/services/brain/actions.py",
     "foms/services/brain/change_request_check.py",

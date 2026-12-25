@@ -16,14 +16,10 @@ import pytest
 from sqlalchemy import Index
 
 from db import db_session
-from foms.services.cs_agent import brain, drafting, loop, realtime, turns
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.ask_human import ASK_HUMAN_MEMO, asks_if_human
-from foms.services.cs_agent.checks import check_draft
-from foms.services.cs_agent.realtime_memory import DECIDE_TTL
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import (
+    ASK_HUMAN_MEMO, asks_if_human, brain, brain_prompt as bp, check_draft, DECIDE_TTL, drafting, KST, loop, realtime,
+    settings as st, state_store as ss, turns,
+)
 from models import CsAgentChat, SystemSetting
 from tests.domains.test_cs_drafting import CUSTOMER, PRIVATE, FakeBrain, FakePoster, channel  # noqa: F401
 from tests.domains.test_cs_realtime import Talk, rows, sec, switch_on, tick

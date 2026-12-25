@@ -327,7 +327,7 @@ def install_fakes(monkeypatch: Any) -> Outbound:
     """
     from foms.services import kakao_alimtalk
     from foms.services.notifications import measure_same_day, push_sender, realtime_notifications
-    from foms.services.partners import notify_listeners
+    from tests.support import partner_portal_paths
 
     rec = Outbound()
 
@@ -341,7 +341,7 @@ def install_fakes(monkeypatch: Any) -> Outbound:
         return len(ids)
 
     monkeypatch.setattr(push_sender, "enqueue_push_for_notification", _push)
-    monkeypatch.setattr(notify_listeners, "enqueue_push_for_notification", _push)
+    monkeypatch.setattr(*partner_portal_paths.patch_target("partner_push@date_hook"), _push)
     monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", _emit)
     monkeypatch.setattr(kakao_alimtalk, "maybe_send_measure_alimtalk", lambda oid: rec.alimtalk.append(int(oid)))
     monkeypatch.setattr(

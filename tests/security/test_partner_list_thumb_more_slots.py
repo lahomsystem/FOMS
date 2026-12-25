@@ -107,13 +107,13 @@ def test_order_detail_small_slots_and_lightbox_original(app, world):
 
 # ----------------------------------------------------------------------- G28 AS 접수 창 사진 고르기
 def test_as_intake_pick_photos_small(app, world, monkeypatch):
-    import foms.api.partner.as_intake as as_api
+    from tests.support.partner_portal_paths import MODE_NEW, patch_target
 
     oid = _order(app, world["partner_a"], "asA")
     img = _attach(oid, "construction", "c1.jpg", category="construction",
                   thumbnail_key=f"orders/{oid}/construction/thumb_c1.jpg")
-    monkeypatch.setattr(as_api.svc, "form_view", lambda order: {"mode": as_api.svc.MODE_NEW})
-    monkeypatch.setattr(as_api, "construction_photos_for_partner", lambda db, order: [
+    monkeypatch.setattr(*patch_target("as_form_view"), lambda order: {"mode": MODE_NEW})
+    monkeypatch.setattr(*patch_target("as_construction_photos"), lambda db, order: [
         {"id": img.id, "filename": img.filename, "is_image": True, "storage_key": img.storage_key,
          "thumbnail_key": img.thumbnail_key}])
     resp = _client(app, _partner(world)).get(f"/api/partner/orders/{oid}/as")

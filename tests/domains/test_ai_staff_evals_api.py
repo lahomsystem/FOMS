@@ -20,8 +20,8 @@ from sqlalchemy.exc import OperationalError
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api import ai_staff as ai_staff_api
-from foms.services.ai_staff import evals
+from tests.support.ai_staff_paths import ai_staff_api, evals
+from tests.support.ai_staff_paths import evals_settings
 from foms.services.graft_flags import FLAGS
 from models import SystemSetting, User
 from tests.support.brain_screen_support import world
@@ -113,7 +113,7 @@ def test_settings_then_run_queues_one_job_and_a_second_press_is_busy(client, que
 
 @pytest.mark.parametrize("payload", [
     {"cap_usd": "-1"}, {"cap_usd": "abc"}, {"cap_usd": True}, {"cap_usd": "0.0000001"}, {"past_size": -1},
-    {"past_size": 3.5}, {"past_size": "3"}, {"risk_size": evals.MAX_SET + 1}, {"past_target_pct": 101},
+    {"past_size": 3.5}, {"past_size": "3"}, {"risk_size": evals_settings.MAX_SET + 1}, {"past_target_pct": 101},
     {"unknown": 1}, {}, [],
 ])
 def test_bad_settings_are_rejected_and_nothing_changes(client, payload):

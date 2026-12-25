@@ -15,15 +15,12 @@ import anthropic
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain, latest_model_check, latest_models, panel
-from foms.services.cs_agent import brain_price as price
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent import turns
-from foms.services.cs_agent.brain_models import MODEL, MODEL_HAIKU, MODEL_SONNET, model_name, parse_model
-from foms.services.cs_agent.brain_spend import LEARNING_SPEND_KEY, SPEND_KEY, BrainUnavailable
-from foms.services.cs_agent.latest_model_settings import AUTO_FIELD
-from foms.services.cs_agent.learning_brain import call_learning
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    brain, brain_price as price, BrainUnavailable, call_learning, latest_model_check,
+    latest_model_settings_AUTO_FIELD as AUTO_FIELD, latest_models, LEARNING_SPEND_KEY, MODEL, MODEL_HAIKU,
+    model_name, MODEL_SONNET, panel, parse_model, read_settings, settings as st, SPEND_KEY, turns,
+)
+from tests.support.assistant_paths import brain_spend
 from models import Notification, SecurityLog, SystemSetting
 from tests.domains.test_cs_brain import NOW, FakeClient, answer, api_error, message, request, usage
 
@@ -118,7 +115,7 @@ def check(client, now=NOW):
 
 @pytest.fixture(autouse=True)
 def _env(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
     monkeypatch.setattr(brain, "_sleep", lambda _seconds: None)
 
 
@@ -301,4 +298,5 @@ def test_every_claude_call_goes_through_the_one_place_that_swaps_the_model():
                     and node.func.attr in ("create", "stream", "parse", "batches") \
                     and (getattr(node.func.value, "attr", None) or getattr(node.func.value, "id", None)) == "messages":
                 found.add(path.as_posix())
-    assert found == {"foms/services/cs_agent/brain.py", "foms/services/cs_agent/turn_end.py"}
+    assert found == {"foms/services/cs_agent/brain.py", "foms/services/cs_agent/turn_end.py",
+                     "foms/areas/assistant/service/ai/call.py", "foms/areas/assistant/service/turn_end.py"}

@@ -11,22 +11,10 @@ import random
 
 import pytest
 
-from foms.services.cs_agent import state
-from foms.services.cs_agent.state import (
-    KST,
-    PRIORITY_BROKEN_PROMISE,
-    PRIORITY_NEEDS_REPLY,
-    PRIORITY_NONE,
-    PRIORITY_PROMISE_PENDING,
-    PRIORITY_STALE,
-    ChatMessage,
-    ChatState,
-    StaffPromise,
-    business_minutes_between,
-    compute_chat_state,
-    detect_promise,
-    is_closing_text,
-    sort_by_priority,
+from tests.support.assistant_paths import (
+    business_minutes_between, ChatMessage, ChatState, compute_chat_state, detect_promise, is_closing_text, KST,
+    PRIORITY_BROKEN_PROMISE, PRIORITY_NEEDS_REPLY, PRIORITY_NONE, PRIORITY_PROMISE_PENDING, PRIORITY_STALE,
+    sort_by_priority, StaffPromise, state,
 )
 
 

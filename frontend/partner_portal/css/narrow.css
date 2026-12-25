@@ -1,0 +1,36 @@
+/* 한 칸 + 버튼(담당 바꾸기 · 내 연락처). 상태 줄은 아랫줄 전체. */
+.pp-form--inline { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pp-form--inline .pp-status { grid-column: 1 / -1; }
+.pp-form--inline .pp-status:empty { display: none; }
+
+.pp-status { min-height: 1.5em; margin: 0; color: var(--pp-muted); }
+.pp-status--error { color: var(--pp-danger); }
+
+@media (min-width: 993px) {
+  .pp-brand { font-size: 20px; font-weight: 700; }
+}
+@media (max-width: 992px) {
+  .pp-header { padding: 0.5rem 0.75rem; }
+  .pp-brand { overflow: hidden; font-size: 1rem; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+}
+
+@media (max-width: 575.98px) {
+  /* 접수 3칸은 휴대폰에서 한 칸씩(한 줄 3칸이면 날짜 · 이름이 잘린다). */
+  .pp-order .erp-received-trio { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .pp-user { display: none; }
+  .pp-push__btn span { display: none; }
+  .pp-main--wide { padding: 12px 12px 24px; }
+  .pp-actions__buttons { margin-left: 0; flex: 1 1 100%; }
+  .pp-actions__buttons .btn { flex: 1 1 auto; }
+  /* 휴대폰에서는 작은 단추(btn-sm)도 손가락 칸 44px. 단추마다 따로 정한 높이보다 세게 건다. */
+  .pp-body .pp-actions__buttons .btn,
+  .pp-body .pp-order .btn-sm { min-height: 44px; }
+  /* 본사 보내기 — 단추 셋을 한 줄 같은 폭으로("변환"만 아래로 떨어졌다), 머리 · 본문 왼쪽 선을 8px 로 맞춘다. */
+  [data-pp-channel-push] .card-header { padding-left: 8px !important; padding-right: 8px !important; } /* noqa: FOMS1 — 전역 .card-header 가 여백을 !important 로 정한다 */
+  [data-pp-channel-push] .card-header > .d-flex { flex: 1 1 100%; flex-wrap: nowrap !important; } /* noqa: FOMS1 — Bootstrap 의 flex-wrap 이 !important 다 */
+  [data-pp-channel-push] .pp-push-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+  [data-pp-channel-push] .pp-push-btn { padding-left: 6px !important; padding-right: 6px !important; } /* noqa: FOMS1 — 전역 .btn 이 여백을 !important 로 정한다 */
+}

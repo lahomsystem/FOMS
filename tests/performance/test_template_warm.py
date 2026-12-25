@@ -10,10 +10,13 @@ from pathlib import Path
 import app as app_module
 from foms.services.common.template_warm import (
     WARM_TEMPLATES,
+    names_to_warm,
     warm_templates,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+#: 앱이 뜰 때 데우는 줄.
+_CALL = "warm_templates(app, names_to_warm(area_switch.in_use(app)))"
 
 
 def test_warm_templates_compiles_and_caches() -> None:
@@ -43,6 +46,15 @@ def test_warm_list_names_exist_on_disk() -> None:
     assert not missing, f"templates/ 에 없는 워밍 대상: {missing}"
 
 
+def test_switched_on_areas_come_first() -> None:
+    """켜 둔 구역의 템플릿은 이름을 적지 않아도 데운다. 켠 구역이 없으면 옛 목록 그대로다."""
+    names = names_to_warm(["completion"])
+    assert {"completion/page.html", "completion/body.html"} <= set(names[:-len(WARM_TEMPLATES)])
+    assert all(name.startswith("completion/") for name in names[:-len(WARM_TEMPLATES)])
+    assert len(warm_templates(app_module.app, names[:-len(WARM_TEMPLATES)])) == len(names) - len(WARM_TEMPLATES)
+    assert names_to_warm([]) == list(WARM_TEMPLATES)
+
+
 def test_missing_template_does_not_raise() -> None:
     """워밍 실패는 무해해야 한다 — 못 데워도 첫 렌더가 그때 컴파일한다."""
     warmed = warm_templates(app_module.app, ["does/not/exist.html"])
@@ -62,8 +74,8 @@ def test_budget_stops_after_the_first_entry() -> None:
 def test_factory_warms_only_on_deployed() -> None:
     """배선이 사라지거나 dev 까지 데우면 red — 부팅 지연을 dev 에 떠넘기지 않는다."""
     source = (_REPO_ROOT / "foms/platform/app_factory.py").read_text(encoding="utf-8")
-    assert "warm_templates(app)" in source, "app_factory 의 워밍 호출이 사라졌다"
-    gate = source.split("warm_templates(app)")[0]
+    assert _CALL in source, "app_factory 의 워밍 호출이 사라졌다"
+    gate = source.split(_CALL)[0]
     tail = gate.rstrip().splitlines()[-1]
     assert "is_production or is_railway" in tail, (
         f"워밍이 배포 게이트 밖에 있다 — 직전 줄: {tail!r}")
@@ -84,7 +96,7 @@ def test_worker_children_skip_warm_via_env() -> None:
     assert warm_skipped({SKIP_ENV: "0"}) is False
 
     factory = (_REPO_ROOT / "foms/platform/app_factory.py").read_text(encoding="utf-8")
-    gate = factory.split("warm_templates(app)")[0].rstrip().splitlines()[-1]
+    gate = factory.split(_CALL)[0].rstrip().splitlines()[-1]
     assert "not warm_skipped()" in gate, f"워밍 게이트에 건너뛰기 판정이 없다 — {gate!r}"
 
     supervisor_src = (_REPO_ROOT / "tools/ops/worker_supervisor.py").read_text(encoding="utf-8")

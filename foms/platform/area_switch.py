@@ -199,6 +199,12 @@ def switches() -> list[tuple[str, str, str]]:
     return [(area, title, now.get(area, "old")) for area, title in current_app.extensions.get(_EXTENSION, {}).items()]
 
 
+def in_use(app: Flask) -> list[str]:
+    """한 사람이라도 새 코드를 쓰는 구역. 서버가 뜰 때 그 구역의 템플릿을 미리 데우려고 묻는다."""
+    modes = _modes()
+    return [area for area in app.extensions.get(_EXTENSION, {}) if modes.get(area) in ("admin", "all")]
+
+
 def has_page(area: str) -> bool:
     """갈아 끼울 화면 주소가 있는 구역인가. 없는 구역은 옛 함수 안에서만 새 코드로 넘어간다."""
     return area in current_app.extensions.get(_ENDPOINTS, {}).values()

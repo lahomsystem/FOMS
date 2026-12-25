@@ -15,7 +15,7 @@ from itsdangerous import URLSafeSerializer
 from sqlalchemy.exc import OperationalError
 
 from db import db_session
-from foms.services.cs_agent import quote_check as qk
+from tests.support.assistant_paths import quote_check as qk
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from foms.services.wdcalculator import catalog as cat
 from models import SecurityLog, SystemSetting

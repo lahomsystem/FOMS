@@ -33,10 +33,10 @@ from foms.services.brain.inbox_bins import card_bin, change_ends
 from foms.services.brain.proposals import Proposer, propose_create
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
-from foms.services.cs_agent.handoff_learning_backfill import REASON_HEAD, run_backfill
-from foms.services.cs_agent.handoff_learning_gates import AGENT
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning_gates_AGENT as AGENT, REASON_HEAD,
+    run_backfill, settings as st,
+)
 from models import SystemSetting
 from tests.support.brain_support import NOW, create, link as tie, person, values
 

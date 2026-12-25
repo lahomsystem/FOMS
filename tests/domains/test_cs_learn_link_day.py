@@ -21,14 +21,11 @@ from foms.services.brain.apply import AutoLearn, apply_change
 from foms.services.brain.proposals import Proposer, propose_create, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import handoff_learning_cache as cache
-from foms.services.cs_agent import handoff_learning_day as day
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent import handoff_learning_orphans as orphans
-from foms.services.cs_agent import learning_pass
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, CACHE_FIELD, LINK_DAY_FIELD, ORPHAN_FIELD
-from foms.services.cs_agent.handoff_learning_gates import AGENT, _doc_values
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    _doc_values, CACHE_FIELD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning_cache as cache,
+    handoff_learning_day as day, handoff_learning_gates_AGENT as AGENT, handoff_learning_link as link,
+    handoff_learning_orphans as orphans, learning_pass, LINK_DAY_FIELD, ORPHAN_FIELD, read_settings,
+)
 from models import SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import on

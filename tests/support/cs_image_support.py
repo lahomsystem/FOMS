@@ -12,7 +12,7 @@ from typing import Any, Optional
 from PIL import Image, ImageDraw
 
 from db import db_session
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import settings as st
 from models import SystemSetting
 from tests.support.cs_agent_fakes import FakeChannel, FakeResponse
 

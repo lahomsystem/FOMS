@@ -1,0 +1,22 @@
+# 협력사 관리 화면 셋에서 누르는 장면. tools/qa/fixtures/partner.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py partner_admin <새 코드 폴더> screens
+# 저장하는 단추는 누르지 않는다(서버 자료가 바뀌면 다음 장면이 달라진다). 저장은 behave/partner_admin.py 에서 누른다.
+
+/admin/partners
+@standin /admin/partners
+
+# 단가표: 보기 · 고치기 · 줄 하나 고르기 · 저장 창
+/admin/partners/1/price-list
+/admin/partners/2/price-list
+/admin/partners/3/price-list
+/admin/partners/1/price-list >> [data-pl-edit]
+/admin/partners/1/price-list >> [data-pl-edit] >> .foms-pl__pick
+/admin/partners/1/price-list >> [data-pl-edit] >> .foms-pl__pick >> .foms-pl__tool
+/admin/partners/1/price-list >> [data-pl-edit] >> .foms-pl-tree__move:not(:disabled)
+/admin/partners/1/price-list >> [data-pl-edit] >> [data-pl-save-open]
+/admin/partners/1/price-list >> [data-pl-edit] >> [data-pl-save-open] >> [data-pl-save-cancel]
+/admin/partners/1/price-list >> .foms-pl__back
+
+# 명세서 양식: 적어 둔 곳과 비어 있는 곳
+/admin/partners/1/statement-profile
+/admin/partners/2/statement-profile

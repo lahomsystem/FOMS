@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from foms.services.installer_pay.statements import add_filled_units
+from tests.support.crew_pay_paths import add_filled_units
 from tests.domains._installer_pay_support import calc, day_of, it, od
 from tests.domains.test_installer_pay_sized import SIZED_CONFIG
 
