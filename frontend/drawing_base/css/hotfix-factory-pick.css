@@ -1,0 +1,20 @@
+/* 바로 반영할 도면마다 공장을 고르는 줄의 모양. */
+/* 단추 모양은 sheet-factory.css 의 .dsf-sel 을 그대로 쓰고, 여기는 줄 배치만 둔다.
+   글자는 calc(Npx * var(--foms-fs, 1)) 로 적어 화면 배율이 80% 여도 줄지 않는다. */
+.hfp-files { margin-top: 8px; }
+.hfp-files[hidden],
+.hfp-rows[hidden] { display: none; }
+.hfp-head { margin-bottom: 6px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: #14171c; }
+.hfp-rows { margin: 8px 0; }
+.hfp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.hfp-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: #14171c;
+}
+.hfp-row .dsf-sel { flex: 0 0 auto; }
+.hfp-row .dsf-sel__b { min-width: 64px; }
