@@ -210,6 +210,15 @@ def test_double_tap_extra_is_refused_for_ten_seconds(ctx, app, monkeypatch):
     assert len(_live(kind="EXTRA")) == 4
 
 
+def test_same_extra_for_another_order_is_not_a_double_tap(ctx):
+    """주문만 다르고 나머지가 똑같은 추가 금액은 두 번 누른 것이 아니다."""
+    client, _user, order_id = ctx
+    extra = {"kind": "EXTRA", "work_date": DAY, "worker_name": "가가", "extra_key": "ladder", "amount": 5_000}
+    assert _post(client, extra).status_code == 201
+    assert _post(client, dict(extra, order_id=order_id)).status_code == 201
+    assert _post(client, dict(extra, order_id=order_id)).status_code == 409
+
+
 def test_amount_override_on_zero_unit_item_is_refused(ctx):
     """결함 8: 서버가 아는 품목 자수가 0 이면 금액 고침은 400(계산이 쓰지 않는다). 단가 · 자수는 된다."""
     client, _user, order_id = ctx   # 준비물 주문의 품목은 폭이 없어 자수 0, 참조는 'idx:0'

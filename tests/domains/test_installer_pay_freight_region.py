@@ -60,6 +60,13 @@ def test_address_spaces_do_not_matter():
     assert _day(days).freight == 11_000
 
 
+def test_broken_table_rows_are_skipped():
+    """지역이 비었거나 금액을 읽을 수 없는 줄은 없는 것으로 보고 나머지 줄로 셈한다."""
+    broken = [{"region": "", "amount": 1}, {"region": "대구", "amount": "모름"}, {"region": "수성구", "amount": True}, None]
+    days, _c, _p = _run([od(1, it("a", 5))], table=[*broken, {"region": "대구", "amount": 11_000}])
+    assert (_day(days).freight, _day(days).freight_region) == (11_000, "대구")
+
+
 def test_longest_region_wins():
     days, _c, _p = _run([od(3, it("a", 5))])   # '대구' 도 '대구 달성' 도 들어 있다 → 긴 쪽
     assert (_day(days).freight, _day(days).freight_region) == (33_000, "대구 달성")

@@ -1703,7 +1703,7 @@ def test_distance_addresses_same(app, quiet, monkeypatch):
         with broken_commit(IntegrityError("겹침", {}, Exception("겹침"))):
             out["설정 겹침"] = ask("/settings", {"base_version": 2, "settings": config()}, "PUT")
         _dist, _key, ids = places(service)
-        out["다시"] = [ask("/distances/refresh", {"order_ids": x}) for x in ([*ids, 999, str(ids[0])], [999], [ids[11]], ids[10:14])]
+        out["다시"] = [ask("/distances/refresh", {"order_ids": x}) for x in ([*ids, 999, str(ids[0])], [999], [ids[11]], ids[10:14], [ids[0]] * 200)]
         with broken_commit(SQLAlchemyError("끊김")):
             out["다시 끊김"] = ask("/distances/refresh", {"order_ids": ids[:2]})
         monkeypatch.setattr(page, "_route_converter", boom(RuntimeError("열쇠 없음")))
