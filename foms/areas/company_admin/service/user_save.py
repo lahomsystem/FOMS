@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from sqlalchemy.orm import Session, scoped_session
@@ -35,6 +36,9 @@ from foms.services.security.password_policy import (
 from foms.services.security.session_guard import bump_session_version
 from models import User
 
+#: 저장에 실패하면 오류의 종류만 적는다.
+logger = logging.getLogger(__name__)
+
 __all__ = ["add_user", "edit_user", "held_marks_note"]
 
 _USERNAME_TAKEN = "이미 사용 중인 아이디입니다."
@@ -56,6 +60,7 @@ def add_user(
         log_access(f"사용자 추가: {username}", admin_id)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 관리자가 입력 화면에서 까닭을 읽게 한다.
         db.rollback()
+        logger.warning("사용자 추가 실패: %s", type(exc).__name__)
         return Outcome((Notice(f"사용자 추가 중 오류가 발생했습니다: {exc}", "error"),))
     return Outcome((Notice("사용자가 성공적으로 추가되었습니다.", "success"),), is_saved=True)
 
@@ -114,6 +119,7 @@ def edit_user(
         return _refused(refusal, notices, username)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 관리자가 수정 화면에서 까닭을 읽게 한다.
         db.rollback()
+        logger.warning("사용자 수정 실패: %s", type(exc).__name__)
         notices.append(Notice(f"사용자 정보 업데이트 중 오류가 발생했습니다: {exc}", "error"))
         return Outcome(tuple(notices), username=username)
     return Outcome(tuple(notices), is_saved=True, username=username)

@@ -85,6 +85,14 @@ def test_saved_rows_stay_when_the_log_fails_after_commit(ask, monkeypatch, name)
     assert "오류" in _said(both)
 
 
+@pytest.mark.parametrize(("name", "said"), [("add", "사용자 추가 실패"), ("edit", "사용자 수정 실패")])
+def test_a_failed_save_leaves_only_the_kind_of_error_in_the_log(ask, fail_at_commit, caplog, name, said):
+    fail_at_commit(ERRORS["integrity"])
+    ask(name)
+    left = [one for one in caplog.records if one.name == "foms.areas.company_admin.service.user_save"]
+    assert [(one.getMessage(), one.exc_info) for one in left] == [(f"{said}: IntegrityError", None)]
+
+
 def _usernames(rows: dict[str, Any]) -> list[tuple[Any, ...]]:
     return [(row["username"], row["name"], row["is_active"], row["approval_status"]) for row in rows["users"]]
 
