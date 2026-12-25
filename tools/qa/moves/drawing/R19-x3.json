@@ -1,0 +1,76 @@
+{
+ "moves": {
+  "frontend/drawing_base/fix/as-room-push.ts": {
+   "about": "고친 도면 보내기와 공장 칩 — as-room-push.",
+   "from": [
+    "static/js/drawing/as-room-push.js:post",
+    "static/js/drawing/as-room-push.js:say",
+    "static/js/drawing/as-room-push.js:send"
+   ]
+  },
+  "frontend/drawing_base/fix/picks.ts": {
+   "about": "고친 도면 보내기와 공장 칩 — drawing-fix-picks.",
+   "from": [
+    "static/js/drawing/drawing-fix-picks.js:NEW",
+    "static/js/drawing/drawing-fix-picks.js:IMAGE",
+    "static/js/drawing/drawing-fix-picks.js:fileKeys",
+    "static/js/drawing/drawing-fix-picks.js:create"
+   ]
+  },
+  "frontend/drawing_base/fix/send.ts": {
+   "about": "고친 도면 보내기와 공장 칩 — drawing-fix-send.",
+   "from": [
+    "static/js/drawing/drawing-fix-send.js:NOTE_MSG",
+    "static/js/drawing/drawing-fix-send.js:PICK_MSG",
+    "static/js/drawing/drawing-fix-send.js:HOTFIX_TEXT",
+    "static/js/drawing/drawing-fix-send.js:ASK_CODES",
+    "static/js/drawing/drawing-fix-send.js:query",
+    "static/js/drawing/drawing-fix-send.js:preview",
+    "static/js/drawing/drawing-fix-send.js:setChanged",
+    "static/js/drawing/drawing-fix-send.js:node",
+    "static/js/drawing/drawing-fix-send.js:ask",
+    "static/js/drawing/drawing-fix-send.js:noAck",
+    "static/js/drawing/drawing-fix-send.js:ackOf",
+    "static/js/drawing/drawing-fix-send.js:gate",
+    "static/js/drawing/drawing-fix-send.js:postJson",
+    "static/js/drawing/drawing-fix-send.js:post"
+   ]
+  },
+  "frontend/drawing_base/fix/hotfix-factory-pick.ts": {
+   "about": "고친 도면 보내기와 공장 칩 — hotfix-factory-pick.",
+   "from": [
+    "static/js/drawing/hotfix-factory-pick.js:NEW",
+    "static/js/drawing/hotfix-factory-pick.js:fileChosen",
+    "static/js/drawing/hotfix-factory-pick.js:safeJsonParse",
+    "static/js/drawing/hotfix-factory-pick.js:pressed",
+    "static/js/drawing/hotfix-factory-pick.js:setPressed",
+    "static/js/drawing/hotfix-factory-pick.js:makeSel",
+    "static/js/drawing/hotfix-factory-pick.js:row",
+    "static/js/drawing/hotfix-factory-pick.js:fileKey",
+    "static/js/drawing/hotfix-factory-pick.js:filesBox",
+    "static/js/drawing/hotfix-factory-pick.js:renderFiles",
+    "static/js/drawing/hotfix-factory-pick.js:collect",
+    "static/js/drawing/hotfix-factory-pick.js:wizardRows",
+    "static/js/drawing/hotfix-factory-pick.js:renderWizard",
+    "static/js/drawing/hotfix-factory-pick.js:wizardPicks",
+    "static/js/drawing/hotfix-factory-pick.js:wizardSent",
+    "static/js/drawing/hotfix-factory-pick.js:bind"
+   ]
+  },
+  "frontend/drawing_base/fix/sheet-factory.ts": {
+   "about": "고친 도면 보내기와 공장 칩 — sheet-factory.",
+   "from": [
+    "static/js/drawing/sheet-factory.js:FAIL",
+    "static/js/drawing/sheet-factory.js:label",
+    "static/js/drawing/sheet-factory.js:newKey",
+    "static/js/drawing/sheet-factory.js:post",
+    "static/js/drawing/sheet-factory.js:hostFor",
+    "static/js/drawing/sheet-factory.js:el",
+    "static/js/drawing/sheet-factory.js:open",
+    "static/js/drawing/sheet-factory.js:confirmMove",
+    "static/js/drawing/sheet-factory.js:showBlocked",
+    "static/js/drawing/sheet-factory.js:move"
+   ]
+  }
+ }
+}

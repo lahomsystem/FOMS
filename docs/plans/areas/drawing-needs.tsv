@@ -1,0 +1,28 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+주문 문서 잠그고 고치기	주문 한 건을 잠그고 문서를 고친 뒤 버전까지 올려 저장한다(지금 core 의 editing 은 고치기만 한다). 새로 쓰는 자리를 쓰기 허용 목록에 올리는 일도 함께	drawing_wizard(저장 · 그림 올리기) · drawing_handoff(전달 · 취소) · drawing_confirm · drawing_as · drawing_pen · drawing_fix	execute_single_order_write · foms/api/drawing/wizard.py 의 _lock_active_order · _write_structured · _run_wizard_mutation
+정책 이름 붙은 쓰기 문	주소마다 정해 둔 정책 이름으로 쓰기를 허락하고 기록한다. 정책 이름 글자는 바꾸지 않는다	도면 주소 거의 전부(정책 이름 20개쯤)	foms/services/request_write_guard.py · 각 주소 파일의 *_POLICY_ID
+접근 기록	누가 무엇을 열고 바꿨는지 남긴다	도면 주소 6개 파일 · 실측 · 생산	foms/api/drawing/erp_orders_drawing.py 가 다시 내보내는 log_access
+감사 기록 쓰기	주문 이력에 '누가 무엇을 했다'를 적는다	drawing_wizard · drawing_handoff · drawing_as · drawing_fix	주소 파일마다 있는 _audit_* 도우미
+켬 · 끔 값 읽기	환경 값으로 기능을 켜고 끈다(구역 코드는 os.environ 을 못 읽는다)	drawing_confirm(제품 바로 고치기 · 회차 글) · drawing_pen · drawing_workbench(요청 서랍 · 태블릿 PC)	env_bool · round_doc_label_enabled · 각 파일의 enabled()
+설정 쓰기	회사 설정 한 칸을 고쳐 쓴다(지금 core 는 읽기만 있다)	drawing_wizard(양식 묶음 · 자재 셈 규칙 · 조각 기억) — 어디에 저장하는지는 확인 못 함	foms/services/drawing_wizard_presets.py · drawing_wizard_bom_rules.py
+폰 알림 넣기	종 알림 한 줄에 맞는 폰 알림을 대기열에 넣는다	drawing_handoff · drawing_confirm · drawing_as · drawing_fix · drawing_base(9곳)	foms/services/notifications/push_sender.py 의 enqueue_push_for_notification
+실시간 신호	열려 있는 화면에 '바뀌었다'를 바로 알린다	drawing_handoff · drawing_confirm · drawing_fix	realtime_notifications 의 emit_erp_notification_to_users · emit_production_drawing_changed
+종 알림 한 줄 쓰기	받는 사람 · 글 · 열 주소로 알림 줄을 만든다	drawing_base(주문 바뀜 · 한 장 빠짐 · 생산으로 넘어감) · drawing_confirm · drawing_as	foms/services/notifications/drawing_order_change.py 의 apply_drawing_order_change_alert 안쪽
+파일 삭제 예약	저장소 파일을 나중에 지우도록 예약한다(예약 이름 글자는 그대로)	drawing_wizard(임시본 · 첨부) · drawing_handoff	sidefx_outbox.enqueue_side_effect — wizard.py 의 _enqueue_pending_export_delete · _enqueue_attachment_delete
+저장소에 올리고 읽기	파일을 올리고 · 읽고 · 열쇠로 주소를 만든다(지금 core 는 보는 주소 · 받는 주소만 있다)	drawing_wizard · drawing_pen · drawing_as · drawing_handoff	foms.services.storage 의 get_storage(시험도 이 이름을 바꿔 끼운다)
+작은 그림 만들기 예약	올린 그림의 작은 그림을 뒤에서 만들게 맡긴다	drawing_handoff · drawing_wizard	part_thumb_schedule.schedule_part_thumbs · part_thumb_worker_enabled
+채널톡 방에 글 보내기	담당자 방을 찾아 글을 보낸다	drawing_base(한 장 빠짐 알림 한 곳)	channel_client · channel_manager_room.resolve_manager_room · channel_policy
+현황판 캐시 비우기	주문이 바뀌면 목록 캐시를 비운다(캐시 이름 글자는 구역에 못 적는다)	쓰는 주소 13곳	dashboard_cache 의 비우기 함수 · wizard.py 의 _invalidate_after_auto_assign
+화면 틀 가리기	이 요청이 휴대폰 새 틀인지 · 태블릿인지 가린다	drawing_workbench · drawing_detail	is_mobile_v2_shell · resolve_shell_variant_cached
+조각만 돌려주기	같은 주소가 화면 전체와 조각을 가려서 돌려준다. 조각 버전 머리글도 그대로	drawing_workbench · drawing_detail	foms/web/drawing/workbench.py 의 목록 · 상세 함수 끝부분
+템플릿 미리 데우기 등록	새 템플릿을 데우는 목록에 올린다	drawing_workbench · drawing_detail(지금 셋이 올라 있다)	foms/services/common/template_warm.py
+쓰기 요청 보내기(화면)	CSRF 와 버전을 붙여 쓰기 요청을 보내고 실패 글을 돌려준다	도면 스크립트 거의 전부	전역 fomsMutationFetch · fomsCsrfToken
+큰 그림 보기(화면)	그림을 크게 열고 넘겨 본다(지금 shell 의 openBigPhotos 로 되는지 확인 못 함)	drawing_detail · drawing_workbench · drawing_base	전역 GlobalImageViewer · erpReplaceThumbnailsWithPresigned · 상세 템플릿이 만드는 openDrawingGatewayImageViewer
+올리기 진행 · 그림 줄이기(화면)	파일을 올리며 진행을 보여 주고 큰 그림을 줄인다	drawing_detail · drawing_wizard · drawing_as 카드	전역 uploadWithProgress · compressImageFile
+실시간 듣기(화면)	소켓 신호를 듣고 화면을 고친다	drawing_workbench(요청 서랍) · drawing_detail · drawing_wizard	전역 __appSocket
+급한 알림 · 알림 센터(화면)	급한 알림을 띄우고 알림 수를 고친다	drawing_wizard(알림 다리) · drawing_base(고객 보내기)	전역 FOMSUrgentAlert · fomsUrgentCall · FOMSNotificationCenter · FOMSDrawingAlert
+주문 문서 마지막 값(화면)	주문 편집 화면이 들고 있는 문서와 버전을 읽는다	drawing_base(제품 취소 · 한 장 빼기)	전역 __erpLastStructuredData · __erpLastMutationVersion · ORDER_ID
+바깥 스크립트 싣기(화면)	바깥 곳의 스크립트 · 모델을 받아 온다. 시험에서는 막아야 한다	drawing_wizard(그림 굽기 · 조각 분류)	wizard.js 의 HTML2CANVAS_SRC · part-ai.js 가 받는 것
+공장 칩(화면)	시트마다 받을 공장을 고르는 칩	drawing_base · 생산	static/js/drawing/sheet-factory.js · foms/services/production/factory_chip.py
+펜(화면)	그림 위에 펜으로 쓰는 판	drawing_detail(확정 도면 펜) · 생산	static/js/production/foms-production-pen-*.js(생산이 주인)
+덩이를 넘는 이름 내놓기(화면)	다른 묶음이 부를 이름을 내놓는다(window.X = 는 금지다). 사건이나 등록 자리로	drawing_base ↔ drawing_detail · drawing_wizard · 내 할 일 · 주문 편집	전역 FomsPartsZoom · fomsConfirmedItemRemoveIntercept · FomsPartRequest 따위

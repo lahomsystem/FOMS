@@ -1,0 +1,68 @@
+{
+  "moves": {
+    "foms/areas/order_field/routes/api.py": {
+      "about": "목록 줄에서 칸 하나를 바로 고치는 주소.",
+      "from": [
+        "foms/api/orders/__init__.py:update_order_field"
+      ]
+    },
+    "foms/areas/order_field/service/field_values.py": {
+      "about": "고칠 수 있는 칸의 이름과 값을 다듬는 법.",
+      "from": [
+        "foms/api/orders/field_update.py:ORDER_UPDATE_ALLOWED_FIELDS",
+        "foms/api/orders/field_update.py:STRUCTURED_SYNC_FIELDS",
+        "foms/api/orders/field_update.py:_LEDGER_FLAT_PATHS",
+        "foms/api/orders/field_update.py:_LEDGER_SD_TWIN",
+        "foms/api/orders/field_update.py:_ORDER_FORM_COLUMNS",
+        "foms/api/orders/field_update.py:_LEDGER_BOOL_FIELDS",
+        "foms/api/orders/field_update.py:_ledger_text_value",
+        "foms/api/orders/field_update.py:_ledger_flat_change",
+        "foms/api/orders/field_update.py:ensure_path",
+        "foms/api/orders/field_update.py:_clear_as_pending_if_both_as_dates_empty",
+        "foms/api/orders/field_update.py:_as_date_changed",
+        "foms/api/orders/field_update.py:_coerce_bool_value",
+        "foms/api/orders/field_update.py:_build_order_update_response"
+      ]
+    },
+    "foms/areas/order_field/service/field_effects.py": {
+      "about": "칸 하나를 고친 뒤 따라오는 일(AS 완료일 · 알림 · 캐시).",
+      "from": [
+        "foms/api/orders/field_update.py:_bridge_as_completed_date",
+        "foms/api/orders/field_update.py:_team_scope_error",
+        "foms/api/orders/field_update.py:_complete_order_by_cs_override",
+        "foms/api/orders/field_update.py:_apply_field_update_change_alerts",
+        "foms/api/orders/field_update.py:_finalize_field_update_alerts",
+        "foms/api/orders/field_update.py:_invalidate_field_update_caches"
+      ]
+    },
+    "foms/areas/order_field/service/field_update.py": {
+      "about": "목록 줄의 칸 하나를 고친다.",
+      "from": [
+        "foms/api/orders/field_update.py:update_order_field_response",
+        "foms/api/orders/field_update.py:update_order_field_from_payload"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

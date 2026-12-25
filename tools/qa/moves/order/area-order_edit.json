@@ -1,0 +1,87 @@
+{
+  "moves": {
+    "foms/areas/order_edit/routes/page.py": {
+      "about": "주문 고치기 화면의 주소.",
+      "from": [
+        "foms/web/orders/edit.py:redirect_legacy_erp_order_detail",
+        "foms/web/orders/edit.py:_render_edit_order_get",
+        "foms/web/orders/edit.py:edit_order"
+      ]
+    },
+    "foms/areas/order_edit/service/ledger.py": {
+      "about": "고치기 전과 뒤를 견줘 바뀐 칸을 고른다.",
+      "from": [
+        "foms/web/orders/edit.py:_LEDGER_FLAT_PATHS",
+        "foms/web/orders/edit.py:_LEDGER_BOOL_KEYS",
+        "foms/web/orders/edit.py:_LEDGER_NUMERIC_PATHS",
+        "foms/web/orders/edit.py:_REGIONAL_CHECKLIST_FIELDS",
+        "foms/web/orders/edit.py:_compare_value",
+        "foms/web/orders/edit.py:_is_ledger_unset",
+        "foms/web/orders/edit.py:_flat_change",
+        "foms/web/orders/edit.py:_flat_ledger_changes",
+        "foms/web/orders/edit.py:_checklist_ledger_changes",
+        "foms/web/orders/edit.py:_erp_sd_customer"
+      ]
+    },
+    "foms/areas/order_edit/service/edit_form.py": {
+      "about": "고치기 화면이 보낸 값을 읽어 주문에 적는다.",
+      "from": [
+        "foms/web/orders/edit.py:_parse_order_options",
+        "foms/web/orders/edit.py:_apply_edit_to_structured_data",
+        "foms/web/orders/edit.py:_read_edit_form_values",
+        "foms/web/orders/edit.py:_collect_edit_changes",
+        "foms/web/orders/edit.py:_describe_order_changes",
+        "foms/web/orders/edit.py:_log_and_respond_order_edit"
+      ]
+    },
+    "foms/areas/order_edit/service/bootstrap.py": {
+      "about": "고치기 화면이 처음 열릴 때 스크립트에 넘길 값을 만든다.",
+      "from": [
+        "foms/web/orders/edit.py:_build_erp_order_bootstrap"
+      ]
+    },
+    "foms/areas/order_edit/queries/view_context.py": {
+      "about": "고치기 화면에 그릴 값을 모은다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/order_edit_view_context.py:build_order_creator"
+      ]
+    },
+    "foms/areas/order_edit/service/view_context.py": {
+      "about": "고치기 화면에 그릴 값을 모은다.",
+      "from": [
+        "foms/services/order_edit_view_context.py:build_order_edit_get_context",
+        "foms/services/order_edit_view_context.py:_item_cancel_context"
+      ]
+    },
+    "foms/areas/order_edit/routes/fragment.py": {
+      "about": "옆 창에 띄울 주문 고치기 조각의 주소.",
+      "from": [
+        "foms/api/fragment.py:_is_top_level_document_request",
+        "foms/api/fragment.py:_order_edit_fragment_response",
+        "foms/api/fragment.py:order_edit_fragment"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

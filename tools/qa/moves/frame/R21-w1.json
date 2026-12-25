@@ -1,0 +1,38 @@
+{
+  "moves": {
+    "foms/core/sidefx/worker.py": {
+      "about": "바깥으로 나갈 일을 대기 표에서 꺼내 돌린다.",
+      "from": [
+        "foms/services/sidefx_worker.py:*"
+      ]
+    },
+    "foms/core/sidefx/watchdog.py": {
+      "about": "워커가 멈췄는지 지켜본다.",
+      "from": [
+        "foms/services/worker_watchdog.py:*"
+      ]
+    },
+    "foms/core/sidefx/heartbeat.py": {
+      "about": "바퀴가 도는지 적어 둔다.",
+      "from": [
+        "foms/services/loop_heartbeat.py:*"
+      ]
+    },
+    "foms/core/sidefx/record_only.py": {
+      "about": "보내지 않고 적기만 하는 일.",
+      "from": [
+        "foms/services/record_only_effects.py:*"
+      ]
+    },
+    "foms/core/sidefx/outbound_guard.py": {
+      "about": "바깥으로 나가는 글을 막는 지킴이.",
+      "from": [
+        "foms/services/outbound_msg_guard.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

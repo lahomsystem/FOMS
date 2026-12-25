@@ -1,0 +1,15 @@
+{
+ "moves": {
+  "frontend/drawing_agent/note/main.ts": {
+   "about": "AI 도면팀원 노트 — agent-note.",
+   "from": [
+    "static/js/drawing/agent-note.js:root",
+    "static/js/drawing/agent-note.js:buttons",
+    "static/js/drawing/agent-note.js:busy",
+    "static/js/drawing/agent-note.js:paint",
+    "static/js/drawing/agent-note.js:fail",
+    "static/js/drawing/agent-note.js:answer"
+   ]
+  }
+ }
+}

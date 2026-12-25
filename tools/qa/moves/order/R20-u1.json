@@ -1,0 +1,149 @@
+{
+  "moves": {
+    "foms/areas/order_upkeep/service/retention_plan.py": {
+      "about": "오래된 휴지통 주문 가운데 아주 지울 것을 고르고 계획을 세운다.",
+      "from": [
+        "foms/services/orders/delete_retention.py:OPERATION_ID",
+        "foms/services/orders/delete_retention.py:PACKET_ID",
+        "foms/services/orders/delete_retention.py:DEFAULT_PHASE",
+        "foms/services/orders/delete_retention.py:_DELETED_AT_FORMAT",
+        "foms/services/orders/delete_retention.py:DEFAULT_RETENTION_DAYS",
+        "foms/services/orders/delete_retention.py:DEFAULT_BATCH_SIZE",
+        "foms/services/orders/delete_retention.py:_ADVISORY_LOCK_KEY",
+        "foms/services/orders/delete_retention.py:_DELETE_CHILD_REFERRERS",
+        "foms/services/orders/delete_retention.py:DeleteRetentionError",
+        "foms/services/orders/delete_retention.py:DeleteRetentionDriftError",
+        "foms/services/orders/delete_retention.py:DeleteRetentionFKError",
+        "foms/services/orders/delete_retention.py:DeleteRetentionResult",
+        "foms/services/orders/delete_retention.py:_canonical_bytes",
+        "foms/services/orders/delete_retention.py:_sha256_hex",
+        "foms/services/orders/delete_retention.py:_classify_referrers",
+        "foms/services/orders/delete_retention.py:_assert_fk_coverage",
+        "foms/services/orders/delete_retention.py:_parse_deleted_at",
+        "foms/services/orders/delete_retention.py:select_retention_targets",
+        "foms/services/orders/delete_retention.py:_attachment_ref_sha256",
+        "foms/services/orders/delete_retention.py:_order_snapshot"
+      ]
+    },
+    "foms/areas/order_upkeep/queries/retention_plan.py": {
+      "about": "오래된 휴지통 주문 가운데 아주 지울 것을 고르고 계획을 세운다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/delete_retention.py:_referring_fks",
+        "foms/services/orders/delete_retention.py:_dependency_totals"
+      ]
+    },
+    "foms/areas/order_upkeep/service/retention_apply.py": {
+      "about": "세운 계획대로 아주 지운다.",
+      "from": [
+        "foms/services/orders/delete_retention.py:_build_plan_core",
+        "foms/services/orders/delete_retention.py:build_delete_plan",
+        "foms/services/orders/delete_retention.py:_ops_scope",
+        "foms/services/orders/delete_retention.py:_chunks",
+        "foms/services/orders/delete_retention.py:_hard_delete",
+        "foms/services/orders/delete_retention.py:apply_delete_retention"
+      ]
+    },
+    "foms/areas/order_upkeep/service/flat_artifact.py": {
+      "about": "목록용 칸을 다시 채울 때 남기는 기록.",
+      "from": [
+        "foms/services/orders/erp_flat_artifact.py:KEY_ENVELOPE_FILE",
+        "foms/services/orders/erp_flat_artifact.py:SAFE_ENC_FILE",
+        "foms/services/orders/erp_flat_artifact.py:AMBIGUOUS_ENC_FILE",
+        "foms/services/orders/erp_flat_artifact.py:MANIFEST_FILE",
+        "foms/services/orders/erp_flat_artifact.py:SHA_FILE",
+        "foms/services/orders/erp_flat_artifact.py:APPROVAL_SCOPE_FILE",
+        "foms/services/orders/erp_flat_artifact.py:SUMMARY_FILE",
+        "foms/services/orders/erp_flat_artifact.py:ArtifactError",
+        "foms/services/orders/erp_flat_artifact.py:LoadedArtifact",
+        "foms/services/orders/erp_flat_artifact.py:write_audit_artifact",
+        "foms/services/orders/erp_flat_artifact.py:load_audit_artifact",
+        "foms/services/orders/erp_flat_artifact.py:_write_json"
+      ]
+    },
+    "foms/areas/order_upkeep/service/flat_backfill.py": {
+      "about": "목록용 칸을 주문 문서에 맞춰 다시 채운다.",
+      "from": [
+        "foms/services/orders/erp_flat_backfill.py:DEFAULT_BATCH_SIZE",
+        "foms/services/orders/erp_flat_backfill.py:ApplyAuthorizationError",
+        "foms/services/orders/erp_flat_backfill.py:resolve_apply_mode",
+        "foms/services/orders/erp_flat_backfill.py:BackfillReport",
+        "foms/services/orders/erp_flat_backfill.py:_chunks",
+        "foms/services/orders/erp_flat_backfill.py:_batch_fingerprint",
+        "foms/services/orders/erp_flat_backfill.py:_live_source_sha",
+        "foms/services/orders/erp_flat_backfill.py:_resync_batch",
+        "foms/services/orders/erp_flat_backfill.py:run_backfill",
+        "foms/services/orders/erp_flat_backfill.py:count_flat_drift"
+      ]
+    },
+    "foms/areas/order_upkeep/service/flat_audit.py": {
+      "about": "목록용 칸이 주문 문서와 어긋난 주문을 찾는다.",
+      "from": [
+        "foms/services/orders/erp_flat_audit.py:PACKET_ID",
+        "foms/services/orders/erp_flat_audit.py:PHASE",
+        "foms/services/orders/erp_flat_audit.py:TOOL_VERSION",
+        "foms/services/orders/erp_flat_audit.py:CLEAN",
+        "foms/services/orders/erp_flat_audit.py:SAFE",
+        "foms/services/orders/erp_flat_audit.py:AMBIGUOUS",
+        "foms/services/orders/erp_flat_audit.py:CLASSIFICATIONS",
+        "foms/services/orders/erp_flat_audit.py:DERIVED_COLUMNS",
+        "foms/services/orders/erp_flat_audit.py:_FINANCIAL_COLUMN",
+        "foms/services/orders/erp_flat_audit.py:IDENTITY_COLUMNS",
+        "foms/services/orders/erp_flat_audit.py:_DELETED_STATUS",
+        "foms/services/orders/erp_flat_audit.py:MALFORMED",
+        "foms/services/orders/erp_flat_audit.py:PAYMENT_DRIFT",
+        "foms/services/orders/erp_flat_audit.py:_DeriveShim",
+        "foms/services/orders/erp_flat_audit.py:column_schema_sha256",
+        "foms/services/orders/erp_flat_audit.py:source_sha",
+        "foms/services/orders/erp_flat_audit.py:FlatColumnAudit",
+        "foms/services/orders/erp_flat_audit.py:_expected_flat_values",
+        "foms/services/orders/erp_flat_audit.py:_phone_drifts",
+        "foms/services/orders/erp_flat_audit.py:classify_order",
+        "foms/services/orders/erp_flat_audit.py:AuditReport",
+        "foms/services/orders/erp_flat_audit.py:iter_orders",
+        "foms/services/orders/erp_flat_audit.py:audit_orders",
+        "foms/services/orders/erp_flat_audit.py:safe_csv",
+        "foms/services/orders/erp_flat_audit.py:ambiguous_csv",
+        "foms/services/orders/erp_flat_audit.py:parse_safe_csv"
+      ]
+    },
+    "foms/areas/order_upkeep/queries/blueprint_backfill.py": {
+      "about": "옛 주문의 도면 한 장을 새 자리에 채운다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/blueprint_projection.py:BlueprintBackfillResult",
+        "foms/services/orders/blueprint_projection.py:classify_blueprint_scalar",
+        "foms/services/orders/blueprint_projection.py:_legacy_orders",
+        "foms/services/orders/blueprint_projection.py:apply_blueprint_backfill",
+        "foms/services/orders/blueprint_projection.py:remove_backfill_projection"
+      ]
+    },
+    "foms/areas/order_upkeep/service/blueprint_backfill.py": {
+      "about": "옛 주문의 도면 한 장을 새 자리에 채운다.",
+      "from": [
+        "foms/services/orders/blueprint_projection.py:BlueprintCoverageReport",
+        "foms/services/orders/blueprint_projection.py:verify_blueprint_coverage"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

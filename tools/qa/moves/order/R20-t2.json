@@ -1,0 +1,189 @@
+{
+  "moves": {
+    "foms/areas/order_stage/routes/override.py": {
+      "about": "단계를 건너뛰어 바꾸는 주소(한 건 · 여러 건).",
+      "from": [
+        "foms/api/orders/__init__.py:api_bulk_stage_override",
+        "foms/api/orders/__init__.py:api_order_stage_override"
+      ]
+    },
+    "foms/areas/order_stage/service/override.py": {
+      "about": "단계를 건너뛰어 바꾼다.",
+      "from": [
+        "foms/api/orders/stage_override.py:STAGE_OVERRIDE_POLICY_ID",
+        "foms/api/orders/stage_override.py:stage_override_response",
+        "foms/api/orders/stage_override.py:_json_error",
+        "foms/api/orders/stage_override.py:_override_user",
+        "foms/api/orders/stage_override.py:_parse_override_payload",
+        "foms/api/orders/stage_override.py:_parse_bulk_ids",
+        "foms/api/orders/stage_override.py:_apply_locked_overrides",
+        "foms/api/orders/stage_override.py:_execute_bulk_override",
+        "foms/api/orders/stage_override.py:_bulk_override_success",
+        "foms/api/orders/stage_override.py:bulk_stage_override_response"
+      ]
+    },
+    "foms/areas/order_stage/queries/override.py": {
+      "about": "단계를 건너뛰어 바꾼다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/api/orders/stage_override.py:_audit_stage_override_status"
+      ]
+    },
+    "foms/areas/order_stage/service/override_targets.py": {
+      "about": "AS 나 지우기처럼 단계가 아닌 곳으로 보내는 경우를 처리한다.",
+      "from": [
+        "foms/api/orders/stage_override_targets.py:KIND_MAIN",
+        "foms/api/orders/stage_override_targets.py:KIND_AS",
+        "foms/api/orders/stage_override_targets.py:KIND_DELETE",
+        "foms/api/orders/stage_override_targets.py:OVERRIDE_TARGET_MESSAGE",
+        "foms/api/orders/stage_override_targets.py:BAD_TARGET_MESSAGE",
+        "foms/api/orders/stage_override_targets.py:AS_NO_PATH_MESSAGE",
+        "foms/api/orders/stage_override_targets.py:IF_MATCH_UNSUPPORTED_MESSAGE",
+        "foms/api/orders/stage_override_targets.py:CS_COMPLETE_ADMIN_HINT",
+        "foms/api/orders/stage_override_targets.py:OverrideTargetError",
+        "foms/api/orders/stage_override_targets.py:classify_override_target",
+        "foms/api/orders/stage_override_targets.py:as_axis_same",
+        "foms/api/orders/stage_override_targets.py:_body_hash",
+        "foms/api/orders/stage_override_targets.py:_as_scope_hash",
+        "foms/api/orders/stage_override_targets.py:_as_commands_accept_expected_version",
+        "foms/api/orders/stage_override_targets.py:_as_plan",
+        "foms/api/orders/stage_override_targets.py:apply_as_target",
+        "foms/api/orders/stage_override_targets.py:apply_delete_target",
+        "foms/api/orders/stage_override_targets.py:run_extended_target",
+        "foms/api/orders/stage_override_targets.py:complete_via_cs",
+        "foms/api/orders/stage_override_targets.py:split_override_targets",
+        "foms/api/orders/stage_override_targets.py:map_target_exception",
+        "foms/api/orders/stage_override_targets.py:_failure_code",
+        "foms/api/orders/stage_override_targets.py:_with_admin_hint"
+      ]
+    },
+    "foms/areas/order_stage/service/admin_override.py": {
+      "about": "관리자가 막힌 문을 열고 지나간 것을 가리고 적는다.",
+      "from": [
+        "foms/services/orders/admin_override.py:ADMIN_OVERRIDE_EVENT",
+        "foms/services/orders/admin_override.py:logger",
+        "foms/services/orders/admin_override.py:ADMIN_OVERRIDE_DENIED_ACTION",
+        "foms/services/orders/admin_override.py:GATE_OVERRIDE_BLOCK",
+        "foms/services/orders/admin_override.py:GATE_USE_CS_COMPLETE",
+        "foms/services/orders/admin_override.py:GATE_INVALID_STAGE",
+        "foms/services/orders/admin_override.py:GATE_QUEST_INCOMPLETE",
+        "foms/services/orders/admin_override.py:GATE_HOLD_ACTIVE",
+        "foms/services/orders/admin_override.py:GATE_AS_ACTIVE",
+        "foms/services/orders/admin_override.py:GATE_COMMAND_REQUIRED",
+        "foms/services/orders/admin_override.py:GATE_DRAWING_STATUS",
+        "foms/services/orders/admin_override.py:GATE_DRAWING_REVISING",
+        "foms/services/orders/admin_override.py:GATE_EVIDENCE_MISSING",
+        "foms/services/orders/admin_override.py:GATE_OVERRIDE_TARGET",
+        "foms/services/orders/admin_override.py:GATE_STEPS_INCOMPLETE",
+        "foms/services/orders/admin_override.py:GATE_FINAL_DRAWING_PENDING",
+        "foms/services/orders/admin_override.py:GATE_REMAKE_ACTIVE",
+        "foms/services/orders/admin_override.py:GATE_CODES",
+        "foms/services/orders/admin_override.py:AXIS_VALUES",
+        "foms/services/orders/admin_override.py:ADMIN_ONLY_MESSAGE",
+        "foms/services/orders/admin_override.py:REASON_REQUIRED_MESSAGE",
+        "foms/services/orders/admin_override.py:SHAPE_MESSAGE",
+        "foms/services/orders/admin_override.py:AdminOverride",
+        "foms/services/orders/admin_override.py:_role_of",
+        "foms/services/orders/admin_override.py:_reason_of",
+        "foms/services/orders/admin_override.py:_flag_of",
+        "foms/services/orders/admin_override.py:_error",
+        "foms/services/orders/admin_override.py:resolve_admin_override",
+        "foms/services/orders/admin_override.py:admin_override_error",
+        "foms/services/orders/admin_override.py:_normalize_gates",
+        "foms/services/orders/admin_override.py:record_admin_override_event",
+        "foms/services/orders/admin_override.py:log_admin_override_denied"
+      ]
+    },
+    "foms/areas/order_stage/service/admin_override_reply.py": {
+      "about": "관리자가 막힌 문을 열고 지나갈 때의 답을 만든다.",
+      "from": [
+        "foms/api/orders/stage_override_admin.py:logger",
+        "foms/api/orders/stage_override_admin.py:parse_if_match",
+        "foms/api/orders/stage_override_admin.py:REASON_REQUIRED_MESSAGE",
+        "foms/api/orders/stage_override_admin.py:SAME_STAGE_MESSAGE",
+        "foms/api/orders/stage_override_admin.py:_plain_reject",
+        "foms/api/orders/stage_override_admin.py:reason_missing_response",
+        "foms/api/orders/stage_override_admin.py:_extended_single_payload",
+        "foms/api/orders/stage_override_admin.py:extended_single_response",
+        "foms/api/orders/stage_override_admin.py:extended_bulk_response"
+      ]
+    },
+    "foms/areas/order_stage/queries/auto_tasks.py": {
+      "about": "단계가 바뀌면 저절로 생기는 할 일을 맞춘다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/erp_automation.py:_ACTIVE_STATUSES",
+        "foms/services/orders/erp_automation.py:_meta_auto_key",
+        "foms/services/orders/erp_automation.py:_active_auto_tasks_by_key"
+      ]
+    },
+    "foms/areas/order_stage/service/auto_tasks.py": {
+      "about": "단계가 바뀌면 저절로 생기는 할 일을 맞춘다.",
+      "from": [
+        "foms/services/orders/erp_automation.py:ensure_auto_task",
+        "foms/services/orders/erp_automation.py:apply_auto_tasks"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.api.orders:update_order_status": "foms.areas.order_stage.routes.status:update_order_status",
+    "foms.api.orders:bulk_update_order_status": "foms.areas.order_stage.routes.status:bulk_update_order_status",
+    "foms.api.orders.status:_POLICY_SET_MAIN_STAGE": "foms.areas.order_stage.service.status:_POLICY_SET_MAIN_STAGE",
+    "foms.api.orders.status:_bulk_audit": "foms.areas.order_stage.service.status:_bulk_audit",
+    "foms.api.orders.status:_single_audit": "foms.areas.order_stage.service.status:_single_audit",
+    "foms.api.orders.status:should_canonicalize_main_status": "foms.areas.order_stage.service.status:should_canonicalize_main_status",
+    "foms.api.orders.status:apply_canonical_main_stage": "foms.areas.order_stage.service.status:apply_canonical_main_stage",
+    "foms.api.orders.status:_sync_erp_stage": "foms.areas.order_stage.service.status:_sync_erp_stage",
+    "foms.api.orders.status:update_order_status_response": "foms.areas.order_stage.service.status:update_order_status_response",
+    "foms.api.orders.status:_parse_expected_versions": "foms.areas.order_stage.service.status_bulk:_parse_expected_versions",
+    "foms.api.orders.status:_bulk_soft_delete_response": "foms.areas.order_stage.service.status_bulk:_bulk_soft_delete_response",
+    "foms.api.orders.status:bulk_update_order_status_response": "foms.areas.order_stage.service.status_bulk:bulk_update_order_status_response",
+    "foms.api.orders.status_common:_idempotency_key": "foms.areas.order_stage.service.status_common:_idempotency_key",
+    "foms.api.orders.status_common:_scope_hash": "foms.areas.order_stage.service.status_common:_scope_hash",
+    "foms.api.orders.status_common:_request_hash": "foms.areas.order_stage.service.status_common:_request_hash",
+    "foms.api.orders.status_common:_transition_error_response": "foms.areas.order_stage.service.status_common:_transition_error_response",
+    "foms.api.orders.status_logistics:apply_canonical_logistics": "foms.areas.order_stage.service.status_logistics:apply_canonical_logistics",
+    "foms.api.orders.status_logistics:close_logistics_or_error": "foms.areas.order_stage.service.status_logistics:close_logistics_or_error",
+    "foms.api.orders.status_logistics:completed_logistics_response": "foms.areas.order_stage.service.status_logistics:completed_logistics_response",
+    "foms.api.cs.complete:_POLICY_CS_COMPLETE": "foms.areas.order_stage.routes.complete:_POLICY_CS_COMPLETE",
+    "foms.api.cs.complete:_CS_STAGES": "foms.areas.order_stage.routes.complete:_CS_STAGES",
+    "foms.api.cs.complete:_idempotency_key": "foms.areas.order_stage.routes.complete:_idempotency_key",
+    "foms.api.cs.complete:api_cs_complete": "foms.areas.order_stage.routes.complete:api_cs_complete",
+    "foms.api.orders:api_order_item_construction_done_undo": "foms.areas.order_stage.routes.complete:api_order_item_construction_done_undo",
+    "foms.api.orders.item_construction_done:logger": "foms.areas.order_stage.service.item_done_undo:logger",
+    "foms.api.orders.item_construction_done:ITEM_CONSTRUCTION_DONE_UNDO_POLICY_ID": "foms.areas.order_stage.service.item_done_undo:ITEM_CONSTRUCTION_DONE_UNDO_POLICY_ID",
+    "foms.api.orders.item_construction_done:ITEM_CONSTRUCTION_DONE_UNDONE": "foms.areas.order_stage.service.item_done_undo:ITEM_CONSTRUCTION_DONE_UNDONE",
+    "foms.api.orders.item_construction_done:_UNDO_STAGES": "foms.areas.order_stage.service.item_done_undo:_UNDO_STAGES",
+    "foms.api.orders.item_construction_done:_REASON_MAX": "foms.areas.order_stage.service.item_done_undo:_REASON_MAX",
+    "foms.api.orders.item_construction_done:_ERR_REASON": "foms.areas.order_stage.service.item_done_undo:_ERR_REASON",
+    "foms.api.orders.item_construction_done:_ERR_NOT_FOUND": "foms.areas.order_stage.service.item_done_undo:_ERR_NOT_FOUND",
+    "foms.api.orders.item_construction_done:_ERR_NOT_DONE": "foms.areas.order_stage.service.item_done_undo:_ERR_NOT_DONE",
+    "foms.api.orders.item_construction_done:_ERR_STAGE": "foms.areas.order_stage.service.item_done_undo:_ERR_STAGE",
+    "foms.api.orders.item_construction_done:_ERR_IF_MATCH": "foms.areas.order_stage.service.item_done_undo:_ERR_IF_MATCH",
+    "foms.api.orders.item_construction_done:_ERR_SERVER": "foms.areas.order_stage.service.item_done_undo:_ERR_SERVER",
+    "foms.api.orders.item_construction_done:_ERR_FEATURE_OFF": "foms.areas.order_stage.service.item_done_undo:_ERR_FEATURE_OFF",
+    "foms.api.orders.item_construction_done:_UndoRejected": "foms.areas.order_stage.service.item_done_undo:_UndoRejected",
+    "foms.api.orders.item_construction_done:_fail": "foms.areas.order_stage.service.item_done_undo:_fail",
+    "foms.api.orders.item_construction_done:_hashes": "foms.areas.order_stage.service.item_done_undo:_hashes",
+    "foms.api.orders.item_construction_done:_add_audit": "foms.areas.order_stage.service.item_done_undo:_add_audit",
+    "foms.api.orders.item_construction_done:item_construction_done_undo_response": "foms.areas.order_stage.service.item_done_undo:item_construction_done_undo_response"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}
