@@ -209,7 +209,7 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
 
 
 def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_key: Optional[str]) -> Any:
-    """마지막 날 완료를 같은 멱등 열쇠로 다시 보냈을 때 첫 답을 그대로 준다. 몸이 다르면 409.
+    """마지막 날 완료를 같은 요청 번호로 다시 보냈을 때 첫 답을 그대로 준다. 몸이 다르면 409.
 
     첫 요청이 이미 시공 단계로 옮겨 놓아 단계 검사를 하면 막히므로, 검사를 건너뛰고 엔진 영수증으로 답한다.
     """

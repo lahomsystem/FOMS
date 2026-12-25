@@ -35,7 +35,7 @@ def fetch_history_events(db: Any, order_id: int) -> tuple[list[OrderEvent], bool
 
 
 def missing_names(db: Any, events: list[OrderEvent]) -> dict[int, str]:
-    """이름 스냅샷이 없는 옛 이벤트의 사용자 이름 — 있을 때만 쿼리 1(``id IN``)."""
+    """그때 이름을 적어 두지 않은 옛 이벤트의 사용자 이름 — 있을 때만 쿼리 1(``id IN``)."""
     ids = sorted({int(e.created_by_user_id) for e in events if e.created_by_user_id is not None
                   and not (isinstance(e.payload, dict) and (e.payload.get("by_name") or e.payload.get(UNKNOWN_FINISHER)))})
     if not ids:

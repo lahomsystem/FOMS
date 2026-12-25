@@ -45,7 +45,7 @@ def _resolve_line(raw: Any, old: dict[int, ProductionMaterialUse],
                   by_id: dict[int, ProductionMaterial], by_name: dict[str, ProductionMaterial]) -> dict[str, Any]:
     """줄 하나 → ``{material_id, name, category, unit, model_no, qty}``.
 
-    ``material_id`` 가 있으면 목록의 자재를 따른다. 이 장에 이미 같은 자재가 있으면 그 줄의 이름 · 종류 · 단위 스냅샷을 그대로 쓴다
+    ``material_id`` 가 있으면 목록의 자재를 따른다. 이 장에 이미 같은 자재가 있으면 그 줄의 이름 · 종류 · 단위를 적힌 그대로 쓴다
     (목록을 고쳐도 옛 기록은 그대로다). 꺼 둔 자재를 새로 넣는 것은 거절. ``material_id`` 가 없으면 이름 · 단위를 직접 받되,
     이름이 켜 둔 목록 자재와 같으면(공백 · 대소문자 무시) 그 목록 자재로 넣는다.
     """

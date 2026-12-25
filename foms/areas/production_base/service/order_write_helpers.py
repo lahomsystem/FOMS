@@ -173,7 +173,7 @@ def _release_hold_in_sd(sd: dict[str, Any], db: Any, order: Any, user_id: Any, v
                         released_by: str | None = None) -> bool:
     """보류를 풀며 진행하는 네 동작(제작 시작 · 제작 완료 · 수정 제작 · 제작 시작 취소)이 함께 쓰는 보류 해제. 같은 트랜잭션에서 한다.
 
-    ``production.hold`` 와 정본 보류 축 ``workflow.hold`` 를 함께 푼다. 정본 축을 이번에 풀었으면 True 를 주고, 그때 부르는 쪽은
+    ``production.hold`` 와 주문 진행 쪽 보류 ``workflow.hold`` 를 함께 푼다. 주문 진행 쪽 보류를 이번에 풀었으면 True 를 주고, 그때 부르는 쪽은
     ``sd`` 를 주문에 다시 넣은 뒤 ``reproject_legacy_status`` 로 ``order.status`` 를 다시 계산해야 한다.
 
     ``via`` 가 있으면 ``PRODUCTION_HOLD_TOGGLED`` 사건을 남긴다. 제작 시작 취소는 제 사건에 이미 적으므로 None 을 넘긴다.

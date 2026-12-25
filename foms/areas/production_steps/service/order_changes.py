@@ -48,7 +48,7 @@ def _apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
         floor_alarm.note(db, "hold_released", order.id, user)
     start_run_in_sd(db, order, sd, user, note=START_NOTE)
     if hold_axis_released:
-        reproject_legacy_status(order)  # 정본 보류 축을 풀었으니 주문 상태를 다시 계산한다
+        reproject_legacy_status(order)  # 주문 진행 쪽 보류를 풀었으니 주문 상태를 다시 계산한다
     _audit_production(order, "PRODUCTION_STARTED", user_id,
                       extra={"hold_released": bool(release_hold and hold_was_active)})
 
@@ -84,7 +84,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     order.structured_data = sd
     flag_modified(order, "structured_data")
     if hold_axis_released:
-        reproject_legacy_status(order)  # 정본 보류 축을 풀었으니 주문 상태를 다시 계산한다
+        reproject_legacy_status(order)  # 주문 진행 쪽 보류를 풀었으니 주문 상태를 다시 계산한다
     sync_erp_flat_columns(order, sd)
     db.add(OrderEvent(**cancelled_event_values(
         order.id, user_id, run_id=run_id, reason=reason, rework_cleared=rework_cleared, hold_released=hold_released)))

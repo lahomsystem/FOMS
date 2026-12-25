@@ -33,9 +33,9 @@ def _apply_production_hold_gate(
     db: Any,
     actor: Any = None,
 ) -> tuple[tuple[Any, int] | None, bool]:
-    """수정 제작 전에 보류를 살펴 (막는 답이나 None, 정본 보류 축을 풀었는지)를 준다.
+    """수정 제작 전에 보류를 살펴 (막는 답이나 None, 주문 진행 쪽 보류를 풀었는지)를 준다.
 
-    보류 중인데 ``release_hold`` 가 아니면 409 답으로 막고, 맞으면 ``sd`` 안에서 보류를 푼다. 정본 축을 풀었으면
+    보류 중인데 ``release_hold`` 가 아니면 409 답으로 막고, 맞으면 ``sd`` 안에서 보류를 푼다. 주문 진행 쪽 보류를 풀었으면
     부르는 쪽이 ``sd`` 를 주문에 넣은 뒤 ``order.status`` 를 다시 계산해야 한다.
     """
     blocked = _hold_block_response(sd, release_hold)
@@ -91,7 +91,7 @@ def record_hold(db: Any, order: Order, user: Any, user_id: Any, active: bool, re
 
 
 def _mirror_workflow_hold_to_production(order: Order, active: bool, reason: str, user: Any) -> dict[str, Any]:
-    """정본 보류 축(``workflow.hold``)을 생산 화면이 읽는 ``production.hold`` 에 옮겨 적고 그 값을 준다.
+    """주문 진행 쪽 보류(``workflow.hold``)를 생산 화면이 읽는 ``production.hold`` 에 옮겨 적고 그 값을 준다.
 
     제작 시작 · 완료를 막는 문과 생산 배지가 ``production.hold`` 를 읽으므로 전이와 같은 트랜잭션에서 맞춘다.
     """

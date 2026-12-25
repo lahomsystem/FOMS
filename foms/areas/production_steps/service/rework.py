@@ -107,7 +107,7 @@ def _store(req: OrderRequest, sd: dict[str, Any], hold_axis_released: bool) -> N
     if not open_as_outranks_main_status_write(order, "PRODUCTION"):  # 열린 AS 가 있으면 주문 상태의 AS 표시를 남긴다
         order.status = "PRODUCTION"
     if hold_axis_released:
-        reproject_legacy_status(order)  # 정본 보류 축을 풀었으니 주문 상태를 다시 계산한다
+        reproject_legacy_status(order)  # 주문 진행 쪽 보류를 풀었으니 주문 상태를 다시 계산한다
     sync_erp_flat_columns(order, sd)
     mint_current_production_run(req.db, req.order_id, sd)  # 열린 회차가 있어야 보드가 제작 중으로 본다
 
