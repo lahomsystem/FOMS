@@ -1,0 +1,11 @@
+# 알림톡의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_alimtalk_*.py
+tests/domains/test_kakao_*.py
+tests/domains/test_admin_alimtalk_failures.py
+tests/domains/test_construction_alimtalk.py
+tests/domains/test_order_share_alimtalk.py
+tests/domains/test_outbound_msg_guard.py
+tests/domains/test_secret_kakao_env.py
+tests/domains/test_wizard_alimtalk_sd_send.py
+tests/security/test_freelancer_order_scope.py
+tests/security/test_freelancer_decisions.py

@@ -4,8 +4,8 @@
 /admin/alimtalk-failures
 /admin/alimtalk-failures?days=90
 /admin/alimtalk-failures?days=90 >> .page-item:not(.disabled):not(.active) .page-link
-/admin/alimtalk-failures?days=90&kind=measurement
-/admin/alimtalk-failures?days=1&kind=balance
+/admin/alimtalk-failures?days=90&kind=measure
+/admin/alimtalk-failures?days=1&kind=share
 @cs_manager /admin/alimtalk-failures
 @sales /admin/alimtalk-failures
 

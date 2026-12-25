@@ -1,0 +1,6 @@
+# 공지의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_notices_*.py
+tests/domains/test_notice_board_payload_same.py
+tests/domains/test_zoom_pinch_notice_parts_real_browser.py
+tests/security/test_notices_*.py
+tests/security/test_partner_notice.py
