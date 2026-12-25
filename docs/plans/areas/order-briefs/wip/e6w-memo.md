@@ -3,3 +3,5 @@
 done: date-multi(형·나눔) / next: name-chips
 done: name-chips / next: discounts
 done: discounts(start 에서 rows=[]) / next: send-trace(model 파일로 나눔)
+done: send-trace 나눔 · date-multi-view 나눔 · tsc/clean/same OK / next: tests
+done: e6w.test 15 통과 · 틀리게 바꾸기 50/50 · by_hand / next: 마지막 확인
