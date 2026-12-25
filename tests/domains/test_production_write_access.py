@@ -15,8 +15,9 @@ import pytest
 
 from db import db_session
 from foms.areas.production_base.service import part_access as new_part_access
+from foms.areas.production_base.service import write_access as new_write_access
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.services.production import part_access
+from foms.services.production import part_access, write_access
 from foms.services.production.part_access import writable_parts
 from foms.services.production.home_access import PRODUCTION_HOME_TEAMS
 from foms.services.production.write_access import (
@@ -232,3 +233,30 @@ def test_new_part_view_mode_is_the_same(app):
             seen.add(old)
         assert new_part_access.part_view_mode(freelancer) == "none"
     assert seen == {"admin", "sub", "part", "readonly", "none"}
+
+
+def test_new_permission_answers_are_the_same(app):
+    """권한을 묻는 새 함수는 역할 · 팀 · 반장 · 맡은 공정 · 공장 · 꺼진 계정 · 협력사를 어떻게 섞어도 옛 함수와 같은 답을 준다."""
+    ask = {"part": ("is_part_admin", "part_account_parts", "is_production_lead", "own_parts", "can_override_marks", "can_revert_completed",
+                    "can_complete_order", "steps_locked_for", "user_factory", "writable_factories"),
+           "sheet": ("can_write_sheet", "can_finish_factory"), "write": ("can_write_production", "can_ack_production_change")}
+    roles = [(role, team) for _name, role, team, _write, _view in PEOPLE] + [(" viewer ", "PRODUCTION"), (" admin ", None), (None, "PRODUCTION")]
+    people = [None]
+    for role, team in roles:
+        for more in ({}, {"is_active": False}, {"partner_org_id": 7}):
+            for lead, parts, factory in ((None, None, None), (True, None, 2), (None, ["cut"], 2), (None, ["inspect"], 1)):
+                people.append(ns(role, team, **more))
+                vars(people[-1]).update(production_lead=lead, production_parts=parts, production_part=parts and parts[0], production_factory=factory)
+    seen = {}
+    with app.test_request_context("/"):
+        for person in people:
+            for names, old, new, extra in ((ask["part"], part_access, new_part_access, [()]), (ask["write"], write_access, new_write_access, [()]),
+                                           (ask["sheet"], part_access, new_part_access, [(1,), (2,), (3,), (None,)])):
+                for name in names:
+                    for args in extra:
+                        answer = getattr(old, name)(person, *args)
+                        assert getattr(new, name)(person, *args) == answer, (name, person, args)
+                        seen.setdefault(name, set()).add(answer)
+            old_lock, new_lock = part_access.steps_lock(person), new_part_access.steps_lock(person)
+            assert (new_lock and vars(new_lock)) == (old_lock and vars(old_lock)), person
+    assert all(len(answers) > 1 for answers in seen.values()), seen
