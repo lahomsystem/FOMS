@@ -8,7 +8,9 @@ PAGE = "/admin/notifications"
 #: 도는 표시. 찍는 순간마다 각도가 달라 양쪽에서 빼고 견준다.
 SPINNER = (".spinner-border",)
 #: 저장하는 장면. 앞 장면이 읽거나 보관한 알림이 다음 장면에 남지 않게 하나씩 새 자료로 시작한다.
-SAVES = ("bell", "bell_all", "urgent_shown", "urgent_call", "urgent_call_refused")
+SAVES = ("bell", "bell_all", "urgent_shown")
+#: 급한 호출 창. 태블릿에는 없는 장면이다.
+CALLS = ("urgent_call", "urgent_call_refused")
 TEAM = click("#tt-team")
 USER = click("#tt-user")
 
@@ -41,8 +43,8 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("main", "alerts_screens.txt", without=SPINNER),),
     behave=(
         BehaveRun("look", "alerts", ("bell_focus", "bell_refused", "bell_row", "push_steps")),
-        *(BehaveRun(f"{act.replace('_', '-')}-{size}", "alerts", (f"sales-{size}-{act}",))
-          for size in ("pc", "tablet", "phone") for act in SAVES),
+        *(BehaveRun(f"{act.replace('_', '-')}-{size}", "alerts", (f"*-{size}-{act}",))
+          for size in ("pc", "tablet", "phone") for act in (*SAVES, *(() if size == "tablet" else CALLS))),
         *(BehaveRun(f"send-{size}", "alerts", (f"admin-{size}-send_notice",)) for size in ("pc", "phone"))),
     shots=(
         FIRST,

@@ -39,11 +39,11 @@ PROFILE = AreaProfile(
         ApiRun("write", "notice_board_write.txt"),
         ApiRun("write-pg", "notice_board_write.txt", pg=True)),
     screens=(ScreenRun("main", "notice_board_screens.txt", without=(".spinner-border",)),),
-    # 확인하거나 읽으면 다음 장면에 안 뜨므로 하나씩 새 자료로 시작한다.
+    # 확인하거나 읽으면 다음 장면에 안 뜨므로 하나씩 새 자료로 시작한다. 크기마다 사람이 달라 이름은 * 로 적는다.
     behave=(
-        *(BehaveRun(f"{act.replace('_', '-')}-{size}", "notice_board", (f"drawing-{size}-{act}",))
+        *(BehaveRun(f"{act.replace('_', '-')}-{size}", "notice_board", (f"*-{size}-{act}",))
           for size in SIZES for act in ("popup_gone", "popup")),
-        *(BehaveRun(f"listing-{size}", "notice_board", (f"viewer-{size}-listing",)) for size in ("pc", "phone")),
+        *(BehaveRun(f"listing-{size}", "notice_board", (f"*-{size}-listing",)) for size in ("pc", "phone")),
         *(BehaveRun(f"{act.replace('_', '-')}-{size}", "notice_board", (f"admin-{size}-{act}",))
           for size in ("pc", "phone") for act in ("admin_status", "admin_write", "admin_edit", "admin_list"))),
     shots=(
