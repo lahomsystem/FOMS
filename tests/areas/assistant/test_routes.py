@@ -130,6 +130,8 @@ def _without_tokens(one):
     if "text/html" not in (headers["Content-Type"] or ""):
         return one
     body = re.sub(rb'(data-[\w-]*token="|name="csrf-token" content="|nonce=")[^"]*"', rb'\1"', body)
+    # 새 화면은 묶은 스크립트를 싣는다. 스크립트가 같은 일을 하는지는 tests/frontend/assistant 가 견준다.
+    body = re.sub(rb'/static/(js/admin/cs-agent-panel|dist/assistant-panel)\.js(\?v=\w+)?', b'SCRIPT', body)
     return status, {**headers, "Content-Security-Policy": None}, body
 
 

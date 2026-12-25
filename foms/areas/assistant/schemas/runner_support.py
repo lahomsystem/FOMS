@@ -15,6 +15,15 @@ except ImportError:  # sentry-sdk 가 없는 환경 — 걸 곳이 없으니 :fu
 __all__ = ["drop_frame_locals", "error_summary", "install_sentry_privacy", "install_signal_handlers"]
 
 
+def _drop_vars(entry: dict[str, Any]) -> None:
+    """예외 · 스레드 하나의 스택 프레임마다 지역 변수(``vars``)를 뺀다."""
+    trace = entry.get("stacktrace")
+    frames = trace.get("frames") if isinstance(trace, dict) else None
+    for frame in frames if isinstance(frames, list) else ():
+        if isinstance(frame, dict):
+            frame.pop("vars", None)
+
+
 def drop_frame_locals(event: Any, _hint: Any = None) -> Any:
     """Sentry 이벤트에서 스택 프레임 지역 변수(``vars``)와 예외 글(``value``)을 뺀다 — 수신 기록 원본(손님 글 · 번호)을 든
     지역 변수(원장 R5-2)와 SQL 매개변수가 든 DB 오류 글(R14-8)이 Sentry 로 가지 않게. 예외 이름 · 스택은 남는다. 꼴이 달라도
@@ -24,13 +33,11 @@ def drop_frame_locals(event: Any, _hint: Any = None) -> Any:
     for section in ("exception", "threads"):
         values = event.get(section, {}).get("values") if isinstance(event.get(section), dict) else None
         for entry in values if isinstance(values, list) else ():
-            if isinstance(entry, dict) and section == "exception":
+            if not isinstance(entry, dict):
+                continue
+            if section == "exception":
                 entry.pop("value", None)
-            trace = entry.get("stacktrace") if isinstance(entry, dict) else None
-            frames = trace.get("frames") if isinstance(trace, dict) else None
-            for frame in frames if isinstance(frames, list) else ():
-                if isinstance(frame, dict):
-                    frame.pop("vars", None)
+            _drop_vars(entry)
     return event
 
 

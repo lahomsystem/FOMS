@@ -248,42 +248,49 @@ def tone_warnings(text: str) -> tuple[Problem, ...]:
     return _problems(codes)
 
 
-def check_draft(
-    text: str,
-    *,
-    brand: str,
-    medium: Optional[str] = None,
-    allowed_numbers: Iterable[Allowed] = (),
-    confirmed_dates: Iterable[datetime.date] = (),
-    private_snippets: Iterable[str] = (),
-    example_only_words: Iterable[str] = (),
-    human_only_amounts: bool = False,
-    allowed_accounts: Iterable[str] = (),
-    allowed_link_hosts: Iterable[str] = (),
-    same_values: bool = False,
-    customer_texts: Iterable[str] = (),
-    rule_dates_from: Optional[datetime.date] = None,
-    schedule_dates: Iterable[datetime.date] = (),
-) -> CheckResult:
+def _place_codes(body: str, links: list[str], hosts: tuple[str, ...], medium: Optional[str]) -> list[str]:
+    """링크 · 톡톡 규칙에 걸린 코드. 매체를 모르면(``None`` · '') 톡톡으로 보고 막는 쪽을 고른다."""
+    codes = ["link_not_allowed" for host in links if not host_allowed(host, hosts)]
+    if not medium or is_naver_talk(medium):
+        codes += talktalk_codes(body, links, hosts)
+    return codes
+
+
+def _leak_codes(squashed: str, private_snippets: Iterable[str], customer_texts: Iterable[str],
+                example_only_words: Iterable[str]) -> list[str]:
+    """답에 섞이면 안 되는 글(비공개 메모 마디 · 예시에만 있는 낱말)이 든 만큼의 코드.
+
+    손님 글에도 있는 메모 마디는 세지 않는다 — 손님이 먼저 한 말을 되받아 쓴 것이다.
+    """
+    said = squash(normalize(" ".join(text for text in customer_texts if isinstance(text, str))))
+    return (["private_memo_leak"] * _private_leaks(squashed, private_snippets, said)
+            + ["example_only_word"] * _example_hits(squashed, example_only_words))
+
+
+def check_draft(text: str, *, brand: str, medium: Optional[str] = None,
+                allowed_numbers: Iterable[Allowed] = (), confirmed_dates: Iterable[datetime.date] = (),
+                private_snippets: Iterable[str] = (), example_only_words: Iterable[str] = (),
+                human_only_amounts: bool = False, allowed_accounts: Iterable[str] = (),
+                allowed_link_hosts: Iterable[str] = (), same_values: bool = False,
+                customer_texts: Iterable[str] = (), rule_dates_from: Optional[datetime.date] = None,
+                schedule_dates: Iterable[datetime.date] = ()) -> CheckResult:
     """AI 초안의 '손님께 보낼 답' 칸 보내기 전 검사(모르는 브랜드면 ``ValueError``).
 
     Args:
         text: 손님께 보낼 답(가린 글). '직원 참고' 칸은 넣지 않는다 — 그 칸은 ``private_snippets`` 로.
         brand: 브랜드 코드 — 다른 브랜드 이름을 막는다.
-        medium: 상담 매체(시범 꼴 'appNaverTalk'). 톡톡이거나 모르면(None · '') 톡톡 규칙을 더한다 — 일부러 막는 쪽이니
-            C3 는 상담의 매체를 꼭 넘긴다(R6-20).
+        medium: 상담 매체(시범 꼴 'appNaverTalk'). 모르면 톡톡으로 보고 막으니 부르는 쪽이 꼭 넘긴다(R6-20).
         allowed_numbers: 계산기 결과 · 확정 값 · 승인 지식 글. 숫자 값(int · Decimal)은 단위를 가리지 않고, 글은 같은 규칙으로
             읽어 값 · 종류(금액 · 비율 · 수) · 단위(개 · 시 · 일 · cm …)가 맞을 때만 허용한다(R6-5). 손님 글에서 온 금액은
             금액으로 넣지 않는다(손님 예산에 값을 맞춰 주는 약속이 된다) — 손님 규격은 단위 붙은 글로만('가로 1200mm').
         confirmed_dates: 확정된 날(실측 · 시공). 초안 속 날짜와 날짜 확답은 여기 있을 때만 통과한다.
         same_values: 같은 값 알아보기(관리 칸 '숫자 같은 값 알아보기' — :mod:`.checks_same`). 거짓이면 예전 그대로.
-        customer_texts: 손님 글(``same_values`` 일 때만 — 치수 · 개수만 허용 목록에 더한다).
+        customer_texts: 손님 글. 치수 · 개수를 허용 목록에 더하는 것은 ``same_values`` 일 때만, 메모 마디와 견주는 것은 늘 한다.
         rule_dates_from: 오늘(관리 칸 '규칙에 맞는 시공 날짜는 답하기'가 켜졌을 때만 — :mod:`.checks_dates`). 있으면 달이 적힌
             날짜 가운데 규칙에 맞는 시공 날은 확정 값이 아니어도 지난다. 없으면 예전 그대로.
         schedule_dates: 출고 스케줄로 읽은 '여유 있는 날'(:mod:`.schedule_block` — 관리 칸이 켜지고 손님이 빠른 시공을 물은
             차례만). 달이 적힌 그 날짜는 '가능해 보입니다' 꼴일 때만 지난다('가능합니다' 확답은 그대로 막는다).
         private_snippets: 비공개 메모(직원 내부 메모 · 이전 AI 메모의 직원 참고 칸 · 이번 초안의 직원 참고) — 마디가 섞이면 막음.
-            손님 글(``customer_texts``)에도 있는 마디는 섞임으로 세지 않는다(손님이 먼저 한 말을 되받아 쓴 것).
         example_only_words: 후보 예시에만 있고 이 상담 · 지식에는 없는 고유 낱말(R1-10, 고르는 것은 호출 쪽).
         human_only_amounts: 재료에 사람만 말하는 항목(지식의 [사람] — 지방 운임 · 커스텀 등)이 있으면 True. 초안 속 금액 ·
             배수 · % · 분수를 허용 목록과 상관없이 막는다(설계서 12절 · D17).
@@ -303,14 +310,10 @@ def check_draft(
     ruled = rule_days(rule_dates_from) if rule_dates_from is not None else frozenset()
     soft = frozenset((d.year, d.month, d.day) for d in schedule_dates)
     codes += pattern_codes(body, brand, allowed.dates, ruled, soft)
-    codes += ["link_not_allowed" for host in links if not host_allowed(host, hosts)]
-    if not medium or is_naver_talk(medium):
-        codes += talktalk_codes(body, links, hosts)
+    codes += _place_codes(body, links, hosts, medium)
     codes += _number_codes(read_numbers(unlinked), allowed._replace(dates=allowed.dates | ruled | soft),
                            _account_digits(allowed_accounts), human_only_amounts)
-    said = squash(normalize(" ".join(text for text in customer_texts if isinstance(text, str))))
-    codes += ["private_memo_leak"] * _private_leaks(squashed, private_snippets, said)
-    codes += ["example_only_word"] * _example_hits(squashed, example_only_words)
+    codes += _leak_codes(squashed, private_snippets, customer_texts, example_only_words)
     return CheckResult(_problems(codes), tone_warnings(body))
 
 

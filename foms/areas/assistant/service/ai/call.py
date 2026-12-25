@@ -7,7 +7,7 @@ import logging
 import ssl
 import time
 from decimal import Decimal
-from typing import Any, Optional, Sequence
+from typing import Any, Callable, Optional, Sequence
 
 import anthropic
 import httpx2
@@ -241,6 +241,31 @@ def _limits(cfg: PanelSettings, *, realtime: bool) -> tuple[float, int]:
     return float(cfg.get("batch_timeout_s")), BATCH_RETRIES
 
 
+def _answered(sent: tuple[Any, int, Decimal]) -> bool:
+    """답이 정한 꼴을 지켰나 — 200 으로 와도 꼴이 틀리면 못 답한 것으로 본다."""
+    return getattr(sent[0], "stop_reason", None) != STOP_SCHEMA_FAILED
+
+
+def _ask_first(send: Callable[[str, float, int], tuple[Any, int, Decimal]], pick: latest_models.Pick,
+               timeout: float, retries: int) -> tuple[Any, Optional[BrainUnavailable]]:
+    """지금 쓰는 모델에 먼저 보낸다 — (응답 묶음, ``None``). 앞 모델로 다시 보내 볼 만한 실패면 (``None``, 그 실패)."""
+    try:
+        return send(pick.model, timeout, retries), None
+    except BrainUnavailable as exc:
+        if pick.previous is None or exc.status not in _MODEL_REJECTED:
+            raise
+        return None, exc
+
+
+def _settle_discarded(sent: tuple[Any, int, Decimal], model: str, *, session: Any, now: datetime.datetime,
+                      spend_key: str, wasted: Optional[list[Decimal]]) -> None:
+    """버리는 답도 돈은 들었다 — 예약을 실제 든 돈으로 바로잡고 ``wasted`` 에도 넣는다."""
+    cost = prompt.usage_cost(sent[0], model=model)[1]
+    settle_spend(session, sent[2], cost, now=now, key=spend_key)
+    if wasted is not None:
+        wasted.append(cost)
+
+
 def _send(api: Any, params: dict[str, Any], *, realtime: bool, session: Any, cap: Decimal,
           now: datetime.datetime, cfg: PanelSettings, spend_key: str = SPEND_KEY,
           wasted: Optional[list[Decimal]] = None) -> tuple[Any, int, Decimal]:
@@ -260,17 +285,10 @@ def _send(api: Any, params: dict[str, Any], *, realtime: bool, session: Any, cap
                                       cap=cap, now=now, spend_key=spend_key)
         return response, int((time.monotonic() - started) * 1000), reserve
 
-    failure: Optional[BrainUnavailable] = None
-    sent: Any = None
-    try:
-        sent = send(pick.model, timeout, retries)
-    except BrainUnavailable as exc:
-        if pick.previous is None or exc.status not in _MODEL_REJECTED:
-            raise
-        failure = exc
+    sent, failure = _ask_first(send, pick, timeout, retries)
     if pick.previous is None:
         return sent
-    if failure is None and getattr(sent[0], "stop_reason", None) != STOP_SCHEMA_FAILED:
+    if failure is None and _answered(sent):
         if pick.strikes:
             latest_models.note_success(session, pick.model)
         return sent
@@ -279,14 +297,11 @@ def _send(api: Any, params: dict[str, Any], *, realtime: bool, session: Any, cap
         if failure is not None:
             raise failure
         return sent
-    if failure is None:  # 버리는 답도 돈은 들었다
-        cost = prompt.usage_cost(sent[0], model=pick.model)[1]
-        settle_spend(session, sent[2], cost, now=now, key=spend_key)
-        if wasted is not None:
-            wasted.append(cost)
+    if failure is None:
+        _settle_discarded(sent, pick.model, session=session, now=now, spend_key=spend_key, wasted=wasted)
     logger.warning("[CS 두뇌] 새 모델이 못 답해 앞 모델로 다시 보낸다 model=%s previous=%s", pick.model, pick.previous)
     again = send(pick.previous, left, 0)
-    if getattr(again[0], "stop_reason", None) != STOP_SCHEMA_FAILED:
+    if _answered(again):
         latest_models.note_failure(session, pick.model)
     return again
 

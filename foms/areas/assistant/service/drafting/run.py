@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import logging
 import time
@@ -24,6 +25,7 @@ from foms.areas.assistant.service.ai.spend import (
 from foms.areas.assistant.service.case.material import case_only_names, similar_cases
 from foms.areas.assistant.service.channel_read import ChannelRateLimited, ChannelReadError, naive_utc
 from foms.areas.assistant.service.checks.draft import check_draft
+from foms.areas.assistant.service.drafting.answer import needs_human, quote_and_answer, record_answer
 from foms.areas.assistant.service.drafting.post import is_send_failure, place
 from foms.areas.assistant.service.drafting.read import (
     ChatLine,
@@ -40,7 +42,6 @@ from foms.areas.assistant.service.drafting.read import (
 from foms.areas.assistant.service.drafting.round import DraftPass as _Pass
 from foms.areas.assistant.service.drafting.summary import DraftSummary
 from foms.areas.assistant.service.edit.detail_settings import CASE_REASONS_FIELD, switch_value
-from foms.areas.assistant.service.graft_step import after_draft
 from foms.areas.assistant.service.heldout import held_out_percent
 from foms.areas.assistant.service.image.settings import MODE_OFF as PHOTOS_OFF, image_mode
 from foms.areas.assistant.service.knowledge import load_approved
@@ -49,7 +50,6 @@ from foms.areas.assistant.service.memo import MemoResult, post_private_memo
 from foms.areas.assistant.service.onto.graph import with_ontology
 from foms.areas.assistant.service.onto.settings import ONTO_CASES_FIELD, date_rule_from, with_general_rule
 from foms.areas.assistant.service.quote.ai import QUOTE_INTENT
-from foms.areas.assistant.service.quote.step import merge_usage
 from foms.areas.assistant.service.settings import read_settings
 from foms.areas.assistant.service.state import (
     BRAND_HOURS,
@@ -75,10 +75,9 @@ from foms.areas.assistant.service.turns import (
     stale_posting,
 )
 from foms.persistence.main.models import CsAgentChat, CsAgentTurn
-from foms.services.brain.usage import count_doc_reads
 from foms.services.channel_client import _open_api_headers
 from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
-from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.datetime_kst import get_today_kst
 
 logger = logging.getLogger(__name__)
 
@@ -208,6 +207,16 @@ def _reclaimable(prev: Any, now: datetime.datetime) -> bool:
     return retry_due(prev, now)
 
 
+@dataclasses.dataclass(frozen=True)
+class _PassLimits:
+    """바퀴를 시작할 때 정한 값 — 바퀴 시각(빠른 길은 선점할 때마다 ``ctx.now`` 를 옮기므로 따로 둔다)과 상한."""
+
+    now: datetime.datetime
+    brain_calls: int
+    deadline: float
+    held_out_percent: Any
+
+
 def run_drafting(session: Any, *, states: Sequence[ChatState], reader: Any, now: datetime.datetime, stop: Any,
                  mode: str, is_business_day: Optional[BusinessDayFn] = None,
                  brain: Callable[..., DraftResult] = draft_reply,
@@ -216,25 +225,10 @@ def run_drafting(session: Any, *, states: Sequence[ChatState], reader: Any, now:
                  ready: Callable[..., Any] = check_ready, summary: Optional[DraftSummary] = None,
                  picks: Optional[Sequence[tuple[str, str]]] = None,
                  pass_type: Optional[Callable[..., Any]] = None) -> DraftSummary:
-    """초안 한 바퀴(모듈 설명의 순서). 감시 루프가 상태 · 보고 뒤에 부른다 — 스위치가 ``store`` · ``memo`` 가 아니면 일 0.
+    """초안 한 바퀴(정리 → 준비 확인 → 고르기 → 차례마다 선점 · 초안). 스위치가 ``store`` · ``memo`` · 배우기가 아니면 일 0.
 
-    Args:
-        session: DB 세션(이 함수 · 두뇌가 커밋한다).
-        states: 감시 루프가 낸 열린 상담 상태.
-        reader: 채널톡 Open API 읽기 도우미(:class:`~.channel_read.OpenApiReader` — 루프가 쓰는 것, 기다림이 깃발을 본다).
-        now: 지금(시간대 있는 값).
-        stop: 감시 루프 멈춤 깃발(``check`` · ``is_set``).
-        mode: 초안 스위치 값(:func:`.turns.draft_mode`).
-        is_business_day: 운영일 판정(시험 주입).
-        brain: 두뇌(시험은 가짜). poster: 메모 감싸개(시험은 가짜 — 루프의 읽기 도우미를 넘겨 다시 읽는다).
-        limit: 한 바퀴 두뇌 호출 상한(없으면 관리 화면 설정). clock · budget_seconds: 시간 상한(선점 전에 본다).
-        ready: 두뇌 준비 확인(기본 :func:`.brain.check_ready` — 선점 전에 한 번).
-        summary: 채울 결과(루프는 멈춰도 센 수가 남게 미리 만들어 넘긴다).
-        picks · pass_type: 빠른 길(:mod:`.realtime`)이 모아 받기로 이미 고른 (상담, 손님 글 id) 목록과 바꾼 차례 꼴 — 주면
-            고르기(1)를 건너뛰고 선점 · 두뇌 · 검사 · 놓기 순서는 그대로 쓴다.
-
-    Returns:
-        :class:`DraftSummary`.
+    ``limit`` 은 한 바퀴 두뇌 호출 상한(없으면 관리 화면 설정), ``summary`` 는 도중에 멈춰도 센 수가 남게 미리 만들어 넘긴다.
+    ``picks`` · ``pass_type`` 은 빠른 길(:mod:`.realtime`)이 이미 고른 (상담, 손님 글 id) 목록과 바꾼 차례 꼴이다.
 
     Raises:
         PassStopped: TERM 깃발(그때 선점한 줄은 ``failed`` 로 돌려놓았다).
@@ -250,68 +244,98 @@ def run_drafting(session: Any, *, states: Sequence[ChatState], reader: Any, now:
     deadline = clock() + budget_seconds
     stop.check()
     _recover(session, now, stop, summary)
-    learn = mode == DRAFT_LEARN  # 배우기만 — 초안 두뇌를 안 부르니 돈 상한 · 두뇌 준비가 차례 모으기를 막지 않는다
-    if not learn and _console_limit_today(session, now):
-        return _halted(session, summary, HALT_SPEND)
-    if _open_api_headers(BRAND) is None:
-        return _halted(session, summary, HALT_NOT_CONFIGURED)
-    knowledge = with_ontology(session, load_approved(session, BRAND))  # 바꿔 묻기 대응(관리 칸 — 모두 끔이면 그대로)
-    try:
-        if not learn:
-            ready(BRAND, knowledge, session=session, now=now)  # 고르기 · 선점 전 — 안 됐으면 줄을 만들지 않는다(R7-4)
-    except BrainNotReady as exc:
-        logger.warning("[CS 초안] 두뇌 준비가 안 돼 줄을 만들지 않고 멈춘다 code=%s", exc.code)
-        return _halted(session, summary, HALT_NOT_READY)
-    except SpendCapReached:
-        return _halted(session, summary, HALT_SPEND)
+    knowledge, halt = _ready_knowledge(session, ready, now=now, learn=mode == DRAFT_LEARN)
+    if halt:
+        return _halted(session, summary, halt)
     cfg = read_settings(session)  # 바퀴마다 새로 — 화면에서 저장하면 다음 바퀴부터
     knowledge = with_general_rule(knowledge, cfg)  # 지식 규칙으로 먼저 답하기 — 'on' 일 때만(끔 · 'AI 시험에만'은 그대로)
-    limit = cfg.get("max_brain_calls_per_pass") if limit is None else limit
-    held_percent = held_out_percent(cfg)
+    limits = _PassLimits(now=now, brain_calls=cfg.get("max_brain_calls_per_pass") if limit is None else limit,
+                         deadline=deadline, held_out_percent=held_out_percent(cfg))
     if picks is None:
-        candidates, summary.too_old = _candidates(session, states, now=now, is_business_day=is_business_day,
-                                                  max_wait_days=cfg.get("max_wait_business_days"))
-    else:
-        candidates = list(picks)
+        picks, summary.too_old = _candidates(session, states, now=now, is_business_day=is_business_day,
+                                             max_wait_days=cfg.get("max_wait_business_days"))
+    candidates = list(picks)
     existing = _existing(session, candidates)
     session.commit()  # 읽기 트랜잭션을 닫는다 — 채널톡 · 두뇌를 부르는 동안 열어 두지 않는다
     summary.candidates = len(candidates)
     ctx = (pass_type or _Pass)(session, reader=reader, now=now, stop=stop, mode=mode, brain=brain, poster=poster,
                                knowledge=knowledge, daytime=_daytime(now, is_business_day or calendar_is_business_day),
                                summary=summary, clock=clock)
-    for chat_id, message_id in candidates:
-        prev = existing.get((chat_id, message_id))
-        if prev is not None and not _reclaimable(prev, now):
-            summary.already += 1  # 끝났거나 일하는 줄 — 선점(넣기)도 하지 않는다
-            continue
-        if summary.brain_calls >= limit or clock() >= deadline:
-            summary.halted[HALT_CALLS if summary.brain_calls >= limit else HALT_TIME] = 1
-            break
-        if ctx.switched_off():  # 바퀴 도중 비상 정지 · 초안 끔 · 다른 길로 바뀜 — 선점하지 않는다(R13-7)
-            summary.halted[HALT_SWITCHED_OFF] = 1
-            break
-        stop.check()  # 선점 전
-        try:
-            row = claim_turn(session, BRAND, chat_id, message_id, now=ctx.claim_at(), owner=ctx.owner,
-                             ttl=ctx.claim_ttl, held_out_percent=held_percent)  # 시험용 떼어 두기(D219) — 새 줄에만
-        except ValueError:
-            session.rollback()
-            logger.warning("[CS 초안] 상담 · 글 id 꼴이 아니라 고르지 않는다 chat=%s", chat_id)
-            continue
-        session.commit()  # 선점을 먼저 커밋 — 두뇌가 세션을 커밋하기 전에 우리 쓰기를 끝낸다(원장 21행)
-        if row is None:
-            summary.already += 1
-            continue
-        summary.claimed += 1
-        repost = prev is not None and is_send_failure(prev.error_code) and row.masked_draft is not None
-        halt = _guarded_turn(ctx, row, chat_id, message_id, repost=repost)
+    _draft_each(ctx, candidates, existing, limits)
+    return summary
+
+
+def _ready_knowledge(session: Any, ready: Callable[..., Any], *, now: datetime.datetime,
+                     learn: bool) -> tuple[Any, Optional[str]]:
+    """고르기 · 선점 전 준비 확인 — (승인 지식, None). 안 됐으면 (None, 멈출 까닭)이고 줄을 만들지 않는다(R7-4).
+
+    배우기만(``learn``)이면 초안 두뇌를 안 부르니 돈 상한 · 두뇌 준비가 차례 모으기를 막지 않는다.
+    """
+    if not learn and _console_limit_today(session, now):
+        return None, HALT_SPEND
+    if _open_api_headers(BRAND) is None:
+        return None, HALT_NOT_CONFIGURED
+    knowledge = with_ontology(session, load_approved(session, BRAND))  # 바꿔 묻기 대응(관리 칸 — 모두 끔이면 그대로)
+    try:
+        if not learn:
+            ready(BRAND, knowledge, session=session, now=now)
+    except BrainNotReady as exc:
+        logger.warning("[CS 초안] 두뇌 준비가 안 돼 줄을 만들지 않고 멈춘다 code=%s", exc.code)
+        return None, HALT_NOT_READY
+    except SpendCapReached:
+        return None, HALT_SPEND
+    return knowledge, None
+
+
+def _draft_each(ctx: _Pass, candidates: Sequence[tuple[str, str]], existing: dict[tuple[str, str], Any],
+                limits: _PassLimits) -> None:
+    """고른 차례를 하나씩 — 멈출 까닭이 나오면 적고 그만둔다. 끝에 캐시가 안 먹은 호출을 한 번 경고한다."""
+    summary = ctx.summary
+    for key in candidates:
+        halt = _claim_and_draft(ctx, key, existing.get(key), limits)
         if halt:
             summary.halted[halt] = 1
             break
     if summary.cache_cold:
         logger.warning("[CS 초안] 캐시 표시를 실었는데 캐시 읽기 0 인 두뇌 호출 %d번 — 앞부분 캐시가 안 먹는다(최소 길이 · 바뀌는 값 확인)",
                        summary.cache_cold)
-    return summary
+
+
+def _claim_and_draft(ctx: _Pass, key: tuple[str, str], prev: Any, limits: _PassLimits) -> Optional[str]:
+    """고른 차례 하나 — 상한 · 스위치를 보고 선점해 초안을 쓴다. 이번 바퀴를 멈출 까닭(다음 차례로 가면 ``None``)."""
+    chat_id, message_id = key
+    if prev is not None and not _reclaimable(prev, limits.now):
+        ctx.summary.already += 1  # 끝났거나 일하는 줄 — 선점(넣기)도 하지 않는다
+        return None
+    if ctx.summary.brain_calls >= limits.brain_calls:
+        return HALT_CALLS
+    if ctx.clock() >= limits.deadline:
+        return HALT_TIME
+    if ctx.switched_off():  # 바퀴 도중 비상 정지 · 초안 끔 · 다른 길로 바뀜 — 선점하지 않는다(R13-7)
+        return HALT_SWITCHED_OFF
+    ctx.stop.check()  # 선점 전
+    row = _claim(ctx, chat_id, message_id, limits.held_out_percent)
+    if row is None:
+        return None
+    repost = prev is not None and is_send_failure(prev.error_code) and row.masked_draft is not None
+    return _guarded_turn(ctx, row, chat_id, message_id, repost=repost)
+
+
+def _claim(ctx: _Pass, chat_id: str, message_id: str, held_percent: Any) -> Optional[CsAgentTurn]:
+    """선점하고 바로 커밋 — 두뇌가 세션을 커밋하기 전에 우리 쓰기를 끝낸다(원장 21행). 못 잡았으면 ``None``."""
+    try:
+        row = claim_turn(ctx.session, BRAND, chat_id, message_id, now=ctx.claim_at(), owner=ctx.owner,
+                         ttl=ctx.claim_ttl, held_out_percent=held_percent)  # 시험용 떼어 두기(D219) — 새 줄에만
+    except ValueError:
+        ctx.session.rollback()
+        logger.warning("[CS 초안] 상담 · 글 id 꼴이 아니라 고르지 않는다 chat=%s", chat_id)
+        return None
+    ctx.session.commit()
+    if row is None:
+        ctx.summary.already += 1
+        return None
+    ctx.summary.claimed += 1
+    return row
 
 
 def _guarded_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, repost: bool) -> Optional[str]:
@@ -379,10 +403,13 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
     if repost:  # 이 읽기가 직전 다시 읽기다 — 두뇌를 다시 부르지 않는다
         return _check_and_place(ctx, row, chat_id, claimed_id, medium, lines, draft=stored, note="", reread=False,
                                 extra_allowed=allowed_from(row.quote_lines))  # 그 차례 계산기 값(R17-2)
-    cfg = read_settings(ctx.session, log=False)
-    cases = similar_cases(ctx.session, BRAND, lines,  # L0 사례(DB 오류면 빈 사례) — 허용 목록엔 넣지 않는다
-                          with_reasons=switch_value(cfg, CASE_REASONS_FIELD), with_photos=image_mode(cfg) != PHOTOS_OFF,
-                          meaning=switch_value(cfg, ONTO_CASES_FIELD), now=ctx.now)  # 뜻으로도(③ — 끔이면 그대로)
+    return _ask_and_place(ctx, row, chat_id, claimed_id, medium, lines)
+
+
+def _ask_and_place(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, medium: Optional[str],
+                   lines: Sequence[ChatLine]) -> Optional[str]:
+    """두뇌에 물어 답을 기록하고 검사 · 놓기로 넘긴다. 두뇌를 못 부르면 까닭마다 돌려놓기 · 건너뜀 · 실패로 적는다."""
+    cases = _past_cases(ctx, lines)
     try:
         request = DraftRequest(brand=BRAND, chat_id=chat_id, medium=medium, purpose=PURPOSE_DRAFT, daytime=ctx.daytime,
                                messages=conversation(lines), customer_names=(), staff_names=(),
@@ -393,14 +420,7 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
     if ctx.switched_off():  # 바퀴 도중 꺼졌으면(다른 길로 바뀜 포함) 부르지 않는다 — 시도로 세지 않고 돌려놓는다
         return ctx.release(row, HALT_SWITCHED_OFF, halt=HALT_SWITCHED_OFF)
     try:
-        quote = ctx.quote(row, request, lines)  # 견적 계산 넣기(C10-6) — 끔 · 견적 말 없음이면 None(예전 그대로)
-        if quote is None or quote.human is None:
-            request = ctx.with_photos(row, quote.apply(request) if quote else request, lines)  # 손님 사진(17.11.1)
-            request = ctx.order_first(row, request, lines)  # 성함 · 휴대폰을 물은 뒤면 주문 칸(온톨로지 5.6 — 끔이면 그대로)
-            request = ctx.with_onto(row, request, lines)  # 걸린 물건 칸(온톨로지 5절 — 끔이면 그대로)
-            request = ctx.with_schedule(row, request, lines)  # 출고 스케줄 칸(끔 · 빠른 시공 말 없음이면 그대로)
-            ctx.summary.brain_calls += 1
-            result = ctx.order_again(row, request, ctx.brain(request, session=ctx.session, now=ctx.now), lines, medium)
+        quote, result = quote_and_answer(ctx, row, request, lines, medium)
     except SpendCapReached as exc:
         return ctx.release(row, exc.code, halt=HALT_SPEND)
     except BrainNotReady as exc:
@@ -411,14 +431,10 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
     except BrainUnavailable as exc:
         return ctx.fail(row, exc.code, halt=None if exc.code == BAD_RESPONSE else HALT_BRAIN)
     ctx.stop.check()  # TERM 이 두뇌를 부르는 동안 왔으면 답을 버린다(R4-4)
-    if quote is not None and quote.human is not None:  # 견적 계산이 안 됨(0원 · 가격 방식 · 제작 조건 …) — 사람에게
+    if needs_human(quote):
         record_brain_result(row, ctx.photo_usage(row, _quote_only(quote)))
         return ctx.quote_to_human(row, chat_id, quote.human)
-    result = ctx.photo_usage(row, merge_usage(result, quote))  # 뽑기 · 사진 읽기 호출의 토큰 · 돈 · 시간까지 차례 줄에
-    ctx.summary.cache_cold += int(result.cache_marked and not result.cache_read_tokens)  # 표시 없는 요청(끔 · 밤)은 빼고
-    record_brain_result(row, result)
-    count_doc_reads(ctx.session, BRAND, result.evidence_ids, now=now_utc_naive())  # 회사 지식 쓰인 횟수(D105 — 따로 센다)
-    after_draft(ctx, row, result, lines)  # 접목판 근거 줄 · 할 일 제안(관리 칸 둘 — 끔이면 설정 읽기뿐, 실패는 저장점 안)
+    result = record_answer(ctx, row, result, quote, lines, brand=BRAND)
     if result.refused:
         return ctx.skip(row, SKIP_REFUSED)
     if result.handoff:  # 넘김 — 건너뜀 + (켜졌으면) 넘김 메모(:mod:`.handoff_memo`)
@@ -428,6 +444,14 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
                             note=result.staff_note, evidence=result.evidence_ids, examples=names,
                             extra_allowed=quote.allowed if quote else (),
                             quote_note=ctx.photo_note(row, quote.note if quote else ""))
+
+
+def _past_cases(ctx: _Pass, lines: Sequence[ChatLine]) -> Any:
+    """비슷한 지난 사례(L0 — DB 오류면 빈 사례). 허용 목록엔 넣지 않는다."""
+    cfg = read_settings(ctx.session, log=False)
+    return similar_cases(ctx.session, BRAND, lines, with_reasons=switch_value(cfg, CASE_REASONS_FIELD),
+                         with_photos=image_mode(cfg) != PHOTOS_OFF,
+                         meaning=switch_value(cfg, ONTO_CASES_FIELD), now=ctx.now)  # 뜻으로도(③ — 끔이면 그대로)
 
 
 def _quote_only(quote: Any) -> Any:

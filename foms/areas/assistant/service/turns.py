@@ -107,6 +107,42 @@ def claim_owner(kind: str) -> str:
     return re.sub(r"[^\x21-\x7e]", "-", raw)[:64]
 
 
+def _check_claim(brand: str, chat_id: str, last_user_message_id: str, owner: Optional[str]) -> None:
+    """선점에 쓸 브랜드 · id · 주인 이름의 꼴을 본다. 틀리면 ``ValueError``."""
+    if brand not in set(CHANNEL_BRANDS.values()):
+        raise ValueError("모르는 브랜드")
+    if not all(isinstance(value, str) and _ID.fullmatch(value) for value in (chat_id, last_user_message_id)):
+        raise ValueError("상담 · 글 id 꼴이 아니다")
+    if owner is not None and not _ID.fullmatch(owner):
+        raise ValueError("선점 주인 꼴이 아니다")
+
+
+def _insert_claim(session: Any, brand: str, chat_id: str, last_user_message_id: str, *, at: datetime.datetime,
+                  claim: dict[str, Any], held_out_percent: int) -> Optional[int]:
+    """새 차례 줄을 선점한 채로 넣는다 — 넣은 줄 id, 같은 차례가 이미 있으면 ``None``."""
+    builder = _INSERT_BUILDERS.get(session.get_bind().dialect.name)
+    if builder is None:
+        raise RuntimeError("있으면 무시하고 넣기를 모르는 DB")
+    inserted = (builder(_TURNS)
+                .values(brand=brand, chat_id=chat_id, last_user_message_id=last_user_message_id,
+                        state=STATE_CLAIMED, attempts=1, created_at=at, updated_at=at, **claim,
+                        held_out=held_out_for(session, brand, chat_id, held_out_percent))
+                .on_conflict_do_nothing(index_elements=["chat_id", "last_user_message_id"])
+                .returning(_TURNS.c.id))
+    return session.execute(inserted).scalar()
+
+
+def _reclaim_failed(session: Any, chat_id: str, last_user_message_id: str, *, at: datetime.datetime,
+                    claim: dict[str, Any]) -> Optional[int]:
+    """시도 수가 남은 실패 줄을 다시 집는다 — 집은 줄 id, 그런 줄이 없으면 ``None``."""
+    retry = (update(_TURNS)
+             .where(_TURNS.c.chat_id == chat_id, _TURNS.c.last_user_message_id == last_user_message_id,
+                    _TURNS.c.state == STATE_FAILED, _TURNS.c.attempts < MAX_ATTEMPTS)
+             .values(state=STATE_CLAIMED, attempts=_TURNS.c.attempts + 1, error_code=None, updated_at=at, **claim)
+             .returning(_TURNS.c.id))
+    return session.execute(retry).scalar()
+
+
 def claim_turn(session: Any, brand: str, chat_id: str, last_user_message_id: str, *,
                now: datetime.datetime, owner: Optional[str] = None,
                ttl: Optional[datetime.timedelta] = None, held_out_percent: int = 0) -> Optional[CsAgentTurn]:
@@ -133,31 +169,13 @@ def claim_turn(session: Any, brand: str, chat_id: str, last_user_message_id: str
         ValueError: 모르는 브랜드 · id 꼴이 아님 · 시간대 없는 ``now``.
         RuntimeError: PostgreSQL · SQLite 가 아닌 DB.
     """
-    if brand not in set(CHANNEL_BRANDS.values()):
-        raise ValueError("모르는 브랜드")
-    if not all(isinstance(value, str) and _ID.fullmatch(value) for value in (chat_id, last_user_message_id)):
-        raise ValueError("상담 · 글 id 꼴이 아니다")
-    if owner is not None and not _ID.fullmatch(owner):
-        raise ValueError("선점 주인 꼴이 아니다")
+    _check_claim(brand, chat_id, last_user_message_id, owner)
     at = naive_utc(now)
     claim = {"claim_owner": owner, "claim_expires_at": None if ttl is None else at + ttl}
-    builder = _INSERT_BUILDERS.get(session.get_bind().dialect.name)
-    if builder is None:
-        raise RuntimeError("있으면 무시하고 넣기를 모르는 DB")
-    inserted = (builder(_TURNS)
-                .values(brand=brand, chat_id=chat_id, last_user_message_id=last_user_message_id,
-                        state=STATE_CLAIMED, attempts=1, created_at=at, updated_at=at, **claim,
-                        held_out=held_out_for(session, brand, chat_id, held_out_percent))
-                .on_conflict_do_nothing(index_elements=["chat_id", "last_user_message_id"])
-                .returning(_TURNS.c.id))
-    turn_id = session.execute(inserted).scalar()
+    turn_id = _insert_claim(session, brand, chat_id, last_user_message_id, at=at, claim=claim,
+                            held_out_percent=held_out_percent)
     if turn_id is None:
-        retry = (update(_TURNS)
-                 .where(_TURNS.c.chat_id == chat_id, _TURNS.c.last_user_message_id == last_user_message_id,
-                        _TURNS.c.state == STATE_FAILED, _TURNS.c.attempts < MAX_ATTEMPTS)
-                 .values(state=STATE_CLAIMED, attempts=_TURNS.c.attempts + 1, error_code=None, updated_at=at, **claim)
-                 .returning(_TURNS.c.id))
-        turn_id = session.execute(retry).scalar()
+        turn_id = _reclaim_failed(session, chat_id, last_user_message_id, at=at, claim=claim)
     if turn_id is None:
         return None
     turn = session.get(CsAgentTurn, turn_id, populate_existing=True)

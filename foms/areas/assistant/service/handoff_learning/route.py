@@ -261,6 +261,124 @@ def _embed_applied(session: Any, keys: Sequence[str], now: datetime.datetime) ->
                        getattr(exc, "code", type(exc).__name__))
 
 
+@dataclasses.dataclass
+class _Filing:
+    """한 번 넣기 — 안마다 똑같이 쓰는 재료와 안을 넣으며 쌓이는 것."""
+
+    session: Any
+    by_id: dict[int, dict[str, Any]]
+    now: datetime.datetime
+    known: str
+    approved: Sequence[str]
+    auto: Optional[AutoLearn]
+    cfg: Any
+    client: Any
+    seen: list[Any]
+    counts: dict[str, int] = dataclasses.field(default_factory=lambda: {"filed": 0})
+    applied: list[str] = dataclasses.field(default_factory=list)  # 바로 반영한 항목 키
+    stopped: set[int] = dataclasses.field(default_factory=set)  # 관리자가 정한 지식이라 사람 없는 길을 멈춘 안 번호
+
+    def count(self, name: str) -> None:
+        """결과 하나를 센다."""
+        self.counts[name] = self.counts.get(name, 0) + 1
+
+    def remember(self, card: dict[str, Any]) -> None:
+        """넣은 안을 겹침 관문이 보게 한다 — 한 번에 비슷한 안 둘이 들어가지 않게."""
+        self.seen = [(CHANGE_OPEN, None, card["title"], card["text"]), *self.seen]
+
+
+@dataclasses.dataclass(frozen=True)
+class _Plan:
+    """안 하나를 어떻게 할지 — ``make`` 가 있으면 넣고, 없으면 ``code`` 로 센다(나머지 칸은 :data:`Placed` 와 같다)."""
+
+    code: Optional[str] = None
+    make: Optional[Callable[[], Any]] = None
+    merged: Sequence[int] = ()
+    done: Optional[str] = None
+    waited: Optional[int] = None
+    fix: bool = False  # 바로 고침 — 관문에 막히면 엇갈림 카드로 올린다
+    card: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+
+def _said_and_card(run: _Filing, number: int, title: str, text: str, why: str, ids: Sequence[int],
+                   ) -> tuple[Said, dict[str, Any]]:
+    """관문을 지난 안 → (근거, 넣는 길이 함께 쓰는 안 꾸러미)."""
+    by_id = run.by_id
+    chats = frozenset(str(by_id[i]["chat_id"]) for i in ids)
+    said = Said(tuple(ids), chats, tuple(sorted({REASON_WORDS.get(by_id[i]["reason"], "그 밖") for i in ids})),
+                why, len(chats))
+    allowed = "\n".join([run.known, *(by_id[i]["reply"] or "" for i in ids)])
+    common = dict(reason=_reason(len(chats), said), proposer=Proposer.agent_named(AGENT),
+                  evidence=_sources(ids, by_id), now=naive_utc(run.now), known=allowed)
+    return said, dict(title=title, text=text, number=number, common=common, now=run.now, seen=run.seen)
+
+
+def _fix_at_once(run: _Filing, item: dict[str, Any], said: Said, card: dict[str, Any]) -> tuple[Said, _Plan]:
+    """다른 말 — 서로 다른 손님 둘 이상이 들었으면 그 항목을 바로 고친다. 앞 엇갈림 카드의 손님도 같은 말을 들었으니 근거의
+    손님 수에 더해 돌려준다. 바로 고칠 수 없으면 넣는 함수가 없다(부르는 쪽이 놓을 자리 판정으로)."""
+    session = run.session
+    wanted = item.get("key").strip() if isinstance(item.get("key"), str) else ""
+    fixed, merged, customers = _fix_text(session, item, wanted, set(said.chats))
+    said = dataclasses.replace(said, heard=customers)
+    if _duplicate(card["text"], run.seen) == "rejected_before":  # 관리자가 거절 · 지운 말 — 손님이 둘이어도 다시 안 고친다
+        return said, _Plan("rejected_before")
+    if fixed is None:
+        return said, _Plan(merged=merged)
+    if owner_decided(session, wanted):  # 관리자가 ③ 답으로 정한 지식 — 놓을 자리 판정 · 카드 길로(:mod:`.owner`)
+        run.stopped.add(card["number"])
+        return said, _Plan(merged=merged)
+    reason = f"넘긴 상담 배우기 · 지금 지식과 다른 직원 답 · 서로 다른 손님 {customers}곳 — {said.why}"[:500]
+    code, make = _filer(session, {**item, "op": UPDATE},
+                        **{**card, "text": fixed, "common": {**card["common"], "reason": reason}},
+                        approved=run.approved, skip_gates=SKIP)
+    return said, _Plan(code, make, merged, "differs_fixed", fix=make is not None)
+
+
+def _plan(run: _Filing, number: int, item: dict[str, Any]) -> _Plan:
+    """안 하나의 관문 → 바로 고침(다른 말) → 놓을 자리 판정."""
+    code, title, text, why, ids = _check(item, run.by_id, run.known)
+    if code is None and run.counts["filed"] >= MAX_FILED:
+        code = "cap"
+    if code is not None:
+        return _Plan(code)
+    said, card = _said_and_card(run, number, title, text, why, ids)
+    plan = _Plan()
+    if item.get("op") == DIFFERS:
+        said, plan = _fix_at_once(run, item, said, card)
+    if plan.make is None and plan.code not in ("same", "rejected_before"):  # 놓을 자리 판정(모듈 설명)
+        code, make, same, done, waited = _placed(run.session, item, card, said=said, replies=_replies(ids, run.by_id),
+                                                 known=run.known, approved=run.approved, cfg=run.cfg, client=run.client)
+        plan = _Plan(code, make, sorted({*plan.merged, *same}), done, waited)
+    return dataclasses.replace(plan, card=card)
+
+
+def _store(run: _Filing, item: dict[str, Any], plan: _Plan) -> Optional[str]:
+    """안을 넣고(커밋) 바로 반영까지 — 막힌 까닭 코드(넣었으면 ``None``)."""
+    session, card = run.session, plan.card
+    try:
+        change = plan.make()
+        session.commit()
+        run.remember(card)
+        auto, held_back = auto_unless_owner(session, change, run.auto)  # 관리자가 정한 지식을 고치는 안은 승인 대기로
+        if held_back:
+            run.stopped.add(card["number"])
+        extra = after_filed(session, change, waited=plan.waited, merged=plan.merged, auto=auto, now=run.now)
+        if extra == "applied":
+            run.applied.append(change.item_key)
+        if plan.done is not None and (extra == "applied" or plan.done != "differs_fixed"):
+            run.count(plan.done)
+        session.commit()
+        if extra:  # 넣은 수(filed)와 따로 센다 — 바로 반영함 · 반영이 막혀 승인 대기에 남음
+            run.count(extra)
+    except BrainStoreError as exc:  # 관문 · 글 관문 · 근거 · 거절 · 대상 · 꼴 — 넣지 않고 센다
+        session.rollback()
+        code = _store_code(exc)
+        if plan.fix:  # 바로 고침이 관문에 막혔다 — 카드로
+            return _try_card(session, str(item.get("key") or "").strip() or None, card, fallback=code)
+        return code
+    return plan.code
+
+
 def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[dict[str, Any]], *,
                    now: datetime.datetime, known: str, approved: Sequence[str],
                    auto: Optional[AutoLearn] = None, cfg: Any = None, client: Any = None) -> dict[str, int]:
@@ -276,69 +394,16 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[
         cfg · client: 놓을 자리 판정자(학습 돈 줄 · 패널 설정 — 끼운 판정자도 ``cfg`` 도 없으면 ``place_unavailable``).
     """
     by_id = {case["turn_id"]: case for case in cases}
-    seen = seen_proposals(session)
+    run = _Filing(session, by_id, now, known, approved, auto, cfg, client, seen=seen_proposals(session))
     held.expire(session, now)
     session.commit()
-    counts: dict[str, int] = {"filed": 0}
-    applied: list[str] = []
-    stopped: set[int] = set()
     for number, item in enumerate(raw[:MAX_FILED * 2], start=1):
-        code, title, text, why, ids = _check(item, by_id, known)
-        make, merged, done, fix, waited = None, [], None, False, None
-        if code is None and counts["filed"] >= MAX_FILED:
-            code = "cap"
-        if code is None:
-            chats = frozenset(str(by_id[i]["chat_id"]) for i in ids)
-            said = Said(tuple(ids), chats, tuple(sorted({REASON_WORDS.get(by_id[i]["reason"], "그 밖") for i in ids})),
-                        why, len(chats))
-            allowed = "\n".join([known, *(by_id[i]["reply"] or "" for i in ids)])
-            common = dict(reason=_reason(len(chats), said), proposer=Proposer.agent_named(AGENT),
-                          evidence=_sources(ids, by_id), now=naive_utc(now), known=allowed)
-            card = dict(title=title, text=text, number=number, common=common, now=now, seen=seen)
-            if item.get("op") == DIFFERS:
-                wanted = item.get("key").strip() if isinstance(item.get("key"), str) else ""
-                fixed, merged, customers = _fix_text(session, item, wanted, set(chats))
-                said = dataclasses.replace(said, heard=customers)  # 앞 엇갈림 카드의 손님도 같은 말을 들었다
-                if _duplicate(text, seen) == "rejected_before":  # 관리자가 거절 · 지운 말 — 손님이 둘이어도 다시 안 고친다
-                    code, fixed, merged = "rejected_before", None, []
-                elif fixed is not None and owner_decided(session, wanted):  # 관리자가 ③ 답으로 정한 지식
-                    fixed = None  # 바로 고치지 않고 놓을 자리 판정 · 카드 길로(:mod:`.handoff_learning_owner`)
-                    stopped.add(number)
-                elif fixed is not None:  # 서로 다른 손님 둘 이상 — 그 항목을 바로 고친다(D267)
-                    why_fix = f"넘긴 상담 배우기 · 지금 지식과 다른 직원 답 · 서로 다른 손님 {customers}곳 — {why}"[:500]
-                    code, make = _filer(session, {**item, "op": UPDATE}, title=title, text=fixed, number=number,
-                                        common={**common, "reason": why_fix}, now=now, seen=seen,
-                                        approved=approved, skip_gates=SKIP)
-                    fix, done = make is not None, "differs_fixed"
-            if make is None and code not in ("same", "rejected_before"):  # 놓을 자리 판정(모듈 설명)
-                code, make, same, done, waited = _placed(session, item, card, said=said, replies=_replies(ids, by_id),
-                                                         known=known, approved=approved, cfg=cfg, client=client)
-                merged = sorted({*merged, *same}) if make is not None else []
-        if make is not None:
-            try:
-                change = make()
-                session.commit()
-                seen = [(CHANGE_OPEN, None, title, text), *seen]  # 한 번에 비슷한 안 둘이 들어가지 않게
-                here, held_back = auto_unless_owner(session, change, auto)  # 관리자가 정한 지식을 고치는 안은 승인 대기로
-                if held_back:
-                    stopped.add(number)
-                extra = after_filed(session, change, waited=waited, merged=merged, auto=here, now=now)
-                if extra == "applied":
-                    applied.append(change.item_key)
-                if done is not None and (extra == "applied" or done != "differs_fixed"):
-                    counts[done] = counts.get(done, 0) + 1
-                session.commit()
-                if extra:  # 넣은 수(filed)와 따로 센다 — 바로 반영함 · 반영이 막혀 승인 대기에 남음
-                    counts[extra] = counts.get(extra, 0) + 1
-            except BrainStoreError as exc:  # 관문 · 글 관문 · 근거 · 거절 · 대상 · 꼴 — 넣지 않고 센다
-                session.rollback()
-                code = _store_code(exc)
-                if fix:  # 바로 고침이 관문에 막혔다 — 카드로
-                    code = _try_card(session, str(item.get("key") or "").strip() or None, card, fallback=code)
+        plan = _plan(run, number, item)
+        code = plan.code if plan.make is None else _store(run, item, plan)
         if code == "conflict_card":
-            seen = [(CHANGE_OPEN, None, title, text), *seen]
-        counts[code or "filed"] = counts.get(code or "filed", 0) + 1
-    if stopped:  # 관리자가 정한 지식이라 사람 없는 길을 멈춘 안 수(:data:`.handoff_learning_owner.OWNER_REDO`)
-        counts[OWNER_REDO] = len(stopped)
-    _embed_applied(session, applied, now)
-    return counts
+            run.remember(plan.card)
+        run.count(code or "filed")
+    if run.stopped:  # 관리자가 정한 지식이라 사람 없는 길을 멈춘 안 수(:data:`.handoff_learning_owner.OWNER_REDO`)
+        run.counts[OWNER_REDO] = len(run.stopped)
+    _embed_applied(session, run.applied, now)
+    return run.counts

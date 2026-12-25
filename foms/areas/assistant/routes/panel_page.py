@@ -22,12 +22,12 @@ OUTCOME_LABELS = {"ok": "정상", "killed": "비상 정지로 쉼", "not_leader"
 def cs_agent_panel():
     """관리 패널(읽기 전용 렌더 — 쓰기는 JSON API).
 
-    :return: ``admin/cs_agent.html`` 렌더 결과.
+    :return: ``assistant/panel.html`` 렌더 결과.
     """
     db = get_db()
     state = panel_state(db, now=now_kst())
     db.rollback()  # 읽기 트랜잭션을 닫는다(쓰기 없음)
-    return render_template("admin/cs_agent.html", state=state, state_labels=STATE_LABELS,
+    return render_template("assistant/panel.html", state=state, state_labels=STATE_LABELS,
                            outcome_labels=OUTCOME_LABELS)
 
 

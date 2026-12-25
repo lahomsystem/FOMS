@@ -216,8 +216,9 @@ def test_the_page_renders_three_tabs_for_an_admin(client, env):
     login(client)
     loop.set_switch(db_session, on=False)
     html = client.get("/admin/cs-agent").get_data(as_text=True)
+    assert "js/admin/cs-agent-panel.js" in html or "dist/assistant-panel.js" in html  # 옛 화면 · 새 화면
     for needle in ("data-cs-agent-panel", "cs-tab-switch", "cs-tab-brain", "cs-tab-records", "감시 루프 멈춤",
-                   "다시 켜기", "js/admin/cs-agent-panel.js", "/api/admin/cs-agent/settings", 'data-version="0"',
+                   "다시 켜기", "/api/admin/cs-agent/settings", 'data-version="0"',
                    'data-setting="draft_model"', 'value="claude-haiku-5-5"', "서버 상한 확인 안 됨",
                    "상한을 올리면 다음 바퀴부터 다시", "PC 시범 메모도 멈춰요", "서버 초안만 멈춰요",
                    "만들던 초안은 메모 없이 저장만 해요"):

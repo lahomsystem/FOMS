@@ -161,15 +161,19 @@ def _replies(ids: Sequence[int], by_id: dict[int, dict[str, Any]]) -> dict[str, 
     return out
 
 
-def _evidence(raw: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> list[int]:
-    """근거 관문 — 통과면 근거 차례 id(정렬), 아니면 빈 목록."""
+def _sent_turns(raw: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> list[int]:
+    """안이 근거로 든 차례 id(정렬) — 꼴이 틀리거나 이번에 보내지 않은 차례가 섞였으면 빈 목록."""
     ids = raw.get("evidence_turn_ids")
     if not isinstance(ids, list) or not ids or any(isinstance(i, bool) or not isinstance(i, int) for i in ids):
         return []
-    if not set(ids) <= set(by_id):
-        return []
+    return sorted(set(ids)) if set(ids) <= set(by_id) else []
+
+
+def _evidence(raw: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> list[int]:
+    """근거 관문 — 통과면 근거 차례 id(정렬), 아니면 빈 목록."""
+    ids = _sent_turns(raw, by_id)
     chats = {by_id[i]["chat_id"] for i in ids}
-    return sorted(set(ids)) if len(chats) >= EVIDENCE_MIN_CHATS else []
+    return ids if len(chats) >= EVIDENCE_MIN_CHATS else []
 
 
 def _sources(ids: Sequence[int], by_id: dict[int, dict[str, Any]]) -> list[str]:

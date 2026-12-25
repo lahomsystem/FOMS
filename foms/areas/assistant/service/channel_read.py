@@ -392,18 +392,20 @@ class OpenApiReader:
             start, end = aware_utc(changed_from), aware_utc(changed_to)
             while start < end:
                 stop = min(end, start + MAX_LIST_WINDOW)
-                cursor: Optional[str] = None
-                for _ in range(max_pages):
-                    page = self.list_user_chats(brand, changed_from=start, changed_to=stop,
-                                                cursor=cursor, state=one_state)
-                    yield from page.chats
-                    if not page.next_cursor or page.next_cursor == cursor:
-                        break
-                    cursor = page.next_cursor
-                else:
-                    logger.warning("[CS 상담] 상담 목록 쪽 수 상한(%d)에 닿음 brand=%s state=%s",
-                                   max_pages, brand, one_state)
+                yield from self._iter_window(brand, start, stop, state=one_state, max_pages=max_pages)
                 start = stop
+
+    def _iter_window(self, brand: str, start: datetime.datetime, stop: datetime.datetime, *,
+                     state: str, max_pages: int) -> Iterator[ChatSnapshot]:
+        """한 구간(30일까지) · 한 상태의 상담을 다음 쪽이 없을 때까지 읽는다. 쪽 수 상한에 닿으면 경고만 남긴다."""
+        cursor: Optional[str] = None
+        for _ in range(max_pages):
+            page = self.list_user_chats(brand, changed_from=start, changed_to=stop, cursor=cursor, state=state)
+            yield from page.chats
+            if not page.next_cursor or page.next_cursor == cursor:
+                return
+            cursor = page.next_cursor
+        logger.warning("[CS 상담] 상담 목록 쪽 수 상한(%d)에 닿음 brand=%s state=%s", max_pages, brand, state)
 
     def read_messages(self, brand: str, chat_id: str, *,
                       limit: int = MESSAGE_PAGE_LIMIT) -> list[DerivedMessage]:
