@@ -33,6 +33,7 @@
 - 사본 /tmp/r19-d2a, 표를 R19-d2a.json 으로 떼었다
 - 네 옛 파일은 모두 문서에 한 번만 도는 것이라 entries.json 의 shared 로 만든다
 - item-link(-rows,-main).ts 씀. 다음: final-pen 넷
+- final-pen 7개 파일 씀. 다음: tsc, 시험
 
 ## 작업 d2a — 작업실 상세의 카드 스크립트 넷 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다.

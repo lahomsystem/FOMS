@@ -1,7 +1,6 @@
 """알림 종류 전수 — 누를 곳이 비지 않고 실제 화면 주소인지, 여는 길이 안전한지.
 
 설계서 docs/specs/2026-12-17-notification-text-and-link_SPEC.md 8절 '종류 전수' · '여는 길'.
-
 - ``foms/`` 소스에서 알림을 만드는 자리(``notification_type=…``)를 모두 모아 종류 글자로 푼다.
 - 값이 실행 중에 정해지는 자리는 아래 ``DYNAMIC_SITES`` 표에 파일마다 적는다. 새 자리가 생기면 이 시험이 깨진다.
 - 종류 × 받는 사람 일곱 × 폰/PC × 주문 있음/없음마다 누를 곳이 같은 사이트의 실제 라우트인지 본다.
@@ -23,6 +22,7 @@ from foms.services.notifications.installer_notice_text import TYPE_DONE, TYPE_UN
 from foms.services.notifications.partner_push import PARTNER_NOTIFICATION_TYPES
 from foms.services.production import floor_alarm_text
 from models import Notification, NotificationRecipientSource, NotificationUserState, Order, User
+from tests.support.drawing_notice_sites import DRAWING_SITES
 from tests.support.session_login import login_user
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -47,17 +47,9 @@ DYNAMIC_SITES = {
     "foms/services/notifications/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},
     "foms/services/orders/as_drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
                                                   "AS_DRAWING_REVISION"},
-    "foms/areas/drawing_as/service/drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
-                                                        "AS_DRAWING_REVISION"},
-    "foms/areas/drawing_agent/queries/notice.py": {"DRAWING_AGENT_NOTE"},
-    "foms/areas/drawing_base/service/notice_rows.py": {"DRAWING_HANDED_TO_PRODUCTION", "DRAWING_FILE_REMOVED",
-                                                      "DRAWING_CUSTOMER_CONFIRMED"},
-    "foms/areas/drawing_confirm/queries/receipt.py": {"DRAWING_CUSTOMER_CONFIRMED"},
-    "foms/areas/drawing_confirm/queries/revision.py": {"DRAWING_REVISION", "DRAWING_REVISION_CANCELLED"},
-    "foms/areas/drawing_confirm/service/revision_notify.py": {"DRAWING_REVISION", "DRAWING_REVISION_CANCELLED"},
     "foms/services/security/account_requests.py": {"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"},
     "foms/services/worker_watchdog.py": {"WORKER_STALLED", "WORKER_RECOVERED"},
-}
+} | DRAWING_SITES
 
 _SITE = re.compile(r"""(?:\bnotification_type\s*=(?!=)|['"]notification_type['"]\s*:)\s*([^,)\n]+)""")
 _LITERAL = re.compile(r"""^['"]([A-Z][A-Z0-9_]*)['"]$""")

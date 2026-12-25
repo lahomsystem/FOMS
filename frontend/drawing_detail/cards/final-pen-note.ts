@@ -1,32 +1,76 @@
-/** 도면 작업판 상세의 카드 — foms-drawing-final-pen-note. */
+/**
+ * 펜으로 저장한 장을 다시 열어 고칠 때 쓰는 기록.
+ *
+ * 처음 원본 그림을 바탕에 깔고 전에 쓴 것을 다시 얹는다. 기록은 그 장을 열 때 한 번만 받아 들고 있는다.
+ */
+import type { Envelope } from '../../shell/api';
+import type { Ink, Note, Stroke } from './final-pen-engines';
 
-function get(orderId, sheet) { // 표시 없는 장 = 얹을 기록 없음(합친 그림 또는 처음 그림이 바탕)
-  if (!sheet || !sheet.pen) { return Promise.resolve({ objects: [] }); }
-  if (sheet.note) { return Promise.resolve(sheet.note); }
+export interface Sheet {
+  n: number;
+  key: string;
+  url: string;
+  is_image: boolean;
+  saved: boolean;
+  /** 전에 펜으로 저장한 장. */
+  pen?: boolean;
+  /** 펜으로 쓰기 전의 원본 그림. */
+  base_url?: string;
+  note?: Note;
+}
+
+/** 저장할 때 그림과 함께 보내는 값. */
+export interface SheetNote {
+  key: string;
+  /** 이 장을 열었을 때의 key. 그사이 도면이 바뀌었는지 서버가 견준다. */
+  seen_key: string;
+  objects: Stroke[];
+  base_w: number;
+  base_h: number;
+}
+
+/** 펜 주소에서 받는다. 연결이 끊겼거나 JSON 이 아니거나 거절당했으면 null 이다. */
+async function read<T>(url: string): Promise<T | null> {
   try {
-    const url = '/api/orders/' + encodeURIComponent(orderId) + '/final-pen?key=' + encodeURIComponent(sheet.key);
-    return fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
-      .then(function (res) { return res.json().catch(function () { return null; }); })
-      .then(function (body) {
-        const note = body && body.success === true && body.data ? body.data.note : null;
-        if (!note || !Array.isArray(note.objects)) { return null; }
-        sheet.note = note;
-        return note;
-      })
-      .catch(function () { return null; });
-  } catch (e) {
-    return Promise.resolve(null);
+    const response = await fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+    const body = await response.json() as Envelope<T> | null;
+    return body?.success === true ? body.data ?? null : null;
+  } catch {
+    return null;
   }
 }
 
-function body(sheet, seen, ink) { // PUT payload — 장 key · 연 순간 key · 기록 원본 · 좌표 기준 크기
-  const base = ink.base();
-  return { key: sheet.key, seen_key: seen, objects: ink.objects(), base_w: base.w, base_h: base.h };
+export const penUrl = (orderId: string): string => `/api/orders/${encodeURIComponent(orderId)}/final-pen`;
+
+/** 도면 목록. 받지 못했으면 null 이다. */
+export async function readSheets(orderId: string): Promise<Sheet[] | null> {
+  const data = await read<{ sheets?: Sheet[] }>(penUrl(orderId));
+  return Array.isArray(data?.sheets) ? data.sheets : null;
 }
 
-function saved(sheet, sent, currentKey) { // 저장됨 — 바탕은 처음 원본 그대로, 기록은 방금 보낸 것
-  sheet.base_url = sheet.base_url || sheet.url;
+/** 전에 쓴 기록. 받지 못했으면 null 이고, 그 장은 쓰지 못하게 둔다. 빈 기록으로 저장하면 전에 쓴 것이 사라진다. */
+export async function readNote(orderId: string, sheet: Sheet): Promise<Note | null> {
+  if (!sheet.pen) return { objects: [] };
+  if (sheet.note) return sheet.note;
+  const data = await read<{ note?: Note }>(`${penUrl(orderId)}?key=${encodeURIComponent(sheet.key)}`);
+  const note = data?.note;
+  if (!note || !Array.isArray(note.objects)) return null;
+  sheet.note = note;
+  return note;
+}
+
+export function noteToSend(sheet: Sheet, seenKey: string, ink: Ink): SheetNote {
+  const base = ink.base();
+  return { key: sheet.key, seen_key: seenKey, objects: ink.objects(), base_w: base.w, base_h: base.h };
+}
+
+/** 저장한 뒤의 장. 바탕은 처음 원본 그대로 두고, 기록은 방금 보낸 것으로 바꾼다. */
+export function markSaved(sheet: Sheet, { objects, base_w, base_h }: SheetNote, currentKey?: string): void {
+  sheet.saved = true;
+  sheet.base_url ||= sheet.url;
   sheet.pen = true;
-  sheet.note = { objects: sent.objects, base_w: sent.base_w, base_h: sent.base_h };
-  if (currentKey) { sheet.key = currentKey; sheet.url = '/api/files/view/' + currentKey; }
+  sheet.note = { objects, base_w, base_h };
+  if (!currentKey) return;
+  sheet.key = currentKey;
+  sheet.url = `/api/files/view/${currentKey}`;
 }
