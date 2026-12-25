@@ -25,7 +25,7 @@ def stage_steps(get: Get, size: str) -> list[Step]:
 
 PROFILE = AreaProfile(
     page=PAGE,
-    root=".container, .container-fluid",
+    root=".container.mt-4",  # .container-fluid 는 주문 현황에도 있어, 화면을 떠났는지 가릴 수 없다
     new_mark="dist/alimtalk-trace.js",
     windows=".modal.show, dialog[open]",
     fixture="alerts",

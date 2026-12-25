@@ -247,6 +247,14 @@ describe('이력 창', () => {
     expect(html.match(/이력을 불러오지 못했습니다/g)).toHaveLength(1);
   });
 
+  it('다시 열었는데 못 받으면 앞에 보이던 건수를 지운다', async () => {
+    let asked = 0;
+    const once = (): unknown => { asked += 1; return asked % 2 ? { success: true, events: [{ event_type: 'ALIMTALK_SENT', created_at: at }] } : null; };
+    const { html } = await same({ data: {}, replies: { [EVENTS]: once } }, async (page) => { await open(page); await open(page); });
+    expect(html).toContain('이력을 불러오지 못했습니다.');
+    expect(html).not.toContain('1건');
+  });
+
   it('저장하지 않은 주문이면 묻지 않는다', async () => {
     const { log, html } = await same({ orderId: undefined, data: {} }, open);
     expect(picked(log, '요청')).toEqual([]);
