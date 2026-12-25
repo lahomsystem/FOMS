@@ -116,12 +116,14 @@ export class Picker {
 
   private addRow(ctx: OpenSheet, name: string): boolean {
     const s = stateOf(ctx);
-    const picked = this.pid === null ? undefined : materialOf(ctx, this.pid);
     if (name) {
       s.free.push({ name, unit: this.unit, model: '', n: 1 });
       ctx.toast(T('{name} 줄을 넣었어요 · 본사에 "직접 적은 자재"로 알려져요', { name }));
-    } else if (picked) {
-      s.added.push(picked.id);
+    } else if (this.pid !== null) {
+      s.added.push(this.pid);
+      const picked = materialOf(ctx, this.pid);
+      // 고른 뒤에 목록을 다시 받아 그 자재가 없어졌다. 알리지 않고 고르기 칸을 그대로 둔다.
+      if (!picked) return false;
       amountOf(ctx, picked).n = 1;
       ctx.toast(T('{name} 줄을 넣었어요', { name: picked.name }));
     } else {

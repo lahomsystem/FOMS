@@ -6,8 +6,8 @@ import type { AdminState, Material } from './types';
 type Field = 'name' | 'category' | 'unit';
 
 /** 옛 값이 고를 목록에 없어도 그대로 보인다. */
-export function optionList(values: readonly string[], current: string | undefined, labelOf?: (value: string) => string): HTMLOptionElement[] {
-  const list = current === undefined || values.includes(current) ? values : [...values, current];
+export function optionList(values: readonly string[], current: string, labelOf?: (value: string) => string): HTMLOptionElement[] {
+  const list = values.includes(current) ? values : [...values, current];
   return list.map((v) => {
     const o = el('option', '', labelOf ? labelOf(v) : v);
     o.value = v;

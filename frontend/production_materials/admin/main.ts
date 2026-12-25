@@ -32,8 +32,9 @@ function bindNewForm(desk: Desk): void {
   const add = document.getElementById('fpmNfAdd');
   if (!add) return; // 보기만 하는 사람에게는 새 자재 폼이 없다.
   const { cats, units } = desk.state;
-  byId('fpmNfCat').append(...optionList(cats, cats[0], label));
-  byId('fpmNfUnit').append(...optionList(units, units[0]));
+  // 고를 목록이 비어 첫 값이 없어도 optionList 는 빈 줄 하나를 만든다.
+  byId('fpmNfCat').append(...optionList(cats, cats[0] as string, label));
+  byId('fpmNfUnit').append(...optionList(units, units[0] as string));
   add.addEventListener('click', () => addMaterial(desk));
 }
 

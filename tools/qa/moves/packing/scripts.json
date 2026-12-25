@@ -1,5 +1,5 @@
 {
-  "about": "포장 창 스크립트. 옛 파일 foms-packing.js 와, 공장마다 나눈 창의 foms-packing-factory.js · foms-packing-factory-view.js 를 여러 파일로 나눴다. 공장마다 나눈 창의 raw · en · when · ISSUE 는 목록 창 것과 같은 일을 해서 목록 창 것을 함께 쓴다.",
+  "about": "포장 창 스크립트. 옛 파일 foms-packing.js 와, 공장마다 나눈 창의 foms-packing-factory.js · foms-packing-factory-view.js 를 여러 파일로 나눴다. 공장마다 나눈 창의 raw · en · when · ISSUE 는 목록 창 것과 같은 일을 해서 목록 창 것을 함께 쓴다. sheet · q 도 목록 창의 sheetEl · q 를 함께 쓴다. V 는 전역에서 그리는 함수를 찾던 것인데 이제 불러와 쓰므로 필요 없다. 그 전역 window.FomsPackingFactoryView 는 옛 스크립트 둘만 써서 새 스크립트는 만들지 않는다.",
   "moves": {
     "frontend/packing/lib/words.ts": {
       "about": "생산 화면의 영어 보기에 맞춘 표시와, 한 때를 적는 글. 출고 화면에는 영어 표가 없어 늘 한글이다.",
