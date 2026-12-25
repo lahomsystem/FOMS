@@ -12,7 +12,7 @@
   {#- 시공팀 휴무 신청(시안 2026-12-17-installer-dayoff 297줄) — 기다리는 신청이 있을 때만 dayoff-admin.js 가 보인다. -#}
   {% if _dayoff_admin|default(false) %}<button type="button" class="fdo-next" data-fdo-admin-bar hidden><b>휴무 신청</b><span>기다리는 신청 <span data-fdo-admin-count>0</span>건</span>›</button>{% endif %}
   {% include 'shipment/partials/shipment_phone_head.html' %}
-  {% if _sp.item_factory %}{# 제품 줄 공장 칩 모양 — 2공장 주문이 있는 날만 싣는다(없으면 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
+  {% if _sp.item_factory %}{# 제품 줄 공장 칩 모양 — 2공장 주문이 있는 날만 싣는다(없으면 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261225b">{% endif %}
   {% if _sp.mode == 'search' %}{% include 'shipment/partials/shipment_phone_search.html' %}{% elif _sp.mode == 'mine' %}{% include 'shipment/partials/shipment_phone_mine.html' %}{% else %}{% include 'shipment/partials/shipment_phone_day.html' %}{% endif %}
   {#- 떠 있는 주문 만들기 단추(+, foms-shell-fab)는 새 화면에 두지 않는다 — 오른쪽 아래에 걸친 줄의 준비 배지를 가렸다
       (사장님 12-03 "+ 단추 가림부터 고치기"). 같은 단추를 머리 줄 끝에 둔다(shipment_phone_head.html). 지금 카드 화면 · 다른 탭은 그대로. -#}

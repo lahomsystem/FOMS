@@ -209,7 +209,7 @@ def test_css_widens_buttons_keeps_font_and_uses_as_row_colors() -> None:
     assert '<span class="badge bg-danger erp-scheduler-count-as">AS {{ item.as_count }}</span>' in main  # PC AS 줄 딱지 색
     assert "shipment-dashboard-columns.css') }}?v=20261201s" in main
     for rel in ("templates/shipment/dashboard.html", "templates/shipment/partials/dashboard_fragment.html"):
-        assert "foms-shipment-mobile.css') }}?v=20261223a" in _read(rel), rel
+        assert "foms-shipment-mobile.css') }}?v=20261225b" in _read(rel), rel
 
 
 def test_partner_shipment_tab_is_untouched() -> None:
