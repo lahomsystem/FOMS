@@ -1,4 +1,4 @@
-"""step_expand.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공정 칸 하나로만 남아 있던 완료를 도면마다의 완료 표시로 나눠 적는다."""
 
 from __future__ import annotations
 
@@ -22,23 +22,23 @@ from foms.areas.production_base.service.part_progress import (
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from models import OrderEvent, ProductionPartMark
 
-#: 풀어 적었다는 표지(이벤트 · 감사 ``via``).
+#: 공정 칸의 완료를 도면마다 나눠 적은 이벤트의 ``via`` 값.
 VIA_STEP_EXPAND = "step_expand"
 
-#: 풀어 쓴 장의 "완료한 사람 모름" 표지(이벤트 payload) — 공정 칸에 이름이 없을 때. 바뀐 기록은 이 표지가 있을 때만 이름을 비운다
-#: (이름 칸이 빈 옛 이벤트는 지금처럼 사용자 표 이름 — D2 셋째 판 3).
+#: 완료한 사람을 모른다는 이벤트 표시. 공정 칸에 이름이 없을 때 넣는다. 바뀐 기록 화면은 이 표시가 있어야 이름을 비우고,
+#: 없으면 이벤트를 남긴 사람의 이름을 대신 보인다.
 UNKNOWN_FINISHER = "by_unknown"
 
-#: 한 문장 넣기 · 고치기(``INSERT … ON CONFLICT``) — 운영 PostgreSQL · 시험 SQLite.
+#: ``INSERT … ON CONFLICT`` 를 만드는 함수. 운영은 PostgreSQL, 시험은 SQLite 다.
 _UPSERT_BUILDERS = {"postgresql": postgresql.insert, "sqlite": sqlite.insert}
 _UNIQUE_MARK = ("order_id", "drawing_key", "part")
 
 
 def _upsert_marks(db: Any, values: list[dict[str, Any]]) -> None:
-    """표시 줄을 **한 문장**으로 넣거나 고친다(``INSERT … ON CONFLICT (order_id, drawing_key, part) DO UPDATE``) — 줄 수와 무관.
+    """표시 줄을 한 문장으로 넣거나 고친다(``INSERT … ON CONFLICT DO UPDATE``). 줄이 늘어도 쿼리는 하나다.
 
-    이미 끝(DONE · BASIC)인 줄은 고치지 않는다(``WHERE`` — 읽은 뒤 그사이 누가 끝냈어도 덮지 않음). 값 줄은 key 마다 하나여야 한다
-    (PostgreSQL 은 한 문장이 같은 줄을 두 번 건드리면 거절한다 — 부르는 쪽이 key 로 거른다).
+    이미 끝난 줄(DONE · BASIC)은 고치지 않는다. 읽은 뒤에 다른 사람이 끝냈더라도 덮지 않으려는 것이다. 같은 도면 · 공정의 값이 두 번
+    들어오면 PostgreSQL 이 거절하므로 부르는 쪽이 미리 하나로 줄인다.
     """
     builder = _UPSERT_BUILDERS.get(db.get_bind().dialect.name)
     if builder is None:
@@ -56,24 +56,25 @@ def _upsert_marks(db: Any, values: list[dict[str, Any]]) -> None:
 def expand_hand_step(db: Any, order: Any, sd: Any, marks: Iterable[Any], part: str, *, exclude_keys: Iterable[str], user: Any,
                      done_by_name: Optional[str] = None, done_by_user_id: Optional[int] = None,
                      done_at: Optional[datetime.datetime] = None) -> list[MarkWrite]:
-    """그 파트를 도면별 표시로 풀어 적는다 — 지금 도면 중 ``exclude_keys`` 밖 장 **전부**(공장을 가리지 않음)를 ``DONE``(§3-6).
+    """공정 하나의 완료를 도면마다 적는다. ``exclude_keys`` 를 뺀 지금 확정 도면 전부를 공장과 상관없이 완료로 만든다.
 
-    이미 끝(DONE · 재단 BASIC)인 장은 건드리지 않고 '안 봄' · '작업 필요' 줄만 쓴다(설계서 §12 — 기본 장을 덮지 않음). 같은 key 가 지금
-    도면에 두 번 있어도 줄은 key 마다 하나다. 줄은 :func:`_upsert_marks` 한 문장, 이벤트(카드와 같은 꼴 + ``via``)는 INSERT 한 문장.
+    이미 끝난 도면(완료 · 기본)은 건드리지 않는다. 확정 도면에 같은 key 가 두 번 있어도 줄은 하나만 쓴다. 쿼리는 표시 줄에 하나,
+    이벤트에 하나다.
 
     Args:
-        db: 세션(같은 tx — 주문은 이미 잠겨 있다).
-        order: 잠근 주문(``id``).
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 그 주문 표시 줄(잠금 아래에서 읽은 것).
-        part: 파트 key.
-        exclude_keys: 빼는 장 key(①: 막힌 장 · ②: 이번에 바뀐 장).
-        user: 쓴 사람(①: 누른 반장 · ②: 보낸 도면팀원) — ``updated_by_user_id`` · 이벤트 사람.
-        done_by_name · done_by_user_id · done_at: 완료한 사람 스냅샷(②: 칸을 켠 사람 이름 · 칸 시각). 이름을 안 주면(None) ``user`` ·
-            지금, 빈 글이면 이름 없음(None — 기록 이벤트 ``by_name`` 도 None).
+        db: 주문을 잠근 트랜잭션의 세션.
+        order: 잠근 주문.
+        sd: 주문의 ``structured_data``. 읽기만 한다.
+        marks: 주문을 잠근 채 읽은 표시 줄.
+        part: 공정 key.
+        exclude_keys: 완료로 적지 않을 도면 key.
+        user: 이 쓰기를 일으킨 사람. 표시 줄을 고친 사람과 이벤트의 사람으로 남는다.
+        done_by_name: 완료한 사람 이름. None 이면 ``user`` 가 지금 완료한 것으로 적고, 빈 글이면 완료한 사람을 모르는 것으로 적는다.
+        done_by_user_id: 완료한 사람 id. ``done_by_name`` 을 줄 때만 쓴다.
+        done_at: 완료한 시각. ``done_by_name`` 을 줄 때만 쓰고, 없으면 지금이다.
 
     Returns:
-        쓴 표시(:class:`~foms.services.production.part_mark_write.MarkWrite` — 값 · 이벤트, 쓴 것이 없으면 빈 목록).
+        쓴 표시 목록. 쓴 것이 없으면 빈 목록.
     """
     rows = marks_by_part(list(marks)).get(part, {})
     skip, seen, writes = set(exclude_keys), set(), []
@@ -86,10 +87,10 @@ def expand_hand_step(db: Any, order: Any, sd: Any, marks: Iterable[Any], part: s
         write = plan_write(order, entry, row, part=part, target=MARK_STATE_DONE, user=user, action=ACTION_DONE,
                            override=holder is not None and holder != getattr(user, "id", None))
         if done_by_name is not None:
-            # 빈 이름("")은 "모름" — 이름 칸은 빈 채(None), 누른 사람으로 채우지 않는다(D2 검토 F)
+            # 이름이 빈 글이면 완료한 사람을 모르는 것이라, 누른 사람으로 채우지 않고 비워 둔다
             write.values.update(done_by_user_id=done_by_user_id, done_by_name=done_by_name or None,
                                 done_at=done_at or write.values["done_at"])
-            # 장별 기록(part-history 는 payload ``by_name`` 을 먼저 읽는다)이 표시 줄과 같은 사람(칸을 켠 사람)을 말하게(D2 검토)
+            # 바뀐 기록 화면은 이벤트의 ``by_name`` 을 먼저 읽으므로 표시 줄과 같은 이름을 넣는다
             write.event["payload"]["by_name"] = done_by_name or None
             if not done_by_name:
                 write.event["payload"][UNKNOWN_FINISHER] = True

@@ -1,4 +1,4 @@
-"""uncomplete_pick.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""제작 완료를 취소할 때 고른 도면의 검수만 미정으로 돌리고, 나머지 완료는 그대로 남긴다."""
 
 from __future__ import annotations
 
@@ -36,24 +36,24 @@ from foms.areas.production_base.service.step_expand import expand_hand_step
 from foms.services.datetime_kst import now_utc_naive
 from models import OrderEvent, ProductionPartMark
 
-#: 표시 이벤트 ``action`` · 공정 칸 이벤트 ``trigger``(기록용 낱말 — 도면 쓰기 API 가 받는 누름이 아니다).
+#: 표시 이벤트의 ``action`` 값과 공정 칸 이벤트의 ``trigger`` 값. 기록에만 쓰고, 도면 쓰기 API 는 이 값을 받지 않는다.
 ACTION_UNCOMPLETE = "uncomplete"
 TRIGGER_UNCOMPLETE = "uncomplete"
 
-#: 되돌리는 파트(사장님 2026-12-10 답).
+#: 미정으로 돌리는 공정.
 UNDO_PARTS: tuple[str, ...] = (PART_INSPECT,)
 
 
 def wants_pick(body: Any) -> bool:
-    """몸에 고른 도면(``keys`` — 빈 목록이 아닌 것)이 있는지. 없으면 지금 길(주문 통째로)."""
+    """요청 본문에 고른 도면(``keys``)이 있는지. 없거나 빈 목록이면 주문 전체의 완료를 취소한다."""
     return isinstance(body, dict) and isinstance(body.get("keys"), list) and bool(body.get("keys"))
 
 
 def read_uncomplete_pick(user: Any, sd: Any, body: Any) -> ReworkPick:
-    """고른 도면을 검사한다(:func:`read_pick` 한 곳). 도면이 0장인 주문은 고를 것이 없어 409.
+    """고른 도면을 :func:`read_pick` 으로 검사한다.
 
     Raises:
-        ReworkRefusal: 지금 도면이 아님(409) · 남의 공장 도면(403) · 도면 없는 주문(409).
+        ReworkRefusal: 확정 도면이 없는 주문(400), 지금 확정 도면이 아님(409), 다른 공장 도면(403).
     """
     pick = read_pick(user, sd, {"keys": body.get("keys")})
     if not pick.entries:
@@ -62,7 +62,10 @@ def read_uncomplete_pick(user: Any, sd: Any, body: Any) -> ReworkPick:
 
 
 def apply_uncomplete_pick(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: Any) -> None:
-    """고른 도면의 검수만 미정으로 — 표시 줄 · 이벤트는 여기서, 공정 칸 · 공장 표지는 ``sd`` 에 제자리(부르는 쪽이 재대입)."""
+    """고른 도면의 검수를 미정으로 돌린다. 표시 줄과 이벤트는 DB 에 쓰고, 공정 칸과 공장 완료 표시는 ``sd`` 를 바로 고친다.
+
+    ``sd`` 를 주문에 다시 넣는 일은 부르는 쪽이 한다.
+    """
     now = now_utc_naive()
     rows = order_marks(db, order.id)
     picked = set(pick.keys)
@@ -90,7 +93,10 @@ def apply_uncomplete_pick(db: Any, order: Any, sd: dict[str, Any], pick: ReworkP
 
 def _settle_unmarked(db: Any, order: Any, sd: dict[str, Any], rows: list[Any], picked: set[str], user: Any,
                      now: datetime.datetime) -> list[MarkWrite]:
-    """표시를 한 줄도 안 쓴 파트를 도면마다 '완료'로 풀어 적는다 — 되돌리는 파트(검수)는 고른 도면을 뺀다."""
+    """카드를 한 번도 안 쓴 공정은 도면마다 완료로 적는다. 검수는 고른 도면을 빼고 적는다.
+
+    공정 칸을 손으로 켰으면 그 사람 이름과 시각을, 칸도 켜지 않았으면 이름 없이 지금 시각을 적는다.
+    """
     used = cards_used(rows)
     production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
     steps = {str(s.get("key")): s for s in production.get("steps") or [] if isinstance(s, dict)}

@@ -73,7 +73,7 @@ def order_card_parts(marks: Iterable[Any]) -> set[str]:
 def parts_in_use(sd: Any, marks: Iterable[Any]) -> set[str]:
     """이 주문에서 공정 칸 대신 카드로 판단하는 공정들. 진행 · 제작 완료 · 검수 순서 · 손 체크 · 공정 칸 맞추기가 모두 이것을 읽는다.
 
-    다시 만들 도면을 골라 수정 제작 중이면 표시가 모두 미정이어도 네 공정 모두 카드로 본다. 고른 도면이 끝나야 제작 완료가 되게 하려는
+    다시 만들 도면을 골라 수정 제작 중이면 표시가 모두 미정이어도 세 공정 모두 카드로 본다. 고른 도면이 끝나야 제작 완료가 되게 하려는
     것이다.
 
     확정 도면이 없으면 ``@order`` 줄만 센다. 도면이 빠지기 전의 옛 줄까지 세면 손으로 켠 칸이 안 보여 '도면 없음' 카드를 담을 수 있고,
@@ -181,9 +181,9 @@ def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = No
                    keys: Optional[Iterable[str]] = None) -> dict[str, Any]:
     """[제작 완료]를 누를 수 있는지. ``factory`` 를 주면 그 공장의 제작 완료, ``keys`` 를 주면 그 날짜 묶음의 완료를 본다.
 
-    * 카드를 안 쓴 주문은 공정 칸으로 본다. 칸을 하나도 안 켰으면 막지 않고, 하나라도 켰으면 네 칸이 모두 켜져야 한다. 칸은 주문에
+    * 카드를 안 쓴 주문은 공정 칸으로 본다. 칸을 하나도 안 켰으면 막지 않고, 하나라도 켰으면 세 칸이 모두 켜져야 한다. 칸은 주문에
       하나뿐이라 날짜나 공장으로 나눌 수 없다.
-    * 카드를 쓴 주문은 칸을 안 켰어도 네 공정이 모두 실제로 끝나야 한다. 카드와 손 체크가 섞여도 된다.
+    * 카드를 쓴 주문은 칸을 안 켰어도 세 공정이 모두 실제로 끝나야 한다. 카드와 손 체크가 섞여도 된다.
     * 카드를 썼는지는 :func:`parts_in_use` 로 본다.
 
     Returns:
@@ -261,7 +261,7 @@ def inspect_ready(sd: Any, marks: Iterable[Any], key: str) -> bool:
 
 
 def parts_progress(sd: Any, marks: Iterable[Any]) -> dict[str, dict[str, Any]]:
-    """네 공정의 진행을 한 번에 준다. 화면에 싣는 값이라 ``left_keys`` 는 수만 남긴다."""
+    """세 공정의 진행을 한 번에 준다. 화면에 싣는 값이라 ``left_keys`` 는 수만 남긴다."""
     marks = list(marks)
     out: dict[str, dict[str, Any]] = {}
     for part in PRODUCTION_PART_KEYS:

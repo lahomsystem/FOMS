@@ -1,12 +1,11 @@
-"""steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 공정의 종류를 정하고, 주문에 저장된 공정 칸을 읽고 고치며, 제작 완료를 막을지 판정한다."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
-#: 생산 공정 기본 4단계(cut/edge/assemble/inspect). 최초 쓰기 때 서버가 만든다.
-#: 도장(paint)은 우리 공장에 없어 2026-11-09 뺐다(사용자 결정 D15). 옛 주문의 저장 목록에 남은 paint 는
-#: 읽을 때 :func:`normalize_production_steps` 가 걸러 낸다 — 저장 데이터·run 스냅샷은 손대지 않는다(감사 비교 보존).
+#: 생산 공정 넷. 주문의 공정 칸은 처음 쓸 때 만든다. 저장된 목록에 도장(paint)이 남은 주문이 있는데, 저장된 값은 그대로 두고
+#: 읽을 때만 :func:`normalize_production_steps` 가 뺀다.
 PRODUCTION_STEP_DEFS: tuple[tuple[str, str], ...] = (
     ("cut", "재단"),
     ("edge", "엣지"),
@@ -16,12 +15,11 @@ PRODUCTION_STEP_DEFS: tuple[tuple[str, str], ...] = (
 PRODUCTION_STEP_KEYS = frozenset(k for k, _ in PRODUCTION_STEP_DEFS)
 PRODUCTION_STEP_LABELS: dict[str, str] = dict(PRODUCTION_STEP_DEFS)
 
-#: 보기만 하는 공정(사장님 2026-12-10 "엣지 과정은 필요가 없다 — 화면에 보여주기만, 단추 없애고 보기만") — 칸 · 카드 · 색 이름표는
-#: 화면에 남지만 단추가 없고, 검수 앞 조건 · 제작 완료 · 남은 공정 · 늦음 자리 · 공장 완료 어디에서도 세지 않는다.
-#: 저장된 칸 · 표시 줄은 지우지 않는다(옛 기록 그대로, 읽을 때 안 센다).
+#: 보기만 하는 공정. 화면에 보이지만 단추가 없고, 검수 · 제작 완료 · 공장 완료의 조건이나 남은 공정 · 늦음에서 세지 않는다.
+#: 저장된 칸과 표시 줄은 지우지 않는다.
 VIEW_ONLY_STEP_KEYS: frozenset[str] = frozenset({"edge"})
 
-#: 일을 막는 공정(정의 순서) — 끝나야 다음으로 가는 공정. 막는 규칙은 모두 이것만 본다.
+#: 끝나야 다음으로 넘어가는 공정(재단 · 조립 · 검수). 막는 규칙은 모두 이것만 본다.
 PRODUCTION_WORK_STEP_DEFS: tuple[tuple[str, str], ...] = tuple(
     (k, label) for k, label in PRODUCTION_STEP_DEFS if k not in VIEW_ONLY_STEP_KEYS)
 PRODUCTION_WORK_STEP_KEYS: tuple[str, ...] = tuple(k for k, _ in PRODUCTION_WORK_STEP_DEFS)
@@ -32,9 +30,9 @@ def _blank_step(key: str) -> dict[str, Any]:
 
 
 def normalize_production_steps(raw: Any) -> list[dict[str, Any]]:
-    """저장된 공정 목록 → 화면·API 가 보는 목록. 정의에 없는 key(옛 도장)는 빼고, 빠진 단계는 미완으로 채운다.
+    """저장된 공정 목록을 화면과 API 가 보는 네 칸으로 맞춘다. 저장된 목록은 바꾸지 않는다.
 
-    저장 목록은 바꾸지 않는다(새 리스트). 정의 순서(재단·엣지·조립·검수)로 돌려준다.
+    정의에 없는 key 는 빼고 없는 공정은 미완료로 채워, 재단 · 엣지 · 조립 · 검수 순서로 준다.
     """
     by_key: dict[str, dict[str, Any]] = {}
     for item in raw if isinstance(raw, list) else []:
@@ -44,10 +42,13 @@ def normalize_production_steps(raw: Any) -> list[dict[str, Any]]:
 
 
 def ensure_production_steps(sd: dict[str, Any]) -> list[dict[str, Any]]:
-    """sd['production']['steps'] 를 보장한다(없으면 기본 4단계 미체크로 생성) 후 반환.
+    """``sd['production']['steps']`` 를 돌려준다. 없거나 비었으면 모두 미완료인 네 칸을 만들어 넣는다.
 
-    :param sd: 수정 대상 structured_data (deepcopy 된 사본이어야 한다).
-    :return: 공정 스텝 리스트(sd 내부 참조와 동일 객체).
+    Args:
+        sd: 고칠 ``structured_data``. deepcopy 한 사본이어야 한다.
+
+    Returns:
+        ``sd`` 안에 든 공정 목록 그 자체. 고치면 ``sd`` 도 바뀐다.
     """
     production = sd.get("production")
     if not isinstance(production, dict):
@@ -61,35 +62,35 @@ def ensure_production_steps(sd: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def step_done_map(sd: Any) -> dict[str, bool]:
-    """지금 공정 칸 켜짐 여부(정의 4칸, 저장 안 된 칸 = 꺼짐). sd 는 읽기만 한다."""
+    """공정 칸이 켜졌는지 ``{공정: 켜짐}``. 네 칸 모두 주고, 저장되지 않은 칸은 꺼진 것으로 본다. ``sd`` 는 읽기만 한다."""
     production = sd.get("production") if isinstance(sd, dict) else None
     raw = production.get("steps") if isinstance(production, dict) else None
     return {str(s["key"]): bool(s.get("done")) for s in normalize_production_steps(raw)}
 
 
-#: 첫 화면 큰 글자 — 공정 4칸이 모두 켜진 제작 중 주문(사장님 2026-11-25 "모두 '완료'로 맞추기" — 옛 '검수 끝', 설계서
-#: 2026-11-25-production-multi-holder §8-2 40). 만드는 곳(``production_home_read_model.production_home_stage``)과 글자 그대로
-#: 견주는 곳(같은 파일 공정 줄 셈 · ``production_home_days`` 막대 색 · ``late_rule`` 늦음 자리 · 날짜 줄 · PC 줄 매크로 — 템플릿 전역
-#: ``PRODUCTION_FINISHED_STAGE``)이 모두 이 상수 하나를 쓴다(하나라도 빠지면 제작 완료 색 · 늦음 판정이 조용히 틀린다).
+#: 재단 · 조립 · 검수가 모두 끝난 제작 중 주문에 첫 화면이 보이는 큰 글. ``production_home_stage`` 가 만들고 ``late_rule`` ·
+#: ``production_home_days`` · 템플릿이 글자 그대로 견준다. 다른 글자를 쓰면 막대 색과 늦음 판정이 오류 없이 틀리므로 모두 이 상수를 쓴다.
 PRODUCTION_FINISHED_STAGE = "검수 완료"
 
-#: 막힘 코드 — 관리자 강제 진행 게이트 코드(``admin_override.GATE_STEPS_INCOMPLETE``) · 화면 재시도 목록과 같은 글자.
+#: 공정이 남아 막혔다는 코드. 관리자 강제 진행(``admin_override.GATE_STEPS_INCOMPLETE``)과 화면도 같은 글자를 쓴다.
 STEPS_INCOMPLETE_CODE = "STEPS_INCOMPLETE"
 
-#: 막힘 글(서버 거절) — 작업 시트 회색 단추 글 "검수까지 끝나면 눌러요" 와 같은 말.
+#: 공정이 남아 거절할 때의 글. 작업 시트의 회색 단추는 "검수까지 끝나면 눌러요"라고 알린다.
 STEPS_INCOMPLETE_MESSAGE = "검수까지 끝나야 제작 완료할 수 있어요."
 
-#: 공정 칸 ``via`` — 사람이 작업 시트 · 내 공정 · PC 에서 체크 / 파트 카드 동기화가 체크.
+#: 공정 칸의 ``via`` 값. 사람이 공정 칸을 바로 켰다는 뜻이다. 도면 카드가 켠 칸은 ``STEP_VIA_PART_MARKS`` 다.
 STEP_VIA_SHEET = "sheet"
 
-#: 수정 제작 회차 기록(``production.rework``)의 고른 것 칸 — 다시 만들 도면 key 들 · 다시 할 공정 key 들(설계서 2026-11-28 흐름 셋 §2-3).
+#: 수정 제작 기록(``production.rework``)에서 다시 만들 도면 key 와 다시 할 공정 key 를 담는 칸 이름.
 REWORK_KEYS = "keys"
 REWORK_STEPS = "steps"
 
 
 def rework_pick(sd: Any, name: str) -> list[str]:
-    """수정 제작 **중**인 주문이 고른 것(:data:`REWORK_KEYS` · :data:`REWORK_STEPS`) — 수정 제작 중이 아니거나 고른 것이 없는 옛 기록은
-    빈 목록(지금 판정 그대로). 제작 완료가 ``rework.active`` 를 끄면 같이 꺼진다. sd 는 읽기만 한다(쿼리 0)."""
+    """수정 제작 중인 주문이 고른 도면(:data:`REWORK_KEYS`)이나 공정(:data:`REWORK_STEPS`).
+
+    수정 제작 중이 아니거나 고른 기록이 없으면 빈 목록이다. ``sd`` 는 읽기만 한다.
+    """
     production = sd.get("production") if isinstance(sd, dict) else None
     rework = production.get("rework") if isinstance(production, dict) else None
     picked = rework.get(name) if isinstance(rework, dict) and rework.get("active") else None
@@ -97,14 +98,10 @@ def rework_pick(sd: Any, name: str) -> list[str]:
 
 
 def production_steps_missing(sd: Any) -> list[dict[str, str]]:
-    """아직 안 끝난 공정 칸(정의 순서) — ``[{key, label}]``. sd 는 읽기만 한다.
+    """아직 끝나지 않은 공정 ``[{key, label}]``. 공정 순서대로이고, 보기만 하는 엣지는 세지 않는다.
 
-    **공정 칸을 하나도 안 켠 주문은 막지 않는다(빈 목록)** — 사용자 결정 2026-11-21 "공정 칸을 쓴 주문만 막기".
-    운영 생산팀이 아직 공정 칸을 안 쓴다(11-12 실측: 생산 중 4집 모두 기록 없음). 한 칸이라도 켜면 그 주문은
-    일을 막는 칸(:data:`PRODUCTION_WORK_STEP_DEFS` — 보기만 하는 엣지는 빼고)을 다 켜야 완료된다. 칸을 모두 다시 끄면 안 쓴 주문으로 돌아간다.
-
-    다시 할 공정을 골라 수정 제작 중인 주문(:func:`rework_pick` — 사장님 2026-11-28 "다시 할 칸 고르기")은 이 예외를 쓰지 않는다 —
-    넷을 다 골라 넷이 다 꺼진 주문도 넷을 다시 완료해야 한다.
+    공정 칸을 하나도 켜지 않은 주문은 공정 칸을 쓰지 않는 주문으로 보고 막지 않는다(빈 목록). 하나라도 켰으면 재단 · 조립 · 검수를
+    모두 켜야 한다. 다시 할 공정을 골라 수정 제작 중인 주문은 칸이 모두 꺼져 있어도 막는다.
     """
     done = step_done_map(sd)
     if not any(done.get(key) for key in PRODUCTION_WORK_STEP_KEYS) and not rework_pick(sd, REWORK_STEPS):
@@ -113,19 +110,18 @@ def production_steps_missing(sd: Any) -> list[dict[str, str]]:
 
 
 def production_complete_ready(sd: Any) -> bool:
-    """[제작 완료]를 누를 수 있는지 — 칸 규칙(검수까지 공정 4칸 모두, 칸을 하나도 안 켰으면 참).
+    """공정 칸만 보고 [제작 완료]를 누를 수 있는지. 재단 · 조립 · 검수가 모두 켜졌거나 하나도 켜지 않았으면 참이다.
 
-    화면 · 서버는 :func:`foms.services.production.part_progress.complete_ready` 를 부른다(카드를 안 쓴 주문이면 이 함수).
+    도면 카드까지 보는 판정은 :func:`~foms.areas.production_base.service.part_progress.complete_ready` 다.
     """
     return not production_steps_missing(sd)
 
 
 def production_complete_block_body(sd: Any) -> Optional[dict[str, Any]]:
-    """칸 규칙으로 막히면 거절 본문(409 로 보낼 것), 되면 None — 카드를 안 쓴 주문의 글.
+    """공정 칸 때문에 [제작 완료]가 막히면 409 로 보낼 본문, 막히지 않으면 None. 글 끝에 남은 공정 이름을 붙인다.
 
-    모양은 같은 라우트의 다른 업무 게이트(``QUEST_INCOMPLETE`` 의 ``missing_teams``)와 같다 —
-    ``{success: False, code, message, missing_steps}``. 글에 남은 공정 이름을 붙인다. 화면 · 서버는
-    :func:`foms.services.production.part_progress.complete_block_body` 를 부른다.
+    도면 카드를 쓰지 않은 주문의 본문이다. 화면과 API 는
+    :func:`~foms.areas.production_base.service.part_progress.complete_block_body` 를 부른다.
     """
     missing = production_steps_missing(sd)
     if not missing:
@@ -141,22 +137,22 @@ def production_complete_block_body(sd: Any) -> Optional[dict[str, Any]]:
 
 def set_production_step(sd: dict[str, Any], key: str, done: bool, *, by_name: Optional[str],
                         at_iso: str, via: Optional[str] = None) -> list[dict[str, Any]]:
-    """공정 칸 하나를 켜거나 끈다(제자리) — 지금 공정 API 와 파트 카드 동기화가 같이 쓴다.
+    """공정 칸 하나를 켜거나 끈다. ``sd`` 를 바로 고친다.
 
     Args:
-        sd: 수정 대상 structured_data(deepcopy 된 사본).
-        key: 공정 key(:data:`PRODUCTION_STEP_KEYS` 안 — 호출자가 검증).
-        done: 켬 여부.
-        by_name: 켤 때 남길 이름(끌 때는 무시하고 None).
-        at_iso: 켤 때 남길 때(UTC iso, 끌 때는 무시하고 None).
-        via: 켤 때 남길 표지(:data:`STEP_VIA_SHEET` · :data:`STEP_VIA_PART_MARKS`). 끄거나 None 이면 칸에서 지운다.
+        sd: 고칠 ``structured_data``. deepcopy 한 사본이어야 한다.
+        key: 공정 key. :data:`PRODUCTION_STEP_KEYS` 안의 값인지는 부르는 쪽이 확인한다.
+        done: 켤지.
+        by_name: 켠 사람 이름. 끌 때는 쓰지 않고 비운다.
+        at_iso: 켠 시각(UTC ISO 글). 끌 때는 쓰지 않고 비운다.
+        via: 어디서 켰는지. 끄거나 None 이면 칸에서 지운다.
 
     Returns:
-        공정 목록(sd 안 참조와 같은 객체).
+        ``sd`` 안에 든 공정 목록 그 자체.
     """
     steps = ensure_production_steps(sd)
     target = next((s for s in steps if isinstance(s, dict) and s.get("key") == key), None)
-    if target is None:  # 옛 목록에 그 단계가 없으면 미완으로 더한다(정의에 있는 key 만 여기 온다)
+    if target is None:  # 저장된 목록에 없는 공정이면 칸을 새로 더한다
         target = _blank_step(key)
         steps.append(target)
     target["done"] = bool(done)
