@@ -26,7 +26,7 @@ from foms.areas.ship_setup.service.reference_rules import (
     validate_reference_payload,
 )
 from foms.core.clock import now_utc_naive
-from foms.core.settings import locked_setting, setting_version, write_setting
+from foms.core.settings import SettingConflictError, locked_setting, write_setting
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, Decision, evaluate_policy
 from models import SecurityLog, SystemSettingReceipt, User
 
@@ -88,20 +88,19 @@ def update_shipment_reference_lists(
     now = now or now_utc_naive()
 
     stored = locked_setting(session, SHIPMENT_REFERENCE_SETTING_KEY)
-    current_version = setting_version(session, SHIPMENT_REFERENCE_SETTING_KEY)
 
     replayed = _replay_of(session, actor_user_id, idempotency_key, req_hash, now)
     if replayed is not None:
         return replayed
     if if_match_version is None:
         raise ShipmentReferencePreconditionError("If-Match(settings_version)가 필요합니다.")
-    if if_match_version != current_version:
-        raise ShipmentReferenceConflictError(current_version)
+    if if_match_version != stored.version:
+        raise ShipmentReferenceConflictError(stored.version)
     # 시공자 ↔ 별도 시공 겹침은 잠근 저장값과 견준다(요청에 한쪽만 실려도 막는다).
-    _check_separate_overlap(stored, canonical)
+    _check_separate_overlap(stored.value or {}, canonical)
 
-    write_setting(session, SHIPMENT_REFERENCE_SETTING_KEY, _merged(stored, canonical))
-    version = current_version + 1
+    _write(session, _merged(stored.value or {}, canonical), if_match_version)
+    version = stored.version + 1
     return _record(session, SystemSettingReceipt(
         read_receipt_id=str(uuid.uuid4()),
         actor_user_id=actor_user_id,
@@ -114,6 +113,15 @@ def update_shipment_reference_lists(
         resulting_version=version,
         expires_at=now + IDEMPOTENCY_REPLAY_WINDOW,
     ))
+
+
+def _write(session: Session, value: dict[str, Any], read_version: int) -> None:
+    """설정을 저장한다. 처음 저장하는 사이에 다른 쪽이 먼저 줄을 만들었으면 겹침 오류로 알린다."""
+    try:
+        write_setting(session, SHIPMENT_REFERENCE_SETTING_KEY, value, expected_version=read_version,
+                      description="ERP 출고 reference 리스트(SHIPMENT-REFERENCE-01)")
+    except SettingConflictError as error:
+        raise ShipmentReferenceConflictError(error.current_version) from error
 
 
 def _replay_of(

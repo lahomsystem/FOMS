@@ -17,7 +17,7 @@ from foms.core.cache import (
     invalidate_dashboard_families,
 )
 from foms.core.db import get_db
-from foms.core.settings import setting_version
+from foms.core.settings import saved_setting
 from foms.services.common.erp_shell_http import (
     apply_erp_shell_fragment_headers,
     wants_erp_shell_tab_body,
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 def _current_settings_version() -> int:
     """현재 reference collection 의 optimistic-lock version(없으면 0)."""
-    return setting_version(get_db(), ERP_SHIPMENT_SETTINGS_KEY)
+    return saved_setting(get_db(), ERP_SHIPMENT_SETTINGS_KEY).version
 
 
 def _reference_policy_decision():

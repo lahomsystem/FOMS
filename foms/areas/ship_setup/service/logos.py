@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from foms.core.clock import now_utc_naive
-from foms.core.settings import locked_setting, read_setting, write_setting
+from foms.core.settings import locked_setting, saved_setting, write_setting
 
 ORDERER_LOGOS_KEY = "orderer_logos"
 LOGO_KEY_PREFIX = "orderer:"
@@ -49,32 +49,23 @@ def _clean(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _entries_of(value: dict[str, Any]) -> list[dict[str, Any]]:
-    """저장된 목록. 한 번도 저장한 적이 없으면(빈 값) 기본 세 줄의 사본이다. 모두 지운 목록은 빈 값이 아니다."""
-    if not value:
-        return copy.deepcopy(list(SEED_ENTRIES))
-    return _clean(value)
+def _entries_of(value: Any) -> list[dict[str, Any]]:
+    """저장된 값에서 읽은 목록. 한 번도 저장한 적이 없으면(None) 기본 세 줄의 사본이다."""
+    return copy.deepcopy(list(SEED_ENTRIES)) if value is None else _clean(value)
 
 
 def load_entries(db: Any) -> list[dict[str, Any]]:
     """저장된 목록. 저장한 적이 없거나 DB 없이 부르면 기본 세 줄(복사본)."""
-    if db is None:
-        return copy.deepcopy(list(SEED_ENTRIES))
-    return _entries_of(read_setting(db, ORDERER_LOGOS_KEY))
+    return _entries_of(None if db is None else saved_setting(db, ORDERER_LOGOS_KEY).value)
 
 
 def _locked_entries(db: Any) -> list[dict[str, Any]]:
-    """설정을 잠그고 읽은 목록. 두 사람이 함께 고쳐도 한쪽이 지워지지 않는다.
-
-    저장한 적이 없으면 잠글 줄이 없어 기본 세 줄을 그대로 준다. 줄은 저장할 때 생긴다.
-    """
-    if not read_setting(db, ORDERER_LOGOS_KEY):
-        return _entries_of({})
-    return _entries_of(locked_setting(db, ORDERER_LOGOS_KEY))
+    """설정을 잠그고 읽은 목록. 두 사람이 함께 고쳐도 한쪽이 지워지지 않는다."""
+    return _entries_of(locked_setting(db, ORDERER_LOGOS_KEY).value)
 
 
 def _save(db: Any, entries: list[dict[str, Any]]) -> None:
-    write_setting(db, ORDERER_LOGOS_KEY, {"items": entries})
+    write_setting(db, ORDERER_LOGOS_KEY, {"items": entries}, description="발주사 로고 목록(도면 마법사)")
     db.commit()
 
 

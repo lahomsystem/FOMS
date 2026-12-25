@@ -77,7 +77,12 @@ def old_area(init: Path) -> str | None:
 
 def area_of(name: str, root: Path = ROOT) -> str:
     """파일의 구역 이름. 나눠 갖는 파일은 먼저 적힌 구역이다."""
-    return owners(root).get(name, [None])[0] or guess(name, root)
+    return areas_of(name, root)[0]
+
+
+def areas_of(name: str, root: Path = ROOT) -> list[str]:
+    """파일을 맡은 구역 모두. 나눠 갖는 파일은 둘 이상이다."""
+    return owners(root).get(name) or [guess(name, root)]
 
 
 def guess(name: str, root: Path = ROOT) -> str:
@@ -130,7 +135,7 @@ def main() -> int:
         if not test and not is_product(name):
             continue
         area = area_of(Path(name).name if test else name, a.root)
-        if not test and a.list in (owners(a.root).get(name) or [area]):
+        if not test and a.list in areas_of(name, a.root):
             print(name)
         text = (a.root / name).read_text(encoding="utf-8-sig", errors="replace")
         row = total[area]

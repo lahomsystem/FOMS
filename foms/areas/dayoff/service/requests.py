@@ -10,7 +10,7 @@ from foms.areas.dayoff.service.schedule import worker_day_counts, worker_work_da
 from foms.areas.ship_assign.service.item_workers import norm_name
 from foms.areas.ship_setup.service.reference_rules import _normalize_off_dates
 from foms.core.clock import format_datetime_kst, get_today_kst, now_utc_naive
-from foms.core.settings import locked_setting, setting_version, write_setting
+from foms.core.settings import locked_setting, write_setting
 from foms.services.erp_shipment_settings import (
     DEFAULT_ERP_WORKER_CAPACITY,
     ERP_SHIPMENT_SETTINGS_KEY,
@@ -332,7 +332,8 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
     Raises:
         DayoffError: 출고 설정 줄이 없거나 그 이름의 시공자가 없음(409).
     """
-    value = locked_setting(db, ERP_SHIPMENT_SETTINGS_KEY)
+    stored = locked_setting(db, ERP_SHIPMENT_SETTINGS_KEY)
+    value = stored.value or {}
     workers = value.get("construction_workers")
     target = norm_name(worker_name)
     index = next((i for i, w in enumerate(workers or [])
@@ -345,8 +346,8 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
     entry = dict(entry)
     entry["off_dates"] = sorted(set(_normalize_off_dates(list(entry.get("off_dates") or []) + list(dates))))
     workers[index] = entry
-    write_setting(db, ERP_SHIPMENT_SETTINGS_KEY, value)
-    version = setting_version(db, ERP_SHIPMENT_SETTINGS_KEY)
+    write_setting(db, ERP_SHIPMENT_SETTINGS_KEY, value, expected_version=stored.version)
+    version = stored.version + 1
     db.add(SecurityLog(user_id=actor_user_id, message=(
         f"SHIPMENT_REFERENCE_UPDATE key={ERP_SHIPMENT_SETTINGS_KEY} version={version} "
         f"source=INSTALLER_DAYOFF_APPROVE worker={entry['name']}")))

@@ -219,6 +219,15 @@ def test_real_repo_app_push_keeps_the_ratchet_and_status_budget_guards():
     assert "tests/harness/test_session_worktree.py" not in res["tests"]  # 임시 폴더에서 도구만 시험한다
 
 
+@pytest.mark.parametrize("path", ["foms/services/settlement_rows.py", "foms/areas/settlement/schemas.py", "static/js/admin/notices-form.js",
+                                  "frontend/settlement/main.ts", "templates/orders/layout.html", "tools/qa/moves/settlement/seen.json"])
+def test_real_repo_code_change_checks_that_new_code_is_in_step(path):
+    """옛 코드든 새 코드든 고치면, 두 벌이 맞는지 보는 시험을 푸시 전에 돌린다. 도구를 시험하는 파일은 도구를 고쳤을 때만 돌린다."""
+    res = sel.select([path], ROOT)
+    assert "tests/contracts/runtime/test_new_code_in_step.py" in res["tests"]
+    assert "tests/harness/test_in_step.py" not in res["tests"]
+
+
 def test_picks_tests_that_name_the_changed_module_and_not_others(tmp_path):
     res = pick(tmp_path, ["foms/services/orders/order_calc.py"])
     assert "tests/domains/test_orders.py" in res["tests"]
