@@ -1,94 +1,32 @@
 """첨부 이름으로 찾는 주소."""
 
+from __future__ import annotations
+
 from flask import jsonify, request
 
+from foms.areas.attachments.routes.common import failed
+from foms.areas.attachments.service.listing import SearchTerms, search_attachments
 from foms.core.auth import login_required
-from foms.core.clock import format_datetime_kst
 from foms.core.db import get_db
-from foms.core.files import file_download_url as build_file_download_url, file_view_url as build_file_view_url
-from foms.services.error_logging import log_handled_exception
-from models import Order, OrderAttachment
+
+
+def _typed(name: str) -> str:
+    """주소 뒤에 적어 보낸 글자. 앞뒤 빈칸은 뗀다."""
+    return request.args.get(name, "").strip()
 
 
 @login_required
 def api_search_attachments():
-    """Phase M: 전체 첨부/멀티미디어 메타데이터 검색 API."""
+    """모든 주문의 첨부를 이름 · 종류 · 주문 번호로 찾는다."""
     try:
-        db = get_db()
-        query_text = request.args.get("q", "").strip()
-        category = request.args.get("category", "").strip()
-        file_type = request.args.get("file_type", "").strip()
-        order_id_str = request.args.get("order_id", "").strip()
-
-        page = request.args.get("page", 1, type=int)
-        if page < 1:
-            page = 1
-        per_page = request.args.get("per_page", 50, type=int)
-        if per_page > 100:
-            per_page = 100
-
-        query = db.query(OrderAttachment).join(Order, OrderAttachment.order_id == Order.id)
-        query = query.filter(Order.status != "DELETED", Order.deleted_at.is_(None))
-
-        if query_text:
-            query = query.filter(OrderAttachment.filename.ilike(f"%{query_text}%"))  # perf-ok: bounded attachment search cold path
-        if category:
-            query = query.filter(OrderAttachment.category == category)
-        if file_type:
-            query = query.filter(OrderAttachment.file_type == file_type)
-        if order_id_str and order_id_str.isdigit():
-            query = query.filter(OrderAttachment.order_id == int(order_id_str))
-
-        total_count = query.count()
-        attachments = (
-            query.order_by(OrderAttachment.created_at.desc())
-            .offset((page - 1) * per_page)
-            .limit(per_page)
-            .all()
+        terms = SearchTerms(
+            text=_typed("q"), category=_typed("category"), file_type=_typed("file_type"), order_id=_typed("order_id"),
+            page=max(request.args.get("page", 1, type=int), 1),
+            per_page=min(request.args.get("per_page", 50, type=int), 100),
         )
-
-        results = []
-        for attachment in attachments:
-            storage_key = str(attachment.storage_key or "")
-            thumbnail_key = str(attachment.thumbnail_key) if attachment.thumbnail_key is not None else ""
-            results.append(
-                {
-                    "id": attachment.id,
-                    "order_id": attachment.order_id,
-                    "filename": attachment.filename,
-                    "file_type": attachment.file_type,
-                    "category": attachment.category or "measurement",
-                    "item_index": attachment.item_index,
-                    "file_size": attachment.file_size,
-                    "storage_key": storage_key,
-                    "key": storage_key,
-                    "thumbnail_key": thumbnail_key or None,
-                    "view_url": build_file_view_url(storage_key) if storage_key else "",
-                    "download_url": build_file_download_url(storage_key) if storage_key else "",
-                    "thumbnail_view_url": build_file_view_url(thumbnail_key) if thumbnail_key else None,
-                    "created_at": format_datetime_kst(attachment.created_at)
-                    if attachment.created_at is not None
-                    else None,
-                    "user_id": attachment.user_id,
-                }
-            )
-
-        return jsonify(
-            {
-                "success": True,
-                "total_count": total_count,
-                "page": page,
-                "per_page": per_page,
-                "total_pages": (total_count + per_page - 1) // per_page,
-                "attachments": results,
-            }
-        )
-    except Exception as e:
-        log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
-
-
-__all__ = ["api_search_attachments"]
+        return jsonify({"success": True, **search_attachments(get_db(), terms)})
+    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
+        return failed(e)
 
 
 NEW_VIEWS = {"attachments.api_search_attachments": api_search_attachments}

@@ -6,6 +6,7 @@ from typing import Any
 
 from flask import jsonify, request, session
 
+from foms.areas.attachments.routes.common import signed_in_user
 from foms.areas.attachments.schemas.categories import (
     DRAWING_ATTACHMENT_EXTRA_EXTENSIONS,
     allowed_erp_attachment_file,
@@ -17,9 +18,8 @@ from foms.areas.attachments.schemas.upload_keys import category_upload_allowed
 from foms.areas.attachments.schemas.upload_policy import ERP_MEDIA_ALLOWED_EXTENSIONS
 from foms.areas.attachments.service.events import (
     ATTACHMENT_ADDED,
-    _current_user,
-    _invalidate_attachment_caches,
     emit_attachment_event,
+    invalidate_attachment_caches,
 )
 from foms.areas.attachments.service.shape import (
     bind_as_log_id_for_upload,
@@ -75,7 +75,7 @@ def api_order_attachments_upload(order_id):
         # 완료 주문 AS 도면(사용자 2026-11-11 "AS 도면 시작 창에서만"): 도면팀의 AS 사진은 주문을 읽은 뒤
         # 본인이 접수까지 하고 연 차수인지 보고 따로 판정한다 — 그 밖은 지금처럼 403.
         as_starter_check = False
-        if not category_upload_allowed(_current_user(), category):
+        if not category_upload_allowed(signed_in_user(), category):
             if category != "as":
                 return jsonify({"success": False, "message": "이 업로드를 수행할 권한이 없습니다."}), 403
             as_starter_check = True
@@ -103,18 +103,18 @@ def api_order_attachments_upload(order_id):
         if not order:
             return jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404
         if as_starter_check and not drawing_starter_may_upload_as_photo(
-            _current_user(), order.structured_data if isinstance(order.structured_data, dict) else {},
+            signed_in_user(), order.structured_data if isinstance(order.structured_data, dict) else {},
             request.form.get("as_log_id"),
         ):
             return jsonify({"success": False, "message": "이 업로드를 수행할 권한이 없습니다."}), 403
-        blocked = drawing_final_ack_block(_current_user(), order, category, request.form.get(DRAWING_ACK_FIELD))
+        blocked = drawing_final_ack_block(signed_in_user(), order, category, request.form.get(DRAWING_ACK_FIELD))
         if blocked:
             return jsonify(blocked[0]), blocked[1]
 
         # AS-FRESH-01: 어느 AS 기록의 파일인지(선택). 주문 로드 후에 검증한다 —
         # 항목 존재 확인이 structured_data 를 필요로 한다.
         ok_log, as_log_id, log_err = bind_as_log_id_for_upload(
-            db, order, category, request.form.get("as_log_id"), _current_user()
+            db, order, category, request.form.get("as_log_id"), signed_in_user()
         )
         if not ok_log:
             return jsonify({"success": False, "message": log_err}), 400
@@ -177,7 +177,7 @@ def api_order_attachments_upload(order_id):
                 user_id=session.get("user_id"),
             )
             db.add(attachment)
-            emit_attachment_event(db, attachment, ATTACHMENT_ADDED)
+            emit_attachment_event(db, attachment, ATTACHMENT_ADDED, actor_id=session.get("user_id"))
             db.commit()
         except Exception:
             try:
@@ -190,12 +190,12 @@ def api_order_attachments_upload(order_id):
             # 도면팀 넘기기 창 업로드는 표지로 걸러 낸다. 직접 올린 도면만 관리자에게 묻는다(예외는 삼킴).
             if not is_transfer_upload(request.form.get(TRANSFER_UPLOAD_FIELD)):
                 after_drawing_upload(db, order, [attachment.id])
-        _invalidate_attachment_caches()
+        invalidate_attachment_caches()
         db.refresh(attachment)
         if file_type == "image" and storage_key:
             schedule_order_attachment_thumbnail_generation(attachment.id, storage_key)
 
-        current_user = _current_user()
+        current_user = signed_in_user()
         return jsonify(
             {
                 "success": True,

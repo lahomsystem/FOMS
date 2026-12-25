@@ -158,10 +158,11 @@ def _purged_orders(db):
                                    storage_key=key, thumbnail_key=small))
         db.add_all([_ticket(order, f"t{number}", NOW),
                     UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW, object_keys=[f"drafts/{number}.jpg", 3, "", None]),
+                    UploadDraft(order_id=order.id, kind="as_cycle", expires_at=NOW, object_keys=None),
                     DrawingWizardPending(order_id=order.id, object_key=f"exports/{number}.png", expires_at=NOW)])
 
 
-@pytest.mark.parametrize("ids", [[], [1], [2], [3, 1, 3], ["4", 5], [99], [1, 2, 3, 4, 5]])
+@pytest.mark.parametrize("ids", [[], [1], [2], [3, 1, 3], ["4", 5], [99], [40, 3], [1, 2, 3, 4, 5]])
 def test_the_same_files_are_picked_for_deletion(pair, ids):
     _fill(pair, _purged_orders)
     with Session(pair[0]) as old, Session(pair[1]) as new:
@@ -197,11 +198,14 @@ def test_deletion_goes_on_after_a_failure(monkeypatch, targets):
     seen = []
     for module in (old_order, new_order):
         bucket = _Bucket(broken=("bad", "orders/2/"), refused=("no", "orders/3/"))
+        noted = []
         monkeypatch.setattr(module, "get_storage", lambda bucket=bucket: bucket)
-        seen.append((module.delete_storage_targets(targets), bucket.asked))
+        monkeypatch.setattr(module, "log_handled_exception", noted.append)
+        seen.append((module.delete_storage_targets(targets), bucket.asked, noted))
     assert seen[0] == seen[1]
     if targets.get("keys"):
-        assert seen[1] == ((5, 3), ["orders/1/", "orders/2/", "orders/3/", "a", "bad", "no", "b"])
+        assert seen[1][:2] == ((5, 3), ["orders/1/", "orders/2/", "orders/3/", "a", "bad", "no", "b"])
+        assert len(seen[1][2]) == 2
 
 
 def _outbox(db, domain, payload, **more):
@@ -230,6 +234,9 @@ def _waiting(db):
         db.add(DrawingWizardPending(id=number, order_id=order.id, object_key=f"exports/{state}.png", expires_at=NOW, state=state))
         db.flush()
         _outbox(db, "WIZARD_PENDING", {}, wizard_pending_id=number)
+    for payload in ({"object_key": " a/spaced.jpg "}, {"object_key": "a/free.pdf"}, ["a/free.jpg"]):
+        _outbox(db, "ORDER_EVENT", payload, order_event_id=event.id)
+    _outbox(db, "WIZARD_PENDING", {}, wizard_pending_id=99)
 
 
 def _handle(module, engine, number, bucket, monkeypatch):
@@ -248,7 +255,7 @@ def _handle(module, engine, number, bucket, monkeypatch):
 def test_waiting_deletions_end_the_same(pair, monkeypatch, refused):
     _fill(pair, _waiting)
     asked = {}
-    for number in range(1, 12):
+    for number in range(1, 16):
         old, new = (_handle(module, engine, number, _Bucket(refused=refused), monkeypatch) for module, engine in zip((old_delete, new_delete), pair))
         assert old == new
         asked[number] = (new[0], len(new[2]) > 0)
@@ -256,6 +263,7 @@ def test_waiting_deletions_end_the_same(pair, monkeypatch, refused):
     failed = "StorageDeleteError" if refused else None
     assert [asked[number] for number in (1, 2, 3, 4, 6, 7, 9, 10)] == [
         (None, False), (None, False), (failed, True), (failed, True), (None, False), (None, False), (failed, True), (None, False)]
+    assert [asked[number][1] for number in (12, 13, 14, 15)] == [True, True, False, False]
 
 
 def test_a_row_without_a_session_is_refused(pair):

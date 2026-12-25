@@ -290,7 +290,7 @@ def api_order_attachments_complete(order_id):
         )
         db.add(attachment)
         # ATTACH-LIFE-01: direct upload 도 업로드 API 와 동일하게 ATTACHMENT_ADDED 를 남긴다.
-        emit_attachment_event(db, attachment, ATTACHMENT_ADDED)
+        emit_attachment_event(db, attachment, ATTACHMENT_ADDED, actor_id=session.get("user_id"))
         db.commit()
         if category == "drawing":
             # 도면팀 넘기기 창 업로드는 표지로 걸러 낸다. 직접 올린 도면만 관리자에게 묻는다(예외는 삼킴).

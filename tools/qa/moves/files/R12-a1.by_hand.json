@@ -46,5 +46,61 @@
   "_thumbnail_executor": {
     "why": "옛 코드가 이미 만든 일꾼 줄을 함께 쓴다. 따로 만들면 동시에 도는 수가 두 배가 된다.",
     "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "foms/services/order_attachment_permissions.py:_manager_name_db_lookup_matches": {
+    "why": "앱 밖에서 불렸는지 묻던 줄을 뺐다. 새 구역에서는 요청 안에서만 부른다. 나머지는 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_manager_is_recognized_by_name_or_number_the_same"
+  },
+  "foms/api/files/order_routes.py:_current_user": {
+    "why": "routes/common.py 의 signed_in_user 로 옮겼다. 로그인한 사람을 찾는 법은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_every_kind_of_person_gets_the_same_list"
+  },
+  "foms/api/files/order_routes.py:_actor_user_id": {
+    "why": "routes/common.py 의 signed_in_user_id 로 옮기고, 번호를 부르는 쪽이 넘긴다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:emit_attachment_event": {
+    "why": "로그인한 사람의 번호를 안에서 찾지 않고 actor_id 로 받는다. 남기는 기록은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:_audit_attachment_event": {
+    "why": "로그인한 사람의 번호를 안에서 찾지 않고 actor_id 로 받는다. 남기는 기록은 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_deleted_file_waits_before_it_leaves_the_storage"
+  },
+  "foms/api/files/order_routes.py:_invalidate_attachment_caches": {
+    "why": "다른 파일이 부르므로 이름 앞의 밑줄을 뗐다(invalidate_attachment_caches). 비우는 캐시와 차례는 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:_annotate_drawing_final_rank": {
+    "why": "service/listing.py 로 옮겼다. 매기는 순번은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_list_marks_what_the_screen_needs"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_list": {
+    "why": "거를 것 읽기와 목록 만들기를 따로 나눴다. 확인하는 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_list_filters_match"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_patch": {
+    "why": "바꿀 값 읽기, 권한 확인, 고치기를 따로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_reorder": {
+    "why": "받은 값 읽기와 차례 저장을 따로 나눴다. 확인하는 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_wrong_orders_are_refused_the_same"
+  },
+  "foms/api/files/search.py:api_search_attachments": {
+    "why": "찾는 말 읽기와 찾기를 따로 나눴다. 찾는 조건과 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_search_finds_the_same_files"
+  },
+  "foms/api/files/search.py:__all__": {
+    "why": "부르는 곳이 없어 뺐다. 새 주소는 NEW_VIEWS 로 잇는다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_search_finds_the_same_files"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_delete": {
+    "why": "지금 도면인지 보기와 지우기를 따로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_every_kind_of_person_deletes_the_same"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_restore": {
+    "why": "파일이 남았는지 보기와 되살리기를 따로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_restore_depends_on_whether_the_file_is_left"
   }
 }
