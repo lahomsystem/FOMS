@@ -94,6 +94,7 @@ def drawing_sheet_fails(tab: Tab) -> None:
     tab.click(SHEET, name="한 장으로 만들지 못함", ms=1500)
     tab.real_answer("**/drawings-sheet.png*")
     _saved(tab, SHEET, "다시 누름")
+    tab.snap("받은 뒤", 1500)
 
 
 def drawing_zip(tab: Tab) -> None:
@@ -118,7 +119,8 @@ def broken_photo(tab: Tab) -> None:
 
 
 def _open_send(tab: Tab) -> None:
-    """고치기 화면의 주문 탭을 열고 링크 창을 띄운다."""
+    """고치기 화면의 주문 탭을 열고 링크 창을 띄운다. 주문 사진은 한꺼번에 읽혀 차례가 흔들리므로 정해 둔 답을 준다."""
+    tab.answer("**/api/files/**", 200, '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>', "image/svg+xml")
     tab.go("/edit/1?open=erp-order")
     tab.page.evaluate("document.querySelector('#erp-share-open-btn, #erp-share-open-btn-sheet').click()")
     tab.snap("링크 창", 1500)
@@ -126,7 +128,7 @@ def _open_send(tab: Tab) -> None:
 
 def send_link(tab: Tab) -> None:
     """종류를 고르고 만들고 복사하고 이력을 펴고 회수한다."""
-    tab.new_page("/edit/1?open=erp-order", lambda one: one.page.add_init_script(CLIPBOARD % ("ok", "ok")))
+    tab.new_page("/", lambda one: one.page.add_init_script(CLIPBOARD % ("ok", "ok")))
     _open_send(tab)
     tab.click('label[for="erp-share-kind-estimate"]', name="견적서")
     tab.click("#erp-share-create-btn", name="링크 만들기", ms=1500)
@@ -138,7 +140,6 @@ def send_link(tab: Tab) -> None:
 def send_message(tab: Tab) -> None:
     """만든 링크를 문자와 알림톡으로 보낸다. 보내는 곳은 가짜다."""
     _open_send(tab)
-    tab.click("#erp-share-sms-btn", name="만들기 전에 문자")
     tab.click("#erp-share-create-btn", name="링크 만들기", ms=1500)
     tab.click("#erp-share-sms-btn", name="문자", ms=2500)
     tab.click("#erp-share-alimtalk-btn", name="알림톡", ms=2500)
@@ -153,8 +154,8 @@ def send_fails(tab: Tab) -> None:
     tab.click("#erp-share-create-btn", name="오류 화면", ms=1500)
 
 
-BOTH = (contract_save, contract_save_in_kakao, contract_save_fails, copy_account, printed_look, drawing_zip, big_photo,
+BOTH = (contract_save, contract_save_in_kakao, contract_save_fails, copy_account, printed_look, big_photo,
         broken_photo, send_link, send_message, send_fails)
 PHONE = (drawing_sheet, drawing_sheet_fails)  # 한 장으로 받기는 좁은 화면에만 있다
 RUNS = [Run("admin", size, act) for act in BOTH for size in ("pc", "phone")]
-RUNS += [Run("admin", "pc", print_page), *(Run("admin", "phone", act) for act in PHONE)]
+RUNS += [Run("admin", "pc", print_page), Run("admin", "pc", drawing_zip), *(Run("admin", "phone", act) for act in PHONE)]

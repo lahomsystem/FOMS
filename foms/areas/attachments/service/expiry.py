@@ -5,15 +5,16 @@ from __future__ import annotations
 import datetime
 from typing import Callable
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import or_, select
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from foms.core.clock import now_utc_naive
+from foms.core.db import hold_lock
 from foms.core.jobs import enqueue_side_effect
 from models import OrderItemIdentity, UploadDraft, UploadTicket
 
-_UPLOAD_EXPIRY_LOCK_KEY = "foms:upload_expiry_scan"
+_SCAN_LOCK = "upload_expiry_scan"
 _STORAGE_DELETE = "STORAGE_DELETE"
 DEFAULT_SCAN_LIMIT = 100
 
@@ -94,56 +95,38 @@ def _claim_expired_drafts(session: Session, *, now: datetime.datetime, limit: in
     return len(drafts), deletes
 
 
+def _expire_all(session: Session, *, now: datetime.datetime, limit: int, pg: bool) -> dict:
+    """표와 임시 첨부를 한 번에 저장한다. 하나라도 틀어지면 둘 다 남지 않는다."""
+    tickets = _claim_expired_tickets(session, now=now, limit=limit, pg=pg)
+    drafts, draft_deletes = _claim_expired_drafts(session, now=now, limit=limit, pg=pg)
+    session.commit()
+    return {
+        "skipped": 0,
+        "tickets_expired": tickets,
+        "drafts_expired": drafts,
+        "storage_deletes": tickets + draft_deletes,
+    }
+
+
 def run_upload_expiry_scan_once(
     engine: Engine,
     *,
     limit: int = DEFAULT_SCAN_LIMIT,
     now_fn: Callable[[], datetime.datetime] = now_utc_naive,
 ) -> dict:
-    """만료·orphan ticket/draft 를 bounded scan 으로 정리한다(SIDEFX worker 300s scan 이 호출).
+    """기한이 지난 올리기 표와 임시 첨부를 치우고, 올라간 파일은 지우도록 줄 세운다.
 
-    advisory lock 으로 replica 간 직렬화(못 잡으면 skip)하고, 티켓/드래프트 각각 최대
-    ``limit`` 행을 claim → terminal 전이 + ``STORAGE_DELETE`` outbox enqueue 를 **한
-    트랜잭션**으로 commit 한다(재호출 idempotent).
+    뒤에서 도는 일꾼이 5분마다 부른다. 여러 대가 함께 불러도 한 대만 하고, 다시 불러도 같은 것을 두 번 줄 세우지 않는다.
 
     Args:
-        engine: 대상 DB 엔진(worker 소유).
-        limit: 티켓/드래프트 각각 이번 scan 에서 처리할 최대 행 수(bounded).
-        now_fn: 기준 시각 factory(테스트 주입용).
+        engine: 일꾼이 쓰는 DB.
+        limit: 이번에 치울 표와 임시 첨부의 수. 저마다 이만큼까지 한다.
+        now_fn: 지금 시각을 주는 함수. 시험에서 바꾼다.
 
     Returns:
-        ``{"skipped", "tickets_expired", "drafts_expired", "storage_deletes"}``. lock 을
-        못 잡으면 ``{"skipped": 1, ...0}``.
+        ``{"skipped", "tickets_expired", "drafts_expired", "storage_deletes"}``. 다른 대가 하고 있으면 ``skipped`` 만 1 이다.
     """
-    pg = _is_pg(engine)
-    session_local = sessionmaker(bind=engine)
-    s = session_local()
-    try:
-        if pg:
-            got = s.execute(
-                text("SELECT pg_try_advisory_lock(hashtext(:k))"),
-                {"k": _UPLOAD_EXPIRY_LOCK_KEY},
-            ).scalar()
-            if not got:
-                return {"skipped": 1, "tickets_expired": 0,
-                        "drafts_expired": 0, "storage_deletes": 0}
-        try:
-            now = now_fn()
-            tickets = _claim_expired_tickets(s, now=now, limit=limit, pg=pg)
-            drafts, draft_deletes = _claim_expired_drafts(s, now=now, limit=limit, pg=pg)
-            s.commit()
-            return {
-                "skipped": 0,
-                "tickets_expired": tickets,
-                "drafts_expired": drafts,
-                "storage_deletes": tickets + draft_deletes,
-            }
-        finally:
-            if pg:
-                s.execute(
-                    text("SELECT pg_advisory_unlock(hashtext(:k))"),
-                    {"k": _UPLOAD_EXPIRY_LOCK_KEY},
-                )
-                s.commit()
-    finally:
-        s.close()
+    with Session(engine) as session, hold_lock(session, _SCAN_LOCK) as held:
+        if not held:
+            return {"skipped": 1, "tickets_expired": 0, "drafts_expired": 0, "storage_deletes": 0}
+        return _expire_all(session, now=now_fn(), limit=limit, pg=_is_pg(engine))

@@ -1,0 +1,14 @@
+{
+  "foms/services/upload_cleanup.py:_UPLOAD_EXPIRY_LOCK_KEY": {
+    "why": "잠금을 쥐는 일을 core 의 hold_lock 에 맡겼다. 이름 앞의 foms: 는 거기서 붙이므로 옛 서버와 같은 잠금을 쥔다.",
+    "test": "tests/domains/test_attachments_new_cleanup.py::test_scan_steps_back_while_another_server_is_scanning"
+  },
+  "foms/services/upload_cleanup.py:run_upload_expiry_scan_once": {
+    "why": "잠금은 core 의 hold_lock 이 쥐고, 한 번 치우는 일은 _expire_all 로 나눴다. 고르는 줄 · 줄 세우는 일 · 돌려주는 값은 같다.",
+    "test": "tests/domains/test_attachments_new_cleanup.py::test_scan_expires_the_same_rows"
+  },
+  "foms/services/order_storage_cleanup.py:storage_targets_for_orders": {
+    "why": "표에서 모으기 · 도면에서 모으기 · 주문에서 모으기를 세 함수로 나눴다. 고른 파일 목록은 글자 그대로 같다.",
+    "test": "tests/domains/test_attachments_new_cleanup.py::test_the_same_files_are_picked_for_deletion"
+  }
+}

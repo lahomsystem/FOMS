@@ -42,14 +42,14 @@ def _object_key(row: DomainSideEffectOutbox) -> Optional[str]:
 def _delete_object(object_key: str) -> None:
     """R2 object 1개와 그 목록 작은 그림 형제(``sthumb320_`` · ``sthumb640_<이름>.jpg``)를 삭제한다(idempotent).
 
-    작은 그림은 원본 key 에서 이름을 계산하므로(SPEC 2026-11-19-list-drawing-small-image §3-4) 첨부 행에 적혀
+    작은 그림은 원본 key 에서 이름을 계산하므로 첨부 행에 적혀
     있지 않다 — 원본을 지울 때 같이 지운다. 없는 key 삭제는 성공이다(S3 DeleteObject). 실패면
     :class:`StorageDeleteError` (원본 · 형제 모두 — 다시 시도해도 지운 것을 또 지울 뿐이다).
     """
     storage = get_storage()
     keys = [object_key]
     if is_list_thumb_source(object_key):
-        keys.extend(list_thumb_sibling_keys(object_key))  # 320 · 640(SPEC 2026-11-20-mid-size-image) — 없어도 성공
+        keys.extend(list_thumb_sibling_keys(object_key))  # 320 · 640. 없어도 성공
     for key in keys:
         if storage.delete_file(key) is False:
             raise StorageDeleteError(f"R2 delete failed for object_key {key!r}")

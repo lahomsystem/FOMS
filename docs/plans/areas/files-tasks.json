@@ -333,7 +333,8 @@
     "foms/areas/attachments/service/storage_delete.py",
     "foms/areas/attachments/service/expiry.py",
     "foms/areas/attachments/service/order_cleanup.py",
-    "foms/areas/attachments/queries/purge.py"
+    "foms/areas/attachments/schemas/purge_policy.py",
+    "tests/domains/test_attachments_new_cleanup.py"
    ],
    "worker": "fixer",
    "model": "opus",
@@ -525,7 +526,6 @@
     "frontend/share/send-create.ts",
     "frontend/share/send-kakao.ts",
     "frontend/share/send-message.ts",
-    "frontend/share/send.css",
     "frontend/share/send-parts.ts",
     "frontend/share/css/send.css",
     "tests/frontend/share/send-support.ts",
