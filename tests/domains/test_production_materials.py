@@ -377,7 +377,7 @@ def test_changed_drawing_is_flagged_when_key_differs(client, switch_on):
 # 옛 save_sheet 와 새 save_sheet 가 같은 답 · 같은 저장을 남기는가
 # --------------------------------------------------------------------------- #
 def test_old_and_new_save_sheet_answer_and_store_the_same(app, switch_on):
-    worker, outsider = _person("김재단"), _person("이영업", team="SALES")
+    worker, mate, outsider = _person("김재단"), _person("박재단"), _person("이영업", team="SALES")
     mdf, off = _material(), _material("단종 판", active=False)
     old_id = _order()
     new_id = _twin(old_id)
@@ -410,6 +410,10 @@ def test_old_and_new_save_sheet_answer_and_store_the_same(app, switch_on):
         (worker, second, [{"name": "Hinge", "unit": "개", "qty": 1, "model_no": "a-1"}, {"name": "hinge", "unit": "개", "qty": 2, "model_no": "A-1"},
                           {"name": "HINGE", "unit": "장", "qty": 1}, {"name": "단종 판", "unit": "장", "qty": 1}], False),
         (worker, first, [{"material_id": mdf, "qty": 7, "model_no": " z-9 "}, {"material_id": mdf, "qty": 1, "model_no": "Z-9"}], False),
+        # 모델 번호만 바꾼 줄도 새로 저장하고, 다른 사람이 수량을 고쳐도 처음 넣은 사람은 그대로 둔다
+        (worker, first, [{"material_id": mdf, "qty": 8, "model_no": "z-8"}, {"name": "못", "unit": "개", "qty": 1}], False),
+        (mate, first, [{"material_id": mdf, "qty": 9, "model_no": "z-8"}, {"name": "못", "unit": "개", "qty": 2}], False),
+        (mate, first, [{"name": "18T MDF", "unit": "장", "qty": 9, "model_no": "z-7"}], False),
         (outsider, first, [], False),
     ]
     seen = set()
@@ -422,3 +426,19 @@ def test_old_and_new_save_sheet_answer_and_store_the_same(app, switch_on):
     assert {True, False, "MATERIAL_OFF", "NOT_FOUND", "BAD_REQUEST", "TOO_MANY_LINES", "DRAWING_NOT_CURRENT", "FORBIDDEN"} <= seen
     assert _run_save(new_write, worker, 987654, first, [], False) == _run_save(old_write, worker, 987654, first, [], False)
     assert _saved(old_id)["events"] and _saved(old_id)["logs"]
+
+
+def test_new_save_keeps_when_a_line_was_first_written(app, switch_on):
+    """수량만 고친 줄은 처음 넣은 때가 그대로고, 고친 때만 새로 적힌다. 모델 번호가 다르면 새 줄이다."""
+    worker, mdf, order_id = _person("김재단"), _material(), _order()
+    ident = _idents(order_id)[0]
+
+    def saved(qty: int, model: str) -> tuple:
+        answer = _run_save(new_write, worker, order_id, ident, [{"material_id": mdf, "qty": qty, "model_no": model}], False)
+        assert answer[0] == "저장"
+        row = uses(order_id)[0]
+        return row.created_at, row.updated_at
+
+    first, again, other = saved(1, "z-1"), saved(2, "z-1"), saved(2, "z-2")
+    assert again[0] == first[0] and again[1] > first[1]
+    assert other[0] > first[0]
