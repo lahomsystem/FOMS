@@ -7,12 +7,12 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.queries.household_links import link_by_id
 from foms.areas.naver.service.axes import extract_place_status
-from foms.areas.naver.queries.household_links import link_by_id, links_with_order_no
 from foms.areas.naver.service.claim_phase import extract_claim, is_money_back_claim
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.detail import NaverMappingError, unwrap_detail
-from foms.areas.naver.service.link_state import household_key
+from foms.areas.naver.service.household import links_of_house
 from foms.areas.naver.service.order_fields import build_payment_info
 from models import ExternalOrderLink
 
@@ -53,17 +53,8 @@ def summarize_link_household(session: Session, *, link_id: int,
 
 def _group_siblings_for_attach(session: Session,
                                link: ExternalOrderLink) -> list[ExternalOrderLink]:
-    """같은 집의 연결 줄 전부. 이미 주문에 붙은 줄도 함께 모아야 되돌리기가 반쪽이 되지 않는다.
-
-    주문번호만 보면 주소가 다른 집까지 묶이므로 :func:`household_key` 로 한 번 더 거른다.
-    """
-    order_no = (link.external_order_no or "").strip()
-    if not order_no:
-        return [link]
-    rows = links_with_order_no(session, order_no, channel=CHANNEL)
-    base_key = household_key(link)
-    same_house = [row for row in rows if household_key(row) == base_key]
-    return same_house or [link]
+    """같은 집의 연결 줄 전부. 이미 주문에 붙은 줄도 함께 모아야 되돌리기가 반쪽이 되지 않는다."""
+    return links_of_house(session, link)
 
 
 #: 원본이 없거나 깨졌을 때의 요약. 발주 여부와 쿠폰은 '없음'이 아니라 '모름'이다.

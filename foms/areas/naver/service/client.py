@@ -1,15 +1,14 @@
-"""네이버 커머스 API 를 부르는 한 문."""
+"""네이버 커머스 API 를 부르는 한 문. 토큰을 챙기고, 요청을 보내고, 다시 보낼지 정한다."""
 
 from __future__ import annotations
 
-import logging
-
+import dataclasses
 import hashlib
 import json
+import logging
 import os
 import time
-from datetime import date, datetime
-from typing import Any, Optional, Sequence
+from typing import Any, Optional
 
 import requests
 
@@ -18,16 +17,8 @@ from foms.areas.naver.service.client_base import (
     BACKOFF_CAP_SECONDS,
     BASE_URL,
     CLAIM_CALL_SPACER,
-    CallSpacer,
     DEFAULT_MAX_RETRIES,
-    DEFAULT_SETTLE_PERIOD_TYPE,
     DEFAULT_TIMEOUT_SECONDS,
-    DETAIL_BATCH_SIZE,
-    LAST_CHANGED_LIMIT,
-    LAST_CHANGED_MAX_PAGES,
-    NaverCommerceAuthError,
-    NaverCommerceError,
-    NaverCommerceHTTPError,
     QUOTA_LIMIT_HEADER,
     RATE_LIMIT_BURST_HEADER,
     RATE_LIMIT_REMAINING_HEADER,
@@ -35,26 +26,40 @@ from foms.areas.naver.service.client_base import (
     RATE_LIMIT_RETRY_DELAY_SECONDS,
     RATE_LIMIT_WARN_REMAINING,
     RETRYABLE_STATUS,
-    SETTLE_MAX_PAGE_SIZE,
     TOKEN_REFRESH_MARGIN_SECONDS,
+    CallSpacer,
+    NaverCommerceAuthError,
+    NaverCommerceError,
+    NaverCommerceHTTPError,
     TokenCache,
-    _format_ts,
     _header_int,
     _header_text,
     build_signature,
     default_token_cache,
-    iter_time_windows,
 )
-from foms.areas.naver.service.settle_enums import PERIOD_TYPES, SETTLE_DECISION_TYPES, SETTLE_TYPES
+from foms.areas.naver.service.client_claims import ClaimCalls
+from foms.areas.naver.service.client_dispatch import DispatchCalls
+from foms.areas.naver.service.client_orders import OrderCalls
+from foms.areas.naver.service.client_settle import SettleCalls
+from foms.core.cache import cache_name
 
 logger = logging.getLogger(__name__)
 
 
-class NaverCommerceClient:
-    """커머스API 읽기 클라이언트(토큰 캐시 + 재시도 내장).
+@dataclasses.dataclass
+class _Tries:
+    """요청 하나를 몇 번 다시 보냈는지, 더 보내도 되는지."""
 
-    WORKER 프로세스에서만 인스턴스화한다(§3.1 IP 제약). 스레드 안전성은 보장하지 않으며,
-    폴링 루프 한 개가 한 인스턴스를 쓰는 사용을 전제한다.
+    retry: bool
+    token_left: bool
+    rate_limit_left: bool
+    attempt: int = 0
+
+
+class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
+    """네이버 커머스 API 클라이언트. 모든 호출이 :meth:`_request` 하나를 거쳐 나간다.
+
+    네이버가 허락한 IP 에서 도는 WORKER 에서만 만든다. 스레드 여럿이 한 개를 나눠 쓰지 않는다.
     """
 
     def __init__(
@@ -101,13 +106,11 @@ class NaverCommerceClient:
         #: 멈추고 워터마크를 전진시키지 않는다. 헤더가 없는 응답이면 ``None`` 으로 돌아간다.
         self.last_quota_limit_header: Optional[str] = None
 
-    # -- 토큰 ------------------------------------------------------------- #
-
     @property
     def _cache_key(self) -> str:
         """client_id를 해시해 캐시 키를 만든다(원문을 Redis에 남기지 않는다)."""
         digest = hashlib.sha256(self.client_id.encode("utf-8")).hexdigest()[:16]
-        return f"foms:naver_commerce:token:{digest}"
+        return cache_name("naver_commerce", "token", digest)
 
     def get_access_token(self, *, force_refresh: bool = False) -> str:
         """유효한 액세스 토큰을 준다(캐시 히트면 발급하지 않는다).
@@ -154,716 +157,6 @@ class NaverCommerceClient:
             )
         return str(token), int(payload.get("expires_in") or 3600)
 
-    # -- 조회 ------------------------------------------------------------- #
-
-    def get_last_changed_statuses(self, start: datetime, end: datetime) -> list[dict]:
-        """한 구간의 상태 변경 이벤트를 그대로 돌려준다(필터 없음).
-
-        구간이 API 상한을 넘으면 :func:`iter_time_windows` 로 잘라 순회하고, 한 창의
-        응답이 상한(300건)을 넘어 ``data.more`` 가 오면 그 창 안에서 **이어받는다**.
-
-        이어받기를 하지 않으면 300건을 넘는 창에서 나머지가 **조용히 사라진다** — 5분 주기
-        정상 스윕에서는 드물지만 하루 창을 훑는 백필에서는 확실히 걸린다. 문서(2026-09-01)
-        규정: ``more.moreFrom`` 을 다음 요청의 시작 일시로, ``more.moreSequence`` 를 같은
-        일시 안의 구분자로 보낸다.
-
-        Args:
-            start: 구간 시작(naive면 KST로 간주).
-            end: 구간 끝.
-
-        Returns:
-            ``lastChangeStatuses`` 항목 리스트(원본 dict). 각 항목에 ``productOrderId`` 가 있다.
-        """
-        collected: list[dict] = []
-        for window_start, window_end in iter_time_windows(start, end):
-            collected.extend(self._changed_window(window_start, window_end))
-        return collected
-
-    def _changed_window(self, window_start: datetime, window_end: datetime) -> list[dict]:
-        """한 시간창을 ``more`` 이어받기까지 포함해 끝까지 읽는다.
-
-        Args:
-            window_start: 창 시작.
-            window_end: 창 끝(이어받는 동안 고정된다 — 끝을 옮기면 범위가 새로 열린다).
-
-        Returns:
-            그 창의 변경 이벤트 전부(쪽수 상한에 걸리면 거기까지 + 경고 로그).
-        """
-        rows: list[dict] = []
-        params: dict[str, Any] = {
-            "lastChangedFrom": _format_ts(window_start),
-            "lastChangedTo": _format_ts(window_end),
-            "limitCount": LAST_CHANGED_LIMIT,
-        }
-        for page in range(1, LAST_CHANGED_MAX_PAGES + 1):
-            payload = self._request(
-                "GET", "/v1/pay-order/seller/product-orders/last-changed-statuses",
-                params=params,
-            )
-            data = payload.get("data") or {}
-            chunk = data.get("lastChangeStatuses") or []
-            rows.extend(chunk)
-            logger.info("[NAVER] 변경분 %s ~ %s (%d쪽): %d건",
-                        _format_ts(window_start), _format_ts(window_end), page, len(chunk))
-            more = data.get("more") or {}
-            more_from = (more or {}).get("moreFrom")
-            if not more_from:
-                break
-            if not chunk:
-                # 진척 없는 이어받기 — 같은 요청을 무한히 반복하지 않는다.
-                logger.warning("[NAVER] more 가 왔는데 항목이 0건이라 이어받기를 멈춘다(%s)", more_from)
-                break
-            params = dict(params)
-            params["lastChangedFrom"] = str(more_from)
-            more_sequence = (more or {}).get("moreSequence")
-            if more_sequence is not None:
-                params["moreSequence"] = str(more_sequence)
-            else:
-                params.pop("moreSequence", None)
-        else:
-            # for-else: 상한까지 돌고도 more 가 남았다. 잘렸다는 사실을 조용히 넘기지 않는다.
-            logger.warning("[NAVER] 변경분 이어받기 쪽수 상한(%d) 도달 — %s ~ %s 구간 일부만 읽었다",
-                           LAST_CHANGED_MAX_PAGES, _format_ts(window_start), _format_ts(window_end))
-        return rows
-
-    def get_product_orders(self, product_order_ids: Sequence[str]) -> list[dict]:
-        """상품주문 상세를 배치로 조회한다(배치 크기 초과분은 나눠 호출).
-
-        Args:
-            product_order_ids: ``productOrderId`` 목록. 빈 목록이면 호출하지 않는다.
-
-        Returns:
-            상세 dict 리스트(원본 그대로 — 매핑은 호출자 몫).
-        """
-        ids = [str(x) for x in product_order_ids if x]
-        if not ids:
-            return []
-        details: list[dict] = []
-        for offset in range(0, len(ids), DETAIL_BATCH_SIZE):
-            batch = ids[offset:offset + DETAIL_BATCH_SIZE]
-            payload = self._request(
-                "POST", "/v1/pay-order/seller/product-orders/query",
-                json_body={"productOrderIds": batch},
-                headers={"Content-Type": "application/json"},
-            )
-            details.extend(payload.get("data") or [])
-        return details
-
-    # -- 쓰기 (T16-G) — WORKER 에서만 호출된다 -------------------------------- #
-
-    def confirm_place_orders(self, product_order_ids: Sequence[str]) -> dict:
-        """발주확인 처리 — ``placeOrderStatus`` 를 확인 완료로 올린다.
-
-        결제완료 뒤 판매자가 "이 주문 받았다"를 네이버에 알리는 단계다. 이걸 안 하면 발송
-        단계로 넘어가지 않는다.
-
-        Args:
-            product_order_ids: 발주확인할 ``productOrderId`` 목록.
-
-        Returns:
-            응답 payload(원본). 실패는 :class:`NaverCommerceHTTPError` 로 던진다.
-
-        Raises:
-            ValueError: 상품주문번호가 비었을 때(빈 요청으로 API 를 때리지 않는다).
-        """
-        ids = [str(x) for x in product_order_ids if x]
-        if not ids:
-            raise ValueError("발주확인할 상품주문번호가 없습니다.")
-        return self._request(
-            "POST", "/v1/pay-order/seller/product-orders/confirm",
-            json_body={"productOrderIds": ids},
-            headers={"Content-Type": "application/json"},
-        )
-
-    def dispatch_product_orders(self, dispatches: Sequence[dict]) -> dict:
-        """발송처리 — 배송 시작을 네이버에 기록한다.
-
-        가구는 자사 배송·시공이라 택배사·송장번호가 없다. 그 경우 배송방법은
-        ``DIRECT_DELIVERY``(직접 전달)를 쓴다 — 구매자 배송추적은 없고, 자동 구매확정
-        기준이 택배와 달라 **정산 시점이 달라진다**(운영 반영 전 실건 1회로 확인할 것).
-
-        Args:
-            dispatches: ``{"productOrderId", "deliveryMethod", "dispatchDate", ...}`` 목록.
-                ``dispatchDate`` 는 ISO8601(밀리초 + 타임존) 이어야 한다.
-
-        Returns:
-            응답 payload(원본).
-
-        Raises:
-            ValueError: 목록이 비었거나 필수 키가 없을 때.
-        """
-        rows = [row for row in (dispatches or []) if isinstance(row, dict)]
-        if not rows:
-            raise ValueError("발송처리할 항목이 없습니다.")
-        for row in rows:
-            if not str(row.get("productOrderId") or "").strip():
-                raise ValueError("발송처리 항목에 상품주문번호가 없습니다.")
-            if not str(row.get("deliveryMethod") or "").strip():
-                raise ValueError("발송처리 항목에 배송방법이 없습니다.")
-        return self._request(
-            "POST", "/v1/pay-order/seller/product-orders/dispatch",
-            json_body={"dispatchProductOrders": rows},
-            headers={"Content-Type": "application/json"},
-        )
-
-    def request_cancel_product_order(self, product_order_id: str, *, reason: str,
-                                     detail: Optional[str] = None,
-                                     quantity: Optional[int] = None) -> dict:
-        """판매자 직접취소 — 상품주문 **1건**을 취소 요청한다.
-
-        발주확인·발송처리와 달리 배치가 없다(문서 "취소 요청": 1건의 상품 주문을 취소
-        요청합니다). 집 단위 처리는 호출자가 돌면서 한다.
-
-        Args:
-            product_order_id: 취소할 ``productOrderId``.
-            reason: 클레임 요청 사유 코드(``SOLD_OUT`` 등 — 목록은
-                :data:`fulfillment.CANCEL_REASONS`).
-            detail: 취소 상세 사유(500자 제한). 없으면 보내지 않는다.
-            quantity: 취소 수량. 없으면 전체 수량 취소다(네이버 기본값).
-
-        Returns:
-            응답 payload(원본). 건별 성공/실패는 ``data.successProductOrderIds`` 와
-            ``data.failProductOrderInfos`` 로 온다.
-
-        Raises:
-            ValueError: 상품주문번호나 사유가 비었을 때(빈 요청으로 API 를 때리지 않는다).
-        """
-        pid = str(product_order_id or "").strip()
-        if not pid:
-            raise ValueError("취소할 상품주문번호가 없습니다.")
-        if not str(reason or "").strip():
-            raise ValueError("취소 사유가 없습니다.")
-        body: dict[str, Any] = {"cancelReason": str(reason).strip()}
-        if detail:
-            body["cancelDetailedReason"] = str(detail)[:500]
-        if quantity is not None:
-            body["cancelQuantity"] = int(quantity)
-        return self._request(
-            "POST", f"/v1/pay-order/seller/product-orders/{pid}/claim/cancel/request",
-            json_body=body,
-            headers={"Content-Type": "application/json"},
-            # **불가역 클레임 호출은 재시도하지 않는다**(2026-09-02). 커머스API 문서가
-            # 재호출 전 상태 재확인을 요구하는데 우리는 다시 읽지 않는다 — 맹목 재전송은
-            # 중복 클레임이고, 타임아웃은 "안 나갔다"가 아니다.
-            # 429 만 예외로 1회 재전송한다(2026-09-08) — 게이트웨이가 본체에 넘기기 전에
-            # 끊은 것이라 클레임이 만들어졌을 리가 없다. 판단은 ``_request`` 안에 있다.
-            retry=False,
-            # 연달아 부를 때 한도를 넘지 않게 미리 간격을 벌린다(:data:`CLAIM_CALLS_PER_SECOND`).
-            throttle=True,
-        )
-
-    def approve_cancel_product_order(self, product_order_id: str) -> dict:
-        """판매자 취소 **승인** — 구매자가 낸 취소 요청을 승인한다 (T9-G1).
-
-        **환불이 확정된다. 되돌리는 엔드포인트가 없다.**
-
-        **규격 출처**: 커머스API센터 공개 문서(2026-09-01 원문 확인) —
-        ``apicenter.commerce.naver.com/llms/`` 의
-        ``post-v1-pay-order-seller-product-orders-productOrderId-claim-cancel-approve.md``
-        와 ``wiki-주문-주문-상태-변경-흐름도.md``. 로그인·JS 없이 열리는 갈래다.
-
-        **body 를 보내지 않는다.** 문서의 요청 파라미터 표는 Path 의 ``productOrderId``
-        하나뿐이고 요청 본문 절이 아예 없다("요청은 path의 productOrderId만으로 동작하며
-        별도 본문이 필요 없고"). :meth:`approve_return_product_order` 와 같은 모양이다.
-        2026-08-27 원장의 ``approvalData`` 근거는 폐기됐다 — 없는 필드를 지어내
-        불가역 API 에 보내지 않는다.
-
-        **출발 상태**: 흐름도 분기 C 가 ``CANCEL_REQUEST``(발주확인 후 취소요청)에서
-        ``approveCancelApplication`` → 환불처리 → ``CANCEL_DONE`` 을 적고, 분기 B 가
-        환불처리 불가로 ``CANCELING`` 에 머문 건도 같은 호출로 재판정한다고 적는다.
-        그 밖의 상태는 400 이다 — 상태를 먼저 읽고 건다.
-
-        **취소 거부 전용 endpoint 는 없다 — 그러나 거부 경로 자체는 있다**(2026-09-02
-        정정). 옛 도스트링은 "취소 철회는 구매자만 한다"고 적었는데 **사실이 아니다.**
-        공식 FAQ 원문(Discussion #2823, author ``commerce-api-naver``):
-
-            취소 요청 거부는 단독으로 진행할 수 없으며 요청된 주문건(상품주문번호)을
-            **발송 처리함으로서 취소 요청을 거부하는 방법만 가능**합니다.
-
-        같은 취지가 #923 에도 있다 — "발송 처리 API 로 호출하게 될 경우 구매자 취소 요청
-        거부 + 발송 처리가 동시에 진행됩니다". #1321 이 "발송 처리(**취소 철회**)"를 한
-        묶음으로 적는 이유가 이것이다.
-
-        **우리는 그 경로를 열지 않는다.** 물건이 이미 나간 건에만 성립하는데,
-        :func:`fulfillment._claim_guard` 가 ``CANCEL_REQUEST`` 집의 발송처리를 막기
-        때문이다(불가역 오발송 차단이 우선). 즉 **없어서 안 하는 게 아니라 막아서 안
-        한다** — 담당자는 판매자센터로 간다. 열려면 그 가드부터 설계해야 한다.
-
-        **이미 승인된 건·취소 요청이 없는 건은 처리되지 않는다** — 예외가 아니라
-        ``data.failProductOrderInfos`` 로 온다. 응답이 접수·반품 승인과 **동형**이라
-        호출자가 ``_split_result`` 를 그대로 쓴다.
-
-        Args:
-            product_order_id: 승인할 ``productOrderId``.
-
-        Returns:
-            응답 payload(원본). 건별 성공/실패는 ``data.successProductOrderIds`` 와
-            ``data.failProductOrderInfos`` 로 온다.
-
-        Raises:
-            ValueError: 상품주문번호가 비었을 때(빈 요청으로 불가역 API 를 때리지 않는다).
-        """
-        pid = str(product_order_id or "").strip()
-        if not pid:
-            raise ValueError("승인할 상품주문번호가 없습니다.")
-        return self._request(
-            "POST", f"/v1/pay-order/seller/product-orders/{pid}/claim/cancel/approve",
-            # **불가역 클레임 호출은 재시도하지 않는다**(2026-09-02). 커머스API 문서가
-            # 재호출 전 상태 재확인을 요구하는데 우리는 다시 읽지 않는다 — 맹목 재전송은
-            # 중복 클레임이고, 타임아웃은 "안 나갔다"가 아니다.
-            # 429 만 예외로 1회 재전송한다(2026-09-08) — 게이트웨이가 본체에 넘기기 전에
-            # 끊은 것이라 클레임이 만들어졌을 리가 없다. 판단은 ``_request`` 안에 있다.
-            retry=False,
-            # 연달아 부를 때 한도를 넘지 않게 미리 간격을 벌린다(:data:`CLAIM_CALLS_PER_SECOND`).
-            throttle=True,
-        )
-
-    def request_return_product_order(self, product_order_id: str, *, reason: str,
-                                     collect_method: str,
-                                     detail: Optional[str] = None,
-                                     quantity: Optional[int] = None) -> dict:
-        """판매자 반품 접수 — 상품주문 **1건**의 반품을 요청한다 (T8-S1).
-
-        취소와 **같은 모양**이다: 배치가 없어 집 단위 처리는 호출자가 돌면서 하고,
-        응답도 ``successProductOrderIds``/``failProductOrderInfos`` 로 온다.
-
-        **취소와 다른 점 둘.** ① 사유 코드 목록이 취소와 다르다
-        (:data:`fulfillment.RETURN_REASONS`). ② ``collectDeliveryMethod`` 가 있다 —
-        실물 회수가 있어서가 아니다(시공 전 발송이라 고객 집에 간 물건 자체가 없고,
-        반품은 주문(금액)만 움직인다). ``RETURN_INDIVIDUAL`` 만 쓰는 이유는 오발송을
-        막기 위해서다: 다른 값을 보내면 **API 값이 무시되고 상품에 설정된 택배사가
-        부르지도 않은 자동 수거를 고객 집으로 보낸다** — 되돌릴 수 없다. 그래서
-        호출자가 화이트리스트로 미리 막는다.
-
-        Args:
-            product_order_id: 반품할 ``productOrderId``.
-            reason: 반품 사유 코드(목록은 :data:`fulfillment.RETURN_REASONS`).
-            collect_method: 회수 방법 코드. 실질적으로 ``RETURN_INDIVIDUAL`` 하나다.
-            detail: 반품 상세 사유(500자 제한). 없으면 보내지 않는다.
-            quantity: 반품 수량. 없으면 전체 수량이다(네이버 기본값).
-
-        Returns:
-            응답 payload(원본). 건별 성공/실패는 ``data.successProductOrderIds`` 와
-            ``data.failProductOrderInfos`` 로 온다.
-
-        Raises:
-            ValueError: 상품주문번호·사유·회수방법 중 하나라도 비었을 때
-                (빈 요청으로 불가역 API 를 때리지 않는다).
-        """
-        pid = str(product_order_id or "").strip()
-        if not pid:
-            raise ValueError("반품할 상품주문번호가 없습니다.")
-        if not str(reason or "").strip():
-            raise ValueError("반품 사유가 없습니다.")
-        if not str(collect_method or "").strip():
-            # 비워 보내면 네이버가 상품 기본 택배사로 수거를 보낼 수 있다 — 막는다.
-            raise ValueError("회수 방법이 없습니다.")
-        body: dict[str, Any] = {
-            "returnReason": str(reason).strip(),
-            "collectDeliveryMethod": str(collect_method).strip(),
-        }
-        if detail:
-            body["returnDetailedReason"] = str(detail)[:500]
-        if quantity is not None:
-            body["returnQuantity"] = int(quantity)
-        return self._request(
-            "POST", f"/v1/pay-order/seller/product-orders/{pid}/claim/return/request",
-            json_body=body,
-            headers={"Content-Type": "application/json"},
-            # **불가역 클레임 호출은 재시도하지 않는다**(2026-09-02). 커머스API 문서가
-            # 재호출 전 상태 재확인을 요구하는데 우리는 다시 읽지 않는다 — 맹목 재전송은
-            # 중복 클레임이고, 타임아웃은 "안 나갔다"가 아니다.
-            # 429 만 예외로 1회 재전송한다(2026-09-08) — 게이트웨이가 본체에 넘기기 전에
-            # 끊은 것이라 클레임이 만들어졌을 리가 없다. 판단은 ``_request`` 안에 있다.
-            retry=False,
-            # 연달아 부를 때 한도를 넘지 않게 미리 간격을 벌린다(:data:`CLAIM_CALLS_PER_SECOND`).
-            throttle=True,
-        )
-
-    def approve_return_product_order(self, product_order_id: str) -> dict:
-        """판매자 반품 **승인** — 상품주문 1건의 반품 요청을 승인한다 (T8-S2).
-
-        **환불이 확정된다. 되돌리는 엔드포인트가 없다.**
-
-        **body 를 보내지 않는다.** 공식 문서(커머스API v2.86.0, 2026-08-31 원문 확인)의
-        Request 항목은 Path 파라미터 ``productOrderId`` 하나뿐이고, curl 예시에도
-        ``Content-Type`` 도 ``-d`` 도 없다. 2026-08-27 원장이 "빈 body 는 400 이고
-        ``approvalData`` 를 넣어야 200"이라고 적었으나 그 출처(#3693)는 **취소** 승인
-        문서였고 해당 문장이 없다 — 근거 폐기. 없는 필드를 지어내 보내지 않는다.
-
-        응답은 접수·취소와 **동형**이라 호출자가 ``_split_result`` 를 그대로 쓴다.
-
-        Args:
-            product_order_id: 승인할 ``productOrderId``.
-
-        Returns:
-            응답 payload(원본). 건별 성공/실패는 ``data.successProductOrderIds`` 와
-            ``data.failProductOrderInfos`` 로 온다.
-
-        Raises:
-            ValueError: 상품주문번호가 비었을 때(빈 요청으로 불가역 API 를 때리지 않는다).
-        """
-        pid = str(product_order_id or "").strip()
-        if not pid:
-            raise ValueError("승인할 상품주문번호가 없습니다.")
-        return self._request(
-            "POST", f"/v1/pay-order/seller/product-orders/{pid}/claim/return/approve",
-            # **불가역 클레임 호출은 재시도하지 않는다**(2026-09-02). 커머스API 문서가
-            # 재호출 전 상태 재확인을 요구하는데 우리는 다시 읽지 않는다 — 맹목 재전송은
-            # 중복 클레임이고, 타임아웃은 "안 나갔다"가 아니다.
-            # 429 만 예외로 1회 재전송한다(2026-09-08) — 게이트웨이가 본체에 넘기기 전에
-            # 끊은 것이라 클레임이 만들어졌을 리가 없다. 판단은 ``_request`` 안에 있다.
-            retry=False,
-            # 연달아 부를 때 한도를 넘지 않게 미리 간격을 벌린다(:data:`CLAIM_CALLS_PER_SECOND`).
-            throttle=True,
-        )
-
-    def reject_return_product_order(self, product_order_id: str, *, reason: str) -> dict:
-        """판매자 반품 **거부(철회)** — 고객이 낸 반품 요청을 되돌려보낸다 (T8-S3).
-
-        **규격 출처**: 커머스API센터 공개 문서(2026-09-01 원문 확인) —
-        ``apicenter.commerce.naver.com/llms/`` 의
-        ``post-v1-pay-order-seller-product-orders-productOrderId-claim-return-reject.md``.
-        로그인·JS 없이 열리는 ``llms.txt`` 갈래다. 화면이 막혔다고 규격을 지어내던
-        자리를 이 문서가 닫았다(``approvalData`` 사고와 같은 자리).
-
-        **body 는 ``rejectReturnReason`` 한 필드다**(string, **필수**). 문서의 요청 본문
-        표에 그 한 줄만 있고 curl 예시에 ``Content-Type: application/json`` 과 ``-d`` 가
-        있다. 승인(:meth:`approve_return_product_order`)이 "본문이 필요 없고"인 것과 갈린다.
-
-        **문장은 구매자에게 간다** — 문서가 "구매자 알림과 사후 분쟁 대응의 근거"라고
-        적는다. 그래서 호출자가 보낸 원문을 상태와 감사 로그 양쪽에 남긴다.
-
-        **되돌리는 엔드포인트는 없다.** 거부 뒤 클레임 상태는 ``RETURN_REJECT`` 가 되고
-        상품주문상태는 클레임 직전(``DELIVERING``/``DELIVERED``)으로 복귀한다. 환불은
-        발생하지 않으며 **구매자가 다시 반품을 신청할 수 있다**(이력은 ``completedClaims``
-        에 쌓인다).
-
-        **보류 건·반품완료 건은 처리되지 않는다** — 예외가 아니라
-        ``data.failProductOrderInfos`` 로 온다. 응답이 접수·승인과 **동형**이라 호출자가
-        ``_split_result`` 를 그대로 쓴다.
-
-        Args:
-            product_order_id: 거부할 ``productOrderId``.
-            reason: 구매자에게 **그대로 전달되는** 거부 사유 문장.
-
-        Returns:
-            응답 payload(원본). 건별 성공/실패는 ``data.successProductOrderIds`` 와
-            ``data.failProductOrderInfos`` 로 온다.
-
-        Raises:
-            ValueError: 상품주문번호나 사유 문장이 비었을 때. 빈 요청으로 불가역 API 를
-                때리지 않는다 — 문서도 **사유 누락을 400** 으로 적는다.
-        """
-        pid = str(product_order_id or "").strip()
-        if not pid:
-            raise ValueError("거부할 상품주문번호가 없습니다.")
-        text = str(reason or "").strip()
-        if not text:
-            raise ValueError("거부 사유 문장이 없습니다.")
-        return self._request(
-            "POST", f"/v1/pay-order/seller/product-orders/{pid}/claim/return/reject",
-            json_body={"rejectReturnReason": text},
-            headers={"Content-Type": "application/json"},
-            # **불가역 클레임 호출은 재시도하지 않는다**(2026-09-02). 커머스API 문서가
-            # 재호출 전 상태 재확인을 요구하는데 우리는 다시 읽지 않는다 — 맹목 재전송은
-            # 중복 클레임이고, 타임아웃은 "안 나갔다"가 아니다.
-            # 429 만 예외로 1회 재전송한다(2026-09-08) — 게이트웨이가 본체에 넘기기 전에
-            # 끊은 것이라 클레임이 만들어졌을 리가 없다. 판단은 ``_request`` 안에 있다.
-            retry=False,
-            # 연달아 부를 때 한도를 넘지 않게 미리 간격을 벌린다(:data:`CLAIM_CALLS_PER_SECOND`).
-            throttle=True,
-        )
-
-    # -- 정산(pay-settle) --------------------------------------------------- #
-    #
-    # 정산 5종은 **읽기 전용 GET** 이고 :meth:`_request` 를 그대로 쓴다. 새 토큰 경로를
-    # 만들지 않는 이유: 토큰 발급 규격을 어긴 앱은 발급이 시간당 1회로 묶이고 그 벌칙이
-    # 정산 API 429 로 번진다(커머스API Discussions #3751/#3709). 이미 규격을 지키는 이
-    # 클라이언트에 얹는 것이 곧 대응책이다.
-    #
-    # 페이지 순회는 호출자(정산 동기화) 몫이다 — 한 쪽만 돌려주고 ``pagination`` 을 원본
-    # 그대로 넘긴다. 응답 금액도 손대지 않는다(재계산 금지).
-
-    def get_settle_daily(self, start_date: date, end_date: date, *, page: int = 1,
-                         page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
-        """일별 정산 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/daily``).
-
-        네 파라미터(startDate·endDate·pageNumber·pageSize)가 모두 필수인 엔드포인트다.
-
-        Args:
-            start_date: 조회 시작일.
-            end_date: 조회 종료일.
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
-
-        Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
-
-        Raises:
-            ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
-        """
-        params: dict[str, Any] = {
-            "startDate": self._settle_date(start_date, "start_date"),
-            "endDate": self._settle_date(end_date, "end_date"),
-        }
-        params.update(self._settle_page_params(page, page_size))
-        return self._request("GET", "/v1/pay-settle/settle/daily", params=params)
-
-    def get_settle_cases(self, search_date: date, *,
-                         period_type: str = DEFAULT_SETTLE_PERIOD_TYPE,
-                         settle_type: Optional[str] = None,
-                         settle_decision_type: Optional[str] = None,
-                         order_id: Optional[str] = None,
-                         product_order_id: Optional[str] = None,
-                         page: int = 1,
-                         page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
-        """건별 정산 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/case``).
-
-        **기간 조회를 지원하지 않는다** — 하루(``searchDate``)씩 호출한다(Discussion #3709).
-        ``settle_decision_type`` 은 ``period_type`` 이 결제일 기준일 때만 뜻이 있다.
-
-        Args:
-            search_date: 조회일(하루).
-            period_type: 기간 기준 enum. ``None`` 이면 파라미터를 보내지 않는다.
-            settle_type: 정산 구분 필터(선택).
-            settle_decision_type: 결제일 구분 필터(선택).
-            order_id: 주문 번호 필터(선택).
-            product_order_id: 상품 주문 번호 필터(선택).
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
-
-        Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
-
-        Raises:
-            ValueError: 날짜 타입·페이지 범위·enum 값이 규격을 벗어날 때.
-        """
-        params = self._settle_case_params(
-            search_date, period_type=period_type, settle_type=settle_type,
-            settle_decision_type=settle_decision_type, order_id=order_id,
-            product_order_id=product_order_id, page=page, page_size=page_size,
-        )
-        return self._request("GET", "/v1/pay-settle/settle/case", params=params)
-
-    def get_settle_commission_details(self, search_date: date, *,
-                                      period_type: str = DEFAULT_SETTLE_PERIOD_TYPE,
-                                      settle_type: Optional[str] = None,
-                                      settle_decision_type: Optional[str] = None,
-                                      order_id: Optional[str] = None,
-                                      product_order_id: Optional[str] = None,
-                                      page: int = 1,
-                                      page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
-        """수수료 상세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/commission-details``).
-
-        파라미터는 건별 정산과 같다. 같은 상품 주문이 ``commissionType`` 별로 여러 줄로
-        쪼개져 오므로 분개 키는 ``(productOrderId, commissionType)`` 조합이다.
-
-        Args:
-            search_date: 조회일(하루).
-            period_type: 기간 기준 enum. ``None`` 이면 파라미터를 보내지 않는다.
-            settle_type: 정산 구분 필터(선택).
-            settle_decision_type: 결제일 구분 필터(선택).
-            order_id: 주문 번호 필터(선택).
-            product_order_id: 상품 주문 번호 필터(선택).
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
-
-        Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
-
-        Raises:
-            ValueError: 날짜 타입·페이지 범위·enum 값이 규격을 벗어날 때.
-        """
-        params = self._settle_case_params(
-            search_date, period_type=period_type, settle_type=settle_type,
-            settle_decision_type=settle_decision_type, order_id=order_id,
-            product_order_id=product_order_id, page=page, page_size=page_size,
-        )
-        return self._request("GET", "/v1/pay-settle/settle/commission-details", params=params)
-
-    def get_vat_daily(self, start_date: date, end_date: date, *, page: int = 1,
-                      page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
-        """일별 부가세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/vat/daily``).
-
-        **전월 말일까지만 조회된다** — 당월 구간을 넣으면 400 이다. 구간 판단은 호출자
-        (정산 동기화)가 하고 여기서는 받은 구간을 그대로 보낸다.
-
-        Args:
-            start_date: 조회 시작일.
-            end_date: 조회 종료일.
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
-
-        Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
-
-        Raises:
-            ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
-        """
-        params: dict[str, Any] = {
-            "startDate": self._settle_date(start_date, "start_date"),
-            "endDate": self._settle_date(end_date, "end_date"),
-        }
-        params.update(self._settle_page_params(page, page_size))
-        return self._request("GET", "/v1/pay-settle/vat/daily", params=params)
-
-    def get_vat_cases(self, start_date: date, end_date: date, *, page: int = 1,
-                      page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
-        """건별 부가세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/vat/case``).
-
-        일별 부가세와 같은 기간 제약(전월 말일까지)을 받는다.
-
-        Args:
-            start_date: 조회 시작일.
-            end_date: 조회 종료일.
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
-
-        Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
-
-        Raises:
-            ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
-        """
-        params: dict[str, Any] = {
-            "startDate": self._settle_date(start_date, "start_date"),
-            "endDate": self._settle_date(end_date, "end_date"),
-        }
-        params.update(self._settle_page_params(page, page_size))
-        return self._request("GET", "/v1/pay-settle/vat/case", params=params)
-
-    def _settle_case_params(self, search_date: date, *, period_type: Optional[str],
-                            settle_type: Optional[str], settle_decision_type: Optional[str],
-                            order_id: Optional[str], product_order_id: Optional[str],
-                            page: int, page_size: int) -> dict:
-        """건별 정산·수수료 상세 공용 파라미터를 만든다 — ``None`` 은 **보내지 않는다**.
-
-        빈 필터를 실어 보내면 400 이 나므로 값이 없는 파라미터는 키째로 뺀다.
-
-        Args:
-            search_date: 조회일.
-            period_type: 기간 기준 enum(``None`` 이면 생략).
-            settle_type: 정산 구분 enum(``None`` 이면 생략).
-            settle_decision_type: 결제일 구분 enum(``None`` 이면 생략).
-            order_id: 주문 번호(``None``·공백이면 생략).
-            product_order_id: 상품 주문 번호(``None``·공백이면 생략).
-            page: 페이지 번호.
-            page_size: 페이지 크기.
-
-        Returns:
-            쿼리 파라미터 dict.
-        """
-        optional = {
-            "periodType": self._settle_enum(period_type, PERIOD_TYPES, "period_type"),
-            "settleType": self._settle_enum(settle_type, SETTLE_TYPES, "settle_type"),
-            "settleDecisionType": self._settle_enum(
-                settle_decision_type, SETTLE_DECISION_TYPES, "settle_decision_type"),
-            "orderId": self._settle_text(order_id),
-            "productOrderId": self._settle_text(product_order_id),
-        }
-        params: dict[str, Any] = {"searchDate": self._settle_date(search_date, "search_date")}
-        params.update({key: value for key, value in optional.items() if value is not None})
-        params.update(self._settle_page_params(page, page_size))
-        return params
-
-    @staticmethod
-    def _settle_page_params(page: int, page_size: int) -> dict:
-        """페이지 파라미터를 검증해 만든다(문서 규격: 번호 1 이상, 크기 1~1000).
-
-        Args:
-            page: 페이지 번호.
-            page_size: 페이지 크기.
-
-        Returns:
-            ``{"pageNumber": ..., "pageSize": ...}``.
-
-        Raises:
-            ValueError: 규격 밖일 때 — 400 을 맞기 전에 여기서 멈춘다.
-        """
-        try:
-            page_no = int(page)
-            size = int(page_size)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"페이지 파라미터는 정수여야 합니다(page={page!r}, page_size={page_size!r})."
-            ) from exc
-        if page_no < 1:
-            raise ValueError(f"페이지 번호는 1 이상이어야 합니다(받은 값: {page_no}).")
-        if not 1 <= size <= SETTLE_MAX_PAGE_SIZE:
-            raise ValueError(
-                f"페이지 크기는 1~{SETTLE_MAX_PAGE_SIZE} 여야 합니다(받은 값: {size})."
-            )
-        return {"pageNumber": page_no, "pageSize": size}
-
-    @staticmethod
-    def _settle_enum(value: Optional[str], allowed: dict, field: str) -> Optional[str]:
-        """enum 파라미터를 허용 집합으로 검증한다 — ``None``·공백이면 ``None``(생략).
-
-        문서에 없는 값을 보내면 400 이다. 스냅샷에서 처음 본 코드를 그대로 요청에 싣지
-        않도록, 보내는 값은 공식 범례(``settle_enums``)로만 받는다.
-
-        Args:
-            value: 요청에 실을 코드.
-            allowed: 허용 코드 카탈로그(코드→라벨).
-            field: 오류 문구에 쓸 파라미터 이름.
-
-        Returns:
-            검증된 코드 또는 ``None``.
-
-        Raises:
-            ValueError: 허용 집합 밖의 코드일 때.
-        """
-        if value is None:
-            return None
-        code = str(value).strip()
-        if not code:
-            return None
-        if code not in allowed:
-            raise ValueError(
-                f"{field} 값이 규격 밖입니다: {code!r}. 허용값: {', '.join(sorted(allowed))}"
-            )
-        return code
-
-    @staticmethod
-    def _settle_date(value: date, field: str) -> str:
-        """조회 날짜를 ``yyyy-MM-dd`` 문자열로 만든다(KST 날짜 그대로).
-
-        Args:
-            value: ``datetime.date``(``datetime`` 이면 날짜 부분만 쓴다).
-            field: 오류 문구에 쓸 파라미터 이름.
-
-        Returns:
-            ISO 날짜 문자열.
-
-        Raises:
-            ValueError: date 가 아닐 때 — 문자열을 그대로 넘겨 조용히 400 을 맞지 않게.
-        """
-        if isinstance(value, datetime):
-            value = value.date()
-        if not isinstance(value, date):
-            raise ValueError(
-                f"{field} 는 datetime.date 여야 합니다(받은 값: {type(value).__name__})."
-            )
-        return value.isoformat()
-
-    @staticmethod
-    def _settle_text(value: Optional[str]) -> Optional[str]:
-        """선택 문자열 파라미터를 정리한다 — 공백뿐이면 ``None``(빈 필터를 안 보낸다).
-
-        Args:
-            value: 원본 값.
-
-        Returns:
-            공백 제거 문자열 또는 ``None``.
-        """
-        if value is None:
-            return None
-        text = str(value).strip()
-        return text or None
-
-    # -- HTTP ------------------------------------------------------------- #
-
     def _session(self) -> Any:
         """전송 객체를 준다(주입된 것이 있으면 그것, 없으면 requests 세션)."""
         if self._transport is None:
@@ -874,43 +167,20 @@ class NaverCommerceClient:
                  data: Optional[dict] = None, json_body: Optional[dict] = None,
                  headers: Optional[dict] = None, authenticated: bool = True,
                  retry: bool = True, throttle: bool = False) -> dict:
-        """재시도·토큰 갱신을 포함한 단일 API 호출. 파싱된 JSON dict를 돌려준다.
+        """API 를 한 번 부르고 답을 dict 로 돌려준다. 다시 보낼지는 :meth:`_send_again` 이 정한다.
 
-        429/5xx·네트워크 오류는 지수 백오프로 재시도하고, 401은 토큰을 강제 재발급해
-        **한 번만** 다시 시도한다(무한 재발급 루프 방지).
-
-        ``retry=False`` 는 **불가역 클레임 호출** 전용이다(2026-09-02). 커머스API
-        문서가 재호출 전에 상태 재확인을 요구한다 — 취소 요청 문서 원문:
-        "500은 일시 장애로 보고 traceId 기반 재시도와 **동일 사유 재호출 시 중복
-        클레임 방지를 위해 상품 주문 상세 조회로 현재 클레임 상태를 먼저 확인**합니다."
-        그런데 우리는 상태를 다시 읽지 않으므로, 맹목 재전송은 **중복 클레임**을 만든다.
-        더 나쁜 갈래는 타임아웃이다 — 네이버가 이미 처리했는데 응답만 못 받은 경우다.
-        401 토큰 재발급 1회는 재시도가 아니라 **같은 호출의 인증 복구**라 그대로 둔다
-        (요청이 서버에 닿지 않았다).
-
-        **429 는 그 예외다**(2026-09-08 담당자 지시). 게이트웨이가 한도를 넘긴 요청을
-        **본체에 넘기기 전에** 끊은 것이라 클레임이 만들어졌을 리가 없다 — 위 문단이
-        걱정하는 "이미 처리됐는데 응답만 못 받았다" 갈래가 429 에는 **없다**. 그래서
-        ``retry=False`` 호출도 429 만은 :data:`RATE_LIMIT_RETRY_DELAY_SECONDS` 만큼
-        쉬고 **딱 한 번** 다시 보낸다. 두 번은 안 보낸다 — 두 번째까지 429 면 창이
-        비어 있지 않다는 뜻이고, 그때는 사람이 나중에 누르는 편이 맞다.
-
-        ``throttle=True`` (클레임 5종)는 **보낼 때마다**(첫 전송·401 복구·429 재전송 모두)
-        프로세스 전역 조절기(:class:`CallSpacer`)에서 칸을 받아, 앞 클레임 호출과
-        ``1 / CLAIM_CALLS_PER_SECOND`` 초 이상 벌어진 뒤에 보낸다(2026-10-05, 원장 P3-7).
-        429 재전송은 이미 1초를 쉬었으므로 보통 더 기다리지 않는다. 토큰 발급·읽기 호출은
-        조절하지 않는다.
+        ``retry=False`` 는 되돌릴 수 없는 클레임 호출에 쓴다. 답을 못 받았어도 네이버는 이미
+        처리했을 수 있어, 그대로 다시 보내면 클레임이 두 번 생긴다.
+        ``throttle=True`` 면 보낼 때마다(다시 보낼 때도) :class:`CallSpacer` 에서 차례를 받아
+        앞 클레임 호출과 간격을 벌린다.
 
         Raises:
-            NaverCommerceHTTPError: 재시도 소진 또는 재시도 대상이 아닌 오류 응답.
-            NaverCommerceAuthError: 토큰 재발급 후에도 401.
+            NaverCommerceHTTPError: 다시 보내도 안 되거나 다시 보낼 수 없는 오류 응답.
+            NaverCommerceAuthError: 토큰을 다시 받은 뒤에도 401.
         """
         url = f"{self.base_url}{path}"
         request_headers = dict(headers or {})
-        token_retried = False
-        rate_limit_retried = False
-        attempt = 0
-
+        tries = _Tries(retry=retry, token_left=authenticated, rate_limit_left=not retry)
         while True:
             if authenticated:
                 request_headers["Authorization"] = f"Bearer {self.get_access_token()}"
@@ -921,44 +191,49 @@ class NaverCommerceClient:
                     method, url, params=params, data=data, json=json_body,
                     headers=request_headers, timeout=self._timeout,
                 )
-            except Exception as exc:  # noqa: BLE001 - 네트워크 계층 예외는 재시도 대상
-                # 불가역 호출은 여기서 멈춘다 — 타임아웃은 "안 나갔다"가 아니다.
-                if not retry or attempt >= self._max_retries:
+            except Exception as exc:  # noqa: BLE001 — 끊김 · 시간 초과를 우리 오류로 바꾼다
+                if not self._retry_later(tries, reason=str(exc)):
                     raise NaverCommerceError(f"{method} {url} 네트워크 실패: {exc}") from exc
-                attempt += 1
-                self._backoff(attempt, reason=str(exc))
                 continue
-
             status = int(getattr(response, "status_code", 0))
-            # 관측 전용 1줄 — 재시도·백오프 동작은 바뀌지 않는다(성공·오류 응답 공통).
             self.last_quota_limit_header = _header_text(response, QUOTA_LIMIT_HEADER)
             self._log_rate_limit(response, method=method, path=path, status=status)
             if 200 <= status < 300:
                 return self._parse_json(response, url)
-
             body = self._body_text(response)
-            if status == 401 and authenticated and not token_retried:
-                token_retried = True
-                logger.info("[NAVER] 401 — 토큰 강제 재발급 후 1회 재시도")
-                self.get_access_token(force_refresh=True)
-                continue
-            # 불가역 호출의 429 한정 1회 재전송(위 docstring 계약). 게이트웨이가 본체에
-            # 넘기기 전에 끊었으므로 이 재전송은 중복 클레임을 만들 수 없다. ``attempt`` 는
-            # 올리지 않는다 — 이것은 백오프 재시도가 아니라 **같은 호출의 창 재확보**다.
-            if status == 429 and not retry and not rate_limit_retried:
-                rate_limit_retried = True
-                logger.warning(
-                    "[NAVER] 429 rate limit — %.1fs 쉬고 1회만 재전송 (%s %s)",
-                    RATE_LIMIT_RETRY_DELAY_SECONDS, method, path)
-                self._sleep(RATE_LIMIT_RETRY_DELAY_SECONDS)
-                continue
-            if retry and status in RETRYABLE_STATUS and attempt < self._max_retries:
-                attempt += 1
-                self._backoff(attempt, reason=f"HTTP {status}")
+            if self._send_again(tries, status, method=method, path=path):
                 continue
             if status == 401:
                 raise NaverCommerceAuthError(f"{method} {url} 인증 실패(401): {body[:300]}")
             raise NaverCommerceHTTPError(status, body, url=url)
+
+    def _send_again(self, tries: _Tries, status: int, *, method: str, path: str) -> bool:
+        """오류 응답을 받은 요청을 다시 보낼지 정하고, 보낼 것이면 필요한 만큼 쉰다.
+
+        401 은 토큰을 새로 받아 한 번만 다시 보낸다. 429 는 네이버가 처리하기 전에 돌려보낸
+        것이라 ``retry=False`` 인 호출도 한 번은 다시 보낸다.
+        """
+        if status == 401 and tries.token_left:
+            tries.token_left = False
+            logger.info("[NAVER] 401 — 토큰 강제 재발급 후 1회 재시도")
+            self.get_access_token(force_refresh=True)
+            return True
+        if status == 429 and tries.rate_limit_left:
+            tries.rate_limit_left = False
+            logger.warning(
+                "[NAVER] 429 rate limit — %.1fs 쉬고 1회만 재전송 (%s %s)",
+                RATE_LIMIT_RETRY_DELAY_SECONDS, method, path)
+            self._sleep(RATE_LIMIT_RETRY_DELAY_SECONDS)
+            return True
+        return status in RETRYABLE_STATUS and self._retry_later(tries, reason=f"HTTP {status}")
+
+    def _retry_later(self, tries: _Tries, *, reason: str) -> bool:
+        """재시도 횟수가 남았으면 쉬고 ``True`` 를 준다."""
+        if not tries.retry or tries.attempt >= self._max_retries:
+            return False
+        tries.attempt += 1
+        self._backoff(tries.attempt, reason=reason)
+        return True
 
     def _wait_for_claim_slot(self, method: str, path: str) -> float:
         """클레임 호출 칸을 예약하고 그 칸까지 잔다(잠은 조절기 잠금 밖에서).
@@ -997,12 +272,12 @@ class NaverCommerceClient:
             remaining = _header_int(response, RATE_LIMIT_REMAINING_HEADER)
             replenish = _header_int(response, RATE_LIMIT_REPLENISH_HEADER)
             burst = _header_int(response, RATE_LIMIT_BURST_HEADER)
-        except Exception as exc:  # noqa: BLE001 - 진단 실패가 API 호출을 깨지 않게
+        except Exception as exc:  # noqa: BLE001 — 진단 실패가 API 호출을 깨지 않게
             logger.debug("[NAVER] 한도 헤더 추출 실패(무시): %s", exc, exc_info=True)
             return
         if remaining is None and replenish is None and burst is None:
             return
-        line = ("[NAVER] 호출 한도 %s %s status=%d 남음=%s 초당배정=%s 버스트=%s")
+        line = "[NAVER] 호출 한도 %s %s status=%d 남음=%s 초당배정=%s 버스트=%s"
         args = (method, path, status,
                 "?" if remaining is None else remaining,
                 "?" if replenish is None else replenish,
@@ -1023,7 +298,7 @@ class NaverCommerceClient:
         """2xx 응답 본문을 dict로 판다. 본문이 dict가 아니면 오류로 올린다."""
         try:
             payload = response.json()
-        except Exception as exc:  # noqa: BLE001 - 본문 파싱 실패는 그대로 실패다
+        except Exception as exc:  # noqa: BLE001 — 본문 파싱 실패는 그대로 실패다
             raise NaverCommerceError(f"{url} 응답 JSON 파싱 실패: {exc}") from exc
         if not isinstance(payload, dict):
             raise NaverCommerceError(f"{url} 응답이 dict 가 아니다: {type(payload).__name__}")
@@ -1034,6 +309,6 @@ class NaverCommerceClient:
         """오류 응답 본문을 문자열로 뽑는다(없으면 빈 문자열)."""
         try:
             return str(getattr(response, "text", "") or "")
-        except Exception as exc:  # noqa: BLE001 - 진단 문자열 추출 실패가 오류 보고를 막지 않게
+        except Exception as exc:  # noqa: BLE001 — 진단 문자열 추출 실패가 오류 보고를 막지 않게
             logger.warning("[NAVER] 오류 본문 추출 실패(무시): %s", exc, exc_info=True)
             return ""

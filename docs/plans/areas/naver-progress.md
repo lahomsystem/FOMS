@@ -26,7 +26,10 @@
 
 ## 남은 것
 
-- c2 부터. 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다).
+- j2 · j3 끝: 주문 만들기 · 붙이기 · 되돌리기 · 결제 기록을 나눴다. 견줌 시험과 옛 시험이 새 코드로도 초록이다.
+- c2 첫 몫 끝: 989줄짜리 `NaverCommerceClient` 를 주문 읽기 · 발송 · 취소와 반품 · 정산으로 나눴다. `client_base` · `client_settle` · `app_expiry` 는 남았다. `client.py` 의 환경변수 두 줄은 일부러 남긴다. `env_text` 는 앞뒤 빈칸을 떼어 토큰 보관 이름과 서명이 달라질 수 있다.
+- f1 첫 몫 끝: 막는 규칙 · 네이버 답 가르기 · 한 집 묶기. `claim_reasons` · `claim_state` · `dispatch` 는 남았다.
+- 다음은 f1 나머지 · c2 나머지 · c3. 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다).
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 

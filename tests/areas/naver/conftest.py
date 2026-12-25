@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
+import requests
 from sqlalchemy.orm import Session
 
 from tests.postgres.conftest import (  # noqa: F401 - 이 폴더의 시험이 이름으로 가져다 쓴다
@@ -14,6 +15,16 @@ from tests.postgres.conftest import (  # noqa: F401 - 이 폴더의 시험이 �
     pg_test_database,
 )
 from tests.support.naver_twin import Twin
+
+
+@pytest.fixture(autouse=True)
+def _no_real_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """가짜로 바꾸지 않은 부름이 진짜 네이버로 나가지 못하게 막는다."""
+
+    def refuse(_adapter: object, request: requests.PreparedRequest, **_options: object) -> None:
+        raise AssertionError(f"시험이 바깥으로 요청을 보내려 했습니다: {request.method} {request.url}")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", refuse)
 
 
 @pytest.fixture
