@@ -1,5 +1,7 @@
 # 진행 글: 상담 AI (`assistant`)
 
+**덩이 assistant 끝 · 덩이 ai_staff 끝** (2026-12-25). 스위치는 아직 켜지 않았다. 결과는 아래 '확인 결과', 켠 뒤 할 일은 '전체 총괄이 할 일'에 있다.
+
 - 가지: `clean/assistant` (바탕 `clean/base`)
 - 덩이(스위치) 둘: `ai_staff`(주소 11개) · `assistant`(주소 27개)
 - 계획서: `docs/plans/2026-12-25-r11-assistant-plan.md` · 작업표: `assistant-tasks.json`
@@ -89,7 +91,7 @@
 
 - `area_gate.py assistant ai_staff --skip smoke`: "통과 11 · 실패 1 · 도구 없음 0 · 건너뜀 2". 실패는 `area_tests` 하나이고, 옛 코드와 새 코드가 똑같이 "1 failed, 4819 passed" 다. 그 하나(`test_similar_cases_use_pg_trgm_and_match_the_python_fallback`)는 이 컴퓨터의 PostgreSQL 지역 설정 탓에 빨갛다.
 - `tests/areas/assistant` · `tests/areas/ai_staff` 를 두 스위치를 켜고 돌린 것: "2257 passed, 4 skipped". 뒤에 더한 `test_eval_settings_same.py` 는 따로 27개 통과.
-- 넓은 시험 묶음(`smoke_select.py --since-ref 05d1362de --run`): (도는 중)
+- 넓은 시험 묶음(`smoke_select.py --since-ref 05d1362de --run`): "3 failed, 32588 passed, 366 skipped". 셋 다 이 구역과 상관없이 클라우드 컴퓨터에서 빨갛다. `test_stopping_partway_closes_the_database_cursor`(닫힌 커서 오류가 여기서는 안 난다) · `test_a_proxy_on_this_computer_does_not_carry_requests_outside`(클라우드가 정해 둔 프록시) · 위의 `test_similar_cases_…` 다.
 
 바탕을 합치기 앞(`d0102d967`)에 돌린 것. 새 코드는 그 뒤로 바뀌지 않았고 시험만 더했다.
 
