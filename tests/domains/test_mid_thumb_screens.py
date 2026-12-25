@@ -110,7 +110,7 @@ def test_as_phone_card_thumbnail_unchanged_control(app, monkeypatch):
 def test_drawing_gallery_tile_640_phone_card_320_viewer_original(app, monkeypatch):
     from flask import render_template
 
-    import foms.services.drawing_workbench_display as dwd
+    import tests.support.drawing_workbench_paths as dwd
 
     order = _order()
     png = f"orders/{order.id}/drawing/a.png"

@@ -5,11 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.drawing_base.service.confirm_cleanup import stray_drawing_rows
+from foms.areas.drawing_workbench.queries.display import attachments_by_key, user_names
 from foms.core.files import file_download_url, file_view_url
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
 from foms.services.order_attachment_permissions import can_delete_order_attachment
-from models import OrderAttachment, User
+from models import OrderAttachment
 
 __all__ = [
     "build_stray_drawing_files",
@@ -20,7 +21,7 @@ _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
 
 
 def _is_image_file(file_entry: dict[str, Any]) -> bool:
-    """Return True when a drawing file entry looks like an image."""
+    """파일 이름이 그림 파일의 이름인가."""
     name = (
         (file_entry.get("filename") or file_entry.get("name") or file_entry.get("key") or "")
         .strip()
@@ -32,14 +33,10 @@ def _is_image_file(file_entry: dict[str, Any]) -> bool:
 
 
 def _collect_image_entries(drawing_files: list[Any]) -> list[dict[str, str]]:
-    """Filter ``drawing_current_files`` down to image entries with a storage key.
-
-    Args:
-        drawing_files: ``drawing_current_files`` entries from structured_data.
+    """``drawing_current_files`` 에서 저장 key 가 있는 그림만 차례대로 고른다.
 
     Returns:
-        Ordered ``{key, filename, view_url, download_url}`` dicts (URLs may be empty
-        strings when the legacy entry stored no URL — the caller derives them).
+        ``{key, filename, view_url, download_url}`` 목록. 옛 자료에 주소가 없으면 빈 글로 두고 부르는 쪽이 채운다.
     """
     entries: list[dict[str, str]] = []
     for entry in drawing_files:
@@ -59,6 +56,23 @@ def _collect_image_entries(drawing_files: list[Any]) -> list[dict[str, str]]:
     return entries
 
 
+def fill_image_urls(entry: dict[str, Any], attachment: OrderAttachment | None) -> None:
+    """그림 한 장에 화면이 쓸 주소를 채운다(받은 dict 를 바로 고친다).
+
+    문서에 저장된 주소는 믿지 않고 늘 key 로 만든다.
+    """
+    key = entry["key"]
+    entry["view_url"] = file_view_url(key)
+    entry["download_url"] = file_download_url(key)
+    thumb_key = (attachment.thumbnail_key or "").strip() if attachment is not None else ""
+    # 작은 칸은 320px 작은 그림을 먼저 쓴다. 옛 썸네일은 브라우저에 남지 않아 다시 들어갈 때마다 또 받는다.
+    small = list_thumb_url(key) or (file_view_url(thumb_key) if thumb_key else None)
+    if small:
+        entry["thumb_url"] = small
+    # 태블릿 갤러리 칸은 320px 이면 흐려서 640px 를 쓴다. 그림이 아니면 None 이고 갤러리는 원본을 쓴다.
+    entry["mid_url"] = mid_thumb_url(key)
+
+
 def resolve_row_image_list(
     order_id: int,
     drawing_files: list[Any],
@@ -66,21 +80,18 @@ def resolve_row_image_list(
     *,
     mobile_v2_active: bool = False,
 ) -> list[dict[str, str]]:
-    """Resolve every image drawing file on a workbench row for the fullscreen viewer.
+    """작업판 한 줄의 도면 그림을 크게 보기 창이 쓰는 꼴로 모은다.
 
-    행당 ``OrderAttachment`` 조회는 최대 1회(파일마다 재조회 금지 — sd 에 ``view_url`` 이
-    전부 있으면 조회 자체가 없다).
+    첨부 조회는 줄마다 많아야 한 번이다. 저장된 주소가 모두 있으면 한 번도 읽지 않는다.
 
     Args:
-        order_id: Order primary key.
-        drawing_files: ``drawing_current_files`` entries from structured_data.
-        db: SQLAlchemy session for optional ``OrderAttachment.thumbnail_key`` lookup.
-        mobile_v2_active: ERP mobile v2 cohort active for current user.
+        order_id: 주문 번호.
+        drawing_files: 주문 문서의 ``drawing_current_files``.
+        db: DB 세션.
+        mobile_v2_active: 보는 사람이 새 휴대폰 화면을 쓰는지. 아니면 빈 목록을 준다.
 
     Returns:
-        Ordered ``{key, filename, view_url, download_url}`` dicts (GlobalImageViewer 형식);
-        작은 칸 주소 ``thumb_url``(첨부 행 썸네일 또는 320px 작은 그림 길)과 태블릿 갤러리 칸 주소 ``mid_url``(640 길,
-        그림이 아니면 None)이 붙는다. 썸네일 비활성/이미지 0장이면 [].
+        ``{key, filename, view_url, download_url, thumb_url, mid_url}`` 목록. ``thumb_url`` 은 만들 수 있을 때만 들어간다.
     """
     if not mobile_v2_active:
         return []
@@ -89,48 +100,16 @@ def resolve_row_image_list(
     if not entries:
         return []
 
-    attachments_by_key: dict[str, OrderAttachment] = {}
+    attachments: dict[str, OrderAttachment] = {}
     if any(not entry["view_url"] for entry in entries):
-        attachments_by_key = {
-            attachment.storage_key: attachment
-            for attachment in db.query(OrderAttachment)
-            .filter(
-                OrderAttachment.order_id == order_id,
-                OrderAttachment.storage_key.in_([entry["key"] for entry in entries]),
-            )
-            .all()
-        }
-
+        attachments = attachments_by_key(db, order_id, [entry["key"] for entry in entries])
     for entry in entries:
-        key = entry["key"]
-        # 저장 URL 은 믿지 않는다. 위 조회 여부만 저장 URL 유무로 정하고(기존 동작),
-        # 화면에 싣는 URL 은 늘 key 로 만든다.
-        entry["view_url"] = file_view_url(key)
-        entry["download_url"] = file_download_url(key)
-        attachment = attachments_by_key.get(key)
-        thumb_key = (
-            (attachment.thumbnail_key or "").strip() if attachment is not None else ""
-        )
-        # 작은 칸 주소: 그림이면 320px 작은 그림 길(key 에서 계산 — 조회 0 그대로, 30일 캐시), 아니면 첨부 행 썸네일.
-        # 옛 썸네일은 no-store 302 라 다시 들어갈 때마다 또 받는다. 크게 보기(view_url)는 늘 원본이다.
-        small = list_thumb_url(key) or (file_view_url(thumb_key) if thumb_key else None)
-        if small:
-            entry["thumb_url"] = small
-        # 태블릿 갤러리 칸(220~380 x 180, 2배 화면) 전용 640 중간 크기 그림 — 320 은
-        # 흐리다. 그림이 아니면 None → 갤러리는 원본(view_url). 폰 카드(76px)는 위 thumb_url(320) 그대로.
-        entry["mid_url"] = mid_thumb_url(key)
+        fill_image_urls(entry, attachments.get(entry["key"]))
     return entries
 
 
 def pick_row_thumbnail_url(image_files: list[dict[str, str]]) -> str | None:
-    """Pick the card thumbnail URL from a ``resolve_row_image_list`` result.
-
-    Args:
-        image_files: Result of :func:`resolve_row_image_list`.
-
-    Returns:
-        First image's thumbnail URL (파생 썸네일 우선), or None for an empty list.
-    """
+    """카드에 보일 첫 그림의 주소. 작은 그림을 먼저 쓰고, 그림이 없으면 None 이다."""
     if not image_files:
         return None
     first = image_files[0]
@@ -140,7 +119,7 @@ def pick_row_thumbnail_url(image_files: list[dict[str, str]]) -> str | None:
 def build_stray_drawing_files(db: Any, order: Any, structured_data: Any, user: Any) -> list[dict[str, Any]]:
     """도면 작업실 '도면 칸에 따로 올라온 파일' 카드 행.
 
-    대상 판정은 :func:`foms.services.drawing_confirm_cleanup.stray_drawing_rows` 가 한다.
+    대상 판정은 :func:`stray_drawing_rows` 가 한다.
     지우기는 첨부 삭제 API 를 그대로 쓰므로 ``can_delete`` 도 그 API 의 권한 함수 답이다.
 
     Args:
@@ -156,10 +135,7 @@ def build_stray_drawing_files(db: Any, order: Any, structured_data: Any, user: A
     if not rows:
         return []
     uploader_ids = {r.user_id for r in rows if r.user_id is not None}
-    names = (
-        dict(db.query(User.id, User.name).filter(User.id.in_(uploader_ids)).all())
-        if uploader_ids else {}
-    )
+    names = user_names(db, uploader_ids) if uploader_ids else {}
     out: list[dict[str, Any]] = []
     for row in rows:
         key = str(row.storage_key or "").strip()

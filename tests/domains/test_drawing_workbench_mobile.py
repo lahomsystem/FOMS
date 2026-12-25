@@ -12,9 +12,6 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.drawing_workbench_display import (
-    resolve_row_image_list,
-)
 from foms.web.drawing.workbench import (
     _build_handoff_thread,
     _history_event_at_text,
@@ -22,6 +19,7 @@ from foms.web.drawing.workbench import (
 )
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.drawing_workbench_paths import resolve_row_image_list
 
 
 def _login_drawing_admin(client):

@@ -37,13 +37,6 @@
 - 견주는 시험 `tests/areas/drawing_workbench/test_same_{list_page,list_rows,board}.py`: 템플릿에 넘긴 문맥 전체 · 답 머리글 · SQL 수. 장면: `status · unread · due_today · overdue · dday3 · pending · include_confirmed · assignee · sort · page · focus_order · q` 하나씩과 섞은 것, 사람마다(도면 · 영업 · 관리자 · 보는 사람만 · 프리랜서), 빈 목록, 깨진 문서.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-r1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
 
-## 작업 r2b — 작업실 읽기 모델 · 태블릿 옆 창 · AS 줄 · 생산 탭 나누기
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r2b`. npm 은 필요 없다.
-대상: `foms/areas/drawing_workbench/` 의 `service/{display,read_model,tablet_sheet,as_rows,as_search,production}.py`, `routes/tablet_sheet.py`, `queries/as_rows.py`. `clean_area.py drawing_workbench` 의 줄 가운데 이 파일들 것만 없앤다: `erp_drawing_workbench_tablet_sheet` 78줄, `resolve_row_image_list` 61줄, `build_drawing_queue_filter` 51줄, 설명글의 날짜 · 번호. 나머지 함수는 손대지 않는다. service 에 DB 읽기가 있으면 queries 로 내린다.
-- 옛 시험이 바꿔 끼우는 자리는 자리표 `tests/support/drawing_workbench_paths.py` 에 줄을 더해 두 갈래(그냥 / `FOMS_NEW_AREAS=drawing_workbench FOMS_NEW_AREAS_PARTIAL=1`)가 모두 통과하게 한다.
-- 견주는 시험 `tests/areas/drawing_workbench/test_same_{tablet_sheet,read_model,display}.py`: 답 · 화면에 넘기는 값(템플릿에 들어가는 문맥) · 만든 SQL 조건으로 고른 주문 번호 · SQL 수. 장면: 단계마다 · 담당 있음 · 없음 · 마감 지남 · 오늘 · 사흘 안 · 프리랜서 · 협력사 · 지운 주문 · 도면 없음 · 깨진 문서 · AS.
-- `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-r2b-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
-
 ## 작업 w4 — 마법사 몸통(static/js/drawing/wizard.js 7,428줄)을 가를 자리 정하기
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-w4`, `ln -s /home/user/FOMS/node_modules node_modules`(링크는 커밋 대상이 아니다).
 **이 파일을 통째로 읽지 않는다.** 도구와 작은 스크립트(node 의 파서. node_modules 에 있는 것)로 함수 이름 · 줄 · 쓰는 바깥 값 · 값을 넣는 자리를 표로 뽑아 놓고 그 표를 읽는다.

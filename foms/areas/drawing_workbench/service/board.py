@@ -8,8 +8,8 @@ from types import SimpleNamespace
 from typing import Any, Iterable, Mapping
 
 from foms.areas.drawing_fix.service.transfer import can_fix_production_drawing, can_upload_final_drawing
+from foms.areas.drawing_workbench.queries.read_model import PRODUCTION_TAB_STAGE_CODES
 from foms.areas.drawing_workbench.service import tablet_pc_same
-from foms.areas.drawing_workbench.service.read_model import PRODUCTION_TAB_STAGE_CODES
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_permissions import is_order_related_to_user

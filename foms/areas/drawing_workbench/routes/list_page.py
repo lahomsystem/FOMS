@@ -5,6 +5,12 @@ import time
 from flask import g, make_response, render_template, request
 from sqlalchemy import and_
 
+from foms.areas.drawing_workbench.queries.read_model import (
+    count_confirmed_drawing_orders,
+    fetch_drawing_seed_order_ids,
+    fetch_production_tab_order_ids,
+    hydrate_with_production_count,
+)
 from foms.areas.drawing_workbench.routes.board import board_b4_for_request
 from foms.areas.drawing_workbench.service.list_filter import (
     _filter_workbench_rows,
@@ -13,12 +19,6 @@ from foms.areas.drawing_workbench.service.list_filter import (
 )
 from foms.areas.drawing_workbench.service.list_rows import _build_workbench_rows
 from foms.areas.drawing_workbench.service.production import PRODUCTION_TAB_STATUS, attach_progress_lines
-from foms.areas.drawing_workbench.service.read_model import (
-    count_confirmed_drawing_orders,
-    fetch_drawing_seed_order_ids,
-    fetch_production_tab_order_ids,
-    hydrate_with_production_count,
-)
 from foms.areas.drawing_workbench.service.tablet_pc_same import applies as drawing_tablet_pc_same
 from foms.core.auth import login_required
 from foms.core.db import get_db

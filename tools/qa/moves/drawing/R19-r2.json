@@ -37,7 +37,7 @@
         "foms/services/drawing_workbench_production.py:*"
       ]
     },
-    "foms/areas/drawing_workbench/service/read_model.py": {
+    "foms/areas/drawing_workbench/queries/read_model.py": {
       "about": "작업판 목록의 규칙.",
       "from": [
         "foms/services/drawing_workbench_read_model.py:*"

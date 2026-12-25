@@ -19,9 +19,9 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.drawing_workbench_read_model import fetch_drawing_seed_order_ids
 from models import Order, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from tests.support.drawing_workbench_paths import fetch_drawing_seed_order_ids
 from functools import partial
 from tests.support.session_login import login_admin_user
 

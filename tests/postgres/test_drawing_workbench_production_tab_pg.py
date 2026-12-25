@@ -15,8 +15,8 @@ from __future__ import annotations
 import datetime
 
 from foms.services.datetime_kst import get_today_kst
-from foms.services.drawing_workbench_read_model import fetch_production_tab_order_ids, hydrate_with_production_count
 from models import Order, OrderConstructionAttempt
+from tests.support.drawing_workbench_paths import fetch_production_tab_order_ids, hydrate_with_production_count
 
 
 def _day(offset: int) -> str:

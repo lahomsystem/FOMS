@@ -1,7 +1,7 @@
 """Drawing workbench read-model 모집단 술어 + seed cap tests."""
 from unittest.mock import MagicMock
 
-from foms.services.drawing_workbench_read_model import (
+from tests.support.drawing_workbench_paths import (
     DRAWING_WORKBENCH_SEED_CAP,
     build_drawing_queue_filter,
     fetch_drawing_seed_order_ids,

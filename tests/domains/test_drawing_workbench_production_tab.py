@@ -25,12 +25,6 @@ import foms.web.drawing.workbench as workbench_routes
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.drawing_workbench_read_model import (
-    _production_flagged_filter,
-    build_production_tab_filter,
-    fetch_production_tab_order_ids,
-    hydrate_with_production_count,
-)
 from models import Order, PartnerOrg
 from tests.support.drawing_fix_workbench_seed import (
     day,
@@ -44,6 +38,13 @@ from tests.support.drawing_fix_workbench_seed import (
     sales_request,
     sd_of,
     start_construction,
+)
+from tests.support.drawing_workbench_paths import (
+    _production_flagged_filter,
+    build_production_tab_filter,
+    fetch_production_tab_order_ids,
+    hydrate_with_production_count,
+    patch_target,
 )
 from tests.support.fragver_fake_redis import FakeRedis
 from tests.support.production_factory_seed import set_factory_done
@@ -144,7 +145,7 @@ def test_requested_orders_are_never_cut_by_the_cap(client, drawer, monkeypatch):
     got = fetch_production_tab_order_ids(_base_query(), today=day(0), cap=2)
     assert set(got["order_ids"]) == {flagged, fixing, rest[0], rest[1]} and got["hidden"] == 2
 
-    monkeypatch.setattr(workbench_routes, "fetch_production_tab_order_ids",
+    monkeypatch.setattr(*patch_target("list_production_ids"),
                         functools.partial(fetch_production_tab_order_ids, cap=2))
     login(client, drawer)
     html = _page(client)

@@ -21,13 +21,12 @@ from bs4 import BeautifulSoup
 from flask import render_template
 from werkzeug.security import generate_password_hash
 
-import foms.services.drawing_workbench_as_rows as as_rows
-import foms.services.drawing_workbench_display as wb_display
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.files.list_thumb import list_thumb_url
 from foms.web.drawing.workbench import _build_handoff_files
 from models import Order, OrderAttachment, User
+from tests.support import drawing_workbench_paths as workbench_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 THUMB = "/api/files/thumb/"
@@ -291,8 +290,8 @@ def test_stray_files_small_and_link_original(monkeypatch):
         SimpleNamespace(id=3, storage_key="orders/5/drawing/z.heic", thumbnail_key="", filename="z.heic",
                         user_id=None, created_at=None),
     ]
-    monkeypatch.setattr(wb_display, "stray_drawing_rows", lambda db, oid, sd: rows)
-    out = wb_display.build_stray_drawing_files(None, SimpleNamespace(id=5), {}, None)
+    monkeypatch.setattr(*workbench_paths.patch_target("stray_rows"), lambda db, oid, sd: rows)
+    out = workbench_paths.build_stray_drawing_files(None, SimpleNamespace(id=5), {}, None)
     assert out[0]["thumb_url"] == THUMB + "orders/5/drawing/x.png"
     assert out[0]["view_url"] == VIEW + "orders/5/drawing/x.png"
     assert out[1]["thumb_url"] == ""                                      # pdf = 아이콘
@@ -303,7 +302,7 @@ def test_stray_files_small_and_link_original(monkeypatch):
 
 
 def test_as_card_round_files_small_and_link_original():
-    out = as_rows._files_view([
+    out = workbench_paths._files_view([
         {"key": "orders/9/drawing_wizard/exports/a.png", "name": "AS 1"},
         {"key": "orders/9/drawing_wizard/exports/b_png", "name": "AS 2"},
         {"key": "orders/9/drawing/c.pdf", "name": "AS 3"},
@@ -332,9 +331,9 @@ def test_as_card_media_small_and_viewer_original(app, monkeypatch):
                                        file_size=1, storage_key=key, thumbnail_key=thumb, category="as",
                                        as_log_id="req-1"))
     db_session.commit()
-    monkeypatch.setattr(as_rows, "current_round", lambda sd: {"request_log_id": "req-1"})
-    monkeypatch.setattr(as_rows, "current_reception_entry", lambda sd: {})
-    media = as_rows.build_as_media(db_session, oid, {})
+    monkeypatch.setattr(*workbench_paths.patch_target("as_media_round"), lambda sd: {"request_log_id": "req-1"})
+    monkeypatch.setattr(*workbench_paths.patch_target("as_media_reception"), lambda sd: {})
+    media = workbench_paths.build_as_media(db_session, oid, {})
     items = {i["key"]: i for g in media["groups"] for i in g["items"]}
     assert items[img_key]["thumb_url"] == THUMB + img_key               # 옛 thumb_ 보다 작은 그림 길이 먼저
     assert items[img_key]["view_url"] == VIEW + img_key

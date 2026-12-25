@@ -206,7 +206,7 @@ def _cell(part: str, info: dict[str, Any]) -> dict[str, str]:
 def _detail_row(sd: Any, row: dict[str, Any], *, entry: dict[str, Any], fixing: dict[str, dict[str, Any]], made: bool,
                 two: bool, can_fix: bool, whole_sales: bool) -> dict[str, Any]:
     fix = fixing.get(row["ident"])
-    # requests = 그 도면을 막는 열린 요청 ``[{id, from, checked, left}]``(D2 drawings_progress — 공장 · 영업)
+    # requests = 그 도면을 막는 열린 요청 ``[{id, from, checked, left}]``(``drawings_progress`` 가 준 값 — 공장 · 영업)
     sources = {str(r.get("from") or "") for r in row["requests"] if isinstance(r, dict)}
     asks = ([MARK_SALES] if whole_sales or "sales" in sources else []) + ([MARK_FACTORY] if "factory" in sources else [])
     factory = row["factory"]

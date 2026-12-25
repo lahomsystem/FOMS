@@ -844,8 +844,8 @@
     "foms/services/drawing_workbench_production.py:*"
    ]
   },
-  "foms/areas/drawing_workbench/service/read_model.py": {
-   "about": "작업판 목록의 규칙.",
+  "foms/areas/drawing_workbench/queries/read_model.py": {
+   "about": "작업판 목록에 올릴 주문을 DB 에서 고른다.",
    "from": [
     "foms/services/drawing_workbench_read_model.py:*"
    ]

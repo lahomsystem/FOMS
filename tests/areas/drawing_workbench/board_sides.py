@@ -1,0 +1,115 @@
+"""작업판과 옆 창의 옛 함수 · 새 함수를 같은 자료 위에서 돌려 답과 SQL 을 견준다."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable
+from typing import Any
+
+from flask import make_response, render_template
+from sqlalchemy import event
+
+import app as _app  # noqa: F401 — 구역 코드를 혼자 불러오면 서로 물고 도니 앱을 먼저 불러온다
+from db import db_session
+from models import Order, OrderAttachment, User
+from tests.areas.drawing_workbench.drawer_world import order
+from tests.support.session_login import login_user
+
+#: 요청마다 새로 뽑는 보안 글자.
+_NEW_EACH_TIME = re.compile(r'(nonce|name="csrf-token" content|name="csrf_token" value)="[^"]*"')
+
+
+def text(value: Any) -> str:
+    """키 차례까지 견주려고 글자로 바꾼다."""
+    return json.dumps(value, ensure_ascii=False, default=repr)
+
+
+def with_sql(run: Callable[[], Any]) -> tuple[Any, list[tuple[str, str]]]:
+    """부른 답과 그동안 나간 SQL · 값."""
+    steps: list[tuple[str, str]] = []
+
+    def note(_conn: Any, _cursor: Any, sql: str, values: Any, *_rest: Any) -> None:
+        steps.append((sql, repr(values)))
+
+    bind = db_session.get_bind()
+    event.listen(bind, "before_cursor_execute", note)
+    try:
+        return run(), steps
+    finally:
+        event.remove(bind, "before_cursor_execute", note)
+
+
+def same(old: Callable[[], Any], new: Callable[[], Any]) -> tuple[Any, list[tuple[str, str]]]:
+    """옛것과 새것의 답과 SQL 이 같은지 보고 새것을 준다."""
+    seen = []
+    for run in (old, new):
+        db_session.rollback()
+        db_session.expire_all()
+        seen.append(with_sql(run))
+    assert text(seen[1][0]) == text(seen[0][0])
+    assert seen[1][1] == seen[0][1]
+    return seen[1]
+
+
+class Screen:
+    """주소 하나를 옛 함수와 새 함수로 열어 답 · 템플릿에 넘긴 값 · SQL 을 견준다."""
+
+    def __init__(self, client: Any, monkeypatch: Any, endpoint: str, codes: tuple[Any, Any]) -> None:
+        self.client, self.patch, self.endpoint = client, monkeypatch, endpoint
+        self.name = endpoint.rsplit(".", 1)[-1]
+        self.codes = codes
+        self.given: dict[str, Any] = {}
+
+    def open(self, url: str, who: Any) -> dict[str, Any]:
+        """화면을 연다. 새 함수가 템플릿에 넘긴 값 · 글자 · SQL 을 준다."""
+        if who is not None:
+            login_user(self.client, db_session.get(User, who.id))
+        # 첫 번째는 처음 부를 때만 하는 일을 미리 시켜 두는 것이라 견주지 않는다.
+        old, new = self.codes
+        _, was, now = (self._once(code, url) for code in (old, old, new))
+        for key, value in was.items():
+            assert now[key] == value, key
+        return now
+
+    def _once(self, code: Any, url: str) -> dict[str, Any]:
+        self.given = {}
+
+        def view(**kwargs: Any) -> Any:
+            self.given["called"] = kwargs
+            answer, steps = with_sql(lambda: make_response(getattr(code, self.name)(**kwargs)))
+            self.given["sql"] = steps
+            return answer
+
+        def shown(name: str, **passed: Any) -> str:
+            self.given.update(template=name, passed={key: text(value) for key, value in passed.items()})
+            return render_template(name, **passed)
+
+        self.patch.setitem(self.client.application.view_functions, self.endpoint, view)
+        self.patch.setattr(code, "render_template", shown)
+        db_session.remove()
+        answer = self.client.get(url)
+        db_session.remove()
+        return {**self.given, "status": answer.status_code, "where": answer.headers.get("Location"),
+                "page": _NEW_EACH_TIME.sub(r'\1=""', answer.get_data(as_text=True))}
+
+
+def changed_order(due_in: int | None = 5, holder: Any = None, *, columns: dict[str, Any] | None = None,
+                  stage: str = "DRAWING", deleted: bool = False, **pieces: Any) -> int:
+    """지어낸 주문을 만들고 ``columns`` 의 칸을 고친다."""
+    number = order(due_in, holder, stage=stage, deleted=deleted, **pieces)
+    if columns:
+        row = db_session.get(Order, number)
+        for name, value in columns.items():
+            setattr(row, name, value)
+        db_session.commit()
+    return number
+
+
+def attach(order_id: int, key: str, *, thumb: str | None = None, **more: Any) -> int:
+    """주문에 도면 파일 한 줄을 붙인다."""
+    values = {"filename": key.rsplit("/", 1)[-1] or "이름없음", "file_type": "image", "category": "drawing", "file_size": 1, **more}
+    row = OrderAttachment(order_id=order_id, storage_key=key, thumbnail_key=thumb, **values)
+    db_session.add(row)
+    db_session.commit()
+    return row.id

@@ -1,0 +1,82 @@
+{
+ "foms/services/drawing/request_drawer.py:applies": {
+  "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 태블릿 화면과 함께 쓴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_applies"
+ },
+ "foms/services/drawing/tablet_pc_same.py:applies": {
+  "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 요청 서랍과 함께 쓴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_applies"
+ },
+ "foms/services/drawing/request_drawer.py:_team_notes": {
+  "why": "알림을 읽는 SQL 을 queries 의 team_note_rows 로, 같은 알림을 한 줄로 합치는 일을 merge_team_notes 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_admin_twin_notes"
+ },
+ "foms/services/drawing/request_drawer.py:drawer_data": {
+  "why": "읽을 알림 종류와 주문 기록 조각의 이름을 queries 에 넘긴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sees_every_kind"
+ },
+ "foms/services/drawing/request_drawer.py:_notes": {
+  "why": "알림 종류를 인자로 받는다. 자료를 읽는 파일이 규칙 파일을 부르지 않게 했다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sql"
+ },
+ "foms/services/drawing/request_drawer.py:_orders": {
+  "why": "주문 기록에서 읽을 조각의 이름을 인자로 받는다. 자료를 읽는 파일이 규칙 파일을 부르지 않게 했다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sees_every_kind"
+ },
+ "foms/services/drawing/request_drawer_as.py:_rounds_of_notes": {
+  "why": "고쳐 달라고 한 때를 모으는 일을 revision_moments 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_as_rounds_keep_their_notes"
+ },
+ "foms/services/drawing/request_drawer_rows.py:build_items": {
+  "why": "요청을 모아 짝짓는 일을 pair_requests 로, 한 줄로 합치는 일을 group_notes 로, 뺄 줄을 가리는 일을 _is_put_away 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_mixed"
+ },
+ "foms/services/drawing/request_drawer_rows.py:_item": {
+  "why": "줄의 갈래는 row_source, 상태는 row_state, 시공일은 _row_due 가 정한다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_note_alone"
+ },
+ "foms/services/drawing_workbench_display.py:resolve_row_image_list": {
+  "why": "DB 읽기를 queries/display.py 로 내리고 주소 채우기를 fill_image_urls 로 나눴다. 답과 읽는 횟수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_display.py"
+ },
+ "foms/services/drawing_workbench_display.py:build_stray_drawing_files": {
+  "why": "올린 사람 이름 읽기만 queries/display.py 로 내렸다. 답과 읽는 횟수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_display.py"
+ },
+ "foms/services/drawing_workbench_read_model.py:build_drawing_queue_filter": {
+  "why": "50줄을 넘어 도면 단계를 지난 주문의 조건을 later_stage_conditions 로 나눴다. 만들어지는 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_read_model.py"
+ },
+ "foms/services/drawing/as_search.py:search_ended_orders": {
+  "why": "DB 읽기를 queries/as_search.py 로 내렸다. 답과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_read_model.py"
+ },
+ "foms/web/drawing/tablet_sheet.py:erp_drawing_workbench_tablet_sheet": {
+  "why": "78줄 함수를 주소(routes) · 규칙(service) · 읽기(queries)로 나눴다. 템플릿에 넘기는 값과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_tablet_sheet.py"
+ },
+ "foms/services/drawing_workbench_production.py:production_row_fields": {
+  "why": "함수의 몸은 그대로고, 안에서 부르는 blocked 가 도면 바탕 구역에서 나뉘었다. 줄에 담기는 값은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_production.py::test_production_marks"
+ },
+ "foms/services/drawing_workbench_production.py:fix_progress_view": {
+  "why": "함수의 몸은 그대로고, 안에서 부르는 drawings_progress 와 blocked 가 다른 도면 구역에서 나뉘었다. 칸의 값과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_production.py::test_production_marks"
+ },
+ "foms/web/drawing/tablet_sheet.py:_hotfix_sheet_view": {
+  "why": "함수의 몸은 그대로고, 안에서 부르는 plan_transfer_files 와 안내 글 표가 다른 도면 구역에서 나뉘었다. 미리 보이는 값은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_tablet_sheet.py::test_what_will_change_after_production"
+ },
+ "foms/web/drawing/tablet_sheet.py:_sheet_transfer_replaced_count": {
+  "why": "함수의 몸은 그대로고, 안에서 부르는 replace_same_sheet_files 가 도면 바탕 구역에서 나뉘었다. 세는 수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_tablet_sheet.py::test_how_many_are_replaced"
+ },
+ "foms/api/drawing/request_drawer.py:_inject_drawer_switch": {
+  "why": "화면마다 값을 넣는 등록은 두 번 하면 앱이 구역을 달지 못해 옮기지 않았다. 새 화면도 옛 등록이 넣은 값을 쓴다. 옛 코드를 지울 때 새 자리로 옮긴다",
+  "test": "tests/domains/test_drawing_request_drawer_screen.py::test_drawer_on_for_drawing_team_and_admin"
+ },
+ "foms/api/drawing/request_drawer.py:api_request_drawer_dismiss": {
+  "why": "접근 기록을 남기는 함수를 바탕의 문(foms.core.auth)에서 부른다. 문이 옛 함수를 그대로 부르므로 남는 기록이 같다",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_dismiss_as_row"
+ }
+}

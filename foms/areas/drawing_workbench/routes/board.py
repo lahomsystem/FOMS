@@ -6,8 +6,8 @@ from typing import Any, Mapping
 
 from flask import url_for
 
+from foms.areas.drawing_workbench.queries.read_model import fetch_board_production_rows
 from foms.areas.drawing_workbench.service.board import build_board_b4, production_window, remake_chip, wants_board_b4
-from foms.areas.drawing_workbench.service.read_model import fetch_board_production_rows
 from foms.services.datetime_kst import get_today_kst
 from foms.services.feature_flags import is_drawing_board_b4_enabled
 

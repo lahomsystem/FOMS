@@ -21,6 +21,7 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import Order, OrderFreelancerLink, PartnerOrg, User
 from tests.support.asset_urls import asset_url_call
 from tests.support.drawing_fix_transfer_seed import login, make_user
+from tests.support.drawing_workbench_paths import patch_target
 
 URL = "/erp/api/drawing-workbench/as-search"
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,13 +138,11 @@ def test_partner_order_is_found_as_a_record(client, people):
 
 def test_freelancer_finds_only_linked_orders(client, people, monkeypatch):
     """모든 단계로 넓힌 검색이 프리랜서에게 남의 주문을 보이면 안 된다 — 연결 표의 내 주문만(대조군: 직원은 둘 다)."""
-    from foms.services.drawing import as_search
-
     mine = _order("프리기록", "PRODUCTION")
     other = _order("프리기록", "PRODUCTION")
     db_session.add(OrderFreelancerLink(order_id=mine, user_id=people.sales.id, relation="CREATOR"))
     db_session.commit()
-    monkeypatch.setattr(as_search, "is_list_freelancer", lambda u: getattr(u, "id", None) == people.sales.id)
+    monkeypatch.setattr(*patch_target("as_search_freelancer"), lambda u: getattr(u, "id", None) == people.sales.id)
     assert [i["id"] for i in _items(client, people.sales, "프리기록")] == [mine]
     assert sorted(i["id"] for i in _items(client, people.draw, "프리기록")) == sorted([mine, other])
 

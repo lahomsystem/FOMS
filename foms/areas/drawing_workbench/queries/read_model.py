@@ -1,4 +1,4 @@
-"""작업판 목록의 규칙."""
+"""작업판 목록에 올릴 주문을 DB 에서 고른다."""
 
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ from models import Order, OrderConstructionAttempt
 
 logger = logging.getLogger(__name__)
 
-# 모집단 선스코프 후의 폭주 가드(도면 큐 자체가 이 크기를 넘으면 운영 이상 신호).
+# 한 번에 읽는 주문 수의 위쪽 한계. 도면 목록이 이만큼 되면 무언가 잘못된 것이다.
 DRAWING_WORKBENCH_SEED_CAP = 1000
 
 # workflow.stage 미러 컬럼(erp_stage_code)의 도면 단계 표기 — 코드/한글 라벨 양쪽.
 DRAWING_STAGE_CODES = ('DRAWING', '도면')
 
 # 도면 단계를 지난 뒤 새 도면이 와서 영업 고객컨펌 완료를 기다리는(TRANSFERRED) 단계 — 코드/한글.
-# 생산 단계 재전달은 [제작 시작]을 막는데(confirm_drawing_gate) 목록에서 빠지면 영업이 확정할
-# 곳을 못 찾는다. 시공 이후 옛 주문(운영 65건)은 넣지 않는다.
+# 생산 단계에 다시 보낸 도면은 [제작 시작]을 막는데, 목록에서 빠지면 영업이 확정할
+# 곳을 못 찾는다. 시공이 지난 옛 주문은 넣지 않는다.
 POST_DRAWING_RECEIPT_STAGE_CODES = ('CONFIRM', '고객컨펌', 'PRODUCTION', '생산')
 
 # 고객컨펌 단계 — 코드/한글(생산 넘김 배지 모집단).
@@ -34,7 +34,7 @@ CONFIRM_STAGE_CODES = ('CONFIRM', '고객컨펌')
 AS_DRAWING_STAGE_CODES = ('CS', 'COMPLETED', '완료')
 
 
-def _drawing_status_exprs():
+def _drawing_status_exprs() -> tuple[Any, Any]:
     """행 판정이 읽는 두 키(``sd['drawing']['status']`` / ``sd['drawing_status']``) 식.
 
     Returns:
@@ -47,7 +47,7 @@ def _drawing_status_exprs():
     )
 
 
-def count_confirmed_drawing_orders(base_query) -> int:
+def count_confirmed_drawing_orders(base_query: Any) -> int:
     """수령확정(``CONFIRMED``) 도면 주문 수를 base scope 안에서 센다.
 
     기본 목록은 노이즈를 줄이려고 컨펌 주문을 모집단에서 뺀다(``include_confirmed=False``).
@@ -73,54 +73,54 @@ def count_confirmed_drawing_orders(base_query) -> int:
     ).count()
 
 
-def build_drawing_queue_filter(*, include_confirmed: bool = False, as_search_clause: Any = None):
-    """도면 작업실 모집단 술어(SQL) — 라우트 행 필터의 **상위집합(superset)**.
+def later_stage_conditions(nested: Any, flat: Any, *, include_confirmed: bool) -> list[Any]:
+    """도면 단계를 지난 주문 가운데 도면팀 할 일이 남은 것을 고르는 조건들.
+
+    단계는 색인이 있는 미러 컬럼으로 먼저 좁힌다.
+    """
+    as_statuses = list(AS_DRAWING_OPEN_STATUSES) + (['CONFIRMED'] if include_confirmed else [])
+    return [
+        # 다시 보낸 도면을 영업이 아직 받지 않은 주문.
+        and_(
+            Order.erp_stage_code.in_(POST_DRAWING_RECEIPT_STAGE_CODES),
+            or_(nested == 'TRANSFERRED', flat == 'TRANSFERRED'),
+        ),
+        # 고객컨펌 단계의 확정 주문. 최종 도면을 올리고 생산으로 넘길 일이 남았다(협력사 거르기는 줄 판정이 한다).
+        and_(
+            Order.erp_stage_code.in_(CONFIRM_STAGE_CODES),
+            or_(nested == 'CONFIRMED', flat == 'CONFIRMED'),
+        ),
+        # 완료 주문의 AS 도면 차수. 차수는 늘 AS 접수에 묶이므로 AS 상태의 부분 색인으로 먼저 좁힌다.
+        and_(
+            Order.as_axis_status.isnot(None),
+            Order.structured_data[AS_DRAWING_STATUS_KEY].as_string().in_(as_statuses),
+        ),
+    ]
+
+
+def build_drawing_queue_filter(*, include_confirmed: bool = False, as_search_clause: Any = None) -> Any:
+    """도면 작업실 목록에 들 수 있는 주문을 넉넉히 고르는 조건. 정확한 판정은 줄 거르기가 한다.
+
+    도면 전달과 수령 확정은 단계를 바꾸지 않는다. 그래서 수정 요청(RETURNED)을 단계로 대신하면, 도면 단계를 지난 주문에
+    들어온 수정 요청이 목록에서 사라진다. 상태 두 칸을 ``or`` 로 함께 보는 것도 빠뜨리지 않기 위해서다.
 
     Args:
-        include_confirmed: 컨펌(수령확정) 주문 포함 여부(``?include_confirmed=1``).
-        as_search_clause: 검색어 SQL 술어. 있으면 시공이 끝난 단계 주문 중 검색에 맞는 것을 더한다.
+        include_confirmed: 수령 확정한 주문도 넣을지(``?include_confirmed=1``).
+        as_search_clause: 검색어 조건. 있으면 시공이 끝난 주문 가운데 검색에 맞는 것을 더한다.
 
     Returns:
-        SQLAlchemy ``or_`` 절. 도면 단계 ∪ 수정요청(RETURNED, 단계 무관)
-        [∪ 수령확정(CONFIRMED)].
-
-    Note:
-        - RETURNED 축을 단계로 대체하면 안 된다 — 도면 전달/수령확정은 workflow.stage 를
-          바꾸지 않으므로(erp_orders_drawing.py) CONFIRMED 주문은 도면 단계 밖에 있고,
-          그 주문에 수정 요청이 들어오면 단계 조건만으로는 목록에서 사라진다.
-        - 두 상태 키를 ``or`` 로 나란히 본다. 파이썬은 중첩 키 우선(``nested or flat``)이라
-          두 키가 어긋나면 SQL 이 더 넓게 잡지만, 최종 판정은 라우트 행 필터가 한다.
-          모집단이 상위집합이면 표시는 그대로이고 **누락만 불가능**해진다.
-        - 단계도 미러 컬럼(``erp_stage_code``)과 원본(``workflow.stage``)을 함께 본다.
+        도면 단계 · 수정 요청 · 단계가 지난 할 일을 ``or`` 로 묶은 조건.
     """
     nested, flat = _drawing_status_exprs()
-    statuses = ['RETURNED'] + (['CONFIRMED'] if include_confirmed else [])
     conditions = [
+        # 미러 컬럼이 어긋나도 원본으로 잡히도록 단계 두 칸을 함께 본다. 하나만 보면 어긋난 주문이 목록에서 사라진다.
         Order.erp_stage_code.in_(DRAWING_STAGE_CODES),
-        # 미러 컬럼이 드리프트해도 원본(structured_data)만으로 잡히도록 두 축을 함께 본다.
-        # 운영은 현재 1:1 일치(드리프트 0건)지만, 술어가 미러 하나에만 걸리면 동기화 사고가
-        # 곧바로 "목록에서 사라짐"으로 나타난다 — 이 화면이 겪은 사고와 같은 모양.
         Order.structured_data[('workflow', 'stage')].as_string().in_(DRAWING_STAGE_CODES),
     ]
-    for status in statuses:
+    for status in ['RETURNED'] + (['CONFIRMED'] if include_confirmed else []):
         conditions.append(nested == status)
         conditions.append(flat == status)
-    # 생산 전 단계의 수령 대기 재전달 — 단계 축은 색인 있는 미러 컬럼(대상 수십 건)으로 좁힌다.
-    conditions.append(and_(
-        Order.erp_stage_code.in_(POST_DRAWING_RECEIPT_STAGE_CODES),
-        or_(nested == 'TRANSFERRED', flat == 'TRANSFERRED'),
-    ))
-    # 고객컨펌 단계의 확정 주문 — 최종 도면을 올리고 생산으로 넘길 일이 남았다(협력사 거르기는 줄 판정이 한다).
-    conditions.append(and_(
-        Order.erp_stage_code.in_(CONFIRM_STAGE_CODES),
-        or_(nested == 'CONFIRMED', flat == 'CONFIRMED'),
-    ))
-    # 완료 주문 AS 도면 차수 — 차수는 늘 AS 접수에 묶이므로(흐름 1·2) AS 축 부분 색인으로 먼저 좁힌다.
-    as_statuses = list(AS_DRAWING_OPEN_STATUSES) + (['CONFIRMED'] if include_confirmed else [])
-    conditions.append(and_(
-        Order.as_axis_status.isnot(None),
-        Order.structured_data[AS_DRAWING_STATUS_KEY].as_string().in_(as_statuses),
-    ))
+    conditions.extend(later_stage_conditions(nested, flat, include_confirmed=include_confirmed))
     if as_search_clause is not None:
         conditions.append(and_(Order.erp_stage_code.in_(AS_DRAWING_STAGE_CODES), as_search_clause))
     return or_(*conditions)
@@ -154,7 +154,7 @@ def fetch_drawing_seed_order_ids(
     )
     ids = [int(row[0]) for row in rows]
     if len(ids) >= cap:
-        # 조용한 누락 금지: 캡에 닿았다는 사실 자체가 관측돼야 한다(운영 사고의 교훈).
+        # 한계에 닿으면 목록에서 주문이 빠질 수 있으니 기록을 남긴다.
         logger.warning(
             "drawing workbench seed cap reached (cap=%s, include_confirmed=%s) — 목록 누락 가능",
             cap,
@@ -174,7 +174,7 @@ CONSTRUCTION_WAIT_STAGE_CODES = ('CONSTRUCTION', '시공')
 PRODUCTION_TAB_CAP = 1000
 
 
-def build_production_tab_filter(today: str):
+def build_production_tab_filter(today: str) -> Any:
     """'생산 중' 칸 모집단 술어(SQL) — 생산 단계 전부 ∪ (시공 단계 ∧ 시공일 ≥ 오늘 ∧ 열린 시공 방문 없음).
 
     단계는 색인 있는 미러 컬럼(``erp_stage_code``), 시공일은 미러 컬럼(``erp_construction_date`` — 'YYYY-MM-DD' 글이라 글 비교가
@@ -191,7 +191,7 @@ def build_production_tab_filter(today: str):
     )
 
 
-def _production_flagged_filter():
+def _production_flagged_filter() -> Any:
     """요청 · 고치는 중 후보(상위집합) — 영업 수정 요청(RETURNED, 두 상태 키) 또는 ``drawing_fix`` 칸이 있는 주문.
 
     ``drawing_fix`` 는 풀린 뒤에도 ``log`` 로 남으므로 상위집합이다 — 열린 요청 · 고치는 중인지는 행 판정(파이썬)이 가른다.
@@ -225,7 +225,7 @@ def fetch_production_tab_order_ids(orders_query: Any, *, today: str, cap: int = 
     return {"order_ids": ids, "hidden": hidden}
 
 
-def production_tab_count_column(orders_query: Any, *, today: str):
+def production_tab_count_column(orders_query: Any, *, today: str) -> Any:
     """'생산 중' 칸 숫자 식 — 모집단 수 스칼라 하위 질의(바깥과 묶지 않는다, ``orders_query`` 범위 = 내 것만 · 협력사 거르개)."""
     return (orders_query.filter(build_production_tab_filter(today)).with_entities(func.count(Order.id))
             .statement.correlate(None).scalar_subquery())

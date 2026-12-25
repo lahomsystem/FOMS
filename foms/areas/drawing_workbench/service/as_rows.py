@@ -44,7 +44,7 @@ _STATUS_LABELS = {
     STATUS_CANCELLED: "그만둠",
 }
 
-#: 실행판 AS 카드 머리의 상태 글(시안 ②). 없는 상태는 목록과 같은 글을 쓴다.
+#: 실행판 AS 카드 머리의 상태 글. 없는 상태는 목록과 같은 글을 쓴다.
 _CARD_STATUS_LABELS = {
     STATUS_WAITING: "도면팀 대기중",
     STATUS_IN_PROGRESS: "도면팀 작업중",

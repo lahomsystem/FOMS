@@ -133,7 +133,7 @@ def test_construction_card_thumbnail_uses_key_only():
 def test_confirmed_files_and_tablet_rows_rebuild_urls_from_key(app):
     """확정본 정규화(생산 시트 썸네일·확정 기록이 쓴다)와 태블릿 검토 행도 key 로만 만든다."""
     from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-    from foms.services.drawing_workbench_display import resolve_row_image_list
+    from tests.support.drawing_workbench_paths import resolve_row_image_list
 
     key = "orders/5/drawing/plan.png"
     poisoned = [{"key": key, "filename": "plan.png", "view_url": EVIL,

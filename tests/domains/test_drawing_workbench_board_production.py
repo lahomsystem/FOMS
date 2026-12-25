@@ -20,7 +20,6 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.drawing_workbench_read_model import fetch_board_production_rows
 from foms.web.drawing.workbench_board import (
     PRODUCTION_DAYS_AHEAD,
     PRODUCTION_DAYS_BEHIND,
@@ -30,6 +29,7 @@ from foms.web.drawing.workbench_board import (
 )
 from models import Order, OrderConstructionAttempt, PartnerOrg
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from tests.support.drawing_workbench_paths import fetch_board_production_rows
 from tests.support.rendered_contexts import captured as _captured
 from tests.support.session_login import login_new_user
 
