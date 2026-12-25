@@ -103,6 +103,21 @@ def test_account_vanishes_while_asking(app, monkeypatch):
     assert [row[2] for row in both(app, monkeypatch, story)["답"]] == [404, 404]
 
 
+def test_urgent_call_from_a_missing_account(app, monkeypatch):
+    """보내는 사람의 계정이 없어졌으면 보내지 않는다."""
+    def story():
+        who = people()
+        window = Window(app, who["sales"])
+        with monkeypatch.context() as patch:
+            for module in ("foms.api.notifications", "foms.areas.alerts.routes.urgent"):
+                patch.setattr(f"{module}.session", {"user_id": 999999})
+            window.ask(CALL, {"target_user_id": who["admin"], "message": "글"})
+        return window.said
+
+    result = both(app, monkeypatch, story)
+    assert result["답"][0][2] == 404 and not result["저장"]["Notification"]
+
+
 def test_urgent_call_on_a_hidden_order(app, monkeypatch):
     """볼 수 없는 주문으로는 급히 부를 수 없다."""
     def story():

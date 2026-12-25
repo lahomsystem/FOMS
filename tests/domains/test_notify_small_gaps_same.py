@@ -74,6 +74,18 @@ def test_nobody_to_look_up(monkeypatch):
     assert _both(monkeypatch, "still_waiting", old_plan, drawing_deadline_plan, _fixed(db_session, [])) == [[]]
 
 
+@pytest.mark.parametrize("day, told", [(dt.date(2026, 3, 3), True), (dt.date(2026, 3, 15), False)])
+def test_no_deadline_word_long_before_the_day(monkeypatch, day, told):
+    """내다보는 날 안이어도 마감이 아직 멀면 알리지 않는다."""
+    row = types.SimpleNamespace(id=7, structured_data={}, customer_name="홍길동", partner_org_id=None)
+    for module in (old_plan, drawing_deadline_plan):
+        monkeypatch.setattr(module, "ship_due_word", lambda *_args: (day, "시공"))
+    today = dt.date(2026, 3, 2)
+    made = same(monkeypatch, lambda: None, lambda _made: repr(old_plan._due_from_row(row, today)),
+                lambda _made: repr(drawing_deadline_plan._due_from_row(row, today)))["answer"]
+    assert (made != "None") is told
+
+
 def test_push_goes_on_when_a_lookup_fails(monkeypatch):
     row = types.SimpleNamespace(order_id=7, target_user_id=3, notification_type="DRAWING_REVISION")
     assert _both(monkeypatch, "_order_customer_name", old_push, push_rows, _fixed(_Broken(), row)) == [""]
