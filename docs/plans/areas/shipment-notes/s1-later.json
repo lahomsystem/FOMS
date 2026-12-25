@@ -1,0 +1,2830 @@
+[
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:71 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    row = {\"name\": name, \"english_name\": english}",
+"new": "    row = {\"nameX\": name, \"english_name\": english}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:71 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    row = {\"name\": name, \"english_name\": english}",
+"new": "    row = {\"name\": name, \"english_nameX\": english}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:72 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if phone:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:72 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if phone:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:73 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        row[\"phone\"] = phone",
+"new": "        row[\"phoneX\"] = phone",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:93 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    en_map = drawing_manager_en if isinstance(drawing_manager_en, dict) else {}",
+"new": "    en_map = drawing_manager_en if True else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:93 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    en_map = drawing_manager_en if isinstance(drawing_manager_en, dict) else {}",
+"new": "    en_map = drawing_manager_en if False else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:95 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if isinstance(drawing_manager, list):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:95 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if isinstance(drawing_manager, list):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:96 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        names = [str(n).strip() for n in drawing_manager if str(n).strip()]",
+"new": "        names = [(n).strip() for n in drawing_manager if str(n).strip()]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:96 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        names = [str(n).strip() for n in drawing_manager if str(n).strip()]",
+"new": "        names = [str(n) for n in drawing_manager if str(n).strip()]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:96 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        names = [str(n).strip() for n in drawing_manager if str(n).strip()]",
+"new": "        names = [str(n).strip() for n in drawing_manager if (n).strip()]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:96 거르는 조건을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        names = [str(n).strip() for n in drawing_manager if str(n).strip()]",
+"new": "        names = [str(n).strip() for n in drawing_manager if True]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:96 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        names = [str(n).strip() for n in drawing_manager if str(n).strip()]",
+"new": "        names = [str(n).strip() for n in drawing_manager if str(n)]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:97 set() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    seen = set(names)",
+"new": "    seen = (names)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:99 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        key = str(extra).strip()",
+"new": "        key = (extra).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:99 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        key = str(extra).strip()",
+"new": "        key = str(extra)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:100 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if key and key not in seen:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:100 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if key and key not in seen:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:100 and 에서 key 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if key and key not in seen:",
+"new": "        if ((key not in seen)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:100 and 에서 key not in seen 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if key and key not in seen:",
+"new": "        if ((key)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:100 and 를 or 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if key and key not in seen:",
+"new": "        if ((key) or (key not in seen)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:100 not in 를 in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if key and key not in seen:",
+"new": "        if key and key in seen:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:101 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            seen.add(key)",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:102 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            names.append(key)",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"nameX\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_nameX\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_name\": (en_map.get(n) or \"\").strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\")} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 or 에서 en_map.get(n) 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_name\": str(((\"\"))).strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_name\": str(((en_map.get(n)))).strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_name\": str(((en_map.get(n)) and (\"\"))).strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:104 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"\").strip()} for n in names]",
+"new": "        [{\"name\": n, \"english_name\": str(en_map.get(n) or \"X\").strip()} for n in names]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:113 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:113 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:113 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if (isinstance(raw, list)):",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:115 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > max_items:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:115 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > max_items:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:115 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > max_items:",
+"new": "    if len(raw) >= max_items:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:120 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if isinstance(value, dict):  # site_extra 폼 왕복 호환({text}) 허용.",
+"new": "        if True:  # site_extra 폼 왕복 호환({text}) 허용.",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:120 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if isinstance(value, dict):  # site_extra 폼 왕복 호환({text}) 허용.",
+"new": "        if False:  # site_extra 폼 왕복 호환({text}) 허용.",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:121 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            value = value.get(\"text\", \"\")",
+"new": "            value = value.get(\"textX\", \"\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:121 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            value = value.get(\"text\", \"\")",
+"new": "            value = value.get(\"text\", \"X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:122 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = str(value).strip()",
+"new": "        text = (value).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:122 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = str(value).strip()",
+"new": "        text = str(value)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:123 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not text:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:123 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not text:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:123 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not text:",
+"new": "        if (text):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:124 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:125 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(text) > max_len:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:125 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(text) > max_len:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:125 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(text) > max_len:",
+"new": "        if len(text) >= max_len:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:127 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text in seen:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:127 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text in seen:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:127 in 를 not in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text in seen:",
+"new": "        if text not in seen:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:129 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        seen.add(text)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:130 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append(text)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:157 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if True:",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:157 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if False:",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:157 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if (isinstance(raw, list)):",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:158 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        raise ShipmentReferenceSchemaError(\"measurement_managers는 리스트여야 합니다.\")",
+"new": "        raise ShipmentReferenceSchemaError(\"measurement_managers는 리스트여야 합니다.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:159 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_MEASUREMENT_MANAGERS:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:159 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_MEASUREMENT_MANAGERS:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:159 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_MEASUREMENT_MANAGERS:",
+"new": "    if len(raw) >= _MAX_MEASUREMENT_MANAGERS:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = ((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 or 에서 entry.get(\"name\") if isinstance(entry, dict) else  를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str(((\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str(((entry.get(\"name\") if isinstance(entry, dict) else entry))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str(((entry.get(\"name\") if isinstance(entry, dict) else entry) and (\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str((entry.get(\"nameX\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str((entry.get(\"name\") if True else entry) or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str((entry.get(\"name\") if False else entry) or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:166 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"\").strip()",
+"new": "        name = str((entry.get(\"name\") if isinstance(entry, dict) else entry) or \"X\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:167 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:167 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:167 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if (name):",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:168 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = ((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 or 에서 entry.get(\"phone\") if isinstance(entry, dict) else 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str(((\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str(((entry.get(\"phone\") if isinstance(entry, dict) else \"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str(((entry.get(\"phone\") if isinstance(entry, dict) else \"\") and (\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phoneX\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if True else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if False else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"X\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:169 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if isinstance(entry, dict) else \"\") or \"X\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:170 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        sort_order = _coerce_sort_order(entry.get(\"sort_order\") if isinstance(entry, dict) else None)",
+"new": "        sort_order = _coerce_sort_order(entry.get(\"sort_orderX\") if isinstance(entry, dict) else None)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:170 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        sort_order = _coerce_sort_order(entry.get(\"sort_order\") if isinstance(entry, dict) else None)",
+"new": "        sort_order = _coerce_sort_order(entry.get(\"sort_order\") if True else None)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:170 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        sort_order = _coerce_sort_order(entry.get(\"sort_order\") if isinstance(entry, dict) else None)",
+"new": "        sort_order = _coerce_sort_order(entry.get(\"sort_order\") if False else None)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 or 에서 len(name) > 100 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if ((len(phone) > 50)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 or 에서 len(phone) > 50 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if ((len(name) > 100)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if ((len(name) > 100) and (len(phone) > 50)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if len(name) >= 100 or len(phone) > 50:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if len(name) > 101 or len(phone) > 50:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if len(name) > 100 or len(phone) >= 50:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:171 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > 100 or len(phone) > 50:",
+"new": "        if len(name) > 100 or len(phone) > 51:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:172 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            raise ShipmentReferenceSchemaError(\"measurement manager 이름/전화는 길이 제한을 넘습니다.\")",
+"new": "            raise ShipmentReferenceSchemaError(\"measurement manager 이름/전화는 길이 제한을 넘습니다.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:173 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name in seen:",
+"new": "        if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:173 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name in seen:",
+"new": "        if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:173 in 를 not in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name in seen:",
+"new": "        if name not in seen:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:175 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        seen.add(name)",
+"new": "        pass",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:176 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"phone\": phone, \"sort_order\": sort_order})",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:176 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"phone\": phone, \"sort_order\": sort_order})",
+"new": "        out.append({\"nameX\": name, \"phone\": phone, \"sort_order\": sort_order})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:176 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"phone\": phone, \"sort_order\": sort_order})",
+"new": "        out.append({\"name\": name, \"phoneX\": phone, \"sort_order\": sort_order})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:176 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"phone\": phone, \"sort_order\": sort_order})",
+"new": "        out.append({\"name\": name, \"phone\": phone, \"sort_orderX\": sort_order})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:198 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if True:",
+"nth": 4
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:198 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if False:",
+"nth": 4
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:198 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if (isinstance(raw, list)):",
+"nth": 4
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:199 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        raise ShipmentReferenceSchemaError(\"construction_workers는 리스트여야 합니다.\")",
+"new": "        raise ShipmentReferenceSchemaError(\"construction_workers는 리스트여야 합니다.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:200 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_CONSTRUCTION_WORKERS:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:200 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_CONSTRUCTION_WORKERS:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:200 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_CONSTRUCTION_WORKERS:",
+"new": "    if len(raw) >= _MAX_CONSTRUCTION_WORKERS:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 or 에서 entry.get(\"name\") if is_dict else entry 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str(((\"\"))).strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str(((entry.get(\"name\") if is_dict else entry))).strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str(((entry.get(\"name\") if is_dict else entry) and (\"\"))).strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str((entry.get(\"nameX\") if is_dict else entry) or \"\").strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str((entry.get(\"name\") if True else entry) or \"\").strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str((entry.get(\"name\") if False else entry) or \"\").strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:208 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"\").strip())",
+"new": "        name = strip_worker_name_digits(str((entry.get(\"name\") if is_dict else entry) or \"X\").strip())",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:209 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if True:",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:209 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if False:",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:209 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if (name):",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:210 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 4
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:211 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > _MAX_WORKER_NAME_LEN:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:211 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > _MAX_WORKER_NAME_LEN:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:211 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > _MAX_WORKER_NAME_LEN:",
+"new": "        if len(name) >= _MAX_WORKER_NAME_LEN:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = ((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 or 에서 entry.get(\"phone\") if is_dict else \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str(((\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str(((entry.get(\"phone\") if is_dict else \"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str(((entry.get(\"phone\") if is_dict else \"\") and (\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phoneX\") if is_dict else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if True else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if False else \"\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if is_dict else \"X\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:215 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"\").strip()",
+"new": "        phone = str((entry.get(\"phone\") if is_dict else \"\") or \"X\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:216 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(phone) > 50:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:216 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(phone) > 50:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:216 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(phone) > 50:",
+"new": "        if len(phone) >= 50:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:216 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(phone) > 50:",
+"new": "        if len(phone) > 51:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:217 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            raise ShipmentReferenceSchemaError(\"시공자 전화번호는 50자 이하여야 합니다.\")",
+"new": "            raise ShipmentReferenceSchemaError(\"시공자 전화번호는 50자 이하여야 합니다.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:218 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name in seen:",
+"new": "        if True:",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:218 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name in seen:",
+"new": "        if False:",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:218 in 를 not in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name in seen:",
+"new": "        if name not in seen:",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:219 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 5
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:220 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        seen.add(name)",
+"new": "        pass",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:222 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"name\": name,",
+"new": "            \"nameX\": name,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:223 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacity\") if is_dict else None),",
+"new": "            \"capacityX\": _coerce_worker_capacity(entry.get(\"capacity\") if is_dict else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:223 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacity\") if is_dict else None),",
+"new": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacityX\") if is_dict else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:223 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacity\") if is_dict else None),",
+"new": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacity\") if True else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:223 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacity\") if is_dict else None),",
+"new": "            \"capacity\": _coerce_worker_capacity(entry.get(\"capacity\") if False else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:224 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_dates\") if is_dict else None),",
+"new": "            \"off_datesX\": _normalize_off_dates(entry.get(\"off_dates\") if is_dict else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:224 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_dates\") if is_dict else None),",
+"new": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_datesX\") if is_dict else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:224 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_dates\") if is_dict else None),",
+"new": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_dates\") if True else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:224 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_dates\") if is_dict else None),",
+"new": "            \"off_dates\": _normalize_off_dates(entry.get(\"off_dates\") if False else None),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:226 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if phone:  # 시공자 전화는 있을 때만 칸을 둔다",
+"new": "        if True:  # 시공자 전화는 있을 때만 칸을 둔다",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:226 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if phone:  # 시공자 전화는 있을 때만 칸을 둔다",
+"new": "        if False:  # 시공자 전화는 있을 때만 칸을 둔다",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:227 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            row[\"phone\"] = phone",
+"new": "            row[\"phoneX\"] = phone",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:228 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append(row)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:248 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if True:",
+"nth": 5
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:248 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if False:",
+"nth": 5
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:248 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if (isinstance(raw, list)):",
+"nth": 5
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:249 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        raise ShipmentReferenceSchemaError(\"별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.\")",
+"new": "        raise ShipmentReferenceSchemaError(\"별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:250 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_SEPARATE_INSTALLERS:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:250 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_SEPARATE_INSTALLERS:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:250 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if len(raw) > _MAX_SEPARATE_INSTALLERS:",
+"new": "    if len(raw) >= _MAX_SEPARATE_INSTALLERS:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:257 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not isinstance(entry, dict):",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:257 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not isinstance(entry, dict):",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:257 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not isinstance(entry, dict):",
+"new": "        if (isinstance(entry, dict)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:258 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            raise ShipmentReferenceSchemaError(\"별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.\")",
+"new": "            raise ShipmentReferenceSchemaError(\"별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = (entry.get(\"name\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = str(entry.get(\"name\") or \"\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 or 에서 entry.get(\"name\") 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = str(((\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = str(((entry.get(\"name\")))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = str(((entry.get(\"name\")) and (\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = str(entry.get(\"nameX\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:259 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        name = str(entry.get(\"name\") or \"\").strip()",
+"new": "        name = str(entry.get(\"name\") or \"X\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:260 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if True:",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:260 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if False:",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:260 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if not name:",
+"new": "        if (name):",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:261 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 6
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:262 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > _MAX_WORKER_NAME_LEN:",
+"new": "        if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:262 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > _MAX_WORKER_NAME_LEN:",
+"new": "        if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:262 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if len(name) > _MAX_WORKER_NAME_LEN:",
+"new": "        if len(name) >= _MAX_WORKER_NAME_LEN:",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:266 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        kind = entry.get(\"kind\")",
+"new": "        kind = entry.get(\"kindX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:267 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if kind not in SEPARATE_INSTALLER_KINDS:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:267 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if kind not in SEPARATE_INSTALLER_KINDS:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:267 not in 를 in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if kind not in SEPARATE_INSTALLER_KINDS:",
+"new": "        if kind in SEPARATE_INSTALLER_KINDS:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:268 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            raise ShipmentReferenceSchemaError(\"별도 시공 종류를 골라 주세요(협력사 지방 시공 · 외주 시공).\")",
+"new": "            raise ShipmentReferenceSchemaError(\"별도 시공 종류를 골라 주세요(협력사 지방 시공 · 외주 시공).X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:269 .lower() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name.lower() in seen:",
+"new": "        if name in seen:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:269 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name.lower() in seen:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:269 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name.lower() in seen:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:269 in 를 not in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if name.lower() in seen:",
+"new": "        if name.lower() not in seen:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:271 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        seen.add(name.lower())",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:271 .lower() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        seen.add(name.lower())",
+"new": "        seen.add(name)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:272 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"kind\": kind})",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:272 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"kind\": kind})",
+"new": "        out.append({\"nameX\": name, \"kind\": kind})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:272 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        out.append({\"name\": name, \"kind\": kind})",
+"new": "        out.append({\"name\": name, \"kindX\": kind})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if \"construction_workersX\" not in canonical and \"separate_installers\" not in canonical:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 and 에서 \"construction_workers\" not in canonical 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if ((\"separate_installers\" not in canonical)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 and 에서 \"separate_installers\" not in canonical 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if ((\"construction_workers\" not in canonical)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 and 를 or 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if ((\"construction_workers\" not in canonical) or (\"separate_installers\" not in canonical)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 not in 를 in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if \"construction_workers\" in canonical and \"separate_installers\" not in canonical:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if \"construction_workers\" not in canonical and \"separate_installersX\" not in canonical:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:289 not in 를 in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if \"construction_workers\" not in canonical and \"separate_installers\" not in canonical:",
+"new": "    if \"construction_workers\" not in canonical and \"separate_installers\" in canonical:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:291 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    saved = stored if isinstance(stored, dict) else {}",
+"new": "    saved = stored if True else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:291 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    saved = stored if isinstance(stored, dict) else {}",
+"new": "    saved = stored if False else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:292 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    workers = canonical.get(\"construction_workers\")",
+"new": "    workers = canonical.get(\"construction_workersX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:293 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if workers is None:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:293 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if workers is None:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:293 is 를 is not 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if workers is None:",
+"new": "    if workers is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:294 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        workers = normalize_erp_shipment_workers(saved.get(\"construction_workers\", []))",
+"new": "        workers = normalize_erp_shipment_workers(saved.get(\"construction_workersX\", []))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:295 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    separates = canonical.get(\"separate_installers\")",
+"new": "    separates = canonical.get(\"separate_installersX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:296 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if separates is None:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:296 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if separates is None:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:296 is 를 is not 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if separates is None:",
+"new": "    if separates is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:297 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        separates = normalize_separate_installers(saved.get(\"separate_installers\", []))",
+"new": "        separates = normalize_separate_installers(saved.get(\"separate_installersX\", []))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(w.get(\"name\") or \"\").lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 .lower() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(w.get(\"name\") or \"\").strip() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 or 에서 w.get(\"name\") 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(((\"\"))).strip().lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(((w.get(\"name\")))).strip().lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(((w.get(\"name\")) and (\"\"))).strip().lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(w.get(\"nameX\") or \"\").strip().lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:298 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    worker_norms = {str(w.get(\"name\") or \"\").strip().lower() for w in workers}",
+"new": "    worker_norms = {str(w.get(\"name\") or \"X\").strip().lower() for w in workers}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 any 를 all 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if all(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if any(s[\"name\"].lower() in worker_norms for s in separates):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 .lower() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if any(s[\"name\"].strip() in worker_norms for s in separates):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if any(s[\"nameX\"].strip().lower() in worker_norms for s in separates):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:299 in 를 not in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if any(s[\"name\"].strip().lower() in worker_norms for s in separates):",
+"new": "    if any(s[\"name\"].strip().lower() not in worker_norms for s in separates):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:313 int() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        capacity = int(value)",
+"new": "        capacity = (value)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:316 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    return capacity if capacity >= 0 else DEFAULT_ERP_WORKER_CAPACITY",
+"new": "    return capacity if True else DEFAULT_ERP_WORKER_CAPACITY",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:316 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    return capacity if capacity >= 0 else DEFAULT_ERP_WORKER_CAPACITY",
+"new": "    return capacity if False else DEFAULT_ERP_WORKER_CAPACITY",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:316 >= 를 > 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    return capacity if capacity >= 0 else DEFAULT_ERP_WORKER_CAPACITY",
+"new": "    return capacity if capacity > 0 else DEFAULT_ERP_WORKER_CAPACITY",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:316 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    return capacity if capacity >= 0 else DEFAULT_ERP_WORKER_CAPACITY",
+"new": "    return capacity if capacity >= 1 else DEFAULT_ERP_WORKER_CAPACITY",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:329 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if True:",
+"nth": 6
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:329 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if False:",
+"nth": 6
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:329 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(raw, list):",
+"new": "    if (isinstance(raw, list)):",
+"nth": 6
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:334 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = \"\" if value is None else str(value).strip()",
+"new": "        text = \"X\" if value is None else str(value).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:334 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = \"\" if value is None else str(value).strip()",
+"new": "        text = \"\" if True else str(value).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:334 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = \"\" if value is None else str(value).strip()",
+"new": "        text = \"\" if False else str(value).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:334 is 를 is not 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = \"\" if value is None else str(value).strip()",
+"new": "        text = \"\" if value is not None else str(value).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:334 str() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = \"\" if value is None else str(value).strip()",
+"new": "        text = \"\" if value is None else (value).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:334 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        text = \"\" if value is None else str(value).strip()",
+"new": "        text = \"\" if value is None else str(value)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:335 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text and text not in seen:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:335 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text and text not in seen:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:335 and 에서 text 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text and text not in seen:",
+"new": "        if ((text not in seen)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:335 and 에서 text not in seen 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text and text not in seen:",
+"new": "        if ((text)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:335 and 를 or 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text and text not in seen:",
+"new": "        if ((text) or (text not in seen)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:335 not in 를 in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        if text and text not in seen:",
+"new": "        if text and text in seen:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:336 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            seen.add(text)",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:337 이 줄을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            out.append(text)",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:343 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if value in (None, \"\"):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:343 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if value in (None, \"\"):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:343 in 를 not in 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if value in (None, \"\"):",
+"new": "    if value not in (None, \"\"):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:343 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if value in (None, \"\"):",
+"new": "    if value in (None, \"X\"):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:344 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        return 999",
+"new": "        return 1000",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:346 int() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        n = int(value)",
+"new": "        n = (value)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:348 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        raise ShipmentReferenceSchemaError(\"sort_order는 정수여야 합니다.\")",
+"new": "        raise ShipmentReferenceSchemaError(\"sort_order는 정수여야 합니다.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 or 에서 n < 0 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if ((n > 9999)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 or 에서 n > 9999 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if ((n < 0)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 or 를 and 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if ((n < 0) and (n > 9999)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 < 를 <= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if n <= 0 or n > 9999:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if n < 1 or n > 9999:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 > 를 >= 로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if n < 0 or n >= 9999:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:349 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if n < 0 or n > 9999:",
+"new": "    if n < 0 or n > 10000:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:350 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        raise ShipmentReferenceSchemaError(\"sort_order는 0..9999 범위여야 합니다.\")",
+"new": "        raise ShipmentReferenceSchemaError(\"sort_order는 0..9999 범위여야 합니다.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:436 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    data = raw if isinstance(raw, dict) else {}",
+"new": "    data = raw if True else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:436 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    data = raw if isinstance(raw, dict) else {}",
+"new": "    data = raw if False else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:437 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if isinstance(data.get(\"drawing_managers\"), list):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:437 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if isinstance(data.get(\"drawing_managers\"), list):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:437 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if isinstance(data.get(\"drawing_managers\"), list):",
+"new": "    if isinstance(data.get(\"drawing_managersX\"), list):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:438 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        managers = normalize_drawing_managers(data[\"drawing_managers\"])",
+"new": "        managers = normalize_drawing_managers(data[\"drawing_managersX\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:441 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            data.get(\"drawing_manager\"), data.get(\"drawing_manager_en\")",
+"new": "            data.get(\"drawing_managerX\"), data.get(\"drawing_manager_en\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:441 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "            data.get(\"drawing_manager\"), data.get(\"drawing_manager_en\")",
+"new": "            data.get(\"drawing_manager\"), data.get(\"drawing_manager_enX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:443 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager = [m[\"name\"] for m in managers]",
+"new": "    drawing_manager = [m[\"nameX\"] for m in managers]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:444 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_en = {m[\"name\"]: m[\"english_name\"] for m in managers if m[\"english_name\"]}",
+"new": "    drawing_manager_en = {m[\"nameX\"]: m[\"english_name\"] for m in managers if m[\"english_name\"]}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:444 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_en = {m[\"name\"]: m[\"english_name\"] for m in managers if m[\"english_name\"]}",
+"new": "    drawing_manager_en = {m[\"name\"]: m[\"english_nameX\"] for m in managers if m[\"english_name\"]}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:444 거르는 조건을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_en = {m[\"name\"]: m[\"english_name\"] for m in managers if m[\"english_name\"]}",
+"new": "    drawing_manager_en = {m[\"name\"]: m[\"english_name\"] for m in managers if True}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:444 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_en = {m[\"name\"]: m[\"english_name\"] for m in managers if m[\"english_name\"]}",
+"new": "    drawing_manager_en = {m[\"name\"]: m[\"english_name\"] for m in managers if m[\"english_nameX\"]}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:445 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_phone = {m[\"name\"]: m[\"phone\"] for m in managers if m.get(\"phone\")}",
+"new": "    drawing_manager_phone = {m[\"nameX\"]: m[\"phone\"] for m in managers if m.get(\"phone\")}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:445 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_phone = {m[\"name\"]: m[\"phone\"] for m in managers if m.get(\"phone\")}",
+"new": "    drawing_manager_phone = {m[\"name\"]: m[\"phoneX\"] for m in managers if m.get(\"phone\")}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:445 거르는 조건을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_phone = {m[\"name\"]: m[\"phone\"] for m in managers if m.get(\"phone\")}",
+"new": "    drawing_manager_phone = {m[\"name\"]: m[\"phone\"] for m in managers if True}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:445 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    drawing_manager_phone = {m[\"name\"]: m[\"phone\"] for m in managers if m.get(\"phone\")}",
+"new": "    drawing_manager_phone = {m[\"name\"]: m[\"phone\"] for m in managers if m.get(\"phoneX\")}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:446 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    measurement = data.get(\"measurement_managers\")",
+"new": "    measurement = data.get(\"measurement_managersX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:447 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(measurement, list):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:447 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(measurement, list):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:447 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "    if not isinstance(measurement, list):",
+"new": "    if (isinstance(measurement, list)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:448 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        measurement = data.get(\"measurement_manager\", [])",
+"new": "        measurement = data.get(\"measurement_managerX\", [])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:450 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"construction_time\": data.get(\"construction_time\", []),",
+"new": "        \"construction_timeX\": data.get(\"construction_time\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:450 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"construction_time\": data.get(\"construction_time\", []),",
+"new": "        \"construction_time\": data.get(\"construction_timeX\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:451 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"drawing_manager\": drawing_manager,",
+"new": "        \"drawing_managerX\": drawing_manager,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:452 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"drawing_manager_en\": drawing_manager_en,",
+"new": "        \"drawing_manager_enX\": drawing_manager_en,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:453 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"drawing_manager_phone\": drawing_manager_phone,",
+"new": "        \"drawing_manager_phoneX\": drawing_manager_phone,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:454 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"measurement_manager\": measurement,",
+"new": "        \"measurement_managerX\": measurement,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:455 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"construction_workers\": data.get(\"construction_workers\", []),",
+"new": "        \"construction_workersX\": data.get(\"construction_workers\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:455 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"construction_workers\": data.get(\"construction_workers\", []),",
+"new": "        \"construction_workers\": data.get(\"construction_workersX\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:456 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"as_technicians\": data.get(\"as_technicians\", []),",
+"new": "        \"as_techniciansX\": data.get(\"as_technicians\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:456 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"as_technicians\": data.get(\"as_technicians\", []),",
+"new": "        \"as_technicians\": data.get(\"as_techniciansX\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:457 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"separate_installers\": data.get(\"separate_installers\", []),",
+"new": "        \"separate_installersX\": data.get(\"separate_installers\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:457 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"separate_installers\": data.get(\"separate_installers\", []),",
+"new": "        \"separate_installers\": data.get(\"separate_installersX\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:458 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"orderer_options\": data.get(\"orderer_options\", []),",
+"new": "        \"orderer_optionsX\": data.get(\"orderer_options\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:458 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"orderer_options\": data.get(\"orderer_options\", []),",
+"new": "        \"orderer_options\": data.get(\"orderer_optionsX\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:459 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"site_extra\": data.get(\"site_extra\", []),",
+"new": "        \"site_extraX\": data.get(\"site_extra\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_rules.py:459 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_rules.py",
+"old": "        \"site_extra\": data.get(\"site_extra\", []),",
+"new": "        \"site_extra\": data.get(\"site_extraX\", []),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:49 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)",
+"new": "    blob = json.dumps(payload, sort_keys=False, ensure_ascii=False, default=str)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:49 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)",
+"new": "    blob = json.dumps(payload, sort_keys=True, ensure_ascii=True, default=str)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:49 default 를 안 넘김",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)",
+"new": "    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:50 .hexdigest() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "    return hashlib.sha256(blob.encode(\"utf-8\")).hexdigest()",
+"new": "    return hashlib.sha256(blob.encode(\"utf-8\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:50 글자를 바꿈",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "    return hashlib.sha256(blob.encode(\"utf-8\")).hexdigest()",
+"new": "    return hashlib.sha256(blob.encode(\"utf-8X\")).hexdigest()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:57 .filter() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "        session.query(SystemSettingReceipt)\n        .filter(\n            SystemSettingReceipt.actor_user_id == actor_user_id,\n            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,\n            SystemSettingReceipt.idempotency_key == idempotency_key,\n        )",
+"new": "        session.query(SystemSettingReceipt)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:57 .one_or_none() 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "        session.query(SystemSettingReceipt)\n        .filter(\n            SystemSettingReceipt.actor_user_id == actor_user_id,\n            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,\n            SystemSettingReceipt.idempotency_key == idempotency_key,\n        )\n        .one_or_none()",
+"new": "        session.query(SystemSettingReceipt)\n        .filter(\n            SystemSettingReceipt.actor_user_id == actor_user_id,\n            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,\n            SystemSettingReceipt.idempotency_key == idempotency_key,\n        )",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:59 filter 에서 SystemSettingReceipt.actor_user_id == actor_user_id 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "            SystemSettingReceipt.actor_user_id == actor_user_id,\n            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,",
+"new": "            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:59 == 를 != 로",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "            SystemSettingReceipt.actor_user_id == actor_user_id,",
+"new": "            SystemSettingReceipt.actor_user_id != actor_user_id,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:60 filter 에서 SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,\n            SystemSettingReceipt.idempotency_key == idempotency_key,",
+"new": "            SystemSettingReceipt.idempotency_key == idempotency_key,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:60 == 를 != 로",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,",
+"new": "            SystemSettingReceipt.policy_id != SHIPMENT_REFERENCE_POLICY_ID,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:60 filter 에서 SystemSettingReceipt.idempotency_key == idempotency_key 를 뺌",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,\n            SystemSettingReceipt.idempotency_key == idempotency_key,",
+"new": "            SystemSettingReceipt.policy_id == SHIPMENT_REFERENCE_POLICY_ID,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/service/reference_save.py:61 == 를 != 로",
+"file": "foms/areas/ship_setup/service/reference_save.py",
+"old": "            SystemSettingReceipt.idempotency_key == idempotency_key,",
+"new": "            SystemSettingReceipt.idempotency_key != idempotency_key,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = request.headers.get(\"If-Match\") or \"\".strip('\"')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 or 에서 request.headers.get(\"If-Match\") 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = (((\"\"))).strip().strip('\"')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = (((request.headers.get(\"If-Match\")))).strip().strip('\"')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 or 를 and 로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = (((request.headers.get(\"If-Match\")) and (\"\"))).strip().strip('\"')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = (request.headers.get(\"If-MatchX\") or \"\").strip().strip('\"')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = (request.headers.get(\"If-Match\") or \"X\").strip().strip('\"')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:47 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"')",
+"new": "    raw = (request.headers.get(\"If-Match\") or \"\").strip().strip('\"X')",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if (raw) and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 and 에서 not raw 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if ((isinstance(payload, dict)) and (payload.get(\"settings_version\") is not None)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 and 에서 isinstance(payload, dict) 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if ((not raw) and (payload.get(\"settings_version\") is not None)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 and 에서 payload.get(\"settings_version\") is not None 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if ((not raw) and (isinstance(payload, dict))):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 and 를 or 로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if ((not raw) or (isinstance(payload, dict)) or (payload.get(\"settings_version\") is not None)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_versionX\") is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:48 is not 를 is 로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is not None:",
+"new": "    if not raw and isinstance(payload, dict) and payload.get(\"settings_version\") is None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:49 str() 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        raw = str(payload.get(\"settings_version\")).strip()",
+"new": "        raw = (payload.get(\"settings_version\")).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:49 .strip() 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        raw = str(payload.get(\"settings_version\")).strip()",
+"new": "        raw = str(payload.get(\"settings_version\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:49 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        raw = str(payload.get(\"settings_version\")).strip()",
+"new": "        raw = str(payload.get(\"settings_versionX\")).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:50 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:50 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:50 아니라는 말을 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    if not raw:",
+"new": "    if (raw):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:53 int() 를 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        return int(raw)",
+"new": "        return (raw)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:59 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMINX\", \"MANAGER\", \"STAFF\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:59 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGERX\", \"STAFF\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:59 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFFX\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:63 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    current_user = getattr(g, \"current_user\", None)",
+"new": "    current_user = getattr(g, \"current_userX\", None)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:65 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        \"shipment/settings_fragment.html\"",
+"new": "        \"shipment/settings_fragment.htmlX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:66 조건을 늘 참으로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        if wants_erp_shell_tab_body(request)",
+"new": "        if True",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:66 조건을 늘 거짓으로",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        if wants_erp_shell_tab_body(request)",
+"new": "        if False",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:67 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "        else \"shipment/settings.html\"",
+"new": "        else \"shipment/settings.htmlX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:72 settings 를 안 넘김",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "            settings=settings,",
+"new": "            settings=None,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:73 settings_version 를 안 넘김",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "            settings_version=_current_settings_version(),",
+"new": "            settings_version=None,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:74 can_edit_erp 를 안 넘김",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "            can_edit_erp=can_edit_erp(current_user),",
+"new": "            can_edit_erp=None,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:77 이 줄을 뺌",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    apply_erp_shell_fragment_headers(response, request)",
+"new": "    pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:85 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    return jsonify({\"success\": True, \"settings\": settings, \"version\": _current_settings_version()})",
+"new": "    return jsonify({\"successX\": True, \"settings\": settings, \"version\": _current_settings_version()})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:85 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    return jsonify({\"success\": True, \"settings\": settings, \"version\": _current_settings_version()})",
+"new": "    return jsonify({\"success\": False, \"settings\": settings, \"version\": _current_settings_version()})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:85 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    return jsonify({\"success\": True, \"settings\": settings, \"version\": _current_settings_version()})",
+"new": "    return jsonify({\"success\": True, \"settingsX\": settings, \"version\": _current_settings_version()})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/routes/settings.py:85 글자를 바꿈",
+"file": "foms/areas/ship_setup/routes/settings.py",
+"old": "    return jsonify({\"success\": True, \"settings\": settings, \"version\": _current_settings_version()})",
+"new": "    return jsonify({\"success\": True, \"settings\": settings, \"versionX\": _current_settings_version()})",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:8 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "SHIPMENT_REFERENCE_POLICY_ID = \"SHIPMENT_REFERENCE\"",
+"new": "SHIPMENT_REFERENCE_POLICY_ID = \"SHIPMENT_REFERENCEX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:11 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "SHIPMENT_REFERENCE_SETTING_KEY = \"erp_shipment_settings\"",
+"new": "SHIPMENT_REFERENCE_SETTING_KEY = \"erp_shipment_settingsX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:16 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"construction_time\",",
+"new": "        \"construction_timeX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:17 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"drawing_managers\",",
+"new": "        \"drawing_managersX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:18 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"measurement_managers\",",
+"new": "        \"measurement_managersX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:19 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"site_extra\",",
+"new": "        \"site_extraX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:20 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"construction_workers\",",
+"new": "        \"construction_workersX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:21 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"as_technicians\",",
+"new": "        \"as_techniciansX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:22 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"separate_installers\",",
+"new": "        \"separate_installersX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:23 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        \"orderer_options\",",
+"new": "        \"orderer_optionsX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:26 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_CONSTRUCTION_TIME = 50",
+"new": "_MAX_CONSTRUCTION_TIME = 51",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:27 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_DRAWING_MANAGERS = 100",
+"new": "_MAX_DRAWING_MANAGERS = 101",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:28 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_MEASUREMENT_MANAGERS = 100",
+"new": "_MAX_MEASUREMENT_MANAGERS = 101",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:29 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_SITE_EXTRA = 100",
+"new": "_MAX_SITE_EXTRA = 101",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:32 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_AS_TECHNICIANS = 100",
+"new": "_MAX_AS_TECHNICIANS = 101",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:33 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_CONSTRUCTION_WORKERS = 100",
+"new": "_MAX_CONSTRUCTION_WORKERS = 101",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:36 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_ORDERER_OPTIONS = 50",
+"new": "_MAX_ORDERER_OPTIONS = 51",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:37 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_WORKER_NAME_LEN = 200",
+"new": "_MAX_WORKER_NAME_LEN = 201",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:40 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "_MAX_SEPARATE_INSTALLERS = 50",
+"new": "_MAX_SEPARATE_INSTALLERS = 51",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:43 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "SEPARATE_OVERLAP_MESSAGE = \"이미 시공자에 있는 이름이에요\"",
+"new": "SEPARATE_OVERLAP_MESSAGE = \"이미 시공자에 있는 이름이에요X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:46 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=24)",
+"new": "IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=25)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:55 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 400",
+"new": "    status_code = 401",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:56 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"SHIPMENT_REFERENCE_ERROR\"",
+"new": "    error_code = \"SHIPMENT_REFERENCE_ERRORX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:62 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 400",
+"new": "    status_code = 401",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:63 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"SHIPMENT_REFERENCE_SCHEMA\"",
+"new": "    error_code = \"SHIPMENT_REFERENCE_SCHEMAX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:69 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 422",
+"new": "    status_code = 423",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:70 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"SHIPMENT_REFERENCE_DUPLICATE\"",
+"new": "    error_code = \"SHIPMENT_REFERENCE_DUPLICATEX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:76 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 428",
+"new": "    status_code = 429",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:77 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"PRECONDITION_REQUIRED\"",
+"new": "    error_code = \"PRECONDITION_REQUIREDX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:83 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 409",
+"new": "    status_code = 410",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:84 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"REVISION_CONFLICT\"",
+"new": "    error_code = \"REVISION_CONFLICTX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:87 이 줄을 뺌",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "        super().__init__(f\"settings_version mismatch; current={current_version}\")",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:94 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 409",
+"new": "    status_code = 410",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:95 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"IDEMPOTENCY_KEY_EXPIRED\"",
+"new": "    error_code = \"IDEMPOTENCY_KEY_EXPIREDX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:101 숫자에 1 을 더함",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    status_code = 409",
+"new": "    status_code = 410",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_setup/schemas/reference.py:102 글자를 바꿈",
+"file": "foms/areas/ship_setup/schemas/reference.py",
+"old": "    error_code = \"IDEMPOTENCY_KEY_CONFLICT\"",
+"new": "    error_code = \"IDEMPOTENCY_KEY_CONFLICTX\"",
+"nth": 0
+}
+]

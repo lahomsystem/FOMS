@@ -1,0 +1,2347 @@
+[
+{
+"name": "foms/areas/dayoff/service/requests.py:21 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVED\", \"REJECTED\", \"CANCELED\"",
+"new": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITINGX\", \"APPROVED\", \"REJECTED\", \"CANCELED\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:21 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVED\", \"REJECTED\", \"CANCELED\"",
+"new": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVEDX\", \"REJECTED\", \"CANCELED\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:21 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVED\", \"REJECTED\", \"CANCELED\"",
+"new": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVED\", \"REJECTEDX\", \"CANCELED\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:21 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVED\", \"REJECTED\", \"CANCELED\"",
+"new": "WAITING, APPROVED, REJECTED, CANCELED = \"WAITING\", \"APPROVED\", \"REJECTED\", \"CANCELEDX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:28 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "LEAD_DAYS = 7",
+"new": "LEAD_DAYS = 8",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:31 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MONTH_WARN_COUNT = 4",
+"new": "MONTH_WARN_COUNT = 5",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:32 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MAX_DATES = 31",
+"new": "MAX_DATES = 32",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:33 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MAX_AHEAD_DAYS = 366",
+"new": "MAX_AHEAD_DAYS = 367",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:34 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MAX_TEXT = 500",
+"new": "MAX_TEXT = 501",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:35 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_TOO_SOON = \"휴무는 7일 전까지 신청해 주셔야 합니다.\"",
+"new": "MSG_TOO_SOON = \"휴무는 7일 전까지 신청해 주셔야 합니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:36 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NO_WORKER = \"출고 설정에 이름이 없습니다. 출고 담당에게 말씀해 주세요.\"",
+"new": "MSG_NO_WORKER = \"출고 설정에 이름이 없습니다. 출고 담당에게 말씀해 주세요.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:37 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NOT_CONSTRUCTION = \"시공팀 기사님만 휴무를 신청할 수 있습니다.\"",
+"new": "MSG_NOT_CONSTRUCTION = \"시공팀 기사님만 휴무를 신청할 수 있습니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:38 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NO_DATES = \"쉬려는 날을 골라 주세요.\"",
+"new": "MSG_NO_DATES = \"쉬려는 날을 골라 주세요.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:39 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_BAD_DATE = \"날짜를 알아볼 수 없습니다. 달력에서 다시 골라 주세요.\"",
+"new": "MSG_BAD_DATE = \"날짜를 알아볼 수 없습니다. 달력에서 다시 골라 주세요.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:41 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_TOO_FAR = \"1년 안의 날짜만 신청할 수 있습니다.\"",
+"new": "MSG_TOO_FAR = \"1년 안의 날짜만 신청할 수 있습니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:43 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_TAKEN = \"{days}은 이미 쉬는 날이거나 신청해 둔 날입니다.\"",
+"new": "MSG_TAKEN = \"{days}은 이미 쉬는 날이거나 신청해 둔 날입니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:44 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NOT_FOUND = \"휴무 신청을 찾을 수 없습니다.\"",
+"new": "MSG_NOT_FOUND = \"휴무 신청을 찾을 수 없습니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:45 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NOT_OWNER = \"본인이 낸 신청만 취소할 수 있습니다.\"",
+"new": "MSG_NOT_OWNER = \"본인이 낸 신청만 취소할 수 있습니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:46 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NOT_WAITING = \"이미 처리된 신청입니다.\"",
+"new": "MSG_NOT_WAITING = \"이미 처리된 신청입니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:47 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_NEED_REASON = \"안 되는 까닭을 적어 주세요.\"",
+"new": "MSG_NEED_REASON = \"안 되는 까닭을 적어 주세요.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:48 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_WORKER_GONE = \"출고 설정 시공자 목록에 {name} 님이 없습니다. 시공자 이름을 먼저 확인해 주세요.\"",
+"new": "MSG_WORKER_GONE = \"출고 설정 시공자 목록에 {name} 님이 없습니다. 시공자 이름을 먼저 확인해 주세요.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:49 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "MSG_MONTH_WARN = \"이번 달 휴무가 {n}번이 됩니다. 물량 배정에 불리하실 수 있습니다.\"",
+"new": "MSG_MONTH_WARN = \"이번 달 휴무가 {n}번이 됩니다. 물량 배정에 불리하실 수 있습니다.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:55 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    def __init__(self, message: str, status_code: int = 400) -> None:",
+"new": "    def __init__(self, message: str, status_code: int = 401) -> None:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:56 이 줄을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        super().__init__(message)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:66 or 에서 today 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (today or get_today_kst()) + datetime.timedelta(days=LEAD_DAYS)",
+"new": "    return (((get_today_kst()))) + datetime.timedelta(days=LEAD_DAYS)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:66 or 에서 get_today_kst() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (today or get_today_kst()) + datetime.timedelta(days=LEAD_DAYS)",
+"new": "    return (((today))) + datetime.timedelta(days=LEAD_DAYS)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:66 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (today or get_today_kst()) + datetime.timedelta(days=LEAD_DAYS)",
+"new": "    return (((today) and (get_today_kst()))) + datetime.timedelta(days=LEAD_DAYS)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:66 + 를 - 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (today or get_today_kst()) + datetime.timedelta(days=LEAD_DAYS)",
+"new": "    return (today or get_today_kst()) - datetime.timedelta(days=LEAD_DAYS)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:66 days 를 안 넘김",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (today or get_today_kst()) + datetime.timedelta(days=LEAD_DAYS)",
+"new": "    return (today or get_today_kst()) + datetime.timedelta(days=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 or 에서 getattr(user, \"team\", None) 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (((\"\"))) == \"CONSTRUCTION\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 or 에서 \"\" 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (((getattr(user, \"team\", None)))) == \"CONSTRUCTION\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (((getattr(user, \"team\", None)) and (\"\"))) == \"CONSTRUCTION\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (getattr(user, \"teamX\", None) or \"\") == \"CONSTRUCTION\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (getattr(user, \"team\", None) or \"X\") == \"CONSTRUCTION\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 == 를 != 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (getattr(user, \"team\", None) or \"\") != \"CONSTRUCTION\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:71 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTION\"",
+"new": "    return (getattr(user, \"team\", None) or \"\") == \"CONSTRUCTIONX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:81 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"username\")} - {\"\"}",
+"new": "    mine = {norm_name(getattr(user, key, None)) for key in (\"nameX\", \"username\")} - {\"\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:81 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"username\")} - {\"\"}",
+"new": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"usernameX\")} - {\"\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:81 - 를 + 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"username\")} - {\"\"}",
+"new": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"username\")} + {\"\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:81 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"username\")} - {\"\"}",
+"new": "    mine = {norm_name(getattr(user, key, None)) for key in (\"name\", \"username\")} - {\"X\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:82 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if workers is None:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:82 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if workers is None:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:82 is 를 is not 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if workers is None:",
+"new": "    if workers is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:83 or 에서 load_erp_shipment_settings().get(\"construction_wor 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        workers = load_erp_shipment_settings().get(\"construction_workers\") or []",
+"new": "        workers = (([]))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:83 or 에서 [] 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        workers = load_erp_shipment_settings().get(\"construction_workers\") or []",
+"new": "        workers = ((load_erp_shipment_settings().get(\"construction_workers\")))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:83 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        workers = load_erp_shipment_settings().get(\"construction_workers\") or []",
+"new": "        workers = ((load_erp_shipment_settings().get(\"construction_workers\")) and ([]))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:83 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        workers = load_erp_shipment_settings().get(\"construction_workers\") or []",
+"new": "        workers = load_erp_shipment_settings().get(\"construction_workersX\") or []",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 and 에서 isinstance(worker, dict) 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if ((norm_name(worker.get(\"name\")) in mine)):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 and 에서 norm_name(worker.get(\"name\")) in mine 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if ((isinstance(worker, dict))):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 and 를 or 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if ((isinstance(worker, dict)) or (norm_name(worker.get(\"name\")) in mine)):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if isinstance(worker, dict) and norm_name(worker.get(\"nameX\")) in mine:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:85 in 를 not in 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) in mine:",
+"new": "        if isinstance(worker, dict) and norm_name(worker.get(\"name\")) not in mine:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 아니라는 말을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if (isinstance(raw, list)) or not raw:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 or 에서 not isinstance(raw, list) 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if ((not raw)):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 or 에서 not raw 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if ((not isinstance(raw, list))):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if ((not isinstance(raw, list)) and (not raw)):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:96 아니라는 말을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not isinstance(raw, list) or not raw:",
+"new": "    if not isinstance(raw, list) or (raw):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:101 이 줄을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            days.add(datetime.date.fromisoformat(str(value).strip()))",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:101 str() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            days.add(datetime.date.fromisoformat(str(value).strip()))",
+"new": "            days.add(datetime.date.fromisoformat((value).strip()))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:101 .strip() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            days.add(datetime.date.fromisoformat(str(value).strip()))",
+"new": "            days.add(datetime.date.fromisoformat(str(value)))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:104 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if len(days) > MAX_DATES:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:104 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if len(days) > MAX_DATES:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:104 > 를 >= 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if len(days) > MAX_DATES:",
+"new": "    if len(days) >= MAX_DATES:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:106 min 를 max 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if min(days) < min_request_date(today):",
+"new": "    if max(days) < min_request_date(today):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:106 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if min(days) < min_request_date(today):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:106 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if min(days) < min_request_date(today):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:106 < 를 <= 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if min(days) < min_request_date(today):",
+"new": "    if min(days) <= min_request_date(today):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:108 max 를 min 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if max(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"new": "    if min(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:108 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if max(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:108 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if max(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:108 > 를 >= 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if max(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"new": "    if max(days) >= today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:108 + 를 - 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if max(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"new": "    if max(days) > today - datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:108 days 를 안 넘김",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if max(days) > today + datetime.timedelta(days=MAX_AHEAD_DAYS):",
+"new": "    if max(days) > today + datetime.timedelta(days=None):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:110 .isoformat() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return [d.isoformat() for d in sorted(days)]",
+"new": "    return [d for d in sorted(days)]",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:110 sorted 를 list 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return [d.isoformat() for d in sorted(days)]",
+"new": "    return [d.isoformat() for d in list(days)]",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:115 str() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    text = str(raw or \"\").strip()",
+"new": "    text = (raw or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:115 .strip() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    text = str(raw or \"\").strip()",
+"new": "    text = str(raw or \"\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:115 or 에서 raw 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    text = str(raw or \"\").strip()",
+"new": "    text = str(((\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:115 or 에서 \"\" 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    text = str(raw or \"\").strip()",
+"new": "    text = str(((raw))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:115 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    text = str(raw or \"\").strip()",
+"new": "    text = str(((raw) and (\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:115 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    text = str(raw or \"\").strip()",
+"new": "    text = str(raw or \"X\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:116 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if len(text) > MAX_TEXT:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:116 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if len(text) > MAX_TEXT:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:116 > 를 >= 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if len(text) > MAX_TEXT:",
+"new": "    if len(text) >= MAX_TEXT:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:118 or 에서 text 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return text or None",
+"new": "    return ((None))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:118 or 에서 None 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return text or None",
+"new": "    return ((text))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:118 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return text or None",
+"new": "    return ((text) and (None))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:142 str() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    approved = {str(d)[:10] for d in off_dates if d}",
+"new": "    approved = {(d)[:10] for d in off_dates if d}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:142 자르기를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    approved = {str(d)[:10] for d in off_dates if d}",
+"new": "    approved = {str(d) for d in off_dates if d}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:142 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    approved = {str(d)[:10] for d in off_dates if d}",
+"new": "    approved = {str(d)[:11] for d in off_dates if d}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:142 거르는 조건을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    approved = {str(d)[:10] for d in off_dates if d}",
+"new": "    approved = {str(d)[:10] for d in off_dates if True}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:145 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        target = approved if req.status == APPROVED else waiting if req.status == WAITING else None",
+"new": "        target = approved if True else waiting if req.status == WAITING else None",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:145 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        target = approved if req.status == APPROVED else waiting if req.status == WAITING else None",
+"new": "        target = approved if False else waiting if req.status == WAITING else None",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:145 == 를 != 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        target = approved if req.status == APPROVED else waiting if req.status == WAITING else None",
+"new": "        target = approved if req.status != APPROVED else waiting if req.status == WAITING else None",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:145 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        target = approved if req.status == APPROVED else waiting if req.status == WAITING else None",
+"new": "        target = approved if req.status == APPROVED else waiting if True else None",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:145 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        target = approved if req.status == APPROVED else waiting if req.status == WAITING else None",
+"new": "        target = approved if req.status == APPROVED else waiting if False else None",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:145 == 를 != 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        target = approved if req.status == APPROVED else waiting if req.status == WAITING else None",
+"new": "        target = approved if req.status == APPROVED else waiting if req.status != WAITING else None",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:146 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if target is not None:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:146 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if target is not None:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:146 is not 를 is 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        if target is not None:",
+"new": "        if target is None:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 이 줄을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 str() 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            target.update((d)[:10] for d in (req.dates or []))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 자르기를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            target.update(str(d) for d in (req.dates or []))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            target.update(str(d)[:11] for d in (req.dates or []))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 or 에서 req.dates 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            target.update(str(d)[:10] for d in ((([]))))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 or 에서 [] 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            target.update(str(d)[:10] for d in (((req.dates))))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:147 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            target.update(str(d)[:10] for d in (req.dates or []))",
+"new": "            target.update(str(d)[:10] for d in (((req.dates) and ([]))))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:148 이 줄을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    waiting -= approved",
+"new": "    pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:150 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    for key, days in ((\"approved\", approved), (\"waiting\", waiting)):",
+"new": "    for key, days in ((\"approvedX\", approved), (\"waiting\", waiting)):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:150 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    for key, days in ((\"approved\", approved), (\"waiting\", waiting)):",
+"new": "    for key, days in ((\"approved\", approved), (\"waitingX\", waiting)):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:152 자르기를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 0})",
+"new": "            bucket = out.setdefault(day, {\"approved\": 0, \"waiting\": 0})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:152 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 0})",
+"new": "            bucket = out.setdefault(day[:8], {\"approved\": 0, \"waiting\": 0})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:152 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 0})",
+"new": "            bucket = out.setdefault(day[:7], {\"approvedX\": 0, \"waiting\": 0})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:152 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 0})",
+"new": "            bucket = out.setdefault(day[:7], {\"approved\": 1, \"waiting\": 0})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:152 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 0})",
+"new": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waitingX\": 0})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:152 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 0})",
+"new": "            bucket = out.setdefault(day[:7], {\"approved\": 0, \"waiting\": 1})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:153 이 줄을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket[key] += 1",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:153 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "            bucket[key] += 1",
+"new": "            bucket[key] += 2",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:176 max 를 min 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return max((row[\"total\"] for row in breakdown), default=0)",
+"new": "    return min((row[\"total\"] for row in breakdown), default=0)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:176 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return max((row[\"total\"] for row in breakdown), default=0)",
+"new": "    return max((row[\"totalX\"] for row in breakdown), default=0)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:176 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return max((row[\"total\"] for row in breakdown), default=0)",
+"new": "    return max((row[\"total\"] for row in breakdown), default=1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:185 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"id\": req.id,",
+"new": "        \"idX\": req.id,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:186 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"user_id\": req.user_id,",
+"new": "        \"user_idX\": req.user_id,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:187 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"worker_name\": req.worker_name,",
+"new": "        \"worker_nameX\": req.worker_name,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:188 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"dates\": list(req.dates or []),",
+"new": "        \"datesX\": list(req.dates or []),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:188 or 에서 req.dates 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"dates\": list(req.dates or []),",
+"new": "        \"dates\": list((([]))),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:188 or 에서 [] 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"dates\": list(req.dates or []),",
+"new": "        \"dates\": list(((req.dates))),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:188 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"dates\": list(req.dates or []),",
+"new": "        \"dates\": list(((req.dates) and ([]))),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:189 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"memo\": req.memo,",
+"new": "        \"memoX\": req.memo,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:190 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"status\": req.status,",
+"new": "        \"statusX\": req.status,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:191 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"reject_reason\": req.reject_reason,",
+"new": "        \"reject_reasonX\": req.reject_reason,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:192 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"created_at\": format_datetime_kst(req.created_at, \"%Y-%m-%d %H:%M\"),",
+"new": "        \"created_atX\": format_datetime_kst(req.created_at, \"%Y-%m-%d %H:%M\"),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:192 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"created_at\": format_datetime_kst(req.created_at, \"%Y-%m-%d %H:%M\"),",
+"new": "        \"created_at\": format_datetime_kst(req.created_at, \"%Y-%m-%d %H:%MX\"),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:193 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"decided_at\": format_datetime_kst(req.decided_at, \"%Y-%m-%d %H:%M\"),",
+"new": "        \"decided_atX\": format_datetime_kst(req.decided_at, \"%Y-%m-%d %H:%M\"),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:193 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        \"decided_at\": format_datetime_kst(req.decided_at, \"%Y-%m-%d %H:%M\"),",
+"new": "        \"decided_at\": format_datetime_kst(req.decided_at, \"%Y-%m-%d %H:%MX\"),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 + 를 - 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year - (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 + 를 - 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month - 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 2) // 12, (today.month + 1) % 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 13, (today.month + 1) % 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 + 를 - 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month - 1) % 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 2) % 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 % 를 + 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) + 12 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 13 + 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 + 를 - 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 - 1, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 2, 1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:199 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 1)",
+"new": "    first_after = datetime.date(today.year + (today.month + 1) // 12, (today.month + 1) % 12 + 1, 2)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:200 - 를 + 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return first_after - datetime.timedelta(days=1)",
+"new": "    return first_after + datetime.timedelta(days=1)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:200 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return first_after - datetime.timedelta(days=1)",
+"new": "    return first_after - datetime.timedelta(days=2)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:312 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.user_id != getattr(actor, \"id\", None):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:312 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.user_id != getattr(actor, \"id\", None):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:312 != 를 == 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.user_id != getattr(actor, \"id\", None):",
+"new": "    if req.user_id == getattr(actor, \"id\", None):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:312 글자를 바꿈",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.user_id != getattr(actor, \"id\", None):",
+"new": "    if req.user_id != getattr(actor, \"idX\", None):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:313 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        raise DayoffError(MSG_NOT_OWNER, 403)",
+"new": "        raise DayoffError(MSG_NOT_OWNER, 404)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:314 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == CANCELED:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:314 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == CANCELED:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:314 == 를 != 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == CANCELED:",
+"new": "    if req.status != CANCELED:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:315 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        return req, True",
+"new": "        return req, False",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:316 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:316 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:316 != 를 == 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if req.status == WAITING:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:317 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        raise DayoffError(MSG_NOT_WAITING, 409)",
+"new": "        raise DayoffError(MSG_NOT_WAITING, 410)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:321 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return req, False",
+"new": "    return req, True",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:364 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == APPROVED:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:364 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == APPROVED:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:364 == 를 != 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == APPROVED:",
+"new": "    if req.status != APPROVED:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:365 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        return req, True",
+"new": "        return req, False",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:366 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:366 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:366 != 를 == 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if req.status == WAITING:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:367 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        raise DayoffError(MSG_NOT_WAITING, 409)",
+"new": "        raise DayoffError(MSG_NOT_WAITING, 410)",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 이 줄을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 worker_name 를 안 넘김",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    _add_off_dates(db, worker_name=None, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 dates 를 안 넘김",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    _add_off_dates(db, worker_name=req.worker_name, dates=None, actor_user_id=actor_user_id)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 or 에서 req.dates 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    _add_off_dates(db, worker_name=req.worker_name, dates=list((([]))), actor_user_id=actor_user_id)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 or 에서 [] 를 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(((req.dates))), actor_user_id=actor_user_id)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 or 를 and 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(((req.dates) and ([]))), actor_user_id=actor_user_id)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:368 actor_user_id 를 안 넘김",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=actor_user_id)",
+"new": "    _add_off_dates(db, worker_name=req.worker_name, dates=list(req.dates or []), actor_user_id=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:372 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return req, False",
+"new": "    return req, True",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:383 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not reason_text:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:383 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not reason_text:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:383 아니라는 말을 뺌",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if not reason_text:",
+"new": "    if (reason_text):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:386 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == REJECTED:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:386 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == REJECTED:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:386 == 를 != 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status == REJECTED:",
+"new": "    if req.status != REJECTED:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:387 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        return req, True",
+"new": "        return req, False",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:388 조건을 늘 참으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if True:",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:388 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if False:",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:388 != 를 == 로",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    if req.status != WAITING:",
+"new": "    if req.status == WAITING:",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:389 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "        raise DayoffError(MSG_NOT_WAITING, 409)",
+"new": "        raise DayoffError(MSG_NOT_WAITING, 410)",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/service/requests.py:394 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/service/requests.py",
+"old": "    return req, False",
+"new": "    return req, True",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/service/schedule.py:20 글자를 바꿈",
+"file": "foms/areas/dayoff/service/schedule.py",
+"old": "    return {norm_name(n) for n in order_names({\"shipment\": {ORDER_WORKERS_KEY: workers}})}",
+"new": "    return {norm_name(n) for n in order_names({\"shipmentX\": {ORDER_WORKERS_KEY: workers}})}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:32 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "_NOTICES_MODULE = \"foms.services.notifications.installer_notices\"",
+"new": "_NOTICES_MODULE = \"foms.services.notifications.installer_noticesX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:52 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        importlib.import_module(_NOTICES_MODULE).notify_dayoff_decided(get_db(), req, actor_user_id=actor_user_id)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:52 actor_user_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        importlib.import_module(_NOTICES_MODULE).notify_dayoff_decided(get_db(), req, actor_user_id=actor_user_id)",
+"new": "        importlib.import_module(_NOTICES_MODULE).notify_dayoff_decided(get_db(), req, actor_user_id=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:60 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        invalidate_dashboard_families(DASHBOARD_FAMILY_SHIPMENT, DASHBOARD_FAMILY_ORDERS)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:68 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if denied:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:68 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if denied:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALLX\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 .strip() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if request.args.get(\"status\") or \"\".upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 .upper() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if True else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if False else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 or 에서 request.args.get(\"status\") 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (((\"\"))).strip().upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 or 에서 \"\" 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (((request.args.get(\"status\")))).strip().upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 or 를 and 로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (((request.args.get(\"status\")) and (\"\"))).strip().upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (request.args.get(\"statusX\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (request.args.get(\"status\") or \"X\").strip().upper() == \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 == 를 != 로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() != \"ALL\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALLX\" else \"WAITING\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:70 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITING\"",
+"new": "    status = \"ALL\" if (request.args.get(\"status\") or \"\").strip().upper() == \"ALL\" else \"WAITINGX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:77 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if denied:",
+"new": "    if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:77 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if denied:",
+"new": "    if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:81 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:81 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:81 == 를 != 로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if action != \"approve\":",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:81 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if action == \"approveX\":",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:82 request_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            req, replayed = approve_request(db, request_id=request_id, actor_user_id=user.id)",
+"new": "            req, replayed = approve_request(db, request_id=None, actor_user_id=user.id)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:82 actor_user_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            req, replayed = approve_request(db, request_id=request_id, actor_user_id=user.id)",
+"new": "            req, replayed = approve_request(db, request_id=request_id, actor_user_id=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:84 or 에서 request.get_json(silent=True) 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            reason = (request.get_json(silent=True) or {}).get(\"reason\")",
+"new": "            reason = ((({}))).get(\"reason\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:84 or 에서 {} 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            reason = (request.get_json(silent=True) or {}).get(\"reason\")",
+"new": "            reason = (((request.get_json(silent=True)))).get(\"reason\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:84 or 를 and 로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            reason = (request.get_json(silent=True) or {}).get(\"reason\")",
+"new": "            reason = (((request.get_json(silent=True)) and ({}))).get(\"reason\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:84 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            reason = (request.get_json(silent=True) or {}).get(\"reason\")",
+"new": "            reason = (request.get_json(silent=False) or {}).get(\"reason\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:84 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            reason = (request.get_json(silent=True) or {}).get(\"reason\")",
+"new": "            reason = (request.get_json(silent=True) or {}).get(\"reasonX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:85 request_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            req, replayed = reject_request(db, request_id=request_id, actor_user_id=user.id, reason=reason)",
+"new": "            req, replayed = reject_request(db, request_id=None, actor_user_id=user.id, reason=reason)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:85 actor_user_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            req, replayed = reject_request(db, request_id=request_id, actor_user_id=user.id, reason=reason)",
+"new": "            req, replayed = reject_request(db, request_id=request_id, actor_user_id=None, reason=reason)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:85 reason 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            req, replayed = reject_request(db, request_id=request_id, actor_user_id=user.id, reason=reason)",
+"new": "            req, replayed = reject_request(db, request_id=request_id, actor_user_id=user.id, reason=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:86 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        db.commit()",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:86 .commit() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        db.commit()",
+"new": "        db",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:88 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:88 .rollback() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:91 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:91 .rollback() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:93 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        return fail(500, \"처리하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"new": "        return fail(501, \"처리하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:93 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        return fail(500, \"처리하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"new": "        return fail(500, \"처리하지 못했습니다. 잠시 뒤 다시 해 주세요.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),\n               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoff\", target_id=request_id,\n               detail={\"replayed\": replayed})",
+"new": "    pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기X' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기' if True else '안 됨'} {req.worker_name}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기' if False else '안 됨'} {req.worker_name}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 == 를 != 로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기' if action != 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approveX' else '안 됨'} {req.worker_name}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨X'} {req.worker_name}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:94 int() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {'받아 주기' if action == 'approve' else '안 됨'} {req.worker_name}\", (user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:95 action 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoff\", target_id=request_id,",
+"new": "               action=None, target_type=\"installer_dayoff\", target_id=request_id,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:95 .upper() 를 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoff\", target_id=request_id,",
+"new": "               action=f\"INSTALLER_DAYOFF_{action}\", target_type=\"installer_dayoff\", target_id=request_id,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:95 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoff\", target_id=request_id,",
+"new": "               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoffX\", target_id=request_id,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:95 target_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoff\", target_id=request_id,",
+"new": "               action=f\"INSTALLER_DAYOFF_{action.upper()}\", target_type=\"installer_dayoff\", target_id=None,",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:96 detail 를 안 넘김",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "               detail={\"replayed\": replayed})",
+"new": "               detail=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:96 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "               detail={\"replayed\": replayed})",
+"new": "               detail={\"replayedX\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:97 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if not replayed:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:97 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if not replayed:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:97 아니라는 말을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    if not replayed:",
+"new": "    if (replayed):",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:98 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:98 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:98 == 를 != 로",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if action != \"approve\":",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:98 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        if action == \"approve\":",
+"new": "        if action == \"approveX\":",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:99 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "            _invalidate_caches()",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:100 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "        _notify(req, user.id)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:101 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    return ok({\"request\": request_view(req), \"replayed\": replayed})",
+"new": "    return ok({\"requestX\": request_view(req), \"replayed\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:101 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    return ok({\"request\": request_view(req), \"replayed\": replayed})",
+"new": "    return ok({\"request\": request_view(req), \"replayedX\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:106 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    return _decide(request_id, \"approve\")",
+"new": "    return _decide(request_id, \"approveX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/admin.py:111 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/admin.py",
+"old": "    return _decide(request_id, \"reject\")",
+"new": "    return _decide(request_id, \"rejectX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:24 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "MSG_LOGIN = \"다시 로그인해 주세요.\"",
+"new": "MSG_LOGIN = \"다시 로그인해 주세요.X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:29 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    user = getattr(g, \"current_user\", None)",
+"new": "    user = getattr(g, \"current_userX\", None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if True else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if False else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 or 에서 user is None 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if ((getattr(user, \"is_active\", None) is False)) else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 or 에서 getattr(user, \"is_active\", None) is False 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if ((user is None)) else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 or 를 and 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if ((user is None) and (getattr(user, \"is_active\", None) is False)) else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 is 를 is not 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if user is not None or getattr(user, \"is_active\", None) is False else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if user is None or getattr(user, \"is_activeX\", None) is False else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 is 를 is not 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if user is None or getattr(user, \"is_active\", None) is not False else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:30 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return None if user is None or getattr(user, \"is_active\", None) is False else user",
+"new": "    return None if user is None or getattr(user, \"is_active\", None) is True else user",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:36 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:36 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:36 is 를 is not 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if user is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:37 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(401, MSG_LOGIN)",
+"new": "        return fail(402, MSG_LOGIN)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:47 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if True:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:47 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if False:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:47 is 를 is not 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if user is not None:",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:48 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(401, MSG_LOGIN)",
+"new": "        return fail(402, MSG_LOGIN)",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:49 or 에서 request.get_json(silent=True) 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    payload = request.get_json(silent=True) or {}",
+"new": "    payload = (({}))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:49 or 에서 {} 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    payload = request.get_json(silent=True) or {}",
+"new": "    payload = ((request.get_json(silent=True)))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:49 or 를 and 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    payload = request.get_json(silent=True) or {}",
+"new": "    payload = ((request.get_json(silent=True)) and ({}))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:49 참 · 거짓을 뒤집음",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    payload = request.get_json(silent=True) or {}",
+"new": "    payload = request.get_json(silent=False) or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:52 user 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=payload.get(\"memo\"))",
+"new": "        result = create_request(db, user=None, dates=payload.get(\"dates\"), memo=payload.get(\"memo\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:52 dates 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=payload.get(\"memo\"))",
+"new": "        result = create_request(db, user=user, dates=None, memo=payload.get(\"memo\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:52 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=payload.get(\"memo\"))",
+"new": "        result = create_request(db, user=user, dates=payload.get(\"datesX\"), memo=payload.get(\"memo\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:52 memo 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=payload.get(\"memo\"))",
+"new": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:52 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=payload.get(\"memo\"))",
+"new": "        result = create_request(db, user=user, dates=payload.get(\"dates\"), memo=payload.get(\"memoX\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:53 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.commit()",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:53 .commit() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.commit()",
+"new": "        db",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:55 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:55 .rollback() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:58 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:58 .rollback() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:60 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(500, \"휴무 신청을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"new": "        return fail(501, \"휴무 신청을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:60 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(500, \"휴무 신청을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"new": "        return fail(500, \"휴무 신청을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:61 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    req_view = result[\"request\"]",
+"new": "    req_view = result[\"requestX\"]",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:62 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['dates'])}\", int(user.id),\n               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=req_view[\"id\"])",
+"new": "    pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:62 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['dates'])}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {req_view['worker_nameX']} {', '.join(req_view['dates'])}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:62 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['dates'])}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', X'.join(req_view['dates'])}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:62 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['dates'])}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['datesX'])}\", int(user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:62 int() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['dates'])}\", int(user.id),",
+"new": "    log_access(f\"휴무 신청 {req_view['worker_name']} {', '.join(req_view['dates'])}\", (user.id),",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:63 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=req_view[\"id\"])",
+"new": "               action=\"INSTALLER_DAYOFF_REQUESTX\", target_type=\"installer_dayoff\", target_id=req_view[\"id\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:63 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=req_view[\"id\"])",
+"new": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoffX\", target_id=req_view[\"id\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:63 target_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=req_view[\"id\"])",
+"new": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:63 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=req_view[\"id\"])",
+"new": "               action=\"INSTALLER_DAYOFF_REQUEST\", target_type=\"installer_dayoff\", target_id=req_view[\"idX\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:64 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return ok(result, 201)",
+"new": "    return ok(result, 202)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:70 조건을 늘 참으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if True:",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:70 조건을 늘 거짓으로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if False:",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:70 is 를 is not 로",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    if user is None:",
+"new": "    if user is not None:",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:71 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(401, MSG_LOGIN)",
+"new": "        return fail(402, MSG_LOGIN)",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:74 request_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        req, replayed = cancel_request(db, request_id=request_id, actor=user)",
+"new": "        req, replayed = cancel_request(db, request_id=None, actor=user)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:74 actor 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        req, replayed = cancel_request(db, request_id=request_id, actor=user)",
+"new": "        req, replayed = cancel_request(db, request_id=request_id, actor=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:75 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.commit()",
+"new": "        pass",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:75 .commit() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.commit()",
+"new": "        db",
+"nth": 1
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:77 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:77 .rollback() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 2
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:80 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 3
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:80 .rollback() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 3
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:82 숫자에 1 을 더함",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(500, \"취소하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"new": "        return fail(501, \"취소하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:82 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "        return fail(500, \"취소하지 못했습니다. 잠시 뒤 다시 해 주세요.\")",
+"new": "        return fail(500, \"취소하지 못했습니다. 잠시 뒤 다시 해 주세요.X\")",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:83 이 줄을 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 취소 {req.worker_name}\", int(user.id), action=\"INSTALLER_DAYOFF_CANCEL\",\n               target_type=\"installer_dayoff\", target_id=request_id, detail={\"replayed\": replayed})",
+"new": "    pass",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:83 int() 를 뺌",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 취소 {req.worker_name}\", int(user.id), action=\"INSTALLER_DAYOFF_CANCEL\",",
+"new": "    log_access(f\"휴무 신청 취소 {req.worker_name}\", (user.id), action=\"INSTALLER_DAYOFF_CANCEL\",",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:83 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    log_access(f\"휴무 신청 취소 {req.worker_name}\", int(user.id), action=\"INSTALLER_DAYOFF_CANCEL\",",
+"new": "    log_access(f\"휴무 신청 취소 {req.worker_name}\", int(user.id), action=\"INSTALLER_DAYOFF_CANCELX\",",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:84 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               target_type=\"installer_dayoff\", target_id=request_id, detail={\"replayed\": replayed})",
+"new": "               target_type=\"installer_dayoffX\", target_id=request_id, detail={\"replayed\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:84 target_id 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               target_type=\"installer_dayoff\", target_id=request_id, detail={\"replayed\": replayed})",
+"new": "               target_type=\"installer_dayoff\", target_id=None, detail={\"replayed\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:84 detail 를 안 넘김",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               target_type=\"installer_dayoff\", target_id=request_id, detail={\"replayed\": replayed})",
+"new": "               target_type=\"installer_dayoff\", target_id=request_id, detail=None)",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:84 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "               target_type=\"installer_dayoff\", target_id=request_id, detail={\"replayed\": replayed})",
+"new": "               target_type=\"installer_dayoff\", target_id=request_id, detail={\"replayedX\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:85 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return ok({\"request\": request_view(req), \"replayed\": replayed})",
+"new": "    return ok({\"requestX\": request_view(req), \"replayed\": replayed})",
+"nth": 0
+},
+{
+"name": "foms/areas/dayoff/routes/mine.py:85 글자를 바꿈",
+"file": "foms/areas/dayoff/routes/mine.py",
+"old": "    return ok({\"request\": request_view(req), \"replayed\": replayed})",
+"new": "    return ok({\"request\": request_view(req), \"replayedX\": replayed})",
+"nth": 0
+}
+]

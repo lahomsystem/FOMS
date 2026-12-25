@@ -1,0 +1,1150 @@
+[
+{
+"name": "foms/areas/ship_recommend/service/targets.py:37 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "SHREC_SOURCE = \"shipment_dashboard_as_recommendation\"",
+"new": "SHREC_SOURCE = \"shipment_dashboard_as_recommendationX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:38 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "AS_STATUSES = (\"AS\", \"AS_RECEIVED\")",
+"new": "AS_STATUSES = (\"ASX\", \"AS_RECEIVED\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:38 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "AS_STATUSES = (\"AS\", \"AS_RECEIVED\")",
+"new": "AS_STATUSES = (\"AS\", \"AS_RECEIVEDX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:39 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "SHIPMENT_AS_ROW_STATUSES = (\"AS\", \"AS_RECEIVED\", \"AS_COMPLETED\")",
+"new": "SHIPMENT_AS_ROW_STATUSES = (\"ASX\", \"AS_RECEIVED\", \"AS_COMPLETED\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:39 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "SHIPMENT_AS_ROW_STATUSES = (\"AS\", \"AS_RECEIVED\", \"AS_COMPLETED\")",
+"new": "SHIPMENT_AS_ROW_STATUSES = (\"AS\", \"AS_RECEIVEDX\", \"AS_COMPLETED\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:39 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "SHIPMENT_AS_ROW_STATUSES = (\"AS\", \"AS_RECEIVED\", \"AS_COMPLETED\")",
+"new": "SHIPMENT_AS_ROW_STATUSES = (\"AS\", \"AS_RECEIVED\", \"AS_COMPLETEDX\")",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:40 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "RULE_VERSION = \"shipment_asrec_target_v3:duration30:limit2:route10:unscheduled-only:map-coords\"",
+"new": "RULE_VERSION = \"shipment_asrec_target_v3:duration30:limit2:route10:unscheduled-only:map-coordsX\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:49 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sep_map = separate_map(load_erp_shipment_settings()) if shipment_orders else {}",
+"new": "    sep_map = separate_map(load_erp_shipment_settings()) if True else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:49 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sep_map = separate_map(load_erp_shipment_settings()) if shipment_orders else {}",
+"new": "    sep_map = separate_map(load_erp_shipment_settings()) if False else {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 아니라는 말을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if (order) or not _is_valid_shipment_target(order):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 or 에서 not order 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if ((not _is_valid_shipment_target(order))):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 or 에서 not _is_valid_shipment_target(order) 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if ((not order)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if ((not order) and (not _is_valid_shipment_target(order))):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:53 아니라는 말을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if not order or not _is_valid_shipment_target(order):",
+"new": "        if not order or (_is_valid_shipment_target(order)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:54 이 줄을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:56 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if _is_separate_line(order, cdate, sep_map):",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:56 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if _is_separate_line(order, cdate, sep_map):",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:57 이 줄을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            continue",
+"new": "            pass",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:60 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            \"order_id\": oid,",
+"new": "            \"order_idX\": oid,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:61 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            \"customer_name\": get_order_display_customer_name(order),",
+"new": "            \"customer_nameX\": get_order_display_customer_name(order),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:62 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            \"address\": get_order_display_address(order),",
+"new": "            \"addressX\": get_order_display_address(order),",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:63 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            \"target_date\": cdate,",
+"new": "            \"target_dateX\": cdate,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:64 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            \"workers\": workers,",
+"new": "            \"workersX\": workers,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 and 에서 order.lat 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if ((order.lng) and (order.geocode_status == \"success\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 and 에서 order.lng 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if ((order.lat) and (order.geocode_status == \"success\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 and 에서 order.geocode_status == \"success\" 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if ((order.lat) and (order.lng)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 and 를 or 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if ((order.lat) or (order.lng) or (order.geocode_status == \"success\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 == 를 != 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if order.lat and order.lng and order.geocode_status != \"success\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:66 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if order.lat and order.lng and order.geocode_status == \"success\":",
+"new": "        if order.lat and order.lng and order.geocode_status == \"successX\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:67 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            row[\"cached_lat\"] = float(order.lat)",
+"new": "            row[\"cached_latX\"] = float(order.lat)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:68 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            row[\"cached_lng\"] = float(order.lng)",
+"new": "            row[\"cached_lngX\"] = float(order.lng)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:69 이 줄을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        targets_in.append(row)",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:82 이 줄을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        db.rollback()",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:82 .rollback() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        db.rollback()",
+"new": "        db",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:261 or 에서 getattr(order, \"structured_data\", None) 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = (({}))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:261 or 에서 {} 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = ((getattr(order, \"structured_data\", None)))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:261 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = ((getattr(order, \"structured_data\", None)) and ({}))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:261 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = getattr(order, \"structured_dataX\", None) or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:262 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.is_erp_order and isinstance(sd, dict):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:262 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.is_erp_order and isinstance(sd, dict):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:262 and 에서 order.is_erp_order 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.is_erp_order and isinstance(sd, dict):",
+"new": "    if ((isinstance(sd, dict))):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:262 and 에서 isinstance(sd, dict) 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.is_erp_order and isinstance(sd, dict):",
+"new": "    if ((order.is_erp_order)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:262 and 를 or 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.is_erp_order and isinstance(sd, dict):",
+"new": "    if ((order.is_erp_order) or (isinstance(sd, dict))):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 or 에서 (sd.get(\"schedule\") or {}).get(\"construction\") 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (({}))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 or 에서 {} 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (((sd.get(\"schedule\") or {}).get(\"construction\")))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (((sd.get(\"schedule\") or {}).get(\"construction\")) and ({}))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 or 에서 sd.get(\"schedule\") 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = ((({}))).get(\"construction\") or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 or 에서 {} 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (((sd.get(\"schedule\")))).get(\"construction\") or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (((sd.get(\"schedule\")) and ({}))).get(\"construction\") or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (sd.get(\"scheduleX\") or {}).get(\"construction\") or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:263 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        cons = (sd.get(\"schedule\") or {}).get(\"construction\") or {}",
+"new": "        cons = (sd.get(\"schedule\") or {}).get(\"constructionX\") or {}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:264 .strip() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        d = (cons.get(\"date\") or \"\").strip()",
+"new": "        d = cons.get(\"date\") or \"\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:264 or 에서 cons.get(\"date\") 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        d = (cons.get(\"date\") or \"\").strip()",
+"new": "        d = (((\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:264 or 에서 \"\" 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        d = (cons.get(\"date\") or \"\").strip()",
+"new": "        d = (((cons.get(\"date\")))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:264 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        d = (cons.get(\"date\") or \"\").strip()",
+"new": "        d = (((cons.get(\"date\")) and (\"\"))).strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:264 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        d = (cons.get(\"date\") or \"\").strip()",
+"new": "        d = (cons.get(\"dateX\") or \"\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:264 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        d = (cons.get(\"date\") or \"\").strip()",
+"new": "        d = (cons.get(\"date\") or \"X\").strip()",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:265 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if d:",
+"new": "        if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:265 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        if d:",
+"new": "        if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:266 str() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "            return str(d)",
+"new": "            return (d)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:267 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if getattr(order, \"scheduled_date\", None):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:267 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if getattr(order, \"scheduled_date\", None):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:267 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if getattr(order, \"scheduled_date\", None):",
+"new": "    if getattr(order, \"scheduled_dateX\", None):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:268 str() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        return str(order.scheduled_date)",
+"new": "        return (order.scheduled_date)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:269 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return \"\"",
+"new": "    return \"X\"",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:273 or 에서 getattr(order, \"structured_data\", None) 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = (({}))",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:273 or 에서 {} 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = ((getattr(order, \"structured_data\", None)))",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:273 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = ((getattr(order, \"structured_data\", None)) and ({}))",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:273 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    sd = getattr(order, \"structured_data\", None) or {}",
+"new": "    sd = getattr(order, \"structured_dataX\", None) or {}",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:274 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if not isinstance(sd, dict):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:274 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if not isinstance(sd, dict):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:274 아니라는 말을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if not isinstance(sd, dict):",
+"new": "    if (isinstance(sd, dict)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 or 에서 (sd.get(\"shipment\") or {}).get(\"construction_worke 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (([]))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 or 에서 [] 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (((sd.get(\"shipment\") or {}).get(\"construction_workers\")))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (((sd.get(\"shipment\") or {}).get(\"construction_workers\")) and ([]))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 or 에서 sd.get(\"shipment\") 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = ((({}))).get(\"construction_workers\") or []",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 or 에서 {} 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (((sd.get(\"shipment\")))).get(\"construction_workers\") or []",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (((sd.get(\"shipment\")) and ({}))).get(\"construction_workers\") or []",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (sd.get(\"shipmentX\") or {}).get(\"construction_workers\") or []",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:276 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workers\") or []",
+"new": "    workers = (sd.get(\"shipment\") or {}).get(\"construction_workersX\") or []",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:277 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if not isinstance(workers, list):",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:277 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if not isinstance(workers, list):",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:277 아니라는 말을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if not isinstance(workers, list):",
+"new": "    if (isinstance(workers, list)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:279 str() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return [str(w).strip() for w in workers if str(w).strip()]",
+"new": "    return [(w).strip() for w in workers if str(w).strip()]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:279 .strip() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return [str(w).strip() for w in workers if str(w).strip()]",
+"new": "    return [str(w) for w in workers if str(w).strip()]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:279 str() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return [str(w).strip() for w in workers if str(w).strip()]",
+"new": "    return [str(w).strip() for w in workers if (w).strip()]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:279 거르는 조건을 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return [str(w).strip() for w in workers if str(w).strip()]",
+"new": "    return [str(w).strip() for w in workers if True]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:279 .strip() 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return [str(w).strip() for w in workers if str(w).strip()]",
+"new": "    return [str(w).strip() for w in workers if str(w)]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 or 에서 order.status == \"DELETED\" 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if ((order.deleted_at is not None)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 or 에서 order.deleted_at is not None 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if ((order.status == \"DELETED\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if ((order.status == \"DELETED\") and (order.deleted_at is not None)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 == 를 != 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if order.status != \"DELETED\" or order.deleted_at is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 글자를 바꿈",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if order.status == \"DELETEDX\" or order.deleted_at is not None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:283 is not 를 is 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status == \"DELETED\" or order.deleted_at is not None:",
+"new": "    if order.status == \"DELETED\" or order.deleted_at is None:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:284 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        return False",
+"new": "        return True",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:285 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status in SHIPMENT_AS_ROW_STATUSES:",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:285 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status in SHIPMENT_AS_ROW_STATUSES:",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:285 in 를 not in 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    if order.status in SHIPMENT_AS_ROW_STATUSES:",
+"new": "    if order.status not in SHIPMENT_AS_ROW_STATUSES:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:286 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "        return False",
+"new": "        return True",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:287 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return True",
+"new": "    return False",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:304 or 에서 cdate 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return judge_order(order, cdate or None, sep_map).separate",
+"new": "    return judge_order(order, ((None)), sep_map).separate",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:304 or 에서 None 를 뺌",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return judge_order(order, cdate or None, sep_map).separate",
+"new": "    return judge_order(order, ((cdate)), sep_map).separate",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/targets.py:304 or 를 and 로",
+"file": "foms/areas/ship_recommend/service/targets.py",
+"old": "    return judge_order(order, cdate or None, sep_map).separate",
+"new": "    return judge_order(order, ((cdate) and (None)), sep_map).separate",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/linked.py:99 int() 를 뺌",
+"file": "foms/areas/ship_recommend/service/linked.py",
+"old": "    ids = [int(w) for w in worker_ids if w is not None]",
+"new": "    ids = [(w) for w in worker_ids if w is not None]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/linked.py:99 거르는 조건을 뺌",
+"file": "foms/areas/ship_recommend/service/linked.py",
+"old": "    ids = [int(w) for w in worker_ids if w is not None]",
+"new": "    ids = [int(w) for w in worker_ids if True]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/linked.py:99 is not 를 is 로",
+"file": "foms/areas/ship_recommend/service/linked.py",
+"old": "    ids = [int(w) for w in worker_ids if w is not None]",
+"new": "    ids = [int(w) for w in worker_ids if w is None]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/linked.py:100 거르는 조건을 뺌",
+"file": "foms/areas/ship_recommend/service/linked.py",
+"old": "    return [name_by_id[i] for i in ids if i in name_by_id]",
+"new": "    return [name_by_id[i] for i in ids if True]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/service/linked.py:100 in 를 not in 로",
+"file": "foms/areas/ship_recommend/service/linked.py",
+"old": "    return [name_by_id[i] for i in ids if i in name_by_id]",
+"new": "    return [name_by_id[i] for i in ids if i not in name_by_id]",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:28 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    user = getattr(g, \"current_user\", None)",
+"new": "    user = getattr(g, \"current_userX\", None)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 and 에서 user 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if ((getattr(user, \"team\", None) == \"CONSTRUCTION\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 and 에서 getattr(user, \"team\", None) == \"CONSTRUCTION\" 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if ((user)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 and 를 or 로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if ((user) or (getattr(user, \"team\", None) == \"CONSTRUCTION\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if user and getattr(user, \"teamX\", None) == \"CONSTRUCTION\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 == 를 != 로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if user and getattr(user, \"team\", None) != \"CONSTRUCTION\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:29 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTION\":",
+"new": "    if user and getattr(user, \"team\", None) == \"CONSTRUCTIONX\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:31 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            {\"success\": False, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"new": "            {\"successX\": False, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:31 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            {\"success\": False, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"new": "            {\"success\": True, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:31 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            {\"success\": False, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"new": "            {\"success\": False, \"messageX\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:31 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            {\"success\": False, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.\"}",
+"new": "            {\"success\": False, \"message\": \"시공팀은 출고 데이터를 수정할 수 없습니다.X\"}",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:32 숫자에 1 을 더함",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        ), 403",
+"new": "        ), 404",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:108 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMINX\", \"MANAGER\", \"STAFF\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:108 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGERX\", \"STAFF\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:108 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFFX\"])",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:118 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMINX\", \"MANAGER\", \"STAFF\"])",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:118 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGERX\", \"STAFF\"])",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:118 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFFX\"])",
+"nth": 1
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:141 .perf_counter() 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        now = time.perf_counter()",
+"new": "        now = time",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:142 이 줄을 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        apply_ept_b7_render_headers(\n            response, route_id=route_id, render_ms=(now - serialize_started) * 1000.0\n        )",
+"new": "        pass",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:143 route_id 를 안 넘김",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            response, route_id=route_id, render_ms=(now - serialize_started) * 1000.0",
+"new": "            response, route_id=None, render_ms=(now - serialize_started) * 1000.0",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:143 render_ms 를 안 넘김",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            response, route_id=route_id, render_ms=(now - serialize_started) * 1000.0",
+"new": "            response, route_id=route_id, render_ms=None",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:143 - 를 + 로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "            response, route_id=route_id, render_ms=(now - serialize_started) * 1000.0",
+"new": "            response, route_id=route_id, render_ms=(now + serialize_started) * 1000.0",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:165 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    user = get_user_by_id(session.get(\"user_id\"))",
+"new": "    user = get_user_by_id(session.get(\"user_idX\"))",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:166 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    return user, evaluate_policy(POLICY_REGISTRY[\"SHIPMENT_ASSIGN\"], user)",
+"new": "    return user, evaluate_policy(POLICY_REGISTRY[\"SHIPMENT_ASSIGNX\"], user)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:172 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        \"success\": False, \"data\": None,",
+"new": "        \"successX\": False, \"data\": None,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:172 참 · 거짓을 뒤집음",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        \"success\": False, \"data\": None,",
+"new": "        \"success\": True, \"data\": None,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:172 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        \"success\": False, \"data\": None,",
+"new": "        \"success\": False, \"dataX\": None,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:173 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        \"error\": decision.reason, \"message\": decision.reason, \"code\": decision.code,",
+"new": "        \"errorX\": decision.reason, \"message\": decision.reason, \"code\": decision.code,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:173 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        \"error\": decision.reason, \"message\": decision.reason, \"code\": decision.code,",
+"new": "        \"error\": decision.reason, \"messageX\": decision.reason, \"code\": decision.code,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:173 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        \"error\": decision.reason, \"message\": decision.reason, \"code\": decision.code,",
+"new": "        \"error\": decision.reason, \"message\": decision.reason, \"codeX\": decision.code,",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 조건을 늘 참으로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if True:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 조건을 늘 거짓으로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if False:",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 or 에서 value is None 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if ((str(value).strip() == \"\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 or 에서 str(value).strip() == \"\" 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if ((value is None)):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 or 를 and 로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if ((value is None) and (str(value).strip() == \"\")):",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 is 를 is not 로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if value is not None or str(value).strip() == \"\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 str() 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if value is None or (value).strip() == \"\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 .strip() 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if value is None or str(value) == \"\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 == 를 != 로",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if value is None or str(value).strip() != \"\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:179 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "    if value is None or str(value).strip() == \"\":",
+"new": "    if value is None or str(value).strip() == \"X\":",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:182 int() 를 뺌",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "        return int(value)",
+"new": "        return (value)",
+"nth": 0
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:229 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMINX\", \"MANAGER\", \"STAFF\"])",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:229 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGERX\", \"STAFF\"])",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:229 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFFX\"])",
+"nth": 2
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:243 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMINX\", \"MANAGER\", \"STAFF\"])",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:243 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGERX\", \"STAFF\"])",
+"nth": 3
+},
+{
+"name": "foms/areas/ship_recommend/routes/recommend.py:243 글자를 바꿈",
+"file": "foms/areas/ship_recommend/routes/recommend.py",
+"old": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFF\"])",
+"new": "@role_required([\"ADMIN\", \"MANAGER\", \"STAFFX\"])",
+"nth": 3
+}
+]

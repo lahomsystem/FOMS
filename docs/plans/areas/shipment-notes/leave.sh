@@ -1,0 +1,1 @@
+python -u -X utf8 -W ignore tools/qa/same_actions.py ship_board --old . --new . --data shipment --as admin --clock 2026-12-16T14:00:00+09:00 --new-env FOMS_NEW_AREAS=ship_board,dayoff --must-run foms/areas/ship_board --show 25 --only 'leave_*' --dump /tmp/brief/acts/leave > /tmp/brief/acts_leave.txt 2>&1
