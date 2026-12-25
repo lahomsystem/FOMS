@@ -6,12 +6,12 @@ from typing import Any, Optional
 
 from foms.api.cs.as_orders import register_as_from_payload
 from foms.api.drawing.erp_orders_draftsman import assign_draftsman_from_payload
-from foms.api.orders.field_update import update_order_field_from_payload
-from foms.api.quest import approve_quest_from_payload
+from foms.areas.order_field.service.field_update import update_order_field_from_payload
 from foms.areas.order_inbox.service.registry import message
 from foms.areas.order_inbox.service.runners import RunOutcome, RunRequest, Runner, SERVICE_RUNNERS
+from foms.areas.order_quest.service.approve import approve_quest_from_payload
 from foms.services.datetime_kst import get_today_kst
-from foms.services.erp_actions import as_warranty, preview
+from foms.areas.order_inbox.service import as_warranty, preview
 from foms.services.erp_actions.runners import OUTCOME_EXECUTED
 from foms.services.erp_display import clean_dict_like_name
 from foms.services.orders.assignment import active_assignee_ids
@@ -29,9 +29,9 @@ _NOT_MOVED = "단계를 넘기지 못했습니다. 주문 화면에서 확인해
 
 
 def _response_parts(response: Any) -> tuple[dict[str, Any], int]:
-    """본체 반환값(응답 또는 ``(응답, 상태)``) → (JSON 본문 dict — 아니면 빈 dict, 상태 코드)."""
+    """본체 반환값(응답 · ``(응답, 상태)`` · ``(본문 dict, 상태)``) → (본문 dict — 아니면 빈 dict, 상태 코드)."""
     resp, status = (response[0], int(response[1])) if isinstance(response, tuple) else (response, response.status_code)
-    payload = resp.get_json(silent=True) if hasattr(resp, "get_json") else None
+    payload = resp.get_json(silent=True) if hasattr(resp, "get_json") else resp
     return (payload if isinstance(payload, dict) else {}), status
 
 
@@ -59,14 +59,14 @@ def run_register_as(session: Any, req: RunRequest) -> RunOutcome:
     """AS 접수 — 접수 API 와 같은 본체(``register_as_from_payload``)를 같은 본문 꼴로 부른다.
 
     출처는 접수 화면 칸 ``source_screen = 'erp_action:<제안 번호>'``(접수 이벤트에 남는다), 같은 제안 · 같은 값의 다시 실행은
-    REV-00 영수증 열쇠로 두 번 접수하지 않는다. 열린 AS 가 있으면 막는 조건이 먼저 거른다(열린 건 다시 접수는 접수 글을 덮는다).
+    영수증 열쇠로 두 번 접수하지 않는다. 열린 AS 가 있으면 막는 조건이 먼저 거른다(열린 건 다시 접수는 접수 글을 덮는다).
     """
     order = session.get(Order, req.order_id)
     problem = preview.check(req.action, order, req.params)
     if problem:
         session.rollback()
         return RunOutcome.blocked(problem)
-    # 무상 AS 는 시공일로부터 1년(D224 · D235) — 기간이 지났거나 시공일을 모르면 '미정'으로 넣어 사람이 정하게 한다.
+    # 무상 AS 는 시공일로부터 1년 — 기간이 지났거나 시공일을 모르면 '미정'으로 넣어 사람이 정하게 한다.
     data = {"as_content": req.params.get("as_content"), "source_screen": req.source,
             "idempotency_key": req.idempotency_key(),
             "billing_type": as_warranty.billing_for_register(order, get_today_kst())}
@@ -74,7 +74,7 @@ def run_register_as(session: Any, req: RunRequest) -> RunOutcome:
                                  done_message="AS를 접수했습니다.")
 
 
-# ── D206 — 요청에서 떼어 낸 지금 처리기 본체 셋 ─────────────────────────────
+# ── 주소가 쓰는 본체를 그대로 부르는 실행기 셋 ────────────────────────────
 def _guard_denied(session: Any, endpoint: str, actor: Any, order_id: int) -> Optional[str]:
     """감싼 길 앞 문지기(``enforce_order_mutation_policy``)와 같은 정책 판정 — 가드가 꺼진 맥락에서도 본다.
 
@@ -153,7 +153,7 @@ def run_move_measurement(session: Any, req: RunRequest) -> RunOutcome:
     day = str(req.params.get("date"))
     data = {"order_id": int(order.id), "field": "measurement_date", "value": day}
     response = update_order_field_from_payload(data, req.actor_id, getattr(req.actor, "username", None),
-                                               clean_dict_like_name=clean_dict_like_name)
+                                               clean_dict_like_name=clean_dict_like_name, read_key_header=lambda: None)
     return _settled(session, outcome_from_response(response, done_message="실측일을 옮겼습니다."), date=day)
 
 

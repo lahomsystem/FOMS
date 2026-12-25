@@ -1,6 +1,4 @@
 {
  "foms.api.cs.as_orders.register_as_from_payload": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
- "foms.api.drawing.erp_orders_draftsman.assign_draftsman_from_payload": "도면 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
- "foms.api.orders.field_update.update_order_field_from_payload": "주문 구역의 다른 덩이 order_field 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_field.service.field_update 의 같은 이름으로 바꾼다",
- "foms.api.quest.approve_quest_from_payload": "주문 구역의 다른 덩이 order_quest 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_quest.service.approve 의 같은 이름으로 바꾼다"
+ "foms.api.drawing.erp_orders_draftsman.assign_draftsman_from_payload": "도면 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다"
 }

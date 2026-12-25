@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy.orm import object_session
 
-from db import db_session
+from foms.core.db import db_session
 from models import User
 
 

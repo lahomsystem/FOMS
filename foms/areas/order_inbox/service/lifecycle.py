@@ -34,7 +34,7 @@ from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.review_rules import clamp_ms
 from foms.services.brain.usage_events import READER_ERP_ACTION, record_uses
 from foms.services.cs_agent.masking import MaskLeak, require_masked
-from foms.services.erp_actions import freshness, notice_retry, preview as fns
+from foms.areas.order_inbox.service import freshness, notice_retry, preview as fns
 from foms.services.erp_actions.lifecycle import (
     AUDIT_APPROVED,
     AUDIT_EXECUTED,

@@ -8,8 +8,8 @@ from urllib.parse import quote
 
 from sqlalchemy import and_, func, or_, select
 
-from foms.areas.order_inbox.queries.views import _card_seconds, _scoped, _visible_brain_keys, approval_rate
-from foms.areas.order_inbox.service.access import can_run, runnable_actions
+from foms.areas.order_inbox.queries.views import _card_seconds, _visible_brain_keys, approval_rate, narrowed
+from foms.areas.order_inbox.service.access import can_run, runnable_actions, scoped_reader
 from foms.areas.order_inbox.service.construction_notice import param_shown
 from foms.areas.order_inbox.service.registry import ACTIONS, REJECT_CODES, REJECT_LABELS, TIME_SLOTS
 from foms.persistence.graft.models import ErpActionProposal
@@ -17,7 +17,7 @@ from foms.services.ai_staff.registry import agent_of
 from foms.services.brain.access import screen_viewer
 from foms.services.brain.inbox import inbox_counts
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
-from foms.services.erp_actions import preview as fns
+from foms.areas.order_inbox.service import preview as fns
 from foms.services.erp_actions.lifecycle import DECIDED_LINK
 from foms.services.erp_actions.registry import (
     KIND_DATE,
@@ -51,6 +51,11 @@ _DONE_LABELS = {STATUS_EXECUTED: "승인되어 처리 완료", STATUS_EXECUTING:
 #: 손님에게 나가는 알림톡 줄의 머리 — '승인하면 차례로'(:func:`.preview.steps`)의 손님 알림톡 줄은 모두 이 말로 시작한다.
 #: 승인 대기 카드 스크립트(``ds-inbox-erp-aside.js`` 의 ``notice``)도 같은 머리로 가른다.
 NOTICE_HEAD = "손님 알림톡"
+
+
+def _scoped(query: Any, user: Any, statuses: Iterable[str]) -> Any:
+    """볼 수 있는 제안만 — 실행할 수 있는 할 일 · 지워지지 않은 주문 · (프리랜서면) 자기 주문."""
+    return narrowed(query, runnable_actions(user), statuses, scoped_reader(user))
 
 
 def _now(now: Optional[datetime.datetime]) -> datetime.datetime:

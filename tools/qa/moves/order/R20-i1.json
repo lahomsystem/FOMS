@@ -66,15 +66,15 @@
         "foms/services/erp_actions/freshness.py:EXPIRED_REASON",
         "foms/services/erp_actions/freshness.py:_STALE_REASONS",
         "foms/services/erp_actions/freshness.py:expiry",
-        "foms/services/erp_actions/freshness.py:stale_reason"
+        "foms/services/erp_actions/freshness.py:stale_reason",
+        "foms/services/erp_actions/freshness.py:is_stale",
+        "foms/services/erp_actions/freshness.py:close"
       ]
     },
     "foms/areas/order_inbox/queries/freshness.py": {
       "about": "제안이 아직 쓸 만한지 가린다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/services/erp_actions/freshness.py:_DECIDABLE",
-        "foms/services/erp_actions/freshness.py:is_stale",
-        "foms/services/erp_actions/freshness.py:close"
+        "foms/services/erp_actions/freshness.py:_DECIDABLE"
       ]
     },
     "foms/areas/order_inbox/service/lifecycle.py": {
@@ -213,7 +213,6 @@
         "foms/services/erp_actions/registry.py:MAX_USERS",
         "foms/services/erp_actions/registry.py:TIME_SLOTS",
         "foms/services/erp_actions/registry.py:_DATE_RE",
-        "foms/services/erp_actions/registry.py:ActionShapeError",
         "foms/services/erp_actions/registry.py:Param",
         "foms/services/erp_actions/registry.py:ActionSpec",
         "foms/services/erp_actions/registry.py:_SLOT",
@@ -265,6 +264,7 @@
     "foms/areas/order_inbox/service/views.py": {
       "about": "제안함에 보일 줄과 숫자를 만든다.",
       "from": [
+        "foms/services/erp_actions/views.py:_scoped",
         "foms/services/erp_actions/views.py:MAX_ORDER_IDS",
         "foms/services/erp_actions/views.py:INBOX_LIMIT",
         "foms/services/erp_actions/views.py:AGENT_KEYS",
@@ -297,7 +297,6 @@
       "from": [
         "foms/services/erp_actions/views.py:RATE_DAYS",
         "foms/services/erp_actions/views.py:EST_CARD_SECONDS",
-        "foms/services/erp_actions/views.py:_scoped",
         "foms/services/erp_actions/views.py:_visible_brain_keys",
         "foms/services/erp_actions/views.py:_card_seconds",
         "foms/services/erp_actions/views.py:approval_rate"
@@ -394,7 +393,11 @@
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
-    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "db:db_session": "foms.core.db:db_session",
+    "foms.api.quest:approve_quest_from_payload": "foms.areas.order_quest.service.approve:approve_quest_from_payload",
+    "foms.services.common.dashboard_cache:invalidate_all_dashboard_slice_caches": "foms.core.cache:invalidate_all_dashboard_slice_caches",
+    "foms.api.orders.field_update:update_order_field_from_payload": "foms.areas.order_field.service.field_update:update_order_field_from_payload"
   },
   "lift_imports": true,
   "drop_decorators": [

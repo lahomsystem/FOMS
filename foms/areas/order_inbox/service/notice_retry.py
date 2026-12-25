@@ -10,7 +10,7 @@ from foms.areas.order_inbox.service.registry import SOURCE_PROPOSAL, dedupe_key
 from foms.areas.order_inbox.service.runners import RunOutcome, RunRequest
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_actions import preview as fns
+from foms.areas.order_inbox.service import preview as fns
 from foms.services.erp_actions.registry import STATUS_FAILED, STATUS_OPEN
 from foms.services.erp_actions.runners import OUTCOME_EXECUTED
 from foms.services.erp_ontology.read import order_key

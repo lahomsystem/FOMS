@@ -14,7 +14,7 @@ from foms.services.auth.partner_scope import is_partner_order
 from foms.services.cs_agent.masking import MaskLeak, require_masked
 from foms.services.cs_agent.order_block import AS_LABELS
 from foms.services.datetime_kst import get_today_kst
-from foms.services.erp_actions import as_warranty, construction_notice as notice, measure_notice as measure
+from foms.areas.order_inbox.service import as_warranty, construction_notice as notice, measure_notice as measure
 from foms.services.erp_actions.preview import _SNIPPET, _TIME_LIMIT
 from foms.services.erp_order_flags import is_erp_order_draft
 from foms.services.kakao_alimtalk import _env_flag, _ineligible_reason

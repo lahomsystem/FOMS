@@ -1,0 +1,26 @@
+{
+  "_response_parts": {
+    "why": "새 승인 본체가 (본문 dict, 상태)를 주므로 Flask 답이 아닌 본문도 그대로 받는다",
+    "test": "tests/areas/order_inbox/test_same_i1a.py::test_outcome_from_response"
+  },
+  "close": {
+    "why": "잠그고 읽는 두 질의는 queries 로 내리고, 낡음 판정과 상태 바꾸기는 service 에 두었다",
+    "test": "tests/areas/order_inbox/test_same_i1a.py::test_close_expired_and_stale"
+  },
+  "run_send_measure_alimtalk": {
+    "why": "두 알림톡 실행기의 같은 코드(활성 주문 읽기 · 막는 조건)를 _active_checked 로 모았다",
+    "test": "tests/areas/order_inbox/test_same_i1a.py::test_measure_alimtalk"
+  },
+  "run_send_construction_alimtalk": {
+    "why": "두 알림톡 실행기의 같은 코드(활성 주문 읽기 · 막는 조건)를 _active_checked 로 모았다",
+    "test": "tests/areas/order_inbox/test_same_i1a.py::test_construction_alimtalk"
+  },
+  "_scoped": {
+    "why": "queries 가 service 를 부르지 않게 실행할 수 있는 할 일과 읽기 범위를 service 에서 계산해 queries 의 narrowed 에 넘긴다",
+    "test": "tests/areas/order_inbox/test_same_i1a.py::test_inbox_views"
+  },
+  "run_move_measurement": {
+    "why": "새 칸 고치기 본체는 요청 머리글을 스스로 읽지 않으므로 머리글이 없다는 뜻의 함수를 넘긴다(실측일에서는 쓰지 않는 값)",
+    "test": "tests/areas/order_inbox/test_same_i1a.py::test_move_measurement"
+  }
+}

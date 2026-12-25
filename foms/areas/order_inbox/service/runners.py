@@ -10,12 +10,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.order_inbox.service.registry import message as failure_message
+from foms.core.cache import invalidate_all_dashboard_slice_caches
 from foms.services import kakao_alimtalk, kakao_alimtalk_construction
 from foms.services.audit_message_display import describe_field_change, describe_order_action
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import is_partner_order
-from foms.services.common.dashboard_cache import invalidate_all_dashboard_slice_caches
-from foms.services.erp_actions import construction_notice, preview
+from foms.areas.order_inbox.service import construction_notice, measure_notice, preview
 from foms.services.erp_actions.runners import OUTCOME_BLOCKED, OUTCOME_EXECUTED, OUTCOME_FAILED
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.as_cycle_service import ASCycleError, schedule_as_cycle
@@ -71,7 +71,7 @@ class RunRequest:
         return int(value) if value is not None else None
 
     def idempotency_key(self) -> str:
-        """REV-00 영수증 열쇠 — 제안 번호 + 넣을 값 지문(같은 제안 · 같은 값의 다시 실행은 두 번 쓰지 않는다)."""
+        """영수증 열쇠 — 제안 번호 + 넣을 값 지문(같은 제안 · 같은 값의 다시 실행은 두 번 쓰지 않는다)."""
         blob = json.dumps(dict(self.params), sort_keys=True, ensure_ascii=False, default=str)
         return f"erp-action-{int(self.proposal_id)}-{hashlib.sha256(blob.encode('utf-8')).hexdigest()[:12]}"
 
@@ -107,6 +107,16 @@ Runner = Callable[[Any, RunRequest], RunOutcome]
 def _locked_checked(session: Any, req: RunRequest) -> tuple[Optional[Any], Optional[RunOutcome]]:
     """줄 잠금 → 잠금 아래에서 막는 조건 다시 보기. 막히면 (None, 막힘 결과) — 되감은 뒤."""
     order = lock_order_row(session, req.order_id)
+    problem = preview.check(req.action, order, req.params)
+    if problem:
+        session.rollback()
+        return None, RunOutcome.blocked(problem)
+    return order, None
+
+
+def _active_checked(session: Any, req: RunRequest) -> tuple[Optional[Any], Optional[RunOutcome]]:
+    """활성 주문 읽기 → 막는 조건(잠그지 않는다). 막히면 (None, 막힘 결과) — 되감은 뒤."""
+    order = session.query(Order).filter(Order.id == req.order_id, Order.active_filter()).first()
     problem = preview.check(req.action, order, req.params)
     if problem:
         session.rollback()
@@ -150,7 +160,7 @@ def _write_schedule(session: Any, order: Any, req: RunRequest, *, first: bool) -
         return confirm_partner_request(session, order, req.actor, date=req.params.get("date"),
                                        time=req.params.get("time", ""))
     day, time = validate_schedule_input(req.params.get("date"), req.params.get("time"))
-    # 시공일이 있으면 오늘 이후 가장 가까운 날 하나만 옮긴다(스위치가 꺼져 있으면 무시 — 설계서 8절).
+    # 시공일이 있으면 오늘 이후 가장 가까운 날 하나만 옮긴다(스위치가 꺼져 있으면 무시한다).
     from_day = nearest_order_date(order.structured_data)
     extra = {"from_date": from_day} if from_day else {}
     return write_construction_schedule(session, order, req.actor, date=day, time=time, **extra)
@@ -278,13 +288,11 @@ def run_send_measure_alimtalk(session: Any, req: RunRequest) -> RunOutcome:
     """
     if not kakao_alimtalk.is_configured():
         return RunOutcome.blocked("알림톡 설정이 없어 보낼 수 없습니다.")
-    order = session.query(Order).filter(Order.id == req.order_id, Order.active_filter()).first()
-    problem = preview.check(req.action, order, req.params)
-    if problem:
-        session.rollback()
-        return RunOutcome.blocked(problem)
+    order, stop = _active_checked(session, req)
+    if stop is not None:
+        return stop
     sent_result = kakao_alimtalk.send_alimtalk(
-        int(order.id), manual_by=req.actor_id, dedupe_key=preview.alimtalk_action_key(order.id, req.proposal_id))
+        int(order.id), manual_by=req.actor_id, dedupe_key=measure_notice.action_key(order.id, req.proposal_id))
     session.expire(order)  # 보내기는 다른 세션에서 이력을 커밋했다 — 이 세션의 사본은 낡았다
     sent, error = bool(sent_result.get("sent")), sent_result.get("error")
     context = order_audit_context(order)
@@ -300,16 +308,14 @@ def run_send_measure_alimtalk(session: Any, req: RunRequest) -> RunOutcome:
 
 # ── 알림톡 보내기(시공일 안내) ───────────────────────────────────────────
 def run_send_construction_alimtalk(session: Any, req: RunRequest) -> RunOutcome:
-    """시공일 안내 알림톡(설계서 3.13) — 활성 주문 → 막는 조건 → ``send_construction_alimtalk``(제 세션에서 이력 · 감사 커밋).
+    """시공일 안내 알림톡 — 활성 주문 → 막는 조건 → ``send_construction_alimtalk``(제 세션에서 이력 · 감사 커밋).
 
     중복 막기 열쇠는 ``alimtalk:construction:<주문>:<시공일>:action:<제안 번호>``. 막는 조건을 지난 뒤 나가는 조건이 바뀌었으면
     (보내 보지 않은 까닭 코드) 막힘, 벤더가 거절하면 실패다.
     """
-    order = session.query(Order).filter(Order.id == req.order_id, Order.active_filter()).first()
-    problem = preview.check(req.action, order, req.params)
-    if problem:
-        session.rollback()
-        return RunOutcome.blocked(problem)
+    order, stop = _active_checked(session, req)
+    if stop is not None:
+        return stop
     day = kakao_alimtalk_construction.construction_day(order.structured_data)
     sent_result = kakao_alimtalk_construction.send_construction_alimtalk(
         int(order.id), manual_by=req.actor_id, source=req.source,
@@ -337,7 +343,7 @@ def _audit_note(session: Any, order: Any, result: NoteWrite, req: RunRequest) ->
 
 
 def run_add_construction_note(session: Any, req: RunRequest) -> RunOutcome:
-    """시공 메모 한 줄 더하기 — 잠금 → 검사 → 쓰기(REV-00 · 판 번호 올림) → 감사 → 커밋 → 도면팀 알림 마무리."""
+    """시공 메모 한 줄 더하기 — 잠금 → 검사 → 쓰기(판 번호 올림) → 감사 → 커밋 → 도면팀 알림 마무리."""
     order, stop = _locked_checked(session, req)
     if stop is not None:
         return stop

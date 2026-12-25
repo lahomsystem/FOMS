@@ -28,6 +28,7 @@ from foms.services.erp_actions.registry import (
     STATUS_OPEN,
     STATUS_REJECTED,
     STATUS_SUPERSEDED,
+    ActionShapeError,
 )
 
 MODES: tuple[str, ...] = (MODE_RUN, MODE_LINK, MODE_HUMAN)
@@ -78,16 +79,6 @@ MAX_USERS = 10
 #: 시간대 — 빈 글(정하지 않음) · 오전 · 오후 · 종일. ``construction_schedule.TIME_CHOICES`` 와 같은 글자(시험이 견준다).
 TIME_SLOTS: tuple[str, ...] = ("", "오전", "오후", "종일")
 _DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-
-
-class ActionShapeError(ValueError):
-    """넣을 값 꼴이 틀림 — :attr:`fields` 에 칸 이름만(받은 값 · 글은 싣지 않는다). 코드는 ``ACTION_SHAPE``."""
-
-    code = "ACTION_SHAPE"
-
-    def __init__(self, fields: tuple[str, ...]) -> None:
-        self.fields = tuple(fields)
-        super().__init__(f"{self.code}: {', '.join(self.fields)}")
 
 
 @dataclass(frozen=True)

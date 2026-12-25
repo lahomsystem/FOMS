@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from sqlalchemy import false, func, select
 
-from foms.areas.order_inbox.service.access import runnable_actions, scoped_reader
 from foms.persistence.brain.models import BrainObject
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services.brain.scope import scope_clause, viewer_of
@@ -19,12 +18,11 @@ RATE_DAYS = 14
 EST_CARD_SECONDS = 30
 
 
-def _scoped(query: Any, user: Any, statuses: Iterable[str]) -> Any:
-    """볼 수 있는 제안만 — 실행할 수 있는 할 일 · 지워지지 않은 주문 · (프리랜서면) 자기 주문."""
+def narrowed(query: Any, actions: tuple[str, ...], statuses: Iterable[str], reader: Optional[int]) -> Any:
+    """제안 질의를 좁힌다 — 그 할 일들 · 그 상태 · 지워지지 않은 주문 · (``reader`` 가 있으면) 그 사람에게 연결된 주문."""
     query = query.join(Order, Order.id == ErpActionProposal.order_id).where(
-        ErpActionProposal.action.in_(runnable_actions(user)), ErpActionProposal.status.in_(tuple(statuses)),
+        ErpActionProposal.action.in_(actions), ErpActionProposal.status.in_(tuple(statuses)),
         Order.not_deleted_filter())
-    reader = scoped_reader(user)
     if reader is not None:
         query = query.where(ErpActionProposal.order_id.in_(
             select(OrderFreelancerLink.order_id).where(OrderFreelancerLink.user_id == reader)))
