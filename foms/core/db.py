@@ -16,7 +16,7 @@ from db import Base, db_session, engine
 from db import get_db as _get_db
 from foms.core.company import current_company
 from foms.platform.db_lock_timeout import is_lock_wait_timeout, lock_wait_timeout_payload
-from wdcalculator_db import get_wdcalculator_db as get_estimate_db
+from wdcalculator_db import get_wdcalculator_db as _get_estimate_db
 
 __all__ = [
     "Base",
@@ -47,6 +47,16 @@ def get_db() -> scoped_session:
     """
     current_company()
     return _get_db()
+
+
+def get_estimate_db() -> scoped_session:
+    """견적 계산기 DB 의 세션을 돌려준다. 등록되지 않은 회사 번호면 `get_db` 처럼 내주지 않는다.
+
+    Raises:
+        LookupError: 지금 회사가 등록되지 않은 번호일 때.
+    """
+    current_company()
+    return _get_estimate_db()
 
 
 @contextmanager

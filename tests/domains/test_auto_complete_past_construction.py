@@ -34,7 +34,7 @@ def test_advance_step_runs_right_before_auto_complete() -> None:
     from tools.cron import auto_advance_production as adv
 
     scripts = [s.script for s in NIGHTLY_STEPS]
-    assert scripts[-2:] == ["tools/cron/auto_advance_production.py", "tools/cron/auto_complete_past_construction.py"]
+    assert scripts[-3:-1] == ["tools/cron/auto_advance_production.py", "tools/cron/auto_complete_past_construction.py"]
     assert adv.switch_on({}) is False and adv.switch_on({adv.SWITCH_ENV: "1"}) is True
     assert adv.days_ahead({}) == 0 and adv.days_ahead({adv.DAYS_ENV: "15"}) == 0 and adv.days_ahead({adv.DAYS_ENV: "3"}) == 3
 
@@ -43,8 +43,9 @@ def test_batch_name_is_per_day() -> None:
     assert auto.batch_name("2026-11-24") == "auto-2026-11-24"
 
 
-def test_nightly_runs_auto_complete_last_with_apply() -> None:
-    last = NIGHTLY_STEPS[-1]
+def test_auto_complete_is_the_last_step_that_changes_orders() -> None:
+    last, compare = NIGHTLY_STEPS[-2:]
+    assert compare.script == "tools/cron/compare_areas.py"  # 읽기만 한다
     assert last.script == "tools/cron/auto_complete_past_construction.py"
     assert last.args == ("--apply",)
 

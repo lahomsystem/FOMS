@@ -24,8 +24,9 @@ from tools.qa.before_after import read_list  # noqa: E402
 
 LISTS = Path(__file__).resolve().parent / "test_lists"
 #: 어느 구역이든 함께 보는 시험: 스위치 · 이름과 층의 규칙 · 모두가 쓰는 바탕.
-EVERY_AREA = ("tests/domains/test_new_areas.py", "tests/domains/test_foms_namespace_imports.py", "tests/domains/test_core_base.py",
-              "tests/domains/test_core_people.py", "tests/harness/test_clean_area.py",
+EVERY_AREA = ("tests/domains/test_new_areas.py", "tests/domains/test_area_guard.py", "tests/domains/test_area_job.py",
+              "tests/domains/test_foms_namespace_imports.py", "tests/domains/test_core_base.py", "tests/domains/test_core_people.py",
+              "tests/domains/test_core_settings.py", "tests/harness/test_clean_area.py",
               "tests/contracts/runtime/test_layer_dependency_ratchet.py")
 SWITCH, PARTIAL = "FOMS_NEW_AREAS", "FOMS_NEW_AREAS_PARTIAL"
 PYTEST = (sys.executable, "-m", "pytest", "-q", "--maxfail=20", "-p", "no:cacheprovider", "-n", "4")

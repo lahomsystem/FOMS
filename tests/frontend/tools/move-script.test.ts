@@ -14,7 +14,7 @@ async function moveAll(old: Record<string, string>, moves: Record<string, string
   const table = Object.fromEntries(Object.entries(moves).map(([target, from]) => [target, { from }]));
   const read = (path: string): string => old[path] ?? '';
   const entries = readMoves({ moves: table }, 'moves.json');
-  const plan = new Plan(entries, readOldFiles(entries, read), abouts);
+  const plan = new Plan(entries, await readOldFiles(entries, read), abouts);
   const texts = await plan.finish();
   return { files: Object.fromEntries(texts), report: writeReport(plan, await compareTexts(entries, read, texts), null) };
 }

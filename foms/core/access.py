@@ -5,6 +5,7 @@ from functools import wraps
 from flask import flash, g, has_request_context, redirect, request, session, url_for
 from sqlalchemy import inspect as sa_inspect
 
+from foms.core.company import current_company
 from foms.core.db import get_db
 from foms.services.post_auth_navigation import authenticated_home_url
 from foms.services.security_log_writer import record_security_log as log_access
@@ -18,9 +19,9 @@ ROLES = {
     'VIEWER': '뷰어'
 }
 
-#: 팀 코드와 화면에 보이는 이름.
+#: 팀 코드와 화면에 보이는 이름. 서버가 뜰 때 한 번 정해지므로 1번 회사의 이름표다.
 TEAMS = {
-    'CS': 'CS(라홈팀/하우드팀)',
+    'CS': current_company().cs_team_label,
     'SALES': '영업팀',
     'DRAWING': '도면팀',
     'PRODUCTION': '생산팀',
