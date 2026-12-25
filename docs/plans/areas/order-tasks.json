@@ -1,0 +1,2549 @@
+{
+ "area": "orders",
+ "switches": [
+  "order_rules",
+  "order_list",
+  "order_new",
+  "order_save",
+  "order_edit",
+  "order_detail",
+  "order_changes",
+  "order_stage",
+  "order_field",
+  "order_trash",
+  "order_inbox",
+  "order_lookup",
+  "order_quest"
+ ],
+ "tasks": [
+  {
+   "id": "R20-a1",
+   "title": "계획에 딸린 것을 저장소에 둔다: 구역 표 14장(tools/qa/moves/order/order_<덩이>.json) · 작업 표 31장(tools/qa/moves/order/) · 덩이마다 빌려 쓰는 목록(tools/qa/moves/order_<덩이>/borrowed.json 13장) · 기능 목록 · 경계 · 바탕에 바라는 것. 지난 30일 동안 한 번도 안 쓰인 주소 목록을 뽑아 보고에 붙인다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/moves/order/order_*.json",
+    "tools/qa/moves/order/R20-*.json",
+    "tools/qa/moves/order_*/borrowed.json",
+    "docs/plans/areas/orders.md",
+    "docs/plans/areas/order-boundary.tsv",
+    "docs/plans/areas/order-needs.tsv",
+    "docs/plans/areas/order-progress.md"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "표 45장의 미리 보기(python -X utf8 tools/qa/move_code.py <표>)가 모두 종료 0",
+    "python -X utf8 tools/qa/areas.py --list \"주문\" 이 order-boundary.tsv 와 같다. 다르면 도구를 고치지 말고 order-needs.tsv 에 적는다(도구는 전체 총괄 것이다)",
+    "python -X utf8 tools/qa/unused_by_area.py \"주문\" 의 결과를 보고에 붙였다(뺄지는 사장님이 정하신다. 정하시기 전에는 모두 옮긴다)"
+   ],
+   "watch": [
+    "구역 이름 orders 를 새 폴더 이름으로 쓰지 않는다. templates/orders 가 있어 도구가 옛 템플릿을 새 코드로 센다. 새 폴더는 모두 order_ 로 시작한다",
+    "옛 파일이 그사이 바뀌어 미리 보기가 1 로 끝나면 표를 손으로 고치지 말고 표를 만드는 도구로 다시 만든다",
+    "tools/qa 의 도구 · foms/core · foms/platform 은 고치지 않는다"
+   ]
+  },
+  {
+   "id": "R20-p1",
+   "title": "준비물 · 주소 목록 · 누를 장면: 주문을 단계마다 · 돈이 걸린 것 · 지운 것 · 쓰다 만 것 · 제안이 달린 것 · 협력사 것으로 심고, 덩이마다 읽는 주소 · 쓰는 주소 · 화면 목록과 장면을 만든다. 바깥으로 나가는 것은 견주기 서버가 받아 적기만 한다",
+   "depends": [
+    "R20-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/fixtures/settlement_orders.py",
+    "tools/qa/compare_server.py"
+   ],
+   "new_files": [
+    "tools/qa/fixtures/orders.py",
+    "tools/qa/profiles/order_*.py",
+    "tools/qa/urls/order_*_read.txt",
+    "tools/qa/urls/order_*_write.txt",
+    "tools/qa/urls/order_*_screens.txt",
+    "tools/qa/scenarios/order_*.json"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드 사본 둘을 맞세워 python -X utf8 tools/qa/compare_area.py order_<덩이> <사본 폴더> all 이 덩이 열둘 모두 같음(준비물이 흔들리지 않는다는 증거)",
+    "계획서 5절의 갈래마다 장면이 하나 이상 있다(단계 바꾸기는 단계 쌍마다, 저장은 실패 갈래 다섯까지)",
+    "견주기 서버에서 알림톡 · 채널톡 · 푸시 · 좌표 · 저장소를 부르는 주소를 눌러도 바깥 요청이 0 이고 effects.jsonl 에 받은 값이 적힌다"
+   ],
+   "watch": [
+    "실제 고객 · 직원 이름을 준비물에 쓰지 않는다",
+    "스테이징 자료가 아니라 로컬 준비물 서버에서만 돌린다. 스테이징의 영업 발주 방은 운영의 진짜 방이다",
+    "시각을 멈춘 채 심는다. 날짜가 걸린 단계 규칙(영업일 · 마감)이 날마다 달라지지 않게 한다"
+   ]
+  },
+  {
+   "id": "R20-p2",
+   "title": "시험 표와 고정 시험: 덩이마다 시험 목록, 되돌려도 옛 코드가 읽어야 하는 것(주문 문서 모양 · 쓰다 만 주문 · 대기열 이름 · 캐시 열쇠)을 붙드는 고정 시험, 사람 갈래 곱하기 주소의 권한 표, 옛 이름을 글자로 바꿔치기하는 시험 47곳의 목록",
+   "depends": [
+    "R20-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/domains/test_rev_99.py",
+    "tests/support/erp_order_*_node_checks.js"
+   ],
+   "new_files": [
+    "tests/support/orders_paths.py",
+    "tools/qa/test_lists/order_*.txt",
+    "tests/areas/order_rules/test_shapes_stay.py",
+    "tests/areas/order_rules/test_who_can.py",
+    "docs/plans/areas/order_patched_tests.tsv"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드로 시험 목록 열넷이 모두 초록",
+    "python -X utf8 tools/qa/area_tests.py 로 목록에서 빠진 시험 0",
+    "계획서 6절 끝의 목록(되돌려도 옛 코드가 읽어야 하는 것)의 줄마다 고정 시험이 있다",
+    "권한 표가 옛 코드의 답 번호를 그대로 적어 둔다(주소마다 곱하기 사람 갈래)"
+   ],
+   "watch": [
+    "시험 전체를 돌리지 않는다. 목록에 든 것만 돌린다",
+    "tests/domains/test_as_register_keeps_other_edits.py · test_phone_format_same_everywhere.py 는 다른 창이 요즘 고친다. 목록에 넣기만 하고 고치지 않는다"
+   ]
+  },
+  {
+   "id": "R20-c0",
+   "title": "빈 틀 열넷: 폴더마다 __init__.py(TITLE · OLD_AREA) · routes/__init__.py(NEW_VIEWS 는 비워 둔다) · frontend/<이름>/entries.json 과 빈 main.ts. 폴더를 만들면 스위치가 저절로 등록된다. 바탕(foms/core · foms/platform)은 고치지 않는다",
+   "depends": [
+    "R20-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/order_*/__init__.py",
+    "foms/areas/order_*/routes/__init__.py",
+    "frontend/order_*/entries.json",
+    "frontend/order_*/main.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "빈 엔트리로 npm run build 와 npm test 초록",
+    "python -m pytest tests/domains/test_new_areas.py -q 초록",
+    "python -X utf8 tools/qa/clean_area.py order_<덩이> 열넷 모두 종료 0",
+    "스위치를 켜지 않은 채 띄운 앱의 주소 목록이 앞뒤로 같다(달라진 주소 0)"
+   ],
+   "watch": [
+    "foms/platform/new_areas.py 에 구역 이름을 손으로 적는 줄이 아직 있으면 바탕이 덜 올라온 것이다. 그 파일과 vite.config.mjs 는 고치지 않는다",
+    "order_rules 와 order_upkeep 는 주소가 없다. NEW_VIEWS 를 비워 둔다",
+    "스위치 기본값은 모두 old 다. 운영에서 달라지는 것이 없다"
+   ]
+  },
+  {
+   "id": "R20-h1",
+   "title": "여럿이 쓰는 화면 조각 여덟: 시공 · 실측 · 현황판이 끼워 쓰는 주문 조각을 새 자리(templates/order_rules/parts/)에 만든다. 옛 조각은 그대로 둔다. 바탕에 여럿이 쓰는 조각 자리가 생기면 그리로 옮긴다",
+   "depends": [
+    "R20-c0"
+   ],
+   "old_lines": 458,
+   "by_hand": 0,
+   "old_files": [
+    "templates/orders/partials/sort_header_macro.html",
+    "templates/orders/partials/deposit_coin_badge.html",
+    "templates/orders/partials/erp_stage_override_modal.html",
+    "templates/orders/partials/draft_resume_bar.html",
+    "templates/orders/partials/call_log_sheet.html",
+    "templates/orders/partials/risk_frame.html",
+    "templates/orders/partials/tablet_sheet_ai_proposal.html",
+    "templates/partials/shared/status_select_options.html"
+   ],
+   "new_files": [
+    "templates/order_rules/parts/*.html"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "조각마다 옛 조각과 같은 값을 넣어 그린 HTML 이 글자 그대로 같다(시험으로)",
+    "조각마다 받는 값의 이름을 파일 맨 위에 적었다",
+    "옛 조각 여덟은 한 줄도 바뀌지 않았다"
+   ],
+   "watch": [
+    "옛 조각을 고치면 시공 · 실측 · 현황판 화면이 함께 바뀐다. 손대지 않는다"
+   ]
+  },
+  {
+   "id": "R20-m0",
+   "title": "도구로 옮긴다(파이썬): 구역 표 열넷을 차례로 --write 해 30,578줄을 새 파일 204개로 옮기고 NEW_VIEWS 를 채운다. 템플릿과 CSS 는 새 폴더에 글자 그대로 복사한다. 새 자리 가운데 주문을 쓰는 파일을 등재하고, in_step.py 에 지금의 옛 코드를 본 것으로 적는다. 옛 파일은 건드리지 않는다",
+   "depends": [
+    "R20-c0"
+   ],
+   "old_lines": 30578,
+   "by_hand": 60,
+   "old_files": [
+    "foms/services/orders/*.py",
+    "foms/api/orders/*.py",
+    "foms/web/orders/*.py",
+    "docs/harness/foms_order_mutation_writer_allowlist.json",
+    "tests/domains/test_rev_99.py"
+   ],
+   "new_files": [
+    "foms/areas/order_*/routes/*.py",
+    "foms/areas/order_*/service/*.py",
+    "foms/areas/order_*/queries/*.py",
+    "templates/order_*/",
+    "tools/qa/moves/order/seen.json"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/order_<덩이>.json 열넷 모두 다름 0 · 없어짐 0",
+    "python -X utf8 tools/qa/in_step.py 가 0 이고, 옛 파일 한 줄을 일부러 고친 사본에서는 1 을 내며 copy 로 풀린다",
+    "옛 파일은 한 줄도 바뀌지 않았다(git diff --stat 에 옛 자리 0)",
+    "python -m pytest tests/domains/test_rev_99.py -q 초록(새 자리의 쓰는 파일을 모두 등재)",
+    "덩이마다 clean_area.py 가 빌려 쓰기에서 걸리는 것 0(borrowed.json 에 적은 것과 실제로 불러오는 것이 같다)",
+    "새 파일을 읽어 들여도 blueprint · 리스너 · 단계 명령 등록이 한 번씩만 걸린다(세는 시험)",
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK"
+   ],
+   "watch": [
+    "표를 손으로 고치지 않는다. 옛 파일이 바뀌어 미리 보기가 멈추면 표를 만드는 도구로 다시 만든다",
+    "읽을 때 한 번 도는 줄 여섯(단계 명령 등록 넷 · 앱 훅 둘)은 도구가 옮기지 않는다. 여기서는 새 파일에 적지 않는다. 옛 파일이 채운 등록부를 새 코드도 본다. 옮기는 것은 R20-y1 이다",
+    "docs/harness/foms_order_mutation_writer_allowlist.json 과 tests/domains/test_rev_99.py 는 주문 구역에서 이 작업만 고친다. 꼭 필요한 줄만 더하고 보고에 파일 이름을 적는다",
+    "이 뒤로 손보는 작업들은 저마다 제 새 파일만 고친다. routes/__init__.py 는 여기서 다 채우고 다시 손대지 않는다"
+   ]
+  },
+  {
+   "id": "R20-m1",
+   "title": "도구로 옮긴다(스크립트): 화면 작업 스물하나의 스크립트 표를 만들고 move_script.mjs 로 옛 스크립트 26,000줄쯤을 새 TS 파일로 옮긴다. erp-order-shared.js 는 함수 484개를 모듈 열두어 개로 나눈 표부터 만든다. 미리 보기가 없으니 임시 폴더에 먼저 써 보고 same_script.mjs 로 확인한 뒤 올린다. 덩이마다 main.ts 가 폴더별 모듈을 부르는 줄을 여기서 한 번에 넣는다",
+   "depends": [
+    "R20-c0"
+   ],
+   "old_lines": 26000,
+   "by_hand": 0,
+   "old_files": [
+    "static/js/orders/*.js",
+    "static/js/foms/wizard*.js",
+    "static/js/foms/draft*.js",
+    "static/js/foms/mobile-detail-*.js",
+    "static/js/orders/dashboard/*.js"
+   ],
+   "new_files": [
+    "tools/qa/moves/order/R20-*.script.json",
+    "frontend/order_*/**/*.ts",
+    "frontend/order_*/main.ts(모듈을 부르는 줄)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-<작업>.script.json 스물하나 모두 다름 0 · 없어짐 0",
+    "npm run build 와 npm test 초록",
+    "옛 스크립트는 한 줄도 바뀌지 않았다",
+    "도구가 못 옮긴 것(템플릿 안 스크립트 2,500줄쯤 · 파일을 통째로 감싼 이름 없는 함수 열넷)을 표로 적어 화면 작업에 넘겼다"
+   ],
+   "watch": [
+    "move_script.mjs 는 미리 보기가 없고 바로 쓴다. 저장소가 아닌 임시 폴더에 먼저 쓴다",
+    "전역 이름(window.*)을 다른 구역 스크립트가 부른다. 이름을 그대로 내놓는다(보내기 확인 창의 일곱 · erpAsRounds 등)",
+    "erp-order-shared.js 는 요즘 가장 자주 바뀐다(보름 동안 19번). 옮긴 날의 커밋을 표에 적는다"
+   ]
+  },
+  {
+   "id": "R20-r1",
+   "title": "쓰기 문 execute_order_mutation(177줄)을 나눈다: 같은 요청 두 번 · 그사이 남이 바꿈 · 잠금 · 영수증",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 379,
+   "by_hand": 239,
+   "old_files": [
+    "foms/services/orders/revision.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/mutation.py",
+    "foms/areas/order_rules/queries/mutation.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "같은 요청을 두 번 보내면 한 번만 바뀌고 같은 답이 온다 · 판이 다르면 409 · 잠금을 기다리다 넘기면 옛것과 같은 답(시험으로, 옛 함수와 나란히)",
+    "order_mutation_receipts 에 적히는 값이 옛것과 글자 그대로 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "주문을 고치는 문은 하나다. foms/core/order_doc.py 의 editing() 은 이 문 안에서만 쓴다",
+    "되돌렸을 때 옛 코드가 새 코드가 쓴 영수증과 판 번호를 읽어야 한다. 칸을 더하거나 뜻을 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R20-r2",
+   "title": "권한 정책: evaluate_policy 와 요청에서 사람 · 팀을 읽는 함수들을 나누고, 정책 파일 길(__file__)과 global 값(_ROUTE_POLICY)을 바탕 함수로 바꾼다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1234,
+   "by_hand": 476,
+   "old_files": [
+    "foms/services/orders/order_mutation_policy.py",
+    "foms/services/orders/erp_policy_permissions.py",
+    "foms/services/orders/erp_policy_data_access.py",
+    "foms/services/orders/erp_policy_constants.py",
+    "foms/services/orders/order_flag_permissions.py",
+    "foms/services/orders/erp_policy_tasks.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/policy.py",
+    "foms/areas/order_rules/service/policy_request.py",
+    "foms/areas/order_rules/service/permissions.py",
+    "foms/areas/order_rules/service/policy_data.py",
+    "foms/areas/order_rules/service/policy_constants.py",
+    "foms/areas/order_rules/service/flag_permissions.py",
+    "foms/areas/order_rules/service/auto_tasks.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "R20-p2 의 권한 표에서 옛 답 번호와 새 답 번호가 모두 같다",
+    "정책 파일 셋을 옛것과 같은 자리에서 읽는다(길을 찍어 견준다)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "문 이름을 글자로 적은 줄(174 · 186)은 남의 함수 길이다. 고치지 않는다",
+    "POLICY_REGISTRY 는 본체가 하나여야 한다. 사본을 따로 채우지 않는다"
+   ]
+  },
+  {
+   "id": "R20-r3",
+   "title": "단계 규칙: transition_order(176줄) · apply_stage_override · 완료 길 판정을 나눈다. 명령 등록부(COMMAND_REGISTRY)는 본체 하나",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1620,
+   "by_hand": 441,
+   "old_files": [
+    "foms/services/orders/order_transition_service.py",
+    "foms/services/orders/stage_override.py",
+    "foms/services/orders/state_axes.py",
+    "foms/services/orders/status_constants.py",
+    "foms/services/orders/complete_path_policy.py",
+    "foms/services/orders/hold_axis_release.py",
+    "foms/services/orders/initial_workflow_stage.py",
+    "foms/services/orders/gate_helpers.py",
+    "foms/services/orders/glance_rules.py",
+    "foms/services/orders/logistics_overlay.py",
+    "foms/services/orders/board_state_display.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/transition_commands.py",
+    "foms/areas/order_rules/service/transition.py",
+    "foms/areas/order_rules/service/stage_moves.py",
+    "foms/areas/order_rules/service/stage_override.py",
+    "foms/areas/order_rules/service/state_axes.py",
+    "foms/areas/order_rules/service/status_constants.py",
+    "foms/areas/order_rules/service/complete_path.py",
+    "foms/areas/order_rules/service/hold_release.py",
+    "foms/areas/order_rules/service/initial_stage.py",
+    "foms/areas/order_rules/queries/gates.py",
+    "foms/areas/order_rules/service/gates.py",
+    "foms/areas/order_rules/service/glance.py",
+    "foms/areas/order_rules/service/logistics_overlay.py",
+    "foms/areas/order_rules/service/board_state.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r3.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r3.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "단계 쌍마다(준비물의 모든 단계 곱하기 갈 수 있는 단계) 옛 함수와 새 함수가 같은 답 · 같은 DB 줄 · 같은 바깥 일 상자 줄을 낸다",
+    "막아야 하는 넘김(남은 제품 · 미수 · 승인 안 됨)이 옛것과 같은 글로 막힌다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "단계 바꾸기는 돈(잔금 · 수당)과 알림이 걸려 있다. 바깥 일 상자에 넣는 종류 이름과 차례를 바꾸지 않는다",
+    "밤 자동 넘김(auto_advance_production)이 이 함수를 부른다. R20-y1 전까지 워커에서는 옛 것이 돈다"
+   ]
+  },
+  {
+   "id": "R20-r4",
+   "title": "날짜 · 입금 맞추기: flush 리스너 둘(날짜 · 입금)과 잔금 계산을 나눈다. 리스너 등록은 하나만 하고 안에서 가른다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1388,
+   "by_hand": 515,
+   "old_files": [
+    "foms/services/order_date_sync.py",
+    "foms/services/order_payment_sync.py",
+    "foms/services/erp_sync_columns.py",
+    "foms/services/orders/schedule_row_kind.py",
+    "foms/services/orders/balance_due.py",
+    "foms/services/orders/balance_payment_method.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/date_specs.py",
+    "foms/areas/order_rules/service/date_sync.py",
+    "foms/areas/order_rules/service/payment_sync.py",
+    "foms/areas/order_rules/service/sync_columns.py",
+    "foms/areas/order_rules/service/schedule_row_kind.py",
+    "foms/areas/order_rules/service/balance_due.py",
+    "foms/areas/order_rules/service/balance_payment_method.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r4.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r4.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "준비물 주문마다 저장 뒤 칸 값(시공일 · 실측일 · 입금 · 잔금)이 옛것과 글자 그대로 같다(DB 저장 비교)",
+    "리스너가 한 번만 걸린다(걸린 수를 세는 시험)",
+    "잔금 · 이미 다 받은 주문의 셈이 옛것과 같다(R20-p1 의 돈 준비물)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "global 로 고치는 값(_LISTENERS_REGISTERED)은 본체 하나에만 둔다",
+    "협력사 시공일 리스너를 거는 줄(786)은 남의 것이다. 그대로 부른다",
+    "돈 셈 규칙은 한 글자도 바꾸지 않는다. 이상해 보여도 계획서 8절에 적고 넘어간다"
+   ]
+  },
+  {
+   "id": "R20-r5",
+   "title": "문서 견주기 · 품목: structured_diff 와 품목 번호 · 할인 품목 도우미. 손볼 것은 견주기 함수 둘",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1195,
+   "by_hand": 147,
+   "old_files": [
+    "foms/services/orders/structured_diff.py",
+    "foms/services/orders/structured_item_uid.py",
+    "foms/services/orders/structured_data_readers.py",
+    "foms/services/orders/item_identity.py",
+    "foms/services/orders/order_field_change_writer.py",
+    "foms/services/orders/discount_items.py",
+    "foms/services/erp_product_items.py",
+    "foms/services/orders/json_default.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/diff_values.py",
+    "foms/areas/order_rules/service/diff.py",
+    "foms/areas/order_rules/service/item_uid.py",
+    "foms/areas/order_rules/service/readers.py",
+    "foms/areas/order_rules/queries/item_identity.py",
+    "foms/areas/order_rules/service/field_change_writer.py",
+    "foms/areas/order_rules/service/discount_items.py",
+    "foms/areas/order_rules/queries/product_items.py",
+    "foms/areas/order_rules/service/product_items.py",
+    "foms/areas/order_rules/service/json_default.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r5.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r5.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "준비물 주문 쌍마다 견준 결과(바뀐 칸 목록)가 옛것과 글자 그대로 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "JSONB 칸 차례가 바뀌면 브라우저 쪽 지문이 깨진다. 칸을 만드는 차례를 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R20-r6",
+   "title": "사람 · 담당 · 깊은 링크 · 영업 직접 배송: 거의 그대로 옮긴다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1196,
+   "by_hand": 55,
+   "old_files": [
+    "foms/services/orders/manager_names.py",
+    "foms/services/orders/team_labels.py",
+    "foms/services/orders/assignment.py",
+    "foms/services/erp_order_flags.py",
+    "foms/services/erp_order_deeplink.py",
+    "foms/services/orders/draft_guard.py",
+    "foms/services/orders/sales_delivery_link.py",
+    "foms/services/orders/sales_delivery_map.py",
+    "foms/services/orders/sales_delivery_staff.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/manager_names.py",
+    "foms/areas/order_rules/service/team_labels.py",
+    "foms/areas/order_rules/service/assignment.py",
+    "foms/areas/order_rules/queries/assignment.py",
+    "foms/areas/order_rules/service/order_flags.py",
+    "foms/areas/order_rules/service/deeplink.py",
+    "foms/areas/order_rules/service/draft_guard.py",
+    "foms/areas/order_rules/service/sales_delivery_link.py",
+    "foms/areas/order_rules/service/sales_delivery_map.py",
+    "foms/areas/order_rules/service/sales_delivery_staff.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r6.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r6.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "담당 이름을 고르는 함수가 준비물 사람마다 옛것과 같은 이름을 낸다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "manager_names 는 열두 구역이 빌려 쓴다"
+   ]
+  },
+  {
+   "id": "R20-r7",
+   "title": "카드 표시: 휴대폰 주문 카드에 보일 줄 · 배지 · 첨부 · 지난 일을 만드는 긴 함수들을 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1118,
+   "by_hand": 649,
+   "old_files": [
+    "foms/services/erp_mobile_order_display.py",
+    "foms/services/order_timeline_v3.py",
+    "foms/services/order_display_utils.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/card_attachments.py",
+    "foms/areas/order_rules/service/card_detail.py",
+    "foms/areas/order_rules/service/card_badges.py",
+    "foms/areas/order_rules/service/card_rows.py",
+    "foms/areas/order_rules/service/timeline.py",
+    "foms/areas/order_rules/service/display_utils.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r7.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r7.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "준비물 주문마다 카드에 보일 값(dict)이 옛것과 글자 그대로 같다",
+    "현황판 휴대폰 목록의 SQL 횟수가 늘지 않는다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "현황판(넷째 구역)이 이 함수를 줄마다 부른다. 느려지면 목록 전체가 느려진다"
+   ]
+  },
+  {
+   "id": "R20-r8",
+   "title": "표시 · 실측 진행 · 협력사 표시: erp_display(112곳이 빌려 씀)를 둘로 나눠 옮기고 apply_erp_display_fields(90줄)를 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 908,
+   "by_hand": 391,
+   "old_files": [
+    "foms/services/erp_display.py",
+    "foms/services/erp_inline_patch.py",
+    "foms/services/orders/measure_progress.py",
+    "foms/services/orders/partner_push_marks.py",
+    "foms/services/orders/as_round_images.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/display_names.py",
+    "foms/areas/order_rules/service/display_fields.py",
+    "foms/areas/order_rules/service/inline_patch.py",
+    "foms/areas/order_rules/service/measure_progress.py",
+    "foms/areas/order_rules/service/partner_push_marks.py",
+    "foms/areas/order_rules/service/as_round_images.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r8.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r8.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "준비물 주문마다 apply_erp_display_fields 가 붙인 값이 옛것과 글자 그대로 같다(금액 · 단계 · 알림 표시)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "금액을 읽는 함수 셋(계약금 · 결제 · 배송비)은 정산과 현황판이 함께 쓴다. 반올림과 빈 값 처리를 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R20-r9",
+   "title": "시공일 · 제품 시공 끝 · 완료로 넘기는 규칙: 시공 구역이 넘긴 열 파일과 cs_complete_service 를 옮긴다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1504,
+   "by_hand": 247,
+   "old_files": [
+    "foms/services/orders/construction_dates.py",
+    "foms/services/orders/construction_schedule.py",
+    "foms/services/orders/construction_note.py",
+    "foms/services/orders/construction_type.py",
+    "foms/services/orders/construction_time_mirror.py",
+    "foms/services/orders/construction_visit.py",
+    "foms/services/orders/item_construction_done.py",
+    "foms/services/orders/item_construction_view.py",
+    "foms/services/orders/items_construction_gate.py",
+    "foms/services/orders/construction_finish_service.py",
+    "foms/services/orders/cs_complete_service.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/construction_dates.py",
+    "foms/areas/order_rules/service/construction_schedule.py",
+    "foms/areas/order_rules/service/construction_note.py",
+    "foms/areas/order_rules/service/construction_type.py",
+    "foms/areas/order_rules/service/construction_time_mirror.py",
+    "foms/areas/order_rules/service/construction_visit.py",
+    "foms/areas/order_rules/service/item_construction_done.py",
+    "foms/areas/order_rules/service/item_construction_view.py",
+    "foms/areas/order_rules/service/items_construction_gate.py",
+    "foms/areas/order_rules/service/construction_finish.py",
+    "foms/areas/order_rules/service/cs_complete.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-r9.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_r9.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "제품마다의 시공 끝 표시 · 남은 제품 문지기 · 완료 넘김이 준비물마다 옛것과 같은 답을 낸다",
+    "명령 등록 셋(CONSTRUCTION_COMPLETE · CS_COMPLETE · REGIONAL_COMPLETE)이 등록부에 한 번씩 있다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "construction_dates 는 26곳이 빌려 쓴다(생산 · 수당 · 협력사 · 밤 작업)",
+    "완료 구역(이미 새 구역)이 apply_cs_complete_side_effects 를 옛 이름으로 부른다. 이름을 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R20-q1",
+   "title": "단계 할 일의 규칙: 지금 할 일 고르기 · 승인 상태 · 누가 승인할 수 있나 · 다 끝나면 다음 단계로. 발주사 이름이 박힌 함수는 회사 설정으로 뺀다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1291,
+   "by_hand": 727,
+   "old_files": [
+    "foms/services/erp_quest_display.py",
+    "foms/services/orders/erp_policy_quests.py",
+    "foms/services/orders/quest_approve_authz.py",
+    "foms/services/orders/quest_approve_cta.py",
+    "foms/services/orders/quest_transition_service.py"
+   ],
+   "new_files": [
+    "foms/areas/order_rules/service/quest_display.py",
+    "foms/areas/order_rules/service/quest_policy.py",
+    "foms/areas/order_rules/service/quest_approve_authz.py",
+    "foms/areas/order_rules/service/quest_approve_cta.py",
+    "foms/areas/order_rules/service/quest_transition.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-q1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_rules 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_rules/test_same_q1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_rules 이 옛 코드와 새 코드 모두 초록",
+    "준비물 주문 곱하기 사람 갈래마다 할 일 표시(dict)와 승인할 수 있는지가 옛것과 같다",
+    "예외 클래스 셋(StandaloneStageAdvanceError 등)은 본체가 하나다(옛 이름으로 잡아도 잡힌다)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "남이 빌려 쓰는 이름과 받는 값 · 돌려주는 값을 바꾸지 않는다. 옛 모듈은 R20-y1 이 이름만 남길 때까지 그대로 둔다",
+    "AS · 상담 AI · 생산 · 협력사가 빌려 쓴다",
+    "발주사에 따라 달라지는 완료 규칙은 값만 설정으로 옮기고 답은 그대로여야 한다"
+   ]
+  },
+  {
+   "id": "R20-q2",
+   "title": "단계 할 일 주소 넷: approve_quest_from_payload(339줄)를 나눈다. 승인하면 단계가 넘어가고 알림이 닫힌다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 863,
+   "by_hand": 557,
+   "old_files": [
+    "foms/api/quest.py"
+   ],
+   "new_files": [
+    "foms/areas/order_quest/routes/api.py",
+    "foms/areas/order_quest/service/approve.py",
+    "foms/areas/order_quest/service/approve_steps.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-q2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_quest 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_quest/test_same_q2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_quest 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_quest <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · 승인 뒤 DB 줄)",
+    "같은 승인을 두 번 보내면 한 번만 넘어간다 · 이미 넘어간 주문은 옛것과 같은 답",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "승인은 단계 바꾸기다. 돈과 알림이 걸려 있다",
+    "tests/domains/test_final_drawing_handover.py 가 옛 이름(foms.api.quest._finalize_handed_alert)을 바꿔치기한다. 새 이름으로도 같은 시험을 한 벌 둔다"
+   ]
+  },
+  {
+   "id": "R20-l1",
+   "title": "주문 목록 화면(서버 · 템플릿 · 스크립트를 한 일꾼이): index(180줄) · bulk_action(165줄)을 나누고, index.html 안의 스크립트 606줄과 스타일 601줄을 TS · CSS 파일로 꺼낸다. 복사 주소도 함께",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 3015,
+   "by_hand": 1698,
+   "old_files": [
+    "foms/web/orders/listing.py",
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/copy.py",
+    "foms/services/order_copy.py",
+    "templates/orders/index.html",
+    "static/css/foundation/erp-pro/08-order-list-page.css",
+    "static/css/components/foms-as-cycle-badge.css"
+   ],
+   "new_files": [
+    "foms/areas/order_list/routes/page.py",
+    "foms/areas/order_list/routes/bulk.py",
+    "foms/areas/order_list/service/listing.py",
+    "foms/areas/order_list/routes/copy.py",
+    "foms/areas/order_list/service/copy_request.py",
+    "foms/areas/order_list/service/copy.py",
+    "templates/order_list/index.html",
+    "frontend/order_list/page/*.ts",
+    "frontend/order_list/page/page.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-l1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_list 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_list/test_same_l1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_list 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_list <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "GET / 를 옛 코드와 번갈아 서른 번씩 불러 가운데 값이 10% · p95 가 15% 넘게 느리지 않다",
+    "거르기 · 정렬 · 쪽 넘기기 조합마다 줄 차례가 옛것과 같다",
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-l1.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/compare_area.py order_list <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "거르기 · 정렬 · 고르기 · 한꺼번에 바꾸기 · 복사 장면이 옛 화면과 같다(R20-p1 의 장면)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "GET / 는 자주 열린다. SQL 횟수가 하나라도 늘면 실패다",
+    "한꺼번에 바꾸기 · 복사는 좌표 일과 바깥 일 상자에 넣는다. 넣는 값이 같아야 한다",
+    "발주사 이름이 박힌 판정은 회사 설정으로 뺀다",
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "style= 7곳 · on…= 1곳을 CSS 와 스크립트로 옮긴다",
+    "erp-pro.css 는 모든 화면이 함께 쓴다. 옛 파일을 고치지 않고 새 CSS 를 따로 만든다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-n1",
+   "title": "주문 등록의 몸: 쓰다 만 주문 저장 · 새 주문 만들기 · 쓰다 만 주문을 주문 문서로 바꾸기 · 임시 첨부 옮기기",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1104,
+   "by_hand": 304,
+   "old_files": [
+    "foms/services/order_draft_service.py",
+    "foms/services/order_draft_blank.py",
+    "foms/services/orders/order_create.py",
+    "foms/services/order_draft_attachments.py",
+    "foms/api/erp_order_draft.py"
+   ],
+   "new_files": [
+    "foms/areas/order_new/service/drafts.py",
+    "foms/areas/order_new/queries/drafts.py",
+    "foms/areas/order_new/service/draft_blank.py",
+    "foms/areas/order_new/service/create.py",
+    "foms/areas/order_new/service/draft_attachments.py",
+    "foms/areas/order_new/service/draft_payload.py",
+    "foms/areas/order_new/queries/draft_payload.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-n1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_new 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_new/test_same_n1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_new 이 옛 코드와 새 코드 모두 초록",
+    "쓰다 만 주문 준비물마다 만들어진 주문 문서(JSONB)가 옛것과 글자 그대로 같다(칸 차례까지)",
+    "order_drafts 에 적히는 값이 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "되돌렸을 때 옛 코드가 새 코드가 쓴 쓰다 만 주문을 이어 쓸 수 있어야 한다",
+    "임시 첨부를 옮기는 함수는 저장소를 건드린다. 견주기 서버에서만 돌린다"
+   ]
+  },
+  {
+   "id": "R20-n2",
+   "title": "주문 등록 주소: add_order(235줄)와 쓰다 만 주문 주소 여섯 · 보내기 주소 넷(알림톡 · 채널톡 미리 보기와 보내기)",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1003,
+   "by_hand": 625,
+   "old_files": [
+    "foms/web/orders/listing.py",
+    "foms/api/erp_order_draft.py",
+    "foms/api/erp_order_draft_send.py"
+   ],
+   "new_files": [
+    "foms/areas/order_new/routes/page.py",
+    "foms/areas/order_new/routes/drafts.py",
+    "foms/areas/order_new/service/send.py",
+    "foms/areas/order_new/queries/send.py",
+    "foms/areas/order_new/routes/send.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-n2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_new 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_new/test_same_n2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_new 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_new <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · effects.jsonl 의 보낼 값)",
+    "같은 주문을 두 번 내면 한 건만 생긴다(다시 낸 것 알아보기)",
+    "가짜 보내기가 받은 값(받는 번호 · 템플릿 · 넣는 값)이 옛것과 글자 그대로 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "알림톡 · 채널톡은 고객에게 나간다. 준비물 서버 밖에서는 보내기 주소를 누르지 않는다",
+    "PUT /api/erp/order-draft 는 자주 쓰인다. 글자를 칠 때마다 온다",
+    "주문 등록 화면은 다른 창이 요즘 자주 고친다. 옛 파일이 바뀌면 검사가 알려 준다"
+   ]
+  },
+  {
+   "id": "R20-s1",
+   "title": "저장 규칙: 지켜야 할 칸 남기기 · 저장 뒤 사건 적기 · 칸 맞추기 · 저장 문지기 · 상세 자료 만들기",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1461,
+   "by_hand": 170,
+   "old_files": [
+    "foms/api/erp_orders_structured.py",
+    "foms/services/orders/structured_form_projection.py",
+    "foms/services/orders/structured_put_guards.py",
+    "foms/services/orders/confirmed_item_removal_guard.py",
+    "foms/services/order_payment_history.py",
+    "foms/services/erp_order_detail.py"
+   ],
+   "new_files": [
+    "foms/areas/order_save/service/preserve.py",
+    "foms/areas/order_save/queries/preserve.py",
+    "foms/areas/order_save/service/save_events.py",
+    "foms/areas/order_save/queries/save_events.py",
+    "foms/areas/order_save/service/flat_columns.py",
+    "foms/areas/order_save/service/form_projection.py",
+    "foms/areas/order_save/service/put_guards.py",
+    "foms/areas/order_save/queries/put_guards.py",
+    "foms/areas/order_save/service/item_removal_guard.py",
+    "foms/areas/order_save/queries/payment_history.py",
+    "foms/areas/order_save/service/detail_payload.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-s1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_save 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_save/test_same_s1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_save 이 옛 코드와 새 코드 모두 초록",
+    "준비물마다 지켜야 할 칸(남이 그사이 바꾼 AS · 도면 칸)이 저장 뒤에도 남는다(옛것과 같은 문서)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "tests/domains/test_as_register_keeps_other_edits.py 가 지키는 행동이다. 이 시험을 고치지 않고 통과한다"
+   ]
+  },
+  {
+   "id": "R20-s2",
+   "title": "저장 주소: api_put_order_structured(513줄)를 나눈다. 읽기 · 칸 고치기 · 입금 확인 주소도 함께",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 825,
+   "by_hand": 786,
+   "old_files": [
+    "foms/api/erp_orders_structured.py"
+   ],
+   "new_files": [
+    "foms/areas/order_save/routes/read.py",
+    "foms/areas/order_save/routes/patch.py",
+    "foms/areas/order_save/routes/put.py",
+    "foms/areas/order_save/routes/payment_confirm.py"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-s2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_save 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_save/test_same_s2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_save 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_save <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · 저장 뒤 DB 줄 전체)",
+    "실패 갈래 다섯(판이 다름 · 잠금 · 문지기에 막힘 · 값 모양 · 권한)마다 답 번호와 글이 옛것과 같다",
+    "저장 한 번의 SQL 횟수와 걸린 시간이 옛것보다 늘지 않는다",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(판 번호 · 지킬 칸 · 입금 확인 · 사건 적기)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "PUT …/structured 는 자주 쓰이고 실패로 끝날 때도 있다. 실패의 답도 화면이 읽는다. 답 모양을 한 글자도 바꾸지 않는다",
+    "입금 확인은 돈이다. 금액 · 확인한 사람 · 시각이 옛것과 같아야 한다",
+    "요즘 보름 동안 14번 바뀐 파일이다. 옮긴 뒤 옛 파일이 바뀌면 검사가 빨개진다. 그 바뀐 것을 새 코드에도 넣는다",
+    "새 파일이 600줄이다. 500줄 안으로 나눈다"
+   ]
+  },
+  {
+   "id": "R20-s3",
+   "title": "임시 저장: 고치는 도중의 값을 세션과 DB 에 두는 주소 넷과 쿠키 도우미",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 619,
+   "by_hand": 244,
+   "old_files": [
+    "foms/api/erp_orders_structured.py",
+    "foms/api/orders/draft_session.py"
+   ],
+   "new_files": [
+    "foms/areas/order_save/service/draft_session.py",
+    "foms/areas/order_save/queries/draft_session.py",
+    "foms/areas/order_save/service/draft_cookie.py",
+    "foms/areas/order_save/routes/draft.py",
+    "foms/areas/order_save/schemas/save.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-s3.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_save 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_save/test_same_s3.py)",
+    "python -X utf8 tools/qa/area_tests.py order_save 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_save <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "옛 코드가 만든 임시 저장을 새 코드가 이어 읽고, 새 코드가 만든 것을 옛 코드가 이어 읽는다(스위치를 넘기는 시험)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "세션에 담는 값의 이름과 모양을 바꾸지 않는다. 배포가 겹치는 70초 동안 옛 서버와 새 서버가 같은 세션을 읽는다"
+   ]
+  },
+  {
+   "id": "R20-e1",
+   "title": "주문 고치기 화면의 주소: edit_order(175줄)와 화면에 내려 주는 값 만들기 · 고치기 조각 주소",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1036,
+   "by_hand": 730,
+   "old_files": [
+    "foms/web/orders/edit.py",
+    "foms/services/order_edit_view_context.py",
+    "foms/api/fragment.py"
+   ],
+   "new_files": [
+    "foms/areas/order_edit/routes/page.py",
+    "foms/areas/order_edit/service/ledger.py",
+    "foms/areas/order_edit/service/edit_form.py",
+    "foms/areas/order_edit/service/bootstrap.py",
+    "foms/areas/order_edit/queries/view_context.py",
+    "foms/areas/order_edit/service/view_context.py",
+    "foms/areas/order_edit/routes/fragment.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-e1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_edit/test_same_e1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_edit 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "화면에 내려 주는 값(data-* 와 JSON)이 준비물마다 옛것과 글자 그대로 같다",
+    "GET /edit/<id> 를 서른 번씩 불러 가운데 값이 10% 넘게 느리지 않다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "GET /edit/<id> 는 자주 쓰인다",
+    "네이버 창을 부르는 줄(910~914)은 옛 길 그대로 둔다",
+    "화면 템플릿은 R20-e2 가 고친다. 이 작업은 템플릿 길만 새 폴더로 돌린다"
+   ]
+  },
+  {
+   "id": "R20-d1",
+   "title": "휴대폰 주문 상세 화면(서버 · 템플릿 · 스크립트를 한 일꾼이): 주소 다섯(상세 · 라벨 · QR · 통화 기록 · 지난 일 조각)과 템플릿 일곱 · 스크립트 일곱",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 2730,
+   "by_hand": 248,
+   "old_files": [
+    "foms/web/orders/dashboard.py",
+    "foms/api/fragment.py",
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/call_log.py",
+    "foms/api/orders/qr.py",
+    "templates/orders/partials/order_detail_mobile_v2.html",
+    "templates/orders/mobile_order_detail.html",
+    "templates/orders/label.html",
+    "templates/orders/partials/order_detail_timeline_stages.html",
+    "templates/orders/partials/order_timeline_sheet_body.html",
+    "templates/partials/shared/erp_mobile_order_timeline_sheet.html",
+    "templates/partials/shared/foms_order_contact_kv.html",
+    "static/js/foms/mobile-detail-attachments.js",
+    "static/js/foms/mobile-detail-products.js",
+    "static/js/foms/mobile-detail-quest.js",
+    "static/js/orders/foms-call-log.js",
+    "static/js/foms/foms-order-timeline-sheet.js",
+    "static/js/orders/foms-call-filter.js",
+    "static/js/foms/urgent-call-order.js",
+    "static/css/components/foms-detail-hero.css",
+    "static/css/components/foms-detail-extras.css",
+    "static/css/components/foms-order-timeline.css",
+    "static/css/components/foms-order-label.css",
+    "static/css/components/foms-mobile-attach-tabs.css",
+    "static/css/components/foms-orderer-logos.css"
+   ],
+   "new_files": [
+    "foms/areas/order_detail/routes/page.py",
+    "foms/areas/order_detail/routes/fragment.py",
+    "foms/areas/order_detail/routes/api.py",
+    "foms/areas/order_detail/service/call_log.py",
+    "foms/areas/order_detail/queries/call_log.py",
+    "foms/areas/order_detail/service/qr.py",
+    "foms/areas/order_detail/queries/qr.py",
+    "templates/order_detail/*.html",
+    "frontend/order_detail/mobile/*.ts",
+    "frontend/order_detail/mobile/mobile.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-d1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_detail 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_detail/test_same_d1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_detail 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_detail <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "QR 그림(svg)이 옛것과 글자 그대로 같다",
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-d1.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/compare_area.py order_detail <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "휴대폰 두 크기에서 옛 화면과 나란히 찍어 다른 것 0(첨부 탭 · 통화 기록 · 지난 일 창까지)",
+    "라벨 인쇄 화면이 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "통화 기록 주소는 30일 동안 한 번도 안 쓰였다. 그래도 옮긴다",
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "휴대폰 틀에 새 화면을 넣으려면 문이 둘이다(틀의 몸 class 와 머리 CSS). 둘 다 본다",
+    "급한 전화 단추는 실제로 전화를 건다. 장면에서는 누른 것만 센다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-g1",
+   "title": "바뀐 내역 · 바꾼 까닭 주소 아홉: 긴 주소 함수 넷을 나눈다. 되돌리기(undo)가 들어 있다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 763,
+   "by_hand": 724,
+   "old_files": [
+    "foms/api/events.py"
+   ],
+   "new_files": [
+    "foms/areas/order_changes/routes/events.py",
+    "foms/areas/order_changes/routes/reasons.py",
+    "foms/areas/order_changes/routes/change_events.py",
+    "foms/areas/order_changes/routes/undo.py",
+    "foms/areas/order_changes/service/display_name.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-g1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_changes 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_changes/test_same_g1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_changes 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_changes <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · 되돌린 뒤 DB 줄)",
+    "되돌리기가 옛것과 같은 칸만 되돌린다(준비물의 바뀐 내역마다)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "되돌리기는 주문을 쓴다. 쓰기 문 안에서만 한다",
+    "30일 동안 한 번도 안 쓰인 주소 다섯도 옮긴다"
+   ]
+  },
+  {
+   "id": "R20-g2",
+   "title": "바꾼 까닭 · 칸 되돌리기 · 사건을 사람 말로 바꾸는 글",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1310,
+   "by_hand": 443,
+   "old_files": [
+    "foms/services/orders/change_reason.py",
+    "foms/services/orders/field_restore.py",
+    "foms/services/order_event_display.py"
+   ],
+   "new_files": [
+    "foms/areas/order_changes/service/reasons.py",
+    "foms/areas/order_changes/service/field_restore.py",
+    "foms/areas/order_changes/service/event_words.py",
+    "foms/areas/order_changes/service/event_describe.py",
+    "foms/areas/order_changes/service/event_description.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-g2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_changes 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_changes/test_same_g2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_changes 이 옛 코드와 새 코드 모두 초록",
+    "준비물의 사건마다 설명 글이 옛것과 글자 그대로 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "설명 글은 직원이 화면에서 읽는다. 낱말을 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R20-t1",
+   "title": "단계 바꾸기 주소: update_order_status_response(181줄) · 한꺼번에 바꾸기(282줄)를 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 818,
+   "by_hand": 540,
+   "old_files": [
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/status.py",
+    "foms/api/orders/status_common.py",
+    "foms/api/orders/status_logistics.py"
+   ],
+   "new_files": [
+    "foms/areas/order_stage/routes/status.py",
+    "foms/areas/order_stage/service/status.py",
+    "foms/areas/order_stage/service/status_bulk.py",
+    "foms/areas/order_stage/service/status_common.py",
+    "foms/areas/order_stage/service/status_logistics.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-t1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_stage 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_stage/test_same_t1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_stage 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_stage <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · 바깥 일 상자 줄)",
+    "단계 쌍마다 답 · DB 줄 · effects.jsonl 이 옛것과 같다",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(막아야 하는 넘김 · 바깥 일 종류 · 한꺼번에 바꿀 때 하나가 실패)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "단계 바꾸기는 돈과 알림이 걸려 있다. 고객 알림톡이 바깥 일 상자를 거쳐 나간다",
+    "status.py:110 의 명령 등록은 옛 파일을 읽을 때 돈다. 새 주소도 같은 등록부를 본다(R20-y1 전까지 옛 파일이 채운다)",
+    "한꺼번에 바꾸기는 하나가 실패해도 나머지가 어떻게 되는지까지 옛것과 같아야 한다"
+   ]
+  },
+  {
+   "id": "R20-t2",
+   "title": "단계 건너뛰기 · 관리자 강제 진행: 건너뛸 수 있는 단계 고르기와 까닭 적기",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1339,
+   "by_hand": 360,
+   "old_files": [
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/stage_override.py",
+    "foms/api/orders/stage_override_targets.py",
+    "foms/services/orders/admin_override.py",
+    "foms/api/orders/stage_override_admin.py",
+    "foms/services/orders/erp_automation.py"
+   ],
+   "new_files": [
+    "foms/areas/order_stage/routes/override.py",
+    "foms/areas/order_stage/service/override.py",
+    "foms/areas/order_stage/queries/override.py",
+    "foms/areas/order_stage/service/override_targets.py",
+    "foms/areas/order_stage/service/admin_override.py",
+    "foms/areas/order_stage/service/admin_override_reply.py",
+    "foms/areas/order_stage/queries/auto_tasks.py",
+    "foms/areas/order_stage/service/auto_tasks.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-t2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_stage 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_stage/test_same_t2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_stage 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_stage <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "건너뛴 뒤 할 일과 감사 기록이 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "AdminOverride 클래스는 본체가 하나여야 한다",
+    "강제 진행은 문지기를 건너뛴다. 누가 할 수 있는지(권한 표)가 한 칸이라도 넓어지면 안 된다"
+   ]
+  },
+  {
+   "id": "R20-t3",
+   "title": "완료로 넘기는 주소와 제품 시공 끝 되돌리기 주소",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 181,
+   "by_hand": 131,
+   "old_files": [
+    "foms/api/cs/complete.py",
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/item_construction_done.py"
+   ],
+   "new_files": [
+    "foms/areas/order_stage/routes/complete.py",
+    "foms/areas/order_stage/service/item_done_undo.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-t3.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_stage 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_stage/test_same_t3.py)",
+    "python -X utf8 tools/qa/area_tests.py order_stage 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_stage <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "되돌린 까닭과 감사 기록이 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "완료 넘김은 수당 셈의 시작점이다. 넘어간 시각과 단계 값이 옛것과 같아야 한다"
+   ]
+  },
+  {
+   "id": "R20-f1",
+   "title": "줄에서 바로 고치기: update_order_field_from_payload(520줄)를 칸 종류마다 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1120,
+   "by_hand": 865,
+   "old_files": [
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/field_update.py"
+   ],
+   "new_files": [
+    "foms/areas/order_field/routes/api.py",
+    "foms/areas/order_field/service/field_values.py",
+    "foms/areas/order_field/service/field_effects.py",
+    "foms/areas/order_field/service/field_update.py"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-f1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_field 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_field/test_same_f1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_field 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_field <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · 푸시 · 실시간 신호)",
+    "고칠 수 있는 칸마다(준비물 표의 칸 전부) 답 · DB 줄 · 비운 캐시 · effects.jsonl 이 옛것과 같다",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(칸마다 뒤따르는 일 · 캐시 비우기 · 시공자에게 가는 알림)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "칸 하나를 고치면 푸시 · 실시간 신호 · 바깥 일이 따라 나간다. 칸마다 무엇이 나가는지 표로 먼저 적는다",
+    "보름 동안 9번 바뀐 파일이다",
+    "새 파일이 616줄이다. 500줄 안으로 나눈다",
+    "전화번호 꼴은 tests/domains/test_phone_format_same_everywhere.py 가 지킨다"
+   ]
+  },
+  {
+   "id": "R20-x1",
+   "title": "휴지통 화면과 지우기 · 되살리기(서버 · 템플릿 · 스크립트를 한 일꾼이): 휴지통 주소 · 휴대폰에서 지우기 · 되살리기와 trash.html 안의 스크립트 44줄 · 스타일 31줄 꺼내기",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1753,
+   "by_hand": 509,
+   "old_files": [
+    "foms/web/orders/trash.py",
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/mobile_delete.py",
+    "foms/services/orders/soft_delete.py",
+    "foms/services/orders/trash_mirror.py",
+    "foms/services/orders/mobile_delete_guard.py",
+    "templates/orders/trash.html",
+    "templates/orders/partials/order_delete_mobile_sheet.html",
+    "static/js/orders/order-delete-reason.js",
+    "static/js/foms/mobile-detail-delete.js",
+    "static/css/components/foms-mobile-delete.css"
+   ],
+   "new_files": [
+    "foms/areas/order_trash/routes/page.py",
+    "foms/areas/order_trash/service/trash_rows.py",
+    "foms/areas/order_trash/routes/mobile.py",
+    "foms/areas/order_trash/service/mobile_delete.py",
+    "foms/areas/order_trash/service/soft_delete.py",
+    "foms/areas/order_trash/service/trash_mirror.py",
+    "foms/areas/order_trash/service/mobile_delete_guard.py",
+    "templates/order_trash/*.html",
+    "frontend/order_trash/page/*.ts",
+    "frontend/order_trash/page/trash.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-x1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_trash 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_trash/test_same_x1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_trash 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_trash <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수 · 지운 뒤 DB 줄)",
+    "지운 주문을 옛 코드가 되살리고, 옛 코드가 지운 주문을 새 코드가 되살린다",
+    "지울 수 없는 주문(문지기)이 옛것과 같은 글로 막힌다",
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-x1.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/compare_area.py order_trash <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "지우는 까닭을 적고 지우는 장면 · 되살리는 장면이 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "지우면 직원에게 푸시가 간다",
+    "완전히 지우는 일(delete_retention)은 이 작업이 아니다(R20-u1). 여기서는 표시만 바꾼다",
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "/trash 는 자주 열린다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-i1",
+   "title": "AI 제안함: 주소 일곱과 제안의 한살이 · 미리 보기 · 실행기를 거의 그대로 옮긴다. ACTIONS 등록부는 본체 하나",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1865,
+   "by_hand": 0,
+   "old_files": [
+    "foms/api/erp_actions.py",
+    "foms/api/erp_action_runners.py",
+    "foms/services/erp_actions/access.py",
+    "foms/services/erp_actions/freshness.py",
+    "foms/services/erp_actions/lifecycle.py",
+    "foms/services/erp_actions/preview.py",
+    "foms/services/erp_actions/registry.py",
+    "foms/services/erp_actions/runners.py",
+    "foms/services/erp_actions/views.py"
+   ],
+   "new_files": [
+    "foms/areas/order_inbox/routes/api.py",
+    "foms/areas/order_inbox/service/run_handlers.py",
+    "foms/areas/order_inbox/service/access.py",
+    "foms/areas/order_inbox/service/freshness.py",
+    "foms/areas/order_inbox/queries/freshness.py",
+    "foms/areas/order_inbox/service/lifecycle.py",
+    "foms/areas/order_inbox/queries/lifecycle.py",
+    "foms/areas/order_inbox/service/preview.py",
+    "foms/areas/order_inbox/queries/preview.py",
+    "foms/areas/order_inbox/service/registry.py",
+    "foms/areas/order_inbox/service/runners.py",
+    "foms/areas/order_inbox/service/views.py",
+    "foms/areas/order_inbox/queries/views.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-i1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0(이 작업은 손볼 함수가 없다. DB 를 읽는 함수만 queries 로 갔다)",
+    "python -X utf8 tools/qa/clean_area.py order_inbox 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/area_tests.py order_inbox 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_inbox <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "erp-actions/badge 를 서른 번씩 불러 가운데 값이 10% 넘게 느리지 않다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "badge 주소는 아주 많이 쓰인다",
+    "ACTIONS 등록부와 ActionShapeError 는 다섯 구역이 빌려 쓴다. 사본을 두 벌 채우지 않는다(옛 이름으로 부른다)",
+    "로그인과 권한을 보는 차례를 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R20-i2",
+   "title": "제안 조각 셋: 실측 안내 · 시공 안내 보내기와 보증 기간 표시",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 192,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/erp_actions/measure_notice.py",
+    "foms/services/erp_actions/as_warranty.py",
+    "foms/services/erp_actions/construction_notice.py"
+   ],
+   "new_files": [
+    "foms/areas/order_inbox/service/measure_notice.py",
+    "foms/areas/order_inbox/service/as_warranty.py",
+    "foms/areas/order_inbox/service/construction_notice.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-i2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0(이 작업은 손볼 함수가 없다. DB 를 읽는 함수만 queries 로 갔다)",
+    "python -X utf8 tools/qa/clean_area.py order_inbox 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/area_tests.py order_inbox 이 옛 코드와 새 코드 모두 초록",
+    "가짜 보내기가 받은 값(받는 번호 · 템플릿 · 넣는 값)이 옛것과 글자 그대로 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "실측 · 시공 안내는 고객에게 알림톡으로 나간다. 준비물 서버 밖에서 돌리지 않는다"
+   ]
+  },
+  {
+   "id": "R20-k1",
+   "title": "주문 찾기: 가까운 주문 · 고객 이름으로 열린 주문 · 달력용 주문 목록 · 도면 파일 칸 주소 넷",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 939,
+   "by_hand": 472,
+   "old_files": [
+    "foms/api/orders/__init__.py",
+    "foms/api/orders/nearby.py",
+    "foms/api/orders/calendar.py",
+    "foms/api/orders/open_for_customer.py",
+    "foms/services/orders/open_order_lookup.py",
+    "foms/api/erp_orders_blueprint.py",
+    "foms/services/orders/blueprint_projection.py"
+   ],
+   "new_files": [
+    "foms/areas/order_lookup/routes/api.py",
+    "foms/areas/order_lookup/service/nearby.py",
+    "foms/areas/order_lookup/service/calendar.py",
+    "foms/areas/order_lookup/service/open_for_customer.py",
+    "foms/areas/order_lookup/service/open_orders.py",
+    "foms/areas/order_lookup/queries/open_orders.py",
+    "foms/areas/order_lookup/routes/blueprint.py",
+    "foms/areas/order_lookup/service/blueprint.py",
+    "foms/areas/order_lookup/queries/blueprint.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-k1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_lookup 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_lookup/test_same_k1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_lookup 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_lookup <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "가까운 주문은 카카오 주소 찾기를 부른다. 견주기 서버가 받아 적기만 한다",
+    "도면 파일 칸 주소 넷은 도면 구역이 가져가겠다면 표에서 두 줄만 뺀다"
+   ]
+  },
+  {
+   "id": "R20-k2",
+   "title": "수납장 주문 현황 화면(서버 · 템플릿 · 스크립트를 한 일꾼이): 주소와 칸 고치기, 화면 안의 스크립트 130줄과 style= 36곳 꺼내기",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 704,
+   "by_hand": 287,
+   "old_files": [
+    "foms/web/admin/storage.py",
+    "templates/admin/storage_dashboard.html"
+   ],
+   "new_files": [
+    "foms/areas/order_lookup/routes/storage.py",
+    "foms/areas/order_lookup/service/storage.py",
+    "templates/order_lookup/storage.html",
+    "frontend/order_lookup/storage/*.ts",
+    "frontend/order_lookup/storage/storage.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-k2.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_lookup 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_lookup/test_same_k2.py)",
+    "python -X utf8 tools/qa/area_tests.py order_lookup 이 옛 코드와 새 코드 모두 초록",
+    "python -X utf8 tools/qa/compare_area.py order_lookup <사본 폴더> api 모두 같음(답 · 저장한 것 · 밖으로 나간 일 · SQL 횟수)",
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-k2.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/compare_area.py order_lookup <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "칸을 고치는 장면이 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "한 달 동안 한 번도 열리지 않은 화면이다. 그래도 옮긴다",
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "한 달 동안 한 번도 열리지 않았다. 옛 화면과 똑같이만 만든다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-u1",
+   "title": "운영 도구의 몸: 휴지통 보관 기간이 지난 주문을 완전히 지우는 계획과 실행, 주문 칸 맞춤 점검 · 채우기",
+   "depends": [
+    "R20-m0",
+    "R20-p1",
+    "R20-p2"
+   ],
+   "old_lines": 1145,
+   "by_hand": 378,
+   "old_files": [
+    "foms/services/orders/delete_retention.py",
+    "foms/services/orders/erp_flat_artifact.py",
+    "foms/services/orders/erp_flat_backfill.py",
+    "foms/services/orders/erp_flat_audit.py",
+    "foms/services/orders/blueprint_projection.py"
+   ],
+   "new_files": [
+    "foms/areas/order_upkeep/service/retention_plan.py",
+    "foms/areas/order_upkeep/queries/retention_plan.py",
+    "foms/areas/order_upkeep/service/retention_apply.py",
+    "foms/areas/order_upkeep/service/flat_artifact.py",
+    "foms/areas/order_upkeep/service/flat_backfill.py",
+    "foms/areas/order_upkeep/service/flat_audit.py",
+    "foms/areas/order_upkeep/queries/blueprint_backfill.py",
+    "foms/areas/order_upkeep/service/blueprint_backfill.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/order/R20-u1.json 에서 다름이 계획서 3절에 적은 손볼 함수뿐이고 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py order_upkeep 에서 이 작업의 새 파일에 걸리는 것 0",
+    "손본 함수마다 옛 함수와 같은 자료를 넣어 답을 견주는 시험이 초록(tests/areas/order_upkeep/test_same_u1.py)",
+    "python -X utf8 tools/qa/area_tests.py order_upkeep 이 옛 코드와 새 코드 모두 초록",
+    "같은 준비물로 옛 함수와 새 함수가 고른 지울 주문 목록과 지울 파일 목록이 글자 그대로 같다",
+    "실행 함수는 견주기 DB 에서만 돌리고 지운 줄 수가 옛것과 같다",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "완전히 지우면 되돌릴 수 없다. 스위치도 없다. 밤 작업은 R20-w1 까지 옛 함수를 부른다",
+    "운영 · 스테이징 DB 에 닿지 않는다"
+   ]
+  },
+  {
+   "id": "R20-n3",
+   "title": "옛 주문 등록 화면: add_order.html 안의 스크립트 416줄을 꺼내고 제품 줄 스크립트를 옮긴다",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 1305,
+   "by_hand": 444,
+   "old_files": [
+    "templates/orders/add_order.html",
+    "static/js/foms/product-item.js",
+    "static/css/components/foms-product-item.css"
+   ],
+   "new_files": [
+    "templates/order_new/add_order.html",
+    "frontend/order_new/add/*.ts",
+    "frontend/order_new/add/add.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-n3.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_new 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_new <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_new_draft_node_checks.js 와 erp_order_phone_node_checks.js 초록"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "전화번호 꼴은 모든 화면이 같아야 한다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-n4",
+   "title": "주문 등록 마법사 화면: 템플릿 다섯과 wizard.js · foms-wizard.css. 한 일꾼이 화면 전체를 만든다",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2862,
+   "by_hand": 570,
+   "old_files": [
+    "templates/orders/wizard/wizard_shell.html",
+    "templates/orders/wizard/step1_basic.html",
+    "templates/orders/wizard/step2_products.html",
+    "templates/orders/wizard/step3_schedule.html",
+    "templates/orders/wizard/step4_confirm.html",
+    "static/js/foms/wizard.js",
+    "static/css/components/foms-wizard.css"
+   ],
+   "new_files": [
+    "templates/order_new/wizard/*.html",
+    "frontend/order_new/wizard/*.ts",
+    "frontend/order_new/wizard/wizard.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-n4.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_new 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_new <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "네 걸음을 끝까지 눌러 주문이 생기는 장면이 옛 화면과 같다(휴대폰 두 크기 · PC)",
+    "python -X utf8 tools/qa/switch_moment.py order_new 종료 0(창을 열어 둔 채 스위치를 바꿔도 두 벌이 붙지 않는다)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "보름 동안 네 번 바뀐 화면이다",
+    "견적 구역의 폭 계산 스크립트(spec-width-eval.js)를 옛 파일 그대로 싣는다",
+    "아이폰 자판 규칙(자판이 올라올 때 화면이 튀지 않게)을 그대로 지킨다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-n5",
+   "title": "마법사의 스크립트 모듈 넷: 보내기 창 · 첨부 · 주소로 채우기 · 같은 고객 알림. 화면 배치는 R20-n4 가 맡고 이 작업은 모듈만 옮긴다",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 1254,
+   "by_hand": 177,
+   "old_files": [
+    "static/js/foms/wizard-send.js",
+    "static/js/foms/wizard-attachments.js",
+    "static/js/foms/wizard-enrich.js",
+    "static/js/foms/wizard-same-customer.js"
+   ],
+   "new_files": [
+    "frontend/order_new/send/*.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-n5.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_new 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_new <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "보내기 창에서 미리 보기와 보내기를 누르면 가짜 보내기가 받은 값이 옛것과 같다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "보내기 창은 고객에게 알림톡 · 채널톡을 보낸다",
+    "사진 칸이 휴대폰에서 카메라만 열지 않게 하는 표시(data-foms-no-capture)를 그대로 둔다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-n6",
+   "title": "쓰다 만 주문 이어 쓰기: draft 스크립트 셋과 이어 쓰기 띠",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 1024,
+   "by_hand": 106,
+   "old_files": [
+    "static/js/foms/draft.js",
+    "static/js/foms/draft-device.js",
+    "static/js/foms/draft_resume.js",
+    "static/css/components/foms-draft-resume.css"
+   ],
+   "new_files": [
+    "frontend/order_new/draft/*.ts",
+    "frontend/order_new/draft/draft_resume.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-n6.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_new 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_new <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_resume_node_checks.js 초록",
+    "옛 스크립트가 브라우저에 남긴 쓰다 만 주문을 새 스크립트가 이어 쓴다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "브라우저 저장소(localStorage)의 열쇠 이름과 값 모양을 바꾸지 않는다. 직원 휴대폰에 쓰다 만 주문이 남아 있다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e2",
+   "title": "주문 고치기 화면의 뼈대: 템플릿 일곱과 edit_order.html 안의 스크립트 1,285줄. 한 일꾼이 화면 전체를 만든다",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 3924,
+   "by_hand": 1400,
+   "old_files": [
+    "templates/orders/edit_order.html",
+    "templates/orders/partials/edit_order_body.html",
+    "templates/orders/partials/erp_order_tab.html",
+    "templates/orders/partials/erp_order_tab_mobile.html",
+    "templates/orders/partials/erp_order_js.html",
+    "templates/orders/partials/order_detail_split_panel.html",
+    "templates/orders/partials/erp_received_by.html",
+    "templates/partials/shared/foms_order_detail_fragment.html",
+    "static/css/orders/erp-edit-embedded.css"
+   ],
+   "new_files": [
+    "templates/order_edit/*.html(맨 위 폴더의 것만)",
+    "frontend/order_edit/page/*.ts",
+    "frontend/order_edit/page/page.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e2.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_edit_restore_node_checks.js · erp_order_as_register_node_checks.js · erp_order_stage_open_order_node_checks.js 초록",
+    "PC 와 휴대폰 탭마다 옛 화면과 나란히 찍어 다른 것 0",
+    "python -X utf8 tools/qa/switch_moment.py order_edit 종료 0(창을 열어 둔 채 스위치를 바꿔도 두 벌이 붙지 않는다)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "보름 동안 템플릿 셋이 스물여섯 번 바뀌었다. 옮긴 날의 커밋을 적고 옛 파일이 바뀌면 그날 따라 고친다",
+    "style= 76곳 · on…= 12곳을 CSS 와 스크립트로 옮긴다",
+    "erp_order_js.html 이 싣는 스크립트 41개 가운데 남의 구역 것(네이버 · AS · 채널톡 · 도면)은 옛 파일 그대로 싣는다",
+    "네이버 창을 끼우는 줄(edit_order_body.html:668)은 그대로 둔다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e3a",
+   "title": "주문 고치기 스크립트(erp-order-shared.js) 앞 3분의 1: R20-m1 이 나눈 모듈 가운데 넷쯤을 맡아 긴 함수를 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2267,
+   "by_hand": 1165,
+   "old_files": [
+    "static/js/orders/erp-order-shared.js"
+   ],
+   "new_files": [
+    "frontend/order_edit/shared/<R20-m1 표의 앞 3분의 1 모듈>.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e3a.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_*_node_checks.js 여섯 모두 초록",
+    "이 몫의 함수가 내놓는 전역 이름이 옛것과 같다(이름 목록을 견준다)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "보름 동안 19번 바뀐 파일이다. 옛 파일이 바뀌면 검사가 알려 준다. 그날 따라 고친다",
+    "셋(e3a · e3b · e3c)은 서로 다른 새 파일만 고친다. 모듈을 나눈 표는 R20-m1 것을 그대로 쓴다",
+    "다른 구역 스크립트가 부르는 전역 이름을 지우지 않는다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e3b",
+   "title": "주문 고치기 스크립트(erp-order-shared.js) 가운데 3분의 1: R20-m1 이 나눈 모듈 가운데 넷쯤을 맡아 긴 함수를 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2267,
+   "by_hand": 1165,
+   "old_files": [
+    "static/js/orders/erp-order-shared.js"
+   ],
+   "new_files": [
+    "frontend/order_edit/shared/<R20-m1 표의 가운데 3분의 1 모듈>.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e3b.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_*_node_checks.js 여섯 모두 초록",
+    "이 몫의 함수가 내놓는 전역 이름이 옛것과 같다(이름 목록을 견준다)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "보름 동안 19번 바뀐 파일이다. 옛 파일이 바뀌면 검사가 알려 준다. 그날 따라 고친다",
+    "셋(e3a · e3b · e3c)은 서로 다른 새 파일만 고친다. 모듈을 나눈 표는 R20-m1 것을 그대로 쓴다",
+    "다른 구역 스크립트가 부르는 전역 이름을 지우지 않는다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e3c",
+   "title": "주문 고치기 스크립트(erp-order-shared.js) 뒤 3분의 1: R20-m1 이 나눈 모듈 가운데 넷쯤을 맡아 긴 함수를 나눈다",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2267,
+   "by_hand": 1165,
+   "old_files": [
+    "static/js/orders/erp-order-shared.js"
+   ],
+   "new_files": [
+    "frontend/order_edit/shared/<R20-m1 표의 뒤 3분의 1 모듈>.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e3c.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_*_node_checks.js 여섯 모두 초록",
+    "이 몫의 함수가 내놓는 전역 이름이 옛것과 같다(이름 목록을 견준다)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "보름 동안 19번 바뀐 파일이다. 옛 파일이 바뀌면 검사가 알려 준다. 그날 따라 고친다",
+    "셋(e3a · e3b · e3c)은 서로 다른 새 파일만 고친다. 모듈을 나눈 표는 R20-m1 것을 그대로 쓴다",
+    "다른 구역 스크립트가 부르는 전역 이름을 지우지 않는다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e4",
+   "title": "자동 저장 · 조각 불러오기 · 줄에서 고치기 스크립트",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 1926,
+   "by_hand": 159,
+   "old_files": [
+    "static/js/orders/erp-order-autosave.js",
+    "static/js/orders/erp-order-cohort.js",
+    "static/js/orders/order-detail-fragment.js",
+    "static/js/foms/inline-edit.js",
+    "static/css/orders/erp-autosave.css",
+    "static/css/components/foms-inline-edit.css"
+   ],
+   "new_files": [
+    "frontend/order_edit/autosave/*.ts",
+    "frontend/order_edit/autosave/autosave.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e4.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "고치다 창을 닫고 다시 열면 이어지는 장면 · 판이 달라 저장이 막히는 장면이 옛것과 같다",
+    "자동 저장이 보내는 요청의 몸과 머리글(If-Match)이 옛것과 글자 그대로 같다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "자동 저장은 PUT …/structured 를 부른다. 실패했을 때 화면이 하는 일(다시 시도 · 알림)까지 같아야 한다",
+    "보름 동안 일곱 번 바뀌었다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e5",
+   "title": "품목 · 규격 스크립트: 품목 목록과 상세 · 규격 고르기 · 규격 계산 · 계산기 나란히 띄우기",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2661,
+   "by_hand": 125,
+   "old_files": [
+    "static/js/orders/erp-items-master-detail.js",
+    "static/js/orders/erp-spec-picker.js",
+    "static/js/orders/erp-spec-calc.js",
+    "static/js/foms/order-items-md.js",
+    "static/js/orders/erp-wdc-split.js",
+    "static/css/orders/erp-items-master-detail.css",
+    "static/css/orders/erp-spec-calc.css",
+    "static/css/components/foms-order-items-md.css",
+    "static/css/orders/erp-wdc-split.css"
+   ],
+   "new_files": [
+    "frontend/order_edit/items/*.ts",
+    "frontend/order_edit/items/items.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e5.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "규격을 고르고 금액이 계산되는 장면이 옛것과 같다(금액 숫자까지)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "견적 구역의 단가표 주소 셋과 계산기 안에 띄우기 약속(?embedded=1)을 그대로 부른다",
+    "금액 계산은 돈이다. 반올림을 바꾸지 않는다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e6",
+   "title": "날짜 여러 개 · 이름 칩 · 할인 품목 · 보낸 기록 스크립트",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 1682,
+   "by_hand": 191,
+   "old_files": [
+    "static/js/orders/erp-date-multi.js",
+    "static/js/orders/erp-name-chips.js",
+    "static/js/orders/erp-discount-items.js",
+    "static/js/orders/erp-send-trace.js",
+    "static/css/orders/erp-date-multi.css",
+    "static/css/orders/erp-name-chips.css",
+    "static/css/orders/erp-discount-items.css",
+    "static/css/orders/erp-send-trace.css"
+   ],
+   "new_files": [
+    "frontend/order_edit/fields/*.ts",
+    "frontend/order_edit/fields/fields.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e6.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "날짜를 여러 개 넣고 저장한 뒤의 주문 문서가 옛것과 같다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "이름 칩의 enhance(132줄)를 나눈다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e7",
+   "title": "견적서 탭: estimate_pane.html 안의 스타일 580줄을 CSS 로 꺼내고 견적서 미리 보기 스크립트를 옮긴다",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2726,
+   "by_hand": 788,
+   "old_files": [
+    "templates/orders/partials/estimate_pane.html",
+    "static/js/orders/estimate-preview.js",
+    "static/js/orders/estimate-table-columns.js"
+   ],
+   "new_files": [
+    "templates/order_edit/estimate/estimate_pane.html",
+    "frontend/order_edit/estimate/*.ts",
+    "frontend/order_edit/estimate/estimate.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e7.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "견적서 그림이 옛것과 한 점도 다르지 않다(그림 견주기)",
+    "견적서를 채널톡으로 보내는 단추에서 가짜 보내기가 받은 값이 옛것과 같다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "견적서 그림은 고객에게 간다",
+    "견적 찾기 · 잇기 · 끊기 주소 넷은 견적 구역 것이다. 그대로 부른다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-e8",
+   "title": "주문 고치기 화면에 끼우는 조각: AS 차수 · AS 접수 임시 저장 · AS 알림 띠 · 실측 끝 · 시공만 · 제품 시공 끝 · 같은 고객 띠 · 보내기 확인 창 · AS 도면 칸",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2634,
+   "by_hand": 395,
+   "old_files": [
+    "static/js/orders/erp-order-as-rounds.js",
+    "static/js/orders/as-receive-draft.js",
+    "static/js/orders/as-drift-banner.js",
+    "templates/orders/partials/as_drift_banner.html",
+    "static/js/orders/erp-measure-done.js",
+    "static/css/contexts/orders/erp-order-measurement-panel.css",
+    "static/js/orders/erp-construction-only.js",
+    "static/js/orders/erp-item-construction-done.js",
+    "static/js/orders/erp-same-customer-notice.js",
+    "static/js/orders/erp-channel-push-confirm.js",
+    "static/css/orders/erp-channel-push.css",
+    "templates/orders/partials/erp_channel_push_picker_modal.html",
+    "templates/orders/partials/erp_channel_push_resend_modal.html",
+    "static/js/orders/erp-as-drawing-panel.js",
+    "templates/orders/partials/erp_partner_requested_construction.html"
+   ],
+   "new_files": [
+    "templates/order_edit/parts/*.html",
+    "frontend/order_edit/parts/*.ts",
+    "frontend/order_edit/parts/parts.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-e8.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_edit 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_edit <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "node tests/support/erp_order_as_register_node_checks.js 초록",
+    "보내기 확인 창의 전역 이름 일곱이 그대로 있고 실측 · 견적 · 공유 링크 · 도면 화면에서 옛것처럼 뜬다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "AS 접수 임시 저장은 tests/domains/test_as_register_keeps_other_edits.py 가 지키는 행동과 짝이다",
+    "부르는 주소(AS · 실측 · 시공 · 채널톡 · 도면)는 남의 구역 것이다. 주소와 보내는 값을 바꾸지 않는다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-d3",
+   "title": "주문 상세 스크립트 묶음 일곱: 이름만 현황판이고 /erp/ 모든 화면에 실린다. 새 묶음을 나란히 만들고 틀이 스위치에 따라 하나만 싣는다",
+   "depends": [
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 2173,
+   "by_hand": 763,
+   "old_files": [
+    "static/js/orders/dashboard/erp-dashboard-core.js",
+    "static/js/orders/dashboard/erp-dashboard-gateway.js",
+    "static/js/orders/dashboard/erp-dashboard-detail-dom.js",
+    "static/js/orders/dashboard/erp-dashboard-attachments.js",
+    "static/js/orders/dashboard/erp-dashboard-drawing.js",
+    "static/js/orders/dashboard/erp-dashboard-quest.js",
+    "static/js/orders/erp-dashboard-entry.js"
+   ],
+   "new_files": [
+    "frontend/order_detail/panel/*.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-d3.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_detail 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_detail <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "python -X utf8 tools/qa/switch_moment.py order_detail 종료 0(창을 열어 둔 채 스위치를 바꿔도 두 벌이 붙지 않는다)",
+    "/erp/ 화면 여덟(현황판 · 실측 · 도면 · 생산 · 시공 · 출고 · AS · 완료)에서 주문을 눌러 상세가 열리는 장면이 옛것과 같다",
+    "옛 묶음과 새 주소, 새 묶음과 옛 주소를 섞어도 된다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "스위치로 가를 수 없는 곳이다. 틀이 골라 싣는 자리가 바탕에 있어야 한다(order-needs.tsv). 없으면 새 묶음을 만들어 두는 데까지만 한다",
+    "보름 동안 entry 파일이 아홉 번 바뀌었다",
+    "여덟 구역 화면이 이 묶음의 전역 이름을 부른다. 이름을 하나도 빼지 않는다",
+    "운영에서는 맨 마지막에 켠다. 켜고 끄는 것은 스위치로 3초다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-g3",
+   "title": "바뀐 내역 창과 바꾼 까닭 스크립트",
+   "depends": [
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 593,
+   "by_hand": 0,
+   "old_files": [
+    "static/js/orders/order-change-reason.js",
+    "static/js/orders/order-change-history.js",
+    "static/js/orders/change-reason-stats.js"
+   ],
+   "new_files": [
+    "frontend/order_changes/history/*.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-g3.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_changes 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_changes <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "바뀐 내역을 열고 되돌리기를 누르는 장면이 옛것과 같다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "까닭 묻는 창(foms_reason_sheet)은 공용 틀 것이다. 그대로 쓴다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-t4",
+   "title": "단계 바꾸기 창: erp-stage-override.js 의 submitOverride(182줄) · openModal · wireUi 를 나누고 관리자 강제 진행 스크립트를 옮긴다",
+   "depends": [
+    "R20-h1",
+    "R20-m0",
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 1060,
+   "by_hand": 408,
+   "old_files": [
+    "static/js/orders/erp-stage-override.js",
+    "static/js/foms/foms-admin-override.js"
+   ],
+   "new_files": [
+    "frontend/order_stage/override/*.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-t4.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_stage 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_stage <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "단계를 바꾸고 · 건너뛰고 · 막히는 장면마다 창의 글과 보내는 요청이 옛것과 같다",
+    "python -X utf8 tools/qa/switch_moment.py order_stage 종료 0(창을 열어 둔 채 스위치를 바꿔도 두 벌이 붙지 않는다)"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "창 조각(erp_stage_override_modal.html)은 실측 · 현황판이 끼워 쓴다. R20-h1 이 새 자리에 만든 것을 쓴다",
+    "막혔을 때 뜨는 글은 직원이 읽고 다음 일을 정한다. 한 글자도 바꾸지 않는다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-q3",
+   "title": "승인 단추 스크립트: 모든 화면에 실린다. 새 것을 나란히 만들고 틀이 스위치에 따라 하나만 싣는다",
+   "depends": [
+    "R20-m1",
+    "R20-p1"
+   ],
+   "old_lines": 222,
+   "by_hand": 47,
+   "old_files": [
+    "static/js/foms/erp-quest-approve.js"
+   ],
+   "new_files": [
+    "frontend/order_quest/approve/*.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/order/R20-q3.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py order_quest 에서 이 작업의 새 파일에 걸리는 것 0",
+    "python -X utf8 tools/qa/compare_area.py order_quest <사본 폴더> all 모두 같음(PC · 휴대폰 · 빈 장면 0)",
+    "python -X utf8 tools/qa/switch_moment.py order_quest 종료 0(창을 열어 둔 채 스위치를 바꿔도 두 벌이 붙지 않는다)",
+    "현황판 · 주문 상세 · 휴대폰 상세에서 승인을 누르는 장면이 옛것과 같다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추와 그 동작까지 똑같이 만든다",
+    "PC 글자와 단추를 줄이지 않는다(사장님은 80% 배율로 보신다)",
+    "스위치로 가를 수 없는 곳이다. 틀이 골라 싣는 자리가 바탕에 있어야 한다(order-needs.tsv). 없으면 새 것을 만들어 두는 데까지만 한다",
+    "main.ts · main.css · entries.json 에 넣을 줄은 직접 고치지 않고 보고한다. 구역 총괄이 모아 넣는다"
+   ]
+  },
+  {
+   "id": "R20-y1",
+   "title": "빌려주는 바탕 규칙을 옛 자리에서 걷어 낸다(스위치로 못 되돌린다. 따로 올리고 보고에 크게 적는다): 옛 모듈 예순쯤을 tools/qa/leave_names.py 로 이름만 남긴다. 옛 파일 하나가 새 파일 하나로 간 것은 통째로 가리키고, service 와 queries 로 갈린 것은 이름을 다시 내보낸다. 읽을 때 도는 단계 명령 등록 넷과 global 값 둘을 새 본체로 옮긴다. 돈과 저장이 걸린 손본 함수 86개는 옛 본문을 남기고 맨 위에서 스위치 order_rules 로 가른다",
+   "depends": [
+    "R20-p2",
+    "R20-q1",
+    "R20-r1",
+    "R20-r2",
+    "R20-r3",
+    "R20-r4",
+    "R20-r5",
+    "R20-r6",
+    "R20-r7",
+    "R20-r8",
+    "R20-r9",
+    "R20-v1"
+   ],
+   "old_lines": 11833,
+   "by_hand": 400,
+   "old_files": [
+    "foms/services/orders/*.py",
+    "foms/services/order_date_sync.py",
+    "foms/services/order_payment_sync.py",
+    "foms/services/erp_display.py",
+    "foms/services/erp_mobile_order_display.py",
+    "tests/contracts/runtime/foms_namespace_surface_tests.py"
+   ],
+   "new_files": [
+    "foms/services/orders/*.py 가운데 order_rules 로 간 것(이름만 남긴다)",
+    "tests/areas/order_rules/test_one_body.py"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "tests/support/moved_in_place.py 로 지금 있는 시험을 새 본체로 돌려 초록(이름만 남기기 전에)",
+    "예외 · 클래스 · 등록부 · 리스너가 옛 이름과 새 이름에서 같은 것이다(is 로 견주는 시험)",
+    "리스너와 단계 명령 등록이 한 번씩만 걸린다(세는 시험)",
+    "스위치 order_rules 가 old 면 손본 함수가 옛 본문을, new 면 새 본문을 돈다(시험으로)",
+    "바꾸기 앞 커밋과 뒤 커밋의 사본을 python -X utf8 tools/qa/before_after.py --old <앞> --new <뒤> 로 견줘 주문 덩이 열둘과 빌려 쓰는 구역의 주소 목록에서 다른 것 0",
+    "python -X utf8 tools/qa/area_tests.py order_rules 와 빌려 쓰는 구역의 시험 목록이 초록",
+    "python -m pytest tests/domains/test_rev_99.py tests/contracts/runtime/foms_namespace_surface_tests.py -q 초록",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "그대로인 함수는 이 배포로 새 본체가 바로 돈다. 워커 · 밤 작업도 함께 바뀐다. 되돌리는 길은 Railway Rollback 뿐이다. same_code 가 같다고 증명한 것만 이름만 남긴다",
+    "한 번에 다 바꾸지 않는다. 모듈 열쯤씩 여섯 번에 나눠 올리고, 올릴 때마다 스테이징에서 하루 본다. 쓰기 문 · 단계 규칙 · 날짜와 입금 맞추기는 맨 뒤에 하나씩 따로 올린다",
+    "leave_names.py 와 moved_in_place.py 가 바탕에 올라오기 전에는 시작하지 않는다. 그때까지는 새 자리에 옮기고 나누는 데까지만 한다",
+    "함수 문 도우미가 바탕에 없으면 손본 함수도 이름만 남긴다. 그때는 손본 함수가 든 모듈을 하나씩 따로 올린다",
+    "다른 구역 621군데가 이 이름을 부른다. 이름 하나라도 빠지면 그 구역 화면이 죽는다. 옛 모듈마다 내놓던 이름 목록을 앞뒤로 견준다",
+    "service 와 queries 로 갈린 파일은 옛 이름을 바꿔치기하는 시험이 새 본체에 듣지 않는다. R20-p2 의 목록대로 시험을 고친다. 확인을 빼거나 느슨하게 하지 않는다"
+   ]
+  },
+  {
+   "id": "R20-v1",
+   "title": "돈 · 저장 · 바깥으로 나가는 곳 검토: 쓰기 문 · 단계 규칙 · 날짜와 입금 맞추기 · 저장 주소 · 단계 바꾸기 · 줄에서 고치기 · 승인의 나눈 함수를 옛 함수와 줄마다 견주어 읽는다",
+   "depends": [
+    "R20-f1",
+    "R20-q2",
+    "R20-r1",
+    "R20-r3",
+    "R20-r4",
+    "R20-s2",
+    "R20-t1",
+    "R20-t2",
+    "R20-u1",
+    "R20-x1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/orders/revision.py",
+    "foms/api/erp_orders_structured.py",
+    "foms/api/orders/field_update.py",
+    "foms/api/orders/status.py"
+   ],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "작업마다 찾은 것을 받은 날 원장(docs/plans/areas/order_review.tsv)에 모두 적었다",
+    "wrong_copies.py 가 못 잡은 틀린 사본이 있으면 시험을 더했다",
+    "찾은 것이 0 이 될 때까지 고친 작업을 다시 본다"
+   ],
+   "watch": [
+    "고치지 않는다. 찾은 것은 그 작업의 일꾼에게 돌려보낸다",
+    "Opus 로 모자라면 Fable 검토를 한 번 더 붙이고 까닭을 한 줄 알린다"
+   ]
+  },
+  {
+   "id": "R20-z1",
+   "title": "덩이마다 전체 견주기: 지침서의 여섯 가지 · feature_match.py 종료 0 · 속도 표 · 스위치를 넘기는 순간 · 되돌렸을 때 옛 코드가 새 코드의 자료를 읽는지를 덩이 열셋에서 따로 본다",
+   "depends": [
+    "R20-d1",
+    "R20-d3",
+    "R20-e1",
+    "R20-e2",
+    "R20-e3a",
+    "R20-e3b",
+    "R20-e3c",
+    "R20-e4",
+    "R20-e5",
+    "R20-e6",
+    "R20-e7",
+    "R20-e8",
+    "R20-f1",
+    "R20-g1",
+    "R20-g2",
+    "R20-g3",
+    "R20-h1",
+    "R20-i1",
+    "R20-i2",
+    "R20-k1",
+    "R20-k2",
+    "R20-l1",
+    "R20-n1",
+    "R20-n2",
+    "R20-n3",
+    "R20-n4",
+    "R20-n5",
+    "R20-n6",
+    "R20-q1",
+    "R20-q2",
+    "R20-q3",
+    "R20-r1",
+    "R20-r2",
+    "R20-r3",
+    "R20-r4",
+    "R20-r5",
+    "R20-r6",
+    "R20-r7",
+    "R20-r8",
+    "R20-r9",
+    "R20-s1",
+    "R20-s2",
+    "R20-s3",
+    "R20-t1",
+    "R20-t2",
+    "R20-t3",
+    "R20-t4",
+    "R20-u1",
+    "R20-v1",
+    "R20-x1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/order_compare.md"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py order_<덩이> <사본 폴더> all 이 덩이 열둘 모두 같음(빈 장면 0)",
+    "python -X utf8 tools/qa/feature_match.py order_<덩이> 종료 0(덩이 열셋 따로)",
+    "python -X utf8 tools/qa/clean_area.py order_<덩이> 종료 0(열넷)",
+    "권한 표에서 옛 답 번호와 새 답 번호가 모두 같다",
+    "새 코드로 쓰고 스위치를 old 로 되돌린 뒤 옛 코드가 그 주문 · 쓰다 만 주문 · 임시 저장 · 지운 주문을 읽고 고친다(덩이마다 한 장면)",
+    "보고에 본 장면 수 · 속도 표 · 가짜 보내기가 받은 횟수를 적는다"
+   ],
+   "watch": [
+    "덩이 하나가 초록이면 그 덩이부터 켤 수 있다. 열셋을 다 기다리지 않는다",
+    "스테이징에서 사람 눈으로 한 번 더 본다(영업 · 도면 · 시공 계정)"
+   ]
+  },
+  {
+   "id": "R20-w1",
+   "title": "밤 작업과 운영 도구의 몸을 옛 자리에서 걷어 낸다(맨 마지막, 스위치 없음): order_upkeep 로 옮긴 옛 파일 다섯을 tools/qa/leave_names.py 로 이름만 남긴다. 밤 작업과 운영 도구(tools/ops)는 옛 이름을 그대로 부르고, 도는 코드는 새 자리 한 벌이 된다",
+   "depends": [
+    "R20-u1",
+    "R20-y1",
+    "R20-z1"
+   ],
+   "old_lines": 1145,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/orders/delete_retention.py",
+    "foms/services/orders/erp_flat_artifact.py",
+    "foms/services/orders/erp_flat_backfill.py",
+    "foms/services/orders/erp_flat_audit.py",
+    "foms/services/orders/blueprint_projection.py"
+   ],
+   "new_files": [
+    "foms/services/orders/delete_retention.py(이름만 남긴다)",
+    "foms/services/orders/erp_flat_artifact.py(이름만 남긴다)",
+    "foms/services/orders/erp_flat_backfill.py(이름만 남긴다)",
+    "foms/services/orders/erp_flat_audit.py(이름만 남긴다)",
+    "foms/services/orders/blueprint_projection.py(이름만 남긴다)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "tests/support/moved_in_place.py 로 지금 있는 시험을 새 본체로 돌려 초록",
+    "같은 준비물로 바꾸기 앞과 뒤의 지울 주문 목록 · 지울 파일 목록이 글자 그대로 같다",
+    "대기열 일 이름 · 함수 길 · 바깥 일 종류 이름이 그대로다(R20-p2 의 고정 시험 초록)",
+    "스테이징의 워커와 밤 작업에서 일마다 한 번씩 돈 것을 로그로 본다(전체 총괄이 한다)",
+    "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
+   ],
+   "watch": [
+    "스위치가 없다. 되돌리는 길은 배포뿐이다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다(밤 작업 · 정산 · 아침 알림)",
+    "휴지통 완전 지우기는 되돌릴 수 없다. 가장 마지막에, 지울 목록을 옛 함수와 사흘 견준 뒤에 바꾼다",
+    "좌표 일(foms/services/jobs/tasks.py)과 밤 자동 넘김(tools/ops/auto_advance_production.py)은 주문 것이 아니다. 옛 이름으로 주문 규칙을 부르니 고칠 것이 없다"
+   ]
+  }
+ ]
+}

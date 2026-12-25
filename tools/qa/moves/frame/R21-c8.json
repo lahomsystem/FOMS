@@ -1,0 +1,14 @@
+{
+  "moves": {
+    "foms/core/flags.py": {
+      "about": "환경 값으로 켜고 끄는 것과 기기 갈래.",
+      "from": [
+        "foms/services/feature_flags.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

@@ -1,0 +1,1745 @@
+{
+  "area": "base",
+  "switches": [
+    "account",
+    "frame"
+  ],
+  "tasks": [
+    {
+      "id": "R21-a1",
+      "title": "[총괄이 만드는 중] 저절로 등록 · 서버 — 구역 폴더를 훑어 등록하고, 한 구역이 넘어져도 앱은 뜬다",
+      "depends": [],
+      "old_lines": 153,
+      "by_hand": 120,
+      "old_files": [
+        "foms/platform/new_areas.py",
+        "foms/platform/area_switch.py"
+      ],
+      "new_files": [
+        "foms/platform/new_areas.py",
+        "foms/platform/area_switch.py",
+        "foms/areas/settlement/__init__.py",
+        "foms/areas/completion/__init__.py",
+        "foms/areas/my_tasks/__init__.py",
+        "foms/areas/my_tasks/routes/__init__.py",
+        "tests/domains/test_new_areas.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -m pytest tests/domains/test_new_areas.py -q 가 초록",
+        "routes 가 넘어지는 가짜 구역 폴더를 두어도 앱이 뜨고 그 구역의 주소는 옛 코드가 답한다는 시험(총괄 결정 1)",
+        "템플릿 도우미 area_is_new 와 요청 밖에서 묻는 uses_new_offline 시험",
+        "대리 로그인 세션(impersonating_from)도 관리자만 단계에서 새 코드를 본다는 시험"
+      ],
+      "watch": [
+        "넘어진 구역은 로그와 Sentry 에 남긴다. 조용히 삼키지 않는다",
+        "스위치를 묻는 것은 요청당 한 번만(지금 3초 기억 그대로)",
+        "old_lines 는 옮길 줄이 아니라 고칠 파일의 줄 수다"
+      ]
+    },
+    {
+      "id": "R21-a2",
+      "title": "[끝남 — 커밋 65b911fe9] 저절로 등록 · 빌드(frontend/<폴더>/entries.json)",
+      "depends": [],
+      "old_lines": 120,
+      "by_hand": 0,
+      "old_files": [
+        "vite.config.mjs"
+      ],
+      "new_files": [
+        "vite.config.mjs",
+        "frontend/shell/entries.json",
+        "frontend/settlement/entries.json",
+        "frontend/completion/entries.json",
+        "frontend/my_tasks/entries.json",
+        "tests/domains/test_frontend_build.py"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "medium",
+      "done": [
+        "끝났다. 다시 하지 않는다. npm run build 뒤 static/dist 의 파일 이름이 전과 같다"
+      ],
+      "watch": []
+    },
+    {
+      "id": "R21-a3",
+      "title": "[끝남 — 커밋 65b911fe9] 저절로 등록 · 구역 표(OLD_AREA)",
+      "depends": [],
+      "old_lines": 123,
+      "by_hand": 0,
+      "old_files": [
+        "tools/qa/areas.py"
+      ],
+      "new_files": [
+        "tools/qa/areas.py",
+        "tests/harness/test_areas.py"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "medium",
+      "done": [
+        "끝났다. 다시 하지 않는다"
+      ],
+      "watch": [
+        "부름 표는 다시 뽑지 않는다(총괄 결정 5)"
+      ]
+    },
+    {
+      "id": "R21-a4",
+      "title": "바탕 문 · 사람과 설정 — 역할로 막기 · 설정 쓰기 · 환경 값 · 요청 밖 DB · 잠금 답",
+      "depends": [],
+      "old_lines": 162,
+      "by_hand": 150,
+      "old_files": [
+        "foms/web/auth/routes.py:ROLES · TEAMS · log_access · get_user_by_* · get_request_user · login_required · role_required",
+        "foms/platform/db_lock_timeout.py",
+        "foms/core/auth.py",
+        "foms/core/db.py",
+        "foms/core/settings.py",
+        "foms/core/company.py"
+      ],
+      "new_files": [
+        "foms/core/access.py",
+        "foms/core/auth.py",
+        "foms/core/db.py",
+        "foms/core/settings.py",
+        "foms/core/company.py",
+        "tools/qa/moves/core/access.json",
+        "tests/domains/test_core_people_doors.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/access.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/access.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "문마다 옛 이름과 같은 것을 가리킨다는 시험",
+        "write_setting 의 expected_version 이 어긋나면 쓰지 않는다는 시험",
+        "로그인 없는 요청에서도 current_company 가 답한다는 시험",
+        "python -m pytest tests/domains/test_core_doors.py tests/domains/test_core_people_doors.py -q 가 초록"
+      ],
+      "watch": [
+        "옛 routes.py 는 고치지 않는다. 사본만 둔다(옛 자리에 이름만 남기는 일은 R21-c1b)",
+        "core/auth.py 의 login_required 는 access.py 것을 다시 내보내 몸을 하나로 둔다(두 글이 같다는 것은 확인했다)",
+        "3번 R3-c0 · 4번 R4-c0 의 바탕 몫을 이 작업이 한다(총괄 결정 2)",
+        "바깥을 부르기 전에 연결을 돌려주는 옛 함수의 자리는 못 찾았다. 12번 · 15번 needs 표의 옛 코드 칸을 보고 내보낸다"
+      ]
+    },
+    {
+      "id": "R21-a5",
+      "title": "[끝남 — 커밋 9679a427d] 바탕 문 · 캐시 · 대기열 · 파일 · 알림 · 채널톡 · 스레드",
+      "depends": [],
+      "old_lines": 55,
+      "by_hand": 0,
+      "old_files": [
+        "foms/api/notifications/__init__.py:resolve_notification_recipient_user_ids"
+      ],
+      "new_files": [
+        "foms/core/cache.py",
+        "foms/core/jobs.py",
+        "foms/core/files.py",
+        "foms/core/notify.py",
+        "foms/core/notify_people.py",
+        "foms/core/threads.py",
+        "foms/core/channeltalk.py",
+        "tests/domains/test_core_doors.py",
+        "tools/qa/moves/core/notify-people.json"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "끝났다. 다시 하지 않는다"
+      ],
+      "watch": [
+        "알림 문과 채널톡 문은 첫날의 문으로 core 에 둔다. 8번 · 9번이 본체를 옮겨도 옛 파일이 이름을 다시 내보내니 그대로 돈다. 맨 끝에 R21-cz 가 주인 service 로 바꾼다(총괄 결정 6 · 7)"
+      ]
+    },
+    {
+      "id": "R21-a5b",
+      "title": "바탕 문 · 잠깐 기억(TimedMemo · once_per_request)",
+      "depends": [],
+      "old_lines": 0,
+      "by_hand": 80,
+      "old_files": [],
+      "new_files": [
+        "foms/core/memo.py",
+        "tests/domains/test_core_memo.py"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "medium",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "시간이 지나면 잊는다 · 한도를 넘으면 오래된 것부터 버린다 · 요청 하나에서 한 번만 센다는 시험"
+      ],
+      "watch": [
+        "구역이 모듈 전역 빈 그릇과 lru_cache 를 못 쓰게 막혀 있어 일곱 구역이 기다린다",
+        "회사마다 따로 기억한다(열쇠에 회사를 넣는다)"
+      ]
+    },
+    {
+      "id": "R21-a6",
+      "title": "화면 도우미 — 서버 부르기 · 보내기 · 화면 바뀜 듣기 · 실시간 · 구역끼리 주고받기 · 화면 크기",
+      "depends": [],
+      "old_lines": 0,
+      "by_hand": 400,
+      "old_files": [
+        "frontend/settlement/lib/api.ts",
+        "frontend/my_tasks/actions/call.ts"
+      ],
+      "new_files": [
+        "frontend/shell/api.ts",
+        "frontend/shell/send.ts",
+        "frontend/shell/screen.ts",
+        "frontend/shell/live.ts",
+        "frontend/shell/hub.ts",
+        "frontend/shell/zoom.ts",
+        "frontend/shell/bridges/*.ts",
+        "frontend/shell/*.test.ts"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "이미 있는 새 구역 셋의 화면 파일은 고치지 않는다(갈아 끼우는 일은 그 구역 몫)"
+      ],
+      "watch": [
+        "옛 전역 이름(window.FomsWrite 따위)을 부르는 다리는 bridges 에만 둔다",
+        "pageZoom 의 옛 자리는 확인하지 못했다 — 16번 needs 표의 옛 코드 칸을 본다"
+      ]
+    },
+    {
+      "id": "R21-a9",
+      "title": "[총괄이 만드는 중] 바깥으로 나가는 것 세고 막기 — 시험과 견주기에만",
+      "depends": [],
+      "old_lines": 0,
+      "by_hand": 120,
+      "old_files": [
+        "tests/conftest.py",
+        "foms/services/outbound_msg_guard.py"
+      ],
+      "new_files": [
+        "tests/support/outbound_watch.py",
+        "tests/harness/test_outbound_watch.py",
+        "tests/conftest.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "먼저 세기만 해서 시험 전체에서 바깥으로 나간 요청 수를 적는다",
+        "0 이 된 뒤에 막는다. 막은 뒤에도 시험이 초록",
+        "견주기 서버가 바깥으로 나가려던 것을 effects.jsonl 에 적고 보내지 않는다"
+      ],
+      "watch": [
+        "foms/core/outbound.py 는 만들지 않는다. 운영 코드에 새 갈래를 만들지 않는다(총괄 결정 8)",
+        "tests/conftest.py 는 모두가 쓰는 파일이라 총괄이 직접 넣는다"
+      ]
+    },
+    {
+      "id": "R21-a8",
+      "title": "바탕 검토 — a1 · a4 · a5b · a6 · a9 를 docs/plans/2026-12-25-r21-base-first.md 와 견준다",
+      "depends": [
+        "R21-a1",
+        "R21-a4",
+        "R21-a5b",
+        "R21-a6",
+        "R21-a9"
+      ],
+      "old_lines": 0,
+      "by_hand": 0,
+      "old_files": [],
+      "new_files": [],
+      "worker": "reviewer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "문 이름 · 매개변수가 docs/plans/2026-12-25-r21-base-first.md 2절과 같다",
+        "구역 폴더 하나를 새로 두는 연습(가짜 구역)이 등록 · 빌드 · 구역 표 · 깨끗 검사를 모두 지난다",
+        "고칠 것을 글로 돌려준다(파일은 고치지 않는다)"
+      ],
+      "watch": []
+    },
+    {
+      "id": "R21-c1a",
+      "title": "본체 ① 시간 — 스무 구역 393개 파일이 빌린다. 방법을 처음 해 보는 작은 묶음",
+      "depends": [],
+      "old_lines": 170,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/datetime_kst.py"
+      ],
+      "new_files": [
+        "foms/core/time_kst.py",
+        "tools/qa/moves/core/time.json",
+        "tools/qa/test_lists/core-time.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/time.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/time.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-time.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)"
+      ],
+      "watch": [
+        "도구 둘(tools/qa/leave_names.py · tests/support/moved_in_place.py)이 올 때까지 기다린다(총괄 결정 9)",
+        "이 묶음 하나만 먼저 스테이징과 운영까지 올려 본다. 나머지 묶음은 그 뒤에 둘씩 셋씩",
+        "foms/core/clock.py(문)와 한 파일로 합치는 일은 R21-cz",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c1b",
+      "title": "본체 ② 권한 · 볼 권리 · 로그인 문 — 스무 구역 83개 파일(로그인 문) · 열 구역 61개 파일(권한)",
+      "depends": [
+        "R21-a4",
+        "R21-c1a"
+      ],
+      "old_lines": 820,
+      "by_hand": 296,
+      "old_files": [
+        "foms/services/erp_permissions.py",
+        "foms/services/auth/freelancer_lists.py",
+        "foms/services/common/erp_mine_filter.py",
+        "foms/web/auth/routes.py:ROLES · TEAMS · log_access · get_user_by_* · get_request_user · login_required · role_required"
+      ],
+      "new_files": [
+        "foms/core/rights.py",
+        "foms/core/scope/__init__.py",
+        "foms/core/scope/freelancer_lists.py",
+        "foms/core/scope/mine.py",
+        "tools/qa/moves/core/rights.json",
+        "tools/qa/test_lists/core-rights.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/rights.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/rights.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-rights.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)",
+        "옛 routes.py 의 문 열 개가 foms.core.access 것을 다시 내보낸다. foms/web/auth/__init__.py 로 가져온 것도 같은 객체다"
+      ],
+      "watch": [
+        "routes.py 를 고치는 작업은 이것과 R21-k1 뿐이고 차례대로 한다",
+        "erp_permissions.py 는 보름에 네 번 고쳐졌다. 시작 전에 다시 본다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c5",
+      "title": "본체 ③ 목록 캐시 — 열세 구역 54개 파일",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 1065,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/common/dashboard_cache.py"
+      ],
+      "new_files": [
+        "foms/core/board_cache/*.py",
+        "tools/qa/moves/core/board-cache.json",
+        "tools/qa/test_lists/core-board-cache.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/board-cache.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/board-cache.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-board-cache.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)",
+        "캐시 이름이 옛 것과 글자까지 같다는 시험(foms:dashcache:v1:…)",
+        "배포가 겹치는 동안 옛 서버가 쓴 값을 새 서버가 읽는다는 시험"
+      ],
+      "watch": [
+        "1,065줄이라 파일 셋으로 가른다(한도 500줄). 표의 새 자리를 셋으로 고친 뒤 미리 보기부터",
+        "판정 표에 없는 파일이다. 첫 일로 clean_area 를 돌려 손볼 줄을 세어 보고한다",
+        "보름에 네 번 고쳐졌다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c4",
+      "title": "본체 ④ 기록 남기기와 기록 글 — 열두 구역 50 · 46 · 42개 파일",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 1979,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/security_log_writer.py",
+        "foms/services/audit_writer.py",
+        "foms/services/error_logging.py",
+        "foms/services/user_activity.py",
+        "foms/services/orders/audit_order_context.py",
+        "foms/services/orders/order_action_audit.py",
+        "foms/services/audit_message_display.py"
+      ],
+      "new_files": [
+        "foms/core/records/*.py",
+        "tools/qa/moves/core/records.json",
+        "tools/qa/test_lists/core-records.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/records.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/records.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-records.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)"
+      ],
+      "watch": [
+        "표가 둘이다(R21-c4 · R21-c4b). 기록 글 1,183줄은 파일 셋으로 가른다",
+        "판정 표에 없는 파일이다. 첫 일로 clean_area 를 돌려 손볼 줄을 세어 보고한다",
+        "기록에 남는 글은 사람이 읽는다. 글자 하나도 바꾸지 않는다",
+        "개인정보를 가리는 거르개(RedactionFilter)가 한 번만 걸리는지 본다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c7",
+      "title": "본체 ⑤ 대기열 — 열두 구역 25개 파일",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 720,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/jobs/queue.py"
+      ],
+      "new_files": [
+        "foms/core/job_queue/*.py",
+        "tools/qa/moves/core/job-queue.json",
+        "tools/qa/test_lists/core-job-queue.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/job-queue.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/job-queue.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-job-queue.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)",
+        "대기열에 넣는 작업 길 글자(foms.services.jobs.tasks.<이름>)와 job_id 꼴이 옛 것과 같다는 시험"
+      ],
+      "watch": [
+        "foms/services/jobs/tasks.py 는 옮기지 않는다. 워커가 길 글자로 찾는다",
+        "옛 자리를 글자로 적은 곳이 24군데다. 미리 보기 목록을 하나씩 본다",
+        "배포가 겹치는 70초 동안 옛 워커가 새 서버가 넣은 일을 꺼낸다. 넣는 값의 꼴을 바꾸지 않는다",
+        "720줄이라 파일 둘로 가른다. 판정 표에 없으니 첫 일로 손볼 줄을 센다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c8",
+      "title": "본체 ⑥ 기능 깃발 · 기기 갈래 — 열한 구역 44개 파일",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 716,
+      "by_hand": 293,
+      "old_files": [
+        "foms/services/feature_flags.py"
+      ],
+      "new_files": [
+        "foms/core/flags/*.py",
+        "tools/qa/moves/core/flags.json",
+        "tools/qa/test_lists/core-flags.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/flags.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/flags.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-flags.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)"
+      ],
+      "watch": [
+        "보름에 여섯 번 고쳐졌다. 가장 자주 부딪힌다. 옮기는 날 다른 창에 알린다",
+        "716줄이라 파일 둘로 가른다",
+        "환경 값을 읽는 자리다. 서비스 넷(web · WORKER · cron · SIDEFX)의 값이 다르다는 것을 잊지 않는다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c2",
+      "title": "본체 ⑦ 영업일 · 검색 조건 — 열 구역 24개 파일 · 여덟 구역 14개 파일",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 797,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/common/business_calendar.py",
+        "foms/services/request_utils.py",
+        "foms/services/phone_search.py",
+        "foms/services/erp_dashboard_search.py",
+        "foms/services/erp_search_text_column.py"
+      ],
+      "new_files": [
+        "foms/core/workdays.py",
+        "foms/core/search/__init__.py",
+        "foms/core/search/words.py",
+        "foms/core/search/phone.py",
+        "foms/core/search/orders.py",
+        "foms/core/search/text_column.py",
+        "tools/qa/moves/core/search.json",
+        "tools/qa/test_lists/core-search.txt"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/search.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/search.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-search.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)"
+      ],
+      "watch": [
+        "넷째 구역이 넘긴 파일들이다. 판정 표에 없으니 첫 일로 손볼 줄을 센다",
+        "공휴일 표를 담아 두는 값이 두 벌이 되지 않게 한다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c6",
+      "title": "본체 ⑧ 조각 응답 · 대기 장부에 넣기 · 표 버전 — 열 구역 15개 파일 · 일곱 구역 19개 파일",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 1236,
+      "by_hand": 574,
+      "old_files": [
+        "foms/services/sidefx_outbox.py",
+        "foms/services/common/erp_shell_http.py",
+        "foms/services/common/ept_b7_profile.py",
+        "foms/services/common/fragment_revalidation.py",
+        "foms/services/common/table_version_counter.py",
+        "foms/services/common/html_whitespace.py",
+        "foms/services/common/jsonb_projection.py"
+      ],
+      "new_files": [
+        "foms/core/outbox.py",
+        "foms/core/fragments/__init__.py",
+        "foms/core/fragments/shell.py",
+        "foms/core/fragments/timing.py",
+        "foms/core/fragments/fresh.py",
+        "foms/core/fragments/whitespace.py",
+        "foms/core/versions.py",
+        "foms/core/jsonb.py",
+        "tools/qa/moves/core/fragments.json",
+        "tools/qa/test_lists/core-fragments.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/fragments.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/fragments.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-fragments.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)",
+        "대기 장부 줄의 effect_type · dedupe_key · payload 꼴이 옛 것과 같다는 시험",
+        "조각 버전 머리글 이름이 옛 것과 같다는 시험"
+      ],
+      "watch": [
+        "표가 둘이다(R21-c6 · R21-c6b)",
+        "대기 장부는 따로 도는 서비스(SIDEFX)가 읽는다. 넣는 쪽보다 읽는 쪽이 먼저 새 꼴을 알아야 하므로 꼴을 바꾸지 않는다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c9",
+      "title": "본체 ⑨ 프리랜서 범위 — 세 구역 4개 파일",
+      "depends": [
+        "R21-c1b"
+      ],
+      "old_lines": 848,
+      "by_hand": 70,
+      "old_files": [
+        "foms/services/auth/freelancer_scope.py",
+        "foms/services/auth/freelancer_designation.py",
+        "foms/services/auth/freelancer_edit_guards.py",
+        "foms/services/auth/freelancer_menu.py",
+        "foms/services/auth/freelancer_screens/*.py"
+      ],
+      "new_files": [
+        "foms/core/scope/freelancer_scope.py",
+        "foms/core/scope/freelancer_designation.py",
+        "foms/core/scope/freelancer_edit.py",
+        "foms/core/scope/freelancer_menu.py",
+        "foms/core/scope/freelancer_screens/*.py",
+        "tools/qa/moves/core/freelancer.json",
+        "tools/qa/test_lists/core-freelancer.txt"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/freelancer.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/freelancer.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-freelancer.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)"
+      ],
+      "watch": [
+        "foms/core/scope/ 폴더를 R21-c1b 가 먼저 만든다",
+        "프리랜서가 남의 주문을 보게 되면 사고다. 범위 시험을 하나도 빼지 않는다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-c3",
+      "title": "본체 ⑩ 요청 지킴 · 로그인 잠금 · 비밀번호 규칙 — 남이 거의 안 빌린다. account 가 기다린다",
+      "depends": [
+        "R21-c1a"
+      ],
+      "old_lines": 2603,
+      "by_hand": 464,
+      "old_files": [
+        "foms/services/request_write_guard.py",
+        "foms/services/common/request_phase_profile.py",
+        "foms/services/rate_limit.py",
+        "foms/services/security/auth_rate/login_lockout.py",
+        "foms/services/security/auth_rate/crypto.py",
+        "foms/services/security/auth_rate/key_state.py",
+        "foms/services/security/auth_rate/state_ops.py",
+        "foms/services/security/password_policy.py",
+        "foms/services/security/session_guard.py",
+        "foms/services/security/account_requests.py",
+        "foms/services/post_auth_navigation.py"
+      ],
+      "new_files": [
+        "foms/core/guard/*.py",
+        "foms/core/login/*.py",
+        "tools/qa/moves/core/guard.json",
+        "tools/qa/test_lists/core-guard.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/guard.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/guard.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-guard.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)",
+        "잠금 기록의 저장 꼴이 옛 것과 같다(되돌려도 잠긴 사람은 잠긴 채다)는 시험",
+        "저장 요청을 지키는 검사가 하나도 빠지지 않았다는 시험(막혀야 할 요청 목록을 그대로 돌린다)"
+      ],
+      "watch": [
+        "한 줄 틀리면 모든 저장이 막히거나 열린다. reviewer(opus · high)가 올리기 전에 한 번 더 본다",
+        "파일 자리에 따라 달라지는 값이 다섯이다(__file__ 하나 · logger · global 로 고치는 값 둘). 미리 보기 목록을 하나씩 본다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-cz",
+      "title": "맨 끝 — 부르는 자리를 새 이름으로 돌리고 얇은 파일을 지운다",
+      "depends": [
+        "R21-c1b",
+        "R21-c2",
+        "R21-c3",
+        "R21-c4",
+        "R21-c5",
+        "R21-c6",
+        "R21-c7",
+        "R21-c8",
+        "R21-c9",
+        "R21-w1"
+      ],
+      "old_lines": 0,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/**(이름만 남은 얇은 파일들)",
+        "foms/core/clock.py",
+        "foms/core/cache.py",
+        "foms/core/jobs.py",
+        "foms/core/notify.py",
+        "foms/core/channeltalk.py"
+      ],
+      "new_files": [
+        "foms/core/clock.py",
+        "foms/core/cache.py",
+        "foms/core/jobs.py",
+        "foms/core/notify.py",
+        "foms/core/channeltalk.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "tools/qa/moves/ 아래에 borrowed.json 이 하나도 없다. 하나라도 남아 있으면 옛 코드를 지우지 않는다(총괄 결정 4)",
+        "옛 모듈 이름을 가져오는 줄이 저장소에 0 이다(도구가 센 숫자)",
+        "알림 · 채널톡 문을 부르던 자리가 8번 · 9번의 service 를 부른다(총괄 결정 6 · 7 — 기계로 되는 이름 바꾸기)",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "시험 전체는 CI 에서 한 번"
+      ],
+      "watch": [
+        "모든 구역이 '모두'로 켜지고 정한 날만큼 탈이 없은 뒤에만 한다",
+        "부르는 자리를 돌리는 도구가 아직 없다. 손으로 하지 않는다",
+        "한 번에 다 하지 않는다. 옛 모듈 하나씩 커밋을 가른다"
+      ]
+    },
+    {
+      "id": "R21-k0",
+      "title": "account 준비물 — 견주기 표 · 주소와 장면 · 시험 목록",
+      "depends": [],
+      "old_lines": 326,
+      "by_hand": 0,
+      "old_files": [
+        "templates/auth/login.html",
+        "templates/auth/register.html",
+        "templates/auth/profile.html",
+        "templates/auth/password_reset_request.html"
+      ],
+      "new_files": [
+        "tools/qa/profiles/account.py",
+        "tools/qa/urls/account.txt",
+        "tools/qa/behave/account/*.json",
+        "tools/qa/test_lists/account.txt",
+        "tests/support/account_paths.py"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "옛 코드끼리 견줘 다른 것이 0 이고 빈 장면이 없다",
+        "장면: 로그인 성공 · 틀린 비밀번호 · 잠김 · 로그아웃 · 가입 요청 · 비밀번호 재설정 요청 · 내 정보 고치기 · 대리 로그인과 돌아오기 · next 주소"
+      ],
+      "watch": [
+        "로그인 주소를 건드리는 시험 파일이 125개다. 목록은 로그인 화면과 세션을 직접 보는 것만 고른다",
+        "견주기가 응답의 쿠키까지 견주는지는 확인하지 못했다. 못 견주면 장면에서 세션 값을 따로 읽는다"
+      ]
+    },
+    {
+      "id": "R21-k1",
+      "title": "account 서버 — 로그인 · 로그아웃 · 대리 로그인 · 가입 요청 · 비밀번호 재설정 요청 · 내 정보",
+      "depends": [
+        "R21-a1",
+        "R21-c1b",
+        "R21-c3",
+        "R21-k0"
+      ],
+      "old_lines": 543,
+      "by_hand": 350,
+      "old_files": [
+        "foms/web/auth/routes.py:login · logout · switch_user · switch_back · register · password_reset_request · profile(386~777 · 1492~1550줄)"
+      ],
+      "new_files": [
+        "foms/areas/account/__init__.py",
+        "foms/areas/account/routes/__init__.py",
+        "foms/areas/account/routes/session.py",
+        "foms/areas/account/routes/join.py",
+        "foms/areas/account/routes/profile.py",
+        "foms/areas/account/service.py",
+        "tools/qa/moves/account/routes.json"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/account/routes.json --write 뒤 same_code.py 가 같음 · 표대로만 다름",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py account 가 0 건",
+        "python -X utf8 tools/qa/compare_area.py account 가 다른 것 0",
+        "세션 값(user_id · username · role · impersonating_from · _permanent)이 옛 것과 같다는 시험"
+      ],
+      "watch": [
+        "routes.py 를 고치지 않는다(옛 주소는 스위치가 꺼지면 그대로 답해야 한다)",
+        "로그인 전 주소는 관리자만 단계가 듣지 않는다. 켜는 법은 계획서 6절",
+        "login 함수가 길다. 옮기는 커밋 뒤에 손보는 커밋으로 나눈다"
+      ]
+    },
+    {
+      "id": "R21-k2",
+      "title": "account 화면 넷 — 로그인 · 가입 요청 · 비밀번호 재설정 요청 · 내 정보",
+      "depends": [
+        "R21-k0"
+      ],
+      "old_lines": 327,
+      "by_hand": 0,
+      "old_files": [
+        "templates/auth/layout.html",
+        "templates/auth/login.html",
+        "templates/auth/register.html",
+        "templates/auth/profile.html",
+        "templates/auth/password_reset_request.html"
+      ],
+      "new_files": [
+        "templates/account/*.html",
+        "frontend/account/main.ts",
+        "frontend/account/main.css",
+        "frontend/account/entries.json"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/side_by_side.py account <그림 폴더> 가 PC · 태블릿 · 폰에서 점 하나까지 같다",
+        "python -X utf8 tools/qa/same_styles.py 가 모양 · 글 · 움직임 같음",
+        "python -X utf8 tools/qa/clean_area.py account 가 0 건"
+      ],
+      "watch": [
+        "화면 글은 옛 것 그대로. 새로 짓지 않는다",
+        "비밀번호 칸의 자동 완성 속성 · 자판 종류를 그대로 둔다(아이폰 자판 규칙)",
+        "한 일꾼이 화면 넷을 다 한다"
+      ]
+    },
+    {
+      "id": "R21-k3",
+      "title": "account 검토",
+      "depends": [
+        "R21-k1",
+        "R21-k2"
+      ],
+      "old_lines": 0,
+      "by_hand": 0,
+      "old_files": [],
+      "new_files": [],
+      "worker": "reviewer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "스위치를 켰다 끄며 로그인이 유지된다(python -X utf8 tools/qa/switch_moment.py account)",
+        "잠금 · next 주소 · 대리 로그인을 옛 코드와 한 줄씩 견준 글",
+        "tools/qa/moves/account/borrowed.json 이 없다",
+        "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본에서 시험이 빨개진다"
+      ],
+      "watch": [
+        "열려 있는 로그인 화면에서 스위치가 바뀌어도 보내기가 된다(CSRF 토큰 꼴이 같다)"
+      ]
+    },
+    {
+      "id": "R21-s0",
+      "title": "뼈대 못 박기 — 요청 훅 차례 · 주소 표 · 템플릿에 실리는 이름 · 응답 머리글을 시험으로 붙든다",
+      "depends": [],
+      "old_lines": 0,
+      "by_hand": 200,
+      "old_files": [],
+      "new_files": [
+        "tests/domains/test_app_skeleton_pinned.py",
+        "tests/support/app_skeleton_snapshot.json"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "지금 코드에서 초록이고, 훅 하나의 차례를 바꾸거나 주소 하나를 빼면 빨개진다(wrong_copies 로 확인)"
+      ],
+      "watch": [
+        "앱을 한 번만 싣는다(시험이 느려지지 않게)",
+        "다른 창이 주소를 더하면 이 표도 함께 고쳐야 한다. 빨개졌을 때 무엇을 하면 되는지 실패 글에 적는다"
+      ]
+    },
+    {
+      "id": "R21-s1",
+      "title": "뼈대 ① 요청 훅 — http · 요청 한도 · 손님 주소 믿기 · 보안 머리글",
+      "depends": [
+        "R21-s0"
+      ],
+      "old_lines": 1314,
+      "by_hand": 335,
+      "old_files": [
+        "foms/platform/http.py",
+        "foms/platform/request_limits.py",
+        "foms/platform/client_ip_trust.py",
+        "foms/platform/security_headers.py",
+        "foms/platform/db_lock_timeout.py"
+      ],
+      "new_files": [
+        "foms/platform/http.py",
+        "foms/platform/request_limits.py",
+        "foms/platform/client_ip_trust.py",
+        "foms/platform/security_headers.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -m pytest tests/domains/test_app_skeleton_pinned.py -q 가 초록",
+        "perf-gate 가 전과 같다(모든 요청이 지나는 길이다)",
+        "긴 함수가 50줄 안으로 나뉘었다"
+      ],
+      "watch": [
+        "옮기지 않는다. 제자리에서 긴 함수만 나눈다",
+        "한 파일 한 커밋. 올리는 것도 이 묶음만 따로",
+        "프록시 홉 수(FOMS_TRUSTED_PROXY_HOPS)를 건드리지 않는다"
+      ]
+    },
+    {
+      "id": "R21-s2",
+      "title": "뼈대 ② 세우기와 등록 — app · run · app_factory · blueprints · app_init",
+      "depends": [
+        "R21-s0"
+      ],
+      "old_lines": 1424,
+      "by_hand": 924,
+      "old_files": [
+        "app.py",
+        "run.py",
+        "foms/platform/app_factory.py",
+        "foms/platform/blueprints.py",
+        "foms/platform/erp_blueprint.py",
+        "foms/platform/base_url.py",
+        "foms/services/app_init.py",
+        "foms/services/railway_env.py"
+      ],
+      "new_files": [
+        "app.py",
+        "run.py",
+        "foms/platform/app_factory.py",
+        "foms/platform/blueprints.py",
+        "foms/services/app_init.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -m pytest tests/domains/test_app_skeleton_pinned.py -q 가 초록",
+        "주소 표가 한 줄도 달라지지 않았다",
+        "서비스 넷이 스테이징에서 모두 뜬다(release_watch.py watch)"
+      ],
+      "watch": [
+        "blueprints.py 는 보름에 스물네 번 고쳐졌다. 하루 안에 끝내고 바로 올린다",
+        "등록 차례가 바뀌면 같은 주소를 먼저 잡는 쪽이 바뀐다"
+      ]
+    },
+    {
+      "id": "R21-s3",
+      "title": "뼈대 ③ 템플릿에 실어 주는 것 — context_processors · 자산 주소 · 미리 데우기 · 새 버전 알림",
+      "depends": [
+        "R21-s0"
+      ],
+      "old_lines": 838,
+      "by_hand": 168,
+      "old_files": [
+        "foms/services/context_processors.py",
+        "foms/services/asset_urls.py",
+        "foms/services/common/template_warm.py",
+        "foms/services/common/release_watch.py",
+        "foms/services/erp_utils.py"
+      ],
+      "new_files": [
+        "foms/services/context_processors.py",
+        "foms/services/asset_urls.py",
+        "foms/services/common/template_warm.py",
+        "foms/services/common/release_watch.py"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -m pytest tests/domains/test_app_skeleton_pinned.py -q 가 초록",
+        "템플릿에 실리는 이름이 하나도 빠지지 않았다",
+        "perf-gate 가 전과 같다"
+      ],
+      "watch": [
+        "context_processors.py 는 보름에 열세 번 고쳐졌다",
+        "구역 폴더의 TEMPLATE_FILTERS · 미리 데울 템플릿을 읽는 자리를 여기 둔다(20번 · 5번이 바람)",
+        "/api/foms/release 는 아주 많이 불린다. 느려지면 안 된다"
+      ]
+    },
+    {
+      "id": "R21-s4",
+      "title": "뼈대 ④ DB · 기록 · 실시간 — db · 주소 고르기 · 새는 연결 찾기 · Sentry · 로그 · 실시간 · health",
+      "depends": [
+        "R21-s0"
+      ],
+      "old_lines": 1380,
+      "by_hand": 567,
+      "old_files": [
+        "db.py",
+        "foms/persistence/main/db.py",
+        "foms/services/db_url_resolver.py",
+        "foms/platform/db_leak_trace.py",
+        "foms/platform/sentry_setup.py",
+        "foms/platform/logging_setup.py",
+        "foms/platform/realtime.py",
+        "foms/api/health.py"
+      ],
+      "new_files": [
+        "db.py",
+        "foms/services/db_url_resolver.py",
+        "foms/platform/db_leak_trace.py",
+        "foms/platform/sentry_setup.py",
+        "foms/platform/logging_setup.py",
+        "foms/platform/realtime.py",
+        "foms/api/health.py",
+        "foms/core/realtime.py"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -m pytest tests/domains/test_app_skeleton_pinned.py -q 가 초록",
+        "PG 레인 시험이 초록(연결 풀 · 잠금 기다림)",
+        "구역이 실시간 신호를 foms.core.realtime 문으로 보낸다는 시험"
+      ],
+      "watch": [
+        "models.py(5,354줄)는 옮기지도 나누지도 않는다",
+        "연결 풀 값을 건드리지 않는다",
+        "운영 web 은 gevent 다. 스레드를 새로 만들지 않는다"
+      ]
+    },
+    {
+      "id": "R21-w0",
+      "title": "워커 준비물 — 대기 장부 한 바퀴를 옛 코드와 새 코드로 돌려 견주는 장면",
+      "depends": [],
+      "old_lines": 0,
+      "by_hand": 150,
+      "old_files": [
+        "foms/services/sidefx_worker.py"
+      ],
+      "new_files": [
+        "tools/qa/profiles/core_worker.py",
+        "tools/qa/fixtures/outbox_rows.py",
+        "tools/qa/test_lists/core-worker.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "같은 대기 장부 줄로 한 바퀴 돌린 뒤 장부 상태 · 다시 하기 횟수 · 바깥으로 나가려던 것(effects.jsonl)이 같다",
+        "빈 장면이 없다"
+      ],
+      "watch": [
+        "바깥으로 정말 보내지 않는다(R21-a9 의 막이 뒤에서 돈다)"
+      ]
+    },
+    {
+      "id": "R21-w1",
+      "title": "워커 ① 대기 장부 워커 · 지킴이 · 살아 있음 알림",
+      "depends": [
+        "R21-w0",
+        "R21-c6"
+      ],
+      "old_lines": 1529,
+      "by_hand": 626,
+      "old_files": [
+        "foms/services/sidefx_worker.py",
+        "foms/services/worker_watchdog.py",
+        "foms/services/loop_heartbeat.py",
+        "foms/services/record_only_effects.py",
+        "foms/services/outbound_msg_guard.py"
+      ],
+      "new_files": [
+        "foms/core/sidefx/__init__.py",
+        "foms/core/sidefx/worker.py",
+        "foms/core/sidefx/watchdog.py",
+        "foms/core/sidefx/heartbeat.py",
+        "foms/core/sidefx/record_only.py",
+        "foms/core/sidefx/outbound_guard.py",
+        "tools/qa/moves/core/worker.json",
+        "tools/qa/test_lists/core-worker.txt"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "python -X utf8 tools/qa/move_code.py tools/qa/moves/core/worker.json --write 뒤 python -X utf8 tools/qa/same_code.py tools/qa/moves/core/worker.json 이 모두 같음 · 주석만 다름 · 표대로만 다름",
+        "옛 파일은 tools/qa/leave_names.py 로 이름만 다시 내보내는 얇은 파일이 된다(몸은 한 벌). 옛 이름으로 가져온 것과 새 이름으로 가져온 것이 같은 객체라는 시험",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "python -X utf8 tools/qa/clean_area.py core 가 0 건",
+        "python -X utf8 tools/qa/area_tests.py 로 tools/qa/test_lists/core-worker.txt 의 시험이 초록(옛 모듈 이름을 바꿔 끼우는 시험은 tests/support/moved_in_place.py 로 고친다)",
+        "python -X utf8 tools/qa/in_step.py 가 초록(옛 코드가 바뀌면 빨개지는 검사 — 다른 일꾼이 만든다)",
+        "워커가 한 벌만 돈다(Railway 의 시작 명령이 옛 길을 그대로 부르고, 그 길이 새 본체를 가리킨다)"
+      ],
+      "watch": [
+        "두 벌이 돌면 손님에게 두 번 보낸다. 가장 조심할 곳이다",
+        "974줄짜리 worker.py 는 파일 둘 이상으로 가른다",
+        "SIDEFX 서비스의 환경 값은 WORKER 와 다르다",
+        "옮기는 커밋과 손보는 커밋을 가른다. 옮기는 커밋은 same_code 가 같음이어야 하고, 손보는 커밋은 clean_area 에 걸린 함수만 나눈다",
+        "모듈에 담아 둔 값(연결 · 캐시 · 잠금)이 두 벌이 되면 안 된다. 옛 파일에 몸을 남기지 않는다",
+        "logger 이름 · 캐시 이름 · 대기열 작업 길 · 세션 값은 글자 하나도 바꾸지 않는다",
+        "스위치가 없다. 올리면 바로 모든 요청이 지난다. 묶음마다 커밋을 갈라 두어 그 커밋만 되돌릴 수 있게 한다",
+        "foms/core 의 문 파일(cache · jobs · files · notify · channeltalk · clock)은 건드리지 않는다. 문이 새 본체를 바로 가리키게 하는 일은 R21-cz"
+      ]
+    },
+    {
+      "id": "R21-w2",
+      "title": "워커 ② 대기열 작업 함수 — 제자리에서 긴 함수만 나눈다",
+      "depends": [
+        "R21-c7"
+      ],
+      "old_lines": 703,
+      "by_hand": 0,
+      "old_files": [
+        "foms/services/jobs/tasks.py"
+      ],
+      "new_files": [
+        "foms/services/jobs/tasks.py"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다",
+        "작업 함수의 이름과 매개변수가 하나도 달라지지 않았다는 시험",
+        "긴 함수가 50줄 안으로 나뉘었다"
+      ],
+      "watch": [
+        "파일을 옮기지 않는다. 워커가 foms.services.jobs.tasks.<이름> 글자로 찾는다",
+        "나눈 조각을 다른 파일에 두더라도 이 파일의 이름은 남긴다"
+      ]
+    },
+    {
+      "id": "R21-f0",
+      "title": "frame 준비 — 꽂는 자리 · 옛 전역 이름 표 · 장면 · 견주기 표 · 열린 탭 계획",
+      "depends": [
+        "R21-a1",
+        "R21-a6"
+      ],
+      "old_lines": 2548,
+      "by_hand": 300,
+      "old_files": [
+        "templates/partials/shared/layout_head.html",
+        "templates/partials/shared/layout_scripts.html"
+      ],
+      "new_files": [
+        "foms/areas/frame/__init__.py",
+        "frontend/frame/entries.json",
+        "frontend/shell/old-names.ts",
+        "tools/qa/profiles/frame.py",
+        "tools/qa/urls/frame.txt",
+        "tools/qa/behave/frame/*.json",
+        "tools/qa/test_lists/frame.txt",
+        "tools/qa/moves/frame/slots.md"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "구역 틀 열 개가 끼우는 조각과 그 차례를 적은 표",
+        "남의 구역이 틀에 끼우는 조각 약 백 개를 꽂는 자리 이름으로 묶은 표",
+        "옛 스크립트가 찾는 전역 이름 표",
+        "옛 코드끼리 견줘 다른 것이 0 이고 빈 장면이 없다(구역 틀 열 개 × PC · 태블릿 · 폰)"
+      ],
+      "watch": [
+        "old_lines 는 읽을 줄이다. 옛 파일은 고치지 않는다",
+        "장면은 다른 구역의 주소를 쓴다. 그 구역이 옛 코드든 새 코드든 같아야 한다"
+      ]
+    },
+    {
+      "id": "R21-f1",
+      "title": "frame 머리 — head 조각 · 처음 도는 스크립트 다섯 · CSRF · 보기 설정(테마 · 글자 크기 · 화면 크기 · 촘촘함)",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 1857,
+      "by_hand": 208,
+      "old_files": [
+        "templates/partials/shared/layout_head.html",
+        "templates/partials/shared/csrf_bootstrap.html",
+        "templates/partials/shared/foms_p2_surface_bundle.html",
+        "templates/partials/shared/foms_theme_toggle.html",
+        "templates/partials/shared/foms_font_scale_control.html",
+        "templates/partials/shared/foms_ui_zoom_control.html",
+        "templates/partials/shared/foms_density_toggle.html",
+        "static/js/runtime/layout-head-init.js",
+        "static/js/runtime/foms-pointer-hint-boot.js",
+        "static/js/runtime/foms-screen-hint-boot.js",
+        "static/js/runtime/foms-shell-mode-boot.js",
+        "static/js/runtime/foms-theme-boot.js",
+        "static/js/runtime/foms-viewport-hint-boot.js",
+        "static/js/foms/theme.js",
+        "static/js/foms/font-scale.js",
+        "static/js/foms/ui-zoom.js",
+        "static/js/foms/tablet-density-toggle.js",
+        "static/js/foms/visual-viewport.js",
+        "templates/partials/shared/css_bundles/erp-pro.html",
+        "templates/partials/shared/css_bundles/foms-mobile-surfaces.html",
+        "templates/partials/shared/css_bundles/foms-tablet-bundle.html"
+      ],
+      "new_files": [
+        "templates/frame/head.html",
+        "templates/frame/head/*.html",
+        "frontend/frame/head/*.ts"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "python -X utf8 tools/qa/same_script.mjs 가 옮긴 함수 같음",
+        "첫 그림이 깜빡이지 않는다(테마 · 화면 크기를 그리기 전에 정한다)",
+        "localStorage 값의 이름과 꼴이 옛 것과 같다"
+      ],
+      "watch": [
+        "layout_head.html 은 보름에 스무 번 고쳐졌다. 시작하는 날 다시 읽는다",
+        "CSS 를 싣는 차례가 바뀌면 화면이 달라진다",
+        "CSRF 토큰 꼴을 바꾸지 않는다"
+      ]
+    },
+    {
+      "id": "R21-f2",
+      "title": "frame 꼬리 — scripts 조각 · 알림 띠 · htmx · alpine",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 1876,
+      "by_hand": 300,
+      "old_files": [
+        "templates/partials/shared/layout_scripts.html",
+        "templates/partials/shared/layout_flash.html",
+        "templates/partials/shared/htmx_layout.html",
+        "templates/partials/shared/alpine_layout.html",
+        "templates/partials/shared/foms_alpine_toast.html",
+        "static/js/foms/alpine-store.js",
+        "templates/partials/shared/js_chains/erp-dashboard-entry.html"
+      ],
+      "new_files": [
+        "templates/frame/scripts.html",
+        "templates/frame/scripts/*.html",
+        "frontend/frame/tail/*.ts"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "스크립트를 싣는 차례가 옛 것과 같다는 시험(주소 목록을 차례대로 견준다)",
+        "템플릿에 스크립트 글이 남지 않는다(값은 data-* 로 넘긴다)"
+      ],
+      "watch": [
+        "layout_scripts.html 은 보름에 서른 번 고쳐졌다. 가장 자주 부딪힌다",
+        "남의 구역 스크립트를 싣는 줄은 꽂는 자리로 받는다. 지우지 않는다",
+        "Jinja 가 섞인 스크립트는 도구가 못 옮긴다. 손으로 글자 그대로 옮기고 눈으로 견준다",
+        "by_hand 300 은 짐작이다(템플릿 안 스크립트는 판정 표에 없다). 첫 일로 세어 보고한다"
+      ]
+    },
+    {
+      "id": "R21-f3",
+      "title": "frame 스크립트 ① — 모든 화면에서 도는 것 · 대화 · 새 버전 알림 · 넓은 화면 살리기 · 도면 크게 보기 · 열 너비",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 1881,
+      "by_hand": 1312,
+      "old_files": [
+        "static/js/runtime/layout-scripts-core.js",
+        "static/js/runtime/layout-scripts-chat.js",
+        "static/js/runtime/script.js",
+        "static/js/runtime/foms-release-watch.js",
+        "static/js/runtime/foms-wide-surface-recover.js",
+        "static/js/runtime/blueprint-viewer-global.js",
+        "static/js/runtime/column-resizer.js",
+        "templates/partials/shared/wide_surface_omitted_marker.html",
+        "templates/partials/shared/mobile_surface_omitted_marker.html"
+      ],
+      "new_files": [
+        "frontend/frame/runtime/*.ts",
+        "templates/frame/markers/*.html",
+        "tools/qa/moves/frame/runtime.json"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "node tools/qa/same_script.mjs tools/qa/moves/frame/runtime.json 이 같음 · 표대로만 다름",
+        "옛 전역 이름이 그대로 있다(old-names.ts)"
+      ],
+      "watch": [
+        "move_script.mjs 는 쓰지 않고 보기만 하는 길이 아직 없다. 사본 폴더에서 먼저 돌린다",
+        "새 버전 알림은 열린 탭이 스스로 새로 고치게 하는 길이다. 깨지면 옛 화면이 계속 남는다"
+      ]
+    },
+    {
+      "id": "R21-f4",
+      "title": "frame 셸 — 탭을 갈아 끼우는 셸 · 모바일 셸 · 조각 불러오기 · 둘로 나눈 화면",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 2980,
+      "by_hand": 2855,
+      "old_files": [
+        "static/js/runtime/erp-shell.js",
+        "static/js/runtime/erp-mobile-shell.js",
+        "static/js/foms/fragment-loader.js",
+        "templates/partials/shared/foms_app_shell.html",
+        "templates/partials/shared/erp_mobile_shell.html",
+        "templates/partials/shared/erp_mobile_shell_header.html",
+        "templates/partials/shared/erp_mobile_early_tap.html"
+      ],
+      "new_files": [
+        "frontend/frame/shell/*.ts",
+        "templates/frame/shell/*.html",
+        "tools/qa/moves/frame/shell.json"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "xhigh",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "node tools/qa/same_script.mjs tools/qa/moves/frame/shell.json 이 같음 · 표대로만 다름",
+        "python -X utf8 tools/qa/same_actions.py 로 탭 오가기 · 뒤로 가기 · 새로 고침 · 조각 다시 받기 장면이 같다",
+        "탭을 오갈 때 화면이 두 번 그려지지 않는다"
+      ],
+      "watch": [
+        "가장 어려운 작업이다. erp-shell.js 2,264줄이 화면 갈아 끼우기 · 기억 · 뒤로 가기를 한 파일에서 한다",
+        "옮기는 커밋과 손보는 커밋을 꼭 가른다",
+        "모바일 셸은 몸 class 와 head 의 CSS 두 군데가 맞아야 뜬다",
+        "조각 버전 머리글 이름을 바꾸지 않는다(R21-c6 과 짝)"
+      ]
+    },
+    {
+      "id": "R21-f4b",
+      "title": "frame 둘로 나눈 화면 — 목록 옆에 상세를 여는 틀",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 378,
+      "by_hand": 0,
+      "old_files": [
+        "static/js/foms/split-shell.js",
+        "templates/partials/shared/foms_split_shell.html",
+        "foms/services/foms_split_view.py"
+      ],
+      "new_files": [
+        "frontend/frame/split/*.ts",
+        "templates/frame/split/*.html",
+        "foms/areas/frame/split_view.py",
+        "tools/qa/moves/frame/split.json"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "python -X utf8 tools/qa/same_code.py tools/qa/moves/frame/split.json 이 같음 · 표대로만 다름",
+        "둘로 나눈 화면을 쓰는 목록 하나에서 장면이 같다(열기 · 닫기 · 너비 끌기 · 뒤로 가기)"
+      ],
+      "watch": [
+        "셸(R21-f4)이 내놓는 이름을 부른다. 이름은 R21-f0 의 옛 전역 이름 표대로",
+        "태블릿 가로 화면에서 한 번 본다"
+      ]
+    },
+    {
+      "id": "R21-f5",
+      "title": "frame 메뉴와 길 — 위 메뉴 · 아래 메뉴 · 옆 메뉴 · 태블릿 레일 · 메뉴 고르기 규칙",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 1986,
+      "by_hand": 250,
+      "old_files": [
+        "templates/partials/shared/layout_nav.html",
+        "templates/partials/shared/erp_sub_nav.html",
+        "templates/partials/shared/erp_mobile_menu_drawer.html",
+        "templates/partials/shared/erp_mobile_bottom_nav.html",
+        "templates/partials/shared/foms_tablet_rail.html",
+        "templates/partials/shared/foms_side_tab.html",
+        "static/js/global-nav-runtime.js",
+        "static/js/erp-sub-nav-sticky.js",
+        "static/js/foms/bottom-nav-shell.js",
+        "static/js/foms/tablet-rail-nav.js",
+        "static/js/foms/foms-nav-triage-badge.js",
+        "foms/services/common/menu_choice.py",
+        "foms/services/common/erp_navigation_contract.py",
+        "foms/services/gnav_contract.py"
+      ],
+      "new_files": [
+        "templates/frame/nav/*.html",
+        "frontend/frame/nav/*.ts",
+        "foms/areas/frame/menu.py",
+        "foms/areas/frame/nav_rules.py",
+        "tools/qa/moves/frame/nav.json"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "역할 · 팀마다 보이는 메뉴가 옛 것과 같다(역할 × 기기 표로 견준다)",
+        "메뉴의 배지 숫자가 같다"
+      ],
+      "watch": [
+        "프리랜서 메뉴는 R21-c9 의 규칙을 부른다",
+        "메뉴 글은 ui_words.json 과 옛 글 그대로"
+      ]
+    },
+    {
+      "id": "R21-f6",
+      "title": "frame 쓰기 · 끊김 · 동기 — 저장 보내기 · 끊겼을 때 줄 세우기 · 서비스 워커 · 속도 재기",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 1761,
+      "by_hand": 522,
+      "old_files": [
+        "static/js/foms/foms-write.js",
+        "static/js/foms/offline-queue.js",
+        "static/js/foms/sync.js",
+        "static/sw.js",
+        "static/js/foms/rum-baseline.js",
+        "static/js/foms/scroll-stuck-probe.js",
+        "static/js/foms/a2hs-prompt.js"
+      ],
+      "new_files": [
+        "frontend/frame/write/*.ts",
+        "static/sw.js",
+        "tools/qa/moves/frame/write.json"
+      ],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "node tools/qa/same_script.mjs tools/qa/moves/frame/write.json 이 같음 · 표대로만 다름",
+        "끊긴 동안 쌓인 저장이 다시 이어지면 차례대로 한 번씩만 나간다는 장면",
+        "끊김 줄의 저장 꼴이 옛 것과 같다(되돌려도 쌓인 것을 읽는다)"
+      ],
+      "watch": [
+        "sw.js 는 주소가 하나라 스위치로 못 가른다. 제자리에서 나누고 CACHE_VERSION 숫자로 되돌린다",
+        "서비스 워커가 옛 파일을 붙들면 새 화면이 안 뜬다. 버전을 올리는 커밋을 따로 둔다",
+        "저장이 두 번 나가면 돈과 일정이 두 번 바뀐다"
+      ]
+    },
+    {
+      "id": "R21-f7",
+      "title": "frame 작은 부품 — 태블릿 옆 창 · 내 것만 · 까닭 적는 창 · QR · 말로 적기 · 고르기 · 일정 지도 · 템플릿 필터",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 2360,
+      "by_hand": 1303,
+      "old_files": [
+        "static/js/foms/tablet-side-sheet.js",
+        "static/js/foms/erp-mine-only.js",
+        "static/js/foms/foms-reason-sheet.js",
+        "static/js/foms/foms-qr-scan.js",
+        "static/js/foms/voice-input.js",
+        "static/js/foms/haptic.js",
+        "static/js/foms/kv-copy.js",
+        "static/js/components/foms-mobile-select.js",
+        "static/js/common/foms-schedule-map.js",
+        "templates/partials/shared/foms_reason_sheet.html",
+        "templates/macros/foms_kv.html",
+        "foms/services/erp_template_filters.py"
+      ],
+      "new_files": [
+        "frontend/frame/parts/*.ts",
+        "templates/frame/parts/*.html",
+        "foms/areas/frame/filters.py",
+        "tools/qa/moves/frame/parts.json"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "high",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "python -X utf8 tools/qa/clean_area.py frame 가 0 건",
+        "node tools/qa/same_script.mjs tools/qa/moves/frame/parts.json 이 같음 · 표대로만 다름",
+        "부품마다 쓰는 화면 하나에서 장면이 같다"
+      ],
+      "watch": [
+        "foms-qr-scan.js 의 주인이 틀인지 생산인지 확인하지 못했다. 17번과 맞춘다",
+        "카메라 · 마이크를 여는 부품은 진짜 기기에서 한 번 본다"
+      ]
+    },
+    {
+      "id": "R21-f8",
+      "title": "frame CSS ① — 바탕 CSS 여덟(토큰 · 셸 · 태블릿 · 둘로 나눈 화면)",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 4072,
+      "by_hand": 0,
+      "old_files": [
+        "static/css/foundation/erp-pro.css",
+        "static/css/foundation/foms-mobile-v2-surfaces-hide.css",
+        "static/css/foundation/foms-shell.css",
+        "static/css/foundation/foms-split-view.css",
+        "static/css/foundation/foms-tablet-landscape.css",
+        "static/css/foundation/foms-tablet-rail.css",
+        "static/css/foundation/foms-tokens.css",
+        "static/css/foundation/style-pro-max.css"
+      ],
+      "new_files": [
+        "frontend/frame/styles/foundation/*.css"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "medium",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "빌드한 CSS 의 규칙이 옛 것과 차례까지 같다(python -X utf8 tools/qa/same_styles.py)",
+        "side_by_side.py 가 점 하나까지 같다"
+      ],
+      "watch": [
+        "글자 그대로 옮긴다. 고치지 않는다. 그래서 줄 수가 많아도 한 작업이다",
+        "500줄을 넘는 파일(erp-pro.css · foms-tablet-landscape.css)만 가른다. 가를 때 규칙의 차례를 지킨다",
+        "글자 크기는 calc(Npx * var(--foms-fs, 1)) 꼴을 그대로 둔다",
+        "erp-pro.css 는 보름에 아홉 번 고쳐졌다"
+      ]
+    },
+    {
+      "id": "R21-f9",
+      "title": "frame CSS ② — erp-pro 조각 열둘",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 3180,
+      "by_hand": 0,
+      "old_files": [
+        "static/css/foundation/erp-pro/01-intro-tokens.css",
+        "static/css/foundation/erp-pro/02-base-layout.css",
+        "static/css/foundation/erp-pro/03-card-pipeline.css",
+        "static/css/foundation/erp-pro/04-filter-table-badges-buttons.css",
+        "static/css/foundation/erp-pro/05-date-through-toast.css",
+        "static/css/foundation/erp-pro/06-mobile-print-utilities.css",
+        "static/css/foundation/erp-pro/07-forms-responsive-filters.css",
+        "static/css/foundation/erp-pro/09-mobile-erp-optimization.css",
+        "static/css/foundation/erp-pro/10-erp-mobile-v2-shell.css",
+        "static/css/foundation/erp-pro/11-queue-family-mobile.css",
+        "static/css/foundation/erp-pro/12-runtime-shell-loading.css",
+        "static/css/foundation/erp-pro/13-foms-shell-bridge.css"
+      ],
+      "new_files": [
+        "frontend/frame/styles/erp-pro/*.css"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "medium",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "빌드한 CSS 의 규칙이 옛 것과 차례까지 같다",
+        "side_by_side.py 가 점 하나까지 같다"
+      ],
+      "watch": [
+        "글자 그대로 옮긴다",
+        "11-queue-family-mobile.css(803줄)는 넷째 구역이 넘긴 것이다. 목록 구역과 선택자가 겹치는지 본다",
+        "@import 차례가 곧 이기는 차례다"
+      ]
+    },
+    {
+      "id": "R21-f10",
+      "title": "frame CSS ③ — 부품 CSS 스물셋",
+      "depends": [
+        "R21-f0"
+      ],
+      "old_lines": 4184,
+      "by_hand": 0,
+      "old_files": [
+        "static/css/components/foms-a2hs-bar.css",
+        "static/css/components/foms-alpine-toast.css",
+        "static/css/components/foms-bottom-nav.css",
+        "static/css/components/foms-buttons.css",
+        "static/css/components/foms-change-reason.css",
+        "static/css/components/foms-chip-strip.css",
+        "static/css/components/foms-flatpickr-theme.css",
+        "static/css/components/foms-form-field.css",
+        "static/css/components/foms-inspect-viewer.css",
+        "static/css/components/foms-kv-row.css",
+        "static/css/components/foms-mobile-filter-bar.css",
+        "static/css/components/foms-mobile-select.css",
+        "static/css/components/foms-qr-scan.css",
+        "static/css/components/foms-queue-card-v2.css",
+        "static/css/components/foms-reason-sheet.css",
+        "static/css/components/foms-sticky-action-bar.css",
+        "static/css/components/foms-swipe-actions.css",
+        "static/css/components/foms-sync-badge.css",
+        "static/css/components/foms-tablet-day-strip.css",
+        "static/css/components/foms-tablet-side-sheet.css",
+        "static/css/components/foms-theme-toggle.css",
+        "static/css/components/foms-ui-zoom.css",
+        "static/css/components/foms-v2-domain-heroes.css"
+      ],
+      "new_files": [
+        "frontend/frame/styles/components/*.css"
+      ],
+      "worker": "fixer",
+      "model": "sonnet",
+      "effort": "medium",
+      "done": [
+        "npm run check · npm test · npm run build 가 초록",
+        "빌드한 CSS 의 규칙이 옛 것과 차례까지 같다",
+        "side_by_side.py 가 점 하나까지 같다"
+      ],
+      "watch": [
+        "글자 그대로 옮긴다",
+        "foms-form-field.css 는 1,697줄이다. 넷으로 가른다",
+        "전역 .btn 의 !important 를 건드리지 않는다"
+      ]
+    },
+    {
+      "id": "R21-f11",
+      "title": "frame 가르는 줄 넣기 — 옛 틀 조각 맨 위에서 새 틀과 옛 틀을 고른다",
+      "depends": [
+        "R21-f1",
+        "R21-f2",
+        "R21-f3",
+        "R21-f4",
+        "R21-f4b",
+        "R21-f5",
+        "R21-f6",
+        "R21-f7",
+        "R21-f8",
+        "R21-f9",
+        "R21-f10"
+      ],
+      "old_lines": 8,
+      "by_hand": 8,
+      "old_files": [
+        "templates/partials/shared/layout_head.html",
+        "templates/partials/shared/layout_nav.html",
+        "templates/partials/shared/layout_flash.html",
+        "templates/partials/shared/layout_scripts.html"
+      ],
+      "new_files": [],
+      "worker": "fixer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "스위치가 꺼져 있으면 내보내는 HTML 이 한 글자도 달라지지 않는다(before_after.py)",
+        "스위치를 켜면 새 조각만, 끄면 옛 조각만 실린다. 두 벌이 함께 실리지 않는다",
+        "python -c \"import app; print('APP_OK')\" 가 APP_OK 를 낸다"
+      ],
+      "watch": [
+        "모두가 쓰는 파일 넷이다. 총괄이 직접 넣는 편이 안전하다",
+        "어느 조각 넷인지는 R21-f0 의 표로 확정한다(짐작으로 적었다)",
+        "한 조각 한 커밋"
+      ]
+    },
+    {
+      "id": "R21-fz",
+      "title": "frame 검토 — 화면 견주기 · 열린 탭 · 속도",
+      "depends": [
+        "R21-f11"
+      ],
+      "old_lines": 0,
+      "by_hand": 0,
+      "old_files": [],
+      "new_files": [],
+      "worker": "reviewer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "구역 틀 열 개 × PC · 태블릿 · 폰에서 side_by_side.py 가 점 하나까지 같다",
+        "python -X utf8 tools/qa/switch_moment.py frame 과 open_tabs.py 가 열린 탭에서 탈 없음",
+        "python -X utf8 tools/qa/broken_refs.py 가 0 건",
+        "perf-gate 가 전과 같다",
+        "tools/qa/moves/frame/borrowed.json 이 없다",
+        "frame 파일 123개가 모두 어느 작업에 들었다"
+      ],
+      "watch": [
+        "한 번으로 모자라면 fable 검토를 한 번 더 붙인다(모든 화면에 걸린다)"
+      ]
+    },
+    {
+      "id": "R21-z1",
+      "title": "구역 전체 검토 — 계획서와 견주고 남은 것을 적는다",
+      "depends": [
+        "R21-a8",
+        "R21-k3",
+        "R21-fz",
+        "R21-w1",
+        "R21-w2",
+        "R21-s1",
+        "R21-s2",
+        "R21-s3",
+        "R21-s4"
+      ],
+      "old_lines": 0,
+      "by_hand": 0,
+      "old_files": [],
+      "new_files": [],
+      "worker": "reviewer",
+      "model": "opus",
+      "effort": "high",
+      "done": [
+        "features.md 의 빈칸이 0 이다",
+        "되돌렸을 때 옛 코드도 읽어야 하는 것 목록(계획서 7절)을 하나씩 확인한 글",
+        "옮기지 않기로 한 것(models.py · 보안 운영 도구 · jobs/tasks.py 의 자리)이 까닭과 함께 적혀 있다"
+      ],
+      "watch": []
+    }
+  ]
+}

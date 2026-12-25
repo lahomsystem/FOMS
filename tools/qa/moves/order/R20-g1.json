@@ -1,0 +1,138 @@
+{
+  "moves": {
+    "foms/areas/order_changes/routes/events.py": {
+      "about": "주문에 있었던 일과 바뀐 칸을 보여 주는 주소.",
+      "from": [
+        "foms/api/events.py:api_order_events",
+        "foms/api/events.py:_FIELD_CHANGE_SET_LIMIT",
+        "foms/api/events.py:_FIELD_CHANGE_ROW_LIMIT",
+        "foms/api/events.py:api_order_field_changes"
+      ]
+    },
+    "foms/areas/order_changes/routes/reasons.py": {
+      "about": "바꾼 까닭을 고르고 적고 세는 주소.",
+      "from": [
+        "foms/api/events.py:api_change_reason_stats",
+        "foms/api/events.py:api_change_reason_codes",
+        "foms/api/events.py:api_set_order_change_reason"
+      ]
+    },
+    "foms/areas/order_changes/routes/change_events.py": {
+      "about": "한 주문의 바뀜과 내가 한 바뀜을 차례로 보여 주는 주소.",
+      "from": [
+        "foms/api/events.py:api_order_change_events",
+        "foms/api/events.py:api_my_change_events"
+      ]
+    },
+    "foms/areas/order_changes/routes/undo.py": {
+      "about": "바꾼 것을 되돌리는 주소.",
+      "from": [
+        "foms/api/events.py:CompensationRejected",
+        "foms/api/events.py:_split_names",
+        "foms/api/events.py:_current_drawing_ids",
+        "foms/api/events.py:_compensate_drawing_assignee",
+        "foms/api/events.py:_COMPENSATION_REGISTRY",
+        "foms/api/events.py:api_compensate_change_event",
+        "foms/api/events.py:api_restore_field_change"
+      ]
+    },
+    "foms/areas/order_changes/service/display_name.py": {
+      "about": "주문을 사람이 알아볼 이름으로 부른다.",
+      "from": [
+        "foms/api/events.py:get_order_display_name"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.services.orders.change_reason:logger": "foms.areas.order_changes.service.reasons:logger",
+    "foms.services.orders.change_reason:AMOUNT_MATERIAL_ABSOLUTE": "foms.areas.order_changes.service.reasons:AMOUNT_MATERIAL_ABSOLUTE",
+    "foms.services.orders.change_reason:AMOUNT_MATERIAL_RATIO": "foms.areas.order_changes.service.reasons:AMOUNT_MATERIAL_RATIO",
+    "foms.services.orders.change_reason:REASON_ATTACH_WINDOW": "foms.areas.order_changes.service.reasons:REASON_ATTACH_WINDOW",
+    "foms.services.orders.change_reason:REASON_NOTE_LIMIT": "foms.areas.order_changes.service.reasons:REASON_NOTE_LIMIT",
+    "foms.services.orders.change_reason:REASON_OTHER": "foms.areas.order_changes.service.reasons:REASON_OTHER",
+    "foms.services.orders.change_reason:REASON_UNSPECIFIED": "foms.areas.order_changes.service.reasons:REASON_UNSPECIFIED",
+    "foms.services.orders.change_reason:REASON_CODES": "foms.areas.order_changes.service.reasons:REASON_CODES",
+    "foms.services.orders.change_reason:REASON_LABELS": "foms.areas.order_changes.service.reasons:REASON_LABELS",
+    "foms.services.orders.change_reason:reason_label": "foms.areas.order_changes.service.reasons:reason_label",
+    "foms.services.orders.change_reason:_as_amount": "foms.areas.order_changes.service.reasons:_as_amount",
+    "foms.services.orders.change_reason:_is_edit_of_existing_value": "foms.areas.order_changes.service.reasons:_is_edit_of_existing_value",
+    "foms.services.orders.change_reason:is_material_amount_change": "foms.areas.order_changes.service.reasons:is_material_amount_change",
+    "foms.services.orders.change_reason:is_reason_required": "foms.areas.order_changes.service.reasons:is_reason_required",
+    "foms.services.orders.change_reason:normalize_reason": "foms.areas.order_changes.service.reasons:normalize_reason",
+    "foms.services.orders.change_reason:ReasonAttachError": "foms.areas.order_changes.service.reasons:ReasonAttachError",
+    "foms.services.orders.change_reason:attach_reason": "foms.areas.order_changes.service.reasons:attach_reason",
+    "foms.services.orders.change_reason:_insert_reason": "foms.areas.order_changes.service.reasons:_insert_reason",
+    "foms.services.orders.change_reason:record_action_reason": "foms.areas.order_changes.service.reasons:record_action_reason",
+    "foms.services.orders.change_reason:reasons_for_change_sets": "foms.areas.order_changes.service.reasons:reasons_for_change_sets",
+    "foms.services.orders.change_reason:reason_stats": "foms.areas.order_changes.service.reasons:reason_stats",
+    "foms.services.orders.field_restore:RESTORABLE_PATHS": "foms.areas.order_changes.service.field_restore:RESTORABLE_PATHS",
+    "foms.services.orders.field_restore:TRUNCATION_MARK": "foms.areas.order_changes.service.field_restore:TRUNCATION_MARK",
+    "foms.services.orders.field_restore:RestoreRejected": "foms.areas.order_changes.service.field_restore:RestoreRejected",
+    "foms.services.orders.field_restore:_is_truncated": "foms.areas.order_changes.service.field_restore:_is_truncated",
+    "foms.services.orders.field_restore:write_path": "foms.areas.order_changes.service.field_restore:write_path",
+    "foms.services.orders.field_restore:plan_restore": "foms.areas.order_changes.service.field_restore:plan_restore",
+    "foms.services.orders.field_restore:describe_restorability": "foms.areas.order_changes.service.field_restore:describe_restorability",
+    "foms.services.orders.field_restore:apply_restore": "foms.areas.order_changes.service.field_restore:apply_restore",
+    "foms.services.order_event_display:_STAGE_EVENT_TYPES": "foms.areas.order_changes.service.event_words:_STAGE_EVENT_TYPES",
+    "foms.services.order_event_display:_ADMIN_OVERRIDE_GATE_LABELS": "foms.areas.order_changes.service.event_words:_ADMIN_OVERRIDE_GATE_LABELS",
+    "foms.services.order_event_display:translate_admin_override_gates": "foms.areas.order_changes.service.event_words:translate_admin_override_gates",
+    "foms.services.order_event_display:_EMPTY_DISPLAY_VALUES": "foms.areas.order_changes.service.event_words:_EMPTY_DISPLAY_VALUES",
+    "foms.services.order_event_display:_DRAWING_STATUS_MAP": "foms.areas.order_changes.service.event_words:_DRAWING_STATUS_MAP",
+    "foms.services.order_event_display:_APPROVAL_STATUS_MAP": "foms.areas.order_changes.service.event_words:_APPROVAL_STATUS_MAP",
+    "foms.services.order_event_display:_APPROVAL_EVENT_TYPES": "foms.areas.order_changes.service.event_words:_APPROVAL_EVENT_TYPES",
+    "foms.services.order_event_display:_ASSIGNEE_EVENT_TYPES": "foms.areas.order_changes.service.event_words:_ASSIGNEE_EVENT_TYPES",
+    "foms.services.order_event_display:_is_empty_display_value": "foms.areas.order_changes.service.event_words:_is_empty_display_value",
+    "foms.services.order_event_display:_lookup_status_map": "foms.areas.order_changes.service.event_words:_lookup_status_map",
+    "foms.services.order_event_display:_translate_drawing_status": "foms.areas.order_changes.service.event_words:_translate_drawing_status",
+    "foms.services.order_event_display:_override_drawing_suffix": "foms.areas.order_changes.service.event_words:_override_drawing_suffix",
+    "foms.services.order_event_display:_translate_approval_status": "foms.areas.order_changes.service.event_words:_translate_approval_status",
+    "foms.services.order_event_display:_empty_transition_label": "foms.areas.order_changes.service.event_words:_empty_transition_label",
+    "foms.services.order_event_display:translate_target_to_korean": "foms.areas.order_changes.service.event_words:translate_target_to_korean",
+    "foms.services.order_event_display:translate_event_type_to_korean": "foms.areas.order_changes.service.event_words:translate_event_type_to_korean",
+    "foms.services.order_event_display:translate_reason_to_korean": "foms.areas.order_changes.service.event_words:translate_reason_to_korean",
+    "foms.services.order_event_display:translate_stage_code": "foms.areas.order_changes.service.event_words:translate_stage_code",
+    "foms.services.order_event_display:translate_payload_field": "foms.areas.order_changes.service.event_words:translate_payload_field",
+    "foms.services.order_event_display:translate_value_to_korean": "foms.areas.order_changes.service.event_words:translate_value_to_korean",
+    "foms.services.order_event_display:_CHANNEL_PUSH_KIND_LABELS": "foms.areas.order_changes.service.event_describe:_CHANNEL_PUSH_KIND_LABELS",
+    "foms.services.order_event_display:_describe_channel_push": "foms.areas.order_changes.service.event_describe:_describe_channel_push",
+    "foms.services.order_event_display:_describe_naver_link_change": "foms.areas.order_changes.service.event_describe:_describe_naver_link_change",
+    "foms.services.order_event_display:_describe_naver_return_reject": "foms.areas.order_changes.service.event_describe:_describe_naver_return_reject",
+    "foms.services.order_event_display:_describe_naver_claim_approve": "foms.areas.order_changes.service.event_describe:_describe_naver_claim_approve",
+    "foms.services.order_event_display:_TEAM_APPROVAL_TARGET_PREFIX": "foms.areas.order_changes.service.event_describe:_TEAM_APPROVAL_TARGET_PREFIX",
+    "foms.services.order_event_display:_describe_quest_approval": "foms.areas.order_changes.service.event_describe:_describe_quest_approval",
+    "foms.services.order_event_display:_short_day_label": "foms.areas.order_changes.service.event_describe:_short_day_label",
+    "foms.services.order_event_display:_describe_item_construction_done": "foms.areas.order_changes.service.event_describe:_describe_item_construction_done",
+    "foms.services.order_event_display:CONSTRUCTION_UNDONE_TEXTS": "foms.areas.order_changes.service.event_describe:CONSTRUCTION_UNDONE_TEXTS",
+    "foms.services.order_event_display:_REMAKE_REASON_KR": "foms.areas.order_changes.service.event_describe:_REMAKE_REASON_KR",
+    "foms.services.order_event_display:_REMAKE_FIXED_TEXT": "foms.areas.order_changes.service.event_describe:_REMAKE_FIXED_TEXT",
+    "foms.services.order_event_display:_describe_remake": "foms.areas.order_changes.service.event_describe:_describe_remake",
+    "foms.services.order_event_display:_PRODUCTION_PART_KR": "foms.areas.order_changes.service.event_describe:_PRODUCTION_PART_KR",
+    "foms.services.order_event_display:_toward": "foms.areas.order_changes.service.event_describe:_toward",
+    "foms.services.order_event_display:_object": "foms.areas.order_changes.service.event_describe:_object",
+    "foms.services.order_event_display:_describe_part_claim": "foms.areas.order_changes.service.event_describe:_describe_part_claim",
+    "foms.services.order_event_display:generate_change_description": "foms.areas.order_changes.service.event_description:generate_change_description",
+    "foms.services.order_event_display:_resolve_payload_transition": "foms.areas.order_changes.service.event_description:_resolve_payload_transition",
+    "foms.services.order_event_display:format_timeline_meta": "foms.areas.order_changes.service.event_description:format_timeline_meta",
+    "foms.services.order_event_display:format_timeline_description": "foms.areas.order_changes.service.event_description:format_timeline_description"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

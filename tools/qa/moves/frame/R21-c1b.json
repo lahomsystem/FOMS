@@ -1,0 +1,26 @@
+{
+  "moves": {
+    "foms/core/rights.py": {
+      "about": "주문을 볼 수 있는지, 고칠 수 있는지 가린다.",
+      "from": [
+        "foms/services/erp_permissions.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_lists.py": {
+      "about": "프리랜서 영업이 목록에서 볼 수 있는 주문을 가린다.",
+      "from": [
+        "foms/services/auth/freelancer_lists.py:*"
+      ]
+    },
+    "foms/core/scope/mine.py": {
+      "about": "내 것만 보기 조건을 만든다.",
+      "from": [
+        "foms/services/common/erp_mine_filter.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

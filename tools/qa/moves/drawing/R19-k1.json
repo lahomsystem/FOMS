@@ -1,0 +1,90 @@
+{
+  "moves": {
+    "foms/areas/drawing_confirm/service/receipt_command.py": {
+      "about": "도면 수령 확인의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_receipt_command.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/revision_edit.py": {
+      "about": "수정 요청 고치기의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_revision_edit.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/revision_files.py": {
+      "about": "수정 요청에 붙은 파일의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_revision_files.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/revision_source.py": {
+      "about": "수정 요청이 가리키는 도면의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_revision_source.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/customer_confirmed.py": {
+      "about": "고객이 도면을 확인했다는 알림의 규칙.",
+      "from": [
+        "foms/services/notifications/drawing_customer_confirmed.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/receipt.py": {
+      "about": "도면 담당 지정과 수령 확인의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_draftsman.py:_customer_confirmed_alert_rows",
+        "foms/api/drawing/erp_orders_draftsman.py:_finalize_customer_confirmed_alert"
+      ]
+    },
+    "foms/areas/drawing_confirm/routes/receipt.py": {
+      "about": "도면 담당 지정과 수령 확인의 주소.",
+      "from": [
+        "foms/api/drawing/erp_orders_draftsman.py:receipt_edit_required",
+        "foms/api/drawing/erp_orders_draftsman.py:api_order_confirm_drawing_receipt"
+      ]
+    },
+    "foms/areas/drawing_confirm/routes/revision.py": {
+      "about": "도면 수정 요청의 주소.",
+      "from": [
+        "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_REQUEST_POLICY_ID",
+        "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_CANCEL_POLICY_ID",
+        "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_EDIT_POLICY_ID",
+        "foms/api/drawing/erp_orders_revision.py:REVISION_CANCEL_REASON_MAX",
+        "foms/api/drawing/erp_orders_revision.py:api_order_request_revision",
+        "foms/api/drawing/erp_orders_revision.py:api_order_edit_revision_request",
+        "foms/api/drawing/erp_orders_revision.py:api_order_cancel_revision_request"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/revision.py": {
+      "about": "도면 수정 요청의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_revision.py:_order_customer_name",
+        "foms/api/drawing/erp_orders_revision.py:_order_label",
+        "foms/api/drawing/erp_orders_revision.py:_resolve_revision_restore_status"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

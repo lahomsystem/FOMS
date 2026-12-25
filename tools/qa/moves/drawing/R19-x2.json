@@ -1,0 +1,45 @@
+{
+ "moves": {
+  "frontend/drawing_base/request_drawer/as.ts": {
+   "about": "요청 서랍 — workbench-request-drawer-as.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer-as.js:api"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/dismiss.ts": {
+   "about": "요청 서랍 — workbench-request-drawer-dismiss.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer-dismiss.js:dismiss"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/live.ts": {
+   "about": "요청 서랍 — workbench-request-drawer-live.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer-live.js:TYPES",
+    "static/js/drawing/workbench-request-drawer-live.js:lastId",
+    "static/js/drawing/workbench-request-drawer-live.js:bound",
+    "static/js/drawing/workbench-request-drawer-live.js:badgeCount",
+    "static/js/drawing/workbench-request-drawer-live.js:tries",
+    "static/js/drawing/workbench-request-drawer-live.js:socketAt",
+    "static/js/drawing/workbench-request-drawer-live.js:BADGE_SKIP_MS",
+    "static/js/drawing/workbench-request-drawer-live.js:api",
+    "static/js/drawing/workbench-request-drawer-live.js:hasRoot",
+    "static/js/drawing/workbench-request-drawer-live.js:maxId",
+    "static/js/drawing/workbench-request-drawer-live.js:onLoaded",
+    "static/js/drawing/workbench-request-drawer-live.js:pull",
+    "static/js/drawing/workbench-request-drawer-live.js:onNote",
+    "static/js/drawing/workbench-request-drawer-live.js:bind",
+    "static/js/drawing/workbench-request-drawer-live.js:bindSoon",
+    "static/js/drawing/workbench-request-drawer-live.js:watchBadge",
+    "static/js/drawing/workbench-request-drawer-live.js:start"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/main.ts": {
+   "about": "요청 서랍 — workbench-request-drawer.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer.js:node",
+    "static/js/drawing/workbench-request-drawer.js:api"
+   ]
+  }
+ }
+}

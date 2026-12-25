@@ -1,0 +1,108 @@
+{
+  "moves": {
+    "foms/areas/order_trash/routes/page.py": {
+      "about": "지우기 · 휴지통 · 되살리기 화면의 주소.",
+      "from": [
+        "foms/web/orders/trash.py:delete_order",
+        "foms/web/orders/trash.py:trash",
+        "foms/web/orders/trash.py:restore_orders"
+      ]
+    },
+    "foms/areas/order_trash/service/trash_rows.py": {
+      "about": "휴지통 목록의 한 줄을 만들고 되살린다.",
+      "from": [
+        "foms/web/orders/trash.py:logger",
+        "foms/web/orders/trash.py:_build_erp_order_options_summary",
+        "foms/web/orders/trash.py:_TRASH_ROW_KEYS",
+        "foms/web/orders/trash.py:_TRASH_COLUMNS",
+        "foms/web/orders/trash.py:TrashDisplayRow",
+        "foms/web/orders/trash.py:_trash_display_row",
+        "foms/web/orders/trash.py:_build_trash_display_orders",
+        "foms/web/orders/trash.py:_invalidate_dashboard_caches_after_delete",
+        "foms/web/orders/trash.py:_restore_trashed_order",
+        "foms/web/orders/trash.py:_flash_restore_result"
+      ]
+    },
+    "foms/areas/order_trash/routes/mobile.py": {
+      "about": "휴대폰에서 지우고 되살리는 주소.",
+      "from": [
+        "foms/api/orders/__init__.py:mobile_delete_order",
+        "foms/api/orders/__init__.py:mobile_restore_order"
+      ]
+    },
+    "foms/areas/order_trash/service/mobile_delete.py": {
+      "about": "휴대폰에서 주문을 지우고 되살린다.",
+      "from": [
+        "foms/api/orders/mobile_delete.py:logger",
+        "foms/api/orders/mobile_delete.py:MOBILE_REASON_CODES",
+        "foms/api/orders/mobile_delete.py:_fail",
+        "foms/api/orders/mobile_delete.py:_actor",
+        "foms/api/orders/mobile_delete.py:_invalidate_caches",
+        "foms/api/orders/mobile_delete.py:_audit",
+        "foms/api/orders/mobile_delete.py:mobile_delete_order_response",
+        "foms/api/orders/mobile_delete.py:mobile_restore_order_response"
+      ]
+    },
+    "foms/areas/order_trash/service/soft_delete.py": {
+      "about": "주문을 휴지통으로 보내고 되살린다.",
+      "from": [
+        "foms/services/orders/soft_delete.py:EVENT_SOFT_DELETED",
+        "foms/services/orders/soft_delete.py:EVENT_RESTORED",
+        "foms/services/orders/soft_delete.py:POLICY_SOFT_DELETE",
+        "foms/services/orders/soft_delete.py:POLICY_RESTORE",
+        "foms/services/orders/soft_delete.py:_DELETED_AT_FORMAT",
+        "foms/services/orders/soft_delete.py:_TRASH_AT_DISPLAY_FORMAT",
+        "foms/services/orders/soft_delete.py:_CACHE_FAMILIES",
+        "foms/services/orders/soft_delete.py:_digest",
+        "foms/services/orders/soft_delete.py:_write_delete_projection",
+        "foms/services/orders/soft_delete.py:read_order_trash",
+        "foms/services/orders/soft_delete.py:_transition",
+        "foms/services/orders/soft_delete.py:soft_delete_order",
+        "foms/services/orders/soft_delete.py:restore_order"
+      ]
+    },
+    "foms/areas/order_trash/service/trash_mirror.py": {
+      "about": "휴지통에 간 주문을 목록용 칸에 맞춘다.",
+      "from": [
+        "foms/services/orders/trash_mirror.py:soft_delete_with_trash_mirror",
+        "foms/services/orders/trash_mirror.py:invalidate_trash_caches"
+      ]
+    },
+    "foms/areas/order_trash/service/mobile_delete_guard.py": {
+      "about": "휴대폰에서 지워도 되는 주문인지 가린다.",
+      "from": [
+        "foms/services/orders/mobile_delete_guard.py:POLICY_ID",
+        "foms/services/orders/mobile_delete_guard.py:GUARD_FREE",
+        "foms/services/orders/mobile_delete_guard.py:GUARD_WARN",
+        "foms/services/orders/mobile_delete_guard.py:GUARD_BLOCKED",
+        "foms/services/orders/mobile_delete_guard.py:_STAGE_GUARD",
+        "foms/services/orders/mobile_delete_guard.py:_GUARD_LABEL",
+        "foms/services/orders/mobile_delete_guard.py:UNDO_WINDOW_SECONDS",
+        "foms/services/orders/mobile_delete_guard.py:stage_guard_for_order",
+        "foms/services/orders/mobile_delete_guard.py:build_mobile_delete_context"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}
