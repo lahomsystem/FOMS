@@ -14,6 +14,10 @@ foms/ 의 레이어 경계는 지금 디렉토리 이름일 뿐이라, 에이전
 따옴표로 감싼 문자열 리터럴로 적지 않는다 — 그러면 CI-DOCSCOPE-01 계약이 이 파일을
 "문서를 읽는 테스트" 로 보고 ci.yml 문서 서브셋 등재를 강제한다.
 
+새 코드(foms/areas · foms/core)와의 경계도 본다. 옛 코드가 구역을 부르는 것은 스위치 문 안에서만 된다
+(``area_gate_scan.py``). 동결할 것이 없어 기준선에 넣지 않는다. foms/core 가 구역이나 옛 화면 코드를 부르는 것과
+구역끼리의 규칙은 ``tests/harness/test_clean_area.py`` 가 이미 막는다.
+
 기준선 재생성(항목이 줄었거나 의도한 구조 변경을 반영할 때) — 저장소 루트에서 한 줄:
 
     PYTHONIOENCODING=utf-8 python -c "import sys; sys.path.insert(0, 'tests/contracts/runtime'); import test_layer_dependency_ratchet as m; print(m.regenerate_baseline())"
@@ -26,12 +30,16 @@ from __future__ import annotations
 
 import ast
 import json
+import sys
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))  # 기준선 재생성은 pytest 없이 이 파일만 읽는다
+from tests.contracts.runtime.area_gate_scan import ungated_calls  # noqa: E402
+
 SCAN_ROOT_NAME = "foms"
 BASELINE_PATH = Path(__file__).resolve().parent / "layer_dependency_baseline.json"
 BASELINE_SCHEMA = "layer-dependency-ratchet/1"
@@ -167,7 +175,7 @@ def _imported_modules(node: ast.stmt, package_parts: list[str]) -> list[str]:
 
 
 @lru_cache(maxsize=1)
-def _scan_violations_cached() -> tuple[tuple[str, ...], tuple[str, ...]]:
+def _scan_violations_cached() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """foms/ 를 한 번만 파싱해 스캔 결과를 튜플로 캐시한다.
 
     테스트마다 452 파일을 다시 파싱하면 같은 워커에서 1.3 초를 그냥 버린다(메인 CI 레인은
@@ -176,16 +184,20 @@ def _scan_violations_cached() -> tuple[tuple[str, ...], tuple[str, ...]]:
     결과를 돌려주지 않는다.
 
     Returns:
-        (forbidden_edges, lazy_imports) 정렬 튜플.
+        (forbidden_edges, lazy_imports, 스위치 문 없이 새 구역을 부른 곳) 정렬 튜플.
     """
     forbidden = set(FORBIDDEN_DIRECTIONS)
     edges: set[str] = set()
     lazy: set[str] = set()
+    ungated: set[str] = set()
     for path in _python_files():
         rel = _relative_posix(path)
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=rel)
         package_parts = _package_parts(rel)
         layer = _file_layer(rel)
+        if "areas" in source:
+            ungated.update(ungated_calls(rel, tree))
         for node, inside_function in _iter_import_nodes(tree, False):
             for module in _imported_modules(node, package_parts):
                 item = f"{rel}::{module}"
@@ -194,7 +206,7 @@ def _scan_violations_cached() -> tuple[tuple[str, ...], tuple[str, ...]]:
                 target = _module_layer(module)
                 if layer is not None and target is not None and (layer, target) in forbidden:
                     edges.add(item)
-    return tuple(sorted(edges)), tuple(sorted(lazy))
+    return tuple(sorted(edges)), tuple(sorted(lazy)), tuple(sorted(ungated))
 
 
 def scan_violations() -> tuple[list[str], list[str]]:
@@ -204,7 +216,7 @@ def scan_violations() -> tuple[list[str], list[str]]:
         (forbidden_edges, lazy_imports). 항목 형식은 둘 다
         "<저장소 상대 소스 경로>::<import 된 점표기 모듈>" 이고 중복은 없다.
     """
-    edges, lazy = _scan_violations_cached()
+    edges, lazy, _ = _scan_violations_cached()
     return list(edges), list(lazy)
 
 
@@ -263,6 +275,14 @@ def test_no_new_lazy_foms_imports() -> None:
     _, lazy = scan_violations()
     added = sorted(set(lazy) - set(_load_baseline()["lazy_imports"]))
     assert not added, _added_report("함수 안 지연 foms import 가 새로 늘었다.", added)
+
+
+def test_old_code_enters_new_areas_only_through_the_switch() -> None:
+    """꺼 둔 구역의 새 코드가 옛 코드를 타고 모든 직원에게 돌면 실패한다."""
+    _, _, ungated = _scan_violations_cached()
+    assert not ungated, (
+        '새 구역은 `if uses_new("<스위치>"):` 안에서만 부른다(docs 의 구역 옮기기 안내 1절).\n' + "\n".join(ungated)
+    )
 
 
 def test_baseline_file_matches_schema() -> None:
