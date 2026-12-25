@@ -61,10 +61,10 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/orders/remake_state.py |  |  |
-| auto_advance_production.main | tools/cron/auto_advance_production.py:157 | 닿는 파일 foms/services/production/auto_advance.py, foms/services/production/auto_advance_early.py, foms/services/production/complete_order.py, foms/services/production/date_groups.py, foms/services/production/factory_constants.py, foms/services/production/factory_marks.py, foms/services/production/floor_alarm.py, foms/services/production/floor_alarm_reads.py, foms/services/production/order_write_helpers.py, foms/services/production/part_constants.py, foms/services/production/part_marks_query.py, foms/services/production/part_progress.py, foms/services/production/ship_dates.py, foms/services/production/start_run.py, foms/services/production/steps.py |  |  |
-| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/orders/remake_state.py |  |  |
-| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/orders/remake_state.py |  |  |
+| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/orders/remake_state.py | 뺌: 뒤에서 도는 일이라 스위치를 켠 뒤의 일로 미뤘다 | 옛 자리 그대로 |
+| auto_advance_production.main | tools/cron/auto_advance_production.py:157 | 닿는 파일 foms/services/production/auto_advance.py, foms/services/production/auto_advance_early.py, foms/services/production/complete_order.py, foms/services/production/date_groups.py, foms/services/production/factory_constants.py, foms/services/production/factory_marks.py, foms/services/production/floor_alarm.py, foms/services/production/floor_alarm_reads.py, foms/services/production/order_write_helpers.py, foms/services/production/part_constants.py, foms/services/production/part_marks_query.py, foms/services/production/part_progress.py, foms/services/production/ship_dates.py, foms/services/production/start_run.py, foms/services/production/steps.py | 뺌: 뒤에서 도는 일이라 스위치를 켠 뒤의 일로 미뤘다 | 옛 자리 그대로 |
+| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/orders/remake_state.py | 뺌: 뒤에서 도는 일이라 스위치를 켠 뒤의 일로 미뤘다 | 옛 자리 그대로 |
+| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/orders/remake_state.py | 뺌: 뒤에서 도는 일이라 스위치를 켠 뒤의 일로 미뤘다 | 옛 자리 그대로 |
 
 ## 빌려 쓰는 곳 (285)
 
@@ -546,18 +546,18 @@
 | foms-production-as-done.js [data-foms-as-done] button | static/js/production/foms-production-as-done.js:116 |  |  |  |
 | foms-production-as-done.js [data-foms-as-done] | static/js/production/foms-production-as-done.js:118 |  |  |  |
 | foms-production-defect-report.js [data-foms-prod-sheet-page] | static/js/production/foms-production-defect-report.js:81 |  |  |  |
-| foms-production-defect-report.js [hidden] | static/js/production/foms-production-defect-report.js:128 |  |  |  |
+| foms-production-defect-report.js [hidden] | static/js/production/foms-production-defect-report.js:128 |  | frontend/production_floor/actions/defect-report.ts (hidden) |  |
 | foms-production-defect-report.js [data-foms-defect-open] | static/js/production/foms-production-defect-report.js:266 |  |  |  |
-| foms-production-defect-report.js [data-foms-defect-report-close] | static/js/production/foms-production-defect-report.js:269 |  |  |  |
-| foms-production-defect-report.js [data-foms-defect-report-reason] | static/js/production/foms-production-defect-report.js:270 |  |  |  |
-| foms-production-defect-report.js [data-foms-defect-report-pick] | static/js/production/foms-production-defect-report.js:272 |  |  |  |
-| foms-production-defect-report.js [data-foms-defect-report-drop] | static/js/production/foms-production-defect-report.js:277 |  |  |  |
-| foms-production-defect-report.js [data-foms-defect-report-send] | static/js/production/foms-production-defect-report.js:278 |  |  |  |
+| foms-production-defect-report.js [data-foms-defect-report-close] | static/js/production/foms-production-defect-report.js:269 |  | frontend/production_floor/actions/defect-report.ts (data-foms-defect-report) |  |
+| foms-production-defect-report.js [data-foms-defect-report-reason] | static/js/production/foms-production-defect-report.js:270 |  | frontend/production_floor/actions/defect-report.ts (data-foms-defect-report-reason) |  |
+| foms-production-defect-report.js [data-foms-defect-report-pick] | static/js/production/foms-production-defect-report.js:272 |  | frontend/production_floor/actions/defect-report.ts (data-foms-defect-report) |  |
+| foms-production-defect-report.js [data-foms-defect-report-drop] | static/js/production/foms-production-defect-report.js:277 |  | frontend/production_floor/actions/defect-report.ts (data-foms-defect-report) |  |
+| foms-production-defect-report.js [data-foms-defect-report-send] | static/js/production/foms-production-defect-report.js:278 |  | frontend/production_floor/actions/defect-report.ts (data-foms-defect-report) |  |
 | foms-production-defect-report.js [data-foms-defect-report-file] | static/js/production/foms-production-defect-report.js:282 |  |  |  |
 | foms-production-defects.js [data-foms-defect-photo] | static/js/production/foms-production-defects.js:150 |  |  |  |
-| foms-production-defects.js [data-foms-defect-act] | static/js/production/foms-production-defects.js:155 |  |  |  |
+| foms-production-defects.js [data-foms-defect-act] | static/js/production/foms-production-defects.js:155 |  | frontend/production_floor/defects/defects-end.ts (data-foms-defect-act) |  |
 | foms-production-defects.js [data-foms-defect] | static/js/production/foms-production-defects.js:158 |  |  |  |
-| foms-production-edit.js [data-foms-prod-edit] | static/js/production/foms-production-edit.js:46 |  |  |  |
+| foms-production-edit.js [data-foms-prod-edit] | static/js/production/foms-production-edit.js:46 |  | frontend/production_floor/home/edit.ts (data-foms-prod-edit) |  |
 | foms-production-flow.js [data-flow-done] | static/js/production/foms-production-flow.js:158 |  |  |  |
 | foms-production-flow.js [data-flow-day] | static/js/production/foms-production-flow.js:204 |  |  |  |
 | foms-production-home-days.js [data-foms-home-daybtn] | static/js/production/foms-production-home-days.js:128 |  |  |  |
@@ -591,7 +591,7 @@
 | foms-production-inspect-photos.js [data-pp-insp-save] | static/js/production/foms-production-inspect-photos.js:214 |  |  |  |
 | foms-production-inspect-photos.js [data-pp-insp-delok] | static/js/production/foms-production-inspect-photos.js:215 |  |  |  |
 | foms-production-materials-stats.js [data-fms-period], [data-fms-factory] | static/js/production/foms-production-materials-stats.js:207 |  |  |  |
-| foms-production-materials.js .dwg | static/js/production/foms-production-materials.js:198, static/js/production/foms-production-materials.js:206 |  |  |  |
+| foms-production-materials.js .dwg | static/js/production/foms-production-materials.js:198, static/js/production/foms-production-materials.js:206 |  | frontend/production_materials/sheet/window.ts (dwg) |  |
 | foms-production-materials.js [data-foms-mat] | static/js/production/foms-production-materials.js:212 |  |  |  |
 | foms-production-parts-claim.js [data-pp-card], [data-pp-away], [data-pp-elsewhere] | static/js/production/foms-production-parts-claim.js:203 |  |  |  |
 | foms-production-parts-claim.js [data-pp-fold] | static/js/production/foms-production-parts-claim.js:226 |  |  |  |
@@ -603,7 +603,7 @@
 | foms-production-parts-finish.js [data-pp-modal-run] | static/js/production/foms-production-parts-finish.js:144, static/js/production/foms-production-parts-finish.js:153 |  |  |  |
 | foms-production-parts-live.js [data-pp-open] | static/js/production/foms-production-parts-live.js:168 |  |  |  |
 | foms-production-parts-live.js [data-pp-card] | static/js/production/foms-production-parts-live.js:169 |  |  |  |
-| foms-production-parts-modal.js [hidden] | static/js/production/foms-production-parts-modal.js:216 |  |  |  |
+| foms-production-parts-modal.js [hidden] | static/js/production/foms-production-parts-modal.js:216 |  | frontend/production_floor/board/modal.ts (hidden) |  |
 | foms-production-parts-near.js [data-pp-act] | static/js/production/foms-production-parts-near.js:32 |  |  |  |
 | foms-production-parts-near.js [data-pp-modal] | static/js/production/foms-production-parts-near.js:33 |  |  |  |
 | foms-production-parts-near.js [data-pp-card], [data-pp-away] | static/js/production/foms-production-parts-near.js:34 |  |  |  |
@@ -628,23 +628,23 @@
 | foms-production-parts.js [data-pp-card], [data-pp-away] | static/js/production/foms-production-parts.js:296 |  |  |  |
 | foms-production-pc-sheet-write.js .foms-prod-page__box | static/js/production/foms-production-pc-sheet-write.js:104, static/js/production/foms-production-pc-sheet-write.js:105 |  |  |  |
 | foms-production-pc-sheet.js [data-foms-home-dayrow] | static/js/production/foms-production-pc-sheet.js:166 |  |  |  |
-| foms-production-pc-sheet.js [data-foms-pc-sheet] | static/js/production/foms-production-pc-sheet.js:262, static/js/production/foms-production-pc-sheet.js:271 |  |  |  |
+| foms-production-pc-sheet.js [data-foms-pc-sheet] | static/js/production/foms-production-pc-sheet.js:262, static/js/production/foms-production-pc-sheet.js:271 |  | frontend/production_floor/pc/sheet.ts (data-foms-pc-sheet) |  |
 | foms-production-pc-sheet.js [data-foms-pc-sheet-act] | static/js/production/foms-production-pc-sheet.js:266 |  |  |  |
 | foms-production-pc-sheet.js [data-foms-pc-sheet-close] | static/js/production/foms-production-pc-sheet.js:268 |  |  |  |
 | foms-production-pen.js [data-pp-pen] | static/js/production/foms-production-pen.js:199 |  |  |  |
-| foms-production-pen.js [data-pp-tool], [data-pp-color], [data-pp-eraser], [data-pp-wmode] | static/js/production/foms-production-pen.js:201 |  |  |  |
+| foms-production-pen.js [data-pp-tool], [data-pp-color], [data-pp-eraser], [data-pp-wmode] | static/js/production/foms-production-pen.js:201 |  | frontend/production_floor/pen/pen.ts (data-pp-tool) |  |
 | foms-production-remake.js [data-foms-remake-step] | static/js/production/foms-production-remake.js:97 |  |  |  |
 | foms-production-remake.js [data-foms-remake-card] | static/js/production/foms-production-remake.js:99 |  |  |  |
 | foms-production-row-return.js button, a[href], [role="button"] | static/js/production/foms-production-row-return.js:43 |  |  |  |
 | foms-production-row-return.js .fph-dr, .fph-wi | static/js/production/foms-production-row-return.js:45 |  |  |  |
-| foms-production-row-return.js a[href] | static/js/production/foms-production-row-return.js:46, static/js/production/foms-production-row-return.js:54 |  |  |  |
+| foms-production-row-return.js a[href] | static/js/production/foms-production-row-return.js:46, static/js/production/foms-production-row-return.js:54 |  | frontend/production_floor/common/row-return.ts (href) |  |
 | foms-production-row-return.js [data-foms-home-grp].is-closed | static/js/production/foms-production-row-return.js:96 |  |  |  |
 | foms-production-rq-image.js [data-pp-rq-no] | static/js/production/foms-production-rq-image.js:57 |  |  |  |
 | foms-production-rq-image.js [data-pp-v-req] | static/js/production/foms-production-rq-image.js:62 |  |  |  |
 | foms-production-rq-image.js [data-pp-note-req] | static/js/production/foms-production-rq-image.js:62 |  |  |  |
-| foms-production-sheet-date.js [data-foms-sheet-date] | static/js/production/foms-production-sheet-date.js:67 |  |  |  |
-| foms-production-sheet-factory.js [data-foms-sheet-factory] | static/js/production/foms-production-sheet-factory.js:78 |  |  |  |
-| foms-production-sheet-factory.js [data-foms-sheet-reopen] | static/js/production/foms-production-sheet-factory.js:88 |  |  |  |
+| foms-production-sheet-date.js [data-foms-sheet-date] | static/js/production/foms-production-sheet-date.js:67 |  | frontend/production_floor/sheet-more/date.ts (data-foms-sheet-date) |  |
+| foms-production-sheet-factory.js [data-foms-sheet-factory] | static/js/production/foms-production-sheet-factory.js:78 |  | frontend/production_floor/sheet-more/factory.ts (data-foms-sheet-factory) |  |
+| foms-production-sheet-factory.js [data-foms-sheet-reopen] | static/js/production/foms-production-sheet-factory.js:88 |  | frontend/production_floor/sheet-more/factory.ts (data-foms-sheet-reopen) |  |
 | foms-production-sheet-page.js [data-foms-sheet-dwg-th] | static/js/production/foms-production-sheet-page.js:255 |  |  |  |
 | foms-production-sheet-page.js [data-foms-sheet-dwg-prev] | static/js/production/foms-production-sheet-page.js:257 |  |  |  |
 | foms-production-sheet-page.js [data-foms-sheet-dwg-next] | static/js/production/foms-production-sheet-page.js:258 |  |  |  |
@@ -652,7 +652,7 @@
 | foms-production-sheet-page.js [data-foms-sheet-step] | static/js/production/foms-production-sheet-page.js:260 |  |  |  |
 | foms-production-sheet-page.js [data-foms-sheet-defect-toggle] | static/js/production/foms-production-sheet-page.js:262 |  |  |  |
 | foms-production-sheet-page.js [data-foms-sheet-defect-reason] | static/js/production/foms-production-sheet-page.js:263 |  |  |  |
-| foms-production-sheet-parts.js [data-foms-sheet-confirm-yes], [data-foms-sheet-confirm-no] | static/js/production/foms-production-sheet-parts.js:257 |  |  |  |
+| foms-production-sheet-parts.js [data-foms-sheet-confirm-yes], [data-foms-sheet-confirm-no] | static/js/production/foms-production-sheet-parts.js:257 |  | frontend/production_floor/sheet/parts-confirm.ts (data-foms-sheet-confirm-yes) |  |
 | foms-production-sheet-parts.js [data-foms-sheet-loglink] | static/js/production/foms-production-sheet-parts.js:262 |  |  |  |
 | foms-production-sheet-parts.js [data-foms-prod-sheet-page] | static/js/production/foms-production-sheet-parts.js:263 |  |  |  |
 | foms-production-sheet-rework.js [data-foms-prod-sheet-page] | static/js/production/foms-production-sheet-rework.js:81 |  |  |  |
@@ -754,19 +754,19 @@
 | foms-remake-report.js <input> data-remake-item | static/js/construction/foms-remake-report.js:80 |  |  |  |
 | foms-remake-report.js <div> data-remake-photo | static/js/construction/foms-remake-report.js:147 |  |  |  |
 | foms-remake-report.js <button> data-remake-act=photo-remove × | static/js/construction/foms-remake-report.js:162 |  |  |  |
-| foms-remake-report.js <input> class= | static/js/construction/foms-remake-report.js:275 |  |  |  |
-| foms-production-as-done.js <button> class= | static/js/production/foms-production-as-done.js:51 | type=button |  |  |
+| foms-remake-report.js <input> class= | static/js/construction/foms-remake-report.js:275 |  | frontend/remake/report/main.ts (input) |  |
+| foms-production-as-done.js <button> class= | static/js/production/foms-production-as-done.js:51 | type=button | frontend/production_floor/actions/as-done.ts (button) |  |
 | foms-production-as-done.js <button> class=fph-asdone | static/js/production/foms-production-as-done.js:57 | type=button |  |  |
 | foms-production-defects.js <button> data-foms-defect-act | static/js/production/foms-production-defects.js:54 | type=button |  |  |
 | foms-production-home-steps.js <button> data-foms-step-undo | static/js/production/foms-production-home-steps.js:208 |  |  |  |
-| foms-production-home.js <input> class= | static/js/production/foms-production-home.js:98 |  |  |  |
+| foms-production-home.js <input> class= | static/js/production/foms-production-home.js:98 |  | frontend/production_floor/home/home-list.ts (input) |  |
 | foms-production-inspect-photos.js <span> data-pp-insp-add + | static/js/production/foms-production-inspect-photos.js:55 |  |  |  |
-| foms-production-inspect-upload.js <button> class= | static/js/production/foms-production-inspect-upload.js:13 |  |  |  |
-| foms-production-inspect-upload.js <input> class= | static/js/production/foms-production-inspect-upload.js:59 |  |  |  |
+| foms-production-inspect-upload.js <button> class= | static/js/production/foms-production-inspect-upload.js:13 |  | frontend/production_floor/board/inspect-upload-cells.ts (button) |  |
+| foms-production-inspect-upload.js <input> class= | static/js/production/foms-production-inspect-upload.js:59 |  | frontend/production_floor/board/inspect-upload-cells.ts (input) |  |
 | foms-production-inspect-upload.js <span> data-foms-no-capture | static/js/production/foms-production-inspect-upload.js:61 |  |  |  |
 | foms-production-inspect-upload.js <div> data-pp-insp-dsee | static/js/production/foms-production-inspect-upload.js:81 |  |  |  |
-| foms-production-materials-admin-view.js <input> class= | static/js/production/foms-production-materials-admin-view.js:29 |  |  |  |
-| foms-production-materials-admin-view.js <button> class= × | static/js/production/foms-production-materials-admin-view.js:48 |  |  |  |
+| foms-production-materials-admin-view.js <input> class= | static/js/production/foms-production-materials-admin-view.js:29 |  | frontend/production_materials/admin/cells.ts (input) |  |
+| foms-production-materials-admin-view.js <button> class= × | static/js/production/foms-production-materials-admin-view.js:48 |  | frontend/production_materials/admin/cells.ts (button) |  |
 | foms-production-materials-admin-view.js <input> class=fpm-cell fpm-addm | static/js/production/foms-production-materials-admin-view.js:59 |  |  |  |
 | foms-production-materials-admin-view.js <tr> data-material-id | static/js/production/foms-production-materials-admin-view.js:85 |  |  |  |
 | foms-production-materials-admin-view.js <button> class=fpm-mini | static/js/production/foms-production-materials-admin-view.js:90 |  |  |  |
@@ -782,9 +782,9 @@
 | foms-production-materials-view.js <button> class=chip add ' + esc(T('+ 다른 번호')) + ' | static/js/production/foms-production-materials-view.js:74 | type=button |  |  |
 | foms-production-materials-view.js <input> class=etcname | static/js/production/foms-production-materials-view.js:122 | type=text |  |  |
 | foms-production-materials-view.js <button> data-mat-undo ' + esc(T('자재 다시 넣기')) + ' | static/js/production/foms-production-materials-view.js:191 | type=button |  |  |
-| foms-production-materials-view.js <input> class= | static/js/production/foms-production-materials-view.js:126 |  |  |  |
+| foms-production-materials-view.js <input> class= | static/js/production/foms-production-materials-view.js:126 |  | frontend/production_materials/sheet/rows.ts (etcname) |  |
 | foms-production-materials-view.js <div> data-d | static/js/production/foms-production-materials-view.js:152 |  |  |  |
-| foms-production-materials.js <a> class= 라 document 잡기 단계(capture)에서 받아 * prevent | static/js/production/foms-production-materials.js:2 |  |  |  |
+| foms-production-materials.js <a> class= 라 document 잡기 단계(capture)에서 받아 * prevent | static/js/production/foms-production-materials.js:2 |  | 없앰: 옛 파일의 설명글을 요소로 잘못 읽은 줄이라 옮길 것이 없다 | 옮길 것 없음 |
 | foms-production-parts-claim.js <button> data-pp-why | static/js/production/foms-production-parts-claim.js:89 |  |  |  |
 | foms-production-parts-claim.js <button> data-pp-act=held | static/js/production/foms-production-parts-claim.js:98 |  |  |  |
 | foms-production-parts-claim.js <button> data-pp-act | static/js/production/foms-production-parts-claim.js:112 |  |  |  |
@@ -792,7 +792,7 @@
 | foms-production-parts-claim.js <span> data-picked-id | static/js/production/foms-production-parts-claim.js:155 |  |  |  |
 | foms-production-parts-claim.js <span> data-pp-notice | static/js/production/foms-production-parts-claim.js:194 |  |  |  |
 | foms-production-parts-crew.js <button> class=foms-prod-home__btn pp-undo | static/js/production/foms-production-parts-crew.js:68 |  |  |  |
-| foms-production-parts-crew.js <button> class= | static/js/production/foms-production-parts-crew.js:75 |  |  |  |
+| foms-production-parts-crew.js <button> class= | static/js/production/foms-production-parts-crew.js:75 |  | frontend/production_floor/board/crew-cells.ts (joinButton) |  |
 | foms-production-parts-crew.js <button> class=foms-prod-home__btn pp-undo 같이\u00a0작업 | static/js/production/foms-production-parts-crew.js:83 |  |  |  |
 | foms-production-parts-crew.js <button> class=foms-prod-home__btn foms-prod-home__btn--pri pp-act pp-restart | static/js/production/foms-production-parts-crew.js:102 |  |  |  |
 | foms-production-parts-crew.js <button> class=foms-prod-home__btn pp-pick-basic | static/js/production/foms-production-parts-crew.js:109, static/js/production/foms-production-parts-crew.js:123 |  |  |  |
@@ -803,13 +803,13 @@
 | foms-production-parts-give.js <button> data-pp-who | static/js/production/foms-production-parts-give.js:60 |  |  |  |
 | foms-production-parts-modal.js <button> data-pp-choice=check | static/js/production/foms-production-parts-modal.js:142 |  |  |  |
 | foms-production-parts-modal.js <button> data-pp-who | static/js/production/foms-production-parts-modal.js:153 |  |  |  |
-| foms-production-parts-viewer.js <button> class= | static/js/production/foms-production-parts-viewer.js:146 |  |  |  |
+| foms-production-parts-viewer.js <button> class= | static/js/production/foms-production-parts-viewer.js:146 |  | frontend/production_floor/board/viewer-draw.ts (data-pp-sheet) |  |
 | foms-production-pc-sheet.js <button> data-foms-pc-sheet-act | static/js/production/foms-production-pc-sheet.js:43 |  |  |  |
 | foms-production-pc-sheet.js <a> class=fpc-sheet__pic | static/js/production/foms-production-pc-sheet.js:61 |  |  |  |
 | foms-production-pc-sheet.js <li> data-key | static/js/production/foms-production-pc-sheet.js:74 |  |  |  |
-| foms-production-pc-sheet.js <span> class= | static/js/production/foms-production-pc-sheet.js:85 |  |  |  |
+| foms-production-pc-sheet.js <span> class= | static/js/production/foms-production-pc-sheet.js:85 |  | frontend/production_floor/pc/sheet-row.ts (span) |  |
 | foms-production-pen.js <span> data-pp-ptag | static/js/production/foms-production-pen.js:120 |  |  |  |
-| foms-production-pen.js <input> class= | static/js/production/foms-production-pen.js:218 |  |  |  |
+| foms-production-pen.js <input> class= | static/js/production/foms-production-pen.js:218 |  | frontend/production_floor/pen/pen.ts (onSlide) |  |
 | foms-packing-factory-view.js <button> class=foms-packing-row__issue-btn 누락 신고 | static/js/shipment/foms-packing-factory-view.js:48 |  |  |  |
 | foms-packing-factory-view.js <button> class=foms-packing-issue-chip | static/js/shipment/foms-packing-factory-view.js:53 |  |  |  |
 | foms-packing-factory-view.js <input> class=foms-packing-row__check | static/js/shipment/foms-packing-factory-view.js:66 |  |  |  |
@@ -827,7 +827,7 @@
 | remake_report_sheet.html <button> data-remake-reason=measure 실측 잘못 | templates/construction/partials/remake_report_sheet.html:26 | type=button |  |  |
 | remake_report_sheet.html <button> data-remake-reason=unknown 모름 | templates/construction/partials/remake_report_sheet.html:27 | type=button |  |  |
 | remake_report_sheet.html <input> data-foms-no-capture | templates/construction/partials/remake_report_sheet.html:34 | type=file |  |  |
-| remake_report_sheet.html <span> aria-label=사진 더하기 + | templates/construction/partials/remake_report_sheet.html:35 |  |  |  |
+| remake_report_sheet.html <span> aria-label=사진 더하기 + | templates/construction/partials/remake_report_sheet.html:35 |  | templates/remake/report_sheet.html (fld-rm-add__box) |  |
 | remake_report_sheet.html <textarea> data-remake-note 내용 | templates/construction/partials/remake_report_sheet.html:38 |  |  |  |
 | remake_report_sheet.html <button> data-remake-rest=1 네, 나머지는 설치 | templates/construction/partials/remake_report_sheet.html:43 | type=button |  |  |
 | remake_report_sheet.html <button> data-remake-rest=0 아니요, 전부 못 함 | templates/construction/partials/remake_report_sheet.html:44 | type=button |  |  |
@@ -864,41 +864,41 @@
 | home_all.html <button> data-foms-home-all={{ 'close' if _open_n == groups ¦ length else 'open' }} | templates/production/partials/home_all.html:22 | type=button |  |  |
 | home_all.html <button> data-foms-home-tog | templates/production/partials/home_all.html:30 | type=button |  |  |
 | home_all.html <a> data-foms-home-job | templates/production/partials/home_all.html:39 |  |  |  |
-| home_body.html <a> href=#foms-remake {{ T('재시공 {n}', n=remake_tab.count) }} | templates/production/partials/home_body.html:11 |  |  |  |
-| home_body.html <a> href={{ home_href(None, nav_part) }} {{ T('날짜') }} | templates/production/partials/home_body.html:20 |  |  |  |
+| home_body.html <a> href=#foms-remake {{ T('재시공 {n}', n=remake_tab.count) }} | templates/production/partials/home_body.html:11 |  | templates/production_floor/partials/home_body.html (fph-rm-chip) |  |
+| home_body.html <a> href={{ home_href(None, nav_part) }} {{ T('날짜') }} | templates/production/partials/home_body.html:20 |  | templates/production_floor/partials/home_body.html (foms-prod-home__navtab) |  |
 | home_body.html <a> data-flow-tab={{ ft }} {{ _tk }}{{ '내 공정' if ft == 'mine' else | templates/production/partials/home_body.html:30 |  |  |  |
-| home_body.html <a> href={{ home_href('steps') }} {{ T('탭 줄: 남은 공정' if defect_tab else '남은 | templates/production/partials/home_body.html:31 |  |  |  |
-| home_body.html <a> href={{ home_href('changes', nav_part) }} {{ T('바뀐 것') }} | templates/production/partials/home_body.html:32 |  |  |  |
-| home_body.html <a> href={{ home_href('defects') }} {{ T('불량') }} | templates/production/partials/home_body.html:33 |  |  |  |
-| home_body.html <a> href={{ home_href('all', nav_part) }} {{ T('찾기') }} | templates/production/partials/home_body.html:34 |  |  |  |
+| home_body.html <a> href={{ home_href('steps') }} {{ T('탭 줄: 남은 공정' if defect_tab else '남은 | templates/production/partials/home_body.html:31 |  | templates/production_floor/partials/home_body.html (foms-prod-home__navtab) |  |
+| home_body.html <a> href={{ home_href('changes', nav_part) }} {{ T('바뀐 것') }} | templates/production/partials/home_body.html:32 |  | templates/production_floor/partials/home_body.html (foms-prod-home__navtab) |  |
+| home_body.html <a> href={{ home_href('defects') }} {{ T('불량') }} | templates/production/partials/home_body.html:33 |  | templates/production_floor/partials/home_body.html (foms-prod-home__navtab) |  |
+| home_body.html <a> href={{ home_href('all', nav_part) }} {{ T('찾기') }} | templates/production/partials/home_body.html:34 |  | templates/production_floor/partials/home_body.html (foms-prod-home__navtab) |  |
 | home_body.html <a> data-foms-erp-no-shell=1 {{ T('자재 목록') }} | templates/production/partials/home_body.html:38 |  |  |  |
 | home_body.html <a> data-foms-erp-no-shell=1 {{ T('자재 통계') }} | templates/production/partials/home_body.html:38 |  |  |  |
 | home_body.html <a> data-foms-home-reload | templates/production/partials/home_body.html:42 |  |  |  |
 | home_changes.html <button> data-kanban-action=change-ack {{ T('확인했어요') }} | templates/production/partials/home_changes.html:29 | type=button |  |  |
-| home_changes.html <a> href={{ home_href('changes', nav_part, done='all') }} {{ T('확인한 것 {n}건 더 보기', n=changes.done_m | templates/production/partials/home_changes.html:41 |  |  |  |
-| home_crew.html <a> href={{ p.href }} {{ p.label }} | templates/production/partials/home_crew.html:14 |  |  |  |
-| home_crew.html <a> href={{ f.href }} {{ (f.key ~ '공장') ¦ factory_chips }} | templates/production/partials/home_crew.html:15 |  |  |  |
-| home_crew.html <a> href={{ p.href }} {{ p.label }} 미정 {{ cw.none.counts[p.key | templates/production/partials/home_crew.html:32 |  |  |  |
+| home_changes.html <a> href={{ home_href('changes', nav_part, done='all') }} {{ T('확인한 것 {n}건 더 보기', n=changes.done_m | templates/production/partials/home_changes.html:41 |  | templates/production_floor/partials/home_changes.html (fph-inbox__more) |  |
+| home_crew.html <a> href={{ p.href }} {{ p.label }} | templates/production/partials/home_crew.html:14 |  | templates/production_floor/partials/home_crew.html (pp-part) |  |
+| home_crew.html <a> href={{ f.href }} {{ (f.key ~ '공장') ¦ factory_chips }} | templates/production/partials/home_crew.html:15 |  | templates/production_floor/partials/home_crew.html (pp-parts--fac) |  |
+| home_crew.html <a> href={{ p.href }} {{ p.label }} 미정 {{ cw.none.counts[p.key | templates/production/partials/home_crew.html:32 |  | templates/production_floor/partials/home_crew.html (fpf-none__btn) |  |
 | home_date.html <a> data-foms-erp-no-shell=1 | templates/production/partials/home_date.html:19 |  |  |  |
 | home_date.html <a> data-foms-erp-no-shell=1 {{ T('{label} {n}건', label=d.label, n=d. | templates/production/partials/home_date.html:41 |  |  |  |
 | home_date_macros.html <button> data-foms-home-more {{ T('그 외 {n}건', n=r.change_more ¦ lengt | templates/production/partials/home_date_macros.html:70 | type=button |  |  |
 | home_date_macros.html <a> data-foms-home-dayrow={{ r.id }} | templates/production/partials/home_date_macros.html:88 |  |  |  |
-| home_date_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }} {{ fph_due(r, false, ship=False) }} | templates/production/partials/home_date_macros.html:111 |  |  |  |
+| home_date_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }} {{ fph_due(r, false, ship=False) }} | templates/production/partials/home_date_macros.html:111 |  | templates/production_floor/partials/home_date_macros.html (fph-wi) |  |
 | home_date_macros.html <a> data-foms-home-revisit-dw {{ T('AS 도면 {n}', n=loop.index) if r.hom | templates/production/partials/home_date_macros.html:151 |  |  |  |
-| home_date_macros.html <button> class= {{ T('생산 완료 취소') }}취소 | templates/production/partials/home_date_macros.html:155 | type=button |  |  |
+| home_date_macros.html <button> class= {{ T('생산 완료 취소') }}취소 | templates/production/partials/home_date_macros.html:155 | type=button | templates/production_floor/partials/home_date_macros.html (fph-asdone) |  |
 | home_date_macros.html <button> class=fph-asdone | templates/production/partials/home_date_macros.html:155 | type=button |  |  |
-| home_date_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }} | templates/production/partials/home_date_macros.html:161 |  |  |  |
+| home_date_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }} | templates/production/partials/home_date_macros.html:161 |  | templates/production_floor/partials/home_date_macros.html (fph-rv__go) |  |
 | home_day_pane.html <a> data-foms-home-partslink {{ T('도면으로 보기') }} | templates/production/partials/home_day_pane.html:14 |  |  |  |
 | home_defects.html <button> data-foms-defect-act=unresolve {{ T('처리 취소') }} | templates/production/partials/home_defects.html:17 | type=button |  |  |
 | home_defects.html <button> data-foms-defect-act=resolve {{ T('처리했어요') }} | templates/production/partials/home_defects.html:17 | type=button |  |  |
 | home_defects.html <a> data-foms-defect-photo {{ T('{name} 불량 사진 크게 보기', name=nm) }} | templates/production/partials/home_defects.html:25 |  |  |  |
-| home_defects.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }} | templates/production/partials/home_defects.html:30 |  |  |  |
-| home_defects.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }} {{ nm }} | templates/production/partials/home_defects.html:37 |  |  |  |
-| home_defects.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }} {{ it.memo }} | templates/production/partials/home_defects.html:38 |  |  |  |
+| home_defects.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }} | templates/production/partials/home_defects.html:30 |  | templates/production_floor/partials/home_defects.html (fpc-nm) |  |
+| home_defects.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }} {{ nm }} | templates/production/partials/home_defects.html:37 |  | templates/production_floor/partials/home_defects.html (fdf-nm) |  |
+| home_defects.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }} {{ it.memo }} | templates/production/partials/home_defects.html:38 |  | templates/production_floor/partials/home_defects.html (fdf-memo) |  |
 | home_mine.html <button> data-flow-day={{ s.key }} | templates/production/partials/home_mine.html:19 | type=button |  |  |
 | home_parts.html <button> data-pp-open {{ c.customer_name }} 도면 {{ c.no }}/{{ c | templates/production/partials/home_parts.html:63 | type=button |  |  |
-| home_parts.html <a> href={{ c.view_url }} | templates/production/partials/home_parts.html:65 |  |  |  |
-| home_parts.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id, day=c.group_day or none) }} aria-label={{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }} {{ c.customer_name }} #{{ c.order_id }} | templates/production/partials/home_parts.html:68 |  |  |  |
+| home_parts.html <a> href={{ c.view_url }} | templates/production/partials/home_parts.html:65 |  | templates/production_floor/partials/home_parts.html (pp-file) |  |
+| home_parts.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id, day=c.group_day or none) }} aria-label={{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }} {{ c.customer_name }} #{{ c.order_id }} | templates/production/partials/home_parts.html:68 |  | templates/production_floor/partials/home_parts.html (pp-sheetlink) |  |
 | home_parts.html <button> data-pp-why={{ c.block.why }} {{ c.block.text }} | templates/production/partials/home_parts.html:110 | type=button |  |  |
 | home_parts.html <button> data-pp-act=held {{ head }} · {{ note }} | templates/production/partials/home_parts.html:113 | type=button |  |  |
 | home_parts.html <button> data-pp-act={{ 'join' if c.state == 'need' else 'take' }} {{ c.restart }} | templates/production/partials/home_parts.html:126 | type=button |  |  |
@@ -917,15 +917,15 @@
 | home_parts.html <button> data-pp-act=undo {{ (pb.part_label ~ ' 완료 취소') if c.state | templates/production/partials/home_parts.html:182 | type=button |  |  |
 | home_parts.html <a> data-pp-pick={{ p.key }} {{ p.label }} | templates/production/partials/home_parts.html:201 |  |  |  |
 | home_parts.html <button> data-pp-mchip 어제부터 내 작업 {{ part_morning.count }}장 | templates/production/partials/home_parts.html:205 | type=button |  |  |
-| home_parts.html <a> href={{ flow.mine_href if flow else home_href(None, dd.part or pb.url_part, dd.key) ~ '#pp-mine' }} aria-label={{ dd.label }} {{ dd.part_label }} 보기 보기 | templates/production/partials/home_parts.html:205 |  |  |  |
-| home_parts.html <a> href={{ home_href('parts', p.key, d.key, factory=pb.url_factory) }} {{ p.label }} | templates/production/partials/home_parts.html:208 |  |  |  |
-| home_parts.html <a> href={{ home_href('parts', pb.part, d.key, factory=f) }} {{ (f ~ '공장') ¦ factory_chips }} | templates/production/partials/home_parts.html:210 |  |  |  |
+| home_parts.html <a> href={{ flow.mine_href if flow else home_href(None, dd.part or pb.url_part, dd.key) ~ '#pp-mine' }} aria-label={{ dd.label }} {{ dd.part_label }} 보기 보기 | templates/production/partials/home_parts.html:205 |  | templates/production_floor/partials/home_parts.html (pp-mpop) |  |
+| home_parts.html <a> href={{ home_href('parts', p.key, d.key, factory=pb.url_factory) }} {{ p.label }} | templates/production/partials/home_parts.html:208 |  | templates/production_floor/partials/home_parts.html (pp-part) |  |
+| home_parts.html <a> href={{ home_href('parts', pb.part, d.key, factory=f) }} {{ (f ~ '공장') ¦ factory_chips }} | templates/production/partials/home_parts.html:210 |  | templates/production_floor/partials/home_parts.html (pp-parts--fac) |  |
 | home_parts.html <button> data-pp-act=bulk | templates/production/partials/home_parts.html:218 | type=button |  |  |
 | home_parts.html <button> data-pp-view=all 남은 도면 | templates/production/partials/home_parts.html:222 | type=button |  |  |
 | home_parts.html <button> data-pp-view=need {{ '내 작업' if pb.mine else '작업 중' }} | templates/production/partials/home_parts.html:226 | type=button |  |  |
 | home_parts.html <button> data-pp-view=done 완료 | templates/production/partials/home_parts.html:228 | type=button |  |  |
 | home_parts.html <summary> class=pp-fold__sum | templates/production/partials/home_parts.html:250 |  |  |  |
-| home_parts.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id, day=c.group_day or none) }} aria-label={{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · 도면 {{ c.no }}/{{ c.of }} {{ c.customer_name }} #{{ c.order_id }} | templates/production/partials/home_parts.html:256 |  |  |  |
+| home_parts.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id, day=c.group_day or none) }} aria-label={{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · 도면 {{ c.no }}/{{ c.of }} {{ c.customer_name }} #{{ c.order_id }} | templates/production/partials/home_parts.html:256 |  | templates/production_floor/partials/home_parts.html (pp-sheetlink) |  |
 | home_parts.html <button> data-pp-why={{ c.elsewhere.why }} {{ c.elsewhere.chip ¦ factory_chips }} | templates/production/partials/home_parts.html:260 | type=button |  |  |
 | home_parts_overlays.html <button> data-pp-modal-close 닫기 | templates/production/partials/home_parts_overlays.html:25 | type=button |  |  |
 | home_parts_overlays.html <button> data-pp-modal-run 확인 | templates/production/partials/home_parts_overlays.html:26 | type=button |  |  |
@@ -988,9 +988,9 @@
 | home_pc_all.html <button> data-foms-home-all={{ 'close' if _open_n == groups ¦ length else 'open' }} | templates/production/partials/home_pc_all.html:19 | type=button |  |  |
 | home_pc_all.html <button> data-foms-home-tog | templates/production/partials/home_pc_all.html:27 | type=button |  |  |
 | home_pc_band.html <button> data-foms-prod-edit=off 그만 고치기 | templates/production/partials/home_pc_band.html:3 | type=button |  |  |
-| home_pc_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }} | templates/production/partials/home_pc_macros.html:40 |  |  |  |
+| home_pc_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }} | templates/production/partials/home_pc_macros.html:40 |  | templates/production_floor/partials/home_pc_macros.html (fpc-nm) |  |
 | home_pc_macros.html <span> data-tip={{ tip }} {{ tip }} | templates/production/partials/home_pc_macros.html:68 |  |  |  |
-| home_pc_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }} | templates/production/partials/home_pc_macros.html:102 |  |  |  |
+| home_pc_macros.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }} | templates/production/partials/home_pc_macros.html:102 |  | templates/production_floor/partials/home_pc_macros.html (fpc-nm) |  |
 | home_pc_macros.html <a> data-foms-step-cards {{ r.step_block.text }} | templates/production/partials/home_pc_macros.html:140 |  |  |  |
 | home_pc_macros.html <button> data-foms-home-step-done | templates/production/partials/home_pc_macros.html:140 | type=button |  |  |
 | home_pc_sheet.html <button> data-foms-pc-sheet-close 닫기 | templates/production/partials/home_pc_sheet.html:21 | type=button |  |  |
@@ -998,13 +998,13 @@
 | home_pc_sheet.html <button> data-foms-pc-sheet-act=ask-yes 제작 완료 | templates/production/partials/home_pc_sheet.html:29 | type=button |  |  |
 | home_pc_steps.html <button> data-foms-home-steptab={{ q.key }} {{ q.label }} | templates/production/partials/home_pc_steps.html:8 | type=button |  |  |
 | home_pc_tools.html <button> data-foms-prod-edit={{ 'off' if edit_on else 'on' }} | templates/production/partials/home_pc_tools.html:4 | type=button |  |  |
-| home_remake.html <a> href={{ p.view_url }} | templates/production/partials/home_remake.html:18 |  |  |  |
-| home_remake.html <a> href={{ c.drawing.view_url }} | templates/production/partials/home_remake.html:20 |  |  |  |
+| home_remake.html <a> href={{ p.view_url }} | templates/production/partials/home_remake.html:18 |  | templates/remake/factory_cards.html (fph-rm__pic) |  |
+| home_remake.html <a> href={{ c.drawing.view_url }} | templates/production/partials/home_remake.html:20 |  | templates/remake/factory_cards.html (fph-rm__draw) |  |
 | home_remake.html <button> data-foms-remake-step=start {{ T('제작 중') if c.status != 'TO_FACTORY' | templates/production/partials/home_remake.html:24 | type=button |  |  |
 | home_remake.html <button> data-foms-remake-step=done {{ T('제작 완료 → 출고로') }} | templates/production/partials/home_remake.html:25 | type=button |  |  |
 | home_step_panel.html <a> data-foms-step-name {{ p.name }} | templates/production/partials/home_step_panel.html:8 |  |  |  |
 | home_step_panel.html <button> data-foms-step-view={{ p.pic.files ¦ tojson ¦ forceescape }} {{ T('도면 크게 보기') }} | templates/production/partials/home_step_panel.html:11 | type=button |  |  |
-| home_step_panel.html <a> href={{ p.pic.href }} | templates/production/partials/home_step_panel.html:13 |  |  |  |
+| home_step_panel.html <a> href={{ p.pic.href }} | templates/production/partials/home_step_panel.html:13 |  | templates/production_floor/partials/home_step_panel.html (fph-sp__pic) |  |
 | home_step_panel.html <a> data-foms-step-cards | templates/production/partials/home_step_panel.html:29 |  |  |  |
 | home_step_panel.html <button> data-foms-step-finish | templates/production/partials/home_step_panel.html:33 | type=button |  |  |
 | home_step_panel.html <button> data-foms-defect-open | templates/production/partials/home_step_panel.html:36 | type=button |  |  |
@@ -1015,7 +1015,7 @@
 | home_steps.html <a> data-foms-erp-no-shell=1 | templates/production/partials/home_steps.html:28 |  |  |  |
 | home_steps.html <a> data-foms-step-cards {{ r.step_block.text }} | templates/production/partials/home_steps.html:41 |  |  |  |
 | home_steps.html <button> data-foms-home-step-done | templates/production/partials/home_steps.html:45 | type=button |  |  |
-| home_steps.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }} | templates/production/partials/home_steps.html:56 |  |  |  |
+| home_steps.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }} | templates/production/partials/home_steps.html:56 |  | templates/production_floor/partials/home_steps.html (fph-nx) |  |
 | home_steps.html <button> data-foms-step-retry {{ T('다시 해 보기') }} | templates/production/partials/home_steps.html:65 | type=button |  |  |
 | lang_toggle.html <button> data-lang=ko 한 | templates/production/partials/lang_toggle.html:9 | type=button |  |  |
 | lang_toggle.html <button> data-lang=en EN | templates/production/partials/lang_toggle.html:9 | type=button |  |  |
@@ -1036,13 +1036,13 @@
 | sheet_step_confirm.html <button> data-foms-sheet-confirm-no {{ T('닫기') if prod_lang() == 'en' else ' | templates/production/partials/sheet_step_confirm.html:11 | type=button |  |  |
 | sheet_step_confirm.html <button> data-foms-sheet-confirm-yes {{ T('완료') }} | templates/production/partials/sheet_step_confirm.html:12 | type=button |  |  |
 | sheet.html <a> data-foms-prod-back | templates/production/sheet.html:27 |  |  |  |
-| sheet.html <a> href={{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id) }} {{ T('상세') }} | templates/production/sheet.html:37 |  |  |  |
-| sheet.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=order.id, day=d.day) }} | templates/production/sheet.html:55 |  |  |  |
+| sheet.html <a> href={{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id) }} {{ T('상세') }} | templates/production/sheet.html:37 |  | templates/production_floor/sheet.html (foms-prod-page__btn--ghost) |  |
+| sheet.html <a> href={{ url_for('erp_production_page.erp_production_sheet_page', order_id=order.id, day=d.day) }} | templates/production/sheet.html:55 |  | templates/production_floor/sheet.html (foms-prod-page__day) |  |
 | sheet.html <button> data-foms-sheet-dwg-open {{ T('도면 크게 보기') }} | templates/production/sheet.html:60 | type=button |  |  |
 | sheet.html <button> data-foms-sheet-dwg-prev {{ T('이전 도면') }} | templates/production/sheet.html:64 | type=button |  |  |
 | sheet.html <button> data-foms-sheet-dwg-next {{ T('다음 도면') }} | templates/production/sheet.html:65 | type=button |  |  |
 | sheet.html <button> data-foms-sheet-dwg-th={{ _k.i }} {{ T('AS 도면 {nums}', nums=f.as_no) if f. | templates/production/sheet.html:79 | type=button |  |  |
-| sheet.html <a> href={{ f.view }} | templates/production/sheet.html:88 |  |  |  |
+| sheet.html <a> href={{ f.view }} | templates/production/sheet.html:88 |  | templates/production_floor/sheet.html (foms-prod-page__th--file) |  |
 | sheet.html <div> data-foms-pc-sheet={{ s.key }} {{ _inner }} | templates/production/sheet.html:124 |  |  |  |
 | sheet.html <a> data-foms-sheet-line={{ s.key }} {{ _inner }} | templates/production/sheet.html:125 |  |  |  |
 | sheet.html <button> data-foms-sheet-step={{ s.key }} | templates/production/sheet.html:131, templates/production/sheet.html:136 | type=button |  |  |
@@ -1088,15 +1088,15 @@
 | foms-remake-report.js data-remake-item | static/js/construction/foms-remake-report.js:83 |  |  |  |
 | foms-remake-report.js data-remake-photo | static/js/construction/foms-remake-report.js:149 |  |  |  |
 | foms-remake-report.js data-remake-act | static/js/construction/foms-remake-report.js:165 |  |  |  |
-| foms-production-as-done.js data-foms-as-done-bound | static/js/production/foms-production-as-done.js:11 |  |  |  |
-| foms-production-defect-report.js data-foms-defect-report-bound | static/js/production/foms-production-defect-report.js:121 |  |  |  |
-| foms-production-defects.js data-foms-defects-bound | static/js/production/foms-production-defects.js:17 |  |  |  |
+| foms-production-as-done.js data-foms-as-done-bound | static/js/production/foms-production-as-done.js:11 |  | frontend/production_floor/lib/start.ts (data-started) |  |
+| foms-production-defect-report.js data-foms-defect-report-bound | static/js/production/foms-production-defect-report.js:121 |  | frontend/production_floor/lib/start.ts (data-started) |  |
+| foms-production-defects.js data-foms-defects-bound | static/js/production/foms-production-defects.js:17 |  | frontend/production_floor/lib/start.ts (data-started) |  |
 | foms-production-defects.js data-foms-defect-act | static/js/production/foms-production-defects.js:56 |  |  |  |
-| foms-production-home-days.js data-foms-home-days-bound | static/js/production/foms-production-home-days.js:15 |  |  |  |
+| foms-production-home-days.js data-foms-home-days-bound | static/js/production/foms-production-home-days.js:15 |  | frontend/production_floor/lib/start.ts (data-started) |  |
 | foms-production-home-steppane.js data-state | static/js/production/foms-production-home-steppane.js:39 |  |  |  |
-| foms-production-home-steps.js data-foms-home-steps-bound | static/js/production/foms-production-home-steps.js:26 |  |  |  |
+| foms-production-home-steps.js data-foms-home-steps-bound | static/js/production/foms-production-home-steps.js:26 |  | frontend/production_floor/lib/start.ts (data-started) |  |
 | foms-production-home-steps.js data-foms-step-undo | static/js/production/foms-production-home-steps.js:211 |  |  |  |
-| foms-production-home.js data-foms-home-bound | static/js/production/foms-production-home.js:18 |  |  |  |
+| foms-production-home.js data-foms-home-bound | static/js/production/foms-production-home.js:18 |  | frontend/production_floor/lib/start.ts (data-started) |  |
 | foms-production-home.js data-foms-home-all | static/js/production/foms-production-home.js:56 |  |  |  |
 | foms-production-inspect-photos.js data-pp-insp | static/js/production/foms-production-inspect-photos.js:30 |  |  |  |
 | foms-production-inspect-photos.js data-pp-insp-see | static/js/production/foms-production-inspect-photos.js:53 |  |  |  |
@@ -1146,7 +1146,7 @@
 | foms-production-parts.js data-in-need | static/js/production/foms-production-parts.js:139 |  |  |  |
 | foms-production-parts.js data-in-done | static/js/production/foms-production-parts.js:140 |  |  |  |
 | foms-production-parts.js data-pp-first | static/js/production/foms-production-parts.js:214 |  |  |  |
-| foms-production-pc-sheet.js data-foms-pc-sheet-bound | static/js/production/foms-production-pc-sheet.js:18 |  |  |  |
+| foms-production-pc-sheet.js data-foms-pc-sheet-bound | static/js/production/foms-production-pc-sheet.js:18 |  | frontend/production_floor/lib/start.ts (data-started) |  |
 | foms-production-pc-sheet.js data-foms-pc-sheet-act | static/js/production/foms-production-pc-sheet.js:45 |  |  |  |
 | foms-production-pc-sheet.js data-label | static/js/production/foms-production-pc-sheet.js:46 |  |  |  |
 | foms-production-pc-sheet.js data-key | static/js/production/foms-production-pc-sheet.js:47, static/js/production/foms-production-pc-sheet.js:75 |  |  |  |
@@ -1177,12 +1177,12 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| foms-production-home-days.js foms:prod-home-day-loaded | static/js/production/foms-production-home-days.js:100 |  |  |  |
-| foms-production-parts-sync.js foms:part-card-updated | static/js/production/foms-production-parts-sync.js:134 |  |  |  |
-| foms-production-parts-sync.js foms:prod-parts-synced | static/js/production/foms-production-parts-sync.js:195 |  |  |  |
-| foms-production-parts.js foms:part-card-updated | static/js/production/foms-production-parts.js:148 |  |  |  |
-| foms-production-parts.js foms:prod-parts-written | static/js/production/foms-production-parts.js:229 |  |  |  |
-| foms-production-sheet-parts.js foms:sheet-steps | static/js/production/foms-production-sheet-parts.js:109 |  |  |  |
+| foms-production-home-days.js foms:prod-home-day-loaded | static/js/production/foms-production-home-days.js:100 |  | frontend/production_floor/home/days.ts (prod-home-day-loaded) |  |
+| foms-production-parts-sync.js foms:part-card-updated | static/js/production/foms-production-parts-sync.js:134 |  | frontend/production_floor/board/sync-marks.ts (part-card-updated) |  |
+| foms-production-parts-sync.js foms:prod-parts-synced | static/js/production/foms-production-parts-sync.js:195 |  | frontend/production_floor/board/sync.ts (prod-parts-synced) |  |
+| foms-production-parts.js foms:part-card-updated | static/js/production/foms-production-parts.js:148 |  | frontend/production_floor/board/parts-cards.ts (part-card-updated) |  |
+| foms-production-parts.js foms:prod-parts-written | static/js/production/foms-production-parts.js:229 |  | frontend/production_floor/board/parts-answer.ts (prod-parts-written) |  |
+| foms-production-sheet-parts.js foms:sheet-steps | static/js/production/foms-production-sheet-parts.js:109 |  | frontend/production_floor/sheet/parts.ts (sheet-steps) |  |
 
 ## 화면이 넘기는 주소 (8)
 
@@ -1251,7 +1251,7 @@
 | production_runs.id | foms/api/production/orders.py, foms/services/production/floor_alarm_timed.py, foms/services/production/order_write_helpers.py, foms/services/production/part_mark_write.py, foms/services/production/part_marks_query.py, foms/services/production/start_run.py, foms/services/production_read_model.py, foms/services/production_sheet_view.py |  |  |  |
 | production_runs.order_id | foms/api/production/orders.py, foms/services/production/floor_alarm_timed.py, foms/services/production/order_write_helpers.py, foms/services/production/part_mark_write.py, foms/services/production/part_marks_query.py, foms/services/production/start_run.py, foms/services/production_read_model.py, foms/services/production_sheet_view.py |  |  |  |
 | production_runs.status | foms/api/production/orders.py, foms/services/production/order_write_helpers.py, foms/services/production/part_mark_write.py |  |  |  |
-| production_runs.defects | foms/api/production/orders.py |  |  |  |
+| production_runs.defects | foms/api/production/orders.py |  | foms/areas/production_steps/service/defect.py (defects) |  |
 | production_runs.is_current | foms/api/production/orders.py, foms/services/production/floor_alarm_timed.py, foms/services/production/order_write_helpers.py, foms/services/production/part_marks_query.py, foms/services/production/start_run.py, foms/services/production_read_model.py, foms/services/production_sheet_view.py |  |  |  |
 | production_runs.created_at | foms/api/production/orders.py, foms/services/production/floor_alarm_timed.py, foms/services/production_read_model.py |  |  |  |
 | users.id | foms/api/production/orders.py, foms/api/production/part_history.py, foms/services/notifications/remake_notice.py, foms/services/production/floor_alarm_reads.py, foms/services/production/order_card_carry.py, foms/services/production/part_mark_write.py, foms/services/production/part_receivers.py, foms/services/production_home_changes.py |  |  |  |
@@ -1297,7 +1297,7 @@
 | order_construction_attempts.fail_detail | foms/services/orders/remake_service.py |  |  |  |
 | order_construction_attempts.evidence | foms/services/orders/remake_service.py |  |  |  |
 | order_construction_attempts.is_current | foms/services/orders/remake_service.py |  |  |  |
-| order_construction_attempts.created_at | foms/services/orders/remake_service.py |  |  |  |
+| order_construction_attempts.created_at | foms/services/orders/remake_service.py |  | foms/areas/remake/service/remake_service.py (created_at) |  |
 | orders.notes | foms/services/production/auto_advance.py, foms/services/production_sheet_view.py, foms/web/production/home.py |  |  |  |
 | order_attachments.storage_key | foms/services/production/defect_board_read.py, foms/services/production/remake_rows.py |  |  |  |
 | production_defects.memo | foms/services/production/defect_board_read.py, foms/services/production/defect_write.py |  |  |  |
@@ -1342,8 +1342,8 @@
 | production_inspect_photos.upload_token | foms/services/production/inspect_photo_write.py, foms/services/production/inspect_photos.py |  |  |  |
 | production_inspect_photos.created_by_name | foms/services/production/inspect_photo_write.py, foms/services/production/inspect_photos.py |  |  |  |
 | production_inspect_photos.created_at | foms/services/production/inspect_photo_write.py, foms/services/production/inspect_photos.py |  |  |  |
-| production_inspect_photos.deleted_by_user_id | foms/services/production/inspect_photo_write.py |  |  |  |
-| production_inspect_photos.deleted_by_name | foms/services/production/inspect_photo_write.py |  |  |  |
+| production_inspect_photos.deleted_by_user_id | foms/services/production/inspect_photo_write.py |  | foms/areas/production_marks/service/inspect_photo_write.py (deleted_by_user_id) |  |
+| production_inspect_photos.deleted_by_name | foms/services/production/inspect_photo_write.py |  | foms/areas/production_marks/service/inspect_photo_write.py (deleted_by_name) |  |
 | production_inspect_photos.deleted_at | foms/services/production/inspect_photo_write.py, foms/services/production/inspect_photos.py |  |  |  |
 | production_materials.id | foms/services/production/materials.py, foms/services/production/materials_stats.py, foms/services/production/materials_write.py |  |  |  |
 | production_materials.name | foms/services/production/materials.py, foms/services/production/materials_stats.py, foms/services/production/materials_write.py |  |  |  |
