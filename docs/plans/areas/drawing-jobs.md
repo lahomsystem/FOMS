@@ -21,6 +21,7 @@
 - 틀린 사본 840곳 모두 돌림. 놓친 자리 메우는 중. 다시 돌리기: python /tmp/r19-d1-again.py <놓침 목록> '<시험>' <결과> 1/1
 - 놓친 자리 메움(장면 셋 · 보는 사람 없음 · 안내 글 · items.0 꼴). 놓친 것만 다시 돌리는 중(/tmp/r19-d1-a-*.txt)
 - 조각 화면 머리글 · 고객 요청 꼴 고침, 115 passed. 마지막 되짚기 도는 중
+- 끝. 보고만 남음
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -38,6 +39,7 @@
 - 새 파일 다 씀(cards/{transfer-fix,-form,fix,handoff,cancel-warn-mobile}+main, entries.json). 다음: 시험 4벌
 - tests/frontend/drawing_detail/transfer-screen.ts(도우미) 씀. 다음 transfer-fix.test, handoff.test, cancel-warn.test, drawing-fix.test
 - 시험 4벌 다 씀. 다음 돌려 고치기 → 표 R19-d2c(.by_hand) → 틀린 사본 → build
+tsc·vitest(372)·moved_same rc0. 표 다 씀. 남은 것: 틀린 사본(/tmp/r19-d2c-wrong.json) → build · clean_area → 보고
 
 ## 작업 d2c — 작업실 상세의 전달 고치기 · 전달 창 · 휴대폰 취소 알림 · 도면 고치기 단추 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
