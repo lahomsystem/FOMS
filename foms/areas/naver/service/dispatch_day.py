@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -25,6 +25,30 @@ from foms.areas.naver.service.link_state import household_key
 from models import ExternalOrderLink
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.bulk_dispatch")
+
+HouseholdKey = tuple[str, str, str]
+
+
+@dataclass(frozen=True)
+class _DaySplit:
+    """그날 모집단에 든 상품주문을 보낼 것과 보낸 것으로 나눈 연결 줄 id.
+
+    Attributes:
+        pending: 아직 발송 전인 것.
+        sendable: ``pending`` 가운데 실제로 네이버로 나갈 것.
+        claim_excluded: ``pending`` 가운데 클레임이 걸려 빠진 것.
+        sent: 이미 나간 것.
+    """
+
+    pending: list[int]
+    sendable: list[int]
+    claim_excluded: list[int]
+    sent: list[int]
+
+    @property
+    def rest_is_claimed(self) -> bool:
+        """나간 것이 있고, 남은 것은 클레임 때문에 하나도 보낼 수 없는가."""
+        return bool(self.sent) and bool(self.pending) and not self.sendable and bool(self.claim_excluded)
 
 
 def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTarget]:
@@ -49,21 +73,7 @@ def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTar
     if not day_links:
         return []
 
-    day_ids = {row.id for row in day_links}
-    groups: dict[tuple[str, str, str], list[ExternalOrderLink]] = {}
-    for row in _expand_households(session, day_links):
-        groups.setdefault(household_key(row), []).append(row)
-
-    kept: list[tuple[tuple[str, str, str], list[ExternalOrderLink], list[int]]] = []
-    for key, links in groups.items():
-        mine = [row.id for row in links if row.id in day_ids]
-        if not mine:
-            # 그날 모집단 링크가 하나도 없는 집은 애초에 우리 대상이 아니다(1차 축이
-            # 넓게 걷어온 형제 집). 여기서 안 거르면 남의 집이 목록에 뜬다.
-            continue
-        links.sort(key=lambda row: row.id)
-        kept.append((key, links, sorted(mine)))
-
+    kept = _day_households(session, day_links)
     display = _order_display(
         session,
         {row.order_id for _, links, _ in kept for row in links if row.order_id},
@@ -82,13 +92,35 @@ def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTar
     return targets
 
 
+def _day_households(
+    session: Session, day_links: list[ExternalOrderLink],
+) -> list[tuple[HouseholdKey, list[ExternalOrderLink], list[int]]]:
+    """그날 링크가 속한 집마다 집 열쇠 · 집 전체 링크 · 그날 모집단에 든 링크 id 를 모은다.
+
+    주문번호로 넓게 걷으면 그날 링크가 하나도 없는 남의 집도 딸려 온다. 그런 집은 뺀다.
+    링크와 id 는 id 오름차순이다.
+    """
+    day_ids = {row.id for row in day_links}
+    groups: dict[HouseholdKey, list[ExternalOrderLink]] = {}
+    for row in _expand_households(session, day_links):
+        groups.setdefault(household_key(row), []).append(row)
+
+    kept: list[tuple[HouseholdKey, list[ExternalOrderLink], list[int]]] = []
+    for key, links in groups.items():
+        mine = [row.id for row in links if row.id in day_ids]
+        if not mine:
+            continue
+        links.sort(key=lambda row: row.id)
+        kept.append((key, links, sorted(mine)))
+    return kept
+
+
 def _mark_repay_superseded(targets: list[BulkDispatchTarget]) -> None:
-    """취소 확정 뒤 **재결제 집으로 이미 나간** 집을 `superseded` 로 바꾼다 (2026-09-02).
+    """취소 확정 뒤 **재결제 집으로 이미 나간** 집을 `superseded` 로 바꾼다.
 
     고객이 취소하고 다시 결제하면 같은 ERP 주문에 집이 둘 붙는다. 발송은 재결제 집으로
     나가는데, 옛 집은 보낼 게 남은 채 취소가 걸려 있어 `보낼 수 없음` 빨간 줄로 **매일**
-    남는다(운영 #5087 문영미 — 옛 집 ``2026090197104651`` 취소 확정 5건, 재결제 집
-    ``2026090230890571`` 이 2026-09-02 발송 완료). 사람이 매일 같은 줄을 다시 판단한다.
+    남는다. 그러면 사람이 매일 같은 줄을 다시 판단해야 한다.
 
     조건 셋을 **모두** 만족할 때만 내린다:
 
@@ -161,7 +193,64 @@ def all_money_back_settled(snapshots: list[Any]) -> bool:
     )
 
 
-def _build_target(key: tuple[str, str, str], links: list[ExternalOrderLink],
+def _split_day_links(links: list[ExternalOrderLink], day_link_ids: list[int]) -> _DaySplit:
+    """그날 링크를 보낼 것 · 클레임으로 빠진 것 · 나간 것으로 나눈다.
+
+    클레임이 걸린 행과 우리가 부분 취소한 행은 그날 모집단에 있어도 네이버로 나가지 않는다.
+    :func:`fulfillment.dispatch_order` 가 실제로 보내는 수와 화면의 수가 같도록 여기서도 뺀다.
+    """
+    by_id = {row.id: row for row in links}
+    pending = [lid for lid in day_link_ids if not _is_dispatched(by_id[lid])]
+    claimed_ids = {row.id for row in claim_blocked_rows(links)}
+    skip_ids = claimed_ids | {row.id for row in links if is_partial_canceled(row)}
+    return _DaySplit(
+        pending=pending,
+        sendable=[lid for lid in pending if lid not in skip_ids],
+        claim_excluded=[lid for lid in pending if lid in claimed_ids],
+        sent=[lid for lid in day_link_ids if lid not in set(pending)],
+    )
+
+
+def _first_failure(day_links: list[ExternalOrderLink]) -> str:
+    """그날 링크에 남은 첫 발송 실패 사유. 없으면 빈 글자."""
+    for link in day_links:
+        failure = _dispatch_failure(link)
+        if failure:
+            return failure
+    return ""
+
+
+def _unsendable_reason(links: list[ExternalOrderLink], split: _DaySplit) -> str:
+    """이 집을 지금 보낼 수 없는 까닭. 보낼 수 있거나 더 보낼 것이 없으면 빈 글자.
+
+    집을 막는 까닭이 없는데 그날 보낼 것이 모두 빠졌으면 왜 빠졌는지를 말한다. 우리가 부분
+    취소한 것만 남은 집에 클레임이 걸렸다고 말하면, 담당자가 판매자센터에서 있지도 않은
+    클레임을 찾게 된다. 나간 것이 있고 남은 것이 클레임뿐이면 끝난 집이라 까닭을 비운다.
+    """
+    if not split.pending:
+        return ""
+    reason = _blocking_reason(links)
+    if reason or split.sendable or split.rest_is_claimed:
+        return reason
+    if split.claim_excluded:
+        return "취소·반품·교환이 걸린 주문입니다 — 판매자센터에서 처리하세요."
+    return "취소한 상품주문만 남았습니다 — 보낼 상품주문이 없습니다."
+
+
+def _household_state(split: _DaySplit, *, reason: str, failure: str) -> str:
+    """집의 상태 하나를 고른다. 차례가 곧 규칙이라 먼저 걸린 것이 답이다.
+
+    막힌 집은 실패 기록이 있어도 ``blocked`` 다. 다시 보내도 서버가 막는다. 그래서
+    ``failed`` 인 집은 늘 다시 보낼 수 있는 집이다.
+    """
+    if not split.pending or split.rest_is_claimed:
+        return "sent"
+    if reason:
+        return "blocked"
+    return "failed" if failure else "pending"
+
+
+def _build_target(key: HouseholdKey, links: list[ExternalOrderLink],
                   day_link_ids: list[int],
                   display: dict[int, tuple[str, bool]]) -> BulkDispatchTarget:
     """집 1개의 상태를 조립한다.
@@ -171,90 +260,36 @@ def _build_target(key: tuple[str, str, str], links: list[ExternalOrderLink],
         links: 집 전체 링크(id 오름차순).
         day_link_ids: 그중 그날 모집단에 속한 링크 id.
         display: :func:`_order_display` 결과.
-
-    Returns:
-        조립된 집 1개.
     """
     by_id = {row.id: row for row in links}
-    pending = [lid for lid in day_link_ids if not _is_dispatched(by_id[lid])]
-    # 클레임 행·우리가 부분 취소한 행은 그날 모집단에 있어도 네이버로 나가지 않는다 —
-    # 서버 :func:`fulfillment.dispatch_order` 의 ``todo`` 와 같은 수를 세려고 화면도
-    # 같은 자리에서 뺀다(2026-09-14).
-    claimed_ids = {row.id for row in claim_blocked_rows(links)}
-    skip_ids = claimed_ids | {row.id for row in links if is_partial_canceled(row)}
-    sendable = [lid for lid in pending if lid not in skip_ids]
-    claim_excluded = [lid for lid in pending if lid in claimed_ids]
-    sent = [lid for lid in day_link_ids if lid not in set(pending)]
+    split = _split_day_links(links, day_link_ids)
     order_ids = sorted({row.order_id for row in links if row.order_id})
     seen = [display[oid] for oid in order_ids if oid in display]
-
-    stamps = [_sent_stamp(by_id[lid]) for lid in sent]
+    stamps = [_sent_stamp(by_id[lid]) for lid in split.sent]
     times = sorted(text for text, _naver in stamps if text)
-    # 실패는 **아직 보낼 게 남은 집에만** 말한다. 전부 나간 집의 옛 실패 기록을 빨갛게
-    # 띄우면 화면이 "발송됐는데 실패했다"고 말한다 — 판매자센터 수동 발송분이 정확히
-    # 그 모양으로 실패 표식을 남긴다(워커가 "이미 발송 기록이 있습니다"로 되돌려보낸다).
-    failure = ""
-    if pending:
-        for lid in day_link_ids:
-            failure = _dispatch_failure(by_id[lid])
-            if failure:
-                break
-    reason = _blocking_reason(links) if pending else ""
-    # 집에는 보낼 행이 남았는데 **그날 모집단 쪽**이 전부 빠진 경우 — 침묵하면 화면이
-    # `보낼 수 없음` 을 사유 없이 낸다. 사람이 읽을 사유를 반드시 낸다.
-    # 사유는 **왜 빠졌는지로 갈라 낸다.** 이 자리에 오는 흔한 경우는 구매자 클레임이
-    # 아니라 **우리가 부분 취소한 행만 남은 집**이다 — 걸리지도 않은 클레임을 사유로
-    # 말하면 담당자가 판매자센터를 열어 아무것도 못 찾는다.
-    if pending and not sendable and not reason:
-        if claim_excluded and sent:
-            # 보낼 것을 **다 보낸** 집이다(2026-09-14 운영 #5245: 5건 중 4건 발송,
-            # 남은 1건은 구매자가 취소 확정한 건). 여기서 `보낼 수 없음` 이라고 쓰면
-            # 화면이 "0건인데 못 보낸다"는 모순을 말하고, 담당자를 판매자센터로
-            # 보내 아무 할 일도 없는 화면을 열게 한다. 남은 건이 전부 클레임이면
-            # 그 집은 **끝난 집**이다 — 아래에서 state 를 sent 로 둔다.
-            reason = ""
-        elif claim_excluded:
-            reason = "취소·반품·교환이 걸린 주문입니다 — 판매자센터에서 처리하세요."
-        else:
-            reason = "취소한 상품주문만 남았습니다 — 보낼 상품주문이 없습니다."
-    # 순서가 뜻이다: **막힘이 실패를 이긴다.** 둘 다인 집에 "실패"라고 쓰면 화면이 다시
-    # 보내기를 권하게 되고, 그 재시도는 서버 가드에 그대로 막힌다(발주확인이 먼저다).
-    # 이 순서 덕에 ``state == "failed"`` 인 집은 **항상** 보낼 수 있는 집이고, 그래서
-    # 줄마다 붙는 재시도 버튼이 언제나 뜻이 있다.
-    # 남은 행이 전부 클레임이고 이미 나간 건이 있으면 **끝난 집**이다 — `pending` 이
-    # 비지 않았다는 이유로 `blocked` 로 두면 화면이 "0건인데 보낼 수 없음" 이라고 말한다.
-    settled_by_claim = bool(sent) and bool(pending) and not sendable and bool(claim_excluded)
-    if not pending or settled_by_claim:
-        state = "sent"
-    elif reason:
-        state = "blocked"
-    elif failure:
-        state = "failed"
-    else:
-        state = "pending"
-    # 집 전체가 취소·반품 **확정**인가 — 재결제 짝 판정의 재료(2026-09-02).
-    # 확정 전 클레임은 아직 살아 있을 수 있어 여기 넣지 않는다.
-    all_canceled = all_money_back_settled([row.raw_snapshot for row in links])
+    # 전부 나간 집의 옛 실패 기록은 지금 사실이 아니다. 판매자센터에서 손으로 보낸 집에 남는다.
+    failure = _first_failure([by_id[lid] for lid in day_link_ids]) if split.pending else ""
+    reason = _unsendable_reason(links, split)
     return BulkDispatchTarget(
         link_id=links[0].id,
         household=key,
         external_order_no=(links[0].external_order_no or "").strip(),
         link_ids=[row.id for row in links],
-        pending_link_ids=pending,
-        sendable_link_ids=sendable,
-        claim_excluded_link_ids=claim_excluded,
+        pending_link_ids=split.pending,
+        sendable_link_ids=split.sendable,
+        claim_excluded_link_ids=split.claim_excluded,
         order_ids=order_ids,
         customer_names=[name for name, _done in seen if name],
         # 붙은 주문이 하나도 없으면 '완료'라고 말하지 않는다 — all([]) 은 참이다.
         measurement_done=bool(seen) and all(done for _name, done in seen),
-        eligible=bool(sendable) and not reason,
+        eligible=bool(split.sendable) and not reason,
         reason=reason,
-        sent_link_ids=sent,
+        sent_link_ids=split.sent,
         sent_at=times[-1] if times else "",
         sent_by_naver=bool(stamps) and all(is_naver for _text, is_naver in stamps),
         failure_reason=failure,
-        state=state,
-        all_canceled=all_canceled,
+        state=_household_state(split, reason=reason, failure=failure),
+        all_canceled=all_money_back_settled([row.raw_snapshot for row in links]),
     )
 
 

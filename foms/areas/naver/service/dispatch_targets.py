@@ -25,12 +25,11 @@ MEASUREMENT_KIND = "measurement"
 #: 완료 주문 컷오프(일). 실측 대시보드 `Order.dashboard_active_filter(days=60)` 와 맞춘다.
 ACTIVE_WINDOW_DAYS = 60
 
-#: 한 번에 보낼 수 있는 집 수 상한 (2026-08-31 운영 실측으로 확정).
+#: 한 번에 보낼 수 있는 집 수 상한.
 #:
-#: 관측된 하루 최대는 **7집**이고 50 은 그 7배다 — "평소엔 안 닿는 안전장치" 조건을
-#: 만족한다. 이 값에 **닿는 것 자체가 경보다**: 술어가 틀렸거나 데이터가 이상하다는 뜻이라
-#: 사람이 봐야 한다. 그래서 잘렸을 때 응답·로그·화면 문구 **셋 다** 에 남긴다(옛 주문 정리
-#: 라우트가 20건만 넣으면서 count 는 전체를 줘 화면과 어긋났던 실수를 반복하지 않는다).
+#: 하루에 많아야 열 집이 안 되므로 평소에는 닿지 않는 안전장치다. 이 값에 닿으면 고르는
+#: 조건이 틀렸거나 자료가 이상하다는 뜻이라 사람이 봐야 한다. 그래서 잘렸을 때는
+#: 응답·로그·화면 문구에 모두 남긴다.
 BULK_DISPATCH_LIMIT = 50
 
 
@@ -39,7 +38,7 @@ def dispatch_pending_clause():
 
     부분 인덱스 ``ix_external_order_link_dispatch_pending`` 의 조건식과 **글자까지 같아야**
     한다. 조건식이 어긋나면 PostgreSQL 이 부분 인덱스를 증명하지 못해 통째로 무시하고,
-    그때 나오는 Seq Scan 은 "선택도가 낮아서"로 오독된다(2026-08-30 CEO 지적 1).
+    그때 나오는 Seq Scan 은 "선택도가 낮아서"로 오독된다.
 
     :data:`models.JSONColumn` 의 베이스 타입이 ``JSON`` 이라(``JSON().with_variant(JSONB,…)``)
     ``.as_string()`` 이 ``CAST(… AS VARCHAR)`` 를 붙인다 — 인덱스 조건식도 **그 모양**이어야
@@ -54,8 +53,8 @@ def dispatch_pending_clause():
     없으면 ``productOrder.delivery`` → ``order.delivery`` 로 내려가지만 이 SQL 은 최상위만
     본다. 수집 파이프라인이 저장하는 모양은 최상위라 실데이터는 같다.
 
-    이 함수가 **정본**이다. `foms/web/admin/naver_ingest.py` 의 동명 함수는 여기로 위임한다 —
-    같은 축의 술어를 두 벌 두면 §4.4가 지적한 어긋남이 그대로 재생산된다.
+    발송 전인지를 SQL 로 가리는 곳은 모두 이 함수를 쓴다. 같은 조건을 두 벌 두면 화면마다
+    다른 수를 말하게 된다.
 
     Returns:
         SQLAlchemy 불리언 식(``and_`` 두 조각).
@@ -79,7 +78,7 @@ class BulkDispatchTarget:
         pending_link_ids: 그중 아직 발송 전인 링크 id(양쪽 신호 모두 빈 것).
         sendable_link_ids: ``pending_link_ids`` 중 **실제로 네이버로 나갈** 링크 id —
             클레임 행·우리가 부분 취소한 행을 뺀 것. 화면 재진술과 서버
-            :func:`fulfillment.dispatch_order` 의 ``todo`` 가 같은 수여야 한다(계약 §0-2).
+            :func:`fulfillment.dispatch_order` 의 ``todo`` 가 같은 수여야 한다.
         claim_excluded_link_ids: 그중 **클레임 때문에** 뺀 링크 id. 화면이 "N건은 빼고
             보냅니다"를 말하는 근거 — 조용히 빼면 화면이 다른 수를 세게 된다.
         sent_link_ids: 이미 발송된 링크 id — **우리가 보낸 것과 판매자센터에서 사람이
@@ -159,14 +158,11 @@ def _measurement_order_ids(session: Session, *, on_date: str) -> list[int]:
 def _day_links(session: Session, order_ids: list[int]) -> list[ExternalOrderLink]:
     """모집단 주문에 붙은 네이버 링크 **전부** — 발송 전도 발송 후도 함께.
 
-    발송 전만 걷으면 "다 나갔다"와 "애초에 대상이 없었다"를 구별할 수 없다. 그 둘이 화면에서
-    같은 모양(띠 사라짐)으로 보인 것이 2026-08-31 운영 1회차의 결함이다 — 되돌릴 수 없는
-    조작에서 결과가 안 보이면 사람이 판매자센터를 다시 열게 되고, 이 기능이 없앤 일이
-    되살아난다.
+    발송 전만 걷으면 "다 나갔다"와 "애초에 대상이 없었다"를 구별할 수 없다. 발송은 되돌릴 수
+    없어서, 결과가 안 보이면 사람이 판매자센터를 다시 열어 확인하게 된다.
 
-    ``order_id`` 로 거르는 것이 "네이버 유래" 판정의 전부다 —
-    ``structured_data['source']`` 는 쓰지 않는다(2026-08-28 운영 실측에서 오염 의심분이
-    남았고 소급 구별이 불가능하다).
+    네이버에서 온 주문인지는 ``order_id`` 로 붙은 링크가 있는지만 본다.
+    ``structured_data['source']`` 는 잘못 적힌 주문이 남아 있어 쓰지 않는다.
 
     Args:
         session: DB 세션.
@@ -303,15 +299,13 @@ def _expand_households(
 def _blocking_reason(links: list[ExternalOrderLink]) -> str:
     """집이 지금 발송처리를 못 받는 사유 — 없으면 빈 문자열.
 
-    :func:`fulfillment.dispatch_order` 의 가드와 **같은 순서**로 본다. 2026-09-14 개정:
-    클레임 판정을 :func:`fulfillment.claim_blocked_rows` 로 옮기고 **집 전부가 클레임일
-    때만** 사유를 낸다 — 구매자가 낸 부분 클레임이 남은 상품주문까지 잠그던 비대칭을
-    없앤다(#5245 이지학: 발주확인 5/5 · 일부 취소 1건인데 집 전체가 막혔다).
+    :func:`fulfillment.dispatch_order` 의 가드와 **같은 순서**로 본다. 먼저 걸린 것이 답이다.
+    클레임은 **집 전부가 클레임일 때만** 사유로 낸다. 일부만 걸렸으면 남은 상품주문은 보낼 수
+    있다.
 
-    **집 단위 잠금은 그대로다**(NVCLAIM-PARTIAL-01 결정 5 불변): 집 단위 취소 표식
-    (:func:`fulfillment.cancel_locks_household_state`)과 취소 **실패 잔존**은 여전히
-    ``links`` 전체를 보고 집을 잠근다. 수집 상태·발주확인 선행만 **뺀 나머지**로 본다 —
-    서버 ``dispatch_order`` 가 그 두 부류를 대상에서 빼기 때문이다.
+    집 단위 취소 표식(:func:`fulfillment.cancel_locks_household_state`)과 취소 실패 기록은
+    ``links`` 전체를 보고 집을 잠근다. 수집 상태와 발주확인은 클레임 · 부분 취소를 **뺀
+    나머지**로 본다 — 서버 ``dispatch_order`` 가 그 두 부류를 대상에서 빼기 때문이다.
 
     Args:
         links: 집 전체 링크.

@@ -2,5 +2,25 @@
   "_is_lahom_orderer": {
     "why": "회사 이름을 글자로 적지 않고 회사 표의 brand_keyword 로 본다",
     "test": "tests/areas/naver/test_twin_j4.py::test_우리_회사_주문만_고른다"
+  },
+  "build_day_summary": {
+    "why": "그날 링크가 속한 집을 모으는 부분을 _day_households 로 나눴다. 답과 차례는 같다",
+    "test": "tests/areas/naver/test_twin_j4a.py::test_집을_묶고_고르는_답이_같다"
+  },
+  "_build_target": {
+    "why": "보낼 것 · 나간 것 나누기(_split_day_links), 막는 까닭(_unsendable_reason), 상태 고르기(_household_state), 첫 실패 찾기(_first_failure)로 나눴다. 까닭의 차례는 같다",
+    "test": "tests/areas/naver/test_twin_j4a.py::test_막는_까닭마다_집의_상태가_같다"
+  },
+  "classify_unsendable": {
+    "why": "DB 읽기를 queries/dispatch_candidates.py 로, 가르는 규칙을 _split_by_origin 과 _certain_from 으로 나눴다. 로그의 회사 이름은 회사 표에서 읽는다",
+    "test": "tests/areas/naver/test_twin_j4a.py::test_보낼_수_없는_주문을_같게_가른다"
+  },
+  "auto_dispatch_notice": {
+    "why": "환경변수를 foms.core.settings 의 env_text 로 읽는다. 앞뒤 빈칸은 떼고, 비어 있으면 16:50 이다",
+    "test": "tests/areas/naver/test_twin_j4a.py::test_저절로_발송_안내가_같다"
+  },
+  "build_preview": {
+    "why": "빈 답(_empty_preview), 그날 자료 읽기(_read_day), 상태(_day_state)와 수 세기(_day_counts)로 나눴다. 칸 이름과 차례는 같다",
+    "test": "tests/areas/naver/test_twin_j4a.py::test_미리_보기가_같다"
   }
 }
