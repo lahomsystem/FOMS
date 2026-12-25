@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import posixpath
 
-from flask import g, request
 from sqlalchemy import or_
 
 from foms.core.db import get_db
@@ -15,9 +14,9 @@ from foms.services.orders.order_mutation_policy import user_can_read_order
 from models import Order, OrderAttachment, ProductionInspectPhoto
 
 _ACCESS_DENIED_MSG = "이 파일에 접근할 권한이 없습니다."
-_FILE_NOT_FOUND_MSG = "파일을 찾을 수 없습니다."
+FILE_NOT_FOUND_MSG = "파일을 찾을 수 없습니다."
 
-#: ``access_logs.action`` 태그 (AUDIT-LOG T6). 조회 화면은 없다 — SQL 전용(스펙 §3-1).
+#: 열람 기록에 적는 종류 이름. 저장된 옛 기록과 같은 글자여야 한다.
 ACTION_FILE_VIEW = "FILE_VIEW"
 ACTION_FILE_DOWNLOAD = "FILE_DOWNLOAD"
 
@@ -30,7 +29,7 @@ def _user_id(user) -> int | None:
 
 
 def _deny_order_scope(user, order_id: int):
-    """order_id 소유 order 를 read scope(:func:`user_can_read_order`)로 게이트."""
+    """이 주문을 볼 수 없는 사람이면 거절 값을 돌려준다."""
     order = get_db().query(Order).filter(Order.id == order_id).first()
     if not user_can_read_order(user, order):
         return 403, _ACCESS_DENIED_MSG
@@ -38,7 +37,7 @@ def _deny_order_scope(user, order_id: int):
 
 
 def _deny_draft_scope(user, owner_id: int):
-    """``order-drafts/{user_id}/...`` 는 본인(또는 ADMIN/MANAGER)만 접근."""
+    """쓰다 만 주문의 임시 파일은 올린 사람과 관리자 · 팀장만 연다."""
     role = (getattr(user, "role", None) or "").strip().upper()
     if owner_id == _user_id(user) or role in ("ADMIN", "MANAGER"):
         return None
@@ -46,18 +45,10 @@ def _deny_draft_scope(user, owner_id: int):
 
 
 def _deny_deleted_attachment(storage_key: str):
-    """tombstone 된 첨부의 object key 면 404 로 막는다 (ATTACH-LIFE-01).
+    """지운 첨부나 지운 검수 사진의 파일이면 404 로 막는다.
 
-    canonical key 경로(``orders/<id>/...``)는 :func:`_deny_order_scope` 만 타고
-    ``order_attachments`` 행을 **조회하지 않기 때문에**, 이 lookup 이 없으면 삭제된 첨부가
-    blob purge 유예 기간 내내 그대로 열람된다. 전역 tombstone 필터는 살아있는 행만
-    돌려주므로 여기서는 ``include_deleted`` opt-in 으로 삭제 행을 직접 찾는다.
-
-    Args:
-        storage_key: 요청된 object key 원문(본체 또는 썸네일 key).
-
-    Returns:
-        삭제된 첨부면 ``(404, message)``, 아니면 ``None``.
+    파일은 지운 뒤에도 유예 기간 동안 저장소에 남아 있다. 보통 조회에는 지운 줄이 나오지 않으므로
+    여기서는 지운 줄까지 직접 찾는다.
     """
     row = (
         include_deleted(
@@ -72,7 +63,7 @@ def _deny_deleted_attachment(storage_key: str):
         .first()
     )
     if row is not None or _is_deleted_inspect_photo(storage_key):
-        return 404, _FILE_NOT_FOUND_MSG
+        return 404, FILE_NOT_FOUND_MSG
     return None
 
 
@@ -90,48 +81,13 @@ def _is_deleted_inspect_photo(storage_key: str) -> bool:
             .first()) is not None
 
 
-def _deny_file_access(storage_key: str):
-    """view/thumb/download 공용 권한 게이트 (FILE-01).
-
-    요청 key 의 소유 order 를 canonical key path 또는 attachment row 로 resolve 한 뒤
-    order read scope 를 적용한다. resolve 되지 않는 raw/비정규 key 는 거부한다(arbitrary
-    object 접근 차단). ``ponytail: order read scope 는 현재 order-무관 전역 read 이나
-    per-order 확장 시 자동 적용되도록 chokepoint 로 order 를 load 한다``.
-
-    Args:
-        storage_key: 요청된 object key(``<path:storage_key>``).
-
-    Returns:
-        거부면 ``(status, message)``, 허용이면 ``None``.
-    """
-    user = getattr(g, "current_user", None)
-    if user is None or getattr(user, "is_active", None) is False:
-        return 403, _ACCESS_DENIED_MSG
-
-    raw = (storage_key or "").strip()
-    norm = posixpath.normpath(raw) if raw else ""
-    canonical = bool(raw) and norm == raw and not norm.startswith(("..", "/"))
-    if canonical:
-        parts = norm.split("/")
-        if len(parts) >= 2 and parts[1].isdigit():
-            if parts[0] == "orders":
-                denied = _deny_order_scope(user, int(parts[1]))
-                if denied:
-                    return denied
-                # canonical 분기는 attachment row 를 안 보므로 tombstone 을 직접 판정한다.
-                # read scope 통과 뒤에 두어 비인가 사용자에게 "삭제됨"을 알리지 않는다.
-                return _deny_deleted_attachment(raw)
-            if parts[0] == "order-drafts":
-                return _deny_draft_scope(user, int(parts[1]))
-
-    # legacy coverage gate: 비정규/미지원 namespace 는 attachment row 가 cover 해야 허용.
-    # 이 조회는 전역 tombstone 필터를 그대로 받는다 — 삭제된 첨부는 여기서 안 잡히고
-    # ``att is None`` 으로 떨어져 403 이 된다(별도 분기 불필요).
+def _deny_by_attachment_row(user, storage_key: str):
+    """주문 폴더에 있지 않은 파일은 첨부 줄이 있을 때만, 그 주문을 볼 수 있는 사람에게 연다."""
     att = (
         get_db()
         .query(OrderAttachment)
-        .filter(or_(OrderAttachment.storage_key == raw,
-                    OrderAttachment.thumbnail_key == raw))
+        .filter(or_(OrderAttachment.storage_key == storage_key,
+                    OrderAttachment.thumbnail_key == storage_key))
         .first()
     )
     if att is None:
@@ -139,49 +95,61 @@ def _deny_file_access(storage_key: str):
     return _deny_order_scope(user, att.order_id)
 
 
-def _order_id_from_key(storage_key: str) -> int | None:
-    """canonical ``orders/<id>/...`` key 에서 주문 id 를 뽑는다.
+def _folder_owner(storage_key: str) -> tuple[str, int] | None:
+    """``orders/<번호>/…`` · ``order-drafts/<번호>/…`` 이면 (폴더, 번호). 꼴이 다르면 ``None``."""
+    if not storage_key or posixpath.normpath(storage_key) != storage_key or storage_key.startswith(("..", "/")):
+        return None
+    parts = storage_key.split("/")
+    if len(parts) < 2 or not parts[1].isdigit() or parts[0] not in ("orders", "order-drafts"):
+        return None
+    return parts[0], int(parts[1])
 
-    ``order-drafts/<user_id>/...`` 는 주문 id 가 아니므로 제외한다. 파싱 실패는 감사
-    보조 정보 부재일 뿐이라 조용히 ``None`` 이다.
 
-    Args:
-        storage_key: 요청된 object key 원문.
+def deny_file_access(user, storage_key: str):
+    """이 사람이 이 파일을 열 수 없으면 ``(답 번호, 안내 글)``, 열어도 되면 ``None``.
 
-    Returns:
-        주문 id, 또는 canonical order key 가 아니면 ``None``.
+    어느 주문의 파일인지 알 수 없는 열쇠는 열어 주지 않는다.
     """
+    if user is None or getattr(user, "is_active", None) is False:
+        return 403, _ACCESS_DENIED_MSG
+    raw = (storage_key or "").strip()
+    owner = _folder_owner(raw)
+    if owner is None:
+        return _deny_by_attachment_row(user, raw)
+    folder, owner_id = owner
+    if folder == "order-drafts":
+        return _deny_draft_scope(user, owner_id)
+    # 지운 파일인지는 권한을 본 뒤에 알린다. 볼 수 없는 사람에게 '지워졌다'를 알려 주지 않는다.
+    return _deny_order_scope(user, owner_id) or _deny_deleted_attachment(raw)
+
+
+def _order_id_from_key(storage_key: str) -> int | None:
+    """``orders/<번호>/…`` 에서 주문 번호를 꺼낸다. 다른 폴더면 ``None``."""
     parts = (storage_key or "").split("/")
     if len(parts) >= 2 and parts[0] == "orders" and parts[1].isdigit():
         return int(parts[1])
     return None
 
 
-def _record_file_access(
-    action: str, storage_key: str, *, dedupe_window_seconds: float | None = None
+def record_file_access(
+    action: str,
+    storage_key: str,
+    *,
+    user,
+    ip: str | None,
+    user_agent: str | None,
+    dedupe_window_seconds: float | None = None,
 ) -> None:
-    """파일 접근 1건을 ``access_logs`` 에 독립 커밋한다 (AUDIT-LOG T6).
+    """파일을 연 기록 한 줄을 따로 저장한다. 기록에 실패해도 파일은 그대로 나간다.
 
-    파일 라우트는 GET 이라 본 트랜잭션 commit 이 없다 — 동승 기록은 teardown 에서 소실되므로
-    전용 감사 engine 으로 즉시 커밋한다(:mod:`foms.services.audit_writer`). 기록 실패는
-    writer 안에서 로그 후 흡수되며 파일 응답에 **절대** 영향을 주지 않는다.
-
-    ``StorageAdapter.get_download_url`` 메서드 내부가 아니라 **라우트 호출부**에만 둔다 —
-    그 메서드는 채널·WAM·admin 헬스체크 등 14곳이 호출하므로 내부 계측은 감사 테이블을
-    비-사용자 트래픽으로 오염시킨다(스펙 §4 T6).
-
-    Args:
-        action: ``FILE_VIEW``/``FILE_DOWNLOAD``.
-        storage_key: 접근 대상 object key.
-        dedupe_window_seconds: dedupe 창(초). ``None`` 이면 매 건 기록.
+    ``dedupe_window_seconds`` 를 주면 그 시간 안에 같은 사람이 같은 파일을 다시 연 것은 남기지 않는다.
     """
-    user = getattr(g, "current_user", None)
     audit_writer.record_file_access(
         action,
         storage_key=storage_key,
         user_id=_user_id(user) if user is not None else None,
-        ip=request.remote_addr,
-        user_agent=request.headers.get("User-Agent"),
+        ip=ip,
+        user_agent=user_agent,
         order_id=_order_id_from_key(storage_key),
         dedupe_window_seconds=dedupe_window_seconds,
     )

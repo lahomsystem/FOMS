@@ -1,0 +1,62 @@
+{
+  "view": {
+    "why": "경로와 권한을 보고 보내는 같은 글이 보기 · 내려받기에 되풀이되어 _open_file 하나로 모으고, 저장소가 버킷일 때와 서버 폴더일 때를 나눴다. 답 · 머리글 · 기록은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_every_person_and_key_gets_the_same_answer"
+  },
+  "download": {
+    "why": "경로와 권한을 보고 보내는 같은 글이 보기 · 내려받기에 되풀이되어 _open_file 하나로 모으고, 저장소가 버킷일 때와 서버 폴더일 때를 나눴다. 답 · 머리글 · 기록은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_every_person_and_key_gets_the_same_answer"
+  },
+  "thumb": {
+    "why": "버킷에서 보내는 길과 서버 폴더에서 보내는 길을 두 함수로 나눴다. 답 · 머리글 · 맡기는 일은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_small_image_sizes"
+  },
+  "_FILE_NOT_FOUND_MSG": {
+    "why": "다른 파일이 함께 쓰는 이름이라 밑줄을 뗐다. 글자는 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_every_person_and_key_gets_the_same_answer"
+  },
+  "_deny_file_access": {
+    "why": "화면 요청을 보지 않고 사람을 받게 하고 밑줄을 뗐다. 열쇠를 읽는 일은 _folder_owner, 첨부 줄로 가리는 일은 _deny_by_attachment_row 로 나눴다.",
+    "test": "tests/domains/test_files_new_routes.py::test_access_rule_alone"
+  },
+  "_record_file_access": {
+    "why": "화면 요청을 보지 않고 사람 · 주소 · 브라우저 이름을 받게 하고 밑줄을 뗐다. 남기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_access_record_values"
+  },
+  "KEY_PREFIX": {
+    "why": "Redis 이름을 공통 함수 cache_name 으로 만든다. 만들어지는 글자는 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_handoff_shares_one_store_with_the_old_code"
+  },
+  "_CLIENTS": {
+    "why": "Redis 연결은 옛 코드가 연 것을 함께 쓴다.",
+    "test": "tests/domains/test_files_new_routes.py::test_handoff_shares_one_store_with_the_old_code"
+  },
+  "_client": {
+    "why": "Redis 연결은 옛 코드가 연 것을 함께 쓴다.",
+    "test": "tests/domains/test_files_new_routes.py::test_handoff_shares_one_store_with_the_old_code"
+  },
+  "_key": {
+    "why": "Redis 이름을 공통 함수 cache_name 으로 만든다. 만들어지는 글자는 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_handoff_shares_one_store_with_the_old_code"
+  },
+  "_ENQUEUE_BACKOFF_SECONDS": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "_enqueue_backoff_until": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "schedule_list_thumb": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "schedule_part_thumb": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "part_thumb_worker_enabled": {
+    "why": "환경변수를 공통 함수 env_text 로 읽는다. 켜짐으로 보는 글자는 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_part_thumb_switch"
+  }
+}

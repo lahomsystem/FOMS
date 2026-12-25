@@ -67,7 +67,7 @@ def _converted(file: Any, name: str, *full_size: bool) -> tuple[Any, Optional[st
         data = run_cpu(heic_to_jpeg, file.read(), *full_size)  # 변환은 web 의 다른 요청을 멈추지 않게 옆 스레드에서
     except ValueError as exc:
         return file, str(exc)
-    except Exception:  # noqa: BLE001 - 깨진 HEIC 는 사용자 문구로 돌려주고 기록만 남긴다
+    except Exception:  # noqa: BLE001 — 깨진 HEIC 는 사용자 문구로 돌려주고 기록만 남긴다
         logger.warning("[HEIC] JPEG 로 바꾸지 못함 name=%s", name, exc_info=True)
         return file, ERR_OPEN
     return FileStorage(stream=io.BytesIO(data), filename=name.rsplit(".", 1)[0] + ".jpg", content_type="image/jpeg"), None

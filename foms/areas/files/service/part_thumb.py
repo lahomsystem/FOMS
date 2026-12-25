@@ -6,6 +6,8 @@ import hashlib
 import logging
 import posixpath
 
+from PIL import Image
+
 from foms.areas.files.service.list_thumb import render_white_jpeg_thumb
 from foms.core.files import get_storage
 
@@ -78,7 +80,7 @@ def create_part_thumb(storage_key: str, storage=None) -> str:
 
     Args:
         storage_key: 원본 key.
-        storage: 시험용 저장소(없으면 :func:`foms.services.storage.get_storage`).
+        storage: 시험용 저장소(없으면 지금 쓰는 저장소).
 
     Returns:
         ``RESULT_*`` 중 하나. 그림 문제로는 예외를 올리지 않는다(원본이 계속 나간다).
@@ -94,8 +96,6 @@ def create_part_thumb(storage_key: str, storage=None) -> str:
     raw = storage.read_file_bytes(key)
     if not raw:
         return RESULT_MISSING
-    from PIL import Image
-
     try:
         data = render_white_jpeg_thumb(raw, PART_THUMB_LONG_EDGE, quality=PART_THUMB_QUALITY,
                                        max_pixels=PART_THUMB_MAX_PIXELS)

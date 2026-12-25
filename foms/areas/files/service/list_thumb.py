@@ -5,6 +5,8 @@ from __future__ import annotations
 import io
 import logging
 
+from PIL import Image, ImageOps
+
 from foms.core.files import get_storage
 from foms.services.files.list_thumb import (
     LIST_THUMB_LONG_EDGE,
@@ -46,8 +48,6 @@ def render_white_jpeg_thumb(raw: bytes, long_edge: int, *, quality: int = LIST_T
         OSError: 그림으로 읽을 수 없을 때(PIL ``UnidentifiedImageError`` 포함).
         ValueError: ``max_pixels`` 를 넘을 때.
     """
-    from PIL import Image, ImageOps
-
     with Image.open(io.BytesIO(raw)) as source:
         if max_pixels is not None and source.size[0] * source.size[1] > max_pixels:
             raise ValueError(f"too many pixels: {source.size[0]}x{source.size[1]}")
@@ -67,7 +67,7 @@ def create_list_thumb(storage_key: str, storage=None, *, size: int = LIST_THUMB_
 
     Args:
         storage_key: 원본 key.
-        storage: 시험용 저장소(없으면 :func:`foms.services.storage.get_storage`).
+        storage: 시험용 저장소(없으면 지금 쓰는 저장소).
         size: 긴 변(px) — :data:`LIST_THUMB_SIZES` 중 하나(320 기본 · 640 중간 크기).
 
     Returns:
@@ -84,8 +84,6 @@ def create_list_thumb(storage_key: str, storage=None, *, size: int = LIST_THUMB_
     raw = storage.read_file_bytes(key)
     if not raw:
         return RESULT_MISSING
-    from PIL import Image
-
     try:
         data = render_white_jpeg_thumb(raw, size, max_pixels=LIST_THUMB_MAX_PIXELS)
     except ValueError:
