@@ -351,9 +351,19 @@ def test_totals_cover_every_page_and_skip_unknown_money(ask: Any) -> None:
     _order(4, price=500_000, deposit=0, paid=True)
     for page in (1, 2, 4):
         assert ask(page=page, per_page=1)["totals"] == {
-            "shipping_price": 511_000, "deposit": 30_405, "balance": 500_600, "overpaid": 20_000,
+            "shipping_price": 511_000, "deposit": 30_405, "balance": 600, "overpaid": 20_000,
             "receivable_count": 1, "unknown_completion_count": 1,
         }
+
+
+def test_unpaid_sum_adds_only_the_orders_still_owing(ask: Any) -> None:
+    _order(1, price=1_000, deposit=400)
+    _order(None, price=70_000, deposit=0)
+    _order(4, price=500_000, deposit=0, paid=True)
+    answer = ask()
+    owing = {row["order_id"]: row["balance"] for row in answer["rows"] if row["receivable"]}
+    assert sorted(owing.values()) == [600, 70_000]
+    assert (answer["totals"]["receivable_count"], answer["totals"]["balance"]) == (2, 70_600)
 
 
 @pytest.mark.parametrize(("upper", "lower"), [

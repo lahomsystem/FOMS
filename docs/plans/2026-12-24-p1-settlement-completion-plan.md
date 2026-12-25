@@ -469,7 +469,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 5. `can_view_channel_settlement` 가 `is_accounting_or_admin` 과 같은 함수다. 하나로 둔다(동작은 같다).
 6. 아래 계층이 위 계층을 부른다(`settlement_aggregation` → `foms.web.cs.completion_dashboard`, `foms/api/cs/settlement.py` → `foms.web.cs.settlement_dashboard`, 함수 안 import 둘). 새 구조에서 저절로 풀린다(동작은 같다).
 7. 정산 화면의 '현금영수증 발행 대기 N건'과 '요청 · 미발행' 표시는 발행함을 누를 단추가 없어 줄지 않는다. 표시는 옛 그대로 옮기고, 이 칸을 둘지는 나중에 따로 정한다.
-8. 정산 실무 탭의 '미수 잔금 합'이 이미 다 받은 주문의 잔금까지 더한다(`foms/services/settlement_rows.py` 의 `_totals`). 같은 화면의 밀린 기간 막대는 받은 주문을 뺀다. 고칠지는 따로 여쭌다. 고치면 옛 코드와 새 코드를 함께 고친다.
+8. 정산 실무 탭의 '미수 잔금 합'이 이미 다 받은 주문의 잔금까지 더한다(`foms/services/settlement_rows.py` 의 `_totals`). 같은 화면의 밀린 기간 막대는 받은 주문을 뺀다. **고쳤다**(12-25 09:16 「지금 고쳐서 운영까지 (추천)」): 옛 코드와 새 코드가 함께 아직 못 받은 주문만 더한다.
 
 ## 9. 정한 것
 
