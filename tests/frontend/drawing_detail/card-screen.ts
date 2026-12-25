@@ -71,12 +71,12 @@ export class Screen {
 
   /** 스크립트를 싣는다. 화면을 갈아 끼울 때처럼 다시 실을 수 있다. */
   async run(...names: string[]): Promise<void> {
-    vi.resetModules();
     for (const name of names) await this.load(this.side, name);
   }
 
-  /** 스위치를 바꾼 탭처럼 한쪽 스크립트를 골라 싣는다. */
+  /** 스위치를 바꾼 탭처럼 한쪽 스크립트를 골라 싣는다. 빌드한 파일처럼 저마다 모듈 값을 새로 갖는다. */
   async load(side: Side, name: string): Promise<void> {
+    vi.resetModules();
     if (side === '옛') runOld(name);
     else await MAINS[name]?.();
   }

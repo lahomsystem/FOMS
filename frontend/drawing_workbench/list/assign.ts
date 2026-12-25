@@ -45,7 +45,7 @@ let singleAssignOrderId = 0;
 function draftsmanRow(user: User, uid: number, checkboxName: string, checked: boolean): HTMLElement {
   const label = document.createElement('label');
   label.className = 'list-group-item d-flex gap-2';
-  setHtml(label, html`<input class="form-check-input flex-shrink-0" type="checkbox" value="${uid}" name="${checkboxName}"><span><strong>${user.name || ''}</strong> <small class="text-muted ms-1">(${user.team || ''})</small></span>`);
+  setHtml(label, html`<input class="form-check-input flex-shrink-0" type="checkbox" value="${uid}" name="${checkboxName}"><span><strong>${user.name}</strong> <small class="text-muted ms-1">(${user.team})</small></span>`);
   if (checked) label.querySelector('input')!.checked = true;
   return label;
 }

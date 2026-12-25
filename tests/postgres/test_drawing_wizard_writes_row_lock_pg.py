@@ -29,10 +29,10 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.wizard as wizard_api
 import foms.platform.http as platform_http
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support import drawing_wizard_paths
 from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
 
 _SEQ = [0]
@@ -66,7 +66,7 @@ def pg_app(pg_engine, monkeypatch):
     flask_app.config["TESTING"] = True
     monkeypatch.setattr(platform_http, "touch_last_seen", lambda user: False)
     storage = _FakeStorage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: storage)
+    drawing_wizard_paths.patch_storage(monkeypatch, lambda: storage)
     try:
         yield flask_app
     finally:
@@ -179,7 +179,7 @@ def _arm_plain(monkeypatch, mode):
         a_read.set()
         return row
 
-    monkeypatch.setattr(wizard_api, "lock_order_row", _plain_fetch)
+    monkeypatch.setattr(*drawing_wizard_paths.patch_target("lock_order_row"), _plain_fetch)
     return a_read
 
 

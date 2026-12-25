@@ -308,8 +308,10 @@ describe('카드 단추', () => {
       await screen.press(`${act('revision-open')} i`);
       expect(document.activeElement?.id).toBe('dw-as-revision-reason');
       field('#dw-as-revision-reason').value = '  ';
+      field('#dw-as-revision-reason').blur();
       await screen.press(act('revision'));
       expect(textOf(document, STATUS)).toBe('무엇을 고쳐야 하는지 적어 주세요.');
+      expect(document.activeElement?.id).toBe('dw-as-revision-reason');
       field('#dw-as-revision-reason').value = ' 폭을 줄여 주세요 ';
       screen.replies.push(DONE);
       await screen.press(act('revision'));
@@ -452,6 +454,18 @@ describe('AS 사진', () => {
 });
 
 describe('스위치를 바꾼 탭', () => {
+  it('옛 파일 스크립트가 찾는 이름으로 카드를 다룰 수 있고, 카드가 없어도 멈추지 않는다', async () => {
+    const read = await asScreen(async () => {
+      const { card, base, lock, setStatus } = hung.FomsDrawingAsCard as Record<string, (...args: unknown[]) => unknown>;
+      const before = base?.();
+      document.body.innerHTML = '';
+      lock?.(true);
+      setStatus?.('글', true);
+      return [before, base?.(), card?.()];
+    });
+    expect(read).toEqual([URL, '', null]);
+  });
+
   it.each([[['옛', '새']], [['새', '옛']]] as const)('두 스크립트가 함께 있어도 한 번만 보낸다: %j', async (sides) => {
     await sameScreen(async (screen) => {
       document.body.innerHTML = asCard();

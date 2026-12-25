@@ -129,6 +129,7 @@ _RAW_UPLOAD_ALLOWED = {
     "static/js/drawing/workbench-as-files.js",  # AS 도면 파일(가는 선 보존 · PDF, 2026-12-24)
     "static/js/shipment/orderer-logos.js",  # 발주처 로고
     "static/js/production/foms-production-inspect-upload.js",  # 최종 검수 사진(하자 다툼 때 볼 사진이라 원본 그대로, 2026-12-23)
+    "frontend/drawing_detail/cards/as-files.ts",  # AS 도면 파일(위 workbench-as-files.js 를 옮긴 것)
     "frontend/partner_admin/price-list/import.ts",  # 협력사 단가표 파일
 }
 # 받은 파일을 그대로 싣는 조각 -> 줄여서 넘겨야 하는 부르는 쪽
@@ -199,6 +200,7 @@ _SENDS_SHRUNK = {
     "static/js/drawing/workbench-as.js": ({"file"}, [r"file = await window\.compressImageFile\(file,"]),
     "static/js/foms/tablet-measure-form.js": ({"file"}, [r"shrinkOne\(i\)\s*\.then\(function \(file\)"]),
     "static/js/runtime/upload-progress.js": ({"entry.file"}, [r"var preparedFile = await compressImageFile\(entry\.originalFile"]),
+    "frontend/drawing_detail/cards/as-start.ts": ({"small"}, [r"const small = await shrink\(photo\)", r"ask<Shrink>\('compressImageFile'\)"]),
     "frontend/my_tasks/actions/upload.ts": ({"file"}, [r"const entries = await prepare\(left, tell\)", r"await uploadOne\(orderId, folder, file,"]),
     "frontend/my_tasks/actions/call.ts": ({"file"}, [r"export function sendFile\(url: string, file: File\)"]),
     "frontend/partner_portal/upload/send.ts": ({"file"}, [r"const file = await shrinkFile\(original,"]),

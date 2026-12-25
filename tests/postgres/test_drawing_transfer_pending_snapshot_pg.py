@@ -16,7 +16,6 @@ import threading
 
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.drawing.wizard as wizard_api
 from models import Order
 from tests.postgres.test_drawing_route_row_lock_pg import (  # noqa: F401 — pg_app 는 픽스처
     _call_route,
@@ -25,6 +24,7 @@ from tests.postgres.test_drawing_route_row_lock_pg import (  # noqa: F401 — pg
     _session,
     pg_app,
 )
+from tests.support import drawing_wizard_paths
 
 
 class _SnapshotWindowStorage:
@@ -96,7 +96,7 @@ def test_transfer_pending_snapshot_does_not_erase_concurrent_commit(pg_engine, p
         sd["parties"]["customer"]["name"] = "B고객"
 
     storage = _SnapshotWindowStorage(pg_engine, oid, _b_form_save)
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: storage)
+    drawing_wizard_paths.patch_storage(monkeypatch, lambda: storage)
     out = {}
     _call_route(pg_app, drafter, f"/api/orders/{oid}/drawing-wizard/transfer-pending", {}, out)
     assert storage.thread is not None, "스냅샷 업로드가 일어나지 않았다"

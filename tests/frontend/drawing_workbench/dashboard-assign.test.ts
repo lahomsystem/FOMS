@@ -81,8 +81,13 @@ describe('여러 주문', () => {
       tab.click('#select-all');
       await tab.press(OPEN_BATCH);
       expect(textOf(tab.main, BATCH_LIST)).toBe(text);
-      tab.server.on(USER_URL, () => json(USERS));
+      const slow = delayed();
+      tab.server.on(USER_URL, () => slow.reply);
       await tab.press(OPEN_BATCH);
+      // 여러 주문의 창은 받는 동안 앞의 글을 그대로 둔다.
+      expect(textOf(tab.main, BATCH_LIST)).toBe(text);
+      slow.send(json(USERS));
+      await answered();
       expect(people(tab, BATCH_LIST)).toHaveLength(2);
     });
   });
@@ -197,6 +202,15 @@ describe('주문 하나', () => {
     });
   });
 
+  it('사람 번호가 글자로 오면 지금 맡은 사람이어도 골라 두지 않는다', async () => {
+    await same(async (tab) => {
+      assigned(tab, 2, [12]);
+      tab.server.on(USER_URL, () => json({ success: true, users: [{ id: '12', name: '이영희', team: '도면' }] }));
+      await tab.press(openSingle(2));
+      expect(people(tab, SINGLE_LIST)).toEqual(['이영희 (도면)']);
+    });
+  });
+
   it.each<[string, () => Response, string]>([
     ['빈 목록', json({ success: true, users: [] }), '도면팀 사용자가 없습니다.'],
     ['끊긴 망', cut, '사용자 목록 로드 실패'],
@@ -221,6 +235,7 @@ describe('주문 하나', () => {
   it('주문을 고르지 않았으면 가만히 있고, 담당을 고르지 않았으면 고르라고 알린다', async () => {
     const { log } = await same(async (tab) => {
       await tab.press(SAVE);
+      expect(tab.take()).toEqual([]);
       assigned(tab, 2, []);
       await tab.press(openSingle(2));
       tab.take();

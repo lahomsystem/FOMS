@@ -49,6 +49,7 @@ _PATCHES = {
     "assets_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.routes.assets:get_storage"),
     "pending_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.routes.pending:get_storage"),
     "versions_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.service.pending_versions:get_storage"),
+    "lock_order_row": (f"{_OLD_API}:lock_order_row", f"{_NEW}.service.common:lock_order_row"),
     # 저장해도 되는 사람인지도 옛 코드는 한 파일에서, 새 코드는 네 파일에서 묻는다.
     **{f"{name}_can_save": (f"{_OLD_API}:_can_save_wizard", f"{_NEW}.routes.{name}:_can_save_wizard")
        for name in ("assets", "pending", "presets", "state")},
