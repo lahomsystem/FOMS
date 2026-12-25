@@ -1,31 +1,57 @@
 /** 고칠 도면을 고르는 카드. */
-import { gatewaySmallUrl } from './gateway';
-import { currentRevisionOrderId } from './drawing';
+import { ask } from '../../shell/hub';
 import { drawingCurrentFilesByOrder } from './attachment-list';
+import { escapeHtml } from './core';
+import { currentRevisionOrderId } from './drawing';
+import { gatewaySmallUrl } from './gateway';
+import type { DrawingFile, ImageViewer, OrderId } from './types';
 
-export function getDrawingCurrentFiles(orderId) {
+export function getDrawingCurrentFiles(orderId: OrderId): DrawingFile[] {
   const list = drawingCurrentFilesByOrder[orderId];
   return Array.isArray(list) ? list : [];
 }
 
-export function getDrawingTargetNumber(orderId, key) {
+const keyOf = (f: DrawingFile): string => String(f?.key || '');
+const viewUrlOf = (f: DrawingFile): string => String(f?.view_url || (f?.key ? `/api/files/view/${f.key}` : ''));
+const nameOf = (f: DrawingFile, index: number): string => String(f?.filename || `도면 ${index + 1}`);
+
+/** 사람이 세는 번호로 1부터 준다. 없으면 null 이다. */
+export function getDrawingTargetNumber(orderId: OrderId, key: string | null | undefined): number | null {
   if (!key) return null;
-  const list = getDrawingCurrentFiles(orderId);
-  const idx = list.findIndex(f => String((f && f.key) || '') === String(key));
+  const idx = getDrawingCurrentFiles(orderId).findIndex((f) => keyOf(f) === String(key));
   return idx >= 0 ? (idx + 1) : null;
 }
 
-function isDrawingImageFile(f) {
-  const probe = String((f && f.filename) || (f && f.key) || '').toLowerCase();
+function isDrawingImageFile(f: DrawingFile): boolean {
+  const probe = String(f?.filename || f?.key || '').toLowerCase();
   return /\.(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif)(\?|$)/.test(probe);
 }
 
-function updateDrawingRevisionPreview(orderId, key) {
+const storageKeyAttribute = (key: string): string => (key ? ` data-storage-key="${escapeHtml(key)}"` : '');
+
+/** 그림 주소를 저장소에서 바로 받는 주소로 바꿔 빨리 뜨게 한다. */
+function loadPicturesFast(box: Element): void {
+  ask<(box: Element) => void>('erpReplaceThumbnailsWithPresigned')?.(box);
+}
+
+function showPreviewOn(stage: Element, f: DrawingFile, filename: string): void {
+  const viewUrl = viewUrlOf(f);
+  if (!viewUrl) {
+    stage.innerHTML = '<div class="text-muted small py-4 text-center">미리보기를 사용할 수 없습니다.</div>';
+  } else if (isDrawingImageFile(f)) {
+    stage.innerHTML = `<img src="${escapeHtml(viewUrl)}" alt="${escapeHtml(filename)}"${storageKeyAttribute(keyOf(f))}>`;
+    loadPicturesFast(stage);
+  } else {
+    stage.innerHTML = `<div class="text-center py-4"><i class="fas fa-file-alt fa-3x text-secondary mb-2"></i><div class="small text-muted">${escapeHtml(filename)}</div><a class="btn btn-sm btn-outline-primary mt-2" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener">파일 열기</a></div>`;
+  }
+}
+
+/** 고른 도면을 크게 보인다. 고른 것이 목록에 없으면 첫 도면을 보인다. */
+function updateDrawingRevisionPreview(orderId: OrderId, key: string): void {
   const stage = document.getElementById('drawing-revision-preview-stage');
   const label = document.getElementById('drawing-revision-preview-label');
-  const expandBtn = document.getElementById('drawing-revision-preview-expand');
+  const expandBtn = document.querySelector<HTMLButtonElement>('#drawing-revision-preview-expand');
   if (!stage) return;
-
   const files = getDrawingCurrentFiles(orderId);
   if (!files.length) {
     stage.innerHTML = '<div class="text-muted small py-4 text-center">전달된 도면이 없습니다.</div>';
@@ -33,132 +59,104 @@ function updateDrawingRevisionPreview(orderId, key) {
     if (expandBtn) expandBtn.disabled = true;
     return;
   }
-
-  const idx = files.findIndex((f) => String((f && f.key) || '') === String(key || ''));
-  const fileIdx = idx >= 0 ? idx : 0;
-  const f = files[fileIdx];
-  const filename = String((f && f.filename) || `도면 ${fileIdx + 1}`);
-  const viewUrl = String((f && f.view_url) || ((f && f.key) ? `/api/files/view/${f.key}` : ''));
-  const focusKey = String((f && f.key) || '');
-
-  if (viewUrl && isDrawingImageFile(f)) {
-    stage.innerHTML = `<img src="${window.escapeHtml(viewUrl)}" alt="${window.escapeHtml(filename)}"${focusKey ? ' data-storage-key="' + window.escapeHtml(focusKey) + '"' : ''}>`;
-    if (window.erpReplaceThumbnailsWithPresigned) window.erpReplaceThumbnailsWithPresigned(stage);
-  } else if (viewUrl) {
-    stage.innerHTML = `<div class="text-center py-4"><i class="fas fa-file-alt fa-3x text-secondary mb-2"></i><div class="small text-muted">${window.escapeHtml(filename)}</div><a class="btn btn-sm btn-outline-primary mt-2" href="${window.escapeHtml(viewUrl)}" target="_blank" rel="noopener">파일 열기</a></div>`;
-  } else {
-    stage.innerHTML = '<div class="text-muted small py-4 text-center">미리보기를 사용할 수 없습니다.</div>';
-  }
-
-  if (label) label.textContent = `${fileIdx + 1}번 · ${filename}`;
+  const index = Math.max(0, files.findIndex((f) => keyOf(f) === key));
+  const f = files[index] ?? null;
+  const filename = nameOf(f, index);
+  showPreviewOn(stage, f, filename);
+  if (label) label.textContent = `${index + 1}번 · ${filename}`;
   if (expandBtn) {
-    expandBtn.disabled = !(viewUrl && isDrawingImageFile(f));
-    expandBtn.dataset.focusKey = focusKey;
+    expandBtn.disabled = !(viewUrlOf(f) && isDrawingImageFile(f));
+    expandBtn.dataset.focusKey = keyOf(f);
   }
 }
 
-export function openDrawingRevisionViewer(orderId, focusKey) {
-  if (!window.GlobalImageViewer) return;
+export function openDrawingRevisionViewer(orderId: OrderId, focusKey: string): void {
+  const viewer = ask<ImageViewer>('GlobalImageViewer');
+  if (!viewer) return;
   const files = getDrawingCurrentFiles(orderId)
-    .filter((f) => isDrawingImageFile(f))
+    .filter(isDrawingImageFile)
     .map((f) => ({
-      view_url: String((f && f.view_url) || ((f && f.key) ? `/api/files/view/${f.key}` : '')),
-      download_url: String((f && f.download_url) || (f && f.view_url) || ((f && f.key) ? `/api/files/view/${f.key}` : '')),
-      filename: String((f && f.filename) || '도면'),
-      key: String((f && f.key) || '')
+      view_url: viewUrlOf(f),
+      download_url: String(f?.download_url || viewUrlOf(f)),
+      filename: String(f?.filename || '도면'),
+      key: keyOf(f),
     }))
     .filter((f) => !!f.view_url);
   if (!files.length) return;
-  let index = files.findIndex((f) => f.key === String(focusKey || ''));
-  if (index < 0) index = 0;
-  window.GlobalImageViewer.open(files, index);
+  viewer.open(files, Math.max(0, files.findIndex((f) => f.key === focusKey)));
 }
 
-function buildDrawingTargetCards(orderId, selectedKey, opts = {}) {
-  const files = getDrawingCurrentFiles(orderId);
-  const role = opts.role || 'revision';
-  const selected = String(selectedKey || '');
-  const cards = [];
+/** 카드에는 중간 크기 그림을 쓴다. 그런 그림이 없으면 원래 그림을 쓰고, 불러오다 실패해도 원래 그림으로 한 번 되돌린다. */
+function thumbHtml(f: DrawingFile, filename: string): string {
+  if (!isDrawingImageFile(f)) return `<i class="fas fa-file-alt text-secondary"></i>`;
+  const viewUrl = viewUrlOf(f);
+  const midUrl = gatewaySmallUrl(keyOf(f), 640);
+  return `<img src="${escapeHtml(midUrl || viewUrl)}" data-full-src="${escapeHtml(viewUrl)}" alt="${escapeHtml(filename)}"${storageKeyAttribute(keyOf(f))} onerror="this.onerror=null;if(this.dataset.fullSrc)this.src=this.dataset.fullSrc;">`;
+}
 
-  files.forEach((f, idx) => {
-    const key = String((f && f.key) || '');
-    const filename = String((f && f.filename) || `도면 ${idx + 1}`);
-    const viewUrl = String((f && f.view_url) || (key ? `/api/files/view/${key}` : ''));
+function buildDrawingTargetCards(orderId: OrderId, selected: string, role: string): string {
+  return getDrawingCurrentFiles(orderId).map((f, idx) => {
+    const key = keyOf(f);
+    const filename = nameOf(f, idx);
     const activeCls = key === selected ? 'is-active' : '';
     const selectedBadge = key === selected ? '<span class="drawing-target-selected-pill">선택됨</span>' : '';
-    // 카드 칸(높이 74 · 폭 약 130~270px, cover) = 640 중간 크기 그림(SPEC 2026-11-20-mid-size-image). 주소는 key 로만
-    // (gatewaySmallUrl — 서버 is_list_thumb_source 와 같은 판정), 만들 수 없는 key 면 원본. 판정이 어긋나 404 면
-    // onerror 가 원본(data-full-src)으로 한 번 되돌린다. 큰 무대 · 뷰어는 viewUrl(원본) 그대로.
-    const midUrl = (key && typeof gatewaySmallUrl === 'function') ? gatewaySmallUrl(key, 640) : '';
-    const thumbHtml = isDrawingImageFile(f)
-      ? `<img src="${window.escapeHtml(midUrl || viewUrl)}" data-full-src="${window.escapeHtml(viewUrl)}" alt="${window.escapeHtml(filename)}"${key ? ' data-storage-key="' + window.escapeHtml(key) + '"' : ''} onerror="this.onerror=null;if(this.dataset.fullSrc)this.src=this.dataset.fullSrc;">`
-      : `<i class="fas fa-file-alt text-secondary"></i>`;
-    cards.push(`
+    return `
               <button type="button"
                 class="drawing-target-card ${activeCls}"
-                data-role="${window.escapeHtml(role)}"
+                data-role="${escapeHtml(role)}"
                 data-key="${encodeURIComponent(key)}">
-                <div class="drawing-target-card-thumb">${selectedBadge}${thumbHtml}</div>
+                <div class="drawing-target-card-thumb">${selectedBadge}${thumbHtml(f, filename)}</div>
                 <div class="drawing-target-card-meta">
                   <span class="num">${idx + 1}번</span><br />
-                  <span title="${window.escapeHtml(filename)}">${window.escapeHtml(filename)}</span>
+                  <span title="${escapeHtml(filename)}">${escapeHtml(filename)}</span>
                 </div>
               </button>
-            `);
-  });
-
-  return cards.join('');
+            `;
+  }).join('');
 }
 
-function syncDrawingTargetCardSelection(role, selectedKey) {
+function syncDrawingTargetCardSelection(role: string, selectedKey: string): void {
   document.querySelectorAll(`.drawing-target-card[data-role="${role}"]`).forEach((el) => {
-    const raw = String(el.getAttribute('data-key') || '');
-    const key = raw ? decodeURIComponent(raw) : '';
-    if (String(selectedKey || '') === key) el.classList.add('is-active');
-    else el.classList.remove('is-active');
+    const key = decodeURIComponent(el.getAttribute('data-key') || '');
+    el.classList.toggle('is-active', key === selectedKey);
   });
 }
 
-export function selectDrawingTargetByCard(role, key) {
+export function selectDrawingTargetByCard(role: string, key: string | null | undefined): void {
+  if (role !== 'revision') return;
   const selectedKey = String(key || '');
-  if (role === 'revision') {
-    const selectEl = document.getElementById('drawing-revision-target-key');
-    if (selectEl) selectEl.value = selectedKey;
-    syncDrawingTargetCardSelection('revision', selectedKey);
-    const orderId = typeof currentRevisionOrderId !== 'undefined' ? currentRevisionOrderId : null;
-    if (orderId) updateDrawingRevisionPreview(orderId, selectedKey);
-  }
+  const selectEl = document.querySelector<HTMLSelectElement>('#drawing-revision-target-key');
+  if (selectEl) selectEl.value = selectedKey;
+  syncDrawingTargetCardSelection('revision', selectedKey);
+  if (currentRevisionOrderId) updateDrawingRevisionPreview(currentRevisionOrderId, selectedKey);
 }
 
-export function renderRevisionTargetSelector(orderId) {
+function helpText(count: number): string {
+  if (count > 1) return '여러 장입니다. 수정 요청할 도면 번호를 선택해주세요.';
+  return count === 1 ? '현재 1장입니다. 자동 선택되었습니다.' : '현재 전달된 도면이 없습니다.';
+}
+
+function optionsHtml(files: DrawingFile[]): string {
+  const options = files.map((f, idx) => `<option value="${escapeHtml(keyOf(f))}">${idx + 1}번 · ${escapeHtml(nameOf(f, idx))}</option>`);
+  return ['<option value="">도면 선택</option>', ...options].join('');
+}
+
+/** 도면 수정 요청 창에 전달된 도면을 카드로 늘어놓는다. 한 장뿐이면 미리 골라 둔다. */
+export function renderRevisionTargetSelector(orderId: OrderId): void {
   const cardsEl = document.getElementById('drawing-revision-target-cards');
-  const selectEl = document.getElementById('drawing-revision-target-key');
+  const selectEl = document.querySelector<HTMLSelectElement>('#drawing-revision-target-key');
   const helpEl = document.getElementById('drawing-revision-target-help');
   if (!selectEl || !cardsEl) return;
   const files = getDrawingCurrentFiles(orderId);
-  let html = '<option value="">도면 선택</option>';
-  files.forEach((f, idx) => {
-    const key = String((f && f.key) || '');
-    const filename = String((f && f.filename) || `도면 ${idx + 1}`);
-    html += `<option value="${window.escapeHtml(key)}">${idx + 1}번 · ${window.escapeHtml(filename)}</option>`;
-  });
-  selectEl.innerHTML = html;
-  if (files.length === 1) {
-    selectEl.value = String((files[0] && files[0].key) || '');
-  }
-  cardsEl.innerHTML = buildDrawingTargetCards(orderId, selectEl.value, { role: 'revision' });
-  syncDrawingTargetCardSelection('revision', selectEl.value);
-  if (window.erpReplaceThumbnailsWithPresigned) window.erpReplaceThumbnailsWithPresigned(cardsEl);
-  updateDrawingRevisionPreview(orderId, selectEl.value);
-  selectEl.onchange = () => {
+  selectEl.innerHTML = optionsHtml(files);
+  if (files.length === 1) selectEl.value = keyOf(files[0] ?? null);
+  cardsEl.innerHTML = buildDrawingTargetCards(orderId, selectEl.value, 'revision');
+  loadPicturesFast(cardsEl);
+  const showPicked = (): void => {
     syncDrawingTargetCardSelection('revision', selectEl.value);
     updateDrawingRevisionPreview(orderId, selectEl.value);
   };
-  if (helpEl) {
-    helpEl.textContent = files.length > 1
-      ? '여러 장입니다. 수정 요청할 도면 번호를 선택해주세요.'
-      : (files.length === 1
-        ? '현재 1장입니다. 자동 선택되었습니다.'
-        : '현재 전달된 도면이 없습니다.');
-  }
+  showPicked();
+  selectEl.onchange = showPicked;
+  if (helpEl) helpEl.textContent = helpText(files.length);
 }

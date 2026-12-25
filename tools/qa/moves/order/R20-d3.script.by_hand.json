@@ -1,0 +1,138 @@
+{
+  "window.fomsSyncErpDashboardUserGlobals": {
+    "why": "창에 바로 넣던 값을 구역끼리 이름을 주고받는 통로로 내놓는다. 읽는 자리와 빈 값 처리는 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::화면에 역할이 없으면 먼저 있던 역할을 둔다"
+  },
+  "safeJsonParse": {
+    "why": "늘 빈 표만 넘기던 둘째 인자를 없앴다. 비었거나 깨진 글이면 빈 표를 주는 것은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::팀과 단계의 우리말 표를 읽고 깨진 표는 비운다"
+  },
+  "TEAM_LABELS": {
+    "why": "불러오기만 해서는 화면을 읽지 않도록, 대시보드를 시작할 때 채운다. 담기는 값은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::팀과 단계의 우리말 표를 읽고 깨진 표는 비운다"
+  },
+  "STAGE_LABELS": {
+    "why": "불러오기만 해서는 화면을 읽지 않도록, 대시보드를 시작할 때 채운다. 담기는 값은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::팀과 단계의 우리말 표를 읽고 깨진 표는 비운다"
+  },
+  "CAN_EDIT_ERP": {
+    "why": "불러오기만 해서는 화면을 읽지 않도록, 대시보드를 시작할 때 정한다. 값은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::팀과 단계의 우리말 표를 읽고 깨진 표는 비운다"
+  },
+  "_cfg": {
+    "why": "표를 읽는 함수 안의 변수로 옮겼다. 다른 곳에서는 쓰지 않는다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::팀과 단계의 우리말 표를 읽고 깨진 표는 비운다"
+  },
+  "@66": {
+    "why": "한 덩어리로 있던 칸 너비 코드를 저장, 되살리기, 손잡이, 끌기 함수로 나눴다. 하는 일은 같다.",
+    "test": "tests/frontend/order_detail/d3a-grid.test.ts::끌면 너비가 바뀌고 놓으면 저장된다"
+  },
+  "invalidateOrderDetailAttachments": {
+    "why": "비울 목록을 묶음 하나로 만들어 넘기고, 상세 칸의 표시는 이름을 늘어놓고 한꺼번에 지운다. 지우는 것은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::첨부를 바꾸면 받아 둔 것과 펼친 상세의 표시를 비운다"
+  },
+  "__attachmentsByCategory": {
+    "why": "빈 묶음을 만드는 함수를 함께 쓴다. 처음 값은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::종류별로 나눠 보여 주고 옛 도면은 뺀다"
+  },
+  "normalizeAttachmentCategory": {
+    "why": "정해 둔 종류 목록에서 찾는다. 모르는 종류를 실측으로 보는 것은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::열려던 종류가 비면 첨부가 있는 종류를 연다"
+  },
+  "getAttachmentCategoryLabel": {
+    "why": "이미 정리된 종류만 받으므로 이름이 없을 때의 갈래를 뺐다. 나오는 글은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::열려던 종류가 비면 첨부가 있는 종류를 연다"
+  },
+  "renderAttachmentCategoryTabs": {
+    "why": "탭 순서를 종류 목록에서 가져온다. 그려지는 탭은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::종류별로 나눠 보여 주고 옛 도면은 뺀다"
+  },
+  "renderAttachmentCategoryGallery": {
+    "why": "그림 자리와 카드를 만드는 함수를 따로 나눴다. 그려지는 화면은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::종류별로 나눠 보여 주고 옛 도면은 뺀다"
+  },
+  "openAttachmentFromCategory": {
+    "why": "묶음이 비었는지 보는 갈래를 줄였다. 넘겨 보는 무리와 순서는 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::탭을 바꾸고 사진을 누르면 같은 무리만 크게 넘겨 본다"
+  },
+  "openAttachmentsPreview": {
+    "why": "목록 받기, 종류 나누기, 창 띄우기를 따로 나눴다. 하나는 일부러 다르다. 시공 화면을 다녀온 뒤에도 이 창의 단추가 이 창의 함수를 부르도록 열 때마다 이름을 다시 건다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::시공 화면을 다녀와도 이 창의 단추는 이 창의 것을 부른다"
+  },
+  "showAttachmentAtIndex": {
+    "why": "아무도 읽지 않는 지금 순서 값을 더는 담지 않는다. 크게 보는 창에 넘기는 것은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::탭을 바꾸고 사진을 누르면 같은 무리만 크게 넘겨 본다"
+  },
+  "__selectedOrderId": {
+    "why": "담기만 하고 읽는 곳이 없어 뺐다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::탭을 바꾸고 사진을 누르면 같은 무리만 크게 넘겨 본다"
+  },
+  "__currentAttachmentIndex": {
+    "why": "담기만 하고 읽는 곳이 없어 뺐다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::탭을 바꾸고 사진을 누르면 같은 무리만 크게 넘겨 본다"
+  },
+  "gatewayFileName": {
+    "why": "값이 있는지 보는 글을 짧게 줄였다. 나오는 이름은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::도면 묶음은 파일 이름표로 만든 주소로 연다"
+  },
+  "gatewayViewUrl": {
+    "why": "값이 있는지 보는 글을 짧게 줄였다. 나오는 주소는 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::도면 묶음은 파일 이름표로 만든 주소로 연다"
+  },
+  "gatewayDownloadUrl": {
+    "why": "값이 있는지 보는 글을 짧게 줄였다. 나오는 주소는 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::도면 묶음은 파일 이름표로 만든 주소로 연다"
+  },
+  "gatewaySmallUrl": {
+    "why": "파일 이름의 끝을 찾는 일을 따로 나눴다. 작은 주소를 주는 파일은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::작은 그림을 만들 수 있는 파일만 작은 주소를 준다"
+  },
+  "openDrawingGatewayImageViewer": {
+    "why": "크게 보는 창을 이름을 주고받는 통로로 찾는다. 넘기는 파일은 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::도면 묶음은 파일 이름표로 만든 주소로 연다"
+  },
+  "orderAttachmentsCurrentFirst": {
+    "why": "세 무리로 나누는 글을 줄였다. 나오는 순서는 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::종류별로 나눠 보여 주고 옛 도면은 뺀다"
+  },
+  "openAttachmentPreviewModal": {
+    "why": "사진인지 보기, 파일 모양 바꾸기, 첫 자리 찾기를 따로 나눴다. 여는 사진과 자리는 같다.",
+    "test": "tests/frontend/order_detail/d3a.test.ts::받아 둔 사진이 여럿이면 누른 사진부터 함께 넘긴다"
+  },
+  "getDrawingCurrentFiles": {
+    "why": "창에 걸린 값 대신 같은 값을 불러와 쓴다. 주는 목록은 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::도면 번호는 1부터 세고 크게 볼 때는 그림만 넘긴다"
+  },
+  "getDrawingTargetNumber": {
+    "why": "파일 이름표를 꺼내는 함수를 함께 쓴다. 주는 번호는 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::도면 번호는 1부터 세고 크게 볼 때는 그림만 넘긴다"
+  },
+  "isDrawingImageFile": {
+    "why": "값이 있는지 보는 글을 짧게 줄였다. 그림으로 보는 파일은 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::도면 번호는 1부터 세고 크게 볼 때는 그림만 넘긴다"
+  },
+  "updateDrawingRevisionPreview": {
+    "why": "미리보기 그리기를 따로 나눴다. 보이는 도면과 글은 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::여러 장이면 카드로 늘어놓고 고르면 크게 보인다"
+  },
+  "openDrawingRevisionViewer": {
+    "why": "크게 보는 창을 이름을 주고받는 통로로 찾고 주소 만들기를 함께 쓴다. 넘기는 파일은 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::도면 번호는 1부터 세고 크게 볼 때는 그림만 넘긴다"
+  },
+  "buildDrawingTargetCards": {
+    "why": "작은 그림 만들기를 따로 나눴다. 그려지는 카드는 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::여러 장이면 카드로 늘어놓고 고르면 크게 보인다"
+  },
+  "syncDrawingTargetCardSelection": {
+    "why": "늘 있는 값을 다시 보던 갈래를 뺐다. 고른 카드에 붙는 표시는 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::여러 장이면 카드로 늘어놓고 고르면 크게 보인다"
+  },
+  "selectDrawingTargetByCard": {
+    "why": "창에 걸린 값 대신 같은 값을 불러와 쓴다. 고르면 하는 일은 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::여러 장이면 카드로 늘어놓고 고르면 크게 보인다"
+  },
+  "renderRevisionTargetSelector": {
+    "why": "고르는 칸과 안내 글 만들기를 따로 나눴다. 보이는 글과 미리 골라 두는 도면은 같다.",
+    "test": "tests/frontend/order_detail/d3a-drawing.test.ts::한 장이면 미리 고르고, 없으면 없다고 적는다"
+  }
+}

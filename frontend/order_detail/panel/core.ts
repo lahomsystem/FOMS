@@ -1,39 +1,44 @@
 /** 대시보드가 함께 쓰는 설정과 글. */
 import { offer } from '../../shell/hub';
-import { attachmentsCache, attachmentsCacheAt, orderDetailLoadGen, selectAttachmentCategory, openAttachmentFromCategory, invalidateOrderDetailAttachments } from './attachment-list';
+import { attachmentsCache, attachmentsCacheAt, invalidateOrderDetailAttachments, offerAttachmentNames, orderDetailLoadGen } from './attachment-list';
 import { makeGridResize } from './grid-resize';
+import type { Labels } from './types';
 
-/** Sync globals used by detail DOM (MY_ID / 팀 등) from .erp-dashboard data-* — runs on full load and fragment rebind.
- *  MY_ROLE 만: 속성이 있는 화면(주문 대시보드)은 그 값(지금 그대로), 없는 화면(생산 · 시공 · 이력 · 정산 …)은 레이아웃이 서버에서
- *  심은 값을 둔다 — 빈 값으로 덮어 관리자 사유 창(foms-admin-override.js)이 안 뜨던 것(2026-11-25 스테이징 실측). 아무도 안 심었으면 빈 값.
- *  MY_ID · MY_TEAM · MY_NAME 은 레이아웃이 심지 않는 값이라 지금 그대로(속성이 없으면 빈 값) — 셸 이동으로 온 사람과 처음 연 사람의
- *  화면이 갈리지 않게. */
-function fomsSyncErpDashboardUserGlobals() {
+type PageWithRole = Window & { MY_ROLE?: string | null };
+
+const giveOldName = (name: string, value: unknown): void => offer(name, value, { forOldScripts: true });
+
+/**
+ * 로그인한 사람의 정보를 화면에서 읽어 옛 이름으로 내놓는다. 처음 열 때도, 화면을 갈아 끼운 뒤에도 부른다.
+ * 역할은 화면에 적혀 있지 않으면 화면 틀이 먼저 넣어 둔 값을 그대로 둔다. 빈 값으로 덮으면 관리자에게 뜰 사유 창이 안 뜬다.
+ * 나머지 셋은 화면 틀이 넣지 않는 값이라, 적혀 있지 않으면 빈 값이다.
+ */
+function fomsSyncErpDashboardUserGlobals(): void {
   const el = document.querySelector('.erp-dashboard');
   if (!el) return;
-  window.MY_ID = el.getAttribute('data-user-id') || '';
-  window.MY_TEAM = el.getAttribute('data-user-team') || '';
-  window.MY_NAME = el.getAttribute('data-user-name') || '';
-  if (el.hasAttribute('data-user-role')) { window.MY_ROLE = el.getAttribute('data-user-role') || ''; }
-  else if (window.MY_ROLE == null) { window.MY_ROLE = ''; }
+  giveOldName('MY_ID', el.getAttribute('data-user-id') || '');
+  giveOldName('MY_TEAM', el.getAttribute('data-user-team') || '');
+  giveOldName('MY_NAME', el.getAttribute('data-user-name') || '');
+  if (el.hasAttribute('data-user-role')) giveOldName('MY_ROLE', el.getAttribute('data-user-role') || '');
+  else if ((window as PageWithRole).MY_ROLE == null) giveOldName('MY_ROLE', '');
 }
 
-export function escapeHtml(text) {
+export function escapeHtml(text: unknown): string {
   if (!text) return '';
   const div = document.createElement('div');
   div.textContent = String(text);
   return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/** ERP Order 일정 카드: 날짜 + 선택 시간 (structured_data.schedule.*) */
-export function formatScheduleDateTimeDisplay(dateStr, timeStr) {
+/** 일정 카드에 보일 날짜. 시간이 있으면 뒤에 붙인다. */
+export function formatScheduleDateTimeDisplay(dateStr: unknown, timeStr: unknown): string {
   const d = dateStr != null ? String(dateStr).trim() : '';
   const t = timeStr != null ? String(timeStr).trim() : '';
   if (!d || d === '-') return '-';
   return t ? `${d} ${t}` : d;
 }
 
-export function showErpToast(message, type = 'info') {
+export function showErpToast(message: unknown, type = 'info'): void {
   const id = 'erp-toast-container';
   let container = document.getElementById(id);
   if (!container) {
@@ -53,31 +58,54 @@ export function showErpToast(message, type = 'info') {
   }, 2200);
 }
 
-// === 표시용 한글 라벨(저장은 영문 코드 유지) ===
-function safeJsonParse(val, fb) { try { const s = String(val || '').trim(); if (!s) return fb || {}; const o = JSON.parse(s); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : (fb || {}); } catch (_) { return fb || {}; } }
+function isLabels(value: unknown): value is Labels {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
 
-const _cfg = document.getElementById('erp-dashboard-config');
-export const TEAM_LABELS = _cfg ? safeJsonParse(_cfg.getAttribute('data-team-labels'), {}) : {};
-export const STAGE_LABELS = _cfg ? safeJsonParse(_cfg.getAttribute('data-stage-labels'), {}) : {};
-export const CAN_EDIT_ERP = (document.querySelector('.erp-dashboard')?.dataset?.canEditErp || 'false') === 'true';
+function safeJsonParse(val: string | null): Labels {
+  try {
+    const parsed: unknown = JSON.parse(String(val || '').trim());
+    return isLabels(parsed) ? parsed : {};
+  } catch {
+    // 표가 비었거나 깨져 있으면 저장된 영어 값을 그대로 보인다.
+    return {};
+  }
+}
 
-export function label(map, code, fallback = '-') {
+/** 저장된 값은 영어 그대로 두고 화면에만 우리말을 보인다. 두 표는 대시보드를 시작할 때 채운다. */
+export const TEAM_LABELS: Labels = {};
+export const STAGE_LABELS: Labels = {};
+export let CAN_EDIT_ERP = false;
+
+function readDashboardSettings(): void {
+  const config = document.getElementById('erp-dashboard-config');
+  Object.assign(TEAM_LABELS, safeJsonParse(config?.getAttribute('data-team-labels') ?? null));
+  Object.assign(STAGE_LABELS, safeJsonParse(config?.getAttribute('data-stage-labels') ?? null));
+  CAN_EDIT_ERP = document.querySelector<HTMLElement>('.erp-dashboard')?.dataset.canEditErp === 'true';
+}
+
+export function label(map: Labels, code: string | null | undefined, fallback = '-'): string {
   if (!code) return fallback;
   return map[code] || code;
 }
 
+let started = false;
+
+/**
+ * 대시보드가 있는 화면을 처음 열었을 때 한 번만 준비한다.
+ * 화면을 갈아 끼울 때마다 다시 하면 시공 화면이 같은 이름으로 내놓은 함수를 덮어 버린다.
+ */
 export function startDashboardCore(): void {
-  offer('escapeHtml', escapeHtml, { forOldScripts: true });
-  offer('__attachmentsCache', attachmentsCache, { forOldScripts: true });
-  offer('__attachmentsCacheAt', attachmentsCacheAt, { forOldScripts: true });
-  offer('__orderDetailLoadGen', orderDetailLoadGen, { forOldScripts: true });
-  offer('selectAttachmentCategory', selectAttachmentCategory, { forOldScripts: true });
-  offer('openAttachmentFromCategory', openAttachmentFromCategory, { forOldScripts: true });
-  offer('fomsSyncErpDashboardUserGlobals', fomsSyncErpDashboardUserGlobals, { forOldScripts: true });
-          window.fomsSyncErpDashboardUserGlobals();
-
-          // === 컬럼 폭 조절 (ERPGridBoundaryResize) ===
-          offer('ERPGridBoundaryResize', makeGridResize(), { forOldScripts: true });
-
-          offer('invalidateOrderDetailAttachments', invalidateOrderDetailAttachments, { forOldScripts: true });
+  if (started) return;
+  started = true;
+  giveOldName('fomsSyncErpDashboardUserGlobals', fomsSyncErpDashboardUserGlobals);
+  fomsSyncErpDashboardUserGlobals();
+  readDashboardSettings();
+  giveOldName('escapeHtml', escapeHtml);
+  giveOldName('__attachmentsCache', attachmentsCache);
+  giveOldName('__attachmentsCacheAt', attachmentsCacheAt);
+  giveOldName('__orderDetailLoadGen', orderDetailLoadGen);
+  offerAttachmentNames();
+  giveOldName('ERPGridBoundaryResize', makeGridResize());
+  giveOldName('invalidateOrderDetailAttachments', invalidateOrderDetailAttachments);
 }
