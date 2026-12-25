@@ -404,6 +404,12 @@ def test_old_and_new_save_sheet_answer_and_store_the_same(app, switch_on):
         (worker, "", [], False),
         (worker, None, [], False),
         (worker, "sheet:없는 장", [], False),
+        # 목록 번호가 비었거나 숫자가 아닌 줄, 켜 둔 자재와 이름이 같은 줄, 크고 작은 글자만 다른 줄
+        (worker, second, [{"material_id": "", "name": "18t mdf", "unit": "개", "qty": 1}, {"material_id": mdf, "qty": 1}], False),
+        *((worker, second, [{"material_id": wrong, "qty": 1}], False) for wrong in (True, "글자", str(mdf), 1.0, [mdf])),
+        (worker, second, [{"name": "Hinge", "unit": "개", "qty": 1, "model_no": "a-1"}, {"name": "hinge", "unit": "개", "qty": 2, "model_no": "A-1"},
+                          {"name": "HINGE", "unit": "장", "qty": 1}, {"name": "단종 판", "unit": "장", "qty": 1}], False),
+        (worker, first, [{"material_id": mdf, "qty": 7, "model_no": " z-9 "}, {"material_id": mdf, "qty": 1, "model_no": "Z-9"}], False),
         (outsider, first, [], False),
     ]
     seen = set()
