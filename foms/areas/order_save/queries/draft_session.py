@@ -1,13 +1,13 @@
 """고치던 주문의 임시 저장을 찾고 잠그고 채운다 — DB 를 읽고 쓰는 곳."""
 
+import datetime
 from typing import Optional
 
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from foms.areas.order_save.service.draft_cookie import use_draft
-from foms.areas.order_save.service.save_events import _emit_draft_created_event
-from foms.services.datetime_kst import now_kst, now_utc_naive
-from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.areas.order_save.schemas.save import logger
 from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_CUSTOMER,
     ERP_DRAFT_PLACEHOLDER_PHONE,
@@ -40,29 +40,28 @@ def _lock_draft_row(db: Session, order_id: int) -> Optional[Order]:
     )
 
 
-def _create_session_draft(db: Session, draft_token: str = '') -> Order:
-    """Create a new ERP draft Order and bind it to the session.
+def _lock_draft_token_if_supported(db: Session, draft_token: str) -> None:
+    """Serialize same-token draft creation on PostgreSQL."""
+    if not draft_token:
+        return
+    try:
+        bind = db.get_bind()
+        dialect_name = getattr(getattr(bind, 'dialect', None), 'name', '')
+        if dialect_name == 'postgresql':
+            db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
+                {'lock_key': f'erp-draft:{draft_token}'},
+            )
+    except DBAPIError as e:
+        # 잠금 대기가 상한(57014)에 끊기면 트랜잭션이 이미 망가졌다 — 삼키면 다음 쿼리가 엉뚱한 오류로 죽는다.
+        logger.warning("draft token lock failed: %s", e, exc_info=True)
+        raise
+    except Exception as e:  # noqa: BLE001 — 잠금은 중복을 줄이는 장치라 못 잡아도 저장은 이어 간다
+        logger.warning("draft token lock failed: %s", e, exc_info=True)
 
-    Mirrors :func:`api_erp_create_draft` so autosave can establish a draft
-    without a separate round-trip. Keeps ``status='DRAFT'`` / ``meta.draft=True``.
 
-    Args:
-        db: Active SQLAlchemy session.
-        draft_token: Browser-page idempotency token (optional).
-
-    Returns:
-        The newly created draft Order (already flushed/committed).
-    """
-    now = now_kst()
-    structured = {
-        'workflow': {'stage': 'RECEIVED', 'stage_updated_at': now_utc_naive().isoformat()},
-        'flags': {'urgent': False},
-        'assignments': {},
-        'schedule': {},
-        'meta': {'draft': True, 'created_via': 'ADD_ORDER_AUTOSAVE'},
-    }
-    if draft_token:
-        structured['meta']['draft_token'] = draft_token
+def _add_draft_order(db: Session, structured: dict, now: datetime.datetime) -> Order:
+    """빈 ERP 초안 주문 한 줄을 넣고 번호를 받는다(커밋하지 않는다)."""
     order = Order(
         received_date=now.strftime('%Y-%m-%d'),
         received_time=now.strftime('%H:%M'),
@@ -82,10 +81,4 @@ def _create_session_draft(db: Session, draft_token: str = '') -> Order:
     )
     db.add(order)
     db.flush()
-    sync_erp_flat_columns(order, structured)
-    # 자동저장이 만든 draft 도 '생성'이다 — POST /orders/erp/draft 와 같은 1건을 남긴다.
-    _emit_draft_created_event(db, order.id, structured['meta']['created_via'])
-    db.commit()
-    db.refresh(order)
-    use_draft(order.id)
     return order

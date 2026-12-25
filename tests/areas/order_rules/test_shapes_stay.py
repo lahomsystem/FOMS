@@ -34,7 +34,7 @@ _seq = itertools.count(1)
 MODULES = {
     "quests": ("foms.services.orders.erp_policy_quests", "foms.areas.order_rules.service.quest_policy"),
     "wizard": ("foms.api.erp_order_draft", "foms.areas.order_new.service.draft_payload"),
-    "autosave": ("foms.api.erp_orders_structured", "foms.areas.order_save.queries.draft_session"),
+    "autosave": ("foms.api.erp_orders_structured", "foms.areas.order_save.service.draft_session"),
     "drafts": ("foms.services.order_draft_service", "foms.areas.order_new.service.drafts"),
     "receipts": ("foms.services.orders.revision", "foms.areas.order_rules.service.mutation"),
     "moves": ("foms.services.orders.order_transition_service", "foms.areas.order_rules.service.transition"),

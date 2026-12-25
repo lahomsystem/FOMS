@@ -13,3 +13,4 @@ tools/qa/leave_names.py(만드는 중)에 바라는 것 넷	하나, 옛 파일�
 tools/qa/areas.py: 주문 구역의 경계	order-boundary.tsv 대로 넘겨받은 파일을 주문으로, 내보낸 파일을 그 구역으로 돌리고 새 폴더 열넷의 OLD_AREA 가 가리킬 이름을 둔다. in_step.py 가 구역의 파일을 이 표로 고른다	R20-a1 · in_step.py	tools/qa/areas.py
 주소가 없는 구역 폴더의 스위치	폴더를 만들면 스위치가 저절로 생긴다. order_upkeep 는 주소가 없어 켜도 달라지는 것이 없다. 스위치 화면에서 빼거나 그렇다고 보이게 한다	R20-c0	foms/platform/area_switch.py
 템플릿에서 회사 표시 이름을 읽는 자리	모든 템플릿이 current_company() 의 brand_label 을 값으로 넘기지 않고 바로 읽는다	잔금 배지 조각을 끼우는 화면 모두	templates/partials/shared/deposit_coin_badge.html
+브라우저 세션에 값을 적고 읽는 자리	지금 요청의 브라우저 세션에서 이름으로 값을 읽고 쓰고 지운다. 바뀐 것이 없으면 쿠키를 다시 보내지 않는다. 요청 밖에서는 빈 것으로 답한다	쓰다 만 주문 번호 기억하기(order_save · draft_cookie.py) · 저장 기록의 작성자(save_events.py)	foms/api/orders/draft_session.py

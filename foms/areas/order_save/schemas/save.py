@@ -4,7 +4,7 @@ import logging
 
 from foms.services.orders.estimate_defaults import ERP_DRAFT_PLACEHOLDER_CUSTOMER, ERP_DRAFT_PLACEHOLDER_PRODUCT
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.erp_orders_structured")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: structured PUT 저장의 mutation 정책 id(receipt policy_id·OrderEvent scope). AUTH-01 manifest
 #: 는 이 엔드포인트를 STAFF_MUTATION guard 로 이미 enforce 하므로 route 는 정책 id 만 공유한다.
@@ -17,8 +17,7 @@ ORDER_CREATED_EVENT = "ORDER_CREATED"
 #: draft 행이 **처음 만들어진** 시점의 이벤트(설계 결정 ② — 승격 이벤트와 분리).
 ORDER_DRAFT_CREATED_EVENT = "ORDER_DRAFT_CREATED"
 
-#: 새 주문 화면 복원 띠의 '버리기'로 초안을 지운 시점(2026-10-05 숨은 초안 조사에서 버린 시각을
-#: 알 수 없었던 빈칸을 메운다).
+#: 새 주문 화면 복원 띠의 '버리기'로 초안을 지운 시점.
 ORDER_DRAFT_DISCARDED_EVENT = "ORDER_DRAFT_DISCARDED"
 
 #: 두 이벤트 payload 의 경로 표기 — 마법사/레거시 폼(``create_order`` 경유)과 구분한다.

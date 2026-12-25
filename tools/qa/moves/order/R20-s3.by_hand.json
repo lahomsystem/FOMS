@@ -1,0 +1,22 @@
+{
+  "api_erp_create_draft": {
+    "why": "주소 함수에는 요청 읽기와 답만 남기고, 초안을 찾고 만들고 저장하는 일은 서비스의 open_new_draft 로 옮겼다. 부르는 차례와 저장 시점은 같다",
+    "test": "tests/areas/order_save/test_same_s3.py::test_create_then_reuse"
+  },
+  "api_erp_draft_autosave": {
+    "why": "주소 함수에는 요청 읽기와 답만 남기고, 저절로 저장하는 일은 서비스의 autosave_draft 와 그 아래 함수들로 나눴다. 답 글자와 저장 시점은 같다",
+    "test": "tests/areas/order_save/test_same_s3.py::test_autosave_writes_the_draft"
+  },
+  "api_erp_get_draft": {
+    "why": "이어 쓸 초안을 보여 주는 일을 서비스의 draft_offer 로 옮겼다",
+    "test": "tests/areas/order_save/test_same_s3.py::test_offer"
+  },
+  "_structured_has_meaningful_content": {
+    "why": "손님 · 현장 · 품목 확인을 함수 셋으로 나눴다. 확인하는 차례와 결과는 같다",
+    "test": "tests/areas/order_save/test_same_s3.py::test_meaningful_content"
+  },
+  "_create_session_draft": {
+    "why": "빈 초안을 만들어 저장하는 부분을 만들기 주소와 함께 쓰도록 _create_draft 로 합치고, DB 에 줄을 넣는 일만 queries 의 _add_draft_order 에 두었다. 저장 차례를 맡으므로 서비스로 옮겼다",
+    "test": "tests/areas/order_save/test_same_s3.py::test_autosave_writes_the_draft"
+  }
+}

@@ -1,17 +1,22 @@
 """고치던 주문의 임시 저장을 찾고 잠그고 채운다."""
 
+import copy
+import datetime
 from typing import Any, Optional
 
-from sqlalchemy import exists, text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy import exists
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.order_save.queries.draft_session import _lock_draft_row
+from foms.areas.order_save.queries.draft_session import (
+    _add_draft_order,
+    _lock_draft_row,
+    _lock_draft_token_if_supported,
+)
 from foms.areas.order_save.schemas.save import (
     ORDER_DRAFT_CREATED_EVENT,
     _CUSTOMER_PLACEHOLDERS,
     _ERP_DRAFT_TOKEN_MAX_LENGTH,
-    logger,
 )
 from foms.areas.order_save.service.draft_cookie import (
     current_draft_id,
@@ -20,10 +25,15 @@ from foms.areas.order_save.service.draft_cookie import (
     known_draft_ids,
     use_draft,
 )
-from foms.areas.order_save.service.save_events import _event_actor_user_id
+from foms.areas.order_save.service.save_events import _emit_draft_created_event, _event_actor_user_id
+from foms.services.datetime_kst import now_kst, now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_draft
+from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.order_draft_service import format_updated_at
 from foms.services.orders.construction_type import normalize_regional_construction_type
+from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.orders.estimate_defaults import ERP_DRAFT_PLACEHOLDER_PHONE
+from foms.services.shipment.packing_factory import strip_client_packing_state
 from models import Order, OrderEvent
 
 
@@ -43,26 +53,6 @@ def _coerce_draft_order_id(value: Any) -> int:
         return max(int(value or 0), 0)
     except (TypeError, ValueError):
         return 0
-
-
-def _lock_draft_token_if_supported(db: Session, draft_token: str) -> None:
-    """Serialize same-token draft creation on PostgreSQL."""
-    if not draft_token:
-        return
-    try:
-        bind = db.get_bind()
-        dialect_name = getattr(getattr(bind, 'dialect', None), 'name', '')
-        if dialect_name == 'postgresql':
-            db.execute(
-                text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
-                {'lock_key': f'erp-draft:{draft_token}'},
-            )
-    except DBAPIError as e:
-        # 잠금 대기가 상한(57014)에 끊기면 트랜잭션이 이미 망가졌다 — 삼키면 다음 쿼리가 엉뚱한 오류로 죽는다.
-        logger.warning("draft token lock failed: %s", e, exc_info=True)
-        raise
-    except Exception as e:
-        logger.warning("draft token lock failed: %s", e, exc_info=True)
 
 
 def _draft_created_by_me() -> Any:
@@ -215,21 +205,31 @@ def _structured_has_meaningful_content(
         return True
     if not isinstance(structured_data, dict):
         return False
-    if _structured_has_payment_content(structured_data):
-        return True
-    if _structured_has_estimate_preview_content(structured_data):
-        return True
+    return (
+        _structured_has_payment_content(structured_data)
+        or _structured_has_estimate_preview_content(structured_data)
+        or _structured_has_customer_content(structured_data)
+        or _structured_has_site_content(structured_data)
+        or _structured_has_item_content(structured_data)
+    )
+
+
+def _structured_has_customer_content(structured_data: dict) -> bool:
     customer = (((structured_data.get('parties') or {}).get('customer')) or {})
     name = (customer.get('name') or '').strip()
     phone = (customer.get('phone') or '').strip()
     if name and name not in _CUSTOMER_PLACEHOLDERS:
         return True
-    if phone and phone != ERP_DRAFT_PLACEHOLDER_PHONE:
-        return True
+    return bool(phone) and phone != ERP_DRAFT_PLACEHOLDER_PHONE
+
+
+def _structured_has_site_content(structured_data: dict) -> bool:
     site = structured_data.get('site') or {}
     addr = (site.get('address_full') or site.get('address_main') or '').strip()
-    if addr and addr != '-':
-        return True
+    return bool(addr) and addr != '-'
+
+
+def _structured_has_item_content(structured_data: dict) -> bool:
     for item in (structured_data.get('items') or []):
         if not isinstance(item, dict):
             continue
@@ -322,3 +322,154 @@ def _apply_autosave_columns(order: Order, payload: dict) -> None:
     if isinstance(ctype, str):
         normalized = normalize_regional_construction_type(ctype)
         order.construction_type = normalized or None
+
+
+def _blank_draft_structured(created_via: str, draft_token: str) -> dict:
+    structured = {
+        'workflow': {'stage': 'RECEIVED', 'stage_updated_at': now_utc_naive().isoformat()},
+        'flags': {'urgent': False},
+        'assignments': {},
+        'schedule': {},
+        'meta': {'draft': True, 'created_via': created_via},
+    }
+    if draft_token:
+        structured['meta']['draft_token'] = draft_token
+    return structured
+
+
+def _create_draft(db: Session, draft_token: str, created_via: str) -> Order:
+    """새 ERP 초안 주문을 만들고 커밋한 뒤 이 브라우저가 쓰는 초안으로 삼는다."""
+    now = now_kst()
+    structured = _blank_draft_structured(created_via, draft_token)
+    order = _add_draft_order(db, structured, now)
+    sync_erp_flat_columns(order, structured)
+    # 생성 감사 기록은 같은 트랜잭션에 태운다 — 생성이 되돌려지면 함께 사라진다.
+    _emit_draft_created_event(db, order.id, structured['meta']['created_via'])
+    db.commit()
+    # 초안은 어느 대시보드에도 없어 생성만으로는 비울 캐시가 없다(승격 경로가 비운다).
+    db.refresh(order)
+    use_draft(order.id)
+    return order
+
+
+def _create_session_draft(db: Session, draft_token: str = '') -> Order:
+    """자동저장이 따로 왕복하지 않고 초안을 만든다."""
+    return _create_draft(db, draft_token, 'ADD_ORDER_AUTOSAVE')
+
+
+def _created_answer(order: Order, reused: bool) -> tuple[dict, int]:
+    return {
+        'success': True, 'order_id': order.id, 'reused': reused,
+        'mutation_version': getattr(order, 'mutation_version', None),
+    }, 200
+
+
+def open_new_draft(db: Session, draft_token: str, payload: dict) -> tuple[dict, int]:
+    """'새 주문' 화면이 쓸 초안을 돌려준다. 이어 쓸 것이 없으면 만든다."""
+    _lock_draft_token_if_supported(db, draft_token)
+    order = _resolve_session_draft(db, draft_token, _coerce_draft_order_id(payload.get('order_id')))
+    if order:
+        return _created_answer(order, reused=True)
+    return _created_answer(_create_draft(db, draft_token, 'ADD_ORDER'), reused=False)
+
+
+def autosave_draft(db: Session, draft_token: str, payload: dict) -> tuple[dict, int]:
+    """부분 입력을 초안에 담는다. 검증 · 단계 전환 · 바깥 일 없이 저장만 한다."""
+    structured_data = payload.get('structured_data')
+    if structured_data is not None and not isinstance(structured_data, dict):
+        return {'success': False, 'message': 'structured_data는 JSON 객체여야 합니다.'}, 400
+
+    _lock_draft_token_if_supported(db, draft_token)
+    order, already_promoted = _resolve_draft_for_autosave(
+        db, draft_token, _coerce_draft_order_id(payload.get('order_id')))
+    if already_promoted:
+        # 명시 저장이 먼저 커밋됨 → 자동저장은 no-op(draft 부활·중복 행 방지).
+        return {'success': True, 'order_id': None, 'updated_at': None, 'skipped': 'already_promoted'}, 200
+    if order is None:
+        # 기존 draft가 없으면 의미 있는 내용이 있을 때만 생성(빈 draft row 폭증 방지).
+        if not _structured_has_meaningful_content(structured_data, payload.get('notes') or ''):
+            return {'success': True, 'order_id': None, 'updated_at': None}, 200
+        order = _create_session_draft(db, draft_token)
+    return _write_autosave(db, order, payload, draft_token)
+
+
+def _would_empty_draft(order: Order, payload: dict) -> bool:
+    """빈 폼의 자동저장이 이미 적은 내용을 덮는가. 모두 비우려면 사용자가 '버리기'를 눌러야 한다."""
+    existing_sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    new_meaningful = _structured_has_meaningful_content(payload.get('structured_data'), payload.get('notes') or '')
+    existing_meaningful = _structured_has_meaningful_content(existing_sd, order.notes or '')
+    return not new_meaningful and existing_meaningful
+
+
+def _write_autosave(db: Session, order: Order, payload: dict, draft_token: str) -> tuple[dict, int]:
+    now = datetime.datetime.now()
+    if _would_empty_draft(order, payload):
+        updated = order.structured_updated_at
+        return {
+            'success': True,
+            'order_id': order.id,
+            'updated_at': format_updated_at(updated) if updated else None,
+            'skipped': 'no_downgrade',
+        }, 200
+    structured_data = payload.get('structured_data')
+    if structured_data is not None:
+        _put_draft_document(order, structured_data, draft_token, now)
+    _apply_autosave_columns(order, payload)
+    order.status = 'DRAFT'
+    order.structured_updated_at = now
+    db.commit()
+    return {
+        'success': True,
+        'order_id': order.id,
+        'updated_at': format_updated_at(now),
+        # 자동저장이 처음 만든 초안도 첫 명시 저장이 If-Match 를 싣도록 번호를 돌려준다.
+        'mutation_version': getattr(order, 'mutation_version', None),
+    }, 200
+
+
+def _put_draft_document(order: Order, structured_data: dict, draft_token: str, now: datetime.datetime) -> None:
+    sd = copy.deepcopy(structured_data)
+    # 공장 칸(장의 공장 · 공장 완료 표지)과 출고 패킹은 서버와 전용 API 만 쓴다 — 초안에 못 심는다.
+    strip_client_factory_state(sd)
+    strip_client_packing_state(sd)
+    meta = sd.get('meta') if isinstance(sd.get('meta'), dict) else {}
+    meta['draft'] = True
+    meta.setdefault('created_via', 'ADD_ORDER_AUTOSAVE')
+    if draft_token:
+        meta['draft_token'] = draft_token
+    meta['autosaved_at'] = now.isoformat()
+    sd['meta'] = meta
+    order.structured_data = sd
+    flag_modified(order, 'structured_data')
+    sync_erp_flat_columns(order, sd)
+
+
+def _epoch_ms(updated: Optional[datetime.datetime]) -> Optional[int]:
+    if updated is None:
+        return None
+    try:
+        return int(updated.timestamp() * 1000)
+    except Exception:  # noqa: BLE001 — 시각 하나를 못 바꿔도 복원 안내는 띄운다
+        return None
+
+
+def draft_offer(db: Session) -> tuple[dict, int]:
+    """복원 안내에 올릴 초안의 요약. 만들지는 않는다."""
+    order = _find_draft_to_offer(db)
+    if order is None:
+        return {'success': True, 'draft': None}, 200
+    updated = order.structured_updated_at
+    # updated_at_ms: epoch ms(UTC 기준). 클라이언트 상대시간 계산은 문자열 파싱 대신
+    # 이 값을 써야 서버(UTC)·브라우저(KST) 시차로 "9시간 전" 오표시가 안 난다.
+    updated_ms = _epoch_ms(updated)
+    return {
+        'success': True,
+        'draft': {
+            'order_id': order.id,
+            # 화면이 브라우저에 남은 작업본과 견주어, 같은 글의 사본이면 따로 묻지 않는다.
+            'draft_token': ((order.structured_data or {}).get('meta') or {}).get('draft_token'),
+            'has_content': True,
+            'updated_at': format_updated_at(updated) if updated else None,
+            'updated_at_ms': updated_ms,
+        },
+    }, 200

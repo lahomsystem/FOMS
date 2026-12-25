@@ -1,42 +1,25 @@
 """임시 저장을 만들고 저절로 저장하고 버리는 주소."""
 
-import copy
-import datetime
-
 from flask import jsonify, request
-from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.order_save.queries.draft_session import _create_session_draft
 from foms.areas.order_save.schemas.save import ERP_DRAFT_EVENT_VIA, ORDER_DRAFT_DISCARDED_EVENT, logger
-from foms.areas.order_save.service.draft_cookie import current_draft_id, forget_draft, use_draft
+from foms.areas.order_save.service.draft_cookie import current_draft_id, forget_draft
 from foms.areas.order_save.service.draft_session import (
-    _apply_autosave_columns,
     _coerce_draft_order_id,
     _coerce_draft_token,
-    _find_draft_to_offer,
     _find_existing_draft_by_token,
-    _lock_draft_token_if_supported,
     _lock_my_draft,
-    _resolve_draft_for_autosave,
-    _resolve_session_draft,
-    _structured_has_meaningful_content,
+    autosave_draft,
+    draft_offer,
+    open_new_draft,
 )
-from foms.areas.order_save.service.save_events import _emit_draft_created_event, _event_actor_user_id
+from foms.areas.order_save.service.save_events import _event_actor_user_id
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.platform.db_lock_timeout import SAVE_FAILED_MESSAGE, is_lock_wait_timeout, lock_wait_timeout_payload
-from foms.services.datetime_kst import now_kst, now_utc_naive
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_draft
-from foms.services.erp_sync_columns import sync_erp_flat_columns
-from foms.services.order_draft_service import format_updated_at
-from foms.services.orders.drawing_factory import strip_client_factory_state
-from foms.services.orders.estimate_defaults import (
-    ERP_DRAFT_PLACEHOLDER_CUSTOMER,
-    ERP_DRAFT_PLACEHOLDER_PHONE,
-    ERP_DRAFT_PLACEHOLDER_PRODUCT,
-)
-from foms.services.shipment.packing_factory import strip_client_packing_state
-from models import Order, OrderEvent
+from models import OrderEvent
 
 
 @login_required
@@ -49,65 +32,12 @@ def api_erp_create_draft():
         draft_token = _coerce_draft_token(
             payload.get('draft_token') or request.headers.get('X-ERP-Draft-Token')
         )
-        _lock_draft_token_if_supported(db, draft_token)
-
-        order = _resolve_session_draft(db, draft_token, _coerce_draft_order_id(payload.get('order_id')))
-        if order:
-            return jsonify({
-                'success': True, 'order_id': order.id, 'reused': True,
-                'mutation_version': getattr(order, 'mutation_version', None),
-            })
-
-        now = now_kst()
-        today = now.strftime('%Y-%m-%d')
-        time_str = now.strftime('%H:%M')
-        structured = {
-            'workflow': {'stage': 'RECEIVED', 'stage_updated_at': now_utc_naive().isoformat()},
-            'flags': {'urgent': False},
-            'assignments': {},
-            'schedule': {},
-            'meta': {'draft': True, 'created_via': 'ADD_ORDER'},
-        }
-        if draft_token:
-            structured['meta']['draft_token'] = draft_token
-
-        order = Order(
-            received_date=today,
-            received_time=time_str,
-            customer_name=ERP_DRAFT_PLACEHOLDER_CUSTOMER,
-            phone=ERP_DRAFT_PLACEHOLDER_PHONE,
-            address='-',
-            product=ERP_DRAFT_PLACEHOLDER_PRODUCT,
-            options=None,
-            notes=None,
-            status='DRAFT',
-            is_erp_order=True,
-            raw_order_text='',
-            structured_data=structured,
-            structured_schema_version=1,
-            structured_confidence=None,
-            structured_updated_at=now,
-        )
-        db.add(order)
-        db.flush()
-        sync_erp_flat_columns(order, structured)
-        # draft 생성 감사(ORDER_DRAFT_CREATED): 같은 트랜잭션 동승 — 생성이 롤백되면 함께 사라진다.
-        _emit_draft_created_event(db, order.id, structured['meta']['created_via'])
-        db.commit()
-        # P1-2: 초안(status=DRAFT·meta.draft)은 어느 대시보드에도 없다 — 7 family 기준 쿼리가
-        # 모두 Order.active_filter/dashboard_active_filter 로 초안을 뺀다. 그래서 생성만으로는
-        # 비울 캐시가 없다. 탭에 나타나는 순간은 초안 승격이고, 그 무효화는 승격 경로 몫이다.
-        db.refresh(order)
-
-        use_draft(order.id)
-        return jsonify({
-            'success': True, 'order_id': order.id, 'reused': False,
-            'mutation_version': getattr(order, 'mutation_version', None),
-        })
-    except Exception as e:
+        body, status = open_new_draft(db, draft_token, payload)
+        return jsonify(body), status
+    except Exception as e:  # noqa: BLE001 — 어떤 실패든 되돌리고 화면에 JSON 으로 답한다
         try:
             db.rollback()
-        except Exception as rb_err:
+        except Exception as rb_err:  # noqa: BLE001 — 되돌리기가 실패해도 처음 실패를 답한다
             logger.warning("draft create: rollback failed: %s", rb_err, exc_info=True)
         if is_lock_wait_timeout(e):
             logger.warning("[ERP_ORDER] draft create lock wait timeout: %s", e, exc_info=True)
@@ -136,75 +66,12 @@ def api_erp_draft_autosave():
         draft_token = _coerce_draft_token(
             payload.get('draft_token') or request.headers.get('X-ERP-Draft-Token')
         )
-        structured_data = payload.get('structured_data')
-        if structured_data is not None and not isinstance(structured_data, dict):
-            return jsonify({'success': False, 'message': 'structured_data는 JSON 객체여야 합니다.'}), 400
-
-        _lock_draft_token_if_supported(db, draft_token)
-        order, already_promoted = _resolve_draft_for_autosave(
-            db, draft_token, _coerce_draft_order_id(payload.get('order_id')))
-        if already_promoted:
-            # 명시 저장이 먼저 커밋됨 → 자동저장은 no-op(draft 부활·중복 행 방지).
-            return jsonify({
-                'success': True,
-                'order_id': None,
-                'updated_at': None,
-                'skipped': 'already_promoted',
-            })
-        if order is None:
-            # 기존 draft가 없으면 의미 있는 내용이 있을 때만 생성(빈 draft row 폭증 방지).
-            if not _structured_has_meaningful_content(structured_data, payload.get('notes') or ''):
-                return jsonify({'success': True, 'order_id': None, 'updated_at': None})
-            order = _create_session_draft(db, draft_token)
-
-        now = datetime.datetime.now()
-
-        # 데이터 유실 방어(defense-in-depth): 무의미한(빈) 자동저장이 이미 내용이 있는
-        # draft를 덮어쓰지 못하게 한다. 클라이언트가 ORDER_ID>0 경로에서 빈 폼을 전송해도
-        # 기존 작성분을 보존. 전체를 비우려면 사용자가 '버리기'를 눌러야 한다.
-        existing_sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-        new_meaningful = _structured_has_meaningful_content(structured_data, payload.get('notes') or '')
-        existing_meaningful = _structured_has_meaningful_content(existing_sd, order.notes or '')
-        if not new_meaningful and existing_meaningful:
-            return jsonify({
-                'success': True,
-                'order_id': order.id,
-                'updated_at': format_updated_at(order.structured_updated_at) if order.structured_updated_at else None,
-                'skipped': 'no_downgrade',
-            })
-
-        if structured_data is not None:
-            sd = copy.deepcopy(structured_data)
-            # 서버 소유 공장 칸(장의 공장 · 공장 완료 표지)은 초안에 못 심는다 — 승격(PUT) 잠금이 저장된 값을 넘겨 살아남는다
-            # (설계서 2026-11-23 §6-3 · §4-14). 출고 패킹(shipment.packing)도 패킹 API 만 쓴다(2026-11-24).
-            strip_client_factory_state(sd)
-            strip_client_packing_state(sd)
-            meta = sd.get('meta') if isinstance(sd.get('meta'), dict) else {}
-            meta['draft'] = True
-            meta.setdefault('created_via', 'ADD_ORDER_AUTOSAVE')
-            if draft_token:
-                meta['draft_token'] = draft_token
-            meta['autosaved_at'] = now.isoformat()
-            sd['meta'] = meta
-            order.structured_data = sd
-            flag_modified(order, 'structured_data')
-            sync_erp_flat_columns(order, sd)
-
-        _apply_autosave_columns(order, payload)
-        order.status = 'DRAFT'
-        order.structured_updated_at = now
-        db.commit()
-        return jsonify({
-            'success': True,
-            'order_id': order.id,
-            'updated_at': format_updated_at(now),
-            # 자동저장이 처음 만든 초안도 첫 명시 저장이 If-Match 를 싣도록 번호를 돌려준다.
-            'mutation_version': getattr(order, 'mutation_version', None),
-        })
-    except Exception as e:
+        body, status = autosave_draft(db, draft_token, payload)
+        return jsonify(body), status
+    except Exception as e:  # noqa: BLE001 — 어떤 실패든 되돌리고 화면에 JSON 으로 답한다
         try:
             db.rollback()
-        except Exception as rb_err:
+        except Exception as rb_err:  # noqa: BLE001 — 되돌리기가 실패해도 처음 실패를 답한다
             logger.warning("draft autosave: rollback failed: %s", rb_err, exc_info=True)
         if is_lock_wait_timeout(e):
             logger.warning("[ERP_ORDER] draft autosave lock wait timeout: %s", e, exc_info=True)
@@ -222,30 +89,9 @@ def api_erp_get_draft():
     """
     db = get_db()
     try:
-        order = _find_draft_to_offer(db)
-        if order is None:
-            return jsonify({'success': True, 'draft': None})
-        updated = order.structured_updated_at
-        # updated_at_ms: epoch ms(UTC 기준). 클라이언트 상대시간 계산은 문자열 파싱 대신
-        # 이 값을 써야 서버(UTC)·브라우저(KST) 시차로 "9시간 전" 오표시가 안 난다.
-        updated_ms = None
-        if updated is not None:
-            try:
-                updated_ms = int(updated.timestamp() * 1000)
-            except Exception:
-                updated_ms = None
-        return jsonify({
-            'success': True,
-            'draft': {
-                'order_id': order.id,
-                # 화면이 브라우저에 남은 작업본과 견주어, 같은 글의 사본이면 따로 묻지 않는다.
-                'draft_token': ((order.structured_data or {}).get('meta') or {}).get('draft_token'),
-                'has_content': True,
-                'updated_at': format_updated_at(updated) if updated else None,
-                'updated_at_ms': updated_ms,
-            },
-        })
-    except Exception as e:
+        body, status = draft_offer(db)
+        return jsonify(body), status
+    except Exception as e:  # noqa: BLE001 — 복원 안내가 실패해도 화면은 JSON 답을 받는다
         logger.warning("[ERP_ORDER] draft get error: %s", e, exc_info=True)
         return jsonify({'success': False, 'message': str(e)}), 500
 
@@ -286,10 +132,10 @@ def api_erp_discard_draft():
             db.commit()
         forget_draft(order_id)
         return jsonify({'success': True})
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 어떤 실패든 되돌리고 화면에 JSON 으로 답한다
         try:
             db.rollback()
-        except Exception as rb_err:
+        except Exception as rb_err:  # noqa: BLE001 — 되돌리기가 실패해도 처음 실패를 답한다
             logger.warning("draft discard: rollback failed: %s", rb_err, exc_info=True)
         logger.warning("[ERP_ORDER] draft discard error: %s", e, exc_info=True)
         return jsonify({'success': False, 'message': str(e)}), 500

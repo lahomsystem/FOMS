@@ -5,8 +5,8 @@
       "from": [
         "foms/api/erp_orders_structured.py:_coerce_draft_token",
         "foms/api/erp_orders_structured.py:_coerce_draft_order_id",
-        "foms/api/erp_orders_structured.py:_lock_draft_token_if_supported",
         "foms/api/erp_orders_structured.py:_draft_created_by_me",
+        "foms/api/erp_orders_structured.py:_create_session_draft",
         "foms/api/erp_orders_structured.py:_find_existing_draft_by_token",
         "foms/api/erp_orders_structured.py:_lock_my_draft",
         "foms/api/erp_orders_structured.py:_written_on_another_page",
@@ -25,7 +25,7 @@
       "about": "고치던 주문의 임시 저장을 찾고 잠그고 채운다 — DB 를 읽고 쓰는 곳.",
       "from": [
         "foms/api/erp_orders_structured.py:_lock_draft_row",
-        "foms/api/erp_orders_structured.py:_create_session_draft"
+        "foms/api/erp_orders_structured.py:_lock_draft_token_if_supported"
       ]
     },
     "foms/areas/order_save/service/draft_cookie.py": {
