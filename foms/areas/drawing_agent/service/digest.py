@@ -5,14 +5,15 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
-import os
 import re
 from datetime import datetime
 from typing import Any
 
-from foms.areas.drawing_agent.service.notes import load_book
+from foms.areas.drawing_agent.queries import memory
+from foms.areas.drawing_agent.service.notes import load_book, questions_of
 from foms.areas.drawing_wizard.service.part_memory import real_orders
-from models import DrawingPartMemory, Order
+from foms.core.settings import env_text
+from models import DrawingPartMemory
 
 TOKEN_ENV = 'FOMS_DRAWING_AGENT_TOKEN_SHA256'
 DIGEST_VERSION = 1
@@ -29,12 +30,12 @@ _CALC_FIELDS = ('in', 'out', 'rules', 'mode')
 
 
 def token_configured() -> bool:
-    return bool(_SHA256_HEX.fullmatch((os.environ.get(TOKEN_ENV) or '').strip().lower()))
+    return bool(_SHA256_HEX.fullmatch(env_text(TOKEN_ENV).lower()))
 
 
 def token_ok(authorization: str | None) -> bool:
     """``Authorization: Bearer <토큰>`` 이 환경 변수 지문과 맞는지(상수 시간 비교)."""
-    expected = (os.environ.get(TOKEN_ENV) or '').strip().lower()
+    expected = env_text(TOKEN_ENV).lower()
     if not _SHA256_HEX.fullmatch(expected) or not authorization:
         return False
     scheme, _, token = authorization.partition(' ')
@@ -96,37 +97,43 @@ def parse_since(raw: str | None) -> datetime | None:
     return value.replace(tzinfo=None)
 
 
+def _bom_section(word: str) -> str:
+    """머리글 낱말이 가리키는 자재 갈래. 모르는 낱말은 '기타' 다."""
+    word = re.sub(r'\s+', '', word)
+    return _BOM_ALIAS.get(word.upper()) or _BOM_ALIAS.get(word) or '기타'
+
+
+def _bom_item(sec: str, line: str) -> dict[str, Any] | None:
+    """머리글 아래 한 줄에서 숫자만 꺼낸다. 숫자 줄이 아니면 None 이다."""
+    row = _BOM_ROW.match(line)
+    if row:
+        item: dict[str, Any] = {'sec': sec, 'a': int(row.group(1)), 'q': int(row.group(3))}
+        if row.group(2):
+            item['b'] = int(row.group(2))
+        return item
+    ea = _BOM_EA.match(line)
+    return {'sec': sec, 'ea': int(ea.group(1))} if ea else None
+
+
+def _text_bom(text: str) -> list[dict[str, Any]]:
+    """글자 상자 하나의 자재표 숫자 줄. 첫 머리글보다 위에 있는 줄은 버린다."""
+    out: list[dict[str, Any]] = []
+    sec = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        head = _BOM_HEAD.match(line)
+        if head:
+            sec = _bom_section(head.group(1))
+            line = head.group(2).strip()
+        item = _bom_item(sec, line) if sec is not None else None
+        if item is not None:
+            out.append(item)
+    return out
+
+
 def bom_lines(texts: list[Any]) -> list[dict[str, Any]]:
     """시트 글자 상자들 → 자재표 숫자 줄 [{sec, a, b, q} | {sec, ea}] — 머리글 아래 숫자 줄만, 나머지 글은 버린다."""
-    out: list[dict[str, Any]] = []
-    for text in texts:
-        if not isinstance(text, str):
-            continue
-        sec = None
-        for raw in text.splitlines():
-            line = raw.strip()
-            if not line:
-                continue
-            head = _BOM_HEAD.match(line)
-            if head:
-                word = re.sub(r'\s+', '', head.group(1))
-                sec = _BOM_ALIAS.get(word.upper()) or _BOM_ALIAS.get(word) or '기타'
-                line = head.group(2).strip()
-                if not line:
-                    continue
-            if sec is None:
-                continue
-            row = _BOM_ROW.match(line)
-            if row:
-                item = {'sec': sec, 'a': int(row.group(1)), 'q': int(row.group(3))}
-                if row.group(2):
-                    item['b'] = int(row.group(2))
-                out.append(item)
-                continue
-            ea = _BOM_EA.match(line)
-            if ea:
-                out.append({'sec': sec, 'ea': int(ea.group(1))})
-    return out
+    return [item for text in texts if isinstance(text, str) for item in _text_bom(text)]
 
 
 def _image(obj: dict[str, Any]) -> dict[str, Any]:
@@ -172,42 +179,39 @@ def memory_row(row: DrawingPartMemory, secret: str) -> dict[str, Any]:
 
 
 def memory_page(db, *, since: datetime | None, after: int, limit: int, secret: str) -> dict[str, Any]:
-    q = real_orders(db.query(DrawingPartMemory)).filter(DrawingPartMemory.id > after)   # 시험 · 휴지통 주문 줄은 뺀다(§9)
-    if since is not None:
-        q = q.filter(DrawingPartMemory.updated_at >= since)
-    rows = q.order_by(DrawingPartMemory.id.asc()).limit(limit + 1).all()
+    rows = memory.rows_after(db, real_orders, since=since, after=after, limit=limit + 1)
     more = len(rows) > limit
     rows = rows[:limit]
     return {'items': [memory_row(r, secret) for r in rows], 'next': rows[-1].id if more and rows else None}
 
 
+def _order_sheets(order_id: int, sd: Any, product: str | None) -> list[dict[str, Any]]:
+    """주문 하나의 시트들을 학습 자료로 바꾼다. 모양이 깨진 시트는 빼되 시트 번호는 당기지 않는다."""
+    wizard = sd.get('drawing_wizard') if isinstance(sd, dict) else None
+    sheets = wizard.get('sheets') if isinstance(wizard, dict) else None
+    goods = sd.get('items') if isinstance(sd, dict) and isinstance(sd.get('items'), list) else []
+    return [
+        sheet_digest(order_id, index, sheet, family_of(_sheet_product_text(sheet, goods, product)))
+        for index, sheet in enumerate(sheets if isinstance(sheets, list) else [])
+        if isinstance(sheet, dict)
+    ]
+
+
 def sheets_page(db, *, since: datetime | None, after: int, limit: int) -> dict[str, Any]:
     """그림 기억이 있는 주문(= 마법사에서 그림을 다룬 주문)의 시트들. 주문 번호 순, ``after`` 다음부터."""
-    q = real_orders(db.query(DrawingPartMemory.order_id)).filter(DrawingPartMemory.order_id > after)
-    if since is not None:
-        q = q.filter(DrawingPartMemory.updated_at >= since)
-    order_ids = [oid for (oid,) in q.distinct().order_by(DrawingPartMemory.order_id.asc()).limit(limit + 1).all()]
+    order_ids = memory.orders_after(db, real_orders, since=since, after=after, limit=limit + 1)
     more = len(order_ids) > limit
     order_ids = order_ids[:limit]
     items: list[dict[str, Any]] = []
     if order_ids:
-        rows = (db.query(Order.id, Order.structured_data, Order.product)
-                .filter(Order.id.in_(order_ids)).order_by(Order.id).all())
-        for oid, sd, product in rows:
-            wizard = sd.get('drawing_wizard') if isinstance(sd, dict) else None
-            sheets = wizard.get('sheets') if isinstance(wizard, dict) else None
-            goods = sd.get('items') if isinstance(sd, dict) and isinstance(sd.get('items'), list) else []
-            for index, sheet in enumerate(sheets if isinstance(sheets, list) else []):
-                if isinstance(sheet, dict):
-                    family = family_of(_sheet_product_text(sheet, goods, product))
-                    items.append(sheet_digest(int(oid), index, sheet, family))
+        for oid, sd, product in memory.orders_with_product(db, order_ids):
+            items.extend(_order_sheets(int(oid), sd, product))
     return {'items': items, 'next': order_ids[-1] if more and order_ids else None}
 
 
 def summary(db) -> dict[str, Any]:
     """한눈 수치 — 기억 줄 수 · 사람 이름표 수 · AI 와 다르게 고른 수 · 종류별 사람 이름표."""
-    rows = real_orders(db.query(DrawingPartMemory.label, DrawingPartMemory.ai, DrawingPartMemory.src,
-                                DrawingPartMemory.active, DrawingPartMemory.feat_v)).all()
+    rows = memory.label_rows(db, real_orders)
     user_rows = [r for r in rows if r.src == 'user' and r.active]
     by_label: dict[str, int] = {}
     for r in user_rows:
@@ -233,8 +237,7 @@ def notes_digest(db, secret: str) -> dict[str, Any]:
     items = []
     for note in load_book(db)['notes']:
         questions = []
-        for q in note.get('questions') or []:
-            ans = q.get('answer') if isinstance(q.get('answer'), dict) else None
+        for q, ans in questions_of(note):
             questions.append({
                 'id': q.get('id'), 'sim': q.get('sim'), 'a': _note_side(q.get('a') or {}), 'b': _note_side(q.get('b') or {}),
                 'answer': {'choice': ans.get('choice'), 'by': anon_id(ans.get('by'), secret), 'at': ans.get('at')} if ans else None,

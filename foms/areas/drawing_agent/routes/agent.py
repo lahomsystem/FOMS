@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
 from flask import current_app, g, jsonify, request
 
-from foms.api.drawing_agent import logger
+from foms.areas.drawing_agent.service import digest as agent_digest, notes as agent_notes
 from foms.core.db import get_db
-from foms.services import drawing_agent_digest as agent_digest, drawing_agent_notes as agent_notes
+
+logger = logging.getLogger("foms.api.drawing_agent")
 
 _NOTE_ID = re.compile(r'^\d{4}-W\d{2}$')
 _QID = re.compile(r'^q\d{1,2}$')

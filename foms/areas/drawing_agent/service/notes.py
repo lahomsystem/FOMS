@@ -9,13 +9,15 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.drawing_agent.queries import memory
+from foms.areas.drawing_agent.queries.notice import add_note_notice
 from foms.areas.drawing_agent.service.account import AGENT_NAME, ensure_agent_user
 from foms.areas.drawing_wizard.service.part_memory import real_orders
+from foms.core.settings import saved_setting, write_setting
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.recipients import fan_out_new_notification
-from models import DrawingPartMemory, Notification, Order, SystemSetting
+from models import DrawingPartMemory
 
 SETTING_KEY = 'drawing_agent_notes'
 NOTIFICATION_TYPE = 'DRAWING_AGENT_NOTE'
@@ -31,7 +33,8 @@ MAX_REVIEW_ORDERS = 300
 CHOICES = ('a', 'b', 'both')
 CHOICE_TEXT = {'a': '왼쪽이 맞아요', 'b': '오른쪽이 맞아요', 'both': '둘 다 맞아요(그림마다 달라요)'}
 KST = timedelta(hours=9)
-_CHANGES = Path(__file__).with_name("drawing_agent_changes.json")
+#: 밤 작업과 연구 루틴이 함께 쓰는 파일이라 이 구역에 따로 두지 않는다. 두 벌이 되면 노트의 '바뀐 것' 이 갈린다.
+_CHANGES = Path(__file__).resolve().parents[3] / "services" / "drawing_agent_changes.json"
 _DOOR_PAIRS = (frozenset({'정면·내부', '정면·도어'}), frozenset({'입체·내부', '입체·도어'}))
 REVIEW_RULES = ('head', 'unsorted', 'dup', 'outside', 'text', 'bom')   # review-memo.js 규칙 — 모르는 key 는 세지 않는다
 
@@ -63,28 +66,22 @@ def week_title(start_utc: datetime) -> str:
     return f'{last.month}월 {(last.day - 1) // 7 + 1}주'
 
 
-def _setting(db, *, lock: bool = False):
-    q = db.query(SystemSetting).filter(SystemSetting.setting_key == SETTING_KEY)
-    return (q.with_for_update() if lock else q).one_or_none()
-
-
 def load_book(db) -> dict[str, Any]:
-    row = _setting(db)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    saved = saved_setting(db, SETTING_KEY)
+    value = saved.value if isinstance(saved.value, dict) else {}
     notes = value.get('notes') if isinstance(value.get('notes'), list) else []
     asked = value.get('asked') if isinstance(value.get('asked'), list) else []
-    return {'notes': notes, 'asked': asked, 'version': int(row.version or 0) if row is not None else 0}
+    return {'notes': notes, 'asked': asked, 'version': saved.version}
+
+
+def questions_of(note: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any] | None]]:
+    """노트의 질문마다 (질문, 답). 아직 답하지 않았으면 답은 None 이다."""
+    return [(q, q.get('answer') if isinstance(q.get('answer'), dict) else None) for q in note.get('questions') or []]
 
 
 def _store(db, book: dict[str, Any]) -> None:
-    row = _setting(db, lock=True)
-    if row is None:
-        row = SystemSetting(setting_key=SETTING_KEY, version=0, description='AI 도면팀원 주간 노트 · 물어본 쌍(최근 26주)')
-        db.add(row)
-        db.flush()
-    row.setting_value = {'notes': book['notes'][-KEEP_NOTES:], 'asked': book['asked'][-KEEP_ASKED:]}
-    flag_modified(row, 'setting_value')
-    row.version = int(row.version or 0) + 1
+    write_setting(db, SETTING_KEY, {'notes': book['notes'][-KEEP_NOTES:], 'asked': book['asked'][-KEEP_ASKED:]},
+                  description='AI 도면팀원 주간 노트 · 물어본 쌍(최근 26주)')
 
 
 def load_changes() -> list[dict[str, str]]:
@@ -100,9 +97,7 @@ def _door_only(a: str, b: str) -> bool:
 
 
 def label_stats(db, start: datetime, end: datetime) -> dict[str, Any]:
-    rows = (real_orders(db.query(DrawingPartMemory.ai, DrawingPartMemory.label))
-            .filter(DrawingPartMemory.src == 'user', DrawingPartMemory.active.is_(True),
-                    DrawingPartMemory.updated_at >= start, DrawingPartMemory.updated_at < end).all())
+    rows = memory.picked_labels(db, real_orders, start, end)
     pairs: dict[tuple[str, str], int] = {}
     for ai, label in rows:
         if ai and ai != label:
@@ -113,28 +108,29 @@ def label_stats(db, start: datetime, end: datetime) -> dict[str, Any]:
         'agree': sum(1 for ai, label in rows if ai and ai == label),
         'changed': sum(pairs.values()),
         'top_changes': [[ai, label, n] for (ai, label), n in top],
-        'new_rows': real_orders(db.query(DrawingPartMemory.id)).filter(DrawingPartMemory.created_at >= start,
-                                                                       DrawingPartMemory.created_at < end).count(),
+        'new_rows': memory.count_new(db, real_orders, start, end),
     }
+
+
+def _count_review(out: dict[str, dict[str, int]], review: dict[str, Any]) -> None:
+    """시트 하나의 검수 기록을 `out` 에 더한다. 한 시트에서 같은 메모가 여러 번 나와도 한 번만 센다."""
+    for field in ('seen', 'off'):
+        for rule in {str(k).split(':', 1)[0] for k in (review.get(field) or [])} & set(REVIEW_RULES):
+            out.setdefault(rule, {'seen': 0, 'off': 0})[field] += 1
 
 
 def review_stats(db, start: datetime, end: datetime) -> dict[str, dict[str, int]]:
     """그 주 그림을 다룬 주문의 시트 검수 메모 기록 — 메모마다 보인 시트 수 · 끈 시트 수."""
-    order_ids = [oid for (oid,) in real_orders(db.query(DrawingPartMemory.order_id))
-                 .filter(DrawingPartMemory.updated_at >= start, DrawingPartMemory.updated_at < end)
-                 .distinct().limit(MAX_REVIEW_ORDERS).all()]
+    order_ids = memory.touched_orders(db, real_orders, start, end, MAX_REVIEW_ORDERS)
     out: dict[str, dict[str, int]] = {}
     if not order_ids:
         return out
-    for (sd,) in db.query(Order.structured_data).filter(Order.id.in_(order_ids)).all():
+    for sd in memory.order_docs(db, order_ids):
         wizard = sd.get('drawing_wizard') if isinstance(sd, dict) else None
         for sheet in (wizard.get('sheets') or []) if isinstance(wizard, dict) else []:
             review = sheet.get('review') if isinstance(sheet, dict) else None
-            if not isinstance(review, dict):
-                continue
-            for field in ('seen', 'off'):
-                for rule in {str(k).split(':', 1)[0] for k in (review.get(field) or [])} & set(REVIEW_RULES):
-                    out.setdefault(rule, {'seen': 0, 'off': 0})[field] += 1
+            if isinstance(review, dict):
+                _count_review(out, review)
     return dict(sorted(out.items()))
 
 
@@ -142,39 +138,43 @@ def _side(row: DrawingPartMemory) -> dict[str, Any]:
     return {'mem': row.id, 'order': row.order_id, 'key': row.asset_key, 'label': row.label}
 
 
-def find_questions(db, now: datetime, asked: list[str]) -> list[dict[str, Any]]:
-    rows = (real_orders(db.query(DrawingPartMemory))
-            .filter(DrawingPartMemory.src == 'user', DrawingPartMemory.active.is_(True), DrawingPartMemory.feat.isnot(None),
-                    DrawingPartMemory.updated_at >= now - timedelta(days=ASK_WINDOW_DAYS))
-            .order_by(DrawingPartMemory.updated_at.desc()).limit(MAX_ASK_ROWS).all())
-    rows = [r for r in rows if r.feat and len(r.feat) == 1536]
-    if len(rows) < 2:
-        return []
+def _askable_rows(db, now: datetime) -> list[DrawingPartMemory]:
+    """물어볼 수 있는 기억 줄. 서로 견줄 수 있게 가장 많이 쓰인 특징 판의 줄만 최근 것부터 준다."""
+    found = memory.comparable_rows(db, real_orders, now - timedelta(days=ASK_WINDOW_DAYS), MAX_ASK_ROWS)
+    rows = [r for r in found if r.feat and len(r.feat) == 1536]
     versions: dict[str, int] = {}
     for r in rows:
         versions[r.feat_v] = versions.get(r.feat_v, 0) + 1
-    main = max(versions, key=versions.get)
-    rows = [r for r in rows if r.feat_v == main]
-    if len(rows) < 2:
-        return []
+    main = max(versions, key=versions.get, default=None)
+    return [r for r in rows if r.feat_v == main]
+
+
+def _worth_asking(a: DrawingPartMemory, b: DrawingPartMemory, sim: float, seen: set[str]) -> bool:
+    """닮은 두 그림의 이름표가 달라 물어볼 만한지. 같은 그림이거나 이미 물은 쌍이면 묻지 않는다."""
+    if a.label == b.label or (a.order_id == b.order_id and a.asset_key == b.asset_key):
+        return False
+    if _door_only(a.label, b.label) and sim < MIN_SIM_DOOR:
+        return False
+    return f'{min(a.id, b.id)}-{max(a.id, b.id)}' not in seen
+
+
+def _alike_pairs(rows: list[DrawingPartMemory], seen: set[str]) -> list[tuple[float, int, int]]:
+    """물어볼 만한 쌍을 (닮은 정도, 줄 번호, 줄 번호)로, 많이 닮은 것부터 준다."""
     feats = np.stack([np.frombuffer(r.feat, dtype='<f2').astype(np.float32) for r in rows])
     sims = feats @ feats.T
-    seen = set(asked)
-    found: list[tuple[float, int, int]] = []
     ii, jj = np.where(np.triu(sims >= MIN_SIM, k=1))
-    for i, j in zip(ii.tolist(), jj.tolist()):
-        a, b = rows[i], rows[j]
-        if a.label == b.label or (a.order_id == b.order_id and a.asset_key == b.asset_key):
-            continue
-        sim = float(sims[i, j])
-        if _door_only(a.label, b.label) and sim < MIN_SIM_DOOR:
-            continue
-        if f'{min(a.id, b.id)}-{max(a.id, b.id)}' in seen:
-            continue
-        found.append((sim, i, j))
-    found.sort(key=lambda t: -t[0])
-    out, used = [], set()
-    for sim, i, j in found:
+    pairs = [(float(sims[i, j]), i, j) for i, j in zip(ii.tolist(), jj.tolist())]
+    return sorted((p for p in pairs if _worth_asking(rows[p[1]], rows[p[2]], p[0], seen)), key=lambda t: -t[0])
+
+
+def find_questions(db, now: datetime, asked: list[str]) -> list[dict[str, Any]]:
+    """도면팀에 물어볼 닮은 그림 쌍을 고른다. 그림 하나는 한 번만 묻는다."""
+    rows = _askable_rows(db, now)
+    if len(rows) < 2:
+        return []
+    out: list[dict[str, Any]] = []
+    used: set[int] = set()
+    for sim, i, j in _alike_pairs(rows, set(asked)):
         if i in used or j in used:
             continue
         used.update((i, j))
@@ -219,11 +219,8 @@ def create_weekly_note(db, now: datetime) -> dict[str, Any] | None:
     book['asked'].extend(f"{min(q['a']['mem'], q['b']['mem'])}-{max(q['a']['mem'], q['b']['mem'])}" for q in note['questions'])
     _store(db, book)
     agent = ensure_agent_user(db)
-    notif = Notification(order_id=None, notification_type=NOTIFICATION_TYPE, target_team='DRAWING',
-                         title=f"AI 도면팀원 노트 · {note['title']}", message=summary_line(note),
-                         created_by_user_id=agent.id, created_by_name=AGENT_NAME)
-    db.add(notif)
-    db.flush()
+    notif = add_note_notice(db, NOTIFICATION_TYPE, f"AI 도면팀원 노트 · {note['title']}", summary_line(note),
+                            (agent.id, AGENT_NAME))
     fan_out_new_notification(db, notif, actor_user_id=agent.id)
     return note
 
@@ -237,8 +234,7 @@ def answer(db, note_id: str, qid: str, choice: str, user) -> dict[str, Any]:
     question = next((q for q in (note or {}).get('questions') or [] if q.get('id') == qid), None)
     if question is None:
         raise NoteError('노트나 질문을 찾지 못했습니다.', 404)
-    ids = [question['a']['mem'], question['b']['mem']]
-    rows = {r.id: r for r in db.query(DrawingPartMemory).filter(DrawingPartMemory.id.in_(ids)).all()}
+    rows = memory.rows_by_id(db, [question['a']['mem'], question['b']['mem']])
 
     def sides(pick: str) -> tuple[dict[str, Any], dict[str, Any]]:
         return (question['a'], question['b']) if pick == 'a' else (question['b'], question['a'])

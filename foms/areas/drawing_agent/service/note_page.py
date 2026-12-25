@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote
 
-from foms.services import drawing_agent_notes as agent_notes
+from foms.areas.drawing_agent.service import notes as agent_notes
 
 CHOICE_TEXT = agent_notes.CHOICE_TEXT
 
@@ -25,8 +25,7 @@ def _side_view(side: dict[str, Any]) -> dict[str, Any]:
 
 def note_view(note: dict[str, Any]) -> dict[str, Any]:
     questions = []
-    for q in note.get('questions') or []:
-        ans = q.get('answer') if isinstance(q.get('answer'), dict) else None
+    for q, ans in agent_notes.questions_of(note):
         questions.append({'id': q.get('id'), 'sim': round(float(q.get('sim') or 0) * 100), 'a': _side_view(q.get('a') or {}),
                           'b': _side_view(q.get('b') or {}),
                           'answer': {'choice': ans.get('choice'), 'text': CHOICE_TEXT.get(ans.get('choice'), ''),

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from flask import g, render_template
 
+from foms.areas.drawing_agent.service import notes as agent_notes
 from foms.areas.drawing_agent.service.note_page import CHOICE_TEXT, can_answer, note_view
 from foms.core.auth import login_required
 from foms.core.db import get_db
-from foms.services import drawing_agent_notes as agent_notes
 
 SHOW_NOTES = 4
 
