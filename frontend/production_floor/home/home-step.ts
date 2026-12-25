@@ -14,6 +14,14 @@ const stepOf = (tab: Element): string => attr(tab, 'data-foms-home-steptab');
 /** 도면을 마저 완료할지 묻는 창이 떠 있는지. */
 let asking = false;
 
+export function rememberStep(step: string): void {
+  try {
+    window.localStorage.setItem(LAST_STEP, step);
+  } catch {
+    // 적어 두지 못해도 탭은 바뀐다.
+  }
+}
+
 function showQueue(queue: HTMLElement, step: string): void {
   queue.hidden = attr(queue, 'data-foms-home-stepq') !== step;
   if (!queue.hidden) stepPanes()?.reveal(queue);
@@ -31,11 +39,7 @@ export function selectStep(wanted: string): void {
     tab.setAttribute('aria-selected', String(on));
   }
   for (const queue of root.querySelectorAll<HTMLElement>('[data-foms-home-stepq]')) showQueue(queue, step);
-  try {
-    window.localStorage.setItem(LAST_STEP, step);
-  } catch {
-    // 적어 두지 못해도 탭은 바뀐다.
-  }
+  rememberStep(step);
 }
 
 export function openLastStep(): void {

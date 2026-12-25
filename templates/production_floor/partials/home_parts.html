@@ -1,0 +1,275 @@
+{# 도면 카드 판.
+#}{# 생산 파트 도면 카드 판 — 날짜 한 장(설계서 §15.6 '오른쪽 장', 시안 docs/design/mockups/tablet-production-parts.html f60~f64 · f68).
+   home_date.html 이 장마다 include 한다(d = 날짜 묶음 한 장, part_board = foms/services/production/part_board.py 판).
+   카드 = 확정 도면 한 장. 내 파트 단추는 쓸 수 있는 사람에게만(D53 · D55), 다른 파트 한 줄은 누를 수 없는 글(D51).
+   칸 단추 셋은 보이기/숨기기만(새 요청 없음). 확인 창 · 크게 보기 겉틀은 home_parts_overlays.html 에 한 번만 있다.
+   인라인 style · script 없음, 모양은 static/css/contexts/production/parts.css. 금액 없음(D7).
+   순서 = 도면·컨펌 기다림(카드 위, 머리에 마감 · 칸 둘째 줄 막힌 까닭 · 담당) → 도면 카드 → 제작 완료 — 반장 장과 같은 순서(설계서
+   2026-11-22-production-drawing-arrival-upgrade §5-3, 사장님 "파트 화면 순서 = 반장과 같이"). 생산 단계인데 확정 그림이 없는 주문
+   (no_drawing_rows)은 내려온 주문이라 까닭 없이 '도면 없음' 그대로.
+   파트 맡기 고침(설계서 2026-11-23 §8-1) + 여러 명 같이 작업(2026-11-25 multi-holder §8 · 시안 01 A ~ I): 내 작업 = 한 층
+   [시작 취소][<파트> 완료] + 다른 파트 줄 끝 "내 작업"(· 이시영과 같이 · 어제부터 · 박엣지에서 바뀜) · 남이 작업 중인 칸("이시영 · 김재단
+   작업 중" — 이름 줄은 서버 c.crew.head) = 누르면 [담당 바꾸기] 창, 옆 [같이 작업] · 내 몫만 완료("재단 1/2 완료")는 '완료' 칸 ·
+   막힌 칸(보류 · 도면 고치는 중 · 검수 전 · 손 체크) = button aria-disabled, 누르면 까닭 말풍선(.pp-why, 글 = 서버 거절 글 그대로) ·
+   이름 줄 = 작업 시트 링크. 카드 단추 그리기는 JS(foms-production-parts-crew.js render · -claim.js special)와 같은 규칙이다 — 같이 고친다.
+   여러 파트(2026-11-23 §4-12 · §8-1, P2): 파트가 둘 이상인 계정만 판 머리 첫 자리에 내 파트 고르기(.pp-picks — 같은 날, 주소 part).
+   파트 하나인 계정은 고르기 없이 지금 그대로. 반장(대신)은 관리자와 같은 판(네 파트 고르기 .pp-parts · 단추).
+   조립 없음(설계서 2026-11-28 흐름 셋 §3): 재단 [기본] 자리 · 꼴 그대로 조립 판에 [조립 없음] — 단추 · 칸 · 취소 · 판 머리 일괄 글은 모두
+   pb.basic(part_constants.basic_view — 재단 '기본' · 조립 '조립 없음', 그 처리가 없는 엣지 · 검수는 none)에서 읽는다.
+   펜 기록(설계서 2026-11-28-production-pen-record §6-4 · 18번 답 — 스위치 flag_pen_record 켬일 때만): 기록 있는 장(서버 판 카드 c.note) =
+   카드 data-note-v · -by · -at · -url + 그림 칸 왼쪽 아래 딱지 "생산 기록"(그림 칸 위에 얹어 카드 높이 그대로, 작은 그림은 원본).
+   바뀌기 전 기록만 있는 장(c.note_old) = data-note-old. 꺼짐이면 속성 · 딱지 0. #}
+{% from 'production_floor/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head, fph_notice_group, fph_head %}
+{% set pb = part_board %}
+{#- '내 공정' · '작업 중' 탭(2026-11-28 흐름)은 이 파일의 카드 조각(pp_card · pp_act)을 빌려 home_mine.html · home_crew.html 을 그린다 — 날짜 장 판 없음 -#}
+{% set flow_screen = tab is defined and tab in ('mine', 'crew') %}
+{% set pp = none if flow_screen else pb.panes[d.key] %}
+{% set is_cut = pb.basic is not none %}{#- 이름은 옛 것 — 뜻은 "기본이 되는 파트"(재단 '기본' · 조립 '조립 없음', 2026-11-28) -#}
+{#- 알림 · 검색 바로가기로 연 주문(주소 order= · 옛 focus_order=, 2026-11-26 결정 C69) — 그 주문 도면 칸에 is-focus 테두리, 첫 칸으로 굴림(parts-claim.js) -#}
+{% set pp_focus = (request.args.get('order') or request.args.get('focus_order') or '0') | int(0) %}
+{#- 카드 한 장(확정 도면 한 장) — 날짜 판 · '내 공정' · '작업 중'이 같이 쓰는 한 조각(설계서 2026-11-28-production-my-steps-flow §3-4 · §3-6
+    "같은 조각 · 같은 키"). 새 흐름 카드(c.part 가 있는 카드 — my_steps · crew_board 재료)만 data-part · data-part-label · data-day 를 더 단다
+    (판 JS 가 카드마다 그 파트로 쓰고 · '내 공정' 띠가 거른다 — 날짜 판 카드는 그대로). sfx = 같은 장이 한 화면에 두 번 설 때(같이 작업 두 묶음 ·
+    여러 파트) 말풍선 id 꼬리 — 첫 장은 빈 글(날짜 판 바이트 그대로).
+    품목 줄(.pp-item) = "치수 · 색 · 품목 이름"(UI 평가 G3, 2026-11-28 — 한 줄 말줄임이 이름 쪽을 자른다, 색 = part_board.card_item_parts). 확인 창
+    알림 줄(parts-modal.js) · 크게 보기 아래 글(parts-viewer.js)은 이 글을 그대로 베낀다. 엣지 카드(c.color)는 색을 맨 위 이름표에 크게 쓰고
+    품목 줄에서는 숨긴다(.pp-item__c hidden — 화면에는 안 보이고 베끼는 글에는 그대로 "치수 · 색 · 품목 이름", 색이 둘이면 둘 다). -#}
+{% macro pp_card(c, pb, is_cut, sfx='', at=none) -%}
+{#- 영어: 품목 줄의 치수 · 색(숨은 칸 포함) · 품목 이름 = 사람 글 표지 칸(|no_tr — 원문 줄은 그대로, 한글은 값 그대로) 
+    시공일 줄 · 작은 공정 줄은 영어에서 카드 줄 낱말(tr_card — Cut · Edge · Asm · Insp · Tom. · Changed, 사장님 답 262) -#}
+{%- if prod_lang() == 'en' %}{% set c = dict(c, item_spec=c.item_spec | no_tr, item_color=c.item_color | no_tr, item_label=c.item_label | no_tr, color=(dict(c.color, text=c.color.text | no_tr) if c.color and c.color.text else c.color)) %}{% endif -%}
+<article class="pp-card{% if c.state == 'need' and c.in_need %} is-mine{% elif c.state in ('done', 'basic', 'hand') %} is-done{% elif c.taken_by_other and pb.mine %} is-other{% endif %}{% if pp_focus and c.order_id == pp_focus %} is-focus{% endif %}"
+               {% if at is none %}data-pp-card{% else %}data-pp-away data-pp-at="{{ at }}"{% endif %} data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}"
+               data-state="{{ c.state }}" data-picked-me="{{ '1' if c.picked_by_me else '0' }}" data-done-me="{{ '1' if c.done_by_me else '0' }}"
+               data-picked-name="{{ c.picked_by_name or '' }}" data-done-name="{{ c.done_by_name or '' }}"
+               data-in-need="{{ '1' if c.in_need else '0' }}" data-in-done="{{ '1' if c.in_done else '0' }}" data-view-url="{{ c.view_url }}"
+               data-picked-id="{{ c.picked_by_user_id if c.picked_by_user_id is not none else '' }}" data-picked-day="{{ c.picked_day or '' }}" data-picked-at="{{ c.picked_at or '' }}"
+               data-handed-from="{{ c.handed_from_name or '' }}" data-handed-at="{{ c.handed_at or '' }}" data-pp-hands="{{ c.hand_parts | join(' ') }}"{% if c.first_card %} data-pp-first="1"{% endif %}
+               {%- if c.crew %} data-pp-crew="{{ c.crew | tojson | forceescape }}"{% endif %}
+               {%- if c.order_block %} data-pp-block="{{ c.order_block.kind }}" data-pp-block-text="{{ c.order_block.text }}" data-pp-block-why="{{ c.order_block.why }}"{% endif %}
+               {%- if c.block and c.block.kind == 'pre' %} data-pp-pre="{{ c.block.text }}" data-pp-pre-why="{{ c.block.why }}"{% endif %}
+               {%- if c.hand %} data-pp-hand="{{ c.hand.text }}" data-pp-hand-why="{{ c.hand.why }}"{% endif %}
+               {%- if flag_pen_record and c.note %} data-note-id="{{ c.note.id }}" data-note-v="{{ c.note.version }}" data-note-by="{{ c.note.by }}" data-note-at="{{ c.note.at }}" data-note-url="{{ c.note.view_url }}"{% endif %}
+               {%- if flag_pen_record and c.notes %} data-notes="{{ c.notes | tojson | forceescape }}"{% endif %}
+               {%- if flag_pen_record and c.note_old %} data-note-old="1"{% endif %}
+               {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}
+               {%- if c.color and c.color.run %} data-pp-run="{{ c.color.run }}"{% endif %}
+               {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}{% if c.group_day %} data-pp-gday="{{ c.group_day }}"{% endif %}{% if c.restart %} data-pp-restart="{{ c.restart }}"{% endif %}>
+        {#- 엣지 카드 색 이름표(pp_color — 사장님 2026-12-02 답 220 ~ 227 · 시안 2판). c.color = part_color.card_color: 엣지 날짜 판 · '내 공정' ·
+            '작업 중' 탭(답 234 — 묶음 글 없이), 다른 파트는 없다(그 화면 바이트 그대로) -#}{% if c.color %}{{ pp_color(c.color) }}{% endif %}
+        {#- '도면 없음' 카드(도면이 0장인 주문 한 장, key @order — 설계서 2026-11-28 흐름 §3-5): 그림 칸 · 번호 칸 = "도면 없음"(누를 것 없음),
+            크게 보기 · 펜 기록 · [도면 수정 요청] 없음, 나머지 줄 · 단추 · 카드 키는 보통 카드와 같다 #}
+        {% if c.order_card %}<span class="pp-img pp-none">도면 없음</span>
+        {% elif c.is_image %}
+        <button type="button" class="pp-img" data-pp-open aria-label="{{ c.customer_name }} 도면 {{ c.no }}/{{ c.of }} 크게 보기{% if flag_pen_record and c.note %} · 생산 기록{% endif %}"><img class="pp-thumb" src="{{ url_for('erp_production_page.erp_production_part_thumb', order_id=c.order_id, key=c.key) }}" loading="lazy" decoding="async" alt="">{% if flag_pen_record and c.note %}<span class="pp-ptag" data-pp-ptag>생산 기록</span>{% endif %}</button>
+        {% else %}
+        <a class="pp-img pp-file" href="{{ c.view_url }}" target="_blank" rel="noopener"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span{{ no_tr(c.filename) }}>{{ c.filename or '파일' }}</span></a>
+        {% endif %}
+        {%- set sheet_no = '도면 없음' if c.order_card else T('도면 {no}/{n}', no=c.no, n=c.of) %}{#- 영어: 카드 장 번호(몇째 장)는 'Drawing 1/3' — 날짜 탭 '도면 {x}/{n}'(내려온 수 'Drawings 2/3')과 한글이 같아 열쇠 자리 이름으로 가른다 #}
+        <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id, day=c.group_day or none) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
+        {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저).
+            '내 공정' 다시 시작 카드(c.restart)는 바뀜 표에서 '도면'을 뺀다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197
+            "이 카드에서만 빨간 표 빼기", 다른 카드 표는 그대로). 시공일 · 공장이 함께 바뀐 장은 그 이름만 남긴다 — "시공일 바뀜"(답 219, 글은 서버
+            c.restart_chg = change_tag.restart_tag, 도면만 바뀐 장은 빈 글 = 표 없음). 단추 자리 막힌 칸이 표와 같은 말("도면 수정 중")을
+            그리면 표를 뺀다 — 파트 직원 카드(사장님 2026-12-02 답 207 ②) · 반장 · 관리자 카드(답 242 (가) "반장 · 관리자 카드에서도 빨간 표를
+            빼고 막힌 칸 글만"). 막힌 칸이 없는 카드(읽기만 하는 사람 · 완료한 장) · 막힌 칸과 다른 말 표(보류 카드)는 표 그대로. 막힌 칸을
+            그리는지는 그린 단추 칸(act)으로 본다(서버 · JS 가 같은 규칙으로 그린다 — JS 는 단추 칸만 다시 그리고 표는 안 그린다)
+            품목 하나만 확정 뒤 취소된 주문(c.cancel_tag, 사장님 2026-12-02 답 204)은 그 뒤에 같은 꼴 "화장대 취소" — 확인과 상관없이 늘, 장마다(다시 시작
+            카드에도 — 단추 글과 다른 말이다). 품목 취소 줄은 카드 바뀜 글에서 뺀다(part_board.build_card — "바뀜"을 또 붙이지 않는다) -#}
+        {%- set act = '' if pb.view_only else pp_act(c, pb, is_cut) -%}{#- 보기만 하는 파트(엣지)는 단추 · 상태 글 없이(2026-12-10) -#}
+        {%- set said_below = c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}{% filter tr_card -%}
+        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>{% endfilter %}
+        <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
+        {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}{% filter tr_card %}
+        <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>{% endfilter %}
+        {%- set req_opts = (pb.req_opts or {}).get(c.order_id) %}{% if req_opts and not c.order_card and not (c.order_block and c.order_block.kind == 'revise') and req_opts | selectattr('no', 'equalto', c.no) | list %}
+        {#- [도면 수정 요청](설계서 2026-11-25 §2-4 · N3) 표 — 단추는 카드가 아니라 크게 보기 아래 줄에 있다(UI 평가 G5, 사장님 2026-11-29 "크게 보기
+           아래 줄" — 카드 키 44px 줄임). 카드엔 보이지 않는 표(.pp-req)만: 이 표가 있고 숨지 않은 장에서만 아래 줄 단추(home_parts_overlays.html
+           data-pp-v-req)가 보이고, 창은 이 표의 고르기로 연다. 그 공장 도면 위, 막히지 않은 장에만(막히면 '도면 고치는 중' 칸이 대신) · 숨김(hidden) =
+           그 뒤 막힘(parts.js setBlock · drawing-request.js pruneOpts). 창 고르기 = 이 사람이 요청할 수 있는 그 주문 장(관리자 · 반장 모든 장,
+           파트 계정 자기 공장 장). 카드 단추 칸(data-pp-actbox) 밖이라 카드 고치기가 안 지운다. #}
+        <span class="pp-req" data-pp-req data-pp-req-opts="{{ req_opts | tojson | forceescape }}"></span>
+        {%- endif %}
+        {%- if c.insp %}{#- 최종 검수 사진 줄(2026-12-23) — 속은 foms-production-inspect-photos.js 가 카드 상태를 보고 그린다. 검수 카드에만 #}
+        <div class="pp-insp" data-pp-insp="{{ c.insp | tojson | forceescape }}"{% if c.state == 'none' or (c.insp.made and not c.insp.photos) %} hidden{% endif %}></div>
+        {%- endif %}
+        <div class="pp-actbox" data-pp-actbox><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}{{ sfx }}" role="status" hidden></p>{% if sfx %}{{ act | replace('pp-why-' ~ c.order_id ~ '-' ~ c.no, 'pp-why-' ~ c.order_id ~ '-' ~ c.no ~ sfx) }}{% else %}{{ act }}{% endif %}</div>
+      </article>
+{%- endmacro %}
+{#- 새 흐름 카드 한 장 — 카드 파트의 판 머리(단추 글 · 기본 글), 끝낸 것(ro)은 쓰기 없이(파트 직원 '오늘 끝낸 것'에 [완료 취소] 없음 — §3-4),
+    같은 장이 두 번째로 서면 말풍선 id 꼬리(ns.seen — 화면 하나에 namespace 하나). 기본 글은 머리 파트 것만 있다 — 섞인 화면(작업 중 '전체' ·
+    여러 파트 계정)의 카드는 작업 중 · 완료 칸이라 기본 글을 안 쓴다. -#}
+{% macro pp_flow_card(c, ns, ro=false) -%}
+{%- set cpb = dict(part_board, part=c.part, part_label=c.part_label, basic=(part_board.basic if c.part == part_board.part else none)) -%}
+{%- set cpb = dict(cpb, writable=false) if ro else cpb -%}
+{%- set seen = c.order_id ~ '-' ~ c.no -%}
+{%- set sfx = ('-' ~ (ns.seen | length)) if seen in ns.seen else '' -%}
+{%- if ns.seen.append(seen) %}{% endif -%}
+{{ pp_card(c, cpb, cpb.basic is not none, sfx) }}
+{%- endmacro %}
+{% macro pp_block(c) -%}
+<button type="button" class="fph-wi pp-act pp-st-{{ c.block.kind }}" aria-disabled="true" aria-describedby="pp-why-{{ c.order_id }}-{{ c.no }}" data-pp-why="{{ c.block.why }}">{{ c.block.text }}</button>
+{%- endmacro %}
+{% macro pp_held(c, head, note, more='') -%}
+<button type="button" class="fph-wi pp-act pp-st-{{ 'taken' if c.badge == 'taken' else 'need pp-not-need' }}{{ more }} pp-held" data-pp-act="held" aria-label="{{ head }}{% if note %} · {{ note }}{% endif %}"><span class="pp-held__who"><b>{{ head }}</b>{% if note %}<small>{{ note }}</small>{% endif %}</span><span class="pp-held__go" aria-hidden="true">›</span></button>
+{%- endmacro %}
+{% macro pp_act(c, pb, is_cut) %}
+{#- 이름 줄 = 서버 c.crew(part_card_crew.crew_view — "이시영 · 김재단 외 1"), 반만 완료 = "재단 1/2 완료"(도면 한 장 자리만, Q11) -#}
+{%- set cr = c.crew or {} -%}
+{%- set head = cr.head or ('다른 사람 작업 중' if pb.mine else '작업 중') -%}
+{%- set half = (pb.part_label ~ ' ' ~ cr.d ~ '/' ~ cr.n ~ ' 완료') if cr.d else '' -%}
+{%- set can_undo = pb.writable and (c.done_by_me or not pb.mine) -%}
+{%- set basic_note = (pb.basic.word ~ ' ' ~ cr.basic) if pb.part == 'cut' and pb.basic and cr.basic else '' -%}{#- 작업 중인 재단 장에 남은 '기본 이시영' -#}
+{#- '내 공정' 다시 시작 카드(c.restart — 사장님 2026-12-01 답 98 · 104, my_steps): 도면이 바뀌어 새 도면에 내 줄이 없는 장 = 단추 하나
+   "도면이 바뀌었어요 — 다시 시작"(새 도면이 미정이면 시작 take, 남이 작업 중이면 같이 작업 join — 누르면 옛 줄 내 몫을 닫는다, 몸 restart).
+   막힌 주문은 지금 막힌 칸. 판 JS(parts-crew.js render)가 같은 규칙으로 다시 그린다 -#}
+{%- if c.restart and pb.writable and c.state in ('none', 'need') -%}
+  {%- if c.block -%}{{ pp_block(c) }}{%- else -%}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri pp-act pp-restart" data-pp-act="{{ 'join' if c.state == 'need' else 'take' }}">{{ c.restart }}</button>{%- endif -%}
+{%- elif c.state == 'hand' -%}
+<button type="button" class="fph-wi pp-act pp-st-done pp-hand" aria-disabled="true" aria-describedby="pp-why-{{ c.order_id }}-{{ c.no }}" data-pp-why="{{ c.hand.why }}"><span>{{ c.hand.text }}</span><small>작업 시트에서 완료</small></button>
+{%- elif c.state == 'none' -%}
+  {#- 미정 · 안 본 도면 = 시작만(설계서 2026-11-28-production-my-steps-flow §3-3, 사장님 답 1 · 8 · 14): 재단 · 조립 [기본][재단 시작] 한 줄,
+     엣지 · 검수 [엣지 시작] 하나 — 반장 · 관리자도 파트 계정과 같은 꼴 · 같은 카드 키. 반장 · 관리자의 바로 완료(check)는 카드가 아니라
+     [<파트> 시작] 확인 창 안 작은 글 "이미 끝난 작업이면 바로 완료"(home_parts_overlays.html · parts-modal.js). 막힌 칸은 지금 그대로(pp_block).
+     진한 [<파트> 시작]은 파트 계정만(사장님 2026-11-27 "재단처럼 진하게"), 반장 · 관리자는 옅은 테두리 그대로(시안 ⑤ 바뀐 뒤) -#}
+  {%- if pb.writable and c.block -%}{{ pp_block(c) }}
+  {%- elif pb.writable and is_cut -%}
+<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{{ pb.basic.word }}</button><button type="button" class="foms-prod-home__btn{% if pb.mine %} foms-prod-home__btn--pri{% endif %}" data-pp-act="take">{{ pb.part_label }} 시작</button></div>
+  {%- elif pb.writable -%}
+<button type="button" class="foms-prod-home__btn{% if pb.mine %} foms-prod-home__btn--pri{% endif %} pp-act" data-pp-act="take">{{ pb.part_label }} 시작</button>
+  {%- endif -%}
+{%- elif c.state == 'need' -%}
+  {#- 내 작업 한 층 [시작 취소][<파트> 완료]는 파트 계정만 — 반장 · 관리자 자기 카드는 아래 이름 칸(누르면 [담당 바꾸기 ›] 고르기 창, 시뮬 ③) -#}
+  {%- if c.mine_row and pb.mine -%}
+<div class="pp-two is-mine"><button type="button" class="foms-prod-home__btn pp-release" data-pp-act="release">{{ pb.part_label }} 시작&nbsp;취소</button>{% if c.block %}{{ pp_block(c) }}{% else %}<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="done">{{ pb.part_label }} 완료</button>{% endif %}</div>
+  {%- elif pb.mine and c.done_by_me -%}{#- 내 몫만 완료(E1) — '완료' 칸 · 되돌리기 줄 "재단 1/2 완료"(Q12) -#}
+<span class="fph-wi pp-act pp-st-need{% if can_undo %} pp-not-done{% endif %}">{{ half }}{% if cr.left %} · {{ cr.left }} 작업 중{% endif %}</span>
+    {%- if can_undo -%}<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>{{ half }}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ pb.part_label }} 완료 취소</button></div>{%- endif -%}
+  {%- elif c.badge == 'taken' -%}
+    {%- if c.block -%}{{ pp_block(c) }}{%- else -%}
+      {%- set basic_too = pb.part == 'cut' and pb.basic -%}{#- 재단은 [기본]과 작업이 한 장에 같이 있을 수 있다(사장님 2026-12-23) — 남이 먼저 시작했어도 [기본]을 누를 수 있고,
+         누른 사람은 이름 칸 작은 글 "기본 이시영". JS 는 parts-crew.js 가 같은 규칙으로 그린다 -#}
+<div class="pp-two pp-two--join{% if basic_too and not cr.basic %} is-three{% endif %}">{{ pp_held(c, head, [basic_note, c.held_note] | select | join(' · ')) }}{% if basic_too and not cr.basic %}<button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{{ pb.basic.word }}</button>{% endif %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="join">{{ pb.part_label }} 같이&nbsp;작업</button></div>{%- endif -%}
+  {%- elif pb.writable -%}{#- 반장 · 관리자(G) — 이름 칸(고르기 창) + [재단 완료](= 대신 완료 check — 남은 사람 몫 모두, 같이 작업자면 자기 몫 포함).
+     같이 작업해 자기 몫을 완료한 "1/2 완료"면 '완료' 칸에 자기 몫 되돌리기 줄(파트 계정과 같은 자리, 11-25 판결) -#}
+{{ pp_held(c, head, [half, basic_note, '' if half else c.held_note] | select | join(' · '), ' pp-not-done' if c.done_by_me else '') }}<button type="button" class="fph-qr__done pp-act pp-fin pp-only-need" data-pp-act="check">{{ pb.part_label }} 완료</button>
+    {%- if c.done_by_me -%}<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>{{ half }}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ pb.part_label }} 완료 취소</button></div>{%- endif -%}
+  {%- else -%}
+<span class="fph-wi pp-act pp-st-need">{{ head }}</span>
+  {%- endif -%}
+{%- else -%}
+  {%- set by = (cr.done or c.done_by_name) if c.state == 'done' else c.done_by_name -%}
+  {%- set wd = (pb.part_label ~ ' 완료') if c.state == 'done' else pb.basic.word if pb.basic else '기본' -%}
+  {%- set word = wd ~ (' · ' ~ by if by else '') -%}
+  {%- set also = cr.basic if c.state == 'done' and cr.basic else '' -%}{#- 기본도 같이 있던 완료 장 -#}
+  {%- if c.finish -%}{#- 검수 파트 계정 · 공정 넷 다 끝난 생산 주문의 완료 검수 카드(사장님 2026-11-29 답 63 "두 곳 다") — 완료 줄 한 층을
+     [검수 완료 취소][제작 완료](내 작업 [시작 취소][완료]와 같은 꼴 · 같은 키), 되돌릴 수 없는 카드('오늘 끝낸 것' · 남이 끝낸 장)는 [완료 글][제작 완료].
+     누르면 "제작 완료할까요?" 창(parts-finish.js — 섞인 주문은 [N공장 제작 완료]) -#}
+{% if can_undo %}<span class="fph-wi pp-act pp-st-done pp-not-done">{{ word }}</span>{% endif %}<div class="pp-two is-mine pp-mkdone{% if can_undo %} pp-only-done{% endif %}">{% if can_undo %}<button type="button" class="foms-prod-home__btn pp-release" data-pp-act="undo">{{ pb.part_label }} 완료&nbsp;취소</button>{% else %}<span class="fph-wi pp-act pp-st-done">{{ word }}</span>{% endif %}<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="finish">{{ c.finish.run }}</button></div>
+  {%- elif c.state == 'basic' and pb.part == 'cut' and pb.writable and not c.order_block and not (pb.mine and c.done_by_me) -%}
+    {#- 기본인 재단 장에도 같이 작업(사장님 2026-12-23) — 파트 직원 [기본 이름 칸][재단 같이 작업], 반장 · 관리자는 기본 줄에 [기본 취소][같이 작업] -#}
+    {%- if pb.mine -%}
+<div class="pp-two pp-two--join"><span class="fph-wi pp-act pp-held pp-st-basic"><span class="pp-held__who"><b>{{ wd }}</b>{% if by %}<small{{ no_tr() }}>{{ by }}</small>{% endif %}</span></span><button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="join">{{ pb.part_label }} 같이&nbsp;작업</button></div>
+    {%- else -%}
+<div class="fph-wi pp-act pp-undo-row pp-st-basic"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}</span>{% endif %}</span><span class="pp-pair"><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ pb.basic.undo if pb.basic else '기본 취소' }}</button><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="join">같이&nbsp;작업</button></span></div>
+    {%- endif -%}
+  {%- else -%}
+{%- if c.state == 'done' and pb.part == 'cut' and pb.basic and not (can_undo or c.done_by_me) -%}{#- 남이 끝낸 재단은 초록 상자 두 줄(사장님 2026-12-23 "목업대로 초록 상자") — 다른 파트는 글만(11-29) -#}
+<span class="fph-wi pp-act pp-st-done pp-donebox"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}{% if also %}<small class="pp-basicby"> · 기본 <span{{ no_tr() }}>{{ also }}</span></small>{% endif %}</span>{% endif %}</span></span>
+  {%- else -%}
+<span class="fph-wi pp-act pp-st-{{ c.state }}{% if can_undo %} pp-not-done{% endif %}">{{ word }}{% if also %}<small class="pp-basicby"> · 기본 <span{{ no_tr() }}>{{ also }}</span></small>{% endif %}</span>
+  {%- endif -%}
+  {#- [완료 취소] 옆 좁은 칸은 이름을 다음 줄로("재단 완료" / "김재단" — D6 ⑥, 점 · 은 화면에서만 숨김) -#}
+  {%- if can_undo -%}<div class="fph-wi pp-act pp-undo-row pp-st-{{ c.state }} pp-only-done"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}{% if also %}<small class="pp-basicby"> · 기본 <span{{ no_tr() }}>{{ also }}</span></small>{% endif %}</span>{% endif %}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ (pb.part_label ~ ' 완료 취소') if c.state == 'done' else pb.basic.undo if pb.basic else '기본 취소' }}</button></div>{%- endif -%}
+  {%- endif -%}
+{%- endif -%}
+{% endmacro %}
+{% macro pp_tag(c) -%}
+{%- if c.tag -%}<span class="pp-tag" data-pp-tag aria-label="{{ c.tag.aria }}">내 작업{% if c.tag.crew %} · {{ c.tag.crew }}{% endif %}{% if c.tag.old %} · <span class="is-old">{{ c.tag.old }}</span>{% endif %}{% if c.tag.chg %} · <span class="is-chg">{{ c.tag.chg }}</span>{% endif %}</span>{%- endif -%}
+{%- endmacro %}
+{#- 엣지 카드 색 이름표(사장님 2026-12-02 답 220 ~ 227 · 시안 2판) — 색 이름 22px 굵게, 네 색(화이트 · 클린 화이트 · 포그 그레이 · 샌드 그레이,
+    띄어쓰기 무시) 밖은 빨간 글(.is-rare — 색이 둘이면 드문 쪽만, 섞인 글은 통째로), 색이 없으면 작은 회색 안내 글(.is-none — 빨강 아님, 답 222).
+    오른쪽 끝 "같은 색 N장"(data-pp-colorn) = 날짜 판 색 묶음 카드만(cl.run — part_color.color_runs), 글은 묶음 첫 안 끝낸 카드에만.
+    카드 상태가 바뀌거나 판에서 빠지면 parts-fresh.js 가 같은 규칙으로 다시 센다.
+    긴 이름(cl.cw — part_color.shrink_mark, 글 폭 어림 em)만 data-pp-cw: 22px 로 한 줄에 안 들어가면 18px(사장님 2026-12-02 답 250 —
+    견주기는 parts.css 가 이름표 실제 폭으로, JS 없음). 짧은 이름은 0 이라 이 조각 바이트 그대로 -#}
+{% macro pp_color(cl) -%}
+<span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{{ no_tr() }}{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
+{%- endmacro %}
+{#- 영어 보기(2026-12-03 — 이 틀은 원문을 단언하는 시험이 많아 원문 그대로 두고 그린 글 조각을 표로 통째 바꾼다, 한글은 그대로) -#}{% filter tr_html %}{% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
+<div class="fph-parts" data-pp-pane="{{ d.key }}">
+  <div class="pp-head{% if pb.mode != 'part' %} pp-head--switch{% endif %}">
+    {% if pb.pick %}<nav class="pp-picks" aria-label="파트 고르기">{% for p in pb.parts %}<a class="pp-pick{% if p.key == pb.part %} is-on{% endif %}" href="{{ home_href(tab, p.key, d.key) }}" data-pp-pick="{{ p.key }}"{% if p.key == pb.part %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>
+    {% endif %}<h2 class="fph-pane__h">{{ d.title }}{% if not is_cut and pb.mode == 'part' %} <small>{{ fph_head(d) }} · 도면 나온 {{ pp.drawn_orders }}건</small>{% endif %}</h2>
+    {% if part_morning %}{# 아침 칩(설계서 2026-11-23 §4-9) — 밤 넘긴 내 작업(multi-holder §8-2 11). 누르면 시공일마다 [보기](그 날 장).
+       여러 파트 계정은 내 파트 전부를 세고 줄마다 파트 이름 · [보기]는 그 파트 판(§4-12) #}
+    <span class="pp-mwrap" data-pp-morning><button type="button" class="pp-mchip" data-pp-mchip aria-expanded="false" aria-controls="pp-mpop">어제부터 내 작업 {{ part_morning.count }}장 <span aria-hidden="true">›</span></button><span class="pp-mpop" id="pp-mpop" role="dialog" aria-label="어제부터 내 작업" data-pp-mpop hidden>{% for dd in part_morning.days %}<p>{{ dd.label }}{% if dd.part_label %} {{ dd.part_label }}{% endif %} {{ dd.count }}장 <a href="{{ flow.mine_href if flow else home_href(None, dd.part or pb.url_part, dd.key) ~ '#pp-mine' }}" aria-label="{{ dd.label }}{% if dd.part_label %} {{ dd.part_label }}{% endif %} 보기">보기</a></p>{% endfor %}</span></span>
+    {% endif %}
+    {% if pb.mode != 'part' %}
+    <nav class="pp-parts" aria-label="파트 고르기">{% for p in pb.parts %}<a class="pp-part{% if p.key == pb.part %} is-on{% endif %}" href="{{ home_href('parts', p.key, d.key, factory=pb.url_factory) }}"{% if p.key == pb.part %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>
+    {% endif %}{% if pb.factory_pick %}{# 관리자 공장 고르기(설계서 2026-11-23 §4-13 · §19 열한째 — 2공장 그림이 켜졌을 때만, 처음 = 계정 값 또는 1공장) #}
+    <nav class="pp-parts pp-parts--fac" aria-label="공장 고르기">{% for f in (1, 2) %}<a class="pp-part{% if f == pb.factory %} is-on{% endif %}" href="{{ home_href('parts', pb.part, d.key, factory=f) }}"{% if f == pb.factory %} aria-current="page"{% endif %}>{{ (f ~ '공장') | factory_chips }}</a>{% endfor %}</nav>
+    {% endif %}
+    {% if is_cut %}
+    <div class="pp-bulk">
+      <span class="pp-unseen" data-pp-unseen-text="{{ pp.counts.unseen }}">{% if pp.counts.unseen %}{{ pb.basic.unseen }} <b>{{ pp.counts.unseen }}</b>장{% else %}{{ pb.basic.unseen }} 없어요{% endif %}</span>
+      {# [미정 N장 모두 기본] · 조립 [미정 N장 모두 조립 없음]: 막힌(보류 · 도면 고치는 중) 안 본 장은 빼고 센다 — 창이 여는 목록과 같은 기준. 안 본 도면 글은 모두 센다.
+         한 장이면 '모두'를 숨긴다("미정 1장 기본" — D6 ①, 숫자가 바뀌면 parts.js · drawing-request.js 가 같이 고친다).
+         '남은' → '미정'(사장님 2026-12-01 답 100 — 옆 '남은 도면'과 같은 낱말이 두 뜻이었다) #}
+      {% if pb.writable %}<button type="button" class="foms-prod-home__btn" data-pp-act="bulk"{% if not pp.bulk %} hidden{% endif %}><span>미정 <span data-pp-count="unseen">{{ pp.bulk }}</span>장<span data-pp-all{% if pp.bulk == 1 %} hidden{% endif %}> 모두</span> {{ pb.basic.word }}</span></button>{% endif %}
+    </div>
+    {% endif %}
+    <div class="foms-prod-home__tabs pp-tabs" role="group" aria-label="칸">
+      <button type="button" class="foms-prod-home__tab is-on" data-pp-view="all" aria-pressed="true">{#- 파트 계정 태블릿 판은 '내 공정'에 담은 장을 빼고 센다 → '남은 도면'(UI 평가 D4 — 같은 날 반장 '전체 도면 9' · 직원 7).
+        숫자는 그 파트 일이 끝난 장(완료 · 기본 · 손 체크 — 누가 했든)도 뺀 진짜 남은 장 left(사장님 2026-12-01 답 100 — parts.js · flow.js 가 같이 고친다) -#}
+        {% if flow and pb.mine %}남은 도면 <small data-pp-count="left">{{ pp.counts.left }}</small>{% else %}전체 도면 <small data-pp-count="all">{{ pp.counts.all }}</small>{% endif %}</button>
+      {% if not (flow and pb.mine) %}{#- 파트 계정 태블릿은 '내 작업' 칸이 없다 — 내 카드는 '내 공정' 탭에(2026-11-28 흐름 답 10) -#}
+      <button type="button" class="foms-prod-home__tab" data-pp-view="need" aria-pressed="false"{% if pb.view_only %} hidden{% endif %}>{{ '내 작업' if pb.mine else '작업 중' }} <small data-pp-count="need">{{ pp.counts.need }}</small></button>
+      {% endif %}
+      <button type="button" class="foms-prod-home__tab" data-pp-view="done" aria-pressed="false"{% if pb.view_only %} hidden{% endif %}>완료 <small data-pp-count="done">{{ pp.counts.done }}</small></button>
+    </div>
+  </div>
+  <div class="pp-main">
+    {% if pp.wait_count %}
+    <h3 class="fph-pane__g pp-wait-g">도면·컨펌 기다림 {{ pp.wait_count }} <small>{% if pp.wait_rows %}{{ fph_wait_head(d.wait_head) }}{% endif %}도면이 오면 여기 나와요</small></h3>
+    <div class="fph-wg">{% for r in pp.wait_rows %}{{ fph_wait(r, d.show_day, 'pp-wait') }}{% endfor %}{% for r in pp.no_drawing_rows %}{{ fph_chip(r, false, 'pp-wait', '도면 없음') }}{% endfor %}</div>
+    {% endif %}
+    {#- data-pp-orders = 내 카드가 빠진 판(파트 계정 — pane.mine_out)의 그 날 주문 — 30초 받아 오기가 같이 물어 "내 것이 아니게 됐다"를 본다(parts-sync · flow.js) -#}
+    <div class="pp-grid" data-pp-grid{% if flow and pp.mine_out %} data-pp-orders="{{ d.make_rows | map(attribute='id') | join(' ') }}"{% endif %}>
+      {% for c in pp.cards %}
+      {{ pp_card(c, pb, is_cut) }}
+      {% endfor %}
+    </div>
+    {% if flow and pb.mine %}{#- '내 공정'으로 간 내 장(pane.away — 숫자 · 일괄 기본 밖, 화면에는 안 보임) — 크게 보기에서 그날 도면을 옆으로 넘길 때 제자리(at)에 끼운다(parts-swipe.js) -#}
+    <div data-pp-awaybox hidden>{% for a in pp.away %}{{ pp_card(a.card, pb, is_cut, '', a.at) }}{% endfor %}</div>{% endif %}
+    <p class="pp-empty" data-pp-empty{% if pp.cards %} hidden{% endif %}>{% if pp.no_drawing_rows or pp.wait_count %}아직 확정 도면이 없어요.{% else %}이 날은 만들 도면이 없어요.{% endif %}</p>
+    {% if pp.hidden %}<p class="pp-cap">{{ pp.hidden }}장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요.</p>{% endif %}{% if pp.elsewhere %}{# 남의 공장 카드(설계서 2026-11-23 §4-13 · §8-1 · C6) — 판 뒤 묶음, 색 칸 없이 글 한 줄 + 칩, 그림만 흐림, 누름 없음
+       (누르면 까닭 말풍선). data-pp-card 가 없어 칸 숫자 · 일괄 기본 · 쓰기 밖이고, 30초 받아 오기는 글만 고친다(parts-sync). '전체 도면' 칸에서만 보인다(parts.css).
+       엣지 판이면 맨 위 색 이름표 · 빨간 글(pp_color — 사장님 2026-12-02 답 234), 품목 줄 색은 날짜 판 카드처럼 숨은 칸. 차례(주문 · 장 번호) 그대로 · 묶음 글 없음 #}
+    <section class="pp-elsewhere" aria-label="{{ pp.elsewhere_head }}">{# 처음엔 접힌 한 줄 "1공장 작업 14장 ›" — 누르면 펼침(2026-11-26 결정 ⑦ C57, 새 JS 없음) #}
+      <details class="pp-fold" data-pp-fold>
+      <summary class="pp-fold__sum"><h3 class="pp-otherg">{{ pp.elsewhere_head | factory_chips }} <span class="pp-fold__go" aria-hidden="true">›</span></h3></summary>
+      <div class="pp-grid pp-grid--elsewhere">
+        {% for c in pp.elsewhere %}{% if prod_lang() == 'en' %}{% set c = dict(c, item_spec=c.item_spec | no_tr, item_color=c.item_color | no_tr, item_label=c.item_label | no_tr, color=(dict(c.color, text=c.color.text | no_tr) if c.color and c.color.text else c.color)) %}{% endif %}
+        <article class="pp-card is-elsewhere{% if pp_focus and c.order_id == pp_focus %} is-focus{% endif %}" data-pp-elsewhere data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}" data-factory="{{ c.elsewhere.factory }}">{% if c.color %}{{ pp_color(c.color) }}{% endif %}
+          {% if c.is_image %}<span class="pp-img"><img class="pp-thumb" src="{{ url_for('erp_production_page.erp_production_part_thumb', order_id=c.order_id, key=c.key) }}" loading="lazy" decoding="async" alt=""></span>
+          {% else %}<span class="pp-img pp-file"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span{{ no_tr(c.filename) }}>{{ c.filename or '파일' }}</span></span>{% endif %}
+          <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id, day=c.group_day or none) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · 도면 {{ c.no }}/{{ c.of }}"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">도면 {{ c.no }}/{{ c.of }}</span></a>
+          {% filter tr_card %}<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}</div>{% endfilter %}
+          <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
+          {% filter tr_card %}<span class="fph-dr__by pp-by">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}</span>{% endfilter %}
+          <div class="pp-actbox"><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}" role="status" hidden></p><button type="button" class="fph-wi pp-act pp-elsewhere-note" aria-disabled="true" aria-describedby="pp-why-{{ c.order_id }}-{{ c.no }}" data-pp-why="{{ c.elsewhere.why }}">{{ c.elsewhere.chip | factory_chips }} <span data-pp-elsewhere-text>{{ c.elsewhere.text }}</span></button></div>
+        </article>
+        {% endfor %}
+      </div>
+      </details>
+    </section>
+    {% endif %}
+    {% if pp.done_count %}
+    <h3 class="fph-pane__g">제작 완료 {{ pp.done_count }} <small>파트 일이 끝난 주문</small></h3>
+    <div class="fph-wg">{% for r in d.done_rows %}{{ fph_chip(r, true, 'pp-donechip', (r.fac_done | factory_chips) if r.fac_done else none) }}{% endfor %}</div>
+    {% endif %}{{ fph_notice_group(d) }}
+  </div>
+</div>
+{% if part_board %}{# 폰(화면 긴 변 992 미만 — foms_scr, 템플릿 값 wide_only_surfaces 가 false)은 가로로 돌려도 판을 못 본다(UI 평가 D11).
+   세로로 든 태블릿 · 기기를 모르는 첫 요청은 지금 글 #}{% if wide_only_surfaces is sameas false %}<p class="pp-rotate">도면은 태블릿에서 보여요.</p>{% else %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}{% endif %}{% endfilter %}

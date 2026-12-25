@@ -1,0 +1,138 @@
+{
+  "static/js/production/foms-production-edit.js:issuedAt": {
+    "why": "흐른 시간 세기를 secondsSince 로 뺐다.",
+    "test": "tests/frontend/production_floor/edit.test.ts::켠 시각은 서버 시각에 화면이 뜬 뒤 흐른 시간을 더한다"
+  },
+  "static/js/production/foms-production-edit.js:writeCookie": {
+    "why": "켤지 끌지를 단추에서 직접 읽는다. 쿠키 글은 같다.",
+    "test": "tests/frontend/production_floor/edit.test.ts::https 가 아니면 Secure 를 붙이지 않는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:paneIn": {
+    "why": "판을 돌려주지 않고 있는지만 답한다. 부른 쪽이 모두 있는지만 물었다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::한 번 받은 판은 다시 받지 않는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:showPane": {
+    "why": "판 찾기를 panes 로 뺐다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::잇달아 누르면 마지막 줄만 보이고, 받는 줄을 또 누르면 그대로 기다린다"
+  },
+  "static/js/production/foms-production-home-steppane.js:setWait": {
+    "why": "사정마다 적는 글을 waitText 로 뺐다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::다른 공정으로 옮겨 간 주문이면 [다시 받기]로 화면을 새로 받는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create.insert": {
+    "why": "판 자리와 작업 시트가 없는 경우를 ?. 로 적었다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::받는 사이 같은 판이 들어와 있으면 겹쳐 끼우지 않는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create.isGone": {
+    "why": "판 자리가 없는 경우를 ?. 로 적었다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::다른 공정으로 옮겨 간 주문이면 [다시 받기]로 화면을 새로 받는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:keyOf": {
+    "why": "이름과 선언만 다르다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::줄에 주소가 없으면 지금 주소로 받는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:idOf": {
+    "why": "선언만 다르다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::줄에 주소가 없으면 지금 주소로 받는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create.drop": {
+    "why": "차례 번호 대신 받는 요청을 지워 늦은 답을 가린다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::받는 중에 받아 둔 줄을 누르면 받기를 그만둔다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create.load": {
+    "why": "주소 짓기는 paneAddress, 답 가리기는 requestPane 으로 뺐다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::받는 동안 앞의 판을 숨기고, 받으면 그 판을 보인다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create.select": {
+    "why": "받는 중인 주문을 Map 에서 찾는다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::잇달아 누르면 마지막 줄만 보이고, 받는 줄을 또 누르면 그대로 기다린다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create.ensure": {
+    "why": "받는 중인지를 Map 에서 찾는다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::고른 줄의 판이 없으면 받고, 받는 중이면 또 받지 않는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:create": {
+    "why": "안에 있던 함수를 밖으로 빼고 주소 짓는 함수를 넘긴다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::한 번 받은 판은 다시 받지 않는다"
+  },
+  "static/js/production/foms-production-home-steppane.js:reveal": {
+    "why": "늘 있는 브라우저 기능인지 묻지 않는다.",
+    "test": "tests/frontend/production_floor/step-pane.test.ts::고른 줄이 보이게 굴리고, 태블릿을 세웠으면 굴리지 않는다"
+  },
+  "static/js/production/foms-production-home-steps.js:mutate": {
+    "why": "보내기와 답 풀기는 lib/write.ts 가 맡는다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::%s 이면 까닭을 적고 다시 누를 수 있다"
+  },
+  "static/js/production/foms-production-home-steps.js:failText": {
+    "why": "답은 늘 있어 없는 경우를 묻지 않는다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::%s 이면 까닭을 적고 다시 누를 수 있다"
+  },
+  "static/js/production/foms-production-home-steps.js:rowOf": {
+    "why": "선언만 다르다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::저장하고 다음 주문을 고른 화면을 셸로 받는다"
+  },
+  "static/js/production/foms-production-home-steps.js:rowHref": {
+    "why": "링크가 없는 경우를 ?. 로 적었다.",
+    "test": "tests/frontend/production_floor/steps.test.ts::고른 표시와 주소와 [다시 받기]를 그 주문으로 바꾼다"
+  },
+  "static/js/production/foms-production-home-steps.js:keepUrl": {
+    "why": "셸과 [다시 받기]에 알리는 부분은 home-page.ts 의 followAddress 를 쓴다.",
+    "test": "tests/frontend/production_floor/steps.test.ts::주소를 바꾸지 못해도 판은 바뀐다"
+  },
+  "static/js/production/foms-production-home-steps.js:orderHref": {
+    "why": "바탕 주소를 쓸 때 찾는다.",
+    "test": "tests/frontend/production_floor/steps.test.ts::탭을 바꾸면 그 공정에서 고른 주문의 주소로 맞추고, 빈 공정이면 탭 주소만 남긴다"
+  },
+  "static/js/production/foms-production-home-steps.js:selectRow": {
+    "why": "공정 칸을 부른 쪽이 넘긴다.",
+    "test": "tests/frontend/production_floor/steps.test.ts::고른 표시와 주소와 [다시 받기]를 그 주문으로 바꾼다"
+  },
+  "static/js/production/foms-production-home-steps.js:panes": {
+    "why": "부품을 lib/sheet-links.ts 로 찾는다.",
+    "test": "tests/frontend/production_floor/steps.test.ts::판을 받는 부품이 없으면 줄 링크에 맡긴다"
+  },
+  "static/js/production/foms-production-home-steps.js:go": {
+    "why": "셸을 shell() 로 찾는다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::셸이 받지 못하는 주소면 화면을 통째로 받는다"
+  },
+  "static/js/production/foms-production-home-steps.js:setStatus": {
+    "why": "글 적기는 home-page.ts 의 setStatus 를 쓴다. 나쁜 소식으로 적는 일은 없었다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::그 주문을 고른 화면을 다시 받는다"
+  },
+  "static/js/production/foms-production-home-steps.js:showUndo": {
+    "why": "거두는 타이머는 clearLater, 단추는 undoButton 으로 뺐다. 한글과 영어를 T 하나로 적는다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::완료 취소가 새 화면에도 남았다가 시간이 지나면 사라진다"
+  },
+  "static/js/production/foms-production-home-steps.js:clearUndo": {
+    "why": "늘 참인 조건을 뺐다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::완료 취소가 새 화면에도 남았다가 시간이 지나면 사라진다"
+  },
+  "static/js/production/foms-production-home-steps.js:undo": {
+    "why": "답을 await 로 기다리고, 한글과 영어를 T 하나로 적는다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::못 하면 까닭을 보이고 다시 누를 시간을 준다"
+  },
+  "static/js/production/foms-production-home-steps.js:lockFinish": {
+    "why": "배열로 바꾸지 않고 단추를 바로 돈다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::%s 이면 까닭을 적고 다시 누를 수 있다"
+  },
+  "static/js/production/foms-production-home-steps.js:holdGuard": {
+    "why": "이름이 다르다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::잠깐 잠그고, 그동안 또 누르면 처음부터 다시 센다"
+  },
+  "static/js/production/foms-production-home-steps.js:releaseGuard": {
+    "why": "이름이 다르다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::잠깐 잠그고, 그동안 또 누르면 처음부터 다시 센다"
+  },
+  "static/js/production/foms-production-home-steps.js:finish": {
+    "why": "누른 주문 읽기는 jobOf, 다시 잠그기는 lockForAWhile 로 뺐다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::한 번만 묻고, 그러자고 하면 저장한다"
+  },
+  "static/js/production/foms-production-home-steps.js:save": {
+    "why": "판에 적는 줄은 note 로 빼고, 답을 await 로 기다린다.",
+    "test": "tests/frontend/production_floor/steps-finish.test.ts::화면이 끝내 바뀌지 않으면 다시 누를 수 있다"
+  },
+  "static/js/production/foms-production-home-steps.js:openViewer": {
+    "why": "큰 사진은 shell/shared-scripts.ts 로 연다.",
+    "test": "tests/frontend/production_floor/steps.test.ts::그림을 누르면 원본을 모두 크게 연다"
+  }
+}
