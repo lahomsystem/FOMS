@@ -16,3 +16,4 @@ frontend/shell/photos.ts:uploadPhotos · prepPhotoInput	사진 여러 장 올리
 frontend/shell/order-detail.ts:openOrderDetail(orderId)	주문 상세 옆 창을 여는 다리(옛 상세 묶음을 그대로 부른다)	construction_home: PC 목록 · 태블릿	static/js/construction/dashboard.js:loadOrderDetail(231줄) · order-detail-fragment.js · attachment-preview-modal-bridge.js(넷째 구역 현황판도 같은 것이 든다)
 frontend/shell/reason-sheet.ts:askReason(options)	까닭을 고르는 창을 여는 다리	construction_home: 시공 불가 · 취소	static/js 의 window.FomsReasonSheet(세 곳에서 부른다)
 템플릿 도우미 area_is_new('<구역>')	이 요청이 새 코드로 그려지는지 템플릿에서 안다(옛 조각과 새 조각을 섞어 싣지 않게)	templates/construction_home · 남이 빌려 그리는 옛 조각	넷째 구역 R4-c0 이 만드는 것과 같은 것
+frontend/shell/bridges/photos.ts:UploadOptions 의 quality 와 onFileDone 의 entry · result 타입	사진 품질(0.8)을 넘기고, 한 장이 끝날 때 원래 파일과 첨부 번호를 읽는다	construction_home/gate/photos.ts	static/js/construction/foms-complete-gate.js:handlePhotoUpload(360줄)
