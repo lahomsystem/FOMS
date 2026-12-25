@@ -1,16 +1,8 @@
-/* =========================================================================
-   FOMS v2 모바일 — 주문 8단계 스테이지 타임라인 (상세 인라인 + 360° 바텀시트)
-   옛 v3 셸 CSS의 .fos-tl-* 서브셋을 v2 자산으로 이식한 파일(v3 셸은 2026-09-28 삭제 —
-   이제 .fos-* 규칙의 유일한 정본이다). 스테이지 색은 아래 --foms-st-* 토큰으로 자체 정의.
-   소비처:
-     1) 상세 페이지 인라인 타임라인 — orders/partials/order_detail_timeline_stages.html (.foms-tl-*)
-     2) 큐 카드 360° 트리거(.foms-tl-trigger) + 바텀시트(.foms-tl-sheet):
-        시트 body에는 fragment(orders/partials/order_timeline_sheet_body.html, .fos-* 클래스)가
-        주입되므로 .foms-tl-sheet 스코프 하위에만 .fos-* 서브셋을 이식한다
-        (전역 오염 금지).
-   ========================================================================= */
+/* 휴대폰 주문 8단계 타임라인 — 상세 화면 안의 것(.foms-tl-*)과 아래에서 올라오는 창(.foms-tl-sheet).
+   창 안에 넣는 조각의 .fos-* 규칙은 다른 화면에 번지지 않게 .foms-tl-sheet 아래에만 둔다.
+   단계 색은 아래 --foms-st-* 와 --st-* 값이고, 줄마다 단계 class 로 골라 쓴다. */
 
-/* ---- 1. 스테이지 토큰 8단계 (라이트 — v3 §1.4와 동일 값) ------------------ */
+/* ---- 1. 8단계 색 ------------------------------------------------------- */
 :root {
   --foms-st-received: #64748B;
   --foms-st-measure: #15803D;
@@ -22,7 +14,17 @@
   --foms-st-completed: #047857;
 }
 
-/* ---- 2. 상세 인라인 8단계 타임라인 (.foms-tl-*, 네이티브 details) --------- */
+/* 단계마다 쓰는 색 */
+.foms-tl-item--sc-received { --foms-sc: var(--foms-st-received); }
+.foms-tl-item--sc-measure { --foms-sc: var(--foms-st-measure); }
+.foms-tl-item--sc-drawing { --foms-sc: var(--foms-st-drawing); }
+.foms-tl-item--sc-confirm { --foms-sc: var(--foms-st-confirm); }
+.foms-tl-item--sc-production { --foms-sc: var(--foms-st-production); }
+.foms-tl-item--sc-construction { --foms-sc: var(--foms-st-construction); }
+.foms-tl-item--sc-cs { --foms-sc: var(--foms-st-cs); }
+.foms-tl-item--sc-completed { --foms-sc: var(--foms-st-completed); }
+
+/* ---- 2. 상세 화면 안의 타임라인 (.foms-tl-*, details) --------- */
 .foms-tl { position: relative; display: flex; flex-direction: column; gap: 0; padding-left: 6px; }
 .foms-tl-current { margin: 0 0 10px; font-size: calc(13px * var(--foms-fs, 1)); color: #5F5950; font-weight: 700; }
 .foms-tl-current strong { color: #201C17; }
@@ -35,7 +37,7 @@
 .foms-tl-summary { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; border-radius: 12px; background: #fff; border: 1px solid #E4E0D8; box-shadow: 0 1px 2px rgba(32, 28, 23, .05); min-height: 44px; }
 .foms-tl-summary::-webkit-details-marker { display: none; }
 .foms-tl-label { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: #201C17; white-space: nowrap; }
-/* 2026-11-05 점검 A15: '진행중' 10px → 12px(아래 시트의 같은 글자도). */
+/* '진행중' 글자는 12px 이다(아래 창의 같은 글자도). */
 .foms-tl-now { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 800; color: var(--foms-sc); letter-spacing: .04em; white-space: nowrap; }
 .foms-tl-meta { margin-left: auto; font-size: calc(12px * var(--foms-fs, 1)); color: #5F5950; font-variant-numeric: tabular-nums; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foms-tl-caret { color: #8F887D; transition: transform .2s; flex: 0 0 auto; font-size: calc(12px * var(--foms-fs, 1)); }
@@ -44,14 +46,14 @@
 .foms-tl-body { padding: 8px 2px 2px 2px; }
 .foms-tl-note { background: #EFECE6; border: 1px solid #E4E0D8; border-radius: 10px; padding: 10px 12px; font-size: calc(13px * var(--foms-fs, 1)); color: #201C17; line-height: 1.5; }
 
-/* 변경 이력 접힘 섹션 (details 래퍼) */
+/* 접어 두는 변경 이력 */
 .foms-detail-changelog > summary { cursor: pointer; list-style: none; }
 .foms-detail-changelog > summary::-webkit-details-marker { display: none; }
 .foms-detail-changelog__summary { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .foms-detail-changelog__summary::after { content: "⌄"; margin-left: auto; color: #8F887D; transition: transform .2s; }
 .foms-detail-changelog[open] > .foms-detail-changelog__summary::after { transform: rotate(180deg); }
 
-/* ---- 3. 큐 카드 360° 트리거 + 바텀시트 크롬 ------------------------------- */
+/* ---- 3. 목록 카드의 여는 단추와 창 ------------------------------- */
 .foms-tl-trigger { flex: 0 0 auto; width: 44px; height: 44px; min-width: 44px; border-radius: 12px; display: inline-grid; place-items: center; border: 1px solid #E4E0D8; background: #fff; color: #5F5950; cursor: pointer; margin-left: auto; }
 .foms-tl-trigger:active { transform: scale(.94); }
 .foms-queue-card-v2__head .foms-tl-trigger { margin-left: 8px; }
@@ -59,8 +61,7 @@
 .foms-tl-sheet__loading { padding: 24px; text-align: center; color: #8F887D; font-size: calc(14px * var(--foms-fs, 1)); }
 .foms-tl-sheet__error { padding: 24px; text-align: center; color: #5F5950; font-size: calc(14px * var(--foms-fs, 1)); }
 
-/* 로딩 스켈레톤(3행 + 텍스트 폴백) — foms-order-timeline-sheet.js buildSkeleton 주입.
-   옛 v3 셸의 .fos-skeleton/.sk 를 시트 스코프로 이식(라이트 #EFECE6/#F8F6F2). */
+/* 불러오는 동안 보이는 회색 자리(3줄과 글). 창 쪽 스크립트가 넣는다. */
 .foms-tl-sheet .fos-skeleton-wrap { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
 .foms-tl-sheet .fos-skeleton { background: #FFFFFF; border: 1px solid #E4E0D8; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 12px; }
 .foms-tl-sheet .fos-skeleton__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #EFECE6; }
@@ -74,8 +75,7 @@
 @media (prefers-reduced-motion: reduce) { .foms-tl-sheet .sk::after { animation: none; } }
 .foms-tl-sheet.offcanvas-bottom { height: auto; max-height: calc(82vh / var(--foms-ui-zoom, 1)); border-radius: 16px 16px 0 0; }
 
-/* ---- 4. 시트 body 주입 fragment(.fos-*) 스코프 이식 -----------------------
-   order_timeline_sheet_body.html 이 쓰는 .fos-* 변수/클래스를 .foms-tl-sheet 하위로만 정의. */
+/* ---- 4. 창 안에 넣는 조각(.fos-*) — .foms-tl-sheet 아래에서만 -------------- */
 .foms-tl-sheet {
   --fos-bg0: #F6F4F0; --fos-bg1: #FFFFFF; --fos-bg2: #EFECE6;
   --fos-tx0: #201C17; --fos-tx1: #5F5950; --fos-tx2: #8F887D; --fos-line: #E4E0D8;
@@ -85,6 +85,14 @@
   --st-cs: #BE185D; --st-completed: #047857;
   color: var(--fos-tx0);
 }
+.foms-tl-sheet .fos-tl-item--sc-received { --sc: var(--st-received); }
+.foms-tl-sheet .fos-tl-item--sc-measure { --sc: var(--st-measure); }
+.foms-tl-sheet .fos-tl-item--sc-drawing { --sc: var(--st-drawing); }
+.foms-tl-sheet .fos-tl-item--sc-confirm { --sc: var(--st-confirm); }
+.foms-tl-sheet .fos-tl-item--sc-production { --sc: var(--st-production); }
+.foms-tl-sheet .fos-tl-item--sc-construction { --sc: var(--st-construction); }
+.foms-tl-sheet .fos-tl-item--sc-cs { --sc: var(--st-cs); }
+.foms-tl-sheet .fos-tl-item--sc-completed { --sc: var(--st-completed); }
 .foms-tl-sheet .fos-tl-wrap { display: flex; flex-direction: column; gap: 12px; }
 .foms-tl-sheet .fos-tl-head-row { display: flex; flex-direction: column; gap: 4px; }
 .foms-tl-sheet .fos-tl-cur { font-size: calc(13px * var(--foms-fs, 1)); color: var(--fos-tx1); font-weight: 700; }

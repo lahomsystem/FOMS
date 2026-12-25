@@ -4,5 +4,6 @@
     "order-edit-items-view": "items-view-main.ts",
     "order-edit-detail": "detail-main.ts",
     "order-edit-as-drift": "as-drift-main.ts"
-  }
+  },
+  "styles": { "order-edit.css": "main.css" }
 }

@@ -83,7 +83,9 @@ describe('주문서 시작 파일이 두 번 돌 때', () => {
     const newFirst = names(0);
     from = bound.length;
     await runNew();
-    expect(newFirst).toEqual(oldFirst);
+    // 인감 그림이 깨졌을 때 감추는 일은 옛 화면에서 그림 태그의 onerror 가 했다.
+    expect(newFirst).toContain('document:error');
+    expect(newFirst.filter((name) => name !== 'document:error')).toEqual(oldFirst);
     // 옛것은 견적서의 창 너비 듣기를 돌 때마다 하나씩 더 걸어 그림을 여러 번 떴다. 새것은 하나만 둔다.
     expect(oldSecond).toEqual(['window:resize']);
     // 같은 함수를 다시 거는 것이라 겹치지 않고, 이미 다 실린 문서에서는 불리지 않는다.

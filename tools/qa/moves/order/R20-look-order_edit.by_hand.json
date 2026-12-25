@@ -1,0 +1,6 @@
+{
+  "templates/orders/partials/estimate_pane.html": {
+    "why": "화면에 적어 둔 스타일을 frontend/order_edit/estimate/estimate-*.css 네 파일로 꺼냈다. 인감의 onerror 는 estimate/stamp.ts 로 옮겼고, 로고 주소 둘과 로고 설명글은 회사 값에서 읽는다. 보이는 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e7h.py"
+  }
+}

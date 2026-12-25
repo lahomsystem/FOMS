@@ -30,6 +30,18 @@
         "templates/orders/partials/order_detail_mobile_v2.html"
       ]
     },
+    "templates/order_detail/mobile_v2_attach.html": {
+      "about": "휴대폰 주문 상세의 첨부 칸 매크로.",
+      "from": [
+        "templates/orders/partials/order_detail_mobile_v2.html:4-124"
+      ]
+    },
+    "templates/order_detail/mobile_v2_quest.html": {
+      "about": "휴대폰 주문 상세의 현재 작업 묶음.",
+      "from": [
+        "templates/orders/partials/order_detail_mobile_v2.html:298-394"
+      ]
+    },
     "templates/order_detail/order_detail_timeline_stages.html": {
       "about": "order_detail_timeline_stages 화면 조각.",
       "from": [
@@ -78,5 +90,12 @@
         "static/css/components/foms-orderer-logos.css"
       ]
     }
+  },
+  "assets": {
+    "css/components/foms-order-timeline.css": "dist/order-detail.css",
+    "css/components/foms-order-label.css": "dist/order-detail-label.css",
+    "js/foms/mobile-detail-attachments.js": "dist/order-detail.js",
+    "js/foms/mobile-detail-products.js": "dist/order-detail.js",
+    "js/foms/mobile-detail-quest.js": "dist/order-detail.js"
   }
 }

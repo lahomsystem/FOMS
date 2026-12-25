@@ -10,6 +10,7 @@ import { startInlineEdit } from './autosave/inline';
 import { startOrderAutosave } from './autosave/start';
 import { startEstimateColumns } from './estimate/columns';
 import { startEstimatePreview } from './estimate/preview';
+import { startEstimateStamp } from './estimate/stamp';
 import { startDateMulti } from './fields/date-multi';
 import { startDiscountItems } from './fields/discounts';
 import { startNameChips } from './fields/name-chips';
@@ -59,5 +60,8 @@ function mountOrderSheet(): void {
 }
 
 const again = ask<() => void>(MOUNT);
-if (!again) offer(MOUNT, mountOrderSheet);
+if (!again) {
+  offer(MOUNT, mountOrderSheet);
+  startEstimateStamp();
+}
 (again ?? mountOrderSheet)();

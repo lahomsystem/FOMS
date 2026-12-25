@@ -1,0 +1,103 @@
+/* 견적서 탭의 틀: 감추기, 견적서를 담는 칸, 휴대폰 미리 보기, 견적서 종이, 그림으로 뜰 복제본. */
+.erp-est-hidden { display: none !important; } /* noqa: FOMS1 — 부트스트랩의 .d-flex 가 !important 라 이렇게만 이길 수 있다. */
+
+/* 모바일·PC 공통: PC 견적서 폭(700px) */
+.erp-est-viewport {
+    max-width: 100%;
+    margin: 0 auto;
+    padding-bottom: 4px;
+}
+
+.erp-est-viewport-stage {
+    width: 100%;
+}
+
+.erp-est-viewport-inner {
+    width: 700px;
+}
+
+@media (max-width: 991.98px) {
+    .erp-est-mobile-preview-card {
+        display: block;
+        margin: 0 8px 8px;
+        padding: 8px;
+        background: #f4f4f4;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .erp-est-mobile-preview-card:focus-visible {
+        outline: 2px solid var(--foms-border-focus, #0d6efd);
+        outline-offset: 2px;
+    }
+    .erp-est-mobile-preview-img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 42vh;
+        object-fit: contain;
+        background: #fff;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+    .erp-est-mobile-preview-hint {
+        margin-top: 6px;
+        font-size: calc(11px * var(--foms-fs, 1));
+        color: #888;
+        text-align: center;
+    }
+    .erp-est-mobile-preview-fallback {
+        margin: 0 8px 8px;
+        font-size: calc(12px * var(--foms-fs, 1));
+    }
+    .erp-est-viewport {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (min-width: 992px) {
+    .erp-est-viewport {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .erp-est-viewport-stage {
+        height: auto;
+    }
+    .erp-est-viewport-inner {
+        position: static;
+        transform: none;
+        margin: 0 auto;
+    }
+    .erp-est-mobile-preview-card {
+        display: none;
+    }
+}
+
+.erp-est-doc {
+    background: #fff;
+    border: 1px solid #bbb;
+    box-shadow: 0 1px 8px rgba(0,0,0,.06);
+    width: 700px;
+    min-width: 700px;
+    max-width: 700px;
+    margin: 12px auto;
+    font-family: 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', sans-serif;
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #222;
+    line-height: 1.5;
+    overflow: hidden;
+    position: relative;
+    box-sizing: border-box;
+}
+
+/* 그림으로 뜰 때 화면 밖에 잠깐 두는 복제본. body 바로 아래에 붙으므로 이 파일들의 규칙은 견적서 탭 안으로 좁히지 않는다. */
+.erp-est-doc.erp-est-export-clone {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    margin: 0;
+    z-index: -1;
+    pointer-events: none;
+}

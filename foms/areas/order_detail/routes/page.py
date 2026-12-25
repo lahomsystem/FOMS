@@ -48,7 +48,7 @@ def erp_order_mobile_detail(order_id: int):
     mobile_delete = build_mobile_delete_context(order, current_user)
 
     return render_template(
-        'orders/mobile_order_detail.html',
+        'order_detail/mobile_order_detail.html',
         order=order_row,
         mobile_delete=mobile_delete,
         mobile_shell_more=mobile_delete['can'],
@@ -90,7 +90,7 @@ def erp_order_label(order_id: int):
         product_line = f"{product_line} 외 {len(items) - 1}개"
 
     return render_template(
-        'orders/label.html',
+        'order_detail/label.html',
         order=order,
         customer_name=customer_name,
         product_line=product_line,

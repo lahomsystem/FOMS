@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -92,7 +93,8 @@ def _readable(answer: tuple) -> Any:
     status, headers, body = answer
     if dict(headers).get("Content-Type", "").startswith("image/"):
         return status, headers, body
-    text = body.decode()
+    # 싣는 스타일 · 스크립트 파일은 새 묶음으로 바뀌었다. 무엇을 싣는지는 test_same_d1h.py 가 본다.
+    text = re.sub(r"\s*(<link\b[^>]*>|<script\b.*?</script>)", "", body.decode(), flags=re.S)
     return status, plain([h for h in headers if h[0] != "Content-Length"]), plain(text)
 
 

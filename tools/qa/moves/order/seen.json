@@ -206,8 +206,7 @@
  "tables": {
   "R20-d1": {
    "pairs": {
-    "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
-    "foms/api/fragment.py:order_timeline_fragment → foms/areas/order_detail/routes/fragment.py:order_timeline_fragment": {"old": "13c1bbc273148f48", "new": "f289b57df24907e0", "verdict": "표대로만 다름", "dropped": "@foms_fragment_bp.route('/order/<int:order_id>/timeline', methods=['GET'])"},
+    "foms/api/fragment.py:order_timeline_fragment → foms/areas/order_detail/routes/fragment.py:order_timeline_fragment": {"old": "13c1bbc273148f48", "new": "379f01fbfe838049", "verdict": "다름", "dropped": "@foms_fragment_bp.route('/order/<int:order_id>/timeline', methods=['GET'])"},
     "foms/api/orders/__init__.py:api_order_call_log → foms/areas/order_detail/routes/api.py:api_order_call_log": {"old": "b92c0bffbcdda53c", "new": "a70a8872836d7132", "verdict": "다름", "dropped": "@orders_bp.route('/orders/<int:order_id>/call-log', methods=['POST'])"},
     "foms/api/orders/__init__.py:api_order_qr_svg → foms/areas/order_detail/routes/api.py:api_order_qr_svg": {"old": "f888d647767a4822", "new": "f7c25f442d04ba3c", "verdict": "부르는 것이 다름", "calls": {"render_order_qr_svg → foms/areas/order_detail/routes/api.py:render_order_qr_svg": "foms/api/orders/qr.py:render_order_qr_svg → foms/areas/order_detail/routes/api.py:render_order_qr_svg"}, "dropped": "@orders_bp.route('/orders/<int:order_id>/qr.svg')"},
     "foms/api/orders/call_log.py:CALL_LOGGED_COMMAND → foms/areas/order_detail/service/call_log.py:CALL_LOGGED_COMMAND": {"old": "9ba0d89bd3a34e6f", "new": "9ba0d89bd3a34e6f", "verdict": "주석만 다름"},
@@ -225,10 +224,9 @@
     "foms/api/orders/qr.py:build_order_mobile_url → foms/areas/order_detail/routes/api.py:build_order_mobile_url": {"old": "efdf159dc5fc69ca", "new": "efdf159dc5fc69ca", "verdict": "주석만 다름"},
     "foms/api/orders/qr.py:logger → foms/areas/order_detail/service/qr.py:logger": {"old": "1d92d1e396e121c7", "new": "ce9d133d427ee40f", "verdict": "표대로만 다름"},
     "foms/api/orders/qr.py:render_order_qr_svg → foms/areas/order_detail/routes/api.py:render_order_qr_svg": {"old": "6f33f1c64957900a", "new": "c2fa8cad74cb0acf", "verdict": "다름"},
-    "foms/services/erp_display.py:_ensure_dict → foms/areas/order_rules/service/display_utils.py:ensure_dict": {"old": "e397f25178af2b66", "new": "ca4749e56b07396a", "verdict": "다름", "beside": true},
     "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
-    "foms/web/orders/dashboard.py:erp_order_label → foms/areas/order_detail/routes/page.py:erp_order_label": {"old": "69fb29fb9a3e1076", "new": "ed554916e92e7f3b", "verdict": "부르는 것이 다름", "calls": {"_ensure_dict → foms/areas/order_rules/service/display_utils.py:ensure_dict": "foms/services/erp_display.py:_ensure_dict → foms/areas/order_rules/service/display_utils.py:ensure_dict"}, "dropped": "@erp_dashboard_bp.route('/orders/<int:order_id>/label')"},
-    "foms/web/orders/dashboard.py:erp_order_mobile_detail → foms/areas/order_detail/routes/page.py:erp_order_mobile_detail": {"old": "0992ae43ad0020ca", "new": "c4edfcbc00e59dbf", "verdict": "표대로만 다름", "dropped": "@erp_dashboard_bp.route('/orders/<int:order_id>/mobile')"}
+    "foms/web/orders/dashboard.py:erp_order_label → foms/areas/order_detail/routes/page.py:erp_order_label": {"old": "69fb29fb9a3e1076", "new": "44720ab32d57d34f", "verdict": "다름", "dropped": "@erp_dashboard_bp.route('/orders/<int:order_id>/label')"},
+    "foms/web/orders/dashboard.py:erp_order_mobile_detail → foms/areas/order_detail/routes/page.py:erp_order_mobile_detail": {"old": "0992ae43ad0020ca", "new": "45aff4ff01db7c0a", "verdict": "다름", "dropped": "@erp_dashboard_bp.route('/orders/<int:order_id>/mobile')"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -238,14 +236,13 @@
     "foms/api/orders/qr.py": "0aeb1eee1ece88d0",
     "foms/areas/order_detail/queries/call_log.py": "85a8703eeb22238b",
     "foms/areas/order_detail/routes/api.py": "d38202c8f9a899a4",
-    "foms/areas/order_detail/routes/fragment.py": "a7e52b5afbc9dd12",
-    "foms/areas/order_detail/routes/page.py": "398d3d5905449b51",
+    "foms/areas/order_detail/routes/fragment.py": "f16041db922ac811",
+    "foms/areas/order_detail/routes/page.py": "9d54b3b5b3a8469e",
     "foms/areas/order_detail/service/call_log.py": "e5e5e49dbf48302f",
     "foms/areas/order_detail/service/qr.py": "29e8672746a33534",
     "foms/areas/order_rules/service/display_utils.py": "40de4d3bd257d569",
     "foms/core/access.py": "d4e1b42c7401e183",
     "foms/core/auth.py": "49b2b8c916221906",
-    "foms/core/company.py": "23493527bb21f73e",
     "foms/core/db.py": "50f5303e3b18c715",
     "foms/services/as_dashboard_display.py": "59f14182b9205e40",
     "foms/services/audit_message_display.py": "d59608a69ca022a9",
@@ -1268,7 +1265,7 @@
     "static/js/orders/estimate-preview.js:_appendManualRow → frontend/order_edit/estimate/manual-rows.ts:appendManualRow": {"old": "355168b58a4545d3", "new": "385a4ad6e4f6885d", "verdict": "부르는 이름만 다름"},
     "static/js/orders/estimate-preview.js:_applyCompanyInfo → frontend/order_edit/estimate/sheet.ts:applyCompanyInfo": {"old": "7fa5959771cd125a", "new": "026cf36cf7e9275a", "verdict": "부르는 이름만 다름"},
     "static/js/orders/estimate-preview.js:_applyCustomerInfo → frontend/order_edit/estimate/sheet.ts:applyCustomerInfo": {"old": "7e781ecd2e8a7b2e", "new": "47b3ee1e41237c14", "verdict": "부르는 이름만 다름"},
-    "static/js/orders/estimate-preview.js:_applyEstimateLogo → frontend/order_edit/estimate/sheet.ts:applyEstimateLogo": {"old": "2d01b5eccbd65017", "new": "31012bc93cc709fa", "verdict": "같음"},
+    "static/js/orders/estimate-preview.js:_applyEstimateLogo → frontend/order_edit/estimate/sheet.ts:applyEstimateLogo": {"old": "2d01b5eccbd65017", "new": "1a73bab3da344074", "verdict": "다름"},
     "static/js/orders/estimate-preview.js:_applyEstimateStamp → frontend/order_edit/estimate/sheet.ts:applyEstimateStamp": {"old": "dbf2550a382e2ca6", "new": "e7443bf101fdba7d", "verdict": "같음"},
     "static/js/orders/estimate-preview.js:_applyEstimateViewMode → frontend/order_edit/estimate/mobile-preview.ts:applyEstimateViewMode": {"old": "64d58b82c915bd56", "new": "8115b34ff691f711", "verdict": "다름"},
     "static/js/orders/estimate-preview.js:_applyPaymentAccountsOnly → frontend/order_edit/estimate/sheet.ts:applyPaymentAccountsOnly": {"old": "b2e594c5e7dd71bf", "new": "e851d5f0b392f6d1", "verdict": "부르는 이름만 다름"},
@@ -1384,7 +1381,7 @@
     "frontend/order_edit/estimate/mobile-preview.ts": "10a06ac3d7a61330",
     "frontend/order_edit/estimate/preview.ts": "5be6ad64d7d5234f",
     "frontend/order_edit/estimate/send.ts": "f93fcb1362a8aa44",
-    "frontend/order_edit/estimate/sheet.ts": "642c90a4b9bd29b3",
+    "frontend/order_edit/estimate/sheet.ts": "a255b151ed869dee",
     "frontend/order_edit/estimate/words.ts": "fff3da53cad948d0",
     "static/js/orders/estimate-preview.js": "e8af333a2f74711d",
     "static/js/orders/estimate-table-columns.js": "b72b6c5966220811"
@@ -2523,7 +2520,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "0fed16df24700559"
+   "text": "ee80fcedb2a9eef1"
   },
   "R20-look-order_edit": {
    "pairs": {},
@@ -2535,7 +2532,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "9c7b5859638b571f"
+   "text": "c877e0c074a5f808"
   },
   "R20-look-order_new": {
    "pairs": {},

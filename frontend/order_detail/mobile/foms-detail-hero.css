@@ -1,4 +1,4 @@
-/* P1 mockup — mobile order detail hero, quick actions, sections */
+/* 휴대폰 주문 상세의 맨 위 카드 · 바로 누르는 단추 · 묶음 */
 
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .foms-detail-page .foms-shell-body {
@@ -7,11 +7,9 @@
     padding-top: 0;
   }
 
-  /* 가로 넘침 막기(2026-11-16 스테이징 실측: 폰 390px 에서 문서 폭 427px). 본문 grid 의 칸이
-     auto(= 안의 가장 긴 안 끊기는 줄의 폭)라, 주문 진행 단계 줄의 '시각 · 처리한 사람'(줄바꿈 금지)이나
-     끊김 없는 영문 · 숫자 한 줄만 길어도 본문 전체가 화면보다 넓어졌다. 그러면 브라우저가 페이지를 줄여
-     고정 머리줄 · 아래 탭 단추 자리가 어긋나 다른 단추가 눌렸다. 칸을 화면 폭에 묶고, 긴 글은 칸 안에서 꺾는다
-     (단계 줄의 시각 · 사람은 원래 규칙대로 말줄임). */
+  /* 가로 넘침 막기. 본문 grid 칸이 auto 라서 줄이 안 바뀌는 긴 글(진행 단계의 시각 · 처리한 사람, 띄어쓰기 없는 영문 · 숫자)이 하나만
+     있어도 본문이 화면보다 넓어지고, 고정 머리줄 · 아래 탭 자리가 어긋나 다른 단추가 눌린다. 칸을 화면 폭에 묶고
+     긴 글은 칸 안에서 꺾는다(단계 줄의 시각 · 사람은 말줄임). */
   body.erp-mobile-v2-layout .foms-detail-page .foms-shell-body {
     grid-template-columns: minmax(0, 1fr);
     overflow-wrap: anywhere;
@@ -72,7 +70,7 @@
     background: var(--foms-surface-overlay);
     border: none;
     border-radius: var(--foms-radius-md);
-    /* 2026-11-05 점검 A10: 11px 은 아래 줄 이름(13px)보다 작았고, 단추로 된 '복사' 만 16px 였다. 넷 다 13px. */
+    /* 네 단추 글자는 모두 13px 이다. 아래 줄 이름(13px)보다 작거나 복사 단추만 커지지 않게 한다. */
     font-size: calc(13px * var(--foms-fs, 1));
     color: var(--foms-text-secondary);
     cursor: pointer;
@@ -98,8 +96,7 @@
     margin-bottom: var(--foms-space-3);
   }
 
-  /* 2026-11-05 점검 A10: 묶음 제목(12px · 옅은 회색)이 그 안의 줄 이름(.foms-kv-row__label 13px · 같은 회색)보다
-     작아 위계가 뒤집혀 있었다. 14px · 한 단계 진한 회색으로 줄 이름 위에 세운다. */
+  /* 묶음 제목은 줄 이름(.foms-kv-row__label 13px)보다 위로 보이게 14px 에 한 단계 진한 회색을 쓴다. */
   body.erp-mobile-v2-layout .foms-detail-section__title {
     font-size: var(--foms-font-size-sm);
     font-weight: var(--foms-font-weight-bold);
@@ -146,7 +143,7 @@
   body.erp-mobile-v2-layout .foms-quick-action--button {
     border: none;
     background: var(--foms-surface-overlay);
-    /* 2026-11-05 점검 A10: `font: inherit` 가 위 13px 를 16px 로 되돌렸다 — 글꼴 · 줄 높이만 물려받는다. */
+    /* font 를 통째로 물려받으면 위의 13px 가 16px 로 돌아가므로 글꼴 · 줄 높이만 물려받는다. */
     font-family: inherit;
     line-height: inherit;
   }
@@ -220,30 +217,6 @@
     gap: var(--foms-space-3);
   }
 
-  body.erp-mobile-v2-layout .timeline-item,
-  body.erp-mobile-v2-layout .foms-timeline-item {
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    gap: var(--foms-space-3);
-    position: relative;
-  }
-
-  body.erp-mobile-v2-layout .timeline-item::before,
-  body.erp-mobile-v2-layout .foms-timeline-item::before {
-    content: '';
-    position: absolute;
-    left: 11px;
-    top: 24px;
-    bottom: -12px;
-    width: 2px;
-    background: var(--foms-border-subtle);
-  }
-
-  body.erp-mobile-v2-layout .timeline-item:last-child::before,
-  body.erp-mobile-v2-layout .foms-timeline-item:last-child::before {
-    display: none;
-  }
-
   body.erp-mobile-v2-layout .timeline-item__dot,
   body.erp-mobile-v2-layout .foms-timeline-item__dot {
     width: 24px;
@@ -284,9 +257,8 @@
     color: var(--foms-text-tertiary);
   }
 
-  /* Order edit + mobile detail: shell chrome must pin to the viewport while the
-     form scrolls. Sticky alone fails when any ancestor is a non-scrolling overflow
-     box (nested container-fluid on orders/layout). Fixed chrome + body padding. */
+  /* 주문 수정 · 휴대폰 상세: 폼을 내려도 머리줄과 아래 줄이 화면에 붙어 있어야 한다. 위 요소 가운데 스크롤 없는
+     overflow 상자가 있으면 sticky 가 듣지 않아, 고정(fixed)으로 두고 그만큼 본문에 여백을 준다. */
   body.erp-mobile-v2-layout
     .foms-detail-page-wrap.erp-mobile-shell[data-erp-mobile-v2='true'] {
     /* 고정 CTA 바 높이(실측 75px) = 세로 패딩(12*2) + 버튼(50) + 상단 보더(1) + 여유 */
@@ -326,15 +298,13 @@
     position: fixed;
     left: 0;
     right: 0;
-    /* 원위치(하단 네비 위) 고정 — 모바일 키보드가 떠도 위로 밀려 올라가지 않는다.
-       (keyboard-h lift 제거: 키보드가 바를 덮고, 입력 종료 시 다시 노출.) */
+    /* 아래 탭 위에 고정한다. 휴대폰 글자판이 떠도 위로 밀려 올라가지 않고, 입력이 끝나면 다시 보인다. */
     bottom: calc(
       var(--foms-shell-bottom-nav-h, 72px) + env(safe-area-inset-bottom, 0px)
     );
     z-index: 110;
-    /* sticky arm 의 full-bleed 음수 좌우 마진(-1rem)을 반드시 되돌린다. position:fixed
-       + left/right:0 에 그 마진이 남으면 바가 뷰포트보다 32px 넓어져(-16 ~ 406px)
-       좌우 패딩이 화면 밖으로 나가고 마지막 버튼이 화면 끝에 붙어 잘려 보인다. */
+    /* 좌우 음수 여백(-1rem)은 되돌린다. fixed + left/right:0 에 그 여백이 남으면 바가 화면보다 32px 넓어져
+       마지막 단추가 잘려 보인다. */
     margin-left: 0;
     margin-right: 0;
     margin-bottom: 0;

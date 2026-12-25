@@ -1,0 +1,144 @@
+/* 주문 목록 표의 열: 글이 잘리지 않을 만큼 너비를 잡고, 넘치면 가로로 민다. */
+
+:where(.order-list-container) .order-list-table-container .th-select {
+  min-width: 44px;
+  text-align: center;
+}
+
+:where(.order-list-container) .order-list-table-container .th-id {
+  min-width: 90px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-received-date {
+  min-width: 100px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-received-time {
+  min-width: 80px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-customer-name {
+  min-width: 110px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-phone {
+  min-width: 120px;
+}
+
+/* 주소는 한 줄로 보이고 600px 에서 자른다. 자른 주소는 마우스를 올리면 모두 보인다. */
+:where(.order-list-container) .order-list-table-container .th-address {
+  min-width: 280px;
+}
+
+:where(.order-list-container) .order-list-table-container td.td-address {
+  max-width: 600px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-product {
+  min-width: 220px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+@media (min-width: 993px) {
+  :where(.order-list-container) .order-list-table-container .th-product {
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+:where(.order-list-container) .order-list-table-container .th-options {
+  min-width: 320px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-notes {
+  min-width: 280px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-payment-amount,
+:where(.order-list-container) .order-list-table-container .td-payment-amount,
+:where(.order-list-container) .order-list-table-container .th-measurement-date,
+:where(.order-list-container) .order-list-table-container .td-measurement-date {
+  min-width: 100px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-measurement-time {
+  min-width: 90px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-scheduled-date {
+  min-width: 105px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-manager-name {
+  min-width: 85px;
+}
+
+:where(.order-list-container) .order-list-table-container .th-status {
+  min-width: 80px;
+}
+
+/* 고객명: 이름만 100px 에서 자르고, 뒤에 붙는 표시는 자르지도 아래로 내리지도 않는다.
+   줄 전체의 너비를 막으면 표시가 자리를 다 차지해 이름이 한 글자도 안 보인다. */
+:where(.order-list-container) .erp-customer-name-wrap {
+  max-width: none;
+  min-width: 0;
+}
+
+:where(.order-list-container) .customer-name-cell .erp-customer-name-text {
+  max-width: none;
+  min-width: 0;
+}
+
+:where(.order-list-container) .customer-name-cell .badge {
+  vertical-align: middle;
+}
+
+/* 라홈 주문 표시 */
+.order-list-container .erp-lahom-logo {
+  height: 1.25em;
+  width: auto;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* 작업: 수정 · 삭제 단추 두 개가 딱 들어가는 너비로 묶어 옆의 접수일을 덮지 않게 한다. */
+:where(.order-list-container) .order-list-table-container .th-actions {
+  width: 72px;
+  min-width: 72px;
+  max-width: 72px;
+  box-sizing: border-box;
+  text-align: center;
+  vertical-align: middle;
+}
+
+:where(.order-list-container) .order-list-table-container .table-fixed-header td.th-actions {
+  padding: 4px;
+  overflow: hidden;
+}
+
+:where(.order-list-container) .order-list-table-container .th-actions .btn-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: 100%;
+  justify-content: center;
+}
+
+:where(.order-list-container) .order-list-table-container .th-actions .btn-group .btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px 6px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
+  font-size: 0.875rem;
+}
+
+:where(.order-list-container) .order-list-table-container .th-actions .btn-group .btn i {
+  margin: 0;
+}

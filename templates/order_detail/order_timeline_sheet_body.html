@@ -1,14 +1,7 @@
-{# =========================================================================
-   주문 360° 8단계 수직 타임라인 (읽기/표시 전용) — 모바일 v2 타임라인 바텀시트 body.
-   foms/api/fragment.py:order_timeline_fragment 가 렌더해 바텀시트(.foms-tl-sheet) body에 주입.
-   소비 컨텍스트: timeline(load_order_timeline 결과) — order_id, customer_name,
-     current_code, current_label, stages[]{code,label,sc,state,when,who,note}.
-   접기/펼치기는 static/js/foms/foms-order-timeline-sheet.js 위임(data-tl-toggle).
-   스타일은 static/css/components/foms-order-timeline.css 의 .foms-tl-sheet .fos-* 스코프.
-   (원래 옛 v3 셸의 persona_order360.html 이었다. v3 셸 삭제(2026-09-28) 때
-    v2 시트가 계속 쓰는 이 조각만 옮겼다 — .fos-* 클래스 이름은 그때의 흔적이다.)
-   현재 단계 카드는 is-open으로 펼친 상태로 내려간다(현장 우선 정보).
-   ========================================================================= #}
+{# 휴대폰에서 아래에서 올라오는 창에 넣는 주문 8단계 타임라인(보기만 한다).
+   timeline 값은 order_id, customer_name, current_code, current_label, stages[]{code,label,sc,state,when,who,note} 이다.
+   접기 · 펼치기는 창 쪽 스크립트가 data-tl-toggle 을 보고 한다. 모양은 .foms-tl-sheet 아래의 .fos-* 규칙이다.
+   지금 단계만 펼친 채 내려가고, 단계 색은 class 의 fos-tl-item--sc-<단계> 로 정한다. #}
 {%- set _t = timeline or {} -%}
 {%- set _stages = _t.stages or [] -%}
 <div class="fos-tl-wrap" data-fos-order360="{{ _t.order_id }}">
@@ -19,8 +12,7 @@
   {% if _stages %}
   <div class="fos-timeline">
     {% for s in _stages %}
-    <div class="fos-tl-item{% if s.state == 'done' %} is-done{% elif s.state == 'current' %} is-current{% endif %}"
-         style="--sc:var(--st-{{ s.sc }})">
+    <div class="fos-tl-item{% if s.state == 'done' %} is-done{% elif s.state == 'current' %} is-current{% endif %} fos-tl-item--sc-{{ s.sc }}">
       <span class="fos-tl-dot"></span>
       <div class="fos-tl-card{% if s.state == 'current' %} is-open{% endif %}">
         <button type="button" class="fos-tl-head" data-tl-toggle
@@ -56,7 +48,7 @@
     <span class="fos-empty__sub">이 주문은 아직 단계 이력이 기록되지 않았습니다.</span>
   </div>
   {% endif %}
-  {# 시트 → 전체 상세 직행 (F-lite): 시트 닫고 카드 다시 찾을 필요 없이 원탭 이동 #}
+  {# 창에서 바로 전체 상세로 간다. 창을 닫고 카드를 다시 찾지 않아도 된다. #}
   {% if _t.order_id %}
   <a class="fos-btn fos-btn--primary" href="{{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=_t.order_id) }}">
     전체 상세 보기 <i class="fas fa-arrow-right" aria-hidden="true"></i>

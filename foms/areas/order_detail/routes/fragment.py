@@ -36,7 +36,7 @@ def order_timeline_fragment(order_id: int) -> Any:
         abort(404)
 
     timeline = load_order_timeline(db, order)
-    body = render_template("orders/partials/order_timeline_sheet_body.html", timeline=timeline)
+    body = render_template("order_detail/order_timeline_sheet_body.html", timeline=timeline)
     response = make_response(body)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-FOMS-Fragment"] = "1"

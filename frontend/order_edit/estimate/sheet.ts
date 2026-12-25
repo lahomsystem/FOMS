@@ -61,6 +61,8 @@ function _normalizeLogoOpts(logoOpts: LogoOpts) {
     };
 }
 
+const MAIN_LOGO_CLASS = 'erp-est-logo--lahom'; // noqa: FOMS1 — 스타일 파일과 함께 쓰는 class 이름
+
 export function applyEstimateLogo(logoOpts: LogoOpts) {
     const opts = _normalizeLogoOpts(logoOpts);
     const logoEl = document.getElementById('est-logo-img') as HTMLImageElement | null;
@@ -68,24 +70,24 @@ export function applyEstimateLogo(logoOpts: LogoOpts) {
         return;
     }
     const factory2Src = logoEl.dataset.factory2Src;
-    const lahomSrc = logoEl.dataset.lahomSrc;
-    const haudSrc = logoEl.dataset.haudSrc;
+    const mainSrc = logoEl.dataset.lahomSrc; // noqa: FOMS1 — 화면 틀이 로고 주소를 적어 두는 속성 이름
+    const otherSrc = logoEl.dataset.haudSrc;
 
     if (opts.factory2 && factory2Src) {
         logoEl.src = factory2Src;
         logoEl.classList.remove('erp-est-logo--haud');
-        logoEl.classList.add('erp-est-logo--lahom');
+        logoEl.classList.add(MAIN_LOGO_CLASS);
         return;
     }
     // 그림 주소는 화면 틀이 늘 적어 둔다. 빠졌을 때도 옛 코드처럼 그대로 넣는다.
     if (opts.isLahom) {
-        logoEl.src = lahomSrc!;
+        logoEl.src = mainSrc!;
         logoEl.classList.remove('erp-est-logo--haud');
-        logoEl.classList.add('erp-est-logo--lahom');
+        logoEl.classList.add(MAIN_LOGO_CLASS);
         return;
     }
-    logoEl.src = (haudSrc || lahomSrc)!;
-    logoEl.classList.remove('erp-est-logo--lahom');
+    logoEl.src = (otherSrc || mainSrc)!;
+    logoEl.classList.remove(MAIN_LOGO_CLASS);
     logoEl.classList.add('erp-est-logo--haud');
 }
 

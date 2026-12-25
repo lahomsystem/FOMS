@@ -1,0 +1,200 @@
+/* 주문 목록 표의 틀: 상자 안에서 가로 · 세로로 밀고, 머리 줄과 거르기 줄은 위에 붙어 있다. */
+
+:where(.order-list-container) .order-list-table-container {
+  background: var(--erp-bg-card);
+  border-radius: var(--erp-radius-lg);
+  border: 1px solid var(--erp-border-light);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+:where(.order-list-container) .order-list-table-container .table-fixed-header {
+  position: relative;
+  max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 280px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: none;
+  isolation: isolate;
+}
+
+/* PC 표: 가로 막대가 화면 안에 들어오게 400px 를 빼되, 낮은 화면에서도 줄이 몇 개는 보이게 320px 는 남긴다.
+   표가 상자 안에서 움직이므로 화면 전체는 내용만큼만 높인다. 더 좁은 화면은 카드 목록이다. */
+@media (min-width: 993px) {
+  :where(.order-list-container) .order-list-table-container .table-fixed-header {
+    max-height: max(320px, calc(calc(100vh / var(--foms-ui-zoom, 1)) - 400px));
+  }
+
+  .erp-pro.order-list-container {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  :where(.order-list-container) .order-list-table-container .table-fixed-header {
+    max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 320px);
+  }
+}
+
+:where(.order-list-container) .order-list-table-container .table {
+  min-width: 100%;
+  margin-bottom: 0;
+  font-size: var(--erp-font-size-sm);
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* 머리 줄과 거르기 줄에 함께 걸리는 모양 */
+:where(.order-list-container) .order-list-table-container thead th {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  isolation: isolate;
+  overflow: hidden;
+  background: #f8f9fa !important; /* noqa: FOMS1 — 전역 표가 머리 칸의 바탕을 !important 로 비운다 */
+  box-shadow: 0 1px 0 #dee2e6;
+  box-sizing: border-box;
+  min-height: 38px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--erp-text-primary);
+  white-space: nowrap;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* 머리 줄은 38px 다. 거르기 줄이 38px 아래에 붙으므로 둘을 함께 바꾼다. */
+:where(.order-list-container) .order-list-table-container .table-fixed-header thead > tr:first-child > th {
+  padding: 3px var(--erp-space-md) !important; /* noqa: FOMS1 — 전역 표가 머리 칸 여백을 !important 로 12px 로 잡는다 */
+  height: 38px;
+}
+
+/* 값이 왼쪽에서 시작하므로 머리글도 왼쪽에 맞춘다. 고르기 칸과 작업 칸만 가운데다. */
+:where(.order-list-container) .order-list-table-container .table-fixed-header thead > tr:first-child > th:not(.th-select):not(.th-actions) {
+  text-align: left;
+}
+
+:where(.order-list-container) .order-list-table-container thead th.th-actions {
+  z-index: 101;
+}
+
+/* 열 너비를 끄는 손잡이 */
+:where(.order-list-container) .resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+  z-index: 11;
+}
+
+:where(.order-list-container) .resize-handle:hover,
+.resizing :where(.order-list-container) .resize-handle,
+:where(.order-list-container) .resizing .resize-handle {
+  border-right: 2px solid #0d6efd;
+}
+
+/* 너비를 끄는 동안 글자가 골라지지 않게 한다. */
+body.resizing:where(:has(.order-list-container)) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 거르기 줄 */
+:where(.order-list-container) .order-list-table-container .column-filter-row th {
+  top: 38px;
+  z-index: 99;
+  isolation: isolate;
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  vertical-align: middle;
+  background: #ffffff !important; /* noqa: FOMS1 — 전역 표가 머리 칸의 바탕을 !important 로 비운다 */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row > th {
+  padding: 2px 3px !important; /* noqa: FOMS1 — 전역 표가 머리 칸 여백을 !important 로 12px 로 잡는다 */
+}
+
+:where(.order-list-container) .order-list-table-container .column-filter-row th.filter-buttons-cell {
+  border-bottom: 1px solid var(--erp-border) !important; /* noqa: FOMS1 — 전역 표가 머리 칸의 테두리를 !important 로 없앤다 */
+}
+
+:where(.order-list-container) .order-list-table-container .column-filter-row input,
+:where(.order-list-container) .order-list-table-container .column-filter-row select {
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-bg-sidebar);
+  color: var(--erp-text-primary);
+}
+
+:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-control.column-filter,
+:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
+  padding: 4px 8px !important; /* noqa: FOMS1 — 전역 입력칸 여백이 !important 다 */
+  font-size: 0.875rem !important; /* noqa: FOMS1 — 전역 입력칸 글자가 !important 로 16px 다 */
+  line-height: 1.3;
+}
+
+/* 고르는 칸은 오른쪽 화살표 자리를 남긴다. */
+:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
+  padding-right: 26px !important; /* noqa: FOMS1 — 전역 고르는 칸의 여백이 !important 다 */
+  background-position: right 6px center;
+}
+
+:where(.order-list-container) .order-list-table-container .column-filter-row input:focus,
+:where(.order-list-container) .order-list-table-container .column-filter-row select:focus {
+  outline: none;
+  border-color: var(--erp-primary);
+  background: var(--erp-bg-card);
+}
+
+/* 주문 줄: 위에 붙은 머리 줄 아래로 지나가게 층을 맨 밑에 둔다. */
+:where(.order-list-container) .order-list-table-container tbody tr {
+  position: relative;
+  z-index: 0 !important; /* noqa: FOMS1 — 전역 표가 마우스를 올린 줄의 층을 1 로 올린다 */
+  transition: background var(--erp-transition-fast);
+}
+
+:where(.order-list-container) .order-list-table-container tbody tr:hover {
+  background: var(--erp-bg-hover) !important; /* noqa: FOMS1 — 전역 표가 마우스를 올린 줄의 바탕을 !important 로 칠한다 */
+}
+
+:where(.order-list-container) .order-list-table-container tbody tr.selected {
+  background: var(--erp-primary-bg) !important; /* noqa: FOMS1 — 전역 표가 마우스를 올린 줄의 바탕을 !important 로 칠한다 */
+}
+
+:where(.order-list-container) .order-list-table-container tbody td {
+  position: relative;
+  z-index: 0;
+  padding: var(--erp-space-sm) var(--erp-space-md);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--erp-border-light);
+}
+
+:where(.order-list-container) .table-fixed-header td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.order-list-container) .order-list-table-container tbody .badge {
+  font-size: 0.75rem;
+}
+
+:where(.order-list-container) .bg-purple {
+  background-color: #9b59b6;
+  color: #fff;
+  border: 1px solid #7d3c98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-list-container * {
+    animation: none !important; /* noqa: FOMS1 — 움직임을 줄여 달라고 한 사람에게는 모든 움직임을 끈다 */
+    transition: none !important; /* noqa: FOMS1 — 전역 단추의 움직임이 !important 다 */
+  }
+}

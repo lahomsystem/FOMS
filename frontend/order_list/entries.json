@@ -1,3 +1,4 @@
 {
-  "screens": { "order-list": "main.ts" }
+  "screens": { "order-list": "main.ts" },
+  "styles": { "order-list.css": "main.css" }
 }

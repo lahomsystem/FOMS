@@ -1,0 +1,235 @@
+/* 주문 목록의 위쪽: 네이버 새 수집 띠 · 화면 머리 · 도구바(일괄 작업, 검색, 거르기). */
+
+/* 네이버 새 수집 띠: 확인을 기다리는 것이 있을 때만 나온다. */
+:where(.order-list-container) .naver-inbox-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: #e4f6ec;
+  border: 1px solid #059a54;
+  border-radius: 10px;
+  padding: 9px 16px;
+  margin-bottom: 12px;
+}
+
+:where(.order-list-container) .naver-inbox-strip__count {
+  font-size: calc(19px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #059a54;
+}
+
+:where(.order-list-container) .naver-inbox-strip__text {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(.order-list-container) .naver-inbox-strip__title {
+  font-weight: 700;
+  font-size: calc(13.5px * var(--foms-fs, 1));
+}
+
+:where(.order-list-container) .naver-inbox-strip__sub {
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: #475569;
+}
+
+:where(.order-list-container) .naver-inbox-strip__btn {
+  white-space: nowrap;
+}
+
+/* 화면 머리 */
+:where(.order-list-container) .order-list-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--erp-space-md) var(--erp-space-lg);
+  background: var(--erp-bg-card);
+  border-bottom: 1px solid var(--erp-border);
+  margin-bottom: var(--erp-space-md);
+}
+
+:where(.order-list-container) .order-list-page-header__title {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-sm);
+  font-size: var(--erp-font-size-xl);
+  font-weight: 600;
+  color: var(--erp-text-primary);
+  margin: 0;
+}
+
+:where(.order-list-container) .order-list-page-header__title i {
+  color: var(--erp-primary);
+}
+
+:where(.order-list-container) .order-list-page-header__actions {
+  display: flex;
+  gap: var(--erp-space-sm);
+  flex-wrap: wrap;
+}
+
+/* 도구바: 화면을 내려도 위에 붙어 있다. */
+:where(.order-list-container) .order-list-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--erp-space-md);
+  padding: var(--erp-space-sm) var(--erp-space-md);
+  background: var(--erp-bg-card);
+  border-radius: var(--erp-radius-lg);
+  border: 1px solid var(--erp-border-light);
+  margin-bottom: var(--erp-space-md);
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--erp-shadow-sm);
+}
+
+/* 일괄 작업 */
+:where(.order-list-container) .order-list-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-sm);
+  flex-wrap: wrap;
+}
+
+:where(.order-list-container) .order-list-bulk-actions__label {
+  font-size: var(--erp-font-size-sm);
+  font-weight: 500;
+  color: var(--erp-text-secondary);
+  white-space: nowrap;
+}
+
+:where(.order-list-container) .order-list-bulk-actions select,
+:where(.order-list-container) .order-list-bulk-actions input {
+  padding: var(--erp-space-xs) var(--erp-space-sm);
+  font-size: var(--erp-font-size-sm);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  background: var(--erp-bg-card);
+  color: var(--erp-text-primary);
+  min-height: 34px;
+}
+
+:where(.order-list-container) .order-list-bulk-actions select:focus,
+:where(.order-list-container) .order-list-bulk-actions input:focus {
+  outline: none;
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px var(--erp-primary-bg);
+}
+
+/* 검색 */
+:where(.order-list-container) .order-list-search {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-xs);
+  flex: 1;
+  max-width: 320px;
+}
+
+:where(.order-list-container) .order-list-search input {
+  flex: 1;
+  padding: var(--erp-space-xs) var(--erp-space-md);
+  font-size: var(--erp-font-size-sm);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  background: var(--erp-bg-sidebar);
+  color: var(--erp-text-primary);
+  min-height: 36px;
+  transition: all var(--erp-transition-fast);
+}
+
+:where(.order-list-container) .order-list-search input:focus {
+  outline: none;
+  border-color: var(--erp-primary);
+  background: var(--erp-bg-card);
+  box-shadow: 0 0 0 2px var(--erp-primary-bg);
+}
+
+:where(.order-list-container) .order-list-search input::placeholder {
+  color: var(--erp-text-muted);
+}
+
+/* 마우스를 쓰는 PC 에서는 돋보기 단추를 옆의 입력칸과 같은 36px 로 맞춘다. */
+@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+  :where(.order-list-container) .order-list-search .erp-pro-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+:where(.order-list-container) .order-list-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-xs);
+}
+
+:where(.order-list-container) .order-list-filter-actions a {
+  text-decoration: none;
+}
+
+/* 좁은 화면: 머리와 도구바를 세로로 쌓고, 손가락으로 누르기 쉽게 44px 로 키운다. */
+@media (max-width: 992px) {
+  :where(.order-list-container) .order-list-page-header {
+    flex-flow: column wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  :where(.order-list-container) .order-list-page-header__actions {
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  :where(.order-list-container) .order-list-page-header__actions .erp-pro-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  :where(.order-list-container) .order-list-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  :where(.order-list-container) .order-list-bulk-actions {
+    justify-content: flex-start;
+  }
+
+  :where(.order-list-container) .order-list-search {
+    max-width: none;
+  }
+
+  :where(.order-list-container) .order-list-toolbar .order-list-search input,
+  :where(.order-list-container) .order-list-toolbar .order-list-search button,
+  :where(.order-list-container) .order-list-toolbar .erp-pro-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 576px) {
+  :where(.order-list-container) .order-list-page-header {
+    padding: var(--erp-space-sm) var(--erp-space-md);
+  }
+
+  :where(.order-list-container) .order-list-page-header__title {
+    font-size: var(--erp-font-size-base);
+  }
+
+  :where(.order-list-container) .order-list-toolbar {
+    padding: var(--erp-space-sm);
+  }
+
+  :where(.order-list-container) .order-list-bulk-actions select,
+  :where(.order-list-container) .order-list-bulk-actions input {
+    font-size: 0.875rem;
+    min-height: 36px;
+    padding: var(--erp-space-xs);
+  }
+
+  :where(.order-list-container) .order-list-bulk-actions__label {
+    font-size: var(--erp-font-size-xs);
+  }
+}

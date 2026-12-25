@@ -1,0 +1,5 @@
+/* 주문 목록 화면의 스타일을 모은다. */
+@import './page/toolbar.css';
+@import './page/table.css';
+@import './page/columns.css';
+@import './page/long-text.css';

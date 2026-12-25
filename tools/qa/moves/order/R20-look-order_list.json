@@ -12,10 +12,31 @@
         "static/css/components/foms-as-cycle-badge.css"
       ]
     },
-    "frontend/order_list/page/list-page.css": {
-      "about": "list-page 화면 모양.",
+    "frontend/order_list/page/toolbar.css": {
+      "about": "목록 위 네이버 띠 · 머리 · 도구바 · 검색의 모양.",
       "from": [
-        "static/css/foundation/erp-pro/08-order-list-page.css"
+        "static/css/foundation/erp-pro/08-order-list-page.css:14-147",
+        "static/css/foundation/erp-pro/08-order-list-page.css:474-538"
+      ]
+    },
+    "frontend/order_list/page/table.css": {
+      "about": "표 상자 · 머리 줄 · 거르기 줄 · 주문 줄 · 배지의 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:148-339",
+        "static/css/foundation/erp-pro/08-order-list-page.css:539-545"
+      ]
+    },
+    "frontend/order_list/page/columns.css": {
+      "about": "열 너비 · 고객명 · 라홈 표시 · 작업 칸의 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:6-13",
+        "static/css/foundation/erp-pro/08-order-list-page.css:340-462"
+      ]
+    },
+    "frontend/order_list/page/long-text.css": {
+      "about": "길게 적힌 옵션과 비고를 줄이고 펼치는 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:463-473"
       ]
     }
   }

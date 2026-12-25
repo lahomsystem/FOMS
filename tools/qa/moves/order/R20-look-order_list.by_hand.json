@@ -1,0 +1,30 @@
+{
+  "templates/orders/index.html": {
+    "why": "화면에 적혀 있던 <style> 을 frontend/order_list/page 의 CSS 네 개로 꺼내고 그 자리에 dist/order-list.css 를 싣는다. 나머지 태그와 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:14-147": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:474-538": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 표에 듣던 좁은 화면 규칙은 table.css 로 갔다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:148-339": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 없어도 되는 !important 를 뗐다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:539-545": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 화면 전체(.erp-pro *)에 걸리던 동작 줄이기를 주문 목록 안으로 좁혔다. 옛 전역 파일이 실리는 동안 다른 화면은 그대로다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:340-462": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 열 너비는 <style> 의 값이 이겨서 그 값을 남겼다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:463-473": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 모든 줄 펼치기 단추와 줄마다 있는 펼치기 단추를 나눠 적었다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  }
+}

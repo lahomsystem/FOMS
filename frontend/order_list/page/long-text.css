@@ -1,0 +1,159 @@
+/* 주문 목록의 옵션 · 비고 칸: 한 줄로 줄여 보이고, 단추를 누르면 아래에 모두 펼친다. */
+
+:where(.order-list-container) .options-cell,
+:where(.order-list-container) .notes-cell {
+  max-width: 400px;
+}
+
+:where(.order-list-container) .options-cell {
+  width: 300px;
+}
+
+:where(.order-list-container) .notes-cell {
+  width: 350px;
+}
+
+:where(.order-list-container) .table-fixed-header td.options-cell,
+:where(.order-list-container) .table-fixed-header td.notes-cell {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* 비고 칸의 글은 배지까지 모두 16px 다. */
+:where(.order-list-container) .order-list-table-container .table-fixed-header .notes-cell,
+:where(.order-list-container) .order-list-table-container .table-fixed-header .notes-cell * {
+  font-size: 1rem;
+}
+
+:where(.order-list-container) .options-summary-container,
+:where(.order-list-container) .notes-summary-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+/* 온라인에서 고른 옵션은 받은 글의 줄바꿈을 그대로 보인다. */
+:where(.order-list-container) .options-online-summary {
+  white-space: pre-line;
+}
+
+:where(.order-list-container) .options-summary {
+  flex-grow: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 6px;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  color: #495057;
+}
+
+:where(.order-list-container) .notes-summary {
+  display: block !important; /* noqa: FOMS1 — 펼칠 때 스크립트가 style 로 감춰도 한 줄 글은 그대로 보인다 */
+  flex-grow: 1;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.5;
+  background-color: #fff3cd;
+  border: 1px solid #ffc107;
+}
+
+/* 펼친 글 */
+:where(.order-list-container) .options-full-content,
+:where(.order-list-container) .notes-full-content {
+  position: relative;
+  z-index: 1;
+  display: none;
+  min-width: 300px;
+  max-width: 500px;
+  max-height: 200px;
+  margin-top: 8px;
+  padding: 12px;
+  overflow-y: auto;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.5;
+  font-size: 0.9rem;
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+:where(.order-list-container) .notes-full-content {
+  background-color: #fffbf0;
+  border-color: #ffc107;
+}
+
+:where(.order-list-container) .notes-content-text {
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+/* 펼치고 접는 단추 */
+:where(.order-list-container) .toggle-options,
+:where(.order-list-container) .toggle-notes {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 6px 8px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
+  line-height: 1.2;
+  border-radius: 4px !important; /* noqa: FOMS1 — 전역 단추 모서리가 !important 다 */
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* 좁은 화면에서도 줄이 높아지지 않게 단추를 키우지 않는다. */
+:where(.order-list-container) .order-list-table-container .options-cell .toggle-options,
+:where(.order-list-container) .order-list-table-container .notes-cell .toggle-notes {
+  min-height: 28px;
+  font-size: 0.85rem;
+}
+
+:where(.order-list-container) .order-list-table-container .table-fixed-header button.toggle-notes,
+:where(.order-list-container) .order-list-table-container .table-fixed-header button.toggle-notes i {
+  font-size: 0.85rem;
+}
+
+:where(.order-list-container) button.toggle-notes {
+  background-color: #ffc107;
+  color: #000;
+  border: 1px solid #ffc107;
+}
+
+:where(.order-list-container) button.toggle-notes:hover {
+  background-color: #e0a800;
+  border-color: #d39e00;
+}
+
+/* 머리 줄에서 한꺼번에 펼치고 접는 단추 */
+:where(.order-list-container) #toggle-all-options,
+:where(.order-list-container) #toggle-all-notes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+:where(.order-list-container) #toggle-all-notes {
+  padding: 2px 6px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
+  line-height: 1;
+}
+
+:where(.order-list-container) #toggle-all-notes i {
+  font-size: 0.75rem;
+}

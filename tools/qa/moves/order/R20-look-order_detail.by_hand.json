@@ -1,0 +1,30 @@
+{
+  "templates/orders/label.html": {
+    "why": "장 안에 적혀 있던 인쇄 단추 스크립트를 frontend/order_detail/label-print.ts 로 꺼내고, CSS · 스크립트를 새 묶음으로 부른다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_label_sheet_changes_only_the_files_it_loads"
+  },
+  "templates/orders/mobile_order_detail.html": {
+    "why": "CSS · 스크립트를 새 묶음으로 부르고, 새 본문 템플릿을 끼운다. 삭제 창의 파일은 order_trash 스위치를 따라 갈린다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_whole_page_changes_only_the_files_it_loads"
+  },
+  "templates/orders/partials/order_detail_mobile_v2.html": {
+    "why": "첨부 칸 매크로와 '현재 작업' 묶음을 조각 파일로 나누고, 삭제 창은 order_trash 스위치를 따라 끼운다. 그리는 것은 그대로다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_detail_body_draws_the_same"
+  },
+  "templates/orders/partials/order_detail_mobile_v2.html:4-124": {
+    "why": "첨부 칸 매크로를 조각 파일로 옮기면서 첫 줄에 설명글을 붙였다. 그리는 것은 그대로다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_detail_body_draws_the_same"
+  },
+  "templates/orders/partials/order_detail_timeline_stages.html": {
+    "why": "단계 색을 style 대신 class(foms-tl-item--sc-<단계>)로 준다. 색 규칙은 foms-order-timeline.css 에 있다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_timelines_draw_the_same"
+  },
+  "templates/orders/partials/order_timeline_sheet_body.html": {
+    "why": "단계 색을 style 대신 class(fos-tl-item--sc-<단계>)로 준다. 색 규칙은 foms-order-timeline.css 에 있다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_timelines_draw_the_same"
+  },
+  "static/css/components/foms-detail-hero.css": {
+    "why": "foms-detail-extras.css 에 똑같이 있는 규칙 셋을 뺐다. hero 바로 뒤에 extras 를 싣기 때문에 보이는 모양은 같다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py::test_removed_hero_rules_stay_in_extras"
+  }
+}
