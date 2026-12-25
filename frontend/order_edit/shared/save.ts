@@ -1,37 +1,26 @@
 /** 주문서를 저장하고 알맞은 화면으로 옮긴다. */
 import { erpSetStatus } from './notice';
 import { ERP_ORDER_ENABLED } from './order-id';
-import { erpSaveStructuredOnce } from './save-once';
+import { erpSaveStructuredOnce, type SaveOptions, type SaveResult } from './save-once';
 
 /**
- * 서버만 쓰는 알림톡 발송 이력 키 — 화면 사본에는 남기되 저장 PUT 에는 싣지 않는다.
+ * 서버만 고치는 기록. 화면 사본에는 남기고, 저장할 때는 보내지 않는다.
  *
- * 2026-09-23 사용자 제보: 저장(자동 저장 포함) 직후 화면 사본을 폼 수집본으로 갈아끼우면서
- * 이 두 키가 빠져, 발송 흔적 칩이 새로고침 전까지 '아직 안 보냄'으로 되돌아갔다.
- * ERP_PRESERVED_TOP_LEVEL_KEYS(PUT 에 되실어 보내는 목록)에 넣지 **않는** 이유: 서버는 폼이 보낸
- * 값을 그대로 받으므로, 저장 왕복 사이에 서버가 새로 쓴 이력(자동 발송 등)을 화면의 낡은
- * 사본이 덮는다. alimtalk_measurement 는 중복 발송 멱등 판정(dedupe_key)이 서 있는 자리라
- * 덮이면 같은 예약 안내가 한 번 더 나간다. 서버 쪽 보존은 _OPERATIONAL_TOP_LEVEL_KEYS 와
- * structured_form_projection.preserve_non_form_keys 가 한다(키가 빠져 오면 옛 값을 되살림).
+ * 화면 사본에서 빠지면 '보냈다' 표시가 새로고침할 때까지 '아직 안 보냄'으로 돌아간다. 그렇다고 저장할 때 보내면,
+ * 저장하는 사이 서버가 새로 적은 기록(저절로 나간 알림톡 · 도면팀이 바꾼 상태)을 화면의 옛 사본이 덮는다.
+ * `alimtalk_measurement` 가 덮이면 같은 예약 안내가 한 번 더 나간다. 보내지 않은 칸은 서버가 옛 값을 그대로 지킨다.
  */
-// channeltalk_push*: PUSH 기록은 보낼 때 서버가 적고 폼 저장에서는 잠근다. 화면은 '보냈다'만 알고 어느 글로 나갔는지는
-// 모르므로 PUT 에 싣지 않고, 화면 사본에만 남겨 PUSH 흔적 칩이 저장 뒤에도 사라지지 않게 한다.
-// 도면 축·퀘스트·고객확인(2026-09-29 도면 결함 2차 M1): 서버가 폼 저장에서 잠그는 키라 PUT 에 싣지
-// 않는다(실으면 폼을 연 뒤 도면팀이 바꾼 상태를 낡은 사본으로 되돌리려 한다). 화면 사본에서만 유지한다.
 const ERP_LOCAL_ONLY_TRACE_KEYS = ['alimtalk_measurement', 'alimtalk_share',
     'channeltalk_push', 'channeltalk_push_drawing', 'channeltalk_push_estimate', 'channeltalk_push_as',
     'channeltalk_push_measure_room', 'channeltalk_push_drawing_room',
     'quests', 'drawing', 'blueprint', 'drawing_status', 'drawing_transferred', 'drawing_confirmed_at',
     'drawing_confirmed_by', 'drawing_current_files', 'drawing_transfer_history', 'last_drawing_transfer',
-    'drawing_assignees'];
+    'drawing_assignees'] as const;
 
-/**
- * 저장 직후 새 화면 사본(next)에 직전 사본(prev)의 서버 소유 발송 이력을 옮겨 담는다.
- *
- * @param {Object} next 저장에 쓴 폼 수집본(새 화면 사본이 된다, in-place).
- * @param {Object|null} prev 저장 완료 시점의 화면 사본(그 사이 발송 응답이 갱신했을 수 있다).
- */
-export function erpCarryLocalOnlyKeys(next, prev) {
+type LocalOnlyParts = Partial<Record<(typeof ERP_LOCAL_ONLY_TRACE_KEYS)[number], unknown>>;
+
+/** 방금 저장한 내용(next)에, 서버만 고치는 기록을 앞선 화면 사본(prev)에서 옮겨 담는다. next 를 바로 고친다. */
+export function erpCarryLocalOnlyKeys(next: LocalOnlyParts | null | undefined, prev: LocalOnlyParts | null | undefined): void {
     if (!next || typeof next !== 'object' || !prev || typeof prev !== 'object') return;
     ERP_LOCAL_ONLY_TRACE_KEYS.forEach(function (key) {
         if (prev[key] == null || Object.prototype.hasOwnProperty.call(next, key)) return;
@@ -39,17 +28,14 @@ export function erpCarryLocalOnlyKeys(next, prev) {
     });
 }
 
-/**
- * ERP Order 구조화 데이터 저장.
- * @param {Object} opts - 옵션
- * @param {boolean} [opts.redirect=true] - 저장 성공 후 리다이렉트 여부
- * @returns {Promise<{success: boolean, message?: string}>}
- */
-export async function erpSaveStructured(opts = {}) {
-    if (opts && typeof opts.preventDefault === 'function') {
-        opts.preventDefault();
-        if (typeof opts.stopPropagation === 'function') opts.stopPropagation();
-        opts = {};
+/** 주문서를 저장한다. 저장하는 사이 또 부르면 새로 보내지 않고 먼저 보낸 저장의 결과를 준다. 단추에 바로 걸 수 있게 누름 이벤트도 받는다. */
+export async function erpSaveStructured(given: SaveOptions | Event = {}): Promise<SaveResult> {
+    let opts: SaveOptions = {};
+    if (given && 'preventDefault' in given) {
+        given.preventDefault();
+        given.stopPropagation();
+    } else {
+        opts = given;
     }
     if (!ERP_ORDER_ENABLED) return { success: false, message: 'ERP Order 비활성' };
     if (_erpSaveStructuredInFlight) {
@@ -68,10 +54,10 @@ export async function erpSaveStructured(opts = {}) {
     }
 }
 
-let _erpSaveStructuredInFlight = null;
+let _erpSaveStructuredInFlight: Promise<SaveResult> | null = null;
 
-function erpSetSaveButtonBusy(isBusy) {
-    const btn = document.getElementById('erp-save-btn');
+function erpSetSaveButtonBusy(isBusy: boolean): void {
+    const btn = document.querySelector<HTMLButtonElement>('#erp-save-btn');
     if (!btn) return;
 
     if (isBusy) {
@@ -92,8 +78,8 @@ function erpSetSaveButtonBusy(isBusy) {
     }
 }
 
-export function erpFocusWithoutScroll(el) {
-    if (!el || typeof el.focus !== 'function') return;
+export function erpFocusWithoutScroll(el: HTMLElement | null | undefined): void {
+    if (!el) return;
     try {
         el.focus({ preventScroll: true });
     } catch (e) {
@@ -101,16 +87,13 @@ export function erpFocusWithoutScroll(el) {
     }
 }
 
-export function erpAppendFocusOrderParam(targetUrl, orderId) {
-    // 저장 복귀를 방금 저장한 행으로 정렬(focus_order 딥링크 재사용: 스크롤+하이라이트).
-    // 대시보드 복귀가 그리드(erp-grid-scroll-wrap) 스크롤을 0으로 되돌려
-    // "저장 누르면 스크롤 업" 으로 보이던 문제의 근본 수정 — px 위치 복원 대신
-    // 행 기준 복귀라 저장 후 재정렬·필터 상태에도 안전하다.
+export function erpAppendFocusOrderParam(targetUrl: string, orderId: number): string {
+    // 저장하고 목록으로 돌아가면 방금 저장한 줄이 보이게 한다. 이 값이 없으면 목록이 맨 위로 올라가 버린다.
     if (!orderId || orderId <= 0) return targetUrl;
     try {
         const u = new URL(targetUrl, window.location.origin);
         if (u.origin !== window.location.origin) return targetUrl;
-        // focus_order 소비자가 배선된 복귀처만 부여(주문·실측 대시보드).
+        // 이 값을 읽는 화면은 주문 · 실측 대시보드뿐이다.
         if (u.pathname !== '/erp/dashboard' && u.pathname !== '/erp/measurement') return targetUrl;
         u.searchParams.set('focus_order', String(orderId));
         return u.pathname + u.search + u.hash;
@@ -119,12 +102,8 @@ export function erpAppendFocusOrderParam(targetUrl, orderId) {
     }
 }
 
-/**
- * 새 주문 화면(`/add`, 모바일에선 마법사) 주소인가.
- * @param {string} url 비교할 주소(절대·상대).
- * @returns {boolean} 경로가 정확히 `/add` 면 true.
- */
-export function erpIsNewOrderWizardUrl(url) {
+/** 새 주문 화면(`/add`) 주소인가. 휴대폰에서는 이 주소가 단계별 입력 화면이다. */
+export function erpIsNewOrderWizardUrl(url: string): boolean {
     try {
         return new URL(url, window.location.origin).pathname === '/add';
     } catch (e) {
@@ -133,16 +112,36 @@ export function erpIsNewOrderWizardUrl(url) {
 }
 
 /** 대시보드 나눠 보기의 옆 칸(?pane=1)에 열린 주문 화면인가. */
-function erpInDashboardPane() {
+function erpInDashboardPane(): boolean {
     return document.body.classList.contains('foms-edit-pane');
 }
 
 /** 저장한 뒤 다른 화면으로 간다. 옆 칸에서 저장했으면 칸이 아니라 바깥 창을 옮긴다. */
-export function erpLeaveTo(url) {
+export function erpLeaveTo(url: string): void {
     (erpInDashboardPane() ? window.parent : window).location.href = url;
 }
 
-export function erpNavigateAfterStructuredSave(targetUrl) {
+/** 저장하고 갈 곳이 바로 앞 화면인가. 그러면 새로 열지 않고 뒤로 간다. */
+function erpCameFrom(target: URL): boolean {
+    try {
+        const ref = new URL(document.referrer);
+        return (
+            ref.origin === window.location.origin &&
+            target.origin === window.location.origin &&
+            ref.pathname === target.pathname &&
+            ref.search === target.search &&
+            ref.hash === target.hash &&
+            target.pathname !== window.location.pathname &&
+            !erpInDashboardPane() &&
+            window.history.length > 1
+        );
+    } catch (e) {
+        // 앞 화면의 주소가 없거나 읽을 수 없으면 새로 연다.
+        return false;
+    }
+}
+
+export function erpNavigateAfterStructuredSave(targetUrl: string): void {
     if (!targetUrl) {
         erpLeaveTo('/erp/dashboard');
         return;
@@ -156,31 +155,14 @@ export function erpNavigateAfterStructuredSave(targetUrl) {
         return;
     }
 
-    try {
-        const ref = document.referrer ? new URL(document.referrer) : null;
-        if (
-            ref &&
-            ref.origin === window.location.origin &&
-            target.origin === window.location.origin &&
-            ref.pathname === target.pathname &&
-            ref.search === target.search &&
-            ref.hash === target.hash &&
-            target.pathname !== window.location.pathname &&
-            !erpInDashboardPane() &&
-            window.history &&
-            window.history.length > 1
-        ) {
-            try {
-                sessionStorage.setItem('foms:reload-order-list-after-erp-save', target.href);
-            } catch (e) {
-                // sessionStorage may be unavailable in hardened browser modes.
-            }
-            window.history.back();
-            return;
-        }
-    } catch (e) {
-        // Fall through to normal navigation when referrer parsing is unavailable.
+    if (!erpCameFrom(target)) {
+        erpLeaveTo(target.href);
+        return;
     }
-
-    erpLeaveTo(target.href);
+    try {
+        sessionStorage.setItem('foms:reload-order-list-after-erp-save', target.href);
+    } catch (e) {
+        // 브라우저가 저장소를 막아도 뒤로는 간다. 목록만 새로 읽지 않는다.
+    }
+    window.history.back();
 }
