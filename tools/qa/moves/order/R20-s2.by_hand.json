@@ -1,0 +1,6 @@
+{
+  "api_put_order_structured": {
+    "why": "주소 함수에는 요청 읽기와 답만 남겼다. 받은 값을 살피는 일은 서비스의 check_form, 주문을 잠그고 쓰는 일은 save_order_document 와 그 아래 함수들, 저장 뒤 일(단계 옮김 · 캐시 · 알림 · 좌표)은 finish_save 로 나눴다. 안에 있던 _mutate 는 _write_locked_order 가 되었고, 바깥 변수에 적던 값은 SaveNotes 에 모았다. 답 글자 · SQL 차례 · 커밋 자리는 같다",
+    "test": "tests/areas/order_save/test_same_s2a.py::test_document_saved_with_everything_after"
+  }
+}

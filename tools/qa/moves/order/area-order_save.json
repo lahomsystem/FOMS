@@ -111,8 +111,6 @@
     "foms/areas/order_save/service/item_removal_guard.py": {
       "about": "확정된 품목을 지우지 못하게 막는다.",
       "from": [
-        "foms/services/orders/confirmed_item_removal_guard.py:REMOVED_MESSAGE",
-        "foms/services/orders/confirmed_item_removal_guard.py:ConfirmedItemRemovedError",
         "foms/services/orders/confirmed_item_removal_guard.py:_alive",
         "foms/services/orders/confirmed_item_removal_guard.py:guard_confirmed_item_removal"
       ]

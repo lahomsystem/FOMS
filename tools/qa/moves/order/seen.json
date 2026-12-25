@@ -70,7 +70,7 @@
   "foms/services/orders/board_state_display.py": ["573e1ea798c89102", "0728bd8b37fe413f", "_state", "build_board_state", "construction_display_stage", "production_run_ids_for"],
   "foms/services/orders/change_reason.py": ["9ef8066a47749521", "81c595d744bf8ecb", "AMOUNT_MATERIAL_ABSOLUTE", "AMOUNT_MATERIAL_RATIO", "REASON_ATTACH_WINDOW", "REASON_CODES", "REASON_LABELS", "REASON_NOTE_LIMIT", "REASON_OTHER", "REASON_UNSPECIFIED", "ReasonAttachError", "_as_amount", "_insert_reason", "_is_edit_of_existing_value", "attach_reason", "is_material_amount_change", "is_reason_required", "logger", "normalize_reason", "reason_label", "reason_stats", "reasons_for_change_sets", "record_action_reason"],
   "foms/services/orders/complete_path_policy.py": ["45bfd67f27c1f2cf", "d6d4da7c08502647", "BLOCKED_LINK_LABELS", "COMPLETE_CONFIRM", "COMPLETE_LABEL", "CS_PATH_MESSAGE", "OPEN_AS_STATUSES", "REMAKE_ACTIVE_MESSAGE", "TERMINAL_STATUSES", "_NO_PERMISSION_MESSAGE", "_as_deeplink", "_build_one", "_cs_quest_missing_teams", "_deeplink", "_hidden", "_legacy_cta", "_order_deeplink", "_quest_deeplink", "build_complete_ctas", "complete_block_reason", "rejects_completed_field_write", "use_cs_complete_response_body", "uses_regional_completion"],
-  "foms/services/orders/confirmed_item_removal_guard.py": ["bf1a820da9bfa398", "866d6c7111c3f3f4", "ConfirmedItemRemovedError", "REMOVED_MESSAGE", "_alive", "guard_confirmed_item_removal"],
+  "foms/services/orders/confirmed_item_removal_guard.py": ["bf1a820da9bfa398", "8b95c0c2e6d8076c", "_alive", "guard_confirmed_item_removal"],
   "foms/services/orders/construction_dates.py": ["6e2be3fb9a8faa7d", "33283e68090abe7f", "_COUNT_WORDS", "_DATE_TOKEN_RE", "_split_remaining_dates", "all_construction_dates", "attach_remaining_construction_notes", "pick_nearest_date", "production_split_note", "remaining_construction_dates", "remaining_construction_note", "short_date_label", "split_date_text"],
   "foms/services/orders/construction_finish_service.py": ["53d7bbe8f1f31d69", "93dbfa8910843ea1", "AS_REGISTER_CLOSE_NOTE", "CLOSABLE_STAGES", "FINISH_GATE_MESSAGES", "OPEN_AS_STATUSES", "POLICY_CONSTRUCTION_COMPLETE", "asks_finish_on_as_register", "can_close_main_flow", "close_before_as_register", "close_main_flow", "finish_gate_code", "finish_gate_response"],
   "foms/services/orders/construction_note.py": ["92478dd3de5c8cd4", "63595602bd9b06da", "NOTE_KEY", "NOTE_LIMIT", "NOTE_SCOPE", "NoteInputError", "NoteWrite", "_TEXT_NOTES", "_alert_drawing_team", "_apply", "add_construction_note", "clean_note_line", "finalize_note_notifications", "note_lines", "note_problem", "notes_block"],
@@ -4630,10 +4630,8 @@
     "foms/services/erp_order_detail.py:_slim_structured_data → foms/areas/order_save/service/detail_payload.py:_slim_structured_data": {"old": "90a92ad3e94ba326", "new": "90a92ad3e94ba326", "verdict": "같음"},
     "foms/services/erp_order_detail.py:build_order_detail_payload_map → foms/areas/order_save/service/detail_payload.py:build_order_detail_payload_map": {"old": "6485afc2aa0f08a8", "new": "6485afc2aa0f08a8", "verdict": "표대로만 다름"},
     "foms/services/order_payment_history.py:last_deposit_changes → foms/areas/order_save/queries/payment_history.py:last_deposit_changes": {"old": "cde8d5cf9bacd373", "new": "cde8d5cf9bacd373", "verdict": "주석만 다름"},
-    "foms/services/orders/confirmed_item_removal_guard.py:ConfirmedItemRemovedError → foms/areas/order_save/service/item_removal_guard.py:ConfirmedItemRemovedError": {"old": "ca302f4913d7cb5d", "new": "ca302f4913d7cb5d", "verdict": "같음"},
-    "foms/services/orders/confirmed_item_removal_guard.py:REMOVED_MESSAGE → foms/areas/order_save/service/item_removal_guard.py:REMOVED_MESSAGE": {"old": "510ebe70636feb35", "new": "510ebe70636feb35", "verdict": "같음"},
     "foms/services/orders/confirmed_item_removal_guard.py:_alive → foms/areas/order_save/service/item_removal_guard.py:_alive": {"old": "7e82c36d12747de5", "new": "7e82c36d12747de5", "verdict": "같음"},
-    "foms/services/orders/confirmed_item_removal_guard.py:guard_confirmed_item_removal → foms/areas/order_save/service/item_removal_guard.py:guard_confirmed_item_removal": {"old": "abfb88c9abfd36e0", "new": "abfb88c9abfd36e0", "verdict": "같음"},
+    "foms/services/orders/confirmed_item_removal_guard.py:guard_confirmed_item_removal → foms/areas/order_save/service/item_removal_guard.py:guard_confirmed_item_removal": {"old": "abfb88c9abfd36e0", "new": "2d847373396757e9", "verdict": "같음"},
     "foms/services/orders/structured_form_projection.py:FORM_INTRODUCED_KEYS → foms/areas/order_save/service/form_projection.py:FORM_INTRODUCED_KEYS": {"old": "981a40fc7605bda8", "new": "981a40fc7605bda8", "verdict": "같음"},
     "foms/services/orders/structured_form_projection.py:PAYMENT_CONFIRM_GROUPS → foms/areas/order_save/service/form_projection.py:PAYMENT_CONFIRM_GROUPS": {"old": "e9ac6ff78516ef95", "new": "e9ac6ff78516ef95", "verdict": "같음"},
     "foms/services/orders/structured_form_projection.py:PAYMENT_CONFIRM_SUBKEYS → foms/areas/order_save/service/form_projection.py:PAYMENT_CONFIRM_SUBKEYS": {"old": "d6b6ed79a9c58a73", "new": "d6b6ed79a9c58a73", "verdict": "같음"},
@@ -4674,7 +4672,7 @@
     "foms/areas/order_save/service/draft_cookie.py": "0071bfd893fc8df7",
     "foms/areas/order_save/service/flat_columns.py": "32711586719243ed",
     "foms/areas/order_save/service/form_projection.py": "52333acb6009b6d1",
-    "foms/areas/order_save/service/item_removal_guard.py": "66717da773fa3e59",
+    "foms/areas/order_save/service/item_removal_guard.py": "03d1b2875ba0ab62",
     "foms/areas/order_save/service/preserve.py": "4678029798b43e59",
     "foms/areas/order_save/service/put_guards.py": "5c7c5b3140e2be86",
     "foms/areas/order_save/service/save_events.py": "15cb208c37c1ab42",
@@ -4705,7 +4703,6 @@
     "foms/services/orders/estimate_defaults.py": "aefa3de7b5f01519",
     "foms/services/orders/open_order_lookup.py": "ff9953b3b5281be9",
     "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
-    "foms/services/orders/revision.py": "cdbfd08603e0937e",
     "foms/services/orders/stage_override.py": "a76cb509a40d87cc",
     "foms/services/orders/status_constants.py": "cf6b6013adc17fcc",
     "foms/services/orders/structured_data_readers.py": "1dffef3c6c427f2a",
@@ -4719,7 +4716,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "0a3afe9de526c3c2"
+   "text": "dcf48ee1f7c71ff8"
   },
   "R20-s2": {
    "pairs": {
@@ -4729,7 +4726,7 @@
     "foms/api/erp_orders_structured.py:api_get_order_structured → foms/areas/order_save/routes/read.py:api_get_order_structured": {"old": "8c42290a8daa3e94", "new": "60e9d4116f0b0c28", "verdict": "표대로만 다름", "dropped": "@erp_orders_structured_bp.route('/orders/<int:order_id>/structured', methods=['GET'])"},
     "foms/api/erp_orders_structured.py:api_patch_order_structured_fields → foms/areas/order_save/routes/patch.py:api_patch_order_structured_fields": {"old": "6237b5b6509553b6", "new": "6cd4db720ea07fb0", "verdict": "다름", "dropped": "@erp_orders_structured_bp.route('/orders/<int:order_id>/structured/fields', methods=['PATCH'])"},
     "foms/api/erp_orders_structured.py:api_payment_confirm → foms/areas/order_save/routes/payment_confirm.py:api_payment_confirm": {"old": "ddac1294f3005826", "new": "72569e748a530433", "verdict": "부르는 것이 다름", "calls": {"_PAYMENT_TYPE_LABELS → foms/areas/order_save/schemas/save.py:_PAYMENT_TYPE_LABELS": "foms/api/erp_orders_structured.py:_PAYMENT_TYPE_LABELS → foms/areas/order_save/schemas/save.py:_PAYMENT_TYPE_LABELS"}, "dropped": "@erp_orders_structured_bp.route('/orders/<int:order_id>/payment-confirm', methods=['POST'])"},
-    "foms/api/erp_orders_structured.py:api_put_order_structured → foms/areas/order_save/routes/put.py:api_put_order_structured": {"old": "91fb84043083603b", "new": "8f309a8b7dc1e80c", "verdict": "다름", "dropped": "@erp_orders_structured_bp.route('/orders/<int:order_id>/structured', methods=['PUT'])"},
+    "foms/api/erp_orders_structured.py:api_put_order_structured → foms/areas/order_save/routes/put.py:api_put_order_structured": {"old": "91fb84043083603b", "new": "d25995eff029b88d", "verdict": "다름", "dropped": "@erp_orders_structured_bp.route('/orders/<int:order_id>/structured', methods=['PUT'])"},
     "foms/api/erp_orders_structured.py:logger → foms/areas/order_save/schemas/save.py:logger": {"old": "1d92d1e396e121c7", "new": "50f997321fb358a5", "verdict": "표대로만 다름", "beside": true},
     "foms/services/erp_display.py:_ensure_dict → foms/areas/order_rules/service/display_utils.py:_ensure_dict": {"old": "e397f25178af2b66", "new": "ca4749e56b07396a", "verdict": "다름", "beside": true},
     "foms/services/erp_order_detail.py:_extract_row_id_and_structured_data → foms/areas/order_save/service/detail_payload.py:_extract_row_id_and_structured_data": {"old": "e6b80d748e6cdba5", "new": "f5f2913915ab7216", "verdict": "부르는 것이 다름", "calls": {"_ensure_dict → foms/areas/order_rules/service/display_utils.py:_ensure_dict": "foms/services/erp_display.py:_ensure_dict → foms/areas/order_rules/service/display_utils.py:_ensure_dict"}, "beside": true},
@@ -4745,19 +4742,17 @@
     "db.py": "e5b0397c25164962",
     "foms/api/erp_orders_structured.py": "df84ac41adf2f3a1",
     "foms/areas/order_rules/service/display_utils.py": "4bddd78f75a59a90",
-    "foms/areas/order_save/queries/save_events.py": "6cc95c22925db650",
     "foms/areas/order_save/routes/if_match.py": "1a3333ed8b11d0da",
     "foms/areas/order_save/routes/patch.py": "457ab3007bfd7f60",
     "foms/areas/order_save/routes/payment_confirm.py": "243705180ff9ed8d",
-    "foms/areas/order_save/routes/put.py": "a938493e6edd9bd0",
+    "foms/areas/order_save/routes/put.py": "ff1f4ccf2c029148",
     "foms/areas/order_save/routes/read.py": "d2d789134cf2376d",
+    "foms/areas/order_save/schemas/put.py": "0bc5846980973c1a",
     "foms/areas/order_save/schemas/save.py": "e854365f06191be1",
     "foms/areas/order_save/service/detail_payload.py": "98b0353c96877dac",
     "foms/areas/order_save/service/flat_columns.py": "32711586719243ed",
     "foms/areas/order_save/service/form_projection.py": "52333acb6009b6d1",
-    "foms/areas/order_save/service/item_removal_guard.py": "66717da773fa3e59",
-    "foms/areas/order_save/service/preserve.py": "4678029798b43e59",
-    "foms/areas/order_save/service/put_guards.py": "5c7c5b3140e2be86",
+    "foms/areas/order_save/service/put_save.py": "ae0a73368292a9e4",
     "foms/areas/order_save/service/save_events.py": "15cb208c37c1ab42",
     "foms/core/access.py": "d4e1b42c7401e183",
     "foms/core/auth.py": "49b2b8c916221906",
@@ -4810,7 +4805,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "2693fbe79ce1a1fe"
+   "text": "644e2b45153c07af"
   },
   "R20-s3": {
    "pairs": {
@@ -4895,7 +4890,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "b8ca8d77cf387f75"
+   "text": "71c3d2927e75ef09"
   },
   "R20-t1": {
    "pairs": {

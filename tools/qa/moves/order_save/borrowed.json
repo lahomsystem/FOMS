@@ -1,3 +1,1 @@
-{
-  "foms.api.orders.status.apply_canonical_main_stage": "주문 구역의 다른 덩이 order_stage 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_stage.service.status 의 같은 이름으로 바꾼다"
-}
+{}

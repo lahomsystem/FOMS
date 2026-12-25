@@ -4,24 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.services.orders.confirmed_item_removal_guard import ConfirmedItemRemovedError
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
-from foms.services.orders.revision import RevisionError
 from foms.services.orders.structured_item_uid import item_uid_of
-
-REMOVED_MESSAGE = (
-    "도면이 확정된 주문이라 제품 줄을 그냥 지울 수 없어요. "
-    "제품 줄의 × 를 눌러 '제품 취소'로 처리해 주세요. 화면을 새로 고치면 지운 제품이 다시 보여요."
-)
-
-
-class ConfirmedItemRemovedError(RevisionError):
-    """확정 뒤 폼 저장에서 살아 있던 제품이 사라졌다."""
-
-    status_code = 422
-    error_code = "ITEM_REMOVED_AFTER_CONFIRM"
-
-    def __init__(self) -> None:
-        super().__init__(REMOVED_MESSAGE)
 
 
 def _alive(items: Any) -> list[dict[str, Any]]:

@@ -97,8 +97,6 @@
     "foms.services.orders.structured_put_guards:_ref_order_id": "foms.areas.order_save.service.put_guards:_ref_order_id",
     "foms.services.orders.structured_put_guards:can_read_ref_order": "foms.areas.order_save.queries.put_guards:can_read_ref_order",
     "foms.services.orders.structured_put_guards:guard_schedule_link_ref": "foms.areas.order_save.service.put_guards:guard_schedule_link_ref",
-    "foms.services.orders.confirmed_item_removal_guard:REMOVED_MESSAGE": "foms.areas.order_save.service.item_removal_guard:REMOVED_MESSAGE",
-    "foms.services.orders.confirmed_item_removal_guard:ConfirmedItemRemovedError": "foms.areas.order_save.service.item_removal_guard:ConfirmedItemRemovedError",
     "foms.services.orders.confirmed_item_removal_guard:_alive": "foms.areas.order_save.service.item_removal_guard:_alive",
     "foms.services.orders.confirmed_item_removal_guard:guard_confirmed_item_removal": "foms.areas.order_save.service.item_removal_guard:guard_confirmed_item_removal",
     "foms.services.order_payment_history:last_deposit_changes": "foms.areas.order_save.queries.payment_history:last_deposit_changes",
