@@ -99,3 +99,8 @@ def test_calculator_template_wiring_defer() -> None:
     # 계약 본질(캐시버스트 ?v + 렌더차단 방지 defer)을 실제 배선 형태로 검증한다.
     line = next(ln for ln in CAL.splitlines() if "tablet-skin.js" in ln)
     assert "?v=" in line and "defer" in line
+
+
+def test_late_products_reach_the_drawn_row() -> None:
+    # 늦게 온 제품 목록이 엔진 칸을 채워도 태블릿이 따로 그린 줄은 '제품 선택 · 0' 으로 남아 있었다(2026-12-25).
+    assert "baseContainer.addEventListener('change', syncBaseProducts)" in JS
