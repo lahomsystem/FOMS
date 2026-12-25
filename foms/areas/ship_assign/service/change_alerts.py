@@ -21,34 +21,27 @@ __all__ = [
     "compute_shipment_ack_window",
 ]
 
-#: 출고 전용 개인별 확인 마커(ack API 가 쓴다). 생산의 ``PRODUCTION_CHANGE_ACK`` 과 별개다.
+#: 출고에서 확인했다는 기록의 이름. 생산의 ``PRODUCTION_CHANGE_ACK`` 과 따로 센다.
 SHIPMENT_ACK_EVENT = "SHIPMENT_CHANGE_ACK"
 
-#: T1 SSOT 가 남기는 시공일 변경 이벤트(생산 칸반과 공유하는 소비 대상).
+#: 시공일이 바뀌었다는 기록의 이름. 생산 화면도 같은 기록을 읽는다.
 SHIPMENT_CHANGE_EVENT = "CONSTRUCTION_DATE_CHANGED"
 
-#: 배치 1쿼리가 읽는 event_type 집합.
+#: 한 번에 읽는 기록의 종류.
 SHIPMENT_RELEVANT_EVENT_TYPES: tuple[str, str] = (SHIPMENT_ACK_EVENT, SHIPMENT_CHANGE_EVENT)
 
-#: 배너 칩 상한(초과분은 ``overflow`` 로 센다) — AS 배너와 동일 값.
+#: 배너에 이름을 보일 주문 수. 넘는 것은 ``overflow`` 로 센다. AS 배너와 같은 값이다.
 BANNER_CHIP_LIMIT = 5
 
-#: 다중 시공일 표기 시 그대로 나열할 최대 개수(나머지는 ``외 N``).
+#: 시공일이 여럿일 때 그대로 적을 수. 나머지는 ``외 N`` 으로 적는다.
 _MULTI_DATE_DISPLAY_CAP = 3
 
-#: 날짜를 하나도 못 읽었을 때의 표시 문자열.
+#: 날짜를 하나도 못 읽었을 때 보일 글.
 _UNKNOWN_DATE = "미정"
 
 
 def _split_date_tokens(value: Any) -> list[str]:
-    """payload 의 날짜 값을 토큰 리스트로 만든다(콤마 연결·리스트·단일값 모두 허용).
-
-    Args:
-        value: payload ``from``/``to`` 원본. 문자열·리스트·튜플·기타 스칼라 허용.
-
-    Returns:
-        공백 제거된 비어 있지 않은 토큰 리스트. 값이 없으면 빈 리스트.
-    """
+    """기록에 적힌 날짜를 하나씩 나눈다. 콤마로 이은 글 · 목록 · 값 하나를 모두 받고, 없으면 빈 목록이다."""
     if value is None:
         return []
     if isinstance(value, (list, tuple, set)):
@@ -59,16 +52,9 @@ def _split_date_tokens(value: Any) -> list[str]:
 
 
 def _token_to_md(token: str) -> str | None:
-    """단일 날짜 토큰 → ``M/D``. 못 읽으면 ``None``(호출부가 조용히 건너뛴다).
+    """날짜 하나를 ``7/20`` 꼴로 바꾼다. 못 읽으면 None 이다.
 
-    T1 이후 payload 는 ``YYYY-MM-DD`` 로 정규화되지만, 그 이전에 쌓인 행은 빗금으로 나눈 글
-    같은 옛 표기일 수 있어 구분자만 바꿔 한 번 더 시도한다.
-
-    Args:
-        token: 날짜 문자열 1개.
-
-    Returns:
-        ``"7/20"`` 형태 문자열 또는 파싱 불가 시 ``None``.
+    오래된 기록에는 빗금으로 나눈 날짜가 있어, 나눈 글자만 바꿔 한 번 더 읽는다.
     """
     normalized = _normalize_date_to_yyyymmdd(token)
     if not normalized:
@@ -83,31 +69,17 @@ def _token_to_md(token: str) -> str | None:
 
 
 def _is_initial_date_assignment(from_value: Any) -> bool:
-    """이전 시공일이 없으면 최초 지정이다(배지·벨 알림 대상 아님).
+    """시공일을 처음 정한 기록인가. 처음 정한 것은 바뀐 것으로 알리지 않는다.
 
-    빈 값·파싱 불가(표시상 ``미정``)는 "아직 날짜가 없었다"와 같다. 이미 잡힌 날짜를
-    지우는 경우(``8/14 → 미정``)는 ``from`` 이 읽히므로 여기 해당하지 않는다.
-
-    Args:
-        from_value: 이벤트 payload ``from`` 원본.
-
-    Returns:
-        최초 지정이면 True.
+    앞 날짜가 비었거나 못 읽으면 처음으로 본다. 잡힌 날짜를 지운 기록은 앞 날짜가 읽히므로 바뀐 것이다.
     """
     return _dates_to_md(from_value) == _UNKNOWN_DATE
 
 
 def _dates_to_md(value: Any) -> str:
-    """콤마 연결 다중 시공일 → 읽을 수 있는 ``M/D`` 표기(상한 초과분은 ``외 N``).
+    """시공일 여럿을 ``"7/20, 7/22, 7/25 외 1"`` 처럼 적는다. 하나도 못 읽으면 ``"미정"`` 이다.
 
-    예: 콤마로 이은 두 날 → ``"7/20, 7/22"``,
-    4개 이상이면 ``"7/20, 7/22, 7/25 외 1"``. 하나도 못 읽으면 ``"미정"``.
-
-    Args:
-        value: payload ``from``/``to`` 원본(형식 불문 — 예외를 던지지 않는다).
-
-    Returns:
-        표시용 문자열(항상 비어 있지 않다).
+    모양이 틀린 값을 받아도 오류를 내지 않는다.
     """
     labels: list[str] = []
     for token in _split_date_tokens(value):
@@ -125,14 +97,10 @@ def _dates_to_md(value: Any) -> str:
 
 
 def _build_change_item(payload: Any) -> dict[str, str] | None:
-    """``CONSTRUCTION_DATE_CHANGED`` payload → 표시 항목 1건(손상 payload 내성).
-
-    Args:
-        payload: 이벤트 payload(dict 가 아니어도 죽지 않는다).
+    """시공일이 바뀐 기록을 화면에 보일 한 줄로 바꾼다.
 
     Returns:
-        ``{"kind", "label", "from_md", "to_md", "detail"}``. 최초 지정(``미정 → 날짜``)이거나
-        이전 시공일을 못 읽은 이벤트는 ``None``(표시 제외).
+        ``{"kind", "label", "from_md", "to_md", "detail"}``. 처음 정한 기록이거나 앞 날짜를 못 읽으면 None 이다.
     """
     if payload is not None and not isinstance(payload, dict):
         logger.debug("[SHIPMENT_ALERT] dict 아닌 payload 무시: %s", type(payload).__name__)
@@ -148,7 +116,7 @@ def _build_change_item(payload: Any) -> dict[str, str] | None:
         "label": "시공일 변경",
         "from_md": from_md,
         "to_md": to_md,
-        # 생산 선례와 같은 하위호환 표시 문자열(공유 매크로가 그대로 쓴다).
+        # 생산과 함께 쓰는 템플릿이 이 글을 그대로 보인다.
         "detail": f"{from_md} → {to_md}",
     }
 
@@ -156,17 +124,9 @@ def _build_change_item(payload: Any) -> dict[str, str] | None:
 def compute_shipment_ack_window(
     events: list[OrderEvent], user_id: int | None
 ) -> datetime.datetime | None:
-    """이 사용자의 미확인 판정 기준 시각(naive) — 본인 최근 ``SHIPMENT_CHANGE_ACK``.
+    """이 사람이 이 주문을 마지막으로 확인한 때. 확인한 적이 없거나 ``user_id`` 가 None 이면 None 이다.
 
-    생산 선례와 달리 **폴백 윈도가 없다**. 확인한 적이 없으면 ``None`` 을 돌려주고, 그러면
-    아무리 오래된 변경도 계속 ``alerts`` 로 남는다(시간 상한 없음 — 사용자 결정).
-
-    Args:
-        events: 해당 주문의 ``OrderEvent`` 리스트(정렬 무관, 두 event_type 혼재).
-        user_id: 현재 사용자 id. ``None`` 이면 개인 ack 가 없는 것으로 본다.
-
-    Returns:
-        본인 최근 ack 시각 또는 ``None``(확인 이력 없음).
+    생산과 달리 기한이 없다. 확인하지 않은 변경은 아무리 오래되어도 계속 남는다.
     """
     if user_id is None:
         return None
@@ -183,17 +143,13 @@ def compute_shipment_ack_window(
 def _split_alerts_history(
     events: list[OrderEvent], ack_window: datetime.datetime | None
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
-    """단일 주문의 변경 이벤트를 한 번만 파싱해 ``(alerts, history)`` 로 나눈다.
+    """주문 하나의 변경을 ``(확인하지 않은 것, 전부)`` 로 나눈다. 둘 다 오래된 것이 앞이다.
 
-    ``history`` 는 전체 변경(ack 무관), ``alerts`` 는 ``ack_window`` 이후 미확인 변경이다.
-    같은 dict 를 두 리스트가 공유한다(읽기 전용 사용 전제).
+    두 목록이 같은 사전을 함께 쓰므로 받은 쪽에서 고치면 안 된다.
 
     Args:
-        events: 해당 주문의 ``OrderEvent`` 리스트.
-        ack_window: 본인 최근 ack 시각(``None`` 이면 전부 미확인).
-
-    Returns:
-        ``(alerts, history)`` — 둘 다 시간 오름차순.
+        events: 이 주문의 기록.
+        ack_window: 이 사람이 마지막으로 확인한 때. None 이면 모두 확인하지 않은 것이다.
     """
     alerts: list[dict[str, str]] = []
     history: list[dict[str, str]] = []
@@ -213,19 +169,16 @@ def _split_alerts_history(
 def collect_shipment_change_alerts(
     db: Any, orders: list[Order], user_id: int | None
 ) -> dict[int, dict[str, list[dict[str, str]]]]:
-    """페이지 주문들의 시공일 변경을 개인별로 배치 계산한다(쿼리 1회).
+    """주문마다 시공일이 바뀐 기록을 한 번에 읽어 이 사람 기준으로 나눈다.
 
-    ``OrderEvent`` 를 ``order_id.in_(ids)`` + ``event_type.in_(...)`` 단일 쿼리로 읽고
-    (N+1 금지), 주문별로 ``alerts``(본인 미확인)와 ``history``(전체 이력)를 만든다.
-    **대시보드 슬라이스 캐시 밖**에서 호출해야 한다(TTL 300s stale 경고 방지 — 스펙 §4.1).
+    사람마다 다르므로 출고 화면 캐시에 담지 않는다. 담으면 이미 확인한 알림이 한동안 남는다.
 
     Args:
-        db: 활성 DB 세션.
-        orders: 대상 주문 ORM 리스트(``id`` 가 로드된 상태여야 한다).
-        user_id: 현재 사용자 id(개인별 ack 판정). ``None`` 이면 ack 없음(alerts == history).
+        orders: 주문 목록.
+        user_id: 보는 사람. None 이면 확인한 적이 없는 것으로 본다.
 
     Returns:
-        ``{order_id: {'alerts': [...], 'history': [...]}}``. 주문이 없으면 빈 dict.
+        ``{주문 번호: {'alerts': [...], 'history': [...]}}``.
     """
     result: dict[int, dict[str, list[dict[str, str]]]] = {}
     ids = [o.id for o in orders if getattr(o, "id", None) is not None]
@@ -246,7 +199,7 @@ def collect_shipment_change_alerts(
 
 
 def _chip_customer_name(order: Order) -> str:
-    """칩에 쓸 고객명(flat 컬럼 우선, 비면 structured_data 폴백, 없으면 빈 문자열)."""
+    """칩에 쓸 손님 이름. 주문 칸을 먼저 보고 비었으면 주문 문서에서 읽는다. 없으면 빈 글자다."""
     name = str(getattr(order, "customer_name", "") or "").strip()
     if name:
         return name
@@ -258,18 +211,9 @@ def _chip_customer_name(order: Order) -> str:
 
 
 def _banner_chip(order: Order, alerts: list[dict[str, str]]) -> dict[str, Any]:
-    """미확인 변경이 있는 주문 1건 → 배너 점프 칩(고객명 · #id · ``8/5 → 8/12``).
+    """배너에서 주문으로 건너뛰는 칩 하나(손님 이름 · 번호 · ``8/5 → 8/12``).
 
-    변경이 여러 번이면 **최초 from 과 최신 to** 로 이동 폭 전체를 한 줄로 보여준다
-    (중간 경유 날짜는 행 배지·펼침 이력이 담당한다).
-
-    Args:
-        order: 대상 주문(고객명·id 소유).
-        alerts: 그 주문의 미확인 변경 목록(시간 오름차순, 비어 있지 않음).
-
-    Returns:
-        템플릿이 그대로 배치하는 dict — ``order_id``/``customer_name``/``from_md``/
-        ``to_md``/``count``.
+    여러 번 바뀌었으면 맨 처음 날짜와 마지막 날짜만 적는다.
     """
     return {
         "order_id": int(order.id),
@@ -283,19 +227,14 @@ def _banner_chip(order: Order, alerts: list[dict[str, str]]) -> dict[str, Any]:
 def build_shipment_change_banner(
     orders: list[Order], alerts_by_order: dict[int, dict[str, list[dict[str, str]]]]
 ) -> dict[str, Any]:
-    """상단 배너 요약을 만든다 — **추가 쿼리 0**(collect 결과에서만 파생).
-
-    AS 배너 선례(``as_dashboard_display.apply_schedule_link_drift_fields``)와 같은
-    ``{count, chips, overflow}`` 계약이라 두 배너가 한 체계로 유지된다. ``count`` 는
-    "미확인 변경이 있는 **주문 수**"이지 변경 건수가 아니다(배너 문구 `현재 목록에서 시공일이
-    변경된 건 N건`).
+    """배너에 보일 것. 이미 읽은 결과로만 만들고 DB 를 다시 읽지 않는다.
 
     Args:
-        orders: 현재 페이지 주문 리스트(칩 순서 = 목록 순서).
-        alerts_by_order: :func:`collect_shipment_change_alerts` 반환값.
+        orders: 지금 화면의 주문. 칩도 이 차례다.
+        alerts_by_order: :func:`collect_shipment_change_alerts` 가 준 것.
 
     Returns:
-        ``{"count": 대상 주문 수, "chips": 상한 5까지의 칩, "overflow": 칩으로 못 낸 나머지}``.
+        ``{"count", "chips", "overflow"}``. ``count`` 는 바뀐 횟수가 아니라 확인할 것이 있는 주문 수다.
     """
     chips: list[dict[str, Any]] = []
     for order in orders:

@@ -227,7 +227,7 @@ def _requested(changes: Any, by_ref: dict[str, dict[str, Any]], aliases: dict[st
 
 def apply_item_load_to_sd(sd: dict[str, Any], changes: Any, by_name: str = '',
                           now_iso: Optional[str] = None) -> dict[str, tuple[int, int]]:
-    """:func:`apply_item_load` 의 사전 단계 — deepcopy 한 ``structured_data`` 를 제자리에서 고친다.
+    """:func:`apply_item_load` 에서 문서를 고치는 부분. 받은 ``structured_data`` 사본을 바로 고친다.
 
     Returns:
         풀어낸 상차지가 실제로 바뀐 제품만 ``{제품 uid: (앞, 뒤)}``(받은 ``idx:<자리>`` 참조도 달고 난 uid 로 돌려준다). 바뀐 것이 없으면 ``{}`` 이고 ``sd`` 는 그대로다.

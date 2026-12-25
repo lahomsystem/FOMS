@@ -16,25 +16,22 @@ DISPLAY_NAME_MAX = 120
 PHONE_MAX = 40
 
 
-# --------------------------------------------------------------------------- #
-# errors (호출자가 status_code 로 HTTP 매핑)
-# --------------------------------------------------------------------------- #
 class CrewError(RuntimeError):
-    """CREW-00 계약 위반 베이스."""
+    """명부 일을 못 한 까닭의 바탕. ``status_code`` 가 답의 상태 번호가 된다."""
 
     status_code = 409
     error_code = "CREW_ERROR"
 
 
 class CrewValidationError(CrewError):
-    """입력 검증 실패(빈 필드·길이 초과 등). 422."""
+    """받은 값이 틀렸다(빈 칸 · 너무 긴 글). 422 다."""
 
     status_code = 422
     error_code = "CREW_VALIDATION"
 
 
 class WorkerNotFoundError(CrewError):
-    """대상 worker 마스터 행이 없음. 404."""
+    """명부에 없는 작업자다. 404 다."""
 
     status_code = 404
     error_code = "WORKER_NOT_FOUND"
@@ -45,7 +42,7 @@ class WorkerNotFoundError(CrewError):
 
 
 class DuplicateExternalWorkerIdError(CrewError):
-    """이미 활성 상태인 external_worker_id 로 새 활성 worker 를 만들려 함. 409."""
+    """같은 외부 번호를 쓰는 작업자가 이미 있다. 409 다."""
 
     status_code = 409
     error_code = "DUPLICATE_EXTERNAL_WORKER_ID"
@@ -59,7 +56,7 @@ class DuplicateExternalWorkerIdError(CrewError):
 
 
 class LinkedUserInvalidError(CrewValidationError):
-    """linked user_id 가 존재하지 않거나 비활성. 422."""
+    """이어 줄 계정이 없거나 꺼져 있다. 422 다."""
 
     error_code = "LINKED_USER_INVALID"
 
@@ -69,7 +66,7 @@ class LinkedUserInvalidError(CrewValidationError):
 
 
 class WorkerInUseError(CrewError):
-    """활성 배정이 남아 있는 worker 를 비활성화하려 함. 409."""
+    """아직 주문에 붙어 있는 작업자를 쉬게 하려 한다. 409 다."""
 
     status_code = 409
     error_code = "WORKER_IN_USE"
@@ -83,11 +80,8 @@ class WorkerInUseError(CrewError):
         self.active_count = active_count
 
 
-# --------------------------------------------------------------------------- #
-# 내부 helper
-# --------------------------------------------------------------------------- #
 def _clean_required(value: Optional[str], *, field: str, max_len: int) -> str:
-    """필수 문자열을 trim·비어있지 않음·상한 검증."""
+    """꼭 있어야 하는 글을 다듬는다. 비었거나 너무 길면 오류다."""
     trimmed = (value or "").strip()
     if not trimmed:
         raise CrewValidationError(f"{field} is required.")
@@ -97,7 +91,7 @@ def _clean_required(value: Optional[str], *, field: str, max_len: int) -> str:
 
 
 def _clean_optional(value: Optional[str], *, field: str, max_len: int) -> Optional[str]:
-    """선택 문자열을 trim; 있을 때만 상한 검증(빈 값은 None)."""
+    """없어도 되는 글을 다듬는다. 비었으면 None 이고, 너무 길면 오류다."""
     if value is None:
         return None
     trimmed = value.strip()
@@ -109,18 +103,7 @@ def _clean_optional(value: Optional[str], *, field: str, max_len: int) -> Option
 
 
 def _validate_linked_user(session: Session, user_id: Optional[int]) -> Optional[int]:
-    """linked user_id 가 실존·활성 User 인지 검증(없으면 None).
-
-    Args:
-        session: DB 세션.
-        user_id: link 대상 user_id (None 이면 검증 없이 None).
-
-    Returns:
-        검증된 user_id 또는 None.
-
-    Raises:
-        LinkedUserInvalidError: user 가 없거나 비활성.
-    """
+    """이어 줄 계정이 있고 켜져 있는지 본다. None 이면 그대로 None 을 준다."""
     if user_id is None:
         return None
     user = crew.find_user(session, user_id)
@@ -130,38 +113,26 @@ def _validate_linked_user(session: Session, user_id: Optional[int]) -> Optional[
 
 
 def _get_worker(session: Session, worker_id: int) -> InstallationWorker:
-    """worker 행을 로드(없으면 404)."""
+    """작업자 한 사람을 읽는다. 없으면 404 다."""
     worker = crew.find_worker(session, worker_id)
     if worker is None:
         raise WorkerNotFoundError(worker_id)
     return worker
 
 
-# --------------------------------------------------------------------------- #
-# CRUD
-# --------------------------------------------------------------------------- #
 def create_worker(
     session: Session, *, external_worker_id: str, display_name: str,
     phone: Optional[str] = None, user_id: Optional[int] = None,
     now: Optional[datetime.datetime] = None,
 ) -> InstallationWorker:
-    """활성 설치 작업자 마스터 행을 만든다.
+    """작업자를 명부에 올린다.
 
     Args:
-        session: DB 세션.
-        external_worker_id: 외부 작업자 식별자(활성 상태에서 유일).
-        display_name: 표시명.
-        phone: 연락처(선택).
-        user_id: linked 내부 계정(선택 — 주면 실존·활성 검증).
-        now: 생성 시각(테스트 주입용, 기본 now_utc_naive).
-
-    Returns:
-        flush 된 :class:`InstallationWorker`.
-
-    Raises:
-        CrewValidationError: external_worker_id/display_name 누락·초과.
-        DuplicateExternalWorkerIdError: 이미 활성인 external_worker_id.
-        LinkedUserInvalidError: user_id 가 없거나 비활성.
+        external_worker_id: 외부 번호. 쉬지 않는 사람끼리는 겹칠 수 없다.
+        display_name: 화면에 보일 이름.
+        phone: 전화번호. 없어도 된다.
+        user_id: 이 사람의 계정. 없어도 된다.
+        now: 적을 때. 시험에서만 넘긴다.
     """
     ts = now or now_utc_naive()
     ext = _clean_required(external_worker_id, field="external_worker_id", max_len=EXTERNAL_ID_MAX)
@@ -179,7 +150,7 @@ def create_worker(
     return worker
 
 
-# sentinel: update 에서 "인자 미전달" 과 "명시적 None" 을 구분한다.
+# '안 보냄'과 '비우라고 None 을 보냄'을 가르는 표시.
 _UNSET = object()
 
 
@@ -187,16 +158,10 @@ def update_worker(
     session: Session, worker_id: int, *, display_name: Optional[str] = None,
     phone=_UNSET, user_id=_UNSET, now: Optional[datetime.datetime] = None,
 ) -> InstallationWorker:
-    """설치 작업자 표시명/연락처/linked user 를 수정한다.
+    """작업자의 이름 · 전화번호 · 계정을 고친다.
 
-    ``phone``·``user_id`` 는 sentinel 로 "미전달"(변경 안 함)과 "명시적 None"(해제)을
-    구분한다. ``display_name`` 은 None 이면 변경하지 않는다. ``external_worker_id`` 는
-    lifecycle 식별자라 여기서 바꾸지 않는다(변경이 필요하면 deactivate 후 재등록).
-
-    Raises:
-        WorkerNotFoundError: worker 없음(404).
-        CrewValidationError: display_name 빈 문자열·초과.
-        LinkedUserInvalidError: user_id 가 없거나 비활성.
+    ``phone`` 과 ``user_id`` 는 안 보내면 그대로 두고 None 을 보내면 비운다. 이름은 None 이면 그대로
+    둔다. 외부 번호는 여기서 못 바꾼다. 바꾸려면 쉬게 한 뒤 새로 올린다.
     """
     ts = now or now_utc_naive()
     worker = _get_worker(session, worker_id)
@@ -215,16 +180,11 @@ def update_worker(
 def deactivate_worker(
     session: Session, worker_id: int, *, now: Optional[datetime.datetime] = None,
 ) -> InstallationWorker:
-    """설치 작업자를 비활성화한다 — 활성 배정이 남아 있으면 409.
-
-    Raises:
-        WorkerNotFoundError: worker 없음(404).
-        WorkerInUseError: 활성(status='ACTIVE') 배정이 남아 있음(409).
-    """
+    """작업자를 쉬게 한다. 아직 주문에 붙어 있으면 409, 없는 사람이면 404 다."""
     ts = now or now_utc_naive()
     worker = _get_worker(session, worker_id)
     if not worker.is_active:
-        return worker  # 이미 비활성 — idempotent.
+        return worker  # 이미 쉬고 있으면 그대로 둔다.
     active_count = crew.count_active_assignments(session, worker_id)
     if active_count:
         raise WorkerInUseError(worker_id, active_count)
@@ -235,11 +195,8 @@ def deactivate_worker(
     return worker
 
 
-# --------------------------------------------------------------------------- #
-# display projection (crew picker)
-# --------------------------------------------------------------------------- #
 def _project(worker: InstallationWorker) -> dict:
-    """worker 를 picker/표시용 dict 로 투영(내부 상태 컬럼 노출 최소)."""
+    """작업자를 화면에 보일 사전으로 바꾼다. 안에서만 쓰는 칸은 뺀다."""
     return {
         "id": worker.id,
         "external_worker_id": worker.external_worker_id,
@@ -250,16 +207,12 @@ def _project(worker: InstallationWorker) -> dict:
 
 
 def list_active_workers(session: Session) -> List[dict]:
-    """crew picker: 활성 worker 를 display_name(→id) 정렬로 투영해 돌려준다.
-
-    Returns:
-        활성 worker projection dict 목록(display_name asc, id asc).
-    """
+    """고르기 창에 보일 작업자. 쉬는 사람은 빼고 이름 차례로 준다."""
     return [_project(w) for w in crew.active_workers_by_name(session)]
 
 
 def get_worker(session: Session, worker_id: int) -> dict:
-    """worker 한 건을 projection dict 로(없으면 404)."""
+    """작업자 한 사람을 화면에 보일 사전으로 준다. 없으면 404 다."""
     return _project(_get_worker(session, worker_id))
 
 

@@ -341,7 +341,7 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
     if index is None:
         raise DayoffError(MSG_WORKER_GONE.format(name=worker_name), 409)
     entry = workers[index]
-    if not isinstance(entry, dict):  # 옛 저장 형태(이름 글자만) — 읽기 정본과 같은 기본 자수로 펼친다.
+    if not isinstance(entry, dict):  # 옛 저장 형태(이름 글자만) — 읽을 때와 같은 기본 자수를 넣는다.
         entry = {"name": str(entry).strip(), "capacity": DEFAULT_ERP_WORKER_CAPACITY, "off_dates": []}
     entry = dict(entry)
     entry["off_dates"] = sorted(set(_normalize_off_dates(list(entry.get("off_dates") or []) + list(dates))))

@@ -17,7 +17,7 @@ from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.structured_data_readers import strip_worker_name_digits
 
-#: site_extra color 고정 enum (report §2.2). 이 밖의 값은 저장 전 기본색으로 정규화한다.
+#: 추가 내용 줄에 쓸 수 있는 색. 이 밖의 색은 기본색으로 바꿔 저장한다.
 SITE_EXTRA_COLORS: tuple[str, ...] = (
     "black", "red", "blue", "green", "orange", "purple", "brown", "navy",
 )
@@ -29,8 +29,8 @@ SETTINGS_STRING_MAX = 200
 #: 한 주문에 배정할 수 있는 시공자 이름 최대 개수.
 CONSTRUCTION_WORKERS_MAX = 10
 
-#: 이 command 가 쓰는 exact 스키마 키(``separate_items`` 는 ② 단계에서 뺐다 — 모듈 설명).
-#: ``item_load``(제품별 상차지)는 요청 열쇠로 허용만 한다 — 검사 · 반영 · 도장은 ``item_load.apply_item_load`` 가 한다(저장 API 가 부른다).
+#: 이 저장이 받는 칸. 여기에 없는 칸은 버린다.
+#: ``item_load``(제품별 상차지)는 받기만 한다. 검사와 저장은 ``item_load.apply_item_load`` 가 한다.
 ALLOWED_SETTINGS_KEYS: tuple[str, ...] = (
     "site_extra", "construction_time", "construction_workers", ITEM_WORKERS_KEY, ITEM_LOAD_KEY,
     "as_note", "as_seq",
@@ -43,8 +43,8 @@ AS_NOTE_MAX = 2000
 #: 출고 표 AS 들르는 순서 — ``shipment.as_seq = {"date": "YYYY-MM-DD", "n": 정수}``. 그날 표에서만 쓴다.
 AS_SEQ_MAX = 999
 
-#: 이 command 가 쓰지 않는 auth assignment 담당자 키(direct write 금지 대상).
-#: payload 에 있어도 저장하지 않는다(auth via ASSIGNMENT command).
+#: 여기서 저장하지 않는 담당자 칸.
+#: 요청에 들어 있어도 버린다. 담당자는 담당자 배정에서만 바꾼다.
 NON_SETTINGS_ASSIGNMENT_KEYS: tuple[str, ...] = (
     "drawing_manager", "drawing_managers",
     "measurement_manager", "measurement_managers",
@@ -52,29 +52,15 @@ NON_SETTINGS_ASSIGNMENT_KEYS: tuple[str, ...] = (
 
 
 def _normalize_color(value: Any) -> str:
-    """site_extra color 를 고정 enum 으로 정규화한다(enum 밖은 기본색).
-
-    Args:
-        value: payload 의 color 값(hex·미지 문자열 포함 가능).
-
-    Returns:
-        :data:`SITE_EXTRA_COLORS` 중 하나(enum 밖이면 :data:`DEFAULT_SITE_EXTRA_COLOR`).
-    """
+    """추가 내용의 색을 고른다. :data:`SITE_EXTRA_COLORS` 에 없는 색이면 기본색을 준다."""
     color = str(value or "").strip().lower()
     return color if color in SITE_EXTRA_COLORS else DEFAULT_SITE_EXTRA_COLOR
 
 
 def _normalize_site_extra(raw: Any) -> List[Dict[str, str]]:
-    """site_extra 를 exact ``{text,color}`` 로 정규화한다(최대 20개·color enum·text 500자).
+    """추가 내용을 ``{text, color}`` 목록으로 다듬는다.
 
-    항목은 ``{text,color}`` dict 또는 순수 문자열을 허용한다. 빈 text 는 제거하고,
-    color 는 enum 으로 강제하며, 20개를 넘으면 잘라낸다.
-
-    Args:
-        raw: payload 의 ``site_extra`` (list 가 아니면 빈 결과).
-
-    Returns:
-        정규화된 ``{text,color}`` 리스트(최대 20개).
+    글자만 온 줄도 받는다. 빈 글은 버리고, 500자와 20줄을 넘는 것은 자른다. 목록이 아니면 빈 목록이다.
     """
     if not isinstance(raw, list):
         return []
@@ -94,17 +80,11 @@ def _normalize_site_extra(raw: Any) -> List[Dict[str, str]]:
 
 
 def _normalize_workers(raw: Any) -> List[str]:
-    """construction_workers 를 시공자 이름 문자열 배열로 정규화한다.
+    """시공자 이름 목록을 다듬는다.
 
-    각 항목을 trim 하고 빈 이름을 버리며, 200자로 자르고 순서를 유지한 채 중복을
-    제거한 뒤 :data:`CONSTRUCTION_WORKERS_MAX` 개로 제한한다. dict 항목은
-    ``name``/``text`` 를 이름으로 읽는다(dict 를 문자열화한 쓰레기 저장 방지).
-
-    Args:
-        raw: payload 의 ``construction_workers`` (list 가 아니면 빈 결과).
-
-    Returns:
-        정규화된 이름 리스트(최대 :data:`CONSTRUCTION_WORKERS_MAX` 개).
+    앞뒤 공백을 빼고 빈 이름과 겹친 이름을 버린다. 이름은 200자, 사람은
+    :data:`CONSTRUCTION_WORKERS_MAX` 명까지다. 사전이 오면 ``name`` 이나 ``text`` 를 이름으로 읽는다.
+    목록이 아니면 빈 목록이다.
     """
     if not isinstance(raw, list):
         return []
@@ -124,17 +104,10 @@ def _normalize_workers(raw: Any) -> List[str]:
 
 
 def build_shipment_settings_patch(payload: Any) -> Dict[str, Any]:
-    """payload 에서 exact 출고 설정 키만 골라 정규화한 patch 를 만든다.
+    """요청에서 출고 칸만 골라 다듬는다.
 
-    ``site_extra``/``construction_time``/``construction_workers`` 중 **존재하는 키만**
-    정규화해 돌려준다. auth assignment 담당자 키와 미지 키는 무시한다(direct write
-    제거). 존재하지 않는 키는 patch 에 없으므로 기존 서버 값이 보존된다.
-
-    Args:
-        payload: 요청 JSON. dict 가 아니면 빈 patch.
-
-    Returns:
-        ``{field: normalized_value}`` patch(존재하는 allowed 키만).
+    요청에 있는 칸만 담으므로, 보내지 않은 칸은 저장된 값이 그대로 남는다. 담당자 칸과 모르는 칸은
+    버린다. 요청이 사전이 아니면 빈 사전이다.
     """
     if not isinstance(payload, dict):
         return {}
@@ -150,9 +123,10 @@ def build_shipment_settings_patch(payload: Any) -> Dict[str, Any]:
 
 
 def normalize_item_workers_payload(raw: Any) -> Dict[str, List[str]]:
-    """저장 API ``item_workers`` → ``{참조: 정규화한 이름 목록}``(품목마다 :func:`_normalize_workers` 그대로).
+    """제품별 시공자 요청을 ``{품목 참조: 다듬은 이름 목록}`` 으로 바꾼다.
 
-    참조는 글만 받는다(빈 글 · 글 아닌 열쇠는 버림). 목록이 아니면 빈 목록(= 그 품목 비우기). 사전이 아니면 빈 결과.
+    참조가 빈 글이거나 글이 아니면 버린다. 이름이 목록이 아니면 빈 목록, 곧 그 품목을 비우라는 뜻이다.
+    요청이 사전이 아니면 빈 사전이다.
     """
     if not isinstance(raw, dict):
         return {}
@@ -163,24 +137,22 @@ def normalize_item_workers_payload(raw: Any) -> Dict[str, List[str]]:
 def apply_shipment_settings(structured_data: Any, payload: Any,
                             sep_map: Optional[Dict[str, str]] = None,
                             actor: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """structured_data 의 shipment 블록에 출고 설정 patch 를 적용한다.
+    """출고 칸을 주문 문서의 사본에 적어 돌려준다. 받은 문서는 바꾸지 않는다.
 
-    ``structured_data`` 를 deepcopy 하여 ``shipment`` 블록에 정규화된 설정만 병합해
-    돌려준다(원본 미변경). 도면/측정 담당자 등 auth assignment projection 은 건드리지
-    않는다(변경은 ASSIGNMENT command). ``separate_items`` 는 받지 않는다(모듈 설명). ``item_workers`` 가 오면 받은 품목만
-    바꾸고(``item_workers.set_item_workers``), 품목마다 나눈 주문에 ``construction_workers`` 가 오면 품목 칸에
-    안전 규칙으로 옮긴다(``item_workers.apply_order_workers``) — 나누지 않은 주문은 지금처럼 주문 목록을 쓴다.
+    도면 · 실측 담당자는 건드리지 않고 ``separate_items`` 는 받지 않는다. ``item_workers`` 가 오면 받은
+    품목만 바꾼다. 품목마다 나눈 주문에 ``construction_workers`` 가 오면 품목 칸으로 옮기고
+    (``item_workers.apply_order_workers``), 나누지 않은 주문이면 주문 목록에 적는다.
 
     Args:
-        structured_data: 대상 Order 의 ``structured_data`` (dict/None).
-        payload: 요청 JSON.
-        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``) — 품목 칸을 쓸 때 우리 이름 · 별도 이름을 가른다.
+        structured_data: 주문 문서. 없으면 빈 문서로 본다.
+        payload: 요청 본문.
+        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``). 우리 이름과 별도 이름을 가른다.
             안 넘기면 모두 우리 이름으로 본다.
-        actor: 저장한 사람 ``{"id": 사용자 id, "name": 이름}``. 주면 접수 뒤 시공자 칸이 바뀐 것을 열린 AS 차수의
-            맡은 기사 이력에 이어 붙인다(``as_assignees.note_assign_on_change``, via=shipment). 안 주면 안 붙인다.
+        actor: 저장한 사람 ``{"id", "name"}``. 주면 접수 뒤 시공자가 바뀐 것을 열린 AS 의 맡은 기사 이력에
+            이어 붙인다.
 
     Returns:
-        설정이 반영된 새 ``structured_data`` dict.
+        새 주문 문서.
     """
     sd = copy.deepcopy(structured_data if isinstance(structured_data, dict) else {})
     shipment = sd.get("shipment")

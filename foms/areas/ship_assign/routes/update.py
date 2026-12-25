@@ -104,7 +104,7 @@ def api_erp_shipment_update(order_id: int):
     return _saved_answer(result, answer_data(db, order, save, saved, replayed=result.replayed))
 
 
-#: endpoint 이름 → 새 view.
+#: 옛 주소 이름마다 부를 새 함수.
 NEW_VIEWS = {
     "erp_shipment.api_erp_shipment_update": api_erp_shipment_update,
 }

@@ -20,7 +20,7 @@ AS_SHIPMENT_STATUSES = ('AS', 'AS_RECEIVED', 'AS_COMPLETED')
 
 
 def shipment_dashboard_order_scope():
-    """출고 대시보드 상단 패널·목록에 포함되는 주문 범위(SQL 조건) — 출고 화면과 모바일 달력 남은 자수가 같이 쓴다."""
+    """출고 화면에 올릴 주문을 고르는 SQL 조건. 휴대폰 달력의 남은 자수도 같이 쓴다."""
 
     return or_(
         Order.is_erp_order == True,  # noqa: E712 — SQL 조건이라 is 를 쓸 수 없다
@@ -83,7 +83,7 @@ def _normalize_worker_name(name):
 
 
 def _get_order_construction_date(order):
-    """출고 대시보드용 시공일 결정 로직."""
+    """주문의 시공일을 정한다."""
     date_value = None
     if order.is_erp_order and order.structured_data:
         sd = order.structured_data
@@ -92,7 +92,7 @@ def _get_order_construction_date(order):
         if cons_date:
             date_value = str(cons_date)
 
-    # Legacy(기존 주문) 또는 Beta Fallback: scheduled_date가 있으면 사용
+    # 주문 문서에 날짜가 없으면 주문 칸의 날짜를 쓴다.
     if not date_value and order.scheduled_date:
         date_value = str(order.scheduled_date)
     return date_value
@@ -149,14 +149,7 @@ def _comma_parts(raw: Any) -> set[str]:
 
 
 def _split_date_set(raw: Any) -> set[str]:
-    """콤마 다중 날짜 문자열을 정규화된 ``YYYY-MM-DD`` 집합으로 분해한다.
-
-    Args:
-        raw: 콤마로 이어 적은 날짜 글(빈 값 허용).
-
-    Returns:
-        정규화된 날짜 문자열 집합. 빈 값이면 빈 집합.
-    """
+    """콤마로 이어 적은 날짜 글을 ``YYYY-MM-DD`` 집합으로 바꾼다. 빈 값이면 빈 집합이다."""
     dates: set[str] = set()
     for part in str(raw or '').split(','):
         part = part.strip()
@@ -164,7 +157,7 @@ def _split_date_set(raw: Any) -> set[str]:
             continue
         nd = str(_normalize_date_str(part))
         if not _ISO_DATE_RE.match(nd):
-            # 데이터 오염 진단(에러 숨김 금지). 비교는 그대로 문자열로 시도한다.
+            # 날짜 글이 잘못 적혔으면 로그로 알리고, 견주기는 글자 그대로 한다.
             logger.debug("shipment item date: malformed construction date %r", part)
         dates.add(nd)
     return dates
@@ -176,20 +169,16 @@ def visible_items_for_dates(
     date_from: str | None = None,
     date_to: str | None = None,
 ) -> list[dict]:
-    """선택 날짜(또는 범위)에 출고되는 품목만 반환한다.
+    """고른 날(또는 기간)에 나가는 품목만 준다.
 
-    품목 날짜 = ``item['construction_date']``(콤마 다중), 비어 있으면 주문 대표
-    시공일(`_get_order_construction_date`)을 상속한다. 날짜 문맥이 없거나 필터
-    결과가 0건이면 전 품목을 반환한다(제품 셀이 빈칸이 되는 것을 방지).
+    품목에 날짜가 없으면 주문의 대표 시공일을 따른다. 날짜를 안 넘겼거나 맞는 품목이 없으면 전 품목을
+    준다. 그래야 제품 칸이 비지 않는다.
 
     Args:
-        order: Order ORM 객체(또는 structured_data를 가진 동등 객체).
-        target_date: 단일 날짜 모드의 선택 날짜(``YYYY-MM-DD``).
-        date_from: 범위 모드 시작일. ``date_to``와 함께 지정해야 적용된다.
-        date_to: 범위 모드 종료일.
-
-    Returns:
-        표시할 품목 dict 리스트.
+        order: 주문.
+        target_date: 고른 날(``YYYY-MM-DD``).
+        date_from: 기간의 첫날. ``date_to`` 와 함께 넘겨야 한다.
+        date_to: 기간의 끝날.
     """
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
     items = drop_cancelled(sd.get('items') or [])  # 취소 품목은 출고 대상 아님
@@ -227,19 +216,7 @@ def order_spec_units(
     date_from: str | None = None,
     date_to: str | None = None,
 ) -> float:
-    """선택 날짜 기준 가시 품목의 W/300 자수 합.
-
-    날짜 인자를 모두 생략하면 전 품목 합(`order_spec_units` 와 동일 값).
-
-    Args:
-        order: Order ORM 객체.
-        target_date: 단일 날짜 모드의 선택 날짜.
-        date_from: 범위 모드 시작일.
-        date_to: 범위 모드 종료일.
-
-    Returns:
-        자수 합계(float).
-    """
+    """고른 날에 나가는 품목의 자수 합(폭 ÷ 300). 날짜를 안 넘기면 전 품목의 합이다."""
     if not order.is_erp_order or not order.structured_data:
         return 0.0
     total = 0.0
@@ -250,16 +227,9 @@ def order_spec_units(
 
 
 def visible_spec_units(order: Any) -> float:
-    """행에 부착된 ``shipment_visible_items`` 기준 자수 합(미부착 시 전 품목).
+    """주문에 미리 붙여 둔 ``shipment_visible_items`` 의 자수 합. 안 붙어 있으면 전 품목이다.
 
-    라우트가 날짜 필터로 부착한 가시 품목과 화면 표시가 어긋나지 않도록, KPI·팀
-    합계는 날짜를 다시 판정하지 않고 부착 결과를 그대로 합산한다.
-
-    Args:
-        order: `visible_items_for_dates` 결과가 부착된 Order ORM 객체.
-
-    Returns:
-        자수 합계(float).
+    날짜를 다시 따지지 않으므로 화면에 보이는 품목과 합계가 어긋나지 않는다.
     """
     if not order.is_erp_order or not order.structured_data:
         return 0.0

@@ -14,7 +14,7 @@ ITEM_WORKERS_KEY = 'item_workers'
 #: 주문 시공자 칸 이름(합친 목록).
 ORDER_WORKERS_KEY = 'construction_workers'
 
-#: 저장 API 오류 글(설계서 §5.2 · §5.3 글 그대로).
+#: 저장을 거절할 때 화면에 보이는 글.
 BOTH_KEYS_MESSAGE = '품목 시공자와 주문 시공자를 같이 보낼 수 없어요'
 MIXED_ITEM_MESSAGE = '한 품목에 우리 시공자와 외주 · 협력사를 같이 넣을 수 없어요'
 TOO_MANY_MESSAGE = '한 주문에 시공자는 {limit}명까지예요'
@@ -82,7 +82,7 @@ def _split_kinds(names: list[str], sep_map: Optional[dict[str, str]]) -> tuple[l
 
 
 def day_item_names(sd: Any, items: Iterable[Any], sep_map: Optional[dict[str, str]]) -> list[list[str]]:
-    """그날 품목마다 시공자 이름(사전 품목만, 들어온 차례) — 읽기 규칙 1 · 2 · 3(모듈 설명).
+    """그날 품목마다 시공자 이름(사전 품목만, 들어온 차례).
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -109,9 +109,9 @@ def day_item_names(sd: Any, items: Iterable[Any], sep_map: Optional[dict[str, st
 
 
 def row_names(sd: Any, per_item: list[list[str]]) -> list[str]:
-    """그날 줄의 이름 = 그날 품목 이름을 합친 것(§6.5 ``our_names`` · ``separate_names`` 의 바탕).
+    """그날 줄의 이름 = 그날 품목 이름을 합친 것. 우리 이름과 별도 이름을 여기서 가른다.
 
-    나눈 주문은 품목 차례(첫 품목 이름이 앞 — 묶음 자리 §2.2), 나누지 않은 주문은 주문 목록 차례 그대로(지금 화면 차례 ·
+    나눈 주문은 품목 차례(첫 품목 이름이 앞), 나누지 않은 주문은 주문 목록 차례 그대로(지금 화면 차례 ·
     사람 색 번호가 안 바뀐다). 그날 품목이 하나도 없으면(품목 없는 주문) 주문 목록.
     """
     if not per_item:
@@ -124,7 +124,7 @@ def row_names(sd: Any, per_item: list[list[str]]) -> list[str]:
 
 def item_shares(units: list[float], per_item: list[list[str]],
                 sep_map: Optional[dict[str, str]]) -> tuple[tuple[str, float], ...]:
-    """그날 사람별 자수(§6.2 · 답 2 "똑같이 나누기") — 품목마다 (품목 자수 ÷ 그 품목 우리 이름 수)를 더한다.
+    """그날 사람별 자수 — 품목마다 (품목 자수 ÷ 그 품목 우리 이름 수)를 더한다.
 
     같은 사람 무리(우리 이름 집합)가 든 품목의 자수를 먼저 더한 뒤 나눈다 — 나누지 않은 주문은 지금 셈(줄 자수 ÷ 우리 이름 수)과
     같은 값이 나온다. 별도 이름 · 빈 품목은 아무에게도 안 간다.
@@ -185,7 +185,7 @@ def ref_aliases(items: Any) -> dict[str, str]:
 
 
 def has_empty_item(sd: Any) -> bool:
-    """나눈 주문에 시공자가 빈 살아 있는 품목이 있나 — 생산 외주 판정 한 줄(§6.4 "빈 품목이 있으면 외주 아님")."""
+    """나눈 주문에 시공자가 빈 살아 있는 품목이 있나. 생산은 빈 품목이 있으면 외주로 보지 않는다."""
     mapping = stored_map(sd)
     if mapping is None:
         return False
@@ -197,7 +197,7 @@ def has_empty_item(sd: Any) -> bool:
 
 
 def mixed_lists(requested: dict[str, list[str]], sep_map: Optional[dict[str, str]]) -> bool:
-    """한 품목 목록에 우리 이름과 별도 시공 상자 이름이 같이 들었나(§2.3-8 "못 넣게 하기" — 저장 API 안전장치)."""
+    """한 품목 목록에 우리 이름과 별도 시공 상자 이름이 같이 들었나. 그렇게는 저장하지 못한다."""
     for names in requested.values():
         ours, seps = _split_kinds(clean_names(names), sep_map)
         if ours and seps:
@@ -206,10 +206,10 @@ def mixed_lists(requested: dict[str, list[str]], sep_map: Optional[dict[str, str
 
 
 def fill_from_order(sd: dict[str, Any], sep_map: Optional[dict[str, str]]) -> dict[str, list[str]]:
-    """나누지 않은 주문을 처음 나눌 때 바탕 지도 — 살아 있는 품목마다 읽기 규칙 3(표시 옮겨 담기, 날 없이).
+    """나누지 않은 주문을 처음 나눌 때 바탕 지도 — 살아 있는 품목마다 옛 별도 표시를 이름으로 옮겨 담는다(날은 따지지 않는다).
 
     표시가 살아 있는 품목에 하나도 없거나 주문 목록에 별도 이름이 없으면 표시는 효력이 없으니 버린다. 표시가 없는 옛 '같이 든
-    주문'의 품목은 섞인 그대로 옮긴다(§5.2 — 누가 어느 품목인지 모르는 옛 정보를 서버가 지우지 않는다).
+    주문'의 품목은 섞인 그대로 옮긴다(누가 어느 품목인지 모르는 옛 정보를 서버가 지우지 않는다).
     """
     names = order_names(sd)
     ours, seps = _split_kinds(names, sep_map)
@@ -224,7 +224,7 @@ def fill_from_order(sd: dict[str, Any], sep_map: Optional[dict[str, str]]) -> di
 
 
 def normalize_item_workers(sd: dict[str, Any]) -> None:
-    """품목 칸 정규화(제자리) — 쓰는 길마다 저장 직전에 한 번(§5.2).
+    """품목 칸을 고르게 다듬는다. 받은 문서를 바로 고치며, 저장하기 직전에 한 번 부른다.
 
     취소 · 지운 품목은 지도에서 빼고, 지도에 없는 살아 있는 품목은 빈 목록으로 적고(읽는 값 = 저장 값), 살아 있는 품목이 모두
     같은 사람이면 지도를 지우고 주문 목록을 그 목록으로 둔다. 남으면 주문 목록을 품목 차례로 합친 목록으로 다시 만든다.
@@ -255,11 +255,10 @@ def normalize_item_workers(sd: dict[str, Any]) -> None:
 
 def set_item_workers(sd: dict[str, Any], requested: dict[str, list[str]],
                      sep_map: Optional[dict[str, str]]) -> bool:
-    """저장 API ``item_workers`` 를 사본에 적용한다(제자리) — 받은 품목만 바뀌고 나머지는 그대로(§5.3).
+    """저장 API ``item_workers`` 를 사본에 적용한다(제자리) — 받은 품목만 바뀌고 나머지는 그대로.
 
     참조 = 품목 uid 또는 ``idx:<자리>``(uid 없는 옛 품목 — 그 품목에 uid 를 새로 단다). 이미 uid 가 붙은 품목을 가리키는
-    ``idx:<자리>`` 도 그 품목으로 받는다(:func:`ref_aliases` — 상차지 저장이 먼저 uid 를 달았을 때). 모르는 참조 · 취소 품목은 버린다
-    (저장 API 의 지금 철학). 나누지 않은 주문을 처음 나누면 요청에 없는 품목은 :func:`fill_from_order` 로 채우고 품목 표시
+    ``idx:<자리>`` 도 그 품목으로 받는다(:func:`ref_aliases` — 상차지 저장이 먼저 uid 를 달았을 때). 모르는 참조 · 취소 품목은 버린다. 나누지 않은 주문을 처음 나누면 요청에 없는 품목은 :func:`fill_from_order` 로 채우고 품목 표시
     (``separate_items``)는 지운다 — 보이던 그대로 저장되고 옛 칸은 할 일을 마친다. 끝에 :func:`normalize_item_workers`.
 
     Args:
@@ -291,11 +290,11 @@ def set_item_workers(sd: dict[str, Any], requested: dict[str, list[str]],
 
 
 def apply_order_workers(sd: dict[str, Any], names: list[str], sep_map: Optional[dict[str, str]]) -> bool:
-    """주문 단위로 들어온 시공자 목록을 나눈 주문의 품목 칸에 옮긴다(제자리) — 안전 규칙(§5.4).
+    """주문 단위로 들어온 시공자 목록을 나눈 주문의 품목 칸에 옮긴다. 받은 문서를 바로 고친다.
 
     합친 목록과 같으면(견줄 열쇠 집합) 아무것도 안 바꾼다(폰 [출고 정보 수정]은 잠긴 칸을 늘 다시 보낸다). 다르면 뺀 이름은 모든
     품목에서 빼고(빈 품목은 비워 둔다), 넣은 이름은 첫 품목에 넣는다 — 별도 이름을 넣으면 첫 품목의 우리 시공자가 빠지고, 우리
-    시공자를 넣으면 첫 품목의 별도 이름이 빠진다(§2.3-8 · 승인 때 답 "외주 이름이 빠지기" — 나중에 넣은 쪽이 남는다).
+    시공자를 넣으면 첫 품목의 별도 이름이 빠진다(나중에 넣은 쪽이 남는다).
 
     Args:
         sd: deepcopy 한 ``structured_data``.

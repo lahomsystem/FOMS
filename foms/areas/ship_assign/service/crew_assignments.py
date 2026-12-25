@@ -18,11 +18,8 @@ MIN_INSTALLATION_WORKERS = 0
 REASON_MAX = 500
 
 
-# --------------------------------------------------------------------------- #
-# errors
-# --------------------------------------------------------------------------- #
 class AssignmentCapExceededError(CrewError):
-    """주문 활성 설치 작업자가 상한(20)을 넘음. 409."""
+    """한 주문에 붙은 작업자가 20명을 넘는다. 409 다."""
 
     status_code = 409
     error_code = "INSTALLATION_ASSIGNMENT_CAP"
@@ -37,7 +34,7 @@ class AssignmentCapExceededError(CrewError):
 
 
 class WorkerAlreadyAssignedError(CrewError):
-    """이미 활성 배정된 worker 를 같은 주문에 다시 배정. 409."""
+    """이미 붙어 있는 작업자를 같은 주문에 또 붙이려 한다. 409 다."""
 
     status_code = 409
     error_code = "WORKER_ALREADY_ASSIGNED"
@@ -51,7 +48,7 @@ class WorkerAlreadyAssignedError(CrewError):
 
 
 class AssignmentNotActiveError(CrewError):
-    """release 대상 active 배정 row 가 없음(또는 이미 released). 409."""
+    """떼려는 작업자가 주문에 붙어 있지 않다. 409 다."""
 
     status_code = 409
     error_code = "INSTALLATION_ASSIGNMENT_NOT_ACTIVE"
@@ -65,7 +62,7 @@ class AssignmentNotActiveError(CrewError):
 
 
 class InactiveWorkerError(CrewValidationError):
-    """비활성 worker 를 신규 배정하려 함. 422."""
+    """쉬고 있는 작업자를 새로 붙이려 한다. 422 다."""
 
     error_code = "INSTALLATION_WORKER_INACTIVE"
 
@@ -74,14 +71,8 @@ class InactiveWorkerError(CrewValidationError):
         self.worker_id = worker_id
 
 
-# --------------------------------------------------------------------------- #
-# 내부 helper
-# --------------------------------------------------------------------------- #
 def _lock_order(session: Session, order_id: int) -> Order:
-    """배정 mutation 직렬화용 주문 행 ``FOR UPDATE`` lock (없으면 검증 오류).
-
-    주문 행 하나를 lock 해 (order 당) cap 계산·중복 검사 사이의 race 를 없앤다.
-    """
+    """주문 줄을 잠근다. 두 요청이 동시에 와도 사람 수와 겹침을 바르게 센다. 주문이 없으면 오류다."""
     order = crew.lock_order(session, order_id)
     if order is None:
         raise CrewValidationError(f"order {order_id} not found.")
@@ -89,14 +80,14 @@ def _lock_order(session: Session, order_id: int) -> Order:
 
 
 def _assert_active_worker(session: Session, worker_id: int) -> None:
-    """worker 가 실존·활성인지 검증(신규 배정 전)."""
+    """새로 붙일 작업자가 있고 쉬는 중이 아닌지 본다."""
     worker = crew.find_worker(session, worker_id)
     if worker is None or not worker.is_active:
         raise InactiveWorkerError(worker_id)
 
 
 def _clean_reason(reason: Optional[str], *, required: bool) -> Optional[str]:
-    """release/replace 사유 trim; required 면 1..500 강제."""
+    """떼는 까닭을 다듬는다. ``required`` 면 1~500자여야 한다."""
     trimmed = (reason or "").strip()
     if not trimmed:
         if required:
@@ -107,22 +98,13 @@ def _clean_reason(reason: Optional[str], *, required: bool) -> Optional[str]:
     return trimmed
 
 
-# --------------------------------------------------------------------------- #
-# registry commands
-# --------------------------------------------------------------------------- #
 def assign_worker(
     session: Session, *, order_id: int, worker_id: int,
     actor_user_id: Optional[int] = None, now: Optional[datetime.datetime] = None,
 ) -> OrderInstallationAssignment:
-    """설치 작업자 한 명을 주문에 활성 배정한다(상한 20·중복 방지).
+    """작업자 한 사람을 주문에 붙인다. 커밋은 부르는 쪽이 한다.
 
-    주문 행 ``FOR UPDATE`` lock 아래에서 cap(≤20)·중복 active 를 검사하고 삽입한다.
-    이미 활성 배정된 worker 면 :class:`WorkerAlreadyAssignedError`(409). 상한 초과면
-    :class:`AssignmentCapExceededError`(409). 비활성/미존재 worker 면
-    :class:`InactiveWorkerError`(422). 호출자가 ``session.commit()`` 한다.
-
-    Returns:
-        flush 된 active :class:`OrderInstallationAssignment`.
+    이미 붙어 있거나 20명을 넘으면 409, 없거나 쉬고 있는 작업자면 422 다.
     """
     ts = now or now_utc_naive()
     _lock_order(session, order_id)
@@ -145,13 +127,9 @@ def release_worker(
     session: Session, *, order_id: int, worker_id: int, reason: str,
     actor_user_id: Optional[int] = None, now: Optional[datetime.datetime] = None,
 ) -> OrderInstallationAssignment:
-    """(order,worker) 의 active 배정 한 건을 release 한다(이력 보존).
+    """붙어 있는 작업자를 뗀다. 지우지 않고 뗀 때와 까닭을 적어 이력으로 남긴다.
 
-    hard delete 하지 않고 ``status='RELEASED'`` + released_* 로 이력을 남긴다. active
-    배정이 없으면 :class:`AssignmentNotActiveError`(409). reason 1..500 필수.
-
-    Returns:
-        released 된 row.
+    붙어 있지 않으면 409 다. 까닭은 1~500자를 꼭 적어야 한다.
     """
     ts = now or now_utc_naive()
     clean = _clean_reason(reason, required=True)
@@ -172,15 +150,13 @@ def replace_workers(
     reason: Optional[str] = None, actor_user_id: Optional[int] = None,
     now: Optional[datetime.datetime] = None,
 ) -> List[OrderInstallationAssignment]:
-    """주문의 활성 설치 작업자 집합을 ``worker_ids`` 로 replace 한다(set 의미).
+    """주문에 붙은 작업자를 ``worker_ids`` 와 같게 맞춘다.
 
-    빠진 worker 는 release(이력 보존), 추가 worker 는 assign 한다. 이미 배정된 worker 는
-    그대로 두어 assigned_at 이력을 보존한다. 목표 집합 크기는 0..20 이어야 한다(초과면
-    :class:`AssignmentCapExceededError`). 중복 worker_id 나 비활성 worker 는 거부한다.
-    주문 행 ``FOR UPDATE`` lock 아래 한 tx 로 처리한다.
+    빠진 사람은 떼고 새 사람은 붙인다. 그대로인 사람은 건드리지 않아 붙인 때가 남는다. 20명을
+    넘거나 같은 번호가 겹치거나 쉬는 사람이 있으면 거절한다.
 
     Returns:
-        replace 후 남은 active row 목록(assigned_at 정렬).
+        맞춘 뒤 붙어 있는 줄. 붙인 차례다.
     """
     ts = now or now_utc_naive()
     ids = [int(w) for w in worker_ids]
@@ -210,20 +186,13 @@ def replace_workers(
     return crew.active_assignments(session, order_id)
 
 
-# --------------------------------------------------------------------------- #
-# audit (배정 이력 조회) + active projection
-# --------------------------------------------------------------------------- #
 def active_worker_ids(session: Session, order_id: int) -> List[int]:
-    """주문의 현재 active 설치 작업자 worker_id(정렬). (표시·picker 용)."""
+    """주문에 지금 붙어 있는 작업자 번호. 번호 차례다."""
     return sorted(crew.active_assigned_worker_ids(session, order_id))
 
 
 def assignment_history(session: Session, order_id: int) -> List[dict]:
-    """주문의 설치 작업자 배정 이력(active+released)을 시간순 projection.
-
-    Returns:
-        배정 row projection dict 목록(assigned_at→id 정렬). release 메타 포함.
-    """
+    """주문에 붙었던 작업자 이력. 뗀 것도 담고 붙인 차례로 준다."""
     return [
         {
             "id": r.id,
@@ -239,22 +208,19 @@ def assignment_history(session: Session, order_id: int) -> List[dict]:
     ]
 
 
-# --------------------------------------------------------------------------- #
-# backfill (free-name → 마스터 배정; 자동 승격 0)
-# --------------------------------------------------------------------------- #
 def _normalize_name(name) -> str:
-    """free-name 정규화(shipment read-model 과 동일 규칙: trim+lower)."""
+    """이름을 견주기 좋게 다듬는다. 출고 화면과 같이 앞뒤 공백을 빼고 소문자로 바꾼다."""
     return str(name or "").strip().lower()
 
 
 @dataclass(frozen=True)
 class FreeNameAudit:
-    """free-name 배정 분류 결과(read-only).
+    """주문에 글자로만 적힌 이름을 명부와 견준 결과.
 
     Attributes:
-        matched: ``normalized_name -> worker_id`` (활성 마스터 display_name exact 매치).
-        unmatched: 활성 마스터에 매치되지 않은 free-name(정규화) — 수동 마스터 등록 대상.
-        occurrences: ``normalized_name -> [order_id, ...]`` (free-name 이 나타난 주문).
+        matched: ``다듬은 이름 -> 작업자 번호``.
+        unmatched: 명부에 없는 이름. 사람이 명부에 올려야 한다.
+        occurrences: ``다듬은 이름 -> [주문 번호, ...]``.
     """
 
     matched: Dict[str, int]
@@ -263,7 +229,7 @@ class FreeNameAudit:
 
 
 def _worker_id_by_name(session: Session) -> Dict[str, int]:
-    """활성 마스터의 정규화한 이름 → 번호. 같은 이름이 여럿이면 먼저 읽은 사람."""
+    """명부에 있는 사람의 다듬은 이름 → 번호. 같은 이름이 여럿이면 먼저 읽은 사람이다."""
     out: Dict[str, int] = {}
     for worker in crew.active_workers(session):
         key = _normalize_name(worker.display_name)
@@ -273,7 +239,7 @@ def _worker_id_by_name(session: Session) -> Dict[str, int]:
 
 
 def _written_names(order: Order) -> List[str]:
-    """주문의 시공자 칸에 적힌 이름을 정규화해 겹치지 않게 준다. 모양이 틀리면 빈 목록."""
+    """주문의 시공자 칸에 적힌 이름을 다듬어 겹치지 않게 준다. 모양이 틀리면 빈 목록이다."""
     sd = order.structured_data
     if not isinstance(sd, dict):
         return []
@@ -284,16 +250,7 @@ def _written_names(order: Order) -> List[str]:
 
 
 def audit_free_names(session: Session) -> FreeNameAudit:
-    """기존 free-name 설치 작업자를 활성 마스터로 분류한다(아무 것도 쓰지 않음).
-
-    ``structured_data.shipment.construction_workers`` 의 이름들을 활성
-    :class:`InstallationWorker.display_name`(정규화 exact) 로 매핑한다. 매치되지 않은
-    이름은 수동 마스터 등록 대상으로 unmatched 에 남긴다(자동 마스터 생성 금지). 기존
-    free-name 데이터가 없으면 빈 결과(no-op).
-
-    Returns:
-        :class:`FreeNameAudit`.
-    """
+    """주문에 글자로만 적힌 시공자 이름을 명부와 견준다. 읽기만 하고 명부에 새로 올리지 않는다."""
     name_to_worker = _worker_id_by_name(session)
     occurrences: Dict[str, List[int]] = {}
     for order in crew.orders_with_document(session):
@@ -309,21 +266,17 @@ def apply_backfill(
     session: Session, pairs: Iterable[Tuple[int, int]], *,
     actor_user_id: Optional[int] = None, now: Optional[datetime.datetime] = None,
 ) -> int:
-    """명시 승인된 (order_id, worker_id) 배정을 만든다(자동 승격 0).
+    """사람이 확인한 ``(주문 번호, 작업자 번호)`` 대로 붙인다.
 
-    ``pairs`` 는 :func:`audit_free_names` 결과를 사람이 검토해 확정한 (order_id,
-    worker_id) 목록이다 — free-name 이 아니라 **이미 등록된 마스터 worker id** 로만
-    배정한다(free-name master write 금지). 각 배정은 :func:`assign_worker` 를 거쳐 cap·
-    중복·활성 검증을 받으며, 이미 활성인 (order,worker) 는 조용히 건너뛴다(idempotent).
-    빈 입력이면 no-op(0).
+    이름으로는 붙이지 않는다. 이미 붙어 있는 것은 건너뛰므로 다시 돌려도 된다.
 
     Returns:
-        새로 만든 active 배정 수.
+        새로 붙인 수.
     """
     created = 0
     for order_id, worker_id in pairs:
         if worker_id in active_worker_ids(session, order_id):
-            continue  # 이미 활성 — idempotent skip.
+            continue  # 이미 붙어 있으면 건너뛴다.
         assign_worker(
             session, order_id=order_id, worker_id=worker_id,
             actor_user_id=actor_user_id, now=now,
