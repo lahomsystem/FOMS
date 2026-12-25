@@ -7,6 +7,7 @@
 const { NAME, assertEq, browserWithUnsavedName, makeServer, openOrder } = require("./erp_order_page_sandbox.js");
 
 const CONFLICT = "다른 사용자가 이 주문을 먼저 수정했습니다.";
+const recordKey = (kind) => (kind === "as" ? "channeltalk_push_as" : "channeltalk_push");
 const colleagueEdits = (server) => server.edit((sd) => { sd.site.address_full = "다른 직원이 고친 주소"; });
 
 /** PUSH 단추를 누른다. AS 는 확인 창에서 [보내기]까지 누른 것으로 친다. */
@@ -28,6 +29,31 @@ async function scenarioSavingAfterPush(kind) {
     await page.edit("erp-notes", "PUSH 뒤에 쓴 비고");
     await page.save();
     assertEq([page.asked, server.order.notes], [[], "PUSH 뒤에 쓴 비고"], `혼자 쓰면 묻지 않고 저장된다 · ${kind}`);
+}
+
+/** 화면은 '보냈다'만 알고 어느 글로 나갔는지는 모른다. 저장에 실어 보내면 서버에 적힌 기록을 덮는다. */
+async function scenarioRecordStays(kind) {
+    const server = makeServer();
+    const page = await openOrder({ server });
+    await pressPush(page, kind);
+    const sent = [];
+    server.meanwhile = async (request, options) => { if (options.method === "PUT") sent.push(JSON.parse(options.body)); };
+    await page.edit("erp-notes", "PUSH 뒤에 쓴 비고");
+    await page.save();
+    assertEq(sent.length > 0 && sent.every((body) => !(recordKey(kind) in body.structured_data)), true, `저장에 PUSH 기록을 싣지 않는다 · ${kind}`);
+    assertEq(page.sandbox.__erpLastStructuredData[recordKey(kind)].pushed, true, `저장한 뒤에도 화면은 보낸 줄 안다 · ${kind}`);
+}
+
+/** 응답이 오기 전에 옆 칸이 다른 주문으로 바뀌었다. 두 주문의 번호가 우연히 같아도 이어받지 않는다. */
+async function scenarioOtherOrderOpened() {
+    const page = await openOrder({ server: makeServer(), products: false });
+    const { sandbox } = page;
+    const seen = sandbox.__erpLastMutationVersion;
+    const answer = { base_mutation_version: seen, mutation_version: seen + 1 };
+    sandbox.erpFollowPushVersion(sandbox.ORDER_ID + 1, answer);
+    assertEq(sandbox.__erpLastMutationVersion, seen, "다른 주문의 PUSH 번호는 이어받지 않는다");
+    sandbox.erpFollowPushVersion(sandbox.ORDER_ID, answer);
+    assertEq(sandbox.__erpLastMutationVersion, seen + 1, "이 주문의 PUSH 번호는 이어받는다");
 }
 
 async function scenarioColleagueEdited(kind) {
@@ -77,8 +103,10 @@ async function scenarioTypingWhileSending() {
 (async () => {
     for (const kind of ["measurement", "as"]) {
         await scenarioSavingAfterPush(kind);
+        await scenarioRecordStays(kind);
         await scenarioColleagueEdited(kind);
     }
+    await scenarioOtherOrderOpened();
     await scenarioWaitingWork(false);
     await scenarioWaitingWork(true);
     await scenarioTypingWhileSending();
