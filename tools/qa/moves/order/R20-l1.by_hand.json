@@ -1,0 +1,6 @@
+{
+  "index": {
+    "why": "거를 값 읽기 · 찾기 · 한 줄 만들기 · 그리기를 저마다의 함수로 나눴다. 찾는 글과 화면에 넘기는 값은 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1a.py::test_each_filter"
+  }
+}
