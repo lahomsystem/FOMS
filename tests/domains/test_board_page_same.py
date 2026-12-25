@@ -50,6 +50,7 @@ OLD_FILES = re.compile(
     r'<(?:link|script)[^>]*/static/(?:css/components/foms-(?:v2-cs-hero|call-log|draft-resume)'
     r"|css/contexts/orders/dashboard-(?:grid|gateway-notifications|control-tower|tower-weather)|js/foms/mobile-(?:queue-scroll|queue-focus|tower|tower-colors))"
     r"\.(?:css|js)[^>]*>(?:</script>)?"
+    r"|/static/js/foms/tablet-bulk-select\.js\S*"  # 한꺼번에 싣는 파일 목록에 적힌 주소
 )
 NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board|board-phone)\.(?:css|js)[^>]*>(?:</script>)?")
 #: 옛 화면이 태그에 바로 적던 모양을 새 화면은 class 로 적는다. 어느 class 가 어느 모양인지까지 견준다.

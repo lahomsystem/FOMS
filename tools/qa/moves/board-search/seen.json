@@ -24,7 +24,6 @@
   "static/css/contexts/orders/dashboard-control-tower.css": ["51bcd226cb23ece9", "b8006c363c4f6237"],
   "static/css/contexts/orders/dashboard-grid.css": ["9e5dacc04f77292b", "5bc969e8a5aba0a4"],
   "static/css/contexts/orders/dashboard-tower-weather.css": ["f5f0a700ef241e16", "9509fd31f1916256"],
-  "static/js/foms/tablet-bulk-select.js": ["eaa067182e4a1780", "bd3c3d21af472a0b"],
   "templates/orders/dashboard.html": ["c89befedbb403bf8", "3088e5c4da239316"],
   "templates/orders/history_dashboard.html": ["ba7c3b8f3d5bd631", "85c54ad9a56ec12f"],
   "templates/orders/partials/dashboard_filters.html": ["7038723e7e72edf4", "80f102da0acee802"],
@@ -533,6 +532,52 @@
    },
    "rest": {},
    "text": "cdf6e09102f67958"
+  },
+  "R4-b6-script": {
+   "pairs": {
+    "static/js/foms/tablet-bulk-select.js:@176 → frontend/board/bulk-select/touch.ts:onPress": {"old": "9b6004361ff1d19a", "new": "a70a9cb73d39f238", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:@205 → frontend/board/bulk-select/touch.ts:onMove": {"old": "e44510d15d7910f5", "new": "d7865649250312f0", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:@220 → frontend/board/bulk-select/touch.ts:onClick": {"old": "3c39f0cc4ef23527", "new": "675e96f396c85245", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:@247 → frontend/board/bulk-select/selection.ts:onCheckChange": {"old": "dfcae73637cc571d", "new": "a51b98c696c7c037", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:CHECK_SELECTOR → frontend/board/bulk-select/selection.ts:CHECKBOX": {"old": "aab7cc954dfdbbdd", "new": "088fd5ce87c61b58", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:GRID_SELECTOR → frontend/board/bulk-select/selection.ts:GRID": {"old": "7955fa846dbcf1bd", "new": "de507e29b106079d", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:INTERACTIVE → frontend/board/bulk-select/touch.ts:CONTROLS": {"old": "f607e8e539bd9754", "new": "bac13a25fe67b92f", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:LONG_PRESS_MS → frontend/board/bulk-select/touch.ts:LONG_PRESS_MS": {"old": "2409e9c3b320ee76", "new": "2409e9c3b320ee76", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:MOVE_CANCEL_PX → frontend/board/bulk-select/touch.ts:MOVE_CANCEL_PX": {"old": "bbb27d200ea56d95", "new": "bbb27d200ea56d95", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:MQ → frontend/board/bulk-select/tablet.ts:wideTouchScreen": {"old": "f52ed917e8eaa601", "new": "ac2a73c96d8bed83", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:ROW_SELECTOR → frontend/board/bulk-select/touch.ts:ROW": {"old": "d014a994d3ce0338", "new": "c31ced21622d3f58", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:SELECT_ALL_ID → frontend/board/bulk-select/selection.ts:SELECT_ALL_ID": {"old": "d12d9cfc680cbddb", "new": "d12d9cfc680cbddb", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:_uiReady → frontend/board/bulk-select/tablet.ts:stylesReady": {"old": "191b1f3c8998c716", "new": "3fa4bbabb5ba90ac", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:activate → frontend/board/bulk-select/selection.ts:startSelecting": {"old": "58b47d47c2db0441", "new": "d9551ee82ab077b7", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:bar → frontend/board/bulk-select/selection.ts:bar": {"old": "d86f5d1358fb5efa", "new": "d86f5d1358fb5efa", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:clearPress → frontend/board/bulk-select/touch.ts:clearPress": {"old": "d187c911c834c0d1", "new": "d35ce550f7be0054", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:clearSelection → frontend/board/bulk-select/selection.ts:clearSelection": {"old": "bf5eb50e77c624dc", "new": "ee5b65fef580005f", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:cohortActive → frontend/board/bulk-select/tablet.ts:isTabletScreen": {"old": "64452a7cc31c5fa2", "new": "78c55e2ccb2d4972", "verdict": "부르는 이름만 다름"},
+    "static/js/foms/tablet-bulk-select.js:consumeNextClick → frontend/board/bulk-select/touch.ts:skipNextClick": {"old": "2b425524e9746d56", "new": "1c5087444ff24d9b", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:deactivate → frontend/board/bulk-select/selection.ts:stopSelecting": {"old": "118bb217761e103b", "new": "14ff5a6059922341", "verdict": "부르는 이름만 다름"},
+    "static/js/foms/tablet-bulk-select.js:ensureBar → frontend/board/bulk-select/selection.ts:makeBar": {"old": "a31e03fa9cb1ae3e", "new": "658923c40b9d3e62", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:grid → frontend/board/bulk-select/selection.ts:findGrid": {"old": "e5dae111802b8514", "new": "8a1f71a0adc145c8", "verdict": "부르는 이름만 다름"},
+    "static/js/foms/tablet-bulk-select.js:onActionClick → frontend/board/bulk-select/selection.ts:goToStageSelect": {"old": "e8885458f13ff6a9", "new": "79b160665bd80bca", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:onMqChange → frontend/board/bulk-select/touch.ts:onScreenChange": {"old": "03384ada9934171a", "new": "74f8f7bca771bf1e", "verdict": "부르는 이름만 다름"},
+    "static/js/foms/tablet-bulk-select.js:onSwap → frontend/board/bulk-select/touch.ts:onSwapped": {"old": "7e8072175ec0e66b", "new": "fe636f3878892dc6", "verdict": "부르는 이름만 다름"},
+    "static/js/foms/tablet-bulk-select.js:pressTimer → frontend/board/bulk-select/touch.ts:pressTimer": {"old": "7b7e485358b72ad7", "new": "7c08c1ac2d68e3af", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:pressX → frontend/board/bulk-select/touch.ts:pressX": {"old": "bab84b302555057b", "new": "bab84b302555057b", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:pressY → frontend/board/bulk-select/touch.ts:pressY": {"old": "0a5e2c2283c54116", "new": "0a5e2c2283c54116", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:selectRow → frontend/board/bulk-select/touch.ts:selectByLongPress": {"old": "b0ccbfd5c78c170e", "new": "50edc61552813382", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:selectionActive → frontend/board/bulk-select/selection.ts:selecting": {"old": "bb0d3d9bab190912", "new": "60a2efee60bdbf66", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-bulk-select.js:syncSelection → frontend/board/bulk-select/selection.ts:syncSelection": {"old": "4017e5c8f037df51", "new": "45b8bd66b6de3161", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:tabletUiReady → frontend/board/bulk-select/tablet.ts:areStylesReady": {"old": "eb9690390ee801f0", "new": "71d32f461fae1ac6", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/board/bulk-select/selection.ts": "6333237085c62e23",
+    "frontend/board/bulk-select/tablet.ts": "12fd603cbe51b7be",
+    "frontend/board/bulk-select/touch.ts": "b14bdc56880ac620",
+    "static/js/foms/tablet-bulk-select.js": "eaa067182e4a1780"
+   },
+   "rest": {
+    "static/js/foms/tablet-bulk-select.js": "3fcf0b72a8857f73"
+   },
+   "text": "b5c2ad0b3040fe30"
   },
   "R4-h1": {
    "pairs": {

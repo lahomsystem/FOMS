@@ -14,10 +14,12 @@
 - 현황판 서버(R4-b1 · b2) 끝. 화면 값 · DB 읽기 · 캐시를 나눴고, 옛것과 견주는 시험이 `test_board_rows_same.py` · `test_board_page_same.py` · `test_board_orders_same.py` · `test_board_tower_same.py` 에 있다.
 - 검색 서버(R4-s1) 끝. 견주는 시험은 `test_search_same.py`. 일부러 틀리게 고쳐 보기는 새로 쓴 함수까지만 했다.
 - 검색 · 현황판의 템플릿과 CSS 를 도구로 옮겼고, 옛 화면이 싣는 줄에 갈림 줄을 넣었다. 자리는 `foms_app_shell.html` 의 셋(`search.js`, 휴대폰 현황판 스크립트 넷, 검색 창 틀)과 `css_bundles/foms-mobile-surfaces.html` 의 하나(검색 CSS)다. 스위치를 끄면 옛 줄이 그대로 나간다.
-- 갈림 줄을 넣은 파일과 줄: `templates/partials/shared/foms_app_shell.html` 15줄(검색 스크립트) · 17줄부터(휴대폰 현황판 스크립트 넷) · 37줄(검색 창 틀), `templates/partials/shared/css_bundles/foms-mobile-surfaces.html` 의 검색 창 CSS 한 줄과 휴대폰 첫 화면 · 날씨 띠 CSS 두 줄.
-- 하는 중: 현황판 템플릿과 CSS 에서 `style=` · `on…=` · `!important` 떼기(R4-b3 의 a · b · c), 날씨와 달력 사진(R4-b5), 태블릿에서 주문 여럿 고르기(R4-b6). R4-b3 가 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
+- 갈림 줄을 넣은 파일과 줄: `templates/partials/shared/foms_app_shell.html` 15줄(검색 스크립트) · 17줄부터(휴대폰 현황판 스크립트 넷) · 37줄(검색 창 틀), `templates/partials/shared/css_bundles/foms-mobile-surfaces.html` 의 검색 창 CSS 한 줄과 휴대폰 첫 화면 · 날씨 띠 CSS 두 줄, `templates/partials/shared/js_chains/erp-dashboard-entry.html` 의 마지막 주소 한 줄(태블릿에서 여럿 고르기).
+- 현황판의 인라인 모양 · 화면 움직임(R4-b3a · b3b), 날씨와 달력 사진(R4-b5), 태블릿에서 여럿 고르기(R4-b6) 끝. 여럿 고르기는 옛 화면에서도 실제 태블릿에서는 돌지 않아 그대로 옮기고 계획서 8절 26번에 적었다.
+- 검토: 이력 · 검색 · 현황판 목록 서버 · 휴대폰 홈 서버를 마쳤고 새 코드에만 있는 결함은 남지 않았다. 현황판 화면 쪽은 하는 중이다. 옛 결함은 계획서 8절에 모았다.
+- 하는 중: 현황판 CSS 의 `!important` 떼기(R4-b3c). 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
 - `test_board_page_same.py::test_devices_are_the_same[ADMIN-None-phone]` 이 새 스위치에서 한 번 빨갰다. 여덟 번 더 돌렸을 때는 모두 통과했고 원인은 아직 모른다. 다시 나오면 두 답의 다른 곳부터 본다.
-- 구역을 마무리할 때 한 번에 할 것(전체 총괄, 12-25): 바탕 `51f9058ae` 받기, 설명글의 작업 번호 · 영어 설명 · 만든 사람만 아는 말 고치기, 사람 이름을 지어낸 이름으로 바꾸기. 프로그램을 돌보는 화면은 이 구역에 없어 `operator_required` 로 바꿀 것은 없다.
+- 전체 총괄이 마무리 때 하라고 한 것(12-25): 작업 번호 · 영어 설명 · 만든 사람만 아는 말은 세 구역 모두 고쳤다. 우리가 더한 줄에는 실제 사람 이름이 없다(예전부터 있던 시험의 이름은 그대로다). `operator_required` 로 바꿀 화면은 이 구역에 없다.
 - 달력 사진의 주소는 바탕에 `base` 가 들어와 풀렸다. 회사 로고도 회사 값에서 받는다.
 
 ## 이미 들어 있는 것 (12-25 전체 총괄이 넣음)

@@ -1,5 +1,6 @@
 /** 현황판의 시작 파일. 화면을 열 때마다 처음부터 다시 돈다. */
 import { startScreen } from '../shell/start';
+import { bindBulkSelect } from './bulk-select/start';
 import { bindFilters } from './desk/filters';
 import { bindWindows } from './desk/windows';
 
@@ -9,4 +10,5 @@ const NO_OLD_SCRIPT = '';
 startScreen('.erp-dashboard-orders', NO_OLD_SCRIPT, (root) => {
   bindFilters(root);
   bindWindows(root);
+  bindBulkSelect(root);
 });
