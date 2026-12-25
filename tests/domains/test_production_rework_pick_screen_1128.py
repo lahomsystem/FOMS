@@ -21,13 +21,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import scoped_session
 
-from foms.services.production import floor_alarm
 from foms.services.production.part_constants import WORK_PART_KEYS
 from tests.domains.test_production_rework_pick_1128 import PARTS, _all_done, _complete, _no_drawing_done, _rework
 from tests.domains.test_production_rework_pick_1128 import people  # noqa: F401  # 준비물(fixture)
 from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_css import rules
+from tests.support.production_steps_paths import patch_floor_alarm
 from tests.support.production_factory_seed import TABLET, mixed_order, set_cookies
 from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login, make_order, patch_sd
@@ -57,8 +57,8 @@ def alarm(monkeypatch):
     def flush(db):  # 커밋 바로 뒤 = 열린 tx 가 없다
         calls.append(("flush", opened(db)))
 
-    monkeypatch.setattr(floor_alarm, "note", note)
-    monkeypatch.setattr(floor_alarm, "flush", flush)
+    patch_floor_alarm(monkeypatch, "note", note)
+    patch_floor_alarm(monkeypatch, "flush", flush)
     return calls
 
 

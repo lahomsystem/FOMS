@@ -1,4 +1,4 @@
-"""revert_gate.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""반장과 관리자만 누를 수 있는 단추를 지키는 데코레이터."""
 
 from __future__ import annotations
 
@@ -12,17 +12,17 @@ from foms.areas.production_base.service.part_access import (
     can_revert_completed,
 )
 
-#: 거절 글 — 한 문장, 또는 요청 몸(JSON)을 받아 글을 고르는 함수([보류] · [보류 해제]처럼 한 길이 두 단추일 때)
+#: 거절 글. 한 주소에 단추가 둘이면 요청 내용을 받아 글을 고르는 함수를 쓴다.
 Message = Union[str, Callable[[dict], str]]
 
 
 def lead_or_admin_required(message: Message, *, allow: Callable[[Any], bool] = can_revert_completed
                            ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """반장 · 관리자만 지나는 데코레이터 — 그 밖(파트 계정 · 파트도 반장도 아닌 생산팀)은 403 ``LEAD_REQUIRED`` + ``message``.
+    """반장과 관리자만 지나는 데코레이터. 그 밖은 403 ``LEAD_REQUIRED`` 와 ``message`` 로 막는다.
 
     Args:
-        message: 거절 글(해요체 한 문장 — 단추 이름이 든 글) 또는 요청 몸을 받아 그 글을 돌려주는 함수.
-        allow: 지나는 사람 판정(기본 :func:`can_revert_completed`, [제작 완료]는 ``can_complete_order``).
+        message: 거절 글, 또는 요청 내용을 받아 그 글을 돌려주는 함수.
+        allow: 지나도 되는 사람인지 판정하는 함수.
     """
 
     def decorate(f: Callable[..., Any]) -> Callable[..., Any]:

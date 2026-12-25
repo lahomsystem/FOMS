@@ -1,50 +1,38 @@
 {
  "moves": {
   "foms/areas/production_steps/routes/orders_gates.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작 단계 주소가 함께 쓰는 권한 데코레이터와 요청 읽기.",
    "from": [
-    "foms/api/production/orders.py:_PRODUCTION_STEPS_EDIT_TEAMS",
-    "foms/api/production/orders.py:_PRODUCTION_STEP_DEFS",
-    "foms/api/production/orders.py:_PRODUCTION_STEP_KEYS",
-    "foms/api/production/orders.py:_normalize_production_steps",
-    "foms/api/production/orders.py:_ensure_production_steps",
-    "foms/api/production/orders.py:_PRODUCTION_DEFECTS_CAP",
-    "foms/api/production/orders.py:_can_edit_production_steps",
     "foms/api/production/orders.py:_production_steps_edit_required",
     "foms/api/production/orders.py:_production_change_ack_required",
-    "foms/api/production/orders.py:_apply_production_hold_gate",
+    "foms/api/production/orders.py:_idempotency_key",
+    "foms/api/production/orders.py:_final_drawing_block_response"
+   ]
+  },
+  "foms/areas/production_steps/service/orders.py": {
+   "about": "불량 보고에서 고를 수 있는 사유와, 다시 온 요청에 돌려줄 값.",
+   "from": [
+    "foms/api/production/orders.py:_PRODUCTION_DEFECT_REASONS",
+    "foms/api/production/orders.py:_defect_replay_data"
+   ]
+  },
+  "foms/areas/production_steps/schemas/orders.py": {
+   "about": "제작 단계 주소가 함께 쓰는 이름과 한도.",
+   "from": [
     "foms/api/production/orders.py:_POLICY_PRODUCTION_START",
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_COMPLETE",
     "foms/api/production/orders.py:_POLICY_PRODUCTION_CANCEL",
     "foms/api/production/orders.py:_POLICY_PRODUCTION_UNCOMPLETE",
     "foms/api/production/orders.py:_POLICY_PRODUCTION_STEP",
     "foms/api/production/orders.py:_POLICY_PRODUCTION_DEFECT",
-    "foms/api/production/orders.py:_idempotency_key",
-    "foms/api/production/orders.py:_final_drawing_block_response",
-    "foms/api/production/orders.py:_append_stage_history",
-    "foms/api/production/orders.py:_apply_start_side_effects",
-    "foms/api/production/orders.py:_apply_cancel_side_effects",
-    "foms/api/production/orders.py:_apply_uncomplete_side_effects"
-   ]
-  },
-  "foms/areas/production_steps/service/orders.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-   "from": [
-    "foms/api/production/orders.py:_PRODUCTION_DEFECT_REASONS"
-   ]
-  },
-  "foms/areas/production_steps/schemas/orders.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-   "from": [
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_ACK"
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_ACK",
+    "foms/api/production/orders.py:_PRODUCTION_DEFECTS_CAP"
    ]
   },
   "foms/areas/production_steps/queries/orders.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작 단계 주소가 함께 쓰는 주문 · 제작 회차 읽기와 기록 남기기.",
    "from": [
     "foms/api/production/orders.py:_record_immutable_ack_receipt",
     "foms/api/production/orders.py:_drawing_block_response",
-    "foms/api/production/orders.py:_mint_current_production_run",
     "foms/api/production/orders.py:_reopen_last_production_run",
     "foms/api/production/orders.py:_audit_production"
    ]
@@ -98,24 +86,37 @@
    ]
   },
   "foms/areas/production_steps/routes/hold.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 보류를 걸고 푸는 주소.",
    "from": [
-    "foms/api/production/orders.py:_defect_replay_data",
-    "foms/api/production/orders.py:_mirror_workflow_hold_to_production",
     "foms/api/production/orders.py:api_production_hold"
    ]
   },
   "foms/areas/production_steps/routes/set_logistics_status.py": {
-   "about": "orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "출고 상태를 바꾸는 주소.",
    "from": [
     "foms/api/production/orders.py:api_set_logistics_status"
    ]
   },
   "foms/areas/production_steps/routes/revert_gate.py": {
-   "about": "revert_gate.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "반장과 관리자만 누를 수 있는 단추를 지키는 데코레이터.",
    "from": [
     "foms/api/production/revert_gate.py:Message",
     "foms/api/production/revert_gate.py:lead_or_admin_required"
+   ]
+  },
+  "foms/areas/production_steps/service/order_changes.py": {
+   "about": "제작 시작 · 시작 취소 · 완료 취소에 딸려 주문 문서와 기록에 남기는 것.",
+   "from": [
+    "foms/api/production/orders.py:_apply_start_side_effects",
+    "foms/api/production/orders.py:_apply_cancel_side_effects",
+    "foms/api/production/orders.py:_apply_uncomplete_side_effects"
+   ]
+  },
+  "foms/areas/production_steps/service/hold.py": {
+   "about": "생산 보류를 걸고 푼다.",
+   "from": [
+    "foms/api/production/orders.py:_apply_production_hold_gate",
+    "foms/api/production/orders.py:_mirror_workflow_hold_to_production"
    ]
   }
  },

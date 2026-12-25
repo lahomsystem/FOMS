@@ -18,14 +18,12 @@ from foms.areas.production_base.service.order_write_helpers import (
 )
 from foms.areas.production_base.service.part_mark_gates import GateRefusal
 from foms.areas.production_steps.queries.orders import _audit_production
-from foms.areas.production_steps.routes.hold import _defect_replay_data
 from foms.areas.production_steps.routes.orders_gates import (
-    _POLICY_PRODUCTION_DEFECT,
-    _PRODUCTION_DEFECTS_CAP,
     _idempotency_key,
     _production_steps_edit_required,
 )
-from foms.areas.production_steps.service.orders import _PRODUCTION_DEFECT_REASONS
+from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_DEFECT, _PRODUCTION_DEFECTS_CAP
+from foms.areas.production_steps.service.orders import _PRODUCTION_DEFECT_REASONS, _defect_replay_data
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.core.notify import invalidate_badge_cache_for_user_ids

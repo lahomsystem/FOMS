@@ -33,12 +33,11 @@ from foms.areas.production_base.service.steps import (
 )
 from foms.areas.production_steps.queries.orders import _audit_production
 from foms.areas.production_steps.routes.orders_gates import (
-    _POLICY_PRODUCTION_STEP,
-    _PRODUCTION_STEP_KEYS,
     _idempotency_key,
-    _normalize_production_steps,
     _production_steps_edit_required,
 )
+from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_STEP
+from foms.areas.production_base.service.steps import PRODUCTION_STEP_KEYS as _PRODUCTION_STEP_KEYS, normalize_production_steps as _normalize_production_steps
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_display import _ensure_dict

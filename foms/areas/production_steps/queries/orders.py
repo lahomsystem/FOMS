@@ -1,4 +1,4 @@
-"""orders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""제작 단계 주소가 함께 쓰는 주문 · 제작 회차 읽기와 기록 남기기."""
 
 import uuid
 from typing import Any, Callable
@@ -18,6 +18,14 @@ from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.revision import IDEMPOTENCY_REPLAY_WINDOW, READ_RECEIPT_TTL
 from models import Order, OrderMutationReceipt, ProductionRun, User
+
+
+def find_live_order(db: Any, order_id: int) -> Order | None:
+    """지워지지 않은 주문. 없거나 지워졌으면 None."""
+    order = db.get(Order, order_id)
+    if not order or order.status == "DELETED" or order.deleted_at is not None:
+        return None
+    return order
 
 
 def _record_immutable_ack_receipt(
@@ -51,7 +59,7 @@ def _record_immutable_ack_receipt(
             request_hash=_request_hash(body),
             response_status=200,
             response_body=response_body,
-            resulting_versions={},  # Order 불변 — bump 없음.
+            resulting_versions={},
             read_expires_at=now + READ_RECEIPT_TTL,
             expires_at=now + IDEMPOTENCY_REPLAY_WINDOW,
         )
@@ -60,16 +68,14 @@ def _record_immutable_ack_receipt(
 
 
 def _drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate: Callable[[Any], Any]):
-    """도면 게이트(2a-2)에 막히면 409 DRAWING_STATUS 튜플(생산팀용 문구), 아니면 None.
+    """도면 때문에 막히면 409 답, 아니면 None. ``predicate`` 는 ``confirm_drawing_gate`` 의 판정 함수다.
 
-    ``predicate`` 는 ``confirm_drawing_gate`` 의 판정 함수 — CONFIRM 호환 (b) 는 허용 목록
-    (:func:`confirm_exit_block`), 생산 단계 run 시작 (a) 는 수정 진행 중(:func:`revision_in_flight_block`).
-    영업 담당 이름은 막힐 때만 조회한다(쿼리 1회).
+    영업 담당 이름은 막혔을 때만 찾는다.
     """
     block = predicate(sd)
     if block is None:
         return None
-    # 정본은 배정 표 — 배정 행이 없는 옛 주문만 structured_data 담당 id 로 물러선다.
+    # 배정 표에 줄이 없는 옛 주문만 주문 문서에 적힌 담당을 쓴다.
     ids = active_assignee_ids(db, int(order.id), "SALES") or get_assignee_ids(order, "SALES_DOMAIN")
     names = [n for (n,) in db.query(User.name).filter(User.id.in_(ids)).limit(20).all()] if ids else []
     return {
@@ -78,15 +84,10 @@ def _drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate
     }, 409
 
 
-# 회차 열기 · 단계 기록은 첫 카드 맡기(§4-8)와 같이 쓰려고 ``foms/services/production/start_run.py`` 로 옮겼다 — 옛 이름은 남긴다.
-_mint_current_production_run = mint_current_production_run
-
-
 def _reopen_last_production_run(db: Any, order_id: int, sd: dict[str, Any]) -> None:
-    """완료 취소용: 마지막으로 닫힌 run 이 COMPLETED 면 다시 current IN_PROGRESS 로 연다.
+    """완료를 취소할 때 마지막에 완료로 닫은 회차를 다시 연다.
 
-    닫힌 run 이 없거나(레거시 no-run 주문) 마지막 run 이 SUPERSEDED 면 새 run 을 발급한다
-    (:func:`_mint_current_production_run`). current run 이 이미 있으면 no-op(부분 유니크 보호).
+    그런 회차가 없으면 새로 만든다. 열린 회차가 이미 있으면 아무것도 하지 않는다(한 주문에 하나만 열 수 있다).
     """
     if _current_production_run(db, order_id) is not None:
         return
@@ -100,7 +101,7 @@ def _reopen_last_production_run(db: Any, order_id: int, sd: dict[str, Any]) -> N
         last.status = "IN_PROGRESS"
         last.is_current = True
         return
-    _mint_current_production_run(db, order_id, sd)
+    mint_current_production_run(db, order_id, sd)
 
 
 def _audit_production(
