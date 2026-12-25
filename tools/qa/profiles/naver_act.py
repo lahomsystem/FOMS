@@ -9,6 +9,7 @@ OFF = tuple(f"FOMS_NAVER_{name}_ENABLED=0" for name in (
     "PARTIAL_CLAIM", "BULK_DISPATCH", "RETURN_REJECT", "CANCEL_APPROVE", "RETURN_APPROVE"))
 #: 다른 탭으로 넘어갈 때 잠깐 도는 표시. 찍는 때에 따라 남아 있기도 해서 견주지 않는다.
 SPINNER = (".spinner-border.spinner-border-sm.text-primary",)
+STRIP = click(".erp-naver-dispatch > summary")
 CLOSE = click(".modal.show [data-bs-dismiss=modal]")
 BULK = (click(".wb-pick"), click("#wb-bulk button[data-bs-toggle=modal]"))
 
@@ -25,22 +26,23 @@ def stage_steps(_get: object, size: str) -> list[Step]:
 
 PROFILE = AreaProfile(
     page="/admin/naver-ingest/triage",
-    root=".naver-workbench",
+    root=".naver-workbench, .erp-naver-dispatch",
     fixture="naver_ingest",
     tests="naver_act.txt",
-    new_mark="dist/naver-act.js",
+    # 첫 화면인 작업대는 naver_desk 가 그린다. 이 스위치만 켜면 옛 화면과 같다.
+    new_mark=None,
     api=(
         ApiRun("write", "naver_act_write.txt"),
         ApiRun("write-pg", "naver_act_write.txt", pg=True),
         ApiRun("assignee-pg", "naver_act_pg.txt", pg=True),
         ApiRun("off", "naver_act_off.txt", env=OFF)),
-    screens=(
-        ScreenRun("desk", "naver_act_screens_pc.txt", ("pc", "tablet"), without=SPINNER),
-        ScreenRun("phone", "naver_act_screens_phone.txt", ("phone",), without=SPINNER)),
+    # 처리 창은 naver_desk 가 그려서 그 표에 있다. 이 스위치가 그리는 것은 실측 화면의 발송 띠뿐이다.
+    screens=(ScreenRun("strip", "naver_act_strip.txt", without=SPINNER),),
     behave=(
         BehaveRun("send", "naver_act", ("empty_boxes", "reject_words", "order_steps", "money_back", "answers")),
         BehaveRun("tidy", "naver_act", ("attach", "many_at_once", "lone_orders", "old_payments")),
-        BehaveRun("phone", "naver_act", ("phone_steps", "phone_money"))),
+        BehaveRun("phone", "naver_act", ("phone_steps", "phone_money")),
+        BehaveRun("strip", "naver_dock", ("strip", "strip_fails"))),
     shots=(
         FIRST,
         Shot("create", "주문 만들기 창", (house(1), click("#wb-create"))),
@@ -48,12 +50,14 @@ PROFILE = AreaProfile(
         Shot("cancel", "취소 창", (house(7), click("#wb-cancel"))),
         Shot("reject", "반품 거부 창", (house(14), click("#wb-return-reject"))),
         Shot("dispatch", "발송 창", (house(97), click("#wb-dispatch"))),
-        Shot("bulk", "한꺼번에 처리하는 창", (go("/admin/naver-ingest/triage"), *BULK))),
+        Shot("bulk", "한꺼번에 처리하는 창", (go("/admin/naver-ingest/triage"), *BULK)),
+        Shot("strip", "실측 화면의 발송 띠", (go("/erp/measurement"), STRIP))),
     phone_shots=(
         FIRST,
         Shot("confirm", "아래 막대로 연 창", (house(1), click("#wb-layer-primary"))),
         Shot("dispatch", "발송 창", (house(97), click("#wb-layer-primary"))),
-        Shot("bulk", "한꺼번에 처리하는 창", (go("/admin/naver-ingest/triage"), *BULK))),
+        Shot("bulk", "한꺼번에 처리하는 창", (go("/admin/naver-ingest/triage"), *BULK)),
+        Shot("strip", "실측 화면의 발송 띠", (go("/erp/measurement"), STRIP))),
     presses=(
         house(1), click("#wb-create"), CLOSE, click("#wb-confirm"), CLOSE, click(".wb-attach[data-relation=ADDON]"),
         click(".wb-fork__pick[value=DISCARD]"), click(".wb-plan-close"), house(7), click("#wb-cancel"), click("#wb-modal-cancel .wb-scope-pick"),

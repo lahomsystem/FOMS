@@ -25,11 +25,22 @@ PROFILE = AreaProfile(
         ApiRun("off", "naver_desk_off.txt", env=OFF)),
     screens=(
         ScreenRun("desk", "naver_desk_screens_pc.txt", ("pc", "tablet"), without=SPINNER),
-        ScreenRun("phone", "naver_desk_screens_phone.txt", ("phone",), without=SPINNER)),
+        ScreenRun("phone", "naver_desk_screens_phone.txt", ("phone",), without=SPINNER),
+        ScreenRun("windows", "naver_act_screens_pc.txt", ("pc", "tablet"), without=SPINNER),
+        ScreenRun("phone-windows", "naver_act_screens_phone.txt", ("phone",), without=SPINNER),
+        ScreenRun("history", "naver_screens_pc.txt", ("pc", "tablet"), without=SPINNER),
+        ScreenRun("phone-history", "naver_screens_phone.txt", ("phone",), without=SPINNER)),
     behave=(
         BehaveRun("lists", "naver_desk", ("lists", "find", "unfold", "pick_houses")),
         BehaveRun("houses", "naver_desk", ("open_houses", "seek", "refuse", "broken")),
-        BehaveRun("phone", "naver_desk", ("phone_lists", "phone_layers", "phone_sheets"))),
+        BehaveRun("phone", "naver_desk", ("phone_lists", "phone_layers", "phone_sheets")),
+        # 처리 창과 수집 관리의 스크립트도 이 화면이 싣는다. 받는 주소는 옛 코드인 채로 눌러 본다.
+        BehaveRun("send", "naver_act", ("empty_boxes", "reject_words", "order_steps", "money_back", "answers")),
+        BehaveRun("tidy", "naver_act", ("attach", "many_at_once", "lone_orders", "old_payments")),
+        BehaveRun("phone-send", "naver_act", ("phone_steps", "phone_money")),
+        BehaveRun("history", "naver", ("old_address", "filters", "find", "details")),
+        BehaveRun("manage", "naver", ("expiry", "collect", "backfill")),
+        BehaveRun("phone-manage", "naver", ("phone_history", "phone_manage"))),
     shots=(
         FIRST,
         Shot("house", "집 하나를 엶", (click(".wb-row", 1),)),

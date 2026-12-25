@@ -14,8 +14,8 @@ _CODE: dict[str, CodePlace] = {}
 _PATCHES: dict[str, CodePlace] = {}
 _FILES: dict[str, FilePlace] = {
     # 템플릿은 templates 아래 경로, CSS · JS 는 static 아래 경로.
-    "STRIP_TEMPLATE": ("measurement/partials/naver_dispatch_strip.html", ""),
-    "BUTTON_TEMPLATE": ("partials/shared/naver_bulk_dispatch_button.html", ""),
+    "STRIP_TEMPLATE": ("measurement/partials/naver_dispatch_strip.html", "naver_act/dispatch_strip.html"),
+    "BUTTON_TEMPLATE": ("partials/shared/naver_bulk_dispatch_button.html", "naver_act/bulk_dispatch_button.html"),
 }
 
 TABLE = AreaPaths("naver_act", _CODE, _PATCHES, _FILES)

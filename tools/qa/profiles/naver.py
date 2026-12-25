@@ -1,11 +1,9 @@
 """네이버 수집에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 네이버 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Shot
 from tools.qa.page_steps import click, fill, go, narrow
 
-#: 다른 탭으로 넘어갈 때 잠깐 도는 표시. 찍는 때에 따라 남아 있기도 해서 견주지 않는다.
-SPINNER = (".spinner-border.spinner-border-sm.text-primary",)
 FIND = "#wb-find"
 HISTORY = go("/admin/naver-ingest/triage?tab=all")
 CLOSE = click(".modal.show [data-bs-dismiss=modal]")
@@ -17,15 +15,13 @@ PROFILE = AreaProfile(
     root=".naver-workbench",
     fixture="naver_ingest",
     tests="naver.txt",
-    new_mark="dist/naver.js",
+    # 이 스위치는 주소만 바꾼다. 화면은 naver_desk 가 그리니 화면 견주기도 그 표에 있다.
+    new_mark=None,
     api=(
         ApiRun("read", "naver_read.txt"),
         ApiRun("read-pg", "naver_read.txt", pg=True),
         ApiRun("write", "naver_write.txt"),
         ApiRun("write-pg", "naver_write.txt", pg=True)),
-    screens=(
-        ScreenRun("desk", "naver_screens_pc.txt", ("pc", "tablet"), without=SPINNER),
-        ScreenRun("phone", "naver_screens_phone.txt", ("phone",), without=SPINNER)),
     behave=(
         BehaveRun("history", "naver", ("old_address", "filters", "find", "details")),
         BehaveRun("manage", "naver", ("expiry", "collect", "backfill")),

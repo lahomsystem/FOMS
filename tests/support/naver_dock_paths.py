@@ -14,11 +14,11 @@ _CODE: dict[str, CodePlace] = {}
 _PATCHES: dict[str, CodePlace] = {}
 _FILES: dict[str, FilePlace] = {
     # 템플릿은 templates 아래 경로, CSS · JS 는 static 아래 경로.
-    "DOCK_TEMPLATE": ("orders/partials/naver_origin_dock.html", ""),
-    "COUPON_CSS": ("css/orders/erp-naver-coupon.css", ""),
-    "DOCK_CSS": ("css/orders/erp-naver-dock.css", ""),
-    "COUPON_JS": ("js/orders/erp-naver-coupon.js", ""),
-    "DOCK_JS": ("js/orders/erp-naver-dock.js", ""),
+    "DOCK_TEMPLATE": ("orders/partials/naver_origin_dock.html", "naver_dock/origin.html"),
+    "COUPON_CSS": ("css/orders/erp-naver-coupon.css", "dist/naver-dock.css"),
+    "DOCK_CSS": ("css/orders/erp-naver-dock.css", "dist/naver-dock.css"),
+    "COUPON_JS": ("js/orders/erp-naver-coupon.js", "dist/naver-dock.js"),
+    "DOCK_JS": ("js/orders/erp-naver-dock.js", "dist/naver-dock.js"),
 }
 
 TABLE = AreaPaths("naver_dock", _CODE, _PATCHES, _FILES)

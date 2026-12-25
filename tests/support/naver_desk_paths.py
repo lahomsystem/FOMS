@@ -14,12 +14,12 @@ _CODE: dict[str, CodePlace] = {}
 _PATCHES: dict[str, CodePlace] = {}
 _FILES: dict[str, FilePlace] = {
     # 템플릿은 templates 아래 경로, CSS · JS 는 static 아래 경로.
-    "PAGE_TEMPLATE": ("admin/naver_workbench.html", ""),
-    "DETAIL_TEMPLATE": ("admin/partials/naver_workbench_detail.html", ""),
-    "PANE_TEMPLATE": ("admin/partials/naver_workbench_pane.html", ""),
-    "SEEK_TEMPLATE": ("admin/partials/naver_workbench_seek.html", ""),
-    "PAGE_CSS": ("css/admin/naver-workbench.css", ""),
-    "PAGE_JS": ("js/admin/naver-workbench.js", ""),
+    "PAGE_TEMPLATE": ("admin/naver_workbench.html", "naver_desk/workbench.html"),
+    "DETAIL_TEMPLATE": ("admin/partials/naver_workbench_detail.html", "naver_desk/pane/detail.html"),
+    "PANE_TEMPLATE": ("admin/partials/naver_workbench_pane.html", "naver_desk/pane/pane.html"),
+    "SEEK_TEMPLATE": ("admin/partials/naver_workbench_seek.html", "naver_desk/pane/seek.html"),
+    "PAGE_CSS": ("css/admin/naver-workbench.css", "dist/naver-desk.css"),
+    "PAGE_JS": ("js/admin/naver-workbench.js", "dist/naver-desk.js"),
 }
 
 TABLE = AreaPaths("naver_desk", _CODE, _PATCHES, _FILES)
