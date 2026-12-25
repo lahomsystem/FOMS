@@ -1,0 +1,70 @@
+{
+  "_production_steps_edit_required": {
+    "why": "변경 확인 문과 겹치던 몸을 _allow_only 로 합쳤다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_production_change_ack_required": {
+    "why": "제작 쓰기 문과 겹치던 몸을 _allow_only 로 합쳤다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_drawing_block_response": {
+    "why": "Flask 응답 대신 dict 를 돌려준다. 응답은 routes 가 만든다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_reopen_last_production_run": {
+    "why": "회차를 새로 여는 함수를 별명 없이 mint_current_production_run 으로 바로 부른다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_audit_production": {
+    "why": "감사를 남기는 log_access 를 foms.core.auth 에서 가져온다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_start": {
+    "why": "요청을 읽고 저장하고 답하는 순서는 answer_order_request 로 합치고, 시작하는 일은 service/start.py 의 start_production 으로 나눴다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_rework": {
+    "why": "요청을 읽고 저장하고 답하는 순서는 answer_order_request 로 합치고, 수정 제작을 여는 일은 service/rework.py 의 start_rework 로 나눴다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_cancel": {
+    "why": "요청을 읽고 저장하고 답하는 순서는 answer_order_request 로 합치고, 회차를 닫는 일은 service/cancel.py 의 cancel_start 로 나눴다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_uncomplete": {
+    "why": "요청을 읽고 저장하고 답하는 순서는 answer_order_request 로 합치고, 완료를 되돌리는 일은 service/uncomplete.py 의 cancel_completion 으로 나눴다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_change_ack": {
+    "why": "확인 기록을 남기는 일을 service/change_ack.py 의 acknowledge_change 로 나눴다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_steps": {
+    "why": "공정 칸을 바꾸는 일을 service/steps.py 의 toggle_step 으로 나누고, 주문 문서를 editing 으로 고친다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_defect": {
+    "why": "불량을 적는 일을 service/defect.py 의 report_defect 로 나누고, 주문 문서를 editing 으로 고친다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_hold": {
+    "why": "전이와 그 뒤에 남기는 기록을 service/hold.py 의 change_hold · record_hold 로 나눴다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_set_logistics_status": {
+    "why": "출고 상태 전이를 service/logistics.py 의 change_logistics 로 나눴다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_apply_cancel_side_effects": {
+    "why": "하는 일은 그대로이고, 부르는 함수를 별명 없이 새 구역의 이름으로 부른다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_apply_uncomplete_side_effects": {
+    "why": "하는 일은 그대로이고, 부르는 함수를 별명 없이 새 구역의 이름으로 부른다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  },
+  "_apply_production_hold_gate": {
+    "why": "막는 답을 Flask 응답 대신 dict 로 돌려준다. 응답은 routes 가 만든다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_answers_and_stores_the_same"
+  }
+}

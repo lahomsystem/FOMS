@@ -321,7 +321,27 @@ def _steps_flow(play: _Play) -> None:
     play.send("lead", other, "steps", {"key": "cut", "done": True}, 403)
 
 
-@pytest.mark.parametrize("flow", [_start_waiting, _start_from_confirm, _rework, _uncomplete_flow, _steps_flow])
+def _text_documents(play: _Play) -> None:
+    """주문 문서가 사전이 아니라 JSON 글자로 담긴 주문. 바꾸고 나면 사전으로 저장된다.
+
+    완료 취소는 단계를 옮기는 공용 함수가 글자 문서를 받지 못해 500 을 답하고, 문서는 글자 그대로 남는다.
+    """
+    for path, stage, body, want, kept in (
+        ("start", "PRODUCTION", {}, 200, dict),
+        ("steps", "PRODUCTION", {"key": "cut", "done": True}, 200, dict),
+        ("rework", "CONSTRUCTION", {"steps": ["cut"]}, 200, dict),
+        ("uncomplete", "CONSTRUCTION", {}, 500, str),
+    ):
+        seed = play.order(0, stage=stage)
+        order = db_session.get(Order, seed.id)
+        order.structured_data = json.dumps(order.structured_data, ensure_ascii=False)
+        db_session.commit()
+        assert isinstance(fresh(seed.id).structured_data, str)
+        play.send("lead", seed, path, body, want)
+        assert isinstance(fresh(seed.id).structured_data, kept)
+
+
+@pytest.mark.parametrize("flow", [_start_waiting, _start_from_confirm, _rework, _uncomplete_flow, _steps_flow, _text_documents])
 def test_new_code_answers_and_stores_the_same(client, people, monkeypatch, flow) -> None:
     monkeypatch.setenv("FOMS_PRODUCTION_FLOOR_ALARM", "1")
     people |= {"sales": factory_user("한영업", team="SALES"), "mate": factory_user("오동료")}

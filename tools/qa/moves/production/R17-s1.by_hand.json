@@ -34,5 +34,45 @@
   "clear_date_mark": {
     "why": "쓰는 부분을 _erase 로 떼고, execute_order_mutation 을 바로 불러 주문 문서를 editing 으로 고친다.",
     "test": "tests/domains/test_production_date_done_clear_cli.py::test_new_code_clears_a_mark_the_same"
+  },
+  "foms/api/production/as_done.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/date_done.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/defects.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/factory_done.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_as_done": {
+    "why": "로그인과 권한은 production_writer_required 가 보고, 주문 잠그기와 화면 캐시 비우기는 lock_undeleted_order · forget_production_screens 로 뗐다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/date_done.py:_parse": {
+    "why": "이름을 _read 로 바꾸고, 읽은 값을 finish_date 에 넘길 이름을 붙인 dict 로 돌려준다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_date_done": {
+    "why": "공장 완료와 겹치던 순서를 production_writer_required 와 answer_done_request 로 합쳤다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/defects.py:_locked_line": {
+    "why": "불량 줄을 잠가 읽는 질의를 queries/locked_rows.py 의 lock_defect 로 옮겼다. 질의는 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/factory_done.py:_parse": {
+    "why": "이름을 _read 로 바꾸고, 읽은 값을 finish_factory 에 넘길 이름을 붙인 dict 로 돌려준다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_factory_done": {
+    "why": "날짜 완료와 겹치던 순서를 production_writer_required 와 answer_done_request 로 합쳤다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
   }
 }

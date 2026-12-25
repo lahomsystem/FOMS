@@ -471,7 +471,7 @@ def _play(client, stage: str, requests: list[tuple], content: dict | None = None
 
 
 @pytest.mark.parametrize("role,team", [("ADMIN", None), ("STAFF", "PRODUCTION"), ("STAFF", "PRODUCTION 파트"),
-                                       ("STAFF", "SHIPMENT"), ("STAFF", "DRAWING"), ("STAFF", "SALES"), (None, None)])
+                                       ("STAFF", "SHIPMENT"), ("STAFF", "DRAWING"), ("STAFF", "SALES"), ("STAFF", None), (None, None)])
 @pytest.mark.parametrize("flow", _FLOWS)
 def test_new_code_answers_and_stores_the_same(client, monkeypatch, role, team, flow) -> None:
     monkeypatch.setenv("FOMS_PRODUCTION_FLOOR_ALARM", "1")

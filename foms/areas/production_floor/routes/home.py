@@ -94,12 +94,12 @@ from foms.areas.production_floor.routes.home_flow import (
     wide_marks,
 )
 from foms.areas.production_floor.service.cancel_rows import cancel_rows
+from foms.areas.production_floor.service.home_bucket import restripe
 from foms.areas.production_floor.service.lang_date import localize_date
 from foms.areas.production_floor.service.part_screen import morning_chip
 from foms.areas.production_floor.service.pre_measure import pre_measure_rows
 from foms.areas.production_floor.service.production_home_days import (
     production_home_days,
-    restripe,
 )
 from foms.areas.production_floor.service.revisit_rows import read_revisit_rows
 from foms.areas.production_steps.service.orders import _PRODUCTION_DEFECT_REASONS

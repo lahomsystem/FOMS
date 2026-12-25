@@ -1,4 +1,4 @@
-"""lang_date.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""날짜 탭 글을 영어로 바꾼다 — 띠 · 장 머리와 장 안의 줄."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from foms.areas.production_base.service.lang import EN, t
 from foms.areas.production_base.service.lang_row import localize_row, stage_words
 from foms.areas.production_base.service.part_holders import attach_part_holders
 from foms.areas.production_base.service.ship_dates import PANE_NONE
-from foms.areas.production_floor.service.production_home_days import (
+from foms.areas.production_floor.service.home_bucket import (
     bucket_words,
     ship_head_parts,
     ship_head_text,

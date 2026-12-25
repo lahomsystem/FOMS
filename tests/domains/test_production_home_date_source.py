@@ -9,17 +9,22 @@
 
 from __future__ import annotations
 
+import copy
 import datetime
+import random
 
+import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.areas.production_floor.service.production_home_days import production_home_days as new_home_days
 from foms.api.production.orders import _PRODUCTION_STEP_DEFS
 from foms.services import production_home_read_model as home_read_model
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home, production_home_groups
 from models import Order, User
+from tests.support import production_home_rows as made
 
 
 def _make_user(name: str) -> User:
@@ -93,3 +98,38 @@ def test_출처가_같은_주문은_그대로(client) -> None:
     rows, _ = build_production_home(db_session, user)
     assert rows[0]["construction_date"] == _iso(1)
     assert rows[0]["day_label"].startswith("내일")
+
+
+def _both_days(kwargs: dict) -> dict:
+    """옛 함수와 새 함수에 같은 값을 넣고, 답과 고쳐진 행이 같은지 본 뒤 그 답을 준다."""
+    old_args, new_args = copy.deepcopy(kwargs), copy.deepcopy(kwargs)
+    old, new = production_home_days(**old_args), new_home_days(**new_args)
+    assert new == old
+    assert new_args == old_args
+    return new
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_new_code_places_every_kind_of_row_the_same(seed: int) -> None:
+    today = datetime.date(2026, 12, 16)
+    rng = random.Random(seed)
+    base = {
+        "rows": made.order_rows(rng, today, 60), "today": today, "past_hidden": seed % 3,
+        "pre_rows": made.pre_rows(rng, today, 25), "out_rows": made.order_rows(rng, today, 12, start=400, view="wait"),
+        "revisit_rows": made.revisit_rows(rng, today, 25), "cancel_rows": made.cancel_rows(rng, today, 15),
+    }
+    days = _both_days(base)
+    filled = {name for pane in days["panes"] for name, value in pane.items() if isinstance(value, list) and value}
+    assert {"make_rows", "wait_rows", "done_rows", "notice_rows", "cancel_rows"} <= filled  # 갈래가 정말 섞였는지
+    for picked in ("past", "none", "later", "2026-12-18", "없는 장"):
+        assert _both_days({**base, "selected": picked})["auto"] is (picked == "없는 장")
+    assert _both_days({**base, "focus_order": 7})["focus"] == 7
+    assert _both_days({**base, "focus_order": 9999})["focus"] is None
+
+
+def test_new_code_opens_the_same_pane_when_little_is_there() -> None:
+    today = datetime.date(2026, 12, 16)
+    assert _both_days({"rows": [], "today": today})["selected"] == "2026-12-17"
+    for seed in range(30):
+        rows = made.order_rows(random.Random(seed), today, 1)
+        _both_days({"rows": rows, "today": today})

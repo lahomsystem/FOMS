@@ -1,4 +1,4 @@
-"""as_nodate_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""방문일 없이 도면만 와 있는 AS 주문을 가린다 — 'AS · 날짜 미정' 묶음."""
 
 from __future__ import annotations
 
