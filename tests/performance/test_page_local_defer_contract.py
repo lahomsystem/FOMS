@@ -9,6 +9,7 @@ import pytest
 
 from tests.support.asset_urls import entry_chain, strip_jinja_comments
 from tests.support.source_scan_helpers import script_tag_containing
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 
@@ -178,8 +179,9 @@ def test_schedule_map_module_loads_kakao_sdk_lazily_without_cdn_tag() -> None:
 
     dash = as_source("templates/cs/partials/as_dashboard_body.html")
     _assert_deferred(dash, "js/cs/as-push-confirm.js")
-    _assert_deferred(dash, "js/cs/as-dashboard.js")
-    assert dash.index("js/cs/as-push-confirm.js") < dash.index("js/cs/as-dashboard.js")
+    as_script = name_in_page("js/cs/as-dashboard.js")
+    _assert_deferred(dash, as_script)
+    assert dash.index("js/cs/as-push-confirm.js") < dash.index(as_script)
 
     # 지도 렌더 코드는 모듈 단독 소유 — 호출부에 카카오/Leaflet 잔재가 남으면 두 구현으로 재분기한다.
     for caller in ("static/js/cs/as-dashboard.js", "static/js/shipment/shipment-dashboard.js"):

@@ -1,0 +1,23 @@
+# p1a 메모
+- 사본 /tmp/p1a (HEAD d5dc9acab), npm ci 끝남. 지시와 계획 읽기 끝남.
+- 남은 것: 파일 다섯 쓰기 → /tmp/p1a-cmp 사본에서 견주기(옛 대 옛, 새 스위치) → p1a-scenes.md → ruff → SubagentHandback 보고
+- fixtures/as_board.py 씀, 심기 성공(번호는 SEEDED 줄). 띄우는 손본: scratchpad/up.sh (포트 5871). 다음: urls 셋, 프로필, /tmp/p1a-cmp 견주기
+- fixture 완성(222줄). q= 장면은 이름 정확히 하나면 302. partner_org 는 쿠키에 남으니 all 로 되돌린다. probe: scratchpad/probe.py
+- 읽기 견주기 옛:옛 sq·phone·pg 모두 194·다름 0·exit 0 (scratchpad/ba-*.txt, 손본 ba.sh/cmp.sh). 다음: 화면 목록 둘, 프로필
+- 화면 목록 쓰는 중. focus_order=N 이 한 줄짜리 가벼운 주소. phone 읽기는 UA만 바꿔 카드/늦은 표는 화면(phone) 장면이 본다. 견주기 도구는 못 누르면 종료 1
+- 화면 phone 옛:옛 33장면+DB+밖 다름 0 exit 0. pc 는 590초 안에 첫 장면(/erp/as 100줄)도 안 끝남 → 무거운 주소를 재는 중
+- same_styles 는 다 끝나야 한꺼번에 찍는다(느린 것뿐). pc·tablet 은 뒤에서 돌림: ss-pc.txt ss-tb.txt
+- 프로필 씀(profiles/as_board.py), ruff·test_area_tools 돌림. 다음: 화면 결과 → 최종 읽기 옛:옛 셋 → 새 스위치
+- p1a-scenes.md 씀. 뒤에서 읽기 여섯(ba-sq phone pg nsq nphone npg) 도는 중. 다음: 화면 새 스위치 셋, 프로필 누를 것 확인(side_by_side)
+- 읽기 다시: 194 가운데 1줄씩 'SQL n→n+1'(내용 같음, 돌 때마다 다른 주소). 까닭 짐작: as_tab_access 60초·찾기 칸 120초 기억이 진짜 시계라 서버 둘의 만료 자리가 갈림(CPU 붐빔). 그 주소만 짧게 다시 돌려 확인 중(few.txt)
+- pc·tablet 옛:옛 결과: 화면이 달라진 곳 0. 못 누른 것 pc 1(기사 19번), tablet 23(표 대신 카드가 보임) → 휴대폰 목록을 tablet 에도 쓰기로 시험. SQL +1 까닭 후보: menu_choice 30초 기억
+- few.txt 짧은 목록 옛:옛 0, 새 0. 다음: p1a-cmp 의 menu_choice _TTL_SEC 를 잠깐 늘려(확인 뒤 git restore) 전체가 0 인지로 까닭 확인. tablet 은 무엇이 보이는지 사진으로 확인
+- 확인됨: menu_choice 30초 기억을 늘리면 sq 옛:옛 0, pg 새 0 (ba-tsq, ba-tnpg). 나머지 넷 도는 중. 끝나면 p1a-cmp 에서 git restore foms/services/common/menu_choice.py
+- 읽기 여섯 모두 기억을 늘린 사본에서 194·다름 0·exit 0 (ba-t*.txt), restore 함. 태블릿(1280)은 따로 된 태블릿 카드가 보임(표·폰카드 숨음) → PC 목록의 누를 것을 '표 선택자, 태블릿 선택자' 쉼표로 묶는 중
+- 정함: 새 파일은 안 만들고, PC 목록의 누를 것에 태블릿 카드(.foms-as-compare-*) 선택자를 쉼표로 덧붙여 태블릿도 본다
+- PC 목록 고침(쉼표). clicks.txt 만 먼저 pc·tablet 시험(ss-kpc, ss-ktb), 그다음 전체 pc/tablet/phone 옛:옛·새
+- clicks 24장면 pc·tablet 모두 exit 0. 뒤에서 최종 도는 중: fpc ftb(옛:옛) → npc ntb(새) → nph(새) → side_by_side(sbs.txt)
+- 프로필 태블릿 누를 것 고침(p1a 에만). 뒤 견주기가 끝나면 cmp.sh → side_by_side 다시
+- PC 목록에서 @as_installer 지역 줄 뺌(기사 화면은 폰만). 최종 목록으로 fpc→ftb→npc→ntb→nph→sbs 하나씩 다시(뒤에서)
+- fpc(옛:옛 PC 최종) exit 0
+- ftb exit 0. npc 끝남(아래 확인)

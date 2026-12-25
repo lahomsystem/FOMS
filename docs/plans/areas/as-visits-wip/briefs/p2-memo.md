@@ -1,0 +1,17 @@
+# p2 메모
+- 사본 /tmp/p2 뜸(시작 d5dc9acab). 본보기 completion_paths.py 읽음.
+- 바탕(고치기 전): 옛 1 failed/2251 passed (test_confirm_drawing_gate main_axis: 새 cycle_run.py 가 고정 목록에 없음). 로그 p2-base-old.log, p2-base-as_board.log, p2-base-as_visits.log
+- 도구: /tmp/briefs/names.py(옛 이름→새 모듈). 이제 표 둘을 쓰고 시험을 스크립트로 고친다(p2-convert.py)
+- 표 둘 씀(as_visits_paths/as_board_paths, source(옛경로)/files(옛경로)/patch_target). 확인 스크립트 p2-check.py. 다음 p2-convert.py 로 import 바꾸기
+- p2-convert.py 돌림(한 번만!). 이제 모듈 import 손으로, 그다음 글 읽기
+- p2-hand1.py(모듈 import·바꿔치기) 돌림(한 번만)
+- p2-hand2.py(맨 위 import 더하기, addimp.py) 끝. 다음 글 읽기 바꾸기
+- p2-text.py(글 읽기 자동) 돌림(한 번만). ruff F841/F401 정리 뒤 남은 글 읽기 손으로(p2-text.txt)
+- hand3·hand4 한 번 돌림(글 읽기 손으로 고침 끝), 다음 pytest
+- 옛 코드 113개 파일 초록(p2-off1.log). 다음: 스위치 켜고, 저장 모양 시험
+- 스위치 켠 1차: 남은 빨강 as_board 1종(sanitize 정본), as_visits 3종(sanitize·test_leaf_reader·test_delete_is_soft) 고치는 중
+- 3종 고침 · test_saved_shape.py 씀(4가지 스위치). 다음 일부러 틀리기, 목록, 전체
+- 목록 둘 씀, p2-l-*.txt=풀린 목록. 다음 전체(p2-F-*.log)
+- 전체 돌리는 중(bg p2-full.sh). 일부러 틀리기 7종 옛·새 모두 빨개짐
+- as_board 옛: 2 failed(ratchet 지연 import, clean_area) 3452 passed, 둘 다 서버 코드 몫. 나머지 3번 도는 중(p2-F)
+- 전체 4번 끝(모두 2 failed: 서버 코드 몫). 보고만 남음

@@ -102,10 +102,22 @@
         "templates/cs/partials/as_round_chart.html"
       ]
     },
-    "templates/as_visits/macros.html": {
-      "about": "AS 화면과 저장 답이 함께 쓰는 조각.",
+    "templates/as_board/round_chart_round.html": {
+      "about": "AS 기록 창의 회차 하나를 그리는 조각.",
+      "from": [
+        "templates/cs/partials/as_round_chart.html:13-132"
+      ]
+    },
+    "templates/as_visits/macros_cells.html": {
+      "about": "AS 목록과 카드의 칸 조각.",
       "from": [
         "templates/cs/partials/as_card_macros.html"
+      ]
+    },
+    "templates/as_visits/macros_history.html": {
+      "about": "AS 기록 조각.",
+      "from": [
+        "templates/cs/partials/as_card_macros.html:34-223"
       ]
     },
     "templates/as_visits/billing_badge.html": {
@@ -274,7 +286,8 @@
     "templates/as_board/tablet_compare.html",
     "templates/as_board/timeline.html",
     "templates/as_visits/billing_badge.html",
-    "templates/as_visits/macros.html",
+    "templates/as_visits/macros_cells.html",
+    "templates/as_visits/macros_history.html",
     "templates/as_visits/timeline_cell.html",
     "templates/as_visits/timeline_entry.html",
     "frontend/as_board/apply-response.ts",
@@ -326,7 +339,6 @@
     "frontend/as_board/timeline-cell.ts",
     "frontend/as_board/timeline.ts",
     "frontend/as_board/upload-cards.ts",
-    "templates/layout.html",
     "templates/partials/shared/layout_head.html",
     "static/js/cs/as-attachment-order.js",
     "static/js/cs/as-push-confirm.js",
@@ -337,7 +349,8 @@
     "static/js/orders/erp-as-cancel.js",
     "static/js/orders/erp-as-close-no-visit.js",
     "static/js/foms/tablet-as-compare.js",
-    "static/js/foms/as-camera-bar.js"
+    "static/js/foms/as-camera-bar.js",
+    "templates/as_board/round_chart_round.html"
   ],
   "assets": {
     "css/components/foms-as-timeline.css": "dist/as-board.css",

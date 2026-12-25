@@ -143,8 +143,32 @@ _SERVER = {
     ],
 }
 
+#: 템플릿 안에 적히는 이름. 싣는 줄과 include 줄을 찾는 시험이 쓴다.
+_NAMES_IN_PAGE = {
+    "js/cs/as-dashboard.js": ("js/cs/as-dashboard.js", "dist/as-board.js"),
+    **{
+        old: (old, "dist/as-board.css")
+        for old in ("css/contexts/cs/as-dashboard-body.css", "css/components/foms-as-mobile-card.css")
+    },
+    "cs/partials/as_push_confirm_modal.html": (
+        "cs/partials/as_push_confirm_modal.html",
+        "as_board/push_confirm.html",
+    ),
+    "cs/partials/as_mobile_order_card.html": (
+        "cs/partials/as_mobile_order_card.html",
+        "as_board/phone_card.html",
+    ),
+    "cs/partials/as_mobile_controls.html": (
+        "cs/partials/as_mobile_controls.html",
+        "as_board/phone_controls.html",
+    ),
+}
+
 _TABLE = AreaPaths(
-    "as_board", _CODE, _PATCHES, file_places({**_SERVER, **_TEMPLATES, **_STYLES})
+    "as_board",
+    _CODE,
+    _PATCHES,
+    {**file_places({**_SERVER, **_TEMPLATES, **_STYLES}), **_NAMES_IN_PAGE},
 )
 
 
@@ -155,6 +179,13 @@ def __getattr__(name: str) -> Any:
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """바꿔치기할 (모듈, 속성 이름)을 준다."""
     return _TABLE.patch_target(name)
+
+
+def name_in_page(old_name: str) -> str:
+    """템플릿 안에 적힌 옛 이름을 적으면 지금 시험할 템플릿에 적힌 이름을 준다."""
+    if old_name in _NAMES_IN_PAGE:
+        return _TABLE.get(old_name)
+    return as_visits_paths.name_in_page(old_name)
 
 
 def files(old_path: str) -> list[Path]:

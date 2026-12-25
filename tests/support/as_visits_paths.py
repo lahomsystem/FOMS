@@ -210,6 +210,19 @@ _TABLE = AreaPaths(
     ),
 )
 
+#: 라우트와 템플릿 안에 적히는 템플릿 이름.
+_NAMES_IN_PAGE = AreaPaths(
+    "as_visits",
+    {},
+    {},
+    {
+        "cs/partials/as_timeline_cell_partial.html": (
+            "cs/partials/as_timeline_cell_partial.html",
+            "as_visits/timeline_cell.html",
+        ),
+    },
+)
+
 #: 이 표에 적힌 옛 파일 경로.
 FILE_NAMES = frozenset(_TABLE.files)
 
@@ -221,6 +234,11 @@ def __getattr__(name: str) -> Any:
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """바꿔치기할 (모듈, 속성 이름)을 준다."""
     return _TABLE.patch_target(name)
+
+
+def name_in_page(old_name: str) -> str:
+    """코드에 적힌 옛 템플릿 이름을 적으면 지금 시험할 코드에 적힌 이름을 준다."""
+    return _NAMES_IN_PAGE.get(old_name)
 
 
 def files(old_path: str) -> list[Path]:

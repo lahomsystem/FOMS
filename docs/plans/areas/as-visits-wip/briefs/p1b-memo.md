@@ -1,0 +1,14 @@
+# p1b 메모
+- 폴더 /tmp/p1b (HEAD d5dc9acab). 만들 파일 셋: tools/qa/fixtures/as_visits.py · tools/qa/urls/as_visits_write.txt · tools/qa/profiles/as_visits.py
+- 라우트 읽기 끝: 요청 열쇠는 본문 idempotency_key 로도 받는다.
+- 다음: 준비물 → 주소 목록 → 프로필 → 옛 대 옛 → 새 코드 → ruff → p1b-scenes.md → SubagentHandback
+- 창 요약 뒤: 주문은 POST /add(form create_mode=ERP_ORDER, structured_data_json) + /workflow/stage-override 로 만든다. "남이 저장 중"은 pg 에서 심는 프로그램이 행을 잡고 있게 해 503 확인(그래서 두 묶음 모두 pg). 영업 택배 주소는 /api/orders/<id>/sales-delivery(as/ 아님).
+- /add 302 까닭: 관리자는 sales_owner_id 필수. seller= 로 고침
+- 준비물 뜬다(종료 0). 번호는 /tmp/claude-0/-home-user-FOMS/4078b78e-5353-589b-9533-0e26f7ef7a41/scratchpad/p1b/up.log. 다음: 새 스위치 번호 비교 뒤 주소 목록
+- 주소 목록 · 프로필 초안 씀. 옛 대 옛(pg) 돌려 기대 상태 맞추는 중. 목록은 이제 직접 고친다
+- 옛 대 옛 1차(pg): 비교 162 다름 7(모두 기대 번호 틀림). 도는 명령: bash $S/oo.sh <시각> <로그>. 옛 결함 후보: 남이 저장 중 접수 500(503 아님) · 기록 쓰기/택배 전달을 같은 열쇠로 두 번 → 500 · 지운 기록을 고칠 수 있음(200)
+- 옛 대 옛 16일 pg: 비교 164 다름 0 종료 0 (oo3.log). 다음: 답 내용 눈으로 확인, 새해, 새 코드
+- 새 코드 견주기(DAY,pg) see.py: 종료 0, new1.log / 답 본문 bodies.txt. EGRESS [] 양쪽. 다음: 답 본문 읽기, 새해, compare_area, ruff, 시험
+- 정리함(field, who 뺌). 새해 옛대옛 종료 0(ny.log, 비교 164 다름 0). 두 번 보낸 것 저장 1번 확인. 다음: root 고치기 → compare_area(뒤에서, area.log) → 16일 옛대옛 다시(oo4.log) → ruff · 시험 → scenes.md → 보고
+- scenes.md 씀, root=.erp-as-dashboard 로 고침. area 견주기 뒤에서 도는 중(area.log)
+- compare_area 두 시각 종료 0(같음 2, area.log). 다음: oo4 · 시험 · 보고

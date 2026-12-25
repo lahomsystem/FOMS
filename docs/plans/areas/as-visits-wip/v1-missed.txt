@@ -1,0 +1,12 @@
+125 놓침 11 이상 [] 92초
+log_view.py:118 숫자에 1 을 더함 | recent_limit: int = 8, | => | recent_limit: int = 9,
+log_view.py:141 key 를 안 넘김 | ranked.sort(key=lambda item: (item[0], item[1]), reverse=True) | => | ranked.sort(key=None, reverse=True)
+axis.py:23 and 에서 isinstance(transitions, list) 를 뺌 | if isinstance(transitions, list) and transitions: | => | if ((transitions)):
+axis.py:26 str() 를 뺌 | to = str(last.get("to") or "").strip() | => | to = (last.get("to") or "").strip()
+axis.py:26 or 에서 "" 를 뺌 | to = str(last.get("to") or "").strip() | => | to = str(((last.get("to")))).strip()
+axis.py:26 글자를 바꿈 | to = str(last.get("to") or "").strip() | => | to = str(last.get("to") or "X").strip()
+axis.py:36 or 에서 not isinstance(cycles, list) 를 뺌 | if not isinstance(cycles, list) or not current_id: | => | if ((not current_id)):
+axis.py:36 or 에서 not current_id 를 뺌 | if not isinstance(cycles, list) or not current_id: | => | if ((not isinstance(cycles, list))):
+axis.py:36 or 를 and 로 | if not isinstance(cycles, list) or not current_id: | => | if ((not isinstance(cycles, list)) and (not current_id)):
+axis.py:39 and 에서 isinstance(c, dict) 를 뺌 | (c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == current_id), | => | (c for c in cycles if ((c.get("cycle_id") == current_id))),
+status.py:23 or 에서 not current_id 를 뺌 | if not current_id or not isinstance(cycles, list): | => | if ((not isinstance(cycles, list))):

@@ -6,6 +6,7 @@ from db import db_session
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 
@@ -108,7 +109,7 @@ def test_as_dashboard_script_runs_after_erp_shell_fragment_swap():
     """AS fragment 재삽입 뒤에도 날짜/일정찾기 이벤트가 다시 붙어야 한다."""
     template = as_source("templates/cs/partials/as_dashboard_body.html")
     # 프래그먼트는 외부 모듈을 src로 참조 → erp-shell activateScripts가 swap마다 재실행한다.
-    assert "js/cs/as-dashboard.js" in template
+    assert name_in_page("js/cs/as-dashboard.js") in template
     src = _as_surface_src()
 
     assert "function initAsDashboard()" in src

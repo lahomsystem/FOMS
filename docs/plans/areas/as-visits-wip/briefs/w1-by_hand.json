@@ -1,0 +1,10 @@
+{
+  "register_as_from_payload": {
+    "why": "345줄 함수를 요청 읽기 · 접수 기록 쓰기 · 변경 기록 · 알림 · 답으로 나눴다. 저장하는 값과 알림의 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_register_callers_same.py::test_partner_labels"
+  },
+  "api_as_register": {
+    "why": "권한과 409 확인, 시공 먼저 끝내기, 시공방 보내기를 작은 함수로 나눴다. 답은 전과 같다.",
+    "test": "tests/areas/as_visits/test_register_callers_same.py::test_installer_closes_the_order_and_keeps_workers"
+  }
+}

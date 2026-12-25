@@ -1,0 +1,134 @@
+841 놓침 129 이상 [] 465초
+round_chart.py:19 숫자에 1 을 더함 | start: int = 0, | => | start: int = 1,
+round_chart.py:44 or 에서 [] 를 뺌 | rounds = group.get("rounds") or [] | => | rounds = ((group.get("rounds")))
+round_chart.py:67 or 에서 [] 를 뺌 | cycles = ((sd.get("as_lifecycle") or {}).get("cycles") or []) if isinstance(sd.get("as_lifecycle"), dict) else [] | => | cycles = ((((sd.get("as_lifecycle") or {}).get("cycles")))) if isinstance(sd.get("as_lifecycle"), dict) else []
+round_chart.py:67 or 에서 {} 를 뺌 | cycles = ((sd.get("as_lifecycle") or {}).get("cycles") or []) if isinstance(sd.get("as_lifecycle"), dict) else [] | => | cycles = ((((sd.get("as_lifecycle")))).get("cycles") or []) if isinstance(sd.get("as_lifecycle"), dict) else []
+round_chart.py:67 조건을 늘 참으로 | cycles = ((sd.get("as_lifecycle") or {}).get("cycles") or []) if isinstance(sd.get("as_lifecycle"), dict) else [] | => | cycles = ((sd.get("as_lifecycle") or {}).get("cycles") or []) if True else []
+round_chart.py:68 거르는 조건을 뺌 | first = next((c for c in cycles if isinstance(c, dict)), None) | => | first = next((c for c in cycles if True), None)
+round_chart.py:69 or 에서 first is None 를 뺌 | if first is None or is_history_unknown(first): | => | if ((is_history_unknown(first))):
+round_chart.py:71 str() 를 뺌 | first_text = str(first.get("initial_content") or "").strip() | => | first_text = (first.get("initial_content") or "").strip()
+round_chart.py:71 .strip() 를 뺌 | first_text = str(first.get("initial_content") or "").strip() | => | first_text = str(first.get("initial_content") or "")
+round_chart.py:71 or 에서 "" 를 뺌 | first_text = str(first.get("initial_content") or "").strip() | => | first_text = str(((first.get("initial_content")))).strip()
+round_chart.py:71 글자를 바꿈 | first_text = str(first.get("initial_content") or "").strip() | => | first_text = str(first.get("initial_content") or "X").strip()
+round_chart.py:72 or 에서 {} 를 뺌 | shipment = sd.get("shipment") or {} | => | shipment = ((sd.get("shipment")))
+round_chart.py:73 조건을 늘 참으로 | entries = shipment.get("as_log") if isinstance(shipment.get("as_log"), list) else [] | => | entries = shipment.get("as_log") if True else []
+round_chart.py:75 and 에서 isinstance(e, dict) 를 뺌 | if (isinstance(e, dict) and e.get("legacy") is True and e.get("deleted") is not True
+                and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | if (((e.get("legacy") is True) and (e.get("deleted") is not True) and (str(e.get("text") or "").strip()) and (str(e.get("text") or "").strip() != first_text))):
+round_chart.py:75 and 에서 str(e.get("text") or "").strip() 를 뺌 | if (isinstance(e, dict) and e.get("legacy") is True and e.get("deleted") is not True
+                and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | if (((isinstance(e, dict)) and (e.get("legacy") is True) and (e.get("deleted") is not True) and (str(e.get("text") or "").strip() != first_text))):
+round_chart.py:76 .strip() 를 뺌 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and str(e.get("text") or "") and str(e.get("text") or "").strip() != first_text):
+round_chart.py:76 str() 를 뺌 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and (e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text):
+round_chart.py:76 or 에서 "" 를 뺌 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and str(((e.get("text")))).strip() and str(e.get("text") or "").strip() != first_text):
+round_chart.py:76 글자를 바꿈 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and str(e.get("text") or "X").strip() and str(e.get("text") or "").strip() != first_text):
+round_chart.py:76 str() 를 뺌 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and str(e.get("text") or "").strip() and (e.get("text") or "").strip() != first_text):
+round_chart.py:76 or 에서 "" 를 뺌 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and str(e.get("text") or "").strip() and str(((e.get("text")))).strip() != first_text):
+round_chart.py:76 글자를 바꿈 | and str(e.get("text") or "").strip() and str(e.get("text") or "").strip() != first_text): | => | and str(e.get("text") or "").strip() and str(e.get("text") or "X").strip() != first_text):
+round_chart.py:105 and 에서 is_current 를 뺌 | decorate=decorate, current_completed=is_current and completed) | => | decorate=decorate, current_completed=((completed)))
+round_chart.py:113 str() 를 뺌 | "rounds": _rounds(str(current.get("cycle_id") or ""), True), | => | "rounds": _rounds((current.get("cycle_id") or ""), True),
+round_chart.py:113 or 에서 "" 를 뺌 | "rounds": _rounds(str(current.get("cycle_id") or ""), True), | => | "rounds": _rounds(str(((current.get("cycle_id")))), True),
+round_chart.py:113 글자를 바꿈 | "rounds": _rounds(str(current.get("cycle_id") or ""), True), | => | "rounds": _rounds(str(current.get("cycle_id") or "X"), True),
+round_chart.py:118 str() 를 뺌 | "rounds": _rounds(str(summary.get("cycle_id") or ""), False), | => | "rounds": _rounds((summary.get("cycle_id") or ""), False),
+round_chart.py:118 or 에서 "" 를 뺌 | "rounds": _rounds(str(summary.get("cycle_id") or ""), False), | => | "rounds": _rounds(str(((summary.get("cycle_id")))), False),
+round_chart.py:118 글자를 바꿈 | "rounds": _rounds(str(summary.get("cycle_id") or ""), False), | => | "rounds": _rounds(str(summary.get("cycle_id") or "X"), False),
+round_chart.py:156 str() 를 뺌 | cur_id = str(cur.get("cycle_id") or "") | => | cur_id = (cur.get("cycle_id") or "")
+round_chart.py:156 or 에서 "" 를 뺌 | cur_id = str(cur.get("cycle_id") or "") | => | cur_id = str(((cur.get("cycle_id"))))
+round_chart.py:156 글자를 바꿈 | cur_id = str(cur.get("cycle_id") or "") | => | cur_id = str(cur.get("cycle_id") or "X")
+round_chart.py:160 str() 를 뺌 | found = left.pop(str(summary.get("cycle_id") or ""), None) | => | found = left.pop((summary.get("cycle_id") or ""), None)
+round_chart.py:160 or 에서 "" 를 뺌 | found = left.pop(str(summary.get("cycle_id") or ""), None) | => | found = left.pop(str(((summary.get("cycle_id")))), None)
+round_chart.py:160 글자를 바꿈 | found = left.pop(str(summary.get("cycle_id") or ""), None) | => | found = left.pop(str(summary.get("cycle_id") or "X"), None)
+round_chart.py:162 str() 를 뺌 | past[str(summary.get("cycle_id") or "")] = found[2] | => | past[(summary.get("cycle_id") or "")] = found[2]
+round_chart.py:162 or 에서 "" 를 뺌 | past[str(summary.get("cycle_id") or "")] = found[2] | => | past[str(((summary.get("cycle_id"))))] = found[2]
+round_chart.py:162 글자를 바꿈 | past[str(summary.get("cycle_id") or "")] = found[2] | => | past[str(summary.get("cycle_id") or "X")] = found[2]
+round_chart.py:164 or 에서 "" 를 뺌 | round_people.setdefault((cycle_key, round_no), []).append((entry.get("ts") or "", idx, entry)) | => | round_people.setdefault((cycle_key, round_no), []).append((((entry.get("ts"))), idx, entry))
+round_chart.py:164 글자를 바꿈 | round_people.setdefault((cycle_key, round_no), []).append((entry.get("ts") or "", idx, entry)) | => | round_people.setdefault((cycle_key, round_no), []).append((entry.get("ts") or "X", idx, entry))
+round_chart.py:172 and 에서 cycle is not None 를 뺌 | return cycle is not None and cycle_status(cycle) == AS_COMPLETED | => | return ((cycle_status(cycle) == AS_COMPLETED))
+round_chart.py:183 int() 를 뺌 | return int(open_round["display_no"]) | => | return (open_round["display_no"])
+round_chart.py:196 str() 를 뺌 | cycle_id = str(group["summary"].get("cycle_id") or "") | => | cycle_id = (group["summary"].get("cycle_id") or "")
+round_chart.py:196 or 에서 "" 를 뺌 | cycle_id = str(group["summary"].get("cycle_id") or "") | => | cycle_id = str(((group["summary"].get("cycle_id"))))
+round_chart.py:196 글자를 바꿈 | cycle_id = str(group["summary"].get("cycle_id") or "") | => | cycle_id = str(group["summary"].get("cycle_id") or "X")
+round_chart.py:198 and 에서 not group["is_current"] 를 뺌 | group["reception"] = decorate(past) if past and not group["is_current"] else None | => | group["reception"] = decorate(past) if ((past)) else None
+round_parts.py:16 글자를 바꿈 | _BILLING_MARKERS = ("무상 확정", "유상 확정", "미정 처리", "전환") | => | _BILLING_MARKERS = ("무상 확정", "유상 확정", "미정 처리X", "전환")
+round_parts.py:16 글자를 바꿈 | _BILLING_MARKERS = ("무상 확정", "유상 확정", "미정 처리", "전환") | => | _BILLING_MARKERS = ("무상 확정", "유상 확정", "미정 처리", "전환X")
+round_parts.py:23 숫자에 1 을 더함 | _PREVIEW_MAX = 60 | => | _PREVIEW_MAX = 61
+round_parts.py:33 .strip() 를 뺌 | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ").strip() | => | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ")
+round_parts.py:33 .replace() 를 뺌 | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ").strip() | => | text = as_content_html_to_text(raw, already_sanitized=True).strip()
+round_parts.py:33 글자를 바꿈 | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ").strip() | => | text = as_content_html_to_text(raw, already_sanitized=True).replace("\nX", " ").strip()
+round_parts.py:33 참 · 거짓을 뒤집음 | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ").strip() | => | text = as_content_html_to_text(raw, already_sanitized=False).replace("\n", " ").strip()
+round_parts.py:33 글자를 바꿈 | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ").strip() | => | text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " X").strip()
+round_parts.py:34 > 를 >= 로 | if len(text) > limit: | => | if len(text) >= limit:
+round_parts.py:35 .rstrip() 를 뺌 | return text[:limit].rstrip() + "…" | => | return text[:limit] + "…"
+round_parts.py:41 .strip() 를 뺌 | stripped = (text or "").strip() | => | stripped = text or ""
+round_parts.py:41 or 에서 "" 를 뺌 | stripped = (text or "").strip() | => | stripped = (((text))).strip()
+round_parts.py:41 글자를 바꿈 | stripped = (text or "").strip() | => | stripped = (text or "X").strip()
+round_parts.py:75 숫자에 1 을 더함 | return raw if isinstance(raw, int) and raw >= 1 else 1 | => | return raw if isinstance(raw, int) and raw >= 2 else 1
+round_parts.py:75 >= 를 > 로 | return raw if isinstance(raw, int) and raw >= 1 else 1 | => | return raw if isinstance(raw, int) and raw > 1 else 1
+round_parts.py:86 str() 를 뺌 | return str(raw) if raw else "" | => | return (raw) if raw else ""
+round_parts.py:108 글자를 바꿈 | return "" | => | return "X"
+round_parts.py:109 or 에서 [] 를 뺌 | cycles = [c for c in (lifecycle.get("cycles") or []) if isinstance(c, dict)] | => | cycles = [c for c in (((lifecycle.get("cycles")))) if isinstance(c, dict)]
+round_parts.py:109 거르는 조건을 뺌 | cycles = [c for c in (lifecycle.get("cycles") or []) if isinstance(c, dict)] | => | cycles = [c for c in (lifecycle.get("cycles") or []) if True]
+round_parts.py:112 str() 를 뺌 | only = str(cycles[0].get("cycle_id") or "") | => | only = (cycles[0].get("cycle_id") or "")
+round_parts.py:112 or 에서 "" 를 뺌 | only = str(cycles[0].get("cycle_id") or "") | => | only = str(((cycles[0].get("cycle_id"))))
+round_parts.py:112 글자를 바꿈 | only = str(cycles[0].get("cycle_id") or "") | => | only = str(cycles[0].get("cycle_id") or "X")
+round_parts.py:113 and 에서 only 를 뺌 | return only if only and only == str(lifecycle.get("current_cycle_id") or "") else "" | => | return only if ((only == str(lifecycle.get("current_cycle_id") or ""))) else ""
+round_parts.py:113 str() 를 뺌 | return only if only and only == str(lifecycle.get("current_cycle_id") or "") else "" | => | return only if only and only == (lifecycle.get("current_cycle_id") or "") else ""
+round_parts.py:113 or 에서 "" 를 뺌 | return only if only and only == str(lifecycle.get("current_cycle_id") or "") else "" | => | return only if only and only == str(((lifecycle.get("current_cycle_id")))) else ""
+round_parts.py:113 글자를 바꿈 | return only if only and only == str(lifecycle.get("current_cycle_id") or "") else "" | => | return only if only and only == str(lifecycle.get("current_cycle_id") or "") else "X"
+round_parts.py:113 글자를 바꿈 | return only if only and only == str(lifecycle.get("current_cycle_id") or "") else "" | => | return only if only and only == str(lifecycle.get("current_cycle_id") or "X") else ""
+round_parts.py:137 str() 를 뺌 | text = str(e.get("text") or "").strip() | => | text = (e.get("text") or "").strip()
+round_parts.py:137 .strip() 를 뺌 | text = str(e.get("text") or "").strip() | => | text = str(e.get("text") or "")
+round_parts.py:137 or 에서 "" 를 뺌 | text = str(e.get("text") or "").strip() | => | text = str(((e.get("text")))).strip()
+round_parts.py:137 글자를 바꿈 | text = str(e.get("text") or "").strip() | => | text = str(e.get("text") or "X").strip()
+round_parts.py:139 .strip() 를 뺌 | return text.split(":", 1)[1].strip() | => | return text.split(":", 1)[1]
+round_parts.py:139 숫자에 1 을 더함 | return text.split(":", 1)[1].strip() | => | return text.split(":", 2)[1].strip()
+round_parts.py:157 글자를 바꿈 | return "" | => | return "X"
+round_parts.py:213 key 를 안 넘김 | return [e for _, _, e in sorted(entries, key=lambda t: (t[0], t[1]), reverse=True)] | => | return [e for _, _, e in sorted(entries, key=None, reverse=True)]
+round_parts.py:237 and 에서 is_current 를 뺌 | "completed": is_current and current_completed and verdict is None, | => | "completed": ((current_completed) and (verdict is None)),
+round_parts.py:257 참 · 거짓을 뒤집음 | current_completed: bool = False, | => | current_completed: bool = True,
+round_entries.py:43 str() 를 뺌 | files = files_map.get(str(entry.get("id") or "")) | => | files = files_map.get((entry.get("id") or ""))
+round_entries.py:43 or 에서 "" 를 뺌 | files = files_map.get(str(entry.get("id") or "")) | => | files = files_map.get(str(((entry.get("id")))))
+round_entries.py:43 글자를 바꿈 | files = files_map.get(str(entry.get("id") or "")) | => | files = files_map.get(str(entry.get("id") or "X"))
+round_entries.py:59 조건을 늘 참으로 | done = installer_done_entry(sd, cyc) if isinstance(cyc, dict) else None | => | done = installer_done_entry(sd, cyc) if True else None
+round_entries.py:60 and 에서 done.get("id") 를 뺌 | if done and done.get("id"): | => | if ((done)):
+round_entries.py:61 str() 를 뺌 | found[str(done["id"])] = str(cyc.get("cycle_id") or "") | => | found[(done["id"])] = str(cyc.get("cycle_id") or "")
+round_entries.py:61 str() 를 뺌 | found[str(done["id"])] = str(cyc.get("cycle_id") or "") | => | found[str(done["id"])] = (cyc.get("cycle_id") or "")
+round_entries.py:61 or 에서 "" 를 뺌 | found[str(done["id"])] = str(cyc.get("cycle_id") or "") | => | found[str(done["id"])] = str(((cyc.get("cycle_id"))))
+round_entries.py:61 글자를 바꿈 | found[str(done["id"])] = str(cyc.get("cycle_id") or "") | => | found[str(done["id"])] = str(cyc.get("cycle_id") or "X")
+round_entries.py:69 or 에서 "" 를 뺌 | out.people.setdefault(key, []).append((prev.get("ts") or "", -1, prev)) | => | out.people.setdefault(key, []).append((((prev.get("ts"))), -1, prev))
+round_entries.py:69 숫자에 1 을 더함 | out.people.setdefault(key, []).append((prev.get("ts") or "", -1, prev)) | => | out.people.setdefault(key, []).append((prev.get("ts") or "", -2, prev))
+round_entries.py:69 글자를 바꿈 | out.people.setdefault(key, []).append((prev.get("ts") or "", -1, prev)) | => | out.people.setdefault(key, []).append((prev.get("ts") or "X", -1, prev))
+round_entries.py:88 str() 를 뺌 | entry_id = str(e.get("id") or "") | => | entry_id = (e.get("id") or "")
+round_entries.py:88 or 에서 "" 를 뺌 | entry_id = str(e.get("id") or "") | => | entry_id = str(((e.get("id"))))
+round_entries.py:88 글자를 바꿈 | entry_id = str(e.get("id") or "") | => | entry_id = str(e.get("id") or "X")
+round_entries.py:95 str() 를 뺌 | out.histories[_classify_system_entry(str(e.get("text") or ""))].append(decorate(e)) | => | out.histories[_classify_system_entry((e.get("text") or ""))].append(decorate(e))
+round_entries.py:95 or 에서 "" 를 뺌 | out.histories[_classify_system_entry(str(e.get("text") or ""))].append(decorate(e)) | => | out.histories[_classify_system_entry(str(((e.get("text")))))].append(decorate(e))
+round_entries.py:95 글자를 바꿈 | out.histories[_classify_system_entry(str(e.get("text") or ""))].append(decorate(e)) | => | out.histories[_classify_system_entry(str(e.get("text") or "X"))].append(decorate(e))
+round_card.py:19 str() 를 뺌 | date = str(as_visit.get("date") or "").strip() or str(shipment.get("as_visit_date") or "").strip() | => | date = (as_visit.get("date") or "").strip() or str(shipment.get("as_visit_date") or "").strip()
+round_card.py:19 .strip() 를 뺌 | date = str(as_visit.get("date") or "").strip() or str(shipment.get("as_visit_date") or "").strip() | => | date = str(as_visit.get("date") or "") or str(shipment.get("as_visit_date") or "").strip()
+round_card.py:19 str() 를 뺌 | date = str(as_visit.get("date") or "").strip() or str(shipment.get("as_visit_date") or "").strip() | => | date = str(as_visit.get("date") or "").strip() or (shipment.get("as_visit_date") or "").strip()
+round_card.py:26 조건을 늘 참으로 | availability = raw if isinstance(raw, dict) and raw else None | => | availability = raw if True else None
+round_card.py:26 and 에서 isinstance(raw, dict) 를 뺌 | availability = raw if isinstance(raw, dict) and raw else None | => | availability = raw if ((raw)) else None
+round_card.py:26 and 에서 raw 를 뺌 | availability = raw if isinstance(raw, dict) and raw else None | => | availability = raw if ((isinstance(raw, dict))) else None
+round_card.py:26 and 를 or 로 | availability = raw if isinstance(raw, dict) and raw else None | => | availability = raw if ((isinstance(raw, dict)) or (raw)) else None
+round_card.py:30 str() 를 뺌 | "note": str(values.get("note") or "").strip(), | => | "note": (values.get("note") or "").strip(),
+round_card.py:33 str() 를 뺌 | "days": str(values.get("days") or "").strip(), | => | "days": (values.get("days") or "").strip(),
+round_card.py:33 .strip() 를 뺌 | "days": str(values.get("days") or "").strip(), | => | "days": str(values.get("days") or ""),
+round_card.py:34 str() 를 뺌 | "time": str(values.get("time") or "").strip(), | => | "time": (values.get("time") or "").strip(),
+round_card.py:34 .strip() 를 뺌 | "time": str(values.get("time") or "").strip(), | => | "time": str(values.get("time") or ""),
+round_card.py:34 or 에서 values.get("time") 를 뺌 | "time": str(values.get("time") or "").strip(), | => | "time": str(((""))).strip(),
+round_card.py:34 글자를 바꿈 | "time": str(values.get("time") or "").strip(), | => | "time": str(values.get("timeX") or "").strip(),
+round_card.py:46 str() 를 뺌 | "time": str(as_visit.get("time") or "").strip(), | => | "time": (as_visit.get("time") or "").strip(),
+round_card.py:46 .strip() 를 뺌 | "time": str(as_visit.get("time") or "").strip(), | => | "time": str(as_visit.get("time") or ""),
+round_card.py:66 str() 를 뺌 | content = str((sd.get("shipment") or {}).get("as_content") or "") | => | content = ((sd.get("shipment") or {}).get("as_content") or "")
+round_card.py:66 or 에서 "" 를 뺌 | content = str((sd.get("shipment") or {}).get("as_content") or "") | => | content = str((((sd.get("shipment") or {}).get("as_content"))))
+round_card.py:66 글자를 바꿈 | content = str((sd.get("shipment") or {}).get("as_content") or "") | => | content = str((sd.get("shipment") or {}).get("as_content") or "X")
+round_card.py:67 조건을 늘 거짓으로 | if not cycle_id or not content: | => | if False:
+round_card.py:67 or 에서 not cycle_id 를 뺌 | if not cycle_id or not content: | => | if ((not content)):
+round_card.py:67 or 를 and 로 | if not cycle_id or not content: | => | if ((not cycle_id) and (not content)):
+round_card.py:67 or 에서 not content 를 뺌 | if not cycle_id or not content: | => | if ((not cycle_id)):
+round_card.py:70 and 에서 isinstance(e, dict) 를 뺌 | isinstance(e, dict) and e.get("deleted") is True and e.get("type") == "reception"
+        and e.get("cycle_id") == cycle_id and str(e.get("text") or "") == content | => | ((e.get("deleted") is True) and (e.get("type") == "reception") and (e.get("cycle_id") == cycle_id) and (str(e.get("text") or "") == content))
+round_card.py:70 and 에서 e.get("deleted") is True 를 뺌 | isinstance(e, dict) and e.get("deleted") is True and e.get("type") == "reception"
+        and e.get("cycle_id") == cycle_id and str(e.get("text") or "") == content | => | ((isinstance(e, dict)) and (e.get("type") == "reception") and (e.get("cycle_id") == cycle_id) and (str(e.get("text") or "") == content))
+round_card.py:71 str() 를 뺌 | and e.get("cycle_id") == cycle_id and str(e.get("text") or "") == content | => | and e.get("cycle_id") == cycle_id and (e.get("text") or "") == content
+round_card.py:71 or 에서 "" 를 뺌 | and e.get("cycle_id") == cycle_id and str(e.get("text") or "") == content | => | and e.get("cycle_id") == cycle_id and str(((e.get("text")))) == content
+round_card.py:71 글자를 바꿈 | and e.get("cycle_id") == cycle_id and str(e.get("text") or "") == content | => | and e.get("cycle_id") == cycle_id and str(e.get("text") or "X") == content

@@ -22,6 +22,7 @@ from models import Order
 from functools import partial
 from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 _TODAY = date.today().strftime("%Y-%m-%d")
@@ -227,7 +228,7 @@ def test_as_screen_loads_dashboard_assets_once():
         "css/contexts/cs/as-dashboard-body.css",
         "css/components/foms-as-mobile-card.css",
     ):
-        assert body.count(asset_url_call(asset)) == 1, asset
+        assert body.count(asset_url_call(name_in_page(asset))) == 1, asset
 
 
 def test_healthy_linked_row_renders_unlink_only(client):

@@ -1,0 +1,38 @@
+{
+  "_as_content_expr": {
+    "why": "빈 값을 빈 글자로 바꾸고 HTML 태그를 걷어내는 꼬리가 _as_log_text_expr 과 겹쳐 _plain_text_expr 하나로 모았다. 만드는 SQL 은 전과 같다.",
+    "test": "tests/areas/as_board/test_list_queries_same.py::test_text_expressions"
+  },
+  "_as_log_text_expr": {
+    "why": "빈 값을 빈 글자로 바꾸고 HTML 태그를 걷어내는 꼬리가 _as_content_expr 과 겹쳐 _plain_text_expr 하나로 모았다. 만드는 SQL 은 전과 같다.",
+    "test": "tests/areas/as_board/test_list_queries_same.py::test_text_expressions"
+  },
+  "build_as_tab_count_context": {
+    "why": "65줄이라 고른 묶음 이름을 가리는 부분과 건수를 탭과 요약으로 나누는 부분을 뗐다. 조회 한 번과 키의 차례는 전과 같다.",
+    "test": "tests/areas/as_board/test_list_queries_same.py::test_tab_counts"
+  },
+  "batch_resolve_as_thumbnail_urls": {
+    "why": "첨부를 읽는 조회가 batch_resolve_as_compare_photos 와 겹쳐 _load_as_attachments 하나로 모았다. SQL 은 전과 같다.",
+    "test": "tests/areas/as_board/test_list_queries_same.py::test_thumbnails"
+  },
+  "batch_resolve_as_compare_photos": {
+    "why": "첨부를 읽는 조회가 batch_resolve_as_thumbnail_urls 와 겹쳐 _load_as_attachments 하나로 모았다. SQL 은 전과 같다.",
+    "test": "tests/areas/as_board/test_list_queries_same.py::test_compare_photos"
+  },
+  "_batch_load_ref_measurement_snapshot": {
+    "why": "52줄이라 가장 이른 실측일을 채우는 둘째 조회를 _fill_first_measurement_dates 로 뗐다. 조회 횟수와 SQL 은 전과 같다.",
+    "test": "tests/areas/as_board/test_list_queries_same.py::test_measurement_snapshot"
+  },
+  "apply_sales_delivery_display_fields": {
+    "why": "54줄이라 한 줄에 배정 칸을 다는 부분과 실측일이 바뀌었는지 가리는 부분을 뗐다. 붙는 값과 요약 숫자는 전과 같다.",
+    "test": "tests/areas/as_board/test_list_rows_same.py::test_sales_delivery_fields"
+  },
+  "build_as_mobile_date_view": {
+    "why": "51줄이라 접수일 글, 방문과 완료 칸 글, 지난 날수 셈을 뗐다. 답의 키와 차례는 전과 같다.",
+    "test": "tests/areas/as_board/test_list_rows_same.py::test_mobile_date_view"
+  },
+  "apply_as_dashboard_row_display_fields": {
+    "why": "139줄이라 사진 · 표시 · 기록 요약 · 날짜 · 건과 사람으로 나눴다. 사진 여부 조회는 queries 로 내렸다. 붙는 값, SQL 의 차례, 재는 구간 이름은 전과 같다.",
+    "test": "tests/areas/as_board/test_list_rows_same.py::test_every_row_value"
+  }
+}

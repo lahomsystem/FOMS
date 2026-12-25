@@ -13,6 +13,7 @@ from tests.support.as_board_paths import (
     as_stage_badge_modifier,
     as_thumb_enabled,
     batch_resolve_as_thumbnail_urls,
+    name_in_page,
     patch_target,
     source as as_source,
 )
@@ -164,7 +165,7 @@ def test_as_dashboard_mobile_v2_wiring_contract():
     css_src = as_source("static/css/components/foms-as-mobile-card.css")
 
     # 카드 CSS 링크는 body 파셜에 있어야 fast-tab 프래그먼트(head 없음)에도 실려 FOUC가 없다
-    assert "foms-as-mobile-card.css" in body_src
+    assert name_in_page("css/components/foms-as-mobile-card.css") in body_src
     assert "erp-as-mobile-list__sticky" in body_src
     # 카드 마크업은 공용 단일 카드 파티얼로 이동(SSOT)
     assert "foms-stage-badge{{ r.stage_badge_modifier }}" in card_src
@@ -177,11 +178,11 @@ def test_as_dashboard_mobile_v2_wiring_contract():
     assert "min-width: 0;" in css_src
     # PC식 번호 페이저(무한스크롤 아님)
     assert "render_mobile_pager" in body_src
-    assert "as_mobile_order_card.html" in body_src
+    assert name_in_page("cs/partials/as_mobile_order_card.html") in body_src
     assert "erp-as-mobile-card__date--received erp-pro-order-card__row" not in card_src
     assert "data-foms-mobile-queue-scroll" not in body_src
     assert "data-foms-mobile-queue-sentinel" not in body_src
-    assert body_src.count("as_mobile_controls.html") == 1
+    assert body_src.count(name_in_page("cs/partials/as_mobile_controls.html")) == 1
 
 
 def _css_rule_body(css_src: str, selector: str) -> str:
@@ -409,8 +410,9 @@ def test_as_fast_tab_fragment_includes_card_css(client, monkeypatch):
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     _create_as_order(customer_name="프래그먼트 AS")
 
+    card_css = name_in_page("css/components/foms-as-mobile-card.css")
     full = client.get("/erp/as?tab=incomplete").get_data(as_text=True)
-    assert "foms-as-mobile-card.css" in full
+    assert card_css in full
 
     frag_resp = client.get(
         "/erp/as?tab=incomplete&view=fragment",
@@ -418,7 +420,7 @@ def test_as_fast_tab_fragment_includes_card_css(client, monkeypatch):
     )
     assert frag_resp.status_code == 200
     frag = frag_resp.get_data(as_text=True)
-    assert "foms-as-mobile-card.css" in frag  # 프래그먼트에도 카드 CSS 동반(FOUC 방지)
+    assert card_css in frag  # 프래그먼트에도 카드 CSS 동반(FOUC 방지)
     assert "<html" not in frag.lower()  # 전체 문서가 아닌 부분 스왑이어야
 
 def test_as_x_ignore_is_on_list_containers_not_on_screen_root():

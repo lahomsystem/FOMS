@@ -22,6 +22,7 @@ from models import Order, User
 from functools import partial
 from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -904,9 +905,10 @@ def test_round_chart_file_reorder_is_wired():
 def test_dashboard_js_link_uses_asset_url():
     """SW staticCacheFirst — as-dashboard.js 링크도 `asset_url` 을 거쳐야 실기기가 구버전을 안 쓴다."""
     body = as_source("templates/cs/partials/as_dashboard_body.html")
-    link = [line for line in body.splitlines() if "js/cs/as-dashboard.js" in line]
+    script = name_in_page("js/cs/as-dashboard.js")
+    link = [line for line in body.splitlines() if script in line]
     assert len(link) == 1
-    assert asset_url_call("js/cs/as-dashboard.js") in link[0]
+    assert asset_url_call(script) in link[0]
     assert "defer" in link[0]
 
 
@@ -918,7 +920,7 @@ def test_as_push_confirm_script_uses_asset_url_and_defer():
     assert asset_url_call("js/cs/as-push-confirm.js") in link[0]
     assert "defer" in link[0]
     dash = body.index("js/cs/as-push-confirm.js")
-    after = body.index("js/cs/as-dashboard.js")
+    after = body.index(name_in_page("js/cs/as-dashboard.js"))
     assert dash < after
 
 
@@ -1218,9 +1220,13 @@ def test_delete_button_renders_next_to_edit_with_same_gate():
 
 def test_delete_is_soft_and_hidden_in_one_place():
     """감추기는 build_as_timeline_view 한 곳 — 표면마다 거르면 배지 수와 노출이 갈린다."""
-    src = as_source("foms/services/orders/as_log.py")
-    view = src.split("def build_as_timeline_view", 1)[1]
-    assert 'if e.get("deleted") is True:' in view
+    from tests.support.as_visits_paths import build_as_timeline_view
+
+    kept = {"id": "l1", "type": "memo", "text": "남긴 기록", "ts": "2026-12-01T10:00:00"}
+    hidden = {**kept, "id": "l2", "text": "지운 기록", "deleted": True}
+    view = build_as_timeline_view({"shipment": {"as_log": [kept, hidden]}})
+    assert (view["count"], view["stream_total"]) == (1, 1)
+    assert "지운 기록" not in str(view)
     api = as_source("foms/api/cs/as_orders.py")
     route = api.split("def api_as_log_delete", 1)[1].split("__all__", 1)[0]
     # 소프트 삭제: 플래그만 쓰고 항목을 리스트에서 빼지 않는다.
@@ -1270,4 +1276,4 @@ def test_delete_cell_partial_reuses_the_list_macro():
     partial = as_source("templates/cs/partials/as_timeline_cell_partial.html")
     assert "render_as_timeline_cell" in partial
     api = as_source("foms/api/cs/as_orders.py")
-    assert "cs/partials/as_timeline_cell_partial.html" in api
+    assert name_in_page("cs/partials/as_timeline_cell_partial.html") in api

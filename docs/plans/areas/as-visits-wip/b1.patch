@@ -1,0 +1,1628 @@
+diff --git a/foms/areas/as_board/queries/expr.py b/foms/areas/as_board/queries/expr.py
+index 320aa1214..baa16e8e3 100644
+--- a/foms/areas/as_board/queries/expr.py
++++ b/foms/areas/as_board/queries/expr.py
+@@ -2,6 +2,8 @@
+ 
+ from __future__ import annotations
+ 
++from typing import Any
++
+ from sqlalchemy import String, and_, case, cast, func, or_, select, text
+ from sqlalchemy.sql.elements import ColumnElement
+ 
+@@ -9,7 +11,7 @@ from models import Order
+ 
+ 
+ def _erp_as_completed_condition():
+-    """AS 완료 탭 공통 조건(AS-AXIS-01 — 술어는 AS 축 투영 컬럼)."""
++    """AS 완료 탭 공통 조건 — 주문 상태가 아니라 AS 상태 칸으로 가른다."""
+     return and_(
+         Order.as_axis_status == 'COMPLETED',
+         Order.as_completed_date.isnot(None),
+@@ -58,17 +60,24 @@ def _json_text_expr(*path_parts, dialect_name=''):
+     return cast(Order.structured_data, String)
+ 
+ 
+-def _as_content_expr(field_name='as_content', *, dialect_name='', use_postgres_regex=False):
+-    """structured_data.shipment AS 내용 필드 추출 (검색/탭 판정용)."""
+-    expr = _json_text_expr('shipment', field_name, dialect_name=dialect_name)
++def _plain_text_expr(
++    expr: ColumnElement[Any], *, dialect_name: str, use_postgres_regex: bool
++) -> ColumnElement[Any]:
++    """빈 값은 빈 글자로 바꾸고, PostgreSQL 에서 정규식을 쓸 때는 HTML 태그도 걷어낸다."""
+     expr = func.coalesce(cast(expr, String), '')
+     if dialect_name == 'postgresql' and use_postgres_regex:
+-        # type_=String 필수: 무타입(NullType) 산물끼리 `+` 하면 SQLAlchemy가 문자열
+-        # 결합으로 승격하지 못해 postgres에서 `text + text`(연산자 없음) → 500.
++        # type_=String 이 꼭 있어야 한다. 형이 없는 값끼리 `+` 로 이으면 SQLAlchemy 가 글자 잇기로
++        # 보지 못해, PostgreSQL 에 없는 `text + text` 를 만들어 오류가 난다.
+         expr = func.regexp_replace(expr, r'<[^>]+>', '', 'g', type_=String)
+     return expr
+ 
+ 
++def _as_content_expr(field_name='as_content', *, dialect_name='', use_postgres_regex=False):
++    """structured_data.shipment AS 내용 필드 추출 (검색/탭 판정용)."""
++    expr = _json_text_expr('shipment', field_name, dialect_name=dialect_name)
++    return _plain_text_expr(expr, dialect_name=dialect_name, use_postgres_regex=use_postgres_regex)
++
++
+ def _as_log_text_expr(*, dialect_name='', use_postgres_regex=False):
+     """structured_data.shipment.as_log 항목 본문(text)을 검색용 문자열로 반환.
+ 
+@@ -106,18 +115,13 @@ def _as_log_text_expr(*, dialect_name='', use_postgres_regex=False):
+         )
+     else:
+         expr = cast(Order.structured_data, String)
+-    expr = func.coalesce(cast(expr, String), '')
+-    if dialect_name == 'postgresql' and use_postgres_regex:
+-        # type_=String 필수: 무타입(NullType) 산물끼리 `+` 하면 SQLAlchemy가 문자열
+-        # 결합으로 승격하지 못해 postgres에서 `text + text`(연산자 없음) → 500.
+-        expr = func.regexp_replace(expr, r'<[^>]+>', '', 'g', type_=String)
+-    return expr
++    return _plain_text_expr(expr, dialect_name=dialect_name, use_postgres_regex=use_postgres_regex)
+ 
+ 
+ def _combined_as_content_expr(*, dialect_name='', use_postgres_regex=False):
+     """legacy AS 내용(1/2) + 타임라인 기록(as_log) 본문을 합쳐 검색용 문자열로 반환.
+ 
+-    as_content 쓰기가 퇴역(T12)한 뒤 새 기록은 as_log에만 쌓인다. as_log를 빼면
++    이제 as_content 에는 쓰지 않아 새 기록은 as_log에만 쌓인다. as_log를 빼면
+     AS 내용 검색이 시간이 갈수록 비어간다.
+ 
+     성분 사이에 구분자를 넣지 않는다 — 유일한 소비자가 `_sql_compact`(공백 전부 제거)라
+@@ -264,10 +268,10 @@ def _has_text_value(expr):
+ 
+ 
+ def erp_as_scope_condition():
+-    """AS 대시보드 모집단 조건(AS-AXIS-01) — AS 축이 있는 주문 전체.
++    """AS 대시보드 모집단 조건 — AS 축이 있는 주문 전체.
+ 
+-    구 술어 ``Order.status.in_(['AS','AS_RECEIVED','AS_COMPLETED'])`` 를 대체한다. status 는
+-    overlay projection 이라 외부 write 한 번에 모집단에서 통째로 빠졌다(2026-08-14 사고).
++    ``Order.status`` 로 고르지 않는다. status 는 다른 화면의 저장 한 번에도 바뀌는 값이라,
++    그것으로 고르면 AS 주문이 목록에서 통째로 빠진다.
+ 
+     Returns:
+         SQLAlchemy 조건식(``as_axis_status IS NOT NULL``).
+@@ -276,7 +280,7 @@ def erp_as_scope_condition():
+ 
+ 
+ def erp_as_status_filter_condition(status_filter):
+-    """AS 탭의 legacy status 필터를 AS 축 값으로 옮긴다(AS-AXIS-01).
++    """AS 탭의 legacy status 필터를 AS 축 값으로 옮긴다.
+ 
+     화면 필터는 여전히 ``AS``/``AS_RECEIVED``/``AS_COMPLETED`` 문자열을 보낸다(URL 하위호환).
+ 
+@@ -294,10 +298,9 @@ def erp_as_status_filter_condition(status_filter):
+ def _erp_as_incomplete_condition():
+     """AS 미완료 탭 공통 조건.
+ 
+-    AS-AXIS-01: 술어는 **AS 축 투영 컬럼**(``as_axis_status``)을 본다. ``status`` 는 overlay
+-    projection 이라 일괄 완료처리 같은 외부 write 한 번에 AS 목록이 통째로 사라졌다
+-    (2026-08-14 사고 55건). 투영 컬럼은 ``sync_erp_flat_columns`` 를 지나는 AS 쓰기 경로만
+-    갱신하므로 status 를 덮어도 목록이 흔들리지 않는다.
++    AS 상태 칸(``as_axis_status``)을 본다. ``status`` 로 고르면 일괄 완료처리처럼 다른 곳에서
++    상태를 덮어쓸 때 AS 목록이 통째로 사라진다. ``as_axis_status`` 는 ``sync_erp_flat_columns`` 를
++    지나는 AS 저장만 고치므로 status 를 덮어도 목록이 흔들리지 않는다.
+     """
+     return or_(
+         Order.as_axis_status == 'RECEIVED',
+diff --git a/foms/areas/as_board/queries/linked_orders.py b/foms/areas/as_board/queries/linked_orders.py
+index 1803b3654..435e68bd8 100644
+--- a/foms/areas/as_board/queries/linked_orders.py
++++ b/foms/areas/as_board/queries/linked_orders.py
+@@ -11,10 +11,10 @@ def _batch_load_ref_schedule_snapshot(ref_ids: set[int], db: Any) -> dict[int, d
+     """기준 주문들의 현재 시공일 스냅샷을 단일 in_() 쿼리로 배치 조회 (N+1 금지).
+ 
+     JSONB 필터 없이 `id, status, deleted_at, erp_construction_date, scheduled_date,
+-    customer_name, partner_org_id` 7개 컬럼만 읽는다(스펙 §3.3·§8 — 무인덱스 JSONB 스캔 금지).
+-    customer_name 은 배지 표시용(UI 개선: id 대신 고객명 노출) — 별도 쿼리를 만들지 않고
++    customer_name, partner_org_id` 7개 컬럼만 읽는다(색인 없는 JSONB 를 훑지 않는다).
++    customer_name 은 배지에 번호 대신 고객명을 보이려고 읽는다 — 별도 쿼리를 만들지 않고
+     이미 열려 있는 배치 조회에 컬럼만 추가한다. partner_org_id 는 보는 사람이 그 주문을 읽을 수
+-    있는지(협력사 계정) 판정용이다(T18 R1, :func:`_viewer_can_read_ref`).
++    있는지(협력사 계정) 판정용이다(:func:`_viewer_can_read_ref`).
+ 
+     Args:
+         ref_ids: 조회할 기준 주문 id 집합.
+@@ -58,8 +58,8 @@ def _batch_load_ref_measurement_snapshot(
+ ) -> dict[int, dict[str, Any]]:
+     """기준 실측 주문들의 **현재 실측일**·고객명을 렌더 행 한정으로 배치 조회한다.
+ 
+-    쿼리 2개뿐이다(스펙 §9): ① 기준 주문 메타(id/status/deleted_at/customer_name),
+-    ② `order_schedule_dates` 의 `kind='measurement'` 최솟값 GROUP BY. 둘 다 `in_()` 한정이라
++    쿼리 2개뿐이다: ① 기준 주문 메타(id/status/deleted_at/customer_name),
++    ② `order_schedule_dates` 의 `kind='measurement'` 날짜(가장 이른 날은 읽은 뒤 고른다). 둘 다 `in_()` 한정이라
+     전체 스캔·N+1 이 없고 JSONB 술어도 쓰지 않는다.
+     싱크 컬럼(`erp_measurement_date`)을 읽지 않는 이유 — 복수 실측 일정 중 첫 날짜만 담아
+     SSOT 가 아니다(쓰기 API `_ref_measurement_date` 와 같은 규약).
+@@ -86,8 +86,13 @@ def _batch_load_ref_measurement_snapshot(
+             "customer_name": customer_name or None,
+             "missing": bool(deleted_at) or str(status or "") == "DELETED",
+         }
+-    if not snapshot:
+-        return snapshot
++    if snapshot:
++        _fill_first_measurement_dates(snapshot, db)
++    return snapshot
++
++
++def _fill_first_measurement_dates(snapshot: dict[int, dict[str, Any]], db: Any) -> None:
++    """주문마다 가장 이른 실측일을 한 번에 읽어 ``measurement_date`` 에 채운다."""
+     date_rows = (
+         db.query(OrderScheduleDate.order_id, OrderScheduleDate.date)
+         .filter(
+@@ -104,4 +109,3 @@ def _batch_load_ref_measurement_snapshot(
+         current = entry["measurement_date"]
+         if current is None or text < current:
+             entry["measurement_date"] = text
+-    return snapshot
+diff --git a/foms/areas/as_board/queries/photos.py b/foms/areas/as_board/queries/photos.py
+index 9710aadec..54a98694b 100644
+--- a/foms/areas/as_board/queries/photos.py
++++ b/foms/areas/as_board/queries/photos.py
+@@ -14,13 +14,13 @@ _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
+ 
+ 
+ def as_thumb_enabled(*, mobile_v2_active: bool = False) -> bool:
+-    """Return whether mobile AS card thumbnails are enabled.
++    """모바일 AS 카드에 작은 사진을 보일지 정한다.
+ 
+     Args:
+-        mobile_v2_active: ERP mobile v2 cohort active for current user.
++        mobile_v2_active: 지금 사용자가 새 모바일 화면을 쓰는지.
+ 
+     Returns:
+-        True when explicit env is truthy, or env unset and ``mobile_v2_active``.
++        설정이 켜져 있거나, 설정이 없고 ``mobile_v2_active`` 이면 True.
+     """
+     return env_bool_or_mobile_v2(
+         "FOMS_V3_AS_THUMB_ENABLED",
+@@ -49,20 +49,9 @@ def _attachment_image_url(attachment: OrderAttachment) -> str | None:
+     return None
+ 
+ 
+-def batch_resolve_as_thumbnail_urls(order_ids: list[int], db: Any) -> dict[int, str | None]:
+-    """Resolve first AS image thumbnail URL per order id.
+-
+-    Args:
+-        order_ids: Order primary keys on the current page.
+-        db: SQLAlchemy session.
+-
+-    Returns:
+-        Mapping of order id to view URL (missing keys mean no thumbnail).
+-    """
+-    if not as_thumb_enabled() or not order_ids:
+-        return {}
+-
+-    attachments = (
++def _load_as_attachments(order_ids: list[int], db: Any) -> list[OrderAttachment]:
++    """주문들의 AS 첨부를 주문 번호, 올린 차례로 한 번에 읽는다."""
++    return (
+         db.query(OrderAttachment)
+         .filter(
+             OrderAttachment.order_id.in_(order_ids),
+@@ -72,8 +61,35 @@ def batch_resolve_as_thumbnail_urls(order_ids: list[int], db: Any) -> dict[int,
+         .all()
+     )
+ 
++
++def orders_with_as_photos(order_ids: list[int], db: Any) -> set[int]:
++    """AS 첨부가 하나라도 있는 주문 번호를 한 번에 읽는다. 물을 주문이 없으면 DB 에 묻지 않는다."""
++    if not order_ids:
++        return set()
++    found = (
++        db.query(OrderAttachment.order_id)
++        .filter(OrderAttachment.order_id.in_(order_ids), OrderAttachment.category == "as")
++        .distinct()
++        .all()
++    )
++    return {row[0] for row in found}
++
++
++def batch_resolve_as_thumbnail_urls(order_ids: list[int], db: Any) -> dict[int, str | None]:
++    """주문마다 첫 AS 사진의 작은 그림 주소를 찾는다.
++
++    Args:
++        order_ids: 지금 쪽의 주문 번호들.
++        db: SQLAlchemy 세션.
++
++    Returns:
++        ``{주문 번호: 그림 주소}``. 보일 사진이 없는 주문은 넣지 않는다.
++    """
++    if not as_thumb_enabled() or not order_ids:
++        return {}
++
+     urls: dict[int, str | None] = {}
+-    for attachment in attachments:
++    for attachment in _load_as_attachments(order_ids, db):
+         oid = int(attachment.order_id)
+         if oid in urls:
+             continue
+@@ -84,7 +100,7 @@ def batch_resolve_as_thumbnail_urls(order_ids: list[int], db: Any) -> dict[int,
+ 
+ 
+ def _compare_photo_entry(attachment: OrderAttachment) -> dict[str, str] | None:
+-    """Return ``{thumb, full, name}`` for an image AS attachment, else None.
++    """사진인 AS 첨부를 ``{thumb, full, name}`` 으로 만든다. 사진이 아니면 None.
+ 
+     그리드 <img> 용 thumb 는 640 중간 크기 그림 길(그림이 아니면 썸네일 키 · 원본), 전체 이미지 view_url 은 full(뷰어)로 쓴다.
+     이미지가 아니면(문서/영상) None → 대조 그리드에서 제외.
+@@ -105,7 +121,7 @@ def _compare_photo_entry(attachment: OrderAttachment) -> dict[str, str] | None:
+         return None
+     full_url = build_file_view_url(storage_key)
+     thumb_key = (attachment.thumbnail_key or "").strip()
+-    # 격자 칸(약 120~240px · 태블릿 2배 화면) = 640 중간 크기 그림 길(SPEC 2026-11-20-mid-size-image — 30일 캐시, 320 은 흐림).
++    # 격자 칸(약 120~240px · 태블릿 2배 화면) = 640 중간 크기 그림 길(브라우저가 30일 기억한다. 320 은 흐리다).
+     # 만들 수 없는 key(HEIC · 확장자 없음)면 지금처럼 옛 썸네일 · 원본. 뷰어(full)는 늘 원본.
+     thumb_url = mid_thumb_url(storage_key) or (build_file_view_url(thumb_key) if thumb_key else full_url)
+     return {"thumb": thumb_url, "full": full_url, "name": (attachment.filename or "AS 사진")}
+@@ -136,16 +152,7 @@ def batch_resolve_as_compare_photos(rows, db: Any) -> dict[int, dict[str, list]]
+     completed_map = {
+         r.id: parse_iso_date(getattr(r, "as_completed_date", None)) for r in rows
+     }
+-    attachments = (
+-        db.query(OrderAttachment)
+-        .filter(
+-            OrderAttachment.order_id.in_(order_ids),
+-            OrderAttachment.category == "as",
+-        )
+-        .order_by(OrderAttachment.order_id.asc(), OrderAttachment.created_at.asc())
+-        .all()
+-    )
+-    for attachment in attachments:
++    for attachment in _load_as_attachments(order_ids, db):
+         entry = _compare_photo_entry(attachment)
+         if entry is None:
+             continue
+diff --git a/foms/areas/as_board/queries/tabs.py b/foms/areas/as_board/queries/tabs.py
+index b34affaed..dcaaee291 100644
+--- a/foms/areas/as_board/queries/tabs.py
++++ b/foms/areas/as_board/queries/tabs.py
+@@ -2,6 +2,8 @@
+ 
+ from __future__ import annotations
+ 
++from typing import Any
++
+ from sqlalchemy import and_
+ 
+ from foms.areas.as_board.queries.expr import (
+@@ -82,6 +84,23 @@ def build_as_tab_query_conditions(*, dialect_name=''):
+     }
+ 
+ 
++def _pick_bucket(tab: str, bucket: str | None, incomplete_buckets: dict[str, Any]) -> str:
++    """미완료 탭에서 누른 묶음 이름. 'total' · 빈 값 · 다른 탭이면 빈 글자(묶음으로 거르지 않음)."""
++    as_bucket = (bucket or '').strip()
++    return as_bucket if tab == 'incomplete' and as_bucket in incomplete_buckets else ''
++
++
++def _split_counts(counts: dict[str, int]) -> dict[str, dict[str, int]]:
++    """한 번에 센 건수를 탭 건수와 미완료 요약으로 나눈다. 요약의 'total' 은 미완료 탭과 같은 수다."""
++    return {
++        "as_tab_counts": {name: counts[name] for name in ('sales_delivery', 'incomplete', 'completed')},
++        "as_incomplete_summary": {
++            'total': counts['incomplete'],
++            **{name: counts[name] for name in AS_INCOMPLETE_BUCKET_KEYS},
++        },
++    }
++
++
+ def build_as_tab_count_context(
+     filtered_base_query,
+     *,
+@@ -103,47 +122,23 @@ def build_as_tab_count_context(
+             "as_incomplete_summary": {...},
+         }
+     """
+-    # 미완료 stats 칩 → 버킷 필터(방문확정/미결/미정). 요약 집계와 필터가 같은 조건을
+-    # 단일 출처(SSOT)로 공유해 칩 카운트와 실제 목록 결과가 항상 일치하게 한다.
++    # 요약 건수와 목록 거르기가 같은 조건을 써서, 칩에 적힌 수와 눌러서 나온 목록이 늘 맞는다.
+     incomplete_buckets = build_as_incomplete_bucket_conditions(
+         incomplete_non_sales_condition=incomplete_non_sales_condition,
+         as_pending_true=as_pending_true,
+         as_visit_date_present=as_visit_date_present,
+         paid_unconfirmed_condition=paid_unconfirmed_condition,
+     )
+-    as_bucket = (bucket or '').strip()
+-    if tab != 'incomplete' or as_bucket not in incomplete_buckets:
+-        as_bucket = ''  # 'total'·빈값·타 탭 → 버킷 필터 없음(전체 미완료)
+-
+-    # 탭 카운트와 미완료 summary 는 **같은 모집단(filtered_base_query)** 을 센다. 예전엔
+-    # _count_cases 를 두 번 불러 같은 스캔을 2회 반복했다(스테이징 실측 tab_counts 27ms).
+-    # SUM(CASE) 컬럼을 한 쿼리로 합치면 스캔 1회로 같은 값이 나온다. 'total' 은
+-    # 'incomplete' 과 조건이 동일하므로 컬럼을 늘리지 않고 결과에서 이어 붙인다.
++    # 탭 건수와 미완료 요약은 같은 모집단을 세므로 한 쿼리로 합쳐 표를 한 번만 훑는다.
+     counts = _count_cases(
+         filtered_base_query,
+         ('sales_delivery', sales_delivery_condition),
+         ('incomplete', incomplete_non_sales_condition),
+         ('completed', _erp_as_completed_condition()),
+-        ('visit_confirmed', incomplete_buckets['visit_confirmed']),
+-        ('pending', incomplete_buckets['pending']),
+-        ('unassigned', incomplete_buckets['unassigned']),
+-        ('paid_unconfirmed', incomplete_buckets['paid_unconfirmed']),
++        *((name, incomplete_buckets[name]) for name in AS_INCOMPLETE_BUCKET_KEYS),
+     )
+-    as_tab_counts = {
+-        'sales_delivery': counts['sales_delivery'],
+-        'incomplete': counts['incomplete'],
+-        'completed': counts['completed'],
+-    }
+-    as_incomplete_summary = {
+-        'total': counts['incomplete'],
+-        'visit_confirmed': counts['visit_confirmed'],
+-        'pending': counts['pending'],
+-        'unassigned': counts['unassigned'],
+-        'paid_unconfirmed': counts['paid_unconfirmed'],
+-    }
+     return {
+         "incomplete_buckets": incomplete_buckets,
+-        "as_bucket": as_bucket,
+-        "as_tab_counts": as_tab_counts,
+-        "as_incomplete_summary": as_incomplete_summary,
++        "as_bucket": _pick_bucket(tab, bucket, incomplete_buckets),
++        **_split_counts(counts),
+     }
+diff --git a/foms/areas/as_board/service/dates.py b/foms/areas/as_board/service/dates.py
+index a1d69e9c6..5062f5f2a 100644
+--- a/foms/areas/as_board/service/dates.py
++++ b/foms/areas/as_board/service/dates.py
+@@ -9,7 +9,7 @@ from foms.services.datetime_kst import parse_iso_date
+ 
+ 
+ def _as_visit_dday(as_visit_date: Any, today: datetime.date) -> int | None:
+-    """Return integer D-day (visit - today) for a ``YYYY-MM-DD`` visit date, else None.
++    """방문일(``YYYY-MM-DD``)까지 남은 날수. 날짜로 못 읽으면 None.
+ 
+     Args:
+         as_visit_date: AS 방문일 문자열(YYYY-MM-DD) 또는 None.
+@@ -30,8 +30,7 @@ _KO_WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
+ def _md_dow(iso_date: Any) -> str:
+     """'YYYY-MM-DD' → '09-11(목)'. 파싱 실패/None 이면 빈 문자열.
+ 
+-    칩이 요일을 함께 내는 이유: 영업 동선은 "며칠 뒤"가 아니라 "무슨 요일"로 잡힌다
+-    (목업 Main 아트보드 — `이정민 · 09-11(목)`).
++    칩이 요일을 함께 내는 이유: 영업 동선은 "며칠 뒤"가 아니라 "무슨 요일"로 잡힌다.
+ 
+     Args:
+         iso_date: 날짜 문자열(또는 None).
+@@ -50,14 +49,40 @@ def _ko_md_dow(parsed: datetime.date) -> str:
+     return f"{parsed.month}월 {parsed.day}일 ({_KO_WEEKDAYS[parsed.weekday()]})"
+ 
+ 
++def _received_text(raw: Any, today: datetime.date) -> str:
++    """접수일 글. 다른 해면 연도를 앞에, 오늘이면 ' · 오늘' 을 뒤에 붙인다. 날짜로 못 읽으면 원문."""
++    received = parse_iso_date(raw)
++    if received is None:
++        return str(raw or "").strip()
++    text = _ko_md_dow(received)
++    if received.year != today.year:
++        text = f"{received.year}년 {text}"
++    return f"{text} · 오늘" if received == today else text
++
++
++def _tile_texts(raw: Any, today: datetime.date) -> tuple[str, str]:
++    """방문 · 완료 칸의 (날짜 글, 올해가 아닐 때만 적는 연도). 날짜로 못 읽으면 (원문, '')."""
++    parsed = parse_iso_date(raw)
++    if parsed is None:
++        return str(raw or "").strip(), ""
++    return _ko_md_dow(parsed), f"{parsed.year}년" if parsed.year != today.year else ""
++
++
++def _visit_overdue_days(visit: Any, completed: Any, today: datetime.date) -> int:
++    """방문일이 지났는데 완료일이 비었으면 지난 일수, 아니면 0."""
++    parsed = parse_iso_date(visit)
++    if parsed is None or parsed >= today or str(completed or "").strip():
++        return 0
++    return (today - parsed).days
++
++
+ def build_as_mobile_date_view(
+     *, received: Any, visit: Any, completed: Any, today: datetime.date
+ ) -> dict[str, Any]:
+     """모바일 v2 AS 카드 날짜 표기(접수 한 줄 + 방문·완료 2단 타일)를 조립한다.
+ 
+-    좁은 폰에서 3칸 날짜 상자가 잘리던 문제의 표기 SSOT. 같은 규칙을 as-dashboard.js
+-    (formatAsTileDate 등)가 저장 직후 화면 갱신용으로 그대로 따라 한다 — 한쪽만 바꾸면
+-    새로고침 전후 글자가 달라진다.
++    좁은 폰에서도 잘리지 않게 줄인 글이다. 화면 스크립트(formatAsTileDate 등)도 저장 직후
++    같은 규칙으로 글을 다시 쓴다 — 한쪽만 바꾸면 새로고침 전후 글자가 달라진다.
+ 
+     Args:
+         received: AS 접수일 문자열(YYYY-MM-DD) 또는 None.
+@@ -72,32 +97,13 @@ def build_as_mobile_date_view(
+         visit_year_tag / completed_year_tag: 올해가 아니면 '2025년', 아니면 ''.
+         visit_overdue_days: 방문일이 오늘보다 앞이고 완료일이 없으면 지난 일수, 아니면 0.
+     """
+-    view: dict[str, Any] = {}
+-
+-    rec = parse_iso_date(received)
+-    if rec is None:
+-        view["received_text"] = str(received or "").strip()
+-    else:
+-        text = _ko_md_dow(rec)
+-        if rec.year != today.year:
+-            text = f"{rec.year}년 {text}"
+-        if rec == today:
+-            text = f"{text} · 오늘"
+-        view["received_text"] = text
+-
+-    for key, raw in (("visit", visit), ("completed", completed)):
+-        parsed = parse_iso_date(raw)
+-        if parsed is None:
+-            view[f"{key}_text"] = str(raw or "").strip()
+-            view[f"{key}_year_tag"] = ""
+-        else:
+-            view[f"{key}_text"] = _ko_md_dow(parsed)
+-            view[f"{key}_year_tag"] = f"{parsed.year}년" if parsed.year != today.year else ""
+-
+-    visit_parsed = parse_iso_date(visit)
+-    has_completed = bool(str(completed or "").strip())
+-    if visit_parsed is not None and visit_parsed < today and not has_completed:
+-        view["visit_overdue_days"] = (today - visit_parsed).days
+-    else:
+-        view["visit_overdue_days"] = 0
+-    return view
++    visit_text, visit_year_tag = _tile_texts(visit, today)
++    completed_text, completed_year_tag = _tile_texts(completed, today)
++    return {
++        "received_text": _received_text(received, today),
++        "visit_text": visit_text,
++        "visit_year_tag": visit_year_tag,
++        "completed_text": completed_text,
++        "completed_year_tag": completed_year_tag,
++        "visit_overdue_days": _visit_overdue_days(visit, completed, today),
++    }
+diff --git a/foms/areas/as_board/service/link_drift.py b/foms/areas/as_board/service/link_drift.py
+index d34b0017a..ee9dbef5c 100644
+--- a/foms/areas/as_board/service/link_drift.py
++++ b/foms/areas/as_board/service/link_drift.py
+@@ -40,7 +40,7 @@ def _collect_schedule_link_ref_ids(rows) -> set[int]:
+ def _viewer_can_read_ref(viewer: Any, ref_id: Any, ref_snapshot: dict[int, dict[str, Any]]) -> bool:
+     """보는 사람이 기준 주문을 읽을 수 있나 — 정본 판정 ``user_can_read_order`` 에 스냅샷 값만 넘긴다(쿼리 0).
+ 
+-    T18 R1: 링크는 주문 structured_data 안의 값이라, 판정 없이 그리면 남의 주문 고객명 · 시공일(없는 번호면 존재
++    링크는 주문 structured_data 안의 값이라, 판정 없이 그리면 남의 주문 고객명 · 시공일(없는 번호면 존재
+     여부)이 배너로 샌다. 우리 직원은 지금처럼 전부 읽고(없는 번호는 "찾을 수 없습니다" 그대로), 켜진 프리랜서 ·
+     협력사 계정은 읽을 수 있는 주문만 — 없는 번호도 남의 주문과 같은 답(못 읽음)이다.
+ 
+@@ -61,7 +61,7 @@ def _viewer_can_read_ref(viewer: Any, ref_id: Any, ref_snapshot: dict[int, dict[
+ def _freelancer_ref_reader(viewer: Any) -> Any:
+     """목록 행이 가리키는 다른 주문(기준 일정 · 전달 배정의 기준 실측 주문)을 거를 판정 함수.
+ 
+-    켜진 프리랜서(FCOMM-01 §6.3 겹 3)만 거른다 — 프리랜서가 아니면 None(거르지 않음, 직원 · 협력사 화면은 그대로).
++    켜진 프리랜서만 거른다 — 프리랜서가 아니면 None(거르지 않음, 직원 · 협력사 화면은 그대로).
+     판정은 정본 ``user_can_read_order`` 다(프리랜서 갈래는 주문 번호만 본다). 없는 번호 · 정수가 아닌 값도 못 읽음
+     — 남의 주문과 같은 답이라 존재 여부가 새지 않는다.
+ 
+@@ -91,8 +91,7 @@ def _short_md(iso_date: Any) -> str:
+ def _ref_label(ref_id: Any, customer_name: Any) -> str:
+     """드리프트 배지의 기준 주문 표시명 — 고객명이 있으면 이름, 없으면 '#id' 폴백.
+ 
+-    UI 피드백: id 만 보여주면("기준 #4348") 어떤 주문인지 알아보려면 클릭해 열어야
+-    했다. 이름이 비어있거나 기준 주문을 못 찾은 경우(고아 링크)엔 이름이 아예 없으므로
++    번호만 보이면("기준 #4348") 어떤 주문인지 알아보려고 눌러서 열어 봐야 한다. 이름이 비어있거나 기준 주문을 못 찾은 경우(고아 링크)엔 이름이 아예 없으므로
+     옛 id 표기로 안전하게 폴백해 "기준  8/7" 같은 빈칸을 내지 않는다.
+ 
+     Args:
+@@ -148,7 +147,7 @@ def build_schedule_link_drift(structured_data: Any, db: Any, *, viewer: Any) ->
+     Args:
+         structured_data: 주문 structured_data(dict 가 아니면 링크 없음으로 취급).
+         db: SQLAlchemy 세션.
+-        viewer: 화면을 보는 사람. 기준 주문을 못 읽으면 링크가 없는 것처럼 그린다(T18 R1).
++        viewer: 화면을 보는 사람. 기준 주문을 못 읽으면 링크가 없는 것처럼 그린다.
+ 
+     Returns:
+         `_evaluate_link_drift` 결과. 링크가 없으면 `state == 'none'`(템플릿이 렌더 생략).
+@@ -192,7 +191,7 @@ def apply_schedule_link_drift_fields(rows, db: Any, *, viewer: Any = None) -> di
+     """행마다 `schedule_link_drift` 를 부착하고, 상단 배너용 요약을 반환한다.
+ 
+     렌더된 행 집합에 한정해 기준 주문을 `in_()` 1회 배치 조회한다(전체 미완료 AS
+-    스캔 없음 — 스펙 §8). 읽기 전용: DB write 없음(`resolved` 자동 갱신은 여기서 하지 않는다).
++    스캔 없음). 읽기 전용: DB write 없음(`resolved` 자동 갱신은 여기서 하지 않는다).
+     배너 칩(누가 영향받았나)도 **이 한 번의 루프**에서 함께 모은다 — 재평가·재조회 없음.
+ 
+     Args:
+diff --git a/foms/areas/as_board/service/rows.py b/foms/areas/as_board/service/rows.py
+index f90194b0f..75f99e198 100644
+--- a/foms/areas/as_board/service/rows.py
++++ b/foms/areas/as_board/service/rows.py
+@@ -2,12 +2,16 @@
+ 
+ from __future__ import annotations
+ 
++import datetime
+ import time
++from dataclasses import dataclass
++from typing import Any
+ 
+ from foms.areas.as_board.queries.photos import (
+     as_thumb_enabled,
+     batch_resolve_as_compare_photos,
+     batch_resolve_as_thumbnail_urls,
++    orders_with_as_photos,
+ )
+ from foms.areas.as_board.service.dates import _as_visit_dday, build_as_mobile_date_view
+ from foms.areas.as_board.service.link_drift import apply_schedule_link_drift_fields
+@@ -30,18 +34,17 @@ from foms.services.orders.as_drawing_views import (
+ )
+ from foms.services.orders.as_installer_done import installer_done_entry
+ from foms.services.shipment.main_installers import main_names
+-from models import OrderAttachment
+ 
+ 
+ def as_stage_badge_modifier(*, status: str, as_pending: bool) -> str:
+-    """Return v1.1 stage badge CSS modifier for an AS row.
++    """AS 줄의 단계 표식에 붙일 CSS 꼬리.
+ 
+     Args:
+-        status: Order status code (e.g. ``AS_RECEIVED``, ``AS_COMPLETED``).
+-        as_pending: Whether the row is marked pending on visit date.
++        status: 주문 상태 값(``AS_RECEIVED`` · ``AS_COMPLETED`` 등).
++        as_pending: 방문일 미결 표시가 켜졌는지.
+ 
+     Returns:
+-        Modifier suffix such as ``--cs`` or ``--completed``.
++        ``--cs`` 또는 ``--completed``.
+     """
+     if status == "AS_COMPLETED":
+         return "--completed"
+@@ -49,7 +52,7 @@ def as_stage_badge_modifier(*, status: str, as_pending: bool) -> str:
+ 
+ 
+ def _normalize_construction_worker_names(value):
+-    """Return display-ready construction worker names from legacy or ERP payloads."""
++    """옛 글자 꼴과 지금 목록 꼴 어느 쪽이든, 보일 시공자 이름만 겹치지 않게 모은다."""
+     if isinstance(value, list):
+         raw_values = value
+     else:
+@@ -67,20 +70,142 @@ def _normalize_construction_worker_names(value):
+     return workers
+ 
+ 
++@dataclass(frozen=True)
++class _PagePhotos:
++    """한 쪽의 줄들이 쓸 사진. 줄마다 묻지 않으려고 미리 한 번에 읽어 둔다."""
++
++    order_ids: set[int]
++    thumb_on: bool
++    thumb_urls: dict[int, str | None]
++    compare: dict[int, dict[str, list]]
++
++
++@dataclass
++class _RecordTimes:
++    """기록 글을 다듬고 묶는 데 걸린 시간의 합(초)."""
++
++    sanitize: float = 0.0
++    timeline: float = 0.0
++
++
++def _load_page_photos(rows: Any, db: Any, *, mobile_v2_active: bool) -> _PagePhotos:
++    """줄들의 사진 여부 · 작은 그림 · 견줄 사진을 한 번에 읽는다."""
++    order_ids = [r.id for r in rows]
++    with phase("rd_attach_q"):
++        photo_order_ids = orders_with_as_photos(order_ids, db)
++    thumb_on = as_thumb_enabled(mobile_v2_active=mobile_v2_active)
++    with phase("rd_thumbs"):
++        thumb_urls = batch_resolve_as_thumbnail_urls(order_ids, db) if order_ids else {}
++    # 견줄 사진은 새 모바일 화면(태블릿 가로)에서만 그리므로 그때만 더 읽는다.
++    compare = batch_resolve_as_compare_photos(rows, db) if (mobile_v2_active and order_ids) else {}
++    return _PagePhotos(photo_order_ids, thumb_on, thumb_urls, compare)
++
++
++def _fill_photos(r: Any, photos: _PagePhotos) -> None:
++    """사진 단추 색 · 작은 그림 · 전후 견줄 사진."""
++    r.has_as_photos = r.id in photos.order_ids
++    r.as_thumb_enabled = photos.thumb_on
++    r.thumbnail_url = photos.thumb_urls.get(r.id) if photos.thumb_on else None
++    pair = photos.compare.get(r.id) or {"before": [], "after": []}
++    r.as_before_photos = pair["before"]
++    r.as_after_photos = pair["after"]
++
++
++def _fill_shipment_marks(r: Any, shipment: dict) -> None:
++    """미결 · 비용 · 도면 · 영업 택배 표시와 시공자 이름, 단계 표식."""
++    r.as_pending = shipment.get('as_pending') is True
++    billing = shipment.get('as_billing')
++    r.as_billing_badge = as_billing_badge_kind(billing)
++    # 비용 종류와 판정 글은 목록에는 안 보이지만, 타임라인 머리가 같은 줄 값을 읽는다.
++    r.as_billing_type = str((billing or {}).get('type') or 'free') if isinstance(billing, dict) else 'free'
++    r.as_billing_state_text = as_billing_state_text(billing)
++    r.has_as_blueprint = shipment.get('as_blueprint') is True
++    # 'AS도면' 칸 옆 상태 글. 체크 칸은 약식 도면이 있다는 뜻이라 이것과 따로다.
++    r.as_drawing_state = as_drawing_status_view(r.structured_data)
++    # [도면팀 부탁] 단추: 시공이 끝난 주문 · 열린 AS 접수 · 열린 AS 도면 없음.
++    r.as_drawing_can_request = as_drawing_can_request(r)
++    r.is_sales_delivery = shipment.get('sales_delivery') is True
++    r.construction_workers = _normalize_construction_worker_names(shipment.get('construction_workers'))
++    r.construction_workers_text = ', '.join(r.construction_workers)
++    r.stage_badge_modifier = as_stage_badge_modifier(status=str(r.status or ""), as_pending=bool(r.as_pending))
++
++
++def _fill_record_summary(r: Any, shipment: dict, times: _RecordTimes) -> None:
++    """다듬은 AS 내용과 기록 요약. 다듬은 글을 넘겨 같은 글을 두 번 다듬지 않는다."""
++    started = time.perf_counter()
++    r.as_content_html = sanitize_as_content_html(shipment.get('as_content'))
++    sanitized = time.perf_counter()
++    r.as_timeline_view = build_as_timeline_view(
++        r.structured_data,
++        sanitized=(r.as_content_html, sanitize_as_content_html(shipment.get('as_content_2'))),
++    )
++    apply_timeline_cell_text(r.as_timeline_view)
++    times.sanitize += sanitized - started
++    times.timeline += time.perf_counter() - sanitized
++
++
++def _fill_dates(r: Any, today: datetime.date) -> None:
++    """방문일까지 남은 날수, 모바일 카드의 날짜 글, 방문 시각과 가능한 시간."""
++    # 미결 뒤 다시 잡지 않은 건은 폰처럼 '날짜 미정' — 읽어 온 방문일을 비운다(정렬 · 거르기는 SQL 그대로).
++    if getattr(r, "as_visit_date", None) and not round_visit_date(r.structured_data):
++        r.as_visit_date = None
++    r.as_visit_dday = _as_visit_dday(getattr(r, "as_visit_date", None), today)
++    r.as_date_view = build_as_mobile_date_view(
++        received=getattr(r, "as_received_date", None),
++        visit=getattr(r, "as_visit_date", None),
++        completed=getattr(r, "as_completed_date", None),
++        today=today,
++    )
++    schedule = r.structured_data.get("schedule") or {}
++    visit = (schedule.get("as_visit") or {}) if isinstance(schedule, dict) else {}
++    r.as_visit_time = str(visit.get("time") or "").strip()
++    availability = visit.get("availability")
++    r.as_availability = availability if isinstance(availability, dict) and availability else None
++    r.as_availability_label = as_availability_label(r.as_availability)
++
++
++def _fill_cycle_and_people(r: Any) -> None:
++    """몇 번째 AS 건인지, 본 시공자는 누구인지, 직접 끝낸 기사님은 누구인지."""
++    # 건 번호는 project_as_cycle_row 한 곳에서만 센다. 화면마다 따로 세면 PC 표 · 카드 · 기록 창의
++    # 번호가 어긋난다. as_cycle_status 는 완료일을 지울 때 무엇을 물을지 가르므로 꼭 실어야 한다.
++    for name, value in project_as_cycle_row(r.structured_data).items():
++        setattr(r, name, value)
++    # 본 시공자는 AS 접수 전의 시공자 칸이다. AS 기사는 지금 시공자 칸(construction_workers)이다.
++    r.as_main_names = main_names(r.structured_data)
++    # 기사님이 직접 끝낸 건의 "○○ 처리" 글에 쓸 이름. 사무실에서 끝냈으면 빈 값이다.
++    r.as_done_by = str((installer_done_entry(r.structured_data) or {}).get("by") or "").strip()
++
++
++def _fill_rows(rows: Any, photos: _PagePhotos, today: datetime.date) -> None:
++    """줄마다 표시 값을 채우고 걸린 시간을 남긴다. 이미 읽은 값만 써서 DB 에 더 묻지 않는다."""
++    times = _RecordTimes()
++    started = time.perf_counter()
++    for r in rows:
++        shipment = r.structured_data.get('shipment') or {}
++        _fill_photos(r, photos)
++        _fill_shipment_marks(r, shipment)
++        _fill_record_summary(r, shipment, times)
++        _fill_dates(r, today)
++        _fill_cycle_and_people(r)
++    record_phase("rd_loop", (time.perf_counter() - started) * 1000)
++    # 다듬은 글은 기억해 두므로 평소에는 0 에 가깝다. 크면 기억이 비었거나 내용이 자주 바뀐 것이다.
++    record_phase("rd_sanitize", times.sanitize * 1000)
++    record_phase("rd_timeline", times.timeline * 1000)
++
++
+ def apply_as_dashboard_row_display_fields(rows, db, *, mobile_v2_active, viewer=None):
+-    """AS 대시보드 rows에 표시 필드를 in-place 보강 (구 erp_as_dashboard 표시 블록). 동작 보존.
++    """AS 대시보드 rows에 표시 필드를 바로 채운다.
+ 
+     structured_data 정규화 + ERP 표시 필드 + AS 사진 보유/대기/도면/영업택배 플래그 +
+     시공자 목록 + AS 내용 HTML(+notes 폴백) + 썸네일 + 단계 배지 + 기준 일정 드리프트 +
+     AS 건(cycle) 표식 5키(as_cycle_view 투영)를 채운다. 캐시 아님.
+-    batch_resolve_as_thumbnail_urls / as_thumb_enabled 동작은 변경하지 않는다.
+ 
+     Args:
+         rows: 현재 페이지 Order 객체 리스트.
+         db: SQLAlchemy 세션.
+         mobile_v2_active: ERP mobile v2 cohort 활성 여부(썸네일 게이트).
+         viewer: 화면을 보는 사람 — 켜진 프리랜서면 행이 가리키는 다른 주문(기준 일정 · 전달 배정)을 읽기
+-            판정으로 거른다(FCOMM-01 §6.3 겹 3). None 이거나 프리랜서가 아니면 지금과 같다.
++            판정으로 거른다. None 이거나 프리랜서가 아니면 지금과 같다.
+ 
+     Returns:
+         상단 배너 요약 dict(`apply_schedule_link_drift_fields` 반환값 그대로 —
+@@ -91,118 +216,10 @@ def apply_as_dashboard_row_display_fields(rows, db, *, mobile_v2_active, viewer=
+         for r in rows:
+             r.structured_data = _ensure_dict(r.structured_data)  # type: ignore[assignment]
+         apply_erp_display_fields_to_orders(rows)
+-    # AS 카테고리 첨부가 있는 주문 ID 집합 (버튼 색상: 있음=파란색, 없음=분홍 파스텔)
+-    order_ids = [r.id for r in rows]
+-    as_photo_order_ids = set()
+-    with phase("rd_attach_q"):
+-        if order_ids:
+-            as_with_photos = db.query(OrderAttachment.order_id).filter(
+-                OrderAttachment.order_id.in_(order_ids),
+-                OrderAttachment.category == 'as'
+-            ).distinct().all()
+-            as_photo_order_ids = {x[0] for x in as_with_photos}
+-    thumb_flag = as_thumb_enabled(mobile_v2_active=mobile_v2_active)
+-    with phase("rd_thumbs"):
+-        thumb_urls = batch_resolve_as_thumbnail_urls(order_ids, db) if order_ids else {}
+-    # 태블릿 가로 대조 표면(전/후 사진)은 모바일 v2 코호트에서만 렌더 → 코호트일 때만 추가 배치 쿼리.
+-    compare_photos = (
+-        batch_resolve_as_compare_photos(rows, db)
+-        if (mobile_v2_active and order_ids)
+-        else {}
+-    )
+-    _today = get_today_kst()
+-    # 진단(EPT-B7): 행 루프의 두 축(HTML sanitize·타임라인 조립)을 누적 계측한다.
+-    # sanitize 는 LRU 메모이즈라 웜에서 rd_sanitize=0 이 정상 — 0 이 아니면 캐시가
+-    # 식었거나(재배포·워커 교체) 내용이 자주 바뀐다는 신호다. 행당 perf_counter 2회로
+-    # 비용은 요청당 0.05ms 미만이라 상시 유지한다.
+-    _t_sanitize = 0.0
+-    _t_timeline = 0.0
+-    _t_loop0 = time.perf_counter()
+-    for r in rows:
+-        r.has_as_photos = r.id in as_photo_order_ids
+-        shipment = r.structured_data.get('shipment') or {}
+-        r.as_pending = shipment.get('as_pending') is True
+-        _billing = shipment.get('as_billing')
+-        r.as_billing_badge = as_billing_badge_kind(_billing)
+-        # 타임라인 헤더(판정 표시 + 변경 버튼)용. 목록엔 안 쓰이지만 세 표면이 같은 행 보강을
+-        # 거치므로 여기서 한 번만 계산한다(문자열 조립뿐, 신규 쿼리 0).
+-        r.as_billing_type = str((_billing or {}).get('type') or 'free') if isinstance(_billing, dict) else 'free'
+-        r.as_billing_state_text = as_billing_state_text(_billing)
+-        r.has_as_blueprint = shipment.get('as_blueprint') is True
+-        # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §4.3-5): 'AS도면' 칸 옆 상태 글 —
+-        # 이미 읽은 structured_data 로만(조회 0). 체크 칸 뜻(약식 도면 표시)은 그대로다.
+-        r.as_drawing_state = as_drawing_status_view(r.structured_data)
+-        # [도면팀 부탁] 단추(§4.4): 시공이 끝난 주문 · 열린 AS 접수 · 열린 AS 도면 없음.
+-        r.as_drawing_can_request = as_drawing_can_request(r)
+-        r.is_sales_delivery = shipment.get('sales_delivery') is True
+-        r.construction_workers = _normalize_construction_worker_names(
+-            shipment.get('construction_workers')
+-        )
+-        r.construction_workers_text = ', '.join(r.construction_workers)
+-        # as_content_html은 태블릿 가로 대조 표면(tablet_as_compare_body)이 소비하므로 유지한다.
+-        # T10: 2번 탭 표시필드(as_content_2_html)와 그 notes 폴백은 퇴역했다 — 탭 에디터가 사라져
+-        # 소비자가 0이고, 비고는 타임라인 확장/상세의 읽기 전용 '비고' 블록이 직접 렌더한다.
+-        _s0 = time.perf_counter()
+-        r.as_content_html = sanitize_as_content_html(shipment.get('as_content'))
+-        _s1 = time.perf_counter()
+-        # 타임라인 뷰(셀 요약·확장 fragment 공용). 방금 정리한 두 값을 주입해
+-        # legacy 앵커용 재-sanitize(행당 BeautifulSoup 파싱 2회)를 없앤다.
+-        r.as_timeline_view = build_as_timeline_view(
+-            r.structured_data,
+-            sanitized=(r.as_content_html, sanitize_as_content_html(shipment.get('as_content_2'))),
+-        )
+-        apply_timeline_cell_text(r.as_timeline_view)
+-        _t_sanitize += _s1 - _s0
+-        _t_timeline += time.perf_counter() - _s1
+-        r.as_thumb_enabled = thumb_flag
+-        r.thumbnail_url = thumb_urls.get(r.id) if thumb_flag else None
+-        r.stage_badge_modifier = as_stage_badge_modifier(
+-            status=str(r.status or ""),
+-            as_pending=bool(r.as_pending),
+-        )
+-        # 미결 뒤 다시 잡지 않은 건은 폰처럼 '날짜 미정' — 읽어 온 방문일을 비운다(정렬 · 거르기는 SQL 그대로).
+-        if getattr(r, "as_visit_date", None) and not round_visit_date(r.structured_data):
+-            r.as_visit_date = None
+-        r.as_visit_dday = _as_visit_dday(getattr(r, "as_visit_date", None), _today)
+-        # 모바일 v2 카드 날짜 표기(접수 한 줄 + 방문·완료 2단 타일). 문자열 조립뿐(신규 쿼리 0).
+-        r.as_date_view = build_as_mobile_date_view(
+-            received=getattr(r, "as_received_date", None),
+-            visit=getattr(r, "as_visit_date", None),
+-            completed=getattr(r, "as_completed_date", None),
+-            today=_today,
+-        )
+-        # 방문 시각(태블릿 대조 표면 방문 블록용) — 이미 로드된 structured_data 재소비(신규 쿼리 0).
+-        # api_as_schedule 가 schedule.as_visit.time 에 저장한다(HH:MM 문자열). 없으면 빈 문자열.
+-        _schedule = r.structured_data.get("schedule") or {}
+-        _as_visit_meta = (_schedule.get("as_visit") or {}) if isinstance(_schedule, dict) else {}
+-        r.as_visit_time = str(_as_visit_meta.get("time") or "").strip()
+-        # 방문 가능시간(평일/주말·시간대) — SSOT: services/orders/as_availability.py
+-        _avail = _as_visit_meta.get("availability")
+-        r.as_availability = _avail if isinstance(_avail, dict) and _avail else None
+-        r.as_availability_label = as_availability_label(r.as_availability)
+-        _cmp = compare_photos.get(r.id) or {"before": [], "after": []}
+-        r.as_before_photos = _cmp["before"]
+-        r.as_after_photos = _cmp["after"]
+-        # AS 건(cycle) 표식 5키(as_cycle_no/as_cycle_status/as_recurrence/
+-        # as_history_unknown/as_prev_cycle). 투영 SSOT 는 orders/as_cycle_view 하나다 —
+-        # 표면마다 따로 세면 PC 표·모바일 카드·차트의 건 번호가 어긋난다. 이미 로드된
+-        # structured_data 만 읽으므로 추가 쿼리 0(행당 dict 순회뿐).
+-        # as_cycle_status 는 완료일 삭제 팝업이 3케이스(완료 건 되돌리기 / 열린 건
+-        # 잔존 날짜 삭제 / 새 접수)를 가르는 근거라 행 dict 에 반드시 실려야 한다.
+-        for _cycle_key, _cycle_val in project_as_cycle_row(r.structured_data).items():
+-            setattr(r, _cycle_key, _cycle_val)
+-        # 본 시공자(AS 접수 전 시공자 칸) — 카드 · 자세히 · 재접수 시트가 같은 값을 읽는다(설계서 2026-12-22 §5.1). AS 기사 = 지금 시공자 칸(construction_workers).
+-        r.as_main_names = main_names(r.structured_data)
+-        # 기사님이 직접 끝낸 건이면 완료일 칸 아래 "○○ 처리" 글에 쓸 이름(사무실 완료는 빈 값).
+-        r.as_done_by = str((installer_done_entry(r.structured_data) or {}).get("by") or "").strip()
+-    record_phase("rd_loop", (time.perf_counter() - _t_loop0) * 1000)
+-    record_phase("rd_sanitize", _t_sanitize * 1000)
+-    record_phase("rd_timeline", _t_timeline * 1000)
++    _fill_rows(rows, _load_page_photos(rows, db, mobile_v2_active=mobile_v2_active), get_today_kst())
+     with phase("rd_drift"):
+         banner = apply_schedule_link_drift_fields(rows, db, viewer=viewer)
+-    # 영업 전달 배정(스펙 §6.1). 요약 pill 숫자는 라우트를 고치지 않고 이 반환 dict 에
+-    # 얹어 템플릿까지 나른다 — 집계 구현이 파이썬 한 곳에만 있게 하려는 의도다
+-    # (템플릿에서 다시 세면 셀 상태와 pill 숫자가 갈라진다).
++    # 영업 전달 요약 숫자를 여기서 세어 함께 나른다. 템플릿이 다시 세면 칸의 상태와 숫자가 어긋난다.
+     with phase("rd_sales_delivery"):
+         banner["sales_delivery_summary"] = apply_sales_delivery_display_fields(rows, db, viewer=viewer)
+     return banner
+diff --git a/foms/areas/as_board/service/sales_delivery_view.py b/foms/areas/as_board/service/sales_delivery_view.py
+index e7e7b2745..8d57657eb 100644
+--- a/foms/areas/as_board/service/sales_delivery_view.py
++++ b/foms/areas/as_board/service/sales_delivery_view.py
+@@ -14,7 +14,7 @@ from foms.services.orders.sales_delivery_link import (
+     read_method as sd_read_method,
+ )
+ 
+-#: 영업 전달 배정 셀에서 빨강 테두리 + 조치 버튼을 내는 드리프트 상태(스펙 §6.1).
++#: 영업 전달 배정 셀에서 빨강 테두리 + 조치 버튼을 내는 드리프트 상태.
+ #: 이 축에는 `both_moved` 가 없다 — 전달 건 자체에는 날짜가 없고 기준 실측일만 움직인다.
+ _SD_DRIFT_WARN_STATES = ("ref_moved", "ref_gone")
+ 
+@@ -62,8 +62,47 @@ def _sales_delivery_chip(link: dict | None, ref_info: dict[str, Any] | None) ->
+     }
+ 
+ 
++def _delivery_drift(
++    sd: dict | None, link: dict | None, ref_info: dict[str, Any] | None
++) -> dict[str, Any]:
++    """기준 실측일이 바뀌었는지 가린 결과에 화면에 보일 이름과 날짜를 얹는다.
++
++    Args:
++        sd: 주문 문서. 보는 사람에게 배정을 가려야 하면 None.
++        link: 배정 링크. 없거나 가려야 하면 None.
++        ref_info: 기준 실측 주문의 고객명과 실측일(없어도 됨).
++
++    Returns:
++        `sales_delivery_link.evaluate_drift` 결과에 표시 값 다섯을 더한 dict.
++    """
++    # 기준 주문이 지워졌거나 찾을 수 없으면 실측일이 없는 것으로 본다(ref_gone).
++    ref_current = ref_info.get("measurement_date") if ref_info and not ref_info.get("missing") else None
++    drift = sd_evaluate_drift(sd, ref_current)
++    drift["ref_customer_name"] = (ref_info or {}).get("customer_name") if link else None
++    drift["ref_label"] = _ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
++    drift["ref_date_md"] = _short_md(drift.get("ref_date"))
++    drift["ref_current_date_md"] = _short_md(drift.get("ref_current_date"))
++    drift["ref_current_date_display"] = _md_dow(drift.get("ref_current_date"))
++    return drift
++
++
++def _fill_delivery_fields(row: Any, ref_snapshot: dict[int, dict[str, Any]], can_read: Any) -> None:
++    """한 줄에 영업 전달 배정 4필드를 단다. ``can_read`` 가 있으면 못 읽는 기준 주문의 배정을 가린다."""
++    sd = row.structured_data
++    link = sd_read_link(sd)
++    hidden = link is not None and can_read is not None and not can_read(link.get("ref_order_id"))
++    if hidden:
++        link = None
++    ref_info = ref_snapshot.get(link.get("ref_order_id")) if link else None
++    drift = _delivery_drift(None if hidden else sd, link, ref_info)
++    row.sales_delivery_state = sd_derive_display_state(sd)
++    row.sales_delivery_link = _sales_delivery_chip(link, ref_info)
++    row.sales_delivery_drift = drift
++    row.sales_delivery_method = sd_read_method(sd)
++
++
+ def apply_sales_delivery_display_fields(rows, db: Any, *, viewer: Any = None) -> dict[str, int]:
+-    """행마다 영업 전달 배정 4필드를 부착하고, 요약 pill 집계를 반환한다(스펙 §6.1).
++    """행마다 영업 전달 배정 4필드를 부착하고, 요약 pill 집계를 반환한다.
+ 
+     부착 필드: `sales_delivery_state`(unassigned|assigned|delivered|parcel),
+     `sales_delivery_link`(칩용 축약 dict), `sales_delivery_drift`, `sales_delivery_method`.
+@@ -88,31 +127,10 @@ def apply_sales_delivery_display_fields(rows, db: Any, *, viewer: Any = None) ->
+     ref_snapshot = _batch_load_ref_measurement_snapshot(ref_ids, db)
+     summary = {"unassigned": 0, "assigned": 0, "delivered": 0, "parcel": 0, "drift": 0}
+     for r in rows:
+-        sd = r.structured_data
+-        link = sd_read_link(sd)
+-        hidden = link is not None and can_read is not None and not can_read(link.get("ref_order_id"))
+-        if hidden:
+-            link = None
+-        ref_info = ref_snapshot.get(link.get("ref_order_id")) if link else None
+-        # 기준 주문이 삭제됐거나 조회 불가면 현재 실측일이 없는 것으로 본다 → ref_gone.
+-        ref_current = (
+-            ref_info.get("measurement_date")
+-            if (ref_info and not ref_info.get("missing"))
+-            else None
+-        )
+-        drift = sd_evaluate_drift(None if hidden else sd, ref_current)
+-        drift["ref_customer_name"] = (ref_info or {}).get("customer_name") if link else None
+-        drift["ref_label"] = _ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
+-        drift["ref_date_md"] = _short_md(drift.get("ref_date"))
+-        drift["ref_current_date_md"] = _short_md(drift.get("ref_current_date"))
+-        drift["ref_current_date_display"] = _md_dow(drift.get("ref_current_date"))
+-        state = sd_derive_display_state(sd)
+-        r.sales_delivery_state = state
+-        r.sales_delivery_link = _sales_delivery_chip(link, ref_info)
+-        r.sales_delivery_drift = drift
+-        r.sales_delivery_method = sd_read_method(sd)
++        _fill_delivery_fields(r, ref_snapshot, can_read)
++        state = r.sales_delivery_state
+         if state in summary:
+             summary[state] += 1
+-        if state == "assigned" and drift.get("state") in _SD_DRIFT_WARN_STATES:
++        if state == "assigned" and r.sales_delivery_drift.get("state") in _SD_DRIFT_WARN_STATES:
+             summary["drift"] += 1
+     return summary
+diff --git a/tests/areas/as_board/list_samples.py b/tests/areas/as_board/list_samples.py
+new file mode 100644
+index 000000000..df3e2918d
+--- /dev/null
++++ b/tests/areas/as_board/list_samples.py
+@@ -0,0 +1,184 @@
++"""AS 목록 시험이 함께 쓰는 주문 묶음과, 나간 SQL 을 모으는 도구."""
++
++from __future__ import annotations
++
++import datetime
++from collections.abc import Callable
++from typing import Any
++
++from sqlalchemy import event
++
++from models import Order, OrderAttachment, OrderScheduleDate
++
++TODAY = datetime.date(2026, 12, 15)
++CREATED = datetime.datetime(2026, 12, 1, 9, 0)
++RECEIVED = [{"to": "RECEIVED"}]
++COMPLETED = [{"to": "RECEIVED"}, {"to": "COMPLETED"}]
++#: 기준 주문. 배정과 일정이 이 주문들을 가리킨다.
++REFS = {
++    "기준": {"scheduled_date": "2026-12-20"},
++    "이름 빈 기준": {"customer_name": ""},
++    "지운 기준": {"deleted_at": CREATED},
++    "상태만 지움": {"status": "DELETED"},
++    "실측일 없는 기준": {},
++}
++REF_DAYS = {
++    "기준": ["2026-12-22", "2026-12-20", "2026-12-21", " "],
++    "이름 빈 기준": ["2026-12-20"],
++    "지운 기준": ["2026-12-20"],
++    "상태만 지움": ["2026-12-20"],
++}
++
++
++def _cycles(*transitions: list, done_by: str = "") -> dict:
++    cycles = [
++        {"cycle_id": f"c{no}", "transitions": steps, "received_date": "2026-12-01"}
++        for no, steps in enumerate(transitions, 1)
++    ]
++    if done_by:
++        cycles[-1] |= {"completed_date": "2026-12-10", "installer_done_log_id": done_by}
++    return {"current_cycle_id": cycles[-1]["cycle_id"], "cycles": cycles}
++
++
++def _entry(name: str, kind: str, **more: Any) -> dict:
++    return {"id": name, "type": kind, "ts": "2026-12-03T09:00:00", "text": f"글 {name}", "by": "홍길동", **more}
++
++
++def _shipment(**values: Any) -> dict:
++    return {"sd": {"shipment": values}}
++
++
++def _visit(day: Any, **values: Any) -> dict:
++    return {"sd": {"schedule": {"as_visit": {"date": day, **values}}}}
++
++
++def _delivery(ref: Any, **values: Any) -> dict:
++    link = {"ref_order_id": ref, "ref_date": "2026-12-20", "ref_manager": "이영희", "status": "assigned", **values}
++    return _shipment(sales_delivery=True, sales_delivery_link=link)
++
++
++UNRESOLVED = _entry("v", "verdict", verdict="unresolved", cycle_id="c1")
++STALE_VISIT = {
++    "shipment": {"as_log": [UNRESOLVED]},
++    "schedule": {"as_visit": {"date": "2026-12-02"}},
++    "as_lifecycle": _cycles(RECEIVED),
++}
++#: 목록 줄. ``sd`` 말고는 주문 칸 값이다.
++ROWS: dict[str, dict] = {
++    "문서 없음": {"sd": None},
++    "글자로 저장된 문서": {"sd": '{"shipment": {"as_pending": true, "as_content": "<b>문</b> 처짐"}}'},
++    "못 읽는 글자 문서": {"sd": "{깨짐"},
++    "비용 유상 확정": _shipment(as_billing={"type": "paid", "confirmed": True, "amount": 30000}),
++    "비용 유상 미확정": _shipment(as_billing={"type": "paid"}),
++    "비용 종류 없음": _shipment(as_billing={"confirmed": True}),
++    "비용이 글자": _shipment(as_billing="paid"),
++    "비용 미정": _shipment(as_billing={"type": "undecided"}),
++    "미결": _shipment(as_pending=True, as_blueprint=True),
++    "참이 아닌 표시": _shipment(as_pending="true", as_blueprint=1, sales_delivery="true"),
++    "시공자 목록": _shipment(construction_workers=["홍길동", {"name": "김철수"}, {"text": "이영희"}, " 홍길동 ", None]),
++    "시공자 글자": _shipment(construction_workers="홍길동, 김철수\n이영희,,홍길동", main_installers=["이영희"]),
++    "AS 내용 둘과 기록": _shipment(
++        as_content="<b>문</b> 처짐<script>x</script>", as_content_2="<i>비고</i> 글",
++        as_log=[_entry("a", "reception"), _entry("b", "plan")]),
++    "기사님이 끝낸 건": {
++        "sd": {"shipment": {"as_log": [_entry("d", "completion", by=" 김철수 ")]},
++               "as_lifecycle": _cycles(COMPLETED, done_by="d")},
++        "status": "AS_COMPLETED", "as_axis_status": "COMPLETED", "as_completed_date": "2026-12-10"},
++    "재접수": {"sd": {"as_lifecycle": _cycles(COMPLETED, RECEIVED), "workflow": {"stage": "CS"}}},
++    "미결 뒤 옛 방문일": {"sd": STALE_VISIT},
++    "방문일 지남": _visit("2026-12-10", time=" 10:00 ", availability={"days": "주말", "note": "전화 먼저"}),
++    "방문일 앞": _visit("2027-01-03", availability={}),
++    "방문일 못 읽음": _visit("다음 주", availability="주말"),
++    "방문 칸이 빔": {"sd": {"schedule": {"as_visit": None}}},
++    "접수 오늘": {"as_received_date": "2026-12-15"},
++    "접수 다른 해": {"as_received_date": "2025-12-03", "as_completed_date": "2025-12-05"},
++    "접수 하나": {"sd": {"as_lifecycle": _cycles(RECEIVED)}},
++    "배정": _delivery("기준"),
++    "배정 이름 빈 기준": _delivery("이름 빈 기준", ref_manager=None),
++    "배정 어긋남": _delivery("기준", ref_date="2026-12-19"),
++    "배정 어긋남 확인함": _delivery("기준", ref_date="2026-12-19", ack_ref_date="2026-12-20"),
++    "배정 되돌아옴": _delivery("기준", ack_ref_date="2026-12-23"),
++    "배정 지운 기준": _delivery("지운 기준"),
++    "배정 상태만 지움": _delivery("상태만 지움"),
++    "배정 실측일 없음": _delivery("실측일 없는 기준"),
++    "배정 없는 번호": _delivery(987654),
++    "배정 글자 번호": _delivery("글자"),
++    "전달 끝": _delivery("기준", status="delivered", delivered_by="홍길동", delivered_at="2026-12-11T10:00:00"),
++    "전달 끝 어긋남": _delivery("기준", ref_date="2026-12-19", status="delivered"),
++    "택배": _shipment(sales_delivery=True, sales_delivery_method="parcel"),
++    "배정 전": _shipment(sales_delivery=True),
++    "이은 일정 어긋남": _visit("2026-12-18", schedule_link={"ref_order_id": "기준", "ref_date": "2026-12-18"}),
++}
++#: 주문 이름 → (파일 이름, 종류, 원본 키, 작은 그림 키, 갈래, 올린 날).
++FILES: dict[str, list[tuple]] = {
++    "비용 유상 확정": [
++        ("문서.pdf", "document", "as/a.pdf", None, "as", 1), ("빈 키.jpg", "image", " ", "", "as", 2),
++        ("앞.jpg", "file", "as/b.jpg", None, "as", 3), ("뒤.jpg", "image", "as/c.jpg", "as/c_t.jpg", "as", 4)],
++    "비용 유상 미확정": [("영상.mp4", "video", "as/d.mp4", "as/d_t.jpg", "as", 1)],
++    "미결": [("도면.jpg", "image", "as/e.jpg", None, "drawing", 1)],
++    "비용 미정": [("문서.pdf", "document", "as/i.pdf", None, "as", 1)],
++    "기사님이 끝낸 건": [
++        ("", "IMAGE", "as/f.heic", "as/f_t.jpg", "as", 9), ("당일.png", "", "as/g.png", None, "as", 10),
++        ("다음 날.png", "image", "as/h", None, "as", 11)],
++}
++
++
++def _point_refs(value: Any, ref_ids: dict[str, int]) -> Any:
++    """배정과 일정이 가리키는 기준 이름을 진짜 주문 번호로 바꾼 새 문서."""
++    if not isinstance(value, dict):
++        return value
++    return {key: ref_ids.get(inner, inner) if key == "ref_order_id" else _point_refs(inner, ref_ids)
++            for key, inner in value.items()}
++
++
++def _order(name: str, values: dict) -> Order:
++    basic = {
++        "received_date": "2026-12-01", "customer_name": name, "phone": "010-0000-0000", "address": "서울",
++        "product": "붙박이장", "status": "AS_RECEIVED", "is_erp_order": True, "as_axis_status": "RECEIVED",
++        "as_received_date": "2026-12-01",
++    }
++    return Order(**{**basic, **values})
++
++
++def seed_orders(db: Any, *, copies: int = 1) -> dict[str, int]:
++    """기준 주문과 목록 줄, 사진을 넣는다. ``copies`` 는 같은 줄을 몇 벌 넣을지다.
++
++    Returns:
++        줄 이름마다 주문 번호. 둘째 벌부터는 이름 뒤에 번호가 붙는다.
++    """
++    refs = {name: _order(name, {"as_axis_status": None, "status": "RECEIVED", **more}) for name, more in REFS.items()}
++    db.add_all(refs.values())
++    db.flush()
++    ref_ids = {name: order.id for name, order in refs.items()}
++    for name, days in REF_DAYS.items():
++        db.add_all(OrderScheduleDate(order_id=ref_ids[name], kind="measurement", date=day, source="beta_schedule")
++                   for day in days)
++        db.add(OrderScheduleDate(order_id=ref_ids[name], kind="construction", date="2026-01-01", source="beta_schedule"))
++    made: dict[str, int] = {}
++    for copy_no in range(copies):
++        for name, values in ROWS.items():
++            columns = {key: value for key, value in values.items() if key != "sd"}
++            order = _order(name, {**columns, "structured_data": _point_refs(values.get("sd", {}), ref_ids)})
++            db.add(order)
++            db.flush()
++            made[f"{name} {copy_no}" if copy_no else name] = order.id
++            db.add_all(
++                OrderAttachment(order_id=order.id, filename=file_name, file_type=kind, storage_key=key,
++                                thumbnail_key=thumb, category=group, created_at=datetime.datetime(2026, 12, day, 9))
++                for file_name, kind, key, thumb, group, day in FILES.get(name, []))
++    db.flush()
++    return made
++
++
++def sql_of(bind: Any, call: Callable[[], Any]) -> tuple[Any, list[tuple[str, Any]]]:
++    """``call()`` 의 답과 그동안 나간 SQL 글 · 넣은 값을 차례대로 돌려준다."""
++    sent: list[tuple[str, Any]] = []
++
++    def note(_conn: Any, _cursor: Any, statement: str, parameters: Any, _context: Any, _many: bool) -> None:
++        sent.append((statement, parameters))
++
++    event.listen(bind, "before_cursor_execute", note)
++    try:
++        return call(), sent
++    finally:
++        event.remove(bind, "before_cursor_execute", note)
+diff --git a/tests/areas/as_board/test_list_queries_same.py b/tests/areas/as_board/test_list_queries_same.py
+new file mode 100644
+index 000000000..080c3fe85
+--- /dev/null
++++ b/tests/areas/as_board/test_list_queries_same.py
+@@ -0,0 +1,210 @@
++"""AS 목록의 조회를 나눈 새 함수가 옛 함수와 같은 SQL 을 보내고 같은 답을 내는지 본다."""
++
++from __future__ import annotations
++
++import datetime
++from types import SimpleNamespace
++
++import pytest
++from sqlalchemy.dialects import postgresql, sqlite
++
++from db import db_session, engine
++from foms.areas.as_board.queries import expr as new_expr, linked_orders as new_links, photos as new_photos, tabs as new_tabs
++from foms.services import (
++    as_dashboard_display as old_display,
++    as_dashboard_helpers as old_expr,
++    as_dashboard_read_model as old_tabs,
++)
++from models import Order, OrderAttachment
++from tests.areas.as_board.list_samples import REFS, seed_orders, sql_of
++
++DIALECTS = {"postgresql": postgresql.dialect(), "sqlite": sqlite.dialect(), "": sqlite.dialect()}
++THUMB_SWITCH = "FOMS_V3_AS_THUMB_ENABLED"
++
++
++@pytest.fixture
++def ids(app):
++    """시험 주문을 넣고 이름마다 번호를 준다."""
++    made = seed_orders(db_session)
++    db_session.commit()
++    return made
++
++
++def _both(old_call, new_call):
++    """옛것과 새것을 차례로 불러 답과 SQL 이 같은지 보고 새 답을 돌려준다."""
++    db_session.expunge_all()
++    old_answer, old_sql = sql_of(engine, old_call)
++    db_session.expunge_all()
++    new_answer, new_sql = sql_of(engine, new_call)
++    assert new_answer == old_answer
++    assert new_sql == old_sql
++    return new_answer, new_sql
++
++
++def _sql_text(expression, dialect_name):
++    built = expression.compile(dialect=DIALECTS[dialect_name])
++    return str(built), built.params, str(expression.type)
++
++
++@pytest.mark.parametrize("dialect_name", list(DIALECTS))
++@pytest.mark.parametrize("use_regex", [False, True])
++def test_text_expressions(dialect_name, use_regex):
++    """AS 내용과 기록 글을 꺼내는 식이 DB 마다, 정규식을 쓰든 안 쓰든 같은 글이다."""
++    options = {"dialect_name": dialect_name, "use_postgres_regex": use_regex}
++    for name, args in [("_as_content_expr", ()), ("_as_content_expr", ("as_content_2",)),
++                       ("_as_log_text_expr", ()), ("_combined_as_content_expr", ())]:
++        old_text = _sql_text(getattr(old_expr, name)(*args, **options), dialect_name)
++        new_text = _sql_text(getattr(new_expr, name)(*args, **options), dialect_name)
++        assert new_text == old_text, name
++        assert ("regexp_replace" in new_text[0]) is (use_regex and dialect_name == "postgresql"), name
++
++
++def test_text_expression_defaults():
++    """인자를 안 넘기면 옛것과 같은 기본값을 쓴다."""
++    for name in ("_as_content_expr", "_as_log_text_expr"):
++        assert _sql_text(getattr(new_expr, name)(), "") == _sql_text(getattr(old_expr, name)(), "")
++
++
++def _counts(module, tab, bucket):
++    conditions = module.build_as_tab_query_conditions(dialect_name="sqlite")
++    conditions.pop("billing_filters")
++    query = db_session.query(Order).filter(Order.is_erp_order.is_(True))
++    return module.build_as_tab_count_context(query, tab=tab, bucket=bucket, **conditions)
++
++
++def _plain(context):
++    buckets = {name: _sql_text(condition, "sqlite") for name, condition in context["incomplete_buckets"].items()}
++    parts = {name: list(value.items()) for name, value in context.items() if name.startswith("as_") and name != "as_bucket"}
++    return list(context), list(buckets.items()), context["as_bucket"], parts
++
++
++@pytest.mark.parametrize(("tab", "bucket", "picked"), [
++    ("incomplete", "pending", "pending"), ("incomplete", " unassigned ", "unassigned"),
++    ("incomplete", "total", ""), ("incomplete", "", ""), ("incomplete", None, ""),
++    ("completed", "pending", ""), ("sales_delivery", "visit_confirmed", ""),
++])
++def test_tab_counts(ids, tab, bucket, picked):
++    """탭 건수 · 미완료 요약 · 고른 묶음 · 키의 차례가 같고, 조회는 한 번이다."""
++    answer, sent = _both(lambda: _plain(_counts(old_tabs, tab, bucket)), lambda: _plain(_counts(new_tabs, tab, bucket)))
++    assert len(sent) == 1
++    assert answer[2] == picked
++    summary = dict(answer[3]["as_incomplete_summary"])
++    assert summary["total"] == dict(answer[3]["as_tab_counts"])["incomplete"] > 0
++    assert all(summary.values()), "묶음마다 센 것이 있어야 자리가 바뀐 것을 잡는다"
++
++
++@pytest.mark.parametrize("names", [[], ["없는 주문"], ["기준"], list(REFS), ["지운 기준", "실측일 없는 기준"]])
++def test_measurement_snapshot(ids, names):
++    """기준 주문의 실측일 · 고객명 · 지워졌는지. 기준이 없으면 묻지 않고, 못 찾으면 실측일을 묻지 않는다."""
++    numbers = dict(db_session.query(Order.customer_name, Order.id).filter(Order.id < min(ids.values())))
++    numbers["이름 빈 기준"] = numbers.pop("")
++    ref_ids = {numbers.get(name, 987654) for name in names}
++    answer, sent = _both(
++        lambda: old_display._batch_load_ref_measurement_snapshot(ref_ids, db_session),
++        lambda: new_links._batch_load_ref_measurement_snapshot(ref_ids, db_session))
++    assert len(sent) == (0 if not names else 1 if names == ["없는 주문"] else 2)
++    if "기준" in names:
++        assert answer[numbers["기준"]]["measurement_date"] == "2026-12-20"
++
++
++@pytest.mark.parametrize("names", [[], ["없는 주문"], ["기준"], list(REFS)])
++def test_schedule_snapshot(ids, names):
++    """기준 주문의 시공일 · 고객명 · 지워졌는지를 한 번에 읽는다. 기준이 없으면 묻지 않는다."""
++    numbers = dict(db_session.query(Order.customer_name, Order.id).filter(Order.id < min(ids.values())))
++    numbers["이름 빈 기준"] = numbers.pop("")
++    db_session.get(Order, numbers["이름 빈 기준"]).erp_construction_date = "2026-12-24"
++    db_session.commit()
++    ref_ids = {numbers.get(name, 987654) for name in names}
++    answer, sent = _both(
++        lambda: old_display._batch_load_ref_schedule_snapshot(ref_ids, db_session),
++        lambda: new_links._batch_load_ref_schedule_snapshot(ref_ids, db_session))
++    assert len(sent) == (1 if names else 0)
++    if len(names) > 1:
++        assert {name: answer[numbers[name]]["missing"] for name in names} == {
++            name: name in ("지운 기준", "상태만 지움") for name in names}
++
++
++def test_first_measurement_day_in_any_order():
++    """DB 가 실측일을 어떤 차례로 돌려주든 가장 이른 날을 고른다."""
++    def db():
++        answers = [[(1, None, None, "홍길동"), (2, "DELETED", None, None)],
++                   [(1, "2026-12-22"), (1, None), (1, "2026-12-20"), (1, "2026-12-21"), (2, " 2026-12-23 ")]]
++        query = SimpleNamespace(all=lambda: answers.pop(0))
++        query.filter = query.group_by = lambda *_: query
++        return SimpleNamespace(query=lambda *_: query)
++
++    answer = new_links._batch_load_ref_measurement_snapshot({1, 2}, db())
++    assert answer == old_display._batch_load_ref_measurement_snapshot({1, 2}, db())
++    assert [entry["measurement_date"] for entry in answer.values()] == ["2026-12-20", "2026-12-23"]
++
++
++@pytest.mark.parametrize("kind", [None, "", " IMAGE ", "document"])
++@pytest.mark.parametrize("name", [None, " ", "앞.jpg", "앞.JPEG ", "앞.png", "앞.webp", "앞.gif", "앞.bmp", "앞.pdf"])
++def test_picture_or_not(kind, name):
++    """종류나 파일 이름으로 사진인지 가려, 작은 그림 주소와 견주는 사진이 옛것과 같다."""
++    for key, thumb in [("as/a.jpg", None), (" as/a.heic ", " as/a_t.jpg "), (None, None), (" ", "")]:
++        file = OrderAttachment(order_id=1, filename=name, file_type=kind, storage_key=key, thumbnail_key=thumb)
++        for call in ("_attachment_image_url", "_compare_photo_entry"):
++            assert getattr(new_photos, call)(file) == getattr(old_display, call)(file), (call, key)
++    picture = kind == " IMAGE " or (name or "").strip().lower()[-4:] in (".jpg", "jpeg", ".png", "webp", ".gif", ".bmp")
++    shown = OrderAttachment(order_id=1, filename=name, file_type=kind, storage_key="as/a.jpg")
++    assert bool(new_photos._attachment_image_url(shown)) is picture
++
++
++@pytest.mark.parametrize("switch", ["true", "false", None])
++def test_thumbnails(ids, monkeypatch, switch):
++    """주문마다 첫 사진 주소. 설정이 꺼졌거나 주문이 없으면 묻지 않는다."""
++    if switch is None:
++        monkeypatch.delenv(THUMB_SWITCH, raising=False)
++    else:
++        monkeypatch.setenv(THUMB_SWITCH, switch)
++    numbers = list(ids.values())
++    answer, sent = _both(
++        lambda: old_display.batch_resolve_as_thumbnail_urls(numbers, db_session),
++        lambda: new_photos.batch_resolve_as_thumbnail_urls(numbers, db_session))
++    assert len(sent) == (1 if switch == "true" else 0)
++    if switch == "true":
++        assert set(answer) == {ids["비용 유상 확정"], ids["비용 유상 미확정"], ids["기사님이 끝낸 건"]}
++        assert answer[ids["비용 유상 확정"]].endswith("as/b.jpg")
++    assert _both(lambda: old_display.batch_resolve_as_thumbnail_urls([], db_session),
++                 lambda: new_photos.batch_resolve_as_thumbnail_urls([], db_session)) == ({}, [])
++
++
++def test_compare_photos(ids):
++    """접수 때 사진과 조치 뒤 사진. 완료일 당일에 올린 사진은 조치 뒤다."""
++    def rows():
++        return [SimpleNamespace(id=number, as_completed_date="2026-12-10" if name == "기사님이 끝낸 건" else None)
++                for name, number in ids.items()]
++
++    answer, sent = _both(
++        lambda: old_display.batch_resolve_as_compare_photos(rows(), db_session),
++        lambda: new_photos.batch_resolve_as_compare_photos(rows(), db_session))
++    assert len(sent) == 1
++    pair = answer[ids["기사님이 끝낸 건"]]
++    assert (len(pair["before"]), [photo["name"] for photo in pair["after"]]) == (1, ["당일.png", "다음 날.png"])
++    assert _both(lambda: old_display.batch_resolve_as_compare_photos([], db_session),
++                 lambda: new_photos.batch_resolve_as_compare_photos([], db_session)) == ({}, [])
++
++
++def test_compare_photos_with_odd_attachments():
++    """올린 때가 없거나 줄에 없는 주문의 첨부도 옛것과 같게 다룬다."""
++    def attachment(order_id, created):
++        return OrderAttachment(order_id=order_id, filename="앞.jpg", file_type="image", storage_key="as/a.jpg",
++                               category="as", created_at=created)
++
++    found = [attachment(1, None), attachment(1, datetime.datetime(2026, 12, 10)), attachment(9, None)]
++    query = SimpleNamespace(all=lambda: found)
++    query.filter = query.order_by = lambda *_: query
++    db = SimpleNamespace(query=lambda *_: query)
++    rows = [SimpleNamespace(id=1, as_completed_date="2026-12-10")]
++    answer = new_photos.batch_resolve_as_compare_photos(rows, db)
++    assert answer == old_display.batch_resolve_as_compare_photos(rows, db)
++    assert (list(answer), len(answer[1]["before"]), len(answer[1]["after"])) == ([1], 1, 1)
++
++
++def test_orders_with_photos(ids):
++    """AS 첨부가 있는 주문만 고르고, 물을 주문이 없으면 묻지 않는다."""
++    answer, sent = sql_of(engine, lambda: new_photos.orders_with_as_photos(list(ids.values()), db_session))
++    assert answer == {ids[name] for name in ("비용 유상 확정", "비용 유상 미확정", "비용 미정", "기사님이 끝낸 건")}
++    assert len(sent) == 1
++    assert sql_of(engine, lambda: new_photos.orders_with_as_photos([], db_session)) == (set(), [])
+diff --git a/tests/areas/as_board/test_list_rows_same.py b/tests/areas/as_board/test_list_rows_same.py
+new file mode 100644
+index 000000000..ee83b9b60
+--- /dev/null
++++ b/tests/areas/as_board/test_list_rows_same.py
+@@ -0,0 +1,182 @@
++"""AS 목록 한 줄을 만드는 일을 나눈 새 함수가 옛 함수와 같은 값을 붙이는지 본다."""
++
++from __future__ import annotations
++
++import datetime
++from itertools import product
++
++import pytest
++from flask import g
++
++from db import db_session, engine
++from foms.areas.as_board.service import dates, link_drift, rows as new, sales_delivery_view
++from foms.services import as_dashboard_display as old
++from foms.services.common import ept_b7_profile
++from foms.services.erp_display import _ensure_dict
++from models import Order
++from tests.areas.as_board.list_samples import TODAY, seed_orders, sql_of
++
++THUMB_SWITCH = "FOMS_V3_AS_THUMB_ENABLED"
++PHASES = ["rd_normalize", "rd_attach_q", "rd_thumbs", "rd_loop", "rd_sanitize", "rd_timeline", "rd_drift", "rd_sales_delivery"]
++DAYS = [None, "", " ", "다음 주", "2026-12-14", "2026-12-15", "2026-12-16", "2025-12-15", "2027-01-03", "2026-02-30"]
++
++
++@pytest.fixture
++def ids(app, monkeypatch):
++    """시험 주문을 넣고 오늘을 고정한다."""
++    monkeypatch.setattr(old, "get_today_kst", lambda: TODAY)
++    monkeypatch.setattr(new, "get_today_kst", lambda: TODAY)
++    made = seed_orders(db_session)
++    db_session.commit()
++    return made
++
++
++def _load(numbers):
++    """저장된 주문을 새로 읽는다. 앞에 부른 함수가 붙인 값이 남지 않게 한다."""
++    db_session.rollback()
++    db_session.expunge_all()
++    found = db_session.query(Order).filter(Order.id.in_(numbers)).order_by(Order.id).all()
++    for order in found:
++        order.as_visit_date = None
++    return found
++
++
++def _values(found):
++    return {order.id: {k: v for k, v in vars(order).items() if k != "_sa_instance_state"} for order in found}
++
++
++def _run(app, module, numbers, **options):
++    """줄을 채우고 (띠 값, 줄마다 값, 나간 SQL, 잰 구간 이름)을 돌려준다."""
++    found = _load(numbers)
++    with app.test_request_context():
++        answer, sent = sql_of(
++            engine, lambda: module.apply_as_dashboard_row_display_fields(found, db_session, **options))
++        steps = [name for name, _elapsed in getattr(g, ept_b7_profile._PHASE_KEY, [])]
++    return answer, _values(found), sent, steps
++
++
++@pytest.mark.parametrize("switch", ["true", "false", None])
++@pytest.mark.parametrize("phone", [True, False])
++def test_every_row_value(app, ids, monkeypatch, switch, phone):
++    """줄마다 붙은 값 · 띠 값 · SQL 의 글과 차례 · 잰 구간의 차례가 모두 같다."""
++    if switch is None:
++        monkeypatch.delenv(THUMB_SWITCH, raising=False)
++    else:
++        monkeypatch.setenv(THUMB_SWITCH, switch)
++    before = _run(app, old, ids.values(), mobile_v2_active=phone)
++    after = _run(app, new, ids.values(), mobile_v2_active=phone)
++    assert after[0] == before[0]
++    assert list(after[0]) == list(before[0])
++    for name, number in ids.items():
++        assert after[1][number] == before[1][number], name
++    assert after[2] == before[2]
++    assert after[3] == before[3] == PHASES
++
++
++def test_samples_reach_both_sides(app, ids, monkeypatch):
++    """시험 주문이 갈래마다 서로 다른 값을 만든다. 다 같은 값이면 위 견주기가 틀림을 못 잡는다."""
++    monkeypatch.setenv(THUMB_SWITCH, "true")
++    banner, values, _sent, _steps = _run(app, new, ids.values(), mobile_v2_active=True)
++    row = {name: values[number] for name, number in ids.items()}
++    for key in ("as_pending", "has_as_blueprint", "is_sales_delivery", "has_as_photos", "as_drawing_can_request"):
++        assert {value[key] for value in values.values()} == {True, False}, key
++    assert banner["count"] == 1
++    assert banner["sales_delivery_summary"].keys() == {"unassigned", "assigned", "delivered", "parcel", "drift"}
++    assert banner["sales_delivery_summary"]["drift"] == 6
++    assert row["미결 뒤 옛 방문일"]["as_visit_date"] is None
++    assert row["미결 뒤 옛 방문일"]["as_date_view"]["visit_text"] == ""
++    assert row["방문일 지남"]["as_date_view"]["visit_overdue_days"] == 5
++    assert (row["방문일 지남"]["as_visit_time"], row["방문일 지남"]["as_visit_dday"]) == ("10:00", -5)
++    assert row["방문일 지남"]["as_availability_label"]
++    assert row["기사님이 끝낸 건"]["as_done_by"] == "김철수"
++    assert row["기사님이 끝낸 건"]["stage_badge_modifier"] == "--completed"
++    assert row["시공자 글자"]["construction_workers_text"] == "홍길동, 김철수, 이영희"
++    assert row["시공자 글자"]["as_main_names"] == ["이영희"]
++    assert row["재접수"]["as_cycle_no"] == 2
++    assert row["비용 유상 확정"]["thumbnail_url"]
++    assert len(row["기사님이 끝낸 건"]["as_after_photos"]) == 2
++
++
++@pytest.mark.parametrize("schedule", [["2026-12-20"], "글자", {"as_visit": {"time": None}}, {"as_visit": {}}])
++def test_odd_schedule_nodes(app, ids, monkeypatch, schedule):
++    """일정 칸이 사전이 아니어도 멈추지 않고 옛것과 같은 값을 붙인다."""
++    def put_schedule(found):
++        for order in found:
++            order.structured_data = {**order.structured_data, "schedule": schedule}
++            order.as_visit_date = None
++
++    for module in (old, new):
++        monkeypatch.setattr(module, "apply_erp_display_fields_to_orders", put_schedule)
++    number = [ids["비용 유상 확정"]]
++    results = []
++    for module in (old, new):
++        found = _load(number)
++        with db_session.no_autoflush:
++            answer = module.apply_as_dashboard_row_display_fields(found, db_session, mobile_v2_active=False)
++        results.append((answer, _values(found)))
++    assert results[1] == results[0]
++
++
++def test_empty_page(app, ids):
++    """보일 줄이 없으면 DB 에 묻지 않고 같은 빈 답을 준다."""
++    after = _run(app, new, [], mobile_v2_active=True)
++    assert after[:2] == _run(app, old, [], mobile_v2_active=True)[:2]
++    assert after[2] == []
++    assert after[3] == PHASES
++
++
++def test_more_rows_do_not_ask_more(app, ids, monkeypatch):
++    """줄이 세 배로 늘어도 조회 횟수는 그대로다."""
++    monkeypatch.setenv(THUMB_SWITCH, "true")
++    few = _run(app, new, ids.values(), mobile_v2_active=True)[2]
++    more_ids = seed_orders(db_session, copies=2)
++    db_session.commit()
++    many = _run(app, new, [*ids.values(), *more_ids.values()], mobile_v2_active=True)[2]
++
++    # 글자로 저장된 문서는 읽을 때 사전으로 고쳐 다시 쓰므로 그 쓰기는 빼고 센다.
++    def reads(sent):
++        return [sql.split("IN (")[0] for sql, _values_sent in sent if sql.lstrip().startswith("SELECT")]
++
++    assert reads(many) == reads(few)
++
++
++@pytest.fixture
++def freelancer(monkeypatch):
++    """짝수 번호 기준 주문만 읽을 수 있는 프리랜서."""
++    for module in (old, link_drift):
++        monkeypatch.setattr(module, "is_list_freelancer", lambda viewer: viewer == "프리랜서")
++        monkeypatch.setattr(module, "user_can_read_order", lambda _viewer, order: order.id % 2 == 0)
++    return "프리랜서"
++
++
++@pytest.mark.parametrize("who", ["프리랜서", "직원", None])
++def test_sales_delivery_fields(ids, freelancer, who):
++    """영업 전달 네 칸과 요약. 프리랜서에게는 못 읽는 기준 주문의 번호와 고객명을 가린다."""
++    results = []
++    for module in (old, sales_delivery_view):
++        found = _load(ids.values())
++        for order in found:
++            order.structured_data = _ensure_dict(order.structured_data)
++        answer, sent = sql_of(
++            engine, lambda m=module, f=found: m.apply_sales_delivery_display_fields(f, db_session, viewer=who))
++        results.append((list(answer.items()), _values(found), sent))
++    assert results[1] == results[0]
++    chips = [value["sales_delivery_link"] for value in results[1][1].values() if value["sales_delivery_state"] == "assigned"]
++    assert (None in chips) is (who == "프리랜서")
++    assert any(chips)
++
++
++def test_rows_for_freelancer(app, ids, freelancer):
++    """보는 사람이 줄 만드는 함수에서 일정 연결과 영업 전달 양쪽에 그대로 전해진다."""
++    options = {"mobile_v2_active": False, "viewer": freelancer}
++    after = _run(app, new, ids.values(), **options)
++    assert after == _run(app, old, ids.values(), **options)
++    assert after[1] != _run(app, new, ids.values(), mobile_v2_active=False)[1]
++
++
++def test_mobile_date_view():
++    """접수 · 방문 · 완료 날짜의 모든 짝에서 글과 키의 차례가 같다."""
++    for received, visit, completed in product(DAYS, DAYS, [*DAYS, datetime.date(2026, 12, 14)]):
++        values = {"received": received, "visit": visit, "completed": completed, "today": TODAY}
++        assert list(dates.build_as_mobile_date_view(**values).items()) == list(
++            old.build_as_mobile_date_view(**values).items()), values
+diff --git a/tests/postgres/test_as_board_list_same_pg.py b/tests/postgres/test_as_board_list_same_pg.py
+new file mode 100644
+index 000000000..37e9ed20f
+--- /dev/null
++++ b/tests/postgres/test_as_board_list_same_pg.py
+@@ -0,0 +1,83 @@
++"""AS 목록의 조회를 나눈 새 함수가 PostgreSQL 에서도 옛 함수와 같은 SQL · 같은 답을 내는지 본다."""
++
++from __future__ import annotations
++
++import pytest
++
++from foms.areas.as_board.queries import expr as new_expr, tabs as new_tabs
++from foms.areas.as_board.service import rows as new_rows
++from foms.services import (
++    as_dashboard_display as old_rows,
++    as_dashboard_helpers as old_expr,
++    as_dashboard_read_model as old_tabs,
++)
++from models import Order
++from tests.areas.as_board.list_samples import TODAY, seed_orders, sql_of
++
++
++def _undoing(session, call):
++    """부른 뒤 저장을 되돌려, 다음에 부르는 함수가 같은 자리에서 시작하게 한다."""
++    session.expunge_all()
++    point = session.begin_nested()
++    with session.no_autoflush:  # 앱의 세션도 조회하면서 저장하지 않는다
++        answer = sql_of(session.connection(), call)
++    session.expunge_all()
++    point.rollback()
++    return answer
++
++
++@pytest.mark.parametrize("use_regex", [True, False])
++def test_as_text(pg_session, use_regex):
++    """AS 내용과 기록 글을 꺼낸 값. 정규식을 쓰면 HTML 태그가 빠진다."""
++    ids = seed_orders(pg_session)
++
++    def read(module):
++        options = {"dialect_name": "postgresql", "use_postgres_regex": use_regex}
++        columns = [module._as_content_expr(**options), module._as_content_expr("as_content_2", **options),
++                   module._as_log_text_expr(**options), module._combined_as_content_expr(**options)]
++        found = pg_session.query(Order.id, *columns).filter(Order.id.in_(ids.values())).order_by(Order.id).all()
++        return {row[0]: tuple(row[1:]) for row in found}
++
++    after = _undoing(pg_session, lambda: read(new_expr))
++    assert after == _undoing(pg_session, lambda: read(old_expr))
++    content = after[0][ids["AS 내용 둘과 기록"]][0]
++    assert ("<b>" in content) is not use_regex
++    assert after[0][ids["AS 내용 둘과 기록"]][2]
++
++
++@pytest.mark.parametrize(("tab", "bucket"), [("incomplete", "pending"), ("completed", None)])
++def test_tab_counts(pg_session, tab, bucket):
++    """탭과 묶음마다 센 건수."""
++    ids = seed_orders(pg_session)
++
++    def count(module):
++        conditions = module.build_as_tab_query_conditions(dialect_name="postgresql")
++        conditions.pop("billing_filters")
++        query = pg_session.query(Order).filter(Order.id.in_(ids.values()))
++        context = module.build_as_tab_count_context(query, tab=tab, bucket=bucket, **conditions)
++        return {name: value for name, value in context.items() if name != "incomplete_buckets"}
++
++    after = _undoing(pg_session, lambda: count(new_tabs))
++    assert after == _undoing(pg_session, lambda: count(old_tabs))
++    assert len(after[1]) == 1
++    assert all(after[0]["as_incomplete_summary"].values())
++
++
++@pytest.mark.parametrize("phone", [True, False])
++def test_every_row_value(pg_session, monkeypatch, phone):
++    """줄마다 붙은 값 · 띠 값 · SQL 의 글과 차례."""
++    monkeypatch.setenv("FOMS_V3_AS_THUMB_ENABLED", "true")
++    ids = seed_orders(pg_session)
++    results = []
++    for module in (old_rows, new_rows):
++        monkeypatch.setattr(module, "get_today_kst", lambda: TODAY)
++
++        def fill(module=module):
++            found = pg_session.query(Order).filter(Order.id.in_(ids.values())).order_by(Order.id).all()
++            banner = module.apply_as_dashboard_row_display_fields(found, pg_session, mobile_v2_active=phone)
++            return banner, {order.id: {k: v for k, v in vars(order).items() if k != "_sa_instance_state"}
++                            for order in found}
++
++        results.append(_undoing(pg_session, fill))
++    assert results[1] == results[0]
++    assert results[1][0][0]["sales_delivery_summary"]["drift"] == 6

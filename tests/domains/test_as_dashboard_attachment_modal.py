@@ -1,4 +1,5 @@
 from pathlib import Path
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 
@@ -61,7 +62,7 @@ def test_as_push_confirm_modal_previews_body_and_files() -> None:
     modal = as_source("templates/cs/partials/as_push_confirm_modal.html")
     confirm_js = as_source("static/js/cs/as-push-confirm.js")
 
-    assert "{% include 'cs/partials/as_push_confirm_modal.html' %}" in dashboard
+    assert "{% include '" + name_in_page("cs/partials/as_push_confirm_modal.html") + "' %}" in dashboard
     assert '{% include "cs/partials/as_push_confirm_modal.html" %}' in erp_js
 
     for anchor in (

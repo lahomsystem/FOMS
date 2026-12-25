@@ -1,0 +1,14 @@
+# 화면 스크립트 옮기기(f2) — 모든 작업이 함께 지킬 것 (common.md 다음에 읽는다)
+
+옛 스크립트를 `frontend/as_board/*.ts` 로 옮긴다. **요청 · 알림 · 화면 글 · 열리는 창 · 그 차례가 옛것과 똑같아야 한다.** 본보기는 이미 옮긴 `frontend/as_board/`(`availability.ts` · `listen.ts` · `outside.ts` · `json-answer.ts` · `attachment-modal.ts`)와 시험 `tests/frontend/as_board/{support,pieces,swap.test,availability.test}.ts` 다. 같은 일을 하는 함수가 이미 있으면 새로 만들지 않고 쓴다.
+
+1. 옛 파일은 고치지도 지우지도 않는다. 주문 · 시공 · 협력사의 옛 화면이 계속 쓴다.
+2. 새 파일마다 시작 함수 하나를 내보내고 `frontend/as_board/main.ts` 에서 부른다(내 사본의 main.ts 에 줄을 더하고, 더한 줄을 보고에 적는다. 다른 일꾼도 이 파일에 줄을 더하므로 다른 줄은 안 고친다).
+3. 문서에 다는 듣기는 `listen()` 으로 단다. 화면을 떠나면 떨어진다. **body 에 붙어 화면을 떠나도 남는 창 · 서랍 · 메모**의 단추 듣기는 창 자신에 묶거나 창이 닫힐 때 뗀다. 옛 화면에서 창과 적던 글이 남았으면 새 화면에서도 남고 눌려야 한다.
+4. 이 묶음은 셸이 화면을 갈아 끼울 때마다 처음부터 다시 돈다. 모듈 맨 위에 둔 값은 그때마다 새로 생긴다. 옛 스크립트는 문서에 한 번만 묶여(`window.__…_BOUND`, `data-foms-run-once`) 처음 실행의 값을 계속 붙든다. "저장이 끝나기 전에 다른 화면으로 갔다 오기", "창이 떠 있을 때 화면 옮기기", "되돌리기 · 타이머가 도는 동안 화면 옮기기"에서 달라지는지 하나씩 보고, 다르면 고치고 시험을 붙인다. 시험은 `stage.swap(html)` 을 쓴다(새 묶음은 `vi.resetModules()` 뒤 `main.ts` 를 다시 부른다. 시작 함수만 다시 부르면 진짜와 다르다). 본 자리와 결과를 보고에 한 줄씩 적는다("봤고 같다" / "고쳤다: …").
+5. **옛 스크립트와 새 스크립트가 한 문서에 함께 있을 수 있다.** 주문 · 시공 옛 화면에서 셸로 AS 새 화면에 오면 옛 파일의 듣기가 문서에 살아 있다. 그때 단추 하나에 둘이 움직여 두 번 저장되면 안 된다. 옛 파일이 이미 돌았으면(`oldScriptRan('옛 표시 이름')`, `frontend/shell/hub.ts`) 새 쪽은 듣지 않고 옛것에 맡긴다. 반대로 AS 새 화면을 먼저 보고 옛 화면으로 간 뒤 옛 파일이 실린 때도 하나만 움직이는지 본다. 두 차례 모두 시험으로 남긴다.
+6. 다른 구역의 옛 스크립트가 `window` 이름으로 부르는 것은 `offer(이름, 값, { forOldScripts: true })` 로 내놓는다. 이미 옛것이 걸려 있으면(`oldScriptRan(이름)`) 덮지 않는다. 시험의 `tools` 로 넣은 가짜도 이렇게 지켜진다.
+7. 금지: `window.X =` · 빈 catch · `any` · `@ts-ignore` · `.replaceChildren(` · `structuredClone(` · `addEventListener(…, { signal })` · 구역끼리 import · `.at(-1)`. 파일 300줄, 함수 50줄, 갈래 10. 크롬 80 · 사파리 14 에서 돌아야 한다. HTML 은 `frontend/shell/html.ts` 의 `html` 로 만든다(값은 저절로 막힌다. 옛것이 막지 않던 자리는 보고에만 적는다).
+8. 표: `tools/qa/moves/as-visits/<작업>.script.json` 과 `<작업>.script.by_hand.json`. 꼴은 옆에 있는 `R16-f1.script.json` · `R16-f1.script.by_hand.json` 을 본다. `node tools/qa/move_script.mjs <표> --dry` 로 먼저 보고 옮긴 뒤 손본다. `node tools/qa/same_script.mjs <표>` 의 '다름' · '없어짐' · '부르는 이름만 다름'마다 까닭과 시험을 적는다. `python -X utf8 tools/qa/moved_same.py as_board --kind ts` 는 R16-f1 표 때문에 멈추니(도구가 옛 껍데기를 못 푼다. 이미 적어 둔 일이다) `--tables` 로 내 표만 든 임시 폴더를 줘서 모자란 것 0을 본다. 새 이름 하나에 옛 이름 둘은 못 적는다. 하나만 잇고 나머지는 '없어짐'으로 까닭을 적는다.
+9. 시험: `tests/frontend/as_board/<이름>.test.ts`. `expectSame({ html, scripts: ['static/js/…/옛파일.js'], answers, … }, 동작)` 이 옛것과 새것에 같은 일을 시켜 견준다. 단추 · 입력 · 실패 답 · 거절 · 네트워크 끊김 · 두 번 누르기까지 갈래를 빠짐없이. HTML 조각은 옛 템플릿을 보고 만든다. `support.ts` 를 고쳐야 하면 최소로 고치고 보고에 적는다. 다 쓴 뒤 새 코드의 갈래를 몇 군데 일부러 틀리게 해 시험이 잡는지 보고 되돌린다.
+10. 확인(사본 안): `npm run check` · `npx vitest run tests/frontend/as_board` · `npm run build` · `python -X utf8 tools/qa/clean_area.py as_board` 에서 내 파일 걸림 0.
