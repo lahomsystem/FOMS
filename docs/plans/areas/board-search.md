@@ -8,12 +8,12 @@
 |---|---|---|---|---|
 | GET /erp/dashboard | foms/web/orders/dashboard.py:268 | 저장 · 표 order_assignments, order_attachments, order_drafts, order_freelancer_links, order_schedule_dates, orders, production_defects, production_runs, system_settings, users | foms/areas/board/routes/page.py (erp_dashboard) | 누르기 search_leave, 누르기 search_others |
 | GET /erp/dashboard/tablet-sheet/<int:order_id> | foms/web/orders/dashboard.py:703 | 저장 · 표 order_assignments, order_attachments, order_freelancer_links, orders, production_runs, users | foms/areas/board/routes/sheet.py (erp_dashboard_tablet_sheet) | 누르기 search_others |
-| GET /erp/dashboard/ | foms/web/orders/dashboard.py:760 |  | foms/areas/board/routes/page.py (erp_dashboard_trailing_slash) |  |
-| GET /erp/dashboard/field-ops | foms/web/orders/dashboard.py:767 | 표 order_freelancer_links, order_schedule_dates, orders, production_defects, system_settings | foms/areas/board/routes/phone_home.py (erp_dashboard_field_ops) |  |
-| GET /erp/dashboard/field-calendar | foms/web/orders/dashboard.py:815 | 저장 · 표 order_freelancer_links, order_schedule_dates, orders, system_settings | foms/areas/board/routes/phone_home.py (erp_dashboard_field_calendar) |  |
-| GET /erp/dashboard/construction-day-counts | foms/web/orders/dashboard.py:855 | 표 order_freelancer_links, order_schedule_dates, orders, system_settings | foms/areas/board/routes/phone_home.py (erp_dashboard_construction_day_counts) |  |
-| GET /erp/dashboard/calendar-colors | foms/web/orders/dashboard.py:871 | 표 system_settings | foms/areas/board/routes/calendar_colors.py (erp_dashboard_calendar_colors_get) |  |
-| POST /erp/dashboard/calendar-colors | foms/web/orders/dashboard.py:883 | 저장 · 표 security_logs, system_settings, users | foms/areas/board/routes/calendar_colors.py (erp_dashboard_calendar_colors_save) |  |
+| GET /erp/dashboard/ | foms/web/orders/dashboard.py:760 |  | foms/areas/board/routes/page.py (erp_dashboard_trailing_slash) | 답 board_list |
+| GET /erp/dashboard/field-ops | foms/web/orders/dashboard.py:767 | 표 order_freelancer_links, order_schedule_dates, orders, production_defects, system_settings | foms/areas/board/routes/phone_home.py (erp_dashboard_field_ops) | 답 board_cache, 답 board_calendar |
+| GET /erp/dashboard/field-calendar | foms/web/orders/dashboard.py:815 | 저장 · 표 order_freelancer_links, order_schedule_dates, orders, system_settings | foms/areas/board/routes/phone_home.py (erp_dashboard_field_calendar) | 답 board_cache, 답 board_calendar |
+| GET /erp/dashboard/construction-day-counts | foms/web/orders/dashboard.py:855 | 표 order_freelancer_links, order_schedule_dates, orders, system_settings | foms/areas/board/routes/phone_home.py (erp_dashboard_construction_day_counts) | 답 board_cache, 답 board_calendar |
+| GET /erp/dashboard/calendar-colors | foms/web/orders/dashboard.py:871 | 표 system_settings | foms/areas/board/routes/calendar_colors.py (erp_dashboard_calendar_colors_get) | 답 board_calendar, 누르기 board_home |
+| POST /erp/dashboard/calendar-colors | foms/web/orders/dashboard.py:883 | 저장 · 표 security_logs, system_settings, users | foms/areas/board/routes/calendar_colors.py (erp_dashboard_calendar_colors_save) | 답 board_cache, 답 board_calendar |
 | GET /erp/orders/<int:order_id>/mobile | foms/web/orders/dashboard.py:920 | 저장 · 표 order_assignments, order_attachments, order_events, orders, production_runs, users | 뺌: 주문 화면. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | GET /erp/orders/<int:order_id>/label | foms/web/orders/dashboard.py:979 | 표 orders | 뺌: 주문 화면. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | GET /erp/history/ | foms/web/orders/history.py:171 | 저장 · 표 order_attachments, order_events, order_freelancer_links, order_schedule_dates, orders, production_runs, system_settings, users | foms/areas/history/routes/history.py (history_dashboard) | 답 history_read, 누르기 search_leave |
@@ -349,16 +349,16 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| history-mobile.js DOMContentLoaded | static/js/foms/history-mobile.js:31, static/js/orders/history-mobile.js:33 |  | frontend/search/overlay.ts |  |
+| history-mobile.js DOMContentLoaded | static/js/foms/history-mobile.js:31, static/js/orders/history-mobile.js:33 |  | frontend/history/main.ts (startScreen) | 누르기 history_phone |
 | history-mobile.js foms:erp-shell-fragment-swapped | static/js/foms/history-mobile.js:35, static/js/orders/history-mobile.js:37 |  | frontend/history/phone.ts, frontend/board/bulk-select/start.ts | 누르기 search_leave, 누르기 search_others |
-| mobile-queue-focus.js DOMContentLoaded | static/js/foms/mobile-queue-focus.js:72 |  | frontend/search/overlay.ts |  |
-| mobile-queue-focus.js foms:main-content-swapped | static/js/foms/mobile-queue-focus.js:76 |  | frontend/board/queue/start.ts, frontend/board/bulk-select/start.ts 등 3곳 |  |
-| mobile-queue-scroll.js DOMContentLoaded | static/js/foms/mobile-queue-scroll.js:103 |  | frontend/search/overlay.ts |  |
-| mobile-queue-scroll.js foms:main-content-swapped | static/js/foms/mobile-queue-scroll.js:107 |  | frontend/board/queue/start.ts, frontend/board/bulk-select/start.ts 등 3곳 |  |
+| mobile-queue-focus.js DOMContentLoaded | static/js/foms/mobile-queue-focus.js:72 |  | frontend/board/queue/start.ts (keepDoing) | 누르기 board_queue |
+| mobile-queue-focus.js foms:main-content-swapped | static/js/foms/mobile-queue-focus.js:76 |  | frontend/board/queue/start.ts, frontend/board/bulk-select/start.ts 등 3곳 | 누르기 board_home, 누르기 board_lists |
+| mobile-queue-scroll.js DOMContentLoaded | static/js/foms/mobile-queue-scroll.js:103 |  | frontend/board/queue/start.ts (keepDoing) | 누르기 board_queue |
+| mobile-queue-scroll.js foms:main-content-swapped | static/js/foms/mobile-queue-scroll.js:107 |  | frontend/board/queue/start.ts, frontend/board/bulk-select/start.ts 등 3곳 | 누르기 board_home, 누르기 board_lists |
 | offline-queue.js online | static/js/foms/offline-queue.js:288 |  | 뺌: 모든 화면이 함께 쓰는 스크립트 | 옛 자리 그대로 돈다 |
 | offline-queue.js visibilitychange | static/js/foms/offline-queue.js:289 |  | 뺌: 모든 화면이 함께 쓰는 스크립트 | 옛 자리 그대로 돈다 |
-| offline-queue.js DOMContentLoaded | static/js/foms/offline-queue.js:294 |  | frontend/search/overlay.ts |  |
-| search.js DOMContentLoaded | static/js/foms/search.js:132 |  | frontend/search/overlay.ts |  |
+| offline-queue.js DOMContentLoaded | static/js/foms/offline-queue.js:294 |  | 뺌: 모든 화면이 함께 쓰는 스크립트 | 옛 자리 그대로 돈다 |
+| search.js DOMContentLoaded | static/js/foms/search.js:132 |  | frontend/search/overlay.ts | 누르기 search_leave |
 | search.js click | static/js/foms/search.js:280 |  | frontend/search/start.ts, frontend/board/bulk-select/selection.ts 등 7곳 | 누르기 search_leave, 누르기 search_others |
 | search.js input | static/js/foms/search.js:347 |  | frontend/search/overlay.ts, frontend/search/start.ts | 누르기 search_leave, 누르기 search_others |
 | search.js search | static/js/foms/search.js:355 |  | frontend/search/start.ts | 누르기 search_leave, 누르기 search_others |
@@ -368,15 +368,15 @@
 | erp-dashboard-core.js mousedown | static/js/orders/dashboard/erp-dashboard-core.js:106 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-core.js mousemove | static/js/orders/dashboard/erp-dashboard-core.js:113 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-core.js mouseup | static/js/orders/dashboard/erp-dashboard-core.js:114 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
-| erp-dashboard-detail-dom.js submit | static/js/orders/dashboard/erp-dashboard-detail-dom.js:585 |  | frontend/board/phone/colors.ts |  |
+| erp-dashboard-detail-dom.js submit | static/js/orders/dashboard/erp-dashboard-detail-dom.js:585 |  | frontend/board/phone/colors.ts | 누르기 board_home, 누르기 board_lists |
 | erp-dashboard-detail-dom.js show.bs.collapse | static/js/orders/dashboard/erp-dashboard-detail-dom.js:612 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-detail-dom.js shown.bs.collapse | static/js/orders/dashboard/erp-dashboard-detail-dom.js:618 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-detail-dom.js click | static/js/orders/dashboard/erp-dashboard-detail-dom.js:668, static/js/orders/dashboard/erp-dashboard-detail-dom.js:680, static/js/orders/dashboard/erp-dashboard-detail-dom.js:692, static/js/orders/dashboard/erp-dashboard-detail-dom.js:784, static/js/orders/dashboard/erp-dashboard-detail-dom.js:797, static/js/orders/dashboard/erp-dashboard-detail-dom.js:861 |  | frontend/board/bulk-select/selection.ts, frontend/board/bulk-select/start.ts 등 7곳 | 누르기 search_leave, 누르기 search_others |
 | erp-dashboard-detail-dom.js keydown | static/js/orders/dashboard/erp-dashboard-detail-dom.js:669, static/js/orders/dashboard/erp-dashboard-detail-dom.js:681 |  | frontend/board/phone/colors.ts, frontend/board/phone/start.ts 등 3곳 | 누르기 search_leave, 누르기 search_others |
-| erp-dashboard-detail-dom.js change | static/js/orders/dashboard/erp-dashboard-detail-dom.js:775, static/js/orders/dashboard/erp-dashboard-detail-dom.js:780, static/js/orders/dashboard/erp-dashboard-detail-dom.js:901 |  | frontend/board/bulk-select/selection.ts, frontend/board/bulk-select/start.ts 등 3곳 |  |
-| erp-dashboard-detail-dom.js DOMContentLoaded | static/js/orders/dashboard/erp-dashboard-detail-dom.js:940 |  | frontend/search/overlay.ts |  |
+| erp-dashboard-detail-dom.js change | static/js/orders/dashboard/erp-dashboard-detail-dom.js:775, static/js/orders/dashboard/erp-dashboard-detail-dom.js:780, static/js/orders/dashboard/erp-dashboard-detail-dom.js:901 |  | frontend/board/bulk-select/selection.ts, frontend/board/bulk-select/start.ts 등 3곳 | 누르기 board_home, 누르기 board_lists |
+| erp-dashboard-detail-dom.js DOMContentLoaded | static/js/orders/dashboard/erp-dashboard-detail-dom.js:940 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-detail-dom.js foms:erp-shell-fragment-swapped | static/js/orders/dashboard/erp-dashboard-detail-dom.js:947 |  | frontend/board/bulk-select/start.ts, frontend/history/phone.ts | 누르기 search_leave, 누르기 search_others |
-| erp-dashboard-entry.js DOMContentLoaded | static/js/orders/erp-dashboard-entry.js:77 |  | frontend/search/overlay.ts |  |
+| erp-dashboard-entry.js DOMContentLoaded | static/js/orders/erp-dashboard-entry.js:77 |  | frontend/board/main.ts (startScreen) | 누르기 board_lists |
 | erp-dashboard-entry.js foms:erp-shell-fragment-swapped | static/js/orders/erp-dashboard-entry.js:81 |  | frontend/board/bulk-select/start.ts, frontend/history/phone.ts | 누르기 search_leave, 누르기 search_others |
 | order-change-history.js click | static/js/orders/order-change-history.js:134, static/js/orders/order-change-history.js:168, static/js/orders/order-change-history.js:172 |  | frontend/history/row-arrows.ts, frontend/board/bulk-select/selection.ts 등 7곳 | 누르기 search_leave, 누르기 search_others |
 | order-change-history.js shown.bs.tab | static/js/orders/order-change-history.js:260 |  | 뺌: 주문 변경 이력 창. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
@@ -385,7 +385,7 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| mobile-queue-scroll.js data-foms-scroll-bound | static/js/foms/mobile-queue-scroll.js:22 |  | frontend/board/queue/more-cards.ts |  |
+| mobile-queue-scroll.js data-foms-scroll-bound | static/js/foms/mobile-queue-scroll.js:22 |  | frontend/board/queue/more-cards.ts | 화면 board_screens_phone, 화면 board_screens_tablet |
 | mobile-queue-scroll.js data-next-page | static/js/foms/mobile-queue-scroll.js:64, static/js/foms/mobile-queue-scroll.js:72, static/js/foms/mobile-queue-scroll.js:76 |  | frontend/board/queue/more-cards.ts, templates/board/phone/queue_chunk.html 등 3곳 | 누르기 search_leave |
 | mobile-queue-scroll.js data-total-pages | static/js/foms/mobile-queue-scroll.js:65, static/js/foms/mobile-queue-scroll.js:77 |  | frontend/board/queue/more-cards.ts, templates/board/phone/queue_chunk.html 등 3곳 | 누르기 search_leave |
 | search.js data-foms-search-recent-term | static/js/foms/search.js:79 |  | frontend/search/recent.ts | 누르기 search_leave, 누르기 search_others |
@@ -404,7 +404,7 @@
 | offline-queue.js /api/erp/order-draft | static/js/foms/offline-queue.js:19 |  | 뺌: 모든 화면이 함께 쓰는 스크립트 | 옛 자리 그대로 돈다 |
 | offline-queue.js /api/orders/erp/draft/autosave | static/js/foms/offline-queue.js:20 |  | 뺌: 모든 화면이 함께 쓰는 스크립트 | 옛 자리 그대로 돈다 |
 | search.js /erp/history/ | static/js/foms/search.js:191 |  | frontend/search/overlay.ts | 누르기 search_leave, 누르기 search_others |
-| erp-dashboard-detail-dom.js /api/orders/${orderId}/detail-payload | static/js/orders/dashboard/erp-dashboard-detail-dom.js:28 |  | templates/board/grid.html |  |
+| erp-dashboard-detail-dom.js /api/orders/${orderId}/detail-payload | static/js/orders/dashboard/erp-dashboard-detail-dom.js:28 |  | templates/board/grid.html | 누르기 board_rows |
 | erp-dashboard-detail-dom.js /erp/drawing-workbench/${orderId}?tab=${encodeURIComponent | static/js/orders/dashboard/erp-dashboard-detail-dom.js:363, static/js/orders/dashboard/erp-dashboard-detail-dom.js:642 |  | templates/history/row_detail.html, frontend/board/main.ts 등 34곳 | 누르기 search_leave, 누르기 search_others |
 | erp-dashboard-detail-dom.js /erp/drawing-workbench/${orderId}?tab=requests | static/js/orders/dashboard/erp-dashboard-detail-dom.js:395 |  | templates/history/row_detail.html, frontend/board/main.ts 등 34곳 | 누르기 search_leave, 누르기 search_others |
 | erp-dashboard-detail-dom.js /api/bulk_update_order_status | static/js/orders/dashboard/erp-dashboard-detail-dom.js:809 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
@@ -433,14 +433,14 @@
 | erp-dashboard-detail-dom.js <a> href=${workbenchUrl} | static/js/orders/dashboard/erp-dashboard-detail-dom.js:391 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-detail-dom.js <a> href=/erp/drawing-workbench/${orderId}?tab=requests | static/js/orders/dashboard/erp-dashboard-detail-dom.js:395 |  | 뺌: 주문 상세 묶음. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | erp-dashboard-detail-dom.js <button> class=btn btn-warning | static/js/orders/dashboard/erp-dashboard-detail-dom.js:412 | onclick=openRevisionRequestModal(' + orderId + ') | templates/board/grid_quest.html | 화면 search_screens_phone, 누르기 search_leave |
-| erp-dashboard-detail-dom.js <input> name=alert_type | static/js/orders/dashboard/erp-dashboard-detail-dom.js:599 |  | templates/board/filters.html, templates/board/phone/filter_sheet.html |  |
+| erp-dashboard-detail-dom.js <input> name=alert_type | static/js/orders/dashboard/erp-dashboard-detail-dom.js:599 |  | templates/board/filters.html, templates/board/phone/filter_sheet.html | 누르기 board_lists |
 | order-change-history.js <summary> class=foms-change-set-fold__summary 최초 입력 | static/js/orders/order-change-history.js:102 |  | 뺌: 주문 변경 이력 창. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | order-change-history.js <button> class=btn btn-sm btn-outline-secondary ms-2 되돌리기 | static/js/orders/order-change-history.js:130 |  | 뺌: 주문 변경 이력 창. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | order-change-history.js <input> class=form-control form-control-sm | static/js/orders/order-change-history.js:149 |  | templates/history/row_detail.html, templates/board/grid_cells.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | order-change-history.js <button> class=btn btn-sm btn-primary mt-1 me-1 되돌리기 실행 | static/js/orders/order-change-history.js:155 |  | 뺌: 주문 변경 이력 창. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | order-change-history.js <button> class=btn btn-sm btn-outline-secondary mt-1 취소 | static/js/orders/order-change-history.js:160 |  | 뺌: 주문 변경 이력 창. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | dashboard_filters.html <form> id=erp-filters-form | templates/orders/partials/dashboard_filters.html:2 |  | templates/board/filters.html | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_filters.html <input> name=alert_type | templates/orders/partials/dashboard_filters.html:4 | type=hidden | templates/board/filters.html, templates/board/phone/filter_sheet.html |  |
+| dashboard_filters.html <input> name=alert_type | templates/orders/partials/dashboard_filters.html:4 | type=hidden | templates/board/filters.html, templates/board/phone/filter_sheet.html | 누르기 board_lists |
 | dashboard_filters.html <input> name=q | templates/orders/partials/dashboard_filters.html:13 | type=text | templates/board/filters.html, templates/history/phone_filters.html 등 5곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_filters.html <button> aria-label=검색 검색 | templates/orders/partials/dashboard_filters.html:14 | type=submit | frontend/board/desk/filters.ts, templates/board/filters.html 등 12곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_filters.html <select> name=stage | templates/orders/partials/dashboard_filters.html:20 | onchange=this.form.submit() | templates/board/filters.html, templates/history/phone_filters.html 등 4곳 | 화면 history_screens_pc, 화면 search_screens_phone |
@@ -455,34 +455,34 @@
 | dashboard_grid.html <button> id=erp-grid-reset-column-widths | templates/orders/partials/dashboard_grid.html:36 | type=button | templates/board/grid.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_grid.html <input> id=erp-grid-select-all 전체 선택 | templates/orders/partials/dashboard_grid.html:55 | type=checkbox | templates/board/grid.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_grid.html <input> data-order-id={{ o.id }} 주문 선택 | templates/orders/partials/dashboard_grid.html:75 | type=checkbox | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_grid.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/dashboard_grid.html:109 |  | templates/board/grid.html (link_endpoint) |  |
-| dashboard_grid.html <a> data-graft-slot={{ o.id }} | templates/orders/partials/dashboard_grid.html:116, templates/orders/partials/dashboard_grid.html:152, templates/orders/partials/dashboard_grid.html:353 |  | templates/board/grid.html, templates/board/grid_quest.html 등 3곳 |  |
+| dashboard_grid.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/dashboard_grid.html:109 |  | templates/board/grid.html (link_endpoint) | 누르기 board_home, 누르기 board_lists |
+| dashboard_grid.html <a> data-graft-slot={{ o.id }} | templates/orders/partials/dashboard_grid.html:116, templates/orders/partials/dashboard_grid.html:152, templates/orders/partials/dashboard_grid.html:353 |  | templates/board/grid.html, templates/board/grid_quest.html 등 3곳 | 시험 test_graft_cells |
 | dashboard_grid.html <button> data-order-id={{ o.id }} {{ o.current_quest.retransition_label }} | templates/orders/partials/dashboard_grid.html:125, templates/orders/partials/dashboard_grid.html:175 | type=button | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_grid.html <button> data-bs-toggle=collapse | templates/orders/partials/dashboard_grid.html:135 | type=button | templates/board/grid_cells.html, templates/board/grid_quest.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_grid.html <button> data-order-id={{ o.id }} | templates/orders/partials/dashboard_grid.html:201 |  | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_grid.html <button> data-order-id={{ order_id_approve }} {{ o.current_quest.approve_label or '확인' | templates/orders/partials/dashboard_grid.html:227 |  | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 history_screens_pc, 화면 search_screens_phone |
-| dashboard_grid.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=o.id) }}?tab=timeline | templates/orders/partials/dashboard_grid.html:342 |  | templates/board/grid_drawing.html (erp_drawing_workbench_detail) |  |
+| dashboard_grid.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=o.id) }}?tab=timeline | templates/orders/partials/dashboard_grid.html:342 |  | templates/board/grid_drawing.html (erp_drawing_workbench_detail) | 누르기 board_home, 누르기 board_lists |
 | dashboard_grid.html <input> data-order-id={{ o.id }} 실측일 변경 | templates/orders/partials/dashboard_grid.html:421 | type=date | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_grid.html <input> data-order-id={{ o.id }} - | templates/orders/partials/dashboard_grid.html:428, templates/orders/partials/dashboard_grid.html:449 | type=date | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_grid.html <input> data-order-id={{ o.id }} 시공일 변경 | templates/orders/partials/dashboard_grid.html:442 | type=date | templates/board/grid.html, templates/board/grid_cells.html 등 7곳 | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_grid.html <a> href={{ url_for('order_edit.edit_order', order_id=order_id_detail) }}?open=erp-order 제품 상세정보 | templates/orders/partials/dashboard_grid.html:478 |  | templates/board/grid_cells.html (order_id_detail) |  |
+| dashboard_grid.html <a> href={{ url_for('order_edit.edit_order', order_id=order_id_detail) }}?open=erp-order 제품 상세정보 | templates/orders/partials/dashboard_grid.html:478 |  | templates/board/grid_cells.html (order_id_detail) | 누르기 board_home, 누르기 board_lists |
 | dashboard_grid.html <button> data-bs-toggle=collapse 열기 | templates/orders/partials/dashboard_grid.html:488 | type=button | templates/board/grid_cells.html, templates/board/grid_quest.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_grid.html <a> href={{ url_for('erp_dashboard.erp_dashboard', page=page-1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '', sort=filters.get('sort') or '', dir=filters.get('dir') or '') }} aria-label=Previous Previous | templates/orders/partials/dashboard_grid.html:519 |  | templates/board/grid.html, templates/board/tablet_grid.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_grid.html <a> href={{ url_for('erp_dashboard.erp_dashboard', page=p, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '', sort=filters.get('sort') or '', dir=filters.get('dir') or '') }} {{ p }} | templates/orders/partials/dashboard_grid.html:538 |  | templates/board/grid.html (page-link) | 누르기 search_leave, 누르기 search_others |
 | dashboard_grid.html <a> href={{ url_for('erp_dashboard.erp_dashboard', page=page+1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '', sort=filters.get('sort') or '', dir=filters.get('dir') or '') }} aria-label=Next Next | templates/orders/partials/dashboard_grid.html:543 |  | templates/board/grid.html, templates/board/tablet_grid.html | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_history_more.html <a> data-erp-history-more 전체 이력에 {{ history_more.count }}건 더 있어요 · | templates/orders/partials/dashboard_history_more.html:4 |  | templates/board/history_more.html |  |
-| dashboard_main.html <a> href={{ url_for('order_pages.add_order', open='erp-order') }} | templates/orders/partials/dashboard_main.html:46 |  | templates/board/body.html (order_pages.add_order) |  |
-| dashboard_main.html <a> href={{ url_for('order_pages.index') }} | templates/orders/partials/dashboard_main.html:51 |  | templates/board/body.html (order_pages.index) |  |
+| dashboard_history_more.html <a> data-erp-history-more 전체 이력에 {{ history_more.count }}건 더 있어요 · | templates/orders/partials/dashboard_history_more.html:4 |  | templates/board/history_more.html | 화면 board_screens_pc, 화면 board_screens_phone |
+| dashboard_main.html <a> href={{ url_for('order_pages.add_order', open='erp-order') }} | templates/orders/partials/dashboard_main.html:46 |  | templates/board/body.html (order_pages.add_order) | 누르기 board_home, 누르기 board_lists |
+| dashboard_main.html <a> href={{ url_for('order_pages.index') }} | templates/orders/partials/dashboard_main.html:51 |  | templates/board/body.html (order_pages.index) | 누르기 board_home, 누르기 board_lists |
 | dashboard_main.html <div> data-alert-type=urgent | templates/orders/partials/dashboard_main.html:79 |  | templates/board/body.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_main.html <div> data-alert-type=measurement_d4 | templates/orders/partials/dashboard_main.html:90 |  | templates/board/body.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_main.html <div> data-alert-type=construction_d3 | templates/orders/partials/dashboard_main.html:101 |  | templates/board/body.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_main.html <div> data-alert-type=production_d2 | templates/orders/partials/dashboard_main.html:112 |  | templates/board/body.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_main.html <div> data-stage={{ step.label }} 클릭하면 '{{ step.label }}' 단계만 표시 | templates/orders/partials/dashboard_main.html:129 |  | templates/board/body.html, templates/board/grid.html 등 3곳 | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_filter_sheet.html <button> data-bs-toggle=offcanvas | templates/orders/partials/dashboard_mobile_filter_sheet.html:42 | type=button | templates/board/phone/filter_sheet.html, templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
-| dashboard_mobile_filter_sheet.html <a> href={{ _base_url }}?{{ _dq_keep_qs }} | templates/orders/partials/dashboard_mobile_filter_sheet.html:58 |  | templates/board/phone/filter_sheet.html (_base_url) |  |
-| dashboard_mobile_filter_sheet.html <a> href={{ _base_url }}?stage={{ step.label¦urlencode }}&{{ _dq_keep_qs }} | templates/orders/partials/dashboard_mobile_filter_sheet.html:67 |  | templates/board/phone/filter_sheet.html (_base_url) |  |
+| dashboard_mobile_filter_sheet.html <a> href={{ _base_url }}?{{ _dq_keep_qs }} | templates/orders/partials/dashboard_mobile_filter_sheet.html:58 |  | templates/board/phone/filter_sheet.html (_base_url) | 누르기 board_home, 누르기 board_queue |
+| dashboard_mobile_filter_sheet.html <a> href={{ _base_url }}?stage={{ step.label¦urlencode }}&{{ _dq_keep_qs }} | templates/orders/partials/dashboard_mobile_filter_sheet.html:67 |  | templates/board/phone/filter_sheet.html (_base_url) | 누르기 board_home, 누르기 board_queue |
 | dashboard_mobile_filter_sheet.html <button> data-bs-dismiss=offcanvas 닫기 | templates/orders/partials/dashboard_mobile_filter_sheet.html:86 | type=button | templates/board/phone/filter_sheet.html, templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
-| dashboard_mobile_filter_sheet.html <form> action={{ _base_url }} | templates/orders/partials/dashboard_mobile_filter_sheet.html:89 |  | templates/board/phone/filter_sheet.html (_base_url) |  |
+| dashboard_mobile_filter_sheet.html <form> action={{ _base_url }} | templates/orders/partials/dashboard_mobile_filter_sheet.html:89 |  | templates/board/phone/filter_sheet.html (_base_url) | 누르기 board_home, 누르기 board_queue |
 | dashboard_mobile_filter_sheet.html <input> name=view | templates/orders/partials/dashboard_mobile_filter_sheet.html:90 | type=hidden | templates/board/phone/filter_sheet.html | 누르기 search_leave |
 | dashboard_mobile_filter_sheet.html <input> id=erp-dashboard-mobile-filter-q | templates/orders/partials/dashboard_mobile_filter_sheet.html:93 | type=search | templates/board/phone/filter_sheet.html | 누르기 search_leave |
 | dashboard_mobile_filter_sheet.html <select> id=erp-dashboard-mobile-filter-stage | templates/orders/partials/dashboard_mobile_filter_sheet.html:104 |  | templates/board/phone/filter_sheet.html | 누르기 search_leave |
@@ -492,7 +492,7 @@
 | dashboard_mobile_filter_sheet.html <input> name=today | templates/orders/partials/dashboard_mobile_filter_sheet.html:147 | type=checkbox | templates/board/phone/filter_sheet.html | 누르기 search_leave |
 | dashboard_mobile_filter_sheet.html <input> name=urgent | templates/orders/partials/dashboard_mobile_filter_sheet.html:151 | type=checkbox | templates/board/phone/filter_sheet.html, templates/board/filters.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_filter_sheet.html <input> name=has_alert | templates/orders/partials/dashboard_mobile_filter_sheet.html:155 | type=checkbox | templates/board/phone/filter_sheet.html, templates/board/filters.html | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_mobile_filter_sheet.html <a> href={{ _base_url }}?view=queue 초기화 | templates/orders/partials/dashboard_mobile_filter_sheet.html:161 |  | templates/board/phone/filter_sheet.html (_base_url) |  |
+| dashboard_mobile_filter_sheet.html <a> href={{ _base_url }}?view=queue 초기화 | templates/orders/partials/dashboard_mobile_filter_sheet.html:161 |  | templates/board/phone/filter_sheet.html (_base_url) | 누르기 board_home, 누르기 board_queue |
 | dashboard_mobile_filter_sheet.html <button> class=foms-btn foms-btn--primary 적용 | templates/orders/partials/dashboard_mobile_filter_sheet.html:162 | type=submit | templates/board/phone/filter_sheet.html, templates/board/phone/call_log_sheet.html 등 3곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_mobile_tower.html <button> data-foms-day-tile 오늘 목록 | templates/orders/partials/dashboard_mobile_tower.html:33 | type=button | templates/board/phone/tower.html, templates/board/phone/calendar.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower.html <button> data-foms-sheet-close 목록 닫기 | templates/orders/partials/dashboard_mobile_tower.html:42 | type=button | templates/board/phone/tower.html | 화면 search_screens_phone, 누르기 search_leave |
@@ -510,28 +510,28 @@
 | dashboard_mobile_tower.html <input> name=pink_from aria-label=분홍 기준 만원 분홍 기준 만원 | templates/orders/partials/dashboard_mobile_tower.html:107 | type=text | templates/board/phone/tower.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower.html <input> name=enabled | templates/orders/partials/dashboard_mobile_tower.html:113 | type=checkbox | templates/board/phone/tower.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower.html <button> class=foms-tower__colors-save 저장 | templates/orders/partials/dashboard_mobile_tower.html:116 | type=submit | templates/board/phone/tower.html | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', view='queue', **g.filter) }} | templates/orders/partials/dashboard_mobile_tower.html:131 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) |  |
-| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', mine='1', view='queue') }} | templates/orders/partials/dashboard_mobile_tower.html:150 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) |  |
-| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', stage='주문접수', view='queue') }} | templates/orders/partials/dashboard_mobile_tower.html:154 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) |  |
-| dashboard_mobile_tower.html <a> data-graft-tile | templates/orders/partials/dashboard_mobile_tower.html:161 |  | templates/board/phone/tower.html |  |
-| dashboard_mobile_tower.html <summary> class= 📊 단계별 주문 ({{ total_orders }}건) | templates/orders/partials/dashboard_mobile_tower.html:174 |  | templates/board/phone/tower.html (단계별 주문) |  |
-| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', stage=step.label, view='queue') }} | templates/orders/partials/dashboard_mobile_tower.html:177 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) |  |
-| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', view='queue') }} 전체 작업 목록 열기 → | templates/orders/partials/dashboard_mobile_tower.html:188 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) |  |
+| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', view='queue', **g.filter) }} | templates/orders/partials/dashboard_mobile_tower.html:131 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) | 누르기 board_home, 누르기 board_lists |
+| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', mine='1', view='queue') }} | templates/orders/partials/dashboard_mobile_tower.html:150 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) | 누르기 board_home, 누르기 board_lists |
+| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', stage='주문접수', view='queue') }} | templates/orders/partials/dashboard_mobile_tower.html:154 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) | 누르기 board_home, 누르기 board_lists |
+| dashboard_mobile_tower.html <a> data-graft-tile | templates/orders/partials/dashboard_mobile_tower.html:161 |  | templates/board/phone/tower.html | 시험 test_graft_cells |
+| dashboard_mobile_tower.html <summary> class= 📊 단계별 주문 ({{ total_orders }}건) | templates/orders/partials/dashboard_mobile_tower.html:174 |  | templates/board/phone/tower.html (단계별 주문) | 누르기 board_home, 누르기 board_lists |
+| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', stage=step.label, view='queue') }} | templates/orders/partials/dashboard_mobile_tower.html:177 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) | 누르기 board_home, 누르기 board_lists |
+| dashboard_mobile_tower.html <a> href={{ url_for('erp_dashboard.erp_dashboard', view='queue') }} 전체 작업 목록 열기 → | templates/orders/partials/dashboard_mobile_tower.html:188 |  | templates/board/phone/tower.html (erp_dashboard.erp_dashboard) | 누르기 board_home, 누르기 board_lists |
 | dashboard_mobile_tower.html <a> href={{ url_for('order_pages.add_order', open='erp-order', wizard=1) }} aria-label=주문 생성 주문 생성 | templates/orders/partials/dashboard_mobile_tower.html:193 |  | templates/board/phone/tower.html, templates/board/body.html 등 5곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_mobile_tower_calendar.html <button> data-foms-cal-month={{ cal.prev or '' }} 지난달 | templates/orders/partials/dashboard_mobile_tower_calendar.html:14 | type=button | templates/board/phone/calendar.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower_calendar.html <button> data-foms-cal-month={{ cal.next or '' }} 다음달 | templates/orders/partials/dashboard_mobile_tower_calendar.html:18 | type=button | templates/board/phone/calendar.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower_calendar.html <button> data-foms-cal-month 이번 달 | templates/orders/partials/dashboard_mobile_tower_calendar.html:24 | type=button | templates/board/phone/calendar.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower_calendar.html <button> data-foms-colors-open 칸 색 기준 | templates/orders/partials/dashboard_mobile_tower_calendar.html:27 | type=button | templates/board/phone/calendar.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_mobile_tower_calendar.html <button> data-foms-day-tile {{ c.aria }} | templates/orders/partials/dashboard_mobile_tower_calendar.html:62 | type=button | templates/board/phone/calendar.html, templates/board/phone/tower.html | 화면 search_screens_phone, 누르기 search_leave |
-| dashboard_mobile_tower_field_list.html <a> href={{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=row.id) }} | templates/orders/partials/dashboard_mobile_tower_field_list.html:20 |  | templates/board/phone/day_list.html (erp_order_mobile_detail) |  |
+| dashboard_mobile_tower_field_list.html <a> href={{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=row.id) }} | templates/orders/partials/dashboard_mobile_tower_field_list.html:20 |  | templates/board/phone/day_list.html (erp_order_mobile_detail) | 누르기 board_home, 화면 board_screens_phone |
 | dashboard_mobile_tower_field_list.html <a> href=tel:{{ row.phone ¦ replace('-', '') ¦ replace(' ', '') }} aria-label={{ row.name }} 고객에게 전화 {{ row.name }} 고객에게 전화 | templates/orders/partials/dashboard_mobile_tower_field_list.html:38 |  | templates/board/phone/day_list.html, templates/board/sheet.html | 화면 history_screens_pc, 화면 search_screens_phone |
-| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue 전체 | templates/orders/partials/dashboard_mobile_v2_body.html:63 |  | templates/board/phone/body.html (_base_url) |  |
-| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue&status=ON_HOLD 보류 | templates/orders/partials/dashboard_mobile_v2_body.html:65 |  | templates/board/phone/body.html (_base_url) |  |
-| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue&status=RECHECK 재확인 | templates/orders/partials/dashboard_mobile_v2_body.html:67 |  | templates/board/phone/body.html (_base_url) |  |
+| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue 전체 | templates/orders/partials/dashboard_mobile_v2_body.html:63 |  | templates/board/phone/body.html (_base_url) | 누르기 board_queue, 누르기 board_tablet |
+| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue&status=ON_HOLD 보류 | templates/orders/partials/dashboard_mobile_v2_body.html:65 |  | templates/board/phone/body.html (_base_url) | 누르기 board_queue, 누르기 board_tablet |
+| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue&status=RECHECK 재확인 | templates/orders/partials/dashboard_mobile_v2_body.html:67 |  | templates/board/phone/body.html (_base_url) | 누르기 board_queue, 누르기 board_tablet |
 | dashboard_mobile_v2_body.html <button> data-foms-lastcall-filter 부재중 | templates/orders/partials/dashboard_mobile_v2_body.html:70 | type=button | templates/board/phone/body.html | 누르기 search_leave |
-| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?{{ _chip_params¦join('&') }}&page={{ page + 1 }} 더 보기 ({{ page }}/{{ total_pages }}) | templates/orders/partials/dashboard_mobile_v2_body.html:88 |  | templates/board/phone/body.html (_base_url) |  |
-| dashboard_mobile_v2_body.html <a> href={{ risk_frame.back_href }} ← 위험 주문 | templates/orders/partials/dashboard_mobile_v2_body.html:100 |  | templates/board/phone/risk_frame.html (back_href) |  |
-| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue 필터 초기화 | templates/orders/partials/dashboard_mobile_v2_body.html:107 |  | templates/board/phone/body.html (_base_url) |  |
+| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?{{ _chip_params¦join('&') }}&page={{ page + 1 }} 더 보기 ({{ page }}/{{ total_pages }}) | templates/orders/partials/dashboard_mobile_v2_body.html:88 |  | templates/board/phone/body.html (_base_url) | 누르기 board_queue, 누르기 board_tablet |
+| dashboard_mobile_v2_body.html <a> href={{ risk_frame.back_href }} ← 위험 주문 | templates/orders/partials/dashboard_mobile_v2_body.html:100 |  | templates/board/phone/risk_frame.html (back_href) | 누르기 board_queue |
+| dashboard_mobile_v2_body.html <a> href={{ _base_url }}?view=queue 필터 초기화 | templates/orders/partials/dashboard_mobile_v2_body.html:107 |  | templates/board/phone/body.html (_base_url) | 누르기 board_queue |
 | dashboard_mobile_v2_body.html <a> href={{ url_for('order_pages.add_order', open='erp-order', wizard=1) }} aria-label=주문 생성 주문 생성 | templates/orders/partials/dashboard_mobile_v2_body.html:111 |  | templates/board/body.html, templates/board/phone/body.html 등 5곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_modals.html <button> data-bs-dismiss=modal Close | templates/orders/partials/dashboard_modals.html:7, templates/orders/partials/dashboard_modals.html:31, templates/orders/partials/dashboard_modals.html:53 | type=button | templates/board/modals.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | dashboard_modals.html <button> data-bs-dismiss=modal | templates/orders/partials/dashboard_modals.html:14 | type=button | templates/board/modals.html | 화면 history_screens_pc, 화면 search_screens_phone |
@@ -542,8 +542,8 @@
 | dashboard_modals.html <textarea> id=drawing-revision-note | templates/orders/partials/dashboard_modals.html:81 |  | templates/board/modals.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_modals.html <input> id=drawing-revision-files | templates/orders/partials/dashboard_modals.html:86 | type=file | templates/board/modals.html | 화면 search_screens_phone, 누르기 search_leave |
 | dashboard_modals.html <button> class=btn btn-danger | templates/orders/partials/dashboard_modals.html:91 | type=button onclick=submitDrawingRevision() | templates/board/modals.html | 화면 search_screens_phone, 누르기 search_leave |
-| history_dashboard_body.html <a> href={{ url_for('order_pages.index') }} | templates/orders/partials/history_dashboard_body.html:121 |  | templates/history/pc.html (order_pages.index) |  |
-| history_dashboard_body.html <form> action={{ _history_base }} | templates/orders/partials/history_dashboard_body.html:144 |  | templates/history/pc.html (<form) |  |
+| history_dashboard_body.html <a> href={{ url_for('order_pages.index') }} | templates/orders/partials/history_dashboard_body.html:121 |  | templates/history/pc.html (order_pages.index) | 누르기 history_pc, 누르기 history_phone |
+| history_dashboard_body.html <form> action={{ _history_base }} | templates/orders/partials/history_dashboard_body.html:144 |  | templates/history/pc.html (<form) | 누르기 history_pc, 누르기 history_phone |
 | history_dashboard_body.html <input> name=from_search | templates/orders/partials/history_dashboard_body.html:145 | type=hidden | templates/history/pc.html, templates/history/phone_filters.html | 화면 history_screens_pc, 화면 history_screens_rows |
 | history_dashboard_body.html <input> name=q | templates/orders/partials/history_dashboard_body.html:151 | type=text | templates/history/pc.html, templates/history/phone_filters.html 등 5곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_dashboard_body.html <select> name=stage | templates/orders/partials/history_dashboard_body.html:156 |  | templates/history/pc.html, templates/history/phone_filters.html 등 4곳 | 화면 history_screens_pc, 화면 search_screens_phone |
@@ -551,13 +551,13 @@
 | history_dashboard_body.html <input> name=date_to | templates/orders/partials/history_dashboard_body.html:175 | type=date | templates/history/pc.html, templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_dashboard_body.html <button> class=erp-pro-btn erp-pro-btn--primary w-100 | templates/orders/partials/history_dashboard_body.html:179 | type=submit | templates/history/pc.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_dashboard_body.html <i> data-order-id={{ o.id }} 주문 상세 보기 | templates/orders/partials/history_dashboard_body.html:237 |  | templates/history/table.html, templates/board/grid.html 등 7곳 | 화면 history_screens_pc, 화면 search_screens_phone |
-| history_dashboard_body.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order 상세보기 | templates/orders/partials/history_dashboard_body.html:251 |  | templates/history/table.html (edit_order) |  |
+| history_dashboard_body.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order 상세보기 | templates/orders/partials/history_dashboard_body.html:251 |  | templates/history/table.html (edit_order) | 누르기 history_pc, 누르기 history_phone |
 | history_dashboard_body.html <a> href=?page={{ page - 1 }}&{{ _pager_prefix }} 이전 | templates/orders/partials/history_dashboard_body.html:274 |  | templates/history/table.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_dashboard_body.html <a> href=?page={{ p }}&{{ _pager_prefix }} {{ p }} | templates/orders/partials/history_dashboard_body.html:281 |  | templates/history/table.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_dashboard_body.html <a> href=?page={{ page + 1 }}&{{ _pager_prefix }} 다음 | templates/orders/partials/history_dashboard_body.html:285 |  | templates/history/table.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_dashboard_body.html <a> href={{ url_for('order_pages.add_order', open='erp-order', wizard=1) }} aria-label=주문 생성 주문 생성 | templates/orders/partials/history_dashboard_body.html:343 |  | templates/history/phone.html, templates/board/body.html 등 5곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_detail_content.html <input> class=form-control form-control-sm | templates/orders/partials/history_detail_content.html:18, templates/orders/partials/history_detail_content.html:22, templates/orders/partials/history_detail_content.html:26, templates/orders/partials/history_detail_content.html:30, templates/orders/partials/history_detail_content.html:34 |  | templates/history/row_detail.html, templates/board/grid_cells.html | 화면 history_screens_pc, 화면 search_screens_phone |
-| history_mobile_filters.html <form> action={{ _h_base }} | templates/orders/partials/history_mobile_filters.html:27, templates/orders/partials/history_mobile_filters.html:83 |  | templates/history/phone_filters.html (history_url) |  |
+| history_mobile_filters.html <form> action={{ _h_base }} | templates/orders/partials/history_mobile_filters.html:27, templates/orders/partials/history_mobile_filters.html:83 |  | templates/history/phone_filters.html (history_url) | 누르기 history_pc, 누르기 history_phone |
 | history_mobile_filters.html <input> name=from_search | templates/orders/partials/history_mobile_filters.html:29, templates/orders/partials/history_mobile_filters.html:85 | type=hidden | templates/history/phone_filters.html, templates/history/pc.html | 화면 history_screens_pc, 화면 history_screens_rows |
 | history_mobile_filters.html <input> name=stage | templates/orders/partials/history_mobile_filters.html:32 | type=hidden | templates/history/phone_filters.html, templates/board/filters.html 등 4곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <input> name=date_from | templates/orders/partials/history_mobile_filters.html:35 | type=hidden | templates/history/phone_filters.html, templates/history/pc.html | 화면 history_screens_pc, 화면 search_screens_phone |
@@ -565,29 +565,29 @@
 | history_mobile_filters.html <input> id=erp-history-search-q | templates/orders/partials/history_mobile_filters.html:41 | type=text | templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <button> aria-label=검색 검색 | templates/orders/partials/history_mobile_filters.html:49 | type=submit | templates/history/phone_filters.html, frontend/board/desk/filters.ts 등 12곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <button> data-bs-toggle=offcanvas | templates/orders/partials/history_mobile_filters.html:52 | type=button | templates/history/phone_filters.html, templates/board/phone/filter_sheet.html | 화면 history_screens_pc, 화면 search_screens_phone |
-| history_mobile_filters.html <a> href={{ _h_base }}?{{ _h_keep_qs }} 전체 | templates/orders/partials/history_mobile_filters.html:64 |  | templates/history/phone_filters.html (history_url) |  |
-| history_mobile_filters.html <a> href={{ _h_base }}?stage={{ code }}&{{ _h_keep_qs }} {{ label }} | templates/orders/partials/history_mobile_filters.html:66 |  | templates/history/phone_filters.html (history_url) |  |
+| history_mobile_filters.html <a> href={{ _h_base }}?{{ _h_keep_qs }} 전체 | templates/orders/partials/history_mobile_filters.html:64 |  | templates/history/phone_filters.html (history_url) | 누르기 history_pc, 누르기 history_phone |
+| history_mobile_filters.html <a> href={{ _h_base }}?stage={{ code }}&{{ _h_keep_qs }} {{ label }} | templates/orders/partials/history_mobile_filters.html:66 |  | templates/history/phone_filters.html (history_url) | 누르기 history_pc, 누르기 history_phone |
 | history_mobile_filters.html <button> data-bs-dismiss=offcanvas 닫기 | templates/orders/partials/history_mobile_filters.html:80 | type=button | templates/history/phone_filters.html, templates/board/phone/filter_sheet.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <input> id=erp-history-mobile-search-drawer | templates/orders/partials/history_mobile_filters.html:89 | type=text | templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <select> id=erp-history-mobile-stage | templates/orders/partials/history_mobile_filters.html:99 |  | templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <input> id=erp-history-mobile-date-from | templates/orders/partials/history_mobile_filters.html:109 | type=date | templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_mobile_filters.html <input> id=erp-history-mobile-date-to | templates/orders/partials/history_mobile_filters.html:116 | type=date | templates/history/phone_filters.html | 화면 history_screens_pc, 화면 search_screens_phone |
-| history_mobile_filters.html <a> href={{ _h_base }} 초기화 | templates/orders/partials/history_mobile_filters.html:125 |  | templates/history/phone_filters.html (history_url) |  |
+| history_mobile_filters.html <a> href={{ _h_base }} 초기화 | templates/orders/partials/history_mobile_filters.html:125 |  | templates/history/phone_filters.html (history_url) | 누르기 history_pc, 누르기 history_phone |
 | history_mobile_filters.html <button> class=btn btn-primary 적용 | templates/orders/partials/history_mobile_filters.html:126 | type=submit | templates/history/phone_filters.html, templates/board/grid.html 등 7곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | history_tablet_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order | templates/orders/partials/history_tablet_sheet.html:76 |  | 뺌: 줄을 누르면 옆에 뜨는 태블릿 주문 보기 창 | 빼기로 하심(2026-12-25) |
 | tablet_dashboard_sheet.html <span> data-order-id={{ o.id }} 첨부 파일 미리보기 | templates/orders/partials/tablet_dashboard_sheet.html:63 |  | templates/board/phone/call_log_sheet.html, templates/board/sheet.html 등 7곳 | 화면 search_screens_phone, 누르기 search_leave |
 | tablet_dashboard_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order aria-label=첨부 추가 첨부 추가 | templates/orders/partials/tablet_dashboard_sheet.html:70 |  | templates/board/sheet.html | 누르기 search_others |
 | tablet_dashboard_sheet.html <a> href=tel:{{ phone_digits }} aria-label=전화 전화 | templates/orders/partials/tablet_dashboard_sheet.html:84 |  | templates/board/sheet.html, templates/board/phone/day_list.html | 누르기 search_others |
-| tablet_dashboard_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order | templates/orders/partials/tablet_dashboard_sheet.html:89 |  | templates/board/sheet.html (edit_order) |  |
-| tablet_dashboard_sheet.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/tablet_dashboard_sheet.html:93 |  | templates/board/sheet.html (link_endpoint) |  |
+| tablet_dashboard_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order | templates/orders/partials/tablet_dashboard_sheet.html:89 |  | templates/board/sheet.html (edit_order) | 누르기 board_tablet, 화면 board_screens_pc |
+| tablet_dashboard_sheet.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/tablet_dashboard_sheet.html:93 |  | templates/board/sheet.html (link_endpoint) | 누르기 board_tablet, 화면 board_screens_pc |
 | tablet_dashboard_sheet.html <button> class=foms-tsheet-foot__btn foms-tsheet-foot__btn--pri | templates/orders/partials/tablet_dashboard_sheet.html:95, templates/orders/partials/tablet_dashboard_sheet.html:97 | type=button | templates/board/sheet.html | 누르기 search_others |
 | tablet_dashboard_sheet.html <button> data-order-id={{ o.id }} | templates/orders/partials/tablet_dashboard_sheet.html:102, templates/orders/partials/tablet_dashboard_sheet.html:109 | type=button | templates/board/phone/call_log_sheet.html, templates/board/sheet.html 등 7곳 | 화면 history_screens_pc, 화면 search_screens_phone |
 | tablet_dashboard_sheet.html <button> class=foms-tsheet-foot__btn foms-tsheet-foot__btn--pri {{ q.approve_label or '확인' }} | templates/orders/partials/tablet_dashboard_sheet.html:105 | type=button | templates/board/sheet.html | 누르기 search_others |
 | tablet_dashboard_sheet.html <button> class=foms-tsheet-foot__btn foms-tsheet-foot__btn--pri {{ (q.approve_label if q else '') or '확인 | templates/orders/partials/tablet_dashboard_sheet.html:112 | type=button | templates/board/sheet.html | 누르기 search_others |
-| tablet_dashboard_topbar.html <a> href={{ url_for('erp_map.map_view') }} | templates/orders/partials/tablet_dashboard_topbar.html:27 |  | templates/board/tablet_topbar.html (map_view) |  |
-| tablet_dashboard_topbar.html <a> href={{ url_for('order_pages.add_order', open='erp-order') }} | templates/orders/partials/tablet_dashboard_topbar.html:30 |  | templates/board/tablet_topbar.html (add_order) |  |
+| tablet_dashboard_topbar.html <a> href={{ url_for('erp_map.map_view') }} | templates/orders/partials/tablet_dashboard_topbar.html:27 |  | templates/board/tablet_topbar.html (map_view) | 누르기 board_home, 누르기 board_lists |
+| tablet_dashboard_topbar.html <a> href={{ url_for('order_pages.add_order', open='erp-order') }} | templates/orders/partials/tablet_dashboard_topbar.html:30 |  | templates/board/tablet_topbar.html (add_order) | 누르기 board_home, 누르기 board_lists |
 | tablet_workqueue_grid.html <input> data-order-id={{ o.id }} 주문 선택 | templates/orders/partials/tablet_workqueue_grid.html:51 | type=checkbox | templates/board/tablet_grid.html, templates/board/grid.html 등 7곳 | 화면 search_screens_phone, 누르기 search_leave |
-| tablet_workqueue_grid.html <a> data-graft-slot={{ o.id }} | templates/orders/partials/tablet_workqueue_grid.html:71 |  | templates/board/tablet_grid.html, templates/board/grid.html 등 3곳 |  |
+| tablet_workqueue_grid.html <a> data-graft-slot={{ o.id }} | templates/orders/partials/tablet_workqueue_grid.html:71 |  | templates/board/tablet_grid.html, templates/board/grid.html 등 3곳 | 시험 test_graft_cells |
 | tablet_workqueue_grid.html <a> href={{ url_for('erp_dashboard.erp_dashboard', page=page-1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }} aria-label=Previous Previous | templates/orders/partials/tablet_workqueue_grid.html:111 |  | templates/board/tablet_grid.html, templates/board/grid.html | 화면 search_screens_phone, 누르기 search_leave |
 | tablet_workqueue_grid.html <a> href={{ url_for('erp_dashboard.erp_dashboard', page=p, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }} {{ p }} | templates/orders/partials/tablet_workqueue_grid.html:130 |  | templates/board/tablet_grid.html (page-link) | 누르기 search_leave, 누르기 search_others |
 | tablet_workqueue_grid.html <a> href={{ url_for('erp_dashboard.erp_dashboard', page=page+1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }} aria-label=Next Next | templates/orders/partials/tablet_workqueue_grid.html:135 |  | templates/board/tablet_grid.html, templates/board/grid.html | 화면 search_screens_phone, 누르기 search_leave |
@@ -628,35 +628,35 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | REDIS_URL | foms/services/jobs/queue.py |  | 뺌: 뒤에서 도는 일을 맡기는 공용 도구 | 옛 자리 그대로 돈다 |
-| CHANNEL_DESK_URL | foms/web/orders/dashboard.py |  | foms/areas/board/routes/page.py (CHANNEL_DESK_URL) |  |
-| FOMS_TABLET_SPLIT_VIEW_ENABLED | foms/web/orders/dashboard.py |  | foms/areas/board/routes/page.py (FOMS_TABLET_SPLIT_VIEW_ENABLED) |  |
+| CHANNEL_DESK_URL | foms/web/orders/dashboard.py |  | foms/areas/board/routes/page.py (CHANNEL_DESK_URL) | 누르기 board_queue, 답 board_list |
+| FOMS_TABLET_SPLIT_VIEW_ENABLED | foms/web/orders/dashboard.py |  | foms/areas/board/routes/page.py (FOMS_TABLET_SPLIT_VIEW_ENABLED) | 화면 board_screens_phone, 답 board_list |
 
 ## DB 칸 (64)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | orders.id | foms/api/orders/calendar.py, foms/services/erp_dashboard_search.py, foms/services/foms_unified_search.py, foms/services/history_read_model.py, foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py, foms/web/orders/history.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/page.py 등 12곳 | 답 search_read, 답 history_read |
-| orders.received_date | foms/api/orders/calendar.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py |  |
+| orders.received_date | foms/api/orders/calendar.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py | 답 board_cache, 답 board_list |
 | orders.customer_name | foms/api/orders/calendar.py, foms/services/erp_dashboard_search.py, foms/services/foms_unified_search.py, foms/web/orders/dashboard.py, foms/web/orders/history.py |  | foms/areas/search/service/candidates.py | 답 search_read, 누르기 search_leave |
 | orders.phone | foms/api/orders/calendar.py, foms/services/erp_dashboard_search.py, foms/services/foms_unified_search.py, foms/web/orders/history.py |  | foms/areas/history/service/history.py, foms/areas/search/service/match.py | 답 search_read, 답 history_read |
 | orders.address | foms/api/orders/calendar.py, foms/services/erp_dashboard_search.py, foms/services/foms_unified_search.py, foms/web/orders/history.py |  | foms/areas/history/service/history.py, foms/areas/search/service/match.py | 답 search_read, 답 history_read |
 | orders.product | foms/api/orders/calendar.py, foms/services/erp_dashboard_search.py, foms/services/foms_unified_search.py, foms/web/orders/dashboard.py |  | foms/areas/search/service/hits.py, foms/areas/search/service/match.py | 답 search_read, 누르기 search_leave |
-| orders.options | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py |  | foms/areas/board/queries/tower.py |  |
+| orders.options | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py |  | foms/areas/board/queries/tower.py | 답 board_cache, 답 board_calendar |
 | orders.status | foms/api/orders/calendar.py, foms/services/foms_unified_search.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py, foms/web/orders/history.py |  | foms/areas/board/queries/orders.py, foms/areas/history/queries/history.py | 답 history_read, 누르기 history_pc |
 | orders.measurement_date | foms/api/orders/calendar.py, foms/services/foms_unified_search.py |  | foms/areas/search/service/hits.py | 답 search_read, 누르기 search_leave |
 | orders.measurement_time | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | orders.completion_date | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
-| orders.scheduled_date | foms/api/orders/calendar.py |  | foms/services/shipment_dashboard_helpers.py |  |
+| orders.scheduled_date | foms/api/orders/calendar.py |  | foms/services/shipment_dashboard_helpers.py | 답 board_cache, 답 board_calendar |
 | orders.as_received_date | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
-| orders.as_completed_date | foms/api/orders/calendar.py |  | foms/services/as_dashboard_helpers.py |  |
+| orders.as_completed_date | foms/api/orders/calendar.py |  | foms/services/as_dashboard_helpers.py | 답 board_calendar, 답 board_list |
 | orders.regional_memo | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | orders.lat | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | orders.lng | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | orders.geocode_status | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | orders.address_hash | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
 | orders.raw_order_text | foms/api/orders/calendar.py |  | 뺌: 주문 달력. 주문 구역 차례에 옮긴다 | 옛 자리 그대로 돈다 |
-| order_schedule_dates.id | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/tower.py 등 4곳 |  |
-| order_schedule_dates.order_id | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/tower.py 등 4곳 |  |
+| order_schedule_dates.id | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/tower.py 등 4곳 | 답 board_cache, 답 board_calendar |
+| order_schedule_dates.order_id | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/tower.py 등 4곳 | 답 board_cache, 답 board_calendar |
 | order_schedule_dates.date | foms/api/orders/calendar.py, foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/days.py, foms/areas/board/queries/orders.py 등 5곳 | 답 search_read, 답 history_read |
 | orders.manager_name | foms/services/erp_dashboard_search.py, foms/services/foms_unified_search.py, foms/web/orders/history.py |  | foms/areas/history/service/history.py, foms/areas/search/service/match.py | 답 search_read, 누르기 search_leave |
 | orders.partner_org_id | foms/services/erp_dashboard_search.py |  | foms/services/common/partner_order_filter.py, foms/services/erp_dashboard_search.py 등 4곳 | 답 history_read, 누르기 search_leave |
@@ -666,36 +666,36 @@
 | orders.created_at | foms/services/foms_unified_search.py, foms/services/history_read_model.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/history.py |  | foms/areas/board/queries/orders.py, foms/areas/board/service/field_ops.py 등 4곳 | 답 search_read, 답 history_read |
 | orders.blueprint_image_url | foms/services/foms_unified_search.py |  | foms/areas/search/service/match.py | 답 search_read, 누르기 search_leave |
 | orders.erp_stage_code | foms/services/foms_unified_search.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/history.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py 등 6곳 | 답 history_read, 누르기 history_pc |
-| system_settings.setting_key | foms/services/orders/calendar_amount_colors.py |  | foms/areas/board/queries/weather.py | 답 search_read, 답 history_read |
-| system_settings.setting_value | foms/services/orders/calendar_amount_colors.py |  | foms/areas/board/queries/weather.py | 답 search_read, 답 history_read |
-| system_settings.description | foms/services/orders/calendar_amount_colors.py |  | foms/areas/board/queries/weather.py |  |
+| system_settings.setting_key | foms/services/orders/calendar_amount_colors.py |  | foms/core/settings.py | 답 search_read, 답 history_read |
+| system_settings.setting_value | foms/services/orders/calendar_amount_colors.py |  | foms/core/settings.py | 답 search_read, 답 history_read |
+| system_settings.description | foms/services/orders/calendar_amount_colors.py |  | foms/areas/board/queries/weather.py | 답 board_cache, 답 board_calendar |
 | system_settings.version | foms/services/orders/calendar_amount_colors.py |  | foms/core/settings.py, foms/services/common/menu_choice.py | 답 search_read, 답 history_read |
 | order_schedule_dates.kind | foms/services/orders/calendar_company_load.py, foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/days.py, foms/areas/board/queries/orders.py 등 5곳 | 답 search_read, 답 history_read |
-| orders.is_self_measurement | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py |  |
-| orders.regional_sales_order_upload | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py |  |
-| orders.regional_blueprint_sent | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py |  |
-| orders.regional_order_upload | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py |  |
-| orders.measurement_completed | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py |  |
-| orders.erp_construction_date | foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py 등 4곳 |  |
+| orders.is_self_measurement | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py | 답 board_cache, 답 board_calendar |
+| orders.regional_sales_order_upload | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py | 답 board_cache, 답 board_calendar |
+| orders.regional_blueprint_sent | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py | 답 board_cache, 답 board_calendar |
+| orders.regional_order_upload | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py | 답 board_cache, 답 board_calendar |
+| orders.measurement_completed | foms/services/orders/dashboard_control_tower.py |  | foms/areas/board/queries/tower.py | 답 board_cache, 답 board_calendar |
+| orders.erp_construction_date | foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py 등 4곳 | 답 board_cache, 답 board_calendar |
 | orders.erp_stage_updated_at | foms/services/orders/dashboard_control_tower.py, foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py |  | foms/areas/board/queries/orders.py, foms/areas/board/service/risk.py 등 3곳 | 답 search_read, 답 history_read |
-| orders.erp_measurement_date | foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py 등 3곳 |  |
-| orders.erp_urgent | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py |  |
-| order_assignments.id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py |  |
-| order_assignments.order_id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py |  |
-| order_assignments.domain | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py |  |
-| order_assignments.user_id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py |  |
-| order_assignments.active | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py |  |
+| orders.erp_measurement_date | foms/services/orders/dashboard_read_model.py, foms/web/orders/dashboard.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py 등 3곳 | 답 board_cache, 답 board_calendar |
+| orders.erp_urgent | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/orders.py, foms/areas/board/queries/summary.py | 답 board_cache, 답 board_calendar |
+| order_assignments.id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py | 답 board_cache, 답 board_calendar |
+| order_assignments.order_id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py | 시험 test_board_page_same, test_naver_unassigned_badge |
+| order_assignments.domain | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py | 시험 test_board_page_same, test_naver_unassigned_badge |
+| order_assignments.user_id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py | 시험 test_board_page_same, test_naver_unassigned_badge |
+| order_assignments.active | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py | 시험 test_board_page_same, test_naver_unassigned_badge |
 | order_attachments.id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/summary.py | 답 history_read, 누르기 search_leave |
 | order_attachments.order_id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/summary.py | 답 search_read, 답 history_read |
 | order_attachments.created_at | foms/services/orders/dashboard_read_model.py |  | foms/services/erp_mobile_order_display.py, foms/services/erp_product_items.py | 답 search_read, 답 history_read |
 | order_attachments.user_id | foms/services/orders/dashboard_read_model.py |  | 뺌: 도구가 잘못 뽑은 줄 | 옛 코드가 읽지 않는 칸이다(첨부 수만 센다) |
 | users.id | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/queries/summary.py, foms/areas/board/service/summary.py | 답 history_read, 누르기 history_pc |
-| users.username | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py |  |
+| users.username | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/summary.py | 시험 test_board_page_same, test_naver_unassigned_badge |
 | users.team | foms/services/orders/dashboard_read_model.py |  | foms/areas/board/service/page.py, foms/areas/history/routes/history.py 등 3곳 | 답 history_read, 누르기 history_pc |
 | users.created_at | foms/services/orders/dashboard_read_model.py |  | foms/areas/history/queries/history.py | 답 history_read, 누르기 history_pc |
-| erp_action_proposals.id | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py |  |
-| erp_action_proposals.action | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py |  |
-| erp_action_proposals.order_id | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py |  |
-| erp_action_proposals.preview | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py |  |
-| erp_action_proposals.status | foms/web/orders/dashboard.py |  | foms/services/erp_actions/views.py |  |
-| erp_action_proposals.base_version | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py |  |
+| erp_action_proposals.id | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py | 답 board_cache, 답 board_sheet |
+| erp_action_proposals.action | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py | 시험 test_graft_cells |
+| erp_action_proposals.order_id | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py | 누르기 board_tablet |
+| erp_action_proposals.preview | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py | 시험 test_graft_cells |
+| erp_action_proposals.status | foms/web/orders/dashboard.py |  | foms/services/erp_actions/views.py | 시험 test_graft_cells |
+| erp_action_proposals.base_version | foms/web/orders/dashboard.py |  | foms/areas/board/routes/sheet.py | 시험 test_graft_cells |
