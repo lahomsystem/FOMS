@@ -13,7 +13,7 @@ from pathlib import Path
 import foms.services.channel_dispatch as dispatch_mod
 # 라우트 몸통은 ERP · 협력사 API 가 같이 쓰는 run_manual_push 로 옮겼다(2026-10-29).
 from foms.api.channel.channel_integration import run_manual_push as api_channel_push_manual
-from foms.web.auth.routes import _AUDITED_USER_FIELDS
+from tests.support.company_admin_paths import _AUDITED_USER_FIELDS, template_source
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,11 +91,11 @@ def test_preview_reports_the_manager_room_without_sending() -> None:
 
 def test_user_admin_screens_expose_the_room_field() -> None:
     """사용자 관리에서 등록·확인이 가능해야 담당자 추가·삭제에 대응할 수 있다."""
-    edit = (REPO_ROOT / "templates/auth/edit_user.html").read_text(encoding="utf-8")
+    edit = template_source("USER_EDIT_TEMPLATES")
     assert 'name="channel_drawing_group_id"' in edit, "편집 화면에 입력칸이 없다"
     assert "담당자 도면방" in edit
 
-    listing = (REPO_ROOT / "templates/auth/user_list.html").read_text(encoding="utf-8")
+    listing = template_source("USER_LIST_TEMPLATES")
     assert "user.channel_drawing_group_id" in listing, "목록에서 등록 여부를 볼 수 없다"
 
 

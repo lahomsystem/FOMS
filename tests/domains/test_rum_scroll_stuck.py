@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from tests.domains.test_rum_ingest import RUM_URL, _valid_payload, rum_client  # noqa: F401
+from tests.support.operations_paths import patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -18,9 +19,8 @@ def _stuck(**overrides):
 
 
 def test_stuck_record_logged_but_not_aggregated(rum_client, caplog, monkeypatch):  # noqa: F811
-    import foms.api.foms_rum as foms_rum
     calls = []
-    monkeypatch.setattr(foms_rum, "record_rum_metric", lambda *a: calls.append(a) or False)
+    monkeypatch.setattr(*patch_target("record_metric"), lambda *a: calls.append(a) or False)
     with caplog.at_level(logging.INFO, logger="foms.rum"):
         resp = rum_client.post(RUM_URL, json=_stuck())
     assert resp.status_code == 200
