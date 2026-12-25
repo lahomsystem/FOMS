@@ -26,6 +26,22 @@ def test_only_broken_code_blocks_deploy(tmp_path: Path, monkeypatch, capsys, cod
     assert ("알림" in said.err) == ("RuntimeError" in code)
 
 
+def test_broken_area_is_told_once_but_does_not_block(tmp_path: Path, monkeypatch, capsys) -> None:
+    (tmp_path / "foms/platform").mkdir(parents=True)
+    (tmp_path / "foms/platform/new_areas.py").write_text(
+        "def failures(app): return {'sample': 'ImportError: postgresql://user:secret@host/db'}", encoding="utf-8")
+    (tmp_path / "app.py").write_text("from foms.platform import new_areas\napp = object()\n", encoding="utf-8")
+    for name in ("one.py", "two.py"):
+        (tmp_path / name).write_text("def later():\n    import app\n", encoding="utf-8")
+    monkeypatch.setattr(start_check, "REPO_ROOT", tmp_path)
+    monkeypatch.setitem(start_check.STARTS, "sidefx", (("one.py", "two.py", "app.py"), ()))
+
+    assert start_check.main("sidefx") == 0
+    said = capsys.readouterr().err
+    assert said.count("sample") == 1 and "(ImportError)" in said
+    assert "secret" not in said
+
+
 def test_every_service_lists_what_it_starts() -> None:
     root = start_check.REPO_ROOT
     worker, cron = (start_check.entry_points(root, (name,)) for name in ("worker", "cron"))

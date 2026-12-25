@@ -4,11 +4,11 @@
 """
 from __future__ import annotations
 
-from flask import flash, g, redirect, render_template, request, url_for
+from flask import current_app, flash, g, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
 from db import get_db
-from foms.platform import area_switch
+from foms.platform import area_switch, new_areas
 from foms.web.admin.routes import admin_bp
 from foms.web.auth import log_access, login_required, role_required
 
@@ -18,7 +18,9 @@ from foms.web.auth import log_access, login_required, role_required
 @role_required(["ADMIN"])
 def area_switches() -> str:
     """구역마다 지금 어느 코드로 도는지 보여 준다."""
-    return render_template("admin/area_switches.html", switches=area_switch.switches(), modes=area_switch.MODES)
+    broken = {area: why.partition(":")[0] for area, why in new_areas.failures(current_app).items()}  # 오류 글에는 접속 주소가 섞일 수 있다
+    return render_template("admin/area_switches.html", switches=area_switch.switches(), modes=area_switch.MODES,
+                           has_page=area_switch.has_page, broken=broken)
 
 
 @admin_bp.route("/admin/area-switches", methods=["POST"])
