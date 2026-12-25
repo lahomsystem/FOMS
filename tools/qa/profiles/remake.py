@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun
+from tools.qa.page_steps import click, go
 
 PAGE = "/erp/construction/dashboard"
+#: 재시공 접수 창은 휴대폰의 현장 상세에서 연다. 고르기만 하고 닫는다.
+PRESSES = (go(f"{PAGE}?focus_order=38"), click("[data-remake-open]"), click("[data-remake-sheet] .fld-rm-item"),
+           click('[data-remake-reason="make"]'), click('[data-remake-act="close"]'))
 
 
 def stage_addresses(_get: Get) -> list[str]:
@@ -33,4 +37,5 @@ PROFILE = AreaProfile(
         BehaveRun("report", "remake", ("report_*",)),
         BehaveRun("visit", "remake", ("visit_*",)),
         BehaveRun("factory", "remake", ("factory_*",))),
+    phone_presses=PRESSES,
     stage_addresses=stage_addresses)

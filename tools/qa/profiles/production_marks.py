@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, Get
+from tools.qa.page_steps import click, go
 
 PAGE = "/erp/production/home"
+#: 이 스위치는 서버만 바꾼다. 화면은 옛것과 글자까지 같으므로 저장하지 않는 단추만 눌러 본다.
+PRESSES = (go(f"{PAGE}?tab=parts"), click("[data-pp-open]"), click("[data-pp-v-close]"), go(f"{PAGE}?tab=crew"))
 
 
 def stage_addresses(_get: Get) -> list[str]:
@@ -18,6 +21,9 @@ PROFILE = AreaProfile(
     fixture="production_floor",
     tests="production_marks.txt",
     away="/erp/dashboard",
+    new_mark=None,
+    presses=PRESSES,
+    phone_presses=PRESSES,
     api=(
         ApiRun("read", "production_marks_read.txt"),
         ApiRun("read-new-year", "production_marks_read.txt", NEW_YEAR),

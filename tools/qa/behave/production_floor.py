@@ -8,19 +8,12 @@ from __future__ import annotations
 
 import json
 
-from tools.qa.behave.production_floor_open import CLOSE, GUARD,
-    HOME, MARKS, RUN, act, again, card, key, mine, parts, save, send, swap_body
+from tools.qa.behave.production_floor_open import (
+    CLOSE, GUARD, HOME, MARKS, RUN, act, again, card, key, mine, parts, save, send, swap_body,
+)
 from tools.qa.behave.production_floor_pen import ask_refused, ask_send, ask_with_pen, pen_lost, pen_no_right, pen_quit, pen_rewrite, pen_write
 from tools.qa.behave.production_floor_steps import (
-    sheet_date,
-    sheet_factory,
-    sheet_factory_all,
-    sheet_start,
-    steps_finish,
-    steps_hold,
-    steps_no_right,
-    steps_refused,
-    steps_row,
+    sheet_date, sheet_factory, sheet_factory_all, sheet_start, steps_finish, steps_hold, steps_no_right, steps_refused, steps_row,
     steps_undo_refused,
 )
 from tools.qa.behave.tab import Look, Run, Tab
