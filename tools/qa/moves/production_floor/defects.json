@@ -1,8 +1,6 @@
 {
-  "about": "생산 첫 화면 불량 탭의 [처리했어요] · [처리 취소] · 사진 크게 보기(foms-production-defects.js). 글 바꾸기 · 요소 만들기 · 보내기는 frontend/production_floor/lib 의 것을, 실패한 글은 actions/refused.ts 의 것을 쓴다.",
   "moves": {
     "frontend/production_floor/defects/defects-end.ts": {
-      "about": "불량 줄의 끝 칸 그리기.",
       "from": [
         "static/js/production/foms-production-defects.js:clear as empty",
         "static/js/production/foms-production-defects.js:actButton",
@@ -11,7 +9,6 @@
       ]
     },
     "frontend/production_floor/defects/defects.ts": {
-      "about": "누른 것을 저장하고 사진을 크게 보기.",
       "from": [
         "static/js/production/foms-production-defects.js:setStatus",
         "static/js/production/foms-production-defects.js:nowLabel",

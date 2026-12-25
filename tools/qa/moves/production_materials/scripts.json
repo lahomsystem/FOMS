@@ -1,22 +1,18 @@
 {
-  "about": "생산 자재 화면 스크립트. 옛 파일 일곱을 화면 셋(관리 · 통계 · 입력 창)으로 나눠 다시 썼다.",
   "moves": {
     "frontend/production_materials/lib/dom.ts": {
-      "about": "요소 만들기와 자료 읽기. 관리·통계에 하나씩 있던 것을 한 벌로 합쳤다.",
       "from": [
         "static/js/production/foms-production-materials-admin-api.js:el",
         "static/js/production/foms-production-materials-admin-api.js:safeJsonParse"
       ]
     },
     "frontend/production_materials/lib/words.ts": {
-      "about": "화면 글 번역. 통계와 입력 창에 하나씩 있던 것을 한 벌로 합쳤다.",
       "from": [
         "static/js/production/foms-production-materials-stats.js:T",
         "static/js/production/foms-production-materials-stats.js:raw"
       ]
     },
     "frontend/production_materials/admin/api.ts": {
-      "about": "자재 관리 화면의 서버 부르기와 알림 글. call 은 요청 만들기(requestOf)와 답 읽기(readReply)를 나눴다.",
       "from": [
         "static/js/production/foms-production-materials-admin-api.js:OFFLINE",
         "static/js/production/foms-production-materials-admin-api.js:CATEGORY_LABEL",
@@ -28,7 +24,6 @@
       ]
     },
     "frontend/production_materials/admin/cells.ts": {
-      "about": "표의 칸. chipsCell 에서 빼기 단추와 번호 더하기 칸을 꺼냈다.",
       "from": [
         "static/js/production/foms-production-materials-admin-view.js:optionList",
         "static/js/production/foms-production-materials-admin-view.js:field",
@@ -40,7 +35,6 @@
       ]
     },
     "frontend/production_materials/admin/tables.ts": {
-      "about": "표 두 개. row 는 고치는 줄과 보는 줄로 나눴고, 알림 줄은 관리 스크립트의 message 다.",
       "from": [
         "static/js/production/foms-production-materials-admin-view.js:row",
         "static/js/production/foms-production-materials-admin-view.js:filterBar",
@@ -51,20 +45,17 @@
       ]
     },
     "frontend/production_materials/admin/desk.ts": {
-      "about": "관리 화면의 상태와 저장. draw · load · failed 와 ctx 의 동작은 Desk 의 함수가 됐다.",
       "from": [
         "static/js/production/foms-production-materials-admin.js:SAVED",
         "static/js/production/foms-production-materials-admin.js:tidy"
       ]
     },
     "frontend/production_materials/admin/main.ts": {
-      "about": "화면을 열 때 한 번 도는 자리.",
       "from": [
         "static/js/production/foms-production-materials-admin.js:bindNewForm"
       ]
     },
     "frontend/production_materials/stats/words.ts": {
-      "about": "통계에 쓰는 숫자와 기간 이름.",
       "from": [
         "static/js/production/foms-production-materials-stats.js:num",
         "static/js/production/foms-production-materials-stats.js:one",
@@ -74,7 +65,6 @@
       ]
     },
     "frontend/production_materials/stats/cards.ts": {
-      "about": "위쪽 숫자 카드. drawKpis 에서 자재 카드와 기타 카드를 꺼냈다.",
       "from": [
         "static/js/production/foms-production-materials-stats.js:drawCover",
         "static/js/production/foms-production-materials-stats.js:kpi",
@@ -82,7 +72,6 @@
       ]
     },
     "frontend/production_materials/stats/tables.ts": {
-      "about": "아래 표 셋. 표마다 줄 그리기를 따로 꺼냈다.",
       "from": [
         "static/js/production/foms-production-materials-stats.js:emptyRow",
         "static/js/production/foms-production-materials-stats.js:cell",
@@ -93,13 +82,11 @@
       ]
     },
     "frontend/production_materials/stats/main.ts": {
-      "about": "기간과 공장을 고르고 불러온다. 상태와 range · load · mark 는 StatsScreen 의 함수가 됐다.",
       "from": [
         "static/js/production/foms-production-materials-stats.js:draw"
       ]
     },
     "frontend/production_materials/sheet/categories.ts": {
-      "about": "자재 종류의 이름과 색.",
       "from": [
         "static/js/production/foms-production-materials-view.js:CATS as CATEGORIES",
         "static/js/production/foms-production-materials-view.js:CAT_WORD as WORD",
@@ -109,7 +96,6 @@
       ]
     },
     "frontend/production_materials/sheet/state.ts": {
-      "about": "도면마다 넣은 자재 셈. 합계와 배지가 함께 쓰던 tally 는 줄 모으기(usedLines)만 여기 있다.",
       "from": [
         "static/js/production/foms-production-materials-view.js:stepOf",
         "static/js/production/foms-production-materials-view.js:round1",
@@ -127,7 +113,6 @@
       ]
     },
     "frontend/production_materials/sheet/rows.ts": {
-      "about": "자재 줄. presetRow 를 본 줄과 다른 번호 줄로 나누고 셋이 함께 쓰는 뼈대를 drawRow 로 모았다.",
       "from": [
         "static/js/production/foms-production-materials-view.js:stepper",
         "static/js/production/foms-production-materials-view.js:chips",
@@ -138,14 +123,12 @@
       ]
     },
     "frontend/production_materials/sheet/draw.ts": {
-      "about": "창 그리기. render 를 도면 목록 · 줄 · 배지 · 합계로 나눴다.",
       "from": [
         "static/js/production/foms-production-materials-view.js:drawList as drawSheets",
         "static/js/production/foms-production-materials-view.js:showCur as scrollToCurrent"
       ]
     },
     "frontend/production_materials/sheet/picker.ts": {
-      "about": "자재 고르기 칸. pk 와 renderPicker · ok 는 Picker 의 함수가 됐다.",
       "from": [
         "static/js/production/foms-production-materials-picker.js:UNITS",
         "static/js/production/foms-production-materials-picker.js:R as find",
@@ -153,7 +136,6 @@
       ]
     },
     "frontend/production_materials/sheet/requests.ts": {
-      "about": "서버 부르기. 고르기 칸에 따로 있던 부르기도 call 을 쓴다.",
       "from": [
         "static/js/production/foms-production-materials-picker.js:addToList",
         "static/js/production/foms-production-materials.js:call",
@@ -161,7 +143,6 @@
       ]
     },
     "frontend/production_materials/sheet/cells.ts": {
-      "about": "목록의 자재 칸.",
       "from": [
         "static/js/production/foms-production-materials.js:dayOf",
         "static/js/production/foms-production-materials.js:firstOf",
@@ -169,14 +150,12 @@
       ]
     },
     "frontend/production_materials/sheet/window.ts": {
-      "about": "창을 열고 닫고 저장한다. open · close · leaveOk · save · bindModal 은 SheetWindow 의 함수가 됐다.",
       "from": [
         "static/js/production/foms-production-materials.js:modal as lastModal",
         "static/js/production/foms-production-materials.js:load"
       ]
     },
     "frontend/production_materials/sheet/main.ts": {
-      "about": "자재 칸을 묶는다.",
       "from": [
         "static/js/production/foms-production-materials.js:heads"
       ]

@@ -1,8 +1,6 @@
 {
-  "about": "도면 카드의 담당 칸 · 까닭 말풍선(foms-production-parts-claim.js)과 받을 사람 고르기(foms-production-parts-give.js). cfg · attr · el 은 frontend/production_floor/lib 의 것을 함께 쓴다. say 는 옛 화면에서도 아무도 부르지 않아 옮기지 않았고, hideWhy 도 밖에서 부르는 곳이 없어 내놓지 않는다.",
   "moves": {
     "frontend/production_floor/board/claim-dates.ts": {
-      "about": "맡은 날과 담당이 바뀐 때를 적는 글.",
       "from": [
         "static/js/production/foms-production-parts-claim.js:dayNum as dayNumber",
         "static/js/production/foms-production-parts-claim.js:kst",
@@ -15,7 +13,6 @@
       ]
     },
     "frontend/production_floor/board/claim-block.ts": {
-      "about": "막힌 까닭과 막힌 단추. preLeft 에서 끝났는지 보는 일(isFinished)을 꺼냈고, whyId 는 lockedButton 안에 적었다.",
       "from": [
         "static/js/production/foms-production-parts-claim.js:PRE_PARTS as BEFORE_INSPECT",
         "static/js/production/foms-production-parts-claim.js:josa",
@@ -26,7 +23,6 @@
       ]
     },
     "frontend/production_floor/board/claim-cells.ts": {
-      "about": "카드 단추 칸과 담당 표시. special 을 칸마다 나누고(cellOf · needCell · doneOnSheet · myButtons), renderTag 에서 꼬리 만들기(tagOf)를 꺼냈다.",
       "from": [
         "static/js/production/foms-production-parts-claim.js:held as heldButton",
         "static/js/production/foms-production-parts-claim.js:special as drawSpecial",
@@ -36,7 +32,6 @@
       ]
     },
     "frontend/production_floor/board/claim-why.ts": {
-      "about": "까닭 말풍선. notice 에서 말풍선 만들기(addNotice)를 꺼냈다.",
       "from": [
         "static/js/production/foms-production-parts-claim.js:WHY_MS as OPEN_MS",
         "static/js/production/foms-production-parts-claim.js:openWhy as opened",
@@ -49,7 +44,6 @@
       ]
     },
     "frontend/production_floor/board/claim-mine.ts": {
-      "about": "'어제부터 내 작업' 단추와 카드 테두리.",
       "from": [
         "static/js/production/foms-production-parts-claim.js:setChip as setOpen",
         "static/js/production/foms-production-parts-claim.js:focusCards",
@@ -60,7 +54,6 @@
       ]
     },
     "frontend/production_floor/board/give.ts": {
-      "about": "받을 사람 고르기. render 에서 사람 단추 하나(personButton)를, load 에서 주소 만들기(urlFor)와 읽기(read)를 꺼냈다.",
       "from": [
         "static/js/production/foms-production-parts-give.js:ASK_URL as PEOPLE_URL",
         "static/js/production/foms-production-parts-give.js:ASK_MS as WAIT_MS",
@@ -73,7 +66,6 @@
       ]
     },
     "frontend/production_floor/board/claim.ts": {
-      "about": "화면이 듣는 누름과 자판. 아침 단추에 얽힌 부분은 claim-mine 의 clickedChip · closePopup 으로 꺼냈다.",
       "from": [
         "static/js/production/foms-production-parts-claim.js:@255 as onClick",
         "static/js/production/foms-production-parts-claim.js:@266 as onKeydown"

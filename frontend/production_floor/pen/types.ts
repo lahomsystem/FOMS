@@ -48,7 +48,11 @@ export interface Touching {
   at: Point;
   x: number;
   y: number;
+  /** 지금 이어 쓰는 기록. 한 선이 너무 길어지면 새 선으로 바뀐다. */
   obj?: Line | Box;
+  /** 이번에 처음 넣은 기록과 그 번호. 뗄 때 여기부터 화면에 붙인다. */
+  first?: Line | Box;
+  from?: number;
 }
 
 export interface Size {
@@ -93,7 +97,7 @@ export interface BoardInside {
   push: () => void;
   full: () => boolean;
   startObj: (at: Point) => Line | Box;
-  addPoint: (touching: Touching, at: Point) => boolean;
+  addPoint: (touching: Pick<Touching, 'obj'>, at: Point) => boolean;
   draw: (object: InkObject, index: number) => SVGGElement;
   paint: () => void;
   changed: () => void;
@@ -137,4 +141,26 @@ export interface InkOptions {
   text?: HTMLInputElement | null;
   onChange?: () => void;
   onLimit?: () => void;
+}
+
+/** 판에 이어 붙은 부품이 듣는 것. 필요한 것만 적는다. */
+export interface InkWatch {
+  /** 기록이 바뀐 뒤. 판을 연 화면이 먼저 듣는다. */
+  changed?: () => void;
+  /** 쓰기를 켜거나 끈 뒤. */
+  enabled?: () => void;
+  /** 도구 · 색 · 굵기를 고른 뒤. */
+  chosen?: () => void;
+  /** 이 펜 사건을 부품이 대신 맡으면 true. 판은 그 사건으로 새로 쓰지 않는다. */
+  takes?: (event: PointerEvent) => boolean;
+  /** 판을 치우기 바로 전. 나중에 붙은 부품부터 듣는다. */
+  closing?: () => void;
+}
+
+/** 판이 만들어질 때마다 불린다. 이어 들을 것이 있으면 돌려준다. */
+export type InkWatcher = (ink: Ink, opts: InkOptions) => InkWatch | void;
+
+/** 태블릿 앱 다리가 `FomsPenNative` 로 내놓는 것 가운데 판이 쓰는 것. */
+export interface InkBridge {
+  made?: InkWatcher;
 }

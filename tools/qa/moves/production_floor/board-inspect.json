@@ -1,14 +1,11 @@
 {
-  "about": "검수 사진을 올리고 보고 지우는 부품. 옛 inspect-upload · inspect-photos 두 파일을 여러 파일로 나눴다. root 는 lib/home.ts, attr · el 은 lib/dom.ts 의 것을 쓰고, textOf 는 lib/dom.ts 의 readText 가, say 는 parts-answer.ts 의 setStatus 가 맡는다. U 와 M 은 inspectUpload() 와 modal() 로 찾는다. sheets 는 storePhotos 에 넣었다. bound 는 두 번 실행되는 것을 막던 표시인데, 화면마다 한 번만 시작하고 떠날 때 이벤트를 떼므로 필요 없다. 이름 없이 달던 누르기와 사진 고르기는 inspect-photos.ts 의 onClick · onChoose 가, bound 에 달던 inspectWritten · inspectKey 는 onWritten · onKey 가 맡는다.",
   "moves": {
     "frontend/production_floor/board/inspect-upload-draft.ts": {
-      "about": "창에 모아 둔 사진의 타입과 저장할 것이 있는지",
       "from": [
         "static/js/production/foms-production-inspect-upload.js:dirty as isDirty"
       ]
     },
     "frontend/production_floor/board/inspect-upload-cells.ts": {
-      "about": "사진을 고르고 빼는 칸",
       "from": [
         "static/js/production/foms-production-inspect-upload.js:CAM",
         "static/js/production/foms-production-inspect-upload.js:PIC",
@@ -18,7 +15,6 @@
       ]
     },
     "frontend/production_floor/board/inspect-upload.ts": {
-      "about": "서버에서 받기 · 올리기 · 지우기",
       "from": [
         "static/js/production/foms-production-inspect-upload.js:API",
         "static/js/production/foms-production-inspect-upload.js:OFFLINE",
@@ -32,7 +28,6 @@
       ]
     },
     "frontend/production_floor/board/inspect-photos-card.ts": {
-      "about": "카드의 사진 줄",
       "from": [
         "static/js/production/foms-production-inspect-photos.js:read as readPhotos",
         "static/js/production/foms-production-inspect-photos.js:made as isMade",
@@ -42,7 +37,6 @@
       ]
     },
     "frontend/production_floor/board/inspect-photos-draft.ts": {
-      "about": "지금 고르고 있는 사진",
       "from": [
         "static/js/production/foms-production-inspect-photos.js:confirmBox",
         "static/js/production/foms-production-inspect-photos.js:upBox",
@@ -54,7 +48,6 @@
       ]
     },
     "frontend/production_floor/board/inspect-photos-window.ts": {
-      "about": "올리기 창 열기 · 저장 · 닫기",
       "from": [
         "static/js/production/foms-production-inspect-photos.js:fail as showError",
         "static/js/production/foms-production-inspect-photos.js:show as showWindow",
@@ -65,7 +58,6 @@
       ]
     },
     "frontend/production_floor/board/inspect-photos-delete.ts": {
-      "about": "관리자가 사진 지우기",
       "from": [
         "static/js/production/foms-production-inspect-photos.js:delBox as deleteBox",
         "static/js/production/foms-production-inspect-photos.js:gone as asked",
@@ -75,7 +67,6 @@
       ]
     },
     "frontend/production_floor/board/inspect-photos.ts": {
-      "about": "확인 창의 사진 칸과 누르기 · 자판",
       "from": [
         "static/js/production/foms-production-inspect-photos.js:offer as offerPhotos",
         "static/js/production/foms-production-inspect-photos.js:finish as onRun"

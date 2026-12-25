@@ -1,8 +1,6 @@
 {
-  "about": "날짜 탭과 도면 카드 탭에서 날을 누르면 그날 목록만 받아 끼운다. T 는 lib/words.ts, root 는 lib/home.ts 의 것을 쓰고, toArr 는 배열로 바꾸는 짧은 줄이라 쓰는 자리에 적었다. 이름 없이 달던 누르기는 days.ts 의 onClick 이 맡는다.",
   "moves": {
     "frontend/production_floor/home/days-pane.ts": {
-      "about": "하루치 목록을 끼우고 보이기",
       "from": [
         "static/js/production/foms-production-home-days.js:dayPane as hasPane",
         "static/js/production/foms-production-home-days.js:showPane",
@@ -10,7 +8,6 @@
       ]
     },
     "frontend/production_floor/home/days.ts": {
-      "about": "날 고르기와 받기",
       "from": [
         "static/js/production/foms-production-home-days.js:markDay",
         "static/js/production/foms-production-home-days.js:keepDayUrl as keepDay",

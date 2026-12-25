@@ -1,8 +1,6 @@
 {
-  "about": "도면 카드의 확인 창(foms-production-parts-modal.js)과 취소 미리 안내(foms-production-parts-cancel.js). attr · el · raw · root · cfg 는 frontend/production_floor/lib 의 것을, josa 와 sinceAt 은 같은 폴더의 claim-block.ts · claim-dates.ts 의 것을 함께 쓴다. finish 는 showDirect 안에서 찾는다.",
   "moves": {
     "frontend/production_floor/board/modal-words.ts": {
-      "about": "확인 창에 적을 글. 옛 plan 의 갈래마다 함수 하나(takePlan · basicPlan · donePlan · releasePlan · takeoverPlan · heldPlan · undoPlan)를 두고, ownerNote 에서 끝난 카드의 글(finishedNote)을 꺼냈다.",
       "from": [
         "static/js/production/foms-production-parts-modal.js:LABEL as label",
         "static/js/production/foms-production-parts-modal.js:NAME as me",
@@ -23,7 +21,6 @@
       ]
     },
     "frontend/production_floor/board/modal-box.ts": {
-      "about": "확인 창에서 자주 만지는 자리와 창 글의 차례 번호.",
       "from": [
         "static/js/production/foms-production-parts-modal.js:q as part",
         "static/js/production/foms-production-parts-modal.js:turn",
@@ -32,13 +29,11 @@
       ]
     },
     "frontend/production_floor/board/modal-item.ts": {
-      "about": "목록의 한 줄. 그림(picture)과 머리 줄(heading)을 나눴다.",
       "from": [
         "static/js/production/foms-production-parts-modal.js:listItem"
       ]
     },
     "frontend/production_floor/board/modal-choices.ts": {
-      "about": "할 일과 사람을 고르는 단추, 바로 완료. 단추 만들기를 choiceButton 과 seatButton 으로 나눴다.",
       "from": [
         "static/js/production/foms-production-parts-modal.js:direct as directButton",
         "static/js/production/foms-production-parts-modal.js:setDirect as showDirect",
@@ -48,7 +43,6 @@
       ]
     },
     "frontend/production_floor/board/modal-draw.ts": {
-      "about": "창에 글을 채우고, 저장 중 · 실패 · 바뀜 · 제작 완료 물음을 그린다.",
       "from": [
         "static/js/production/foms-production-parts-modal.js:LOCK_MS",
         "static/js/production/foms-production-parts-modal.js:fill",
@@ -59,7 +53,6 @@
       ]
     },
     "frontend/production_floor/board/modal.ts": {
-      "about": "창을 띄우고 닫으며 초점을 지킨다.",
       "from": [
         "static/js/production/foms-production-parts-modal.js:opened",
         "static/js/production/foms-production-parts-modal.js:setInert as blockBehind",
@@ -71,7 +64,6 @@
       ]
     },
     "frontend/production_floor/board/cancel.ts": {
-      "about": "취소하면 제작 시작도 취소되는지 미리 알리는 일.",
       "from": [
         "static/js/production/foms-production-parts-cancel.js:CANCEL_LINE as START_ONLY",
         "static/js/production/foms-production-parts-cancel.js:UNDO_LINE as WORK_ONLY",

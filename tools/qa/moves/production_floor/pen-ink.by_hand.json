@@ -1,0 +1,234 @@
+{
+  "static/js/production/foms-production-pen-live.js:r2": {
+    "why": "이름과 타입만 고쳤다. 소수 둘째 자리까지 남기는 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:curve": {
+    "why": "점을 주는 함수와 잇는 함수의 이름을 풀어 쓰고, 끝까지 잇는지를 참 거짓으로 받는다. 잇는 차례와 점은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:to2d": {
+    "why": "겹친 고르기를 세 갈래로 나눴다. 갈래마다 부르는 캔버스 함수와 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:trace": {
+    "why": "캔버스에 잇는 것과 SVG 글을 짓는 것을 이름 붙여 나눴다. 돌려주는 글은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 차례대로 그린다"
+  },
+  "static/js/production/foms-production-pen-live.js:now": {
+    "why": "이 화면이 도는 기기에는 performance.now 가 늘 있어 Date.now 로 돌아가는 갈래를 없앴다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::걸린 시간과 늦은 프레임을 한 줄로 알린다"
+  },
+  "static/js/production/foms-production-pen-live.js:fix": {
+    "why": "이름과 타입만 고쳤다. 소수 한 자리로 적는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::걸린 시간과 늦은 프레임을 한 줄로 알린다"
+  },
+  "static/js/production/foms-production-pen-live.js:line": {
+    "why": "획의 글과 예측 점의 글을 함수로 나누고, 값이 늘 같던 저지연 캔버스의 까닭을 글에 바로 적었다. 보이는 글은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::걸린 시간과 늦은 프레임을 한 줄로 알린다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.place": {
+    "why": "캔버스를 맡는 LiveCanvas 의 일로 옮기고 스타일을 한 번에 넣는다. 넣는 값과 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::캔버스는 늘 맨 위에 있고, 치우면 함께 사라져 더 듣지 않는다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.fitSize": {
+    "why": "캔버스를 인자로 받는 LiveCanvas 의 일로 옮겼다. 기기 배율을 곱해 맞추는 크기는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::예측 점은 다음 획부터 긋고 다음 사건에 지운다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.sized": {
+    "why": "크기가 같으면 먼저 돌아가게 적었다. 다를 때만 바꾸는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.pen": {
+    "why": "선을 긋기 전에 늘 함께 하던 지우기를 이 함수에 넣었다. 부르는 차례와 넣는 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.at": {
+    "why": "좌표를 옮기는 함수를 들고 다니지 않고 LiveStroke 의 배율로 셈한다. 나오는 자리는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.seg": {
+    "why": "점 목록을 받지 않고 LiveStroke 가 가진 선을 그린다. 그리는 조각은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.both": {
+    "why": "LiveStroke 의 일로 옮겼다. 보이는 캔버스 다음에 사본에 그리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::예측 점은 다음 획부터 긋고 다음 사건에 지운다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.arrow": {
+    "why": "화살촉을 잇는 되풀이를 꼬리와 함께 쓰는 polyline 으로 옮겼다. 부르는 차례와 자리는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::형광펜은 비쳐 보이고 화살표는 통째로 다시 그린다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.untail": {
+    "why": "사본이 있을 때만 꼬리가 생기므로 둘을 함께 살핀다. 지우고 되살리는 자리는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::예측 점은 다음 획부터 긋고 다음 사건에 지운다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.tail": {
+    "why": "예측 점 고르기와 꼬리의 둘레 셈을 함수로 나눴다. 긋는 점과 지울 자리는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::예측 점은 다음 획부터 긋고 다음 사건에 지운다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.tick": {
+    "why": "프레임 재기를 FrameClock 으로 떼어 냈다. 늦었다고 보는 기준은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::걸린 시간과 늦은 프레임을 한 줄로 알린다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.begin": {
+    "why": "좌표 맞춤과 첫 조각을 LiveStroke 에 맡기고, 캔버스를 얻지 못한 기기에서는 오류 없이 넘어간다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.move": {
+    "why": "조각을 잇는 일을 LiveStroke.follow 로 옮겼다. 꼬리를 지우고 새 조각과 새 꼬리를 긋는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.end": {
+    "why": "새 기록만 붙이는 일을 append 로 나눴다. 앞의 그림이 달라졌으면 모두 다시 그리는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::새 조각만 덧그리고 떼면 SVG 를 붙인다"
+  },
+  "static/js/production/foms-production-pen-live.js:create.destroy": {
+    "why": "듣기를 떼는 일과 캔버스를 없애는 일을 저마다의 부품에 맡긴다. 남는 것이 없는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::캔버스는 늘 맨 위에 있고, 치우면 함께 사라져 더 듣지 않는다"
+  },
+  "static/js/production/foms-production-pen-live.js:create": {
+    "why": "안에 있던 함수를 캔버스 · 선 · 시간 재기로 나눴다. 듣는 차례와 하는 일은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::걸린 시간과 늦은 프레임을 한 줄로 알린다"
+  },
+  "static/js/production/foms-production-pen-ink.js:r1": {
+    "why": "이름과 타입만 고쳤다. 소수 첫째 자리까지 남기는 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:svgEl": {
+    "why": "되풀이 꼴과 이름만 고쳤다. 붙이는 속성과 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 그리고, 그릴 수 없는 것은 뺀다"
+  },
+  "static/js/production/foms-production-pen-ink.js:pairs": {
+    "why": "글을 잇는 꼴만 고쳤다. 나오는 글은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 그리고, 그릴 수 없는 것은 뺀다"
+  },
+  "static/js/production/foms-production-pen-ink.js:headPts": {
+    "why": "양쪽 날개를 같은 함수로 셈한다. 나오는 여섯 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 그리고, 그릴 수 없는 것은 뺀다"
+  },
+  "static/js/production/foms-production-pen-ink.js:valid": {
+    "why": "한 줄에 겹친 고르기를 갈래마다 나눴다. 화이트 판정은 늘 함께 실리므로 있는지 묻지 않는다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 그리고, 그릴 수 없는 것은 뺀다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.draw": {
+    "why": "글과 선을 저마다의 함수로 나눴다. 그려진 SVG 는 글자까지 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 그리고, 그릴 수 없는 것은 뺀다"
+  },
+  "static/js/production/foms-production-pen-ink.js:trace": {
+    "why": "곡선은 trace.ts 를 바로 부르고 곧은 선은 화살촉에만 쓰므로 fillHead 로 줄였다. 캔버스를 부르는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 차례대로 그린다"
+  },
+  "static/js/production/foms-production-pen-ink.js:stroke2d": {
+    "why": "선과 글을 저마다의 함수로 나눴다. 캔버스를 부르는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 차례대로 그린다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.toPng": {
+    "why": "판 상태를 인자로 받고 캔버스 함수가 있는지 묻던 갈래를 없앴다. 크기와 그리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 차례대로 그린다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.changed": {
+    "why": "화면에 알린 뒤 이어 붙은 부품에도 알린다. 감싸던 돋보기가 듣던 차례와 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::앱이 먼저 붙고, 닫을 때는 나중에 붙은 것부터 부른다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.paint": {
+    "why": "판을 인자로 받는다. 지우고 다시 그린 뒤 캔버스를 맨 위로 올리고 알리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.fit": {
+    "why": "스타일을 한 번에 넣는다. 넣는 값과 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::갈래마다 그리고, 그릴 수 없는 것은 뺀다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.full": {
+    "why": "판을 인자로 받는다. 한도와 알림은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::한도에 이르면 쓰지도 잇지도 못한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:clone": {
+    "why": "타입만 붙였다. 베끼는 방법은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.snap": {
+    "why": "목록에 번호를 덧붙이지 않고 목록과 번호를 한 객체에 담는다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.back": {
+    "why": "목록과 번호를 담은 사본을 받는다. 되살아나는 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.push": {
+    "why": "판을 인자로 받는다. 50번까지 남기고 번호를 새로 매기는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.undo": {
+    "why": "다시 하기와 같은 travel 을 방향만 바꿔 부른다. 쓰는 중에는 하지 않는 것도 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.redo": {
+    "why": "되돌리기와 같은 travel 을 방향만 바꿔 부른다. 쓰는 중에는 하지 않는 것도 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:uiZoom": {
+    "why": "물음표 점으로 줄였다. 배율이 없거나 0 이하면 1 로 보는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::누른 자리에 칸을 띄우고 40자까지 넣는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.openText": {
+    "why": "판을 인자로 받는다. 칸을 띄우는 자리와 색은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::누른 자리에 칸을 띄우고 40자까지 넣는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.commitText": {
+    "why": "판을 인자로 받는다. 40자까지 넣는 기록은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::누른 자리에 칸을 띄우고 40자까지 넣는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.pt": {
+    "why": "판 안으로 맞추는 셈을 within 으로 묶었다. 좌표는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.erase": {
+    "why": "지금 대고 있는 펜과 쓰는 층을 인자로 받는다. 지우는 것과 되돌리기 한 번은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::닿은 것을 모두 지우고 한 번에 되돌린다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.startObj": {
+    "why": "형광펜과 화이트가 아니면 white.start 가 null 을 주므로 도구를 먼저 묻지 않는다. 만드는 기록은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::형광펜 · 화살표 · 화이트 붓 · 화이트 네모"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.addPoint": {
+    "why": "새 선을 통째로 베끼지 않고 점만 바꿔 만든다. 끊는 자리와 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::한 선이 길어지면 새 선으로 잇는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.gate": {
+    "why": "누름은 mayStart 가, 움직임은 contactOf 가 touch.ts 를 바로 부르고, 앱이 맡은 펜인지는 이어 붙은 부품에 먼저 묻는다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::떨어진 것을 놓치면 선을 끝내고, 누름 없이 다시 닿으면 새 선을 쓴다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.down": {
+    "why": "시작해도 되는지와 펜 붙잡기를 함수로 나눴다. 하는 일의 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.move": {
+    "why": "기록에 점을 잇는 일을 follow 로 나눴다. 떨어짐과 다시 닿음을 먼저 보는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.up": {
+    "why": "사건 대신 펜 번호와 제대로 뗐는지를 받고, 콕 찍은 점과 너무 작은 것의 판정을 함수로 나눴다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::콕 찍은 점과 판 밖으로 나간 점"
+  },
+  "static/js/production/foms-production-pen-ink.js:okWidth": {
+    "why": "범위를 보면 무한한 수가 걸러지므로 따로 묻지 않는다. 받는 굵기는 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::고를 수 없는 값은 그대로 두고, 고른 굵기와 지우개는 남긴다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.whenLoaded": {
+    "why": "한 번만 부르는 표시를 once 로 바꿨다. 두 번 떠도 한 번만 얹는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::그림이 뜬 뒤에 얹고, 그 전에 치우면 얹지 않는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.mount": {
+    "why": "좌표 기준과 층 만들기를 함수로 나눴다. 얹는 차례와 돌려주는 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::그림이 뜬 뒤에 얹고, 그 전에 치우면 얹지 않는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create.destroy": {
+    "why": "이어 붙은 부품에 먼저 알리고, 듣기 떼기는 listenPen 이 준 함수로 한다. 치우는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-live.test.ts::캔버스는 늘 맨 위에 있고, 치우면 함께 사라져 더 듣지 않는다"
+  },
+  "static/js/production/foms-production-pen-ink.js:create": {
+    "why": "안의 함수를 여러 파일로 풀고, 감싸는 대신 onInkMade 로 이어 붙을 부품에 알린다.",
+    "test": "tests/frontend/production_floor/pen-ink.test.ts::펜으로 쓴 선을 되돌리고 다시 한다"
+  }
+}

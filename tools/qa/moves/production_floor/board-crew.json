@@ -1,8 +1,6 @@
 {
-  "about": "여럿이 같이 작업하는 도면의 칸과 창 글(foms-production-parts-crew.js), 검수 마지막 장에서 제작 완료까지 잇는 일(foms-production-parts-finish.js). cfg · attr · safeJsonParse · el 은 frontend/production_floor/lib 의 것을 함께 쓴다.",
   "moves": {
     "frontend/production_floor/board/crew-view.ts": {
-      "about": "같이 작업하는 사람을 읽는 도구. partOf 는 완료 쪽(finish)의 것과 함께 쓴다.",
       "from": [
         "static/js/production/foms-production-parts-crew.js:LABEL",
         "static/js/production/foms-production-parts-crew.js:BASIC",
@@ -14,7 +12,6 @@
       ]
     },
     "frontend/production_floor/board/crew-cells.ts": {
-      "about": "카드의 단추 칸. render 한 덩어리를 상태마다 startCells · needCells · doneCells 들로 나눴다.",
       "from": [
         "static/js/production/foms-production-parts-crew.js:undoRow",
         "static/js/production/foms-production-parts-crew.js:basicNote",
@@ -25,7 +22,6 @@
       ]
     },
     "frontend/production_floor/board/crew-plan.ts": {
-      "about": "확인 창의 글. plan 의 할 일마다 함수로 나눴다.",
       "from": [
         "static/js/production/foms-production-parts-crew.js:NAME",
         "static/js/production/foms-production-parts-crew.js:ME as isMe",
@@ -36,14 +32,12 @@
       ]
     },
     "frontend/production_floor/board/crew.ts": {
-      "about": "내놓는 일과 카드에 사람을 적는 일.",
       "from": [
         "static/js/production/foms-production-parts-crew.js:setAttrs",
         "static/js/production/foms-production-parts-crew.js:notice"
       ]
     },
     "frontend/production_floor/board/finish-cards.ts": {
-      "about": "검수가 끝난 카드의 [제작 완료].",
       "from": [
         "static/js/production/foms-production-parts-finish.js:finOf as offerOf",
         "static/js/production/foms-production-parts-finish.js:dayLabel",
@@ -52,7 +46,6 @@
       ]
     },
     "frontend/production_floor/board/finish-offer.ts": {
-      "about": "마지막 장의 창에 [제작 완료도 같이]를 보이는 일.",
       "from": [
         "static/js/production/foms-production-parts-finish.js:modal as dialog",
         "static/js/production/foms-production-parts-finish.js:btn as bothButton",
@@ -66,13 +59,11 @@
       ]
     },
     "frontend/production_floor/board/finish-date.ts": {
-      "about": "날짜로 나눈 주문의 그날 몫만 끝내는 일.",
       "from": [
         "static/js/production/foms-production-parts-finish.js:dateRun as finishDate"
       ]
     },
     "frontend/production_floor/board/finish.ts": {
-      "about": "내놓는 일과 누름 · 알림을 받는 일.",
       "from": [
         "static/js/production/foms-production-parts-finish.js:@106 as onWritten",
         "static/js/production/foms-production-parts-finish.js:@142 as catchDate",

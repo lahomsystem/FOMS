@@ -3,5 +3,5 @@
 # 저장하는 단추(체크 · 신고 · 출발 보고)는 누르지 않는다. 저장은 packing_write.txt 로 본다.
 @installer /erp/construction/dashboard
 @installer /erp/construction/dashboard >> [data-foms-packing-trigger]
-@installer /erp/construction/dashboard >> [data-foms-pf-trigger]
+@admin /erp/construction/dashboard?date=2026-12-18 >> [data-foms-pf-trigger]
 @admin /erp/construction/dashboard >> [data-foms-packing-trigger] >> .offcanvas.show [data-bs-dismiss="offcanvas"]

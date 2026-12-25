@@ -1,8 +1,6 @@
 {
-  "about": "작업 시트의 도면 넘기기와, 공장 · 날짜마다 있는 제작 완료 단추. T 는 lib/words.ts, OFFLINE 은 lib/write.ts, 화면 뿌리는 lib/sheet-root.ts 의 것을 쓴다. 공장과 날짜 파일에 똑같이 있던 say · run 은 save.ts, post 는 lib/send-plain.ts 하나로 합쳤다. 창에 두던 bound 는 swipe.ts 의 stage 가 대신한다. 이름 없이 달던 이벤트는 swipe.ts 의 onTouchStart · onTouchMove · onTouchEnd · onTouchCancel · onClick, factory.ts 의 showReady · onClick, date.ts 의 onClick 이 맡는다.",
   "moves": {
     "frontend/production_floor/sheet-more/swipe.ts": {
-      "about": "도면을 손가락으로 넘기기",
       "from": [
         "static/js/production/foms-production-sheet-swipe.js:SWIPE_MIN as TURN_PX",
         "static/js/production/foms-production-sheet-swipe.js:FLICK_MIN as FLICK_PX",
@@ -14,26 +12,22 @@
       ]
     },
     "frontend/production_floor/lib/send-plain.ts": {
-      "about": "공장이나 날짜 하나만 제작 완료하는 저장",
       "from": [
         "static/js/production/foms-production-sheet-factory.js:post as sendPlain"
       ]
     },
     "frontend/production_floor/sheet-more/save.ts": {
-      "about": "묻기 · 저장 · 알림 줄",
       "from": [
         "static/js/production/foms-production-sheet-factory.js:bind.say",
         "static/js/production/foms-production-sheet-factory.js:bind.run as askAndSave"
       ]
     },
     "frontend/production_floor/sheet-more/factory.ts": {
-      "about": "공장마다 제작 완료",
       "from": [
         "static/js/production/foms-production-sheet-factory.js:bind as startSheetFactory"
       ]
     },
     "frontend/production_floor/sheet-more/date.ts": {
-      "about": "날마다 제작 완료",
       "from": [
         "static/js/production/foms-production-sheet-date.js:idemKey as newKey",
         "static/js/production/foms-production-sheet-date.js:bind as startSheetDate"

@@ -1,14 +1,11 @@
 {
-  "about": "생산 첫 화면이 함께 쓰는 단추: 전체 주문 찾기, 공정 탭과 완료, 머리 줄, 받은 시각, 언어. T 는 lib/words.ts, root 는 lib/home.ts 의 것을 쓰고, toArr 는 배열로 바꾸는 짧은 줄이라 쓰는 자리에 적었다. 이름 없이 달던 누르기는 home.ts 의 onClick · reloadByShell · lightTab · onLanguage 가, 찾기 칸은 home-list.ts 의 startSearch 가, 지난번에 본 탭은 home-step.ts 의 openLastStep 이 맡는다.",
   "moves": {
     "frontend/production_floor/home/home-page.ts": {
-      "about": "안내 글과 주소",
       "from": [
         "static/js/production/foms-production-home.js:setStatus"
       ]
     },
     "frontend/production_floor/home/home-list.ts": {
-      "about": "전체 주문: 날짜 묶음, 보기 칸, 찾기",
       "from": [
         "static/js/production/foms-production-home.js:setOpen",
         "static/js/production/foms-production-home.js:syncCtl as showOpenCount",
@@ -18,7 +15,6 @@
       ]
     },
     "frontend/production_floor/home/home-step.ts": {
-      "about": "공정 탭과 완료",
       "from": [
         "static/js/production/foms-production-home.js:selectStepTab as selectStep",
         "static/js/production/foms-production-home.js:finishStep",
@@ -26,7 +22,6 @@
       ]
     },
     "frontend/production_floor/home/home-received.ts": {
-      "about": "받은 시각과 끊김",
       "from": [
         "static/js/production/foms-production-home.js:loadedAt as receivedAt",
         "static/js/production/foms-production-home.js:tick as showReceived",
@@ -34,14 +29,12 @@
       ]
     },
     "frontend/production_floor/home/home.ts": {
-      "about": "머리 줄, 그 외 n건, 다시 받기, 화면 탭, 언어",
       "from": [
         "static/js/production/foms-production-home.js:syncBarHeight as watchBar",
         "static/js/production/foms-production-home.js:toggleMore"
       ]
     },
     "frontend/production_floor/lib/write.ts": {
-      "about": "저장 부르기",
       "from": [
         "static/js/production/foms-production-home.js:mutate as write"
       ]

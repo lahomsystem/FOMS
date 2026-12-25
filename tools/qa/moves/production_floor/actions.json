@@ -1,8 +1,6 @@
 {
-  "about": "AS 생산 완료(foms-production-as-done.js) · 불량 알리기(foms-production-defect-report.js) · 도면 수정 요청 창의 큰 그림(foms-production-rq-image.js). 글 바꾸기 · 요소 만들기 · 보내기는 frontend/production_floor/lib 의 것을 쓴다. FomsDefectReport 와 FomsRqImage 는 밖에서 부르는 곳이 없어 내놓지 않는다.",
   "moves": {
     "frontend/production_floor/actions/as-done.ts": {
-      "about": "날짜 목록의 [AS 생산 완료]와 [취소].",
       "from": [
         "static/js/production/foms-production-as-done.js:setStatus as showFailure",
         "static/js/production/foms-production-as-done.js:paint",
@@ -11,13 +9,11 @@
       ]
     },
     "frontend/production_floor/actions/refused.ts": {
-      "about": "저장하지 못했을 때 보일 글. 불량 알리기도 함께 쓴다.",
       "from": [
         "static/js/production/foms-production-as-done.js:failText as refusedText"
       ]
     },
     "frontend/production_floor/actions/rq-image.ts": {
-      "about": "도면 수정 요청 창의 큰 그림.",
       "from": [
         "static/js/production/foms-production-rq-image.js:cardOf",
         "static/js/production/foms-production-rq-image.js:hide",
@@ -26,7 +22,6 @@
       ]
     },
     "frontend/production_floor/actions/defect-report-send.ts": {
-      "about": "불량을 알리고 시트에 적기.",
       "from": [
         "static/js/production/foms-production-defect-report.js:pad as twoDigits",
         "static/js/production/foms-production-defect-report.js:hm as hourMinute",
@@ -40,7 +35,6 @@
       ]
     },
     "frontend/production_floor/actions/defect-report-window.ts": {
-      "about": "불량 알리기 창의 상태와 그리기.",
       "from": [
         "static/js/production/foms-production-defect-report.js:newKey",
         "static/js/production/foms-production-defect-report.js:q as part",
@@ -53,7 +47,6 @@
       ]
     },
     "frontend/production_floor/actions/defect-report.ts": {
-      "about": "불량 알리기 창 여닫기 · 누르기 · 자판 · 사진 고르기.",
       "from": [
         "static/js/production/foms-production-defect-report.js:open",
         "static/js/production/foms-production-defect-report.js:close",

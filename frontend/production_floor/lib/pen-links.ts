@@ -1,5 +1,6 @@
 /** 도면 구역이 내놓는 펜과 도면 수정 요청 스크립트를 찾는다. */
 import { ask } from '../../shell/hub';
+import type { Touching } from '../pen/types';
 
 type Card = HTMLElement;
 
@@ -15,8 +16,10 @@ export interface Pen {
 }
 export const pen = (): Pen | null => ask<Pen>('FomsPen');
 
-/** 펜을 쓰는 동안 화면에 닿은 손날을 가려낸다. 펜 화면과 함께 받는다. */
+/** 펜 끝이 닿았는지와, 펜을 쓰는 동안 화면에 닿은 손날을 가려낸다. 펜 화면과 함께 받는다. */
 export interface PenTouch {
+  down: (event: PointerEvent) => 'ok' | 'no';
+  move: (event: PointerEvent, active: Touching | null) => 'ok' | 'end' | 'start';
   refuse: (event?: Event) => boolean;
 }
 export const penTouch = (): PenTouch | null => ask<PenTouch>('FomsPenTouch');

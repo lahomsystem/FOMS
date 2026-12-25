@@ -31,9 +31,9 @@ def _prod_item_total_w_mm(item: dict[str, Any]) -> float:
 
 
 def _prod_item_whd(item: dict[str, Any]) -> str:
-    """'만들 것'에 적는 치수 글('W3100 × D500 × H2300'). 칸이 여럿이면 ' / ' 로 잇고, 값이 없는 치수는 뺀다.
+    """'만들 것'에 적는 치수 글(폭 · 깊이 · 높이). 칸이 여럿이면 ' / ' 로 잇고, 값이 없는 치수는 뺀다.
 
-    ``spec_rows`` 가 있으면 그것만 읽는다. 글을 만드는 규칙은 ``production_dashboard_display._whd_text`` 에 있다.
+    ``spec_rows`` 가 있으면 그것만 읽는다. 글을 만드는 규칙은 ``production_dashboard_display`` 의 ``whd_text`` 에 있다.
     """
     if isinstance(item.get('spec_rows'), list) and item.get('spec_rows'):
         return spec_rows_whd(item)

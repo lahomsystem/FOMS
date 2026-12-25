@@ -1,15 +1,12 @@
 {
-  "about": "태블릿을 눕힌 내 공정 탭의 판과 PC 화면의 [고치기]. T 는 lib/words.ts, root 는 lib/home.ts, attr 와 textOf 와 parseList 는 lib/dom.ts, 저장은 lib/write.ts 의 것을 쓴다. toArr 와 queueOf 와 selectedRow 와 panelShown 은 짧은 줄이라 쓰는 자리에 적었다. EN 은 한글 화면에서도 T 가 같은 글을 돌려주어 없앴다. stampButtons 는 startEdit 에, 이름 없이 달던 누르기는 steps.ts 와 edit.ts 의 onClick 에 있다.",
   "moves": {
     "frontend/production_floor/home/edit.ts": {
-      "about": "PC 화면의 [고치기]",
       "from": [
         "static/js/production/foms-production-edit.js:issuedAt as startedAt",
         "static/js/production/foms-production-edit.js:writeCookie"
       ]
     },
     "frontend/production_floor/home/step-pane-view.ts": {
-      "about": "판을 끼우고 보이기와 판 자리에 적는 글",
       "from": [
         "static/js/production/foms-production-home-steppane.js:paneIn as hasPane",
         "static/js/production/foms-production-home-steppane.js:showPane",
@@ -19,7 +16,6 @@
       ]
     },
     "frontend/production_floor/home/step-pane.ts": {
-      "about": "판 받기",
       "from": [
         "static/js/production/foms-production-home-steppane.js:keyOf as stepOf",
         "static/js/production/foms-production-home-steppane.js:idOf",
@@ -32,14 +28,12 @@
       ]
     },
     "frontend/production_floor/home/steps-shared.ts": {
-      "about": "저장과 화면이 바뀌어도 이어지는 사정",
       "from": [
         "static/js/production/foms-production-home-steps.js:mutate as saveStep",
         "static/js/production/foms-production-home-steps.js:failText"
       ]
     },
     "frontend/production_floor/home/steps-row.ts": {
-      "about": "줄 고르기와 주소",
       "from": [
         "static/js/production/foms-production-home-steps.js:rowOf",
         "static/js/production/foms-production-home-steps.js:rowHref",
@@ -51,7 +45,6 @@
       ]
     },
     "frontend/production_floor/home/steps-undo.ts": {
-      "about": "완료 취소",
       "from": [
         "static/js/production/foms-production-home-steps.js:setStatus as say",
         "static/js/production/foms-production-home-steps.js:showUndo",
@@ -60,7 +53,6 @@
       ]
     },
     "frontend/production_floor/home/steps-finish.ts": {
-      "about": "판에서 완료",
       "from": [
         "static/js/production/foms-production-home-steps.js:lockFinish as setLocked",
         "static/js/production/foms-production-home-steps.js:holdGuard as holdLock",
@@ -70,7 +62,6 @@
       ]
     },
     "frontend/production_floor/home/steps.ts": {
-      "about": "누르기와 시작",
       "from": [
         "static/js/production/foms-production-home-steps.js:openViewer as openPhotos"
       ]

@@ -53,7 +53,7 @@ _WHD_KEYS = (('W', ('spec_width', 'w', 'width')), ('D', ('spec_depth', 'd', 'dep
 
 
 def whd_text(row: dict[str, Any]) -> str:
-    """'W3100 × D500 × H2300' 꼴의 글. 값이 없는 축은 뺀다. 품목 자체와 ``spec_rows`` 의 한 줄에 모두 쓴다."""
+    """폭 · 깊이 · 높이를 앞 글자와 함께 이은 글. 값이 없는 축은 뺀다. 품목 자체와 ``spec_rows`` 의 한 줄에 모두 쓴다."""
     parts: list[str] = []
     for axis, keys in _WHD_KEYS:
         for k in keys:

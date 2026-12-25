@@ -1,8 +1,6 @@
 {
-  "about": "카드가 바뀐 뒤 다른 탭의 옛 화면을 버리고, 위 탭 숫자와 '같은 색 N장' 을 다시 맞추는 부품. root 는 lib/home.ts 의 것을 쓴다. toArr 는 배열로 바꾸는 짧은 줄이라 쓰는 자리에 적었다. bound 는 두 번 실행되는 것을 막던 표시인데, 화면마다 한 번만 시작하므로 필요 없다. 이름 없이 달던 이벤트는 fresh.ts 의 onUpdated · onWritten 이 맡는다.",
   "moves": {
     "frontend/production_floor/board/fresh.ts": {
-      "about": "저장이 끝났거나 표시가 바뀌었을 때 할 일",
       "from": [
         "static/js/production/foms-production-parts-fresh.js:ORDER_ACTIONS",
         "static/js/production/foms-production-parts-fresh.js:forget as forgetScreens",
@@ -11,7 +9,6 @@
       ]
     },
     "frontend/production_floor/board/fresh-counts.ts": {
-      "about": "위 탭의 숫자 다시 받기",
       "from": [
         "static/js/production/foms-production-parts-fresh.js:COUNTS_URL",
         "static/js/production/foms-production-parts-fresh.js:tabs as tabLinks",
@@ -21,7 +18,6 @@
       ]
     },
     "frontend/production_floor/board/fresh-color.ts": {
-      "about": "'같은 색 N장' 다시 세기",
       "from": [
         "static/js/production/foms-production-parts-fresh.js:FINISHED",
         "static/js/production/foms-production-parts-fresh.js:place as placeOf",

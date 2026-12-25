@@ -1,8 +1,6 @@
 {
-  "about": "다른 사람이 바꾼 도면 표시를 받아 카드를 고치는 부품(parts-sync)과, 도면이 바뀌면 화면을 곧바로 새로 받는 부품(parts-live). root · cfg 는 lib/home.ts, attr · safeJsonParse 는 lib/dom.ts, T 는 lib/words.ts 의 것을 쓴다. toArr 는 배열로 바꾸는 짧은 줄이라 쓰는 자리에 적었다. holder 는 startSync 안에서만 쓴다. bound 는 두 번 실행되는 것을 막던 표시와 부품끼리 주고받던 자리인데, 앞의 것은 화면마다 한 번만 시작하므로 필요 없고 뒤의 것은 lib/links.ts 의 hooks 로 읽는다. 이름 없이 달던 이벤트는 live-fresh.ts 의 forgetOpened, live.ts 의 onVisible 이 맡는다. bound.liveSignal 은 화면에 있는 주문인지 묻는 onScreen 과 합쳐 onSignal 이 되었다.",
   "moves": {
     "frontend/production_floor/board/sync-request.ts": {
-      "about": "주문 번호를 모아 서버에 묻기",
       "from": [
         "static/js/production/foms-production-parts-sync.js:SYNC_URL",
         "static/js/production/foms-production-parts-sync.js:MAX_IDS",
@@ -12,7 +10,6 @@
       ]
     },
     "frontend/production_floor/board/sync-marks.ts": {
-      "about": "받은 표시로 카드 고치기",
       "from": [
         "static/js/production/foms-production-parts-sync.js:sameMark",
         "static/js/production/foms-production-parts-sync.js:setOther",
@@ -24,7 +21,6 @@
       ]
     },
     "frontend/production_floor/board/sync.ts": {
-      "about": "30초마다 받기",
       "from": [
         "static/js/production/foms-production-parts-sync.js:SYNC_EVERY_MS",
         "static/js/production/foms-production-parts-sync.js:since",
@@ -34,7 +30,6 @@
       ]
     },
     "frontend/production_floor/board/live-fresh.ts": {
-      "about": "'방금 도면 바뀜' 붙이고 떼기",
       "from": [
         "static/js/production/foms-production-parts-live.js:STORE_KEY",
         "static/js/production/foms-production-parts-live.js:KEEP_MS",
@@ -51,7 +46,6 @@
       ]
     },
     "frontend/production_floor/board/live-socket.ts": {
-      "about": "서버 신호 듣기",
       "from": [
         "static/js/production/foms-production-parts-live.js:SOCKET_WAIT_MS as WAIT_MS",
         "static/js/production/foms-production-parts-live.js:SOCKET_WAIT_MAX as MOST_TRIES",
@@ -60,7 +54,6 @@
       ]
     },
     "frontend/production_floor/board/live.ts": {
-      "about": "신호와 도면 목록을 보고 화면 새로 받기",
       "from": [
         "static/js/production/foms-production-parts-live.js:RETRY_MS",
         "static/js/production/foms-production-parts-live.js:RETRY_MAX as MOST_RETRIES",

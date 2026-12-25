@@ -1,8 +1,6 @@
 {
-  "about": "PC 첫 화면과 작업 시트에서 공정 칸을 눌러 여는 도면 목록 창. el 과 attr 는 lib/dom.ts, raw 는 lib/words.ts, 저장은 lib/write.ts 의 것을 쓴다. toArr · ok · failText · confirmOpen · done · adopt 는 짧은 줄이라 쓰는 자리에 적었다. 이름 없이 달던 누르기와 자판은 sheet.ts 의 onClick 과 onCellKey 에, 화면을 열자마자 창을 띄우던 줄은 openAsked 에 있다.",
   "moves": {
     "frontend/production_floor/pc/sheet.ts": {
-      "about": "창 열고 닫기와 누르기 · 자판",
       "from": [
         "static/js/production/foms-production-pc-sheet.js:open",
         "static/js/production/foms-production-pc-sheet.js:close",
@@ -11,7 +9,6 @@
       ]
     },
     "frontend/production_floor/pc/sheet-page.ts": {
-      "about": "창과 지금 연 공정",
       "from": [
         "static/js/production/foms-production-pc-sheet.js:q as piece",
         "static/js/production/foms-production-pc-sheet.js:writer as canWrite",
@@ -20,14 +17,12 @@
       ]
     },
     "frontend/production_floor/pc/sheet-load.ts": {
-      "about": "도면 목록과 바뀐 기록 받기",
       "from": [
         "static/js/production/foms-production-pc-sheet.js:getJson as receive",
         "static/js/production/foms-production-pc-sheet.js:load"
       ]
     },
     "frontend/production_floor/pc/sheet-row.ts": {
-      "about": "도면 한 장 그리기",
       "from": [
         "static/js/production/foms-production-pc-sheet.js:actButton",
         "static/js/production/foms-production-pc-sheet.js:colorNode",
@@ -36,7 +31,6 @@
       ]
     },
     "frontend/production_floor/pc/sheet-draw.ts": {
-      "about": "목록과 첫 화면 줄 그리기",
       "from": [
         "static/js/production/foms-production-pc-sheet.js:renderHead as drawHead",
         "static/js/production/foms-production-pc-sheet.js:renderRows as drawRows",
@@ -45,7 +39,6 @@
       ]
     },
     "frontend/production_floor/pc/sheet-act.ts": {
-      "about": "저장 단추",
       "from": [
         "static/js/production/foms-production-pc-sheet.js:setBusy",
         "static/js/production/foms-production-pc-sheet.js:rowOf",
@@ -56,7 +49,6 @@
       ]
     },
     "frontend/production_floor/pc/write.ts": {
-      "about": "저장 요청과 제작 완료 물음",
       "from": [
         "static/js/production/foms-production-pc-sheet-write.js:post",
         "static/js/production/foms-production-pc-sheet-write.js:mark",
@@ -72,7 +64,6 @@
       ]
     },
     "frontend/production_floor/pc/write-steps.ts": {
-      "about": "작업 시트의 공정 칸 고치기",
       "from": [
         "static/js/production/foms-production-pc-sheet-write.js:copyAttr as copyAttribute",
         "static/js/production/foms-production-pc-sheet-write.js:swapSheet as refreshSteps"

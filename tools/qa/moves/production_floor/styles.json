@@ -1,103 +1,86 @@
 {
  "moves": {
   "frontend/production_floor/css/home/bar.css": {
-   "about": "첫 화면의 위 막대와 접기 줄.",
    "from": [
     "static/css/contexts/production/home.css:1-183"
    ]
   },
   "frontend/production_floor/css/home/rows.css": {
-   "about": "주문 줄 묶음 · 탭 · 바뀐 것 · 내 공정 줄 · 제목 줄.",
    "from": [
     "static/css/contexts/production/home.css:184-425"
    ]
   },
   "frontend/production_floor/css/home/date.css": {
-   "about": "날짜 탭의 2주 띠와 고른 날, 시공일 표와 마감 글.",
    "from": [
     "static/css/contexts/production/home.css:426-736"
    ]
   },
   "frontend/production_floor/css/home/steps.css": {
-   "about": "곧 올 주문 · [공정 끝] 확인 창 · 언어 단추.",
    "from": [
     "static/css/contexts/production/home.css:737-803"
    ]
   },
   "frontend/production_floor/css/home/sizes.css": {
-   "about": "화면 폭과 글자 크기에 따라 줄을 접고 펴는 규칙.",
    "from": [
     "static/css/contexts/production/home.css:804-977"
    ]
   },
   "frontend/production_floor/css/home/panel.css": {
-   "about": "내 공정 오른쪽 판과 제목 줄의 누름 칸.",
    "from": [
     "static/css/contexts/production/home.css:978-1157"
    ]
   },
   "frontend/production_floor/css/home/notices.css": {
-   "about": "'시공만' 알림 줄 · 별도 시공 · 취소 줄 · 폰의 도구 줄.",
    "from": [
     "static/css/contexts/production/home.css:1158-1261"
    ]
   },
   "frontend/production_floor/css/board/cards.css": {
-   "about": "도면 카드 판과 카드, 내 파트 칸.",
    "from": [
     "static/css/contexts/production/parts.css:1-281"
    ]
   },
   "frontend/production_floor/css/board/viewer.css": {
-   "about": "크게 보기와 확인 창.",
    "from": [
     "static/css/contexts/production/parts.css:282-407"
    ]
   },
   "frontend/production_floor/css/board/people.css": {
-   "about": "여럿이 함께 맡은 카드 · 아침 칩 · 다른 공장 카드 · 도면 수정 요청.",
    "from": [
     "static/css/contexts/production/parts.css:408-535"
    ]
   },
   "frontend/production_floor/css/board/sizes.css": {
-   "about": "누름 칸 크기 · 카드 높이 맞춤 · 최종 검수 사진.",
    "from": [
     "static/css/contexts/production/parts.css:536-639"
    ]
   },
   "frontend/production_floor/css/pc.css": {
-   "about": "PC 로 보는 첫 화면과 작업 시트.",
    "from": [
     "static/css/contexts/production/pc.css"
    ]
   },
   "frontend/production_floor/css/sheet.css": {
-   "about": "작업 시트.",
    "from": [
     "static/css/contexts/production/sheet.css"
    ]
   },
   "frontend/production_floor/css/defects.css": {
-   "about": "불량 탭.",
    "from": [
     "static/css/contexts/production/defects.css"
    ]
   },
   "frontend/production_floor/css/defect-report.css": {
-   "about": "불량 알리기 창.",
    "from": [
     "static/css/contexts/production/defect-report.css"
    ]
   },
   "frontend/production_floor/css/my-steps.css": {
-   "about": "'내 공정'과 '작업 중' 탭의 묶음 머리와 띠.",
    "from": [
     "static/css/contexts/production/my-steps.css"
    ]
   },
   "frontend/production_floor/css/floor-alarm.css": {
-   "about": "소리 켜기 단추와 알림 글.",
    "from": [
     "static/css/contexts/production/floor-alarm.css"
    ]

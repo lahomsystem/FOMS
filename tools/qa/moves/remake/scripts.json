@@ -1,8 +1,6 @@
 {
- "about": "재시공 스크립트 넷. 폰 시공 화면의 접수 창 · 취소, 출고의 재방문 줄, 생산 첫 화면의 카드. 취소의 NET_ERR · post 는 접수와 같은 일이라 lib/server.ts 의 OFFLINE · settle 을 함께 쓴다. 출고의 toast 는 공용 shell/shared-scripts.ts 것을, 생산 카드의 key 는 lib/server.ts 의 newKey 를 쓴다.",
  "moves": {
   "frontend/remake/report/state.ts": {
-   "about": "접수 창이 들고 있는 값과, 창 안의 자리 찾기 · 빨간 글.",
    "from": [
     "static/js/construction/foms-remake-report.js:st as state",
     "static/js/construction/foms-remake-report.js:seq as nextNumber",
@@ -12,14 +10,12 @@
    ]
   },
   "frontend/remake/lib/server.ts": {
-   "about": "재시공 주소와 서버 부르기. 끊김 · JSON 이 아닌 답을 한 가지 답으로 맞춘다.",
    "from": [
     "static/js/construction/foms-remake-report.js:NET_ERR as OFFLINE",
     "static/js/construction/foms-remake-report.js:api as settle"
    ]
   },
   "frontend/remake/report/items.ts": {
-   "about": "다시 만들 장 목록 그리기와 고른 장.",
    "from": [
     "static/js/construction/foms-remake-report.js:pickedRefs",
     "static/js/construction/foms-remake-report.js:itemLabel as labelOf",
@@ -27,7 +23,6 @@
    ]
   },
   "frontend/remake/report/photos.ts": {
-   "about": "접수에 붙일 사진 고르기 · 빼기 · 올리기.",
    "from": [
     "static/js/construction/foms-remake-report.js:clearPhotos",
     "static/js/construction/foms-remake-report.js:onFilesChosen as addPhotos",
@@ -36,7 +31,6 @@
    ]
   },
   "frontend/remake/report/sheet.ts": {
-   "about": "접수 창 열기 · 닫기 · 보내기.",
    "from": [
     "static/js/construction/foms-remake-report.js:SERVER_ERR as REFUSED",
     "static/js/construction/foms-remake-report.js:errText as reasonOf",
@@ -47,7 +41,6 @@
    ]
   },
   "frontend/remake/cancel/main.ts": {
-   "about": "재시공을 취소하고 AS 접수 창을 연다.",
    "from": [
     "static/js/construction/foms-remake-cancel.js:ASK as QUESTION",
     "static/js/construction/foms-remake-cancel.js:FAIL as REFUSED",
@@ -57,7 +50,6 @@
    ]
   },
   "frontend/remake/visit/workers.ts": {
-   "about": "재방문 줄의 기사 고르기.",
    "from": [
     "static/js/shipment/shipment-remake.js:chosen as chosenWorkers",
     "static/js/shipment/shipment-remake.js:closePops as closeWorkers",
@@ -65,19 +57,16 @@
    ]
   },
   "frontend/remake/visit/main.ts": {
-   "about": "재방문 날짜 · 시간 · 기사 저장.",
    "from": [
     "static/js/shipment/shipment-remake.js:save"
    ]
   },
   "frontend/remake/factory/words.ts": {
-   "about": "생산 화면의 영어 표를 거친 글.",
    "from": [
     "static/js/production/foms-production-remake.js:T"
    ]
   },
   "frontend/remake/factory/main.ts": {
-   "about": "생산 첫 화면의 재시공 카드 단추.",
    "from": [
     "static/js/production/foms-production-remake.js:OFFLINE_TEXT as OFFLINE",
     "static/js/production/foms-production-remake.js:FAIL_TEXT as REFUSED",
