@@ -65,8 +65,8 @@ ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading"
                      "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
 #: 옛 주소와 화면이 있는 자리.
 OLD_SCREENS = ("foms.api.", "foms.web.")
-#: 이력은 커밋 메시지에 적는다.
-HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
+#: 이력은 커밋 메시지에 적는다. 옛 코드에 붙어 있던 작업 번호(REV-00 · HB-S1 · P1-2 · T11)도 읽는 사람에게는 뜻이 없는 이력이다.
+HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님|\b(?:[A-Z]{2,}-)+(?:\d{2}|[A-Z]\d)\b|\b[A-Z]\d{1,2}-\d+\b|\bT\d{1,2}\b(?!:)")
 BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
 #: 화면 틀의 주석. 파이썬과 화면 코드의 주석은 낱말로 잘라서 찾는다.
 TEMPLATE_NOTES = re.compile(r"\{#.*?#\}|<!--.*?-->", re.S)
@@ -143,7 +143,7 @@ class Area:
         for path, text in self.files.items():
             for line, note in self._notes_in(path, text):
                 if HISTORY.search(note):
-                    yield f"{self._at(path, line)} 설명글에 날짜나 정한 사람을 적었다"
+                    yield f"{self._at(path, line)} 설명글에 날짜 · 정한 사람 · 옛 작업 번호를 적었다"
                 if BARE_NOQA.search(note):
                     yield f"{self._at(path, line)} noqa 에 규칙이나 까닭이 없다(# noqa: 규칙 — 까닭)"
 
