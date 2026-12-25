@@ -83,7 +83,7 @@ def notices():
     items = visible_notices(get_db(), g.current_user)
     current = "unread" if request.args.get("filter") == "unread" else "all"
     return render_template(
-        "partner/notices.html",
+        "partner_portal/notices.html",
         org=_org(),
         notices=[n for n in items if not n.get("read")] if current == "unread" else items,
         total=len(items),

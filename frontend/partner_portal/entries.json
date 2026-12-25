@@ -1,5 +1,6 @@
 {
   "screens": {
+    "partner-portal-shell": "shell/main.ts",
     "partner-portal-statement": "statement/main.ts",
     "partner-portal-statement-print": "statement/print.ts"
   },
