@@ -4,14 +4,14 @@ import uuid
 
 from flask import current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for
 
-from foms.areas.order_edit.service.edit_form import (
-    apply_edit_to_structured_data,
+from foms.areas.order_edit.routes.edit_form import (
     collect_edit_changes,
-    describe_order_changes,
     log_and_respond_order_edit,
-    parse_order_options,
     read_edit_form_values,
 )
+from foms.areas.order_edit.service.change_words import describe_order_changes
+from foms.areas.order_edit.service.edit_document import apply_edit_to_structured_data
+from foms.areas.order_edit.service.edit_form import parse_order_options
 from foms.areas.order_edit.service.ledger import (
     REGIONAL_CHECKLIST_FIELDS,
     checklist_ledger_changes,

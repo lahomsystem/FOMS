@@ -23,15 +23,30 @@
         "foms/web/orders/edit.py:_erp_sd_customer as erp_sd_customer"
       ]
     },
-    "foms/areas/order_edit/service/edit_form.py": {
-      "about": "고치기 화면이 보낸 값을 읽어 주문에 적는다.",
+    "foms/areas/order_edit/routes/edit_form.py": {
+      "about": "고치기 화면이 보낸 폼을 받아 service 에 넘기고, 저장한 뒤 답을 만든다.",
       "from": [
-        "foms/web/orders/edit.py:_parse_order_options as parse_order_options",
-        "foms/web/orders/edit.py:_apply_edit_to_structured_data as apply_edit_to_structured_data",
         "foms/web/orders/edit.py:_read_edit_form_values as read_edit_form_values",
         "foms/web/orders/edit.py:_collect_edit_changes as collect_edit_changes",
-        "foms/web/orders/edit.py:_describe_order_changes as describe_order_changes",
         "foms/web/orders/edit.py:_log_and_respond_order_edit as log_and_respond_order_edit"
+      ]
+    },
+    "foms/areas/order_edit/service/edit_form.py": {
+      "about": "고치기 화면이 보낸 값을 읽고 주문과 견주어 바뀐 칸을 모은다.",
+      "from": [
+        "foms/web/orders/edit.py:_parse_order_options as parse_order_options"
+      ]
+    },
+    "foms/areas/order_edit/service/edit_document.py": {
+      "about": "폼으로 고친 값을 주문 문서(structured_data)에도 맞춰 적는다.",
+      "from": [
+        "foms/web/orders/edit.py:_apply_edit_to_structured_data as apply_edit_to_structured_data"
+      ]
+    },
+    "foms/areas/order_edit/service/change_words.py": {
+      "about": "바뀐 칸을 사람이 읽는 글로 쓴다.",
+      "from": [
+        "foms/web/orders/edit.py:_describe_order_changes as describe_order_changes"
       ]
     },
     "foms/areas/order_edit/service/bootstrap.py": {
@@ -70,7 +85,8 @@
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
-    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.display_utils:ensure_dict"
   },
   "lift_imports": true,
   "drop_decorators": [

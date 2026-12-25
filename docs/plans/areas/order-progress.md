@@ -4,8 +4,8 @@
 
 ## 지금 하는 것 · 다음에 할 것
 
-- 지금 하는 것: l1b(목록 여러 건 · 복사) · e1a(주문 고치기 폼 읽기) · e3-1(주문 고치기 화면의 함께 쓰는 스크립트)을 서브에이전트 셋이 손보는 중이다. 사본은 /tmp/order-<작업> 이다.
-- 다음에 할 것: e1b → p1f → 나머지 화면 스크립트(e3-2~e3-8 등) → 템플릿 · CSS → main.ts 잇기 → 설명글 손보기 → v1 → z1.
+- 지금 하는 것: l1b(목록 여러 건 · 복사) · e1b(주문 고치기 저장과 화면 값) · e3-1(주문 고치기 화면의 함께 쓰는 스크립트)을 서브에이전트 셋이 손보는 중이다. 사본은 /tmp/order-<작업> 이다.
+- 다음에 할 것: p1f → 나머지 화면 스크립트(e3-2~e3-8 등) → 템플릿 · CSS → main.ts 잇기 → 설명글 손보기 → v1 → z1.
 
 ## 덩이마다 어디까지 왔나
 
@@ -129,6 +129,7 @@
 - R20-x1 첫 몫(휴대폰에서 지우고 되살리기) 됨: test_same_x1a.py 48개, 틀리게 바꾼 27곳 가운데 26곳이 잡혔고 하나는 지워도 결과가 같다. u1a 의 남은 틀리게 바꿔 보기 10곳도 모두 잡혔다.
 - R20-u1 둘째 몫(목록용 칸 다시 채우기) 됨: test_same_u1b.py 42개, 틀리게 바꾼 22곳이 모두 잡혔다. order_upkeep 은 clean_area 0줄, moved_same 모자란 것 0. u1 끝.
 - R20-x1 둘째 몫 됨: test_same_x1b.py 29개, 틀리게 바꾼 27곳 모두 잡힘. order_trash 파이썬 clean_area 0줄. x1 서버 끝.
+- R20-e1 첫 몫 됨: test_same_e1a.py 463개, 틀리게 바꾼 36곳 가운데 34곳 잡힘(남은 둘은 바꿔도 결과가 같은 자리). edit_form · edit_document · change_words · routes/edit_form 은 clean_area 0줄. 남은 것은 e1b(edit_order · 화면에 넘기는 값 · bootstrap).
 - 다른 파일이 부르는 밑줄 이름 179개에서 밑줄을 뗐다(지침서 10절). 옮김 표에는 '옛 이름 as 새 이름'으로 적었고, 시험은 tests/support/new_names.py 로 두 이름을 함께 찾는다. addEventListener 의 signal 은 쓴 곳이 없다. 시험 2,319개 통과, moved_same 모자란 것 0.
 - 다음은 이것: 위의 덜 된 것 → u1b · l1b · x1a→x1b · e1a→e1b → 화면 스크립트(e3-1 이 가장 먼저) → 템플릿 · CSS → main.ts · main.css · entries.json 모으기 → words → v1 → z1. l1b 에는 order_list/routes/bulk.py 의 옛 _form_owner_user_id 를 order_new.service.page_form 것으로 바꾸라고 알린다. 지시 글 · 메모 · 도우미는 docs/plans/areas/order-briefs/ 에 있다(글 안의 /tmp 길은 새 컴퓨터에 맞게 바꾼다). 다음 시험 번호는 주문 1_210_001, 사람 1_110_001 부터.
 - 덜 된 것: l1 첫 몫(목록 첫 화면)은 시험 112개 통과 · moved_same 모자란 것 0 이지만 '틀리게 바꿔 보기'를 하나도 안 했다. u1 첫 몫은 23곳 가운데 뒤쪽 10곳(13~22번)이 남았다(도우미 u1a_break.py). p1 의 화면 · 누르기는 new · edit · changes · quest · stage · save 여섯 덩이가 남았고 준비만 됐다. npm run check 와 npm run build 는 옮긴 스크립트의 형 오류로 아직 실패한다.
