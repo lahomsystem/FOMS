@@ -40,7 +40,7 @@ export async function settingsOf(tab: Tab): Promise<Settings> {
 /** 새로 읽은 설정에 `change` 를 더해 저장한다. 낡은 화면으로 남이 저장한 것을 덮지 않으려고 늘 새로 읽는다. */
 export async function changeSettings(tab: Tab, change: (settings: Settings) => void): Promise<void> {
   const { version, settings } = await readFresh(tab);
-  const next = structuredClone(settings);
+  const next = JSON.parse(JSON.stringify(settings)) as Settings; // structuredClone 은 크롬 80 · 사파리 14 에 없다
   change(next);
   const { data } = await request<SavedSettings>('PUT', tab.urls.settings, { base_version: version, settings: next });
   keep(tab, { version: data?.version, settings: data?.settings ?? next });

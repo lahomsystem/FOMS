@@ -1,6 +1,6 @@
 /** 확인 필요 카드에서 시공자 · 분류 · 이름을 고르고 유상 AS 의 시공비를 정하기. */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { need } from '../support/screen';
 import { cut, startServer } from '../support/server';
 import type { Reply } from '../support/server';
@@ -126,6 +126,19 @@ describe('분류 정하기', () => {
 });
 
 describe('이름 바꾸기', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('structuredClone 이 없는 옛 기기에서도 저장한다', async () => {
+    vi.stubGlobal('structuredClone', undefined);
+    const same = await issuesSame(withKinds(() => [kind('UNKNOWN_NAME', [issue({ worker: '마바' })])], putSettings()), async ({ root }) => {
+      await click(root, '이름 바꾸기');
+      fill(root, '설정에 있는 이름 고르기', '마바사');
+      await click(root, '이름 바꾸기', { times: 2 });
+    });
+    expect(sentTo(same, SETTINGS_API, 'PUT')).toHaveLength(1);
+    expect(endText(same)).toContain('마바사 님 이름으로 바꿨습니다');
+  });
+
   it.each([['처음 보는 이름', '마바', '마바사'], ['이미 있는 옛 이름', '가나', '가나다']])('%s', async (_, worker, chosen) => {
     const same = await issuesSame(withKinds(() => [kind('UNKNOWN_NAME', [issue({ worker })])], putSettings()), async ({ root }) => {
       await click(root, '이름 바꾸기');

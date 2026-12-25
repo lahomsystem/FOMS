@@ -19,6 +19,7 @@ def switches(monkeypatch) -> dict[str, str]:
     chosen: dict[str, str] = {}
     monkeypatch.delenv(area_switch.LOCAL_ENV, raising=False)
     monkeypatch.setattr(area_switch, "REMEMBER_SECONDS", 0)
+    monkeypatch.setattr(area_switch, "_remembered", area_switch._remembered)  # 켜 둔 값이 남아 다음 시험을 새 코드로 보내지 않게 한다
     monkeypatch.setattr(area_switch, "_read", lambda: dict(chosen))
     return chosen
 

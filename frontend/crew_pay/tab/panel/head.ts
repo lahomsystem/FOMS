@@ -58,7 +58,8 @@ function closeButton(): HTMLButtonElement {
 function nameLine(person: Person): HTMLDivElement {
   const { worker, tax_type: type, days = [] } = person;
   const tax = taxTypeOf(type);
-  const allUnits = sum(days, (day) => Number(day.units || 0) + manualSum(day, 'units'));
+  // 하루치를 먼저 묶어 더하면 소수 끝자리가 달라져 0.1자 갈린다. 옛 화면과 같은 차례로 더한다.
+  const allUnits = days.reduce((total, day) => total + Number(day.units || 0) + manualSum(day, 'units'), 0);
   return add(make('div', 's-ipp-ph1'),
     make('h3', '', worker),
     chip(TAX_CHIPS[tax], TAX_TONES[tax]),

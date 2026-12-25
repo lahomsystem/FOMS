@@ -56,6 +56,16 @@ describe('창 열기', () => {
   });
 });
 
+it('0.05 단위가 섞인 자수도 옛 화면과 끝자리까지 같다', async () => {
+  const day = (date: string, units: number, added: number): object => ({ day: date, units, lines: [], manuals: [{ id: 81, item_name: '선반', units: added, work: 0, freight: 0, total: 0 }] });
+  const days = [day('2026-11-05', 0.5, 0.5), day('2026-11-06', 1.05, 1.1)];
+  const { seen } = await expectSame(() => ({ isAdmin: true, replies: replies({ people: [busy({ days })] }) }), async (opened) => {
+    await openPerson(opened);
+    return need(opened.root, `${PANEL} .s-ipp-meta`).textContent;
+  });
+  expect(seen).toContain('2일 · 3.1자');
+});
+
 describe('넘기기와 닫기', () => {
   it('이전 · 다음은 표의 차례를 따르고 양 끝에서 잠긴다', async () => {
     const { seen } = await expectSame(() => ({ isAdmin: true, replies: replies() }), async (opened) => {
