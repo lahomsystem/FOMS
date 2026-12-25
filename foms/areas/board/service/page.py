@@ -9,6 +9,7 @@ from sqlalchemy.orm import Query
 
 from foms.areas.board.service.orders import build_orders_dashboard_queries
 from foms.areas.board.queries.page import Db, linked_order, orders_on_page
+from foms.areas.board.queries.weather import weather_version
 from foms.areas.board.schemas.filters import OrdersDashboardFilters
 from foms.areas.board.service.calendar_colors import colors_version
 from foms.areas.board.service.company_load import company_separate_fingerprint
@@ -34,7 +35,6 @@ from foms.services.erp_display import get_today_kst
 from foms.services.erp_mobile_order_display import (
     batch_resolve_queue_attachment_preview_items,
 )
-from foms.services.integrations.kma.seoul_daily_weather import weather_version
 from foms.services.orders.board_state_display import production_run_ids_for
 from models import Order, User
 

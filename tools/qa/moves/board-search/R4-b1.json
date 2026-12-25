@@ -159,6 +159,9 @@
       ]
     }
   },
+  "after": [
+    "R4-b5.json"
+  ],
   "keep_calling": {
     "foms.services.common.dashboard_cache:get_or_compute_dashboard_slice": "foms.core.cache:get_or_compute_dashboard_slice",
     "foms.services.common.dashboard_cache:build_dashboard_cache_key": "foms.core.cache:build_dashboard_cache_key",

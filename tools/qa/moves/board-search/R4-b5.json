@@ -1,0 +1,80 @@
+{
+  "moves": {
+    "foms/areas/board/schemas/weather.py": {
+      "about": "날씨 종류의 이름과 기준값, 예보 글에서 숫자를 읽고 가장 궂은 날씨를 고르는 규칙.",
+      "from": [
+        "foms/services/integrations/kma/weather_classify.py:KINDS",
+        "foms/services/integrations/kma/weather_classify.py:HEAVY_DAY_MM",
+        "foms/services/integrations/kma/weather_classify.py:HEAVY_HOUR_MM",
+        "foms/services/integrations/kma/weather_classify.py:HEAVY_SNOW_DAY_CM",
+        "foms/services/integrations/kma/weather_classify.py:HEAVY_SNOW_HOUR_CM",
+        "foms/services/integrations/kma/weather_classify.py:CLOUD_DAY_RATIO",
+        "foms/services/integrations/kma/weather_classify.py:DAYTIME_HOURS",
+        "foms/services/integrations/kma/weather_classify.py:SLOT_HOURS",
+        "foms/services/integrations/kma/weather_classify.py:SLOTS_PER_DAY",
+        "foms/services/integrations/kma/weather_classify.py:RAIN_LEVEL_MM",
+        "foms/services/integrations/kma/weather_classify.py:SNOW_LEVEL_CM",
+        "foms/services/integrations/kma/weather_classify.py:DAY_SLOTS",
+        "foms/services/integrations/kma/weather_classify.py:_SEVERITY as SEVERITY",
+        "foms/services/integrations/kma/weather_classify.py:_NUM as NUMBER",
+        "foms/services/integrations/kma/weather_classify.py:parse_pcp_mm",
+        "foms/services/integrations/kma/weather_classify.py:parse_sno_cm",
+        "foms/services/integrations/kma/weather_classify.py:_int_or_none as int_or_none",
+        "foms/services/integrations/kma/weather_classify.py:worst_kind",
+        "foms/services/integrations/kma/weather_classify.py:day_kind",
+        "foms/services/integrations/kma/seoul_daily_weather.py:SHORT_MIN_HOURS",
+        "foms/services/integrations/kma/seoul_daily_weather.py:SPARSE_STEP_HOURS"
+      ]
+    },
+    "foms/areas/board/service/weather_classify.py": {
+      "about": "기상청 단기 · 중기 예보를 날씨 종류와 강도로 바꾼다.",
+      "from": [
+        "foms/services/integrations/kma/weather_classify.py:classify_short",
+        "foms/services/integrations/kma/weather_classify.py:_level",
+        "foms/services/integrations/kma/weather_classify.py:classify_slot_detail",
+        "foms/services/integrations/kma/weather_classify.py:classify_slots",
+        "foms/services/integrations/kma/weather_classify.py:classify_mid_text",
+        "foms/services/integrations/kma/seoul_daily_weather.py:_covers_day as covers_day"
+      ]
+    },
+    "foms/areas/board/queries/weather.py": {
+      "about": "저장해 둔 서울 날짜별 날씨를 읽고, 새로 받은 날씨를 저장한다.",
+      "from": [
+        "foms/services/integrations/kma/seoul_daily_weather.py:WEATHER_KEY",
+        "foms/services/integrations/kma/seoul_daily_weather.py:weather_version",
+        "foms/services/integrations/kma/seoul_daily_weather.py:load_days"
+      ]
+    },
+    "foms/areas/board/service/weather_merge.py": {
+      "about": "새로 받은 날씨를 저장해 둔 날씨에 합친다.",
+      "from": [
+        "foms/services/integrations/kma/seoul_daily_weather.py:RETAIN_PAST_DAYS",
+        "foms/services/integrations/kma/seoul_daily_weather.py:_merge as merge_days"
+      ]
+    },
+    "foms/areas/board/service/weather_refresh.py": {
+      "about": "기상청에서 단기 · 중기 예보를 받아 날짜마다 하나로 줄인다.",
+      "from": [
+        "foms/services/integrations/kma/seoul_daily_weather.py:KEY_ENV",
+        "foms/services/integrations/kma/seoul_daily_weather.py:BASE_URL",
+        "foms/services/integrations/kma/seoul_daily_weather.py:SHORT_NX",
+        "foms/services/integrations/kma/seoul_daily_weather.py:SHORT_NY",
+        "foms/services/integrations/kma/seoul_daily_weather.py:MID_LAND_REG",
+        "foms/services/integrations/kma/seoul_daily_weather.py:MID_TA_REG",
+        "foms/services/integrations/kma/seoul_daily_weather.py:HTTP_TIMEOUT_SECONDS",
+        "foms/services/integrations/kma/seoul_daily_weather.py:SHORT_BASE_HOURS",
+        "foms/services/integrations/kma/seoul_daily_weather.py:SHORT_READY_MINUTES",
+        "foms/services/integrations/kma/seoul_daily_weather.py:MID_BASE_HOURS",
+        "foms/services/integrations/kma/seoul_daily_weather.py:MID_READY_MINUTES",
+        "foms/services/integrations/kma/seoul_daily_weather.py:Transport",
+        "foms/services/integrations/kma/seoul_daily_weather.py:short_base_time",
+        "foms/services/integrations/kma/seoul_daily_weather.py:mid_tm_fc",
+        "foms/services/integrations/kma/seoul_daily_weather.py:_get_items",
+        "foms/services/integrations/kma/seoul_daily_weather.py:_key",
+        "foms/services/integrations/kma/seoul_daily_weather.py:refresh_short",
+        "foms/services/integrations/kma/seoul_daily_weather.py:refresh_mid"
+      ]
+    }
+  },
+  "lift_imports": true
+}

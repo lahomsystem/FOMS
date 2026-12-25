@@ -4,6 +4,7 @@ import datetime
 
 from flask import g, render_template, request, url_for
 
+from foms.areas.board.queries.weather import weather_version
 from foms.areas.board.routes.calendar_colors import _can_edit_calendar_colors
 from foms.areas.board.routes.page import _orders_user_visibility_fingerprint
 from foms.areas.board.service.calendar_colors import (
@@ -25,7 +26,6 @@ from foms.core.cache import (
 )
 from foms.services.common.erp_mine_filter import erp_tower_mine_from_request
 from foms.services.erp_display import get_today_kst
-from foms.services.integrations.kma.seoul_daily_weather import weather_version
 from foms.services.production.defect_board_read import mark_open_defects
 
 

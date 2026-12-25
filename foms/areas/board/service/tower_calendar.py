@@ -7,6 +7,7 @@ from collections.abc import Collection, Mapping
 from typing import Any, NamedTuple
 
 from foms.areas.board.queries.tower import _tower_base_query
+from foms.areas.board.queries.weather import load_days as load_weather_days
 from foms.areas.board.schemas.calendar_colors import DEFAULT_COLORS
 from foms.areas.board.schemas.months import (
     _CAL_MONTH_SPAN,
@@ -15,6 +16,7 @@ from foms.areas.board.schemas.months import (
     _shift_month,
 )
 from foms.areas.board.service.calendar_colors import load_colors, tone_for
+from foms.areas.board.service.calendar_photos import month_photo
 from foms.areas.board.service.company_load import company_load
 from foms.areas.board.service.tower_amounts import _construction_amount_parts
 from foms.areas.board.service.tower_rules import (
@@ -27,10 +29,6 @@ from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.erp_display import get_today_kst
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
-from foms.services.integrations.kma.seoul_daily_weather import (
-    load_days as load_weather_days,
-)
-from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.orders.glance_rules import man_label
 from foms.services.shipment.separate_day_counts import construction_counts_ours
 from foms.services.shipment.separate_install import separate_map

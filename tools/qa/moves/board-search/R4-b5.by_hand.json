@@ -1,0 +1,22 @@
+{
+  "classify_short": {
+    "why": "길고 갈래가 많아, 값을 모으는 일과 날씨 종류를 정하는 일로 나눴다.",
+    "test": "tests/domains/test_board_weather_same.py::test_short_forecast_is_judged_the_same"
+  },
+  "weather_version": {
+    "why": "설정을 바탕의 읽는 문으로 읽는다. 다른 쪽이 막 저장한 것도 보이게 DB 에서 다시 읽는다.",
+    "test": "tests/domains/test_board_weather_same.py::test_fingerprint_sees_a_forecast_stored_meanwhile"
+  },
+  "load_days": {
+    "why": "설정을 바탕의 읽는 문으로 읽는다.",
+    "test": "tests/domains/test_board_weather_same.py::test_saved_weather_reads_the_same"
+  },
+  "_merge": {
+    "why": "길고 갈래가 많아, 줄을 읽고 쓰는 일은 queries 로 보내고 오늘 지난 칸을 지키는 일은 따로 나눴다.",
+    "test": "tests/domains/test_board_weather_same.py::test_new_days_are_merged_and_stored_the_same"
+  },
+  "_key": {
+    "why": "환경 값을 바탕의 env_text 로 읽는다.",
+    "test": "tests/domains/test_board_weather_same.py::test_key_clock_and_network_come_from_the_same_place"
+  }
+}
