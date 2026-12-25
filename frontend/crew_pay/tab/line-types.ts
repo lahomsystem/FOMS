@@ -41,6 +41,11 @@ export interface DayLine {
   tick_stale?: StaleTick | null;
   /** 이 주문에서 다시 갈 날을 아직 잡지 않은 재시공. */
   remake_open?: RemakeOrder[];
+  address?: string | null;
+  /** AS 일정표에 적힌 기사님 칸. */
+  slot_worker?: string | null;
+  /** 유상 AS 로 고객에게 받는 금액. */
+  customer_amount?: Amount;
 }
 
 /** 회계팀이 줄을 보고 남긴 체크. */

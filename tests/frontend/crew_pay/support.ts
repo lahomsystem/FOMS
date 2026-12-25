@@ -15,7 +15,6 @@ import type { Reply, Sent, Server } from '../support/server';
  * 조각을 옮기면 그 줄을 지운다. 다 지워지면 탭 전체를 견주는 것이다.
  */
 const NOT_MOVED = [
-  '[data-settlement-ip-issues]', // issues
   '[data-settlement-ip-panel]', // detail
 ];
 /** 이음 자리에 적기만 하는 시험에서는 거르기 조각이 처음에 스스로 맞추는 칸을 견주지 않는다. */
@@ -23,7 +22,7 @@ const DRAWN_BY_PARTS = ['[data-settlement-ip-filters]', '[data-settlement-ip-vie
 /** 아직 옮기지 않은 조각이 탭 틀에 적는 속성. */
 const NOT_MOVED_ATTRIBUTES = ['style']; // detail 의 창 높이
 /** 아직 옮기지 않은 조각이 보내는 요청. */
-const NOT_MOVED_REQUESTS = ['/api/installer-pay/issues']; // issues
+const NOT_MOVED_REQUESTS: string[] = [];
 
 /** 옛 화면이 스크립트를 싣던 차례. */
 const OLD_ORDER = [

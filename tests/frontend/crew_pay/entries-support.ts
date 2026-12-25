@@ -60,9 +60,7 @@ export async function windowsSame(ways: Ways, replies: () => Record<string, Repl
     const first = look(root);
     const seen = await act(root);
     for (let turn = 0; turn < 3; turn += 1) await settled();
-    // 확인 필요 목록은 아직 옮기지 않아 새 탭이 부르지 않는다.
-    const requests = server.requests.filter((sent) => !sent.path.endsWith('/issues'));
-    return { first, seen, last: look(root), requests, text: need(root, '[data-settlement-ip-dmsg]').textContent };
+    return { first, seen, last: look(root), requests: server.requests, text: need(root, '[data-settlement-ip-dmsg]').textContent };
   };
   // 한 시험에서 여러 번 열면 옛 이름공간에 앞의 탭도 남아 있다.
   const oldTab = old.names.mounts[old.names.mounts.length - 1] as OldTab;

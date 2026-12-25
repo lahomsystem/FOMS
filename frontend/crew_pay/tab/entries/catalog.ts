@@ -10,7 +10,7 @@ export interface Catalog {
 }
 
 /** 그날까지 적용을 시작한 표 가운데 가장 늦은 것. 모두 그날 뒤에 시작하면 맨 앞의 표를 쓴다. */
-function versionFor(day: string, versions: readonly PriceVersion[]): PriceVersion | undefined {
+export function versionFor(day: string, versions: readonly PriceVersion[]): PriceVersion | undefined {
   let found: PriceVersion | undefined;
   for (const version of versions) {
     if (version.effective_date <= day && (!found || version.effective_date >= found.effective_date)) found = version;

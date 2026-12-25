@@ -99,6 +99,8 @@ export interface Month {
   people?: Person[];
   summary?: MonthSummary;
   closing?: Closing;
+  /** 주문 번호마다 잰 거리. 아직 못 쟀으면 km 가 비어 있다. */
+  distances?: Record<string, { km?: Amount }>;
 }
 
 /** 한 해에 일한 한 사람. */
