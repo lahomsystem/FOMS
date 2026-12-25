@@ -56,7 +56,7 @@
       ]
     },
     "foms/areas/order_edit/queries/view_context.py": {
-      "about": "고치기 화면에 그릴 값을 모은다 — DB 를 읽고 쓰는 곳.",
+      "about": "고치기 화면에 그릴 값을 모은다 — DB 를 읽는 곳.",
       "from": [
         "foms/services/order_edit_view_context.py:build_order_creator"
       ]
@@ -86,7 +86,9 @@
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
     "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
-    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.display_utils:ensure_dict"
+    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.display_utils:ensure_dict",
+    "foms.services.jobs.queue": "foms.core.jobs",
+    "foms.services.common.dashboard_cache": "foms.core.cache"
   },
   "lift_imports": true,
   "drop_decorators": [

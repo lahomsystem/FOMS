@@ -18,5 +18,17 @@
   "_describe_order_changes": {
     "why": "칸 하나의 글과 옵션의 글 만들기를 함수로 나눴다. 적히는 글은 그대로다",
     "test": "tests/areas/order_edit/test_same_e1a.py::test_describe_options"
+  },
+  "edit_order": {
+    "why": "폼을 읽고 답하는 줄만 routes 에 남기고, 주문에 적고 저장하는 줄은 service 로, 주문 찾기는 queries 로 나눴다. 저장이 실패하면 기록에 한 줄 남긴다. 답과 저장하는 차례는 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1b.py::test_save"
+  },
+  "build_order_edit_get_context": {
+    "why": "옵션 글을 푸는 줄이 저장할 때 쓰는 것과 같아서 그 함수를 함께 부르고, 품목 취소에 쓰는 값은 함수로 나눴다. 화면에 넘기는 값은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1b.py::test_context_options"
+  },
+  "_build_erp_order_bootstrap": {
+    "why": "첨부 파일을 지우고 고칠 수 있는지 정하는 줄을 함수로 나눴다. 화면에 싣는 값은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1b.py::test_bootstrap"
   }
 }
