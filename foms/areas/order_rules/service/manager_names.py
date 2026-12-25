@@ -92,7 +92,7 @@ def order_manager_names(structured_data: Any, fallback: Any = None) -> list[str]
 
 
 def order_manager_label(structured_data: Any, fallback: Any = None) -> str:
-    """화면·메시지에 쓸 담당자 표시 문자열(``"김의종, 한용희"``)."""
+    """화면·메시지에 쓸 담당자 표시 문자열(``"홍길동, 김철수"``)."""
     return MANAGER_NAMES_SEPARATOR.join(order_manager_names(structured_data, fallback))
 
 

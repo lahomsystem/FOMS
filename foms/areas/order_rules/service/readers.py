@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# 글자 바로 뒤에 붙은 숫자(띄어 쓴 것 포함) — '고동일145' · '장동준 23'
+# 글자 바로 뒤에 붙은 숫자(띄어 쓴 것 포함) — '홍길동145' · '김철수 23'
 _TRAILING_DIGITS = re.compile(r"(?<=[가-힣A-Za-z])\s*\d+$")
 
 

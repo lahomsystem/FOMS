@@ -413,7 +413,7 @@ def update_order_field_from_payload(
                     via="as_tab")
                 structured_changed = True
             elif field == "manager_name":
-                # MULTI-MGR-01: "김의종, 한용희" 처럼 여러 명이 오면 첫 사람이 대표다.
+                # "홍길동, 김철수" 처럼 여러 명이 오면 첫 사람이 대표다.
                 names = normalize_name_list(value)
                 clean_value = clean_dict_like_name(names[0]) if names else ""
                 setattr(order, "manager_name", clean_value)
