@@ -27,3 +27,4 @@ orders/items.itemsFrame	제품 목록과 제품 상세를 나란히 두는 틀�
 orders/attachments.recordOpener	첨부 창이 연 자리를 기억해 닫을 때 돌아가게 하는 다리	frontend/construction_home/pc/shared-parts.ts	static/js/foms/attachment-preview-modal-bridge.js
 notify.countBadge	종 숫자를 구독하고 주기적으로 읽기 시작하는 다리	frontend/construction_home/pc/shared-parts.ts	FOMSNotificationBadge
 api.readJson	JSON 이 아닌 답이 오면 정해 둔 값으로 넘어가는 읽기	frontend/construction_home/pc/detail-data.ts	static/js/construction/dashboard.js:safeJsonFetch
+orders/detail.openAttachmentsPreview	주문 상세 묶음이 첨부 창 이름을 window 에도 걸기. 주소로 바로 연 시공 화면은 이 이름으로 주문 모양의 첨부 창을 연다	frontend/construction_home/pc/shared-names.ts	static/js/orders 의 openAttachmentsPreview

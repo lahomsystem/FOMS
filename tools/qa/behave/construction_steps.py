@@ -11,7 +11,9 @@ CANVAS = "[data-foms-cgate-canvas]"
 REASON = "[data-foms-reason-sheet]"
 #: 화면과 상관없이 제때 도는 요청. 컴퓨터가 바쁘면 차례가 바뀐다.
 QUIET = ("/api/notices", "notif", "favicon")
-LOOK = Look(page=PAGE, screen=Screen(whole=(ROOT, GATE, REASON, ".modal.show"), texts=(".toast", ".foms-toast"), history=True), rest=700, quiet=QUIET)
+#: 옛 화면은 누를 일과 모양을 속성으로 적고, 새 화면은 클래스와 data-* 로 적는다. 모양은 계산된 값으로 견주고, 누를 일은 눌러서 견준다.
+UNSEEN = ("class", "style", "hidden", "onclick", "onchange", "data-cons-filter-submit", "data-attachment-category", "data-attachment-open", "data-attachment-delete")
+LOOK = Look(page=PAGE, screen=Screen(whole=(ROOT, GATE, REASON, ".modal.show"), texts=(".toast", ".foms-toast"), unseen=UNSEEN, styled=True, history=True), rest=700, quiet=QUIET)
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000"
                     "1ff56c7258d0000000049454e44ae426082")
 
@@ -24,9 +26,15 @@ STEADY_RANDOM = """Math.random = () => {
 };"""
 
 
+#: 여는 단추가 없어 한 번도 보이지 않는 알림 칸을 뺀다. 새 화면에는 옮기지 않았다.
+NO_DEAD_PANEL = """new MutationObserver(() => document.getElementById('notification-panel')?.remove())
+    .observe(document, { childList: true, subtree: true });"""
+
+
 def enter(tab: Tab, page: str = PAGE) -> None:
     """묶음의 첫걸음. 화면을 한 번 열어 기기 쿠키를 심는다. 쿠키가 없는 첫 화면은 휴대폰 · 태블릿에서도 옛 목록이다."""
     tab.page.add_init_script(STEADY_RANDOM)
+    tab.page.add_init_script(NO_DEAD_PANEL)
     tab.page.goto(tab.base + page, wait_until="load")
     tab.page.wait_for_timeout(2500)
     tab.forget()
