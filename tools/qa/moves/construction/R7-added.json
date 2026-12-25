@@ -1,0 +1,34 @@
+{
+  "moves": {
+    "foms/areas/construction_work/service/as_room_push.py": {
+      "about": "시공팀이 AS 를 접수하면 AS방에도 알린다.",
+      "from": [
+        "foms/api/cs/as_construction_push.py:*"
+      ]
+    },
+    "foms/areas/construction_home/service/as_open_label.py": {
+      "about": "열려 있는 AS 의 상태 글.",
+      "from": [
+        "foms/services/orders/as_open_label.py:*"
+      ]
+    },
+    "foms/areas/as_installer/service/as_done.py": {
+      "about": "AS 시공자가 끝냈다고 적은 기록을 읽는다.",
+      "from": [
+        "foms/services/orders/as_installer_done.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "as_installer_board_bp.route",
+    "erp_as_page_bp.route",
+    "erp_construction_page_bp.route",
+    "erp_orders_as_bp.route",
+    "erp_orders_construction_bp.route"
+  ]
+}

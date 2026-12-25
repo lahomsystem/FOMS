@@ -1,0 +1,20 @@
+{
+  "moves": {
+    "foms/areas/board/service/calendar_photos.py": {
+      "about": "달력 칸에 붙일 사진을 고른다.",
+      "from": [
+        "foms/services/orders/calendar_month_photos.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_dashboard_bp.route",
+    "erp_history_bp.route",
+    "foms_search_bp.route"
+  ]
+}

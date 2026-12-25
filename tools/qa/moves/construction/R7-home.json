@@ -206,22 +206,10 @@
         "foms/services/construction/as_visit_done.py:*"
       ]
     },
-    "foms/areas/construction_home/service/as_visit_drawings.py": {
-      "about": "AS 방문 카드에 보일 AS 도면을 고른다.",
-      "from": [
-        "foms/services/construction/as_visit_drawings.py:*"
-      ]
-    },
     "foms/areas/construction_home/service/drawing_glance.py": {
       "about": "현장 상세 맨 위에 보일 도면 한 줄 요약을 만든다.",
       "from": [
         "foms/services/construction/drawing_glance.py:*"
-      ]
-    },
-    "foms/areas/construction_home/service/my_drawings.py": {
-      "about": "내가 맡지 않은 제품의 도면을 따로 묶는다.",
-      "from": [
-        "foms/services/construction/my_drawings.py:*"
       ]
     },
     "foms/areas/construction_home/routes/page.py": {

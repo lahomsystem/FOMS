@@ -2174,108 +2174,6 @@
     "foms/api/cs_agent_send.py:cs_agent_status"
    ]
   },
-  "foms/areas/drawing_agent/routes/api.py": {
-   "about": "AI 도면팀원.",
-   "from": [
-    "foms/api/drawing_agent.py:logger",
-    "foms/api/drawing_agent.py:_NOTE_ID",
-    "foms/api/drawing_agent.py:_QID",
-    "foms/api/drawing_agent.py:_reply",
-    "foms/api/drawing_agent.py:_fail",
-    "foms/api/drawing_agent.py:_int_arg",
-    "foms/api/drawing_agent.py:api_drawing_agent_digest",
-    "foms/api/drawing_agent.py:api_drawing_agent_note_answer"
-   ]
-  },
-  "foms/areas/drawing_agent/queries/account.py": {
-   "about": "AI 도면팀원 시스템 계정.",
-   "from": [
-    "foms/services/drawing_agent_account.py:*"
-   ]
-  },
-  "foms/areas/drawing_agent/queries/digest.py": {
-   "about": "AI 도면팀원 학습 요약 가운데 DB 를 읽고 쓰는 일.",
-   "from": [
-    "foms/services/drawing_agent_digest.py:summary"
-   ]
-  },
-  "foms/areas/drawing_agent/service/digest.py": {
-   "about": "AI 도면팀원 학습 요약.",
-   "from": [
-    "foms/services/drawing_agent_digest.py:TOKEN_ENV",
-    "foms/services/drawing_agent_digest.py:DIGEST_VERSION",
-    "foms/services/drawing_agent_digest.py:KINDS",
-    "foms/services/drawing_agent_digest.py:MAX_LIMIT",
-    "foms/services/drawing_agent_digest.py:_SHA256_HEX",
-    "foms/services/drawing_agent_digest.py:_BOM_HEAD",
-    "foms/services/drawing_agent_digest.py:_BOM_ROW",
-    "foms/services/drawing_agent_digest.py:_BOM_EA",
-    "foms/services/drawing_agent_digest.py:_BOM_ALIAS",
-    "foms/services/drawing_agent_digest.py:_IMAGE_FIELDS",
-    "foms/services/drawing_agent_digest.py:_PART_FIELDS",
-    "foms/services/drawing_agent_digest.py:_CALC_FIELDS",
-    "foms/services/drawing_agent_digest.py:token_configured",
-    "foms/services/drawing_agent_digest.py:token_ok",
-    "foms/services/drawing_agent_digest.py:family_of",
-    "foms/services/drawing_agent_digest.py:_sheet_product_text",
-    "foms/services/drawing_agent_digest.py:key_hash",
-    "foms/services/drawing_agent_digest.py:anon_id",
-    "foms/services/drawing_agent_digest.py:_iso",
-    "foms/services/drawing_agent_digest.py:parse_since",
-    "foms/services/drawing_agent_digest.py:bom_lines",
-    "foms/services/drawing_agent_digest.py:_image",
-    "foms/services/drawing_agent_digest.py:sheet_digest",
-    "foms/services/drawing_agent_digest.py:memory_row",
-    "foms/services/drawing_agent_digest.py:memory_page",
-    "foms/services/drawing_agent_digest.py:sheets_page",
-    "foms/services/drawing_agent_digest.py:_note_side",
-    "foms/services/drawing_agent_digest.py:notes_digest"
-   ]
-  },
-  "foms/areas/drawing_agent/queries/notes.py": {
-   "about": "AI 도면팀원 주간 노트 가운데 DB 를 읽고 쓰는 일.",
-   "from": [
-    "foms/services/drawing_agent_notes.py:SETTING_KEY",
-    "foms/services/drawing_agent_notes.py:KEEP_NOTES",
-    "foms/services/drawing_agent_notes.py:KEEP_ASKED",
-    "foms/services/drawing_agent_notes.py:_setting",
-    "foms/services/drawing_agent_notes.py:_store",
-    "foms/services/drawing_agent_notes.py:label_stats"
-   ]
-  },
-  "foms/areas/drawing_agent/service/notes.py": {
-   "about": "AI 도면팀원 주간 노트.",
-   "from": [
-    "foms/services/drawing_agent_notes.py:NOTIFICATION_TYPE",
-    "foms/services/drawing_agent_notes.py:NOTE_URL",
-    "foms/services/drawing_agent_notes.py:MAX_QUESTIONS",
-    "foms/services/drawing_agent_notes.py:ASK_WINDOW_DAYS",
-    "foms/services/drawing_agent_notes.py:MAX_ASK_ROWS",
-    "foms/services/drawing_agent_notes.py:MIN_SIM",
-    "foms/services/drawing_agent_notes.py:MIN_SIM_DOOR",
-    "foms/services/drawing_agent_notes.py:MAX_REVIEW_ORDERS",
-    "foms/services/drawing_agent_notes.py:CHOICES",
-    "foms/services/drawing_agent_notes.py:CHOICE_TEXT",
-    "foms/services/drawing_agent_notes.py:KST",
-    "foms/services/drawing_agent_notes.py:_CHANGES",
-    "foms/services/drawing_agent_notes.py:_DOOR_PAIRS",
-    "foms/services/drawing_agent_notes.py:REVIEW_RULES",
-    "foms/services/drawing_agent_notes.py:NoteError",
-    "foms/services/drawing_agent_notes.py:week_start",
-    "foms/services/drawing_agent_notes.py:week_id",
-    "foms/services/drawing_agent_notes.py:week_title",
-    "foms/services/drawing_agent_notes.py:load_book",
-    "foms/services/drawing_agent_notes.py:load_changes",
-    "foms/services/drawing_agent_notes.py:_door_only",
-    "foms/services/drawing_agent_notes.py:review_stats",
-    "foms/services/drawing_agent_notes.py:_side",
-    "foms/services/drawing_agent_notes.py:find_questions",
-    "foms/services/drawing_agent_notes.py:build_note",
-    "foms/services/drawing_agent_notes.py:summary_line",
-    "foms/services/drawing_agent_notes.py:create_weekly_note",
-    "foms/services/drawing_agent_notes.py:answer"
-   ]
-  },
   "foms/areas/assistant/routes/panel_page.py": {
    "about": "AI 상담팀원 관리 패널 화면.",
    "from": [
@@ -2319,7 +2217,6 @@
   "cs_agent_fix_api_bp.route",
   "cs_agent_pc_bp.route",
   "cs_agent_send_api_bp.route",
-  "drawing_agent_bp.route",
   "cs_agent_admin_bp.route",
   "cs_agent_send_page_bp.route",
   "cs_draft_wam_bp.route"
