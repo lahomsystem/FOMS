@@ -38,6 +38,9 @@ def run(url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest
     for name, value in {"DATABASE_URL": url, "WD_CALCULATOR_DATABASE_URL": url, compare_areas.AREAS_ENV: "completion",
                         "FOMS_TEST_WRONG": wrong}.items():
         monkeypatch.setenv(name, value)
+    # 웹 서버에서 켜 두면, 열쇠가 없을 때 앱이 뜨지 않는 스위치들.
+    for name in ("CHANNEL_FUNCTION_ENABLED", "CHANNEL_INBOUND_ENABLED"):
+        monkeypatch.setenv(f"{compare_areas.WEB_PREFIX}{name}", "true")
     monkeypatch.setattr(compare_areas, "CHILD", ROOT / "tests/support/night_compare_child.py")
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     before = rows_of(url)
