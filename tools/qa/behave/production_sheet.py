@@ -321,7 +321,7 @@ def changes(tab: Tab) -> None:
         tab.click(acknowledge, name=f"{name}: 확인", ms=1500)
         tab.real_answer(f"{SAVE}10/production/change-ack")
     tab.click(acknowledge, name="확인했어요", ms=1500)
-    tab.reload()
+    tab.go(f"{HOME}?tab=changes", "다시 연 바뀐 것")
 
 
 def sheet_changes(tab: Tab) -> None:
@@ -440,8 +440,9 @@ def language(tab: Tab) -> None:
     speak(tab, "ko", "한국어")
 
 
-#: 차례대로 돈다. 불량 사진은 `defect_photo` 가 남긴 것을 뒤의 묶음이 본다.
+#: 차례대로 돈다. 알람은 뒤의 묶음이 더 만들기 전에 먼저 보고, 불량 사진은 `defect_photo` 가 남긴 것을 뒤의 묶음이 본다.
 _PLAN = [
+    Run("helper", "tablet", alarm),
     Run("cutter", "tablet", sheet_no_right),
     *(Run("lead", "tablet", act) for act in (
         sheet_drawings, sheet_lines, sheet_steps_refused, sheet_steps, sheet_rework_steps, sheet_hold, sheet_start, sheet_rework, sheet_rework_saved,
@@ -452,7 +453,6 @@ _PLAN = [
     *(Run("lead", "pc", act) for act in (pc_look, pc_check, pc_late, pc_finish, pc_steps)),
     Run("cutter", "tablet", sheet_changes),
     Run("lead", "tablet", changes),
-    Run("helper", "tablet", alarm),
     Run("english", "tablet", language),
     Run("cutter", "tablet", language),
 ]

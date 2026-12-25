@@ -22,13 +22,14 @@ GUARD = 1100
 #: 현장 알람과 급한 알림이 없다는 답, 종에 붙는 숫자의 답.
 QUIET = {"**/api/production/alarms/pending": {"data": {"urgent": [], "notices": []}}, "**/erp/api/notifications/pending-urgent*": {"data": {"items": []}},
          "**/erp/api/notifications/badge*": {"count": 0}}
-#: 화면을 한 쪽씩 끝까지 내렸다가 맨 위로 올린다.
+#: 화면을 한 쪽씩 끝까지 내렸다가 맨 위로 올린다. 남은 공정 탭은 고른 줄로 굴린 자리도 줄을 받는 때에 따라 달라 함께 되돌린다.
 SWEEP = """async () => {
   for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight / 2) {
     scrollTo(0, top);
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 30)));
   }
   scrollTo(0, 0);
+  document.querySelector('[data-foms-prod-home]')?.scrollTo(0, 0);
   await new Promise((done) => setTimeout(done, 200));
 }"""
 #: 저장 번호를 늘 같게 만든다. 서버가 저장 요청의 지문을 남기므로 번호가 다르면 DB 도 달라진다. 번호는 주소마다 다르고, 한 장면 안에서는 하나씩 커진다.

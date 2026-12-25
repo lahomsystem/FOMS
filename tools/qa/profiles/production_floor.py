@@ -22,7 +22,8 @@ PRESSES = (
 #: 스크립트가 시작했다고 뿌리에 적는 표시. 옛것과 이름이 다르고 화면에는 드러나지 않는다.
 STARTED = tuple(f"data-started-{name}" for name in (
     "as-done", "board", "days", "defect-report", "defects", "edit", "flow", "home", "pc-sheet", "pen-owners", "request",
-    "request-image", "sheet", "sheet-page", "step-confirm", "steps"))
+    "request-image", "sheet", "sheet-date", "sheet-factory", "sheet-page",
+    "sheet-rework", "step-confirm", "steps"))
 OLD_STARTED = tuple(f"data-foms-{name}-bound" for name in (
     "as-done", "defect-report", "defects", "home", "home-days", "home-steps", "pc-sheet"))
 #: 펜 스크립트의 주소를 적는 칸. 새것은 묶음 둘이다.

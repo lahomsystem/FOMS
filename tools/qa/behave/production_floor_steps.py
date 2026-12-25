@@ -114,7 +114,8 @@ def sheet_start(tab: Tab) -> None:
         ask_and_save(tab, '[data-foms-sheet-step="assemble"]', name)
     sheet(tab, 34)
     ask_and_save(tab, '[data-tablet-sheet-action="production-start"]', "제작 시작")
-    ask_and_save(tab, '[data-tablet-sheet-action="production-cancel"]', "제작 시작 취소")
+    tab.click('[data-tablet-sheet-action="production-cancel"]', name="제작 시작 취소 창", ms=GUARD)
+    click_and_wait(tab, REASON_OK, "제작 시작 취소")
 
 
 def sheet_factory(tab: Tab) -> None:
