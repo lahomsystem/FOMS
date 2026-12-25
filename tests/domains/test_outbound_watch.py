@@ -94,6 +94,19 @@ with socket.create_server(("127.0.0.1", 0)) as server:
     socket.create_connection(server.getsockname()).close()
 '''
 
+ALLOWED_NAME = '''
+import socket
+from tools.qa.outbound_guard import block_outbound
+
+block_outbound(lambda kind, target: print("막음", kind, target) or target, frozenset({"db.invalid"}))
+for go in (lambda: socket.getaddrinfo("db.invalid", 5432), lambda: socket.getaddrinfo("other.invalid", 5432),
+           lambda: socket.socket().connect(("192.0.2.1", 5432))):
+    try:
+        go()
+    except OSError:
+        pass
+'''
+
 COMPARE_SERVER = '''
 import sys
 from pathlib import Path
@@ -155,6 +168,12 @@ def test_gevent_sockets_are_blocked() -> None:
     done = _python("-c", GEVENT)
     assert done.returncode == 0, done.stderr
     assert done.stdout.split("\n")[:-1] == ["막음 DNS name.invalid", "막음 CONNECT 192.0.2.1:443"]
+
+
+def test_a_named_host_can_be_looked_up_but_not_reached() -> None:
+    done = _python("-c", ALLOWED_NAME)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.split("\n")[:-1] == ["막음 DNS other.invalid", "막음 CONNECT 192.0.2.1:5432"]
 
 
 def test_compare_server_writes_the_request_down_before_it_is_blocked(tmp_path: Path) -> None:

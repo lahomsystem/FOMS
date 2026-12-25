@@ -49,6 +49,7 @@ class Remembered(NamedTuple):
 
 
 _NEVER = float("-inf")
+_FOREVER = float("inf")
 _remembered = Remembered(_NEVER, {})
 _first_read = Lock()
 #: 이 프로세스에서 달지 못한 구역. 앱 문맥이 없는 곳에서도 물을 수 있게 앱 밖에 둔다.
@@ -179,7 +180,17 @@ def uses_new_offline(area: str, db: Session) -> bool:
     누가 시켰는지 알 수 없으니 ``admin`` 은 옛 코드로 본다. DB 오류는 삼키지 않는다. 받은 세션이 이미 못 쓰게 된 뒤라
     옛 코드로 가도 그 일을 마칠 수 없다. 넘길 세션이 없는 곳은 :func:`uses_new` 로 묻는다.
     """
-    return area not in _broken and _stored(db).get(area) == "all"
+    modes = _remembered.modes if _remembered.at == _FOREVER else _stored(db)
+    return area not in _broken and modes.get(area) == "all"
+
+
+def pretend(modes: Mapping[str, str]) -> None:
+    """이 프로세스가 끝날 때까지 스위치가 이 값이라고 여긴다. DB 의 값은 바꾸지도, 다시 읽지도 않는다.
+
+    직원의 요청을 받는 프로세스에서 부르면 스위치가 듣지 않게 된다. 새벽에 옛 화면과 새 화면을 견주는 일만 부른다.
+    """
+    global _remembered
+    _remembered = Remembered(_FOREVER, dict(modes))
 
 
 def switches() -> list[tuple[str, str, str]]:
