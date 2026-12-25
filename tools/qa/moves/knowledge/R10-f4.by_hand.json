@@ -12,7 +12,7 @@
     "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
   },
   "static/js/brain/ds/ds-ask-turn.js:icon": {
-    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다.",
     "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
   },
   "static/js/brain/ds/ds-ask-turn.js:tag": {
@@ -226,5 +226,201 @@
   "static/js/brain/brain-ask-view.js:api": {
     "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
     "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:dom": {
+    "why": "전역 묶음을 담던 이름이라 없애고 필요한 함수를 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:view": {
+    "why": "전역 묶음을 담던 이름이라 없애고 필요한 함수를 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:dv": {
+    "why": "전역 묶음을 담던 이름이라 없애고 필요한 함수를 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:el": {
+    "why": "전역 묶음을 담던 이름이라 없애고 필요한 함수를 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:admin": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:display": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:url": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:form": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:grid": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:status": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:gaps": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:gapsStatus": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:side": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startAskAdmin 이 켤 때 채운다. 읽는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:gapsBox": {
+    "why": "startAskAdmin 안에서만 쓰는 지역 값으로 옮겼다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:inputFor": {
+    "why": "전역 묶음의 이름 대신 import 한 함수를 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:fieldNode": {
+    "why": "전역 묶음의 이름 대신 import 한 함수를 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:renderFields": {
+    "why": "전역 묶음의 이름 대신 import 한 함수를 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-ask-admin.js:renderGaps": {
+    "why": "전역 묶음 대신 import 한 함수를 부르고, 비어 있지 않다고 확인한 목록 칸을 지역 이름에 담아 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::관리 칸에서 저장할 때까지 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:api": {
+    "why": "전역에 내놓고 받던 묶음이라 없애고 export 와 import 로 잇는다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:dom": {
+    "why": "전역에 내놓고 받던 묶음이라 없애고 export 와 import 로 잇는다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:doc": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:list": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:box": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:status": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:prev": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:next": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:pageText": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:url": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:base": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:tones": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:page": {
+    "why": "파일을 읽을 때 정하던 값을 startRequestList 가 만드는 묶음 하나에 담는다. 목록 칸은 부르는 쪽이 넘긴다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:row": {
+    "why": "바깥 이름을 읽던 자리를 인자로 받은 묶음에서 읽고, import 한 함수를 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-list.js:load": {
+    "why": "바깥 이름을 읽던 자리를 인자로 받은 묶음에서 읽고, import 한 함수를 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::목록을 넘길 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-start.js:dom": {
+    "why": "전역 묶음을 담던 이름이라 없애고 필요한 함수를 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::두 자리에서 넣을 때 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-start.js:send": {
+    "why": "전역 묶음의 이름 대신 import 한 함수를 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::두 자리에서 넣을 때 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-start.js:bindForm": {
+    "why": "두 함수에 똑같이 적혀 있던 보내기 값 만들기를 partsOf 하나로 모았다. 칸을 잠그는 차례는 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::두 자리에서 넣을 때 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request-start.js:bindAsk": {
+    "why": "두 함수에 똑같이 적혀 있던 보내기 값 만들기를 partsOf 하나로 모았다. 칸을 잠그는 차례는 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::두 자리에서 넣을 때 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:api": {
+    "why": "전역에 내놓고 받던 묶음과 문서 이름이라 없애고 export 와 import 로 잇는다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:dom": {
+    "why": "전역에 내놓고 받던 묶음과 문서 이름이라 없애고 export 와 import 로 잇는다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:doc": {
+    "why": "전역에 내놓고 받던 묶음과 문서 이름이라 없애고 export 와 import 로 잇는다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:box": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startRequest 가 켤 때 채운다. 고르는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:status": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startRequest 가 켤 때 채운다. 고르는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:applyButton": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startRequest 가 켤 때 채운다. 고르는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:skips": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startRequest 가 켤 때 채운다. 고르는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:answerInput": {
+    "why": "파일을 읽을 때 정하던 값을 모듈 변수로 두고 startRequest 가 켤 때 채운다. 고르는 자리와 값은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:answerForm": {
+    "why": "startRequest 안에서만 쓰는 지역 값으로 옮겼다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:allControls": {
+    "why": "배열로 바꾸는 방법만 Array.from 으로 바꿨다. 나오는 목록은 같다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:send": {
+    "why": "전역 묶음의 이름과 root 대신 import 한 함수와 window 를 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-request.js:syncApply": {
+    "why": "전역 묶음의 이름과 root 대신 import 한 함수와 window 를 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/request-same.test.ts::묶음 화면을 누를 때마다 옛 화면과 같다"
   }
 }

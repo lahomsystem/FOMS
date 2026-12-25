@@ -15,7 +15,8 @@ import type { Display } from '../lib/types';
 import { clear, el, getJson, postJson, safeJsonParse, setStatus } from '../shell/dom';
 import { feedbackBody, feedbackUrl, leftText, stateText } from './answer-view';
 import { load, nodes, questionFromQuery, sendTeam } from './past';
-import { answerNode, fillRead, icon, questionNode } from './turn';
+import { icon } from '../shell/icon';
+import { answerNode, fillRead, questionNode } from './turn';
 import type { Answer, AskState, FeedbackResult, History, Urls } from './types';
 import { askedLine, clockOf, historyLists, readView, type HistoryItem, type ReadView } from './view';
 

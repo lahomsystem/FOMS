@@ -9,7 +9,8 @@
 
 import type { Display } from '../lib/types';
 import { clear, getJson, postJson, setStatus, type Reply } from '../shell/dom';
-import { answerNode, icon, questionNode } from './turn';
+import { icon } from '../shell/icon';
+import { answerNode, questionNode } from './turn';
 import type { Answer, TeamSent } from './types';
 import { askedLine, whenLabel } from './view';
 

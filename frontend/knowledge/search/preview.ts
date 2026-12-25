@@ -9,7 +9,8 @@
 
 import { clear, el, getJson, type Reply } from '../shell/dom';
 import { itemHref } from '../shell/view';
-import { icon, tag, typeMark } from './rows';
+import { icon } from '../shell/icon';
+import { tag, typeMark } from './rows';
 import type { Context, Detail, Row, Usage } from './types';
 import { GRADE_TONES, STATUS_TONES, erpChip, keyFields, label, linkSummary, num, previewPos, rowModel, stepIndex, usageBars } from './view';
 

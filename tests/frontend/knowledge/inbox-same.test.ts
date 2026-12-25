@@ -6,6 +6,7 @@ import { block } from '../../../frontend/knowledge/inbox/merge';
 import { admin } from '../../../frontend/knowledge/inbox/plain';
 import type { InboxCard, InboxChange, InboxCtx } from '../../../frontend/knowledge/inbox/types';
 import { inBin, binOf, outsideDraft, peekText, textDiff } from '../../../frontend/knowledge/inbox/view';
+import { icon } from '../../../frontend/knowledge/shell/icon';
 import { oldFunctions, Picker } from './old-screen';
 
 type Old = Record<string, (...given: unknown[]) => unknown>;
@@ -124,7 +125,7 @@ describe('화면 조각', () => {
     expect(html(kit.confirmBox(prop, ctx, josa))).toBe(html(old.kit.confirmBox!(prop, ctx)));
     expect(html(kit.adminDrawer(prop, card))).toBe(html(old.kit.adminDrawer!(prop, card)));
     expect(html(kit.button('글', null, 'b', 'check'))).toBe(html(old.kit.button!('글', null, 'b', 'check')));
-    expect(html(kit.icon('check', 'fb-x'))).toBe(html(old.kit.icon!('check', 'fb-x')));
+    expect(html(icon('check', 'fb-x'))).toBe(html(old.kit.icon!('check', 'fb-x')));
     expect(html(kit.statusLine(card.key))).toBe(html(old.kit.statusLine!(card.key)));
     expect(html(kit.diffTable(prop, ctx))).toBe(html(old.kit.diffTable!(prop, ctx)));
     expect(html(kit.reasonLine(prop))).toBe(html(old.kit.reasonLine!(prop)));

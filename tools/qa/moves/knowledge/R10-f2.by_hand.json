@@ -8,7 +8,7 @@
     "test": "tests/frontend/knowledge/inbox-same.test.ts::화면 값이 같다"
   },
   "static/js/brain/ds/ds-inbox-kit.js:icon": {
-    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다.",
     "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
   },
   "static/js/brain/ds/ds-inbox-kit.js:button": {

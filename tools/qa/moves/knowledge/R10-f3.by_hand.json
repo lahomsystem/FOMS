@@ -24,7 +24,7 @@
     "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
   },
   "static/js/brain/ds/ds-search-rows.js:icon": {
-    "why": "화면 조각 만들기 함수를 전역 대신 import 한 이름으로 부른다.",
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다.",
     "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
   },
   "static/js/brain/ds/ds-search-rows.js:tag": {

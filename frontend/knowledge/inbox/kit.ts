@@ -1,6 +1,7 @@
 /** 승인 대기 — 카드 · 표 · 폰이 함께 쓰는 화면 조각. */
 
 import { el, safeJsonParse } from '../shell/dom';
+import { icon } from '../shell/icon';
 import { backingText, diffRows, evidenceHref, gateRows, similarText, touchText, valueText,
          waitingText } from '../shell/review-view';
 import { itemHref } from '../shell/view';
@@ -33,10 +34,6 @@ export function ctx(): InboxCtx | null {
            wideBins: attr('data-wide-bins').split(' ').filter(Boolean),  // ''.split(' ') = [''] 함정
            urls: urlsOf(attr) };
   return memo;
-}
-
-export function icon(name: string, extra?: string): HTMLSpanElement {
-  return el('span', { cls: 'f-i i-' + name + (extra ? ' ' + extra : ''), attrs: { 'aria-hidden': 'true' } });
 }
 
 /** 단추 — cls 는 더할 class, act 는 data-ds-act, iconName 은 앞 아이콘. */

@@ -153,3 +153,34 @@ export interface Urls {
   team: string | null;
   items: string | null;
 }
+
+/** 관리 칸(ADMIN) 설정 한 칸. */
+export interface AdminField extends SettingField {
+  label: string;
+  choices?: { value: unknown; label: string }[];
+  low?: number | null;
+  high?: number | null;
+  unit?: string;
+  help?: string;
+}
+
+export interface AdminSettings {
+  version: number;
+  fields: AdminField[];
+}
+
+export interface WeekGaps extends Gaps {
+  week: string;
+  questions: number;
+}
+
+/** 'ds:ask-state' 사건이 싣는 값 가운데 관리 칸이 읽는 것. */
+export interface AdminState {
+  settings?: AdminSettings;
+  gaps?: WeekGaps | null;
+}
+
+export interface SettingsSaved {
+  settings: AdminSettings;
+  cap_ready?: boolean;
+}

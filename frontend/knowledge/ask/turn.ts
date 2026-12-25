@@ -9,6 +9,7 @@
 
 import type { Display, Names } from '../lib/types';
 import { clear, el } from '../shell/dom';
+import { icon } from '../shell/icon';
 import { answerView, type AnswerView, type Chip } from './answer-view';
 import type { Answer, CardOptions, MaskedKind } from './types';
 import { certaintyTag, clockOf, erpChips, kindTag, secsLabel, type ReadTool, type ReadView, type ReadVisit } from './view';
@@ -18,11 +19,6 @@ interface Tag {
   tone?: string;
   minimal?: boolean;
   icon?: string;
-}
-
-/** 디자인 시스템 아이콘(장식). */
-export function icon(name: string, extra?: string): HTMLSpanElement {
-  return el('span', { cls: 'f-i i-' + name + (extra ? ' ' + extra : ''), attrs: { 'aria-hidden': 'true' } });
 }
 
 function tag(t: Tag | null, extra?: string): HTMLSpanElement | null {

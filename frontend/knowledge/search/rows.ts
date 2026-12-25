@@ -6,6 +6,7 @@
 
 import type { Display, Names } from '../lib/types';
 import { el } from '../shell/dom';
+import { icon } from '../shell/icon';
 import { itemHref } from '../shell/view';
 import type { Group, Row } from './types';
 import { num, pageQuery, rowModel, type RowModel } from './view';
@@ -18,11 +19,6 @@ export interface RowContext {
 }
 
 const COLUMNS = 9;
-
-/** 아이콘(장식) — Blueprint 이름 + 더할 class. */
-export function icon(name: string, extra?: string): HTMLSpanElement {
-  return el('span', { cls: 'f-i i-' + name + (extra ? ' ' + extra : ''), attrs: { 'aria-hidden': 'true' } });
-}
 
 /** 꼬리표. */
 export function tag(text: string, cls?: string): HTMLSpanElement {
