@@ -1,0 +1,50 @@
+/* 좁은 화면과 손가락으로 쓰는 화면에서 달라지는 것. */
+@media (max-width: 992px) {
+  .measurement-panel-item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .erp-pro .row.g-3>[class*="col-"] {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .erp-pro .row.g-3.erp-measurement-layout>.erp-scheduler-panel-col {
+    flex: 0 0 auto;
+    width: min(var(--erp-scheduler-panel-width), 100%);
+    max-width: 100%;
+  }
+
+  .erp-pro .row.g-3.erp-measurement-layout>.erp-measurement-table-col {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .measurement-table {
+    min-width: calc(1120px);
+  }
+
+  .measurement-table thead {
+    display: table-header-group !important;  /* noqa: FOMS1 — 공용 휴대폰 규칙이 표를 카드로 바꾸는 것을 막는다 */
+  }
+
+  .measurement-table tbody tr {
+    display: table-row !important;  /* noqa: FOMS1 — 공용 휴대폰 규칙이 표를 카드로 바꾸는 것을 막는다 */
+  }
+
+  .measurement-table tbody td {
+    display: table-cell !important;  /* noqa: FOMS1 — 공용 휴대폰 규칙이 표를 카드로 바꾸는 것을 막는다 */
+  }
+
+  .measurement-table tbody td::before {
+    display: none !important;  /* noqa: FOMS1 — 공용 휴대폰 규칙이 표를 카드로 바꾸는 것을 막는다 */
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .grip-container {
+    display: none !important;  /* noqa: FOMS1 — 손가락으로 쓰는 화면에서는 손잡이를 늘 감춘다 */
+  }
+}

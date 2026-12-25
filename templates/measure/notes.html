@@ -1,0 +1,48 @@
+{# 표 위의 요약과 안내.
+#}            {# 동행 전달 요약 스트립: 선택 날짜·담당자·실측 N건·동행 전달 N건. #}
+            {% set _sd_sel_panel = (measurement_panel_dates | selectattr('date', 'equalto', selected_date) | list | first) if measurement_panel_dates else None %}
+            <div class="meas-sd-summary" data-meas-sd-summary>
+              <div class="meas-sd-summary__title">
+                {% if use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date or '전체 기간' }}{% if _sd_sel_panel %}({{ ['월','화','수','목','금','토','일'][_sd_sel_panel.weekday] }}){% endif %}{% endif %}
+                {% if manager_filter %}<span class="meas-sd-summary__manager">· {{ manager_filter }}</span>{% endif %}
+              </div>
+              <div class="meas-sd-summary__counts">
+                <span class="meas-sd-summary__count" data-meas-sd-rows="{{ rows|length }}">실측 {{ rows|length }}건</span>
+                <span class="meas-sd-badge meas-sd-badge--strip" data-meas-sd-total="{{ sales_delivery_visible_total|default(0) }}">
+                  <i class="fas fa-box" aria-hidden="true"></i> 동행 전달 {{ sales_delivery_visible_total|default(0) }}건
+                </span>
+              </div>
+            </div>
+            <div class="measurement-column-toolbar">
+              {% set _toolbar_date_value = (date_from ~ ' ~ ' ~ date_to) if use_date_range else selected_date %}
+              {% if (use_date_range and date_from and date_to) or (not use_date_range and selected_date) %}
+              <div class="measurement-date-display">
+                <span class="measurement-date-display__label"><i class="fas fa-calendar-day"></i> 실측일</span>
+                <span class="measurement-date-display__value">{{ _toolbar_date_value }}</span>
+              </div>
+              {% endif %}
+              <button id="btn-reset-measurement-column-widths" type="button"
+                class="erp-pro-btn erp-pro-btn--outline measurement-column-reset-btn"
+                title="컬럼 폭을 기본값으로 초기화">
+                <i class="fas fa-undo"></i>
+                <span>폭 초기화</span>
+              </button>
+            </div>
+            {% if main_rows_truncated %}
+            {# 조용한 축소 금지: 표시 상한에 걸려 잘렸다는 사실을 화면에 남긴다.
+               .alert 는 5초 뒤 자동으로 닫히므로 상시 안내에는 no-autodismiss 가 필수. #}
+            <div class="alert alert-warning py-2 px-3 mb-2 small" data-foms-no-autodismiss role="status">
+              <i class="fas fa-triangle-exclamation me-1"></i>
+              조회 결과 <strong>{{ main_rows_total }}건</strong> 중 <strong>{{ main_rows_display_cap }}건</strong>만 표시됩니다.
+              기간을 좁히거나 검색어를 더해 범위를 줄여 주세요.
+            </div>
+            {% endif %}
+            {% if sales_delivery_truncated %}
+            {# 상한 안내: 전달 배정 모집단이 상한을 넘으면 배지·카드가 조용히 빠진다.
+               .alert 는 5초 뒤 자동으로 닫히므로 상시 안내에는 no-autodismiss 가 필수. #}
+            <div class="alert alert-warning py-2 px-3 mb-2 small" data-foms-no-autodismiss role="status"
+              data-meas-sd-truncated>
+              <i class="fas fa-triangle-exclamation me-1"></i>
+              동행 전달 배정이 표시 상한 <strong>{{ sales_delivery_cap }}건</strong>을 넘어 일부 전달 건이 배지·카드에서 빠졌습니다.
+            </div>
+            {% endif %}

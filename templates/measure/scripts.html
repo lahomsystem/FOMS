@@ -1,0 +1,9 @@
+{# 실측 현황 화면이 싣는 스크립트. 셸이 화면을 갈아 끼울 때마다 다시 돌아야 하는 것은 measure.js 하나뿐이라, 나머지에는
+   한 번만 돌린다는 표시를 달아 둔다. 차례도 이대로여야 한다. #}
+<script src="{{ asset_url('js/runtime/column-resizer.js') }}" defer data-foms-run-once></script>
+<script src="{{ asset_url('js/runtime/save-image.js') }}" defer data-foms-run-once></script>
+<script src="{{ asset_url('js/measurement/mobile-glance.js') }}" defer data-foms-run-once></script>
+<script src="{{ asset_url('js/measurement/mobile-glance-tabs.js') }}" defer data-foms-run-once></script>
+<script src="{{ asset_url('js/measurement/mobile-glance-sheet-parts.js') }}" defer data-foms-run-once></script>
+<script src="{{ asset_url('js/measurement/mobile-glance-sheet.js') }}" defer data-foms-run-once></script>
+<script src="{{ asset_url('dist/measure.js') }}" defer></script>

@@ -1,0 +1,32 @@
+{# 펼친 줄의 기본 정보와 일정.
+#}                    <div class="row g-3 mb-3">
+                      <div class="col-md-6">
+                        <div class="card h-100">
+                          <div class="card-body">
+                            <h5 class="card-title fw-bold"><i class="fas fa-info-circle text-primary"></i> 기본 정보</h5>
+                            <div class="erp-detail-text">
+                              <div class="mb-3"><strong class="erp-detail-label">고객명:</strong> <span class="erp-detail-value">{{ r.customer_name or '-' }}</span></div>
+                              <div class="mb-3"><strong class="erp-detail-label">발주사:</strong> <span class="erp-detail-value">{{ rsd_orderer.get('name') or r.orderer_name or '-' }}</span></div>
+                              {# ORDERER-AXIS-01: 주문한 사람. 수집 주문 등 값이 있을 때만 낸다. #}
+                              {%- set rsd_buyer = rsd.get('parties', {}).get('buyer', {}) %}
+                              {%- if rsd_buyer.get('name') or rsd_buyer.get('phone') %}
+                              <div class="mb-3"><strong class="erp-detail-label">주문자:</strong> <span class="erp-detail-value">{{ rsd_buyer.get('name') or '-' }}{% if rsd_buyer.get('phone') %} ({{ rsd_buyer.get('phone') }}){% endif %}</span></div>
+                              {%- endif %}
+                              <div class="mb-3"><strong class="erp-detail-label">연락처:</strong> <span class="erp-detail-value">{{ r.phone or '-' }}</span></div>
+                              <div class="mb-3"><strong class="erp-detail-label">주소:</strong> <span class="erp-detail-value">{{ r.address or '-' }}</span></div>
+                              <div class="mb-3"><strong class="erp-detail-label">담당자:</strong> <span class="erp-detail-value">{{ (r|manager_label) or '-' }}</span></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="card h-100">
+                          <div class="card-body">
+                            <h5 class="card-title fw-bold"><i class="fas fa-calendar text-primary"></i> 일정 및 특이사항</h5>
+                            <div class="erp-detail-text">
+                              <div class="mb-3"><strong class="erp-detail-label">실측일:</strong> <span class="erp-detail-value">{{ (rsd_schedule.get('measurement', {}).get('date') or '')|schedule_datetime_display(rsd_schedule.get('measurement', {}).get('time')) }}</span></div>
+                              <div class="mb-3"><strong class="erp-detail-label">시공일:</strong> <span class="erp-detail-value">{{ (rsd_schedule.get('construction', {}).get('date') or '')|schedule_datetime_display(rsd_schedule.get('construction', {}).get('time')) }}</span></div>
+                              <div class="mb-3"><strong class="erp-detail-label">특이사항:</strong> <span class="erp-detail-value">{{ rsd_memo or rsd_notes.get('measurement_note') or rsd_notes.get('phone_note') or rsd_notes.get('address_note') or '-' }}</span></div>
+                            </div>
+                          </div>
+                        </div>

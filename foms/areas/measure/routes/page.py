@@ -40,8 +40,8 @@ def erp_measurement_dashboard():
         ))
     screen = build_screen(get_db(), _read_look(filters, today))
     template = (
-        'measurement/partials/dashboard_fragment.html' if wants_erp_shell_tab_body(request)
-        else 'measurement/dashboard.html'
+        'measure/fragment.html' if wants_erp_shell_tab_body(request)
+        else 'measure/page.html'
     )
     started = time.perf_counter()
     response = make_response(render_template(template, **screen))

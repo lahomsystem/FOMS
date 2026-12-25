@@ -1,0 +1,36 @@
+/* 표 칸의 테두리와 너비, 금액 묶음, 담당자를 고르는 목록. 공용 표 규칙보다 세야 해서 표 이름을 앞에 붙인다. */
+.measurement-table td.meas-cell-line,
+.measurement-table th.meas-cell-line {
+  border-right: 1px solid #e0e0e0;
+}
+
+.measurement-table td.meas-cell-customer,
+.measurement-table th.meas-cell-customer {
+  min-width: 140px;
+}
+
+.measurement-table .meas-col-detail { width: 70px; }
+.measurement-table .meas-col-customer { width: 120px; }
+.measurement-table .meas-col-orderer { width: 110px; }
+.measurement-table .meas-col-address { width: 190px; }
+.measurement-table .meas-col-phone { width: 130px; }
+.measurement-table .meas-col-meas-time { width: 110px; }
+.measurement-table .meas-col-product { width: 190px; }
+.measurement-table .meas-col-manager { width: 200px; }
+
+.meas-amount-row {
+  max-width: 16rem;
+}
+
+.dropdown-menu.meas-manager-menu {
+  position: fixed;
+  z-index: 9999;
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.meas-manager-menu .meas-manager-menu__item {
+  padding: 8px 16px;
+  font-size: 0.95rem;
+}

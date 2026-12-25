@@ -8,6 +8,8 @@ export interface FakeKakao {
   calls: unknown[][];
   /** 지금 줌. 작을수록 크게 보인다. */
   level: number;
+  /** 지금 화면에 보이는 범위의 남서쪽과 북동쪽. 처음에는 온 세상이다. */
+  view: [number, number, number, number];
   /** 지도에 단 이벤트를 일으킨다. */
   fire(kind: string): void;
 }
@@ -38,6 +40,7 @@ const boundsText = (bounds: LatLngBounds): string => (bounds as Bounds).points.m
 /** 가짜 도구들이 함께 보는 것. */
 interface Screen {
   level: number;
+  view: FakeKakao['view'];
   /** 지도마다 그 지도가 그려진 칸. */
   elements: Map<KakaoMap, HTMLElement>;
   note(...what: unknown[]): void;
@@ -57,7 +60,10 @@ function mapOn(screen: Screen): KakaoMaps['Map'] {
       screen.note('setLevel', next, options?.anchor ? pointText(options.anchor) : null);
     }
     getCenter(): LatLng { return this.center; }
-    getBounds(): LatLngBounds { return new Bounds(new Point(-90, -180), new Point(90, 180)); }
+    getBounds(): LatLngBounds {
+      const [south, west, north, east] = screen.view;
+      return new Bounds(new Point(south, west), new Point(north, east));
+    }
     setBounds(bounds: LatLngBounds, ...padding: number[]): void { screen.note('setBounds', boundsText(bounds), ...padding); }
     panTo(point: LatLng): void { this.center = point; screen.note('panTo', pointText(point)); }
     panBy(dx: number, dy: number): void { screen.note('panBy', dx, dy); }
@@ -104,11 +110,13 @@ function lineOn(screen: Screen): KakaoMaps['Polyline'] {
 export function fakeKakao(level = 8): FakeKakao {
   const calls: unknown[][] = [];
   const listeners = new Map<string, (() => void)[]>();
-  const screen: Screen = { level, elements: new Map(), note: (...what) => { calls.push(what); } };
+  const screen: Screen = { level, view: [-90, -180, 90, 180], elements: new Map(), note: (...what) => { calls.push(what); } };
   return {
     calls,
     get level() { return screen.level; },
     set level(next) { screen.level = next; },
+    get view() { return screen.view; },
+    set view(next) { screen.view = next; },
     fire: (kind) => { (listeners.get(kind) ?? []).forEach((act) => { act(); }); },
     maps: {
       load: (done) => { done(); },

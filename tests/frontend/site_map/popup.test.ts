@@ -1,13 +1,12 @@
 /** 핀을 눌러 뜨는 창과 길 재기가 옛 지도와 같은지 본다. 옛것과 새것에 같은 주문을 주고 같은 차례로 누른다. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { annotateDuplicates } from '../../../frontend/site_map/kakao/marker-theme';
-import type { MapOrder, MapPin } from '../../../frontend/site_map/kakao/state';
+import type { MapOrder } from '../../../frontend/site_map/kakao/state';
 import { need, press, settled } from '../support/screen';
 import { cut, delayed, json, page, startServer } from '../support/server';
 import type { Reply } from '../support/server';
 import { fakeKakao } from './support/kakao';
-import { mapBox, runOldMap } from './support/old-map';
+import { freshMap, mapBox, runOldMap } from './support/old-map';
 
 const ROUTE = 'GET /api/calculate_route';
 const PILL = '.foms-kmap-pill';
@@ -33,8 +32,6 @@ interface Scene {
   popupAt?: Rect;
   /** 상세를 여는 법을 지도를 그리는 쪽이 정했는지. */
   ownDetail?: boolean;
-  /** 멀리 볼 때 화면에서 겹쳐 묶이는 주문인지. */
-  cluster?: boolean;
   route?: Reply;
 }
 type Steps = () => Promise<void>;
@@ -47,40 +44,10 @@ async function openOld(scene: Scene, orders: MapOrder[], onOpen: Open): Promise<
   await runOldMap().render(mapBox(), orders, scene.ownDetail ? { onOpenDetail: onOpen } : {});
 }
 
-/** 멀리 볼 때 여러 건을 접어 둔 핀이면 그 안의 주문. 앞의 것이 핀에 보인다. */
-function foldedIn(scene: Scene, pins: MapPin[]): MapPin[] | null {
-  if (scene.cluster) return [...pins].sort((a, b) => b.id - a.id);
-  return (scene.level ?? 8) > 5 && pins.every((made) => made.__dupSize > 1) ? pins : null;
-}
-
-/** 새 지도 그리기는 다른 파일의 몫이라, 핀을 놓고 누르면 창을 여는 일만 여기서 한다. */
 async function openNew(scene: Scene, orders: MapOrder[], onOpen: Open): Promise<void> {
-  vi.resetModules();
-  const [{ state }, { kakaoMaps }, popup] = await Promise.all([
-    import('../../../frontend/site_map/kakao/state'), import('../../../frontend/site_map/kakao/sdk'),
-    import('../../../frontend/site_map/kakao/popup'),
-  ]);
-  const { Map, LatLng } = kakaoMaps();
-  if (scene.ownDetail) state.onOpenDetail = onOpen;
-  else state.openDetail = onOpen;
-  state.mapEl = document.createElement('div');
-  state.mapEl.className = 'foms-kmap-canvas';
-  mapBox().append(state.mapEl);
-  state.map = new Map(state.mapEl, { center: new LatLng(0, 0), level: 8 });
-  annotateDuplicates(orders);
-  const folded = foldedIn(scene, orders);
-  for (const marker of folded?.slice(0, 1) ?? orders) {
-    const pill = document.createElement('div');
-    pill.className = 'foms-kmap-pill';
-    pill.addEventListener('click', () => {
-      const position = new LatLng(marker.latitude, marker.longitude);
-      if (!folded) popup.openPopup(marker, position);
-      else if (scene.cluster) popup.openGroupPopup(folded, position, { title: `주변 ${folded.length}건`, fitBounds: true });
-      else popup.openGroupPopup(folded, position);
-    });
-    state.mapEl.append(pill);
-    state.markerItems.push({ pill, marker, overlay: {} as never });
-  }
+  const { map, state } = await freshMap();
+  if (!scene.ownDetail) state.openDetail = onOpen;
+  await map.render(mapBox(), orders, scene.ownDetail ? { onOpenDetail: onOpen } : {});
 }
 
 /** 한쪽을 처음부터 끝까지 돌리고, 걸음마다 화면과 지도에 시킨 일을 적는다. */
@@ -200,13 +167,13 @@ describe.each([['PC', false], ['휴대폰', true]])('여러 건의 창 (%s)', (_
 
   it('주소가 다른 묶음은 모두 보이게 펼친다', async () => {
     const orders = [order(1, { latitude: 0.001, longitude: 0.001 }), order(2, { latitude: 0.002, longitude: 0.05 })];
-    const seen = await sameAsOld({ orders, phone, cluster: true }, [pin(), click('.foms-kmap-popup__expand')]);
+    const seen = await sameAsOld({ orders, phone }, [pin(), click('.foms-kmap-popup__expand')]);
     expect(seen.calls).toContainEqual(['setBounds', '0.001,0.001 ~ 0.002,0.05', 60, 60, 60, 60]);
   });
 
   it('주소는 달라도 자리가 같은 묶음은 그 자리를 키운다', async () => {
     const orders = [1, 2].map((id) => order(id, { latitude: 0.01, longitude: 0.01 }));
-    const seen = await sameAsOld({ orders, phone, cluster: true }, [pin(), click('.foms-kmap-popup__expand')]);
+    const seen = await sameAsOld({ orders, phone }, [pin(), click('.foms-kmap-popup__expand')]);
     expect(seen.calls).toContainEqual(['setLevel', 5, '0.01,0.01']);
   });
 

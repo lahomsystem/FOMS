@@ -1,0 +1,120 @@
+/* 담당자 칸과 실측 시간 칸의 색. */
+.manager-cell {
+  font-weight: 500;
+  text-align: center;
+}
+
+.measurement-manager-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.measurement-manager-editor__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #cfd5e3;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #212529;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.measurement-manager-editor__input:focus {
+  outline: none;
+  border-color: #4a7cff;
+  box-shadow: 0 0 0 3px rgba(74, 124, 255, 0.18);
+}
+
+.measurement-manager-editor__icon-btn {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 1px solid #d7dbe3;
+  border-radius: 8px;
+  background: #f5f7fa;
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.measurement-manager-editor__icon-btn:hover:not(:disabled) {
+  background: #e9eef5;
+  border-color: #c4ccda;
+  color: #374151;
+}
+
+.measurement-manager-editor__icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.measurement-manager-editor__icon-btn i {
+  pointer-events: none;
+  font-size: 0.72rem;
+}
+
+/* 다른 CSS 오버라이드 방지 */
+.manager-cell[style*="background-color"] {
+  color: #000000 !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+}
+
+/* hover 상태에서도 원래 배경색 유지 - Bootstrap table-hover 및 전역 CSS 오버라이드 */
+.table-hover tbody tr:hover .manager-cell,
+.table-hover tbody tr:hover .manager-cell[style*="background-color"],
+.manager-cell[style*="background-color"]:hover,
+tbody tr:hover td.manager-cell,
+tbody tr:hover .manager-cell,
+.table tbody tr:hover .manager-cell,
+div.table-responsive table.table tbody tr:hover td.manager-cell,
+div.table-responsive table.table.table-hover tbody tr:hover td.manager-cell {
+  background-color: inherit !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+  background: inherit !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+  color: #000000 !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+}
+
+/* 전역 tr:hover 스타일 오버라이드 */
+div.table-responsive table tbody tr:hover td.manager-cell[data-manager-bg-color] {
+  background-color: var(--manager-bg-color, inherit) !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+  background: var(--manager-bg-color, inherit) !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+  color: #000000 !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+}
+
+/* 실측 시간 셀: 오전/오후/종일 파스텔 배경 (색은 3개로 고정 - CSS 속성 선택자로 처리) */
+.meas-time-cell[data-daypart="am"] {
+  background-color: #e3f2fd;
+}
+
+.meas-time-cell[data-daypart="pm"] {
+  background-color: #fff3e0;
+}
+
+.meas-time-cell[data-daypart="allday"] {
+  background-color: #e8f5e9;
+}
+
+/* hover 시 tr:hover 전역 회색 오버라이드(.measurement-table.table-hover>tbody>tr:hover>*)에 덮이지 않도록 유지 */
+.table-hover tbody tr:hover td.meas-time-cell[data-daypart="am"],
+.measurement-table tbody tr:hover td.meas-time-cell[data-daypart="am"] {
+  background-color: #e3f2fd !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+}
+
+.table-hover tbody tr:hover td.meas-time-cell[data-daypart="pm"],
+.measurement-table tbody tr:hover td.meas-time-cell[data-daypart="pm"] {
+  background-color: #fff3e0 !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+}
+
+.table-hover tbody tr:hover td.meas-time-cell[data-daypart="allday"],
+.measurement-table tbody tr:hover td.meas-time-cell[data-daypart="allday"] {
+  background-color: #e8f5e9 !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */
+}

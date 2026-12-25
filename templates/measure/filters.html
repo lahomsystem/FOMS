@@ -1,0 +1,46 @@
+{# PC 표 위의 거르기.
+#}    <div class="erp-pro-card__header erp-pro-card__header--filter">
+      <form class="erp-pro-filter-form erp-pro-filter-form--inline-mobile erp-measurement-desktop-filters" method="get">
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">검색</label>
+          <input type="text" class="erp-pro-input" name="q" value="{{ search_q }}" placeholder="전체 검색...">
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">기준 날짜</label>
+          <input type="date" class="erp-pro-input" name="date" value="{{ selected_date }}" placeholder="전체">
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">기간 <span class="text-muted small">(최대 3개월)</span></label>
+          <div class="d-flex align-items-center gap-1">
+            <input type="date" class="erp-pro-input" name="date_from" id="measurement-date-from" value="{{ date_from }}" data-range-max-days="92">
+            <span class="text-muted">~</span>
+            <input type="date" class="erp-pro-input" name="date_to" id="measurement-date-to" value="{{ date_to }}">
+          </div>
+        </div>
+        {% if not (current_user and is_sales_freelancer()) %}{# 켜진 프리랜서: 실측 담당자 명단(직원 이름)을 안 보인다 — 담당자는 못 바꾸고(D21) 내 주문만 본다 #}<div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">담당자</label>
+          <select class="erp-pro-input" name="manager_filter">
+            <option value="">전체</option>
+            {% for opt in measurement_manager_options %}
+            <option value="{{ opt.name }}" {% if manager_filter and manager_filter|lower == opt.name|lower %}selected{% endif %}>{{ opt.name }}</option>
+            {% endfor %}
+          </select>
+        </div>{% endif %}
+        <div class="erp-pro-filter-actions">
+          <button class="erp-pro-btn erp-pro-btn--primary" type="submit">
+            <i class="fas fa-search"></i>
+            <span>조회</span>
+          </button>
+          {% if not (current_user and is_sales_freelancer()) %}{# 켜진 프리랜서: 지도 화면은 문지기가 막는다 #}<a class="erp-pro-btn erp-pro-btn--secondary"
+            href="/erp/measurement?{% if selected_date %}date={{ selected_date }}&{% endif %}q={{ search_q | urlencode }}&open_map=1">
+            <i class="fas fa-map"></i>
+            <span class="d-none d-sm-inline">지도</span>
+          </a>{% endif %}
+          <button class="erp-pro-btn erp-pro-btn--outline" type="button" id="btn-undated-measurement"
+            data-undated-trigger="measurement" data-undated-q="{{ search_q or '' }}">
+            <i class="fas fa-calendar-xmark"></i>
+            <span class="d-none d-sm-inline">실측일 미정</span>
+          </button>
+        </div>
+      </form>
+    </div>

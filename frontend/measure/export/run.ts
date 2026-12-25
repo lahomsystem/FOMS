@@ -4,7 +4,6 @@ import { captureMeasurementTable } from './capture';
 import { resolveExportDate } from './export-day';
 import type { ExportMode } from './export-day';
 import { findExportTable } from './find-table';
-import type { ExportSource } from './find-table';
 import { open as openSheet } from './save-sheet';
 
 /**
@@ -27,14 +26,13 @@ async function openSaveSheet(
 /** 표를 구해 그림으로 찍고 저장한다. 끝나면 단추를 처음 모습으로 돌린다. */
 async function runExport(btn: HTMLButtonElement, mode: ExportMode): Promise<void> {
     const originalText = btn.innerHTML;
-    let source: ExportSource | null = null;
 
     try {
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 저장 중...';
         btn.disabled = true;
 
         // 태블릿 가로 화면엔 표가 없다 — 그때는 표만 따로 받아 온다.
-        source = await findExportTable();
+        const source = await findExportTable();
         const sourceTable = source.table;
 
         if ((mode === 'glance' || source.doc !== document) && sourceTable.querySelectorAll('tr.measurement-row').length === 0) {
@@ -56,7 +54,6 @@ async function runExport(btn: HTMLButtonElement, mode: ExportMode): Promise<void
         console.error('이미지 저장 실패:', err);
         alert('이미지 저장 중 오류가 발생했습니다.\n' + (err instanceof Error && err.message ? err.message : String(err)));
     } finally {
-        if (source) source.release();
         btn.innerHTML = originalText;
         btn.disabled = false;
     }

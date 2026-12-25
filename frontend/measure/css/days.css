@@ -1,0 +1,118 @@
+/* 왼쪽 날짜 목록. */
+.measurement-panel-list {
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 14px 4px 4px;
+  scrollbar-gutter: stable;
+}
+
+.erp-scheduler-panel-col {
+  --erp-scheduler-panel-width: 380px;
+  flex: 0 0 auto;
+  width: min(var(--erp-scheduler-panel-width), 100%);
+  max-width: 100%;
+}
+
+.erp-scheduler-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.erp-measurement-table-col {
+  min-width: 0;
+}
+
+.measurement-panel-item {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #212529;
+  border: 1px solid #f1f3f5;
+  background: #ffffff;
+  margin-bottom: 6px;
+}
+
+.measurement-panel-item-oneline {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 6px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+}
+
+.erp-scheduler-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.erp-scheduler-panel-row .badge {
+  flex: 0 0 auto;
+}
+
+.measurement-panel-item-oneline .measurement-panel-date {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.measurement-panel-item-oneline .measurement-panel-day {
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.measurement-panel-item-oneline .badge-count {
+  font-size: 0.85rem;
+  min-width: 24px;
+  padding: 2px 5px;
+}
+
+.erp-scheduler-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.erp-scheduler-count--total {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+.erp-scheduler-count--regional {
+  background-color: #fd7e14;
+  color: #fff;
+}
+
+.erp-scheduler-count--metro {
+  background-color: #198754;
+  color: #fff;
+}
+
+.measurement-panel-item.is-selected {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.2);
+}
+
+.measurement-panel-item.is-weekend {
+  background: #fff7e6;
+}
+
+.measurement-panel-item.is-holiday {
+  background: #fff1f1;
+}
+
+.measurement-panel-item.is-today {
+  border-color: #198754;
+  box-shadow: 0 0 0 1px rgba(25, 135, 84, 0.25);
+}

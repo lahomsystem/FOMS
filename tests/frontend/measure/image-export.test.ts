@@ -60,7 +60,7 @@ const ROWS = row('가', '김') + '<tr class="measurement-manager-group-gap"><td>
 function tableHtml(rows: string): string {
   const cols = COLUMNS.map((key) => `<col data-col-key="${key}">`).join('');
   const heads = COLUMNS.map((key) => `<th data-col-key="${key}">${key}</th>`).join('');
-  return `<div class="erp-measurement-table-col"><style>.measurement-table { color: black }</style>
+  return `<div class="erp-measurement-table-col">
     <table id="t" class="measurement-table table table-sm table-hover align-middle"><colgroup>${cols}</colgroup>
     <thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -121,7 +121,7 @@ function openScreen(set: Setting): string[] {
 /** 그림 도구를 가짜로 둔다. 찍을 때 도구가 하듯 문서를 베껴 onclone 을 부른다. */
 function setLibrary(set: Setting, told: string[], page: Record<string, unknown>): void {
   const draw = (target: Element, options: { onclone(doc: Document): void }): Promise<unknown> => {
-    told.push(`찍기 ${target.outerHTML} ${JSON.stringify(options)} 틀 ${document.head.innerHTML}`);
+    told.push(`찍기 ${target.outerHTML} ${JSON.stringify(options)} `);
     if (set.drawFails !== undefined) return Promise.reject(set.drawFails as Error);
     const copy = document.implementation.createHTMLDocument('');
     copy.body.innerHTML = document.body.innerHTML;

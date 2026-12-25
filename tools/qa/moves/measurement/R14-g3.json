@@ -79,22 +79,27 @@
     "static/js/measurement/map-view-kakao.js:applyMarkerLayout"
    ]
   },
+  "frontend/site_map/kakao/pill.ts": {
+   "about": "지도에 찍는 핀 하나 만들기.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:buildPill"
+   ]
+  },
   "frontend/site_map/kakao/map.ts": {
    "about": "카카오 지도 그리기.",
    "from": [
     "static/js/measurement/map-view-kakao.js:keepMarkersInView",
     "static/js/measurement/map-view-kakao.js:clearOverlays",
-    "static/js/measurement/map-view-kakao.js:buildPill",
     "static/js/measurement/map-view-kakao.js:drawMarkers",
     "static/js/measurement/map-view-kakao.js:bindAutoRelayout",
     "static/js/measurement/map-view-kakao.js:ensureMap",
     "static/js/measurement/map-view-kakao.js:renderInto",
-    "static/js/measurement/map-view-kakao.js:@956 as window_FomsMapViewKakao_isUsable_956",
-    "static/js/measurement/map-view-kakao.js:@961 as window_FomsMapViewKakao_isActive_961",
-    "static/js/measurement/map-view-kakao.js:@968 as window_FomsMapViewKakao_warm_968",
-    "static/js/measurement/map-view-kakao.js:@976 as window_FomsMapViewKakao_render_976",
-    "static/js/measurement/map-view-kakao.js:@1000 as window_FomsMapViewKakao_updateMarkers_1000",
-    "static/js/measurement/map-view-kakao.js:@1012 as window_FomsMapViewKakao__debug_1012"
+    "static/js/measurement/map-view-kakao.js:@956 as isUsable",
+    "static/js/measurement/map-view-kakao.js:@961 as isActive",
+    "static/js/measurement/map-view-kakao.js:@968 as warm",
+    "static/js/measurement/map-view-kakao.js:@976 as render",
+    "static/js/measurement/map-view-kakao.js:@1000 as updateMarkers",
+    "static/js/measurement/map-view-kakao.js:@1012 as debug"
    ]
   }
  }
