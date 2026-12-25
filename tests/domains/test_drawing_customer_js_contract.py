@@ -24,14 +24,17 @@ JS_FILES = {
     "edit": "static/js/foms/drawing-revision-edit.js",
     "urgent": "static/js/foms/drawing-urgent-call-pc.js",
 }
+# fetch 를 부르지 않아 응답 검증 규약은 걸리지 않는 두 파일.
+SIGNAL_JS = "static/js/foms/drawing-customer-signal.js"
+SELF_SMS_JS = "static/js/foms/drawing-customer-send-self-sms.js"
 
 # 본문 ↔ 핀 자물쇠(test_drawing_mobile_asset_pin_freshness.ASSET_PIN_LOCK 와 같은 규칙).
 # 자산 본문을 고쳤다면 핀을 새 값으로 올리고 이 표의 (해시, 핀)을 함께 갱신한다 —
 # ?v= 붙은 정적 자산은 24시간 캐시돼 핀을 안 올리면 기기가 옛 JS 를 쓴다.
 JS_PIN_LOCK = {
-    "static/js/foms/drawing-customer-send.js": ("88e124d84f1c", "20261025a"),
-    "static/js/foms/drawing-customer-send-self-sms.js": ("d59f62156df3", "20261025a"),
-    "static/js/foms/drawing-customer-ok.js": ("28956a716768", "20261215h"),
+    "static/js/foms/drawing-customer-send.js": ("b61b97c1ace3", "20261225a"),
+    "static/js/foms/drawing-customer-send-self-sms.js": ("6c3f54ba309d", "20261225a"),
+    "static/js/foms/drawing-customer-ok.js": ("113e76d2fa05", "20261225a"),
     "static/js/foms/drawing-item-cancel.js": ("3d18a9c9f6df", "20261204a"),
     "static/js/foms/drawing-ok-scope.js": ("4627345913a8", "20261119s"),
     "static/js/foms/drawing-revision-edit.js": ("43d3ee5cb418", "20260930b"),
@@ -54,11 +57,11 @@ def _inline_script() -> str:
     return body[start:body.index("</script>", start)]
 
 
-@pytest.mark.parametrize("name", sorted(JS_FILES))
-def test_node_check(name):
+@pytest.mark.parametrize("rel", [*sorted(JS_FILES.values()), SIGNAL_JS, SELF_SMS_JS])
+def test_node_check(rel):
     node = shutil.which("node")
     assert node, "node must be on PATH for JS syntax checks"
-    proc = subprocess.run([node, "--check", str(ROOT / JS_FILES[name])], capture_output=True, text=True,
+    proc = subprocess.run([node, "--check", str(ROOT / rel)], capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
     assert proc.returncode == 0, proc.stderr or proc.stdout
 
@@ -75,6 +78,15 @@ def test_conventions(name):
     # C14: 확정·컨펌 뒤 ERP 대시보드로 보내지 않는다(도면 탭에 머문다).
     assert "/erp/dashboard?focus_order=" not in text and "open_quest" not in text
     assert len(text.splitlines()) <= 300, "JS 300줄 래칫"
+
+
+def test_signal_and_self_sms_bind_once():
+    """도면 작업실과 '내 할 일'이 같은 화면에서 두 번 실어도 하나만 남는다."""
+    assert "if (window.FOMSCustomerDialog) return;" in _read(SIGNAL_JS)
+    assert "if (window.__FOMS_DRAWING_CUSTOMER_SELF_SMS_BOUND) return;" in _read(SELF_SMS_JS)
+    for rel in (SIGNAL_JS, SELF_SMS_JS):
+        text = _read(rel)
+        assert "jQuery" not in text and 'style="' not in text and len(text.splitlines()) < 300
 
 
 def _fetch_outside_try(text: str) -> list[int]:
@@ -172,6 +184,12 @@ def test_js_body_and_pin_move_together():
         )
 
 
+def test_signal_loads_before_the_two_dialogs():
+    body = _read(DETAIL)
+    signal = body.index("drawing-customer-signal.js')")
+    assert signal < body.index("drawing-customer-send.js')") and signal < body.index("drawing-customer-ok.js')")
+
+
 def test_inline_script_c14_and_extras_guard():
     inline = _inline_script()
     assert "/erp/dashboard?focus_order=" not in inline and "open_quest" not in inline
@@ -183,8 +201,8 @@ def test_inline_script_c14_and_extras_guard():
 def test_send_success_shows_toast_before_reload():
     """성공하면 새로고침하므로, 그 전에 '보냈다' 알림을 띄우고 읽을 틈을 둔 뒤 새로고침한다."""
     js = _read(JS_FILES["send"])
-    ok_branch = js[js.index("result.sent === true"):]
-    ok_branch = ok_branch[:ok_branch.index("PRE_SEND_FAIL.indexOf")]
-    assert ok_branch.index("showToast(") < ok_branch.index("setTimeout(")
-    assert "window.location.reload(); }, 1800)" in ok_branch
+    submit = js[js.index("async function submit(root)"):js.index("async function send(root")]
+    # 다른 화면이 신호를 받았으면 알림도 새로고침도 하지 않는다.
+    assert submit.index("if (finished(root, doneText)) return;") < submit.index("showToast(") < submit.index("setTimeout(")
+    assert "window.location.reload(); }, 1800)" in submit
     assert "erp-pro-toast" in js

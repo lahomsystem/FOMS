@@ -23,7 +23,6 @@ from foms.services.partners.calendar_day_orders import own_orders_by_day
 from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.orders.dashboard_control_tower import (
     _construction_amounts,
-    _man_label,
     _month_first,
     _month_gap,
     _pill_label,
@@ -31,6 +30,7 @@ from foms.services.orders.dashboard_control_tower import (
     _weather_legend,
     _weather_window,
 )
+from foms.services.orders.glance_rules import man_label
 from foms.services.shipment.separate_day_counts import construction_counts_ours
 from foms.services.shipment.separate_install import separate_map
 from models import Order
@@ -94,7 +94,7 @@ def partner_construction_calendar(db, org_id: int, month: str | None = None,
                 "iso": iso, "day": day.day, "dow": col, "in_month": in_month,
                 "is_today": day == today, "is_past": day < today, "is_holiday": iso in holidays,
                 "count": count, "own": len(day_orders.get(iso, ())) if in_month else 0,
-                "amount_pill": _pill_label(amount), "amount_label": _man_label(amount),
+                "amount_pill": _pill_label(amount), "amount_label": man_label(amount),
             }
             cell.update(_weather_cell(wx_days.get(iso) if in_month else None))
             week.append(cell)
@@ -112,7 +112,7 @@ def partner_construction_calendar(db, org_id: int, month: str | None = None,
         "weeks": weeks,
         "construction_total": sum(int(v or 0) for v in cons_by.values()),
         "wx_legend": _weather_legend([c for w in weeks for c in w if c["in_month"] and c["wx"]]),
-        "own_amount_label": _man_label(month_amount) or "0원",
+        "own_amount_label": man_label(month_amount) or "0원",
         "own_total": len({row["id"] for rows in day_orders.values() for row in rows}),
         # 홈 대시보드 '오늘' 줄(우리 모바일 홈 오늘 요약 자리) — 이 달에 오늘이 있을 때만.
         "today": next(({"iso": c["iso"], "label": f"{first.month}/{c['day']} ({'일월화수목금토'[c['dow']]})",

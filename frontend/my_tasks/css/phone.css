@@ -1,0 +1,49 @@
+/* 휴대폰: 떠 있는 단추와 창. 창 틀과 줄의 바탕 모양은 휴대폰 홈 화면의 것(foms-tower__…)을 함께 쓴다. */
+.mytask-fab { position: fixed; left: var(--foms-space-4, 16px); bottom: calc(var(--foms-shell-bottom-nav-h, 72px) + var(--foms-space-4, 16px)); z-index: 1030; display: inline-flex; align-items: center; gap: 8px; height: var(--foms-shell-fab-size, 56px); padding: 0 16px; border: 1px solid var(--foms-color-brand-500, #5a67d8); border-radius: 999px; background: #fff; color: var(--foms-color-brand-800, #2a3374); box-shadow: 0 6px 18px rgba(17, 24, 39, .22); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; white-space: nowrap; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .15s, box-shadow .15s; }
+.mytask-fab[hidden] { display: none; }
+/* 끄는 중에 숫자가 새로 그려져도 손가락을 놓치지 않게 단추만 누름을 받는다. */
+.mytask-fab > * { pointer-events: none; }
+.mytask-fab.is-up { transform: scale(1.08); box-shadow: 0 16px 36px rgba(17, 24, 39, .4); cursor: grabbing; }
+.mytask-fab b { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--foms-color-brand-600, #4c51bf); color: #fff; font-size: calc(14px * var(--foms-fs, 1)); }
+.mytask-fab b.is-late { background: #dc2626; }
+[data-theme='dark'] .mytask-fab { background: var(--foms-surface-base, #1c1c1e); color: var(--foms-color-brand-200, #c5c9ff); }
+
+/* 창 */
+html.mytask-sheet-open body { overflow: hidden; }
+.mytask-sheet .foms-tower__sheet-panel:focus, .mytask-list:focus { outline: 0; }
+.mytask-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mytask-sheet .mytask-tabs .foms-tower__daytab.is-active { background: var(--foms-color-brand-600); }
+.mytask-tabs .foms-tower__daytab .foms-tower__daytab-n.is-late { background: #dc2626; color: #fff; opacity: 1; }
+.mytask-sheet .mytask-list { gap: 16px; align-content: start; }
+
+/* 할 일 줄 */
+.mytask-row { flex-wrap: wrap; }
+.mytask-row > .foms-tower__field-main { flex: 1 1 0; align-items: flex-start; min-width: 0; min-height: 56px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mytask-row .foms-tower__field-time { word-break: keep-all; }
+.mytask-row .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary); }
+.mytask-row.is-late .foms-tower__field-time, .mytask-plan.is-late .foms-tower__field-time { color: #b91c1c; }
+[data-theme='dark'] .mytask-row.is-late .foms-tower__field-time, [data-theme='dark'] .mytask-plan.is-late .foms-tower__field-time { color: #fca5a5; }
+.mytask-row .foms-tower__field-amt { font-size: calc(13px * var(--foms-fs, 1)); }
+.mytask-row.is-open { border-color: var(--foms-color-brand-500, #5a67d8); }
+.mytask-row.is-open .foms-tower__field-addr { white-space: normal; }
+.mytask-open { flex: 1 0 100%; min-width: 0; padding: 2px 12px 12px; }
+.mytask-pic { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--foms-border-default, #c1c7d0); border-radius: 10px; background: #fff; overflow: hidden; cursor: zoom-in; }
+.mytask-pic img { display: block; width: 100%; height: auto; }
+.mytask-pic-hint { position: absolute; right: 6px; bottom: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(17, 24, 39, .78); color: #fff; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; }
+.mytask-fact { margin: 8px 0 0; font-size: calc(13.5px * var(--foms-fs, 1)); line-height: 1.45; color: var(--foms-text-primary); word-break: keep-all; }
+.mytask-acts { display: flex; gap: 8px; margin-top: 10px; }
+body.erp-mobile-v2-layout .mytask-acts .foms-drawing-action-bar__btn { min-height: 52px; font-size: calc(13px * var(--foms-fs, 1)); text-decoration: none; cursor: pointer; }
+.mytask-open .mytask-order { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: -8px; font-size: calc(13.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-link); text-decoration: none; }
+
+/* 내 일정 줄 */
+.mytask-plan .foms-tower__field-time .foms-tower__mark { margin-right: 4px; }
+.mytask-plan .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: inherit; white-space: nowrap; }
+.mytask-undated { align-items: center; }
+/* 비어 있을 때 나오는 '연도-월-일' 글이 끝까지 보이는 폭 */
+.mytask-sheet .mytask-date input { width: calc(150px * var(--foms-fs, 1)); padding-inline: 8px; }
+[data-theme='dark'] .mytask-sheet .mytask-none { color: #fbbf24; }
+
+/* 아주 좁은 화면에서는 주문 번호를 자르지 않고 아랫줄로 내린다. */
+@media (max-width: 359.98px) {
+  .mytask-list .foms-tower__field-name { white-space: normal; }
+}

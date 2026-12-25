@@ -20,7 +20,7 @@ import logging
 from typing import Any, Iterable
 
 from flask import url_for
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Query, Session, selectinload
 
 from models import Order
@@ -35,7 +35,7 @@ from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from foms.services.erp_policy import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.measurement_dates import extract_all_measurement_dates
-from foms.services.measurement_read_model import apply_measurement_dashboard_order_scope
+from foms.services.measurement_read_model import measurement_dashboard_order_clause
 from foms.services.orders.status_constants import STATUS
 from foms.services.orders.manager_names import order_manager_match_names
 
@@ -111,30 +111,40 @@ def is_measurement_undated(order: Any) -> bool:
     return not extract_all_measurement_dates(order)
 
 
-def apply_measurement_undated_sql_scope(query: Query) -> Query:
-    """실측일 미정 목록의 SQL 모집단(상위집합)을 좁힌다.
+def measurement_undated_clause() -> Any:
+    """실측일 미정 목록의 SQL 모집단(상위집합) 조건.
 
     날짜 축은 절대 건드리지 않는다 — '추후통보' 텍스트 건이 빠지기 때문.
     상태·단계 축만 좁히고, 최종 판정은 파이썬(`is_measurement_undated`)이 한다.
+
+    반환값:
+        주문 표 한 곳 안의 SQLAlchemy 불리언 조건(다른 조회가 칸 하나로 함께 물을 수도 있다).
+    """
+    return and_(
+        Order.active_filter(),
+        measurement_dashboard_order_clause(),
+        # NULL 통과 필수: SQL NOT IN 은 NULL 행을 탈락시킨다.
+        or_(
+            Order.status.is_(None),
+            ~Order.status.in_(_EXCLUDED_STATUS_VALUES),
+        ),
+        # erp_stage_code 는 비ERP·미동기 주문에서 영원히 NULL 이다.
+        or_(
+            Order.erp_stage_code.is_(None),
+            ~Order.erp_stage_code.in_(EXCLUDED_STAGE_SQL_VALUES),
+        ),
+    )
+
+
+def apply_measurement_undated_sql_scope(query: Query) -> Query:
+    """실측일 미정 목록의 SQL 모집단(상위집합)을 좁힌다(조건은 :func:`measurement_undated_clause`).
 
     파라미터:
         query: `db.query(Order)` 기반 쿼리.
     반환값:
         필터가 적용된 쿼리.
     """
-    query = query.filter(Order.active_filter())
-    query = apply_measurement_dashboard_order_scope(query)
-    # NULL 통과 필수: SQL NOT IN 은 NULL 행을 탈락시킨다.
-    query = query.filter(or_(
-        Order.status.is_(None),
-        ~Order.status.in_(_EXCLUDED_STATUS_VALUES),
-    ))
-    # erp_stage_code 는 비ERP·미동기 주문에서 영원히 NULL 이다.
-    query = query.filter(or_(
-        Order.erp_stage_code.is_(None),
-        ~Order.erp_stage_code.in_(EXCLUDED_STAGE_SQL_VALUES),
-    ))
-    return query
+    return query.filter(measurement_undated_clause())
 
 
 def resolve_manager_name(order: Any) -> str:

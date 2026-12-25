@@ -1,0 +1,65 @@
+/* PC: 손잡이와 서랍. 모양은 도면팀 서랍(dwrd) 것을 그대로 쓰고 다른 것만 여기에 적는다. */
+
+/* 손잡이는 도면팀 손잡이(58%)보다 아래. 닫힌 손잡이는 도면팀 서랍 밑에, 열린 서랍은 도면팀 손잡이 위에 온다. */
+.mytask-desk .dwrd-tab { top: 78%; z-index: 1039; }
+.mytask-desk .dwrd-tab.is-open,
+.mytask-desk .dwrd-drawer { z-index: 1041; }
+/* 도면팀 손잡이가 함께 있으면(관리자) 겹치지 않게 그 아래로 내리고, 낮은 화면에서는 위로 올린다. */
+body:has([data-dwrd-root]:not([hidden])) .mytask-desk .dwrd-tab { top: max(78%, calc(58% + 232px * var(--foms-fs, 1))); }
+@media (max-height: 799.98px) {
+  body:has([data-dwrd-root]:not([hidden])) .mytask-desk .dwrd-tab { top: calc(58% - 232px * var(--foms-fs, 1)); }
+}
+
+/* 노트북 폭에서는 표가 화면 끝까지 와서, 손잡이를 옆 여백만큼 얇게 해 표의 칸을 가리지 않는다. 글자 크기는 그대로다. */
+@media (max-width: 1719.98px) {
+  .mytask-desk .dwrd-tab { width: 28px; border-radius: 10px 0 0 10px; }
+  .mytask-desk .dwrd-tab-cnt, .mytask-desk .dwrd-tab-urg { min-width: 22px; padding: 2px 0; border-radius: 8px; white-space: nowrap; }
+}
+
+/* 도면팀 서랍은 어두운 화면에서도 밝다. 좁은 화면에서 어둡게 연 뒤 넓힌 때를 위해 함께 쓰는 조각의 색도 밝게 묶는다. */
+[data-theme='dark'] .mytask-desk {
+  --foms-surface-base: #fff;
+  --foms-border-subtle: #dde1e6;
+  --foms-text-secondary: #4b525d;
+  --foms-color-danger-50: #fef2f2;
+  --foms-color-danger-600: #dc2626;
+  --foms-color-warning-50: #fffbeb;
+  --foms-color-warning-700: #b45309;
+  --foms-color-success-50: #ecfdf5;
+  --foms-color-success-600: #059669;
+}
+
+[data-theme='dark'] .mytask-desk .mytask-date input { --foms-input-bg: #f2f2f7; --foms-input-border: #e5e5ea; color: #212529; color-scheme: light; }
+.mytask-desk .dwrd-it-title { font-weight: 700; }
+.mytask-desk .mytask-st--late { border-color: #f87171; background: #fee2e2; color: #b91c1c; }
+.mytask-desk .mytask-ab--warn { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
+.mytask-desk .mytask-desk-order { display: inline-flex; align-items: center; justify-content: center; line-height: 1.5; text-decoration: none; }
+.mytask-desk .mytask-desk-order:hover { color: var(--dwrd-blue); }
+.mytask-desk .mytask-not-mine { align-self: center; font-size: calc(12.5px * var(--foms-fs, 1)); color: var(--dwrd-ink3); }
+
+/* 줄 오른쪽 작은 그림 */
+.mytask-desk .mytask-pen { align-self: flex-start; margin: 0; padding: 0; border: 0; background: none; }
+.mytask-desk .mytask-pen-thumb { display: block; border: 1px solid #cbd5e1; cursor: zoom-in; }
+
+/* 내 일정 */
+.mytask-desk .mytask-day { margin-top: 14px; font-size: calc(14px * var(--foms-fs, 1)); color: var(--dwrd-ink); }
+.mytask-desk .mytask-day:first-child { margin-top: 4px; }
+.mytask-desk .mytask-day.dwrd-sec--late, .mytask-desk .mytask-over { color: #b91c1c; }
+.mytask-desk .mytask-over { font-weight: 700; }
+.mytask-desk .dwrd-chips .dwrd-chip .mytask-risky { background: #dc2626; color: #fff; }
+.mytask-desk .mytask-chips { display: inline-flex; gap: 4px; }
+.mytask-desk .mytask-chip { font-size: calc(12px * var(--foms-fs, 1)); }
+.mytask-desk .mytask-go { color: inherit; text-decoration: none; }
+.mytask-desk .mytask-go:hover, .mytask-desk .mytask-fold a:hover b { text-decoration: underline; }
+.mytask-desk .mytask-date { flex-direction: row; align-items: center; gap: 8px; padding: 0; font-size: calc(13px * var(--foms-fs, 1)); }
+.mytask-desk .mytask-date input { width: calc(150px * var(--foms-fs, 1)); }
+.mytask-desk .dwrd-body:focus { outline: 0; }
+.mytask-desk .mytask-none { padding: 0; }
+.mytask-desk .mytask-fold { margin-top: 4px; border-color: #e2e8f0; background: #fff; }
+
+/* 일정 종류 그림. 휴대폰 홈 달력과 같다(망치 · 줄자 · 렌치) */
+.mytask-mark { display: inline-block; width: 11px; height: 11px; margin-right: 2px; background: no-repeat center / contain; }
+.mytask-mark--construction { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='3' width='15' height='6.5' rx='2.5' fill='%23ff9500'/%3E%3Crect x='10' y='9' width='4.5' height='12.5' rx='2.2' fill='%23ffc98a'/%3E%3C/svg%3E"); }
+.mytask-mark--measurement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='5' width='15' height='14' rx='5' fill='%23007aff'/%3E%3Ccircle cx='9.5' cy='12' r='3.2' fill='%23d6e8ff'/%3E%3Crect x='15' y='15' width='7' height='3.5' rx='1' fill='%237db8ff'/%3E%3C/svg%3E"); }
+.mytask-mark--as { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 2.5a5 5 0 0 0-4.6 6.9L3 17.3 6.7 21l7.9-7.9a5 5 0 0 0 6.9-4.6l-3.2 3.2-3.5-.8-.8-3.5z' fill='%2330b0a0'/%3E%3C/svg%3E"); }
+.mytask-desk .mytask-stale { margin-bottom: 8px; }

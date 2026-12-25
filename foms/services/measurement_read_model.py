@@ -25,22 +25,25 @@ from foms.services.measurement_dates import extract_all_measurement_dates
 from foms.services.common.business_calendar import get_holidays_kr
 
 
+def measurement_dashboard_order_clause() -> object:
+    """:func:`apply_measurement_dashboard_order_scope` 의 조건만 — 주문을 고르는 다른 조회가 칸 하나로 함께 물을 때 쓴다."""
+    return or_(
+        and_(
+            Order.is_regional != True,
+            ~Order.status.in_(['SELF_MEASUREMENT', 'SELF_MEASURED']),
+        ),
+        Order.is_self_measurement == True,
+        Order.is_regional == True,
+    )
+
+
 def apply_measurement_dashboard_order_scope(query):
     """실측 대시보드·지도·summary API 공통 주문 범위 필터.
 
     자가실측 상태(SELF_MEASUREMENT/SELF_MEASURED)는 is_self_measurement 또는
     is_regional 플래그가 있는 주문만 포함한다. 지방주문(is_regional)도 실측 대시보드에 표시.
     """
-    return query.filter(
-        or_(
-            and_(
-                Order.is_regional != True,
-                ~Order.status.in_(['SELF_MEASUREMENT', 'SELF_MEASURED']),
-            ),
-            Order.is_self_measurement == True,
-            Order.is_regional == True,
-        )
-    )
+    return query.filter(measurement_dashboard_order_clause())
 
 
 def measurement_schedule_on_dates(dates) -> object:

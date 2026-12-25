@@ -1,6 +1,8 @@
 """컨트롤 타워 준비도/잔금 분류기 계약 테스트 (DB 불필요, 순수 함수)."""
 
 from foms.services.orders import dashboard_control_tower as ct
+from foms.services.orders.balance_due import balance_due, balance_remaining, to_int
+from foms.services.orders.glance_rules import business_window_dates, items_label, man_label
 
 
 class _Order:
@@ -14,25 +16,34 @@ class _Order:
 
 
 def test_to_int_parses_money_strings():
-    assert ct._to_int("1,410,000원") == 1410000
-    assert ct._to_int(5000) == 5000
-    assert ct._to_int("  300000 ") == 300000
+    assert to_int("1,410,000원") == 1410000
+    assert to_int(5000) == 5000
+    assert to_int("  300000 ") == 300000
 
 
 def test_to_int_rejects_invalid():
-    assert ct._to_int(None) is None
-    assert ct._to_int("없음") is None
-    assert ct._to_int(True) is None  # bool은 금액이 아님
+    assert to_int(None) is None
+    assert to_int("없음") is None
+    assert to_int(True) is None  # bool은 금액이 아님
 
 
 def test_balance_remaining_prefers_explicit_fields():
-    assert ct._balance_remaining({"pricing": {"balance": "1,410,000"}}) == 1410000
-    assert ct._balance_remaining({"totals": {"balance": 50000}}) == 50000
+    assert balance_remaining({"pricing": {"balance": "1,410,000"}}) == 1410000
+    assert balance_remaining({"totals": {"balance": 50000}}) == 50000
 
 
 def test_balance_remaining_none_when_unknown():
-    assert ct._balance_remaining({}) is None
-    assert ct._balance_remaining({"pricing": {}, "totals": {}}) is None
+    assert balance_remaining({}) is None
+    assert balance_remaining({"pricing": {}, "totals": {}}) is None
+
+
+def test_balance_due_is_zero_once_confirmed():
+    """[잔금 확인]을 누르면 금액 칸은 그대로여도 받을 잔금은 0 이다. 취소하면(False) 다시 잡힌다."""
+    sd = {"pricing": {"balance": 480000}}
+    assert balance_due(sd) == 480000 and balance_due({}) == 0
+    assert balance_due({**sd, "payment": {"balance_confirmed": True}}) == 0
+    assert balance_due({**sd, "payment": {"balance_confirmed": False}}) == 480000
+    assert balance_due({**sd, "payment": {"deposit_confirmed": True}}) == 480000  # 계약금 확인은 상관없다
 
 
 def test_measure_readiness_warns_when_unassigned():
@@ -67,23 +78,25 @@ def test_construction_readiness_warns_on_outstanding_balance():
     sd = {"pricing": {"balance": 480000}}
     state, label = ct._construction_readiness(_Order(erp_stage_code="CONSTRUCTION", structured_data=sd), sd, day_offset=5)
     assert state == "warn" and label == "잔금 48만"
+    paid = {**sd, "payment": {"balance_confirmed": True}}
+    assert ct._construction_readiness(_Order(erp_stage_code="CONSTRUCTION", structured_data=paid), paid, day_offset=5) == ("ok", "")
 
 
 def test_man_label_rounds_to_man_and_eok():
-    assert ct._man_label(None) == ""
-    assert ct._man_label(0) == ""
-    assert ct._man_label(34_700_000) == "3,470만"
-    assert ct._man_label(123_000_000) == "1억 2,300만"
-    assert ct._man_label(200_000_000) == "2억"
-    assert ct._man_label(4_000) == "4,000원"
+    assert man_label(None) == ""
+    assert man_label(0) == ""
+    assert man_label(34_700_000) == "3,470만"
+    assert man_label(123_000_000) == "1억 2,300만"
+    assert man_label(200_000_000) == "2억"
+    assert man_label(4_000) == "4,000원"
 
 
 def test_time_group_and_items_label():
     assert [ct._time_group(t) for t in ("09:00", "오전", "13:00", "3~4시", "오후", "종일", None, "미정")] == [
         "오전", "오전", "오후", "오후", "오후", "종일", "시간 미정", "시간 미정",
     ]
-    assert ct._items_label({"items": [{"product_name": "붙박이장"}, {"product_name": "화장대"}, {}]}) == "붙박이장 외 1"
-    assert ct._items_label({"items": []}) == ""
+    assert items_label({"items": [{"product_name": "붙박이장"}, {"product_name": "화장대"}, {}]}) == "붙박이장 외 1"
+    assert items_label({"items": []}) == ""
 
 
 def test_risk_group_shape():
@@ -171,7 +184,7 @@ def test_month_first_clamps_bad_or_far_months():
 def test_business_window_dates_includes_today_excludes_far():
     import datetime
     today = datetime.date(2026, 6, 9)  # 화요일
-    dates = ct._business_window_dates(today, max_business_days=3, window_days=10)
+    dates = business_window_dates(today, max_business_days=3, window_days=10)
     assert today.isoformat() in dates  # D-0 포함
     assert (today + datetime.timedelta(days=10)).isoformat() not in dates  # 영업일 D-3 초과 제외
 
@@ -183,6 +196,15 @@ def test_risk_balance_due_targets_own_risk_key():
     assert g is not None
     assert g["count"] == 2  # 잔금>0 인 건만
     assert g["filter"] == {"risk": "balance_due"}  # construction_unready와 분리
+
+
+def test_risk_balance_due_leaves_out_confirmed_balance():
+    """[잔금 확인]한 주문은 카드 건수 · 글 · 착지 목록에서 모두 빠진다."""
+    paid = _order_with_balance(1, 100000)
+    paid.structured_data["payment"] = {"balance_confirmed": True}
+    base = _FakeQuery([paid, _order_with_balance(3, 50000)])
+    assert ct._ids_balance_due(base, ["2026-06-10"]) == [3]
+    assert ct._risk_balance_due(_FakeQuery([paid]), ["2026-06-10"]) is None
 
 
 def test_risk_construction_unready_distinct_from_balance_due():

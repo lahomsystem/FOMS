@@ -1,0 +1,243 @@
+"""영업 '내 할 일'이 화면과 주고받는 값의 모양.
+
+날짜는 `YYYY-MM-DD`, 시각은 `YYYY-MM-DDTHH:MM` 이고 모두 한국 시각이다. 모르면 빈 글이다.
+"""
+
+from __future__ import annotations
+
+from typing import Literal, TypedDict
+
+__all__ = [
+    "AsAction",
+    "AsDrawing",
+    "Confirm",
+    "ConfirmAction",
+    "ConfirmState",
+    "Counts",
+    "DrawingFile",
+    "MyTasks",
+    "Payment",
+    "ScheduleKind",
+    "ScheduleRow",
+    "Tag",
+    "UndatedRow",
+    "Unowned",
+    "Unplanned",
+    "Waiting",
+]
+
+#: 고객에게 보냈는지. 나갔는지 모름 · 보냄 · 링크만 만듦 · 더 온 도면을 안 보냄 · 실패 · 안 보냄.
+ConfirmState = Literal["unsure", "sent", "link", "append", "failed", "unsent"]
+
+#: 고객 컨펌 줄에서 누를 수 있는 일. 보내기 · 수정 요청 · 고객컨펌 완료.
+ConfirmAction = Literal["send", "revise", "confirm"]
+
+#: AS 도면 줄에서 누를 수 있는 일. 확인 · 수정 요청.
+AsAction = Literal["confirm", "revise"]
+
+#: 일정의 종류. 시공 · 실측 · AS.
+ScheduleKind = Literal["construction", "measurement", "as"]
+
+#: 일정 줄에 붙이는 딱지의 (색, 글). 색은 급함(risk) · 살펴볼 것(warn) · 다 됨(ok) 셋이다.
+Tag = tuple[Literal["risk", "warn", "ok"], str]
+
+
+class DrawingFile(TypedDict):
+    """도면 한 장.
+
+    Attributes:
+        no: 화면에 적는 차례(1부터).
+        key: 저장된 파일의 열쇠. 수정 요청에서 고를 도면을 가리킬 때 쓴다.
+        name: 파일 이름.
+        thumb: 줄에 보일 작은 그림의 주소. PDF 면 PDF 그림의 주소다.
+        view: 크게 볼 때의 주소.
+        download: 내려받는 주소.
+        pdf: PDF 파일인지.
+    """
+
+    no: int
+    key: str
+    name: str
+    thumb: str
+    view: str
+    download: str
+    pdf: bool
+
+
+class Counts(TypedDict):
+    """단추에 적을 숫자.
+
+    Attributes:
+        todo: 할 일의 수(AS 도면 확인 + 고객 컨펌 + 잔금).
+        late: 그 가운데 늦은 고객 컨펌의 수.
+        risky: 시공일이 지났거나 코앞인데 할 일이 남은 주문의 수.
+    """
+
+    todo: int
+    late: int
+    risky: int
+
+
+class AsDrawing(TypedDict):
+    """확인할 AS 도면 한 건.
+
+    Attributes:
+        round: 몇 번째 AS 도면인지('1차').
+        came_at: 도면팀이 보낸 시각.
+        what: 부탁한 글. 고쳐 달라고 한 뒤 다시 온 도면이면 그때 적은 글이다.
+        visit: AS 방문일. 오늘 이후 가장 가까운 날이고, 없으면 지난 7일 안의 방문일이다.
+        can: 이 사람이 누를 수 있는 일. 비었으면 지정된 담당자가 아니다.
+    """
+
+    id: int
+    name: str
+    phone: str
+    round: str
+    came_at: str
+    what: str
+    visit: str
+    files: list[DrawingFile]
+    can: list[AsAction]
+
+
+class Confirm(TypedDict):
+    """고객 컨펌을 기다리는 주문 한 건.
+
+    Attributes:
+        round: 몇 번째 도면인지('2차').
+        state: 고객에게 보냈는지.
+        since: 며칠째인지 세기 시작한 시각.
+        days: 그날부터 오늘까지의 날수. 세는 날을 모르면 `None`.
+        just_now: 세는 시각이 한 시간 안인지.
+        late: 이틀이 지났는지.
+        sub: 둘째 줄 글. 날수는 넣지 않는다.
+        due: 시공일. 오늘 이후 가장 가까운 날이고, 없으면 마지막으로 지난 날이다.
+        can: 이 사람이 누를 수 있는 일. 비었으면 지정된 담당자가 아니다.
+    """
+
+    id: int
+    name: str
+    phone: str
+    round: str
+    state: ConfirmState
+    since: str
+    days: int | None
+    just_now: bool
+    late: bool
+    sub: str
+    due: str
+    files: list[DrawingFile]
+    can: list[ConfirmAction]
+
+
+class Payment(TypedDict):
+    """잔금을 다 못 받은 주문 한 건.
+
+    Attributes:
+        amount: 남은 잔금('48만').
+        due: 시공일. 시공이 끝난 주문이면 시공한 날이다.
+        item: 품목('붙박이장 외 1').
+    """
+
+    id: int
+    name: str
+    phone: str
+    amount: str
+    due: str
+    item: str
+
+
+class Waiting(TypedDict):
+    """도면팀이 그리고 있는 주문 한 건. `days` 와 `just_now` 는 `Confirm` 과 같은 뜻이다."""
+
+    id: int
+    name: str
+    days: int | None
+    just_now: bool
+
+
+class ScheduleRow(TypedDict):
+    """잡힌 일정 한 줄.
+
+    Attributes:
+        item: 시공 · 실측은 품목, AS 는 접수 내용 첫 줄, 영업이 전달하는 AS 는 '영업 전달'.
+        tags: 시공은 남은 일을 모두, AS 는 확인할 도면이 있을 때만 적는다. 실측은 늘 비어 있다.
+    """
+
+    date: str
+    kind: ScheduleKind
+    id: int
+    name: str
+    phone: str
+    item: str
+    address: str
+    tags: list[Tag]
+
+
+class UndatedRow(TypedDict):
+    """날짜를 아직 못 정한 주문 한 줄.
+
+    Attributes:
+        can_set: 이 자리에서 날짜를 넣을 수 있는지. 시공일만 넣을 수 있다.
+    """
+
+    kind: ScheduleKind
+    id: int
+    name: str
+    item: str
+    can_set: bool
+
+
+class Unplanned(TypedDict):
+    """실측한 지 한 달이 넘도록 시공일이 없는 주문 한 건.
+
+    Attributes:
+        measured: 실측한 날. 자가실측이라 날이 없으면 지금 단계가 된 날이다.
+    """
+
+    id: int
+    name: str
+    phone: str
+    measured: str
+    item: str
+
+
+class Unowned(TypedDict):
+    """시공이 안 끝났는데 챙길 담당이 없는 주문 한 건.
+
+    Attributes:
+        manager: 담당 칸에 적힌 이름. 비었으면 빈 글이다.
+        due: 다가오는 시공일. 없으면 마지막으로 지난 시공일이고, 그것도 없으면 빈 글이다.
+    """
+
+    id: int
+    name: str
+    manager: str
+    due: str
+
+
+class MyTasks(TypedDict):
+    """'내 할 일' 창 하나에 담는 것 전부.
+
+    Attributes:
+        payments: 곧 시공인데 잔금이 남은 주문.
+        overdue: 시공일이 지났는데 시공이 안 끝난 주문. 제품마다 시공일이 다르면 일정에도 함께 나올 수 있다.
+        unpaid_after: 시공은 끝났는데 잔금이 남은 주문.
+        schedule: 오늘부터 잡힌 일정.
+        undated: 날짜를 아직 못 정한 주문.
+        unplanned: 실측한 지 한 달이 넘도록 시공일이 없는 주문.
+        unowned: 누구의 창에도 안 나오는 주문. 관리자에게만 준다.
+    """
+
+    today: str
+    counts: Counts
+    as_drawings: list[AsDrawing]
+    confirms: list[Confirm]
+    payments: list[Payment]
+    waiting: list[Waiting]
+    overdue: list[ScheduleRow]
+    unpaid_after: list[Payment]
+    schedule: list[ScheduleRow]
+    undated: list[UndatedRow]
+    unplanned: list[Unplanned]
+    unowned: list[Unowned]

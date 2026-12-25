@@ -18,8 +18,8 @@ from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import can_modify_domain
-from foms.api.drawing.draftsman_receipt_authz import can_confirm_drawing_receipt, is_drawing_team_user
 from foms.services.erp_permissions import can_edit_erp
+from foms.services.drawing.receipt_authz import can_confirm_drawing_receipt, is_drawing_team_user
 from foms.services.orders.drawing_confirm_partial import PartialConfirmError, plan_partial_confirm
 from foms.services.orders.drawing_receipt_command import (
     advance_receipt_stage,
