@@ -41,6 +41,7 @@ test.each<[string, unknown]>([
   ['길이가 줄마다 오지 않은 답', { ...plain, rows: [without(main, 'width_unit_mm'), addon], width_hints: { P1: { total_mm: 3120, formula: '3,120mm', mismatch: ['몰딩: 본품 몰딩 · 추가 무몰딩'] } } }],
   ['세어 둔 총폭도 없는 답', { ...plain, rows: [without(main, 'width_unit_mm'), addon] }],
   ['수량과 이름과 사양이 없는 길이', { ...plain, rows: [without(main, 'quantity', 'width_label', 'width_axes'), without(addon, 'quantity', 'width_axes'), { ...addon, link_id: 14, width_label: '연장' }] }],
+  ['본품 길이가 0 인 주문', { ...plain, rows: [{ ...main, width_unit_mm: 0 }, addon] }],
   ['같은 사양 차이가 두 번인 주문', { ...plain, rows: [main, addon, { ...addon, link_id: 14 }] }],
   ['모르는 금액만 있는 묶음', { ...plain, rows: [{ ...main, amount: null }] }],
   ['0원과 모름이 섞인 묶음', { ...plain, rows: [{ ...main, amount: 0 }, { ...addon, amount: undefined }] }],

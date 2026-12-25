@@ -93,7 +93,7 @@ def naver_ingest_triage_detail() -> str:
     household = _group_of_link(db, link)
     member_rows = _member_rows(db, household)
     return render_template(
-        "admin/partials/naver_workbench_detail.html",
+        "naver_desk/pane/detail.html",
         detail=_triage_pane(db, link, with_candidates=False),
         member_rows=member_rows,
         coupon_summary=_coupon_summary(member_rows),

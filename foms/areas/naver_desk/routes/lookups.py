@@ -37,7 +37,7 @@ def naver_ingest_order_search(link_id: int) -> str:
     if link is None:
         abort(404)
     return render_template(
-        "admin/partials/naver_workbench_seek.html",
+        "naver_desk/pane/seek.html",
         seek=search_orders_for_attach(db, link, query=request.args.get("q", "")),
         seek_link_id=link_id,
     )

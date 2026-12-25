@@ -22,6 +22,8 @@ export interface Setup {
   /** 처음에는 주문 화면이 없다. `arrive` 로 끼워 넣는다. */
   isLate?: boolean;
   phone?: boolean;
+  /** `arrive` 로 온 화면에서 빼 둘 요소의 id. */
+  without?: string;
 }
 
 export interface Side {
@@ -188,6 +190,7 @@ function handOf(log: string[], widths: { run: () => void }[]): Side {
     async arrive(setup) {
       const holder = document.createElement('main');
       holder.innerHTML = orderScreen(setup);
+      if (setup.without) holder.querySelector(`#${setup.without}`)?.remove();
       document.body.textContent = '';
       document.body.appendChild(holder);
       setWidth(setup.width ?? 1000);

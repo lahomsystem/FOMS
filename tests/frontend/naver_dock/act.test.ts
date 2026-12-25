@@ -1,7 +1,7 @@
 /** 네이버 창에서 누르고 고르는 일이 옛 화면과 같은지 본다. */
 
 import { describe, expect, test, vi } from 'vitest';
-import { addon, items, loose, main, plain, twice } from './samples';
+import { addon, couponView, items, loose, main, plain, twice } from './samples';
 import { same } from './twin';
 import type { Side } from './twin';
 
@@ -196,6 +196,25 @@ describe('자리', () => {
 });
 
 describe('화면 갈아 끼우기', () => {
+  test.each(['erpNaverDockDrawer', 'erpNaverDockFab', 'erp-coupon-box', 'erp-coupon-line', 'erp-coupon-icon', 'naver-origin-data', 'form'])('%s 이 없는 화면에서도 멈추지 않는다', async (missing) => {
+    await same({ payload: { ...plain, coupon_view: couponView }, isLate: true }, async (side) => {
+      await side.arrive({ payload: { ...plain, coupon_view: couponView }, without: missing, width: 1500 });
+      await side.resize(1000);
+      await side.key('Escape');
+    });
+  });
+
+  test('넣은 칸이 바뀌었다고 주문 화면에도 알린다', async () => {
+    const heard: string[] = [];
+    const listen = (event: Event): void => { heard.push(`${event.type} ${(event.target as Element).id}`); };
+    window.addEventListener('input', listen);
+    window.addEventListener('change', listen);
+    await same({ payload: plain, items: items({}) }, async (side) => { await side.click(chip('color')); });
+    window.removeEventListener('input', listen);
+    window.removeEventListener('change', listen);
+    expect(heard).toEqual(['input color-0', 'change color-0', 'input color-0', 'change color-0']);
+  });
+
   test('나중에 온 주문도 그리고, 떠났다 오면 새 주문을 그린다', async () => {
     const next = { ...twice, coupon_view: { tone: 'naver', line: '쿠폰' } };
     const log = await same({ payload: plain, isLate: true }, async (side) => {

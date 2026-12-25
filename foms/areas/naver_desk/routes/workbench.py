@@ -131,7 +131,7 @@ def _render_workbench(db) -> str:
         pane = _pane_context(db, pane_link, visible=visible)
     with phase("wb_template"):
         return render_template(
-            "admin/naver_workbench.html",
+            "naver_desk/workbench.html",
             active_tab=active_tab,
             active_filter=active_filter,
             active_sort=active_sort,
@@ -170,7 +170,7 @@ def naver_ingest_triage_pane() -> Any:
     with phase("wb_pane_ctx"):
         pane_ctx = _pane_context(db, link)
     _t0 = time.perf_counter()
-    response = make_response(render_template("admin/partials/naver_workbench_pane.html",
+    response = make_response(render_template("naver_desk/pane/pane.html",
                                              **pane_ctx))
     apply_ept_b7_render_headers(response, route_id="naver_ingest_triage_pane",
                                 render_ms=(time.perf_counter() - _t0) * 1000.0)

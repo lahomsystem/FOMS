@@ -76,7 +76,7 @@
 
 /* 휴대폰에서는 떠 있는 단추 대신 폼 위의 '네이버 수집' 표시를 눌러 서랍을 연다. */
 body.erp-mobile-v2-layout .erp-naver-dock-fab {
-  display: none;
+  display: none !important; /* noqa: FOMS1 — 휴대폰에서는 자리를 다시 정해 단추를 켜도 늘 숨긴다 */
 }
 
 /* 네이버의 초록. 누를 수 있는 자리임을 색으로도 알린다. */
