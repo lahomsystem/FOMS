@@ -11,7 +11,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import foms.services.orders.as_drawing_notify as notify_mod
 from db import db_session
 from foms.services.orders import as_drawing as asd
 from models import Notification, Order, OrderAttachment, SecurityLog
@@ -25,6 +24,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     _user,
 )
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.drawing_as_paths import patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 _PC_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130"}
@@ -47,7 +47,7 @@ def _row(html: str, oid: int) -> str:
 
 def test_request_opens_waiting_round_without_reregistering_as(client, monkeypatch):
     pushed: list = []
-    monkeypatch.setattr(notify_mod, "enqueue_push_for_notification",
+    monkeypatch.setattr(*patch_target("enqueue_push"),
                         lambda nid, db=None: pushed.append(db_session.get(Notification, nid).notification_type))
     admin = _user("asq_admin1", role="ADMIN", team="CS")
     drafter = _user("asq_draw1")

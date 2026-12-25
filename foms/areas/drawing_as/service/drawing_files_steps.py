@@ -9,10 +9,10 @@ from typing import Any, Iterable
 
 from werkzeug.datastructures import FileStorage
 
+from foms.areas.drawing_as.queries.order import whole_order
 from foms.areas.drawing_as.service.drawing_files import check_file, display_name
 from foms.areas.drawing_base.service.key_safety import split_deletable_keys
 from foms.core.files import get_storage
-from models import Order
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ def _delete_unused(db: Any, order_id: int, keys: list[str]) -> None:
     """주문이 쓰지 않는 파일만 저장소에서 치운다. 차수 · 이력 · 첨부가 쓰는 key 면 남긴다(저장이 됐는지 모를 때도 안전하다)."""
     try:
         db.expire_all()
-        order = db.get(Order, order_id)
+        order = whole_order(db, order_id)
         sd = order.structured_data if order is not None else {}
         deletable, _kept = split_deletable_keys(db, order_id, sd, keys, scope="drawing")
     except Exception as exc:  # noqa: BLE001 — 정리만 못 했다. 화면에 답할 결과는 그대로다

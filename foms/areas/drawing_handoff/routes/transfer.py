@@ -49,7 +49,9 @@ def api_order_transfer_drawing(order_id):
         # 완료 주문 AS 도면: 마법사 [저장] 창
         # '도면 발송'은 AS 도면 보내기로 잇는다 — 원래 최종 도면은 바뀌지 않는다(transfer-pending 과 같은 길).
         if pending_sheet_ids and is_as_drawing_stage(order):
-            return transfer_pending_as(db, order, current_user, data.get('note', ''))
+            return transfer_pending_as(db, order, current_user, data.get('note', ''),
+                                       if_match=request.headers.get("If-Match"),
+                                       idempotency_key=request.headers.get("Idempotency-Key"))
         manual_files = list(data.get('files') or [])
         pending_files = []
         if pending_sheet_ids:

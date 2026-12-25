@@ -22,6 +22,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     _user,
     storage,
 )
+from tests.support.drawing_as_paths import patch_target
 
 
 class _FakeStorage:
@@ -211,13 +212,18 @@ def test_customer_share_link_never_shows_as_drawing(client, storage, monkeypatch
 # 폰 알림(2026-11-12) — 원래 도면 규칙: 부탁 · 도착 · 수정 요청은 폰에도, 접수 · 확인은 벨만
 # --------------------------------------------------------------------------
 
+def _catch_push(monkeypatch, catch):
+    """폰 알림을 가짜로 받는다. AS 접수(/as/register)는 새 코드로 켜도 옛 알림 모듈을 불러 두 자리를 함께 바꾼다."""
+    monkeypatch.setattr("foms.services.orders.as_drawing_notify.enqueue_push_for_notification", catch)
+    monkeypatch.setattr(*patch_target("enqueue_push"), catch)
+
+
 def test_phone_push_only_for_request_transfer_revision(client, storage, monkeypatch):
-    import foms.services.orders.as_drawing_notify as notify_mod
     from models import Notification
 
     pushed: list = []
-    monkeypatch.setattr(notify_mod, "enqueue_push_for_notification",
-                        lambda nid, db=None: pushed.append(db_session.get(Notification, nid).notification_type))
+    _catch_push(monkeypatch,
+                lambda nid, db=None: pushed.append(db_session.get(Notification, nid).notification_type))
     drafter = _user("asr_push_draw")
     sales = _user("asr_push_sales", team="SALES")
     admin = _user("asr_push_admin", role="ADMIN", team="CS")
@@ -254,10 +260,8 @@ def test_phone_push_only_for_request_transfer_revision(client, storage, monkeypa
 
 
 def test_flow2_registration_notice_stays_bell_only(client, storage, monkeypatch):
-    import foms.services.orders.as_drawing_notify as notify_mod
-
     pushed: list = []
-    monkeypatch.setattr(notify_mod, "enqueue_push_for_notification", lambda nid, db=None: pushed.append(nid))
+    _catch_push(monkeypatch, lambda nid, db=None: pushed.append(nid))
     drafter = _user("asr_push_draw2")
     oid = _order(name="폰알림흐름2")
     _as(client, drafter)

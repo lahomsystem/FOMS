@@ -1,0 +1,74 @@
+{
+ "foms/api/drawing/as_drawing.py:_run": {
+  "why": "저장은 service 의 run_command 로 내리고 여기는 머리글과 답만 맡는다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:_load_order": {
+  "why": "DB 읽기를 queries/order.py 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:_audit": {
+  "why": "주문 읽기를 queries 의 whole_order 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_start": {
+  "why": "접수까지 하는 갈래를 _register_and_start 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_request": {
+  "why": "요청 넣는 안쪽 일을 _add_request 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:run_as_transfer": {
+  "why": "보내는 일을 service 의 run_transfer 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_request_revision": {
+  "why": "까닭 확인을 _ready_with_reason 으로 모았다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_cancel": {
+  "why": "까닭 확인을 _ready_with_reason 으로 모았다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:RECEIPT_POLICY_ID": {
+  "why": "저장하는 일과 함께 service/drawing_run.py 로 갔다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:_invalidate": {
+  "why": "같은 캐시 비우기를 바탕의 문으로 부른다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing_files.py:_delete_unused": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing_files.py:_delete_keys": {
+  "why": "저장소를 바탕의 문으로 연다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing_files.py:_store": {
+  "why": "저장소를 바탕의 문으로 연다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/services/orders/as_drawing.py:open_round": {
+  "why": "차수 칸 다듬기를 _writable_rounds 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_open_round_is_the_same"
+ },
+ "foms/services/orders/as_drawing.py:apply_sheet_lock": {
+  "why": "세 단계를 drawing_sheets.py 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_sheet_lock_is_the_same"
+ },
+ "foms/services/orders/as_drawing.py:SHEET_ROUND_KEY": {
+  "why": "시트 잠금과 함께 쓰려고 drawing_sheets.py 로 옮기고 여기서 불러온다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_round_sheets_are_the_same"
+ },
+ "foms/services/orders/as_drawing.py:__all__": {
+  "why": "as_drawing_keys 는 바닥 key_safety 가 주인이라 여기서 다시 내보내지 않는다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_round_sheets_are_the_same"
+ },
+ "foms/services/orders/as_drawing_notify.py:notify_as_drawing": {
+  "why": "받는 곳 고르기를 _targets 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_notices_are_the_same"
+ }
+}

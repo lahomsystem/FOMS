@@ -22,13 +22,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import foms.api.drawing.erp_orders_drawing_fix as fix_api
 from db import db_session
 from foms.services.orders import drawing_fix as fx
 from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.request_write_guard import load_write_guard_manifest
 from models import Notification, NotificationUserState, Order, OrderEvent, SecurityLog, User
+from tests.support.drawing_fix_paths import patch_target
 from tests.support.drawing_fix_transfer_seed import send
 from tests.support.drawing_fix_workbench_seed import day, login, make_order, people, sales_request, sd_of
 from tests.support.production_steps_seed import mark_order_inspected
@@ -46,8 +46,8 @@ def who():
 def sent(monkeypatch):
     """폰 · 실시간 알림을 가짜로 받는다(수정본 전달 길의 알림도 끈다 — D2 시험과 같은 꼴)."""
     box = SimpleNamespace(push=[], emits=[])
-    monkeypatch.setattr(fix_api, "enqueue_push_for_notification", lambda nid, **k: box.push.append(nid))
-    monkeypatch.setattr(fix_api, "emit_erp_notification_to_users", lambda ids, data: box.emits.append((set(ids), data)))
+    monkeypatch.setattr(*patch_target("enqueue_push"), lambda nid, **k: box.push.append(nid))
+    monkeypatch.setattr(*patch_target("emit_to_users"), lambda ids, data: box.emits.append((set(ids), data)))
     monkeypatch.setattr("foms.api.drawing.erp_orders_drawing.emit_erp_notification_to_users", lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users", lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)

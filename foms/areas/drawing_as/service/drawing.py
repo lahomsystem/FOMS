@@ -7,6 +7,12 @@ import uuid
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.drawing_as.service.drawing_drafts import DRAFTS_KEY, draft_send_items, merge_uploads
+from foms.areas.drawing_as.service.drawing_sheets import (
+    SHEET_ROUND_KEY,
+    accept_round_sheets,
+    keep_locked_sheets,
+    restore_sheet_tags,
+)
 from foms.services.orders.as_cycle_service import AS_COMPLETED, AS_NONE, current_cycle, cycle_status
 from foms.services.orders.state_axes import read_as_status, read_main_stage
 
@@ -14,9 +20,6 @@ AS_DRAWING_KEY = "as_drawing"
 
 #: 목록 SQL 이 단순 같음 비교로 읽는 평평한 키(현재·마지막 차수 상태).
 AS_DRAWING_STATUS_KEY = "as_drawing_status"
-
-#: 마법사 시트에 다는 차수 표시. 없으면 원래 시트다.
-SHEET_ROUND_KEY = "as_round_id"
 
 #: AS 도면을 그리는 main stage — 시공이 끝난 뒤.
 AS_DRAWING_STAGES = frozenset({"CS", "COMPLETED"})
@@ -135,6 +138,19 @@ def open_as_cycle_id(sd: Mapping) -> Optional[str]:
     return cid or None
 
 
+def _writable_rounds(sd: dict) -> tuple[dict, list]:
+    """차수를 더할 자리와 그 목록. 없거나 꼴이 틀리면 빈 것으로 만들어 ``sd`` 에 넣는다."""
+    block = sd.get(AS_DRAWING_KEY)
+    if not isinstance(block, dict):
+        block = {}
+        sd[AS_DRAWING_KEY] = block
+    items = block.get("rounds")
+    if not isinstance(items, list):
+        items = []
+        block["rounds"] = items
+    return block, items
+
+
 def open_round(
     sd: dict, *, source: str, status: str, memo: str, actor_id: Optional[int], actor_name: str,
     now_iso: str, cycle_id: Optional[str] = None, registered_as: bool = False,
@@ -160,14 +176,7 @@ def open_round(
         raise ASDrawingError("BAD_STATUS", "알 수 없는 처음 상태입니다.", 400)
     if current_round(sd) is not None:
         raise ASDrawingError("AS_DRAWING_OPEN", "이미 그리고 있는 AS 도면이 있어요.")
-    block = sd.get(AS_DRAWING_KEY)
-    if not isinstance(block, dict):
-        block = {}
-        sd[AS_DRAWING_KEY] = block
-    items = block.get("rounds")
-    if not isinstance(items, list):
-        items = []
-        block["rounds"] = items
+    block, items = _writable_rounds(sd)
     action = "REQUEST" if source == SOURCE_AS_REQUEST else "START"
     rnd = {
         "round_id": "asd_" + uuid.uuid4().hex[:12],
@@ -236,44 +245,11 @@ def apply_sheet_lock(order: Any, sd: dict, saved_sheets: Any, incoming_sheets: A
     incoming = [s for s in incoming_sheets if isinstance(s, dict)] if isinstance(incoming_sheets, list) else []
     saved = [s for s in saved_sheets if isinstance(s, dict)] if isinstance(saved_sheets, list) else []
     if not is_as_drawing_stage(order):
-        # 차수 표시는 서버만 붙인다 — 화면이 보낸 표시는 저장돼 있던 값으로 되돌린다.
-        saved_tags = {str(s.get("id")): s.get(SHEET_ROUND_KEY) for s in saved if s.get("id")}
-        out = []
-        for sheet in incoming:
-            tag = saved_tags.get(str(sheet.get("id") or ""))
-            if sheet.get(SHEET_ROUND_KEY) != tag:
-                sheet = copy.deepcopy(sheet)
-                if tag:
-                    sheet[SHEET_ROUND_KEY] = tag
-                else:
-                    sheet.pop(SHEET_ROUND_KEY, None)
-            out.append(sheet)
-        return out, report
+        return restore_sheet_tags(saved, incoming), report
     cur = current_round(sd)
     open_id = cur.get("round_id") if cur else None
-    saved_by_id = {str(s.get("id")): s for s in saved if s.get("id")}
-    locked_ids = [sid for sid, s in saved_by_id.items() if not open_id or s.get(SHEET_ROUND_KEY) != open_id]
-    incoming_by_id = {str(s.get("id")): s for s in incoming if s.get("id")}
-
-    result: list = []
-    for sid in locked_ids:
-        kept = copy.deepcopy(saved_by_id[sid])
-        if incoming_by_id.get(sid) != saved_by_id[sid]:
-            report["kept"].append(sid)
-        result.append(kept)
-    locked_set = set(locked_ids)
-    for sheet in incoming:
-        sid = str(sheet.get("id") or "")
-        if sid in locked_set:
-            continue
-        if not open_id:
-            report["dropped"].append(sid)
-            continue
-        accepted = copy.deepcopy(sheet)
-        if accepted.get(SHEET_ROUND_KEY) != open_id:
-            accepted[SHEET_ROUND_KEY] = open_id
-            report["tagged"].append(sid)
-        result.append(accepted)
+    locked = keep_locked_sheets(saved, incoming, open_id, report)
+    result = [*locked.values(), *accept_round_sheets(incoming, locked, open_id, report)]
 
     if cur is not None and cur.get("status") == STATUS_WAITING and any(
         s.get(SHEET_ROUND_KEY) == open_id for s in result

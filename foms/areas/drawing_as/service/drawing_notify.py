@@ -68,6 +68,22 @@ def _users(ids: Iterable[Any]) -> list[int]:
     return out
 
 
+def _targets(order: Any, kind: str, opener_id: Optional[int], sales_target: Optional[tuple]) -> list[dict]:
+    """알림 종류마다 받을 사람과 팀."""
+    drawing_ids = _users(get_assignee_ids(order, "DRAWING_DOMAIN") or [])
+    if kind == "registered":
+        return [{"target_team": "CS"}]
+    if kind == "transfer":
+        team, manager_name, role = sales_target or ("CS", None, None)
+        targets = [{"target_team": team, "target_manager_name": manager_name, "target_role": role}]
+        return targets if team == "CS" else [*targets, {"target_team": "CS"}]
+    opener = [opener_id] if opener_id else []
+    people = {"request": drawing_ids, "revision": _users(opener + drawing_ids), "confirm": _users(opener)}[kind]
+    users = [{"target_type": "USER", "target_user_id": uid} for uid in people]
+    # 확인 알림은 연 사람만 받는다. 연 사람을 모르면 아무에게도 가지 않는다.
+    return users if users or kind == "confirm" else [{"target_team": "DRAWING"}]
+
+
 def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: Any,
                       text: str = "", opener_id: Optional[int] = None,
                       sales_target: Optional[tuple] = None) -> list:
@@ -91,30 +107,10 @@ def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: A
     if kind not in _TITLES:
         raise ValueError(f"unknown AS drawing notice kind: {kind}")
     actor_id = getattr(actor, "id", None)
-    actor_name = getattr(actor, "name", None) or ""
-    targets: list[dict] = []
-    drawing_ids = _users(get_assignee_ids(order, "DRAWING_DOMAIN") or [])
-    if kind == "request":
-        targets = [{"target_type": "USER", "target_user_id": uid} for uid in drawing_ids] or [
-            {"target_team": "DRAWING"}]
-    elif kind == "registered":
-        targets = [{"target_team": "CS"}]
-    elif kind == "transfer":
-        team, manager_name, role = sales_target or ("CS", None, None)
-        targets = [{"target_team": team, "target_manager_name": manager_name, "target_role": role}]
-        if team != "CS":
-            targets.append({"target_team": "CS"})
-    elif kind == "revision":
-        ids = _users(([opener_id] if opener_id else []) + drawing_ids)
-        targets = [{"target_type": "USER", "target_user_id": uid} for uid in ids] or [{"target_team": "DRAWING"}]
-    elif kind == "confirm":
-        ids = _users([opener_id] if opener_id else [])
-        targets = [{"target_type": "USER", "target_user_id": uid} for uid in ids]
-
     # DB 쓰기 실패는 삼키지 않는다 — flush 가 깨진 세션으로 호출자가 commit 하면 더 나쁘다.
     # 도면 전달 알림(erp_orders_drawing.perform_drawing_transfer)과 같은 규칙이다.
     created = []
-    for target in targets:
+    for target in _targets(order, kind, opener_id, sales_target):
         if target.get("target_user_id") and target["target_user_id"] == actor_id:
             continue  # 내가 한 일은 나에게 알리지 않는다
         notif = Notification(
@@ -128,7 +124,7 @@ def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: A
             title=_TITLES[kind],
             message=_message(order, kind, round_no, _one_line(text)[:200]),
             created_by_user_id=actor_id,
-            created_by_name=actor_name,
+            created_by_name=getattr(actor, "name", None) or "",
             is_read=False,
         )
         db.add(notif)

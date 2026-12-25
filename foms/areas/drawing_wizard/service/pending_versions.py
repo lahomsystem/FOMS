@@ -8,8 +8,8 @@ import re
 from flask import jsonify
 from werkzeug.datastructures import FileStorage
 
-from foms.areas.drawing_as.routes.drawing import run_as_transfer
 from foms.areas.drawing_as.service.drawing import current_round as current_as_round
+from foms.areas.drawing_as.service.drawing_run import run_transfer
 from foms.areas.drawing_base.service.transfer import clean_sheet_id, clean_sheet_sig
 from foms.areas.drawing_wizard.service.common import _load_structured_data
 from foms.core.files import get_storage
@@ -209,8 +209,8 @@ def _current_sigs(sd: dict) -> list[dict]:
     return out
 
 
-def transfer_pending_as(db, order, current_user, note: str):
-    """시공이 끝난 주문의 [저장] 창 보내기 → AS 도면 보내기(``as_drawing.run_as_transfer``).
+def transfer_pending_as(db, order, current_user, note: str, *, if_match: str | None, idempotency_key: str | None):
+    """시공이 끝난 주문의 [저장] 창 보내기 → AS 도면 보내기(``drawing_run.run_transfer``).
 
     transfer-pending(작업실 일괄)과 transfer-drawing(마법사 [저장] 창 '도면 발송')이 같이 쓴다.
 
@@ -220,12 +220,10 @@ def transfer_pending_as(db, order, current_user, note: str):
     if current_as_round(_load_structured_data(order)) is None:
         return jsonify({'success': False, 'error': 'NO_OPEN_ROUND',
                         'message': '시공이 끝난 주문이에요. 실행판에서 [AS 도면 시작]을 먼저 눌러 주세요.'}), 400
-    result, err = run_as_transfer(order.id, current_user, note)
+    result, err = run_transfer(order.id, current_user, note, if_match=if_match, idempotency_key=idempotency_key)
     if err:
-        body, status = err
-        payload = body.get_json(silent=True) or {}
-        return jsonify({'success': False, 'error': payload.get('code') or 'AS_TRANSFER_FAILED',
-                        'message': payload.get('error') or 'AS 도면을 보내지 못했어요.'}), status
+        return jsonify({'success': False, 'error': err.code or 'AS_TRANSFER_FAILED',
+                        'message': err.message or 'AS 도면을 보내지 못했어요.'}), err.status
     count = int(result.get('sent') or 0)
     return jsonify({'success': True, 'data': {
         'count': count, 'as_drawing': True,

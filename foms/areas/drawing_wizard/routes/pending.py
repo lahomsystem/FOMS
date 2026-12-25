@@ -168,7 +168,8 @@ def api_post_drawing_wizard_transfer_pending(order_id):
         # 완료 주문 AS 도면: 시공이 끝난 주문에서
         # [저장] 창의 보내기는 AS 도면 보내기다 — 원래 최종 도면으로 가지 않는다(화면은 그대로).
         if is_as_drawing_stage(order):
-            return transfer_pending_as(db, order, current_user, note)
+            return transfer_pending_as(db, order, current_user, note, if_match=request.headers.get("If-Match"),
+                                       idempotency_key=request.headers.get("Idempotency-Key"))
         mode = (data.get('mode') or '').upper()
         if mode not in ('APPEND', 'REPLACE_ALL'):
             mode = ''

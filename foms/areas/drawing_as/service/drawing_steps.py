@@ -7,6 +7,7 @@ import json
 import logging
 from typing import Any
 
+from foms.areas.drawing_as.queries.order import whole_order
 from foms.areas.drawing_as.service.drawing import open_as_cycle_id
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.audit_message_display import describe_order_action
@@ -18,7 +19,7 @@ from foms.services.common.dashboard_cache import (
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.audit_order_context import order_audit_context
-from models import Order, SecurityLog
+from models import SecurityLog
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ _AUDIT_ACTIONS = {
 
 def _audit(db, order_id: int, user: Any, command: str, body: dict, result: dict) -> None:
     """행위 1건 = 감사 1행(같은 트랜잭션 — 호출자가 commit). 연락처·주소는 싣지 않는다."""
-    order = db.get(Order, order_id)
+    order = whole_order(db, order_id)
     context = order_audit_context(order) if order is not None else {}
     action = _AUDIT_ACTIONS[command]
     rnd = (result or {}).get("round") or {}
