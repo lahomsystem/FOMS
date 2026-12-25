@@ -1,0 +1,110 @@
+{
+  "static/js/foms/tablet-construction-workmode.js:dayCountFromStr": {
+    "why": "날짜를 나누는 자리를 숫자 묶음으로 한 번에 읽는다. 받아들이는 날짜와 셈은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::집에 적힌 날이 \"%s\" 여도 옛 화면과 똑같이 가른다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:matchesRange": {
+    "why": "기간마다 다른 조건 셋을 며칠부터 며칠까지인지 적은 표로 바꿨다. 고르는 집은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::기간 단추(%s)를 누르면 그 기간의 집만 보이고 집 수를 고친다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:computeRangeCounts": {
+    "why": "집 수를 세는 일을 안내 글을 만드는 emptyHint 안으로 옮겼다. 세는 조건은 matchesRange 와 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::보일 집이 없으면 다른 기간의 집 수를 알려 준다: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:EMPTY_TITLES": {
+    "why": "전체 기간의 글을 EMPTY_ALL 로 따로 두어, 모르는 기간일 때와 함께 쓴다. 글은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::보일 집이 없으면 다른 기간의 집 수를 알려 준다: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:buildEmptyHint": {
+    "why": "집 수를 이 함수에서 세고 0건을 걸러 잇는다. 글과 차례는 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::보일 집이 없으면 다른 기간의 집 수를 알려 준다: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:toggleById": {
+    "why": "도면 칸과 확인 칸을 한 번에 돌고, 모두 감추는 일까지 맡는다. 찾는 범위는 문서 전체에서 화면 안으로 좁혔고, 그 칸은 이 화면에만 있다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::집을 누르면 그 집의 도면과 확인 칸으로 바뀐다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:activateCard": {
+    "why": "찾는 범위를 화면 안으로 좁혔다. 켜는 집과 바꾸는 칸은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::집을 누르면 그 집의 도면과 확인 칸으로 바뀐다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:clearActivePanels": {
+    "why": "제목과 안내 글을 적는 일을 함께 맡는다. 감추는 칸은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::보일 집이 없으면 다른 기간의 집 수를 알려 준다: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:applyRangeFilter": {
+    "why": "글 적기와 감추기를 작은 함수로 나눴다. 켜져 있던 집을 두거나 첫 집을 켜는 조건은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::켜져 있던 집이 그대로 보이면 그 집을 두고, 가려지면 첫 집을 켠다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:initRangeFilter": {
+    "why": "찾는 범위를 화면 안으로 좁혔다. 켜진 단추가 없으면 첫 단추를 쓰는 것은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::화면은 그대로인 채 갈아 끼웠다는 신호가 오면 켜져 있는 기간으로 다시 거른다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:revealActiveCard": {
+    "why": "배율을 공용 pageZoom 으로 읽고, 틈 8 에 이름을 붙였다. 미는 조건과 자리는 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::집을 눌러 들어오면 목록만 밀어 그 집을 보인다: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:panelSheetImgs": {
+    "why": "칸이 없을 때를 부르는 쪽에서 먼저 거른다. 찾는 그림은 같다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::큰 도면을 누르면 지금 보이는 장을 사진 창으로 연다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:openStageViewer": {
+    "why": "없는 장이면 첫 장을 여는 조건을 한 줄로 합쳤다. 여는 그림은 같다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::기억한 장 번호가 \"%s\" 이어도 옛 화면과 같은 장을 연다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:@355": {
+    "why": "듣기는 화면 뿌리에서 한 번만 하고, 큰 도면을 바꾸는 일을 showOnStage 로 나눴다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::장 단추를 누르면 큰 도면이 원본으로 바뀌고 그 단추만 켜진다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:mountGalleries": {
+    "why": "공용 사진 창을 묶는 함수를 hub 에 물어 부른다. 없으면 아무 일도 하지 않는 것은 같다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::사진 창 스크립트가 없으면 그림을 눌러도 아무 일이 없다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:FAIL_REASONS": {
+    "why": "선언하는 말만 다르다. 까닭과 차례는 같다.",
+    "test": "tests/frontend/construction_home/tablet-fail.test.ts::시공 불가를 누르면 까닭 넷을 고르는 창이 열린다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:submitFail": {
+    "why": "까닭 창을 공용 다리 askReason 으로 연다. 창에 보이는 글과 고르는 칸은 같다.",
+    "test": "tests/frontend/construction_home/tablet-fail.test.ts::시공 불가를 누르면 까닭 넷을 고르는 창이 열린다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:postFail": {
+    "why": "보내는 일을 공용 postData 로 바꿨다. Accept 머리글만 더 붙고, 주소 · 본문 · 알리는 글은 같다.",
+    "test": "tests/frontend/construction_home/tablet-fail.test.ts::보내지 못하면 까닭을 알리고 화면을 새로 읽지 않는다: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:MQ": {
+    "why": "만들어 둔 조건 대신 글자를 두고 누를 때마다 묻는다. 조건은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::태블릿 가로가 아니면 눌러도 움직이지 않지만 오늘 집만 걸러 보인다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:_uiReady": {
+    "why": "묶음이 화면마다 다시 돌아 값이 사라지므로 hub 에 둔다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::태블릿 CSS 가 실리기 전에는 움직이지 않고, 한 번 실린 뒤로는 화면을 옮겨도 다시 보지 않는다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:tabletUiReady": {
+    "why": "확인한 결과를 hub 에서 읽고 적는다. 보는 CSS 값은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::태블릿 CSS 가 실리기 전에는 움직이지 않고, 한 번 실린 뒤로는 화면을 옮겨도 다시 보지 않는다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:cohortActive": {
+    "why": "조건 둘을 한 줄로 이었다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::태블릿 가로가 아니면 눌러도 움직이지 않지만 오늘 집만 걸러 보인다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:@75": {
+    "why": "듣기는 onClick 이 받고, 여기서는 집을 고르는 일만 한다. 단추를 누른 것을 빼는 조건은 같다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::집을 누르면 그 집의 도면과 확인 칸으로 바뀐다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:@222": {
+    "why": "문서의 누르기 듣기 다섯을 화면 뿌리의 듣기 하나로 모았다. 누르는 자리마다 하는 일은 TAPS 표에 있다.",
+    "test": "tests/frontend/construction_home/tablet-range.test.ts::기간 단추(%s)를 누르면 그 기간의 집만 보이고 집 수를 고친다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:@295": {
+    "why": "시공 불가와 큰 도면 누르기를 TAPS 표의 줄로 바꿨다. 브라우저가 하던 일을 막는 것은 같다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::큰 도면을 누르면 지금 보이는 장을 사진 창으로 연다"
+  },
+  "static/js/foms/tablet-construction-workmode.js:@343": {
+    "why": "듣는 곳을 문서에서 화면 뿌리로 옮겼다. 듣는 키는 같다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::큰 도면에서 \"%s\" 키를 누르면 여는지: %s"
+  },
+  "static/js/foms/tablet-construction-workmode.js:onReadyOrSwap": {
+    "why": "누르기와 키보드 듣기를 화면 뿌리에 묶고, 문서에 건 신호 듣기는 화면이 사라지면 뗀다. 하는 일의 차례는 같다.",
+    "test": "tests/frontend/construction_home/tablet-stage.test.ts::나갔다 돌아온 화면에서도 한 번 누르면 한 번만 열린다"
+  }
+}

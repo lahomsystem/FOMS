@@ -4,6 +4,7 @@ import { bindCompleteGate } from './gate/sheet';
 import { bindPhoneHome } from './phone/home';
 import { bindAsDone } from './site/as-done';
 import { bindAsLeft } from './site/as-left';
+import { bindTabletWork } from './tablet/work';
 import { bindUndo } from './undo';
 
 function start(root: HTMLElement): void {
@@ -11,6 +12,7 @@ function start(root: HTMLElement): void {
   bindPhoneHome(root);
   bindAsDone(root);
   bindAsLeft(root);
+  bindTabletWork(root);
   bindUndo(root);
 }
 

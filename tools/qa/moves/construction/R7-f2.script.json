@@ -1,0 +1,59 @@
+{
+  "moves": {
+    "frontend/construction_home/tablet/range.ts": {
+      "about": "태블릿 작업 화면의 기간 셈과, 보일 집이 없을 때의 글.",
+      "from": [
+        "static/js/foms/tablet-construction-workmode.js:dayCountFromStr as dayCount",
+        "static/js/foms/tablet-construction-workmode.js:matchesRange",
+        "static/js/foms/tablet-construction-workmode.js:computeRangeCounts as countRanges",
+        "static/js/foms/tablet-construction-workmode.js:EMPTY_TITLES",
+        "static/js/foms/tablet-construction-workmode.js:buildEmptyHint as emptyHint"
+      ]
+    },
+    "frontend/construction_home/tablet/panels.ts": {
+      "about": "태블릿 작업 화면의 집 목록과, 고른 집의 도면 · 확인 칸.",
+      "from": [
+        "static/js/foms/tablet-construction-workmode.js:toggleById as showOnly",
+        "static/js/foms/tablet-construction-workmode.js:activateCard",
+        "static/js/foms/tablet-construction-workmode.js:clearActivePanels as showEmpty",
+        "static/js/foms/tablet-construction-workmode.js:applyRangeFilter as applyRange",
+        "static/js/foms/tablet-construction-workmode.js:initRangeFilter as applyCurrentRange",
+        "static/js/foms/tablet-construction-workmode.js:revealActiveCard"
+      ]
+    },
+    "frontend/construction_home/tablet/stage.ts": {
+      "about": "태블릿 작업 화면의 큰 도면과 장 단추.",
+      "from": [
+        "static/js/foms/tablet-construction-workmode.js:panelSheetImgs as sheetImages",
+        "static/js/foms/tablet-construction-workmode.js:openStageViewer as openViewer",
+        "static/js/foms/tablet-construction-workmode.js:@355 as switchSheet",
+        "static/js/foms/tablet-construction-workmode.js:mountGalleries"
+      ]
+    },
+    "frontend/construction_home/tablet/fail.ts": {
+      "about": "태블릿 작업 화면의 시공 불가 처리.",
+      "from": [
+        "static/js/foms/tablet-construction-workmode.js:FAIL_REASONS",
+        "static/js/foms/tablet-construction-workmode.js:submitFail as askFail",
+        "static/js/foms/tablet-construction-workmode.js:postFail as saveFail"
+      ]
+    },
+    "frontend/construction_home/tablet/work.ts": {
+      "about": "태블릿 가로의 시공 작업 화면을 움직인다.",
+      "from": [
+        "static/js/foms/tablet-construction-workmode.js:MQ as TABLET",
+        "static/js/foms/tablet-construction-workmode.js:_uiReady as UI_READY",
+        "static/js/foms/tablet-construction-workmode.js:tabletUiReady",
+        "static/js/foms/tablet-construction-workmode.js:cohortActive as isTablet",
+        "static/js/foms/tablet-construction-workmode.js:@75 as pickCard",
+        "static/js/foms/tablet-construction-workmode.js:@222 as onClick",
+        "static/js/foms/tablet-construction-workmode.js:@295 as TAPS",
+        "static/js/foms/tablet-construction-workmode.js:@343 as onKey",
+        "static/js/foms/tablet-construction-workmode.js:onReadyOrSwap as bindTabletWork"
+      ]
+    }
+  },
+  "screens": [
+    "templates/construction_home/tablet/work.html"
+  ]
+}

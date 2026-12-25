@@ -3,13 +3,13 @@
  "files": {
   "foms/api/construction/__init__.py": ["d98c03e8488855f9", "3eb3452010713107"],
   "foms/api/construction/item_done.py": ["40d764c658179fbc", "65f9a26b2712ffbd", "CONSTRUCTION_VISIT_DONE", "ITEM_CONSTRUCTION_DONE", "VISIT_DATE_WINDOW_DAYS", "_ERR_DATE", "_ERR_DONE_ITEMS", "_ERR_NOT_FOUND", "_ERR_PRODUCTION", "_ERR_STALE", "_ERR_VISIT_DATE", "_POLICY_CONSTRUCTION_VISIT", "_PRODUCTION_STAGES", "_RESPONSE_KEY", "_done_refs", "_fail", "_full_complete", "_is_gone", "_item_done_event", "_mine_only", "_partial_visit", "_remember_response", "_replayed", "_seal_visit_attempt", "_user_name", "_visit_day", "api_construction_visit_items", "split_complete_response"],
-  "foms/api/construction/orders.py": ["bb3fd9d7c24a570c", "0c51ab8d994986b7", "COMPLETE_SUCCESS_MESSAGE", "_CONSTRUCTION_STAGES", "_POLICY_CONSTRUCTION_COMPLETE", "_POLICY_CONSTRUCTION_REWORK", "_POLICY_CONSTRUCTION_START", "_REWORK_LABELS", "_REWORK_STAGE_MAP", "_apply_complete_side_effects", "_apply_fail_side_effects", "_audit_construction", "_current_attempt", "_evidence_gate_missing", "_fresh_evidence", "_idempotency_key", "_live_evidence", "_request_hash", "_scheduled_date", "_scope_hash", "_transition_error_response", "api_construction_complete", "api_construction_evidence", "api_construction_evidence_remove", "api_construction_fail", "api_construction_start"],
+  "foms/api/construction/orders.py": ["bb3fd9d7c24a570c", "28eb100fba1978b0", "COMPLETE_SUCCESS_MESSAGE", "_CONSTRUCTION_STAGES", "_POLICY_CONSTRUCTION_COMPLETE", "_POLICY_CONSTRUCTION_REWORK", "_POLICY_CONSTRUCTION_START", "_REWORK_LABELS", "_REWORK_STAGE_MAP", "_apply_complete_side_effects", "_apply_fail_side_effects", "_audit_construction", "_current_attempt", "_evidence_gate_missing", "_fresh_evidence", "_idempotency_key", "_live_evidence", "_request_hash", "_scheduled_date", "_scope_hash", "_transition_error_response", "api_construction_complete", "api_construction_evidence", "api_construction_evidence_remove", "api_construction_fail", "api_construction_start"],
   "foms/api/construction/undo.py": ["ed3e7b98e62f0d3c", "", "*"],
   "foms/api/construction/visit_fail.py": ["b315ae7a4fad8b3a", "", "*"],
   "foms/api/cs/as_construction_push.py": ["72c442564e1c54a0", "", "*"],
   "foms/api/cs/as_installer_done.py": ["a4204064fd87d422", "c4392115b0a64ea2", "NOTE_MAX", "_CANCEL_LOG_TEXT", "_CANCEL_REASON", "_Denied", "_MSG_DAY_PASSED", "_MSG_NEED_NOTE", "_MSG_NOT_INSTALLER", "_MSG_NOT_OWNER", "_MSG_TOO_LONG", "_deny_message", "_error", "_fail", "_load", "_read_note", "_today", "api_as_installer_done", "api_as_installer_done_cancel", "api_as_installer_done_patch", "logger"],
-  "foms/api/cs/as_installer_verdict.py": ["0a607c3c3d4798fa", "7086f317ea15f0b8", "_Conflict", "_DEFAULT_TEXT", "_Denied", "_MSG_ALREADY", "_MSG_BAD_VERDICT", "_MSG_KEY_REUSED", "_MSG_NO_RIGHT", "_MSG_ROUND_MOVED", "_MSG_TOO_LONG", "_RESPONSE_KEY", "_already_message", "_check", "_parse_body", "_payload", "_receipt", "_replay_if_seen", "_stored_payload", "api_as_installer_board", "api_as_installer_verdict", "logger"],
-  "foms/services/construction/__init__.py": ["7b5370df7b365241", "eb303b449ed39c5f"],
+  "foms/api/cs/as_installer_verdict.py": ["0a607c3c3d4798fa", "0e5a001f73f0452e", "_Conflict", "_DEFAULT_TEXT", "_Denied", "_MSG_ALREADY", "_MSG_BAD_VERDICT", "_MSG_KEY_REUSED", "_MSG_NO_RIGHT", "_MSG_ROUND_MOVED", "_MSG_TOO_LONG", "_RESPONSE_KEY", "_already_message", "_check", "_parse_body", "_payload", "_receipt", "_replay_if_seen", "_stored_payload", "api_as_installer_board", "api_as_installer_verdict", "logger"],
+  "foms/services/construction/__init__.py": ["7b5370df7b365241", "dcba87340578bfab"],
   "foms/services/construction/address_region.py": ["7654dbac76f08b00", "", "*"],
   "foms/services/construction/as_board.py": ["230e1ad5f84d4e2f", "", "AsCompleteDenied", "_BOARD_PATHS", "_JSON_KEYS", "_board_sd", "_json_value", "_short_content", "as_complete_denial", "as_visit_time", "as_worker_names", "board_row", "build_installer_board", "installer_verdict_denial", "is_my_as", "require_as_completer", "round_verdict", "week_range"],
   "foms/services/construction/as_installer_detail.py": ["59969f24fdff1cdd", "", "*"],
@@ -22,7 +22,7 @@
   "foms/services/construction/tablet_first.py": ["4b1244b77bd3b124", "", "DAY_ROWS_CAP", "REMAKE_KIND", "STRIP_DAYS", "UNDATED_KEY", "_DATE_RE", "_DayRow", "_KINDS", "_ONE", "_PAIR_JOIN", "_PAIR_KIND", "_PAIR_KIND_REMAKE", "_PAIR_ORDER", "_WEEKDAYS", "_ZERO", "_day_meta", "_day_pairs", "_product_text", "_sd", "_worker_options", "build_day_section", "build_row_view", "build_tablet_first", "count_houses_by_date", "fetch_day_orders", "fetch_undated_orders", "parse_day", "resolve_default_worker", "row_is_wish", "schedule_kinds", "scope_conditions", "strip_dates", "time_sort_key", "undated_conditions"],
   "foms/services/construction/tablet_first_cells.py": ["8710107835f0f6a9", "", "CONFIRM_STAGE_CODES", "PRODUCTION_STAGE_CODES", "_CLOCK_RE", "_district_split", "_drawing_fields", "_packing_fields", "_ship_cell", "_stage_label", "_time_fields", "production_note", "production_progress"],
   "foms/services/construction/tablet_view.py": ["4995eeeb4fed7e3b", "f28687ffd19d6fa3", "ROW_IS_WISH_ATTR", "ROW_WISH_TIME_ATTR", "annotate_rows", "build_detail", "build_undated", "day_label", "day_row_kinds", "mark_wish_rows", "resolve_focus_day", "tablet_mode"],
-  "foms/services/construction/undo.py": ["9f4c60423173f085", "15dcd72a2fdfd990", "AS_AGAIN", "AS_REGISTER", "COMPLETE", "EVENT_CONSTRUCTION_UNDONE", "FAIL", "KEEP", "KEEP_EVIDENCE", "LABELS", "POLICY_CONSTRUCTION_UNDO", "START", "UndoError", "VISIT", "_AS_ACTIONS", "_PATHS", "_RECEIVER_EVENTS", "_VISIT_STAGES", "_as_cycle_count", "_cycle_alive", "_db_block", "_entry", "_finishes", "_get", "_has_evidence", "_may_undo", "_order_block", "_push", "_put", "_remake_id", "_reopen_remake", "_restore_attempt", "_restore_values", "_sd", "_snapshot", "_top", "as_register_hook", "capture", "record", "start_evidence", "undo_last", "undo_view"],
+  "foms/services/construction/undo.py": ["9f4c60423173f085", "83cd45e202f5f836", "AS_AGAIN", "AS_REGISTER", "COMPLETE", "EVENT_CONSTRUCTION_UNDONE", "FAIL", "KEEP", "KEEP_EVIDENCE", "LABELS", "POLICY_CONSTRUCTION_UNDO", "START", "UndoError", "VISIT", "_AS_ACTIONS", "_PATHS", "_RECEIVER_EVENTS", "_VISIT_STAGES", "_as_cycle_count", "_cycle_alive", "_db_block", "_entry", "_finishes", "_get", "_has_evidence", "_may_undo", "_order_block", "_push", "_put", "_remake_id", "_reopen_remake", "_restore_attempt", "_restore_values", "_sd", "_snapshot", "_top", "as_register_hook", "capture", "record", "start_evidence", "undo_last", "undo_view"],
   "foms/services/construction/undo_screen.py": ["6b763b31f43088d2", "", "*"],
   "foms/services/construction_dashboard_display.py": ["627c0b09a846e378", "dad5b8d7c41fcfc6", "DRAWING_WAIT_LABEL", "DRAWING_WAIT_STAGE_CODES", "MEASURE_WAIT_LABEL", "MEASURE_WAIT_STAGE_CODES", "WAIT_LABELS", "_ATTACHMENT_CATEGORIES", "_DRAWING_CATEGORIES", "_IMAGE_SUFFIXES", "_MAX_PREVIEW_COUNT", "_MEASUREMENT_CATEGORIES", "_NON_DRAWING_KEY_MARKERS", "_collect_preview_items", "_is_drawing_file_entry", "_is_image_file_entry", "_is_image_filename", "_preview_categories", "_preview_item_from_attachment", "_preview_item_from_file_entry", "_thumb_url_from_attachment", "_url_from_file_entry", "_view_url_from_attachment", "build_construction_preview_attachments_map", "build_construction_row_dtos", "construction_stage_badge_modifier", "count_preview_attachments", "enrich_construction_mobile_rows", "wait_label_for_stage"],
   "foms/services/construction_dashboard_filters.py": ["189d6e7f2665741d", "", "*"],
@@ -44,7 +44,6 @@
   "static/js/cs/as-installer-detail.js": ["c070f11bf0fc5c5e", "e83f93ef30d7284b"],
   "static/js/cs/as-installer-verdict.js": ["f56726946ec447ca", "0b0840b9c66f6a24"],
   "static/js/foms/as-photo-input.js": ["b8e67fe46d5bf41b", "501506ef49158d08"],
-  "static/js/foms/tablet-construction-workmode.js": ["cc27b65eb683e9ec", "4ea168cf1d097f2c"],
   "templates/construction/dashboard.html": ["687c55b063bd8e56", "c4bfa042f6f3c33a"],
   "templates/construction/layout.html": ["f264e27790c8ffbc", "8de2f8d3c64b7afe"],
   "templates/construction/partials/complete_gate_sheet.html": ["127023bb88cc3341", "c3b879ea427a5925"],
@@ -69,6 +68,49 @@
   "templates/cs/partials/as_installer_detail.html": ["7d0a479f8a12f89c", "2e9fbb845df5145a"]
  },
  "tables": {
+  "R7-f2.script": {
+   "pairs": {
+    "static/js/foms/tablet-construction-workmode.js:@222 → frontend/construction_home/tablet/work.ts:onClick": {"old": "deb8b955afb20b97", "new": "234e6f5a54e4d60c", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:@295 → frontend/construction_home/tablet/work.ts:TAPS": {"old": "c8c8bcb12392b47f", "new": "4e56fd2cf6bb44f2", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:@343 → frontend/construction_home/tablet/work.ts:onKey": {"old": "636435f32552d584", "new": "90a30659e5509613", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:@355 → frontend/construction_home/tablet/stage.ts:switchSheet": {"old": "d99bfd1a9e43c10b", "new": "4b989ee48c889677", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:@75 → frontend/construction_home/tablet/work.ts:pickCard": {"old": "21461941c80154f3", "new": "08e9f0b16962d7eb", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:EMPTY_TITLES → frontend/construction_home/tablet/range.ts:EMPTY_TITLES": {"old": "98837b986f2249cc", "new": "396f395537fffb6d", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:FAIL_REASONS → frontend/construction_home/tablet/fail.ts:FAIL_REASONS": {"old": "5d7ffd711793bdb3", "new": "df14fb3d31a67597", "verdict": "선언만 다름"},
+    "static/js/foms/tablet-construction-workmode.js:MQ → frontend/construction_home/tablet/work.ts:TABLET": {"old": "f52ed917e8eaa601", "new": "b77b580aaf9f6848", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:_uiReady → frontend/construction_home/tablet/work.ts:UI_READY": {"old": "191b1f3c8998c716", "new": "1607f6974ba3c317", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:activateCard → frontend/construction_home/tablet/panels.ts:activateCard": {"old": "d1242ac5c96fe22e", "new": "d03f0234c59e5dbc", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:applyRangeFilter → frontend/construction_home/tablet/panels.ts:applyRange": {"old": "959ec5b376ab01c5", "new": "f5c973234b25e9e1", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:buildEmptyHint → frontend/construction_home/tablet/range.ts:emptyHint": {"old": "018efb41fff39a55", "new": "62b9dc1694b2bdb6", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:clearActivePanels → frontend/construction_home/tablet/panels.ts:showEmpty": {"old": "fe0f8df3d935dc30", "new": "1f22ae5d85b425b1", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:cohortActive → frontend/construction_home/tablet/work.ts:isTablet": {"old": "64452a7cc31c5fa2", "new": "bf23a61be39c912f", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:computeRangeCounts → frontend/construction_home/tablet/range.ts:countRanges": {"old": "66d19ceb081338d1", "new": "", "verdict": "없어짐"},
+    "static/js/foms/tablet-construction-workmode.js:dayCountFromStr → frontend/construction_home/tablet/range.ts:dayCount": {"old": "537d55833540a270", "new": "eec8aaaf12039647", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:initRangeFilter → frontend/construction_home/tablet/panels.ts:applyCurrentRange": {"old": "27059405cc8d62cb", "new": "cb23130973724569", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:matchesRange → frontend/construction_home/tablet/range.ts:matchesRange": {"old": "0a28a8b198a531eb", "new": "db07e2c0da703b76", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:mountGalleries → frontend/construction_home/tablet/stage.ts:mountGalleries": {"old": "f956994933bd9759", "new": "f575b9a7135f8556", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:onReadyOrSwap → frontend/construction_home/tablet/work.ts:bindTabletWork": {"old": "30dfd22a8bf79385", "new": "d37c2d19bfb139c9", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:openStageViewer → frontend/construction_home/tablet/stage.ts:openViewer": {"old": "1365e2ccdfd3a977", "new": "13810e64c151b5c7", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:panelSheetImgs → frontend/construction_home/tablet/stage.ts:sheetImages": {"old": "b91a4e9f8d520254", "new": "448e0eda765daa6a", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:postFail → frontend/construction_home/tablet/fail.ts:saveFail": {"old": "d2aa7603a7c053b6", "new": "6ccc1304102bde2f", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:revealActiveCard → frontend/construction_home/tablet/panels.ts:revealActiveCard": {"old": "8e0b4c460c704f3b", "new": "35079513e7a89a67", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:submitFail → frontend/construction_home/tablet/fail.ts:askFail": {"old": "4b97bee2dac32abe", "new": "57ab2bc89abe159d", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:tabletUiReady → frontend/construction_home/tablet/work.ts:tabletUiReady": {"old": "eb9690390ee801f0", "new": "8444ba48054b7737", "verdict": "다름"},
+    "static/js/foms/tablet-construction-workmode.js:toggleById → frontend/construction_home/tablet/panels.ts:showOnly": {"old": "6a8cd95f54de4a56", "new": "a99017da470dd155", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/construction_home/tablet/fail.ts": "e1311f0589085af9",
+    "frontend/construction_home/tablet/panels.ts": "3296c1db43145022",
+    "frontend/construction_home/tablet/range.ts": "72b5a5f56d39c8a1",
+    "frontend/construction_home/tablet/stage.ts": "35bffd581888381f",
+    "frontend/construction_home/tablet/work.ts": "875abfcaac6292c0",
+    "static/js/foms/tablet-construction-workmode.js": "cc27b65eb683e9ec"
+   },
+   "rest": {
+    "static/js/foms/tablet-construction-workmode.js": "5566536ed53227a8"
+   },
+   "text": "9d447f327a0945b1"
+  },
   "R7-g1.script": {
    "pairs": {
     "static/js/construction/foms-cgate-thumbs.js:@158 → frontend/construction_home/gate/thumbs.ts:bindThumbs": {"old": "1c1645235e33789c", "new": "538042405ca6e9d6", "verdict": "다름"},
