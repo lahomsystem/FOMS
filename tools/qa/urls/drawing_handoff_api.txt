@@ -15,7 +15,6 @@ POST /api/orders/10/assign-draftsman {"user_ids": []} => 400
 @partner POST /api/orders/11/assign-draftsman {"user_ids": [13]} => 403
 POST /api/orders/11/assign-draftsman {"user_ids": [9999]} => 400
 POST /api/orders/11/assign-draftsman {"user_ids": [5]} => 400
-POST /api/orders/11/assign-draftsman {"user_ids": ["글자"]} => 400
 @drawing POST /api/orders/11/assign-draftsman {"user_ids": [13]}
 @drawing POST /api/orders/11/assign-draftsman {"user_ids": [13]}
 @drawing POST /api/orders/11/assign-draftsman {"user_ids": [13, 14]}

@@ -84,8 +84,10 @@ def _far_order_numbers(app: Any) -> None:
 
 def _body(oid: int, case: dict[str, Any]) -> dict[str, Any]:
     sheet = case.get("sheet", lambda n: key(n, "s0"))(oid)
-    body = {"key": sheet, "seen_key": case.get("seen", sheet), **case.get("body", {})}
+    body = {"key": sheet, "seen_key": case.get("seen_as", lambda name: case.get("seen", name))(sheet), **case.get("body", {})}
     data = {"payload": case.get("raw", json.dumps(body))}
+    if "raw_file" in case:
+        data["payload"] = (io.BytesIO(case["raw_file"]), "payload.json")
     if case.get("ink", True):
         data["ink"] = (io.BytesIO(case.get("ink_bytes") or _png((225, 29, 29, 90))), "ink.png")
     return data
@@ -135,6 +137,10 @@ def _run(app: Any, monkeypatch: Any, side: tuple[Any, Any], who: Any, case: dict
         patch.setenv("FOMS_DRAWING_FINAL_PEN", case.get("switch", "1"))
         patch.setattr(save, "get_storage", lambda: fake)
         patch.setattr(routes, "lock_order_row", locked)
+        rollback = db_session().rollback
+        patch.setattr(db_session(), "rollback", lambda: (events.append("rollback"), rollback())[1])
+        if case.get("unsure"):
+            patch.setattr(routes, "_saved_state", lambda *_: ("unknown", None))
         patch.setattr(routes, "perform_drawing_transfer",
                       _transfer(routes.perform_drawing_transfer, case.get("transfer", "real"), events))
         g.current_user = who
@@ -178,6 +184,10 @@ CASES: dict[str, tuple[dict[str, Any], int]] = {
     "기록까지 올린 뒤 전달이 거절함": ({"transfer": "refuse", "body": NOTE}, 422),
     "커밋 전에 넘어짐": ({"transfer": "crash"}, 500),
     "커밋 뒤에 넘어짐": ({"transfer": "crash_after"}, 200),
+    "저장됐는지 확인도 못 함": ({"transfer": "crash", "unsure": True, "body": NOTE}, 500),
+    "연 장 이름의 앞뒤가 빔": ({"seen_as": lambda sheet: f"  {sheet} "}, 200),
+    "연 장 이름이 글이 아님": ({"seen": 5}, 200),
+    "너무 긴 글을 파일로 보냄": ({"raw_file": b"a" * (new_routes.MAX_PAYLOAD_CHARS + 1)}, 413),
 }
 
 

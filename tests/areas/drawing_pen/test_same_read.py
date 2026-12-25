@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from flask import g
 from sqlalchemy.orm.attributes import flag_modified
+from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
 import foms.api.drawing.final_pen as old_routes
@@ -125,16 +126,20 @@ def _read(app: Any, monkeypatch: Any, side: tuple[Any, Any], who: Any, case: dic
     if case.get("pen"):
         _add_pen(oid, storage, case["pen"])
     before = sd_of(oid)
+    rollbacks: list[int] = []
     query = {"key": case["key"](before)} if "key" in case else {}
     with monkeypatch.context() as patch, app.test_request_context(f"/api/orders/{oid}/final-pen", query_string=query):
         patch.setenv("FOMS_DRAWING_FINAL_PEN", case.get("switch", "1"))
         patch.setattr(save, "get_storage", lambda: storage)
+        rollback = db_session().rollback
+        patch.setattr(db_session(), "rollback", lambda: (rollbacks.append(1), rollback())[1])
         g.current_user = who
         try:
             answer, status = routes.api_order_final_pen_get(case.get("order_id", oid))
             seen = [status, answer.get_json(), answer.headers.get("Cache-Control")]
         except HTTPException as stop:
             seen = [stop.code]
+    seen.append(len(rollbacks))
     db_session.rollback()
     assert sd_of(oid) == before
     return json.loads(json.dumps(seen, ensure_ascii=False).replace(str(oid), "<주문>"))
@@ -179,6 +184,12 @@ BODIES: dict[str, dict[str, Any]] = {
     "너무 긴 글": {"payload": '"' + "a" * 30 + '"'},
     "한 글자 넘침": {"payload": '{"a":"' + "a" * 13 + '"}'},
     "꼭 맞음": {"payload": '{"a":"' + "a" * 12 + '"}'},
+    "파일이 꼭 맞음": {"payload": (io.BytesIO, b'{"a":"' + b"a" * 12 + b'"}')},
+    "파일이 한 글자 넘침": {"payload": (io.BytesIO, b'{"a":"' + b"a" * 13 + b'"}')},
+    "파일을 끝까지 읽지 않음": {"payload": (io.BytesIO, b"a" * 81 + b"\xff")},
+    "여든한째에서 글자가 잘림": {"payload": (io.BytesIO, b"a" * 80 + "가".encode())},
+    "글과 파일을 함께 보냄": {"payload": '{"key": "a"}', "payload_file": (io.BytesIO, b'{"key": "b"}')},
+    "빈 글": {"payload": ""},
     "아무것도 안 보냄": {},
 }
 
@@ -189,8 +200,8 @@ def test_payload_is_the_same(app, monkeypatch, sent):
     seen = []
     for routes, save in SIDES:
         monkeypatch.setattr(routes, "MAX_PAYLOAD_CHARS", 20)
-        data = {name: (value[0](value[1]), "payload.json") if isinstance(value, tuple) else value
-                for name, value in sent.items()}
+        data = MultiDict((name.removesuffix("_file"), (value[0](value[1]), "payload.json") if isinstance(value, tuple) else value)
+                         for name, value in sent.items())
         with app.test_request_context("/", method="PUT", data=data, content_type="multipart/form-data"):
             try:
                 seen.append(routes._payload())
