@@ -43,3 +43,4 @@
 5. needs 에 적은 것 가운데 `erp_edit_required` · `get_user_by_id` · 주소 변환기 · 카카오 지도 불러오기 · 표 열 너비 · 그림 저장은 `AREA_BASE_NAMES.md` 에서 답을 찾지 못했다. 서버 것은 옛 함수를 그대로 부르고, 화면 것은 구역 안에 둔다.
 6. `move_script.mjs` 가 만든 TS 는 타입 오류와 '갈래 넘음'이 많이 남는다. 손으로 나눈 함수를 `same_script.mjs` 가 '다름'이라고 할 때 까닭을 어디에 적는지 안내서에 분명하지 않다. 이 진행 글에 함수 이름과 까닭을 적는다.
 7. (풀림) `in_step.py` 가 바탕에 들어와 장부 `tools/qa/moves/measurement/seen.json` 을 만들었다. 다만 안내서 3절 4번의 '템플릿 안에 든 스크립트는 `템플릿#몇 번째 덩이:이름` 으로 적는다' 는 도구가 아직 바탕에 없고 `clean/tool-templates` 가지(d53c073d8)에만 있다. 지방 화면 표 `R14-r2.json` 은 그 꼴로 적어 두었으니, 도구가 바탕에 들어오면 `in_step.py seen measurement R14-r2` 를 돌린다. 그 전까지 `in_step.py` 는 이 표 하나 때문에 빨갛다.
+8. 안내서 3절 7번은 손으로 고친 템플릿과 CSS 의 까닭도 `.by_hand.json` 에 적으라고 하는데, `moved_same.py` 는 파이썬과 화면 코드의 까닭만 받아 준다. 그래서 인라인 스타일이나 onclick 을 뗀 템플릿은 까닭을 적어도 모자란 것으로 남는다. 까닭은 안내서대로 적어 둔다.
