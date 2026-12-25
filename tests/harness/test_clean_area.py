@@ -75,6 +75,7 @@ BAD = {
     "전역 이름": ("frontend/sample/page.ts", "window.go = 1;\n", "window 에 매단"),
     "옛 크롬에 없는 함수": ("frontend/sample/page.ts", "box.replaceChildren(row);\n", "크롬 86 앞 판에 없는"),
     "옛 사파리에 없는 함수": ("frontend/sample/page.ts", "const again = structuredClone(row);\n", "사파리 15.4 앞 판에 없는"),
+    "떼어지지 않는 듣기": ("frontend/sample/page.ts", "row.addEventListener('click', open, { signal });\n", "듣기가 떼어지지 않는다"),
     "회사 칸": (SERVICE, GOOD[SERVICE].replace("sum(prices)", "sum(p.company_id for p in prices)"), "회사 칸을 다룬다"),
     "환경변수": (SERVICE, "import os\n\n" + GOOD[SERVICE] + '\nKEY = os.environ["KEY"]\n', "환경변수를 읽는다"),
     "남의 화면 코드 부르기": ("frontend/sample/page.ts", "import { won } from '../other/lib/won';\n\nexport const go = (): string => won(1);\n", "다른 구역의 화면 코드"),
