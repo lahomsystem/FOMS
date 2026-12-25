@@ -1,3 +1,8 @@
 {
-  "screens": { "order-edit": "main.ts", "order-edit-items-view": "items-view-main.ts", "order-edit-detail": "detail-main.ts" }
+  "screens": {
+    "order-edit": "main.ts",
+    "order-edit-items-view": "items-view-main.ts",
+    "order-edit-detail": "detail-main.ts",
+    "order-edit-as-drift": "as-drift-main.ts"
+  }
 }
