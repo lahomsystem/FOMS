@@ -919,7 +919,7 @@
     "static/js/shipment/shipment-dashboard.js": "8d3b6870f2976324"
    },
    "rest": {
-    "static/js/shipment/shipment-dashboard.js": "c1490a419ffad7d6"
+    "static/js/shipment/shipment-dashboard.js": "7e541dd859e2ce09"
    },
    "text": "b91902fd6fc0f837"
   },
@@ -1207,6 +1207,56 @@
    },
    "rest": {},
    "text": "1b8be00a75542da7"
+  },
+  "R15-b5a": {
+   "pairs": {
+    "static/js/shipment/shipment-dashboard.js:PASTEL_COLORS → frontend/ship_board/board/sort-rows.ts:COLORS": {"old": "3d1e50b51f6cdd6f", "new": "f90e1adf005a473c", "verdict": "선언만 다름"},
+    "static/js/shipment/shipment-dashboard.js:WORKER_DEFAULT_BG → frontend/ship_board/board/sort-rows.ts:NO_WORKER_COLOR": {"old": "19fad7265b8a1a6c", "new": "cffddc5904ff4621", "verdict": "선언만 다름"},
+    "static/js/shipment/shipment-dashboard.js:applyInitialWorkerCellColorsFromData → frontend/ship_board/board/sort-rows.ts:paintFromServer": {"old": "198f64e355f5d580", "new": "fc57dc85811b6fc4", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:applyShipmentWorkerSortAndColors → frontend/ship_board/board/sort-rows.ts:sortRows": {"old": "70271a19368f7229", "new": "8051a4a57a474574", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:buildShipmentTextRow → frontend/ship_board/board/text-row.ts:emptyRow": {"old": "aca65c6d997e990e", "new": "b9e99b0497ec37bd", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:closeShipmentInlineEditors → frontend/ship_board/board/add-buttons.ts:closeAddButtons": {"old": "d6f1f4c79ec9beed", "new": "9d2d13138b5a9ddf", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:fillDatalist → frontend/ship_board/board/choices.ts:fillSuggestions": {"old": "1512ebb7875f34a9", "new": "5a0aa09e8f8b1de7", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:getAssignedWorkerCountMap → frontend/ship_board/board/choices.ts:countOnScreen": {"old": "83eceb7ed0890b2c", "new": "005b4b72be298eee", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:getFirstWorkerFromRow → frontend/ship_board/board/sort-rows.ts:firstWorker": {"old": "7aa6e1db5000e197", "new": "dee090be10c114b7", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:getMergedList → frontend/ship_board/board/choices.ts:choicesOf": {"old": "9998ca86be2966dd", "new": "f70d2033fe7dcc10", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:initAddButtonToggle → frontend/ship_board/board/add-buttons.ts:wireAddButtons": {"old": "1c2fef906d6b4f47", "new": "3652d19c3591d438", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:isPcCardTable → frontend/ship_board/board/sort-rows.ts:isCardTable": {"old": "e7cd28d12f693f9d", "new": "78be4327f57d3ce4", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:isShipmentSingleValueList → frontend/ship_board/board/text-row.ts:isSingle": {"old": "cbc0864a084955f1", "new": "0c6fbde43ff3d944", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:loadSavedList → frontend/ship_board/board/saved-values.ts:savedValues": {"old": "8acd0604020d3bdb", "new": "c6a59954e96299a8", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:mountShipmentDashboardSurface → frontend/ship_board/board/screen.ts:startBoard": {"old": "f35708433e2fc1bc", "new": "1cc3ce6d2e6b946d", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:normalizeWorkerName → frontend/ship_board/board/choices.ts:nameKey": {"old": "7ba19cc2a65c9259", "new": "b927f4d05decf10c", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:openShipmentSavedDropdownForLoadBtn → frontend/ship_board/board/text-cells.ts:openSaved": {"old": "180caea8dfa6fb04", "new": "ed06158080f66a2e", "verdict": "다름", "calls": {"getShipmentEditList → placeOf": ""}},
+    "static/js/shipment/shipment-dashboard.js:refreshWorkerDatalist → frontend/ship_board/board/choices.ts:refreshWorkerSuggestions": {"old": "3773cb0430ba8caa", "new": "b8d11bb817a81c30", "verdict": "부르는 이름만 다름"},
+    "static/js/shipment/shipment-dashboard.js:runQueuedShipmentSave → frontend/ship_board/board/save-cell.ts:send": {"old": "4709dde8bfceb133", "new": "2dae59699adb5d6f", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:saveShipmentEditList → frontend/ship_board/board/text-cells.ts:saveList": {"old": "4b28ce33ec789b03", "new": "3e73be9ee814cad6", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:saveShipmentEditRowValue → frontend/ship_board/board/text-cells.ts:saveTyped": {"old": "59272b09c2c6e6de", "new": "8312b84cf78338f4", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:saveShipmentField → frontend/ship_board/board/save-cell.ts:makeSaver": {"old": "33894b1aa2b6ece8", "new": "2d3322b44a130859", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:saveSiteExtraFromUl → frontend/ship_board/board/site-extra.ts:saveAll": {"old": "02fd0b58b523c16d", "new": "3fe70f6a86448189", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:saveToList → frontend/ship_board/board/saved-values.ts:remember": {"old": "b349b136dae0193b", "new": "ae3ab7736a230c7a", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:scheduleApplyShipmentWorkerSortAndColors → frontend/ship_board/board/sort-rows.ts:sortRowsSoon": {"old": "06e5e099cc349e1b", "new": "e2b8433bde5397aa", "verdict": "부르는 이름만 다름"},
+    "static/js/shipment/shipment-dashboard.js:shipmentTimeTone → frontend/ship_board/board/text-row.ts:timeTone": {"old": "fad910f7e4c94c68", "new": "e83d5ae0e84aa134", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:showSavedDropdown → frontend/ship_board/board/saved-menu.ts:openSavedMenu": {"old": "ac212d0ba9666430", "new": "1ac47e8fa9175243", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:syncShipmentTextRowState → frontend/ship_board/board/text-row.ts:showTyped": {"old": "fcc07574b3926ffa", "new": "b12eebf24ee2deda", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/ship_board/board/add-buttons.ts": "2298e6ef6c649aed",
+    "frontend/ship_board/board/choices.ts": "1683b37a52cc76bd",
+    "frontend/ship_board/board/save-cell.ts": "3575fd5f1ed2f771",
+    "frontend/ship_board/board/saved-menu.ts": "6567802ac9031a30",
+    "frontend/ship_board/board/saved-values.ts": "5a0a84aff750e74f",
+    "frontend/ship_board/board/screen.ts": "74b4dd384356f64e",
+    "frontend/ship_board/board/site-extra.ts": "44d77f19ec09f66a",
+    "frontend/ship_board/board/sort-rows.ts": "bdf0f9cb53f712d4",
+    "frontend/ship_board/board/text-cells.ts": "6d71337e83701534",
+    "frontend/ship_board/board/text-row.ts": "3da5c2ad81684feb",
+    "static/js/shipment/shipment-dashboard.js": "8d3b6870f2976324",
+    "tools/qa/moves/shipment/R15-b10.json": "b91902fd6fc0f837"
+   },
+   "rest": {
+    "static/js/shipment/shipment-dashboard.js": "7e541dd859e2ce09"
+   },
+   "text": "f173836a135ad113"
   },
   "R15-b6a": {
    "pairs": {
