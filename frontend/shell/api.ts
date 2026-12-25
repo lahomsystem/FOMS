@@ -22,9 +22,15 @@ export class Refused extends Error {
   }
 }
 
+/** 서버가 적은 까닭에서 직원이 읽을 글을 꺼낸다. 글로 올 때도 있고 `{code, message}` 로 올 때도 있다. 글이 없으면 빈 글이다. */
+export function reasonText(reason: unknown): string {
+  const text = reason && typeof reason === 'object' ? (reason as { message?: unknown }).message : reason;
+  return text ? String(text) : '';
+}
+
 /** 서버가 적어 준 까닭. 적힌 것이 없으면 상태 번호를 적는다. */
 export function reasonOrStatus(reason: unknown, response: Response): string {
-  return reason ? String(reason) : `서버 응답 오류 (HTTP ${response.status})`;
+  return reasonText(reason) || `서버 응답 오류 (HTTP ${response.status})`;
 }
 
 async function call<T>(url: string, options: RequestInit): Promise<{ response: Response; body: Envelope<T> | null }> {

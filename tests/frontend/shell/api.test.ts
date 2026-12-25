@@ -100,3 +100,14 @@ it('로그인한 표를 함께 보내고, 저장할 때는 본문이 JSON 이라
     }],
   ]);
 });
+
+it.each([
+  ['글', '권한이 없습니다', '권한이 없습니다'],
+  ['묶음', { code: 'INTERNAL_ERROR', message: '잠시 후 다시 시도해 주세요.', request_id: 'x' }, '잠시 후 다시 시도해 주세요.'],
+  ['글이 없는 묶음', { code: 'INTERNAL_ERROR' }, '서버 응답 오류 (HTTP 500)'],
+])('까닭을 직원이 읽을 글로 바꾼다: %s', async (_shape, error, message) => {
+  const server = startServer();
+  server.on('GET /api/x', () => json({ success: false, error }, 500));
+
+  await expect(getData('/api/x', refusalText)).rejects.toMatchObject({ message });
+});
