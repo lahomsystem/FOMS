@@ -12,7 +12,6 @@ import re
 from db import db_session
 from models import SecurityLog
 from foms.services.common.menu_choice import MENU_IDS
-from foms.web.auth.routes import _AUDITED_USER_FIELDS, _user_audit_snapshot
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _admin_client,
     _edit,
@@ -20,6 +19,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
     _reset_rate_limits,
     _user,
 )
+from tests.support.company_admin_paths import _AUDITED_USER_FIELDS, _user_audit_snapshot
 
 NO_PERMISSION = ("settlement", "partner_statements")  # 직원(STAFF)은 두 줄 권한이 없다
 SELECTABLE = tuple(menu_id for menu_id in MENU_IDS if menu_id not in NO_PERMISSION)

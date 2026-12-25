@@ -23,8 +23,8 @@ from functools import partial
 import pytest
 
 from db import db_session
-from foms.web.admin.audit import summarize_user_agent
 from models import AccessLog, SecurityLog
+from tests.support.records_paths import summarize_user_agent
 from tests.support.users import create_user
 from tests.support.client_helpers import client_logged_in_by_id as _client
 

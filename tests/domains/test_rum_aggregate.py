@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services import rum_aggregate as ra
+from tests.support import operations_paths as ra
 
 
 # --- 가짜 Redis (pipeline HINCRBY/EXPIRE/HGETALL 최소 구현) --------------------
@@ -85,9 +85,7 @@ def test_bucket_index_mapping(value, expected):
 
 # --- record_metric fail-open ---------------------------------------------------
 def test_record_metric_redis_missing_returns_false(monkeypatch):
-    monkeypatch.setattr(
-        "foms.services.common.dashboard_cache.get_dashboard_redis", lambda: None
-    )
+    monkeypatch.setattr(*ra.patch_target("redis_for_record"), lambda: None)
     assert ra.record_metric("LCP", 123) is False
 
 

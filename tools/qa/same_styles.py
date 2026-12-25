@@ -275,6 +275,14 @@ def elements(result: dict[str, Any], browser: Browser) -> list[list]:
     return [[*el[:4], clean(el[4], browser.base)] for el in result["seen"]["els"]]
 
 
+def looks(seen: list[list]) -> list[list]:
+    """견줄 때 볼 것: 태그 · id · 모양 · 글. 클래스 이름은 보지 않는다.
+
+    `style="…"` 를 클래스로 바꾼 요소는 이름표만 다르고 모양은 같다. 그것까지 다르다고 하면 진짜 다른 것이 묻힌다.
+    """
+    return [[one[0].split(".", 1)[0], *one[1:]] for one in seen]
+
+
 def explain(scene: Scene, browsers: list[Browser], left: list, right: list, moved: list[int]) -> list[str]:
     """달라진 요소마다 어떤 글과 모양이 달라졌는지."""
     if not moved:
@@ -293,7 +301,7 @@ def compare_scene(scene: Scene, pair: tuple, browsers: list[Browser], show: int)
     """장면 하나를 비교해 (같은가, 한 줄 요약, 다른 것)을 돌려준다."""
     for _ in range(3):  # 늦게 뜨는 요소 때문에 한 번 어긋날 수 있다. 진짜로 다르면 네 번 모두 다르다
         left, right = (elements(r, b) for r, b in zip(pair, browsers))
-        if left == right and pair[0]["sent"] == pair[1]["sent"]:
+        if looks(left) == looks(right) and pair[0]["sent"] == pair[1]["sent"]:
             break
         pair = both(browsers, [(scene, COLLECT, None)])[0]
     left, right = (elements(r, b) for r, b in zip(pair, browsers))
@@ -303,8 +311,8 @@ def compare_scene(scene: Scene, pair: tuple, browsers: list[Browser], show: int)
     rules, lines = compare_rules(old["seen"]["rules"], new["seen"]["rules"])
     lines = lines[:show]
     lines += [f"보낸 요청 {sign} {x[:200]}" for sign, a, b in (("-", old, new), ("+", new, old)) for x in a["sent"] if x not in b["sent"]]
-    moved = [i for i, (a, b) in enumerate(zip(left, right)) if a != b]
-    same = left == right and old["sent"] == new["sent"] and not lines
+    moved = [i for i, (a, b) in enumerate(zip(looks(left), looks(right))) if a != b]
+    same = len(left) == len(right) and not moved and old["sent"] == new["sent"] and not lines
     if len(left) != len(right):
         return same, f"요소 수 {len(left):,} -> {len(right):,} · {rules}", lines
     lines += explain(scene, browsers, left, right, moved[:show])

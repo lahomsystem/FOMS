@@ -1,0 +1,105 @@
+# 기록 보기 네 화면의 주소. 계정마다 한 번씩: 관리자만 보는 셋은 거절 장면까지 본다.
+/security_logs
+@cs_manager /security_logs => 302
+@sales /security_logs => 302
+@partner /security_logs => 302
+@viewer /security_logs => 302
+/admin/file-access-logs
+@cs_manager /admin/file-access-logs => 302
+@sales /admin/file-access-logs => 302
+@partner /admin/file-access-logs => 302
+@viewer /admin/file-access-logs => 302
+/change-logs
+@cs_manager /change-logs
+@sales /change-logs
+@partner /change-logs => 302
+@viewer /change-logs
+# 보안 로그: 거르는 칸마다
+/security_logs?include_denied=1
+/security_logs?action=ORDER_STRUCTURED_SAVED
+/security_logs?action=ACCESS_DENIED
+/security_logs?action=%EC%97%86%EB%8A%94%ED%96%89%EC%9C%84
+/security_logs?action=%20LOGIN_OK%20
+/security_logs?target_type=order
+/security_logs?target_type=order&target_id=1
+/security_logs?target_id=0
+/security_logs?target_id=%EA%B8%80
+/security_logs?user_id=5
+/security_logs?user_id=1&include_denied=1
+/security_logs?user_id=990001
+/security_logs?user_id=%EA%B8%80
+/security_logs?search=%EC%98%81%EC%97%85
+/security_logs?search=%EC%9E%90%EC%A0%95
+/security_logs?search=%25
+/security_logs?search=%EB%A1%9C%EA%B7%B8%EC%9D%B8%20%EC%84%B1%EA%B3%B5%207
+/security_logs?search=%EC%97%86%EB%8A%94%EB%A7%90
+/security_logs?search=%3Cb%3E
+/security_logs?changed_field=schedule.measurement.date
+/security_logs?changed_field=schedule.measurement.date&changed_value=2026-12-20
+/security_logs?changed_value=%EC%95%88%EB%B0%A9
+/security_logs?changed_value=2700
+/security_logs?changed_value=010-0000-1111
+/security_logs?changed_field=items[].width
+/security_logs?changed_field=%EC%97%86%EB%8A%94.%EC%B9%B8
+/security_logs?changed_field=%EC%97%86%EB%8A%94.%EA%B2%BD%EB%A1%9C
+/security_logs?changed_value=%EC%98%9B
+/security_logs?date_from=2026-12-16
+/security_logs?date_to=2026-12-15
+/security_logs?date_from=2026-12-16&date_to=2026-12-16
+/security_logs?date_from=2026-12-15&date_to=2026-12-15&include_denied=1
+/security_logs?date_from=2026-12-31&date_to=2026-12-31
+/security_logs?date_from=2027-01-01
+/security_logs?date_from=%EA%B8%80
+/security_logs?date_to=2026-13-40
+/security_logs?date_from=2026-12-20&date_to=2026-12-01
+/security_logs?date_from=%202026-12-16%20
+/security_logs?page=2
+/security_logs?page=3
+/security_logs?page=99
+/security_logs?page=0
+/security_logs?page=-1
+/security_logs?page=%EA%B8%80
+/security_logs?page=2&include_denied=1
+/security_logs?page=2&action=LOGIN_OK
+/security_logs?page=2&target_type=user&date_from=2026-12-01&date_to=2026-12-31&search=%EB%A1%9C%EA%B7%B8%EC%9D%B8
+/security_logs?page=1&action=LOGIN_OK&user_id=5
+/security_logs?date_from=2026-12-16&include_denied=1&action=CSRF_BLOCKED
+# 파일 열람 기록: 거르는 칸마다
+/admin/file-access-logs?include_legacy=1
+/admin/file-access-logs?user_id=5
+/admin/file-access-logs?user_id=990001
+/admin/file-access-logs?user_id=%EA%B8%80
+/admin/file-access-logs?action=FILE_VIEW
+/admin/file-access-logs?action=FILE_PRESIGNED
+/admin/file-access-logs?action=FILE_DOWNLOAD
+/admin/file-access-logs?action=%EC%A3%BC%EB%AC%B8%20%EB%AA%A9%EB%A1%9D%20%EC%A1%B0%ED%9A%8C
+/admin/file-access-logs?action=%EC%A3%BC%EB%AC%B8%20%EB%AA%A9%EB%A1%9D%20%EC%A1%B0%ED%9A%8C&include_legacy=1
+/admin/file-access-logs?order_id=1
+/admin/file-access-logs?order_id=19
+/admin/file-access-logs?order_id=0
+/admin/file-access-logs?order_id=77
+/admin/file-access-logs?order_id=%EA%B8%80
+/admin/file-access-logs?storage_key=attachments
+/admin/file-access-logs?storage_key=orders/2/
+/admin/file-access-logs?storage_key=%EA%B9%A8%EC%A7%84
+/admin/file-access-logs?storage_key=%EC%8B%9C%ED%97%98%EB%8F%84%EB%A9%B4
+/admin/file-access-logs?storage_key=%EC%97%86%EB%8A%94%ED%8C%8C%EC%9D%BC
+/admin/file-access-logs?storage_key=%25
+/admin/file-access-logs?date_from=2026-12-16
+/admin/file-access-logs?date_to=2026-12-15
+/admin/file-access-logs?date_from=2026-12-16&date_to=2026-12-16
+/admin/file-access-logs?date_from=2026-12-31&date_to=2026-12-31
+/admin/file-access-logs?date_from=2027-01-01
+/admin/file-access-logs?date_from=%EA%B8%80
+/admin/file-access-logs?date_to=%EA%B8%80
+/admin/file-access-logs?page=2
+/admin/file-access-logs?page=9
+/admin/file-access-logs?page=0
+/admin/file-access-logs?page=2&include_legacy=1
+/admin/file-access-logs?page=2&storage_key=attachments&date_from=2026-12-01&date_to=2026-12-31
+/admin/file-access-logs?page=%EA%B8%80
+/admin/file-access-logs?action=FILE_VIEW&order_id=1&user_id=5
+# 변경 로그가 읽는 답
+/api/me/change-events?limit=200
+@sales /api/me/change-events?limit=200
+@cs_manager /api/me/change-events?limit=200

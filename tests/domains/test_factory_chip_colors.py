@@ -24,6 +24,7 @@ from markupsafe import Markup
 from foms.services.production.factory_chip import factory_chips
 from tests.support.asset_urls import asset_calls, css_bundle
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.company_admin_paths import USER_LIST_TEMPLATES
 
 ROOT = Path(__file__).resolve().parents[2]
 CHIP = ROOT / "static/css/components/foms-factory-chip.css"
@@ -127,7 +128,7 @@ def test_filter_wraps_only_factory_names_and_keeps_text():
 
 def test_one_url_for_the_chip_file_and_no_factory_colours_elsewhere():
     chip = "css/components/foms-factory-chip.css"
-    for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html", "templates/auth/user_list.html"):
+    for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html", *USER_LIST_TEMPLATES):
         assert chip in asset_calls((ROOT / rel).read_text(encoding="utf-8")), rel
     bundled = {"foms-load-split": "css/components/foms-load-split.css",
                "foms-packing-factory": "css/components/foms-packing-factory.css",
