@@ -3,19 +3,19 @@
     "frontend/as_board/state.ts": {
       "about": "이 화면이 알림 띠에 글을 띄우는 자리. 화면을 열 때마다 스크립트가 다시 돌아 처음 값에서 시작한다.",
       "from": [
-        "static/js/cs/as-dashboard.js:toastEl",
         "static/js/cs/as-dashboard.js:toast",
         "static/js/cs/as-dashboard.js:toastMsg",
-        "static/js/cs/as-dashboard.js:showFeedback"
+        "static/js/cs/as-dashboard.js:showFeedback",
+        "static/js/cs/as-dashboard.js:toastEl as box"
       ]
     },
     "frontend/as_board/config.ts": {
       "about": "지금 탭과 찾는 말을 읽고, 거르는 값을 지킨 채 이 화면의 주소를 만든다.",
       "from": [
-        "static/js/cs/as-dashboard.js:_asCfgEl as asCfgEl",
         "static/js/cs/as-dashboard.js:currentAsTab",
         "static/js/cs/as-dashboard.js:getSearchQueryCompact",
-        "static/js/cs/as-dashboard.js:buildAsDashboardUrl"
+        "static/js/cs/as-dashboard.js:buildAsDashboardUrl",
+        "static/js/cs/as-dashboard.js:_asCfgEl as settings"
       ]
     },
     "frontend/as_board/orders.ts": {
@@ -51,7 +51,7 @@
     "frontend/as_board/listen.ts": {
       "about": "화면이 떠 있는 동안만 듣는 이벤트를 단다. 화면이 바뀌면 한꺼번에 뗀다.",
       "from": [
-        "static/js/cs/as-dashboard.js:addAsDashboardListener"
+        "static/js/cs/as-dashboard.js:addAsDashboardListener as listen"
       ]
     },
     "frontend/as_board/save-field.ts": {
@@ -102,7 +102,6 @@
         "static/js/cs/as-dashboard.js:TIME_OPTS",
         "static/js/cs/as-dashboard.js:DAY_LABELS",
         "static/js/cs/as-dashboard.js:TIME_LABELS",
-        "static/js/cs/as-dashboard.js:pop",
         "static/js/cs/as-dashboard.js:availLabel",
         "static/js/cs/as-dashboard.js:closePop",
         "static/js/cs/as-dashboard.js:segmentHtml",
@@ -110,7 +109,8 @@
         "static/js/cs/as-dashboard.js:saveAvailability",
         "static/js/cs/as-dashboard.js:openPop",
         "static/js/cs/as-dashboard.js:@692 as onAvailabilityClick",
-        "static/js/cs/as-dashboard.js:@705 as onAvailabilityKey"
+        "static/js/cs/as-dashboard.js:pop as openedPop",
+        "static/js/cs/as-dashboard.js:@705 as closeOnEscape"
       ]
     },
     "frontend/as_board/date-fields.ts": {
@@ -153,15 +153,15 @@
         "static/js/cs/as-dashboard.js:setAsPendingButtonState",
         "static/js/cs/as-dashboard.js:syncV2FooterPendingButton",
         "static/js/cs/as-dashboard.js:syncVisitPendingButtons",
-        "static/js/cs/as-dashboard.js:buildOptimisticAsPendingPayload",
-        "static/js/cs/as-dashboard.js:revertAsPendingAfterFailedRequest"
+        "static/js/cs/as-dashboard.js:buildOptimisticAsPendingPayload"
       ]
     },
     "frontend/as_board/mark-clicks.ts": {
       "about": "미결 단추와 도면 표시를 누르면 저장한다.",
       "from": [
         "static/js/cs/as-dashboard.js:@3291 as onPendingClick",
-        "static/js/cs/as-dashboard.js:@3323 as onBlueprintChange"
+        "static/js/cs/as-dashboard.js:@3323 as onBlueprintChange",
+        "static/js/cs/as-dashboard.js:revertAsPendingAfterFailedRequest as sendPending"
       ]
     },
     "frontend/as_board/apply-response.ts": {
@@ -174,8 +174,8 @@
       "about": "휴대폰을 눕히면 뒤늦게 PC 표를 받아 끼운다.",
       "from": [
         "static/js/cs/as-dashboard.js:window.__fomsAsLoadDeferredPcTable as loadDeferredPcTable",
-        "static/js/cs/as-dashboard.js:pcTableMq",
-        "static/js/cs/as-dashboard.js:onPcTableMq"
+        "static/js/cs/as-dashboard.js:onPcTableMq",
+        "static/js/cs/as-dashboard.js:pcTableMq as watchPcTable"
       ]
     },
     "frontend/as_board/card-lazy.ts": {
@@ -250,7 +250,6 @@
     "frontend/as_board/chart-upload.ts": {
       "about": "기록에 붙일 사진을 올린다.",
       "from": [
-        "static/js/cs/as-dashboard.js:asKindOf",
         "static/js/cs/as-dashboard.js:uploadAsLogFiles"
       ]
     },
@@ -261,17 +260,17 @@
         "static/js/cs/as-dashboard.js:dockFiles",
         "static/js/cs/as-dashboard.js:renderDockPreview",
         "static/js/cs/as-dashboard.js:@1863 as onDockPick",
-        "static/js/cs/as-dashboard.js:dockClipboardImageFiles",
-        "static/js/cs/as-dashboard.js:dockAppendToInput",
         "static/js/cs/as-dashboard.js:attachTargetFrom",
-        "static/js/cs/as-dashboard.js:attachFilesToTarget",
         "static/js/cs/as-dashboard.js:@1935 as onPaste",
-        "static/js/cs/as-dashboard.js:isExternalFileDrag",
         "static/js/cs/as-dashboard.js:dropTargetFrom",
         "static/js/cs/as-dashboard.js:@1963 as onFileDragOver",
         "static/js/cs/as-dashboard.js:@1972 as onFileDragLeave",
         "static/js/cs/as-dashboard.js:@1977 as onFileDrop",
-        "static/js/cs/as-dashboard.js:@1996 as onDockChange"
+        "static/js/cs/as-dashboard.js:@1996 as onDockChange",
+        "static/js/cs/as-dashboard.js:dockClipboardImageFiles as pastedImages",
+        "static/js/cs/as-dashboard.js:dockAppendToInput as appendToInput",
+        "static/js/cs/as-dashboard.js:attachFilesToTarget as attachFiles",
+        "static/js/cs/as-dashboard.js:isExternalFileDrag as isFileDrag"
       ]
     },
     "frontend/as_board/row-stage.ts": {
@@ -280,17 +279,15 @@
         "static/js/cs/as-dashboard.js:ensureRowStage",
         "static/js/cs/as-dashboard.js:clearRowStage",
         "static/js/cs/as-dashboard.js:stageAddFiles",
-        "static/js/cs/as-dashboard.js:openRowFilePicker",
         "static/js/cs/as-dashboard.js:@2070 as onRowAttach",
         "static/js/cs/as-dashboard.js:@2081 as onStagePick",
-        "static/js/cs/as-dashboard.js:@2088 as onStageSend"
+        "static/js/cs/as-dashboard.js:@2088 as onStageSend",
+        "static/js/cs/as-dashboard.js:openRowFilePicker as openFilePicker"
       ]
     },
     "frontend/as_board/chart-files.ts": {
       "about": "기록의 사진 차례를 바꾸고, 도면인지 사진인지 바꾸고, 크게 본다.",
       "from": [
-        "static/js/cs/as-dashboard.js:renumberFileWraps",
-        "static/js/cs/as-dashboard.js:persistFileOrder",
         "static/js/cs/as-dashboard.js:@2145 as onKindFlip",
         "static/js/cs/as-dashboard.js:@2184 as onNudge",
         "static/js/cs/as-dashboard.js:chartDragWrap",
@@ -298,7 +295,9 @@
         "static/js/cs/as-dashboard.js:@2206 as onOrderDragOver",
         "static/js/cs/as-dashboard.js:@2212 as onOrderDrop",
         "static/js/cs/as-dashboard.js:@2229 as onOrderDragEnd",
-        "static/js/cs/as-dashboard.js:@2232 as onFileOpen"
+        "static/js/cs/as-dashboard.js:@2232 as onFileOpen",
+        "static/js/cs/as-dashboard.js:renumberFileWraps as renumber",
+        "static/js/cs/as-dashboard.js:persistFileOrder as saveFileOrder"
       ]
     },
     "frontend/as_board/sales-delivery.ts": {
@@ -310,25 +309,18 @@
     "frontend/as_board/schedule-link.ts": {
       "about": "가까운 일정에 이은 것을 바꾸거나 푼다.",
       "from": [
-        "static/js/cs/as-dashboard.js:parseJsonResponse",
         "static/js/cs/as-dashboard.js:postScheduleLink",
-        "static/js/cs/as-dashboard.js:scheduleLinkErrorText",
-        "static/js/cs/as-dashboard.js:applyRefDateToAsVisit",
-        "static/js/cs/as-dashboard.js:@2429 as onDriftClick"
+        "static/js/cs/as-dashboard.js:@2429 as onDriftClick",
+        "static/js/cs/as-dashboard.js:applyRefDateToAsVisit as moveVisitDate"
       ]
     },
     "frontend/as_board/nearby.ts": {
       "about": "가까운 일정 찾기 창을 열고, 찾은 일정에 잇는다.",
       "from": [
-        "static/js/cs/as-dashboard.js:_searchState as searchState",
         "static/js/cs/as-dashboard.js:esc",
-        "static/js/cs/as-dashboard.js:fmtDate",
-        "static/js/cs/as-dashboard.js:localDateIso",
-        "static/js/cs/as-dashboard.js:parseYmdDate",
         "static/js/cs/as-dashboard.js:@2674 as onFindScheduleClick",
         "static/js/cs/as-dashboard.js:retryBtn",
         "static/js/cs/as-dashboard.js:@2699 as onSearchRetry",
-        "static/js/cs/as-dashboard.js:markScheduleLinkApplied",
         "static/js/cs/as-dashboard.js:@2735 as onScheduleLinkClick",
         "static/js/cs/as-dashboard.js:@2796 as onScheduleMapClick"
       ]
@@ -337,33 +329,33 @@
       "about": "가까운 일정을 찾아 그린다.",
       "from": [
         "static/js/cs/as-dashboard.js:_lists as lists",
-        "static/js/cs/as-dashboard.js:_refLat as refLat",
         "static/js/cs/as-dashboard.js:_refLng as refLng",
         "static/js/cs/as-dashboard.js:_refAddress as refAddress",
-        "static/js/cs/as-dashboard.js:renderResults",
         "static/js/cs/as-dashboard.js:runSearch",
-        "static/js/cs/as-dashboard.js:@2666 as onSortClick"
+        "static/js/cs/as-dashboard.js:@2666 as onSortClick",
+        "static/js/cs/as-dashboard.js:_searchState as searching",
+        "static/js/cs/as-dashboard.js:_refLat as refPoint"
       ]
     },
     "frontend/as_board/attachments.ts": {
       "about": "사진 창에 갈래별 사진을 그리고, 크게 보거나 지운다.",
       "from": [
         "static/js/cs/as-dashboard.js:escapeHtml",
-        "static/js/cs/as-dashboard.js:ATTACHMENT_CATEGORY_META",
-        "static/js/cs/as-dashboard.js:normalizeAttachmentCategory",
-        "static/js/cs/as-dashboard.js:attachmentCanDelete",
         "static/js/cs/as-dashboard.js:getAttachmentCategoryLabel",
-        "static/js/cs/as-dashboard.js:__attachmentsByCategory as attachmentsByCategory",
-        "static/js/cs/as-dashboard.js:__activeAttachmentCategory as activeAttachmentCategory",
         "static/js/cs/as-dashboard.js:__currentAttachmentList as currentAttachmentList",
-        "static/js/cs/as-dashboard.js:renderAttachmentCategoryTabs",
-        "static/js/cs/as-dashboard.js:renderAttachmentCategoryGallery",
-        "static/js/cs/as-dashboard.js:selectAttachmentCategory",
-        "static/js/cs/as-dashboard.js:showAttachmentAtIndex",
         "static/js/cs/as-dashboard.js:openAttachmentFromCategory",
-        "static/js/cs/as-dashboard.js:deleteAttachmentFromCategory",
-        "static/js/cs/as-dashboard.js:__currentAsModalOrderId as currentAsModalOrderId",
-        "static/js/cs/as-dashboard.js:refreshAsModalAttachments"
+        "static/js/cs/as-dashboard.js:ATTACHMENT_CATEGORY_META as CATEGORIES",
+        "static/js/cs/as-dashboard.js:normalizeAttachmentCategory as categoryOf",
+        "static/js/cs/as-dashboard.js:attachmentCanDelete as deleteButton",
+        "static/js/cs/as-dashboard.js:__attachmentsByCategory as byCategory",
+        "static/js/cs/as-dashboard.js:__activeAttachmentCategory as active",
+        "static/js/cs/as-dashboard.js:renderAttachmentCategoryTabs as drawTabs",
+        "static/js/cs/as-dashboard.js:renderAttachmentCategoryGallery as drawGallery",
+        "static/js/cs/as-dashboard.js:selectAttachmentCategory as selectCategory",
+        "static/js/cs/as-dashboard.js:showAttachmentAtIndex as openLarge",
+        "static/js/cs/as-dashboard.js:deleteAttachmentFromCategory as deleteOne",
+        "static/js/cs/as-dashboard.js:__currentAsModalOrderId as modalOrderId",
+        "static/js/cs/as-dashboard.js:refreshAsModalAttachments as refreshAttachments"
       ]
     },
     "frontend/as_board/attachment-modal.ts": {
@@ -372,11 +364,11 @@
         "static/js/cs/as-dashboard.js:@3007 as onPhotosClick",
         "static/js/cs/as-dashboard.js:asChannelPushBtn",
         "static/js/cs/as-dashboard.js:@3033 as onChannelPush",
-        "static/js/cs/as-dashboard.js:asUploadInput",
         "static/js/cs/as-dashboard.js:asUploadBtn",
-        "static/js/cs/as-dashboard.js:asUploadStatus",
         "static/js/cs/as-dashboard.js:@3061 as onUploadClick",
-        "static/js/cs/as-dashboard.js:@3066 as onUploadChange"
+        "static/js/cs/as-dashboard.js:@3066 as onUploadChange",
+        "static/js/cs/as-dashboard.js:asUploadInput as uploadButton",
+        "static/js/cs/as-dashboard.js:asUploadStatus as progressWriter"
       ]
     },
     "frontend/as_board/clear-dialog.ts": {
@@ -406,27 +398,60 @@
       "about": "영업 택배를 실측 일정에 태우거나 택배로 바꾼다.",
       "from": [
         "static/js/cs/as-dashboard.js:SD_ENDPOINT",
-        "static/js/cs/as-dashboard.js:KO_DOW",
-        "static/js/cs/as-dashboard.js:sdState",
         "static/js/cs/as-dashboard.js:sdEscape",
-        "static/js/cs/as-dashboard.js:sdNote",
-        "static/js/cs/as-dashboard.js:sdModalNote",
-        "static/js/cs/as-dashboard.js:postSalesDelivery",
         "static/js/cs/as-dashboard.js:sdErrorText",
-        "static/js/cs/as-dashboard.js:runSalesDeliveryAction",
-        "static/js/cs/as-dashboard.js:sdModalEl",
-        "static/js/cs/as-dashboard.js:sdSetHint",
-        "static/js/cs/as-dashboard.js:sdShowEmpty",
-        "static/js/cs/as-dashboard.js:sdDateParts",
-        "static/js/cs/as-dashboard.js:sdCandidateHtml",
-        "static/js/cs/as-dashboard.js:sdRenderList",
-        "static/js/cs/as-dashboard.js:sdRunSearch",
-        "static/js/cs/as-dashboard.js:@3912 as onAssignOpen",
-        "static/js/cs/as-dashboard.js:@3947 as onAssignSort",
         "static/js/cs/as-dashboard.js:@3956 as onAssignPick",
         "static/js/cs/as-dashboard.js:@3989 as onParcelClick",
-        "static/js/cs/as-dashboard.js:SD_ROW_ACTIONS",
-        "static/js/cs/as-dashboard.js:@4028 as onRowActionClick"
+        "static/js/cs/as-dashboard.js:@4028 as onRowActionClick",
+        "static/js/cs/as-dashboard.js:sdNote as showRowNote",
+        "static/js/cs/as-dashboard.js:runSalesDeliveryAction as runRowAction",
+        "static/js/cs/as-dashboard.js:SD_ROW_ACTIONS as ROW_ACTIONS"
+      ]
+    },
+    "frontend/as_board/outside.ts": {
+      "about": "다른 구역과 공용 스크립트가 내놓은 것을 찾는다. 늦게 실릴 수 있으므로 쓸 때마다 찾는다.",
+      "from": [
+        "static/js/cs/as-dashboard.js:asKindOf"
+      ]
+    },
+    "frontend/as_board/json-answer.ts": {
+      "about": "저장하거나 찾은 뒤 서버가 준 답을 읽는다.",
+      "from": [
+        "static/js/cs/as-dashboard.js:parseJsonResponse",
+        "static/js/cs/as-dashboard.js:scheduleLinkErrorText as failureText",
+        "static/js/cs/as-dashboard.js:postSalesDelivery as postJson"
+      ]
+    },
+    "frontend/as_board/search-results.ts": {
+      "about": "찾은 일정을 줄마다 그리고, 어느 일정에 이어져 있는지 보여 준다.",
+      "from": [
+        "static/js/cs/as-dashboard.js:fmtDate as dateText",
+        "static/js/cs/as-dashboard.js:localDateIso as daysFromToday",
+        "static/js/cs/as-dashboard.js:parseYmdDate as dayOf",
+        "static/js/cs/as-dashboard.js:renderResults",
+        "static/js/cs/as-dashboard.js:markScheduleLinkApplied"
+      ]
+    },
+    "frontend/as_board/sales-delivery-list.ts": {
+      "about": "영업 택배를 태울 수 있는 실측 일정을 줄마다 그린다.",
+      "from": [
+        "static/js/cs/as-dashboard.js:KO_DOW as WEEKDAYS",
+        "static/js/cs/as-dashboard.js:sdDateParts as dateParts",
+        "static/js/cs/as-dashboard.js:sdCandidateHtml as candidateRow"
+      ]
+    },
+    "frontend/as_board/sales-delivery-window.ts": {
+      "about": "영업 택배를 태울 실측 일정을 찾는 창.",
+      "from": [
+        "static/js/cs/as-dashboard.js:sdState as opened",
+        "static/js/cs/as-dashboard.js:sdModalNote as showWindowNote",
+        "static/js/cs/as-dashboard.js:sdModalEl as byId",
+        "static/js/cs/as-dashboard.js:sdSetHint as showHint",
+        "static/js/cs/as-dashboard.js:sdShowEmpty as showEmpty",
+        "static/js/cs/as-dashboard.js:sdRenderList as showList",
+        "static/js/cs/as-dashboard.js:sdRunSearch as findCandidates",
+        "static/js/cs/as-dashboard.js:@3912 as onAssignOpen",
+        "static/js/cs/as-dashboard.js:@3947 as onAssignSort"
       ]
     }
   }

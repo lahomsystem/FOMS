@@ -1,0 +1,782 @@
+{
+  "static/js/cs/as-dashboard.js:toast": {
+    "why": "스크립트가 실릴 때 만들던 알림 창을 처음 쓸 때 만든다. 띠는 화면을 켤 때 것을 붙들어, 떠난 화면의 저장이 새 화면에 글을 적지 않는 것은 옛 화면과 같다.",
+    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:showFeedback": {
+    "why": "스크립트가 실릴 때 만들던 알림 창을 처음 쓸 때 만든다. 띠는 화면을 켤 때 것을 붙들어, 떠난 화면의 저장이 새 화면에 글을 적지 않는 것은 옛 화면과 같다.",
+    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:currentAsTab": {
+    "why": "화면 설정을 읽는 곳을 settings() 하나로 모았다. 읽는 값과 비었을 때의 값은 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::일 때"
+  },
+  "static/js/cs/as-dashboard.js:getSearchQueryCompact": {
+    "why": "화면 설정을 읽는 곳을 settings() 하나로 모았다. 읽는 값과 비었을 때의 값은 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::일 때"
+  },
+  "static/js/cs/as-dashboard.js:buildAsDashboardUrl": {
+    "why": "남길 주소 값의 목록에 이름을 붙였다. 목록과 차례는 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::완료 탭으로 옮긴다"
+  },
+  "static/js/cs/as-dashboard.js:findInOrderScopes": {
+    "why": "같은 것을 두 번 넣지 않으려고 하나씩 찾아보던 것을 Set 으로 바꿨다. 찾는 자리와 차례는 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::카드에서 눌러도 표가 따라 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:findOneInOrderScopes": {
+    "why": "같은 것을 두 번 넣지 않으려고 하나씩 찾아보던 것을 Set 으로 바꿨다. 찾는 자리와 차례는 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::카드에서 눌러도 표가 따라 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:orderIdOf": {
+    "why": "있는지 따로 보던 조건을 물음표 점으로 줄였다. 번호를 찾는 차례는 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::카드에서 바꿔도 표가 따라 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:@7": {
+    "why": "실리자마자 돌던 묶음을 이름 있는 함수로 만들어 시작할 때 부른다. 찾는 차례와 시간은 같다.",
+    "test": "tests/frontend/as_board/start.test.ts::찾아온 주문의 줄을 보이게 옮기고 잠시 칠한다"
+  },
+  "static/js/cs/as-dashboard.js:@35": {
+    "why": "실리자마자 돌던 묶음을 함수로 만들고, 저장소를 못 쓸 때의 처리를 두 함수로 나눴다.",
+    "test": "tests/frontend/as_board/start.test.ts::안내를 닫으면 사라지고 다음에도 안 나온다"
+  },
+  "static/js/cs/as-dashboard.js:findCompactMatchesInWholeText": {
+    "why": "비었을 때 미리 나가던 줄과 없을 수 없는 값의 확인을 줄였다. 칠하는 자리는 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::찾는 말이 있으면 펼친 기록에서도 칠한다"
+  },
+  "static/js/cs/as-dashboard.js:mergeHighlightRanges": {
+    "why": "비었을 때 미리 나가던 줄과 없을 수 없는 값의 확인을 줄였다. 칠하는 자리는 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::찾는 말이 있으면 펼친 기록에서도 칠한다"
+  },
+  "static/js/cs/as-dashboard.js:replaceNodeWithHighlightRanges": {
+    "why": "비었을 때 미리 나가던 줄과 없을 수 없는 값의 확인을 줄였다. 칠하는 자리는 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::찾는 말이 있으면 펼친 기록에서도 칠한다"
+  },
+  "static/js/cs/as-dashboard.js:applyStaticHighlight": {
+    "why": "부르는 곳이 늘 요소를 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/lists.test.ts::찾는 말이 있으면 받은 글에서 칠한다"
+  },
+  "static/js/cs/as-dashboard.js:highlightTimelineStatic": {
+    "why": "부르는 곳이 늘 요소를 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/lists.test.ts::찾는 말이 있으면 받은 글에서 칠한다"
+  },
+  "static/js/cs/as-dashboard.js:normalizeAsConstructionWorkers": {
+    "why": "이 화면은 이름을 글로만 다루므로 묶음 꼴을 풀던 갈래를 뺐다. 다듬는 법과 견주는 법은 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::그대로 두고 나가면 보내지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:constructionWorkersEqual": {
+    "why": "이 화면은 이름을 글로만 다루므로 묶음 꼴을 풀던 갈래를 뺐다. 다듬는 법과 견주는 법은 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::그대로 두고 나가면 보내지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:getConstructionWorkerListsForOrder": {
+    "why": "부르는 곳이 늘 주문 번호와 목록을 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/installers.test.ts::줄을 여럿 늘려 하나씩 적는다"
+  },
+  "static/js/cs/as-dashboard.js:getConstructionWorkerRows": {
+    "why": "부르는 곳이 늘 주문 번호와 목록을 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/installers.test.ts::줄을 여럿 늘려 하나씩 적는다"
+  },
+  "static/js/cs/as-dashboard.js:getConstructionWorkerValuesFromList": {
+    "why": "부르는 곳이 늘 주문 번호와 목록을 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/installers.test.ts::줄을 여럿 늘려 하나씩 적는다"
+  },
+  "static/js/cs/as-dashboard.js:syncConstructionWorkerRowState": {
+    "why": "요소를 만드는 일과 보이고 숨기는 일을 작은 함수로 나눴다. 만드는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::여러 사람 가운데 하나를 지운다"
+  },
+  "static/js/cs/as-dashboard.js:buildAsConstructionWorkerRow": {
+    "why": "요소를 만드는 일과 보이고 숨기는 일을 작은 함수로 나눴다. 만드는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::여러 사람 가운데 하나를 지운다"
+  },
+  "static/js/cs/as-dashboard.js:setConstructionWorkerLists": {
+    "why": "요소를 만드는 일과 보이고 숨기는 일을 작은 함수로 나눴다. 만드는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::여러 사람 가운데 하나를 지운다"
+  },
+  "static/js/cs/as-dashboard.js:loadConstructionWorkerOptions": {
+    "why": "두 목록을 잇는 법을 펼침 문법으로 바꿨다. 차례와 겹친 이름 빼기는 같다.",
+    "test": "tests/frontend/as_board/start.test.ts::시공자 이름을 못 받아도 조용히 넘어간다"
+  },
+  "static/js/cs/as-dashboard.js:saveConstructionWorkersList": {
+    "why": "묻기 · 보내기 · 되돌리기를 함수로 나눴다. 묻는 글과 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::저장 답이 %s일 때"
+  },
+  "static/js/cs/as-dashboard.js:closeAsConstructionWorkerMenu": {
+    "why": "물음표 점으로 줄이고 오류 글을 꺼내는 법을 errorText 하나로 모았다.",
+    "test": "tests/frontend/as_board/installers.test.ts::불러온 목록은 바깥을 누르거나 다시 누르면 닫힌다"
+  },
+  "static/js/cs/as-dashboard.js:openAsConstructionWorkerMenu": {
+    "why": "물음표 점으로 줄이고 오류 글을 꺼내는 법을 errorText 하나로 모았다.",
+    "test": "tests/frontend/as_board/installers.test.ts::불러온 목록은 바깥을 누르거나 다시 누르면 닫힌다"
+  },
+  "static/js/cs/as-dashboard.js:closeAsConstructionWorkerAddActions": {
+    "why": "부르는 곳이 늘 요소를 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/installers.test.ts::빈 자리를 누르면 추가 단추를 보였다 숨긴다"
+  },
+  "static/js/cs/as-dashboard.js:focusAsConstructionWorkerInput": {
+    "why": "부르는 곳이 늘 요소를 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/installers.test.ts::빈 자리를 누르면 추가 단추를 보였다 숨긴다"
+  },
+  "static/js/cs/as-dashboard.js:@3200": {
+    "why": "단추마다 이어지던 if 를 선택자와 할 일의 표로 바꿨다. 보는 차례는 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::저장된 이름을 불러와 고른다"
+  },
+  "static/js/cs/as-dashboard.js:@3227": {
+    "why": "단추마다 이어지던 if 를 선택자와 할 일의 표로 바꿨다. 보는 차례는 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::저장된 이름을 불러와 고른다"
+  },
+  "static/js/cs/as-dashboard.js:@3206": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 찾는 선택자는 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::엔터를 쳐도 저장한다"
+  },
+  "static/js/cs/as-dashboard.js:@3220": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 찾는 선택자는 같다.",
+    "test": "tests/frontend/as_board/installers.test.ts::엔터를 쳐도 저장한다"
+  },
+  "static/js/cs/as-dashboard.js:initAsAvailabilityPopover.availLabel": {
+    "why": "글 조각을 모아 잇는 식으로 줄였다. 나오는 글은 같다.",
+    "test": "tests/frontend/as_board/availability.test.ts::저장 답이 %s일 때"
+  },
+  "static/js/cs/as-dashboard.js:initAsAvailabilityPopover.applyChipState": {
+    "why": "글 조각을 모아 잇는 식으로 줄였다. 나오는 글은 같다.",
+    "test": "tests/frontend/as_board/availability.test.ts::저장 답이 %s일 때"
+  },
+  "static/js/cs/as-dashboard.js:initAsAvailabilityPopover.closePop": {
+    "why": "창 만들기 · 저장 · 닫기를 함수로 나눴다. 화면을 옮긴 뒤에도 창이 눌리고 닫히도록 듣기를 창이 닫힐 때 떼고, 열린 창을 화면에서 찾는다. 저장했다는 알림은 지금 화면의 띠에 띄운다(옛 화면은 탭을 옮긴 뒤 보이지 않았다).",
+    "test": "tests/frontend/as_board/swap.test.ts::돌아와 같은 단추를 누르면 닫히고, 또 누르면 하나만 열린다"
+  },
+  "static/js/cs/as-dashboard.js:initAsAvailabilityPopover.openPop": {
+    "why": "창 만들기 · 저장 · 닫기를 함수로 나눴다. 화면을 옮긴 뒤에도 창이 눌리고 닫히도록 듣기를 창이 닫힐 때 떼고, 열린 창을 화면에서 찾는다. 저장했다는 알림은 지금 화면의 띠에 띄운다(옛 화면은 탭을 옮긴 뒤 보이지 않았다).",
+    "test": "tests/frontend/as_board/swap.test.ts::돌아와 같은 단추를 누르면 닫히고, 또 누르면 하나만 열린다"
+  },
+  "static/js/cs/as-dashboard.js:@692": {
+    "why": "창 만들기 · 저장 · 닫기를 함수로 나눴다. 화면을 옮긴 뒤에도 창이 눌리고 닫히도록 듣기를 창이 닫힐 때 떼고, 열린 창을 화면에서 찾는다. 저장했다는 알림은 지금 화면의 띠에 띄운다(옛 화면은 탭을 옮긴 뒤 보이지 않았다).",
+    "test": "tests/frontend/as_board/swap.test.ts::돌아와 같은 단추를 누르면 닫히고, 또 누르면 하나만 열린다"
+  },
+  "static/js/cs/as-dashboard.js:dateFieldSaveState": {
+    "why": "모듈 맨 위로 옮겼다. 묶음은 화면마다 새로 돌아 옛 스크립트처럼 화면마다 새로 생긴다.",
+    "test": "tests/frontend/as_board/swap.test.ts::돌아와 같은 날짜를 고쳐도 차례와 남는 값이 같다"
+  },
+  "static/js/cs/as-dashboard.js:saveDateField": {
+    "why": "줄 세우기 · 보내기 · 되돌리기를 함수로 나눴다. 보내는 차례와 값은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::보내는 동안 같은 값을 또 넣어도 한 번만 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:refreshAsCardDateTiles": {
+    "why": "칸 하나를 고치는 일을 함수로 나눴다. 붙이는 클래스와 글은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::바꾸면 표와 카드가 함"
+  },
+  "static/js/cs/as-dashboard.js:syncDateFieldVisuals": {
+    "why": "칸 하나를 고치는 일을 함수로 나눴다. 붙이는 클래스와 글은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::바꾸면 표와 카드가 함"
+  },
+  "static/js/cs/as-dashboard.js:handleAsDateInputChange": {
+    "why": "고른 답에 따라 비우는 일을 clearCompletedDate 로 나눴다. 묻는 차례는 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::열린 건이면 날짜만 지울지 묻는다"
+  },
+  "static/js/cs/as-dashboard.js:@3648": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 달력을 여는 조건은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::마우스일 때만 달력을 연다"
+  },
+  "static/js/cs/as-dashboard.js:bindAsDateAndWorkerInputs": {
+    "why": "부르는 곳이 늘 찾을 자리를 준다. 두 번 묶지 않는 표시는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::받아 넣은 날짜 칸도 저장된다"
+  },
+  "static/js/cs/as-dashboard.js:setSalesDeliveryButtons": {
+    "why": "타입이 참 · 거짓을 지키므로 느낌표 둘을 뺐다.",
+    "test": "tests/frontend/as_board/marks.test.ts::카드에서 눌러도 표가 따라 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:setAsBlueprintCheckboxes": {
+    "why": "타입이 참 · 거짓을 지키므로 느낌표 둘을 뺐다.",
+    "test": "tests/frontend/as_board/marks.test.ts::카드에서 눌러도 표가 따라 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:setAsPendingButtonState": {
+    "why": "타입이 참 · 거짓을 지키므로 느낌표 둘을 뺐다.",
+    "test": "tests/frontend/as_board/marks.test.ts::카드에서 눌러도 표가 따라 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:syncV2FooterPendingButton": {
+    "why": "미리 계산하던 '방문일이 있는지'를 부르는 자리에서 바로 본다. 넣고 빼는 조건은 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::방문일이 생기면 단추를 넣고 없어지면 뺀다"
+  },
+  "static/js/cs/as-dashboard.js:syncVisitPendingButtons": {
+    "why": "미리 계산하던 '방문일이 있는지'를 부르는 자리에서 바로 본다. 넣고 빼는 조건은 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::방문일이 생기면 단추를 넣고 없어지면 뺀다"
+  },
+  "static/js/cs/as-dashboard.js:@3291": {
+    "why": "then 으로 잇던 것을 await 로 바꿨다. 먼저 바꾸고 실패하면 되돌리는 차례는 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::확인 창에서 그만두면 되돌린다"
+  },
+  "static/js/cs/as-dashboard.js:@3323": {
+    "why": "then 으로 잇던 것을 await 로 바꿨다. 먼저 바꾸고 실패하면 되돌리는 차례는 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::확인 창에서 그만두면 되돌린다"
+  },
+  "static/js/cs/as-dashboard.js:applyOrderUiFromResponse": {
+    "why": "답의 칸마다 고치는 일을 함수로 나눴다. 고치는 차례와 다시 여는 조건은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::완료일을 적은 사람이 있으면 날짜가 달라질 때 지운다"
+  },
+  "static/js/cs/as-dashboard.js:window.__fomsAsLoadDeferredPcTable": {
+    "why": "then 으로 잇던 것을 await 로 바꿨다. 끼우는 차례와 알리는 신호는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::넓으면 바로 표를 받아 끼우고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:window.__fomsAsRebindLazyCard": {
+    "why": "then 으로 잇던 것을 await 로 바꾸고, 부르는 곳에서 이미 보는 것을 또 보던 줄을 뺐다. 받는 때와 횟수는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::펼치면 상세를 한 번만 받아 넣는다"
+  },
+  "static/js/cs/as-dashboard.js:loadAsCardDetail": {
+    "why": "then 으로 잇던 것을 await 로 바꾸고, 부르는 곳에서 이미 보는 것을 또 보던 줄을 뺐다. 받는 때와 횟수는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::펼치면 상세를 한 번만 받아 넣는다"
+  },
+  "static/js/cs/as-dashboard.js:@1207": {
+    "why": "then 으로 잇던 것을 await 로 바꾸고, 부르는 곳에서 이미 보는 것을 또 보던 줄을 뺐다. 받는 때와 횟수는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::펼치면 상세를 한 번만 받아 넣는다"
+  },
+  "static/js/cs/as-dashboard.js:@1215": {
+    "why": "then 으로 잇던 것을 await 로 바꾸고, 부르는 곳에서 이미 보는 것을 또 보던 줄을 뺐다. 받는 때와 횟수는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::펼치면 상세를 한 번만 받아 넣는다"
+  },
+  "static/js/cs/as-dashboard.js:@1264": {
+    "why": "누른 칸 찾기와 펼치기를 함수로 나눴다. 펼치지 않는 조건은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::를 누르면 받아 펼치고 다시 누르면 접"
+  },
+  "static/js/cs/as-dashboard.js:readTimelineJson": {
+    "why": "안 쓰는 오류 변수를 뺐다. 던지는 글은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::이면 못 불러왔다고 적는다"
+  },
+  "static/js/cs/as-dashboard.js:@2297": {
+    "why": "받아 끼우는 일과 적던 글 지키기를 함수로 나눴다. 묻는 조건은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::고치던 기록이 있으면 묻는다"
+  },
+  "static/js/cs/as-dashboard.js:updateAsCellSummary": {
+    "why": "안내 줄 · 요약 글 · 개수를 고치는 일을 함수로 나눴다. 남는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::저장하면 맨 위와 내용 칸에 넣는다"
+  },
+  "static/js/cs/as-dashboard.js:applyChartTypeMemory": {
+    "why": "저장소에서 읽는 일을 lastChartType 으로 나눴다. 기억하는 이름은 같다.",
+    "test": "tests/frontend/as_board/round-chart.test.ts::고른 종류를 새로 받은 차트에서도 다시 고른다"
+  },
+  "static/js/cs/as-dashboard.js:@1438": {
+    "why": "저장소에서 읽는 일을 lastChartType 으로 나눴다. 기억하는 이름은 같다.",
+    "test": "tests/frontend/as_board/round-chart.test.ts::고른 종류를 새로 받은 차트에서도 다시 고른다"
+  },
+  "static/js/cs/as-dashboard.js:refreshRoundChart": {
+    "why": "받는 일과 끼우는 일을 나눴다. 못 받으면 조용히 두는 것도 같다.",
+    "test": "tests/frontend/as_board/round-chart.test.ts::저장이 끝나기 전에 돌아오면 돌아온 차트가 새것으로 바뀐다"
+  },
+  "static/js/cs/as-dashboard.js:@1453": {
+    "why": "보내는 일을 함께 쓰는 postJson 으로 모았다. 묻는 글과 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/round-chart.test.ts::저장하는 동안에는 다시 눌러도 묻지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:@1682": {
+    "why": "보내는 일을 함께 쓰는 postJson 으로 모았다. 뒤집는 값과 알리는 글은 같다.",
+    "test": "tests/frontend/as_board/round-chart.test.ts::을 뒤집어 저장한다"
+  },
+  "static/js/cs/as-dashboard.js:@1482": {
+    "why": "보내는 일과 지운 뒤 화면 고치기를 나눴다. 묻는 글과 고치는 차례는 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::지우면 서버가 그린 내용 칸으로 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:submitLogEdit": {
+    "why": "저장 중 표시와 화면 고치기를 함수로 나눴다. 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::를 고치면 비치는 줄만"
+  },
+  "static/js/cs/as-dashboard.js:@1742": {
+    "why": "고치는 폼 만들기와 닫기를 함수로 나눴다. 폼 HTML 은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::취소하면 되돌린다"
+  },
+  "static/js/cs/as-dashboard.js:@1769": {
+    "why": "고치는 폼 만들기와 닫기를 함수로 나눴다. 폼 HTML 은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::취소하면 되돌린다"
+  },
+  "static/js/cs/as-dashboard.js:submitQuickAdd": {
+    "why": "보내기와 화면에 넣기를 함수로 나눴다. 보내는 값과 넣는 자리는 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::연달아 눌러도 한 번만 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:@2252": {
+    "why": "폼마다 이어지던 if 를 선택자와 보낼 함수의 표로 바꿨다. 보는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::차례 칸이 없으면 붙여 넣는 대로 올린다"
+  },
+  "static/js/cs/as-dashboard.js:@2262": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 넘기는 조건은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::Ctrl+Enter 로 저장하고 그냥 Enter 나 한글을 조합하는 Enter 는 넘긴"
+  },
+  "static/js/cs/as-dashboard.js:@2276": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 잇는 법은 같다.",
+    "test": "tests/frontend/as_board/timeline.test.ts::자주 쓰는 글은 적던 글 뒤에 잇는다"
+  },
+  "static/js/cs/as-dashboard.js:@1245": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 옮겨 가는 주소는 같다.",
+    "test": "tests/frontend/as_board/billing.test.ts::에서 누르면 거르기를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:@1251": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 받는 글쇠는 같다.",
+    "test": "tests/frontend/as_board/billing.test.ts::Enter 와 빈칸으로도 눌린다"
+  },
+  "static/js/cs/as-dashboard.js:updateAsBillingBadge": {
+    "why": "옛 배지를 지우는 줄을 물음표 점으로 줄였다. 넣는 자리는 같다.",
+    "test": "tests/frontend/as_board/billing.test.ts::같은 값이면 기록이 늘지 않고 배지는 지워질 수 있다"
+  },
+  "static/js/cs/as-dashboard.js:@1709": {
+    "why": "폼 만들기를 함수로 나눴다. 폼 HTML 과 처음 값은 같다.",
+    "test": "tests/frontend/as_board/billing.test.ts::두 번 열지 않고 취소하면 닫는다"
+  },
+  "static/js/cs/as-dashboard.js:@1736": {
+    "why": "폼 만들기를 함수로 나눴다. 폼 HTML 과 처음 값은 같다.",
+    "test": "tests/frontend/as_board/billing.test.ts::두 번 열지 않고 취소하면 닫는다"
+  },
+  "static/js/cs/as-dashboard.js:submitBillingDecision": {
+    "why": "보내기와 화면 고치기를 나눴다. 보내는 값과 알리는 글은 같다.",
+    "test": "tests/frontend/as_board/billing.test.ts::저장하는 동안 또 눌러도 한 번만 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:uploadAsLogFiles": {
+    "why": "선택할 값을 기본값으로 받는다. 올리는 도구에 넘기는 값은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::있던 사진 뒤 번호로 올리고 차트를 다시 받는다"
+  },
+  "static/js/cs/as-dashboard.js:dockController": {
+    "why": "차례 칸을 찾는 일을 fileOrderIn 하나로 모았다. 고른 파일과 미리보기는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추를 누르면 파일 칸을 연다"
+  },
+  "static/js/cs/as-dashboard.js:dockFiles": {
+    "why": "차례 칸을 찾는 일을 fileOrderIn 하나로 모았다. 고른 파일과 미리보기는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추를 누르면 파일 칸을 연다"
+  },
+  "static/js/cs/as-dashboard.js:renderDockPreview": {
+    "why": "차례 칸을 찾는 일을 fileOrderIn 하나로 모았다. 고른 파일과 미리보기는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추를 누르면 파일 칸을 연다"
+  },
+  "static/js/cs/as-dashboard.js:@1863": {
+    "why": "차례 칸을 찾는 일을 fileOrderIn 하나로 모았다. 고른 파일과 미리보기는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추를 누르면 파일 칸을 연다"
+  },
+  "static/js/cs/as-dashboard.js:@1996": {
+    "why": "차례 칸을 찾는 일을 fileOrderIn 하나로 모았다. 고른 파일과 미리보기는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추를 누르면 파일 칸을 연다"
+  },
+  "static/js/cs/as-dashboard.js:attachTargetFrom": {
+    "why": "요소인지 보는 법을 instanceof 로 바꿨다. 받을 자리를 찾는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::붙여 넣은 그림에 이름을 붙이고 0.7초 동안 깜빡인다"
+  },
+  "static/js/cs/as-dashboard.js:@1935": {
+    "why": "요소인지 보는 법을 instanceof 로 바꿨다. 받을 자리를 찾는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::붙여 넣은 그림에 이름을 붙이고 0.7초 동안 깜빡인다"
+  },
+  "static/js/cs/as-dashboard.js:dropTargetFrom": {
+    "why": "요소인지 보는 법을 instanceof 로 바꿨다. 받을 자리는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::위로 끌면 표시하고 벗어나면 지운다"
+  },
+  "static/js/cs/as-dashboard.js:@1972": {
+    "why": "요소인지 보는 법을 instanceof 로 바꿨다. 받을 자리는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::위로 끌면 표시하고 벗어나면 지운다"
+  },
+  "static/js/cs/as-dashboard.js:@1977": {
+    "why": "파일을 꺼내는 줄을 물음표 점으로 줄였다. 막는 조건은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::기록 줄에 놓으면 올리기 칸을 열어 담는다"
+  },
+  "static/js/cs/as-dashboard.js:ensureRowStage": {
+    "why": "칸을 찾는 일을 stageOf 로 모았다. 만드는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::클립을 두 번 눌러도 칸은 하나다"
+  },
+  "static/js/cs/as-dashboard.js:@2070": {
+    "why": "칸을 찾는 일을 stageOf 로 모았다. 만드는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::클립을 두 번 눌러도 칸은 하나다"
+  },
+  "static/js/cs/as-dashboard.js:clearRowStage": {
+    "why": "칸을 찾는 일을 stageOf 로 모으고, 담기와 보내기를 나눴다. 담는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추로 고른 것도 담는다"
+  },
+  "static/js/cs/as-dashboard.js:stageAddFiles": {
+    "why": "칸을 찾는 일을 stageOf 로 모으고, 담기와 보내기를 나눴다. 담는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추로 고른 것도 담는다"
+  },
+  "static/js/cs/as-dashboard.js:@2081": {
+    "why": "칸을 찾는 일을 stageOf 로 모으고, 담기와 보내기를 나눴다. 담는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추로 고른 것도 담는다"
+  },
+  "static/js/cs/as-dashboard.js:@2088": {
+    "why": "칸을 찾는 일을 stageOf 로 모으고, 담기와 보내기를 나눴다. 담는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::파일 단추로 고른 것도 담는다"
+  },
+  "static/js/cs/as-dashboard.js:@2145": {
+    "why": "보내는 일을 함께 쓰는 함수로 모았다. 보내는 값과 알리는 글은 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::지금 도면인지(%s)를 뒤집는다"
+  },
+  "static/js/cs/as-dashboard.js:@2184": {
+    "why": "눌린 자리를 closestOf 로 찾는다. 바꾸는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 %s 쪽으로 옮긴다"
+  },
+  "static/js/cs/as-dashboard.js:chartDragWrap": {
+    "why": "끌던 것을 모듈 맨 위에 두고 찾는 선택자에 이름을 붙였다. 놓는 자리와 보내는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 끌어 %s번 자리에 놓는다"
+  },
+  "static/js/cs/as-dashboard.js:@2200": {
+    "why": "끌던 것을 모듈 맨 위에 두고 찾는 선택자에 이름을 붙였다. 놓는 자리와 보내는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 끌어 %s번 자리에 놓는다"
+  },
+  "static/js/cs/as-dashboard.js:@2206": {
+    "why": "끌던 것을 모듈 맨 위에 두고 찾는 선택자에 이름을 붙였다. 놓는 자리와 보내는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 끌어 %s번 자리에 놓는다"
+  },
+  "static/js/cs/as-dashboard.js:@2212": {
+    "why": "끌던 것을 모듈 맨 위에 두고 찾는 선택자에 이름을 붙였다. 놓는 자리와 보내는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 끌어 %s번 자리에 놓는다"
+  },
+  "static/js/cs/as-dashboard.js:@2232": {
+    "why": "크게 볼 목록 만들기를 함수로 나눴다. 목록과 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::그림은 같은 기록의 그림끼리 크게 본다"
+  },
+  "static/js/cs/as-dashboard.js:@2329": {
+    "why": "바꿀 값 정하기와 보내기를 나눴다. 묻는 글과 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::고치던 완료일을 먼저 저장한다"
+  },
+  "static/js/cs/as-dashboard.js:postScheduleLink": {
+    "why": "단추마다 할 일을 함수로 나누고, 보내는 일을 postJson 으로 모았다. 묻는 글과 보내는 차례는 같다.",
+    "test": "tests/frontend/as_board/drift.test.ts::방문일 저장이 거절되면 이은 것은 고치지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:@2429": {
+    "why": "단추마다 할 일을 함수로 나누고, 보내는 일을 postJson 으로 모았다. 묻는 글과 보내는 차례는 같다.",
+    "test": "tests/frontend/as_board/drift.test.ts::방문일 저장이 거절되면 이은 것은 고치지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:@2674": {
+    "why": "창의 칸 채우기를 함수로 나눴다. 찾는 값은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::고친 주소로 찾을 때는 주문의 자리를 보내지 않고"
+  },
+  "static/js/cs/as-dashboard.js:@2699": {
+    "why": "창의 칸 채우기를 함수로 나눴다. 찾는 값은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::고친 주소로 찾을 때는 주문의 자리를 보내지 않고"
+  },
+  "static/js/cs/as-dashboard.js:@2735": {
+    "why": "다시 묻고 보내는 일을 함수로 나눴다. 묻는 글과 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::저장이 끝나기 전에 화면을 갈아 끼워도 저장한 것과 옮겨 가는"
+  },
+  "static/js/cs/as-dashboard.js:@2796": {
+    "why": "지도 여는 함수를 scheduleMap 으로 찾는다. 넘기는 값과 없을 때의 글은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::찾은 자리와 일정의 자리를 지도에 넘긴다"
+  },
+  "static/js/cs/as-dashboard.js:_lists": {
+    "why": "주소와 자리를 한 묶음으로 받고 빈 목록을 noCandidates 로 만든다. 줄바꿈 틈이 빈칸 하나로 바뀌었지만 화면에 보이는 틈은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::주소와 자리로 찾아 가까운 차례로 보여 주고, 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:runSearch": {
+    "why": "주소와 자리를 한 묶음으로 받고 빈 목록을 noCandidates 로 만든다. 줄바꿈 틈이 빈칸 하나로 바뀌었지만 화면에 보이는 틈은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::주소와 자리로 찾아 가까운 차례로 보여 주고, 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:@2666": {
+    "why": "주소와 자리를 한 묶음으로 받고 빈 목록을 noCandidates 로 만든다. 줄바꿈 틈이 빈칸 하나로 바뀌었지만 화면에 보이는 틈은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::주소와 자리로 찾아 가까운 차례로 보여 주고, 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:@3007": {
+    "why": "화면을 켤 때 붙들던 창 요소를 누를 때 찾는다. 여는 차례는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:@3033": {
+    "why": "결과를 알리는 줄을 줄였다. 알리는 글과 단추를 잠그는 때는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::보내는 창이 없으면 알리고"
+  },
+  "static/js/cs/as-dashboard.js:@3061": {
+    "why": "파일 칸을 누를 때 찾는다. 여는 조건은 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::고른 것이 없거나 주문을 모르면 올리지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:@3066": {
+    "why": "기다리는 카드 · 올리기 · 끝난 뒤 알림을 나눴다. 진행 글은 올리기 시작한 화면의 자리에만 적는다. 공용 올리기 도구가 아예 없을 때만 글이 다르다(옛 화면은 영어 오류 글, 새 화면은 'AS 사진 업로드 중 오류가 발생했습니다.').",
+    "test": "tests/frontend/as_board/photo-window.test.ts::올리는 동안 화면을 갈아 끼워도 똑같이 끝난다"
+  },
+  "static/js/cs/as-dashboard.js:AS_OPEN_CYCLE_STATUSES": {
+    "why": "모듈 맨 위로 옮기고, 부르는 곳이 늘 칸을 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/dates.test.ts::끝난 건에서 %s"
+  },
+  "static/js/cs/as-dashboard.js:getAsCompletedClearKind": {
+    "why": "모듈 맨 위로 옮기고, 부르는 곳이 늘 칸을 주므로 없을 때의 확인을 뺐다.",
+    "test": "tests/frontend/as_board/dates.test.ts::끝난 건에서 %s"
+  },
+  "static/js/cs/as-dashboard.js:AS_CLEAR_DIALOG_HTML": {
+    "why": "모듈 맨 위로 옮겼다. 창의 글과 단추는 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::권한이 없으면 새로 접수가 안 나온다"
+  },
+  "static/js/cs/as-dashboard.js:waitForAsClearDialogChoice": {
+    "why": "눌린 자리를 closestOf 로 찾고 닫는 일을 함수 하나로 모았다. 고른 답은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::배경을 누르거나 Esc 를 누르면 취소한다"
+  },
+  "static/js/cs/as-dashboard.js:AS_MOVE_NOTICE_ROW_DELAY_MS": {
+    "why": "모듈 맨 위로 옮기고, 줄 뒤에 넣는 법을 after 로 바꿨다. 기다리는 시간과 넣는 자리는 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::되돌리면 저장하고 옮겨 간다고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:showAsReopenMoveNotice": {
+    "why": "모듈 맨 위로 옮기고, 줄 뒤에 넣는 법을 after 로 바꿨다. 기다리는 시간과 넣는 자리는 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::되돌리면 저장하고 옮겨 간다고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:buildAsMoveNoticeRow": {
+    "why": "요소 만들기를 줄였다. 만드는 HTML 과 닫는 법은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::안내를 닫을 수 있다"
+  },
+  "static/js/cs/as-dashboard.js:@3660": {
+    "why": "요소 만들기를 줄였다. 만드는 HTML 과 닫는 법은 같다.",
+    "test": "tests/frontend/as_board/dates.test.ts::안내를 닫을 수 있다"
+  },
+  "static/js/cs/as-dashboard.js:@3956": {
+    "why": "보내기와 줄에 까닭 적기를 나눴다. 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이미 태웠는지(%s)에 맞게 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:@3989": {
+    "why": "칸에서 값을 읽는 일을 함수로 나눴다. 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::적은 택배사와 송장 번호를 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:@4028": {
+    "why": "단추마다 이어지던 if 를 표로 바꿨다. 보는 차례와 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::줄 안의 단추"
+  },
+  "static/js/cs/as-dashboard.js:toastEl": {
+    "why": "실릴 때 붙들던 알림 요소를 띄울 때 찾는다. 찾는 요소는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::보여 주는 창이 없으면 알린다"
+  },
+  "static/js/cs/as-dashboard.js:toastMsg": {
+    "why": "실릴 때 붙들던 알림 요소를 띄울 때 찾는다. 찾는 요소는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::보여 주는 창이 없으면 알린다"
+  },
+  "static/js/cs/as-dashboard.js:_asCfgEl": {
+    "why": "화면 설정 요소를 읽는 일을 함수로 만들었다. 읽는 요소는 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::일 때"
+  },
+  "static/js/cs/as-dashboard.js:addAsDashboardListener": {
+    "why": "듣기를 떼는 신호 대신 떼는 함수를 모아 화면이 바뀔 때 뗀다. 떼는 때는 같다.",
+    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:escapeAsConstructionWorkerHtml": {
+    "why": "HTML 을 만들 때 공용 html 이 글자를 바꿔 주므로 따로 두지 않는다.",
+    "test": "tests/frontend/as_board/installers.test.ts::저장된 이름을 불러와 고른다"
+  },
+  "static/js/cs/as-dashboard.js:esc": {
+    "why": "HTML 을 만들 때 공용 html 이 글자를 바꿔 주므로 따로 두지 않는다.",
+    "test": "tests/frontend/as_board/search.test.ts::줄 안의 글자 사이 틈도 옛 화면과 같다"
+  },
+  "static/js/cs/as-dashboard.js:escapeHtml": {
+    "why": "HTML 을 만들 때 공용 html 이 글자를 바꿔 주므로 따로 두지 않는다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:sdEscape": {
+    "why": "HTML 을 만들 때 공용 html 이 글자를 바꿔 주므로 따로 두지 않는다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::가까운 차례로 보여 주고 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:revertAsPendingAfterFailedRequest": {
+    "why": "한 줄짜리 되돌리기를 부르는 자리에 바로 적었다. 되돌리는 값은 같다.",
+    "test": "tests/frontend/as_board/marks.test.ts::확인 창에서 그만두면 되돌린다"
+  },
+  "static/js/cs/as-dashboard.js:pcTableMq": {
+    "why": "화면 폭을 보는 줄을 함수 하나로 모았다. 재는 폭과 부르는 때는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::넓으면 바로 표를 받아 끼우고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:onPcTableMq": {
+    "why": "화면 폭을 보는 줄을 함수 하나로 모았다. 재는 폭과 부르는 때는 같다.",
+    "test": "tests/frontend/as_board/lists.test.ts::넓으면 바로 표를 받아 끼우고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:asKindOf": {
+    "why": "바깥 도구를 찾는 파일로 옮겼다. 도구가 없을 때의 값은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::도면으로 골라 두면 도면으로 올린다"
+  },
+  "static/js/cs/as-dashboard.js:dockClipboardImageFiles": {
+    "why": "이름만 줄이고 도는 줄을 정리했다. 고르는 그림과 붙이는 이름은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::붙여 넣은 그림에 이름을 붙이고 0.7초 동안 깜빡인다"
+  },
+  "static/js/cs/as-dashboard.js:dockAppendToInput": {
+    "why": "이름을 줄이고 없을 때를 먼저 걸렀다. 담는 차례는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::차례 칸이 없으면 붙여 넣는 대로 올린다"
+  },
+  "static/js/cs/as-dashboard.js:attachFilesToTarget": {
+    "why": "이름을 줄이고 없을 때를 먼저 걸렀다. 담는 자리는 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::기록 줄에 놓으면 올리기 칸을 열어 담는다"
+  },
+  "static/js/cs/as-dashboard.js:isExternalFileDrag": {
+    "why": "이름을 줄였다. 바깥 파일인지 보는 조건은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::받을 자리가 아니면 막지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:openRowFilePicker": {
+    "why": "이름을 줄였다. 여는 파일 칸은 같다.",
+    "test": "tests/frontend/as_board/chart-photos.test.ts::클립을 두 번 눌러도 칸은 하나다"
+  },
+  "static/js/cs/as-dashboard.js:renumberFileWraps": {
+    "why": "이름을 줄이고 찾는 선택자를 함께 쓴다. 매기는 번호는 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 끌어 %s번 자리에 놓는다"
+  },
+  "static/js/cs/as-dashboard.js:persistFileOrder": {
+    "why": "이름을 바꾸고 보내는 일을 함께 쓰는 함수로 모았다. 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/chart-files.test.ts::번을 %s 쪽으로 옮긴다"
+  },
+  "static/js/cs/as-dashboard.js:parseJsonResponse": {
+    "why": "여러 파일이 함께 쓰도록 옮기고 then 을 await 로 바꿨다. 못 읽을 때의 답은 같다.",
+    "test": "tests/frontend/as_board/drift.test.ts::방문일 저장이 거절되면 이은 것은 고치지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:scheduleLinkErrorText": {
+    "why": "똑같던 오류 글 고르기 둘을 하나로 모았다. 고르는 차례는 같다.",
+    "test": "tests/frontend/as_board/drift.test.ts::방문일 저장이 거절되면 이은 것은 고치지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:sdErrorText": {
+    "why": "똑같던 오류 글 고르기 둘을 하나로 모았다. 고르는 차례는 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이면 줄과 알림에 까닭을 적는다"
+  },
+  "static/js/cs/as-dashboard.js:applyRefDateToAsVisit": {
+    "why": "이름을 바꾸고 보내는 일을 함께 쓰는 함수로 모았다. 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/drift.test.ts::새 일정으로 맞춘다(%s)"
+  },
+  "static/js/cs/as-dashboard.js:_searchState": {
+    "why": "이름만 바꿨다. 처음 값은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::잇고 목록을 다시 받는다"
+  },
+  "static/js/cs/as-dashboard.js:_refLng": {
+    "why": "따로 있던 세 값을 한 묶음으로 모았다. 처음 값은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::찾은 자리와 일정의 자리를 지도에 넘긴다"
+  },
+  "static/js/cs/as-dashboard.js:_refAddress": {
+    "why": "따로 있던 세 값을 한 묶음으로 모았다. 처음 값은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::찾은 자리와 일정의 자리를 지도에 넘긴다"
+  },
+  "static/js/cs/as-dashboard.js:fmtDate": {
+    "why": "날짜를 읽는 일을 dayOf 와 나눴다. 나오는 글은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::주소와 자리로 찾아 가까운 차례로 보여 주고, 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:localDateIso": {
+    "why": "오늘을 글로 만들었다 다시 읽던 것을 바로 날짜로 만든다. 센 날수는 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::주소와 자리로 찾아 가까운 차례로 보여 주고, 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:parseYmdDate": {
+    "why": "날짜 글을 정규식 하나로 읽는다. 날짜로 치는 꼴은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::주소와 자리로 찾아 가까운 차례로 보여 주고, 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:renderResults": {
+    "why": "줄 하나를 딱지 · 단추 · 줄로 나눠 그린다. 그려진 화면은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::줄 안의 글자 사이 틈도 옛 화면과 같다"
+  },
+  "static/js/cs/as-dashboard.js:retryBtn": {
+    "why": "단추를 붙들지 않고 누른 자리를 closestOf 로 찾는다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::고친 주소로 찾을 때는 주문의 자리를 보내지 않고"
+  },
+  "static/js/cs/as-dashboard.js:markScheduleLinkApplied": {
+    "why": "줄을 그리는 파일로 옮기고 그 줄의 단추를 linkButtonsIn 으로 찾는다. 바뀌는 글과 색은 같다.",
+    "test": "tests/frontend/as_board/search.test.ts::저장이 끝나기 전에 화면을 갈아 끼워도 저장한 것과 옮겨 가는"
+  },
+  "static/js/cs/as-dashboard.js:normalizeAttachmentCategory": {
+    "why": "이름을 바꾸고 줄였다. 모르는 갈래를 넣는 자리는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:attachmentCanDelete": {
+    "why": "지울 수 있는지 보는 한 줄을 지우기 단추를 그리는 함수에 넣었다. 조건은 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:getAttachmentCategoryLabel": {
+    "why": "글을 갈래 표에서 바로 읽는다. 나오는 글은 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:__attachmentsByCategory": {
+    "why": "이름을 바꾸고 빈 묶음을 noAttachments 로 만든다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:__currentAttachmentList": {
+    "why": "갈래마다 나눈 묶음에서 바로 꺼내므로 따로 두지 않는다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래의 %s번째"
+  },
+  "static/js/cs/as-dashboard.js:renderAttachmentCategoryTabs": {
+    "why": "단추 하나 그리기를 tabButton 으로 나눴다. 그리는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:renderAttachmentCategoryGallery": {
+    "why": "사진 · 지우기 단추 · 카드 그리기를 나눴다. 그리는 HTML 은 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:showAttachmentAtIndex": {
+    "why": "크게 보는 함수 둘을 하나로 합쳤다. 넘기는 목록과 자리는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래의 %s번째"
+  },
+  "static/js/cs/as-dashboard.js:openAttachmentFromCategory": {
+    "why": "크게 보는 함수 둘을 하나로 합쳤다. 넘기는 목록과 자리는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래의 %s번째"
+  },
+  "static/js/cs/as-dashboard.js:deleteAttachmentFromCategory": {
+    "why": "묻기와 보내기를 나눴다. 묻는 글과 보내는 주소는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::지우지 않겠다고 하면 그대로 둔다"
+  },
+  "static/js/cs/as-dashboard.js:__currentAsModalOrderId": {
+    "why": "이름만 바꿨다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::고른 것이 없거나 주문을 모르면 올리지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:refreshAsModalAttachments": {
+    "why": "이름을 줄이고 담을 자리를 galleryBox 로 찾는다. 받는 주소는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::갈래마다 사진을 보여 준다"
+  },
+  "static/js/cs/as-dashboard.js:asChannelPushBtn": {
+    "why": "단추를 붙들지 않고 누른 자리를 closestOf 로 찾는다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::보내는 창이 없으면 알리고"
+  },
+  "static/js/cs/as-dashboard.js:asUploadInput": {
+    "why": "단추와 파일 칸을 쓸 때 찾는다. 찾는 요소는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::고른 것이 없거나 주문을 모르면 올리지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:asUploadBtn": {
+    "why": "단추와 파일 칸을 쓸 때 찾는다. 찾는 요소는 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::고른 것이 없거나 주문을 모르면 올리지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:asUploadStatus": {
+    "why": "진행 글 자리를 올리기 시작할 때 붙든다. 떠난 화면의 올리기가 새 화면에 글을 적지 않는 것은 옛 화면과 같다.",
+    "test": "tests/frontend/as_board/photo-window.test.ts::올리는 동안 화면을 갈아 끼워도 똑같이 끝난다"
+  },
+  "static/js/cs/as-dashboard.js:SD_ENDPOINT": {
+    "why": "보내는 주소를 부르는 자리에 바로 적었다. 주소는 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이미 태웠는지(%s)에 맞게 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:@3912": {
+    "why": "주문을 기억하는 일을 나눴다. 창을 여는 차례는 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::창이 없는 화면이면 새로고침하라고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:@3947": {
+    "why": "갈래 단추의 듣기를 창 파일로 옮겼다. 다시 찾지 않고 다시 그리는 것은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::가까운 차례로 보여 주고 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:initAsAvailabilityPopover.pop": {
+    "why": "열린 창을 변수에 두지 않고 화면에서 찾는다. 화면을 옮긴 뒤에도 남은 창을 찾을 수 있다.",
+    "test": "tests/frontend/as_board/swap.test.ts::돌아와 같은 단추를 누르면 닫히고, 또 누르면 하나만 열린다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdNote": {
+    "why": "이름을 바꾸고 줄였다. 적는 자리와 색은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이면 줄과 알림에 까닭을 적는다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.runSalesDeliveryAction": {
+    "why": "두 번 누름 막기와 끝난 뒤 처리를 나눴다. 묻는 글과 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::주문을 모르면 보내지 않는다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.SD_ROW_ACTIONS": {
+    "why": "이름만 바꿨다. 단추마다 보내는 값과 글은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이면 줄과 알림에 까닭을 적는다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.postSalesDelivery": {
+    "why": "보내는 일을 다른 저장과 함께 쓰는 함수로 모았다. 보내는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이미 태웠는지(%s)에 맞게 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdDateParts": {
+    "why": "이름을 바꾸고 줄였다. 나오는 글은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::가까운 차례로 보여 주고 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdCandidateHtml": {
+    "why": "거리 · 시간 글을 함수로 나눴다. 그려진 화면은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::가까운 차례로 보여 주고 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdState": {
+    "why": "이름을 바꾸고 찾은 목록은 따로 둔다. 처음 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이미 태웠는지(%s)에 맞게 보낸다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdModalNote": {
+    "why": "이름을 바꾸고 줄였다. 적는 자리와 색은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::이면 창 안에 까닭을 적는다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdModalEl": {
+    "why": "창 하나만 찾던 것을 아이디로 찾는 함수 하나로 모았다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::창이 없는 화면이면 새로고침하라고 알린다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdSetHint": {
+    "why": "이름을 바꿨다. 적는 자리와 색은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::찾지 못한 뒤 다시 열면 앞의 안내를 치운다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdShowEmpty": {
+    "why": "이름을 바꾸고 줄였다. 보이고 숨기는 조건은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::찾지 못한 뒤 다시 열면 앞의 안내를 치운다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdRenderList": {
+    "why": "이름을 바꾸고 줄였다. 그리는 차례는 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::가까운 차례로 보여 주고 갈래를 바꾼다"
+  },
+  "static/js/cs/as-dashboard.js:salesDeliveryAssign.sdRunSearch": {
+    "why": "받는 일과 보여 주는 일을 나눴다. 찾는 값은 같다.",
+    "test": "tests/frontend/as_board/sales-delivery.test.ts::찾지 못한 뒤 다시 열면 앞의 안내를 치운다"
+  }
+}
