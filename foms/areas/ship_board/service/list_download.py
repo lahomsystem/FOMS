@@ -8,13 +8,13 @@ from foms.services.erp_template_filters import format_phone_no_prefix
 from foms.services.installer_pay.workbook_writer import Cell, Sheet, build_workbook
 
 __all__ = ["DEFAULT_ORDERER", "HEAD", "build_shipment_xlsx", "export_file_names", "day_label"]
-DEFAULT_ORDERER = "라홈"
+DEFAULT_ORDERER = "라홈"  # noqa: FOMS1 — 발주사를 비운 주문의 대리점 칸에 옛 엑셀이 적던 글자이고, 회사별 기본 발주사 설정은 아직 없다
 HEAD = ("일자", "대리점", "현장 주소", "고객 연락처")
 _WIDTHS = (12, 14, 56, 20)
 
 
 def day_label(iso_date: Optional[str]) -> str:
-    """'2026-12-22' → '12월 22일'(옛 엑셀 꼴). 못 읽으면 받은 그대로."""
+    """'YYYY-MM-DD' → 'MM월 DD일'(옛 엑셀 꼴). 못 읽으면 받은 그대로."""
     text = str(iso_date or "").strip()
     parts = text.split("-")
     if len(parts) == 3 and all(p.isdigit() for p in parts):

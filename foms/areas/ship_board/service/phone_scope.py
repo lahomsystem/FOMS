@@ -89,7 +89,7 @@ def phone_scope(user: Any, *, freelancer: bool, global_mine: bool, view_arg: Opt
 
 
 def table_args(scope: PhoneScope, args: dict[str, str], *, today: str) -> dict[str, str]:
-    """폰 [저장]이 늦게 받는 PC 표 주소 값 — 사장님 답 13 "오늘 전체 출고표"(지금과 같은 그림).
+    """폰 [저장]이 늦게 받는 PC 표 주소 값 — "오늘 전체 출고표"(지금과 같은 그림).
 
     '내 주문' 화면은 오늘 하루 표. 탭이 있는 사람은 '전체' 범위 그대로(빈 ``mine`` 이 쿠키보다 앞선다 — 주소를
     받아 오기만 하고 누르는 링크가 아니라 전역 쿠키는 안 바뀐다). 시공팀 · 프리랜서는 서버가 늘 자기 것으로 거른다.

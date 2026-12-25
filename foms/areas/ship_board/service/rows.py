@@ -21,9 +21,7 @@ from foms.areas.ship_board.service.read_model import shipment_kind_days
 from foms.areas.ship_recommend.service.targets import SHREC_SOURCE
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.erp_display import _ensure_dict, manager_display_name
-from foms.services.orders.as_content_text import (
-    current_as_content_text as shipment_as_content_text,
-)
+from foms.services.orders.as_content_text import current_as_content_text
 from foms.services.orders.as_log import latest_client_log_text
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from foms.services.orders.drawing_confirm_partial import item_ref
@@ -97,13 +95,13 @@ def attach_shipment_row_kinds(
         # "AS 방문도"는 시공과 AS 방문이 같은 날일 때만 — 기간 보기에서 다른 날 방문까지 붙이면 그날 일로 읽힌다.
         same_day = kind.as_visit_too and bool(cons_days & visit_days)
         setattr(r, ROW_AS_VISIT_TOO_ATTR, same_day)
-        # 기간 보기에서 다른 날 방문은 날짜를 붙여 알린다("AS 방문 12/14" — 사장님 12-15). 그래야 그날 일로 읽히지 않는다.
+        # 기간 보기에서 다른 날 방문은 날짜를 붙여 알린다("AS 방문 12/14"). 그래야 그날 일로 읽히지 않는다.
         setattr(r, ROW_AS_VISIT_TEXT_ATTR, as_visit_text(
             same_day=same_day, other_days=(visit_days - cons_days) if kind.as_visit_too else ()))
 
 
 def drop_sales_delivery_as_rows(rows: list[Any]) -> list[Any]:
-    """AS 줄로 뜨는 영업/택배 전달 건을 뺀다(사장님 2026-12-16 "영업전달 건은 출고 스케줄에 뜨면 안 돼").
+    """AS 줄로 뜨는 영업/택배 전달 건을 뺀다 — 영업전달 건은 출고 스케줄에 뜨면 안 된다.
 
     AS 방문일 줄은 쿼리(:func:`~foms.services.shipment_dashboard_helpers.shipment_as_visit_condition`)가 이미 빼지만,
     본 흐름이 닫힌 옛 AS 주문은 시공일 줄도 AS 줄로 뜬다 — 그 줄까지 여기서 뺀다. 시공 줄(본 흐름이 열린 주문의
@@ -124,7 +122,7 @@ def attach_shipment_separate(
 ) -> None:
     """목록 rows 에 그날(또는 기간) 별도 시공 판정(``r.shipment_separate``)을 한 번 붙인다 — 쿼리 0.
 
-    표 · 하루치 출고표 · 폰 화면 · 이미지 저장은 이 값만 읽는다(설계서 2026-12-03-separate-install-count §7 끝).
+    표 · 하루치 출고표 · 폰 화면 · 이미지 저장은 이 값만 읽는다.
     그날 품목은 줄에 이미 붙은 ``shipment_visible_items`` 를 쓴다(화면 품목과 같은 목록). AS 줄은 배지만 남긴다
     (답 "지금처럼 'AS n'" — :func:`~foms.services.shipment.separate_install.as_row_view`). ``attach_shipment_row_kinds`` 뒤에 부른다.
 
@@ -157,8 +155,6 @@ def _as_recommendation_link(r: Any, sd: Any) -> dict[str, Any] | None:
     Returns:
         ``{shipment_order_id, as_order_id, as_info_id, applied_date}`` 또는 None.
     """
-    # lazy import: api 레이어 상수(services→api 순환 회피, 원본 패턴 유지)
-
     sched = sd.get("schedule") if isinstance(sd, dict) else None
     av = sched.get("as_visit") if isinstance(sched, dict) else None
     av = av if isinstance(av, dict) else {}
@@ -193,56 +189,64 @@ def _opt_int(raw: Any) -> int | None:
 
 
 def enrich_shipment_rows(rows: list[Any]) -> None:
-    """목록 rows에 표시용 파생 필드를 in-place 보강한다.
+    """목록 줄마다 화면이 읽는 값을 붙인다(줄을 그 자리에서 고친다, 쿼리 0).
 
-    shipment_as_recommendation_link / as_content_text / as_material_text /
-    is_production_approved를 설정한다.
+    주문 자료를 사전으로 맞추고 상차 글 · 제품 줄 공장 · 상차지 · AS 글 · 생산 승인 여부를 붙인다.
     """
     for r in rows:
-        r.shipment_as_recommendation_link = None
-        r.structured_data = _ensure_dict(r.structured_data)  # type: ignore[assignment]
-        sd = r.structured_data
-        r.as_content_text = ""
-        r.as_material_text = ""
-        # 상차 줄(설계서 2026-11-23 §4-15) — 2공장이 섞인 주문만 "상차 1공장 3개 · 2공장 2개"(고른 상차지 기준), 그 밖 None(지금 화면 그대로).
-        # 이미 든 주문 JSON 만 읽는다(쿼리 0). PC 표 · 하루치 출고표 · 폰 화면이 이 값 하나를 같이 읽는다.
-        r.shipment_load_text = shipment_load_text(sd, r)
-        # 제품 줄 머리 칩(시안 2) — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None(바이트 그대로).
-        r.shipment_item_factory = shipment_item_factory(r, sd)
-        # 상차지(2026-12-07 상차지 정하기) — 주문이 들르는 상차지 [1] · [2] · [1, 2](AS · 제품 없음은 []) 와 살아 있는 제품 참조 목록.
-        # 주문 줄 "전부 여기서 싣기" 단추가 읽는다(템플릿 ``load_all(order_id, places, refs, size)``). 쿼리 0.
-        # 줄에 그날 품목(shipment_visible_items)이 붙어 있으면 그 품목만 센다 — 시공일이 나뉜 주문에서 다른 날 제품을 건드리지 않게.
-        r.load_places, r.load_refs = day_places_refs(r)
+        r.structured_data = _ensure_dict(r.structured_data)
+        _attach_load_fields(r, r.structured_data)
+        _attach_as_fields(r, r.structured_data)
+        r.is_production_approved = _is_production_approved(r.structured_data)
 
-        r.as_note_text = ""
-        r.as_note_choices = []
-        if is_as_order(r):
-            # 출고 화면 AS 내용 칸(2026-12-08) — 출고팀이 적은 글만 보인다(비면 [입력]). 고르기 목록 = 이번 AS 기록.
-            r.as_note_text = as_note_text(sd)
-            r.as_note_choices = as_note_choices(sd)
-            r.as_content_text = shipment_as_content_text(sd)
-            r.as_material_text = as_content_html_to_text(
-                latest_client_log_text(sd, log_type="material"), already_sanitized=True
-            )
-            r.shipment_as_recommendation_link = _as_recommendation_link(r, sd)
 
-        r.is_production_approved = False
-        quests = sd.get('quests') or []
-        production_quest = next((q for q in quests if q.get('stage') in ('PRODUCTION', '생산')), None)
+def _attach_load_fields(r: Any, sd: dict[str, Any]) -> None:
+    """상차 줄 글 · 제품 줄 공장 · 상차지를 붙인다. 이미 읽은 주문 자료만 쓴다."""
+    # 상차 줄 — 2공장이 섞인 주문만 "상차 1공장 3개 · 2공장 2개"(고른 상차지 기준), 그 밖 None.
+    # PC 표 · 하루치 출고표 · 폰 화면이 이 값 하나를 같이 읽는다.
+    r.shipment_load_text = shipment_load_text(sd, r)
+    # 제품 줄 머리 칩 — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None.
+    r.shipment_item_factory = shipment_item_factory(r, sd)
+    # 주문이 들르는 상차지 [1] · [2] · [1, 2](AS · 제품 없음은 []) 와 살아 있는 제품 참조 목록.
+    # 주문 줄 "전부 여기서 싣기" 단추가 읽는다(템플릿 ``load_all(order_id, places, refs, size)``).
+    # 줄에 그날 품목(shipment_visible_items)이 붙어 있으면 그 품목만 센다 — 시공일이 나뉜 주문에서 다른 날 제품을 건드리지 않게.
+    r.load_places, r.load_refs = day_places_refs(r)
 
-        if production_quest:
-            quest_status = production_quest.get('status', 'OPEN')
-            if quest_status == 'COMPLETED':
-                r.is_production_approved = True
-            else:
-                team_approvals = production_quest.get('team_approvals') or {}
-                required_teams = production_quest.get('required_approvals') or []
-                if required_teams:
-                    all_approved = all(
-                        (team_approvals.get(team, {}).get('approved') if isinstance(team_approvals.get(team), dict) else team_approvals.get(team))
-                        for team in required_teams
-                    )
-                    r.is_production_approved = all_approved
+
+def _attach_as_fields(r: Any, sd: dict[str, Any]) -> None:
+    """AS 내용 · 자재 · 메모와 일정 추천 연결을 붙인다. AS 주문이 아니면 빈 값이다."""
+    r.shipment_as_recommendation_link = None
+    r.as_content_text = ""
+    r.as_material_text = ""
+    r.as_note_text = ""
+    r.as_note_choices = []
+    if not is_as_order(r):
+        return
+    # 출고 화면 AS 내용 칸 — 출고팀이 적은 글만 보인다(비면 [입력]). 고르기 목록 = 이번 AS 기록.
+    r.as_note_text = as_note_text(sd)
+    r.as_note_choices = as_note_choices(sd)
+    r.as_content_text = current_as_content_text(sd)
+    r.as_material_text = as_content_html_to_text(
+        latest_client_log_text(sd, log_type="material"), already_sanitized=True
+    )
+    r.shipment_as_recommendation_link = _as_recommendation_link(r, sd)
+
+
+def _is_production_approved(sd: dict[str, Any]) -> bool:
+    """생산 단계가 끝났거나, 승인해야 할 팀이 모두 승인했는가. 승인할 팀이 없으면 끝났을 때만 참이다."""
+    quest = next((q for q in sd.get('quests') or [] if q.get('stage') in ('PRODUCTION', '생산')), None)
+    if not quest:
+        return False
+    if quest.get('status', 'OPEN') == 'COMPLETED':
+        return True
+    approvals = quest.get('team_approvals') or {}
+    required_teams = quest.get('required_approvals') or []
+    return bool(required_teams) and all(_team_approved(approvals.get(team)) for team in required_teams)
+
+
+def _team_approved(approval: Any) -> Any:
+    """팀 승인 칸 하나 — ``{'approved': …}`` 꼴이면 그 안의 값, 참 · 거짓만 적은 꼴이면 그 값."""
+    return approval.get('approved') if isinstance(approval, dict) else approval
 
 
 def shipment_item_factory(order: Any, sd: Any, items: Any = None) -> list[dict[int, int]] | None:

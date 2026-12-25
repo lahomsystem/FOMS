@@ -40,7 +40,7 @@ READY_LATE = 'late'
 #: 단계 띠 차례(다섯). 늦음은 '도면 중' 자리의 빨강이다.
 READY_STEPS: tuple[str, ...] = (READY_DRAW, READY_MAKE, READY_MADE, READY_READY, READY_GO)
 
-#: 배지 글(사장님이 쓰는 말 — 설계서 §3 표 · 목업 글 그대로).
+#: 배지 글(회사에서 쓰는 말 — 설계서 §3 표 · 목업 글 그대로).
 READY_LABELS: dict[str, str] = {
     READY_DRAW: '도면 중',
     READY_MAKE: '제작 중',

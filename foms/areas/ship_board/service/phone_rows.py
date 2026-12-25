@@ -49,7 +49,7 @@ from foms.services.orders.schedule_row_kind import (
 #: 요약 줄 차례(목업 SUM_ORDER) — 도면 늦음이 맨 앞.
 SUMMARY_ORDER: tuple[str, ...] = ('late', 'draw', 'make', 'made', 'ready', 'go')
 
-#: 검색 결과 상한(사장님 답 15 "가까운 날부터 앞의 50건").
+#: 검색 결과 상한 — 가까운 날부터 앞의 50건.
 SEARCH_LIMIT = 50
 _WEEKDAYS = ('월', '화', '수', '목', '금', '토', '일')
 _HOUR_RE = re.compile(r'(\d{1,2})\s*(?::|시)\s*(?:(\d{1,2})\s*분?)?')
@@ -131,7 +131,7 @@ def worker_names(order: Any) -> list[str]:
 def day_worker_names(order: Any, items: Optional[list], sep_map: Optional[dict[str, str]]) -> list[str]:
     """그날 시공자 이름 — 그날 품목의 품목 시공자를 합친 것, 없으면 주문 시공자(세부 창 ``phone_sheet`` 와 같은 규칙).
 
-    이틀 시공 주문에서 그날 오지 않는 사람이 목록 줄에 적히지 않게 한다(사장님 2026-12-11 '목록 줄도 그날 사람만').
+    이틀 시공 주문에서 그날 오지 않는 사람이 목록 줄에 적히지 않게 한다(목록 줄도 그날 사람만).
     """
     names = union_names(day_item_names(row_names_sd(order), items, sep_map)) if items else []
     return names or worker_names(order)
@@ -175,7 +175,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
     """
     time = row_time_text(order)
     badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
-    # 시공자 줄 — 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시').
+    # 시공자 줄 — 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로 적는다.
     sep_map = current_separate_map()
     workers, outsource = split_outsource(day_worker_names(order, items, sep_map), sep_map)
     return {
@@ -292,11 +292,10 @@ def search_days(pairs: Iterable[tuple[Any, str]], *, today: datetime.date, sep_m
 
 
 def not_my_day(order: Any, day: str, user: Any, sep_map: Optional[dict[str, str]]) -> bool:
-    """주문 시공자로만 '내 주문'에 든 사람이 그날 품목 시공자에 없는가(이틀 시공 주문의 다른 날 — 사장님 2026-12-11).
+    """주문 시공자로만 '내 주문'에 든 사람이 그날 품목 시공자에 없는가(이틀 시공 주문의 다른 날).
 
     담당 · 영업 · 도면으로 묶인 사람은 날과 상관없이 남긴다. 그날 품목 시공자가 없으면(주문 시공자로 되돌아감) 남긴다.
-    AS 를 받은 주문은 시공 줄이면 본 시공자, AS 줄이면 지금 시공자 칸으로 본다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3)
-    — 그날 줄 종류를 그날 기준으로 다시 붙인 뒤 읽는다.
+    AS 를 받은 주문은 시공 줄이면 본 시공자, AS 줄이면 지금 시공자 칸으로 본다 — 그날 줄 종류를 그날 기준으로 다시 붙인 뒤 읽는다.
     """
     me = {str(v or '').strip().lower() for v in (getattr(user, 'name', None), getattr(user, 'username', None))} - {''}
     if not me or not me & {n.lower() for n in related_names(_sd(order))}:

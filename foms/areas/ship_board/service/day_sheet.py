@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import dataclass
+from itertools import chain
 from typing import Any
 
 from foms.areas.ship_assign.service.load_view import day_summary
@@ -144,7 +147,7 @@ _OUTSOURCE_NAME = '외주'
 
 
 def _people_order(crew_norms, tech_only, sep_people, settings_by_norm, display_name):
-    """이름판 차례(사장님 2026-12-07): 우리 시공자는 가나다순 · '외주'는 그 끝 → AS 기사 → 별도 시공.
+    """이름판 차례: 우리 시공자는 가나다순 · '외주'는 그 끝 → AS 기사 → 별도 시공.
 
     표 묶음 차례는 설정 차례 그대로이고 이 차례는 이름판(people)에만 쓴다. 정렬은 파이썬 문자열 비교라 한글 음절이 곧 가나다순이다.
     """
@@ -157,6 +160,35 @@ def _people_order(crew_norms, tech_only, sep_people, settings_by_norm, display_n
     return crew + techs + list(sep_people)
 
 
+@dataclass(frozen=True)
+class _DayPeople:
+    """하루치 출고표에 나오는 사람들. 열쇠는 모두 정규화 이름이다.
+
+    Attributes:
+        settings: 출고 설정의 시공자(설정 차례).
+        crew: 설정 시공자 다음에 설정에 없는 이름(이름 차례) — 묶음 차례다.
+        names: 화면에 적을 글자 그대로의 이름.
+        technicians: 출고 설정의 AS 기사.
+        separate: 별도 시공 상자의 ``(이름, 종류 열쇠)``.
+        colors: 사람 색 번호.
+    """
+
+    settings: dict[str, dict]
+    crew: list[str]
+    names: dict[str, str]
+    technicians: dict[str, str]
+    separate: dict[str, tuple[str, str]]
+    colors: dict[str, int]
+
+    def color_of(self, name: str) -> int | None:
+        """이름의 색 번호. 모르는 이름이면 None."""
+        return self.colors.get(_normalize_worker_name(name))
+
+    def separate_kind_of(self, name: str) -> str:
+        """별도 시공 종류 열쇠. 별도 시공이 아니면 빈 글자."""
+        return self.separate.get(_normalize_worker_name(name), ('', ''))[1]
+
+
 def build_tablet_day_sheet(
     rows: list, worker_settings: list, target_date: str | None, as_technicians: list | None = None,
     separate: bool = False, separate_installers: list | None = None,
@@ -167,193 +199,200 @@ def build_tablet_day_sheet(
         rows: 그날(또는 기간) 출고 줄 Order 리스트. 들어온 순서를 묶음 안 순서로 쓴다.
         worker_settings: normalize_erp_shipment_workers 결과([{name, capacity, off_dates}]).
         target_date: 'YYYY-MM-DD'. None 이면(기간 보기) 쉬는 날 판정을 하지 않는다.
-        as_technicians: 출고 설정의 AS 기사 이름 목록. 이름판 자료(people)에 ``as_tech`` 표식으로 싣는다 —
-            AS 줄의 이름판은 AS 기사를 먼저 보이고, 시공 줄의 이름판은 AS 기사를 숨긴다(tablet-ship-assign.js).
-        separate: 줄에 붙은 별도 시공 판정(``order.shipment_separate``)으로 묶는가 — 출고 화면만 켠다. 끄면 지금과 같다.
-        separate_installers: 출고 설정 '별도 시공' 상자(``normalize_separate_installers`` 결과 ``[{name, kind}]``).
-            ``separate=True`` 일 때만 본다 — 이름판 자료 맨 끝에 설정 차례로 싣고 ``sep``(종류 열쇠)를 붙인다
-            (tablet-ship-assign-sep.js 가 '별도 시공' 묶음으로 그린다). 그날 줄이 없는 이름도 0건으로 싣는다.
+        as_technicians: 출고 설정의 AS 기사 이름 목록. 이름판 자료에 ``as_tech`` 표식으로 싣는다.
+        separate: 줄에 붙은 별도 시공 판정(``order.shipment_separate``)으로 묶는가 — 출고 화면만 켠다.
+        separate_installers: 출고 설정 '별도 시공' 상자(``[{name, kind}]``). ``separate=True`` 일 때만 본다.
 
     Returns:
-        {'groups': [{'key', 'unassigned', 'color_index', 'rows': [
-                        {'order', 'no', 'is_as', 'as_visit_too', 'units', 'workers': [{'name', 'color_index'}]}]}],
-        (``separate=True`` 면 줄마다 ``'item_lines'``(품목 줄 자료 — ``item_lines.build_item_lines``, AS 줄 None) · ``'marks'`` 가 더 붙는다)
-         'people': [{'name', 'count', 'units', 'capacity', 'over', 'off',
-                     'color_index', 'in_settings', 'as_tech', 'sep'}],
-         'total': 줄 수, 'unassigned': 시공자 없는 줄 수, 'unassigned_orders': '시공자 없음' 주문 수(§2.3-4),
-         'unassigned_elsewhere': [{'name', 'count', 'separate'}],
-         'load_summary': {'homes', 'items', 'one', 'two', 'both'}(그날 상차지 요약 — ``day_load.day_summary``)}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
-        ``'units'``(묶음 자수 합)가 붙는다. ``as_tech`` · ``sep`` 은 해당하는 사람에게만 싣는다. ``separate=True`` 면
-        AS 전용 묶음 밖 묶음마다 ``'elsewhere'``("k건은 ○○ 묶음에" 자료)가 붙는다.
+        ``groups``(:func:`_sheet_groups`) · ``people``(:func:`_people_board`) · ``total``(줄 수) ·
+        ``unassigned``(시공자 없는 줄 수) · ``unassigned_orders``('시공자 없음' 주문 수) ·
+        ``unassigned_elsewhere``(:func:`_elsewhere`) · ``load_summary``(그날 상차지 요약 ``{homes, items, one, two, both}``).
     """
-    # 설정 시공자(정규화 이름 중복 제거, 설정 순서)
-    settings_by_norm: dict[str, dict] = {}
-    for w in worker_settings or []:
-        name = str((w or {}).get('name') or '').strip()
-        norm = _normalize_worker_name(name)
-        if norm and norm not in settings_by_norm:
-            settings_by_norm[norm] = {**w, 'name': name}
-    settings_order = list(settings_by_norm)
-
-    # 줄 준비 + 첫 시공자로 묶기
-    display_name: dict[str, str] = {}
-    prepared: list[dict] = []
-    keyed: list[tuple[dict, str]] = []
-    buckets: dict[str, list[dict]] = {}
-    for order in rows or []:
-        entry, key_norm = _prepare_entry(order, separate)
-        for n in entry['names']:
-            display_name.setdefault(_normalize_worker_name(n), n)
-        prepared.append(entry)
-        keyed.append((entry, key_norm))
-        buckets.setdefault(key_norm, []).append(entry)
-
-    extra_norms = sorted(n for n in display_name if n not in settings_by_norm)
-    # 화면 순서: 시공자 없는 시공 줄 → 시공자 묶음(묶음 안 일반 → AS) → 시공자 없는 AS 줄 → 별도 시공(맨 끝)
-    ordered: list[tuple[str, list[dict]]] = []
-    unassigned = buckets.get('', [])
-    unassigned_normal = [e for e in unassigned if not e['is_as']]
-    unassigned_as = [e for e in unassigned if e['is_as']]
-    if unassigned_normal:
-        ordered.append(('', unassigned_normal))
-    for key_norm in settings_order + extra_norms:
-        if key_norm in buckets:
-            bucket = buckets[key_norm]
-            ordered.append((key_norm, [e for e in bucket if not e['is_as']] + [e for e in bucket if e['is_as']]))
-    if unassigned_as:
-        ordered.append(('', unassigned_as))
-    if SEPARATE_GROUP_KEY in buckets:
-        ordered.append((SEPARATE_GROUP_KEY, buckets[SEPARATE_GROUP_KEY]))
-
-    # 사람 색 번호
-    color_by_norm: dict[str, int] = {}
-
-    def _assign(norm: str) -> None:
-        if norm and norm != SEPARATE_GROUP_KEY and norm not in color_by_norm:
-            color_by_norm[norm] = _color_for(len(color_by_norm))
-
-    for key_norm, _ in ordered:
-        _assign(key_norm)
-    for _, entries in ordered:
-        for e in entries:
-            for n in e['names']:
-                _assign(_normalize_worker_name(n))
-    for norm in settings_order:
-        _assign(norm)
-    # AS 기사(설정) — 시공자 설정 · 그날 줄에 없는 이름만 뒤에 붙인다. 같은 이름이 시공자 설정에도 있으면 시공자다.
-    tech_name: dict[str, str] = {}
-    for raw_name in as_technicians or []:
-        text = str(raw_name or '').strip()
-        norm = _normalize_worker_name(text)
-        if norm and norm not in tech_name:
-            tech_name[norm] = text
-            display_name.setdefault(norm, text)
-            _assign(norm)
-    tech_only = [n for n in tech_name if n not in settings_by_norm and n not in extra_norms]
-    # 별도 시공 상자(출고 화면만) — 이름판 맨 끝 '별도 시공' 묶음. 그날 줄이 없는 이름도 색 번호를 받아 0건으로 싣는다.
+    keyed = [_prepare_entry(order, separate) for order in rows or []]
+    settings = _settings_people(worker_settings)
+    names = _first_spellings(name for entry, _key in keyed for name in entry['names'])
+    crew = list(settings) + sorted(norm for norm in names if norm not in settings)
+    ordered = _ordered_groups(keyed, crew)
+    technicians = _setting_technicians(as_technicians)
     sep_people = _separate_people(separate_installers) if separate else {}
-    for norm, (name, _kind) in sep_people.items():
-        display_name.setdefault(norm, name)
-        _assign(norm)
-
-    # 묶음 · 줄 · 사람별 합
-    count_by_norm: dict[str, int] = {}
-    units_by_norm: dict[str, float] = {}
-    groups: list[dict] = []
-    elsewhere = _elsewhere(keyed, ordered, display_name)
-    no = 0
-    for key_norm, entries in ordered:
-        out_rows = []
-        for e in entries:
-            no += 1
-            # 사람별 자수 = 품목 몫의 합(D25 · 답 2 — 별도 이름은 건수만). 별도 판정을 끄면 줄 자수 ÷ 이름 수(지금 그대로).
-            for n in e['names']:
-                norm = _normalize_worker_name(n)
-                count_by_norm[norm] = count_by_norm.get(norm, 0) + 1
-                units_by_norm[norm] = units_by_norm.get(norm, 0.0) + e['shares'].get(norm, 0.0)
-            out_rows.append({
-                'order': e['order'],
-                'no': no,
-                'is_as': e['is_as'],
-                'as_visit_too': e['as_visit_too'],
-                'units': e['units'],
-                'workers': [
-                    {'name': n, 'color_index': color_by_norm[_normalize_worker_name(n)]}
-                    for n in e['names']
-                ],
-            })
-            if separate:
-                # 품목 줄 자료(제품별 시공자 §8.1 · §8.3 — AS 줄은 지금처럼 한 칸, §2.3-9). 품목마다 사람이 갈린 줄과 시공자 칸에
-                # 별도 표시가 붙는 줄은 태블릿 표의 사람 색 덩어리를 이웃과 잇지 않는다(PC 카드와 같은 규칙).
-                items = None if e['is_as'] else build_item_lines(
-                    e['order'], e['view'], lambda n: color_by_norm.get(_normalize_worker_name(n)),
-                    lambda n: (sep_people.get(_normalize_worker_name(n)) or ('', ''))[1])
-                out_rows[-1]['item_lines'] = items
-                out_rows[-1]['marks'] = _has_marks(e['order']) or bool(items and items['split'])
-        if key_norm == SEPARATE_GROUP_KEY:
-            # 맨 끝 '별도 시공' 묶음 — 건수 · 잔여 · '배정 필요' 없이 합계 자수만(설계서 §8.1).
-            groups.append({'key': '', 'unassigned': False, 'as_unassigned': False, 'color_index': None,
-                           'separate': True, 'units': round(sum(e['units'] for e in entries), 4), 'rows': out_rows})
-            continue
-        groups.append({
-            'key': display_name.get(key_norm, '') if key_norm else '',
-            'unassigned': not key_norm,
-            # 시공자 없는 AS 줄만 모은 맨 아래 묶음.
-            'as_unassigned': not key_norm and bool(entries) and all(e['is_as'] for e in entries),
-            'color_index': color_by_norm.get(key_norm) if key_norm else None,
-            'rows': out_rows,
-        })
-        if separate and not groups[-1]['as_unassigned']:
-            # "1건은 ○○ 묶음에"(답 5 · §8.7) — 다음 단계 묶음 머리 · 틈 줄 글이 읽는다.
-            groups[-1]['elsewhere'] = elsewhere.get(key_norm, [])
-
-    people: list[dict] = []
-    people_norms = _people_order(settings_order + extra_norms, tech_only, sep_people, settings_by_norm, display_name)
-    for norm in people_norms:
-        setting = settings_by_norm.get(norm)
-        units = round(units_by_norm.get(norm, 0.0), 4)
-        capacity = None
-        off = False
-        if setting is not None:
-            cap_raw = setting.get('capacity')
-            capacity = float(cap_raw) if cap_raw is not None else None
-            off = bool(target_date) and target_date in (setting.get('off_dates') or [])
-        people.append({
-            'name': setting['name'] if setting is not None else display_name[norm],
-            'count': count_by_norm.get(norm, 0),
-            'units': units,
-            'capacity': capacity,
-            'over': capacity is not None and units > capacity,
-            'off': off,
-            'color_index': color_by_norm[norm],
-            'in_settings': setting is not None,
-        })
-        # AS 기사 표식은 해당하는 사람에게만 싣는다(화면 조각에 사람 수만큼 실리는 자료라 false 는 싣지 않는다).
-        if setting is None and norm in tech_name:
-            people[-1]['as_tech'] = True
-        if norm in sep_people:
-            people[-1]['sep'] = sep_people[norm][1]
-
-    unassigned = len(buckets.get('', []))
+    names = {**{norm: name for norm, (name, _kind) in sep_people.items()}, **technicians, **names}
+    people = _DayPeople(settings, crew, names, technicians, sep_people,
+                        _assign_colors(ordered, chain(settings, technicians, sep_people)))
+    elsewhere = _elsewhere(keyed, ordered, names) if separate else {}
+    unassigned = sum(1 for _entry, key in keyed if not key)
     return {
-        'groups': groups,
-        'people': people,
-        'total': len(prepared),
+        'groups': _sheet_groups(ordered, people, elsewhere, separate),
+        'people': _people_board(ordered, people, target_date),
+        'total': len(keyed),
         'unassigned': unassigned,
-        # '시공자 없음' 주문 수(§2.3-4 · §8.7) = 이름 없는 줄(지금 값) + 이름이 든 묶음에 섰지만 빈 품목이 있는 시공 줄(주문마다 한 번).
-        # 위 줄 알약이 ``unassigned`` 대신 읽는다(틈 줄 · 태블릿 묶음 글은 묶음 줄 수 + ``unassigned_elsewhere``).
-        'unassigned_orders': unassigned + sum(1 for e, key in keyed if e['empty_items'] and key not in ('', SEPARATE_GROUP_KEY)),
-        'unassigned_elsewhere': elsewhere.get('', []) if separate else [],
-        # 그날 상차지 요약(제품별 상차지) — ``{homes, items, one, two, both}``. AS 줄 · 제품 없는 줄은 세지 않는다.
-        'load_summary': day_summary([e['order'] for e in prepared]),
+        # 이름 없는 줄 + 이름이 든 묶음에 섰지만 빈 품목이 있는 시공 줄(주문마다 한 번). 위 줄 알약이 ``unassigned`` 대신
+        # 읽는다(틈 줄 · 태블릿 묶음 글은 묶음 줄 수 + ``unassigned_elsewhere``).
+        'unassigned_orders': unassigned + sum(
+            1 for entry, key in keyed if entry['empty_items'] and key not in ('', SEPARATE_GROUP_KEY)),
+        'unassigned_elsewhere': elsewhere.get('', []),
+        'load_summary': day_summary([entry['order'] for entry, _key in keyed]),
     }
+
+
+def _settings_people(worker_settings: list | None) -> dict[str, dict]:
+    """설정 시공자를 정규화 이름으로 찾게 한다(설정 차례, 같은 이름은 처음 것만)."""
+    out: dict[str, dict] = {}
+    for worker in worker_settings or []:
+        name = str((worker or {}).get('name') or '').strip()
+        norm = _normalize_worker_name(name)
+        if norm and norm not in out:
+            out[norm] = {**worker, 'name': name}
+    return out
+
+
+def _first_spellings(names: Iterable[str]) -> dict[str, str]:
+    """``{정규화 이름: 처음 나온 글자 그대로의 이름}``."""
+    out: dict[str, str] = {}
+    for name in names:
+        out.setdefault(_normalize_worker_name(name), name)
+    return out
+
+
+def _setting_technicians(as_technicians: list | None) -> dict[str, str]:
+    """설정 AS 기사 ``{정규화 이름: 이름}``(설정 차례). 빈 이름은 버린다."""
+    names = _first_spellings(str(raw or '').strip() for raw in as_technicians or [])
+    return {norm: name for norm, name in names.items() if norm}
+
+
+def _ordered_groups(keyed: list[tuple[dict, str]], crew: list[str]) -> list[tuple[str, list[dict]]]:
+    """줄을 묶음 열쇠로 모아 화면 차례로 세운다.
+
+    차례: 시공자 없는 시공 줄 → 시공자 묶음(묶음 안은 일반 줄 → AS 줄) → 시공자 없는 AS 줄 → 별도 시공.
+    """
+    buckets: dict[str, list[dict]] = {}
+    for entry, key in keyed:
+        buckets.setdefault(key, []).append(entry)
+    normal = {key: [e for e in entries if not e['is_as']] for key, entries in buckets.items()}
+    as_rows = {key: [e for e in entries if e['is_as']] for key, entries in buckets.items()}
+    ordered = [
+        ('', normal.get('', [])),
+        *((key, normal[key] + as_rows[key]) for key in crew if key in buckets),
+        ('', as_rows.get('', [])),
+        (SEPARATE_GROUP_KEY, buckets.get(SEPARATE_GROUP_KEY, [])),
+    ]
+    return [(key, entries) for key, entries in ordered if entries]
+
+
+def _assign_colors(ordered: list[tuple[str, list[dict]]], others: Iterable[str]) -> dict[str, int]:
+    """사람마다 색 번호를 준다 — 묶음 주인 → 줄에 나온 사람(화면 차례) → 그날 줄이 없는 사람(``others``)."""
+    owners = (key for key, _entries in ordered if key != SEPARATE_GROUP_KEY)
+    in_rows = (_normalize_worker_name(name) for _key, entries in ordered for entry in entries for name in entry['names'])
+    colors: dict[str, int] = {}
+    for norm in chain(owners, in_rows, others):
+        if norm and norm not in colors:
+            colors[norm] = _color_for(len(colors))
+    return colors
+
+
+def _sheet_groups(ordered: list[tuple[str, list[dict]]], people: _DayPeople,
+                  elsewhere: dict[str, list[dict]], separate: bool) -> list[dict]:
+    """묶음 자료를 화면 차례로 만든다. 줄 번호는 묶음이 바뀌어도 이어진다.
+
+    Returns:
+        ``[{'key', 'unassigned', 'as_unassigned', 'color_index', 'rows'}]``. 맨 끝 별도 시공 묶음에는 ``'separate': True`` 와
+        ``'units'``(묶음 자수 합)가 더 붙고, ``separate`` 를 켜면 시공자 없는 AS 묶음 밖의 묶음마다
+        ``'elsewhere'``("k건은 ○○ 묶음에" 자료)가 붙는다.
+    """
+    groups: list[dict] = []
+    first_no = 1
+    for key, entries in ordered:
+        rows = [_sheet_row(entry, no, people, separate) for no, entry in enumerate(entries, first_no)]
+        first_no += len(rows)
+        if key == SEPARATE_GROUP_KEY:
+            # 건수 · 잔여 · '배정 필요' 없이 합계 자수만 보인다.
+            groups.append({'key': '', 'unassigned': False, 'as_unassigned': False, 'color_index': None,
+                           'separate': True, 'units': round(sum(e['units'] for e in entries), 4), 'rows': rows})
+            continue
+        group = {
+            'key': people.names.get(key, '') if key else '',
+            'unassigned': not key,
+            'as_unassigned': not key and all(e['is_as'] for e in entries),
+            'color_index': people.colors.get(key) if key else None,
+            'rows': rows,
+        }
+        if separate and not group['as_unassigned']:
+            group['elsewhere'] = elsewhere.get(key, [])
+        groups.append(group)
+    return groups
+
+
+def _sheet_row(entry: dict, no: int, people: _DayPeople, separate: bool) -> dict:
+    """줄 하나의 화면 자료.
+
+    Returns:
+        ``{'order', 'no', 'is_as', 'as_visit_too', 'units', 'workers': [{'name', 'color_index'}]}``. ``separate`` 를 켜면
+        ``'item_lines'``(품목 줄 자료, AS 줄은 한 칸이라 None)와 ``'marks'`` 가 더 붙는다. ``marks`` 가 참인 줄(품목마다 사람이
+        갈렸거나 시공자 칸에 별도 표시가 있는 줄)은 태블릿 표의 사람 색 덩어리를 이웃과 잇지 않는다(PC 카드와 같은 규칙).
+    """
+    row = {
+        'order': entry['order'],
+        'no': no,
+        'is_as': entry['is_as'],
+        'as_visit_too': entry['as_visit_too'],
+        'units': entry['units'],
+        'workers': [{'name': name, 'color_index': people.colors[_normalize_worker_name(name)]} for name in entry['names']],
+    }
+    if separate:
+        items = None if entry['is_as'] else build_item_lines(
+            entry['order'], entry['view'], people.color_of, people.separate_kind_of)
+        row['item_lines'] = items
+        row['marks'] = _has_marks(entry['order']) or bool(items and items['split'])
+    return row
+
+
+def _people_board(ordered: list[tuple[str, list[dict]]], people: _DayPeople, target_date: str | None) -> list[dict]:
+    """이름판 자료 — 사람마다 그날 건수와 자수를 더한다(그날 줄이 없는 사람은 0건).
+
+    사람별 자수는 품목 몫의 합이다. AS 줄과 별도 시공 이름은 건수만 센다.
+    """
+    counts: dict[str, int] = {}
+    units: dict[str, float] = {}
+    for entry in chain.from_iterable(entries for _key, entries in ordered):
+        for name in entry['names']:
+            norm = _normalize_worker_name(name)
+            counts[norm] = counts.get(norm, 0) + 1
+            units[norm] = units.get(norm, 0.0) + entry['shares'].get(norm, 0.0)
+    tech_only = [norm for norm in people.technicians if norm not in people.crew]
+    shown = _people_order(people.crew, tech_only, people.separate, people.settings, people.names)
+    return [_person(norm, counts.get(norm, 0), round(units.get(norm, 0.0), 4), people, target_date) for norm in shown]
+
+
+def _person(norm: str, count: int, units: float, people: _DayPeople, target_date: str | None) -> dict:
+    """이름판의 한 사람. 맡을 수 있는 자수와 쉬는 날은 설정 시공자에게만 있다.
+
+    ``as_tech``(AS 기사)와 ``sep``(별도 시공 종류)은 해당하는 사람에게만 싣는다. 화면 조각에 사람 수만큼 실리는 자료라
+    빈 값은 싣지 않는다. 같은 이름이 시공자 설정에도 있으면 AS 기사가 아니라 시공자다.
+    """
+    setting = people.settings.get(norm)
+    raw_capacity = setting.get('capacity') if setting else None
+    capacity = float(raw_capacity) if raw_capacity is not None else None
+    person = {
+        'name': setting['name'] if setting else people.names[norm],
+        'count': count,
+        'units': units,
+        'capacity': capacity,
+        'over': capacity is not None and units > capacity,
+        'off': bool(setting and target_date) and target_date in (setting.get('off_dates') or []),
+        'color_index': people.colors[norm],
+        'in_settings': setting is not None,
+    }
+    if setting is None and norm in people.technicians:
+        person['as_tech'] = True
+    if norm in people.separate:
+        person['sep'] = people.separate[norm][1]
+    return person
 
 
 def pc_card_rows(sheet: dict | None) -> list:
     """PC 출고 표가 그릴 줄을 하루치 출고표 순서로 펴고, 줄마다 카드 정보를 붙인다(추가 쿼리 없음).
 
-    PC 표(dashboard_main.html)는 태블릿 하루치 출고표와 같은 묶음 순서 · 번호 · 사람 색을 쓴다
-    (설계서 2026-11-23-pc-shipment-card-table §4.1). 묶음(시공자) 하나가 카드 하나다.
+    PC 표(dashboard_main.html)는 태블릿 하루치 출고표와 같은 묶음 순서 · 번호 · 사람 색을 쓴다.
+    묶음(시공자) 하나가 카드 하나다.
 
     Args:
         sheet: build_tablet_day_sheet 결과. None · 빈 값이면 빈 목록.
