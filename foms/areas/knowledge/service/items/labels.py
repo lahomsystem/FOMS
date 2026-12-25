@@ -16,7 +16,7 @@ LABEL_TYPES: tuple[str, ...] = (
     "term", "product_line", "option", "policy", "process_step", "spec", "price_rule", "fact", "owner_decision", "template",
 )
 
-#: 이름표 실음 칸(지식 문서 유형인 정책도 이 칸은 둘 수 있다 — :func:`foms.areas.knowledge.service.propose.gates.object_problems`).
+#: 이름표 payload 칸(지식 문서 유형인 정책도 이 칸은 둘 수 있다 — :func:`foms.areas.knowledge.service.propose.gates.object_problems`).
 LABEL_PAYLOAD_KEYS = frozenset({"pref_label", "aliases", "hidden_labels", "broader"})
 MIN_LABEL = 2
 MAX_LABEL_ROWS = 5000
@@ -29,7 +29,7 @@ def norm(text: Any) -> str:
 
 
 def _texts(payload: Any, name: str) -> list[str]:
-    """실음 칸 글 목록(글만 · 겹침 뺌)."""
+    """payload 칸 글 목록(글만 · 겹침 뺌)."""
     raw = payload.get(name) if isinstance(payload, Mapping) else None
     return list(dict.fromkeys(a.strip() for a in raw if isinstance(a, str) and a.strip())) if isinstance(raw, list) else []
 
@@ -40,7 +40,7 @@ def aliases_of(payload: Any, *, hidden: bool = True) -> list[str]:
 
 
 def pref_of(name: str, payload: Any) -> str:
-    """대표 이름 — 실음 칸 ``pref_label``, 없으면 항목 이름."""
+    """대표 이름 — payload 칸 ``pref_label``, 없으면 항목 이름."""
     value = payload.get("pref_label") if isinstance(payload, Mapping) else None
     return value.strip() if isinstance(value, str) and value.strip() else name
 
@@ -63,13 +63,13 @@ MIN_MENTION = 3
 
 def mention_labels(row: Any) -> set[str]:
     """그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌), 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상.
-    ``row`` 는 ``name`` · ``payload`` 를 가진 줄(재는 자 :func:`.quality._labels` · :mod:`.link_life` 의 정본)."""
+    ``row`` 는 ``name`` · ``payload`` 를 가진 줄(재는 자 :func:`.quality._labels` · :mod:`.link_life` 가 함께 쓰는 원본)."""
     names = (row.name, pref_of(row.name or "", row.payload), *aliases_of(row.payload, hidden=False))
     return {label for label in (norm(n) for n in names) if len(label) >= MIN_MENTION}
 
 
 def _label_rows(session: Any, keys: Optional[Iterable[str]] = None) -> list[tuple[str, str, Any]]:
-    """지금 판 이름표 유형 줄 — (키, 이름, 실음 칸). 범위 · 기간은 부르는 쪽 몫."""
+    """지금 버전 이름표 유형 줄 — (키, 이름, payload 칸). 범위 · 기간은 부르는 쪽 몫."""
     query = select(BrainObject.item_key, BrainObject.name, BrainObject.payload).where(
         is_current(BrainObject), BrainObject.item_type.in_(LABEL_TYPES))
     if keys is not None:
@@ -92,7 +92,7 @@ def alias_keys(session: Any, query: str) -> list[str]:
 
 
 def label_hits(rows: Iterable[tuple[str, str, Any]], question: str) -> dict[str, str]:
-    """챗봇 찾기 — 다른 이름이 질문 안에 있는 항목 키 → 맞은 이름표(긴 것 먼저). ``rows`` 는 (키, 이름, 실음 칸)."""
+    """챗봇 찾기 — 다른 이름이 질문 안에 있는 항목 키 → 맞은 이름표(긴 것 먼저). ``rows`` 는 (키, 이름, payload 칸)."""
     text = norm(question)
     hits: dict[str, str] = {}
     for key, name, payload in rows:

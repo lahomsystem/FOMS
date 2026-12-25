@@ -51,7 +51,7 @@ PREF_LABEL = "pref_label"
 
 
 def pref_name(row: Any = BrainObject) -> Any:
-    """화면 이름 SQL 식 — :func:`.labels.pref_of` 와 같은 규칙(실음 칸 ``pref_label`` 의 앞뒤 빈칸을 뺀 글이 있으면 그것, 없으면
+    """화면 이름 SQL 식 — :func:`.labels.pref_of` 와 같은 규칙(payload 칸 ``pref_label`` 의 앞뒤 빈칸을 뺀 글이 있으면 그것, 없으면
     이름). SQLite ``coalesce(nullif(trim(JSON_EXTRACT(payload, '$."pref_label"')), ''), name)`` · PostgreSQL
     ``coalesce(nullif(trim(CAST(payload ->> 'pref_label' AS VARCHAR)), ''), name)``. 같은 질의 안의 칸 식이라 읽는 줄 수 · 질의 수가 그대로다
     (정렬 · 창 함수 차례도 이 식으로 — 화면 이름과 차례가 맞는다)."""
@@ -155,11 +155,11 @@ def _open_change() -> Any:
 
 def light_item(row: BrainObject, *, today: datetime.date, needs_check: bool = False,
                used: Optional[int] = None, open_changes: int = 0, conflicts: int = 0) -> dict[str, Any]:
-    """목록 줄 하나(글은 앞 :data:`SNIPPET` 자만 · 실음 칸 없음). ``used`` = 따로 센 쓰인 수(:mod:`.usage`).
+    """목록 줄 하나(글은 앞 :data:`SNIPPET` 자만 · payload 칸 없음). ``used`` = 따로 센 쓰인 수(:mod:`.usage`).
     ``open_changes`` · ``conflicts`` = 열린 수정 제안 수 · 열린 엇갈림 수(판 ⑦ 꼬리표 '수정 대기 N' · '엇갈림 N').
 
-    ``name`` 은 카드 제목과 같은 규칙 — 한글 이름(실음 칸 ``pref_label``)이 있으면 그것, 없으면 이름(:func:`.labels.pref_of` ·
-    점검 F01). 이미 읽은 줄의 실음 칸에서 꺼낸다(질의 · 읽는 칸 그대로). 키는 링크용으로 그대로."""
+    ``name`` 은 카드 제목과 같은 규칙 — 한글 이름(payload 칸 ``pref_label``)이 있으면 그것, 없으면 이름(:func:`.labels.pref_of`).
+    이미 읽은 줄의 payload 칸에서 꺼낸다(질의 · 읽는 칸 그대로). 키는 링크용으로 그대로."""
     text = (row.text or "").strip()
     return {"key": row.item_key, "name": pref_of(row.name, row.payload), "type": row.item_type, "layer": row.layer,
             "brand": row.brand,

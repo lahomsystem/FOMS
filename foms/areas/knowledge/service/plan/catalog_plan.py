@@ -1,4 +1,4 @@
-"""견적 계산기 정본 → 제품 라인 · 옵션 자료 계획."""
+"""견적 계산기 원본 → 제품 라인 · 옵션 자료 계획."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _option(category: Mapping[str, Any], option: Mapping[str, Any]) -> dict[str,
 
 
 def catalog_plan(catalog: Any) -> dict[str, Any]:
-    """계산기 정본(:class:`foms.services.wdcalculator.catalog.Catalog`) → 자료 계획(``new_items`` 만). 금액 칸 없음."""
+    """계산기 원본(:class:`foms.services.wdcalculator.catalog.Catalog`) → 자료 계획(``new_items`` 만). 금액 칸 없음."""
     rows: list[dict[str, Any]] = []
     for product in catalog.products or ():
         if isinstance(product, Mapping) and (made := _product(product)) is not None:

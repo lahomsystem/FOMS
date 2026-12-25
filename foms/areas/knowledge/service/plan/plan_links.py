@@ -45,7 +45,7 @@ LABEL_KEYS: tuple[str, ...] = ("pref_label", "aliases", "hidden_labels")
 HOLD_KEYS: tuple[str, ...] = ("unsure", "waiting")
 
 #: 사실 나눔에서 새 항목을 만드는 유형 → 까닭 글 이름(공정 단계는 링크로만 · 브랜드는 칸 틀이 없어 넘긴다). 제작 조건은
-#: 빈 재료 채우기 C(D201) — 걸 제품 라인 · 옵션이 있어야 나눈다(:mod:`.plan_rules`).
+#: 걸 제품 라인 · 옵션이 있어야 나눈다(:mod:`.plan_rules`).
 RETYPE_NAMES: dict[str, str] = {"spec": "규격", "term": "용어", "policy": "정책", "build_rule": "제작 조건"}
 
 #: 지식 문서 id 꼴(:mod:`.doc_import` 키 끝).
@@ -68,7 +68,7 @@ class Link:
     to_key: str
     to_type: Optional[str]
     ref_id: str
-    basis: Optional[str] = None  # 가격 규칙 정본 링크 — 이 근거 종류가 반영돼 있어야 넣는다
+    basis: Optional[str] = None  # 가격 규칙 원본 링크 — 이 근거 종류가 반영돼 있어야 넣는다
     decisions: tuple[str, ...] = ()
 
 
@@ -106,7 +106,7 @@ class Run:
         return f"plan:{self.source}#{ref_id}"[:MAX_REF]
 
     def catalog(self) -> Any:
-        """계산기 정본(한 번만 읽는다 — 못 읽으면 ``False``)."""
+        """계산기 원본(한 번만 읽는다 — 못 읽으면 ``False``)."""
         if self._catalog is None:
             self._catalog = current_catalog() or False
         return self._catalog
@@ -196,7 +196,7 @@ def is_decision_no(value: Any) -> bool:
 
 
 def reason(head: str, decisions: Iterable[str]) -> str:
-    """짧은 까닭 — 사람이 읽는 한 문장 + 대표 결정 번호(글 · 금액 없음 — 설계서 7.9 '제안한 까닭')."""
+    """짧은 까닭 — 사람이 읽는 한 문장 + 대표 결정 번호(글 · 금액 없음 — '제안한 까닭')."""
     return f"{head} (자료 정리 · 사장님 결정 {' · '.join(dict.fromkeys([*decisions, 'D130']))})"
 
 
@@ -266,7 +266,7 @@ def end_type(run: Run, key: str) -> Optional[str]:
 def _born_lines(run: Run, key: str, extra: Iterable[Link]) -> list[tuple[Link, tuple[str, str, str]]]:
     """이 만들기에 딸려 보낼 연결 — 이 항목이 시작이거나(나가는 줄) 끝인(들어오는 줄) 지금까지 모은 링크 + ``extra``.
 
-    가격 규칙의 정본 링크(``basis`` — 근거 종류 반영 뒤에야 개수가 맞다)는 딸리지 않고 따로 넣는다."""
+    가격 규칙의 원본 링크(``basis`` — 근거 종류 반영 뒤에야 개수가 맞다)는 딸리지 않고 따로 넣는다."""
     lines: list[tuple[Link, tuple[str, str, str]]] = []
     for link in [*run.links, *extra]:
         if link.basis is not None or (link.kind, link.from_key, link.to_key) in run.carried:
@@ -329,7 +329,7 @@ def _mark_carried(run: Run, born: list[tuple[Link, tuple[str, str, str]]], chang
 
 # ── 링크 모으기 ──────────────────────────────────────────────────────────
 def resolve(run: Run, hint: Any) -> Optional[str]:
-    """정본 가리킴 힌트 → 키. 계산기 옵션 이름은 이름이 똑같은 것 하나만(못 찾음 · 둘 이상이면 ``None``)."""
+    """원본 가리킴 힌트 → 키. 계산기 옵션 이름은 이름이 똑같은 것 하나만(못 찾음 · 둘 이상이면 ``None``)."""
     if not isinstance(hint, str) or not hint.strip():
         return None
     match = _CALC_NAME.fullmatch(hint.strip())
@@ -345,7 +345,7 @@ def resolve(run: Run, hint: Any) -> Optional[str]:
 
 
 def value_links(run: Run, key: str, item_type: str, hints: Any, basis: Optional[str], ref_id: str) -> None:
-    """정본 자리 링크 — 못 찾은 힌트는 넘기고 항목 키를 남긴다. 연결 개수 최대(가격 규칙은 근거 종류별)를 넘는 것도 넘긴다."""
+    """원본 자리 링크 — 못 찾은 힌트는 넘기고 항목 키를 남긴다. 연결 개수 최대(가격 규칙은 근거 종류별)를 넘는 것도 넘긴다."""
     refs: list[str] = []
     for hint in hints or []:
         ref = resolve(run, hint)
@@ -363,7 +363,7 @@ def value_links(run: Run, key: str, item_type: str, hints: Any, basis: Optional[
 
 
 def copy_links(run: Run, key: str, item_type: str, hints: Any, ref_id: str) -> None:
-    """사본 자리 힌트(``form:`` · ``macro:`` · ``store:`` · ``screen:`` — 값의 사본이 실린 바깥 글) → ``copy_in``(7.8 다음 6).
+    """사본 자리 힌트(``form:`` · ``macro:`` · ``store:`` · ``screen:`` — 값의 사본이 실린 바깥 글) → ``copy_in``.
     바깥 사본 자리는 있음을 확인할 길이 없어 키 꼴만 본다(:mod:`.proposals`)."""
     for hint in hints or []:
         ref = hint.strip() if isinstance(hint, str) else ""

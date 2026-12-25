@@ -182,24 +182,24 @@ def item_card(session: Any, viewer: Viewer, key: str, *, today: datetime.date) -
     names = people_names(session, _user_ids(*(v.get("created_by") for v in versions),
                                             *(v.get("human_approver_id") for v in versions)))
     stale_after = item.get("stale_after")
-    keys = key_fields(item, item["type"])  # 유형 속성 틀의 '눈에 띄는 칸'(7.7 · D104)
+    keys = key_fields(item, item["type"])  # 유형 속성 틀의 '눈에 띄는 칸'
     payload_values = {p.path: schema_get(item, p.path) for p in payload_props(item["type"])}
-    gaps = missing_links(session, viewer, item, today=today)  # 가격 규칙은 근거 종류로 갈린다(실음 칸을 빼기 전에)
+    gaps = missing_links(session, viewer, item, today=today)  # 가격 규칙은 근거 종류로 갈린다(payload 칸을 빼기 전에)
     rules = item_rules(item["type"], item.get("payload"))
     warnings = empty_notices(item, item["type"]) + [
         {"code": "retired_target:" + t["key"], "text": f"사용이 끝난 지식과 연결되어 있습니다: {t['name']}", "key": t["key"]}
         for t in retired_targets(session, viewer, key, today=today)]
     raw = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     labels = {"pref": raw["pref_label"].strip() if isinstance(raw.get("pref_label"), str) and raw["pref_label"].strip()
-              else None, "aliases": [a for a in (raw.get("aliases") or []) if isinstance(a, str)][:20]}  # 설계서 7.9 화면 6
-    item.pop("payload", None)  # 실음 칸 통째(지식 문서 꼴 · 내부 값)는 싣지 않는다 — 틀 칸만 위 두 묶음으로
+              else None, "aliases": [a for a in (raw.get("aliases") or []) if isinstance(a, str)][:20]}
+    item.pop("payload", None)  # payload 칸 통째(지식 문서 꼴 · 내부 값)는 싣지 않는다 — 틀 칸만 위 두 묶음으로
     open_changes = open_change_count(session, key)
     conflicts = open_conflict_counts(session, [key], today).get(key, 0)  # 이 항목에 대한 열린 엇갈림(점검 지금 8)
-    readers = usage_by_reader(session, key)  # 쓰인 횟수 — 판 줄 칸 + 따로 센 수(챗봇 · 상담 두뇌 — D105)
+    readers = usage_by_reader(session, key)  # 쓰인 횟수 — 버전 줄 칸 + 따로 센 수(챗봇 · 상담 두뇌)
     return {
         "item": {**item, "stale": bool(stale_after and datetime.date.fromisoformat(stale_after) < today),
                  "needs_check": open_changes > 0 or conflicts > 0, "open_changes": open_changes,
-                 "internal": INTERNAL_MARK in str(item.get("text") or ""),  # 손님에게 말하지 않는 규칙(D164)
+                 "internal": INTERNAL_MARK in str(item.get("text") or ""),  # 손님에게 말하지 않는 규칙
                  "usage_count": int(item.get("usage_count") or 0) + sum(readers.values()), "usage_readers": readers,
                  "recorded_at": _kst(item.get("recorded_at"))},
         "created_by": actor_label(item.get("created_by"), names),

@@ -27,10 +27,10 @@ __all__ = ["LINK_KINDS", "MAX_ALIAS", "MAX_ALIASES", "SITUATION_LINKS", "file_la
 LINK_KINDS: tuple[str, ...] = ("applies_to", "requires", "excludes", "at_step", "answers", "broader",
                                 "refines")
 
-#: 상황이 외톨이가 아니게 하는 연결(설계서 6절 내용 기준 — 상황마다 ``applies_to`` 또는 ``at_step`` 1 이상).
+#: 상황이 외톨이가 아니게 하는 연결(내용 기준 — 상황마다 ``applies_to`` 또는 ``at_step`` 1 이상).
 SITUATION_LINKS: tuple[str, ...] = ("applies_to", "at_step")
 
-#: 종류마다 까닭에 붙는 대표 결정 번호(꼭 같이 · 같이 못 함 D203 · 공정 단계 잇기 D117).
+#: 종류마다 까닭에 붙는 대표 결정 번호(꼭 같이 · 같이 못 함 · 공정 단계 잇기).
 _KIND_DECISIONS: dict[str, str] = {"requires": "D203", "excludes": "D203", "at_step": "D117"}
 MAX_ALIAS, MAX_ALIASES = 40, 12
 

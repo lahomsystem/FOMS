@@ -7,10 +7,10 @@ from typing import NamedTuple
 __all__ = ["CQ", "CQS", "D204_DROPPED", "D250_DROPPED", "ERP_NEED_TYPES", "ERP_NEEDS", "HUMAN_BASIS", "LINKS_BEFORE_D204",
            "LINKS_BEFORE_D250", "LINKS_BEFORE_RULER", "NEEDS_BEFORE_RULER", "RULER_DROPPED", "RULER_NEEDS_ADDED"]
 
-#: D204 가 질문 요구에서 뺀 연결 — 상담 질문의 뜻으로는 채울 길이 없는 둘.
+#: 질문 요구를 첫 번째로 고치며 뺀 연결 — 상담 질문의 뜻으로는 채울 길이 없는 둘.
 D204_DROPPED: frozenset[str] = frozenset({"part_of", "uses"})
 
-#: D204 고치기 전 연결 요구(질문 번호 → 연결 종류). 지금 요구는 아래 :data:`CQS`.
+#: 첫 번째 고침 전 연결 요구(질문 번호 → 연결 종류). 지금 요구는 아래 :data:`CQS`.
 LINKS_BEFORE_D204: dict[str, tuple[str, ...]] = {
     "E01": ("applies_to", "value_from", "uses"), "E03": ("applies_to", "requires", "part_of"),
     "E05": ("part_of", "applies_to", "broader"), "E06": ("applies_to", "part_of", "excludes"),
@@ -20,13 +20,13 @@ LINKS_BEFORE_D204: dict[str, tuple[str, ...]] = {
     "P05": ("at_step", "requires", "part_of"), "A04": ("part_of",),
 }
 
-#: D250 이 질문 요구에서 뺀 연결(질문 번호 → 뺀 연결) — 그 질문의 재료로는 채울 길이 없는 것.
+#: 질문 요구를 두 번째로 고치며 뺀 연결(질문 번호 → 뺀 연결) — 그 질문의 재료로는 채울 길이 없는 것.
 D250_DROPPED: dict[str, frozenset[str]] = {
     **{cq_id: frozenset({"requires"}) for cq_id in ("P03", "P05", "S01", "S02", "S08", "S09", "A01", "A02")},
     "E09": frozenset({"excludes"}),
 }
 
-#: D250 고치기 전 연결 요구(질문 번호 → 연결 종류 — D204 고침 뒤 값). 지금 요구는 아래 :data:`CQS`.
+#: 두 번째 고침 전 연결 요구(질문 번호 → 연결 종류 — 첫 번째 고침 뒤 값). 지금 요구는 아래 :data:`CQS`.
 LINKS_BEFORE_D250: dict[str, tuple[str, ...]] = {
     "E09": ("applies_to", "excludes"), "P03": ("at_step", "requires"), "P05": ("at_step", "requires"),
     "S01": ("at_step", "requires"), "S02": ("at_step", "requires"), "S08": ("at_step", "requires"),
@@ -34,7 +34,7 @@ LINKS_BEFORE_D250: dict[str, tuple[str, ...]] = {
     "A02": ("applies_to", "requires", "at_step"),
 }
 
-#: 잣대 고침 전 연결 요구(질문 번호 → 연결 종류 — D204 · D250 뒤 값, 32개). 지금은 :data:`CQS`.
+#: 잣대 고침 전 연결 요구(질문 번호 → 연결 종류 — 두 번의 고침 뒤 값, 32개). 지금은 :data:`CQS`.
 LINKS_BEFORE_RULER: dict[str, tuple[str, ...]] = {
     "E03": ("applies_to", "requires"), "E06": ("applies_to", "excludes"), "E07": ("at_step", "requires", "value_from"),
     "E09": ("applies_to", "decided_by"), "E13": ("broader", "applies_to"), "E14": ("applies_to", "excludes", "requires"),
@@ -60,7 +60,7 @@ RULER_NEEDS_ADDED: dict[str, tuple[str, ...]] = {"O06": ("product_line", "option
 #: 근거가 사람 판단인 질문의 ``basis`` 값 — 연결 요구 없음 · 재료만 본다(새 목록 없이 이 칸으로 가른다).
 HUMAN_BASIS = "human_judgment"
 
-#: ERP 운영 물건(설계서 5.5) — 회사 지식 표에는 없다. 접목판 ERP 읽기(``erp_read`` 스위치)가
+#: ERP 운영 물건 — 회사 지식 표에는 없다. 접목판 ERP 읽기(``erp_read`` 스위치)가
 #: 켜진 사람에게는 읽기 도구가 있는 물건 종류(:data:`ERP_NEED_TYPES`)면 '있음'으로 센다. 꺼져 있으면 지금처럼 '없음'.
 ERP_NEEDS: dict[str, str] = {"erp:order": "주문(ERP)", "erp:schedule": "일정(ERP)"}
 

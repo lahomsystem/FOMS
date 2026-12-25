@@ -81,7 +81,7 @@ PROP_STANDARDS: dict[str, str] = {
 _EXAMPLES = 8
 _SCAN_CAP = 5000  # 채움을 셀 때 읽는 항목 상한(회사 지식은 수천 개 아래 — 넘으면 표본)
 
-#: ERP 물건 사이 연결(시작 · 연결 말 · 끝) — 지금 표 · 칸이 잇는 것만(설계서 3.2 표). 새 표 · 새 칸 없음.
+#: ERP 물건 사이 연결(시작 · 연결 말 · 끝) — 지금 표 · 칸이 잇는 것만. 새 표 · 새 칸 없음.
 ERP_LINKS: tuple[tuple[str, str, str], ...] = (
     ("erp:order", "품목", "erp:order_item"), ("erp:order", "고객", "erp:customer"), ("erp:order", "현장", "erp:site"),
     ("erp:order", "방문", "erp:visit"), ("erp:order", "도면", "erp:drawing"), ("erp:order", "생산", "erp:production_run"),
@@ -172,7 +172,7 @@ def erp_ready_needs() -> frozenset[str]:
 
 
 def _own_count(own: dict[tuple[str, str, str], int], kind: str, materials: frozenset[str]) -> int:
-    """그 질문 재료끼리 이어진 그 종류 연결 수 — 값 정본(끝이 지도 밖)은 시작만 본다."""
+    """그 질문 재료끼리 이어진 그 종류 연결 수 — 값 원본(끝이 지도 밖)은 시작만 본다."""
     return sum(n for (start, k, end), n in own.items()
                if k == kind and start in materials and (kind == "value_from" or end in materials))
 
@@ -271,7 +271,7 @@ def ontology_summary(session: Any, viewer: Viewer, *, today: datetime.date, erp:
            "health": {"unlinked": share["alive"] - share["linked"], "violations": broken,
                       "violations_total": sum(broken[i.name] for i in INTERFACES if i.enforced)},
            "total": sum(counts.values()), "group_labels": {key: label for key, label, _t in TYPE_GROUPS}}
-    if erp:  # 켜기 전 (가) 수를 같이 적는다(시험지를 쉽게 만든 것이 아니라 재료가 생긴 것 — 설계서 3.8)
+    if erp:  # 켜기 전 (가) 수를 같이 적는다(시험지를 쉽게 만든 것이 아니라 재료가 생긴 것)
         cq = _coverage(counts, own, erp_ready_needs(), linked_pct, exam)
         cq["covered_before"] = out["cq"]["covered"]
         out.update(cq=cq, erp=_erp_summary(cq["rows"]))
@@ -343,7 +343,7 @@ def ontology_type(session: Any, viewer: Viewer, item_type: str, *, today: dateti
 
 
 def _erp_props() -> list[dict[str, Any]]:
-    """주문 속성 ↔ 지금 칸(설계서 3.2 '실제 정본') — 쓰기를 맡는 할 일은 화면 이름으로."""
+    """주문 속성 ↔ 지금 칸('실제 원본') — 쓰기를 맡는 할 일은 화면 이름으로."""
     out = []
     for prop in ORDER_PROPS:
         via = [ERP_ACTIONS[name].label for name in prop.via if name in ERP_ACTIONS]

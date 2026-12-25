@@ -77,7 +77,7 @@ from models import SecurityLog
 
 APPROVED_BY = "D130 자료 계획"  # 나눈 지식 문서 항목의 승인 칸(실제 승인은 카드 승인)
 
-#: 제품 라인 · 옵션은 견적 계산기 정본에서 만든 계획(:mod:`.catalog_plan`)이 쓴다.
+#: 제품 라인 · 옵션은 견적 계산기 원본에서 만든 계획(:mod:`.catalog_plan`)이 쓴다.
 NEW_TYPES: dict[str, str] = {"process_step": "공정 단계", "spec": "규격", "term": "용어", "product_line": "제품 라인",
                              "option": "옵션", "situation": "상황"}
 
@@ -145,7 +145,7 @@ def _update(run: Run, row: BrainObject, item: Mapping[str, Any], price: Optional
 def _doc_create(run: Run, block: Mapping[str, Any], *, kind: Any, cid: Any, parent: Optional[BrainObject],
                 why: str, decided: Any = None, ends: Iterable[str] = ()) -> Optional[tuple[str, str]]:
     """새 지식 문서 항목(가격 규칙 나눔 자식 · 새 가격 규칙) — 문서 id · 승인 칸, 의도 · 꼬리표 · 근거 파일 · 보기 범위는 부모에서
-    (부모가 없으면 비움 · '내부 모두'). 글은 계획의 ``text``(없으면 대표 이름 — 승인 때 고쳐 넣는다). 정본 · 사본 · 결정 · 적용
+    (부모가 없으면 비움 · '내부 모두'). 글은 계획의 ``text``(없으면 대표 이름 — 승인 때 고쳐 넣는다). 원본 · 사본 · 결정 · 적용
     대상(``ends``) 링크는 만들기 제안의 딸린 줄로 함께 싣는다(:func:`.plan_links.create_item`).
     (키, 유형)을 돌려준다(꼴이 틀리면 ``None``)."""
     if kind not in KIND_TYPES or not isinstance(cid, str) or not DOC_ID.fullmatch(cid):
@@ -224,7 +224,7 @@ def _item(run: Run, item: Mapping[str, Any]) -> None:
     target = fact_to.get("type") if fact_to is not None and not held(run, fact_to) else None
     price = _price_block(run, row, item)
     if item.get("brand_split") and row.brand == BRAND_COMMON:
-        run.skipped["brand_split_common"] += 1  # D125 — 공통 항목을 브랜드마다 둘로 나누는 일은 이 도구 밖
+        run.skipped["brand_split_common"] += 1  # 공통 항목을 브랜드마다 둘로 나누는 일은 이 도구 밖
     ends = rule_ends(run, fact_to.get("applies_to")) if target == RULE_TYPE else None
     if ends == []:  # 외톨이 제작 조건 0 — 걸 제품 라인 · 옵션이 없으면 나누지 않는다
         run.skipped["orphan_rule"] += 1
@@ -264,7 +264,7 @@ def _tail_links(run: Run, key: str, key_type: str, item: Mapping[str, Any]) -> N
 
 # ── 새 항목 · 엇갈림 ─────────────────────────────────────────────────────
 def _stage_of(new: Mapping[str, Any]) -> str:
-    """새 공정 단계의 ERP 단계 정본 코드(``erp`` 가리킴, 없으면 키 끝 — 대문자)."""
+    """새 공정 단계의 ERP 단계 원본 코드(``erp`` 가리킴, 없으면 키 끝 — 대문자)."""
     return str(new.get("erp") or new.get("key") or "").rsplit("/", 1)[-1].upper()
 
 
@@ -314,7 +314,7 @@ def _born_links(key: str, item_type: str, rows: Any) -> list[Link]:
 
 def _new_items(run: Run, rows: Iterable[Any], linked: frozenset[str] = frozenset(),
                grouped: Optional[Mapping[str, frozenset[str]]] = None) -> None:
-    """새 항목(공정 단계 · 규격 · 용어 · 제품 라인 · 옵션 — 공통 층, 상황 — 상담 층) + 정본 링크(만들기 제안에 딸려 승인 때 같이 들어간다). 브랜드는
+    """새 항목(공정 단계 · 규격 · 용어 · 제품 라인 · 옵션 — 공통 층, 상황 — 상담 층) + 원본 링크(만들기 제안에 딸려 승인 때 같이 들어간다). 브랜드는
     계획 칸 ``brand``(제품 라인), 없으면 공통. ``linked`` = ``links[]`` 에 연결이 있는 상황 키, ``grouped`` =
     묶음 상황으로 가는 ``broader`` 가 있는 상황 키 → 묶음 키들(그 묶음이 있어야 외톨이가 아니다)."""
     made: set[str] = set()
@@ -438,9 +438,9 @@ def file_plan(session: Any, plan: Mapping[str, Any], *, brand: str, apply: bool,
         _new_items(run, plan.get("new_items") or [], situation_ends(plan.get("links") or []),
                    group_parents(plan.get("links") or []))
         _conflicts(run, plan.get("conflicts") or [])
-        file_labels(run, plan.get("labels") or [])  # 다른 이름 · 규칙 → 제품 잇기(온톨로지 4.2 — D193 · D194)
+        file_labels(run, plan.get("labels") or [])  # 다른 이름 · 규칙 → 제품 잇기
         file_rule_links(run, plan.get("links") or [])
-        file_rules(run, plan.get("rules") or [])  # 정책 속 제작 조건 문장 옮기기 · 속성 칸(빈 재료 채우기 2판 C · G — D201)
+        file_rules(run, plan.get("rules") or [])  # 정책 속 제작 조건 문장 옮기기 · 속성 칸
         file_props(run, plan.get("props") or [])
         for retire in run.retires:
             file_retire(run, *retire)

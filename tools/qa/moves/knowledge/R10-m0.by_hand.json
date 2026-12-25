@@ -438,5 +438,61 @@
  "foms/services/brain/change_request_store.py:enqueue_analysis": {
   "why": "대기열을 바탕의 문에서 얻는다",
   "test": "tests/domains/test_brain_change_request.py::test_a_queue_failure_closes_the_bundle_as_failed"
+ },
+ "foms/services/brain/chat_answer.py:ask": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_brain_ask_past_team.py::test_new_screen_answer_has_masked_question_kinds_count_and_team"
+ },
+ "foms/api/brain_chat.py:brain_chat_history": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_brain_ds_ask.py::test_history_rows_from_the_real_history_api"
+ },
+ "foms/api/brain_chat.py:_graft_screen": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_brain_ask_past_team.py::test_past_question_is_shown_again_without_asking_and_only_to_the_asker"
+ },
+ "foms/api/brain_chat.py:brain_chat_question": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_brain_ask_past_team.py::test_past_question_is_shown_again_without_asking_and_only_to_the_asker"
+ },
+ "foms/api/brain_chat.py:brain_chat_ask_team": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_brain_ask_past_team.py::test_ask_team_sends_one_foms_notification_per_team_member_once"
+ },
+ "foms/web/brain.py:TABS": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:DS_TABS": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:_ds_on": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:_render_ds_index": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:_actions_only_inbox": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:index": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:item": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:ask_page": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+ },
+ "foms/web/brain.py:change_request_page": {
+  "why": "새 화면으로 모으기로 해서(2026-12-25) 접목판 스위치 brain_ui 로 가르던 줄을 없앴다. 새 화면을 보던 사람에게는 같다",
+  "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
  }
 }

@@ -42,12 +42,12 @@ def can_open_screen(user: Any) -> bool:
 
 
 def name_approver(viewer: Viewer) -> bool:
-    """이름표 칸만 바뀌는 고침을 층 · 유형과 상관없이 결정하는 상담팀장인가(D167 — ADMIN 은 따로 모두)."""
+    """이름표 칸만 바뀌는 고침을 층 · 유형과 상관없이 결정하는 상담팀장인가(ADMIN 은 따로 모두)."""
     return viewer.internal and viewer.role == ROLE_MANAGER and viewer.team == NAME_APPROVER_TEAM
 
 
 def wide_bins(viewer: Viewer) -> frozenset[str]:
-    """등급과 상관없이 한꺼번에 승인하는 묶음 — 관리자 ① · ④(D151) · ⑤ 계산기 제품 · 옵션(D192), 상담팀장 ①(D167), 그 밖은 없음
+    """등급과 상관없이 한꺼번에 승인하는 묶음 — 관리자 ① · ④ · ⑤ 계산기 제품 · 옵션, 상담팀장 ①, 그 밖은 없음
     (등급 A 만). ⑥ 규칙 잇기는 한 장씩이다(카드 다듬기 2단계 1)."""
     if viewer.internal and viewer.is_admin:
         return ADMIN_WIDE_BINS
@@ -63,7 +63,7 @@ def approval_problem(viewer: Viewer, *, op: str, layer: Optional[str],
         op: 제안 동작.
         layer: 제안의 층(링크면 시작 항목의 층).
         types: 닿는 유형들(링크면 양 끝 유형).
-        label_only: 이름표 칸만 바뀌는 고침인가(:func:`.inbox_bins.label_only_change`) — 상담팀장도 결정(D167).
+        label_only: 이름표 칸만 바뀌는 고침인가(:func:`.inbox_bins.label_only_change`) — 상담팀장도 결정.
         merge: 합치기 카드인가(:data:`.constants.MERGE_ACTION`) — 이름표만 바뀌어도 늘 관리자(ADMIN).
 
     Returns:

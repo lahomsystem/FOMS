@@ -34,7 +34,7 @@ class BrainTargetError(BrainError):
 
 
 class BrainConflictError(BrainError):
-    """제안의 기준 판과 지금 판이 다르다 — 제안을 만든 뒤 항목이 바뀌었다(7.5 '기준 판 비교')."""
+    """제안의 기준 버전과 지금 버전이 다르다 — 제안을 만든 뒤 항목이 바뀌었다."""
 
     code = "BRAIN_BASE_CHANGED"
 
@@ -51,7 +51,7 @@ class BrainPermissionError(BrainError):
 
 
 class BrainRejectedError(BrainTargetError):
-    """같은 항목 · 같은 동작 · 같은 새 값의 제안이 이미 거절됐다 — 다시 올리지 않는다(7.5 거절 까닭 칩)."""
+    """같은 항목 · 같은 동작 · 같은 새 값의 제안이 이미 거절됐다 — 다시 올리지 않는다."""
 
     code = "BRAIN_REJECTED_BEFORE"
 
@@ -89,7 +89,7 @@ class BrainGroupError(BrainTargetError):
 
 
 class BrainLinkKeepError(BrainTargetError):
-    """그대로 두려는 연결이 지금 규칙(허용 짝 · 좁힘 · 링크 제약 · 연결 개수 · 바깥 자리)을 못 지난다 — 닫아야 한다(연결 수명 3.4)."""
+    """그대로 두려는 연결이 지금 규칙(허용 짝 · 좁힘 · 링크 제약 · 연결 개수 · 바깥 자리)을 못 지난다 — 닫아야 한다."""
 
     code = "BRAIN_LINK_KEEP"
 
@@ -116,7 +116,7 @@ class BrainMergeBlockedError(BrainTargetError):
 
 
 class BrainConfirmError(BrainError):
-    """등급 B 제안은 핵심 값 하나를 직접 확인해야 넣는다(7.5 '등급 B 는 핵심 값 하나를 직접 확인'). ``field`` 는 칸 이름만."""
+    """등급 B 제안은 핵심 값 하나를 직접 확인해야 넣는다. ``field`` 는 칸 이름만."""
 
     code = "BRAIN_CONFIRM"
 
@@ -150,7 +150,7 @@ class BrainGateError(BrainError):
 
 
 class BrainDocSyncError(BrainError):
-    """반영과 같이 상담 지식 문서를 표에서 다시 쓸 수 없다 — 반영째 멈춘다(설계서 7.5 '반영 때마다 다시 만든다').
+    """반영과 같이 상담 지식 문서를 표에서 다시 쓸 수 없다 — 반영째 멈춘다(문서는 반영 때마다 다시 만든다).
 
     ``reason`` 은 코드만: ``drift``(이 반영 밖에서 문서가 표와 다름 — 옮기기 · 맞추기 먼저) · ``stored_invalid``(저장된 문서 꼴이
     틀림) · ``regenerate_invalid``(다시 만든 문서가 문서 꼴이 아님) · 지식 저장 코드(버전 엇갈림 등). ``ids`` 는 문서 id 만."""
@@ -168,7 +168,7 @@ class BrainDocSyncError(BrainError):
 
 
 class BrainLinkLimitError(BrainTargetError):
-    """연결 개수 상한을 넘는다(7.7 · D105 — 허용 짝의 최대). ``kind`` · ``limit`` 는 종류 이름 · 수만."""
+    """연결 개수 상한을 넘는다(허용 짝의 최대). ``kind`` · ``limit`` 는 종류 이름 · 수만."""
 
     code = "BRAIN_LINK_LIMIT"
 
@@ -180,7 +180,7 @@ class BrainLinkLimitError(BrainTargetError):
 
 
 class BrainLinkRuleError(BrainTargetError):
-    """링크 제약에 걸렸다(7.8 다음 1 · 14 — 근거 종류와 맞지 않는 끝 · 같은 짝 필요 + 제외 · 고리). ``rule`` 은 규칙 이름만."""
+    """링크 제약에 걸렸다(근거 종류와 맞지 않는 끝 · 같은 짝 필요 + 제외 · 고리). ``rule`` 은 규칙 이름만."""
 
     code = "BRAIN_LINK_RULE"
 
@@ -191,7 +191,7 @@ class BrainLinkRuleError(BrainTargetError):
 
 
 class BrainExternalRefError(BrainTargetError):
-    """가리킨 바깥 정본 자리(``calc:`` · ``setting:``)가 없거나 지금 확인할 수 없다(7.7 · D105). ``refs`` 는 키만."""
+    """가리킨 바깥 원본 자리(``calc:`` · ``setting:``)가 없거나 지금 확인할 수 없다. ``refs`` 는 키만."""
 
     code = "BRAIN_EXTERNAL_MISSING"
 

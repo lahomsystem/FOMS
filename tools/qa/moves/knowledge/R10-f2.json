@@ -105,13 +105,9 @@
   "frontend/knowledge/inbox/erp-aside.ts": {
    "about": "승인 대기 — inbox-erp-aside.",
    "from": [
-    "static/js/brain/ds/ds-inbox-erp-aside.js:OPTIONAL_KINDS",
     "static/js/brain/ds/ds-inbox-erp-aside.js:NOTICE_HEAD",
     "static/js/brain/ds/ds-inbox-erp-aside.js:kit",
     "static/js/brain/ds/ds-inbox-erp-aside.js:el",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:block",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:isEmpty",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:required",
     "static/js/brain/ds/ds-inbox-erp-aside.js:head",
     "static/js/brain/ds/ds-inbox-erp-aside.js:title",
     "static/js/brain/ds/ds-inbox-erp-aside.js:changes",
@@ -119,18 +115,8 @@
     "static/js/brain/ds/ds-inbox-erp-aside.js:days",
     "static/js/brain/ds/ds-inbox-erp-aside.js:done",
     "static/js/brain/ds/ds-inbox-erp-aside.js:rate",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:control",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:form",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:reasonBox",
     "static/js/brain/ds/ds-inbox-erp-aside.js:build",
     "static/js/brain/ds/ds-inbox-erp-aside.js:decide",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:valueOf",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:missingParams",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:same",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:edits",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:reason",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:refresh",
-    "static/js/brain/ds/ds-inbox-erp-aside.js:showForm",
     "static/js/brain/ds/ds-inbox-erp-aside.js:notice"
    ]
   },
@@ -172,45 +158,79 @@
    "about": "승인 대기 — inbox-erp.",
    "from": [
     "static/js/brain/ds/ds-inbox-erp.js:section",
+    "static/js/brain/ds/ds-inbox-erp.js:card",
+    "static/js/brain/ds/ds-inbox-erp.js:aside",
+    "static/js/brain/ds/ds-inbox-erp.js:dom",
+    "static/js/brain/ds/ds-inbox-erp.js:inbox",
+    "static/js/brain/ds/ds-inbox-erp.js:onNav",
+    "static/js/brain/ds/ds-inbox-erp.js:bind",
+    "static/js/brain/ds/ds-inbox-erp.js:start",
+    "static/js/brain/ds/ds-inbox-erp.js:root"
+   ]
+  },
+  "frontend/knowledge/inbox/erp-form.ts": {
+   "about": "승인 대기 — inbox-erp-form.",
+   "from": [
+    "static/js/brain/ds/ds-inbox-erp-aside.js:OPTIONAL_KINDS",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:block",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:isEmpty",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:required",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:control",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:form",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:reasonBox",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:valueOf",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:missingParams",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:same",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:edits",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:reason",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:refresh",
+    "static/js/brain/ds/ds-inbox-erp-aside.js:showForm"
+   ]
+  },
+  "frontend/knowledge/inbox/erp-list.ts": {
+   "about": "승인 대기 — inbox-erp-list.",
+   "from": [
     "static/js/brain/ds/ds-inbox-erp.js:FIRST",
     "static/js/brain/ds/ds-inbox-erp.js:AGENT_ORDER",
-    "static/js/brain/ds/ds-inbox-erp.js:NOTICE_FIRST",
+    "static/js/brain/ds/ds-inbox-erp.js:later",
+    "static/js/brain/ds/ds-inbox-erp.js:awake",
+    "static/js/brain/ds/ds-inbox-erp.js:restLine",
+    "static/js/brain/ds/ds-inbox-erp.js:renderPc",
+    "static/js/brain/ds/ds-inbox-erp.js:renderNav",
+    "static/js/brain/ds/ds-inbox-erp.js:renderPhone",
+    "static/js/brain/ds/ds-inbox-erp.js:render"
+   ]
+  },
+  "frontend/knowledge/inbox/erp-screen.ts": {
+   "about": "승인 대기 — inbox-erp-screen.",
+   "from": [
     "static/js/brain/ds/ds-inbox-erp.js:GONE",
     "static/js/brain/ds/ds-inbox-erp.js:PHONE",
     "static/js/brain/ds/ds-inbox-erp.js:api",
     "static/js/brain/ds/ds-inbox-erp.js:q",
     "static/js/brain/ds/ds-inbox-erp.js:parts",
     "static/js/brain/ds/ds-inbox-erp.js:state",
-    "static/js/brain/ds/ds-inbox-erp.js:card",
-    "static/js/brain/ds/ds-inbox-erp.js:aside",
     "static/js/brain/ds/ds-inbox-erp.js:fromQuery",
-    "static/js/brain/ds/ds-inbox-erp.js:dom",
-    "static/js/brain/ds/ds-inbox-erp.js:inbox",
     "static/js/brain/ds/ds-inbox-erp.js:isPhone",
-    "static/js/brain/ds/ds-inbox-erp.js:later",
     "static/js/brain/ds/ds-inbox-erp.js:ctx",
     "static/js/brain/ds/ds-inbox-erp.js:say",
-    "static/js/brain/ds/ds-inbox-erp.js:awake",
-    "static/js/brain/ds/ds-inbox-erp.js:restLine",
-    "static/js/brain/ds/ds-inbox-erp.js:renderPc",
-    "static/js/brain/ds/ds-inbox-erp.js:renderNav",
-    "static/js/brain/ds/ds-inbox-erp.js:renderPhone",
-    "static/js/brain/ds/ds-inbox-erp.js:render",
     "static/js/brain/ds/ds-inbox-erp.js:load",
     "static/js/brain/ds/ds-inbox-erp.js:showDetail",
     "static/js/brain/ds/ds-inbox-erp.js:openDetail",
     "static/js/brain/ds/ds-inbox-erp.js:closeAside",
-    "static/js/brain/ds/ds-inbox-erp.js:viewMs",
+    "static/js/brain/ds/ds-inbox-erp.js:viewMs"
+   ]
+  },
+  "frontend/knowledge/inbox/erp-act.ts": {
+   "about": "승인 대기 — inbox-erp-act.",
+   "from": [
+    "static/js/brain/ds/ds-inbox-erp.js:NOTICE_FIRST",
     "static/js/brain/ds/ds-inbox-erp.js:settle",
     "static/js/brain/ds/ds-inbox-erp.js:approve",
     "static/js/brain/ds/ds-inbox-erp.js:approveCard",
     "static/js/brain/ds/ds-inbox-erp.js:post",
     "static/js/brain/ds/ds-inbox-erp.js:owner",
-    "static/js/brain/ds/ds-inbox-erp.js:onAct",
-    "static/js/brain/ds/ds-inbox-erp.js:onNav",
-    "static/js/brain/ds/ds-inbox-erp.js:bind",
-    "static/js/brain/ds/ds-inbox-erp.js:start",
-    "static/js/brain/ds/ds-inbox-erp.js:root"
+    "static/js/brain/ds/ds-inbox-erp.js:onAct"
    ]
   },
   "frontend/knowledge/inbox/group.ts": {

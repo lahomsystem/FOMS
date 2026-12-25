@@ -45,7 +45,7 @@ def not_group(model: Any) -> ColumnElement[bool]:
 def in_force(model: Any, today: datetime.date) -> ColumnElement[bool]:
     """유효 기간 안 조건 — 끝 날(``valid_to``)이 없거나 오늘(한국 날짜) 이후. 끝 날은 그날까지 맞다(그날 포함).
 
-    끝난 사실은 기본 읽기 · 이웃 · 모아 센 수에서 뺀다(7.7 · D105). 키로 바로 연 카드만 '기간 끝남'으로 흐리게 보인다."""
+    끝난 사실은 기본 읽기 · 이웃 · 모아 센 수에서 뺀다. 키로 바로 연 카드만 '기간 끝남'으로 흐리게 보인다."""
     return or_(model.valid_to.is_(None), model.valid_to >= today)
 
 

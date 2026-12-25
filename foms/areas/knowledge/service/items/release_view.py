@@ -19,7 +19,7 @@ PREF_LABEL = "pref_label"
 
 
 def shown_name(label: Any, name: Optional[str]) -> Optional[str]:
-    """화면 이름 — 한글 대표 이름(실음 칸 ``pref_label``)이 있으면 그것, 없으면 이름(카드 제목 규칙)."""
+    """화면 이름 — 한글 대표 이름(payload 칸 ``pref_label``)이 있으면 그것, 없으면 이름(카드 제목 규칙)."""
     return label.strip() if isinstance(label, str) and label.strip() else name
 
 

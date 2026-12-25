@@ -1,4 +1,4 @@
-"""바깥 정본 가리킴 — 실재 확인과 카드의 지금 값."""
+"""바깥 원본 가리킴 — 실재 확인과 카드의 지금 값."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ _READERS: list[Callable[[], Catalog]] = [read_catalog]
 
 @contextlib.contextmanager
 def catalog_source(reader: Callable[[], Catalog]) -> Iterator[None]:
-    """계산기 정본 읽는 함수를 잠시 바꾼다(시험 · 도구 — 운영 길은 :func:`read_catalog`)."""
+    """계산기 원본 읽는 함수를 잠시 바꾼다(시험 · 도구 — 운영 길은 :func:`read_catalog`)."""
     _READERS.append(reader)
     try:
         yield
@@ -42,7 +42,7 @@ def catalog_source(reader: Callable[[], Catalog]) -> Iterator[None]:
 
 
 def _catalog() -> Optional[Catalog]:
-    """계산기 정본(못 읽으면 ``None`` — 부르는 쪽이 '확인 못 함'으로 다룬다)."""
+    """계산기 원본(못 읽으면 ``None`` — 부르는 쪽이 '확인 못 함'으로 다룬다)."""
     try:
         return _READERS[-1]()
     except (SQLAlchemyError, OSError, ValueError):
@@ -51,7 +51,7 @@ def _catalog() -> Optional[Catalog]:
 
 
 def current_catalog() -> Optional[Catalog]:
-    """지금 끼운 읽는 함수로 읽은 계산기 정본(못 읽으면 ``None``) — 이름으로 옵션 id 를 찾는 도구(자료 계획 제안)가 쓴다."""
+    """지금 끼운 읽는 함수로 읽은 계산기 원본(못 읽으면 ``None``) — 이름으로 옵션 id 를 찾는 도구(자료 계획 제안)가 쓴다."""
     return _catalog()
 
 
@@ -109,13 +109,13 @@ def _setting_present(ref: str, rows: dict[str, Any]) -> bool:
 
 
 def stage_code(ref: str) -> Optional[str]:
-    """``erp:stage/<값>`` → ERP 단계 정본 코드(없는 값이면 ``None``)."""
+    """``erp:stage/<값>`` → ERP 단계 원본 코드(없는 값이면 ``None``)."""
     code = ref[len(ERP_STAGE):].upper()
     return code if ref[len(ERP_STAGE):].islower() and code in STAGE_LABELS else None
 
 
 def missing_refs(session: Any, refs: Iterable[str]) -> tuple[list[str], bool]:
-    """없는 바깥 정본 키와 '확인 못 함'(계산기 정본을 못 읽음) — brain 키 · 모르는 머리 · 사본 자리는 견주지 않는다."""
+    """없는 바깥 원본 키와 '확인 못 함'(계산기 원본을 못 읽음) — brain 키 · 모르는 머리 · 사본 자리는 견주지 않는다."""
     wanted = [r for r in dict.fromkeys(refs) if external_type(r) is not None]
     settings = [r for r in wanted if r.startswith(SETTING)]
     calcs = [r for r in wanted if r.startswith(CALC)]
@@ -131,10 +131,10 @@ def missing_refs(session: Any, refs: Iterable[str]) -> tuple[list[str], bool]:
 
 
 def require_refs(session: Any, refs: Iterable[str]) -> None:
-    """가리킨 바깥 정본 키가 모두 있어야 한다(제안 · 반영 — 링크 더하기).
+    """가리킨 바깥 원본 키가 모두 있어야 한다(제안 · 반영 — 링크 더하기).
 
     Raises:
-        BrainExternalRefError: 없는 키가 있거나 계산기 정본을 읽지 못했다.
+        BrainExternalRefError: 없는 키가 있거나 계산기 원본을 읽지 못했다.
     """
     missing, unavailable = missing_refs(session, refs)
     if missing:
@@ -181,7 +181,7 @@ def _setting_value(values: dict[str, Any], key: str, field: Optional[str]) -> st
 
 
 def sees_setting_values(viewer: Viewer, layer: Optional[str]) -> bool:
-    """설정 값 요약을 볼 수 있나 — 관리 범위(ADMIN) 또는 그 층 승인자 팀의 켜진 MANAGER(D109 · D101)."""
+    """설정 값 요약을 볼 수 있나 — 관리 범위(ADMIN) 또는 그 층 승인자 팀의 켜진 MANAGER."""
     if can_see(viewer, SCOPE_ADMIN):
         return True
     team = LAYER_APPROVER_TEAMS.get(layer or "")
@@ -190,11 +190,11 @@ def sees_setting_values(viewer: Viewer, layer: Optional[str]) -> bool:
 
 def ref_cards(session: Any, viewer: Viewer, chips: list[dict[str, Any]], *,
               layer: Optional[str] = None) -> list[dict[str, Any]]:
-    """카드 바깥 정본 칩에 있음 · 이름 · 지금 값(볼 수 있는 사람만)을 붙인다.
+    """카드 바깥 원본 칩에 있음 · 이름 · 지금 값(볼 수 있는 사람만)을 붙인다.
 
     Args:
         chips: :func:`.card.external_chips` 결과(``ref`` · ``kind`` · ``ext_type``).
-        layer: 그 항목의 층 — 설정 값 요약을 그 층 승인자 팀 MANAGER 에게도 보인다(D109). 계산기 값은 층과 상관없다.
+        layer: 그 항목의 층 — 설정 값 요약을 그 층 승인자 팀 MANAGER 에게도 보인다. 계산기 값은 층과 상관없다.
 
     Returns:
         칩마다 ``exists``(``True`` · ``False`` · 확인 못 하면 ``None``) · ``label`` · ``value`` · ``value_hidden`` ·

@@ -33,7 +33,7 @@ from foms.areas.knowledge.service.items.constants import (
 from foms.areas.knowledge.service.items.schemas import CHOICE_LABELS
 from foms.services.orders.team_labels import team_label
 
-#: 유형 → (이름, 색, Font Awesome 6 아이콘). 바깥 정본 자리(계산기 · 설정)는 brain 항목이 아니라 가리키기만 한다.
+#: 유형 → (이름, 색, Font Awesome 6 아이콘). 바깥 원본 자리(계산기 · 설정)는 brain 항목이 아니라 가리키기만 한다.
 TYPE_DISPLAY: dict[str, tuple[str, str, str]] = {
     # 공통 바탕 — 파랑 · 남색 · 청록 · 갈색 · 자주
     "brand": ("브랜드", "#1e3a8a", "fa-tag"),
@@ -64,11 +64,11 @@ TYPE_DISPLAY: dict[str, tuple[str, str, str]] = {
     # 에이전트 일 — 빨강
     "conflict": ("엇갈림", "#b91c1c", "fa-triangle-exclamation"),
     "question": ("물어볼 것", "#991b1b", "fa-circle-question"),
-    # 바깥 정본 자리(가리키기만 — 값은 그 자리가 정본)
+    # 바깥 원본 자리(가리키기만 — 값은 그 자리가 원본)
     EXT_CALCULATOR: ("견적 계산기", "#1f2937", "fa-calculator"),
     EXT_SETTING: ("설정 값", "#312e81", "fa-gear"),
     EXT_ERP_STAGE: ("ERP 단계", "#134e4a", "fa-diagram-project"),
-    # 바깥 사본 자리(정본 값을 베껴 둔 바깥 글 — 7.8 다음 6. 글 지문 · 확인 날로 점검만)
+    # 바깥 사본 자리(원본 값을 베껴 둔 바깥 글 — 글 지문 · 확인 날로 점검만)
     EXT_MACRO: ("매크로(사본)", "#5b21b6", "fa-comment-medical"),
     EXT_STORE: ("스토어 상세(사본)", "#6b21a8", "fa-store"),
     EXT_SCREEN: ("화면(사본)", "#4c1d95", "fa-display"),
@@ -128,7 +128,7 @@ OP_LABELS: dict[str, str] = {"create": "새로 등록", "update": "수정", "ret
                              "link_add": "연결 추가", "link_remove": "연결 해제"}
 
 #: 에이전트 이름(``agent:<이름>`` — 만든 이 · 제안한 이) → 화면 이름(점검 F13 — 코드 이름을 보이지 않는다). 모르는 이름은
-#: :data:`AGENT_FALLBACK`. 이름 정본은 :data:`foms.areas.knowledge.service.propose.photo_cards.AGENT` · ``chat_reports.CHAT_AGENT`` ·
+#: :data:`AGENT_FALLBACK`. 이름 원본은 :data:`foms.areas.knowledge.service.propose.photo_cards.AGENT` · ``chat_reports.CHAT_AGENT`` ·
 #: ``foms.services.cs_agent.handoff_learning_gates.AGENT``(시험이 맞춘다).
 AGENT_LABELS: dict[str, str] = {"cs_photo": "AI(사진 재학습)", "brain_chat": "AI(물어보기 틀린 답 신고)",
                                 "cs_handoff_learning": "AI(넘긴 상담 학습)", "brain_merge": "AI(중복 지식 정리)",
@@ -149,14 +149,14 @@ GATE_LABELS: dict[str, str] = {"form": "형식", "mask": "개인정보 가림", 
 GATE_VALUE_LABELS: dict[str, str] = {"pass": "통과", "fail": "실패", "not_run": "아직 실행 안 함", "unavailable": "준비 안 됨",
                                      "skipped": "해당 없음"}
 
-#: 거절 까닭 칩(7.5 — 남겨서 같은 제안이 다시 오지 않게). 차례 = 화면 차례.
+#: 거절 까닭 칩(남겨서 같은 제안이 다시 오지 않게). 차례 = 화면 차례.
 REJECT_LABELS: dict[str, str] = {"knowledge_right": "회사 지식이 맞음(외부 문구를 수정)",
                                  "outside_right": "외부 문구가 맞음(회사 지식을 수정)",
                                  "both_right": "둘 다 맞음(경우를 나눠 적음)",
                                  "wrong_number": "숫자가 틀림", "one_customer": "한 고객에게만 해당", "not_policy": "정책이 아님",
                                  "needs_photo": "사진 필요", "other": "기타"}
 
-#: 유형별 '승인의 뜻' 한 줄(7.5 — 승인 = 명백한 문제 없음 확인, 위키백과 pending changes 꼴). 동작 줄 뒤에 붙는다.
+#: 유형별 '승인의 뜻' 한 줄(승인 = 명백한 문제 없음 확인, 위키백과 pending changes 꼴). 동작 줄 뒤에 붙는다.
 OP_MEANING: dict[str, str] = {
     "create": "승인하면 새 지식이 등록되고, AI와 직원이 이 내용을 쓰기 시작합니다.",
     "update": "승인하면 바로 반영됩니다. 이전 내용은 변경 이력에서 다시 볼 수 있습니다.",
@@ -166,7 +166,7 @@ OP_MEANING: dict[str, str] = {
     "link_remove": "승인하면 두 지식의 연결이 해제됩니다. 변경 이력은 남습니다.",
 }
 
-#: 묶음 ① · ④ 는 글 · 금액이 안 바뀐다(설계서 7.9) — 유형 경고(가격 '금액이 바뀔 수 있어요' 등) 대신 이 한 줄.
+#: 묶음 ① · ④ 는 글 · 금액이 안 바뀐다 — 유형 경고(가격 '금액이 바뀔 수 있어요' 등) 대신 이 한 줄.
 BIN_MEANING: dict[str, str] = {
     "names": "이름만 바뀝니다(다른 이름 포함). 안내 내용과 금액은 바뀌지 않습니다.",
     "mark": "표시만 바뀝니다. 안내 내용과 금액은 바뀌지 않습니다.",
@@ -210,7 +210,7 @@ def visibility_label(value: str) -> str:
     if value == SCOPE_ADMIN:
         return "관리자만"
     if value.startswith(SCOPE_TEAM_PREFIX):
-        return team_label(value[len(SCOPE_TEAM_PREFIX):]) + "만"  # 팀 이름 정본 하나(team_labels.py)
+        return team_label(value[len(SCOPE_TEAM_PREFIX):]) + "만"  # 팀 이름 원본 하나(team_labels.py)
     return value
 
 

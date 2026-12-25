@@ -45,26 +45,26 @@ def _desc(label: str = "설명", *, required: bool = True) -> Prop:
 _CHECKED = Prop("checked_at", "마지막 확인", "date", key=True)
 _LEAD = Prop("payload.lead_days", "제작 기간", "int", low=1, high=180, unit="일", key=True)
 
-#: SKOS 꼴 이름표(7.7 · D105 · 점검 '지금 4') — 대표 이름(비우면 ``name``) · 다른 이름 · 숨은 이름(잘못 쓴 말 · 줄임 —
-#: 찾기만 보고 화면에 안 보임) · 위 낱말. 실음 칸이라 :mod:`.labels` 가 찾기 · 벡터 글에 쓴다.
+#: SKOS 꼴 이름표 — 대표 이름(비우면 ``name``) · 다른 이름 · 숨은 이름(잘못 쓴 말 · 줄임 —
+#: 찾기만 보고 화면에 안 보임) · 위 낱말. payload 칸이라 :mod:`.labels` 가 찾기 · 벡터 글에 쓴다.
 _PREF = Prop("payload.pref_label", "한글 이름", "text", max_len=60, key=True)
 _ALIASES = Prop("payload.aliases", "비슷한 말", "list", max_items=20, max_len=60, key=True)
 _HIDDEN = Prop("payload.hidden_labels", "숨은 비슷한 말", "list", max_items=20, max_len=60)
 _BROADER = Prop("payload.broader", "위 낱말", "text", max_len=60)
 
-#: 이름표 칸 넷. 옮긴 지식 문서 항목(가격 규칙 · 사실 · 관리자 결정)과 규격에도 둔다 — 설계서 7.8 자료 '옮긴 72개에 사람용 한글
-#: 이름 · 다른 이름'(점검 '지금 3' · D130). 지식 문서로는 나가지 않는 brain 만의 칸이다(:func:`brain_payload_keys`).
+#: 이름표 칸 넷. 옮긴 지식 문서 항목(가격 규칙 · 사실 · 관리자 결정)과 규격에도 둔다. 옮긴 항목에도 사람이 읽는
+#: 한글 이름 · 다른 이름이 있어야 해서다. 지식 문서로는 나가지 않는 brain 만의 칸이다(:func:`brain_payload_keys`).
 _LABELS = (_PREF, _ALIASES, _HIDDEN, _BROADER)
 
-#: 관찰이 일어난 때(7.8 다음 13) — 줄 쓴 때(``recorded_at``)와 따로, 원본(상담 · 그림 · 사진) 시각.
+#: 관찰이 일어난 때 — 줄 쓴 때(``recorded_at``)와 따로, 원본(상담 · 그림 · 사진) 시각.
 _OCCURRED = Prop("payload.occurred_at", "일어난 때", "datetime", max_len=40, key=True)
 
-#: 권역(지역 이름 — 배송 · 시공 정책과 가격 규칙, 부록 A D01). 글 목록이다(지역 이름 정본 표가 아직 없다).
+#: 권역(지역 이름 — 배송 · 시공 정책과 가격 규칙). 글 목록이다(지역 이름 원본 표가 아직 없다).
 _REGIONS = Prop("payload.regions", "권역", "list", max_items=30, max_len=30)
 _MM = 100_000
 _WON = 100_000_000
 
-#: 고른 값 목록(설계서 7.8 다음 1 · 3 · 7 · D124). 상담 쪽 정본과 같은 값은 시험이 맞춘다 — 견적 규칙 종류
+#: 고른 값 목록. 상담 쪽 원본과 같은 값은 시험이 맞춘다 — 견적 규칙 종류
 #: (:data:`foms.services.cs_agent.quote_rules.RULES`) · 몰딩 · 손잡이(그림 읽기 · 견적 뽑기 값에서 '모름' 뺌).
 UNITS: tuple[str, ...] = ("mm", "cm", "m", "개", "kg", "%", "일", "통", "자")
 DOOR_KINDS: tuple[str, ...] = ("hinged", "sliding", "folding", "none")
@@ -76,26 +76,26 @@ HANDLES: tuple[str, ...] = ("push", "bar", "other")
 SPEC_BASES: tuple[str, ...] = ("inner", "wall_incl", "outer")
 PRICE_STAGES: tuple[str, ...] = ("base", "extra", "discount")
 
-#: 결제 · 취소 환불 · AS 보증은 능력 질문(온톨로지 설계서 부록 A — P04 · P05 · P08 · A03)이 더했다.
+#: 결제 · 취소 환불 · AS 보증은 능력 질문에 답하려고 더했다.
 POLICY_KINDS: tuple[str, ...] = ("general", "promotion", "install", "shipping", "payment", "refund", "as_warranty")
 
-#: 옵션 갈래 — 구성 · 부품 / 서비스(철거 · 폐기 · 전기 이설 · 운반 · 이전 설치 — schema.org ``Service``, 부록 A S10 · S11 · O12 · D02).
+#: 옵션 갈래 — 구성 · 부품 / 서비스(철거 · 폐기 · 전기 이설 · 운반 · 이전 설치 — schema.org ``Service``).
 #: ``group`` = 묶음(위 항목 — 계산기 옵션 묶음 하나 · 값 없음 · 설계 글 brain-cq-ruler 3단계).
 OPTION_KINDS: tuple[str, ...] = ("part", "service", "group")
 
-#: 되는 요일(공정 단계 — 부록 A S06).
+#: 되는 요일(공정 단계).
 WEEKDAYS: tuple[str, ...] = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 PRICE_KINDS: tuple[str, ...] = ("included", "extra", "quote")
 RULE_KINDS: tuple[str, ...] = ("requires", "excludes", "limit")
 
-#: 공정 단계 → ERP 주문 단계 정본 값(:data:`foms.services.orders.erp_policy_constants.STAGE_LABELS` 의 키).
+#: 공정 단계 → ERP 주문 단계 원본 값(:data:`foms.services.orders.erp_policy_constants.STAGE_LABELS` 의 키).
 ERP_STAGES: tuple[str, ...] = tuple(STAGE_LABELS)
 
 #: 고르기 값 → 화면 이름표(점검 F03 · F11 — **저장 값은 그대로**, 화면 글만 바꾼다). 칸 자리마다 하나이고, 같은 자리를 두 유형이
 #: 쓰면(``payload.basis`` = 규격 치수 기준 · 가격 규칙 근거 종류) 값이 겹치지 않아 한 표로 합친다(시험이 겹침을 막는다).
 #: 저장소에 있던 말을 먼저 쓴다 — 문 방식 · 손잡이 = 견적 뽑기 이름(:data:`foms.services.cs_agent.quote_brain.DOORS` ·
-#: ``HANDLES``), 견적 규칙 종류 = 계산기 제품 설정 화면 이름(``templates/wdcalculator/product_settings.html``), 내경 =
-#: D158, 근거 종류 = D115 낱말, ERP 단계 = 주문 단계 이름(:data:`STAGE_LABELS`). 단위(mm · 자 · 통 …)는 이미 사람 말이라 없다.
+#: ``HANDLES``), 견적 규칙 종류 = 계산기 제품 설정 화면 이름(``templates/wdcalculator/product_settings.html``), 내경 ·
+#: 근거 종류 = 업무에서 정해 쓰는 낱말, ERP 단계 = 주문 단계 이름(:data:`STAGE_LABELS`). 단위(mm · 자 · 통 …)는 이미 사람 말이라 없다.
 CHOICE_LABELS: dict[str, dict[str, str]] = {
     "payload.door_kinds": {"hinged": "여닫이", "sliding": "슬라이딩", "folding": "폴딩", "none": "문 없음"},
     "payload.quote_kind": {"hinge": "여닫이", "slide": "슬라이딩", "linear": "cm 비례", "none": "최소 없음",
@@ -165,7 +165,7 @@ TYPE_SCHEMAS: dict[str, tuple[Prop, ...]] = {
     "process_step": (_desc(required=False),
                      Prop("payload.erp_stage", "ERP 단계", "enum", required=False, choices=ERP_STAGES, key=True),
                      Prop("payload.step_order", "단계 차례", "int", low=1, high=99, key=True),
-                     # 일정 질문(부록 A S05 · S06)에 답하는 칸 — 다음 단계까지 걸리는 날 · 그날 걸리는 시간 · 되는 요일 · 시간대 · 쉬는 날
+                     # 일정 질문에 답하는 칸 — 다음 단계까지 걸리는 날 · 그날 걸리는 시간 · 되는 요일 · 시간대 · 쉬는 날
                      Prop("payload.days_to_next", "다음 단계까지", "int", low=0, high=180, unit="일", key=True),
                      Prop("payload.duration_hours", "그날 걸리는 시간", "number", low=0, high=24, unit="시간", key=True),
                      Prop("payload.weekdays", "되는 요일", "list", choices=WEEKDAYS, max_items=7, key=True),
@@ -182,7 +182,7 @@ UNSCHEMA_TYPES: tuple[str, ...] = (
     "conflict", "question",
 )
 
-#: 틀이 있어도 실음 칸에 둘 수 있는 지식 문서 칸(지식 문서 유형 — 옮기기 · 다시 만들기 꼴).
+#: 틀이 있어도 payload 칸에 둘 수 있는 지식 문서 칸(지식 문서 유형 — 옮기기 · 다시 만들기 꼴).
 _DOC_KEYS = DOC_PAYLOAD_KEYS
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -214,7 +214,7 @@ def _is_moment(value: Any) -> bool:
 
 
 def get(values: Mapping[str, Any], path: str) -> Any:
-    """값 칸에서 자리 하나(``payload.<칸>`` 은 실음 칸 안)."""
+    """값 칸에서 자리 하나(``payload.<칸>`` 은 payload 칸 안)."""
     if path.startswith(PAYLOAD):
         payload = values.get("payload")
         return payload.get(path[len(PAYLOAD):]) if isinstance(payload, dict) else None
@@ -227,12 +227,12 @@ def prop_of(item_type: Optional[str], path: str) -> Optional[Prop]:
 
 
 def payload_props(item_type: Optional[str]) -> tuple[Prop, ...]:
-    """그 유형 틀의 실음 칸 속성들(화면이 고칠 칸으로 쓴다)."""
+    """그 유형 틀의 payload 칸 속성들(화면이 고칠 칸으로 쓴다)."""
     return tuple(p for p in TYPE_SCHEMAS.get(item_type or "", ()) if p.path.startswith(PAYLOAD))
 
 
 def edit_props(item_type: Optional[str]) -> tuple[Prop, ...]:
-    """'고쳐서 승인'으로 고칠 수 있는 실음 칸 속성 — 유형 틀, 틀이 없는 유형(상용구 등)은 이름표 칸만(설계서 7.9 ① 이름 표)."""
+    """'고쳐서 승인'으로 고칠 수 있는 payload 칸 속성 — 유형 틀, 틀이 없는 유형(상용구 등)은 이름표 칸만."""
     return payload_props(item_type) or _LABELS
 
 
@@ -242,7 +242,7 @@ def edit_prop(item_type: Optional[str], path: str) -> Optional[Prop]:
 
 
 def brain_payload_keys(item_type: Optional[str]) -> frozenset[str]:
-    """그 유형 틀의 실음 칸 이름 — 지식 문서 유형에서는 **brain 만의 칸**(문서로 나가지 않고, 옮기기를 다시 돌려도 남는다)."""
+    """그 유형 틀의 payload 칸 이름 — 지식 문서 유형에서는 **brain 만의 칸**(문서로 나가지 않고, 옮기기를 다시 돌려도 남는다)."""
     return frozenset(p.path[len(PAYLOAD):] for p in payload_props(item_type)) - _DOC_KEYS
 
 
@@ -351,7 +351,7 @@ def _outside_ends(values: Mapping[str, Any]) -> bool:
 
 
 def schema_problems(values: Mapping[str, Any], item_type: Optional[str]) -> list[str]:
-    """그 유형 틀에 맞지 않는 칸 — 꼭 있어야 함 · 자료형 · 고른 값 · 범위 · 닫힌 실음 칸 · 아래 끝 ≤ 값 ≤ 위 끝."""
+    """그 유형 틀에 맞지 않는 칸 — 꼭 있어야 함 · 자료형 · 고른 값 · 범위 · 닫힌 payload 칸 · 아래 끝 ≤ 값 ≤ 위 끝."""
     props = TYPE_SCHEMAS.get(item_type or "")
     if not props:
         return []
@@ -375,7 +375,7 @@ def schema_problems(values: Mapping[str, Any], item_type: Optional[str]) -> list
 
 
 def empty_notices(values: Mapping[str, Any], item_type: Optional[str]) -> list[dict[str, str]]:
-    """카드 알림 — 반영 상태인데 비어 둔(옮긴 항목이라 받아 준) 칸 · 근거 종류가 빈 가격 규칙(최소를 따지지 않음 — D115)."""
+    """카드 알림 — 반영 상태인데 비어 둔(옮긴 항목이라 받아 준) 칸 · 근거 종류가 빈 가격 규칙(최소를 따지지 않음)."""
     out = []
     for prop in TYPE_SCHEMAS.get(item_type or "", ()):
         if prop.import_ok and values.get("status") == STATUS_ACTIVE and _empty(get(values, prop.path)):
@@ -422,10 +422,10 @@ def key_fields(values: Mapping[str, Any], item_type: Optional[str]) -> list[dict
 
 
 def diff_rows(item_type: Optional[str], fields: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """제안 ``fields`` 의 실음 칸을 틀 칸마다 펼친 전 → 후 줄(틀 밖 실음 칸은 한 줄로). 줄 칸은 이름 · 단위만 붙인다.
+    """제안 ``fields`` 의 payload 칸을 틀 칸마다 펼친 전 → 후 줄(틀 밖 payload 칸은 한 줄로). 줄 칸은 이름 · 단위만 붙인다.
 
-    틀이 없는 유형(상용구 등)도 이름표 칸(한글 이름 · 비슷한 말 · 숨은 비슷한 말)은 칸마다 펼친다 — 화면에 실음 칸 JSON 을 그대로
-    내놓지 않게(설계서 7.9)."""
+    틀이 없는 유형(상용구 등)도 이름표 칸(한글 이름 · 비슷한 말 · 숨은 비슷한 말)은 칸마다 펼친다 — 화면에 payload 칸 JSON 을 그대로
+    내놓지 않게."""
     rows = []
     for name, entry in fields.items():
         entry = entry or {}

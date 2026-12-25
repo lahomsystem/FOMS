@@ -30,7 +30,7 @@ RULE_TYPE = "build_rule"
 #: 제작 조건 ``applies_to`` 가 걸 수 있는 끝(허용 짝 :data:`.constants.ALLOWED_LINKS` 의 제품 쪽).
 RULE_END_TYPES: frozenset[str] = frozenset({"product_line", "option"})
 
-#: 계획이 고칠 수 있는 실음 칸(G — 문 방식 · 견적 규칙 종류 · 최소 · 최대 가로 · 정책 갈래).
+#: 계획이 고칠 수 있는 payload 칸(문 방식 · 견적 규칙 종류 · 최소 · 최대 가로 · 정책 갈래).
 PROP_EDITS: dict[str, tuple[str, ...]] = {
     "product_line": ("door_kinds", "quote_kind", "min_width_mm", "max_width_mm"), "policy": ("policy_kind",)}
 _PROP_HEADS: dict[str, str] = {"product_line": "제품의 문 방식 · 견적 꼴 · 가로 범위를 적어요", "policy": "정책 갈래를 적어요"}
@@ -165,7 +165,7 @@ def file_moves(run: Run) -> None:
 
 # ── 속성 칸(G) ───────────────────────────────────────────────────────────
 def file_props(run: Run, rows: Iterable[Any]) -> None:
-    """``props[]`` — 항목마다 실음 칸 고침 하나(받는 칸만 · 이미 같은 값 · 같은 열린 제안이면 넘김)."""
+    """``props[]`` — 항목마다 payload 칸 고침 하나(받는 칸만 · 이미 같은 값 · 같은 열린 제안이면 넘김)."""
     for row in rows:
         if not isinstance(row, Mapping) or held(run, row):
             continue

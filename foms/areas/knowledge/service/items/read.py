@@ -38,13 +38,13 @@ def _item(row: BrainObject, today: Optional[datetime.date] = None) -> dict[str, 
 
 
 def visible_clauses(viewer: Viewer, today: Optional[datetime.date] = None) -> tuple[Any, ...]:
-    """지금 줄 + 볼 수 있는 범위 + 유효 기간 안(D105) 조건 — 화면 읽기 모듈도 같은 조건을 쓴다."""
+    """지금 줄 + 볼 수 있는 범위 + 유효 기간 안 조건 — 화면 읽기 모듈도 같은 조건을 쓴다."""
     return (is_current(BrainObject), scope_clause(viewer, BrainObject.visibility),
             in_force(BrainObject, today or get_today_kst()))
 
 
 def superseded_clause(model: Any, today: datetime.date) -> ColumnElement[bool]:
-    """대체된 항목 조건 — 반영된 · 효력 있는 결정이 지금 · 유효 기간 안 ``supersedes`` 링크로 이 항목을 가리킨다(3.1 규칙 5)."""
+    """대체된 항목 조건 — 반영된 · 효력 있는 결정이 지금 · 유효 기간 안 ``supersedes`` 링크로 이 항목을 가리킨다."""
     decision = aliased(BrainObject)
     return exists(select(BrainLink.id).join(decision, and_(decision.item_key == BrainLink.from_key,
                                                            is_current(decision)))
