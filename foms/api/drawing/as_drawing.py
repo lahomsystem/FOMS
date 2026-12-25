@@ -163,7 +163,7 @@ def _run(order_id: int, user: Any, command: str, body: dict,
 
     db = get_db()
     try:
-        execute_order_mutation(
+        outcome = execute_order_mutation(
             db, actor_user_id=user.id, policy_id=RECEIPT_POLICY_ID, order_ids=[order_id],
             expected_versions=expected, idempotency_key=idem,
             scope_hash=scope_hash, request_hash=request_hash, mutation=_mutate,
@@ -182,7 +182,8 @@ def _run(order_id: int, user: Any, command: str, body: dict,
         return None, _fail("AS 도면을 저장하지 못했어요.", 500)
     _invalidate(order_id)
     enqueue_as_drawing_push(db, captured.get("notices"))
-    return captured.get("result") or {}, None
+    # AS 도면 칸은 주문 폼이 못 바꾸므로(SERVER_LOCKED_KEYS) 화면이 번호를 이어받아도 되돌려지지 않는다.
+    return {**(captured.get("result") or {}), **outcome.version_step()}, None
 
 
 def _invalidate(order_id: int) -> None:

@@ -9,7 +9,9 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -131,6 +133,38 @@ def test_login_reads_the_answer_whatever_the_case_of_its_headers(monkeypatch: py
     """스테이징은 머리글 이름을 소문자로 보낸다. 들어갔는데 못 들어갔다고 하면 도구가 거기서 멈춘다."""
     monkeypatch.setattr(Client, "send", lambda *_: (302, heads, ""))
     assert Client(BASE, "").login("a", "b") is entered
+
+
+class _SendsToOwnScreen(BaseHTTPRequestHandler):
+    """로그인하면 `/` 가 그 사람의 화면으로 보내는 서버. 토큰은 그 화면에만 있다."""
+
+    PAGES = {"/": (302, "/home"), "/home": (302, "home/mine?tab=a"), "/home/mine?tab=a": (200, "")}
+
+    def do_GET(self) -> None:
+        code, where = self.PAGES.get(self.path, (200, ""))
+        self.send_response(code)
+        self.send_header("Location", where)
+        self.end_headers()
+        if self.path.endswith("tab=a"):
+            self.wfile.write(b'<meta name="csrf-token" content="found-it">')
+
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.send_response(302)
+        self.send_header("Location", "/")
+        self.end_headers()
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+def test_login_follows_the_first_screen_to_find_the_token() -> None:
+    """생산 · 시공 계정은 첫 주소에서 제 화면으로 넘어간다. 거기서 토큰을 못 찾으면 저장이 모두 거절된다."""
+    with ThreadingHTTPServer(("127.0.0.1", 0), _SendsToOwnScreen) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        client = Client(f"http://127.0.0.1:{server.server_port}", "")
+        assert client.login("a", "b") and client.token == "found-it"
+        server.shutdown()
 
 
 def test_same_code_is_reported_as_the_same(runs: dict[str, tuple[int, str]]) -> None:

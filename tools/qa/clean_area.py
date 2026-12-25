@@ -4,7 +4,8 @@
 
 보는 자리는 ``foms/areas/<구역>/`` · ``frontend/<구역>/`` · ``templates/<구역>/`` 와, 모두가 쓰는 ``foms/core/`` 다.
 꼭 필요한 예외는 그 줄에 ``# noqa: 규칙 — 까닭`` 으로 적는다. 까닭이 없으면 걸린다.
-글자를 찾아 막는 것(회사 이름 · ``!important`` …)의 규칙 이름은 ``FOMS1`` 이다. CSS 는 ``/* noqa: FOMS1 — 까닭 */`` 으로 적는다.
+글자를 찾아 막는 것(회사 이름 · ``!important`` …)과 모듈 맨 위의 빈 그릇의 규칙 이름은 ``FOMS1`` 이다. CSS 는 ``/* noqa: FOMS1 — 까닭 */`` 으로 적는다.
+회사마다 다른 값(회사 이름 · 전화번호 …)은 코드에 적은 것만 센다. 설명글과 주석은 화면에도 동작에도 나가지 않는다.
 아직 옮기지 않은 구역의 함수가 ``foms.api`` · ``foms.web`` 에 있어 빌려 써야 하면 ``tools/qa/moves/<구역>/borrowed.json`` 에
 ``{"foms.api.….함수": "누가 옮기면 무엇으로 바꾸는지"}`` 로 적는다. 다 옮긴 뒤에는 이 파일이 없어야 한다.
 종료 코드: 0 모두 지킴 · 1 어긴 곳이 있음 · 2 없는 구역.
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import tokenize
 from collections import defaultdict
+from itertools import accumulate
 from pathlib import Path
 from typing import Iterator
 
@@ -61,7 +63,9 @@ OLD_SCREENS = ("foms.api.", "foms.web.")
 #: 이력은 커밋 메시지에 적는다.
 HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
 BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
-EXCUSED_WORD = re.compile(r"(?:#|//|/\*)\s*noqa:\s*FOMS1\s+—\s*[^\s*]")
+#: 화면 틀의 주석. 파이썬과 화면 코드의 주석은 낱말로 잘라서 찾는다.
+TEMPLATE_NOTES = re.compile(r"\{#.*?#\}|<!--.*?-->", re.S)
+EXCUSED = re.compile(r"(?:#|//|/\*)\s*noqa:\s*FOMS1\s+—\s*[^\s*]")
 #: 구역 안에서 부르는 차례. 뒤의 것이 앞의 것을 부르면 안 된다.
 LAYERS = ("routes", "service", "queries", "schemas")
 #: 화면 코드가 다른 화면 코드를 부르는 줄.
@@ -109,17 +113,21 @@ class Area:
         for path, text in self.files.items():
             company = ONE_COMPANY.get(path.suffix, []) if self.name != CORE else []
             lines = text.split("\n")
+            said = without_notes(path.suffix, text, self.trees.get(path)) if company else text
             for shape, what in [*FORBIDDEN.get(path.suffix, []), *company]:
-                for found in re.finditer(shape, text, re.M):
-                    line = text.count("\n", 0, found.start())
-                    if not EXCUSED_WORD.search(lines[line]):
+                where = said if (shape, what) == OUR_OWN else text
+                for found in re.finditer(shape, where, re.M):
+                    line = where.count("\n", 0, found.start())
+                    if not EXCUSED.search(lines[line]):
                         yield f"{self._at(path, line + 1)} {what}"
 
     def _globals(self) -> Iterator[str]:
         """모듈 맨 위에 만들어 두고 나중에 채우는 빈 그릇. 서버 하나를 여러 회사가 쓰면 자료가 섞인다."""
         for path, tree in self.trees.items():
+            lines = self.files[path].split("\n")
             for node in tree.body:
-                if self.name != CORE and isinstance(node, (ast.Assign, ast.AnnAssign)) and is_empty_box(node.value):
+                box = self.name != CORE and isinstance(node, (ast.Assign, ast.AnnAssign)) and is_empty_box(node.value)
+                if box and not EXCUSED.search(lines[node.lineno - 1]):
                     yield f"{self._at(path, node.lineno)} 모듈 전역에 자료를 담는다"
 
     def _notes(self) -> Iterator[str]:
@@ -221,6 +229,34 @@ def is_empty_box(value: ast.expr | None) -> bool:
     if isinstance(value, ast.Call):
         return getattr(value.func, "id", getattr(value.func, "attr", "")) in ("dict", "list", "set", "defaultdict", "OrderedDict", "deque", "Counter")
     return (isinstance(value, ast.Dict) and not value.keys) or (isinstance(value, ast.List) and not value.elts)
+
+
+def without_notes(suffix: str, text: str, tree: ast.Module | None) -> str:
+    """설명글과 주석을 빈칸으로 바꾼 글. 글자 수와 줄 수는 그대로다."""
+    if tree is not None:
+        spans = list(_python_notes(text, tree))
+    elif suffix == ".html":
+        spans = [found.span() for found in TEMPLATE_NOTES.finditer(text)]
+    else:
+        tokens = get_lexer_by_name("typescript").get_tokens_unprocessed(text)
+        spans = [(start, start + len(value)) for start, kind, value in tokens if kind in Comment]
+    letters = list(text)
+    for start, end in spans:
+        letters[start:end] = (letter if letter == "\n" else " " for letter in letters[start:end])
+    return "".join(letters)
+
+
+def _python_notes(text: str, tree: ast.Module) -> Iterator[tuple[int, int]]:
+    """주석과, 모듈 · 클래스 · 함수의 첫 줄에 적은 설명글이 차지한 자리."""
+    lines = text.split("\n")
+    holders = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    firsts = [node.body[0] for node in ast.walk(tree) if isinstance(node, holders) and ast.get_docstring(node) is not None]
+    # ast 의 칸 번호는 바이트로, tokenize 의 칸 번호는 글자로 센다.
+    docs = {(first.lineno, len(lines[first.lineno - 1].encode()[:first.col_offset].decode())) for first in firsts}
+    starts = [0, *accumulate(len(line) + 1 for line in lines)]
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.COMMENT or token.start in docs:
+            yield starts[token.start[0] - 1] + token.start[1], starts[token.end[0] - 1] + token.end[1]
 
 
 def code_words(suffix: str, text: str) -> Iterator[tuple[int, str]]:

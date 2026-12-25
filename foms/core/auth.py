@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from functools import wraps
 from typing import Any
 
-from flask import flash, g, redirect, request, session, url_for
+from flask import flash, g, has_request_context, redirect, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from foms.core.access import ROLES, TEAMS, get_request_user, get_user_by_id, get_user_by_username, role_required
@@ -20,6 +21,7 @@ __all__ = [
     "TEAMS",
     "check_password",
     "current_user",
+    "event_actor_and_source",
     "get_request_user",
     "get_user_by_id",
     "get_user_by_username",
@@ -31,6 +33,9 @@ __all__ = [
     "user_team",
 ]
 
+#: 날짜 · 입금 맞추기가 옛 코드와 같은 이름으로 기록해야 로그에서 함께 찾아진다.
+logger = logging.getLogger("foms.services.order_date_sync")
+
 #: 회계팀의 팀 코드.
 ACCOUNTING_TEAM = "ACCOUNTING"
 
@@ -41,6 +46,27 @@ _TEAM_CAPABLE_ROLES = ("MANAGER", "STAFF")
 def current_user() -> User | None:
     """지금 로그인한 사람. 로그인하지 않았으면 None 이다."""
     return getattr(g, "current_user", None)
+
+
+def event_actor_and_source(log_prefix: str = "[DateSync]", log: logging.Logger | None = None) -> tuple[int | None, str]:
+    """주문 이력에 남길 사람 번호와 들어온 길(Flask 주소 이름)을 돌려준다.
+
+    저장하는 도중에 불리므로 예외를 내지 않는다. 요청 밖(워커 · 스크립트)에서는 (None, "system") 이다.
+
+    Args:
+        log_prefix: 실패를 기록할 때 붙일 머리말.
+        log: 기록할 로거. 없으면 이 문의 로거다.
+    """
+    try:
+        if not has_request_context():
+            return None, "system"
+        raw_user_id = session.get("user_id")
+        actor = int(raw_user_id) if str(raw_user_id or "").strip().isdigit() else None
+        source = str(request.endpoint or request.path or "request")[:80]
+        return actor, source
+    except (RuntimeError, ValueError, TypeError) as exc:
+        (log or logger).debug("%s actor resolve skipped outside request: %s", log_prefix, exc)
+        return None, "system"
 
 
 def login_required(view: Callable[..., Any]) -> Callable[..., Any]:

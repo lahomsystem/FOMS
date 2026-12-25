@@ -2,7 +2,7 @@
 
     FOMS_MOVED_IN_PLACE=notify,tools/qa/moves/naver/constants.json python -m pytest -p tests.support.moved_in_place <시험 …>
 
-``FOMS_MOVED_IN_PLACE`` 에는 구역 이름(tools/qa/moves 아래 폴더)이나 표의 경로를 쉼표로 이어 적는다.
+``FOMS_MOVED_IN_PLACE`` 에는 구역 이름(tools/qa/moves 아래 폴더)이나 표의 경로를 쉼표로 이어 적는다. 표의 앞 표(after)는 적지 않아도 함께 단다.
 옛 파일을 이미 얇게 바꿨으면 ``FOMS_MOVED_OLD_CODE`` 에 바꾸기 전 커밋을 적는다. 옛 코드가 무슨 이름을 썼는지 거기서 읽는다.
 
 하는 일
@@ -36,6 +36,7 @@ from tools.qa.code_tree import Module, Target, Tree, Unit
 from tools.qa.move_table import Place, TableError
 from tools.qa.moved_tables import NOT_NEEDED, MovedTables, read_tables
 from tools.qa.old_callers import dotted_of
+from tools.qa.old_loggers import is_logger, same_logger
 
 TABLES, OLD_CODE = "FOMS_MOVED_IN_PLACE", "FOMS_MOVED_OLD_CODE"
 
@@ -79,10 +80,19 @@ class NewCode:
         return frozenset(files - self.table.about.keys())
 
     def targets(self, source: Import) -> frozenset[Target]:
-        """옛 코드의 import 가 가리키던 것과, 그것이 옮겨 간 자리."""
+        """옛 코드의 import 가 가리키던 것과, 그것이 옮겨 간 자리. 로거는 새 파일마다 둔 것까지다."""
         target = self.old.resolve(source)
-        place = self.table.moves.get(Place(target.place, target.name))
-        return frozenset({target} | ({Target("unit", place.path, place.name)} if place else set()))
+        place = self.table.home(Place(target.place, target.name))
+        return frozenset({target, *self._loggers(target)} | ({Target("unit", place.path, place.name)} if place else set()))
+
+    def _loggers(self, target: Target) -> Iterator[Target]:
+        """새 파일이 저마다 같은 이름으로 만든 로거."""
+        before = self.old.file(target.place) if target.kind == "unit" else None
+        if before and is_logger(before.units[target.name]):
+            files = {new.path for place, new in self.table.moves.items() if place.path == target.place}
+            for after in filter(None, map(self.new.file, files)):
+                yield from (Target("unit", after.path, name) for name, unit in after.units.items()
+                            if same_logger((before, before.units[target.name]), (after, unit)))
 
     def spots(self, wanted: Wanted) -> Iterator[Spot]:
         """새 파일에서 이 이름을 들고 있는 자리."""
@@ -320,7 +330,7 @@ def install(root: Path, paths: Iterable[Path], commit: str = "") -> dict[str, Wa
     """
     new = Tree(root)
     old = Tree(root, commit) if commit else new
-    code = NewCode(read_tables(paths, old), old, new)
+    code = NewCode(read_tables(paths, old, with_before=True), old, new)
     watched = watch(code)
     if early := sorted(watched.keys() & sys.modules.keys()):
         raise LookupError(f"새 코드를 달기 전에 벌써 불린 모듈이 있습니다: {', '.join(early)}")

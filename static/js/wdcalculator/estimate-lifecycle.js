@@ -2178,7 +2178,12 @@
         function handleAddEstimate(buttonEl) {
             var estimate = collectCurrentEstimate();
             if (!estimate) {
-                alertImpl("견적 정보를 입력해주세요.");
+                var current = window.WdCalculatorCurrentEstimateOrchestration;
+                alertImpl(
+                    current && current.isWaitingForProducts && current.isWaitingForProducts()
+                        ? "제품 목록을 아직 불러오지 못했습니다. 잠시 뒤에 다시 누르거나 화면을 새로 고쳐 주세요."
+                        : "견적 정보를 입력해주세요."
+                );
                 return false;
             }
 

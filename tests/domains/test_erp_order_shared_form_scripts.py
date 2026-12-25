@@ -542,7 +542,7 @@ def test_shared_erp_order_js_does_not_resend_server_locked_keys() -> None:
     서버가 이 키들을 저장 순간의 서버값으로 잠그므로(lock_server_owned_keys), 폼이 연 순간의
     스냅샷을 실으면 그 사이 도면팀이 바꾼 상태를 되돌리려는 요청이 될 뿐이다. 화면 사본에는
     ERP_LOCAL_ONLY_TRACE_KEYS 로 옮겨 담아 저장 뒤에도 남긴다. 서버가 잠그지 않는 키
-    (estimate_preview·channeltalk_push*)는 지금처럼 싣는다(비목표).
+    (assignments·estimate_preview)는 지금처럼 싣는다(비목표).
     """
     root = Path(__file__).resolve().parents[2]
     text = (root / "static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
@@ -571,10 +571,6 @@ def test_shared_erp_order_js_does_not_resend_server_locked_keys() -> None:
     for key in (
         "assignments",
         "estimate_preview",
-        "channeltalk_push",
-        "channeltalk_push_drawing",
-        "channeltalk_push_estimate",
-        "channeltalk_push_as",
     ):
         assert f"'{key}'" in preserved, key
 
