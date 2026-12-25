@@ -261,7 +261,8 @@ def _seed(kind: str) -> list[int]:
         _order(4, "AS_RECEIVED", kind), _order(5, "SELF_MEASURED", kind), _order(6, kind=kind, address=""),
         _order(7, kind=kind, is_regional=True), _order(8, kind=kind, is_self_measurement=True),
         _order(9, kind=kind, day="미정"), _order(10, kind=kind, **erp), _order(11, scheduled_date="2031-03-20"),
-        _order(12), _order(13, kind=kind, lat=37.5, lng=127.0, geocode_status="failed", manager_name="담당"),
+        _order(12), _order(13, kind=kind, lat=37.5, lng=127.0, geocode_status="failed", manager_name="담당",
+               measurement_time=" 14:00 "),
     ]
 
 
@@ -302,6 +303,8 @@ def test_candidate_orders_are_same(bench, kind: str, skip_first: bool) -> None:
     result = bench.both(lambda: _seed(kind), act)
     first = [] if skip_first else [1]
     assert sorted(item["id"] for item in result["answer"]) == first + KEPT[kind]
+    if kind == "measurement":
+        assert {item["id"]: item["time"] for item in result["answer"]}[13] == "14:00"
 
 
 @pytest.mark.parametrize("given", [(37.1, 127.1), (None, None), (0, 127.1)])

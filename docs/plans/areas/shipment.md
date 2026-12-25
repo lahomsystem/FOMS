@@ -303,7 +303,7 @@
 | orderer-logos.js <button> class=btn btn-sm btn-outline-danger 지우기 | static/js/shipment/orderer-logos.js:78 |  | frontend/ship_setup/logos.ts, frontend/ship_board/board/extra-row.ts 등 10곳 | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | pc-ship-sheet.js <a> class=foms-pc-ship-drawer__open 주문 열기 | static/js/shipment/pc-ship-sheet.js:43 |  | frontend/ship_board/side-sheet/drawer.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
 | pc-ship-sheet.js <button> data-pc-ship-close 닫기 | static/js/shipment/pc-ship-sheet.js:46 |  | frontend/ship_board/side-sheet/drawer.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
-| pc-ship-sheet.js <button> class=foms-pc-ship-drawer__retry 다시 시도 | static/js/shipment/pc-ship-sheet.js:62 |  | frontend/ship_board/side-sheet/drawer.ts |  |
+| pc-ship-sheet.js <button> class=foms-pc-ship-drawer__retry 다시 시도 | static/js/shipment/pc-ship-sheet.js:62 |  | frontend/ship_board/side-sheet/drawer.ts | tests/frontend/ship_board/side-sheet/open.test.ts |
 | pc-ship-sheet.js <button> class= | static/js/shipment/pc-ship-sheet.js:114 |  | frontend/ship_board/side-sheet/for-pc.ts (button) | tests/frontend/ship_board/side-sheet |
 | phone-ship-sheet.js <button> class=ship-ph-btn 다시 불러오기 | static/js/shipment/phone-ship-sheet.js:38 |  | frontend/ship_board/phone/drawer.ts, templates/ship_board/phone_sheet.html | 화면 ship_board_screens_phone, 누르기 ship_assign_hand |
 | phone-ship-sheet.js <button> class= | static/js/shipment/phone-ship-sheet.js:137 |  | frontend/ship_board/phone/sheet.ts (submitByButton) | tests/frontend/ship_board/phone |
@@ -341,7 +341,7 @@
 | tablet-ship-datebar.js <a> href=?date=… 라 누르면 셸(erp-shell.js 의 a[href] 가로채기)이 조각 | static/js/shipment/tablet-ship-datebar.js:4 |  | 뺌: 화면 요소가 아니라 옛 파일의 설명글 | 옛 자리 그대로 |
 | tablet-ship-expand.js <button> class= ) 한 번 더 누르면 접는다(close(false) 가 처음 HTML 을 | static/js/shipment/tablet-ship-expand.js:3 |  | 뺌: 화면 요소가 아니라 옛 파일의 설명글 | 옛 자리 그대로 |
 | tablet-ship-expand.js <button> data-ship-collapse 제품 줄 접기 | static/js/shipment/tablet-ship-expand.js:27 |  | frontend/ship_board/tablet/expand.ts | 화면 ship_board_screens_tablet, 누르기 ship_assign_hand |
-| tablet-ship-sheet.js <button> data-ship-as-log-state=loading 다시 불러오기 | static/js/shipment/tablet-ship-sheet.js:73 |  | frontend/ship_board/tablet/row-drawer.ts |  |
+| tablet-ship-sheet.js <button> data-ship-as-log-state=loading 다시 불러오기 | static/js/shipment/tablet-ship-sheet.js:73 |  | frontend/ship_board/tablet/row-drawer.ts | tests/frontend/ship_board/tablet/row-drawer.test.ts |
 | dashboard_main.html <button> data-fdo-admin-open | templates/shipment/partials/dashboard_main.html:38 | type=button | templates/ship_board/head_pc.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | dashboard_main.html <button> id=btn-reset-column-widths 컬럼 폭을 기본값으로 초기화 | templates/shipment/partials/dashboard_main.html:43 |  | templates/ship_board/head_pc.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | dashboard_main.html <button> id=btn-export-image | templates/shipment/partials/dashboard_main.html:47 |  | templates/ship_board/head_pc.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
@@ -371,7 +371,7 @@
 | dashboard_main.html <button> data-bs-dismiss=modal Close | templates/shipment/partials/dashboard_main.html:212, templates/shipment/partials/dashboard_main.html:240 | type=button | templates/ship_board/as_modal.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | dashboard_main.html <button> data-bs-dismiss=modal 닫기 | templates/shipment/partials/dashboard_main.html:228 | type=button | templates/ship_board/as_modal.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }} | templates/shipment/partials/dashboard_main.html:287 |  | templates/ship_board/body.html (erp-shipment-mobile-summary__action) | tests/areas/ship_board/test_page_html.py |
-| dashboard_main.html <button> class=erp-shipment-mobile-summary__action erp-shipment-mobile-summary__action--secondary js-shipment-export-trigger | templates/shipment/partials/dashboard_main.html:291 | type=button | templates/ship_board/body.html |  |
+| dashboard_main.html <button> class=erp-shipment-mobile-summary__action erp-shipment-mobile-summary__action--secondary js-shipment-export-trigger | templates/shipment/partials/dashboard_main.html:291 | type=button | templates/ship_board/body.html | tests/areas/ship_board/test_phone_html.py |
 | dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard') }} 초기화 | templates/shipment/partials/dashboard_main.html:304 |  | templates/ship_board/days_left.html (erp_shipment_dashboard) | tests/areas/ship_board/test_page_html.py |
 | dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }} 오늘 | templates/shipment/partials/dashboard_main.html:306 |  | templates/ship_board/days_left.html (today_date) | tests/areas/ship_board/test_page_html.py |
 | dashboard_main.html <a> id=date-{{ item.date }} | templates/shipment/partials/dashboard_main.html:316 |  | templates/ship_board/days_left.html (date-) | tests/areas/ship_board/test_page_html.py |
@@ -431,13 +431,13 @@
 | settings_body.html <input> data-key=as_technicians | templates/shipment/partials/settings_body.html:173 | type=text | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
 | settings_body.html <button> data-key=as_technicians | templates/shipment/partials/settings_body.html:178 | type=button | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
 | settings_body.html <input> data-key=separate_installers 별도 시공 이름 | templates/shipment/partials/settings_body.html:193 | type=text | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
-| settings_body.html <input> name=sep-kind-{{ loop.index }} 협력사 지방 시공 | templates/shipment/partials/settings_body.html:196 | type=radio | templates/ship_setup/workers.html |  |
-| settings_body.html <input> name=sep-kind-{{ loop.index }} 외주 시공 | templates/shipment/partials/settings_body.html:197 | type=radio | templates/ship_setup/workers.html |  |
+| settings_body.html <input> name=sep-kind-{{ loop.index }} 협력사 지방 시공 | templates/shipment/partials/settings_body.html:196 | type=radio | templates/ship_setup/workers.html | tests/areas/ship_setup/test_page_html.py |
+| settings_body.html <input> name=sep-kind-{{ loop.index }} 외주 시공 | templates/shipment/partials/settings_body.html:197 | type=radio | templates/ship_setup/workers.html | tests/areas/ship_setup/test_page_html.py |
 | settings_body.html <button> data-key=separate_installers | templates/shipment/partials/settings_body.html:203 | type=button | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
 | settings_body.html <button> id=btn-save-settings | templates/shipment/partials/settings_body.html:215 | type=button | templates/ship_setup/body.html | 화면 dayoff_screens, 화면 ship_setup_screens |
 | settings_body.html <input> data-key=separate_installers ' + ' | templates/shipment/partials/settings_body.html:331 | type=text | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
-| settings_body.html <input> name= + group + 협력사 지방 시공 | templates/shipment/partials/settings_body.html:333 | type=radio | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html |  |
-| settings_body.html <input> name= + group + 외주 시공 | templates/shipment/partials/settings_body.html:334 | type=radio | frontend/ship_board/item-workers/cells.ts, frontend/ship_board/tablet/name-buttons.ts 등 4곳 |  |
+| settings_body.html <input> name= + group + 협력사 지방 시공 | templates/shipment/partials/settings_body.html:333 | type=radio | frontend/ship_setup/new-row.ts (partner) | tests/frontend/ship_setup/rows.test.ts, tests/frontend/ship_setup/save.test.ts |
+| settings_body.html <input> name= + group + 외주 시공 | templates/shipment/partials/settings_body.html:334 | type=radio | frontend/ship_setup/new-row.ts (outsource) | tests/frontend/ship_setup/rows.test.ts, tests/frontend/ship_setup/save.test.ts |
 | settings_body.html <input> data-key=construction_workers ' + ' | templates/shipment/partials/settings_body.html:349 | type=text | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
 | settings_body.html <input> class=form-control form-control-sm setting-worker-capacity ' + ' | templates/shipment/partials/settings_body.html:350 | type=number | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
 | settings_body.html <input> class=form-control form-control-sm setting-worker-phone ' + ' | templates/shipment/partials/settings_body.html:353 | type=text | frontend/ship_setup/new-row.ts, templates/ship_setup/workers.html | 화면 dayoff_screens, 화면 ship_setup_screens |
@@ -485,7 +485,7 @@
 | shipment_phone_sheet.html <a> href=tel:{{ _p.worker_tels[_wn] }} {{ _wn }} | templates/shipment/partials/shipment_phone_sheet.html:55 |  | templates/ship_board/phone_sheet.html, frontend/ship_board/side-sheet/for-pc.ts 등 3곳 | 화면 dayoff_screens, 화면 ship_board_screens_phone |
 | shipment_phone_sheet.html <button> data-ship-worker-cell {{ ln.names¦join(', ') if ln.names else | templates/shipment/partials/shipment_phone_sheet.html:65 | type=button | templates/ship_board/phone_sheet.html, frontend/ship_board/item-workers/fold.ts 등 5곳 | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | shipment_phone_sheet.html <button> data-ship-worker-cell {{ '시공자 바꾸기' if _wk_names else '시공자 고르기' | templates/shipment/partials/shipment_phone_sheet.html:69 | type=button | templates/ship_board/phone_sheet.html, frontend/ship_board/item-workers/fold.ts 등 5곳 | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
-| shipment_phone_sheet.html <button> data-insp-at={{ _at.n }} 검수 사진 {{ _at.n + 1 }} 크게 보기 | templates/shipment/partials/shipment_phone_sheet.html:85 | type=button | templates/ship_board/phone_sheet.html |  |
+| shipment_phone_sheet.html <button> data-insp-at={{ _at.n }} 검수 사진 {{ _at.n + 1 }} 크게 보기 | templates/shipment/partials/shipment_phone_sheet.html:85 | type=button | templates/ship_board/phone_sheet.html | tests/areas/ship_board/test_phone_sheet_html.py |
 | shipment_phone_sheet.html <button> data-load-save 저장 | templates/shipment/partials/shipment_phone_sheet.html:124 | type=button | templates/ship_board/phone_sheet.html | 화면 ship_board_screens_phone, 누르기 ship_assign_hand |
 | shipment_phone_sheet.html <a> href={{ _p.todo.href }} {{ _p.todo.label }} | templates/shipment/partials/shipment_phone_sheet.html:140 |  | templates/ship_board/phone_sheet.html (todo) | tests/areas/ship_board/test_phone_sheet_html.py |
 | shipment_phone_sheet.html <button> data-foms-pf-triggerdata-foms-packing-trigger | templates/shipment/partials/shipment_phone_sheet.html:144 | type=button | templates/ship_board/phone_sheet.html (data-foms-packing-trigger) | tests/areas/ship_board/test_phone_sheet_html.py |
@@ -521,8 +521,8 @@
 | regional-shipping-export.js click | static/js/measurement/regional-shipping-export.js:520 |  | frontend/ship_board/image-export/export.ts, frontend/dayoff/admin/start.ts 등 20곳 | 누르기 dayoff_all, 누르기 ship_board_pc |
 | regional-shipping-export.js DOMContentLoaded | static/js/measurement/regional-shipping-export.js:580 |  | 뺌: 이 구역의 몫이 아님(실측 구역으로 넘긴다) | 옛 자리 그대로 |
 | dashboard-columns.js mousedown | static/js/shipment/dashboard-columns.js:88 |  | frontend/ship_board/board/columns.ts, frontend/ship_board/board/saved-menu.ts 등 3곳 | 누르기 ship_board_pc, 누르기 ship_board_phone |
-| dashboard-columns.js mousemove | static/js/shipment/dashboard-columns.js:131 |  | frontend/ship_board/board/columns.ts |  |
-| dashboard-columns.js mouseup | static/js/shipment/dashboard-columns.js:132 |  | frontend/ship_board/board/columns.ts |  |
+| dashboard-columns.js mousemove | static/js/shipment/dashboard-columns.js:131 |  | frontend/ship_board/board/columns.ts | tests/frontend/ship_board/board/columns.test.ts |
+| dashboard-columns.js mouseup | static/js/shipment/dashboard-columns.js:132 |  | frontend/ship_board/board/columns.ts | tests/frontend/ship_board/board/columns.test.ts |
 | dashboard-columns.js click | static/js/shipment/dashboard-columns.js:140 |  | frontend/ship_board/board/columns.ts, frontend/dayoff/admin/start.ts 등 20곳 | 누르기 dayoff_all, 누르기 ship_board_pc |
 | dashboard-columns.js DOMContentLoaded | static/js/shipment/dashboard-columns.js:166 |  | frontend/ship_board/main.ts (startScreen) | tests/frontend/ship_board/order.test.ts |
 | dashboard-columns.js foms:erp-shell-fragment-swapped | static/js/shipment/dashboard-columns.js:172 |  | frontend/dayoff/admin/start.ts, frontend/dayoff/worker/start.ts 등 10곳 | 누르기 dayoff_all, 누르기 ship_assign_hand |
@@ -622,7 +622,7 @@
 | pc-ship-sheet.js [data-pc-ship-close], [data-tablet-sheet-action="sheet-cancel"] | static/js/shipment/pc-ship-sheet.js:232 |  | frontend/ship_board/side-sheet/sheet.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
 | pc-ship-sheet.js [data-tablet-sheet-action="shipment-save"] | static/js/shipment/pc-ship-sheet.js:233 |  | frontend/ship_board/side-sheet/sheet.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
 | pc-ship-sheet.js tr.shipment-row, .foms-ship-names, .modal, .dropdown-menu | static/js/shipment/pc-ship-sheet.js:238 |  | frontend/ship_board/side-sheet/sheet.ts (KEEPS_OPEN) | tests/frontend/ship_board/side-sheet |
-| pc-ship-sheet.js input, textarea, select, [contenteditable="true"] | static/js/shipment/pc-ship-sheet.js:248 |  | frontend/ship_board/image-export/cell-text.ts |  |
+| pc-ship-sheet.js input, textarea, select, [contenteditable="true"] | static/js/shipment/pc-ship-sheet.js:248 |  | frontend/ship_board/side-sheet/sheet.ts (isWriting) | tests/frontend/ship_board/side-sheet/open.test.ts |
 | phone-ship-sheet.js .ship-ph-sheet | static/js/shipment/phone-ship-sheet.js:106 |  | frontend/ship_board/phone/drawings.ts, frontend/ship_board/item-load/staged.ts | 누르기 ship_assign_hand, 누르기 ship_board_phone |
 | phone-ship-sheet.js [data-ship-ph-row] | static/js/shipment/phone-ship-sheet.js:186 |  | frontend/ship_board/phone/sheet.ts, frontend/ship_board/phone/drawer.ts 등 4곳 | 누르기 dayoff_all, 누르기 ship_assign_hand |
 | phone-ship-sheet.js [data-ship-ph-close] | static/js/shipment/phone-ship-sheet.js:188 |  | frontend/ship_board/phone/sheet.ts, frontend/ship_board/phone/drawer.ts 등 3곳 | 누르기 dayoff_all, 누르기 ship_assign_hand |
@@ -675,7 +675,7 @@
 | tablet-prb-drop.js [data-prb-drop-toggle] | static/js/shipment/tablet-prb-drop.js:44 |  | frontend/ship_board/tablet/partner-drop.ts | 누르기 dayoff_all, 누르기 ship_assign_hand |
 | tablet-prb-drop.js [data-prb-drop-scrim], [data-prb-drop-close] | static/js/shipment/tablet-prb-drop.js:45 |  | frontend/ship_board/tablet/partner-drop.ts | 누르기 dayoff_all, 누르기 ship_assign_hand |
 | tablet-ship-assign.js [data-version] | static/js/shipment/tablet-ship-assign.js:108 |  | frontend/ship_board/tablet/name-save.ts, frontend/ship_board/item-load/save.ts 등 3곳 | 누르기 dayoff_all, 누르기 ship_assign_hand |
-| tablet-ship-assign.js [data-ship-main-row] | static/js/shipment/tablet-ship-assign.js:110 |  | frontend/ship_board/tablet/name-save.ts |  |
+| tablet-ship-assign.js [data-ship-main-row] | static/js/shipment/tablet-ship-assign.js:110 |  | frontend/ship_board/tablet/name-save.ts | tests/frontend/ship_board/tablet/save.test.ts, tests/areas/ship_board/test_tablet_html.py |
 | tablet-ship-assign.js [data-order-id] | static/js/shipment/tablet-ship-assign.js:112 |  | frontend/ship_board/tablet/name-save.ts, frontend/ship_board/as-note/note.ts 등 18곳 | 누르기 dayoff_all, 누르기 ship_assign_hand |
 | tablet-ship-assign.js [data-ship-people] | static/js/shipment/tablet-ship-assign.js:172 |  | frontend/ship_board/tablet/expand.ts, frontend/ship_board/tablet/name-board.ts | 누르기 dayoff_all, 누르기 ship_assign_hand |
 | tablet-ship-assign.js [data-items] | static/js/shipment/tablet-ship-assign.js:179 |  | frontend/ship_board/tablet/expand.ts, frontend/ship_board/item-workers/cells.ts 등 4곳 | 누르기 dayoff_all, 누르기 ship_assign_hand |
@@ -697,7 +697,7 @@
 | tablet-ship-sheet.js .foms-ship-sheet | static/js/shipment/tablet-ship-sheet.js:40, static/js/shipment/tablet-ship-sheet.js:41 |  | frontend/ship_board/tablet/row-drawer.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
 | tablet-ship-sheet.js [data-tablet-time-chip] | static/js/shipment/tablet-ship-sheet.js:43 |  | frontend/ship_board/tablet/row-drawer.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
 | tablet-ship-sheet.js [data-tablet-time-custom-trigger] | static/js/shipment/tablet-ship-sheet.js:48 |  | frontend/ship_board/tablet/row-drawer.ts | 누르기 ship_assign_pc, 누르기 ship_board_pc |
-| tablet-ship-sheet.js .as-rchart-file | static/js/shipment/tablet-ship-sheet.js:54 |  | frontend/ship_board/tablet/row-drawer.ts |  |
+| tablet-ship-sheet.js .as-rchart-file | static/js/shipment/tablet-ship-sheet.js:54 |  | frontend/ship_board/tablet/row-drawer.ts | tests/frontend/ship_board/tablet/row-drawer.test.ts |
 
 ## JS 부르는 주소 (15)
 
@@ -753,7 +753,7 @@
 | shipment-dashboard.js data-worker-bg-color | static/js/shipment/shipment-dashboard.js:205 |  | frontend/ship_board/board/sort-rows.ts, templates/ship_board/pc_row_workers.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | shipment-dashboard.js data-time-tone | static/js/shipment/shipment-dashboard.js:607, static/js/shipment/shipment-dashboard.js:616 |  | frontend/ship_board/board/text-row.ts, templates/ship_board/pc_row_schedule.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
 | shipment-dashboard.js data-color | static/js/shipment/shipment-dashboard.js:467, static/js/shipment/shipment-dashboard.js:502, static/js/shipment/shipment-dashboard.js:528, static/js/shipment/shipment-dashboard.js:829, static/js/shipment/shipment-dashboard.js:854 |  | frontend/ship_board/board/extra-row.ts, templates/ship_board/pc_row_address.html | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
-| shipment-dashboard.js data-skip-blur-save | static/js/shipment/shipment-dashboard.js:728, static/js/shipment/shipment-dashboard.js:801 |  | frontend/ship_board/board/text-cells.ts |  |
+| shipment-dashboard.js data-skip-blur-save | static/js/shipment/shipment-dashboard.js:728, static/js/shipment/shipment-dashboard.js:801 |  | frontend/ship_board/board/text-cells.ts | tests/frontend/ship_board/board/cells.test.ts |
 | tablet-ship-assign-sep.js data-ship-our-head | static/js/shipment/tablet-ship-assign-sep.js:93 |  | frontend/ship_board/tablet/name-buttons.ts | 화면 ship_board_screens_pc, 화면 ship_board_screens_phone |
 | tablet-ship-assign-sep.js data-ship-sep-group | static/js/shipment/tablet-ship-assign-sep.js:99 |  | frontend/ship_board/tablet/name-buttons.ts | 화면 ship_board_screens_pc, 화면 ship_board_screens_phone |
 | tablet-ship-assign.js data-workers | static/js/shipment/tablet-ship-assign.js:72 |  | frontend/ship_board/tablet/name-buttons.ts, frontend/ship_board/tablet/name-people.ts 등 7곳 | 화면 dayoff_screens_pc, 화면 dayoff_screens_phone |
@@ -804,8 +804,8 @@
 | order_mutation_receipts.resulting_versions | foms/api/shipment/change_ack.py |  | foms/areas/ship_assign/routes/change_ack.py | 답 ship_assign_api |
 | order_mutation_receipts.read_expires_at | foms/api/shipment/change_ack.py |  | foms/areas/ship_assign/routes/change_ack.py | 답 ship_assign_api |
 | order_mutation_receipts.expires_at | foms/api/shipment/change_ack.py |  | foms/areas/ship_assign/routes/change_ack.py | 답 ship_assign_api |
-| installation_workers.id | foms/api/shipment/recommendations.py, foms/services/crew/assignments.py, foms/services/crew/workers.py, foms/services/shipment/as_recommendation.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_recommend/queries/orders.py 등 3곳 |  |
-| installation_workers.display_name | foms/api/shipment/recommendations.py, foms/services/crew/assignments.py, foms/services/crew/workers.py, foms/services/shipment/as_recommendation.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_workers.py 등 3곳 |  |
+| installation_workers.id | foms/api/shipment/recommendations.py, foms/services/crew/assignments.py, foms/services/crew/workers.py, foms/services/shipment/as_recommendation.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_recommend/queries/orders.py 등 3곳 | tests/areas/ship_assign/test_crew.py |
+| installation_workers.display_name | foms/api/shipment/recommendations.py, foms/services/crew/assignments.py, foms/services/crew/workers.py, foms/services/shipment/as_recommendation.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_workers.py 등 3곳 | tests/areas/ship_assign/test_crew.py |
 | orders.customer_name | foms/api/shipment/recommendations.py, foms/services/schedule_recommendations.py, foms/services/shipment_as_recommendation_cache.py, foms/web/shipment/dashboard.py |  | foms/areas/ship_board/queries/panel.py, foms/areas/ship_recommend/queries/nearby.py 등 3곳 | 답 dayoff_api, 누르기 dayoff_all |
 | orders.address | foms/api/shipment/recommendations.py, foms/services/schedule_recommendations.py, foms/services/shipment_as_recommendation_cache.py, foms/web/shipment/dashboard.py |  | foms/areas/ship_board/queries/panel.py, foms/areas/ship_recommend/queries/nearby.py 등 3곳 | 답 dayoff_api, 누르기 dayoff_all |
 | orders.options | foms/api/shipment/recommendations.py, foms/services/schedule_recommendations.py, foms/services/shipment_as_recommendation_cache.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  | foms/areas/ship_board/queries/page.py, foms/areas/ship_board/queries/panel.py 등 6곳 | 답 ship_board_read, 답 ship_board_write |
@@ -823,28 +823,28 @@
 | system_settings.setting_key | foms/api/shipment/settings.py, foms/services/erp_shipment_settings.py, foms/services/installer_dayoff.py, foms/services/shipment/orderer_logos.py, foms/services/shipment_reference.py |  | foms/core/settings.py, foms/services/erp_shipment_settings.py 등 3곳 | 답 dayoff_api, 누르기 dayoff_all |
 | system_settings.version | foms/api/shipment/settings.py, foms/services/installer_dayoff.py, foms/services/shipment/orderer_logos.py, foms/services/shipment_reference.py |  | foms/core/settings.py | 답 ship_setup_api, 누르기 ship_setup_all |
 | orders.geocoded_at | foms/api/shipment/ship_map.py |  | 뺌: 이 구역의 몫이 아님(지도 구역이 쓰는 ship_map.py 에 있는 칸) | 옛 자리 그대로 |
-| order_schedule_dates.id | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  | foms/areas/ship_recommend/queries/nearby.py |  |
+| order_schedule_dates.id | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  | foms/areas/ship_recommend/queries/nearby.py | tests/areas/ship_recommend/test_nearby.py |
 | order_schedule_dates.order_id | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  | foms/areas/dayoff/queries/schedule.py, foms/areas/ship_assign/queries/separate_days.py 등 7곳 | 답 dayoff_api, 누르기 dayoff_all |
 | order_schedule_dates.kind | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  | foms/areas/dayoff/queries/schedule.py, foms/areas/ship_assign/queries/separate_days.py 등 7곳 | 답 dayoff_api, 누르기 dayoff_all |
 | order_schedule_dates.date | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  | foms/areas/dayoff/queries/schedule.py, foms/areas/ship_assign/queries/separate_days.py 등 7곳 | 답 dayoff_api, 누르기 dayoff_all |
-| installation_workers.is_active | foms/services/crew/assignments.py, foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_workers.py |  |
+| installation_workers.is_active | foms/services/crew/assignments.py, foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
 | order_installation_assignments.id | foms/services/crew/assignments.py, foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py | 답 ship_recommend_api, 누르기 ship_recommend_all |
 | order_installation_assignments.order_id | foms/services/crew/assignments.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_assignments.py | 답 ship_recommend_api, 누르기 ship_recommend_all |
 | order_installation_assignments.worker_id | foms/services/crew/assignments.py, foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_assignments.py | 답 ship_recommend_api, 누르기 ship_recommend_all |
 | order_installation_assignments.status | foms/services/crew/assignments.py, foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_assignments.py | 답 ship_recommend_api, 누르기 ship_recommend_all |
 | order_installation_assignments.assigned_at | foms/services/crew/assignments.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_assignments.py | 답 ship_recommend_api, 누르기 ship_recommend_all |
-| order_installation_assignments.assigned_by_user_id | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py |  |
-| order_installation_assignments.released_at | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py |  |
-| order_installation_assignments.released_by_user_id | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py |  |
-| order_installation_assignments.release_reason | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py |  |
-| installation_workers.external_worker_id | foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_workers.py |  |
-| installation_workers.phone | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py |  |
-| installation_workers.user_id | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py |  |
-| installation_workers.created_at | foms/services/crew/workers.py, foms/services/shipment/as_recommendation.py |  | foms/areas/ship_assign/service/crew_workers.py |  |
-| installation_workers.updated_at | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py |  |
-| installation_workers.deactivated_at | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py |  |
+| order_installation_assignments.assigned_by_user_id | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py | tests/areas/ship_assign/test_crew.py |
+| order_installation_assignments.released_at | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py | tests/areas/ship_assign/test_crew.py |
+| order_installation_assignments.released_by_user_id | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py | tests/areas/ship_assign/test_crew.py |
+| order_installation_assignments.release_reason | foms/services/crew/assignments.py |  | foms/areas/ship_assign/service/crew_assignments.py | tests/areas/ship_assign/test_crew.py |
+| installation_workers.external_worker_id | foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py, foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
+| installation_workers.phone | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
+| installation_workers.user_id | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
+| installation_workers.created_at | foms/services/crew/workers.py, foms/services/shipment/as_recommendation.py |  | foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
+| installation_workers.updated_at | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
+| installation_workers.deactivated_at | foms/services/crew/workers.py |  | foms/areas/ship_assign/service/crew_workers.py | tests/areas/ship_assign/test_crew.py |
 | users.id | foms/services/crew/workers.py, foms/services/installer_dayoff.py, foms/services/notifications/shipment_change.py |  | foms/areas/dayoff/queries/requests.py, foms/areas/ship_assign/queries/crew.py | 답 dayoff_api, 누르기 dayoff_all |
-| users.is_active | foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py |  |
+| users.is_active | foms/services/crew/workers.py |  | foms/areas/ship_assign/queries/crew.py | tests/areas/ship_assign/test_crew.py |
 | users.created_at | foms/services/crew/workers.py, foms/services/installer_dayoff.py, foms/services/notifications/shipment_change.py |  | foms/areas/dayoff/queries/requests.py | 답 dayoff_api, 누르기 dayoff_all |
 | system_settings.setting_value | foms/services/erp_shipment_settings.py, foms/services/installer_dayoff.py, foms/services/shipment/orderer_logos.py, foms/services/shipment_reference.py |  | foms/core/settings.py, foms/services/erp_shipment_settings.py | 누르기 dayoff_all, 화면 dayoff_screens |
 | system_settings.description | foms/services/erp_shipment_settings.py, foms/services/shipment/orderer_logos.py, foms/services/shipment_reference.py |  | foms/core/settings.py, foms/services/erp_shipment_settings.py | 답 ship_setup_api, 누르기 ship_setup_all |
@@ -878,12 +878,12 @@
 | notification_events.id | foms/services/notifications/shipment_load_change.py |  | foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py 등 4곳 | 답 dayoff_api, 누르기 dayoff_all |
 | notification_events.notification_id | foms/services/notifications/shipment_load_change.py |  | foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py 등 3곳 | 답 dayoff_api, 누르기 dayoff_all |
 | notification_events.actor_user_id | foms/services/notifications/shipment_load_change.py |  | foms/services/notifications/recipients.py, foms/services/production/floor_alarm.py | 답 dayoff_api, 누르기 dayoff_all |
-| notification_events.created_at | foms/services/notifications/shipment_load_change.py |  | foms/services/production/floor_alarm.py |  |
+| notification_events.created_at | foms/services/notifications/shipment_load_change.py |  | 뺌: 상차 알림 묶음은 옛 자리(shipment_load_change.py)에 두고 새 코드가 부른다 | tests/domains/test_shipment_load_change_notification.py |
 | notification_user_states.id | foms/services/notifications/shipment_load_change.py |  | foms/services/notifications/production_change.py, foms/services/notifications/recipients.py 등 5곳 | 답 dayoff_api, 누르기 dayoff_all |
 | notification_user_states.notification_id | foms/services/notifications/shipment_load_change.py |  | foms/services/notifications/production_change.py, foms/services/notifications/push_sender.py 등 6곳 | 답 dayoff_api, 누르기 dayoff_all |
 | notification_user_states.user_id | foms/services/notifications/shipment_load_change.py |  | foms/services/notifications/production_change.py, foms/services/notifications/recipients.py 등 4곳 | 답 dayoff_api, 누르기 dayoff_all |
-| notification_user_states.created_at | foms/services/notifications/shipment_load_change.py |  | foms/services/production/floor_alarm.py |  |
-| orders.measurement_time | foms/services/schedule_recommendations.py |  | foms/areas/ship_recommend/queries/nearby.py |  |
+| notification_user_states.created_at | foms/services/notifications/shipment_load_change.py |  | 뺌: 상차 알림 묶음은 옛 자리(shipment_load_change.py)에 두고 새 코드가 부른다 | tests/domains/test_shipment_load_change_notification.py |
+| orders.measurement_time | foms/services/schedule_recommendations.py |  | foms/areas/ship_recommend/queries/nearby.py | tests/areas/ship_recommend/test_nearby.py |
 | orders.manager_name | foms/services/schedule_recommendations.py, foms/web/shipment/dashboard.py |  | foms/areas/ship_board/queries/panel.py, foms/areas/ship_recommend/queries/nearby.py | 답 dayoff_api, 누르기 dayoff_all |
 | orders.is_self_measurement | foms/services/schedule_recommendations.py, foms/web/shipment/dashboard.py |  | foms/areas/ship_board/queries/panel.py, foms/areas/ship_recommend/queries/nearby.py | 답 dayoff_api, 누르기 dayoff_all |
 | orders.mutation_version | foms/services/shipment/as_recommendation.py, foms/services/shipment/as_recommendation_commit.py, foms/web/shipment/dashboard.py |  | foms/areas/ship_board/queries/panel.py | 답 dayoff_api, 누르기 dayoff_all |
