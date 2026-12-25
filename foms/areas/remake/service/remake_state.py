@@ -1,32 +1,64 @@
-"""remake_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문 문서에서 재시공 건을 찾고, 다른 단추를 막을지 정한다."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.remake.schemas.remake_state import MAKING, TO_FACTORY
-from foms.services.feature_flags import env_bool
+from foms.areas.remake.schemas.remake_state import (
+    CANCELLED,
+    CLOSED,
+    DONE_KIND,
+    DRAWING_FIX,
+    MADE,
+    MAKING,
+    OPEN_STATUSES,
+    REASON_WORDS,
+    REASONS,
+    RECEIVED,
+    STATUS_WORDS,
+    TO_FACTORY,
+    VISIT_KIND,
+)
+from foms.core.settings import env_bool
 
-#: 스위치(web · WORKER · FOMS-cron 같은 값). 꺼지면 API 는 404, 다른 기능은 지금과 같다.
+__all__ = [
+    "CANCELLED",
+    "CLOSED",
+    "DONE_KIND",
+    "DRAWING_FIX",
+    "FLAG",
+    "MADE",
+    "MAKING",
+    "OPEN_STATUSES",
+    "REASONS",
+    "REASON_WORDS",
+    "RECEIVED",
+    "REMAKE_ACTIVE_CODE",
+    "REMAKE_GATE_CODE",
+    "REMAKE_GATE_MESSAGE",
+    "STATUS_WORDS",
+    "TO_FACTORY",
+    "VISIT_KIND",
+    "card_view",
+    "complete_gate_message",
+    "current_cycle",
+    "cycle_no",
+    "enabled",
+    "open_cycle",
+    "remake_block_body",
+    "remake_open",
+    "revisit_early_message",
+    "revisit_ready",
+    "schedule_rows",
+    "visit_date",
+]
+
+#: 스위치(web · WORKER · FOMS-cron 에 같은 값을 둔다). 꺼지면 API 는 404 이고 다른 기능은 지금과 같다.
 FLAG = "FOMS_REMAKE_ENABLED"
-RECEIVED = "RECEIVED"
-DRAWING_FIX = "DRAWING_FIX"
-MADE = "MADE"
-
-#: 열린 건 상태(평면 칸 ``orders.remake_status`` 값 도메인).
-OPEN_STATUSES: tuple[str, ...] = (RECEIVED, DRAWING_FIX, TO_FACTORY, MAKING, MADE)
-STATUSES = OPEN_STATUSES
-
-#: 닫힌 건(재방문 [시공 완료]) · 취소한 건 — 건 안의 ``status`` 에만 남는다(평면 칸은 NULL).
-CLOSED = "CLOSED"
-CANCELLED = "CANCELLED"
 
 #: [시공 완료] 문지기 — 재시공이 열려 있는데 재방문 날짜 · 시공자가 안 잡혔으면 막는다(관리자도 못 뚫는다).
 REMAKE_GATE_CODE = "REMAKE_OPEN"
 REMAKE_GATE_MESSAGE = "재시공이 아직 열려 있습니다. 출고에서 재방문 날짜와 시공자를 잡은 뒤 완료할 수 있습니다."
-
-#: 기사님이 고르는 까닭(제작 잘못 · 도면 잘못 · 실측 잘못 · 모름).
-REASONS: tuple[str, ...] = ("make", "drawing", "measure", "unknown")
 
 
 def enabled() -> bool:
@@ -86,16 +118,11 @@ def complete_gate_message(sd: Any, today_iso: str) -> Optional[str]:
 
 
 def revisit_early_message(cycle: Any, today_iso: str) -> Optional[str]:
-    """재방문 날이 아직 안 왔으면 안내 글, 왔으면 None(재방문 날부터만 완료 — 2026-12-16 사장님 답)."""
+    """재방문 날이 아직 안 왔으면 안내 글, 왔으면 None(재방문 날부터만 완료할 수 있다)."""
     day = visit_date(cycle)
     if not day or today_iso >= day:
         return None
     return f"재시공은 재방문 날({int(day[5:7])}/{int(day[8:10])})부터 완료할 수 있습니다."
-
-
-#: 일정 줄 종류 — 열린 건의 재방문 날은 화면(폰 · 출고 · 태블릿)이 읽고, 닫힌 건의 날은 정산만 읽는다.
-VISIT_KIND = "remake_visit"
-DONE_KIND = "remake_done"
 
 
 def schedule_rows(sd: Any) -> list[tuple[str, str]]:
@@ -147,7 +174,7 @@ def card_view(sd: Any) -> Optional[dict]:
 
     ``{"no": 회차, "status": 상태, "visit_date": 재방문 날(없으면 ""), "visit_time": 재방문 시각(없으면 ""),
     "items": [장 이름], "specs": [장 크기 글 — items 와 같은 순서, 없으면 ""], "note": 접수 때 적은 글,
-    "photo_count": 접수 때 올린 사진 수}``. 재방문 카드(시안 PhoneRevisit 21-37줄)가 읽는다.
+    "photo_count": 접수 때 올린 사진 수}``. 재방문 카드가 읽는다.
     """
     if not enabled():
         return None

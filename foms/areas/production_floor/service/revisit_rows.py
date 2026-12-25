@@ -36,8 +36,6 @@ from foms.areas.production_floor.service.as_nodate_rows import (
     nodate_candidate_clause,
 )
 from foms.areas.remake.service import remake_state as rs
-from foms.areas.remake.service.remake_board import _STATUS_WORDS
-from foms.areas.remake.service.remake_rows import REASON_WORDS
 from foms.services.construction.as_board import as_worker_names
 from foms.services.construction.as_visit_drawings import (
     as_drawing_items,
@@ -156,10 +154,10 @@ def _remake_row(order: Order, day: datetime.date, today: datetime.date, lang: st
     names = [str(i.get("name") or "").strip() for i in cycle.get("items") or [] if isinstance(i, dict)]
     reason = str(cycle.get("decided_reason") or cycle.get("reason") or "")
     note = without_money(str(cycle.get("note") or ""))  # 돈 글은 공장에 안 보인다(AS 사유와 같은 규칙)
-    status = _STATUS_WORDS.get(str(cycle.get("status") or ""), "")
+    status = rs.STATUS_WORDS.get(str(cycle.get("status") or ""), "")
     why: list[dict[str, Any]] = []
-    if reason in REASON_WORDS:
-        why.append({"t": t(REASON_WORDS[reason], lang), "raw": False})
+    if reason in rs.REASON_WORDS:
+        why.append({"t": t(rs.REASON_WORDS[reason], lang), "raw": False})
     if note:
         why += _line_bits(note)  # 사람이 적은 글(줄마다) — 영어로 바꾸지 않는다
     if status:

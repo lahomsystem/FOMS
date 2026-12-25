@@ -1,4 +1,4 @@
-"""remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공장이 보는 재시공 카드."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ from typing import Any, Optional
 
 from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.lang import KO, t
-from foms.areas.remake.queries.remake_rows import FACTORY_STATUSES, _photos
-from foms.areas.remake.schemas.remake_rows import _VIEW_PREFIX, CARD_CAP
+from foms.areas.remake.queries.remake_rows import read_photos
+from foms.areas.remake.schemas.remake_rows import CARD_CAP, VIEW_PREFIX
+from foms.areas.remake.schemas.remake_state import FACTORY_STATUSES
 from foms.areas.remake.service import remake_state as rs
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter
 from foms.services.common.partner_order_filter import partner_order_clause
@@ -15,10 +16,7 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import mid_thumb_url
 from models import Order
 
-#: 기사님이 고른 까닭(도면팀이 바꿨으면 그 값) → 화면 글.
-REASON_WORDS: dict[str, str] = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
-
-#: 카드 하나에 싣는 사진 수(시안은 두 장 칸).
+#: 카드 하나에 싣는 사진 수.
 PHOTO_CAP = 4
 
 
@@ -27,7 +25,7 @@ def _dict(value: Any) -> dict:
 
 
 def _md(day: Optional[str]) -> str:
-    """'2026-12-19' → '12/19'(없으면 '')."""
+    """날짜를 '12/19' 꼴로 줄인다(없으면 '')."""
     try:
         _y, m, d = str(day or "").split("-")
         return f"{int(m)}/{int(d)}"
@@ -50,7 +48,7 @@ def _drawing(sd: dict) -> Optional[dict[str, Any]]:
     if not files:
         return None
     key = files[0]["key"]
-    view = _VIEW_PREFIX + key
+    view = VIEW_PREFIX + key
     return {"view_url": view, "img_url": mid_thumb_url(key) or view, "count": len(files)}
 
 
@@ -67,7 +65,7 @@ def _card(order: Order, cycle: dict, photos: dict[int, dict[str, str]], lang: st
         "customer": customer or "-",
         "product": str(order.product or "").strip(),
         "items": _items(cycle),
-        "reason": t(REASON_WORDS[reason], lang) if reason in REASON_WORDS else "",
+        "reason": t(rs.REASON_WORDS[reason], lang) if reason in rs.REASON_WORDS else "",
         "note": str(cycle.get("note") or "").strip(),
         "photos": pics,
         "drawing": _drawing(sd),
@@ -88,7 +86,7 @@ def remake_cards(db: Any, user: Any, *, partner_org: str = "", lang: str = KO) -
         if cycle is not None and cycle.get("status") in FACTORY_STATUSES:
             pairs.append((order, cycle))
     ids = [int(p) for _o, c in pairs for p in c.get("photo_ids") or [] if str(p).isdigit()]
-    photos = _photos(db, ids)
+    photos = read_photos(db, ids)
     return [_card(order, cycle, photos, lang) for order, cycle in pairs]
 
 
@@ -96,8 +94,8 @@ def remake_screen(db: Any, user: Any, *, partner_org: str, can_act: bool, pc_vie
                   lang: str = KO) -> dict[str, Any]:
     """생산 첫 화면 템플릿 값 ``remake_tab`` — 스위치 꺼짐 None(쿼리 0), 켬이면 ``{count, cards, can_make}``.
 
-    ``can_make`` = 쓰기 단추를 그리는 태블릿(``can_act``)이고 PC 가 아닐 때 — PC 는 보기 전용(시안 메모).
-    칩은 ``count`` 가 1 이상일 때만 그린다(설계서 §7-1).
+    ``can_make`` = 쓰기 단추를 그리는 태블릿(``can_act``)이고 PC 가 아닐 때 — PC 는 보기 전용.
+    칩은 ``count`` 가 1 이상일 때만 그린다.
     """
     if not rs.enabled():
         return {"remake_tab": None}

@@ -1,9 +1,8 @@
 {
  "moves": {
   "foms/areas/remake/schemas/remake_notice.py": {
-   "about": "remake_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 알림의 종류와 받는 팀.",
    "from": [
-    "foms/services/notifications/remake_notice.py:logger",
     "foms/services/notifications/remake_notice.py:TYPE_REGISTERED",
     "foms/services/notifications/remake_notice.py:TYPE_TO_FACTORY",
     "foms/services/notifications/remake_notice.py:TYPE_MADE",
@@ -14,25 +13,26 @@
    ]
   },
   "foms/areas/remake/queries/remake_notice.py": {
-   "about": "remake_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 알림을 받을 반장을 읽는다.",
    "from": [
-    "foms/services/notifications/remake_notice.py:_customer",
-    "foms/services/notifications/remake_notice.py:message_text",
-    "foms/services/notifications/remake_notice.py:_lead_ids",
-    "foms/services/notifications/remake_notice.py:_rows",
-    "foms/services/notifications/remake_notice.py:notify",
-    "foms/services/notifications/remake_notice.py:_push",
-    "foms/services/notifications/remake_notice.py:_room"
+    "foms/services/notifications/remake_notice.py:_lead_ids"
    ]
   },
   "foms/areas/remake/service/remake_notice.py": {
-   "about": "remake_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 알림을 보낸다.",
    "from": [
-    "foms/services/notifications/remake_notice.py:notify_cancelled"
+    "foms/services/notifications/remake_notice.py:notify_cancelled",
+    "foms/services/notifications/remake_notice.py:_customer",
+    "foms/services/notifications/remake_notice.py:message_text",
+    "foms/services/notifications/remake_notice.py:_rows",
+    "foms/services/notifications/remake_notice.py:notify",
+    "foms/services/notifications/remake_notice.py:_push",
+    "foms/services/notifications/remake_notice.py:_room",
+    "foms/services/notifications/remake_notice.py:logger"
    ]
   },
   "foms/areas/remake/service/remake_service.py": {
-   "about": "remake_service.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 한 건을 접수하고, 정하고, 만들고, 다시 방문하고, 닫는다.",
    "from": [
     "foms/services/orders/remake_service.py:POLICY_REGISTER",
     "foms/services/orders/remake_service.py:POLICY_DECIDE",
@@ -69,26 +69,19 @@
    ]
   },
   "foms/areas/remake/queries/remake_service.py": {
-   "about": "remake_service.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 접수 · 취소에 맞춰 시공 방문 줄을 닫고 되살린다.",
    "from": [
     "foms/services/orders/remake_service.py:_close_visit",
     "foms/services/orders/remake_service.py:_reopen_visit"
    ]
   },
   "foms/areas/remake/service/remake_state.py": {
-   "about": "remake_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문 문서에서 재시공 건을 찾고, 다른 단추를 막을지 정한다.",
    "from": [
     "foms/services/orders/remake_state.py:FLAG",
-    "foms/services/orders/remake_state.py:RECEIVED",
-    "foms/services/orders/remake_state.py:DRAWING_FIX",
-    "foms/services/orders/remake_state.py:MADE",
-    "foms/services/orders/remake_state.py:OPEN_STATUSES",
     "foms/services/orders/remake_state.py:STATUSES",
-    "foms/services/orders/remake_state.py:CLOSED",
-    "foms/services/orders/remake_state.py:CANCELLED",
     "foms/services/orders/remake_state.py:REMAKE_GATE_CODE",
     "foms/services/orders/remake_state.py:REMAKE_GATE_MESSAGE",
-    "foms/services/orders/remake_state.py:REASONS",
     "foms/services/orders/remake_state.py:enabled",
     "foms/services/orders/remake_state.py:_dict",
     "foms/services/orders/remake_state.py:_cycles",
@@ -99,8 +92,6 @@
     "foms/services/orders/remake_state.py:revisit_ready",
     "foms/services/orders/remake_state.py:complete_gate_message",
     "foms/services/orders/remake_state.py:revisit_early_message",
-    "foms/services/orders/remake_state.py:VISIT_KIND",
-    "foms/services/orders/remake_state.py:DONE_KIND",
     "foms/services/orders/remake_state.py:schedule_rows",
     "foms/services/orders/remake_state.py:cycle_no",
     "foms/services/orders/remake_state.py:REMAKE_ACTIVE_CODE",
@@ -110,23 +101,32 @@
    ]
   },
   "foms/areas/remake/schemas/remake_state.py": {
-   "about": "remake_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 한 건의 상태 · 까닭과 화면에 쓰는 말.",
    "from": [
     "foms/services/orders/remake_state.py:TO_FACTORY",
-    "foms/services/orders/remake_state.py:MAKING"
+    "foms/services/orders/remake_state.py:MAKING",
+    "foms/services/orders/remake_state.py:RECEIVED",
+    "foms/services/orders/remake_state.py:DRAWING_FIX",
+    "foms/services/orders/remake_state.py:MADE",
+    "foms/services/orders/remake_state.py:OPEN_STATUSES",
+    "foms/services/orders/remake_state.py:CLOSED",
+    "foms/services/orders/remake_state.py:CANCELLED",
+    "foms/services/orders/remake_state.py:REASONS",
+    "foms/services/orders/remake_state.py:VISIT_KIND",
+    "foms/services/orders/remake_state.py:DONE_KIND",
+    "foms/services/production/remake_rows.py:FACTORY_STATUSES",
+    "foms/services/production/remake_rows.py:REASON_WORDS"
    ]
   },
   "foms/areas/remake/queries/remake_rows.py": {
-   "about": "remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 카드에 싣는 사진을 읽는다.",
    "from": [
-    "foms/services/production/remake_rows.py:FACTORY_STATUSES",
     "foms/services/production/remake_rows.py:_photos"
    ]
   },
   "foms/areas/remake/service/remake_rows.py": {
-   "about": "remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장이 보는 재시공 카드.",
    "from": [
-    "foms/services/production/remake_rows.py:REASON_WORDS",
     "foms/services/production/remake_rows.py:PHOTO_CAP",
     "foms/services/production/remake_rows.py:_dict",
     "foms/services/production/remake_rows.py:_md",
@@ -138,14 +138,14 @@
    ]
   },
   "foms/areas/remake/schemas/remake_rows.py": {
-   "about": "remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 재시공 카드의 상한과 사진 주소.",
    "from": [
     "foms/services/production/remake_rows.py:CARD_CAP",
     "foms/services/production/remake_rows.py:_VIEW_PREFIX"
    ]
   },
   "foms/areas/remake/service/remake_board.py": {
-   "about": "remake_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "출고 화면의 재시공 판과 그날 표 줄에 붙이는 글.",
    "from": [
     "foms/services/shipment/remake_board.py:KIND",
     "foms/services/shipment/remake_board.py:VISIT_TEXT",
@@ -164,7 +164,7 @@
    ]
   },
   "foms/areas/remake/routes/remake.py": {
-   "about": "remake.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 접수 · 판단 · 제작 · 재방문 · 정산을 받는 주소.",
    "from": [
     "foms/api/remake.py:logger",
     "foms/api/remake.py:_NOT_FOUND",

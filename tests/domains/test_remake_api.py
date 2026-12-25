@@ -7,13 +7,18 @@
 from __future__ import annotations
 
 import itertools
+import json
+import re
 
 import pytest
 from werkzeug.security import generate_password_hash
 
+import foms.api.remake as old_api
 from db import db_session
+from foms.areas.remake.routes.remake import NEW_VIEWS
 from foms.services.orders import remake_state as rs
-from models import Order, OrderEvent, User
+from models import Notification, Order, OrderAttachment, OrderConstructionAttempt, OrderEvent, User
+from tests.support.remake_paths import patch_target
 
 _seq = itertools.count(1)
 
@@ -34,12 +39,12 @@ def _login(client, *, role: str = "ADMIN", team: str | None = "CS") -> User:
     return user
 
 
-def _order(*, stage: str = "CONSTRUCTION") -> int:
+def _order(*, stage: str = "CONSTRUCTION", order_id: int | None = None) -> int:
     sd = {"workflow": {"stage": stage}, "shipment": {"construction_workers": ["가짜기사"]},
           "parties": {"customer": {"name": "가짜고객"}},
           "items": [{"product_name": "가짜 붙박이장", "spec_width": "1200", "quantity": 2},
                     {"product_name": "가짜 신발장", "quantity": 1}]}
-    order = Order(received_date="2026-11-01", customer_name="가짜고객", phone="010-0000-0000", address="가짜시 가짜로 1",
+    order = Order(id=order_id, received_date="2026-11-01", customer_name="가짜고객", phone="010-0000-0000", address="가짜시 가짜로 1",
                   product="가짜장", status=stage, manager_name="가짜영업", is_erp_order=True,
                   erp_stage_code=stage, structured_data=sd)
     db_session.add(order)
@@ -123,10 +128,8 @@ def test_visit_can_be_set_right_after_register(client) -> None:
 
 def test_visit_save_pushes_only_newly_added_installer(client, monkeypatch) -> None:
     """재방문 [저장] — 새로 들어간 기사님에게만 배정 푸시(12-17 '재방문도 푸시'), 같은 키 다시 보내기는 안 보낸다."""
-    import foms.api.remake as api
-
     calls = []
-    monkeypatch.setattr(api, "notify_installer_assigned", lambda db, order, names, **kw: calls.append(list(names)))
+    monkeypatch.setattr(*patch_target("notify_installer_assigned"), lambda db, order, names, **kw: calls.append(list(names)))
     _login(client)
     oid = _order()
     _register(client, oid)
@@ -303,3 +306,83 @@ def test_register_notice_reaches_drawing_team_but_not_construction(client) -> No
     _post(client, oid, "/make", {"step": "start"})
     _post(client, oid, "/make", {"step": "done"})
     assert not _got(drawer_id, "REMAKE_MADE")  # 도면팀은 접수만 받는다
+
+
+# ── 옛 코드와 새 코드(foms/areas/remake)가 같은 요청에 같은 답을 하고 같은 것을 남기는지 ──
+_MASKS = (
+    (re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b[0-9a-f]{32}\b"), "번호"),
+    (re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?"), "때"),
+)
+_REG = ("", {"item_refs": ["idx:0"], "reason": "make", "note": "가짜 흠집"}, "k-reg")
+_VISIT = {"date": "2026-12-20", "time": "10:00", "workers": ["가짜재방문"]}
+_WRONG = [("/decide", {"route": "factory"}), ("/cancel", {}), ("", {}), ("", {"item_refs": ["idx:0"]}),
+          ("", {"item_refs": "글자", "reason": "make"}), ("", {"item_refs": ["idx:9"], "reason": "make"}),
+          ("", {"item_refs": ["idx:0"], "reason": "없는 까닭"}), ("/photos", {"photo_ids": ["사진"]}),
+          ("/photos", {"photo_ids": [99999999]}), ("", {**_REG[1], "photo_ids": [99999999]}), ("/visit", _VISIT), ("pay", {})]
+_FLOWS = {
+    "공장으로": [*_WRONG, ("/photos", {"photo_ids": "내 사진"}), ("", {**_REG[1], "photo_ids": "내 사진"}, "k-reg"),
+             ("", {**_REG[1], "photo_ids": "내 사진"}, "k-reg"), ("", _REG[1], "k-reg"), ("", _REG[1]),
+             ("/make", {"step": "start"}), ("/visit", {}), ("/visit", _VISIT, "k-v"), ("/visit", _VISIT, "k-v"),
+             ("/visit", {**_VISIT, "date": "글자"}), ("/visit", {**_VISIT, "workers": ["가짜재방문", "가짜둘째"]}),
+             ("/decide", {"route": "없음"}), ("/decide", {"route": "factory", "decided_reason": "make"}), ("/cancel", {}),
+             ("/make", {"step": "없음"}), ("/make", {"step": "done"}), ("/make", {"step": "start"}), ("/make", {"step": "done"}),
+             ("pay", {"amount": "글자"}), ("pay", {"amount": -1}), ("pay", {"amount": 30000}), ("pay", {"amount": 0})],
+    "도면 고치기": [_REG, ("/decide", {"route": "fix", "decided_reason": "없는 까닭"}), ("/decide", {"route": "fix"}), ("/cancel", {}),
+               ("/make", {"step": "start"})],
+    "취소하고 다시": [("", {**_REG[1], "rest_installed": False}), ("/cancel", {"note": " 가짜 까닭 "}, "k-c"),
+                ("/cancel", {"note": " 가짜 까닭 "}, "k-c"), ("/cancel", {}), _REG, ("/cancel", {})],
+}
+
+
+def _kept(oid: int) -> list:
+    """요청 하나가 끝난 뒤 주문 문서 · 재시공 칸 · 방문 줄에 남은 것."""
+    order = _reload(oid)
+    visits = db_session.query(OrderConstructionAttempt).filter_by(order_id=oid).order_by(OrderConstructionAttempt.id)
+    skip = {"id", "order_id", "created_at", "updated_at"}
+    return [order.status, order.erp_stage_code, order.remake_status, order.structured_data,
+            [{c.name: getattr(v, c.name) for c in v.__table__.columns if c.name not in skip} for v in visits]]
+
+
+def _play(client, steps: list[tuple]) -> list:
+    """요청을 차례로 보내고 답과 남은 것을 모은다. 시각과 새로 매긴 번호는 가린다."""
+    oid, photo_id, seen = _order(order_id=71000000 + next(_seq)), 72000000 + next(_seq), []
+    photo = OrderAttachment(id=photo_id, order_id=oid, filename="가짜.jpg", file_type="image", category="construction",
+                            file_size=1, storage_key=f"가짜/{oid}.jpg")
+    db_session.add(photo)
+    db_session.commit()
+    for path, sent, *key in steps:
+        body = {k: [photo_id] if v == "내 사진" else v for k, v in sent.items()}
+        if path == "pay":
+            cycles = json.dumps(_reload(oid).structured_data)
+            found = re.search(r'"cycle_id": "([^"]+)"', cycles)
+            body = {"order_id": oid, "cycle_id": found[1] if found else "", **body} if sent else body
+            answer = client.post("/api/installer-pay/remake-line", json=body)
+        else:
+            answer = _post(client, oid, path, body, *(f"{k}-{oid}" for k in key))
+        form = client.get(f"/api/orders/{oid}/remake/form")
+        seen.append([path, answer.status_code, answer.get_json(), form.status_code, form.get_json(), _kept(oid)])
+    events = db_session.query(OrderEvent).filter_by(order_id=oid).order_by(OrderEvent.id)
+    seen.append([[e.event_type, e.payload] for e in events])
+    notices = db_session.query(Notification).filter_by(order_id=oid).order_by(Notification.id)
+    seen.append([[n.notification_type, n.title, n.message, n.target_team] for n in notices])
+    text = json.dumps(seen, ensure_ascii=False, sort_keys=True, default=str)
+    for pattern, word in _MASKS:
+        text = pattern.sub(word, text)
+    text = text.replace(str(oid), "71").replace(str(photo_id), "72")
+    return json.loads(re.sub(r'"(\w*(event|attempt|receipt)_id)": \d+', r'"\1": 0', text))
+
+
+@pytest.mark.parametrize("role,team", [("ADMIN", "CS"), ("STAFF", "CONSTRUCTION"), ("STAFF", "DRAWING"),
+                                       ("STAFF", "PRODUCTION"), ("STAFF", "SHIPMENT"), (None, None)])
+@pytest.mark.parametrize("flow", _FLOWS)
+def test_new_code_answers_and_stores_the_same(client, monkeypatch, role, team, flow) -> None:
+    if role:
+        _login(client, role=role, team=team)
+    results = []
+    for views in ({name: getattr(old_api, name.split(".")[1]) for name in NEW_VIEWS}, NEW_VIEWS):
+        for name, view in views.items():
+            monkeypatch.setitem(client.application.view_functions, name, view)
+        results.append(_play(client, _FLOWS[flow]))
+    assert results[0] == results[1]
+    if role == "ADMIN":
+        assert 500 not in (codes := {step[1] for step in results[0][:-2]}) and 200 in codes

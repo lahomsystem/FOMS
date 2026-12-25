@@ -1,28 +1,23 @@
-"""remake_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""출고 화면의 재시공 판과 그날 표 줄에 붙이는 글."""
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import false
 
-from foms.areas.remake.schemas import remake_state
 from foms.areas.remake.service import remake_state as rs
 from foms.services.orders.drawing_confirm_partial import item_ref
 from models import Order
 
 #: 일정 칸 종류(``order_date_sync`` 가 열린 건의 재방문 날짜를 이 이름으로 낸다).
-KIND = "remake_visit"
+KIND = rs.VISIT_KIND
 
 #: 그날 표 줄에 붙이는 글(시공자 칸 아래 작은 글 — AS 방문 글과 같은 자리).
 VISIT_TEXT = "재시공 방문"
 
-_STATUS_WORDS = {rs.RECEIVED: "접수", rs.DRAWING_FIX: "도면 고치는 중", remake_state.TO_FACTORY: "공장으로 넘어감",
-                 remake_state.MAKING: "만드는 중", rs.MADE: "제작 완료"}
 _WEEK = "월화수목금토일"
-
-#: 기사님이 접수 때 고른 까닭(공장이 다시 정했으면 그 까닭) — 정산 · 생산 화면과 같은 말.
-_REASON_WORDS = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
 
 #: 재방문 시간 고르기 칸 — 값 "" 은 '시간 미정'.
 TIME_CHOICES = ("오전", "오후")
@@ -92,12 +87,11 @@ def attach_remake_visit_text(rows: Iterable[Any], *, target_date: Optional[str] 
 
 
 def _when(visit: dict) -> str:
-    """'2026-12-19 (토) 오전' — 판의 날짜 칸 첫 값."""
+    """날짜 · 요일 · 시간을 이은 글. 판의 날짜 칸 첫 값이다."""
     day = str(visit.get("date") or "")
     if not day:
         return ""
     try:
-        from datetime import date
         week = _WEEK[date.fromisoformat(day).weekday()]
         text = f"{day} ({week})"
     except ValueError:
@@ -123,13 +117,13 @@ def _row(order: Any, workers: list[str]) -> Optional[dict]:
     time = str(visit.get("time") or "").strip()
     return {
         "order_id": order.id, "customer": str(order.customer_name or ""), "no": int(cycle.get("no") or 0),
-        "items_text": " · ".join(items) or "재시공", "status_text": _STATUS_WORDS.get(status, ""),
+        "items_text": " · ".join(items) or "재시공", "status_text": rs.STATUS_WORDS.get(status, ""),
         "date_text": _md(str(visit.get("date") or "")), "when": _when(visit),
         "workers_text": ", ".join(chosen), "first": first, "chosen": chosen or first, "pills": pills,
         "date": str(visit.get("date") or "")[:10], "time": time,
         "times": TIME_CHOICES + ((time,) if time and time not in TIME_CHOICES else ()),
-        "reason": reason if reason in _REASON_WORDS else "unknown",
-        "reason_text": _REASON_WORDS.get(reason, "모름"), "note": str(cycle.get("note") or "").strip(),
+        "reason": reason if reason in rs.REASON_WORDS else "unknown",
+        "reason_text": rs.REASON_WORDS.get(reason, "모름"), "note": str(cycle.get("note") or "").strip(),
     }
 
 

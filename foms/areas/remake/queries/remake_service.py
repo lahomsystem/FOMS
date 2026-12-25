@@ -1,4 +1,4 @@
-"""remake_service.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""재시공 접수 · 취소에 맞춰 시공 방문 줄을 닫고 되살린다."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from models import Order, OrderConstructionAttempt
 
 
-def _close_visit(sess: Session, order: Order, sd: Dict[str, Any], *, rest_installed: bool) -> Optional[int]:
+def close_visit(sess: Session, order: Order, sd: Dict[str, Any], *, rest_installed: bool) -> Optional[int]:
     """지금 방문 줄을 닫는다(나머지 설치함 = VISITED, 전부 못 함 = REWORKED). 재방문이 새 사진을 받게 live 증빙을 비운다."""
     attempt = (sess.query(OrderConstructionAttempt)
                .filter(OrderConstructionAttempt.order_id == order.id,
@@ -35,8 +35,8 @@ def _close_visit(sess: Session, order: Order, sd: Dict[str, Any], *, rest_instal
     return attempt_id
 
 
-def _reopen_visit(sess: Session, order: Order, sd: Dict[str, Any], cycle: Dict[str, Any]) -> Optional[str]:
-    """접수 때 닫은 방문 줄을 되살린다(:func:`_close_visit` 의 거꾸로). 지금 방문 줄이 따로 있으면 그대로 둔다."""
+def reopen_visit(sess: Session, order: Order, sd: Dict[str, Any], cycle: Dict[str, Any]) -> Optional[str]:
+    """접수 때 닫은 방문 줄을 되살린다(:func:`close_visit` 의 거꾸로). 지금 방문 줄이 따로 있으면 그대로 둔다."""
     reg = next((t for t in cycle.get("transitions") or []
                 if isinstance(t, dict) and t.get("command") == "REMAKE_REGISTER"), None)
     attempt_id = ((reg or {}).get("payload") or {}).get("attempt_id")
