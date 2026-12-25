@@ -181,12 +181,18 @@ _TABLE = AreaPaths(
             "foms/services/as_content_safety.py": [f"{_NEW}/service/content.py"],
             "foms/services/orders/as_log.py": [f"{_NEW}/service/log.py", f"{_NEW}/service/log_view.py"],
             "foms/api/cs/as_orders.py": [
-                *(f"{_NEW}/service/{name}.py" for name in ("receipts", "save", "billing", "log_edit")),
+                *(f"{_NEW}/service/{name}.py" for name in ("receipts", "save", "billing", "billing_text", "log_edit")),
+                f"{_NEW}/schemas/register.py",
+                *(
+                    f"{_NEW}/service/{name}.py"
+                    for name in ("register_values", "register_records", "register_ledger")
+                ),
                 *(
                     f"{_NEW}/routes/{name}.py"
                     for name in (
                         "answers",
                         "register_run",
+                        "register_answer",
                         "register",
                         "pieces",
                         "billing",
