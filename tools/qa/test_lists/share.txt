@@ -26,6 +26,7 @@ tests/security/test_freelancer_share_links.py
 tests/security/test_partner_share_draft.py
 tests/visual/test_share_ui_contract.py
 tests/domains/test_share_new_consult.py
+tests/domains/test_share_new_names.py
 tests/domains/test_share_new_routes.py
 tests/domains/test_share_new_send.py
 tests/domains/test_share_new_staff.py

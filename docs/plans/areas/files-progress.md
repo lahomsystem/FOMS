@@ -52,3 +52,5 @@
 - 첨부 올리기 · 지우기 장면(`tools/qa/behave/attachments.py`)을 PC 와 휴대폰에서 눌러 옛 코드와 견줬다. 여덟 묶음 모두 다름 0 이다(보낸 요청 · DB 211줄 · 저장소에 나간 일 68줄도 같다). 첨부 올리기 시험은 `228 passed` 다.
 - 넓은 시험(`smoke_select.py --run`): `10 failed, 24320 passed, 255 skipped`. 우리 때문에 난 일곱은 고쳤고, 고친 뒤 그 시험 파일들은 모두 통과했다(넓은 시험 전체를 다시 돌리지는 않았다). 나머지 셋은 우리 몫이 아니다. `test_evals_run_same` 은 혼자 돌리면 통과하고, `test_cs_case_memory_pg` 는 이 컴퓨터 DB 의 지역 설정이 C 라서 실패하며, `test_settlement_channel_export_scope::test_stopping_partway_closes_the_database_cursor` 는 시작 커밋에서도 똑같이 실패한다.
 - 여럿이 함께 쓰는 파일을 둘 고쳤다. `foms_order_mutation_writer_allowlist.json` 에 새 `upload_ticket.py` 한 줄을 더했고, `tests/contracts/assets/test_asset_manifest.py` 는 갈림 줄의 새것 쪽을 빼고 견주게 했다.
+- 관문(`area_gate.py files attachments share --skip smoke`): `통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2`. 건너뛴 둘은 넓은 시험과 화면 견주기이며, 따로 돌렸다.
+- 틀린 사본에서 공유 직원 주소 · 열람 기록 · 파일 이름 자리를 놓쳐 시험을 더했다(`test_share_new_staff.py` · `test_share_new_names.py`).
