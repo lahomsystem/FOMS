@@ -106,6 +106,11 @@ describe('새 화면', () => {
     expect(need(main, '#loading').hidden).toBe(true);
   });
 
+  test('인터넷이 끊겨도 불러오는 중은 사라진다', async () => {
+    const { main } = await open('new', 'changes', { replies: { [MY_CHANGES]: () => cut } });
+    expect(need(main, '#loading').hidden).toBe(true);
+  });
+
   test('사유를 적고 되돌리면 창을 닫고 목록을 다시 받는다', async () => {
     const { main, server, alerts, confirms, calls } = await reviseWith('new', () => json({ success: true }), ' 잘못 눌렀음 ');
     expect(confirms).toEqual(['정말 이 변경을 되돌리시겠습니까?']);

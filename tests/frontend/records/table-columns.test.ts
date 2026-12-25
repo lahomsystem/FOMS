@@ -113,6 +113,27 @@ describe.each(['old', 'new'] as const)('%s 스크립트', (side) => {
     await later(250);
     expect(made).toHaveLength(1);
   });
+
+  test('공용 스크립트가 늦게 실리면 창 크기를 바꿀 때 단다', async () => {
+    vi.stubGlobal('ColumnResizer', undefined);
+    await open(side, 'table');
+    vi.stubGlobal('ColumnResizer', FakeResizer);
+    resizeTo(1200);
+    await later(250);
+    expect(made).toHaveLength(1);
+  });
+
+  test('창 크기를 이어서 바꾸는 동안에는 기다린다', async () => {
+    setWindow(800);
+    await open(side, 'table');
+    resizeTo(1200);
+    await later(150);
+    resizeTo(1210);
+    await later(100);
+    expect(made).toHaveLength(0);
+    await later(150);
+    expect(made).toHaveLength(1);
+  });
 });
 
 test('화면을 떠나면 창 크기를 지켜보지 않는다', async () => {
