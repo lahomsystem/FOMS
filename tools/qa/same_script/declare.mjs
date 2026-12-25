@@ -61,12 +61,17 @@ class NewVariable {
     return parent?.type === 'SwitchCase' && this.binding.refs.some((ref) => !within(ref, parent));
   }
 
+  /** 선언한 줄이 돌기 전에 이 변수를 읽거나 쓸 수 있는가. */
+  get isUsedEarly() {
+    return this.binding.refs.some((ref) => this.#mayRunBefore(ref, new Set()));
+  }
+
   /** var 를 이것으로 바꿔서 달라지는 까닭. 없으면 null. */
   problem() {
     const isLooped = this.around.some(isLoop);
     if (isLooped && this.isCaptured) return '반복문 안의 변수를 안쪽 함수가 쓴다. var 는 하나를 나눠 쓰고 let · const 는 돌 때마다 새로 생긴다';
     if (isLooped && !this.startsWithValue) return '반복문 안에서 값 없이 선언했다. var 는 앞서 돈 값이 남고 let 은 비워진다';
-    if (this.binding.refs.some((ref) => this.#mayRunBefore(ref, new Set()))) return '선언보다 먼저 쓰일 수 있다. var 는 undefined 이고 let · const 는 오류가 난다';
+    if (this.isUsedEarly) return '선언보다 먼저 쓰일 수 있다. var 는 undefined 이고 let · const 는 오류가 난다';
     return this.#leavesCase ? 'case 안에서 선언한 변수를 다른 case 에서도 쓴다' : null;
   }
 }
@@ -80,6 +85,12 @@ function variablesOf(scopes, declaration) {
     });
     return found;
   });
+}
+
+/** 이 이름을, 선언한 줄이 돌기 전에 쓸 수 있는가. 변수가 아니면 아니다. */
+export function isUsedEarly({ file: { scopes }, owner }) {
+  const binding = owner.type === 'VariableDeclarator' && scopes.bindings.get(owner.id);
+  return Boolean(binding) && new NewVariable(scopes, scopes.parents.get(owner), owner, binding).isUsedEarly;
 }
 
 /** 선언 낱말이 다른 한 자리를 살핀다. `split` 은 옛 var 하나가 새 변수 여럿으로 나뉜 새 변수들이다. */

@@ -18,7 +18,7 @@ function readEntry(target, entry) {
   if (!found) throw new WrongTable(`${target}: "${entry}" 를 읽을 수 없다. "파일:함수" 나 "파일:함수 as 새이름" 으로 적는다`);
   const [, path, name, renamed] = found;
   if (name.startsWith('@') && !renamed) throw new WrongTable(`${target}: "${entry}" 는 이름 없는 함수라 "as 새이름" 이 있어야 한다`);
-  return { target, entry, path, name, newName: renamed ?? name.split('.').at(-1) };
+  return { target, entry, path, name, newName: renamed ?? name.replace(/@\d+$/, '').split('.').at(-1) };
 }
 
 function readJson(path) {
@@ -113,7 +113,8 @@ function pickOne(file, name, label) {
   const found = findUnits(file, name);
   if (found.length < 2) return found[0] ?? null;
   const places = found.map((unit) => `${unit.path}(${linesOf(unit).from}줄)`).join(', ');
-  throw new WrongTable(`${label} 가 ${file.path} 에 ${found.length}개다: ${places}. 앞 이름까지 적거나 "@줄번호" 로 적는다`);
+  const [plain] = label.split('@');
+  throw new WrongTable(`${label} 가 ${file.path} 에 ${found.length}개다: ${places}. 앞 이름까지 적거나 "${plain}@${linesOf(found[0]).from}" 처럼 줄번호를 붙인다`);
 }
 
 /** 표의 한 줄이 가리키는 옛 함수나 값. */

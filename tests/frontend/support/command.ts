@@ -1,6 +1,6 @@
 /** 명령줄 도구를 빈 폴더에서 진짜로 돌려 본다. */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execPath } from 'node:process';
@@ -17,6 +17,10 @@ export class Folder {
 
   write(name: string, text: string): void {
     writeFileSync(join(this.path, name), text);
+  }
+
+  has(name: string): boolean {
+    return existsSync(join(this.path, name));
   }
 
   read(name: string): string {

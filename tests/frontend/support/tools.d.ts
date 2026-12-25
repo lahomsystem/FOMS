@@ -28,6 +28,7 @@ declare module '*/tools/qa/move_script/types.mjs' {
   export function errorLines(errors: TypeError[]): string[];
 }
 declare module 'node:fs' {
+  export function existsSync(path: string): boolean;
   export function mkdtempSync(prefix: string): string;
   export function readFileSync(path: string, encoding: 'utf8'): string;
   export function writeFileSync(path: string, text: string): void;

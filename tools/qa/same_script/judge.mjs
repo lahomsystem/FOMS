@@ -1,8 +1,9 @@
 /** 짝지은 함수 하나에 판정을 내린다. 같다고 증명되지 않은 것은 모두 '다름'이다. */
 import { compareUnits } from './compare.mjs';
-import { checkDeclarations } from './declare.mjs';
+import { checkDeclarations, isUsedEarly } from './declare.mjs';
 import { checkNames } from './meaning.mjs';
 import { isFunction, walk } from './tree.mjs';
+import { isFixed, isMadeWhenReady, mayStayEmpty } from './wrappers.mjs';
 
 export const SAME = '같음';
 export const DECLARED = '선언만 다름';
@@ -47,10 +48,39 @@ function wrapperChanged(old, now) {
   return kindOf(old) !== kindOf(now);
 }
 
-function outerSpots(old, now) {
-  const { file, owner } = now;
-  const isConst = now.kind === 'value' && file.scopes.parents.get(owner)?.kind === 'const';
-  return isConst && file.scopes.bindings.get(owner.id)?.written ? [{ reason: 'const 인데 값을 다시 넣는다', old: old.owner, now: owner }] : [];
+/** 함수 밖의 변수에 값이 들어가는 때가 달라지는 자리. 선언한 줄보다 먼저 쓰이면 값이 없다. */
+function earlySpots(old, now) {
+  if (isUsedEarly(old)) return ['선언한 줄이 돌기 전에도 쓸 수 있던 변수다. 그때는 값이 없었는데 새 파일에서도 그런지 알 수 없다'];
+  return isUsedEarly(now) ? ['새 파일에서는 선언한 줄이 돌기 전에 쓰일 수 있다. 그때는 값이 없거나 오류가 난다'] : [];
+}
+
+/** 함수 밖의 값을 셈하는 때가 달라지는 자리. 언제 셈해도 같은 값이면 없다. */
+function timingSpots(old, now) {
+  if (now.owner.type !== 'VariableDeclarator' || isFixed(old.node)) return [];
+  const spots = [];
+  if (isMadeWhenReady(old) && !isMadeWhenReady(now)) spots.push('문서를 다 읽은 뒤(DOMContentLoaded)에 셈하던 값을 파일을 읽자마자 셈한다');
+  if (isMadeWhenReady(now) && !isMadeWhenReady(old)) spots.push('파일을 읽자마자 셈하던 값을 문서를 다 읽은 뒤(DOMContentLoaded)에 셈한다');
+  if (mayStayEmpty(old) !== mayStayEmpty(now)) spots.push('감싼 함수가 앞에서 그만두면(return) 셈하지 않던 값이다. 새 파일도 그럴 때 셈하지 않는지 알 수 없다');
+  return spots;
+}
+
+/** const 로 선언해 놓고 값을 다시 넣는가. */
+function constSpots({ file: { scopes }, owner }) {
+  const isBroken = owner.type === 'VariableDeclarator' && scopes.parents.get(owner).kind === 'const' && scopes.bindings.get(owner.id)?.written;
+  return isBroken ? ['const 인데 값을 다시 넣는다'] : [];
+}
+
+const outerSpots = (old, now) => [...constSpots(now), ...timingSpots(old, now), ...earlySpots(old, now)].map((reason) => ({ reason, old: old.owner, now: now.owner }));
+
+/** 다른 파일에서 가져온 이름에는 값을 넣을 수 없다. 모듈에서는 오류가 난다. */
+function importSpots({ file, node: root }) {
+  const isImport = (node) => file.scopes.bindings.get(node)?.kinds.has('import');
+  const spots = [];
+  walk(root, (node) => {
+    const target = node.type === 'AssignmentExpression' ? node.left : node.type === 'UpdateExpression' && node.argument;
+    if (target && isImport(target)) spots.push({ reason: `${target.name} 는 다른 파일에서 가져온 이름이라 값을 넣을 수 없다`, old: null, now: node });
+  });
+  return spots;
 }
 
 /** { verdict, spots, pairs } 를 준다. */
@@ -58,7 +88,7 @@ export function judge(meaning, old, now) {
   const compared = compareUnits(old, now);
   const named = checkNames(meaning, old, now, compared);
   const declared = checkDeclarations(now.file.scopes, compared.declarations, named.split);
-  const spots = [...compared.spots, ...named.spots, ...declared.spots, ...outerSpots(old, now)];
+  const spots = [...compared.spots, ...named.spots, ...declared.spots, ...outerSpots(old, now), ...(now.node ? importSpots(now) : [])];
   if (old.node) {
     spots.push(...[unreadable(old.node)].filter(Boolean));
     if (!old.file.strict) spots.push(...looseSpots(old));

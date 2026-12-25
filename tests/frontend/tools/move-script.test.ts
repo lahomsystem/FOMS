@@ -174,3 +174,31 @@ test('명령줄: 폴더를 만들어 쓰고, 이미 있는 파일은 --force 없
   expect(folder.read('a/b/new.ts')).toContain('function draw');
   expect(folder.node(tool).stderr).toContain('쓰는 법');
 });
+
+test('명령줄: --dry 는 정말 쓸 때와 같은 것을 보여 주고 같은 값으로 끝나지만, 아무것도 쓰지 않는다', () => {
+  const table = (from: string[]): string => JSON.stringify({ moves: { 'a/new.ts': { from } } });
+  const folder = new Folder({ 'old.js': OLD, 'moves.json': table(['old.js:draw', 'old.js:LIMIT', 'old.js:shown']), 'wrong.json': table(['old.js:none']) });
+  const run = (...words: string[]): ReturnType<Folder['node']> => folder.node('tools/qa/move_script.mjs', ...words);
+  const findings = (text: string): string => text.slice(text.indexOf('표에 없어 옮기지 않은 것'));
+
+  const preview = run('moves.json', '--dry');
+  expect([preview.status, preview.stderr]).toEqual([0, '']);
+  expect(preview.stdout).toContain('미리 보기');
+  expect(preview.stdout).toContain('a/new.ts');
+  expect(preview.stdout).toContain('old.js:21 clear');
+  expect(folder.has('a')).toBe(false);
+
+  const written = run('moves.json');
+  expect(written.status).toBe(0);
+  expect(findings(preview.stdout)).toBe(findings(written.stdout));
+
+  folder.write('a/new.ts', '// 사람이 고친 글');
+  const taken = run('moves.json', '--dry');
+  expect([taken.status, findings(taken.stdout)]).toEqual([1, findings(written.stdout)]);
+  expect(taken.stderr).toContain('이미 있는 파일이다: a/new.ts');
+  expect(run('moves.json', '--dry', '--force').status).toBe(0);
+  expect(folder.read('a/new.ts')).toBe('// 사람이 고친 글');
+
+  const wrong = run('wrong.json', '--dry');
+  expect([wrong.status, wrong.stderr]).toEqual([1, run('wrong.json').stderr]);
+});
