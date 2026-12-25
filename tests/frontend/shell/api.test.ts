@@ -1,7 +1,7 @@
 /** 서버 답을 가리는 공용 함수. */
 
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { getData, getReply, postData, reasonOf, reasonOrStatus, Refused, withQuery } from '../../../frontend/shell/api';
+import { getData, getReply, getWhole, postData, reasonOf, reasonOrStatus, Refused, withQuery } from '../../../frontend/shell/api';
 import type { RefusalText } from '../../../frontend/shell/api';
 import { cut, json, page, startServer } from '../support/server';
 
@@ -55,6 +55,26 @@ it.each([
 
   await expect(getData('/api/x', refusalText)).rejects.toMatchObject({ status });
   await expect(postData('/api/x', {}, refusalText)).rejects.toMatchObject({ status });
+});
+
+it('getWhole 은 바깥 칸에 늘어놓은 답을 통째로 돌려준다', async () => {
+  const server = startServer();
+  server.on('GET /api/named', () => json({ success: true, orders: [1], total: 1 }));
+  server.on('GET /api/bare', () => json({ orders: [] }));
+
+  expect(await getWhole('/api/named', refusalText)).toEqual({ success: true, orders: [1], total: 1 });
+  expect(await getWhole('/api/bare', refusalText)).toEqual({ orders: [] });
+});
+
+it.each([
+  ['success 가 false 면', () => json({ success: false, error: '없는 주문입니다' }), 200],
+  ['상태가 500 이면', () => json({ orders: [1] }, 500), 500],
+  ['JSON 이 아니면', () => page(200), 200],
+])('getWhole 도 %s 거절로 본다', async (_name, answer, status) => {
+  const server = startServer();
+  server.on('GET /api/x', answer);
+
+  await expect(getWhole('/api/x', refusalText)).rejects.toMatchObject({ status });
 });
 
 it('서버가 까닭을 빈 글로 보내면 상태 번호를 적는다', () => {
