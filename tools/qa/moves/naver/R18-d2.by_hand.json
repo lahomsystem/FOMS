@@ -1,0 +1,30 @@
+{
+  "_fulfillment_state": {
+    "why": "줄 하나에서 시각을 꺼내는 일 · 최근 오류 고르기 · 지문 만들기를 작은 함수로 나눈다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_집의_처리_상태가_같다"
+  },
+  "_fulfillment_progress": {
+    "why": "DB 읽기를 queries/progress.py 로 옮기고, 줄 읽기와 오류 고르기는 _fulfillment_state 와 같은 함수를 쓴다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_여러_집의_진행이_같다"
+  },
+  "_row_badges": {
+    "why": "배지를 묶음 · 다음 할 일 · 발송 세 덩이로 나눈다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_줄의_갈래와_배지가_같다"
+  },
+  "_claim_scope_or_error": {
+    "why": "아래 계층이 flask 를 부르지 않게 거절하는 답과 로그인한 사람을 foms.core 문으로 받는다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_일부만_고른_취소를_거절하는_답이_같다"
+  },
+  "_workbench_group_count": {
+    "why": "함수 안의 import 를 파일 위로 올려, 그 import 때문에 있던 except 를 뺀다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_이_요청에서_이미_센_수가_있으면_그것을_쓴다"
+  },
+  "SHARED_KEY_PREFIX": {
+    "why": "같은 이름을 foms.core.cache.cache_name 으로 만든다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_배지는_Redis_에_같은_이름과_시간으로_넣는다"
+  },
+  "_shared_redis": {
+    "why": "같은 Redis 를 foms.core.cache 문으로 받는다",
+    "test": "tests/areas/naver/test_twin_d2.py::test_Redis_가_고장_나면_이_서버에_기억한_값을_쓴다"
+  }
+}
