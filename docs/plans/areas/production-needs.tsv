@@ -15,8 +15,7 @@
 스크립트 옮김 미리 보기	move_script.mjs 에 쓰지 않고 보기만 하는 --dry 와 파일 전체를 뜻하는 * 를 더한다	화면 작업 아홉(R17-j1 ~ j9)	tools/qa/move_code.py 의 미리 보기
 frontend/shell: 쓰기 요청	CSRF 를 붙여 쓰기 요청을 보내고 실패를 한 꼴로 돌려준다	화면 작업 모두	window.fomsMutationFetch · fomsWriteFetch · fomsCsrfToken
 frontend/shell: 알림 띠	화면 아래 잠깐 뜨는 글	화면 작업 모두	window.fomsShowToast · ERPUtils
-frontend/shell: 실시간 소켓	앱 소켓을 얻어 방에 들고 신호를 듣는다	production_screen(도면 판 실시간)	window.getAppSocket · join_production_floor · production_drawing_changed
-frontend/shell: 그림 크게 보기	그림을 온 화면으로 본다	production_screen · remake	window.GlobalImageViewer · FomsInspectViewer
-frontend/shell: 사진 올리기	사진 칸 준비(카메라만 열리지 않게)와 여러 장 올리기	remake · production_screen(검수 사진 · 불량)	window.fomsUploadOrderAttachmentsBatch · fomsPrepAsPhotoInput · data-foms-no-capture
-frontend/shell: 화면 크기	사람마다 정한 화면 크기와 글자 크기 값	production_screen	window.fomsUiZoom · --foms-fs · FOMS_ERP_SHELL
-same_template 이 갈림 줄을 벗기고 견주기	갈림 줄로 감싼 옛 템플릿을 견줄 때 감싼 줄을 벗기고 옛 내용만 본다	tools/qa/same_template.py	지금은 갈림 줄을 넣은 옛 템플릿이 통째로 다름으로 나와 까닭을 손으로 적는다
+frontend/shell: 실시간 소켓	앱 소켓을 얻어 방에 들고 신호를 듣는다	production_floor(도면 판 실시간)	window.getAppSocket · join_production_floor · production_drawing_changed
+frontend/shell: 그림 크게 보기	그림을 온 화면으로 본다	production_floor · remake	window.GlobalImageViewer · FomsInspectViewer
+frontend/shell: 사진 올리기	사진 칸 준비(카메라만 열리지 않게)와 여러 장 올리기	remake · production_floor(검수 사진 · 불량)	window.fomsUploadOrderAttachmentsBatch · fomsPrepAsPhotoInput · data-foms-no-capture
+frontend/shell: 화면 크기	사람마다 정한 화면 크기와 글자 크기 값	production_floor	window.fomsUiZoom · --foms-fs · FOMS_ERP_SHELL

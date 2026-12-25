@@ -1,0 +1,23 @@
+{
+ "moves": {
+  "frontend/production_floor/css/pen.css": {
+   "about": "도면에 남긴 펜 기록의 딱지와, 펜으로 쓰는 화면.",
+   "from": [
+    "static/css/contexts/production/pen-record.css"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/contexts/production/pen-record.css"
+  ],
+  "new": [
+   "frontend/production_floor/css/pen.css"
+  ]
+ },
+ "screens": [
+  "templates/production_floor/**/*.html",
+  "frontend/production_floor/**/*.ts",
+  "templates/production_base/**/*.html"
+ ]
+}

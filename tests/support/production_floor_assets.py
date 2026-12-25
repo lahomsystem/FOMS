@@ -29,7 +29,7 @@ _ANY_TIME = {"js/common/inspect-photo-viewer.js"}
 _CSS = "css/contexts/production/"
 _STYLES = {
     "home": ("home",), "board": ("parts",), "pc": ("pc",), "sheet": ("sheet",), "defects": ("defects",),
-    "defect-report": ("defect-report",), "my-steps": ("my-steps",), "alarm": ("floor-alarm",),
+    "defect-report": ("defect-report",), "my-steps": ("my-steps",), "pen": ("pen-record",), "alarm": ("floor-alarm",),
 }
 _TAG = re.compile(r"<script\b[^>]*\bsrc=\"[^\"]*\"[^>]*></script>|<link\b[^>]*\brel=\"stylesheet\"[^>]*>")
 _ADDRESS = re.compile(r'(?:src|href)="(?:/static/)?([^"?]*)')

@@ -27,6 +27,7 @@
     "production-floor-sheet.css": "css/sheet.css",
     "production-floor-defects.css": "css/defects.css",
     "production-floor-defect-report.css": "css/defect-report.css",
+    "production-floor-pen.css": "css/pen.css",
     "production-floor-my-steps.css": "css/my-steps.css",
     "production-floor-alarm.css": "css/floor-alarm.css"
   }

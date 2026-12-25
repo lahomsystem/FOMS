@@ -20,6 +20,11 @@
 - 자재 입력 창: 고르기 칸을 연 채 목록을 다시 불러와 고른 자재가 사라지면, 옛 코드는 오류로 멈추고 새 코드는 "자재를 고르거나 이름을 적어 주세요"를 보여 준다.
 - 부품 표시: 펜 기록을 너무 자주 보내는지 세는 표가 1000명을 넘으면 옛 코드는 표를 모두 비우고, 새 코드는 가장 오래된 한 사람만 잊는다.
 - 부품 표시: 도면 수정 요청이 500 으로 끝날 때 서버 기록에 남는 글의 꼴이 조금 다르다. 화면이 받는 답은 같다.
+- 현장 화면: 화면을 떠나면 그 화면이 붙인 문서 듣기 · 되풀이 시계 · 지켜보기를 모두 뗀다. 옛것은 계속 듣고 있었다.
+- 현장 화면: 두 번 도는 것을 막던 옛 표시(`__FOMS_PROD_HOME` 따위) 대신 뿌리에 `data-started-<이름>` 을 남긴다.
+- 현장 화면: 가려진 동안 온 신호를 화면이 다시 보일 때 바로 받는다. 옛것은 길면 30초 늦었다(코드를 읽어 안 것이고 시험은 없다).
+- 현장 화면: 공장 · 날짜별 [제작 완료]가 거절될 때 서버의 까닭이 묶음으로 오면 옛것은 `[object Object]` 를, 새것은 안의 글을 보여 준다.
+- 현장 화면: PC 도면 목록 창은 옛 전역 이름 `FomsPcSheet` 를 내놓지 않는다. 부르는 곳이 옛 파일뿐이었다.
 
 ## 계획에서 바꾼 것
 
@@ -65,6 +70,8 @@
 - `templates/shipment/partials/packing_prod_entry.html` 17줄
 - `templates/shipment/partials/packing_sheet.html` 1줄
 - `templates/shipment/partials/packing_sheet.html` 55줄
+
+재제작(`remake`) 스위치로 갈리는 것은 `templates/construction/dashboard.html` 12줄 · `construction/partials/dashboard_fragment.html` 8줄 · `construction/partials/remake_report_sheet.html` · `shipment/partials/remake_board.html` 이다.
 
 자재 입력 창은 옛 생산 홈에 갈림 줄을 넣지 않았다. 스크립트를 서른 개 넘게 싣는 조각이라, 고치기만 해도 성능 검사(`perf_scan --guard`)가 막는다. 자재 스위치만 켠 동안에는 옛 창이 새 주소를 부르고, 새 생산 홈을 켜면 `production_materials/partials/home_sheet.html` 로 바뀐다.
 

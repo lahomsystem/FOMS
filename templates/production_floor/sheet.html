@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="{{ asset_url('dist/production-floor-sheet.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% if pc_view %}
 {# PC 의 보기 전용 표 · [고치기] · 띠 · 남은 날. #}
-<link rel="stylesheet" href="{{ asset_url('dist/production-floor-pc.css') }}">{% endif %}{% if order.factory_sheet %}{# 두 공장이 섞인 주문에만 붙는 공장 칩. #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록이 있는 장에만 붙는 딱지. #}<link rel="stylesheet" href="{{ asset_url('css/contexts/production/pen-record.css') }}">{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창. #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-defect-report.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('dist/production-floor-pc.css') }}">{% endif %}{% if order.factory_sheet %}{# 두 공장이 섞인 주문에만 붙는 공장 칩. #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록이 있는 장에만 붙는 딱지. #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-pen.css') }}">{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창. #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-defect-report.css') }}">{% endif %}
 <div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production foms-prod-page-wrap"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
