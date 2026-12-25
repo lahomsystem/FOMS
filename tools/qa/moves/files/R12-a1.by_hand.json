@@ -24,11 +24,11 @@
     "test": "tests/domains/test_attachments_new_pictures.py::test_converting_leaves_the_same_things"
   },
   "_generate_order_attachment_thumbnail_background": {
-    "why": "첨부에 열쇠를 적는 일을 작은 함수로 뺐다. 이미 작은 그림이 있으면 덮어쓰지 않는 것도 전과 같다.",
+    "why": "첨부에 열쇠를 적는 일을 작은 함수로 뺐다. 이미 작은 그림이 있으면 덮어쓰지 않는 것도 전과 같다. 실패하면 화면에 찍던 것을 오류 기록으로 남긴다.",
     "test": "tests/domains/test_attachments_new_pictures.py::test_small_picture_key_is_written_once"
   },
   "schedule_order_attachment_thumbnail_generation": {
-    "why": "함수 안에 있던 import 를 파일 맨 위로 올리고 공통 대기열 함수를 부른다. 대기열이 안 될 때 이 서버에서 돌리는 것은 전과 같다.",
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올리고 공통 대기열 함수를 부른다. 대기열이 안 될 때 이 서버에서 돌리는 것은 전과 같다. 맡기지 못하면 화면에 찍던 것을 오류 기록으로 남긴다.",
     "test": "tests/domains/test_attachments_new_pictures.py::test_small_picture_goes_to_the_queue_then_to_the_server"
   },
   "_executor": {

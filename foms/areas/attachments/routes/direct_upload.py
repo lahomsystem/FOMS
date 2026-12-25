@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-from foms.areas.attachments.routes.common import failed, signed_in_user, signed_in_user_id, undo_changes
+from foms.areas.attachments.routes.common import refused, signed_in_user, signed_in_user_id, undo_changes
 from foms.areas.attachments.routes.upload import attached
 from foms.areas.attachments.schemas.upload_request import UploadRefused
 from foms.areas.attachments.service.direct_upload import attach_uploaded_file, open_session, open_sessions
@@ -23,7 +23,8 @@ def api_upload_session():
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 @login_required
@@ -35,7 +36,8 @@ def api_upload_session_batch():
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 @login_required

@@ -1,4 +1,5 @@
 /** 직원 보내기 창의 여러 파일이 함께 쓰는 것. 방금 만든 링크 · 안내 글 · 서버에 보내기. */
+import { NOTHING, html, setHtml } from '../shell/html';
 import { ask } from '../shell/hub';
 
 export interface Reply<T> {
@@ -72,9 +73,12 @@ export function buttonOf(id: string): HTMLButtonElement | null {
 /** 단추 글을 1.5초 동안 바꿔 끝났음을 알린다. */
 export function flash(button: HTMLElement | null, done: string): void {
   if (!button) return;
-  const original = button.innerHTML;
-  button.innerHTML = `<i class="fas fa-check"></i> ${done}`;
-  window.setTimeout(() => { button.innerHTML = original; }, 1500);
+  const original = [...button.childNodes];
+  setHtml(button, html`<i class="fas fa-check"></i> ${done}`);
+  window.setTimeout(() => {
+    setHtml(button, NOTHING);
+    button.append(...original);
+  }, 1500);
 }
 
 /** 카카오톡 단추는 카카오 열쇠가 있고 링크를 만든 뒤에만 눌린다. */

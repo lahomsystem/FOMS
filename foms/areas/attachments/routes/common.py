@@ -59,9 +59,3 @@ def undo_changes(note: str) -> None:
         db.rollback()
     except Exception:  # noqa: BLE001 — 되돌리기가 실패해도 처음 오류로 답해야 한다
         log_handled_exception(note)
-
-
-def failed(error: Exception) -> tuple:
-    """처리하다 난 오류를 기록하고 500 으로 답한다. except 안에서 부른다."""
-    log_handled_exception()
-    return refused(str(error), 500)

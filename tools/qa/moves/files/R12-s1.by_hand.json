@@ -49,7 +49,7 @@
   },
   "api_share_create": {
     "why": "문자에 담을 글 만들기와 기록 남기기를 두 함수로 나눴다. 저장하고 기록하는 차례는 전과 같다.",
-    "test": "tests/domains/test_share_new_routes.py::test_create_link_for_every_person"
+    "test": "tests/domains/test_share_new_staff.py::test_create_link_for_every_person"
   },
   "api_share_send_sms": {
     "why": "길고 갈래가 많아 받을 사람 확인 · 자리 잡기 · 보내기 · 기록으로 나눴다. 보내기 전에 기록하는 차례는 같다.",
@@ -61,11 +61,11 @@
   },
   "share_link_message": {
     "why": "브랜드 이름을 회사 설정에서 읽는다. 글은 전과 같다.",
-    "test": "tests/domains/test_share_new_send.py::test_message_words_and_sender"
+    "test": "tests/domains/test_share_new_consult.py::test_message_words_and_sender"
   },
   "_BRAND_LABEL": {
     "why": "회사 이름을 코드에 적지 않고 회사 설정에서 읽는다(_brand_label).",
-    "test": "tests/domains/test_share_new_send.py::test_message_words_and_sender"
+    "test": "tests/domains/test_share_new_consult.py::test_message_words_and_sender"
   },
   "_share_alimtalk_variables": {
     "why": "겹치는 코드를 한 함수로 모으고, 다른 파일이 부르는 이름이라 밑줄을 뗐다. 채우는 값은 같다.",
@@ -89,18 +89,18 @@
   },
   "handle_user_chat_message": {
     "why": "길어서 읽기 · 확인 · 링크 만들기 · 보내기 · 되돌리기로 나눴다. 돌려주는 이름과 남는 기록은 같다.",
-    "test": "tests/domains/test_share_new_send.py::test_chat_refuses"
+    "test": "tests/domains/test_share_new_consult.py::test_chat_refuses"
   },
   "_send_link_sms": {
     "why": "길어서 자리 잡기와 결과 적기를 나눴다. 보내기 전에 저장하는 차례는 같다.",
-    "test": "tests/domains/test_share_new_send.py::test_sweep_sends_the_link_by_sms"
+    "test": "tests/domains/test_share_new_consult.py::test_sweep_sends_the_link_by_sms"
   },
   "foms/services/share_consult.py:__all__": {
     "why": "문서 이름표를 schemas/consult 로 옮겨 목록에서 뺐다.",
-    "test": "tests/domains/test_share_new_send.py::test_chat_answers_with_links"
+    "test": "tests/domains/test_share_new_consult.py::test_chat_answers_with_links"
   },
   "api_share_history_page": {
     "why": "찾지 못했을 때의 화면을 함께 쓰는 error_page 로 그리고, 새 계약서 템플릿을 쓴다. 답과 남기는 기록은 전과 같다.",
-    "test": "tests/domains/test_share_new_routes.py::test_list_history_and_revoke_for_every_person"
+    "test": "tests/domains/test_share_new_staff.py::test_list_history_and_revoke_for_every_person"
   }
 }

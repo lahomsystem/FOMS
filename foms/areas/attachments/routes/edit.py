@@ -5,7 +5,6 @@ from __future__ import annotations
 from flask import jsonify, request
 
 from foms.areas.attachments.routes.common import (
-    failed,
     find_attachment,
     find_order,
     refused,
@@ -21,6 +20,7 @@ from foms.areas.attachments.service.permissions import user_may_reorder_attachme
 from foms.areas.attachments.service.shape import serialize_attachment
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 
 def _parse_patch_as_kind(raw) -> tuple:
@@ -79,7 +79,8 @@ def api_order_attachments_patch(order_id, attachment_id):
         return save_and_show(db, attachment, order, user)
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes rollback")
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 def _parse_reorder_as_log_id(payload: dict) -> tuple:
@@ -162,7 +163,8 @@ def api_order_attachments_reorder(order_id):
         })
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes reorder rollback")
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 NEW_VIEWS = {

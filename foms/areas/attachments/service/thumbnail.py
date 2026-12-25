@@ -45,8 +45,8 @@ def _generate_order_attachment_thumbnail_background(attachment_id: int, storage_
         if not thumbnail_key:
             return
         _save_thumbnail_key(attachment_id, thumbnail_key)
-    except Exception as exc:  # noqa: BLE001 — 작은 그림을 못 만들어도 첨부는 그대로 쓸 수 있다
-        print(f"[OrderAttachmentThumbnail] background generation error: {exc}")
+    except Exception:  # noqa: BLE001 — 작은 그림을 못 만들어도 첨부는 그대로 쓸 수 있다
+        log_handled_exception("[OrderAttachmentThumbnail] background generation error")
 
 
 def _schedule_list_thumbs_now(storage_key: str) -> None:
@@ -77,5 +77,5 @@ def schedule_order_attachment_thumbnail_generation(attachment_id: int, storage_k
             int(attachment_id),
             storage_key,
         )
-    except Exception as exc:  # noqa: BLE001 — 맡기지 못해도 올리기는 끝나야 한다
-        print(f"[OrderAttachmentThumbnail] schedule error: {exc}")
+    except Exception:  # noqa: BLE001 — 맡기지 못해도 올리기는 끝나야 한다
+        log_handled_exception("[OrderAttachmentThumbnail] schedule error")

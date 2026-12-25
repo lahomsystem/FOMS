@@ -66,5 +66,5 @@ function onClick(event: MouseEvent): void {
 
 if (!ask(BOUND)) {
   offer(BOUND, true, { forOldScripts: true });
-  document.addEventListener('click', onClick);
+  document.addEventListener('click', onClick); // perf-ok: 위에서 이미 달았는지 보므로 스크립트가 다시 돌아도 한 번만 단다
 }

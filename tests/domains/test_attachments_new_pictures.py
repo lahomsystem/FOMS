@@ -411,6 +411,11 @@ def test_old_and_new_share_the_same_worker_lines() -> None:
     assert new_thumb._thumbnail_executor is old_thumb._thumbnail_executor
 
 
+def _told(noted, capsys) -> list:
+    """서버 기록에 남은 말. 옛 코드가 화면에 찍던 것은 새 코드가 오류 기록으로 남기므로 앞말만 견준다."""
+    return noted + [line.split(": ")[0] for line in capsys.readouterr().out.splitlines()]
+
+
 @pytest.mark.parametrize("list_broken", [False, True])
 @pytest.mark.parametrize("broken", [False, True])
 @pytest.mark.parametrize("answer", QUEUE_ANSWERS, ids=["대기열", "대기열 없음", "대기열 고장"])
@@ -426,7 +431,7 @@ def test_small_picture_goes_to_the_queue_then_to_the_server(answer, broken, list
         module.schedule_order_attachment_thumbnail_generation("7", "a/b.jpg")
         module.schedule_order_attachment_thumbnail_generation(0, "a/b.jpg")
         module.schedule_order_attachment_thumbnail_generation(7, "")
-        seen.append((asked, lists, noted, line.jobs, capsys.readouterr().out))
+        seen.append((asked, lists, _told(noted, capsys), line.jobs))
     assert seen[0] == seen[1]
     assert seen[1][0] == [("7", "a/b.jpg")]
     assert len(seen[1][1]) == (1 if list_broken else 2)
@@ -443,12 +448,13 @@ def test_small_picture_key_is_written_once(thumb, had, monkeypatch, capsys) -> N
         order_id, attachment_id, key = _attachment(thumb=had)
         db_session.get(OrderAttachment, attachment_id).thumbnail_key = had
         db_session.commit()
-        bucket = _Bucket(thumb=thumb)
+        bucket, noted = _Bucket(thumb=thumb), []
         monkeypatch.setattr(module, "get_storage", lambda b=bucket: b)
+        monkeypatch.setattr(module, "log_handled_exception", noted.append)
         opened = db_session()
         module._generate_order_attachment_thumbnail_background(attachment_id, key)
         closed = db_session() is not opened
-        what = (_left(order_id, attachment_id), bucket.done, closed, capsys.readouterr().out)
+        what = (_left(order_id, attachment_id), bucket.done, closed, _told(noted, capsys))
         seen.append(_hide(what, order_id, attachment_id))
     assert seen[0] == seen[1]
     made = isinstance(thumb, dict) and thumb.get("success") and thumb.get("thumbnail_key")

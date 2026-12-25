@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-from foms.areas.attachments.routes.common import failed, find_order, refused, signed_in_user
+from foms.areas.attachments.routes.common import find_order, refused, signed_in_user
 from foms.areas.attachments.schemas.categories import normalize_attachment_category, parse_attachment_item_index
 from foms.areas.attachments.service.listing import ListFilters, list_attachments
 from foms.areas.attachments.service.permissions import can_manage_order_attachments
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders.as_round_images import as_round_images
 
 _TRUTHY = ("1", "true", "yes", "on")
@@ -64,7 +65,8 @@ def api_order_attachments_list(order_id):
         return jsonify({"success": True, "attachments": items,
                         "as_rounds": as_round_images(order.structured_data, user)})
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 NEW_VIEWS = {"attachments.api_order_attachments_list": api_order_attachments_list}

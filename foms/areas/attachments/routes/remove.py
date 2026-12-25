@@ -5,7 +5,6 @@ from __future__ import annotations
 from flask import jsonify
 
 from foms.areas.attachments.routes.common import (
-    failed,
     find_attachment,
     find_order,
     refused,
@@ -24,6 +23,7 @@ from foms.areas.attachments.service.remove import (
 )
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 _DRAWING_IN_USE = {
     "success": False,
@@ -56,7 +56,8 @@ def api_order_attachments_delete(order_id, attachment_id):
         return jsonify({"success": True})
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes rollback")
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 @login_required
@@ -79,7 +80,8 @@ def api_order_attachments_restore(order_id, attachment_id):
         return save_and_show(db, attachment, order, user)
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes rollback")
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 NEW_VIEWS = {

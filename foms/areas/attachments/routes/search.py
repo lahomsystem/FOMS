@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-from foms.areas.attachments.routes.common import failed
+from foms.areas.attachments.routes.common import refused
 from foms.areas.attachments.service.listing import SearchTerms, search_attachments
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 
 def _typed(name: str) -> str:
@@ -26,7 +27,8 @@ def api_search_attachments():
         )
         return jsonify({"success": True, **search_attachments(get_db(), terms)})
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
-        return failed(e)
+        log_handled_exception()
+        return refused(str(e), 500)
 
 
 NEW_VIEWS = {"attachments.api_search_attachments": api_search_attachments}
