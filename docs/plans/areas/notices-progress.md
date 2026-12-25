@@ -15,6 +15,7 @@
 |---|---|---|
 | `a3c.patch` 알림 짚어 주기 · `panel.css` | `586797cad` | 만드는 중 |
 | `a3b.patch` 휴대폰 알림 켜기 · 여러 탭 맞추기 | `ecdaa0a0d` | 만드는 중 |
+| `a4c.patch` 관리자 보내기 화면 · PC 종 | `33d8ba18c` | 만드는 중 |
 
 가지 `clean/notices`. 계획서 `docs/plans/2026-12-25-r8-notices-plan.md`, 작업표 `notices-tasks.json`, 옮길 표 `tools/qa/moves/notices/`.
 
