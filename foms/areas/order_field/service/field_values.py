@@ -106,16 +106,16 @@ _LEDGER_BOOL_FIELDS: frozenset[str] = frozenset({
 
 
 def _ledger_text_value(value: Any) -> str | None:
-    """평면 컬럼의 원장 비교값(빈값은 ``None`` 으로 접는다).
+    """바뀌었는지 견줄 때 쓰는 칸 값. 빈값은 ``None`` 으로 맞춘다.
 
-    컬럼마다 빈값이 ``None`` 이기도 하고 ``''`` 이기도 하다. 둘을 같은 뜻으로 접어야
-    빈값→빈값 저장이 가짜 변경으로 기록되지 않는다.
+    칸마다 빈값이 ``None`` 이기도 하고 ``''`` 이기도 하다. 둘을 같게 봐야 빈칸을 그대로 저장했을 때
+    바뀐 것으로 기록되지 않는다.
 
     Args:
-        value: 컬럼에서 읽은 원시 값.
+        value: 칸에서 읽은 값 그대로.
 
     Returns:
-        문자열, 또는 빈값이면 ``None``.
+        글자. 빈값이면 ``None``.
     """
     if value is None:
         return None
@@ -124,15 +124,15 @@ def _ledger_text_value(value: Any) -> str | None:
 
 
 def ledger_flat_change(order: Order, field: str, before_raw: Any) -> dict[str, Any] | None:
-    """평면 컬럼 1개의 원장 change dict 를 만든다(변경 없으면 ``None``).
+    """칸 하나의 바뀐 기록을 만든다. 바뀌지 않았으면 ``None``.
 
     Args:
-        order: setattr 이 끝난 주문(현재값 출처).
-        field: 요청 필드명.
-        before_raw: 쓰기 **전에** 떠 둔 컬럼 값.
+        order: 새 값을 이미 넣은 주문.
+        field: 요청에 온 칸 이름.
+        before_raw: 새 값을 넣기 **전에** 떠 둔 칸 값.
 
     Returns:
-        ``{'path','before','after','op'}`` 또는 값이 그대로면 ``None``.
+        ``{'path','before','after','op'}``. 값이 그대로면 ``None``.
     """
     path = _LEDGER_FLAT_PATHS.get(field)
     if not path:

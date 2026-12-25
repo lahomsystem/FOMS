@@ -134,20 +134,20 @@ def find_open_orders_for_customer(
 
 
 def created_event_payload(db: Any, order: Any, payload: dict[str, Any]) -> dict[str, Any]:
-    """``ORDER_CREATED`` payload 에 그 순간 같은 고객의 진행 중 주문 번호(``open_order_ids``)를 더한다.
+    """``ORDER_CREATED`` 기록에 그때 같은 고객의 진행 중 주문 번호(``open_order_ids``)를 더한다.
 
-    4~8주 뒤 "진행 중 주문이 있는데도 새로 만든 주문" 수를 여기서 센다(M17). 화면이 없는 길(채널톡 ·
-    협력사 · 옛 폼 · 네이버)도 같은 기록을 남긴다. 찾기가 실패해도 주문 생성은 막지 않는다 — 그때는
-    열쇠를 넣지 않아 "없었다"(빈 목록)와 "못 셌다"(열쇠 없음)를 가른다.
+    "진행 중 주문이 있는데도 새로 만든 주문" 수를 이 값으로 센다. 화면 없이 들어오는 주문(채널톡 · 협력사 ·
+    옛 폼 · 네이버)도 똑같이 남긴다. 찾기가 실패해도 주문 만들기는 막지 않고, 그때는 열쇠를 넣지 않아
+    "없었다"(빈 목록)와 "못 셌다"(열쇠 없음)를 가른다.
 
-    찾기는 연결 단계 저장점 안에서 돈다 — PostgreSQL 은 SQL 오류 하나로 트랜잭션 전체가 깨지므로 그 저장점만
-    되돌려 주문 생성을 이어 간다. ``Session.begin_nested()`` 는 저장점을 열기 전에 flush 하므로 쓰지 않는다
-    (초안 승격 길은 바꾼 칸을 아직 flush 하지 않은 채 여기를 부른다).
+    찾기는 연결의 저장점 안에서 돈다. PostgreSQL 은 SQL 오류 하나로 트랜잭션 전체가 깨지므로 그 저장점만
+    되돌리고 이어 간다. ``Session.begin_nested()`` 는 저장점을 열기 전에 flush 하므로 쓰지 않는다
+    (초안을 정식 주문으로 바꾸는 길은 바꾼 칸을 아직 flush 하지 않은 채 여기를 부른다).
 
     Args:
-        db: 주문을 만드는 세션(자동 flush 없이 읽는다 — 만드는 중인 줄을 중간에 밀어 넣지 않는다).
-        order: 방금 만든(또는 승격하는) 주문. ``phone`` · ``address`` · ``id`` 를 읽는다.
-        payload: 원래 payload.
+        db: 주문을 만드는 세션. 자동 flush 없이 읽어, 만드는 중인 줄을 중간에 밀어 넣지 않는다.
+        order: 방금 만든 주문. ``phone`` · ``address`` · ``id`` 를 읽는다.
+        payload: 원래 기록 내용.
 
     Returns:
         ``open_order_ids`` 가 더해진 새 dict.

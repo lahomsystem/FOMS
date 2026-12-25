@@ -16,7 +16,7 @@ DONE_STAGE_CODES = (
     "COMPLETED", "AS_COMPLETED", '"COMPLETED"', '"AS_COMPLETED"', "완료", "AS완료", '"완료"', '"AS완료"',
 )
 
-#: 전화 축 한 번호당 읽는 줄 상한.
+#: 전화번호 하나로 찾을 때 읽는 주문 수의 상한.
 _PHONE_SCAN_CAP = 50
 
 #: 주소 축이 읽는 줄 상한 — 도로명 포함 검색이라 같은 길의 다른 집이 섞여 들어온다.
@@ -33,7 +33,7 @@ _COLUMNS = (
 
 
 def read_open_orders(exclude_order_id: Optional[int], scope_clause: Any):
-    """진행 중 주문 고르기(칸만) — 부르는 쪽이 축 조건 · 상한을 더한다."""
+    """진행 중 주문 고르기(칸만) — 전화 · 주소 조건과 상한은 부르는 쪽이 더한다."""
     stmt = select(*_COLUMNS).where(
         Order.active_filter(),
         Order.is_erp_order.is_(True),

@@ -58,7 +58,7 @@ class Approval:
 def refuse_approval(approval: Approval) -> Optional[Answer]:
     """승인을 막을 까닭이 있으면 그 답을, 없으면 None 을 돌려준다. ``approval`` 에 단계와 quest 를 채운다.
 
-    차례가 곧 규칙이다. 관리자 뚫기 권한은 업무 게이트보다 먼저 봐서 비관리자가 정확한 거절을 받고,
+    차례가 곧 규칙이다. 관리자 넘기기 권한을 업무 조건보다 먼저 봐야 관리자가 아닌 사람이 정확한 거절을 받고,
     최종 도면은 승인 권한 뒤에 봐서 넘길 권한이 없는 사람은 403 을 받는다.
     """
     for check in (
@@ -72,7 +72,7 @@ def refuse_approval(approval: Approval) -> Optional[Answer]:
 
 
 def _check_admin_override(approval: Approval) -> Optional[Answer]:
-    """관리자 뚫기 요청의 모양 · 권한 · 사유. ``emergency_override``(권한 소유 축)와는 서로 독립이다."""
+    """관리자 넘기기 요청의 모양 · 권한 · 사유를 본다. 남의 팀 몫을 대신 승인하는 ``emergency_override`` 와는 따로 논다."""
     refused = admin_override_error(approval.user, approval.payload)
     if refused is not None:
         log_admin_override_denied(
@@ -118,7 +118,7 @@ def _check_command_stage(approval: Approval) -> Optional[Answer]:
 
 
 def _punch_or_refuse(approval: Approval, block: GateBlock) -> Optional[Answer]:
-    """도면 게이트에 걸렸을 때 관리자면 건너뛴 검사로 적고, 아니면 거절한다."""
+    """도면 조건에 걸렸을 때 관리자면 건너뛴 검사로 적고, 아니면 거절한다."""
     if approval.admin_override is None:
         return {
             'success': False, 'code': block.code,

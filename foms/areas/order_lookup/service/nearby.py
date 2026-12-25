@@ -17,7 +17,7 @@ from foms.services.schedule_recommendations import (
     resolve_nearby_start_coordinates,
 )
 
-#: 후보 종류. 기본은 시공(기존 계약 불변), 실측은 영업 전달 배정용이다.
+#: 후보 종류. 기본은 시공이고, 실측은 영업에 넘길 사람을 정할 때 쓴다.
 NEARBY_KINDS = ("construction", "measurement")
 
 #: 실측 후보는 건수가 많아 경로 계산에 반드시 타임아웃을 건다.
@@ -78,15 +78,15 @@ def _distance_payload(
 
 
 def nearby_orders_response(args, *, log_warning, encode):
-    """Build the `/api/orders/nearby` response.
+    """``/api/orders/nearby`` 의 답을 만든다.
 
-    Query params(``args``):
+    주소 뒤에 붙는 값(``args``):
         address: 기준 주소(필수).
         kind: ``construction``(기본) | ``measurement``. 그 외 값은 400.
-        exclude_id / date / lat / lng: 기존 계약과 동일.
+        exclude_id · date · lat · lng: 뺄 주문 번호 · 날짜 · 좌표.
 
     Returns:
-        (``encode`` 를 거친 답, 상태 번호). 성공 시 기존 키 + ``parcel_suggested``.
+        (``encode`` 를 거친 답, 상태 번호). 성공한 답에는 ``parcel_suggested`` 도 들어간다.
         ``encode`` 가 실패해도 대신 답으로 넘어가도록 답을 바꾸는 일까지 여기서 감싼다.
     """
     target_address = args.get("address", "").strip()

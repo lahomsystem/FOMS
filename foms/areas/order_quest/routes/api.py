@@ -38,9 +38,9 @@ def api_order_quest_create(order_id: int) -> Any:
 @login_required
 @role_required(['ADMIN', 'MANAGER', 'STAFF'])
 def api_order_quest_approve(order_id):
-    """팀별/담당자 Quest 승인 — 요청 본문 · 세션 사용자 · ``Idempotency-Key`` 머리글을 읽어 본체에 넘긴다.
+    """팀별 · 담당자 quest 승인. 본문 · 로그인한 사람 · ``Idempotency-Key`` 머리글을 읽어 본체에 넘긴다.
 
-    본체는 :func:`approve_quest_from_payload`(승인 대기 '단계 넘기기' 실행기와 같은 본체 — D206).
+    본체 :func:`approve_quest_from_payload` 는 승인 대기의 '단계 넘기기' 실행기도 함께 쓴다.
     """
     body, status = approve_quest_from_payload(
         order_id, request.get_json(silent=True) or {}, session.get('user_id'), session.get('username'),

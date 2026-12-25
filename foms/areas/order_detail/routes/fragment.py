@@ -14,17 +14,15 @@ from models import Order
 
 @login_required
 def order_timeline_fragment(order_id: int) -> Any:
-    """주문 360° 8단계 타임라인 fragment (모바일 v2 타임라인 바텀시트 · 읽기 전용).
+    """휴대폰의 주문 진행 창에 넣는 8단계 타임라인 조각(보기만 한다).
 
-    로그인 사용자면 누구나 조회 가능(기존 erp_order_mobile_detail·events.py의
-    주문 열람 계약과 동일). ERP 주문·미삭제 건이 아니면 404. 이벤트/생성자
-    조회는 load_order_timeline(단일 쿼리+배치 조회, N+1 없음)으로 공용화됐다.
+    로그인한 사람이면 누구나 본다. 주문 상세 화면과 같은 기준이다. 없거나 지웠거나 ERP 주문이 아니면 404 다.
 
     Args:
-        order_id: 주문 PK.
+        order_id: 주문 번호.
 
     Returns:
-        타임라인 HTML fragment 응답(no-store, X-FOMS-Fragment).
+        타임라인 HTML 조각. 브라우저가 담아 두지 않게 하고 ``X-FOMS-Fragment`` 머리글을 붙인다.
     """
     db = get_db()
     order = (

@@ -34,16 +34,16 @@ RESTORABLE_PATHS: frozenset[str] = frozenset({
     "shipment.trip",
 })
 
-#: 원장이 절단한 값에 붙이는 표시(``structured_diff._clip``).
+#: 바뀐 기록에서 길어서 잘린 값에 붙이는 표시(``structured_diff._clip``).
 TRUNCATION_MARK = "…"
 
 
 class RestoreRejected(Exception):
-    """이 원장 행은 안전하게 되돌릴 수 없다.
+    """이 바뀐 기록은 안전하게 되돌릴 수 없다.
 
     Attributes:
-        message: 사용자 표시 메시지.
-        status_code: HTTP 상태(경로/값 문제는 400, 후속 변경 충돌은 409).
+        message: 화면에 보일 글.
+        status_code: HTTP 상태 번호(자리나 값이 문제면 400, 그 뒤에 또 바뀌었으면 409).
     """
 
     def __init__(self, message: str, status_code: int = 400) -> None:
@@ -53,7 +53,7 @@ class RestoreRejected(Exception):
 
 
 def _is_truncated(value: str | None) -> bool:
-    """원장 값이 절단됐는지 판정한다."""
+    """기록된 값이 길어서 잘렸는지 본다."""
     return isinstance(value, str) and value.endswith(TRUNCATION_MARK)
 
 
@@ -79,12 +79,12 @@ def write_path(sd: dict[str, Any], path: str, value: str | None) -> None:
 
 
 def plan_restore(row: OrderFieldChange, sd: dict[str, Any]) -> dict[str, Any]:
-    """원장 행 하나에 대한 복원안을 만든다(쓰지 않는다 — 판정만).
+    """바뀐 기록 한 줄을 어떻게 되돌릴지 정한다. 저장은 하지 않는다.
 
-    :param row: 되돌릴 원장 행.
-    :param sd: 대상 주문의 현재 ``structured_data``.
+    :param row: 되돌릴 바뀐 기록.
+    :param sd: 주문의 지금 ``structured_data``.
     :return: ``{'path', 'before', 'after', 'current'}``.
-    :raises RestoreRejected: 거부 조건 4개 중 하나라도 걸렸을 때.
+    :raises RestoreRejected: 되돌리면 안 되는 까닭이 하나라도 있을 때.
     """
     path = row.path or ""
     if (row.path_template or path) not in RESTORABLE_PATHS:
@@ -114,10 +114,10 @@ def plan_restore(row: OrderFieldChange, sd: dict[str, Any]) -> dict[str, Any]:
 
 
 def describe_restorability(row: OrderFieldChange, sd: dict[str, Any]) -> dict[str, Any]:
-    """화면이 버튼을 켤지 끌지 판단할 정보를 만든다(예외를 던지지 않는다).
+    """화면이 되돌리기 단추를 켤지 끌지 정할 값을 만든다. 예외를 던지지 않는다.
 
-    :param row: 원장 행.
-    :param sd: 현재 ``structured_data``.
+    :param row: 바뀐 기록 한 줄.
+    :param sd: 주문의 지금 ``structured_data``.
     :return: ``{'restorable': bool, 'reason': str | None}``.
     """
     try:

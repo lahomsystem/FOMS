@@ -119,7 +119,7 @@ def log_call_response(
     """
     db: Session = get_db()
 
-    # 요청을 앞에서 막는 가드가 꺼진 환경(시험 등)에서도 권한은 여기서 늘 본다.
+    # 요청을 앞에서 막는 문지기가 꺼진 환경(시험 등)에서도 권한은 여기서 늘 본다.
     decision = evaluate_policy(POLICY_REGISTRY[CALL_LOG_POLICY_ID], get_user_by_id(user_id))
     if not decision.allowed:
         return _denied(decision.reason, decision.code, decision.status)

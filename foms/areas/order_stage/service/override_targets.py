@@ -61,7 +61,7 @@ CS_COMPLETE_ADMIN_HINT = "강제 완료는 관리자 권한이 필요합니다."
 
 
 class OverrideTargetError(Exception):
-    """확장 목표 실행이 계약상 거부된 경우(HTTP 상태·코드를 함께 들고 다닌다)."""
+    """본 단계 밖의 목표(AS · 삭제)로 보내기가 거절됐다. HTTP 상태 번호와 오류 코드를 함께 담는다."""
 
     def __init__(self, message: str, *, status: int = 400, code: str = "OVERRIDE_TARGET"):
         super().__init__(message)
@@ -79,10 +79,10 @@ def _refusal(code: str, text: str, status: int) -> Answer:
 
 
 def classify_override_target(raw: Any) -> tuple[Optional[str], Optional[str]]:
-    """``to_stage`` 를 (목표 코드, 갈래) 로 분류한다.
+    """``to_stage`` 를 (목표 코드, 갈래) 로 나눈다.
 
     Args:
-        raw: 요청의 ``to_stage`` 원값.
+        raw: 요청에 온 ``to_stage`` 값 그대로.
 
     Returns:
         (코드, ``MAIN``/``AS``/``DELETE``). 알 수 없는 목표면 ``(None, None)``.

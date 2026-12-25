@@ -68,7 +68,7 @@ def approve_quest_from_payload(
 ) -> Answer:
     """팀별 · 담당자 quest 를 승인하고, 승인이 다 모이면 다음 단계로 넘긴다.
 
-    승인 주소와 승인 대기 실행기가 같은 본체를 부른다. 로그인 · 역할 · 주문 정책 가드는 부르는 쪽 몫이다.
+    승인 주소와 승인 대기 실행기가 같은 본체를 부른다. 로그인 · 역할 · 주문을 고칠 권한은 부르는 쪽이 먼저 본다.
 
     Args:
         order_id: 대상 주문 번호.
@@ -287,7 +287,7 @@ def _commit_and_notify(approval: Approval, transition: Optional[TransitionResult
 
 
 def _log_measure_done(approval: Approval, change_set: str) -> None:
-    """실측완료를 켠 것을 감사에 남긴다. 원장과 같은 묶음 번호라야 관리자 감사 화면이 둘을 잇는다."""
+    """실측완료를 켠 것을 감사에 남긴다. 바뀐 기록과 묶음 번호가 같아야 관리자 감사 화면이 둘을 잇는다."""
     order = approval.order
     context = order_audit_context(order)
     log_access(

@@ -63,7 +63,7 @@ class StatusWrite:
 def override_or_refusal(
     db: Any, order: Order, order_id: Any, user: Any, body: dict[str, Any],
 ) -> tuple[Answer | None, AdminOverride | None]:
-    """``(거절, 뚫기 결정)``. 업무 문보다 먼저 본다. 그래야 관리자가 아닌 사람이 정확한 까닭을 받는다."""
+    """``(거절, 관리자 넘기기 결정)``. 업무 조건보다 먼저 본다. 그래야 관리자가 아닌 사람이 정확한 까닭을 받는다."""
     denied = admin_override_error(user, body)
     if denied is not None:
         # 거절된 뚫기는 주문 이력이 아니라 감사 기록에만 남는다.

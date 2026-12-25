@@ -44,7 +44,7 @@ def _apply_erp_order_display_overrides(
     measurement_time,
     scheduled_date,
 ):
-    """Overlay ERP Order structured-data fields on top of the flat legacy columns."""
+    """주문 문서(structured_data)의 값을 주문 칸에서 읽은 값 위에 덮어쓴다."""
     structured_data = getattr(order, "structured_data", None)
     if not (is_erp_order_record(order) and isinstance(structured_data, dict)):
         return customer_name, phone, address, product, measurement_date, measurement_time, scheduled_date
@@ -82,7 +82,7 @@ def _build_start_date_value(order, measurement_date, scheduled_date):
 
 
 def _build_status_time_map(order, measurement_time):
-    """Return the time-map that mirrors the legacy calendar surface."""
+    """달력에서 주문 상태마다 보일 시간을 적은 표를 돌려준다."""
     return {
         "RECEIVED": getattr(order, "received_time", None),
         "MEASURED": measurement_time,

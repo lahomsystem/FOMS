@@ -34,9 +34,9 @@ def _expected_version() -> tuple[Optional[int], bool]:
 
 
 def _override_or_denial(db: Any, order_id: int, user: Any, body: dict[str, Any]) -> tuple[Any, Any]:
-    """``(거절 응답, 뚫기 결정)``. 거절이면 거절 기록을 남긴다.
+    """``(거절 응답, 관리자 넘기기 결정)``. 거절이면 거절 기록을 남긴다.
 
-    권한은 업무 문보다 먼저 본다. 그래야 관리자가 아닌 사람이 정확한 까닭을 받는다.
+    권한은 업무 조건보다 먼저 본다. 그래야 관리자가 아닌 사람이 정확한 까닭을 받는다.
     """
     err = admin_override_error(user, body)
     if err is not None:

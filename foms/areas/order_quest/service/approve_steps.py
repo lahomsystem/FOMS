@@ -66,15 +66,14 @@ def _has_measurement_checklist(order) -> bool:
 
 
 def _idempotency_key(body, header=None):
-    """요청 idempotency key(헤더 우선, body fallback, ≤64자). 없으면 None(중복제거 안 함).
+    """같은 요청이 두 번 온 것을 알아볼 키(64자까지). 머리글을 먼저 보고 없으면 본문을 본다.
 
     Args:
-        body: 요청 JSON dict.
-        header: ``Idempotency-Key`` 머리글 값 — 길 껍데기가 읽어 넘긴다(본체는 요청을 읽지 않는다).
-            승인 대기 실행기는 넘기지 않는다(본문 ``idempotency_key`` 만 쓴다).
+        body: 요청 본문.
+        header: ``Idempotency-Key`` 머리글 값. 주소 함수가 읽어 넘긴다. 승인 대기 실행기는 넘기지 않는다.
 
     Returns:
-        idempotency key 문자열 또는 None.
+        키 글자. 없으면 None 이고, 그때는 겹친 요청을 거르지 않는다.
     """
     key = header or (body or {}).get("idempotency_key")
     key = str(key).strip() if key is not None else ""
@@ -129,16 +128,16 @@ def already_transitioned_into(sd, current_stage_code: str) -> bool:
 
 
 def complete_cs_after_approve(db, order, user, user_id, payload, idempotency_header=None):
-    """CS 최종 승인 뒤 같은 tx 에서 최종 완료(CS_COMPLETE)까지 보낸다.
+    """CS 최종 승인 뒤 같은 트랜잭션에서 최종 완료(CS_COMPLETE)까지 보낸다.
 
-    완료 정본 경로 :func:`complete_order_as_cs` 를 그대로 탄다(attempt 봉인·history·감사).
-    보류·진행 중 AS·ERP 수정 권한 없음은 승인을 실패시키지 않는다 — 승인 기록은 유효하고
-    단계만 CS 에 남긴다. 화면이 사유를 보여 주도록 ``blocked`` 를 돌려준다.
-    ``idempotency_header`` 는 본체가 받은 ``Idempotency-Key`` 머리글 값(:func:`_idempotency_key`).
+    :func:`complete_order_as_cs` 를 그대로 불러 시공 기록 마감 · 이력 · 감사가 모두 남는다.
+    보류 · 진행 중 AS · ERP 수정 권한 없음은 승인을 실패시키지 않는다. 승인은 그대로 두고 단계만 CS 에
+    남기며, 화면이 까닭을 보여 주도록 ``blocked`` 를 돌려준다.
+    ``idempotency_header`` 는 ``Idempotency-Key`` 머리글 값이다(:func:`_idempotency_key`).
 
     Returns:
-        ``(completed, blocked, refusal)``. ``refusal`` 은 ``(본문, 상태 번호)`` 이고, 있으면 전이가
-        실패해 rollback 된 것이므로 그대로 답해야 한다.
+        ``(completed, blocked, refusal)``. ``refusal`` 은 ``(본문, 상태 번호)`` 이고, 있으면 단계 바꾸기가
+        실패해 이미 되돌린 것이므로 그대로 답해야 한다.
     """
     if not can_edit_erp(user):
         return False, {'code': 'NO_COMPLETE_PERMISSION',
@@ -181,7 +180,7 @@ def transition_error_response(exc: Exception) -> tuple[dict[str, Any], int]:
 
 
 def advance_after_approve(db, order, user_id, payload, idempotency_header, reason, now, drawing_gate_waived):
-    """quest 완료에 따른 단계 전이를 정본 서비스에 맡긴다. 전이 결과(없으면 None)를 돌려준다."""
+    """quest 가 끝나면 단계 바꾸기를 전담 함수에 맡기고, 그 결과(없으면 None)를 돌려준다."""
     return advance_stage_on_quest_completion(
         db,
         order_id=order.id,
@@ -336,7 +335,7 @@ def complete_quest_record(sd, quest_index, current_quest, is_complete, current_s
 
 
 def mark_measure_done_after_approve(db, order, user_id, auto_transitioned, current_stage_code):
-    """실측→도면 전이가 실제로 일어났으면 실측완료 표시를 켠다. 원장 묶음 번호(없으면 None)를 돌려준다."""
+    """실측에서 도면으로 정말 넘어갔으면 실측완료 표시를 켠다. 바뀐 기록의 묶음 번호(없으면 None)를 돌려준다."""
     checklist_change_set = None
     if (
         auto_transitioned
@@ -349,7 +348,7 @@ def mark_measure_done_after_approve(db, order, user_id, auto_transitioned, curre
             actor_user_id=user_id,
             change_set_id=checklist_change_set,
         ):
-            # 이미 켜져 있었다 — 원장 행이 없으므로 감사 헤더도 남기지 않는다.
+            # 이미 켜져 있었다. 바뀐 기록이 없으니 감사 줄도 남기지 않는다.
             checklist_change_set = None
     return checklist_change_set
 
