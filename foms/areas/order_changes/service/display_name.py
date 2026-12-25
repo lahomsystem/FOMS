@@ -1,57 +1,64 @@
 """주문을 사람이 알아볼 이름으로 부른다."""
 
+from __future__ import annotations
 
-def get_order_display_name(order):
-    """로그 카드에 표시할 주문명(고객명)을 최대한 정확히 추출."""
+from typing import Any
+
+#: 시험 삼아 넣던 때의 이름. 손님 이름으로 보지 않는다.
+_GENERIC_NAMES = frozenset({'erp beta', 'erp_beta', 'beta'})
+
+
+def get_order_display_name(order: Any) -> str:
+    """손님 이름이 적힐 만한 자리를 차례로 보고 처음 나온 이름을 준다. 없으면 주문 번호로 부른다."""
     if not order:
         return ''
-
-    generic_names = {'erp beta', 'erp_beta', 'beta'}
-
-    def _clean_text(value):
-        if value is None:
-            return ''
-        text = str(value).strip()
-        if not text:
-            return ''
-        if text.lower() in generic_names:
-            return ''
-        return text
-
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    customer = sd.get('customer') if isinstance(sd.get('customer'), dict) else {}
-    orderer = sd.get('orderer') if isinstance(sd.get('orderer'), dict) else {}
-    contact = sd.get('contact') if isinstance(sd.get('contact'), dict) else {}
-    order_node = sd.get('order') if isinstance(sd.get('order'), dict) else {}
-    parties = sd.get('parties') if isinstance(sd.get('parties'), dict) else {}
-    parties_customer = parties.get('customer') if isinstance(parties.get('customer'), dict) else {}
-    parties_orderer = parties.get('orderer') if isinstance(parties.get('orderer'), dict) else {}
-    parties_buyer = parties.get('buyer') if isinstance(parties.get('buyer'), dict) else {}
-    parties_manager = parties.get('manager') if isinstance(parties.get('manager'), dict) else {}
+    for candidate in [*_party_names(sd), *_older_names(sd), order.customer_name]:
+        name = _clean_text(candidate)
+        if name:
+            return name
+    return f'주문 #{order.id}'
 
-    candidates = [
-        parties_customer.get('name'),
-        parties_customer.get('customer_name'),
-        # 주문한 사람이 발주사(라홈)보다 앞선다 — parties.orderer 는 발주처 이름이라
-        # 카드 제목이 전부 '라홈'이 돼 버린다(ORDERER-AXIS-01).
-        parties_buyer.get('name'),
-        parties_orderer.get('name'),
-        parties_manager.get('name'),
+
+def _clean_text(value: Any) -> str:
+    """앞뒤 빈칸을 뗀 이름. 이름으로 볼 수 없으면 빈 글자."""
+    text = '' if value is None else str(value).strip()
+    return '' if text.lower() in _GENERIC_NAMES else text
+
+
+def _part(holder: dict[str, Any], key: str) -> dict[str, Any]:
+    """안쪽 묶음을 꺼낸다. 묶음이 아니면 빈 것을 준다."""
+    value = holder.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def _party_names(sd: dict[str, Any]) -> list[Any]:
+    """주문에 얽힌 사람들의 이름."""
+    parties = _part(sd, 'parties')
+    customer = _part(parties, 'customer')
+    return [
         customer.get('name'),
         customer.get('customer_name'),
-        orderer.get('name'),
-        contact.get('name'),
+        # 발주사는 여러 주문이 같으니 주문한 사람을 먼저 본다
+        _part(parties, 'buyer').get('name'),
+        _part(parties, 'orderer').get('name'),
+        _part(parties, 'manager').get('name'),
+    ]
+
+
+def _older_names(sd: dict[str, Any]) -> list[Any]:
+    """예전 주문이 이름을 적던 자리."""
+    customer = _part(sd, 'customer')
+    return [
+        customer.get('name'),
+        customer.get('customer_name'),
+        _part(sd, 'orderer').get('name'),
+        _part(sd, 'contact').get('name'),
         sd.get('client_name'),
         sd.get('client'),
         sd.get('name'),
         sd.get('customer'),
         sd.get('customer_name'),
         sd.get('orderer_name'),
-        order_node.get('customer_name'),
-        order.customer_name,
+        _part(sd, 'order').get('customer_name'),
     ]
-    for candidate in candidates:
-        name = _clean_text(candidate)
-        if name:
-            return name
-    return f'주문 #{order.id}'

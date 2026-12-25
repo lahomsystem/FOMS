@@ -1,0 +1,26 @@
+{
+  "api_order_events": {
+    "why": "DB 를 읽는 줄을 queries 로, 답의 모양을 만드는 줄을 service 로 옮겼다",
+    "test": "tests/areas/order_changes/test_same_g1a.py::test_events"
+  },
+  "api_order_field_changes": {
+    "why": "묶음 고르기 · 칸 읽기 · 겹치는 금액 줄 숨기기 · 글 만들기를 함수로 나누고 DB 를 읽는 줄은 queries 로 옮겼다",
+    "test": "tests/areas/order_changes/test_same_g1a.py::test_field_changes"
+  },
+  "api_set_order_change_reason": {
+    "why": "찾기 · 까닭 붙이기 · 기록 남기기를 service 의 함수로 나눴다. 본문은 옛것처럼 주문과 직원을 찾은 뒤에 읽는다",
+    "test": "tests/areas/order_changes/test_same_g1a.py::test_set_reason"
+  },
+  "get_order_display_name": {
+    "why": "이름이 적힐 만한 자리의 목록과 빈칸 떼기를 함수로 나눴다",
+    "test": "tests/areas/order_changes/test_same_g1a.py::test_display_name_each_place"
+  },
+  "_FIELD_CHANGE_SET_LIMIT": {
+    "why": "한 번에 보여 주는 저장 묶음 수. 주소가 아니라 칸을 읽는 규칙이 쓰는 값이라 service/field_history.py 로 옮겼다. 값은 같다",
+    "test": "tests/areas/order_changes/test_same_g1a.py::test_field_changes_limits_are_the_same"
+  },
+  "_FIELD_CHANGE_ROW_LIMIT": {
+    "why": "묶음 하나에서 보여 주는 칸 수. 주소가 아니라 칸을 읽는 규칙이 쓰는 값이라 service/field_history.py 로 옮겼다. 값은 같다",
+    "test": "tests/areas/order_changes/test_same_g1a.py::test_field_changes_limits_are_the_same"
+  }
+}
