@@ -2043,7 +2043,7 @@ index 000000000..f16c705de
 +}
 diff --git a/frontend/order_edit/shared/date-pickers.ts b/frontend/order_edit/shared/date-pickers.ts
 new file mode 100644
-index 000000000..301521899
+index 000000000..8546968d9
 --- /dev/null
 +++ b/frontend/order_edit/shared/date-pickers.ts
 @@ -0,0 +1,116 @@
@@ -2147,7 +2147,7 @@ index 000000000..301521899
 +    attachPicker(document.getElementById('erp-construction-date'), '_erpConstructionDatePicker', erpConstructionCountOptions('days'));
 +    bindOpenButton('erp-measurement-date-open', '_erpMeasurementDatePicker');
 +    bindOpenButton('erp-construction-date-open', '_erpConstructionDatePicker');
-+    if (!measured) return;
++    if (!measured || measured._erpStageSyncBound) return;
 +    measured._erpStageSyncBound = true;
 +    measured.addEventListener('change', syncWorkflowStageByMeasurementDate);
 +    measured.addEventListener('input', syncWorkflowStageByMeasurementDate);
@@ -2313,7 +2313,7 @@ index 000000000..06ff72927
 +}
 diff --git a/tests/frontend/order_edit/e3-8-both.ts b/tests/frontend/order_edit/e3-8-both.ts
 new file mode 100644
-index 000000000..490002981
+index 000000000..5e9c0c627
 --- /dev/null
 +++ b/tests/frontend/order_edit/e3-8-both.ts
 @@ -0,0 +1,236 @@
@@ -2540,7 +2540,7 @@ index 000000000..490002981
 +  <input type="checkbox" id="erp-orderer-direct"><select id="erp-orderer-select"><option value=""></option><option value="라홈">라홈</option><option value="다른곳">다른곳</option></select>
 +  <select id="erp-workflow-stage"><option value=""></option><option value="RECEIVED">접수</option><option value="HAPPYCALL">해피콜</option><option value="MEASURE">실측</option></select>
 +  <input type="checkbox" id="erp-factory2"><input type="checkbox" id="erp-regional-order"><input type="checkbox" id="erp-urgent-flag"><input id="erp-urgent-reason">
-+  <div id="erp-regional-construction-type-wrap"><select id="erp-regional-construction-type"><option value=""></option><option value="하우드 시공">하우드 시공</option><option value="협력사 시공">협력사 시공</option></select></div>
++  <div id="erp-regional-construction-type-field"><select id="erp-regional-construction-type"><option value=""></option><option value="하우드 시공">하우드 시공</option><option value="협력사 시공">협력사 시공</option></select></div>
 +  <textarea id="erp-construction-workers"></textarea><textarea id="erp-free-input"></textarea>
 +  <div id="erp-items">${items}</div><button id="erp-add-item-btn"></button><button id="erp-save-btn"></button><button id="erp-load-btn"></button>
 +  <span id="erp-status-text"></span><div id="erp-attachments-list"></div>
@@ -2555,10 +2555,10 @@ index 000000000..490002981
 +<div id="erpChannelPushPickerModal"><button data-erp-push-kind="drawing"></button><button data-erp-push-kind="as"></button></div>${more}`;
 diff --git a/tests/frontend/order_edit/e3-8.test.ts b/tests/frontend/order_edit/e3-8.test.ts
 new file mode 100644
-index 000000000..cc4a45216
+index 000000000..2ebbeadc6
 --- /dev/null
 +++ b/tests/frontend/order_edit/e3-8.test.ts
-@@ -0,0 +1,556 @@
+@@ -0,0 +1,623 @@
 +/** 주문서 올리기 · 보낼 글 · 채널톡 전송 · 실측 일정이 옛 스크립트와 같은지 본다. */
 +import { expect, it, vi } from 'vitest';
 +import { asked } from './old-shared';
@@ -2682,12 +2682,13 @@ index 000000000..cc4a45216
 +it('발주사를 고르거나 직접 적는다', async () => {
 +  for (const html of [paper(), paper({ id: 0, draft: true })]) {
 +    await same(html, then((desk) => {
++      el('#erp-orderer').addEventListener('input', () => { asked.push(['글 적음']); });
 +      put('#erp-orderer-select', '다른곳', 'change'); desk.shot('고름');
 +      put('#erp-orderer-select', '라홈', 'change'); desk.shot('되돌림');
 +      tick('#erp-orderer-direct', true); desk.shot('직접');
 +      put('#erp-orderer', '새 발주사'); desk.shot('적음');
 +      put('#erp-orderer', '라홈', 'change');
-+    }), LOADED);
++    }), { ...LOADED, page: { ErpSpecCalc: { refreshForOrderer: () => { asked.push(['규격 셈 다시']); } } } });
 +  }
 +});
 +
@@ -2736,7 +2737,8 @@ index 000000000..cc4a45216
 +});
 +
 +it('금액을 적으면 남은 금액을 다시 셈한다', async () => {
-+  await same(paper(), then((desk) => {
++  const coin = '<button class="erp-payment-confirm-btn" data-payment-type="deposit" data-confirmed="1"><img class="erp-custom-payment-icon"></button>';
++  await same(paper({ more: coin }), then((desk) => {
 +    for (const id of ['deposit', 'discount']) { put(`#erp-${id}-amount`, '250000'); tell(`#erp-${id}-amount`, 'blur'); desk.shot(id); }
 +  }), LOADED);
 +});
@@ -3017,7 +3019,7 @@ index 000000000..cc4a45216
 +    tick('#erp-factory2', true);
 +    await desk.settle(30000); desk.shot('30초');
 +    await desk.swap('<p>다른 화면</p>'); await desk.settle(60000); desk.shot('떠남');
-+    await desk.swap(paper());
++    await desk.swap(paper()); await desk.settle(31000);
 +  }), world(SENT, { answers: { '/measurement/summary': DAYS } }));
 +  expect(last(shots)?.html).toContain('홍길동');
 +});
@@ -3049,13 +3051,12 @@ index 000000000..cc4a45216
 +});
 +
 +it('품목이 둘인데 하나만 적었거나, 규격을 한 칸에 적었거나, 잔금이 없을 때의 보낼 글', async () => {
-+  const item = { product_name: '붙박이장', spec_width: '2400', price: 100000 };
-+  const paid = { payment: { deposit_amount: 100000, cash_receipt: '010-0000-0000' } };
-+  for (const more of [{ items: [item, {}] }, { items: [item], ...paid }, { items: [item, item], ...paid }]) {
-+    await same(paper(), then(() => {
-+      press('#erp-gen-text-btn');
-+    }), { answers: { '/structured': answer(more) } });
-+  }
++  const { text } = await same(paper(), then((desk) => {
++    press('#erp-add-item-btn'); press('#erp-gen-text-btn'); desk.shot('둘째는 빈 줄');
++    put('#erp-cash-receipt', '010-0000-0000'); put('#erp-deposit-amount', '1000000'); press('#erp-gen-text-btn'); desk.shot('잔금 없음');
++    put('#erp-deposit-amount', '900000'); press('#erp-gen-text-btn');
++  }), LOADED);
++  expect(text).toContain('1.\\n제품명 : 붙박이장');
 +  const { shots } = await same(paper(), then(() => {
 +    el<HTMLElement>('.erp-item-row').insertAdjacentHTML('beforeend', '<input data-erp="spec" value="3자 반">');
 +    press('#erp-gen-text-btn');
@@ -3090,6 +3091,7 @@ index 000000000..cc4a45216
 +it('새 주문 탭으로 돌아오면 고른 파일은 비우고 고른 단계는 둔다', async () => {
 +  for (const stage of ['MEASURE', 'HAPPYCALL', 'RECEIVED', '']) {
 +    await same(paper({ id: 0, draft: true }), then(async (desk) => {
++      say('#erp-orderer-select', '라홈');
 +      say('#erp-workflow-stage', stage);
 +      Object.defineProperty(el('#erp-attachments-input'), 'value', { configurable: true, get: () => '도면.png', set: (next: string) => { asked.push(['파일 칸', next]); } });
 +      tell('#erp-order-tab', 'shown.bs.tab');
@@ -3114,4 +3116,69 @@ index 000000000..cc4a45216
 +    expect(parts.erpAppendConversionFreeInputBlock('앞\n', text)).toBe(old.erpAppendConversionFreeInputBlock?.('앞\n', text));
 +    expect(parts.erpAppendConversionTextLine('앞\n', '이름', text)).toBe(old.erpAppendConversionTextLine?.('앞\n', '이름', text));
 +  }
++});
++
++it('저장된 주문을 열면 발주사에 맞춰 규격 셈을 다시 한다', async () => {
++  const page = { ErpSpecCalc: { refreshForOrderer: () => { asked.push(['규격 셈 다시']); } } };
++  const { text } = await same(paper({ tab: '' }), opened, { page });
++  expect(text).toContain('규격 셈 다시');
++});
++
++it('지방주문을 끄면 시공 방법을 지우고 상차일 칸을 숨긴다', async () => {
++  const html = paper({ more: '<div id="erp-partner-load-date-field"></div>' });
++  const { shots } = await same(html, then((desk) => {
++    tick('#erp-regional-order', true);
++    put('#erp-regional-construction-type', '협력사 시공', 'change'); desk.shot('협력사');
++    put('#erp-regional-construction-type', '하우드 시공', 'change'); desk.shot('하우드');
++    put('#erp-regional-construction-type', '협력사 시공', 'change');
++    tick('#erp-regional-order', false); desk.shot('끔');
++  }), LOADED);
++  const kinds = shots.map(({ cells }) => cells.find(([id]: unknown[]) => id === 'erp-regional-construction-type')?.[1]);
++  expect(kinds.slice(-3)).toEqual(['하우드 시공', '', '']);
++});
++
++it('전화번호와 미리 그려진 품목의 값은 적는 대로 꼴을 맞춘다', async () => {
++  const items = '<div class="erp-item-row"><input data-erp="price" id="price"></div>';
++  const { shots } = await same(paper({ id: 0, draft: true, items }), then((desk) => {
++    put('#erp-customer-phone', '01000000000'); desk.shot('전화');
++    put('#price', '1200000'); tell('#price', 'blur');
++  }));
++  expect(JSON.stringify(last(shots)?.cells)).toContain('010-0000-0000');
++});
++
++it('품목을 더하면 첨부 칸도 다시 그린다', async () => {
++  await same(paper({ more: '<div id="erp-attachments-gallery"></div>' }), then((desk) => {
++    el<HTMLElement>('#erp-attachments-gallery').innerHTML = '옛 그림';
++    press('#erp-add-item-btn'); desk.shot('더함');
++  }), LOADED);
++});
++
++it('AS 접수 창을 묶는다', async () => {
++  const modal = '<div id="asReceiveModal"><textarea id="as-receive-content"></textarea><button id="as-receive-submit-btn"></button></div><button id="as-open" data-erp-as-receive-open data-order-id="7">AS 접수</button>';
++  await same(paper({ more: modal }), then(async (desk) => {
++    press('#as-open'); await desk.settle(); desk.shot('열림');
++    press('#as-receive-submit-btn'); await desk.settle(); desk.shot('빈 접수');
++    put('#as-receive-content', '문이 뻑뻑함'); press('#as-receive-submit-btn'); await desk.settle();
++  }), LOADED);
++});
++
++it('같은 화면을 두 번 묶으라고 해도 묻는 말과 듣는 일은 한 번이다', async () => {
++  await same(paper(), then(async (desk) => {
++    desk.ready(); await desk.settle(); asked.length = 0;
++    tick('#erp-factory2', true);
++    expect(asked.filter(([kind]) => kind === '물음')).toHaveLength(1);
++    el('#erp-measurement-date').addEventListener = (kind: string) => { asked.push(['또 들음', kind]); };
++    tell('#erp-order-tab', 'shown.bs.tab');
++    await desk.settle(); desk.shot('탭');
++  }), LOADED);
++});
++
++it('번호가 생긴 새 주문도 탭으로 돌아오면 빈 접수 시각을 채운다', async () => {
++  const page = { fomsErpAutosave: { isDirty: () => true } };
++  const { shots } = await same(paper({ draft: true }), then(async (desk) => {
++    for (const id of ['date', 'time']) say(`#erp-received-${id}`, '');
++    tell('#erp-order-tab', 'shown.bs.tab');
++    await desk.settle();
++  }), { ...LOADED, page });
++  expect(last(shots)?.cells.find(([id]: unknown[]) => id === 'erp-received-date')?.[1]).toBe('2026-03-05');
 +});

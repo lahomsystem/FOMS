@@ -7,3 +7,6 @@ e4a.test.ts 81개 중 78 통과. 남은 셋 고치는 중. 다음: 틀리게 바
 시험 81개 통과. 다음: 시험 파일 tsc, by_hand, 틀리게 바꿔 보기
 as unknown as 없앰, vitest 81 통과. 다음: by_hand, 틀리게 바꿔 보기, restore.ts 되돌리기
 by_hand 39개 씀, 내 몫 까닭 0줄. 다음: 틀리게 바꿔 보기(원본 사본 /tmp/order-e4a-keep)
+틀리게 159곳 → 100 잡힘(둘은 문법 깨짐). 못 잡은 59곳(/tmp/order-e4a-mut.txt 의 M 줄)을 새 시험 파일 e4a-2.test.ts 로 메우는 중
+e4a-2.test.ts 47개 초록. 이제 못 잡은 59곳+깨진 2곳을 다시 바꿔 봄(/tmp/order-e4a-mut2.txt)
+틀리게: 최종은 /tmp/order-e4a-mut3.txt. 다음은 끝 확인

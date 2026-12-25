@@ -1,0 +1,2039 @@
+# base d9464836fc3ec6ae8adc2f14237db5c99ee43c7a
+diff --git a/frontend/order_detail/panel/entry.ts b/frontend/order_detail/panel/entry.ts
+index 933e151cc..a07c2dafe 100644
+--- a/frontend/order_detail/panel/entry.ts
++++ b/frontend/order_detail/panel/entry.ts
+@@ -1,80 +1,86 @@
+ /** 대시보드에 들어올 때만 스크립트를 싣는다. */
+ 
+-// 싣는 파일 목록의 정본은 templates/partials/shared/js_chains/erp-dashboard-entry.html 이다(주소는 서버가 파일 내용에서 만든다).
+-function chainUrls() {
+-  const holder = document.getElementById('foms-chain-erp-dashboard-entry');
+-  const raw = holder ? (holder.getAttribute('data-urls') || '').trim() : '';
+-  return raw ? raw.split(/\s+/) : [];
++/** 옛 스크립트와 함께 보는 표시. 화면을 갈아 끼워도 남아 같은 파일을 두 번 싣지 않는다. */
++type EntryPage = Window & {
++  __fomsErpDashboardChainLoads?: Record<string, Promise<void>>;
++  __fomsErpDashboardBundlePromise?: Promise<void> | null;
++  __fomsErpDashboardBundleLoaded?: boolean;
++};
++
++const entryPage = (): EntryPage => window;
++
++/** 실을 파일은 js_chains/erp-dashboard-entry.html 에 적혀 있고, 주소는 서버가 파일 내용에서 만든다. */
++function chainUrls(): string[] {
++  const urls = document.getElementById('foms-chain-erp-dashboard-entry')?.getAttribute('data-urls')?.trim();
++  return urls ? urls.split(/\s+/) : [];
+ }
+ 
+-// 파일마다 로드 Promise 를 기억한다. 실패 뒤 다시 부를 때 이미 실행됐거나 받는 중인
+-// 파일은 또 넣지 않는다 — 같은 파일이 두 번 실행되면 전역 리스너가 겹친다.
+-// 기억하는 이름은 ?v= 앞 경로다 — 배포가 끼어 버전이 바뀌어도 같은 파일로 안다.
+-const loads = window.__fomsErpDashboardChainLoads || (window.__fomsErpDashboardChainLoads = {});
++/**
++ * 파일마다 싣는 일을 기억한다. 하나가 실패해 다시 부를 때 이미 돈 파일까지 또 돌면 화면 듣기가 겹친다.
++ * 새로 배포되면 `?v=` 뒤가 바뀌므로 그 앞의 주소로 기억한다.
++ */
++function loads(): Record<string, Promise<void>> {
++  return entryPage().__fomsErpDashboardChainLoads ??= {};
++}
+ 
+-function loadScript(src) {
+-  const path = src.split('?')[0];
+-  if (loads[path]) {
+-    return loads[path];
+-  }
+-  loads[path] = new Promise(function (resolve, reject) {
+-    const s = document.createElement('script');
+-    s.src = src;
+-    // async=false: 한꺼번에 넣어도 실행은 넣은 순서대로(다운로드만 병렬).
+-    s.async = false;
+-    s.onload = function () { resolve(); };
+-    s.onerror = function () {
+-      delete loads[path];
+-      if (s.parentNode) { s.parentNode.removeChild(s); }
++function loadScript(src: string): Promise<void> {
++  const path = src.replace(/\?.*$/s, '');
++  return loads()[path] ??= new Promise((resolve, reject) => {
++    const script = document.createElement('script');
++    script.src = src;
++    // 한꺼번에 받되 넣은 차례대로 돌게 한다.
++    script.async = false;
++    script.onload = () => resolve();
++    script.onerror = () => {
++      delete loads()[path];
++      script.remove();
+       reject(new Error('Failed to load ' + src));
+     };
+-    document.head.appendChild(s);
++    document.head.appendChild(script);
+   });
+-  return loads[path];
+ }
+ 
+-function hasDashboardRoot() {
+-  return !!(document.querySelector('#main-content .erp-dashboard') || document.querySelector('.erp-dashboard'));
++function hasDashboardRoot(): boolean {
++  return document.querySelector('.erp-dashboard') !== null;
+ }
+ 
+-function ensureBundle() {
+-  if (window.__fomsErpDashboardBundleLoaded) {
+-    return Promise.resolve();
+-  }
+-  if (window.__fomsErpDashboardBundlePromise) {
+-    return window.__fomsErpDashboardBundlePromise;
+-  }
+-  if (!hasDashboardRoot()) {
+-    return Promise.resolve();
++/** 하나씩 기다리며 받으면 파일 수만큼 느려지므로 한꺼번에 넣고 모두 끝나기를 기다린다. */
++async function loadAll(urls: string[]): Promise<void> {
++  const page = entryPage();
++  try {
++    await Promise.all(urls.map(loadScript));
++    page.__fomsErpDashboardBundleLoaded = true;
++  } catch (err) {
++    console.error('[erp-dashboard-entry]', err);
++    throw err;
++  } finally {
++    page.__fomsErpDashboardBundlePromise = null;
+   }
++}
++
++function ensureBundle(): void {
++  const page = entryPage();
++  if (page.__fomsErpDashboardBundleLoaded || page.__fomsErpDashboardBundlePromise || !hasDashboardRoot()) return;
+   const urls = chainUrls();
+   if (!urls.length) {
+-    // 목록 조각이 빠진 화면이다. 다 실은 것으로 치지 않고, 화면이 다시 바뀔 때 또 읽는다.
++    // 다 실은 것으로 치지 않는다. 화면이 다시 바뀌면 그때 또 찾는다.
+     console.error('[erp-dashboard-entry] 싣는 파일 목록이 없습니다: #foms-chain-erp-dashboard-entry');
+-    return Promise.resolve();
++    return;
+   }
+-  // 하나씩 기다리며 넣으면 파일 수만큼 왕복이 줄 선다(스테이징 콜드 9개 약 1.0초).
+-  // 한꺼번에 넣고 전부 끝나기를 기다린다. 실행 순서는 async=false 가 지킨다.
+-  window.__fomsErpDashboardBundlePromise = Promise.all(urls.map(loadScript)).then(function () {
+-    window.__fomsErpDashboardBundleLoaded = true;
+-    window.__fomsErpDashboardBundlePromise = null;
+-  }).catch(function (err) {
+-    window.__fomsErpDashboardBundlePromise = null;
+-    console.error('[erp-dashboard-entry]', err);
+-    throw err;
+-  });
+-  return window.__fomsErpDashboardBundlePromise;
++  page.__fomsErpDashboardBundlePromise = loadAll(urls);
+ }
+ 
+-function kick() {
++function kick(): void {
+   ensureBundle();
+ }
+ 
++let started = false;
++
++/** 처음 열 때와 화면을 갈아 끼울 때마다 대시보드가 있는지 본다. */
+ export function startDashboardEntry(): void {
+-  if (document.readyState === 'loading') {
+-    document.addEventListener('DOMContentLoaded', kick);
+-  } else {
+-    kick();
+-  }
++  if (started) return;
++  started = true;
++  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kick);
++  else kick();
+   document.addEventListener('foms:erp-shell-fragment-swapped', kick);
+ }
+diff --git a/frontend/order_detail/panel/quest.ts b/frontend/order_detail/panel/quest.ts
+index 406e0c9b3..86a4436e1 100644
+--- a/frontend/order_detail/panel/quest.ts
++++ b/frontend/order_detail/panel/quest.ts
+@@ -1,136 +1,114 @@
+-/** 할 일 표시와 승인. */
++/** 할 일을 승인한다. */
++import { shell } from '../../shell/bridges/shell';
++import { ask } from '../../shell/hub';
+ import { STAGE_LABELS, TEAM_LABELS, label } from './core';
++import { needed } from './needed';
++import type { OrderId } from './types';
+ 
+-function renderBadges(alerts) {
+-          const a = alerts || {};
+-          const out = [];
+-          if (a.urgent) out.push('<span class="badge bg-danger me-1">긴급</span>');
+-          if (a.drawing_overdue) out.push('<span class="badge bg-danger me-1">도면48h</span>');
+-          if (a.measurement_d4) out.push('<span class="badge bg-warning text-dark me-1">실측D-4</span>');
+-          if (a.construction_d3) out.push('<span class="badge bg-warning text-dark me-1">시공D-3</span>');
+-          if (a.production_d2) out.push('<span class="badge bg-warning text-dark me-1">생산D-2</span>');
+-          return out.join('') || '<span class="text-muted small">경보 없음</span>';
+-        }
++interface ApproveAnswer {
++  success?: boolean;
++  code?: string;
++  message?: string;
++  error?: string;
++  /** 확인은 적었지만 보류나 AS 때문에 완료로 넘어가지 못했다. */
++  completion_blocked?: { message: string };
++  retransitioned?: boolean;
++  auto_transitioned?: boolean;
++  next_stage?: string;
++  all_approved?: boolean;
++  missing_teams?: string[];
++}
++
++interface Approval {
++  url: string;
++  method: 'POST';
++  headers: Record<string, string>;
++  body: { team?: string };
++}
++
++/** 관리자 강제 진행 창(다른 구역이 내놓는다). */
++interface AdminOverride {
++  retry?: (request: Approval & { code: string; message: string }) => Promise<{ ok?: boolean; data?: ApproveAnswer | null } | null>;
++}
+ 
+-// 승인 버튼 공통 전처리: 서버가 준 확인 문구(data-confirm)가 있으면 묻고, 연타를 막기 위해
+-// 버튼을 잠근다. 고객 컨펌 승인은 이제 단계 전이(→생산)라 실수 클릭이 되돌리기 어렵다.
+-function beginQuestApprove(btn) {
+-  if (btn && btn.disabled) return false;
+-  const confirmText = btn && btn.dataset ? btn.dataset.confirm : '';
+-  if (confirmText && !window.confirm(confirmText)) return false;
+-  if (btn) btn.disabled = true;
++/** 다음 단계로 넘어가는 승인은 되돌리기 어려워 먼저 묻고, 두 번 눌리지 않게 단추를 잠근다. */
++function beginQuestApprove(btn: HTMLButtonElement): boolean {
++  if (btn.disabled) return false;
++  const question = btn.dataset.confirm;
++  if (question && !window.confirm(question)) return false;
++  btn.disabled = true;
+   return true;
+ }
+ 
+-/**
+- * 업무 게이트 거부를 관리자 강제 진행으로 한 번만 다시 보낸다(ADMIN-OVERRIDE-01).
+- * 뚫렸으면 새 응답을, 아니면 null 을 돌려주고 호출부가 원래 오류를 띄운다.
+- */
+-async function punchQuestApprove(orderId, body, data) {
+-  const ctl = window.FomsAdminOverride;
+-  if (!ctl || typeof ctl.retry !== 'function') return null;
+-  const again = await ctl.retry({
+-    url: `/api/orders/${orderId}/quest/approve`,
+-    method: 'POST',
+-    headers: { 'Content-Type': 'application/json' },
+-    body: body,
+-    code: (data && data.code) || '',
+-    message: (data && (data.message || data.error)) || ''
++/** 막힌 승인을 관리자가 까닭을 적고 한 번만 다시 보낸다. 그래도 안 되면 null 이다. */
++async function punchQuestApprove(approval: Approval, refused: ApproveAnswer): Promise<ApproveAnswer | null> {
++  const again = await ask<AdminOverride>('FomsAdminOverride')?.retry?.({
++    ...approval, code: refused.code || '', message: refused.message || refused.error || ''
+   });
+-  return (again && again.ok && again.data && again.data.success) ? again.data : null;
++  return again?.ok && again.data?.success ? again.data : null;
+ }
+ 
+-function failQuestApprove(btn, data) {
+-  if (btn) btn.disabled = false;
+-  const detail = data && data.code ? ' (' + data.code + ')' : '';
+-  alert('처리하지 못했습니다: ' + ((data && (data.message || data.error)) || '알 수 없는 오류') + detail);
++function failQuestApprove(btn: HTMLButtonElement, refused: ApproveAnswer): void {
++  btn.disabled = false;
++  const code = refused.code ? ` (${refused.code})` : '';
++  alert(`처리하지 못했습니다: ${refused.message || refused.error || '알 수 없는 오류'}${code}`);
+ }
+ 
+-export async function approveQuestTeam(orderId, team, btn) {
+-  if (!beginQuestApprove(btn)) return;
+-  try {
+-    const res = await fetch(`/api/orders/${orderId}/quest/approve`, {
+-      method: 'POST',
+-      headers: { 'Content-Type': 'application/json' },
+-      body: JSON.stringify({ team: team })
+-    });
+-    let data = await res.json();
+-
+-    if (!data.success) {
+-      const punched = await punchQuestApprove(orderId, { team: team }, data);
+-      if (!punched) {
+-        failQuestApprove(btn, data);
+-        return;
+-      }
+-      data = punched;
+-    }
++/** 승인한 뒤 알릴 말. 아직 승인할 팀이 남았으면 undefined 다. */
++function doneMessage(answer: ApproveAnswer): string | undefined {
++  if (answer.completion_blocked) return answer.completion_blocked.message;
++  if ((answer.retransitioned || answer.auto_transitioned) && answer.next_stage) {
++    return `${label(STAGE_LABELS, answer.next_stage, answer.next_stage)} 단계로 넘겼습니다`;
++  }
++  return answer.all_approved ? '기록했습니다' : undefined;
++}
+ 
+-    if (window.FOMS_ERP_SHELL && typeof window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache === 'function') {
+-      window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache();
+-    }
++function teamsLeftMessage(answer: ApproveAnswer): string {
++  const teams = needed(answer.missing_teams, 'missing_teams').map((team) => label(TEAM_LABELS, team, team));
++  return `기록했습니다 — 남은 팀: ${teams.join(', ')}`;
++}
+ 
+-    let _toastMsg;
+-    if (data.completion_blocked) {
+-      // CS 확인은 기록됐지만 보류·AS 등으로 완료에 못 간 경우 — 서버 문구 그대로.
+-      _toastMsg = data.completion_blocked.message;
+-    } else if ((data.retransitioned || data.auto_transitioned) && data.next_stage) {
+-      _toastMsg = label(STAGE_LABELS, data.next_stage, data.next_stage) + ' 단계로 넘겼습니다';
+-    } else if (data.all_approved) {
+-      _toastMsg = '기록했습니다';
+-    } else {
+-      const missingTeams = data.missing_teams.map(t => label(TEAM_LABELS, t, t)).join(', ');
+-      _toastMsg = '기록했습니다 — 남은 팀: ' + missingTeams;
+-    }
+-    if (window.fomsFlashToast) { window.fomsFlashToast(_toastMsg); } else { alert(_toastMsg); }
++function say(message: string): void {
++  const flash = ask<(text: string) => void>('fomsFlashToast') ?? alert;
++  flash(message);
++}
+ 
+-    window.location.reload();
+-  } catch (err) {
+-    if (btn) btn.disabled = false;
+-    console.error('승인 실패:', err);
+-    alert('처리 중 오류가 발생했습니다.');
+-  }
++async function sendApproval(approval: Approval): Promise<ApproveAnswer> {
++  const { url, method, headers, body } = approval;
++  const response = await fetch(url, { method, headers, body: JSON.stringify(body) });
++  return response.json();
+ }
+ 
+-export async function approveQuestAssignee(orderId, btn) {
++async function approve(orderId: OrderId, body: Approval['body'], btn: HTMLButtonElement, tell: (answer: ApproveAnswer) => void): Promise<void> {
+   if (!beginQuestApprove(btn)) return;
++  const approval: Approval = {
++    url: `/api/orders/${orderId}/quest/approve`, method: 'POST', headers: { 'Content-Type': 'application/json' }, body
++  };
+   try {
+-    const res = await fetch(`/api/orders/${orderId}/quest/approve`, {
+-      method: 'POST',
+-      headers: { 'Content-Type': 'application/json' },
+-      body: JSON.stringify({})
+-    });
+-    let data = await res.json();
+-
+-    if (!data.success) {
+-      const punched = await punchQuestApprove(orderId, {}, data);
+-      if (!punched) {
+-        failQuestApprove(btn, data);
+-        return;
+-      }
+-      data = punched;
+-    }
+-
+-    if (window.FOMS_ERP_SHELL && typeof window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache === 'function') {
+-      window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache();
+-    }
+-
+-    let _toastMsg;
+-    if (data.completion_blocked) {
+-      // CS 확인은 기록됐지만 보류·AS 등으로 완료에 못 간 경우 — 서버 문구 그대로.
+-      _toastMsg = data.completion_blocked.message;
+-    } else if ((data.retransitioned || data.auto_transitioned) && data.next_stage) {
+-      _toastMsg = label(STAGE_LABELS, data.next_stage, data.next_stage) + ' 단계로 넘겼습니다';
+-    } else if (data.all_approved) {
+-      _toastMsg = '기록했습니다';
+-    }
+-    if (_toastMsg) {
+-      if (window.fomsFlashToast) { window.fomsFlashToast(_toastMsg); } else { alert(_toastMsg); }
++    const first = await sendApproval(approval);
++    const answer = first.success ? first : await punchQuestApprove(approval, first);
++    if (!answer) {
++      failQuestApprove(btn, first);
++      return;
+     }
+-
++    shell()?.invalidatePrimaryNavFragmentCache?.();
++    tell(answer);
+     window.location.reload();
+   } catch (err) {
+-    if (btn) btn.disabled = false;
++    btn.disabled = false;
+     console.error('승인 실패:', err);
+     alert('처리 중 오류가 발생했습니다.');
+   }
+ }
++
++export function approveQuestTeam(orderId: OrderId, team: string | undefined, btn: HTMLButtonElement): Promise<void> {
++  return approve(orderId, { team }, btn, (answer) => say(doneMessage(answer) ?? teamsLeftMessage(answer)));
++}
++
++/** 담당자 승인은 남은 팀을 따지지 않는다. 알릴 말이 없으면 바로 다시 연다. */
++export function approveQuestAssignee(orderId: OrderId, btn: HTMLButtonElement): Promise<void> {
++  return approve(orderId, {}, btn, (answer) => {
++    const message = doneMessage(answer);
++    if (message) say(message);
++  });
++}
+diff --git a/frontend/order_detail/panel/start.ts b/frontend/order_detail/panel/start.ts
+index 6cbd7f04d..9d9387a06 100644
+--- a/frontend/order_detail/panel/start.ts
++++ b/frontend/order_detail/panel/start.ts
+@@ -1,431 +1,53 @@
+ /** 대시보드의 단추에 할 일을 건다. */
+-import { offer } from '../../shell/hub';
+-import { approveQuestAssignee, approveQuestTeam } from './quest';
+-import { openAttachmentsPreview } from './attachment-list';
+-import { selectDrawingTargetByCard } from './drawing-targets';
++import { ask, offer } from '../../shell/hub';
++import { goToDrawingDesk, showOrderFromAddress } from './arrive';
++import { wireBulkBar } from './bulk';
++import { wireBodyClicks } from './clicks';
++import { wireDateInputs } from './dates';
+ import { loadOrderDetail, safeJsonFetch } from './detail';
++import { wireFilterForm, wireFilterTiles } from './filters';
++import { wireDetailFolds } from './fold';
++import type { makeGridResize } from './grid-resize';
+ 
+-function initErpDashboardBoundaryResize() {
+-  const table = document.querySelector('#erp-grid.erp-dashboard-grid-resizable');
++function initErpDashboardBoundaryResize(): void {
++  const table = document.querySelector<HTMLTableElement>('#erp-grid.erp-dashboard-grid-resizable');
+   if (!table) return;
+-  if (!window.ERPGridBoundaryResize || typeof window.ERPGridBoundaryResize.init !== 'function') return;
+-
+-  window.ERPGridBoundaryResize.init({
++  ask<ReturnType<typeof makeGridResize>>('ERPGridBoundaryResize')?.init({
+     tableSelector: table,
+     resetButtonSelector: '#erp-grid-reset-column-widths',
+     storageKey: 'foms:erp-dashboard:boundary-widths:v2'
+   });
+ }
+ 
+-function fomsErpDashboardInitMain() {
+-  if (typeof window.fomsSyncErpDashboardUserGlobals === 'function') {
+-    window.fomsSyncErpDashboardUserGlobals();
+-  }
++/** 화면 요소에 거는 일이라 화면을 갈아 끼울 때마다 다시 한다. 문서에 거는 클릭 듣기만 한 번이다. */
++function fomsErpDashboardInitMain(): void {
++  ask<() => void>('fomsSyncErpDashboardUserGlobals')?.();
+   initErpDashboardBoundaryResize();
+-  // URL 파라미터로 특정 주문 하이라이트 및 퀘스트 확장 (도면 수령확정 후 이동 등)
+-  (() => {
+-    const urlParams = new URLSearchParams(window.location.search);
+-    const focusOrder = urlParams.get('focus_order');
+-    const openQuest = urlParams.get('open_quest') === 'true';
+-
+-    if (focusOrder) {
+-      setTimeout(() => {
+-        const row = document.querySelector(`.erp-main-row[data-order-id="${focusOrder}"]`);
+-        if (row) {
+-          row.scrollIntoView({
+-            behavior: 'smooth',
+-            block: 'center'
+-          });
+-          row.classList.add('table-info'); // Bootstrap highlight
+-          setTimeout(() => row.classList.remove('table-info'), 2500);
+-
+-          if (openQuest) {
+-            const questCollapse = document.getElementById(`quest-collapse-${focusOrder}`);
+-            if (questCollapse) {
+-              const bsCollapse = new bootstrap.Collapse(questCollapse, {
+-                toggle: false
+-              });
+-              bsCollapse.show();
+-            }
+-          }
+-        }
+-      }, 500); // 렌더링 지연 고려
+-    }
+-  })();
+-
+-  // 필터 폼 제출 시 텍스트 검색(q)이 있으면 stage, team 초기화 (항상 전체 검색)
+-  // 및 alert_type 파라미터 유지
+-  const form = document.getElementById('erp-filters-form');
+-  if (form) {
+-    form.addEventListener('submit', function (e) {
+-      const qInput = this.querySelector('input[name="q"]');
+-      if (qInput && qInput.value.trim() !== '') {
+-        const stageSelect = this.querySelector('select[name="stage"]');
+-        if (stageSelect) stageSelect.value = '';
+-        const teamSelect = this.querySelector('select[name="team"]');
+-        if (teamSelect) teamSelect.value = '';
+-      }
+-
+-      const url = new URL(window.location.href);
+-      const currentAlertType = url.searchParams.get('alert_type');
+-      if (currentAlertType) {
+-        let alertTypeInput = this.querySelector('input[name="alert_type"]');
+-        if (!alertTypeInput) {
+-          alertTypeInput = document.createElement('input');
+-          alertTypeInput.type = 'hidden';
+-          alertTypeInput.name = 'alert_type';
+-          this.appendChild(alertTypeInput);
+-        }
+-        alertTypeInput.value = currentAlertType;
+-      }
+-    });
+-  }
+-
+-  // 주문 상세 collapse: 애니메이션 시작과 동시에 DOM 빌드 → 로딩 지연 제거
+-  document.querySelectorAll('.collapse[id^="order-detail-collapse-"]').forEach(collapseEl => {
+-    // show 시점(애니메이션 시작)에 바로 DOM 빌드 — 첫 오픈은 lazy fetch(1회), 이후 메모리 캐시로 즉각
+-    collapseEl.addEventListener('show.bs.collapse', function () {
+-      const orderId = this.id.replace('order-detail-collapse-', '');
+-      window.loadOrderDetail(parseInt(orderId, 10));
+-    });
+-
+-    // shown 시점(애니메이션 완료)에 스크롤 정렬
+-    collapseEl.addEventListener('shown.bs.collapse', function () {
+-      const alignDetailUnderNavbar = () => {
+-        const nav = document.querySelector('nav.navbar');
+-        const navHeight = nav ? nav.offsetHeight : 56;
+-        const titleEl = this.querySelector('.erp-order-detail-title') || this;
+-        const targetTop = window.scrollY + titleEl.getBoundingClientRect().top - navHeight - 8;
+-        window.scrollTo({ top: Math.max(0, targetTop), behavior: 'auto' });
+-      };
+-      alignDetailUnderNavbar();
+-      setTimeout(alignDetailUnderNavbar, 120);
+-    });
+-  });
+-
+-  // 딥링크 포커스: 도면 창구는 별도 작업실로 단일 진입
+-  (() => {
+-    try {
+-      const url = new URL(window.location.href);
+-      const focus = (url.searchParams.get('focus') || '').toLowerCase();
+-      const orderId = String(url.searchParams.get('order_id') || '').trim();
+-      const tabRaw = (url.searchParams.get('tab') || 'timeline').toLowerCase();
+-      const tabKey = (tabRaw === 'request' || tabRaw === 'requests')
+-        ? 'requests'
+-        : (tabRaw === 'file' || tabRaw === 'files' || tabRaw === 'compare' ? 'compare' : 'timeline');
+-      if (focus !== 'drawing-gateway' || !orderId) return;
+-      const targetUrl = `/erp/drawing-workbench/${orderId}?tab=${encodeURIComponent(tabKey)}`;
+-      window.location.href = targetUrl;
+-    } catch (_) { }
+-  })();
+-
+-  // 프로세스 맵 & 알림 타일 클릭 → "해당 필터만" URL 파라미터 적용 후 리로드
+-  const applyFilter = (name, value) => {
+-    const singleFilterNames = ['stage', 'alert_type', 'urgent', 'has_alert', 'team', 'q'];
+-    const url = new URL(window.location.href);
+-    const params = url.searchParams;
+-
+-    // 기존 단일 필터 전부 제거
+-    singleFilterNames.forEach((fieldName) => params.delete(fieldName));
+-
+-    // 클릭한 필터만 설정
+-    if (value) {
+-      params.set(name, value);
+-    }
+-
+-    // URL 이동 (GET)
+-    window.location.href = `${url.pathname}?${params.toString()}`;
+-  };
+-
+-  // 프로세스 맵 (Pipeline Stages)
+-  document.querySelectorAll('.erp-pro-pipeline__stage[data-stage]').forEach(el => {
+-    const handler = () => applyFilter('stage', el.dataset.stage || '');
+-    el.addEventListener('click', handler);
+-    el.addEventListener('keydown', (e) => {
+-      if (e.key === 'Enter' || e.key === ' ') {
+-        e.preventDefault();
+-        handler();
+-      }
+-    });
+-  });
+-
+-  // 알림 타일 (Alert Tiles)
+-  document.querySelectorAll('.erp-pro-alert[data-alert-type]').forEach(el => {
+-    const handler = () => applyFilter('alert_type', el.dataset.alertType || '');
+-    el.addEventListener('click', handler);
+-    el.addEventListener('keydown', (e) => {
+-      if (e.key === 'Enter' || e.key === ' ') {
+-        e.preventDefault();
+-        handler();
+-      }
+-    });
+-  });
+-
+-  // 이벤트 위임: 퀘스트 승인, 첨부 미리보기 등 (document.body에 1회만)
+-  if (!window.__fomsErpDashboardBodyClickBound) {
+-    window.__fomsErpDashboardBodyClickBound = true;
+-    document.body.addEventListener('click', function (e) {
+-    const targetCard = e.target.closest('.drawing-target-card');
+-    if (targetCard) {
+-      const role = String(targetCard.getAttribute('data-role') || '');
+-      const rawKey = String(targetCard.getAttribute('data-key') || '');
+-      const key = rawKey ? decodeURIComponent(rawKey) : '';
+-      selectDrawingTargetByCard(role, key);
+-      return;
+-    }
+-
+-    // 승인 버튼
+-    const approveBtn = e.target.closest('.erp-btn-approve-team');
+-    if (approveBtn) {
+-      const orderId = approveBtn.dataset.orderId;
+-      const team = approveBtn.dataset.team;
+-      if (typeof approveQuestTeam === 'function') {
+-        approveQuestTeam(Number(orderId), team, approveBtn);
+-      } else {
+-        console.warn('approveQuestTeam is not defined');
+-      }
+-    }
+-
+-    const approveAssigneeBtn = e.target.closest('.erp-btn-approve-assignee');
+-    if (approveAssigneeBtn) {
+-      const orderId = Number(approveAssigneeBtn.dataset.orderId);
+-      if (typeof approveQuestAssignee === 'function') {
+-        approveQuestAssignee(orderId, approveAssigneeBtn);
+-      }
+-    }
+-
+-    // 첨부파일 미리보기 버튼 — 생산·시공 페이지는 자기 처리기가 있어 비킨다(한 클릭에 한 번만).
+-    const attBtn = e.target.closest('.erp-btn-attachments-preview');
+-    if (attBtn && !document.querySelector('.erp-dashboard-production, .erp-construction-dashboard')) {
+-      const orderId = attBtn.dataset.orderId;
+-      if (typeof openAttachmentsPreview === 'function') {
+-        openAttachmentsPreview(Number(orderId));
+-      }
+-    }
+-  });
+-  }
+-
+-  // 작업 큐: 다중 선택 후 상태 일괄 변경
+-  (function () {
+-    const bulkBar = document.getElementById('erp-grid-bulk-bar');
+-    const countEl = document.getElementById('erp-grid-selected-count');
+-    const selectEl = document.getElementById('erp-grid-bulk-status');
+-    const applyBtn = document.getElementById('erp-grid-bulk-apply');
+-    const copyBtn = document.getElementById('erp-grid-copy-selected');
+-    const selectAll = document.getElementById('erp-grid-select-all');
+-    const grid = document.getElementById('erp-grid');
+-    if (!grid || !bulkBar || !countEl || !selectEl || !applyBtn) return;
+-
+-    function selectedOrderIds() {
+-      return selectedItems().map(function (it) { return it.orderId; });
+-    }
+-
+-    function selectedItems() {
+-      return Array.from(grid.querySelectorAll('.erp-grid-order-check:checked'))
+-        .map(function (cb) {
+-          const tr = cb.closest('tr');
+-          return {
+-            orderId: cb.getAttribute('data-order-id') || (tr && tr.getAttribute('data-order-id')) || '',
+-            fromStage: cb.getAttribute('data-stage') || (tr && tr.getAttribute('data-stage')) || ''
+-          };
+-        })
+-        .filter(function (it) { return it.orderId; });
+-    }
+-
+-    function updateSelectedCount() {
+-      const checks = grid.querySelectorAll('.erp-grid-order-check:checked');
+-      const n = checks.length;
+-      countEl.textContent = n;
+-      if (n > 0) {
+-        bulkBar.classList.remove('d-none');
+-        bulkBar.classList.add('d-flex');
+-      } else {
+-        bulkBar.classList.add('d-none');
+-        bulkBar.classList.remove('d-flex');
+-      }
+-      if (selectAll) selectAll.checked = n > 0 && grid.querySelectorAll('.erp-grid-order-check').length === n;
+-    }
+-
+-    if (selectAll) {
+-      selectAll.addEventListener('change', function () {
+-        grid.querySelectorAll('.erp-grid-order-check').forEach(cb => { cb.checked = selectAll.checked; });
+-        updateSelectedCount();
+-      });
+-    }
+-    grid.addEventListener('change', function (e) {
+-      if (e.target.classList.contains('erp-grid-order-check')) updateSelectedCount();
+-    });
+-
+-    grid.addEventListener('click', function (e) {
+-      if (e.target.closest('.erp-grid-order-check')) return;
+-      if (e.target.closest('a, button, select, textarea, label')) return;
+-      const cell = e.target.closest('td[data-label="경보"]');
+-      if (!cell || !grid.contains(cell)) return;
+-      const cb = cell.querySelector('.erp-grid-order-check');
+-      if (!cb) return;
+-      cb.checked = !cb.checked;
+-      updateSelectedCount();
+-    });
+-
+-    if (applyBtn.getAttribute('data-bound') !== '1') {
+-      applyBtn.setAttribute('data-bound', '1');
+-      applyBtn.addEventListener('click', function () {
+-      const status = (selectEl.value || '').trim();
+-      if (!status) {
+-        alert('변경할 상태를 선택하세요.');
+-        return;
+-      }
+-      const items = selectedItems();
+-      if (items.length === 0) {
+-        alert('주문을 선택하세요.');
+-        return;
+-      }
+-      function postBulkStatus(ids) {
+-        return fetch('/api/bulk_update_order_status', {
+-          method: 'POST',
+-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+-          body: JSON.stringify({ order_ids: ids, status: status })
+-        })
+-          .then(r => r.json().then(data => ({ ok: r.ok, status: r.status, data })))
+-          .then(({ data }) => {
+-            if (data.success) {
+-              if (data.blocked_override_required && data.blocked_override_required.length) {
+-                alert((data.message || '') + '\n차단 ID: ' + data.blocked_override_required.join(', '));
+-              }
+-              // 도면→고객컨펌·고객컨펌→생산은 전용 버튼만(2a-2 Q1) — 일부만 막혀도 막힌 ID 를 알린다.
+-              if (data.blocked_command_required && data.blocked_command_required.length) {
+-                alert('전용 버튼(고객컨펌 완료 / 생산으로 넘기기)으로만 넘길 수 있어 바꾸지 않은 주문 '
+-                  + data.blocked_command_required.length + '건: #' + data.blocked_command_required.join(', #'));
+-              }
+-              // 생산 → 시공(= 제작 완료)은 검수까지(공정 4칸) 끝나야 한다(11-21, [제작 완료] 단추와 같은 규칙) — 막힌 ID 를 알린다.
+-              if (data.blocked_steps_incomplete && data.blocked_steps_incomplete.length) {
+-                alert('검수까지 끝나지 않아 바꾸지 않은 주문 ' + data.blocked_steps_incomplete.length + '건: #'
+-                  + data.blocked_steps_incomplete.join(', #') + '\n공정(재단 · 조립 · 검수)을 먼저 체크해 주세요.');
+-              }
+-              // AS 접수/완료 주문은 일괄 변경에서 제외된다 — 조용히 넘기면
+-              // "바꿨는데 왜 그대로냐"가 되므로 제외 ID를 반드시 알린다.
+-              if (data.blocked_as_orders && data.blocked_as_orders.length) {
+-                alert('AS 상태라 제외한 주문 ' + data.blocked_as_orders.length + '건: '
+-                  + data.blocked_as_orders.map(function (it) { return '#' + it.order_id; }).join(', ')
+-                  + '\nAS 대시보드에서 사라지지 않도록 제외했습니다. 필요하면 주문별로 변경하세요.');
+-              }
+-              window.location.reload();
+-            } else {
+-              alert(data.message || '상태 변경에 실패했습니다.');
+-            }
+-          })
+-          .catch(() => alert('요청 중 오류가 발생했습니다.'));
+-      }
+-      applyBtn.disabled = true;
+-      const ov = window.FOMS_STAGE_OVERRIDE;
+-      if (ov && typeof ov.interceptBulkStatusChange === 'function') {
+-        const taken = ov.interceptBulkStatusChange(items, status, {
+-          applyNormal: function (normalIds) {
+-            postBulkStatus(normalIds).finally(() => { applyBtn.disabled = false; });
+-          },
+-          onDone: function () { applyBtn.disabled = false; }
+-        });
+-        if (taken) return;
+-      }
+-      postBulkStatus(items.map(function (it) { return it.orderId; }))
+-        .finally(() => { applyBtn.disabled = false; });
+-    });
+-    }
+-
+-    if (copyBtn) {
+-      copyBtn.addEventListener('click', function () {
+-        const orderIds = selectedOrderIds();
+-        if (orderIds.length === 0) {
+-          alert('복사할 주문을 선택하세요.');
+-          return;
+-        }
+-        if (!confirm('선택한 ' + orderIds.length + '건을 새 주문번호로 복사하시겠습니까?')) {
+-          return;
+-        }
+-        copyBtn.disabled = true;
+-        fetch('/api/orders/copy', {
+-          method: 'POST',
+-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+-          body: JSON.stringify({ order_ids: orderIds })
+-        })
+-          .then(r => r.json().then(data => ({ ok: r.ok, data })))
+-          .then(result => {
+-            const data = result.data || {};
+-            if (!result.ok || !data.success) {
+-              alert(data.message || '주문 복사에 실패했습니다.');
+-              return;
+-            }
+-            const copied = Array.isArray(data.orders) ? data.orders : [];
+-            if (copied.length === 1 && copied[0].new_order_id) {
+-              window.location.href = '/edit/' + encodeURIComponent(copied[0].new_order_id) + '?open=erp-order';
+-              return;
+-            }
+-            const newIds = copied.map(item => '#' + item.new_order_id).join(', ');
+-            alert('주문 복사 완료: ' + newIds);
+-            window.location.reload();
+-          })
+-          .catch(() => alert('요청 중 오류가 발생했습니다.'))
+-          .finally(() => { copyBtn.disabled = false; });
+-      });
+-    }
+-  })();
+-
+-  // 실측일/시공일 인라인 편집: 변경 시 확인 후 API 저장 (오입력 방지)
+-  const fieldLabelByField = { 'measurement_date': '실측일', 'scheduled_date': '시공일' };
+-  document.querySelectorAll('.erp-dashboard-date-input').forEach(function (input) {
+-    input.addEventListener('change', function () {
+-      const orderId = this.getAttribute('data-order-id');
+-      const field = this.getAttribute('data-field');
+-      const value = (this.value || '').trim();
+-      if (!orderId || !field) return;
+-      const prevValue = this.getAttribute('data-prev-value') || '';
+-      const label = fieldLabelByField[field] || field;
+-      const msg = value
+-        ? label + '을(를) ' + value + '(으)로 변경하시겠습니까?'
+-        : label + '을(를) 비우시겠습니까?';
+-      if (!window.confirm(msg)) {
+-        this.value = prevValue || '';
+-        return;
+-      }
+-      fetch('/api/update_order_field', {
+-        method: 'POST',
+-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+-        body: JSON.stringify({ order_id: parseInt(orderId, 10), field: field, value: value })
+-      })
+-        .then(function (r) { return r.json(); })
+-        .then(function (data) {
+-          if (data.success) {
+-            input.setAttribute('data-prev-value', value);
+-          } else {
+-            alert(data.message || '저장에 실패했습니다.');
+-            input.value = prevValue || '';
+-          }
+-        })
+-        .catch(function () {
+-          alert('요청 중 오류가 발생했습니다.');
+-          input.value = prevValue || '';
+-        });
+-    });
+-    input.setAttribute('data-prev-value', input.value || '');
+-  });
++  showOrderFromAddress();
++  wireFilterForm();
++  wireDetailFolds();
++  goToDrawingDesk();
++  wireFilterTiles();
++  wireBodyClicks();
++  wireBulkBar();
++  wireDateInputs();
+ }
+ 
+-function fomsErpDashboardScheduleMainInit() {
+-  if (document.readyState === 'loading') {
+-    document.addEventListener('DOMContentLoaded', fomsErpDashboardInitMain);
+-  } else {
+-    fomsErpDashboardInitMain();
+-  }
++function fomsErpDashboardScheduleMainInit(): void {
++  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fomsErpDashboardInitMain);
++  else fomsErpDashboardInitMain();
+ }
+ 
++let started = false;
++
++/** 한 번만 시작한다. 그 뒤로는 화면을 갈아 끼웠다는 신호를 받을 때마다 새 화면에 다시 건다. */
+ export function startDashboardDetail(): void {
++  if (started) return;
++  started = true;
+   offer('loadOrderDetail', loadOrderDetail, { forOldScripts: true });
+   offer('safeJsonFetch', safeJsonFetch, { forOldScripts: true });
+   fomsErpDashboardScheduleMainInit();
+-
+-          document.addEventListener('foms:erp-shell-fragment-swapped', function () {
+-            if (document.querySelector('#main-content .erp-dashboard')) {
+-              fomsErpDashboardInitMain();
+-            }
+-          });
++  document.addEventListener('foms:erp-shell-fragment-swapped', () => {
++    if (document.querySelector('#main-content .erp-dashboard')) fomsErpDashboardInitMain();
++  });
+ }
+diff --git a/frontend/order_detail/panel/arrive.ts b/frontend/order_detail/panel/arrive.ts
+new file mode 100644
+index 000000000..9d3ec6296
+--- /dev/null
++++ b/frontend/order_detail/panel/arrive.ts
+@@ -0,0 +1,50 @@
++/** 다른 화면에서 주소에 주문을 적어 보냈을 때 그 주문을 찾아 보인다. */
++import { needed } from './needed';
++
++type PageWithCollapse = {
++  bootstrap?: { Collapse: new (element: Element, options: { toggle: boolean }) => { show(): void } };
++};
++
++function openQuestFold(orderId: string): void {
++  const fold = document.getElementById(`quest-collapse-${orderId}`);
++  if (!fold) return;
++  const { Collapse } = needed((window as unknown as PageWithCollapse).bootstrap, 'bootstrap');
++  new Collapse(fold, { toggle: false }).show();
++}
++
++function showOrderRow(orderId: string, openQuest: boolean): void {
++  const row = document.querySelector(`.erp-main-row[data-order-id="${orderId}"]`);
++  if (!row) return;
++  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
++  row.classList.add('table-info');
++  setTimeout(() => row.classList.remove('table-info'), 2500);
++  if (openQuest) openQuestFold(orderId);
++}
++
++/** 주소에 적힌 주문의 줄로 내려가 잠깐 색을 입힌다. `open_quest` 가 있으면 할 일도 펼친다. */
++export function showOrderFromAddress(): void {
++  const params = new URLSearchParams(window.location.search);
++  const orderId = params.get('focus_order');
++  if (!orderId) return;
++  const openQuest = params.get('open_quest') === 'true';
++  // 목록이 다 그려진 뒤에 내려가야 자리가 맞는다.
++  setTimeout(() => showOrderRow(orderId, openQuest), 500);
++}
++
++const DRAWING_TABS = new Map([
++  ['request', 'requests'],
++  ['requests', 'requests'],
++  ['file', 'compare'],
++  ['files', 'compare'],
++  ['compare', 'compare']
++]);
++
++/** 도면 창구로 오라는 주소면 도면 작업실로 보낸다. */
++export function goToDrawingDesk(): void {
++  const params = new URLSearchParams(window.location.search);
++  const focus = (params.get('focus') || '').toLowerCase();
++  const orderId = (params.get('order_id') || '').trim();
++  if (focus !== 'drawing-gateway' || !orderId) return;
++  const tab = DRAWING_TABS.get((params.get('tab') || '').toLowerCase()) ?? 'timeline';
++  window.location.href = `/erp/drawing-workbench/${orderId}?tab=${tab}`;
++}
+diff --git a/frontend/order_detail/panel/bulk-copy.ts b/frontend/order_detail/panel/bulk-copy.ts
+new file mode 100644
+index 000000000..d5ba43869
+--- /dev/null
++++ b/frontend/order_detail/panel/bulk-copy.ts
+@@ -0,0 +1,37 @@
++/** 고른 주문을 새 주문번호로 복사한다. */
++import { postJson } from './post';
++
++interface CopyAnswer {
++  success?: boolean;
++  message?: string;
++  orders?: { new_order_id?: number }[];
++}
++
++/** 하나만 복사했으면 새 주문을 바로 열고, 여럿이면 번호를 알리고 목록을 다시 연다. */
++function showCopied(orders: { new_order_id?: number }[]): void {
++  const only = orders.length === 1 ? orders[0]?.new_order_id : undefined;
++  if (only) {
++    window.location.href = `/edit/${encodeURIComponent(only)}?open=erp-order`;
++    return;
++  }
++  alert(`주문 복사 완료: ${orders.map((order) => `#${order.new_order_id}`).join(', ')}`);
++  window.location.reload();
++}
++
++export async function copyPicked(button: HTMLButtonElement, orderIds: string[]): Promise<void> {
++  if (orderIds.length === 0) {
++    alert('복사할 주문을 선택하세요.');
++    return;
++  }
++  if (!confirm(`선택한 ${orderIds.length}건을 새 주문번호로 복사하시겠습니까?`)) return;
++  button.disabled = true;
++  try {
++    const { ok, data } = await postJson<CopyAnswer | null>('/api/orders/copy', { order_ids: orderIds });
++    if (ok && data?.success) showCopied(Array.isArray(data.orders) ? data.orders : []);
++    else alert(data?.message || '주문 복사에 실패했습니다.');
++  } catch {
++    alert('요청 중 오류가 발생했습니다.');
++  } finally {
++    button.disabled = false;
++  }
++}
+diff --git a/frontend/order_detail/panel/bulk.ts b/frontend/order_detail/panel/bulk.ts
+new file mode 100644
+index 000000000..746bb9e37
+--- /dev/null
++++ b/frontend/order_detail/panel/bulk.ts
+@@ -0,0 +1,152 @@
++/** 목록에서 주문을 여럿 골라 한꺼번에 상태를 바꾸거나 복사한다. */
++import { ask } from '../../shell/hub';
++import { copyPicked } from './bulk-copy';
++import { postJson } from './post';
++
++interface PickedOrder {
++  orderId: string;
++  fromStage: string;
++}
++
++/** 단계 바꾸기 창(다른 구역이 내놓는다). 까닭을 받아야 하는 주문이 섞여 있으면 참을 주고 스스로 처리한다. */
++interface StageOverride {
++  interceptBulkStatusChange?: (orders: PickedOrder[], status: string, handlers: {
++    applyNormal(orderIds: string[]): void;
++    onDone(): void;
++  }) => boolean;
++}
++
++interface BulkAnswer {
++  success?: boolean;
++  message?: string;
++  blocked_override_required?: number[];
++  blocked_command_required?: number[];
++  blocked_steps_incomplete?: number[];
++  blocked_as_orders?: { order_id: number }[];
++}
++
++/** 주문을 고르면 나타나는 막대와 목록. */
++interface BulkBar {
++  grid: HTMLElement;
++  bar: HTMLElement;
++  count: HTMLElement;
++  status: HTMLSelectElement;
++  apply: HTMLButtonElement;
++  all: HTMLInputElement | null;
++}
++
++const CHECK = '.erp-grid-order-check';
++
++function pickedOrders(grid: HTMLElement): PickedOrder[] {
++  return [...grid.querySelectorAll(`${CHECK}:checked`)].map((check) => {
++    const row = check.closest('tr');
++    const read = (name: string): string => check.getAttribute(name) || row?.getAttribute(name) || '';
++    return { orderId: read('data-order-id'), fromStage: read('data-stage') };
++  }).filter((order) => order.orderId);
++}
++
++function showPickedCount({ grid, bar, count, all }: BulkBar): void {
++  const picked = grid.querySelectorAll(`${CHECK}:checked`).length;
++  count.textContent = String(picked);
++  bar.classList.toggle('d-none', picked === 0);
++  bar.classList.toggle('d-flex', picked > 0);
++  if (all) all.checked = picked > 0 && grid.querySelectorAll(CHECK).length === picked;
++}
++
++/** 체크 칸이 작아 그 칸의 빈 곳을 눌러도 골라지게 한다. */
++function toggleByCell(bulk: BulkBar, target: Element): void {
++  if (target.closest(`${CHECK}, a, button, select, textarea, label`)) return;
++  const check = target.closest('td[data-label="경보"]')?.querySelector<HTMLInputElement>(CHECK);
++  if (!check) return;
++  check.checked = !check.checked;
++  showPickedCount(bulk);
++}
++
++function wirePicking(bulk: BulkBar): void {
++  const { grid, all } = bulk;
++  all?.addEventListener('change', () => {
++    grid.querySelectorAll<HTMLInputElement>(CHECK).forEach((check) => { check.checked = all.checked; });
++    showPickedCount(bulk);
++  });
++  grid.addEventListener('change', ({ target }) => {
++    if (target instanceof Element && target.matches(CHECK)) showPickedCount(bulk);
++  });
++  grid.addEventListener('click', ({ target }) => {
++    if (target instanceof Element) toggleByCell(bulk, target);
++  });
++}
++
++/** 일부만 막혀도 바꾸지 않은 주문을 알린다. 말없이 넘기면 왜 그대로인지 알 수 없다. */
++function tellBlocked(answer: BulkAnswer): void {
++  const { blocked_override_required: needReason, blocked_command_required: needButton } = answer;
++  const { blocked_steps_incomplete: needSteps, blocked_as_orders: inService } = answer;
++  if (needReason?.length) alert(`${answer.message || ''}\n차단 ID: ${needReason.join(', ')}`);
++  if (needButton?.length) {
++    alert(`전용 버튼(고객컨펌 완료 / 생산으로 넘기기)으로만 넘길 수 있어 바꾸지 않은 주문 ${needButton.length}건: #${needButton.join(', #')}`);
++  }
++  if (needSteps?.length) {
++    alert(`검수까지 끝나지 않아 바꾸지 않은 주문 ${needSteps.length}건: #${needSteps.join(', #')}\n공정(재단 · 조립 · 검수)을 먼저 체크해 주세요.`);
++  }
++  if (inService?.length) {
++    alert(`AS 상태라 제외한 주문 ${inService.length}건: ${inService.map((order) => `#${order.order_id}`).join(', ')}\nAS 대시보드에서 사라지지 않도록 제외했습니다. 필요하면 주문별로 변경하세요.`);
++  }
++}
++
++async function saveStatus(orderIds: string[], status: string, apply: HTMLButtonElement): Promise<void> {
++  try {
++    const { data } = await postJson<BulkAnswer>('/api/bulk_update_order_status', { order_ids: orderIds, status });
++    if (data.success) {
++      tellBlocked(data);
++      window.location.reload();
++    } else {
++      alert(data.message || '상태 변경에 실패했습니다.');
++    }
++  } catch {
++    alert('요청 중 오류가 발생했습니다.');
++  } finally {
++    apply.disabled = false;
++  }
++}
++
++function changeStatus({ grid, status: select, apply }: BulkBar): void {
++  const status = select.value.trim();
++  if (!status) {
++    alert('변경할 상태를 선택하세요.');
++    return;
++  }
++  const orders = pickedOrders(grid);
++  if (orders.length === 0) {
++    alert('주문을 선택하세요.');
++    return;
++  }
++  apply.disabled = true;
++  const taken = ask<StageOverride>('FOMS_STAGE_OVERRIDE')?.interceptBulkStatusChange?.(orders, status, {
++    applyNormal: (orderIds) => { void saveStatus(orderIds, status, apply); },
++    onDone: () => { apply.disabled = false; }
++  });
++  if (!taken) void saveStatus(orders.map((order) => order.orderId), status, apply);
++}
++
++function findBulkBar(): BulkBar | null {
++  const grid = document.getElementById('erp-grid');
++  const bar = document.getElementById('erp-grid-bulk-bar');
++  const count = document.getElementById('erp-grid-selected-count');
++  const status = document.querySelector<HTMLSelectElement>('#erp-grid-bulk-status');
++  const apply = document.querySelector<HTMLButtonElement>('#erp-grid-bulk-apply');
++  if (!grid || !bar || !count || !status || !apply) return null;
++  return { grid, bar, count, status, apply, all: document.querySelector<HTMLInputElement>('#erp-grid-select-all') };
++}
++
++/** 고칠 권한이 없는 사람의 화면에는 막대가 없다. */
++export function wireBulkBar(): void {
++  const bulk = findBulkBar();
++  if (!bulk) return;
++  wirePicking(bulk);
++  const { grid, apply } = bulk;
++  if (apply.getAttribute('data-bound') !== '1') {
++    apply.setAttribute('data-bound', '1');
++    apply.addEventListener('click', () => changeStatus(bulk));
++  }
++  const copy = document.querySelector<HTMLButtonElement>('#erp-grid-copy-selected');
++  copy?.addEventListener('click', () => { void copyPicked(copy, pickedOrders(grid).map((order) => order.orderId)); });
++}
+diff --git a/frontend/order_detail/panel/clicks.ts b/frontend/order_detail/panel/clicks.ts
+new file mode 100644
+index 000000000..5a2172ae1
+--- /dev/null
++++ b/frontend/order_detail/panel/clicks.ts
+@@ -0,0 +1,40 @@
++/** 상세 안의 단추를 누르면 할 일을 한다. 상세는 나중에 그려지므로 문서에 한 번만 듣는다. */
++import { openAttachmentsPreview } from './attachment-list';
++import { selectDrawingTargetByCard } from './drawing-targets';
++import { approveQuestAssignee, approveQuestTeam } from './quest';
++
++/** 옛 스크립트와 함께 보는 표시. 문서 듣기를 이미 걸었으면 참이다. */
++type PageWithMark = Window & { __fomsErpDashboardBodyClickBound?: boolean };
++
++function chooseDrawing(card: Element): void {
++  const key = card.getAttribute('data-key') || '';
++  selectDrawingTargetByCard(card.getAttribute('data-role') || '', key ? decodeURIComponent(key) : '');
++}
++
++/** 생산 · 시공 화면은 이 단추를 스스로 처리하므로 거기서는 비켜 준다. */
++function openAttachments(button: HTMLElement): void {
++  if (document.querySelector('.erp-dashboard-production, .erp-construction-dashboard')) return;
++  void openAttachmentsPreview(Number(button.dataset.orderId));
++}
++
++function onBodyClick({ target }: MouseEvent): void {
++  if (!(target instanceof Element)) return;
++  const card = target.closest('.drawing-target-card');
++  if (card) {
++    chooseDrawing(card);
++    return;
++  }
++  const byTeam = target.closest<HTMLButtonElement>('.erp-btn-approve-team');
++  if (byTeam) void approveQuestTeam(Number(byTeam.dataset.orderId), byTeam.dataset.team, byTeam);
++  const byAssignee = target.closest<HTMLButtonElement>('.erp-btn-approve-assignee');
++  if (byAssignee) void approveQuestAssignee(Number(byAssignee.dataset.orderId), byAssignee);
++  const attachments = target.closest<HTMLElement>('.erp-btn-attachments-preview');
++  if (attachments) openAttachments(attachments);
++}
++
++export function wireBodyClicks(): void {
++  const page: PageWithMark = window;
++  if (page.__fomsErpDashboardBodyClickBound) return;
++  page.__fomsErpDashboardBodyClickBound = true;
++  document.body.addEventListener('click', onBodyClick);
++}
+diff --git a/frontend/order_detail/panel/dates.ts b/frontend/order_detail/panel/dates.ts
+new file mode 100644
+index 000000000..16f34698a
+--- /dev/null
++++ b/frontend/order_detail/panel/dates.ts
+@@ -0,0 +1,39 @@
++/** 목록에서 실측일과 시공일을 바로 고친다. 잘못 누른 것이 저장되지 않게 먼저 묻는다. */
++import { postJson } from './post';
++
++const FIELD_LABELS = new Map([['measurement_date', '실측일'], ['scheduled_date', '시공일']]);
++
++async function saveDate(input: HTMLInputElement, orderId: string, field: string): Promise<void> {
++  const value = (input.value || '').trim();
++  const before = input.getAttribute('data-prev-value') || '';
++  const label = FIELD_LABELS.get(field) ?? field;
++  const question = value ? `${label}을(를) ${value}(으)로 변경하시겠습니까?` : `${label}을(를) 비우시겠습니까?`;
++  if (!window.confirm(question)) {
++    input.value = before;
++    return;
++  }
++  try {
++    const { data } = await postJson<{ success?: boolean; message?: string }>(
++      '/api/update_order_field', { order_id: parseInt(orderId, 10), field, value }
++    );
++    if (data.success) {
++      input.setAttribute('data-prev-value', value);
++      return;
++    }
++    alert(data.message || '저장에 실패했습니다.');
++  } catch {
++    alert('요청 중 오류가 발생했습니다.');
++  }
++  input.value = before;
++}
++
++export function wireDateInputs(): void {
++  document.querySelectorAll<HTMLInputElement>('.erp-dashboard-date-input').forEach((input) => {
++    input.addEventListener('change', () => {
++      const orderId = input.getAttribute('data-order-id');
++      const field = input.getAttribute('data-field');
++      if (orderId && field) void saveDate(input, orderId, field);
++    });
++    input.setAttribute('data-prev-value', input.value || '');
++  });
++}
+diff --git a/frontend/order_detail/panel/filters.ts b/frontend/order_detail/panel/filters.ts
+new file mode 100644
+index 000000000..e4d29f2d0
+--- /dev/null
++++ b/frontend/order_detail/panel/filters.ts
+@@ -0,0 +1,60 @@
++/** 대시보드의 검색 칸과, 누르면 그것만 골라 보는 단계 · 경보 칸. */
++
++const ONE_AT_A_TIME = ['stage', 'alert_type', 'urgent', 'has_alert', 'team', 'q'];
++
++/** 글로 찾을 때는 단계와 팀을 가리지 않고 모두 찾는다. */
++function searchEverywhere(form: HTMLFormElement): void {
++  const words = form.querySelector<HTMLInputElement>('input[name="q"]');
++  if (!words || words.value.trim() === '') return;
++  for (const name of ['stage', 'team']) {
++    const select = form.querySelector<HTMLSelectElement>(`select[name="${name}"]`);
++    if (select) select.value = '';
++  }
++}
++
++/** 골라 둔 경보는 다시 찾아도 풀리지 않게 함께 보낸다. */
++function keepAlertType(form: HTMLFormElement): void {
++  const alertType = new URLSearchParams(window.location.search).get('alert_type');
++  if (!alertType) return;
++  let input = form.querySelector<HTMLInputElement>('input[name="alert_type"]');
++  if (!input) {
++    input = document.createElement('input');
++    input.type = 'hidden';
++    input.name = 'alert_type';
++    form.appendChild(input);
++  }
++  input.value = alertType;
++}
++
++export function wireFilterForm(): void {
++  const form = document.querySelector<HTMLFormElement>('#erp-filters-form');
++  form?.addEventListener('submit', () => {
++    searchEverywhere(form);
++    keepAlertType(form);
++  });
++}
++
++/** 다른 것은 모두 풀고 누른 것 하나만 골라 다시 연다. */
++function showOnly(name: string, value: string): void {
++  const url = new URL(window.location.href);
++  ONE_AT_A_TIME.forEach((one) => url.searchParams.delete(one));
++  if (value) url.searchParams.set(name, value);
++  window.location.href = `${url.pathname}?${url.searchParams.toString()}`;
++}
++
++function wireTiles(selector: string, name: string, valueOf: (tile: HTMLElement) => string | undefined): void {
++  document.querySelectorAll<HTMLElement>(selector).forEach((tile) => {
++    const choose = (): void => showOnly(name, valueOf(tile) || '');
++    tile.addEventListener('click', choose);
++    tile.addEventListener('keydown', (event) => {
++      if (event.key !== 'Enter' && event.key !== ' ') return;
++      event.preventDefault();
++      choose();
++    });
++  });
++}
++
++export function wireFilterTiles(): void {
++  wireTiles('.erp-pro-pipeline__stage[data-stage]', 'stage', (tile) => tile.dataset.stage);
++  wireTiles('.erp-pro-alert[data-alert-type]', 'alert_type', (tile) => tile.dataset.alertType);
++}
+diff --git a/frontend/order_detail/panel/fold.ts b/frontend/order_detail/panel/fold.ts
+new file mode 100644
+index 000000000..46e7ab128
+--- /dev/null
++++ b/frontend/order_detail/panel/fold.ts
+@@ -0,0 +1,29 @@
++/** 목록에서 주문을 펼치면 상세를 채우고 제목이 보이는 자리로 옮긴다. */
++
++type PageWithDetail = { loadOrderDetail(orderId: number): unknown };
++
++const FOLD_ID = 'order-detail-collapse-';
++
++/** 위쪽 메뉴에 제목이 가리지 않게 맞춘다. */
++function scrollToTitle(fold: HTMLElement): void {
++  const nav = document.querySelector<HTMLElement>('nav.navbar');
++  const navHeight = nav ? nav.offsetHeight : 56;
++  const title = fold.querySelector('.erp-order-detail-title') || fold;
++  const top = window.scrollY + title.getBoundingClientRect().top - navHeight - 8;
++  window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
++}
++
++export function wireDetailFolds(): void {
++  document.querySelectorAll<HTMLElement>(`.collapse[id^="${FOLD_ID}"]`).forEach((fold) => {
++    // 다 펼쳐지기를 기다리지 않고 펼치기 시작할 때 채운다.
++    fold.addEventListener('show.bs.collapse', () => {
++      // 지도 화면이 이 이름을 제 것으로 바꿔 두기도 하므로 펼칠 때마다 창에 걸린 것을 부른다.
++      (window as unknown as PageWithDetail).loadOrderDetail(parseInt(fold.id.replace(FOLD_ID, ''), 10));
++    });
++    fold.addEventListener('shown.bs.collapse', () => {
++      scrollToTitle(fold);
++      // 그사이 상세가 채워져 자리가 밀리므로 한 번 더 맞춘다.
++      setTimeout(() => scrollToTitle(fold), 120);
++    });
++  });
++}
+diff --git a/frontend/order_detail/panel/post.ts b/frontend/order_detail/panel/post.ts
+new file mode 100644
+index 000000000..9d17f5293
+--- /dev/null
++++ b/frontend/order_detail/panel/post.ts
+@@ -0,0 +1,12 @@
++/** 대시보드에서 고친 것을 서버에 저장한다. */
++
++/** 답이 JSON 이 아니면 터진다. 부른 쪽이 잡아 화면에 알린다. */
++export async function postJson<Answer>(url: string, body: object): Promise<{ ok: boolean; data: Answer }> {
++  const response = await fetch(url, {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
++    body: JSON.stringify(body)
++  });
++  const data: Answer = await response.json();
++  return { ok: response.ok, data };
++}
+diff --git a/tests/frontend/order_detail/d3c-both.ts b/tests/frontend/order_detail/d3c-both.ts
+new file mode 100644
+index 000000000..d34473f14
+--- /dev/null
++++ b/tests/frontend/order_detail/d3c-both.ts
+@@ -0,0 +1,180 @@
++/** 대시보드의 단추 걸기와 승인을 옛 스크립트와 같은 화면에서 돌려 견주는 도우미. */
++import { expect, vi } from 'vitest';
++import oldItems from '../../../static/js/foms/order-items-md.js?raw';
++import oldAttachments from '../../../static/js/orders/dashboard/erp-dashboard-attachments.js?raw';
++import oldCore from '../../../static/js/orders/dashboard/erp-dashboard-core.js?raw';
++import oldDetail from '../../../static/js/orders/dashboard/erp-dashboard-detail-dom.js?raw';
++import oldDrawing from '../../../static/js/orders/dashboard/erp-dashboard-drawing.js?raw';
++import oldGateway from '../../../static/js/orders/dashboard/erp-dashboard-gateway.js?raw';
++import oldQuest from '../../../static/js/orders/dashboard/erp-dashboard-quest.js?raw';
++import oldEntry from '../../../static/js/orders/erp-dashboard-entry.js?raw';
++import { nextTurn } from '../support/turn';
++
++type Step = () => unknown;
++/** 주소마다 돌려줄 것. 함수면 부를 때마다 묻는다. */
++type Server = Record<string, unknown>;
++export interface Options {
++  server?: Server;
++  /** 화면을 열기 전에 창에 걸어 둘 것. */
++  before?: () => Record<string, unknown>;
++  /** 화면을 열 때의 주소. */
++  at?: string;
++  /** 물음에 할 답. */
++  yes?: boolean;
++  /** 화면이 아직 다 열리지 않았을 때 스크립트가 먼저 돈다. */
++  early?: boolean;
++}
++
++const startKeys = new Set(Object.getOwnPropertyNames(window));
++/** 일어난 일을 차례대로 적는다. */
++export const trace: unknown[] = [];
++const heard: [EventTarget, string, EventListenerOrEventListenerObject | null][] = [];
++
++/** 문서와 창에 건 듣기는 화면을 비워도 남으므로 적어 두었다가 뗀다. */
++function watchListeners(): void {
++  for (const target of [document, document.body, window]) {
++    const add = target.addEventListener.bind(target) as EventTarget['addEventListener'];
++    vi.spyOn(target as EventTarget, 'addEventListener').mockImplementation((type, listener, options) => {
++      heard.push([target, type, listener]);
++      add(type, listener, options);
++    });
++  }
++}
++
++function clean(): void {
++  heard.splice(0).forEach(([target, type, listener]) => target.removeEventListener(type, listener));
++  vi.restoreAllMocks();
++  for (const key of Object.getOwnPropertyNames(window)) if (!startKeys.has(key)) Reflect.deleteProperty(window, key);
++  document.body.innerHTML = '';
++  localStorage.clear();
++  trace.length = 0;
++}
++
++class Collapse {
++  constructor(private readonly element: Element, options: unknown) { trace.push(['접는 칸', element.id, options]); }
++  show() { trace.push(['펼침', this.element.id]); }
++}
++
++function hangOutside({ server = {}, before, at = '/erp/dashboard', yes = true, early = false }: Options): void {
++  window.history.replaceState(null, '', at);
++  watchListeners();
++  Object.assign(window, {
++    bootstrap: { Collapse, Modal: { getOrCreateInstance: (element: Element) => ({ show: () => trace.push(['창 열기', element.id]) }) } },
++    fetch: async (url: string, init: RequestInit = {}) => {
++      trace.push(['요청', url, init.method, init.headers, init.body]);
++      const found = server[url];
++      const given: unknown = await (typeof found === 'function' ? (found as () => unknown)() : found);
++      if (given instanceof Error) throw given;
++      return given instanceof Response ? given.clone() : Response.json(given ?? { success: false });
++    },
++    alert: (text: string) => { trace.push(['알림', text]); },
++    confirm: (text: string) => { trace.push(['물음', text]); return yes; },
++    scrollTo: (options: unknown) => { trace.push(['화면 옮김', options]); },
++    ...before?.(),
++  });
++  vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element, options) { trace.push(['줄로 옮김', this.className, options]); });
++  vi.spyOn(window.location, 'href', 'set').mockImplementation((to) => { trace.push(['이동', to]); });
++  vi.spyOn(window.location, 'reload').mockImplementation(() => { trace.push(['새로고침']); });
++  vi.spyOn(console, 'error').mockImplementation((first: unknown) => { trace.push(['잘못', first]); });
++  if (early) vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
++}
++
++const run = (source: string): void => { (0, eval)(source.replace(/\r\n/g, '\n')); };
++const draw = (html: string): void => { document.body.innerHTML = `<main id="main-content">${html}</main>`; };
++
++/** 화면을 갈아 끼우고 다 끼웠다는 신호를 보낸다. */
++export function swap(html: string): void {
++  const main = document.getElementById('main-content');
++  if (main) main.innerHTML = html;
++  document.dispatchEvent(new CustomEvent('foms:erp-shell-fragment-swapped'));
++}
++
++function look() {
++  const cells = [...document.querySelectorAll<HTMLInputElement>('input, select, button')];
++  return {
++    html: document.body.innerHTML.replace(/\s+/g, ' ').replace(/> </g, '><'),
++    cells: cells.map((cell) => [cell.id || cell.className || cell.name, cell.value, cell.checked, cell.disabled]),
++    trace: [...trace],
++  };
++}
++
++/** 이어진 요청 여럿이 끝날 만큼 기다린다. */
++export const settle = async (): Promise<void> => { for (let i = 0; i < 8; i += 1) await nextTurn(); };
++
++async function record(step: Step) {
++  await settle();
++  await step();
++  await settle();
++  return look();
++}
++
++async function both(html: string, step: Step, options: Options, openOld: () => void, openNew: () => Promise<() => void>) {
++  clean();
++  hangOutside(options);
++  draw(html);
++  openOld();
++  const old = await record(step);
++  clean();
++  const start = await openNew();
++  hangOutside(options);
++  draw(html);
++  start();
++  const made = await record(step);
++  expect(made).toEqual(old);
++  clean();
++  return made;
++}
++
++/** 대시보드를 옛것과 새것으로 차례로 열어 견주고 새것의 결과를 준다. */
++export const same = (html: string, step: Step, options: Options = {}) => both(
++  html, step, options,
++  // 파일 여럿이 맨 위의 `const` 를 함께 쓰므로 이어 붙여 돌린다.
++  () => run([oldItems, oldCore, oldGateway, oldAttachments, oldQuest, oldDrawing, oldDetail].join('\n;\n')),
++  async () => {
++    vi.resetModules();
++    const core = await import('../../../frontend/order_detail/panel/core');
++    const attachments = await import('../../../frontend/order_detail/panel/attachments');
++    const { startDashboardDetail } = await import('../../../frontend/order_detail/panel/start');
++    expect(Reflect.get(window, 'loadOrderDetail'), '불러오기만 하면 아무 일도 하지 않는다').toBeUndefined();
++    return () => {
++      run(oldItems);
++      core.startDashboardCore();
++      attachments.startDashboardAttachments();
++      startDashboardDetail();
++      startDashboardDetail();
++    };
++  },
++);
++
++/** 스크립트를 싣는 파일을 견준다. */
++export const sameEntry = (html: string, step: Step, options: Options = {}) => both(html, step, options, () => run(oldEntry), async () => {
++  vi.resetModules();
++  const { startDashboardEntry } = await import('../../../frontend/order_detail/panel/entry');
++  return () => {
++    startDashboardEntry();
++    startDashboardEntry();
++  };
++});
++
++export function one<T extends Element = HTMLElement>(selector: string): T {
++  const found = document.querySelector<T>(selector);
++  if (!found) throw new Error(`${selector} 가 없다`);
++  return found;
++}
++
++export const click = (selector: string): void => { one(selector).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); };
++
++/** 값을 바꾸고 바뀌었다고 알린다. */
++export function change(selector: string, value: string): void {
++  const input = one<HTMLInputElement>(selector);
++  input.value = value;
++  input.dispatchEvent(new Event('change', { bubbles: true }));
++}
++
++/** 적힌 것 가운데 그 이름의 것만. */
++export const only = ({ trace: all }: { trace: unknown[] }, name: string): unknown[] =>
++  all.filter((step): step is unknown[] => Array.isArray(step) && step[0] === name).map((step) => (step.length > 2 ? step.slice(1) : step[1]));
++
++/** 보낸 요청의 몸을 풀어 본다. */
++export const sent = (end: { trace: unknown[] }): unknown[] =>
++  only(end, '요청').map((step) => (Array.isArray(step) ? [step[0], JSON.parse(String(step[3] ?? 'null'))] : step));
+diff --git a/tests/frontend/order_detail/d3c-bulk.test.ts b/tests/frontend/order_detail/d3c-bulk.test.ts
+new file mode 100644
+index 000000000..5a539ca40
+--- /dev/null
++++ b/tests/frontend/order_detail/d3c-bulk.test.ts
+@@ -0,0 +1,147 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { change, click, one, only, same, sent, settle, swap, trace } from './d3c-both';
++
++afterEach(() => { vi.restoreAllMocks(); });
++
++const STATUS = '/api/bulk_update_order_status';
++const COPY = '/api/orders/copy';
++const row = (id: number, onCheck = true): string => `<tr data-order-id="${id}" data-stage="S${id}">
++  <td data-label="경보"><input type="checkbox" class="erp-grid-order-check" id="c${id}" ${onCheck ? `data-order-id="${id}" data-stage="C${id}"` : ''}><i id="gap${id}"></i><a id="link${id}"></a></td><td><i id="far${id}"></i></td></tr>`;
++const bar = `<div id="erp-grid-bulk-bar" class="d-none"><b id="erp-grid-selected-count">0</b>
++  <select id="erp-grid-bulk-status"><option value=""></option><option value="CS">CS</option></select><button id="erp-grid-bulk-apply"></button>`;
++const list = (extra = '<button id="erp-grid-copy-selected"></button>', all = '<input type="checkbox" id="erp-grid-select-all">'): string =>
++  `<div class="erp-dashboard">${bar}${extra}</div><table id="erp-grid"><thead><tr><th>${all}</th></tr></thead><tbody>${row(7)}${row(8, false)}</tbody></table></div>`;
++
++const note = (): void => {
++  const checked = [...document.querySelectorAll<HTMLInputElement>('#erp-grid input:checked')].map((one) => one.id);
++  trace.push(['고름', one('#erp-grid-selected-count').textContent, one('#erp-grid-bulk-bar').className, checked]);
++};
++const pick = (...ids: number[]): void => ids.forEach((id) => click(`#gap${id}`));
++
++describe('주문 여럿 고르기', () => {
++  it('칸의 빈 곳이나 체크를 누르면 고르고, 다 고르면 전체 체크가 켜진다', async () => {
++    const end = await same(list(), () => {
++      for (const where of ['#gap7', '#gap8', '#gap7', '#link7', '#far7', '#c7']) { click(where); note(); }
++    });
++    const on = 'd-flex';
++    expect(only(end, '고름')).toEqual([
++      ['1', on, ['c7']], ['2', on, ['erp-grid-select-all', 'c7', 'c8']], ['1', on, ['c8']],
++      ['1', on, ['c8']], ['1', on, ['c8']], ['2', on, ['erp-grid-select-all', 'c7', 'c8']],
++    ]);
++  });
++
++  it('전체 체크로 모두 고르고 모두 푼다', async () => {
++    const end = await same(list(), () => { for (let i = 0; i < 2; i += 1) { click('#erp-grid-select-all'); note(); } });
++    expect(only(end, '고름')).toEqual([['2', 'd-flex', ['erp-grid-select-all', 'c7', 'c8']], ['0', 'd-none', []]]);
++  });
++
++  it('전체 체크나 복사 단추가 없어도 되고, 막대가 없으면 고르지 않는다', async () => {
++    const bare = await same(list('', ''), () => { pick(7, 8); note(); });
++    expect(only(bare, '고름')).toEqual([['2', 'd-flex', ['c7', 'c8']]]);
++    const none = await same(list().replace('id="erp-grid-bulk-apply"', ''), () => { pick(7); note(); });
++    expect(only(none, '고름')).toEqual([['0', 'd-none', []]]);
++  });
++});
++
++describe('한꺼번에 상태 바꾸기', () => {
++  const apply = (server: unknown, before?: () => Record<string, unknown>) => same(list(), async () => {
++    pick(7, 8);
++    change('#erp-grid-bulk-status', 'CS');
++    click('#erp-grid-bulk-apply');
++    trace.push(['잠김', one<HTMLButtonElement>('#erp-grid-bulk-apply').disabled]);
++    await settle();
++    trace.push(['잠김', one<HTMLButtonElement>('#erp-grid-bulk-apply').disabled]);
++  }, { server: { [STATUS]: server }, ...(before && { before }) });
++
++  it('고른 상태와 주문을 보내고 다시 연다', async () => {
++    const end = await apply({ success: true });
++    expect(sent(end)).toEqual([[STATUS, { order_ids: ['7', '8'], status: 'CS' }]]);
++    expect([only(end, '잠김'), only(end, '알림'), only(end, '새로고침').length]).toEqual([[true, false], [], 1]);
++  });
++
++  it('바꾸지 않은 주문을 까닭마다 알린다', async () => {
++    const end = await apply({ success: true, message: '일부만', blocked_override_required: [1, 2], blocked_command_required: [3, 4], blocked_steps_incomplete: [5, 6], blocked_as_orders: [{ order_id: 8 }, { order_id: 9 }] });
++    expect(only(end, '알림')).toEqual([
++      '일부만\n차단 ID: 1, 2',
++      '전용 버튼(고객컨펌 완료 / 생산으로 넘기기)으로만 넘길 수 있어 바꾸지 않은 주문 2건: #3, #4',
++      '검수까지 끝나지 않아 바꾸지 않은 주문 2건: #5, #6\n공정(재단 · 조립 · 검수)을 먼저 체크해 주세요.',
++      'AS 상태라 제외한 주문 2건: #8, #9\nAS 대시보드에서 사라지지 않도록 제외했습니다. 필요하면 주문별로 변경하세요.',
++    ]);
++    const empty = await apply({ success: true, blocked_override_required: [], blocked_command_required: [], blocked_steps_incomplete: [], blocked_as_orders: [] });
++    expect(only(empty, '알림')).toEqual([]);
++    expect(only(await apply({ success: true, blocked_override_required: [1] }), '알림')).toEqual(['\n차단 ID: 1']);
++  });
++
++  it('바꾸지 못했으면 알리고 단추를 푼다', async () => {
++    const cases: [unknown, string][] = [[{ success: false, message: '권한 없음' }, '권한 없음'], [{}, '상태 변경에 실패했습니다.'], [new Error('끊김'), '요청 중 오류가 발생했습니다.'], [new Response('null'), '요청 중 오류가 발생했습니다.']];
++    for (const [given, said] of cases) {
++      const end = await apply(given);
++      expect([only(end, '알림'), only(end, '잠김'), only(end, '새로고침').length]).toEqual([[said], [true, false], 0]);
++    }
++  });
++
++  it('상태나 주문을 고르지 않았으면 묻기만 한다', async () => {
++    const end = await same(list(), () => { click('#erp-grid-bulk-apply'); change('#erp-grid-bulk-status', 'CS'); click('#erp-grid-bulk-apply'); });
++    expect(end.trace).toEqual([['알림', '변경할 상태를 선택하세요.'], ['알림', '주문을 선택하세요.']]);
++  });
++
++  it('까닭을 받는 창이 맡으면 비키고, 남은 주문만 늘 하던 대로 저장한다', async () => {
++    type Handlers = { applyNormal(ids: string[]): void; onDone(): void };
++    const override = (act: (handlers: Handlers) => boolean) => () => ({
++      FOMS_STAGE_OVERRIDE: { interceptBulkStatusChange: (items: unknown, status: unknown, handlers: Handlers) => { trace.push(['창', items, status]); return act(handlers); } },
++    });
++    const waits = await apply({ success: true }, override(() => true));
++    expect(only(waits, '창')).toEqual([[[{ orderId: '7', fromStage: 'C7' }, { orderId: '8', fromStage: 'S8' }], 'CS']]);
++    expect([sent(waits), only(waits, '잠김')]).toEqual([[], [true, true]]);
++    expect(only(await apply({ success: true }, override(({ onDone }) => { onDone(); return true; })), '잠김')).toEqual([false, false]);
++    const rest = await apply({ success: true }, override(({ applyNormal }) => { applyNormal(['8']); return true; }));
++    expect([sent(rest), only(rest, '잠김')]).toEqual([[[STATUS, { order_ids: ['8'], status: 'CS' }]], [true, false]]);
++    expect(sent(await apply({ success: true }, override(() => false)))).toHaveLength(1);
++    expect(sent(await apply({ success: true }, () => ({ FOMS_STAGE_OVERRIDE: {} })))).toHaveLength(1);
++  });
++
++  it('같은 단추가 남은 채 신호가 다시 와도 한 번만 보낸다', async () => {
++    const html = list().replace('class="erp-dashboard"', 'class="erp-dashboard" id="kept"');
++    const end = await same(html, async () => {
++      document.dispatchEvent(new CustomEvent('foms:erp-shell-fragment-swapped'));
++      one<HTMLInputElement>('#c7').checked = true;
++      change('#erp-grid-bulk-status', 'CS');
++      click('#erp-grid-bulk-apply');
++      await settle();
++      swap(html);
++      one<HTMLInputElement>('#c7').checked = true;
++      change('#erp-grid-bulk-status', 'CS');
++      click('#erp-grid-bulk-apply');
++    }, { server: { [STATUS]: { success: false } } });
++    expect(sent(end)).toHaveLength(2);
++  });
++});
++
++describe('고른 주문 복사', () => {
++  const copy = (server: unknown, yes = true) => same(list(), async () => {
++    pick(7, 8);
++    click('#erp-grid-copy-selected');
++    trace.push(['잠김', one<HTMLButtonElement>('#erp-grid-copy-selected').disabled]);
++  }, { server: { [COPY]: server }, yes });
++  const locked = (end: { cells: unknown[][] }): unknown => end.cells.find((cell) => cell[0] === 'erp-grid-copy-selected')?.[3];
++
++  it('하나면 새 주문을 열고 여럿이면 번호를 알린 뒤 다시 연다', async () => {
++    const single = await copy({ success: true, orders: [{ new_order_id: 31 }] });
++    expect(sent(single)).toEqual([[COPY, { order_ids: ['7', '8'] }]]);
++    expect([only(single, '물음'), only(single, '이동'), only(single, '잠김'), locked(single)]).toEqual([['선택한 2건을 새 주문번호로 복사하시겠습니까?'], ['/edit/31?open=erp-order'], [true], false]);
++    const many = await copy({ success: true, orders: [{ new_order_id: 31 }, { new_order_id: 32 }] });
++    expect([only(many, '알림'), only(many, '새로고침').length]).toEqual([['주문 복사 완료: #31, #32'], 1]);
++    expect(only(await copy({ success: true }), '알림')).toEqual(['주문 복사 완료: ']);
++  });
++
++  it('고르지 않았거나 그만두면 보내지 않고, 못 하면 알린다', async () => {
++    expect(only(await same(list(), () => { click('#erp-grid-copy-selected'); }), '알림')).toEqual(['복사할 주문을 선택하세요.']);
++    const stop = await copy({ success: true }, false);
++    expect([sent(stop), only(stop, '잠김')]).toEqual([[], [false]]);
++    const cases: [unknown, string][] = [[{ success: false, message: '권한 없음' }, '권한 없음'], [new Response('{"success":true}', { status: 500 }), '주문 복사에 실패했습니다.'], [new Response('null'), '주문 복사에 실패했습니다.'], [new Error('끊김'), '요청 중 오류가 발생했습니다.']];
++    for (const [given, said] of cases) {
++      const end = await copy(given);
++      expect([only(end, '알림'), locked(end)]).toEqual([[said], false]);
++    }
++  });
++});
+diff --git a/tests/frontend/order_detail/d3c-quest.test.ts b/tests/frontend/order_detail/d3c-quest.test.ts
+new file mode 100644
+index 000000000..7e95e3aa5
+--- /dev/null
++++ b/tests/frontend/order_detail/d3c-quest.test.ts
+@@ -0,0 +1,167 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { click, one, only, same, sameEntry, sent, settle, swap, trace } from './d3c-both';
++
++afterEach(() => { vi.restoreAllMocks(); });
++
++const APPROVE = '/api/orders/7/quest/approve';
++const config = `<div id="erp-dashboard-config" data-team-labels='{"SALES":"영업팀"}' data-stage-labels='{"DRAWING":"도면"}'></div>`;
++const screen = (button: string): string => `<div class="erp-dashboard">${config}${button}</div>`;
++const TEAM = screen('<button class="erp-btn-approve-team" data-order-id="7" data-team="SALES"><i></i></button>');
++const ASSIGNEE = screen('<button class="erp-btn-approve-assignee" data-order-id="7"><i></i></button>');
++const approve = (html: string, answer: unknown, before?: () => Record<string, unknown>, yes = true) =>
++  same(html, () => { click('i'); }, { server: { [APPROVE]: answer }, yes, ...(before && { before }) });
++const lockedOf = (end: { cells: unknown[][] }): unknown => end.cells[0]?.[3];
++
++describe('할 일 승인', () => {
++  it('팀 승인은 팀을, 담당자 승인은 빈 몸을 보내고 받아 둔 화면을 버린 뒤 다시 연다', async () => {
++    const shell = () => ({ FOMS_ERP_SHELL: { invalidatePrimaryNavFragmentCache: () => trace.push(['버림']) } });
++    for (const [html, body] of [[TEAM, { team: 'SALES' }], [ASSIGNEE, {}]] as const) {
++      const end = await approve(html, { success: true, all_approved: true }, shell);
++      expect(sent(end)).toEqual([[APPROVE, body]]);
++      expect(end.trace.slice(1)).toEqual([['버림'], ['알림', '기록했습니다'], ['새로고침']]);
++    }
++  });
++
++  it('무엇이 됐는지 서버 답대로 알린다', async () => {
++    const cases: [object, string[], string[]][] = [
++      [{ completion_blocked: { message: '보류 중' }, all_approved: true }, ['보류 중'], ['보류 중']],
++      [{ auto_transitioned: true, next_stage: 'DRAWING' }, ['도면 단계로 넘겼습니다'], ['도면 단계로 넘겼습니다']],
++      [{ retransitioned: true, next_stage: 'NEW' }, ['NEW 단계로 넘겼습니다'], ['NEW 단계로 넘겼습니다']],
++      [{ next_stage: 'DRAWING', missing_teams: ['SALES', 'CS'] }, ['기록했습니다 — 남은 팀: 영업팀, CS'], []],
++      [{ auto_transitioned: true, missing_teams: [] }, ['기록했습니다 — 남은 팀: '], []],
++    ];
++    for (const [answer, team, assignee] of cases) {
++      expect(only(await approve(TEAM, { success: true, ...answer }), '알림')).toEqual(team);
++      expect(only(await approve(ASSIGNEE, { success: true, ...answer }), '알림')).toEqual(assignee);
++    }
++    const flash = await approve(TEAM, { success: true, all_approved: true }, () => ({ fomsFlashToast: (text: string) => trace.push(['띠', text]) }));
++    expect([only(flash, '띠'), only(flash, '알림')]).toEqual([['기록했습니다'], []]);
++  });
++
++  it('남은 팀이 오지 않으면 팀 승인만 잘못됐다고 알린다', async () => {
++    const team = await approve(TEAM, { success: true });
++    expect([only(team, '알림'), only(team, '새로고침').length, lockedOf(team)]).toEqual([['처리 중 오류가 발생했습니다.'], 0, false]);
++    expect(only(await approve(ASSIGNEE, { success: true }), '새로고침')).toHaveLength(1);
++  });
++
++  it('먼저 묻고, 그만두거나 이미 눌렀으면 보내지 않는다', async () => {
++    const asks = TEAM.replace('<button', '<button data-confirm="넘길까요?"');
++    expect(only(await approve(asks, { success: true, all_approved: true }), '물음')).toEqual(['넘길까요?']);
++    const stop = await approve(asks, {}, undefined, false);
++    expect([sent(stop), lockedOf(stop)]).toEqual([[], false]);
++    const twice = await same(ASSIGNEE, () => { click('i'); click('i'); }, { server: { [APPROVE]: { success: true } } });
++    expect([sent(twice).length, lockedOf(twice)]).toEqual([1, true]);
++  });
++
++  it('막히면 까닭을 알리고 단추를 푼다', async () => {
++    const cases: [unknown, string][] = [
++      [{ success: false, message: '도면 먼저', error: 'x', code: 'DRAWING_STATUS' }, '처리하지 못했습니다: 도면 먼저 (DRAWING_STATUS)'],
++      [{ error: '없는 주문' }, '처리하지 못했습니다: 없는 주문'],
++      [{}, '처리하지 못했습니다: 알 수 없는 오류'],
++      [new Error('끊김'), '처리 중 오류가 발생했습니다.'],
++      [new Response('null'), '처리 중 오류가 발생했습니다.'],
++    ];
++    for (const [given, said] of cases) {
++      const end = await approve(ASSIGNEE, given);
++      expect([only(end, '알림'), lockedOf(end), only(end, '새로고침').length]).toEqual([[said], false, 0]);
++    }
++  });
++
++  it('관리자가 까닭을 적으면 한 번 더 보내고 그 답으로 알린다', async () => {
++    const admin = (again: unknown) => () => ({ FomsAdminOverride: { retry: (request: unknown) => { trace.push(['다시', request]); return Promise.resolve(again); } } });
++    const refused = { success: false, error: '막힘', code: 'HOLD_ACTIVE' };
++    const end = await approve(TEAM, refused, admin({ ok: true, data: { success: true, all_approved: true } }));
++    expect(only(end, '다시')).toEqual([{ url: APPROVE, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: { team: 'SALES' }, code: 'HOLD_ACTIVE', message: '막힘' }]);
++    expect([only(end, '알림'), only(end, '새로고침').length]).toEqual([['기록했습니다'], 1]);
++    for (const again of [null, { ok: false, data: { success: true } }, { ok: true, data: null }, { ok: true, data: { success: false, message: '또 막힘' } }]) {
++      expect(only(await approve(ASSIGNEE, refused, admin(again)), '알림')).toEqual(['처리하지 못했습니다: 막힘 (HOLD_ACTIVE)']);
++    }
++    expect(only(await approve(ASSIGNEE, refused, () => ({ FomsAdminOverride: {} })), '알림')).toHaveLength(1);
++  });
++});
++
++describe('상세 안의 다른 단추', () => {
++  it('첨부 단추는 첨부를 열되 생산과 시공 화면에서는 비킨다', async () => {
++    const files = (around = ''): string => `${screen('<b class="erp-btn-attachments-preview" data-order-id="7"><i></i></b>')}${around}`;
++    const open = (around?: string) => same(files(around), () => { click('i'); });
++    expect(only(await open(), '요청')).toHaveLength(1);
++    for (const name of ['erp-dashboard-production', 'erp-construction-dashboard']) expect((await open(`<div class="${name}"></div>`)).trace).toEqual([]);
++  });
++
++  it('도면 카드를 누르면 풀어 읽은 이름의 도면을 고르고 다른 단추는 보지 않는다', async () => {
++    const cards = screen(`<select id="drawing-revision-target-key"><option value="">-</option><option value="a b">1</option></select><select id="drawing-sketch-target-key"><option value="a b">1</option></select>
++      <div class="drawing-target-card" data-role="revision" data-key="a%20b"><button class="erp-btn-approve-assignee" data-order-id="7"><i></i></button></div>
++      <div class="drawing-target-card" data-role="revision"><b></b></div>`);
++    const end = await same(cards, () => {
++      click('i');
++      trace.push(['고른 도면', one<HTMLSelectElement>('#drawing-revision-target-key').value]);
++      click('b');
++      trace.push(['고른 도면', one<HTMLSelectElement>('#drawing-revision-target-key').value]);
++    });
++    expect([only(end, '고른 도면'), sent(end)]).toEqual([['a b', ''], []]);
++  });
++});
++
++describe('대시보드에 들어올 때 스크립트 싣기', () => {
++  const holder = (urls: string): string => `<div class="erp-dashboard"></div><p id="foms-chain-erp-dashboard-entry" data-urls="${urls}"></p>`;
++  const added = (): HTMLScriptElement[] => trace.filter((step): step is HTMLScriptElement => step instanceof HTMLScriptElement);
++  const names = ({ trace: all }: { trace: unknown[] }) => all.filter((step) => step instanceof HTMLScriptElement).map((step) => [step.getAttribute('src'), step.async]);
++  const catching = () => {
++    vi.spyOn(document.head, 'appendChild').mockImplementation((node) => { trace.push(node); return node; });
++    return {};
++  };
++  const done = (): unknown => Reflect.get(window, '__fomsErpDashboardBundleLoaded');
++  const waiting = (): unknown => Reflect.get(window, '__fomsErpDashboardBundlePromise');
++
++  it('한꺼번에 차례대로 넣고 모두 끝나야 다 실은 것으로 친다', async () => {
++    const html = holder(' /a.js?v=1  /b.js?v=1 ');
++    const end = await sameEntry(html, async () => {
++      swap(html);
++      const [a, b] = added();
++      b?.onload?.(new Event('load'));
++      await settle();
++      trace.push(['끝', done()]);
++      a?.onload?.(new Event('load'));
++      await settle();
++      trace.push(['끝', done(), waiting()]);
++      swap(html);
++    }, { before: catching });
++    expect(names(end)).toEqual([['/a.js?v=1', false], ['/b.js?v=1', false]]);
++    expect(only(end, '끝')).toEqual([undefined, [true, null]]);
++  });
++
++  it('하나가 실패하면 다음에 그 파일만 새 주소로 다시 넣는다', async () => {
++    const end = await sameEntry(holder('/a.js?v=1 /b.js?v=1'), async () => {
++      const [a, b] = added();
++      // 싣지 못한 것은 아무도 잡지 않는다. 시험이 그 때문에 멈추지 않게 여기서 잡는다.
++      const failed = (waiting() as Promise<void>).catch((error: unknown) => { trace.push(['실패', String(error)]); });
++      a?.onload?.(new Event('load'));
++      (b?.onerror as () => void)();
++      await failed;
++      trace.push(['끝', done(), waiting()]);
++      swap(holder('/a.js?v=2 /b.js?v=2'));
++      added()[2]?.onload?.(new Event('load'));
++      await settle();
++      trace.push(['끝', done(), waiting()]);
++    }, { before: catching });
++    expect(names(end).map(([src]) => src)).toEqual(['/a.js?v=1', '/b.js?v=1', '/b.js?v=2']);
++    expect(only(end, '실패')).toEqual(['Error: Failed to load /b.js?v=1']);
++    expect(only(end, '끝')).toEqual([[undefined, null], [true, null]]);
++    expect(only(end, '잘못')).toEqual(['[erp-dashboard-entry]']);
++  });
++
++  it('대시보드가 없으면 기다리고, 목록이 없으면 알린 뒤 다음 화면에서 또 찾는다', async () => {
++    const end = await sameEntry('<p></p>', () => {
++      swap('<div class="erp-dashboard"></div>');
++      swap(holder('  '));
++      swap(holder('/a.js'));
++    }, { before: catching });
++    expect(only(end, '잘못')).toHaveLength(2);
++    expect(names(end)).toEqual([['/a.js', false]]);
++    const early = await sameEntry(holder('/a.js'), () => {
++      trace.push(['아직', added().length]);
++      document.dispatchEvent(new Event('DOMContentLoaded'));
++    }, { before: catching, early: true });
++    expect([only(early, '아직'), names(early).length]).toEqual([[0], 1]);
++  });
++});
+diff --git a/tests/frontend/order_detail/d3c.test.ts b/tests/frontend/order_detail/d3c.test.ts
+new file mode 100644
+index 000000000..1b342c812
+--- /dev/null
++++ b/tests/frontend/order_detail/d3c.test.ts
+@@ -0,0 +1,208 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { change, click, one, only, same, sent, settle, swap, trace } from './d3c-both';
++
++afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
++
++const root = (inside: string): string => `<div class="erp-dashboard" data-user-id="1" data-user-role="STAFF">${inside}</div>`;
++const press = (selector: string, key: string): boolean =>
++  one(selector).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
++const clock = (): void => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); };
++
++describe('주소로 온 주문', () => {
++  const list = root('<table><tr class="erp-main-row" data-order-id="7"></tr></table><div id="quest-collapse-7"></div>');
++
++  it('그 줄로 내려가 잠깐 색을 입히고 할 일을 펼친다', async () => {
++    clock();
++    const colors: boolean[][] = [];
++    const end = await same(list, () => {
++      const has = (): boolean => one('.erp-main-row').classList.contains('table-info');
++      const seen: boolean[] = [];
++      for (const ms of [499, 1, 2499, 1]) { vi.advanceTimersByTime(ms); seen.push(has()); }
++      colors.push(seen);
++    }, { at: '/erp/dashboard?focus_order=7&open_quest=true' });
++    expect(colors).toEqual([[false, true, true, false], [false, true, true, false]]);
++    expect(only(end, '줄로 옮김')).toEqual([['erp-main-row', { behavior: 'smooth', block: 'center' }]]);
++    expect(only(end, '펼침')).toEqual(['quest-collapse-7']);
++  });
++
++  it('펼치라는 말이 없거나 줄이나 할 일이 없으면 있는 것만 한다', async () => {
++    clock();
++    const run = async (at: string, html = list) => same(html, () => { vi.advanceTimersByTime(500); }, { at });
++    const quiet = await run('/erp/dashboard?focus_order=7&open_quest=1');
++    expect([only(quiet, '줄로 옮김').length, only(quiet, '펼침').length]).toEqual([1, 0]);
++    expect(only(await run('/erp/dashboard?focus_order=8&open_quest=true'), '줄로 옮김')).toEqual([]);
++    expect((await run('/erp/dashboard?open_quest=true')).trace).toEqual([]);
++    const noQuest = await run('/erp/dashboard?focus_order=7&open_quest=true', root('<p class="erp-main-row" data-order-id="7"></p>'));
++    expect([only(noQuest, '줄로 옮김').length, only(noQuest, '펼침').length]).toEqual([1, 0]);
++  });
++
++  it('도면 창구로 오면 도면 작업실의 맞는 자리로 보낸다', async () => {
++    const tabs = { request: 'requests', Requests: 'requests', file: 'compare', files: 'compare', compare: 'compare', timeline: 'timeline', constructor: 'timeline', '': 'timeline' };
++    for (const [tab, to] of Object.entries(tabs)) {
++      const end = await same(root(''), () => undefined, { at: `/erp/dashboard?focus=Drawing-Gateway&order_id=%2012%20&tab=${tab}` });
++      expect(only(end, '이동')).toEqual([`/erp/drawing-workbench/12?tab=${to}`]);
++    }
++    for (const at of ['?focus=drawing-gateway', '?focus=drawing-gateway&order_id=%20', '?focus=other&order_id=12', '?order_id=12']) {
++      expect(only(await same(root(''), () => undefined, { at: `/erp/dashboard${at}` }), '이동')).toEqual([]);
++    }
++  });
++});
++
++describe('골라 보기', () => {
++  const form = root(`<form id="erp-filters-form"><input name="q"><select name="stage"><option value=""></option><option value="CS" selected></option></select>
++    <select name="team"><option value=""></option><option value="SALES" selected></option></select></form>`);
++  const submit = (words: string) => (): void => {
++    one<HTMLInputElement>('[name="q"]').value = words;
++    for (let i = 0; i < 2; i += 1) one('form').dispatchEvent(new Event('submit', { cancelable: true }));
++  };
++
++  it('글로 찾으면 단계와 팀을 풀고, 골라 둔 경보는 이어 준다', async () => {
++    const found = await same(form, submit(' 홍길동 '), { at: '/erp/dashboard?alert_type=urgent' });
++    expect(found.cells.map((cell) => cell[1])).toEqual([' 홍길동 ', '', '', 'urgent']);
++    const blank = await same(form, submit('  '));
++    expect(blank.cells.map((cell) => cell[1])).toEqual(['  ', 'CS', 'SALES']);
++    const bare = await same(root('<form id="erp-filters-form"><input name="q"><input name="alert_type" value="옛것"></form>'), submit('가'), { at: '/erp/dashboard?alert_type=new' });
++    expect(bare.cells.map((cell) => cell[1])).toEqual(['가', 'new']);
++  });
++
++  it('단계나 경보를 누르면 그것 하나만 골라 다시 연다', async () => {
++    const tiles = root(`<b class="erp-pro-pipeline__stage" data-stage="DRAWING"></b><i class="erp-pro-pipeline__stage" data-stage=""></i><b class="erp-pro-alert" data-alert-type="urgent"></b>`);
++    const at = '/erp/dashboard?stage=A&alert_type=B&urgent=1&has_alert=1&team=C&q=D&sort=date';
++    const end = await same(tiles, () => {
++      click('b.erp-pro-pipeline__stage');
++      click('i');
++      click('.erp-pro-alert');
++      const kept = ['Enter', ' ', 'Tab'].map((key) => press('.erp-pro-alert', key));
++      trace.push(['막지 않음', ...kept]);
++      press('b.erp-pro-pipeline__stage', ' ');
++    }, { at });
++    const alertUrl = '/erp/dashboard?sort=date&alert_type=urgent';
++    const stageUrl = '/erp/dashboard?sort=date&stage=DRAWING';
++    expect(only(end, '이동')).toEqual([stageUrl, '/erp/dashboard?sort=date', alertUrl, alertUrl, alertUrl, stageUrl]);
++    expect(only(end, '막지 않음')).toEqual([[false, false, true]]);
++  });
++});
++
++describe('주문 펼치기', () => {
++  const fold = (title = '<h5 class="erp-order-detail-title"></h5>'): string =>
++    root(`<div class="collapse" id="order-detail-collapse-7">${title}<div id="order-detail-content-7"></div></div>`);
++  const tell = (name: string): void => { one('.collapse').dispatchEvent(new Event(`${name}.bs.collapse`)); };
++
++  it('펼치기 시작하면 상세를 받고, 이름이 바뀌어 있으면 바뀐 것을 부른다', async () => {
++    const end = await same(fold(), async () => {
++      tell('show');
++      await settle();
++      Object.assign(window, { loadOrderDetail: (id: unknown) => trace.push(['바뀐 것', id]) });
++      tell('show');
++    });
++    expect(sent(end)).toEqual([['/api/orders/7/detail-payload', null]]);
++    expect(only(end, '바뀐 것')).toEqual([7]);
++  });
++
++  it('다 펼치면 제목이 메뉴에 가리지 않게 두 번 맞춘다', async () => {
++    clock();
++    const align = (html: string, top: number, navHeight?: number) => same(html, () => {
++      if (navHeight) {
++        document.body.insertAdjacentHTML('afterbegin', '<nav class="navbar"></nav>');
++        Object.defineProperty(one('nav'), 'offsetHeight', { value: navHeight });
++      }
++      const titled = document.querySelector('.erp-order-detail-title') ?? one('.collapse');
++      titled.getBoundingClientRect = () => ({ top }) as DOMRect;
++      tell('shown');
++      vi.advanceTimersByTime(119);
++      trace.push(['아직']);
++      vi.advanceTimersByTime(1);
++    });
++    const at = (top: number) => ['화면 옮김', { top, behavior: 'auto' }];
++    expect((await align(fold(), 500)).trace).toEqual([at(436), ['아직'], at(436)]);
++    expect((await align(fold(''), 500, 100)).trace).toEqual([at(392), ['아직'], at(392)]);
++    expect((await align(fold(), 10)).trace).toEqual([at(0), ['아직'], at(0)]);
++  });
++});
++
++describe('실측일과 시공일', () => {
++  const URL = '/api/update_order_field';
++  const dates = root(`<input type="date" class="erp-dashboard-date-input" data-order-id="7" data-field="measurement_date" value="2026-01-02">
++    <input type="date" class="erp-dashboard-date-input" id="b" data-order-id="8" data-field="scheduled_date" value="">
++    <input class="erp-dashboard-date-input" id="c" data-order-id="8" data-field="other" value="가">
++    <input class="erp-dashboard-date-input" id="d" data-field="other" value="가"><input class="erp-dashboard-date-input" id="e" data-order-id="9" value="가">`);
++  const first = '[data-field="measurement_date"]';
++
++  it('물어보고 저장한 뒤 새 날짜를 기억한다', async () => {
++    const end = await same(dates, async () => {
++      change(first, '2026-02-03');
++      await settle();
++      change(first, '');
++      change('#b', '2026-05-06');
++      change('#c', ' 나 ');
++      change('#d', '나');
++      change('#e', '나');
++    }, { server: { [URL]: { success: true } } });
++    expect(only(end, '물음')).toEqual(['실측일을(를) 2026-02-03(으)로 변경하시겠습니까?', '실측일을(를) 비우시겠습니까?', '시공일을(를) 2026-05-06(으)로 변경하시겠습니까?', 'other을(를) 나(으)로 변경하시겠습니까?']);
++    expect(sent(end)[0]).toEqual([URL, { order_id: 7, field: 'measurement_date', value: '2026-02-03' }]);
++    expect(end.html).toContain('data-prev-value="2026-05-06"');
++  });
++
++  it('그만두거나 저장하지 못하면 앞의 날짜로 되돌린다', async () => {
++    const stop = await same(dates, () => { change(first, '2026-02-03'); }, { yes: false });
++    expect([stop.cells[0]?.[1], sent(stop)]).toEqual(['2026-01-02', []]);
++    const cases: [unknown, string][] = [[{ success: false, message: '잠긴 주문' }, '잠긴 주문'], [{}, '저장에 실패했습니다.'], [new Error('끊김'), '요청 중 오류가 발생했습니다.'], [new Response('<html>'), '요청 중 오류가 발생했습니다.']];
++    for (const [given, said] of cases) {
++      const end = await same(dates, () => { change(first, '2026-02-03'); }, { server: { [URL]: given } });
++      expect([end.cells[0]?.[1], only(end, '알림')]).toEqual(['2026-01-02', [said]]);
++    }
++  });
++});
++
++describe('화면을 갈아 끼울 때', () => {
++  const screen = root(`<b class="erp-pro-alert" data-alert-type="urgent"></b><button class="erp-btn-approve-assignee" data-order-id="7"></button>
++    <input class="erp-dashboard-date-input" data-order-id="7" data-field="scheduled_date" value="">`);
++
++  it('새 화면의 단추에 다시 걸고 문서의 클릭 듣기는 한 번만 한다', async () => {
++    const end = await same(screen, async () => {
++      swap(screen);
++      swap(screen);
++      click('.erp-pro-alert');
++      click('.erp-btn-approve-assignee');
++      await settle();
++    }, { server: { '/api/orders/7/quest/approve': { success: true } } });
++    expect([only(end, '이동').length, sent(end).length]).toEqual([1, 1]);
++  });
++
++  it('대시보드가 없는 화면이면 아무것도 걸지 않는다', async () => {
++    const end = await same(screen, () => { swap('<b class="erp-pro-alert" data-alert-type="urgent"></b>'); click('.erp-pro-alert'); });
++    expect(end.trace).toEqual([]);
++  });
++
++  it('저장하는 동안 화면이 바뀌어도 저장은 끝나고 새 화면은 그대로다', async () => {
++    let answer: (value: unknown) => void = () => undefined;
++    const end = await same(screen, async () => {
++      change('.erp-dashboard-date-input', '가');
++      swap(screen);
++      answer({ success: false, message: '늦은 답' });
++      await settle();
++    }, { server: { '/api/update_order_field': () => new Promise((resolve) => { answer = resolve; }) } });
++    expect(only(end, '알림')).toEqual(['늦은 답']);
++  });
++
++  it('화면이 다 열리기 전이면 열린 뒤에 건다', async () => {
++    const end = await same(screen, () => {
++      click('.erp-pro-alert');
++      trace.push(['열림']);
++      document.dispatchEvent(new Event('DOMContentLoaded'));
++      click('.erp-pro-alert');
++    }, { early: true });
++    expect(end.trace.map((step) => (step as unknown[])[0])).toEqual(['열림', '이동']);
++  });
++
++  it('로그인한 사람의 정보를 새 화면에서 다시 읽고 칸 너비 손잡이를 단다', async () => {
++    const table = '<table id="erp-grid" class="erp-dashboard-grid-resizable"><thead><tr><th>가</th><th>나</th></tr></thead></table>';
++    const end = await same(root(table), () => {
++      const handles = (): number => document.querySelectorAll('.erp-col-resizer').length;
++      trace.push(['처음', Reflect.get(window, 'MY_ID'), handles()]);
++      swap(root(table).replace('data-user-id="1"', 'data-user-id="2"'));
++      trace.push(['다음', Reflect.get(window, 'MY_ID'), handles()]);
++    });
++    expect([only(end, '처음'), only(end, '다음')]).toEqual([[['1', 1]], [['2', 1]]]);
++  });
++});
