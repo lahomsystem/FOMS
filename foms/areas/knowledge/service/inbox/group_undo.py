@@ -77,7 +77,7 @@ def undo_group(session: Any, actor: Any, group: Any, *, now: Optional[datetime.d
 
     Raises:
         BrainShapeError(묶음 번호 꼴) · BrainTargetError(하루 안에 승인한 줄이 없음) · BrainPermissionError(승인한 사람도
-        사장님도 아님 — 호출자가 404).
+        관리자도 아님 — 호출자가 404).
     """
     now = now or now_utc_naive()
     if not isinstance(group, str) or not group.strip() or len(group) > 64:

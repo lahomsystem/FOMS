@@ -464,6 +464,5 @@ def _tie_new_links(lines: list[dict[str, Any]]) -> None:
     for line in creates.values():
         if line["check"] is None and line["plan"]["type"] == RULE_TYPE and not rule_links(line, lines):
             _block(line, "orphan_rule")
-            for link in lines:
-                if is_new_link(link) and link["plan"]["new"] == line["plan"]["new"]:
-                    _block(link, "new_blocked")
+            for link in (x for x in lines if is_new_link(x) and x["plan"]["new"] == line["plan"]["new"]):
+                _block(link, "new_blocked")

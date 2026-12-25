@@ -59,9 +59,9 @@ TYPE_STANDARDS: dict[str, str] = {
 
 #: 연결 종류 → 표준 속성(역방향이면 ``^``).
 LINK_STANDARDS: dict[str, str] = {
-    "applies_to": "odrl:target", "requires": "foms:requires", "excludes": "foms:excludes",
+    "applies_to": "odrl:target", "requires": "foms:requires", "excludes": "foms:excludes",  # noqa: FOMS1 — 온톨로지 표준 이름
     "value_from": "prov:wasQuotedFrom", "copy_in": "prov:alternateOf", "supersedes": "dcterms:replaces",
-    "evidence_of": "^prov:wasDerivedFrom", "caused_by": "foms:causedBy", "fixed_by": "foms:fixedBy",
+    "evidence_of": "^prov:wasDerivedFrom", "caused_by": "foms:causedBy", "fixed_by": "foms:fixedBy",  # noqa: FOMS1 — 온톨로지 표준 이름
     "about": "dcterms:subject", "decided_by": "prov:wasGeneratedBy", "at_step": "^schema:step", "uses": "prov:used",
     "answers": "^schema:acceptedAnswer", "refines": "prov:wasRevisionOf", "broader": "skos:broader",
     "part_of": "schema:isPartOf", "quantity_from": "schema:eligibleQuantity",
@@ -116,7 +116,7 @@ WRAP_LABELS: dict[str, tuple[str, str]] = {
 def _type_row(item_type: str, counts: dict[str, int]) -> dict[str, Any]:
     label, color, icon = TYPE_DISPLAY.get(item_type, (item_type, "", "fa-circle"))
     return {"type": item_type, "label": label, "icon": icon, "count": int(counts.get(item_type, 0)),
-            "standard": TYPE_STANDARDS.get(item_type, f"foms:{item_type}"),
+            "standard": TYPE_STANDARDS.get(item_type, f"foms:{item_type}"),  # noqa: FOMS1 — 온톨로지 표준 이름
             "layers": [LAYER_LABELS.get(layer, layer) for layer in sorted(TYPE_LAYERS.get(item_type, ()))]}
 
 
@@ -259,7 +259,7 @@ def ontology_summary(session: Any, viewer: Viewer, *, today: datetime.date, erp:
     for kind in LINK_KINDS:
         starts, ends = ALLOWED_LINKS[kind]
         label, color, _out, _in = LINK_DISPLAY.get(kind, (kind, "", "", ""))
-        links.append({"kind": kind, "label": label, "standard": LINK_STANDARDS.get(kind, f"foms:{kind}"),
+        links.append({"kind": kind, "label": label, "standard": LINK_STANDARDS.get(kind, f"foms:{kind}"),  # noqa: FOMS1 — 온톨로지 표준 이름
                       "from": compress_types([t for t in (*TYPES, *EXTERNAL_TYPES) if t in starts]),
                       "to": compress_types([t for t in (*TYPES, *EXTERNAL_TYPES) if t in ends]),
                       "count": link_totals.get(kind, 0), "open": bool(starts)})
@@ -293,7 +293,7 @@ def _props(rows: list[BrainObject], item_type: str) -> list[dict[str, Any]]:
                     "required": "always" if prop.required else "active" if prop.when_active else "",
                     "unit": prop.unit, "low": prop.low, "high": prop.high,
                     "choices": [{"value": c, "label": labels.get(c, c)} for c in prop.choices],
-                    "standard": PROP_STANDARDS.get(prop.path, "foms:" + prop.path.rsplit(".", 1)[-1]),
+                    "standard": PROP_STANDARDS.get(prop.path, "foms:" + prop.path.rsplit(".", 1)[-1]),  # noqa: FOMS1 — 온톨로지 표준 이름
                     "filled": filled, "total": len(rows)})
     return out
 
@@ -312,7 +312,7 @@ def _type_links(item_type: str, per_link: dict[tuple[str, str], int]) -> list[di
                 out.append({"kind": kind, "label": label, "direction": "out", "phrase": out_label,
                             "ends": compress_types(targets), "min": low, "max": high,
                             "count": per_link.get((item_type, kind), 0),
-                            "standard": LINK_STANDARDS.get(kind, f"foms:{kind}"),
+                            "standard": LINK_STANDARDS.get(kind, f"foms:{kind}"),  # noqa: FOMS1 — 온톨로지 표준 이름
                             "external": [t for t in targets if t in EXTERNAL_TYPES]})
         if item_type in ends:
             sources = [t for t in order if t in starts and link_allowed(t, kind, item_type)]
@@ -320,7 +320,7 @@ def _type_links(item_type: str, per_link: dict[tuple[str, str], int]) -> list[di
                 out.append({"kind": kind, "label": label, "direction": "in", "phrase": in_label,
                             "ends": compress_types(sources), "min": 0, "max": None,
                             "count": sum(per_link.get((t, kind), 0) for t in sources),
-                            "standard": LINK_STANDARDS.get(kind, f"foms:{kind}"), "external": []})
+                            "standard": LINK_STANDARDS.get(kind, f"foms:{kind}"), "external": []})  # noqa: FOMS1 — 온톨로지 표준 이름
     return out
 
 

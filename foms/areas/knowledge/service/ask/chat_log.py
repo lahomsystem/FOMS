@@ -152,7 +152,7 @@ def _order_read(session: Any, question_ids: list[int]) -> set[int]:
 
 
 def _ask_label(ask_team: Optional[str]) -> str:
-    """물을 곳 짧은 이름(모름 줄 옆 — '도면팀' · '사장님' · '주문 화면')."""
+    """물을 곳 짧은 이름(모름 줄 옆 — '도면팀' · '관리자' · '주문 화면')."""
     if not ask_team:
         return ""
     return _ASK_LABELS.get(ask_team) or team_label(ask_team)

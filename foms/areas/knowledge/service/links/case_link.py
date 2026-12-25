@@ -10,8 +10,6 @@ from decimal import Decimal
 from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import null, select, update
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.knowledge.queries.vectors import MODEL, store_vector
 from foms.areas.knowledge.service.ask.chat_settings import CASE_FIELD, EMBED_FIELD, read_chat_settings
@@ -38,6 +36,7 @@ from foms.areas.knowledge.service.links.case_link_judge import (
     Verdict,
     judge_case,
 )
+from foms.core.settings import locked_setting, saved_setting, write_setting
 from foms.persistence.brain.models import BrainObject
 from foms.persistence.brain.vectors import brain_embeddings
 from foms.services.cs_agent.brain_spend import BrainNotReady, SpendCapReached
@@ -46,7 +45,7 @@ from foms.services.cs_agent.case_memory import LEARNING_OUTCOMES
 from foms.services.cs_agent.handoff_learn_settings import CASE_LINK_FIELD
 from foms.services.cs_agent.learning_brain import off_reason
 from foms.services.cs_agent.state import KST
-from models import CsAgentTurn, SystemSetting
+from models import CsAgentTurn
 
 logger = logging.getLogger(__name__)
 
@@ -199,21 +198,16 @@ def none_summary(session: Any) -> dict[str, Any]:
 def refresh_summary(session: Any, now: datetime.datetime) -> dict[str, Any]:
     """요약을 다시 세어 설정 표 한 줄에 둔다(커밋). 화면은 이 줄만 읽는다."""
     value = {**none_summary(session), "at": now.astimezone(KST).isoformat(timespec="seconds"), "v": LINK_VERSION}
-    row = session.get(SystemSetting, SUMMARY_KEY, populate_existing=True)
-    if row is None:
-        session.add(SystemSetting(setting_key=SUMMARY_KEY, setting_value=value,
-                                  description="AI 상담팀원 사례 → 지식 잇기 — 지식이 없는 질문 주제별 요약(숫자 · 주제 이름만)"))
-    else:
-        row.setting_value = value
-        flag_modified(row, "setting_value")
+    write_setting(session, SUMMARY_KEY, value,
+                  description="AI 상담팀원 사례 → 지식 잇기 — 지식이 없는 질문 주제별 요약(숫자 · 주제 이름만)")
     session.commit()
     return value
 
 
 def read_summary(session: Any) -> Optional[dict[str, Any]]:
     """저장된 요약(없으면 ``None``) — 읽기만 한다."""
-    row = session.get(SystemSetting, SUMMARY_KEY, populate_existing=True)
-    return row.setting_value if row is not None and isinstance(row.setting_value, dict) else None
+    value = saved_setting(session, SUMMARY_KEY, fresh=True).value
+    return value if isinstance(value, dict) else None
 
 
 def _known_topics(session: Any) -> list[str]:
@@ -223,10 +217,10 @@ def _known_topics(session: Any) -> list[str]:
     return [label for label in labels if label != OTHER_LABEL][:TOPICS_SHOWN]
 
 
-# ── 하루 표(SystemSetting 한 줄) ──────────────────────────────────────────
-def _doc(row: Any, day: str) -> dict[str, Any]:
+# ── 하루 표(설정 한 줄) ──────────────────────────────────────────
+def _doc(saved: Any, day: str) -> dict[str, Any]:
     """저장 값 → ``{"day", "lease", "done", "tried", "calls"}`` 사본(다른 날이면 모두 새 날 값)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = saved if isinstance(saved, dict) else {}
     if value.get("day") != day:
         return {"day": day, "lease": None, "done": False, "tried": [], "calls": 0}
     tried = [i for i in value.get("tried") or [] if isinstance(i, int) and not isinstance(i, bool)]
@@ -242,42 +236,27 @@ def _leased(doc: dict[str, Any], now: datetime.datetime) -> bool:
         return False
 
 
-def _locked(session: Any) -> Any:
-    """표 줄을 잠가 읽는다(없으면 먼저 만들어 커밋 — 두 컨테이너가 같이 만들면 하나만 남는다)."""
-    if session.get(SystemSetting, STORE_KEY) is None:
-        session.add(SystemSetting(setting_key=STORE_KEY, setting_value={},
-                                  description="AI 상담팀원 사례 → 지식 잇기 — 하루 표(잠금 · 오늘 시도한 사례)"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, STORE_KEY, populate_existing=True, with_for_update=True)
-
-
-def _put(row: Any, doc: dict[str, Any]) -> None:
-    row.setting_value = doc
-    flag_modified(row, "setting_value")
+def _put(session: Any, doc: dict[str, Any]) -> None:
+    write_setting(session, STORE_KEY, doc, description="AI 상담팀원 사례 → 지식 잇기 — 하루 표(잠금 · 오늘 시도한 사례)")
 
 
 def _claim(session: Any, day: str, now: datetime.datetime) -> Optional[dict[str, Any]]:
     """잠깐 잠금을 남기고(커밋) 오늘 표를 돌려준다 — 닫혔거나 다른 바퀴가 도는 중이면 ``None``."""
-    row = _locked(session)
-    doc = _doc(row, day)
+    doc = _doc(locked_setting(session, STORE_KEY).value, day)
     if doc["done"] or _leased(doc, now):
         session.rollback()
         return None
-    _put(row, {**doc, "lease": (now + LEASE).isoformat()})
+    _put(session, {**doc, "lease": (now + LEASE).isoformat()})
     session.commit()
     return doc
 
 
 def _finish(session: Any, day: str, tried: Sequence[int], *, done: bool, calls: int = 0) -> None:
     """잠금을 풀고 오늘 시도한 번호 · 판정 수를 남긴다(커밋). ``done`` 이거나 판정이 :data:`DAY_CALLS` 에 닿으면 그날을 닫는다."""
-    row = _locked(session)
-    doc = _doc(row, day)
+    doc = _doc(locked_setting(session, STORE_KEY).value, day)
     total = doc["calls"] + int(calls)
-    _put(row, {**doc, "tried": list(dict.fromkeys([*doc["tried"], *tried]))[-MAX_TRIED:], "lease": None,
-               "done": doc["done"] or done or total >= DAY_CALLS, "calls": total})
+    _put(session, {**doc, "tried": list(dict.fromkeys([*doc["tried"], *tried]))[-MAX_TRIED:], "lease": None,
+                   "done": doc["done"] or done or total >= DAY_CALLS, "calls": total})
     session.commit()
 
 

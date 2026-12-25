@@ -44,12 +44,17 @@ def _kept_values(link: Any, today: datetime.date) -> dict[str, Any]:
     return values
 
 
+def _locked_link(session: Any, kind: str, from_key: str, to_key: str) -> Any:
+    """지금 연결을 잠가 읽는다 — 기다리는 사이 앞 세션이 새 판을 넣었으면 한 번 더 읽는다."""
+    return current_link(session, kind, from_key, to_key, lock=True) or current_link(session, kind, from_key, to_key, lock=True)
+
+
 def decide_link(session: Any, *, actor: Any, kind: str, from_key: str, to_key: str, version: Any, answer: str,
                 view_ms: Any = None, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     """다시 볼 연결 한 줄을 정한다(모듈 설명) — ``{"answer", "version", "release", "message"}``.
 
     Raises:
-        BrainPermissionError: 사장님이 아니거나 볼 수 없는 연결(호출자가 404).
+        BrainPermissionError: 관리자가 아니거나 볼 수 없는 연결(호출자가 404).
         BrainShapeError: 답이 그대로 두기 · 닫기가 아니다.
         BrainTargetError: 다시 볼 줄이 아니다 · 은퇴 줄을 그대로 두려 했다.
         BrainConflictError: 화면의 연결 판이 지금 판과 다르다.
@@ -63,8 +68,7 @@ def decide_link(session: Any, *, actor: Any, kind: str, from_key: str, to_key: s
     if answer not in LINK_RECHECK_ANSWERS:
         raise BrainShapeError([f"answer: {' / '.join(LINK_RECHECK_ANSWERS)} 가운데 하나여야 한다"])
     today = kst_day(now)
-    # 잠금을 기다리는 사이 앞 세션이 새 판을 넣었으면 한 번 더 읽는다(:func:`.apply._locked_current` 와 같은 까닭)
-    link = current_link(session, kind, from_key, to_key, lock=True) or current_link(session, kind, from_key, to_key, lock=True)
+    link = _locked_link(session, kind, from_key, to_key)
     if link is None or link.version != version:
         raise BrainConflictError(link.version if link is not None else None)
     rows = recheck_rows(session, viewer, today=today, only=(kind, from_key, to_key))
@@ -80,7 +84,7 @@ def decide_link(session: Any, *, actor: Any, kind: str, from_key: str, to_key: s
     action = LINK_KEEP_ACTION if answer == "keep" else LINK_CLOSE_ACTION
     common = {"kind": kind, "from_key": from_key, "to_key": to_key, "proposer": Proposer.user(viewer.user_id),
               "base_version": link.version, "evidence": [f"{EVIDENCE_HEAD}{row['reason']}"], "now": now,
-              "action": action, "allow_rejected": True}  # 사장님이 지금 정한다 — 앞 거절에 막히지 않는다
+              "action": action, "allow_rejected": True}  # 관리자가 지금 정한다 — 앞 거절에 막히지 않는다
     try:
         with session.begin_nested():  # 제안 줄도 같이 되돌린다(막히면 열린 제안이 남지 않게)
             if answer == "keep":

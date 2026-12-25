@@ -266,7 +266,7 @@ def _glance(start: Any, target: Any) -> Optional[dict[str, str]]:
 
 
 def card_bits(session: Any, viewer: Any, rows: Sequence[tuple[Any, Any]], now: datetime.datetime) -> Bits:
-    """카드 모두의 재료 — ``rows`` 는 (제안, 그 항목 지금 줄). 사장님에게만 고를 곳을 센다(고르기는 사장님만)."""
+    """카드 모두의 재료 — ``rows`` 는 (제안, 그 항목 지금 줄). 관리자에게만 고를 곳을 센다(고르기는 관리자만)."""
     changes = [change for change, _cur in rows]
     ends = _rows(session, [c.link_to for c in changes if c.op in LINK_OPS])
     cases = _cases(session, changes)

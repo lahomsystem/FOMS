@@ -13,7 +13,7 @@ from foms.areas.knowledge.service.items.store import current_object
 from foms.areas.knowledge.service.propose.gates import FAIL
 from foms.persistence.brain.models import BrainChange
 
-#: 걸린 관문 → 사장님 말(차례 = 화면 차례).
+#: 걸린 관문 → 관리자 말(차례 = 화면 차례).
 GATE_WARNINGS: dict[str, str] = {
     "mask": "전화번호나 주소처럼 개인정보로 보이는 글이 있습니다.",
     "hanja": "한자가 들어 있습니다.",
@@ -25,7 +25,7 @@ ASK_MESSAGE = "저장하기 전에 아래 내용을 확인해 주세요. 그래�
 
 
 def warnings_of(session: Any, change: BrainChange) -> list[str]:
-    """바로 저장 전에 사장님께 보일 경고 — 걸린 글 관문 + 계산기가 원본인 지식에 적은 금액(:func:`.question_answer.calc_sourced`)."""
+    """바로 저장 전에 관리자에게 보일 경고 — 걸린 글 관문 + 계산기가 원본인 지식에 적은 금액(:func:`.question_answer.calc_sourced`)."""
     gates = change.gates or {}
     out = [text for name, text in GATE_WARNINGS.items() if gates.get(name) == FAIL]
     fields = change.fields or {}
@@ -41,7 +41,7 @@ def save_directly(session: Any, actor: Any, make: Callable[[], BrainChange], *, 
     """제안을 만들고(``make``) 경고가 없거나 ``ack`` 면 같은 승인 함수로 바로 반영한다. 경고가 있고 ``ack`` 가 없으면 제안 줄도
     남기지 않고(저장점을 되돌린다) ``{"applied": False, "ask", "warnings", "message"}`` 를 돌려준다.
 
-    권한 · 기준 판 · 등급 B 확인은 :func:`.decide.apply_decision` 이 그대로 본다. 확인 값은 사장님이 저장 화면에서 직접 적어 보낸
+    권한 · 기준 판 · 등급 B 확인은 :func:`.decide.apply_decision` 이 그대로 본다. 확인 값은 관리자가 저장 화면에서 직접 적어 보낸
     새 값이다(:func:`.review_rules.confirm_value`).
     """
     point = session.begin_nested()

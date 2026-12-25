@@ -5,9 +5,10 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import abort, g, jsonify, request
+from flask import abort, g
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.knowledge.routes.replies import NOT_FOUND, body, reply
 from foms.areas.knowledge.service.ask.chat_access import ask_viewer, page_viewer
 from foms.areas.knowledge.service.ask.chat_answer import ChatError, STATUS, ask
 from foms.areas.knowledge.service.ask.chat_gaps import latest_gaps
@@ -35,7 +36,6 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.graft_flags import enabled as graft_enabled
 
 logger = logging.getLogger(__name__)
-NOT_FOUND = "찾을 수 없습니다."
 
 #: 오류 코드 → 화면 말.
 MESSAGES: dict[str, str] = {
@@ -58,28 +58,15 @@ MESSAGES: dict[str, str] = {
 }
 
 
-def _reply(status: int, data: Any, error: Optional[str]) -> tuple[Any, int]:
-    """응답 — 사람마다 다르니 캐시하지 않는다."""
-    response = jsonify({"success": error is None, "data": data, "error": error})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
-
-
-def _body() -> dict[str, Any]:
-    """JSON 본문(객체 아니면 빈 dict)."""
-    payload = request.get_json(silent=True)
-    return payload if isinstance(payload, dict) else {}
-
-
 def _opened(db: Any) -> tuple[Any, Any, Optional[tuple[Any, int]]]:
     """(설정, Viewer, 거절 응답) — 로그인 안 함 401 · 열 수 없는 사람 404."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return None, None, _reply(401, None, "로그인이 필요합니다.")
+        return None, None, reply(401, None, "로그인이 필요합니다.")
     cfg = read_chat_settings(db)
     viewer = page_viewer(user, cfg)
     if viewer is None:
-        return cfg, None, _reply(404, None, NOT_FOUND)
+        return cfg, None, reply(404, None, NOT_FOUND)
     return cfg, viewer, None
 
 
@@ -97,7 +84,7 @@ def brain_chat_state() -> tuple[Any, int]:
                 "card_links": screen_viewer(g.current_user) is not None}
         if viewer.is_admin:
             data.update(cap_ready=daily_cap(cfg) is not None, settings=settings_view(cfg, model_choices(db)), gaps=latest_gaps(db))
-        return _reply(200, data, None)
+        return reply(200, data, None)
     finally:
         db.rollback()
 
@@ -111,18 +98,18 @@ def brain_chat_ask() -> tuple[Any, int]:
         return denied
     if viewer.is_admin and not cfg.enabled:
         db.rollback()
-        return _reply(409, {"code": "off"}, MESSAGES["off"])
+        return reply(409, {"code": "off"}, MESSAGES["off"])
     try:
-        data = ask(db, g.current_user, _body().get("question"))
+        data = ask(db, g.current_user, body().get("question"))
         db.commit()
     except ChatError as exc:
         db.rollback()
-        return _reply(STATUS.get(exc.code, 503), {"code": exc.code}, MESSAGES.get(exc.code, MESSAGES["unavailable"]))
+        return reply(STATUS.get(exc.code, 503), {"code": exc.code}, MESSAGES.get(exc.code, MESSAGES["unavailable"]))
     except SQLAlchemyError:
         db.rollback()
         logger.warning("[회사 지식 물어보기] DB 오류")
-        return _reply(500, None, MESSAGES["db"])
-    return _reply(200, data, None)
+        return reply(500, None, MESSAGES["db"])
+    return reply(200, data, None)
 
 
 def brain_chat_feedback(question_id: int) -> tuple[Any, int]:
@@ -132,20 +119,20 @@ def brain_chat_feedback(question_id: int) -> tuple[Any, int]:
     if denied:
         db.rollback()
         return denied
-    body = _body()
+    sent = body()
     try:
-        data = record_feedback(db, question_id=question_id, asker_id=viewer.user_id, feedback=body.get("feedback"),
-                               note=body.get("note"), now_utc=now_utc_naive())
+        data = record_feedback(db, question_id=question_id, asker_id=viewer.user_id, feedback=sent.get("feedback"),
+                               note=sent.get("note"), now_utc=now_utc_naive())
         db.commit()
     except ChatFeedbackError as exc:
         db.rollback()
         if exc.code == "not_found":
-            return _reply(404, None, NOT_FOUND)
-        return _reply(400, {"code": exc.code}, MESSAGES["feedback_" + ("mask" if exc.code == "mask" else "shape")])
+            return reply(404, None, NOT_FOUND)
+        return reply(400, {"code": exc.code}, MESSAGES["feedback_" + ("mask" if exc.code == "mask" else "shape")])
     except SQLAlchemyError:
         db.rollback()
-        return _reply(500, None, MESSAGES["db"])
-    return _reply(200, data, None)
+        return reply(500, None, MESSAGES["db"])
+    return reply(200, data, None)
 
 
 def brain_chat_settings_save() -> tuple[Any, int]:
@@ -154,19 +141,19 @@ def brain_chat_settings_save() -> tuple[Any, int]:
     _cfg, viewer, denied = _opened(db)
     if denied or not viewer.is_admin:
         db.rollback()
-        return denied or _reply(404, None, NOT_FOUND)
-    body = _body()
+        return denied or reply(404, None, NOT_FOUND)
+    sent = body()
     try:
-        cfg = save_chat_settings(db, actor_id=viewer.user_id, changes=body.get("changes"), version=body.get("version"))
+        cfg = save_chat_settings(db, actor_id=viewer.user_id, changes=sent.get("changes"), version=sent.get("version"))
         db.commit()
     except ChatSettingsError as exc:
         db.rollback()
         status = 409 if exc.code == "conflict" else 400
-        return _reply(status, {"code": exc.code, "fields": list(exc.fields)}, MESSAGES["settings_" + exc.code])
+        return reply(status, {"code": exc.code, "fields": list(exc.fields)}, MESSAGES["settings_" + exc.code])
     except SQLAlchemyError:
         db.rollback()
-        return _reply(500, None, MESSAGES["db"])
-    return _reply(200, {"settings": settings_view(cfg, model_choices(db)), "cap_ready": daily_cap(cfg) is not None}, None)
+        return reply(500, None, MESSAGES["db"])
+    return reply(200, {"settings": settings_view(cfg, model_choices(db)), "cap_ready": daily_cap(cfg) is not None}, None)
 
 
 def brain_chat_history() -> tuple[Any, int]:
@@ -179,7 +166,7 @@ def brain_chat_history() -> tuple[Any, int]:
         _cfg, viewer, denied = _opened(db)
         if denied:
             return denied
-        return _reply(200, my_history(db, asker_id=viewer.user_id, now_utc=now_utc_naive()), None)
+        return reply(200, my_history(db, asker_id=viewer.user_id, now_utc=now_utc_naive()), None)
     finally:
         db.rollback()
 
@@ -203,7 +190,7 @@ def brain_chat_question(question_id: int) -> tuple[Any, int]:
         if denied:
             return denied
         data = past_question(db, viewer, user_id=viewer.user_id, question_id=question_id, today=get_today_kst())
-        return _reply(200, data, None) if data is not None else _reply(404, None, NOT_FOUND)
+        return reply(200, data, None) if data is not None else reply(404, None, NOT_FOUND)
     finally:
         db.rollback()
 
@@ -223,24 +210,24 @@ def brain_chat_ask_team(question_id: int) -> tuple[Any, int]:
     except TeamAskError as exc:
         db.rollback()
         if exc.code == "not_found":
-            return _reply(404, None, NOT_FOUND)
-        return _reply(409 if exc.code == "no_team" else 422, {"code": exc.code}, MESSAGES["team_" + exc.code])
+            return reply(404, None, NOT_FOUND)
+        return reply(409 if exc.code == "no_team" else 422, {"code": exc.code}, MESSAGES["team_" + exc.code])
     except SQLAlchemyError:
         db.rollback()
         logger.warning("[회사 지식 물어보기] 팀에 묻기 DB 오류")
-        return _reply(500, None, MESSAGES["db"])
+        return reply(500, None, MESSAGES["db"])
     push_after_commit(db, data.pop("ids"))
-    return _reply(200, data, None)
+    return reply(200, data, None)
 
 
 def brain_chat_tools() -> tuple[Any, int]:
     """에이전트 도구 목록 — 읽기 셋만(쓰기 액션은 아직 하나도 도구로 내놓지 않는다) · 챗봇이 권하는 사람 액션."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return _reply(401, None, "로그인이 필요합니다.")
+        return reply(401, None, "로그인이 필요합니다.")
     if screen_viewer(user) is None:
-        return _reply(404, None, NOT_FOUND)
-    return _reply(200, {"agent_tools": [t for t in READ_TOOL_SPECS if t["name"] in AGENT_TOOLS],
+        return reply(404, None, NOT_FOUND)
+    return reply(200, {"agent_tools": [t for t in READ_TOOL_SPECS if t["name"] in AGENT_TOOLS],
                         "agent_write_actions": list(AGENT_EXPOSED_WRITES),
                         "chat_offers": [{"name": n, "label": ACTIONS[n].label} for n in CHAT_OFFERED_ACTIONS]}, None)
 

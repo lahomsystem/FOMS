@@ -25,6 +25,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from foms.core.company import company_id
+from foms.core.memo import TimedMemo
 from tests.support.area_paths import AREAS_ENV, ROOT
 
 AREA = "knowledge"
@@ -43,6 +45,10 @@ FROM_OLD: Mapping[str, frozenset[str]] = {
     "tests/domains/test_cs_learn_update_place.py": frozenset({"EmbedUnavailable"}),
     "tests/domains/test_brain_fix_perm_releases.py": frozenset({"__doc__"}),
 }
+#: 옮긴 뒤 다시 나눈 파일. {옛 모듈: 덧붙일 새 모듈} — 표에는 없지만 옛 모듈이 하던 일의 한 토막을 맡는다.
+SPLIT_OFF: Mapping[str, tuple[str, ...]] = {
+    "foms.services.brain.apply": ("foms.areas.knowledge.service.propose.link_apply",),
+}
 _real_import = builtins.__import__
 
 
@@ -57,7 +63,7 @@ def new_homes() -> Mapping[str, tuple[str, ...]]:
     for new, move in json.loads(TABLE.read_text(encoding="utf-8"))["moves"].items():
         for place in move["from"]:
             homes.setdefault(_dotted(place.partition(":")[0]), {})[_dotted(new)] = None
-    return {old: tuple(new) for old, new in homes.items()}
+    return {old: (*new, *SPLIT_OFF.get(old, ())) for old, new in homes.items()}
 
 
 def _source_of(old: str, name: str) -> tuple[str, str] | None:
@@ -104,6 +110,8 @@ class MovedModule(ModuleType):
         found = self._new_holders(name)
         if found:
             value = getattr(found[0], name)
+            if isinstance(value, TimedMemo) and not isinstance(getattr(self._old(), name), TimedMemo):
+                return remembered(value)
             return _in_both(value, getattr(self._old(), name)) if name in FAKE_DOORS else value
         source = _source_of(self.__name__, name)
         if source and source[0] in new_homes():
@@ -118,6 +126,11 @@ class MovedModule(ModuleType):
             setattr(holder, name, original if restoring else value)
         if restoring:
             del originals[name]
+
+
+def remembered(memo: TimedMemo[Any]) -> dict[Any, Any]:
+    """바탕의 기억이 이 회사 몫으로 지금 들고 있는 것(사전을 들여다보던 옛 시험에 보여 준다)."""
+    return {key: value for (company, key), (_since, value) in memo._kept.items() if company == company_id.get()}
 
 
 def _in_both(new: Callable[..., Any], old: Callable[..., Any]) -> Callable[..., Any]:

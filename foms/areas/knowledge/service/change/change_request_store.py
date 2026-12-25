@@ -23,10 +23,10 @@ from foms.areas.knowledge.service.change.change_request_check import (
 from foms.areas.knowledge.service.items.access import approver_layers, screen_viewer
 from foms.areas.knowledge.service.items.display import LAYER_LABELS
 from foms.areas.knowledge.service.items.scope import Viewer
+from foms.core.jobs import get_rq_queue
 from foms.persistence.brain.models import BrainChangeRequest
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.graft_flags import enabled as graft_enabled
-from foms.services.jobs.queue import get_rq_queue
 from models import SecurityLog
 
 FLAG = "brain_change_request"
@@ -112,7 +112,7 @@ def enqueue_analysis(request_id: int, attempt: int) -> bool:
     try:
         queue.enqueue(JOB_PATH, int(request_id), job_id=f"brain_change_request_{int(request_id)}_{int(attempt)}",
                       job_timeout=JOB_TIMEOUT)
-    except Exception as exc:  # 큐 장애 — 묶음은 'queue' 로 닫는다(까닭은 로그에 종류만)
+    except Exception as exc:  # noqa: BLE001 — 대기열이 어떻게 고장 나도 묶음은 'queue' 로 닫는다(로그에는 종류만)
         logging.getLogger(__name__).error("[문장으로 고치기] 줄 넣기 실패 request=%s err=%s", request_id,
                                           type(exc).__name__)
         return False

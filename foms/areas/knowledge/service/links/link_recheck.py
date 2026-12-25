@@ -6,6 +6,7 @@ import datetime
 import math
 import random
 from dataclasses import dataclass
+from itertools import zip_longest
 from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import func, select, update
@@ -37,7 +38,7 @@ __all__ = ["KINDS", "PROPOSER", "RECHECK_DAY", "SAMPLE_SIZE", "candidates", "is_
            "run_recheck", "sample", "wilson_low", "withdraw"]
 RECHECK_DAY = datetime.date(2026, 11, 13)
 KINDS: tuple[str, ...] = ("applies_to", "at_step")
-BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)
+BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)  # noqa: FOMS1 — 저장된 브랜드 값과 견준다
 SAMPLE_SIZE, NAMED, SEED, WIDEN_AFTER = 30, 10, 1113, 2
 PROPOSER = "agent:brain_recheck"
 REF = "recheck_of:"
@@ -82,7 +83,7 @@ def _changed_after(versions: Sequence[Any], since: datetime.datetime, now_row: A
 
 
 def _in_life_rows(versions: dict[str, list[Any]], link: Any, start: Any, end: Any) -> bool:
-    """연결 수명 다시 보기 줄에 들 연결인가(설계 글 2026-11-29 연결 수명 3.6 — 은퇴 · 이은 뒤 양 끝 이름 · 글 바뀜).
+    """연결 수명 다시 보기 줄에 들 연결인가(은퇴 · 이은 뒤 양 끝 이름 · 글 바뀜).
 
     TODO(link_life.recheck_rows): 다른 일꾼이 만드는 ``foms.services.brain.link_life.recheck_rows`` 가 들어오면 그 함수의 줄로
     바꾼다(합칠 때). 지금은 같은 규칙을 넓게 — 끝 쪽 글 바뀜도 뺀다(Q2 로 띄우지 않는 종류라도 두 번 묻지 않는 쪽)."""
@@ -144,12 +145,8 @@ def sample(cands: Sequence[Candidate], *, size: int = SAMPLE_SIZE, named: int = 
         order = sorted(groups)
         for name in order:
             rng.shuffle(groups[name])
-        picked: list[Candidate] = []
-        while len(picked) < quota and any(groups[name] for name in order):
-            for name in order:
-                if groups[name] and len(picked) < quota:
-                    picked.append(groups[name].pop(0))
-        out.extend(picked)
+        rounds = zip_longest(*(groups[name] for name in order))
+        out.extend([cand for one_each in rounds for cand in one_each if cand is not None][:max(0, quota)])
     return out
 
 

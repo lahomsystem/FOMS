@@ -93,7 +93,7 @@ def decidable_clause(viewer: Viewer) -> Any:
     layers = approver_layers(viewer)
     if layers is None:
         return true()
-    not_merge = func.coalesce(BrainChange.action, "").notin_(OWNER_CARD_ACTIONS)  # 합치기 · 다시 보기 카드는 사장님만
+    not_merge = func.coalesce(BrainChange.action, "").notin_(OWNER_CARD_ACTIONS)  # 합치기 · 다시 보기 카드는 관리자만
     names = and_(BrainChange.op == OP_UPDATE, not_merge) if name_approver(viewer) else false()
     if not layers:
         return names
@@ -314,14 +314,12 @@ def _diff(change: BrainChange) -> list[dict[str, Any]]:
     줄마다 이름 · 단위 · 고쳐 넣을 수 있나 · 자료형 · 고른 값(화면 입력 칸을 틀에서 만든다)."""
     order = OBJECT_FIELDS if change.op in OBJECT_OPS else LINK_FIELDS
     fields = change.fields or {}
-    ordered = {name: fields[name] for name in [n for n in order if n in fields] + sorted(n for n in fields
-                                                                                       if n not in order)}
-    editable_op = change.op in (OP_CREATE, OP_UPDATE)
+    names = [n for n in order if n in fields] + sorted(n for n in fields if n not in order)
     editable = set(HUMAN_EDIT_FIELDS) | {p.path for p in edit_props(change.item_type)}
     rows = []
-    for row in diff_rows(change.item_type, ordered):
+    for row in diff_rows(change.item_type, {name: fields[name] for name in names}):
         prop = edit_prop(change.item_type, row["field"])
-        row.update(editable=editable_op and row["field"] in editable,
+        row.update(editable=change.op in (OP_CREATE, OP_UPDATE) and row["field"] in editable,
                    datatype=prop.datatype if prop else ("date" if row["field"] in ("valid_from", "valid_to") else "text"),
                    choices=list(prop.choices) if prop else [])
         rows.append(row)
@@ -329,8 +327,8 @@ def _diff(change: BrainChange) -> list[dict[str, Any]]:
 
 
 def _edit_extra(change: BrainChange, cur: Optional[BrainObject]) -> list[dict[str, Any]]:
-    """제안이 바꾸지 않지만 고쳐 넣기로 고칠 수 있는 칸 — 고침 제안에 내용(``text``)이 없으면 지금 내용 한 줄(사장님 11-06 D177
-    '이름표만 바꾸는 카드도 내용을 고쳐 승인'). 전 → 후 줄 · 한 줄 요약에는 넣지 않고 고칠 칸에만 보인다."""
+    """제안이 바꾸지 않지만 고쳐 넣기로 고칠 수 있는 칸 — 고침 제안에 내용(``text``)이 없으면 지금 내용 한 줄(이름표만
+    바꾸는 카드도 내용을 고쳐 승인할 수 있게). 전 → 후 줄 · 한 줄 요약에는 넣지 않고 고칠 칸에만 보인다."""
     if change.op != OP_UPDATE or "text" in (change.fields or {}) or cur is None or not cur.text:
         return []
     rows = diff_rows(change.item_type, {"text": {"before": cur.text, "after": cur.text}})
@@ -425,7 +423,7 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
         "about": [about_view(change, a) for a in ((about or {}).get(e[len(ABOUT_REF):]) for e in evidence
                                                   if e.startswith(ABOUT_REF)) if a is not None]
                  or [about_view(change, a) for a in (about or {}).get(f"{GUESS_PREFIX}{change.id}", [])],  # 옛 카드 — 찾아 낸 지식
-        **merge_bits(change, merges),  # 합치기 카드 — 줄 재료 · 승인의 뜻 · 근거 서랍(설계 글 2026-11-29 3절)
+        **merge_bits(change, merges),  # 합치기 카드 — 줄 재료 · 승인의 뜻 · 근거 서랍
         **((bits or {}).get(change.id) or {}),  # 근거 한 줄 · 고를 곳 · 다시 보기(카드 다듬기 2단계 2 · 3 · 3단계 3)
     }
 

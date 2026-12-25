@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
 from typing import Any, Optional
 
-from sqlalchemy.orm.attributes import flag_modified
-
-from models import SystemSetting
+from foms.core.settings import locked_setting, saved_setting, write_setting
 
 __all__ = ["KEY", "WRONG_MAX", "off_kinds", "since_of", "turn_off", "turn_on"]
 KEY = "brain_auto_lane"
@@ -19,9 +16,11 @@ _STAMP = "%Y-%m-%dT%H:%M:%S"
 
 
 def _kinds(session: Any) -> dict[str, Any]:
-    row = session.get(SystemSetting, KEY)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
-    kinds = value.get("kinds")
+    return _kinds_of(saved_setting(session, KEY).value)
+
+
+def _kinds_of(value: Any) -> dict[str, Any]:
+    kinds = value.get("kinds") if isinstance(value, dict) else None
     return kinds if isinstance(kinds, dict) else {}
 
 
@@ -40,20 +39,11 @@ def since_of(session: Any, kind: str) -> Optional[datetime.datetime]:
 
 
 def _put(session: Any, kind: str, entry: dict[str, Any]) -> None:
-    """그 종류 한 칸을 통째로 바꾼다(deepcopy → 고침 → 다시 넣기 → ``flag_modified``)."""
-    row = session.get(SystemSetting, KEY, with_for_update=True)
-    if row is None:
-        session.add(SystemSetting(setting_key=KEY, setting_value={"kinds": {kind: entry}},
-                                  description="회사 지식 저절로 넣기 종류별 끔 표시(설계 2026-12-08 일 5)"))
-    else:
-        value = copy.deepcopy(row.setting_value if isinstance(row.setting_value, dict) else {})
-        kinds = value.get("kinds") if isinstance(value.get("kinds"), dict) else {}
-        kinds[kind] = entry
-        value["kinds"] = kinds
-        row.setting_value = value
-        flag_modified(row, "setting_value")
-        row.version = int(row.version or 1) + 1
-    session.flush()
+    """그 종류 한 칸을 통째로 바꾼다."""
+    value = locked_setting(session, KEY).value
+    kept = value if isinstance(value, dict) else {}
+    write_setting(session, KEY, {**kept, "kinds": {**_kinds_of(value), kind: entry}},
+                  description="회사 지식 저절로 넣기 종류별 끔 표시(설계 2026-12-08 일 5)")
 
 
 def turn_off(session: Any, kind: str, *, now: datetime.datetime, wrong: int) -> None:

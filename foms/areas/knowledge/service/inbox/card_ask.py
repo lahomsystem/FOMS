@@ -90,6 +90,10 @@ def _labels(change: Any, name: str) -> Optional[str]:
     return None
 
 
+#: 동작 → 물음(여기 없는 동작은 '이대로 처리할까요?').
+_OP_ASKS: dict[str, str] = {OP_UPDATE: "이렇게 고칠까요?", OP_RETIRE: "이제 쓰지 않을까요?", OP_DELETE: "이 지식을 지울까요?"}
+
+
 def _question(bin_: str, change: Any, view: dict[str, Any], name: str, recheck: bool) -> str:
     """칸 · 동작별 물음 한 줄(모듈 설명)."""
     link = view.get("link") or {}
@@ -102,10 +106,14 @@ def _question(bin_: str, change: Any, view: dict[str, Any], name: str, recheck: 
         return link.get("question") or link_question(change.link_kind, start, end)
     if change.op == OP_LINK_REMOVE:
         return _fill("{a}(과/와) {b}의 연결을 끊을까요?", start, end)
-    if bin_ == BIN_NAMES:
-        found = _labels(change, name)
-        if found:
-            return found
+    return _item_question(bin_, change, name)
+
+
+def _item_question(bin_: str, change: Any, name: str) -> str:
+    """항목 제안의 물음 한 줄."""
+    names = _labels(change, name) if bin_ == BIN_NAMES else None
+    if names:
+        return names
     amount = _amount(change)
     if amount:
         return f"{amount}이 맞습니까?"
@@ -113,13 +121,7 @@ def _question(bin_: str, change: Any, view: dict[str, Any], name: str, recheck: 
         return "이 내용을 회사 지식에 넣을까요?"
     if change.rollback_of_version is not None:
         return "이전 내용으로 되돌릴까요?"
-    if change.op == OP_UPDATE:
-        return "이렇게 고칠까요?"
-    if change.op == OP_RETIRE:
-        return "이제 쓰지 않을까요?"
-    if change.op == OP_DELETE:
-        return "이 지식을 지울까요?"
-    return "이대로 처리할까요?"
+    return _OP_ASKS.get(change.op, "이대로 처리할까요?")
 
 
 def _edit(change: Any, bin_: str) -> Optional[dict[str, str]]:
@@ -134,7 +136,7 @@ def _edit(change: Any, bin_: str) -> Optional[dict[str, str]]:
 def ask_of(change: Any, view: dict[str, Any], name: str) -> dict[str, Any]:
     """카드의 머리 제안 하나 → ``ask``(모듈 설명). ``view`` 는 :func:`.inbox.change_view` 가 만든 그 제안의 재료.
 
-    ③ 사장님 결정 카드는 ``unsure`` 만 참이고 나머지 칸은 비운다(그 카드 단추는 그대로)."""
+    ③ 대표 결정 카드는 ``unsure`` 만 참이고 나머지 칸은 비운다(그 카드 단추는 그대로)."""
     bin_ = card_bin(change.op, change.item_type, change.fields, change.link_kind, **change_ends(change))
     if bin_ == BIN_DECIDE:
         return {"question": None, "yes": None, "no": None, "unsure": True, "chain": [], "edit": None}

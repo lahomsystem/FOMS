@@ -44,7 +44,7 @@ def _option(category: Mapping[str, Any], option: Mapping[str, Any]) -> dict[str,
                     f"{name} — 견적 계산기 옵션(값은 계산기가 정본)",
             "props": {"category": cat, "price_kind": kind, "option_kind": "part"},
             "value_from_hint": [f"calc:option/{cid}:{oid}"], "why": "견적 계산기 옵션에서 만든 옵션 D179",
-            # 키 꼴로 정해지는 연결 — 옵션 → 같은 분류 묶음(``option/group-<분류>``, 묶음 카드와 같은 키 꼴 — 2026-12-11 born-links)
+            # 키 꼴로 정해지는 연결 — 옵션 → 같은 분류 묶음(``option/group-<분류>``, 묶음 카드와 같은 키 꼴)
             "born_links": [["broader", f"{GROUP_KEY_HEAD}{cid}"]]}
 
 

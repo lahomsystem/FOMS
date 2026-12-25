@@ -65,6 +65,17 @@ def _mark_why(change: Any, why: str) -> None:
     flag_modified(change, "gates")
 
 
+def _put_card(session: Any, change: Any, why: str, *, now: datetime.datetime, admin_id: Any) -> bool:
+    """카드 한 장 넣기 — 그 사이 막혔으면(끝이 사라짐 · 보기 범위 · 옛 판) 이 카드만 되돌리고 거짓."""
+    try:
+        with session.begin_nested():
+            apply_change(session, change.id, actor=None, now=now, auto=AutoLearn(admin_id, lane=True), detail={"why": why})
+            _mark_why(change, why)
+    except BrainError:
+        return False
+    return True
+
+
 def run_auto(session: Any, *, now: datetime.datetime, limit: int = LIMIT, apply: bool = False) -> dict[str, Any]:
     """저절로 카드를 ``limit`` 장까지 넣는다. ``apply`` 가 아니면 저장점째 되돌린다(쓰기 0). 수만 낸다."""
     viewer = admin_viewer(session)
@@ -79,12 +90,7 @@ def run_auto(session: Any, *, now: datetime.datetime, limit: int = LIMIT, apply:
             if put >= max(0, limit):
                 break
             kind = change.link_kind
-            try:
-                with session.begin_nested():
-                    apply_change(session, change.id, actor=None, now=now, auto=AutoLearn(viewer.user_id, lane=True),
-                                 detail={"why": why})
-                    _mark_why(change, why)
-            except BrainError:  # 그 사이 막힘(끝이 사라짐 · 보기 범위 · 옛 판) — 이 카드만 건너뛴다
+            if not _put_card(session, change, why, now=now, admin_id=viewer.user_id):
                 skipped += 1
                 continue
             put += 1

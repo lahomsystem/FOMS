@@ -22,7 +22,7 @@ from foms.areas.knowledge.service.items.constants import (
 from foms.areas.knowledge.service.items.display import LAYER_LABELS, REJECT_LABELS
 from foms.areas.knowledge.service.items.errors import BrainShapeError
 
-#: 매개변수 꼴 — ``body`` 는 지식 글 길이까지의 글(③ 답의 사장님 글), ``flag`` 는 참 · 거짓, ``line`` 은 사람이 적은 한 줄
+#: 매개변수 꼴 — ``body`` 는 지식 글 길이까지의 글(③ 답의 관리자 글), ``flag`` 는 참 · 거짓, ``line`` 은 사람이 적은 한 줄
 #: (거절 까닭 · '둘 다' 조건 — 빈 글도 받고 2 ~ 80자 · 관문은 서비스가 본다, :func:`.reject_notes.clean_line`).
 KINDS: tuple[str, ...] = ("key", "int", "int_or_null", "text", "choice", "fields", "confirm", "ids", "id_list", "ms", "body",
                           "flag", "line")
@@ -75,14 +75,14 @@ FAILURES: dict[str, str] = {
     "BRAIN_EXTERNAL_MISSING": "연결할 견적 계산기 자료나 설정이 없거나 지금 확인할 수 없습니다. 연결 대상을 확인해 주세요.",
     "BRAIN_LINK_RULE": "연결 규칙에 맞지 않아 연결할 수 없습니다. 근거 종류와 맞지 않는 대상인지, '필요'와 '제외'가 함께 걸려 있는지, 연결이 서로 꼬리를 무는지 확인해 주세요.",
     "BRAIN_DOC_SYNC": "AI 상담이 참고하는 지식 문서가 회사 지식과 달라서 반영하지 않았습니다. 관리자에게 두 내용을 맞춰 달라고 요청해 주세요.",
-    # 연결 수명(설계 글 2026-11-29 3.4 · 단계 5) — 그대로 둘 수 없는 연결 · 사람이 이은 연결이 닿은 지식 지우기
+    # 연결 수명 — 그대로 둘 수 없는 연결 · 사람이 이은 연결이 닿은 지식 지우기
     "BRAIN_LINK_KEEP": "지금 연결 규칙에 맞지 않아 이 연결은 유지할 수 없습니다. 연결을 해제해 주세요.",
     "BRAIN_HUMAN_LINK": "사람이 승인한 연결이 걸려 있어 삭제할 수 없습니다. 이 지식의 상세 화면에서 사용 중지를 제안해 주세요.",
     "BRAIN_ERROR": "처리하지 못했습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.",
 }
 
 #: 사람이 누르는 단추가 아닌 이름 — 옮기기 · 기간 끝남(밤 단계) · 주간 고침 안 승인(그 화면 단추 — :mod:`.template_fix`) ·
-#: 배운 것 바로 반영(:data:`.apply.AUTO_ACTION`)과 그것을 사장님이 살펴본 결과(봤음 · 지움 — :mod:`.learned`) · 합치기 카드의
+#: 배운 것 바로 반영(:data:`.apply.AUTO_ACTION`)과 그것을 관리자가 살펴본 결과(봤음 · 지움 — :mod:`.learned`) · 합치기 카드의
 #: 자식 제안(만든 이름 은퇴 · 연결, 닫은 이름 ``merge``)과 되돌린 카드(:mod:`.merge_apply`).
 SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone",
                                    "merge", "merge_retire", "merge_link", "merge_undone",
@@ -144,11 +144,11 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                (_CHANGE, Param("code", "choice", "거절 사유", choices=REJECT_CODES),
                 Param("note", "line", "거절 사유 한 줄", required=False), _MS), _DECIDE,
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_GATE"), "거절했습니다. 같은 제안은 다시 올라오지 않습니다."),
-    # [모르겠음] — 카드를 닫지 않고 맨 뒤로 미룬다(설계 글 2026-12-08 D363 — :mod:`.unsure`). 새 질문 카드 단추만 쓴다(ui=False).
+    # [모르겠음] — 카드를 닫지 않고 맨 뒤로 미룬다(:mod:`.unsure`). 새 질문 카드 단추만 쓴다(ui=False).
     ActionType("unsure", "모르겠음", "카드를 닫지 않고 맨 뒤로 미뤄 둡니다. 창을 닫아도 '모르겠다고 한 것'으로 남습니다.", "decide",
                "brain_review_api.brain_unsure", (_CHANGE, _MS), _DECIDE, ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET"),
                "맨 뒤로 미뤄 두었습니다.", ui=False),
-    # 묶음 결정 — 같은 물음의 카드 묶음을 한 번에 승인하고 틀린 줄만 거절한다(설계 글 2026-12-08 일 3 — :mod:`.group_decide`). ui=False.
+    # 묶음 결정 — 같은 물음의 카드 묶음을 한 번에 승인하고 틀린 줄만 거절한다(:mod:`.group_decide`). ui=False.
     ActionType("group_decide", "묶음 결정", "같은 물음으로 묶인 카드를 한 번에 맞다고 승인하고, 틀리다고 표시한 줄만 거절합니다. 줄마다 따로 저장해 "
                "한 줄이 막혀도 나머지는 그대로 갑니다.", "decide", "brain_review_api.brain_group",
                (Param("ids", "ids", "묶음의 제안 번호들"), Param("wrong", "id_list", "틀리다고 표시한 제안 번호들", required=False),
@@ -169,7 +169,7 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("결정 권한(층 승인자 · 사장님 몫 — D101)", _SEE, "내가 하루 안에 거절한 제안", "같이 넣은 고침 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_DOC_SYNC"),
                "되돌렸습니다. 다시 처리해 주세요.", ui=False),
-    # ③ 질문 카드 답 한 번에 저장(설계서 2026-11-26 온톨로지 잇기 3.2 — :mod:`.question_answer`). 그 카드 단추만 쓴다(ui=False).
+    # ③ 질문 카드 답 한 번에 저장(:mod:`.question_answer`). 그 카드 단추만 쓴다(ui=False).
     ActionType("answer_question", "질문 답 저장",
                "질문 카드의 답을 한 번에 저장합니다. 수정할 내용이 있으면 지식 수정 제안과 반영, 카드 닫기, 사장님이 적은 내용 기록을 "
                "함께 하고, 하나라도 막히면 모두 취소합니다.", "decide", "brain_review_api.brain_answer",
@@ -189,8 +189,7 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("결정 권한", _SEE, "지금 판 = 화면 판", "열린 제안 없음"),
                ("BRAIN_FORBIDDEN", "BRAIN_BASE_CHANGED", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC"),
                "확인했습니다. 다음 확인일이 뒤로 미뤄졌습니다.", phone=True),
-    # 연결 다시 보기(설계 글 2026-11-29 연결 수명 3.4 · 3.5 — :mod:`.link_life_act`). 다시 확인 칸의 연결 줄 단추 둘만 쓴다(ui=False
-    # — 줄마다 한 번).
+    # 연결 다시 보기(:mod:`.link_life_act`). 다시 확인 칸의 연결 줄 단추 둘만 쓴다(ui=False — 줄마다 한 번).
     ActionType("recheck_link", "연결 다시 확인", "연결한 뒤 내용이 바뀌었거나 사용이 끝난 지식의 연결을 유지하거나 해제합니다.",
                "decide", "brain_review_api.brain_recheck_link",
                (Param("kind", "choice", "연결 종류", choices=LINK_KINDS), Param("from", "key", "시작 지식 코드"),
@@ -209,7 +208,7 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_ROLLBACK_BLOCKED", "BRAIN_LINK_LIMIT",
                 "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"),  # 뺀 링크를 다시 더할 때 — 연결 개수 상한 · 바깥 정본 실재(D105)
                "반영 이전 상태로 되돌렸습니다. 되돌린 기록도 변경 이력에 남습니다.", admin_only=True),
-    # AI 가 배운 것(사장님 11-19 — 승인 없이 바로 반영된 학습을 나중에 살펴본다, :mod:`.learned`). 그 화면만 쓴다(ui=False).
+    # AI 가 배운 것(승인 없이 바로 반영된 학습을 나중에 살펴본다, :mod:`.learned`). 그 화면만 쓴다(ui=False).
     ActionType("learned_seen", "이상 없음", "AI가 학습해 바로 반영한 지식을 확인했다고 기록합니다. 지식 내용은 바뀌지 않습니다.", "decide",
                "brain_review_api.brain_learned_seen", (_CHANGE,), ("사장님(ADMIN)만", "AI 가 바로 넣은 지식 · 아직 안 봄"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET"), "확인했습니다.", ui=False, admin_only=True),
@@ -223,7 +222,7 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 뒤에 또 바뀌지 않음", "사람이 이은 연결이 닿지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC", "BRAIN_HUMAN_LINK"),
                "삭제했습니다. AI가 더 이상 이 지식을 쓰지 않습니다.", ui=False, admin_only=True),
-    # ⑥ 규칙 잇기 · 다시 보기 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 · 3단계 4 — :mod:`.link_pick`). 그 카드 단추만.
+    # ⑥ 규칙 잇기 · 다시 보기 카드 고르기(:mod:`.link_pick`). 그 카드 단추만.
     ActionType("link_pick", "선택", "연결 카드에서 연결할 대상(이 지식, 다른 지식, 둘 다)을, 다시 확인 카드에서 연결 유지, 연결 대상 변경, "
                "연결 해제 가운데 하나를 골라 한 번에 저장합니다. 하나라도 막히면 모두 취소합니다.", "decide", "brain_review_api.brain_pick",
                (_CHANGE, Param("pick", "choice", "선택한 항목", choices=("this", "other", "both", "keep", "drop")),
@@ -233,13 +232,13 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                 "빼기는 까닭 한 줄"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_GATE", "BRAIN_LINK_LIMIT",
                 "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"), "처리했습니다.", ui=False, admin_only=True),
-    # 합치기 카드 되돌리기(설계 글 2026-11-29 6절 — :mod:`.merge_apply`). '방금 정한 것' 줄 단추만 쓴다(ui=False).
+    # 합치기 카드 되돌리기(:mod:`.merge_apply`). '방금 정한 것' 줄 단추만 쓴다(ui=False).
     ActionType("merge_undo", "합치기 되돌리기", "승인한 합치기를 한 번에 원래대로 되돌립니다. 사용 중지한 지식, 옮긴 연결, 다른 이름이 모두 돌아옵니다.",
                "decide", "brain_review_api.brain_merge_undo", (_CHANGE,),
                ("사장님(ADMIN)만", "승인한 합치기 카드", "그 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_LINK_LIMIT", "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING",
                 "BRAIN_DOC_SYNC"), "합치기를 되돌렸습니다. 사용 중지했던 지식과 연결이 원래대로 돌아왔습니다.", ui=False, admin_only=True),
-    # 묶음 · 결정 기록 카드 되돌리기(설계 글 2026-11-29-brain-cq-ruler 3단계 5 — :mod:`.bundle_apply`). '방금 정한 것' 줄 단추만.
+    # 묶음 · 결정 기록 카드 되돌리기(:mod:`.bundle_apply`). '방금 정한 것' 줄 단추만.
     ActionType("bundle_undo", "되돌리기", "승인한 옵션 분류 카드나 결정 기록 카드가 만든 항목을 삭제합니다. 그 항목에 연결된 것도 함께 해제됩니다.",
                "decide", "brain_review_api.brain_bundle_undo", (_CHANGE,),
                ("사장님(ADMIN)만", "승인한 묶음 · 결정 기록 카드", "그 뒤에 또 바뀌지 않음 · 다른 연결이 닿지 않음"),
@@ -348,7 +347,7 @@ def _param_spec(param: Param) -> dict[str, Any]:
 
 
 def specs(*, ui_only: bool = True) -> list[dict[str, Any]]:
-    """화면에 싣는 액션 표(``data-actions``) — 이름 · 화면 이름 · 단계 · 매개변수 · 조건 · 실패 말 · 휴대폰 · 사장님만."""
+    """화면에 싣는 액션 표(``data-actions``) — 이름 · 화면 이름 · 단계 · 매개변수 · 조건 · 실패 말 · 휴대폰 · 관리자만."""
     return [{"name": a.name, "label": a.label, "summary": a.summary, "stage": a.stage,
              "params": [_param_spec(p) for p in a.params], "criteria": list(a.criteria),
              "failures": {code: FAILURES[code] for code in a.failures}, "done": a.done, "phone": a.phone,

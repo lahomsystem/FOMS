@@ -34,7 +34,7 @@ LINKS_BEFORE_D250: dict[str, tuple[str, ...]] = {
     "A02": ("applies_to", "requires", "at_step"),
 }
 
-#: 잣대 고침(설계 글 2026-11-29-brain-cq-ruler 3.2) 전 연결 요구(질문 번호 → 연결 종류 — D204 · D250 뒤 값, 32개). 지금은 :data:`CQS`.
+#: 잣대 고침 전 연결 요구(질문 번호 → 연결 종류 — D204 · D250 뒤 값, 32개). 지금은 :data:`CQS`.
 LINKS_BEFORE_RULER: dict[str, tuple[str, ...]] = {
     "E03": ("applies_to", "requires"), "E06": ("applies_to", "excludes"), "E07": ("at_step", "requires", "value_from"),
     "E09": ("applies_to", "decided_by"), "E13": ("broader", "applies_to"), "E14": ("applies_to", "excludes", "requires"),
@@ -60,7 +60,7 @@ RULER_NEEDS_ADDED: dict[str, tuple[str, ...]] = {"O06": ("product_line", "option
 #: 근거가 사람 판단인 질문의 ``basis`` 값 — 연결 요구 없음 · 재료만 본다(새 목록 없이 이 칸으로 가른다).
 HUMAN_BASIS = "human_judgment"
 
-#: ERP 운영 물건(설계서 5.5) — 회사 지식 표에는 없다. 접목판 ERP 읽기(``erp_read`` 스위치 — 설계서 2026-11-14-foms-graft 3.8)가
+#: ERP 운영 물건(설계서 5.5) — 회사 지식 표에는 없다. 접목판 ERP 읽기(``erp_read`` 스위치)가
 #: 켜진 사람에게는 읽기 도구가 있는 물건 종류(:data:`ERP_NEED_TYPES`)면 '있음'으로 센다. 꺼져 있으면 지금처럼 '없음'.
 ERP_NEEDS: dict[str, str] = {"erp:order": "주문(ERP)", "erp:schedule": "일정(ERP)"}
 

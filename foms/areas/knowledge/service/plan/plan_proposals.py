@@ -77,7 +77,7 @@ from models import SecurityLog
 
 APPROVED_BY = "D130 자료 계획"  # 나눈 지식 문서 항목의 승인 칸(실제 승인은 카드 승인)
 
-#: 제품 라인 · 옵션은 견적 계산기 정본에서 만든 계획(:mod:`.catalog_plan` — 설계서 2026-11-12 온톨로지 4절 1 · D179)이 쓴다.
+#: 제품 라인 · 옵션은 견적 계산기 정본에서 만든 계획(:mod:`.catalog_plan`)이 쓴다.
 NEW_TYPES: dict[str, str] = {"process_step": "공정 단계", "spec": "규격", "term": "용어", "product_line": "제품 라인",
                              "option": "옵션", "situation": "상황"}
 
@@ -210,44 +210,49 @@ def _price_block(run: Run, row: BrainObject, item: Mapping[str, Any]) -> Optiona
 def _items(run: Run, items: Iterable[Mapping[str, Any]]) -> None:
     """옮긴 항목 — 고침 · 나눔 · 사실 나눔 · 링크 모으기."""
     for item in items:
-        if held(run, item):
-            continue
-        row = _row(run, item["id"])
-        if row is None:
-            run.skipped["item_missing"] += 1
-            continue
-        fact_to = item.get("fact_to") if row.item_type == "fact" and isinstance(item.get("fact_to"), Mapping) else None
-        target = fact_to.get("type") if fact_to is not None and not held(run, fact_to) else None
-        price = _price_block(run, row, item)
-        if item.get("brand_split") and row.brand == BRAND_COMMON:
-            run.skipped["brand_split_common"] += 1  # D125 — 공통 항목을 브랜드마다 둘로 나누는 일은 이 도구 밖
-        key, key_type = row.item_key, row.item_type
-        ends = rule_ends(run, fact_to.get("applies_to")) if target == RULE_TYPE else None
-        if ends == []:  # 외톨이 제작 조건 0 — 걸 제품 라인 · 옵션이 없으면 나누지 않는다
-            run.skipped["orphan_rule"] += 1
-            continue
-        tail_done = False
-        if target in RETYPE_NAMES:
-            key, key_type = f"{row.item_key}-{target}", target
-            run.links += rule_links(run, key, ends or (), item["id"])  # 링크는 만들기 전에 모아 딸린 줄로 싣는다
-            _tail_links(run, key, key_type, item)
-            tail_done = True
-            _retype(run, row, item, target)
-            run.skipped["retyped"] += 1  # 옛 사실은 고치지 않는다 — 이름표 · 링크는 새 항목으로
-        else:
-            if target is not None:  # 공정 단계 = at_step 링크로만 · 브랜드 = 브랜드 칸 틀이 없어 사실 그대로
-                run.skipped[f"retype_{target}" if target in ("process_step", "brand") else "retype_unknown"] += 1
-            _update(run, row, item, price)
-        if price is not None:
-            children = price.get("split_into") or []
-            for child in children:
-                _child(run, row, item, child)
-            if not children and price.get("basis") in PRICE_BASES:
-                value_links(run, row.item_key, row.item_type, price.get("value_from_hint"), price["basis"], item["id"])
-            if price.get("condition_hint"):
-                run.skipped["condition_hint"] += len(price["condition_hint"])  # 값이 아니라 조건 경계 — 링크 종류 없음
-        if not tail_done:
-            _tail_links(run, key, key_type, item)
+        if not held(run, item):
+            _item(run, item)
+
+
+def _item(run: Run, item: Mapping[str, Any]) -> None:
+    """옮긴 항목 하나."""
+    row = _row(run, item["id"])
+    if row is None:
+        run.skipped["item_missing"] += 1
+        return
+    fact_to = item.get("fact_to") if row.item_type == "fact" and isinstance(item.get("fact_to"), Mapping) else None
+    target = fact_to.get("type") if fact_to is not None and not held(run, fact_to) else None
+    price = _price_block(run, row, item)
+    if item.get("brand_split") and row.brand == BRAND_COMMON:
+        run.skipped["brand_split_common"] += 1  # D125 — 공통 항목을 브랜드마다 둘로 나누는 일은 이 도구 밖
+    ends = rule_ends(run, fact_to.get("applies_to")) if target == RULE_TYPE else None
+    if ends == []:  # 외톨이 제작 조건 0 — 걸 제품 라인 · 옵션이 없으면 나누지 않는다
+        run.skipped["orphan_rule"] += 1
+        return
+    if target in RETYPE_NAMES:
+        key = f"{row.item_key}-{target}"
+        run.links += rule_links(run, key, ends or (), item["id"])  # 링크는 만들기 전에 모아 딸린 줄로 싣는다
+        _tail_links(run, key, target, item)
+        _retype(run, row, item, target)
+        run.skipped["retyped"] += 1  # 옛 사실은 고치지 않는다 — 이름표 · 링크는 새 항목으로
+        return
+    if target is not None:  # 공정 단계 = at_step 링크로만 · 브랜드 = 브랜드 칸 틀이 없어 사실 그대로
+        run.skipped[f"retype_{target}" if target in ("process_step", "brand") else "retype_unknown"] += 1
+    _update(run, row, item, price)
+    if price is not None:
+        _price_parts(run, row, item, price)
+    _tail_links(run, row.item_key, row.item_type, item)
+
+
+def _price_parts(run: Run, row: BrainObject, item: Mapping[str, Any], price: Mapping[str, Any]) -> None:
+    """가격 규칙의 나눔 자식 · 값 링크."""
+    children = price.get("split_into") or []
+    for child in children:
+        _child(run, row, item, child)
+    if not children and price.get("basis") in PRICE_BASES:
+        value_links(run, row.item_key, row.item_type, price.get("value_from_hint"), price["basis"], item["id"])
+    if price.get("condition_hint"):
+        run.skipped["condition_hint"] += len(price["condition_hint"])  # 값이 아니라 조건 경계 — 링크 종류 없음
 
 
 def _tail_links(run: Run, key: str, key_type: str, item: Mapping[str, Any]) -> None:
@@ -310,53 +315,63 @@ def _born_links(key: str, item_type: str, rows: Any) -> list[Link]:
 def _new_items(run: Run, rows: Iterable[Any], linked: frozenset[str] = frozenset(),
                grouped: Optional[Mapping[str, frozenset[str]]] = None) -> None:
     """새 항목(공정 단계 · 규격 · 용어 · 제품 라인 · 옵션 — 공통 층, 상황 — 상담 층) + 정본 링크(만들기 제안에 딸려 승인 때 같이 들어간다). 브랜드는
-    계획 칸 ``brand``(라홈 · 하우드 — 제품 라인), 없으면 공통. ``linked`` = ``links[]`` 에 연결이 있는 상황 키, ``grouped`` =
+    계획 칸 ``brand``(제품 라인), 없으면 공통. ``linked`` = ``links[]`` 에 연결이 있는 상황 키, ``grouped`` =
     묶음 상황으로 가는 ``broader`` 가 있는 상황 키 → 묶음 키들(그 묶음이 있어야 외톨이가 아니다)."""
     made: set[str] = set()
     for new in _ordered(rows):
-        if not isinstance(new, Mapping) or held(run, new):
-            continue
-        item_type, key = new.get("type"), str(new.get("key") or "").lower()
-        if item_type in TYPE_KINDS and KEY_RE.fullmatch(key):  # 지식 문서 유형(새 가격 규칙 등) — 나눔 자식과 같은 길
-            ends = rule_ends(run, new.get("applies_to")) if item_type == RULE_TYPE else None
-            if ends == []:  # 외톨이 제작 조건 0
-                run.skipped["orphan_rule"] += 1
-                continue
-            _doc_create(run, new, kind=TYPE_KINDS[item_type], cid=key.rsplit("/", 1)[-1],
-                        parent=_row(run, new.get("parent_hint")), decided=new.get("decided"), ends=ends or (),
-                        why=reason("새로 알게 된 지식이에요", decisions_in(new.get("decided"), new.get("why"))))
-            continue
-        if item_type not in NEW_TYPES or not KEY_RE.fullmatch(key):
-            run.skipped["unknown_type" if KEY_RE.fullmatch(key) else "shape"] += 1
-            continue
-        label, payload = one_line(new.get("pref_label"), 200) or key, labels_for(new, item_type, pref=False)
-        props = new.get("props") if isinstance(new.get("props"), Mapping) else {}
-        payload.update({name: props[name] for name in NEW_PROPS.get(item_type, ()) if props.get(name) not in (None, "", [])})
-        brand = new.get("brand") if new.get("brand") in BRANDS else BRAND_COMMON
-        refs = list(new.get("value_from_hint") or [])
-        if item_type == "process_step":
-            stage = _stage_of(new)
-            if stage in ERP_STAGES:
-                payload["erp_stage"], refs = stage, [f"erp:stage/{stage.lower()}"]
-            elif new.get("erp"):  # ERP 단계를 짚었는데 틀린 값 — 막는다
-                run.skipped["shape"] += 1
-                continue
-            # 짚은 ERP 단계가 없고 키 끝도 단계가 아니면 주문 전 단계(상담 · 견적) — 단계 없이 만든다
-        text = one_line(new.get("text"), MAX_TEXT) or (label if item_type in _LABEL_TEXT else None)
-        if item_type == SITUATION:
-            text = situation_text(new.get("text"))
-            under = any(_group_exists(run, head, made) for head in (grouped or {}).get(key, ()))
-            problem = _situation_problem(key, label, payload, text, linked | {key} if under else linked)
-            if problem:
-                run.skipped[problem] += 1
-                continue
-            if key.startswith(SITUATION_GROUP_HEAD):
-                made.add(key)
-        value_links(run, key, item_type, refs, None, key)
-        create_item(run, key=key, brand=brand, layer=NEW_LAYERS.get(item_type, LAYER_COMMON), item_type=item_type,
-                    ref_id=key, values={"name": label, "visibility": SCOPE_ALL, "payload": payload or None, "text": text},
-                    why=reason(f"새로 정리한 {NEW_TYPES[item_type]}이에요", decisions_in(new.get("why"))),
-                    links=_born_links(key, item_type, new.get("born_links")))
+        if isinstance(new, Mapping) and not held(run, new):
+            _new_item(run, new, made=made, linked=linked, grouped=grouped or {})
+
+
+def _new_item(run: Run, new: Mapping[str, Any], *, made: set[str], linked: frozenset[str],
+              grouped: Mapping[str, frozenset[str]]) -> None:
+    """새 항목 하나 — ``made`` 는 이 계획에서 만든 묶음 상황 키(만들면 여기에 더한다)."""
+    item_type, key = new.get("type"), str(new.get("key") or "").lower()
+    if item_type in TYPE_KINDS and KEY_RE.fullmatch(key):
+        _new_document(run, new, item_type, key)
+        return
+    if item_type not in NEW_TYPES or not KEY_RE.fullmatch(key):
+        run.skipped["unknown_type" if KEY_RE.fullmatch(key) else "shape"] += 1
+        return
+    label, payload = one_line(new.get("pref_label"), 200) or key, labels_for(new, item_type, pref=False)
+    props = new.get("props") if isinstance(new.get("props"), Mapping) else {}
+    payload.update({name: props[name] for name in NEW_PROPS.get(item_type, ()) if props.get(name) not in (None, "", [])})
+    brand = new.get("brand") if new.get("brand") in BRANDS else BRAND_COMMON
+    refs = list(new.get("value_from_hint") or [])
+    if item_type == "process_step":
+        stage = _stage_of(new)
+        if stage in ERP_STAGES:
+            payload["erp_stage"], refs = stage, [f"erp:stage/{stage.lower()}"]
+        elif new.get("erp"):  # ERP 단계를 짚었는데 틀린 값 — 막는다
+            run.skipped["shape"] += 1
+            return
+        # 짚은 ERP 단계가 없고 키 끝도 단계가 아니면 주문 전 단계(상담 · 견적) — 단계 없이 만든다
+    text = one_line(new.get("text"), MAX_TEXT) or (label if item_type in _LABEL_TEXT else None)
+    if item_type == SITUATION:
+        text = situation_text(new.get("text"))
+        under = any(_group_exists(run, head, made) for head in grouped.get(key, ()))
+        problem = _situation_problem(key, label, payload, text, linked | {key} if under else linked)
+        if problem:
+            run.skipped[problem] += 1
+            return
+        if key.startswith(SITUATION_GROUP_HEAD):
+            made.add(key)
+    value_links(run, key, item_type, refs, None, key)
+    create_item(run, key=key, brand=brand, layer=NEW_LAYERS.get(item_type, LAYER_COMMON), item_type=item_type,
+                ref_id=key, values={"name": label, "visibility": SCOPE_ALL, "payload": payload or None, "text": text},
+                why=reason(f"새로 정리한 {NEW_TYPES[item_type]}이에요", decisions_in(new.get("why"))),
+                links=_born_links(key, item_type, new.get("born_links")))
+
+
+def _new_document(run: Run, new: Mapping[str, Any], item_type: str, key: str) -> None:
+    """지식 문서 유형(새 가격 규칙 등) — 나눔 자식과 같은 길."""
+    ends = rule_ends(run, new.get("applies_to")) if item_type == RULE_TYPE else None
+    if ends == []:  # 외톨이 제작 조건 0
+        run.skipped["orphan_rule"] += 1
+        return
+    _doc_create(run, new, kind=TYPE_KINDS[item_type], cid=key.rsplit("/", 1)[-1],
+                parent=_row(run, new.get("parent_hint")), decided=new.get("decided"), ends=ends or (),
+                why=reason("새로 알게 된 지식이에요", decisions_in(new.get("decided"), new.get("why"))))
 
 
 def _conflicts(run: Run, rows: Iterable[Any]) -> None:

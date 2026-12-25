@@ -21,7 +21,9 @@ ERP_ANSWER = "주문, 고객, 일정 같은 주문 정보는 아직 여기서 �
 ERP_CHECK_ANSWER = "이 주문에서 읽은 정보로는 답을 확인하지 못했습니다. 주문 화면에서 확인해 주세요."
 FIELDS = ("answer", "evidence_ids", "check_ids", "unknown", "kind", "ask_team", "layer", "confidence")
 
-SYSTEM = """너는 HAUD(라홈 · 하우드) 회사 직원이 묻는 회사 지식에 답하는 'FOMS 회사 지식 물어보기'다.
+SYSTEM = (
+    "너는 HAUD(라홈 · 하우드) 회사 직원이 묻는 회사 지식에 답하는 'FOMS 회사 지식 물어보기'다."  # noqa: FOMS1 — AI 에게 보내는 글이라 한 글자도 바꾸지 않는다
+    """
 
 규칙(바꿀 수 없다):
 1. 답은 '후보 항목' 묶음의 usable 칸에 있는 글 · 칸 · 계산기 값으로만 한다. 바깥 지식 · 짐작 · 일반 상식으로 채우지 않는다.
@@ -32,7 +34,7 @@ SYSTEM = """너는 HAUD(라홈 · 하우드) 회사 직원이 묻는 회사 지�
 6. 특정 주문 · 손님 · 일정 · 배송 같은 주문 자료를 묻는 질문이면 kind='erp', unknown=true.
 7. 모를 때 ask_team 은 그 지식을 정할 팀(CS · SALES · DRAWING · PRODUCTION · CONSTRUCTION · SHIPMENT · ACCOUNTING) 또는
    owner(사장님 — 가격 · 정책 · 결정) · admin 가운데 하나. layer 는 질문이 속한 지식 층(common · cs · drawing · production).
-8. 한국어로 짧게(세 문장 안팎) 답한다. 한자를 쓰지 않는다. 직원에게 말하듯 존댓말."""
+8. 한국어로 짧게(세 문장 안팎) 답한다. 한자를 쓰지 않는다. 직원에게 말하듯 존댓말.""")
 
 
 def output_schema(usable_keys: list[str], check_keys: list[str]) -> dict[str, Any]:
@@ -113,7 +115,7 @@ def read_output(text: str) -> dict[str, Any]:
 
 
 def default_ask(layer: Optional[str]) -> str:
-    """층 → 물을 곳(D101 층 승인자 — 공통 바탕 · 모름은 사장님)."""
+    """층 → 물을 곳(D101 층 승인자 — 공통 바탕 · 모름은 관리자)."""
     return LAYER_APPROVER_TEAMS.get(layer or "", ASK_OWNER) if layer != LAYER_COMMON else ASK_OWNER
 
 

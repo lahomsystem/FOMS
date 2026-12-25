@@ -7,14 +7,13 @@ import json
 from typing import Any, Callable, Optional
 
 from sqlalchemy import and_, or_, select
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.knowledge.service.ask.chat_model import build_params, call_model
 from foms.areas.knowledge.service.ask.chat_prompt import ASK_ERP
 from foms.areas.knowledge.service.ask.chat_settings import ChatSettings, read_chat_settings
 from foms.areas.knowledge.service.items.constants import LAYERS, LAYER_COMMON
+from foms.core.settings import saved_setting, write_setting
 from foms.persistence.brain.models import BrainQuestion
-from models import SystemSetting
 
 GAPS_KEY = "brain_chat_gaps"
 WINDOW_DAYS, MAX_ROWS, MAX_GROUPS = 7, 300, 40
@@ -95,21 +94,13 @@ def _group(label: str, items: list[dict[str, Any]]) -> dict[str, Any]:
 
 def latest_gaps(session: Any) -> Optional[dict[str, Any]]:
     """저장된 마지막 목록(없으면 ``None``)."""
-    row = session.get(SystemSetting, GAPS_KEY)
-    return row.setting_value if row is not None and isinstance(row.setting_value, dict) else None
+    value = saved_setting(session, GAPS_KEY).value
+    return value if isinstance(value, dict) else None
 
 
 def _store(session: Any, value: dict[str, Any]) -> None:
     """목록 저장(통째로 바꿈 · flush 만)."""
-    row = session.get(SystemSetting, GAPS_KEY)
-    if row is None:
-        session.add(SystemSetting(setting_key=GAPS_KEY, setting_value=value,
-                                  description="회사 지식 빈 지식 목록(주 1회 — 설계서 10.3)"))
-    else:
-        row.setting_value = value
-        flag_modified(row, "setting_value")
-        row.version = int(row.version or 1) + 1
-    session.flush()
+    write_setting(session, GAPS_KEY, value, description="회사 지식 빈 지식 목록(주 1회 — 설계서 10.3)")
 
 
 def run_weekly_gaps(session: Any, *, now: datetime.datetime, client: Any = None,

@@ -146,7 +146,7 @@ def _check_reader(session: Any, change: BrainChange, actor: Any) -> None:
     types = [change.item_type] + ([link_target_type(session, change.link_to)] if change.op in LINK_OPS else [])
     problem = approval_problem(viewer, op=change.op, layer=change.layer, types=types,
                                label_only=label_only_change(change.op, change.fields),
-                               merge=change.action in OWNER_CARD_ACTIONS)  # 합치기 · 다시 보기 카드는 사장님만
+                               merge=change.action in OWNER_CARD_ACTIONS)  # 합치기 · 다시 보기 카드는 관리자만
     if problem is not None:
         raise BrainPermissionError(problem)
     cur = aliased(BrainObject)
@@ -229,7 +229,7 @@ def _edit_payload(fields: dict[str, Any], current: Mapping[str, Any], sub: str, 
 def _check_confirm(change: BrainChange, confirm: Optional[Mapping[str, Any]],
                    typed: Optional[Mapping[str, Any]] = None) -> None:
     """등급 B — 핵심 값 하나를 화면이 보낸 글과 견준다(고쳐 넣기면 고친 값). 그 핵심 칸을 사람이 직접 고쳐 넣었으면(``typed``)
-    고쳐 쓴 것이 확인이다(사장님 D177 — 이름표만 바꾸는 카드에서 내용을 고치면 핵심 칸이 내용으로 바뀐다)."""
+    고쳐 쓴 것이 확인이다(이름표만 바꾸는 카드에서 내용을 고치면 핵심 칸이 내용으로 바뀐다)."""
     if change.grade != GRADE_B:
         return
     field, value = confirm_value(change.op, change.fields, change.item_type)
@@ -255,7 +255,7 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
                    group: Optional[str] = None) -> ApplyResult:
     """넣기 · 고쳐 넣기 — 권한 · 보기 범위 · 기준 판 · (고친 값) · 등급 B 확인을 다시 본 뒤 반영 동작 한 곳으로.
 
-    ``ms_share`` 는 한꺼번에 승인의 표 시간 ÷ 줄 수, ``pick`` · ``noted`` · ``via_pick`` 은 ⑥ 카드 고르기(:mod:`.link_pick`), ``direct`` 는 사장님 바로 저장(:data:`DIRECT_ACTION` 로 남긴다), ``group`` 은 묶음 승인의 묶음 번호(:mod:`.group_decide` — 감사 줄에 남긴다).
+    ``ms_share`` 는 한꺼번에 승인의 표 시간 ÷ 줄 수, ``pick`` · ``noted`` · ``via_pick`` 은 ⑥ 카드 고르기(:mod:`.link_pick`), ``direct`` 는 관리자 바로 저장(:data:`DIRECT_ACTION` 로 남긴다), ``group`` 은 묶음 승인의 묶음 번호(:mod:`.group_decide` — 감사 줄에 남긴다).
 
     Raises:
         BrainTargetError · BrainPermissionError · BrainShapeError · BrainConflictError · BrainConfirmError.
@@ -348,8 +348,7 @@ def _undo_own_link(session: Any, link_id: int, actor: Any, actor_id: int, now: d
 
 def reopen_decision(session: Any, change_id: Any, *, actor: Any, undo_edit: Optional[int] = None,
                     now: Optional[datetime.datetime] = None, undo_link: Optional[int] = None) -> BrainChange:
-    """방금 정한 것 되돌리기(사장님 2026-11-20 '잘못 선택했는데 고치려면?') — **내가** :data:`REOPEN_WINDOW` 안에 거절한
-    제안(③ 질문 카드의 답 셋도 거절로 닫힌다)을 다시 연다. 권한 · 보기 범위는 결정과 같다.
+    """방금 정한 것 되돌리기 — **내가** :data:`REOPEN_WINDOW` 안에 거절한 제안(③ 질문 카드의 답 셋도 거절로 닫힌다)을 다시 연다. 권한 · 보기 범위는 결정과 같다.
 
     ``undo_edit`` 은 그 답을 하며 곧바로 넣은 지식 고침(바깥 글이 맞아요 · 둘 다 맞아요)의 제안 번호 — 그 지식을 앞 판으로
     되돌린 뒤에 연다(:func:`_undo_own_edit` — 못 되돌리면 제안도 열지 않는다, 커밋은 호출자라 반쯤 되지 않는다). 거절해 둔
@@ -369,7 +368,7 @@ def reopen_decision(session: Any, change_id: Any, *, actor: Any, undo_edit: Opti
     code = change.reject_code
     change.status, change.reject_code = CHANGE_OPEN, None
     change.decided_by = change.decided_at = change.decided_action = None
-    drop_answer(change)  # ③ 질문 카드에 남긴 사장님 답(한 번에 저장 — :mod:`.answers`)도 같이 뺀다
+    drop_answer(change)  # ③ 질문 카드에 남긴 관리자 답(한 번에 저장 — :mod:`.answers`)도 같이 뺀다
     drop_decision(change)  # 거절 · 고르기 까닭 한 줄(:mod:`.reject_notes`)도
     if change.op not in LINK_OPS and change.base_changed_at is None:
         current = current_object(session, change.item_key)
@@ -389,8 +388,7 @@ def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
     """한꺼번에 승인 — 등급 A, 또는 관리자의 ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 제품 · 옵션 · 상담팀장의 ① 제안(등급
     상관없음 — 설계서 7.9 · D151 · D167 · 온톨로지 4.1 D192).
 
-    하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다(합치기 카드 · ⑥ 규칙 잇기 · 다시 보기 카드는 늘 한 장씩 — 설계 글
-    2026-11-29 3절 · 카드 다듬기 2단계 1). ① · ④ 는 확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을 서버가 채운다(표에서
+    하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다(합치기 카드 · ⑥ 규칙 잇기 · 다시 보기 카드는 늘 한 장씩). ① · ④ 는 확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을 서버가 채운다(표에서
     보인 값 그대로). 하나씩 저장점에서 넣고 막힌 것은 코드로 알린다. ``view_ms`` 는 표가 보인 시간 — 줄마다 감사 줄에 줄 수로 나눈
     몫(``ms_share``)과 ``bulk`` 1 을 남긴다(한 장 시간과 따로 센다)."""
     now = now or now_utc_naive()

@@ -58,7 +58,7 @@ def _chosen(session: Any, change: Any, to: Any, now: datetime.datetime) -> str:
 
 
 def _add(session: Any, change: Any, to: str, actor: Any, now: datetime.datetime, when: Optional[str]) -> int:
-    """고른 끝으로 사람 연결 제안 → 곧바로 반영(사장님이 그 카드에서 방금 정했다 — 앞 거절에 막히지 않는다)."""
+    """고른 끝으로 사람 연결 제안 → 곧바로 반영(관리자가 그 카드에서 방금 정했다 — 앞 거절에 막히지 않는다)."""
     made = propose_link(session, op=OP_LINK_ADD, kind=change.link_kind, from_key=change.link_from, to_key=to,
                         reason=f"{REASON_PICK} — 제안 {change.id}", proposer=Proposer.user(int(viewer_of(actor).user_id)),
                         values={"payload": {"when": when}} if when else None, now=now, action=CHILD_ACTION,
@@ -80,7 +80,7 @@ def _with_when(session: Any, change: Any, when: str) -> None:
 
 
 def _keep(session: Any, change: Any, actor: Any, view_ms: Any, note: Optional[str], now: datetime.datetime) -> None:
-    """다시 보기 '맞아요' — 연결은 그대로, 카드는 기간 끝남(결정한 사람 = 누른 사장님) + 감사 한 줄(숫자 · 코드만)."""
+    """다시 보기 '맞아요' — 연결은 그대로, 카드는 기간 끝남(결정한 사람 = 누른 관리자) + 감사 한 줄(숫자 · 코드만)."""
     actor_id = int(viewer_of(actor).user_id)
     change.status, change.decided_by, change.decided_at, change.decided_action = CHANGE_EXPIRED, actor_id, now, RECHECK_KEEP
     keep_decision(change, pick="keep", note=note)
@@ -96,7 +96,7 @@ def pick(session: Any, change_id: Any, *, actor: Any, pick: str, to: Any = None,
     """고르기 한 번(모듈 설명) — ``{"change_id", "pick", "added"?}``.
 
     Raises:
-        BrainPermissionError(사장님 아님 · 볼 수 없음) · BrainShapeError(카드 · 고른 것 · 끝 · 한 줄 꼴) · BrainGateError(한 줄
+        BrainPermissionError(관리자 아님 · 볼 수 없음) · BrainShapeError(카드 · 고른 것 · 끝 · 한 줄 꼴) · BrainGateError(한 줄
         가림 · 한자) · BrainTargetError · BrainConflictError(연결이 그 뒤 바뀜) · 반영 동작의 오류.
     """
     now = now or now_utc_naive()

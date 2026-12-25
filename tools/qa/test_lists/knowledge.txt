@@ -263,3 +263,10 @@ tests/postgres/test_cs_loop_leader_pg.py
 tests/security/test_ai_staff_access.py
 tests/security/test_ai_staff_evals_access.py
 tests/security/test_erp_actions_access.py
+tests/domains/test_knowledge_items_split.py
+tests/domains/test_knowledge_propose_split.py
+tests/domains/test_core_ai.py
+tests/domains/test_core_company.py
+tests/domains/test_knowledge_replies.py
+tests/domains/test_knowledge_smaller_parts.py
+tests/domains/test_knowledge_branches.py

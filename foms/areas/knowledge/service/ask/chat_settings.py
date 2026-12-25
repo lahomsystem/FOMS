@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional, Sequence
 
-from sqlalchemy.orm.attributes import flag_modified
-
+from foms.core.settings import env_text, locked_setting, saved_setting, write_setting
 from foms.services.cs_agent.brain_prompt import MODEL_HAIKU, MODEL_SONNET
 from foms.services.cs_agent.settings import MONEY_MAX, check_value
 from foms.services.cs_agent.settings_field import (
@@ -21,7 +19,7 @@ from foms.services.cs_agent.settings_field import (
     MODEL_CHOICES,
 )
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting
+from models import SecurityLog
 
 SETTINGS_KEY = "brain_chat_settings"
 
@@ -40,7 +38,7 @@ EMBED_FIELD = "brain_embeddings_enabled"
 #: '뜻으로도 비슷한 상담 찾기'(:mod:`foms.services.cs_agent.case_meaning`)가 켜졌을 때만 이 벡터를 쓴다.
 CASE_FIELD = "cs_case_embeddings_enabled"
 
-#: 문장으로 고치기 하루 돈 상한 칸(설계서 2026-11-18 6절 — 처음 2달러 · 비우면 분석하지 않음).
+#: 문장으로 고치기 하루 돈 상한 칸(처음 2달러 · 비우면 분석하지 않음).
 CHANGE_CAP_FIELD = "change_daily_cap_usd"
 
 FIELDS: tuple[Field, ...] = (
@@ -126,19 +124,17 @@ def _valid(stored: Any) -> dict[str, Any]:
 
 def read_chat_settings(session: Any) -> ChatSettings:
     """설정을 읽는다(매번 DB 에서 새로 — 저장하면 다음 질문부터)."""
-    row = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True)
-    if row is None:
-        return ChatSettings(dict(DEFAULTS))
-    return ChatSettings(_valid(row.setting_value), int(row.version or 0))
+    saved = saved_setting(session, SETTINGS_KEY, fresh=True)
+    return ChatSettings(_valid(saved.value), saved.version)
 
 
 def env_cap(environ: Optional[Mapping[str, str]] = None) -> tuple[bool, Optional[Decimal]]:
     """env 천장 — (맞나, 값). 없으면 (True, None), 틀리면 (False, None)."""
-    raw = (os.environ if environ is None else environ).get(CAP_ENV)
-    if raw is None or not raw.strip():
+    raw = env_text(CAP_ENV) if environ is None else (environ.get(CAP_ENV) or "").strip()
+    if not raw:
         return True, None
     try:
-        value = Decimal(raw.strip())
+        value = Decimal(raw)
     except InvalidOperation:
         return False, None
     return (True, value) if value.is_finite() and value >= 0 else (False, None)
@@ -177,25 +173,19 @@ def save_chat_settings(session: Any, *, actor_id: int, changes: Mapping[str, Any
         FIELD_BY_NAME[k], changes[k])[0]))
     if wrong:
         raise ChatSettingsError("invalid", wrong)
-    row = session.get(SystemSetting, SETTINGS_KEY, with_for_update=True, populate_existing=True)
-    seen = int(row.version or 0) if row is not None else 0  # 줄이 없으면 읽은 판은 0
-    if version is not None and (isinstance(version, bool) or not isinstance(version, int) or version != seen):
+    saved = locked_setting(session, SETTINGS_KEY)
+    if version is not None and (isinstance(version, bool) or not isinstance(version, int) or version != saved.version):
         raise ChatSettingsError("conflict")
-    if row is None:
-        row = SystemSetting(setting_key=SETTINGS_KEY, setting_value=dict(DEFAULTS), version=0,
-                            description="회사 지식 물어보기(직원 챗봇) 설정 — 설계서 10절")
-        session.add(row)
-    before = _valid(row.setting_value)
+    before = _valid(saved.value)
     after = {**before, **{k: check_value(FIELD_BY_NAME[k], v)[1] for k, v in changes.items()}}
     changed = tuple(sorted(k for k in after if after[k] != before[k]))
     if not changed:
         raise ChatSettingsError("no_change")
-    row.setting_value = after
-    flag_modified(row, "setting_value")
-    row.version = int(row.version or 0) + 1
+    write_setting(session, SETTINGS_KEY, after, description="회사 지식 물어보기(직원 챗봇) 설정 — 설계서 10절")
+    made = saved.version + 1
     session.add(SecurityLog(user_id=int(actor_id), action="BRAIN_CHAT_SETTINGS", target_type="system_setting",
                             target_id=None, timestamp=now or now_utc_naive(),
-                            message=f"BRAIN_CHAT_SETTINGS version={row.version} fields={','.join(changed)}",
-                            detail={"fields": list(changed), "version": row.version}))
+                            message=f"BRAIN_CHAT_SETTINGS version={made} fields={','.join(changed)}",
+                            detail={"fields": list(changed), "version": made}))
     session.flush()
-    return ChatSettings(after, int(row.version))
+    return ChatSettings(after, made)

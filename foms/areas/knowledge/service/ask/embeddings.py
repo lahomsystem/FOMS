@@ -7,12 +7,10 @@ import datetime
 import hashlib
 import logging
 import math
-import os
 import re
 from decimal import Decimal
 from typing import Any, Callable, Iterable, Iterator, Optional
 
-import requests
 from sqlalchemy import Float, String, bindparam, cast, delete, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -22,6 +20,8 @@ from foms.areas.knowledge.service.items.constants import IDENTITY_TYPES, SCOPE_A
 from foms.areas.knowledge.service.items.labels import aliases_of, broader_of, pref_of
 from foms.areas.knowledge.service.items.read import effective_clauses
 from foms.areas.knowledge.service.items.scope import Viewer
+from foms.core.ai import EmbedUnavailable, VOYAGE_KEY_ENV, voyage_embedder
+from foms.core.settings import env_text
 from foms.persistence.brain.models import BrainObject
 from foms.persistence.brain.vectors import DIMENSION, SOURCE_KINDS, TABLE, _PgVector, brain_embeddings
 from foms.services.cs_agent.brain_spend import BrainError, check_budget, reserve_spend, settle_spend
@@ -29,8 +29,6 @@ from foms.services.cs_agent.masking import leak_counts
 
 logger = logging.getLogger(__name__)
 PRICE_PER_MILLION = Decimal("0.06")
-API_URL = "https://api.voyageai.com/v1/embeddings"
-KEY_ENV = "VOYAGE_API_KEY"
 SPEND_KEY = "brain_embed_spend"
 SOURCE_ITEM, SOURCE_QUESTION, SOURCE_CASE, SOURCE_HELD = SOURCE_KINDS
 MAX_BATCH, DOC_CHARS = 64, 800
@@ -40,38 +38,8 @@ HELD_SCOPES = frozenset({SCOPE_PRICE, SCOPE_ADMIN})
 Embedder = Callable[[list[str], str, float], tuple[list[list[float]], int]]
 
 
-class EmbedUnavailable(RuntimeError):
-    """벡터를 만들 수 없다 — ``code`` 만(글 · 열쇠 없음)."""
-
-    def __init__(self, code: str) -> None:
-        super().__init__(code)
-        self.code = code
-
-
-def voyage_embedder(texts: list[str], input_type: str, timeout: float) -> tuple[list[list[float]], int]:
-    """Voyage AI 한 번(다시 하지 않는다). (벡터들, 토큰 수). 실패는 :class:`EmbedUnavailable`."""
-    key = (os.environ.get(KEY_ENV) or "").strip()
-    if not key:
-        raise EmbedUnavailable("no_key")
-    try:
-        response = requests.post(API_URL, timeout=timeout, headers={"Authorization": f"Bearer {key}"},
-                                 json={"input": texts, "model": MODEL, "input_type": input_type,
-                                       "output_dimension": DIMENSION})
-    except requests.Timeout:
-        raise EmbedUnavailable("timeout") from None
-    except requests.RequestException:
-        raise EmbedUnavailable("network") from None
-    if response.status_code != 200:
-        raise EmbedUnavailable(f"http_{response.status_code}")
-    try:
-        body = response.json()
-        rows = sorted(body["data"], key=lambda d: int(d["index"]))
-        return [list(map(float, r["embedding"])) for r in rows], int(body["usage"]["total_tokens"])
-    except (ValueError, KeyError, TypeError):
-        raise EmbedUnavailable("bad_response") from None
-
-
-_EMBEDDERS: list[Embedder] = []
+#: 맨 아래는 늘 운영 함수이고, :func:`embedder_source` 가 그 위에 잠시 얹는다.
+_EMBEDDERS: list[Embedder] = [voyage_embedder]
 
 
 @contextlib.contextmanager
@@ -81,14 +49,14 @@ def embedder_source(embedder: Embedder) -> Iterator[None]:
     try:
         yield
     finally:
-        _EMBEDDERS.remove(embedder)
+        del _EMBEDDERS[_EMBEDDERS.index(embedder, 1)]
 
 
 def _embedder() -> Optional[Embedder]:
     """지금 쓸 함수 — 바꿔 끼운 것, 아니면 열쇠 env 가 있을 때만 Voyage."""
-    if _EMBEDDERS:
+    if len(_EMBEDDERS) > 1:
         return _EMBEDDERS[-1]
-    return voyage_embedder if (os.environ.get(KEY_ENV) or "").strip() else None
+    return voyage_embedder if env_text(VOYAGE_KEY_ENV) else None
 
 
 def table_ready(session: Any) -> bool:

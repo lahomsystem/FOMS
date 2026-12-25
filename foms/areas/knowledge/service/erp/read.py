@@ -200,7 +200,7 @@ def visits(order: Any) -> list[Visit]:
 
 
 def _date_text(day: datetime.date) -> str:
-    """모델 줄 날짜 꼴 — '2026-11-20(금)'."""
+    """모델 줄 날짜 꼴 — '연-월-일(요일)'."""
     return f"{day:%Y-%m-%d}({_WEEKDAYS[day.weekday()]})"
 
 

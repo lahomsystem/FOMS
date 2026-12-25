@@ -25,7 +25,7 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 TOP, AROUND_FROM, AROUND_EACH, MAX_CANDIDATES = 10, 3, 3, 16
 TEXT_CHARS = 600
 
-#: 후보를 찾은 길(``Candidate.via``) — 찾기 · 앞 후보의 한 걸음 이웃 따라가기(근거 칩 끝 '(이어서 찾음)' — 2026-11-26 7.4).
+#: 후보를 찾은 길(``Candidate.via``) — 찾기 · 앞 후보의 한 걸음 이웃 따라가기(근거 칩 끝 '(이어서 찾음)').
 VIA_SEARCH, VIA_NEIGHBOUR = "search", "neighbour"
 WHY_STALE, WHY_OPEN, WHY_REPORTED, WHY_CONFLICT = "stale", "open_change", "reported", "conflict"
 

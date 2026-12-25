@@ -63,8 +63,8 @@ def confirm_value(op: str, fields: Optional[Mapping[str, Any]],
 
 
 def phone_ok(op: str, fields: Optional[Mapping[str, Any]], action: Optional[str] = None) -> bool:
-    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103). 사장님만 정하는 카드(합치기 · 다시 보기 · 묶음 · 결정 기록)는 늘 'PC 에서
-    볼 것'(설계 글 2026-11-29 3절 · cq-ruler 3단계 4)."""
+    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103). 관리자만 정하는 카드(합치기 · 다시 보기 · 묶음 · 결정 기록)는 늘 'PC 에서
+    볼 것'."""
     return op == OP_UPDATE and len(fields or {}) == 1 and action not in OWNER_CARD_ACTIONS
 
 

@@ -112,7 +112,7 @@ class Run:
         return self._catalog
 
     def decision_keys(self) -> dict[str, str]:
-        """결정 번호 → 지금 사장님 결정 항목 키."""
+        """결정 번호 → 지금 대표 결정 항목 키."""
         if self._decisions is None:
             rows = self.session.execute(select(BrainObject.item_key, BrainObject.payload).where(
                 is_current(BrainObject), BrainObject.item_type == "owner_decision")).all()
@@ -196,7 +196,7 @@ def is_decision_no(value: Any) -> bool:
 
 
 def reason(head: str, decisions: Iterable[str]) -> str:
-    """짧은 까닭 — 사람이 읽는 한 문장 + 사장님 결정 번호(글 · 금액 없음 — 설계서 7.9 '제안한 까닭')."""
+    """짧은 까닭 — 사람이 읽는 한 문장 + 대표 결정 번호(글 · 금액 없음 — 설계서 7.9 '제안한 까닭')."""
     return f"{head} (자료 정리 · 사장님 결정 {' · '.join(dict.fromkeys([*decisions, 'D130']))})"
 
 
@@ -381,7 +381,7 @@ def step_link(run: Run, key: str, item_type: str, hint: Any, ref_id: str) -> Non
 
 
 def decided_links(run: Run, key: str, item_type: str, decided: Any, ref_id: str) -> None:
-    """결정 번호 → ``decided_by``(그 번호의 사장님 결정 항목이 지금 있을 때만 — 없으면 넘김)."""
+    """결정 번호 → ``decided_by``(그 번호의 대표 결정 항목이 지금 있을 때만 — 없으면 넘김)."""
     for number in decisions_in(decided):
         target = run.decision_keys().get(number)
         if target is None:

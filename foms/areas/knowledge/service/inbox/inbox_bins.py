@@ -34,7 +34,7 @@ CALC_PROPOSER, CALC_REF, VALUE_LINK, RULE_LINK = "import", "calc:", "value_from"
 #: ⑥ 에 드는 공정 단계 잇기(D202) — 끝은 허용 짝(:data:`.constants.ALLOWED_LINKS`)이 공정 단계로만 둔다.
 STEP_LINK = "at_step"
 
-#: ⑥ 넓힘(설계 글 2026-11-26 7.2) — 밤 배우기가 낸 잇기(만든 이 · :data:`foms.services.cs_agent.handoff_learning_gates.AGENT`
+#: ⑥ 넓힘 — 밤 배우기가 낸 잇기(만든 이 · :data:`foms.services.cs_agent.handoff_learning_gates.AGENT`
 #: — 시험이 맞춘다)와 ⑥ 에 드는 넓힌 종류. 글 · 금액이 바뀌지 않는 잇기만(``value_from`` · ``requires`` · ``excludes`` 는 뺀다).
 LEARN_PROPOSERS: frozenset[str] = frozenset({"agent:cs_handoff_learning"})
 WIDE_RULE_KINDS: frozenset[str] = frozenset({RULE_LINK, STEP_LINK, "uses", "refines", "quantity_from"})
@@ -48,7 +48,7 @@ LABEL_KEYS: frozenset[str] = frozenset({"pref_label", "aliases", "hidden_labels"
 COPY_LINK = "copy_in"
 
 #: 바깥 사본 자리 이름(④ 표 — 사람이 읽는 이름). 모르는 자리는 머리 이름 + 나머지.
-REF_LABELS: dict[str, str] = {"form:lahom-option-table": "기본 옵션표"}
+REF_LABELS: dict[str, str] = {"form:lahom-option-table": "기본 옵션표"}  # noqa: FOMS1 — 열쇠는 이미 저장된 바깥 자리 키다
 _REF_HEADS: dict[str, str] = {"form:": "양식", "macro:": "채널톡 상용구", "store:": "스마트스토어 상세", "screen:": "화면"}
 
 
@@ -102,9 +102,8 @@ def card_bin(op: str, item_type: Optional[str], fields: Optional[Mapping[str, An
              **ends: Any) -> str:
     """제안 하나의 묶음. ``ends`` = :func:`change_ends`(없으면 ⑤ 는 판정하지 않는다 — 예전 네 묶음 그대로).
 
-    합치기 카드(``action`` = :data:`.constants.MERGE_ACTION`)는 바뀐 칸이 이름표뿐이어도 늘 ② 한 장씩(설계 글 2026-11-29 3절 —
-    ① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다). 묶음 · 결정 기록 카드(:data:`.constants.BUNDLE_ACTIONS`)도 늘 ②(⑤ 계산기
-    묶음 · ③ 으로 새지 않게 — 설계 글 2026-11-29-brain-cq-ruler 3단계 4). 다시 보기 카드(``action`` = :data:`.constants.RECHECK_ACTION`)는 ⑥."""
+    합치기 카드(``action`` = :data:`.constants.MERGE_ACTION`)는 바뀐 칸이 이름표뿐이어도 늘 ② 한 장씩(① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다). 묶음 · 결정 기록 카드(:data:`.constants.BUNDLE_ACTIONS`)도 늘 ②(⑤ 계산기
+    묶음 · ③ 으로 새지 않게). 다시 보기 카드(``action`` = :data:`.constants.RECHECK_ACTION`)는 ⑥."""
     action = ends.pop("action", None)
     if action == MERGE_ACTION or action in BUNDLE_ACTIONS:
         return BIN_CONTENT
@@ -124,7 +123,7 @@ def card_bin(op: str, item_type: Optional[str], fields: Optional[Mapping[str, An
 
 
 def owner_decides(op: str, item_type: Optional[str]) -> bool:
-    """③ 사장님이 정해 주실 것(엇갈림 · 물어볼 것 항목 만들기)인가 — ADMIN 만 보고 정한다(D167). 그 항목의 고침 · 은퇴 · 링크는 ②."""
+    """③ 관리자가 정해 주실 것(엇갈림 · 물어볼 것 항목 만들기)인가 — ADMIN 만 보고 정한다(D167). 그 항목의 고침 · 은퇴 · 링크는 ②."""
     return op == OP_CREATE and item_type in AGENT_WORK_TYPES
 
 

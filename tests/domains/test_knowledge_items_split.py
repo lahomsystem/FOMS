@@ -19,13 +19,15 @@ from foms.areas.knowledge.service.items import metrics as new_metrics
 from foms.areas.knowledge.service.items import schemas as new_schemas
 from foms.areas.knowledge.service.items import word_search as new_words
 from foms.persistence.brain.models import BrainChange
-from foms.services.brain import metrics as old_metrics
-from foms.services.brain import schemas as old_schemas
-from foms.services.brain import word_search as old_words
 from models import SecurityLog
 from tests.domains.test_brain_photo_cards import PEOPLE, card, cards
 from tests.domains.test_knowledge_propose_split import DOC, NEW, Side, tell
 from tests.support.brain_support import NOW, no_conflict, person
+
+# 새 코드로 돌릴 때도 옛 모듈 그대로여야 견줄 수 있어 이름으로 부른다(tests/support/knowledge_paths.py)
+old_metrics = importlib.import_module("foms.services.brain.metrics")
+old_schemas = importlib.import_module("foms.services.brain.schemas")
+old_words = importlib.import_module("foms.services.brain.word_search")
 
 #: 자료형마다 맞는 값과 틀린 값 — 모든 칸에 모든 값을 넣어 본다.
 VALUES: tuple[Any, ...] = (

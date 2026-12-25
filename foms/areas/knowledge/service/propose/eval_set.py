@@ -6,10 +6,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional
 
-from sqlalchemy.orm.attributes import flag_modified
-
 from foms.areas.knowledge.service.items.constants import KEY_RE, LAYERS
-from models import SystemSetting  # 새 줄에 설명을 함께 넣고 목록으로 저장된 값도 읽는데, core 의 write_setting · read_setting 은 둘 다 하지 않는다
+from foms.core.settings import saved_setting, write_setting
 
 EVAL_KEY = "brain_eval_set"
 PASS_RATE = 0.8
@@ -75,31 +73,21 @@ def parse_questions(data: Any) -> list[EvalQuestion]:
 
 def stored_questions(session: Any) -> list[EvalQuestion]:
     """설정 :data:`EVAL_KEY` 에 넣은 묶음(없거나 틀리면 빈 목록 — 관문 ④는 '준비 안 됨')."""
-
-    row = session.get(SystemSetting, EVAL_KEY)
-    if row is None or not row.setting_value:
+    saved = saved_setting(session, EVAL_KEY).value
+    if not saved:
         return []
     try:
-        return parse_questions(row.setting_value)
+        return parse_questions(saved)
     except (EvalSetError, ValueError):
         return []
 
 
 def store_questions(session: Any, questions: Iterable[EvalQuestion]) -> int:
     """묶음을 설정에 넣는다(통째로 바꿈 · 커밋은 부르는 쪽). 넣은 수."""
-
     rows = [{"id": q.qid, "q": q.q, "expect": list(q.expect), "layer": q.layer, "role": q.role, "team": q.team}
             for q in questions]
-    row = session.get(SystemSetting, EVAL_KEY)
-    if row is None:
-        row = SystemSetting(setting_key=EVAL_KEY, setting_value={"questions": rows},
-                            description="회사 지식 평가 질문 묶음(질문 · 기대 항목 키) — 설계서 11절 · D105")
-        session.add(row)
-    else:
-        row.setting_value = {"questions": rows}
-        flag_modified(row, "setting_value")
-        row.version = int(row.version or 1) + 1
-    session.flush()
+    write_setting(session, EVAL_KEY, {"questions": rows},
+                  description="회사 지식 평가 질문 묶음(질문 · 기대 항목 키) — 설계서 11절 · D105")
     return len(rows)
 
 

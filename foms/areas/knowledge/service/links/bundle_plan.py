@@ -60,7 +60,7 @@ PROPOSER, LINK_REF, BUNDLE_OF = CQ_PROPOSER, "link:", "bundle_of:"
 GROUP_KIND, DECIDED = "broader", "decided_by"
 
 #: 결정 기록이 잇는 브랜드(하우드는 멈춤 — D317) · 하루 카드 셈의 한국 시각 차.
-LINK_BRANDS = frozenset({"LAHOM", BRAND_COMMON})
+LINK_BRANDS = frozenset({"LAHOM", BRAND_COMMON})  # noqa: FOMS1 — 저장된 브랜드 값과 견준다
 _KST = datetime.timedelta(hours=9)
 AMOUNT_MARK = "〔금액〕"
 
@@ -72,13 +72,13 @@ AMOUNT_TAIL = "금액은 이어진 가격 규칙 · 계산기가 정본이에요
 _AMOUNT = re.compile(r"\d[\d,]*(?:\.\d+)?\s*(?:[만천억]\s*원|원|만(?![가-힣])|%|퍼센트)|\d{1,3}(?:,\d{3})+(?![\d.])")
 _NOT_RUN = {"conflict": "not_run", "evidence": "not_run", "eval": "unavailable"}
 
-#: 카드를 낸 이 — 이름은 ``agent:brain_cq`` 라 AI 카드로 보이고(주 상한 밖), 사장님이 한 장씩 보는 카드라 돈 드는 판정 관문은
+#: 카드를 낸 이 — 이름은 ``agent:brain_cq`` 라 AI 카드로 보이고(주 상한 밖), 관리자가 한 장씩 보는 카드라 돈 드는 판정 관문은
 #: 돌리지 않는다(합치기 카드와 같은 까닭 — ``agent`` 표시를 끈 제안한 이).
 CQ = Proposer(CQ_PROPOSER)
 
 
 def mask_amounts(text: str) -> str:
-    """사장님 말씀 한 줄 → 금액 자리를 '〔금액〕'으로, 바꾼 것이 있으면 끝에 :data:`AMOUNT_TAIL`(9절 질문 9 · D179)."""
+    """대표가 한 말 한 줄 → 금액 자리를 '〔금액〕'으로, 바꾼 것이 있으면 끝에 :data:`AMOUNT_TAIL`(9절 질문 9 · D179)."""
     masked = _AMOUNT.sub(AMOUNT_MARK, text or "").strip()
     return f"{masked} {AMOUNT_TAIL}" if masked != (text or "").strip() else masked
 
@@ -181,7 +181,7 @@ def bundle_plan(session: Any, card: Any, today: datetime.date) -> Plan:
 
 def cards_today(session: Any, now: datetime.datetime) -> int:
     """그날(한국 날) 능력 질문 정리가 올린 카드 수 — 되채우기 스크립트와 하루 몫을 나눠 쓴다(설계 글 4단계 · 9절 질문 11).
-    거둔 카드(:func:`withdraw` — 사장님이 보지 않은 카드)는 세지 않는다."""
+    거둔 카드(:func:`withdraw` — 관리자가 보지 않은 카드)는 세지 않는다."""
     start = datetime.datetime.combine(kst_day(now), datetime.time()) - _KST
     return int(session.execute(select(func.count(BrainChange.id)).where(
         BrainChange.proposed_by == PROPOSER, BrainChange.created_at >= start,
@@ -250,7 +250,7 @@ def propose_group(session: Any, *, calc_id: int, label: str, reason: str,
 
 def propose_decision(session: Any, *, key: str, name: str, said: str, decision_no: str, decided_on: str,
                      links: Sequence[str], reason: str, now: Optional[datetime.datetime] = None) -> BrainChange:
-    """결정 기록 카드 하나 — 사장님 말씀 ``said``(금액 자리는 이미 비운 글 — 남아 있으면 막는다) · 이을 지식 ``links``."""
+    """결정 기록 카드 하나 — 대표가 한 말 ``said``(금액 자리는 이미 비운 글 — 남아 있으면 막는다) · 이을 지식 ``links``."""
     now = now or now_utc_naive()
     text = " ".join(str(said or "").split())
     if has_amount(text):
@@ -259,7 +259,8 @@ def propose_decision(session: Any, *, key: str, name: str, said: str, decision_n
     values = {"name": " ".join(str(name or "").split())[:200], "text": text, "status": STATUS_ACTIVE,
               "visibility": SCOPE_ADMIN, "valid_from": decided_on, "evidence_kind": "decision",
               "evidence_ref": decision_no, "payload": {"decision_no": decision_no, "decided_on": decided_on}}
-    return _card(session, action=DECISION_ACTION, key=key, brand="LAHOM", item_type="owner_decision", values=values,
+    return _card(session, action=DECISION_ACTION, key=key, item_type="owner_decision", values=values,
+                 brand="LAHOM",  # noqa: FOMS1 — 저장하는 브랜드 값이다
                  evidence=[f"{LINK_REF}{DECIDED}:{k}" for k in keys], reason=reason, now=now)
 
 

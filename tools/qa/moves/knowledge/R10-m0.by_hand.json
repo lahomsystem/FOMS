@@ -1,0 +1,442 @@
+{
+ "foms/services/brain/schemas.py:_value_problem": {
+  "why": "값의 꼴마다 갈라지던 긴 함수를 꼴별 작은 함수로 나눴다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_every_field_gives_the_same_reason_for_every_value"
+ },
+ "foms/services/brain/schemas.py:schema_problems": {
+  "why": "칸 하나씩 보는 일과 칸끼리 맞는지 보는 일을 나눴다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_schema_problems_of_every_type"
+ },
+ "foms/services/brain/metrics.py:_EST_CACHE": {
+  "why": "모듈에 두던 그릇을 회사별로 담는 바탕의 기억으로 바꿨다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_estimates_are_counted_and_remembered_the_same"
+ },
+ "foms/services/brain/metrics.py:bin_estimates": {
+  "why": "바탕의 기억을 쓴다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_estimates_are_counted_and_remembered_the_same"
+ },
+ "foms/services/brain/metrics.py:clear_estimates": {
+  "why": "바탕의 기억을 비운다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_estimates_are_counted_and_remembered_the_same"
+ },
+ "foms/services/brain/word_search.py:_CACHE": {
+  "why": "모듈에 두던 그릇을 회사별로 담는 바탕의 기억으로 바꿨다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_words_of_an_item_are_remembered_by_version"
+ },
+ "foms/services/brain/word_search.py:item_tokens": {
+  "why": "바탕의 기억을 쓴다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_the_word_least_recently_used_is_forgotten_first"
+ },
+ "foms/services/brain/word_search.py:_reset_for_tests": {
+  "why": "바탕의 기억을 비운다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_reset_forgets_words_and_the_failure"
+ },
+ "foms/services/brain/gates.py:_body_problems": {
+  "why": "같은 코드가 두 곳에 있어 한 함수로 모았다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_value_columns_are_checked_the_same"
+ },
+ "foms/services/brain/gates.py:link_problems": {
+  "why": "같은 코드가 두 곳에 있어 한 함수로 모았다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_value_columns_are_checked_the_same"
+ },
+ "foms/services/brain/ai_gates.py:_JUDGES": {
+  "why": "모듈에 두던 판정자 목록을 바탕의 그릇으로 바꿨다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_the_same_judge_is_on_top"
+ },
+ "foms/services/brain/ai_gates.py:judge_source": {
+  "why": "판정자 목록의 자리가 바뀌었다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_the_same_judge_is_on_top"
+ },
+ "foms/services/brain/ai_gates.py:_judge": {
+  "why": "판정자 목록의 자리가 바뀌었다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_conflict_gate_asks_the_judge_the_same"
+ },
+ "foms/services/brain/ai_gates.py:pushed_judge": {
+  "why": "판정자 목록의 자리가 바뀌었다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_the_same_judge_is_on_top"
+ },
+ "foms/services/brain/apply.py:_apply_link": {
+  "why": "확인하기 · 값 만들기 · 쓰기로 나눴다",
+  "test": "tests/domains/test_knowledge_propose_split.py::test_applying_leaves_the_same_rows"
+ },
+ "foms/services/brain/apply.py:apply_change": {
+  "why": "긴 함수를 단계마다 나눴다",
+  "test": "tests/domains/test_knowledge_propose_split.py::test_applying_leaves_the_same_rows"
+ },
+ "foms/services/brain/born_apply.py:_put": {
+  "why": "긴 함수를 단계마다 나눴다",
+  "test": "tests/domains/test_knowledge_propose_split.py::test_a_stopped_born_link_ends_the_same"
+ },
+ "foms/services/brain/born_links.py:parse": {
+  "why": "겹친 갈래를 한 줄 읽는 함수로 뺐다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_born_lines_read_the_same"
+ },
+ "foms/services/brain/quality.py:mention_pairs": {
+  "why": "겹친 반복을 함수로 뺐다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_named_pairs_are_counted_the_same"
+ },
+ "foms/services/brain/photo_cards.py:file_card": {
+  "why": "긴 함수를 단계마다 나눴다",
+  "test": "tests/domains/test_knowledge_items_split.py::test_photo_cards_end_the_same"
+ },
+ "foms/api/brain.py:NOT_FOUND": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain.py:_ok": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain.py:_fail": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain.py:_viewer": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain.py:_read": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_review.py:NOT_FOUND": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_review.py:_reply": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_review.py:_viewer": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_review.py:_body": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_review.py:_read": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_chat.py:NOT_FOUND": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_chat.py:_reply": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_chat.py:_body": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_change_requests.py:NOT_FOUND": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_change_requests.py:_reply": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain_change_requests.py:_body": {
+  "why": "주소 파일 넷이 저마다 갖던 같은 도우미를 routes/replies.py 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_replies.py::test_an_answer_is_the_same"
+ },
+ "foms/api/brain.py:brain_search": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_table": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_table_export": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_item": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_item_usage": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_type_map": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_releases": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_release_diff": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_around": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_points_api": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_quality": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_ontology": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_ontology_erp": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain.py:brain_ontology_type": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:_error_reply": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:_act": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_inbox": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_inbox_count": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_recheck": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_actions": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_metrics": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_learned": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_propose": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_review.py:brain_apply": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_chat.py:brain_chat_feedback": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/api/brain_chat.py:brain_chat_settings_save": {
+  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
+  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+ },
+ "foms/services/brain/external.py:_setting_rows": {
+  "why": "바탕의 설정 문으로 읽는다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_settings_that_an_item_points_at_are_read_the_same"
+ },
+ "foms/services/brain/eval_set.py:stored_questions": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_evaluation_questions_are_kept_the_same"
+ },
+ "foms/services/brain/eval_set.py:store_questions": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_evaluation_questions_are_kept_the_same"
+ },
+ "foms/services/brain/auto_switch.py:_kinds": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_turning_a_link_kind_off_and_on_leaves_the_same_row"
+ },
+ "foms/services/brain/auto_switch.py:_put": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_turning_a_link_kind_off_and_on_leaves_the_same_row"
+ },
+ "foms/services/brain/case_link.py:refresh_summary": {
+  "why": "바탕의 설정 문으로 읽고 쓴다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_summary_of_unknown_questions_is_the_same"
+ },
+ "foms/services/brain/case_link.py:read_summary": {
+  "why": "바탕의 설정 문으로 읽고 쓴다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_summary_of_unknown_questions_is_the_same"
+ },
+ "foms/services/brain/case_link.py:_doc": {
+  "why": "빈 줄을 먼저 만들던 것을 바탕의 잠금으로 바꿨다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_day_table_of_case_links_is_the_same"
+ },
+ "foms/services/brain/case_link.py:_locked": {
+  "why": "빈 줄을 먼저 만들던 것을 바탕의 잠금으로 바꿨다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_day_table_of_case_links_is_the_same"
+ },
+ "foms/services/brain/case_link.py:_put": {
+  "why": "빈 줄을 먼저 만들던 것을 바탕의 잠금으로 바꿨다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_day_table_of_case_links_is_the_same"
+ },
+ "foms/services/brain/case_link.py:_claim": {
+  "why": "빈 줄을 먼저 만들던 것을 바탕의 잠금으로 바꿨다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_day_table_of_case_links_is_the_same"
+ },
+ "foms/services/brain/case_link.py:_finish": {
+  "why": "빈 줄을 먼저 만들던 것을 바탕의 잠금으로 바꿨다. 줄의 판 번호도 하나씩 오른다(읽는 곳 없음)",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_day_table_of_case_links_is_the_same"
+ },
+ "foms/services/brain/chat_gaps.py:latest_gaps": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_weekly_gaps_row_is_the_same"
+ },
+ "foms/services/brain/chat_gaps.py:_store": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_weekly_gaps_row_is_the_same"
+ },
+ "foms/services/brain/inbox.py:_diff": {
+  "why": "한 번 쓰는 이름을 줄였다",
+  "test": "tests/domains/test_knowledge_branches.py::test_the_before_and_after_rows_are_the_same"
+ },
+ "foms/services/brain/card_ask.py:_question": {
+  "why": "연결의 물음과 항목의 물음을 나눴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_a_card_asks_the_same_question"
+ },
+ "foms/services/brain/group_decide.py:decide_group": {
+  "why": "카드 하나를 정하는 일을 떼어 냈다",
+  "test": "tests/domains/test_knowledge_branches.py::test_a_group_is_decided_the_same_way"
+ },
+ "foms/services/brain/action_runner.py:_dispatch": {
+  "why": "긴 갈래를 제안 · 결정 · 되돌리기 셋으로 나눴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_an_action_reaches_the_same_service"
+ },
+ "foms/services/brain/link_life_act.py:decide_link": {
+  "why": "잠가 읽기를 떼어 냈다",
+  "test": "tests/domains/test_brain_link_life.py::test_keep_writes_new_link_version_confirmed_owner_approver"
+ },
+ "foms/services/brain/link_recheck.py:sample": {
+  "why": "돌아가며 뽑기를 zip_longest 로 적었다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_same_links_are_picked"
+ },
+ "foms/services/brain/merge_apply.py:undo_merge": {
+  "why": "두 벌이던 권한 · 카드 확인을 links/undo_card.py 로 모았다",
+  "test": "tests/domains/test_knowledge_branches.py::test_a_card_is_refused_the_same_way"
+ },
+ "foms/services/brain/bundle_plan.py:propose_decision": {
+  "why": "예외 까닭을 적느라 줄만 나눴다",
+  "test": "tests/domains/test_brain_bundle_card.py::test_decision_card_creates_record_and_decided_by_links"
+ },
+ "foms/services/brain/bundle_apply.py:undo_bundle": {
+  "why": "두 벌이던 권한 · 카드 확인을 links/undo_card.py 로 모았다",
+  "test": "tests/domains/test_knowledge_branches.py::test_a_card_is_refused_the_same_way"
+ },
+ "foms/services/brain/auto_lane.py:run_auto": {
+  "why": "카드 한 장 넣기를 떼어 냈다",
+  "test": "tests/domains/test_brain_auto_lane.py::test_apply_puts_in_only_auto_with_why_line"
+ },
+ "foms/services/brain/plan_labels.py:__all__": {
+  "why": "남의 이름을 다시 내주던 것을 뺐다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_every_name_a_module_lists_exists"
+ },
+ "foms/services/brain/plan_proposals.py:_items": {
+  "why": "항목 하나와 가격 나눔을 떼어 냈다",
+  "test": "tests/domains/test_knowledge_branches.py::test_moved_items_go_the_same_way"
+ },
+ "foms/services/brain/plan_proposals.py:_new_items": {
+  "why": "항목 하나와 문서 항목을 떼어 냈다",
+  "test": "tests/domains/test_knowledge_branches.py::test_new_items_go_the_same_way"
+ },
+ "foms/services/brain/chat_model.py:call_model": {
+  "why": "겹치던 AI 부르기를 chat_model.ask_within 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_asking_the_ai_goes_the_same_way"
+ },
+ "foms/services/brain/chat_settings.py:read_chat_settings": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_ask_settings_are_kept_the_same"
+ },
+ "foms/services/brain/chat_settings.py:env_cap": {
+  "why": "환경 값을 바탕에서 읽는다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_money_ceiling_is_read_the_same"
+ },
+ "foms/services/brain/chat_settings.py:save_chat_settings": {
+  "why": "바탕의 설정 문으로 읽고 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_ask_settings_are_kept_the_same"
+ },
+ "foms/services/brain/chat_team_ask.py:__all__": {
+  "why": "남의 이름을 다시 내주던 것을 뺐다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_every_name_a_module_lists_exists"
+ },
+ "foms/services/brain/chat_team_ask.py:ask_team": {
+  "why": "알림 한 줄 만들기를 items/notices.py 로 모았다",
+  "test": "tests/domains/test_knowledge_branches.py::test_the_same_notices_are_made"
+ },
+ "foms/services/brain/embeddings.py:API_URL": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/embeddings.py:KEY_ENV": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/embeddings.py:EmbedUnavailable": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/embeddings.py:voyage_embedder": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/embeddings.py:_EMBEDDERS": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/embeddings.py:embedder_source": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/embeddings.py:_embedder": {
+  "why": "바탕의 Voyage 문을 쓴다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_the_borrowed_embedder_is_put_back"
+ },
+ "foms/services/brain/change_request.py:__all__": {
+  "why": "남의 이름을 다시 내주던 것을 뺐다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_every_name_a_module_lists_exists"
+ },
+ "foms/services/brain/change_request_apply.py:_notify": {
+  "why": "알림 한 줄 만들기를 items/notices.py 로 모았다",
+  "test": "tests/domains/test_knowledge_branches.py::test_the_same_notices_are_made"
+ },
+ "foms/services/brain/change_request_apply.py:_undo_change": {
+  "why": "항목과 연결의 되돌림을 나눴다",
+  "test": "tests/domains/test_knowledge_branches.py::test_a_line_is_undone_the_same_way"
+ },
+ "foms/services/brain/change_request_check.py:_tie_new_links": {
+  "why": "고르는 조건을 for 줄로 올렸다",
+  "test": "tests/domains/test_knowledge_branches.py::test_lines_of_a_new_item_are_tied_the_same"
+ },
+ "foms/services/brain/change_request_model.py:REFUSED": {
+  "why": "겹치던 AI 부르기를 chat_model.ask_within 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_asking_the_ai_goes_the_same_way"
+ },
+ "foms/services/brain/change_request_model.py:_ANSWERED": {
+  "why": "겹치던 AI 부르기를 chat_model.ask_within 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_asking_the_ai_goes_the_same_way"
+ },
+ "foms/services/brain/change_request_model.py:call": {
+  "why": "겹치던 AI 부르기를 chat_model.ask_within 한 벌로 모았다",
+  "test": "tests/domains/test_knowledge_smaller_parts.py::test_asking_the_ai_goes_the_same_way"
+ },
+ "foms/services/brain/change_request_store.py:enqueue_analysis": {
+  "why": "대기열을 바탕의 문에서 얻는다",
+  "test": "tests/domains/test_brain_change_request.py::test_a_queue_failure_closes_the_bundle_as_failed"
+ }
+}

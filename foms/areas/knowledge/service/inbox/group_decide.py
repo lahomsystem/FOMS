@@ -59,24 +59,27 @@ def decide_group(session: Any, actor: Any, ids: Any, wrong: Any = None, seen_ms:
     group = _find_group(session, actor, ids, now)
     total = clamp_ms(seen_ms)
     share = max(1, round(total / len(ids))) if total is not None else None
-    applied: list[dict[str, Any]] = []
-    rejected: list[dict[str, Any]] = []
-    failed: list[dict[str, Any]] = []
+    common = {"actor": actor, "now": now, "group": group["id"]}
+    done: dict[str, list[dict[str, Any]]] = {"applied": [], "rejected": [], "failed": []}
     for change_id in ids:
         try:
             with session.begin_nested():
-                if change_id in wrong_ids:
-                    reject_decision(session, change_id, actor=actor, code="other", view_ms=share, now=now,
-                                    note=WRONG_NOTE, group=group["id"])
-                    rejected.append({"id": change_id, "code": "other"})
-                    continue
-                row = session.execute(select(BrainChange.op, BrainChange.fields, BrainChange.item_type,
-                                             BrainChange.base_version).where(BrainChange.id == change_id)).one()
-                field, value = confirm_value(row.op, row.fields, row.item_type)
-                result = apply_decision(session, change_id, actor=actor, base_version=row.base_version,
-                                        confirm={"field": field, "value": value}, now=now, bulk=True, ms_share=share,
-                                        group=group["id"])
-                applied.append({"id": change_id, "version": result.version, "release": result.release_no})
+                name, line = _decide_one(session, change_id, change_id in wrong_ids, share, common)
         except BrainError as exc:
-            failed.append({"id": change_id, "code": exc.code})
-    return {"group": group["id"], "applied": applied, "rejected": rejected, "failed": failed, "count": len(ids)}
+            name, line = "failed", {"id": change_id, "code": exc.code}
+        done[name].append(line)
+    return {"group": group["id"], **done, "count": len(ids)}
+
+
+def _decide_one(session: Any, change_id: int, wrong: bool, share: Optional[int],
+                common: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """묶음 안 카드 하나를 거절하거나 승인한다 — (담을 칸, 줄). 승인의 확인 값은 카드에 적힌 그대로 넣는다."""
+    if wrong:
+        reject_decision(session, change_id, code="other", view_ms=share, note=WRONG_NOTE, **common)
+        return "rejected", {"id": change_id, "code": "other"}
+    row = session.execute(select(BrainChange.op, BrainChange.fields, BrainChange.item_type,
+                                 BrainChange.base_version).where(BrainChange.id == change_id)).one()
+    field, value = confirm_value(row.op, row.fields, row.item_type)
+    result = apply_decision(session, change_id, base_version=row.base_version, confirm={"field": field, "value": value},
+                            bulk=True, ms_share=share, **common)
+    return "applied", {"id": change_id, "version": result.version, "release": result.release_no}

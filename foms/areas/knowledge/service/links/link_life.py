@@ -145,7 +145,7 @@ def _reasons(link: Any, src: Any, dst: Optional[Any], history: dict[str, list[An
 
 
 def _row(link: Any, src: Any, dst: Optional[Any], reasons: list[str], history: dict[str, list[Any]]) -> dict[str, Any]:
-    """다시 볼 줄 하나(화면 재료 — 줄 글은 사장님 말, 글은 각 :data:`SNIPPET` 자)."""
+    """다시 볼 줄 하나(화면 재료 — 줄 글은 화면 말, 글은 각 :data:`SNIPPET` 자)."""
     from_name = pref_of(src.name, src.payload)
     to_name = pref_of(dst.name, dst.payload) if dst is not None else ref_label(link.to_key)
     side = next((r for r in reasons if r in TEXT_REASONS), None)
@@ -201,7 +201,7 @@ def ordered(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def decided_today(session: Any, today: datetime.date) -> int:
-    """오늘(한국 날) 사장님이 정한 연결 줄 수 — 그대로 두기 · 닫기로 닫힌 제안."""
+    """오늘(한국 날) 관리자가 정한 연결 줄 수 — 그대로 두기 · 닫기로 닫힌 제안."""
     start = datetime.datetime.combine(today, datetime.time()) - _KST
     return int(session.execute(select(func.count()).select_from(BrainChange).where(
         BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action.in_((LINK_KEEP_ACTION, LINK_CLOSE_ACTION)),
@@ -220,7 +220,7 @@ def open_links(session: Any, idents: Iterable[tuple[str, str, str]]) -> set[tupl
 
 
 def recheck_links_view(session: Any, viewer: Viewer, *, today: datetime.date) -> Optional[dict[str, Any]]:
-    """사장님 화면 재료 — ``{"rows", "total", "today", "decided", "cap"}``(ADMIN 아니면 ``None`` — 줄도 수도 없다)."""
+    """관리자 화면 재료 — ``{"rows", "total", "today", "decided", "cap"}``(ADMIN 아니면 ``None`` — 줄도 수도 없다)."""
     if not viewer.is_admin:
         return None
     rows = ordered(recheck_rows(session, viewer, today=today))
@@ -233,7 +233,7 @@ def recheck_links_view(session: Any, viewer: Viewer, *, today: datetime.date) ->
 
 
 def with_links(session: Any, viewer: Viewer, data: dict[str, Any], *, today: datetime.date) -> dict[str, Any]:
-    """다시 확인 목록(:func:`.recheck.recheck_list`)에 연결 줄 · 수 · 위 한 줄 꼬리를 더한다 — 사장님만(그 밖은 그대로)."""
+    """다시 확인 목록(:func:`.recheck.recheck_list`)에 연결 줄 · 수 · 위 한 줄 꼬리를 더한다 — 관리자만(그 밖은 그대로)."""
     view = recheck_links_view(session, viewer, today=today)
     if view is None:
         return data

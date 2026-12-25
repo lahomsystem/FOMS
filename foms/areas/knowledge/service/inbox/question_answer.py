@@ -86,7 +86,7 @@ def _rewrite(session: Any, card: BrainChange, row: BrainObject, text: str, code:
 def answer_question(session: Any, card_id: Any, *, actor: Any, code: str, text: Optional[str] = None,
                     base_version: Optional[int] = None, money_ok: bool = False, view_ms: Any = None,
                     now: Optional[datetime.datetime] = None) -> dict[str, Any]:
-    """질문 카드 답 하나를 한 번에 저장한다(모듈 설명). ``text`` 는 사장님이 적은 글(바깥 글이 맞아요 = 새 지식 글 전체 · 둘 다
+    """질문 카드 답 하나를 한 번에 저장한다(모듈 설명). ``text`` 는 관리자가 적은 글(바깥 글이 맞아요 = 새 지식 글 전체 · 둘 다
     맞아요 = 끝에 붙일 한 줄 · 회사 지식이 맞아요 = 없음), ``base_version`` 은 화면이 본 그 지식의 판.
 
     돌려주는 값: 저장했으면 ``{"change_id", "code", "edit", "saved": True, "changed_since"}``, 금액 알림이면 ``{"change_id",

@@ -23,7 +23,7 @@ __all__ = ["FILL_ID_MAX", "FILL_ITEM", "Hint", "LINK_HINTS", "LINK_PREFILL", "TY
 #: 주소 ``fill`` 값 길이 상한(질문 번호는 ``E02`` 꼴 — 더 긴 값은 읽지 않는다).
 FILL_ID_MAX = 8
 
-#: 지식 카드에서 온 ``fill`` 값의 머리(``item:<지식 키>`` — 키는 120자까지) · 미리 채우는 글 꼴(사장님이 '…'를 고쳐 적는다).
+#: 지식 카드에서 온 ``fill`` 값의 머리(``item:<지식 키>`` — 키는 120자까지) · 미리 채우는 글 꼴(관리자가 '…'를 고쳐 적는다).
 FILL_ITEM, ITEM_KEY_MAX = "item:", 120
 LINK_PREFILL = "'{name}'{object_mark} …에 연결해 줘"
 
@@ -35,7 +35,7 @@ class Hint(NamedTuple):
     example: Optional[str]
 
 
-#: 지식 종류 → 안내. 문장으로 고치기가 못 만드는 종류(가격 규칙 · 사장님 결정 · 기준 답 문구)는 예시 없이 어디서 채우는지만.
+#: 지식 종류 → 안내. 문장으로 고치기가 못 만드는 종류(가격 규칙 · 대표 결정 · 기준 답 문구)는 예시 없이 어디서 채우는지만.
 TYPE_HINTS: dict[str, Hint] = {
     "build_rule": Hint("제작 조건이 없습니다. 만들 수 있는 조건과 만들 수 없는 조건을 적어 주세요.",
                        "ㄱ자 코너장은 여닫이 문으로만 만듭니다"),

@@ -55,11 +55,11 @@ from foms.areas.knowledge.service.propose.quality import out_degree
 from foms.persistence.brain.models import BrainChange, BrainLink
 from foms.services.datetime_kst import now_utc_naive
 
-#: 합칠 수 있는 유형(4절 1 — 공통 층 · 다른 이름 칸 있음). 옵션 · 제품 라인 · 기준 답 · 사장님 결정 · 관찰 · 에이전트 일은 안 된다.
+#: 합칠 수 있는 유형(4절 1 — 공통 층 · 다른 이름 칸 있음). 옵션 · 제품 라인 · 기준 답 · 대표 결정 · 관찰 · 에이전트 일은 안 된다.
 MERGE_TYPES: frozenset[str] = frozenset({"fact", "price_rule", "policy", "spec", "term"})
 
-#: 합칠 수 있는 브랜드(사장님 11-29 "라홈만" — 라홈끼리 또는 공통끼리, 섞임 막음).
-MERGE_BRANDS: frozenset[str] = frozenset({"LAHOM", BRAND_COMMON})
+#: 합칠 수 있는 브랜드(같은 브랜드끼리 또는 공통끼리만 합치고 섞임은 막는다).
+MERGE_BRANDS: frozenset[str] = frozenset({"LAHOM", BRAND_COMMON})  # noqa: FOMS1 — 저장된 브랜드 값과 견준다
 MAX_RETIRE = 5
 MERGE_REF, MERGE_OF = "merge:", "merge_of:"
 PROPOSER = "agent:brain_merge"

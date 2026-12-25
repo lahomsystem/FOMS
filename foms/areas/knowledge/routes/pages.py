@@ -59,17 +59,17 @@ from foms.services.erp_actions.views import decidable_count
 
 TABS: tuple[str, ...] = ("search", "table", "inbox", "recheck", "releases", "map", "onto", "ask")
 
-#: 새 화면(접목판 ``brain_ui`` 스위치 — 설계서 2026-11-14-foms-graft 5.2)의 탭 — 옛 탭 + AI 직원. 옛 ``TABS`` 는 그대로 둔다.
+#: 새 화면(접목판 ``brain_ui`` 스위치)의 탭 — 옛 탭 + AI 직원. 옛 ``TABS`` 는 그대로 둔다.
 DS_TABS: tuple[str, ...] = (*TABS, "agents", "requests", "learned")
 
 #: 새 화면 탭 → 화면(위 줄 · 아래 탭의 자리, 템플릿 ``brain/ds/<화면>.html``) — 설계서 5.2 표.
 DS_SECTIONS: dict[str, str] = {
     "inbox": "inbox", "recheck": "inbox", "releases": "inbox", "search": "search", "table": "search",
     "map": "onto", "onto": "onto", "ask": "ask", "agents": "agents", "requests": "inbox",
-    "learned": "inbox",  # AI 가 배운 것 — 승인 없이 바로 반영된 학습을 사장님이 살펴본다(2026-11-19, ADMIN 만)
+    "learned": "inbox",  # AI 가 배운 것 — 승인 없이 바로 반영된 학습을 관리자가 살펴본다(ADMIN 만)
 }
 
-#: 문장으로 고치기(설계서 2026-11-18-brain-sentence-change 4절) 꼬리표 색 — (tone, 옅은 바탕). 무채색 없음 · 갈래마다 다르게.
+#: 문장으로 고치기 꼬리표 색 — (tone, 옅은 바탕). 무채색 없음 · 갈래마다 다르게.
 REQUEST_STATUS_TONES: dict[str, tuple[str, bool]] = {
     "ready": ("primary", False), "analyzing": ("primary", True), "applied": ("success", False), "reverted": ("success", True),
     "partial": ("warning", False), "asked": ("warning", True), "failed": ("danger", False), "discarded": ("danger", True),
@@ -137,7 +137,7 @@ def _filter_options() -> dict[str, list[tuple[str, str]]]:
 
 
 def _screen_actions(viewer: Any) -> list[dict[str, Any]]:
-    """화면에 싣는 액션 표(이름 있는 액션 — 7.7 · D104). 사장님만 하는 액션은 ADMIN 화면에만."""
+    """화면에 싣는 액션 표(이름 있는 액션). 관리자만 하는 액션은 ADMIN 화면에만."""
     return [a for a in actions.specs() if viewer.is_admin or not a["admin_only"]]
 
 
@@ -217,13 +217,13 @@ def _render_ds_index(viewer: Any, tab: str, ctx: dict[str, Any]) -> str:
     section = DS_SECTIONS[tab]
     nav = _ds_nav(viewer, section, chat_tab=ctx["chat_tab"], inbox_count=ctx["counts"]["inbox"])
     fill: dict[str, Any] = {}
-    if change_on and section == "onto":  # 시험지의 모자란 줄 → [문장으로 채우기](설계서 2026-11-18-brain-sentence-change 5절 3판)
+    if change_on and section == "onto":  # 시험지의 모자란 줄 → [문장으로 채우기]
         fill["fill_kinds"] = fill_kinds()
     elif change_on and tab == "inbox" and request.args.get("fill"):
         raw = request.args.get("fill")
         db = get_db()
         try:
-            if str(raw).startswith(FILL_ITEM):  # 지식 카드 '문장으로 잇기' — 그 지식 이름으로 입력 칸을 미리 채운다(2026-11-26 7.4)
+            if str(raw).startswith(FILL_ITEM):  # 지식 카드 '문장으로 잇기' — 그 지식 이름으로 입력 칸을 미리 채운다
                 fill["fill_text"] = fill_item(db, viewer, raw, today=get_today_kst())
             else:
                 fill["fill_hint"] = fill_hint(db, viewer, raw, today=get_today_kst())
@@ -234,7 +234,7 @@ def _render_ds_index(viewer: Any, tab: str, ctx: dict[str, Any]) -> str:
 
 
 def _actions_only_inbox(user: Any) -> str | None:
-    """회사 지식 화면은 못 열지만 AI 할 일 제안을 보는 사람의 승인 대기(설계서 2026-11-14-foms-graft 3.5).
+    """회사 지식 화면은 못 열지만 AI 할 일 제안을 보는 사람의 승인 대기.
 
     ``/brain`` · ``/brain?tab=inbox`` 만 — 새 승인 대기 화면을 AI 할 일 제안 칸만 보이게 그린다(지식 값 · 지식 API 주소를
     싣지 않는다). 다른 탭이거나 :func:`actions_viewer` 가 아니면 ``None``(지금 규칙 그대로).
@@ -348,11 +348,11 @@ def ask_page():
 
 @login_required
 def change_request_page(request_id: int):
-    """문장으로 고치기 묶음 화면(설계서 2026-11-18-brain-sentence-change 4절 · 11절) — 미리 보기 · 반영 뒤 보고가 같은 화면.
+    """문장으로 고치기 묶음 화면 — 미리 보기 · 반영 뒤 보고가 같은 화면.
 
     쓸 수 없는 사람(스위치 끔 · 관리자 · 층 승인자 밖) · 없는 묶음 · 볼 수 없는 묶음(넣은 사람 · 관리자 밖)은 모두 404.
     값은 API 와 같은 :func:`change_view` 를 서버가 그리고, 빼기 · 이대로 고치기 · 버리기 · 되돌리기 · 답하기만
-    ``ds-request.js`` 가 JSON API(:mod:`foms.api.brain_change_requests`)로 보낸 뒤 이 화면을 다시 읽는다.
+    ``ds-request.js`` 가 JSON API(:mod:`.change_api`)로 보낸 뒤 이 화면을 다시 읽는다.
     """
     user = getattr(g, "current_user", None)
     if not _ds_on() or change_can_use(user) is None:

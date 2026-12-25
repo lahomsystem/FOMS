@@ -22,7 +22,7 @@ __all__ = ["HELD_LABELS", "bundle_bits", "bundle_items"]
 GROUP_MEANING = "승인하면 견적 계산기에서 같은 종류인 아래 옵션들을 '{name}' 옵션 분류로 모읍니다. 옵션 금액과 계산기는 바뀌지 않습니다."
 DECISION_MEANING = "사장님이 결정하신 내용입니다. 내용이 맞게 정리됐는지 확인해 주세요. 승인하면 이 결정이 아래 지식의 근거로 등록됩니다. 안내 내용과 금액은 바뀌지 않습니다."
 
-#: 못 잇는 까닭 → 사장님 말.
+#: 못 잇는 까닭 → 화면 말.
 HELD_LABELS: dict[str, str] = {"retired": "사용이 끝났거나 없는 지식입니다.", "brand": "하우드 지식이라 연결하지 않습니다.",
                                "open": "승인 대기 중인 다른 제안이 있습니다. 그 제안을 먼저 처리해 주세요.",
                                "already": "이미 연결되어 있습니다.", "rule": "연결 규칙에 맞지 않아 연결할 수 없습니다."}
@@ -50,14 +50,14 @@ def _card(session: Any, change: Any, today: datetime.date) -> dict[str, Any]:
     plan = bundle_plan(session, change, today)
     names = _names(session, [key for _k, key in plan.links] + [key for _k, key, _r in plan.held])
     end = _title(change)
-    line = lambda kind, key: f"{names.get(key, key)} ({LINK_DISPLAY.get(kind, (kind,))[0]}: {end})"  # noqa: E731
+    line = lambda kind, key: f"{names.get(key, key)} ({LINK_DISPLAY.get(kind, (kind,))[0]}: {end})"  # noqa: E731 — 바로 아래에서만 쓰는 한 줄 글 만들기
     said = after_values(change.fields).get("text") if change.action == DECISION_ACTION else ""
     return {"said": said if isinstance(said, str) else "", "links": [line(kind, key) for kind, key in plan.links],
             "held": [f"{names.get(key, key)}: {HELD_LABELS.get(reason, reason)}" for _kind, key, reason in plan.held]}
 
 
 def bundle_items(session: Any, viewer: Viewer, changes: Iterable[Any], now: datetime.datetime) -> dict[int, dict[str, Any]]:
-    """제안 번호 → 묶음 · 결정 기록 카드 줄 재료(사장님만 — 그 밖은 빈 dict)."""
+    """제안 번호 → 묶음 · 결정 기록 카드 줄 재료(관리자만 — 그 밖은 빈 dict)."""
     picked = [c for c in changes if getattr(c, "action", None) in BUNDLE_ACTIONS and c.op == OP_CREATE]
     if not picked or not viewer.is_admin:
         return {}

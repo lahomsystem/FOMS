@@ -9,9 +9,9 @@ from sqlalchemy import or_, select
 
 from foms.areas.knowledge.service.items.constants import BUNDLE_ACTIONS, CHANGE_APPLIED, OP_LINK_ADD
 from foms.areas.knowledge.service.items.errors import BrainPermissionError, BrainTargetError
-from foms.areas.knowledge.service.items.scope import viewer_of
 from foms.areas.knowledge.service.items.store import current_link, current_object, is_current, kst_day
 from foms.areas.knowledge.service.links.bundle_plan import BUNDLE_OF, bundle_plan
+from foms.areas.knowledge.service.links.undo_card import card_to_undo
 from foms.areas.knowledge.service.propose.proposals import Proposer, after_values, propose_delete, propose_link
 from foms.persistence.brain.models import BrainChange, BrainLink
 from foms.services.datetime_kst import now_utc_naive
@@ -89,23 +89,13 @@ def undoable(session: Any, key: str) -> bool:
 
 def undo_bundle(session: Any, change_id: Any, *, actor: Any, now: Optional[datetime.datetime] = None,
                 host: Any) -> dict[str, Any]:
-    """반영된 묶음 · 결정 기록 카드 하나를 되돌린다(사장님만 — 모듈 설명). ``{"change_id", "links"}``.
+    """반영된 묶음 · 결정 기록 카드 하나를 되돌린다(관리자만 — 모듈 설명). ``{"change_id", "links"}``.
 
     Raises:
         BrainPermissionError · BrainTargetError(카드 아님 · 그 뒤 바뀜) · 지우기 반영의 오류.
     """
     now = now or now_utc_naive()
-    viewer = viewer_of(actor)
-    if not viewer.internal or viewer.user_id is None or not viewer.is_admin:
-        raise BrainPermissionError("묶음 · 결정 기록 되돌리기는 사장님(ADMIN)만 한다")
-    try:
-        number = int(change_id)
-    except (TypeError, ValueError):
-        raise BrainTargetError("제안 번호가 아니다") from None
-    card = session.execute(select(BrainChange).where(BrainChange.id == number).with_for_update()).scalar_one_or_none()
-    if (card is None or card.status != CHANGE_APPLIED or card.action not in BUNDLE_ACTIONS
-            or card.decided_action == UNDONE):
-        raise BrainTargetError("되돌릴 묶음 · 결정 기록 카드가 아니다")
+    viewer, card = card_to_undo(session, change_id, actor, dict.fromkeys(BUNDLE_ACTIONS, UNDONE), "묶음 · 결정 기록")
     kids = children(session, card)
     item = _untouched(session, card, kids)
     with session.begin_nested():

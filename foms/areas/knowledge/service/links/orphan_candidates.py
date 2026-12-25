@@ -117,7 +117,7 @@ def _neighbours(ctx: Context, key: str) -> list[tuple[str, float]]:
 
 
 def _offerable(me: Any, other: Any) -> bool:
-    """후보로 낼 수 있나 — 같은 브랜드 또는 공통이고, 보기 범위가 admin(사장님 결정 카드)이 아님."""
+    """후보로 낼 수 있나 — 같은 브랜드 또는 공통이고, 보기 범위가 admin(대표 결정 카드)이 아님."""
     return other.brand in (me.brand, BRAND_COMMON) and other.visibility != SCOPE_ADMIN
 
 

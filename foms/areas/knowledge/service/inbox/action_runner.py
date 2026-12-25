@@ -80,7 +80,7 @@ def _proposed(session: Any, viewer: Viewer, change: Any, now: datetime.datetime)
 
 def _propose_edit(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
     viewer, item = _seen_item(session, actor, p["key"])
-    direct = bool(p.get("direct")) and viewer.is_admin  # 사장님이 아니면 direct 는 무시 — 승인 대기로 간다
+    direct = bool(p.get("direct")) and viewer.is_admin  # 관리자가 아니면 direct 는 무시 — 승인 대기로 간다
 
     def make() -> Any:
         return propose_update(session, key=p["key"], base_version=p["base_version"], after=expand_after(item, p["after"]),
@@ -185,52 +185,70 @@ HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_
                                      "group_decide", "group_undo"})
 
 
+_PROPOSALS = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback"})
+_UNDOS = frozenset({"release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo", "bundle_undo"})
+
+
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
-    """이름 → 서비스 — 갈래를 그대로 적는다(정적 감사 범위 스캐너가 감사 줄을 쓰는 서비스까지 따라가게)."""
+    """이름 → 서비스 — 표로 만들지 않고 부르는 것을 그대로 적는다(정적 감사 범위 스캐너가 감사 줄을 쓰는 서비스까지 따라가게)."""
+    if name in _PROPOSALS:
+        return _dispatch_proposal(name, session, actor, p, now)
+    if name in _UNDOS:
+        return _dispatch_undo(name, session, actor, p, now)
+    return _dispatch_decision(name, session, actor, p, now)
+
+
+def _dispatch_proposal(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    """고칠 것을 새로 올리는 액션."""
     if name == "propose_edit":
         return _propose_edit(session, actor, p, now)
     if name == "propose_retire":
         return _propose_retire(session, actor, p, now)
     if name == "propose_delete":
         return _propose_delete(session, actor, p, now)
-    if name == "item_rollback":
-        return _item_rollback(session, actor, p, now)
-    if name in ("apply", "edit_apply"):
-        return _apply(session, actor, p, now)
-    if name == "reject":
-        return _reject(session, actor, p, now)
-    if name == "unsure":  # 모르겠음 — 열린 채 맨 뒤로(결정 아님)
-        return _unsure(session, actor, p, now)
-    if name == "reopen":
-        return _reopen(session, actor, p, now)
-    if name == "answer_question":
-        return _answer(session, actor, p, now)
-    if name == "bulk_apply":
-        return _bulk(session, actor, p, now)
-    if name == "group_decide":  # 묶음 결정 — 묶음 한 번에 승인 · 틀린 줄만 거절(일 3)
-        return _group(session, actor, p, now)
-    if name == "group_undo":  # 묶음 승인 되돌리기 — 묶음 승인 줄만 빼고 다시 연다
-        return _group_undo(session, actor, p, now)
-    if name == "recheck":
-        return _recheck(session, actor, p, now)
+    return _item_rollback(session, actor, p, now)
+
+
+def _dispatch_undo(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    """이미 들어간 것을 확인하거나 고치거나 되돌리는 액션. 되돌리기 둘에는 반영 동작 모듈을 넘긴다(그쪽이 불러오지 않게)."""
     if name == "release_rollback":
         return _release_rollback(session, actor, p, now)
-    if name == "recheck_link":  # 연결 다시 보기 — 그대로 두기 · 닫기(사장님만, 연결 수명 3.4 · 3.5)
-        return decide_link(session, actor=actor, kind=p["kind"], from_key=p["from"], to_key=p["to"], version=p["version"],
-                           answer=p["answer"], view_ms=p["view_ms"], now=now)
     if name == "learned_seen":
         return learned.mark_seen(session, p["change_id"], actor=actor, now=now)
     if name == "learned_fix":
         return learned.fix(session, p["change_id"], actor=actor, after=p["after"], now=now)
     if name == "learned_undo":
         return learned.undo(session, p["change_id"], actor=actor, now=now)
-    if name == "merge_undo":  # 합치기 되돌리기 — 반영 동작 모듈을 넘긴다(merge_apply 가 그것을 불러오지 않게)
+    if name == "merge_undo":
         return merge_apply.undo_merge(session, p["change_id"], actor=actor, now=now, host=engine)
-    if name == "bundle_undo":  # 묶음 · 결정 기록 카드 되돌리기 — 같은 꼴(bundle_apply 가 반영 동작 모듈을 불러오지 않게)
-        return bundle_apply.undo_bundle(session, p["change_id"], actor=actor, now=now, host=engine)
-    if name == "link_pick":  # ⑥ 카드 고르기(이것 · 다른 곳 · 둘 다 · 맞아요 · 빼기)
+    return bundle_apply.undo_bundle(session, p["change_id"], actor=actor, now=now, host=engine)
+
+
+def _dispatch_decision(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    """열린 제안 · 질문 · 연결을 사람이 정하는 액션."""
+    if name in ("apply", "edit_apply"):
+        return _apply(session, actor, p, now)
+    if name == "reject":
+        return _reject(session, actor, p, now)
+    if name in ("unsure", "reopen"):  # 모르겠음은 열린 채 맨 뒤로 보낸다(결정이 아니다)
+        return _unsure(session, actor, p, now) if name == "unsure" else _reopen(session, actor, p, now)
+    if name == "answer_question":
+        return _answer(session, actor, p, now)
+    if name == "bulk_apply":
+        return _bulk(session, actor, p, now)
+    if name in ("group_decide", "group_undo"):
+        return _group(session, actor, p, now) if name == "group_decide" else _group_undo(session, actor, p, now)
+    if name in ("recheck", "recheck_link"):
+        return _recheck(session, actor, p, now) if name == "recheck" else _recheck_link(session, actor, p, now)
+    if name == "link_pick":
         return _pick(session, actor, p, now)
     raise BrainShapeError([f"action: 실행 길이 없는 액션 {name}"])
+
+
+def _recheck_link(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    """연결 다시 보기 — 그대로 두기 · 닫기(관리자만)."""
+    return decide_link(session, actor=actor, kind=p["kind"], from_key=p["from"], to_key=p["to"], version=p["version"],
+                       answer=p["answer"], view_ms=p["view_ms"], now=now)
 
 
 def perform_agent(session: Any, name: Any, *, agent: str, body: Mapping[str, Any],

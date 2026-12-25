@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
-from flask import g, jsonify, request
+from flask import g, request
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.knowledge.routes.replies import NOT_FOUND, body, reply
 from foms.areas.knowledge.service.change.change_request import answer, discard, start
 from foms.areas.knowledge.service.change.change_request_apply import apply, revert
 from foms.areas.knowledge.service.change.change_request_store import (
@@ -20,7 +21,6 @@ from foms.areas.knowledge.service.change.change_request_store import (
 from foms.core.db import get_db
 
 logger = logging.getLogger(__name__)
-NOT_FOUND = "찾을 수 없습니다."
 
 #: 오류 코드 → 화면 말.
 MESSAGES: dict[str, str] = {
@@ -34,27 +34,14 @@ MESSAGES: dict[str, str] = {
 }
 
 
-def _reply(status: int, data: Any, error: Optional[str]) -> tuple[Any, int]:
-    """응답 — 사람마다 다르니 캐시하지 않는다."""
-    response = jsonify({"success": error is None, "data": data, "error": error})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
-
-
-def _body() -> dict[str, Any]:
-    """JSON 본문(객체 아니면 빈 dict)."""
-    payload = request.get_json(silent=True)
-    return payload if isinstance(payload, dict) else {}
-
-
 def _run(work: Callable[[Any, Any], Any], *, write: bool) -> tuple[Any, int]:
     """로그인 401 · 쓸 수 없는 사람 404 → 일 → (쓰기면) 커밋. 서비스 오류 · DB 오류면 되돌린다. 읽기 길(묶음 · 목록)도 10분 넘게
     멈춘 분석을 닫으며 커밋한다(그 밖 쓰기 없음)."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return _reply(401, None, "로그인이 필요합니다.")
+        return reply(401, None, "로그인이 필요합니다.")
     if can_use(user) is None:
-        return _reply(404, None, NOT_FOUND)
+        return reply(404, None, NOT_FOUND)
     db = get_db()
     try:
         data = work(db, user)
@@ -62,20 +49,20 @@ def _run(work: Callable[[Any, Any], Any], *, write: bool) -> tuple[Any, int]:
             db.commit()
     except ChangeRequestError as exc:
         db.rollback()
-        return _reply(STATUS.get(exc.code, 409), {"code": exc.code}, MESSAGES.get(exc.code, MESSAGES["state"]))
+        return reply(STATUS.get(exc.code, 409), {"code": exc.code}, MESSAGES.get(exc.code, MESSAGES["state"]))
     except SQLAlchemyError:
         db.rollback()
         logger.warning("[문장으로 고치기] DB 오류 endpoint=%s", request.endpoint)
-        return _reply(500, None, MESSAGES["db"])
+        return reply(500, None, MESSAGES["db"])
     finally:
         if not write:
             db.rollback()
-    return _reply(200, data, None)
+    return reply(200, data, None)
 
 
 def brain_change_start() -> tuple[Any, int]:
     """분석 시작(가림 → 묶음 줄 → 분석) — 끝난 묶음 화면 값."""
-    text = _body().get("text")
+    text = body().get("text")
     return _run(lambda db, user: start(db, user, text), write=True)
 
 
@@ -92,13 +79,13 @@ def brain_change_view(request_id: int) -> tuple[Any, int]:
 
 def brain_change_answer(request_id: int) -> tuple[Any, int]:
     """되물음에 답 — 같은 묶음 다시 분석."""
-    text = _body().get("text")
+    text = body().get("text")
     return _run(lambda db, user: answer(db, user, request_id, text), write=True)
 
 
 def brain_change_apply(request_id: int) -> tuple[Any, int]:
     """이대로 고치기(``skip`` = 뺄 줄 번호들)."""
-    skip = _body().get("skip")
+    skip = body().get("skip")
     return _run(lambda db, user: apply(db, user, request_id, skip=skip), write=True)
 
 

@@ -21,7 +21,6 @@ from foms.areas.knowledge.service.items.errors import (
     BrainPermissionError,
     BrainTargetError,
 )
-from foms.areas.knowledge.service.items.scope import viewer_of
 from foms.areas.knowledge.service.items.store import (
     LINK_FIELDS,
     current_link,
@@ -39,6 +38,7 @@ from foms.areas.knowledge.service.links.merge_plan import (
     plan_moves,
     retire_refs,
 )
+from foms.areas.knowledge.service.links.undo_card import card_to_undo
 from foms.areas.knowledge.service.propose.proposals import (
     Proposer,
     after_values,
@@ -182,23 +182,13 @@ def _rollback(session: Any, key: str, version: int, common: dict[str, Any]) -> O
 
 def undo_merge(session: Any, change_id: Any, *, actor: Any, now: Optional[datetime.datetime] = None,
                host: Any) -> dict[str, Any]:
-    """반영된 합치기 카드 하나를 한 묶음으로 되돌린다(사장님만 — 모듈 설명). ``{"change_id", "steps"}``.
+    """반영된 합치기 카드 하나를 한 묶음으로 되돌린다(관리자만 — 모듈 설명). ``{"change_id", "steps"}``.
 
     Raises:
         BrainPermissionError · BrainTargetError(카드 아님 · 그 뒤 바뀜) · 자식 반영의 오류.
     """
     now = now or now_utc_naive()
-    viewer = viewer_of(actor)
-    if not viewer.internal or viewer.user_id is None or not viewer.is_admin:
-        raise BrainPermissionError("합치기 되돌리기는 사장님(ADMIN)만 한다")
-    try:
-        number = int(change_id)
-    except (TypeError, ValueError):
-        raise BrainTargetError("제안 번호가 아니다") from None
-    card = session.execute(select(BrainChange).where(BrainChange.id == number).with_for_update()).scalar_one_or_none()
-    if (card is None or card.status != CHANGE_APPLIED or card.action != MERGE_ACTION
-            or card.decided_action == UNDONE):
-        raise BrainTargetError("되돌릴 합치기 카드가 아니다")
+    viewer, card = card_to_undo(session, change_id, actor, {MERGE_ACTION: UNDONE}, "합치기")
     kids = children(session, card)
     _untouched(session, card, kids)
     common = {"reason": REASON_UNDO, "proposer": Proposer.user(viewer.user_id), "now": now,

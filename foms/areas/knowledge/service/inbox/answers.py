@@ -17,7 +17,7 @@ __all__ = ["ANSWER_ACTION", "ANSWER_FIELD", "answered_about", "card_answer", "dr
 #: 한 번에 저장 액션 이름(:mod:`.actions`) — 그 답으로 만든 지식 고침 제안의 ``action`` 칸에도 남는다.
 ANSWER_ACTION = "answer_question"
 
-#: 질문 카드 실음 칸('후') 안에서 사장님 답을 담는 칸 이름.
+#: 질문 카드 실음 칸('후') 안에서 관리자 답을 담는 칸 이름.
 ANSWER_FIELD = "answer"
 
 
@@ -35,14 +35,14 @@ def answered_about(keys: Sequence[str]) -> ColumnElement[bool]:
 
 
 def card_answer(fields: Optional[Mapping[str, Any]]) -> dict[str, Any]:
-    """질문 카드 줄 ``fields`` → 남긴 사장님 답(없으면 빈 dict — 한 번에 저장 앞에 닫힌 카드)."""
+    """질문 카드 줄 ``fields`` → 남긴 관리자 답(없으면 빈 dict — 한 번에 저장 앞에 닫힌 카드)."""
     payload = ((fields or {}).get("payload") or {}).get("after")
     answer = payload.get(ANSWER_FIELD) if isinstance(payload, dict) else None
     return dict(answer) if isinstance(answer, dict) else {}
 
 
 def keep_answer(card: BrainChange, *, code: str, text: Optional[str], edit: Optional[int], key: Optional[str]) -> None:
-    """질문 카드 줄에 사장님 답을 남긴다(실음 칸 '후' 값 — deepcopy → 고침 → 다시 넣기 → ``flag_modified``). flush 는 부르는 쪽."""
+    """질문 카드 줄에 관리자 답을 남긴다(실음 칸 '후' 값 — deepcopy → 고침 → 다시 넣기 → ``flag_modified``). flush 는 부르는 쪽."""
     fields = copy.deepcopy(card.fields or {})
     entry = fields.get("payload") if isinstance(fields.get("payload"), dict) else {"before": None, "after": {}}
     after = dict(entry.get("after") or {})

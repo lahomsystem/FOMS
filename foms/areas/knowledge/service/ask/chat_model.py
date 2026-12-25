@@ -49,21 +49,28 @@ def call_model(session: Any, params: dict[str, Any], *, cfg: ChatSettings, now: 
     cap = daily_cap(cfg)
     if cap is None:
         raise BrainNotReady(NO_CAP)
+    return ask_within(session, params, cap=cap, spend_key=SPEND_KEY, timeout_s=int(timeout_s or cfg.get("timeout_s")),
+                      label="회사 지식 AI", now=now, client=client)
+
+
+def ask_within(session: Any, params: dict[str, Any], *, cap: Decimal, spend_key: str, timeout_s: int, label: str,
+               now: datetime.datetime, client: Any = None) -> Answered:
+    """하루 상한 ``cap`` 안에서 한 번 부른다(돈 줄 ``spend_key``). ``label`` 은 로그 머리다. 오류는 :func:`call_model` 과 같다."""
     brain._check_environment(need_key=client is None)  # noqa: SLF001 — 두뇌 한 곳의 준비 확인
-    check_budget(session, cap=cap, now=now, key=SPEND_KEY)
+    check_budget(session, cap=cap, now=now, key=spend_key)
     session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
-    limits = PanelSettings({"realtime_timeout_s": int(timeout_s or cfg.get("timeout_s")), "realtime_retries": 0})
-    api = client if client is not None else brain._default_client()  # noqa: SLF001
+    limits = PanelSettings({"realtime_timeout_s": timeout_s, "realtime_retries": 0})
+    api = client if client is not None else brain._default_client()  # noqa: SLF001 — 두뇌 한 곳이 만드는 클라이언트
     try:
-        response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=cap,  # noqa: SLF001
-                                                     now=now, cfg=limits, spend_key=SPEND_KEY)
+        response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=cap,  # noqa: SLF001 — 돈 예약까지 하는 두뇌의 보내기
+                                                     now=now, cfg=limits, spend_key=spend_key)
     finally:
         if client is None:
             api.close()
     _tokens, cost = prompt.usage_cost(response, model=params["model"])
-    settle_spend(session, reserved, cost, now=now, key=SPEND_KEY)
+    settle_spend(session, reserved, cost, now=now, key=spend_key)
     stop = getattr(response, "stop_reason", None)
-    logger.info("[회사 지식 AI] model=%s stop=%s cost=%s ms=%d", params["model"], stop, cost, latency_ms)
+    logger.info("[%s] model=%s stop=%s cost=%s ms=%d", label, params["model"], stop, cost, latency_ms)
     if stop not in _ANSWERED:
         raise BrainUnavailable(REFUSED if stop == "refusal" else BAD_RESPONSE)
     return Answered(text=prompt.answer_text(response), cost=cost, latency_ms=latency_ms,

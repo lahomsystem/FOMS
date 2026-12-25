@@ -6,9 +6,9 @@ import datetime
 import logging
 from typing import Any, Optional
 
-from db import db_session
 from foms.areas.knowledge.service.change.change_request import analyze_closed
 from foms.areas.knowledge.service.change.change_request_store import ANALYZING, ANALYZING_AT, CLAIMED, save_bundle
+from foms.core.db import db_session
 from foms.persistence.brain.models import BrainChangeRequest
 from models import User
 

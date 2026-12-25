@@ -10,17 +10,18 @@ from sqlalchemy import select
 from foms.areas.knowledge.service.ask.chat_access import page_viewer
 from foms.areas.knowledge.service.ask.chat_settings import read_chat_settings
 from foms.areas.knowledge.service.items.constants import TEAMS
+from foms.areas.knowledge.service.items.notices import notify_person
 from foms.persistence.brain.models import BrainQuestion
 from foms.services.notifications.brain_ask_push import BRAIN_ASK_TEAM_TYPE, team_ask_first_line, team_ask_title
 from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.recipients import broad_recipient_ids, fan_out_new_notification, team_condition
+from foms.services.notifications.recipients import broad_recipient_ids, team_condition
 from foms.services.orders.team_labels import team_label
 from models import Notification, User
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["BRAIN_ASK_TEAM_TYPE", "MAX_RECIPIENTS", "TeamAskError", "ask_team", "push_after_commit", "question_path",
-           "team_ask_link", "team_of", "was_sent_to"]
+           "team_of", "was_sent_to"]
 MAX_RECIPIENTS = 20
 QUESTION_CHARS = 80
 
@@ -109,15 +110,8 @@ def ask_team(session: Any, *, user: Any, question_id: Any) -> dict[str, Any]:
     text = " ".join((row.masked_question or "").split())
     short = text[:QUESTION_CHARS] + ("…" if len(text) > QUESTION_CHARS else "")
     message = "\n".join((_first_line(row.id), f"[질문] {short}", "[할 일] 아는 내용을 질문한 직원에게 알려 주세요"))
-    ids = []
-    for uid in people:
-        note = Notification(notification_type=BRAIN_ASK_TEAM_TYPE, target_type="USER", target_user_id=uid, order_id=None,
-                            is_urgent=False, title=team_ask_title(label), message=message,
-                            created_by_user_id=int(user.id), created_by_name=getattr(user, "name", None), is_read=False)
-        session.add(note)
-        session.flush()
-        fan_out_new_notification(session, note, actor_user_id=int(user.id))
-        ids.append(int(note.id))
+    ids = [notify_person(session, BRAIN_ASK_TEAM_TYPE, uid, title=team_ask_title(label), message=message, sender=user)
+           for uid in people]
     logger.info("[회사 지식 물어보기] 팀에 묻기 question=%s team=%s 받는 사람 %d명", row.id, team, len(ids))
     return {"sent": len(ids), "already": False, "team": team, "team_label": label, "ids": ids}
 

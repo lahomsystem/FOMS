@@ -9,9 +9,9 @@
 | 작업 | 무엇 | 상태 |
 |---|---|---|
 | a1 | 경계 · 옮길 표 | 확인함. 표 미리 보기 종료 0, 주소 57개 |
-| c0 · m0 | 빈 틀, 파이썬 옮기기 | 하는 중 |
-| p1 · p2 | 견주기 준비물, 시험 표 | 다음 |
-| b1 ~ b8 | 서버 코드 손보기 | 아직 |
+| c0 · m0 | 빈 틀, 파이썬 옮기기 | 끝. `moved_same.py knowledge --kind py` 모자란 것 0 |
+| p1 · p2 | 견주기 준비물, 시험 표 | 끝 |
+| b1 ~ b8 | 서버 코드 손보기 | 끝. `clean_area.py knowledge` 모두 지킴 |
 | f1 ~ f8 | 화면 | 아직 |
 | z1 | 마지막 확인 | 아직 |
 
@@ -22,7 +22,32 @@
 
 ## 갈림 줄을 넣은 곳
 
-아직 없다.
+없다. 워커 일과 밤 작업은 옛 자리에서 옛 코드를 부른다. 운영을 바꿀 때 `uses_new("knowledge")` 로 가른다.
+
+## 새 코드에서 달라지는 것
+
+- `cs_agent_case_link_day` · `cs_agent_case_link_summary` 두 설정 줄의 판 번호가 저장할 때마다 오른다. 그 번호를 읽는 곳은 없다.
+- 문장으로 고치기의 AI 기록이 `chat_model` 로거 이름으로 나간다.
+
+## 옛 코드의 결함 (고치지 않고 그대로 옮긴 것)
+
+- `judge_source` 에 같은 판정자를 겹쳐 끼우면, 하나를 뺄 때 먼저 끼운 것이 지워진다.
+- `run_born` 이 받는 `as_import` 는 쓰이지 않는다.
+- `cs_agent/handoff_learning_judge.py` 는 옛 `pushed_judge` 를 본다. 새 `ai_gates` 에 끼운 판정자는 거기서 보이지 않는다.
+
+## 주소 견주기가 지나가지 않은 파일
+
+아래 파일은 주소 견주기에서 한 번도 돌지 않았다. 구역 시험과 `moved_same.py` 로만 확인했다.
+
+- ask: embed_sources
+- change: job, props, words
+- inbox: link_pick
+- items: releases, word_search
+- links: auto_lane, auto_recheck, bundle_apply, case_link_judge, judge_neighbours, link_recheck, orphan_candidates
+- plan: catalog_plan, plan_labels, plan_links, plan_proposals, plan_rules
+- propose: born_apply, born_links, doc_import, eval_set, photo_cards, template_fix
+
+이 컴퓨터에는 pgvector 가 없어 벡터로 찾는 SQL 은 확인하지 못했다. PostgreSQL 의 정렬도 C 로케일이라 운영의 한글 차례와 다를 수 있다.
 
 ## 남은 것
 

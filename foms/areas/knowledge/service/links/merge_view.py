@@ -68,7 +68,7 @@ def _card(session: Any, change: Any, today: datetime.date) -> dict[str, Any]:
 
 def merge_items(session: Any, viewer: Viewer, changes: Iterable[Any],
                 now: datetime.datetime) -> dict[int, dict[str, Any]]:
-    """제안 번호 → 합치기 카드 줄 재료(사장님만 — 그 밖은 빈 dict) + 묶음 · 결정 기록 카드 줄 재료(:mod:`.bundle_view`)."""
+    """제안 번호 → 합치기 카드 줄 재료(관리자만 — 그 밖은 빈 dict) + 묶음 · 결정 기록 카드 줄 재료(:mod:`.bundle_view`)."""
     changes = list(changes)
     picked = [c for c in changes if getattr(c, "action", None) == MERGE_ACTION and c.op == OP_UPDATE]
     bundles = bundle_items(session, viewer, changes, now)

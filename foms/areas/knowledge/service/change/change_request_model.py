@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from sqlalchemy import select
 
-from foms.areas.knowledge.service.ask.chat_model import Answered, build_params
+from foms.areas.knowledge.service.ask.chat_model import Answered, ask_within, build_params
 from foms.areas.knowledge.service.ask.chat_settings import CHANGE_CAP_FIELD, ChatSettings
 from foms.areas.knowledge.service.ask.chat_tools import neighbours_of, search_objects
 from foms.areas.knowledge.service.change.change_request_props import (
@@ -38,17 +38,13 @@ from foms.areas.knowledge.service.items.store import in_force, is_current
 from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.ai_staff.levels import levels_view
 from foms.services.ai_staff.registry import AGENTS
-from foms.services.cs_agent import brain, brain_prompt as prompt
-from foms.services.cs_agent.brain_spend import BAD_RESPONSE, BrainNotReady, BrainUnavailable, check_budget, settle_spend
-from foms.services.cs_agent.settings import PanelSettings
+from foms.services.cs_agent.brain_spend import BrainNotReady
 
 logger = logging.getLogger(__name__)
 
 #: 문장으로 고치기 돈 줄(물어보기 ``brain_chat_spend`` 와 따로 — 설계서 6절).
 SPEND_KEY = "brain_change_spend"
 NO_CAP = "change_cap_missing"
-REFUSED = "refused"
-_ANSWERED = frozenset({"end_turn", "stop_sequence"})
 
 #: 재료 상한 — 찾기 앞 항목 수 · 이웃을 볼 앞 항목 수 · 이웃 수 · 글 앞부분 · 항목마다 연결 수 · 전체 글자.
 #: 전체 글자 상한은 한글 1자 ≈ 1토큰 어림(:func:`foms.services.cs_agent.brain_prompt.worst_case_cost` 가정)으로 2만 토큰 아래.
@@ -59,7 +55,7 @@ MAX_PROMPT_CHARS = 18000
 MAX_TOKENS, TIMEOUT_S, MAX_ROWS, MAX_WHY = 8000, 60, 20, 300
 
 #: 새로 만들 수 있는 지식 문서 유형(사실 · 정책 · 제작 조건 — 문서 칸은 코드가 채운다, :func:`.change_request_check.doc_fields`).
-#: 가격 규칙 · 사장님 결정 · 기준 답 문구는 이 길로 만들지 않는다.
+#: 가격 규칙 · 대표 결정 · 기준 답 문구는 이 길로 만들지 않는다.
 DOC_CREATE_TYPES: tuple[str, ...] = ("fact", "policy", "build_rule")
 
 #: AI 가 새로 만들 수 있는 유형 — 정체 유형 가운데 지식 문서 유형은 :data:`DOC_CREATE_TYPES` 셋만.
@@ -273,25 +269,8 @@ def call(session: Any, params: dict[str, Any], *, cfg: ChatSettings, now: dateti
     cap = daily_cap(cfg)
     if cap is None:
         raise BrainNotReady(NO_CAP)
-    brain._check_environment(need_key=client is None)  # noqa: SLF001 — 두뇌 한 곳의 준비 확인
-    check_budget(session, cap=cap, now=now, key=SPEND_KEY)
-    session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
-    limits = PanelSettings({"realtime_timeout_s": TIMEOUT_S, "realtime_retries": 0})
-    api = client if client is not None else brain._default_client()  # noqa: SLF001
-    try:
-        response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=cap,  # noqa: SLF001
-                                                     now=now, cfg=limits, spend_key=SPEND_KEY)
-    finally:
-        if client is None:
-            api.close()
-    _tokens, cost = prompt.usage_cost(response, model=params["model"])
-    settle_spend(session, reserved, cost, now=now, key=SPEND_KEY)
-    stop = getattr(response, "stop_reason", None)
-    logger.info("[문장으로 고치기 AI] model=%s stop=%s cost=%s ms=%d", params["model"], stop, cost, latency_ms)
-    if stop not in _ANSWERED:
-        raise BrainUnavailable(REFUSED if stop == "refusal" else BAD_RESPONSE)
-    return Answered(text=prompt.answer_text(response), cost=cost, latency_ms=latency_ms,
-                    model=str(getattr(response, "model", None) or params["model"]))
+    return ask_within(session, params, cap=cap, spend_key=SPEND_KEY, timeout_s=TIMEOUT_S, label="문장으로 고치기 AI", now=now,
+                      client=client)
 
 
 def _line(value: Any, limit: int = MAX_WHY) -> str:

@@ -67,13 +67,12 @@ from foms.areas.knowledge.service.propose.proposals import (
     propose_link,
     propose_rollback,
 )
+from foms.areas.knowledge.service.items.notices import notify_person
 from foms.persistence.brain.models import BrainChange, BrainChangeRequest, BrainLink
 from foms.services.ai_staff.levels import LevelError, save_levels
 from foms.services.ai_staff.registry import level_table
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE, TITLE, notice_message
-from foms.services.notifications.recipients import fan_out_new_notification
-from models import Notification
 
 #: 되돌림 제안 · 결정의 액션 이름(:mod:`.actions` — 항목 하나 되돌리기).
 REVERT_ACTION = "item_rollback"
@@ -188,12 +187,8 @@ def _notify(session: Any, row: BrainChangeRequest, user: Any, todo: list[dict[st
     """넣은 사람에게 FOMS 안 알림 한 줄(고친 곳 수 · 승인 대기 수 — 글 없음). 폰 알림은 보내지 않는다."""
     applied = sum(1 for line in todo if line["state"] == STATE_APPLIED)
     pending = sum(1 for line in todo if line["state"] == STATE_PENDING)
-    note = Notification(notification_type=BRAIN_CHANGE_REQUEST_TYPE, target_type="USER", target_user_id=row.created_by,
-                        order_id=None, is_urgent=False, title=TITLE, message=notice_message(row.id, applied, pending),
-                        created_by_user_id=int(user.id), created_by_name=getattr(user, "name", None), is_read=False)
-    session.add(note)
-    session.flush()
-    fan_out_new_notification(session, note, actor_user_id=int(user.id))
+    notify_person(session, BRAIN_CHANGE_REQUEST_TYPE, row.created_by, title=TITLE,
+                  message=notice_message(row.id, applied, pending), sender=user)
 
 
 def apply(session: Any, user: Any, request_id: Any, *, skip: Any = None,
@@ -244,32 +239,37 @@ def _later_link_change(session: Any, change: BrainChange) -> bool:
 
 def _undo_change(session: Any, change: BrainChange, ctx: dict[str, Any]) -> Optional[BrainChange]:
     """반영된 제안 하나의 되돌림 제안(뒤 고침이 얹혔으면 :class:`_Later`, 할 일이 없으면 ``None``)."""
-    kw = {"reason": ctx["reason"], "proposer": ctx["proposer"], "now": ctx["now"]}
-    if change.op in ("update", "retire"):
-        current = current_object(session, change.item_key)
-        if current is None or current.version != change.result_version:
-            raise _Later()
-        try:
-            return propose_rollback(session, key=change.item_key, to_version=int(change.base_version),
-                                    action=REVERT_ACTION, **kw)
-        except BrainTargetError as exc:
-            if str(exc) == "바뀐 칸이 없다":
-                return None
-            raise
+    common = {"reason": ctx["reason"], "proposer": ctx["proposer"], "now": ctx["now"], "action": REVERT_ACTION}
+    if change.op in ("update", "retire", "create"):
+        return _undo_item(session, change, common)
+    return _undo_link(session, change, common)
+
+
+def _undo_item(session: Any, change: BrainChange, common: dict[str, Any]) -> Optional[BrainChange]:
+    """항목을 고친 · 은퇴한 · 만든 제안의 되돌림."""
+    current = current_object(session, change.item_key)
+    if current is None or current.version != change.result_version:
+        raise _Later()
     if change.op == "create":
-        current = current_object(session, change.item_key)
-        if current is None or current.version != change.result_version:
-            raise _Later()
         if touching(session, change.item_key)["human_links_closed"]:  # 지우면 사람이 이은 연결도 닫힌다(연결 수명 단계 5)
             raise BrainHumanLinkError("사람이 이은 연결이 있다 — 회사 지식 카드에서 은퇴로 한다")
-        return propose_delete(session, key=change.item_key, base_version=current.version, rollback_of=0,
-                              action=REVERT_ACTION, **kw)
+        return propose_delete(session, key=change.item_key, base_version=current.version, rollback_of=0, **common)
+    try:
+        return propose_rollback(session, key=change.item_key, to_version=int(change.base_version), **common)
+    except BrainTargetError as exc:
+        if str(exc) == "바뀐 칸이 없다":
+            return None
+        raise
+
+
+def _undo_link(session: Any, change: BrainChange, common: dict[str, Any]) -> BrainChange:
+    """연결을 이은 · 끊은 제안의 되돌림."""
     link = current_link(session, change.link_kind, change.link_from, change.link_to)
+    ends = {"kind": change.link_kind, "from_key": change.link_from, "to_key": change.link_to}
     if change.op == "link_add":
         if link is None or link.version != change.result_version:
             raise _Later()
-        return propose_link(session, op="link_remove", kind=change.link_kind, from_key=change.link_from,
-                            to_key=change.link_to, base_version=link.version, rollback_of=0, action=REVERT_ACTION, **kw)
+        return propose_link(session, op="link_remove", base_version=link.version, rollback_of=0, **ends, **common)
     if link is not None or _later_link_change(session, change):
         raise _Later()
     old = session.execute(select(BrainLink).where(
@@ -278,8 +278,7 @@ def _undo_change(session: Any, change: BrainChange, ctx: dict[str, Any]) -> Opti
     if old is None:
         raise _Later()
     values = {k: v for k, v in values_of(old, LINK_FIELDS).items() if v is not None}
-    return propose_link(session, op="link_add", kind=change.link_kind, from_key=change.link_from,
-                        to_key=change.link_to, values=values, rollback_of=old.version, action=REVERT_ACTION, **kw)
+    return propose_link(session, op="link_add", values=values, rollback_of=old.version, **ends, **common)
 
 
 class _Later(Exception):

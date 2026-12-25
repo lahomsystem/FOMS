@@ -6,7 +6,6 @@ import contextlib
 import logging
 from typing import Any, Callable, Iterable, Iterator, Optional
 
-from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.knowledge.service.items.constants import (
@@ -18,11 +17,11 @@ from foms.areas.knowledge.service.items.constants import (
 )
 from foms.areas.knowledge.service.items.errors import BrainExternalRefError
 from foms.areas.knowledge.service.items.scope import ROLE_MANAGER, Viewer, can_see
+from foms.core.settings import saved_setting
 from foms.services.cs_agent.rule_settings import KNOWN_FIELDS
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.wdcalculator.catalog import Catalog, read_catalog
 from foms.services.wdcalculator.pricing import find_product
-from models import SystemSetting  # 설정 여러 줄을 한 번에 읽고 '줄이 없음'과 '빈 값'을 가려야 하는데, core 의 read_setting 은 둘 다 빈 dict 로 준다
 
 logger = logging.getLogger(__name__)
 CALC, SETTING, ERP_STAGE = "calc:", "setting:", "erp:stage/"
@@ -95,9 +94,9 @@ def _setting_rows(session: Any, refs: list[str], *, values: bool = False) -> dic
     keys = sorted({setting_parts(r)[0] for r in refs})
     if not keys:
         return {}
-    rows = session.execute(select(SystemSetting.setting_key, SystemSetting.setting_value)
-                           .where(SystemSetting.setting_key.in_(keys))).all()
-    return {key: (value if values else sorted(value) if isinstance(value, dict) else []) for key, value in rows}
+    saved = {key: saved_setting(session, key, fresh=True) for key in keys}
+    rows = {key: row.value for key, row in saved.items() if row.version}  # 판 번호 0 은 줄이 없다는 뜻이다
+    return {key: (value if values else sorted(value) if isinstance(value, dict) else []) for key, value in rows.items()}
 
 
 def _setting_present(ref: str, rows: dict[str, Any]) -> bool:
