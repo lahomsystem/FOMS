@@ -1,0 +1,226 @@
+{
+  "static/js/brain/ds/ds-search-view.js:rowModel": {
+    "why": "갈래가 너무 많아 꼬리표 · 색 표시 · 유형을 만드는 함수 셋으로 나눴다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::계산이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-search-view.js:usageBars": {
+    "why": "막대 하나의 수를 이름 붙인 값으로 받아 두 번 쓰게 고쳤다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::계산이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-search-view.js:api": {
+    "why": "전역 객체로 내놓던 이름을 하나씩 export 하게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::계산이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:cell": {
+    "why": "속성이 없을 때 null 대신 undefined 를 넘기게 타입에 맞췄다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:itemRow": {
+    "why": "이름 칸 만들기를 따로 함수로 빼고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:groupRow": {
+    "why": "다른 파일의 함수를 전역 대신 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:icon": {
+    "why": "화면 조각 만들기 함수를 전역 대신 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:tag": {
+    "why": "화면 조각 만들기 함수를 전역 대신 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:typeMark": {
+    "why": "화면 조각 만들기 함수를 전역 대신 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:noteRow": {
+    "why": "화면 조각 만들기 함수를 전역 대신 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:dom": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:sv": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-rows.js:view": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:body": {
+    "why": "미리 보기 칸의 자리와 상태를 startPreview 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:pos": {
+    "why": "미리 보기 칸의 자리와 상태를 startPreview 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:prev": {
+    "why": "미리 보기 칸의 자리와 상태를 startPreview 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:next": {
+    "why": "미리 보기 칸의 자리와 상태를 startPreview 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:state": {
+    "why": "미리 보기 칸의 자리와 상태를 startPreview 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:aside": {
+    "why": "미리 보기 칸의 자리와 상태를 startPreview 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:kv": {
+    "why": "화면 조각 만들기 함수를 전역 대신 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:head": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:values": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:usageBox": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:links": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:buttons": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:render": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:paintPos": {
+    "why": "다른 파일의 함수와 값을 전역 대신 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:show": {
+    "why": "사용처 답을 고르는 일을 따로 함수로 빼고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:setRows": {
+    "why": "상태에 타입을 붙이고 startPreview 가 돌려주는 객체에 담았다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:dom": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:sv": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:rows": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search-preview.js:view": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:root": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:preview": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:ctx": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:input": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:filters": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:status": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:body": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:pager": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:pageText": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:prev": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:next": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:tree": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:exportLink": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:state": {
+    "why": "파일을 읽자마자 채우던 화면 자리와 상태를 startSearch 가 켤 때 채우게 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:syncUrl": {
+    "why": "타입을 붙이고 다른 파일의 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:updateTypeCounts": {
+    "why": "타입을 붙이고 다른 파일의 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:addRow": {
+    "why": "타입을 붙이고 다른 파일의 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:runSearch": {
+    "why": "타입을 붙이고 다른 파일의 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:loadTable": {
+    "why": "타입을 붙이고 다른 파일의 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:dom": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:sv": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:rows": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-search.js:view": {
+    "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  }
+}

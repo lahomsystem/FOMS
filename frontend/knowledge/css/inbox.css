@@ -1,12 +1,9 @@
 /* 승인 대기 화면. */
-/* 승인 대기 화면 배치(설계서 docs/specs/2026-11-14-foms-graft_SPEC.md 5.4 · 5.5 · 판 ⑥ · ⑫) — templates/brain/ds/inbox.html 전용.
-   class 머리 fb-. 색 · 크기는 foms-ds.css 토큰(.f-app 안)만. 목업의 style="…" 는 모두 여기 class 로 옮겼다.
-   991.98px 아래 = 폰 모습(⑫ — 틀 brain-ds-shell.css 와 같은 기준): 지식 고침 칸 · 숫자 띠 · 왼쪽 길잡이는 숨고(.fb-pc-only — 틀 CSS) 폰 칸이 보인다. */
 
 /* hidden 은 언제나 숨김 — .f-col · .f-btn · .f-aside 같은 display 규칙이 [hidden] 을 이기지 않게. */
 .fb-inbox [hidden],
 .f-side [hidden],
-.fb-inbox-aside[hidden] { display: none !important; }
+.fb-inbox-aside[hidden] { display: none !important; }  /* noqa: FOMS1 — 배치를 정하는 어떤 규칙보다 숨김이 먼저다 */
 
 .fb-inbox { min-width: 0; gap: 16px; }
 .fb-status:empty { display: none; }
@@ -41,7 +38,7 @@
 .fb-drawer[open] > summary { margin-bottom: 8px; }
 .fb-edit { padding: 12px; border-radius: var(--radius); background: var(--surface-2); }
 .fb-confirm { align-self: flex-start; }
-/* ③ 답 칸의 바뀌는 곳(설계서 2026-11-23 5.1) — 빠지는 글 = 빨강 + 가운데 줄, 들어가는 글 = 초록 + 밑줄 · 굵게(색을 못 가려도 읽히게). */
+/* ③ 답 칸의 바뀌는 곳 — 빠지는 글 = 빨강 + 가운데 줄, 들어가는 글 = 초록 + 밑줄 · 굵게(색을 못 가려도 읽히게). */
 .fb-change__text {
   margin: 0; padding: 10px 12px; border-radius: var(--radius); background: var(--surface); line-height: 20px;
   white-space: pre-wrap; overflow-wrap: anywhere;
@@ -52,7 +49,7 @@
   text-decoration-thickness: 2px; text-underline-offset: 3px;
 }
 .fb-rows .f-input { min-width: 160px; }
-/* 카드 다듬기(설계 글 2026-11-29 6절) — 셋. 색 · 크기는 토큰만, 글자 크기 · 단추 높이는 건드리지 않는다(PC 80% 배율).
+/* 카드 다듬기 — 셋. 색 · 크기는 토큰만, 글자 크기 · 단추 높이는 건드리지 않는다(PC 80% 배율).
    거절 · '둘 다' 한 줄 — 글 칸은 남는 폭을 다 쓰고, 좁으면 [보내기]가 다음 줄로. */
 .fb-reject-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fb-reject-line .f-input { flex: 1 1 240px; width: auto; min-width: 0; }
@@ -63,13 +60,13 @@
 /* 고를 곳 단추 — 끝 이름이 길면 단추 안에서 줄을 바꾼다(폰 390 에서 넘치지 않게). */
 .fb-pick > .f-btn { white-space: normal; max-width: 100%; }
 
-/* 질문 카드(설계 글 2026-12-08 일 2) — 예 · 아니요 · 모르겠음 한 줄, 까닭 문장은 한 줄씩 쌓는다. 글자 크기 · 단추 높이는 그대로. */
+/* 질문 카드 — 예 · 아니요 · 모르겠음 한 줄, 까닭 문장은 한 줄씩 쌓는다. 글자 크기 · 단추 높이는 그대로. */
 .fb-ask-row { flex-wrap: wrap; gap: 8px; }
 .fb-ask-row > .f-btn { white-space: normal; max-width: 100%; }
 .fb-ask-reasons > .f-btn { white-space: normal; max-width: 100%; justify-content: flex-start; text-align: left; }
 .fb-ask-q { overflow-wrap: anywhere; }
 
-/* 묶음 카드(설계 글 2026-12-08 일 3) — 줄마다 이름 · 글 앞머리 · (아니요 뒤) 틀림 단추. 글자 크기는 그대로. */
+/* 묶음 카드 — 줄마다 이름 · 글 앞머리 · (아니요 뒤) 틀림 단추. 글자 크기는 그대로. */
 .fb-group-rows { list-style: none; margin: 0; padding: 0; }
 .fb-group-row { gap: 8px; align-items: baseline; }
 .fb-group-row > .f-ellipsis { min-width: 0; }
@@ -102,7 +99,7 @@
 @media (max-width: 991.98px) {
   .fb-inbox { gap: 12px; }
   .fb-phone { display: flex; gap: 12px; }
-  .fb-phone-card__title { min-height: 44px; }  /* 누르는 것 44px 이상(설계서 5.5 — 틀이 공용으로 못 잡는 이름) */
+  .fb-phone-card__title { min-height: 44px; }  /* 누르는 것 44px 이상 */
   /* 옆 창(T8 '제안 자세히')은 폰에서 화면을 덮는다 — 아래 탭(틀의 --fb-tabbar-h)은 남긴다. */
   .fb-inbox-aside {
     position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--fb-tabbar-h, 68px) + env(safe-area-inset-bottom, 0px)); z-index: 12;

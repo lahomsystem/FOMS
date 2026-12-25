@@ -1,0 +1,230 @@
+{
+  "static/js/brain/ds/ds-ask-past.js:load": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-past.js:nodes": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-past.js:sendTeam": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:icon": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:tag": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:small": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:questionNode": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:knowledgeChip": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:evidenceRow": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:fixPanel": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:feedbackButtons": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:certaintyRow": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:teamBox": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:answerNode": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:visitNode": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:toolNode": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:fillRead": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:root": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:display": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:urls": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:me": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:form": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:input": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:submit": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:status": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:stateLine": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:left": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:log": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:side": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:aside": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:readBody": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:readEmpty": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:loadState": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:historyButton": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:renderHistory": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:loadHistory": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:showRead": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:openPast": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:ask": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:sendFeedback": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:onLogClick": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:onSideClick": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:start": {
+    "why": "전역 묶음 대신 import 를 쓰고 타입에 맞춰 적었다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-past.js:dom": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-past.js:dv": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-past.js:turn": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:dom": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:view": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:dv": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-turn.js:el": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask-view.js:api": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:dom": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:view": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:dv": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:turn": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/ds/ds-ask.js:past": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  },
+  "static/js/brain/brain-ask-view.js:api": {
+    "why": "전역 묶음을 담거나 내놓던 이름이라 import 와 export 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/ask-same.test.ts::누를 때마다 옛 화면과 같은 모양이고 같은 요청을 보낸다"
+  }
+}

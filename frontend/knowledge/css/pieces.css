@@ -1,9 +1,6 @@
-/* 유형 지도 · 연결된 지식 · 뇌 보기가 함께 쓰는 색과 작은 조각. */
-/* 회사 지식 화면(HAUD master brain 설계서 7.5 · ⑤-2 · ⑤-3 제안함 · 다시 확인 · 판 되돌리기) — /brain · /brain/items/<키>.
-   색: 유형마다 하나(.brain-type--<유형> 의 --brain-type). 값은 foms/services/brain/display.py TYPE_DISPLAY 와 같아야 한다
-   (tests/domains/test_brain_screens_assets.py 가 견준다). 유형 지도 그림은 같은 값을 data-* 로 받는다.
-   상태는 모양으로: 은퇴 = 회색 · 초안 = 점선 · 낡음 = 주황 테두리(유형 색에는 회색 · 주황을 쓰지 않는다).
-   단추는 .btn 을 쓰지 않는다 — 전역 .btn{border:none!important} 가 테두리를 덮는다. */
+/* 유형 지도 · 연결된 지식 · 뇌 보기가 함께 쓰는 색과 작은 조각.
+   색은 유형마다 하나다. foms/areas/knowledge/service/items/display.py 의 TYPE_DISPLAY 와 같은 값이어야 한다.
+   상태는 색이 아니라 모양으로 나타낸다: 사용 중지 = 회색 · 초안 = 점선 · 다시 확인할 것 = 주황 테두리. */
 
 .brain-page,
 .brain-card {
@@ -16,7 +13,7 @@
   color: var(--brain-ink);
 }
 
-/* ── 유형 색(정본 = display.py) ── */
+/* ── 유형 색(display.py TYPE_DISPLAY 와 같은 값) ── */
 .brain-type--brand { --brain-type: #1e3a8a; }
 .brain-type--product_line { --brain-type: #1d4ed8; }
 .brain-type--option { --brain-type: #0369a1; }
@@ -49,7 +46,7 @@
 .brain-type--ext_screen { --brain-type: #4c1d95; }
 .brain-type--ext_form { --brain-type: #581c87; }
 
-/* ── 링크 종류 색(정본 = display.py LINK_DISPLAY) ── */
+/* ── 링크 종류 색(display.py LINK_DISPLAY 와 같은 값) ── */
 .brain-link--applies_to { --brain-link: #2563eb; }
 .brain-link--requires { --brain-link: #0d9488; }
 .brain-link--excludes { --brain-link: #dc2626; }
@@ -182,7 +179,7 @@
 .brain-ext__label { font-weight: 600; font-size: 0.875rem; }
 .brain-ext__value { color: var(--brain-ink); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .brain-ext__value.is-hidden { color: var(--brain-muted); font-style: italic; }
-/* ── 유효 기간 · 연결 개수 · 바깥 정본 값(D105) ── */
+/* ── 유효 기간 · 연결 개수 · 바깥 정본 값 ── */
 .brain-state--ended { opacity: 0.62; filter: grayscale(0.6); }
 .brain-badge--ended { background: #f3f4f6; color: #4b5563; border: 1px solid #9ca3af; }
 .brain-badge--missing { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }

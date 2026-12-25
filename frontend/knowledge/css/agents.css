@@ -1,25 +1,18 @@
 /* AI 직원 화면. */
-/* AI 직원 화면 배치(설계서 docs/specs/2026-11-14-foms-graft_SPEC.md 3.10 · 판 ⑪) — templates/brain/ds/agents.html 전용.
-   class 머리 fb-. 색 · 크기는 foms-ds.css 토큰(.f-app 안)만. 목업의 style="…" 는 모두 여기 class 로 옮겼다.
-   승인율 막대는 <progress> 를 꾸민다(인라인 스타일 없음). 'AI 시험' 칸 내용(.fb-agents-evals 안)은 T16 몫 — 비면 숨는다.
-   폭 갈림은 둘(점검 2차 11-15):
-   - 가운데 칸 폭(@container fb-agents — 화면 크기 110 ~ 130% · 좁은 창 · 폰을 한 규칙으로): 720px 아래면 할 일 표가 줄마다
-     카드(이름 · 수준 / 승인율 · 건수 / 메모)로 쌓이고(w3-01), 'AI 시험' 줄 · 설정 칸도 쌓인다. 읽는 것 · 도구는 340px 두 칸이
-     안 들어가면 한 칸(w3-03).
-   - 폰 모습(991.98px 아래 — 틀과 같은 기준): 왼쪽 직원 목록 · 가운데 · 실행 기록이 차례로 쌓이고 '함께 보기'는 숨는다
-     (.fb-pc-only — 틀 CSS), 누르는 것 44px. */
+/* 폭에 따른 모양은 둘로 가른다. 가운데 칸이 720px 아래면(@container fb-agents) 할 일 표가 줄마다 카드로 쌓인다.
+   화면이 991.98px 아래면(폰 모습) 직원 목록 · 가운데 · 실행 기록이 차례로 쌓이고 누르는 것은 44px 이다. */
 
 /* hidden 은 언제나 숨김 — .f-callout · .f-col 같은 display 규칙이 [hidden] 을 이기지 않게. */
 .fb-agents [hidden],
 .fb-agents-side [hidden],
 .fb-agents-aside [hidden],
-.fb-agents-prompt [hidden] { display: none !important; }
+.fb-agents-prompt [hidden] { display: none !important; }  /* noqa: FOMS1 — 배치를 정하는 어떤 규칙보다 숨김이 먼저다 */
 
 .fb-agents { container: fb-agents / inline-size; min-width: 0; gap: 16px; }
 .fb-agents .fb-status:empty { display: none; }
 .fb-agents .fb-status.is-error { color: var(--red2); }
 
-/* 표 글은 낱말 가운데서 꺾지 않는다(w3-12 '승인 대/기') — 꺾을 자리는 띄어쓰기뿐. */
+/* 표 글은 낱말 가운데서 꺾지 않는다 — 꺾을 자리는 띄어쓰기뿐. */
 .fb-agents-tools,
 .fb-agents-duties,
 .fb-agents-trace { word-break: keep-all; overflow-wrap: break-word; }
@@ -34,14 +27,14 @@
 .fb-agents-item:not(.is-selected) .fb-agents-sub { color: var(--text-muted); }
 .fb-agents-item.is-selected .f-tag { background: var(--white); color: var(--blue2); }
 
-/* 수준 꼬리표 색 갈래(w3-14 — 무채색 · 초록 없음): 0 읽기만 청록 · 1 초안 파랑 · 2 제안 금빛 · 못 함 빨강(.f-tag-danger).
+/* 수준 꼬리표 색 갈래: 0 읽기만 청록 · 1 초안 파랑 · 2 제안 금빛 · 못 함 빨강(.f-tag-danger).
    잰 값(CIEDE2000 · 제2색맹 흉내): 글 색 쌍 ≥ 29.5 · 색약 뒤 ≥ 10.4, 바탕 쌍 ≥ 10.3 — 다만 옅은 바탕끼리 색약 뒤 0 대 1 은 4.8 이라
    글 색이 가른다. 꼬리표 글(0 읽기만 · 1 초안 · 2 제안 · 못 함)도 늘 같이 보인다. */
 .f-app .fb-tone-read { background: rgba(0, 163, 150, .15); color: var(--turquoise1); }
 .f-app .fb-tone-draft { background: rgba(45, 114, 210, .15); color: var(--blue2); }
 .f-app .fb-tone-propose { background: rgba(209, 152, 11, .15); color: var(--gold1); }
 
-/* 읽는 것 · 쓰는 도구 — 두 칸이 340px 씩 들어가면 둘, 아니면 한 칸(도구 표 둘째 칸이 세로로 서지 않게 — w3-03) */
+/* 읽는 것 · 쓰는 도구 — 두 칸이 340px 씩 들어가면 둘, 아니면 한 칸(도구 표 둘째 칸이 세로로 서지 않게) */
 .fb-agents-reads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 24px; }
 .fb-agents-read { align-items: flex-start; }
 .fb-agents-read > .f-i { margin-top: 2px; }
@@ -71,7 +64,7 @@
 .fb-agents-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) max-content; gap: 8px; align-items: start; }
 .fb-agents-step > .f-i { margin-top: 2px; }
 
-/* 지시문 보기(ADMIN — 읽기만, D233) */
+/* 지시문 보기(ADMIN — 읽기만) */
 .fb-agents-prompt:not([open]) { display: none; }  /* .f-dialog 의 display:flex 가 닫힌 <dialog> 를 드러내지 않게 */
 .fb-agents-prompt {
   width: min(720px, calc(100vw / var(--foms-ui-zoom, 1) - 32px)); max-width: none;
@@ -100,7 +93,7 @@
   .fb-agents-duties .f-row-nw { flex-wrap: wrap; }
 }
 
-/* @container 를 모르는 옛 브라우저(크롬 105 · 사파리 16 아래 — 점검 3차 B3)는 위 묶음을 버린다. 폰 폭(640px 아래)에서만 할 일 표를
+/* @container 를 모르는 옛 브라우저(크롬 105 · 사파리 16 아래)는 위 묶음을 버린다. 폰 폭(640px 아래)에서만 할 일 표를
    카드로 — 가로 밀기를 없애는 데 꼭 필요한 줄만(이름표 · 줄 모양). 칸 자리 맞춤(nth-child)은 넣지 않는다. */
 @supports not (container-type: inline-size) {
   @media (max-width: 639.98px) {
@@ -115,6 +108,6 @@
 
 @media (max-width: 991.98px) {
   .fb-agents-side { flex: 1 1 100%; width: 100%; box-shadow: 0 1px 0 var(--divider); }
-  .f-app .fb-agents-level { height: 44px; line-height: 44px; }  /* 누르는 것 44px 이상(설계서 5.5) */
+  .f-app .fb-agents-level { height: 44px; line-height: 44px; }  /* 누르는 것 44px 이상 */
   .fb-agents-aside { padding-bottom: calc(var(--fb-tabbar-h, 68px) + 20px); }
 }

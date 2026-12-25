@@ -94,7 +94,7 @@
 @plain_manager /api/brain/metrics => 404
 @plain_manager /api/brain/learned => 404
 @plain_manager /api/brain/chat/state
-@plain_manager /api/brain/chat/history => 404
+@plain_manager /api/brain/chat/history
 @plain_manager /api/brain/chat/questions/2 => 404
 @plain_manager /api/brain/chat/tools
 @plain_manager /api/brain/change-requests => 404
@@ -129,7 +129,7 @@
 @plain_admin /api/brain/metrics
 @plain_admin /api/brain/learned
 @plain_admin /api/brain/chat/state
-@plain_admin /api/brain/chat/history => 404
+@plain_admin /api/brain/chat/history
 @plain_admin /api/brain/chat/questions/2 => 404
 @plain_admin /api/brain/chat/tools
 @plain_admin /api/brain/change-requests => 404
@@ -226,7 +226,7 @@
 @sales /api/brain/metrics => 404
 @sales /api/brain/learned => 404
 @sales /api/brain/chat/state
-@sales /api/brain/chat/history => 404
+@sales /api/brain/chat/history
 @sales /api/brain/chat/questions/2 => 404
 @sales /api/brain/chat/tools => 404
 @sales /api/brain/change-requests => 404

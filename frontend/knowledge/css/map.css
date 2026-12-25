@@ -1,5 +1,5 @@
 /* 유형 지도. */
-/* ── 유형 지도 ── */
+
 .brain-map { display: grid; gap: 16px; }
 .brain-map__canvas {
   height: 640px;

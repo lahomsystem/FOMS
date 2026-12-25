@@ -1,12 +1,8 @@
 /* 문장으로 고치기 화면. */
-/* 문장으로 고치기 배치(설계서 docs/specs/2026-11-18-brain-sentence-change_SPEC.md 4절) — 묶음 화면(templates/brain/ds/request.html) ·
-   승인 대기 맨 위 한 줄 칸(partials/request_input.html · 채우기 안내 request_fill.html) · '문장으로 고친 것' 목록(partials/request_list.html) 전용.
-   class 머리 fb-req. 색 · 크기는 foms-ds.css 토큰(.f-app 안)만. 글자 크기는 토큰(--font-size · --font-size-small — --foms-fs 배율)만 쓴다.
-   991.98px 아래 = 폰 모습(틀 brain-ds-shell.css 와 같은 기준): 칸 · 단추 · 줄 머리가 한 줄씩 쌓이고, 전 → 후는 위아래로. */
 
 /* hidden 은 언제나 숨김 — .f-row · .f-col · .f-btn 같은 display 규칙이 [hidden] 을 이기지 않게. */
 .fb-req [hidden],
-.fb-req-input [hidden] { display: none !important; }
+.fb-req-input [hidden] { display: none !important; }  /* noqa: FOMS1 — 배치를 정하는 어떤 규칙보다 숨김이 먼저다 */
 
 /* 한 줄 칸 — 칸은 남는 폭을 다 쓰고, 단추는 줄지 않는다(글이 두 줄로 꺾이지 않게). */
 .fb-req-input { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

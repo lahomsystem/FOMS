@@ -1,5 +1,5 @@
 /* 연결된 지식의 그림과 목록. */
-/* ── 이웃 지도(7.5 화면 9) — 진짜 화면은 목록, 그림은 돕는 쪽 ── */
+
 .brain-nb__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .brain-nb__depth,
 .brain-nb__chips { display: flex; flex-wrap: wrap; gap: 6px; }

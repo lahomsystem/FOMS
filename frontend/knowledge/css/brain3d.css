@@ -1,5 +1,5 @@
 /* 뇌 보기. */
-/* ── 뇌 보기(7.6) — 어두운 무대 + SVG 이름표 겹침(자리는 transform 속성) ── */
+
 .brain3d__body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .brain3d__viewport {
   position: relative;
