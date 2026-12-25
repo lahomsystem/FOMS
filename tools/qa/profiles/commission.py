@@ -1,6 +1,6 @@
 """영업 수수료 구역에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 영업 수수료의 옛 코드를 지울 때 함께 지운다.
 
-화면은 둘이다. 프리랜서가 보는 '내 수수료'와, 회계가 정산 화면 안에서 여는 '수수료' 탭이다.
+화면은 셋이다. 프리랜서가 보는 '내 수수료', 회계가 정산 화면 안에서 여는 '수수료' 탭, 관리자가 사람과 요율을 정하는 '프리랜서 수수료 설정'이다.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ TAB_PRESSES: tuple[Step, ...] = (
 
 PROFILE = AreaProfile(
     page=PAGE,
-    root=".foms-mc-page, #foms-settle-cm-root",
+    root=".foms-mc-page, #foms-settle-cm-root, .foms-sf",
     windows="#global-image-viewer.d-flex, .modal.show, dialog[open]",
     fixture="commission",
     tests="commission.txt",
@@ -59,7 +59,8 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("main", "commission_screens.txt", without=(".spinner-border",)),),
     behave=(
         BehaveRun("mine", "commission", ("mine_*",)),
-        BehaveRun("tab", "commission", ("tab_*",))),
+        BehaveRun("tab", "commission", ("tab_*",)),
+        BehaveRun("settings", "commission", ("settings_*",))),
     shots=(
         FIRST,
         Shot("row", "주문을 펼침", (OPEN_ROW,)),

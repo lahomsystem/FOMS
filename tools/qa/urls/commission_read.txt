@@ -130,3 +130,17 @@
 @viewer /erp/my-commission => 403
 @partner /erp/my-commission => 302
 @installer /erp/my-commission => 302
+
+# 프리랜서 설정: 보기는 회계와 관리자, 고칠 칸은 관리자에게만 나온다
+/api/admin/sales-freelancers
+@accounting /api/admin/sales-freelancers
+@accounting_staff /api/admin/sales-freelancers
+@sales /api/admin/sales-freelancers => 403
+@cs_manager /api/admin/sales-freelancers => 403
+@freelancer /api/admin/sales-freelancers => 403
+@partner /api/admin/sales-freelancers => 403
+/admin/sales-freelancers
+@accounting /admin/sales-freelancers
+@accounting_staff /admin/sales-freelancers
+@sales /admin/sales-freelancers => 403
+@freelancer /admin/sales-freelancers => 403

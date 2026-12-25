@@ -7,10 +7,10 @@ from __future__ import annotations
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
-MINE, TAB = "/erp/my-commission", "/erp/settlement?tab=commission"
+MINE, TAB, SETTINGS = "/erp/my-commission", "/erp/settlement?tab=commission", "/admin/sales-freelancers"
 LOOK = Look(page=MINE, screen=Screen(
-    whole=(".foms-mc-page", "#foms-settle-cm-root", "#global-image-viewer.d-flex"),
-    texts=(".foms-mc-page", "#foms-settle-cm-root"), history=True))
+    whole=(".foms-mc-page", "#foms-settle-cm-root", "#global-image-viewer.d-flex", ".foms-sf"),
+    texts=(".foms-mc-page", "#foms-settle-cm-root", ".foms-sf"), history=True))
 ROW, DRAWING = ".foms-mc__sum", ".foms-mc__item[open] [data-foms-mc-drawing]"
 CHOOSE, MONTH = "[data-settlement-cm-user]", "[data-settlement-cm-month]"
 AMOUNT, REASON = "[data-settlement-cm-ded-amount]", "[data-settlement-cm-ded-reason]"
@@ -152,8 +152,51 @@ def tab_close(tab: Tab) -> None:
     tab.click("[data-settlement-cm-closing-cancel]", 0, "마감 취소", 1500)
 
 
+def fill(tab: Tab, form: str, **values: str) -> None:
+    """설정 화면의 칸에 값을 적는다. 고르는 칸이면 그 값을 고른다."""
+    for name, value in values.items():
+        box = tab.page.locator(f'{form} [name="{name}"]').first
+        if box.evaluate("node => node.tagName") == "SELECT":
+            box.select_option(value)
+        else:
+            box.fill(value)
+
+
+def settings_look(tab: Tab) -> None:
+    """프리랜서 두 사람의 요율 이력을 본다."""
+    tab.go(SETTINGS)
+    tab.click_each("[data-sf-list] .btn-link", 3)
+
+
+def settings_edit(tab: Tab) -> None:
+    """빈 채로 저장해 보고, 한 사람을 새로 넣고, 고치고, 요율을 바꾼다. 다른 창이 먼저 고친 답도 본다."""
+    form, rate = "[data-sf-form]", "[data-sf-rate-form]"
+    save, save_rate = f'{form} [type="submit"]', f'{rate} [type="submit"]'
+    tab.go(SETTINGS)
+    tab.click(save, 0, "빈 채로 저장", 900)
+    fill(tab, form, user_id="5", match_name="시험영업", start_month="2026-11", tax_type="NONE", lahom="3.255")
+    tab.click(save, 0, "요율이 틀림", 900)
+    fill(tab, form, lahom="3.25", haud="0", personal="100")
+    tab.click(save, 0, "새로 넣기", 1300)
+    tab.click(save_rate, 0, "달 없이 요율 바꾸기", 900)
+    fill(tab, rate, effective_month="2027-01", lahom="4", haud="가", personal="6")
+    tab.click(save_rate, 0, "숫자가 아닌 요율", 900)
+    fill(tab, rate, haud="5.5")
+    tab.click(save_rate, 0, "요율 바꾸기", 1300)
+    tab.click("[data-sf-list] .btn-outline-secondary", 0, "고치기", 900)
+    tab.click("[data-sf-cancel]", 0, "새로 추가로", 900)
+    tab.click("[data-sf-list] .btn-outline-secondary", 1, "다른 사람 고치기", 900)
+    tab.click(f'{form} [name="active"]', 0, "끄기")
+    tab.click(save, 0, "고친 것 저장", 1300)
+    tab.answer("**/api/admin/sales-freelancers", 409, '{"success": false, "data": null, "error": "그사이 다른 사람이 고쳤어요."}')
+    tab.click("[data-sf-list] .btn-outline-secondary", 0, "고치기 다시", 900)
+    tab.click(save, 0, "먼저 고친 사람이 있음", 1300)
+
+
 RUNS = [
     *(Run("freelancer", size, act) for size in ("phone", "pc") for act in (mine_rows, mine_drawings, mine_closed)),
     Run("accounting", "pc", mine_proxy),
     *(Run("accounting", "pc", act) for act in (tab_look, tab_edit, tab_deduct, tab_peek, tab_close)),
+    Run("accounting", "pc", settings_look),
+    *(Run("admin", size, settings_edit) for size in ("pc", "phone")),
 ]

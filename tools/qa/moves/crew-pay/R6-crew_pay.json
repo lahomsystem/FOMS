@@ -733,6 +733,12 @@
         "foms/web/installer_pay.py:_linked_names",
         "foms/web/installer_pay.py:_current_linked_name as current_linked_name"
       ]
+    },
+    "foms/areas/crew_pay/service/workbook_writer.py": {
+      "about": "수당 엑셀 파일을 쓴다.",
+      "from": [
+        "foms/services/installer_pay/workbook_writer.py:*"
+      ]
     }
   },
   "keep_calling": {
@@ -742,8 +748,8 @@
   "lift_imports": true,
   "drop_decorators": [
     "installer_pay_api_bp.route",
-    "sales_commission_api_bp.route",
     "installer_pay_web_bp.route",
+    "sales_commission_api_bp.route",
     "sales_commission_web_bp.route"
   ]
 }

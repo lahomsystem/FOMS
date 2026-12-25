@@ -131,10 +131,6 @@
         "foms/api/sales_commission.py:INSTALL_COST_MAX",
         "foms/api/sales_commission.py:_MONTH_RE",
         "foms/api/sales_commission.py:_STALE",
-        "foms/api/sales_commission.py:_SAVE_FAILED",
-        "foms/api/sales_commission.py:_ok",
-        "foms/api/sales_commission.py:_fail",
-        "foms/api/sales_commission.py:_accounting_user",
         "foms/api/sales_commission.py:_last_month",
         "foms/api/sales_commission.py:api_list_freelancers",
         "foms/api/sales_commission.py:api_list_rows",
@@ -202,6 +198,43 @@
       "from": [
         "foms/api/sales_commission.py:_INPUT_FIELDS"
       ]
+    },
+    "foms/areas/commission/routes/settings.py": {
+      "about": "수수료 받는 사람과 요율을 정하는 주소.",
+      "from": [
+        "foms/api/admin/sales_freelancers.py:logger",
+        "foms/api/admin/sales_freelancers.py:_SAVE_FAILED",
+        "foms/api/admin/sales_freelancers.py:_ok",
+        "foms/api/admin/sales_freelancers.py:_fail",
+        "foms/api/admin/sales_freelancers.py:_reader",
+        "foms/api/admin/sales_freelancers.py:_admin",
+        "foms/api/admin/sales_freelancers.py:_body",
+        "foms/api/admin/sales_freelancers.py:api_list_freelancers",
+        "foms/api/admin/sales_freelancers.py:api_save_freelancer",
+        "foms/api/admin/sales_freelancers.py:api_add_rate"
+      ]
+    },
+    "foms/areas/commission/routes/settings_page.py": {
+      "about": "수수료 설정 화면.",
+      "from": [
+        "foms/web/admin/sales_freelancers.py:sales_freelancers"
+      ]
+    },
+    "foms/areas/commission/routes/access.py": {
+      "about": "수수료 주소가 함께 쓰는 답 꼴과 권한 확인.",
+      "from": [
+        "foms/api/sales_commission.py:_ok as ok",
+        "foms/api/sales_commission.py:_fail as fail",
+        "foms/api/sales_commission.py:_accounting_user as accounting_user",
+        "foms/api/sales_commission.py:_SAVE_FAILED as SAVE_FAILED",
+        "foms/api/admin/sales_freelancers.py:_user as signed_in_user"
+      ]
+    },
+    "foms/areas/commission/service/freelancers.py": {
+      "about": "수수료 설정 화면이 받는 한 덩어리.",
+      "from": [
+        "foms/api/admin/sales_freelancers.py:_state as settings_state"
+      ]
     }
   },
   "keep_calling": {
@@ -210,9 +243,11 @@
   },
   "lift_imports": true,
   "drop_decorators": [
+    "admin_bp.route",
     "installer_pay_api_bp.route",
-    "sales_commission_api_bp.route",
     "installer_pay_web_bp.route",
-    "sales_commission_web_bp.route"
+    "sales_commission_api_bp.route",
+    "sales_commission_web_bp.route",
+    "sales_freelancers_admin_api_bp.route"
   ]
 }

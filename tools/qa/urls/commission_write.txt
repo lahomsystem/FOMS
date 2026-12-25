@@ -93,3 +93,27 @@ DELETE /api/sales-commission/closings/1 {"reason": "지급한 달"} => 409
 POST /api/sales-commission/closings {"user_id": 9, "month": "2026-10"} => 201
 /api/sales-commission/export.csv?user_id=9&month=2026-10
 @freelancer /erp/my-commission?month=2026-10
+
+# 프리랜서 설정: 저장할 때마다 번호가 하나씩 오른다. 준비물이 3번까지 저장해 두었다. 영업 직원 5 를 새로 넣고, 고치고, 끈다
+@accounting POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 403
+@sales POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 403
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 2} => 409
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": " ", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험프리", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-13", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "없는 방식", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
+POST /api/admin/sales-freelancers {"user_id": 2, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
+POST /api/admin/sales-freelancers {"user_id": 99999, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 404
+POST /api/admin/sales-freelancers {} => 400
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3}
+/api/admin/sales-freelancers
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업 둘", "start_month": "2026-11", "tax_type": "VAT_10", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 4}
+@accounting POST /api/admin/sales-freelancers/5/rates {"effective_month": "2027-01", "lahom_bp": 310, "haud_bp": 0, "personal_bp": 10000, "version": 5} => 403
+POST /api/admin/sales-freelancers/5/rates {"effective_month": "2027-01", "lahom_bp": 310, "haud_bp": 0, "personal_bp": 10000, "version": 4} => 409
+POST /api/admin/sales-freelancers/5/rates {"effective_month": "2027-01", "lahom_bp": 10001, "haud_bp": 0, "personal_bp": 10000, "version": 5} => 400
+POST /api/admin/sales-freelancers/5/rates {"effective_month": "2027-01", "lahom_bp": 310, "haud_bp": 0, "personal_bp": 10000, "version": 5}
+POST /api/admin/sales-freelancers/5/rates {"effective_month": "2027-01", "lahom_bp": 310, "haud_bp": 0, "personal_bp": 10000, "version": 6} => 400
+POST /api/admin/sales-freelancers/2/rates {"effective_month": "2027-01", "lahom_bp": 310, "haud_bp": 0, "personal_bp": 10000, "version": 6} => 404
+POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": false, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 6}
+@accounting /api/admin/sales-freelancers
+/api/sales-commission/freelancers

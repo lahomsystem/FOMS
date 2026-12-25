@@ -6,10 +6,11 @@ import logging
 import re
 from typing import Any, Optional
 
-from flask import Response, g, jsonify, request
+from flask import Response, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from foms.areas.commission.queries.orders import target_order
+from foms.areas.commission.routes.access import SAVE_FAILED, accounting_user, fail, ok
 from foms.areas.commission.service.closing import (
     ClosingError,
     cancel_closing,
@@ -33,7 +34,6 @@ from foms.areas.commission.service.statement_detail import order_details
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import active_freelancers
-from foms.services.settlement_channel_access import is_accounting_or_admin
 from models import SalesCommissionInput, SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -44,27 +44,6 @@ _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _STALE = "그사이 다른 사람이 고쳤어요. 다시 불러와 주세요."
 _PICK_FREELANCER = "프리랜서를 골라 주세요."
 _MONTH_SHAPE = "달은 2026-11 처럼 연도-월로 적어 주세요."
-_SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
-
-
-def _ok(data: Any, status: int = 200):
-    response = jsonify({"success": True, "data": data, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
-
-
-def _fail(status: int, error: str, data: Any = None):
-    return jsonify({"success": False, "data": data, "error": error}), status
-
-
-def _accounting_user() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
-    """회계팀 · 관리자만(정산 화면과 같은 게이트). 협력사 계정은 role 과 무관하게 거부."""
-    user = getattr(g, "current_user", None)
-    if user is None or getattr(user, "is_active", None) is False:
-        return None, _fail(401, "로그인이 필요해요.")
-    if not is_accounting_or_admin(user) or getattr(user, "partner_org_id", None) is not None:
-        return None, _fail(403, "회계팀과 관리자만 볼 수 있어요.")
-    return user, None
 
 
 def _last_month() -> str:
@@ -81,7 +60,7 @@ def _asked_user() -> str:
 
 def api_list_freelancers():
     """탭의 프리랜서 고르기 — 켜진 프리랜서만, 맞출 이름 순."""
-    _actor, denied = _accounting_user()
+    _actor, denied = accounting_user()
     if denied:
         return denied
     db = get_db()
@@ -89,32 +68,32 @@ def api_list_freelancers():
     db.rollback()
     data = [{"user_id": c.user_id, "match_name": c.match_name, "start_month": c.start_month}
             for c in sorted(configs.values(), key=lambda c: (c.match_name, c.user_id))]
-    return _ok({"freelancers": data, "default_month": _last_month()})
+    return ok({"freelancers": data, "default_month": _last_month()})
 
 
 def api_list_rows():
     """프리랜서 한 명 · 달 하나의 수수료 줄(읽기만)."""
-    _actor, denied = _accounting_user()
+    _actor, denied = accounting_user()
     if denied:
         return denied
     raw_user = _asked_user()
     month = (request.args.get("month") or "").strip() or _last_month()
     basis = (request.args.get("basis") or "").strip() or BASIS_COMPLETION
     if not raw_user:
-        return _fail(400, _PICK_FREELANCER)
+        return fail(400, _PICK_FREELANCER)
     if not _MONTH_RE.match(month):
-        return _fail(400, _MONTH_SHAPE)
+        return fail(400, _MONTH_SHAPE)
     if basis not in BASES:
-        return _fail(400, "기준은 시공 완료 또는 실측일 중에서 골라 주세요.")
+        return fail(400, "기준은 시공 완료 또는 실측일 중에서 골라 주세요.")
     user_id = int(raw_user)
     db = get_db()
     if user_id not in active_freelancers(db):
         db.rollback()
-        return _fail(404, "켜진 프리랜서가 아니에요.")
+        return fail(404, "켜진 프리랜서가 아니에요.")
     data = commission_rows(db, user_id, month, basis)
     _attach_drawings(db, _actor, data.get("rows") or [])
     db.rollback()
-    return _ok(data)
+    return ok(data)
 
 
 def _attach_drawings(db: Any, viewer: Any, rows: list[dict[str, Any]]) -> None:
@@ -180,38 +159,38 @@ def _current_payload(db, order_id: int) -> dict[str, Any]:
 
 def api_save_input(order_id: int):
     """시공비 · 회계팀 지정 요율 · 메모 저장(낙관적 잠금 + 감사 한 줄)."""
-    actor, denied = _accounting_user()
+    actor, denied = accounting_user()
     if denied:
         return denied
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
-        return _fail(400, "보낸 값이 비었어요.")
+        return fail(400, "보낸 값이 비었어요.")
     try:
         cleaned = _clean_body(body)
         expected = _expected_version(body)
     except _InputError as exc:
-        return _fail(400, str(exc))
+        return fail(400, str(exc))
     actor_id = int(actor.id)
     db = get_db()
     if target_order(db, order_id) is None:
         db.rollback()
-        return _fail(404, "주문을 찾을 수 없어요.")
+        return fail(404, "주문을 찾을 수 없어요.")
     try:
         after = save_input(db, order_id, cleaned, expected_version=expected, actor_id=actor_id)
         if after is None:
             db.rollback()
-            return _fail(409, _STALE, _current_payload(db, order_id))
+            return fail(409, _STALE, _current_payload(db, order_id))
         db.commit()
     except IntegrityError:  # 같은 주문 첫 저장이 동시에 두 번 — 나중 것은 낡은 화면이다
         db.rollback()
-        return _fail(409, _STALE, _current_payload(db, order_id))
+        return fail(409, _STALE, _current_payload(db, order_id))
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[SALES_COMMISSION] 입력 저장 실패 order=%s", order_id)
-        return _fail(500, _SAVE_FAILED)
+        return fail(500, SAVE_FAILED)
     data = {"row": commission_row_for_order(db, order_id), "input": after}
     db.rollback()
-    return _ok(data)
+    return ok(data)
 
 
 # --------------------------------------------------------------------------
@@ -219,35 +198,35 @@ def api_save_input(order_id: int):
 # --------------------------------------------------------------------------
 def api_list_closings():
     """한 프리랜서의 마감 목록(최근 달 먼저, 줄 스냅샷 포함)."""
-    _actor, denied = _accounting_user()
+    _actor, denied = accounting_user()
     if denied:
         return denied
     raw_user = _asked_user()
     if not raw_user:
-        return _fail(400, _PICK_FREELANCER)
+        return fail(400, _PICK_FREELANCER)
     db = get_db()
     data = list_closings(db, int(raw_user))
     db.rollback()
-    return _ok({"closings": data})
+    return ok({"closings": data})
 
 
 def api_preview_closing():
     """마감하면 들어갈 줄 · 합계 · 세금 · 기다리는 줄 · 마감 가능 여부(쓰기 없음)."""
-    _actor, denied = _accounting_user()
+    _actor, denied = accounting_user()
     if denied:
         return denied
     raw_user = _asked_user()
     month = (request.args.get("month") or "").strip() or _last_month()
     if not raw_user:
-        return _fail(400, _PICK_FREELANCER)
+        return fail(400, _PICK_FREELANCER)
     db = get_db()
     try:
         data = preview_closing(db, int(raw_user), month)
     except ClosingError as exc:
         db.rollback()
-        return _fail(exc.status, str(exc))
+        return fail(exc.status, str(exc))
     db.rollback()
-    return _ok(data)
+    return ok(data)
 
 
 def _closing_write(action, log_label: str):
@@ -258,22 +237,22 @@ def _closing_write(action, log_label: str):
         db.commit()
     except ClosingError as exc:
         db.rollback()
-        return db, None, _fail(exc.status, str(exc))
+        return db, None, fail(exc.status, str(exc))
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[SALES_COMMISSION] %s 실패", log_label)
-        return db, None, _fail(500, _SAVE_FAILED)
+        return db, None, fail(500, SAVE_FAILED)
     return db, result, None
 
 
 def api_close_month():
     """프리랜서 한 명의 달 마감(줄 스냅샷 + 합계 + 세금). 달은 오름차순으로만."""
-    actor, denied = _accounting_user()
+    actor, denied = accounting_user()
     if denied:
         return denied
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
-        return _fail(400, "보낸 값이 비었어요.")
+        return fail(400, "보낸 값이 비었어요.")
     actor_id = int(actor.id)
     db, row, failed = _closing_write(
         lambda db: close_month(db, body.get("user_id"), body.get("month"), actor_user_id=actor_id), "마감")
@@ -281,12 +260,12 @@ def api_close_month():
         return failed
     data = closing_payload(row)
     db.rollback()
-    return _ok(data, 201)
+    return ok(data, 201)
 
 
 def api_mark_closing_paid(closing_id: int):
     """지급 완료(CLOSED → PAID). 그 뒤로는 마감 취소가 막힌다."""
-    actor, denied = _accounting_user()
+    actor, denied = accounting_user()
     if denied:
         return denied
     actor_id = int(actor.id)
@@ -295,12 +274,12 @@ def api_mark_closing_paid(closing_id: int):
         return failed
     data = closing_payload(row, with_lines=False)
     db.rollback()
-    return _ok(data)
+    return ok(data)
 
 
 def api_cancel_closing(closing_id: int):
     """지급 전 마감 취소(가장 최근 마감만) — 줄 삭제 + 감사. 본문 ``{reason}`` 필수."""
-    actor, denied = _accounting_user()
+    actor, denied = accounting_user()
     if denied:
         return denied
     body = request.get_json(silent=True)
@@ -311,7 +290,7 @@ def api_cancel_closing(closing_id: int):
     if failed:
         return failed
     db.rollback()
-    return _ok({"cancelled": snapshot})
+    return ok({"cancelled": snapshot})
 
 
 # --------------------------------------------------------------------------
@@ -325,21 +304,21 @@ def api_export_csv():
 
     권한 거부는 JSON 403(빈 파일을 주지 않는다), 마감이 없는 달은 JSON 404. 감사 한 줄을 커밋한 뒤 파일을 준다.
     """
-    actor, denied = _accounting_user()
+    actor, denied = accounting_user()
     if denied:
         return denied
     raw_user = _asked_user()
     month = (request.args.get("month") or "").strip()
     if not raw_user:
-        return _fail(400, _PICK_FREELANCER)
+        return fail(400, _PICK_FREELANCER)
     if not _MONTH_RE.match(month):
-        return _fail(400, _MONTH_SHAPE)
+        return fail(400, _MONTH_SHAPE)
     user_id = int(raw_user)
     db = get_db()
     closing = closing_for_month(db, user_id, month)
     if closing is None:
         db.rollback()
-        return _fail(404, "이 달은 아직 마감하지 않았어요. 마감한 달만 내려받을 수 있어요.")
+        return fail(404, "이 달은 아직 마감하지 않았어요. 마감한 달만 내려받을 수 있어요.")
     filename = export_filename(user_id, month)
     body = build_closing_csv(closing)
     try:
@@ -353,7 +332,7 @@ def api_export_csv():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[SALES_COMMISSION] 내려받기 감사 기록 실패 user=%s month=%s", user_id, month)
-        return _fail(500, "내려받지 못했어요. 잠시 뒤 다시 해 주세요.")
+        return fail(500, "내려받지 못했어요. 잠시 뒤 다시 해 주세요.")
     return Response(body, mimetype="text/csv", headers={
         "Content-Disposition": f'attachment; filename="{filename}"',
         "X-Content-Type-Options": "nosniff",

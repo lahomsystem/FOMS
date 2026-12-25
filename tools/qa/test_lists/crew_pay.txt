@@ -1,6 +1,7 @@
 # 시공비 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
 tests/domains/test_installer_pay_*.py
 tests/domains/test_installer_notices.py
+tests/domains/test_crew_pay_*.py
 tests/domains/test_remake_pay_*.py
 tests/domains/test_remake_shipment_pay_screen.py
 tests/postgres/test_installer_pay_*_pg.py

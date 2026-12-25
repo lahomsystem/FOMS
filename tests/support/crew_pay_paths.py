@@ -119,6 +119,23 @@ _CODE = {
         "foms.services.installer_pay.entry_inputs:entries_to_inputs",
         "foms.areas.crew_pay.service.entry_inputs:entries_to_inputs",
     ),
+    # workbook_writer
+    "Cell": (
+        "foms.services.installer_pay.workbook_writer:Cell",
+        "foms.areas.crew_pay.service.workbook_writer:Cell",
+    ),
+    "Sheet": (
+        "foms.services.installer_pay.workbook_writer:Sheet",
+        "foms.areas.crew_pay.service.workbook_writer:Sheet",
+    ),
+    "build_workbook": (
+        "foms.services.installer_pay.workbook_writer:build_workbook",
+        "foms.areas.crew_pay.service.workbook_writer:build_workbook",
+    ),
+    "clean_sheet_names": (
+        "foms.services.installer_pay.workbook_writer:clean_sheet_names",
+        "foms.areas.crew_pay.service.workbook_writer:clean_sheet_names",
+    ),
     # export
     "_day_rows": ("foms.services.installer_pay.export:_day_rows", "foms.areas.crew_pay.service.export:_day_rows"),
     "_line_note": ("foms.services.installer_pay.export:_line_note", "foms.areas.crew_pay.service.export:_line_note"),

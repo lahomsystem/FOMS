@@ -32,3 +32,11 @@
 @accounting /erp/settlement?tab=commission >> [data-settlement-cm-peek-open]
 @accounting /erp/settlement?tab=commission >> [data-settlement-cm-close-open]
 @accounting /erp/settlement?tab=commission >> [data-settlement-cm-closing-detail]
+
+# 프리랜서 설정: 관리자는 고칠 칸까지, 회계는 목록과 요율 이력만 본다
+/admin/sales-freelancers
+/admin/sales-freelancers >> [data-sf-list] .btn-link
+/admin/sales-freelancers >> [data-sf-list] .btn-outline-secondary
+/admin/sales-freelancers >> [data-sf-list] .btn-outline-secondary >> [data-sf-cancel]
+/admin/sales-freelancers >> [data-sf-form] [type="submit"]
+@accounting /admin/sales-freelancers >> [data-sf-list] .btn-link
