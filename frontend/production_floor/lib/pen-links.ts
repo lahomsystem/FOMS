@@ -1,4 +1,4 @@
-/** 도면 구역이 내놓는 펜과 도면 수정 요청 스크립트를 찾는다. */
+/** 펜 묶음과 도면 수정 요청 묶음이 내놓은 것을 찾는다. 따로 받는 묶음이라 없을 수 있다. */
 import { ask } from '../../shell/hub';
 import type { Touching } from '../pen/types';
 

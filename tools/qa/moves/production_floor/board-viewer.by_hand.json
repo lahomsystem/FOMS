@@ -85,10 +85,10 @@
   },
   "static/js/production/foms-production-parts-viewer.js:addScript": {
     "why": "태그를 만드는 make 대신 createElement 를 바로 쓴다. 붙이는 주소와 기다리는 이벤트는 같다.",
-    "test": "tests/frontend/production_floor/viewer-pen.test.ts::처음 누를 때 스크립트를 차례대로 받고 연다"
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::처음 누를 때 스크립트를 받고 연다"
   },
   "static/js/production/foms-production-parts-viewer.js:openPen": {
-    "why": "받는 일은 loadPen, 여는 일은 startPen 으로 나눴다. 받는 중인 약속은 옛 표시 객체 대신 스크립트끼리 나누는 이름 FomsPenLoading 에 둔다.",
+    "why": "받는 일은 loadPen, 여는 일은 startPen 으로 나눴다. 받는 중인 약속은 옛 표시 객체 대신 스크립트끼리 나누는 이름 FomsPenLoading 에 둔다. 옛 파일 여덟을 차례로 받던 것을 한 묶음으로 받는다. 도면 최종 확인 화면이 남긴 옛 펜이 있어도 새 펜을 받는다.",
     "test": "tests/frontend/production_floor/viewer-pen.test.ts::두 번 잇달아 눌러도 한 번만 받고, 다 받은 뒤에는 바로 연다"
   },
   "static/js/production/foms-production-parts-viewer.js:openViewer": {

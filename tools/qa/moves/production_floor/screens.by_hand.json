@@ -26,5 +26,9 @@
   "templates/production/partials/home_scripts.html": {
     "why": "스크립트는 옛 파일 여럿을 묶은 새 묶음으로 싣고, 파일의 차례는 옛것과 같다.",
     "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+  },
+  "templates/production/partials/home_parts_overlays.html": {
+    "why": "[내 기록 쓰기] 단추가 받을 옛 스크립트 주소 열 대신 새 묶음 둘(펜 · 태블릿 앱의 펜 다리)의 주소를 적는다. 보이는 줄은 같다.",
+    "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
   }
 }

@@ -1,0 +1,178 @@
+{
+  "static/js/production/foms-production-pen-mag.js:locked": {
+    "why": "조건은 그대로이고, 묻는 줄이 숨었는지를 이름 붙여 읽는다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::기록을 받기 전이나 버릴지 묻는 동안에는 켜지지 않는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:clamp": {
+    "why": "옮길 자리를 받아 도면 안으로 맞춘 뒤 바로 그린다. 옛것은 부르는 쪽마다 옮기고 맞추고 그리기를 따로 불렀다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::배율을 고르고, 다음 칸과 줄 바꿈으로 옮긴다"
+  },
+  "static/js/production/foms-production-pen-mag.js:draw": {
+    "why": "틀의 네 값을 이름 붙여 적는다. 소수 둘째 자리까지 쓰는 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::배율을 고르고, 다음 칸과 줄 바꿈으로 옮긴다"
+  },
+  "static/js/production/foms-production-pen-mag.js:layout": {
+    "why": "돋보기를 껐을 때의 크기를 재는 일을 plainScale 로 뗐다. 재는 요소와 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::창 크기나 확대가 바뀌면 다음 프레임에 따라가고, 저장하는 동안 단추를 잠근다"
+  },
+  "static/js/production/foms-production-pen-mag.js:paintPad": {
+    "why": "모든 SVG 요소가 cloneNode 를 가지므로 있는지 보던 갈래를 없앴다. 옮겨 그리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::켜면 지금 보이는 자리를 세 배로 보이고, 끄면 틀과 칸을 치운다"
+  },
+  "static/js/production/foms-production-pen-mag.js:follow": {
+    "why": "값이 달라졌을 때만 쓰는 것은 같고, 두 층이 없을 때를 먼저 가른다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::창 크기나 확대가 바뀌면 다음 프레임에 따라가고, 저장하는 동안 단추를 잠근다"
+  },
+  "static/js/production/foms-production-pen-mag.js:start": {
+    "why": "도면이 화면에 없으면 있던 자리를 쓰는 갈래를 남기고, 맞추고 그리는 일은 moveFrame 에 맡긴다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::도면을 키워 보던 자리에서 시작한다"
+  },
+  "static/js/production/foms-production-pen-mag.js:toBase": {
+    "why": "쓰는 층의 자리를 boardRect 로 읽는다. 기록 좌표로 바꾸는 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::펜 · 마우스로 끌면 칸이 따라오고, 놓은 자리가 줄의 시작이 된다"
+  },
+  "static/js/production/foms-production-pen-mag.js:grab": {
+    "why": "이름과 타입만 고쳤다. 붙잡지 못해도 넘어가는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::크게 쓴 선이 도면에 작고 가늘게 남는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:onStage": {
+    "why": "누르는 갈래를 take 로 뗐다. stopImmediatePropagation 이 위로 올라가는 것도 막으므로 stopPropagation 은 따로 부르지 않는다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::펜 · 마우스로 끌면 칸이 따라오고, 놓은 자리가 줄의 시작이 된다"
+  },
+  "static/js/production/foms-production-pen-mag.js:onTouch": {
+    "why": "stopImmediatePropagation 하나로 막고, 손 사건에는 touches 가 늘 있어 없을 때의 갈래를 없앴다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::손가락으로 끄는 동안에는 도면이 함께 움직이지 않는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:thin": {
+    "why": "지금 판을 모듈 변수에서 찾지 않고 인자로 받는다. 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::크게 쓴 선이 도면에 작고 가늘게 남는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:padPt": {
+    "why": "한도에 맞추고 반올림하는 일을 within 으로 뗐다. 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::크게 쓴 선이 도면에 작고 가늘게 남는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:forward": {
+    "why": "넘길 사건을 만드는 일을 sameOnBoard 로 뗐다. 사건의 값과, 굵기를 돌려놓고 알리는 차례는 같다. 사건을 쏘는 일은 던지지 않으므로 삼키던 catch 를 없앴다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::화살표와 화이트 네모는 도면 쪽에서 쓰고, 긋는 동안 칸에도 보인다"
+  },
+  "static/js/production/foms-production-pen-mag.js:wet": {
+    "why": "색과 굵기를 맞추는 일을 dress 로 뗐다. 두 층에 쓰는 차례와 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::크게 쓴 선이 도면에 작고 가늘게 남는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:erase": {
+    "why": "지우개 판정이 늘 함께 실리므로 바로 부른다. 되돌리기에 남기는 때와 지우는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::지우개는 칸에서 닿은 것을 지우고, 펜의 지우개 단추로도 지운다"
+  },
+  "static/js/production/foms-production-pen-mag.js:padDown": {
+    "why": "선을 여는 일을 beginLine 으로 뗐다. 누름 없이 닿았다는 표시는 사건에 덧붙이지 않고 인자로 준다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::크게 쓴 선이 도면에 작고 가늘게 남는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:padMove": {
+    "why": "늦게 닿은 펜은 beginLate, 선을 늘이는 일은 lengthen 으로 뗐다. 가리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::콕 찍으면 점이 되고, 합쳐 온 사건은 모두 잇는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:padUp": {
+    "why": "선을 끝내는 일을 finish 로 뗐다. 떨어진 것을 움직임에서 알았을 때도 같은 함수를 바로 부른다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::콕 찍으면 점이 되고, 합쳐 온 사건은 모두 잇는다"
+  },
+  "static/js/production/foms-production-pen-mag.js:bound": {
+    "why": "누르기를 듣는 창을 WeakSet 에 적어, 사라진 화면을 붙들고 있지 않는다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::켠 채로 저장하거나 버려도 다음에는 꺼진 채로 연다"
+  },
+  "static/js/production/foms-production-pen-mag.js:loop": {
+    "why": "지금 판을 인자로 받는다. 프레임마다 견주는 것과 바뀐 것만 고치는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::창 크기나 확대가 바뀌면 다음 프레임에 따라가고, 저장하는 동안 단추를 잠근다"
+  },
+  "static/js/production/foms-production-pen-mag.js:shut": {
+    "why": "이름과 타입만 고쳤다. 잠금이 바뀔 때만 단추를 고친다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::창 크기나 확대가 바뀌면 다음 프레임에 따라가고, 저장하는 동안 단추를 잠근다"
+  },
+  "static/js/production/foms-production-pen-mag.js:setZoom": {
+    "why": "이름과 타입만 고쳤다. 누른 배율을 표시하는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::배율을 고르고, 다음 칸과 줄 바꿈으로 옮긴다"
+  },
+  "static/js/production/foms-production-pen-mag.js:setOn": {
+    "why": "틀 층을 만드는 일은 makeOver, 켠 뒤에 그리는 일은 show 로 뗐다. 하는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::켜면 지금 보이는 자리를 세 배로 보이고, 끄면 틀과 칸을 치운다"
+  },
+  "static/js/production/foms-production-pen-mag.js:onClick": {
+    "why": "단추 셋을 표로 적고 맨 먼저 맞는 것 하나를 누른다. 고르는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::배율을 고르고, 다음 칸과 줄 바꿈으로 옮긴다"
+  },
+  "static/js/production/foms-production-pen-mag.js:attach": {
+    "why": "판의 만들기를 감싸 바꾸지 않고, 판이 바뀔 때와 치울 때 불리는 함수를 돌려준다. 붙이고 떼는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::켠 채로 저장하거나 버려도 다음에는 꺼진 채로 연다"
+  },
+  "static/js/production/foms-production-pen-mag-fwd.js:wetArrow": {
+    "why": "긋는 모양이 없으면 층을 비우는 갈래를 앞에 두었다. 보이는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::화살표와 화이트 네모는 도면 쪽에서 쓰고, 긋는 동안 칸에도 보인다"
+  },
+  "static/js/production/foms-production-pen-mag-fwd.js:fitText": {
+    "why": "글 칸과 돋보기 칸의 자리를 이름 붙여 읽는다. 미는 셈은 같다.",
+    "test": "tests/frontend/production_floor/pen-mag.test.ts::글 칸은 칸에서 짚은 자리에 뜨고, 칸의 오른쪽을 넘으면 민다"
+  },
+  "static/js/production/foms-production-pen.js:q": {
+    "why": "찾은 요소의 타입을 적게 했다. 찾는 방법은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록을 받는 동안에는 쓰지 못하고, 받으면 원본 위에 얹는다"
+  },
+  "static/js/production/foms-production-pen.js:say": {
+    "why": "보여 줄 시간을 이름으로 적었다. 거절한 까닭을 남기는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록과 그림을 한 번에 보내고 카드에 적는다"
+  },
+  "static/js/production/foms-production-pen.js:bars": {
+    "why": "세 줄을 이름으로 차례대로 숨긴다. 보이는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::쓴 것이 있으면 묻고, 계속 쓰거나 버린다"
+  },
+  "static/js/production/foms-production-pen.js:put": {
+    "why": "단추 이름을 받아 잠금과 글을 함께 고친다. 달라졌을 때만 쓰는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::되돌리고 다시 하고, 바뀐 것이 있을 때만 저장할 수 있다"
+  },
+  "static/js/production/foms-production-pen.js:press": {
+    "why": "이름과 타입만 고쳤다. 누른 표시를 달라졌을 때만 쓴다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::도구 · 색 · 굵기 · 지우개 크기를 고르면 단추가 따라온다"
+  },
+  "static/js/production/foms-production-pen.js:sync": {
+    "why": "지금 쓰는 것을 인자로 받고, 배율을 적는 일을 showScale 로 뗐다. 단추를 맞추는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::되돌리고 다시 하고, 바뀐 것이 있을 때만 저장할 수 있다"
+  },
+  "static/js/production/foms-production-pen.js:REFUSE": {
+    "why": "모르는 번호일 때의 글을 FAILED 로 뺐다. 글은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::저장하지 못하면 쓴 것을 두고 다시 저장할 수 있다(%s)"
+  },
+  "static/js/production/foms-production-pen.js:load": {
+    "why": "async 로 고쳐 썼다. 주소와 헤더, 못 받았을 때 null 을 주는 것은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록을 받는 동안에는 쓰지 못하고, 받으면 원본 위에 얹는다"
+  },
+  "static/js/production/foms-production-pen.js:send": {
+    "why": "공용 저장 함수가 없을 때 보내는 일을 sendDirectly 로, 헤더를 csrfHeader 로 뗐다. 보내는 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록과 그림을 한 번에 보내고 카드에 적는다"
+  },
+  "static/js/production/foms-production-pen.js:setNote": {
+    "why": "이름표를 붙이고 떼는 일을 writeTag 로 뗐다. 카드에 적는 값은 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록과 그림을 한 번에 보내고 카드에 적는다"
+  },
+  "static/js/production/foms-production-pen.js:leave": {
+    "why": "부르는 쪽이 늘 done 을 주므로 있는지 보던 갈래를 없앴다. 닫는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::쓴 것이 없으면 바로 닫고 초점을 돌려준다"
+  },
+  "static/js/production/foms-production-pen.js:cancel": {
+    "why": "이름 붙여 꺼내 쓴다. 묻는 조건과 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::쓴 것이 있으면 묻고, 계속 쓰거나 버린다"
+  },
+  "static/js/production/foms-production-pen.js:done": {
+    "why": "보일 까닭을 고르는 일을 whyFailed 로 뗐다. 가리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::저장하지 못하면 쓴 것을 두고 다시 저장할 수 있다(%s)"
+  },
+  "static/js/production/foms-production-pen.js:save": {
+    "why": "보낼 것을 만드는 일을 saveNote 로 뗐다. 보내는 본문과 잠그는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록과 그림을 한 번에 보내고 카드에 적는다"
+  },
+  "static/js/production/foms-production-pen.js:bind": {
+    "why": "누르기 · 밀대 · 글 칸을 듣는 함수를 이름 붙여 나누고 단추를 표로 적었다. 듣는 창은 요소에 적지 않고 WeakSet 에 적는다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::도구 · 색 · 굵기 · 지우개 크기를 고르면 단추가 따라온다"
+  },
+  "static/js/production/foms-production-pen.js:start": {
+    "why": "원본을 띄우는 일을 showOriginal 로, 기록을 받는 일을 fill 로 뗐다. 하는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-pen.test.ts::기록을 받는 동안에는 쓰지 못하고, 받으면 원본 위에 얹는다"
+  }
+}

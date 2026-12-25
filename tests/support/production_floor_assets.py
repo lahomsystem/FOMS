@@ -17,6 +17,8 @@ _SCRIPTS = {
     "sheet": ("sheet-parts", "sheet-page", "row-return", "lang", "stylus-tap", "sheet-swipe"), "sheet-page": ("sheet-page",),
     "sheet-rework": ("sheet-rework",), "sheet-factory": ("sheet-factory",), "sheet-date": ("sheet-date",),
     "defect-report": ("defect-report",), "request": ("drawing-request",), "pen-owners": ("pen-owners",),
+    "pen": ("pen-live", "pen-erase", "pen-white", "pen-ink", "pen-touch", "pen-mag", "pen-mag-fwd", "pen"),
+    "pen-native": ("pen-native", "pen-rec"),
 }
 #: 첫 화면에 함께 실리는 다른 구역의 묶음.
 _NEIGHBORS = {
@@ -34,6 +36,16 @@ _STYLES = {
 _TAG = re.compile(r"<script\b[^>]*\bsrc=\"[^\"]*\"[^>]*></script>|<link\b[^>]*\brel=\"stylesheet\"[^>]*>")
 _ADDRESS = re.compile(r'(?:src|href)="(?:/static/)?([^"?]*)')
 _NEW = re.compile(r"dist/production-floor-([a-z-]+)\.(js|css)")
+
+
+#: [내 기록 쓰기] 단추가 들고 있는 펜 묶음의 주소. 처음 누를 때 받는다.
+_PEN_ADDRESS = re.compile(r'data-pp-pen-(?:js|native)="/static/dist/production-floor-(pen(?:-native)?)\.js[^"]*"')
+
+
+def _old_pen_addresses(match: re.Match[str]) -> str:
+    """단추 하나에 묶음마다 적힌 주소를 옛 파일마다의 주소로 펼친다."""
+    olds = _SCRIPTS[match[1]]
+    return " ".join(f'data-pp-{old if old != "pen" else "pen-js"}="/static/{hashed_asset_ref(f"{_JS}{old}.js")}"' for old in olds)
 
 
 def _old_names(address: str) -> list[str]:
@@ -76,4 +88,4 @@ def with_old_tags(html: str) -> str:
         seen.update(fresh)
         return "\n".join(re.sub(r'(src|href)="[^"]*"', rf'\1="/static/{hashed_asset_ref(old)}"', tag) for old in fresh)
 
-    return _TAG.sub(spread, html)
+    return _PEN_ADDRESS.sub(_old_pen_addresses, _TAG.sub(spread, html))

@@ -6,6 +6,7 @@ import { attr } from '../lib/dom';
 import { cfg, hasBoard, root } from '../lib/home';
 import { type Board, cards } from '../lib/links';
 import { type Shown, pen, penOwners } from '../lib/pen-links';
+import type { InkBridge } from '../pen/types';
 import { pages, render } from './viewer-draw';
 import { applyView, cardsOf, paneOf, readEmptyText } from './viewer-pane';
 import { callZoom, firstShown, inViewer, isWriting, markBroken, picture, shownCard, srcOf, state, viewer } from './viewer-state';
@@ -51,9 +52,6 @@ function pressOnCard(copy: Element): void {
   shownCard()?.querySelector<HTMLElement>(`[data-pp-actbox] [data-pp-act="${copy.getAttribute('data-pp-proxy')}"]`)?.click();
 }
 
-/** 뒤에 받는 것이 앞의 것을 쓰므로 이 차례대로 받는다. */
-const SCRIPTS = ['live', 'erase', 'white', 'ink', 'touch', 'mag', 'mag-fwd', 'js'];
-
 /** 받는 중에 다른 화면에 다녀와도 두 번 받지 않게 문서에 남겨 두는 이름. */
 const LOADING = 'FomsPenLoading';
 
@@ -67,12 +65,11 @@ function addScript(src: string | null): Promise<unknown> {
   });
 }
 
+/** 도면 '최종 확인' 화면도 같은 문서에 `FomsPen` 을 걸어 두므로, 있는지 보지 않고 이 화면이 받았는지만 본다. */
 function loadPen(button: Element): Promise<unknown> {
-  if (pen()) return Promise.resolve();
   const started = ask<Promise<unknown>>(LOADING);
   if (started) return started;
-  const loading = SCRIPTS.reduce<Promise<unknown>>(
-    (before, name) => before.then(() => addScript(button.getAttribute(`data-pp-pen-${name}`))), Promise.resolve());
+  const loading = addScript(button.getAttribute('data-pp-pen-js'));
   offer(LOADING, loading);
   return loading;
 }
@@ -102,9 +99,9 @@ function openPen(button: HTMLButtonElement): void {
   });
 }
 
-/** 공장 태블릿 앱의 펜을 잇는 스크립트. 쓰기 전에도 앱이 진단을 보내므로 화면을 열 때 받는다. */
+/** 공장 태블릿 앱의 펜을 잇는다. 쓰기 전에도 앱이 진단을 보내므로 화면을 열 때 받는다. 도면 화면이 걸어 둔 옛것은 `made` 가 없다. */
 function loadTabletPen(): void {
-  if (ask<{ proto?: number }>('FomsTabletApp')?.proto !== 1 || ask('FomsPenNative')) return;
+  if (ask<{ proto?: number }>('FomsTabletApp')?.proto !== 1 || ask<Partial<InkBridge>>('FomsPenNative')?.made) return;
   const button = inViewer('[data-pp-pbar] [data-pp-pen-native]');
   if (button) addScript(button.getAttribute('data-pp-pen-native')).catch(() => undefined);
 }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { need } from '../support/screen';
 import type { Log } from './browser';
-import { type Scene, type Step, changed, click, fire, key, plain, same, together } from './home-screen';
+import { type Scene, type Step, changed, click, fire, key, plain, play, same, together } from './home-screen';
 
 const VIEWER = { 'parts-viewer': () => import('../../../frontend/production_floor/board/viewer').then((module) => module.startViewer()) };
 const PAGES = JSON.parse(readFileSync('tests/frontend/production_floor/pages/scripts.json', 'utf8')) as Record<string, string[]>;
@@ -97,10 +97,14 @@ describe('생산 기록과 원본', () => {
 /** 태그를 붙이는 대신 적어 두고, `answer` 가 정한 대로 받은 척한다. */
 function catchScripts(log: Log, answer: (nth: number) => 'load' | 'error' | null): void {
   let count = 0;
+  let byParts = false;
   const receive = (tag: unknown): void => {
-    log.push(['script', (tag as Element).getAttribute('src')?.replace(/\?.*/, '')]);
-    const told = answer(count);
-    count += 1;
+    const src = (tag as Element).getAttribute('src')?.replace(/\?.*/, '') ?? '';
+    const part = /-pen-(live|erase|white|ink|touch|mag|mag-fwd)\.js$/.exec(src)?.[1];
+    // 옛것은 펜 부품 여덟을 차례로 받고 새것은 한 묶음으로 받는다. 받기 시작한 때를 한 번만 적고, 답은 마지막 것에만 정한다.
+    if (part) byParts = true;
+    if (part === 'live' || (!part && !byParts)) queueMicrotask(() => { log.push(['script', src.replace('-pen-live.js', '-pen.js')]); });
+    const told = part ? 'load' : answer(count++);
     if (told) queueMicrotask(() => { (tag as Element).dispatchEvent(new Event(told)); });
   };
   vi.spyOn(document.head, 'appendChild').mockImplementation((tag) => { receive(tag); return tag; });
@@ -131,27 +135,26 @@ const kinds = (log: Log, kind: string): unknown[][] => log.filter(([name]) => na
 describe('기록 쓰기', () => {
   const loads = (log: Log): void => {
     writeNotes();
-    catchScripts(log, (nth) => { if (nth === 7) putPen(log); return 'load'; });
+    catchScripts(log, (nth) => { if (nth === 0) putPen(log); return 'load'; });
   };
 
-  it('처음 누를 때 스크립트를 차례대로 받고 연다', async () => {
+  it('처음 누를 때 스크립트를 받고 연다', async () => {
     const seen = await look([open(0), write], { before: loads });
-    expect(kinds(seen.log, 'script').map(([, src]) => String(src).replace(/.*-pen-?(.*)\.js$/, '$1'))).toEqual(
-      ['live', 'erase', 'white', 'ink', 'touch', 'mag', 'mag-fwd', '']);
+    expect(kinds(seen.log, 'script').map(([, src]) => src)).toEqual(['/static/js/production/foms-production-pen.js']);
     expect(kinds(seen.log, 'start').length).toBe(1);
   });
 
   it('두 번 잇달아 눌러도 한 번만 받고, 다 받은 뒤에는 바로 연다', async () => {
     const seen = await look([open(0), together(write, write), finish('note'), write], { before: loads });
-    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([8, 2]);
+    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([1, 2]);
   });
 
   it('못 받으면 다시 누를 수 있다', async () => {
     const seen = await look([open(0), write, write], { before: (log) => {
       writeNotes();
-      catchScripts(log, (nth) => { if (nth === 10) putPen(log); return nth === 2 ? 'error' : 'load'; });
+      catchScripts(log, (nth) => { if (nth === 1) putPen(log); return nth === 0 ? 'error' : 'load'; });
     } });
-    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([11, 1]);
+    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([2, 1]);
     expect(need<HTMLButtonElement>(document, '[data-pp-pen-open]').disabled).toBe(false);
   });
 
@@ -165,7 +168,7 @@ describe('기록 쓰기', () => {
   it('받는 중에 다른 장에서 눌러도 스크립트는 한 번만 받는다', async () => {
     const enable: Step = () => { need<HTMLButtonElement>(document, '[data-pp-pen-open]').disabled = false; };
     const seen = await look([open(0), together(write, open(3), enable, write)], { before: loads });
-    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([8, 1]);
+    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([1, 1]);
   });
 
   it('쓰는 동안에는 다시 그리거나 닫지 않고, Escape 는 쓰기를 그만둔다', async () => {
@@ -198,8 +201,22 @@ describe('공장 태블릿 앱', () => {
   });
 
   it('이미 받았거나 모르는 앱이거나 쓸 수 없는 화면이면 받지 않는다', async () => {
-    expect(kinds((await look([], inApp({ FomsPenNative: {} }))).log, 'script')).toEqual([]);
+    expect(kinds((await look([], inApp({ FomsPenNative: { made: () => {} } }))).log, 'script')).toEqual([]);
     expect(kinds((await look([], inApp({ FomsTabletApp: { proto: 2 } }))).log, 'script')).toEqual([]);
     expect(kinds((await look([], { page: 'board-viewer', ...inApp({}) })).log, 'script')).toEqual([]);
+  });
+
+  it('도면 최종 확인 화면이 남긴 옛 펜이 있어도 새 펜과 새 다리를 받는다', async () => {
+    const swap = VIEWER;
+    const scene: Scene = { page: 'board-lead', swap, answers: [], steps: [open(0), write], before: (log) => {
+      writeNotes();
+      const start = vi.fn(() => false);
+      Object.assign(window, { FomsTabletApp: { proto: 1 }, FomsPenNative: { attach: () => {} }, FomsPen: { start, editing: () => false } });
+      catchScripts(log, (nth) => { if (nth === 1) putPen(log); return 'load'; });
+    } };
+    // 옛 화면은 이때 쓰기가 열리지 않았다. 새 화면만 본다.
+    const seen = await play('new', scene);
+    expect(kinds(seen.log, 'script').length).toBe(2);
+    expect(kinds(seen.log, 'start').length).toBe(1);
   });
 });
