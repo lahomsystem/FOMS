@@ -29,7 +29,7 @@
   "static/js/settlement/products.js": ["2302a541985109d2", "3c1b43e460b3e4ca"],
   "static/js/settlement/settlement-url-state.js": ["0fc0077496dba01d", "2effb95819e163ce"],
   "templates/cs/partials/settlement_channel_body.html": ["46f274e587c434e8", "5e388e33fe324e22"],
-  "templates/cs/partials/settlement_dashboard_body.html": ["5d06fa075522bcc4", "70944350f6b4bf68"],
+  "templates/cs/partials/settlement_dashboard_body.html": ["c5e047a569fbeeb6", "3f2e03f5deb2b07e"],
   "templates/cs/partials/settlement_operations_body.html": ["32b131173c777670", "c0b28ffc0a131b6f"],
   "templates/cs/partials/settlement_products_body.html": ["688b20f9c44dcf62", "3abb86003e3cd539"],
   "templates/cs/settlement_dashboard.html": ["924bbcf1b24b134f", "d91973201bfefdd8"]
