@@ -1,0 +1,512 @@
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production foms-prod-home-page" data-erp-mobile-v2="true">
+<div class="foms-app-shell erp-mobile-shell-chrome" data-erp-mobile-shell="" data-foms-app-shell="" data-offline-sw="false">
+<header aria-label="ERP 모바일 셸" class="erp-mobile-shell-header foms-shell-header has-urgent has-mytasks">
+<div class="erp-mobile-shell-header__inner">
+<button aria-controls="erp-mobile-menu-drawer" aria-label="ERP 메뉴 열기" class="erp-mobile-shell-header__menu foms-icon-btn" data-bs-target="#erp-mobile-menu-drawer" data-bs-toggle="offcanvas" type="button">
+<i aria-hidden="true" class="fas fa-bars"></i>
+</button>
+<div class="erp-mobile-shell-header__context">
+<div class="erp-mobile-shell-header__title-row">
+<strong class="erp-mobile-shell-header__title foms-shell-title">생산</strong>
+<button aria-controls="foms-partner-filter-sheet" aria-haspopup="dialog" aria-label="협력사 주문 필터" aria-pressed="false" class="foms-icon-btn erp-mobile-shell-header__partner" data-foms-partner-open="" type="button">
+<i aria-hidden="true" class="fas fa-handshake"></i>
+</button>
+</div>
+<span aria-label="동기화 대기 상태" aria-live="polite" class="foms-sync-badge" data-foms-sync-badge="" hidden=""></span>
+</div>
+<button aria-controls="fomsUrgentCallModal" aria-haspopup="dialog" aria-label="긴급 호출" class="erp-mobile-shell-header__urgent foms-icon-btn" data-foms-urgent-open="" type="button">
+<i aria-hidden="true" class="fas fa-bolt"></i>
+</button>
+<a aria-label="내 작업만 보기" aria-pressed="false" class="erp-mobile-shell-header__mytasks foms-icon-btn" data-foms-erp-no-shell="" data-foms-mytasks-toggle="" href="/erp/production/home?tab=parts&amp;day=2026-12-17">
+<i aria-hidden="true" class="fas fa-user-check"></i>
+</a>
+<button aria-label="통합 검색" class="erp-mobile-shell-header__search foms-icon-btn" data-foms-search-open="" type="button">
+<i aria-hidden="true" class="fas fa-search"></i>
+</button>
+<button aria-controls="erp-mobile-notification-sheet" aria-expanded="false" aria-haspopup="dialog" aria-label="알림" class="erp-mobile-shell-header__notify foms-icon-btn" data-foms-notif-open="" type="button">
+<i aria-hidden="true" class="fas fa-bell"></i>
+<span aria-hidden="true" class="erp-mobile-shell-header__notify-badge" data-foms-notif-badge="" hidden="">0</span>
+</button>
+</div>
+</header>
+<nav aria-label="ERP 주요 메뉴" class="erp-mobile-bottom-nav">
+<a aria-current="page" class="erp-mobile-bottom-nav__item is-active" data-foms-nav-id="production" href="/erp/production/home">
+<i aria-hidden="true" class="fas fa-industry"></i>
+<span>생산</span>
+</a>
+<a aria-current="false" class="erp-mobile-bottom-nav__item" data-foms-nav-id="shipment" href="/erp/shipment">
+<i aria-hidden="true" class="fas fa-truck-loading"></i>
+<span>출고</span>
+</a>
+<a aria-current="false" class="erp-mobile-bottom-nav__item" data-foms-nav-id="construction" href="/erp/construction/dashboard">
+<i aria-hidden="true" class="fas fa-hammer"></i>
+<span>시공</span>
+</a>
+<a aria-label="가구 견적 계산기" class="erp-mobile-bottom-nav__item" href="/wdcalculator">
+<i aria-hidden="true" class="fas fa-calculator"></i>
+<span>계산기</span>
+</a>
+<button aria-controls="erp-mobile-menu-drawer" aria-label="더보기 메뉴" class="erp-mobile-bottom-nav__item" data-bs-target="#erp-mobile-menu-drawer" data-bs-toggle="offcanvas" type="button">
+<i aria-hidden="true" class="fas fa-ellipsis-h"></i>
+<span>더보기</span>
+</button>
+</nav>
+<div aria-atomic="true" aria-live="polite" id="foms-alpine-toast-root" x-cloak="" x-data="">
+<div class="foms-alpine-toast" role="status" x-show="$store.fomsToast.visible" x-text="$store.fomsToast.message" x-transition.opacity=""></div>
+</div>
+</div>
+<div aria-labelledby="erp-mobile-menu-drawer-label" class="offcanvas offcanvas-bottom erp-mobile-menu-drawer" id="erp-mobile-menu-drawer" tabindex="-1">
+<div class="offcanvas-header">
+<div>
+<h2 class="offcanvas-title erp-mobile-menu-drawer__title" id="erp-mobile-menu-drawer-label">메뉴</h2>
+<p class="erp-mobile-menu-drawer__subtitle mb-0"></p>
+</div>
+<button aria-label="닫기" class="btn-close" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="offcanvas-body">
+<div class="erp-mobile-menu-drawer__grid">
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/drawing-workbench">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-drafting-compass"></i></span>
+<span class="erp-mobile-menu-drawer__label">도면</span>
+</a>
+<a aria-current="page" class="erp-mobile-menu-drawer__link is-active" href="/erp/production/home">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-industry"></i></span>
+<span class="erp-mobile-menu-drawer__label">생산</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/shipment">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-truck-loading"></i></span>
+<span class="erp-mobile-menu-drawer__label">출고</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/as">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-wrench"></i></span>
+<span class="erp-mobile-menu-drawer__label">AS</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/construction/dashboard">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-hammer"></i></span>
+<span class="erp-mobile-menu-drawer__label">시공</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/completion">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-clipboard-check"></i></span>
+<span class="erp-mobile-menu-drawer__label">완료</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link erp-mobile-menu-drawer__link--naver position-relative" href="/admin/naver-ingest/triage">
+<span class="erp-mobile-menu-drawer__icon"><svg aria-hidden="true" class="foms-nav-mark foms-nav-mark--naver me-0" focusable="false" height="20" viewbox="0 0 24 24" width="20"><rect fill="#03C75A" height="24" rx="5" width="24"></rect><path d="M13.6 12.3 10.2 7.2H7.2v9.6h3.2v-5.1l3.4 5.1h3v-9.6h-3.2z" fill="#fff"></path></svg></span>
+<span class="erp-mobile-menu-drawer__label">네이버 수집</span>
+<span class="badge rounded-pill bg-danger position-absolute top-0 end-0 m-2" data-foms-nav-triage-badge="" hidden=""></span>
+</a>
+</div>
+<div class="erp-mobile-menu-drawer__account">
+<div class="erp-mobile-menu-drawer__account-id">
+<span class="erp-mobile-menu-drawer__account-name">시험재단</span>
+<span class="erp-mobile-menu-drawer__account-role">직원</span>
+</div>
+<nav aria-label="계정" class="erp-mobile-menu-drawer__account-links">
+<a class="erp-mobile-menu-drawer__account-link" href="/profile">
+<i aria-hidden="true" class="fas fa-user-cog"></i><span>내 정보</span>
+</a>
+<a class="erp-mobile-menu-drawer__account-link" href="/notices">
+<i aria-hidden="true" class="fas fa-bullhorn"></i><span>공지사항</span><span class="foms-notice-badge" data-foms-notice-unread="" hidden=""></span>
+</a>
+<form action="/logout" class="erp-mobile-menu-drawer__account-form" method="post">
+<input name="csrf_token" type="hidden" value=".eJwFwQEBwCAIBMAuJmDAK8aBR_pH2N1SH9Y-ox7BnaV8h2A3lFfqyvODq53elrBQjANVEv41TdYPaLMR9A.jmEv1rshXa2HquumTrLIs6iDJ34"/>
+<button class="erp-mobile-menu-drawer__account-link erp-mobile-menu-drawer__account-link--danger" type="submit">
+<i aria-hidden="true" class="fas fa-sign-out-alt"></i><span>로그아웃</span>
+</button>
+</form>
+</nav>
+</div>
+<div class="foms-ui-zoom-row"><span class="foms-ui-zoom-row__label">화면 크기</span>
+<span aria-label="화면 크기" class="foms-ui-zoom foms-ui-zoom--drawer" data-foms-ui-zoom-ctl="" role="group">
+<button aria-label="화면 작게" class="foms-ui-zoom__btn" data-foms-ui-zoom-step="-1" title="화면 작게" type="button">−</button>
+<button aria-live="polite" class="foms-ui-zoom__now" data-foms-ui-zoom-reset="" title="화면 크기 — 누르면 100%" type="button">100%</button>
+<button aria-label="화면 크게" class="foms-ui-zoom__btn" data-foms-ui-zoom-step="1" title="화면 크게" type="button">+</button>
+</span>
+</div>
+<div aria-label="화면 테마" class="foms-theme-toggle" role="group">
+<span class="foms-theme-toggle__label">화면 테마</span>
+<div class="foms-theme-toggle__group">
+<button aria-pressed="false" class="foms-theme-toggle__btn" data-foms-theme-option="light" type="button">
+라이트
+</button>
+<button aria-pressed="false" class="foms-theme-toggle__btn" data-foms-theme-option="dark" type="button">
+다크
+</button>
+<button aria-pressed="false" class="foms-theme-toggle__btn" data-foms-theme-option="system" type="button">
+시스템
+</button>
+</div>
+</div>
+</div>
+</div>
+<dialog aria-labelledby="foms-search-overlay-title" class="foms-search-overlay" id="foms-search-overlay">
+<header class="foms-search-overlay__head">
+<button aria-label="닫기" class="foms-search-overlay__icon-btn" data-foms-search-close="" type="button">
+<i aria-hidden="true" class="fas fa-arrow-left"></i>
+</button>
+<div class="foms-search-overlay__input-wrap">
+<span class="visually-hidden" id="foms-search-overlay-title">통합 검색</span>
+<input autocomplete="off" class="foms-search-overlay__input" data-search-history-url="/erp/history/" enterkeyhint="search" hx-get="/api/foms/search/fragment" hx-include="#foms-search-group" hx-indicator="#foms-search-spinner" hx-target="#foms-search-results" hx-trigger="input changed delay:200ms" id="foms-search-input" name="q" placeholder="고객명, 전화번호, 주소, 주문번호..." type="search"/>
+<input id="foms-search-group" name="group" type="hidden" value="all"/>
+</div>
+<button aria-label="지우기" class="foms-search-overlay__icon-btn" data-foms-search-clear="" type="button">
+<i aria-hidden="true" class="fas fa-times"></i>
+</button>
+</header>
+<nav aria-label="검색 범주" class="foms-search-overlay__tabs" role="tablist">
+<button aria-selected="true" class="foms-search-overlay__tab is-active" data-group="all" role="tab" type="button">전체</button>
+<button aria-selected="false" class="foms-search-overlay__tab" data-group="customer" role="tab" type="button">고객</button>
+<button aria-selected="false" class="foms-search-overlay__tab" data-group="order" role="tab" type="button">주문</button>
+<button aria-selected="false" class="foms-search-overlay__tab" data-group="drawing" role="tab" type="button">도면</button>
+</nav>
+<div class="foms-search-overlay__body">
+<button class="foms-search-overlay__qr-scan" data-foms-qr-scan-open="" hidden="" type="button">
+<i aria-hidden="true" class="fas fa-qrcode"></i>
+<span>QR 스캔</span>
+</button>
+<div aria-hidden="true" class="foms-search-overlay__spinner htmx-indicator" id="foms-search-spinner">
+<span class="spinner-border spinner-border-sm" role="status"></span>
+</div>
+<section class="foms-search-overlay__recent" id="foms-search-recent">
+<h3 class="foms-search-overlay__section-title">최근 검색</h3>
+<ul class="foms-search-overlay__recent-list" id="foms-search-recent-list"></ul>
+</section>
+<section class="foms-search-overlay__results" hidden="" id="foms-search-results-wrap">
+<div class="foms-search-overlay__results-inner" id="foms-search-results"></div>
+</section>
+</div>
+</dialog>
+<div aria-labelledby="foms-order-timeline-sheet-title" class="offcanvas offcanvas-bottom foms-tl-sheet" data-foms-tl-sheet="" id="foms-order-timeline-sheet" tabindex="-1">
+<div class="offcanvas-header">
+<h5 class="offcanvas-title" id="foms-order-timeline-sheet-title"><i aria-hidden="true" class="fas fa-timeline"></i> 주문 진행</h5>
+<button aria-label="닫기" class="btn-close" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="offcanvas-body">
+<div data-foms-tl-sheet-body="">
+<div class="foms-tl-sheet__loading" data-foms-tl-sheet-loading="">불러오는 중...</div>
+</div>
+</div>
+</div>
+<section class="foms-prod-home" data-foms-home-tab="parts" data-foms-prod-home="">
+<header class="foms-prod-home__bar">
+<h1 class="foms-prod-home__title">재단 <span class="foms-prod-home__me">시험재단</span></h1><a class="fph-rm-chip" href="#foms-remake">재시공 2</a>
+<span class="foms-prod-home__date"><b class="fph-fac-now"><em class="foms-fac foms-fac--1">1공장</em></b></span>
+<nav aria-label="화면" class="foms-prod-home__nav foms-prod-home__nav--tight">
+<a aria-current="page" class="foms-prod-home__navtab is-on" href="/erp/production/home">날짜</a>
+<a class="foms-prod-home__navtab" data-flow-tab="mine" href="/erp/production/home?tab=mine">내 공정 <small data-flow-count="mine">2</small></a>
+<a class="foms-prod-home__navtab" href="/erp/production/home?tab=changes">바뀐 것 <small class="is-hot">3</small></a>
+<a class="foms-prod-home__navtab" href="/erp/production/home?tab=defects">불량 <small>0</small></a>
+<a class="foms-prod-home__navtab" href="/erp/production/home?tab=all">찾기</a>
+</nav>
+<div class="foms-prod-home__tools">
+<a class="foms-prod-home__btn foms-prod-home__mat" data-foms-erp-no-shell="1" href="/erp/production/materials">자재 목록</a><a class="foms-prod-home__btn foms-prod-home__mat" data-foms-erp-no-shell="1" href="/erp/production/materials/stats">자재 통계</a><span class="foms-prod-home__sync" data-foms-home-sync="">방금 받음</span><span aria-label="언어" class="foms-prod-lang foms-prod-lang--bar foms-prod-lang--twin" data-foms-prod-lang-set="" data-url="/api/production/lang" role="group"><button aria-pressed="true" class="foms-prod-lang__btn" data-lang="ko" lang="ko" type="button">한</button><button aria-pressed="false" class="foms-prod-lang__btn" data-lang="en" lang="en" type="button">EN</button></span>
+<button aria-controls="erp-mobile-notification-sheet" aria-expanded="false" aria-haspopup="dialog" aria-label="알림" class="foms-prod-home__btn foms-prod-home__bell" data-foms-notif-open="" title="알림" type="button"><i aria-hidden="true" class="fas fa-bell"></i><span aria-hidden="true" class="foms-prod-home__bell-badge" data-foms-notif-badge="" hidden="">0</span></button><button aria-pressed="false" class="foms-prod-home__btn foms-floor-sound is-locked" data-foms-floor-sound="" data-foms-urgent-sound-toggle="" type="button"><i aria-hidden="true" class="fas fa-volume-up"></i><span data-foms-floor-sound-label="">소리 켜기</span></button>
+<span aria-label="글자 크기" class="foms-fs" data-foms-fs-ctl="" role="group">
+<span aria-hidden="true" class="foms-fs__label">글자</span>
+<button aria-label="글자 작게" class="foms-fs__btn" data-foms-fs-step="-1" title="글자 작게" type="button">−</button>
+<button aria-live="polite" class="foms-fs__now" data-foms-fs-reset="" title="글자 크기 — 누르면 100%" type="button">100%</button>
+<button aria-label="글자 크게" class="foms-fs__btn" data-foms-fs-step="1" title="글자 크게" type="button">+</button>
+</span>
+<a class="foms-prod-home__btn" data-foms-erp-no-shell="1" data-foms-home-reload="" href="/erp/production/home?tab=parts&amp;day=2026-12-17"><svg aria-hidden="true" class="foms-prod-home__btn-ic" viewbox="0 0 24 24"><path d="M3 10a9 9 0 1 1 3 7"></path><path d="M3 4v6h6"></path></svg>다시 받기</a>
+</div>
+</header>
+<span aria-label="언어" class="foms-prod-lang foms-prod-lang--rail" data-foms-prod-lang-set="" data-url="/api/production/lang" role="group"><button aria-pressed="true" class="foms-prod-lang__btn" data-lang="ko" lang="ko" type="button">한</button><button aria-pressed="false" class="foms-prod-lang__btn" data-lang="en" lang="en" type="button">EN</button></span><p class="foms-prod-home__offline" data-foms-home-offline="" hidden="">연결이 끊겼어요. 보이는 것은 <span data-foms-home-sync-at=""></span>에 받은 것이에요.</p>
+<p aria-live="polite" class="foms-prod-home__status" data-foms-home-status=""></p>
+<section aria-label="재시공" class="fph-rm" data-foms-remake="" id="foms-remake">
+<article class="fph-rm__card" data-foms-remake-card="" data-order-id="22" data-status="TO_FACTORY">
+<div class="fph-rm__head">
+<span class="fph-rm__no">재시공 1회</span>
+<span class="fph-rm__who"><span>시험손님재제작대기</span> 고객 · <span>붙박이장</span></span>
+</div>
+<div class="fph-rm__grid">
+<div class="fph-rm__left">
+<div class="fph-rm__lead">이 장만 다시 만듭니다</div>
+<div class="fph-rm__item"><span>화장대</span> · 900 × 750</div>
+<div class="fph-rm__why">까닭: 제작 잘못<br/><span>“문짝이 휘었습니다”</span></div>
+<div class="fph-rm__pics"><a class="fph-rm__pic" href="/api/files/view/orders/22/attachments/20261210_013000_00000000_remake_1.png" rel="noopener" target="_blank"><img alt="재시공 사진" loading="lazy" src="/api/files/thumb/orders/22/attachments/20261210_013000_00000000_remake_1.png"/></a></div>
+</div>
+<a class="fph-rm__draw" href="/api/files/view/orders/22/drawing/1.png" rel="noopener" target="_blank"><img alt="확정 도면" loading="lazy" src="/api/files/thumb/orders/22/drawing/1.png?w=640"/></a>
+</div>
+<div class="fph-rm__acts">
+<button class="fph-rm__start" data-foms-remake-step="start" type="button">제작 시작</button>
+<button class="fph-rm__done" data-foms-remake-step="done" type="button">제작 완료 → 출고로</button>
+</div>
+</article>
+<article class="fph-rm__card" data-foms-remake-card="" data-order-id="23" data-status="MAKING">
+<div class="fph-rm__head">
+<span class="fph-rm__no">재시공 1회</span>
+<span class="fph-rm__who"><span>시험손님재제작중</span> 고객 · <span>붙박이장</span></span>
+</div>
+<div class="fph-rm__grid">
+<div class="fph-rm__left">
+<div class="fph-rm__lead">이 장만 다시 만듭니다</div>
+<div class="fph-rm__item"><span>화장대</span> · 900 × 750</div>
+<div class="fph-rm__why">까닭: 제작 잘못<br/><span>“문짝이 휘었습니다”</span></div>
+<div class="fph-rm__pics"><a class="fph-rm__pic" href="/api/files/view/orders/23/attachments/20261210_013000_00000000_remake_1.png" rel="noopener" target="_blank"><img alt="재시공 사진" loading="lazy" src="/api/files/thumb/orders/23/attachments/20261210_013000_00000000_remake_1.png"/></a></div>
+</div>
+<a class="fph-rm__draw" href="/api/files/view/orders/23/drawing/1.png" rel="noopener" target="_blank"><img alt="확정 도면" loading="lazy" src="/api/files/thumb/orders/23/drawing/1.png?w=640"/></a>
+</div>
+<div class="fph-rm__acts">
+<button class="fph-rm__start" data-foms-remake-step="start" disabled="" type="button">제작 중</button>
+<button class="fph-rm__done" data-foms-remake-step="done" type="button">제작 완료 → 출고로</button>
+</div>
+</article>
+</section>
+<div class="fph-date has-parts" data-foms-home-date="">
+<div class="fph-stripbox">
+<aside aria-label="출고일 2주" class="fph-strip">
+<div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small></div>
+<a class="fph-sd" data-foms-erp-no-shell="1" data-foms-home-daybtn="recent" href="/erp/production/home?tab=parts&amp;day=recent">
+<span class="fph-sd__d"><b>지난 7일</b><small>12/9~12/16</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-f" height="10" width="83.33" x="0.0" y="0"></rect><rect class="is-p" height="10" width="16.67" x="83.33" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>1</b><small> / 6</small></span>
+</a>
+<a aria-current="true" class="fph-sd is-on" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-17" href="/erp/production/home?tab=parts&amp;day=2026-12-17">
+<span class="fph-sd__d"><b>12/17</b><small>목 · 내일</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-f" height="10" width="42.86" x="0.0" y="0"></rect><rect class="is-p" height="10" width="28.57" x="42.86" y="0"></rect><rect class="is-w" height="10" width="28.57" x="71.43" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>4</b><small> / 7</small></span>
+</a>
+<a class="fph-sd" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-18" href="/erp/production/home?tab=parts&amp;day=2026-12-18">
+<span class="fph-sd__d"><b>12/18</b><small>금 · D-2</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-f" height="10" width="50.0" x="0.0" y="0"></rect><rect class="is-p" height="10" width="33.33" x="50.0" y="0"></rect><rect class="is-w" height="10" width="16.67" x="83.33" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>4</b><small> / 7</small><small class="fph-sd__ld"><span class="is-as">AS 1</span> <span class="is-cancel">취소 1</span></small></span>
+</a>
+<a class="fph-sd is-wk" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-19" href="/erp/production/home?tab=parts&amp;day=2026-12-19">
+<span class="fph-sd__d"><b>12/19</b><small>토 · D-3</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-w" height="10" width="100.0" x="0.0" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>3</b><small> / 3</small></span>
+</a>
+<a class="fph-sd is-wk is-zero" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-20" href="/erp/production/home?tab=parts&amp;day=2026-12-20">
+<span class="fph-sd__d"><b>12/20</b><small>일 · D-4 · 없음</small></span>
+<span class="fph-sd__mid"></span>
+<span class="fph-sd__n"></span>
+</a>
+<a class="fph-sd" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-21" href="/erp/production/home?tab=parts&amp;day=2026-12-21">
+<span class="fph-sd__d"><b>12/21</b><small>월 · D-5</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-p" height="10" width="33.33" x="0.0" y="0"></rect><rect class="is-w" height="10" width="66.67" x="33.33" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>3</b><small> / 3</small></span>
+</a>
+<a class="fph-sd" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-22" href="/erp/production/home?tab=parts&amp;day=2026-12-22">
+<span class="fph-sd__d"><b>12/22</b><small>화 · D-6</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-w" height="10" width="100.0" x="0.0" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>2</b><small> / 2</small></span>
+</a>
+<a class="fph-sd" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-23" href="/erp/production/home?tab=parts&amp;day=2026-12-23">
+<span class="fph-sd__d"><b>12/23</b><small>수 · D-7</small></span>
+<span class="fph-sd__mid"><svg aria-hidden="true" class="fph-sd__bar" preserveaspectratio="none" viewbox="0 0 100 10"><rect class="is-w" height="10" width="100.0" x="0.0" y="0"></rect></svg></span>
+<span class="fph-sd__n"><b>1</b><small> / 1</small></span>
+</a>
+<a class="fph-sd is-zero" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-24" href="/erp/production/home?tab=parts&amp;day=2026-12-24">
+<span class="fph-sd__d"><b>12/24</b><small>목 · D-8 · 없음</small></span>
+<span class="fph-sd__mid"></span>
+<span class="fph-sd__n"></span>
+</a>
+<a class="fph-sd is-zero" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-25" href="/erp/production/home?tab=parts&amp;day=2026-12-25">
+<span class="fph-sd__d"><b>12/25</b><small>금 · D-9 · 없음</small></span>
+<span class="fph-sd__mid"></span>
+<span class="fph-sd__n"></span>
+</a>
+<a class="fph-sd is-wk is-zero" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-26" href="/erp/production/home?tab=parts&amp;day=2026-12-26">
+<span class="fph-sd__d"><b>12/26</b><small>토 · D-10 · 없음</small></span>
+<span class="fph-sd__mid"></span>
+<span class="fph-sd__n"></span>
+</a>
+<a class="fph-sd is-wk is-zero" data-foms-erp-no-shell="1" data-foms-home-daybtn="2026-12-27" href="/erp/production/home?tab=parts&amp;day=2026-12-27">
+<span class="fph-sd__d"><b>12/27</b><small>일 · D-11 · 없음</small></span>
+<span class="fph-sd__mid"></span>
+<span class="fph-sd__n"></span>
+</a>
+<a class="fph-sd is-zero" data-foms-erp-no-shell="1" data-foms-home-daybtn="later" href="/erp/production/home?tab=parts&amp;day=later">
+<span class="fph-sd__d"><b>그 뒤</b><small>12/28~</small></span>
+<span class="fph-sd__mid"></span>
+<span class="fph-sd__n"><b>0</b><small> / 0</small></span>
+</a>
+<div class="fph-strip__f">
+<a class="fph-sf" data-foms-erp-no-shell="1" data-foms-home-daybtn="past" href="/erp/production/home?tab=parts&amp;day=past">지난 출고일 2건</a>
+<a class="fph-sf" data-foms-erp-no-shell="1" data-foms-home-daybtn="none" href="/erp/production/home?tab=parts&amp;day=none">출고일 없음 1건</a>
+</div>
+<p aria-hidden="true" class="fph-lg"><span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업 중</span><span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span><span><i class="is-m"></i>실측 전</span></p>
+</aside>
+</div>
+<div class="fph-panes" data-foms-home-panes="">
+<p class="fph-pane__load" data-foms-home-dayload="" hidden="" role="status">그날을 받는 중이에요…</p>
+<p class="fph-pane__err" data-foms-home-dayerr="" hidden="" role="alert"></p>
+<section class="fph-pane" data-foms-home-daypane="2026-12-17">
+<div class="fph-parts" data-pp-pane="2026-12-17">
+<div class="pp-head">
+<h2 class="fph-pane__h">내일 12/17 (목)</h2>
+<span class="pp-mwrap" data-pp-morning=""><button aria-controls="pp-mpop" aria-expanded="false" class="pp-mchip" data-pp-mchip="" type="button">어제부터 내 작업 2장 <span aria-hidden="true">›</span></button><span aria-label="어제부터 내 작업" class="pp-mpop" data-pp-mpop="" hidden="" id="pp-mpop" role="dialog"><p>출고 12/14 (월) 1장 <a aria-label="출고 12/14 (월) 보기" href="/erp/production/home?tab=mine">보기</a></p><p>출고 12/18 (금) 1장 <a aria-label="출고 12/18 (금) 보기" href="/erp/production/home?tab=mine">보기</a></p></span></span>
+<div class="pp-bulk">
+<span class="pp-unseen" data-pp-unseen-text="4">안 본 도면 <b>4</b>장</span>
+<button class="foms-prod-home__btn" data-pp-act="bulk" type="button"><span>미정 <span data-pp-count="unseen">4</span>장<span data-pp-all=""> 모두</span> 기본</span></button>
+</div>
+<div aria-label="칸" class="foms-prod-home__tabs pp-tabs" role="group">
+<button aria-pressed="true" class="foms-prod-home__tab is-on" data-pp-view="all" type="button">남은 도면 <small data-pp-count="left">5</small></button>
+<button aria-pressed="false" class="foms-prod-home__tab" data-pp-view="done" type="button">완료 <small data-pp-count="done">3</small></button>
+</div>
+</div>
+<div class="pp-main">
+<div class="pp-grid" data-pp-grid="">
+<article class="pp-card" data-done-me="0" data-done-name="" data-handed-at="" data-handed-from="" data-in-done="0" data-in-need="0" data-key="orders/2/drawing/2.png" data-no="2" data-of="2" data-order-id="2" data-picked-at="" data-picked-day="" data-picked-id="" data-picked-me="0" data-picked-name="" data-pp-card="" data-pp-first="1" data-pp-hands="" data-pp-run="1" data-state="none" data-view-url="/api/files/view/orders/2/drawing/2.png"><span class="pp-colorhd"><b><span class="is-rare">나무색</span></b><small data-pp-colorn="">같은 색 3장</small></span>
+<button aria-label="시험손님대기 도면 2/2 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/2?key=orders/2/drawing/2.png"/></button>
+<a aria-label="시험손님대기 #2 작업 시트 열기 · 도면 2/2" class="pp-ln pp-sheetlink" href="/erp/production/sheet/2"><span class="fph-dr__nm"><b>시험손님대기</b> <small>#2</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 2/2</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W900 × H750 · <span class="pp-item__c" hidden="">나무색 · </span>화장대</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-none" data-pp-other="assemble"><i>조립</i> 미정</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s2-1"}, {"no": 2, "sheet_id": "s2-2"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-2-2" role="status"></p><div class="pp-two"><button class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic" type="button">기본</button><button class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take" type="button">재단 시작</button></div></div>
+</article>
+<article class="pp-card" data-done-me="0" data-done-name="" data-handed-at="" data-handed-from="" data-in-done="0" data-in-need="0" data-key="orders/1/drawing/3.png" data-no="3" data-of="3" data-order-id="1" data-picked-at="" data-picked-day="" data-picked-id="" data-picked-me="0" data-picked-name="" data-pp-card="" data-pp-hands="" data-pp-run="1" data-state="none" data-view-url="/api/files/view/orders/1/drawing/3.png"><span class="pp-colorhd"><b><span class="is-rare">나무색</span></b><small data-pp-colorn="" hidden=""></small></span>
+<button aria-label="시험손님작업중 도면 3/3 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/1?key=orders/1/drawing/3.png"/></button>
+<a aria-label="시험손님작업중 #1 작업 시트 열기 · 도면 3/3" class="pp-ln pp-sheetlink" href="/erp/production/sheet/1"><span class="fph-dr__nm"><b>시험손님작업중</b> <small>#1</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 3/3</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W900 × H750 · <span class="pp-item__c" hidden="">나무색 · </span>화장대</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-none" data-pp-other="assemble"><i>조립</i> 미정</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s1-1"}, {"no": 2, "sheet_id": "s1-2"}, {"no": 3, "sheet_id": "s1-3"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-1-3" role="status"></p><div class="pp-two"><button class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic" type="button">기본</button><button class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take" type="button">재단 시작</button></div></div>
+</article>
+<article class="pp-card" data-done-me="0" data-done-name="" data-handed-at="" data-handed-from="" data-in-done="0" data-in-need="0" data-key="orders/29/drawing/2.png" data-no="2" data-of="2" data-order-id="29" data-picked-at="" data-picked-day="" data-picked-id="" data-picked-me="0" data-picked-name="" data-pp-card="" data-pp-hands="" data-pp-run="1" data-state="none" data-view-url="/api/files/view/orders/29/drawing/2.png"><span class="pp-colorhd"><b><span class="is-rare">나무색</span></b><small data-pp-colorn="" hidden=""></small></span>
+<button aria-label="시험손님영어 도면 2/2 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/29?key=orders/29/drawing/2.png"/></button>
+<a aria-label="시험손님영어 #29 작업 시트 열기 · 도면 2/2" class="pp-ln pp-sheetlink" href="/erp/production/sheet/29"><span class="fph-dr__nm"><b>시험손님영어</b> <small>#29</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 2/2</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W900 × H750 · <span class="pp-item__c" hidden="">나무색 · </span>화장대</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-none" data-pp-other="assemble"><i>조립</i> 미정</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s29-1"}, {"no": 2, "sheet_id": "s29-2"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-29-2" role="status"></p><div class="pp-two"><button class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic" type="button">기본</button><button class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take" type="button">재단 시작</button></div></div>
+</article>
+<article class="pp-card" data-done-me="0" data-done-name="" data-handed-at="" data-handed-from="" data-in-done="0" data-in-need="0" data-key="orders/2/drawing/1.png" data-no="1" data-of="2" data-order-id="2" data-picked-at="" data-picked-day="" data-picked-id="" data-picked-me="0" data-picked-name="" data-pp-card="" data-pp-first="1" data-pp-hands="" data-pp-run="2" data-state="none" data-view-url="/api/files/view/orders/2/drawing/1.png"><span class="pp-colorhd"><b><span class="is-rare">흰색</span></b><small data-pp-colorn="" hidden=""></small></span>
+<button aria-label="시험손님대기 도면 1/2 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/2?key=orders/2/drawing/1.png"/></button>
+<a aria-label="시험손님대기 #2 작업 시트 열기 · 도면 1/2" class="pp-ln pp-sheetlink" href="/erp/production/sheet/2"><span class="fph-dr__nm"><b>시험손님대기</b> <small>#2</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 1/2</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W2400 × H2300 · <span class="pp-item__c" hidden="">흰색 · </span>붙박이장</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-none" data-pp-other="assemble"><i>조립</i> 미정</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s2-1"}, {"no": 2, "sheet_id": "s2-2"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-2-1" role="status"></p><div class="pp-two"><button class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic" type="button">기본</button><button class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take" type="button">재단 시작</button></div></div>
+</article>
+<article class="pp-card is-other" data-done-me="0" data-done-name="" data-handed-at="" data-handed-from="" data-in-done="0" data-in-need="0" data-key="orders/1/drawing/2.png" data-no="2" data-of="3" data-order-id="1" data-picked-at="2026-12-15T04:10:00+00:00" data-picked-day="2026-12-15" data-picked-id="15" data-picked-me="0" data-picked-name="시험보조" data-pp-card="" data-pp-crew='{"at": "2026-12-15T04:10:00+00:00", "basic": "", "d": 0, "day": "2026-12-15", "done": "", "done_subj": "", "head": "\uc2dc\ud5d8\ubcf4\uc870 \uc791\uc5c5\u00a0\uc911", "join": "\uc2dc\ud5d8\ubcf4\uc870 \u00b7 \uc2dc\ud5d8\uc7ac\ub2e8", "left": "\uc2dc\ud5d8\ubcf4\uc870", "me": "none", "n": 1, "once": false, "others_left": "\uc2dc\ud5d8\ubcf4\uc870", "others_left_subj": "\uc2dc\ud5d8\ubcf4\uc870\uac00", "people": [{"at": "2026-12-15T04:10:00+00:00", "day": "2026-12-15", "done": false, "drop": "", "name": "\uc2dc\ud5d8\ubcf4\uc870", "subj": "\uc2dc\ud5d8\ubcf4\uc870\uac00", "swap": "\uc2dc\ud5d8\uc7ac\ub2e8", "uid": 15}], "sig": "15:0", "tag": "", "who": "\uc2dc\ud5d8\ubcf4\uc870", "who_subj": "\uc2dc\ud5d8\ubcf4\uc870\uac00", "with": ""}' data-pp-hands="" data-pp-run="3" data-state="need" data-view-url="/api/files/view/orders/1/drawing/2.png"><span class="pp-colorhd"><b><span class="is-rare">나무색</span></b><small data-pp-colorn="" hidden=""></small></span>
+<button aria-label="시험손님작업중 도면 2/3 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/1?key=orders/1/drawing/2.png"/></button>
+<a aria-label="시험손님작업중 #1 작업 시트 열기 · 도면 2/3" class="pp-ln pp-sheetlink" href="/erp/production/sheet/1"><span class="fph-dr__nm"><b>시험손님작업중</b> <small>#1</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 2/3</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W900 × H750 · <span class="pp-item__c" hidden="">나무색 · </span>화장대</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-none" data-pp-other="assemble"><i>조립</i> 미정</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s1-1"}, {"no": 2, "sheet_id": "s1-2"}, {"no": 3, "sheet_id": "s1-3"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-1-2" role="status"></p><div class="pp-two pp-two--join is-three"><button aria-label="시험보조 작업 중 · 어제부터" class="fph-wi pp-act pp-st-taken pp-held" data-pp-act="held" type="button"><span class="pp-held__who"><b>시험보조 작업 중</b><small>어제부터</small></span><span aria-hidden="true" class="pp-held__go">›</span></button><button class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic" type="button">기본</button><button class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="join" type="button">재단 같이 작업</button></div></div>
+</article>
+<article class="pp-card is-done" data-done-me="1" data-done-name="시험재단" data-handed-at="" data-handed-from="" data-in-done="1" data-in-need="0" data-key="orders/1/drawing/1.png" data-no="1" data-of="3" data-order-id="1" data-picked-at="2026-12-15T01:00:00+00:00" data-picked-day="2026-12-15" data-picked-id="13" data-picked-me="0" data-picked-name="시험재단" data-pp-card="" data-pp-crew='{"at": "2026-12-15T01:00:00+00:00", "basic": "", "d": 1, "day": "2026-12-15", "done": "\uc2dc\ud5d8\uc7ac\ub2e8", "done_subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "head": "\uc2dc\ud5d8\uc7ac\ub2e8 \uc791\uc5c5\u00a0\uc911", "join": "\uc2dc\ud5d8\uc7ac\ub2e8", "left": "", "me": "done", "n": 1, "once": false, "others_left": "", "others_left_subj": "", "people": [{"at": "2026-12-15T01:00:00+00:00", "day": "2026-12-15", "done": true, "drop": "", "name": "\uc2dc\ud5d8\uc7ac\ub2e8", "subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "swap": "", "uid": 13}], "sig": "13:1", "tag": "", "who": "\uc2dc\ud5d8\uc7ac\ub2e8", "who_subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "with": ""}' data-pp-hands="" data-pp-run="4" data-state="done" data-view-url="/api/files/view/orders/1/drawing/1.png"><span class="pp-colorhd"><b><span class="is-rare">흰색</span></b><small data-pp-colorn="" hidden=""></small></span>
+<button aria-label="시험손님작업중 도면 1/3 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/1?key=orders/1/drawing/1.png"/></button>
+<a aria-label="시험손님작업중 #1 작업 시트 열기 · 도면 1/3" class="pp-ln pp-sheetlink" href="/erp/production/sheet/1"><span class="fph-dr__nm"><b>시험손님작업중</b> <small>#1</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 1/3</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W2400 × H2300 · <span class="pp-item__c" hidden="">흰색 · </span>붙박이장</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-need" data-pp-other="assemble"><i>조립</i> 작업 중</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s1-1"}, {"no": 2, "sheet_id": "s1-2"}, {"no": 3, "sheet_id": "s1-3"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-1-1" role="status"></p><span class="fph-wi pp-act pp-st-done pp-not-done">재단 완료 · 시험재단</span><div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>재단 완료<span class="pp-who"><span class="pp-sep"> · </span>시험재단</span></span><button class="foms-prod-home__btn pp-undo" data-pp-act="undo" type="button">재단 완료 취소</button></div></div>
+</article>
+<article class="pp-card is-done" data-done-me="1" data-done-name="시험재단" data-handed-at="" data-handed-from="" data-in-done="1" data-in-need="0" data-key="orders/29/drawing/1.png" data-no="1" data-of="2" data-order-id="29" data-picked-at="2026-12-15T01:00:00+00:00" data-picked-day="2026-12-15" data-picked-id="13" data-picked-me="0" data-picked-name="시험재단" data-pp-card="" data-pp-crew='{"at": "2026-12-15T01:00:00+00:00", "basic": "", "d": 1, "day": "2026-12-15", "done": "\uc2dc\ud5d8\uc7ac\ub2e8", "done_subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "head": "\uc2dc\ud5d8\uc7ac\ub2e8 \uc791\uc5c5\u00a0\uc911", "join": "\uc2dc\ud5d8\uc7ac\ub2e8", "left": "", "me": "done", "n": 1, "once": false, "others_left": "", "others_left_subj": "", "people": [{"at": "2026-12-15T01:00:00+00:00", "day": "2026-12-15", "done": true, "drop": "", "name": "\uc2dc\ud5d8\uc7ac\ub2e8", "subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "swap": "", "uid": 13}], "sig": "13:1", "tag": "", "who": "\uc2dc\ud5d8\uc7ac\ub2e8", "who_subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "with": ""}' data-pp-hands="" data-pp-run="4" data-state="done" data-view-url="/api/files/view/orders/29/drawing/1.png"><span class="pp-colorhd"><b><span class="is-rare">흰색</span></b><small data-pp-colorn="" hidden=""></small></span>
+<button aria-label="시험손님영어 도면 1/2 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/29?key=orders/29/drawing/1.png"/></button>
+<a aria-label="시험손님영어 #29 작업 시트 열기 · 도면 1/2" class="pp-ln pp-sheetlink" href="/erp/production/sheet/29"><span class="fph-dr__nm"><b>시험손님영어</b> <small>#29</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 1/2</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">W2400 × H2300 · <span class="pp-item__c" hidden="">흰색 · </span>붙박이장</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-need" data-pp-other="assemble"><i>조립</i> 작업 중</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s29-1"}, {"no": 2, "sheet_id": "s29-2"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-29-1" role="status"></p><span class="fph-wi pp-act pp-st-done pp-not-done">재단 완료 · 시험재단</span><div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>재단 완료<span class="pp-who"><span class="pp-sep"> · </span>시험재단</span></span><button class="foms-prod-home__btn pp-undo" data-pp-act="undo" type="button">재단 완료 취소</button></div></div>
+</article>
+<article class="pp-card is-done" data-done-me="1" data-done-name="시험재단" data-handed-at="" data-handed-from="" data-in-done="1" data-in-need="0" data-key="orders/3/drawing/1.png" data-no="1" data-of="1" data-order-id="3" data-picked-at="2026-12-15T01:00:00+00:00" data-picked-day="2026-12-15" data-picked-id="13" data-picked-me="0" data-picked-name="시험재단" data-pp-card="" data-pp-crew='{"at": "2026-12-15T01:00:00+00:00", "basic": "", "d": 1, "day": "2026-12-15", "done": "\uc2dc\ud5d8\uc7ac\ub2e8", "done_subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "head": "\uc2dc\ud5d8\uc7ac\ub2e8 \uc791\uc5c5\u00a0\uc911", "join": "\uc2dc\ud5d8\uc7ac\ub2e8", "left": "", "me": "done", "n": 1, "once": false, "others_left": "", "others_left_subj": "", "people": [{"at": "2026-12-15T01:00:00+00:00", "day": "2026-12-15", "done": true, "drop": "", "name": "\uc2dc\ud5d8\uc7ac\ub2e8", "subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "swap": "", "uid": 13}], "sig": "13:1", "tag": "", "who": "\uc2dc\ud5d8\uc7ac\ub2e8", "who_subj": "\uc2dc\ud5d8\uc7ac\ub2e8\uc774", "with": ""}' data-pp-gday="2026-12-17" data-pp-hands="" data-state="done" data-view-url="/api/files/view/orders/3/drawing/1.png"><span class="pp-colorhd is-none"><b>색은 도면에서 확인해 주세요</b></span>
+<button aria-label="시험손님나눠 도면 1/1 크게 보기" class="pp-img" data-pp-open="" type="button"><img alt="" class="pp-thumb" decoding="async" loading="lazy" src="/erp/production/parts/thumb/3?key=orders/3/drawing/1.png"/></button>
+<a aria-label="시험손님나눠 #3 작업 시트 열기 · 도면 1/1" class="pp-ln pp-sheetlink" href="/erp/production/sheet/3?day=2026-12-17"><span class="fph-dr__nm"><b>시험손님나눠</b> <small>#3</small><span aria-hidden="true" class="pp-go">›</span></span><span class="pp-no">도면 1/1</span></a><div class="pp-duerow"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span></div>
+<span class="fph-dr__pr pp-item">붙박이장</span>
+<span class="fph-dr__by pp-by"><span class="fph-by pp-w-none" data-pp-other="assemble"><i>조립</i> 미정</span><span class="fph-by pp-w-none" data-pp-other="inspect"><i>검수</i> 미정</span></span>
+<span class="pp-req" data-pp-req="" data-pp-req-opts='[{"no": 1, "sheet_id": "s3-1"}, {"no": 2, "sheet_id": "s3-2"}, {"no": 3, "sheet_id": "s3-3"}]'></span>
+<div class="pp-actbox" data-pp-actbox=""><p class="pp-why" hidden="" id="pp-why-3-1" role="status"></p><span class="fph-wi pp-act pp-st-done pp-not-done">재단 완료 · 시험재단</span><div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>재단 완료<span class="pp-who"><span class="pp-sep"> · </span>시험재단</span></span><button class="foms-prod-home__btn pp-undo" data-pp-act="undo" type="button">재단 완료 취소</button></div></div>
+</article>
+</div>
+<div data-pp-awaybox="" hidden=""></div>
+<p class="pp-empty" data-pp-empty="" hidden="">이 날은 만들 도면이 없어요.</p>
+<h3 class="fph-pane__g">제작 완료 3 <small>파트 일이 끝난 주문</small></h3>
+<div class="fph-wg">
+<a class="fph-wi is-done pp-donechip" href="/erp/production/sheet/17"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span><b class="fph-wi__nm">시험손님완료</b><small>#17 · 붙박이장, 화장대</small></a>
+<a class="fph-wi is-done pp-donechip" href="/erp/production/sheet/19"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span><b class="fph-wi__nm">시험손님포장끝</b><small>#19 · 붙박이장, 화장대</small></a>
+<a class="fph-wi is-done pp-donechip" href="/erp/production/sheet/20"><span class="fph-due" data-foms-home-due=""><i>시공</i><b>내일 12/17 (목)</b></span><b class="fph-wi__nm">시험손님포장중</b><small>#20 · 붙박이장, 화장대</small></a>
+</div>
+</div>
+</div>
+<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p></section>
+</div>
+</div>
+<div class="pp-overlays" data-foms-parts-config='{"basic": {"ask": "\uae30\ubcf8\uc73c\ub85c \ucc98\ub9ac\ud560\uae4c\uc694?", "short": "\uae30\ubcf8", "toward": "\uae30\ubcf8\uc73c\ub85c", "undo": "\uae30\ubcf8 \ucde8\uc18c", "undo_ask": "\uae30\ubcf8\uc744 \ucde8\uc18c\ud560\uae4c\uc694?", "unseen": "\uc548 \ubcf8 \ub3c4\uba74", "word": "\uae30\ubcf8"}, "done_block": {"code": "NOT_IN_PRODUCTION", "kind": "done", "text": "\uc81c\uc791 \uc644\ub8cc", "why": "\uc81c\uc791 \uc644\ub8cc\ub41c \uc8fc\ubb38\uc774\uc5d0\uc694. \ub418\ub3cc\ub9ac\ub824\uba74 \uc791\uc5c5 \uc2dc\ud2b8\uc5d0\uc11c [\uc644\ub8cc \ucde8\uc18c]\ub97c \ub20c\ub7ec \uc8fc\uc138\uc694."}, "flow": {"mine_href": "/erp/production/home?tab=mine", "tab": "mine"}, "label": "\uc7ac\ub2e8", "me": "\uc2dc\ud5d8\uc7ac\ub2e8", "me_id": 13, "mode": "part", "part": "cut", "pen": {"can_write": false, "first": false, "on": true}, "today": "2026-12-16", "verb": "\uc790\ub984", "view_only": false, "writable": true}' data-pp-since="2026-12-16T04:59:45.000000" hidden=""></div>
+<div aria-labelledby="foms-part-confirm-title" aria-modal="true" class="foms-prod-change-modal pp-modal" data-pp-modal="" hidden="" id="foms-part-confirm-modal" role="dialog">
+<div class="foms-prod-change-modal__dialog">
+<div class="foms-prod-change-modal__head">
+<h2 class="foms-prod-change-modal__title" data-pp-modal-title="" id="foms-part-confirm-title">확인</h2>
+<span class="foms-prod-change-modal__count" data-pp-modal-count=""></span>
+</div>
+<p class="pp-mnote" data-pp-modal-note="" hidden=""></p>
+<ul class="foms-prod-change-modal__list" data-pp-modal-list=""></ul><div class="pp-insw" data-pp-insw="" hidden=""></div>
+<p class="pp-mbody" data-pp-modal-body="" hidden=""></p>
+<p aria-live="assertive" class="pp-merr" data-pp-modal-err="" hidden="" role="alert"></p>
+<div aria-label="고르기" class="pp-mchoices" data-pp-modal-choices="" hidden="" role="group"></div>
+<div class="foms-prod-change-modal__foot">
+<button class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-modal-close="" type="button">닫기</button>
+<button class="foms-prod-change-modal__btn pp-mbtn pp-mgo" data-pp-modal-run="" type="button">확인</button><button class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--done" data-pp-finish="" data-pp-modal-run="" hidden="" type="button">제작 완료도 같이</button>
+</div>
+</div>
+</div><div aria-labelledby="foms-insp-up-title" aria-modal="true" class="foms-prod-change-modal pp-modal" data-pp-insp-up="" hidden="" role="dialog">
+<div class="foms-prod-change-modal__dialog">
+<div class="foms-prod-change-modal__head"><h2 class="foms-prod-change-modal__title" id="foms-insp-up-title">최종 검수 사진</h2></div>
+<ul class="foms-prod-change-modal__list" data-pp-insp-item=""></ul>
+<div class="pp-insw" data-pp-insw=""></div>
+<p aria-live="assertive" class="pp-merr" data-pp-insp-err="" hidden="" role="alert"></p>
+<div class="foms-prod-change-modal__foot">
+<button class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-insp-close="" type="button">닫기</button>
+<button aria-disabled="true" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--need" data-pp-insp-save="" type="button">저장</button>
+</div>
+</div>
+</div>
+<div aria-labelledby="foms-part-request-title" aria-modal="true" class="foms-prod-change-modal pp-modal pp-rq" data-pp-rq="" hidden="" id="foms-part-request-modal" role="dialog">
+<div class="foms-prod-change-modal__dialog">
+<div class="foms-prod-change-modal__head">
+<h2 class="foms-prod-change-modal__title" id="foms-part-request-title">도면 수정 요청</h2>
+<span class="foms-prod-change-modal__count" data-pp-rq-who=""></span>
+</div>
+<div class="pp-rq__body">
+<p class="pp-rq__label" id="pp-rq-pick-label">어느 도면인가요?</p>
+<div aria-labelledby="pp-rq-pick-label" class="pp-rq__picks" data-pp-rq-picks="" role="group"></div>
+<div class="pp-rq__big" data-pp-rq-big="" hidden=""><img alt="" data-pp-rq-big-img=""/></div>
+<label class="pp-rq__label" for="pp-rq-note">사유 <span class="pp-rq__must">꼭 적어 주세요</span></label>
+<textarea class="pp-rq__note" data-pp-rq-note="" id="pp-rq-note" rows="3"></textarea>
+<div class="pp-rq__pen" data-pp-rq-pen="" hidden="">
+<span class="pp-rq__pen-cap" data-pp-rq-pen-cap=""></span>
+</div>
+<div class="pp-rq__photo">
+<span class="pp-rq__label" id="pp-rq-photo-label">사진 (있으면 올려 주세요 · 3장까지)</span>
+<button aria-describedby="pp-rq-photo-label" class="foms-prod-home__btn pp-rq__add" data-pp-rq-add="" type="button">사진 올리기</button>
+<input accept="image/*" data-foms-no-capture="" data-pp-rq-file="" hidden="" multiple="" type="file"/>
+</div>
+<div class="pp-rq__thumbs" data-pp-rq-thumbs=""></div>
+</div>
+<p aria-live="assertive" class="pp-merr" data-pp-rq-err="" hidden="" role="alert"></p>
+<div class="foms-prod-change-modal__foot">
+<button class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-rq-close="" type="button">닫기</button>
+<button class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--need" data-pp-rq-send="" type="button">요청 보내기</button>
+</div>
+</div>
+</div>
+<div aria-labelledby="foms-part-view-title" aria-modal="true" class="pp-view pp-view--pen" data-pp-viewer="" hidden="" role="dialog">
+<header class="pp-pbar" data-pp-pbar="">
+<div class="pp-pset" data-pp-pview="">
+<button class="pp-pb pp-pb--plain" data-pp-v-close="" type="button">‹ 닫기</button>
+<h2 class="pp-pttl" data-pp-v-title="" id="foms-part-view-title">도면</h2>
+<span class="pp-psub" data-pp-v-sub=""></span>
+<span aria-label="도면" class="pp-seg pp-psheets" data-pp-sheets="" role="group"></span>
+<span class="pp-psp"></span>
+<span class="pp-pmeta" data-pp-pmeta="" hidden=""></span>
+<span aria-label="누구 기록" class="pp-seg" data-pp-pshow="" hidden="" role="group"><button aria-pressed="true" data-pp-show="orig" type="button">원본</button></span>
+<button class="pp-pb" data-pp-note-req="" hidden="" type="button">도면팀에 수정 요청</button>
+</div>
+</header>
+<button aria-label="손가락으로 크게 보기" class="pp-vimg" data-pp-v-zoom="" type="button"><img alt="" data-pp-v-img=""/></button><div aria-live="polite" class="pp-vflash" data-pp-v-flash=""></div>
+<div class="pp-vbot">
+<button aria-label="앞 장" class="foms-prod-home__btn pp-nav" data-pp-v-step="-1" type="button">◀</button>
+<b class="pp-page" data-pp-v-page="">1 / 1</b>
+<button aria-label="다음 장" class="foms-prod-home__btn pp-nav" data-pp-v-step="1" type="button">▶</button>
+<span class="fph-dr__by pp-by" data-pp-v-by=""></span>
+<button aria-pressed="false" class="foms-prod-home__btn pp-vbig" data-pp-v-big="" type="button">크게</button>
+<button class="foms-prod-home__btn pp-vreq" data-pp-v-req="" hidden="" type="button">도면 수정 요청</button>
+<span class="pp-vsp"></span>
+<button class="foms-prod-home__btn pp-close" data-pp-v-close="" type="button">닫기</button>
+<span class="pp-vact" data-pp-v-act=""></span>
+</div>
+</div>
+</section>
+</div>

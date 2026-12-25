@@ -1,0 +1,393 @@
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production foms-prod-page-wrap" data-erp-mobile-v2="true">
+<div class="foms-app-shell erp-mobile-shell-chrome" data-erp-mobile-shell="" data-foms-app-shell="" data-offline-sw="false">
+<header aria-label="ERP 모바일 셸" class="erp-mobile-shell-header foms-shell-header has-urgent has-mytasks">
+<div class="erp-mobile-shell-header__inner">
+<button aria-controls="erp-mobile-menu-drawer" aria-label="ERP 메뉴 열기" class="erp-mobile-shell-header__menu foms-icon-btn" data-bs-target="#erp-mobile-menu-drawer" data-bs-toggle="offcanvas" type="button">
+<i aria-hidden="true" class="fas fa-bars"></i>
+</button>
+<div class="erp-mobile-shell-header__context">
+<div class="erp-mobile-shell-header__title-row">
+<strong class="erp-mobile-shell-header__title foms-shell-title">생산</strong>
+<button aria-controls="foms-partner-filter-sheet" aria-haspopup="dialog" aria-label="협력사 주문 필터" aria-pressed="false" class="foms-icon-btn erp-mobile-shell-header__partner" data-foms-partner-open="" type="button">
+<i aria-hidden="true" class="fas fa-handshake"></i>
+</button>
+</div>
+<span aria-label="동기화 대기 상태" aria-live="polite" class="foms-sync-badge" data-foms-sync-badge="" hidden=""></span>
+</div>
+<button aria-controls="fomsUrgentCallModal" aria-haspopup="dialog" aria-label="긴급 호출" class="erp-mobile-shell-header__urgent foms-icon-btn" data-foms-urgent-open="" type="button">
+<i aria-hidden="true" class="fas fa-bolt"></i>
+</button>
+<a aria-label="내 작업만 보기" aria-pressed="false" class="erp-mobile-shell-header__mytasks foms-icon-btn" data-foms-erp-no-shell="" data-foms-mytasks-toggle="" href="/erp/production/sheet/24?">
+<i aria-hidden="true" class="fas fa-user-check"></i>
+</a>
+<button aria-label="통합 검색" class="erp-mobile-shell-header__search foms-icon-btn" data-foms-search-open="" type="button">
+<i aria-hidden="true" class="fas fa-search"></i>
+</button>
+<button aria-controls="erp-mobile-notification-sheet" aria-expanded="false" aria-haspopup="dialog" aria-label="알림" class="erp-mobile-shell-header__notify foms-icon-btn" data-foms-notif-open="" type="button">
+<i aria-hidden="true" class="fas fa-bell"></i>
+<span aria-hidden="true" class="erp-mobile-shell-header__notify-badge" data-foms-notif-badge="" hidden="">0</span>
+</button>
+</div>
+</header>
+<nav aria-label="ERP 주요 메뉴" class="erp-mobile-bottom-nav">
+<a aria-current="page" class="erp-mobile-bottom-nav__item is-active" data-foms-nav-id="production" href="/erp/production/home">
+<i aria-hidden="true" class="fas fa-industry"></i>
+<span>생산</span>
+</a>
+<a aria-current="false" class="erp-mobile-bottom-nav__item" data-foms-nav-id="shipment" href="/erp/shipment">
+<i aria-hidden="true" class="fas fa-truck-loading"></i>
+<span>출고</span>
+</a>
+<a aria-current="false" class="erp-mobile-bottom-nav__item" data-foms-nav-id="construction" href="/erp/construction/dashboard">
+<i aria-hidden="true" class="fas fa-hammer"></i>
+<span>시공</span>
+</a>
+<a aria-label="가구 견적 계산기" class="erp-mobile-bottom-nav__item" href="/wdcalculator">
+<i aria-hidden="true" class="fas fa-calculator"></i>
+<span>계산기</span>
+</a>
+<button aria-controls="erp-mobile-menu-drawer" aria-label="더보기 메뉴" class="erp-mobile-bottom-nav__item" data-bs-target="#erp-mobile-menu-drawer" data-bs-toggle="offcanvas" type="button">
+<i aria-hidden="true" class="fas fa-ellipsis-h"></i>
+<span>더보기</span>
+</button>
+</nav>
+<div aria-atomic="true" aria-live="polite" id="foms-alpine-toast-root" x-cloak="" x-data="">
+<div class="foms-alpine-toast" role="status" x-show="$store.fomsToast.visible" x-text="$store.fomsToast.message" x-transition.opacity=""></div>
+</div>
+</div>
+<div aria-labelledby="erp-mobile-menu-drawer-label" class="offcanvas offcanvas-bottom erp-mobile-menu-drawer" id="erp-mobile-menu-drawer" tabindex="-1">
+<div class="offcanvas-header">
+<div>
+<h2 class="offcanvas-title erp-mobile-menu-drawer__title" id="erp-mobile-menu-drawer-label">메뉴</h2>
+<p class="erp-mobile-menu-drawer__subtitle mb-0"></p>
+</div>
+<button aria-label="닫기" class="btn-close" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="offcanvas-body">
+<div class="erp-mobile-menu-drawer__grid">
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/drawing-workbench">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-drafting-compass"></i></span>
+<span class="erp-mobile-menu-drawer__label">도면</span>
+</a>
+<a aria-current="page" class="erp-mobile-menu-drawer__link is-active" href="/erp/production/home">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-industry"></i></span>
+<span class="erp-mobile-menu-drawer__label">생산</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/shipment">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-truck-loading"></i></span>
+<span class="erp-mobile-menu-drawer__label">출고</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/as">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-wrench"></i></span>
+<span class="erp-mobile-menu-drawer__label">AS</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/construction/dashboard">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-hammer"></i></span>
+<span class="erp-mobile-menu-drawer__label">시공</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link" href="/erp/completion">
+<span class="erp-mobile-menu-drawer__icon"><i aria-hidden="true" class="fas fa-clipboard-check"></i></span>
+<span class="erp-mobile-menu-drawer__label">완료</span>
+</a>
+<a aria-current="false" class="erp-mobile-menu-drawer__link erp-mobile-menu-drawer__link--naver position-relative" href="/admin/naver-ingest/triage">
+<span class="erp-mobile-menu-drawer__icon"><svg aria-hidden="true" class="foms-nav-mark foms-nav-mark--naver me-0" focusable="false" height="20" viewbox="0 0 24 24" width="20"><rect fill="#03C75A" height="24" rx="5" width="24"></rect><path d="M13.6 12.3 10.2 7.2H7.2v9.6h3.2v-5.1l3.4 5.1h3v-9.6h-3.2z" fill="#fff"></path></svg></span>
+<span class="erp-mobile-menu-drawer__label">네이버 수집</span>
+<span class="badge rounded-pill bg-danger position-absolute top-0 end-0 m-2" data-foms-nav-triage-badge="" hidden=""></span>
+</a>
+</div>
+<div class="erp-mobile-menu-drawer__account">
+<div class="erp-mobile-menu-drawer__account-id">
+<span class="erp-mobile-menu-drawer__account-name">시험반장</span>
+<span class="erp-mobile-menu-drawer__account-role">직원</span>
+</div>
+<nav aria-label="계정" class="erp-mobile-menu-drawer__account-links">
+<a class="erp-mobile-menu-drawer__account-link" href="/profile">
+<i aria-hidden="true" class="fas fa-user-cog"></i><span>내 정보</span>
+</a>
+<a class="erp-mobile-menu-drawer__account-link" href="/notices">
+<i aria-hidden="true" class="fas fa-bullhorn"></i><span>공지사항</span><span class="foms-notice-badge" data-foms-notice-unread="" hidden=""></span>
+</a>
+<form action="/logout" class="erp-mobile-menu-drawer__account-form" method="post">
+<input name="csrf_token" type="hidden" value=".eJwFwQEBACEIA8AuJuAFdcRxA_tH-LuRvcAK2HZ1XWYGFIRwH-Ysrbynp46RON8u88qwWF4hiOMHaWcSOw.-bKzyW8vmlxQOdI4I6Suj-iVe40"/>
+<button class="erp-mobile-menu-drawer__account-link erp-mobile-menu-drawer__account-link--danger" type="submit">
+<i aria-hidden="true" class="fas fa-sign-out-alt"></i><span>로그아웃</span>
+</button>
+</form>
+</nav>
+</div>
+<div class="foms-ui-zoom-row"><span class="foms-ui-zoom-row__label">화면 크기</span>
+<span aria-label="화면 크기" class="foms-ui-zoom foms-ui-zoom--drawer" data-foms-ui-zoom-ctl="" role="group">
+<button aria-label="화면 작게" class="foms-ui-zoom__btn" data-foms-ui-zoom-step="-1" title="화면 작게" type="button">−</button>
+<button aria-live="polite" class="foms-ui-zoom__now" data-foms-ui-zoom-reset="" title="화면 크기 — 누르면 100%" type="button">100%</button>
+<button aria-label="화면 크게" class="foms-ui-zoom__btn" data-foms-ui-zoom-step="1" title="화면 크게" type="button">+</button>
+</span>
+</div>
+<div aria-label="화면 테마" class="foms-theme-toggle" role="group">
+<span class="foms-theme-toggle__label">화면 테마</span>
+<div class="foms-theme-toggle__group">
+<button aria-pressed="false" class="foms-theme-toggle__btn" data-foms-theme-option="light" type="button">
+라이트
+</button>
+<button aria-pressed="false" class="foms-theme-toggle__btn" data-foms-theme-option="dark" type="button">
+다크
+</button>
+<button aria-pressed="false" class="foms-theme-toggle__btn" data-foms-theme-option="system" type="button">
+시스템
+</button>
+</div>
+</div>
+</div>
+</div>
+<dialog aria-labelledby="foms-search-overlay-title" class="foms-search-overlay" id="foms-search-overlay">
+<header class="foms-search-overlay__head">
+<button aria-label="닫기" class="foms-search-overlay__icon-btn" data-foms-search-close="" type="button">
+<i aria-hidden="true" class="fas fa-arrow-left"></i>
+</button>
+<div class="foms-search-overlay__input-wrap">
+<span class="visually-hidden" id="foms-search-overlay-title">통합 검색</span>
+<input autocomplete="off" class="foms-search-overlay__input" data-search-history-url="/erp/history/" enterkeyhint="search" hx-get="/api/foms/search/fragment" hx-include="#foms-search-group" hx-indicator="#foms-search-spinner" hx-target="#foms-search-results" hx-trigger="input changed delay:200ms" id="foms-search-input" name="q" placeholder="고객명, 전화번호, 주소, 주문번호..." type="search"/>
+<input id="foms-search-group" name="group" type="hidden" value="all"/>
+</div>
+<button aria-label="지우기" class="foms-search-overlay__icon-btn" data-foms-search-clear="" type="button">
+<i aria-hidden="true" class="fas fa-times"></i>
+</button>
+</header>
+<nav aria-label="검색 범주" class="foms-search-overlay__tabs" role="tablist">
+<button aria-selected="true" class="foms-search-overlay__tab is-active" data-group="all" role="tab" type="button">전체</button>
+<button aria-selected="false" class="foms-search-overlay__tab" data-group="customer" role="tab" type="button">고객</button>
+<button aria-selected="false" class="foms-search-overlay__tab" data-group="order" role="tab" type="button">주문</button>
+<button aria-selected="false" class="foms-search-overlay__tab" data-group="drawing" role="tab" type="button">도면</button>
+</nav>
+<div class="foms-search-overlay__body">
+<button class="foms-search-overlay__qr-scan" data-foms-qr-scan-open="" hidden="" type="button">
+<i aria-hidden="true" class="fas fa-qrcode"></i>
+<span>QR 스캔</span>
+</button>
+<div aria-hidden="true" class="foms-search-overlay__spinner htmx-indicator" id="foms-search-spinner">
+<span class="spinner-border spinner-border-sm" role="status"></span>
+</div>
+<section class="foms-search-overlay__recent" id="foms-search-recent">
+<h3 class="foms-search-overlay__section-title">최근 검색</h3>
+<ul class="foms-search-overlay__recent-list" id="foms-search-recent-list"></ul>
+</section>
+<section class="foms-search-overlay__results" hidden="" id="foms-search-results-wrap">
+<div class="foms-search-overlay__results-inner" id="foms-search-results"></div>
+</section>
+</div>
+</dialog>
+<div aria-labelledby="foms-order-timeline-sheet-title" class="offcanvas offcanvas-bottom foms-tl-sheet" data-foms-tl-sheet="" id="foms-order-timeline-sheet" tabindex="-1">
+<div class="offcanvas-header">
+<h5 class="offcanvas-title" id="foms-order-timeline-sheet-title"><i aria-hidden="true" class="fas fa-timeline"></i> 주문 진행</h5>
+<button aria-label="닫기" class="btn-close" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="offcanvas-body">
+<div data-foms-tl-sheet-body="">
+<div class="foms-tl-sheet__loading" data-foms-tl-sheet-loading="">불러오는 중...</div>
+</div>
+</div>
+</div>
+<section class="foms-prod-page" data-foms-prod-page-stage="제작완료" data-foms-prod-sheet-page="" data-order-id="24">
+<header class="foms-prod-page__bar">
+<a class="foms-prod-page__back" data-foms-prod-back="" href="/erp/production/home"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></svg>생산</a>
+<h1 class="foms-prod-page__title">시험손님재제작끝 <small>#24</small><span class="foms-prod-page__title-prod"> · 붙박이장, 화장대</span></h1>
+<span class="foms-prod-page__due">시공 12/9 (수)</span>
+<span class="foms-prod-page__sp"></span>
+<button aria-controls="erp-mobile-notification-sheet" aria-expanded="false" aria-haspopup="dialog" aria-label="알림" class="foms-prod-page__btn foms-prod-page__bell" data-foms-notif-open="" title="알림" type="button"><i aria-hidden="true" class="fas fa-bell"></i><span aria-hidden="true" class="foms-prod-page__bell-badge" data-foms-notif-badge="" hidden="">0</span></button><button aria-pressed="false" class="foms-prod-page__btn foms-floor-sound is-locked" data-foms-floor-sound="" data-foms-urgent-sound-toggle="" type="button"><i aria-hidden="true" class="fas fa-volume-up"></i><span data-foms-floor-sound-label="">소리 켜기</span></button>
+<a class="foms-prod-page__btn foms-prod-page__btn--ghost" href="/erp/orders/24/mobile">상세</a>
+</header>
+<div class="foms-prod-page__body">
+<div class="foms-prod-page__dwg" data-foms-sheet-dwg="">
+<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap="">도면 1 / 2 · 붙박이장</p>
+<button aria-label="도면 크게 보기" class="foms-prod-page__main-btn" data-foms-sheet-dwg-open="" type="button">
+<img alt="시험손님재제작끝 1.png" class="foms-prod-page__main" data-foms-sheet-dwg-main="" decoding="async" src="/api/files/view/orders/24/drawing/1.png"/>
+</button>
+<button aria-label="이전 도면" class="foms-prod-page__nav foms-prod-page__nav--prev" data-foms-sheet-dwg-prev="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></svg></button>
+<button aria-label="다음 도면" class="foms-prod-page__nav foms-prod-page__nav--next" data-foms-sheet-dwg-next="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></svg></button>
+<div class="foms-prod-page__thumbs" data-foms-sheet-dwg-thumbs="">
+<button aria-label="도면 1 붙박이장" class="foms-prod-page__th is-on" data-foms-erp-attachment-download-url="/api/files/download/orders/24/drawing/1.png" data-foms-erp-attachment-label="시험손님재제작끝 1.png" data-foms-erp-attachment-view-url="/api/files/view/orders/24/drawing/1.png" data-foms-sheet-dwg-no="1" data-foms-sheet-dwg-th="0" data-foms-sheet-dwg-title="붙박이장" type="button">
+<img alt="" decoding="async" loading="lazy" src="/api/files/thumb/orders/24/drawing/1.png"/><span>1</span>
+</button>
+<button aria-label="도면 2 화장대" class="foms-prod-page__th" data-foms-erp-attachment-download-url="/api/files/download/orders/24/drawing/2.png" data-foms-erp-attachment-label="시험손님재제작끝 2.png" data-foms-erp-attachment-view-url="/api/files/view/orders/24/drawing/2.png" data-foms-sheet-dwg-no="2" data-foms-sheet-dwg-th="1" data-foms-sheet-dwg-title="화장대" type="button">
+<img alt="" decoding="async" loading="lazy" src="/api/files/thumb/orders/24/drawing/2.png"/><span>2</span>
+</button>
+</div>
+</div>
+<div class="foms-prod-page__side">
+<div class="foms-prod-page__side-scroll">
+<section aria-label="공정" class="foms-prod-page__box" data-foms-sheet-parts='{"parts": {"assemble": {"done": true, "done_n": 2, "left_n": 0, "total_n": 2, "uses_cards": false, "via": null}, "cut": {"done": true, "done_n": 2, "left_n": 0, "total_n": 2, "uses_cards": false, "via": null}, "edge": {"done": true, "done_n": 2, "left_n": 0, "total_n": 2, "uses_cards": false, "via": null}, "inspect": {"done": true, "done_n": 2, "left_n": 0, "total_n": 2, "uses_cards": false, "via": null}}, "per_sheet": "\ub3c4\uba74\uc774 \uc788\ub294 \uc8fc\ubb38\uc740 [\ub3c4\uba74\uc73c\ub85c \ubcf4\uae30]\uc5d0\uc11c \uc644\ub8cc\ud574 \uc8fc\uc138\uc694.", "sheets": 2}'>
+<h2 class="foms-prod-page__h">공정 <small data-foms-sheet-steps-count="">3/3</small></h2>
+<div class="foms-prod-page__steps">
+<button aria-pressed="true" class="foms-prod-page__step is-done is-hand" data-foms-sheet-step="cut" type="button">
+<i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></i>
+<span>재단</span> <small class="fpp-note is-ok" data-foms-sheet-cardnote="" data-foms-sheet-step-meta="">완료 · 시험반장 12/15 12:00 · 작업 시트에서 완료</small>
+</button><a class="foms-prod-page__step is-view is-line" data-foms-sheet-hand-after="cut" data-foms-sheet-line="cut" hidden="" href="/erp/production/home?tab=parts&amp;part=cut&amp;order=24"><span>재단</span> <small class="fpp-note is-miss">미정</small></a>
+<button aria-pressed="true" class="foms-prod-page__step is-done is-hand" data-foms-sheet-step="assemble" type="button">
+<i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></i>
+<span>조립</span> <small class="fpp-note is-ok" data-foms-sheet-cardnote="" data-foms-sheet-step-meta="">완료 · 시험반장 12/15 12:00 · 작업 시트에서 완료</small>
+</button><a class="foms-prod-page__step is-view is-line" data-foms-sheet-hand-after="assemble" data-foms-sheet-line="assemble" hidden="" href="/erp/production/home?tab=parts&amp;part=assemble&amp;order=24"><span>조립</span> <small class="fpp-note is-miss">미정</small></a>
+<button aria-pressed="true" class="foms-prod-page__step is-done is-hand" data-foms-sheet-step="inspect" type="button">
+<i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></i>
+<span>검수</span> <small class="fpp-note is-ok" data-foms-sheet-cardnote="" data-foms-sheet-step-meta="">완료 · 시험반장 12/15 12:00 · 작업 시트에서 완료</small>
+</button><a class="foms-prod-page__step is-view is-line" data-foms-sheet-hand-after="inspect" data-foms-sheet-line="inspect" hidden="" href="/erp/production/home?tab=parts&amp;part=inspect&amp;order=24"><span>검수</span> <small class="fpp-note is-miss">미정</small></a>
+</div>
+<p class="fpp-stepmsg" data-foms-sheet-stepmsg="" hidden="" role="status"></p>
+<p class="foms-prod-page__defect-recent" data-foms-sheet-defect-recent="" hidden=""></p>
+</section>
+<section aria-label="만들 것" class="foms-prod-page__box">
+<h2 class="foms-prod-page__h">만들 것 <small>총 자수 11.0</small></h2>
+<ul class="foms-prod-page__items">
+<li class="foms-prod-page__item"><span>붙박이장</span><span>W2400 × H2300 · 1</span></li><li class="foms-prod-page__item"><span>화장대</span><span>W900 × H750 · 1</span></li>
+</ul>
+<p class="foms-prod-page__clr">흰색</p>
+</section>
+<section aria-label="고객" class="foms-prod-page__box">
+<h2 class="foms-prod-page__h">고객</h2>
+<div class="foms-prod-page__row">
+<div class="foms-prod-page__v">시험손님재제작끝<small>010-0000-0000</small></div>
+<a class="foms-prod-page__btn" href="tel:01000000000"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path></svg>전화</a>
+</div>
+<div class="foms-prod-page__row">
+<div class="foms-prod-page__v foms-prod-page__v--addr">서울 어딘가 1<small>실측 - · 시공 12/9 (수) · 시공팀 시험시공</small></div>
+<a class="foms-prod-page__btn" href="https://map.kakao.com/?q=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201" rel="noopener" target="_blank"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>지도</a>
+</div>
+</section>
+</div>
+<div class="foms-prod-page__foot" data-foms-sheet-defect="">
+<div class="foms-prod-page__pair">
+<button aria-haspopup="dialog" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-defect-name="시험손님재제작끝" data-foms-defect-open="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"></path><path d="M12 10v5M12 18h.01"></path></svg>불량 알리기</button>
+<button class="foms-prod-page__btn" data-hold-active="0" data-hold-reason="" data-order-id="24" data-tablet-sheet-action="production-hold" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></svg>보류</button><button aria-label="패킹 체크 열기" class="foms-prod-page__btn foms-pk-prod" data-foms-packing-trigger="" data-order-id="24" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z"></path><path d="m3 7.5 9 4.5 9-4.5M12 12v9"></path></svg><span>패킹</span><span class="foms-packing-badge" data-foms-packing-badge="" hidden=""></span></button>
+<div aria-labelledby="foms-packing-sheet-title" class="offcanvas offcanvas-bottom foms-packing-sheet" data-foms-packing-sheet="" id="foms-packing-sheet" tabindex="-1">
+<div class="offcanvas-header">
+<div>
+<h5 class="offcanvas-title" id="foms-packing-sheet-title">출고 패킹</h5>
+<p class="mb-0 small text-muted" data-foms-packing-subtitle="">제품별 패킹 항목을 체크하세요.</p>
+<p class="mb-0 small foms-packing-departed" data-foms-packing-departed="" hidden="" role="status"></p>
+</div>
+<button aria-label="닫기" class="btn-close" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="offcanvas-body">
+<div class="foms-packing-summary" data-foms-packing-summary="">
+<span class="foms-packing-summary__count" data-foms-packing-count="">0 / 0</span>
+<span class="foms-packing-summary__done" data-foms-packing-done="" hidden="">전체 완료</span>
+</div>
+<div class="foms-packing-loading" data-foms-packing-loading="" hidden="">불러오는 중...</div>
+<div class="alert alert-danger d-none foms-packing-error" data-foms-no-autodismiss="" data-foms-packing-error="" role="alert"></div>
+<ul aria-label="패킹 체크리스트" class="foms-packing-list" data-foms-packing-list=""></ul>
+<template data-foms-packing-issue-template="">
+<div class="foms-packing-row__issue">
+<button aria-expanded="false" class="foms-packing-row__issue-btn" data-foms-packing-issue-toggle="" type="button">누락 신고</button>
+<div aria-label="누락 사유 선택" class="foms-packing-issue-chips" data-foms-packing-issue-chips="" hidden="" role="group">
+<button class="foms-packing-issue-chip" data-foms-packing-issue-chip="missing" type="button">미입고</button>
+<button class="foms-packing-issue-chip" data-foms-packing-issue-chip="damaged" type="button">파손</button>
+<button class="foms-packing-issue-chip" data-foms-packing-issue-chip="short" type="button">수량 부족</button>
+</div>
+</div>
+</template>
+<form autocomplete="off" class="foms-packing-add" data-foms-packing-add="">
+<input aria-label="추가 항목 이름" class="form-control foms-packing-add__label" name="label" placeholder="항목 추가 (예: 상판 유리)" type="text"/>
+<input aria-label="수량" class="form-control foms-packing-add__qty" min="1" name="qty" step="1" type="number" value="1"/>
+<button class="foms-btn foms-btn--secondary foms-btn--sm foms-packing-add__btn" type="submit">추가</button>
+</form>
+<div class="foms-packing-actions">
+<button aria-live="polite" class="foms-btn foms-btn--primary foms-packing-depart" data-armed="false" data-foms-packing-depart="" disabled="" type="button">
+<span data-foms-packing-depart-label="">상차 완료 → 출발 보고</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="foms-prod-page__acts">
+<button class="foms-prod-page__btn foms-prod-page__btn--ghost" data-order-id="24" data-tablet-sheet-action="production-uncomplete" type="button">완료 취소</button>
+<button class="foms-prod-page__btn foms-prod-page__btn--pri" data-order-id="24" data-tablet-sheet-action="production-rework" type="button">수정 제작</button>
+</div>
+<div class="foms-prod-page__statusrow">
+<p aria-live="polite" class="foms-prod-page__status" data-foms-sheet-status=""></p>
+<span class="foms-prod-page__net is-ok" data-foms-sheet-net="">연결 좋음</span>
+</div>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="foms-reason-sheet fpp-confirm fpp-rwk" data-foms-rework-pick="drawings" hidden="">
+<div class="foms-reason-sheet__backdrop" data-foms-rework-close=""></div>
+<div aria-labelledby="foms-rework-pick-title" aria-modal="true" class="foms-reason-sheet__panel" role="dialog">
+<div class="foms-reason-sheet__head"><h2 class="foms-reason-sheet__title" id="foms-rework-pick-title">다시 만들 도면을 골라 주세요</h2></div>
+<div aria-labelledby="foms-rework-pick-title" class="fpp-rwk__list" role="group">
+<button aria-pressed="false" class="fpp-rwk__row" data-foms-rework-item="orders/24/drawing/1.png" data-foms-rework-word="1" type="button">
+<img alt="" decoding="async" loading="lazy" src="/api/files/thumb/orders/24/drawing/1.png"/>
+<span class="fpp-rwk__name"><b>도면 1/2</b> · 붙박이장</span>
+<i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></i>
+</button>
+<button aria-pressed="false" class="fpp-rwk__row" data-foms-rework-item="orders/24/drawing/2.png" data-foms-rework-word="2" type="button">
+<img alt="" decoding="async" loading="lazy" src="/api/files/thumb/orders/24/drawing/2.png"/>
+<span class="fpp-rwk__name"><b>도면 2/2</b> · 화장대</span>
+<i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></i>
+</button>
+</div>
+<p class="fpp-stepmsg" data-foms-rework-msg="" hidden="" role="status"></p>
+<div class="foms-reason-sheet__actions">
+<button class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-rework-close="" type="button">닫기</button>
+<button class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-rework-next="" disabled="" type="button">다음</button>
+</div>
+<p class="fpp-rwk__hint" data-foms-rework-hint="">다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.</p>
+</div>
+</div>
+</section>
+<div aria-hidden="true" class="foms-reason-sheet" data-foms-reason-sheet="" hidden="">
+<div class="foms-reason-sheet__backdrop" data-foms-reason-close=""></div>
+<div aria-labelledby="foms-reason-sheet-title" aria-modal="true" class="foms-reason-sheet__panel" role="dialog">
+<div class="foms-reason-sheet__head">
+<h2 class="foms-reason-sheet__title" data-foms-reason-title="" id="foms-reason-sheet-title">사유 입력</h2>
+<button aria-label="닫기" class="foms-reason-sheet__close" data-foms-reason-close="" type="button">
+<i aria-hidden="true" class="fas fa-xmark"></i>
+</button>
+</div>
+<p class="foms-reason-sheet__notice" data-foms-reason-notice="" hidden=""></p>
+<fieldset class="foms-reason-sheet__reasons" data-foms-reason-list="" hidden="">
+<legend class="foms-reason-sheet__legend">사유 선택</legend>
+</fieldset>
+<label class="foms-reason-sheet__field">
+<span class="foms-reason-sheet__label" data-foms-reason-detail-label="">상세 사유 (선택)</span>
+<textarea class="foms-reason-sheet__detail" data-foms-reason-detail="" maxlength="500" placeholder="필요하면 자세한 내용을 적어 주세요" rows="3"></textarea>
+</label>
+<p class="foms-reason-sheet__error" data-foms-reason-error="" hidden="" role="alert"></p>
+<div class="foms-reason-sheet__actions">
+<button class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-reason-close="" type="button">취소</button>
+<button class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-reason-submit="" type="button">확인</button>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="foms-reason-sheet fpp-confirm" data-foms-sheet-confirm="" hidden="">
+<div class="foms-reason-sheet__backdrop" data-foms-sheet-confirm-no=""></div>
+<div aria-describedby="foms-sheet-confirm-body" aria-labelledby="foms-sheet-confirm-title" aria-modal="true" class="foms-reason-sheet__panel" role="dialog">
+<div class="foms-reason-sheet__head"><h2 class="foms-reason-sheet__title" data-foms-sheet-confirm-title="" id="foms-sheet-confirm-title">확인</h2></div>
+<p class="fpp-confirm-body" data-foms-sheet-confirm-body="" id="foms-sheet-confirm-body"></p>
+<div class="foms-reason-sheet__actions">
+<button class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-sheet-confirm-no="" type="button">취소</button>
+<button class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-sheet-confirm-yes="" type="button">완료</button>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="foms-reason-sheet fdr" data-foms-defect-report="" hidden="">
+<div class="foms-reason-sheet__backdrop" data-foms-defect-report-close=""></div>
+<div aria-describedby="foms-defect-report-who" aria-labelledby="foms-defect-report-title" aria-modal="true" class="foms-reason-sheet__panel" role="dialog">
+<div class="foms-reason-sheet__head">
+<h2 class="foms-reason-sheet__title" id="foms-defect-report-title">불량 알리기</h2>
+<button aria-label="닫기" class="foms-reason-sheet__close" data-foms-defect-report-close="" type="button"><i aria-hidden="true" class="fas fa-xmark"></i></button>
+</div>
+<p class="fdr-who" data-foms-defect-report-who="" id="foms-defect-report-who"></p>
+<p class="foms-reason-sheet__label" id="foms-defect-report-reason">어떤 불량인가요?</p>
+<div aria-labelledby="foms-defect-report-reason" class="fdr-chips" role="group"><button aria-pressed="false" class="fdr-chip" data-foms-defect-report-reason="자재 불량" type="button">자재 불량</button><button aria-pressed="false" class="fdr-chip" data-foms-defect-report-reason="가공 오류" type="button">가공 오류</button><button aria-pressed="false" class="fdr-chip" data-foms-defect-report-reason="파손" type="button">파손</button><button aria-pressed="false" class="fdr-chip" data-foms-defect-report-reason="기타" type="button">기타</button></div>
+<div class="fdr-photo">
+<button class="fdr-pick" data-foms-defect-report-pick="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>사진 넣기</button>
+<input accept="image/*" data-foms-defect-report-file="" data-foms-no-capture="" hidden="" type="file"/>
+<span class="fdr-prev" data-foms-defect-report-preview="" hidden=""><img alt="넣은 사진" data-foms-defect-report-img=""/><button class="fdr-drop" data-foms-defect-report-drop="" type="button">빼기</button></span>
+</div>
+<label class="foms-reason-sheet__field"><span class="foms-reason-sheet__label">메모</span><input autocomplete="off" class="foms-reason-sheet__detail fdr-memo" data-foms-defect-report-memo="" enterkeyhint="done" maxlength="100" placeholder="한 줄로 적어 주세요 (안 적어도 돼요)" type="text"/></label>
+<p class="foms-reason-sheet__error" data-foms-defect-report-error="" hidden="" role="alert"></p>
+<div class="foms-reason-sheet__actions">
+<button class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-defect-report-close="" type="button">닫기</button>
+<button aria-disabled="true" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-defect-report-send="" type="button">알리기</button>
+</div>
+</div>
+</div>
+</div>
