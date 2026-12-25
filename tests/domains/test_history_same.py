@@ -20,7 +20,7 @@ from db import db_session, engine
 from foms.platform import area_switch
 from foms.services import context_processors
 from foms.services.common import dashboard_cache, menu_choice
-from foms.services.common.fragment_revalidation import SHADOW_KEY_PREFIX
+from foms.services.common.fragment_revalidation import SHADOW_HEADER, SHADOW_KEY_PREFIX
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderAttachment, OrderFreelancerLink, PartnerOrg
 from tests.domains.test_auth_finance import _login, _make_user
@@ -313,6 +313,29 @@ def test_shell_piece_is_the_same(client, ask, world) -> None:
     piece = f"{URL}?stage=MEASURE&view=fragment"
     assert "ETag" in dict(ask(piece, **{"X-FOMS-ERP-SHELL": "1"}).headers)
     assert ask(piece, **{"X-FOMS-ERP-SHELL": "1", "If-None-Match": OWN_TAG}).status in (200, 304)
+
+
+def test_shell_piece_key_is_the_same(client, ask, world, monkeypatch) -> None:
+    """조각이 그대로인지 가리는 열쇠. 주소의 값 하나하나와 '내 담당'이 들어 있어, 담아 두는 이름까지 옛것과 같다."""
+    _log_in(client, world, "STAFF", "SALES")
+    addresses = (
+        "search=김가나&from_dashboard=1", "q=김가나&from_search=1", "date_from=2026-03-01", "date_to=2026-03-02",
+        "stage=MEASURE&mine=1", "stage=MEASURE&mine=0", f"stage=MEASURE&partner_org={world['partner']}",
+    )
+    for address in addresses:
+        assert SHADOW_HEADER in dict(ask(f"{URL}?{address}&view=fragment", **{"X-FOMS-ERP-SHELL": "1"}).headers), address
+    # 모르는 값이 섞이면 열쇠를 만들지 않고, 지켜보기를 끄면 아무것도 붙이지 않는다.
+    assert SHADOW_HEADER not in dict(ask(f"{URL}?stage=MEASURE&몰라=1&view=fragment", **{"X-FOMS-ERP-SHELL": "1"}).headers)
+    monkeypatch.delenv("FOMS_FRAGMENT_SHADOW_REVALIDATION_ENABLED")
+    assert SHADOW_HEADER not in dict(ask(f"{URL}?{addresses[2]}&view=fragment", **{"X-FOMS-ERP-SHELL": "1"}).headers)
+
+
+@pytest.mark.parametrize("role, team", [("ADMIN", None), ("STAFF", "SALES")])
+def test_team_in_the_address_is_the_same(client, ask, world, role, team) -> None:
+    """주문 화면에 있는지 볼 때, 주소의 팀은 관리자에게는 듣지 않고 직원에게만 듣는다."""
+    _log_in(client, world, role, team)
+    for wanted in ("CS", "SALES", "DRAWING", "PRODUCTION"):
+        ask(f"{URL}?q=김가나&team={wanted}&mine=0")
 
 
 def test_new_code_reads_what_old_code_stored(client, ask, world) -> None:

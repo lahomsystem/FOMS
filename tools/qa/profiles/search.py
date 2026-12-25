@@ -36,7 +36,7 @@ PROFILE = AreaProfile(
     unseen=("class", "style", "hidden"),
     fixture="board",
     tests="search.txt",
-    away="/erp/history/",
+    away="/admin",  # 검색 창은 셸이 있는 화면이면 어디에나 있어, 창이 없는 관리 화면으로 떠난다
     api=(
         ApiRun("read", "search_read.txt"),
         ApiRun("read-new-year", "search_read.txt", NEW_YEAR),
