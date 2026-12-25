@@ -15,13 +15,13 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 <link rel="stylesheet" href="{{ asset_url('dist/settlement.css') }}">
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('dist/settlement-channel.css') }}">{% endif %}
 {% if area_is_new('commission') %}<link rel="stylesheet" href="{{ asset_url('dist/commission.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">{% endif %}
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
+{% if area_is_new('crew_pay') %}<link rel="stylesheet" href="{{ asset_url('dist/crew-pay.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-dialogs.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-issues.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-charts.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-settings.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">{% endif %}
 <div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% set erp_sub_nav_active = 'settlement' %}
@@ -171,7 +171,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 
     <div {{ pane_attrs('installer-pay') }} hidden>
       <div class="s-pane-mount" id="foms-settle-installer-pay-mount">
-        {% include 'cs/partials/settlement_installer_pay_body.html' %}
+        {% if area_is_new('crew_pay') %}{% include 'crew_pay/tab.html' %}{% else %}{% include 'cs/partials/settlement_installer_pay_body.html' %}{% endif %}
       </div>
     </div>
 
@@ -188,7 +188,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 <script src="{{ asset_url('js/settlement/commission-closing-detail.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-peek.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>{% endif %}
-<script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
+{% if area_is_new('crew_pay') %}<script src="{{ asset_url('dist/crew-pay.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-core.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-settings-rules.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-settings.js') }}" defer></script>
@@ -222,4 +222,4 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 {# remake 는 앞 파일들의 함수를 감싸므로 그 뒤에, url 은 화면을 여는 table 앞에 싣는다. #}
 <script src="{{ asset_url('js/settlement/installer-pay-detail-remake.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-url.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/installer-pay-table.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-table.js') }}" defer></script>{% endif %}

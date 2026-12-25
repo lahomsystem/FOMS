@@ -18,7 +18,7 @@
 | R6-c8 폰 내 시공비 | 끝 |
 | R6-c6 시공비 탭 뼈대 | 끝. 남은 조각의 지도는 `crew-pay-tab-map.md` |
 | R6-c7 시공비 탭 나머지 | 하는 중 |
-| R6-x1 갈림 줄 | 수수료는 끝, 시공비는 조각이 다 들어온 뒤 |
+| R6-x1 갈림 줄 | 끝 |
 | R6-z3 화면 검토 | 아직 |
 
 ## 서버를 견준 결과
@@ -68,10 +68,12 @@
 |---|---|---|
 | `templates/cs/partials/settlement_dashboard_body.html` | `commission` | CSS 24 · 몸통 505 · 스크립트 529~536 |
 | `templates/settlement/body.html` | `commission` | CSS 17 · 몸통 168 · 스크립트 183~190 |
+| `templates/cs/partials/settlement_dashboard_body.html` | `crew_pay` | CSS 25~31 · 몸통 513 · 스크립트 538~573 |
+| `templates/settlement/body.html` | `crew_pay` | CSS 18~24 · 몸통 174 · 스크립트 191~225 |
 
 ## 남은 것
 
-- 시공비 탭의 나머지 조각을 옮기고 시공비 갈림 줄을 넣는다.
+- 시공비 탭에서 남은 조각은 내역 창 하나다. 들어오기 전에는 `crew_pay` 를 켜도 이름을 눌렀을 때 창이 열리지 않는다.
 - 그다음 화면 검토, 두 스위치의 `area_gate.py`, 옛것과 새것 견주기를 모두 돌린다.
 
 ## 안내서에서 막히거나 모호했던 것
