@@ -18,7 +18,6 @@ frontend/shell/side-sheet.ts	태블릿 · PC 옆 창의 공용 틀	frontend/ship
 tools/qa/follow_old.py (이름은 어림)	옮긴 표마다 옛 글의 지문을 적어 두고, 옛 코드가 바뀌었는데 새 코드가 안 바뀌면 CI 가 빨개지게 한다(12-25 사장님이 정하신 것). 손 안 댄 함수는 same_code · same_script 로 바로 견주고, 손으로 나눈 함수 · 템플릿 · CSS 는 지문으로 본다	모든 구역. 출고는 15일에 커밋 104개가 들어와 가장 급하다	tools/qa/same_code.py · same_script.mjs · same_styles.py(지금은 사람이 돌릴 때만 본다)
 tools/qa/move_script.mjs 미리 보기	쓰지 않고 표가 맞는지만 보는 길(파이썬 쪽 move_code.py 는 있다)	화면 작업 모두	tools/qa/move_code.py(--write 를 붙이지 않으면 쓰지 않는다)
 tools/qa/move_code.py: 한 옛 파일을 두 표가 나눠 옮길 때	다른 표가 가져간 같은 파일의 이름도 keep_calling 대로 새 자리를 부르게	R15-s1 · R15-a3(settings.py 를 둘이 나눈다)	지금은 옛 자리를 그대로 부르는 줄이 남아 손으로 고친다
-foms.core.settings:write_setting 의 description 인자	설정 줄의 설명 칸을 옛것처럼 적는다. 지금은 못 적어 새 줄의 설명이 비어 있다(읽는 코드는 찾지 못했다)	ship_setup 설정 저장 · 로고 저장	foms/services/shipment/orderer_logos.py
 foms.core.threads:as_completed	함께 돌린 일을 끝난 차례로 받는다. 지금은 SimpleQueue 로 대신했다(급하지 않음)	ship_recommend 의 좌표 찾기	foms/api/shipment/recommendations.py
 tests/conftest.py: 시험마다 비우는 캐시	`as_tab_access._CACHE` 와 `asset_urls._WARNED_MISSING` 도 시험마다 비운다. 지금은 앞 시험의 값이 남아 시험 차례에 따라 결과가 달라질 수 있다(급하지 않음)	ship_board 견줌 시험	지금은 시험 안에서 직접 비운다
 foms.core.company: 기본 발주사 로고 목록	로고를 한 번도 저장하지 않은 회사에 보여 줄 기본 세 줄(열쇠 · 이름 · 그림 파일)을 회사 설정에서 받는다. 세 줄 가운데 하나는 사람 이름이라 새 코드에 적어 두면 안 되는데, 화면에 그대로 나오는 값이라 지어낸 이름으로 바꾸면 옛 화면과 달라진다	R15-s1	foms/areas/ship_setup/service/logos.py 의 SEED_ENTRIES
