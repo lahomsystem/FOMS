@@ -1132,7 +1132,7 @@ def test_ctower_topbar_wired_into_dashboard_main_cohort_gated() -> None:
     assert "erp-dashboard-orders" in body, "orders 컨테이너 페이지 스코프 클래스 부재"
     assert (
         "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces %} "
-        "{% include 'orders/partials/tablet_dashboard_topbar.html' %}"
+        f"{{% include '{board_paths.TABLET_TOPBAR_TEMPLATE}' %}}"
     ) in body
 
 
@@ -1261,7 +1261,7 @@ def test_tqgrid_wired_into_dashboard_main_cohort_gated() -> None:
     body = _norm(_read(ORDERS_DASHBOARD_MAIN))
     assert (
         "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces %} "
-        "{% include 'orders/partials/tablet_workqueue_grid.html' %}"
+        f"{{% include '{board_paths.TABLET_GRID_TEMPLATE}' %}}"
     ) in body
 
 

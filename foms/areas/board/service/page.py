@@ -23,7 +23,7 @@ from foms.areas.board.service.summary import (
     compute_unassigned_intake_order_ids,
 )
 from foms.areas.board.service.tower import build_mobile_control_tower
-from foms.services.common.dashboard_cache import (
+from foms.core.cache import (
     TTL_ATTACHMENT_COUNT_MAP,
     TTL_SUMMARY_COUNTS,
     build_dashboard_cache_key,

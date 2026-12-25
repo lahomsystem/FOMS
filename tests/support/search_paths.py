@@ -41,7 +41,9 @@ _PATCHES = {
 _FILES = {
     "OVERLAY_TEMPLATE": ("partials/shared/foms_search_overlay.html", "search/overlay.html"),
     "RESULTS_TEMPLATE": ("partials/shared/foms_search_results_partial.html", "search/results.html"),
+    "OVERLAY_SCRIPT_LINK": ("js/foms/search.js", "dist/search.js"),
     "OVERLAY_SCRIPT": ("js/foms/search.js", "../frontend/search/overlay.ts"),
+    "OVERLAY_CSS_LINK": ("css/components/foms-search-overlay.css", "dist/search.css"),
     "OVERLAY_CSS": ("css/components/foms-search-overlay.css", "../frontend/search/css/overlay.css"),
 }
 

@@ -9,7 +9,7 @@ from typing import Any
 
 from foms.areas.board.queries.tower import remaining_units_by_day
 from foms.services.auth.freelancer_lists import is_list_freelancer
-from foms.services.common.dashboard_cache import (
+from foms.core.cache import (
     TTL_SUMMARY_COUNTS,
     build_dashboard_cache_key,
     get_or_compute_dashboard_slice,

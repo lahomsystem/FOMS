@@ -13,7 +13,7 @@ from foms.areas.history.queries.history import (
 )
 from foms.areas.history.schemas.history import HistoryAsk, HistoryPage
 from foms.core.order_doc import read_doc
-from foms.services.common.dashboard_cache import (
+from foms.core.cache import (
     KEY_VERSION,
     TTL_PANEL_ROWS,
     build_dashboard_cache_key,

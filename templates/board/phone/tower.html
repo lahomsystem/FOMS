@@ -1,9 +1,9 @@
 {# 휴대폰 첫 화면의 숫자와 달력.
 #}{# 모바일 홈 — 오퍼레이션 컨트롤 타워 (tower_mode 전용).
-   데이터: control_tower (foms.services.orders.dashboard_control_tower), process_steps.
+   데이터: control_tower, process_steps.
    레이아웃: 월간 현장 달력 → 오늘 요약 → 위험 레이더 → 내것/신규 → (접힘)파이프라인.
-   날짜 칸·[오늘 목록] → 그날 현장 시트(/dashboard/field-ops swap). 근거 docs/specs/2026-10-14-mobile-home-month-calendar_SPEC.md
-   CSS: dashboard-control-tower.css — foms-mobile-surfaces 묶음(조각을 갈아 끼울 때 맨 화면이 번쩍이지 않게). #}
+   날짜 칸·[오늘 목록] → 그날 현장 시트(/dashboard/field-ops swap).
+   CSS: dist/board-phone.css — foms-mobile-surfaces 묶음(조각을 갈아 끼울 때 맨 화면이 번쩍이지 않게). #}
 
 {% set ct = control_tower %}
 {% set _stage_mod = {'주문접수':'received','실측':'measure','도면':'drawing','고객컨펌':'confirm','생산':'production','시공':'construction','완료':'completed','CS':'cs','AS처리':'cs'} %}
@@ -85,8 +85,7 @@
     </section>
   </div>
 
-  {# (C-2) 달력 칸 색 기준 — 관리자·팀장만. 회사 공통 한 벌(/dashboard/calendar-colors).
-     근거 docs/specs/2026-10-14-mobile-calendar-amount-colors_SPEC.md #}
+  {# 달력 칸 색 기준 — 관리자·팀장만. 회사 공통 한 벌(/dashboard/calendar-colors). #}
   {% if calendar_colors_editable %}
   <div class="foms-tower__sheet foms-tower__sheet--mini" hidden
        data-foms-colors-sheet
@@ -156,7 +155,7 @@
         <span class="foms-tower__quick-num">{{ ct.inbound_count }}</span>
         <span class="foms-tower__quick-label">신규 접수 대기</span>
       </a>
-      {#- AI 제안 승인 대기(접목판 판 ④ — 설계서 2026-11-14-foms-graft 6절): 전역 스위치가 켜졌을 때만 빈 자리(숨김). 수 · 할 일
+      {#- AI 제안 승인 대기: 전역 스위치가 켜졌을 때만 빈 자리(숨김). 수 · 할 일
           이름은 graft-cells.js 가 /api/erp-actions/badge 로 채운다(0 이면 숨김). 꺼지면 한 글자도 안 나간다. #}
       {%- if graft_cell_slot('mobile') %}
       <a class="foms-tower__quick-card foms-graft-tile" href="{{ url_for('brain_web.index', tab='inbox') }}" data-graft-tile data-foms-erp-no-shell hidden>

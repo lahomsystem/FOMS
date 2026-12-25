@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EARLY = ROOT / "templates/partials/shared/erp_mobile_early_tap.html"
 APP_SHELL = ROOT / "templates/partials/shared/foms_app_shell.html"
 SHELL_JS = ROOT / "static/js/runtime/erp-mobile-shell.js"
-SEARCH_JS = ROOT / f"static/{search_paths.OVERLAY_SCRIPT}"
+SEARCH_JS = ROOT / "static/js/foms/search.js"  # 옛 스크립트의 글을 본다. 새것은 tests/frontend/search 가 눌러 본다.
 _NODE = shutil.which("node")
 _SCRIPT_RE = re.compile(r'<script data-foms-run-once="erp-mobile-early-tap">(.*?)</script>', re.S)
 
@@ -43,7 +43,7 @@ def test_early_tap_is_inline_right_after_bottom_nav() -> None:
     shell = _read(APP_SHELL)
     nav = shell.index("erp_mobile_bottom_nav.html")
     early = shell.index("erp_mobile_early_tap.html")
-    assert nav < early < shell.index("htmx_layout.html") < shell.index(search_paths.OVERLAY_SCRIPT)
+    assert nav < early < shell.index("htmx_layout.html") < shell.index(search_paths.OVERLAY_SCRIPT_LINK)
     html = _read(EARLY)
     assert "<script src" not in html and "src=" not in html.split("<script", 1)[1].split(">", 1)[0]
     js = _early_js()

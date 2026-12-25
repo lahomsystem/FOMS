@@ -242,7 +242,7 @@ def test_gate_matches_hiding_css_and_recovery_marker(_path, tpl, pc_mark, _table
     gate_at = code.index(GATE)
     nxt = code[gate_at:]
     first_tag = re.search(r"<div class=\"[^\"]+\"|\{% include '[^']+' %\}", nxt).group(0)
-    assert first_tag in (pc_mark.rstrip(">"), pc_mark) or "dashboard_grid.html" in first_tag, first_tag
+    assert first_tag in (pc_mark.rstrip(">"), pc_mark) or board_paths.GRID_TEMPLATE in first_tag, first_tag
     # 같은 템플릿에 되돌림 표식(모바일 표면 생략)이 짝으로 있다.
     assert "partials/shared/mobile_surface_omitted_marker.html" in code
     # 은닉 CSS 는 코호트 · 태블릿 가로 식 하나 아래에서 PC 큐를 끈다.

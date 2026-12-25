@@ -107,6 +107,27 @@ test('카드가 없는 답이 오면 한 쪽 넘긴다', async () => {
   expect(root.dataset.nextPage).toBe('3');
 });
 
+test('오류 화면이 와도 한 쪽 넘어가고, 다시 끝에 닿으면 그다음 쪽을 받는다', async () => {
+  const { server, reach, root } = await openList(2, 3);
+  server.on(PATH, (sent) => (sent.query.page === '2'
+    ? () => new Response('<h1>오류</h1>', { status: 500, headers: { 'Content-Type': 'text/html' } })
+    : answer(chunkOf(3, 0, 3))(sent)));
+  await reach();
+  expect(textsOf(root, 'article')).toEqual(['1쪽']);
+  expect(root.dataset.nextPage).toBe('3');
+  await reach();
+  expect(textsOf(root, 'article')).toEqual(['1쪽', '3쪽']);
+});
+
+test('받은 카드에 전체 쪽수와 쪽 글이 없으면 알던 대로 둔다', async () => {
+  const { server, reach, root } = await openList(2, 3);
+  server.on(PATH, answer('<div data-foms-mobile-queue-chunk data-next-page="3"><article>2쪽</article></div>'));
+  await reach();
+  expect(textsOf(root, 'article')).toEqual(['1쪽', '2쪽']);
+  expect([root.dataset.nextPage, root.dataset.totalPages]).toEqual(['3', '3']);
+  expect(textOf(root, '[data-foms-mobile-queue-page]')).toBe('1 / 3');
+});
+
 test('연결이 끊기면 콘솔에 남기고, 다시 끝에 닿으면 같은 쪽을 받는다', async () => {
   const failed = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   onTestFinished(() => { failed.mockRestore(); });

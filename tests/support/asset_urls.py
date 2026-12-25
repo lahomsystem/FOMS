@@ -48,6 +48,11 @@ def _branch_in_use(match: re.Match[str]) -> str:
     return new if area in os.environ.get("FOMS_NEW_AREAS", "").split(",") else old or ""
 
 
+def in_use(source: str) -> str:
+    """템플릿 원문에서 설명을 지우고, 갈림 줄은 지금 스위치대로 화면에 나갈 쪽만 남긴 글."""
+    return _AREA_BRANCH_RE.sub(_branch_in_use, strip_jinja_comments(source))
+
+
 def expected_asset_version(rel_path: str) -> str:
     """static 기준 상대 경로 파일의 sha256 16진 앞 12자리."""
     data = (STATIC_ROOT / rel_path).read_bytes()
@@ -94,6 +99,6 @@ def css_bundle_text(name: str) -> str:
 
 
 def _calls_in(path: Path) -> list[str]:
-    calls = asset_calls(_AREA_BRANCH_RE.sub(_branch_in_use, strip_jinja_comments(path.read_text(encoding="utf-8"))))
+    calls = asset_calls(in_use(path.read_text(encoding="utf-8")))
     assert calls, f"{path.relative_to(REPO_ROOT).as_posix()}: asset_url 로 부르는 파일이 하나도 없다"
     return calls

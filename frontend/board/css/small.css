@@ -136,7 +136,7 @@
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1) !important;
     }
 
-    /* 모바일 v2 대시보드 바디 + FAB — 광폭(≥992 landscape/fine/none) 숨김: 셸-독립 정본(2026-07-13).
+    /* 모바일 v2 대시보드 바디 + FAB — 광폭(≥992 landscape/fine/none) 숨김: 셸과 상관없이 여기서 정한다.
        원 소유자 foms-shell.css(≥992 hide)는 v2 전용 surfaces 묶음(layout_head shell_variant=='v2'
        게이트)이라 v3 셸엔 미로드 → v3 데스크톱·태블릿 가로에서 주문 컨트롤 타워
        (.foms-mobile-v2-dashboard)와 생성 FAB(.foms-shell-fab; 타워 섹션의 형제 노드)가
@@ -159,7 +159,7 @@
     }
 
 
-    /* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — 정렬 머리(실측일 · 시공일)가 화면 크기 80% 에서
+    /* 터치 태블릿 누름 칸 44px(보이는 크기) — 정렬 머리(실측일 · 시공일)가 화면 크기 80% 에서
        40×14px 로 보였다. '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 높이 · 폭 44px 이상. PC(마우스) · 폰은 이 규칙 밖. */
     @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
       .erp-col-sort {

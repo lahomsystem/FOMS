@@ -1,4 +1,5 @@
 /** 검색 창에서 누르고 치는 것을 받는다. */
+import { ask, offer } from '../shell/hub';
 import { getDialog, getInput, getResultsRoot } from './elements';
 import {
   activeIndex,
@@ -15,65 +16,54 @@ import {
 } from './overlay';
 import { renderRecent } from './recent';
 
+const LISTENING = '__FOMS_SEARCH_OVERLAY_BOUND';
+
+/** 창 맨 위의 지우기 단추. */
+function clearTyped() {
+  const input = getInput();
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  clearSearchResults();
+}
+
+function searchRecentTerm(chip: Element) {
+  const term = chip.getAttribute('data-foms-search-recent-term') || '';
+  const input = getInput();
+  if (input && term) {
+    input.value = term;
+    navigateToHistorySearch(input);
+  }
+}
+
+/** 창 안에서 누를 수 있는 것과 하는 일. 위에서부터 보고 맨 먼저 맞는 하나만 한다. */
+const PRESSES: [selector: string, act: (pressed: Element) => void][] = [
+  ['[data-foms-search-close]', closeDialog],
+  ['[data-foms-search-clear]', clearTyped],
+  ['.foms-search-overlay__tab', (tab) => setActiveTab(tab.getAttribute('data-group') || 'all')],
+  ['[data-foms-search-recent-term]', searchRecentTerm],
+  ['[data-search-history-fallback]', () => navigateToHistorySearch(getInput())],
+  ['[data-search-result]', navigateToResult],
+];
+
 function onClick(event: MouseEvent & { target: Element }) {
   if (event.target.closest('[data-foms-search-open]')) {
     event.preventDefault();
     openDialog();
     return;
   }
-
   const dialog = getDialog();
   if (!dialog) {
     return;
   }
-
-  if (event.target.closest('[data-foms-search-close]') && dialog.contains(event.target.closest('[data-foms-search-close]'))) {
-    event.preventDefault();
-    closeDialog();
-    return;
-  }
-
-  if (event.target.closest('[data-foms-search-clear]') && dialog.contains(event.target.closest('[data-foms-search-clear]'))) {
-    event.preventDefault();
-    const input = getInput();
-    if (input) {
-      input.value = '';
-      input.focus();
+  for (const [selector, act] of PRESSES) {
+    const pressed = event.target.closest(selector);
+    if (pressed && dialog.contains(pressed)) {
+      event.preventDefault();
+      act(pressed);
+      return;
     }
-    clearSearchResults();
-    return;
-  }
-
-  const tab = event.target.closest('.foms-search-overlay__tab');
-  if (tab && dialog.contains(tab)) {
-    event.preventDefault();
-    setActiveTab(tab.getAttribute('data-group') || 'all');
-    return;
-  }
-
-  const recentBtn = event.target.closest('[data-foms-search-recent-term]');
-  if (recentBtn && dialog.contains(recentBtn)) {
-    event.preventDefault();
-    const term = recentBtn.getAttribute('data-foms-search-recent-term') || '';
-    const recentInput = getInput();
-    if (recentInput && term) {
-      recentInput.value = term;
-      navigateToHistorySearch(recentInput);
-    }
-    return;
-  }
-
-  const historyLink = event.target.closest('[data-search-history-fallback]');
-  if (historyLink && dialog.contains(historyLink)) {
-    event.preventDefault();
-    navigateToHistorySearch(getInput());
-    return;
-  }
-
-  const resultTarget = event.target.closest('[data-search-result]');
-  if (resultTarget && dialog.contains(resultTarget)) {
-    event.preventDefault();
-    navigateToResult(resultTarget);
   }
 }
 
@@ -87,35 +77,39 @@ function onSearch(event: Event & { target: HTMLInputElement }) {
   }
 }
 
-function onKeydown(event: KeyboardEvent & { target: Element }) {
-  if (!event.target || event.target.id !== 'foms-search-input') {
-    return;
-  }
-  const input = getInput();
-  if (!input) {
-    return;
-  }
-  const links = resultLinks();
-  if (event.key === 'Enter' && (event.isComposing || event.keyCode === 229)) {
-    return;
-  }
-  if (event.key === 'Enter' && activeIndex < 0 && input.value.trim()) {
+/** 화살표로 고른 결과가 있으면 그리로, 없으면 친 글의 전체 결과 화면으로 간다. */
+function pressEnter(event: KeyboardEvent, input: HTMLInputElement) {
+  if (activeIndex < 0 && input.value.trim()) {
     event.preventDefault();
     navigateToHistorySearch(input);
     return;
   }
+  const picked = resultLinks()[activeIndex];
+  if (picked) {
+    event.preventDefault();
+    navigateToResult(picked);
+  }
+}
+
+function pressArrow(event: KeyboardEvent) {
+  const links = resultLinks();
   if (!links.length) {
     return;
   }
-  if (event.key === 'ArrowDown') {
-    event.preventDefault();
-    highlightIndex(Math.min(activeIndex + 1, links.length - 1));
-  } else if (event.key === 'ArrowUp') {
-    event.preventDefault();
-    highlightIndex(Math.max(activeIndex - 1, 0));
-  } else if (event.key === 'Enter' && activeIndex >= 0 && links[activeIndex]) {
-    event.preventDefault();
-    navigateToResult(links[activeIndex]);
+  event.preventDefault();
+  highlightIndex(event.key === 'ArrowDown' ? Math.min(activeIndex + 1, links.length - 1) : Math.max(activeIndex - 1, 0));
+}
+
+function onKeydown(event: KeyboardEvent & { target: Element }) {
+  const input = getInput();
+  if (!input || event.target?.id !== 'foms-search-input') {
+    return;
+  }
+  // 한글을 조합하는 중의 Enter 는 글자를 마무리하는 것이다. 그 Enter 로 옮겨 가면 안 된다.
+  if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
+    pressEnter(event, input);
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    pressArrow(event);
   }
 }
 
@@ -126,11 +120,13 @@ function onSwap(event: CustomEvent<{ target?: Element }>) {
   }
 }
 
-/** 문서에 거는 것이라 한 번이면 된다. 옛 스크립트가 이미 듣고 있는 탭에서는 그쪽에 맡긴다. */
+/**
+ * 문서에 거는 것이라 한 번이면 된다. 옛 스크립트가 이미 듣고 있는 탭에서는 그쪽에 맡긴다.
+ * 옛 스크립트와 같은 이름을 내놓아야 첫 누름 스크립트(erp_mobile_early_tap.html)도 검색 창에서 손을 뗀다.
+ */
 function listen(): void {
-  const page = document.documentElement;
-  if (!getDialog() || page.dataset.searchOverlay || '__FOMS_SEARCH_OVERLAY_BOUND' in window) return;
-  page.dataset.searchOverlay = 'listening';
+  if (!getDialog() || ask(LISTENING)) return;
+  offer(LISTENING, true, { forOldScripts: true });
   document.addEventListener('click', onClick as EventListener);
   document.addEventListener('input', onInput as EventListener);
   document.addEventListener('search', onSearch as EventListener);

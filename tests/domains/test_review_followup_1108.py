@@ -62,7 +62,7 @@ def test_no_visible_queue_jargon(rel):
 @pytest.mark.parametrize("rel", [
     "static/js/admin/naver-workbench.js",
     "templates/partials/shared/naver_bulk_dispatch_button.html",
-    f"static/{board_paths.PHONE_HOME_SCRIPT}",
+    "static/js/foms/mobile-tower.js",
 ])
 def test_no_visible_queue_jargon_in_status_text(rel):
     import re

@@ -121,7 +121,7 @@ def test_macro_renders_ordinal_and_stale_without_inline_style(app) -> None:
 
 def test_workqueue_places_marks_only_on_partner_rows() -> None:
     """작업 큐 세 표면: 협력사 이름 다음, 결제·제품보다 앞. 이름 게이트 안."""
-    grid = (ROOT / f"templates/{board_paths.GRID_TEMPLATE}").read_text(encoding="utf-8")
+    grid = board_paths.template_text(board_paths.GRID_TEMPLATE)
     name = grid.index("partner_mark(o.partner_name")
     push = grid.index("partner_push_marks(o.structured_data)")
     pay = grid.index("erp-payment-badge-row", name)

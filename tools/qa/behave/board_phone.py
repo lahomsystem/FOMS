@@ -126,8 +126,10 @@ def home_links(tab: Tab) -> None:
 def queue(tab: Tab) -> None:
     """줄 목록을 끝까지 이어 받고, 칩으로 거르고, 카드를 연다."""
     tab.go(f"{PAGE}?view=queue")
-    tab.page.locator("[data-foms-mobile-queue-sentinel]").evaluate("more => more.scrollIntoView()")
-    tab.snap("끝까지 내림")
+    more = tab.page.locator("[data-foms-mobile-queue-sentinel]")
+    if more.count():  # 주문이 한 쪽에 다 들어가면 없다.
+        more.evaluate("more => more.scrollIntoView()")
+        tab.snap("끝까지 내림")
     tab.reload()
     for nth in (1, 2, 0):
         tab.click(".foms-v2h-chip", nth)

@@ -118,7 +118,7 @@
     }
 
     #erp-grid tbody td:nth-child(1) .erp-grid-alert-badges .badge:not(.erp-amount-value) {
-      font-size: 0.75rem !important;   /* 11.2px → 12px(디자인 점검 2026-11-05) */
+      font-size: 0.75rem !important;   /* 11.2px → 12px */
       padding: 0.2em 0.35em !important;
       margin: 0;
       white-space: nowrap;
@@ -126,7 +126,7 @@
     }
 
     /* 단계 컬럼: 배지 겹침 방지. 다른 칸처럼 위에 붙인다 — 가운데 정렬이면 높은 줄에서 단계 배지만
-       아래로 떠 '할 일'·고객 이름과 줄이 어긋났다(디자인 점검 2026-11-05). */
+       아래로 떠 '할 일'·고객 이름과 줄이 어긋났다. */
     #erp-grid tbody td:nth-child(2) {
       padding: 0.75rem 0.75rem 0.5rem;
       vertical-align: top;
@@ -380,7 +380,7 @@
     }
 
     /* 위 규칙은 전역 .form-control·.form-select·.btn(style-pro-max.css, !important)에 져서 PC 필터가 50px
-       높이·16px 글자로 커지고, 담당팀 select 는 화살표가 글자를 덮었다(디자인 점검 2026-11-05).
+       높이·16px 글자로 커지고, 담당팀 select 는 화살표가 글자를 덮었다.
        PC(마우스)에서만 !important 로 의도한 값을 살린다 — 손가락 태블릿은 foms-tablet-landscape.css 가 맡는다. */
     @media (min-width: 993px) and (hover: hover) and (pointer: fine) {
       #erp-filters-form .form-control,
@@ -445,7 +445,7 @@
       font-size: 0.95rem;
     }
 
-    /* 마우스 PC 는 누르는 넓이 28px(디자인 점검 2026-11-06, 아이콘만 15px). 배경이 없어 보이는 모양은 그대로다.
+    /* 마우스 PC 는 누르는 넓이 28px(아이콘만 15px). 배경이 없어 보이는 모양은 그대로다.
        사방 -6.5px 로 자리는 예전 15px 그대로 차지해 아이콘 위치 · 줄 높이가 안 바뀌고, 넓어진 넓이는 칸 여백(8px) 안에 든다. */
     @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
       .erp-open-btn-icon {

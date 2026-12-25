@@ -18,7 +18,7 @@ from foms.areas.board.service.tower_calendar import (
 from foms.areas.board.service.weather_band import timeline_defs, wx_timeline_band
 from foms.core.auth import login_required
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import (
+from foms.core.cache import (
     TTL_SUMMARY_COUNTS,
     build_dashboard_cache_key,
     get_or_compute_dashboard_slice,

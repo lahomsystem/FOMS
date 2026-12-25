@@ -12,9 +12,9 @@
   {% include 'partials/shared/erp_mobile_early_tap.html' %}
   {% include 'partials/shared/htmx_layout.html' %}
   {% include 'partials/shared/foms_p2_surface_bundle.html' %}
-  {% if area_is_new('search') %}<script type="module" src="{{ asset_url('dist/search.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/search.js') }}" defer></script>{% endif %}
+  {% if area_is_new('search') %}<script data-foms-run-once type="module" src="{{ asset_url('dist/search.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/search.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/foms/kv-copy.js') }}" defer></script>
-  {% if area_is_new('board') %}<script type="module" src="{{ asset_url('dist/board-phone.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-scroll.js') }}" defer></script>
+  {% if area_is_new('board') %}<script data-foms-run-once type="module" src="{{ asset_url('dist/board-phone.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-scroll.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-focus.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower-colors.js') }}" defer></script>{% endif %}

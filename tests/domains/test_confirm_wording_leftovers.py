@@ -32,5 +32,5 @@ def test_new_wording_present():
     """새 이름이 실제 화면 글에 들어 있다."""
     read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")  # noqa: E731
     assert "고객컨펌 완료" in read("static/js/foms/tablet-drawing-review.js")
-    assert "고객컨펌 완료 전" in read(f"templates/{board_paths.GRID_TEMPLATE}")
+    assert "고객컨펌 완료 전" in board_paths.template_text(board_paths.GRID_TEMPLATE)
     assert '"DRAWING_RECEIPT_CONFIRMED": "고객컨펌 완료"' in read("foms/services/order_event_display.py")

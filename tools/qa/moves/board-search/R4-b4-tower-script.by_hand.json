@@ -1,0 +1,62 @@
+{
+  "bindTower.setTabActive": {
+    "why": "bindTower 안에 있던 함수를 밖으로 꺼내, 시트를 인자로 받는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::하루 넘기면 달이 바뀌어도 다음 날을 받고, 종류를 고르면 그 종류만 받는다"
+  },
+  "bindTower.setCounts": {
+    "why": "bindTower 밖으로 꺼내 시트를 인자로 받고, 종류마다의 건수를 Map 에 담는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::날짜를 누르면 그날 현장 시트를 연다"
+  },
+  "bindTower.loadDay": {
+    "why": "then 을 await 로 바꾸고, 받은 내용을 화면에 넣는 일을 작은 함수로 나눴다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::먼저 누른 날의 답이 늦게 와도 나중에 누른 날을 보여 준다"
+  },
+  "bindTower.openSheet": {
+    "why": "bindTower 밖으로 꺼내 현황판의 상태를 인자로 받는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::날짜를 누르면 그날 현장 시트를 연다"
+  },
+  "bindTower.closeSheet": {
+    "why": "bindTower 밖으로 꺼내 현황판의 상태를 인자로 받는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::%s로 시트를 닫으면 누른 날짜로 돌아간다"
+  },
+  "bindTower": {
+    "why": "함수 안에 함수가 겹겹이 있어, 상태를 읽는 일과 누른 것을 받는 일을 파일과 함수로 나눴다. '내 작업만 보기' 신호는 전역 함수를 거치지 않고 바로 듣는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::내 작업만 보기를 켜고 끄면 보던 달과 열린 시트를 다시 받는다"
+  },
+  "initTower": {
+    "why": "화면마다 한 번만 시작하는 일을 바탕의 startScreen 에 맡긴다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::시트를 연 채 다른 화면으로 가면 화면 잠금을 풀고, 떠난 현황판은 더 받지 않는다"
+  },
+  "fill": {
+    "why": "입력 칸이 든 폼을 찾는 줄을 formOf 로 뽑았다.",
+    "test": "tests/frontend/board/phone/colors.test.ts::톱니를 누르면 지금 기준을 채워 연다"
+  },
+  "load": {
+    "why": "오류를 받아 놓고 쓰지 않던 이름만 뺐다.",
+    "test": "tests/frontend/board/phone/colors.test.ts::기준을 받지 못하면 까닭을 알리고, 다시 열면 다시 받는다"
+  },
+  "open": {
+    "why": "부르는 곳이 늘 단추를 넘기므로 '|| null' 을 뺐다.",
+    "test": "tests/frontend/board/phone/colors.test.ts::%s를 누르면 저장하지 않고 톱니로 돌아간다"
+  },
+  "save": {
+    "why": "넣은 값을 살피는 일 · 보내는 일 · 답을 받아 처리하는 일을 작은 함수로 나눴다.",
+    "test": "tests/frontend/board/phone/colors.test.ts::저장하면 시트를 닫고 보던 달을 다시 받는다"
+  },
+  "bindTower.markActiveCell": {
+    "why": "bindTower 밖으로 꺼내 현황판의 상태를 인자로 받는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::하루 넘기면 달이 바뀌어도 다음 날을 받고, 종류를 고르면 그 종류만 받는다"
+  },
+  "bindTower.loadMonth": {
+    "why": "bindTower 밖으로 꺼내고 then 을 await 로 바꿨다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::달을 넘기면 달력만 바꾸고, 막힌 단추는 아무것도 받지 않는다"
+  },
+  "bindTower.currentMonth": {
+    "why": "부르는 곳이 모두 보던 달을 다시 받을 때뿐이라, 달을 읽어 바로 다시 받는 함수로 합쳤다.",
+    "test": "tests/frontend/board/phone/colors.test.ts::저장하면 시트를 닫고 보던 달을 다시 받는다"
+  },
+  "bindTower.mineQuery": {
+    "why": "bindTower 밖으로 꺼내 현황판의 상태를 인자로 받는다.",
+    "test": "tests/frontend/board/phone/tower.test.ts::내 작업만 본 채로 열면 처음부터 내 것만 받는다"
+  }
+}

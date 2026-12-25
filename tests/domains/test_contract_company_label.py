@@ -35,4 +35,4 @@ def test_drawing_change_alert_audit_and_tablet_form_labels():
 def test_lahom_only_places_stay_as_now():
     assert '<span class="form-check-label">라홈시스템</span>' in _read("templates/orders/partials/erp_order_tab.html")
     assert '<span class="foms-wizard__flag-txt">라홈시스템</span>' in _read("templates/orders/wizard/step3_schedule.html")
-    assert "<i class=\"fas fa-industry\"></i> 라홈시스템</span>" in _read(f"templates/{board_paths.GRID_TEMPLATE}")
+    assert "<i class=\"fas fa-industry\"></i> 라홈시스템</span>" in board_paths.template_text(board_paths.GRID_TEMPLATE)

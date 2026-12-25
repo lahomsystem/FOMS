@@ -174,8 +174,8 @@ def test_orders_dashboard_fragment_runtime_css(client, monkeypatch):
         sess["role"] = user.role
 
     for token in (
-        "foms-v2-cs-hero.css') }}",
-        "foms-call-log.css') }}",
+        f"{board_paths.HERO_CSS_LINK}') }}",
+        f"{board_paths.CALL_LOG_CSS_LINK}') }}",
     ):
         assert token in _read(f"templates/{board_paths.PAGE_TEMPLATE}")
         assert token in _read(f"templates/{board_paths.FRAGMENT_TEMPLATE}")
@@ -184,8 +184,8 @@ def test_orders_dashboard_fragment_runtime_css(client, monkeypatch):
         "/erp/dashboard?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     ).get_data(as_text=True)
-    assert hashed_asset_ref("css/components/foms-v2-cs-hero.css") in frag
-    assert hashed_asset_ref("css/components/foms-call-log.css") in frag
+    assert hashed_asset_ref(board_paths.HERO_CSS_LINK) in frag
+    assert hashed_asset_ref(board_paths.CALL_LOG_CSS_LINK) in frag
 
 
 def test_shipment_dashboard_fragment_runtime_css(client, monkeypatch):

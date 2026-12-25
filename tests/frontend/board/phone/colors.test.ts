@@ -105,6 +105,19 @@ test.each([['닫기', false], ['Esc', true]])('%s를 누르면 저장하지 않�
   expect(server.sentTo(SAVE_COLORS)).toEqual([]);
 });
 
+test('기준을 받지 못하면 까닭을 알리고, 다시 열면 다시 받는다', async () => {
+  const { root, server } = await openTower();
+  server.on(COLORS, () => json({ success: false }, 500));
+  await press(root, OPEN);
+  expect(textOf(root, ERROR)).toBe('기준을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');
+  expect(need(root, COLORS_SHEET).hidden).toBe(false);
+
+  server.on(COLORS, () => json({ success: true, data: { version: 7, colors: { yellow_from: 500 } } }));
+  await press(root, OPEN);
+  expect(textOf(root, ERROR)).toBe('');
+  expect(need<HTMLInputElement>(root, YELLOW).value).toBe('500');
+});
+
 test('화면을 여러 번 갈아 끼워도 기준을 한 번만 받는다', async () => {
   const { root, server } = await openTower();
   swapped();

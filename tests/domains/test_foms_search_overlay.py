@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 from tests.support.asset_urls import css_bundle
-from tests.support import board_paths, search_paths
+from tests.support import search_paths
 from werkzeug.security import generate_password_hash
 
 ROOT = Path(__file__).resolve().parents[2]
+# 옛 스크립트의 글을 보는 시험은 스위치와 상관없이 옛 파일을 본다. 새 스크립트는 tests/frontend/{search,board} 가 눌러 본다.
+OLD_SCRIPT = "js/foms/search.js"
+OLD_FOCUS_SCRIPT = "js/foms/mobile-queue-focus.js"
 
 
 def test_chosung_query_detection() -> None:
@@ -47,13 +50,13 @@ def test_search_overlay_template_contract() -> None:
     )
     assert "foms_app_shell.html" in shell
     assert "foms_search_overlay.html" in app_shell
-    assert search_paths.OVERLAY_SCRIPT in app_shell
+    assert OLD_SCRIPT in app_shell
 
 
 def test_search_assets_imported() -> None:
-    js = (ROOT / f"static/{search_paths.OVERLAY_SCRIPT}").read_text(encoding="utf-8")
+    js = (ROOT / f"static/{OLD_SCRIPT}").read_text(encoding="utf-8")
     app_shell = (ROOT / "templates/partials/shared/foms_app_shell.html").read_text(encoding="utf-8")
-    assert search_paths.OVERLAY_CSS in css_bundle("foms-mobile-surfaces")
+    assert search_paths.OVERLAY_CSS_LINK in css_bundle("foms-mobile-surfaces")
     assert "foms.search.recent.v1" in js
     assert "ArrowDown" in js
     assert "navigateToResult" in js
@@ -78,7 +81,7 @@ def test_mobile_search_enter_uses_full_history_fallback() -> None:
 
     assert "data-search-history-url" in overlay
     runner = ROOT / "tests/support/foms_search_enter_contract_node_checks.js"
-    search_js = ROOT / f"static/{search_paths.OVERLAY_SCRIPT}"
+    search_js = ROOT / f"static/{OLD_SCRIPT}"
     proc = subprocess.run(
         [node, str(runner), str(search_js)],
         capture_output=True,
@@ -100,7 +103,7 @@ def test_mobile_queue_focus_prefers_visible_candidate() -> None:
     한계: 저장소에 JS 러너가 없어(package.json 없음) 이건 소스 문자열
     계약이다 — 약한 게이트이고 실동작 검증은 스테이징 실화면 몫이다.
     """
-    js = (ROOT / f"static/{board_paths.QUEUE_FOCUS_SCRIPT}").read_text(encoding="utf-8")
+    js = (ROOT / f"static/{OLD_FOCUS_SCRIPT}").read_text(encoding="utf-8")
     # 가시성 필터 존재.
     assert "offsetParent" in js
     assert "candidate.offsetParent !== null" in js

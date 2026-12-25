@@ -1,10 +1,11 @@
 """현황판 구역 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
+import re
 from types import ModuleType
 from typing import Any
 
-from tests.support.area_paths import AreaPaths
+from tests.support.area_paths import ROOT, AreaPaths
 
 _TOWER = "foms.services.orders.dashboard_control_tower"
 _COLORS = "foms.services.orders.calendar_amount_colors"
@@ -187,6 +188,8 @@ _FILES = {
     "GRID_CSS_LOADER": ("orders/partials/dashboard_styles.html", "board/body.html"),
     "GRID_CSS_LINK": ("css/contexts/orders/dashboard-grid.css", "dist/board.css"),
     "PAGE_CSS_LINK": ("css/components/foms-draft-resume.css", "dist/board.css"),
+    "HERO_CSS_LINK": ("css/components/foms-v2-cs-hero.css", "dist/board.css"),
+    "CALL_LOG_CSS_LINK": ("css/components/foms-call-log.css", "dist/board.css"),
     "DRAFT_CSS": ("css/components/foms-draft-resume.css", "../frontend/board/css/draft.css"),
     "PHONE_WEATHER_LINK": ("css/contexts/orders/dashboard-tower-weather.css", "dist/board-phone.css"),
     # 휴대폰 화면
@@ -200,6 +203,10 @@ _FILES = {
     "PHONE_DAY_LIST_TEMPLATE": ("orders/partials/dashboard_mobile_tower_field_list.html", "board/phone/day_list.html"),
     "PHONE_HOME_CSS": ("css/contexts/orders/dashboard-control-tower.css", "../frontend/board/phone-css/home.css"),
     "PHONE_WEATHER_CSS": ("css/contexts/orders/dashboard-tower-weather.css", "../frontend/board/phone-css/weather.css"),
+    "PHONE_SHELL_SCRIPTS": (
+        ("js/foms/mobile-queue-scroll.js", "js/foms/mobile-queue-focus.js", "js/foms/mobile-tower.js", "js/foms/mobile-tower-colors.js"),
+        ("dist/board-phone.js",),
+    ),
     "PHONE_HOME_SCRIPT": ("js/foms/mobile-tower.js", "../frontend/board/phone/tower.ts"),
     "PHONE_COLORS_SCRIPT": ("js/foms/mobile-tower-colors.js", "../frontend/board/phone/colors.ts"),
     "QUEUE_SCROLL_SCRIPT": ("js/foms/mobile-queue-scroll.js", "../frontend/board/queue/more-cards.ts"),
@@ -211,7 +218,13 @@ _FILES = {
     "MINE_RULES_SOURCE": ("foms/services/orders/dashboard_control_tower.py", "foms/areas/board/service/tower_rules.py"),
 }
 
+_INCLUDED = re.compile(r"\{% include '(board/[^']+)' %\}")
 _TABLE = AreaPaths("board", _CODE, _PATCHES, _FILES)
+
+
+def template_text(name: str) -> str:
+    """표에 적힌 템플릿의 글. 현황판이 따로 떼어 둔 조각은 부르는 자리에 펼쳐서 준다."""
+    return _INCLUDED.sub(lambda found: template_text(found[1]), (ROOT / "templates" / name).read_text(encoding="utf-8"))
 
 
 def __getattr__(name: str) -> Any:

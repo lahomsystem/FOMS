@@ -83,7 +83,7 @@ def test_deposit_coin_badge_partial_wires_dashboard_surfaces() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    grid = (root / f"templates/{board_paths.GRID_TEMPLATE}").read_text(encoding="utf-8")
+    grid = board_paths.template_text(board_paths.GRID_TEMPLATE)
     meas = (root / "templates/measurement/partials/dashboard_main.html").read_text(
         encoding="utf-8"
     )
@@ -103,9 +103,7 @@ def test_erp_dashboard_grid_shows_lahom_system_badge_from_factory2() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    grid = (root / f"templates/{board_paths.GRID_TEMPLATE}").read_text(
-        encoding="utf-8"
-    )
+    grid = board_paths.template_text(board_paths.GRID_TEMPLATE)
     meas = (root / "templates/measurement/partials/dashboard_main.html").read_text(
         encoding="utf-8"
     )

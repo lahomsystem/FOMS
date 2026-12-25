@@ -163,7 +163,7 @@ def test_cancel_guidance_no_longer_claims_files_are_deleted():
     assert "js/orders/dashboard/erp-dashboard-detail-dom.js" in chain
     assert "js/orders/dashboard/erp-dashboard-drawing.js" in chain
     assert "erp-dashboard-entry.js') }}" in _read("templates/partials/shared/layout_scripts.html")
-    grid = _read(f"templates/{board_paths.GRID_TEMPLATE}")
+    grid = board_paths.template_text(board_paths.GRID_TEMPLATE)
     assert "REVISION_CANCELLED" in grid and "수정요청 취소" in grid
 
 

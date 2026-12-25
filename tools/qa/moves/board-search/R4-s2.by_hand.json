@@ -1,0 +1,6 @@
+{
+  "static/css/components/foms-search-overlay.css": {
+    "why": "닫힌 창을 감추는 줄에서 !important 를 뗐다. 폭 여덟 가지에서 요소마다 계산된 스타일이 옛것과 같다.",
+    "test": "tests/frontend/search/closed-look.test.ts::열려 있을 때만 보인다"
+  }
+}

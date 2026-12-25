@@ -17,8 +17,8 @@
 }
 
 .foms-search-overlay:not([open]) {
-  display: none !important;
-  pointer-events: none !important;
+  display: none;
+  pointer-events: none;
 }
 
 .foms-search-overlay::backdrop {

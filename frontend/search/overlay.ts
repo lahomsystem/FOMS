@@ -150,10 +150,24 @@ export function navigateToHistorySearch(input: HTMLInputElement | null) {
   window.location.assign(historyHref);
 }
 
-export function navigateToResult(link: Element | null | undefined) {
-  if (!link) {
-    return;
+/** 셸이 가운데만 갈아 끼울 수 있는 주소면 그렇게 옮기고 true. 못 하거나 하다가 오류가 나면 false 이고, 부른 쪽이 화면을 통째로 옮긴다. */
+function moveInShell(href: string): boolean {
+  const shell = window.FOMS_ERP_SHELL;
+  try {
+    const target = new URL(href, window.location.origin);
+    if (target.origin !== window.location.origin || !shell?.isShellFragmentSwapUrl?.(target.href) || !shell.navigateByShell) {
+      return false;
+    }
+    shell.beginShellNavigationPending?.();
+    closeDialog();
+    shell.navigateByShell(target.pathname + target.search + target.hash, { bypassCache: true });
+    return true;
+  } catch {
+    return false;
   }
+}
+
+export function navigateToResult(link: Element) {
   const href = (link.getAttribute('href') || '').trim();
   if (!href || href === '#') {
     return;
@@ -163,31 +177,9 @@ export function navigateToResult(link: Element | null | undefined) {
     pushRecent(input.value);
   }
   clearSearchResults();
-
-  const shell = window.FOMS_ERP_SHELL;
-  try {
-    const targetUrl = new URL(href, window.location.origin);
-    if (
-      targetUrl.origin === window.location.origin
-      && shell
-      && typeof shell.isShellFragmentSwapUrl === 'function'
-      && shell.isShellFragmentSwapUrl(targetUrl.href)
-      && typeof shell.navigateByShell === 'function'
-    ) {
-      if (typeof shell.beginShellNavigationPending === 'function') {
-        shell.beginShellNavigationPending();
-      }
-      closeDialog();
-      shell.navigateByShell(
-        targetUrl.pathname + targetUrl.search + targetUrl.hash,
-        { bypassCache: true }
-      );
-      return;
-    }
-  } catch (e) {
-    /* fall through to full navigation */
+  if (moveInShell(href)) {
+    return;
   }
-
   closeDialog();
   window.location.assign(href);
 }
