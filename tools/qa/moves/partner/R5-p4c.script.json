@@ -1,0 +1,19 @@
+{
+  "moves": {
+    "frontend/partner_portal/home/calendar.ts": {
+      "about": "시공 달력에서 날짜를 누르면 그날 우리 회사 주문을 아래 창에 보인다.",
+      "from": [
+        "static/js/partner/partner-calendar.js:DOW",
+        "static/js/partner/partner-calendar.js:label as dayTitle",
+        "static/js/partner/partner-calendar.js:init as bindCalendar"
+      ]
+    },
+    "frontend/partner_portal/order/forms.ts": {
+      "about": "눌러서 바로 보내는 단추와 폼.",
+      "from": [
+        "static/js/partner/partner-portal.js:bindApprove",
+        "static/js/partner/partner-portal.js:bindJsonForm"
+      ]
+    }
+  }
+}

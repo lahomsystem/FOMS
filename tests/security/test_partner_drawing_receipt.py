@@ -82,7 +82,7 @@ def test_partner_receipt_refused_before_send_other_company_and_staff(app, world,
 
 
 def test_drawing_sent_is_partner_turn_for_notice(app, world):
-    from foms.services.partners.notify import partner_drawing_turn
+    from tests.support.partner_portal_paths import partner_drawing_turn
 
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     order = db_session.get(Order, order_id)
@@ -107,7 +107,7 @@ def test_partner_as_register_notifies_cs(app, world, fake_storage):
 def test_sent_drawing_marks_turn_and_revision_wait_explains_itself(app, world, fake_storage, quiet_push):
     """운영 #5888(2026-10-30): 도면 단계에서 보낸 도면에 '내 차례'·'확인' 표시가 없었고, 수정 요청 뒤에는
     버튼 · 차례 목록에서 빠진 이유가 화면에 없어 "도면이 안 보인다"로 읽혔다."""
-    from foms.services.partners.order_list import REVISION_WORK
+    from tests.support.partner_portal_paths import REVISION_WORK
 
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     _send_drawing(order_id)
@@ -174,7 +174,7 @@ def test_drawing_tab_survives_old_history_shapes():
     """옛 이력 모양(files 가 개수 int · 시각 없음 · 모르는 action)에도 도면 탭이 깨지지 않는다(500 대조군)."""
     from types import SimpleNamespace
 
-    from foms.services.partners.drawing_tab import build_partner_drawing_tab
+    from tests.support.partner_portal_paths import build_partner_drawing_tab
 
     order = SimpleNamespace(id=1, partner_org_id=7, erp_stage_code="DRAWING", structured_data={
         "drawing_status": "TRANSFERRED",
@@ -266,7 +266,7 @@ def test_resend_after_receipt_is_partner_turn_again(app, world, quiet_push):
     """운영 #5918 · #5987(2026-11-13): 협력사가 '확인했어요'를 누른 뒤 도면팀이 다시 보내면 고객컨펌 + TRANSFERRED 가
     되는데, 목록은 "도면 작업 중"으로 · 도면 확인 탭에서 빠지고 · 받음은 409 · 제작 요청은 미확정이라 막다른 길이었다.
     다시 보낸 도면도 도면 단계처럼 '도면 확인 대기' → 받음(단계 유지) → '이대로 만들어 주세요'로 이어져야 한다."""
-    from foms.services.partners.order_list import partner_turn_count
+    from tests.support.partner_portal_paths import partner_turn_count
 
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     _send_drawing(order_id)

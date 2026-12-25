@@ -1,0 +1,4 @@
+{
+  "screens": { "partner-admin-price-list": "price-list/main.ts", "partner-admin-statement-profile": "statement-profile/main.ts" },
+  "styles": { "partner-admin.css": "main.css" }
+}

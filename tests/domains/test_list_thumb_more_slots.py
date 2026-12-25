@@ -291,7 +291,7 @@ def test_my_commission_drawings_small_and_viewer_original():
 
 # ----------------------------------------------------------------------- G30 거래명세서 작성 도면 띠
 def test_partner_statement_drawing_strip_small_and_big_original():
-    from foms.api.partner_statements_staff import drawing_card
+    from tests.support.partner_bills_paths import drawing_card
 
     card = drawing_card(1, {"key": "orders/9/drawing/final.png", "filename": "final.png"})
     assert card["thumb_url"] == _thumb("orders/9/drawing/final.png")

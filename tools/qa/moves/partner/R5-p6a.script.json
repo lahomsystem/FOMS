@@ -1,0 +1,55 @@
+{
+  "moves": {
+    "frontend/partner_portal/order/as-receive-call.ts": {
+      "about": "AS 접수 창이 서버와 주고받는 일.",
+      "from": [
+        "static/js/partner/partner-as-receive.js:call",
+        "static/js/partner/partner-as-receive.js:postJson"
+      ]
+    },
+    "frontend/partner_portal/order/as-receive-form.ts": {
+      "about": "AS 접수 창의 칸을 채운다.",
+      "from": [
+        "static/js/partner/partner-as-receive.js:TITLES",
+        "static/js/partner/partner-as-receive.js:say",
+        "static/js/partner/partner-as-receive.js:showFor",
+        "static/js/partner/partner-as-receive.js:fillPrev",
+        "static/js/partner/partner-as-receive.js:fillPicks",
+        "static/js/partner/partner-as-receive.js:countPicks",
+        "static/js/partner/partner-as-receive.js:fill"
+      ]
+    },
+    "frontend/partner_portal/order/as-receive-send.ts": {
+      "about": "AS 접수를 보낸다.",
+      "from": [
+        "static/js/partner/partner-as-receive.js:key",
+        "static/js/partner/partner-as-receive.js:uploadAll",
+        "static/js/partner/partner-as-receive.js:push",
+        "static/js/partner/partner-as-receive.js:finish",
+        "static/js/partner/partner-as-receive.js:submit",
+        "static/js/partner/partner-as-receive.js:retry"
+      ]
+    },
+    "frontend/partner_portal/order/as-receive.ts": {
+      "about": "AS 접수 창을 여닫고 단추를 묶는다.",
+      "from": [
+        "static/js/partner/partner-as-receive.js:addFiles as bindFiles",
+        "static/js/partner/partner-as-receive.js:open as openAs",
+        "static/js/partner/partner-as-receive.js:close as closeAs",
+        "static/js/partner/partner-as-receive.js:clipboardImages",
+        "static/js/partner/partner-as-receive.js:@260 as onPaste",
+        "static/js/partner/partner-as-receive.js:@271 as loadPrev",
+        "static/js/partner/partner-as-receive.js:@282 as onPageClick"
+      ]
+    },
+    "frontend/partner_portal/order/receive-pick.ts": {
+      "about": "진행할 도면을 골라 도면을 확인했다고 알린다.",
+      "from": [
+        "static/js/partner/partner-receive-pick.js:picks",
+        "static/js/partner/partner-receive-pick.js:question",
+        "static/js/partner/partner-receive-pick.js:send",
+        "static/js/partner/partner-receive-pick.js:@55 as onClick"
+      ]
+    }
+  }
+}

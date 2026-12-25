@@ -1,0 +1,38 @@
+{
+  "static/js/partner/partner-statement.js:el": {
+    "why": "늘 글자만 받으므로 글자로 바꾸던 것을 뺐다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::문의를 보내면 칸을 비우고 받은 문의와 답을 다시 그린다"
+  },
+  "static/js/partner/partner-statement.js:post": {
+    "why": "바탕의 postData 로 보내고 거절 글은 reasonText 로 읽는다. 보이는 글은 같다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::문의를 못 보내면 적은 글을 그대로 둔다"
+  },
+  "static/js/partner/partner-statement.js:drawQuestions": {
+    "why": "화면의 뿌리를 받아 찾는다. 그리는 줄은 같다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::문의를 보내면 칸을 비우고 받은 문의와 답을 다시 그린다"
+  },
+  "static/js/partner/partner-statement.js:@59": {
+    "why": "이름을 붙이고, 보내는 주소를 dataset 으로 읽는다. 칸을 비우고 다시 그리는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::문의를 보내면 칸을 비우고 받은 문의와 답을 다시 그린다"
+  },
+  "static/js/partner/partner-statement.js:@77": {
+    "why": "묶음 하나를 접는 일에 이름(foldGroup)을 붙였다. 펴고 접는 글쇠는 같다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::휴대폰에서 제품이 둘이면 접혀 있고 누르거나 글쇠로 편다"
+  },
+  "static/js/partner/partner-statement.js:status": {
+    "why": "늘 글자만 받으므로 빈 값을 바꾸던 것을 뺐다. 화면을 시작할 때 만든다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::빈 문의는 보내지 않는다"
+  },
+  "static/js/partner/partner-statement.js:@49": {
+    "why": "이름을 붙이고, 보내는 주소를 dataset 으로 읽는다. 누른 뒤의 일은 같다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::명세서를 확인하면 단추가 확인했다는 글로 바뀐다"
+  },
+  "static/js/partner/partner-statement.js:@94": {
+    "why": "이름을 붙이고, 복사할 수 없는 브라우저를 먼저 가렸다. 보이는 글은 같다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::확인 단추와 묻는 칸이 없는 명세서에서도 계좌는 복사된다"
+  },
+  "static/js/partner/partner-statement-form.js:@6": {
+    "why": "모듈 파일이라 감싸는 함수가 필요 없다. 인쇄 단추를 듣는 코드는 그대로다.",
+    "test": "tests/frontend/partner_portal/statement.test.ts::인쇄 화면은 인쇄 단추를 눌렀을 때만 인쇄 창을 연다"
+  }
+}

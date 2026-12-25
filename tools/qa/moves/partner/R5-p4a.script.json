@@ -1,0 +1,59 @@
+{
+  "moves": {
+    "frontend/partner_portal/shell/sheet.ts": {
+      "about": "휴대폰에서 아래에서 올라오는 창을 여닫는다.",
+      "from": [
+        "static/js/partner/partner-shell.js:opener",
+        "static/js/partner/partner-shell.js:open as openSheet",
+        "static/js/partner/partner-shell.js:close as closeSheet",
+        "static/js/partner/partner-shell.js:setSheet",
+        "static/js/partner/partner-shell.js:@25 as onSheetClick",
+        "static/js/partner/partner-shell.js:@36 as onEscape",
+        "static/js/partner/partner-shell.js:@55 as onSlidingClick",
+        "static/js/partner/partner-shell.js:@62 as onPick"
+      ]
+    },
+    "frontend/partner_portal/shell/board.ts": {
+      "about": "거르는 줄과 표의 줄, 칩 줄.",
+      "from": [
+        "static/js/partner/partner-portal.js:bindBoard",
+        "static/js/partner/partner-portal.js:revealActiveChip"
+      ]
+    },
+    "frontend/partner_portal/shell/push-device.ts": {
+      "about": "이 기기가 알림을 받을 수 있는지 보고 켜고 끈다.",
+      "from": [
+        "static/js/partner/partner-push.js:BASE",
+        "static/js/partner/partner-push.js:ua",
+        "static/js/partner/partner-push.js:IS_IOS as isIos",
+        "static/js/partner/partner-push.js:errorText",
+        "static/js/partner/partner-push.js:standalone as openedAsApp",
+        "static/js/partner/partner-push.js:supported",
+        "static/js/partner/partner-push.js:write",
+        "static/js/partner/partner-push.js:vapidKey as serverKey",
+        "static/js/partner/partner-push.js:toBytes",
+        "static/js/partner/partner-push.js:registration",
+        "static/js/partner/partner-push.js:currentSubscription"
+      ]
+    },
+    "frontend/partner_portal/shell/push.ts": {
+      "about": "알림 받기 판.",
+      "from": [
+        "static/js/partner/partner-push.js:Push.prototype.show as show",
+        "static/js/partner/partner-push.js:Push.prototype.say as say",
+        "static/js/partner/partner-push.js:Push.prototype.render as render",
+        "static/js/partner/partner-push.js:Push.prototype.enable as enable",
+        "static/js/partner/partner-push.js:Push.prototype.disable as disable",
+        "static/js/partner/partner-push.js:Push.prototype.test as test",
+        "static/js/partner/partner-push.js:Push.prototype.bind as bindPush"
+      ]
+    },
+    "frontend/partner_portal/shell/notice.ts": {
+      "about": "확인을 눌러야만 닫히는 공지 창.",
+      "from": [
+        "static/js/partner/partner-notice.js:parseQueue",
+        "static/js/partner/partner-notice.js:bind as bindNotice"
+      ]
+    }
+  }
+}

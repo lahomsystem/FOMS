@@ -11,13 +11,12 @@ from copy import deepcopy as copy_deepcopy
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.partners.item_options import confirm_partner_options
-from foms.services.partners.price_list import save_price_list
-from foms.services.partners.statement_view import korean_amount
-from foms.services.partners.statement_profile import doc_prefix_for, load_profile
 from models import Order, OrderItemOption, PartnerStatement, SecurityLog, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, _user, world  # noqa: F401
 from tests.security.test_partner_item_options import SHEET, _item, priced  # noqa: F401 — 단가표 판 준비물 재사용
+from tests.support.partner_admin_paths import doc_prefix_for, load_profile, save_price_list
+from tests.support.partner_bills_paths import korean_amount
+from tests.support.partner_portal_paths import confirm_partner_options
 
 API = "/api/partner-statements"
 
@@ -124,7 +123,7 @@ def test_issued_values_survive_new_price_list_and_revision_voids_old(app, priced
     issued = client.post(f"{API}/{data['id']}/issue", json={"version": data["version"]}).get_json()["data"]
     cheaper = {**SHEET, "categories": [dict(c, rows=[dict(r, cells=[r["cells"][0], 1]) for r in c["rows"]])
                                        for c in SHEET["categories"]]}
-    from foms.services.partners.price_list import active_price_list
+    from tests.support.partner_admin_paths import active_price_list
     save_price_list(db_session, priced["org_a"], cheaper, label="12월판", effective_from="2026-11-01",
                     base_id=active_price_list(db_session, priced["org_a"]).id, user_id=None)
     db_session.commit()
@@ -168,6 +167,19 @@ def test_page_carries_the_notified_order_for_the_row_mark(app):
     for url in ("/erp/partner-statements", "/erp/partner-statements?order=abc", "/erp/partner-statements?order=0",
                 "/erp/partner-statements?order=-5"):
         assert "data-ps-focus-order" not in client.get(url).get_data(as_text=True), url
+
+
+def test_edit_page_opens_with_its_number(app, priced):
+    """명세서 화면은 연 장의 번호와 인쇄 주소를 갖고 열리고, 없는 장은 404 다."""
+    cs = _cs(app)
+    oid = _confirmed_order(app, priced, [_item(lines=[{"key": "r4", "qty": 1}])])
+    sid = _draft(cs, oid)["id"]
+    page = cs.get(f"/erp/partner-statements/{sid}")
+    html = page.get_data(as_text=True)
+    assert page.status_code == 200
+    assert f'data-id="{sid}"' in html
+    assert f'data-print="/erp/partner-statements/{sid}/print"' in html
+    assert cs.get(f"/erp/partner-statements/{sid + 999}").status_code == 404
 
 
 def test_pending_list_and_bulk_issue_only_complete(app, priced):

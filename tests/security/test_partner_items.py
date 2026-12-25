@@ -11,7 +11,6 @@ import io
 
 from db import db_session
 from foms.services.orders.item_identity import resolve_active_item_id
-from foms.services.partners import orders as partner_orders
 from models import Order, OrderAttachment, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -20,6 +19,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     fake_storage,
     world,
 )
+from tests.support.partner_portal_paths import ATTRIBUTE_KEYS, DIM_LIMIT, MAX_SPEC_ROWS
 
 _COMPOSITE_W = "5700(2402+1864+1434)"
 _RICH_ITEMS = [
@@ -70,7 +70,7 @@ def test_rich_items_keep_multi_spec_rows_attributes_and_extra_input(app, world):
         {"spec_width": _COMPOSITE_W, "spec_depth": "600", "spec_height": "2350"},
         {"spec_width": "2352+2100+2860", "spec_depth": "450", "spec_height": "2350"},
     ]
-    assert {k: first[k] for k in partner_orders.ATTRIBUTE_KEYS} == {
+    assert {k: first[k] for k in ATTRIBUTE_KEYS} == {
         "internal": "선반 + 행거 2단 + 서랍 3", "color": "화이트 오크", "option_detail": "LED 바",
         "handle": "상담", "misc": "드레스룸 · 천장 몰딩 있음",
     }
@@ -96,7 +96,7 @@ def test_legacy_flat_payload_still_accepted(app, world):
 
 def test_dimension_and_row_limits(app, world):
     long_w = "+".join(["1234"] * 30)  # 149자 — 예전 20자 제한이면 잘렸다
-    rows = [{"spec_width": str(1000 + i)} for i in range(partner_orders.MAX_SPEC_ROWS + 5)]
+    rows = [{"spec_width": str(1000 + i)} for i in range(MAX_SPEC_ROWS + 5)]
     payload = {**_PAYLOAD, "items": [
         {"product_name": "긴 치수", "spec_rows": [{"spec_width": long_w}]},
         {"product_name": "줄 많음", "spec_rows": rows},
@@ -104,9 +104,9 @@ def test_dimension_and_row_limits(app, world):
     resp = _create(app, world["partner_a"], payload)
     assert resp.status_code == 200
     items = db_session.get(Order, resp.get_json()["data"]["order_id"]).structured_data["items"]
-    assert items[0]["spec_rows"][0]["spec_width"] == long_w[: partner_orders.DIM_LIMIT]
-    assert len(items[0]["spec_rows"][0]["spec_width"]) == partner_orders.DIM_LIMIT
-    assert len(items[1]["spec_rows"]) == partner_orders.MAX_SPEC_ROWS
+    assert items[0]["spec_rows"][0]["spec_width"] == long_w[: DIM_LIMIT]
+    assert len(items[0]["spec_rows"][0]["spec_width"]) == DIM_LIMIT
+    assert len(items[1]["spec_rows"]) == MAX_SPEC_ROWS
 
 
 def test_item_with_only_empty_spec_rows_keeps_one_blank_row(app, world):

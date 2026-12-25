@@ -74,7 +74,7 @@ def test_completion_photo_tile_640_and_lightbox_original(app, world):
 
 def test_as_photo_lists_use_same_640_builder(app):
     """AS 진행 · AS 내역(접수 · 처리 사진)도 같은 ``_with_urls`` 를 지난다 — 칸 640, 확대 원본."""
-    from foms.web.partner import _with_urls
+    from tests.support.partner_portal_paths import photos_with_urls as _with_urls
 
     photos = [{"id": 1, "filename": "a.jpg", "storage_key": "orders/5/as/a.jpg", "thumbnail_key": "orders/5/as/a.jpg",
                "is_image": True},

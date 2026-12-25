@@ -15,6 +15,7 @@ from db import db_session
 from foms.services import order_attachment_heic as heic_job
 from foms.services.files.heic_convert import LONG_SIDE
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent
+from tests.support import partner_portal_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -67,7 +68,7 @@ def test_order_attachment_policy_accepts_heic() -> None:
 def test_upload_paths_convert_heic_before_storing() -> None:
     """서버가 바이트를 직접 받는 세 경로는 올리기 전에 바꾼다."""
     order_routes = (ROOT / "foms/api/files/order_routes.py").read_text(encoding="utf-8")
-    partner = (ROOT / "foms/api/partner/__init__.py").read_text(encoding="utf-8")
+    partner = "".join((ROOT / source).read_text(encoding="utf-8") for source in partner_portal_paths.UPLOAD_SOURCES)
     # 협력사 업로드와 같은 공용 변환(jpeg_if_heic)을 확장자 검사 전에 부른다.
     assert order_routes.index("jpeg_if_heic(file)") < order_routes.index("allowed_erp_attachment_file(file.filename")
     assert partner.count("jpeg_if_heic(") == 2  # 파일 올리기 · 수정 요청/AS 사진

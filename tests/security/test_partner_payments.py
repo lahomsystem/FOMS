@@ -7,12 +7,12 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.partners.payments import allocate, unpaid_order_ids
 from models import PartnerPayment, SecurityLog, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, _user, world  # noqa: F401
 from tests.security.test_partner_item_options import _item, priced  # noqa: F401
 from tests.security.test_partner_statement_portal import _issued, _partner
 from tests.security.test_partner_statements import API, _cs, _draft, _confirmed_order
+from tests.support.partner_bills_paths import allocate, unpaid_order_ids
 
 PAY = "/api/partner-payments"
 
