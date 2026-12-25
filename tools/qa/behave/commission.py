@@ -197,6 +197,7 @@ RUNS = [
     *(Run("freelancer", size, act) for size in ("phone", "pc") for act in (mine_rows, mine_drawings, mine_closed)),
     Run("accounting", "pc", mine_proxy),
     *(Run("accounting", "pc", act) for act in (tab_look, tab_edit, tab_deduct, tab_peek, tab_close)),
-    Run("accounting", "pc", settings_look),
-    *(Run("admin", size, settings_edit) for size in ("pc", "phone")),
+    *(Run("accounting", size, settings_look) for size in ("pc", "phone")),
+    # 한 사람을 새로 넣는 장면이라 같은 DB 에서 두 번 하지 못한다.
+    Run("admin", "pc", settings_edit),
 ]

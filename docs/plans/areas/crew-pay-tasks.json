@@ -688,6 +688,41 @@
    ]
   },
   {
+   "id": "R6-m5",
+   "title": "프리랜서 수수료 설정 화면과 주소",
+   "depends": [
+    "R6-m2"
+   ],
+   "old_lines": 470,
+   "by_hand": 0,
+   "old_files": [
+    "templates/admin/sales_freelancers.html",
+    "static/js/admin/sales-freelancers.js",
+    "static/css/contexts/admin/sales-freelancers.css",
+    "foms/api/admin/sales_freelancers.py"
+   ],
+   "new_files": [
+    "templates/commission/settings.html",
+    "frontend/commission/settings.ts",
+    "frontend/commission/settings/",
+    "frontend/commission/settings.css",
+    "foms/areas/commission/routes/settings.py",
+    "foms/areas/commission/routes/settings_page.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "npm run build && npm test",
+    "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)  (PC 와 휴대폰)",
+    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)"
+   ],
+   "watch": [
+    "고치는 칸은 관리자에게만 나간다"
+   ]
+  },
+  {
    "id": "R6-c6",
    "title": "설치 시공비 탭 화면 ① 틀 · 표 · 내역 창",
    "depends": [
