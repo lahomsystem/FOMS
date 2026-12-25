@@ -41,3 +41,5 @@ tests/domains/test_erp_actions_core_runners.py
 tests/domains/test_graft_char_assign_draftsman.py
 tests/domains/test_graft_char_measurement_date.py
 tests/domains/test_graft_char_quest_approve.py
+tests/security/test_partner_portal_edges.py
+tests/security/test_partner_portal_split.py

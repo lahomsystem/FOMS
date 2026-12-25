@@ -17,3 +17,4 @@ tests/security/test_partner_statement_portal.py
 tests/security/test_partner_statement_reminder.py
 tests/security/test_partner_statements.py
 tests/security/test_partner_width_presets.py
+tests/security/test_partner_bills_pages.py
