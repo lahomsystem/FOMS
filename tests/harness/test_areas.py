@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from tools.qa import areas
-from tools.qa.areas import OWNERS, ROOT, SHARED, area_of, is_product, owners, tracked, unowned
+from tools.qa.areas import OWNERS, ROOT, SHARED, area_of, areas_of, is_product, owners, tracked, unowned
 
 
 def make_area(root: Path, folder: str, source: str) -> None:
@@ -78,7 +78,7 @@ def test_the_table_wins_over_the_words_in_the_path(tmp_path: Path) -> None:
                "foms/web/pair.py\t도면\tdrawing_fix\t함수로 갈림")
     assert area_of("foms/services/drawing_note.py", tmp_path) == "생산"
     assert area_of("foms/web/pair.py", tmp_path) == "알림"
-    assert owners(tmp_path)["foms/web/pair.py"] == ["알림", "도면"]
+    assert areas_of("foms/web/pair.py", tmp_path) == ["알림", "도면"]
     assert area_of("foms/services/drawing_other.py", tmp_path) == "도면"
 
 

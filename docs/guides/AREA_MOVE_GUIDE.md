@@ -27,7 +27,7 @@
 **갈림 줄은 직접 넣는다.** 새것과 옛것 가운데 하나를 고르는 줄이고, 옛 코드 · 틀 템플릿 · 남의 새 구역 템플릿에 넣어도 되는 것은 이것뿐이다.
 
 - 템플릿 · 셸: `{% if area_is_new('<스위치>') %}새것{% else %}옛 줄 그대로{% endif %}`
-- 옛 함수 맨 위 두 줄: `if uses_new("<스위치>"):` 다음 줄에 `return 새_모듈.함수(...)`. 주소가 아니라 함수로 갈아 끼우는 구역만 쓴다
+- 옛 함수 맨 위 두 줄: `if uses_new("<스위치>"):` 다음 줄에 `return 새_모듈.함수(...)`. 주소가 아니라 함수로 갈아 끼우는 구역만 쓴다 (`from foms.core.area import uses_new`). 이 문은 요청 하나 · 워커 일 하나가 끝날 때까지 같은 답을 준다. 소켓 처리기와 `run_cpu` 로 넘긴 스레드 안에서는 부르지 않고, 부르기 전에 물어 값을 넘긴다. 요청 없이 도는 시험에서 옛것과 새것을 견줄 때는 부르는 자리마다 `with one_job():` 으로 감싼다
 - 옛 줄은 한 글자도 바꾸거나 옮기지 않는다. 넣은 파일과 줄을 진행 글에 적는다. 스위치를 끈 채로 화면과 답이 넣기 전과 같은지 본다
 
 여럿이 한 줄씩 더하는 파일(`docs/harness/foms_order_mutation_writer_allowlist.json` · `tests/domains/test_rev_99.py` · `docs/harness/policy/ui_words.json` 따위)은 제 가지에서 고치되 꼭 필요한 줄만 더하고, 보고에 그 파일 이름을 적는다.
@@ -62,6 +62,7 @@
 - 푸시는 `git push origin HEAD:refs/heads/clean/<구역 묶음> 2>&1 | tail -2` 를 이 꼴 그대로 쓴다. 다른 가지에는 올리지 않는다. PR 을 만들지 않고, 스테이징 · 운영 서버에 접속하지 않는다. 휴대폰 알림은 구역이 다 끝났을 때 한 번만 보낸다.
 - **가드가 허락을 묻는 명령은 쓰지 않는다. 클라우드에는 답할 사람이 없어 그 자리에서 멈춘다.** 푸시할 곳을 변수로 적거나 결과를 `> $폴더/기록` 처럼 변수가 든 자리에 남기는 푸시, `git checkout -- <파일>`, `git checkout <커밋> -- <파일>`, `git reset --hard`, `git add -f`, 강제 푸시, `psql` 로 DB 고치기가 그렇다. 방금 고친 파일을 되돌릴 때는 `git restore <파일>` 을 쓴다. 서브에이전트에게도 이 줄을 그대로 넘긴다.
 - 덩이가 끝나지 않았어도 한 시간에 한 번은 지금까지 한 것을 제 가지에 올린다. 사용량 한도가 차면 말없이 멈추고, 올리지 않은 일은 사라진다.
+- **서브에이전트 하나에게는 작게 맡긴다: 새 파일 대여섯 개, 800줄 안쪽.** 크게 맡기면 창이 1~2분마다 요약되고, 그때마다 다 다시 읽느라 사용량만 쓴다. 큰 파일을 통째로 읽지 말고 `grep -n` 으로 자리를 찾아 그 함수만 읽는다. 요약된 뒤에는 지시 글 · 메모 · 고치던 파일 하나만 다시 읽는다. 이미 기준에 맞는 함수는 손대지 않는다. 주간 사용량은 사장님의 다른 창과 함께 쓴다. 전체 총괄이 '올리고 쉬어라'라고 하면 한 것을 올리고 턴을 끝낸다.
 - 저장소는 누구나 본다. 손님 · 직원의 이름과 전화, 보안 약점은 코드 · 문서 · 커밋 어디에도 적지 않는다. 약점을 찾으면 마지막 답에만 적는다.
 
 ## 3. 만들기 — 차례와 명령
@@ -93,7 +94,11 @@
    - 시험을 새 코드로 돌리려고 고쳤으면, 고친 시험이 옛 시험만큼 엄한지 본다. 새 코드에 맞추려고 확인을 빼거나 느슨하게 한 줄이 하나라도 있으면 되돌린다.
 7. **검토.** reviewer(Opus)에게 코드만 주고 내 결론은 주지 않는다. 돈 · 저장 · 권한이 걸리면 Fable 검토를 한 번 더 붙인다. 같은 잘못이 두 번 나오면 그 파일만 고치지 말고, 왜 또 나왔는지 찾아 표나 지시 글을 고친다.
 
-   **여기까지가 구역 총괄의 몫이다.** 덩이가 끝나면 아래를 모두 확인하고 가지에 올린 뒤, `-progress.md` 맨 위에 "덩이 <이름> 끝"과 확인한 명령의 결과 원문을 적는다: `clean_area.py <스위치>` 모두 지킴 · `same_code.py` 와 `same_script.mjs` 에 까닭 없는 '다름' 0 · `in_step.py` 0 · `area_tests.py <스위치>` 옛 코드와 새 코드 모두 초록 · `compare_area.py … all` 모두 같음 · `python -m pytest tests/domains/test_new_areas.py` · `npm run check` · `npm test` · `npm run build` · `python -m ruff check .` · `python -X utf8 tools/harness/smoke_select.py --run`.
+   **여기까지가 구역 총괄의 몫이다.** 덩이가 끝나면 아래를 모두 확인하고 가지에 올린 뒤, `-progress.md` 맨 위에 "덩이 <이름> 끝"과 확인한 명령의 결과 원문을 적는다: `python -X utf8 tools/qa/area_gate.py <스위치>` 가 0(아래 것을 차례로 다 돌리고, 하나가 실패해도 끝까지 간 뒤 표와 로그 자리를 보여 준다. `smoke` 는 오래 걸리니 덩이마다는 `--skip smoke` 로 빼고 `python -X utf8 tools/harness/smoke_select.py --since-ref <시작 커밋> --run` 으로 대신한다) — `clean_area.py <스위치>` 모두 지킴 · `same_code.py` 와 `same_script.mjs` 에 까닭 없는 '다름' 0 · `in_step.py` 0 · `area_tests.py <스위치>` 옛 코드와 새 코드 모두 초록 · `compare_area.py … all` 모두 같음 · `python -m pytest tests/domains/test_new_areas.py` · `npm run check` · `npm test` · `npm run build` · `python -m ruff check .` · `python -X utf8 tools/harness/smoke_select.py --run`.
+
+   새로 쓴 함수는 표 옆 `<표 이름>.by_hand.json` 에 `{"옛 이름": {"why": "까닭", "test": "tests/…py::시험 이름"}}` 로 적는다. 까닭이나 시험이 없으면 `same_code` · `same_script` 가 실패한다.
+
+   옛 파일에 이름만 남기기와 옛 코드 지우기는 켠 뒤의 일이라 클라우드 총괄은 하지 않는다. 다만 워커 쪽 코드가 새 자리에서도 똑같이 도는지는 `FOMS_MOVED_IN_PLACE=<폴더나 표> python -m pytest -p tests.support.moved_in_place <시험>` 으로 미리 본다. `Base` 를 물려받아 표를 선언하는 파일은 옮기지 않는다.
 8. **스테이징(전체 총괄).** 4절의 차례대로 올린 뒤 `tools/qa/stage_same.py <스위치> both --out <저장소 밖 폴더>` 로 스테이징의 자료에서 한 번 더 견준다. 도는 동안에는 스테이징을 보는 사람 모두가 새 화면을 본다. 받은 내용에는 손님 정보가 있으니 다 보면 바로 지운다.
 9. **적기.** 계획서의 작업표와 견준 결과, `docs/AI_STATUS.md`. 옛 결함은 고치지 않고 그대로 옮긴 뒤 목록으로 따로 말씀드린다. 고칠지는 사장님이 정하신다.
 

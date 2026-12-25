@@ -1,0 +1,231 @@
+"""한 구역의 읽기 주소를 옛 코드나 새 코드 한쪽으로만 열어 답을 파일에 둔다. `compare_areas.py` 가 띄운다.
+
+    python tools/cron/compare_areas_child.py <임시 폴더> <old|new|again> <구역> <멈출 때(유닉스 초)>
+
+진짜 자료를 읽는다. 그래서 앱을 부르기 전에 이 프로세스의 DB 연결을 읽기 전용으로 만들고, 밖으로 나가는 길과 다른 프로그램을
+띄우는 길을 막는다. 셋 다 프로그램이 끝날 때까지 풀리지 않는다.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+import traceback
+from collections import Counter
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+BASE = "https://localhost"
+#: 답이 저장하려 했는지에 넣지 않는 표. 보안 기록은 저장하지 못해도 화면이 그대로 나간다.
+SIDE_RECORDS = ("security_logs",)
+#: 마지막 접속 시각으로 적어 둘 먼 앞날(유닉스 초). 화면을 열 때마다 하는 접속 기록을 건너뛰게 한다.
+FAR_FUTURE = 4_102_444_800
+#: 하룻밤에 목록에서 건너뛰는 주문 수. 주소를 고르는 쪽이 앞의 14건을 본다.
+ORDERS_A_NIGHT = 14
+
+_refused: list[str] = []
+_stopped: Counter[str] = Counter()
+
+
+def lock_database() -> None:
+    """모든 엔진의 새 연결을 읽기 전용으로 만들고, DB 가 거절한 저장을 적는다."""
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+
+    def read_only(connection: Any, _record: Any) -> None:
+        cursor = connection.cursor()
+        if hasattr(connection, "pgconn"):
+            cursor.execute("SET default_transaction_read_only = on")
+            connection.commit()
+        else:
+            cursor.execute("PRAGMA query_only = ON")
+        cursor.close()
+
+    def refused(context: Any) -> None:
+        error = context.original_exception
+        denied = getattr(error, "sqlstate", None) == "25006" or "readonly database" in str(error)
+        if denied and not any(table in (context.statement or "") for table in SIDE_RECORDS):
+            _refused.append(type(error).__name__)
+
+    event.listen(Engine, "connect", read_only)
+    event.listen(Engine, "handle_error", refused)
+
+
+def lock_the_doors() -> None:
+    """DB 말고는 밖으로 나가지 못하게 하고, 다른 프로그램을 띄우지 못하게 한다."""
+    import db
+    import wdcalculator_db
+    from tools.qa.outbound_guard import block_outbound
+
+    def on_try(kind: str, _target: str) -> str:
+        _stopped[kind] += 1
+        return "새벽 견주기에서는 밖으로 나가지 않는다"
+
+    def no_program(event: str, _args: tuple[Any, ...]) -> None:
+        if event in ("subprocess.Popen", "os.system", "os.exec", "os.posix_spawn"):
+            _stopped["PROGRAM"] += 1
+            raise PermissionError("새벽 견주기에서는 다른 프로그램을 띄우지 않는다")
+
+    urls = (str(engine.url) for engine in (db.engine, wdcalculator_db.wd_calculator_engine))
+    block_outbound(on_try, frozenset(filter(None, (urlsplit(url).hostname for url in urls))))
+    sys.addaudithook(no_program)
+
+
+def pick_people() -> dict[str, dict[str, Any]]:
+    """역할마다 가장 최근에 들어온 계정 하나의 로그인 세션. 직원이 아닌 측정 · 로봇 계정은 뺀다."""
+    from foms.core.access import TEAMS
+    from foms.services.brain.metrics import MEASURE_USER
+    from foms.services.notifications.drawing_deadline_plan import MEASURE_BOT_USERNAME
+    from foms.services.security.session_guard import pin_session
+    from foms.services.user_activity import _SESSION_KEY
+    from models import PARTNER_ROLE, User
+
+    roles = {"관리자": User.role == "ADMIN", "매니저": User.role == "MANAGER",
+             **{team: (User.role == "STAFF") & (User.team == code) for code, team in TEAMS.items()},
+             "뷰어": User.role == "VIEWER", "협력사": User.role == PARTNER_ROLE, "AS 기사": User.as_installer.is_(True)}
+    people = User.query.filter(User.is_active.is_(True), User.approval_status == "ACTIVE",
+                               User.username.notin_([MEASURE_USER, MEASURE_BOT_USERNAME]))
+    found = {}
+    for role, fits in roles.items():
+        user = people.filter(fits).order_by(User.last_login.desc().nulls_last(), User.id).first()
+        if user:
+            found[role] = {"user_id": user.id, "username": user.username, "role": user.role, _SESSION_KEY: FAR_FUTURE}
+            pin_session(found[role], user)
+    return found
+
+
+def turned(body: str, by: int) -> str:
+    """JSON 의 목록들을 `by` 칸 돌린다. 주소를 고르는 쪽은 앞쪽 몇 건만 보므로, 밤마다 다른 주문을 보게 된다."""
+    found = json.loads(body)
+    if not isinstance(found, dict):
+        return body
+    return json.dumps({key: value[by % len(value):] + value[:by % len(value)] if value and isinstance(value, list) else value
+                       for key, value in found.items()}, ensure_ascii=False)
+
+
+def in_turn(paths: list[str], roles: list[str], day: int) -> list[tuple[str, str]]:
+    """(역할, 주소)의 차례. 밤마다 4분의 1씩 앞에서 시작해, 어젯밤 끝에서 못 본 것을 오늘 먼저 본다."""
+    visits = [(role, path) for path in paths for role in roles]
+    start = -day % 4 * len(visits) // 4
+    return visits[start:] + visits[:start]
+
+
+class Browser:
+    """로그인한 사람의 눈으로 주소를 연다. 부를 때마다 새 창이라 앞 화면이 남긴 안내가 섞이지 않는다."""
+
+    def __init__(self, app: Any, people: dict[str, dict[str, Any]]) -> None:
+        self.app, self.people = app, people
+
+    def raw(self, role: str, path: str) -> tuple[int, str, dict[str, str]]:
+        from tools.qa.before_after import PC_UA
+
+        client = self.app.test_client()
+        with client.session_transaction(base_url=BASE) as login:
+            login.update(self.people[role])
+            login.permanent = True
+        answer = client.get(path, base_url=BASE, headers={"User-Agent": PC_UA})
+        return answer.status_code, answer.get_data(as_text=True), dict(answer.headers)
+
+    def ask(self, role: str, path: str) -> dict[str, Any]:
+        """견줄 답 하나. 상태, 부를 때마다 바뀌는 것을 지운 글, 저장하려 했는지."""
+        from tools.cron.compare_areas_text import seen_text
+        from tools.qa.before_after import clean, is_html
+
+        _refused.clear()
+        code, body, heads = self.raw(role, path)
+        body = clean(seen_text(body) if is_html(heads, body) else body, BASE)
+        return {"code": code, "body": body, "to": clean(heads.get("Location", ""), BASE), "wrote": bool(_refused)}
+
+
+def make_plan(app: Any, area: str) -> dict[str, Any]:
+    """세 번이 똑같이 쓸 것: 다른 구역의 스위치 값, 사람, 열 주소의 차례."""
+    from foms.platform import area_switch
+    from foms.services.datetime_kst import get_today_kst
+    from tools.qa.area_profiles import profile_of
+    from tools.qa.stage_same import listed
+
+    switches = dict(area_switch._read())
+    area_switch.pretend({**switches, area: "old"})
+    with app.app_context():
+        people = pick_people()
+    day, profile, browser = get_today_kst().toordinal(), profile_of(area), Browser(app, people)
+
+    def get(path: str) -> tuple[int, str]:
+        code, body, _ = browser.raw("관리자", path)
+        return code, turned(body, day * ORDERS_A_NIGHT)
+
+    paths = profile.stage_addresses(get) if profile.stage_addresses else listed(profile)
+    return {"switches": switches, "people": people, "visits": in_turn(list(dict.fromkeys(paths)), list(people), day)}
+
+
+def save(path: Path, value: Any) -> None:
+    """다 쓴 뒤에야 제 이름을 준다. 쓰다가 끊긴 파일을 답으로 읽지 않게 한다."""
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    part.replace(path)
+
+
+def ready_app(area: str) -> Any:
+    """막을 것을 모두 막은 뒤에 띄운 앱."""
+    lock_database()
+    lock_the_doors()
+    from app import app
+    from foms.platform.new_areas import failures
+
+    if area in failures(app):
+        raise LookupError("새 코드를 달지 못한 구역")
+    for limiter in app.extensions.get("limiter", ()):
+        limiter.enabled = False  # 한 사람이 몇 분 안에 수백 번을 열어 요청 수 제한에 걸린다
+    return app
+
+
+def take_side(app: Any, area: str, side: str, switches: dict[str, str]) -> None:
+    """이 프로세스에서만 스위치를 한쪽으로 둔다. 다른 구역은 지금 켜진 대로 둔다.
+
+    Raises:
+        LookupError: 스위치가 듣지 않는다. 그대로 견주면 옛 코드끼리 견주고 '다름 0' 이라고 하게 된다.
+    """
+    from foms.platform import area_switch
+
+    area_switch.pretend({**switches, area: "all" if side == "new" else "old"})
+    with app.app_context():
+        if area_switch.uses_new(area) != (side == "new"):
+            raise LookupError("스위치가 듣지 않는 구역")
+
+
+def visit_all(folder: Path, side: str, area: str, until: float, now: Callable[[], float] = time.time) -> None:
+    """차례대로 열어 답을 둔다. 때가 되면 남은 것을 두고 멈춘다."""
+    app = ready_app(area)
+    if side == "old":
+        save(folder / "plan.json", make_plan(app, area))
+    plan = json.loads((folder / "plan.json").read_text(encoding="utf-8"))
+    take_side(app, area, side, plan["switches"])
+    browser = Browser(app, plan["people"])
+    for number, (role, path) in enumerate(plan["visits"]):
+        if now() >= until:
+            break
+        if side == "old" or (folder / f"old_{number}.json").exists():
+            save(folder / f"{side}_{number}.json", browser.ask(role, path))
+    save(folder / f"{side}.stopped.json", sum(_stopped.values()))
+
+
+def main(argv: list[str]) -> int:
+    folder, side, area, until = Path(argv[0]), argv[1], argv[2], float(argv[3])
+    try:
+        visit_all(folder, side, area, until)
+    except Exception as error:  # noqa: BLE001 — 오류 글에 손님 자료가 섞일 수 있어, 종류와 자리만 남기고 끝낸다
+        last = traceback.extract_tb(error.__traceback__)[-1]
+        (folder / f"{side}.error").write_text(f"{type(error).__name__} {Path(last.filename).name}:{last.lineno}", encoding="utf-8")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    status = main(sys.argv[1:])
+    os._exit(status)  # 앱이 띄운 뒷일이 남아 있어도 기다리지 않는다

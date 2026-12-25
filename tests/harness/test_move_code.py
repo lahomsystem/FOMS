@@ -98,7 +98,7 @@ def test_dotted_imports_become_full_names(tmp_path: Path) -> None:
 STOPS = {
     "어디서 온 이름인지 모름": "def a():\n    return nobody()\n",
     "함께 만드는 이름은 함께": "A, B = 1, 2\n",
-    "점으로 시작하는 import": "def a():\n    from .helpers import won\n    return won(1)\n",
+    "점으로 시작하는 import": "def a():\n    try:\n        from .helpers import won\n    except ImportError:\n        return 0\n    return won(1)\n",
 }
 
 
