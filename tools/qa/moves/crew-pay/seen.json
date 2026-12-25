@@ -80,7 +80,6 @@
   "static/css/settlement/settlement-installer-pay-remake.css": ["1c94cf27ce79ba51", "5a7aba7f5db9054b"],
   "static/css/settlement/settlement-installer-pay-settings.css": ["c62c38465b80ca76", "572a257da87a20dc"],
   "static/css/settlement/settlement-installer-pay.css": ["2314636a1106959d", "a841f31b8e76e2ba"],
-  "static/js/installer_pay/my-statement.js": ["f9d2fbd6cf669d16", "45dde04f92add079"],
   "static/js/settlement/commission-close.js": ["501973f85153e432", "1bae01b8343a4ada"],
   "static/js/settlement/commission-closing-detail.js": ["b96ed7c347c6cc78", "2322ac096795d292"],
   "static/js/settlement/commission-core.js": ["e42655db9e404044", "8211c4a15777b6f5"],
@@ -136,6 +135,36 @@
   "templates/sales_commission/my_commission.html": ["5ac2f4a18c629827", "f73a8bed114fba9d"]
  },
  "tables": {
+  "R6-c8": {
+   "pairs": {
+    "static/js/installer_pay/my-statement.js:MSG_FAIL → frontend/crew_pay/my/sheet.ts:MSG_FAIL": {"old": "ea51a94a7a5ec87e", "new": "15fc442571b6231f", "verdict": "선언만 다름"},
+    "static/js/installer_pay/my-statement.js:MSG_PICK → frontend/crew_pay/my/sheet.ts:MSG_PICK": {"old": "c343d70dfa44d615", "new": "11df69bf6f3313a1", "verdict": "선언만 다름"},
+    "static/js/installer_pay/my-statement.js:buildReply → frontend/crew_pay/my/boxes.ts:buildReply": {"old": "97177edbe3500834", "new": "97853fa688e09e56", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:close → frontend/crew_pay/my/sheet.ts:InquirySheet.close": {"old": "9ce25c9052fc714d", "new": "654455f6716e35fc", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:el → frontend/crew_pay/my/boxes.ts:make": {"old": "7c43055fad566890", "new": "0b428380176bbd27", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:focusAsked → frontend/crew_pay/my.ts:focusAsked": {"old": "6cc5b805fcd1ee9b", "new": "747d5d7332086f04", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:icon → frontend/crew_pay/my/boxes.ts:icon": {"old": "e1c7d6ce57c3438b", "new": "2665d5f45622e36d", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:markAsked → frontend/crew_pay/my/boxes.ts:markAsked": {"old": "41d2e2152fbe0a27", "new": "52612e7a8cc1dfd4", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:markMonthAsked → frontend/crew_pay/my/boxes.ts:markMonthAsked": {"old": "617296274b6a64af", "new": "2c345adb88eac2af", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:open → frontend/crew_pay/my/sheet.ts:InquirySheet.open": {"old": "b1902888a457126a", "new": "3cc6527aaefb629a", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:pick → frontend/crew_pay/my/sheet.ts:InquirySheet.pick": {"old": "61d73c828b249b6a", "new": "7f8560a0f72e6a68", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:picked → frontend/crew_pay/my/sheet.ts:InquirySheet.picked": {"old": "dc10a8657698f280", "new": "f62a059c08b15811", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:safeJsonParse → frontend/crew_pay/my/sheet.ts:readRef": {"old": "6d82b0eeed5fa2b2", "new": "c538cc12848655f4", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:showError → frontend/crew_pay/my/sheet.ts:InquirySheet.showError": {"old": "8c1c4ac5d142db32", "new": "1765320c4402c1d7", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:stampText → frontend/crew_pay/my/boxes.ts:stampText": {"old": "e3da755635a9b03c", "new": "87bb5476842d1992", "verdict": "다름"},
+    "static/js/installer_pay/my-statement.js:submit → frontend/crew_pay/my/sheet.ts:InquirySheet.submit": {"old": "238fad2d1c205d1d", "new": "563715333e19d501", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/crew_pay/my.ts": "53866eb18ec10209",
+    "frontend/crew_pay/my/boxes.ts": "f9554cfdf00178f4",
+    "frontend/crew_pay/my/sheet.ts": "f480f67fb23af290",
+    "static/js/installer_pay/my-statement.js": "f9d2fbd6cf669d16"
+   },
+   "rest": {
+    "static/js/installer_pay/my-statement.js": "1f0b8d3d020a9d7d"
+   },
+   "text": "38d1f0f660d67d12"
+  },
   "R6-commission": {
    "pairs": {
     "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
@@ -1262,7 +1291,7 @@
     "foms/web/installer_pay.py:_statement_view → foms/areas/crew_pay/service/statement_words.py:_statement_view": {"old": "9b904072d24661ae", "new": "b41bb94d24153b44", "verdict": "다름"},
     "foms/web/installer_pay.py:_units → foms/areas/crew_pay/service/statement_words.py:_units": {"old": "d01f23ed1a692e6e", "new": "d01f23ed1a692e6e", "verdict": "같음"},
     "foms/web/installer_pay.py:_won → foms/areas/crew_pay/service/statement_words.py:_won": {"old": "7945493a58fc2172", "new": "7945493a58fc2172", "verdict": "같음"},
-    "foms/web/installer_pay.py:my_installer_pay → foms/areas/crew_pay/routes/my_page.py:my_installer_pay": {"old": "97beef05a6ddcb9f", "new": "5bb2e3f579dd26be", "verdict": "다름", "dropped": "@installer_pay_web_bp.route('/my-installer-pay')"}
+    "foms/web/installer_pay.py:my_installer_pay → foms/areas/crew_pay/routes/my_page.py:my_installer_pay": {"old": "97beef05a6ddcb9f", "new": "652c469daf1a549a", "verdict": "다름", "dropped": "@installer_pay_web_bp.route('/my-installer-pay')"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -1290,7 +1319,7 @@
     "foms/areas/crew_pay/routes/inquiries.py": "4c4fb820a73e1447",
     "foms/areas/crew_pay/routes/linked.py": "23d8c8b41267591b",
     "foms/areas/crew_pay/routes/manual.py": "79a0530b148c4d0d",
-    "foms/areas/crew_pay/routes/my_page.py": "93d89f3688f6a7e1",
+    "foms/areas/crew_pay/routes/my_page.py": "dd1cabba9cbc14de",
     "foms/areas/crew_pay/routes/read.py": "abfce383e6f62e70",
     "foms/areas/crew_pay/routes/settings.py": "a68319a0975fb40c",
     "foms/areas/crew_pay/routes/ticks.py": "c9609cdc13e8c0ad",

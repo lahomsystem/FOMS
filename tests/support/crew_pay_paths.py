@@ -421,7 +421,13 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
 }
 
-_FILES: dict[str, tuple[str, str]] = {}
+_FILES: dict[str, tuple[str, str]] = {
+    # templates · static 아래 경로
+    "MY_TEMPLATE": ("installer_pay/my_statement.html", "crew_pay/my.html"),
+    "MY_SCRIPT": ("js/installer_pay/my-statement.js", "dist/crew-pay-my.js"),
+    # 저장소 뿌리에서 본 경로. 묶은 CSS 는 빈칸이 줄어 있어 글씨 크기는 원본에서 본다.
+    "MY_STYLE_SOURCE": ("static/css/contexts/installer_pay/my-statement.css", "frontend/crew_pay/my.css"),
+}
 
 _TABLE = AreaPaths("crew_pay", _CODE, _PATCHES, _FILES)
 

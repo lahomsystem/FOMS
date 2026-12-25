@@ -18,6 +18,7 @@ import pytest
 
 from db import db_session
 from foms.services import datetime_kst
+from tests.support import crew_pay_paths
 from tests.support.crew_pay_paths import SETTINGS_KEY
 from models import InstallerPayStatement, Order, SystemSetting
 from tests.domains.test_auth_finance import _make_user
@@ -301,7 +302,7 @@ def test_recent_list_says_before_payment_not_closed(app, today):
 
 
 def test_css_font_sizes_follow_screen_zoom():
-    css = Path("static/css/contexts/installer_pay/my-statement.css").read_text(encoding="utf-8")
+    css = Path(crew_pay_paths.MY_STYLE_SOURCE).read_text(encoding="utf-8")
     sizes = re.findall(r"font-size:\s*([^;}]+)", css)
     assert sizes and all(re.fullmatch(r"calc\([\d.]+px \* var\(--foms-fs, 1\)\)", v.strip()) for v in sizes), sizes
 
@@ -390,7 +391,7 @@ def test_no_customer_personal_info(app, today):
 
 
 def test_template_has_no_inline_style():
-    src = Path("templates/installer_pay/my_statement.html").read_text(encoding="utf-8")
+    src = Path(f"templates/{crew_pay_paths.MY_TEMPLATE}").read_text(encoding="utf-8")
     assert not re.search(r"\sstyle\s*=", src)
 
 

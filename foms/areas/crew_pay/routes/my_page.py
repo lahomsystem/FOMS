@@ -28,7 +28,7 @@ def my_installer_pay():
         abort(403)
     db = get_db()
     if phone_is_hidden(phone_view.settings_value(db)):   # 막아 두었으면 옛 명세서도 읽지 않고 안내 한 줄만 보인다
-        return render_template("installer_pay/my_statement.html", view=phone_view.hidden_view())
+        return render_template("crew_pay/my.html", view=phone_view.hidden_view())
     user_id = int(user.id)
     linked_name = current_linked_name(db)
     keys = phone_view.linked_keys(db, linked_name)
@@ -47,7 +47,7 @@ def my_installer_pay():
     view = phone_view.build(db, user_id=user_id, keys=keys, month=month, this_month=this_month, months=months,
                             row=row, month_closed=closed, ask=request.args.get("ask"), today=today, link=link,
                             unlinked=unlinked)
-    return render_template("installer_pay/my_statement.html", view=view)
+    return render_template("crew_pay/my.html", view=view)
 
 
 #: endpoint 이름 → 새 view.

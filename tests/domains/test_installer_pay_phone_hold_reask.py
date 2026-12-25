@@ -15,6 +15,7 @@ import pytest
 
 from db import db_session
 from models import InstallerPayInquiry, Order
+from tests.support import crew_pay_paths
 from tests.support.crew_pay_paths import answer_inquiry
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes 는 픽스처로 쓴다
     DAY, MONTH, URL, _order, fakes,
@@ -182,7 +183,7 @@ def test_ask_again_in_real_browser_puts_new_box_after_old_answer(app, fakes):
     ref = _item_ref(app, client)
     _answer(int(_ask(client, ref, "처음 문의").get_json()["data"]["inquiry"]["id"]), "첫 번째 답입니다")
     html = _html(client)
-    script = (Path(__file__).resolve().parents[2] / "static/js/installer_pay/my-statement.js").read_text(encoding="utf-8")
+    script = (Path(__file__).resolve().parents[2] / "static" / crew_pay_paths.MY_SCRIPT).read_text(encoding="utf-8")
     sent: list[dict] = []
     reply = {"success": True, "data": {"inquiry": {"id": 88, "message": "두 번째 문의",
                                                       "created_at": "2031-04-02 09:30"}}, "error": None}
@@ -195,14 +196,14 @@ def test_ask_again_in_real_browser_puts_new_box_after_old_answer(app, fakes):
 
         def _serve(route):
             url = route.request.url
-            if "my-statement.js" in url:
+            if crew_pay_paths.MY_SCRIPT.rsplit("/", 1)[1] in url:
                 return route.fulfill(body=script, content_type="application/javascript")
             if url.split("?")[0].endswith("/api/installer-pay/my/inquiries"):
                 sent.append(json.loads(route.request.post_data or "{}"))
                 return route.fulfill(status=201, body=json.dumps(reply), content_type="application/json")
             if url.split("?")[0].endswith("/erp/my-installer-pay"):
                 return route.fulfill(body=re.sub(r"<script[^>]*src=[^>]*></script>", "", html)
-                                     + '<script src="/static/js/installer_pay/my-statement.js"></script>',
+                                     + f'<script src="/static/{crew_pay_paths.MY_SCRIPT}"></script>',
                                      content_type="text/html; charset=utf-8")
             return route.fulfill(status=404, body="")
 
