@@ -1,0 +1,4 @@
+{
+  "screens": { "ship-board": "main.ts" },
+  "styles": { "ship-board.css": "main.css" }
+}
