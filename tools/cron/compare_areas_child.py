@@ -38,6 +38,8 @@ def lock_database() -> None:
     from sqlalchemy import event
     from sqlalchemy.engine import Engine
 
+    from foms.services.db_url_resolver import pg_error_code
+
     def read_only(connection: Any, _record: Any) -> None:
         cursor = connection.cursor()
         if hasattr(connection, "pgconn"):
@@ -49,7 +51,7 @@ def lock_database() -> None:
 
     def refused(context: Any) -> None:
         error = context.original_exception
-        denied = getattr(error, "sqlstate", None) == "25006" or "readonly database" in str(error)
+        denied = pg_error_code(error) == "25006" or "readonly database" in str(error)
         if denied and not any(table in (context.statement or "") for table in SIDE_RECORDS):
             _refused.append(type(error).__name__)
 
