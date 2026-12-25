@@ -1,0 +1,26 @@
+{
+  "api_get_order_draft": {
+    "why": "기능 켜짐 · 초안 열쇠 · 로그인을 보는 되풀이 코드를 문지기 _my_draft 하나로 모았다. 보는 차례와 답은 옛것과 같다.",
+    "test": "tests/areas/order_new/test_same_n2a.py::test_read_list_and_delete"
+  },
+  "api_list_order_drafts": {
+    "why": "몸은 옛것과 같고, 부르는 _draft_list_row · DB 문 · 로그인 문지기가 새 자리의 것이다. 답 · DB 줄 · SQL 차례를 옛것과 견준다.",
+    "test": "tests/areas/order_new/test_same_n2a.py::test_read_list_and_delete"
+  },
+  "api_put_order_draft": {
+    "why": "기능 켜짐 · 초안 열쇠 · 로그인을 보는 되풀이 코드를 문지기 _my_draft 하나로 모았다. 보는 차례와 답은 옛것과 같다. 저장하고 답을 고르는 일은 service/draft_save.py 의 save_draft 로 옮겼다. 판이 다르거나 늦게 온 저장, 비었거나 틀린 저장을 옛것과 견준다.",
+    "test": "tests/areas/order_new/test_same_n2a.py::test_save_and_versions"
+  },
+  "api_delete_order_draft": {
+    "why": "기능 켜짐 · 초안 열쇠 · 로그인을 보는 되풀이 코드를 문지기 _my_draft 하나로 모았다. 보는 차례와 답은 옛것과 같다. 첨부를 지우라고 바깥 일 상자에 적는 줄과 커밋 자리도 옛것과 견준다.",
+    "test": "tests/areas/order_new/test_same_n2a.py::test_read_list_and_delete"
+  },
+  "api_upload_order_draft_attachment": {
+    "why": "기능 켜짐 · 초안 열쇠 · 로그인을 보는 되풀이 코드를 문지기 _my_draft 하나로 모았다. 보는 차례와 답은 옛것과 같다. 파일을 살피고 올리는 일은 service/draft_save.py 의 upload_draft_attachment 로 옮겼다. 보관함은 foms.core.files 에서 얻는다.",
+    "test": "tests/areas/order_new/test_same_n2a.py::test_upload"
+  },
+  "api_submit_order_draft": {
+    "why": "기능 켜짐 · 초안 열쇠 · 로그인을 보는 되풀이 코드를 문지기 _my_draft 하나로 모았다. 보는 차례와 답은 옛것과 같다. 주문을 만드는 일은 service/draft_submit.py 의 submit_draft 로 옮기고 작은 함수로 나눴다. 두 번 올리기, 안내를 보낸 초안, 주문에 이어진 초안, 빠진 칸, 도중에 멈춘 경우를 같은 시험 파일에서 옛것과 견준다.",
+    "test": "tests/areas/order_new/test_same_n2a.py::test_submit_twice"
+  }
+}
