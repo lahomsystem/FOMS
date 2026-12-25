@@ -1,7 +1,7 @@
 {# 현장 상세의 AS 끝내기와 처리 취소 스크립트.
 #}  {# 폰 AS 방문 현장 상세 'AS 처리 완료'(접수 · 처리 · 고치기 · 취소) — 문서 위임 싱글턴(__FOMS_AS_DONE_BOUND). #}
   <script data-foms-run-once src="{{ asset_url('js/construction/foms-as-done.js') }}" defer></script>
-  {# 같은 화면 '추가AS 필요' — 처리한 것을 올리고 이어서 다시 AS 접수. foms-as-done.js 뒤에 싣는다. #}
+  {# '추가AS 필요': 처리한 것을 올리고 이어서 다시 AS 를 접수한다. AS 끝내기 스크립트 뒤에 싣는다. #}
   <script data-foms-run-once src="{{ asset_url('js/construction/foms-as-left.js') }}" defer></script>
   {# 폰 · 태블릿 · PC 의 처리 취소 단추(시공 시작 취소 · 시공 완료 취소 …) — 문서 위임 싱글턴(__FOMS_CONS_UNDO_BOUND). #}
   <script data-foms-run-once src="{{ asset_url('js/construction/foms-cons-undo.js') }}" defer></script>

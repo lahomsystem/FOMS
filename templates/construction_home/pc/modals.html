@@ -70,8 +70,7 @@
           <p class="mb-3 text-muted small">지금 올라가 있는 시공 사진은 <strong>모두 지워지고</strong>, 새로 고른 사진으로 바뀝니다. 사진을 고른 뒤 아래 재업로드 단추를 눌러 주세요.</p>
           <input type="hidden" id="erp-cons-reupload-order-id">
           <div class="fw-bold mb-2 pt-2 border-top"><i class="fas fa-camera"></i> 새 시공 사진 선택</div>
-          {# 완료 준비 창 사진 칸과 같은 글 없는 카메라 그림 단추(사장님 2026-12-13 '다시올리기도 앨범 파일 형식으로').
-             data-foms-no-capture = 공용 photo-capture.js 가 카메라로 돌리지 않게. 안드로이드는 dashboard.js 가 accept 에 가짜 형식을 섞는다. #}
+          {# 사진 단추는 글 없이 카메라 그림 하나다. data-foms-no-capture 는 공용 스크립트가 카메라만 열지 않게 한다. #}
           <div class="foms-cons-reupload-box">
             <label class="foms-cons-reupload-pick">
               <input type="file" id="erp-cons-reupload-input" accept="image/*,video/*" multiple data-foms-no-capture hidden>
@@ -114,7 +113,7 @@
           </div>
           <div class="fw-bold mb-2 pt-2 border-top"><i class="fas fa-camera"></i> AS 사진 선택</div>
           <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;">
-            {# data-foms-no-capture: 아이폰에서 카메라만 열리던 문제(capture 표시 + 공용 photo-capture.js). 고르는 창 안에 카메라도 있다. #}
+            {# data-foms-no-capture: 아이폰에서 카메라만 열리지 않게 한다. 고르는 창 안에 카메라도 있다. #}
             <input type="file" id="erp-cons-as-input" accept="image/*,video/*" multiple data-foms-no-capture class="form-control form-control-sm mb-2">
             <small class="text-muted d-block mb-2">여러 개 선택 가능</small>
             <div class="small text-muted" id="erp-cons-as-status"></div>

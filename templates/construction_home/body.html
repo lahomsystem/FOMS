@@ -1,5 +1,6 @@
 {# 시공 화면의 본문. PC · 태블릿 · 휴대폰 가운데 이 기기가 쓰는 것만 그린다.
 #}{% set filters = filters or {} %}
+{% include 'construction_home/styles.html' %}
 <div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-construction-dashboard"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -124,8 +125,7 @@
   </div>
 
   <!-- 3-Panel Layout -->
-  {% include 'construction_home/styles.html' %}
-  {# 넓은 PC 에서는 휴대폰 화면이 보이지 않으므로 그리지 않고 표식만 남긴다. 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다. #}
+  {# 넓은 PC 에서는 휴대폰 화면이 보이지 않으므로 그리지 않고 표식만 남긴다. 창이 좁아지면 셸이 표식을 보고 화면을 다시 받는다. #}
   {# 휴대폰에서는 x-ignore 로 Alpine 이 이 안을 훑지 않게 한다. 화면 뿌리에 걸면 뿌리 안의 토스트가 죽으므로 여기에만 건다. #}
   {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
     <section class="foms-shell-body foms-mobile-v2-dashboard erp-construction-mobile-v2"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="시공 모바일 대시보드">
@@ -160,7 +160,7 @@
   {% endif %}
   {# 태블릿 화면은 터치 기기의 넓은 창에서만 보이므로 그때만 그린다. 쿠키가 없으면 그린다. #}
   {# 첫 화면은 날짜 단추와 시공자 묶음이고, 주문을 고르거나 찾으면 작업 화면이다. #}
-  {# 좁은 창에는 표식만 남긴다. 창이 넓어지면 foms-wide-surface-recover.js 가 다시 받는다. #}{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}
+  {# 좁은 창에는 표식만 남긴다. 창이 넓어지면 화면을 다시 받는다. #}{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}
     {% if cons_tablet and cons_tablet.mode == 'first' %}
       {% include 'construction_home/tablet/first.html' %}
     {% else %}

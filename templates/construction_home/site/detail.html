@@ -1,18 +1,12 @@
 {# 휴대폰의 현장 상세.
-#}{#- 폰 시공 탭 현장 상세(시안 사, 설계서 2026-12-09 §1). 첫 화면 카드 몸통 → ?focus_order=<id>&date=… 로 들어온다.
-    받는 값(dashboard.py 폰 갈래가 넘김):
-      site          = foms/services/construction/phone_home.py build_day_cards 카드 하나
-      site_drawings = [{url, thumb, title}] 전달본 도면
-      can_edit_erp  = 주문 수정 권한(시공 단추는 can_act_construction 이 있으면 그것을 먼저 본다 — mobile_queue.html 과 같은 술어)
-    처음 탭은 ?tab=drawing|info|done(없거나 틀리면 drawing). 탭은 링크라 스크립트 없이도 넘어가고,
-    foms-field-home.js 가 그 자리에서 바꾸고 주소 ?tab 만 맞춘다.
-    단추는 .erp-construction-action + data-order-id + data-action 계약(static/js/construction/dashboard.js 문서 위임) 그대로.
-    도면 크게 보기는 숨긴 갤러리(data-foms-erp-attachment-preview-gallery)를 erp-attachment-preview-open.js 가 묶어
-    GlobalImageViewer 로 연다(태블릿 작업 모드 .foms-cwork-drawings 와 같은 재사용).
-    사진 장수 · 서명 표시는 data-fld-photos / data-fld-signed / data-fld-left="<주문 id>" 훅 — 완료 창이 'foms:cgate-evidence' 를
-    내보내면 foms-field-home.js 가 첫 화면 카드와 함께 고친다. Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역).
-    뿌리 data-remaining-construction · data-visit-date = 완료 창이 읽는 서버 글(첫 화면 카드와 같은 이름).
-    정보 탭 [자재 확인] = 옛 오늘 배차 히어로와 같은 속성(시공대기 · 시공중만). 패킹 시트 · 공장 자산은 이 파일 끝에서 한 번만 싣는다. -#}
+#}{#- 휴대폰 현장 상세. 첫 화면의 카드를 누르면 ?focus_order=<주문>&date=… 로 들어온다.
+    site = service/phone_home.py 의 build_day_cards 가 만든 카드. site_drawings = 전달받은 도면 목록 {url, thumb, title}.
+    can_edit_erp = 주문 수정 권한. 시공 단추는 can_act_construction 이 있으면 그것을 먼저 본다.
+    처음 탭은 ?tab=drawing|info|done 이 정하고, 없거나 틀리면 도면이다. 탭은 링크라 스크립트 없이도 넘어간다.
+    도면을 누르면 숨긴 갤러리(data-foms-erp-attachment-preview-gallery)를 거쳐 공용 사진 창이 크게 보여 준다.
+    사진 장수와 서명 표시는 완료 확인 창에서 증빙이 바뀌면 첫 화면 카드와 함께 고쳐진다.
+    뿌리의 data-remaining-construction · data-visit-date 는 완료 확인 창이 읽는다.
+    자재 확인 창은 이 파일 끝에서 한 번만 싣는다. -#}
 {%- set _id = site.id -%}
 {%- set _day = (site.day or '')|string -%}
 {%- set _tab = request.args.get('tab', '') if request else '' -%}
@@ -44,7 +38,7 @@
   {%- if site.address %}
   <p class="fld-card__addr">{{ site.address }}</p>
   {%- endif %}
-  {#- 열린 AS 띠(사장님 2026-12-21) — 첫 화면 카드와 같은 글 · 같은 색. AS 방문 상세는 배지가 이미 AS 다. -#}
+  {#- 열린 AS 띠. 첫 화면 카드와 글과 색이 같다. AS 방문 상세는 배지가 이미 AS 라 달지 않는다. -#}
   {%- if site.as_label and not site.as_visit %}
   <p class="fld-rm-strip fld-rm-strip--as" data-fld-as-strip>주문 상태: {{ '시공 완료' if _phase == 'done' else '시공' }} · {{ site.as_label }}</p>
   {%- endif %}
@@ -87,7 +81,7 @@
       <p class="fld-detail__label">아직 받은 도면이 없습니다.</p>
     </div>
     {%- endif %}
-    {#- 최종 검수 사진(시안 production-inspect-photos.html 682~683줄) — 도면마다 한 칸, 크게 보기는 모든 도면 사진을 이어서. -#}
+    {#- 최종 검수 사진. 도면마다 한 칸이고, 크게 볼 때는 모든 도면의 사진을 이어서 넘긴다. -#}
     {%- set _insp = site.insp or {} %}
     <div class="fld-insp-all" data-insp-photos="{{ (_insp.viewer or [])|tojson|forceescape }}">
       {%- set _at = namespace(n=0) %}
@@ -194,7 +188,7 @@
   </button>
   </div>
     {%- endif %}
-  {#- 도면팀이 아직 안 정한 재시공(접수됨)은 잘못 접수했을 수 있다 — 취소하고 바로 AS 접수(사장님 2026-12-21). -#}
+  {#- 도면팀이 아직 정하지 않은 재시공은 잘못 접수했을 수 있어 취소하고 바로 AS 로 접수할 수 있게 한다. -#}
   {%- elif _rm_open and _can and not site.as_visit and site.remake.status == 'RECEIVED' %}
   <button type="button" class="fld-btn fld-btn--ghost" data-remake-cancel="{{ _id }}">
     <i class="fas fa-rotate-left" aria-hidden="true"></i>재시공 취소 · AS 접수
@@ -204,14 +198,14 @@
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if site.as_received_done and not site.as_completed else 'openAsAcceptModal' }}">
     <i class="fas fa-tools" aria-hidden="true"></i>{{ 'AS 사진 다시 올리기' if site.as_received_done and not site.as_completed else 'AS 접수' }}
   </button>
-  {#- AS 를 끝낸 뒤 또 AS 거리가 생기면 여기서 새로 접수한다(사장님 2026-12-22). -#}
+  {#- AS 를 끝낸 뒤 또 AS 거리가 생기면 여기서 새로 접수한다. -#}
   {%- elif _can and site.as_visit and site.as_completed %}
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="openAsAcceptModal" data-fld-as-again>
     <i class="fas fa-tools" aria-hidden="true"></i>AS 접수
   </button>
   {%- endif %}
 
-  {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+  {#- 마지막에 누른 처리를 되돌리는 단추. 글자와 권한은 서버가 정한다. -#}
   {%- if _can and site.undo %}
   <button type="button" class="fld-btn fld-btn--ghost" data-cons-undo="{{ site.id }}" data-undo-id="{{ site.undo.id }}" data-undo-action="{{ site.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i>{{ site.undo.label }}</button>
   {%- endif %}
@@ -224,7 +218,7 @@
     <a class="fld-btn fld-btn--soft" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>
     {%- endif %}
     {%- if site.as_visit %}
-    {#- 담당이 아닌 기사가 눌러도 '완료' 탭으로 가서 까닭을 본다(사장님 2026-12-23 '담당이 아니라고 알려 줍니다'). -#}
+    {#- 담당이 아닌 기사가 눌러도 '완료' 탭으로 가서 까닭을 본다. -#}
     {%- if site.as_done and site.as_done.state == 'open' and (site.as_done.can_complete or site.as_done.deny) %}
     <a class="fld-btn fld-btn--primary fld-asdone__go" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=_day or None, tab='done') }}" data-asdone-act="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</a>
     {%- if site.as_done.can_complete %}

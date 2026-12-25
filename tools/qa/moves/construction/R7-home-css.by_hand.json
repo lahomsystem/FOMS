@@ -1,0 +1,6 @@
+{
+  "static/css/contexts/construction/tablet-first.css": {
+    "why": "첫 화면 위 줄의 단추와 작업 화면 [◀ 목록] 에 똑같이 적혀 있던 여섯 줄을 선택자 하나로 묶었다. 칠해지는 값은 같다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  }
+}

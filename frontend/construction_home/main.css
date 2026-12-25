@@ -1,1 +1,9 @@
 /* 시공 화면의 스타일을 싣는 차례대로 모은다. */
+@import './css/mobile-card.css';
+@import './css/gate.css';
+@import './css/gate-phone.css';
+@import './css/phone-home.css';
+@import './css/phone-card.css';
+@import './css/phone-detail.css';
+@import './css/phone-as-done.css';
+@import './css/tablet-first.css';

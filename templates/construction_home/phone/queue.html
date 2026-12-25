@@ -14,7 +14,7 @@
 {% endif %}
 {% set _mq_loaded =[page * per_page, total_orders] | min %}
 
-{# A6: 오늘 배차 히어로 — 오늘(today_iso) 시공 첫 건을 로드된 orders에서 파생(신규 쿼리 없음). #}
+{# 오늘 첫 시공. 이미 불러온 주문에서 고르므로 조회가 늘지 않는다. #}
 {% set _c_today = today_iso | default('', true) %}
 {% set _disp_today = [] %}
 {% for _o in orders %}
@@ -48,9 +48,7 @@
       {% if _ch_tel and _ch_tel != '-' %}
       <a class="foms-v2dh-btn foms-v2dh-btn--primary" href="tel:{{ _ch_tel }}" aria-label="{{ _chero.customer_name or '고객' }} 전화"><i class="fas fa-phone" aria-hidden="true"></i> 고객 전화</a>
       {% endif %}
-      {# G4: 출발 전 자재 확인 — 기존 출고 패킹 시트 재사용(권한에 CONSTRUCTION 포함).
-         foms-packing.js 의 실제 오픈 계약은 [data-foms-packing-trigger]+data-order-id 이므로
-         그것으로 배선하고, 브리프 명시 마커 data-foms-packing-open 도 함께 부착(전방호환). #}
+      {# 출발 전 자재 확인. 출고의 자재 확인 창을 함께 쓰고, data-foms-packing-trigger 와 data-order-id 로 연다. #}
       <button type="button" class="foms-v2dh-btn"
               {% if _ch_pf %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %}
               data-foms-packing-open="{{ _chero.id }}"
@@ -96,8 +94,8 @@
            단계 배지만 남긴다(눌러도 403 받을 버튼 0). #}
         {% set _can_cons = can_act_construction|default(false) %}
         {% if o.stage in ('시공대기', '시공중') and flag_remake|default(false) and o.remake %}
-          {#- 열린 재시공이 있으면 서버가 [시공 완료] · [시공 불가]를 막는다. 새 폰 카드와 같이 단추 대신 상태만 보인다
-              (사장님 2026-12-19 "완료준비 버튼이 있는건 좀 이상하지 않나?"). 재방문 날부터는 [시공 완료]만 둔다. -#}
+          {#- 열린 재시공이 있으면 서버가 [시공 완료] · [시공 불가]를 막으므로 단추 대신 상태만 보인다.
+              재방문 날부터는 [시공 완료]만 둔다. -#}
           {% if _can_cons and o.remake.visit_date and o.remake.visit_date <= _c_today %}
             {% set task_action = {'label': '시공 완료', 'icon': 'fas fa-check', 'data_action': 'completeConstruction', 'button_class': 'erp-construction-action'} %}
           {% else %}
@@ -110,7 +108,7 @@
             {% set task_action = {'label': '시공 대기', 'icon': 'fas fa-hourglass-half', 'badge_only': true, 'button_class': 'foms-construction-status'} %}
           {% endif %}
         {% elif o.stage == '시공중' %}
-          {# B5 완료 게이트: "완료 준비"(증빙 시트) 우선 + 기존 빠른 완료 병존. #}
+          {# 사진과 서명을 확인하는 [완료 준비]를 먼저 두고, 바로 끝내는 단추도 함께 둔다. #}
           {% if _can_cons %}
             {% set task_actions = [
               {'label': '완료 준비', 'icon': 'fas fa-clipboard-check', 'data_action': 'openCompleteGate', 'button_class': 'erp-construction-action'},
@@ -121,8 +119,7 @@
             {% set task_action = {'label': '시공중', 'icon': 'fas fa-hammer', 'badge_only': true, 'button_class': 'foms-construction-status'} %}
           {% endif %}
         {% elif o.stage == '시공완료' %}
-          {#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 재업로드] · [AS 접수] 를 감춘다 — 눌러도 서버가 409 로 막고,
-              옛 동작은 사진부터 지운 뒤에 막혀서 사진만 사라졌다(사장님 2026-12-16 "다시 접수를 아예 막음"). -#}
+          {#- 열린 AS 가 있고 사무 권한이 없으면 [AS 재업로드] · [AS 접수]를 감춘다. 서버가 막기 전에 사진부터 지워지는 일을 막는다. -#}
           {% set task_actions = [
             {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'}
           ] %}
@@ -134,7 +131,7 @@
             {% endif %}
           {% endif %}
         {% endif %}
-        {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+        {#- 마지막에 누른 처리를 되돌리는 단추. 글자와 권한은 서버가 정한다. -#}
         {% set undo_slot %}{% if _can_cons and o.undo %}
         <button type="button" class="foms-btn foms-btn--secondary foms-btn--sm" data-cons-undo="{{ o.id }}" data-undo-id="{{ o.undo.id }}" data-undo-action="{{ o.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i> {{ o.undo.label }}</button>
         {% endif %}{% endset %}
@@ -151,9 +148,7 @@
   {% endif %}
 </section>
 
-{# G4 출발 전 자재 확인 — 기존 출고 패킹 시트/JS 재사용(무수정 include, foms-packing.js 제어). #}
+{# 출발 전 자재 확인 창. 출고의 것을 함께 쓴다. #}
 {% include 'shipment/partials/packing_sheet.html' %}{% if _ch_pf %}{% include 'shipment/partials/packing_factory_assets.html' %}{% endif %}
 
-{# C-D1 사유 입력 공용 바텀시트(시트 + foms-reason-sheet.js + foms-admin-override.js 세트)는 여기가 아니라
-   construction/partials/dashboard_body.html 한 곳(scripts.html 바로 뒤)에서 낸다 — 폰 · 태블릿 · PC · 셸 조각 모두
-   조건 없이 그 줄을 지난다. 여기에도 두면 폰 화면에 시트 · 두 스크립트가 두 벌 들어갔다(2026-11-19, 같은 id 두 개 · 스왑마다 두 번 실행). #}
+{# 까닭 창은 여기에 두지 않는다. body.html 이 모든 화면에 한 벌만 싣는다. 여기에도 두면 같은 id 가 둘이 된다. #}

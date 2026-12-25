@@ -1,0 +1,60 @@
+{
+  "moves": {
+    "frontend/construction_home/css/mobile-card.css": {
+      "about": "옛 모양 휴대폰 목록의 주문 카드.",
+      "from": [
+        "static/css/components/foms-construction-mobile-card.css"
+      ]
+    },
+    "frontend/construction_home/css/gate.css": {
+      "about": "완료 확인 창.",
+      "from": [
+        "static/css/components/foms-complete-gate.css:1-397"
+      ]
+    },
+    "frontend/construction_home/css/gate-phone.css": {
+      "about": "휴대폰 새 화면에서 완료 확인 창의 모양.",
+      "from": [
+        "static/css/components/foms-complete-gate.css:398-618"
+      ]
+    },
+    "frontend/construction_home/css/phone-home.css": {
+      "about": "시공 화면이 함께 쓰는 색과 간격 값, 휴대폰 첫 화면의 틀 · 주간 띠 · 진행 고리.",
+      "from": [
+        "static/css/components/foms-field-construction.css:1-68",
+        "static/css/components/foms-field-construction.css:71-454"
+      ]
+    },
+    "frontend/construction_home/css/phone-card.css": {
+      "about": "휴대폰의 현장 카드 · 배지 · 단추 · 다음 일정.",
+      "from": [
+        "static/css/components/foms-field-construction.css:455-914"
+      ]
+    },
+    "frontend/construction_home/css/phone-detail.css": {
+      "about": "휴대폰의 현장 상세와, 바탕을 화면 끝까지 까는 여백.",
+      "from": [
+        "static/css/components/foms-field-construction.css:915-1199"
+      ]
+    },
+    "frontend/construction_home/css/phone-as-done.css": {
+      "about": "휴대폰 현장 상세의 AS 처리 완료.",
+      "from": [
+        "static/css/components/foms-field-construction.css:1200-1587"
+      ]
+    },
+    "frontend/construction_home/css/tablet-first.css": {
+      "about": "태블릿 첫 화면과 상세 왼쪽 머리.",
+      "from": [
+        "static/css/contexts/construction/tablet-first.css"
+      ]
+    }
+  },
+  "leave": [],
+  "assets": {
+    "css/components/foms-construction-mobile-card.css": "dist/construction-home.css",
+    "css/components/foms-complete-gate.css": "dist/construction-home.css",
+    "css/components/foms-field-construction.css": "dist/construction-home.css",
+    "css/contexts/construction/tablet-first.css": "dist/construction-home.css"
+  }
+}

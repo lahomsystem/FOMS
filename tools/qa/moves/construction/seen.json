@@ -42,11 +42,9 @@
   "static/js/construction/dashboard.js": ["b227ce50283995af", "ed891800738886d5"],
   "static/js/construction/foms-as-done.js": ["9065ff328c4e8f72", "5bbdc33aee5a69a2"],
   "static/js/construction/foms-as-left.js": ["5d6c89a8c9283857", "66cc88980bd5396e"],
-  "static/js/construction/foms-cgate-thumbs.js": ["ea47bc98112348d1", "5e75a106b5cc8dbf"],
   "static/js/construction/foms-complete-gate.js": ["978dfb9f89cdd38a", "b1986a529b8f9230"],
   "static/js/construction/foms-cons-undo.js": ["759d9aa4f9a61f3c", "ee0b379b9eb46b35"],
   "static/js/construction/foms-field-home.js": ["c69e396c0399ba87", "16ff7ff77e310a0c"],
-  "static/js/construction/foms-visit-items.js": ["86c0e5da7dfa20d6", "12683c41ff4f6d8c"],
   "static/js/cs/as-installer-board.js": ["37b809d20504aafe", "06ef8f170bdc5a42"],
   "static/js/cs/as-installer-detail.js": ["c070f11bf0fc5c5e", "e83f93ef30d7284b"],
   "static/js/cs/as-installer-verdict.js": ["f56726946ec447ca", "0b0840b9c66f6a24"],
@@ -76,6 +74,59 @@
   "templates/cs/partials/as_installer_detail.html": ["7d0a479f8a12f89c", "2e9fbb845df5145a"]
  },
  "tables": {
+  "R7-g1.script": {
+   "pairs": {
+    "static/js/construction/foms-cgate-thumbs.js:@158 → frontend/construction_home/gate/thumbs.ts:bindThumbs": {"old": "1c1645235e33789c", "new": "538042405ca6e9d6", "verdict": "다름"},
+    "static/js/construction/foms-cgate-thumbs.js:FomsCgateThumbs.init → frontend/construction_home/gate/thumbs.ts:initThumbs": {"old": "f562992d1c136cac", "new": "a22d0bbd9049d0c8", "verdict": "다름"},
+    "static/js/construction/foms-cgate-thumbs.js:VIDEO_RE → frontend/construction_home/gate/thumbs.ts:VIDEO_RE": {"old": "b3dc20f9a3355d57", "new": "b3dc20f9a3355d57", "verdict": "선언만 다름"},
+    "static/js/construction/foms-cgate-thumbs.js:add → frontend/construction_home/gate/thumbs.ts:addThumb": {"old": "270a3d5e77868166", "new": "e58f3605b94cae0b", "verdict": "다름"},
+    "static/js/construction/foms-cgate-thumbs.js:applyEvidence → frontend/construction_home/gate/thumbs.ts:applyEvidence": {"old": "d5bd6cc4564774c1", "new": "d5bd6cc4564774c1", "verdict": "선언만 다름"},
+    "static/js/construction/foms-cgate-thumbs.js:done → frontend/construction_home/gate/thumbs.ts:finishThumb": {"old": "d57dbe7b28394ef0", "new": "e00932a282d9acce", "verdict": "다름"},
+    "static/js/construction/foms-cgate-thumbs.js:kindLabel → frontend/construction_home/gate/thumbs.ts:kindLabel": {"old": "63052b8d02cb1153", "new": "a692611b6caea83b", "verdict": "같음"},
+    "static/js/construction/foms-cgate-thumbs.js:preview → frontend/construction_home/gate/thumbs.ts:preview": {"old": "9d3c7eef5ca5a5b0", "new": "c4309d6fd940e980", "verdict": "다름"},
+    "static/js/construction/foms-cgate-thumbs.js:remove → frontend/construction_home/gate/thumbs.ts:removeThumb": {"old": "dfcb3c0957601e8e", "new": "1f264c6ec03c1daf", "verdict": "다름"},
+    "static/js/construction/foms-cgate-thumbs.js:seed → frontend/construction_home/gate/thumbs.ts:seedThumbs": {"old": "190871c9d214f166", "new": "afe3592a0317591d", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:CHECK_SEL → frontend/construction_home/gate/visit-rows.ts:CHECK_SEL": {"old": "d6a01d16b1571a48", "new": "b7ff37a7b9389727", "verdict": "선언만 다름"},
+    "static/js/construction/foms-visit-items.js:FAILED → frontend/construction_home/gate/visit-rows.ts:FAILED": {"old": "f050175c732cb0bf", "new": "dc34085cccc6098c", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:FomsVisitItems.isStale → frontend/construction_home/gate/visit-items.ts:isStaleVisit": {"old": "4da9d21702f90737", "new": "d6db5da7293d5a8c", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:LOOKBACK_DAYS → frontend/construction_home/gate/visit-day.ts:LOOKBACK_DAYS": {"old": "86e97626a7bda6e4", "new": "86e97626a7bda6e4", "verdict": "선언만 다름"},
+    "static/js/construction/foms-visit-items.js:SECTION_SEL → frontend/construction_home/gate/visit-rows.ts:SECTION_SEL": {"old": "18b62025fe10e468", "new": "f4876f032fad6392", "verdict": "선언만 다름"},
+    "static/js/construction/foms-visit-items.js:blocked → frontend/construction_home/gate/visit-items.ts:visitBlocked": {"old": "a42c8f73703d8183", "new": "f9667d0b3008f1c8", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:boxes → frontend/construction_home/gate/visit-items.ts:boxes": {"old": "31cf45b6090539c5", "new": "fc823736b1191ac3", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:buttonLabel → frontend/construction_home/gate/visit-items.ts:visitButtonLabel": {"old": "115c7b2b93237cdf", "new": "ee7bc427f4f458f1", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:el → frontend/construction_home/gate/visit-rows.ts:el": {"old": "7c43055fad566890", "new": "9f0c3ed2153777ee", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:extendBody → frontend/construction_home/gate/visit-items.ts:extendVisitBody": {"old": "1092a31f71237614", "new": "f5c622cb01d1c7e6", "verdict": "부르는 이름만 다름"},
+    "static/js/construction/foms-visit-items.js:itemRow → frontend/construction_home/gate/visit-rows.ts:itemRow": {"old": "1c45d6af8a925174", "new": "f2ff3c5e96419cd6", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:leavesRemaining → frontend/construction_home/gate/visit-items.ts:leavesRemaining": {"old": "d355891a7ab1457c", "new": "8cd7cc4f349e41c0", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:load → frontend/construction_home/gate/visit-items.ts:load": {"old": "26b76be2ae3b36f1", "new": "a8a03caf1251ed00", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:mount → frontend/construction_home/gate/visit-items.ts:mountVisitItems": {"old": "2493553bf8b49e92", "new": "ab37c528be9dedb4", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:notifyVisit → frontend/construction_home/gate/visit-items.ts:notifyVisit": {"old": "8db78b2e02031204", "new": "9bd9b3ae7f8200f1", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:pad → frontend/construction_home/gate/visit-day.ts:pad": {"old": "0f94bf44c93a45b9", "new": "593f6ae804945723", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:place → frontend/construction_home/gate/visit-rows.ts:place": {"old": "b2a64634262a2018", "new": "a54d37c40315c387", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:remove → frontend/construction_home/gate/visit-rows.ts:removeVisitItems": {"old": "70cb82b21de2af45", "new": "8cb8db3982c1f3ec", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:render → frontend/construction_home/gate/visit-rows.ts:renderItems": {"old": "a2e87f460ef11ed4", "new": "0a95fc2bc58f37a3", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:renderLoading → frontend/construction_home/gate/visit-rows.ts:renderLoading": {"old": "bdb0915ce2aa00de", "new": "3006ba4d6e181ca2", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:renderRetry → frontend/construction_home/gate/visit-rows.ts:renderRetry": {"old": "11e68673ebd77c74", "new": "8e4ebf611e2e027b", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:selected → frontend/construction_home/gate/visit-items.ts:pickedRefs": {"old": "5d3849f682c3ddea", "new": "38ae86130e16c3b3", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:shell → frontend/construction_home/gate/visit-rows.ts:shell": {"old": "72e132bcacf9506e", "new": "a872162ae021f259", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:splitRow → frontend/construction_home/gate/visit-day.ts:splitRow": {"old": "e8357b922d0ccb18", "new": "16786ff17565f78e", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:todayIso → frontend/construction_home/gate/visit-day.ts:todayIso": {"old": "84e6192387d299b2", "new": "b0de84c24f618476", "verdict": "다름"},
+    "static/js/construction/foms-visit-items.js:visitDate → frontend/construction_home/gate/visit-day.ts:visitDate": {"old": "9ccba3ebba00930c", "new": "c2ec859fe3c8168e", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/construction_home/gate/thumbs.ts": "39dc81176b2edd3f",
+    "frontend/construction_home/gate/visit-day.ts": "cef0f0dbc4b83489",
+    "frontend/construction_home/gate/visit-items.ts": "c92e1c16221a6c8f",
+    "frontend/construction_home/gate/visit-rows.ts": "dfa507cd4e4e9848",
+    "static/js/construction/foms-cgate-thumbs.js": "ea47bc98112348d1",
+    "static/js/construction/foms-visit-items.js": "86c0e5da7dfa20d6"
+   },
+   "rest": {
+    "static/js/construction/foms-cgate-thumbs.js": "b5adb69157dbc1df",
+    "static/js/construction/foms-visit-items.js": "286c3048b0d42994"
+   },
+   "text": "71cf1a21be9dbfaf"
+  },
   "R7-home": {
    "pairs": {
     "foms/api/files/routes.py:build_file_view_url → foms/core/files.py:file_view_url": {"old": "9ae8f3ca612c7037", "new": "9ae8f3ca612c7037", "verdict": "주석만 다름", "beside": true},
@@ -381,6 +432,12 @@
    },
    "rest": {},
    "text": "c4eabbdf3af6b64e"
+  },
+  "R7-home-css": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "2171216f04e98422"
   },
   "R7-home-screens": {
    "pairs": {},

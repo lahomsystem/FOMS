@@ -102,7 +102,7 @@
                     {% else %}
                     <span class="text-muted erp-c-muted">-</span>
                     {% endif %}
-                    {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js) — 글자 · 권한은 서버가 정한다. -#}
+                    {#- 마지막에 누른 처리를 되돌리는 단추. 글자와 권한은 서버가 정한다. -#}
                     {% if can_act_construction | default(false) and o.undo %}
                     <div class="erp-grid-quest-stack mt-1">
                       <button type="button" class="btn btn-outline-secondary btn-sm" data-cons-undo="{{ o.id }}" data-undo-id="{{ o.undo.id }}" data-undo-action="{{ o.undo.action }}">

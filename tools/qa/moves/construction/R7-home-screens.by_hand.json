@@ -1,6 +1,18 @@
 {
   "templates/construction/dashboard.html": {
-    "why": "시공 틀이 완료 화면 틀과 빈 칸 하나만 달라 완료 화면 틀을 함께 쓴다. 그린 화면은 빈 줄 하나만 다르다",
+    "why": "시공 틀이 완료 화면 틀과 빈 칸 하나만 달라 완료 화면 틀을 함께 쓴다. 그린 화면은 빈 줄 하나만 다르다. 스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/dashboard_fragment.html": {
+    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/dashboard_body.html": {
+    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/styles.html": {
+    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   }
 }

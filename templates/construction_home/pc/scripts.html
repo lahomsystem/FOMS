@@ -1,5 +1,5 @@
 {# PC 스크립트와 알림 칸.
-#}{# 시공 대시보드 스크립트: 외부 .js (프래그먼트 전송량 감축 · swap 재실행은 erp-shell activateScripts 가 보장) #}
+#}{# PC 시공 화면의 스크립트. 셸이 화면을 갈아 끼울 때마다 다시 실행된다. #}
 <div id="foms-construction-config" hidden
      data-foms-direct-upload="{{ 'true' if use_direct_upload else 'false' }}"></div>
 <script src="{{ asset_url('js/foms/as-photo-input.js') }}" defer></script>
@@ -22,5 +22,4 @@
     <div class="notification-empty">알림이 없습니다.</div>
   </div>
 </div>
-{# 관리자 강제 진행 재시도 세트(사유 시트 + foms-reason-sheet.js + foms-admin-override.js)는 이 파샬 바로 뒤
-   dashboard_body.html 에서 한 벌만 낸다(2026-11-19 — 이 파샬의 다중 <script src> 는 셸 스왑마다 재실행되는 빚, perf_scan fragment-multi-script). #}
+{# 까닭 창과 관리자 강제 진행 스크립트는 body.html 이 이 파일 바로 뒤에서 한 벌만 싣는다. 여기에도 두면 두 번 실행된다. #}

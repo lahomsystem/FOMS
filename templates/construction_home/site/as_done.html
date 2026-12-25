@@ -1,9 +1,10 @@
 {# 현장 상세의 AS 처리 완료 칸.
-#}{#- 폰 시공 탭 AS 방문 현장 상세의 '완료' 탭 몸통(시안 as-complete-mock ② 접수 · ③ 적은 뒤 · ④ 완료 뒤 · ⑥ 고치기 · ⑦ 취소 창).
-    받는 값: site.as_done = foms/services/construction/as_visit_done.py build_as_done_view 결과
-      state = open(처리 카드) · done_installer(완료 내역 + 당일이면 [고치기] · [완료 취소], 다음 날부터는 사진 없이 배지 · 날짜 · 처리 내용만) · done_office(배지 · 완료일만, 단추 없음)
-    움직임은 static/js/construction/foms-as-done.js — [data-asdone-act] 단추를 문서 위임으로 받는다. 글 · 사진은 JS 가 읽는다.
-    Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역). 사진 칸은 data-foms-no-capture(카메라만 열리지 않게). -#}
+#}{#- AS 방문 현장 상세의 '완료' 탭.
+    site.as_done 은 service/as_visit_done.py 의 build_as_done_view 가 만든다. state 는 셋이다.
+      open = 처리 카드
+      done_installer = 완료 내역. 끝낸 날에는 [고치기] · [완료 취소]가 있고, 다음 날부터는 사진 없이 날짜와 처리 내용만 보인다
+      done_office = 배지와 완료일만 보인다
+    사진 칸의 data-foms-no-capture 는 카메라만 열리지 않게 한다. -#}
 {%- set _ad = site.as_done -%}
 {%- set _rc = _ad.reception -%}
 {%- set _dn = _ad.done -%}
@@ -52,7 +53,7 @@
 
   {%- if _ad.state == 'open' %}
   {%- if _ad.can_complete %}
-  {#- 다 못 끝냈거나 AS 거리가 또 생긴 집(사장님 2026-12-22): 처리한 것을 올리고 이어서 다시 AS 접수 — foms-as-left.js. -#}
+  {#- 다 끝내지 못했거나 AS 거리가 또 생긴 집은 처리한 것을 올리고 이어서 다시 AS 를 접수한다. -#}
   <fieldset class="fld-asdone__card fld-asleft__pick">
     <legend class="fld-asdone__title">오늘 AS가 다 끝났습니까?</legend>
     <label class="fld-asleft__opt"><input type="radio" name="asleft-{{ site.id }}" value="done" data-asleft-pick checked autocomplete="off"><span>다 끝났습니다</span></label>

@@ -1,11 +1,8 @@
 {# 태블릿 가로의 첫 화면.
-#}{# 태블릿 가로 시공 탭 첫 화면 — 날짜 버튼 + 시공자 묶음 (설계서 docs/specs/2026-11-09-tablet-production-ui_SPEC.md §13.3 · P13-3,
-   시안 docs/design/mockups/tablet-construction-first.html #a31 · #a31b, 결정 D40 · D41 · D42).
-   자료 = 라우트가 넘긴 cons_tablet.first(foms/services/construction/tablet_first.py — 쿼리 A 날짜별 집 수 · 쿼리 B 그날 + 미리 볼 날 줄).
-   위 줄 = 출고 탭과 같은 날짜 버튼 띠(static/css/components/foms-tablet-day-strip.css · static/js/shipment/tablet-ship-datebar.js —
-   [data-ship-days-*] 넘기기, [data-ship-pop] 판 여닫기를 그대로 쓴다) · 시공자 칸 · 글자 손잡이 · [다시 받기] · [더보기].
-   본문 = 시공자 묶음 카드(칠 없음 — 왼쪽 띠만 사람 색, D29), 줄을 누르면 상세(?focus_order=) = 지금 3분할.
-   모양 = static/css/contexts/construction/tablet-first.css(태블릿 가로 코호트 문지기 안에서만 보인다). #}
+#}{# 태블릿 가로의 시공 첫 화면: 날짜 단추와 시공자 묶음.
+   자료는 service/tablet_first.py 가 만든다(cons_tablet.first).
+   날짜 띠와 펼침 판은 출고 화면과 같은 이름([data-ship-days-*] · [data-ship-pop])을 써서 공용 스크립트가 움직인다.
+   묶음 카드는 왼쪽 띠에만 사람 색을 쓰고, 줄을 누르면 작업 화면(?focus_order=)이 열린다. #}
 {% set F = cons_tablet.first %}{% if F.has_packing_split %}{# 공장 둘로 나뉜 포장 글 두 줄 모양(패킹 공장마다) — 그런 줄이 있을 때만. #}{% include 'partials/shared/css_bundles/foms-packing-factory.html' %}{% endif %}
 {% set _wd = ['월','화','수','목','금','토','일'] %}
 {% macro _url(d, w, focus=None) -%}
@@ -19,7 +16,7 @@
     {%- set _names = [] %}{% for g in sec.groups %}{% for n in g.names %}{% if n not in _names %}{% set _ = _names.append(n) %}{% endif %}{% endfor %}{% endfor %}
     <b>{{ _l }}{% if sec.date == F.today %} 오늘{% endif %}</b><span>{{ sec.count }}집{% if _names %} · 시공자 {{ _names|length }}명{% endif %}</span>
   {%- endif -%}
-{%- endmacro %}{% if F.has_load_split %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만. #}{% include 'partials/shared/css_bundles/foms-load-split.html' %}{% endif %}
+{%- endmacro %}{% if F.has_load_split %}{# 싣는 차례 줄의 모양. 2공장 장이 섞인 줄이 있을 때만 싣는다. #}{% include 'partials/shared/css_bundles/foms-load-split.html' %}{% endif %}
 <section class="foms-cons-first" aria-label="시공 첫 화면" data-cons-first data-cons-date="{{ F.selected }}">
   <div class="foms-cons-first__bar">
     <div class="foms-ship-days" role="group" aria-label="시공 날짜 고르기">
@@ -35,7 +32,7 @@
       <button type="button" class="foms-ship-days__nav" data-ship-days-nav="1" aria-label="뒤 7일">&#9654;</button>
     </div>
     <div class="foms-cons-first__tools">
-      {# 시공자 칸(D40 · D42 ③ — 단추 하나). 이름마다 사람 색 띠, 누르면 ?worker= 로 이동(날짜 유지). #}
+      {# 시공자 칸. 이름마다 사람 색 띠가 있고, 누르면 날짜를 그대로 두고 ?worker= 로 옮긴다. #}
       <div class="foms-cons-pop foms-cons-pick" data-ship-pop>
         <button type="button" class="foms-cons-first__btn" data-ship-more-toggle aria-expanded="false" aria-controls="foms-cons-pick-menu"{% if F.worker and F.worker_colors.get(F.worker) %} data-ship-color="{{ F.worker_colors.get(F.worker) }}"{% endif %}>
           <span class="foms-cons-pick__now">{{ F.worker or '전체' }}</span> &#9662;
@@ -59,7 +56,7 @@
             {% if erp_mine_only %}<input type="hidden" name="mine" value="1">{% endif %}
             <button type="submit" class="foms-cons-pop__go">열기</button>
           </form>
-          {# 날짜 미정 집(§13.10 D43 a51) — 0이면 줄 없음. 수는 쿼리 A 와 한 문장(UNION ALL)으로 센다. #}
+          {# 날짜 미정 집. 없으면 줄도 없다. #}
           {% if F.undated_count %}
           <a class="foms-cons-pop__item" href="{{ url_for('erp_construction_page.erp_construction_dashboard', undated=1, date=F.selected, worker=F.worker) }}{% if erp_mine_only %}&mine=1{% endif %}" data-cons-undated>날짜 미정 {{ F.undated_count }}집 보기</a>
           {% endif %}

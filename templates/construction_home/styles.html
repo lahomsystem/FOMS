@@ -1,8 +1,10 @@
-{# 시공 화면의 모양 파일.
-#}{# 시공 대시보드 스타일: 외부 CSS (프래그먼트 전송량 감축) #}
+{# 시공 화면의 모양 파일. 주소로 바로 들어올 때도, 셸이 본문만 갈아 끼울 때도 본문과 함께 실린다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/construction-home.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-remake-phone.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/contexts/construction/dashboard.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-order-items-md.css') }}">
 {# 날짜 단추 띠와 사람 색. 출고 화면과 함께 쓴다. #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">
-{# 태블릿 첫 화면과 상세 왼쪽 머리. #}
-<link rel="stylesheet" href="{{ asset_url('css/contexts/construction/tablet-first.css') }}">

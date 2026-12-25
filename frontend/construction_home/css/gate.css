@@ -1,0 +1,397 @@
+/* 완료 확인 창. */
+/* 시공을 끝내기 전에 사진과 서명을 확인하는 창. 아래에서 올라온다. */
+
+.foms-cgate-sheet[hidden] {
+  display: none;
+}
+
+.foms-cgate-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.foms-cgate-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.foms-cgate-sheet__panel {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  max-height: calc(92vh / var(--foms-ui-zoom, 1));
+  overflow-y: auto;
+  background: var(--foms-surface, #fff);
+  color: var(--foms-text, #1f2937);
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.24);
+  animation: foms-cgate-slide-up 0.18s ease-out;
+}
+
+/* 아래로 쓸어내려 닫기. 스크립트가 손가락을 따라 --foms-cgate-drag 를 바꾸고, 놓으면 제자리로 돌아온다. */
+.foms-cgate-sheet__panel.is-dragging,
+.foms-cgate-sheet__panel.is-settling {
+  animation: none;
+  transform: translateY(var(--foms-cgate-drag, 0px));
+}
+
+.foms-cgate-sheet__panel.is-settling {
+  transition: transform 0.18s ease-out;
+}
+
+@keyframes foms-cgate-slide-up {
+  from { transform: translateY(16px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.foms-cgate-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.foms-cgate-sheet__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.foms-cgate-sheet__close {
+  border: 0;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--foms-text-muted, #6b7280);
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.foms-cgate-sheet__customer {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #4b5563);
+}
+
+.foms-cgate-sheet__customer:empty {
+  display: none;
+}
+
+/* 폰에서만 보이는 손잡이 · 3칸 진행 줄(아래 @media max-width 구간이 켠다). PC · 태블릿 가로는 예전 모양 그대로. */
+.foms-cgate-sheet__grab,
+.foms-cgate-prog {
+  display: none;
+}
+
+/* 기본(PC · 태블릿 가로 · 세로 태블릿 · 옛 폰 목록): 칸 순서가 바뀐 마크업(시공 후 → 서명 → 시공 전 → 메모)을 예전 배치로
+   되돌린다 — 위 줄에 시공 전 | 시공 후, 그 아래 서명 · 나눠 시공 목록 · 메모. 폰 새 화면은 아래 폰 구간이 한 줄로 바꾼다. */
+.foms-cgate-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+
+.foms-cgate-body > * {
+  grid-column: 1 / -1;
+}
+
+.foms-cgate-body > .foms-cgate-group--before,
+.foms-cgate-body > .foms-cgate-group--after {
+  grid-row: 1;
+  margin-bottom: 14px;
+}
+
+.foms-cgate-body > .foms-cgate-group--before {
+  grid-column: 1;
+}
+
+.foms-cgate-body > .foms-cgate-group--after {
+  grid-column: 2;
+}
+
+.foms-cgate-group {
+  border: 1.5px solid var(--foms-border, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foms-cgate-group__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.foms-cgate-group__head .foms-cgate-group__count,
+.foms-cgate-group__head .foms-cgate-sign__state {
+  margin-left: auto;
+}
+
+/* 필수 · 선택 표시 */
+.foms-cgate-tag {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--foms-text-muted, #6b7280);
+}
+
+.foms-cgate-tag--must {
+  font-weight: 700;
+  color: var(--foms-primary, #2563eb);
+}
+
+.foms-cgate-shots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foms-cgate-group__title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--foms-text, #374151);
+}
+
+.foms-cgate-group__count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--foms-primary, #2563eb);
+}
+
+.foms-cgate-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 4px;
+}
+
+.foms-cgate-thumb {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--foms-border, #d1d5db);
+  background: #f3f4f6;
+}
+
+.foms-cgate-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  cursor: zoom-in;
+}
+
+.foms-cgate-tile.is-uploading .foms-cgate-thumb,
+.foms-cgate-tile.is-removing .foms-cgate-thumb {
+  opacity: 0.5;
+}
+
+/* 작은 사진 오른쪽 위의 x. 누르면 그 사진을 지운다. */
+.foms-cgate-tile__x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #374151;
+  color: #ffffff;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.foms-cgate-tile__x::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.foms-cgate-tile.is-uploading .foms-cgate-tile__x,
+.foms-cgate-tile.is-removing .foms-cgate-tile__x {
+  display: none;
+}
+
+/* [갤러리] 단추는 안드로이드에서만 스크립트가 hidden 을 푼다. display:block 이 hidden 을 이기지 않게 한다. */
+.foms-cgate-upload {
+  display: block;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* [앨범] · [갤러리](안드로이드만) · [찍기] 단추를 같은 너비로 한 줄에 놓는다. */
+.foms-cgate-picks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.foms-cgate-upload__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  width: 100%;
+}
+
+/* 사진 단추는 글 없이 카메라 그림 하나라 그림을 크게 그린다. */
+.foms-cgate-upload__btn .fa-camera {
+  font-size: calc(24px * var(--foms-fs, 1));
+}
+
+/* 시공 완료 사진을 다시 올리는 창도 같은 카메라 그림 단추를 쓴다. */
+.foms-cons-reupload-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  cursor: pointer;
+}
+
+.foms-cons-reupload-pick__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border: 1.5px dashed var(--fld-line-strong, #8f88ad);
+  border-radius: 12px;
+  background: var(--fld-surface, #fff);
+  color: var(--fld-action-text, #5443cf);
+  font-size: calc(24px * var(--foms-fs, 1));
+}
+
+.foms-cons-reupload-pick__count {
+  color: var(--fld-ink-2, #6b6785);
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+
+.foms-cons-reupload-box {
+  border: 1px dashed var(--foms-border, #dee2e6);
+  border-radius: 8px;
+  background: var(--fld-surface-2, #f8f9fa);
+  padding: 16px;
+}
+
+.foms-cgate-sign {
+  border: 1.5px solid var(--foms-border, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.foms-cgate-sign__state {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #6b7280);
+}
+
+.foms-cgate-sign__state.is-signed {
+  color: var(--foms-success, #16a34a);
+}
+
+.foms-cgate-sign__pad {
+  width: 100%;
+  height: 160px;
+  border: 1.5px dashed var(--foms-border, #cbd5e1);
+  border-radius: 10px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.foms-cgate-sign__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.foms-cgate-sheet__gate {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--foms-text, #374151);
+}
+
+.foms-cgate-sheet__error {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--foms-danger, #dc2626);
+}
+
+.foms-cgate-sheet__error[hidden] {
+  display: none;
+}
+
+.foms-cgate-sheet__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.foms-cgate-sheet__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #6b7280);
+}
+
+.foms-cgate-sheet__field textarea {
+  width: 100%;
+  border: 1.5px solid var(--foms-border, #d1d5db);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  background: var(--foms-surface, #fff);
+  color: var(--foms-text, #1f2937);
+  resize: vertical;
+}
+
+.foms-cgate-sheet__complete {
+  width: 100%;
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.foms-cgate-sheet__complete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+body.foms-cgate-open {
+  overflow: hidden;
+}
+
+/* 터치 태블릿에서 서명 [지우기] · [서명 저장] 의 누름 칸. 화면 크기를 80% 로 줄여도 눈에 보이는 크기가 44px 이 되도록
+   '44px ÷ 배율'로 잡고, 단추 사이는 8px 을 둔다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-cgate-sign__actions {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  .foms-cgate-sign__actions .foms-btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+}

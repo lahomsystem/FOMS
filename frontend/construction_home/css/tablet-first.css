@@ -1,0 +1,373 @@
+/* 태블릿 첫 화면과 상세 왼쪽 머리. */
+/* 태블릿 가로에서 보는 시공 첫 화면: 날짜 단추와 시공자 묶음(templates/construction_home/tablet/first.html).
+   날짜 띠와 사람 색(--ship-pc)의 모양은 출고 화면과 함께 쓰는 css/components/foms-tablet-day-strip.css 에 있다.
+   기본은 숨기고, 터치 태블릿 가로 화면에서만 보인다. 본문에는 색을 칠하지 않고 묶음 카드 왼쪽 띠에만 사람 색을 쓴다.
+   글자 크기는 calc(Npx * var(--foms-fs, 1)) 이고 가장 작은 글자는 13px 이다. */
+.foms-cons-first {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  body.erp-mobile-v2-layout .foms-cons-first {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3, 0.75rem);
+    padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem) var(--foms-space-4, 1rem);
+    color: var(--foms-text-primary, #1f2733);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- 위 줄: 날짜 띠 | 시공자 칸 · 글자 · 다시 받기 · 더보기 (늘 한 줄, 넘치면 도구 묶음째 내려간다) --- */
+  body.erp-mobile-v2-layout .foms-cons-first__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--foms-space-3, 0.75rem);
+    min-height: 56px;
+    padding-bottom: var(--foms-space-2, 0.5rem);
+    border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
+    background: var(--foms-surface-base, #fff);
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+  /* 글자 크기 조절 단추(공용은 30px)를 이 위 줄에서만 손가락 크기 44px 로 키운다. 조절 단추는 글자 배율을 따르지 않는다. */
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs { margin-right: 0; }
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs__btn,
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs__now { height: 44px; }
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs__btn { width: 44px; }
+  /* 첫 화면 위 줄의 단추와 작업 화면의 [◀ 목록]은 바탕이 같다. */
+  body.erp-mobile-v2-layout .foms-cons-first__btn,
+  body.erp-mobile-v2-layout .foms-cwork-back__link {
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #1f2733);
+    font-size: calc(15px * var(--foms-fs, 1));
+    text-decoration: none;
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__btn[data-ship-color] {
+    box-shadow: inset 6px 0 0 var(--ship-pc, transparent);
+    padding-left: 18px;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pick__now {
+    max-width: calc(120px * var(--foms-fs, 1));
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* --- 아래로 펼치는 작은 판(시공자 · 더보기) — [data-ship-pop].is-open 일 때만 --- */
+  body.erp-mobile-v2-layout .foms-cons-pop {
+    position: relative;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    min-width: 220px;
+    max-height: calc(60dvh / var(--foms-ui-zoom, 1));
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    border-radius: 12px;
+    background: var(--foms-surface-base, #fff);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop.is-open .foms-cons-pop__menu {
+    display: flex;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--foms-text-primary, #1f2733);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    text-decoration: none;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__item[data-ship-color] {
+    box-shadow: inset 6px 0 0 var(--ship-pc, transparent);
+    padding-left: 18px;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__item.is-on {
+    font-weight: 800;
+    outline: 2px solid var(--foms-text-primary, #1f2733);
+    outline-offset: -2px;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__label {
+    flex: 0 0 auto;
+    min-width: 64px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary, #4a515b);
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__input {
+    flex: 1 1 auto;
+    min-width: 160px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    border-radius: 8px;
+    font-size: calc(15px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-cons-pop__go {
+    min-height: 44px;
+    min-width: 56px;
+    border: 1px solid var(--foms-text-primary, #1f2733);
+    border-radius: 8px;
+    background: var(--foms-surface-base, #fff);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+
+  /* --- 본문: 날짜 머리 · 0건 줄 · 묶음 카드 · 줄 --- */
+  body.erp-mobile-v2-layout .foms-cons-first__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__dayh {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 8px 0 0;
+    font-size: calc(18px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__dayh span {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__dayh.is-preview {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--foms-border-default, #c7ccd4);
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__none,
+  body.erp-mobile-v2-layout .foms-cons-first__hidden {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: 12px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    color: var(--foms-text-secondary, #4a515b);
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__none b {
+    font-size: calc(16px * var(--foms-fs, 1));
+    color: var(--foms-text-primary, #1f2733);
+  }
+  body.erp-mobile-v2-layout .foms-cons-first__go {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--foms-text-primary, #1f2733);
+    border-radius: 10px;
+    color: var(--foms-text-primary, #1f2733);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  body.erp-mobile-v2-layout .foms-cons-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-left: 6px solid var(--ship-pc, var(--foms-border-subtle, #dde1e6));
+    border-radius: 12px;
+    background: var(--foms-surface-base, #fff);
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .foms-cons-card.is-unassigned {
+    border-left: 6px dashed var(--foms-color-danger-600, #dc2626);
+  }
+  body.erp-mobile-v2-layout .foms-cons-card__head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 10px 14px 6px;
+    font-size: calc(16px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-cons-card__head span {
+    font-size: calc(14px * var(--foms-fs, 1));
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+
+  body.erp-mobile-v2-layout .foms-cons-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 112px 112px 72px;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 6px 14px;
+    border-top: 1px solid #e8ebf0;
+    color: var(--foms-text-primary, #1f2733);
+    text-decoration: none;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__c {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__c b,
+  body.erp-mobile-v2-layout .foms-cons-row__c small,
+  body.erp-mobile-v2-layout .foms-cons-row__c span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__c b {
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__addr b {
+    font-size: calc(18px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__c small {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__c span {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__time.is-plan b,
+  body.erp-mobile-v2-layout .foms-cons-row__c .is-none,
+  body.erp-mobile-v2-layout .foms-cons-row.is-done b {
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .foms-cons-row.is-now .foms-cons-row__time small,
+  body.erp-mobile-v2-layout .foms-cons-row__c .is-warn {
+    color: var(--foms-color-danger-600, #dc2626);
+    font-weight: 800;
+  }
+  /* 도면 바뀜 · 도면 대기 = 파스텔 노랑 바탕 경고(무채색 금지 — 시공팀 화면은 화사하게). 상세 가운데 도면 한 줄(.foms-cwork-xfer)도 같은 색 */
+  body.erp-mobile-v2-layout .foms-cons-row__c .is-changed,
+  body.erp-mobile-v2-layout .foms-cons-row__c .is-drawwait,
+  body.erp-mobile-v2-layout .foms-cwork-xfer.foms-cwork-xfer--changed {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: #fdecc8;
+    color: #8a4b00;
+    font-weight: 800;
+  }
+  /* 협력사 희망일로 든 줄 — 시간 글 아래 하늘색 알약(출고 탭 '협력사 희망' 칩과 같은 색) */
+  body.erp-mobile-v2-layout .foms-cons-row__c small.foms-cons-row__wish {
+    align-self: flex-start;
+    padding: 0 8px;
+    border: 1px solid #a9d3f2;
+    border-radius: 999px;
+    background: #e8f4fd;
+    color: #0b5a8f;
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row.is-now .foms-cons-row__time b {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  body.erp-mobile-v2-layout .foms-cons-row__open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 1px solid var(--foms-text-primary, #1f2733);
+    border-radius: 10px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+
+  /* --- 상세(3분할) 왼쪽 머리: 기간 단추 대신 돌아가기 줄 --- */
+  body.erp-mobile-v2-layout .foms-cwork-back {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    /* 왼쪽 칸을 밀어도 돌아가기 줄은 맨 위에 붙어 있다. */
+    position: sticky;
+    top: calc(-1 * var(--foms-space-3, 0.75rem));
+    z-index: 1;
+    margin: calc(-1 * var(--foms-space-3, 0.75rem)) calc(-1 * var(--foms-space-3, 0.75rem)) 0;
+    padding: var(--foms-space-3, 0.75rem);
+    background: var(--foms-surface-subtle, #f4f5f7);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-back__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-back__count {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary, #4a515b);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-note {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--foms-border-default, #c7ccd4);
+    border-radius: 10px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary, #4a515b);
+  }
+  /* 나눠 시공 생산 단계 집(2단계) — 단추 위 한 줄을 액션 바 한 줄 전체로. */
+  body.erp-mobile-v2-layout .foms-cwork-actionbar > .foms-cwork-note--split {
+    flex-basis: 100%;
+  }
+}
+
+/* 글자 크기 조절 단추의 누름 칸. 화면 크기를 80% 로 줄여도 눈에 보이는 크기가 44px 이 되도록 '44px ÷ 배율'로 잡고,
+   칸 사이는 8px 을 둔다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-cons-first__tools { gap: max(var(--foms-space-2, 0.5rem), calc(8px / var(--foms-ui-zoom, 1))); }
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs { gap: calc(8px / var(--foms-ui-zoom, 1)); }
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs__btn,
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs__now { height: calc(44px / var(--foms-ui-zoom, 1)); }
+  body.erp-mobile-v2-layout .foms-cons-first__tools .foms-fs__btn { width: calc(44px / var(--foms-ui-zoom, 1)); }
+}
+
+/* 위 줄 [전체 ▾] · [다시 받기] · [더보기 ▾], 펼친 판의 시공자 이름 줄 · 날짜 · 찾기 칸 · [열기], 작업 화면 [◀ 목록] 의 누름 칸.
+   화면 크기를 줄여도 눈에 보이는 크기가 44px 이 되도록 '44px ÷ 배율'로 잡는다. 이름 줄 사이는 100% 미만에서 8px 로 보인다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-cons-first__btn,
+  body.erp-mobile-v2-layout .foms-cons-pop__item,
+  body.erp-mobile-v2-layout .foms-cons-pop__input,
+  body.erp-mobile-v2-layout .foms-cons-pop__go,
+  body.erp-mobile-v2-layout .foms-cwork-back__link { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+  body.erp-mobile-v2-layout:is(html[data-foms-ui-zoom^="0."] > body) .foms-cons-pop__menu { gap: calc(8px / var(--foms-ui-zoom, 1)); }
+  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  body.erp-mobile-v2-layout:is(html[data-foms-ui-zoom^="0."] > body) .foms-cons-pop__row { gap: calc(8px / var(--foms-ui-zoom, 1)); }
+}

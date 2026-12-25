@@ -1,0 +1,288 @@
+/* 휴대폰의 현장 상세와, 바탕을 화면 끝까지 까는 여백. */
+@media (max-width: 991.98px) {
+
+  /* ── 현장 상세(사) ── */
+  .erp-construction-mobile-v2 .fld-detail {
+    padding-bottom: calc(var(--fld-touch-lg) + 40px + var(--foms-shell-bottom-nav-h, 60px) + var(--foms-safe-area-bottom, 0px));
+  }
+
+  /* 상세 머리: 이름은 줄바꿈, #번호는 오른쪽 위에 고정 */
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head .fld-week__nav {
+    flex: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head .fld-card__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--fld-touch);
+    overflow-wrap: anywhere;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head .fld-card__no {
+    flex: none;
+    flex-shrink: 0;
+    margin-left: auto;
+    padding-top: 6px;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__state {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--fld-s2) 10px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.4;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fld-s1);
+    padding: var(--fld-s1);
+    border-radius: 14px;
+    background: var(--fld-surface-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--fld-touch);
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__tab--active {
+    background: var(--fld-surface);
+    color: var(--fld-action-text);
+    box-shadow: var(--fld-shadow-card);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fld-s3);
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__drawing {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 20px 14px;
+    border: 0;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    color: var(--fld-ink-2);
+    text-align: center;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__drawing img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__count {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    border-radius: var(--fld-r-pill);
+    background: var(--fld-surface-2);
+    color: var(--fld-ink-2);
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fld-s2);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumb {
+    min-width: 0;
+    padding: var(--fld-s2);
+    border: 1.5px solid transparent;
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumb--selected,
+  .erp-construction-mobile-v2 .fld-detail__thumb[aria-pressed="true"] {
+    border-color: var(--fld-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__info {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    overflow: hidden;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row {
+    display: flex;
+    align-items: center;
+    gap: var(--fld-s3);
+    min-height: 56px;
+    padding: var(--fld-s2) var(--fld-s3) var(--fld-s2) 14px;
+    border-top: 1px solid var(--fld-line);
+    color: var(--fld-ink);
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row:first-child {
+    border-top: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row > div,
+  .erp-construction-mobile-v2 .fld-detail__row > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row small,
+  .erp-construction-mobile-v2 .fld-detail__label {
+    display: block;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row b {
+    display: block;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row > i,
+  .erp-construction-mobile-v2 .fld-detail__row > svg {
+    flex: none;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__done-summary {
+    display: grid;
+    gap: var(--fld-s2);
+    padding: var(--fld-s4) 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.5;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__done-summary small,
+  .erp-construction-mobile-v2 .fld-detail__done-summary .fld-detail__label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--foms-shell-bottom-nav-h, 60px) + var(--foms-safe-area-bottom, 0px));
+    z-index: var(--foms-z-action-bar, 20);
+    display: flex;
+    align-items: center;
+    gap: var(--fld-s2);
+    padding: 10px var(--fld-s4);
+    background: #ffffff;
+    border-top: 1px solid var(--fld-line);
+    box-shadow: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__bar .fld-btn {
+    flex: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__bar .fld-btn--primary,
+  .erp-construction-mobile-v2 .fld-detail__bar .fld-card__main {
+    flex: 1;
+    width: auto;
+  }
+
+  /* ── 보이기 · 누름 · 눈 맞춤 ── */
+  .erp-construction-mobile-v2 .fld-btn:focus-visible,
+  .erp-construction-mobile-v2 .fld-card__main:focus-visible,
+  .erp-construction-mobile-v2 .fld-card__sub a:focus-visible,
+  .erp-construction-mobile-v2 .fld-card__sub button:focus-visible,
+  .erp-construction-mobile-v2 .fld-week__day:focus-visible,
+  .erp-construction-mobile-v2 .fld-week__nav:focus-visible,
+  .erp-construction-mobile-v2 .fld-detail__tab:focus-visible,
+  .erp-construction-mobile-v2 .fld-detail__thumb:focus-visible,
+  .erp-construction-mobile-v2 .fld-next:focus-visible,
+  .erp-construction-mobile-v2 .fld-more:focus-visible,
+  .erp-construction-mobile-v2 .fld-listlink:focus-visible,
+  .foms-cgate-sheet .fld-btn:focus-visible {
+    outline: 3px solid var(--fld-focus);
+    outline-offset: 2px;
+  }
+
+  .erp-construction-mobile-v2 .fld-home [hidden],
+  .erp-construction-mobile-v2 .fld-detail [hidden],
+  .foms-cgate-sheet .fld-btn[hidden],
+  .foms-cgate-sheet .fld-badge[hidden] {
+    display: none;
+  }
+}
+
+/* 휴대폰의 새 시공 화면은 바탕을 화면 끝까지 깔고 양옆 여백은 16px 하나만 둔다.
+   바깥 틀(12px)은 머리 줄과 아래 탭이 기대고 있어 그대로 두고, 이 화면이 그려진 때만 속 틀을 12px 씩 넓히고 속 여백을 뺀다. */
+@media (max-width: 767.98px) {
+  body .erp-mobile-shell.erp-construction-dashboard:has(.fld-home, .fld-detail) {
+    background: var(--fld-bg);
+  }
+
+  body .foms-shell-body.foms-mobile-v2-dashboard.erp-construction-mobile-v2:has(> .fld-home, > .fld-detail) {
+    margin-left: -12px;
+    margin-right: -12px;
+    padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-home,
+  .erp-construction-mobile-v2 .fld-detail {
+    padding-top: var(--fld-s4);
+    padding-left: var(--fld-s4);
+    padding-right: var(--fld-s4);
+  }
+}

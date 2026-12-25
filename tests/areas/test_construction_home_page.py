@@ -89,6 +89,14 @@ _HOUSES = (
 #: 시공 단계 앞이라 PC 에서는 번호로 열어도 줄이 없는 집.
 _TOO_EARLY = {"시공손님생산중", "시공손님도면대기"}
 
+_FILE_TAG = re.compile(r"""<link rel="stylesheet" href="(?P<style>[^"]+)">|<script[^>]* src="(?P<script>[^"]+)"[^>]*></script>""")
+#: 묶음 안으로 옮긴 옛 파일 → 묶음.
+_BUNDLED = dict.fromkeys(
+    ("css/components/foms-construction-mobile-card.css", "css/components/foms-complete-gate.css",
+     "css/components/foms-field-construction.css", "css/contexts/construction/tablet-first.css"),
+    "dist/construction-home.css",
+)
+
 _NEW_TEMPLATES = {
     "construction/dashboard.html": "construction_home/page.html",
     "construction/partials/dashboard_fragment.html": "construction_home/fragment.html",
@@ -166,7 +174,8 @@ def _open(client: Any, query: str, module: Any) -> Seen:
         finally:
             event.remove(engine, "before_cursor_execute", on_sql)
     seen.status, seen.html = response.status_code, response.get_data(as_text=True)
-    seen.headers = [(name, re.sub(r"\d+", "0", value) if name in _NAMED_HEADERS else value)
+    # 본문의 지문(ETag)은 스타일 링크가 묶음으로 바뀌어 달라진다. 붙었는지만 보고 본문은 _compare 가 줄마다 견준다.
+    seen.headers = [(name, "있음" if name == "ETag" else re.sub(r"\d+", "0", value) if name in _NAMED_HEADERS else value)
                     for name, value in response.headers if name not in _TIMED_HEADERS]
     return seen
 
@@ -179,14 +188,23 @@ def _compare(client: Any, query: str) -> tuple[Seen, list[str]]:
     wrong = [name for name in names if getattr(old, name) != getattr(new, name)]
     if _filled_lines(old.html) != _filled_lines(new.html):
         wrong.append("html")
+    if _files(old.html) != _files(new.html):
+        wrong.append("files")
     if _NEW_TEMPLATES[old.template] != new.template:
         wrong.append("template")
     return new, wrong
 
 
 def _filled_lines(html: str) -> list[str]:
-    """빈 줄을 뺀 줄. 새 틀은 빈 칸 하나가 더 있어 빈 줄 수만 다르다."""
-    return [line.strip() for line in html.splitlines() if line.strip()]
+    """빈 줄과 스타일 · 스크립트 줄을 뺀 줄. 스타일과 스크립트는 묶음으로 바뀌어 ``_files`` 로 따로 본다."""
+    lines = (_FILE_TAG.sub("", line).strip() for line in html.splitlines())
+    return [line for line in lines if line]
+
+
+def _files(html: str) -> set[str]:
+    """화면이 싣는 스타일과 스크립트의 이름. 묶음 안으로 옮긴 옛 파일은 묶음 이름으로 센다."""
+    found = (re.sub(r"^/static/|\?.*$", "", tag["style"] or tag["script"]) for tag in _FILE_TAG.finditer(html))
+    return {_BUNDLED.get(name, name) for name in found}
 
 
 def _addresses(who: str) -> dict[str, str]:
