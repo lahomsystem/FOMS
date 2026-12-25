@@ -26,6 +26,7 @@ from tools.ops.run_rq_worker import HeartbeatWorker
 @pytest.fixture(autouse=True)
 def fresh(monkeypatch) -> None:
     monkeypatch.setattr(area_switch, "_remembered", area_switch.Remembered(float("-inf"), {}))
+    monkeypatch.setattr(area_switch, "REMEMBER_SECONDS", 3.0)  # 시험 바탕은 도중에 다시 읽지 않게 길게 늘려 둔다
     monkeypatch.setattr(area_switch, "_broken", set())
     monkeypatch.setattr(area_job, "_job", area_job._Job())
     monkeypatch.delenv(area_switch.LOCAL_ENV, raising=False)
