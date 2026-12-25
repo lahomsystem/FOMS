@@ -12,7 +12,13 @@ from foms.areas.assistant.service.channel_read import (
     SENT_REPLY_REQUEST_PREFIX,
     _created_at,
 )
-from foms.areas.assistant.service.memo import MEMO_BRAND, MEMO_CHANNEL_ID, memo_allowed
+from foms.areas.assistant.service.memo import (
+    MEMO_BRAND,
+    MEMO_CHANNEL_ID,
+    SEND_PREFIX,
+    memo_allowed,
+    send_failure_reason,
+)
 from foms.core.settings import env_text
 from foms.services import channel_send
 from foms.services.notifications.cs_draft_link import edit_path, send_path
@@ -36,13 +42,9 @@ SEND_BOT_NAME = "라홈"  # noqa: FOMS1 — 자료(브랜드 이름)
 REASON_BRAND, REASON_NO_CHAT, REASON_EMPTY = "brand_not_allowed", "no_chat", "empty_text"
 REASON_STAGING = "staging_not_allowed"
 
-#: 보내기 실패 이유 앞말 + 채널 보내기 오류 코드(``send_provider_error`` · ``send_not_configured`` …).
-SEND_PREFIX = "send_"
-
 #: 채널톡에 닿았는지 모르는 실패(시간 초과 · 연결 오류 · 5xx) — 다시 보내면 손님에게 두 번 간다.
 SEND_UNKNOWN = SEND_PREFIX + "request_failed"
 _CHAT_ID = channel_send.CHAT_ID  # 상담 id 꼴은 한 곳(channel_send) — 검수 R15 단순화
-_ERROR_CODE = re.compile(r"[a-z_]{1,32}")
 _MESSAGE_ID = re.compile(r"[\x21-\x7e]{1,64}")
 
 
@@ -160,8 +162,7 @@ def send_reply(chat_id: str, text: str, *, brand: str, turn_id: int, environment
     sent = channel_send.send_public_bot_message(chat_id, text.strip(), channel_id=SEND_CHANNEL_ID,
                                                 bot_name=SEND_BOT_NAME, request_id=request_id_for(turn_id))
     if not sent.get("success"):
-        error = str(sent.get("error") or "")
-        reason = SEND_PREFIX + (error if _ERROR_CODE.fullmatch(error) else "unknown")
+        reason = send_failure_reason(sent)
         logger.warning("[CS 보내기] 보내기 실패 chat=%s turn=%s reason=%s", chat_id, turn_id, reason)
         return SendResult(False, reason=reason)
     message_id = sent.get("message_id")

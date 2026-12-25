@@ -67,6 +67,14 @@
   "why": "초안 하나를 만드는 단계를 함수로 나눴다",
   "test": "tests/areas/ai_staff/test_evals_run_same.py::test_one_draft_is_the_same_in_both_places"
  },
+ "foms/services/ai_staff/evals_settings.py:EvalError": {
+  "why": "같은 몸(코드 확인 · 안내 글)을 refusal.Refusal 로 모아 물려받는다.",
+  "test": "tests/areas/ai_staff/test_refusal_same.py::test_every_refusal_reads_the_same"
+ },
+ "foms/services/ai_staff/levels.py:LevelError": {
+  "why": "같은 몸(코드 확인 · 안내 글)을 refusal.Refusal 로 모아 물려받는다.",
+  "test": "tests/areas/ai_staff/test_refusal_same.py::test_every_refusal_reads_the_same"
+ },
  "foms/services/cs_agent/brain.py:_check_environment": {
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_the_key_check_is_the_same"
@@ -78,6 +86,14 @@
  "foms/services/cs_agent/brain_spend.py:daily_cap_usd": {
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_the_daily_cap_is_read_the_same"
+ },
+ "foms/services/cs_agent/case_material.py:_pg_cases": {
+  "why": "같은 SQL 문장을 queries/similar_cases.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_similar_case_search_prepares_with_the_same_sql"
+ },
+ "foms/services/cs_agent/case_material.py:warn_if_trgm_blind": {
+  "why": "같은 SQL 문장을 queries/similar_cases.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_similar_case_search_prepares_with_the_same_sql"
  },
  "foms/services/cs_agent/channel_read.py:OpenApiReader": {
   "why": "상담 목록을 쪽마다 읽는 함수를 나눴다",
@@ -94,6 +110,10 @@
  "foms/services/cs_agent/drafting.py:run_drafting": {
   "why": "상담 하나를 처리하는 부분을 함수로 떼었다",
   "test": "tests/areas/assistant/test_split_p4_drafting.py::test_every_branch_does_the_same_things_in_the_same_order"
+ },
+ "foms/services/cs_agent/edit_detail.py:_audit": {
+  "why": "감사 줄을 남기고 커밋하는 부분을 turn_audit.py 의 save_turn_audit 로 모았다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_the_audit_row_is_the_same_and_its_failure_keeps_the_result"
  },
  "foms/services/cs_agent/edit_detail.py:add_photo": {
   "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
@@ -227,6 +247,10 @@
   "why": "51줄이던 함수에서 보낼 지식 고르기를 _pick 으로, 부르기 실패 처리를 attach_or_halt 로 나눴다.",
   "test": "tests/areas/assistant/test_split_p2_link.py::test_a_night_run_makes_the_same_calls"
  },
+ "foms/services/cs_agent/handoff_learning_link_prompt.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
  "foms/services/cs_agent/handoff_learning_onto.py:_ids": {
   "why": "같은 읽기가 gates 에도 있어 gates 의 _sent_turns 하나로 모았다",
   "test": "tests/areas/assistant/test_split_p1_route.py::test_evidence_turns_are_read_the_same"
@@ -243,6 +267,10 @@
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_photos_are_sent_along_the_same"
  },
+ "foms/services/cs_agent/handoff_learning_prompt.py:_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
  "foms/services/cs_agent/handoff_learning_resort.py:_one": {
   "why": "카드 하나를 다시 가르는 일을 손대지 않을 카드 거르기 · 판정 묻기 · 부딪침 적기 · 넘길 값 만들기 · 놓기 · 넣기로 나눴다",
   "test": "tests/areas/assistant/test_split_p3_learning.py::test_one_card_takes_the_same_steps"
@@ -251,13 +279,49 @@
   "why": "제안 하나를 다루는 부분을 함수로 떼었다",
   "test": "tests/areas/assistant/test_split_p1_route.py::test_every_way_through_makes_the_same_calls_and_counts"
  },
+ "foms/services/cs_agent/handoff_send.py:_send": {
+  "why": "예상 밖 오류 뒤 되돌리는 부분을 send/flow.py 의 _undo_if_not_called 로 바꿨다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_a_press_sends_at_most_once_and_saves_the_same"
+ },
+ "foms/services/cs_agent/handoff_send.py:skip_learning": {
+  "why": "끝난 꼴을 바꾸고 커밋하는 부분을 _change_outcome 으로 떼어 unskip_learning 과 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_choosing_not_to_learn_changes_the_same_row"
+ },
+ "foms/services/cs_agent/handoff_send.py:unskip_learning": {
+  "why": "끝난 꼴을 바꾸고 커밋하는 부분을 _change_outcome 으로 떼어 skip_learning 과 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_choosing_not_to_learn_changes_the_same_row"
+ },
+ "foms/services/cs_agent/image_brain.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
  "foms/services/cs_agent/image_preread.py:PREREAD_LOCK_KEY": {
   "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
  },
+ "foms/services/cs_agent/image_preread.py:run_preread_tick": {
+  "why": "들여쓰기가 깊어 고른 상담을 차례로 읽는 부분을 _read_chats 로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_a_tick_of_reading_ahead_is_the_same"
+ },
+ "foms/services/cs_agent/knowledge.py:_body_data": {
+  "why": "똑같은 함수 둘(panel._data · knowledge._body_data)을 receipts.receipt_data 하나로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_a_receipt_body_of_any_shape_reads_the_same"
+ },
  "foms/services/cs_agent/loop.py:LEADER_LOCK_KEY": {
   "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
+ },
+ "foms/services/cs_agent/loop.py:_unlock": {
+  "why": "같은 SQL 문장을 queries/leader_lock.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_leader_lock_sends_the_same_sql"
+ },
+ "foms/services/cs_agent/loop.py:leader_lock": {
+  "why": "같은 SQL 문장을 queries/leader_lock.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_leader_lock_sends_the_same_sql"
+ },
+ "foms/services/cs_agent/memo.py:__all__": {
+  "why": "답 보내기(reply.py)도 쓰는 send_failure_reason 을 더했다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
  },
  "foms/services/cs_agent/memo.py:env_test_chat_ids": {
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
@@ -267,13 +331,57 @@
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_production_is_told_apart_the_same"
  },
+ "foms/services/cs_agent/memo.py:post_private_memo": {
+  "why": "메모를 쓰면 안 되는 상담 · 글을 거르는 앞부분을 _refused 로, 실패 까닭을 만드는 줄을 send_failure_reason 으로 떼었다. 거르는 차례와 까닭 코드, 로그 글은 그대로다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/onto_find.py:find_items": {
+  "why": "onto_follow 와 똑같던 찾는 앞부분을 named_in 으로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_the_same_things_are_found_in_the_same_rows"
+ },
+ "foms/services/cs_agent/onto_find.py:matches": {
+  "why": "이름이 나온 자리를 찾는 되풀이를 _places 로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_names_inside_longer_words_and_overlaps_are_treated_the_same"
+ },
+ "foms/services/cs_agent/onto_follow.py:follow_items": {
+  "why": "onto_find 와 똑같던 찾는 앞부분을 named_in 으로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_the_same_things_are_found_in_the_same_rows"
+ },
+ "foms/services/cs_agent/onto_wide.py:widen": {
+  "why": "줄 붙이기(_with_more)와 넘친 줄 빼기(_within_limit)를 나눴다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_lines_are_widened_and_cut_the_same"
+ },
  "foms/services/cs_agent/order_block.py:order_block": {
   "why": "실측 줄과 시공 · 배송 줄을 만드는 일을 함수 둘로 나눴다",
   "test": "tests/areas/assistant/test_order_block_same.py::test_every_mix_of_filled_and_empty_fields_reads_the_same"
  },
+ "foms/services/cs_agent/panel.py:_data": {
+  "why": "똑같은 함수 둘(panel._data · knowledge._body_data)을 receipts.receipt_data 하나로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_a_receipt_body_of_any_shape_reads_the_same"
+ },
+ "foms/services/cs_agent/photo_desc.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
  "foms/services/cs_agent/photo_desc.py:run_photo_desc": {
   "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
   "test": "tests/domains/test_cs_photo_desc.py::test_a_confirmed_photo_gets_a_masked_description_and_both_ledgers_are_charged"
+ },
+ "foms/services/cs_agent/photo_learning.py:_filer": {
+  "why": "너무 길고 갈래가 많아 안의 종류마다 함수(_new_item · _reword · _alias · _link)로 나누고, 같은 글이던 고치는 안 넣기는 _change 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_one_idea_is_filed_the_same"
+ },
+ "foms/services/cs_agent/photo_learning.py:file_proposals": {
+  "why": "들여쓰기가 깊어 제안 하나를 넣고 막힌 까닭을 돌려주는 부분을 _put 으로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_an_error_while_filing_is_counted_or_raised_the_same"
+ },
+ "foms/services/cs_agent/photo_learning_prompt.py:_schema": {
+  "why": "안 목록 하나만 받는 답 꼴이 두 곳에 같은 글로 있어 ai/request.py 의 proposals_schema 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/photo_learning_prompt.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
  },
  "foms/services/cs_agent/quote_calc.py:_space_lines": {
   "why": "겹겹이던 반복을 함수로 나눴다",
@@ -295,9 +403,21 @@
   "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
  },
+ "foms/services/cs_agent/realtime.py:run_tick": {
+  "why": "대표 잠금을 잡은 뒤의 일을 _leader_tick 으로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_a_tick_does_the_same_work_in_the_same_order"
+ },
  "foms/services/cs_agent/runner_support.py:drop_frame_locals": {
   "why": "겹겹이던 반복을 함수로 나눴다",
   "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_sentry_event_loses_the_same_parts"
+ },
+ "foms/services/cs_agent/send.py:SEND_PREFIX": {
+  "why": "값이 같은 상수가 memo.py 에도 있어 그것을 가져다 쓴다. reply.py 에서 부르던 이름은 그대로 남는다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/send.py:_ERROR_CODE": {
+  "why": "실패 까닭을 memo.py 한 곳에서 만들게 되어 쓰는 곳이 없어졌다. 같은 식이 memo.py 에 있다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
  },
  "foms/services/cs_agent/send.py:_wam_buttons": {
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
@@ -307,6 +427,22 @@
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_buttons_are_the_same"
  },
+ "foms/services/cs_agent/send.py:send_reply": {
+  "why": "실패 까닭을 만드는 두 줄이 메모 쪽과 같아 memo.py 의 send_failure_reason 하나를 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/send_flow.py:_audited": {
+  "why": "감사 줄을 남기고 커밋하는 부분을 turn_audit.py 의 save_turn_audit 로 모았다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_the_audit_row_is_the_same_and_its_failure_keeps_the_result"
+ },
+ "foms/services/cs_agent/send_flow.py:_send_started": {
+  "why": "보내기 전 검사를 _problems_to_stop_and_warn 으로 떼었다. DB 를 읽는 차례와 커밋 자리는 그대로다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_the_check_before_sending_gets_every_rule"
+ },
+ "foms/services/cs_agent/send_flow.py:_send_turn": {
+  "why": "예상 밖 오류 뒤 되돌리는 부분을 _undo_if_not_called 로 떼어 넘겨주기(handoff/send.py)와 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_a_press_sends_at_most_once_and_saves_the_same"
+ },
  "foms/services/cs_agent/send_view.py:_foms_url": {
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
   "test": "tests/areas/assistant/test_env_and_names_same.py::test_the_foms_address_is_the_same"
@@ -315,9 +451,21 @@
   "why": "인자 살피기와 SQL 만들기를 함수로 떼었다",
   "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_claiming_sends_the_same_statements_and_leaves_the_same_row"
  },
+ "foms/services/cs_agent/weekly_fix.py:_schema": {
+  "why": "안 목록 하나만 받는 답 꼴이 두 곳에 같은 글로 있어 ai/request.py 의 proposals_schema 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/weekly_fix.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
  "foms/web/admin/cs_agent.py:cs_agent_panel": {
   "why": "같은 값을 새 템플릿 assistant/panel.html 로 그린다",
   "test": "tests/areas/assistant/test_panel_page_same.py::test_an_admin_sees_the_same_page_for_every_switch"
+ },
+ "foms/web/cs_agent_send.py:_screen": {
+  "why": "새 템플릿을 그린다.",
+  "test": "tests/areas/assistant/test_send_page_same.py::test_the_address_shows_the_same_page_for_every_state"
  },
  "foms/web/cs_draft_wam.py:cs_draft_wam": {
   "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",

@@ -26,6 +26,7 @@ from foms.areas.assistant.service.knowledge_doc import (
     diff_documents,
     validate_document,
 )
+from foms.areas.assistant.service.receipts import receipt_data
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog, SystemSetting, SystemSettingReceipt  # noqa: FOMS1 — 늘 새로 읽고 줄이 없는 것과 값이 틀린 것을 갈라야 하는데 core 함수는 둘 다 빈 dict 로 준다
 
@@ -133,12 +134,6 @@ def _receipts(session: Any, brand: str) -> Any:
         SystemSettingReceipt.setting_key == knowledge_key(brand), SystemSettingReceipt.policy_id == POLICY_ID)
 
 
-def _body_data(receipt: SystemSettingReceipt) -> dict[str, Any]:
-    """수정 기록 본문의 ``data`` 칸(꼴이 틀리면 빈 dict)."""
-    body = receipt.response_body if isinstance(receipt.response_body, dict) else {}
-    return body["data"] if isinstance(body.get("data"), dict) else {}
-
-
 def version_document(session: Any, brand: str, version: int) -> dict[str, Any]:
     """그 버전에 넣은 문서(정본)를 수정 기록에서 꺼낸다.
 
@@ -150,7 +145,7 @@ def version_document(session: Any, brand: str, version: int) -> dict[str, Any]:
     if receipt is None:
         raise KnowledgeHistoryError(f"버전 {version} 의 수정 기록이 없다")
     try:
-        return validate_document(copy.deepcopy(_body_data(receipt).get("knowledge")), brand=brand)
+        return validate_document(copy.deepcopy(receipt_data(receipt).get("knowledge")), brand=brand)
     except KnowledgeSchemaError as exc:
         raise KnowledgeHistoryError(f"버전 {version} 기록을 지금 꼴로 읽을 수 없다: {exc}") from exc
 
@@ -161,7 +156,7 @@ def history(session: Any, brand: str, *, limit: int = 20) -> list[dict[str, Any]
                                               SystemSettingReceipt.id.desc()).limit(limit).all()
     entries = []
     for receipt in rows:
-        data = _body_data(receipt)
+        data = receipt_data(receipt)
         created = receipt.created_at
         entries.append({
             "version": receipt.resulting_version, "actor_user_id": receipt.actor_user_id,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from foms.areas.assistant.service.onto.block import onto_block
 from foms.areas.assistant.service.onto.common import common_block
@@ -44,6 +44,33 @@ def _pick(rules: Sequence[OntoRule]) -> list[OntoRule]:
     return [rule for rule in ordered if rule in kept or rule in rest]
 
 
+def _with_more(rules: Sequence[OntoRule], decided: Mapping[str, Sequence[OntoRule]],
+               detail: Mapping[str, Sequence[OntoRule]]) -> list[OntoRule]:
+    """걸린 줄마다 바로 뒤에 그 줄을 정한 결정과 자세한 줄을 붙인다(이미 나온 지식은 다시 붙이지 않는다)."""
+    lines: list[OntoRule] = []
+    shown = {rule.key for rule in rules}
+    for rule in rules:
+        lines.append(rule)
+        if rule.role:
+            continue
+        more = [*(dataclasses.replace(extra, role=ROLE_DECIDED) for extra in decided.get(rule.key, ())),
+                *(dataclasses.replace(extra, role=ROLE_DETAIL) for extra in detail.get(rule.key, ()))]
+        for extra in more:
+            if extra.key not in shown:
+                shown.add(extra.key)
+                lines.append(extra)
+    return lines
+
+
+def _within_limit(lines: list[OntoRule]) -> tuple[OntoRule, ...]:
+    """상한 :data:`WIDE_RULES` 을 넘으면 덧붙인 줄을 뒤에서부터 뺀다(걸린 줄은 남긴다)."""
+    kept = list(lines)
+    while len(kept) > WIDE_RULES:
+        last = max((i for i, rule in enumerate(kept) if rule.role in (ROLE_DECIDED, ROLE_DETAIL)), default=-1)
+        kept.pop(last)
+    return tuple(kept)
+
+
 def widen(session: Any, hits: Sequence[OntoHit], *, brand: str, day: datetime.date) -> list[OntoHit]:
     """찾은 물건들 → 넓힌 줄을 단 물건들(모듈 설명 가 · 나 · 다)."""
     things = [hit.key for hit in hits if hit.item_type in ITEM_TYPES]
@@ -65,24 +92,7 @@ def widen(session: Any, hits: Sequence[OntoHit], *, brand: str, day: datetime.da
                               types=("owner_decision",), **common))
     detail = _by_end(_linked(session, "refines", sources, near=BrainLink.to_key, far=BrainLink.from_key,
                              types=_DETAIL_SOURCES, **common))
-    out: list[OntoHit] = []
-    for hit in hits:
-        lines: list[OntoRule] = []
-        shown = {rule.key for rule in picked[hit.key]}
-        for rule in picked[hit.key]:
-            lines.append(rule)
-            more = [] if rule.role else [
-                *(dataclasses.replace(extra, role=ROLE_DECIDED) for extra in decided.get(rule.key, ())),
-                *(dataclasses.replace(extra, role=ROLE_DETAIL) for extra in detail.get(rule.key, ()))]
-            for extra in more:
-                if extra.key not in shown:
-                    shown.add(extra.key)
-                    lines.append(extra)
-        while len(lines) > WIDE_RULES:  # 넘치면 한 걸음 더 줄을 뒤에서부터 뺀다(걸린 줄은 남긴다)
-            last = max((i for i, rule in enumerate(lines) if rule.role in (ROLE_DECIDED, ROLE_DETAIL)), default=None)
-            lines.pop(len(lines) - 1 if last is None else last)
-        out.append(dataclasses.replace(hit, rules=tuple(lines)))
-    return out
+    return [dataclasses.replace(hit, rules=_within_limit(_with_more(picked[hit.key], decided, detail))) for hit in hits]
 
 
 def onto_lines(session: Any, cfg: Any, texts: Sequence[str], *, brand: str, day: datetime.date,

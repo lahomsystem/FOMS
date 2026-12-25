@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional, Union
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 
 from foms.areas.assistant.schemas.edit.photos import (
     MAX_PHOTOS,
@@ -24,11 +24,11 @@ from foms.areas.assistant.service.edit.detail_settings import (
 )
 from foms.areas.assistant.service.masking.mask import MaskLeak, leak_counts
 from foms.areas.assistant.service.settings import read_settings
+from foms.areas.assistant.service.turn_audit import save_turn_audit
 from foms.areas.assistant.service.turns import read_switch
 from foms.areas.assistant.service.turns_fields import masked_or_none
 from foms.core.files import get_storage
 from foms.persistence.main.models import CsAgentTurn, CsAgentTurnPhoto
-from models import SecurityLog
 
 logger = logging.getLogger(__name__)
 
@@ -118,12 +118,7 @@ def _audit(session: Any, action: str, turn_id: int, user_id: int, result: Detail
     """감사 원장 한 줄(누가 · 어느 차례 · 결과 코드 · 숫자 — 글 · key 없음). 못 남겨도 결과는 그대로다."""
     detail = {"code": result.code, "status": result.status,
               **{k: v for k, v in result.data.items() if k in ("seq", "bytes", "chars")}}
-    try:
-        session.add(SecurityLog(user_id=int(user_id), action=action, target_type="cs_agent_turn", target_id=int(turn_id),
-                                message=f"{action} turn={int(turn_id)} code={result.code}", detail=detail))
-        session.commit()
-    except SQLAlchemyError:
-        session.rollback()
+    if not save_turn_audit(session, action, turn_id, int(user_id), detail):
         logger.warning("[CS 고친 까닭] 감사 원장을 못 남겼다 action=%s turn=%s", action, turn_id)
     return result
 

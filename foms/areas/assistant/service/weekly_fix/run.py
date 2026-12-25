@@ -9,6 +9,7 @@ from typing import Any, Optional, Sequence
 
 from sqlalchemy import select
 
+from foms.areas.assistant.service.ai.request import proposals_schema, structured_params, text_block
 from foms.areas.assistant.service.ai.spend import BrainError
 from foms.areas.assistant.service.channel_read import naive_utc
 from foms.areas.assistant.service.edit.detail_settings import WEEKLY_FIELD, WEEKLY_MODEL_FIELD
@@ -30,7 +31,6 @@ from foms.areas.assistant.service.weekly_fix.gates import (
     read_verdicts,
 )
 from foms.areas.assistant.service.weekly_fix.store import add_proposals, claim_week, rejected_prints
-from foms.areas.assistant.service.ai import call as brain
 from models import CsAgentTurn, CsAgentTurnPhoto
 
 logger = logging.getLogger(__name__)
@@ -156,8 +156,7 @@ def _schema() -> dict[str, Any]:
             "properties": {"group": {"type": "integer"}, "item_id": {"type": "string"},
                            "proposed_text": {"type": "string"}, "why": {"type": "string"},
                            "evidence_turn_ids": {"type": "array", "items": {"type": "integer"}}}}
-    return {"type": "object", "additionalProperties": False, "required": ["proposals"],
-            "properties": {"proposals": {"type": "array", "items": item}}}
+    return proposals_schema(item)
 
 
 def build_params(groups: Sequence[Group], knowledge: Any, *, cfg: PanelSettings) -> dict[str, Any]:
@@ -166,15 +165,8 @@ def build_params(groups: Sequence[Group], knowledge: Any, *, cfg: PanelSettings)
     for index, group in enumerate(groups):
         body += _group_lines(index, group)
     model = str(cfg.get(WEEKLY_MODEL_FIELD))
-    params: dict[str, Any] = {
-        "model": model, "max_tokens": MAX_TOKENS, "thinking": {"type": "adaptive"},
-        "output_config": {"effort": "medium", "format": {"type": "json_schema", "schema": _schema()}},
-        "system": [{"type": "text", "text": INSTRUCTIONS}],
-        "messages": [{"role": "user", "content": [{"type": "text", "text": "\n".join(body)}]}],
-    }
-    if cfg.fallback_on(model):
-        params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
-    return params
+    return structured_params(model=model, max_tokens=MAX_TOKENS, effort="medium", schema=_schema(),
+                             system=[text_block(INSTRUCTIONS)], content=[text_block("\n".join(body))], cfg=cfg)
 
 
 def _judge(session: Any, proposals: list[dict[str, Any]], knowledge: Any, *, cfg: PanelSettings,

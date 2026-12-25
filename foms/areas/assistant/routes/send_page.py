@@ -18,13 +18,13 @@ def _screen(turn_id: int, mode: str):
     """두 화면 공통 — 권한(상담 직원 · ADMIN) → 재료(읽기만) → 렌더(캐시 · 색인 · 보낸 곳 주소 없음)."""
     user = getattr(g, "current_user", None)
     if not can_use_send_screen(user):
-        response = make_response(render_template("cs/cs_agent_send.html", view=None, mode=mode, denied=True), 403)
+        response = make_response(render_template("assistant/send.html", view=None, mode=mode, denied=True), 403)
     else:
         view = screen_view(get_db(), turn_id, user, chat_hint=request.args.get("c"),
                            secret_key=current_app.secret_key, now=now_kst())
         if view is None:
             abort(404)
-        response = make_response(render_template("cs/cs_agent_send.html", view=view, mode=mode, denied=False,
+        response = make_response(render_template("assistant/send.html", view=view, mode=mode, denied=False,
                                                   chat_hint=request.args.get("c")))
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["Referrer-Policy"] = "no-referrer"

@@ -40,11 +40,7 @@ from foms.areas.assistant.service.rewrite import run_rewrites
 from foms.areas.assistant.service.send.record import reconcile_sends
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
 from foms.areas.assistant.service.state import KST, BusinessDayFn
-from foms.areas.assistant.service.state_store import (
-    INBOUND_LOOKBACK_ROWS,
-    compute_open_states,
-    ingest_inbound,
-)
+from foms.areas.assistant.service.state_store import INBOUND_LOOKBACK_ROWS, compute_open_states, ingest_inbound
 from foms.areas.assistant.service.turn_end import judge_pending, quiet_seconds
 from foms.areas.assistant.service.turns import (
     CLAIM_EXPIRED,
@@ -68,9 +64,7 @@ from foms.areas.assistant.service.turns import (
 )
 from foms.core.cache import cache_name
 from foms.persistence.main.models import CsAgentChat, CsAgentMessage, CsAgentTurn
-from foms.services.common.business_calendar import (
-    is_business_day as calendar_is_business_day,
-)
+from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
 from foms.services.datetime_kst import now_kst
 
 logger = logging.getLogger(__name__)
@@ -186,30 +180,40 @@ def run_tick(session: Any, *, memory: TickMemory, stop: Optional[StopFlag] = Non
     with leader_lock(session.get_bind(), lock_key) as leader:
         if not leader:
             return TickResult(OUTCOME_NOT_LEADER)
-        result = TickResult(OUTCOME_OK)
-        try:
-            cal = is_business_day or calendar_is_business_day
-            memory.follow_settings(cfg.version)
-            picks = _prepare(session, result, memory=memory, cfg=cfg, now=now, stop=stop, cal=cal,
-                             memo_remover=memo_remover, reader=reader, turn_end=turn_end)
-            result.paused = memory.paused(now) if picks and mode != DRAFT_LEARN else None  # 배우기만은 돈 쉼과 무관
-            result.rewrites = run_rewrites(session, now=now, stop=stop, reader=reader, brain=brain, poster=poster,
-                                           daytime=_daytime(now, cal))  # 직원이 화면에서 기다린다 — 초안보다 먼저
-            if picks and result.paused is None:
-                result.drafting = DraftSummary()
-                ttl = claim_ttl(cfg)
-                run_drafting(session, states=(), reader=reader or OpenApiReader(sleep=stop.reader_sleep), now=now,
-                             stop=stop, mode=mode, is_business_day=cal, brain=brain, poster=poster, clock=clock,
-                             budget_seconds=TICK_BUDGET_SECONDS, ready=ready, summary=result.drafting, picks=picks,
-                             pass_type=functools.partial(_RealtimePass, claim_ttl=ttl))
-                _pause_if_halted(memory, result.drafting, now)
-            result.cases = attach_staff_replies(session, now=now, stop=stop, reader=reader, limits=TICK_LIMITS,
-                                                clock=clock).counts()  # 초안 뒤 — 초안 시간을 먼저 지킨다
-            result.sends = reconcile_sends(session, now=now, reader=reader, stop=stop)
-        except PassStopped:
-            session.rollback()
-            result.outcome = OUTCOME_STOPPED
-        return result
+        return _leader_tick(session, cfg, mode, memory=memory, stop=stop, reader=reader, now=now, clock=clock,
+                            cal=is_business_day or calendar_is_business_day, brain=brain, poster=poster, ready=ready,
+                            memo_remover=memo_remover, turn_end=turn_end)
+
+
+def _leader_tick(session: Any, cfg: PanelSettings, mode: str, *, memory: TickMemory, stop: StopFlag,
+                 reader: Optional[Any], now: datetime.datetime, clock: Callable[[], float], cal: BusinessDayFn,
+                 brain: Callable[..., Any], poster: Callable[..., Any], ready: Callable[..., Any],
+                 memo_remover: Optional[Callable[[str, str], Any]],
+                 turn_end: Optional[Callable[..., Any]]) -> TickResult:
+    """대표 잠금을 잡은 차례의 일 — 고르기 → 다시 쓰기 → 초안 → 직원 답 붙이기 → 보내기 맞추기. 멈추라면 되감고 끝낸다."""
+    result = TickResult(OUTCOME_OK)
+    try:
+        memory.follow_settings(cfg.version)
+        picks = _prepare(session, result, memory=memory, cfg=cfg, now=now, stop=stop, cal=cal,
+                         memo_remover=memo_remover, reader=reader, turn_end=turn_end)
+        result.paused = memory.paused(now) if picks and mode != DRAFT_LEARN else None  # 배우기만은 돈 쉼과 무관
+        result.rewrites = run_rewrites(session, now=now, stop=stop, reader=reader, brain=brain, poster=poster,
+                                       daytime=_daytime(now, cal))  # 직원이 화면에서 기다린다 — 초안보다 먼저
+        if picks and result.paused is None:
+            result.drafting = DraftSummary()
+            ttl = claim_ttl(cfg)
+            run_drafting(session, states=(), reader=reader or OpenApiReader(sleep=stop.reader_sleep), now=now,
+                         stop=stop, mode=mode, is_business_day=cal, brain=brain, poster=poster, clock=clock,
+                         budget_seconds=TICK_BUDGET_SECONDS, ready=ready, summary=result.drafting, picks=picks,
+                         pass_type=functools.partial(_RealtimePass, claim_ttl=ttl))
+            _pause_if_halted(memory, result.drafting, now)
+        result.cases = attach_staff_replies(session, now=now, stop=stop, reader=reader, limits=TICK_LIMITS,
+                                            clock=clock).counts()  # 초안 뒤 — 초안 시간을 먼저 지킨다
+        result.sends = reconcile_sends(session, now=now, reader=reader, stop=stop)
+    except PassStopped:
+        session.rollback()
+        result.outcome = OUTCOME_STOPPED
+    return result
 
 
 def claim_ttl(cfg: PanelSettings) -> datetime.timedelta:

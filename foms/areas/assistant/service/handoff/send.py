@@ -40,18 +40,17 @@ from foms.areas.assistant.service.send.flow import (
     _problems,
     _record,
     _shown_ms,
+    _undo_if_not_called,
     _validate,
     switch_on,
 )
 from foms.areas.assistant.service.send.record import (
     HANDOFF_CODES,
     NOT_TAUGHT_REASONS,
-    SEND_FAILED,
     SEND_SENDING,
     SEND_SENT,
     SEND_UNKNOWN_STATE,
     chat_busy,
-    revert_sending,
     sent_case,
     start_sending,
     still_sending,
@@ -251,11 +250,7 @@ def _send(session: Any, request: SendRequest, *, secret_key: Any, now: datetime.
         return _started(session, row, request, previous=previous, now=now, seen=seen, called=called,
                         secret_key=secret_key, reader=reader if reader is not None else OpenApiReader(), sender=sender)
     except Exception:
-        session.rollback()
-        if not called:
-            revert_sending(session, row.id, back_to=previous if previous == SEND_FAILED else None, error="error",
-                           now=now)
-            session.commit()
+        _undo_if_not_called(session, row, previous, called, now)
         logger.error("[CS 배우기] 보내는 중 예상 밖 오류 turn=%s called=%s", row.id, bool(called))
         raise
 
@@ -326,6 +321,15 @@ def _choice_where(row: Any) -> tuple[Any, ...]:
             or_(turns.c.send_state.is_(None), turns.c.send_state.notin_((SEND_SENDING, SEND_UNKNOWN_STATE))))
 
 
+def _change_outcome(session: Any, row: Any, only_when: Any, outcome: Any, now: datetime.datetime) -> bool:
+    """고를 수 있는 차례이고 ``only_when`` 이 맞을 때만 끝난 꼴을 바꾸고 커밋한다 — 바꿨으면 참."""
+    turns = CsAgentTurn.__table__
+    done = session.execute(update(turns).where(*_choice_where(row), only_when)
+                           .values(outcome=outcome, updated_at=naive_utc(now))).rowcount == 1
+    session.commit()
+    return done
+
+
 def skip_learning(session: Any, *, turn_id: int, chat_id: Any, manager_id: Any, user_id: Optional[int] = None,
                   now: datetime.datetime) -> HandoffResult:
     """[흘리기] — 끝난 꼴 '버림'(학습 · 비슷한 사례에서 빠진다). 손님께는 아무것도 가지 않는다. 커밋한다."""
@@ -333,11 +337,8 @@ def skip_learning(session: Any, *, turn_id: int, chat_id: Any, manager_id: Any, 
     if denied is not None:
         session.rollback()
         return denied
-    turns = CsAgentTurn.__table__
-    done = session.execute(update(turns).where(*_choice_where(row), or_(turns.c.outcome.is_(None),
-                                                                        turns.c.outcome != OUTCOME_DISCARDED))
-                           .values(outcome=OUTCOME_DISCARDED, updated_at=naive_utc(now))).rowcount == 1
-    session.commit()
+    outcome = CsAgentTurn.__table__.c.outcome
+    done = _change_outcome(session, row, or_(outcome.is_(None), outcome != OUTCOME_DISCARDED), OUTCOME_DISCARDED, now)
     learned = row.id in used_ids(session)
     session.rollback()
     result = _r("skipped_learned" if learned else "skipped", 200, changed=done)
@@ -353,10 +354,8 @@ def unskip_learning(session: Any, *, turn_id: int, chat_id: Any, manager_id: Any
         session.rollback()
         return denied
     turns = CsAgentTurn.__table__
-    done = session.execute(update(turns).where(*_choice_where(row), turns.c.outcome == OUTCOME_DISCARDED)
-                           .values(outcome=case((turns.c.send_state == SEND_SENT, OUTCOME_DIRECT), else_=None),
-                                   updated_at=naive_utc(now))).rowcount == 1
-    session.commit()
+    done = _change_outcome(session, row, turns.c.outcome == OUTCOME_DISCARDED,
+                           case((turns.c.send_state == SEND_SENT, OUTCOME_DIRECT), else_=None), now)
     if not done:
         return _as_handoff(_audited(session, "CS_AGENT_HANDOFF_UNSKIP", row.id, user_id, _r("not_skipped", 409),
                                     manager_id=str(manager_id)))

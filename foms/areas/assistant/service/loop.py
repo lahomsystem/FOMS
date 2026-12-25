@@ -9,10 +9,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Optional, Sequence
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.assistant.queries import leader_lock as lock_sql
 from foms.areas.assistant.service import report
 from foms.areas.assistant.service.case.memory import PASS_LIMITS, attach_staff_replies
 from foms.areas.assistant.service.channel_read import (
@@ -193,12 +194,9 @@ def leader_lock(bind: Engine, key: str = LEADER_LOCK_KEY) -> Iterator[bool]:
                 lock.release()
         return
     with bind.connect() as conn:
-        # 옛 컨테이너가 연결을 정상 종료 없이 잃어도 서버가 약 2분 안에 그 연결을 끊어 잠금을 풀게 한다(기본은 약 2시간,
-        # 원장 R5-5). 이 연결의 서버 쪽 TCP keepalive 만 바꾼다.
-        conn.execute(text("SELECT set_config('tcp_keepalives_idle', '60', false), "
-                          "set_config('tcp_keepalives_interval', '10', false), "
-                          "set_config('tcp_keepalives_count', '6', false)"))
-        got = bool(conn.execute(text("SELECT pg_try_advisory_lock(hashtext(:k))"), {"k": key}).scalar())
+        # 옛 컨테이너가 연결을 정상 종료 없이 잃으면 기본값으로는 약 2시간 뒤에야 잠금이 풀린다.
+        lock_sql.drop_dead_connection_sooner(conn)
+        got = lock_sql.try_lock(conn, key)
         conn.commit()  # 세션 잠금은 트랜잭션을 닫아도 남는다 — 'idle in transaction' 으로 두지 않는다
         try:
             yield got
@@ -210,7 +208,7 @@ def leader_lock(bind: Engine, key: str = LEADER_LOCK_KEY) -> Iterator[bool]:
 def _unlock(conn: Any, key: str) -> None:
     """대표 잠금을 푼다. 풀지 못하면 그 연결을 버린다 — 잠금을 쥔 연결이 풀로 돌아가면 다음 바퀴가 대표를 못 잡는다."""
     try:
-        released = bool(conn.execute(text("SELECT pg_advisory_unlock(hashtext(:k))"), {"k": key}).scalar())
+        released = lock_sql.unlock(conn, key)
         conn.commit()
     except SQLAlchemyError:
         logger.warning("[CS 감시] 대표 잠금 풀기 실패 — 연결을 버린다", exc_info=True)

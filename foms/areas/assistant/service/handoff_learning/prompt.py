@@ -7,6 +7,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 from sqlalchemy import select
 
+from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.full_conversation import Talk, cut_line, quote_talk
 from foms.areas.assistant.service.masking.mask import leak_counts, require_masked
 from foms.areas.assistant.service.send.reply import SEND_BRAND
@@ -14,7 +15,7 @@ from foms.areas.assistant.service.settings import PanelSettings
 from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.store import is_current
-from foms.areas.assistant.service.ai import call as brain, prompt
+from foms.areas.assistant.service.ai import prompt
 
 __all__ = [
     "AFTER_LINES", "AFTER_SHARE", "ANCHOR_MARK", "INSTRUCTIONS", "ITEM_TYPES", "LIST_TYPES", "MAX_KNOWLEDGE", "OPS",
@@ -345,16 +346,8 @@ def _rest(blocks: Sequence[Sequence[str]], pending: Sequence[str], differs: Sequ
 def _params(body: Sequence[str], *, model: str, cfg: PanelSettings, effort: str, images: Sequence[Mapping[str, Any]],
             system: list[dict[str, Any]]) -> dict[str, Any]:
     """요청 인자 — 사진 블록이 사용자 글 앞(캐시 앞부분 ``system`` 뒤라 앞부분에 닿지 않는다), 대체는 그 모델이 받을 때만."""
-    params: dict[str, Any] = {
-        "model": model, "max_tokens": MAX_TOKENS, "thinking": {"type": "adaptive"},
-        "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": _schema()}},
-        "system": system,
-        "messages": [{"role": "user", "content": [*(dict(block) for block in images),
-                                                  {"type": "text", "text": "\n".join(body)}]}],
-    }
-    if cfg.fallback_on(model):
-        params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
-    return params
+    return structured_params(model=model, max_tokens=MAX_TOKENS, effort=effort, schema=_schema(), system=system,
+                             content=[*(dict(block) for block in images), text_block("\n".join(body))], cfg=cfg)
 
 
 def complete(response: Any) -> bool:

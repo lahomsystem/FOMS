@@ -50,11 +50,11 @@ from foms.areas.assistant.service.send.record import (
 )
 from foms.areas.assistant.service.send.reply import SEND_BRAND, send_reply
 from foms.areas.assistant.service.settings import read_settings
+from foms.areas.assistant.service.turn_audit import save_turn_audit
 from foms.areas.assistant.service.turns import DRAFT_MEMO, STATE_POSTED, draft_mode, read_switch
 from foms.areas.assistant.service.turns_fields import masked_or_none
 from foms.persistence.main.models import CsAgentTurn
 from foms.services.datetime_kst import get_today_kst
-from models import SecurityLog
 
 logger = logging.getLogger(__name__)
 
@@ -162,13 +162,7 @@ def _audited(session: Any, action: str, turn_id: int, user_id: Optional[int], re
         detail["kind"] = kind
     if manager_id is not None:
         detail.update(via="wam", channel_manager=str(manager_id))
-    try:
-        session.add(SecurityLog(user_id=None if user_id is None else int(user_id), action=action,
-                                target_type="cs_agent_turn", target_id=int(turn_id),
-                                message=f"{action} turn={int(turn_id)} code={result.code}", detail=detail))
-        session.commit()
-    except SQLAlchemyError:
-        session.rollback()
+    if not save_turn_audit(session, action, turn_id, None if user_id is None else int(user_id), detail):
         logger.warning("[CS 보내기] 감사 원장을 못 남겼다 action=%s turn=%s", action, turn_id)
     return result
 
@@ -310,13 +304,19 @@ def _send_turn(session: Any, request: SendRequest, *, secret_key: Any, now: date
         return _send_started(session, row, request, previous=previous, now=now, called=called, secret_key=secret_key,
                              reader=reader if reader is not None else OpenApiReader(), sender=sender)
     except Exception:
-        session.rollback()
-        if not called:  # 채널톡을 부르기 전이면 되돌린다 — 부른 뒤면 결과를 모르니 맞추기(requestId)에 맡긴다
-            revert_sending(session, row.id, back_to=previous if previous == SEND_FAILED else None, error="error",
-                           now=now)
-            session.commit()
+        _undo_if_not_called(session, row, previous, called, now)
         logger.error("[CS 보내기] 보내는 중 예상 밖 오류 turn=%s called=%s", row.id, bool(called))
         raise
+
+
+def _undo_if_not_called(session: Any, row: Any, previous: Optional[str], called: list[bool],
+                        now: datetime.datetime) -> None:
+    """예상 밖 오류 뒤 — 채널톡을 부르기 전이면 앞 상태로 되돌린다. 부른 뒤면 결과를 모르니 '보내는 중'으로 두고
+    맞추기(requestId)에 맡긴다."""
+    session.rollback()
+    if not called:
+        revert_sending(session, row.id, back_to=previous if previous == SEND_FAILED else None, error="error", now=now)
+        session.commit()
 
 
 def _back(session: Any, row: Any, previous: Optional[str], code: str, now: datetime.datetime,
@@ -326,6 +326,21 @@ def _back(session: Any, row: Any, previous: Optional[str], code: str, now: datet
     session.commit()
     logger.info("[CS 보내기] 보내지 않고 되돌림 turn=%s code=%s", row.id, code)
     return result
+
+
+def _problems_to_stop_and_warn(session: Any, row: Any, lines: Any, *, medium: Any, text: str, ai_draft: Optional[str],
+                               edited: bool, knowledge: Any, quote_allowed: Any) -> tuple[list[Any], list[Any]]:
+    """③ 검사 — ``(막는 문제, 경고할 문제)``. 직원이 고친 글은 확실한 위험과 AI 초안에 있던 문제만 막는다."""
+    args = {"brand": row.brand, "medium": medium, "private_snippets": memo_snippets(lines),
+            "allowed_numbers": (*knowledge.spoken_texts(), *quote_allowed), "same_values": knowledge.same_values(),
+            "customer_texts": customer_texts(lines),
+            "rule_dates_from": date_rule_from(read_settings(session, log=False), get_today_kst()),
+            "schedule_dates": _schedule_days(session, lines)}
+    check = check_draft(text, **args)
+    kept = set(check_draft(ai_draft, **args).codes) if edited and ai_draft else set()  # AI 초안의 문제는 고쳐도 막는다
+    hard = [p for p in check.problems if not edited or p.code in HARD_CODES or p.code in kept]
+    soft = [p for p in check.problems if p not in hard]
+    return hard, soft
 
 
 def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Optional[str], now: datetime.datetime,
@@ -351,15 +366,8 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
     quote_allowed = allowed_from(row.quote_lines)  # 그 차례 계산기 값 — '계산됨 · 확인됨'일 때만(C10-6 · R17-1)
     detail_on = edited and bool(request.edit_detail) and detail_switches(session, with_photos=False).detail
     session.commit()  # 읽기 트랜잭션을 닫는다 — 채널톡을 부르는 동안 열어 두지 않는다
-    args = {"brand": row.brand, "medium": medium, "private_snippets": memo_snippets(lines),
-            "allowed_numbers": (*knowledge.spoken_texts(), *quote_allowed), "same_values": knowledge.same_values(),
-            "customer_texts": customer_texts(lines),
-            "rule_dates_from": date_rule_from(read_settings(session, log=False), get_today_kst()),
-            "schedule_dates": _schedule_days(session, lines)}
-    check = check_draft(text, **args)
-    kept = set(check_draft(ai_draft, **args).codes) if edited and ai_draft else set()  # AI 초안의 문제는 고쳐도 막는다
-    hard = [p for p in check.problems if not edited or p.code in HARD_CODES or p.code in kept]
-    soft = [p for p in check.problems if p not in hard]
+    hard, soft = _problems_to_stop_and_warn(session, row, lines, medium=medium, text=text, ai_draft=ai_draft,
+                                            edited=edited, knowledge=knowledge, quote_allowed=quote_allowed)
     if hard:
         return _back(session, row, previous, "check_failed", now, _fail("blocked", 422, problems=_problems(hard)))
     stamp = {"turn_id": row.id, "user_id": request.who, "text": text, "codes": [p.code for p in soft]}

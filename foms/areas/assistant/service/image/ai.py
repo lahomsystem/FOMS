@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Optional, Sequence
 
+from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.ai.spend import (
     BAD_RESPONSE,
     BRAND_NOT_ENABLED,
@@ -103,18 +104,9 @@ def build_params(prepared: Sequence[Prepared], *, conversation: str, chat_id: st
     task = "\n".join(["이번 일: 손님 사진 · 그림 읽기(설명 · 설치 자리 · 벽 길이)", f"상담 id: {chat_id}",
                       f"지금(KST): {now:%Y-%m-%d %H:%M}", f"그림 수: {len(prepared)}",
                       "손님 최근 질문(가린 글 — 마지막 직원 답 뒤):", question or "(없음)", head, conversation])
-    params: dict[str, Any] = {
-        "model": model,
-        "max_tokens": int(cfg.get("image_max_tokens")),
-        "thinking": {"type": "adaptive"},
-        "output_config": {"effort": cfg.get("image_effort"),
-                          "format": {"type": "json_schema", "schema": image_schema()}},
-        "system": [{"type": "text", "text": INSTRUCTIONS}],
-        "messages": [{"role": "user", "content": [*_blocks(prepared), {"type": "text", "text": task}]}],
-    }
-    if cfg.fallback_on(model):
-        params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
-    return params
+    return structured_params(model=model, max_tokens=int(cfg.get("image_max_tokens")), effort=cfg.get("image_effort"),
+                             schema=image_schema(), system=[text_block(INSTRUCTIONS)],
+                             content=[*_blocks(prepared), text_block(task)], cfg=cfg)
 
 
 def recent_question(turns: Sequence[tuple[str, str]]) -> str:

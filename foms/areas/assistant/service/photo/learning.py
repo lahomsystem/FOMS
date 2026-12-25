@@ -157,9 +157,74 @@ def _open(session: Any, op: str, key: Optional[str], after: dict[str, Any], agen
 
 
 # ── 넣기 — 제안 길로만 ───────────────────────────────────────────────────
+Made = tuple[Optional[str], Optional[Callable[[], Any]]]
+
+
+def _pointed(session: Any, raw: dict[str, Any], field: str) -> Any:
+    """안이 ``field`` 칸에 적은 키의 지금 항목 — 키가 비었거나 없는 항목이면 ``None``."""
+    return current_object(session, str(raw.get(field) or "")) if raw.get(field) else None
+
+
+def _new_item(session: Any, raw: dict[str, Any], name: Optional[str], text: Optional[str], *, key: str,
+              agent_name: str, common: dict[str, Any]) -> Made:
+    """새 상황 · 새 제작 조건."""
+    if name is None or text is None:
+        return "form", None
+    values = {"name": name, "text": text, "status": "active", "visibility": "all", "evidence_kind": "case"}
+    if _open(session, OP_CREATE, None, {"name": name, "text": text}, agent_name):
+        return "open_proposal", None
+    item_type, layer = ("situation", "cs") if raw.get("kind") == "new_situation" else ("build_rule", "common")
+    # AI 가 이미 고른 제품 · 옵션(target_key)이 지금 있으면 적용 대상 연결을 딸린 줄로 싣는다 — 새 항목이 반영될 때 같이 들어간다
+    pick = _pointed(session, raw, "target_key")
+    born = ([("out", "applies_to", pick.item_key)]
+            if pick is not None and pick.item_type in PRODUCT_TYPES and not _group(pick) else [])
+    return None, lambda: propose_create(session, key=key, brand=SEND_BRAND, layer=layer, item_type=item_type,
+                                        values=values, links=born, **common)
+
+
+def _change(session: Any, target: Any, after: dict[str, Any], common: dict[str, Any]) -> Made:
+    """있는 항목의 칸을 ``after`` 로 바꾸는 안 — 같은 안이 열려 있으면 내지 않는다."""
+    if _open(session, OP_UPDATE, target.item_key, after):
+        return "open_proposal", None
+    return None, lambda: propose_update(session, key=target.item_key, base_version=target.version, after=after,
+                                        **common)
+
+
+def _reword(session: Any, target: Any, name: Optional[str], text: Optional[str], common: dict[str, Any]) -> Made:
+    """있는 상황 · 제작 조건의 이름이나 글 고치기."""
+    if target is None or target.item_type not in SITUATION_TYPES or (name is None and text is None):
+        return "target", None
+    after = {field: value for field, value in (("name", name), ("text", text)) if value is not None}
+    return _change(session, target, after, common)
+
+
+def _alias(session: Any, target: Any, raw: dict[str, Any], common: dict[str, Any]) -> Made:
+    """제품 · 옵션에 비슷한 말 더하기."""
+    words = [w for w in (_line(a, MAX_ALIAS) for a in raw.get("aliases") or [] if isinstance(a, str)) if w]
+    if target is None or target.item_type not in PRODUCT_TYPES or not words or _group(target):
+        return "target", None
+    payload = dict(target.payload or {})
+    merged = list(dict.fromkeys([*(payload.get("aliases") or []), *words]))[:MAX_ALIASES]
+    if merged == list(payload.get("aliases") or []):
+        return "same", None
+    return _change(session, target, {"payload": {**payload, "aliases": merged}}, common)
+
+
+def _link(session: Any, target: Any, raw: dict[str, Any], common: dict[str, Any]) -> Made:
+    """상황을 제품 · 옵션에 잇기."""
+    end = _pointed(session, raw, "target_key")
+    if (target is None or target.item_type != "situation" or end is None or end.item_type not in PRODUCT_TYPES
+            or _group(end)):
+        return "target", None
+    if _open(session, OP_LINK_ADD, target.item_key, {"link_to": end.item_key}):
+        return "open_proposal", None
+    link = {name: common[name] for name in ("reason", "proposer", "evidence", "now")}
+    return None, lambda: propose_link(session, op=OP_LINK_ADD, kind="applies_to", from_key=target.item_key,
+                                      to_key=end.item_key, **link)
+
+
 def _filer(session: Any, raw: dict[str, Any], *, key: str, reason: str, evidence: list[str],
-           now: datetime.datetime, known: str, agent_name: str = AGENT,
-           ) -> tuple[Optional[str], Optional[Callable[[], Any]]]:
+           now: datetime.datetime, known: str, agent_name: str = AGENT) -> Made:
     """안 하나 → (막힌 까닭 코드, 넣는 함수). 꼴 · 대상이 틀리면 까닭만. ``agent_name`` 은 제안한 이(넘긴 상담 배우기도 이 길로
     상황 · 제작 조건 · 비슷한 말 · 잇기를 낸다 — :mod:`.handoff_learning_onto`)."""
     agent, kind = Proposer.agent_named(agent_name), raw.get("kind")
@@ -167,51 +232,24 @@ def _filer(session: Any, raw: dict[str, Any], *, key: str, reason: str, evidence
     name, text = _line(raw.get("name"), MAX_NAME), raw.get("text")
     text = text.strip() if isinstance(text, str) and text.strip() and len(text) <= MAX_TEXT else None
     if kind in ("new_situation", "new_build_rule"):
-        if name is None or text is None:
-            return "form", None
-        values = {"name": name, "text": text, "status": "active", "visibility": "all", "evidence_kind": "case"}
-        if _open(session, OP_CREATE, None, {"name": name, "text": text}, agent_name):
-            return "open_proposal", None
-        item_type, layer = ("situation", "cs") if kind == "new_situation" else ("build_rule", "common")
-        # AI 가 이미 고른 제품 · 옵션(target_key)이 지금 있으면 적용 대상 연결을 딸린 줄로 싣는다 — 새 항목이 반영될 때 같이 들어간다
-        pick = current_object(session, str(raw.get("target_key") or "")) if raw.get("target_key") else None
-        born = ([("out", "applies_to", pick.item_key)]
-                if pick is not None and pick.item_type in PRODUCT_TYPES and not _group(pick) else [])
-        return None, lambda: propose_create(session, key=key, brand=SEND_BRAND, layer=layer, item_type=item_type,
-                                            values=values, links=born, **common)
-    target = current_object(session, str(raw.get("key") or "")) if raw.get("key") else None
+        return _new_item(session, raw, name, text, key=key, agent_name=agent_name, common=common)
+    target = _pointed(session, raw, "key")
     if kind == "update":
-        if target is None or target.item_type not in SITUATION_TYPES or (name is None and text is None):
-            return "target", None
-        after = {field: value for field, value in (("name", name), ("text", text)) if value is not None}
-        if _open(session, OP_UPDATE, target.item_key, after):
-            return "open_proposal", None
-        return None, lambda: propose_update(session, key=target.item_key, base_version=target.version, after=after,
-                                            **common)
+        return _reword(session, target, name, text, common)
     if kind == "alias":
-        words = [w for w in (_line(a, MAX_ALIAS) for a in raw.get("aliases") or [] if isinstance(a, str)) if w]
-        if target is None or target.item_type not in PRODUCT_TYPES or not words or _group(target):
-            return "target", None
-        payload = dict(target.payload or {})
-        merged = list(dict.fromkeys([*(payload.get("aliases") or []), *words]))[:MAX_ALIASES]
-        if merged == list(payload.get("aliases") or []):
-            return "same", None
-        after = {"payload": {**payload, "aliases": merged}}
-        if _open(session, OP_UPDATE, target.item_key, after):
-            return "open_proposal", None
-        return None, lambda: propose_update(session, key=target.item_key, base_version=target.version, after=after,
-                                            **common)
+        return _alias(session, target, raw, common)
     if kind == "link":
-        end = current_object(session, str(raw.get("target_key") or "")) if raw.get("target_key") else None
-        if (target is None or target.item_type != "situation" or end is None or end.item_type not in PRODUCT_TYPES
-                or _group(end)):
-            return "target", None
-        if _open(session, OP_LINK_ADD, target.item_key, {"link_to": end.item_key}):
-            return "open_proposal", None
-        link = {name: common[name] for name in ("reason", "proposer", "evidence", "now")}
-        return None, lambda: propose_link(session, op=OP_LINK_ADD, kind="applies_to", from_key=target.item_key,
-                                          to_key=end.item_key, **link)
+        return _link(session, target, raw, common)
     return "form", None
+
+
+def _put(make: Callable[[], Any]) -> Optional[str]:
+    """제안을 넣는다 — 제안 길이 막으면(글 관문 · 부딪침 · 근거 · 거절 · 대상) 넣지 않고 그 까닭 코드를 돌려준다."""
+    try:
+        make()
+    except BrainStoreError as exc:
+        return str(getattr(exc, "code", "brain")).lower()
+    return None
 
 
 def file_proposals(session: Any, raw: Sequence[dict[str, Any]], groups: Sequence[PhotoGroup], *, week: str,
@@ -236,10 +274,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], groups: Sequence
             code, make = _filer(session, item, key=f"lahom/photo-{week.lower()}-{index}-{number}", reason=reason,  # noqa: FOMS1 — 저장되는 지식 열쇠다
                                 evidence=[f"case:{i}" for i in ids], now=now, known=known)
             if make is not None:
-                try:
-                    make()
-                except BrainStoreError as exc:  # 글 관문 · 부딪침 · 근거 · 거절 · 대상 — 넣지 않고 센다
-                    code = str(getattr(exc, "code", "brain")).lower()
+                code = _put(make)
         counts[code or "filed"] = counts.get(code or "filed", 0) + 1
     return counts
 

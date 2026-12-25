@@ -8,6 +8,7 @@ from typing import Any, Mapping, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.ai_staff.service.registry import AGENTS, Agent, Duty, SETTINGS_KEY, level_table
+from foms.areas.ai_staff.service.refusal import Refusal
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.scope import viewer_of
 from foms.services.erp_actions.registry import ACTIONS, LEVEL_LABELS, MAX_LEVEL
@@ -23,17 +24,10 @@ MESSAGES: dict[str, str] = {
 }
 
 
-class LevelError(Exception):
+class LevelError(Refusal):
     """수준 고치기 거절 — ``code`` 는 :data:`MESSAGES` 열쇠, ``fields`` 는 틀린 칸 이름(``직원.할 일``)."""
 
-    def __init__(self, code: str, fields: tuple[str, ...] = ()) -> None:
-        super().__init__(code)
-        self.code, self.fields = code, tuple(fields)
-
-    @property
-    def message(self) -> str:
-        """화면 말."""
-        return MESSAGES[self.code]
+    messages = MESSAGES
 
 
 def editable(duty: Duty) -> bool:

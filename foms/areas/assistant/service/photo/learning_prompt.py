@@ -7,13 +7,13 @@ from typing import Any, Optional, Sequence
 from sqlalchemy import select
 
 from foms.areas.assistant.service.ai.photos import KIND_LABELS
+from foms.areas.assistant.service.ai.request import proposals_schema, structured_params, text_block
 from foms.areas.assistant.service.full_conversation import quote_talk
 from foms.areas.assistant.service.masking.mask import leak_counts, require_masked
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.store import is_current, not_group
-from foms.areas.assistant.service.ai import call as brain
 
 __all__ = [
     "INSTRUCTIONS", "KINDS", "LIST_TYPES", "MAX_CASES", "MAX_KNOWLEDGE", "TALK_HEAD", "build_params", "group_lines",
@@ -96,8 +96,7 @@ def _schema() -> dict[str, Any]:
                            "target_key": text, "name": text, "text": text,
                            "aliases": {"type": "array", "items": text}, "why": text,
                            "evidence_turn_ids": {"type": "array", "items": {"type": "integer"}}}}
-    return {"type": "object", "additionalProperties": False, "required": ["proposals"],
-            "properties": {"proposals": {"type": "array", "items": item}}}
+    return proposals_schema(item)
 
 
 def build_params(groups: Sequence[Any], knowledge: Sequence[str], *, model: str, cfg: PanelSettings) -> dict[str, Any]:
@@ -109,12 +108,5 @@ def build_params(groups: Sequence[Any], knowledge: Sequence[str], *, model: str,
     body = ["회사 지식(지금 반영된 것 — 키는 대괄호 안):", *(knowledge or ["(없음)"]), "사진이 있는 끝난 상담 묶음(가린 글):"]
     for index, group in enumerate(groups):
         body += group_lines(index, group)
-    params: dict[str, Any] = {
-        "model": model, "max_tokens": MAX_TOKENS, "thinking": {"type": "adaptive"},
-        "output_config": {"effort": "medium", "format": {"type": "json_schema", "schema": _schema()}},
-        "system": [{"type": "text", "text": INSTRUCTIONS}],
-        "messages": [{"role": "user", "content": [{"type": "text", "text": "\n".join(body)}]}],
-    }
-    if cfg.fallback_on(model):
-        params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
-    return params
+    return structured_params(model=model, max_tokens=MAX_TOKENS, effort="medium", schema=_schema(),
+                             system=[text_block(INSTRUCTIONS)], content=[text_block("\n".join(body))], cfg=cfg)

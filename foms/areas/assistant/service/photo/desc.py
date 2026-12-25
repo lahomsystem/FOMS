@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 
 from foms.areas.assistant.service.ai import call as brain
 from foms.areas.assistant.service.ai import prompt
+from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.ai.spend import (
     BrainError,
     BrainNotReady,
@@ -95,18 +96,10 @@ def build_params(jpeg: bytes, *, reason: Optional[str], detail: Optional[str], c
     model = str(cfg.get(PHOTO_DESC_MODEL_FIELD))
     task = "\n".join(["이번 일: 직원이 붙인 사진 설명", f"고친 까닭 코드: {reason or '없음'}", "직원 이유(가린 글):",
                       require_masked(detail.strip()) if detail and detail.strip() else "없음"])
-    params: dict[str, Any] = {
-        "model": model, "max_tokens": MAX_TOKENS, "thinking": {"type": "adaptive"},
-        "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": _schema()}},
-        "system": [{"type": "text", "text": INSTRUCTIONS}],
-        "messages": [{"role": "user", "content": [
-            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
-                                         "data": base64.standard_b64encode(jpeg).decode("ascii")}},
-            {"type": "text", "text": task}]}],
-    }
-    if cfg.fallback_on(model):
-        params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
-    return params
+    photo = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                         "data": base64.standard_b64encode(jpeg).decode("ascii")}}
+    return structured_params(model=model, max_tokens=MAX_TOKENS, effort="low", schema=_schema(),
+                             system=[text_block(INSTRUCTIONS)], content=[photo, text_block(task)], cfg=cfg)
 
 
 def _verdict(response: Any) -> tuple[str, Optional[str]]:

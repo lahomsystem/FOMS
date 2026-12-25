@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Iterator, Sequence
 
 from sqlalchemy import select
 
@@ -74,6 +74,15 @@ def _cut_inside(body: str, start: int, end: int) -> bool:
             or (_ascii_alnum(body[end - 1]) and _ascii_alnum(body[end:end + 1])))
 
 
+def _places(body: str, needle: str) -> Iterator[int]:
+    """원문에서 이름표가 제 낱말로 나온 자리(더 긴 낱말의 일부인 자리는 뺀다)."""
+    start = body.find(needle)
+    while start >= 0:
+        if not _cut_inside(body, start, start + len(needle)):
+            yield start
+        start = body.find(needle, start + 1)
+
+
 def matches(rows: Iterable[tuple[str, str, Any]], texts: Sequence[str]) -> list[str]:
     """(키, 이름, 실음 칸) 줄 · 원문 → 맞은 키(긴 이름표 먼저 · 겹치면 긴 쪽 · 영문 · 숫자 경계 · 처음 맞은 순 · 상한
     :data:`MAX_ITEMS`)."""
@@ -81,11 +90,8 @@ def matches(rows: Iterable[tuple[str, str, Any]], texts: Sequence[str]) -> list[
     found: list[tuple[int, int, int, str]] = []  # (-길이, 시작, 끝, 키)
     for key, name, payload in rows:
         for label in _labels(name, payload):
-            needle, start = norm(label), body.find(norm(label))
-            while start >= 0:
-                if not _cut_inside(body, start, start + len(needle)):
-                    found.append((-len(needle), start, start + len(needle), key))
-                start = body.find(needle, start + 1)
+            size = len(norm(label))
+            found.extend((-size, start, start + size, key) for start in _places(body, norm(label)))
     taken: list[tuple[int, int]] = []
     picked: dict[str, int] = {}
     for _neg, start, end, key in sorted(found):
@@ -118,15 +124,21 @@ def _rules(session: Any, keys: Sequence[str], brand: str, day: datetime.date) ->
     return out
 
 
+def named_in(session: Any, texts: Sequence[str], extra: Iterable[str], types: Sequence[str], *, brand: str,
+             day: datetime.date) -> tuple[list[Any], list[str]]:
+    """원문에 이름이 나온 물건 찾기 — (볼 수 있는 ``types`` 물건 줄 전부, 맞은 키). 글이 비었으면 DB 를 읽지 않는다."""
+    words = [*texts, *extra]
+    if not any(word.strip() for word in words):
+        return [], []
+    rows = session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload, BrainObject.item_type)
+                           .where(BrainObject.item_type.in_(types), *visible(BrainObject, brand, day))).all()
+    return rows, matches([(key, name, payload) for key, name, payload, _t in rows], words)
+
+
 def find_items(session: Any, texts: Sequence[str], *, brand: str, day: datetime.date,
                extra: Iterable[str] = ()) -> list[OntoHit]:
     """손님 원문(+ 확인된 주문 품목 이름) → 찾은 물건과 걸린 규칙. 없으면 빈 목록."""
-    words = [*texts, *extra]
-    if not any(word.strip() for word in words):
-        return []
-    rows = session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload, BrainObject.item_type)
-                           .where(BrainObject.item_type.in_(ITEM_TYPES), *visible(BrainObject, brand, day))).all()
-    keys = matches([(key, name, payload) for key, name, payload, _t in rows], words)
+    rows, keys = named_in(session, texts, extra, ITEM_TYPES, brand=brand, day=day)
     return hits_from(session, rows, keys, brand, day) if keys else []
 
 

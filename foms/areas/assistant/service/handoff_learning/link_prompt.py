@@ -8,6 +8,7 @@ from typing import Any, Optional, Sequence
 
 from sqlalchemy import select
 
+from foms.areas.assistant.service.ai.request import structured_params, text_block
 from foms.areas.assistant.service.masking.mask import leak_counts
 from foms.areas.assistant.service.send.reply import SEND_BRAND
 from foms.areas.assistant.service.settings import PanelSettings
@@ -15,7 +16,7 @@ from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.labels import aliases_of, pref_of
 from foms.services.brain.store import in_force, is_current
-from foms.areas.assistant.service.ai import call as brain, prompt
+from foms.areas.assistant.service.ai import prompt
 from foms.areas.assistant.service.handoff_learning import prompt as hp
 
 __all__ = [
@@ -144,14 +145,8 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
     else:
         body = [LIST_HEADS[0], *(knowledge or ["(없음)"]), LIST_HEADS[1], *(ontology or ["(없음)"]), *rest]
         system = [{"type": "text", "text": INSTRUCTIONS}]
-    params: dict[str, Any] = {
-        "model": model, "max_tokens": hp.MAX_TOKENS, "thinking": {"type": "adaptive"},
-        "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": schema()}},
-        "system": system, "messages": [{"role": "user", "content": [{"type": "text", "text": "\n".join(body)}]}],
-    }
-    if cfg.fallback_on(model):
-        params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
-    return params
+    return structured_params(model=model, max_tokens=hp.MAX_TOKENS, effort=effort, schema=schema(), system=system,
+                             content=[text_block("\n".join(body))], cfg=cfg)
 
 
 def raw_items(response: Any) -> list[dict[str, Any]]:

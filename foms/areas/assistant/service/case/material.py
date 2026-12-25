@@ -7,9 +7,10 @@ import logging
 import re
 from typing import Any, Iterable, Optional, Sequence
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.assistant.queries import similar_cases as similar_sql
 from foms.areas.assistant.service.ai.cases import (
     CONTEXT_CASE_LINES,
     CONTEXT_LIMIT,
@@ -191,7 +192,7 @@ def warn_if_trgm_blind(session: Any) -> None:
     if _CHECKED["trgm"]:
         return
     _CHECKED["trgm"] = True
-    if not session.execute(text("SELECT show_trgm(:probe)"), {"probe": TRGM_PROBE}).scalar():
+    if not similar_sql.can_split(session, TRGM_PROBE):
         logger.warning("[CS 사례] pg_trgm 이 한글 낱말을 묶지 못해 비슷한 사례가 늘 0 건이다 — DB 지역 설정을 본다 code=%s",
                        TRGM_BLIND)
 
@@ -200,8 +201,7 @@ def _pg_cases(session: Any, brand: str, query: str, limit: int, before: Optional
               exclude_chat: Optional[str] = None) -> list[Any]:
     """PostgreSQL — 이 트랜잭션만 trgm 문턱을 :data:`CASE_MIN_SIMILARITY` 로 두고 :func:`_pg_statement` 로 읽는다."""
     warn_if_trgm_blind(session)
-    session.execute(text("SELECT set_config('pg_trgm.similarity_threshold', :value, true)"),
-                    {"value": str(CASE_MIN_SIMILARITY)})
+    similar_sql.set_threshold(session, CASE_MIN_SIMILARITY)
     rows = session.execute(_pg_statement(brand, query, limit * 2, before, exclude_chat))
     # 색인은 원문 비슷함으로 거르므로, 표시 · 인사말을 뺀 글로 다시 재서 문턱 아래는 버린다(SQLite 길과 같은 셈).
     kept = [row for row in rows

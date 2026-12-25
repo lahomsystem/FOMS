@@ -16,7 +16,7 @@ from foms.areas.assistant.service.onto.find import (
     OntoRule,
     doc_id_of,
     hits_from,
-    matches,
+    named_in,
     visible,
 )
 from foms.persistence.brain.models import BrainLink, BrainObject
@@ -91,13 +91,7 @@ def _top(rules: Iterable[OntoRule]) -> tuple[OntoRule, ...]:
 def follow_items(session: Any, texts: Sequence[str], *, brand: str, day: datetime.date,
                  extra: Iterable[str] = ()) -> list[OntoHit]:
     """손님 원문(+ 확인된 주문 품목 이름) → 찾은 제품 · 옵션 · 공정 단계 · 상황과 그 줄(모듈 설명). 없으면 빈 목록."""
-    words = [*texts, *extra]
-    if not any(word.strip() for word in words):
-        return []
-    rows = session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload, BrainObject.item_type)
-                           .where(BrainObject.item_type.in_((*ITEM_TYPES, *FOLLOW_TYPES)),
-                                  *visible(BrainObject, brand, day))).all()
-    keys = matches([(key, name, payload) for key, name, payload, _t in rows], words)
+    rows, keys = named_in(session, texts, extra, (*ITEM_TYPES, *FOLLOW_TYPES), brand=brand, day=day)
     if not keys:
         return []
     kinds = {key: item_type for key, _n, _p, item_type in rows}

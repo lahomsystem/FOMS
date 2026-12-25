@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional
 
+from foms.areas.ai_staff.service.refusal import Refusal
 from models import SystemSetting  # noqa: FOMS1 — 이미 읽은 줄도 새로 읽어야 하는데 설정 문의 읽기는 그러지 않는다
 
 logger = logging.getLogger(__name__)
@@ -38,17 +39,10 @@ MESSAGES: dict[str, str] = {
 _INT_FIELDS: dict[str, int] = {"past_size": MAX_SET, "risk_size": MAX_SET, "past_target_pct": 100, "repeats": MAX_REPEATS}
 
 
-class EvalError(Exception):
+class EvalError(Refusal):
     """평가 설정 · 돌리기 거절 — ``code`` 는 :data:`MESSAGES` 열쇠, ``fields`` 는 틀린 칸 이름."""
 
-    def __init__(self, code: str, fields: tuple[str, ...] = ()) -> None:
-        super().__init__(code)
-        self.code, self.fields = code, tuple(fields)
-
-    @property
-    def message(self) -> str:
-        """화면 말."""
-        return MESSAGES[self.code]
+    messages = MESSAGES
 
 
 @dataclass(frozen=True)

@@ -32,6 +32,7 @@ __all__ = [
     "is_production",
     "memo_allowed",
     "post_private_memo",
+    "send_failure_reason",
 ]
 
 #: 메모를 쓰는 브랜드 — 하우드는 쓰기 허락이 날 때까지 감시 · 보고만(설계서 6절 단계 1).
@@ -138,6 +139,30 @@ def memo_allowed(chat_id: str, *, environment: Optional[str] = None,
     return chat_id in allowed
 
 
+def send_failure_reason(sent: dict[str, Any]) -> str:
+    """채널톡이 받지 않은 까닭 코드 — 오류 코드 꼴이 아니면 ``send_unknown``(오류 글을 그대로 싣지 않는다)."""
+    error = str(sent.get("error") or "")
+    return SEND_PREFIX + (error if _ERROR_CODE.fullmatch(error) else "unknown")
+
+
+def _refused(chat_id: str, text: str, *, brand: str, environment: Optional[str],
+             allowed_chat_ids: Optional[Iterable[str]]) -> Optional[MemoResult]:
+    """메모를 쓰면 안 되는 상담 · 글이면 그 결과, 써도 되면 ``None``."""
+    if brand != MEMO_BRAND:
+        known = brand if brand in set(CHANNEL_BRANDS.values()) else "unknown"
+        logger.warning("[CS 초안] 라홈이 아닌 브랜드엔 메모를 쓰지 않는다 brand=%s", known)  # noqa: FOMS1 — 자료(로그 글)
+        return MemoResult(False, reason=REASON_BRAND)
+    if not isinstance(chat_id, str) or not _CHAT_ID.fullmatch(chat_id):
+        logger.warning("[CS 초안] 상담 id 꼴이 아니라 메모를 쓰지 않는다")
+        return MemoResult(False, reason=REASON_NO_CHAT)
+    if not isinstance(text, str) or not text.strip():
+        return MemoResult(False, reason=REASON_EMPTY)
+    if not memo_allowed(chat_id, environment=environment, allowed_chat_ids=allowed_chat_ids):
+        logger.info("[CS 초안] 운영이 아니고 시험 상담 허용 목록 밖 — 메모를 쓰지 않는다 chat=%s", chat_id)
+        return MemoResult(False, reason=REASON_STAGING)
+    return None
+
+
 def post_private_memo(chat_id: str, text: str, *, brand: str, environment: Optional[str] = None,
                       allowed_chat_ids: Optional[Iterable[str]] = None,
                       reader: Optional[Any] = None, buttons: Sequence[tuple[str, Any]] = ()) -> MemoResult:
@@ -159,18 +184,9 @@ def post_private_memo(chat_id: str, text: str, *, brand: str, environment: Optio
     Returns:
         :class:`MemoResult`.
     """
-    if brand != MEMO_BRAND:
-        known = brand if brand in set(CHANNEL_BRANDS.values()) else "unknown"
-        logger.warning("[CS 초안] 라홈이 아닌 브랜드엔 메모를 쓰지 않는다 brand=%s", known)  # noqa: FOMS1 — 자료(로그 글)
-        return MemoResult(False, reason=REASON_BRAND)
-    if not isinstance(chat_id, str) or not _CHAT_ID.fullmatch(chat_id):
-        logger.warning("[CS 초안] 상담 id 꼴이 아니라 메모를 쓰지 않는다")
-        return MemoResult(False, reason=REASON_NO_CHAT)
-    if not isinstance(text, str) or not text.strip():
-        return MemoResult(False, reason=REASON_EMPTY)
-    if not memo_allowed(chat_id, environment=environment, allowed_chat_ids=allowed_chat_ids):
-        logger.info("[CS 초안] 운영이 아니고 시험 상담 허용 목록 밖 — 메모를 쓰지 않는다 chat=%s", chat_id)
-        return MemoResult(False, reason=REASON_STAGING)
+    refused = _refused(chat_id, text, brand=brand, environment=environment, allowed_chat_ids=allowed_chat_ids)
+    if refused is not None:
+        return refused
     try:
         sent = channel_memo.send_private_memo(chat_id, text, brand=MEMO_BRAND, bot_name=MEMO_BOT_NAME, private=True,
                                                 channel_id=MEMO_CHANNEL_ID, buttons=buttons)
@@ -180,8 +196,7 @@ def post_private_memo(chat_id: str, text: str, *, brand: str, environment: Optio
         logger.warning("[CS 초안] 메모 버튼 꼴이 틀려 메모를 쓰지 않는다 chat=%s", chat_id)
         return MemoResult(False, reason=REASON_BAD_BUTTONS)
     if not sent.get("success"):
-        error = str(sent.get("error") or "")
-        reason = SEND_PREFIX + (error if _ERROR_CODE.fullmatch(error) else "unknown")
+        reason = send_failure_reason(sent)
         logger.warning("[CS 초안] 메모 올리기 실패 chat=%s reason=%s", chat_id, reason)
         return MemoResult(False, reason=reason)
     message_id = str(sent.get("message_id") or "").strip() or None

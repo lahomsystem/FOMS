@@ -20,6 +20,7 @@ from foms.areas.assistant.service.latest_models import KIND_RETURN, history as m
 from foms.areas.assistant.service.loop import SWITCH_KEY, set_switch
 from foms.areas.assistant.service.metrics import DEFINITIONS, metrics_view
 from foms.areas.assistant.service.quote.check import view as quote_check_view
+from foms.areas.assistant.service.receipts import receipt_data
 from foms.areas.assistant.service.report import BRAND_LABELS, NOTIFY_MORNING_REPORT, format_kst, read_last_success
 from foms.areas.assistant.service.settings import (
     FIELDS,
@@ -157,12 +158,6 @@ def _label(value: Optional[datetime.datetime]) -> Optional[str]:
     return format_kst(value) if value is not None else None
 
 
-def _data(receipt: SystemSettingReceipt) -> dict[str, Any]:
-    """수정 기록 본문의 ``data`` 칸(꼴이 틀리면 빈 dict)."""
-    body = receipt.response_body if isinstance(receipt.response_body, dict) else {}
-    return body["data"] if isinstance(body.get("data"), dict) else {}
-
-
 def _receipts(session: Any, policies: tuple[str, ...], limit: int) -> list[tuple[SystemSettingReceipt, Any]]:
     """최근 수정 기록(새 것부터) + 넣은 사람 이름(계정을 지웠으면 ``None``). 설정 키 색인으로 고른다."""
     stmt = (select(SystemSettingReceipt, User.name)
@@ -180,9 +175,9 @@ def _changed_by(stamp: Any, current: str, receipts: list[tuple[SystemSettingRece
     같은 초 · 같은 값으로 되돌린 것을 옛 기록으로 보지 않게)."""
     if not stamp:
         return {"at": None, "by": None, "source": None}
-    latest = next(((receipt, name) for receipt, name in receipts if _data(receipt).get("field") == field), None)
+    latest = next(((receipt, name) for receipt, name in receipts if receipt_data(receipt).get("field") == field), None)
     who = None
-    if latest is not None and (_data(latest[0]).get("at"), _data(latest[0]).get("to")) == (stamp, current):
+    if latest is not None and (receipt_data(latest[0]).get("at"), receipt_data(latest[0]).get("to")) == (stamp, current):
         who = latest[1] or "(지운 계정)"
     return {"at": _label(_stamp(stamp)), "by": who, "source": "panel" if who else "other"}
 
@@ -261,7 +256,7 @@ def _last_report(session: Any) -> Optional[dict[str, Any]]:
 
 def _change_entry(receipt: SystemSettingReceipt, name: Any) -> dict[str, Any]:
     """기록 표 한 줄 — 때 · 누가 · 무엇 · 바뀐 값(설정은 칸 이름과 화면 글)."""
-    data = _data(receipt)
+    data = receipt_data(receipt)
     created = receipt.created_at.replace(tzinfo=UTC) if isinstance(receipt.created_at, datetime.datetime) else None
     entry = {"at": _label(_stamp(data.get("at")) or created), "who": name or "(지운 계정)",
              "version": receipt.resulting_version}
@@ -282,7 +277,7 @@ def _change_entry(receipt: SystemSettingReceipt, name: Any) -> dict[str, Any]:
 
 def _receipt_time(receipt: SystemSettingReceipt) -> datetime.datetime:
     created = receipt.created_at.replace(tzinfo=UTC) if isinstance(receipt.created_at, datetime.datetime) else None
-    return _stamp(_data(receipt).get("at")) or created or datetime.datetime.min.replace(tzinfo=UTC)
+    return _stamp(receipt_data(receipt).get("at")) or created or datetime.datetime.min.replace(tzinfo=UTC)
 
 
 def _model_entry(row: dict[str, Any]) -> tuple[datetime.datetime, dict[str, Any]]:

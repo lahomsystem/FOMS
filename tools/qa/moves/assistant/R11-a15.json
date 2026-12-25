@@ -1,0 +1,94 @@
+{
+  "moves": {
+    "frontend/assistant/send/screen.ts": {
+      "about": "보내기 · 수정 화면이 함께 쓰는 것. 알림 글과 경고 목록, 서버에 묻기, 글에 맞춰 늘어나는 글 칸.",
+      "from": [
+        "static/js/cs-agent/send-screen.js:root",
+        "static/js/cs-agent/send-screen.js:data",
+        "static/js/cs-agent/send-screen.js:reveal",
+        "static/js/cs-agent/send-screen.js:message",
+        "static/js/cs-agent/send-screen.js:showList",
+        "static/js/cs-agent/send-screen.js:call",
+        "static/js/cs-agent/send-screen.js:wait",
+        "static/js/cs-agent/send-screen.js:fitSize",
+        "static/js/cs-agent/send-screen.js:fit",
+        "static/js/cs-agent/send-screen.js:grows",
+        "static/js/cs-agent/send-screen.js:fitQueued",
+        "static/js/cs-agent/send-screen.js:fitAll",
+        "static/js/cs-agent/send-screen.js:@265 as onResize"
+      ]
+    },
+    "frontend/assistant/send/send.ts": {
+      "about": "AI 상담 초안을 보고 손님께 보내는 화면. 보내기 · 버리기 · AI 다시 쓰기를 맡는다. 화면을 여는 것만으로는 아무것도 보내지 않는다.",
+      "from": [
+        "static/js/cs-agent/send-screen.js:sendBody",
+        "static/js/cs-agent/send-screen.js:shownAt",
+        "static/js/cs-agent/send-screen.js:busy",
+        "static/js/cs-agent/send-screen.js:confirmStamp",
+        "static/js/cs-agent/send-screen.js:finished",
+        "static/js/cs-agent/send-screen.js:RECONCILE_EVERY_MS",
+        "static/js/cs-agent/send-screen.js:RECONCILE_TRIES",
+        "static/js/cs-agent/send-screen.js:STATUS_EVERY_MS",
+        "static/js/cs-agent/send-screen.js:STATUS_TRIES",
+        "static/js/cs-agent/send-screen.js:setBusy",
+        "static/js/cs-agent/send-screen.js:finish",
+        "static/js/cs-agent/send-screen.js:sentNow",
+        "static/js/cs-agent/send-screen.js:reconcileLoop",
+        "static/js/cs-agent/send-screen.js:handleSend",
+        "static/js/cs-agent/send-screen.js:onSend",
+        "static/js/cs-agent/send-screen.js:onDiscard",
+        "static/js/cs-agent/send-screen.js:waitForRewrite",
+        "static/js/cs-agent/send-screen.js:onRewrite",
+        "static/js/cs-agent/send-screen.js:bind",
+        "static/js/cs-agent/send-screen.js:resetConfirm"
+      ]
+    },
+    "frontend/assistant/send/edit_save.ts": {
+      "about": "'왜 고쳤나요' 칸의 이유와 사진을 저장한다. 보내기를 막지 않고, 보냄이 굳은 뒤에 이유, 사진 한 장씩 차례로 올린다.",
+      "from": [
+        "static/js/cs-agent/edit-detail.js:root",
+        "static/js/cs-agent/edit-detail.js:screen",
+        "static/js/cs-agent/edit-detail.js:safeJsonParse",
+        "static/js/cs-agent/edit-detail.js:text",
+        "static/js/cs-agent/edit-detail.js:list",
+        "static/js/cs-agent/edit-detail.js:again",
+        "static/js/cs-agent/edit-detail.js:items",
+        "static/js/cs-agent/edit-detail.js:sent",
+        "static/js/cs-agent/edit-detail.js:saving",
+        "static/js/cs-agent/edit-detail.js:savedText",
+        "static/js/cs-agent/edit-detail.js:photoBody",
+        "static/js/cs-agent/edit-detail.js:status",
+        "static/js/cs-agent/edit-detail.js:alive",
+        "static/js/cs-agent/edit-detail.js:render",
+        "static/js/cs-agent/edit-detail.js:call",
+        "static/js/cs-agent/edit-detail.js:remove",
+        "static/js/cs-agent/edit-detail.js:saveText",
+        "static/js/cs-agent/edit-detail.js:savePhoto",
+        "static/js/cs-agent/edit-detail.js:saveAll",
+        "static/js/cs-agent/edit-detail.js:dirty",
+        "static/js/cs-agent/edit-detail.js:@288 as onSent"
+      ]
+    },
+    "frontend/assistant/send/edit_detail.ts": {
+      "about": "'왜 고쳤나요' 칸에 사진을 받는다. 고르기 · 끌어놓기 · 붙여넣기로 받고, 올리기 전에 브라우저에서 줄여 다시 그린다.",
+      "from": [
+        "static/js/cs-agent/edit-detail.js:TYPES",
+        "static/js/cs-agent/edit-detail.js:SOURCE_MAX",
+        "static/js/cs-agent/edit-detail.js:LONG_EDGE",
+        "static/js/cs-agent/edit-detail.js:admit",
+        "static/js/cs-agent/edit-detail.js:fitBox",
+        "static/js/cs-agent/edit-detail.js:outType",
+        "static/js/cs-agent/edit-detail.js:REASONS",
+        "static/js/cs-agent/edit-detail.js:limits",
+        "static/js/cs-agent/edit-detail.js:photosOn",
+        "static/js/cs-agent/edit-detail.js:hasAlpha",
+        "static/js/cs-agent/edit-detail.js:decode",
+        "static/js/cs-agent/edit-detail.js:shrink",
+        "static/js/cs-agent/edit-detail.js:addFiles",
+        "static/js/cs-agent/edit-detail.js:onPaste",
+        "static/js/cs-agent/edit-detail.js:@279 as onToggle",
+        "static/js/cs-agent/edit-detail.js:@283 as onTextInput"
+      ]
+    }
+  }
+}

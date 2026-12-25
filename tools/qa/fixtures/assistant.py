@@ -30,7 +30,7 @@ ENV = {
     "CHANNEL_OPENAPI_KEY_HAUD": "synthetic-key", "CHANNEL_OPENAPI_SECRET_HAUD": "synthetic-secret",
     "ANTHROPIC_API_KEY": "synthetic-placeholder", "FOMS_CS_BRAIN_DAILY_USD": "5", "CS_WAM_APP_ID": "synthetic-app",
     "FOMS_CS_PC_SWITCH_TOKEN": "synthetic-token-synthetic-token-synthetic",
-    "FOMS_CS_MEMO_TEST_CHAT_IDS": ",".join(f"uc-{n}" for n in range(1, 11) if n != 7),
+    "FOMS_CS_MEMO_TEST_CHAT_IDS": ",".join(f"uc-{n}" for n in range(1, 14) if n != 7),
 }
 OPEN_API = "/open/user-chats"
 DRAFT = "안녕하세요 고객님, 합성 초안입니다.\n담당자가 곧 확인합니다."
@@ -147,7 +147,7 @@ def fill_in_tokens(ctx: Any) -> None:
 
 
 def _turn_rows(now: datetime.datetime) -> list[dict[str, Any]]:
-    """차례 열 개에서 저마다 다른 칸. 번호가 곧 차례 번호이고 상담은 `uc-번호` 다."""
+    """차례마다 저마다 다른 칸. 번호가 곧 차례 번호이고 상담은 `uc-번호` 다."""
     late = now - datetime.timedelta(minutes=30)
     return [
         {},
@@ -162,6 +162,7 @@ def _turn_rows(now: datetime.datetime) -> list[dict[str, Any]]:
         {"state": "failed", "error_code": "brain_error", "memo_message_id": None, "masked_draft": None},
         {"send_state": "sent", "outcome": "edited", "edit_ratio": 0.4, "edit_reason": "tone", "sent_message_id": "sent-old",
          "sent_at": now, "staff_reply_masked": "고쳐 보낸 글입니다.", "edit_detail_masked": "말투를 부드럽게", "edit_detail_at": now},
+        {}, {}, {},  # 누르는 견주기(tools/qa/behave/assistant.py)가 쓰는 갓 쓴 초안
     ]
 
 
@@ -221,7 +222,7 @@ def _seed_calculator() -> None:
 
 
 def seed(ctx: Any) -> None:
-    """상담 열 개와 설정을 심는다."""
+    """상담 열셋과 설정을 심는다."""
     from foms.services.cs_agent.drafting_read import memo_text
 
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)

@@ -148,7 +148,8 @@ def test_sending_never_waits_for_the_detail_and_a_failed_save_leaves_the_sent_re
     login(client, staff)
     turn_id = posted(ready)
     html = client.get(f"/cs-agent/turns/{turn_id}/edit?c=uc-1").get_data(as_text=True)
-    assert "data-cs-detail" in html and "data-cs-detail-file" in html and "edit-detail.js" in html
+    assert "data-cs-detail" in html and "data-cs-detail-file" in html
+    assert "edit-detail.js" in html or "dist/assistant-send.js" in html  # 옛 화면 · 새 화면
     assert post_detail(client, turn_id, DETAIL).status_code == 409  # 보내기 전에는 저장할 곳이 없다
     sender = FakeSender(ready)
     assert press(app, ready, turn_id, staff.id, sender, mode="edited", text=EDITED).code == "sent"

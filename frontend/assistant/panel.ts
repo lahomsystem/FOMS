@@ -1,6 +1,7 @@
 /** AI 상담팀원 관리 화면의 단추와 저장. 화면은 서버가 그리고, 여기서는 바꾼 값을 보낸 뒤 같은 탭으로 다시 읽는다. */
 
 import { startScreen } from '../shell/start';
+import { lockButtons, unlockButtons } from './busy';
 
 /** 저장한 뒤 서버가 돌려준 내용. `changed` 는 값이 정말 바뀌었는지, `fields` 는 받아들이지 않은 칸의 이름이다. */
 interface Saved {
@@ -66,14 +67,8 @@ function reloadAt(tabId: string): void {
 
 function setBusy(on: boolean): void {
   busy = on;
-  root.querySelectorAll('button').forEach(function (btn) {
-    if (on) {
-      btn.setAttribute('data-cs-was-disabled', btn.disabled ? '1' : '0');
-      btn.disabled = true;
-    } else if (btn.getAttribute('data-cs-was-disabled') === '0') {
-      btn.disabled = false;
-    }
-  });
+  if (on) lockButtons(root);
+  else unlockButtons(root);
 }
 
 async function postJson(url: string, body: object): Promise<Result> {

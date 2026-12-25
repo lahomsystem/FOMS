@@ -55,8 +55,9 @@ def test_the_edit_screen_shows_the_text_box_reasons_and_rewrite(client, ready):
     login(client, user())
     html = client.get(f"/cs-agent/turns/{turn_id}/edit?c=uc-1").get_data(as_text=True)
     for needle in ("data-cs-send-text", "data-cs-send-reason", 'value="wrong_fact"', "틀린 사실", "data-cs-rewrite-go",
-                   "남은 3번", 'data-mode="edit"', "js/cs-agent/send-screen.js", DRAFT, "csrf-token"):
+                   "남은 3번", 'data-mode="edit"', DRAFT, "csrf-token"):
         assert needle in html, needle
+    assert "js/cs-agent/send-screen.js" in html or "dist/assistant-send.js" in html  # 옛 화면 · 새 화면
     assert fresh(turn_id).send_state is None
 
 

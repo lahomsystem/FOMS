@@ -123,6 +123,31 @@ def _one_chat(session: Any, chat_id: str, *, reader: Any, cfg: PanelSettings, no
     return True
 
 
+def _read_chats(session: Any, chats: list[tuple[str, datetime.datetime]], *, reader: Any, cfg: PanelSettings,
+                now: datetime.datetime, memory: PrereadMemory, stop: StopFlag, deps: dict[str, Any]) -> PrereadResult:
+    """고른 상담을 차례로 읽는다. 멈춤 표시나 채널톡 한도를 만나면 남은 상담은 두고 끝낸다."""
+    result = PrereadResult(OUTCOME_OK)
+    for chat_id, last_user_at in chats:
+        if stop.is_set():
+            result.outcome = OUTCOME_STOPPED
+            break
+        result.chats += 1
+        try:
+            if not _one_chat(session, chat_id, reader=reader, cfg=cfg, now=now, result=result, stop=stop, deps=deps):
+                memory.remember(chat_id, last_user_at)
+        except PassStopped:
+            session.rollback()
+            result.outcome = OUTCOME_STOPPED
+            break
+        except ChannelRateLimited:
+            logger.warning("[CS 그림] 채널톡 읽기 한도 — 이번 차례 그만 chat=%s", chat_id)
+            break
+        except ChannelReadError as exc:
+            logger.warning("[CS 그림] 상담 글 읽기 실패 chat=%s status=%s", chat_id, exc.status)
+            result.failed += 1
+    return result
+
+
 def run_preread_tick(session: Any, *, memory: PrereadMemory, stop: Optional[StopFlag] = None,
                      reader: Optional[Any] = None, now: Optional[datetime.datetime] = None,
                      clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
@@ -144,28 +169,8 @@ def run_preread_tick(session: Any, *, memory: PrereadMemory, stop: Optional[Stop
     with leader_lock(session.get_bind(), lock_key) as leader:
         if not leader:
             return PrereadResult(OUTCOME_NOT_LEADER)
-        result = PrereadResult(OUTCOME_OK)
         chats = [(c, at) for c, at in _waiting_chats(session, now) if not memory.skip(c, at)][:MAX_CHATS]
         session.commit()
         reader = reader or OpenApiReader(sleep=stop.reader_sleep)
         deps = {"clock": clock, "sleep": sleep, "client": client, "transport": transport}
-        for chat_id, last_user_at in chats:
-            if stop.is_set():
-                result.outcome = OUTCOME_STOPPED
-                break
-            result.chats += 1
-            try:
-                if not _one_chat(session, chat_id, reader=reader, cfg=cfg, now=now, result=result, stop=stop,
-                                 deps=deps):
-                    memory.remember(chat_id, last_user_at)
-            except PassStopped:
-                session.rollback()
-                result.outcome = OUTCOME_STOPPED
-                break
-            except ChannelRateLimited:
-                logger.warning("[CS 그림] 채널톡 읽기 한도 — 이번 차례 그만 chat=%s", chat_id)
-                break
-            except ChannelReadError as exc:
-                logger.warning("[CS 그림] 상담 글 읽기 실패 chat=%s status=%s", chat_id, exc.status)
-                result.failed += 1
-        return result
+        return _read_chats(session, chats, reader=reader, cfg=cfg, now=now, memory=memory, stop=stop, deps=deps)
