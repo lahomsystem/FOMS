@@ -1,0 +1,3117 @@
+# base 7f419afb28985c8fd23f6cde21ad54cef0152ae5
+diff --git a/frontend/order_edit/shared/measure-days.ts b/frontend/order_edit/shared/measure-days.ts
+index 359405bde..0298c9c7a 100644
+--- a/frontend/order_edit/shared/measure-days.ts
++++ b/frontend/order_edit/shared/measure-days.ts
+@@ -1,10 +1,36 @@
+ /** 실측 일정을 날짜별로 보여 준다. */
+ import { escapeHtml } from './words';
+ 
+-// ============================================
+-// ERP Order: 실측 일정 미러링 패널 (14일, 30초 갱신, 클릭 시 실측일 입력)
+-// ============================================
+-export function renderMeasurementSchedulerCountBadges(item) {
++interface MeasureCase {
++    region_label?: string;
++    scope_label?: string;
++    time?: string;
++    customer_name?: string;
++    address?: string;
++}
++
++interface MeasureDay {
++    date: string;
++    day_label: string;
++    count?: number;
++    count_regional?: number;
++    count_metro?: number;
++    is_weekend?: boolean;
++    is_holiday?: boolean;
++    is_today?: boolean;
++    cases?: MeasureCase[];
++}
++
++interface DayWindow {
++    date: string;
++    dayLabel: string;
++    countsHtml: string;
++    bodyHtml: string;
++}
++
++type PickerPage = Window & { _erpMeasurementDatePicker?: { selectedDates?: Date[] } | null };
++
++export function renderMeasurementSchedulerCountBadges(item: Pick<MeasureDay, 'count' | 'count_regional' | 'count_metro'>): string {
+     const total = Number(item.count) || 0;
+     const regional = Number(item.count_regional) || 0;
+     const metro = Number(item.count_metro) || 0;
+@@ -17,12 +43,8 @@ export function renderMeasurementSchedulerCountBadges(item) {
+     );
+ }
+ 
+-/**
+- * 실측 일정 패널의 날짜별 건 목록 모달을 생성(최초 1회)하고 반환한다.
+- * 패널 카드 안에서 펼치면 컨테이너 폭에 눌려 읽기 어려워 body 직속 모달로 띄운다.
+- * @returns {HTMLElement} 모달 루트 엘리먼트
+- */
+-function getMeasurementDayModal() {
++/** 그날의 실측 목록 창. 카드 안에서 펼치면 좁아 읽기 어려우므로 body 에 한 번 만들어 두고 계속 쓴다. */
++function getMeasurementDayModal(): HTMLElement {
+     let modal = document.getElementById('erp-measurement-day-modal');
+     if (modal) return modal;
+     modal = document.createElement('div');
+@@ -39,18 +61,13 @@ function getMeasurementDayModal() {
+         '<div class="erp-measure-day-modal__body"></div>' +
+         '</div>';
+     document.body.appendChild(modal);
+-    modal.addEventListener('click', function (e) {
+-        // 빈 곳(백드롭) 또는 닫기 버튼 클릭 시 닫는다.
+-        if (e.target.closest('[data-erp-measure-day-close]')) closeMeasurementDayModal();
++    modal.addEventListener('click', (e) => {
++        if ((e.target as Element).closest('[data-erp-measure-day-close]')) closeMeasurementDayModal();
+     });
+     return modal;
+ }
+ 
+-/**
+- * 실측 일정 모달을 닫는다.
+- * @returns {void}
+- */
+-export function closeMeasurementDayModal() {
++export function closeMeasurementDayModal(): void {
+     const modal = document.getElementById('erp-measurement-day-modal');
+     if (!modal || modal.hidden) return;
+     modal.hidden = true;
+@@ -58,24 +75,15 @@ export function closeMeasurementDayModal() {
+     document.removeEventListener('keydown', handleMeasurementDayModalKeydown, true);
+ }
+ 
+-/**
+- * 모달 열림 중 ESC 키 처리.
+- * @param {KeyboardEvent} e 키 이벤트
+- * @returns {void}
+- */
+-function handleMeasurementDayModalKeydown(e) {
++function handleMeasurementDayModalKeydown(e: KeyboardEvent): void {
+     if (e.key === 'Escape' || e.key === 'Esc') {
+         e.stopPropagation();
+         closeMeasurementDayModal();
+     }
+ }
+ 
+-/**
+- * 실측 일정 모달을 화면 정중앙에 띄운다(주변은 블러 처리).
+- * @param {{date: string, dayLabel: string, countsHtml: string, bodyHtml: string}} payload 표시 내용
+- * @returns {void}
+- */
+-export function openMeasurementDayModal(payload) {
++/** 그날의 실측 목록을 화면 한가운데에 띄운다. */
++export function openMeasurementDayModal(payload: DayWindow): void {
+     const modal = getMeasurementDayModal();
+     const title = modal.querySelector('.erp-measure-day-modal__title');
+     const body = modal.querySelector('.erp-measure-day-modal__body');
+@@ -89,127 +97,118 @@ export function openMeasurementDayModal(payload) {
+     modal.hidden = false;
+     document.body.classList.add('erp-measure-day-modal-open');
+     document.addEventListener('keydown', handleMeasurementDayModalKeydown, true);
+-    const closeBtn = modal.querySelector('.btn-close');
+-    if (closeBtn) closeBtn.focus();
++    modal.querySelector<HTMLElement>('.btn-close')?.focus();
++}
++
++/** 표시할 날짜. 화면에 적힌 것이 없으면 실측일 달력에서 고른 첫날이다. */
++function selectedDay(panel: HTMLElement): string {
++    const written = (panel.dataset.selectedDate || '').trim();
++    const picked = (window as PickerPage)._erpMeasurementDatePicker?.selectedDates?.[0];
++    if (written || !picked) return written;
++    return picked.getFullYear() + '-' + String(picked.getMonth() + 1).padStart(2, '0') + '-' + String(picked.getDate()).padStart(2, '0');
++}
++
++const scopeOf = (one: MeasureCase): string => one.scope_label || '수도권';
++const regionOf = (one: MeasureCase): string => one.region_label || '지역 미상';
++
++function caseHtml(one: MeasureCase): string {
++    const time = escapeHtml(one.time || '');
++    const timeBadge = time
++        ? `<span class="erp-measure-day-time">${time}</span>`
++        : '<span class="erp-measure-day-time erp-measure-day-time--unknown">시간미정</span>';
++    // 시각 글의 폭이 달라도 이름과 주소의 왼쪽 줄이 맞도록 감싸지 않고 셋을 나란히 둔다.
++    return `<div class="erp-measure-day-case">${timeBadge}` +
++        `<span class="erp-measure-day-case__name">${escapeHtml(one.customer_name || '이름없음')}</span>` +
++        `<span class="erp-measure-day-case__addr">${escapeHtml(one.address || '-')}</span>` +
++        `</div>`;
++}
++
++/** 서버가 지역끼리 모아 시각이 이른 차례로 준다. 권역과 지역이 바뀌는 자리마다 제목과 건수를 넣는다. */
++function casesHtml(cases: MeasureCase[]): string {
++    const countOf = (nameOf: (one: MeasureCase) => string, name: string): number => cases.filter((one) => nameOf(one) === name).length;
++    let html = '<div class="measurement-cases-list d-none mt-2 pt-2 border-top">';
++    cases.forEach((one, index) => {
++        const before = cases[index - 1];
++        const scope = scopeOf(one);
++        const region = regionOf(one);
++        if (!before || scope !== scopeOf(before)) {
++            html += '<div class="erp-measure-day-scope erp-measure-day-scope--' + (scope === '지방' ? 'regional' : 'metro') + '">' +
++                escapeHtml(scope) + '<span class="erp-measure-day-scope__count">' + countOf(scopeOf, scope) + '건</span></div>';
++        }
++        if (!before || region !== regionOf(before)) {
++            html += '<div class="erp-measure-day-region">' + escapeHtml(region) +
++                '<span class="erp-measure-day-region__count">' + countOf(regionOf, region) + '건</span></div>';
++        }
++        html += caseHtml(one);
++    });
++    return html + '</div>';
+ }
+ 
+-export async function loadMeasurementPanel() {
++function dayOffBadge(item: MeasureDay): string {
++    if (item.is_holiday) return '<span class="badge bg-danger">휴일</span>';
++    return item.is_weekend ? '<span class="badge bg-warning text-dark">주말</span>' : '';
++}
++
++function dayHtml(item: MeasureDay, selectedDate: string): string {
++    const klasses = ['measurement-panel-item', 'measurement-panel-item-oneline'];
++    if (item.is_weekend) klasses.push('is-weekend');
++    if (item.is_holiday) klasses.push('is-holiday');
++    if (item.is_today) klasses.push('is-today');
++    if (item.date === selectedDate) klasses.push('is-selected');
++    return '<div class="' + klasses.join(' ') + '" data-date="' + escapeHtml(item.date) + '">' +
++        '<div class="erp-scheduler-panel-row" role="button" tabindex="0">' +
++        '<span class="measurement-panel-date">' + escapeHtml(item.date) + '</span>' +
++        '<span class="measurement-panel-day">(' + escapeHtml(item.day_label) + ')</span>' +
++        dayOffBadge(item) +
++        renderMeasurementSchedulerCountBadges(item) +
++        '</div>' +
++        (item.cases && item.cases.length > 0 ? casesHtml(item.cases) : '') +
++        '</div>';
++}
++
++/** 누른 날짜를 표시하고 그날의 목록을 창으로 띄운다. */
++function openDay(panel: HTMLElement, el: HTMLElement): void {
++    const dateStr = el.dataset.date;
++    if (!dateStr) return;
++    panel.querySelectorAll('.measurement-panel-item').forEach((other) => other.classList.remove('is-selected'));
++    el.classList.add('is-selected');
++    openMeasurementDayModal({
++        date: dateStr,
++        dayLabel: el.querySelector('.measurement-panel-day')?.textContent?.trim() ?? '',
++        countsHtml: el.querySelector('.erp-scheduler-count-group')?.outerHTML ?? '',
++        bodyHtml: el.querySelector('.measurement-cases-list')?.innerHTML
++            ?? '<div class="small text-muted py-2 text-center">해당 날짜에 실측 건이 없습니다.</div>',
++    });
++}
++
++function bindDays(panel: HTMLElement): void {
++    panel.querySelectorAll<HTMLElement>('.measurement-panel-item').forEach((el) => {
++        const header = el.querySelector<HTMLElement>('.erp-scheduler-panel-row');
++        if (!header) return;
++        header.addEventListener('click', () => openDay(panel, el));
++        header.addEventListener('keydown', (e) => {
++            if (e.key !== 'Enter' && e.key !== ' ') return;
++            e.preventDefault();
++            openDay(panel, el);
++        });
++    });
++}
++
++/** 앞으로 두 주의 실측 일정을 받아 그린다. */
++export async function loadMeasurementPanel(): Promise<void> {
+     const panel = document.getElementById('erp-order-measurement-panel');
+     if (!panel) return;
+     try {
+-        const url = '/api/erp/measurement/summary';
+-        const res = await fetch(url);
+-        const data = await res.json();
+-        if (!data || !data.success || !Array.isArray(data.panel_dates)) {
++        const res = await fetch('/api/erp/measurement/summary');
++        const data = await res.json() as { success?: boolean; panel_dates?: MeasureDay[] } | null;
++        if (!data?.success || !Array.isArray(data.panel_dates)) {
+             panel.innerHTML = '<div class="small text-muted py-2">데이터를 불러올 수 없습니다.</div>';
+             return;
+         }
+-        let selectedDate = (panel.dataset.selectedDate || '').trim();
+-        if (!selectedDate && window._erpMeasurementDatePicker && window._erpMeasurementDatePicker.selectedDates && window._erpMeasurementDatePicker.selectedDates.length > 0) {
+-            const d = window._erpMeasurementDatePicker.selectedDates[0];
+-            selectedDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+-        }
+-        let html = '';
+-        data.panel_dates.forEach(function (item) {
+-            const klasses = ['measurement-panel-item', 'measurement-panel-item-oneline'];
+-            if (item.is_weekend) klasses.push('is-weekend');
+-            if (item.is_holiday) klasses.push('is-holiday');
+-            if (item.is_today) klasses.push('is-today');
+-            if (item.date === selectedDate) klasses.push('is-selected');
+-            const badges = [];
+-            if (item.is_holiday) badges.push('<span class="badge bg-danger">휴일</span>');
+-            else if (item.is_weekend) badges.push('<span class="badge bg-warning text-dark">주말</span>');
+-            html += '<div class="' + klasses.join(' ') + '" data-date="' + escapeHtml(item.date) + '">';
+-            html += '<div class="erp-scheduler-panel-row" role="button" tabindex="0">';
+-            html += '<span class="measurement-panel-date">' + escapeHtml(item.date) + '</span>';
+-            html += '<span class="measurement-panel-day">(' + escapeHtml(item.day_label) + ')</span>';
+-            html += badges.join('');
+-            html += renderMeasurementSchedulerCountBadges(item);
+-            html += '</div>';
+-            
+-            if (item.cases && item.cases.length > 0) {
+-                html += '<div class="measurement-cases-list d-none mt-2 pt-2 border-top">';
+-                // 서버가 지역(시/도·시군구) 묶음 → 방문시각 이른 순으로 내려준다.
+-                // 같은 지역 구간의 첫 건 앞에 지역 제목을 넣어 묶음이 눈에 보이게 한다.
+-                const regionCounts = {};
+-                const scopeCounts = {};
+-                item.cases.forEach(function (c) {
+-                    const key = c.region_label || '지역 미상';
+-                    regionCounts[key] = (regionCounts[key] || 0) + 1;
+-                    const scope = c.scope_label || '수도권';
+-                    scopeCounts[scope] = (scopeCounts[scope] || 0) + 1;
+-                });
+-                let lastRegion = null;
+-                let lastScope = null;
+-                item.cases.forEach(function(c) {
+-                    const scope = c.scope_label || '수도권';
+-                    if (scope !== lastScope) {
+-                        lastScope = scope;
+-                        // 권역 색점은 패널 건수 뱃지 범례(지방=주황, 수도권=초록)와 같은 규약.
+-                        const scopeMod = scope === '지방' ? 'regional' : 'metro';
+-                        html += '<div class="erp-measure-day-scope erp-measure-day-scope--' + scopeMod + '">' +
+-                            escapeHtml(scope) +
+-                            '<span class="erp-measure-day-scope__count">' + scopeCounts[scope] + '건</span></div>';
+-                    }
+-                    const region = c.region_label || '지역 미상';
+-                    if (region !== lastRegion) {
+-                        lastRegion = region;
+-                        html += '<div class="erp-measure-day-region">' + escapeHtml(region) +
+-                            '<span class="erp-measure-day-region__count">' + regionCounts[region] + '건</span></div>';
+-                    }
+-                    const t = escapeHtml(c.time || '');
+-                    const n = escapeHtml(c.customer_name || '이름없음');
+-                    const a = escapeHtml(c.address || '-');
+-                    const timeBadge = t
+-                        ? `<span class="erp-measure-day-time">${t}</span>`
+-                        : '<span class="erp-measure-day-time erp-measure-day-time--unknown">시간미정</span>';
+-                    // 시각 뱃지 폭이 문구마다 달라도 이름·주소 왼쪽선이 흔들리지 않도록
+-                    // 래퍼 없이 grid 셀 3개로 배치한다(CSS: auto 1fr 2행).
+-                    html += `<div class="erp-measure-day-case">${timeBadge}` +
+-                        `<span class="erp-measure-day-case__name">${n}</span>` +
+-                        `<span class="erp-measure-day-case__addr">${a}</span>` +
+-                        `</div>`;
+-                });
+-                html += '</div>';
+-            }
+-            
+-            html += '</div>';
+-        });
+-        panel.innerHTML = html;
++        const selectedDate = selectedDay(panel);
++        panel.innerHTML = data.panel_dates.map((item) => dayHtml(item, selectedDate)).join('');
+         panel.classList.add('measurement-panel-list');
+-        panel.querySelectorAll('.measurement-panel-item').forEach(function (el) {
+-            const header = el.querySelector('.erp-scheduler-panel-row');
+-            if (header) {
+-                const openDay = function () {
+-                    const dateStr = el.dataset.date;
+-                    if (!dateStr) return;
+-
+-                    // 어느 날짜를 눌렀는지 패널에서도 보이도록 선택 표시를 유지한다.
+-                    panel.querySelectorAll('.measurement-panel-item').forEach(function (x) { x.classList.remove('is-selected'); });
+-                    el.classList.add('is-selected');
+-
+-                    // 목록은 카드 폭에 눌리지 않도록 화면 정중앙 모달로 띄운다.
+-                    const casesList = el.querySelector('.measurement-cases-list');
+-                    const dayEl = el.querySelector('.measurement-panel-day');
+-                    const countsEl = el.querySelector('.erp-scheduler-count-group');
+-                    openMeasurementDayModal({
+-                        date: dateStr,
+-                        dayLabel: dayEl ? dayEl.textContent.trim() : '',
+-                        countsHtml: countsEl ? countsEl.outerHTML : '',
+-                        bodyHtml: casesList
+-                            ? casesList.innerHTML
+-                            : '<div class="small text-muted py-2 text-center">해당 날짜에 실측 건이 없습니다.</div>'
+-                    });
+-                };
+-                header.addEventListener('click', openDay);
+-                header.addEventListener('keydown', function (e) {
+-                    if (e.key === 'Enter' || e.key === ' ') {
+-                        e.preventDefault();
+-                        openDay();
+-                    }
+-                });
+-            }
+-        });
++        bindDays(panel);
+     } catch (e) {
+         console.error('loadMeasurementPanel:', e);
+         panel.innerHTML = '<div class="small text-danger py-2">로드 실패</div>';
+diff --git a/frontend/order_edit/shared/message-parts.ts b/frontend/order_edit/shared/message-parts.ts
+index 381de228d..99cb40a9c 100644
+--- a/frontend/order_edit/shared/message-parts.ts
++++ b/frontend/order_edit/shared/message-parts.ts
+@@ -1,46 +1,35 @@
+ /** 보낼 글에 줄과 금액을 붙이는 작은 일. */
+ import { erpFormatFreeInputForConversion, erpFormatMoneyKRW } from './amount-text';
+ import { erpCoerceAmount } from './amounts';
++import type { AmountValue } from './types';
+ import { erpBoolConfirmed } from './words';
+ 
+-// ============================================
+-// ERP Order: Text Conversion (기존주문 변환)
+-// ============================================
+-export function erpHasConversionTextValue(value) {
++export function erpHasConversionTextValue(value: string | null | undefined): boolean {
+     return String(value ?? '').trim().length > 0;
+ }
+ 
+-export function erpAppendConversionTextLine(text, label, value) {
++/** `이름 : 값` 한 줄을 붙인다. 값이 여러 줄이면 빈 줄을 빼고 아래에 잇는다. */
++export function erpAppendConversionTextLine(text: string, label: string, value: string | null | undefined): string {
+     const raw = String(value ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+     const trimmed = raw.trim();
+     if (!trimmed) return text;
+     if (!trimmed.includes('\n')) {
+         return text + `${label} : ${trimmed}\n`;
+     }
+-    const lines = trimmed.split('\n');
+-    let out = text + `${label} : ${(lines[0] || '').trim()}\n`;
+-    for (let i = 1; i < lines.length; i += 1) {
+-        const line = lines[i].trim();
++    const [first = '', ...rest] = trimmed.split('\n');
++    let out = text + `${label} : ${first.trim()}\n`;
++    for (const one of rest) {
++        const line = one.trim();
+         if (line) out += `${line}\n`;
+     }
+     return out;
+ }
+ 
+-export function erpAppendConversionExtraInputLine(text, value) {
+-    const raw = String(value ?? '').trim();
+-    if (!raw) return text;
+-    const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+-    const first = (lines[0] || '').trim();
+-    if (!first) return text;
+-    let out = text + `추가 입력 : ${first}\n`;
+-    for (let i = 1; i < lines.length; i += 1) {
+-        const line = lines[i].trim();
+-        if (line) out += `${line}\n`;
+-    }
+-    return out;
++export function erpAppendConversionExtraInputLine(text: string, value: string | null | undefined): string {
++    return erpAppendConversionTextLine(text, '추가 입력', value);
+ }
+ 
+-export function erpAppendConversionFreeInputBlock(text, value) {
++export function erpAppendConversionFreeInputBlock(text: string, value: string | null | undefined): string {
+     const formatted = erpFormatFreeInputForConversion(value);
+     if (!formatted) return text;
+     const withSuffix = formatted
+@@ -50,40 +39,34 @@ export function erpAppendConversionFreeInputBlock(text, value) {
+     return text + `${withSuffix}\n`;
+ }
+ 
+-export function erpReadItemFieldValue(row, key) {
++export function erpReadItemFieldValue(row: Element | null, key: string): string {
+     if (!row || !key) return '';
+-    const el = row.querySelector(`:scope [data-erp="${key}"]`);
++    const el = row.querySelector<HTMLInputElement>(`:scope [data-erp="${key}"]`);
+     return el ? String(el.value || '') : '';
+ }
+ 
+-export function erpAppendConversionMoneyLine(text, label, amount, suffix) {
++export function erpAppendConversionMoneyLine(text: string, label: string, amount: AmountValue, suffix?: string): string {
+     const n = erpCoerceAmount(amount);
+     if (n <= 0) return text;
+-    const tail = suffix ? String(suffix) : '';
+-    return text + `${label} : ${erpFormatMoneyKRW(n)}${tail}\n`;
++    return text + `${label} : ${erpFormatMoneyKRW(n)}${suffix || ''}\n`;
+ }
+ 
+-export const erpIsBalancePaymentConfirmed =
+-    window._erpIsBalancePaymentConfirmed ||
+-    function _erpIsBalancePaymentConfirmed() {
+-        const btn = document.querySelector(
+-            '.erp-payment-confirm-btn[data-payment-type="balance"]'
+-        );
+-        if (btn) {
+-            if (btn.dataset.confirmed === '1') return true;
+-            const icon = btn.querySelector('img.erp-custom-payment-icon');
+-            if (icon && icon.classList.contains('erp-custom-payment-confirmed')) return true;
+-        }
+-        const pay = window.__erpLastStructuredData && window.__erpLastStructuredData.payment;
+-        return erpBoolConfirmed(pay && pay.balance_confirmed);
+-    };
++/** 화면의 잔금 단추가 확인으로 켜져 있거나 저장된 주문의 잔금이 확인됐는지 본다. */
++export function erpIsBalancePaymentConfirmed(): boolean {
++    const btn = document.querySelector<HTMLElement>('.erp-payment-confirm-btn[data-payment-type="balance"]');
++    if (btn) {
++        if (btn.dataset.confirmed === '1') return true;
++        const icon = btn.querySelector('img.erp-custom-payment-icon');
++        if (icon && icon.classList.contains('erp-custom-payment-confirmed')) return true;
++    }
++    return erpBoolConfirmed(window.__erpLastStructuredData?.payment?.balance_confirmed);
++}
+ 
+-export function erpSliceConversionTextForChannelPush(text) {
++export function erpSliceConversionTextForChannelPush(text: string | null | undefined): string {
+     const raw = String(text ?? '').trim();
+     if (!raw) return '';
+-    // 라홈시스템(factory2) ★★는 채널톡에도 유지.
+-    // 실측일/시간 헤더와 실측·주소·연락처 특이사항은 제거 — 시공에 필요 없는 실측용 정보다.
+-    // 실측방(measure_room) PUSH 는 이 함수를 거치지 않으므로 그쪽에는 그대로 나간다.
++    // 맨 위의 ★★ 표시는 방에도 그대로 보낸다. 실측 날짜와 시각, 특이사항은 시공하는 사람에게 필요 없어 뺀다.
++    // 실측방으로 보낼 때는 이 함수를 거치지 않아 모두 나간다.
+     const hasFactory2Stars = raw.split('\n').some((line) => /^\s*★★\s*$/.test(line));
+     const body = raw
+         .split('\n')
+@@ -98,24 +81,16 @@ export function erpSliceConversionTextForChannelPush(text) {
+ }
+ 
+ /**
+- * ISO 날짜(YYYY-MM-DD, 콤마 다중 허용)를 변환/푸시 공통 한글 포맷으로 바꾼다.
+- * 변환 텍스트와 AS PUSH 본문이 같은 표기(`8월 14일`)를 쓰도록 하는 SSOT.
+- *
+- * @param {string} dateStr 'YYYY-MM-DD' 또는 콤마로 이어진 다중 날짜
+- * @returns {string} '8월 14일' 형태(파싱 실패 시 원문 그대로)
++ * 저장된 날짜를 보내는 글에 쓰는 '8월 14일' 꼴로 바꾼다. 쉼표로 이은 여러 날도 받고,
++ * 날짜로 읽히지 않는 것은 적힌 그대로 둔다.
+  */
+-export function erpFormatConversionDateToKorean(dateStr) {
++export function erpFormatConversionDateToKorean(dateStr: string | null | undefined): string {
+     if (!dateStr) return '';
+-    const single = (s) => {
+-        const t = String(s).trim();
++    const single = (s: string): string => {
++        const t = s.trim();
+         const match = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+-        if (match) {
+-            const m = parseInt(match[2], 10);
+-            const d = parseInt(match[3], 10);
+-            return `${m}월 ${d}일`;
+-        }
+-        return t || '';
++        return match ? `${Number(match[2])}월 ${Number(match[3])}일` : t;
+     };
+-    const parts = String(dateStr).split(',').map(s => single(s)).filter(Boolean);
++    const parts = String(dateStr).split(',').map(single).filter(Boolean);
+     return parts.length ? parts.join(', ') : dateStr;
+ }
+diff --git a/frontend/order_edit/shared/message.ts b/frontend/order_edit/shared/message.ts
+index 6e94d5aa9..9223ea1a9 100644
+--- a/frontend/order_edit/shared/message.ts
++++ b/frontend/order_edit/shared/message.ts
+@@ -17,173 +17,126 @@ import {
+ import { adjustTextareaHeight, erpGetPartnerLoadDate, getOrdererValue } from './orderer';
+ import { erpReadScheduleTimeValue } from './times';
+ 
+-export function erpGenerateConversionText() {
+-    const getVal = (id) => {
+-        const el = document.getElementById(id);
+-        return el ? (el.value || '').trim() : '';
+-    };
+-
+-    const formatDateToKorean = erpFormatConversionDateToKorean;
+-
+-    let measurementDate = getVal('erp-measurement-date');
+-    measurementDate = formatDateToKorean(measurementDate);
+-
+-    // 시간: select가 직접입력이면 input 값 사용
+-    const measurementTime = erpReadScheduleTimeValue('erp-measurement-time-select', 'erp-measurement-time');
+-
+-    const customerName = getVal('erp-customer-name');
+-    let orderer = typeof getOrdererValue === 'function' ? getOrdererValue() : getVal('erp-orderer');
+-    if (!orderer) orderer = '라홈'; // Default
+-
+-    let constructionDate = getVal('erp-construction-date');
+-    if (!constructionDate) constructionDate = '상담'; // Default
+-    else constructionDate = formatDateToKorean(constructionDate);
+-
+-    const constructionTime = erpReadScheduleTimeValue('erp-construction-time-select', 'erp-construction-time');
+-
+-    const address = getVal('erp-address');
+-    const phone = getVal('erp-customer-phone');
+-    const factory2Checked = !!document.getElementById('erp-factory2')?.checked;
+-
+-    // Header + customer (값 없는 라인은 제외)
+-    // 라홈시스템(factory2) 체크 시 실측일 위에 ★★ 표기
+-    let text = '';
+-    if (factory2Checked) text += '★★\n';
+-    text = erpAppendConversionTextLine(text, '실측일', measurementDate);
+-    text = erpAppendConversionTextLine(text, '시   간', measurementTime);
+-    // 실측 특이사항 → 실측 블록(실측일/시간) 바로 아래
+-    text = erpAppendConversionTextLine(text, '실측 특이사항', getVal('erp-measurement-note'));
++const cellValue = (id: string): string => {
++    const cell = document.getElementById(id) as HTMLInputElement | null;
++    return cell ? (cell.value || '').trim() : '';
++};
++
++/** 고객과 일정. 값이 없는 줄은 뺀다. */
++function headText(): string {
++    const line = erpAppendConversionTextLine;
++    const factory2 = document.querySelector<HTMLInputElement>('#erp-factory2');
++    const constructionDate = cellValue('erp-construction-date');
++
++    let text = factory2?.checked ? '★★\n' : '';
++    text = line(text, '실측일', erpFormatConversionDateToKorean(cellValue('erp-measurement-date')));
++    text = line(text, '시   간', erpReadScheduleTimeValue('erp-measurement-time-select', 'erp-measurement-time'));
++    text = line(text, '실측 특이사항', cellValue('erp-measurement-note'));
+     if (text) text += '\n';
+-    text = erpAppendConversionTextLine(text, '고객명', customerName);
+-    text = erpAppendConversionTextLine(text, '발주사', orderer);
+-    text = erpAppendConversionTextLine(text, '시공일', constructionDate);
+-    // 협력사 지방주문 상차일 — 시공일 바로 아래(서버 미러 channel_measure_message._header_block 과 같은 자리)
+-    text = erpAppendConversionTextLine(text, '상차일', formatDateToKorean(erpGetPartnerLoadDate() || ''));
+-    // 시공 특이사항 → 시공일 바로 아래 (변환·채널톡 PUSH 공통 텍스트)
+-    text = erpAppendConversionTextLine(text, '시공 특이사항', getVal('erp-construction-note'));
+-    text = erpAppendConversionTextLine(text, '시공시간', constructionTime);
+-    text = erpAppendConversionTextLine(text, '주  소', address);
+-    // 주소 특이사항 → 주소 바로 아래
+-    text = erpAppendConversionTextLine(text, '주소 특이사항', getVal('erp-address-note'));
+-    text = erpAppendConversionTextLine(text, '연락처', phone);
+-    // 연락처 특이사항 → 연락처 바로 아래
+-    text = erpAppendConversionTextLine(text, '연락처 특이사항', getVal('erp-phone-note'));
+-    if (text && !text.endsWith('\n\n')) text += '\n';
+-
+-    // Items
+-    const rows = erpGetItemRows();
+-    const itemCount = rows.length;
+-    let visibleItemIndex = 0;
+-
+-    rows.forEach((row) => {
+-        const getRowVal = (key) => erpReadItemFieldValue(row, key);
+-
+-        const extraInput = getRowVal('extra_input');
+-
+-        const pName = getRowVal('product_name');
+-        // Spec: 다중 행 수집 (W합/표시용은 출고 대시보드에서 처리)
+-        const rawSpec = getRowVal('spec');
+-        const specParts = [];
+-        row.querySelectorAll('.erp-spec-row').forEach(sr => {
+-            const w = (sr.querySelector('[data-erp="spec_width"]')?.value ?? '').trim();
+-            const d = (sr.querySelector('[data-erp="spec_depth"]')?.value ?? '').trim();
+-            const h = (sr.querySelector('[data-erp="spec_height"]')?.value ?? '').trim();
+-            const one = [w, d, h].filter(Boolean).join('*');
+-            if (one) specParts.push(one);
+-        });
+-        const spec = rawSpec || (specParts.length ? specParts.join(', ') : '');
++    text = line(text, '고객명', cellValue('erp-customer-name'));
++    text = line(text, '발주사', getOrdererValue() || '라홈');
++    text = line(text, '시공일', constructionDate ? erpFormatConversionDateToKorean(constructionDate) : '상담');
++    // 서버가 만드는 글도 상차일을 시공일 바로 아래에 둔다.
++    text = line(text, '상차일', erpFormatConversionDateToKorean(erpGetPartnerLoadDate()));
++    text = line(text, '시공 특이사항', cellValue('erp-construction-note'));
++    text = line(text, '시공시간', erpReadScheduleTimeValue('erp-construction-time-select', 'erp-construction-time'));
++    text = line(text, '주  소', cellValue('erp-address'));
++    text = line(text, '주소 특이사항', cellValue('erp-address-note'));
++    text = line(text, '연락처', cellValue('erp-customer-phone'));
++    text = line(text, '연락처 특이사항', cellValue('erp-phone-note'));
++    return text.endsWith('\n\n') ? text : text + '\n';
++}
+ 
+-        const internal = getRowVal('internal');
+-        const color = getRowVal('color');
+-        const option = getRowVal('option_detail');
+-        const handle = getRowVal('handle');
+-        const misc = getRowVal('misc');
+-        const itemPrice = getRowVal('price');
++/** 규격 칸에 적은 것이 있으면 그것을, 없으면 줄마다 `W*D*H` 로 이은 것을 쓴다. */
++function itemSpec(row: Element): string {
++    const sizes: string[] = [];
++    row.querySelectorAll('.erp-spec-row').forEach((specRow) => {
++        const size = ['spec_width', 'spec_depth', 'spec_height']
++            .map((key) => (specRow.querySelector<HTMLInputElement>(`[data-erp="${key}"]`)?.value ?? '').trim())
++            .filter(Boolean)
++            .join('*');
++        if (size) sizes.push(size);
++    });
++    return erpReadItemFieldValue(row, 'spec') || sizes.join(', ');
++}
+ 
+-        let itemText = '';
+-        itemText = erpAppendConversionTextLine(itemText, '제품명', pName);
+-        itemText = erpAppendConversionTextLine(itemText, '규 격', spec);
+-        itemText = erpAppendConversionTextLine(itemText, '내 부', internal);
+-        itemText = erpAppendConversionTextLine(itemText, '색 상', color);
+-        itemText = erpAppendConversionTextLine(itemText, '옵 션', option);
+-        itemText = erpAppendConversionTextLine(itemText, '손잡이', handle);
+-        itemText = erpAppendConversionTextLine(itemText, '기 타', misc);
+-        itemText = erpAppendConversionMoneyLine(itemText, '항목 견적', itemPrice);
+-        itemText = erpAppendConversionExtraInputLine(itemText, extraInput);
+-        if (!itemText) return;
++function itemText(row: Element): string {
++    const line = erpAppendConversionTextLine;
++    let text = line('', '제품명', erpReadItemFieldValue(row, 'product_name'));
++    text = line(text, '규 격', itemSpec(row));
++    text = line(text, '내 부', erpReadItemFieldValue(row, 'internal'));
++    text = line(text, '색 상', erpReadItemFieldValue(row, 'color'));
++    text = line(text, '옵 션', erpReadItemFieldValue(row, 'option_detail'));
++    text = line(text, '손잡이', erpReadItemFieldValue(row, 'handle'));
++    text = line(text, '기 타', erpReadItemFieldValue(row, 'misc'));
++    text = erpAppendConversionMoneyLine(text, '항목 견적', erpReadItemFieldValue(row, 'price'));
++    return erpAppendConversionExtraInputLine(text, erpReadItemFieldValue(row, 'extra_input'));
++}
+ 
+-        visibleItemIndex += 1;
+-        if (itemCount >= 2) {
+-            text += `${visibleItemIndex}.\n`;
+-        }
+-        text += itemText;
+-        text += '\n';
+-    });
++/** 품목 줄이 둘 넘게 있으면 번호를 붙인다. 적은 것이 없는 품목은 빼고 센다. */
++function itemsText(): string {
++    const rows = erpGetItemRows();
++    const written = rows.map(itemText).filter(Boolean);
++    return written.map((text, at) => (rows.length >= 2 ? `${at + 1}.\n` : '') + text + '\n').join('');
++}
+ 
+-    // Footer: 채널톡/발주방 공유용 고정 포맷 (담당자 + 출고가 + 예약금 + 배송 + 잔금)
+-    const manager = getVal('erp-manager');
+-    const itemsTotal = erpSumItemsSubtotal();
+-    const depositAmount = erpParseDepositValue();
+-    const discountAmount = erpParseDiscountValue();
+-    const totals = erpBuildTotals(itemsTotal, depositAmount, discountAmount, erpParseFreeInputAmount());
+-    const freeInputVal = erpParseFreeInputText();
++/** 담당자와 금액. */
++function footText(): string {
++    const totals = erpBuildTotals(
++        erpSumItemsSubtotal(), erpParseDepositValue(), erpParseDiscountValue(), erpParseFreeInputAmount()
++    );
++    const balanceSuffix = erpIsBalancePaymentConfirmed()
++        ? erpBalanceConfirmedSuffix({ ...window.__erpLastStructuredData?.payment, balance_confirmed: true })
++        : '';
++    const cashReceipt = cellValue('erp-cash-receipt');
+ 
+-    const footerStart = text.length;
+-    text = erpAppendConversionTextLine(text, '담당자', manager);
+-    if (text.length > footerStart) text += '\n';
++    let text = erpAppendConversionTextLine('', '담당자', cellValue('erp-manager'));
++    if (text) text += '\n';
+     text = erpAppendConversionMoneyLine(text, '출고가', totals.shipping_price);
+     text = erpAppendConversionMoneyLine(text, '예약금(선금)', totals.deposit_amount);
+-    text = erpAppendConversionFreeInputBlock(text, freeInputVal);
+-    const balanceSuffix = erpIsBalancePaymentConfirmed()
+-        ? erpBalanceConfirmedSuffix(Object.assign(
+-            {}, (window.__erpLastStructuredData && window.__erpLastStructuredData.payment) || {},
+-            { balance_confirmed: true }))
+-        : '';
++    text = erpAppendConversionFreeInputBlock(text, erpParseFreeInputText());
+     text = erpAppendConversionMoneyLine(text, '잔금', totals.final_amount, balanceSuffix);
+-    const balanceNoteVal = getVal('erp-balance-note');
+-    text = erpAppendConversionTextLine(text, '잔금메모', balanceNoteVal);
+-    const cashReceiptVal = getVal('erp-cash-receipt');
+-    if (erpHasConversionTextValue(cashReceiptVal) && totals.final_amount > 0) {
+-        text += '\n';
+-    }
+-    text = erpAppendConversionTextLine(text, '현금영수증', cashReceiptVal);
+-    text = text.replace(/\n+$/, '');
++    text = erpAppendConversionTextLine(text, '잔금메모', cellValue('erp-balance-note'));
++    if (erpHasConversionTextValue(cashReceipt) && totals.final_amount > 0) text += '\n';
++    return erpAppendConversionTextLine(text, '현금영수증', cashReceipt);
++}
++
++/** 화면에 적힌 주문을 보낼 글로 바꿔 글 칸에 넣는다. */
++export function erpGenerateConversionText(): void {
++    const text = (headText() + itemsText() + footText()).replace(/\n+$/, '');
++    const textarea = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text');
++    if (!textarea) return;
++    textarea.value = text;
++    adjustTextareaHeight(textarea);
++}
+ 
+-    const textarea = document.getElementById('erp-conversion-text');
+-    if (textarea) {
+-        textarea.value = text;
+-        adjustTextareaHeight(textarea); // Auto-resize if helper exists
++/** 고른 글을 브라우저의 옛 복사 명령으로 복사한다. */
++function copySelected(onError?: (error: unknown) => void): void {
++    try {
++        if (document.execCommand('copy')) alert('텍스트가 복사되었습니다.');
++        else alert('복사에 실패했습니다. 수동으로 복사해주세요.');
++    } catch (err) {
++        onError?.(err);
++        alert('복사에 실패했습니다. 수동으로 복사해주세요.');
+     }
+ }
+ 
+-export function erpCopyToClipboard() {
+-    const textarea = document.getElementById('erp-conversion-text');
++export function erpCopyToClipboard(): void {
++    const textarea = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text');
+     if (!textarea || !textarea.value) return;
+ 
+     textarea.select();
+-    textarea.setSelectionRange(0, 99999); // Mobile compatibility
++    // 휴대폰에서는 select 만으로 다 골라지지 않는다.
++    textarea.setSelectionRange(0, 99999);
+ 
+     if (navigator.clipboard && navigator.clipboard.writeText) {
+         navigator.clipboard.writeText(textarea.value).then(() => {
+             alert('텍스트가 복사되었습니다.');
+-        }).catch(err => {
++        }).catch((err) => {
+             console.error('Clipboard API 실패, execCommand 시도:', err);
+-            try {
+-                const successful = document.execCommand('copy');
+-                if (successful) alert('텍스트가 복사되었습니다.');
+-                else alert('복사에 실패했습니다. 수동으로 복사해주세요.');
+-            } catch (e) {
+-                alert('복사에 실패했습니다. 수동으로 복사해주세요.');
+-            }
++            copySelected();
+         });
+-    } else {
+-        try {
+-            const successful = document.execCommand('copy');
+-            if (successful) alert('텍스트가 복사되었습니다.');
+-            else alert('복사에 실패했습니다. 수동으로 복사해주세요.');
+-        } catch (err) {
+-            console.error('Copy failed:', err);
+-            alert('복사에 실패했습니다. 수동으로 복사해주세요.');
+-        }
++        return;
+     }
++    copySelected((err) => console.error('Copy failed:', err));
+ }
+diff --git a/frontend/order_edit/shared/mount.ts b/frontend/order_edit/shared/mount.ts
+index afce63341..ffc503919 100644
+--- a/frontend/order_edit/shared/mount.ts
++++ b/frontend/order_edit/shared/mount.ts
+@@ -1,522 +1,154 @@
+ /** 주문서를 화면에 올린다. */
+-import {
+-  erpHasPriorChannelPush,
+-  erpIsChannelPushResendNoteRequired,
+-  erpMarkChannelPushSent,
+-  erpMountChannelPushResendModal,
+-  erpPromptChannelPushKind,
+-  erpPromptChannelPushResendNote,
+-} from '../panels/push-confirm';
++import { ask } from '../../shell/hub';
++import { erpMountChannelPushResendModal } from '../panels/push-confirm';
+ import { erpBindAttachmentPasteUpload } from './attachment-paste';
+ import { erpUploadSelectedAttachments } from './attachment-upload';
+ import { erpLoadAttachments } from './attachments';
++import { bindChannelPush } from './channel-push';
++import { initErpMainDatePickers, offerItemRowCalendar } from './date-pickers';
+ import { erpRenderItemAttachmentPanels } from './item-attachments';
+ import { erpBindAutosizeTextareas } from './item-rows';
+-import { erpConsumeBootstrap, erpLoadStructured } from './load';
++import { erpConsumeBootstrap, erpLoadStructured, type OrderAnswer } from './load';
+ import { loadMeasurementPanel } from './measure-days';
+-import { erpSliceConversionTextForChannelPush } from './message-parts';
++import { keepMeasurementFresh } from './measure-refresh';
+ import { erpCopyToClipboard, erpGenerateConversionText } from './message';
+-import { erpSetStatus } from './notice';
+-import {
+-  ERP_ORDER_ENABLED,
+-  ORDER_ID,
+-  erpCanUsePersistedOrderAction,
+-  erpFollowRecordVersion,
+-  erpIsDraftBackedOrder,
+-  getErpOrderConfigElement,
+-  isErpOrderDraftMode,
+-  syncErpOrderGlobalsFromDom,
+-} from './order-id';
+-import { syncWorkflowStageByMeasurementDate, syncWorkflowStageByOrderer } from './orderer';
+-import { erpSaveStructured } from './save';
++import { ERP_ORDER_ENABLED, ORDER_ID, getErpOrderConfigElement, isErpOrderDraftMode, syncErpOrderGlobalsFromDom } from './order-id';
++import { syncWorkflowStageByOrderer } from './orderer';
+ import {
+-  erpBindReceivedTimeControl,
+-  erpBindScheduleTimeControl,
+-  erpBindUrgentReasonControl,
+-  erpFormatHalfHourTime,
+-  erpSetReceivedTimeControlValue,
++    erpBindReceivedTimeControl,
++    erpBindScheduleTimeControl,
++    erpBindUrgentReasonControl,
++    erpFormatHalfHourTime,
++    erpSetReceivedTimeControlValue,
+ } from './times';
+ 
+-export function erpMarkSurfaceReady() {
+-    // 시각 cloak(`[data-erp-surface]:not([data-erp-ready])`) 해제 — 1회성 래치.
+-    // `#erp-order` 탭 pane이 정식 cloak 대상이며, 초기 부트스트랩 적용/비적용
+-    // 경로 모두에서 반드시 호출돼야 사용자가 빈 화면에 머무르지 않는다.
+-    const pane = document.getElementById("erp-order");
+-    if (pane && !pane.dataset.erpReady) {
+-        pane.dataset.erpReady = "1";
+-    }
++interface Autosave {
++    isDirty?: () => boolean;
++    recaptureBaseline?: () => void;
+ }
+ 
+-export function erpLoadDeferredSurfaceDecorations() {
+-    if (!ERP_ORDER_ENABLED || !ORDER_ID) {
+-        return;
+-    }
+-    if (typeof erpLoadAttachments === 'function') {
+-        void (async () => {
+-            await erpLoadAttachments();
+-            if (typeof erpRenderItemAttachmentPanels === 'function') {
+-                erpRenderItemAttachmentPanels();
+-            }
+-        })();
+-    }
++/** 이 시간이 지나면 무엇이 잘못됐더라도 주문서를 보여 준다. */
++const SHOW_ANYWAY_MS = 3000;
++
++/** 채우는 동안 가려 둔 주문서를 보여 준다. 어느 길로 끝나든 꼭 불러야 빈 화면으로 남지 않는다. */
++export function erpMarkSurfaceReady(): void {
++    const pane = document.getElementById('erp-order');
++    if (pane && !pane.dataset.erpReady) pane.dataset.erpReady = '1';
+ }
+ 
+-function _erpYieldForFirstPaint() {
+-    return new Promise(function (resolve) {
+-        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+-            window.requestAnimationFrame(function () {
+-                window.requestAnimationFrame(resolve);
+-            });
+-            return;
+-        }
+-        window.setTimeout(resolve, 0);
+-    });
++/** 첨부는 주문서를 보여 준 뒤에 받는다. */
++export function erpLoadDeferredSurfaceDecorations(): void {
++    if (!ERP_ORDER_ENABLED || !ORDER_ID) return;
++    void erpLoadAttachments().then(erpRenderItemAttachmentPanels);
+ }
+ 
+-export function fomsMountErpOrderSurface() {
+-    const config = getErpOrderConfigElement();
+-    if (!config) {
+-        erpMarkSurfaceReady();
+-        return;
+-    }
+-    syncErpOrderGlobalsFromDom();
+-    if (!ERP_ORDER_ENABLED) {
+-        erpMarkSurfaceReady();
+-        return;
+-    }
++/** 화면이 한 번 그려질 때까지 기다린다. */
++function _erpYieldForFirstPaint(): Promise<unknown> {
++    return new Promise((resolve) => {
++        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
++    });
++}
+ 
+-    const mountRoot = document.getElementById("erp-order") || config;
+-    if (mountRoot.dataset.erpOrderMounted === "1") {
+-        erpMarkSurfaceReady();
+-        return;
+-    }
+-    mountRoot.dataset.erpOrderMounted = "1";
+-    if (typeof erpMountChannelPushResendModal === 'function') {
+-        erpMountChannelPushResendModal();
+-    }
++export function bindTimeControls(): void {
+     erpBindReceivedTimeControl();
+     erpBindScheduleTimeControl('erp-measurement-time-select', 'erp-measurement-time');
+     erpBindScheduleTimeControl('erp-construction-time-select', 'erp-construction-time');
+     erpBindUrgentReasonControl();
+-    erpBindAutosizeTextareas(mountRoot);
+-
+-    // 실패/예외 경로에서도 surface가 영구 hidden으로 남지 않도록 최후 failsafe.
+-    const _erpReadyFailsafeId = window.setTimeout(erpMarkSurfaceReady, 3000);
+-
+-    // 여러 날짜 달력(mode 'multiple')의 옵션 · 아래 [확인] 줄 · 폰 모양은 erp-date-multi.js(ErpDateMulti.attach)가 맡는다.
+-
+-    /** 시공일 · 실측일 달력 칸마다 그날 건수(협력사 달력처럼) — /erp/dashboard/construction-day-counts.
+-     *  key: 'days'(시공) · 'measure_days'(실측). */
+-    function erpConstructionCountOptions(key) {
+-        const days = {};
+-        const loaded = {};
+-        function load(fp) {
+-            const month = fp.currentYear + '-' + String(fp.currentMonth + 1).padStart(2, '0');
+-            if (loaded[month]) return;
+-            loaded[month] = true;
+-            fetch('/erp/dashboard/construction-day-counts?month=' + month, { credentials: 'same-origin' })
+-                .then(function (resp) { return resp.json(); })
+-                .then(function (data) {
+-                    if (!data || !data.success) { loaded[month] = false; return; }
+-                    Object.assign(days, (data.data && data.data[key || 'days']) || {});
+-                    fp.redraw();
+-                })
+-                .catch(function () { loaded[month] = false; });
+-        }
+-        return {
+-            onReady: function (selectedDates, dateStr, instance) {
+-                load(instance);
+-            },
+-            onOpen: function (_d, _s, fp) { load(fp); },
+-            onMonthChange: function (_d, _s, fp) { load(fp); },
+-            onYearChange: function (_d, _s, fp) { load(fp); },
+-            onDayCreate: function (_d, _s, fp, el) {
+-                const count = days[fp.formatDate(el.dateObj, 'Y-m-d')];
+-                if (!count) return;
+-                const tag = document.createElement('span');
+-                tag.className = 'erp-fp-count';
+-                tag.textContent = count + '건';
+-                el.appendChild(tag);
+-            }
+-        };
+-    }
++}
+ 
+-    function initErpMainDatePickers() {
+-        const mEl = document.getElementById('erp-measurement-date');
+-        const cEl = document.getElementById('erp-construction-date');
+-        if (typeof flatpickr !== 'function' || !window.ErpDateMulti) return;
+-        if (mEl && !mEl._flatpickr) {
+-            window._erpMeasurementDatePicker = window.ErpDateMulti.attach(mEl, {
+-                ...erpConstructionCountOptions('measure_days'),
+-                onChange: function () {
+-                    syncWorkflowStageByMeasurementDate();
+-                }
+-            });
+-        }
+-        if (cEl && !cEl._flatpickr) {
+-            window._erpConstructionDatePicker = window.ErpDateMulti.attach(cEl, erpConstructionCountOptions('days'));
+-        }
+-        const mOpen = document.getElementById('erp-measurement-date-open');
+-        const cOpen = document.getElementById('erp-construction-date-open');
+-        if (mOpen && window._erpMeasurementDatePicker && !mOpen._erpDateBound) {
+-            mOpen._erpDateBound = true;
+-            mOpen.addEventListener('click', function () { window._erpMeasurementDatePicker.open(); });
+-        }
+-        if (cOpen && window._erpConstructionDatePicker && !cOpen._erpDateBound) {
+-            cOpen._erpDateBound = true;
+-            cOpen.addEventListener('click', function () { window._erpConstructionDatePicker.open(); });
+-        }
+-        if (mEl && !mEl._erpStageSyncBound) {
+-            mEl._erpStageSyncBound = true;
+-            mEl.addEventListener('change', syncWorkflowStageByMeasurementDate);
+-            mEl.addEventListener('input', syncWorkflowStageByMeasurementDate);
+-        }
+-    }
+-    window.erpInitFlatpickrForItemRow = function (row) {
+-        if (typeof flatpickr !== 'function' || !window.ErpDateMulti) return;
+-        (row.querySelectorAll('.erp-item-date-multiple') || []).forEach(function (el) {
+-            window.ErpDateMulti.attach(el);
++function bindUploads(): void {
++    const button = document.getElementById('erp-attachments-upload-btn');
++    button?.addEventListener('click', () => erpUploadSelectedAttachments(button));
++    for (const id of ['erp-attachments-input', 'erp-attachments-gallery-input']) {
++        const input = document.querySelector<HTMLInputElement>(`#${id}`);
++        input?.addEventListener('change', () => {
++            if (input.files?.length) void erpUploadSelectedAttachments(input);
+         });
+-    };
+-
+-    document.getElementById('erp-attachments-upload-btn')?.addEventListener('click', function () {
+-        erpUploadSelectedAttachments(this);
+-    });
+-    document.getElementById('erp-attachments-input')?.addEventListener('change', function () {
+-        if (this.files && this.files.length > 0) {
+-            erpUploadSelectedAttachments(this);
+-        }
+-    });
+-    document.getElementById('erp-attachments-gallery-input')?.addEventListener('change', function () {
+-        if (this.files && this.files.length > 0) {
+-            erpUploadSelectedAttachments(this);
+-        }
+-    });
++    }
+     erpBindAttachmentPasteUpload();
+-    document.getElementById('erp-gen-text-btn')?.addEventListener('click', erpGenerateConversionText);
+-    document.getElementById('erp-copy-text-btn')?.addEventListener('click', erpCopyToClipboard);
+-
+-    document.getElementById('erp-channeltalk-push-btn')?.addEventListener('click', function() {
+-        return erpRunChannelPush(this, 'measurement');
+-    });
+-    document.getElementById('erp-channeltalk-push-drawing-btn')?.addEventListener('click', function() {
+-        return erpRunChannelPush(this, 'drawing');
+-    });
+-    document.getElementById('erp-channeltalk-push-as-btn')?.addEventListener('click', function() {
+-        return erpRunChannelPush(this, 'as');
+-    });
+-    document.getElementById('erp-channeltalk-push-measure-btn')?.addEventListener('click', function() {
+-        return erpRunChannelPush(this, 'measure_room');
+-    });
+-
+-    // 모바일 하단 액션바는 폭이 좁아 PUSH 버튼 3개를 나란히 두면 정렬이 무너진다.
+-    // 대신 PUSH 버튼 하나로 종류 선택 시트를 띄우고, 고른 종류로 공용 핸들러를 실행한다.
+-    document.getElementById('erp-channeltalk-push-picker-btn')?.addEventListener('click', async function() {
+-        if (typeof erpPromptChannelPushKind !== 'function') return;
+-        const pushKind = await erpPromptChannelPushKind();
+-        if (!pushKind) return;
+-        return erpRunChannelPush(this, pushKind);
+-    });
+-
+-    // "실측 끝 · 도면 넘기기"(erp-measure-done.js)가 저장 · 도면 넘기기 뒤 같은 영발 전송을 부른다.
+-    window.erpRunChannelPush = erpRunChannelPush;
+-
+-    // 영발(measurement)/발주(drawing)/AS(as) PUSH 공용 핸들러.
+-    // pushKind에 따라 백엔드가 해당 분류 첨부만 골라 별도 채널톡 그룹으로 전송한다.
+-    // 재전송(prev push) 시 modal/sheet에서 change_note 입력 후 전송.
+-    // 서버 400(재전송 note 필수) 시 클라 상태 동기화 후 modal 1회 재시도(M1).
+-    async function erpRunChannelPush(btn, pushKind, resendRetryState) {
+-        const retryState = resendRetryState || { resendRecoveryUsed: false };
+-
+-        // 푸시 본문은 저장 전 라이브 DOM에서 조립된다 — 미저장 변경이 있거나 아직
+-        // 승격되지 않은 draft 주문이면 "전송완료" 표시만 남고 DB엔 반영 안 되는 사고가 난다.
+-        // 그래서 되묻지 않고 여기서 먼저 저장(draft면 승격)한 뒤 푸시한다.
+-        // (저장 후 다시 들어와야 푸시되던 동선 제거 — 다른 PUSH 버튼과 동일 UX)
+-        // 재귀(resend note) 호출은 이미 저장을 마쳤으므로 다시 저장하지 않는다.
+-        if (!resendRetryState) {
+-            const _autosave = window.fomsErpAutosave;
+-            const _isDirty = !!(
+-                _autosave && typeof _autosave.isDirty === 'function' && _autosave.isDirty()
+-            );
+-            const _needsPersist =
+-                !(typeof ORDER_ID !== 'undefined' && ORDER_ID > 0) || erpIsDraftBackedOrder();
+-            if (_isDirty || _needsPersist) {
+-                erpSetStatus(
+-                    _isDirty
+-                        ? '저장되지 않은 변경이 있습니다. 저장 후 푸시합니다...'
+-                        : '푸시 전 주문을 저장합니다...'
+-                );
+-                // 필수값 검증(고객명·전화·주소·제품)은 그대로 통과해야 한다 —
+-                // 실패 시 저장 함수가 alert로 누락 항목을 알려주고 푸시는 중단된다.
+-                const saveResult = await erpSaveStructured({ redirect: false });
+-                if (saveResult?.success !== true) {
+-                    return;
+-                }
+-            }
+-        }
+-
+-        // AS PUSH 본문은 서버가 저장된 주문으로 조립한다(SSOT) — AS 대시보드처럼 폼 DOM이
+-        // 없는 화면과 같은 문구를 보장하기 위해 여기서는 text를 만들지 않는다.
+-        let text = '';
+-        if (pushKind !== 'as') {
+-            if (typeof erpGenerateConversionText === 'function') {
+-                erpGenerateConversionText();
+-            }
+-            const rawConversionText = document.getElementById('erp-conversion-text')?.value || '';
+-            // 실측방(measure_room) PUSH 만 변환 텍스트를 그대로 보낸다 — 실측방은 실측일·
+-            // 시   간이 그대로 필요하다. 영발(measurement)·발주(drawing) 은 종전대로
+-            // 실측일/시간 헤더를 잘라낸다(영발방·발주방엔 실측 일정이 나가면 안 된다).
+-            text = pushKind === 'measure_room'
+-                ? String(rawConversionText).trim()
+-                : erpSliceConversionTextForChannelPush(rawConversionText);
+-            if (!text) {
+-                alert('변환할 내용이 없습니다. 주문 정보를 입력해주세요.');
+-                return;
+-            }
+-        }
+-
+-        let orderId = (typeof ORDER_ID !== 'undefined' && ORDER_ID > 0) ? ORDER_ID : 0;
+-        if (!orderId || erpIsDraftBackedOrder()) {
+-            erpCanUsePersistedOrderAction('푸쉬는');
+-            return;
+-        }
+-        if (!orderId) {
+-            alert('주문 ID를 확보할 수 없습니다.');
+-            return;
+-        }
+-
+-        // AS 는 미리 묻지 않는다 — 다시 보내기인지는 서버가 AS 건으로 정한다(새 AS 건의 첫 PUSH 는 이력이
+-        // 있어도 처음이다). 같은 건 다시 보내기면 전송 확인 창이 서버 답을 받아 바뀐 내용을 묻는다.
+-        let changeNote = retryState.changeNote || null;
+-        if (!changeNote && pushKind !== 'as' && typeof erpHasPriorChannelPush === 'function' && erpHasPriorChannelPush(pushKind)) {
+-            changeNote = await erpPromptChannelPushResendNote(pushKind);
+-            if (!changeNote) {
+-                return;
+-            }
+-        }
+-
+-        const activeClass = btn.classList.contains('erp-push-btn--drawing') ? 'erp-push-btn--drawing'
+-            : btn.classList.contains('btn-warning') ? 'btn-warning'
+-            : btn.classList.contains('btn-primary') ? 'btn-primary'
+-            : btn.classList.contains('erp-push-btn--measure-room') ? 'erp-push-btn--measure-room'
+-            : btn.classList.contains('btn-info') ? 'btn-info'
+-            : btn.classList.contains('foms-btn--warning') ? 'foms-btn--warning'
+-            : btn.classList.contains('foms-btn--primary') ? 'foms-btn--primary'
+-            : btn.classList.contains('erp-mobile-push-btn--pastel') ? 'erp-mobile-push-btn--pastel'
+-            : btn.classList.contains('foms-btn--secondary') ? 'foms-btn--secondary'
+-            : null;
+-        const successClass = btn.classList.contains('foms-btn') ? 'foms-btn--success' : 'btn-success';
+-
+-        btn.disabled = true;
+-        const originalHtml = btn.innerHTML;
+-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 전송중...';
+-
+-        const payload = { order_id: orderId, text, push_kind: pushKind };
+-        if (changeNote) {
+-            payload.change_note = changeNote;
+-        }
+-
+-        if (pushKind === 'as') {
+-            if (typeof window.fomsConfirmAndSendAsPush !== 'function') {
+-                alert('AS 전송 확인창을 불러오지 못했습니다.');
+-                btn.innerHTML = originalHtml;
+-                btn.disabled = false;
+-                return;
+-            }
+-            try {
+-                const result = await window.fomsConfirmAndSendAsPush({
+-                    orderId: orderId,
+-                    changeNote: changeNote,
+-                });
+-                if (!result || result.cancelled) {
+-                    btn.innerHTML = originalHtml;
+-                    btn.disabled = false;
+-                    return;
+-                }
+-                if (result.success) {
+-                    erpFollowRecordVersion(orderId, result);
+-                    if (typeof erpMarkChannelPushSent === 'function') {
+-                        erpMarkChannelPushSent(pushKind, new Date().toISOString());
+-                    }
+-                    btn.innerHTML = '<i class="fas fa-check"></i> 전송완료';
+-                    if (activeClass) btn.classList.replace(activeClass, successClass);
+-                    setTimeout(() => {
+-                        btn.innerHTML = originalHtml;
+-                        if (activeClass) btn.classList.replace(successClass, activeClass);
+-                        btn.disabled = false;
+-                    }, 3000);
+-                    return;
+-                }
+-                alert(`채널톡 전송 실패:\n${result.error || result.message || '알 수 없는 오류'}`);
+-                btn.innerHTML = originalHtml;
+-                btn.disabled = false;
+-            } catch (e) {
+-                alert(`네트워크 오류: ${e.message}`);
+-                btn.innerHTML = originalHtml;
+-                btn.disabled = false;
+-            }
+-            return;
+-        }
+-
+-        try {
+-            const resp = await fetch('/api/channel/push-manual', {
+-                method: 'POST',
+-                headers: { 'Content-Type': 'application/json' },
+-                body: JSON.stringify(payload),
+-            });
+-            const data = await resp.json();
++}
+ 
+-            if (data.success) {
+-                erpFollowRecordVersion(orderId, data);
+-                if (typeof erpMarkChannelPushSent === 'function') {
+-                    erpMarkChannelPushSent(pushKind, new Date().toISOString());
+-                }
+-                btn.innerHTML = '<i class="fas fa-check"></i> 전송완료';
+-                if (activeClass) btn.classList.replace(activeClass, successClass);
+-                setTimeout(() => {
+-                    btn.innerHTML = originalHtml;
+-                    if (activeClass) btn.classList.replace(successClass, activeClass);
+-                    btn.disabled = false;
+-                }, 3000);
+-                return true;
+-            }
++function orderTabOpen(): boolean {
++    const pane = document.getElementById('erp-order');
++    return !!document.getElementById('erp-order-tab')?.classList.contains('active')
++        || !!pane?.classList.contains('active') || !!pane?.classList.contains('show');
++}
+ 
+-            const errMsg = data.error || data.message || '알 수 없는 오류';
+-            if (
+-                !retryState.resendRecoveryUsed
+-                && typeof erpIsChannelPushResendNoteRequired === 'function'
+-                && erpIsChannelPushResendNoteRequired(errMsg)
+-            ) {
+-                if (typeof erpMarkChannelPushSent === 'function') {
+-                    erpMarkChannelPushSent(pushKind);
+-                }
+-                btn.innerHTML = originalHtml;
+-                btn.disabled = false;
+-                const recoveryNote = await erpPromptChannelPushResendNote(pushKind);
+-                if (!recoveryNote) {
+-                    return;
+-                }
+-                return erpRunChannelPush(btn, pushKind, {
+-                    resendRecoveryUsed: true,
+-                    changeNote: recoveryNote,
+-                });
+-            }
++async function loadFirst(received: OrderAnswer | null, showAnyway: number): Promise<void> {
++    window.clearTimeout(showAnyway);
++    erpMarkSurfaceReady();
++    await _erpYieldForFirstPaint();
++    await erpLoadStructured(received || undefined, { deferAttachments: true });
++    erpLoadDeferredSurfaceDecorations();
++}
+ 
+-            alert(`채널톡 전송 실패:\n${errMsg}`);
+-            btn.innerHTML = originalHtml;
+-            btn.disabled = false;
+-        } catch (e) {
+-            alert(`네트워크 오류: ${e.message}`);
+-            btn.innerHTML = originalHtml;
+-            btn.disabled = false;
+-        }
++/** 새 주문의 접수 날짜와 시각을 지금으로 맞춘다. */
++function setReceivedNow(): void {
++    const now = new Date();
++    const dateBox = document.querySelector<HTMLInputElement>('#erp-received-date');
++    const timeBox = document.querySelector<HTMLInputElement>('#erp-received-time');
++    if (dateBox) dateBox.value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
++    if (timeBox) {
++        timeBox.value = erpFormatHalfHourTime(now);
++        erpSetReceivedTimeControlValue(timeBox.value);
+     }
++    const stage = document.querySelector<HTMLSelectElement>('#erp-workflow-stage');
++    if (stage && !stage.value) stage.value = 'RECEIVED';
++    syncWorkflowStageByOrderer();
++}
+ 
++/** 다른 탭에 갔다가 주문 탭으로 돌아왔을 때. 고치던 것이 있으면 다시 받지 않는다. 받으면 적은 글이 지워진다. */
++async function showOrderTab(): Promise<void> {
+     initErpMainDatePickers();
+-
+-    loadMeasurementPanel();
+-    if (!window.__fomsErpMeasurementIntervalId) {
+-        // 30초 폴링은 **화면이 보일 때만** 돈다. 숨겨진 탭에서도 돌면 서버가 같은 실측
+-        // 창을 계속 다시 계산한다 — 열려 있는 탭 수만큼 곱해지는 비용이라 사용자는
+-        // 아무것도 못 느끼는 채로 서버만 먹는다(2026-09-01 실측: 호출당 서버 263ms).
+-        // 패널이 사라지면(프래그먼트 스왑) 타이머 자체를 접는다.
+-        window.__fomsErpMeasurementIntervalId = window.setInterval(function () {
+-            if (!document.getElementById('erp-order-measurement-panel')) {
+-                window.clearInterval(window.__fomsErpMeasurementIntervalId);
+-                window.__fomsErpMeasurementIntervalId = null;
+-                return;
+-            }
+-            if (document.visibilityState === 'hidden') return;
+-            loadMeasurementPanel();
+-        }, 30000);
+-    }
+-    if (!window.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND) {
+-        // 돌아오는 즉시 1회 갱신 — 숨은 동안 건너뛴 만큼을 여기서 메운다(다음 틱까지
+-        // 최대 30초 낡은 값을 보여주지 않는다).
+-        window.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND = true;
+-        document.addEventListener('visibilitychange', function () {
+-            if (document.visibilityState !== 'visible') return;
+-            if (!document.getElementById('erp-order-measurement-panel')) return;
+-            loadMeasurementPanel();
+-        });
++    void loadMeasurementPanel();
++    const fileInput = document.querySelector<HTMLInputElement>('#erp-attachments-input');
++    if (fileInput) fileInput.value = '';
++    erpBindAttachmentPasteUpload();
++    const saved = ORDER_ID > 0;
++    if (!saved && isErpOrderDraftMode()) setReceivedNow();
++    if (!saved) return;
++    const autosave = ask<Autosave>('fomsErpAutosave');
++    if (!autosave?.isDirty?.()) {
++        await erpLoadStructured();
++        autosave?.recaptureBaseline?.();
+     }
++    void loadMeasurementPanel();
++}
+ 
+-    // 서버 렌더에서 주입된 부트스트랩 페이로드를 1회 소비해 초기 페인트의 fetch 왕복을 제거한다.
+-    const erpBootstrap = erpConsumeBootstrap();
+-
+-    let _erpWillRunInitialLoad = false;
+-    if (ORDER_ID && ORDER_ID > 0) {
+-        const erpTabBtn = document.getElementById('erp-order-tab');
+-        const erpPane = document.getElementById('erp-order');
+-        const erpTabAlreadyActive =
+-            (erpTabBtn && erpTabBtn.classList.contains('active')) ||
+-            (erpPane && (erpPane.classList.contains('active') || erpPane.classList.contains('show')));
+-        if (erpTabAlreadyActive) {
+-            _erpWillRunInitialLoad = true;
+-            void (async () => {
+-                try {
+-                    window.clearTimeout(_erpReadyFailsafeId);
+-                    erpMarkSurfaceReady();
+-                    await _erpYieldForFirstPaint();
+-                    await erpLoadStructured(erpBootstrap || undefined, { deferAttachments: true });
+-                    erpLoadDeferredSurfaceDecorations();
+-                } finally {
+-                    window.clearTimeout(_erpReadyFailsafeId);
+-                    erpMarkSurfaceReady();
+-                }
+-            })();
+-        }
+-    }
+-    if (!_erpWillRunInitialLoad) {
+-        // 초기 비동기 로드가 없는 경로(기능 OFF·미저장 신규·비활성 탭)는
+-        // 즉시 cloak을 해제한다. 해당 탭을 나중에 활성화할 때는 shown.bs.tab 핸들러에서
+-        // 첫 데이터 로드 완료 후 다시 ready를 설정해 네트워크 지연 동안의 flash를 가린다.
+-        window.clearTimeout(_erpReadyFailsafeId);
++/** 한 화면에 한 번만 묶는다. */
++function mountOnce(mountRoot: HTMLElement): void {
++    erpMountChannelPushResendModal();
++    bindTimeControls();
++    erpBindAutosizeTextareas(mountRoot);
++    const showAnyway = window.setTimeout(erpMarkSurfaceReady, SHOW_ANYWAY_MS);
++    offerItemRowCalendar();
++    bindUploads();
++    document.getElementById('erp-gen-text-btn')?.addEventListener('click', erpGenerateConversionText);
++    document.getElementById('erp-copy-text-btn')?.addEventListener('click', erpCopyToClipboard);
++    bindChannelPush();
++    initErpMainDatePickers();
++    void loadMeasurementPanel();
++    keepMeasurementFresh();
++
++    // 서버가 화면에 넣어 둔 주문이 있으면 그것으로 채워 한 번 덜 받는다.
++    const received = erpConsumeBootstrap();
++    if (ORDER_ID > 0 && orderTabOpen()) {
++        void loadFirst(received, showAnyway);
++    } else {
++        window.clearTimeout(showAnyway);
+         erpMarkSurfaceReady();
+     }
++    document.getElementById('erp-order-tab')?.addEventListener('shown.bs.tab', showOrderTab);
++}
+ 
+-    document.getElementById('erp-order-tab')?.addEventListener('shown.bs.tab', async function () {
+-        initErpMainDatePickers();
+-        loadMeasurementPanel();
+-        const fileInput = document.getElementById('erp-attachments-input');
+-        if (fileInput) {
+-            fileInput.value = '';
+-        }
+-        erpBindAttachmentPasteUpload();
+-        if (isErpOrderDraftMode() && (!ORDER_ID || ORDER_ID <= 0)) {
+-            const now = new Date();
+-            const localDateStr = [
+-                now.getFullYear(),
+-                String(now.getMonth() + 1).padStart(2, '0'),
+-                String(now.getDate()).padStart(2, '0')
+-            ].join('-');
+-            const localTimeStr = erpFormatHalfHourTime(now);
+-
+-            const rd = document.getElementById('erp-received-date');
+-            const rt = document.getElementById('erp-received-time');
+-            if (rd) rd.value = localDateStr;
+-            if (rt) {
+-                rt.value = localTimeStr;
+-                erpSetReceivedTimeControlValue(localTimeStr);
+-            }
+-            const stageEl = document.getElementById('erp-workflow-stage');
+-            if (stageEl && !stageEl.value) stageEl.value = 'RECEIVED';
+-            syncWorkflowStageByOrderer();
+-        }
+-        if (ORDER_ID && ORDER_ID > 0) {
+-            // 미저장 편집이 있으면 서버 재조회로 DOM(사용자 입력)을 덮어쓰지 않는다.
+-            // 계산기/견적서 탭 왕복 시 타이핑이 stale 서버 데이터로 파괴되던 버그 차단.
+-            // dirty가 아닐 때만 서버 최신 상태를 재조회(타 팀 갱신 반영 유지).
+-            const _autosave = window.fomsErpAutosave;
+-            const _erpDirty = _autosave && typeof _autosave.isDirty === 'function'
+-                ? _autosave.isDirty() : false;
+-            if (!_erpDirty) {
+-                await erpLoadStructured();
+-                if (_autosave && typeof _autosave.recaptureBaseline === 'function') {
+-                    _autosave.recaptureBaseline();
+-                }
+-            }
+-            loadMeasurementPanel();
+-        }
+-    });
++export function fomsMountErpOrderSurface(): void {
++    const config = getErpOrderConfigElement();
++    if (config) syncErpOrderGlobalsFromDom();
++    const mountRoot = document.getElementById('erp-order') || config;
++    if (!config || !mountRoot || !ERP_ORDER_ENABLED || mountRoot.dataset.erpOrderMounted === '1') {
++        erpMarkSurfaceReady();
++        return;
++    }
++    mountRoot.dataset.erpOrderMounted = '1';
++    mountOnce(mountRoot);
+ }
+diff --git a/frontend/order_edit/shared/start.ts b/frontend/order_edit/shared/start.ts
+index 811e61e51..c12f28d9b 100644
+--- a/frontend/order_edit/shared/start.ts
++++ b/frontend/order_edit/shared/start.ts
+@@ -1,246 +1,129 @@
+ /** 화면을 열 때 이벤트를 걸고 처음 한 번 할 일을 한다. */
+-import { offer } from '../../shell/hub';
++import { ask, offer } from '../../shell/hub';
++import { bindAddressSearch } from './address-search';
+ import {
+-  bindErpBalanceNoteControls,
+-  bindErpFreeInputTextField,
+-  erpBindAllPriceInputs,
+-  erpBindAmountInput,
+-  erpCalculateRemaining,
+-  erpRecalcItemsTotal,
++    bindErpBalanceNoteControls,
++    bindErpFreeInputTextField,
++    erpBindAllPriceInputs,
++    erpBindAmountInput,
++    erpCalculateRemaining,
++    erpRecalcItemsTotal,
+ } from './amount-fields';
+-import {
+-  erpParseDepositValue,
+-  erpParseDiscountValue,
+-  erpParseFreeInputAmountFromField,
+-} from './amount-text';
++import { erpParseDepositValue, erpParseDiscountValue, erpParseFreeInputAmountFromField } from './amount-text';
+ import { initAsReceiveModal } from './as-receive-form';
+ import { erpRenderAttachments } from './attachment-list';
+ import { erpBindBalanceMethodControls } from './balance-method';
++import { offerOrderEditNames } from './global-names';
+ import {
+-  erpBindAutosizeTextareas,
+-  erpGetItemRows,
+-  erpOpenFirstItemRow,
+-  erpRefreshItemRowIndices,
+-  erpToggleItemRow,
++    erpBindAutosizeTextareas,
++    erpGetItemRows,
++    erpOpenFirstItemRow,
++    erpRefreshItemRowIndices,
++    erpToggleItemRow,
++    itemsDesk,
+ } from './item-rows';
+ import { erpLoadStructured } from './load';
+-import { fomsMountErpOrderSurface } from './mount';
+-import { erpNormalizeConstructionWorkers } from './names';
++import { bindTimeControls, fomsMountErpOrderSurface } from './mount';
+ import { erpNewItemRow } from './new-item-row';
+ import { ERP_ORDER_ENABLED, isErpOrderDraftMode, syncErpOrderGlobalsFromDom } from './order-id';
+-import {
+-  erpRefreshSpecCalcForOrderer,
+-  erpSyncPartnerLoadDateVisibility,
+-  erpSyncRegionalConstructionTypeVisibility,
+-  syncWorkflowStageByOrderer,
+-  toggleOrdererUI,
+-} from './orderer';
+ import { erpRefreshDepositCoinVisual } from './payment-marks';
+ import { erpTogglePayment } from './payment-toggle';
++import { bindPhoneFormat } from './phone-format';
+ import { erpSaveStructured } from './save';
+ import { initErpMobileSecNav } from './sections';
+-import {
+-  erpBindReceivedTimeControl,
+-  erpBindScheduleTimeControl,
+-  erpBindUrgentReasonControl,
+-  fillErpDateTime,
+-} from './times';
+-import { bindAddressSearch } from './address-search';
+-import { offerOrderEditNames } from './global-names';
+-import { bindPhoneFormat } from './phone-format';
+-
+-export function startErpOrderShared(): void {
+-  offerOrderEditNames();
+-
+-  document.addEventListener('DOMContentLoaded', function () {
+-      if (typeof syncErpOrderGlobalsFromDom === 'function') {
+-          syncErpOrderGlobalsFromDom();
+-      }
+-      if (!ERP_ORDER_ENABLED) return;
+-      erpBindReceivedTimeControl();
+-      erpBindScheduleTimeControl('erp-measurement-time-select', 'erp-measurement-time');
+-      erpBindScheduleTimeControl('erp-construction-time-select', 'erp-construction-time');
+-      erpBindUrgentReasonControl();
+-      erpBindAutosizeTextareas(document);
+-
+-      offer('erpTogglePayment', erpTogglePayment, { forOldScripts: true });
+-
+-      // ERP Order: 발주사 드롭다운 + 직접입력 토글
+-      document.getElementById('erp-orderer-direct')?.addEventListener('change', function () {
+-          toggleOrdererUI();
+-          syncWorkflowStageByOrderer();
+-      });
+-      toggleOrdererUI();
+-      document.getElementById('erp-orderer-select')?.addEventListener('change', syncWorkflowStageByOrderer);
+-      document.getElementById('erp-orderer')?.addEventListener('input', syncWorkflowStageByOrderer);
+-      document.getElementById('erp-orderer')?.addEventListener('change', syncWorkflowStageByOrderer);
+-      if (isErpOrderDraftMode()) {
+-          syncWorkflowStageByOrderer();
+-      } else {
+-          // 저장된 주문은 여기 오기 전에 서버 단계로 이미 채워졌을 수 있다. 단계는 건드리지 않고
+-          // 발주사에 딸린 규격 셈 · 예약금 그림만 맞춘다.
+-          erpRefreshSpecCalcForOrderer();
+-          erpRefreshDepositCoinVisual();
+-      }
+-
+-      // ORDER-FLAG-01: 라홈시스템·지방주문은 견적 공급자·지방 대시보드 모집단을 가르는 값이라
+-      // 켤 때와 끌 때 모두 확인한다. document 캡처에 두는 이유는 순서다 — 자동저장(pane 캡처)과
+-      // 아래 change 핸들러보다 먼저 잡아야 '취소'가 값 변경으로 새어나가지 않는다.
+-      if (!window.__fomsOrderFlagConfirmBound) {
+-          window.__fomsOrderFlagConfirmBound = true;
+-          const ORDER_FLAG_CONFIRM_LABELS = {
+-              'erp-factory2': '라홈시스템',
+-              'erp-regional-order': '지방주문',
+-          };
+-          document.addEventListener('change', function (event) {
+-              const target = event.target;
+-              if (!target || target.type !== 'checkbox') return;
+-              const label = ORDER_FLAG_CONFIRM_LABELS[target.id];
+-              if (!label) return;
+-              const nextChecked = !!target.checked;
+-              const question = nextChecked
+-                  ? `'${label}'을(를) 켤까요?`
+-                  : `'${label}'을(를) 끌까요?`;
+-              if (window.confirm(question)) return;
+-              // 취소: 체크 상태를 되돌리고 이벤트를 여기서 끊는다. 되돌린 상태가 곧 원래
+-              // 상태이므로 아래 동기화 핸들러들을 굳이 태울 필요가 없다.
+-              target.checked = !nextChecked;
+-              event.stopPropagation();
+-          }, true);
+-      }
+-
+-      document.getElementById('erp-factory2')?.addEventListener('change', function () {
+-          if (typeof window.erpInvalidateEstimateCache === 'function') {
+-              window.erpInvalidateEstimateCache();
+-          }
+-          if (typeof window.erpApplyEstimateFactory2Variant === 'function') {
+-              window.erpApplyEstimateFactory2Variant(!!this.checked);
+-          }
+-      });
+-
+-      // ERP Order: 지방주문이면 대시보드 필터용 하우드/협력사 구분을 반드시 받는다.
+-      document.getElementById('erp-regional-order')?.addEventListener('change', function () {
+-          erpSyncRegionalConstructionTypeVisibility({ clear: !this.checked });
+-          // 지방주문을 켜면 담당자를 양산지사로 지정할지 묻는다(아니오면 비워 둔다).
+-          const managerEl = document.getElementById('erp-manager');
+-          if (this.checked && managerEl &&
+-                  erpNormalizeConstructionWorkers(managerEl.value).indexOf('양산지사') === -1) {
+-              managerEl.value = window.confirm('담당자를 양산지사로 지정할까요?') ? '양산지사' : '';
+-              managerEl.dispatchEvent(new Event('input', { bubbles: true }));
+-              managerEl.dispatchEvent(new Event('change', { bubbles: true }));
+-          }
+-      });
+-      erpSyncRegionalConstructionTypeVisibility({ clear: false });
+-
+-      // 지방주문 구분을 '협력사'로 고르면 시공 담당자에 양산지사를 넣는다(이미 있으면 그대로).
+-      document.getElementById('erp-regional-construction-type')?.addEventListener('change', function () {
+-          erpSyncPartnerLoadDateVisibility();
+-          if (this.value !== '협력사 시공') return;
+-          const workersEl = document.getElementById('erp-construction-workers');
+-          if (!workersEl || workersEl.readOnly) return; // 품목마다 나눈 주문은 칸이 잠겨 있다(출고표에서 고친다)
+-          const names = erpNormalizeConstructionWorkers(workersEl.value);
+-          if (names.indexOf('양산지사') !== -1) return;
+-          const current = (workersEl.value || '').trim();
+-          workersEl.value = current ? `${current}\n양산지사` : '양산지사';
+-          workersEl.dispatchEvent(new Event('input', { bubbles: true }));
+-          workersEl.dispatchEvent(new Event('change', { bubbles: true }));
+-      });
+-
+-      bindAddressSearch();
+-      bindPhoneFormat();
+-
+-      // 기본 항목 1개
+-      const itemsWrap = document.getElementById('erp-items');
+-      if (itemsWrap && itemsWrap.children.length === 0) {
+-          itemsWrap.appendChild(erpNewItemRow({}));
+-          erpRefreshItemRowIndices();
+-          erpOpenFirstItemRow();
+-          erpRecalcItemsTotal();
+-      }
+-      window.ErpItemsMasterDetail?.init?.();
+-
+-      document.getElementById('erp-add-item-btn')?.addEventListener('click', function () {
+-          const wrap = document.getElementById('erp-items');
+-          if (!wrap) return;
+-          const newRow = erpNewItemRow({});
+-          wrap.appendChild(newRow);
+-          erpRefreshItemRowIndices();
+-          if (window.ErpItemsMasterDetail?.isActive?.()) {
+-              window.ErpItemsMasterDetail.selectItem(erpGetItemRows().length - 1);
+-          } else {
+-              erpToggleItemRow(newRow, true);
+-              newRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+-          }
+-          erpRecalcItemsTotal();
+-          if (typeof erpRenderAttachments === 'function') {
+-              erpRenderAttachments();
+-          }
+-      });
+-      // 저장 버튼은 포커스를 뺏지 않는다(마우스 pointerdown 기본동작 차단).
+-      // 텍스트 입력(한글 IME)에 포커스를 둔 채 아래로 스크롤해 저장을 누르면
+-      // mousedown→blur→IME 커밋이 화면 밖 입력칸으로 네이티브 캐럿 스크롤을
+-      // 일으키고(부트스트랩 :root smooth 로 애니메이션), 버튼이 커서 밑에서
+-      // 이동해 click 이 무산되던 사고("저장 누르면 스크롤만 올라가고 저장 안 됨,
+-      // 재클릭은 됨")의 근본 수정. 터치는 제외 — pointerdown preventDefault 가
+-      // 모바일에서 click 합성을 막을 수 있다.
+-      document.getElementById('erp-save-btn')?.addEventListener('pointerdown', function (e) {
+-          if (e.pointerType === 'mouse') e.preventDefault();
+-      });
+-      document.getElementById('erp-save-btn')?.addEventListener('click', erpSaveStructured);
+-      document.getElementById('erp-load-btn')?.addEventListener('click', () => erpLoadStructured());
+-
+-      // 모바일 섹션 이동 칩: 탭하면 해당 섹션으로 스크롤 + 접힌 섹션 펼침.
+-      // fragment 재실행 대비 singleton guard(중복 바인딩 차단).
+-      (initErpMobileSecNav)();
+-
+-      // AS 접수 모달: 파일 미리보기, 10MB 경고, 제출, 취소 시 롤백
+-      (initAsReceiveModal)();
+-      erpBindAmountInput(
+-          document.querySelector<HTMLInputElement>('#erp-deposit-amount'),
+-          erpParseDepositValue,
+-          function () {
+-              erpCalculateRemaining();
+-              if (typeof erpRefreshDepositCoinVisual === 'function') {
+-                  erpRefreshDepositCoinVisual();
+-              }
+-          }
+-      );
+-      erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-discount-amount'), erpParseDiscountValue);
+-      erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-free-input-amount'), erpParseFreeInputAmountFromField);
+-      erpBindAllPriceInputs(document.getElementById('erp-items'));
+-
+-      (bindErpFreeInputTextField)();
++import { bindFactory2, bindFlagQuestion, bindOrderer, bindPartnerWorkers, bindRegional } from './start-orderer';
++import { fillErpDateTime } from './times';
++
++type SwapPage = Window & { __erpOrderMainContentSwapListenerBound?: boolean };
++
++function addItem(): void {
++    const wrap = document.getElementById('erp-items');
++    if (!wrap) return;
++    const row = erpNewItemRow({});
++    wrap.appendChild(row);
++    erpRefreshItemRowIndices();
++    const desk = itemsDesk();
++    if (desk?.isActive?.()) {
++        desk.selectItem(erpGetItemRows().length - 1);
++    } else {
++        erpToggleItemRow(row, true);
++        row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
++    }
++    erpRecalcItemsTotal();
++    erpRenderAttachments();
++}
+ 
+-      erpBindBalanceMethodControls();
++/** 품목이 하나도 없으면 빈 줄 하나를 펴 둔다. */
++function startItems(): void {
++    const wrap = document.getElementById('erp-items');
++    if (wrap && wrap.children.length === 0) {
++        wrap.appendChild(erpNewItemRow({}));
++        erpRefreshItemRowIndices();
++        erpOpenFirstItemRow();
++        erpRecalcItemsTotal();
++    }
++    ask<{ init?: () => void }>('ErpItemsMasterDetail')?.init?.();
++    document.getElementById('erp-add-item-btn')?.addEventListener('click', addItem);
++}
+ 
+-      (bindErpBalanceNoteControls)();
++function bindSaveAndLoad(): void {
++    const save = document.getElementById('erp-save-btn');
++    // 마우스로 누를 때 글 칸이 커서를 잃으면, 한글을 마저 넣느라 화면이 그 칸으로 올라가 단추가 비켜난다.
++    // 그러면 저장이 눌리지 않으므로 커서를 그대로 둔다. 손가락은 막으면 누른 것이 되지 않아 뺀다.
++    save?.addEventListener('pointerdown', (event) => {
++        if (event.pointerType === 'mouse') event.preventDefault();
++    });
++    save?.addEventListener('click', erpSaveStructured);
++    document.getElementById('erp-load-btn')?.addEventListener('click', () => erpLoadStructured());
++}
+ 
+-      // 초기 structured/첨부 로드는 fomsMountErpOrderSurface가 담당한다.
+-      // (여기서 erpLoadStructured를 또 호출하면 edit 화면에서 이중 fetch·DOM 주입이 발생해
+-      // 모바일 크롬이 STATUS_BREAKPOINT로 다운될 수 있다.)
+-      if (isErpOrderDraftMode()) {
+-          // 1. 처음 로드 시 시도
+-          fillErpDateTime();
++function bindAmounts(): void {
++    erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-deposit-amount'), erpParseDepositValue, () => {
++        erpCalculateRemaining();
++        erpRefreshDepositCoinVisual();
++    });
++    erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-discount-amount'), erpParseDiscountValue);
++    erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-free-input-amount'), erpParseFreeInputAmountFromField);
++    erpBindAllPriceInputs(document.getElementById('erp-items'));
++    bindErpFreeInputTextField();
++    erpBindBalanceMethodControls();
++    bindErpBalanceNoteControls();
++}
+ 
+-          // 2. 탭 전환 시 시도
+-          const erpTabBtn = document.getElementById('erp-order-tab');
+-          if (erpTabBtn) {
+-              erpTabBtn.addEventListener('shown.bs.tab', fillErpDateTime);
+-          }
+-      }
+-  });
++/** 문서를 다 읽은 뒤 주문서 칸을 묶는다. 저장된 주문은 fomsMountErpOrderSurface 가 받으므로 여기서 또 받지 않는다. */
++function startOrderForm(): void {
++    syncErpOrderGlobalsFromDom();
++    if (!ERP_ORDER_ENABLED) return;
++    bindTimeControls();
++    erpBindAutosizeTextareas(document);
++    offer('erpTogglePayment', erpTogglePayment, { forOldScripts: true });
++    bindOrderer();
++    bindFlagQuestion();
++    bindFactory2();
++    bindRegional();
++    bindPartnerWorkers();
++    bindAddressSearch();
++    bindPhoneFormat();
++    startItems();
++    bindSaveAndLoad();
++    initErpMobileSecNav();
++    initAsReceiveModal();
++    bindAmounts();
++    if (!isErpOrderDraftMode()) return;
++    fillErpDateTime();
++    document.getElementById('erp-order-tab')?.addEventListener('shown.bs.tab', fillErpDateTime);
++}
+ 
+-  if (document.readyState === "loading") {
+-      document.addEventListener("DOMContentLoaded", fomsMountErpOrderSurface);
+-  } else {
+-      fomsMountErpOrderSurface();
+-  }
+-  if (!window.__erpOrderMainContentSwapListenerBound) {
+-      window.__erpOrderMainContentSwapListenerBound = true;
+-      document.addEventListener("foms:main-content-swapped", function () {
+-          if (typeof window.fomsMountErpOrderSurface === "function") {
+-              window.fomsMountErpOrderSurface();
+-          }
+-      });
+-  }
++export function startErpOrderShared(): void {
++    offerOrderEditNames();
++    document.addEventListener('DOMContentLoaded', startOrderForm);
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fomsMountErpOrderSurface);
++    else fomsMountErpOrderSurface();
++
++    const page = window as SwapPage;
++    if (page.__erpOrderMainContentSwapListenerBound) return;
++    page.__erpOrderMainContentSwapListenerBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
++    document.addEventListener('foms:main-content-swapped', () => {
++        ask<() => void>('fomsMountErpOrderSurface')?.();
++    });
+ }
+diff --git a/tools/qa/moves/order/R20-e3.script.by_hand.json b/tools/qa/moves/order/R20-e3.script.by_hand.json
+index c3f86ff0a..902a2e926 100644
+--- a/tools/qa/moves/order/R20-e3.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e3.script.by_hand.json
+@@ -598,5 +598,57 @@
+   "applyErpPhoneFormat": {
+     "why": "bindPhoneFormat 안으로 옮기고 형을 달았다. 하는 일은 같다.",
+     "test": "tests/frontend/order_edit/e3-7-page.test.ts::적을 때와 떠날 때, 직접 입력을 끌 때 하이픈을 넣는다"
++  },
++  "erpAppendConversionTextLine": {
++    "why": "첫 줄과 나머지 줄을 나눠 받아 for…of 로 붙인다. 붙는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpAppendConversionExtraInputLine": {
++    "why": "줄을 붙이는 같은 코드가 두 벌이라 erpAppendConversionTextLine 에 '추가 입력'을 넘겨 부른다. 붙는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpAppendConversionMoneyLine": {
++    "why": "뒤에 붙일 글을 담던 변수를 없애고 바로 잇는다. 붙는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "_erpIsBalancePaymentConfirmed": {
++    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::잔금 단추가 켜져 있으면 확인됐다고 적는다"
++  },
++  "erpFormatConversionDateToKorean": {
++    "why": "월과 일을 Number 로 읽고 한 줄로 돌려준다. 바뀌는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpGenerateConversionText": {
++    "why": "138줄이라 고객 · 품목 · 금액을 만드는 headText · itemsText · footText 로 나눴다. 만드는 글은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::주문을 보낼 글로 바꾼다"
++  },
++  "erpCopyToClipboard": {
++    "why": "두 번 적힌 옛 복사 명령을 copySelected 하나로 모았다. 뜨는 알림은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::보낼 글을 복사한다"
++  },
++  "getMeasurementDayModal": {
++    "why": "누른 자리에 형을 달고 듣는 함수를 화살표로 적었다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
++  },
++  "openMeasurementDayModal": {
++    "why": "닫기 단추가 있을 때만 커서를 두는 것을 ?. 로 적었다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
++  },
++  "loadMeasurementPanel": {
++    "why": "고른 날짜 · 한 줄 · 그날 목록 · 누르기를 selectedDay · dayHtml · casesHtml · bindDays 로 나눴다. 그리는 화면은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다"
++  },
++  "_erpLoadDeferredSurfaceDecorations": {
++    "why": "불러 쓰는 함수가 늘 있어 있는지 묻던 줄을 빼고 then 으로 이었다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
++  },
++  "_erpYieldForFirstPaint": {
++    "why": "requestAnimationFrame 이 없는 브라우저를 위한 갈래를 뺐다. 지금 쓰는 브라우저에는 모두 있다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
++  },
++  "fomsMountErpOrderSurface": {
++    "why": "달력 · 실측 새로 받기 · 채널톡 보내기를 date-pickers.ts · measure-refresh.ts · channel-push.ts 로 옮기고, 묶는 일은 mountOnce 로 나눴다. 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
+   }
+ }
+diff --git a/frontend/order_edit/shared/channel-push.ts b/frontend/order_edit/shared/channel-push.ts
+new file mode 100644
+index 000000000..f16c705de
+--- /dev/null
++++ b/frontend/order_edit/shared/channel-push.ts
+@@ -0,0 +1,201 @@
++/** 주문 글을 채널톡 방으로 보낸다. */
++import { ask, offer } from '../../shell/hub';
++import {
++    erpHasPriorChannelPush,
++    erpIsChannelPushResendNoteRequired,
++    erpMarkChannelPushSent,
++    erpPromptChannelPushKind,
++    erpPromptChannelPushResendNote,
++} from '../panels/push-confirm';
++import { erpGenerateConversionText } from './message';
++import { erpSliceConversionTextForChannelPush } from './message-parts';
++import { erpSetStatus } from './notice';
++import { ORDER_ID, erpCanUsePersistedOrderAction, erpFollowRecordVersion, erpIsDraftBackedOrder } from './order-id';
++import { erpSaveStructured } from './save';
++
++/** 다시 보낼 때 이어 쓰는 값. 이것을 주면 이미 저장한 것으로 본다. */
++interface RetryState {
++    resendRecoveryUsed: boolean;
++    changeNote?: string | null;
++}
++
++interface PushAnswer {
++    success?: boolean;
++    cancelled?: boolean;
++    error?: string;
++    message?: string;
++    base_mutation_version?: number | null;
++    mutation_version?: number | null;
++}
++
++type AskAsPush = (options: { orderId: number; changeNote: string | null }) => Promise<PushAnswer | null | undefined>;
++
++const PUSH_BUTTONS = {
++    'erp-channeltalk-push-btn': 'measurement',
++    'erp-channeltalk-push-drawing-btn': 'drawing',
++    'erp-channeltalk-push-as-btn': 'as',
++    'erp-channeltalk-push-measure-btn': 'measure_room',
++};
++
++/** 보낸 뒤 초록으로 바꿀 단추 색. 앞의 것부터 찾는다. */
++const BUTTON_COLORS = [
++    'erp-push-btn--drawing', 'btn-warning', 'btn-primary', 'erp-push-btn--measure-room', 'btn-info',
++    'foms-btn--warning', 'foms-btn--primary', 'erp-mobile-push-btn--pastel', 'foms-btn--secondary',
++];
++
++const DONE_SHOWN_MS = 3000;
++
++/** 바뀐 내용을 받는다. 그만두면 빈 값이다. */
++const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind) as Promise<string | null>;
++
++const hasUnsaved = (): boolean => !!ask<{ isDirty?: () => boolean }>('fomsErpAutosave')?.isDirty?.();
++
++/** 글은 화면에서 만들므로 저장하지 않은 것이 있으면 먼저 저장한다. 그래야 보낸 글과 저장된 주문이 같다. */
++async function saveBeforePush(dirty: boolean): Promise<boolean> {
++    erpSetStatus(dirty ? '저장되지 않은 변경이 있습니다. 저장 후 푸시합니다...' : '푸시 전 주문을 저장합니다...');
++    const saved = await erpSaveStructured({ redirect: false });
++    return saved?.success === true;
++}
++
++/** 보낼 글. AS 글은 서버가 저장된 주문으로 만든다. 실측방에만 실측 날짜와 시각이 든 글을 그대로 보낸다. */
++function pushText(pushKind: string): string {
++    if (pushKind === 'as') return '';
++    erpGenerateConversionText();
++    const text = document.querySelector<HTMLTextAreaElement>('#erp-conversion-text')?.value || '';
++    return pushKind === 'measure_room' ? text.trim() : erpSliceConversionTextForChannelPush(text);
++}
++
++/** 단추를 '전송중'으로 바꾸고, 되돌리는 일과 다 보냈다고 보여 주는 일을 준다. */
++function showSending(btn: HTMLButtonElement) {
++    const color = BUTTON_COLORS.find((name) => btn.classList.contains(name));
++    const doneColor = btn.classList.contains('foms-btn') ? 'foms-btn--success' : 'btn-success';
++    const before = btn.innerHTML;
++    btn.disabled = true;
++    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 전송중...';
++    const restore = (): void => {
++        btn.innerHTML = before;
++        btn.disabled = false;
++    };
++    const done = (): void => {
++        btn.innerHTML = '<i class="fas fa-check"></i> 전송완료';
++        if (color) btn.classList.replace(color, doneColor);
++        setTimeout(() => {
++            if (color) btn.classList.replace(doneColor, color);
++            restore();
++        }, DONE_SHOWN_MS);
++    };
++    return { restore, done };
++}
++
++type Sending = ReturnType<typeof showSending>;
++
++function finish(orderId: number, pushKind: string, answer: PushAnswer, sending: Sending): void {
++    erpFollowRecordVersion(orderId, answer);
++    erpMarkChannelPushSent(pushKind, new Date().toISOString());
++    sending.done();
++}
++
++const failReason = (answer: PushAnswer): string => answer.error || answer.message || '알 수 없는 오류';
++
++function showFailure(text: string, sending: Sending): void {
++    alert(text);
++    sending.restore();
++}
++
++const showNetworkError = (error: unknown, sending: Sending): void =>
++    showFailure(`네트워크 오류: ${(error as Error).message}`, sending);
++
++/** AS 는 확인 창이 직접 보낸다. 다시 보내는 것인지도 그 창이 서버 답을 받아 묻는다. */
++async function sendAsPush(orderId: number, changeNote: string | null, sending: Sending): Promise<void> {
++    const confirmAndSend = ask<AskAsPush>('fomsConfirmAndSendAsPush');
++    if (!confirmAndSend) {
++        showFailure('AS 전송 확인창을 불러오지 못했습니다.', sending);
++        return;
++    }
++    try {
++        const result = await confirmAndSend({ orderId, changeNote });
++        if (!result || result.cancelled) sending.restore();
++        else if (result.success) finish(orderId, 'as', result, sending);
++        else showFailure(`채널톡 전송 실패:\n${failReason(result)}`, sending);
++    } catch (e) {
++        showNetworkError(e, sending);
++    }
++}
++
++/** 보냈으면 true, 바뀐 내용을 적어야 다시 보낼 수 있다는 답이면 'note' 를 준다. */
++async function postPush(pushKind: string, orderId: number, text: string, state: RetryState, sending: Sending): Promise<true | 'note' | undefined> {
++    const resp = await fetch('/api/channel/push-manual', {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ order_id: orderId, text, push_kind: pushKind, ...(state.changeNote ? { change_note: state.changeNote } : {}) }),
++    });
++    const answer = await resp.json() as PushAnswer;
++    if (answer.success) {
++        finish(orderId, pushKind, answer, sending);
++        return true;
++    }
++    if (!state.resendRecoveryUsed && erpIsChannelPushResendNoteRequired(failReason(answer))) return 'note';
++    showFailure(`채널톡 전송 실패:\n${failReason(answer)}`, sending);
++    return undefined;
++}
++
++async function sendPush(btn: HTMLButtonElement, pushKind: string, orderId: number, text: string, state: RetryState): Promise<true | undefined> {
++    const sending = showSending(btn);
++    if (pushKind === 'as') {
++        await sendAsPush(orderId, state.changeNote ?? null, sending);
++        return undefined;
++    }
++    let note: string | null;
++    try {
++        const sent = await postPush(pushKind, orderId, text, state, sending);
++        if (sent !== 'note') return sent;
++        // 다른 사람이 먼저 보냈다. 보낸 적이 있다고 적고 바뀐 내용을 받아 한 번만 다시 보낸다.
++        erpMarkChannelPushSent(pushKind, undefined);
++        sending.restore();
++        note = await askNote(pushKind);
++    } catch (e) {
++        showNetworkError(e, sending);
++        return undefined;
++    }
++    return note ? erpRunChannelPush(btn, pushKind, { resendRecoveryUsed: true, changeNote: note }) : undefined;
++}
++
++/** 주문을 보낸다. 보냈으면 true 를 준다. AS 는 보내도 아무것도 주지 않는다. */
++async function erpRunChannelPush(btn: HTMLButtonElement, pushKind: string, retryState?: RetryState | null): Promise<true | undefined> {
++    if (!retryState) {
++        const dirty = hasUnsaved();
++        // 저장할 것이 없으면 기다리지 않는다. 그래야 누르자마자 단추가 잠겨 두 번 눌리지 않는다.
++        const mustSave = dirty || !(ORDER_ID > 0) || erpIsDraftBackedOrder();
++        if (mustSave && !await saveBeforePush(dirty)) return undefined;
++    }
++    const text = pushText(pushKind);
++    if (!text && pushKind !== 'as') {
++        alert('변환할 내용이 없습니다. 주문 정보를 입력해주세요.');
++        return undefined;
++    }
++    const orderId = ORDER_ID;
++    if (!(orderId > 0) || erpIsDraftBackedOrder()) {
++        erpCanUsePersistedOrderAction('푸쉬는');
++        return undefined;
++    }
++    let changeNote = retryState?.changeNote || null;
++    if (!changeNote && pushKind !== 'as' && erpHasPriorChannelPush(pushKind)) {
++        changeNote = await askNote(pushKind);
++        if (!changeNote) return undefined;
++    }
++    return sendPush(btn, pushKind, orderId, text, { resendRecoveryUsed: !!retryState?.resendRecoveryUsed, changeNote });
++}
++
++/** 보내기 단추를 묶는다. 휴대폰에는 단추가 하나뿐이라 누르면 어디로 보낼지 먼저 고른다. */
++export function bindChannelPush(): void {
++    for (const [id, pushKind] of Object.entries(PUSH_BUTTONS)) {
++        const btn = document.querySelector<HTMLButtonElement>(`#${id}`);
++        btn?.addEventListener('click', () => erpRunChannelPush(btn, pushKind));
++    }
++    const picker = document.querySelector<HTMLButtonElement>('#erp-channeltalk-push-picker-btn');
++    picker?.addEventListener('click', async () => {
++        const pushKind = await (erpPromptChannelPushKind() as Promise<string | null>);
++        if (pushKind) await erpRunChannelPush(picker, pushKind);
++    });
++    offer('erpRunChannelPush', erpRunChannelPush, { forOldScripts: true });
++}
+diff --git a/frontend/order_edit/shared/date-pickers.ts b/frontend/order_edit/shared/date-pickers.ts
+new file mode 100644
+index 000000000..301521899
+--- /dev/null
++++ b/frontend/order_edit/shared/date-pickers.ts
+@@ -0,0 +1,116 @@
++/** 실측일과 시공일 칸에 달력을 붙이고 날짜마다 잡힌 건수를 보여 준다. */
++import { ask, offer } from '../../shell/hub';
++import { syncWorkflowStageByMeasurementDate } from './orderer';
++
++interface Calendar {
++    currentYear: number;
++    currentMonth: number;
++    redraw(): void;
++    formatDate(date: Date, format: string): string;
++}
++
++type CalendarEvent = (picked: Date[], text: string, calendar: Calendar) => void;
++
++interface CalendarOptions {
++    onReady?: CalendarEvent;
++    onOpen?: CalendarEvent;
++    onMonthChange?: CalendarEvent;
++    onYearChange?: CalendarEvent;
++    onDayCreate?: (picked: Date[], text: string, calendar: Calendar, day: HTMLElement & { dateObj: Date }) => void;
++    onChange?: () => void;
++}
++
++interface OpenedPicker {
++    open(): void;
++}
++
++interface DateMulti {
++    attach(input: HTMLElement, options?: CalendarOptions): OpenedPicker | undefined;
++}
++
++type CountKey = 'days' | 'measure_days';
++type PickerName = '_erpMeasurementDatePicker' | '_erpConstructionDatePicker';
++type PickerPage = Window & { flatpickr?: unknown } & { [name in PickerName]?: OpenedPicker | undefined };
++type MarkedBox = HTMLElement & { _flatpickr?: unknown; _erpDateBound?: boolean; _erpStageSyncBound?: boolean };
++
++const dateMulti = (): DateMulti | null =>
++    typeof (window as PickerPage).flatpickr === 'function' ? ask<DateMulti>('ErpDateMulti') : null;
++
++/** 달력 칸마다 그날 건수를 붙인다. 달마다 한 번만 받고, 받지 못한 달은 다음에 다시 받는다. */
++function erpConstructionCountOptions(key: CountKey): CalendarOptions {
++    const days: Record<string, number> = {};
++    const loaded: Record<string, boolean> = {};
++    async function load(calendar: Calendar): Promise<void> {
++        const month = calendar.currentYear + '-' + String(calendar.currentMonth + 1).padStart(2, '0');
++        if (loaded[month]) return;
++        loaded[month] = true;
++        try {
++            const resp = await fetch('/erp/dashboard/construction-day-counts?month=' + month, { credentials: 'same-origin' });
++            const answer = await resp.json() as { success?: boolean; data?: { [name in CountKey]?: Record<string, number> } } | null;
++            if (!answer?.success) {
++                loaded[month] = false;
++                return;
++            }
++            Object.assign(days, answer.data?.[key]);
++            calendar.redraw();
++        } catch {
++            // 건수는 덤이라 받지 못해도 날짜는 고를 수 있다.
++            loaded[month] = false;
++        }
++    }
++    const loadShown: CalendarEvent = (_picked, _text, calendar) => { void load(calendar); };
++    return {
++        onReady: loadShown,
++        onOpen: loadShown,
++        onMonthChange: loadShown,
++        onYearChange: loadShown,
++        onDayCreate: (_picked, _text, calendar, day) => {
++            const count = days[calendar.formatDate(day.dateObj, 'Y-m-d')];
++            if (!count) return;
++            const tag = document.createElement('span');
++            tag.className = 'erp-fp-count';
++            tag.textContent = count + '건';
++            day.appendChild(tag);
++        },
++    };
++}
++
++/** 붙인 달력은 window 에 적어 둔다. 주문을 채우는 코드와 옛 스크립트가 그 이름으로 찾는다. */
++function attachPicker(input: MarkedBox | null, name: PickerName, options: CalendarOptions): void {
++    if (!input || input._flatpickr) return;
++    (window as PickerPage)[name] = dateMulti()?.attach(input, options);
++}
++
++function bindOpenButton(buttonId: string, name: PickerName): void {
++    const button: MarkedBox | null = document.getElementById(buttonId);
++    if (!button || !(window as PickerPage)[name] || button._erpDateBound) return;
++    button._erpDateBound = true;
++    button.addEventListener('click', () => (window as PickerPage)[name]?.open());
++}
++
++export function initErpMainDatePickers(): void {
++    if (!dateMulti()) return;
++    const measured: MarkedBox | null = document.getElementById('erp-measurement-date');
++    attachPicker(measured, '_erpMeasurementDatePicker', {
++        ...erpConstructionCountOptions('measure_days'),
++        onChange: () => syncWorkflowStageByMeasurementDate(),
++    });
++    attachPicker(document.getElementById('erp-construction-date'), '_erpConstructionDatePicker', erpConstructionCountOptions('days'));
++    bindOpenButton('erp-measurement-date-open', '_erpMeasurementDatePicker');
++    bindOpenButton('erp-construction-date-open', '_erpConstructionDatePicker');
++    if (!measured) return;
++    measured._erpStageSyncBound = true;
++    measured.addEventListener('change', syncWorkflowStageByMeasurementDate);
++    measured.addEventListener('input', syncWorkflowStageByMeasurementDate);
++}
++
++/** 품목 줄의 날짜 칸에 달력을 붙인다. */
++function erpInitFlatpickrForItemRow(row: HTMLElement): void {
++    const calendars = dateMulti();
++    if (!calendars) return;
++    row.querySelectorAll<HTMLElement>('.erp-item-date-multiple').forEach((input) => calendars.attach(input));
++}
++
++export function offerItemRowCalendar(): void {
++    offer('erpInitFlatpickrForItemRow', erpInitFlatpickrForItemRow, { forOldScripts: true });
++}
+diff --git a/frontend/order_edit/shared/measure-refresh.ts b/frontend/order_edit/shared/measure-refresh.ts
+new file mode 100644
+index 000000000..ac9eb7837
+--- /dev/null
++++ b/frontend/order_edit/shared/measure-refresh.ts
+@@ -0,0 +1,34 @@
++/** 실측 일정을 30초마다 새로 받는다. */
++import { loadMeasurementPanel } from './measure-days';
++
++type RefreshPage = Window & {
++    __fomsErpMeasurementIntervalId?: number | null;
++    __FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND?: boolean;
++};
++
++const EVERY_MS = 30000;
++const panelShown = (): boolean => !!document.getElementById('erp-order-measurement-panel');
++
++/** 가려진 탭에서는 받지 않아 서버를 아낀다. 실측 칸이 없는 화면으로 바뀌면 그만둔다. */
++function refresh(): void {
++    const page = window as RefreshPage;
++    if (!panelShown()) {
++        window.clearInterval(page.__fomsErpMeasurementIntervalId ?? undefined);
++        page.__fomsErpMeasurementIntervalId = null; // noqa: FOMS1 — 옛 스크립트와 두 번 돌리지 않으려고 함께 보는 표시
++        return;
++    }
++    if (document.visibilityState !== 'hidden') void loadMeasurementPanel();
++}
++
++export function keepMeasurementFresh(): void {
++    const page = window as RefreshPage;
++    if (!page.__fomsErpMeasurementIntervalId) {
++        page.__fomsErpMeasurementIntervalId = window.setInterval(refresh, EVERY_MS); // noqa: FOMS1 — 옛 스크립트와 두 번 돌리지 않으려고 함께 보는 표시
++    }
++    if (page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND) return;
++    page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
++    // 가려진 동안 건너뛴 만큼 돌아오자마자 한 번 받는다.
++    document.addEventListener('visibilitychange', () => {
++        if (document.visibilityState === 'visible' && panelShown()) void loadMeasurementPanel();
++    });
++}
+diff --git a/frontend/order_edit/shared/start-orderer.ts b/frontend/order_edit/shared/start-orderer.ts
+new file mode 100644
+index 000000000..06ff72927
+--- /dev/null
++++ b/frontend/order_edit/shared/start-orderer.ts
+@@ -0,0 +1,102 @@
++/** 발주사 · 지방주문 · 시공 담당자 칸을 이벤트에 묶는다. */
++import { ask } from '../../shell/hub';
++import { erpNormalizeConstructionWorkers } from './names';
++import { isErpOrderDraftMode } from './order-id';
++import {
++    erpRefreshSpecCalcForOrderer,
++    erpSyncPartnerLoadDateVisibility,
++    erpSyncRegionalConstructionTypeVisibility,
++    syncWorkflowStageByOrderer,
++    toggleOrdererUI,
++} from './orderer';
++import { erpRefreshDepositCoinVisual } from './payment-marks';
++
++type FlagPage = Window & { __fomsOrderFlagConfirmBound?: boolean };
++
++const FLAG_NAMES: Record<string, string> = {
++    'erp-factory2': '라홈시스템',
++    'erp-regional-order': '지방주문',
++};
++
++/** 코드로 값을 넣은 뒤 사람이 고친 것처럼 알린다. 자동 저장과 이름표 칸이 이 소식을 듣는다. */
++function tellChanged(box: HTMLElement): void {
++    box.dispatchEvent(new Event('input', { bubbles: true }));
++    box.dispatchEvent(new Event('change', { bubbles: true }));
++}
++
++export function bindOrderer(): void {
++    document.getElementById('erp-orderer-direct')?.addEventListener('change', () => {
++        toggleOrdererUI();
++        syncWorkflowStageByOrderer();
++    });
++    toggleOrdererUI();
++    document.getElementById('erp-orderer-select')?.addEventListener('change', syncWorkflowStageByOrderer);
++    const typed = document.getElementById('erp-orderer');
++    typed?.addEventListener('input', syncWorkflowStageByOrderer);
++    typed?.addEventListener('change', syncWorkflowStageByOrderer);
++    if (isErpOrderDraftMode()) {
++        syncWorkflowStageByOrderer();
++        return;
++    }
++    // 저장된 주문은 서버가 준 단계로 이미 채워졌을 수 있어 단계는 건드리지 않는다.
++    erpRefreshSpecCalcForOrderer();
++    erpRefreshDepositCoinVisual();
++}
++
++function askFlag(event: Event): void {
++    const box = event.target;
++    if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox') return;
++    const name = FLAG_NAMES[box.id];
++    if (!name) return;
++    const on = box.checked;
++    if (window.confirm(on ? `'${name}'을(를) 켤까요?` : `'${name}'을(를) 끌까요?`)) return;
++    box.checked = !on;
++    event.stopPropagation();
++}
++
++/**
++ * 견적서 회사와 지방 현황이 갈리는 값이라 켜고 끌 때 모두 묻는다.
++ * 자동 저장보다 먼저 들어야 '취소'한 값이 저장되지 않으므로 문서에서 내려가는 길에 듣는다.
++ */
++export function bindFlagQuestion(): void {
++    const page = window as FlagPage;
++    if (page.__fomsOrderFlagConfirmBound) return;
++    page.__fomsOrderFlagConfirmBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
++    document.addEventListener('change', askFlag, true);
++}
++
++export function bindFactory2(): void {
++    const box = document.querySelector<HTMLInputElement>('#erp-factory2');
++    box?.addEventListener('change', () => {
++        ask<() => void>('erpInvalidateEstimateCache')?.();
++        ask<(on: boolean) => void>('erpApplyEstimateFactory2Variant')?.(box.checked);
++    });
++}
++
++/** 지방주문을 켜면 담당자를 양산지사로 할지 묻는다. 아니라고 하면 비워 둔다. */
++export function bindRegional(): void {
++    const box = document.querySelector<HTMLInputElement>('#erp-regional-order');
++    box?.addEventListener('change', () => {
++        erpSyncRegionalConstructionTypeVisibility({ clear: !box.checked });
++        const manager = document.querySelector<HTMLInputElement>('#erp-manager');
++        if (!box.checked || !manager || erpNormalizeConstructionWorkers(manager.value).includes('양산지사')) return;
++        manager.value = window.confirm('담당자를 양산지사로 지정할까요?') ? '양산지사' : '';
++        tellChanged(manager);
++    });
++    erpSyncRegionalConstructionTypeVisibility({ clear: false });
++}
++
++/** 협력사 시공을 고르면 시공 담당자에 양산지사를 더한다. */
++export function bindPartnerWorkers(): void {
++    const kind = document.querySelector<HTMLSelectElement>('#erp-regional-construction-type');
++    kind?.addEventListener('change', () => {
++        erpSyncPartnerLoadDateVisibility();
++        if (kind.value !== '협력사 시공') return;
++        const workers = document.querySelector<HTMLTextAreaElement>('#erp-construction-workers');
++        // 품목마다 시공 담당자를 나눈 주문은 칸이 잠겨 있다. 그때는 출고표에서 고친다.
++        if (!workers || workers.readOnly || erpNormalizeConstructionWorkers(workers.value).includes('양산지사')) return;
++        const before = workers.value.trim();
++        workers.value = before ? `${before}\n양산지사` : '양산지사';
++        tellChanged(workers);
++    });
++}
+diff --git a/tests/frontend/order_edit/e3-8-both.ts b/tests/frontend/order_edit/e3-8-both.ts
+new file mode 100644
+index 000000000..490002981
+--- /dev/null
++++ b/tests/frontend/order_edit/e3-8-both.ts
+@@ -0,0 +1,236 @@
++/** 옛 주문 스크립트를 통째로 돌린 화면과 새 코드로 연 화면을 견주는 도우미. */
++import { expect, vi } from 'vitest';
++import confirmScript from '../../../static/js/orders/erp-channel-push-confirm.js?raw';
++import oldScript from '../../../static/js/orders/erp-order-shared.js?raw';
++import { nextTurn } from '../support/turn';
++import { alerts, asked, clean, reset } from './old-shared';
++
++type Answer = Record<string, unknown> | null | (() => Promise<unknown>);
++
++/** 가짜 서버와 다른 스크립트. 답은 주소에 든 글로 고르고, 여러 개면 차례대로 준다. */
++export interface World {
++  answers?: Record<string, Answer | Answer[]>;
++  /** 묻는 창에 하는 답. */
++  say?: boolean[];
++  /** 문서를 아직 읽는 중에 스크립트가 돈다. */
++  loading?: boolean;
++  /** 다른 스크립트가 window 에 걸어 둔 것. */
++  page?: Record<string, unknown>;
++}
++
++export interface Desk {
++  shot: (name: string) => void;
++  /** 문서를 다 읽었다고 알린다. */
++  ready: () => void;
++  /** 본문만 새것으로 바꾸고 스크립트를 다시 싣는다. */
++  swap: (html: string) => Promise<void>;
++  /** 밀린 일을 마친다. 시계는 그만큼만 간다. */
++  settle: (ms?: number) => Promise<void>;
++}
++type Step = (desk: Desk) => unknown;
++
++const PLAIN = { success: true };
++
++function fetchFrom(answers: World['answers'] = {}) {
++  const left = Object.entries(answers).map(([part, given]) => [part, Array.isArray(given) ? [...given] : [given]] as const);
++  return async (url: string, options?: RequestInit) => {
++    asked.push(['fetch', String(url), options?.method ?? 'GET', options?.credentials, options?.body]);
++    const found = left.find(([part]) => String(url).includes(part))?.[1];
++    const next = !found ? PLAIN : found.length > 1 ? found.shift() : found[0];
++    if (typeof next === 'function') await next();
++    return new Response(JSON.stringify(next ?? null));
++  };
++}
++
++/** 달력은 무엇을 받았는지 적고, 시험이 그 안의 일을 부를 수 있게 요소에 남긴다. */
++export type FakeCalendar = { options: Record<string, (...given: unknown[]) => void> | undefined };
++export const calendarOf = (id: string) => Reflect.get(document.getElementById(id) ?? {}, '_flatpickr') as FakeCalendar & Record<string, unknown>;
++
++function fakeCalendars() {
++  return {
++    attach: (input: HTMLElement, options?: FakeCalendar['options']) => {
++      asked.push(['달력', input.id || input.className, Object.keys(options ?? {}).sort()]);
++      const picker = {
++        options, selectedDates: [], currentYear: 2026, currentMonth: 2,
++        open: () => { asked.push(['달력 엶', input.id]); }, setDate: () => undefined, clear: () => undefined,
++        redraw: () => { asked.push(['다시 그림', input.id]); },
++        formatDate: (date: Date) => `${date.getFullYear()}-0${date.getMonth() + 1}-0${date.getDate()}`,
++      };
++      Reflect.set(input, '_flatpickr', picker);
++      return picker;
++    },
++  };
++}
++
++/** 부트스트랩 창. 닫으면 닫혔다고 알린다. */
++const modalOf = (el: Element) => ({
++  show: () => { asked.push(['창 띄움', el.id]); },
++  hide: () => { asked.push(['창 닫음', el.id]); el.dispatchEvent(new Event('hidden.bs.modal')); },
++});
++
++function fakes(world: World): void {
++  vi.useFakeTimers({
++    now: new Date(2026, 2, 5, 9, 20, 7),
++    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'],
++  });
++  for (const name of ['warn', 'error'] as const) {
++    vi.spyOn(console, name).mockImplementation((...words) => { asked.push([name, ...words.map(String)]); });
++  }
++  const say = [...world.say ?? []];
++  window.confirm = (text) => { const yes = say.shift() ?? true; asked.push(['물음', text, yes]); return yes; };
++  vi.stubGlobal('fetch', fetchFrom(world.answers));
++  vi.spyOn(document, 'readyState', 'get').mockReturnValue(world.loading ? 'loading' : 'interactive');
++  Element.prototype.scrollIntoView = function scrolled() { asked.push(['보이게 옮김', this.className]); };
++  const page = {
++    flatpickr: () => undefined, ErpDateMulti: fakeCalendars(),
++    bootstrap: { Modal: Object.assign(function Modal(el: Element) { return modalOf(el); }, { getInstance: modalOf, getOrCreateInstance: modalOf }) },
++    ...world.page,
++  };
++  for (const [name, value] of Object.entries(page)) Reflect.set(window, name, value);
++}
++
++/** 문서와 창에 건 듣기는 다음 판에 남지 않게 적어 두었다가 뗀다. */
++function watchListeners(): () => void {
++  const bound: [EventTarget, Parameters<EventTarget['addEventListener']>][] = [];
++  for (const target of [document, window] as EventTarget[]) {
++    const real = target.addEventListener.bind(target);
++    vi.spyOn(target, 'addEventListener').mockImplementation((...given: Parameters<EventTarget['addEventListener']>) => {
++      bound.push([target, given]);
++      real(...given);
++    });
++  }
++  return () => { for (const [target, [kind, heard, options]] of bound) target.removeEventListener(kind, heard, options); };
++}
++
++function look(name: string) {
++  const cells = [...document.querySelectorAll<HTMLInputElement>('input, select, textarea, button')];
++  return {
++    name,
++    html: document.body.innerHTML,
++    cells: cells.map((cell) => [cell.id, cell.value, cell.checked, cell.disabled]),
++    focused: [document.activeElement?.id, document.activeElement?.className],
++    body: document.body.className,
++    asked: [...asked],
++    alerts: [...alerts],
++    seen: Reflect.get(window, '__erpLastStructuredData') as unknown,
++    version: Reflect.get(window, '__erpLastMutationVersion') as unknown,
++  };
++}
++
++function draw(html: string): void {
++  document.body.innerHTML = html;
++  for (const option of document.querySelectorAll<HTMLOptionElement>('option[selected]')) {
++    const select = option.closest('select');
++    if (select) select.value = option.value;
++  }
++}
++
++/** 옛 스크립트 안의 함수를 이름으로 꺼낸다. */
++export const oldParts = (names: string[]) => (
++  new Function(`${oldScript}\n;return { ${names.join(', ')} };`)() as Record<string, (...given: unknown[]) => unknown>
++);
++
++const runOld = () => { new Function(`${confirmScript}\n;${oldScript}`)(); };
++
++/** 시작 파일은 화면을 갈아 끼워도 처음 돈 묶음을 이어 쓴다. */
++async function openNew(): Promise<() => void> {
++  vi.resetModules();
++  const { startPushConfirm } = await import('../../../frontend/order_edit/panels/push-confirm');
++  const { startErpOrderShared } = await import('../../../frontend/order_edit/shared/start');
++  return () => { startPushConfirm(); startErpOrderShared(); };
++}
++
++async function run(html: string, step: Step, world: World, kind: 'old' | 'new') {
++  clean();
++  document.body.className = '';
++  fakes(world);
++  const unbind = watchListeners();
++  const before = new Set(Object.getOwnPropertyNames(window));
++  draw(html);
++  const start = kind === 'old' ? runOld : await openNew();
++  const shots: ReturnType<typeof look>[] = [];
++  const settle = async (ms = 100) => {
++    for (let turn = 0; turn < 4; turn += 1) await nextTurn();
++    await vi.advanceTimersByTimeAsync(ms);
++    for (let turn = 0; turn < 4; turn += 1) await nextTurn();
++  };
++  const desk: Desk = {
++    shot: (name) => { shots.push(structuredClone(look(name))); },
++    ready: () => { document.dispatchEvent(new Event('DOMContentLoaded')); },
++    swap: async (next) => {
++      draw(next);
++      start();
++      document.dispatchEvent(new Event('foms:main-content-swapped'));
++      await settle();
++    },
++    settle,
++  };
++  try {
++    start();
++    desk.shot('실음');
++    await step(desk);
++    await settle();
++    desk.shot('끝');
++    const names = Object.getOwnPropertyNames(window).filter((name) => !before.has(name)).sort();
++    return { shots, names };
++  } finally {
++    unbind();
++    vi.clearAllTimers();
++    vi.useRealTimers();
++    reset();
++  }
++}
++
++/** 같은 화면에서 옛것과 새것을 차례로 돌려 견주고 새것의 결과를 준다. */
++export async function same(html: string, step: Step, world: World = {}) {
++  const before = await run(html, step, world, 'old');
++  const after = await run(html, step, world, 'new');
++  expect(after.shots).toEqual(before.shots);
++  return { ...after, oldNames: before.names, text: JSON.stringify(after.shots) };
++}
++
++export const el = <T extends HTMLElement = HTMLInputElement>(selector: string): T => {
++  const found = document.querySelector<T>(selector);
++  if (!found) throw new Error(`${selector} 이 없다`);
++  return found;
++};
++export const press = (selector: string) => el(selector).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
++export const tell = (selector: string, kind: string) => el(selector).dispatchEvent(new Event(kind, { bubbles: true, cancelable: true }));
++export function put(selector: string, value: string, kind = 'input'): void {
++  el(selector).value = value;
++  tell(selector, kind);
++}
++/** 체크 칸을 누른 것처럼 값을 바꾸고 알린다. */
++export function tick(selector: string, on: boolean): void {
++  el(selector).checked = on;
++  tell(selector, 'change');
++}
++
++const box = (id: string, value = '') => `<input id="${id}" value="${value}">`;
++export interface Paper { id?: number; draft?: boolean; enabled?: boolean; tab?: 'active' | ''; items?: string; more?: string }
++
++/** 주문서 화면. 이 몫이 만지는 칸을 모두 둔다. */
++export const paper = ({ id = 7, draft = false, enabled = true, tab = 'active', items = '', more = '' }: Paper = {}) => `
++<div id="erp-order-config" data-order-id="${id}" data-erp-order-enabled="${enabled}" data-erp-order-draft-mode="${draft}"></div>
++<button id="erp-order-tab" class="${tab}"></button>
++<div id="erp-order">
++  ${['customer-name', 'customer-phone', 'phone-note', 'address', 'address-note', 'manager', 'measurement-date', 'measurement-note',
++    'construction-date', 'construction-note', 'deposit-amount', 'discount-amount', 'balance-note', 'cash-receipt', 'orderer', 'received-date', 'partner-load-date'].map((name) => box(`erp-${name}`)).join('')}
++  ${['received', 'measurement', 'construction'].map((name) => `${box(`erp-${name}-time`)}<select id="erp-${name}-time-select"><option value=""></option><option value="09:00">09:00</option><option value="09:30">09:30</option></select>`).join('')}
++  <button id="erp-measurement-date-open"></button><button id="erp-construction-date-open"></button>
++  <input type="checkbox" id="erp-orderer-direct"><select id="erp-orderer-select"><option value=""></option><option value="라홈">라홈</option><option value="다른곳">다른곳</option></select>
++  <select id="erp-workflow-stage"><option value=""></option><option value="RECEIVED">접수</option><option value="HAPPYCALL">해피콜</option><option value="MEASURE">실측</option></select>
++  <input type="checkbox" id="erp-factory2"><input type="checkbox" id="erp-regional-order"><input type="checkbox" id="erp-urgent-flag"><input id="erp-urgent-reason">
++  <div id="erp-regional-construction-type-wrap"><select id="erp-regional-construction-type"><option value=""></option><option value="하우드 시공">하우드 시공</option><option value="협력사 시공">협력사 시공</option></select></div>
++  <textarea id="erp-construction-workers"></textarea><textarea id="erp-free-input"></textarea>
++  <div id="erp-items">${items}</div><button id="erp-add-item-btn"></button><button id="erp-save-btn"></button><button id="erp-load-btn"></button>
++  <span id="erp-status-text"></span><div id="erp-attachments-list"></div>
++  <input type="file" id="erp-attachments-input"><input type="file" id="erp-attachments-gallery-input"><button id="erp-attachments-upload-btn"></button>
++  <button id="erp-gen-text-btn"></button><textarea id="erp-conversion-text"></textarea><button id="erp-copy-text-btn"></button>
++  <button id="erp-channeltalk-push-btn" class="btn btn-primary">영발</button><button id="erp-channeltalk-push-drawing-btn" class="btn btn-warning">발주</button>
++  <button id="erp-channeltalk-push-as-btn" class="foms-btn foms-btn--secondary">AS</button><button id="erp-channeltalk-push-measure-btn" class="btn">실측방</button>
++  <button id="erp-channeltalk-push-picker-btn" class="erp-mobile-push-btn--pastel">PUSH</button>
++  <div id="erp-order-measurement-panel"></div>
++</div>
++<div id="erpChannelPushResendModal"><b id="erp-channel-push-resend-title"></b><textarea id="erp-channel-push-resend-note"></textarea><button id="erp-channel-push-resend-send-btn"></button></div>
++<div id="erpChannelPushPickerModal"><button data-erp-push-kind="drawing"></button><button data-erp-push-kind="as"></button></div>${more}`;
+diff --git a/tests/frontend/order_edit/e3-8.test.ts b/tests/frontend/order_edit/e3-8.test.ts
+new file mode 100644
+index 000000000..cc4a45216
+--- /dev/null
++++ b/tests/frontend/order_edit/e3-8.test.ts
+@@ -0,0 +1,556 @@
++/** 주문서 올리기 · 보낼 글 · 채널톡 전송 · 실측 일정이 옛 스크립트와 같은지 본다. */
++import { expect, it, vi } from 'vitest';
++import { asked } from './old-shared';
++import { calendarOf, el, oldParts, paper, press, put, same, tell, tick, type Desk, type World } from './e3-8-both';
++
++const last = <T>(all: T[]): T | undefined => all[all.length - 1];
++const sheet = (more: Record<string, unknown> = {}) => ({
++  parties: { orderer: { name: '라홈' }, customer: { name: '홍길동', phone: '010-0000-0000' }, manager: { name: '김철수' } },
++  site: { address_full: '서울 어딘가 1' }, workflow: { stage: 'MEASURE' },
++  schedule: { measurement: { date: '2026-03-10', time: '09:00' }, construction: { date: '2026-03-20' } },
++  items: [{ product_name: '붙박이장', spec_width: '2400', spec_depth: '600', spec_height: '2300', price: 1000000 }],
++  payment: { deposit_amount: 100000 },
++  ...more,
++});
++const answer = (more: Record<string, unknown> = {}) => ({ success: true, mutation_version: 3, structured_data: sheet(more) });
++const UPLOAD = { fomsUploadOrderAttachmentsBatch: async (given: object) => { asked.push(['올림', Object.keys(given).sort()]); return { successCount: 1, failures: [] }; } };
++const LOADED: World = { answers: { '/structured': answer() } };
++const opened = async (desk: Desk) => { desk.ready(); await desk.settle(); desk.shot('열림'); };
++/** 화면을 연 다음에 할 일만 적는다. */
++const then = (step: (desk: Desk) => unknown) => async (desk: Desk) => { await opened(desk); asked.length = 0; await step(desk); };
++
++it('저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다', async () => {
++  const { text, names, oldNames } = await same(paper(), opened, LOADED);
++  expect(text).toContain('홍길동');
++  expect(oldNames.filter((name) => !names.includes(name))).toEqual([]);
++});
++
++it('서버가 화면에 넣어 둔 주문은 다시 받지 않는다', async () => {
++  const boot = `<script type="application/json" id="erp-order-bootstrap">${JSON.stringify(answer())}</script>`;
++  await same(paper({ more: boot }), opened, LOADED);
++});
++
++it('새 주문 · 탭이 닫힌 주문 · 주문서를 쓰지 않는 화면 · 주문서가 없는 화면', async () => {
++  for (const html of [paper({ id: 0, draft: true }), paper({ id: 0 }), paper({ tab: '' }), paper({ enabled: false }), '<p>다른 화면</p>',
++    '<div id="erp-order-config" data-order-id="7" data-erp-order-enabled="true" data-erp-order-draft-mode="false"></div>']) {
++    await same(html, opened, LOADED);
++  }
++});
++
++it('탭 단추 없이 주문서만 펴져 있어도 받는다', async () => {
++  for (const shown of ['active', 'show', '']) await same(paper({ tab: '' }).replace('<div id="erp-order">', `<div id="erp-order" class="${shown}">`), opened, LOADED);
++});
++
++it('문서를 읽는 중이면 다 읽은 뒤에 붙인다', async () => {
++  const { shots } = await same(paper(), opened, { ...LOADED, loading: true });
++  expect(shots[0]?.html).not.toContain('data-erp-order-mounted');
++});
++
++it('답이 오지 않아도 주문서는 보인다', async () => {
++  const world: World = { answers: { '/structured': () => new Promise(() => undefined) } };
++  const { shots } = await same(paper(), async (desk) => { desk.ready(); await desk.settle(3100); desk.shot('기다림'); }, world);
++  expect(last(shots)?.html).toContain('data-erp-ready="1"');
++});
++
++const back = then(async (desk) => {
++  put('#erp-customer-name', '적던 이름');
++  tell('#erp-order-tab', 'shown.bs.tab');
++  await desk.settle();
++});
++
++it('주문 탭으로 돌아오면 다시 받고, 고치던 것이 있으면 그대로 둔다', async () => {
++  for (const dirty of [true, false]) {
++    const page = { fomsErpAutosave: { isDirty: () => dirty, recaptureBaseline: () => { asked.push(['기준 다시 잡음']); } } };
++    const { text } = await same(paper(), back, { ...LOADED, page });
++    expect(text.includes('기준 다시 잡음')).toBe(!dirty);
++  }
++  await same(paper(), back, LOADED);
++});
++
++it('새 주문 탭으로 돌아오면 접수 시각을 지금으로 맞춘다', async () => {
++  const later = then(async (desk) => { await desk.settle(3600000); tell('#erp-order-tab', 'shown.bs.tab'); await desk.settle(); });
++  const { shots } = await same(paper({ id: 0, draft: true }), later);
++  expect(last(shots)?.cells.find(([id]: unknown[]) => id === 'erp-received-date')?.[1]).toBe('2026-03-05');
++  await same(paper({ id: 0, draft: true }), then(async (desk) => {
++    el('#erp-workflow-stage').value = 'HAPPYCALL';
++    tell('#erp-order-tab', 'shown.bs.tab');
++    await desk.settle();
++  }));
++});
++
++it('첨부를 고르거나 올리기 단추를 누른다', async () => {
++  await same(paper(), then(async (desk) => {
++    press('#erp-attachments-upload-btn');
++    await desk.settle();
++    for (const id of ['#erp-attachments-input', '#erp-attachments-gallery-input']) {
++      tell(id, 'change');
++      Object.defineProperty(el(id), 'files', { configurable: true, value: [new File(['글'], '도면.png', { type: 'image/png' })] });
++      tell(id, 'change');
++      await desk.settle();
++      desk.shot(id);
++    }
++  }), { ...LOADED, page: UPLOAD });
++});
++
++it('품목을 더하고 저장하고 다시 불러온다', async () => {
++  const steps = then(async (desk) => {
++    press('#erp-add-item-btn');
++    desk.shot('더함');
++    for (const kind of ['mouse', 'touch']) {
++      const down = Object.assign(new Event('pointerdown', { cancelable: true }), { pointerType: kind });
++      el('#erp-save-btn').dispatchEvent(down);
++      asked.push(['막음', kind, down.defaultPrevented]);
++    }
++    press('#erp-save-btn');
++    await desk.settle();
++    desk.shot('저장');
++    press('#erp-load-btn');
++    await desk.settle();
++  });
++  await same(paper(), steps, LOADED);
++  const desk = { isActive: () => true, selectItem: (at: number) => { asked.push(['품목 고름', at]); }, init: () => { asked.push(['품목 준비']); }, refresh: () => { asked.push(['품목 다시 그림']); } };
++  const { text } = await same(paper(), steps, { ...LOADED, page: { ErpItemsMasterDetail: desk } });
++  expect(text).toContain('품목 고름');
++  await same(paper().replace('id="erp-items"', 'id="other"'), async (d) => { d.ready(); press('#erp-add-item-btn'); await d.settle(); }, { answers: { '/structured': { success: false } } });
++});
++
++it('이미 그려진 품목이 있으면 빈 줄을 더하지 않는다', async () => {
++  await same(paper({ id: 0, draft: true, items: '<div class="erp-item-row"></div>' }), opened);
++});
++
++it('발주사를 고르거나 직접 적는다', async () => {
++  for (const html of [paper(), paper({ id: 0, draft: true })]) {
++    await same(html, then((desk) => {
++      put('#erp-orderer-select', '다른곳', 'change'); desk.shot('고름');
++      put('#erp-orderer-select', '라홈', 'change'); desk.shot('되돌림');
++      tick('#erp-orderer-direct', true); desk.shot('직접');
++      put('#erp-orderer', '새 발주사'); desk.shot('적음');
++      put('#erp-orderer', '라홈', 'change');
++    }), LOADED);
++  }
++});
++
++const PAGE = {
++  erpInvalidateEstimateCache: () => { asked.push(['견적 버림']); },
++  erpApplyEstimateFactory2Variant: (on: boolean) => { asked.push(['견적 회사', on]); },
++};
++
++it('견적 회사와 지방주문을 켜고 끌 때 묻고, 아니라고 하면 되돌린다', async () => {
++  for (const say of [[true, true, true, true], [false, false], [true, false, true, true], [true, true, false]]) {
++    await same(paper(), then((desk) => {
++      for (const on of [true, false]) {
++        tick('#erp-factory2', on); desk.shot(`회사 ${on}`);
++        tick('#erp-regional-order', on); desk.shot(`지방 ${on}`);
++      }
++      tick('#erp-orderer-direct', true);
++      tell('#erp-customer-name', 'change');
++    }), { ...LOADED, say, page: PAGE });
++  }
++  await same(paper(), then(() => { tick('#erp-factory2', true); }), LOADED);
++});
++
++it('지방주문을 켤 때 담당자가 이미 양산지사면 묻지 않는다', async () => {
++  const { text } = await same(paper(), then((desk) => {
++    el('#erp-manager').value = '김철수, 양산지사';
++    tick('#erp-regional-order', true);
++    desk.shot('그대로');
++  }), LOADED);
++  expect(text).not.toContain('담당자를 양산지사로');
++  await same(paper().replace('id="erp-manager"', 'id="other"'), then(() => { tick('#erp-regional-order', true); }), { answers: { '/structured': { success: false } } });
++});
++
++it('협력사 시공을 고르면 시공 담당자에 양산지사를 더한다', async () => {
++  await same(paper(), then((desk) => {
++    const kinds = (name: string) => {
++      put('#erp-regional-construction-type', '협력사 시공', 'change'); desk.shot(name);
++      put('#erp-regional-construction-type', '하우드 시공', 'change'); desk.shot(`${name} 끔`);
++    };
++    document.addEventListener('input', (event) => { asked.push(['고침', (event.target as Element).id]); }, { once: true });
++    kinds('빈 칸');
++    kinds('이미 있음');
++    el('#erp-construction-workers').value = '이영희'; kinds('한 사람');
++    el('#erp-construction-workers').value = '이영희';
++    el('#erp-construction-workers').readOnly = true; kinds('잠김');
++  }), LOADED);
++});
++
++it('금액을 적으면 남은 금액을 다시 셈한다', async () => {
++  await same(paper(), then((desk) => {
++    for (const id of ['deposit', 'discount']) { put(`#erp-${id}-amount`, '250000'); tell(`#erp-${id}-amount`, 'blur'); desk.shot(id); }
++  }), LOADED);
++});
++
++it('달력에 건수를 붙이고 단추로 연다', async () => {
++  const counts = '/erp/dashboard/construction-day-counts';
++  const day = { success: true, data: { days: { '2026-03-05': 2 }, measure_days: { '2026-03-05': 4 } } };
++  const failing = () => Promise.reject(new Error('끊김'));
++  const steps = then(async (desk) => {
++    for (const id of ['erp-measurement-date', 'erp-construction-date']) {
++      const calendar = calendarOf(id);
++      for (const name of ['onReady', 'onOpen', 'onMonthChange', 'onYearChange']) { calendar.options?.[name]?.([], '', calendar); await desk.settle(); }
++      calendar.currentMonth = 10;
++      calendar.options?.onOpen?.([], '', calendar);
++      await desk.settle();
++      for (const at of [5, 6]) {
++        const cell = Object.assign(document.createElement('i'), { dateObj: new Date(2026, 2, at) });
++        calendar.options?.onDayCreate?.([], '', calendar, cell);
++        document.body.append(cell);
++      }
++      press(`#${id}-open`);
++      desk.shot(id);
++      el(`#${id}`).value = '2026-03-12';
++      calendar.options?.onChange?.();
++      desk.shot(`${id} 고름`);
++      put(`#${id}`, ''); desk.shot(`${id} 비움`);
++      put(`#${id}`, '2026-03-12', 'change');
++    }
++    tell('#erp-order-tab', 'shown.bs.tab');
++    await desk.settle();
++    press('#erp-measurement-date-open');
++  });
++  for (const given of [[day], [{ success: false }, day], [failing, day], [null, day], [{ success: true }]]) {
++    await same(paper(), steps, { answers: { '/structured': answer(), [counts]: given } });
++  }
++  await same(paper({ id: 0, draft: true }), steps, { answers: { [counts]: day } });
++});
++
++it('달력을 쓸 수 없거나 칸이 없어도 멈추지 않는다', async () => {
++  for (const page of [{ flatpickr: undefined }, { ErpDateMulti: undefined }, { ErpDateMulti: { attach: () => undefined } }]) {
++    await same(paper(), then((desk) => {
++      press('#erp-measurement-date-open'); put('#erp-measurement-date', '2026-03-12');
++      desk.shot('적음');
++    }), { ...LOADED, page });
++  }
++  await same(paper({ id: 0, draft: true }).replace('id="erp-measurement-date"', 'id="other"'), opened);
++});
++
++it('품목 줄의 날짜 칸에도 달력을 붙인다', async () => {
++  const row = (page?: World['page']) => same(paper(), then(() => {
++    const line = document.createElement('div');
++    line.innerHTML = '<input class="erp-item-date-multiple"><input class="erp-item-date-multiple"><input>';
++    (Reflect.get(window, 'erpInitFlatpickrForItemRow') as (one: Element) => void)(line);
++  }), page ? { ...LOADED, page } : LOADED);
++  await row();
++  await row({ flatpickr: undefined });
++});
++
++const CASES = [
++  { scope_label: '지방', region_label: '부산', time: '09:00', customer_name: '홍길동', address: '부산 <1>' },
++  { scope_label: '지방', region_label: '부산' }, { scope_label: '지방', region_label: '대구', customer_name: '이영희' },
++  { region_label: '대구' }, {}, { scope_label: '수도권', region_label: '서울', time: '10:00' },
++];
++const DAYS = {
++  success: true, panel_dates: [
++    { date: '2026-03-05', day_label: '목', count: 6, count_regional: 4, count_metro: 2, is_today: true, cases: CASES },
++    { date: '2026-03-07', day_label: '토', is_weekend: true, cases: [] }, { date: '2026-03-08', day_label: '일', is_weekend: true, is_holiday: true },
++    { date: '', day_label: '<없음>' },
++  ],
++};
++const row = (at: number) => `.measurement-panel-item:nth-child(${at}) .erp-scheduler-panel-row`;
++const key = (name: string) => new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
++
++it('실측 일정을 그리고 날짜를 누르면 그날 목록을 창으로 띄운다', async () => {
++  const { text } = await same(paper(), then((desk) => {
++    document.addEventListener('keydown', (event) => { asked.push(['막음', event.key, event.defaultPrevented]); });
++    press(row(1)); desk.shot('띄움');
++    press('.erp-measure-day-modal__dialog'); desk.shot('안쪽');
++    press('.erp-measure-day-modal .btn-close'); desk.shot('닫음');
++    el(row(2)).dispatchEvent(key('Tab')); desk.shot('다른 글쇠');
++    el(row(2)).dispatchEvent(key('Enter')); desk.shot('빈 날');
++    document.addEventListener('keydown', (event) => { asked.push(['글쇠', event.key]); });
++    document.body.dispatchEvent(key('a')); document.body.dispatchEvent(key('Escape')); document.body.dispatchEvent(key('Escape')); desk.shot('글쇠로 닫음');
++    el(row(3)).dispatchEvent(key(' ')); press('.erp-measure-day-modal__backdrop'); desk.shot('바깥');
++    press(row(4));
++  }), { answers: { '/structured': answer(), '/measurement/summary': DAYS } });
++  expect(text).toContain('시간미정');
++});
++
++it('고른 날짜를 일정에 표시한다', async () => {
++  const world: World = { answers: { '/measurement/summary': DAYS } };
++  const html = paper({ id: 0, draft: true });
++  await same(html.replace('id="erp-order-measurement-panel"', 'id="erp-order-measurement-panel" data-selected-date=" 2026-03-07 "'), opened, world);
++  const pick = then(async (desk) => {
++    calendarOf('erp-measurement-date').selectedDates = [new Date(2026, 2, 8)];
++    tell('#erp-order-tab', 'shown.bs.tab');
++    await desk.settle();
++  });
++  const { shots } = await same(html, pick, world);
++  expect(last(shots)?.html).toMatch(/is-selected" data-date="2026-03-08"/);
++  const both = await same(html.replace('id="erp-order-measurement-panel"', 'id="erp-order-measurement-panel" data-selected-date="2026-03-07"'), pick, world);
++  expect(last(both.shots)?.html).toMatch(/is-selected" data-date="2026-03-07"/);
++});
++
++it('실측 일정을 받지 못하면 그렇다고 적는다', async () => {
++  for (const given of [{ success: false }, { success: true }, null, () => Promise.reject(new Error('끊김'))]) {
++    await same(paper(), opened, { answers: { '/structured': answer(), '/measurement/summary': given } });
++  }
++  await same(paper().replace('id="erp-order-measurement-panel"', 'id="other"'), then((desk) => desk.settle(61000)), LOADED);
++});
++
++it('30초마다 다시 받고 가려진 탭에서는 받지 않는다', async () => {
++  const { shots } = await same(paper(), then(async (desk) => {
++    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
++    await desk.settle(30000); desk.shot('가림');
++    document.dispatchEvent(new Event('visibilitychange')); desk.shot('가려짐');
++    hidden.mockReturnValue('visible');
++    document.dispatchEvent(new Event('visibilitychange')); await desk.settle(); desk.shot('돌아옴');
++    await desk.settle(30000); desk.shot('30초');
++    document.querySelector('#erp-order-measurement-panel')?.remove();
++    document.dispatchEvent(new Event('visibilitychange'));
++    await desk.settle(90000);
++  }), { answers: { '/structured': answer(), '/measurement/summary': DAYS } });
++  expect(last(shots)?.asked).toHaveLength(2);
++});
++
++const FULL = sheet({
++  notes: { phone_note: '문자만', address_note: '뒷문', measurement_note: '오전', construction_note: '사다리' }, flags: { factory2: true },
++  items: [
++    { product_name: '붙박이장', spec_width: '2400', spec_depth: '600', spec_height: '2300', internal: '선반', color: '흰색', option_detail: '거울', handle: '은색', misc: '없음', price: 1000000, extra_input: '첫 줄\n\n둘째 줄' },
++    {}, { product_name: '화장대', price: 300000 },
++  ],
++  payment: { deposit_amount: 100000, discount_amount: 50000, balance_note: '현장', cash_receipt: '010-0000-0000', balance_confirmed: true, free_input: '배송비 30000' },
++});
++const say = (id: string, value: string) => { el(id).value = value; };
++
++it('주문을 보낼 글로 바꾼다', async () => {
++  const { shots } = await same(paper(), then((desk) => {
++    press('#erp-gen-text-btn'); desk.shot('처음');
++    say('#erp-measurement-date', '2026-03-10, 2026-03-11, 미정'); say('#erp-construction-date', ''); say('#erp-partner-load-date', '2026-03-19');
++    el('#erp-regional-order').checked = true; say('#erp-regional-construction-type', '협력사 시공');
++    say('#erp-orderer-select', ''); say('#erp-cash-receipt', '');
++    press('#erp-gen-text-btn'); desk.shot('고침');
++    for (const id of ['erp-measurement-date', 'erp-measurement-note', 'erp-manager', 'erp-deposit-amount']) say(`#${id}`, '');
++    el('#erp-factory2').checked = false; say('#erp-measurement-time-select', ''); say('#erp-measurement-time', '');
++    press('#erp-gen-text-btn');
++  }), { answers: { '/structured': { success: true, structured_data: FULL } } });
++  expect(JSON.stringify(shots[2]?.cells)).toContain('★★');
++  await same(paper(), then(() => press('#erp-gen-text-btn')), LOADED);
++  await same(paper({ id: 0, draft: true }), then(() => press('#erp-gen-text-btn')));
++});
++
++it('잔금 단추가 켜져 있으면 확인됐다고 적는다', async () => {
++  const button = (inside: string) => paper({ more: `<button class="erp-payment-confirm-btn" data-payment-type="balance" ${inside}</button>` });
++  for (const inside of ['data-confirmed="1">', '><img class="erp-custom-payment-icon erp-custom-payment-confirmed">', '><img class="erp-custom-payment-icon">', '>']) {
++    await same(button(inside), then(() => press('#erp-gen-text-btn')), LOADED);
++  }
++});
++
++it('보낼 글을 복사한다', async () => {
++  const pasted = (work: unknown) => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: work }); };
++  const copies: [string, unknown, () => boolean][] = [
++    ['새 방법', { writeText: async (text: string) => { asked.push(['복사', text]); } }, () => true],
++    ['새 방법 막힘', { writeText: () => Promise.reject(new Error('막힘')) }, () => true],
++    ['둘 다 막힘', { writeText: () => Promise.reject(new Error('막힘')) }, () => { throw new Error('없음'); }],
++    ['옛 방법', undefined, () => true], ['옛 방법 안 됨', undefined, () => false], ['옛 방법 터짐', undefined, () => { throw new Error('없음'); }],
++  ];
++  for (const [name, clip, old] of copies) {
++    pasted(clip);
++    document.execCommand = (word) => { asked.push(['명령', word, el('#erp-conversion-text').selectionEnd]); return old(); };
++    const { shots } = await same(paper(), then(async (desk) => {
++      press('#erp-copy-text-btn'); await desk.settle(); desk.shot('빈 글');
++      say('#erp-conversion-text', '보낼 글'); press('#erp-copy-text-btn'); await desk.settle();
++    }), LOADED);
++    expect(last(shots)?.alerts, name).toHaveLength(1);
++  }
++  pasted(undefined);
++});
++
++const PUSH = '/api/channel/push-manual';
++const SENT = { success: true, base_mutation_version: 3, mutation_version: 4 };
++const BUTTONS = ['', '-drawing', '-measure', '-as'].map((name) => `#erp-channeltalk-push${name}-btn`);
++const pushing = (ids = BUTTONS, more?: (desk: Desk) => unknown) => then(async (desk) => {
++  for (const id of ids) {
++    press(id); desk.shot(`${id} 누름`);
++    await desk.settle(); desk.shot(`${id} 답`);
++    await more?.(desk);
++    await desk.settle(3100); desk.shot(`${id} 뒤`);
++  }
++});
++const world = (push: unknown, more: World = {}, order: Record<string, unknown> = {}): World =>
++  ({ ...more, answers: { '/structured': answer(order), [PUSH]: push as World['answers'] extends infer T ? T[keyof T] : never, ...more.answers } });
++
++it('채널톡으로 보내면 단추가 잠깐 바뀌었다가 돌아온다', async () => {
++  const asPush = async (given: unknown) => { asked.push(['AS 확인', given]); return SENT; };
++  const { text } = await same(paper(), pushing(), world(SENT, { page: { fomsConfirmAndSendAsPush: asPush } }));
++  expect(text).toContain('전송완료');
++  const pale = paper().replace('class="btn btn-primary"', 'class="btn"').replace('class="btn btn-warning"', 'class="erp-push-btn--drawing btn-warning"');
++  await same(pale, pushing(), world(SENT));
++});
++
++it('보내지 못하면 까닭을 알리고 단추를 되돌린다', async () => {
++  for (const push of [{ success: false, error: '방이 없습니다' }, { success: false, message: '쉬는 중' }, { success: false }, null, () => Promise.reject(new Error('끊김'))]) {
++    await same(paper(), pushing([BUTTONS[0]!]), world(push));
++  }
++  for (const result of [{ cancelled: true }, null, { success: false, error: '방이 없습니다' }, { success: false }]) {
++    await same(paper(), pushing([BUTTONS[3]!]), world(SENT, { page: { fomsConfirmAndSendAsPush: async () => result } }));
++  }
++  await same(paper(), pushing([BUTTONS[3]!]), world(SENT, { page: { fomsConfirmAndSendAsPush: () => Promise.reject(new Error('끊김')) } }));
++});
++
++const NOTE = { success: false, error: '재전송 시 변경 내용을 입력해주세요.' };
++const writeNote = (text: string) => async (desk: Desk) => {
++  say('#erp-channel-push-resend-note', text);
++  press('#erp-channel-push-resend-send-btn');
++  await desk.settle();
++  desk.shot('적음');
++};
++const SENT_BEFORE = { channeltalk_push: { pushed: true } };
++
++it('다른 사람이 먼저 보냈으면 바뀐 내용을 받아 한 번만 다시 보낸다', async () => {
++  const { text } = await same(paper(), pushing([BUTTONS[0]!, BUTTONS[0]!], writeNote('문 색을 바꿈')), world([NOTE, SENT]));
++  expect(text).toContain('change_note');
++  await same(paper(), pushing([BUTTONS[0]!], writeNote('문 색을 바꿈')), world(NOTE));
++  await same(paper(), pushing([BUTTONS[0]!], () => { el('#erpChannelPushResendModal').dispatchEvent(new Event('hidden.bs.modal')); }), world(NOTE));
++  await same(paper(), pushing([BUTTONS[0]!], writeNote('문 색을 바꿈')), world(SENT, {}, SENT_BEFORE));
++});
++
++// 저장 요청은 누른 그 자리가 아니라 조금 뒤에 나가므로, 누른 자리에서는 알림 글과 단추만 견준다.
++const saving = then(async (desk) => {
++  press(BUTTONS[0]!);
++  const pressed = document.createElement('p');
++  pressed.textContent = `누름: ${el('#erp-status-text').textContent} ${el(BUTTONS[0]!).outerHTML}`;
++  document.body.append(pressed);
++  await desk.settle(); desk.shot('답');
++  await desk.settle(3100);
++});
++
++it('저장하지 않은 것이 있으면 저장한 다음에 보낸다', async () => {
++  for (const saved of [{ success: true, mutation_version: 5 }, { success: false, error: '저장 안 됨' }]) {
++    const page = { fomsErpAutosave: { isDirty: () => true } };
++    const { text } = await same(paper(), saving, world(SENT, { page, answers: { '/structured': [answer(), saved] } }));
++    expect(text).toContain('누름: 저장 중...');
++    expect(text.includes('push-manual')).toBe(saved.success);
++  }
++  await same(paper({ id: 0, draft: true }), saving, world(SENT));
++  await same(paper({ id: 7, draft: true }), saving, world(SENT));
++});
++
++it('저장한 것으로 보고 이어 보낼 때도 저장된 주문이어야 한다', async () => {
++  const again = (html: string, hide = false) => same(html, then(async (desk) => {
++    if (hide) el('#erp-conversion-text').remove();
++    const run = Reflect.get(window, 'erpRunChannelPush') as (...given: unknown[]) => Promise<unknown>;
++    for (const state of [{}, { changeNote: '문 색' }, { resendRecoveryUsed: true }]) {
++      void run(el('#erp-channeltalk-push-btn'), 'measurement', state).then((sent) => { asked.push(['돌려줌', sent]); });
++      await desk.settle(3100);
++      await writeNote('문 색을 바꿈')(desk);
++      await desk.settle(3100);
++    }
++  }), world(SENT));
++  await again(paper());
++  await again(paper({ id: 0, draft: true }));
++  await again(paper(), true);
++});
++
++it('휴대폰에서는 어디로 보낼지 먼저 고른다', async () => {
++  const pick = (choose: () => void) => pushing(['#erp-channeltalk-push-picker-btn'], async (desk) => { choose(); await desk.settle(); desk.shot('고름'); });
++  await same(paper(), pick(() => press('[data-erp-push-kind="drawing"]')), world(SENT));
++  await same(paper(), pick(() => { el('#erpChannelPushPickerModal').dispatchEvent(new Event('hidden.bs.modal')); }), world(SENT));
++});
++
++it('본문을 새것으로 바꾸면 새 주문서를 한 번만 묶는다', async () => {
++  const { shots } = await same(paper(), then(async (desk) => {
++    press(row(1));
++    await desk.swap(paper({ id: 8 })); desk.shot('새 본문');
++    press('#erp-gen-text-btn'); press('#erp-channeltalk-push-btn'); await desk.settle(); desk.shot('보냄');
++    press(row(2)); desk.shot('일정');
++    tick('#erp-factory2', true);
++    await desk.settle(30000); desk.shot('30초');
++    await desk.swap('<p>다른 화면</p>'); await desk.settle(60000); desk.shot('떠남');
++    await desk.swap(paper());
++  }), world(SENT, { answers: { '/measurement/summary': DAYS } }));
++  expect(last(shots)?.html).toContain('홍길동');
++});
++
++it('떠 있는 실측 창은 본문을 바꿔도 남아서 닫힌다', async () => {
++  await same(paper(), then(async (desk) => {
++    press(row(1));
++    const open = el('#erp-measurement-day-modal');
++    const waiting = desk.swap(paper({ id: 8 }));
++    document.body.append(open);
++    await waiting;
++    desk.shot('남음');
++    press('.erp-measure-day-modal .btn-close'); desk.shot('닫음');
++    press(row(1)); desk.shot('다시');
++    document.body.dispatchEvent(key('Escape'));
++  }), { answers: { '/structured': answer(), '/measurement/summary': DAYS } });
++});
++
++it('보내는 중에 다른 주문으로 갔다가 돌아온다', async () => {
++  let finish: () => void = () => undefined;
++  const slow = () => new Promise<void>((done) => { finish = done; });
++  await same(paper(), then(async (desk) => {
++    press(BUTTONS[0]!); await desk.settle();
++    await desk.swap(paper({ id: 8 })); desk.shot('다른 주문');
++    finish(); await desk.settle(); desk.shot('늦은 답');
++    await desk.swap(paper()); await desk.settle(3100);
++    press(BUTTONS[0]!); await desk.settle(); finish();
++  }), world(slow));
++});
++
++it('품목이 둘인데 하나만 적었거나, 규격을 한 칸에 적었거나, 잔금이 없을 때의 보낼 글', async () => {
++  const item = { product_name: '붙박이장', spec_width: '2400', price: 100000 };
++  const paid = { payment: { deposit_amount: 100000, cash_receipt: '010-0000-0000' } };
++  for (const more of [{ items: [item, {}] }, { items: [item], ...paid }, { items: [item, item], ...paid }]) {
++    await same(paper(), then(() => {
++      press('#erp-gen-text-btn');
++    }), { answers: { '/structured': answer(more) } });
++  }
++  const { shots } = await same(paper(), then(() => {
++    el<HTMLElement>('.erp-item-row').insertAdjacentHTML('beforeend', '<input data-erp="spec" value="3자 반">');
++    press('#erp-gen-text-btn');
++  }), LOADED);
++  expect(JSON.stringify(last(shots)?.cells)).toContain('규 격 : 3자 반');
++});
++
++it('화면이 두 번 그려진 다음에 주문을 받는다', async () => {
++  const { shots } = await same(paper(), async (desk) => {
++    desk.ready();
++    for (const ms of [0, 10, 10, 10, 10, 10]) { await desk.settle(ms); desk.shot(`${ms}`); }
++  }, LOADED);
++  const at = shots.map((shot) => JSON.stringify(shot.asked).includes('/structured'));
++  expect(at.slice(1, 7)).toEqual([false, false, false, false, true, true]);
++});
++
++it('붙이다가 멈춰도 3초 뒤에는 주문서를 보여 준다', async () => {
++  const page = { ErpDateMulti: { attach: () => { throw new Error('달력 고장'); } } };
++  const { shots } = await same(paper(), async (desk) => {
++    try { desk.ready(); } catch (error) { asked.push(['터짐', String(error)]); }
++    for (const ms of [2900, 200]) { await desk.settle(ms); desk.shot(`${ms}`); }
++  }, { ...LOADED, page, loading: true });
++  expect(shots.slice(1, 3).map((shot) => shot.html.includes('data-erp-ready="1"'))).toEqual([false, true]);
++});
++
++it('첨부를 받으면 품목 줄에도 사진을 넣는다', async () => {
++  const attachments = [{ id: 5, category: 'measurement', filename: '실측.png', file_type: 'image', view_url: '/가짜/5', item_index: 0 }];
++  const { shots } = await same(paper(), opened, { answers: { ...LOADED.answers, '/attachments': { success: true, attachments } } });
++  expect(last(shots)?.html).toContain('실측.png');
++});
++
++it('새 주문 탭으로 돌아오면 고른 파일은 비우고 고른 단계는 둔다', async () => {
++  for (const stage of ['MEASURE', 'HAPPYCALL', 'RECEIVED', '']) {
++    await same(paper({ id: 0, draft: true }), then(async (desk) => {
++      say('#erp-workflow-stage', stage);
++      Object.defineProperty(el('#erp-attachments-input'), 'value', { configurable: true, get: () => '도면.png', set: (next: string) => { asked.push(['파일 칸', next]); } });
++      tell('#erp-order-tab', 'shown.bs.tab');
++      await desk.settle();
++    }));
++  }
++});
++
++it('여러 줄 칸은 처음부터 글 길이에 맞춘다', async () => {
++  const { shots } = await same(paper({ id: 0, draft: true }).replace('id="erp-free-input"', 'id="erp-free-input" class="erp-autosize-textarea"'), opened);
++  expect(last(shots)?.html).toContain('data-erp-autosize-bound="1"');
++});
++
++it('글 조각을 다루는 일은 옛것과 같은 답을 준다', async () => {
++  const parts = await import('../../../frontend/order_edit/shared/message-parts');
++  const names = ['erpHasConversionTextValue', 'erpSliceConversionTextForChannelPush', 'erpFormatConversionDateToKorean'] as const;
++  const old = oldParts([...names, 'erpAppendConversionFreeInputBlock', 'erpAppendConversionTextLine']);
++  const texts = [null, undefined, '', '  ', '\n', '★★', '★★\n실측일 : 3월 1일\n시   간 : 09:00', '실측일: 1\n시 간 : 오전\n시간 : 오후\n고객명 : 홍길동',
++    ' ★★ \n\n고객명 : 홍길동\n주소 특이사항 : 뒷문\n시공시간 : 09:00', '2026-03-10', '2026-03-10,, 미정', ',', '첫 줄\r\n\r\n 둘째 줄 \r셋째', '배송비 30000\n\n사다리'];
++  for (const text of texts) {
++    for (const name of names) expect([name, text, parts[name](text)]).toEqual([name, text, old[name]?.(text)]);
++    expect(parts.erpAppendConversionFreeInputBlock('앞\n', text)).toBe(old.erpAppendConversionFreeInputBlock?.('앞\n', text));
++    expect(parts.erpAppendConversionTextLine('앞\n', '이름', text)).toBe(old.erpAppendConversionTextLine?.('앞\n', '이름', text));
++  }
++});
