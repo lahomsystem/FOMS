@@ -170,7 +170,7 @@ index 14941e5d7..1c51940cb 100644
 +  return prev && prev.classList.contains('grip-container') ? prev : null;
  }
 diff --git a/frontend/order_edit/estimate/columns.ts b/frontend/order_edit/estimate/columns.ts
-index 8605e0ad9..54ac17acf 100644
+index 8605e0ad9..a64d32151 100644
 --- a/frontend/order_edit/estimate/columns.ts
 +++ b/frontend/order_edit/estimate/columns.ts
 @@ -1,6 +1,7 @@
@@ -238,7 +238,7 @@ index 8605e0ad9..54ac17acf 100644
    if (resetBound) return;
    const btn = document.getElementById('btn-est-reset-column-widths');
    if (!btn) return;
-@@ -123,7 +125,7 @@ function bindResetButton(table) {
+@@ -123,12 +125,12 @@ function bindResetButton(table) {
    resetBound = true;
  }
  
@@ -247,6 +247,12 @@ index 8605e0ad9..54ac17acf 100644
    const table = getTable();
    if (!table || !isEstimateDocumentVisible()) return false;
  
+   const nextMode = canUseDesktopResize() ? 'desktop' : 'static';
+-  if (!force && nextMode === lastViewportMode) {
++  if (nextMode === lastViewportMode) {
+     syncDesktopGripPositions();
+     return true;
+   }
 @@ -143,7 +145,7 @@ function syncViewportState(force) {
    return true;
  }
@@ -1885,7 +1891,7 @@ index 000000000..bf3905067
 +}
 diff --git a/frontend/order_edit/estimate/mobile-preview.ts b/frontend/order_edit/estimate/mobile-preview.ts
 new file mode 100644
-index 000000000..3853d6acd
+index 000000000..10a06ac3d
 --- /dev/null
 +++ b/frontend/order_edit/estimate/mobile-preview.ts
 @@ -0,0 +1,239 @@
@@ -2051,7 +2057,7 @@ index 000000000..3853d6acd
 +}
 +
 +function showImage(modalEl: HTMLElement, body: HTMLElement, dataUrl: string, { hint, filename }: PreviewOptions): void {
-+
++  if (!dataUrl) return;
 +  body.innerHTML = (hint ? `<p class="text-muted small text-center mb-2">${hint}</p>` : '')
 +    + `<img src="${dataUrl}" alt="견적서" class="img-fluid rounded erp-attachment-preview-img" draggable="false">`;
 +  ask<BindImageZoom>('fomsBindAttachmentPreviewImageZoom')?.(body, { ensureModalReset: ensureEstimatePreviewModalZoomReset });
