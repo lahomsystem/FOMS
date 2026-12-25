@@ -52,7 +52,7 @@ def naver_ingest_triage():
 
     2026-09-07: 전체 이력 탭은 ADMIN 외에 **회계팀·영업팀**도 연다
     (:func:`_can_view_history`). 운영 손잡이는 :func:`_is_ingest_admin` 이 계속 묶는다.
-    2026-11-11: CS 팀도 이력 탭을 열고 "지금 수집" 하나만 누른다(:func:`_can_run_now`).
+    2026-11-11: CS 팀도 이력 탭을 열고 "지금 수집" 하나만 누른다(:func:`can_run_ingest_now`).
     """
     db = get_db()
 

@@ -68,7 +68,7 @@ WORKBENCH_FILTERS = ("all", "place", "rel", "claim")
 LEGACY_TAB_FILTERS = {"place": "place", "claim": "claim"}
 
 #: 전체 내역 탭을 볼 수 있는 팀. 관리자는 팀과 상관없이 본다. 팀 코드는 ``foms.core.auth`` 의 ``TEAMS`` 와 같다.
-#: CS 팀은 이 탭의 "지금 수집"을 쓰기 때문에 들어 있다(:func:`_can_run_now`).
+#: CS 팀은 이 탭의 "지금 수집"을 쓰기 때문에 들어 있다(:func:`can_run_ingest_now`).
 HISTORY_VIEW_TEAMS = ("ACCOUNTING", "SALES", "CS")
 
 #: 팀으로 전체 내역을 열 수 있는 역할. 보기만 하는 역할(VIEWER)은 어느 팀이든 열지 못한다.

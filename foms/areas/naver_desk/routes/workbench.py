@@ -23,7 +23,8 @@ from foms.areas.naver.service.reject_templates import (
 from foms.areas.naver.service.repay_marks import DISCARDABLE_STATUSES
 from foms.areas.naver.service.repay_reconcile import attach_reconcile_plans
 from foms.areas.naver.service.return_reject import RETURN_REJECT_REASON_MAX
-from foms.areas.naver.service.run_view import _backfill_defaults, _can_run_now, _expiry_view, _watermark_view
+from foms.areas.naver.service.run_now_access import can_run_ingest_now
+from foms.areas.naver.service.run_view import _backfill_defaults, _expiry_view, _watermark_view
 from foms.areas.naver_desk.routes.history import _active_sort, _history_view
 from foms.areas.naver_desk.routes.viewer import (
     _active_filter,
@@ -59,7 +60,7 @@ from foms.areas.naver_desk.service.rows import (
 )
 from foms.areas.naver_desk.service.siblings import _claim_plan_view, _group_of_link
 from foms.areas.naver_desk.service.work_groups import _work_groups
-from foms.core.auth import login_required, role_required
+from foms.core.auth import current_user, login_required, role_required
 from foms.core.db import get_db
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.datetime_kst import format_datetime_kst
@@ -338,7 +339,7 @@ def _render_workbench(db) -> str:
     # 템플릿이 만료일 등록 · 소급 수집을 빼고, 그 라우트들도 ADMIN 전용 그대로다).
     ingest_admin = _is_ingest_admin()
     ingest_status = ({"watermark": _watermark_view(db), "expiry": _expiry_view(db)}
-                     if active_tab == "all" and (ingest_admin or _can_run_now()) else {})
+                     if active_tab == "all" and (ingest_admin or can_run_ingest_now(current_user())) else {})
     # 렌더 인자는 **먼저** 만든다 — 인자 식을 `render_template(...)` 괄호 안에 두면
     # 그 조회들이 전부 `wb_template` 으로 계상돼 "템플릿이 300ms" 라는 거짓 판정이 나온다
     # (2026-09-11 실측: 이력 탭 wb_template 173ms 인데 템플릿 안 마커 합은 6ms 였다).

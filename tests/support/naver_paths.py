@@ -25,6 +25,8 @@ _CODE: dict[str, CodePlace] = {
     "settle_local_locks": (_OLD + "settle_sync_lock:_LOCAL_LOCKS", ""),
     "settle_local_locks_guard": (_OLD + "settle_sync_lock:_LOCAL_LOCKS_GUARD", ""),
     "settle_unlock": (_OLD + "settle_sync_lock:_unlock", ""),
+    # 새 코드는 요청한 사람을 routes 에서 구해 can_run_ingest_now 에 바로 넘긴다.
+    "can_run_now": ("foms.web.admin.naver_ingest:_can_run_now", ""),
 }
 _PATCHES: dict[str, CodePlace] = {}
 _FILES: dict[str, FilePlace] = {}

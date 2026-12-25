@@ -7,9 +7,6 @@ import hashlib
 import json
 from typing import Any
 
-from flask import g
-
-from foms.areas.naver.service.run_now_access import can_run_ingest_now
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.areas.naver.service import app_expiry, backfill, watermark
 
@@ -121,16 +118,3 @@ def _dispatch_time_text(value: Any) -> str:
     if not text:
         return ""
     return format_datetime_kst(text, "%Y-%m-%d %H:%M") or text
-
-
-def _can_run_now() -> bool:
-    """"지금 수집" 단추 자격 — ADMIN, 또는 CS 팀 STAFF · MANAGER(2026-11-11 사용자 결정).
-
-    판정 정본은 :func:`~foms.services.integrations.naver_commerce.run_now_access.can_run_ingest_now`
-    하나다(정책 엔진 ``NAVER_INGEST_RUN`` 의 gate 와 같은 함수). 소급 수집 · 만료일 등록 ·
-    전체 다시 읽기는 계속 :func:`_is_ingest_admin` 이 묶는다.
-
-    Returns:
-        현재 사용자가 "지금 수집" 을 누를 수 있으면 True.
-    """
-    return can_run_ingest_now(getattr(g, "current_user", None))
