@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -9,7 +11,7 @@ import pytest
 
 from foms.platform import area_switch
 from tests.support import night_compare_checks
-from tools.cron import compare_areas, compare_areas_child, compare_areas_text
+from tools.cron import compare_areas, compare_areas_child, compare_areas_text, nightly
 
 ROOT = Path(__file__).resolve().parents[2]
 SLEEPER = """
@@ -47,6 +49,53 @@ def test_does_nothing_without_areas(monkeypatch, capsys, child) -> None:
     monkeypatch.setenv(compare_areas.AREAS_ENV, " , ")
     assert compare_areas.main() == 0
     assert "아무것도 하지 않음" in capsys.readouterr().out
+
+
+def test_web_switches_reach_only_the_child(monkeypatch, capsys, child) -> None:
+    child("""
+import os, pathlib, sys
+said = [os.environ.get("FOMS_MY_TASKS"), os.environ.get("CHANNEL_WAM_ENABLED"), [n for n in os.environ if n.startswith("WEB__")]]
+pathlib.Path(sys.argv[1], "old.error").write_text(repr(said))
+raise SystemExit(1)""")
+    monkeypatch.setenv("FOMS_MY_TASKS", "cron")
+    monkeypatch.setenv("WEB__FOMS_MY_TASKS", "web")
+    monkeypatch.setenv("WEB__CHANNEL_WAM_ENABLED", "1")
+    before = dict(os.environ)
+    assert compare_areas.main() == 1
+    assert capsys.readouterr().out == (
+        "웹 서버의 기능 스위치 2개를 함께 씀\n미리 견주기 completion: 견주지 못함 (['web', '1', []])\n")
+    assert dict(os.environ) == before
+
+    given = []
+
+    def runner(command, **options):
+        given.append(options.get("env"))
+        return subprocess.CompletedProcess(command, 0)
+
+    for step in nightly.NIGHTLY_STEPS:
+        nightly.run_step(step, runner)
+    assert given == [None] * len(nightly.NIGHTLY_STEPS)
+    assert dict(os.environ) == before
+
+
+@pytest.mark.parametrize("name", [
+    *compare_areas.DROPPED, "PGOPTIONS", "DATABASE_URL", "WD_CALCULATOR_DATABASE_URL", "SECRET_KEY", "PATH", "PYTHONPATH", "PGHOST",
+    "FOMS_SKIP_TEMPLATE_WARM", "FOMS_TEST_DATABASE_URL", "FOMS_CS_PC_SWITCH_TOKEN", "FOMS_DEV_SIGNING_SECRET", "FOMS_SIGNING_KEY_NEXT",
+    "FOMS_X_PASSWORD", "CHANNEL_ID", "CHANNEL_KEY_ENABLED",
+])
+def test_the_web_server_cannot_replace_what_protects_the_data(monkeypatch, name) -> None:
+    monkeypatch.setenv("SECRET_KEY", "own")
+    before = compare_areas.child_env()
+    monkeypatch.setenv(f"WEB__{name}", "from web")
+    assert compare_areas.child_env() == before
+
+
+def test_says_when_no_switch_came(monkeypatch, capsys, child) -> None:
+    child("raise SystemExit(1)")
+    monkeypatch.setenv("WEB__FOMS_MY_TASKS", "")
+    monkeypatch.setenv("WEB__DATABASE_URL", "x")
+    compare_areas.main()
+    assert capsys.readouterr().out.startswith("웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌\n미리 견주기 completion: ")
 
 
 def test_a_child_that_never_ends_is_cut_off(monkeypatch, capsys, child) -> None:

@@ -54,8 +54,14 @@ export class Piece {
     const comment = above ? `${source.cut(above, source.indentAt(above.start))}\n` : '';
     const head = this.isSplit ? `${this.declaration.now} ` : this.head ?? '';
     const after = source.commentAfter(range.end);
-    const body = source.cut(range, source.indentAt(range.start), [...words, ...this.names.edits]);
+    const body = source.cut(range, source.indentAt(range.start), [...words, ...this.names.edits, ...source.reads]);
     return `${comment}${this.isShared || source.isExported(this.holder) ? 'export ' : ''}${head}${body}${this.#needsSemicolon ? ';' : ''}${after && ` ${after}`}`;
+  }
+
+  /** 이 글이 읽는데 새 템플릿에 아직 없는 속성들. */
+  get wanted() {
+    const inside = this.source.reads.filter((one) => one.start >= this.range.start && one.end <= this.range.end);
+    return inside.flatMap((one) => one.wanted ?? []);
   }
 
   /** 옛 파일에서 바로 앞에 붙어 있던 값인가. 그러면 새 파일에서도 빈 줄 없이 붙인다. */

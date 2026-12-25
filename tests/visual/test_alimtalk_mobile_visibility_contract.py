@@ -177,7 +177,7 @@ def test_save_keeps_alimtalk_trace_keys_in_client_copy() -> None:
     block = _extract_block(shared, "var ERP_LOCAL_ONLY_TRACE_KEYS", "window.erpCarryLocalOnlyKeys")
     script = "global.window = global;\n" + block + r"""
 const prev = { alimtalk_measurement: { sent_at: 'x' }, alimtalk_share: { kind: 'drawing' },
-               channeltalk_push: { a: 1 } };
+               channeltalk_push: { a: 1 }, estimate_preview: { b: 1 } };
 const next = { items: [] };
 erpCarryLocalOnlyKeys(next, prev);
 const own = { alimtalk_share: { kind: 'bundle' } };
@@ -188,7 +188,8 @@ process.stdout.write(JSON.stringify({ next, own }) + '\n');
     out = _run_node(script)
     assert out["next"]["alimtalk_measurement"] == {"sent_at": "x"}
     assert out["next"]["alimtalk_share"] == {"kind": "drawing"}
-    assert "channeltalk_push" not in out["next"], "옮기는 키는 발송 이력 둘뿐이다"
+    assert out["next"]["channeltalk_push"] == {"a": 1}
+    assert "estimate_preview" not in out["next"], "서버 소유 키만 옮긴다"
     assert out["own"]["alimtalk_share"] == {"kind": "bundle"}, "수집본에 이미 있으면 덮지 않는다"
 
 
