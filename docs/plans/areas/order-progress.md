@@ -32,6 +32,7 @@
 | R20-q2 할 일 승인 | 됨 | `test_same_q2a.py` · `test_same_q2b.py` 43 passed. 승인 · 읽기 · 만들기 · 상태 바꾸기 네 주소의 답과 저장된 줄, SQL 차례가 옛것과 같다 |
 | R20-t2 단계 강제로 바꾸기 | 됨 | `test_same_t2a.py` · `test_same_t2b.py`. 옛 주소와 새 주소에 같은 것을 보내 답 · 머리글 · SQL 차례 · DB 줄을 견줬다. 틀리게 바꾼 예순한 군데가 모두 잡혔다. 행 잠금은 SQLite 라 못 봤고 z1 에서 PostgreSQL 로 본다 |
 | R20-k1 주문 찾기 | 됨 | `test_same_k1.py`(PostgreSQL). 달력 · 가까운 주문 · 같은 고객의 열린 주문 |
+| R20-i2 할 일 상자의 몸 | 됨 | 옮긴 그대로라 손보지 않았다. `same_code.py` 까닭 없는 다름 0, `moved_same.py order_inbox --kind py` 모자란 것 0 |
 | R20-t3 CS 완료 · 시공 되돌리기 | 됨 | `test_same_t3.py` 28 passed. 틀리게 바꾼 열두 군데가 모두 잡혔다. `_idempotency_key` 가 `status_common.py` 에도 있어 t1 에서 하나로 합친다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
@@ -42,6 +43,7 @@
 
 ## 정한 것과 까닭
 
+- 옛 파일 하나를 여러 표로 나눈 곳에는 `after` 를 따로 적지 않았다. 앞 표에서 옮긴 이름을 새 자리에서 부르는 줄이 표마다 `keep_calling` 에 이미 있어 결과가 같다.
 - 수납장 주문 현황 화면은 빼기로 하셨다(2026-12-25). 옮겨 두었던 새 파일과 화면 폴더, 옮김 표(R20-k2), 주소 목록을 지웠다. 옛 화면은 그대로 열린다. 기능 목록(`order.md` · `files.md`)에 '뺌'으로 적었다. 남은 작업은 58개다. `order_lookup` 에는 이제 제 화면이 없다. 옛 파일 `foms/web/admin/storage.py` · `templates/admin/storage_dashboard.html` · `tests/domains/test_storage_writer.py` 는 옛 코드를 지울 때 함께 지운다.
 - 계획서와 `owners.md` 가 다르면 `owners.md` 를 따른다. 도면 파일 둘(`erp_orders_blueprint.py` · `blueprint_projection.py`)은 도면 구역으로 보내고, `erp_actions/notify.py` 와 `notice_retry.py` 는 `order_inbox` 가 맡는다.
 - `foms/services/orders/` 와 `static/js/orders/` 에는 다른 구역 파일이 섞여 있다. 폴더를 통째로 다루지 않고 `areas.py --list "주문"` 에 나온 파일만 다룬다. 그 목록에 든 `foms/areas/my_tasks/` 와 `templates/my_tasks/` 는 이미 만든 다른 구역이라 뺀다.
