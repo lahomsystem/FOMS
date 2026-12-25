@@ -51,6 +51,12 @@ def test_timeline_is_the_same(name, limit, sanitized):
     assert sd == before
 
 
+@pytest.mark.parametrize("count", [7, 8, 9, 10])
+def test_how_many_lines_show_when_not_asked(count):
+    sd = {"shipment": {"as_log": [_entry(str(n), f"2026-12-{n + 1:02d}T09:00:00") for n in range(count)]}}
+    assert log_view.build_as_timeline_view(sd) == old_log.build_as_timeline_view(sd)
+
+
 @pytest.mark.parametrize("sd", [None, {}, {"shipment": None}, {"shipment": {}}])
 def test_timeline_of_an_order_without_as(sd):
     assert log_view.build_as_timeline_view(sd) == old_log.build_as_timeline_view(sd)
@@ -70,6 +76,9 @@ TRANSITIONS = [
     [{"to": "COMPLETED"}, {"to": "모르는 상태"}],
     [{"to": "NONE"}],
     [{"to": "COMPLETED"}, None],
+    [{"to": 5}],
+    {"to": "COMPLETED"},
+    5,
 ]
 
 
@@ -89,12 +98,16 @@ def test_state_without_a_visit():
 
 CURRENT = [None, "", "c1", "c2", "c9"]
 CYCLES = [None, "글", [], ["글", {"cycle_id": "c1"}], [{"cycle_id": "c1", "n": 1}, {"cycle_id": "c2"}, {"cycle_id": "c1", "n": 2}]]
+CYCLES += [{"cycle_id": "c1"}, [{"cycle_id": None}, {"cycle_id": ""}], [None, {"cycle_id": "c2", "transitions": [{"to": "COMPLETED"}]}]]
 
 
 @pytest.mark.parametrize(("current", "cycles"), itertools.product(CURRENT, CYCLES))
 def test_current_visit_is_the_same(current, cycles):
     sd = {"as_lifecycle": {"current_cycle_id": current, "cycles": cycles}}
     assert round_visit.current_cycle(sd) == old_round.current_cycle(sd) == old_status.current_cycle(sd)
+    assert status.current_cycle(sd) == old_status.current_cycle(sd)
+    lifecycle = sd["as_lifecycle"]
+    assert axis.current_cycle_status(lifecycle) == old_axis.current_cycle_status(lifecycle)
 
 
 @pytest.mark.parametrize("sd", [{}, {"as_lifecycle": None}, {"as_lifecycle": "글"}])
