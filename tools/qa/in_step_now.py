@@ -120,7 +120,7 @@ class Repo:
 
     def tables(self, folder: str) -> list[TableFile]:
         """구역의 옮길 표."""
-        return [_table_file(self.root, path) for path in sorted((self.root / MOVES / folder).glob("*.json")) if path.name not in NOT_TABLES]
+        return [_table_file(self.root, path) for path in sorted((self.root / MOVES / folder).glob("*.json")) if not path.name.endswith(NOT_TABLES)]
 
 
 def working(tables: list[TableFile]) -> list[TableFile]:

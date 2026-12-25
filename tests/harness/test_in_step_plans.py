@@ -220,10 +220,12 @@ def test_shared_line_is_told_once_and_settled_together(tmp_path: Path) -> None:
 # 표가 아닌 json
 
 
-@pytest.mark.parametrize("name", ["borrowed", "seen"])
+@pytest.mark.parametrize("name", ["borrowed", "rows.by_hand", "seen"])
 def test_other_json_is_not_a_table(codes: TwoCodes, name: str) -> None:
     if name == "borrowed":
         codes.write(table_of(name), '[{"from": "foms/old.py:many"}]')
+    if name == "rows.by_hand":
+        codes.write(table_of(name), '{"many": {"why": "표로 바꿨다", "test": "tests/test_rows.py"}}')
     assert codes.run() == 0
     assert codes.run("seen", table_of(name)) == 1
     assert codes.run("copy", table_of(name)) == 1

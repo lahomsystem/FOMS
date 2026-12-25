@@ -28,7 +28,7 @@ def folder_of(root: Path, name: str) -> tuple[str, list[str]]:
     path = Path(name)
     if path.suffix == ".json":
         found = next((where for where in (path, root / path) if where.is_file()), None)
-        if not found or path.name in NOT_TABLES:
+        if not found or path.name.endswith(NOT_TABLES):
             raise Refused(f"옮길 표가 아닙니다: {name}")
         return found.resolve().parent.name, [path.stem]
     ledgers = {where.parent.name: read_ledger(where).area for where in (root / MOVES).glob(f"*/{LEDGER}")}

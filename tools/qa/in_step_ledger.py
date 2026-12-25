@@ -10,8 +10,8 @@ from pathlib import Path
 
 MOVES = "tools/qa/moves"
 LEDGER = "seen.json"
-#: 표와 같은 폴더에 있지만 옮길 표가 아닌 파일. borrowed.json 은 clean_area.py 가 읽는다.
-NOT_TABLES = (LEDGER, "borrowed.json")
+#: 표와 같은 폴더에 있지만 옮길 표가 아닌 파일의 이름 끝. borrowed.json 은 clean_area.py 가, by_hand.json 은 moved_same.py 가 읽는다.
+NOT_TABLES = (LEDGER, "borrowed.json", ".by_hand.json")
 #: 구역이 아닌 폴더의 장부에 적는 구역 이름. 표에 적힌 것만 본다.
 NO_AREA = "없음"
 #: 이 깊이까지는 하나에 한 줄씩 적는다. 두 사람이 다른 것을 고쳤을 때 병합이 부딪히지 않는다.
