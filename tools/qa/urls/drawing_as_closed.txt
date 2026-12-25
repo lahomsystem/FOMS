@@ -1,0 +1,27 @@
+# AS 도면을 더 할 수 없는 때. 이 구역에는 끄는 값이 없어, 확인까지 끝난 도면과 그만둔 도면에 다시 손대는 갈래를 본다.
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 30 확인함 · 35 AS 접수 없음 · 37 올린 그림이 하나.
+
+# 확인까지 끝난 도면
+@drawing POST /api/orders/30/drawing/as/transfer {"note": "한 번 더"} => 409
+@drawing POST /api/orders/30/drawing/as/cancel {"reason": "그만"} => 409
+@drawing POST /api/orders/30/drawing/as/files form {"file": "@png"} => 409
+@drawing DELETE /api/orders/30/drawing/as/files/asf_000000000000 => 409
+@cs_manager POST /api/orders/30/drawing/as/confirm {} => 409
+@cs_manager POST /api/orders/30/drawing/as/request-revision {"reason": "손잡이"} => 409
+@drawing /api/orders/30/drawing/as
+
+# 그림을 올려 둔 채 그만둔 도면
+@drawing POST /api/orders/37/drawing/as/cancel {"reason": "그리지 않기로 했어요"}
+@drawing POST /api/orders/37/drawing/as/cancel {"reason": "그리지 않기로 했어요"} => 409
+@drawing POST /api/orders/37/drawing/as/transfer {} => 409
+@cs_manager POST /api/orders/37/drawing/as/confirm {} => 409
+@drawing /api/orders/37/drawing/as
+@drawing /erp/drawing-workbench/37
+@drawing /erp/drawing-workbench/30
+
+# 접수가 없는 주문
+@drawing POST /api/orders/35/drawing/as/transfer {} => 409
+@drawing POST /api/orders/35/drawing/as/cancel {"reason": "그만"} => 409
+@cs_manager POST /api/orders/35/drawing/as/confirm {} => 409
+@drawing /erp/drawing-workbench/35

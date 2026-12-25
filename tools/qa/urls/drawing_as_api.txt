@@ -1,0 +1,134 @@
+# AS 도면의 주소(읽기 · 시작 · 다시 그려 달라고 하기 · 보내기 · 확인 · 고쳐 달라고 하기 · 그만두기 · 파일 올리기 · 빼기).
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 10 도면 대기 · 27 도면 요청 · 28 보냄 · 29 고쳐 달라고 함 · 30 확인함 · 35 AS 접수 없음 · 36 접수만 · 37 올린 그림이 하나 ·
+#       38 협력사 주문 · 39 지운 주문.
+# 올린 파일의 번호(asf_…)는 준비물이 올린 차례대로 1번부터 붙인다. 파일을 올리는 줄을 더하거나 빼면 뒤의 번호도 고친다.
+
+# 읽기: 갈래마다 · 사람마다 · 없는 주문 · 지운 주문
+@drawing /api/orders/27/drawing/as
+@drawing /api/orders/28/drawing/as
+@drawing /api/orders/29/drawing/as
+@drawing /api/orders/30/drawing/as
+@drawing /api/orders/35/drawing/as
+@drawing /api/orders/36/drawing/as
+@drawing /api/orders/37/drawing/as
+@sales /api/orders/37/drawing/as
+@cs_manager /api/orders/28/drawing/as
+@foreman /api/orders/28/drawing/as
+@viewer /api/orders/28/drawing/as
+@freelancer /api/orders/28/drawing/as => 404
+@partner /api/orders/38/drawing/as => 403
+@drawing /api/orders/10/drawing/as
+@drawing /api/orders/9999/drawing/as => 404
+@drawing /api/orders/39/drawing/as => 404
+
+# 할 수 없는 사람: 도면팀 일은 영업 · 생산 · 보기만 하는 사람이, 고객 쪽 일은 도면팀이 못 한다
+@sales POST /api/orders/36/drawing/as/start {"memo": "서랍 한 칸"} => 403
+@foreman POST /api/orders/36/drawing/as/start {"memo": "서랍 한 칸"} => 403
+@viewer POST /api/orders/36/drawing/as/start {"memo": "서랍 한 칸"} => 403
+@partner POST /api/orders/38/drawing/as/start {"memo": "서랍 한 칸"} => 403
+@sales POST /api/orders/37/drawing/as/transfer {"note": "보내요"} => 403
+@sales POST /api/orders/37/drawing/as/cancel {"reason": "필요 없어요"} => 403
+@sales POST /api/orders/37/drawing/as/files form {"file": "@png"} => 403
+@sales DELETE /api/orders/37/drawing/as/files/asf_000000000000 => 403
+@drawing POST /api/orders/36/drawing/as/request {"memo": "서랍 한 칸"} => 403
+@drawing POST /api/orders/28/drawing/as/confirm {} => 403
+@drawing POST /api/orders/28/drawing/as/request-revision {"reason": "손잡이 위치"} => 403
+@viewer POST /api/orders/28/drawing/as/confirm {} => 403
+
+# 때가 아닌 주문: 없는 주문 · 지운 주문 · 협력사 주문 · 아직 끝나지 않은 주문
+@drawing POST /api/orders/9999/drawing/as/start {"memo": "서랍"} => 404
+@drawing POST /api/orders/39/drawing/as/start {"memo": "서랍", "as_register": {"content": "서랍"}} => 404
+@drawing POST /api/orders/38/drawing/as/start {"memo": "서랍", "as_register": {"content": "서랍"}} => 409
+@drawing POST /api/orders/38/drawing/as/files form {"file": "@png"} => 409
+@drawing POST /api/orders/10/drawing/as/start {"memo": "서랍", "as_register": {"content": "서랍"}} => 409
+@cs_manager POST /api/orders/9999/drawing/as/request {"memo": "서랍"} => 404
+@cs_manager POST /api/orders/38/drawing/as/request {"memo": "서랍"} => 409
+@cs_manager POST /api/orders/35/drawing/as/request {"memo": "서랍"} => 409
+@cs_manager POST /api/orders/9999/drawing/as/confirm {} => 404
+@cs_manager POST /api/orders/9999/drawing/as/request-revision {"reason": "손잡이"} => 404
+@drawing POST /api/orders/9999/drawing/as/transfer {} => 404
+@drawing POST /api/orders/9999/drawing/as/cancel {"reason": "그만"} => 404
+@drawing POST /api/orders/9999/drawing/as/files form {"file": "@png"} => 404
+@drawing DELETE /api/orders/9999/drawing/as/files/asf_000000000000 => 404
+
+# 열린 도면이 없는데 하는 일 · 차례가 어긋난 일 · 빠진 값
+@drawing POST /api/orders/36/drawing/as/transfer {} => 409
+@drawing POST /api/orders/36/drawing/as/cancel {"reason": "그만"} => 409
+@drawing POST /api/orders/36/drawing/as/files form {"file": "@png"} => 409
+@drawing DELETE /api/orders/36/drawing/as/files/asf_000000000000 => 409
+@cs_manager POST /api/orders/36/drawing/as/confirm {} => 409
+@cs_manager POST /api/orders/36/drawing/as/request-revision {"reason": "손잡이"} => 409
+@drawing POST /api/orders/35/drawing/as/start {"memo": "문짝"} => 400
+@drawing POST /api/orders/35/drawing/as/start {"memo": "문짝", "as_register": {"content": "  "}} => 400
+@drawing POST /api/orders/28/drawing/as/start {"memo": "문짝"} => 409
+@drawing POST /api/orders/27/drawing/as/transfer {"note": "보내요"} => 409
+@cs_manager POST /api/orders/27/drawing/as/confirm {} => 409
+@cs_manager POST /api/orders/27/drawing/as/request-revision {"reason": "손잡이"} => 409
+@cs_manager POST /api/orders/28/drawing/as/request-revision {"reason": " "} => 400
+@drawing POST /api/orders/27/drawing/as/start {} => 409
+@drawing POST /api/orders/29/drawing/as/cancel {"reason": "다시 그리지 않기로 했어요"} => 409
+@drawing POST /api/orders/37/drawing/as/files form {"x": "1"} => 400
+@drawing DELETE /api/orders/37/drawing/as/files/asf_ffffffffffff => 404
+@drawing DELETE /api/orders/28/drawing/as/files/asf_000000000000 => 404
+
+# 접수만 한 주문: 도면을 부탁하고, 한 번 더 부탁하고, 까닭 없이 그만두고, 도면팀이 새로 시작한다
+@cs_manager POST /api/orders/36/drawing/as/request {"memo": "서랍 한 칸"}
+@cs_manager POST /api/orders/36/drawing/as/request {"memo": "서랍 두 칸"} => 409
+@drawing /api/orders/36/drawing/as
+@drawing POST /api/orders/36/drawing/as/cancel {}
+@drawing POST /api/orders/36/drawing/as/start {"memo": "서랍 한 칸"}
+@drawing /api/orders/36/drawing/as
+
+# 접수가 없는 주문: 접수하면서 시작한다. 그다음 그만두고 다시 시작한다
+@drawing POST /api/orders/35/drawing/as/start {"memo": "문짝 한 짝", "as_register": {"content": "문이 처졌어요"}}
+@drawing /api/orders/35/drawing/as
+@drawing POST /api/orders/35/drawing/as/cancel {"reason": "사진만으로 고쳤어요"}
+@drawing /api/orders/35/drawing/as
+@drawing_other POST /api/orders/35/drawing/as/start {"memo": "문짝을 다시 그려요"}
+@drawing /api/orders/35/drawing/as
+
+# 부탁받은 도면: 올리기 둘 · 하나 빼기 · 보내기 · 보낼 것 없이 또 보내기 · 보낸 뒤 빼기 · 확인 · 두 번 확인
+@drawing POST /api/orders/27/drawing/as/files form {"file": "@png"}
+@drawing POST /api/orders/27/drawing/as/files form {"file": "@png"}
+@drawing /api/orders/27/drawing/as
+@drawing DELETE /api/orders/27/drawing/as/files/asf_000000000001
+@drawing DELETE /api/orders/27/drawing/as/files/asf_000000000001 => 404
+@drawing POST /api/orders/27/drawing/as/transfer {"note": "문짝 도면이에요"}
+@drawing POST /api/orders/27/drawing/as/transfer {"note": "문짝 도면이에요"} => 400
+@drawing DELETE /api/orders/27/drawing/as/files/asf_000000000002 => 404
+@cs_manager /api/orders/27/drawing/as
+@cs_manager POST /api/orders/27/drawing/as/confirm {}
+@cs_manager POST /api/orders/27/drawing/as/confirm {} => 409
+@drawing /api/orders/27/drawing/as
+
+# 보낸 도면을 고쳐 달라고 하고 다시 보낸다 · 고쳐 달라고 한 도면에 새 그림을 올려 보낸다 · 확인한 뒤 새로 부탁한다
+@sales POST /api/orders/28/drawing/as/request-revision {"reason": "손잡이를 왼쪽으로"}
+@drawing /api/orders/28/drawing/as
+@drawing POST /api/orders/28/drawing/as/files form {"file": "@png"}
+@drawing POST /api/orders/28/drawing/as/transfer {"note": "고쳤어요"}
+@sales POST /api/orders/28/drawing/as/confirm {}
+@drawing /api/orders/28/drawing/as
+@drawing POST /api/orders/29/drawing/as/files form {"file": "@png"}
+@drawing POST /api/orders/29/drawing/as/transfer {"note": "손잡이를 옮겼어요"}
+@drawing /api/orders/29/drawing/as
+@cs_manager POST /api/orders/30/drawing/as/request {"memo": "반대쪽 문도 그려 주세요"}
+@drawing /api/orders/30/drawing/as
+
+# 미리 올려 둔 그림을 보내기 · 관리자
+/api/orders/37/drawing/as
+POST /api/orders/37/drawing/as/transfer {}
+POST /api/orders/37/drawing/as/confirm {}
+/api/orders/37/drawing/as
+
+# 저장한 것이 화면에 그대로 나오는지: 작업실 · 주문 이력
+@drawing /erp/drawing-workbench/27
+@drawing /erp/drawing-workbench/28
+@drawing /erp/drawing-workbench/35
+@sales /erp/drawing-workbench/29
+@drawing /erp/drawing-workbench
+
+# 계정이 꺼져 로그인이 풀린 사람. 이 뒤로 이 계정은 쓰지 않는다. 저장 요청은 요청 검증(403)에서 먼저 막힌다
+POST /admin/users/edit/3 form {"username": "qa_accounting_staff", "name": "시험회계", "role": "STAFF", "team": "ACCOUNTING"} => 302
+@accounting_staff /api/orders/27/drawing/as => 401
+@accounting_staff POST /api/orders/27/drawing/as/start {} => 403
