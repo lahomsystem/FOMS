@@ -1,4 +1,5 @@
 {
   "shared": { "board-phone": "shell-phone.ts" },
+  "screens": { "board": "main.ts" },
   "styles": { "board.css": "main.css", "board-phone.css": "phone.css" }
 }

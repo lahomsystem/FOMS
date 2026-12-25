@@ -4,7 +4,7 @@
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "templates/orders/partials/dashboard_main.html": {
-    "why": "이름이 바뀐 CSS 묶음을 한 줄로 싣고, 설정을 담은 빈 칸은 style 대신 hidden 으로 숨긴다. 나머지는 옛것과 같다.",
+    "why": "이름이 바뀐 CSS 묶음을 한 줄로 싣고, 거르기와 도면 창의 단추를 움직이는 `board.js` 를 싣는다. 설정을 담은 빈 칸은 style 대신 hidden 으로 숨긴다. 나머지는 옛것과 같다.",
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "templates/orders/partials/dashboard_styles.html": {
@@ -12,7 +12,7 @@
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "templates/orders/partials/dashboard_filters.html": {
-    "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다.",
+    "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다. `onchange` 다섯 개는 표시로 바꾸고 `board.js` 가 듣는다.",
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "templates/orders/partials/dashboard_grid.html": {
@@ -25,6 +25,10 @@
   },
   "templates/orders/partials/dashboard_grid.html:357-493": {
     "why": "태그에 바로 적던 모양을 class 로 바꿔 inline.css 로 옮겼다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_modals.html": {
+    "why": "태그에 적던 `onclick` 두 개를 표시로 바꾸고 `board.js` 가 듣는다.",
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   }
 }

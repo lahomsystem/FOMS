@@ -17,6 +17,7 @@
 - 갈림 줄을 넣은 파일과 줄: `templates/partials/shared/foms_app_shell.html` 15줄(검색 스크립트) · 17줄부터(휴대폰 현황판 스크립트 넷) · 37줄(검색 창 틀), `templates/partials/shared/css_bundles/foms-mobile-surfaces.html` 의 검색 창 CSS 한 줄과 휴대폰 첫 화면 · 날씨 띠 CSS 두 줄.
 - 하는 중: 현황판 템플릿과 CSS 에서 `style=` · `on…=` · `!important` 떼기(R4-b3 의 a · b · c), 날씨와 달력 사진(R4-b5), 태블릿에서 주문 여럿 고르기(R4-b6). R4-b3 가 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
 - `test_board_page_same.py::test_devices_are_the_same[ADMIN-None-phone]` 이 새 스위치에서 한 번 빨갰다. 여덟 번 더 돌렸을 때는 모두 통과했고 원인은 아직 모른다. 다시 나오면 두 답의 다른 곳부터 본다.
+- 구역을 마무리할 때 한 번에 할 것(전체 총괄, 12-25): 바탕 `51f9058ae` 받기, 설명글의 작업 번호 · 영어 설명 · 만든 사람만 아는 말 고치기, 사람 이름을 지어낸 이름으로 바꾸기. 프로그램을 돌보는 화면은 이 구역에 없어 `operator_required` 로 바꿀 것은 없다.
 - 달력 사진의 주소는 바탕에 `base` 가 들어와 풀렸다. 회사 로고도 회사 값에서 받는다.
 
 ## 이미 들어 있는 것 (12-25 전체 총괄이 넣음)

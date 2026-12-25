@@ -18,7 +18,7 @@
     </div>
 
     <!-- Dropdowns -->
-    <select class="form-select form-select-sm board-filter-choice" name="stage" onchange="this.form.submit()">
+    <select class="form-select form-select-sm board-filter-choice" name="stage" data-board-filter>
       <option value="">단계: 전체</option>
       <option value="주문접수" {% if filters.get('stage')=='주문접수' %}selected{% endif %}>주문접수</option>
       <option value="실측" {% if filters.get('stage')=='실측' %}selected{% endif %}>실측</option>
@@ -29,7 +29,7 @@
       <option value="AS처리" {% if filters.get('stage')=='AS처리' %}selected{% endif %}>AS처리</option>
     </select>
 
-    <select class="form-select form-select-sm board-filter-choice" name="team" onchange="this.form.submit()">
+    <select class="form-select form-select-sm board-filter-choice" name="team" data-board-filter>
       <option value="">담당팀: 전체</option>
       <option value="CS" {% if filters.get('team')=='CS' %}selected{% endif %}>CS팀</option>
       <option value="SALES" {% if filters.get('team')=='SALES' %}selected{% endif %}>영업팀</option>
@@ -42,15 +42,15 @@
     <!-- Checkboxes -->
     <div class="d-flex align-items-center gap-3 ms-md-2 my-1 my-md-0">
       <div class="form-check m-0 d-flex align-items-center gap-1">
-        <input class="form-check-input m-0 board-filter-check" type="checkbox" value="1" id="f-urgent" name="urgent" {% if filters.get('urgent')=='1' %}checked{% endif %} onchange="this.form.submit()">
+        <input class="form-check-input m-0 board-filter-check" type="checkbox" value="1" id="f-urgent" name="urgent" {% if filters.get('urgent')=='1' %}checked{% endif %} data-board-filter>
         <label class="form-check-label fw-semibold board-filter-check-name" for="f-urgent">긴급만</label>
       </div>
       <div class="form-check m-0 d-flex align-items-center gap-1">
-        <input class="form-check-input m-0 board-filter-check" type="checkbox" value="1" id="f-has-alert" name="has_alert" {% if filters.get('has_alert')=='1' %}checked{% endif %} onchange="this.form.submit()">
+        <input class="form-check-input m-0 board-filter-check" type="checkbox" value="1" id="f-has-alert" name="has_alert" {% if filters.get('has_alert')=='1' %}checked{% endif %} data-board-filter>
         <label class="form-check-label fw-semibold board-filter-check-name" for="f-has-alert">경보만</label>
       </div>
       <div class="form-check m-0 d-flex align-items-center gap-1">
-        <input class="form-check-input m-0 board-filter-check" type="checkbox" value="1" id="f-mine" name="mine" {% if filters.get('mine')=='1' %}checked{% endif %} onchange="this.form.submit()">
+        <input class="form-check-input m-0 board-filter-check" type="checkbox" value="1" id="f-mine" name="mine" {% if filters.get('mine')=='1' %}checked{% endif %} data-board-filter>
         <label class="form-check-label fw-semibold board-filter-check-name" for="f-mine">내 담당</label>
       </div>
     </div>

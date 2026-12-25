@@ -51,7 +51,7 @@ OLD_FILES = re.compile(
     r"|css/contexts/orders/dashboard-(?:grid|gateway-notifications|control-tower|tower-weather)|js/foms/mobile-(?:queue-scroll|queue-focus|tower|tower-colors))"
     r"\.(?:css|js)[^>]*>(?:</script>)?"
 )
-NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board\.css|board-phone\.(?:css|js))[^>]*>(?:</script>)?")
+NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board|board-phone)\.(?:css|js)[^>]*>(?:</script>)?")
 #: 옛 화면이 태그에 바로 적던 모양을 새 화면은 class 로 적는다. 어느 class 가 어느 모양인지까지 견준다.
 MOVED_STYLES = {
     "board-head": "font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;",
@@ -87,6 +87,12 @@ UNSEEN_STYLES = re.compile(r'(<span class="badge bg-[^"]*")\s+style="font-size: 
 HIDDEN_BOX = re.compile(r'(<div id="erp-dashboard-config"[^\n]*) hidden(?= aria-hidden="true"></div>)')
 TAG = re.compile(r"""<([a-z][a-z0-9]*)((?:\s+[^\s=<>"']+(?:=(?:"[^"]*"|'[^']*'))?)+)(\s*/?>)""")
 MOVED_CLASS = re.compile(r'(?<=[ "])(?:' + "|".join(sorted(MOVED_STYLES, key=len, reverse=True)) + r')(?=[ "])')
+#: 옛 화면이 태그에 바로 적던 움직임과, 새 화면이 그 자리에 두고 `board.js` 가 찾는 표시.
+MOVED_ACTIONS = {
+    'onchange="this.form.submit()"': "data-board-filter",
+    'onclick="saveDraftsmanAssignment()"': "data-board-save-draftsmen",
+    'onclick="submitDrawingRevision()"': "data-board-send-revision",
+}
 OLD_TEMPLATES = {new: old for name, (old, new) in board_paths._FILES.items() if name.endswith("_TEMPLATE")}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
@@ -214,7 +220,9 @@ def ask(app, client, monkeypatch):
         sql = list(seen)
         with client.session_transaction() as session:
             after = {name: value for name, value in session.items() if name != "last_seen_touch_ts"}
-        body = _with_styles_first(_without_files(got.data, NEW_FILES if areas else OLD_FILES))
+        body = _without_files(got.data, NEW_FILES if areas else OLD_FILES)
+        body = body if areas else _with_marks(body)
+        body = _with_styles_first(body)
         return Answer(got.status_code, body, _steady(got.headers), list(given), sql, [*counted, *sorted(redis.kv.items())], after)
 
     def both(url: str, *, is_stored: bool = False, **headers: str) -> Answer:
@@ -269,6 +277,13 @@ def _with_styles_first(body: bytes) -> bytes:
     return TAG.sub(rewrite, text).encode()
 
 
+def _with_marks(body: bytes) -> bytes:
+    """옛 화면의 움직임을 새 화면의 표시로 바꿔 적는다. 새 화면에 옛 글이 남거나 표시가 빠지면 어긋난다."""
+    for action, mark in MOVED_ACTIONS.items():
+        body = body.replace(action.encode(), mark.encode())
+    return body
+
+
 def _steady(headers: Any) -> list[tuple[str, str]]:
     def shown(name: str, value: str) -> str:
         if name in CHANGING_HEADERS:
@@ -314,7 +329,7 @@ def test_new_page_loads_the_new_files(client, world, phone_shell, monkeypatch) -
         pages[areas] = client.get(URL).get_data(as_text=True)
     assert OLD_FILES.search(pages[""]) and not NEW_FILES.search(pages[""])
     assert not OLD_FILES.search(pages["board"])
-    assert all(f"/static/dist/{name}" in pages["board"] for name in ("board.css", "board-phone.css", "board-phone.js"))
+    assert all(f"/static/dist/{name}" in pages["board"] for name in ("board.css", "board.js", "board-phone.css", "board-phone.js"))
 
 
 def test_new_calendar_draws_with_the_new_band(app, client, world, phone_shell, monkeypatch) -> None:
