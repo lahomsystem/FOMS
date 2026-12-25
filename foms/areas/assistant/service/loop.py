@@ -54,7 +54,7 @@ from foms.services.common.table_version_counter import mark_tables_dirty
 from foms.services.datetime_kst import now_kst
 from models import CsAgentChat, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.loop")
 UTC = datetime.timezone.utc
 
 #: 바로 끄기 SystemSetting 키(관리자가 쓴다 — ``run_cs_loop.py --switch off``). 값 ``{"loop": "on" | "off"}``.

@@ -15,7 +15,7 @@ from foms.core.db import get_db
 from foms.core.settings import env_text
 from foms.core.threads import Lock
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.cs_agent_pc")
 
 #: PC 반복과 나눠 가진 열쇠(값은 web env 에만 — 저장소에 두지 않는다).
 TOKEN_ENV = "FOMS_CS_PC_SWITCH_TOKEN"

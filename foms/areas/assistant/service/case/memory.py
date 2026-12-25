@@ -1,4 +1,15 @@
-"""사례 기억."""
+"""직원이 채널톡에서 직접 보낸 답을 찾아 지난 상담 사례로 적어 둔다.
+
+`attach_staff_replies` 는 이 순서로 돈다. 다음 초안에 쓸 사례를 고르는 일은 `case.material` 이 맡는다.
+1. DB로 가르기: 손님 글 뒤, 다음 손님 글 전에 온 직원 답을 찾는다. 직원은 답을 여러 번 나눠 보내므로 다음 손님 글이 오거나
+   `REPLY_SETTLE` 동안 조용해야 끝난 답으로 본다. 답 없이 다음 손님 글이 왔으면 '버림'으로 적는다. 우리가 보낸 글은 뺀다.
+2. 읽기: 상담마다 한 번만 채널톡에서 읽고 원문은 저장하지 않는다. 읽는 수와 시간에 상한이 있다.
+3. 판정: 직원 답을 가장 비슷한 AI 초안과 견준다. `COPY_SIMILARITY` 이상이면 '복사', `EDIT_SIMILARITY` 이상이면 '고침',
+   아니면 '직접 답'이다. '복사'는 AI가 쓴 글이라 다음 초안의 재료로 쓰지 않는다.
+4. 적기: 사례가 비어 있는 줄에만 적는다. 가림 검사에 걸렸거나 글이 없으면 글 대신 까닭 코드를 남긴다.
+
+로그와 요약에는 상담 번호 · 코드 · 숫자만 싣는다. 직원별로 모아 보거나 세지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -26,7 +37,7 @@ from foms.areas.assistant.service.turns import (
 )
 from foms.persistence.main.models import CsAgentChat, CsAgentMessage, CsAgentTurn
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.case_memory")
 
 __all__ = [
     "CONTEXT_CHARS", "CONTEXT_LINE_CHARS", "CONTEXT_LINES", "COPY_SIMILARITY", "EDIT_REASONS", "EDIT_SIMILARITY",

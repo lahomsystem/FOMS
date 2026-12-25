@@ -26,7 +26,7 @@ from foms.areas.assistant.service.masking.mask import call_with_masked, require_
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service.ai import call as brain, prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.image_brain")
 __all__ = ["FULL_HEAD", "INSTRUCTIONS", "BrainRead", "build_params", "merged", "read_images", "recent_question"]
 
 #: 전체 대화를 보낼 때의 머리말(설계서 17.11.2) — ``▶`` 줄은 그 자리에 온 그림, 맨 앞 괄호 줄은 줄인 앞 대화다.

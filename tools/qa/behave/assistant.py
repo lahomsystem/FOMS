@@ -13,7 +13,7 @@ from tools.qa.page_text import Screen
 
 PAGE = "/admin/cs-agent"
 ROOTS = ("[data-cs-agent-panel]", "main.cs-send")
-LOOK = Look(page=PAGE, screen=Screen(whole=ROOTS, texts=ROOTS), quiet=("/api/notices", "notif"), headers=True, rest=900)
+LOOK = Look(page=PAGE, screen=Screen(whole=ROOTS, texts=ROOTS, styled=True), quiet=("/api/notices", "notif"), headers=True, rest=900)
 SEND, DISCARD, REWRITE = "[data-cs-send-go]", "[data-cs-discard]", "[data-cs-rewrite-go]"
 SWITCH, BRAIN, RECORDS = "#cs-tab-switch-btn", "#cs-tab-brain-btn", "#cs-tab-records-btn"
 ACTIONS = "**/api/cs-agent/turns/**"
@@ -91,7 +91,7 @@ def send_as_is(tab: Tab) -> None:
 
 def send_twice(tab: Tab) -> None:
     """보내는 동안 또 누른다. 보낸 요청은 하나여야 한다."""
-    tab.go(_turn(7, "send"))
+    tab.go(_turn(13, "send"))
     tab.page.evaluate("s => { const one = document.querySelector(s); one.click(); one.click(); one.click(); }", SEND)
     tab.snap("세 번 누름", 2500)
 

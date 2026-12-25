@@ -22,7 +22,7 @@ from foms.services.brain.labels import aliases_of, pref_of
 from foms.services.brain.store import in_force, is_current, started
 from foms.areas.assistant.schemas.onto.text import EXTRA_HEAD, OLD_RULE, ONTO_HEAD, ONTO_RULE
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.ontology")
 
 __all__ = [
     "EXTRA_HEAD", "EXTRA_TYPES", "ONTO_HEAD", "ONTO_RULE", "OLD_RULE", "Ontology", "OntoItem", "load_ontology",

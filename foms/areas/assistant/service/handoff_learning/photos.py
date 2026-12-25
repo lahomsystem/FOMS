@@ -1,4 +1,16 @@
-"""밤 배우기가 사진 그 자체를 같이 보기."""
+"""밤 배우기가 상담 글뿐 아니라 사진도 직접 보도록, 이번에 읽을 상담의 사진을 골라 받아서 AI 에게 보낼 꼴로 만든다.
+
+- 고르기: 손님이 보낸 글과 직원이 손님에게 보낸 글에 붙은 파일만 모은다. 내부 메모와 봇 글의 파일은 읽지 않는다.
+- 얼굴이 있어 버렸거나 건너뛴 손님 사진은 다시 받지 않는다. 그림 읽기 때와 내용이 달라진 사진(지문이 다름)도 싣지 않는다.
+- 상한: 상담마다 손님 · 직원 장수, 묶음 전체 장수, 받는 시간, 토큰 어림 합을 넘으면 뺀다. 손님 사진과 새 사진이 먼저다.
+- 번호: 사진 번호는 묶음 전체에서 하나로 이어진다. 같은 그림은 한 번만 싣고 같은 번호로 가리킨다.
+- 표시 줄: 실은 사진은 '사진 그 자체를 같이 봄'이라고 적는다. 싣지 못한 손님 사진은 설명이 있을 때만 설명 줄로 남긴다.
+- 보내기(BatchPhotos.pick): 보낼 사례 글에 번호가 실제로 나온 사진만 보낸다. 가림 검사로 빠진 사례의 사진은 나가지 않는다.
+- 그림 읽기나 전체 대화 읽기가 꺼져 있거나, 환경변수(ENV)가 0 이거나, 상담 글을 읽을 도구가 없으면 사진을 받지 않는다.
+- 사진 하나가 실패하면 그 사진만 뺀다. 다른 예외가 나도 설명 줄만으로 배우기를 이어 간다.
+
+사진은 저장하지 않는다. 사진 내용 · 파일 주소 · 글은 로그에 남기지 않고 수와 코드만 적는다.
+"""
 
 from __future__ import annotations
 
@@ -30,7 +42,7 @@ from foms.areas.assistant.service.image.summaries import row_summary
 from foms.core.settings import env_text
 from models import CsAgentImageRead
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_photos")
 
 __all__ = [
     "BATCH_CAP", "CUSTOMER_CAP", "ENV", "FACE_SKIPS", "LONG_EDGE", "MEDIA_TOKEN_BUDGET", "SEEN", "STAFF_CAP", "SUMMARY_CHARS", "BatchPhotos",

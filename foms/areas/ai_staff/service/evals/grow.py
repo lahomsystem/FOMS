@@ -1,4 +1,14 @@
-"""AI 시험 문제 후보 찾기."""
+"""직원이 고친 답에서 AI 시험에 덧붙일 만한 지난 상담을 찾아낸다.
+
+걸음 한 번(`run_eval_grow`)은 이렇게 간다.
+1. 규칙 거르기: 직원이 고치거나 직접 답한 차례만 본다. 말투만 고친 것과 `MIN_REPLY` 자보다 짧은 답은 뺀다.
+2. 겹침 빼기: 이미 본 번호, 같은 상담, 같은 지식이 `PER_LINK` 개 찬 것, 비슷한 질문은 건너뛴다.
+3. AI 확인: 시험과 같은 길로 두 번 푼다. 같은 까닭으로 두 번 떨어지면 바로 덧붙이고, 결과가 갈리면 사람에게 묻는다.
+   직원 답이 사진이나 파일에 기대면 글만으로 정답을 알 수 없어 이때도 사람에게 묻는다(`_decide`).
+
+하루 `MAX_CHECKS` 건까지, 시험 설정의 돈 상한 안에서만 푼다. 시험이 돌고 있으면 쉰다. 후보 표에는 번호와 코드만 적고
+글은 적지 않는다. 걸음은 건마다 스스로 커밋하지만, 사람이 누르는 승인 · 거절 · 빼기의 커밋은 부르는 쪽이 한다.
+"""
 
 from __future__ import annotations
 
@@ -35,7 +45,7 @@ from foms.areas.assistant.service.turns import DRAFT_OFF, draft_mode, read_switc
 from foms.areas.ai_staff.service.evals import base as store, meaning, run as evals_run
 from models import CsAgentTurn, SystemSetting  # noqa: FOMS1 — 줄을 만들 때 설명을 함께 적고 이미 읽은 줄도 새로 읽어 설정 문과 뜻이 다르다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_grow")
 
 __all__ = [
     "AUDIT_GROW", "MAX_CHECKS", "PENDING_CAP", "POOL_KEY", "approve", "grow_act", "grow_view", "pending", "read_pool", "reject", "remove_added",

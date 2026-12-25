@@ -49,7 +49,7 @@ def install_sentry_privacy() -> None:
 
 def install_signal_handlers(stop_set: Callable[..., None], logger: Optional[logging.Logger] = None) -> None:
     """TERM/INT 에 멈춤 깃발(``StopFlag.set``)만 세운다. 처리기를 못 달면 경고만 남긴다(바퀴는 그래도 돈다)."""
-    log = logger or logging.getLogger(__name__)
+    log = logger or logging.getLogger("foms.services.cs_agent.runner_support")
     for name in ("SIGTERM", "SIGINT"):
         sig = getattr(signal, name, None)
         if sig is None:

@@ -12,7 +12,7 @@ from foms.areas.assistant.service.settings import read_settings
 from foms.core.db import get_db
 from foms.core.settings import env_text
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.cs_draft_wam")
 APP_ID_ENV = "CS_WAM_APP_ID"
 
 

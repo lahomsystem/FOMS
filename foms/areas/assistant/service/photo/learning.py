@@ -1,4 +1,14 @@
-"""주마다 읽은 손님 사진으로 회사 지식 제안 만들기."""
+"""주마다 읽은 손님 사진에서 회사 지식 제안을 만든다.
+
+월요일 새벽 학습 때 주마다 한 번만 돌고, 패널이 꺼져 있으면 아무것도 하지 않는다.
+
+1. 읽기: 최근 차례 가운데 직원이 답을 보낸 것(시험용으로 빼 둔 것 제외)과 그 사진 설명을 읽는다.
+2. 묶기 · 근거 관문: (사진 종류, 의도)로 묶고, 손님과 직원이 둘 이상씩 있는 묶음만 두뇌에 보낸다.
+
+제안 전에 모양 · 가림 · 근거를 다시 보고, 지금 지식에 없는 숫자가 든 제안은 버린다.
+지식은 직접 고치지 않고 제안 길로만 넣는다. 반영하려면 사람이 승인해야 한다.
+같은 제안이 이미 열려 있으면 다시 넣지 않는다. 로그에는 숫자와 코드만 남긴다.
+"""
 
 from __future__ import annotations
 
@@ -40,7 +50,7 @@ from foms.services.brain.proposals import (
 from foms.services.brain.store import current_object
 from models import CsAgentTurn, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.photo_learning")
 
 __all__ = ["AGENT", "WEEKS_KEY", "PhotoGroup", "claim_week", "collect_photo_groups", "file_proposals",
            "run_photo_learning"]

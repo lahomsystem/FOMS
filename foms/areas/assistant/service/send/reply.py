@@ -23,7 +23,7 @@ from foms.core.settings import env_text
 from foms.services import channel_send
 from foms.services.notifications.cs_draft_link import edit_path, send_path
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.send")
 
 __all__ = [
     "REASON_BRAND", "REASON_EMPTY", "REASON_NO_CHAT", "REASON_STAGING", "SEND_BOT_NAME", "SEND_BRAND", "SEND_CHANNEL_ID",

@@ -1,4 +1,13 @@
-"""학습 길 두뇌 부르기 한 곳."""
+"""학습 길에서 두뇌를 부르는 곳을 하나로 모은다(사진 설명 · 주간 고침 · 직원 답 배우기 등이 같이 쓴다).
+
+- 켜는 조건(off_reason): 패널의 그 길 칸이 켜짐, 비상 정지 아님, 초안 스위치가 끔이 아님, 학습 돈 상한이 있음.
+  학습 돈 상한을 비우면 부르지 않는다.
+- 돈 두 줄: 보내기 전 최악값을 학습 돈 줄에 학습 상한으로 예약하고, ai.call 이 하루 돈 줄에 하루 상한으로
+  한 번 더 예약한다(학습 돈은 하루 돈 안에서도 센다). 응답이 오면 두 줄을 실제 값으로 바로잡는다.
+- 부르기에 실패하면 학습 줄은 준비 안 됨(키 · 권한 거절 등)과 상한 막힘일 때는 버린 답의 돈만 남기고,
+  그 밖의 오류는 청구됐을 수 있어 최악값까지 남긴다.
+- 다시 하지 않는다. 시간 상한은 부르는 쪽이 정한다. 모델 글 · 사진 · 상담 글은 로그에 싣지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +32,7 @@ from foms.areas.assistant.service.turns import DRAFT_OFF, draft_mode, read_switc
 from foms.areas.assistant.service import latest_models
 from foms.areas.assistant.service.ai import call as brain, prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.learning_brain")
 
 __all__ = [
     "LEARNING_CAP_FIELD", "OFF_CAP", "OFF_DRAFT", "OFF_STOP", "OFF_SWITCH", "Called", "call_learning", "learning_cap",

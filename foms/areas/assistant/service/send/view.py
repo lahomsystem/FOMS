@@ -47,7 +47,7 @@ from foms.services.erp_actions.registry import ACTIONS, KIND_MASKED_TEXT, STATUS
 from foms.services.erp_ontology.read import order_id_of
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.send_view")
 
 __all__ = ["EDIT_REASON_LABELS", "MAX_CHIPS", "STATUS_LABELS", "inline_proposal", "screen_view", "wam_graft",
            "wam_view"]

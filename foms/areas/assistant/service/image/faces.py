@@ -1,4 +1,10 @@
-"""얼굴 거르기."""
+"""OpenCV YuNet 으로 그림 속 얼굴을 센다(얼굴이 하나라도 있는 그림은 부르는 쪽이 모델에 보내지 않는다).
+
+- 점수 문턱 SCORE 로 긴 변 SIDES 두 크기에서 보고, 얼굴 수가 큰 쪽을 쓴다.
+- 패키지나 모델 파일이 없거나 찾기가 실패하면 FaceCheckError 를 낸다. 부르는 쪽은 그 그림을 보내지 않는다.
+- 모델 파일은 assets/face_detection_yunet_2023mar.onnx 다(MIT, 사용 조건은 옆의 YUNET_LICENSE.txt).
+- opencv 는 count_faces 를 부를 때 가져온다.
+"""
 
 from __future__ import annotations
 

@@ -23,7 +23,7 @@ from foms.areas.assistant.service.channel_read import (
 from foms.areas.assistant.service.masking.mask import mask
 from foms.areas.assistant.service.read_budget import BUCKET_MESSAGE
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.drafting_read")
 
 __all__ = [
     "CONVERSATION_LIMIT", "FILE_NOTE", "HANDOFF_MEMO_HEAD", "MEDIUM_EMAIL", "MEMO_CODE_HEADS", "MEMO_DRAFT_HEAD",

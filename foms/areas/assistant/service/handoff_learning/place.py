@@ -1,4 +1,17 @@
-"""넘긴 상담 배우기."""
+"""상담에서 배운 말을 회사 지식의 어디에 놓을지 AI 판정자에게 묻는다. 답대로 넣는 일은 `handoff_learning.route` 가 한다.
+
+판정자에게 보이는 것
+- 후보: AI 가 짚은 지식과, 낱말 찾기와 뜻 찾기로 고른 가까운 지식. 이어진 지식이 있으면 후보 바로 아래에 한 줄로 붙인다.
+- 관리자가 이미 정한 것: 후보를 다룬 엇갈림 카드의 답과, 고침을 거절하며 적은 까닭. 오래된 것도 찾는다.
+- 기다리는 말: 부르는 쪽이 넘긴 가까운 말(`handoff_learning.held`). 회사 지식이 아니므로 따로 묶어 보인다.
+
+답을 읽는 규칙(read_answer)
+- 답은 VERDICTS 가운데 하나다. adds 와 contradicts 의 대상은 후보 키, repeat 의 대상은 보여 준 기다리는 말의 키여야 한다.
+- adds 에는 붙일 문장(MAX_ADDED 자까지), contradicts 에는 어긋나는 두 구절이 있어야 한다. decided 는 이미 정한 줄이 있을 때만 받는다.
+- 돈 상한이나 준비 문제로 부를 수 없으면 unavailable, 부르기가 실패했거나 답의 꼴이 틀리면 unknown 이다.
+
+시험은 placer_source 로 가짜 판정자를 끼운다. 모델을 부르지 않아도 답을 읽는 규칙은 똑같이 거친다.
+"""
 
 from __future__ import annotations
 
@@ -35,7 +48,7 @@ from foms.services.brain.proposals import after_values
 from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.areas.assistant.service.ai import prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_place")
 
 __all__ = [
     "ADDS", "ANSWER_WORDS", "CONTRADICTS", "DECIDED", "EFFORT", "MODEL", "NEW", "NOT_RULE", "Placement", "REPEAT", "SAME",

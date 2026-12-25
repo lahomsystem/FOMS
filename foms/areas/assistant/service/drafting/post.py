@@ -1,4 +1,14 @@
-"""초안 놓기."""
+"""검사를 마친 초안을 저장하거나 채널톡 내부 메모로 올린다.
+
+- 저장만: 초안 스위치가 '저장만'이거나 메모가 허용되지 않은 상담이면 가린 초안만 적는다. 메모를 올리기 바로 전에 스위치와 비상
+  정지를 DB에서 다시 읽으므로, 초안을 쓰는 사이에 꺼도 메모는 올라가지 않는다.
+- 메모: '올리는 중'을 먼저 커밋하고 올린 뒤 결과를 적는다. 올라갔는지 알 수 없으면 '올리는 중'으로 두고 이번 바퀴를 멈춘다.
+  올리지 못했으면 실패로 적고 멈춘다. 다음에는 AI를 다시 부르지 않고 저장된 초안을 올린다.
+- 막는 장치: 메모가 손님에게 보이는 상태면 초안 스위치를 끄고, 비공개인지 확인하지 못하면 '저장만'으로 바꾼다. 둘 다 관리자에게
+  알리고 바퀴를 멈춘다. 다시 켜는 일은 사람이 한다.
+- 한 줄 메모(`post_note`)도 같은 길로 올린다. 넘김 메모(`guard_side_memo`)는 차례 줄은 그대로 두고 막는 장치만 같이 쓴다.
+- 단추와 직원 알림은 초안 메모에만 붙는다. 알림이 실패해도 초안은 그대로다.
+"""
 
 from __future__ import annotations
 
@@ -30,7 +40,7 @@ from foms.areas.assistant.service.turns import (
 )
 from foms.areas.assistant.service import staff_alert
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.drafting_post")
 
 __all__ = [
     "FAIL_SEND", "HALT_PUBLIC", "HALT_SEND_FAILED", "HALT_SEND_UNKNOWN", "HALT_UNVERIFIED", "NOTIFY_MEMO_PUBLIC",

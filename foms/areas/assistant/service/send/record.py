@@ -33,7 +33,7 @@ from foms.areas.assistant.service.turns import STATE_POSTED, STATE_SKIPPED
 from foms.areas.assistant.service.turns_fields import masked_or_none
 from foms.persistence.main.models import CsAgentChat, CsAgentMessage, CsAgentTurn
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.send_record")
 
 __all__ = [
     "HANDOFF_CODES", "NOT_TAUGHT_REASONS", "NOT_DELIVERED_AFTER", "REWRITE_WORKING", "SEND_FAILED", "SEND_SENDING",

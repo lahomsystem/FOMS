@@ -1,4 +1,10 @@
-"""[보내기] · [수정하기]."""
+"""[보내기] · [수정하기] · 버리기: 모델 없이 web 이 직접 손님께 보낸다.
+
+[보내기] 순서: 0 쓰기 없이 확인(서명 표 · 허락된 상담 · 스위치) → 1 '보내는 중' 먼저 커밋(한 번만 보냄)
+→ 2 채널톡에 새 글이 없는지 확인 → 3 검사(고친 글은 확실한 위험과 AI 초안에 있던 문제만 막고 나머지는 확인 후)
+→ 4 스위치를 다시 보고 보냄(requestId = 차례 번호) → 5 결과 적기.
+결과를 모르면 다시 보내지 않고 requestId 로 맞춘다. 손님 글 · 보낼 글은 결과와 로그에 싣지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -56,7 +62,7 @@ from foms.areas.assistant.service.turns_fields import masked_or_none
 from foms.persistence.main.models import CsAgentTurn
 from foms.services.datetime_kst import get_today_kst
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.send_flow")
 
 __all__ = [
     "HARD_CODES", "MAX_NOTE", "MAX_REWRITES", "MAX_TEXT", "MESSAGES", "MODE_AS_IS", "MODE_EDITED", "FlowResult",

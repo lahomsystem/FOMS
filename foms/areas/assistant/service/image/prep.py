@@ -1,4 +1,13 @@
-"""그림 준비."""
+"""받은 그림 · PDF 를 모델에 보낼 꼴로 준비하거나 건너뜀 코드를 낸다.
+
+- 모두 메모리에서만 한다. 임시 파일 · 로그 · 예외 글에 바이트를 싣지 않는다.
+- 그림은 JPEG · PNG · WebP 만 받는다. 뒤에 덧그림이 붙은 JPEG(Pillow 가 MPO 로 읽는 것)는 첫 장만 읽는다.
+- 원본이 MAX_BYTES 를 넘거나 픽셀이 MAX_PIXELS 를 넘으면 skipped_size 다.
+- 방향(EXIF)을 바로잡고 투명한 칸은 흰 바탕에 얹어, 긴 변 long_edge(처음 값 LONG_EDGE) JPEG 로 다시 그린다.
+- 다시 그린 그림에 얼굴이 있으면 skipped_face, 거르기가 고장이면 skipped_face_check 다.
+- PDF 는 그대로 보낸다. 바이트 상한을 넘으면 skipped_size, 쪽 상한을 넘으면 skipped_cap(쪽을 잘라 내지 않는다).
+  안의 그림에서 얼굴을 세고, 훑기를 못 하면 skipped_pdf 다.
+"""
 
 from __future__ import annotations
 

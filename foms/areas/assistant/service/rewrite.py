@@ -1,4 +1,13 @@
-"""'고칠 말' 다시 쓰기."""
+"""[수정하기] 화면의 '고칠 말' 요청을 새 초안 메모로 다시 쓴다.
+
+빠른 길이 초안보다 먼저 부른다. 요청 하나의 순서는 다음과 같다.
+1. 요청 줄을 '하는 중' 으로 조건부로 바꾸고 커밋한다. 두 곳에서 겹쳐 돌아도 한쪽만 집는다.
+2. 스위치(비상 정지 · 초안 메모 · 빠른 길 · [보내기] 버튼)를 본다. 꺼졌으면 '못 함'.
+3. 상담 글을 다시 읽는다. 새 손님 글이나 직원 답이 있거나 앞 메모가 없으면 '못 함'.
+4. 앞 초안 · 고칠 말 · 견적 줄 · 사진 칸을 두뇌에 주고, 초안과 같은 보내기 전 검사를 한다.
+5. 새 메모를 올리고 차례 줄을 새 것으로 바꾼다. 비공개가 확인되지 않으면 초안 스위치를 낮추고 관리자에게 알린다.
+'하는 중' 으로 오래 남은 줄은 차례를 시작할 때 '못 함' 으로 되돌린다. 그동안 [보내기]가 막히기 때문이다.
+"""
 
 from __future__ import annotations
 
@@ -46,7 +55,7 @@ from foms.areas.assistant.service.turns import (
 from foms.areas.assistant.service.turns_fields import ID_PATTERN, masked_or_none
 from foms.persistence.main.models import CsAgentTurn
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.rewrite")
 
 __all__ = ["REWRITE_DONE", "REWRITE_FAILED", "REWRITE_REQUESTED", "REWRITE_STATES", "REWRITE_WORKING",
            "WORKING_EXPIRES", "run_rewrites"]

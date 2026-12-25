@@ -30,7 +30,7 @@ from foms.areas.assistant.service.receipts import receipt_data
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog, SystemSetting, SystemSettingReceipt  # noqa: FOMS1 — 늘 새로 읽고 줄이 없는 것과 값이 틀린 것을 갈라야 하는데 core 함수는 둘 다 빈 dict 로 준다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.knowledge")
 
 __all__ = [
     "KEY_PREFIX", "KNOWN_BRANDS", "POLICY_ID", "ApprovedKnowledge", "KnowledgeConflictError", "KnowledgeError",

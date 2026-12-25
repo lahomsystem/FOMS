@@ -10,7 +10,7 @@ from typing import Any, Mapping, Optional
 from foms.areas.ai_staff.service.refusal import Refusal
 from models import SystemSetting  # noqa: FOMS1 — 이미 읽은 줄도 새로 읽어야 하는데 설정 문의 읽기는 그러지 않는다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_settings")
 
 __all__ = ["ADDED_CAP", "KEEP_DEFAULT", "MAX_REPEATS", "MAX_SET", "MESSAGES", "SETTINGS_KEY", "EvalError", "EvalSettings", "parse_money",
            "parse_settings", "read_eval_settings"]

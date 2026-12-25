@@ -61,7 +61,7 @@ __all__ = [
     "CHANGES_LIMIT", "PANEL_REASON", "SWITCH_POLICY_ID", "change_draft_mode", "change_loop", "panel_state",
     "recent_changes",
 ]
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.panel")
 
 #: 스위치 수정 기록 이름(``SystemSettingReceipt.policy_id``).
 SWITCH_POLICY_ID = "CS_AGENT_SWITCH"

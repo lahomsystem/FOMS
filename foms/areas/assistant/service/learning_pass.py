@@ -21,7 +21,7 @@ from foms.areas.assistant.service.weekly_fix.run import run_weekly_fix
 from foms.services.brain import word_search
 from foms.services.brain.case_link import run_case_link
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.learning_pass")
 __all__ = ["run_learning"]
 
 #: 학습 몫이 바퀴를 깨지 않게 받는 실패 — 두뇌 · DB · 저장소(입출력) · 그림 꼴. 그 밖의 예외는 버그라 그대로 올린다.

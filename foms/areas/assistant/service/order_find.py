@@ -15,7 +15,7 @@ from foms.areas.assistant.service.channel_read import ChannelRateLimited, Channe
 from foms.services.phone_search import split_phone_pieces as _pieces
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.order_find")
 
 __all__ = [
     "CLOSED_STAGES", "Lookup", "MAX_CANDIDATES", "by_contact", "by_number", "by_profile",

@@ -12,7 +12,7 @@ from foms.areas.assistant.service.weekly_fix.store import decide, list_proposals
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_kst
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.cs_agent_fix_proposals")
 
 _MESSAGES = {
     "approved": "승인했어요 — 회사 지식에 넣었고, AI 상담 기준 답도 새 판으로 바뀌었어요.",

@@ -1,4 +1,18 @@
-"""밤 배우기 끝 이어 붙이기."""
+"""밤 배우기가 상담을 다 읽고 나면, 그날 밤 새로 배운 지식을 이미 있는 회사 지식에 잇는다.
+
+'밤 배우기 끝에 지식 이어 붙이기' 칸이 꺼져 있으면 표를 읽지 않고 모델도 부르지 않는다. 횟수와 보낸 지식은 부르기 전에
+설정 한 줄(STORE_KEY)에 먼저 적는다. 그래야 서버 둘이 겹쳐 돌아도 한 밤 횟수를 넘지 않는다.
+1. 이을 지식: 그날 0시 뒤 학습이 만든 지식. 나가는 연결이 없는 것부터 고른다. 자리가 남으면 다른 길로 생긴 지식,
+   승인 대기 카드(`handoff_learning.link_born`), 옛 지식(`handoff_learning.back`), 외톨이(`handoff_learning.orphans`)로 채운다.
+2. 후보: 글에 다른 지식의 이름이 그대로 있는지 코드가 찾고(글자 맞춤), AI 에게도 따로 묻는다.
+3. 거르기(check_target): 모르는 키, 은퇴한 지식, 허용하지 않는 짝, 이미 있는 연결, 열려 있거나 거절된 같은 제안을 뺀다.
+4. 바로 넣기(auto_block, 7.2 조건): 글자 맞춤과 AI 가 같은 대상을 가리키고, 그 이름의 지식이 하나뿐이고, 바로 넣어도 되는
+   종류이고, 둘 다 모두에게 보이며 브랜드가 맞고, 관리자 결정이나 기준 답이 아니어야 한다. '배운 것 바로 반영'도 켜져 있어야 한다.
+   하나라도 빠지면 제안으로 올린다. 글자 맞춤만 있는 짝은 연결 종류가 하나로 정해질 때만 제안한다.
+5. 같은 내용이거나 어긋나는 후보는 잇지 않고 수만 센다.
+
+거르고 넣는 함수는 `handoff_learning.backfill` 과 `handoff_learning.day` 도 함께 쓴다. 로그와 결과에는 수와 코드만 담는다.
+"""
 
 from __future__ import annotations
 
@@ -63,7 +77,7 @@ from foms.areas.assistant.service.handoff_learning import back, link_prompt as l
 from foms.areas.assistant.service.photo import learning as photo_learning, learning_prompt as onto_prompt
 from models import SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_link")
 
 __all__ = [
     "LEARN_AGENTS", "MAX_ITEMS", "OpenSource", "SOURCE_TYPES", "STORE_KEY", "WIDE_TYPES", "asked_before", "attach_night",

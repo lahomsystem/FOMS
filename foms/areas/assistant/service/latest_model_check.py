@@ -17,7 +17,7 @@ from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service import latest_models
 from foms.areas.assistant.service.ai import call as brain, prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.latest_model_check")
 __all__ = ["CHECKED_TODAY", "NO_NEW_MODEL", "candidates", "run_latest_models"]
 CHECKED_TODAY, NO_NEW_MODEL = "checked_today", "no_new_model"
 _LIST_TIMEOUT_SECONDS, _TRIAL_TIMEOUT_SECONDS = 20.0, 60.0

@@ -28,7 +28,7 @@ from foms.areas.assistant.service.turns_fields import (
 )
 from foms.persistence.main.models import CsAgentTurn, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.turns")
 
 __all__ = [
     "DRAFT_LEARN", "DRAFT_MEMO", "DRAFT_MODES", "DRAFT_OFF", "DRAFT_STORE", "DRAFT_WORKING", "SKIP_LEARN_ONLY", "MAX_ATTEMPTS", "STATES", "SWITCH_KEY", "SWITCH_OFF",

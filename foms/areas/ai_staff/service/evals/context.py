@@ -1,4 +1,14 @@
-"""상담 AI 평가."""
+"""AI 시험이 앞 대화를 실제 초안과 똑같이 최근 30개까지 보게 한다.
+
+저장된 앞 대화는 짧게 잘려 있어 실제 초안이 보는 것과 다르다. 관리 칸 `EVAL_LIVE_CONTEXT_FIELD` 를 켜면 채널톡에서 다시
+읽는다. 꺼져 있으면 읽기 도구도 만들지 않고 저장된 앞 대화를 쓴다.
+
+- 그 차례의 마지막 손님 글과 그 뒤는 절대 넣지 않는다. 직원의 실제 답이 들어가면 정답을 보고 푸는 셈이 된다.
+- 바로 앞에 이어진 손님 글도 뺀다. 질문은 따로 들어가기 때문이다.
+- 몇 개를 남길지는 실제 초안과 같은 함수(`drafting.read.recent_turns`)가 정한다.
+- 다시 읽지 못했거나 가림 검사에 걸리면 저장된 앞 대화로 푼다. 어느 쪽으로 풀었는지는 결과 줄 `ctx_cases` 에 코드로만
+  남기고, 대화 글은 로그와 결과에 싣지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +25,7 @@ from foms.areas.assistant.service.handoff.learn_settings import EVAL_LIVE_CONTEX
 from foms.areas.assistant.service.masking.mask import leak_counts
 from foms.areas.assistant.service.ai import prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_context")
 __all__ = ["LIVE", "STORED", "expand", "live_turns"]
 LIVE = "live30"  # 채널톡에서 다시 읽은 앞 대화(최근 30개)
 STORED = "stored6"  # 저장된 앞 대화(6줄 · 800자)

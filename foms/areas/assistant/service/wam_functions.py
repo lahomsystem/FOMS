@@ -24,7 +24,7 @@ from foms.services.erp_actions.registry import STATUS_EXECUTED
 from foms.services.erp_actions.runners import SERVICE_RUNNERS
 from models import User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.wam_functions")
 
 __all__ = [
     "DISCARD", "FUNCTION_SCHEMAS", "GET", "HANDOFF_GET", "HANDOFF_SEND", "HANDOFF_SKIP", "HANDOFF_UNSKIP", "METHODS",

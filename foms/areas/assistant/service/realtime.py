@@ -1,4 +1,4 @@
-"""빠른 길."""
+"""빠른 길 차례: 켜짐 → 잠금 → 수신 기록 → 선점 정리 → 모아 받기 → 다시 쓰기 → 초안 → 직원 답 붙이기 → 보내기 맞추기."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ from foms.persistence.main.models import CsAgentChat, CsAgentMessage, CsAgentTur
 from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
 from foms.services.datetime_kst import now_kst
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.realtime")
 
 __all__ = [
     "CLAIM_MARGIN", "CLAIM_TTL", "REALTIME_LOCK_KEY", "TICK_SECONDS", "TickMemory", "TickResult", "claim_ttl", "run_tick",

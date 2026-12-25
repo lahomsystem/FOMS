@@ -1,4 +1,16 @@
-"""사례 기억."""
+"""답 초안에 참고로 실을 비슷한 지난 상담을 고르고 다듬는다.
+
+사례를 쌓는 일은 `case.memory`, 싣는 꼴은 `ai.cases` 가 맡는다.
+
+- 고르기: 같은 브랜드에서 직원이 그대로 보냈거나, 고쳤거나, 직접 답한 상담만 본다. 시험용으로 떼어 둔 것은 뺀다. 견주는 것은
+  손님 질문뿐이고, 인사말과 가림 표시는 빼고 잰다. DB 오류가 나면 사례 없이 초안을 쓰게 한다.
+- 다듬기: 질문과 답을 짧게 자르고, 답에서 앞 인사와 끝 맺음말을 뗀다. 가림 검사를 다시 지난 글만 쓴다.
+- 고친 까닭(`with_reasons`): 고친 사례에 까닭 · 자세한 이유 · 사진 설명을 붙인다.
+- 앞 대화: 고쳤거나 직접 답한 사례에는 질문 앞의 대화도 붙인다. `with_photos` 면 손님 사진 설명도 붙인다.
+- 덧붙는 글은 비슷한 사례부터 정해진 글자 수까지만 채운다.
+- 이름(`case_only_names`): 사례에만 있고 지금 상담과 승인 지식에는 없는 이름을 찾는다. 보내기 전 검사가 이 이름을 막아 다른
+  사람의 이름이 새 초안에 섞이지 않게 한다.
+"""
 
 from __future__ import annotations
 
@@ -31,7 +43,7 @@ from foms.areas.assistant.service.image.summaries import summaries_by_turn
 from foms.areas.assistant.service.masking.mask import MASK_TOKENS, leak_counts, looks_like_name
 from foms.persistence.main.models import CsAgentTurn, CsAgentTurnPhoto
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.case_material")
 
 __all__ = [
     "CASE_MIN_SIMILARITY", "CASE_QUERY_MIN_CHARS", "CASE_QUESTION_LIMIT", "CASE_TEXT_LIMIT", "TRGM_BLIND", "case_only_names", "case_pair",

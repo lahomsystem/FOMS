@@ -1,4 +1,15 @@
-"""넘긴 상담 배우기."""
+"""상담 한 곳에서만 들은 말을 지식에 바로 넣지 않고 '기다리는 말'로 모아 두었다가, 다른 상담에서 또 나오는지 본다.
+
+- 모으기(hold): 이름과 글, 근거 상담과 차례를 저장한다. 이미 만든 벡터가 있으면 함께 남겨 뜻으로도 찾게 한다.
+- 가까운 것 찾기(near): 글자가 비슷한 것, 뜻이 가까운 것, 같은 지식을 두고 한 말의 순서로 담는다. 갈래마다 MAX_NEAR 개까지다.
+- 되풀이 더하기(add_turns): 같은 말이 또 나오면 근거를 합치고 마지막으로 본 때를 고친다.
+- 거의 같은 글(twin): 판정자가 되풀이를 놓칠 때를 대비한다. 다른 상담에서 들었고, 글자가 TWIN_SIMILARITY 이상 비슷하고,
+  숫자까지 같으면 같은 말로 본다.
+- 끝내기(finish · expire): 지식이나 카드로 올라가면 promoted, 버리면 dropped 로 적는다. EXPIRE_DAYS 일 동안
+  다시 나오지 않은 말도 버린다. 끝난 말의 벡터는 지운다.
+
+상담 몇 곳부터 지식에 넣을지는 MIN_CHATS 가 정한다. 커밋은 모두 부르는 쪽에서 한다.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +34,7 @@ from foms.services.brain.embeddings import (
 )
 from models import CsAgentLearnHeld
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_held")
 
 __all__ = [
     "DROPPED", "EXPIRE_DAYS", "ITEM_PREFIX", "KEY_PREFIX", "MAX_NEAR", "MIN_CHATS", "PROMOTED", "STATES", "WAITING", "add_turns", "expire",

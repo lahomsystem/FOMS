@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 
 from foms.persistence.main.models import CsAgentTurnPhoto
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.photo_purge")
 __all__ = ["KEEP", "NOT_CLOUD", "PurgeResult", "due_filter", "purge_old_photos"]
 KEEP = datetime.timedelta(days=90)
 BATCH = 200

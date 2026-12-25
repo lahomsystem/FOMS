@@ -1,4 +1,17 @@
-"""그림 미리 읽기 길."""
+"""손님 사진 · 그림이 온 상담을 초안 차례와 따로 미리 읽어 둔다.
+
+한 번에 오래 걸려 다른 상담 초안을 막지 않도록 빠른 길 차례 밖에서 돌고, 잠금 키도 따로 쓴다.
+run_preread_tick 한 차례의 순서:
+
+0. 켜짐: 패널 '사진 · 그림 읽기'가 끔이 아니고, 비상 정지가 아니고, 초안 스위치가 끔이 아니어야 한다.
+   아니면 일하지 않는다. 견적 계산 넣기 설정과는 상관없다.
+1. 볼 상담: 마지막 손님 글이 24시간 안이고 SETTLE 이 지났으며(같이 보낸 그림이 다 오게), 그 뒤 직원 답이 없고
+   아직 그림 줄이 없는 손님 파일 글이 있는 상담을 새것부터 MAX_CHATS 개 고른다.
+2. 읽기: image.read.read_batch 에 미리 읽기 시간 상한을 주고, 부르기 직전에 스위치를 다시 읽게 한다.
+   채널톡 읽기 한도를 만나면 남은 상담은 다음 차례로 둔다.
+
+글 · 파일 key 는 메모리에만 둔다. 로그 · 요약에는 상담 id · 숫자 · 코드만 남긴다.
+"""
 
 from __future__ import annotations
 
@@ -35,7 +48,7 @@ from foms.core.cache import cache_name
 from foms.services.datetime_kst import now_kst
 from models import CsAgentChat, CsAgentImageRead, CsAgentMessage
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.image_preread")
 
 __all__ = ["BRAND", "MAX_CHATS", "PREREAD_LOCK_KEY", "SETTLE", "TICK_SECONDS", "PrereadMemory", "PrereadResult",
            "run_preread_tick"]

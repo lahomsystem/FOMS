@@ -1,4 +1,15 @@
-"""'AI 시험' 매주 저절로 한 번."""
+"""매주 월요일에 AI 시험을 저절로 한 번 큐에 넣는다.
+
+아래 조건이 모두 맞을 때만 넣는다. 사람이 누른 시험과 구별되게 누른 사람 칸은 비워 둔다.
+
+1. 한국 시간으로 월요일이다. 그날 처음 불렸을 때 넣는다.
+2. 시험 설정이 준비됐다.
+3. 지난 `GAP` 안에 시작한 시험 가운데 돈을 쓴 것도, 누른 사람이 없는 것도 없다. 누른 사람이 없는 시험까지 보는 까닭은,
+   돈을 쓰지 않고 '준비되지 않음'으로 끝나는 서버에서 부를 때마다 새로 넣어 지난 결과를 밀어내지 않게 하려는 것이다.
+4. 돌고 있는 시험이 없다.
+
+큐에 넣지 못하면 그 시험을 '실패'로 적어 단추가 막히지 않게 한다. 그 주에는 다시 넣지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +20,7 @@ from typing import Any, Mapping
 from foms.areas.assistant.service.state import KST
 from foms.areas.ai_staff.service.evals import base as store
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_weekly")
 __all__ = ["GAP", "run_weekly_eval"]
 
 #: 이 안에 돈을 쓴(또는 이 단계가 넣은) 결과 줄이 있으면 넣지 않는다.

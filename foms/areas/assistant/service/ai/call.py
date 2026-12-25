@@ -1,4 +1,16 @@
-"""두뇌."""
+"""가린 상담 글과 승인된 지식을 AI에 보내 답 초안 하나를 받는다.
+
+`draft_reply` 의 순서는 바꾸지 않는다. 설정은 부를 때마다 새로 읽는다.
+1. 재료 확인: 켜진 브랜드인지, 같은 브랜드의 승인 지식이 있는지, 요청 본문을 남기는 디버그 로그가 꺼졌는지, 키가 있는지 본다.
+2. 돈 확인: 하루 상한은 환경변수와 화면 값 가운데 작은 쪽이다. 환경변수가 없거나 오늘 상한에 닿았으면 부르지 않는다.
+3. 가림: 글마다 가리고 검사한 뒤, 이어 붙인 상담 글을 한 번 더 검사한다.
+4. 예약하고 부르기: 보낼 때마다 가장 많이 들 돈을 먼저 예약한다. 시간 초과는 이미 돈이 들었을 수 있어 다시 보내지 않는다.
+   요청이 나가기 전에 연결이 끊겼을 때만 다시 보낸다. 새 모델이 요청을 못 받거나 답의 꼴을 못 지키면 앞 모델로 한 번 더 보낸다.
+5. 바로잡기: 답이 오면 예약을 실제 돈으로 바꾼다. 오류 응답은 0원, 답이 왔는지 모르면 예약한 돈을 그대로 쓴 것으로 센다.
+6. 결과: AI가 거절하면 초안 없이 직원에게 넘긴다. 답의 꼴이 틀리면 `BrainUnavailable` 을 올린다.
+
+세션을 여러 번 커밋하므로 부르는 쪽은 자기 쓰기를 먼저 마쳐야 한다. 손님 글과 초안은 로그와 오류 글에 싣지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -50,7 +62,7 @@ from foms.areas.assistant.service.settings import PanelSettings, read_settings
 from foms.core.db import db_session
 from foms.core.settings import env_text
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.brain")
 
 __all__ = [
     "BATCH_RETRIES", "BATCH_TIMEOUT_SECONDS", "DAILY_CAP_ENV", "EFFORTS", "FALLBACK_BETA", "KEY_ENV", "MAX_TOKENS",

@@ -1,4 +1,12 @@
-"""직원이 [수정하기] 자세한 이유에 붙인 사진의 설명 뽑기."""
+"""직원이 [수정하기] 자세한 이유에 붙인 사진의 설명을 뽑는다.
+
+학습 차례(learning_pass)에서만 부르고 실시간 길에서는 부르지 않는다. 직원이 '손님 정보 안 보임' 을 확인했고
+설명을 아직 못 만든 사진만, 오래된 것부터 본다. 패널이 꺼져 있으면 사진마다 다시 확인해 멈춘다.
+얼굴이 있거나 얼굴 확인을 못 하면 건너뛴다. 긴 변을 줄인 JPEG 로 다시 그려 보낸다.
+모델에게는 이유 코드와 가린 자세한 이유만 보낸다. 모델 글에서 새는 정보가 잡히면 그 글은 버린다.
+실패 · 건너뜀은 저절로 다시 하지 않는다. 두뇌 준비 안 됨 · 지출 상한이면 차례를 멈추고 사진은 그대로 남긴다.
+로그에는 사진 번호 · 코드 · 숫자만 남긴다.
+"""
 
 from __future__ import annotations
 
@@ -39,7 +47,7 @@ from foms.areas.assistant.service.state import KST
 from foms.core.files import get_storage
 from models import CsAgentTurn, CsAgentTurnPhoto
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.photo_desc")
 
 __all__ = [
     "DESC_LIMIT", "INSTRUCTIONS", "LONG_EDGE", "MAX_TOKENS", "PASS_SECONDS", "PER_DAY", "PER_PASS", "TIMEOUT_S",

@@ -1,4 +1,15 @@
-"""넘김 메모."""
+"""AI 가 답하지 않고 직원에게 넘긴 차례에, 직원이 직접 답해야 한다고 알리는 비공개 메모를 한 번 올린다.
+
+- 올리는 때: AI 가 스스로 넘겼거나 초안이 보내기 전 검사에 걸렸을 때(MEMO_CODES). '넘김 메모' 칸이 켜져 있고
+  초안 스위치가 '메모'인 허용된 상담이어야 한다.
+- 한 번만: 차례를 건너뜀으로 커밋한 뒤에 부른다. 메모 id 가 이미 적힌 차례에는 올리지 않는다.
+- 올리기 전에 상담을 다시 읽는다. 손님이 글을 더 썼거나 직원이 이미 답했으면 올리지 않는다. 마지막 공개 직원 글 뒤의
+  마지막 AI 메모가 까닭까지 같은 넘김 메모여도 올리지 않는다.
+- 글: 표지, 쉬운 말로 쓴 까닭 한 줄, 가린 직원 참고만 싣는다. 까닭 코드와 검사에 걸린 초안은 싣지 않는다.
+- 단추 꼴이 틀려 올리지 못하면 단추 없이 한 번 더 올린다. 그 밖의 실패는 다시 올리지 않는다.
+- 비공개인지 확인하지 못하면 막는 장치(guard_side_memo)를 거치고, 그 장치가 준 멈출 까닭을 돌려준다.
+- 메모를 못 올려도 초안 바퀴는 계속 돈다. 종료 신호만 그대로 올린다. 로그에는 상담 id 와 코드만 남긴다.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +36,7 @@ from foms.areas.assistant.service.settings import read_settings
 from foms.areas.assistant.service.turns import STATE_SKIPPED, TurnStateError, record_note_memo
 from foms.areas.assistant.service.turns_fields import ID_PATTERN
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_memo")
 
 __all__ = [
     "CHECK_EMPTY", "CHECK_UNKNOWN", "CHECK_WORDS", "CODE_CHECK", "CODE_HANDOFF", "HANDOFF_TEXTS", "HANDOFF_UNKNOWN",

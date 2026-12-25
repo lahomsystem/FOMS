@@ -18,7 +18,7 @@ from foms.core.settings import env_text
 from foms.platform.sentry_setup import resolve_environment
 from foms.services import channel_memo
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.memo")
 _sleep = time.sleep  # 시험이 바꿔 끼운다
 
 __all__ = [

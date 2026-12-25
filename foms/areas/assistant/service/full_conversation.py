@@ -1,4 +1,14 @@
-"""상담 전체 대화."""
+"""상담 하나의 전체 대화를 채널톡에서 읽어 가린 글로 만든다.
+
+- 읽기(`read_talk`): 새 글부터 쪽을 넘겨 관리 화면의 글 수 상한까지 읽고 시간 순서로 놓는다. 손님과 직원의 공개 글만 쓴다.
+  상한이 0이면 읽지 않는다.
+- 가림: 한 글이라도 가림 검사에 걸리면 전체 대화를 쓰지 않는다(`None`).
+- 실패: 첫 쪽을 읽지 못하면 `None` 을 돌려주고, 부르는 쪽은 원래 쓰던 재료로 이어 간다. 다음 쪽에서 실패하거나 시간이 다 되면
+  읽은 데까지만 쓴다.
+- 글로 펴기(`talk_text`): 글자 수 상한을 넘으면 오래된 글부터 덜어 내고 맨 앞에 줄였다고 적는다. 사진 표시는 그 사진이 온 글
+  바로 뒤에 넣는다. 그 글이 없으면 질문 뒤에, 질문도 없으면 맨 끝에 둔다. 다 편 글은 가림 검사를 한 번 더 지난다.
+- 원문도 가린 글도 저장하지 않는다. 로그에는 숫자와 코드만 남긴다.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +25,7 @@ from foms.areas.assistant.service.masking.mask import leak_counts, mask
 from foms.areas.assistant.service.read_budget import BUCKET_MESSAGE
 from foms.areas.assistant.service.ai import prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.full_conversation")
 
 __all__ = [
     "LEARN_BUDGET_CHARS", "MAX_PAGES", "MIN_CASE_CHARS", "PictureTalk", "Talk", "case_limit", "case_talks", "char_cap",

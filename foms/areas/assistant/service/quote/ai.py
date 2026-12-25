@@ -25,7 +25,7 @@ from foms.areas.assistant.service.settings import PanelSettings, read_settings
 from foms.areas.assistant.service.ai import call as brain, prompt
 from foms.services.wdcalculator.catalog import Catalog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.quote_brain")
 
 __all__ = [
     "BRANDS", "DOORS", "FURNITURE", "HANDLES", "ITEM_NAME_MAX", "QUOTE_INTENT", "REALTIME_TIMEOUT_CAP", "SPACES", "UNKNOWN_FIELDS", "QuoteAsk",

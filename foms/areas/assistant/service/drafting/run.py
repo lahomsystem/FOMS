@@ -1,4 +1,4 @@
-"""초안 차례."""
+"""답이 필요한 상담을 골라 AI 초안을 쓰고, 검사를 거쳐 저장하거나 내부 메모로 올린다."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ from foms.services.channel_client import _open_api_headers
 from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
 from foms.services.datetime_kst import get_today_kst
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.drafting")
 
 __all__ = [
     "BRAND", "DRAFT_BUDGET_SECONDS", "MAX_BRAIN_CALLS", "STALE_CLAIM_AFTER", "STALE_POSTING_AFTER", "DraftSummary",

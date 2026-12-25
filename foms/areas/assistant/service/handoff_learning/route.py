@@ -1,4 +1,16 @@
-"""넘김 학습 넣기."""
+"""AI 가 상담에서 뽑은 사실 · 정책 안을 검사하고, 놓을 자리 판정을 받아 회사 지식에 넣는다. 넣은 안마다 커밋한다.
+
+순서: 검사(`handoff_learning.gates`) → 바로 고침 → 놓을 자리 판정(`handoff_learning.place`) → 되풀이 문턱 → 제안.
+- 바로 고침: 지금 지식과 다른 답을 서로 다른 손님 둘 이상이 들었으면 판정 없이 고친다. 관리자가 정한 지식은 바로 고치지 않는다.
+- same · decided · not_rule 은 넣지 않는다. 판정을 받지 못하면 지식으로도 카드로도 올리지 않는다.
+- adds: 그 지식 끝에 문장만 붙인다. 고칠 수 없는 지식이거나 붙인 글이 너무 길거나 문장이 검사에 걸리면 새 지식으로 넣는다.
+  유형 때문에만 고칠 수 없는 지식이면 사람이 승인할 고침 제안을 올린다(`handoff_learning.propose`).
+- contradicts: 어긋나는 두 구절을 첫 줄에 적은 엇갈림 카드를 올린다. 상담 한 곳에서만 들은 말이어도 올린다.
+- 되풀이 문턱: adds · new 는 상담 MIN_CHATS 곳 이상에서 들은 말만 넣는다. 모자라면 기다리는 말(`handoff_learning.held`)로 모은다.
+  repeat 이면 기다리는 말에 근거를 합치고, 문턱을 넘으면 지금 지식을 기준으로 한 번 더 판정받아 넣는다.
+- 고치는 글이 지금 글을 그대로 품고 있으면 판정자가 고른 더할 문장만 쓴다. 통째로 넣으면 같은 말이 또 생긴다.
+- 뜻 찾기 벡터: 바로 반영한 지식은 끝에 벡터를 만들어, 같은 밤 다음 바퀴가 뜻으로 찾게 한다. 실패해도 배우기는 이어 간다.
+"""
 
 from __future__ import annotations
 
@@ -62,7 +74,7 @@ from foms.services.brain.proposals import Proposer
 from foms.services.brain.store import current_object
 from foms.areas.assistant.service.handoff_learning import held
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_route")
 __all__ = ["DROPPED", "Said", "after_filed", "clash_line", "file_proposals"]
 
 #: 넣지 않는 판정 답 → 까닭 코드.

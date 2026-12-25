@@ -39,7 +39,7 @@ from models import Order, OrderScheduleDate
 
 __all__ = ["MAX_PROPOSALS", "RULES", "SCAN_LIMIT", "STUCK_DAYS", "Candidate", "Rule", "SweepContext", "SweepResult",
            "run_sweep"]
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.sweeps")
 MAX_PROPOSALS = 30
 SCAN_LIMIT = 200  # 규칙 하나가 읽는 후보 주문 수(구조 칸까지 읽는 수의 천장)
 STUCK_DAYS = 2

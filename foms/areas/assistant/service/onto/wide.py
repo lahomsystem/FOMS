@@ -1,4 +1,15 @@
-"""onto/wide."""
+"""걸린 물건 칸이 읽는 연결을 넓히고, 그 칸의 줄을 만드는 한 곳(onto_lines)을 둔다(DB 읽기만).
+
+'물건 찾아 따라가기'가 꺼지면 빈 칸이다. 아래 가 · 나 · 다 는 '배운 지식 · 관리자 결정 · 더 자세한 규칙도 따라가기'
+칸이 켜진 때에만 한다.
+
+- 가. 걸린 지식 넓힘: 제품 · 옵션으로 오는 applies_to 를 RULE_TYPES 에 더해 WIDE_SOURCES(사실 · 제작 조건 · 상황)까지 읽는다.
+- 나. 한 걸음 더: 걸린 지식마다 그것이 따르는 관리자 결정(decided_by)과 더 자세히 푼 지식(refines)을 바로 뒤에 붙인다.
+- 다. 옵션 묶음: broader 로 가리키는 넓은 항목(한 걸음)에 걸린 지식도 그 물건에 걸린 것으로 본다.
+- 상한: 걸린 줄은 MAX_RULES(꼭 같이 · 같이 못 함 줄과 넓힘 유형 KEEP_WIDE 줄을 먼저 잡는다), 덧붙인 줄까지 WIDE_RULES 다.
+- 운영 초안(drafting.round)과 'AI 시험'(foms.areas.ai_staff.service.evals.run)이 같은 onto_lines 를 부른다.
+  시험이 운영과 같은 칸을 받아야 연결의 효과를 잴 수 있다.
+"""
 
 from __future__ import annotations
 

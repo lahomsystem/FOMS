@@ -1,4 +1,16 @@
-"""상담 AI 평가 묶음."""
+"""AI 시험에 낼 문제를 모으고, 시험 결과를 저장하고, 시험을 작업 큐에 넣는다.
+
+- 읽는 칸: 번호 · 브랜드 · 상담 id · 때와 가린 칸(`masked_question` · `masked_context` · `staff_reply_masked`)만 읽는다.
+- 지난 상담: 시험용으로 떼어 둔 차례(`held_out`) 가운데 직원이 고치거나 직접 쓴 답이 있는 것만 쓴다. 모자라도 배우기에
+  쓴 차례로 채우지 않는다. 답을 이미 본 문제이기 때문이다.
+- 위험 문장: 보내기 전 검사에서 막는 코드가 나온 차례다. 최근 `RISK_POOL` 줄의 코드 칸만 읽어 고른다.
+- 결과: 최근 `KEEP_RUNS` 번과 설정 `keep_ids` 로 붙박아 둔 줄을 남긴다. 숫자와 코드만 적고 상담 글은 적지 않는다.
+- 한 번에 하나만 돈다. 다만 마지막 소식이 `STALE_AFTER` 보다 오래되면 멈춘 것으로 보고 새 시험을 받는다.
+- 시험은 WORKER가 큐에서 꺼내 돌린다. 큐에 넣지 못해도 web에서 대신 돌리지 않는다.
+- 상한과 묶음 크기의 꼴 검사는 `evals.settings`, 한 번 돌리기는 `evals.run`, 화면 값은 `evals.view` 에 있다.
+
+이 파일의 쓰기 함수는 커밋하지 않는다. 커밋은 부르는 쪽이 한다.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +41,7 @@ from foms.services.brain.scope import Viewer, viewer_of
 from foms.services.datetime_kst import parse_datetime_utc
 from models import CsAgentTurn, SecurityLog, SystemSetting  # noqa: FOMS1 — 줄을 만들 때 설명을 함께 적고 저장할 때 다시 읽지 않아 설정 문과 뜻이 다르다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals")
 
 __all__ = [
     "AUDIT_RUN", "AUDIT_SETTINGS", "JOB_PATH", "JUDGE_VERSION", "RESULTS_KEY", "SETTINGS_KEY", "EvalCase", "EvalError",

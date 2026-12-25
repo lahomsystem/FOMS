@@ -1,4 +1,16 @@
-"""쌓인 엇갈림 카드 다시 가르기."""
+"""쌓여 있는 엇갈림 카드를 놓을 자리 판정으로 다시 갈라, 진짜 부딪치는 카드만 남긴다. 판(RESORT_POLICY)마다 한 번 한다.
+
+판이 바뀌면 가른 기록을 비우고 처음부터 다시 한다. 처음 부른 때 열려 있던 카드까지만, 한 바퀴에 PER_TICK 장씩 가른다.
+'넘긴 상담 배우기'나 '배운 것 바로 반영'이 꺼져 있으면 하지 않는다. 결과에는 수와 코드만 담는다.
+- 그대로 두는 카드: 어긋나는 두 구절이 이미 적힌 카드, 짚은 지식이 없거나 쓰이지 않는 카드, 비슷한 안이 이미 있는 카드.
+- same · decided · not_rule: 카드를 닫는다.
+- adds · new: 근거 상담이 한 곳이면 기다리는 말로 모으고 카드를 닫는다. 두 곳 이상이면 지식으로 넣고 카드를 닫는다.
+- repeat: 기다리는 말에 근거를 합친다. 두 곳이 되면 어디에 놓을지 한 번 더 묻는다.
+- contradicts: 카드를 열어 두고 첫 줄에 어긋나는 두 구절을 적는다. 카드가 짚은 지식이 아닌 다른 지식과 부딪치면 손대지 않는다.
+- 판정자를 부를 수 없으면 이번 바퀴를 멈추고, 그 카드는 다음 바퀴에 다시 본다.
+
+넣는 길은 밤 배우기와 같은 `handoff_learning.route` 의 _settle 과 _repeat 를 쓴다.
+"""
 
 from __future__ import annotations
 
@@ -51,7 +63,7 @@ from foms.services.brain.store import current_object
 from foms.areas.assistant.service.handoff_learning import held
 from models import CsAgentTurn, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_resort")
 __all__ = ["PER_TICK", "RESORT_POLICY", "STORE_KEY", "resort_cards"]
 STORE_KEY = "cs_agent_card_resort"
 RESORT_POLICY = 3

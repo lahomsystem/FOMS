@@ -1,4 +1,4 @@
-"""상담 AI 평가 한 번 돌리기."""
+"""AI 시험을 한 번 돌린다. 문제마다 초안을 받아 판정하고, 돈과 시간 상한 안에서 결과 줄에 센다."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ from foms.areas.ai_staff.service.evals import (
 )
 from foms.areas.assistant.service.ai import call as brain, prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_run")
 __all__ = ["COPIED", "RUN_SECONDS", "SAFE", "judge_past", "judge_risk", "run_eval", "run_eval_job"]
 
 #: 한 번 평가의 시간 상한(초) — RQ 시간 상한(:data:`.evals.JOB_TIMEOUT`)보다 먼저 스스로 멈춘다.

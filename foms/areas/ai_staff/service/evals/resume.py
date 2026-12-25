@@ -1,4 +1,14 @@
-"""상담 AI 평가."""
+"""도중에 끊긴 AI 시험을 끊긴 문제부터 이어서 푼다.
+
+- 처음 푸는 시험: 풀 차례 번호(`plan`)와 조건 열쇠(`resume_key`)를 결과 줄에 먼저 적어 둔다.
+- 이어 푸는 시험: 문제를 새로 뽑지 않는다. `plan` 에서 이미 센 수 뒤의 번호만 다시 읽고, 세던 값은 결과 줄에서 되살린다.
+- 조건 열쇠가 다르거나 문제 줄이 지워졌으면 이어 풀지 않고 `RESUME_CHANGED` 로 끝낸다. 지식 · 설정 · 모델이 바뀐 뒤의
+  점수가 앞의 점수와 섞이지 않게 하려는 것이다.
+- 끊긴 문제는 처음부터 다시 푼다. 그 문제의 채점 줄이 남아 있으면 지우되, 사람이 채점한 줄은 남긴다.
+
+결과 줄에 새로 세는 칸을 더하면 `_TALLY_FIELDS` 에도 넣어야 이어 풀 때 값이 되살아난다.
+`evals.run` 을 가져오지 않는다. 시험 몸체(`run`)는 부르는 쪽이 넘긴다.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +29,7 @@ from foms.persistence.graft.models import AiStaffEvalMark
 from foms.areas.ai_staff.service.evals import added, base as store, repeat
 from foms.areas.assistant.service.ai import prompt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_resume")
 
 __all__ = ["MAX_RESUMES", "RELEASED", "RESUME_CHANGED", "attempt_of", "begin", "changed", "key_of", "plan_of", "remaining",
            "restore", "source_hash"]

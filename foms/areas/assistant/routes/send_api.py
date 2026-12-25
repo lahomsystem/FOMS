@@ -21,7 +21,7 @@ from foms.core.db import get_db
 from foms.persistence.main.models import CsAgentTurn
 from foms.services.datetime_kst import now_kst
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.cs_agent_send")
 
 
 def _user() -> tuple[Optional[int], Optional[tuple[Any, int]]]:

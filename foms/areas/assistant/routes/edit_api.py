@@ -14,7 +14,7 @@ from foms.areas.assistant.service.edit.detail import add_photo, delete_photo, sa
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_kst
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.cs_agent_edit_detail")
 _TRUE = frozenset({"1", "true", "on", "yes"})
 
 

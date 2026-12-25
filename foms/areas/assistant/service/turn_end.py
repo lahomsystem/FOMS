@@ -1,4 +1,13 @@
-"""말 끝남 판단."""
+"""손님 말이 끝났는지 작은 모델에게 물어, 빠른 길의 모아 받기 기다림을 줄이거나 늘린다.
+
+1. 판단 방식이 끔이 아니고, 마지막 손님 글 뒤 '끝남' 기다림이 지난 후보만 묻는다. 차례마다 개수 상한이 있고
+   같은 글은 다시 묻지 않는다(프로세스 메모리에 기억).
+2. 마지막 공개 직원 글과 그 뒤 손님 글을 읽어 가린 뒤 묻는다. 그사이 더 새 글이 있으면 묻지 않는다.
+3. 돈은 두뇌와 같은 하루 상한에 최악값을 먼저 예약하고 실제 값으로 바로잡는다. 다시 시도하지 않는다.
+4. 판단 방식이 '켬' 일 때만 기다림이 바뀐다. 판단이 없으면 예전 조용 기다림을 쓴다.
+5. 판단과 글 모양(개수 · 길이 · 끝 글자 갈래)을 설정 표에 최근 것만 남긴다.
+손님 글은 로그 · 예외 · 기록에 싣지 않는다. 판단 중 어떤 오류도 모아 받기를 멈추지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -30,7 +39,7 @@ from foms.areas.assistant.service.turn_end_settings import FAST_FIELD, MODE_OFF,
 from foms.areas.assistant.service.ai import call as _brain
 from models import SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.turn_end")
 
 __all__ = [
     "DONE", "END_CODES", "FAILED", "LOG_KEY", "LOG_LIMIT", "MAX_PER_TICK", "MODEL", "MORE", "SYSTEM_PROMPT",

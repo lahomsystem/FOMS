@@ -30,7 +30,7 @@ from foms.areas.assistant.service.turns_fields import masked_or_none
 from foms.core.files import get_storage
 from foms.persistence.main.models import CsAgentTurn, CsAgentTurnPhoto
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.edit_detail")
 
 __all__ = [
     "MAX_DETAIL", "MESSAGES", "SEQ_MAX", "WINDOW", "DetailResult", "Switches", "add_photo", "delete_photo", "detail_text",

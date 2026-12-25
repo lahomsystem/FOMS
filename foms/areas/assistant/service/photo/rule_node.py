@@ -27,7 +27,7 @@ from foms.services.brain.proposals import Proposer, propose_create, propose_link
 from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, started
 from foms.services.datetime_kst import now_utc_naive
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.photo_rule_node")
 __all__ = ["NODE_KEY", "NODE_TYPE", "RULE_TEXT", "file_proposals", "load_photo_rule", "plan", "with_photo_rule"]
 NODE_KEY = "image_read_rule/photo-signal-rule"
 NODE_TYPE = "image_read_rule"

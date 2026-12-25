@@ -23,7 +23,7 @@ from foms.core.db import get_db
 from foms.services.datetime_kst import now_kst, now_utc_naive
 from foms.services.wdcalculator.catalog import read_catalog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.admin.cs_agent")
 
 
 def _fail(status: int, error: str, data: Optional[dict[str, Any]] = None) -> tuple[Any, int]:

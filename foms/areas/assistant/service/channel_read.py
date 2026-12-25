@@ -1,4 +1,14 @@
-"""채널톡 읽기."""
+"""채널톡에서 상담 목록과 상담 글을 읽어 필요한 값만 뽑는다.
+
+채널톡에는 읽기 요청만 보내고 아무것도 쓰지 않는다.
+
+- 글 원문은 남기지 않는다. `derive_message` 가 맺음말 · 확인코드 · 직원의 약속을 가려내는 데만 쓰고 버린다. 웹훅으로 온 글과
+  직접 읽은 글을 같은 함수로 다룬다.
+- [보내기]로 나간 글은 봇 이름으로 오지만 직원이 누른 답이라 직원 글로 읽는다.
+- 읽기 한도는 채널마다 모든 프로세스가 함께 쓴다(`read_budget`). 채널톡이 429로 답하면 그 채널 읽기를 모두 함께 쉰다.
+- 상담 목록은 상태를 정하지 않으면 열린 상담만 온다. 그래서 `iter_user_chats` 는 상태마다 따로 읽는다.
+- 시각은 시간대가 있는 UTC로 다루고, 표에 넣을 때만 `naive_utc` 로 시간대를 뗀다.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +33,7 @@ from foms.areas.assistant.service.state import ChatMessage, StaffPromise, detect
 from foms.services.channel_client import _OPEN_API_BASE, _open_api_headers
 from foms.services.share_consult import parse_consult_message
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.channel_read")
 
 __all__ = [
     "CHANNEL_BRANDS",

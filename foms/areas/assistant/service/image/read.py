@@ -1,4 +1,14 @@
-"""그림 묶음 읽기 한 번."""
+"""손님 그림 묶음 하나를 읽어 결과를 표에 쓴다(미리 읽기와 그 자리 읽기가 같이 쓴다).
+
+- 묶음: 부르는 쪽이 준 파일들을 한 번에 읽는다(평면도와 참고 사진처럼 같이 봐야 한다). 모든 줄이 같은 결과를 갖는다.
+- 바이트는 저장하지 않는다. 표에는 sha256 · 상태 · 코드 · 숫자와 구조화한 읽기 결과만 쓴다.
+- 다른 길이 읽는 중이면 기다린다. deadline_s 는 받기까지 넣은 전체 시간이고, 넘으면 그림 없이 간다.
+- 두뇌 오류 · 가림 누출 · 거절이면 줄을 실패로 적고 읽기 결과 없이 돌려준다. 로그에는 상담 id 와 코드만 남긴다.
+- 전체 대화: full_talk 를 주면 두뇌를 부르기 바로 전에만 읽고, TALK_KEEP_S 만큼은 두뇌 몫으로 남긴다.
+  못 읽으면 turns 만 쓴다. 다시 쓰는 결과나 상한에 걸린 때에는 읽지 않는다.
+- 판 번호(RULES_VERSION): 지시문 · 스키마 · 범위 규칙을 바꾸면 올린다. 다시 쓰기는 지금 판 결과만 쓴다.
+  다만 얼굴로 버린 결과(discarded)는 판과 상관없이 다시 쓴다(얼굴이 보인 그림을 모델에 다시 보내지 않게).
+"""
 
 from __future__ import annotations
 
@@ -36,7 +46,7 @@ from foms.areas.assistant.service.rule_settings import wall_side_mm
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service.state import KST
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.image_read")
 __all__ = ["CLAIM_MARGIN_S", "MIN_CALL_S", "RULES_VERSION", "TALK_KEEP_S", "BatchOutcome", "current", "read_batch"]
 
 #: 결과 판 번호(지시문 · 스키마 · 범위 규칙을 바꾸면 올린다) — 2 = 모든 사진 · 사진마다 가린 설명 두 칸(17.11.1 · D172).

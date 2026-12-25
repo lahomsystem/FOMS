@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 __all__ = ["ANCHOR_14", "ANCHOR_8", "MODES", "MODE_EVAL", "MODE_OFF", "MODE_ON", "SENTENCE_14", "SENTENCE_8", "apply"]
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_rule_text")
 
 #: 스위치(관리 칸 ``general_rule_answer_mode``)의 세 값 — 끔 · AI 시험에만 · 실제 초안에도.
 MODE_OFF, MODE_EVAL, MODE_ON = "off", "eval", "on"

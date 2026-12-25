@@ -181,7 +181,7 @@ def test_a_db_error_gives_the_same_words_and_log(ask, sign_in, ready, monkeypatc
         monkeypatch.setattr(importlib.import_module(module), name, broken)
         caplog.clear()
         response = ask(side, "POST", path.format(turn=1), json={"token": "x"})
-        lines = [record.getMessage() for record in caplog.records if record.name == module]
+        lines = [record.getMessage() for record in caplog.records if record.name == old_module]
         seen[side] = (answer(response), lines)
     assert seen["old"] == seen["new"] and seen["new"][0][0] == 500 and len(seen["new"][1]) == 1
 
@@ -276,7 +276,7 @@ def test_the_panel_answers_and_logs_the_same(ask, sign_in, monkeypatch, caplog, 
         caplog.clear()
         method = "GET" if body is None else "POST"
         got = answer(ask(side, method, f"{ADMIN}/{path}", **({} if body is None else {"json": body})))
-        seen[side] = (given, got[:2], _without_clock(got[2]), [r.getMessage() for r in caplog.records if r.name == module])
+        seen[side] = (given, got[:2], _without_clock(got[2]), [r.getMessage() for r in caplog.records if r.name == PANEL_OLD])
     assert seen["old"] == seen["new"]
     assert not break_it or (seen["new"][1][0] >= 500 and seen["new"][3])
 

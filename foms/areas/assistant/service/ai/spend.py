@@ -17,7 +17,7 @@ from foms.services.datetime_kst import now_kst
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP
 from models import SideEffectWorkerHeartbeat, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.brain_spend")
 
 __all__ = [
     "DAILY_CAP_ENV", "HEARTBEAT_CAP_KEY", "LEARNING_SPEND_KEY", "SPEND_KEY", "BrainError", "BrainNotReady", "BrainUnavailable",

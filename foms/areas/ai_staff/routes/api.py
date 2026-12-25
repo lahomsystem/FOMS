@@ -22,7 +22,7 @@ from foms.core.db import get_db
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.graft_flags import enabled
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.ai_staff")
 _NOT_FOUND = "찾을 수 없습니다."
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤에 다시 시도해 주세요."
 _QUEUE_DOWN = "지금은 시험을 시작할 수 없습니다. 잠시 뒤에 다시 시도해 주세요."

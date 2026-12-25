@@ -30,7 +30,7 @@ from foms.services.erp_ontology.read import order_key
 from foms.services.orders.state_axes import read_as_status
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.graft_step")
 
 __all__ = [
     "AGENT", "Plan", "SCHEDULE_NOTE", "SOURCE_KIND", "Said", "after_draft", "asked_days", "brain_labels", "order_label",

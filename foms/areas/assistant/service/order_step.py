@@ -25,7 +25,7 @@ from foms.areas.assistant.service.order_find import (
 from foms.areas.assistant.service.settings import read_settings
 from models import SystemSetting  # noqa: FOMS1 — 기록을 더해도 판 번호를 올리지 않는데 core 의 쓰기 함수는 늘 올린다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.order_step")
 
 __all__ = [
     "ASK_MORE_TEXT", "ASK_TEXT", "ASK_WINDOW", "LOG_KEY", "LOG_LIMIT", "NOTE_TEXTS", "ORDER_REASONS", "OrderTurn",

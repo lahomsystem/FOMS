@@ -1,4 +1,12 @@
-"""상태 표."""
+"""상담 상태 표: 수신 기록을 읽어 파생 칸을 저장하고, 표만으로 상담 상태를 계산한다.
+
+- 커서 없이 수신 기록 최근 줄을 PK 로 뒤돌아 읽는다. 늦게 커밋된 낮은 id 줄을 건너뛰지 않기 위해서다.
+  (상담, 메시지 id)가 고유라 다시 읽어도 겹치지 않는다. 15분 바퀴와 빠른 길이 같이 쓴다.
+- 원본에서는 entity 칸만 읽어 파생 칸만 넣는다. 수신 원본을 나중에 지워도 감시가 돈다.
+- 늦게 온 옛 글 · 옛 상태가 더 새 값을 덮지 않는다.
+- 채널톡에는 있는데 수신 기록에 없는 글은 수신 누락으로 돌려준다.
+- 한 상담 보정은 채널톡 읽기와 DB 쓰기가 나뉘어 있어, 부르는 쪽이 그 사이에 TERM 을 볼 수 있다.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +33,7 @@ from foms.areas.assistant.service.state import BusinessDayFn, ChatMessage, ChatS
 from foms.persistence.main.models import ChannelInboundEventLog, CsAgentChat, CsAgentMessage
 from foms.services.datetime_kst import now_utc_naive
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.state_store")
 
 __all__ = [
     "ACTIVE_WINDOW",

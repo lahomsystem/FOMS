@@ -11,7 +11,7 @@ from foms.areas.assistant.service.settings import check_value
 from foms.areas.assistant.service.settings_field import Field, KIND_INT
 from models import SystemSetting  # noqa: FOMS1 — 늘 새로 읽고 값이 dict 가 아니면 경고해야 하는데 core 함수는 그것을 빈 dict 로 바꾼다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.rule_settings")
 
 __all__ = [
     "DIMENSION_FIELDS", "DIMENSION_RULES_KEY", "KNOWN_FIELDS", "QUOTE_FIELDS", "QUOTE_RULES_KEY", "limits_from",

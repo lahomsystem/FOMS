@@ -1,4 +1,14 @@
-"""기준 답 문서."""
+"""기준 답 문서의 꼴 검사 · 승인 항목 · 개수 · 차이를 다룬다(DB 없음, 저장과 읽기는 knowledge).
+
+문서 하나가 브랜드 하나다. 꼴은 schema_version, brand, items 이고, 항목 칸은 ITEM_FIELDS 다.
+
+- 종류(kind): template(기준 답 문구, 의도가 하나 이상) · fact(사실) · policy(정책) · price_rule(가격 규칙) ·
+  owner_decision(관리자 결정) · build_rule(제작 조건, 견적 검사가 글의 '검사:' 줄을 읽는다).
+- 상태(status): draft · approved · retired. 승인에는 approved_by · approved_at 이 있어야 하고,
+  승인한 가격 규칙에는 checked_at(마지막 확인 날)도 있어야 한다. 재료로 쓰는 것은 승인 항목뿐이다.
+- [사람] · [내부] 표시가 있는 항목 글은 초안 숫자 허용 목록에 넣지 않는다.
+- 모르는 칸은 거절한다. 문제 글에는 항목 글을 싣지 않는다.
+"""
 
 from __future__ import annotations
 

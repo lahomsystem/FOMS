@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.services.wdcalculator.catalog import Catalog, read_catalog
 from models import SecurityLog, SystemSetting, User  # noqa: FOMS1 — 줄이 없으면 설명을 적어 만들고 늘 새로 읽는데 core 함수는 둘 다 하지 않는다
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.quote_check")
 __all__ = ["AUDIT_ACTION", "FRESH_DAYS", "KEY", "CheckError", "PriceCheck", "confirm", "fingerprint", "observe", "view"]
 KEY = "cs_agent_calculator_check"
 AUDIT_ACTION = "CS_AGENT_CALCULATOR_CHECK"

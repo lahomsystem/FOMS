@@ -1,4 +1,4 @@
-"""넘긴 상담 배우기."""
+"""밤마다 직원이 답한 상담을 읽어 회사 지식으로 만든다. 1 사례 모으기, 2 상담 대화 싣기, 3 AI 에게 묻기, 4 검사하고 넣기."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ from foms.services.brain.proposals import known_text
 from foms.areas.assistant.service.photo import learning_prompt as onto_prompt
 from models import CsAgentTurn, SecurityLog, SystemSetting, User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning")
 _SELF = sys.modules[__name__]  # 이어 붙이기에 넘기는 이 모듈(그쪽이 여기를 불러오지 않게)
 
 __all__ = [

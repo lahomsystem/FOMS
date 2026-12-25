@@ -1,4 +1,15 @@
-"""주마다 '고친 까닭 · 자세한 이유'를 모아 기준 답 고침 안 만들기."""
+"""주마다 직원이 고쳐 보낸 답을 모아 기준 답 고침 안을 만든다.
+
+월요일 새벽에 주마다 한 번만 돌고, 패널이 꺼져 있으면 아무것도 하지 않는다.
+1. 읽기: 지난 7일 '고침' 차례 가운데 고친 까닭 · 자세한 이유 · 사진 설명 중 하나라도 있는 것(시험용 제외).
+2. 묶기 · 근거 관문: (의도, 까닭)으로 묶고, 손님과 직원이 둘 이상씩 있는 묶음만 두뇌에 보낸다.
+   한 손님이나 한 직원의 버릇만으로는 지식이 바뀌지 않게 하려는 것이다.
+3. 두뇌: 승인 지식과 견줘 고침 안을 만든다. 가능하면 그 상담의 전체 대화를 함께 싣는다.
+4. 관문: 모양 · 가림 · 근거 · 승인 지식과 부딪침을 본다. 지식에 없는 숫자가 든 안과 부딪침 판정을 못 받은 안은
+   떨어진다.
+5. 넣기: 통과한 안은 승인 대기로 제안함에만 넣는다. 자동으로 반영하지 않는다.
+로그에는 숫자와 코드만 남긴다.
+"""
 
 from __future__ import annotations
 
@@ -33,7 +44,7 @@ from foms.areas.assistant.service.weekly_fix.gates import (
 from foms.areas.assistant.service.weekly_fix.store import add_proposals, claim_week, rejected_prints
 from models import CsAgentTurn, CsAgentTurnPhoto
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.weekly_fix")
 
 __all__ = ["INSTRUCTIONS", "LOOKBACK", "TALK_HEAD", "WINDOW_HOURS", "collect_groups", "in_window", "run_weekly_fix",
            "week_id"]

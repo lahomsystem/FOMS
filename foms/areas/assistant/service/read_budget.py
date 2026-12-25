@@ -15,7 +15,7 @@ from foms.core.cache import cache_name
 from foms.core.threads import Lock
 from foms.services.common.dashboard_cache import get_dashboard_redis
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.read_budget")
 
 __all__ = [
     "BUCKET_LIST",

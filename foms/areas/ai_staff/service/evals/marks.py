@@ -1,4 +1,16 @@
-"""evals/marks."""
+"""AI 시험의 초안을 남겨 두고, 관리자가 하루 `DAILY_LIMIT` 개까지 직접 채점하게 한다.
+
+- 남기기(`record`): 지난 상담 차례마다 한 줄이다. 초안은 가리고 검사까지 지난 글만 남기고, 걸리면 줄을 만들지 않는다.
+  둘째 풀이부터는 `tries` 칸에 담으며, 채점과 견주기는 첫 풀이만 쓴다.
+- 비우기(`blank_old`): `KEEP` 이 지난 줄은 초안과 판정 까닭을 지우고 `tries` 를 통째로 비운다. 채점한 답과 첫 풀이의
+  코드 · 표 목록은 남는다.
+- 채점할 차례(`queue_view`): 새 시험부터 AI가 통과라 한 것, 실패라 한 것, 넘긴 것을 번갈아 낸다. AI의 판정은 화면에
+  보내지 않는다. 채점하는 사람이 AI 판정에 끌려가지 않게 하려는 것이다.
+- 채점 저장(`save_mark`): 화면이 보낸 값을 서버가 다시 검사한다. 이미 채점했거나 오래된 줄은 받지 않는다.
+- 견주기 재료(`graded_pairs` · `observed`): `schemas.evals.calibrate` 가 통과율을 바로잡을 때 쓴다.
+
+채점 화면과 저장은 ADMIN만 쓸 수 있다. 로그와 감사 줄에는 번호 · 코드 · 수만 싣는다. 커밋은 부르는 쪽이 한다.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +28,7 @@ from foms.areas.ai_staff.service.evals import base as store, meaning
 from foms.services.audit_writer import normalize_security_detail
 from models import CsAgentTurn, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.ai_staff.evals_marks")
 
 __all__ = [
     "ANSWERS", "AUDIT_MARK", "DAILY_LIMIT", "FAIL_KINDS", "FAIL_LABELS", "HANDOFF_SAID", "KEEP", "TRY_CHARS", "blank_old",

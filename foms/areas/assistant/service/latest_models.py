@@ -19,7 +19,7 @@ from foms.areas.assistant.service.settings import read_settings
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.latest_models")
 
 __all__ = ["KIND_NEW", "KIND_RETURN", "LATEST_KEY", "NOTIFY_MODEL_CHANGED", "STRIKE_LIMIT", "TRIAL_FAIL_LIMIT", "Pick",
            "adopt", "blocked", "claim_day", "current", "history", "model_choices", "note_failure", "note_success",

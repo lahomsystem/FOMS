@@ -411,6 +411,10 @@
   "why": "겹겹이던 반복을 함수로 나눴다",
   "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_sentry_event_loses_the_same_parts"
  },
+ "foms/services/cs_agent/runner_support.py:install_signal_handlers": {
+  "why": "운영 기록을 이름으로 찾으므로 로거 이름을 옛 모듈 이름 글자로 적었다",
+  "test": "tests/areas/assistant/test_log_names_same.py::test_failed_signal_is_logged_under_the_old_name"
+ },
  "foms/services/cs_agent/send.py:SEND_PREFIX": {
   "why": "값이 같은 상수가 memo.py 에도 있어 그것을 가져다 쓴다. reply.py 에서 부르던 이름은 그대로 남는다",
   "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"

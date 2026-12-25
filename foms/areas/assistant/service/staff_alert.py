@@ -1,4 +1,11 @@
-"""초안 메모가 뜨면 상담 직원 FOMS 앱 웹 푸시."""
+"""초안 메모가 뜨면 상담 직원에게 FOMS 알림과 웹 푸시를 보낸다.
+
+- 조건: '상담 직원 알림' 과 '[보내기] · [수정하기] 버튼' 이 모두 켜져 있고, 그 브랜드 운영 시간일 때만.
+  버튼이 꺼지면 알림이 여는 화면이 거절하고, 밤 · 주말에는 직원 폰을 깨우지 않는다.
+- 받는 사람: CS 권한 팀 직원 가운데 푸시 구독이 살아 있는 사람. 구독이 없으면 알림 줄도 만들지 않는다.
+- 같은 상담의 안 읽은 앞 초안 알림은 읽음으로 바꾼다.
+- 알림 줄을 커밋한 뒤 푸시 일을 넣는다. 알림과 푸시에는 손님 글 · 초안을 싣지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -18,7 +25,7 @@ from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.order_mutation_policy import team_has_capability
 from models import Notification, NotificationPushSubscription, NotificationUserState, User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.staff_alert")
 __all__ = ["NOTIFY_DRAFT_READY", "notify_draft_ready", "recipients", "subscription_counts"]
 _ROLES = ("STAFF", "MANAGER")
 

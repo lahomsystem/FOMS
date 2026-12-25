@@ -1,4 +1,17 @@
-"""낮에 사람이 승인한 상담 배우기 지식을 그날 이어 붙이기."""
+"""사람이 낮에 승인한 상담 배우기 지식을 다음 날 새벽까지 기다리지 않고 그날 이어 붙인다.
+
+밤 배우기 시간(host.in_window)에는 돌지 않는다. 그 시간에 승인한 지식은 밤 이어 붙이기(`handoff_learning.link`)가 맡는다.
+
+1. 고르는 지식: 지난 24시간 안에 사람이 승인했고, 다른 지식으로 나가는 연결이 없고, 아직 보내지 않은 지식.
+   밤에 지금과 같은 글로 이미 물은 것은 뺀다. 승인하면서 글을 고쳤으면 다시 묻는다.
+   하루 부르는 횟수(DAY_CALLS)를 아끼려고 모아서 부른다. 한 번 몫(MAX_ITEMS)이 찼거나, 가장 오래 기다린 지식이
+   MAX_WAIT 를 넘겼거나, LATE_HOUR 시 이후일 때만 부른다. 아니면 횟수를 쓰지 않고 이번 바퀴를 건너뛴다.
+2. 잇는 규칙: 밤과 같은 함수(link.attach_or_halt)를 쓴다. 규칙을 여기에 따로 만들지 않는다.
+3. 기록: 낮 전용 설정 한 줄(STORE_KEY)에 횟수와 보낸 지식의 판을 남긴다. 밤 기록은 읽기만 한다.
+4. 멈춤: 부르기가 실패하면 보낸 판은 남기지 않고 횟수만 남긴다. 답이 중간에 끊기면(incomplete) 그날은 더 부르지 않는다.
+
+로그와 결과에는 수와 코드만 담는다.
+"""
 
 from __future__ import annotations
 
@@ -21,7 +34,7 @@ from foms.services.brain.store import is_current, kst_day
 from foms.areas.assistant.service.handoff_learning import link, orphans, run as host
 from models import SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.handoff_learning_day")
 __all__ = ["DAY_CALLS", "LATE_HOUR", "MAX_WAIT", "STORE_KEY", "day_sources", "night_asked", "run_link_day", "worth_a_call"]
 STORE_KEY = "cs_agent_handoff_learn_link_day"
 

@@ -29,7 +29,7 @@ from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP
 from models import ChannelWebhookJob, Notification, SideEffectWorkerHeartbeat, SystemSetting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.cs_agent.report")
 
 #: 알림 유형(``notifications.notification_type``). 아침 보고와 경보 셋을 가른다.
 NOTIFY_MORNING_REPORT = "CS_MORNING_REPORT"
