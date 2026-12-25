@@ -1,0 +1,8 @@
+# 토큰을 정하지 않아 학습 요약이 꺼진 서버. 표가 FOMS_DRAWING_AGENT_TOKEN_SHA256 을 빈 값으로 준다.
+# 노트 화면과 답하기는 토큰과 상관없이 그대로 된다.
+/api/drawing-agent/digest => 404
+/api/drawing-agent/digest?qa_token=good => 404
+/api/drawing-agent/digest?qa_token=bad&kind=memory => 404
+/erp/drawing-workbench/agent-note
+@drawing POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q1", "choice": "b"}
+@drawing /erp/drawing-workbench/agent-note

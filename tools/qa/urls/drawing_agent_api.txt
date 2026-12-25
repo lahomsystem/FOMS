@@ -1,0 +1,63 @@
+# AI 도면팀원의 주소 셋(노트 화면 · 학습 요약 · 질문에 답하기). tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 학습 요약은 사람이 아니라 머리글의 토큰을 본다. 주소 목록에는 머리글을 적을 수 없어 준비물이 `qa_token` 을 토큰으로 바꿔 준다.
+# good 은 맞는 토큰, 다른 글자는 틀린 토큰이다.
+# 노트는 2026-W45(바뀐 것) · 2026-W50(답한 질문) · 2026-W51(아직 답하지 않은 질문 둘)이다.
+# 생산팀과 시공팀 계정의 저장은 넣지 않았다. 비교 도구가 첫 화면에서 CSRF 토큰을 받는데, 두 팀은 첫 화면이 다른 화면으로 넘어가 받지 못한다.
+
+# 노트 화면: 답할 수 있는 사람(도면팀 · 관리자)과 보기만 하는 사람
+/erp/drawing-workbench/agent-note
+@drawing /erp/drawing-workbench/agent-note
+@sales /erp/drawing-workbench/agent-note
+@production /erp/drawing-workbench/agent-note
+@viewer /erp/drawing-workbench/agent-note
+@installer /erp/drawing-workbench/agent-note => 302
+@partner /erp/drawing-workbench/agent-note => 302
+@freelancer /erp/drawing-workbench/agent-note => 302
+
+# 학습 요약: 종류 넷
+/api/drawing-agent/digest?qa_token=good
+/api/drawing-agent/digest?qa_token=good&kind=summary
+/api/drawing-agent/digest?qa_token=good&kind=memory
+/api/drawing-agent/digest?qa_token=good&kind=sheets
+/api/drawing-agent/digest?qa_token=good&kind=notes
+
+# 나눠 받기: 뒤이어 · 몇 줄만 · 그날부터
+/api/drawing-agent/digest?qa_token=good&kind=memory&limit=2
+/api/drawing-agent/digest?qa_token=good&kind=memory&after=3
+/api/drawing-agent/digest?qa_token=good&kind=memory&after=9999
+/api/drawing-agent/digest?qa_token=good&kind=memory&since=2026-12-09
+/api/drawing-agent/digest?qa_token=good&kind=summary&since=2026-12-09
+/api/drawing-agent/digest?qa_token=good&kind=sheets&limit=1
+/api/drawing-agent/digest?qa_token=good&kind=sheets&after=7
+/api/drawing-agent/digest?qa_token=good&kind=notes&since=2026-12-10
+
+# 거절: 토큰 없음 · 틀림 · 모르는 종류 · 읽지 못하는 값
+/api/drawing-agent/digest => 401
+@drawing /api/drawing-agent/digest?kind=memory => 401
+/api/drawing-agent/digest?qa_token=bad => 401
+/api/drawing-agent/digest?qa_token=good&kind=orders => 400
+/api/drawing-agent/digest?qa_token=good&kind=memory&since=yesterday => 400
+/api/drawing-agent/digest?qa_token=good&kind=memory&after=x => 400
+/api/drawing-agent/digest?qa_token=good&kind=memory&limit=x => 400
+
+# 답하기: 왼쪽 · 둘 다 · 답 바꾸기 · 이미 답한 앞 주의 질문
+@drawing POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q1", "choice": "a"}
+@drawing /erp/drawing-workbench/agent-note
+/api/drawing-agent/digest?qa_token=good&kind=memory
+@drawing_other POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q1", "choice": "b"}
+/api/drawing-agent/digest?qa_token=good&kind=memory
+POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q2", "choice": "both"}
+@drawing POST /api/drawing-agent/notes/2026-W50/answer {"qid": "q1", "choice": "both"}
+@sales /erp/drawing-workbench/agent-note
+/api/drawing-agent/digest?qa_token=good&kind=notes
+/api/drawing-agent/digest?qa_token=good&kind=summary
+
+# 답하기 거절: 도면팀이 아닌 사람 · 꼴이 틀린 답 · 없는 노트와 질문
+@sales POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q1", "choice": "a"} => 403
+@viewer POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q1", "choice": "a"} => 403
+@drawing POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q1", "choice": "c"} => 400
+@drawing POST /api/drawing-agent/notes/2026-W51/answer {"choice": "a"} => 400
+@drawing POST /api/drawing-agent/notes/2026-W51/answer {"qid": 1, "choice": "a"} => 400
+@drawing POST /api/drawing-agent/notes/2026-W51/answer {"qid": "q9", "choice": "a"} => 404
+@drawing POST /api/drawing-agent/notes/2020-W01/answer {"qid": "q1", "choice": "a"} => 404

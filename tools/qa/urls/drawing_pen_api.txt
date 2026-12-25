@@ -1,0 +1,76 @@
+# 확정한 도면에 펜으로 쓰는 창의 주소(장 목록 · 전에 쓴 기록 · 저장). tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 1 펜 없음 · 2 펜 있음 · 3 획을 따로 남기지 않던 옛 저장 · 4 기록 파일이 깨짐 · 5 그림이 아닌 도면 · 6 담당이 다른 도면팀 ·
+#       14 전달만 함 · 21 확정 · 23 생산 단계.
+# 저장이 만드는 새 파일 이름의 무작위 글은 준비물이 1번부터 차례로 붙인다. 앞의 때는 그 줄의 차례(한 줄에 1분)다.
+# 그래서 줄을 더하거나 빼면 맨 끝 '방금 쓴 기록'의 파일 이름도 고친다.
+
+# 장 목록: 갈래마다
+@drawing /api/orders/1/final-pen
+@drawing /api/orders/2/final-pen
+@drawing /api/orders/3/final-pen
+@drawing /api/orders/4/final-pen
+@drawing /api/orders/5/final-pen
+@drawing /api/orders/6/final-pen
+@admin /api/orders/2/final-pen
+@drawing_other /api/orders/2/final-pen
+
+# 전에 쓴 기록: 있음 · 쓴 적 없음 · 옛 저장 · 깨진 파일 · 없는 도면 · 빈 이름
+@drawing /api/orders/2/final-pen?key=orders/2/drawing/20261215_010000_00000000_drawing1_final_pen.png
+@drawing /api/orders/2/final-pen?key=orders/2/drawing/plan-2.png
+@drawing /api/orders/3/final-pen?key=orders/3/drawing/20261215_010000_00000000_drawing1_final_pen.png
+@drawing /api/orders/4/final-pen?key=orders/4/drawing/20261215_010000_00000000_drawing1_final_pen.png => 500
+@drawing /api/orders/2/final-pen?key=orders/2/drawing/none.png => 409
+@drawing /api/orders/2/final-pen?key= => 400
+@drawing /api/orders/2/final-pen?key=orders/1/drawing/plan-1.png => 409
+
+# 볼 수 없는 사람과 때: 도면을 넘길 수 없는 사람 · 아직 확정 전 · 이미 생산 단계 · 없는 주문
+@sales /api/orders/2/final-pen => 403
+@production /api/orders/2/final-pen => 403
+@viewer /api/orders/2/final-pen => 403
+@installer /api/orders/2/final-pen => 403
+@partner /api/orders/2/final-pen => 403
+@freelancer /api/orders/2/final-pen => 403
+@drawing /api/orders/14/final-pen => 409
+@drawing /api/orders/23/final-pen => 409
+@drawing /api/orders/9999/final-pen => 404
+
+# 저장 거절: 그사이 바뀐 도면 · 없는 도면 · 그림이 아닌 도면 · 확정 전 · 권한 없음 · 빠진 것 · 꼴이 틀린 것
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-9.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 409
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-9.png\", \"seen_key\": \"orders/1/drawing/plan-9.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 409
+@drawing PUT /api/orders/5/final-pen form {"payload": "{\"key\": \"orders/5/drawing/plan-1.pdf\", \"seen_key\": \"orders/5/drawing/plan-1.pdf\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 400
+@drawing PUT /api/orders/14/final-pen form {"payload": "{\"key\": \"orders/14/drawing/plan-1.png\", \"seen_key\": \"orders/14/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 409
+@sales PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 403
+@viewer PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 403
+@drawing PUT /api/orders/9999/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 404
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}"} => 400
+@drawing PUT /api/orders/1/final-pen form {"payload": "{", "ink": "@png"} => 400
+@drawing PUT /api/orders/1/final-pen form {"payload": "[]", "ink": "@png"} => 400
+@drawing PUT /api/orders/1/final-pen form {"ink": "@png"} => 400
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#123456\", \"strokeWidth\": 3}]}", "ink": "@png"} => 400
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"image\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"} => 400
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": \"x\"}", "ink": "@png"} => 400
+
+# 저장: 처음 쓰기 · 다음 장 · 다시 고치기 · 옛 저장 위에 쓰기 · 깨진 기록 위에 쓰기 · 획 없이 · 담당이 아닌 도면팀 · 관리자
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-1.png\", \"seen_key\": \"orders/1/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"}
+@drawing /api/orders/1/final-pen
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/plan-2.png\", \"seen_key\": \"orders/1/drawing/plan-2.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}, {\"type\": \"arrow\", \"points\": [100, 100, 300, 300], \"stroke\": \"#e11d1d\", \"strokeWidth\": 3}, {\"type\": \"text\", \"x\": 200, \"y\": 200, \"text\": \"왼쪽으로\", \"fill\": \"#e11d1d\", \"fontSize\": 28}]}", "ink": "@png"}
+@drawing /api/orders/1/final-pen
+@drawing PUT /api/orders/2/final-pen form {"payload": "{\"key\": \"orders/2/drawing/20261215_010000_00000000_drawing1_final_pen.png\", \"seen_key\": \"orders/2/drawing/20261215_010000_00000000_drawing1_final_pen.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"}
+@drawing /api/orders/2/final-pen
+@drawing PUT /api/orders/3/final-pen form {"payload": "{\"key\": \"orders/3/drawing/20261215_010000_00000000_drawing1_final_pen.png\", \"seen_key\": \"orders/3/drawing/20261215_010000_00000000_drawing1_final_pen.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"}
+@drawing /api/orders/3/final-pen
+@drawing PUT /api/orders/4/final-pen form {"payload": "{\"key\": \"orders/4/drawing/20261215_010000_00000000_drawing1_final_pen.png\", \"seen_key\": \"orders/4/drawing/20261215_010000_00000000_drawing1_final_pen.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"}
+@drawing /api/orders/4/final-pen
+@drawing PUT /api/orders/6/final-pen form {"payload": "{\"key\": \"orders/6/drawing/plan-1.png\", \"seen_key\": \"orders/6/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035}", "ink": "@png"}
+@drawing /api/orders/6/final-pen
+@admin PUT /api/orders/21/final-pen form {"payload": "{\"key\": \"orders/21/drawing/plan-1.png\", \"seen_key\": \"orders/21/drawing/plan-1.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": [{\"type\": \"pen\", \"points\": [100, 100, 400, 300, 700, 200], \"stroke\": \"#1c62d6\", \"strokeWidth\": 3}]}", "ink": "@png"}
+@admin /api/orders/21/final-pen
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/1
+
+# 방금 쓴 기록 다시 열기 · 모두 지워 다시 저장
+@drawing /api/orders/1/final-pen?key=orders/1/drawing/20261216_054100_00000003_drawing2_final_pen.png
+@drawing PUT /api/orders/1/final-pen form {"payload": "{\"key\": \"orders/1/drawing/20261216_054100_00000003_drawing2_final_pen.png\", \"seen_key\": \"orders/1/drawing/20261216_054100_00000003_drawing2_final_pen.png\", \"base_w\": 1478, \"base_h\": 1035, \"objects\": []}", "ink": "@png"}
+@drawing /api/orders/1/final-pen
+@drawing /erp/drawing-workbench/1
