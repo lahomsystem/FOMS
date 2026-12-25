@@ -14,7 +14,7 @@
 @lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
 @lead /erp/production/home >> [data-foms-home-daybtn="none"]
 @lead /erp/production/home >> [data-foms-home-daybtn="recent"]
-@lead /erp/production/home >> a[href="/erp/production/home?tab=steps"] >> [data-foms-home-steptab="cut"]
+@lead /erp/production/home?tab=changes >> a[href="/erp/production/home?tab=steps"] >> [data-foms-home-steptab="cut"]
 @lead /erp/production/home >> [data-foms-home-reload]
 @lead /erp/production/home?day=2026-12-17 >> [data-foms-home-dayrow="1"]
 

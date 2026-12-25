@@ -51,7 +51,7 @@ function apiUrl(orderId: string): string {
   return '/api/erp/shipment/packing/' + encodeURIComponent(orderId) + (state.date ? '?date=' + encodeURIComponent(state.date) : '');
 }
 
-/** 저장만 공용 저장 함수로 보낸다. 연결이 끊겼을 때 기기에 모아 두는 일을 그 함수가 한다. */
+/** 저장만 공용 저장 함수로 보낸다. 끊긴 저장을 기기에 모아 두지는 않으므로, 끊기면 저장되지 않고 창에 까닭이 남는다. */
 export async function request(orderId: string, options: RequestInit): Promise<PackingData> {
   const isWrite = (options.method || 'GET').toUpperCase() !== 'GET';
   const { fomsWriteFetch } = window as Window & { fomsWriteFetch?: typeof fetch };
