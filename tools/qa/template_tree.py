@@ -78,6 +78,53 @@ class Slice:
     first: int = 1
 
 
+def _keep_old_side(tree: nodes.Node, switches: frozenset[str]) -> None:
+    """``switches`` 의 갈림 줄을 ``{% else %}`` 쪽 내용으로 바꿔 끼운다. 갈림 줄 안의 갈림 줄도 벗긴다."""
+    for key in ("body", "else_"):
+        body = getattr(tree, key, None) or []
+        if any(_splits(node, switches) for node in body):
+            setattr(tree, key, _joined(kept for node in body for kept in _old_side(node, switches)))
+    for node in tree.iter_child_nodes():
+        _keep_old_side(node, switches)
+
+
+def _splits(node: nodes.Node, switches: frozenset[str]) -> bool:
+    return isinstance(node, nodes.If) and not node.elif_ and _switch_of(node.test) in switches
+
+
+def _old_side(node: nodes.Node, switches: frozenset[str]) -> Iterator[nodes.Node]:
+    if not _splits(node, switches):
+        yield node
+        return
+    for inner in node.else_:
+        yield from _old_side(inner, switches)
+
+
+def _joined(body: Iterable[nodes.Node]) -> list[nodes.Node]:
+    """갈림 줄 앞뒤로 나뉘어 있던 글을 잇는다. 싣는 태그를 줄째 뺄 때 한 줄이 한 덩이여야 앞뒤의 빈칸까지 빠진다."""
+    out: list[nodes.Node] = []
+    for node in body:
+        if not isinstance(node, nodes.Output) or not out or not isinstance(out[-1], nodes.Output):
+            out.append(node)
+            continue
+        left, right = out[-1].nodes, node.nodes
+        last, first = left[-1], right[0]
+        # 줄이 이어지지 않는 글까지 붙이면 다른 자리를 알릴 때 줄 번호가 밀린다.
+        if isinstance(last, nodes.TemplateData) and isinstance(first, nodes.TemplateData) and last.lineno + last.data.count("\n") == first.lineno:
+            last.data += first.data
+            right = right[1:]
+        left += right
+    return out
+
+
+def _switch_of(test: nodes.Node) -> str:
+    """``area_is_new('<스위치>')`` 의 스위치. 다른 조건이면 빈 글."""
+    if not isinstance(test, nodes.Call) or not isinstance(test.node, nodes.Name) or test.node.name != "area_is_new":
+        return ""
+    name = test.args[0] if len(test.args) == 1 else None
+    return name.value if isinstance(name, nodes.Const) and isinstance(name.value, str) else ""
+
+
 def constant(node: nodes.Node) -> str:
     """부르는 템플릿의 이름. 그때그때 정하는 이름이면 빈 글."""
     template = getattr(node, "template", None)
@@ -104,11 +151,14 @@ class Shelf:
         extra: 폴더에 없는(아직 쓰지 않은) 파일이나 파일의 일부.
         names: 읽으면서 바꿔 적을 템플릿 이름.
         assets: 읽으면서 바꿔 적을 CSS · 스크립트의 길.
+        switches: 옛 파일에서 갈림 줄을 벗길 스위치. ``{% if area_is_new('<스위치>') %}`` 자리에 ``{% else %}`` 쪽만 남긴다.
+            새 파일이 놓이는 ``templates/<스위치>/`` 의 갈림 줄은 그대로 둔다.
     """
 
     def __init__(self, tree: Tree, extra: dict[str, Slice] | None = None,
-                 names: dict[str, str] | None = None, assets: dict[str, str] | None = None) -> None:
-        self.tree, self.extra, self.names, self.assets = tree, extra or {}, names or {}, assets or {}
+                 names: dict[str, str] | None = None, assets: dict[str, str] | None = None,
+                 switches: frozenset[str] = frozenset()) -> None:
+        self.tree, self.extra, self.names, self.assets, self.switches = tree, extra or {}, names or {}, assets or {}, switches
         self._read: dict[str, nodes.Template] = {}
         self._items: dict[str, list[Event | nodes.Include]] = {}
         self._called: dict[int, str] = {}
@@ -137,6 +187,8 @@ class Shelf:
                 tree = ENV.parse(self.text(path).removeprefix("\ufeff"))
             except TemplateSyntaxError as err:
                 raise Broken(f"템플릿을 읽지 못함: {self.where(path, err.lineno)} {err.message}") from err
+            if not path.startswith(tuple(f"{HOME}{switch}/" for switch in self.switches)):
+                _keep_old_side(tree, self.switches)
             for node in tree.find_all(CALLS):
                 self._called[id(node)] = constant(node)
                 for const in [node.template, *node.template.find_all(nodes.Const)]:
