@@ -1,0 +1,67 @@
+{
+  "about": "담은 도면을 '내 공정' 으로 옮기고, 탭 숫자와 화면을 다시 받는 부품. root · attr 는 lib/home.ts 와 lib/dom.ts 의 것을 쓴다. toArr · q 는 배열로 바꾸거나 하나를 찾는 짧은 줄이라 쓰는 자리에 적었다. bound 는 두 번 실행되는 것을 막던 표시인데, 화면마다 한 번만 시작하므로 필요 없다. TAB · board · cfg · FLOW · MINE 은 flow-place.ts 의 isMineTab · isCrewTab · boardHere · flowTab · isPickBoard 가, HEAD 는 flow-get.ts 의 get 이, SAID 는 flow.ts 의 takeOff 가 맡는다. 파트 이름을 바꿔 적는 M · C · plan · nowLine · render 는 flow-labels.ts 의 relabelByCard 하나로 모았다.",
+  "moves": {
+    "frontend/production_floor/flow/flow.ts": {
+      "about": "저장 뒤와 표시를 받은 뒤에 할 일, 시작",
+      "from": [
+        "static/js/production/foms-production-flow.js:bound.flowWrote as flowWrote",
+        "static/js/production/foms-production-flow.js:bound.flowSynced as flowSynced",
+        "static/js/production/foms-production-flow.js:bound.flowReload as flowReload",
+        "static/js/production/foms-production-flow.js:bound.flowOrphan as flowOrphan",
+        "static/js/production/foms-production-flow.js:myPart as isMyPart"
+      ]
+    },
+    "frontend/production_floor/flow/flow-get.ts": {
+      "about": "주소를 만들고 받기",
+      "from": [
+        "static/js/production/foms-production-flow.js:http as get",
+        "static/js/production/foms-production-flow.js:pageUrl"
+      ]
+    },
+    "frontend/production_floor/flow/flow-counts.ts": {
+      "about": "탭 숫자",
+      "from": [
+        "static/js/production/foms-production-flow.js:countEl as counterOf",
+        "static/js/production/foms-production-flow.js:setCount",
+        "static/js/production/foms-production-flow.js:bump as addOne",
+        "static/js/production/foms-production-flow.js:recount as receiveCounts"
+      ]
+    },
+    "frontend/production_floor/flow/flow-day.ts": {
+      "about": "날짜 띠로 거르기",
+      "from": [
+        "static/js/production/foms-production-flow.js:picked",
+        "static/js/production/foms-production-flow.js:shownIn",
+        "static/js/production/foms-production-flow.js:filterDay"
+      ]
+    },
+    "frontend/production_floor/flow/flow-reload.ts": {
+      "about": "화면과 날짜 판을 다시 받아 끼우기",
+      "from": [
+        "static/js/production/foms-production-flow.js:WAIT_MS",
+        "static/js/production/foms-production-flow.js:busy as isOpen",
+        "static/js/production/foms-production-flow.js:whenFree",
+        "static/js/production/foms-production-flow.js:parse",
+        "static/js/production/foms-production-flow.js:single as oneAtATime",
+        "static/js/production/foms-production-flow.js:reloadScreen",
+        "static/js/production/foms-production-flow.js:swapScreen",
+        "static/js/production/foms-production-flow.js:reloadDay"
+      ]
+    },
+    "frontend/production_floor/flow/flow-leave.ts": {
+      "about": "담은 카드를 판에서 빼기",
+      "from": [
+        "static/js/production/foms-production-flow.js:mineNow as isMine",
+        "static/js/production/foms-production-flow.js:leave"
+      ]
+    },
+    "frontend/production_floor/flow/flow-labels.ts": {
+      "about": "카드의 파트 이름으로 바꿔 적기",
+      "from": [
+        "static/js/production/foms-production-flow.js:relabel",
+        "static/js/production/foms-production-flow.js:relabelTree as relabelInside",
+        "static/js/production/foms-production-flow.js:labelOf"
+      ]
+    }
+  }
+}

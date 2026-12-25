@@ -18,7 +18,8 @@ export interface BoardConfig {
   today?: string;
   writable?: boolean;
   view_only?: boolean;
-  flow?: boolean;
+  /** 카드를 담으면 옮겨 가는 탭. */
+  flow?: { tab?: 'mine' | 'crew'; mine_href?: string } | null;
   basic?: BasicWords;
   pen?: { can_write?: boolean; [name: string]: unknown };
   done_block?: Record<string, unknown>;

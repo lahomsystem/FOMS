@@ -79,9 +79,13 @@ ORDERS: dict[str, tuple[str | None, int, tuple[int, ...]]] = {
     "시험손님자재앞달": ("2026-11-20", 1, ()),      # 31 앞 달에 제작을 끝낸 주문
     "시험손님되돌림": ("2026-12-18", 2, ()),        # 32 제작 완료 — 완료 취소와 수정 제작을 해 볼 주문
     "시험손님시작전": ("2026-12-22", 1, ()),        # 33 제작 시작 전 — 시작과 시작 취소를 해 볼 주문
+    "시험손님컨펌끝": ("2026-12-24", 1, ()),        # 34 고객 컨펌을 마침 — 바로 제작을 시작할 수 있다
+    "시험손님컨펌전": ("2026-12-24", 1, ()),        # 35 고객 컨펌이 아직 안 끝남
+    "시험손님날짜끝": ("2026-12-17", 2, ()),        # 36 시공일을 나눴고 도면 작업은 모두 끝남
+    "시험손님공장끝": ("2026-12-18", 2, (2,)),      # 37 두 공장이 저마다 도면 작업을 모두 끝냄
 }
 #: 제작을 아직 시작하지 않은 주문.
-WAITING = ("시험손님대기", "시험손님시작전")
+WAITING = ("시험손님대기", "시험손님시작전", "시험손님컨펌끝", "시험손님컨펌전")
 #: 제작을 끝내 시공 단계로 넘어간 주문.
 IN_CONSTRUCTION = ("시험손님완료", "시험손님옛완료", "시험손님포장끝", "시험손님포장중", "시험손님두공장포장", "시험손님재제작대기",
                    "시험손님재제작중", "시험손님재제작끝", "시험손님재시공전", "시험손님자재많음", "시험손님자재앞달", "시험손님되돌림")
@@ -231,7 +235,8 @@ def seed_orders(desk: Factory) -> None:
 
 def seed_shapes(desk: Factory) -> None:
     """날짜를 나눈 주문 · 취소한 품목 · AS · 휴지통, 그리고 제작을 끝낸 날."""
-    desk.change(desk.ids["시험손님나눠"], items=completion.split_items("2026-12-17", "2026-12-21"))
+    for name in ("시험손님나눠", "시험손님날짜끝"):
+        desk.change(desk.ids[name], items=completion.split_items("2026-12-17", "2026-12-21"))
     desk.change(desk.ids["시험손님취소품목"], items=[
         {"uid": FIRST, "product_name": "붙박이장"}, {"uid": SECOND, "product_name": "화장대", "cancel": {"reason": "손님 변심"}}])
     for name, visit in (("시험손님방문", "2026-12-18"), ("시험손님방문날없음", None)):
@@ -240,10 +245,31 @@ def seed_shapes(desk: Factory) -> None:
                     shipment={"as_content": "문짝을 새로 만들어 갈아 주세요"})
     desk.change(desk.ids["시험손님지움"], {
         "status": "DELETED", "original_status": "PRODUCTION", "deleted_at": "2026-12-16 09:00:00"})
+    for name, agreed in (("시험손님컨펌끝", True), ("시험손님컨펌전", False)):
+        put_in_confirm(desk, name, agreed)
     days = {"시험손님옛완료": "2026-10-15", "시험손님자재앞달": "2026-11-17", "시험손님완료": "2026-12-16"}
     for name in IN_CONSTRUCTION:  # 자재 통계와 완료 목록이 이 기록의 날짜를 본다
         desk.event(name, "PRODUCTION_COMPLETED", f"{days.get(name, '2026-12-09')}T02:00:00",
                    {"from": "PRODUCTION", "to": "CONSTRUCTION"}, "lead")
+
+
+def put_in_confirm(desk: Factory, name: str, agreed: bool) -> None:
+    """주문을 고객 컨펌 단계로 되돌린다. `agreed` 면 담당자가 확인했고 최종 도면도 올렸다."""
+    at = "2026-12-14T02:00:00"
+    quest = {"stage": "CONFIRM", "title": "고객 컨펌", "status": "COMPLETED" if agreed else "OPEN", "approval_mode": "assignee",
+             "required_approvals": ["CS", "SALES"], "team_approvals": {}, "completed_at": at if agreed else None,
+             "assignee_approval": {"approved": agreed, "approved_by": desk.users["sales"][0] if agreed else None,
+                                   "approved_by_name": "시험영업" if agreed else None, "approved_at": at if agreed else None}}
+    sent = [{"action": "TRANSFER", "final_upload": True, "at": at, "files": [{"key": desk.key(name)}]}] if agreed else []
+    desk.change(desk.ids[name], {"status": "CONFIRM", "erp_stage_code": "CONFIRM"}, workflow={"stage": "CONFIRM"},
+                quests=[quest], drawing_transfer_history=sent)
+
+
+def _hand(name: str, sheet: int, part: str) -> str:
+    """그 도면의 그 파트를 맡을 계정. 2공장 도면은 2공장 반장이 한다."""
+    if name == "시험손님공장끝" and sheet == 2:
+        return "lead2"
+    return {"cut": "cutter", "assemble": "assembler", "inspect": "inspector"}[part]
 
 
 def seed_marks(desk: Factory) -> None:
@@ -260,8 +286,9 @@ def seed_marks(desk: Factory) -> None:
     desk.mark("english", "2026-12-15T14:10", "시험손님영어", "assemble", "take", "none")
     desk.post("lead", "2026-12-15T14:20", "/api/production/part-marks/basic", {
         "part": "cut", "seen": "none", "items": [{"order_id": desk.ids["시험손님불량"], "drawing_key": desk.key("시험손님불량")}]})
-    for who, part in (("cutter", "cut"), ("assembler", "assemble"), ("inspector", "inspect")):
-        desk.finish_part(who, "시험손님검수끝", part)
+    for part in ("cut", "assemble", "inspect"):
+        for name, sheet in (("시험손님검수끝", 1), ("시험손님날짜끝", 1), ("시험손님날짜끝", 2), ("시험손님공장끝", 1), ("시험손님공장끝", 2)):
+            desk.finish_part(_hand(name, sheet, part), name, part, sheet)
     desk.mark("cutter", "2026-12-15T15:30", "시험손님보류", "cut", "take", "none")
 
 

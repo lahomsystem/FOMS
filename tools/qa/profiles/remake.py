@@ -13,7 +13,8 @@ def stage_addresses(_get: Get) -> list[str]:
 
 PROFILE = AreaProfile(
     page=PAGE,
-    root="[data-remake-root]",
+    root=".erp-construction-dashboard, .erp-dashboard-shipment, [data-remake-sheet]",
+    new_mark="dist/remake-report.",
     windows=".modal.show, .offcanvas.show",
     fixture="production_floor",
     tests="remake.txt",

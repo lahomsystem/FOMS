@@ -14,10 +14,10 @@
 @partner POST /api/production/lang {"lang": "en"}
 
 # 보류 · 불량 · 부품 표시를 저장하면 첫 화면과 현장 알림이 함께 바뀐다
-@lead POST /api/orders/1/production/hold {"hold": true, "reason": "자재를 기다립니다"}
+@lead POST /api/orders/1/production/hold {"active": true, "reason": "자재를 기다립니다"}
 @cutter /api/production/alarms/pending
 @lead /erp/production/home?day=2026-12-17
-@lead POST /api/orders/1/production/hold {"hold": false}
+@lead POST /api/orders/1/production/hold {"active": false}
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
 @cutter /erp/production/home?tab=mine
 @lead /erp/production/home?tab=crew

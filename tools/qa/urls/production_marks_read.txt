@@ -2,22 +2,22 @@
 # 비교 시각은 2026-12-16T14:00:00+09:00 이다.
 
 # 부품 표시: 여러 주문 · 바뀐 것만 · 틀린 값 · 계정마다
-@lead /api/production/part-marks?order_ids=1,3,4,5,6,7,10,14,16,29
-@cutter /api/production/part-marks?order_ids=1,3,4,5,6,7,10,14,16,29
-@cutter2 /api/production/part-marks?order_ids=1,4,5
-@assembler /api/production/part-marks?order_ids=1,16,29
-@english /api/production/part-marks?order_ids=1,29
-@production /api/production/part-marks?order_ids=1
-@sales /api/production/part-marks?order_ids=1
-@viewer /api/production/part-marks?order_ids=1
-@partner /api/production/part-marks?order_ids=1
-@freelancer /api/production/part-marks?order_ids=1
+@lead /api/production/part-marks?order_ids=1,3,4,5,6,7,10,14,16,29&since=2026-12-15T00:00:00
+@cutter /api/production/part-marks?order_ids=1,3,4,5,6,7,10,14,16,29&since=2026-12-15T00:00:00
+@cutter2 /api/production/part-marks?order_ids=1,4,5&since=2026-12-15T00:00:00
+@assembler /api/production/part-marks?order_ids=1,16,29&since=2026-12-15T00:00:00
+@english /api/production/part-marks?order_ids=1,29&since=2026-12-15T00:00:00
+@production /api/production/part-marks?order_ids=1&since=2026-12-15T00:00:00
+@sales /api/production/part-marks?order_ids=1&since=2026-12-15T00:00:00
+@viewer /api/production/part-marks?order_ids=1&since=2026-12-15T00:00:00
+@partner /api/production/part-marks?order_ids=1&since=2026-12-15T00:00:00
+@freelancer /api/production/part-marks?order_ids=1&since=2026-12-15T00:00:00
 @lead /api/production/part-marks?order_ids=1,10&since=2026-12-16T00:00:00
 @lead /api/production/part-marks?order_ids=1&since=xyz
-@lead /api/production/part-marks?order_ids=
-@lead /api/production/part-marks?order_ids=1,abc
+@lead /api/production/part-marks?order_ids=&since=2026-12-15T00:00:00
+@lead /api/production/part-marks?order_ids=1,abc&since=2026-12-15T00:00:00
 @lead /api/production/part-marks
-@lead /api/production/part-marks?order_ids=28,999
+@lead /api/production/part-marks?order_ids=28,999&since=2026-12-15T00:00:00
 
 # 제작 취소가 되는지 미리 보기와 넘겨받을 사람
 @cutter /api/production/part-marks/cancel-preview?order_id=1&drawing_key=orders/1/drawing/1.png&part=cut&action=undo&seen=done

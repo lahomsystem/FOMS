@@ -2,12 +2,15 @@
 # 비교 시각은 2026-12-16T14:00:00+09:00 이고, 요청 하나마다 1분씩 지난다. 위에서 아래로 차례대로 돌려야 한다.
 # 공장에 넘기는 알림은 반장들을 차례 없이 읽어 보내므로 PostgreSQL 에서는 받는 차례가 바뀔 수 있다.
 
-# 사진 올리기: 되는 것 · 사진 없음 · 권한 없음
-@installer POST /api/orders/25/remake/photos form {"file": "@png"}
-@installer POST /api/orders/25/remake/photos form {"files": "@png"}
-@installer POST /api/orders/25/remake/photos form {"note": "가"}
-@viewer POST /api/orders/25/remake/photos form {"files": "@png"}
-@installer POST /api/orders/999/remake/photos form {"files": "@png"}
+# 시공을 시작하고 현장 사진을 올린다(첨부 번호 4). 고른 사진을 쓸 수 있는지 확인: 되는 것 · 없는 사진 · 틀린 값 · 권한 없음
+@installer POST /api/orders/25/construction/start {}
+@installer POST /api/orders/25/attachments form {"category": "construction", "file": "@png"}
+@installer POST /api/orders/25/remake/photos {"photo_ids": [4]}
+@installer POST /api/orders/25/remake/photos {"photo_ids": [999]}
+@installer POST /api/orders/25/remake/photos {"photo_ids": "가"}
+@installer POST /api/orders/25/remake/photos {}
+@viewer POST /api/orders/25/remake/photos {"photo_ids": [4]}
+@installer POST /api/orders/999/remake/photos {"photo_ids": [4]}
 /api/orders/25/remake/form
 
 # 접수: 사진 없음 · 품목 없음 · 까닭 틀림 · 권한 없음 · 시공 전 주문
@@ -44,6 +47,21 @@
 @installer POST /api/orders/22/remake/cancel {"note": "잘못 접수했습니다"}
 @admin POST /api/orders/25/remake/cancel {}
 @viewer POST /api/orders/22/remake/cancel {}
+
+# 처음부터 끝까지: 까닭을 모른 채 접수 → 접수 취소 → 다시 접수 → 공장으로 정함 → 만들기 → 재방문
+@installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000001"], "reason": "unknown", "photo_ids": [4], "note": "왜 안 맞는지 모르겠습니다", "idempotency_key": "remake-1"}
+@installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000001"], "reason": "unknown", "photo_ids": [4], "note": "왜 안 맞는지 모르겠습니다", "idempotency_key": "remake-1"}
+@installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000002"], "reason": "make", "photo_ids": [4]}
+/api/orders/25/remake/form
+@installer POST /api/orders/25/remake/cancel {"note": "잘못 접수했습니다"}
+@installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000002"], "reason": "unknown", "photo_ids": [4], "rest_installed": true, "idempotency_key": "remake-2"}
+@admin POST /api/orders/25/remake/decide {"route": "fly"}
+@admin POST /api/orders/25/remake/decide {"route": "factory", "decided_reason": "make"}
+@lead POST /api/orders/25/remake/make {"step": "start"}
+@lead POST /api/orders/25/remake/make {"step": "done"}
+@admin POST /api/orders/25/remake/visit {"date": "2026-12-22", "time": "오전", "workers": ["시험시공"]}
+@installer POST /api/orders/25/remake/cancel {}
+/api/orders/25/remake/form
 
 # 재방문 수당
 @admin POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000}

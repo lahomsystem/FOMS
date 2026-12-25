@@ -95,6 +95,7 @@ export interface Mark {
   handed_at?: string | null;
   order_id?: number;
   drawing_key?: string;
+  part?: string;
   state?: string;
   /** 이번에 바뀌었는지. */
   changed?: boolean;
@@ -246,6 +247,13 @@ export const near = (): Near | null => ask<Near>('FomsPartsNear');
 export interface Hooks {
   /** 저장한 카드를 다른 탭으로 옮기고 알림 뒤에 붙일 글을 돌려준다. */
   flowWrote?: (action: string, cards: Card[], data: unknown) => string;
+  /** 받아 온 표시로 카드를 고쳤다. `flowOrphan` 은 그 도면의 카드가 화면에 없을 때다. */
+  flowSynced?: (card: Card, mark: Mark) => void;
+  flowOrphan?: (mark: Mark) => void;
+  /** 도면이 바뀌어 지금 보는 화면을 다시 받는다. */
+  flowReload?: () => boolean;
+  /** 카드가 판에서 빠져 같은 색 장 수를 다시 센다. */
+  freshApi?: { recolor: () => void };
   /** 표시를 지금 다시 받는다. `true` 면 확인 창에 걸린 카드도 막힌 것으로 고친다. */
   syncTick?: (now?: boolean) => unknown;
 }

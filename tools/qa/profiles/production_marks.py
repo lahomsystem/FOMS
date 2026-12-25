@@ -13,7 +13,7 @@ def stage_addresses(_get: Get) -> list[str]:
 
 PROFILE = AreaProfile(
     page=PAGE,
-    root="[data-foms-production-home]",
+    root="[data-foms-prod-home]",
     windows=".modal.show, dialog[open]",
     fixture="production_floor",
     tests="production_marks.txt",

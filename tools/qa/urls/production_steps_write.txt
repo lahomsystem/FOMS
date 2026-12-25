@@ -5,8 +5,13 @@
 # 제작 시작: 되는 것, 이미 시작한 주문, 도면 없는 주문, 권한 없음, 없는 주문, 지운 주문
 @lead POST /api/orders/2/production/start {}
 @lead POST /api/orders/2/production/start {}
-@cutter POST /api/orders/33/production/start {"idempotency_key": "start-33"}
-@cutter POST /api/orders/33/production/start {"idempotency_key": "start-33"}
+@cutter POST /api/orders/33/production/start {}
+@lead POST /api/orders/33/production/start {"idempotency_key": "start-33"}
+@lead POST /api/orders/33/production/start {"idempotency_key": "start-33"}
+@lead POST /api/orders/34/production/start {"idempotency_key": "start-34"}
+@lead POST /api/orders/34/production/start {"idempotency_key": "start-34"}
+@lead POST /api/orders/35/production/start {}
+@admin POST /api/orders/35/production/start {"admin_override": true, "override_reason": "손님이 전화로 확인했습니다"}
 @lead POST /api/orders/15/production/start {}
 @sales POST /api/orders/2/production/start {}
 @viewer POST /api/orders/2/production/start {}
@@ -38,6 +43,8 @@
 
 # 불량: 넣기 · 까닭 없음 · 처리함 · 처리 취소 · 없는 불량 · 권한 없음
 @cutter POST /api/orders/1/production/defect {"reason": "가공 오류", "memo": "구멍 자리가 틀렸습니다"}
+@cutter POST /api/orders/1/production/defect {"reason": "파손", "idempotency_key": "defect-1"}
+@cutter POST /api/orders/1/production/defect {"reason": "파손", "idempotency_key": "defect-1"}
 @cutter POST /api/orders/1/production/defect {}
 @viewer POST /api/orders/1/production/defect {"reason": "가공 오류"}
 @lead POST /api/orders/999/production/defect {"reason": "가공 오류"}
@@ -68,6 +75,15 @@
 @lead POST /api/orders/1/production/date-done {"date": "2026-12-17", "done": true}
 @sales POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true}
 
+@admin POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"}
+# 도면 작업이 모두 끝난 주문: 첫날 · 되풀이 · 취소 · 마지막 날(제작 완료로 넘어간다)
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-36"}
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-36"}
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": false}
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": true}
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-21", "done": true}
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": false}
+
 # 공장 하나 완료(두 공장이 나눠 만드는 주문): 1공장 · 되풀이 · 취소 · 2공장 · 틀린 공장
 @lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-1"}
 @lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-1"}
@@ -77,6 +93,15 @@
 @lead POST /api/orders/4/production/factory-done {"factory": 3, "done": true}
 @lead POST /api/orders/1/production/factory-done {"factory": 1, "done": true}
 @viewer POST /api/orders/4/production/factory-done {"factory": 1, "done": true}
+
+@admin POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"}
+# 도면 작업이 모두 끝난 주문: 1공장 · 되풀이 · 취소 · 마지막 공장(제작 완료로 넘어간다)
+@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-37"}
+@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-37"}
+@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": false}
+@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": true}
+@lead2 POST /api/orders/37/production/factory-done {"factory": 2, "done": true}
+@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": false}
 
 # 완료: 덜 끝난 주문 · 다 끝난 주문 · 되풀이 · 보류한 주문 · 관리자가 까닭을 적고 넘김
 @lead POST /api/orders/1/production/complete {}
@@ -91,6 +116,7 @@
 # 완료 취소: 다 되돌리기 · 공장이나 도면을 골라 되돌리기 · 완료하지 않은 주문
 @lead POST /api/orders/17/production/uncomplete {}
 @lead POST /api/orders/16/production/uncomplete {"keys": ["orders/16/drawing/1.png"]}
+@lead POST /api/orders/37/production/uncomplete {"factories": [2]}
 @lead POST /api/orders/4/production/uncomplete {"factories": [2]}
 @lead POST /api/orders/19/production/uncomplete {}
 @lead POST /api/orders/2/production/uncomplete {}
@@ -122,13 +148,13 @@
 @lead POST /api/orders/999/production/cancel {"reason": "가"}
 
 # 출고 상태
-@admin POST /api/orders/19/logistics {"status": "SHIPPED"}
-@shipper POST /api/orders/20/logistics {"status": "READY"}
-@lead POST /api/orders/20/logistics {"status": "SHIPPED"}
-@admin POST /api/orders/20/logistics {"status": "FLYING"}
+@admin POST /api/orders/19/logistics {"status": "SCHEDULED"}
+@shipper POST /api/orders/20/logistics {"status": "SHIPPED_PENDING"}
+@lead POST /api/orders/20/logistics {"status": "SCHEDULED"}
+@admin POST /api/orders/20/logistics {"status": "SHIPPED"}
 @admin POST /api/orders/20/logistics {}
-@viewer POST /api/orders/20/logistics {"status": "SHIPPED"}
-@admin POST /api/orders/999/logistics {"status": "SHIPPED"}
+@viewer POST /api/orders/20/logistics {"status": "SCHEDULED"}
+@admin POST /api/orders/999/logistics {"status": "SCHEDULED"}
 
 # 바뀐 결과가 생산 첫 화면과 작업 시트에 그대로 나오는지
 /erp/production/home
