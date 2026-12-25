@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 import time_machine
+from bs4 import BeautifulSoup
 from sqlalchemy import event
 
 from db import db_session, engine
@@ -28,7 +29,7 @@ from foms.services.common import dashboard_cache
 from foms.services.measurement import drawing_transfer_cta as old_cta
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from foms.web.measurement import dashboard as old_page
-from models import Order, OrderFreelancerLink
+from models import Order, OrderAttachment, OrderFreelancerLink
 from tests.domains.drawing_transfer_helpers import _create_order, _legacy_team_quest, _measure_assignee_quest
 from tests.domains.test_measure_same_as_old_rows import NOW, _orders  # noqa: F401  (이름으로 부르는 준비물)
 from tests.domains.test_measurement_sales_delivery_render import _assign, _create_delivery_order
@@ -247,14 +248,43 @@ def test_screen_gets_the_same_values(client, monkeypatch, ask, who):
 def test_drawn_page_and_fragment_are_the_same(client, monkeypatch, ask):
     users = _people(client)
     login_user(client, users["관리자"])
-    names = set()
+    names, words = set(), set()
     for phone_shell, device in ((False, PC), (True, PHONE)):
         _screen_of(client, monkeypatch, [user.id for user in users.values()], phone_shell=phone_shell, device=device)
         for query, headers in (("?date=2026-12-16", None), ("?date=2026-12-16&view=fragment", SHELL), ("?foms_shell=fragment&q=시험손님", SHELL)):
             (status, body, _headers_), given = ask(PAGE, query, draw=True, headers=headers)
             assert status == 200 and any("시험손님" in bone for bone in body if isinstance(bone, str))
             names.add(given[0][0])
+            words.update(bone for bone in body if isinstance(bone, str))
     assert names == {"measurement/dashboard.html", "measurement/partials/dashboard_fragment.html"}
+    assert "모든 날짜에서 찾기" in words  # 휴대폰에서 찾았을 때만 나오는 줄도 견주었다.
+
+
+def _photo_places(html: str) -> list[dict]:
+    """상세에 놓인 실측 사진 칸이 크게 보는 창에 넘기는 값."""
+    return [{key: value for key, value in place.attrs.items() if key.startswith("data-") and key != "data-meas-photo"}
+            for place in BeautifulSoup(html, "html.parser").select(".dw-attach-thumb")]
+
+
+@pytest.mark.usefixtures("_busy")
+def test_detail_photos_hand_over_the_same_values(client, monkeypatch):
+    """사진을 누르면 여는 창은 이 값만 보고 그림을 찾는다."""
+    login_user(client, _people(client)["관리자"])
+    order = db_session.query(Order).filter(Order.measurement_date == "2026-12-16", Order.is_erp_order.is_(True)).order_by(Order.id).first()
+    order.structured_data = {**(order.structured_data or {}), "items": [{"product_name": "붙박이장"}, {"product_name": "신발장"}]}
+    for name, item_index in (("앞.png", 0), ("옆.png", 0), ("신발장.png", 1)):
+        db_session.add(OrderAttachment(
+            order_id=order.id, filename=name, file_type="image", category="measurement", item_index=item_index, storage_key=f"orders/{name}"))
+    order_id = order.id
+    db_session.commit()
+    seen = []
+    for view in VIEWS[PAGE]:
+        monkeypatch.setitem(client.application.view_functions, PAGE, view)
+        seen.append(_photo_places(client.get(f"{URLS[PAGE]}?date=2026-12-16").get_data(as_text=True)))
+    assert seen[1] == seen[0]
+    assert [place["data-filename"] for place in seen[0]] == ["앞.png", "옆.png", "신발장.png"]
+    assert {place["data-group-key"] for place in seen[0]} == {f"measure_detail_{order_id}_item_0", f"measure_detail_{order_id}_item_1"}
+    assert all(place["data-view-url"] and place["data-download-url"] for place in seen[0])
 
 
 @pytest.mark.usefixtures("_busy")
