@@ -12,6 +12,8 @@
 - 끝난 덩이는 `drawing_agent` 하나다. 켠 스위치는 없다.
 - 서버를 다 나눈 덩이: agent · pen · as · fix · confirm · wizard · workbench · handoff. 마법사 화면은 아직 손대지 않았다.
 
+- `drawing-jobs.md` 의 d2c · d2d · r3c · r3d 는 맡길 글만 적어 두었고 아직 띄우지 않았다. 도는 것은 함께 셋까지다.
+
 다음에 할 것:
 
 1. (h1 · r1 은 끝남) 상세 화면 서버 d1 을 받아 확인하고 `drawing_detail` · `drawing_workbench` 를 화면까지 견준다.
@@ -21,7 +23,7 @@
 5. 서버 나머지: d1.
 6. 시험 표는 모두 만들었다.
 7. 마법사 몸통(w5a~h): 가를 자리와 옮기는 차례는 `drawing-wizard-split.md` 에 있다. 합본 `R19-w5.json` 으로 한 번에 옮긴 다음 나눠 맡긴다. 공용 도구 `declare.mjs` 를 먼저 고쳐야 옮긴 뒤의 견주기까지 끝난다(`drawing-needs.tsv` 맨 아래).
-8. 나머지 화면: r3c(태블릿 스크립트 둘) · r3d(템플릿 · CSS) · d2c(전달 고치기 · 전달 창 · 취소 알림 · 도면 고치기) · d2d(공장 요청 · 재시공 · 장 공장) · d3 · w8~w11, 그다음 e1 과 z1~z4, 구역 마무리.
+8. 나머지 화면: r3c(태블릿 갤러리) · r3d(태블릿 도면 보기) · r3e · r3f(템플릿 · CSS) · d2c(전달 고치기 · 전달 창 · 취소 알림 · 도면 고치기) · d2d(공장 요청 · 재시공 · 장 공장) · d3 · w8~w11, 그다음 e1 과 z1~z4, 구역 마무리.
 
 ## 덩이마다 어디까지 왔나
 
@@ -158,6 +160,8 @@
 - 펜 저장과 제품 잇기의 요청에 공용 `send` 가 `Idempotency-Key` 머리글을 더 붙인다. 이 주소의 서버는 읽지 않는다.
 
 ## 확인 결과
+
+- 덩이 관문(`clean_area` · `same_code` · `same_script` · `area_tests`, 화면은 아직): as · fix · confirm · handoff · workbench 는 두 갈래 시험이 모두 통과했다(as 는 그대로, fix 는 옮기던 스크립트의 설명글 한 줄을 고친 뒤, confirm · handoff · workbench 는 시험용 Postgres 를 켜고 `tests/postgres` 를 다시 돌린 뒤). pen 은 발맞춤 장부만 남았다.
 
 - `drawing_wizard` API 견주기: 113줄의 답이 SQLite 와 Postgres 에서 모두 같다. SQL 횟수만 문구 양식 · 자재 규칙을 저장할 때 늘었다(SQLite 2번, Postgres 2~6번). 바탕의 설정 문이 잠그고 쓰기를 따로 해서 생기며, 상담 AI · 협력사 구역과 같은 까닭이다.
 - `drawing_detail` API 견주기(아직 나누기 전 코드): 143줄의 답이 두 DB 에서 모두 같다.

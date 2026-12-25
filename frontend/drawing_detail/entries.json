@@ -1,6 +1,10 @@
 {
   "shared": {
+    "drawing-detail-as": "cards/as-main.ts",
+    "drawing-detail-as-files": "cards/as-files-main.ts",
     "drawing-detail-final-pen": "cards/final-pen-main.ts",
-    "drawing-detail-item-link": "cards/item-link-main.ts"
+    "drawing-detail-item-link": "cards/item-link-main.ts",
+    "drawing-detail-order-change": "cards/order-change-banner-main.ts",
+    "drawing-detail-stray-files": "cards/stray-files-main.ts"
   }
 }
