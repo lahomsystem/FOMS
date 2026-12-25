@@ -80,7 +80,7 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
     keeps = as_row and row_as_keeps_units(order)
     units = 0.0 if as_row and not keeps else float(visible_spec_units(order) or 0.0)
     view = getattr(order, SEPARATE_ATTR, None) if separate else None
-    # 판정이 붙은 줄은 그날 품목 이름(제품별 시공자 §6.5), 아니면 주문 목록(지금 그대로).
+    # 판정이 붙은 줄은 그날 품목 이름, 아니면 주문 목록(지금 그대로).
     per_item = view is not None and view.names is not None
     names = list(view.names) if per_item else _row_workers(order)
     sep_norms = {_normalize_worker_name(n) for n in getattr(view, 'separate_names', ())} if view is not None else set()
@@ -94,13 +94,13 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
         'units': units,
         'names': names,
         'shares': _row_shares(None, False, units, ours) if keeps else _row_shares(view, as_row, units, ours),
-        # 그날 빈 품목 수 — 이름이 든 시공 줄에서만 '시공자 없음'에 더 센다(§2.3-4, AS 줄은 품목 칸이 없다 §2.3-9).
+        # 그날 빈 품목 수 — 이름이 든 시공 줄에서만 '시공자 없음'에 더 센다(AS 줄은 품목 칸이 없다).
         'empty_items': int(view.empty_items) if per_item and not as_row and not is_sep else 0,
     }
     if is_sep:
         return entry, SEPARATE_GROUP_KEY
     if per_item and not as_row:
-        # 묶음 = 그날 품목을 차례로 보며 처음 나오는 우리 시공자(§2.2) — 우리 이름이 없으면 '시공자 없음'.
+        # 묶음 = 그날 품목을 차례로 보며 처음 나오는 우리 시공자 — 우리 이름이 없으면 '시공자 없음'.
         return entry, _normalize_worker_name(ours[0] if ours else '')
     head = ours[0] if ours else (names[0] if names else '')
     return entry, _normalize_worker_name(head)
@@ -108,7 +108,7 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
 
 def _elsewhere(prepared_keys: list[tuple[dict, str]], ordered: list[tuple[str, list[dict]]],
                display_name: dict[str, str]) -> dict[str, list[dict]]:
-    """묶음마다 "k건은 ○○ 묶음에" 자료(답 5 · §8.7) — ``{묶음 열쇠: [{'name', 'count', 'separate'}]}``.
+    """묶음마다 "k건은 ○○ 묶음에" 자료 — ``{묶음 열쇠: [{'name', 'count', 'separate'}]}``.
 
     사람 묶음: 그 사람 이름이 든 줄이 다른 묶음에 선 수. '시공자 없음'(열쇠 ''): 빈 품목이 있는데 사람 묶음에 선 줄 수.
     """
@@ -409,7 +409,7 @@ def pc_card_rows(sheet: dict | None) -> list:
     out: list = []
     for group in (sheet or {}).get('groups') or []:
         rows = group.get('rows') or []
-        # 별도 표시가 붙는 줄 · 품목 줄로 나뉘는 줄(품목 둘 이상 — 제품별 시공자 §8.1)은 이웃과 덩어리를 잇지 않는다.
+        # 별도 표시가 붙는 줄 · 품목 줄로 나뉘는 줄(품목 둘 이상)은 이웃과 덩어리를 잇지 않는다.
         sigs = ['|'.join(w['name'] for w in row['workers']) + ('#' if _has_marks(row['order']) or _multi(row) else '')
                 for row in rows]
         last = len(rows) - 1
@@ -426,7 +426,7 @@ def pc_card_rows(sheet: dict | None) -> list:
                 'units': row['units'],
                 'is_as': row['is_as'],
                 'item_lines': row.get('item_lines'),
-                # '시공자 없음' 틈 줄 "· 1건은 ○○ 묶음에"(제품별 시공자 §8.7) — 시공 줄 미배정 묶음에만.
+                # '시공자 없음' 틈 줄 "· 1건은 ○○ 묶음에" — 시공 줄 미배정 묶음에만.
                 'elsewhere': group.get('elsewhere') if group.get('unassigned') and not group.get('as_unassigned') else None,
                 'blob_top': i == 0 or sigs[i - 1] != sigs[i] or sigs[i].endswith('#'),
                 'blob_bottom': i == last or sigs[i + 1] != sigs[i] or sigs[i].endswith('#'),
@@ -439,7 +439,7 @@ def pc_card_rows(sheet: dict | None) -> list:
 
 
 def _multi(row: dict) -> bool:
-    """PC 표에서 품목 줄로 나뉘는 줄인가(그날 품목이 둘 이상인 시공 줄 — 제품별 시공자 §8.1)."""
+    """PC 표에서 품목 줄로 나뉘는 줄인가(그날 품목이 둘 이상인 시공 줄)."""
     items = row.get('item_lines')
     return bool(items and len(items['lines']) > 1)
 

@@ -1,5 +1,5 @@
 /* =============================================================
-   태블릿 가로 출고 탭 — 하루치 출고표 문지기 (설계서 tablet-production-ui §14.3 · 시안 안 17)
+   태블릿 가로 출고 탭 — 하루치 출고표 문지기
    ------------------------------------------------------------
    코호트 태블릿 가로(body.erp-mobile-v2-layout + coarse landscape ≥992)에서는 PC 테이블을
    래퍼(.shipment-table-wrapper)째 숨기고 하루치 출고표(tablet_ship_grid.html)를 보인다.
@@ -22,7 +22,7 @@
 }
 
 /* =============================================================
-   태블릿 가로 목업 06 — pcbar · 좌측 잔여 스트립 · PC 크롬 은닉
+   태블릿 가로 — pcbar · 좌측 잔여 스트립 · PC 크롬 은닉
    (하루치 출고표 모양 · 밀도는 tablet-day-sheet.css 가 맡는다)
    ------------------------------------------------------------
    이 파일은 dashboard_main.html 본문 <link>(shipment 페이지 전용 로드)라 선택자는
@@ -59,13 +59,13 @@
   body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-shipment-scheduler-col {
     display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   }
-  /* PC 필터카드 헤더 은닉(목업엔 없음) — 검색/기준일/조회/AS일정추천 카드. 코호트에선 pcbar
+  /* PC 필터카드 헤더 숨김 — 검색/기준일/조회/AS일정추천 카드. 코호트에선 pcbar
      컴팩트 필터가 흡수한다. Bootstrap d-md-block(display:block 강제)에 지지 않게 강제로 적는다. */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-shipment-desktop-filter {
     display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
   }
 
-  /* --- pcbar(위 줄): 날짜 버튼 띠 · 시공자 없음 · 협력사 희망 | 돋보기 · AS 넣기 · 더보기(설계서 §14.10 · 시안 안 28) --- */
+  /* --- pcbar(위 줄): 날짜 버튼 띠 · 시공자 없음 · 협력사 희망 | 돋보기 · AS 넣기 · 더보기 --- */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-pcbar {
     display: flex;
     align-items: center;
@@ -84,7 +84,7 @@
     gap: var(--foms-space-2, 0.5rem);
     min-width: 0;
   }
-  /* --- 날짜 버튼 띠(◀ 날짜 14개 ▶) 모양은 공용 static/css/components/foms-tablet-day-strip.css 로 옮겼다 (출고 · 시공 탭이 같이 쓴다, 설계서 §13 P13-1). --- */
+  /* --- 날짜 버튼 띠(◀ 날짜 14개 ▶) 모양은 공용 static/css/components/foms-tablet-day-strip.css 로 옮겼다 (출고 · 시공 탭이 같이 쓴다). --- */
   /* 출고 단추 "10 · AS 3" — 14일 가운데 AS 방문 줄이 있는 날이 하나라도 있으면(.has-as) 띠 단추를
      모두 같이 넓힌다(◀ ▶ 는 첫 단추 폭으로 7개씩 민다 — tablet-ship-datebar.js step()). 글자 크기는 그대로(13px).
      폭 60 → 66: 가장 넓은 "12 · AS 10"(글 57px)이 고른 날 굵은 테두리 안에 들고, 1280 가로 · 탭 글자 130% 에서도 위 줄이 한 줄로 남는다
@@ -230,7 +230,7 @@
     font-weight: 700;
     color: var(--foms-text-secondary, #4a515b);
   }
-  /* --- 위 줄 [협력사 희망 N] 알약(설계서 §14.8 · 시안 안 22) — 누르면 협력사 희망 판이 위에서 내려온다
+  /* --- 위 줄 [협력사 희망 N] 알약 — 누르면 협력사 희망 판이 위에서 내려온다
      (tablet-prb-drop.js · partner-request-board.css). 열려 있으면 실선 · 옅은 칠로 눌린 상태를 보인다. --- */
   body.erp-mobile-v2-layout .foms-ship-pcbar__prb {
     display: inline-flex;
@@ -312,7 +312,7 @@
     padding: var(--foms-space-2, 0.5rem);
     align-self: flex-start;
   }
-  /* 스트립 헤드 — 목업 .m-head: 주차 제목(볼드·좌) + "잔여 자수" 라벨(2차색·우) 병기. */
+  /* 스트립 헤드 — 주차 제목(볼드·좌) + "잔여 자수" 라벨(2차색·우) 병기. */
   body.erp-mobile-v2-layout .foms-ship-cap-strip__head {
     display: flex;
     align-items: baseline;

@@ -15,7 +15,7 @@ from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item
 
 
 def _img_text(names: list[str], kind_of: Callable[[str], str]) -> str:
-    """그림 시공자 칸 글 — "행거 외주팀(외주 시공)"처럼 별도 시공 종류는 글로 붙인다(§8.8)."""
+    """그림 시공자 칸 글 — "행거 외주팀(외주 시공)"처럼 별도 시공 종류는 글로 붙인다."""
     out = []
     for name in names:
         label = KIND_LABELS.get(kind_of(name), '')
@@ -35,7 +35,7 @@ def build_item_lines(order: Any, view: Any, color_of: Callable[[str], Optional[i
 
     Returns:
         ``{'lines': [...], 'split', 'per_item', 'json', 'img'}``. ``per_item`` = 이름판이 품목 칸(``item_workers``)으로 저장하는
-        줄(그날 품목이 둘 이상 · 그날 안 보이는 살아 있는 품목이 있음 · 이미 나눈 주문 — §2.3-6 "그날 품목과 그 시공자만").
+        줄(그날 품목이 둘 이상 · 그날 안 보이는 살아 있는 품목이 있음 · 이미 나눈 주문).
         ``json`` = 이름판 체크 목록 자료 ``[[참조, 제품 이름, 자수, [이름…]], …]``, ``img`` = 그림 시공자 칸 글(품목마다).
     """
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}

@@ -4,7 +4,7 @@
    마크업 = templates/shipment/partials/dashboard_main.html(날짜 숫자 · PC 표 맨 끝 '별도 시공' 묶음 · 시공자 칸 표시) ·
    tablet_ship_grid.html(태블릿 하루치 출고표) · shipment_phone.html(폰) ·
    separate_marks.html(종류 배지 매크로). 판정 = foms/services/shipment/separate_install.py(줄에 붙은 r.shipment_separate).
-   색은 설계서 §8 표 값 그대로 — 지금 화면 색 뜻(빨강 AS · 주말 · 급함, 주황 제작, 파랑 · 핑크 오전 · 오후, 보라 폰 AS)과 안 겹친다:
+   색 고르기 — 지금 화면 색 뜻(빨강 AS · 주말 · 급함, 주황 제작, 파랑 · 핑크 오전 · 오후, 보라 폰 AS)과 안 겹친다:
    청록 = 별도 숫자 · 묶음, 갈색 = 지방 상차, 연두 = 협력사 시공, 연보라 = 외주 시공.
    '품목 나누기 필요' = 짙은 하늘(#0e7490), '설정에 없는 이름' = 짙은 겨자(#a16207) — 둘 다 유채색이고 위 색들과
    ΔE2000 ≥ 10 · 색약 흉내(제1 · 제2색맹) 뒤 ≥ 6.
@@ -158,7 +158,7 @@
   }
 }
 
-/* --- 이름판 '별도 시공' 묶음(PC · 태블릿 공용 — tablet-ship-assign-sep.js 가 그린다, 목업 ② 배정) ---
+/* --- 이름판 '별도 시공' 묶음(PC · 태블릿 공용 — tablet-ship-assign-sep.js 가 그린다) ---
    판 · 단추 바탕 모양은 pc-card-table.css · tablet-day-sheet.css 그대로 두고, 여기는 두 판을 가르는 머리와 청록 단추만.
    태블릿 규칙(body.erp-mobile-v2-layout .foms-ship-names__nb — 무게 0,2,1)보다 무겁게 .foms-ship-names 를 앞에 붙인다. */
 .foms-ship-names .foms-ship-names__sub {
@@ -207,7 +207,7 @@
   font-size: calc(14px * var(--foms-fs, 1));
 }
 
-/* --- 세부 창 품목 칸(PC 세부 창 · 태블릿 서랍 공용 — tablet_sheet.html, 제품별 시공자 §8.4) ---
+/* --- 세부 창 품목 칸(PC 세부 창 · 태블릿 서랍 공용 — tablet_sheet.html) ---
    품목마다 사람이 갈린 주문은 품목 줄 끝에 그 품목 시공자(별도 이름은 종류 배지, 빈 품목은 빨간 '미정') — 읽기만.
    아래 "남은 자수에서 빼는 자수" 줄(청록 글)은 외주 · 협력사 이름뿐인 품목이 있을 때만. */
 .foms-ship-sheet .ship-iw-sheet {
@@ -236,9 +236,9 @@
   color: #115e59;
 }
 
-/* --- 이름판 품목 체크 목록(PC · 태블릿 공용 — ship-item-workers.js, 목업 ② '넣을 품목') ---
+/* --- 이름판 품목 체크 목록(PC · 태블릿 공용 — ship-item-workers.js) ---
    줄마다 체크 · 제품 이름 · 자수 · 지금 시공자(없으면 '미정'). 줄 높이 44px(손가락으로도 누른다 — 태블릿은 보이는 44px).
-   다섯 줄을 넘으면 목록 안에서만 굴린다(§2.3-5 — 이름 판 · 단추는 그대로 보인다). 체크한 줄 = 청록(별도 시공 목업 값). */
+   다섯 줄을 넘으면 목록 안에서만 굴린다(이름 판 · 단추는 그대로 보인다). 체크한 줄 = 청록. */
 .foms-ship-names .ship-iw-chks {
   --iw-row: 44px;
   display: grid;
@@ -302,7 +302,7 @@
   .foms-ship-names .ship-iw-chks { --iw-row: calc(44px / var(--foms-ui-zoom, 1)); }
 }
 
-/* 출고 '잔금 완료' 배지 · 시공자 이름판 안내(시안 pc-shipment-balance-paid-badge.html 안 2).
+/* 출고 '잔금 완료' 배지 · 시공자 이름판 안내.
    PC 표 · 태블릿 하루치 출고표 · 폰이 같이 쓴다. 색은 준비 배지 · 시공시간 칩과 겹치지 않게 재서 고른 연두색이다.
    이 파일에 둔다: 따로 부르면 출고 화면 조각이 크기 한도(14,000바이트)를 넘는다. */
 /* 칸이 넓으면 배지가 이름 옆(긴 이름은 …). 칸이 125px 보다 좁으면 이름이 칸을 다 쓰고 배지가 아랫줄로 내려간다.

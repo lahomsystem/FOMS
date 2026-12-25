@@ -1,4 +1,4 @@
-/* 상차지 고르기(출고 탭 PC · 태블릿 · 폰 시트) — 설계 시안 PC · Tablet · PhoneSheet. 마크업 = templates/shipment/partials/item_load_cells.html,
+/* 상차지 고르기(출고 탭 PC · 태블릿 · 폰 시트). 그리는 템플릿은 templates/shipment/partials/item_load_cells.html,
    동작 = static/js/shipment/ship-item-load.js. 1 = 자주 · 2 = 청록(공장 칩과 같은 계열 — foms-factory-chip.css 는 이 화면에 안 실려 값을 직접 둔다).
    글자 크기는 calc(Npx * var(--foms-fs, 1)) — PC 80% 배율 · 글자 크기 설정을 따른다. */
 .ship-load {

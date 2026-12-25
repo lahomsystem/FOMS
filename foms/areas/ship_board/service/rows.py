@@ -124,7 +124,7 @@ def attach_shipment_separate(
 
     표 · 하루치 출고표 · 폰 화면 · 이미지 저장은 이 값만 읽는다.
     그날 품목은 줄에 이미 붙은 ``shipment_visible_items`` 를 쓴다(화면 품목과 같은 목록). AS 줄은 배지만 남긴다
-    (답 "지금처럼 'AS n'" — :func:`~foms.services.shipment.separate_install.as_row_view`). ``attach_shipment_row_kinds`` 뒤에 부른다.
+    (:func:`~foms.services.shipment.separate_install.as_row_view`). ``attach_shipment_row_kinds`` 뒤에 부른다.
 
     Args:
         rows: 출고 줄 Order 리스트(제자리에서 칸을 붙인다).
@@ -250,7 +250,7 @@ def _team_approved(approval: Any) -> Any:
 
 
 def shipment_item_factory(order: Any, sd: Any, items: Any = None) -> list[dict[int, int]] | None:
-    """제품 줄마다 묶인 도면의 공장(시안 2) — 줄에 붙은 그날 품목(``shipment_visible_items``)과 같은 차례의 목록.
+    """제품 줄마다 묶인 도면의 공장 — 줄에 붙은 그날 품목(``shipment_visible_items``)과 같은 차례의 목록.
 
     칸마다 ``{공장: 장수}``, 도면이 안 묶인 제품은 빈 ``{}``(칩 없음). 2공장 장이 하나도 없거나 AS 줄이면 None — 1공장뿐인 주문 ·
     AS 줄은 지금 화면 그대로. 쿼리 0(이미 든 주문 JSON). 품목 자리는 ``id()`` 로 찾는다(``item_lines`` 와 같은 방식).

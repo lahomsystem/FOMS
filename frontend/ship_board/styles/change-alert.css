@@ -8,7 +8,7 @@
    출고 표를 오염시킨다). 같은 토큰으로 여기서 다시 쓴다.
    단색 빨강 블록을 쓰지 않는 이유도 AS 와 같다 — 목록 상단을 통째로 덮어 "너무 빨갛다"는
    신고를 받았고, 눈에 띄는 역할은 띠·아이콘·굵은 제목이 가져가고 면적은 순하게 둔다.
-   마크업 SSOT = templates/shipment/partials/shipment_change_macros.html.
+   그리는 템플릿은 templates/shipment/partials/shipment_change_macros.html.
    ============================================================= */
 
 /* 큰 상자를 재시공 띠와 같은 높이의 한 줄 띠로 줄였다

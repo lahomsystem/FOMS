@@ -46,7 +46,7 @@ from foms.services.orders.schedule_row_kind import (
     row_is_as,
 )
 
-#: 요약 줄 차례(목업 SUM_ORDER) — 도면 늦음이 맨 앞.
+#: 요약 줄 차례 — 도면 늦음이 맨 앞.
 SUMMARY_ORDER: tuple[str, ...] = ('late', 'draw', 'make', 'made', 'ready', 'go')
 
 #: 검색 결과 상한 — 가까운 날부터 앞의 50건.
@@ -348,7 +348,7 @@ def mine_days(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_f
     """'내 주문' 2주 일정표 — 날짜 머리로 묶은 줄 + 탭 숫자(쿼리 0).
 
     그날 품목 · 줄 종류 · 별도 판정 · 준비 배지는 날마다 다시 정한다(검색 결과 줄과 같은 :func:`search_days`).
-    탭 숫자(목업 '내 주문 n건 · 늦음 n'): 건 = 건수에 드는 줄(AS 방문 · 별도 시공 뺌 — 날짜 칩 숫자와 같은 셈),
+    탭 숫자('내 주문 n건 · 늦음 n'): 건 = 건수에 드는 줄(AS 방문 · 별도 시공 뺌 — 날짜 칩 숫자와 같은 셈),
     늦음 = 도면 늦음 배지 줄(빨간 띠 수와 같다).
 
     Args:

@@ -35,8 +35,8 @@
     border-spacing: 0;
   }
 
-  /* --- 칸 폭(모든 카드 같음) — 시안 안 17 의 비율을 백분율로 옮겼다(왼쪽 잔여 자수 띠가 있어도 · 없어도 같은 비율).
-     상차 칸(12-07)은 단추가 36 × 44 두 개라 80px 고정, 그만큼을 현장주소 · 대리점 · 시공시간 · 영업 담당에서 덜었다.
+  /* --- 칸 폭(모든 카드 같음) — 백분율로 적는다(왼쪽 잔여 자수 띠가 있어도 · 없어도 같은 비율).
+     상차 칸은 단추가 36 × 44 두 개라 80px 고정, 그만큼을 현장주소 · 대리점 · 시공시간 · 영업 담당에서 덜었다.
      현장주소가 남는 폭(약 19%)을 가진다. --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-no { width: 4%; }
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-agency { width: 9.5%; }
@@ -71,7 +71,7 @@
     padding: 0;
     text-align: center;
   }
-  /* 상차 칸 제목(load_head — 공장 그림 + "상차")은 다른 제목보다 짙게 — 새로 생긴 칸이라 눈에 띄게(시안). */
+  /* 상차 칸 제목(load_head — 공장 그림 + "상차")은 다른 제목보다 짙게 — 새로 생긴 칸이라 눈에 띄게. */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__head th.foms-tablet-shipgrid__loadh {
     padding: 0 3px;
     color: var(--ship-text);
@@ -248,7 +248,7 @@
     white-space: nowrap;
   }
 
-  /* --- 상차 칸(출고 탭 상차지 정하기, 시안 Tablet) ---
+  /* --- 상차 칸(출고 탭 상차지 정하기) ---
      평소 = 주문 줄 [1][2](load_all). 제품명을 눌러 제품 줄이 열리면(.is-items — 시공자 칸과 같은 펼침) 줄 단추는 감추고
      제품마다 [1][2](load_pick)를 보인다. 단추(.ship-load--tab — foms-load-pick.css)는 36 × 44 숫자만, 묶음 높이 50px 이라
      상차 줄이 있는 줄은 기본 줄 높이(46px)보다 조금 높고, 펼친 줄은 줄 하나 56px 로 제품 · 규격 · 상차 · 만든 공장 · 시공자 칸이 같은 높이로 줄을 맞춘다. --- */
@@ -309,7 +309,7 @@
     color: #475569;
   }
 
-  /* 사람 색 1~10(`data-ship-color` → `--ship-pc`)은 공용 static/css/components/foms-tablet-day-strip.css 에 있다 (출고 · 시공 탭 공용, 설계서 §13 P13-1). 여기서는 칠하는 곳만 정한다. */
+  /* 사람 색 1~10(`data-ship-color` → `--ship-pc`)은 공용 static/css/components/foms-tablet-day-strip.css 에 있다 (출고 · 시공 탭 공용). 여기서는 칠하는 곳만 정한다. */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__who[data-ship-color] { background: var(--ship-pc); }
 
   /* --- 빈 날 · 표 아래 AS 넣기 단추 --- */

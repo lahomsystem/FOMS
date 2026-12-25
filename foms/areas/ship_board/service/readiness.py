@@ -40,7 +40,7 @@ READY_LATE = 'late'
 #: 단계 띠 차례(다섯). 늦음은 '도면 중' 자리의 빨강이다.
 READY_STEPS: tuple[str, ...] = (READY_DRAW, READY_MAKE, READY_MADE, READY_READY, READY_GO)
 
-#: 배지 글(회사에서 쓰는 말 — 설계서 §3 표 · 목업 글 그대로).
+#: 배지 글(회사에서 쓰는 말).
 READY_LABELS: dict[str, str] = {
     READY_DRAW: '도면 중',
     READY_MAKE: '제작 중',
@@ -179,7 +179,7 @@ def attach_ship_readiness(rows: list[Any], *, today: datetime.date, target_date:
 # --------------------------------------------------------------------------- #
 # 세부 창 덧붙임(PC 오른쪽 창 '준비' 칸 — 표 읽기는 라우트가 한다)
 # --------------------------------------------------------------------------- #
-#: 도면 중 '내가 할 일'(그 주문 영업에게만 — 목업 글 그대로). 그 밖 까닭은 '없어요'.
+#: 도면 중 '내가 할 일'(그 주문 영업에게만). 그 밖 까닭은 '없어요'.
 _TODO = {'sales_check': '도면을 확인해 주세요'}
 _PROC_WORDS = {'done': '완료', 'doing': '작업 중', 'todo': '미완료'}
 

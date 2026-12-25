@@ -185,7 +185,7 @@ def _separate_view(order, day, separate_map):
 
 
 def day_worker_names(order, day, view):
-    """그날 품목에 든 시공자 이름(제품별 시공자 §6.2) — 판정이 있으면 그 줄 이름, 없으면 그날 품목을 여기서 읽는다(쿼리 0).
+    """그날 품목에 든 시공자 이름 — 판정이 있으면 그 줄 이름, 없으면 그날 품목을 여기서 읽는다(쿼리 0).
 
     Args:
         order: 주문(이미 읽은 칸만).

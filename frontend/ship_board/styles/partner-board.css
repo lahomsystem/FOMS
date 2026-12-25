@@ -1,7 +1,6 @@
-/* 출고 화면 협력사 희망 시공일 2주 판 — templates/shipment/partials/partner_request_board.html
-   목업 E안. */
+/* 출고 화면 협력사 희망 시공일 2주 판 — templates/shipment/partials/partner_request_board.html */
 .prb .card-header { gap: 8px; }
-/* 머리 줄 어디를 눌러도 접고 편다(사용자 11-04) */
+/* 머리 줄 어디를 눌러도 접고 편다 */
 .prb-head { cursor: pointer; user-select: none; }
 .prb-head:hover { background: #f8fafc !important; } /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
 .prb-head:focus-visible { outline: 2px solid var(--erp-primary); outline-offset: -2px; }
@@ -66,7 +65,7 @@
 .prb-toast button { background: none; border: 0; color: #93c5fd; font-weight: 600; padding: 0; }
 
 /* =============================================================
-   태블릿 가로 — 위에서 내려오는 서랍(시안 안 22)
+   태블릿 가로 — 위에서 내려오는 서랍
    ------------------------------------------------------------
    판은 한 벌이다. 태블릿 가로 코호트(코어 MQ + body.erp-mobile-v2-layout)에서는 표 위 자리에서 숨기고,
    위 줄 [협력사 희망 N]이 출고 뿌리에 .is-prb-drop-open 을 붙이면 위 줄 바로 아래에 고정 서랍으로 보인다

@@ -55,7 +55,7 @@
   content: none;
 }
 
-/* AS 내용 칸 · AS 순서 · AS 내용 창(출고 AS 손보기, 시안 GL1M7Vy9). 동작은 shipment-as-note.js */
+/* AS 내용 칸 · AS 순서 · AS 내용 창(출고 AS 손보기). 동작은 shipment-as-note.js */
 .ship-as-note {
   display: block;
   width: 100%;

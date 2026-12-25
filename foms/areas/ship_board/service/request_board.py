@@ -34,7 +34,7 @@ def pending_units(db, order_ids: set[int], tags: dict[int, str] | None = None) -
 BOARD_DAYS = 14
 DOW = ("월", "화", "수", "목", "금", "토", "일")
 
-#: 남은 자수가 이보다 적으면 빨강 · "거의 찼어요"(목업 E안).
+#: 남은 자수가 이보다 적으면 빨강 · "거의 찼어요".
 TIGHT_UNITS = 15
 
 #: 판 아래 기록에 처음 보이는 줄 수(나머지는 [더 보기]).

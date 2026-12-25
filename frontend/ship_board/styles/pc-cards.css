@@ -259,7 +259,7 @@
   }
   .foms-ship-names__btn:hover { background: var(--foms-surface-raised, #f7f8fa); }
 
-  /* --- 품목 줄(제품별 시공자 — 목업 ①) ---
+  /* --- 품목 줄(제품별 시공자) ---
      그날 품목이 둘 이상인 줄(tr[data-item-lines])만 제품 줄 · 규격 줄 · 시공자 단추를 같은 높이(46px × 글자 배율)로 맞춘다 —
      글자 크기 단추를 눌러도 줄이 맞는다. 제품 이름은 두 줄까지 보이고 넘치면 말줄임(전체 이름 = title · 세부 창). 품목 하나인 줄은
      지금 모양 그대로. 시공자 단추(item_worker_cells.html): 위 품목과 사람이 같으면(is-cont) 사람 색만 이어져 한 칸처럼 보이고

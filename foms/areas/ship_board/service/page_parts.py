@@ -94,7 +94,7 @@ def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
 
 
 def _elsewhere_text(entries: list | None) -> str:
-    """묶음 머리 "1건은 ○○ 묶음에"(제품별 시공자 답 5 · §8.7) — 하루치 출고표 묶음의 ``elsewhere`` 자료를 글로."""
+    """묶음 머리 "1건은 ○○ 묶음에" — 하루치 출고표 묶음의 ``elsewhere`` 자료를 글로."""
     parts = []
     for e in entries or []:
         where = e.get('name') or ('별도 시공' if e.get('separate') else '시공자 없음')

@@ -5,7 +5,7 @@
 const SKIP_SELECTOR = 'button, .col-resize-handle, .address-row-actions, .line-remove-btn,'
     + ' .site-extra-placeholder, i, svg, datalist, [data-ship-img-skip]';
 // view(span) + edit(input) 가 짝으로 들어있는 행. 편집 중 미저장 값을 반영하려고
-// input 이 있으면 input.value 를 정본으로 본다(템플릿이 저장값으로 초기화하므로 안전).
+// input 이 있으면 input.value 를 믿는다(템플릿이 저장값으로 초기화하므로 안전).
 const VALUE_ROW_SELECTOR = '.shipment-text-row, .shipment-site-extra-row';
 
 /** 공백 정리 후 비어있지 않을 때만 라인으로 push. */

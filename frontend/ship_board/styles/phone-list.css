@@ -1,13 +1,13 @@
 /* =============================================================
    폰 출고 새 화면 — '내 주문 | 전체' 탭 · 내 주문 2주 일정표 · [전체] 하루 출고표 · 검색 결과 · 아래에서 올라오는 세부 창
-   목업 docs/design/mockups/mobile-shipment-schedule-bc.html('내 주문' 처음 화면 · '전체' 화면 · 세부 창 — 값은 목업 그대로)
-   '내 주문' 줄 · 날짜 머리는 검색 결과와 같은 규칙(.ship-ph-row--find · .ship-ph-day__h — 목업 B 줄).
+   '내 주문' 처음 화면 · '전체' 화면 · 세부 창
+   '내 주문' 줄 · 날짜 머리는 검색 결과와 같은 규칙(.ship-ph-row--find · .ship-ph-day__h).
    ------------------------------------------------------------
    마크업 = templates/shipment/partials/shipment_phone*.html, 움직임 = static/js/shipment/phone-ship-sheet.js.
    폰에만 실린다(dashboard_main.html 링크 줄).
    준비 배지 · 단계 띠 · 상자 = ready-badge.css(색은 재서 고른 값 — 여기서 안 바꾼다). 줄 왼쪽 띠는 그 파일의
    [data-ready] 가 주는 --ship-rd-band 를 읽는다. 별도 시공 종류 배지 = separate-install.css(.ship-sep-kb).
-   별도 시공 묶음 색 = 별도 시공 설계서 §8 청록(#0f766e · #f0fdfa · #115e59 · #99d8cf) — 목업 노랑이 아니다.
+   별도 시공 묶음 색 = 청록(#0f766e · #f0fdfa · #115e59 · #99d8cf).
    사람 색 1~10 = PC 출고 탭 PASTEL_COLORS 순서(foms-tablet-day-strip.css 와 같은 값 — 그 파일은 태블릿 문지기 안이라 여기 다시 둔다).
    모든 규칙은 지금 폰 문지기(foms-shipment-mobile.css 와 같은 식) 안. 글자 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 14px,
    누르는 자리 44px 이상, vh 는 화면 크기 배율로 나눈다. 인라인 style 없음.
@@ -138,7 +138,7 @@
   }
   .ship-ph-hbtn--add:focus-visible { outline: 3px solid var(--ph-brand-d); outline-offset: 2px; }
 
-  /* --- '내 주문 | 전체' 탭(목업 .tabs — 고른 탭은 굵은 글 + 아래 줄, '전체'는 숫자 없음) --- */
+  /* --- '내 주문 | 전체' 탭(고른 탭은 굵은 글 + 아래 줄, '전체'는 숫자 없음) --- */
   .ship-ph-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -381,7 +381,7 @@
   .ship-ph-row__ad::before { content: "·"; margin-right: 6px; color: var(--ph-t3); }
   .ship-ph-row__l2 .ship-sep-kb { flex: 0 0 auto; }
   .ship-ph-unset { color: var(--ph-t2); }
-  /* '내 주문' 2주 · 검색 결과 줄(목업 B 줄) — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백. 둘째 줄은 목업처럼 14px 보조 글
+  /* '내 주문' 2주 · 검색 결과 줄 — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백. 둘째 줄은 14px 보조 글
      (제품 · 시공자가 한 빛깔 — 굵은 고객 이름과 끝 배지가 먼저 읽힌다) */
   .ship-ph-row--find { min-height: 64px; padding-left: 14px; }
   .ship-ph-row--find .ship-ph-row__l2 { font-size: calc(14px * var(--foms-fs, 1)); }
