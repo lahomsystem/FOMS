@@ -1,0 +1,30 @@
+{
+  "_apply_security_log_filters": {
+    "why": "기간 · 같은 값 · 막힌 시도 · 찾는 말을 거르는 일을 나눴고, 기간과 같은 값은 파일 열람 기록과 함께 쓴다. 고르는 줄은 전과 같다.",
+    "test": "tests/domains/test_records_same_as_old.py::test_security_log_screen_gets_the_same_values"
+  },
+  "_apply_access_log_filters": {
+    "why": "기간과 같은 값을 거르는 일을 보안 로그와 함께 쓴다. 고르는 줄은 전과 같다.",
+    "test": "tests/domains/test_records_same_as_old.py::test_file_access_screen_gets_the_same_values"
+  },
+  "_security_log_row": {
+    "why": "칸이 바뀐 기록을 글로 푸는 일을 _field_change_text 로 나눴다. 한 줄의 값은 전과 같다.",
+    "test": "tests/domains/test_records_same_as_old.py::test_security_row_matches_for_every_kind_of_detail"
+  },
+  "summarize_user_agent": {
+    "why": "브라우저를 알아내는 일을 _browser_of 로 나누고, 이름 표를 함수 밖에 뒀다. 나오는 글은 전과 같다.",
+    "test": "tests/domains/test_records_same_as_old.py::test_browser_summary_matches"
+  },
+  "change_logs": {
+    "why": "새 템플릿을 그린다. 넘기는 값이 없는 것은 전과 같다.",
+    "test": "tests/domains/test_records_screens.py::test_anyone_logged_in_opens_the_change_log"
+  },
+  "security_logs": {
+    "why": "조건 읽기는 filters, 줄 읽기는 queries, 화면에 쓸 값은 service 로 나눴다. 화면이 받는 값은 전과 같다.",
+    "test": "tests/domains/test_records_same_as_old.py::test_security_log_screen_gets_the_same_values"
+  },
+  "file_access_logs": {
+    "why": "조건 읽기는 filters, 줄 읽기는 queries, 화면에 쓸 값은 service 로 나눴다. 화면이 받는 값은 전과 같다.",
+    "test": "tests/domains/test_records_same_as_old.py::test_file_access_screen_gets_the_same_values"
+  }
+}

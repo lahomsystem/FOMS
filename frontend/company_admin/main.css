@@ -1,0 +1,6 @@
+/* 회사 관리 화면들의 스타일을 싣는 차례대로 모은다. */
+@import './css/users.css';
+@import './css/menu-choice.css';
+@import './css/team-menus.css';
+@import './css/drafts.css';
+@import './css/home.css';

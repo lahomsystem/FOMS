@@ -10,6 +10,7 @@ from foms.services.context_processors import register_context_processors
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, to_utc_naive
 from foms.services import erp_display
 from models import Notification, OrderAttachment, OrderEstimate, User
+from tests.support.company_admin_paths import template_source
 from wdcalculator_models import Estimate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -78,7 +79,7 @@ def test_format_datetime_kst_registered_as_global_jinja_filter() -> None:
 
 
 def test_admin_user_list_uses_kst_filter_for_recent_login() -> None:
-    template = (ROOT / "templates/auth/user_list.html").read_text(encoding="utf-8")
+    template = template_source("USER_LIST_TEMPLATES")
 
     assert "last_login|format_datetime_kst('%Y-%m-%d %H:%M')" in template
     assert "user.created_at|format_datetime_kst('%Y-%m-%d')" in template
