@@ -201,7 +201,7 @@ def _saved(module: Any, conflict: type[Exception], error: type[Exception], value
         answer = ("잘못된 값", str(exc))
     db_session.expire_all()
     row = db_session.get(SystemSetting, KEY)
-    # 거절한 저장이 시험 DB(SQLite)에는 빈 0판 줄을 남긴다. 저장한 적이 없는 것과 똑같이 읽힌다.
+    # 0판은 저장한 적이 없는 것과 똑같이 읽힌다.
     left = (row.setting_value, row.version, row.description) if row is not None and row.version else None
     return answer, left, module.load_colors(db_session), module.colors_version(db_session)
 

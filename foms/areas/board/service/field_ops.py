@@ -135,7 +135,7 @@ def _field_ops_for_date(
     """그날의 실측 · 시공 · AS 방문과 준비 신호등. 시공부터, 그 안에서는 이른 시간부터.
 
     `field_type` 은 'measure' · 'construction' · 'as' · 'all'(전부) 가운데 하나다.
-    `limit` 은 하루에 닿을 수 없는 큰 수라 그날 일을 모두 싣는다.
+    `limit` 을 넘는 일은 싣지 않는다. 건수는 부르는 쪽이 따로 모두 센다.
     """
     rows, as_ids = _orders_on(base, date_iso, field_type, limit)
     cons_ids = _construction_ids_on(base, date_iso) if field_type == "all" else set()
