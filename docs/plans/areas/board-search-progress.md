@@ -2,6 +2,25 @@
 
 전체 총괄이 이 글만 보고 어디까지 됐는지 안다. 작업이 끝날 때마다 한 줄, 한 시간에 한 번은 커밋하고 올린다.
 
+## 덩이마다 끝 (12-25)
+
+세 덩이 모두 옮기기를 마쳤다. 확인 명령은 `python -X utf8 tools/qa/area_gate.py <스위치> --tables tools/qa/moves/board-search --skip smoke` 이고, 커밋 `959caf2c12` 에서 돌렸다.
+
+- **덩이 history 끝**: `통과 11 · 실패 1 · 도구 없음 0 · 건너뜀 2`. 실패 하나는 `test_warm_list_covers_erp_tab_bodies`(미리 데우는 목록에 `history/body.html` 이 없음)이고, 전체 총괄이 바탕에서 고치기로 했다. 시험은 옛 코드 `1857 passed`, 새 코드 `1 failed, 1854 passed, 2 skipped`.
+- **덩이 search 끝**: `통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2`. 시험은 옛 코드와 새 코드 모두 `1433 passed`. 스위치를 바꾸는 순간은 휴대폰 네 장면이 모두 같다. PC 와 태블릿에는 검색 창이 없어 견줄 것이 없다.
+- **덩이 board 끝**: `통과 11 · 실패 1 · 도구 없음 0 · 건너뜀 2`. 새 코드 `5 failed, 3159 passed`, 옛 코드 `1 failed, 3163 passed`. 다섯 가운데
+  - 셋(보류 배지 하나, 도면 수정 요청 사진 둘)은 시험이 옛 화면의 글자를 바란 것이라 `24cd4628b7` 에서 고쳤고, 옛 코드와 새 코드에서 모두 통과했다. 고친 뒤 `area_gate` 를 처음부터 다시 돌리지는 않았다.
+  - 하나는 위와 같은 데우기 목록(`board/grid.html`)이다.
+  - 하나는 `test_production_defect_list_tag.py` 의 SQL 횟수로, 돌릴 때마다 하나쯤 달라진다. 옛 코드에서도 빨갛다.
+- **smoke**(커밋 `0ff6784a56`): `5 failed, 12866 passed, 194 skipped`. 하나는 그때 남아 있던 `!important` 때문이고 지금은 풀렸다. `test_settlement_channel_export_scope.py::test_stopping_partway_closes_the_database_cursor` 는 바탕에서도 빨갛다. 생산 화면의 SQL 횟수 셋은 따로 여섯 번씩 돌리니 우리 가지와 바탕에서 모두 통과했다. 그때 왜 빨갰는지는 확정하지 못했다.
+
+현황판의 옛 화면과 새 화면 견주기(`compare_area.py board . all`, 갈래 21)는 같음 3, 다름 18이다. 까닭을 본 것은 아래와 같다.
+
+- '요소'가 다른 것은 모두 달력 사진 하나다. 같은 그림의 주소가 `/static/img/calendar/` 에서 `/static/dist/` 로 바뀌었다.
+- '화면 HTML' 과 'CSS 규칙만'은 틀을 새로 짜서 글자가 다른 것이다.
+- 달력 색을 저장할 때 SQL 이 한 번에서 세 번 늘었다. 바탕의 `write_setting` 이 줄을 한 번 더 잠그고 읽는다.
+- 눌러 보기의 '내용'은 보이는 데까지는 돌아가는 표시의 각도와 로고 주소의 판 번호뿐이다. 기록이 25줄에서 잘려 있어 전체를 다시 보는 중이다.
+
 ## 지금
 
 - 12-25 클라우드 총괄이 시작했다. 컴퓨터 준비를 마쳤고(`cloud_ready.sh` 35초, `APP_OK`), 옮길 표를 모두 미리 돌려 봤다(R4-a1 끝).
@@ -17,12 +36,12 @@
 - 갈림 줄을 넣은 파일과 줄: `templates/partials/shared/foms_app_shell.html` 15줄(검색 스크립트) · 17줄부터(휴대폰 현황판 스크립트 넷) · 37줄(검색 창 틀), `templates/partials/shared/css_bundles/foms-mobile-surfaces.html` 의 검색 창 CSS 한 줄과 휴대폰 첫 화면 · 날씨 띠 CSS 두 줄, `templates/partials/shared/js_chains/erp-dashboard-entry.html` 의 마지막 주소 한 줄(태블릿에서 여럿 고르기).
 - 현황판의 인라인 모양 · 화면 움직임(R4-b3a · b3b), 날씨와 달력 사진(R4-b5), 태블릿에서 여럿 고르기(R4-b6) 끝. 여럿 고르기는 옛 화면에서도 실제 태블릿에서는 돌지 않아 그대로 옮기고 계획서 8절 26번에 적었다.
 - 검토: 이력 · 검색 · 현황판 목록 서버 · 휴대폰 홈 서버를 마쳤다. 현황판 화면 쪽도 마쳤고 거기서 나온 새 결함 둘은 고쳤다. 옛 결함은 계획서 8절에 모았다.
-- 하는 중: 현황판 CSS 의 `!important` 떼기(R4-b3c). `narrow.css` · `inline.css` 는 끝났고 `drawing` · `frame` · `grid` · `products` · `small` 다섯 파일이 남았다. 끝날 때까지 `test_our_new_code_is_clean` 은 빨갛다.
+- 현황판 CSS 의 `!important` 떼기(R4-b3c) 끝. 남긴 것에는 줄마다 까닭을 적었다. 맞는 요소를 찾지 못한 65개는 떼지 않았다: `products.css` 27, `drawing.css` 10, `narrow.css` 28. 사파리와 크롬 80 에서는 재지 않았다.
 - `test_board_page_same.py::test_devices_are_the_same[ADMIN-None-phone]` 이 새 스위치에서 한 번 빨갰다. 여덟 번 더 돌렸을 때는 모두 통과했고 원인은 아직 모른다. 다시 나오면 두 답의 다른 곳부터 본다.
 - 전체 총괄이 마무리 때 하라고 한 것(12-25): 작업 번호 · 영어 설명 · 만든 사람만 아는 말은 세 구역 모두 고쳤다. 우리가 더한 줄에는 실제 사람 이름이 없다(예전부터 있던 시험의 이름은 그대로다). `operator_required` 로 바꿀 화면은 이 구역에 없다.
 - 달력 사진의 주소는 바탕에 `base` 가 들어와 풀렸다. 회사 로고도 회사 값에서 받는다.
 
-## 덩이 history 끝 확인 (12-25, 하는 중)
+## 덩이 history 끝 확인 (12-25)
 
 - 옛 화면과 새 화면 견주기(`compare_area.py history . all`, 갈래 12): 눌러 보기 셋(PC 6 · 태블릿 2 · 휴대폰 3장면)과 잘못 적은 날짜는 '같음'. 나머지 여덟은 '다름'으로 나오지만 '화면 HTML'과 'CSS 규칙만'이다. 틀을 새로 짜서 글자가 다르고, 잰 모양은 모두 같다. 'SQL 횟수' 하나둘은 머리글의 직원 목록을 60초 기억하는 것 때문에 흔들린다.
 - 나란히 찍기(`side_by_side.py history`): `다른 장면 0 · 색이 한두 단계만 다른 점 0`.
