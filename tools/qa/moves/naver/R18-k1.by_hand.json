@@ -14,5 +14,9 @@
   "_workbench_link_url": {
     "why": "service 는 flask 를 부르지 않으므로 url_for 대신 작업대 주소를 상수로 적는다",
     "test": "tests/areas/naver/test_twin_k1a.py::test_네이버_창에_보일_값이_같다"
+  },
+  "_row_source": {
+    "why": "읽지 못했을 때의 값 · 상품 · 취소와 반품 · 결제와 쿠폰을 함수 넷으로 빼고 돌려줄 값을 차례대로 이어 붙인다",
+    "test": "tests/areas/naver/test_twin_k1b.py::test_취소와_쿠폰이_있는_상품_줄이_같다"
   }
 }

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-
 from typing import Any, Optional
 
 from foms.areas.naver.service.attribution import attribute_addons, axis_values
@@ -21,17 +20,17 @@ def _row_axes(row: dict[str, Any]) -> dict[str, str]:
 
 
 def _width_unit_mm(row: dict[str, Any], *, is_main: bool) -> Optional[int]:
-    """이 행이 총폭에 내놓는 **1개당 길이**(mm). 낼 것이 없으면 None (W1).
+    """이 줄이 총폭에 보태는 한 개당 길이(mm)를 읽는다.
 
-    본품은 상품명·옵션 어디에 적혀 있든 길이를 읽는다. 추가옵션은 **길이추가(1cm) 계열만**
-    폭을 늘린다 — 수납구성(TYPE A)·거울도어 같은 구성 옵션에 든 숫자를 더하면 총폭이 틀린다.
+    본품은 옵션의 사이즈를 먼저 보고, 없으면 상품명과 옵션에서 길이를 찾는다. 추가 상품은 길이추가만
+    총폭을 늘린다. 수납 구성이나 거울 도어에 적힌 숫자까지 더하면 총폭이 틀린다.
 
     Args:
-        row: 도크 행(``product_name``·``option_text`` 만 읽는다).
-        is_main: 이 행이 본품인가.
+        row: 상품 한 줄(``product_name`` 과 ``option_text`` 만 읽는다).
+        is_main: 이 줄이 본품인가.
 
     Returns:
-        mm 정수. 길이추가가 아니거나 길이를 못 읽으면 None.
+        mm 정수. 길이추가가 아니거나 길이를 읽지 못하면 None.
     """
     blob = f"{_text(row.get('product_name'))} {_text(row.get('option_text'))}"
     if not is_main and not any(hint in blob for hint in _LENGTH_ADDON_HINTS):
@@ -44,16 +43,14 @@ def _width_unit_mm(row: dict[str, Any], *, is_main: bool) -> Optional[int]:
 
 
 def _row_width_facts(row: dict[str, Any], *, is_main: bool) -> dict[str, Any]:
-    """행 하나가 총폭 계산에 내놓는 조각 — **화면이 이 값으로 합계를 다시 만든다** (W1).
+    """상품 한 줄에서 총폭을 셀 때 쓰는 값을 뽑는다.
 
-    왜 조각으로 싣나: 서버가 페이지 로드 시점에 계산해 보낸 ``width_hints`` 는 사람이 귀속
-    드롭다운을 옮긴 순간 낡는다(금액 합계와 같은 결함이었다 — D2 에서 화면 계산으로 옮겼다).
-    길이 **해석**(``parse_length_mm``·축 판정)은 여기 서버에 그대로 두고, 화면은 이 조각들로
-    합·문자열 조립만 다시 한다. 파서가 두 벌이 되지 않는다.
+    담당자가 추가 상품을 다른 본품으로 옮기면 화면이 이 값으로 총폭을 다시 더한다. 글에서 길이를 읽는
+    일은 서버에서만 한다.
 
     Args:
-        row: 도크 행.
-        is_main: 이 행이 본품인가(``role != "addon"``).
+        row: 상품 한 줄.
+        is_main: 이 줄이 본품인가(``role != "addon"``).
 
     Returns:
         ``{"width_unit_mm", "width_label", "width_axes"}``.
@@ -67,22 +64,18 @@ def _row_width_facts(row: dict[str, Any], *, is_main: bool) -> dict[str, Any]:
 
 
 def build_width_hint(main: dict[str, Any], addons: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    """본품 + 길이추가 옵션으로 **총폭 후보**를 계산한다 (T14-I).
+    """본품과 길이추가를 더해 총폭을 계산한다.
 
-    CS 는 지금 이 계산을 손으로 한다: 30cm 모듈 12개 + 1cm 추가 12개 = 3,600 + 120 = 3,720.
-    2026-09-08 담당자 요구로 이 총폭은 화면의 확인창을 거쳐 W 칸에 **들어간다** — 계산 정본은
-    여전히 여기다. 서버는 ``spec_width`` target 을 내보내지 않는다(총폭 칩은 화면이 만든다).
-
-    화면(``erp-naver-dock.js`` ``computeWidthHint``)이 **같은 등식을 지금 화면의 그룹으로**
-    다시 센다. 이 함수는 그 계산의 정본이자 로드 시점 폴백(payload ``width_hints``)이고,
-    조각은 :func:`_row_width_facts` 하나에서 나온다 — 두 경로가 갈리지 않게 하는 자리다.
+    30cm 모듈 12개에 1cm 추가 12개면 3,600 + 120 = 3,720mm 다. 담당자가 화면의 확인창에서 받아들이면
+    이 값이 W 칸에 들어간다. 추가 상품을 다른 본품으로 옮기면 화면(``erp-naver-dock.js`` 의
+    ``computeWidthHint``)이 같은 식으로 다시 계산하므로, 식을 바꿀 때는 두 곳을 함께 바꾼다.
 
     Args:
-        main: 본품 행.
-        addons: 그 본품에 귀속된 추가옵션 행 목록.
+        main: 본품 줄.
+        addons: 그 본품에 딸린 추가 상품 줄 목록.
 
     Returns:
-        ``{"total_mm", "formula", "parts", "mismatch"}``. 길이를 못 읽으면 None.
+        ``{"total_mm", "formula", "parts", "mismatch"}``. 본품의 길이를 읽지 못하면 None.
     """
     main_facts = _row_width_facts(main, is_main=True)
     module_mm = main_facts["width_unit_mm"]
@@ -111,32 +104,21 @@ def build_width_hint(main: dict[str, Any], addons: list[dict[str, Any]]) -> Opti
             "mismatch": list(dict.fromkeys(mismatch))}
 
 
-def _row_source(link: Any) -> dict[str, Any]:
-    """링크의 원본에서 도크 표시에 필요한 필드만 뽑는다(실패 시 빈 값)."""
+def _unread_source() -> dict[str, Any]:
+    """원본을 읽지 못한 상품 줄의 값. 쿠폰은 0장이 아니라 모른다고 적는다(``coupon_known``)."""
+    return {"product_name": "", "option_text": "", "quantity": None,
+            "amount": None, "product_class": "", "seller_product_code": "",
+            "recipient_name": "", "orderer_name": "", "shipping_memo": "",
+            "claim_label": "", "claim_money_back": False,
+            "claim_phase": "", "claim_kind": "",
+            "recipient_tel2": "", "paid_at": "", "pay_means": "",
+            "discount": 0,
+            "coupon_count": 0, "coupon_discount": 0, "coupon_seller_burden": 0,
+            "coupon_known": False, "coupons": []}
 
-    empty = {"product_name": "", "option_text": "", "quantity": None,
-             "amount": None, "product_class": "", "seller_product_code": "",
-             "recipient_name": "", "orderer_name": "", "shipping_memo": "",
-             "claim_label": "", "claim_money_back": False,
-             "claim_phase": "", "claim_kind": "",
-             "recipient_tel2": "", "paid_at": "", "pay_means": "",
-             "discount": 0,
-             # 못 읽은 원본은 "쿠폰 0장"이 아니라 **모름**이다(coupon_known False).
-             "coupon_count": 0, "coupon_discount": 0, "coupon_seller_burden": 0,
-             "coupon_known": False, "coupons": []}
-    snapshot = link.raw_snapshot
-    if not isinstance(snapshot, dict) or not snapshot:
-        return empty
-    try:
-        order, product_order, shipping = unwrap_detail(snapshot)
-        shipping_memo = extract_shipping_memo(snapshot)
-        claim = extract_claim(snapshot)
-        payment = build_payment_info(snapshot)
-    except (NaverMappingError, ValueError, TypeError, AttributeError, KeyError) as exc:
-        # 원본 파손은 행 하나의 문제 — 도크 전체를 죽이지 않는다(원문 없이 행만 남긴다).
-        logger.warning("[NAVER] 도크 행 원본 파싱 실패(link %s): %s", link.id, exc)
-        return empty
-    product_order = product_order or {}
+
+def _product_cells(product_order: dict[str, Any]) -> dict[str, Any]:
+    """상품 이름 · 옵션 · 수량 · 금액. 수량과 금액이 정수가 아니면 None 으로 둔다."""
     quantity = product_order.get("quantity")
     amount = product_order.get("totalPaymentAmount")
     return {
@@ -146,49 +128,70 @@ def _row_source(link: Any) -> dict[str, Any]:
         "amount": int(amount) if isinstance(amount, int) else None,
         "product_class": _text(product_order.get("productClass")),
         "seller_product_code": _text(product_order.get("sellerProductCode")),
-        # 주문 머리말용 — 수취인이 주문 대표 이름이고, 주문자는 다를 때만 보조로 띄운다
-        # (실측 42건 중 9건이 대리주문). 배송메모는 상품주문마다 따로 달린다.
+    }
+
+
+def _claim_cells(claim: dict[str, Any]) -> dict[str, Any]:
+    """취소 · 반품 · 교환의 이름과 단계, 그 일로 돈을 돌려주는지."""
+    return {
+        "claim_label": claim["label"],
+        # 이름만 보면 환불이 없는 `반품 거부` 도 진행 중인 반품으로 세게 되므로 따로 적는다.
+        "claim_money_back": is_money_back_claim(claim),
+        "claim_phase": claim["phase"],
+        "claim_kind": claim_kind(claim),
+    }
+
+
+def _payment_cells(payment: dict[str, Any]) -> dict[str, Any]:
+    """결제한 때와 방법, 할인과 쿠폰. ``discount`` 는 상품 할인과 쿠폰 할인을 더한 값이다."""
+    coupons = payment["coupons"]
+    coupon_discount = sum(coupon["discount_amount"] for coupon in coupons)
+    return {
+        "paid_at": payment["paid_at"][:16],
+        "pay_means": payment["means"],
+        "discount": payment["product_discount_amount"] + coupon_discount,
+        "coupon_count": len(coupons),
+        "coupon_discount": coupon_discount,
+        "coupon_seller_burden": sum(
+            coupon["seller_burden_amount"] for coupon in coupons
+            if coupon.get("seller_burden_amount") is not None),
+        "coupon_known": True,
+        "coupons": coupons,
+    }
+
+
+def _row_source(link: Any) -> dict[str, Any]:
+    """연결 줄에 담긴 네이버 원본에서 창에 보일 값만 뽑는다. 읽지 못하면 빈 값을 준다."""
+    snapshot = link.raw_snapshot
+    if not isinstance(snapshot, dict) or not snapshot:
+        return _unread_source()
+    try:
+        order, product_order, shipping = unwrap_detail(snapshot)
+        shipping_memo = extract_shipping_memo(snapshot)
+        claim = extract_claim(snapshot)
+        payment = build_payment_info(snapshot)
+    except (NaverMappingError, ValueError, TypeError, AttributeError, KeyError) as exc:
+        # 한 줄의 원본이 깨졌다고 창 전체가 멈추면 안 되므로, 그 줄만 비워 둔다.
+        logger.warning("[NAVER] 도크 행 원본 파싱 실패(link %s): %s", link.id, exc)
+        return _unread_source()
+    return {
+        **_product_cells(product_order or {}),
         "recipient_name": _text((shipping or {}).get("name")),
         "orderer_name": _text((order or {}).get("ordererName")),
         "shipping_memo": shipping_memo,
-        # 주문을 만든 뒤 취소되는 건도 있다 — 규격을 채우기 전에 눈에 걸려야 한다.
-        "claim_label": claim["label"],
-        # 그 클레임 때문에 **돈이 되돌아가는가**. 라벨 존재만 보면 `반품 거부`(환불이 영영
-        # 없는 건)가 진행 중 클레임으로 세어진다(R-8).
-        "claim_money_back": is_money_back_claim(claim),
-        # 집계(:func:`_household_claim`)의 입력. 라벨은 사람이 읽는 낱말이라 셀 수 없다 —
-        # 세는 축은 단계와 종류다. 원본이 깨진 행은 위 ``empty`` 로 빈 값이 오고, 빈 단계는
-        # 아무것도 세지 않는다(= 살아 있는 쪽) — 모르는 것을 완료로 우기지 않는다.
-        "claim_phase": claim["phase"],
-        "claim_kind": claim_kind(claim),
-        # 연락·정산 확인용(T14-F). 폼에 자동 기입하지 않는다 — 복사 버튼까지다.
+        **_claim_cells(claim),
         "recipient_tel2": _text((shipping or {}).get("tel2")),
-        "paid_at": payment["paid_at"][:16],
-        "pay_means": payment["means"],
-        "discount": payment["product_discount_amount"] + sum(
-            coupon["discount_amount"] for coupon in payment["coupons"]),
-        # 쿠폰(2026-08-25) — 위 `discount` 는 상품할인과 쿠폰을 **합친** 값이라 그것만으로는
-        # "쿠폰을 썼나"를 알 수 없다. 장수·할인액·판매자 부담분을 따로 낸다.
-        "coupon_count": len(payment["coupons"]),
-        "coupon_discount": sum(coupon["discount_amount"] for coupon in payment["coupons"]),
-        "coupon_seller_burden": sum(
-            coupon["seller_burden_amount"] for coupon in payment["coupons"]
-            if coupon.get("seller_burden_amount") is not None),
-        # 쿠폰 낱장(2026-11-24) — 주문 화면 예약금 옆 쿠폰 내역이 쓴다(coupon_view).
-        "coupon_known": True,
-        "coupons": payment["coupons"],
+        **_payment_cells(payment),
     }
 
 
 def _apply_attribution(rows: list[dict[str, Any]]) -> None:
-    """각 추가옵션 행에 ``guess_main``/``guess_reason`` 을 채운다(제자리 수정).
+    """추가 상품 줄마다 어느 본품에 딸린 것인지 짐작해 ``guess_main`` 과 ``guess_reason`` 에 적는다.
 
-    판정은 :func:`attribution.attribute_addons` — 수집 순서가 본품/옵션을 섞어 주는 집은
-    순서로, 본품이 앞에 몰려 온 집은 사양 축 일치로 본다. 사람이 고른 ``assigned_main`` 은
-    언제나 이 추정을 이긴다(호출측에서 우선).
+    받은 줄을 그대로 고친다. 담당자가 고른 ``assigned_main`` 이 있으면 부르는 쪽이 그 값을 먼저 쓴다.
 
     Args:
-        rows: 수집 순서(link.id 오름차순)로 정렬된 도크 행 목록.
+        rows: 들어온 차례(``link.id`` 가 작은 것부터)로 놓인 상품 줄 목록.
     """
     signals = [{"is_main": row["role"] != "addon",
                 "product_name": row["product_name"],
@@ -204,17 +207,12 @@ def _apply_attribution(rows: list[dict[str, Any]]) -> None:
 
 
 def _extra_payment_bucket(entry: dict[str, Any]) -> str:
-    """기록 항목 하나가 어느 관계 칸에 들어가는지 고른다 (R1).
+    """추가로 낸 돈의 기록 하나가 재결제인지 추가 결제인지 고른다.
 
-    ``relation`` 은 붙이기 때 찍힌다(``promotion.py`` ``_extra_payment_entry``). 값이
-    ``REPAY`` 일 때만 재결제 칸이고, **나머지는 전부 추가결제 칸**이다 — 백필 이전에
-    기록돼 ``relation`` 이 아예 없는 옛 항목도 여기로 온다. 근거: 지금까지 도크가 관계와
-    무관하게 "추가결제"라고 말해 왔으므로(2026-08-24 이전 라벨 하드코딩), 옛 항목을
-    추가결제로 두면 사람이 보던 표기가 한 글자도 바뀌지 않는다. 재결제로 추정해 옮기면
-    근거 없이 "출고가에 더하지 마세요"를 띄우게 된다.
+    ``relation`` 이 ``REPAY`` 일 때만 재결제다. ``relation`` 이 없는 오래된 기록은 추가 결제로 본다.
 
     Args:
-        entry: ``pricing.extra_payments`` 항목 하나.
+        entry: ``pricing.extra_payments`` 의 한 항목.
 
     Returns:
         ``"repay"`` 또는 ``"addon"``.
@@ -226,23 +224,18 @@ def _extra_payment_bucket(entry: dict[str, Any]) -> str:
 
 
 def _extra_payment_summary(order: Any) -> dict[str, Any]:
-    """주문에 기록된 추가결제(차액·재결제) 건수와 합계 — 관계별로도 가른다.
+    """주문에 적어 둔 추가 결제와 재결제의 건수와 합계를 센다.
 
-    출고가·잔금을 바꾸지 않고 기록만 하기로 했으므로(2026-08-19 사용자 확정), 사람이
-    "얼마가 더 들어왔는지"를 볼 자리가 필요하다.
-
-    관계를 가르는 이유(R1 · 2026-08-24 스펙 §4.4): ``ADDON`` 에서 이 금액은 원 주문에
-    **더** 낸 차액이지만, ``REPAY`` 에서는 원 결제가 환불된 뒤 **다시** 낸 같은 물건값이다.
-    한 숫자로 합쳐 "추가결제"라 부르면 담당자가 예약금·입금에 더해 주문 하나 값만큼
-    총액을 부풀린다.
+    이 돈은 출고가와 잔금에 반영하지 않고 적어 두기만 하므로, 얼마가 더 들어왔는지 화면에서 보여 준다.
+    추가 결제는 원래 주문에 더 낸 돈이고, 재결제는 환불받은 뒤 같은 물건값을 다시 낸 돈이다. 둘을 합쳐서
+    추가 결제라고 부르면 총액을 부풀려 읽게 되므로 따로 센다.
 
     Args:
         order: :class:`models.Order`.
 
     Returns:
-        ``{"count", "total", "addon": {"count","total"}, "repay": {"count","total"}}``.
-        ``count``/``total`` 은 **관계 무시 합계**로 그대로 둔다(하위호환 — 도크 payload
-        의 ``extra_payment_count``/``extra_payment_total`` 이 이 값을 그대로 싣는다).
+        ``{"count", "total", "addon": {"count", "total"}, "repay": {"count", "total"}}``.
+        바깥의 ``count`` 와 ``total`` 은 둘을 합친 값이다. 금액이 정수가 아닌 기록은 건수에만 넣는다.
     """
     data = getattr(order, "structured_data", None)
     pricing = data.get("pricing") if isinstance(data, dict) else None
