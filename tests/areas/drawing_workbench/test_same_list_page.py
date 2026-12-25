@@ -123,6 +123,12 @@ def test_partner_orders_only(screen: Screen, staff: Any) -> None:
     assert _shown(_open(screen, f"partner_org={partner}&include_confirmed=1", staff.admin), names) == {"협력사 희망", "협력사 확정"}
 
 
+def test_holder_name_in_any_case(screen: Screen, staff: Any) -> None:
+    screen.draw = False
+    number = made("담당 이름", 30, None, {"drawing_assignees": [{"name": "홍길동 A"}]}, staff=staff)
+    assert [row["id"] for row in _open(screen, "assignee=동 A", staff.admin)["rows"]] == [number]
+
+
 def test_what_the_page_keeps_from_the_address(screen: Screen, staff: Any) -> None:
     """입력 칸에 돌려줄 글은 앞뒤 빈칸만 떼고, 정렬 글은 적힌 그대로 둔다."""
     screen.draw = False
@@ -135,7 +141,9 @@ def test_what_the_page_keeps_from_the_address(screen: Screen, staff: Any) -> Non
 # ---- 쪽 --------------------------------------------------------------------------------------------------
 def test_pages(screen: Screen, staff: Any) -> None:
     screen.draw = False
-    numbers = [made(f"쪽{n}", 30, None, {}, staff=staff) for n in range(26)]
+    numbers = [made(f"쪽{n}", 30, None, {}, staff=staff) for n in range(24)]
+    assert _open(screen, "", staff.admin)["pagination"]["total_pages"] == 1
+    numbers += [made(f"쪽{n}", 30, None, {}, staff=staff) for n in (24, 25)]
     seen = {}
     for page in (1, 2, 9):
         passed = _open(screen, f"page={page}", staff.admin)

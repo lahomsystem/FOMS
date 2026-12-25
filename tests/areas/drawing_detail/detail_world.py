@@ -99,6 +99,7 @@ def scenes(staff: Any) -> dict[str, tuple[Callable[[int], Document], dict[str, A
                                                              revision(sales, 5, target_drawing_numbers=[2], target_drawing_number=2)]}, {"holder": me}),
         "바뀐 것을 모두 봄": (lambda n: {"drawing_transfer_history": [sent(me, 1, []), changed(2, COLOR, acked=True, acked_by_name="김철수"),
                                                              changed(3, SIZE, acked=True)], "drawing": {"order_change_pending": True}}, {"holder": me}),
+        "전달 기록이 없음": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png")]}, {"holder": me}),
         "공장 요청": (lambda n: {"drawing_status": "RETURNED", "drawing_current_files": [file(n, "1장롱.png")], **ask}, {"holder": me, "stage": "PRODUCTION"}),
         "공장과 영업 요청": (lambda n: {"drawing_status": "RETURNED", "drawing_current_files": [file(n, "1장롱.png")], **ask,
                                  "drawing_transfer_history": [revision(sales, 1), revision(sales, 2, review_check={"checked": True})]}, {"holder": me}),

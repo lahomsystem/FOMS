@@ -9,7 +9,7 @@ import pytest
 import foms.areas.drawing_detail.service.blueprint_backfill as new_fill
 import foms.services.orders.blueprint_projection as old_fill
 from db import db_session
-from foms.services.orders.upload_ticket import UploadTicketError
+from foms.services.orders.upload_ticket import UploadTicketError, UploadTicketForbidden
 from tests.areas.drawing_confirm.revision_sides import people
 from tests.areas.drawing_detail.blueprint_sides import BlueprintSides, document_of, waiting_ticket
 from tests.areas.drawing_detail.detail_world import make
@@ -107,14 +107,14 @@ def test_old_address_only_is_read_and_deleted_the_same(both: BlueprintSides, sta
         both.press("delete", staff.sales, kept)
 
 
-@pytest.mark.parametrize("error", [RuntimeError("멈춤"), UploadTicketError("올릴 수 없음")])
+@pytest.mark.parametrize("error", [RuntimeError("멈춤"), UploadTicketError("올릴 수 없음"), UploadTicketForbidden("권한 없음")])
 def test_stops_in_the_middle_are_the_same(both: BlueprintSides, staff: Any, error: Exception) -> None:
     number = _order()
     ask = waiting_ticket(both, staff.sales, number)
     both.press("complete", staff.sales, number, ask)
     again = waiting_ticket(both, staff.sales, number, "b.png")
     both.broken("order_audit_context", error)
-    want = 400 if isinstance(error, UploadTicketError) else 500
+    want = {UploadTicketError: 400, UploadTicketForbidden: 403}.get(type(error), 500)
     seen = both.press("complete", staff.sales, number, again)
     assert seen["answer"][0][0] == want and "commit" not in seen["trace"]
     assert len(_steps(seen, "log_handled_exception")) == (want == 500)

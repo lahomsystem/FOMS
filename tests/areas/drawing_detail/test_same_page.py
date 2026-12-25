@@ -20,7 +20,7 @@ from tests.areas.drawing_workbench.list_world import scenes as listed_scenes
 import foms.areas.drawing_detail.routes.detail_page as new  # isort: skip
 
 SCENES = ("가득", "가득 · 수정 요청", "가득 · 확정", "도면 한 장", "요청이 더 나중", "바뀐 것을 모두 봄", "공장 요청", "공장과 영업 요청",
-          "다른 시트를 기다림", "시공 대기", "날이 갈림", "취소한 제품", "AS", "재시공", "아무것도 없음", "담당이 여럿")
+          "전달 기록이 없음", "다른 시트를 기다림", "시공 대기", "날이 갈림", "취소한 제품", "AS", "재시공", "아무것도 없음", "담당이 여럿")
 PEOPLE = ("me", "other", "sales", "maker", "admin", "stray")
 #: 주소 뒤에 붙는 것. ``{number}`` 에는 주문 번호가 들어간다.
 ASKS = ("", "tab=requests", "tab= REQUESTS ", "tab=compare", "tab=모르는탭", "target_no=2", "target_no=9", "target_no=0", "target_no=-1",
