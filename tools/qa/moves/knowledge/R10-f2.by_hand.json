@@ -538,5 +538,205 @@
   "static/js/brain/ds/ds-inbox-question.js:el": {
     "why": "예전에 파일 위에 받아 두던 el · node 이름은 import 한 el 을 바로 쓴다. 만드는 요소는 같다.",
     "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:act": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:renderRow": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:load": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:send": {
+    "why": "보낸 뒤 단추를 다시 켜거나 다시 읽는 일은 viewrow.ts 의 settleRow 로 모았다. 창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:setCount": {
+    "why": "탭 숫자를 적는 일은 두 보기가 같아 viewrow.ts 의 setViewCount 한 곳으로 모았다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:renderRow": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:renderLink": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:load": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:confirmRow": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다. 보낸 뒤 처리는 보기 둘이 함께 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:answerLink": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다. 보낸 뒤 처리는 보기 둘이 함께 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:setCount": {
+    "why": "탭 숫자를 적는 일은 두 보기가 같아 viewrow.ts 의 setViewCount 한 곳으로 모았다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:layerLabel": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::차이 보기 · 쪽 넘기기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:changeText": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::차이 보기 · 쪽 넘기기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:renderDiff": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::차이 보기 · 쪽 넘기기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:toggleDiff": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::차이 보기 · 쪽 넘기기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:load": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::차이 보기 · 쪽 넘기기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:rollbackControl": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다. 되돌리기를 보내는 몫은 rollback 함수로 따로 뗐다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:layerRow": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다. 되돌리기를 보내는 몫은 rollback 함수로 따로 뗐다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:renderRelease": {
+    "why": "창에 걸어 두던 도구를 파일에서 바로 불러 부르고, 화면 상태는 묶음 하나로 함께 넘긴다. 되돌리기를 보내는 몫은 rollback 함수로 따로 뗐다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:dom": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:view": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:kit": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:c": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:list": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:line": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:status": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:items": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:dom": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:view": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:review": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:iv": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:kit": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:c": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:list": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:line": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:status": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:linkUrl": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:items": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-recheck.js:links": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::줄 · 연결 줄을 그리고 아직 맞음 · 연결 답을 보내는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:dom": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:view": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:review": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:kit": {
+    "why": "창에 걸어 두던 도구는 파일에서 바로 불러 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:c": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:list": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:status": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:prev": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:next": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:pageText": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-releases.js:page": {
+    "why": "파일 맨 위에 두던 화면 값은 켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::층 되돌리기(열기 · 취소 · 실패 · 성공)가 같다"
   }
 }
