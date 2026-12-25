@@ -6,13 +6,12 @@ import logging
 from typing import Any, Optional
 
 from foms.areas.naver.service.claim_phase import extract_claim
-from foms.areas.naver.service.claim_state import cancel_locks_household_state, is_partial_canceled
-from foms.areas.naver.service.household import is_place_pending
+from foms.areas.naver.service.claim_state import is_partial_canceled
 from foms.areas.naver.service.link_state import household_key
 from foms.areas.naver.service.link_summary import summarize_snapshot
 from foms.areas.naver_desk.queries.links import _fetch_links
 from foms.areas.naver_desk.queries.work_links import _order_nos_of_links
-from foms.areas.naver_desk.service.siblings import _SiblingIndex, _claim_blocked_group_keys
+from foms.areas.naver_desk.service.siblings import _SiblingIndex, _claim_blocked_group_keys, _count_row
 from models import ExternalOrderLink
 
 logger = logging.getLogger("foms.web.admin.naver_ingest")
@@ -77,22 +76,8 @@ def _index_of_groups(db, groups: list[dict[str, Any]], *, display: bool) -> "_Si
         display=display,
     )
     for row in rows:
-        _count_row(index, row)
+        _count_row(index, household_key(row), row, claim_blocks=_row_claim_blocks(row))
     return index
-
-
-def _count_row(index: "_SiblingIndex", row: Any) -> None:
-    """연결 줄 하나를 제 집의 수와 상태에 더한다."""
-    hkey = household_key(row)
-    # 발주확인은 이미 끝난 상품주문을 빼고 나가므로, 보낼 수는 따로 센다.
-    if is_place_pending(row):
-        index.pending_counts[hkey] = index.pending_counts.get(hkey, 0) + 1
-    index.counts[hkey] = index.counts.get(hkey, 0) + 1
-    if _row_claim_blocks(row):
-        index.blocking.add(hkey)
-    # 집 전체를 취소했을 때만 막는다. 일부만 취소한 집은 남은 상품주문을 보낼 수 있다.
-    if cancel_locks_household_state((row.triage_state or {}).get("fulfillment") or {}):
-        index.canceled.add(hkey)
 
 
 def _row_claim_blocks(row: Any) -> bool:

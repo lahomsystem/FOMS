@@ -48,6 +48,12 @@
 - 저장할 때 SQL 이 1~3번 는다: 반품 거부 글 틀과 수집 만료일은 바탕의 설정 문으로 저장한다. 번호를 확인하고 잠근 뒤 쓰느라 조회가 는 것이고, 답과 저장된 값은 옛것과 같다.
 - d3 · k1 첫 몫 끝: 워크벤치의 전체 내역 줄과 주문 고치기의 네이버 창(머리 · 상태 · 쿠폰). 옛 시험 네 목록 가운데 desk 992개, dock 181개가 새 코드로 초록이다.
 - d4 첫 몫 · k1 나머지 · d5 가운데 전체 내역(d5b) · d6 끝: 처리할 묶음 모으기, 네이버 창의 줄 값, 전체 내역 화면 값, 집마다 한 줄로 묶기. 견줌 시험과 옛 시험 목록이 새 코드로 초록이다.
+- d4 나머지(d4b)는 코드까지 끝났고 시험이 덜 됐다. 옆 창 값과 한 집 찾기를 나눴고 옛 시험 네 목록과 주소 견주기 240곳은 다름이 없다. 틀린 사본 103곳 가운데 8곳을 놓쳤다. 셋은 뜻이 같은 사본이고, 다섯은 시험을 더해야 한다.
+  1. `routes/workbench.py` 의 `_ghost_discard_view(…, role=_request_role())` 에서 역할을 늘 관리자로 바꿔도 견줌 시험이 초록이다. 이것부터 한다. `_pane_context` 를 견주는 시험을 만들고, 그 까닭을 `R18-d5.by_hand.json` 에 적는다(`moved_same.py naver_desk` 에 남은 모자람 한 줄이 이것이다).
+  2. `service/pane_views.py` 의 `_origin_view`: 옆 창에 연 집을 옛 주문에서 빼는 규칙.
+  3. `service/pane_views.py` 의 `_ghost_discard_view`: 연 집(`group_key`)에 따라 달라지는 막는 글.
+  4. `service/household_counts.py` 의 `_index_of_groups`: 주문번호가 없을 때 빈 답.
+- 틀린 사본을 견줌 시험으로 돌릴 때 `--tests` 에는 견줌 시험만 넣는다. 옛 시험과 섞으면 새것끼리 견주게 된다.
 - 반품 접수와 취소의 호출 간격(`CLAIM_CALL_SPACER`)은 옛 코드와 새 코드에 하나씩 있다. 한 프로세스에서 둘이 함께 돌 때는 간격을 서로 나누지 않으니, 켤 때 옛 쪽 부름이 남아 있지 않은지 본다.
 - 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다). `foms/services/orders/order_mutation_policy.py` 는 `run_now_access:can_run_ingest_now` 의 옛 자리를 글자로 적어 뒀다.
 

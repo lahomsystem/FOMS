@@ -236,7 +236,7 @@ def _pane_context(db, link: Optional[ExternalOrderLink],
         "selected_origin": _origin_view(db, link, household),
         # 취소·반품이 끝난 ERP 주문을 접는 자리(2026-09-04). 전체 렌더와 조각 렌더가
         # 이 함수 하나를 쓰므로 두 경로의 버튼 조건이 자동으로 같다.
-        "ghost_discard": _ghost_discard_view(db, link),
+        "ghost_discard": _ghost_discard_view(db, link, role=_request_role()),
         # 머리줄 휴지통 배지(2026-09-07). 위 폐기 블록과 **다른 축**이라 따로 낸다 —
         # 그쪽은 클레임이 있어야 그려지는데 "휴지통에 넣었다"는 사실은 클레임과 무관하다.
         # 판정 축은 그대로다: 이 두 키를 읽는 버튼 조건은 하나도 없다.
