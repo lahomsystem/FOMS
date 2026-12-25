@@ -30,9 +30,9 @@ def attached(order, attachment) -> Response:
 def api_order_attachments_upload(order_id):
     """사진 · 영상 · 도면을 주문의 첨부로 올린다."""
     try:
-        user = signed_in_user()
-        upload = check_upload(request.files, request.form, user)
-        order, attachment = upload_to_order(get_db(), order_id, upload, user=user, actor_id=signed_in_user_id())
+        upload = check_upload(request.files, request.form, signed_in_user)
+        order, attachment = upload_to_order(
+            get_db(), order_id, upload, find_user=signed_in_user, actor_id=signed_in_user_id())
         return attached(order, attachment)
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status

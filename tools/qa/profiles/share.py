@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from tools.qa.area_profiles import ApiRun, AreaProfile, ScreenRun, Shot
+from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, go, narrow
 
 LOCAL = ("FOMS_QA_LOCAL_FILES=1",)  # 서버가 파일을 바로 내주는 저장소
@@ -52,8 +52,10 @@ PROFILE = _ShareProfile(
         ApiRun("read-pg", "share_read.txt", pg=True),
         ApiRun("write", "share_write.txt"),
         ApiRun("write-pg", "share_write.txt", pg=True),
+        ApiRun("people", "share_people.txt"),
         ApiRun("local", "share_local.txt", env=LOCAL)),
     screens=(ScreenRun("all", "share_screens.txt"),),
+    behave=(BehaveRun("all", "share"),),
     shots=(*SHOTS, *_send_shots(PC_OPEN)),
     phone_shots=(*SHOTS, *_send_shots(PHONE_OPEN)),
     presses=(*PC_OPEN, *PRESSES),

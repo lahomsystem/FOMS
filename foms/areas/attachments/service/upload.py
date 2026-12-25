@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -176,13 +176,13 @@ def _checked_size(file: Any) -> int:
     return size
 
 
-def check_upload(files: Any, form: Mapping, user: Any) -> CheckedUpload:
-    """받은 파일과 값을 확인한다. 아이폰 사진은 JPG 로 바꿔 받는다."""
+def check_upload(files: Any, form: Mapping, find_user: Callable[[], Any]) -> CheckedUpload:
+    """받은 파일과 값을 확인한다. 아이폰 사진은 JPG 로 바꿔 받는다. 올린 사람은 파일과 종류가 맞을 때만 읽는다."""
     file, heic_error = jpeg_if_heic(sent_file(files))
     if heic_error:
         raise UploadRefused(heic_error)
     category = read_category(form.get("category", "measurement"))
-    must_be_as_starter = _must_be_as_starter(user, category)
+    must_be_as_starter = _must_be_as_starter(find_user(), category)
     item_index = read_item_index(form.get("item_index"))
     check_file_name(file.filename, category)
     return CheckedUpload(
@@ -253,11 +253,12 @@ def _write_down(
 
 
 def upload_to_order(
-    db: Any, order_id: int, upload: CheckedUpload, *, user: Any, actor_id: int | None,
+    db: Any, order_id: int, upload: CheckedUpload, *, find_user: Callable[[], Any], actor_id: int | None,
 ) -> tuple[Order, OrderAttachment]:
-    """저장소에 올리고 첨부로 적는다. 적지 못하면 올린 파일을 지운다."""
+    """저장소에 올리고 첨부로 적는다. 적지 못하면 올린 파일을 지운다. 올린 사람은 주문이 있을 때만 읽는다."""
     details = upload.details
     order = order_to_attach(db, order_id)
+    user = find_user()
     if upload.must_be_as_starter:
         _check_as_starter(user, order, details.raw_as_log_id)
     check_drawing_final(user, order, details.category, details.drawing_ack)

@@ -63,7 +63,9 @@ MANAGERS = {1: "시험영업", 2: "시험프리", 8: "시험영업"}  # 나머�
 LEGACY_KEY = "legacy/2/photo.png"
 #: 첨부 줄이 없는 파일
 LOOSE = ("orders/1/drawing/loose.png", "stray/none.png", "order-drafts/3/mine.png", "order-drafts/2/other.png",
-         "orders/1/attachments/direct.png", "orders/1/drawing/direct.pdf", "orders/2/attachments/direct.png")
+         "orders/1/attachments/direct.png", "orders/1/drawing/direct.pdf", "orders/2/attachments/direct.png",
+         *(f"orders/1/attachments/by-{who}.png"  # 사람마다 올리기를 끝내 볼 파일
+           for who in ("guest", "viewer", "a1", "freelancer", "installer", "drawer", "sales", "manager", "admin")))
 
 
 def picture(width: int = 640, height: int = 420, shade: int = 200) -> bytes:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import timedelta
 from typing import Any
 
@@ -44,11 +44,12 @@ _URL_SECONDS = 900
 # 올릴 자리 만들기
 
 
-def _checked_folder(db: Any, user: Any, data: Mapping, folder: Any) -> tuple[str, str]:
+def _checked_folder(db: Any, find_user: Callable[[], Any], data: Mapping, folder: Any) -> tuple[str, str]:
     """올릴 폴더와 첨부의 종류. 올려도 되는지 먼저 확인해야 주인 없는 파일이 저장소에 남지 않는다."""
     ok, order_id, folder, category, error = parse_upload_folder(drawing_folder_for(folder, data.get("category")))
     if not ok:
         raise UploadRefused(error)
+    user = find_user()
     if not category_upload_allowed(user, category):
         raise UploadRefused(NOT_ALLOWED, 403)
     if category == "drawing" and order_id:
@@ -62,13 +63,13 @@ def _expires_at() -> str:
     return f"{(now_utc_naive() + timedelta(seconds=_URL_SECONDS)).isoformat()}Z"
 
 
-def open_session(db: Any, user: Any, data: Mapping) -> dict[str, Any]:
+def open_session(db: Any, find_user: Callable[[], Any], data: Mapping) -> dict[str, Any]:
     """파일 하나를 올릴 주소. 화면은 여기 적힌 ``content_type`` 그대로 올려야 한다."""
     filename, size, folder = data.get("filename"), data.get("size", 0), data.get("folder", "")
     if not filename or not is_file_size(size) or not folder:
         raise UploadRefused("filename, size, folder 필수가 필요합니다.")
     filename = str(filename)
-    folder, category = _checked_folder(db, user, data, folder)
+    folder, category = _checked_folder(db, find_user, data, folder)
 
     storage = get_storage()
     key = storage.generate_direct_upload_key(filename, folder)
@@ -110,12 +111,12 @@ def _session_in_batch(storage: Any, folder: str, category: str, asked: Mapping, 
     return session
 
 
-def open_sessions(db: Any, user: Any, data: Mapping) -> list[dict[str, Any]]:
+def open_sessions(db: Any, find_user: Callable[[], Any], data: Mapping) -> list[dict[str, Any]]:
     """파일 여럿을 올릴 주소. 올릴 수 없는 파일은 빼고 준다."""
     files = data.get("files", [])
     if not files or not isinstance(files, list):
         raise UploadRefused("files 리스트가 필요합니다.")
-    folder, category = _checked_folder(db, user, data, data.get("folder", ""))
+    folder, category = _checked_folder(db, find_user, data, data.get("folder", ""))
     storage = get_storage()
     expires_at = _expires_at()
     sessions = (_session_in_batch(storage, folder, category, asked, expires_at) for asked in files)
@@ -125,14 +126,15 @@ def open_sessions(db: Any, user: Any, data: Mapping) -> list[dict[str, Any]]:
 # 다 올린 뒤 적기
 
 
-def _checked_key(user: Any, order_id: int, key: str) -> str:
-    """그 주문의 폴더에 올린 파일인지, 거기에 올려도 되는 사람인지 보고 폴더가 가리키는 종류를 돌려준다."""
+def _checked_key(find_user: Callable[[], Any], order_id: int, key: str) -> tuple[Any, str]:
+    """그 주문의 폴더에 올린 파일인지, 거기에 올려도 되는 사람인지 보고 올린 사람과 폴더가 가리키는 종류를 돌려준다."""
     ok, category, error = validate_upload_key(key, order_id)
     if not ok:
         raise UploadRefused(error)
+    user = find_user()
     if not category_upload_allowed(user, category):
         raise UploadRefused(NOT_ALLOWED, 403)
-    return category
+    return user, category
 
 
 def _told_size(raw: Any, filename: str) -> int | None:
@@ -158,7 +160,7 @@ def _stored_size(storage: Any, key: str) -> int:
 
 
 def attach_uploaded_file(
-    db: Any, order_id: int, data: Mapping, *, user: Any, actor_id: int | None,
+    db: Any, order_id: int, data: Mapping, *, find_user: Callable[[], Any], actor_id: int | None,
 ) -> tuple[Order, OrderAttachment]:
     """화면이 저장소에 다 올린 파일을 주문의 첨부로 적는다."""
     key, filename = data.get("key"), data.get("filename")
@@ -167,7 +169,7 @@ def attach_uploaded_file(
     if not key or not filename:
         raise UploadRefused("key, filename 필수가 필요합니다.")
     key, filename = str(key), str(filename)
-    folder_category = _checked_key(user, order_id, key)
+    user, folder_category = _checked_key(find_user, order_id, key)
 
     storage = get_storage()
     if not storage.object_exists(key):

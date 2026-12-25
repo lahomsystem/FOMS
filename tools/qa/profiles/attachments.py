@@ -16,4 +16,5 @@ PROFILE = AreaProfile(
         ApiRun("read-pg", "attachments_read.txt", pg=True),
         ApiRun("write", "attachments_write.txt"),
         ApiRun("write-pg", "attachments_write.txt", pg=True),
+        ApiRun("people", "attachments_people.txt"),
         ApiRun("local", "attachments_local.txt", env=LOCAL)))

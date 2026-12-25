@@ -62,10 +62,10 @@ _PATCHES = {
     "list_thumb_get_storage": (f"{_LIST_THUMB}:get_storage", f"{_LIST_THUMB}:get_storage"),
     # 목록 작은 그림을 그리는 함수
     "render_white_jpeg_thumb": (f"{_LIST_THUMB}:render_white_jpeg_thumb", f"{_NEW_LIST_THUMB}:render_white_jpeg_thumb"),
-    # 첨부 작은 그림을 예약하는 함수. 새 변환 코드도 아직 옛 모듈에서 부른다
+    # 첨부 작은 그림을 예약하는 함수
     "schedule_order_attachment_thumbnail_generation": (
         "foms.services.order_attachment_thumbnail:schedule_order_attachment_thumbnail_generation",
-        "foms.services.order_attachment_thumbnail:schedule_order_attachment_thumbnail_generation",
+        "foms.areas.attachments.service.heic:schedule_order_attachment_thumbnail_generation",
     ),
 }
 

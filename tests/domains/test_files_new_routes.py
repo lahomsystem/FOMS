@@ -11,7 +11,9 @@ from types import SimpleNamespace
 import pytest
 from flask import g, session
 
+import foms.api.files.image_handoff as old_handoff_routes
 import foms.api.files.routes as old_routes
+import foms.areas.files.routes.handoff as new_handoff_routes
 import foms.areas.files.routes.open as new_routes
 import foms.areas.files.service.access as new_access
 import foms.areas.files.service.handoff as new_handoff
@@ -110,6 +112,7 @@ def scene(app):
             f"{base}//a.png", f"orders/{partner_order}/a.png", "orders/999999/a.png", "orders/no/a.png", "orders",
             f"order-drafts/{owner}/a.png", "order-drafts/999999/a.png",
             "old/kept.png", "old/thumb_kept.png", "old/gone.png", "old/none.png",
+            f"old/{order}/a.png", f"old/{partner_order}/a.png", base, f" {base}/a.png ",
             "/etc/a.png", f"{base}/../a.png", "../a.png", "a..png", " ", "",
         ]
         people = [None, owner, _person(), _person("ADMIN"), _person("MANAGER"), _person("VIEWER"),
@@ -327,3 +330,58 @@ def test_handoff_without_redis(monkeypatch):
     monkeypatch.setattr(old_handoff, "_client", lambda: None)
     assert new_handoff.put_image(7, b"x") is None
     assert new_handoff.get_image(7, "a" * 32) is None
+
+
+def _handed_over(app, monkeypatch, module, data, *, name, user, store):
+    """그림을 맡기고 돌려받은 (답 번호, 본문, 머리글). 주소에 든 무작위 열쇠는 가린다."""
+    monkeypatch.setattr(old_handoff, "_client", lambda: store)
+    with app.test_request_context("/", method="POST", data=data, query_string={"name": name}):
+        g.current_user = user
+        response = app.make_response(module.api_image_handoff_put())
+        body = re.sub(r"/[\w-]{32}/", "/열쇠/", response.get_data(as_text=True))
+        return response.status_code, body, response.headers.get("Cache-Control")
+
+
+@pytest.mark.parametrize(("size", "head", "signed_in", "has_store", "expected"), [
+    (10 * 1024 * 1024, old_handoff.PNG_MAGIC, True, True, 200),
+    (10 * 1024 * 1024 + 1, old_handoff.PNG_MAGIC, True, True, 413),
+    (20, b"GIF89a", True, True, 400),
+    (0, b"", True, True, 400),
+    (20, old_handoff.PNG_MAGIC, True, False, 503),
+    (20, old_handoff.PNG_MAGIC, False, True, 401),
+])
+def test_handing_over_an_image_answers_the_same(app, monkeypatch, size, head, signed_in, has_store, expected):
+    user = SimpleNamespace(id=7) if signed_in else None
+    answers = [
+        _handed_over(app, monkeypatch, module, head.ljust(size, b"x"), name="견적서", user=user,
+                     store=_Rows() if has_store else None)
+        for module in (old_handoff_routes, new_handoff_routes)
+    ]
+    assert answers[0] == answers[1]
+    assert answers[1][0] == expected
+
+
+@pytest.mark.parametrize("name", ["", " . ", "견적서.PNG", "a/b:c*?.png", "가" * 100, "x.png.png", "50%#1"])
+def test_image_file_name_is_the_same(name):
+    assert new_handoff_routes._safe_name(name) == old_handoff_routes._safe_name(name)
+
+
+@pytest.mark.parametrize("signed_in", [True, False])
+@pytest.mark.parametrize("kept", [True, False])
+def test_taking_the_image_back_answers_the_same(app, monkeypatch, signed_in, kept):
+    store = _Rows()
+    monkeypatch.setattr(old_handoff, "_client", lambda: store)
+    token = old_handoff.put_image(7 if kept else 8, old_handoff.PNG_MAGIC)
+    answers = []
+    for module in (old_handoff_routes, new_handoff_routes):
+        with app.test_request_context("/"):
+            g.current_user = SimpleNamespace(id=7) if signed_in else None
+            response = app.make_response(module.api_image_handoff_get(token, "a.png"))
+            answers.append((response.status_code, response.get_data(), sorted(response.headers)))
+    assert answers[0] == answers[1]
+    assert answers[1][0] == (401 if not signed_in else 200 if kept else 404)
+
+
+@pytest.mark.parametrize("key", ["", "orders", "orders/5", "orders/5/a.png", "orders/no/a.png", "old/5/a.png"])
+def test_order_number_in_the_record_is_the_same(key):
+    assert new_access._order_id_from_key(key) == old_routes._order_id_from_key(key)

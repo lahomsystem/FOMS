@@ -19,7 +19,7 @@ def api_upload_session():
     """파일 하나를 저장소로 바로 올릴 주소를 준다."""
     try:
         data = request.get_json(silent=True) or {}
-        return jsonify({"success": True, **open_session(get_db(), signed_in_user(), data)})
+        return jsonify({"success": True, **open_session(get_db(), signed_in_user, data)})
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
@@ -31,7 +31,7 @@ def api_upload_session_batch():
     """파일 여럿을 저장소로 바로 올릴 주소를 준다. 올릴 수 없는 파일은 답에서 빠진다."""
     try:
         data = request.get_json(silent=True) or {}
-        return jsonify({"success": True, "sessions": open_sessions(get_db(), signed_in_user(), data)})
+        return jsonify({"success": True, "sessions": open_sessions(get_db(), signed_in_user, data)})
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status
     except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
@@ -44,7 +44,7 @@ def api_order_attachments_complete(order_id):
     try:
         order, attachment = attach_uploaded_file(
             get_db(), order_id, request.get_json(silent=True) or {},
-            user=signed_in_user(), actor_id=signed_in_user_id(),
+            find_user=signed_in_user, actor_id=signed_in_user_id(),
         )
         return attached(order, attachment)
     except UploadRefused as refusal:
