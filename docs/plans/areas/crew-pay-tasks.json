@@ -133,9 +133,9 @@
    "by_hand": 0,
    "old_files": [],
    "new_files": [
-    "tests/domains/test_crew_pay_money_same.py",
+    "tests/domains/test_crew_pay_*_same.py",
     "tests/domains/test_crew_pay_only_mine.py",
-    "tests/domains/test_commission_money_same.py",
+    "tests/domains/test_commission_*_same.py",
     "tests/domains/test_commission_only_mine.py",
     "tools/qa/test_lists/crew_pay.txt",
     "tools/qa/test_lists/commission.txt"
@@ -144,8 +144,8 @@
    "model": "opus",
    "effort": "high",
    "done": [
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
-    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_commission_*_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
     "새 코드를 일부러 틀리게 고칠 때마다 시험이 빨개진다(열 가지 넘게: 반올림 · 재시공 절반 · 크기별 값 · 운임 · 하루 채움 · 세금 · 조정 넘김 · 수수료 요율 · 차감 · 본인 거르기 조건 하나씩). 본 뒤 모두 되돌린다"
    ],
    "watch": [
@@ -202,7 +202,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
    ],
    "watch": [
@@ -259,7 +259,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
    ],
    "watch": [
@@ -308,7 +308,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
    ],
    "watch": [
@@ -364,7 +364,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
    ],
    "watch": [
@@ -417,7 +417,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)",
     "python -X utf8 tools/qa/compare_area.py crew_pay <사본 폴더> all  (갈래마다 다른 것 0)"
    ],
@@ -459,7 +459,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-commission.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_commission_*_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py commission  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
    ],
    "watch": [
@@ -502,7 +502,7 @@
     "python -c \"import app; print('APP_OK')\"",
     "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-commission.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
-    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_commission_*_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
     "python -X utf8 tools/qa/area_tests.py commission  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)",
     "python -X utf8 tools/qa/compare_area.py commission <사본 폴더> all  (갈래마다 다른 것 0)"
    ],
@@ -676,7 +676,7 @@
     "npm run build && npm test",
     "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)  (PC 와 휴대폰)",
-    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)"
+    "python -m pytest tests/domains/test_commission_*_same.py tests/domains/test_commission_only_mine.py -q  (초록)"
    ],
    "watch": [
     "프리랜서가 날마다 보는 화면이다",
@@ -715,7 +715,7 @@
     "npm run build && npm test",
     "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)  (PC 와 휴대폰)",
-    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)"
+    "python -m pytest tests/domains/test_commission_*_same.py tests/domains/test_commission_only_mine.py -q  (초록)"
    ],
    "watch": [
     "고치는 칸은 관리자에게만 나간다"
@@ -865,7 +865,7 @@
     "npm run build && npm test",
     "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
     "python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0)  (휴대폰 너비)",
-    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_crew_pay_*_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
     "문의 넣기와 문의한 줄로 내려가기가 옛 화면과 같다"
    ],
    "watch": [

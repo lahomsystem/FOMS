@@ -18,9 +18,8 @@ from werkzeug.exceptions import HTTPException
 from db import db_session
 from models import InstallerPayEntry, InstallerPayInquiry, InstallerPayStatement, User
 from tests.domains._installer_pay_support import D, M
-from tests.domains.test_crew_pay_money_same import (
-    TODAY, _w, answer, check_all, freeze, item, new, order, partner_user, quiet, save_settings, step, user, web,
-)
+from tests.domains._crew_pay_money_support import TODAY, answer, freeze, new, partner_user, quiet, step, user
+from tests.domains._crew_pay_plant_support import _w, check_all, item, order, save_settings, web
 
 __all__ = ["quiet"]
 LEVELS = ("all", "closed")

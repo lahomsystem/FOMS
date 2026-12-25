@@ -10,10 +10,10 @@ import pytest
 from db import db_session
 from foms.areas.commission.queries.closings import recent_closings
 from models import OrderFreelancerLink, SalesCommissionClosing, SalesCommissionInput, SecurityLog, User
-from tests.domains.test_commission_money_same import (
-    API, FL, MONTH, OTHER, body_of, change, close, cut, cuts, freelancer, new, sale, still,
-)
-from tests.domains.test_crew_pay_money_same import partner_user, user, web
+from tests.domains._commission_money_support import FL, MONTH, OTHER, change, close, cut, cuts, freelancer, new, sale, still
+from tests.domains.test_commission_addresses_same import API, body_of
+from tests.domains._crew_pay_money_support import partner_user, user
+from tests.domains._crew_pay_plant_support import web
 from tests.domains.test_crew_pay_only_mine import as_linked_staff
 
 __all__ = ["still"]
