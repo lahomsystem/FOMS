@@ -192,6 +192,6 @@ def from_list(tab: Tab) -> None:
 
 
 RUNS = [
-    Run("a2", "pc", tabs), Run("a2", "phone", tabs), Run("a2", "pc", from_list), Run("a2", "pc", info), Run("a2", "pc", push),
+    Run("a2", "pc", tabs), Run("a2", "phone", tabs), Run("a2", "pc", from_list), Run("a2", "pc", info), Run("a2", "phone", info), Run("a2", "pc", push),
     Run("a2", "pc", drawing), Run("a2", "pc", files), Run("a2", "pc", items), Run("a2", "phone", delete), Run("a2", "pc", intake), Run("a2", "phone", intake_again),
 ]
