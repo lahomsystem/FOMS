@@ -10,7 +10,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 브랜치: deploy (스테이징) → production (운영)
 
 ## 진행 중
-- [12-24] **영업 '내 할 일' 단추 · 서랍** deploy(스위치 FOMS_MY_TASKS, 스테이징만 켬). 남음: 스테이징 확인 → 사장님 답 → 운영은 말씀하실 때. SPEC sales-my-tasks
+- [12-24] **영업 '내 할 일' 단추 · 서랍** 운영 #1433(12-25, 스위치 FOMS_MY_TASKS 켬). 남음: 실제 아이폰 · 안드로이드, 프리랜서 계정 확인. SPEC sales-my-tasks
 - [12-25] **주문 화면 고침** 운영 #1420 #1422~#1424 #1428~#1430 끝
 - [12-24] **Railway 설정 파일(railway*.toml) 없앰** 운영 #1414 #1415. 값 바꾸기 · 확인은 `tools/ops/railway_service_settings.py`
 - [12-24] **Opus 5.6 압축 창 35만** deploy. 남음: 12-28 다시 재기(DECISIONS 12-24)
