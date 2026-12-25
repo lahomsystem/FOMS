@@ -60,3 +60,7 @@
 | `templates/orders/partials/erp_order_tab.html:630` | 알림톡 보내기 창 | `alimtalk` |
 | `templates/orders/partials/erp_order_tab_mobile.html:589,590` | 알림톡 보내기 창 · 고르는 창 | `alimtalk` |
 | `templates/orders/partials/erp_order_js.html:24` | 알림톡 보내기 스크립트 | `alimtalk` |
+
+## 전체 총괄이 알아 둘 것
+
+- 관리자 첫 화면(`/admin`): 옛 화면은 `contexts/admin/notices.css` 를 통째로 실어 머리띠의 안 읽은 공지 수(`.foms-notice-badge`)가 회색으로 보인다. `company_admin` 스위치를 켜면 이 CSS 를 싣지 않아 다른 화면과 같은 빨간색이 된다. 코드로만 확인했다.
