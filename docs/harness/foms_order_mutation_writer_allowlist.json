@@ -39,6 +39,12 @@
       "reason": "AS 추천 반영을 REV-00 execute_order_mutation 경유로 structured_data 에 원자 기록한다."
     },
     {
+      "path": "foms/areas/ship_recommend/service/as_link.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/services/shipment/as_recommendation.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
       "path": "foms/api/erp_orders_structured.py",
       "classification": "CANONICAL",
       "owner": "DATA-01",
@@ -103,6 +109,12 @@
       "classification": "CANONICAL",
       "owner": "SHIPMENT-REFERENCE-01",
       "reason": "출고 설정 반영을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/areas/ship_assign/routes/update.py",
+      "classification": "CANONICAL",
+      "owner": "SHIPMENT-REFERENCE-01",
+      "reason": "foms/api/shipment/settings.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
     },
     {
       "path": "foms/api/cs/as_orders.py",

@@ -1,0 +1,326 @@
+"""출고 일정판의 한 줄을 꾸민다."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from foms.areas.ship_assign.service.load_view import day_places_refs, load_split_by_item
+from foms.areas.ship_assign.service.order_days import (
+    extract_all_construction_dates,
+    extract_as_visit_dates,
+    is_as_order,
+    is_sales_delivery_order,
+)
+from foms.areas.ship_assign.service.separate_install import (
+    as_row_view,
+    judge_order,
+    judge_order_span,
+)
+from foms.areas.ship_board.service.as_note import as_note_choices, as_note_text
+from foms.areas.ship_board.service.read_model import shipment_kind_days
+from foms.areas.ship_recommend.service.targets import SHREC_SOURCE
+from foms.services.as_content_safety import as_content_html_to_text
+from foms.services.erp_display import _ensure_dict, manager_display_name
+from foms.services.orders.as_content_text import (
+    current_as_content_text as shipment_as_content_text,
+)
+from foms.services.orders.as_log import latest_client_log_text
+from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
+from foms.services.orders.drawing_confirm_partial import item_ref
+from foms.services.orders.drawing_factory_items import factory_by_item
+from foms.services.orders.schedule_row_kind import (
+    ROW_AS_KEEPS_UNITS_ATTR,
+    ROW_AS_VISIT_TEXT_ATTR,
+    ROW_AS_VISIT_TOO_ATTR,
+    ROW_DAY_ATTR,
+    ROW_IS_AS_ATTR,
+    SHIPMENT_OPEN_STAGE_CODES,
+    as_hides_main_flow,
+    as_visit_text,
+    is_as_status,
+    row_is_as,
+    row_kind,
+)
+
+__all__ = [
+    "attach_shipment_row_kinds",
+    "attach_shipment_separate",
+    "drop_sales_delivery_as_rows",
+    "enrich_shipment_rows",
+    "shipment_load_text",
+    "sort_shipment_rows",
+]
+
+
+def attach_shipment_row_kinds(
+    rows: list[Any],
+    *,
+    target_date: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> None:
+    """목록 rows 에 그날(또는 기간) 줄 종류를 붙인다 — 시공 줄인가 AS 방문 줄인가, 같은 날 AS 방문도 있는가.
+
+    정렬 · PC 표 · 하루치 출고표 · 폰 화면이 같은 값을 읽는다(``schedule_row_kind.row_is_as``).
+    날짜가 필요한 것은 본 흐름이 열렸거나 본 시공자 칸이 적힌 AS 주문뿐이라 그 주문만 일정 줄을 읽는다(그 밖은 추가 조회 없음).
+    출고는 도면 · 컨펌 단계도 열림으로 본다(``SHIPMENT_OPEN_STAGE_CODES`` — 날짜 단추 수와 같은 판정이라
+    "표 줄 = 단추 + AS 줄"이 맞는다).
+
+    Args:
+        rows: 출고 줄 Order 리스트(제자리에서 칸을 붙인다).
+        target_date: 하루 보기의 고른 날(``YYYY-MM-DD``).
+        date_from: 기간 보기 시작일(``date_to`` 와 같이 줘야 쓴다).
+        date_to: 기간 보기 끝일.
+    """
+    use_range = bool(date_from and date_to)
+
+    def _in_scope(dates: Any) -> set[str]:
+        days = {str(d) for d in dates}
+        if target_date:
+            return days & {str(target_date)}
+        if use_range:
+            return {d for d in days if str(date_from) <= d <= str(date_to)}
+        return days
+
+    for r in rows:
+        # 날짜로 가르는 AS 주문 = 본 흐름이 열렸거나 본 시공자 칸이 적힌 주문(닫힌 옛 AS 주문만 날짜와 무관하게 AS 줄).
+        dated = is_as_status(r) and not as_hides_main_flow(r, SHIPMENT_OPEN_STAGE_CODES)
+        cons_days = _in_scope(extract_all_construction_dates(r)) if dated else set()
+        visit_days = _in_scope(extract_as_visit_dates(r)) if dated else set()
+        all_cons = cons_days
+        cons_days, visit_days = shipment_kind_days(r, cons_days, visit_days)  # AS 로 다시 가는 날은 AS 방문일
+        kind = row_kind(r, on_construction_date=bool(cons_days), on_as_visit_date=bool(visit_days),
+                        stages=SHIPMENT_OPEN_STAGE_CODES)
+        setattr(r, ROW_IS_AS_ATTR, kind.is_as)
+        setattr(r, ROW_AS_KEEPS_UNITS_ATTR, kind.is_as and all_cons != cons_days)
+        setattr(r, ROW_DAY_ATTR, str(target_date) if target_date else (str(date_from) if use_range else None))
+        # "AS 방문도"는 시공과 AS 방문이 같은 날일 때만 — 기간 보기에서 다른 날 방문까지 붙이면 그날 일로 읽힌다.
+        same_day = kind.as_visit_too and bool(cons_days & visit_days)
+        setattr(r, ROW_AS_VISIT_TOO_ATTR, same_day)
+        # 기간 보기에서 다른 날 방문은 날짜를 붙여 알린다("AS 방문 12/14" — 사장님 12-15). 그래야 그날 일로 읽히지 않는다.
+        setattr(r, ROW_AS_VISIT_TEXT_ATTR, as_visit_text(
+            same_day=same_day, other_days=(visit_days - cons_days) if kind.as_visit_too else ()))
+
+
+def drop_sales_delivery_as_rows(rows: list[Any]) -> list[Any]:
+    """AS 줄로 뜨는 영업/택배 전달 건을 뺀다(사장님 2026-12-16 "영업전달 건은 출고 스케줄에 뜨면 안 돼").
+
+    AS 방문일 줄은 쿼리(:func:`~foms.services.shipment_dashboard_helpers.shipment_as_visit_condition`)가 이미 빼지만,
+    본 흐름이 닫힌 옛 AS 주문은 시공일 줄도 AS 줄로 뜬다 — 그 줄까지 여기서 뺀다. 시공 줄(본 흐름이 열린 주문의
+    시공일)은 그대로 둔다. ``attach_shipment_row_kinds`` 뒤에 부른다.
+    """
+    return [r for r in rows if not (row_is_as(r) and is_sales_delivery_order(r))]
+
+
+def attach_shipment_separate(
+    rows: list[Any],
+    *,
+    sep_map: dict[str, str],
+    known: Any,
+    today: Any,
+    target_date: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> None:
+    """목록 rows 에 그날(또는 기간) 별도 시공 판정(``r.shipment_separate``)을 한 번 붙인다 — 쿼리 0.
+
+    표 · 하루치 출고표 · 폰 화면 · 이미지 저장은 이 값만 읽는다(설계서 2026-12-03-separate-install-count §7 끝).
+    그날 품목은 줄에 이미 붙은 ``shipment_visible_items`` 를 쓴다(화면 품목과 같은 목록). AS 줄은 배지만 남긴다
+    (답 "지금처럼 'AS n'" — :func:`~foms.services.shipment.separate_install.as_row_view`). ``attach_shipment_row_kinds`` 뒤에 부른다.
+
+    Args:
+        rows: 출고 줄 Order 리스트(제자리에서 칸을 붙인다).
+        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``).
+        known: 설정이 아는 이름(``separate_install.known_names``) — '설정에 없는 이름'.
+        today: 오늘(KST) — 지방 상차 표 꼬리('함' · '지남').
+        target_date: 하루 보기의 고른 날.
+        date_from: 기간 보기 시작일(``date_to`` 와 같이 줘야 쓴다).
+        date_to: 기간 보기 끝일.
+    """
+    use_range = bool(date_from and date_to) and not target_date
+    for r in rows:
+        items, is_as = getattr(r, 'shipment_visible_items', None), row_is_as(r)
+        if use_range:
+            view = judge_order_span(r, date_from, date_to, sep_map, today=today, known=known, items=items, as_row=is_as)
+        else:
+            view = judge_order(r, target_date, sep_map, today=today, known=known, items=items, as_row=is_as)
+        r.shipment_separate = as_row_view(view) if is_as else view
+
+
+def _as_recommendation_link(r: Any, sd: Any) -> dict[str, Any] | None:
+    """AS 줄의 추천 연결(출고 [×] 단추 재료). 옛 칸 우선, 없으면 기준 일정 링크(출고 [넣기] · AS 탭 매칭).
+
+    Args:
+        r: AS 주문 줄.
+        sd: 주문 structured_data(dict).
+
+    Returns:
+        ``{shipment_order_id, as_order_id, as_info_id, applied_date}`` 또는 None.
+    """
+    # lazy import: api 레이어 상수(services→api 순환 회피, 원본 패턴 유지)
+
+    sched = sd.get("schedule") if isinstance(sd, dict) else None
+    av = sched.get("as_visit") if isinstance(sched, dict) else None
+    av = av if isinstance(av, dict) else {}
+    sr = av.get("shipment_recommendation")
+    if isinstance(sr, dict) and sr.get("source") == SHREC_SOURCE:
+        sid_int = _opt_int(sr.get("shipment_order_id"))
+        return {
+            "shipment_order_id": sid_int,
+            "as_order_id": r.id,
+            "as_info_id": _opt_int(sr.get("as_info_id")),
+            "applied_date": str(sr.get("applied_date") or av.get("date") or ""),
+        }
+    link = read_link(sd) if isinstance(sd, dict) else None
+    if link and link.get("source") == SOURCE_SHIPMENT:
+        sid_int = _opt_int(link.get("ref_order_id"))
+        if sid_int is not None:
+            return {
+                "shipment_order_id": sid_int,
+                "as_order_id": r.id,
+                "as_info_id": None,
+                "applied_date": str(av.get("date") or ""),
+            }
+    return None
+
+
+def _opt_int(raw: Any) -> int | None:
+    """느슨한 int 변환(실패 · None 은 None)."""
+    try:
+        return int(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def enrich_shipment_rows(rows: list[Any]) -> None:
+    """목록 rows에 표시용 파생 필드를 in-place 보강한다.
+
+    shipment_as_recommendation_link / as_content_text / as_material_text /
+    is_production_approved를 설정한다.
+    """
+    for r in rows:
+        r.shipment_as_recommendation_link = None
+        r.structured_data = _ensure_dict(r.structured_data)  # type: ignore[assignment]
+        sd = r.structured_data
+        r.as_content_text = ""
+        r.as_material_text = ""
+        # 상차 줄(설계서 2026-11-23 §4-15) — 2공장이 섞인 주문만 "상차 1공장 3개 · 2공장 2개"(고른 상차지 기준), 그 밖 None(지금 화면 그대로).
+        # 이미 든 주문 JSON 만 읽는다(쿼리 0). PC 표 · 하루치 출고표 · 폰 화면이 이 값 하나를 같이 읽는다.
+        r.shipment_load_text = shipment_load_text(sd, r)
+        # 제품 줄 머리 칩(시안 2) — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None(바이트 그대로).
+        r.shipment_item_factory = shipment_item_factory(r, sd)
+        # 상차지(2026-12-07 상차지 정하기) — 주문이 들르는 상차지 [1] · [2] · [1, 2](AS · 제품 없음은 []) 와 살아 있는 제품 참조 목록.
+        # 주문 줄 "전부 여기서 싣기" 단추가 읽는다(템플릿 ``load_all(order_id, places, refs, size)``). 쿼리 0.
+        # 줄에 그날 품목(shipment_visible_items)이 붙어 있으면 그 품목만 센다 — 시공일이 나뉜 주문에서 다른 날 제품을 건드리지 않게.
+        r.load_places, r.load_refs = day_places_refs(r)
+
+        r.as_note_text = ""
+        r.as_note_choices = []
+        if is_as_order(r):
+            # 출고 화면 AS 내용 칸(2026-12-08) — 출고팀이 적은 글만 보인다(비면 [입력]). 고르기 목록 = 이번 AS 기록.
+            r.as_note_text = as_note_text(sd)
+            r.as_note_choices = as_note_choices(sd)
+            r.as_content_text = shipment_as_content_text(sd)
+            r.as_material_text = as_content_html_to_text(
+                latest_client_log_text(sd, log_type="material"), already_sanitized=True
+            )
+            r.shipment_as_recommendation_link = _as_recommendation_link(r, sd)
+
+        r.is_production_approved = False
+        quests = sd.get('quests') or []
+        production_quest = next((q for q in quests if q.get('stage') in ('PRODUCTION', '생산')), None)
+
+        if production_quest:
+            quest_status = production_quest.get('status', 'OPEN')
+            if quest_status == 'COMPLETED':
+                r.is_production_approved = True
+            else:
+                team_approvals = production_quest.get('team_approvals') or {}
+                required_teams = production_quest.get('required_approvals') or []
+                if required_teams:
+                    all_approved = all(
+                        (team_approvals.get(team, {}).get('approved') if isinstance(team_approvals.get(team), dict) else team_approvals.get(team))
+                        for team in required_teams
+                    )
+                    r.is_production_approved = all_approved
+
+
+def shipment_item_factory(order: Any, sd: Any, items: Any = None) -> list[dict[int, int]] | None:
+    """제품 줄마다 묶인 도면의 공장(시안 2) — 줄에 붙은 그날 품목(``shipment_visible_items``)과 같은 차례의 목록.
+
+    칸마다 ``{공장: 장수}``, 도면이 안 묶인 제품은 빈 ``{}``(칩 없음). 2공장 장이 하나도 없거나 AS 줄이면 None — 1공장뿐인 주문 ·
+    AS 줄은 지금 화면 그대로. 쿼리 0(이미 든 주문 JSON). 품목 자리는 ``id()`` 로 찾는다(``item_lines`` 와 같은 방식).
+
+    Args:
+        order: 출고 줄 Order(``shipment_visible_items`` 를 붙인 줄, 또는 ``items`` 를 따로 넘긴다).
+        sd: 주문 ``structured_data``.
+        items: 그날 품목을 직접 넘길 때(옆 시트 라우트). 안 넘기면 줄에 붙은 값.
+    """
+    if not isinstance(sd, dict) or row_is_as(order):
+        return None
+    by_item = factory_by_item(sd)
+    if not by_item:
+        return None
+    raw = sd.get("items") if isinstance(sd.get("items"), list) else []
+    position = {id(it): i for i, it in enumerate(raw)}
+    visible = [it for it in ((items if items is not None else getattr(order, "shipment_visible_items", None)) or [])
+               if isinstance(it, dict)]
+    out = [by_item.get(item_ref(raw, position[id(it)]), {}) if id(it) in position else {} for it in visible]
+    return out if any(out) else None
+
+
+def shipment_load_text(sd: Any, order: Any = None) -> str | None:
+    """상차 줄 글 — 제품마다 고른 상차지로 센 "상차 1공장 3개 · 2공장 1개"(``load_line.load_split_by_item``, 시공 첫 화면과 같음).
+
+    2공장이 한 번도 안 나오는 주문 · AS 줄은 None. 출고 옆 시트도 이것을 쓴다.
+    """
+    split = load_split_by_item(order, sd) if isinstance(sd, dict) else None
+    return split["text"] if split else None
+
+
+def _as_seq_for_sort(order: Any, target_date: str | None) -> int:
+    """AS 줄 순서(출고 화면에서 정한 ``shipment.as_seq``) — 그 날짜에 정한 값만, 없으면 맨 뒤(999+1)."""
+    if not target_date or not row_is_as(order):
+        return 1000
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    seq = (sd.get("shipment") or {}).get("as_seq") if isinstance(sd.get("shipment"), dict) else None
+    if isinstance(seq, dict) and seq.get("date") == target_date:
+        try:
+            return int(seq.get("n"))
+        except (TypeError, ValueError):
+            return 1000
+    return 1000
+
+
+def sort_shipment_rows(rows: list[Any], target_date: str | None = None) -> None:
+    """목록 rows를 AS 줄 여부→시공자→(AS 순서)→담당자→id 순으로 in-place 정렬한다(AS 줄 = 줄에 붙은 그날 줄 종류).
+
+    ``target_date`` 를 주면 AS 줄은 같은 시공자 묶음 안에서 그날 정한 AS 순서(``shipment.as_seq``)를 먼저 따른다.
+    """
+    def get_manager_name_for_sort(order):
+        if order.is_erp_order and order.structured_data:
+            sd = order.structured_data
+            erp_manager = manager_display_name(sd.get('parties'))
+            if erp_manager:
+                return erp_manager
+        return order.manager_name or ''
+
+    def get_construction_worker_key_for_sort(order):
+        """시공자별 그룹·정렬용: 첫 번째 유효한 시공자 또는 빈 문자열."""
+        if not order.is_erp_order or not order.structured_data:
+            return ''
+        shipment = (order.structured_data.get('shipment') or {})
+        workers = shipment.get('construction_workers') or []
+        for w in workers:
+            w_str = str(w).strip() if w else ''
+            if w_str:
+                return w_str
+        return ''
+
+    rows.sort(key=lambda o: (
+        1 if row_is_as(o) else 0,
+        get_construction_worker_key_for_sort(o) or 'ZZZ',
+        _as_seq_for_sort(o, target_date),
+        get_manager_name_for_sort(o) or 'ZZZ',
+        o.id
+    ))
