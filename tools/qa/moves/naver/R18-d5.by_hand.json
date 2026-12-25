@@ -4,7 +4,15 @@
     "test": "tests/areas/naver/test_twin_d1.py::test_전체_내역_탭의_줄과_숫자가_같다"
   },
   "_render_workbench": {
-    "why": "지금 수집 단추를 보일지를 _can_run_now 대신 can_run_ingest_now(current_user()) 로 묻는다. 판정은 같다",
-    "test": "tests/services/integrations/test_naver_workbench.py::test_cs_team_gets_history_tab_and_run_now_only"
+    "why": "목록 · 띠 · 숫자를 모으는 일을 service 의 page_view 로 내리고, 보는 사람에 따라 달라지는 값은 routes 의 짧은 함수로 나눴다. 이미 센 수는 g 대신 once_per_request 에 남긴다. 지금 수집 단추는 can_run_ingest_now(current_user()) 로 묻고 판정은 같다",
+    "test": "tests/areas/naver/test_twin_d5a.py::test_작업대_화면_전체가_똑같다"
+  },
+  "_pane_context": {
+    "why": "값을 모으는 일은 service 의 pane_context 로 내리고, 역할 · 보는 사람 · 주문 고치는 주소는 routes 에서 구해 인자로 넘긴다",
+    "test": "tests/areas/naver/test_twin_d5a.py::test_옆_창의_권한이_역할마다_똑같다"
+  },
+  "_triage_pane": {
+    "why": "네이버 값 · 처리 상태 · 우리 주문 값을 service 의 pane_detail 에서 덩이마다 만들고, 주문 고치는 주소는 routes 에서 구해 넘긴다",
+    "test": "tests/areas/naver/test_twin_d5a.py::test_읽기만_하는_화면은_붙일_주문을_찾지_않는다"
   }
 }

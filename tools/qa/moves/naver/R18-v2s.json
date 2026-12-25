@@ -1,0 +1,48 @@
+{
+ "moves": {
+  "frontend/naver_act/words.ts": {
+   "about": "발송하기 전에 묻는 글과 보낸 뒤 알리는 글.",
+   "from": [
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:confirmText",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:retryConfirmText",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:queuedText",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:resultText"
+   ]
+  },
+  "frontend/naver_act/rows.ts": {
+   "about": "띠의 표에서 집마다 보냈는지를 고쳐 적는다.",
+   "from": [
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:rowOf",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:retryButton",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:paintRow"
+   ]
+  },
+  "frontend/naver_act/watch.ts": {
+   "about": "보낸 뒤 결과가 나올 때까지 지켜본다.",
+   "from": [
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:BASE",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:STATE_ENDPOINT",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:POLL_MS",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:POLL_MAX",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:scopeOf",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:say",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:readState",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:watch"
+   ]
+  },
+  "frontend/naver_act/bulk_dispatch.ts": {
+   "about": "한꺼번에 보내기와 실패한 집 다시 보내기.",
+   "from": [
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:ENDPOINT",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:runBulk",
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:retryOne"
+   ]
+  },
+  "frontend/naver_act/main.ts": {
+   "about": "발송 띠의 단추를 켠다.",
+   "from": [
+    "templates/partials/shared/naver_bulk_dispatch_button.html#1:@304 as onClick"
+   ]
+  }
+ }
+}

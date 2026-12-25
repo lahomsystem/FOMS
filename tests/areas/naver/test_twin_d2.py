@@ -15,6 +15,7 @@ import foms.areas.naver_desk.service.badge_count as new_badge
 import foms.services.integrations.naver_commerce.triage_count as old_badge
 import foms.web.admin.naver_ingest as old_page
 from db import db_session
+from foms.core.memo import once_per_request
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import User
 from tests.areas.naver.samples import link, order, runner
@@ -253,6 +254,8 @@ def test_Redis_가_고장_나면_이_서버에_기억한_값을_쓴다(badge, cl
 def test_이_요청에서_이미_센_수가_있으면_그것을_쓴다(app, badge, known, count, counted):
     with app.test_request_context("/"):
         g.wb_actionable_count = known
+        if isinstance(known, int):  # 화면은 늘 숫자만 남긴다
+            once_per_request("naver_desk.actionable_count", lambda: known)
         assert (badge.module._workbench_group_count(None), badge.counted) == (count, counted)
     assert badge.module._workbench_group_count(None) == 2  # 요청 밖
 

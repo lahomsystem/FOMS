@@ -11,7 +11,7 @@ import pytest
 from db import db_session
 from foms.areas.naver.service import watermark
 from foms.areas.naver_desk.queries.links import _fetch_links
-from foms.areas.naver_desk.service import pane_views, siblings
+from foms.areas.naver_desk.service import household_counts, pane_views, siblings
 from foms.core.settings import write_setting
 from models import ExternalOrderLink
 from tests.areas.naver import samples, shop
@@ -173,6 +173,55 @@ def test_휴지통_칸의_단추를_역할마다_똑같이_막는다(twin, role)
     got = twin.same((run(old), run(new, role=role)), DB).result
     assert [one["can_discard"] for one in got] == [True, role == "ADMIN", False, False, False, False]
     assert ("관리자만" in got[1]["discard_block"]) is (role != "ADMIN")
+
+
+def test_옆_창에_연_집의_다른_상품주문은_옛_주문으로_세지_않는다(twin, app):
+    owner = samples.order()
+    first, second = (samples.link(owner, "N-1", item) for item in (1, 2))
+    other = samples.link(owner, "N-2", 1, days=8)
+    db_session.commit()
+    house, whole = {"link_ids": [first.id, second.id]}, {"link_ids": [first.id, second.id, other.id]}
+    got = _origins(twin, app, _origin(first.id, house), _origin(first.id), _origin(first.id, whole))
+    assert [sorted(row["link_id"] for row in one["alive_rows"]) for one in got] == [
+        [other.id], sorted([second.id, other.id]), []]
+
+
+def test_휴지통을_막는_글이_지금_연_집에_따라_똑같이_달라진다(twin):
+    owner = samples.order("RECEIVED")
+    ids = [samples.link(owner, "N-1", 1, "CANCEL_DONE").id, samples.link(owner, "N-2", 1).id]
+    db_session.commit()
+    twin.swap("naver_ingest:_request_role", lambda: "ADMIN")
+    old, new = pair("naver_ingest:_ghost_discard_view")
+
+    def run(function: Callable, **options: Any) -> Callable:
+        return lambda session: [function(session, session.get(ExternalOrderLink, one), **options) for one in ids]
+
+    canceled, alive = twin.same((run(old), run(new, role="ADMIN")), DB).result
+    assert not canceled["can_discard"] and not alive["can_discard"]
+    assert canceled["discard_block"] and alive["discard_block"]
+    assert canceled["discard_block"] != alive["discard_block"]
+
+
+def test_주문번호가_없는_집은_목록에서_센_수를_그대로_쓴다(twin):
+    ids = [samples.link(None, order_no, 1).id for order_no in ("", " ")]
+    db_session.commit()
+
+    def count(function: Callable, session: Any) -> list[dict[str, Any]]:
+        groups = [{"id": one, "key": ("", str(one)), "count": 2, "place_pending_count": 1} for one in ids]
+        function(session, groups)
+        return groups
+
+    got = _answers(twin, "naver_ingest:_attach_household_counts", [count])[0]
+    assert [(one["household_count"], one["household_place_pending"]) for one in got] == [(2, 1), (2, 1)]
+    assert not any("household_dispatched" in one or "canceled" in one for one in got)
+
+
+def test_주문번호가_없으면_연결_줄을_더_읽지_않는다(twin, monkeypatch):
+    only = samples.link(None, "", 1)
+    db_session.commit()
+    monkeypatch.setattr(household_counts, "_fetch_links", lambda *_args, **_options: pytest.fail("읽지 않아야 한다"))
+    index = household_counts._index_of_groups(db_session, [{"id": only.id}], display=True)
+    assert not index.counts and not index.axes_ready
 
 
 def test_견주는_함수가_정말_새_파일의_것이다():

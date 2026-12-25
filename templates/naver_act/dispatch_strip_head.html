@@ -1,0 +1,35 @@
+{# 발송 띠의 머리: 몇 집을 보냈고 몇 집이 남았는지. #}
+  <summary class="fw-semibold">
+    {% if bulk_dispatch.state == 'none' %}
+    <i class="fas fa-link-slash text-warning"></i>
+    {% if not bulk_dispatch.is_today %}{{ bulk_dispatch.date }} — {% endif %}주문에 안 붙은 네이버 수집분 {{ bulk_dispatch.unlinked }}집
+    <div class="text-muted small fw-normal mt-1">
+      {% if bulk_dispatch.unlinked %}오늘 발송할 대상은 없습니다. 다만 아래 수집분을 주문에 붙이면 대상이 됩니다.
+      {% else %}오늘 발송할 대상도, 붙일 수집분도 없습니다 — 취소·반품 확정이라 뺀 집만 있습니다.{% endif %}
+    </div>
+    {% elif bulk_dispatch.state == 'done' %}
+    <i class="fas fa-circle-check text-success"></i>
+    {% if bulk_dispatch.is_today %}오늘{% else %}{{ bulk_dispatch.date }}{% endif %} {{ bulk_dispatch.sent }}집 네이버 발송처리 완료{% if bulk_dispatch.last_sent_time %}
+    <span class="text-muted small ms-1">({{ bulk_dispatch.last_sent_time }})</span>{% endif %}
+    <div class="text-muted small fw-normal mt-1">
+      오늘 실측한 네이버 건은 전부 나갔습니다 — 판매자센터를 다시 열 필요 없습니다.
+    </div>
+    {% else %}
+    <i class="fas fa-truck text-primary"></i>
+    {% if bulk_dispatch.is_today %}오늘 실측한 네이버 건{% else %}{{ bulk_dispatch.date }} 실측 네이버 건{% endif %} {{ bulk_dispatch.day_total }}집
+    <span class="text-muted small ms-1">
+      {% if bulk_dispatch.sent %}({{ bulk_dispatch.sent }}집 발송됨 ·
+      {{ bulk_dispatch.count }}집 남음 ·{% else %}({% endif %}
+      보낼 수 있음 {{ bulk_dispatch.eligible }}집{% if bulk_dispatch.blocked %} ·
+      먼저 해결할 집 {{ bulk_dispatch.blocked }}집{% endif %})
+    </span>
+    <div class="text-muted small fw-normal mt-1">
+      {% if bulk_dispatch.is_today %}네이버에 발송처리할 대상입니다.
+      발송처리 후에는 FOMS에서 취소할 수 없습니다(반품으로만 처리).
+      {% else %}<b>지난 날짜입니다 — 보기만 합니다.</b> 보내려면 오늘 날짜에서 누르세요.{% endif %}
+      {% if not can_run %}
+      <b>미리보기이며 아직 아무것도 나가지 않습니다.</b>
+      {% endif %}
+    </div>
+    {% endif %}
+  </summary>

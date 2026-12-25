@@ -118,7 +118,7 @@
         {# 진행 글 자리는 보낼 집이 없어도 싣는다. 실패한 줄의 '다시 보내기' 단추가 함께 쓴다. #}
         {% if naver_bulk_dispatch_enabled and (bulk_dispatch.eligible or bulk_dispatch.failed) %}
         <div class="wb-bulkdispatch__status" data-naver-bulk-dispatch-status hidden></div>
-        {% include 'partials/shared/naver_bulk_dispatch_button.html' %}
+        {% include 'naver_act/bulk_dispatch_button.html' %}
         {% endif %}
         <div class="wb-scroll">{# 폰에서만 가로로 민다. 표가 화면을 넘지 않게 한다. #}
         <table class="wb-ghost__list">

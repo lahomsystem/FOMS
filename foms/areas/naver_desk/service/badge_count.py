@@ -6,13 +6,13 @@ import logging
 import time
 from typing import Any
 
-from flask import g, has_request_context
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver_desk.service.rows import _actionable_count
 from foms.areas.naver_desk.service.work_groups import _work_groups
 from foms.core.cache import cache_name, get_dashboard_redis
+from foms.core.memo import once_per_request
 from foms.core.threads import Lock
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.triage_count")
@@ -38,14 +38,13 @@ def _workbench_group_count(db: Any) -> int:
 
     목록을 만드는 함수로 그대로 센다. SQL 로 따로 세면 취소 · 반품 집을 가리지 못해 메뉴와 탭의 숫자가 어긋난다.
     배지는 모든 화면에 나오므로 네이버 원본을 통째로 읽지 않는다(``display=False``). 세는 집은 똑같다.
-    처리 화면이 같은 요청에서 이미 센 수를 ``g`` 에 넣어 두면 그 수를 쓴다.
+    작업대 화면이 같은 요청에서 이미 센 수를 남겼으면 그 수를 쓴다.
     """
-    if has_request_context():
-        cached = getattr(g, "wb_actionable_count", None)
-        if isinstance(cached, int):
-            return cached
-    groups, _truncated = _work_groups(db, display=False)
-    return _actionable_count(groups)
+    def count() -> int:
+        groups, _truncated = _work_groups(db, display=False)
+        return _actionable_count(groups)
+
+    return once_per_request("naver_desk.actionable_count", count)
 
 
 def compute_triage_pending_count(db: Any) -> int:

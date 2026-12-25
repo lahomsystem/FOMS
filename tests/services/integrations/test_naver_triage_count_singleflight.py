@@ -13,6 +13,7 @@ import time
 
 import pytest
 
+from foms.core.memo import once_per_request
 from foms.services.integrations.naver_commerce import triage_count as tc
 
 
@@ -121,6 +122,7 @@ def test_badge_reuses_the_page_answer_within_one_request(app) -> None:
         from flask import g
 
         g.wb_actionable_count = 7
+        once_per_request("naver_desk.actionable_count", lambda: 7)  # 새 배지는 여기서 읽는다
         monkey = pytest.MonkeyPatch()
         try:
             import foms.web.admin.naver_ingest as ingest
