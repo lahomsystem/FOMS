@@ -1,0 +1,8 @@
+{# 협력사 희망 시공일 판의 주문 하나. 이름만 보이고 번호 · 제품 · 자수 · 시간은 title 에 둔다.
+   협력사가 여럿일 때만 회사 이름을 붙이고, 2공장에서 만드는 장이 있을 때만 공장 칩을 붙인다. #}
+{% set _units = (p.units|round|int) %}
+<a class="prb-chip" href="{{ url_for('order_edit.edit_order', order_id=p.id, open='erp-order') }}"
+  data-prb-chip="{{ p.id }}" data-name="{{ p.customer_name }}" data-hope="{{ p.date }}" data-time="{{ p.time }}"
+  data-units="{{ p.units }}" data-product="{{ p.product }}" data-address="{{ p.address[:24] }}"
+  data-partner="{{ p.partner_name }}"{% if can_set_construction_schedule %} draggable="true"{% endif %}
+  title="#{{ p.id }} {{ p.customer_name }} · {{ p.product or '제품' }} {% if _units > 0 %}{{ _units }}자{% else %}자수 모름{% endif %}{% if p.time %} · {{ p.time }}{% endif %}{% if p.address %} · {{ p.address[:24] }}{% endif %}">{% if later_chip %}{% if p.date %}{{ p.date[5:] }} {% endif %}#{{ p.id }} {% endif %}<span class="prb-chip__name">{{ p.customer_name }}</span>{% if p.factory_tag %}<em class="foms-fac foms-fac--2" data-prb-factory="{{ p.factory_tag }}">{{ '2공장 섞임' if p.factory_tag == 'mixed' else '2공장' }}</em>{% endif %}{% if p.label_partner %}<span class="prb-chip__co"><span class="prb-chip__paren"> (</span>{{ p.label_partner }}<span class="prb-chip__paren">)</span></span>{% endif %}</a>

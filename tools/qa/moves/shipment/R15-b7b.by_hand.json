@@ -1,0 +1,94 @@
+{
+  "static/js/shipment/pc-ship-sheet.js:drawer": {
+    "why": "변수에 쥐던 창을 문서에서 찾는다. 화면이 바뀌면 모듈이 새로 돌아 앞 화면이 만든 창을 이어 써야 한다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::화면이 바뀌면 창을 닫고, 새 화면에서도 한 번 누르면 한 번만 받는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:openRow": {
+    "why": "연 줄과 부른 차례를 opened 하나에 모았다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:loadSeq": {
+    "why": "부른 차례를 opened.turn 으로 옮겼다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::늦게 온 앞 줄의 %s 답은 버린다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:el": {
+    "why": "태그에 맞는 요소 타입을 돌려주게 하고 이름을 make 로 바꿨다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:ensureDrawer": {
+    "why": "이미 있는 창은 문서에서 찾고, 창 안의 글은 html 도우미로 만든다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:body": {
+    "why": "창에 없는 칸을 찾으면 까닭을 알리는 part 를 거친다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:setMessage": {
+    "why": "일찍 돌아가게 풀고 요소 만드는 도우미의 새 이름을 부른다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::%s 로 못 받으면 알린다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:setOpenLink": {
+    "why": "창에 없는 칸을 찾으면 까닭을 알리는 part 를 거친다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::주문 주소는 첫 칸에서 먼저 찾고, 없으면 줄 어디서든 찾고, 그래도 없으면 숨긴다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:close": {
+    "why": "줄과 창을 opened 와 drawer() 에서 읽는다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::받는 동안 닫았으면 답이 와도 창을 채우지 않는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:sheetUrl": {
+    "why": "날짜와 PC 표시를 붙이는 같은 일을 withValue 하나로 모았다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::세부 주소에 %s"
+  },
+  "static/js/shipment/pc-ship-sheet.js:load": {
+    "why": "then 사슬을 async 로 풀고, 늦은 답을 가리는 일을 isLate 하나로 모았다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::늦게 온 앞 줄의 %s 답은 버린다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:open": {
+    "why": "줄에 표시하고 창을 보이는 일을 showDrawer 로 떼었다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:adaptForPc": {
+    "why": "전화 단추 바꾸기와 현장 메모 바꾸기를 함수로 나눴다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:copyText": {
+    "why": "async 로 풀었다. 복사 기능이 없는 브라우저에서도 같은 글을 보이고 콘솔에 까닭을 남긴다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::전화번호를 %s 단추에 \"%s\" 라고 적는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:loadAsLog": {
+    "why": "then 사슬을 async 로 풀고 안내 글 만들기를 muted 로 모았다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::AS 기록이 %s"
+  },
+  "static/js/shipment/pc-ship-sheet.js:showSaveError": {
+    "why": "까닭을 적을 줄을 만드는 일을 makeErrorLine 으로 떼었다",
+    "test": "tests/frontend/ship_board/side-sheet/save.test.ts::못 저장한 뒤 다시 누르면 다시 보내고, 까닭은 한 줄만 둔다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:refreshDay": {
+    "why": "구역이 함께 쓰는 reloadScreen 을 부른다",
+    "test": "tests/frontend/ship_board/side-sheet/save.test.ts::셸이 있으면 받아 둔 것을 쓰지 않고 본문만 다시 받는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:save": {
+    "why": "보내기 send 와 까닭 고르기 refusal 로 나눴다",
+    "test": "tests/frontend/ship_board/side-sheet/save.test.ts::%s 단추 위에 까닭을 적고, 창과 적은 것을 그대로 둔다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:isPc": {
+    "why": "어느 브라우저에나 있는 matchMedia 가 있는지 살피던 것을 뺐다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::손가락으로 쓰는 화면에서는 아무 일도 하지 않는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:hasSelection": {
+    "why": "어느 브라우저에나 있는 getSelection 이 있는지 살피던 것을 뺐다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::글자를 골라 둔 채로는 열지 않고, 빈칸만 골랐으면 연다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:@227": {
+    "why": "창 안의 누름은 pressFirst 가 가르고, 줄을 열고 닫는 일은 pressRow 로 떼었다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:@243": {
+    "why": "앞뒤 줄로 옮기는 일을 moveBy 로 떼었다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::위아래 화살표로 앞뒤 줄을 보고, 끝에서는 그대로 있고, Esc 로 닫는다"
+  },
+  "static/js/shipment/pc-ship-sheet.js:@257": {
+    "why": "이름 있는 함수로 만들어 화면이 떠날 때 떼고, 떠나는 화면의 창도 닫는다",
+    "test": "tests/frontend/ship_board/side-sheet/open.test.ts::화면이 바뀌면 창을 닫고, 새 화면에서도 한 번 누르면 한 번만 받는다"
+  }
+}

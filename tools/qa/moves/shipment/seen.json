@@ -64,7 +64,6 @@
   "static/css/contexts/shipment/separate-install.css": ["aa8298b1d625750b", "86e96348aec7a0b3"],
   "static/css/contexts/shipment/shipment-dashboard-columns.css": ["f4f62fd456560928", "6d16b304d1021172"],
   "static/css/contexts/shipment/tablet-day-sheet.css": ["0328889190c2fadc", "3fbd4103c09f50c8"],
-  "static/js/shipment/pc-ship-sheet.js": ["57f3223d65a74466", "b816d80113185733"],
   "static/js/shipment/phone-ship-sheet.js": ["3787cc18056c0806", "d4ee098e237d9116"],
   "static/js/shipment/shipment-entry.js": ["c3ceaf84d40d2489", "22fe722f28f0211b"],
   "templates/partials/shared/css_bundles/foms-load-split.html": ["dd43c39891a501c7", "6a2daf8e50cfc081"],
@@ -1570,6 +1569,54 @@
     "static/js/shipment/tablet-ship-sheet.js": "95c63973d41e38ad"
    },
    "text": "3d2b7f9a61240d67"
+  },
+  "R15-b7b": {
+   "pairs": {
+    "static/js/shipment/pc-ship-sheet.js:@227 → frontend/ship_board/side-sheet/sheet.ts:onClick": {"old": "dbfcd3d511dc1475", "new": "6b4e2dbe0a809544", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:@243 → frontend/ship_board/side-sheet/sheet.ts:onKey": {"old": "9f2b30ccb7b5a1ec", "new": "ea96f7edef1c78ec", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:@257 → frontend/ship_board/side-sheet/sheet.ts:closeIfGone": {"old": "333e2c7611cf4910", "new": "260269bbdbe6299c", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:PC_QUERY → frontend/ship_board/side-sheet/sheet.ts:PC": {"old": "e300156a73b9924a", "new": "1bfe21c1f7ae6356", "verdict": "선언만 다름"},
+    "static/js/shipment/pc-ship-sheet.js:ROW_SEL → frontend/ship_board/side-sheet/sheet.ts:ROW": {"old": "e5cf119c0845f9a8", "new": "07ad012ef2ed515b", "verdict": "선언만 다름"},
+    "static/js/shipment/pc-ship-sheet.js:SKIP_SEL → frontend/ship_board/side-sheet/sheet.ts:OWN_JOB": {"old": "23f0cff6bad6744e", "new": "99dfc6ed8436b68d", "verdict": "선언만 다름"},
+    "static/js/shipment/pc-ship-sheet.js:adaptForPc → frontend/ship_board/side-sheet/for-pc.ts:fitForPc": {"old": "58d45dc5a88dd933", "new": "2b8e48e3c5ed1c93", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:body → frontend/ship_board/side-sheet/drawer.ts:drawerBody": {"old": "feaed46b314e9cb3", "new": "291a141fcaaca932", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:close → frontend/ship_board/side-sheet/drawer.ts:closeDrawer": {"old": "582f56d3acf45742", "new": "b7632beb3b2ee530", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:copyText → frontend/ship_board/side-sheet/for-pc.ts:copyText": {"old": "2b2f2e2a32cac0fa", "new": "15cc0a03f19520f3", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:drawer → frontend/ship_board/side-sheet/drawer.ts:drawer": {"old": "7080d6695dd1e39c", "new": "97d4166ed90bf928", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:el → frontend/ship_board/side-sheet/drawer.ts:make": {"old": "2eb335947ef4365b", "new": "e2bddaf47ceb4541", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:ensureDrawer → frontend/ship_board/side-sheet/drawer.ts:ensureDrawer": {"old": "91447519621dbbfa", "new": "3290da5a57c43429", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:hasSelection → frontend/ship_board/side-sheet/sheet.ts:hasSelection": {"old": "b84c0248639c7a69", "new": "01fc97e8c5dda3de", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:isPc → frontend/ship_board/side-sheet/sheet.ts:isPc": {"old": "d1d1ebddf24d3451", "new": "15216d98b53cedb5", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:load → frontend/ship_board/side-sheet/load.ts:load": {"old": "6b239b822fb762be", "new": "e07060c6b762ba2b", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:loadAsLog → frontend/ship_board/side-sheet/for-pc.ts:loadAsLog": {"old": "79ec307e9328b800", "new": "247562139dfab0f4", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:loadSeq → frontend/ship_board/side-sheet/drawer.ts:loadSeq": {"old": "3ef8aa64df285f95", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/pc-ship-sheet.js:open → frontend/ship_board/side-sheet/load.ts:openDrawer": {"old": "c95d3c5250209312", "new": "bcf2f33983eac772", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:openRow → frontend/ship_board/side-sheet/drawer.ts:opened": {"old": "3b167e7a1a8dbbc8", "new": "41fedeb084e0d7e8", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:refreshDay → frontend/ship_board/side-sheet/save.ts:refreshDay": {"old": "87e9999bffcf0083", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/pc-ship-sheet.js:save → frontend/ship_board/side-sheet/save.ts:save": {"old": "0662abfb15f2a4ed", "new": "1f380cf8c1bcaf89", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:setMessage → frontend/ship_board/side-sheet/drawer.ts:say": {"old": "8b88cc0562f9a64c", "new": "71ca4258c2d76ea1", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:setOpenLink → frontend/ship_board/side-sheet/drawer.ts:linkOrder": {"old": "9176bb062a93173e", "new": "96451adecd16a827", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:sheetUrl → frontend/ship_board/side-sheet/load.ts:sheetUrl": {"old": "346ade609054037b", "new": "0cdc0846b5c2ebf5", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:showSaveError → frontend/ship_board/side-sheet/save.ts:showError": {"old": "92809a3498a57cf3", "new": "8c9253a9ae9f6994", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/ship_board/side-sheet/drawer.ts": "4b0acbc1873b2e0a",
+    "frontend/ship_board/side-sheet/for-pc.ts": "4e1599c89bab9b73",
+    "frontend/ship_board/side-sheet/load.ts": "6089811d88c1669a",
+    "frontend/ship_board/side-sheet/save.ts": "66de92de54c327b2",
+    "frontend/ship_board/side-sheet/sheet.ts": "9bba3e4e18eb06d1",
+    "static/js/shipment/pc-ship-sheet.js": "57f3223d65a74466"
+   },
+   "rest": {
+    "static/js/shipment/pc-ship-sheet.js": "54737d1028c62e0c"
+   },
+   "text": "377e461b3135722e"
+  },
+  "R15-b7b-html": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "f15799a213262188"
   },
   "R15-b9": {
    "pairs": {

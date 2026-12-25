@@ -1,0 +1,6 @@
+{
+  "templates/shipment/partials/tablet_sheet.html": {
+    "why": "두 공장 상차 글의 CSS 를 새 묶음으로 싣고, 상차 단추 CSS 는 늘 싣는 출고 일정판 묶음에 들어 있어 뺐다. 화면 글과 태그는 같다",
+    "test": "tests/areas/ship_board/test_tablet_html.py::test_싣는_CSS_가_정한_대로_바뀐다"
+  }
+}

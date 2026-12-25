@@ -1,0 +1,150 @@
+{# 표에서 누른 주문의 출고 세부. 태블릿 옆 창과 PC 옆 창이 함께 쓴다.
+   여기서 시공시간과 현장 메모를 고친다. 시공자는 표의 시공자 칸에서 정하므로 읽기만 한다.
+   금액은 싣지 않는다. #}
+{# 시공일 변경 배지. PC 표 · 태블릿 표와 같은 매크로를 쓴다. #}
+{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}{% from 'shipment/partials/ready_marks.html' import ready_section %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_both, load_chip, load_head %}
+{# 고칠 수 있는 사람에게만 적는 칸을 연다. 나머지는 읽기만 한다. #}
+{% set _sheet_edit = can_edit_shipment|default(false, true) %}
+{% set _addr = order.address or '' %}
+<div class="foms-ship-sheet" data-order-id="{{ order.id }}">
+  <div class="foms-ship-sheet__titlebar">
+    <div class="foms-ship-sheet__head">{{ customer_name }}{% if is_as %} <span class="foms-ship-sheet__as">AS</span>{% endif %}</div>
+    <div class="foms-ship-sheet__count">#{{ order.id }}{% if construction_date %} · {{ construction_date[5:7]|int }}/{{ construction_date[8:10]|int }} {{ 'AS 방문' if is_as else '출고' }}{% endif %}</div>{% if load_text %}{# 두 공장에서 나눠 싣는 주문에만 나온다. #}<div class="foms-ship-sheet__count foms-load-split" data-ship-load>{{ load_text | factory_line_chips }}</div><link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}"><link rel="stylesheet" href="{{ asset_url('dist/ship-board-load.css') }}">{% endif %}
+  </div>
+  {# 시공자를 정하기 전에 시공일이 바뀐 것을 먼저 보게 맨 위에 둔다. #}
+  {% set _sheet_alerts = order.shipment_change_alerts if order.shipment_change_alerts is defined else [] %}
+  {% if _sheet_alerts %}
+  <div class="foms-ship-sheet__change">{{ render_shipment_change_badge(order.id, _sheet_alerts, sheet_can_ack|default(false, true)) }}</div>
+  {% endif %}
+
+  {# 연락처와 현장주소. 전화 걸기와 지도로 잇는다. #}
+  <section class="foms-ship-sheet__card" aria-label="연락처">
+    <div class="foms-ship-sheet__row">
+      <span class="foms-ship-sheet__k">전화</span>
+      <span class="foms-ship-sheet__v">{{ order.phone|format_phone }}</span>
+      {% if phone_digits %}<a class="foms-ship-sheet__link-btn" href="tel:{{ phone_digits }}">전화 걸기</a>{% endif %}
+    </div>
+    <div class="foms-ship-sheet__row">
+      <span class="foms-ship-sheet__k">현장주소</span>
+      <span class="foms-ship-sheet__v">{{ _addr or '-' }}</span>
+      {% if _addr and _addr != '-' %}<a class="foms-ship-sheet__link-btn" href="https://map.kakao.com/?q={{ _addr|urlencode }}" target="_blank" rel="noopener">지도</a>{% endif %}
+    </div>
+    <div class="foms-ship-sheet__meta">대리점 {{ order.orderer_name or '-' }} · 영업 담당 {{ (order|manager_label) or '-' }}</div>
+  </section>
+
+  {# AS 정보는 AS 상태인 주문이면 싣는다. 시공 줄에서 연 창(머리에 '출고')에서도 AS 내용을 읽을 수 있다. #}
+  {% if has_as_info|default(is_as) %}
+  {# 접수 내용은 바로 그린다. AS 탭 기록은 창이 열린 뒤 data-ship-as-log-url 에서 받아 넣는다. #}
+  <section class="foms-ship-sheet__card foms-ship-sheet__card--as" aria-label="AS 정보">
+    <div class="foms-ship-sheet__card-title">AS 정보</div>
+    <div class="foms-ship-sheet__row">
+      <span class="foms-ship-sheet__k">접수일</span>
+      <span class="foms-ship-sheet__v">{{ order.as_received_date or '-' }}</span>
+    </div>
+    <div class="foms-ship-sheet__k">접수 내용</div>
+    <div class="foms-ship-sheet__text">{{ as_content or '적힌 내용이 없어요' }}</div>
+    <div class="foms-ship-sheet__k">AS 탭 기록</div>
+    <div class="foms-ship-sheet__aslog" data-ship-as-log-url="{{ url_for('erp_as_page.erp_as_timeline', order_id=order.id) }}?readonly=1" aria-live="polite">
+      <p class="foms-ship-sheet__muted">AS 기록을 불러오는 중이에요…</p>
+    </div>
+    <a class="foms-ship-sheet__btn foms-ship-sheet__btn--wide" href="{{ url_for('erp_as_page.erp_as_dashboard') }}?focus_order={{ order.id }}" data-foms-erp-no-shell="1">AS 탭에서 열기</a>
+  </section>
+  {# AS 탭 · 지도와 함께 쓰는 AS 기록 모양. #}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
+  {% endif %}
+
+  {# 그날 나가는 품목의 이름 · 규격 · 자수. 외주나 협력사만 시공하는 품목이 있으면 우리 자수와 별도 자수를 나눠 적는다.
+     품목마다 시공자가 다르면 줄 끝에 그 품목의 시공자를 적고, 없으면 '미정'이라고 적는다. #}
+  <section class="foms-ship-sheet__card" aria-label="품목">
+    <div class="foms-ship-sheet__card-title">품목 {{ items|length }}개 · 자수 {{ units }}{% if units_note %} {{ units_note }}{% endif %}</div>
+    {% for it in items %}
+    {%- set _spec = (it.get('spec_width') or it.get('spec') or '')|string|trim %}
+    {%- set _w = it|item_spec_w300 %}
+    {%- set _qty = it.get('quantity') %}
+    <div class="foms-ship-sheet__item">
+      <span class="foms-ship-sheet__item-name">{{ (item_factory[loop.index0] if item_factory else none) | factory_item_chips }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</span>
+      <span class="foms-ship-sheet__item-spec">{% if _spec %}{{ _spec }}{% endif %}{% if _w %}{% if _spec %} · {% endif %}{{ _w }}자{% endif %}{% if _qty and _qty|string not in ('0', '1') %} · {{ _qty }}개{% endif %}</span>
+      {%- if item_workers %}
+      <div class="ship-iw-sheet">
+        {%- for name, kind, label in item_workers[loop.index0] %}<span class="ship-iw-sheet__who">{{ name }}</span>{% if label %}<span class="ship-sep-kb" data-sep-kind="{{ kind }}">{{ label }}</span>{% endif %}{% else %}<span class="ship-iw-sheet__miss">미정</span>{% endfor -%}
+      </div>
+      {%- endif %}
+    </div>
+    {% else %}
+    <p class="foms-ship-sheet__muted">품목이 없어요</p>
+    {% endfor %}
+    {% if our_units %}<p class="ship-sep-sum" data-ship-sep-sum>남은 자수에서 빼는 자수: {{ our_units }}자 (우리 품목만)</p>{% endif %}
+  </section>
+
+  {# 제품마다 어느 공장에서 싣는지 고른다. 두 곳에서 나눠 싣기는 이 창에서만 고르고, 누르면 바로 저장한다.
+     고칠 수 없는 사람은 칩만 본다. AS 와 제품 없는 주문에는 이 칸이 없다. #}
+  {%- if load_lines %}
+  <section class="foms-ship-sheet__card ship-sheet-load" aria-label="상차">
+    <div class="foms-ship-sheet__card-title">{{ load_head() }}</div>
+    {%- if load_edit %}
+    <div class="ship-sheet-load__list" data-load-mode="instant" data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}">
+      {%- for ln in load_lines %}
+      <div class="ship-sheet-load__row">
+        <div class="ship-sheet-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
+        <div class="ship-sheet-load__ctl">{{ load_pick(order.id, ln.ref, ln.load, load_size) }}{{ load_both(order.id, ln.ref, ln.load, ln.made, load_size) }}</div>
+      </div>
+      {%- endfor %}
+    </div>
+    {%- else %}
+    <div class="ship-sheet-load__list" data-load-chips data-order-id="{{ order.id }}">
+      {%- for ln in load_lines %}
+      <div class="ship-sheet-load__row">
+        <div class="ship-sheet-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
+        <div class="ship-sheet-load__ctl">{{ load_chip(ln.load) }}</div>
+      </div>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+  </section>
+  {%- endif %}
+
+  {# 시공자는 읽기만 하고, 시공시간은 고칠 수 있다. #}
+  <section class="foms-ship-sheet__card" aria-label="시공">
+    <div class="foms-ship-sheet__card-title">시공</div>
+    <div class="foms-ship-sheet__row">
+      <span class="foms-ship-sheet__k">시공자</span>
+      <span class="foms-ship-sheet__v">{% if item_workers %}품목마다 달라요(위 품목 칸){% else %}{{ workers|join(', ') if workers else '아직 없음' }}{% endif %}</span>
+    </div>
+    <p class="foms-ship-sheet__hint">시공자는 표의 시공자 칸에서 골라요</p>
+    <div class="foms-ship-sheet__row">
+      <span class="foms-ship-sheet__k">시공시간</span>
+      {% if not _sheet_edit %}<span class="foms-ship-sheet__v">{{ construction_time or '-' }}</span>{% endif %}
+      {% if plan_time %}<span class="foms-ship-sheet__plan">영업 메모: {{ plan_time }}</span>{% endif %}
+    </div>
+    {% if _sheet_edit %}
+    <div class="foms-ship-sheet__chips">
+      <button type="button" class="foms-ship-sheet__chip" data-tablet-time-chip value="오전 8시">오전 8시</button>
+      <button type="button" class="foms-ship-sheet__chip" data-tablet-time-chip value="오후 1시">오후 1시</button>
+      <button type="button" class="foms-ship-sheet__chip" data-tablet-time-custom-trigger>직접</button>
+    </div>
+    <input type="text" class="foms-ship-sheet__input" data-tablet-assign-time value="{{ construction_time }}" placeholder="예: 오전 10시" aria-label="시공 시간">
+    {% endif %}
+  </section>
+
+  {# 현장 메모는 고칠 수 있고, 주문서의 시공 메모는 읽기만 한다. #}
+  <section class="foms-ship-sheet__card" aria-label="현장 메모">
+    <div class="foms-ship-sheet__card-title">현장 메모</div>
+    {% if _sheet_edit %}
+    <input type="text" class="foms-ship-sheet__input" data-tablet-assign-memo value="{{ site_memo }}" placeholder="현장 메모" aria-label="현장 메모">
+    {% else %}
+    <div class="foms-ship-sheet__text">{{ site_memo or '-' }}</div>
+    {% endif %}
+    {% if construction_note %}
+    <div class="foms-ship-sheet__k">주문서 시공 메모</div>
+    <div class="foms-ship-sheet__text">{{ construction_note }}</div>
+    {% endif %}
+  </section>{% if ready_view %}{# PC 옆 창에만 나오는 '준비' 칸. #}
+  {{ ready_section(ready_view) }}{% endif %}
+
+  <div class="foms-ship-sheet__foot">
+    <button type="button" class="foms-ship-sheet__btn" data-tablet-sheet-action="sheet-cancel">{{ '취소' if _sheet_edit else '닫기' }}</button>
+    {% if _sheet_edit %}
+    <button type="button" class="foms-ship-sheet__btn foms-ship-sheet__btn--pri" data-tablet-sheet-action="shipment-save" data-order-id="{{ order.id }}">저장</button>
+    {% endif %}
+  </div>
+</div>
