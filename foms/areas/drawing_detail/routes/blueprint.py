@@ -8,6 +8,7 @@ from typing import Any, Optional, Tuple
 
 from flask import jsonify, request, session
 
+from foms.areas.drawing_detail.queries.blueprint import find_order
 from foms.areas.drawing_detail.service.blueprint import (
     clear_current_blueprint,
     get_current_blueprint,
@@ -22,7 +23,6 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import execute_order_mutation
 from foms.services.orders.upload_ticket import UploadTicketError, UploadTicketForbidden, complete_ticket, issue_ticket
-from models import Order
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,15 @@ def _require_policy() -> Tuple[Optional[Any], Optional[Any]]:
     return user, None
 
 
+def _upload_failed(db: Any, error: Exception) -> Any:
+    """올리기가 멈추면 되감고 답한다. 권한이 없으면 403, 올릴 수 없는 파일이면 400, 그 밖은 기록하고 500 이다."""
+    db.rollback()
+    if isinstance(error, UploadTicketError):
+        return _err(str(error), 403 if isinstance(error, UploadTicketForbidden) else 400)
+    log_handled_exception()
+    return _err(_GENERIC_ERROR, 500)
+
+
 @login_required
 def api_upload_blueprint(order_id):
     """ORDER_BLUEPRINT 업로드 ticket 발급(server-derived key + presigned PUT)."""
@@ -71,7 +80,7 @@ def api_upload_blueprint(order_id):
             file_size = int(data.get("size"))
         except (TypeError, ValueError):
             return _err("size가 필요합니다.", 400)
-        if db.query(Order).filter(Order.id == order_id).first() is None:
+        if find_order(db, order_id) is None:
             return _err("주문을 찾을 수 없습니다.", 404)
 
         ticket = issue_ticket(
@@ -86,16 +95,8 @@ def api_upload_blueprint(order_id):
             "presigned_put_url": put_url,
             "expires_at": ticket.expires_at.isoformat() if ticket.expires_at else None,
         }})
-    except UploadTicketForbidden as e:
-        db.rollback()
-        return _err(str(e), 403)
-    except UploadTicketError as e:
-        db.rollback()
-        return _err(str(e), 400)
-    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
-        db.rollback()
-        log_handled_exception()
-        return _err(_GENERIC_ERROR, 500)
+    except Exception as error:  # noqa: BLE001 — 무엇이 나도 되감고 까닭에 맞는 번호로 답한다
+        return _upload_failed(db, error)
 
 
 @login_required
@@ -121,7 +122,7 @@ def api_blueprint_complete(order_id):
             db.rollback()
             return _err("대상 주문과 일치하지 않는 ticket입니다.", 400)
 
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = find_order(db, order_id)
         current = set_current_blueprint(
             db, order, attachment=attachment, actor_user_id=getattr(user, "id", None))
         context = order_audit_context(order)
@@ -140,16 +141,8 @@ def api_blueprint_complete(order_id):
         return jsonify({"success": True, "error": None, "url": current["view_url"], "data": {
             "url": current["view_url"], "attachment_id": attachment.id, "ticket_id": ticket.id,
         }})
-    except UploadTicketForbidden as e:
-        db.rollback()
-        return _err(str(e), 403)
-    except UploadTicketError as e:
-        db.rollback()
-        return _err(str(e), 400)
-    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
-        db.rollback()
-        log_handled_exception()
-        return _err(_GENERIC_ERROR, 500)
+    except Exception as error:  # noqa: BLE001 — 무엇이 나도 되감고 까닭에 맞는 번호로 답한다
+        return _upload_failed(db, error)
 
 
 @login_required
@@ -157,7 +150,7 @@ def api_get_blueprint(order_id):
     """current blueprint 이미지 URL 조회(projection 우선·scalar 폴백)."""
     try:
         db = get_db()
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = find_order(db, order_id)
         if not order:
             return _err("주문을 찾을 수 없습니다.", 404)
         current = get_current_blueprint(order)
@@ -170,13 +163,13 @@ def api_get_blueprint(order_id):
 
 @login_required
 def api_delete_blueprint(order_id):
-    """current blueprint projection 삭제 + 이전 object STORAGE_DELETE outbox(REV-00 version)."""
+    """current blueprint projection 삭제 + 이전 object STORAGE_DELETE 를 예약한다."""
     db = get_db()
     user, denied = _require_policy()
     if denied:
         return denied
     try:
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = find_order(db, order_id)
         if not order:
             return _err("주문을 찾을 수 없습니다.", 404)
         if get_current_blueprint(order) is None and not order.blueprint_image_url:

@@ -2,6 +2,14 @@
 
 공통 지시는 `drawing-worker-notes.md` 끝에 있다. 끝난 작업의 글은 지운다.
 
+## 일꾼 메모 d1
+
+# d1 메모
+- 사본 /tmp/r19-d1 만듦
+- 코드를 나눴다(service/detail_{desk,buttons,requests,order_change,cards}). 편집 스크립트 /tmp/r19-d1-edit.py · edit2.py(이미 돌림)
+- 남은 것: 견주는 시험, 자리표, 옛 시험 두 갈래, 틀린 사본, by_hand
+- 견주는 시험 tests/areas/drawing_detail/test_same_page.py 작성(65개 중 58 통과, 실패는 시험 쪽 손질 중)
+
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
 대상: `foms/areas/drawing_detail/` 전부. `clean_area.py drawing_detail` 에 걸린 줄을 모두 없앤다: `erp_drawing_workbench_detail` 288줄 · 갈래 22, `service/detail_page.py` 503줄 · 깊이 · `_build_handoff_thread` 63줄 · `_detail_button_permissions` 64줄 · 같은 코드, `api_blueprint_complete` 51줄, `routes/blueprint.py` 의 같은 코드, 설명글의 날짜 · 번호. 새 파일 대여섯 개 안쪽. 화면 문맥은 묶음별 함수(머리 · 도면 · 주고받은 기록 · 단추 권한 · AS · 공장 · 고객 보내기)로 만든다.
@@ -42,6 +50,8 @@
 - 틀린 사본 확인(고친 함수만): 결과 /tmp/r19-r1-wo-{board,filter,page,rest}.txt
 남은 것
 - 놓친 자리 다시 확인, 옛 시험 두 갈래 마지막 확인, APP_OK, 보고.
+- 견주는 시험을 더 채움(이름 · AS 전달 · 걸린 시간 · 처음 적은 제품). 놓친 자리는 /tmp/r19-r1-w-again.json 으로 다시 본다.
+- 마지막 확인 도는 중: /tmp/r19-r1-last-{old,new}.txt(옛 시험 두 갈래), /tmp/r19-r1-ba.txt(before_after), /tmp/r19-r1-wo-{page,a2}.txt
 
 ## 작업 r1 — 작업실 목록 화면 주소와 보드 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r1`. npm 은 필요 없다.

@@ -1,0 +1,27 @@
+"""도면 상세 구역의 견주기 시험이 함께 쓰는 준비물."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+import time_machine
+
+from tests.areas.drawing_workbench.drawer_world import NOW, person
+
+
+@pytest.fixture
+def staff(app: Any) -> SimpleNamespace:
+    """시험에 나오는 사람들. ``stray`` 는 팀이 없는 직원이다."""
+    return SimpleNamespace(me=person("홍길동", "DRAWING"), other=person("김철수", "DRAWING"), sales=person("이영희", "SALES"),
+                           maker=person("이영희", "PRODUCTION"), admin=person("홍길동", None, "ADMIN"), stray=person("김철수", None))
+
+
+@pytest.fixture
+def fixed_now() -> Iterator[None]:
+    """지어낸 주문의 날짜를 세는 날에 시계를 멈춘다."""
+    with time_machine.travel(NOW.replace(tzinfo=UTC), tick=False):
+        yield

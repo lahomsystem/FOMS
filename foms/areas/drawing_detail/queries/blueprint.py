@@ -7,7 +7,12 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from models import OrderAttachment, OrderEvent
+from models import Order, OrderAttachment, OrderEvent
+
+
+def find_order(session: Session, order_id: int) -> Optional[Order]:
+    """번호로 주문을 찾는다. 지운 주문도 준다."""
+    return session.query(Order).filter(Order.id == order_id).first()
 
 
 def _new_event(

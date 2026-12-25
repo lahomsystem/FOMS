@@ -118,7 +118,7 @@ def set_current_blueprint(
 
     projection(structured_data)·파생 scalar 를 갱신하고 SET/REPLACED event 를 남긴다. 교체면
     이전 object 를 STORAGE_DELETE outbox 로 예약하고 이전 첨부 row 를 제거한다(동기 R2 삭제
-    금지). **version bump 는 호출자(complete_ticket REV-00)가 소유** 하므로 여기서 bump 하지
+    금지). **version bump 는 호출자(complete_ticket)가 소유** 하므로 여기서 bump 하지
     않는다 — scalar 갱신은 그 version tx 안에서 일어나는 파생 projection 이다.
 
     Args:
@@ -168,7 +168,7 @@ def clear_current_blueprint(
     """현재 blueprint projection 을 삭제하고 이전 object 를 STORAGE_DELETE outbox 로 예약한다.
 
     projection·scalar 를 비우고 DELETED event 를 남긴다. 이전 object 의 R2 blob 은 동기
-    삭제하지 않고 outbox 로 예약한다. version bump 는 호출자(REV-00 mutation)가 소유한다.
+    삭제하지 않고 outbox 로 예약한다. version bump 는 호출자가 소유한다.
 
     Args:
         session: business tx 세션(호출자 소유·commit 미수행).

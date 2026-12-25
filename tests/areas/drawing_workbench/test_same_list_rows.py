@@ -165,7 +165,7 @@ def test_latest_event(action: Any) -> None:
 def test_first_items_are_not_a_change_before_drawing_starts() -> None:
     """도면을 그리기 전에 처음 적은 제품은 바뀐 것으로 보이지 않는다."""
     event = {"action": "ERP_ORDER_CHANGED", "at": text_at(1), "changes": [
-        {"label": "항목1 추가", "from": "", "to": "신발장"}, {"label": "색상", "from": "흰색", "to": "검정"}]}
+        {"label": "항목1 추가", "path": "items.0", "from": "", "to": "신발장"}, {"label": "색상", "from": "흰색", "to": "검정"}]}
     for started in ({}, {"drawing_status": "TRANSFERRED"}):
         fields = _latest(started, event, [event])
         assert ["신발장" in text(fields[name]) for name in ("latest_event_parts", "latest_event_note", "latest_event_note_full")] == (

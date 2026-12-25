@@ -320,11 +320,12 @@ def test_time_taken_and_the_screen_of_the_viewer(screen: Screen, staff: Any, mon
     asked: list[Any] = []
     for module in (old, new):
         headers = module.apply_ept_b7_render_headers
-        monkeypatch.setattr(module, "record_phase", lambda name, ms: took.append((name, ms)))
         monkeypatch.setattr(module, "resolve_shell_variant_cached", asked.append)
         monkeypatch.setattr(module, "apply_ept_b7_render_headers", lambda answer, headers=headers, **more: (
             took.append(("render", more["render_ms"])), headers(answer, **more)))
+    for module in (old, new, rules):
+        monkeypatch.setattr(module, "record_phase", lambda name, ms: took.append((name, ms)))
     screen.draw = False
     _open(screen, "", staff.me)
     assert asked == [staff.me.id] * 3
-    assert [name for name, _ms in took[-3:]] == ["rows", "filter_sort", "render"] and all(0 <= ms < 60_000 for _name, ms in took)
+    assert [name for name, _ms in took] == ["seed", "hydrate", "rows", "filter_sort", "render"] * 3 and all(0 <= ms < 60_000 for _name, ms in took)

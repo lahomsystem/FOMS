@@ -191,12 +191,14 @@ def test_board_values_given_as_other_kinds() -> None:
     order = SimpleNamespace(id="1", structured_data={"schedule": {"construction": {"date": "2026-03-20"}}}, is_regional=False,
                             shipping_scheduled_date=None, partner_org_id=None, erp_stage_code="DRAWING")
     row = {"id": "1", "customer_name": "가", "manager_name": "-", "assignee_text": "미지정", "bucket": "WAITING"}
-    passed = {"id": "7", "sd": {}, "stage": "PRODUCTION", "stage_updated_at": text_at(1), "parties": {}, "drawing_assignees": []}
+    passed = {"id": "7", "sd": order.structured_data, "stage": "PRODUCTION", "stage_updated_at": text_at(1), "parties": {}, "drawing_assignees": []}
     metas = []
     for name, count in ((7, None), (None, "3"), ("홍길동", 2.0)):
         user = SimpleNamespace(id=1, role="STAFF", team="DRAWING", **({} if name is None else {"name": name}))
-        was, now = (code.build_board_b4([row], [order], user=user, today=TODAY, production_count=count, urls=URLS, production_rows=[passed])
+        was, now = (code.build_board_b4([row], [order], user=user, today=TODAY, production_count=count, urls=URLS,
+                                         production_rows=[passed, {**passed, "id": "1"}])
                     for code in (old, new))
         assert now == was
         metas.append(json.loads(now["meta_json"]))
+    assert [item["id"] for item in json.loads(now["rows_json"])] == [1, 7]
     assert [(meta["me"], meta["production_count"]) for meta in metas] == [("7", 0), ("", 3), ("홍길동", 2)]
