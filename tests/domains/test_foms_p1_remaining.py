@@ -143,4 +143,5 @@ def test_build_split_master_cards() -> None:
         active_order_id=1,
     )
     assert cards[0]["active"] is True
-    assert "/api/foms/fragment/order/1/edit" in cards[0]["detail_href"]
+    assert cards[0]["detail_href"] == "/edit/1?open=erp-order&pane=1"
+    assert cards[0]["edit_href"] == "/edit/1?open=erp-order"

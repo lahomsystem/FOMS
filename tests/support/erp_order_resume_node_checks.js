@@ -53,7 +53,7 @@ async function scenarioResumeBringsBackEveryField() {
 
     server.edit((sd) => { sd.payment = { deposit_confirmed: true, balance_confirmed: true, balance_method: "카드" }; });  // 그사이 입금을 확인했다
     const again = await openOrder({ browser, server });
-    again.resume();
+    await again.resume();
     assertEq(written(again), before, "이어쓰면 쓰던 칸이 하나도 빠짐없이 돌아온다");
     const screen = again.sandbox.erpCollectStructured();
     assertEq([screen.payment.deposit_confirmed, screen.payment.balance_method], [true, "카드"], "입금 확인은 작업본의 옛 값이 아니라 서버 값이다");
@@ -76,7 +76,7 @@ async function scenarioServerOwnedStateWins() {
         sd.shipment = { construction_workers: [], item_workers: { a: ["시험기사"] } };
     });
     const page = await openOrder({ browser, server });
-    page.resume();
+    await page.resume();
     assertEq(page.value("erp-workflow-stage"), "PRODUCTION", "그사이 단계가 넘어갔으면 넘어간 단계를 보여 준다");
     assertEq([page.item("no_drawing").disabled, page.elements["erp-construction-workers"].readOnly], [true, true], "도면 없음 칸과 시공 담당자 칸을 서버 상태대로 잠근다");
 
@@ -84,7 +84,7 @@ async function scenarioServerOwnedStateWins() {
     const kept = await browserWithUnsavedName({ server: producing });
     producing.edit((sd) => { sd.workflow.stage = "CONFIRM"; });
     const pulledBack = await openOrder({ browser: kept, server: producing });
-    pulledBack.resume();
+    await pulledBack.resume();
     assertEq(pulledBack.value("erp-workflow-stage"), "CONFIRM", "그사이 단계를 되돌렸으면 되돌린 단계를 보여 준다. 쓰던 사람이 올려 둔 것이 아니다");
 
     const [measuring, moved] = [makeServer({ workflow: { stage: "MEASURE" } }), new Map()];
@@ -92,7 +92,7 @@ async function scenarioServerOwnedStateWins() {
     await first.edit("erp-workflow-stage", "DRAWING");
     first.leave();
     const next = await openOrder({ browser: moved, server: measuring });
-    next.resume();
+    await next.resume();
     await next.edit("erp-workflow-stage", "CONFIRM");
     assertEq(next.value("erp-workflow-stage"), "MEASURE", "이어쓴 단계에서 또 한 칸 올리면, 저장된 단계에서 두 칸이라 막는다");
 }
@@ -110,7 +110,7 @@ async function scenarioClearedFieldsStayCleared() {
     const calendar = (input) => ({ selectedDates: [input.value], setDate(dates) { this.selectedDates = dates; }, clear() { this.selectedDates = []; input.value = ""; } });
     again.sandbox._erpConstructionDatePicker = calendar(built);
     again.sandbox._erpMeasurementDatePicker = calendar(measured);
-    again.resume();
+    await again.resume();
     assertEq([built.value, again.value("erp-construction-time-select"), again.sandbox._erpConstructionDatePicker.selectedDates], ["", "", []], "지운 시공일 · 시간은 이어써도 비어 있고 달력도 비어 있다");
     assertEq([measured.value, again.sandbox._erpMeasurementDatePicker.selectedDates], ["날짜 협의", []], "날짜 대신 쓴 글은 달력을 비워도 남는다");
 }
@@ -151,7 +151,7 @@ async function scenarioResumeSavesWithTheVersionItWasWrittenOn() {
     server.edit((sd) => { sd.parties.customer.name = "다른직원이고친이름"; });
     const page = await openOrder({ browser, server });
     assertEq([page.asks(), page.savesWith()], [true, 6], "고치던 내용이 있으면 묻는다. 이어쓰기 전에는 지금 버전으로 저장한다");
-    page.resume();
+    await page.resume();
     assertEq([page.value(NAME), page.asks()], ["고치던이름", false], "이어쓰면 고치던 이름이 돌아오고 안내가 닫힌다");
     page.agree = false;
     await page.save();
@@ -168,7 +168,7 @@ async function scenarioNewOrderComesBackWithItsPaymentChecks() {
     const [deposit, balance] = ["deposit", "balance"].map((type) => (
         again.elements[`.erp-payment-confirm-btn[data-payment-type="${type}"]`] = fakeElement(type, { querySelector: () => fakeElement("icon") })));
     again.sandbox.erpToggleLocalPaymentState("balance", true);  // 이어쓰기 전에 누른 것
-    again.resume();
+    await again.resume();
     const { payment } = again.sandbox.erpCollectStructured();
     assertEq([again.value(NAME), payment.deposit_confirmed, payment.balance_confirmed], ["쓰던새손님", true, false], "새 주문도 이어쓰고, 입금 확인도 쓰던 그대로 저장된다");
     assertEq([deposit.dataset.confirmed, balance.dataset.confirmed], ["1", "0"], "입금 확인 단추도 쓰던 그대로다");

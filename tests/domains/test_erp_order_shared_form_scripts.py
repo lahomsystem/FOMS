@@ -1478,7 +1478,7 @@ def test_mobile_attachment_preview_uses_viewport_sized_modal() -> None:
     assert ".erp-order-mobile-form .erp-attachment-preview-actions .btn" not in css_text
     assert "max-width: min(92vw, 36rem)" not in css_text
     assert "../components/foms-form-field.css?v=20261223a" in mobile_bundle
-    assert "foms-mobile-surfaces.css') }}?v=20261224a" in layout_head
+    assert "foms-mobile-surfaces.css') }}?v=20261225a" in layout_head
 
 
 def test_mobile_erp_autosize_textarea_overrides_80px_floor() -> None:
@@ -1804,7 +1804,7 @@ def test_shared_erp_order_js_save_redirect_focuses_saved_row() -> None:
     assert "u.searchParams.set('focus_order', String(orderId))" in helper_block
 
     # 성공 리다이렉트 양 분기 모두 helper 를 통과한다
-    assert "window.location.href = erpAppendFocusOrderParam('/erp/dashboard', targetId);" in text
+    assert "erpLeaveTo(erpAppendFocusOrderParam('/erp/dashboard', targetId));" in text
     assert "erpNavigateAfterStructuredSave(erpAppendFocusOrderParam(targetUrl, targetId));" in text
 
     # 소비자(대시보드 focus_order 딥링크) 계약 유지
