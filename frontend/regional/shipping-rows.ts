@@ -11,6 +11,8 @@ export interface ShippingRow {
   memo: string;
   is_as_schedule: boolean;
   is_factory2: boolean;
+  /** 둘째 공장 표시에 적는 이름. 서버가 회사 값에서 읽어 카드에 적어 둔다. */
+  factory2_label: string;
   /** 주소에서 읽은 시/도. */
   region: string;
 }
@@ -83,7 +85,7 @@ function typedValue(tr: Element, selector: string): string {
   return (tr.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)?.value || '').trim();
 }
 
-function extractRow(tr: Element): ShippingRow {
+function extractRow(tr: Element): Omit<ShippingRow, 'factory2_label'> {
   const [addressCell, productCell] = tr.querySelectorAll('td.cell-wrap, td.text-truncate');
   const address = fullText(addressCell);
   return {
@@ -116,8 +118,9 @@ function compareRows(a: ShippingRow, b: ShippingRow): number {
 
 /** 시공 구분으로 걸러 숨긴 줄은 빼고, 보이는 줄만 차례대로 모은다. */
 export function collectVisibleRows(card: Element): ShippingRow[] {
+  const label = (card as HTMLElement).dataset.factory2Label ?? '';
   return Array.from(card.querySelectorAll<HTMLElement>('tbody tr.construction-row'))
     .filter((tr) => tr.style.display !== 'none')
-    .map(extractRow)
+    .map((tr) => ({ ...extractRow(tr), factory2_label: label }))
     .sort(compareRows);
 }

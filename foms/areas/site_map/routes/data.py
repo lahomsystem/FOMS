@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from flask import current_app, g, jsonify, request
 
-from foms.api.erp_map import _get_address_converter
 from foms.areas.site_map.routes.as_map import as_map_data_response
 from foms.areas.site_map.routes.ship_map import shipment_map_data_response
 from foms.areas.site_map.schemas.map_filters import read_map_request
 from foms.areas.site_map.service.general_map import load_general_payload
 from foms.areas.site_map.service.measure_map import load_measurement_snapshot
+from foms.core.address import FOMSAddressConverter
 from foms.core.auth import login_required
 from foms.core.db import get_db
 
@@ -87,7 +87,7 @@ def api_calculate_route():
         end_lng = request.args.get('end_lng', type=float)
         if not all([start_lat, start_lng, end_lat, end_lng]):
             return jsonify({'success': False, 'error': '출발지와 도착지 좌표가 모두 필요합니다.'}), 400
-        converter = _get_address_converter()
+        converter = FOMSAddressConverter()
         route_result = converter.calculate_route(start_lat, start_lng, end_lat, end_lng)
         if route_result['status'] == 'success':
             return jsonify({'success': True, 'data': route_result})

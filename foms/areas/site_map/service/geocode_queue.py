@@ -7,13 +7,12 @@ import logging
 from typing import Any, Iterable
 
 from foms.areas.site_map.service.order_fields import order_coords
-from foms.core.db import db_session
+from foms.core.address import geocode_order_address
 from foms.core.jobs import enqueue_geocode_order_address
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_permissions import is_order_related_to_user
-from foms.services.geocode_helpers import GEOCODE_OUTCOME_SKIPPED, apply_geocode_to_order, extract_address_from_order
+from foms.services.geocode_helpers import extract_address_from_order
 from foms.services.geocode_retry import FAILED_RETRY_INTERVAL, should_retry_geocode
-from models import Order
 
 logger = logging.getLogger(__name__)
 
@@ -80,25 +79,10 @@ def _enqueue_missing_measurement_geocodes(db, orders: Iterable[Any]) -> None:
         db.commit()
 
 
-def _find_and_save(order_id: int) -> None:
-    """주문 하나의 좌표를 찾아 바로 저장한다. 대기열 일꾼의 작업처럼 세션을 스스로 닫는다."""
-    db = db_session()
-    try:
-        order = db.query(Order).filter(Order.id == int(order_id)).first()
-        if order and apply_geocode_to_order(order) != GEOCODE_OUTCOME_SKIPPED:
-            db.commit()
-    except Exception as e:
-        logger.error(f"[RQ] geocode_order_address error: {e}", exc_info=True)
-        raise
-    finally:
-        db.close()
-        db_session.remove()
-
-
 def _geocode_now(order, log) -> bool:
     """대기열이 안 받을 때 그 자리에서 좌표를 찾는다. 실패하면 기록만 남기고 지도는 그대로 보여 준다."""
     try:
-        _find_and_save(order.id)
+        geocode_order_address(order.id)
     except Exception as e:  # noqa: BLE001 — 한 집의 좌표를 못 찾아도 나머지 지도는 보여야 한다
         log.warning(
             "map geocode fallback failed for order_id=%s: %s",

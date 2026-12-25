@@ -40,7 +40,7 @@ const namesOf = (...lines: Line[]): string[] => collectVisibleRows(card(...lines
 function row(values: Partial<ShippingRow> = {}): ShippingRow {
   return {
     customer: '시험손님', phone: '010-0000-0000', address: '부산 어딘가 2', product: '붙박이장', shipping_date: '2030-01-05',
-    scheduled_date: '2030-01-07', memo: '문 앞에', is_as_schedule: false, is_factory2: false, region: '부산', ...values,
+    scheduled_date: '2030-01-07', memo: '문 앞에', is_as_schedule: false, is_factory2: false, factory2_label: '', region: '부산', ...values,
   };
 }
 
@@ -49,6 +49,12 @@ describe('화면에서 줄을 읽을 때', () => {
     const attributes = 'data-as-shipping-schedule="true"';
     const [found] = collectVisibleRows(card({ badges: AS_BADGE + FACTORY2_BADGE, address: '부산광역시 어딘가 2', shipping: '2030-01-05', attributes }));
     expect(found).toEqual(row({ address: '부산광역시 어딘가 2', scheduled_date: '', is_as_schedule: true, is_factory2: true }));
+  });
+
+  it('둘째 공장 이름은 카드에 적힌 것을 쓴다', () => {
+    const screen = card({ badges: FACTORY2_BADGE });
+    screen.dataset.factory2Label = '둘째 공장';
+    expect(collectVisibleRows(screen)[0]?.factory2_label).toBe('둘째 공장');
   });
 
   it('저장하지 않은 날짜와 메모도 읽는다', () => {
@@ -112,8 +118,8 @@ describe('그림으로 찍을 표', () => {
   });
 
   it('AS 배지는 이름 앞에, 계약 배지는 이름 뒤에 붙는다', () => {
-    const customer = need(tableOf(row({ is_as_schedule: true, is_factory2: true, phone: '' })), 'tbody tr:last-child td:nth-child(2)');
+    const customer = need(tableOf(row({ is_as_schedule: true, is_factory2: true, factory2_label: '둘째 공장', phone: '' })), 'tbody tr:last-child td:nth-child(2)');
     expect(Array.from(customer.querySelectorAll('span'), (span) => span.style.backgroundColor)).toEqual(['#dc3545', '', '#ffc107']);
-    expect(textsOf(customer, 'span').slice(0, 2)).toEqual(['AS', '시험손님']);
+    expect(textsOf(customer, 'span')).toEqual(['AS', '시험손님', '둘째 공장']);
   });
 });

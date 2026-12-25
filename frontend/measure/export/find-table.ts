@@ -1,11 +1,8 @@
 /** 그림으로 저장할 실측 표를 구한다. 태블릿 가로 화면에는 표가 없어서 서버에서 한 번 더 받는다. */
+import { apply } from '../board/manager-rows';
 
 /** 저장할 표, 그 표가 든 문서, 다 쓴 뒤 치우는 함수. */
 export type ExportSource = { table: HTMLTableElement; doc: Document; release: () => void };
-
-const page = window as unknown as {
-    FomsMeasManagerRows: { apply(body: HTMLTableSectionElement | undefined, options: object): void };
-};
 
 const LOAD_FAILED = '실측 표를 불러오지 못했습니다. 화면을 새로고침한 뒤 다시 눌러 주세요.';
 
@@ -33,6 +30,7 @@ export async function findExportTable(): Promise<ExportSource> {
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
     const table = doc.querySelector<HTMLTableElement>('.measurement-table');
     if (!table) throw new Error(LOAD_FAILED);
-    page.FomsMeasManagerRows.apply(table.tBodies[0], {});
+    const body = table.tBodies[0];
+    if (body) apply(body, {});
     return { table: table, doc: doc, release: attachStyles(doc) };
 }

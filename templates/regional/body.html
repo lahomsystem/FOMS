@@ -4,7 +4,7 @@
 {# 둘째 공장에서 만드는 주문의 표시. ERP 대시보드(orders/partials/dashboard_grid.html)와 같은 값을 본다. #}
 {% macro factory2_badge(order) -%}
   {%- if order.is_erp_order and ((order.structured_data or {}).get('flags') or {}).get('factory2') %}
-  <span class="badge bg-warning text-dark" title="라홈시스템"><i class="fas fa-industry"></i> 라홈시스템</span>
+  <span class="badge bg-warning text-dark" title="{{ current_company().factory2_label }}"><i class="fas fa-industry"></i> {{ current_company().factory2_label }}</span>
   {%- endif %}
 {%- endmacro %}
 <div class="container-fluid regional-dashboard" data-board="{{ {'searchQuery': search_query or '', 'today': today}|tojson|forceescape }}">

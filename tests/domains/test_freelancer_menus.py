@@ -28,6 +28,7 @@ from foms.services.auth.freelancer_menu import FREELANCER_MENU
 from foms.services.auth.freelancer_scope import FREELANCER_ALLOWED_ENDPOINTS, is_freelancer_request_allowed
 from foms.services.foms_split_view import build_split_side_items
 from tests.domains.test_auth_finance import _login, _make_user
+from tests.support.measure_paths import patch_target
 from tests.security.test_freelancer_edit_guards import _freelancer
 
 _MOBILE_UA = (
@@ -294,7 +295,6 @@ _FAKE_MEASURER = "가짜실측담당명단"
 
 
 def _seed_measurer_roster(monkeypatch) -> None:
-    import foms.web.measurement.dashboard as measurement_dashboard
     from foms.services.erp_shipment_settings import load_erp_shipment_settings
 
     def _with_roster():
@@ -302,7 +302,7 @@ def _seed_measurer_roster(monkeypatch) -> None:
         settings["measurement_manager"] = [{"name": _FAKE_MEASURER, "sort_order": 1}]
         return settings
 
-    monkeypatch.setattr(measurement_dashboard, "load_erp_shipment_settings", _with_roster)
+    monkeypatch.setattr(*patch_target("load_erp_shipment_settings"), _with_roster)
 
 
 def test_freelancer_measurement_board_hides_manager_roster(app, monkeypatch):

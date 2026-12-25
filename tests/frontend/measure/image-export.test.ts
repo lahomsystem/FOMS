@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { need } from '../support/screen';
 
-const OLD_FILES = ['image-export-table.js', 'image-save-sheet.js', 'image-export.js']
+const OLD_FILES = ['manager-rows.js', 'image-export-table.js', 'image-save-sheet.js', 'image-export.js']
   .map((name) => readFileSync(`static/js/measurement/${name}`, 'utf8'));
 const PC = 'Mozilla/5.0 (Windows NT 10.0) Chrome/130';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
@@ -111,9 +111,6 @@ function openScreen(set: Setting): string[] {
     },
     fromCanvas: (_canvas: unknown, name: string) => { told.push(`PC 저장 ${name}`); return Promise.resolve(); },
   };
-  page.FomsMeasManagerRows = { apply: (body: Element, more: object) => {
-    told.push(`담당자 줄 ${String(body.children.length)} ${JSON.stringify(more)}`);
-  } };
   page.fomsUiZoom = set.zoom ? () => set.zoom : undefined;
   page.fomsH2cOptions = set.zoom ? (options: object) => ({ ...options, zoomed: set.zoom }) : undefined;
   page.html2canvas = undefined;

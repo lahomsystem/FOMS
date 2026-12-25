@@ -36,6 +36,7 @@ import pytest
 
 from tests.support.asset_urls import asset_url_call
 from foms.services import feature_flags
+from tests.support.measure_paths import patch_target
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
 
@@ -343,7 +344,8 @@ DATA_BUILDERS = [
     ("/erp/shipment", "foms.web.shipment.dashboard", ("build_tablet_day_sheet", "collect_shipment_change_alerts",
                                                        "_compute_shipment_team_group_meta", "shipment_pending_requests",
                                                        "build_request_board")),
-    ("/erp/measurement", "foms.web.measurement.dashboard", ("compute_measurement_product_items_build",)),
+    ("/erp/measurement", patch_target("compute_measurement_product_items_build")[0].__name__,
+     ("compute_measurement_product_items_build",)),
 ]
 #: 생산 칸반은 원래 터치 기기만 그린다 — 대조군은 터치 넓은 창(태블릿 가로 · 큰 태블릿 세로).
 TOUCH_WIDE = [c for c in CONTROLS if c[0] in ("tablet-landscape", "big-tablet-portrait")]

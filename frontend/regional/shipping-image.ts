@@ -1,4 +1,5 @@
 /** 상차 예정 표를 그림으로 저장한다. */
+import { saveImage } from '../shell/bridges/save-image';
 import { collectVisibleRows } from './shipping-rows';
 import { buildExportTable } from './shipping-table';
 
@@ -14,7 +15,6 @@ interface ImageScripts {
   html2canvas?: (element: HTMLElement, options: CaptureOptions) => Promise<HTMLCanvasElement>;
   /** 화면 배율을 바꾼 사람도 원래 크기로 찍히게 설정을 고쳐 준다. */
   fomsH2cOptions?: (options: CaptureOptions) => CaptureOptions;
-  FomsSaveImage: { fromCanvas(canvas: HTMLCanvasElement, filename: string): Promise<void> };
 }
 
 const scripts = window as unknown as ImageScripts;
@@ -111,7 +111,8 @@ async function saveShippingImage(card: Element): Promise<void> {
   try {
     relaxOverflowingCells(table);
     const canvas = await capture(table);
-    await scripts.FomsSaveImage.fromCanvas(canvas, todayYyMmDd() + ' 상차예정.png');
+    const saved = await saveImage(canvas, todayYyMmDd() + ' 상차예정.png');
+    if (!saved) throw new Error('그림을 저장하는 스크립트가 없습니다.');
   } finally {
     container.remove();
   }

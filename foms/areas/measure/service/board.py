@@ -9,9 +9,13 @@ from foms.areas.measure.queries.board import list_days, on_chosen_days, recent_o
 from foms.areas.measure.schemas.look import Look
 from foms.areas.measure.service.main_rows import compute_measurement_main_rows_blob, hydrate_measurement_main_rows
 from foms.areas.measure.service.panel import compute_measurement_panel_assembly, compute_measurement_product_items_build
-from foms.core.cache import build_dashboard_cache_key, get_or_compute_dashboard_slice
+from foms.core.cache import (
+    TTL_PANEL_ROWS,
+    TTL_PAYLOAD_ASSEMBLY,
+    build_dashboard_cache_key,
+    get_or_compute_dashboard_slice,
+)
 from foms.services.auth.freelancer_lists import list_user_visibility_fingerprint
-from foms.services.common.dashboard_cache import TTL_PANEL_ROWS, TTL_PAYLOAD_ASSEMBLY
 from foms.services.common.ept_b7_profile import phase
 
 

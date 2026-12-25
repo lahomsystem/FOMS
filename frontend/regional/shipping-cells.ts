@@ -81,7 +81,7 @@ function nameLine(doc: Document, row: ShippingRow): HTMLElement {
   name.textContent = row.customer || '-';
   name.style.whiteSpace = 'nowrap';
   line.append(name);
-  if (row.is_factory2) line.append(doc.createElement('wbr'), badge(doc, '라홈시스템', FACTORY2_BADGE_STYLE));
+  if (row.is_factory2) line.append(doc.createElement('wbr'), badge(doc, row.factory2_label, FACTORY2_BADGE_STYLE));
   return line;
 }
 

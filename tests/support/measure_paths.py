@@ -81,6 +81,10 @@ _PATCHES = {
     **_same(_VISIT, "service.visits", "is_visit_marked"),
     **_same(_WEB, "service.board", "get_or_compute_dashboard_slice"),
     **_same(_WEB, "service.delivery", "build_sales_delivery_by_ref"),
+    **_same(_WEB, "service.board", "compute_measurement_product_items_build"),
+    **_same(_WEB, "service.screen", "load_erp_shipment_settings"),
+    # 옛 view 는 함수 안에서 불러 쓰므로 원래 모듈에, 새 코드는 쓰는 모듈에 바꿔 둔다.
+    **_same("foms.services.erp_mobile_order_display", "service.phone_rows", "build_mobile_queue_batch_context"),
 }
 
 #: 글을 직접 읽어 보는 시험이 여는 파일과, 거기 있어야 하는 줄.

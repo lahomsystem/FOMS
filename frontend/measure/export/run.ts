@@ -1,15 +1,11 @@
 /** 그림 저장 단추를 눌렀을 때 하는 일을 차례대로 한다. */
+import { saveImage } from '../../shell/bridges/save-image';
 import { captureMeasurementTable } from './capture';
 import { resolveExportDate } from './export-day';
 import type { ExportMode } from './export-day';
 import { findExportTable } from './find-table';
 import type { ExportSource } from './find-table';
 import { open as openSheet } from './save-sheet';
-
-/** PC 에서 그림을 저장하는 화면 틀의 함수. */
-const page = window as unknown as {
-    FomsSaveImage: { fromCanvas(canvas: HTMLCanvasElement, filename: string): Promise<void> };
-};
 
 /**
  * 모바일: 캡처가 끝난 PNG 를 저장 시트로 넘긴다. 저장(공유·다운로드)은 시트의
@@ -53,7 +49,8 @@ async function runExport(btn: HTMLButtonElement, mode: ExportMode): Promise<void
         if (mode === 'glance') {
             await openSaveSheet(canvas, filename, exportDate.labelYyMmDd, btn);
         } else {
-            await page.FomsSaveImage.fromCanvas(canvas, filename);
+            const saved = await saveImage(canvas, filename);
+            if (!saved) throw new Error('그림을 저장하는 스크립트가 없습니다.');
         }
     } catch (err) {
         console.error('이미지 저장 실패:', err);

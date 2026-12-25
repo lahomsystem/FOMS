@@ -6,6 +6,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import ChannelDeliveryLog, Order, OrderScheduleDate, User
 from functools import partial
+from tests.support.measure_paths import patch_target
 from tests.support.session_login import login_admin_user
 
 
@@ -454,10 +455,8 @@ def test_shipment_construction_panel_count_excludes_as_orders(client, monkeypatc
 
 def test_measurement_scheduler_panel_uses_compact_count_row(client, monkeypatch):
     """날짜별 실측 패널은 compact 폭 안에서 숫자 배지를 오른쪽 끝에 둔다."""
-    from foms.web.measurement import dashboard as measurement_dashboard
-
     fake_today = date(2026, 6, 14)
-    monkeypatch.setattr(measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     _login_erp_admin(client)
     today = fake_today.strftime("%Y-%m-%d")
 
