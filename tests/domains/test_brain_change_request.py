@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 
 from db import db_session
 from foms.persistence.brain.models import BrainChange, BrainChangeRequest
-from foms.services.ai_staff.registry import level_of
+from tests.support.ai_staff_paths import level_of
 from foms.services.brain import change_request as cr
 from foms.services.brain import change_request_job as job
 from foms.services.brain import change_request_store as store
@@ -439,7 +439,7 @@ def test_bundles_stuck_in_analyzing_are_closed_when_read(who):
 
 # ── 6. WORKER 줄 일 ──────────────────────────────────────────────────────
 def test_start_only_queues_the_analysis_and_the_web_never_checks_the_ai_key(who, monkeypatch):
-    import foms.services.cs_agent.brain as cs_brain
+    from tests.support.assistant_paths import brain as cs_brain
     from rq.utils import import_attribute
 
     from foms.services.jobs import tasks

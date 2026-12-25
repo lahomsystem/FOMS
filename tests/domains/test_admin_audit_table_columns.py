@@ -20,6 +20,7 @@ import pytest
 
 from db import db_session
 from models import SecurityLog
+from tests.support import records_paths
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.session_login import login_by_user_id as _login
 from tests.support.users import create_user
@@ -60,9 +61,9 @@ def test_audit_tables_opt_in_to_column_resize(app, path, table_key, username):
 
     assert f'data-foms-resizable-table="{table_key}"' in body, "폭 조절 opt-in 표식 없음"
     assert "admin-audit-table" in body
-    assert "css/contexts/admin/audit-tables.css" in body, "표 CSS 미로드"
+    assert records_paths.TABLE_STYLE in body, "표 CSS 미로드"
     assert "js/runtime/column-resizer.js" in body, "공용 리사이저 런타임 미로드"
-    assert "js/admin/audit-table-columns.js" in body, "배선 스크립트 미로드"
+    assert records_paths.TABLE_SCRIPT in body, "배선 스크립트 미로드"
 
 
 @pytest.mark.parametrize(
@@ -79,8 +80,8 @@ def test_column_widths_are_not_hardcoded_inline(app, path, username):
 
 
 @pytest.mark.parametrize("asset", [
-    "static/css/contexts/admin/audit-tables.css",
-    "static/js/admin/audit-table-columns.js",
+    records_paths.TABLE_STYLE_SOURCE,
+    records_paths.TABLE_SCRIPT_SOURCE,
 ])
 def test_assets_exist_on_disk(asset):
     """템플릿이 가리키는 자산이 실제로 있다(오타·미커밋 방지)."""
@@ -95,7 +96,7 @@ def test_assets_carry_cache_busting_version(app, path, username):
     """버전 없이 나가면 Service Worker 가 옛 파일을 계속 내준다(프로젝트 함정)."""
     body = _render(app, path, username)
 
-    for asset in ("css/contexts/admin/audit-tables.css", "js/admin/audit-table-columns.js"):
+    for asset in (records_paths.TABLE_STYLE, records_paths.TABLE_SCRIPT):
         assert hashed_asset_ref(asset) in body, asset
 
 

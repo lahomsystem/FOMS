@@ -14,10 +14,7 @@ import requests
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 from db import db_session
-from foms.services.cs_agent import channel_read as cr
-from foms.services.cs_agent import read_budget as rb
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import channel_read as cr, KST, read_budget as rb, state_store as ss
 from tests.support.cs_agent_fakes import (  # noqa: F401 — keys 는 fixture
     HAUD_CHANNEL,
     FakeClock,

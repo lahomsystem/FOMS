@@ -1,5 +1,5 @@
 """상담 AI 지시문 15번 — 안 된다고 안내할 때 지식에 없는 대안을 지어내지 않는다."""
-from foms.services.cs_agent import brain_instructions as bi
+from tests.support.assistant_paths import brain_instructions as bi
 
 
 def test_rule_15_present_once_and_lines_joined():
@@ -22,7 +22,7 @@ def test_rule_14_answers_each_part_separately():
 
 def test_photo_rule_no_file_failed_claim_and_unsure_for_bare_contact():
     """시험 19 의 3377 — 이름 · 전화와 사진만 온 AS 건에 '파일이 열리지 않았다' 며 견적을 물었다."""
-    from foms.services.cs_agent.brain_photos import PHOTO_RULE
+    from tests.support.assistant_paths import PHOTO_RULE
 
     assert "'파일이 열리지 않았다' 고 쓰지 않는다" in PHOTO_RULE
     assert "견적인지 AS 인지 넘겨짚지 말고 unsure 로 넘긴다" in PHOTO_RULE

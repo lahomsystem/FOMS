@@ -19,16 +19,16 @@ from db import db_session
 from foms.persistence.brain.models import BrainObject
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services.brain.usage_events import record_uses
-from foms.services.cs_agent import send_view, turns, wam_functions
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.graft_settings import GRAFT_ACTIONS_FIELD, GRAFT_EVIDENCE_FIELD
+from tests.support.assistant_paths import (
+    GRAFT_ACTIONS_FIELD, GRAFT_EVIDENCE_FIELD, send_view, settings as st, turns, wam_functions,
+)
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_actions import lifecycle, runners
 from foms.services.erp_actions.runners import SERVICE_RUNNERS
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS
 from foms.services.orders.construction_note import note_lines
-from foms.web import cs_draft_wam
+from tests.support.assistant_paths import cs_draft_wam_page as cs_draft_wam
 from models import ChannelManagerLink, Order, SecurityLog, SystemSetting, User
 from tests.domains.test_cs_drafting import DRAFT, channel  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import FakeSender, posted, ready  # noqa: F401 — ready 는 fixture

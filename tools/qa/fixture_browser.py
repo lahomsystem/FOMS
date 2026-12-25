@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import datetime
+import re
 import time
 from typing import Any, Callable
 
@@ -21,6 +22,7 @@ from tools.qa.same_styles import CDN, LOAD_LIMIT_MS, MEASURING, wait_for_ports
 ACTION_LIMIT_MS = 10_000
 #: 서버가 스위치 값을 기억하는 3초(`foms/platform/area_switch.py`)보다 조금 길게 쉰다.
 REMEMBERED_SECONDS = 3.5
+SWITCHES = "/admin/area-switches"
 
 
 def signed_in(server: FixtureServer, who: str) -> Client:
@@ -74,17 +76,26 @@ def shows_new_code(html: str, area: str, new_mark: str) -> bool:
     return any(mark in html for mark in marks)
 
 
+def chosen_mode(html: str, area: str) -> str:
+    """스위치 화면에서 그 구역에 골라져 있는 값(old · admin · all). 그 구역이 없으면 빈 글."""
+    form = html.partition(f'name="area" value="{area}"')[2].partition("</form>")[0]
+    found = re.search(r'value="(\w+)"[^>]*aria-current="true"', form)
+    return found[1] if found else ""
+
+
 class AreaSwitch:
     """관리 화면의 구역 스위치. 바꾼 뒤 정말 그쪽 화면이 나오는지 확인한다."""
 
-    def __init__(self, boss: Client, area: str, page_path: str, new_mark: str) -> None:
+    def __init__(self, boss: Client, area: str, page_path: str, new_mark: str | None, viewer: Client | None = None) -> None:
         """Args:
             boss: 관리자로 로그인한 연결.
             area: 구역 이름.
             page_path: 그 구역의 화면 주소.
-            new_mark: 새 화면에만 있는 글. 비우면 묶음 파일로 알아본다(`shows_new_code`).
+            new_mark: 새 화면에만 있는 글. 비우면 묶음 파일로 알아본다(`shows_new_code`). None 이면 스위치 화면에 적힌 값만 본다.
+            viewer: 관리자가 볼 수 없는 화면이면, 그 화면을 볼 수 있는 계정의 연결.
         """
         self.boss, self.area, self.page_path, self.new_mark = boss, area, page_path, new_mark
+        self.viewer = viewer or boss
 
     def turn(self, mode: str, rest: Callable[[float], Any] = time.sleep) -> None:
         """스위치를 바꾸고 서버가 새 값을 읽을 때까지 쉰다. 바뀌지 않으면 RuntimeError.
@@ -93,9 +104,14 @@ class AreaSwitch:
             mode: old · admin · all.
             rest: 쉬는 방법(초). 화면을 열어 둔 채라면 그 화면이 멈추지 않게 화면의 기다리기를 준다.
         """
-        code, _, _ = self.boss.send(Visit("", "/admin/area-switches", "POST", form={"area": self.area, "mode": mode}))
+        code, _, _ = self.boss.send(Visit("", SWITCHES, "POST", form={"area": self.area, "mode": mode}))
         rest(REMEMBERED_SECONDS)
-        _, _, html = self.boss.send(Visit("", self.page_path))
-        if code not in (302, 303) or shows_new_code(html, self.area, self.new_mark) != (mode != "old"):
+        if code not in (302, 303) or not self._took(mode):
+            mark = "스위치 화면에 적힌 값" if self.new_mark is None else self.new_mark or f"dist/{self.area}.js"
             raise RuntimeError(f"구역 스위치가 {mode} 로 바뀌지 않았습니다(응답 {code}). 새 화면에만 있어야 할 글은 "
-                               f"'{self.new_mark or f'dist/{self.area}.js'}' 입니다. 다른 글로 알아보려면 표의 new_mark 에 적어 주세요")
+                               f"'{mark}' 입니다. 다른 글로 알아보려면 표의 new_mark 에 적어 주세요")
+
+    def _took(self, mode: str) -> bool:
+        if self.new_mark is None:
+            return chosen_mode(self.boss.send(Visit("", SWITCHES))[2], self.area) == mode
+        return shows_new_code(self.viewer.send(Visit("", self.page_path))[2], self.area, self.new_mark) == (mode != "old")

@@ -4,11 +4,10 @@ from __future__ import annotations
 import dataclasses
 import datetime
 
-from foms.services.ai_staff import evals_quote
-from foms.services.cs_agent import brain_prompt as prompt
-from foms.services.cs_agent.brain_instructions import INSTRUCTIONS
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
-from foms.services.cs_agent.quote_step import QuoteStep
+from tests.support.ai_staff_paths import evals_quote
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, brain_instructions_INSTRUCTIONS as INSTRUCTIONS, brain_prompt as prompt, QuoteStep,
+)
 
 
 def test_reason_choice_line_prefers_specific_reasons():
@@ -89,7 +88,7 @@ def test_eval_with_dimensions_only_in_earlier_turns_adds_no_calculator_line_and_
 def test_eval_quote_extraction_spends_on_the_eval_line_with_the_run_cap(monkeypatch):
     """시험의 견적 뽑기는 평가 돈 줄 · 넘겨받은 시험 상한으로 부른다 — 상한을 안 주면 0(부르지 않음)."""
     from decimal import Decimal
-    from foms.services.cs_agent.brain_spend import EVAL_SPEND_KEY
+    from tests.support.assistant_paths import EVAL_SPEND_KEY
     seen = []
     monkeypatch.setattr(evals_quote, "prepare", lambda **kwargs: seen.append(kwargs["quoter"]))
     monkeypatch.setattr(evals_quote, "stored_hook", lambda *args: None)
@@ -111,10 +110,9 @@ def test_eval_passes_the_stored_drawing_hook_like_production(monkeypatch):
 
 
 def test_stored_drawing_hook_reads_only_stored_rows_and_never_calls_the_model(monkeypatch):
-    from foms.services.cs_agent import image_step
-    from foms.services.cs_agent.image_read import BatchOutcome
-    from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_FIELD, MODE_OFF
-    from foms.services.cs_agent.quote_brain import QuoteAsk
+    from tests.support.assistant_paths import (
+        BatchOutcome, image_settings_MODE_FIELD as MODE_FIELD, image_step, MODE_DRAFT, MODE_OFF, QuoteAsk,
+    )
 
     def forbidden(*_a, **_kw):
         raise AssertionError("그림 읽기 모델 · 파일 받기를 불렀다")

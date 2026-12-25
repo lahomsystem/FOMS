@@ -18,6 +18,7 @@ import pytest
 
 from db import db_session
 from models import InstallerPayInquiry
+from tests.support import crew_pay_paths
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes 는 픽스처로 쓴다
     DAY, MONTH, URL, _check_all, _close, _order, _statements, fakes,
 )
@@ -122,7 +123,7 @@ def test_sending_month_wide_inquiry_shows_box_at_once_in_real_browser(app, fakes
     client, _ = _setup(app)
     _order("하나", workers=("가가",))
     html = _html(client)
-    script = (ROOT / "static/js/installer_pay/my-statement.js").read_text(encoding="utf-8")
+    script = (ROOT / "static" / crew_pay_paths.MY_SCRIPT).read_text(encoding="utf-8")
     sent: list[dict] = []
     reply = {"success": True, "data": {"inquiry": {"id": 77, "message": "빠진 날이 있어요",
                                                       "created_at": "2031-04-02 09:30"}}, "error": None}
@@ -135,14 +136,14 @@ def test_sending_month_wide_inquiry_shows_box_at_once_in_real_browser(app, fakes
 
         def _serve(route):
             url = route.request.url
-            if "my-statement.js" in url:
+            if crew_pay_paths.MY_SCRIPT.rsplit("/", 1)[1] in url:
                 return route.fulfill(body=script, content_type="application/javascript")
             if url.split("?")[0].endswith("/api/installer-pay/my/inquiries"):
                 sent.append(json.loads(route.request.post_data or "{}"))
                 return route.fulfill(status=201, body=json.dumps(reply), content_type="application/json")
             if url.split("?")[0].endswith("/erp/my-installer-pay"):
                 return route.fulfill(body=re.sub(r"<script[^>]*src=[^>]*></script>", "", html)
-                                     + '<script src="/static/js/installer_pay/my-statement.js"></script>',
+                                     + f'<script src="/static/{crew_pay_paths.MY_SCRIPT}"></script>',
                                      content_type="text/html; charset=utf-8")
             return route.fulfill(status=404, body="")
 

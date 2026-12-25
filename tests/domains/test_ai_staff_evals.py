@@ -30,11 +30,11 @@ from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.ai_staff import evals, evals_handoff, evals_meaning, evals_run, evals_view
+from tests.support.ai_staff_paths import evals, evals_handoff, evals_meaning, evals_run, evals_view
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent import brain_prompt, brain_spend
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge, KnowledgeItem
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import patch_target
+from tests.support.assistant_paths import ApprovedKnowledge, brain_prompt, brain_spend, KnowledgeItem, KST
+from tests.support.assistant_paths import brain_models, brain_price
 from foms.services.datetime_kst import now_utc_naive
 from models import ChannelInboundEventLog, CsAgentTurn, SystemSetting, User
 from tests.support.worker_jobs import jobs, worker_branch_of_start_sh
@@ -67,7 +67,7 @@ CAUSED = {"합성 질문 넘김": "missing"}
 WHY = "판정까닭표지"  # 판정 까닭 — 결과 · 로그에 남으면 안 된다
 
 
-def _wrap(text, model=brain_prompt.MODEL):
+def _wrap(text, model=brain_models.MODEL):
     return BetaMessage.model_validate({
         "id": "msg_synthetic", "type": "message", "role": "assistant", "model": model,
         "content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
@@ -129,9 +129,9 @@ class FakeClient:
 def world(app, monkeypatch):
     """합성 지식 · 뜻 없는 작은 돈(최악값 3 · 한 번 1) · 가짜 큐."""
     monkeypatch.setattr(evals_run, "load_approved", lambda _session, _brand: KNOWLEDGE)
-    monkeypatch.setattr(brain_prompt, "worst_case_cost", lambda _params: Decimal("3"))
-    real_usage = brain_prompt.usage_cost
-    monkeypatch.setattr(brain_prompt, "usage_cost", lambda response, model: (real_usage(response, model=model)[0],
+    monkeypatch.setattr(*patch_target("worst_case_cost"), lambda _params: Decimal("3"))
+    real_usage = brain_price.usage_cost
+    monkeypatch.setattr(*patch_target("usage_cost"), lambda response, model: (real_usage(response, model=model)[0],
                                                                              Decimal("1")))
     admin = User(username="ev_admin", password=generate_password_hash("pw"), role="ADMIN", name="합성 관리자",
                  is_active=True)
@@ -259,7 +259,7 @@ def test_fake_brain_counts_the_three_rows(world):
     assert run["handoff_cases"] == [{"set": "past", "turn": ids["hand"], "reason": "unsure", "handoff_note": "unsure"}]
     assert {(f["set"], f["turn"], f["code"]) for f in run["failures"]} == {
         ("past", ids["diff"], "fail_conflict"), ("past", ids["hand"], "handoff"), ("risk", ids["bad"], "unsupported")}
-    assert run["cost_usd"] == "9.000000" and run["model"] == brain_prompt.MODEL  # 판정 돈도 평가 줄 · 이번 평가 돈
+    assert run["cost_usd"] == "9.000000" and run["model"] == brain_models.MODEL  # 판정 돈도 평가 줄 · 이번 평가 돈
     assert _line(brain_spend.EVAL_SPEND_KEY)["usd"] == "9"
     view = evals_view.eval_view(db_session, viewer_of(world.admin), now=NOW, erp=False)
     past, risk, cq = view["rows"]
@@ -331,7 +331,7 @@ def test_no_key_is_not_ready_on_the_job_path_too(world, monkeypatch):
 
 def test_nothing_is_sent_learned_counted_proposed_or_rewritten(world, monkeypatch):
     from foms.services.brain import usage, usage_events
-    from foms.services.cs_agent import case_memory, handoff_memo, handoff_send, memo, send, send_flow, turns
+    from tests.support.assistant_paths import case_memory, handoff_memo, handoff_send, memo, send, send_flow, turns
     from foms.services.erp_actions import lifecycle
 
     called = []
@@ -436,9 +436,10 @@ def test_the_job_runs_on_the_worker_queue(monkeypatch):
     """계약 — 줄 일 경로가 함수로 풀리고, ``default`` 줄에 들어가며, 그 줄은 감독받는 WORKER 큐 소비자만 꺼낸다."""
     from rq.utils import import_attribute
 
+    from foms.services.ai_staff import evals_run as queue_run  # 대기열에는 옛 주소를 적는다
     from foms.services.jobs import queue as jobs_queue
 
-    assert import_attribute(evals.JOB_PATH) is evals_run.run_eval_job
+    assert import_attribute(evals.JOB_PATH) is queue_run.run_eval_job
     rq_jobs = [job for job in jobs() if job.name == "rq_worker"]
     assert len(rq_jobs) == 1 and rq_jobs[0].argv[-2:] == ("--queues", "default")
     assert worker_branch_of_start_sh().strip().splitlines()[-1].strip() == "exec python tools/ops/worker_supervisor.py"
@@ -455,7 +456,7 @@ def test_the_job_runs_on_the_worker_queue(monkeypatch):
 
 def test_past_set_skips_turns_whose_answer_is_the_ai_draft_itself(world):
     """그대로 보냄(as_is) · 복사(copied) 차례는 직원 답이 AI 초안 자신이라 '지난 상담'에서 뺀다 — 고침 · 직접 답만."""
-    from foms.services.ai_staff import evals
+    from tests.support.ai_staff_paths import evals
     kept = {_turn(41, "합성 질문 고침", held_out=True, reply=STAFF, outcome="edited"),
             _turn(42, "합성 질문 직접", held_out=True, reply=STAFF, outcome="direct")}
     skipped = {_turn(43, "합성 질문 그대로", held_out=True, reply=STAFF, outcome="as_is"),

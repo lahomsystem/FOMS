@@ -1,0 +1,50 @@
+{
+  "moves": {
+    "frontend/partner_portal/order/tabs.ts": {
+      "about": "주문 상세의 탭을 여닫는다.",
+      "from": [
+        "static/js/partner/partner-order.js:showTab",
+        "static/js/partner/partner-order.js:bindTabs"
+      ]
+    },
+    "frontend/partner_portal/order/save.ts": {
+      "about": "주문 정보와 품목을 저장하고, 보낸 사진을 제품에 잇는다.",
+      "from": [
+        "static/js/partner/partner-order.js:putJson",
+        "static/js/partner/partner-order.js:bindItemsSave",
+        "static/js/partner/partner-order.js:INFO_KEYS",
+        "static/js/partner/partner-order.js:REQUEST_KEYS",
+        "static/js/partner/partner-order.js:bindInfoSave",
+        "static/js/partner/partner-order.js:hasStagedPhotos as mayLosePhotos",
+        "static/js/partner/partner-order.js:bindAttachmentLinks"
+      ]
+    },
+    "frontend/partner_portal/order/channel-push.ts": {
+      "about": "본사 영발방과 발주방에 주문을 보낸다.",
+      "from": [
+        "static/js/partner/partner-channel-push.js:LABELS",
+        "static/js/partner/partner-channel-push.js:WAITING",
+        "static/js/partner/partner-channel-push.js:request",
+        "static/js/partner/partner-channel-push.js:send",
+        "static/js/partner/partner-channel-push.js:noteText",
+        "static/js/partner/partner-channel-push.js:bindPanel",
+        "static/js/partner/partner-channel-push.js:afterCreate",
+        "static/js/partner/partner-channel-push.js:bindDrawingRequest",
+        "static/js/partner/partner-channel-push.js:@161 as bindChannelPush"
+      ]
+    },
+    "frontend/partner_portal/order/delete.ts": {
+      "about": "주문을 지운다.",
+      "from": [
+        "static/js/partner/partner-order-delete.js:@16 as bindDelete"
+      ]
+    },
+    "frontend/partner_portal/order/forms.ts": {
+      "about": "누르면 바로 보내는 단추와 폼.",
+      "from": [
+        "static/js/partner/partner-portal.js:bindMoreFiles",
+        "static/js/partner/partner-portal.js:bindPostForm"
+      ]
+    }
+  }
+}

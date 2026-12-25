@@ -10,10 +10,8 @@ import json
 import pytest
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_meaning
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_photos import PHOTOS_HEAD
-from foms.services.cs_agent.photo_step import stored_photos
+from tests.support.ai_staff_paths import evals, evals_meaning
+from tests.support.assistant_paths import PHOTOS_HEAD, settings as st, stored_photos
 from models import CsAgentTurn
 from tests.domains import test_ai_staff_evals as ev
 from tests.domains.test_ai_staff_evals import world  # noqa: F401 — fixture
@@ -100,7 +98,7 @@ def test_judge_version_is_the_constant(world):  # noqa: F811
 
 
 def test_stored_outcome_is_a_database_only_batch_result_for_the_quote_drawing_hook(world):  # noqa: F811
-    from foms.services.cs_agent.photo_step import stored_outcome
+    from tests.support.assistant_paths import stored_outcome
 
     image_switch("draft")
     main = _world()

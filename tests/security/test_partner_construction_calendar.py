@@ -10,12 +10,11 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.services.orders.dashboard_control_tower as tower
-import foms.services.partners.construction_calendar as construction_calendar
 from db import db_session
-from foms.services.partners.construction_calendar import partner_construction_calendar
 from models import Order, OrderScheduleDate, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
 from tests.support.asset_urls import asset_url_call
+from tests.support.partner_portal_paths import CALENDAR_SCRIPT, partner_construction_calendar, patch_target
 
 _TODAY = datetime.date(2026, 11, 1)
 
@@ -105,7 +104,7 @@ def test_own_orders_marked_per_day_and_listed_without_other_company(app, world, 
     """사용자 2026-10-30: 날짜마다 내 회사 주문을 따로 표시하고, 날짜를 누르면 그날 내 회사 주문 목록(우리 모바일 홈처럼)."""
     # 화면 길은 오늘을 실제 달력에서 읽는다. 달력은 6개월 밖의 달을 이번 달로 바꾸므로, 묶지 않으면 2027-06-01 부터
     # `?cal=2026-11` 이 다른 달을 그린다.
-    monkeypatch.setattr(construction_calendar, "get_today_kst", lambda: _TODAY)
+    monkeypatch.setattr(*patch_target("calendar_today"), lambda: _TODAY)
     own_id = _order_on(app, world["partner_a"], ["2026-11-05"], 3_000_000)
     other_id = _order_on(app, world["partner_b"], ["2026-11-05"], 9_990_000)
     two_day = _order_on(app, world["partner_a"], ["2026-11-10", "2026-11-11"], 2_000_000)
@@ -121,7 +120,7 @@ def test_own_orders_marked_per_day_and_listed_without_other_company(app, world, 
     assert f"/partner/orders/{other_id}" not in html
     other_name = db_session.get(Order, other_id).customer_name
     assert html.count(other_name) == 0 or other_name == db_session.get(Order, own_id).customer_name
-    assert "partner-calendar.js" in html and "data-pp-day-sheet" in html
+    assert CALENDAR_SCRIPT in html and "data-pp-day-sheet" in html
 
 
 def test_requested_construction_day_listed_as_requested(app, world, priced):

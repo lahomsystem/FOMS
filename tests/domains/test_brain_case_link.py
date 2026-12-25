@@ -19,8 +19,7 @@ from foms.persistence.brain.models import BrainObject
 from foms.services.brain.chat_settings import CASE_FIELD, EMBED_FIELD, read_chat_settings
 from foms.services.brain.embed_sources import run_embed
 from foms.services.brain.embeddings import embedder_source
-from foms.services.cs_agent import learning_pass
-from foms.services.cs_agent.handoff_learn_settings import CASE_LINK_FIELD
+from tests.support.assistant_paths import CASE_LINK_FIELD, learning_pass
 from models import CsAgentTurn, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import on

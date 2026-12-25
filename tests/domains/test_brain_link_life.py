@@ -33,7 +33,7 @@ from foms.services.brain.metrics import decision_metrics
 from foms.services.brain.proposals import Proposer, propose_link, propose_retire, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import handoff_learning_link as night
+from tests.support.assistant_paths import handoff_learning_link as night
 from models import SecurityLog
 from tests.support.brain_screen_support import people
 from tests.support.brain_support import NOW, REASON, agent_judge, create, link, person, setting, synth_catalog

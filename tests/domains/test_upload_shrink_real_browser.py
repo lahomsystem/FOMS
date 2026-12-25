@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.domains._upload_new_code import new_ts_sources
+
 np = pytest.importorskip("numpy")
 Image = pytest.importorskip("PIL.Image")
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -219,8 +221,9 @@ def test_pasted_photo_with_semi_transparent_edge_becomes_small_jpeg(page) -> Non
 
 # ── 공용 줄이기를 부르는 모든 곳(2026-12-18 판정: 시공 완료 창 한 곳만 재면 dashboard.js 같은 다른 길이 원본을 보내도 몰랐다) ──
 _FNS = ("fomsUploadOrderAttachmentsBatch", "fomsPrepareUploadFiles", "compressImageFile")
-_CALL = re.compile(r"window\.(" + "|".join(_FNS) + r")\(")
-_ALIAS = re.compile(r"(?:var|let|const)\s+(\w+)\s*=\s*window\.(" + "|".join(_FNS) + r")\s*;")  # 다른 이름에 담아 부르는 곳
+_CALL = re.compile(r"window\.(" + "|".join(_FNS) + r")(?:\?\.)?\(")
+# 다른 이름에 담아 부르는 곳. 새 화면 코드는 ask<모양>('이름') 으로도 꺼낸다.
+_ALIAS = re.compile(r"(?:var|let|const)\s+(\w+)\s*=\s*(?:window\.|ask<\w+>\(')(" + "|".join(_FNS) + r")(?:'\))?\s*;")
 
 
 def _balanced(text: str, start: int) -> str:
@@ -255,11 +258,11 @@ def _split_args(inner: str) -> list[str]:
 
 def _call_sites():
     sites = []
-    for path in sorted((ROOT / "static/js").rglob("*.js")):
-        rel = path.relative_to(ROOT).as_posix()
+    olds = [(p.relative_to(ROOT).as_posix(), p.read_text(encoding="utf-8", errors="replace"))
+            for p in sorted((ROOT / "static/js").rglob("*.js"))]
+    for rel, text in [*olds, *new_ts_sources()]:
         if rel == "static/js/runtime/upload-progress.js":
             continue  # 줄이기 자신
-        text = path.read_text(encoding="utf-8", errors="replace")
         calls = [(m, m.group(1)) for m in _CALL.finditer(text)]
         for a in _ALIAS.finditer(text):
             calls += [(m, a.group(2)) for m in re.finditer(r"(?<![\w.])" + a.group(1) + r"\(", text)]
@@ -270,7 +273,7 @@ def _call_sites():
             args = _split_args(_balanced(text, m.end() - 1))
             opt = args[0] if fn == "fomsUploadOrderAttachmentsBatch" else (args[1] if len(args) > 1 else "{}")
             line = text.count("\n", 0, m.start()) + 1
-            sites.append(pytest.param(fn, opt, id=f"{rel.split('static/js/')[1]}:{line}"))
+            sites.append(pytest.param(fn, opt, id=f"{rel.removeprefix('static/js/')}:{line}"))
     return sites
 
 
@@ -281,7 +284,8 @@ def test_call_site_scan_finds_every_caller() -> None:
     # 음성 대조: 찾기가 헛돌면 0 이 된다. 2026-12-18 기준 17곳(시공 · AS · 실측 · 주문 · 도면 · 상담 · 생산 · 협력사).
     ids = [p.id for p in _SITES]
     assert len(ids) >= 17, ids
-    for must in ("construction/dashboard.js", "production/foms-production-defect-report.js", "partner/partner-upload-shrink.js"):
+    for must in ("construction/dashboard.js", "production/foms-production-defect-report.js", "partner/partner-upload-shrink.js",
+                 "frontend/completion/lib/photo-upload.ts", "frontend/my_tasks/actions/upload.ts", "frontend/partner_portal/upload/shrink.ts"):
         assert any(i.startswith(must) for i in ids), (must, ids)
 
 

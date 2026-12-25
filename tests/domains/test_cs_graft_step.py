@@ -18,12 +18,9 @@ from sqlalchemy import select
 from db import db_session
 from foms.persistence.brain.models import BrainObject
 from foms.persistence.graft.models import BrainUsageEvent, ErpActionProposal
-from foms.services.cs_agent import graft_step
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.graft_settings import GRAFT_ACTIONS_FIELD, GRAFT_EVIDENCE_FIELD
-from foms.services.cs_agent.onto_settings import ONTO_ORDER_FIELD
-from foms.services.cs_agent.order_block import ORDER_RULES
-from foms.services.cs_agent.order_step import ASK_TEXT
+from tests.support.assistant_paths import (
+    ASK_TEXT, GRAFT_ACTIONS_FIELD, GRAFT_EVIDENCE_FIELD, graft_step, ONTO_ORDER_FIELD, ORDER_RULES, settings as st,
+)
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS

@@ -1,0 +1,18 @@
+{
+  "static/js/partner/partner-order-entry.js:bindProductPick": {
+    "why": "제품 고르기 창을 전역 이름 대신 들여와 부르고, 함께 쓰는 고르기 창은 바탕의 ask 로 찾는다.",
+    "test": "tests/frontend/partner_portal/order-fields.test.ts::분류가 있으면 제품 고르기 창을 열고, 고른 이름을 칸에 넣어 알린다"
+  },
+  "static/js/partner/partner-order-entry.js:bindDate": {
+    "why": "달력을 전역 이름 대신 바탕의 ask 로 찾는다.",
+    "test": "tests/frontend/partner_portal/order-fields.test.ts::날짜 칸에 한글 달력을 붙이고, 달력 단추로도 연다"
+  },
+  "static/js/partner/partner-order-entry.js:bindAddress": {
+    "why": "74줄이라 찾는 일(search)과 여닫는 일(onOpen)을 떼어 냈다. 창은 전역 이름 대신 들여와 닫는다.",
+    "test": "tests/frontend/partner_portal/order-fields.test.ts::주소 창은 지금 주소로 열리고, 찾은 곳을 고르면 상세주소와 함께 칸에 들어간다"
+  },
+  "static/js/partner/partner-portal.js:bindNewOrder": {
+    "why": "61줄이고 갈래가 많아 칸 읽기 · 빠뜨린 것 찾기 · 보내기로 나눴다. 품목 칸을 세우는 일은 main.ts 가 한다.",
+    "test": "tests/frontend/partner_portal/order-save.test.ts::칸을 다듬어 저장하고, 파일을 올리고, 채널에 알린 뒤 목록으로 간다"
+  }
+}

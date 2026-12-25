@@ -50,7 +50,9 @@ FORBIDDEN = {
               (r"\sstyle=", "style= 로 적은 모양"), (r"\son\w+=\"", "on…= 으로 적은 움직임"), (r"\?v=\d", "손으로 적은 버전 번호")],
     ".css": [(r"!important", "!important")],
     ".ts": [(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", "빈 catch"), (r"\bwindow(?:\.\w+|\[[^\]]+\])\s*=(?!=)", "window 에 매단 전역 이름"),
-            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳"), (r"\.replaceChildren\(", "크롬 86 앞 판에 없는 함수")],
+            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳"), (r"\.replaceChildren\(", "크롬 86 앞 판에 없는 함수"),
+            (r"\bstructuredClone\(", "크롬 98 · 사파리 15.4 앞 판에 없는 함수"),
+            (r"addEventListener\([^;]*\bsignal\b", "크롬 88 · 사파리 15 앞 판에서는 signal 로 듣기가 떼어지지 않는다")],
 }
 FORBIDDEN[".tsx"] = FORBIDDEN[".ts"]
 #: 여러 회사가 함께 쓰게 하려고 구역 코드에만 막는 것. 회사를 정하고 거르는 일은 foms/core 가 한다.
@@ -65,8 +67,8 @@ ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading"
                      "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
 #: 옛 주소와 화면이 있는 자리.
 OLD_SCREENS = ("foms.api.", "foms.web.")
-#: 이력은 커밋 메시지에 적는다. 옛 코드에 붙어 있던 작업 번호(REV-00 · HB-S1 · P1-2 · T11)도 읽는 사람에게는 뜻이 없는 이력이다.
-HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님|\b(?:[A-Z]{2,}-)+(?:\d{2}|[A-Z]\d)\b|\b[A-Z]\d{1,2}-\d+\b|\bT\d{1,2}\b(?!:)")
+#: 이력은 커밋 메시지에 적는다. 옛 코드에 붙어 있던 작업 번호(REV-00 · HB-S1 · P1-2 · T11 · D105 · w5-08)도 읽는 사람에게는 뜻이 없는 이력이다.
+HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님|\b(?:[A-Z]{2,}-)+(?:\d{2}|[A-Z]\d)\b|\b[A-Z]\d{1,2}-\d+\b|\bT\d{1,2}\b(?!:)|\bD\d{2,3}\b|\bw\d{1,2}-\d{2}\b")
 BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
 #: 화면 틀의 주석. 파이썬과 화면 코드의 주석은 낱말로 잘라서 찾는다.
 TEMPLATE_NOTES = re.compile(r"\{#.*?#\}|<!--.*?-->", re.S)

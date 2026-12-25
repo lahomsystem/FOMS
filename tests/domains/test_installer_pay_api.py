@@ -16,9 +16,7 @@ from datetime import datetime
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.line_types import REASON_AS_CHECK
-from foms.services.installer_pay.statements import add_filled_units, person_fingerprint
+from tests.support.crew_pay_paths import REASON_AS_CHECK, add_filled_units, month_view as mv, person_fingerprint
 from models import Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 from tests.support.query_count import count_queries

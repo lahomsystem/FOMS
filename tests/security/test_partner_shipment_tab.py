@@ -12,9 +12,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.partners.shipment_board import partner_shipment_board
 from models import Order, OrderScheduleDate, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import SHIPMENT_CSS, partner_shipment_board
 
 _TODAY = datetime.date(2026, 11, 12)
 
@@ -91,7 +91,7 @@ def test_page_shows_only_own_company_and_no_internal_memo(app, world):
     assert f"/partner/orders/{other}" not in html and "남의고객" not in html
     assert "우리끼리 메모" not in html and "777만" not in html and "7,770,000" not in html
     assert 'data-pp-nav="ship"' in html and 'aria-current="page"' in html.split('data-pp-nav="ship"')[1][:40]
-    assert "partner-shipment.css" in html
+    assert SHIPMENT_CSS in html
     # 시공일 확정 · 미정 뱃지(사용자 2026-11-14) — 우리 시공일이면 확정
     assert 'pp-sched pp-sched--ok' in html.split(f"/partner/orders/{own}")[1].split("</a>")[0]
 

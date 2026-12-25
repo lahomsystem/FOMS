@@ -27,8 +27,7 @@ from foms.services.brain.proposals import Proposer, propose_retire, propose_upda
 from foms.services.brain.quality import MIN_MENTION, link_measures, linked_share, mention_pairs, quality_counts
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.usage import READER_CS, count_reads
-from foms.services.cs_agent.onto_find import RULE_TYPES, _rules
-from foms.services.cs_agent.onto_follow import _linked
+from tests.support.assistant_paths import _linked, _rules, RULE_TYPES
 from models import User
 from tests.support.brain_support import NOW, REASON, create, link, person
 
@@ -310,8 +309,7 @@ def test_day_link_effect_follows_cs_agent_source_types_and_night_hours():
     # brain 이 cs_agent 를 부르면 거꾸로 기대는 길이라 값을 따로 두고 여기서 같음을 묶는다
     from foms.services.brain import quality
     from foms.services.brain.quality_day_effect import DAY_LINK_START, DAY_SOURCE_TYPES, NIGHT_HOURS
-    from foms.services.cs_agent.handoff_learning import WINDOW_HOURS
-    from foms.services.cs_agent.handoff_learning_link_born import SOURCE_TYPES
+    from tests.support.assistant_paths import SOURCE_TYPES, WINDOW_HOURS
 
     assert DAY_SOURCE_TYPES == SOURCE_TYPES and NIGHT_HOURS == WINDOW_HOURS
     assert quality.DAY_LINK_START == DAY_LINK_START == datetime.date(2026, 12, 12)

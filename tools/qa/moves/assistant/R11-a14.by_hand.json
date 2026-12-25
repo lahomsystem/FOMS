@@ -1,0 +1,6 @@
+{
+ "static/js/admin/cs-agent-panel.js:setBusy": {
+  "why": "관리 화면과 보내기 화면에 똑같이 있던 단추 잠그기 · 풀기를 busy.ts 의 함수 둘로 모았다.",
+  "test": "tests/frontend/assistant/panel.test.ts::보내는 동안 또 눌러도 한 번만 보낸다"
+ }
+}

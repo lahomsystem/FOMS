@@ -6,9 +6,9 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.cs_agent.brain_prompt import instructions, knowledge_text
-from foms.services.cs_agent.checks import check_draft
-from foms.services.cs_agent.knowledge_doc import INTERNAL_MARK, ApprovedKnowledge, KnowledgeItem
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, check_draft, instructions, INTERNAL_MARK, knowledge_text, KnowledgeItem,
+)
 
 
 def _item(item_id, text, kind="policy"):

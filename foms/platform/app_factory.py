@@ -26,6 +26,7 @@ from db import (
 )
 from wdcalculator_db import close_wdcalculator_db
 
+from . import area_switch
 from .blueprints import register_blueprints
 from .client_ip_trust import log_proxy_trust_config, resolve_trusted_proxy_hops, wrap_proxy_fix
 from .db_leak_trace import install_db_leak_trace
@@ -37,7 +38,7 @@ from .request_limits import FomsRequest, GLOBAL_BODY_CAP, register_request_limit
 
 from foms.services.common.html_whitespace import install_html_indentation_trimmer
 from foms.services.common.request_phase_profile import install_request_phase_profile
-from foms.services.common.template_warm import warm_skipped, warm_templates
+from foms.services.common.template_warm import names_to_warm, warm_skipped, warm_templates
 from foms.services.context_processors import register_context_processors
 from foms.services.rate_limit import init_limiter
 from foms.services.request_write_guard import register_write_guard
@@ -355,7 +356,7 @@ def build_app(*, socketio_available: bool) -> AppFactoryResult:
     # TEMPLATES_AUTO_RELOAD 가 켜져 있어 파일을 고치면 어차피 다시 컴파일한다.
     # HTML 을 그리지 않는 WORKER 자식들도 건너뛴다(감독자가 SKIP_ENV 를 심는다).
     if (is_production or is_railway) and not warm_skipped():
-        warm_templates(app)
+        warm_templates(app, names_to_warm(area_switch.in_use(app)))
 
     # REQ-DIAG-01: 모든 요청의 공통 구간(before_request·컨텍스트 프로세서·렌더·템플릿 컴파일·
     # SQL·새 DB 연결·CPU·전체 GC)을 잰다. 400ms 넘는 요청의 req_duration 로그와 HTML 응답

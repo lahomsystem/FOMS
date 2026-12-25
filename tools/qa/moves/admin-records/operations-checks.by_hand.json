@@ -1,0 +1,14 @@
+{
+  "drift_audit": {
+    "why": "로그인과 관리자를 살피는 같은 글이 주소 셋에 되풀이되어 refuse_unless_operator 하나로 모았다. 답은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_daily_checks_answer_the_same"
+  },
+  "worker_heartbeats": {
+    "why": "로그인과 관리자를 살피는 같은 글이 주소 셋에 되풀이되어 refuse_unless_operator 하나로 모았다. 답은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_daily_checks_answer_the_same"
+  },
+  "summarize_heartbeats": {
+    "why": "일꾼 한 종류를 판단하는 일을 _judge_kind 로 나눴다. 판단은 전과 같다.",
+    "test": "tests/domains/test_operations_same_answers.py::test_every_heartbeat_is_judged_the_same"
+  }
+}

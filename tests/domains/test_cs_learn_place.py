@@ -14,17 +14,16 @@ import datetime
 import pytest
 
 from db import db_session
+from models import SystemSetting
 from foms.services.brain import ai_gates, learned
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.proposals import Proposer
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_gates as gates
-from foms.services.cs_agent import handoff_learning_place as place
-from foms.services.cs_agent import handoff_learning_route as route
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
-from foms.services.cs_agent.handoff_learning_place import placer_source
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl, handoff_learning_gates as gates,
+    handoff_learning_place as place, handoff_learning_route as route, placer_source,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, REPLY, admin, ask, changes, handed, on  # noqa: F401 — admin 은 fixture
 from tests.domains.test_cs_learn_everything import FIXED, SAID, TARGET, differs, run_clash
@@ -183,7 +182,7 @@ def test_two_customers_still_fix_the_item_at_once_without_asking(admin):
 
 # ── 모델 길(합성 판정자 없이 가짜 두뇌로) ─────────────────────────────────
 def test_the_placement_judge_asks_sonnet_on_the_learning_line_and_reads_the_answer(admin):
-    from foms.services.cs_agent.settings import read_settings
+    from tests.support.assistant_paths import read_settings
     on(**{AUTO_FIELD: True})
     answer = {"verdict": "adds", "target": TARGET, "added": ADDED, "clash": {"knowledge": "", "staff": ""}, "why": "합성"}
     client = FakeAnthropic(answer)
@@ -196,7 +195,7 @@ def test_the_placement_judge_asks_sonnet_on_the_learning_line_and_reads_the_answ
     user = params["messages"][0]["content"]
     assert f"[{TARGET}] " in user and current_object(db_session, TARGET).text in user and TEXT in user
     assert user.index("[회사 지식 후보]") < user.index("[사장님이 이미 정한 것]") < user.index("[새 말]")
-    assert db_session.get(hl.SystemSetting, "cs_agent_learning_spend").setting_value.get("calls", 0) >= 1
+    assert db_session.get(SystemSetting, "cs_agent_learning_spend").setting_value.get("calls", 0) >= 1
     off = FakeAnthropic(answer)
     on(**{AUTO_FIELD: True, "learning_cap_usd_panel": None})
     assert place.place(db_session, key=TARGET, title="합성", text=TEXT, cfg=read_settings(db_session, log=False), now=NOW,

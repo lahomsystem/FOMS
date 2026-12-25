@@ -17,17 +17,11 @@ import pytest
 from PIL import Image
 
 from db import db_session
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_photos as lp
-from foms.services.cs_agent import image_brain, image_fetch
-from foms.services.cs_agent import image_prep as prep
-from foms.services.cs_agent.drafting_read import parse_lines, read_lines
-from foms.services.cs_agent.handoff_learning_photos import SEEN, BatchPhotos, batch_photos
-from foms.services.cs_agent.handoff_learning_place import SYSTEM as PLACE_SYSTEM
-from foms.services.cs_agent.handoff_learning_prompt import INSTRUCTIONS, build_params
-from foms.services.cs_agent.image_fetch import pending_files
-from foms.services.cs_agent.image_read import RULES_VERSION
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    batch_photos, BatchPhotos, build_params, handoff_learning as hl, handoff_learning_photos as lp,
+    handoff_learning_prompt_INSTRUCTIONS as INSTRUCTIONS, image_brain, image_fetch, image_prep as prep, parse_lines,
+    pending_files, read_lines, read_settings, RULES_VERSION, SEEN, SYSTEM as PLACE_SYSTEM,
+)
 from models import CsAgentImageRead
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import admin, handed, on, run  # noqa: F401 — admin 은 fixture

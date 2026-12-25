@@ -37,7 +37,7 @@
    ]
   },
   "foms/areas/assistant/service/ai/photos.py": {
-   "about": "두뇌 재료의 '손님이 보낸 사진.",
+   "about": "두뇌 재료 가운데 '손님이 보낸 사진' 칸.",
    "from": [
     "foms/services/cs_agent/brain_photos.py:*"
    ]
@@ -120,7 +120,7 @@
     "foms/services/cs_agent/drafting.py:*"
    ]
   },
-  "foms/areas/assistant/service/drafting/pass.py": {
+  "foms/areas/assistant/service/drafting/round.py": {
    "about": "초안 차례 한 바퀴의 재료와 쓰기 도우미.",
    "from": [
     "foms/services/cs_agent/drafting_pass.py:*"
@@ -145,7 +145,7 @@
    ]
   },
   "foms/areas/assistant/service/edit/detail.py": {
-   "about": "[수정하기] '왜 고쳤나요.",
+   "about": "[수정하기]의 '왜 고쳤나요' 칸과 사진.",
    "from": [
     "foms/services/cs_agent/edit_detail.py:*"
    ]
@@ -169,7 +169,7 @@
    ]
   },
   "foms/areas/assistant/service/graft_settings.py": {
-   "about": "관리 패널 '접목.",
+   "about": "관리 패널의 '접목' 칸.",
    "from": [
     "foms/services/cs_agent/graft_settings.py:*"
    ]
@@ -541,7 +541,7 @@
    ]
   },
   "foms/areas/assistant/service/onto/settings.py": {
-   "about": "관리 패널 '바꿔 묻기 대응.",
+   "about": "관리 패널의 '바꿔 묻기 대응' 칸.",
    "from": [
     "foms/services/cs_agent/onto_settings.py:*"
    ]
@@ -565,7 +565,7 @@
    ]
   },
   "foms/areas/assistant/service/order_block.py": {
-   "about": "두뇌 재료의 '이 손님 주문.",
+   "about": "두뇌 재료 가운데 '이 손님 주문' 칸.",
    "from": [
     "foms/services/cs_agent/order_block.py:*"
    ]
@@ -1029,7 +1029,7 @@
    ]
   },
   "foms/areas/assistant/routes/edit_api.py": {
-   "about": "[수정하기] '왜 고쳤나요.",
+   "about": "[수정하기]의 '왜 고쳤나요' 칸과 사진.",
    "from": [
     "foms/api/cs_agent_edit_detail.py:logger",
     "foms/api/cs_agent_edit_detail.py:_PREFIX",
@@ -1131,6 +1131,7 @@
  "lift_imports": true,
  "drop_decorators": [
   "cs_agent_admin_api_bp.route",
+  "admin_bp.route",
   "ai_staff_api_bp.route",
   "cs_agent_edit_api_bp.route",
   "cs_agent_fix_api_bp.route",

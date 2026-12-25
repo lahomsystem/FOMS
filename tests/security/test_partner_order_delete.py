@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import pytest
 
-import foms.services.partners.order_delete as order_delete
 from db import db_session
 from models import Notification, Order, PartnerStatement, SecurityLog, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import patch_target
 
 URL = "/api/partner/orders/{}/delete"
 
@@ -19,9 +19,9 @@ URL = "/api/partner/orders/{}/delete"
 @pytest.fixture
 def sent(monkeypatch):
     calls = []
-    monkeypatch.setattr(order_delete, "is_configured", lambda: True)
-    monkeypatch.setattr(order_delete, "get_routing_group_id", lambda _e, data: f"group-{data['push_kind']}")
-    monkeypatch.setattr(order_delete, "send_group_message",
+    monkeypatch.setattr(*patch_target("delete_channel_ready"), lambda: True)
+    monkeypatch.setattr(*patch_target("delete_channel_group"), lambda _e, data: f"group-{data['push_kind']}")
+    monkeypatch.setattr(*patch_target("delete_channel_send"),
                         lambda group_id, text, **kw: calls.append((group_id, text, kw)) or {"success": True})
     return calls
 
@@ -99,13 +99,13 @@ def test_other_org_staff_and_statement_blocked(app, world, sent):
 
 
 def test_channel_failure_keeps_delete(app, world, monkeypatch):
-    monkeypatch.setattr(order_delete, "is_configured", lambda: True)
-    monkeypatch.setattr(order_delete, "get_routing_group_id", lambda _e, _d: "g")
+    monkeypatch.setattr(*patch_target("delete_channel_ready"), lambda: True)
+    monkeypatch.setattr(*patch_target("delete_channel_group"), lambda _e, _d: "g")
 
     def boom(*_a, **_k):
         raise RuntimeError("채널톡 장애")
 
-    monkeypatch.setattr(order_delete, "send_group_message", boom)
+    monkeypatch.setattr(*patch_target("delete_channel_send"), boom)
     oid = _order(app, world)
     resp = _partner(app, world).post(URL.format(oid), json={"reason": "고객 취소"})
     assert resp.status_code == 200 and resp.get_json()["data"]["channel_sent"] is False

@@ -1,0 +1,31 @@
+/* 명세서 목록 · 입금 장부의 표와 단추. 전역 .btn 규칙을 피해 자체 단추 클래스를 쓴다. */
+.foms-ps__section { margin: 12px 0 20px; }
+.foms-ps__bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 6px; }
+.foms-ps__bucket { margin: 14px 0 6px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+.foms-ps__table { width: 100%; border-collapse: collapse; background: var(--erp-surface, #fff); font-size: calc(13px * var(--foms-fs, 1)); }
+.foms-ps__table th, .foms-ps__table td { padding: 6px 8px; border-bottom: 1px solid var(--erp-border, #e5e7eb); text-align: left; vertical-align: middle; }
+.foms-ps__table thead th { font-weight: 600; color: var(--erp-text-muted, #6b7280); white-space: nowrap; }
+.foms-ps__num { text-align: right; white-space: nowrap; }
+/* 숫자 칸 오른쪽 맞춤: 위 th, td 의 text-align:left(0,1,1)가 .foms-ps__num(0,1,0)을 이기던 것. */
+.foms-ps__table td.foms-ps__num { text-align: right; font-variant-numeric: tabular-nums; }
+[data-ps-pending] .foms-ps__table thead th:nth-child(5), [data-ps-issued] .foms-ps__table thead th:nth-child(5),
+[data-pay-list] .foms-ps__table thead th:nth-child(2) { text-align: right; }
+/* 계산 근거 · 비고(td.small) — 표 글자에 .small(0.875em)이 한 번 더 곱해져 10.5~11.4px 로 작아지던 것. */
+.foms-ps__table td.small { font-size: calc(12px * var(--foms-fs, 1)); line-height: 1.45; }
+.foms-ps__ok { color: #15803d; font-weight: 600; }
+.foms-ps__need { color: #b45309; font-weight: 600; }
+/* 알림으로 들어온 줄 — 옅은 테두리가 남는다(출고판 erp-ship-focus-mark 와 같은 색) */
+.foms-ps__table tr.foms-ps__focus > td { background: rgba(220, 38, 38, 0.06); box-shadow: inset 0 2px 0 rgba(220, 38, 38, 0.55), inset 0 -2px 0 rgba(220, 38, 38, 0.55); }
+.foms-ps__table tr.foms-ps__focus > td:first-child { box-shadow: inset 0 2px 0 rgba(220, 38, 38, 0.55), inset 0 -2px 0 rgba(220, 38, 38, 0.55), inset 2px 0 0 rgba(220, 38, 38, 0.55); }
+.foms-ps__table tr.foms-ps__focus > td:last-child { box-shadow: inset 0 2px 0 rgba(220, 38, 38, 0.55), inset 0 -2px 0 rgba(220, 38, 38, 0.55), inset -2px 0 0 rgba(220, 38, 38, 0.55); }
+.foms-ps__void td { color: var(--erp-text-muted, #9ca3af); text-decoration: line-through; }
+.foms-ps__status { min-height: 1.2em; margin: 4px 0; color: #b45309; }
+.foms-ps__btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--erp-border, #d1d5db); border-radius: 6px; background: var(--erp-surface, #fff); color: inherit; font-size: calc(13px * var(--foms-fs, 1)); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.foms-ps__btn:disabled { opacity: 0.6; cursor: default; }
+.foms-ps__btn--primary { border-color: #1f4fd1; background: #1f4fd1; color: #fff; }
+.foms-ps__btn--danger { border-color: #dc2626; color: #dc2626; }
+.foms-ps__payform { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 6px 0; }
+.foms-ps__payform label { display: grid; gap: 2px; }
+/* max-width: 찾기 칸(input)은 flex 최소 폭이 제 글자 20자 폭이라, 글자 150% · 화면 130% 폰에서 칸 438px 가 줄 343px 를
+   넘어 화면이 옆으로 밀렸다(문서 폭 461px). 줄 폭까지만 — 줄보다 좁던 칸은 그대로다. */
+.foms-ps__grow { flex: 1 1 200px; max-width: 100%; }

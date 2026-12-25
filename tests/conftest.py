@@ -1,5 +1,7 @@
 """Pytest fixtures for FOMS (NEXT-003)."""
 import os
+import time
+
 import pytest
 import werkzeug.security as _werkzeug_security
 from werkzeug.security import generate_password_hash
@@ -363,6 +365,21 @@ def _schema():
         engine=engine,
     )
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def _still_area_switches():
+    """시험마다 '모두 옛 코드'에서 시작하고, 도중에 구역 스위치를 DB 에서 다시 읽지 않는다.
+
+    서버는 3초마다 한 번 읽는다. 바쁜 컴퓨터에서 시험이 3초를 넘기면 그 한 번이 조회 횟수에 섞여 어쩌다 깨진다.
+    """
+    from foms.platform import area_switch
+
+    kept = area_switch.REMEMBER_SECONDS, area_switch._remembered
+    area_switch.REMEMBER_SECONDS = 3600.0
+    area_switch._remembered = area_switch.Remembered(time.monotonic(), {})
+    yield
+    area_switch.REMEMBER_SECONDS, area_switch._remembered = kept
 
 
 @pytest.fixture(autouse=True)

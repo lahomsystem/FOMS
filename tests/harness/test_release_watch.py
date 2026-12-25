@@ -213,6 +213,12 @@ def test_check_fails_when_a_predeploy_step_is_missing(server: FakeServer) -> Non
     assert release_watch.main(["--target", "staging", "check"]) == 1
 
 
+def test_check_passes_when_only_the_first_line_was_lost(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    server.logs.remove("[preflight_env] 끝")
+    assert release_watch.main(["--target", "staging", "check"]) == 0
+    assert "[preflight_env] 기록만 빠짐" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(("lines", "image", "expected"), [
     (["[nightly] done steps=18 failed=none"], NEW, 0),
     (["[nightly] done steps=18 failed=purge_audit_logs"], NEW, 1),

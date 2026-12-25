@@ -26,11 +26,11 @@ from foms.services.notifications.installer_notice_text import (
     pay_inquiry_title,
     pay_inquiry_url,
 )
-from foms.services.notifications.installer_pay_inquiry_notice import notify_inquiry_answered, notify_inquiry_created
+from tests.support.crew_pay_paths import notify_inquiry_answered, notify_inquiry_created
 from foms.services.notifications.link_target import KNOWN_TYPES, notification_target
 from foms.services.notifications.muted_teams import push_exempt
 from foms.services.notifications.type_catalog import DEFAULT_P1_TYPES
-from foms.services.installer_pay.settings import SETTINGS_KEY
+from tests.support.crew_pay_paths import SETTINGS_KEY
 from models import Notification, NotificationPushSubscription, NotificationUserState, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 from tests.support.session_login import login_user

@@ -16,8 +16,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.cs_agent import metrics, report, staff_alert
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import metrics, report, settings as st, staff_alert
 from foms.services.notifications import push_sender
 from models import (
     CsAgentMessage, CsAgentTurn, Notification, NotificationPushSubscription, PartnerOrg, SystemSetting, User,

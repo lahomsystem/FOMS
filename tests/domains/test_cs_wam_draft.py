@@ -14,7 +14,7 @@ import json
 import pytest
 
 from foms.services import channel_memo
-from foms.services.cs_agent import wam_functions
+from tests.support.assistant_paths import wam_functions
 
 _KEY_HEX = "cd" * 32
 _CHANNEL_ID = "chan-wam-501"

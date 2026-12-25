@@ -17,12 +17,12 @@ from foms.services.brain.born_links import OUT, parse
 from foms.services.brain.constants import MERGE_ACTION
 from foms.services.brain.proposals import IMPORT_PROPOSER, Proposer, propose_create
 from foms.services.brain.store import current_link
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent import handoff_learning_orphans as orph
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, LINK_FIELD
-from foms.services.cs_agent.handoff_learning_gates import AGENT, _doc_values
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import WIDE_TYPES
+from tests.support.assistant_paths import (
+    _doc_values, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl,
+    handoff_learning_gates_AGENT as AGENT, handoff_learning_link as link, handoff_learning_orphans as orph,
+    LINK_FIELD, read_settings,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import on
 from tests.domains.test_cs_learn_link import (  # noqa: F401 — world 는 fixture
@@ -224,7 +224,7 @@ def test_a_widened_item_is_linked_through_the_same_path(world):
 
 def test_widened_types_are_a_superset_and_do_not_touch_the_old_set():
     assert link.SOURCE_TYPES == ("fact", "policy", "situation", "build_rule")
-    assert set(link.SOURCE_TYPES) < set(link.WIDE_TYPES) and "price_rule" not in link.WIDE_TYPES
+    assert set(link.SOURCE_TYPES) < set(WIDE_TYPES) and "price_rule" not in WIDE_TYPES
     assert link.MAX_ITEMS == 20 and link.WIDE_ITEMS + link.OPEN_ITEMS <= link.MAX_ITEMS  # 한 번 부르기 몫은 그대로
 
 

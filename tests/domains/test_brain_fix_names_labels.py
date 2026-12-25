@@ -30,8 +30,7 @@ from foms.services.brain.schemas import (
     CHOICE_LABELS, SPEC_BASES, TYPE_SCHEMAS, choice_label, key_fields,
 )
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent.photo_learning import AGENT as LEARN_AGENT
-from foms.services.cs_agent.quote_brain import DOORS, HANDLES
+from tests.support.assistant_paths import DOORS, HANDLES, photo_learning_AGENT as LEARN_AGENT
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import create, link, person
