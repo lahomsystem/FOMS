@@ -50,13 +50,15 @@ PROFILE = AreaProfile(
         Shot("cancel", "취소 창", (house(7), click("#wb-cancel"))),
         Shot("reject", "반품 거부 창", (house(14), click("#wb-return-reject"))),
         Shot("dispatch", "발송 창", (house(97), click("#wb-dispatch"))),
-        Shot("bulk", "한꺼번에 처리하는 창", (go("/admin/naver-ingest/triage"), *BULK)),
+        Shot("picked", "한 집을 고름", (go("/admin/naver-ingest/triage"), BULK[0])),
+        Shot("bulk", "한꺼번에 처리하는 창", (BULK[1],)),
         Shot("strip", "실측 화면의 발송 띠", (go("/erp/measurement"), STRIP))),
     phone_shots=(
         FIRST,
         Shot("confirm", "아래 막대로 연 창", (house(1), click("#wb-layer-primary"))),
         Shot("dispatch", "발송 창", (house(97), click("#wb-layer-primary"))),
-        Shot("bulk", "한꺼번에 처리하는 창", (go("/admin/naver-ingest/triage"), *BULK)),
+        Shot("picked", "한 집을 고름", (go("/admin/naver-ingest/triage"), BULK[0])),
+        Shot("bulk", "한꺼번에 처리하는 창", (BULK[1],)),
         Shot("strip", "실측 화면의 발송 띠", (go("/erp/measurement"), STRIP))),
     presses=(
         house(1), click("#wb-create"), CLOSE, click("#wb-confirm"), CLOSE, click(".wb-attach[data-relation=ADDON]"),
