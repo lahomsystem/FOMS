@@ -149,6 +149,8 @@ test('다음 쪽이 없으면 지켜보지 않고, 같은 목록은 한 번만 �
 
 /** happy-dom 은 자리를 재지 않으므로 숨은 것인지를 시험이 정한다. */
 async function openWithFocus(html: string, hidden: string): Promise<{ moved: string[] }> {
+  // 앞 시험이 화면을 열며 건 0.32초 기다림이 이 시험 안에서 울리지 않게, 다 끝난 다음 시작한다.
+  await new Promise((done) => setTimeout(done, 340));
   vi.useFakeTimers();
   const moved: string[] = [];
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
