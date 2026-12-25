@@ -19,9 +19,9 @@ import foms.api.drawing.erp_orders_drawing as transfer_api
 from db import db_session
 from foms.services import construction_dashboard_display as cons
 from foms.services import erp_mobile_order_display as mob
-from foms.services.partners.drawing_list_thumbs import saved_drawing_thumbs
 from foms.services.production_sheet_view import _prod_sheet_drawing_files, _prod_sheet_drawing_thumb
 from models import Order, User
+from tests.support.partner_portal_paths import saved_drawing_thumbs
 
 ROOT = Path(__file__).resolve().parents[2]
 _KEY = "orders/41/drawing_wizard/exports/sheet-1.png"

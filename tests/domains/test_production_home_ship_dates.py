@@ -18,7 +18,6 @@ from itertools import count
 from db import db_session
 from foms.services import production_home_read_model as home_read_model
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.partners.schedule_request import pending_request_ids_by_date
 from foms.services.production.drawing_arrival import attach_drawing_arrival, drawing_deadline
 from foms.services.production.late_rule import production_late_level
 from foms.services.production.part_screen import morning_chip
@@ -39,6 +38,7 @@ from foms.services.production_home_read_model import build_production_home, prod
 from foms.services.shipment_dashboard_helpers import extract_all_construction_dates
 from models import Order, PartnerOrg, ProductionPartMark
 from tests.support import production_words_home as home_words
+from tests.support.partner_portal_paths import pending_request_ids_by_date
 from tests.support.production_find import pane_of
 from tests.support.production_open_home import PC, open_home
 from tests.support.production_open_sheet import open_sheet

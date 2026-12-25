@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.services.partners.measure_ready import drawing_request_missing
 from models import Notification, Order, OrderEvent, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -22,6 +21,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     world,
 )
 from tests.security.test_partner_channel_push import channel  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import drawing_request_missing
 
 ROOT = Path(__file__).resolve().parents[2]
 _PRE = {**_PAYLOAD, "measured_on": "2099-11-13",

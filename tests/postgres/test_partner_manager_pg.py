@@ -14,10 +14,13 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from foms.services.partners.manager import change_partner_order_manager, set_partner_user_phone
-from foms.services.partners.orders import create_partner_order
 from models import OrderAssignment, PartnerOrg, User
 from tests.postgres._helpers import time_suffix as _suffix
+from tests.support.partner_portal_paths import (
+    change_partner_order_manager,
+    create_partner_order,
+    set_partner_user_phone,
+)
 
 
 def _partner(session: Session, org: PartnerOrg, name: str, phone: str) -> User:

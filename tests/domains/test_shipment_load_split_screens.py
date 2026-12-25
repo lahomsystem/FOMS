@@ -180,12 +180,12 @@ def test_templates_gate_every_spot_with_no_output_when_absent():
 
 def test_partner_shipment_tab_has_no_load_split():
     """협력사는 상차하지 않는다 — 협력사 출고 탭 줄 · 템플릿에 상차 줄이 없다."""
-    from foms.services.partners import shipment_board
+    from tests.support.partner_portal_paths import shipment_board_module
 
-    src = Path(shipment_board.__file__).read_text(encoding="utf-8")
+    src = Path(shipment_board_module.__file__).read_text(encoding="utf-8")
     assert "load_split" not in src and "shipment_load_text" not in src
     for tpl in (ROOT / "templates").rglob("*.html"):
-        if "partner" in tpl.as_posix():
+        if "partner" in tpl.relative_to(ROOT).as_posix():
             text = tpl.read_text(encoding="utf-8")
             assert "load_split" not in text and "load_text" not in text, tpl
 

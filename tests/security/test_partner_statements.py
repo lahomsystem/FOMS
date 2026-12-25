@@ -11,13 +11,12 @@ from copy import deepcopy as copy_deepcopy
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.partners.item_options import confirm_partner_options
-from foms.services.partners.price_list import save_price_list
-from foms.services.partners.statement_view import korean_amount
-from foms.services.partners.statement_profile import doc_prefix_for, load_profile
 from models import Order, OrderItemOption, PartnerStatement, SecurityLog, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, _user, world  # noqa: F401
 from tests.security.test_partner_item_options import SHEET, _item, priced  # noqa: F401 — 단가표 판 준비물 재사용
+from tests.support.partner_admin_paths import doc_prefix_for, load_profile, save_price_list
+from tests.support.partner_bills_paths import korean_amount
+from tests.support.partner_portal_paths import confirm_partner_options
 
 API = "/api/partner-statements"
 
@@ -124,7 +123,7 @@ def test_issued_values_survive_new_price_list_and_revision_voids_old(app, priced
     issued = client.post(f"{API}/{data['id']}/issue", json={"version": data["version"]}).get_json()["data"]
     cheaper = {**SHEET, "categories": [dict(c, rows=[dict(r, cells=[r["cells"][0], 1]) for r in c["rows"]])
                                        for c in SHEET["categories"]]}
-    from foms.services.partners.price_list import active_price_list
+    from tests.support.partner_admin_paths import active_price_list
     save_price_list(db_session, priced["org_a"], cheaper, label="12월판", effective_from="2026-11-01",
                     base_id=active_price_list(db_session, priced["org_a"]).id, user_id=None)
     db_session.commit()

@@ -8,9 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from db import db_session
-from foms.services.partners.notices import create_partner_notice, pending_partner_notices
 from models import Notification, NotificationUserState, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import create_partner_notice, pending_partner_notices
 
 ROOT = Path(__file__).resolve().parents[2]
 

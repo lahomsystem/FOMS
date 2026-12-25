@@ -11,11 +11,11 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.notifications import push_sender
-from foms.services.partners import statement_reminder as reminder
 from models import Notification, Order
 from tests.security.partner_fixtures import _PAYLOAD, _create, world  # noqa: F401
 from tests.security.test_partner_item_options import _item, priced  # noqa: F401
 from tests.security.test_partner_statements import API, _confirmed_order, _cs, _draft
+from tests.support.partner_bills_paths import REMINDER_NOTIFICATION_TYPE, remind_unissued_partner_statements
 
 NOW = datetime.datetime(2026, 11, 9, 9, 5, tzinfo=datetime.timezone(datetime.timedelta(hours=9)))
 
@@ -35,7 +35,7 @@ def _bare_order(app, w, date: str) -> int:
 
 def _due_ids():
     return sorted(n.order_id for n in db_session.query(Notification).filter(
-        Notification.notification_type == reminder.NOTIFICATION_TYPE).all())
+        Notification.notification_type == REMINDER_NOTIFICATION_TYPE).all())
 
 
 def test_reminds_unissued_once_per_order_after_nine(app, priced):
@@ -48,26 +48,26 @@ def test_reminds_unissued_once_per_order_after_nine(app, priced):
     data = _draft(client, issued)
     assert client.post(f"{API}/{data['id']}/issue", json={"version": data["version"]}).status_code == 200
 
-    early = reminder.remind_unissued_partner_statements(db_session, now=NOW.replace(hour=8, minute=59))
+    early = remind_unissued_partner_statements(db_session, now=NOW.replace(hour=8, minute=59))
     assert early["reminded"] == 0 and _due_ids() == []
 
-    got = reminder.remind_unissued_partner_statements(db_session, now=NOW)
+    got = remind_unissued_partner_statements(db_session, now=NOW)
     db_session.commit()
     assert got["checked"] == 2 and got["reminded"] == 2
     assert _due_ids() == sorted([tomorrow, no_options])
     assert far not in _due_ids() and old not in _due_ids() and issued not in _due_ids()
     note = db_session.query(Notification).filter(Notification.order_id == tomorrow,
-                                             Notification.notification_type == reminder.NOTIFICATION_TYPE).one()
+                                             Notification.notification_type == REMINDER_NOTIFICATION_TYPE).one()
     assert note.target_team == "CS" and "내일 출고(11월 10일)" in note.message
 
-    again = reminder.remind_unissued_partner_statements(db_session, now=NOW + datetime.timedelta(hours=2))
+    again = remind_unissued_partner_statements(db_session, now=NOW + datetime.timedelta(hours=2))
     db_session.commit()
     assert again["reminded"] == 0 and len(_due_ids()) == 2
 
 
 def test_new_ship_date_reminds_again(app, priced):
     oid = _bare_order(app, priced, "2026-11-10")
-    reminder.remind_unissued_partner_statements(db_session, now=NOW)
+    remind_unissued_partner_statements(db_session, now=NOW)
     db_session.commit()
     order = db_session.get(Order, oid)
     sd = dict(order.structured_data)
@@ -75,10 +75,10 @@ def test_new_ship_date_reminds_again(app, priced):
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
-    got = reminder.remind_unissued_partner_statements(db_session, now=NOW)
+    got = remind_unissued_partner_statements(db_session, now=NOW)
     db_session.commit()
     assert got["reminded"] == 1 and _due_ids() == [oid, oid]
 
 
 def test_due_type_gets_phone_push():
-    assert reminder.NOTIFICATION_TYPE in push_sender._DEFAULT_P1_TYPES
+    assert REMINDER_NOTIFICATION_TYPE in push_sender._DEFAULT_P1_TYPES

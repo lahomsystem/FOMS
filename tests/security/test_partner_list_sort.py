@@ -10,7 +10,6 @@ import re
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.partners.list_view import date_cell, pick_sort
 from models import Order, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -20,6 +19,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     quiet_push,
     world,
 )
+from tests.support.partner_portal_paths import date_cell, pick_sort
 
 
 def _order(app, partner, name, *, date=None, drawing_at=None, status=None, stage=None):

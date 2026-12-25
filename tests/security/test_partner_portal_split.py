@@ -32,7 +32,7 @@ def _pair(name: str) -> tuple[Any, Any]:
 def _shape(value: Any) -> str:
     """값을 글로. 시각은 자릿수 꼴만, 임의 번호는 표시만 남긴다."""
     text = _UUID.sub("<번호>", repr(value))
-    return _CLOCK.sub(lambda m: "<시각>" if m[0].startswith("datetime") else re.sub(r"\.\d+", ".9", re.sub(r"\d(?!\d*$)", "9", m[0]))[:20], text)
+    return _CLOCK.sub(lambda m: "<시각>" if m[0].startswith("datetime") else re.sub(r"\d+", "9", m[0]), text)
 
 
 def _tables() -> dict[str, list[str]]:

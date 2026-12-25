@@ -13,10 +13,10 @@ from html import unescape
 from pathlib import Path
 
 from db import db_session
-from foms.services.partners.notices import create_partner_notice
 from models import Notice, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.partner_portal_paths import create_partner_notice
 
 ROOT = Path(__file__).resolve().parents[2]
 

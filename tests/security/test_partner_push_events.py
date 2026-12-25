@@ -11,8 +11,6 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.services.partners.notify as partner_notify
-import foms.services.partners.notify_listeners as partner_listeners
 from db import db_session
 from foms.services.notifications.partner_push import (
     PARTNER_AS_VISIT,
@@ -26,14 +24,14 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _to_stage,
     world,
 )
+from tests.support.partner_portal_paths import notify_partner_construction_done, patch_all
 
 
 @pytest.fixture
 def pushes(monkeypatch):
     sent: list[int] = []
     record = lambda nid, db=None: sent.append(nid)  # noqa: E731
-    monkeypatch.setattr(partner_notify, "enqueue_push_for_notification", record)
-    monkeypatch.setattr(partner_listeners, "enqueue_push_for_notification", record)
+    patch_all(monkeypatch, "partner_push", record)
     return sent
 
 
@@ -95,7 +93,7 @@ def test_as_visit_saved_from_as_screen_notifies_partner_staff(app, world, pushes
 def test_construction_done_notifies_and_is_wired_after_commit(app, world, pushes):
     order_id = _order(app, world["partner_a"])
     _to_stage(order_id, "CS")
-    assert partner_notify.notify_partner_construction_done(db_session, db_session.get(Order, order_id)) == 2
+    assert notify_partner_construction_done(db_session, db_session.get(Order, order_id)) == 2
     assert all("시공이 끝났습니다" in r.message for r in _rows(order_id, PARTNER_CONSTRUCTION_DONE))
     # 연결: 시공 완료 라우트가 커밋 직후 부른다(라우트 시험은 시공 증빙 준비가 커서 연결만 고정).
     src = Path("foms/api/construction/orders.py").read_text(encoding="utf-8")

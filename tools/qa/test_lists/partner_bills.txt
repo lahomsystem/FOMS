@@ -1,0 +1,19 @@
+# 협력사 거래명세서 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_list_thumb_more_slots.py
+tests/domains/test_notification_link_focus_1218.py
+tests/domains/test_partner_areas.py
+tests/domains/test_partner_price_list.py
+tests/domains/test_partner_statement_calc.py
+tests/domains/test_partner_kept_shapes.py
+tests/domains/test_partner_wall.py
+tests/security/test_freelancer_gate.py
+tests/security/test_partner_bills_split.py
+tests/security/test_partner_gate.py
+tests/security/test_partner_option_correct.py
+tests/security/test_partner_option_fill.py
+tests/security/test_partner_option_review.py
+tests/security/test_partner_payments.py
+tests/security/test_partner_statement_portal.py
+tests/security/test_partner_statement_reminder.py
+tests/security/test_partner_statements.py
+tests/security/test_partner_width_presets.py

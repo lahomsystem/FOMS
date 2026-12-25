@@ -12,9 +12,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.partners.shipment_board import partner_shipment_board
 from models import Order, OrderScheduleDate, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_portal_paths import partner_shipment_board
 
 _TODAY = datetime.date(2026, 11, 12)
 

@@ -10,7 +10,6 @@ import re
 
 import pytest
 
-import foms.web.partner as partner_web
 from db import db_session
 from models import User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
@@ -19,6 +18,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _to_confirm,
     world,
 )
+from tests.support.partner_portal_paths import patch_target
 
 _NAMES = re.compile(r"data-pp-product-names='([^']*)'")
 _CATALOG = [
@@ -32,7 +32,7 @@ _CATALOG = [
 
 @pytest.fixture
 def catalog(monkeypatch):
-    monkeypatch.setattr(partner_web, "load_products", lambda: list(_CATALOG))
+    monkeypatch.setattr(*patch_target("load_products"), lambda: list(_CATALOG))
 
 
 def _html(app, user_id, path) -> str:
@@ -73,7 +73,7 @@ def test_product_list_carries_names_only(app, world, catalog):
 
 
 def test_no_catalog_means_plain_name_field(app, world, monkeypatch):
-    monkeypatch.setattr(partner_web, "load_products", lambda: [])
+    monkeypatch.setattr(*patch_target("load_products"), lambda: [])
     html = _html(app, world["partner_a"], "/partner/orders/new")
     assert "data-pp-product-pick" not in html and "data-pp-product-names" not in html
     assert "erp-spec-picker.js" not in html

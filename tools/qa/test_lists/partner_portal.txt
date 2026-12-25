@@ -1,0 +1,43 @@
+# 협력사 화면 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+# 이름에 partner 가 든 시험은 새로 생겨도 빠지지 않게 별표로 적는다.
+tests/domains/test_partner_*.py
+tests/postgres/test_partner_*.py
+tests/security/test_partner_*.py
+# 이름에는 없지만 협력사 화면의 코드나 글을 쓰는 시험.
+tests/contracts/assets/test_hand_pins.py
+tests/domains/test_alert_entry_partner_screens.py
+tests/domains/test_complete_gate_album_camera.py
+tests/domains/test_construction_undo_1222.py
+tests/domains/test_drawing_mobile_asset_pin_freshness.py
+tests/domains/test_drawing_workbench_pc_dashboard.py
+tests/domains/test_heic_convert.py
+tests/domains/test_items_construction_gate_legacy.py
+tests/domains/test_list_thumb_screens.py
+tests/domains/test_notices_query_count.py
+tests/domains/test_phone_format_same_everywhere.py
+tests/domains/test_production_crit_b_css.py
+tests/domains/test_production_defect_list_tag.py
+tests/domains/test_production_home_ship_dates.py
+# test_request_body_limits.py 는 여기 넣지 않는다. 읽히는 순간 앱에 시험용 주소를 더해 test_new_areas 가 빨개진다. 따로 돌린다.
+tests/domains/test_review_followup_1108.py
+tests/domains/test_schedule_row_kind_surfaces.py
+tests/domains/test_separate_install_calendars_1203.py
+tests/domains/test_shipment_date_button_as_count_1201.py
+tests/domains/test_shipment_load_split_screens.py
+tests/domains/test_shipment_tablet_partner_drop.py
+tests/domains/test_upload_compression_surface_contracts.py
+tests/domains/test_upload_screens_coverage.py
+tests/domains/test_upload_screens_other_real_browser.py
+tests/domains/test_upload_shrink_real_browser.py
+tests/domains/test_wording_timeline_revision_1127.py
+tests/security/test_freelancer_gate.py
+tests/security/test_freelancer_order_scope.py
+tests/security/test_notices_api.py
+tests/security/test_notices_photo_screens.py
+tests/security/test_notices_screens.py
+tests/security/test_viewer_schedule_guard.py
+# 직원이 시공일을 바꾸면 협력사에 알리는 곳을 함께 도는 시험.
+tests/domains/test_erp_actions_core_runners.py
+tests/domains/test_graft_char_assign_draftsman.py
+tests/domains/test_graft_char_measurement_date.py
+tests/domains/test_graft_char_quest_approve.py

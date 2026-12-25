@@ -276,7 +276,7 @@ def test_staff_list_marks_partner_orders_only(app, world):
 
 
 def test_admin_counts_skip_deleted(app, world):
-    from foms.services.partners.orgs import list_partner_orgs_with_users
+    from tests.support.partner_admin_paths import list_partner_orgs_with_users
 
     keep = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     gone = _create(app, world["partner_a"]).get_json()["data"]["order_id"]

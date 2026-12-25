@@ -12,7 +12,6 @@ import uuid
 
 from db import db_session
 from foms.services.orders.item_identity import resolve_active_item_id
-from foms.services.partners.view import build_partner_order_view
 from foms.web.orders.edit import _build_erp_order_bootstrap
 from models import Notification, Order, OrderAttachment, SecurityLog, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
@@ -25,6 +24,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _send_first_drawing,
 )
 from tests.support.order_sd_patch import patch_sd as _patch_sd
+from tests.support.partner_portal_paths import build_partner_order_view
 
 _ITEMS = [
     {"product_name": "안방 붙박이장", "spec_rows": [{"spec_width": "5700(2402+1864+1434)", "spec_depth": "600",

@@ -11,11 +11,9 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.services.partners.notify as partner_notify
 from db import db_session
 from foms.services.notifications import push_sender
 from foms.services.notifications.partner_push import PARTNER_DRAWING_READY
-from foms.services.partners.order_list import partner_list_filters, partner_order_board
 from models import Notification, NotificationPushSubscription, Order, PartnerOrg, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -26,6 +24,12 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _user,
     world,
 )
+from tests.support.partner_portal_paths import (
+    notify_partner_staff,
+    partner_list_filters,
+    partner_order_board,
+    patch_target,
+)
 
 _WRITE = {"X-FOMS-Notification-Write": "1"}
 
@@ -33,7 +37,8 @@ _WRITE = {"X-FOMS-Notification-Write": "1"}
 @pytest.fixture
 def pushes(monkeypatch):
     sent: list[int] = []
-    monkeypatch.setattr(partner_notify, "enqueue_push_for_notification", lambda nid, db=None: sent.append(nid))
+    for reader in ("partner_push@portal", "partner_push@staff_screens"):
+        monkeypatch.setattr(*patch_target(reader), lambda nid, db=None: sent.append(nid))
     return sent
 
 
@@ -61,13 +66,13 @@ def test_notify_goes_to_every_active_staff_of_that_company_only(app, world, push
     order_id = _order(app, world["partner_a"])
     _user(role="PARTNER", team=None, org=db_session.get(PartnerOrg, world["org_a"]), name="꺼진 직원", is_active=False)
     order = db_session.get(Order, order_id)
-    assert partner_notify.notify_partner_staff(db_session, order, PARTNER_DRAWING_READY) == 2
+    assert notify_partner_staff(db_session, order, PARTNER_DRAWING_READY) == 2
     rows = _partner_rows(order_id)
     assert {r.target_user_id for r in rows} == {world["partner_a"], world["partner_a2"]}
     assert all("홍*동 고객" in r.message and "서울시" not in r.message for r in rows)  # 이름 가림 · 주소 없음
     assert sorted(pushes) == sorted(r.id for r in rows)
     # 같은 일을 곧바로 다시 → 만들지 않는다.
-    assert partner_notify.notify_partner_staff(db_session, db_session.get(Order, order_id), PARTNER_DRAWING_READY) == 0
+    assert notify_partner_staff(db_session, db_session.get(Order, order_id), PARTNER_DRAWING_READY) == 0
 
 
 def test_non_partner_order_gets_no_partner_notification(app, world, pushes):
@@ -75,7 +80,7 @@ def test_non_partner_order_gets_no_partner_notification(app, world, pushes):
     order = db_session.get(Order, order_id)
     order.partner_org_id = None
     db_session.commit()
-    assert partner_notify.notify_partner_staff(db_session, order, PARTNER_DRAWING_READY) == 0
+    assert notify_partner_staff(db_session, order, PARTNER_DRAWING_READY) == 0
     assert _partner_rows(order_id) == [] and pushes == []
 
 

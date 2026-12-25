@@ -15,10 +15,10 @@ import re
 import pytest
 
 from db import db_session
-from foms.services.partners.item_options import ItemOptionsError, clean_item_options, options_summary, pick_lists
-from foms.services.partners.price_list import save_price_list
 from models import Order, OrderItemOption, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.partner_admin_paths import save_price_list
+from tests.support.partner_portal_paths import ItemOptionsError, clean_item_options, options_summary, pick_lists
 
 
 def _row(key, name, price, *, role="option", kind="count", unit="개", pick=None, only=None, pickable=True, cond=None):
