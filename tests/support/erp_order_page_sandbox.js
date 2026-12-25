@@ -124,7 +124,7 @@ function makeServer(change = {}) {
                 const base = server.version;
                 const kind = JSON.parse(body).push_kind;
                 server.calls.push("PUSH");
-                server.edit((sd) => { sd[kind === "as" ? "channeltalk_push_as" : "channeltalk_push"] = { pushed: true }; });
+                server.edit((sd) => { sd[kind === "as" ? "channeltalk_push_as" : "channeltalk_push"] = { pushed: true, message_id: `m${base}` }; });
                 return [200, { success: true, base_mutation_version: base, mutation_version: server.version }];
             }
             if (url.includes("/erp/draft")) return [200, { success: true, ...server.answerDraft(url, body && JSON.parse(body)) }];
@@ -197,7 +197,7 @@ async function openOrder({ server = makeServer(), browser = new Map(), products 
         setTimeout(run, wait = 0) { timers.push({ id: ++lastTimer, at: now + wait, run }); return lastTimer; },
         clearTimeout(id) { timers = timers.filter((one) => one.id !== id); },
         async fetch(url, options = {}) {
-            if (server.meanwhile) await server.meanwhile(`${options.method || "GET"} ${url}`);
+            if (server.meanwhile) await server.meanwhile(`${options.method || "GET"} ${url}`, options);
             const [status, body] = server.answer(url, options);
             return { status, ok: status < 400, json: async () => copy(body) };
         },
