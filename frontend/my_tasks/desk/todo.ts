@@ -42,7 +42,7 @@ function picture(act: 'zoom' | 'as-zoom', id: number, name: string, files: reado
     aria-label="${name} 도면${many} 크게 보기"><span class="dwrd-pen-thumb mytask-pen-thumb"><img src="${first.thumb}" alt=""></span></button>`;
 }
 
-function orderLink(id: number, isAs = false): Html {
+export function orderLink(id: number, isAs = false): Html {
   return html`<a class="dwrd-ab dwrd-ab--open mytask-desk-order" href="${orderAddress(id, 'desk', isAs)}">주문 열기</a>`;
 }
 
@@ -65,6 +65,15 @@ function asRow(row: AsDrawing, today: string): Html {
   });
 }
 
+function confirmButtons(row: Confirm): Html {
+  return buttons(row.id, isSentOnce(row) ? SENT : UNSENT, row.can, NOT_MINE);
+}
+
+/** 내 일정에서 고객 컨펌을 기다리는 줄에 붙이는 작은 그림과 단추. */
+export function confirmTools(row: Confirm): { picture: Html; buttons: Html } {
+  return { picture: picture('zoom', row.id, row.name, row.files), buttons: confirmButtons(row) };
+}
+
 function confirmRow(row: Confirm, today: string): Html {
   const due = row.due ? `시공 ${dayAndLeft(row.due, today)}` : '시공일 미정';
   return item({
@@ -73,7 +82,7 @@ function confirmRow(row: Confirm, today: string): Html {
     line: dotted(row.round, html`<span class="dwrd-due">${due}</span>`),
     text: row.sub,
     picture: picture('zoom', row.id, row.name, row.files),
-    actions: html`${orderLink(row.id)}${buttons(row.id, isSentOnce(row) ? SENT : UNSENT, row.can, NOT_MINE)}`,
+    actions: html`${orderLink(row.id)}${confirmButtons(row)}`,
   });
 }
 

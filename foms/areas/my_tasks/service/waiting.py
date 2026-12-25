@@ -21,7 +21,7 @@ from foms.services.orders.as_drawing import (
 )
 from models import Order
 
-__all__ = ["waiting"]
+__all__ = ["drawing_start", "waiting"]
 
 _AS_BEING_DRAWN = (STATUS_WAITING, STATUS_IN_PROGRESS, STATUS_RETURNED)
 
@@ -77,7 +77,7 @@ def _works(got: Gathered, one: MineOrder, order: Order | None, today: str) -> li
     days, works = got.days[one.id], []
     if being_drawn(one):
         due = near_day(days.construction, today)
-        works.append(_Work("construction", due, _drawing_start(one, order)))
+        works.append(_Work("construction", due, drawing_start(one, order)))
     now_round = open_as_round(order) if one.as_open else None
     if now_round is not None and now_round.get("status") in _AS_BEING_DRAWN:
         asked = parse_datetime_utc(last_request(now_round.get("history")).get("at"))
@@ -86,7 +86,7 @@ def _works(got: Gathered, one: MineOrder, order: Order | None, today: str) -> li
     return works
 
 
-def _drawing_start(one: MineOrder, order: Order) -> datetime.datetime | None:
+def drawing_start(one: MineOrder, order: Order) -> datetime.datetime | None:
     """원래 도면을 다시 그리기 시작한 시각. 알 수 없으면 지금 단계가 된 시각으로 본다."""
     doc = order.structured_data
     start = None
