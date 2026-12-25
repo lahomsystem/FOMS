@@ -4,13 +4,31 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, List, Mapping, Optional
+from dataclasses import dataclass
+from typing import Any, Callable, List, Mapping, Optional, Union
 
-from flask import current_app, jsonify, request, session
 from sqlalchemy.orm import Session
 
+from foms.areas.order_rules.service.draft_guard import draft_not_promoted_body, is_unpromoted_draft
+from foms.areas.order_rules.service.items_construction_gate import (
+    ItemsConstructionOpen,
+    items_gate_blocks,
+    items_open_bulk_body,
+    items_open_response,
+    order_stage,
+)
+from foms.areas.order_rules.service.logistics_overlay import close_logistics_before_main
+from foms.areas.order_rules.service.mutation import (
+    MAX_RESOURCES,
+    MutationResult,
+    RevisionError,
+    execute_order_mutation,
+)
+from foms.areas.order_rules.service.stage_moves import AS_OVERLAY_BLOCK_MESSAGE, OVERRIDE_ALLOWED_ROLES
+from foms.areas.order_rules.service.stage_override import apply_stage_override
 from foms.areas.order_stage.queries.override import _audit_stage_override_status
 from foms.areas.order_stage.service.admin_override import (
+    Answer,
     admin_override_error,
     log_admin_override_denied,
     resolve_admin_override,
@@ -27,191 +45,120 @@ from foms.areas.order_stage.service.override_targets import (
     split_override_targets,
 )
 from foms.core.auth import log_access
-from foms.core.db import get_db
-from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
-from foms.services.orders.items_construction_gate import (
-    ItemsConstructionOpen,
-    items_gate_blocks,
-    items_open_bulk_body,
-    items_open_response,
-    order_stage,
-)
-from foms.services.orders.logistics_overlay import close_logistics_before_main
-from foms.services.orders.revision import MAX_RESOURCES, RevisionError, execute_order_mutation
-from foms.services.orders.stage_override import AS_OVERLAY_BLOCK_MESSAGE, OVERRIDE_ALLOWED_ROLES, apply_stage_override
 from models import Order, User
 
 #: override mutation 의 receipt idempotency scope 문자열(POLICY_REGISTRY 무관 — REV-00 receipt
 #: scope 구성요소일 뿐; auth 게이트는 아래 role 검사가 담당).
 STAGE_OVERRIDE_POLICY_ID = "STAGE_OVERRIDE"
 
+#: ``(본문, 상태 번호)``. 머리글을 함께 보내는 성공 답에는 셋째 칸이 붙는다.
+Reply = Union[Answer, tuple[dict[str, Any], int, dict[str, str]]]
 
-def stage_override_response(order_id: int):
-    """POST /api/orders/<id>/workflow/stage-override 핸들러."""
-    db = get_db()
-    try:
-        user_id = session.get("user_id")
-        user = db.query(User).filter(User.id == user_id).first() if user_id else None
-        if not user:
-            return jsonify({"success": False, "error": "로그인이 필요합니다."}), 401
-        role = str(getattr(user, "role", "") or "").strip().upper()
-        if role not in OVERRIDE_ALLOWED_ROLES:
-            return _json_error("단계 강제 변경은 ADMIN/MANAGER만 가능합니다.", 403)
 
-        data = request.get_json(silent=True) or {}
-        if data.get("confirm") is not True:
-            return _json_error("confirm: true 가 필요합니다.", 400)
+@dataclass(frozen=True)
+class _Ask:
+    """들어온 사람과 본문을 확인한 강제 변경 요청. 단건과 일괄이 함께 쓴다."""
 
-        # 권한 축 판정은 업무 게이트보다 먼저 — 비관리자가 정확한 오답(403)을 받는다.
-        err = admin_override_error(user, data)
-        if err is not None:
-            log_admin_override_denied(
-                db, order_id=order_id, gate=err[0].get_json().get("code", ""),
-                route="orders.stage_override", user=user,
-            )
-            return err
-        override = resolve_admin_override(user, data)
+    user: User
+    data: Mapping[str, Any]
+    to_stage: str
+    reason: str
+    override: Any
 
-        to_stage = str(data.get("to_stage") or "")
-        reason = str(data.get("reason") or "")
+    @property
+    def user_name(self) -> str:
+        """기록에 남길 이름."""
+        return str(getattr(self.user, "name", "") or "")
 
-        # optional If-Match(mutation_version) 낙관 잠금 — 형식 오류는 삼키지 않고 400.
-        expected_version, if_match_ok = parse_if_match(request.headers.get("If-Match"))
-        if not if_match_ok:
-            return jsonify({"success": False, "error": "If-Match 형식이 올바르지 않습니다."}), 400
-        expected_versions: Optional[Mapping[int, int]] = (
-            {order_id: expected_version} if expected_version is not None else None
+    @property
+    def close_items(self) -> bool:
+        """남은 제품도 시공 끝으로 찍고 넘길지 — 화면이 확인을 받고 다시 보낼 때만 켠다."""
+        return self.data.get("close_remaining_items") is True
+
+
+@dataclass(frozen=True)
+class _BulkPick:
+    """일괄 요청의 주문을 옮길 것과 까닭별로 뺀 것으로 나눈 결과."""
+
+    change: list[Order]
+    skipped_same: list[int]
+    skipped_as: list[dict[str, Any]]
+    skipped_draft: list[int]
+    not_found: list[int]
+
+
+def stage_override_response(
+    db: Any, order_id: int, *, user_id: Any, read_payload: Callable[[], Any], if_match: Optional[str]
+) -> Reply:
+    """주문 하나의 단계를 강제로 바꾸고 답을 만든다(커밋 포함).
+
+    Args:
+        read_payload: 요청 본문을 읽는 함수. 권한을 본 뒤에 부른다.
+        if_match: ``If-Match`` 머리글 원문.
+    """
+    ask, refused = _checked_ask(
+        db, user_id, read_payload, order_id=order_id, route="orders.stage_override"
+    )
+    if refused is not None:
+        return refused
+    # 판 번호는 안 보내도 된다. 보냈는데 읽을 수 없으면 넘기지 않고 400.
+    expected_version, readable = parse_if_match(if_match)
+    if not readable:
+        return _json_error("If-Match 형식이 올바르지 않습니다.", 400)
+    order, refused = _movable_order(db, order_id)
+    if refused is not None:
+        return refused
+
+    # AS·삭제·완료 목표는 각자 mutation 을 소유한 서비스가 처리한다(중첩 금지).
+    to_code, kind = classify_override_target(ask.to_stage)
+    if kind is None:
+        return _json_error(BAD_TARGET_MESSAGE, 400)
+    if kind != KIND_MAIN or to_code == "COMPLETED":
+        return extended_single_response(
+            db, order, kind=kind, to_code=to_code, override=ask.override,
+            expected_version=expected_version, data=ask.data, user=ask.user, user_id=user_id,
+            audit_sink=log_access,
         )
+    outcome, results, refused = _execute_override(
+        db, ask, user_id=user_id, order_ids=[order_id], scope_key=f"{STAGE_OVERRIDE_POLICY_ID}:{order_id}",
+        expected_versions={order_id: expected_version} if expected_version is not None else None,
+    )
+    if refused is not None:
+        return refused
+    return _single_override_success(outcome, results[0], user_id)
 
-        order = db.query(Order).filter(Order.id == order_id).first()
-        if not order:
-            return jsonify({"success": False, "error": "주문을 찾을 수 없습니다."}), 404
-        if order.deleted_at is not None or str(order.status or "") == "DELETED":
-            # 삭제된 주문은 강제 변경으로도 되살아나지 않는다(휴지통에서 조용히 사라진다).
-            return jsonify({"success": False, "error": "주문을 찾을 수 없습니다."}), 404
-        if is_unpromoted_draft(order):
-            # 승격 전 초안은 어느 목표로도 못 바꾼다(관리자 뚫기 포함) — 저장(승격)이 먼저다.
-            return jsonify(draft_not_promoted_body(order_id)), 409
 
-        # AS·삭제·완료 목표는 각자 mutation 을 소유한 서비스가 처리한다(중첩 금지).
-        to_code, kind = classify_override_target(to_stage)
-        if kind is None:
-            return jsonify({"success": False, "error": BAD_TARGET_MESSAGE}), 400
-        if kind != KIND_MAIN or to_code == "COMPLETED":
-            return extended_single_response(
-                db, order, kind=kind, to_code=to_code, override=override,
-                expected_version=expected_version, data=data, user=user, user_id=user_id,
-                audit_sink=log_access,
-            )
+def _json_error(message: str, status: int) -> Answer:
+    """표준 실패 답을 만든다."""
+    return {"success": False, "error": message}, status
 
-        scope_hash = hashlib.sha256(
-            f"{STAGE_OVERRIDE_POLICY_ID}:{order_id}".encode("utf-8")
-        ).hexdigest()
-        request_hash = hashlib.sha256(
-            json.dumps(data, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
-        ).hexdigest()
-        captured: dict[str, Any] = {}
 
-        def _mutate(sess: Session, orders: List[Order]) -> Mapping[int, List[str]]:
-            """FOR UPDATE 락 아래(REV-00 세션 · 잠긴 단건)에서 단계 override 를 적용하고 order_id → 무효화할 cache family 를 돌려준다."""
-            o = orders[0]
-            # 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 다음 계산에서 '설치예정'이 되살아난다(2026-12-21).
-            close_logistics_before_main(sess, o, to_stage, actor_id=user_id)
-            payload = apply_stage_override(
-                order=o,
-                to_stage=to_stage,
-                reason=reason,
-                user_id=user_id,
-                db=sess,
-                # 남은 제품 문지기(2단계 N4) — 화면이 확인을 받고 다시 보낼 때만 켠다.
-                close_remaining_items=data.get("close_remaining_items") is True,
-                user_name=str(getattr(user, "name", "") or ""),
-            )
-            release_on_stage_exit(sess, o.id, o.structured_data, from_stage=payload.get("from"), to_stage=payload.get("to"), user_id=user_id, by_name=str(getattr(user, "name", "") or "") or None)
-            captured["payload"] = payload
-            captured["status"] = o.status
-            captured["order"] = o
-            return {o.id: [f"ORDER_DETAIL:{o.id}", "ORDERS_INDEX"]}
+def _checked_ask(
+    db: Any, user_id: Any, read_payload: Callable[[], Any], *, order_id: Optional[int], route: str
+) -> tuple[Optional[_Ask], Optional[Answer]]:
+    """사람 · 본문 · 뚫기 권한을 차례로 본다. ``(요청, 거절 답)`` 가운데 한쪽은 항상 None 이다.
 
-        try:
-            outcome = execute_order_mutation(
-                db,
-                actor_user_id=user_id,
-                policy_id=STAGE_OVERRIDE_POLICY_ID,
-                order_ids=[order_id],
-                expected_versions=expected_versions,
-                scope_hash=scope_hash,
-                request_hash=request_hash,
-                mutation=_mutate,
-            )
-            _audit_stage_override_status(
-                [{"order_id": order_id, "order": captured.get("order"), **captured["payload"]}],
-                user_id,
-            )
-            db.commit()
-        except ItemsConstructionOpen as exc:
-            db.rollback()
-            return items_open_response(exc)
-        except ValueError as exc:
-            # apply_stage_override 검증 실패(무효 전이/빈 사유/동일 단계)는 400.
-            db.rollback()
-            return jsonify({"success": False, "error": str(exc)}), 400
-        except RevisionError as rev:
-            # stale tab(If-Match 불일치) → 409, 미존재 → 404 등.
-            db.rollback()
-            return (
-                jsonify({"success": False, "error": str(rev), "code": rev.error_code}),
-                rev.status_code,
-            )
-
-        payload = captured["payload"]
-        resources = outcome.body.get("resources") or [{}]
-        # 열린 AS 는 단계만 옮기고 order.status 의 AS 표시를 그대로 둔다(잘못 접수한 AS 는 [AS 접수 취소]로 지운다).
-        # 사용자가 "AS 표시가 지워졌다"고 여기지 않게 그 사실을 문장 · 응답으로 남긴다.
-        overlay_kept = str(payload.get("as_overlay_kept") or "").strip()
-        log_access(
-            f"주문 #{order_id} 단계 강제 변경({payload['mode']}): "
-            f"{payload['from']} → {payload['to']} ({payload['reason']})"
-            + (f" · AS 표시 유지({overlay_kept})" if overlay_kept else ""),
-            user_id,
+    권한 판정은 업무 검사보다 먼저 — 관리자가 아닌 사람이 정확한 거절(403)을 받는다.
+    """
+    user, refused = _override_user(db, user_id)
+    if refused is not None:
+        return None, refused
+    data = read_payload() or {}
+    to_stage, reason, refused = _parse_override_payload(data)
+    if refused is not None:
+        return None, refused
+    refused = admin_override_error(user, data)
+    if refused is not None:
+        log_admin_override_denied(
+            db, order_id=order_id, gate=refused[0].get("code", ""), route=route, user=user
         )
-        resp = jsonify(
-            {
-                "success": True,
-                "data": {
-                    "order_id": order_id,
-                    "from": payload["from"],
-                    "to": payload["to"],
-                    "mode": payload["mode"],
-                    "reason": payload["reason"],
-                    "status": captured["status"],
-                    "mutation_version": resources[0].get("resulting_version"),
-                    "mutation_receipt": outcome.read_receipt_id,
-                    "as_overlay_kept": overlay_kept or None,
-                },
-            }
-        )
-        for header, value in outcome.headers.items():
-            resp.headers[header] = value
-        return resp
-    except Exception as exc:
-        db.rollback()
-        current_app.logger.error("stage_override 실패: %s", exc, exc_info=True)
-        return (
-            jsonify({"success": False, "error": f"오류 발생: {exc}"}),
-            500,
-        )
+        return None, refused
+    return _Ask(user, data, to_stage, reason, resolve_admin_override(user, data)), None
 
 
-def _json_error(message: str, status: int):
-    """표준 실패 JSON을 반환한다."""
-    return jsonify({"success": False, "error": message}), status
-
-
-def _override_user(db) -> tuple[Optional[User], Optional[tuple]]:
-    """ADMIN/MANAGER 액터를 확인한다. 실패 시 (None, response)."""
-    user_id = session.get("user_id")
+def _override_user(db: Any, user_id: Any) -> tuple[Optional[User], Optional[Answer]]:
+    """ADMIN/MANAGER 인지 확인한다. ``(사람, 거절 답)`` 가운데 한쪽은 항상 None 이다."""
     user = db.query(User).filter(User.id == user_id).first() if user_id else None
     if not user:
         return None, _json_error("로그인이 필요합니다.", 401)
@@ -221,11 +168,27 @@ def _override_user(db) -> tuple[Optional[User], Optional[tuple]]:
     return user, None
 
 
-def _parse_override_payload(data: Mapping[str, Any]) -> tuple[str, str, Optional[tuple]]:
-    """confirm/to_stage/reason 을 파싱한다. 실패 시 세 번째가 response."""
+def _parse_override_payload(data: Mapping[str, Any]) -> tuple[str, str, Optional[Answer]]:
+    """confirm/to_stage/reason 을 읽는다. 실패하면 셋째가 거절 답이다."""
     if data.get("confirm") is not True:
         return "", "", _json_error("confirm: true 가 필요합니다.", 400)
     return str(data.get("to_stage") or ""), str(data.get("reason") or ""), None
+
+
+def _is_trashed(order: Order) -> bool:
+    """지운 주문인지. 강제 변경으로도 되살아나면 안 된다(휴지통에서 조용히 사라진다)."""
+    return order.deleted_at is not None or str(order.status or "") == "DELETED"
+
+
+def _movable_order(db: Any, order_id: int) -> tuple[Optional[Order], Optional[Answer]]:
+    """단계를 바꿀 수 있는 주문을 찾는다. ``(주문, 거절 답)`` 가운데 한쪽은 항상 None 이다."""
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if not order or _is_trashed(order):
+        return None, _json_error("주문을 찾을 수 없습니다.", 404)
+    if is_unpromoted_draft(order):
+        # 승격 전 초안은 어느 목표로도 못 바꾼다(관리자 뚫기 포함) — 저장(승격)이 먼저다.
+        return None, (draft_not_promoted_body(order_id), 409)
+    return order, None
 
 
 def _parse_bulk_ids(raw: Any) -> list[int]:
@@ -257,78 +220,104 @@ def _apply_locked_overrides(
     close_items: bool = False,
     user_name: str = "",
 ) -> Mapping[int, List[str]]:
-    """FOR UPDATE 락 아래 주문마다 apply_stage_override 를 적용한다(한 건이라도 막히면 전체 되감기)."""
+    """잠근 주문마다 단계를 바꾸고 비울 캐시 이름을 돌려준다(한 건이라도 막히면 전체 되감기)."""
     families: dict[int, list[str]] = {}
     results: list[dict[str, Any]] = []
     for order in orders:
-        close_logistics_before_main(sess, order, to_stage, actor_id=user_id)  # 단건과 같은 규칙(2026-12-21)
+        # 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 다음 계산에서 '설치예정'이 되살아난다.
+        close_logistics_before_main(sess, order, to_stage, actor_id=user_id)
         payload = apply_stage_override(
             order=order, to_stage=to_stage, reason=reason, user_id=user_id, db=sess,
             close_remaining_items=close_items, user_name=user_name,
         )
-        release_on_stage_exit(sess, order.id, order.structured_data, from_stage=payload.get("from"), to_stage=payload.get("to"), user_id=user_id, by_name=user_name or None)
-        results.append({"order_id": int(order.id), "order": order, **payload})
+        release_on_stage_exit(
+            sess, order.id, order.structured_data, from_stage=payload.get("from"),
+            to_stage=payload.get("to"), user_id=user_id, by_name=user_name or None,
+        )
+        # status 는 커밋 뒤에 읽으면 행을 다시 불러오니 여기서 적어 둔다.
+        results.append({"order_id": int(order.id), "order": order, "status": order.status, **payload})
         families[int(order.id)] = [f"ORDER_DETAIL:{order.id}", "ORDERS_INDEX"]
     captured["results"] = results
     return families
 
 
-def _execute_bulk_override(
-    db,
+def _execute_override(
+    db: Any,
+    ask: _Ask,
     *,
-    user_id: int,
-    change_ids: list[int],
-    to_stage: str,
-    reason: str,
-    data: Mapping[str, Any],
-    captured: dict[str, Any],
-    user_name: str = "",
-):
-    """잠금 아래 일괄 apply_stage_override. 성공 시 outcome, 실패 시 (None, response)."""
-    scope_key = f"{STAGE_OVERRIDE_POLICY_ID}:bulk:{','.join(str(i) for i in sorted(change_ids))}"
-    scope_hash = hashlib.sha256(scope_key.encode("utf-8")).hexdigest()
-    request_hash = hashlib.sha256(
-        json.dumps(data, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
-    ).hexdigest()
+    user_id: Any,
+    order_ids: list[int],
+    scope_key: str,
+    expected_versions: Optional[Mapping[int, int]] = None,
+    bulk: bool = False,
+) -> tuple[Optional[MutationResult], list[dict[str, Any]], Optional[Answer]]:
+    """주문을 잠그고 단계를 바꾼 뒤 커밋한다. 막히면 되감고 셋째에 거절 답을 준다."""
+    captured: dict[str, Any] = {"results": []}
     try:
         outcome = execute_order_mutation(
             db,
             actor_user_id=user_id,
             policy_id=STAGE_OVERRIDE_POLICY_ID,
-            order_ids=change_ids,
-            scope_hash=scope_hash,
-            request_hash=request_hash,
+            order_ids=order_ids,
+            expected_versions=expected_versions,
+            scope_hash=hashlib.sha256(scope_key.encode("utf-8")).hexdigest(),
+            request_hash=hashlib.sha256(
+                json.dumps(ask.data, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
+            ).hexdigest(),
             mutation=lambda sess, orders: _apply_locked_overrides(
-                sess, orders, to_stage=to_stage, reason=reason,
-                user_id=user_id, captured=captured,
-                close_items=data.get("close_remaining_items") is True, user_name=user_name,
+                sess, orders, to_stage=ask.to_stage, reason=ask.reason, user_id=user_id,
+                captured=captured, close_items=ask.close_items, user_name=ask.user_name,
             ),
         )
-        _audit_stage_override_status(captured.get("results") or [], user_id)
+        _audit_stage_override_status(captured["results"], user_id)
         db.commit()
     except ItemsConstructionOpen as exc:
         db.rollback()
-        return None, items_open_response(exc, bulk=True)
+        return None, [], items_open_response(exc, bulk=bulk)
     except ValueError as exc:
+        # 단계나 사유가 맞지 않거나 같은 단계다.
         db.rollback()
-        return None, _json_error(str(exc), 400)
+        return None, [], _json_error(str(exc), 400)
     except RevisionError as rev:
+        # 그사이 남이 바꿨으면 409, 주문이 없으면 404.
         db.rollback()
-        return None, (
-            jsonify({"success": False, "error": str(rev), "code": rev.error_code}),
-            rev.status_code,
-        )
-    return outcome, None
+        return None, [], ({"success": False, "error": str(rev), "code": rev.error_code}, rev.status_code)
+    return outcome, captured["results"], None
+
+
+def _single_override_success(outcome: MutationResult, moved: dict[str, Any], user_id: Any) -> Reply:
+    """단건 강제 변경을 접근 기록에 남기고 성공 답을 만든다."""
+    order_id = moved["order_id"]
+    resources = outcome.body.get("resources") or [{}]
+    # 열린 AS 는 단계만 옮기고 order.status 의 AS 표시를 그대로 둔다(잘못 접수한 AS 는 [AS 접수 취소]로 지운다).
+    # 사용자가 "AS 표시가 지워졌다"고 여기지 않게 그 사실을 문장 · 응답으로 남긴다.
+    overlay_kept = str(moved.get("as_overlay_kept") or "").strip()
+    log_access(
+        f"주문 #{order_id} 단계 강제 변경({moved['mode']}): "
+        f"{moved['from']} → {moved['to']} ({moved['reason']})"
+        + (f" · AS 표시 유지({overlay_kept})" if overlay_kept else ""),
+        user_id,
+    )
+    data = {
+        "order_id": order_id,
+        "from": moved["from"],
+        "to": moved["to"],
+        "mode": moved["mode"],
+        "reason": moved["reason"],
+        "status": moved["status"],
+        "mutation_version": resources[0].get("resulting_version"),
+        "mutation_receipt": outcome.read_receipt_id,
+        "as_overlay_kept": overlay_kept or None,
+    }
+    return {"success": True, "data": data}, 200, dict(outcome.headers)
 
 
 def _bulk_override_success(
-    outcome, results: list[dict[str, Any]], skipped_same: list[int], not_found: list[int],
-    reason: str, user_id: int, skipped_as: list[dict[str, Any]] | None = None,
-    skipped_draft: list[int] | None = None,
-):
-    """일괄 강제 변경 성공 JSON + no-store 헤더."""
+    outcome: MutationResult, results: list[dict[str, Any]], pick: _BulkPick, reason: str, user_id: int
+) -> Reply:
+    """일괄 강제 변경을 접근 기록에 남기고 성공 답을 만든다."""
     to_code = results[0]["to"] if results else ""
-    skipped_as = skipped_as or []
+    skipped_as = pick.skipped_as
     log_access(
         f"주문 {len(results)}건 단계 강제 변경: → {to_code} ({str(reason or '').strip()})"
         + (f" · AS 상태 {len(skipped_as)}건 제외" if skipped_as else ""),
@@ -338,100 +327,111 @@ def _bulk_override_success(
         "updated": len(results),
         "to": to_code,
         "reason": str(reason or "").strip(),
-        # order ORM 은 응답에 싣지 않는다(감사용 내부 참조).
-        "results": [{k: v for k, v in item.items() if k != "order"} for item in results],
-        "skipped_same": skipped_same,
+        # 주문 행과 상태는 안에서만 쓰는 칸이라 답에 싣지 않는다.
+        "results": [{k: v for k, v in item.items() if k not in ("order", "status")} for item in results],
+        "skipped_same": pick.skipped_same,
         "skipped_as": skipped_as,
-        "skipped_draft": list(skipped_draft or []),
-        "not_found": not_found,
+        "skipped_draft": pick.skipped_draft,
+        "not_found": pick.not_found,
         "mutation_receipt": outcome.read_receipt_id,
     }
     if skipped_as:
         body["warning"] = AS_OVERLAY_BLOCK_MESSAGE
-    resp = jsonify({"success": True, "data": body})
-    for header, value in outcome.headers.items():
-        resp.headers[header] = value
-    return resp
+    return {"success": True, "data": body}, 200, dict(outcome.headers)
 
 
-def bulk_stage_override_response():
-    """POST /api/orders/workflow/stage-override/bulk 핸들러."""
-    db = get_db()
-    user, auth_err = _override_user(db)
-    if auth_err is not None:
-        return auth_err
-    data = request.get_json(silent=True) or {}
-    to_stage, reason, payload_err = _parse_override_payload(data)
-    if payload_err is not None:
-        return payload_err
-    err = admin_override_error(user, data)
-    if err is not None:
-        log_admin_override_denied(
-            db, order_id=None, gate=err[0].get_json().get("code", ""),
-            route="orders.bulk_stage_override", user=user,
-        )
-        return err
-    override = resolve_admin_override(user, data)
-    to_code, kind = classify_override_target(to_stage)
-    if kind is None:
-        return _json_error(BAD_TARGET_MESSAGE, 400)
-    order_ids = _parse_bulk_ids(data.get("order_ids"))
-    if not order_ids:
-        return _json_error("order_ids(배열)가 필요합니다.", 400)
-    if len(order_ids) > MAX_RESOURCES:
-        return _json_error(f"한 번에 {MAX_RESOURCES}건까지 변경할 수 있습니다.", 400)
+def _pick_bulk_orders(
+    db: Any, order_ids: list[int], to_code: str, kind: str, *, include_as: bool
+) -> _BulkPick:
+    """요청한 주문을 찾아 옮길 것과 뺄 것으로 나눈다."""
     found = db.query(Order).filter(Order.id.in_(order_ids)).all()  # perf-ok: request bulk id batch
-    # 삭제된 주문은 대상에서 제외해 not_found 로 흘린다(강제 변경으로 되살아나면 안 된다).
-    found_map = {
-        int(order.id): order
-        for order in found
-        if order.deleted_at is None and str(order.status or "") != "DELETED"
-    }
-    not_found = [oid for oid in order_ids if oid not in found_map]
-    # 승격 전 초안은 일괄에서 빼고 번호만 알린다(일괄 전체를 깨지 않는다, draft_guard).
+    found_map = {int(order.id): order for order in found if not _is_trashed(order)}
+    # 승격 전 초안은 일괄에서 빼고 번호만 알린다(일괄 전체를 깨지 않는다).
     skipped_draft = [
         oid for oid in order_ids if oid in found_map and is_unpromoted_draft(found_map[oid])
     ]
     ordered = [found_map[oid] for oid in order_ids if oid in found_map and oid not in skipped_draft]
-    change, skipped_same, skipped_as = split_override_targets(
-        ordered, to_code, kind, include_as=data.get("include_as") is True,
+    change, skipped_same, skipped_as = split_override_targets(ordered, to_code, kind, include_as=include_as)
+    return _BulkPick(
+        change=change, skipped_same=skipped_same, skipped_as=skipped_as, skipped_draft=skipped_draft,
+        not_found=[oid for oid in order_ids if oid not in found_map],
     )
-    if not change:
-        if skipped_as:
-            return _json_error(AS_OVERLAY_BLOCK_MESSAGE, 400)
-        if skipped_same and not not_found:
-            return _json_error("현재와 동일한 단계로는 변경할 수 없습니다.", 400)
-        if skipped_draft:
-            return jsonify(draft_not_promoted_body(skipped_draft[0])), 409
-        return _json_error("주문을 찾을 수 없습니다.", 404)
-    user_id = int(user.id)
-    # 남은 제품 문지기(2단계 N4 · 검수 E2-2): 묶음 전체를 먼저 훑어 막힌 주문을 **모두** 알린다 — 화면이
-    # 그 목록을 보여 주고 동의를 받아야 close_remaining_items 로 다시 보낸다(첫 건만 알리면 나머지는 모른 채 찍힌다).
-    if data.get("close_remaining_items") is not True:
-        items_open = [o for o in change if items_gate_blocks(o.structured_data, to_code, current=order_stage(o))]
-        if items_open:
-            return jsonify(items_open_bulk_body(items_open)), 409
+
+
+def _refuse_empty_pick(pick: _BulkPick) -> Answer:
+    """옮길 주문이 하나도 없을 때 가장 알맞은 까닭으로 거절한다."""
+    if pick.skipped_as:
+        return _json_error(AS_OVERLAY_BLOCK_MESSAGE, 400)
+    if pick.skipped_same and not pick.not_found:
+        return _json_error("현재와 동일한 단계로는 변경할 수 없습니다.", 400)
+    if pick.skipped_draft:
+        return draft_not_promoted_body(pick.skipped_draft[0]), 409
+    return _json_error("주문을 찾을 수 없습니다.", 404)
+
+
+def _refuse_pick(pick: _BulkPick, to_code: str, close_items: bool) -> Optional[Answer]:
+    """옮길 주문이 없거나 시공이 남은 제품이 있으면 거절한다.
+
+    묶음 전체를 먼저 훑어 막힌 주문을 **모두** 알린다 — 화면이 그 목록을 보여 주고 동의를 받아야 다시 보낸다.
+    첫 건만 알리면 나머지는 모르는 채로 찍힌다.
+    """
+    if not pick.change:
+        return _refuse_empty_pick(pick)
+    if close_items:
+        return None
+    blocked = [o for o in pick.change if items_gate_blocks(o.structured_data, to_code, current=order_stage(o))]
+    return (items_open_bulk_body(blocked), 409) if blocked else None
+
+
+def _refuse_ids(order_ids: list[int]) -> Optional[Answer]:
+    """주문 번호가 없거나 너무 많으면 거절한다."""
+    if not order_ids:
+        return _json_error("order_ids(배열)가 필요합니다.", 400)
+    if len(order_ids) > MAX_RESOURCES:
+        return _json_error(f"한 번에 {MAX_RESOURCES}건까지 변경할 수 있습니다.", 400)
+    return None
+
+
+def _execute_bulk_override(db: Any, ask: _Ask, pick: _BulkPick, user_id: int) -> Reply:
+    """고른 주문을 한꺼번에 본공정 단계로 옮기고 답을 만든다."""
+    change_ids = [int(order.id) for order in pick.change]
+    outcome, results, refused = _execute_override(
+        db, ask, user_id=user_id, order_ids=change_ids, bulk=True,
+        scope_key=f"{STAGE_OVERRIDE_POLICY_ID}:bulk:{','.join(str(i) for i in sorted(change_ids))}",
+    )
+    if refused is not None:
+        return refused
+    return _bulk_override_success(outcome, results, pick, ask.reason, user_id)
+
+
+def bulk_stage_override_response(db: Any, *, user_id: Any, read_payload: Callable[[], Any]) -> Reply:
+    """고른 주문 여러 건의 단계를 강제로 바꾸고 답을 만든다(커밋 포함).
+
+    Args:
+        read_payload: 요청 본문을 읽는 함수. 권한을 본 뒤에 부른다.
+    """
+    ask, refused = _checked_ask(
+        db, user_id, read_payload, order_id=None, route="orders.bulk_stage_override"
+    )
+    if refused is not None:
+        return refused
+    to_code, kind = classify_override_target(ask.to_stage)
+    if kind is None:
+        return _json_error(BAD_TARGET_MESSAGE, 400)
+    order_ids = _parse_bulk_ids(ask.data.get("order_ids"))
+    refused = _refuse_ids(order_ids)
+    if refused is not None:
+        return refused
+    pick = _pick_bulk_orders(db, order_ids, to_code, kind, include_as=ask.data.get("include_as") is True)
+    refused = _refuse_pick(pick, to_code, ask.close_items)
+    if refused is not None:
+        return refused
+    actor_id = int(ask.user.id)
     if kind != KIND_MAIN or to_code == "COMPLETED":
         return extended_bulk_response(
-            db, change, kind=kind, to_code=to_code, override=override, data=data,
-            user=user, user_id=user_id, skipped_same=skipped_same,
-            skipped_as=skipped_as, not_found=not_found, audit_sink=log_access,
-            skipped_draft=skipped_draft,
+            db, pick.change, kind=kind, to_code=to_code, override=ask.override, data=ask.data,
+            user=ask.user, user_id=actor_id, skipped_same=pick.skipped_same,
+            skipped_as=pick.skipped_as, not_found=pick.not_found, audit_sink=log_access,
+            skipped_draft=pick.skipped_draft,
         )
-    captured: dict[str, Any] = {"results": []}
-    outcome, mut_err = _execute_bulk_override(
-        db,
-        user_id=user_id,
-        change_ids=[int(order.id) for order in change],
-        to_stage=to_stage,
-        reason=reason,
-        data=data,
-        captured=captured,
-        user_name=str(getattr(user, "name", "") or ""),
-    )
-    if mut_err is not None:
-        return mut_err
-    return _bulk_override_success(
-        outcome, captured["results"], skipped_same, not_found, reason, user_id,
-        skipped_as=skipped_as, skipped_draft=skipped_draft,
-    )
+    return _execute_bulk_override(db, ask, pick, actor_id)

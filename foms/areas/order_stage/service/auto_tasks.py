@@ -8,10 +8,44 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.order_rules.service.auto_tasks import build_auto_tasks
 from foms.areas.order_stage.queries.auto_tasks import _active_auto_tasks_by_key
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_policy import build_auto_tasks
 from models import OrderTask
+
+
+def _refresh_task(
+    task: OrderTask, owner_team: Optional[str], due_date: Optional[str], meta: Dict[str, Any],
+) -> None:
+    """있던 할 일을 새 값으로 고친다. 팀과 기한은 값이 있을 때만 바꾼다."""
+    if owner_team is not None:
+        task.owner_team = owner_team
+    if due_date is not None:
+        task.due_date = due_date
+    task.meta = meta
+    flag_modified(task, "meta")
+    task.updated_at = now_utc_naive()
+
+
+def _new_task(
+    order_id: int, title: str, owner_team: Optional[str], due_date: Optional[str], meta: Dict[str, Any],
+) -> OrderTask:
+    """저절로 생기는 할 일 한 줄을 만든다."""
+    now = now_utc_naive()
+    return OrderTask(
+        order_id=order_id,
+        title=title,
+        status="OPEN",
+        owner_team=owner_team,
+        owner_user_id=None,
+        due_date=due_date,
+        meta=meta,
+        task_uuid=str(uuid.uuid4()),
+        version=1,
+        provenance="AUTO",
+        created_at=now,
+        updated_at=now,
+    )
 
 
 def ensure_auto_task(
@@ -41,31 +75,10 @@ def ensure_auto_task(
     meta_obj.setdefault("auto_key", auto_key)
 
     if existing is not None:
-        if owner_team is not None:
-            existing.owner_team = owner_team
-        if due_date is not None:
-            existing.due_date = due_date
-        existing.meta = meta_obj
-        flag_modified(existing, "meta")
-        existing.updated_at = now_utc_naive()
+        _refresh_task(existing, owner_team, due_date, meta_obj)
         return existing.id
 
-    now = now_utc_naive()
-    task = OrderTask(
-        order_id=order_id,
-        title=title,
-        status="OPEN",
-        owner_team=owner_team,
-        owner_user_id=None,
-        due_date=due_date,
-        meta=meta_obj,
-        task_uuid=str(uuid.uuid4()),
-        version=1,
-        provenance="AUTO",
-        created_at=now,
-        updated_at=now,
-    )
-    db.add(task)
+    db.add(_new_task(order_id, title, owner_team, due_date, meta_obj))
     return None
 
 

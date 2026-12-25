@@ -297,10 +297,10 @@ def update_order_status_response(
         if err is not None:
             # 거부된 뚫기 시도는 주문 이력이 아니라 감사 원장에만 남는다(C7).
             log_admin_override_denied(
-                db, order_id=order_id, gate=err[0].get_json().get("code", ""),
+                db, order_id=order_id, gate=err[0].get("code", ""),
                 route="orders.update_order_status", user=user,
             )
-            return err
+            return jsonify(err[0]), err[1]
         override = resolve_admin_override(user, data)
         # 삭제된 주문은 권한 축이 아니다(C0) — 뚫기 요청이어도 되살리지 않는다.
         # 복구는 휴지통 경로의 일이다.

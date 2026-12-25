@@ -7,10 +7,25 @@ import inspect
 import json
 from typing import Any, Callable, Mapping, Optional
 
-from flask import jsonify
-
-from foms.areas.order_stage.service.admin_override import GATE_OVERRIDE_TARGET, record_admin_override_event
-from foms.services.error_logging import log_handled_exception
+from foms.areas.order_rules.service.cs_complete import complete_order_as_cs
+from foms.areas.order_rules.service.items_construction_gate import ITEMS_CONSTRUCTION_OPEN, items_open_body
+from foms.areas.order_rules.service.mutation import RevisionError
+from foms.areas.order_rules.service.stage_moves import (
+    AS_TARGET_TO_AXIS,
+    MAIN_PIPELINE_CODES,
+    as_overlay_status,
+    classify_stage_move,
+    current_stage_for_order,
+    normalize_override_target,
+)
+from foms.areas.order_rules.service.state_axes import read_deleted, read_main_stage
+from foms.areas.order_stage.service.admin_override import (
+    GATE_OVERRIDE_TARGET,
+    Answer,
+    record_admin_override_event,
+)
+from foms.areas.order_trash.service.trash_mirror import soft_delete_with_trash_mirror
+from foms.services.orders.as_axis_read import read_as_status
 from foms.services.orders.as_cycle_service import (
     ASCycleError,
     AS_COMPLETED,
@@ -21,19 +36,6 @@ from foms.services.orders.as_cycle_service import (
     reopen_as_cycle,
     start_as_cycle,
 )
-from foms.services.orders.cs_complete_service import complete_order_as_cs
-from foms.services.orders.items_construction_gate import ITEMS_CONSTRUCTION_OPEN, items_open_body
-from foms.services.orders.revision import RevisionError
-from foms.services.orders.stage_override import (
-    AS_TARGET_TO_AXIS,
-    MAIN_PIPELINE_CODES,
-    as_overlay_status,
-    classify_stage_move,
-    current_stage_for_order,
-    normalize_override_target,
-)
-from foms.services.orders.state_axes import read_as_status, read_deleted, read_main_stage
-from foms.services.orders.trash_mirror import soft_delete_with_trash_mirror
 
 #: 목표 갈래.
 KIND_MAIN = "MAIN"
@@ -66,13 +68,14 @@ class OverrideTargetError(Exception):
         self.status = status
         self.code = code
 
-    def response(self):
-        """라우트가 그대로 돌려줄 ``(json, status)``."""
-        text = str(self)
-        return (
-            jsonify({"success": False, "code": self.code, "message": text, "error": text}),
-            self.status,
-        )
+    def response(self) -> Answer:
+        """화면에 줄 ``(본문, 상태 번호)``."""
+        return _refusal(self.code, str(self), self.status)
+
+
+def _refusal(code: str, text: str, status: int) -> Answer:
+    """거절 답. ``error`` 와 ``message`` 를 둘 다 싣는다."""
+    return {"success": False, "code": code, "message": text, "error": text}, status
 
 
 def classify_override_target(raw: Any) -> tuple[Optional[str], Optional[str]]:
@@ -253,7 +256,7 @@ def apply_delete_target(
     이미 삭제된 주문은 뚫지 않는다(404). ``RevisionError`` 는 그대로 올려 보내
     호출부가 전체 롤백을 결정한다.
 
-    ``audit_sink`` 는 ``foms.web.auth.log_access`` 다 — api 층이 web 을 import 하면
+    ``audit_sink`` 는 ``foms.core.auth.log_access`` 다 — api 층이 web 을 import 하면
     레이어 금지 방향(api→web)에 새 엣지가 생기므로, 라우트가 주입해 내려 준다.
     ``None`` 이면 접근 로그만 비고 canonical ``ORDER_SOFT_DELETED`` 이벤트는 남는다.
     """
@@ -315,46 +318,26 @@ def run_extended_target(
 
 
 def complete_via_cs(
-    db: Any,
-    order: Any,
-    *,
-    user: Any,
-    user_id: Any,
-    data: Mapping[str, Any],
-    override: Any,
-    expected_version: Optional[int],
-    route: str,
-    bulk: bool = False,
-) -> tuple[Optional[dict[str, Any]], Optional[tuple]]:
+    db: Any, order: Any, *, user: Any, user_id: Any, data: Mapping[str, Any], override: Any,
+    expected_version: Optional[int], route: str, bulk: bool = False,
+) -> tuple[Optional[dict[str, Any]], Optional[Answer]]:
     """``COMPLETED`` 목표를 CS 완료 서비스로 보낸다(완료는 한 길만).
 
-    ``admin_override`` 가 없으면 CS 게이트가 그대로 걸리고, 그 거부 문구 끝에
-    "강제 완료는 관리자 권한이 필요합니다." 를 붙여 무엇이 필요한지 알려 준다. 남은 제품 문지기
-    (``ITEMS_CONSTRUCTION_OPEN``)는 관리자 뚫기로 못 넘으므로 그 안내를 붙이지 않는다 — 본문
-    ``close_remaining_items: true`` 로 남은 제품을 찍고 넘긴다(2단계 N4).
+    ``admin_override`` 가 없으면 CS 게이트가 그대로 걸린다. 남은 제품 문지기는 본문
+    ``close_remaining_items: true`` 로만 넘는다(남은 제품을 찍고 넘긴다).
 
     Returns:
-        (성공 요약, 실패 응답) — 한쪽은 항상 None.
+        (성공 요약, 거절 답) — 한쪽은 항상 None.
     """
     punched: list = []
     from_stage = read_main_stage(order) or str(getattr(order, "status", "") or "")
     failed = complete_order_as_cs(
-        db,
-        order,
-        actor_user=user,
-        actor_user_id=user_id,
-        body=dict(data or {}),
-        idempotency_key=None,
-        override=override,
-        punched=punched,
-        expected_version=expected_version,
+        db, order, actor_user=user, actor_user_id=user_id, body=dict(data or {}), idempotency_key=None,
+        override=override, punched=punched, expected_version=expected_version,
         close_remaining_items=(data or {}).get("close_remaining_items") is True,
     )
     if failed is not None:
-        if _failure_code(failed) == ITEMS_CONSTRUCTION_OPEN:
-            # 뚫기 안내를 붙이지 않는다. 일괄은 어느 주문인지 글 앞에 번호를 단다(메인 일괄과 같은 꼴).
-            return None, ((jsonify(items_open_body(order, bulk=True)), 409) if bulk else failed)
-        return None, _with_admin_hint(failed) if override is None else failed
+        return None, _explain_refusal(failed, order, override=override, bulk=bulk)
     if override is not None and punched:
         record_admin_override_event(
             db, order, override=override, gates=punched, route=route,
@@ -367,6 +350,17 @@ def complete_via_cs(
     )
 
 
+def _explain_refusal(failed: Answer, order: Any, *, override: Any, bulk: bool) -> Answer:
+    """CS 완료 거절 답을 강제 변경 화면에 맞춘다.
+
+    남은 제품 문지기는 관리자 뚫기로 못 넘으니 권한 안내를 붙이지 않는다. 일괄이면 어느 주문인지
+    글 앞에 번호를 단다. 다른 거절은 뚫기를 켜지 않았을 때만 권한 안내를 덧붙인다.
+    """
+    if _failure_code(failed) == ITEMS_CONSTRUCTION_OPEN:
+        return (items_open_body(order, bulk=True), 409) if bulk else failed
+    return _with_admin_hint(failed) if override is None else failed
+
+
 def split_override_targets(
     orders: list, to_code: str, kind: str, *, include_as: bool = False
 ) -> tuple[list, list[int], list]:
@@ -376,7 +370,7 @@ def split_override_targets(
     목표는 delete 축, 메인 목표는 기존 ``classify_stage_move``. 메인 축으로만 재면 stage 가
     MEASURE 인 AS 접수 건이 "동일 아님"이 되어 새 cycle 을 또 연다.
 
-    AS overlay 제외 가드(2026-08-14 사고)는 **메인·삭제 목표에서만** 성립한다 — 제외 근거가
+    AS overlay 제외 가드는 **메인·삭제 목표에서만** 성립한다 — 제외 근거가
     "AS 표시가 사라진다" 인데 AS 목표는 AS 축 자체를 다루므로 그 사고가 성립하지 않는다.
     그래서 AS 목표면 ``include_as`` 와 무관하게 AS overlay 주문도 항상 포함한다.
 
@@ -410,53 +404,32 @@ def split_override_targets(
     return change, skipped, skipped_as
 
 
-def map_target_exception(exc: Exception) -> Optional[tuple]:
+def map_target_exception(exc: Exception) -> Optional[Answer]:
     """확장 목표 실행에서 나온 예외를 라우트 응답으로 매핑한다.
 
     AS 명령 계약 위반은 400, REV-00 위반(If-Match 불일치·미존재)은 예외가 들고 있는
     상태 코드 그대로다 — 정합 축은 관리자도 뚫지 못한다.
 
     Returns:
-        ``(json, status)``. 우리가 아는 예외가 아니면 None(호출부가 다시 올린다).
+        ``(본문, 상태 번호)``. 우리가 아는 예외가 아니면 None(호출부가 다시 올린다).
     """
     if isinstance(exc, OverrideTargetError):
         return exc.response()
     if isinstance(exc, ASCycleError):
-        text = str(exc)
-        return (
-            jsonify({"success": False, "code": "AS_COMMAND_REJECTED",
-                     "message": text, "error": text}),
-            400,
-        )
+        return _refusal("AS_COMMAND_REJECTED", str(exc), 400)
     if isinstance(exc, RevisionError):
-        text = str(exc)
-        return (
-            jsonify({"success": False, "code": exc.error_code,
-                     "message": text, "error": text}),
-            exc.status_code,
-        )
+        return _refusal(exc.error_code, str(exc), exc.status_code)
     return None
 
 
-def _failure_code(failed: tuple) -> str:
-    """CS 완료 거부 응답의 ``code`` (읽지 못하면 빈 글)."""
-    try:
-        return str((failed[0].get_json() or {}).get("code") or "")
-    except Exception:  # pragma: no cover - jsonify 응답이 아닌 경우
-        log_handled_exception("stage_override 완료 거부 코드 읽기")
-        return ""
+def _failure_code(failed: Answer) -> str:
+    """거절 답 본문의 ``code``(없으면 빈 글자)."""
+    return str(failed[0].get("code") or "")
 
 
-def _with_admin_hint(failed: tuple) -> tuple:
-    """CS 완료 거부 응답의 문구 끝에 관리자 권한 안내를 덧붙인다(상태 코드 불변)."""
-    response, status = failed[0], failed[1]
-    try:
-        body = dict(response.get_json() or {})
-    except Exception:  # pragma: no cover - jsonify 응답이 아닌 경우
-        log_handled_exception("stage_override 완료 거부 문구 보강")
-        return failed
+def _with_admin_hint(failed: Answer) -> Answer:
+    """CS 완료 거절 답의 문구 끝에 관리자 권한 안내를 덧붙인다(상태 번호 불변)."""
+    body, status = failed
     text = str(body.get("message") or body.get("error") or "").strip()
     joined = f"{text} {CS_COMPLETE_ADMIN_HINT}".strip()
-    body["message"] = joined
-    body["error"] = joined
-    return jsonify(body), status
+    return {**body, "message": joined, "error": joined}, status

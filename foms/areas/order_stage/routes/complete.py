@@ -47,9 +47,10 @@ def _override_or_denial(db: Any, order_id: int, user: Any, body: dict[str, Any])
     err = admin_override_error(user, body)
     if err is not None:
         log_admin_override_denied(
-            db, order_id=order_id, gate=err[0].get_json().get("code"),
+            db, order_id=order_id, gate=err[0].get("code"),
             route="erp_orders_cs.api_cs_complete", user=user)
-        return err, None
+        body, status = err
+        return (jsonify(body), status), None
     return None, resolve_admin_override(user, body)
 
 

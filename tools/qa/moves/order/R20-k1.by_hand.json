@@ -1,0 +1,30 @@
+{
+  "foms/api/orders/__init__.py:api_orders_nearby": {
+    "why": "요청의 주소 뒤 값 · 기록 함수 · jsonify 를 여기서 읽어 넘기고, 받은 답과 상태 번호를 그대로 낸다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_nearby"
+  },
+  "foms/api/orders/__init__.py:api_orders": {
+    "why": "요청의 주소 뒤 값을 넘기고 받은 일정 목록을 여기서 JSON 으로 만든다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_calendar"
+  },
+  "foms/api/orders/__init__.py:api_open_orders_for_customer": {
+    "why": "요청의 주소 뒤 값과 url_for 를 넘기고 받은 답을 여기서 JSON 으로 만든다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_open_orders"
+  },
+  "nearby_orders_response": {
+    "why": "거절 답 · 내일 날짜 · 거리 답 만들기를 함수로 꺼내고, flask 를 부르던 것은 받는 값으로 바꿨으며, ZoneInfo 를 맨 위에서 부른다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_nearby"
+  },
+  "_apply_erp_order_display_overrides": {
+    "why": "품목 이름과 일정 값 읽기를 함수로 꺼내고, 값이 있을 때만 덮던 if 를 or 로 줄였다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_calendar_display_overrides"
+  },
+  "calendar_orders_response": {
+    "why": "DB 읽기는 queries 로 옮기고, 주문 한 건의 일정 만들기 · 기간 · 건수 제한을 함수로 꺼냈으며, 목록을 돌려주고 JSON 은 routes 에서 만든다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_calendar"
+  },
+  "open_orders_for_customer_response": {
+    "why": "주소 뒤 값과 url_for 를 받아 (답, 상태 번호)를 돌려준다. 넓은 except 에 까닭을 적었다",
+    "test": "tests/areas/order_lookup/test_same_k1.py::test_open_orders_failure"
+  }
+}

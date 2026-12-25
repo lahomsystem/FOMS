@@ -12,7 +12,7 @@ from foms.areas.order_rules.service.policy_data import get_stage
 from foms.areas.order_rules.service.quest_approve_authz import authorize_quest_approve
 from foms.areas.order_rules.service.quest_policy import create_quest_from_template
 from foms.areas.order_rules.service.quest_transition import find_stage_quest_for_approve
-from foms.services.orders.admin_override import (
+from foms.areas.order_stage.service.admin_override import (
     AdminOverride,
     admin_override_error,
     log_admin_override_denied,
@@ -75,10 +75,9 @@ def _check_admin_override(approval: Approval) -> Optional[Answer]:
     """관리자 뚫기 요청의 모양 · 권한 · 사유. ``emergency_override``(권한 소유 축)와는 서로 독립이다."""
     refused = admin_override_error(approval.user, approval.payload)
     if refused is not None:
-        body = refused[0].get_json()
         log_admin_override_denied(
-            approval.db, order_id=approval.order.id, gate=body.get('code'), route=APPROVE_ROUTE, user=approval.user)
-        return body, refused[1]
+            approval.db, order_id=approval.order.id, gate=refused[0].get('code'), route=APPROVE_ROUTE, user=approval.user)
+        return refused
     approval.admin_override = resolve_admin_override(approval.user, approval.payload)
     return None
 

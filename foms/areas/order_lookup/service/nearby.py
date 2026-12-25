@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import datetime
-
-from flask import current_app, jsonify, request
+from zoneinfo import ZoneInfo
 
 from foms.core.db import get_db
 from foms.services.common.address_converter import FOMSAddressConverter
@@ -21,7 +20,7 @@ from foms.services.schedule_recommendations import (
 #: 후보 종류. 기본은 시공(기존 계약 불변), 실측은 영업 전달 배정용이다.
 NEARBY_KINDS = ("construction", "measurement")
 
-#: 실측 후보는 건수가 많아 경로 계산에 반드시 타임아웃을 건다(설계서 §4.1).
+#: 실측 후보는 건수가 많아 경로 계산에 반드시 타임아웃을 건다.
 MEASUREMENT_ROUTE_TIMEOUT_SEC = 3.0
 
 
@@ -34,95 +33,97 @@ def _kind_is_empty(payload: dict) -> bool:
     )
 
 
-def nearby_orders_response():
+def _failure(message: str) -> dict:
+    """잘못된 요청에 주는 답."""
+    return {"success": False, "message": message, "error": message}
+
+
+def _kst_tomorrow() -> str:
+    """기준일을 안 보냈을 때 쓰는 한국 시간의 내일."""
+    try:
+        return (
+            datetime.datetime.now(ZoneInfo("Asia/Seoul")) + datetime.timedelta(days=1)
+        ).strftime("%Y-%m-%d")
+    except Exception:  # noqa: BLE001 — 시간대를 못 읽으면 UTC 에 아홉 시간을 더해 쓴다
+        return (
+            now_utc_naive() + datetime.timedelta(hours=9, days=1)
+        ).strftime("%Y-%m-%d")
+
+
+def _distance_payload(
+    db, kind, *, valid_items, target_address, exclude_id, ref_date, request_point, log_warning
+) -> dict:
+    """기준 자리를 정하고 후보마다 거리를 잰 답을 만든다."""
+    is_measurement = kind == "measurement"
+    converter = FOMSAddressConverter()
+    start_lat, start_lng = resolve_nearby_start_coordinates(
+        db, converter, target_address, *request_point, exclude_id
+    )
+    compute = (
+        compute_nearby_success_payload
+        if is_measurement
+        else compute_construction_nearby_success_payload
+    )
+    return compute(
+        valid_items=valid_items,
+        converter=converter,
+        start_lat=start_lat,
+        start_lng=start_lng,
+        ref_date=ref_date,
+        log_warning=log_warning,
+        route_timeout_sec=(
+            MEASUREMENT_ROUTE_TIMEOUT_SEC if is_measurement else None
+        ),
+    )
+
+
+def nearby_orders_response(args, *, log_warning, encode):
     """Build the `/api/orders/nearby` response.
 
-    Query params:
+    Query params(``args``):
         address: 기준 주소(필수).
         kind: ``construction``(기본) | ``measurement``. 그 외 값은 400.
         exclude_id / date / lat / lng: 기존 계약과 동일.
 
     Returns:
-        Flask JSON 응답. 성공 시 기존 키 + ``parcel_suggested``.
+        (``encode`` 를 거친 답, 상태 번호). 성공 시 기존 키 + ``parcel_suggested``.
+        ``encode`` 가 실패해도 대신 답으로 넘어가도록 답을 바꾸는 일까지 여기서 감싼다.
     """
-    target_address = request.args.get("address", "").strip()
+    target_address = args.get("address", "").strip()
     if not target_address:
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "message": "주소가 필요합니다.",
-                    "error": "주소가 필요합니다.",
-                }
-            ),
-            400,
-        )
+        return encode(_failure("주소가 필요합니다.")), 400
 
-    kind = (request.args.get("kind") or "construction").strip().lower()
+    kind = (args.get("kind") or "construction").strip().lower()
     if kind not in NEARBY_KINDS:
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "message": "지원하지 않는 후보 종류입니다.",
-                    "error": "지원하지 않는 후보 종류입니다.",
-                }
-            ),
-            400,
-        )
+        return encode(_failure("지원하지 않는 후보 종류입니다.")), 400
 
-    exclude_id = request.args.get("exclude_id", type=int)
-    try:
-        from zoneinfo import ZoneInfo
-
-        kst_tomorrow = (
-            datetime.datetime.now(ZoneInfo("Asia/Seoul")) + datetime.timedelta(days=1)
-        ).strftime("%Y-%m-%d")
-    except Exception:
-        kst_tomorrow = (
-            now_utc_naive() + datetime.timedelta(hours=9, days=1)
-        ).strftime("%Y-%m-%d")
-    ref_date = request.args.get("date", kst_tomorrow)
+    exclude_id = args.get("exclude_id", type=int)
+    ref_date = args.get("date", _kst_tomorrow())
 
     is_measurement = kind == "measurement"
 
     db = get_db()
-    if is_measurement:
-        valid_items = load_measurement_nearby_valid_items(db, ref_date, exclude_id)
-    else:
-        valid_items = load_construction_nearby_valid_items(db, ref_date, exclude_id)
+    load_items = load_measurement_nearby_valid_items if is_measurement else load_construction_nearby_valid_items
+    valid_items = load_items(db, ref_date, exclude_id)
 
-    request_lat = request.args.get("lat", type=float)
-    request_lng = request.args.get("lng", type=float)
+    request_point = (args.get("lat", type=float), args.get("lng", type=float))
 
     try:
-        converter = FOMSAddressConverter()
-        start_lat, start_lng = resolve_nearby_start_coordinates(
-            db, converter, target_address, request_lat, request_lng, exclude_id
-        )
-        compute = (
-            compute_nearby_success_payload
-            if is_measurement
-            else compute_construction_nearby_success_payload
-        )
-        payload = compute(
+        payload = _distance_payload(
+            db,
+            kind,
             valid_items=valid_items,
-            converter=converter,
-            start_lat=start_lat,
-            start_lng=start_lng,
+            target_address=target_address,
+            exclude_id=exclude_id,
             ref_date=ref_date,
-            log_warning=current_app.logger.warning,
-            route_timeout_sec=(
-                MEASUREMENT_ROUTE_TIMEOUT_SEC if is_measurement else None
-            ),
+            request_point=request_point,
+            log_warning=log_warning,
         )
         payload["parcel_suggested"] = bool(is_measurement and _kind_is_empty(payload))
-        return jsonify(payload)
-    except Exception as error:
-        current_app.logger.warning(
-            "[NEARBY] 카카오 API 오류, fallback 사용: %s", error, exc_info=True
-        )
+        return encode(payload), 200
+    except Exception as error:  # noqa: BLE001 — 거리 계산이 어떻게 실패해도 대신 답을 준다
+        log_warning("[NEARBY] 카카오 API 오류, fallback 사용: %s", error, exc_info=True)
 
     fallback = compute_construction_nearby_fallback_payload(valid_items, target_address)
     fallback["parcel_suggested"] = bool(is_measurement and _kind_is_empty(fallback))
-    return jsonify(fallback)
+    return encode(fallback), 200

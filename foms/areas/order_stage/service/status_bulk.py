@@ -179,10 +179,10 @@ def bulk_update_order_status_response(
         if err is not None:
             # 일괄도 단건과 같은 모양으로 거부를 남긴다(주문 id 는 최상위 키라 없다).
             log_admin_override_denied(
-                db, order_id=None, gate=err[0].get_json().get("code", ""),
+                db, order_id=None, gate=err[0].get("code", ""),
                 route="orders.bulk_update_order_status", user=user,
             )
-            return err
+            return jsonify(err[0]), err[1]
         override = resolve_admin_override(user, data)
         updated = 0
         blocked_override_required: list[int] = []

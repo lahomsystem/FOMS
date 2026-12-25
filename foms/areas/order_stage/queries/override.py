@@ -13,7 +13,7 @@ def _audit_stage_override_status(results: list[dict[str, Any]], user_id: Any) ->
     """단계 강제 변경으로 바뀐 status 를 SQL 조회 가능한 감사행으로 남긴다.
 
     ``STAGE_OVERRIDE`` 이벤트만으로는 ``payload.from`` 이 workflow.stage 라 실제 status
-    이전값이 남지 않았다(2026-08-14 사고에서 복구 근거가 부족했던 지점). 호출부의
+    이전값이 남지 않아 되돌릴 근거가 없다. 호출부의
     ``db.commit()`` 에 함께 실린다(``auto_commit=False``).
 
     Args:

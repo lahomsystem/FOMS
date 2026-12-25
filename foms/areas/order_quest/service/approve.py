@@ -36,6 +36,7 @@ from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_rules.service.team_labels import team_label
 from foms.areas.order_rules.service.transition import TransitionResult
 from foms.areas.order_rules.service.transition_commands import TransitionError
+from foms.areas.order_stage.service.admin_override import record_admin_override_event
 from foms.core.auth import log_access
 from foms.core.cache import (
     DASHBOARD_FAMILY_ORDERS,
@@ -46,7 +47,6 @@ from foms.core.db import get_db
 from foms.core.order_doc import RevisionError, lock_order_row
 from foms.services.audit_message_display import describe_field_change
 from foms.services.error_logging import log_handled_exception
-from foms.services.orders.admin_override import record_admin_override_event
 from foms.services.orders.audit_order_context import order_audit_context
 from models import User
 

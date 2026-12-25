@@ -1,16 +1,45 @@
 """단계를 건너뛰어 바꾸는 주소(한 건 · 여러 건)."""
 
-from foms.areas.order_stage.service.override import bulk_stage_override_response, stage_override_response
+from __future__ import annotations
+
+from typing import Any
+
+from flask import current_app, jsonify, request, session
+
+from foms.areas.order_stage.service.override import Reply, bulk_stage_override_response, stage_override_response
 from foms.core.auth import login_required
+from foms.core.db import get_db
+
+
+def _read_payload() -> Any:
+    """요청 본문. JSON 이 아니면 None."""
+    return request.get_json(silent=True)
+
+
+def _respond(reply: Reply) -> Any:
+    """서비스의 답을 응답으로 바꾼다."""
+    body, *status_and_headers = reply
+    return (jsonify(body), *status_and_headers)
 
 
 @login_required
 def api_bulk_stage_override():
     """선택 주문 일괄 단계 역행·건너뛰기 (사유·confirm 필수). ADMIN/MANAGER만 성공."""
-    return bulk_stage_override_response()
+    return _respond(
+        bulk_stage_override_response(get_db(), user_id=session.get("user_id"), read_payload=_read_payload)
+    )
 
 
 @login_required
 def api_order_stage_override(order_id: int):
     """의도적 단계 역행·건너뛰기 (사유·confirm 필수). ADMIN/MANAGER만 성공."""
-    return stage_override_response(order_id)
+    db = get_db()
+    try:
+        return _respond(stage_override_response(
+            db, order_id, user_id=session.get("user_id"), read_payload=_read_payload,
+            if_match=request.headers.get("If-Match"),
+        ))
+    except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 500 으로 답한다
+        db.rollback()
+        current_app.logger.error("stage_override 실패: %s", exc, exc_info=True)
+        return jsonify({"success": False, "error": f"오류 발생: {exc}"}), 500

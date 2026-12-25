@@ -1,0 +1,126 @@
+{
+  "_error": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_override_judgement"
+  },
+  "admin_override_error": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_override_judgement"
+  },
+  "record_admin_override_event": {
+    "why": "긴 함수에서 기록에 싣는 내용 만들기를 _override_record 로 꺼냈다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_success_is_recorded"
+  },
+  "_plain_reject": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_single"
+  },
+  "reason_missing_response": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_single"
+  },
+  "_extended_single_payload": {
+    "why": "단계 이동을 가리는 함수를 새 코드에서 불러온다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_single"
+  },
+  "extended_single_response": {
+    "why": "긴 함수를 먼저 거르기 · 한 건 보내기 · 커밋으로 나누고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_single"
+  },
+  "extended_bulk_response": {
+    "why": "한 건과 여러 건이 같은 조각을 쓰게 나누고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_bulk"
+  },
+  "ensure_auto_task": {
+    "why": "긴 함수에서 있던 할 일 고치기(_refresh_task)와 새 할 일 만들기(_new_task)를 꺼냈다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_ensure_auto_task"
+  },
+  "apply_auto_tasks": {
+    "why": "할 일 목록을 만드는 함수를 새 코드에서 불러온다",
+    "test": "tests/areas/order_stage/test_same_t2a.py::test_apply_auto_tasks"
+  },
+  "api_bulk_stage_override": {
+    "why": "본문과 로그인한 사람을 여기서 읽어 넘기고, 받은 답을 응답으로 바꾼다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_bulk"
+  },
+  "api_order_stage_override": {
+    "why": "본문 · 머리글 · 로그인한 사람을 여기서 읽어 넘기고, 고장 났을 때 되감고 500 으로 답하는 자리도 여기로 옮겼다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "stage_override_response": {
+    "why": "긴 함수를 요청 확인 · 주문 찾기 · 바꾸기 · 답 만들기로 나누고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "_json_error": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "_override_user": {
+    "why": "로그인한 사람의 번호를 받아 쓰고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "_parse_override_payload": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "_apply_locked_overrides": {
+    "why": "한 건짜리도 함께 쓴다. 한 건의 답에 실을 상태를 커밋 전에 적어 두며, 여러 건의 답에는 싣지 않는다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single_each_stage"
+  },
+  "_execute_bulk_override": {
+    "why": "잠그고 바꾸고 커밋하는 일은 한 건짜리와 함께 쓰는 _execute_override 로 꺼냈다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_bulk"
+  },
+  "_bulk_override_success": {
+    "why": "주문을 나눈 결과를 한 덩이로 받고, 머리글을 답의 셋째 칸으로 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_bulk"
+  },
+  "bulk_stage_override_response": {
+    "why": "긴 함수를 요청 확인 · 주문 나누기 · 거절 가리기로 나누고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_bulk"
+  },
+  "OverrideTargetError": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_exceptions_become_answers"
+  },
+  "classify_override_target": {
+    "why": "부르는 함수를 새 코드의 같은 함수로 바꿨다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single_each_stage"
+  },
+  "as_axis_same": {
+    "why": "부르는 함수를 새 코드의 같은 함수로 바꿨다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_bulk"
+  },
+  "_as_plan": {
+    "why": "부르는 함수를 새 코드의 같은 함수로 바꿨다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "apply_as_target": {
+    "why": "부르는 함수를 새 코드의 같은 함수로 바꿨다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "apply_delete_target": {
+    "why": "부르는 함수를 새 코드의 같은 함수로 바꿨다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  },
+  "complete_via_cs": {
+    "why": "거절 답을 화면에 맞추는 일을 _explain_refusal 로 꺼내고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_unfinished_items"
+  },
+  "split_override_targets": {
+    "why": "부르는 함수를 새 코드의 같은 함수로 바꿨다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_bulk"
+  },
+  "map_target_exception": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_exceptions_become_answers"
+  },
+  "_failure_code": {
+    "why": "본문을 응답이 아니라 사전으로 받으므로 풀어 읽지 않는다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_unfinished_items"
+  },
+  "_with_admin_hint": {
+    "why": "본문을 응답이 아니라 사전으로 받아 덧붙이고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_stage/test_same_t2b.py::test_single"
+  }
+}
