@@ -1,0 +1,446 @@
+{
+  "moves": {
+    "frontend/order_edit/shared/words.ts": {
+      "about": "글자와 연락처를 다듬고 참 · 거짓 값을 읽는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:_ERP_KST_FMT",
+        "static/js/orders/erp-order-shared.js:_erpToKstMinute",
+        "static/js/orders/erp-order-shared.js:_erpBoolConfirmed",
+        "static/js/orders/erp-order-shared.js:escapeHtml",
+        "static/js/orders/erp-order-shared.js:formatPhoneAuto",
+        "static/js/orders/erp-order-shared.js:erpPhoneHasMemo"
+      ]
+    },
+    "frontend/order_edit/shared/amounts.ts": {
+      "about": "저장된 값에서 예약금 · 할인 · 직접 입력 금액을 읽고 합계를 만든다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpCoerceAmount",
+        "static/js/orders/erp-order-shared.js:erpResolveDepositAmount",
+        "static/js/orders/erp-order-shared.js:erpResolveDiscountAmount",
+        "static/js/orders/erp-order-shared.js:erpResolveCashReceipt",
+        "static/js/orders/erp-order-shared.js:erpResolveBalanceNote",
+        "static/js/orders/erp-order-shared.js:erpResolveFreeInputText",
+        "static/js/orders/erp-order-shared.js:erpSumFreeInputAmountFromText",
+        "static/js/orders/erp-order-shared.js:erpParseFreeInputAmount",
+        "static/js/orders/erp-order-shared.js:erpBuildTotals"
+      ]
+    },
+    "frontend/order_edit/shared/payment-marks.ts": {
+      "about": "예약금과 잔금의 확인 표시를 그린다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:_erpPaymentIconSrc",
+        "static/js/orders/erp-order-shared.js:ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS",
+        "static/js/orders/erp-order-shared.js:_erpShouldShowLahomDepositGold",
+        "static/js/orders/erp-order-shared.js:_erpNormalizePaymentData",
+        "static/js/orders/erp-order-shared.js:_erpUpdatePaymentConfirmUI",
+        "static/js/orders/erp-order-shared.js:_erpRefreshDepositCoinVisual"
+      ]
+    },
+    "frontend/order_edit/shared/names.ts": {
+      "about": "담당자와 시공자 이름을 나누고 합친다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpSplitNamesOutsideParens",
+        "static/js/orders/erp-order-shared.js:erpNormalizeConstructionWorkers",
+        "static/js/orders/erp-order-shared.js:erpFormatConstructionWorkers",
+        "static/js/orders/erp-order-shared.js:erpJoinSiteAddress",
+        "static/js/orders/erp-order-shared.js:erpManagerNamesFromSd"
+      ]
+    },
+    "frontend/order_edit/shared/workers.ts": {
+      "about": "AS 접수와 품목별 시공자에 맞춰 시공자 칸을 채우거나 잠근다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpConstructionWorkersEqual",
+        "static/js/orders/erp-order-shared.js:erpApplyAsRegisterWorkers",
+        "static/js/orders/erp-order-shared.js:erpAsOwnersPart",
+        "static/js/orders/erp-order-shared.js:erpApplyAsOwnersAfterRegister",
+        "static/js/orders/erp-order-shared.js:erpLockSplitWorkers",
+        "static/js/orders/erp-order-shared.js:erpConfirmConstructionWorkerOverwrite"
+      ]
+    },
+    "frontend/order_edit/shared/orderer.ts": {
+      "about": "발주사 · 지방주문 · 실측일에 맞춰 단계와 칸을 바꾼다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:getOrdererValue",
+        "static/js/orders/erp-order-shared.js:toggleOrdererUI",
+        "static/js/orders/erp-order-shared.js:erpRefreshSpecCalcForOrderer",
+        "static/js/orders/erp-order-shared.js:erpGetRegionalConstructionType",
+        "static/js/orders/erp-order-shared.js:erpIsPartnerRegionalOrder",
+        "static/js/orders/erp-order-shared.js:erpGetPartnerLoadDate",
+        "static/js/orders/erp-order-shared.js:erpSyncPartnerLoadDateVisibility",
+        "static/js/orders/erp-order-shared.js:erpSyncRegionalConstructionTypeVisibility",
+        "static/js/orders/erp-order-shared.js:erpSavedStagePastReceived",
+        "static/js/orders/erp-order-shared.js:syncWorkflowStageByOrderer",
+        "static/js/orders/erp-order-shared.js:erpApplyAsStageDisplay",
+        "static/js/orders/erp-order-shared.js:syncWorkflowStageByMeasurementDate",
+        "static/js/orders/erp-order-shared.js:adjustTextareaHeight"
+      ]
+    },
+    "frontend/order_edit/shared/order-id.ts": {
+      "about": "지금 주문서의 번호와 초안 여부를 맡는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:ORDER_ID",
+        "static/js/orders/erp-order-shared.js:ERP_ORDER_ENABLED",
+        "static/js/orders/erp-order-shared.js:erpGetDraftEndpoint",
+        "static/js/orders/erp-order-shared.js:erpGetDraftRequestToken",
+        "static/js/orders/erp-order-shared.js:erpSetDraftBanner",
+        "static/js/orders/erp-order-shared.js:erpSetOrderId",
+        "static/js/orders/erp-order-shared.js:erpEnsureDraftOrderId",
+        "static/js/orders/erp-order-shared.js:erpRequireOrderIdOrWarn",
+        "static/js/orders/erp-order-shared.js:erpResolveCurrentOrderId",
+        "static/js/orders/erp-order-shared.js:erpIsDraftBackedOrder",
+        "static/js/orders/erp-order-shared.js:erpCanUsePersistedOrderAction",
+        "static/js/orders/erp-order-shared.js:getErpOrderConfigElement",
+        "static/js/orders/erp-order-shared.js:setErpOrderEnabled",
+        "static/js/orders/erp-order-shared.js:isErpOrderDraftMode",
+        "static/js/orders/erp-order-shared.js:setErpOrderDraftMode",
+        "static/js/orders/erp-order-shared.js:syncErpOrderGlobalsFromDom"
+      ]
+    },
+    "frontend/order_edit/shared/payment-toggle.ts": {
+      "about": "예약금과 잔금의 확인 단추를 누르면 상태를 바꾼다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpToggleLocalPaymentState",
+        "static/js/orders/erp-order-shared.js:_paymentTogglePending",
+        "static/js/orders/erp-order-shared.js:window.erpTogglePayment"
+      ]
+    },
+    "frontend/order_edit/shared/balance-method.ts": {
+      "about": "잔금을 받은 방법을 고르고 저장한다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:ERP_BALANCE_METHOD_PRESETS",
+        "static/js/orders/erp-order-shared.js:ERP_BALANCE_METHOD_TEXT_MAX",
+        "static/js/orders/erp-order-shared.js:erpNormalizeBalanceMethod",
+        "static/js/orders/erp-order-shared.js:erpBalanceConfirmedSuffix",
+        "static/js/orders/erp-order-shared.js:_erpBalanceMethodCustomPending",
+        "static/js/orders/erp-order-shared.js:erpRenderBalanceMethodUI",
+        "static/js/orders/erp-order-shared.js:_erpBalanceMethodSaving",
+        "static/js/orders/erp-order-shared.js:erpSaveBalanceMethod",
+        "static/js/orders/erp-order-shared.js:erpBindBalanceMethodControls"
+      ]
+    },
+    "frontend/order_edit/shared/notice.ts": {
+      "about": "저장 상태와 AS 접수 결과를 알린다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpSetStatus",
+        "static/js/orders/erp-order-shared.js:erpToastVisibleHere",
+        "static/js/orders/erp-order-shared.js:erpNotifyAsReceiveResult"
+      ]
+    },
+    "frontend/order_edit/shared/amount-text.ts": {
+      "about": "금액 칸의 글을 읽고 보여 줄 글로 바꾼다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpFormatMoneyKRW",
+        "static/js/orders/erp-order-shared.js:erpParseDepositValue",
+        "static/js/orders/erp-order-shared.js:erpParseDiscountValue",
+        "static/js/orders/erp-order-shared.js:erpParseFreeInputLabelText",
+        "static/js/orders/erp-order-shared.js:erpParseFreeInputAmountFromField",
+        "static/js/orders/erp-order-shared.js:erpSplitFreeInputForForm",
+        "static/js/orders/erp-order-shared.js:erpBuildFreeInputStoredValue",
+        "static/js/orders/erp-order-shared.js:erpFormatFreeInputForConversion",
+        "static/js/orders/erp-order-shared.js:erpFormatFreeInputForConversionLine",
+        "static/js/orders/erp-order-shared.js:erpParseFreeInputText",
+        "static/js/orders/erp-order-shared.js:erpFormatDepositDisplay"
+      ]
+    },
+    "frontend/order_edit/shared/amount-fields.ts": {
+      "about": "금액 칸에 쉼표와 원을 붙이고 합계를 다시 셈한다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpBindAmountInput",
+        "static/js/orders/erp-order-shared.js:erpSumItemsSubtotal",
+        "static/js/orders/erp-order-shared.js:erpRecalcItemsTotal",
+        "static/js/orders/erp-order-shared.js:erpIsBalanceNoteSectionOpen",
+        "static/js/orders/erp-order-shared.js:erpSetBalanceNoteSectionOpen",
+        "static/js/orders/erp-order-shared.js:erpUpdateBalanceNoteToggleUi",
+        "static/js/orders/erp-order-shared.js:erpToggleBalanceNoteSection",
+        "static/js/orders/erp-order-shared.js:erpCalculateRemaining",
+        "static/js/orders/erp-order-shared.js:erpBindPriceInput",
+        "static/js/orders/erp-order-shared.js:erpBindAllPriceInputs",
+        "static/js/orders/erp-order-shared.js:@4364 as bindErpFreeInputTextField",
+        "static/js/orders/erp-order-shared.js:@4374 as bindErpBalanceNoteControls"
+      ]
+    },
+    "frontend/order_edit/shared/item-rows.ts": {
+      "about": "품목 줄을 세고 접고 편다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpGetItemRows",
+        "static/js/orders/erp-order-shared.js:erpGetItemIndexFromRow",
+        "static/js/orders/erp-order-shared.js:erpRefreshItemRowIndices",
+        "static/js/orders/erp-order-shared.js:erpUpdateItemSummary",
+        "static/js/orders/erp-order-shared.js:erpToggleItemRow",
+        "static/js/orders/erp-order-shared.js:erpOpenFirstItemRow",
+        "static/js/orders/erp-order-shared.js:erpResolveAutosizeMinHeight",
+        "static/js/orders/erp-order-shared.js:erpAutosizeTextarea",
+        "static/js/orders/erp-order-shared.js:erpBindAutosizeTextareas"
+      ]
+    },
+    "frontend/order_edit/shared/item-row-parts.ts": {
+      "about": "품목 줄 안의 고르는 칸을 만들고 도면 없음 칸을 잠근다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpIsMobileFormContext",
+        "static/js/orders/erp-order-shared.js:erpItemAttachmentHintText",
+        "static/js/orders/erp-order-shared.js:erpItemAttachmentEmptyText",
+        "static/js/orders/erp-order-shared.js:erpMobileFlexibleControl",
+        "static/js/orders/erp-order-shared.js:erpDesktopPresetSheetRow",
+        "static/js/orders/erp-order-shared.js:erpBuildDesktopPresetSheet",
+        "static/js/orders/erp-order-shared.js:ERP_NO_DRAWING_LOCKED_TITLE",
+        "static/js/orders/erp-order-shared.js:erpIsDrawingConfirmed",
+        "static/js/orders/erp-order-shared.js:erpApplyNoDrawingLock"
+      ]
+    },
+    "frontend/order_edit/shared/new-item-row.ts": {
+      "about": "품목 줄 하나를 만든다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpNewItemRow"
+      ]
+    },
+    "frontend/order_edit/shared/times.ts": {
+      "about": "접수 · 실측 · 시공 시각 칸과 긴급 사유 칸을 맡는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:ERP_RECEIVED_TIME_DIRECT_VALUE",
+        "static/js/orders/erp-order-shared.js:erpFormatHalfHourTime",
+        "static/js/orders/erp-order-shared.js:erpEnsureReceivedTimeOptions",
+        "static/js/orders/erp-order-shared.js:erpSetReceivedTimeControlValue",
+        "static/js/orders/erp-order-shared.js:erpBindReceivedTimeControl",
+        "static/js/orders/erp-order-shared.js:erpSetScheduleTimeControlValue",
+        "static/js/orders/erp-order-shared.js:erpBindScheduleTimeControl",
+        "static/js/orders/erp-order-shared.js:erpReadScheduleTimeValue",
+        "static/js/orders/erp-order-shared.js:erpSyncUrgentReasonVisibility",
+        "static/js/orders/erp-order-shared.js:erpBindUrgentReasonControl",
+        "static/js/orders/erp-order-shared.js:fillErpDateTime"
+      ]
+    },
+    "frontend/order_edit/shared/load.ts": {
+      "about": "서버에서 주문 값을 받아 온다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:_erpConsumeBootstrap",
+        "static/js/orders/erp-order-shared.js:erpLoadStructured",
+        "static/js/orders/erp-order-shared.js:erpShowLatestAfterAsRegister"
+      ]
+    },
+    "frontend/order_edit/shared/fill.ts": {
+      "about": "받아 온 값을 주문서에 채운다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpFillDatesField",
+        "static/js/orders/erp-order-shared.js:erpFillOrderForm"
+      ]
+    },
+    "frontend/order_edit/shared/collect.ts": {
+      "about": "주문서의 값을 저장할 꼴로 모은다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:ERP_PRESERVED_TOP_LEVEL_KEYS",
+        "static/js/orders/erp-order-shared.js:erpCollectStructured"
+      ]
+    },
+    "frontend/order_edit/shared/save.ts": {
+      "about": "주문서를 저장하고 알맞은 화면으로 옮긴다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:ERP_LOCAL_ONLY_TRACE_KEYS",
+        "static/js/orders/erp-order-shared.js:erpCarryLocalOnlyKeys",
+        "static/js/orders/erp-order-shared.js:erpSaveStructured",
+        "static/js/orders/erp-order-shared.js:_erpSaveStructuredInFlight",
+        "static/js/orders/erp-order-shared.js:erpSetSaveButtonBusy",
+        "static/js/orders/erp-order-shared.js:erpFocusWithoutScroll",
+        "static/js/orders/erp-order-shared.js:erpAppendFocusOrderParam",
+        "static/js/orders/erp-order-shared.js:erpIsNewOrderWizardUrl",
+        "static/js/orders/erp-order-shared.js:erpInDashboardPane",
+        "static/js/orders/erp-order-shared.js:erpLeaveTo",
+        "static/js/orders/erp-order-shared.js:erpNavigateAfterStructuredSave"
+      ]
+    },
+    "frontend/order_edit/shared/save-once.ts": {
+      "about": "주문서를 서버에 한 번 저장한다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpSaveStructuredOnce"
+      ]
+    },
+    "frontend/order_edit/shared/as-receive.ts": {
+      "about": "AS 접수 창을 열고 새 접수인지 이어 받기인지 맞춘다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpRefreshAsDrawingRequest",
+        "static/js/orders/erp-order-shared.js:erpResolveAsReceiveMode",
+        "static/js/orders/erp-order-shared.js:erpAsReceiveCanReseedBilling",
+        "static/js/orders/erp-order-shared.js:erpToggleAsReceiveBlock",
+        "static/js/orders/erp-order-shared.js:erpApplyAsReceiveMode",
+        "static/js/orders/erp-order-shared.js:erpMaybeOpenAsReintakeFromUrl",
+        "static/js/orders/erp-order-shared.js:erpOpenAsReceiveModal"
+      ]
+    },
+    "frontend/order_edit/shared/as-receive-workers.ts": {
+      "about": "AS 접수 창의 시공자 고르기와 지난 회차를 맡는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpRenderAsReceivePrevCycle",
+        "static/js/orders/erp-order-shared.js:erpAsReceiveWorkerOptionsLoaded",
+        "static/js/orders/erp-order-shared.js:erpLoadAsReceiveWorkerOptions",
+        "static/js/orders/erp-order-shared.js:erpAsReceiveWorkerNames",
+        "static/js/orders/erp-order-shared.js:erpAsReceiveWorkersKept"
+      ]
+    },
+    "frontend/order_edit/shared/as-receive-form.ts": {
+      "about": "AS 접수 창의 값을 확인하고 보낸다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:@3955 as initAsReceiveModal"
+      ]
+    },
+    "frontend/order_edit/shared/as-receive-files.ts": {
+      "about": "AS 접수 창에 붙일 파일을 고르고 미리 보여 준다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpAsReceiveOrderCtl",
+        "static/js/orders/erp-order-shared.js:erpRemoveAsReceiveFile",
+        "static/js/orders/erp-order-shared.js:erpRenderAsReceiveFilePreview",
+        "static/js/orders/erp-order-shared.js:erpSetFileInputFiles",
+        "static/js/orders/erp-order-shared.js:erpAppendAsReceiveFiles"
+      ]
+    },
+    "frontend/order_edit/shared/attachments.ts": {
+      "about": "첨부 목록을 받아 두고 분류와 품목 연결을 맡는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:__erpAttachments",
+        "static/js/orders/erp-order-shared.js:ERP_ATTACHMENT_CATEGORY_LABELS",
+        "static/js/orders/erp-order-shared.js:erpNormalizeAttachmentCategory",
+        "static/js/orders/erp-order-shared.js:erpAttachmentSupportsItemLink",
+        "static/js/orders/erp-order-shared.js:erpAttachmentsSetStatus",
+        "static/js/orders/erp-order-shared.js:erpParseAttachmentItemIndex",
+        "static/js/orders/erp-order-shared.js:erpBuildAttachmentItemOptions",
+        "static/js/orders/erp-order-shared.js:erpGetAttachmentById",
+        "static/js/orders/erp-order-shared.js:erpPatchAttachmentItemIndex",
+        "static/js/orders/erp-order-shared.js:erpLinkAttachmentToItem",
+        "static/js/orders/erp-order-shared.js:erpCountCurrentAttachments",
+        "static/js/orders/erp-order-shared.js:erpReindexItemLinkedAttachmentsAfterItemRemoval",
+        "static/js/orders/erp-order-shared.js:erpLoadAttachments"
+      ]
+    },
+    "frontend/order_edit/shared/attachment-rights.ts": {
+      "about": "첨부를 올리고 지울 수 있는지 가린다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpApplyAttachmentPermissionsFromBootstrap",
+        "static/js/orders/erp-order-shared.js:erpCanRemoveDrawingAttachment",
+        "static/js/orders/erp-order-shared.js:erpCanDeleteAttachment",
+        "static/js/orders/erp-order-shared.js:erpSyncAttachmentPreviewActions"
+      ]
+    },
+    "frontend/order_edit/shared/attachment-tile.ts": {
+      "about": "첨부 하나를 보여 주는 칸을 만든다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpIsMobileAttachmentLayout",
+        "static/js/orders/erp-order-shared.js:erpBuildAttachmentMediaTile",
+        "static/js/orders/erp-order-shared.js:erpBuildAttachmentTile",
+        "static/js/orders/erp-order-shared.js:erpSupersededBadgeHtml",
+        "static/js/orders/erp-order-shared.js:erpProductionOldName",
+        "static/js/orders/erp-order-shared.js:erpDrawingFinalBadgeHtml",
+        "static/js/orders/erp-order-shared.js:erpAsKindBadgeHtml"
+      ]
+    },
+    "frontend/order_edit/shared/attachment-list.ts": {
+      "about": "첨부 목록을 그린다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpRenderAttachments"
+      ]
+    },
+    "frontend/order_edit/shared/item-attachments.ts": {
+      "about": "품목에 딸린 첨부를 올리고 보여 준다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpUploadItemAttachments",
+        "static/js/orders/erp-order-shared.js:erpUploadItemAttachmentsPromptless",
+        "static/js/orders/erp-order-shared.js:erpExpandMobileAttachmentSections",
+        "static/js/orders/erp-order-shared.js:erpItemAttachmentLinksForRow",
+        "static/js/orders/erp-order-shared.js:erpRenderItemAttachmentPanels"
+      ]
+    },
+    "frontend/order_edit/shared/attachment-preview.ts": {
+      "about": "첨부를 크게 보여 준다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpReleaseAttachmentPreviewModalFocus",
+        "static/js/orders/erp-order-shared.js:erpRestoreAttachmentPreviewModalFocus",
+        "static/js/orders/erp-order-shared.js:erpEnsureAttachmentPreviewModalZoomReset",
+        "static/js/orders/erp-order-shared.js:erpBindAttachmentPreviewImageZoom",
+        "static/js/orders/erp-order-shared.js:erpStableAttachmentUrls",
+        "static/js/orders/erp-order-shared.js:erpAttachmentIsImage",
+        "static/js/orders/erp-order-shared.js:erpBuildAttachmentFullscreenPayload",
+        "static/js/orders/erp-order-shared.js:erpOpenAttachmentPreview"
+      ]
+    },
+    "frontend/order_edit/shared/attachment-upload.ts": {
+      "about": "고른 파일을 분류에 맞춰 올리고 첨부를 지운다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpResolveCommonAttachmentInput",
+        "static/js/orders/erp-order-shared.js:erpOpenCommonAttachmentPicker",
+        "static/js/orders/erp-order-shared.js:erpUploadSelectedAttachments",
+        "static/js/orders/erp-order-shared.js:erpDrawingFinalCount",
+        "static/js/orders/erp-order-shared.js:erpDrawingFinalConfirmText",
+        "static/js/orders/erp-order-shared.js:erpUploadCommonAttachmentFiles",
+        "static/js/orders/erp-order-shared.js:erpDeleteAttachment"
+      ]
+    },
+    "frontend/order_edit/shared/attachment-paste.ts": {
+      "about": "복사한 그림을 붙여 넣어 올린다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpBuildClipboardImageFilename",
+        "static/js/orders/erp-order-shared.js:erpGetClipboardImageFiles",
+        "static/js/orders/erp-order-shared.js:erpFindAttachmentPasteZone",
+        "static/js/orders/erp-order-shared.js:erpSetAttachmentPasteZoneActive",
+        "static/js/orders/erp-order-shared.js:erpHandleAttachmentPaste",
+        "static/js/orders/erp-order-shared.js:erpBindAsReceiveModalPaste",
+        "static/js/orders/erp-order-shared.js:erpBindAttachmentPasteUpload"
+      ]
+    },
+    "frontend/order_edit/shared/message-parts.ts": {
+      "about": "보낼 글에 줄과 금액을 붙이는 작은 일.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpHasConversionTextValue",
+        "static/js/orders/erp-order-shared.js:erpAppendConversionTextLine",
+        "static/js/orders/erp-order-shared.js:erpAppendConversionExtraInputLine",
+        "static/js/orders/erp-order-shared.js:erpAppendConversionFreeInputBlock",
+        "static/js/orders/erp-order-shared.js:erpReadItemFieldValue",
+        "static/js/orders/erp-order-shared.js:erpAppendConversionMoneyLine",
+        "static/js/orders/erp-order-shared.js:_erpIsBalancePaymentConfirmed",
+        "static/js/orders/erp-order-shared.js:erpSliceConversionTextForChannelPush",
+        "static/js/orders/erp-order-shared.js:erpFormatConversionDateToKorean"
+      ]
+    },
+    "frontend/order_edit/shared/message.ts": {
+      "about": "주문을 메신저로 보낼 글로 바꿔 복사한다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:erpGenerateConversionText",
+        "static/js/orders/erp-order-shared.js:erpCopyToClipboard"
+      ]
+    },
+    "frontend/order_edit/shared/measure-days.ts": {
+      "about": "실측 일정을 날짜별로 보여 준다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:renderMeasurementSchedulerCountBadges",
+        "static/js/orders/erp-order-shared.js:getMeasurementDayModal",
+        "static/js/orders/erp-order-shared.js:closeMeasurementDayModal",
+        "static/js/orders/erp-order-shared.js:handleMeasurementDayModalKeydown",
+        "static/js/orders/erp-order-shared.js:openMeasurementDayModal",
+        "static/js/orders/erp-order-shared.js:loadMeasurementPanel"
+      ]
+    },
+    "frontend/order_edit/shared/mount.ts": {
+      "about": "주문서를 화면에 올린다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:_erpMarkSurfaceReady",
+        "static/js/orders/erp-order-shared.js:_erpLoadDeferredSurfaceDecorations",
+        "static/js/orders/erp-order-shared.js:_erpYieldForFirstPaint",
+        "static/js/orders/erp-order-shared.js:fomsMountErpOrderSurface"
+      ]
+    },
+    "frontend/order_edit/shared/sections.ts": {
+      "about": "휴대폰에서 주문서의 구획으로 옮겨 간다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:@3898 as initErpMobileSecNav"
+      ]
+    },
+    "frontend/order_edit/shared/address-search.ts": {
+      "about": "주소 찾기 창에서 고른 주소를 주문서에 넣는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:doAddressSearch"
+      ]
+    },
+    "frontend/order_edit/shared/phone-format.ts": {
+      "about": "연락처 칸에 하이픈을 넣는다.",
+      "from": [
+        "static/js/orders/erp-order-shared.js:applyErpPhoneFormat"
+      ]
+    }
+  }
+}

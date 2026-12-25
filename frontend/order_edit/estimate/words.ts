@@ -1,4 +1,5 @@
 /** 견적서에 쓰는 글과 값을 다듬는다. */
+import { ERP_ORDER_ENABLED, ORDER_ID } from '../shared/order-id';
 import { _MOBILE_ESTIMATE_MQ } from './capture';
 
 export function _getOrderId() {

@@ -1,4 +1,6 @@
 /** 품목을 왼쪽 목록과 오른쪽 칸으로 나눠 보여 준다. */
+import { erpBindAutosizeTextareas, erpGetItemRows } from '../shared/item-rows';
+import { erpIsMobileFormContext } from '../shared/item-row-parts';
 import { offer } from '../../shell/hub';
 import { emptyStateHtml, escapeHtml, pipClass, rowIsEmpty, rowPriceText, rowSpecText, rowStatus } from './row-words';
 

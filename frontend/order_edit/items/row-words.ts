@@ -1,4 +1,5 @@
 /** 품목 줄에서 규격과 값과 상태를 읽는다. */
+import { erpFormatMoneyKRW } from '../shared/amount-text';
 
 export function rowSpecText(row) {
   if (!row) return '';

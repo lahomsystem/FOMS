@@ -1,4 +1,10 @@
 /** 지난 AS 회차를 보여 준다. */
+import { erpEnsureAttachmentPreviewModalZoomReset } from '../shared/attachment-preview';
+import {
+  erpCanDeleteAttachment,
+  erpSyncAttachmentPreviewActions,
+} from '../shared/attachment-rights';
+import { erpAsKindBadgeHtml } from '../shared/attachment-tile';
 import { offer } from '../../shell/hub';
 
 let rounds = [];

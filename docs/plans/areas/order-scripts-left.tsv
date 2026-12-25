@@ -1,0 +1,110 @@
+이름	새 파일	부르는 파일
+FomsChangeReason	frontend/order_changes/history/reason.ts	frontend/order_edit/shared/save-once.ts frontend/order_trash/page/delete-reason.ts static/js/foms/tablet-measure-form.js
+escapeHtml	frontend/order_detail/mobile/attachments.ts frontend/order_detail/panel/core.ts frontend/order_edit/shared/words.ts frontend/order_edit/items/row-words.ts	frontend/order_detail/panel/attachment-list.ts frontend/order_detail/panel/detail.ts frontend/order_detail/panel/drawing-targets.ts frontend/order_edit/autosave/detail.ts static/js/cs/as-push-confirm.js static/js/runtime/layout-scripts-chat.js(씀) static/js/wdcalculator/estimate-lifecycle.js static/js/wdcalculator/primary-form.js static/js/wdcalculator/shared.js static/js/wdcalculator/shared.js(씀) templates/wdcalculator/partials/wdcalculator_scripts.html
+fomsUrgentOrder	frontend/order_detail/mobile/urgent-call.ts	static/js/foms/urgent-call.js
+__attachmentsCache	frontend/order_detail/panel/attachment-list.ts	frontend/order_edit/autosave/detail.ts
+__attachmentsCacheAt	frontend/order_detail/panel/attachment-list.ts	frontend/order_edit/autosave/detail.ts
+__orderDetailLoadGen	frontend/order_detail/panel/attachment-list.ts	frontend/order_edit/autosave/detail.ts
+openAttachmentFromCategory	frontend/order_detail/panel/attachment-list.ts	static/js/construction/dashboard.js(단추 글자)
+selectAttachmentCategory	frontend/order_detail/panel/attachment-list.ts	static/js/construction/dashboard.js(단추 글자)
+openAttachmentPreviewModal	frontend/order_detail/panel/attachments.ts	frontend/order_edit/autosave/detail.ts static/js/foms/attachment-preview-modal-bridge.js(씀)
+ERPGridBoundaryResize	frontend/order_detail/panel/core.ts	frontend/order_detail/panel/start.ts
+MY_NAME	frontend/order_detail/panel/core.ts	frontend/order_detail/panel/detail.ts
+MY_ROLE	frontend/order_detail/panel/core.ts	frontend/order_detail/panel/detail.ts frontend/order_stage/override/admin-ask.ts frontend/order_stage/override/rules.ts frontend/order_stage/override/words.ts templates/measurement/metropolitan_dashboard.html(씀) templates/measurement/regional_dashboard.html(씀) templates/orders/partials/erp_order_js.html(씀) templates/partials/shared/layout_scripts.html templates/partials/shared/layout_scripts.html(씀)
+MY_TEAM	frontend/order_detail/panel/core.ts	frontend/order_detail/panel/detail.ts
+fomsSyncErpDashboardUserGlobals	frontend/order_detail/panel/core.ts	frontend/order_detail/panel/start.ts
+loadOrderDetail	frontend/order_detail/panel/detail.ts	frontend/order_detail/panel/drawing.ts static/js/measurement/map-mobile-sheet.js static/js/measurement/map-mobile-sheet.js(씀)
+safeJsonFetch	frontend/order_detail/panel/detail.ts	frontend/order_edit/autosave/detail.ts
+USE_DIRECT_UPLOAD	frontend/order_detail/panel/drawing.ts	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/attachment-upload.ts frontend/order_edit/shared/item-attachments.ts frontend/order_edit/shared/order-id.ts templates/orders/add_order.html(씀) templates/orders/edit_order.html templates/orders/edit_order.html(씀)
+openDraftsmanAssignModal	frontend/order_detail/panel/drawing.ts	frontend/order_detail/panel/detail.ts(단추 글자)
+openRevisionRequestModal	frontend/order_detail/panel/drawing.ts	frontend/order_detail/panel/detail.ts(단추 글자)
+saveDraftsmanAssignment	frontend/order_detail/panel/drawing.ts	templates/orders/partials/dashboard_modals.html
+submitDrawingRevision	frontend/order_detail/panel/drawing.ts	templates/orders/partials/dashboard_modals.html
+__drawingGatewayImageGroups	frontend/order_detail/panel/gateway.ts	frontend/order_edit/autosave/detail.ts
+openDrawingGatewayImageViewer	frontend/order_detail/panel/gateway.ts	frontend/order_edit/autosave/detail.ts(단추 글자) static/js/drawing/workbench-as.js templates/drawing/partials/workbench_detail_body.html(씀) templates/measurement/partials/dashboard_main.html templates/measurement/partials/dashboard_scripts.html(씀)
+buildDwAttachPanelHtml	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts
+buildMainAttachThumbsHtml	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts static/js/construction/dashboard.js
+buildOrderRoleAssigneesHtml	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts
+invalidateOrderDetailRuntimeState	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/attachment-list.ts static/js/construction/dashboard.js
+orderDetailIsImageFile	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts
+parseAttachmentsPayload	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts static/js/construction/dashboard.js
+patchOrderDetailAttachments	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts
+registerOrderDetailDrawingViewerGroups	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts
+resolveOrderRoleAssignees	frontend/order_edit/autosave/detail.ts	frontend/order_detail/panel/detail.ts
+fomsErpAutosave	frontend/order_edit/autosave/save.ts	frontend/order_edit/autosave/cohort.ts frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/load.ts frontend/order_edit/shared/mount.ts static/js/orders/erp-alimtalk-send.js
+scheduleEstimateColumnRefresh	frontend/order_edit/estimate/columns.ts	frontend/order_edit/estimate/preview.ts
+setEstimateTableExportMode	frontend/order_edit/estimate/columns.ts	frontend/order_edit/estimate/capture.ts
+erpApplyEstimateFactory2Variant	frontend/order_edit/estimate/preview.ts	frontend/order_edit/shared/start.ts
+erpInvalidateEstimateCache	frontend/order_edit/estimate/preview.ts	frontend/order_edit/autosave/restore.ts frontend/order_edit/shared/load.ts frontend/order_edit/shared/save-once.ts frontend/order_edit/shared/start.ts
+ErpDateMulti	frontend/order_edit/fields/date-multi.ts	frontend/order_edit/shared/mount.ts
+erpGetDiscountItems	frontend/order_edit/fields/discounts.ts	frontend/order_edit/shared/collect.ts
+erpSetDiscountItems	frontend/order_edit/fields/discounts.ts	frontend/order_edit/shared/fill.ts
+FomsNameChips	frontend/order_edit/fields/name-chips.ts	frontend/order_edit/shared/fill.ts
+erpSendTraceModel	frontend/order_edit/fields/send-trace.ts	frontend/order_edit/panels/measure-done.ts
+ErpSpecCalc	frontend/order_edit/items/calc.ts	frontend/order_edit/shared/collect.ts frontend/order_edit/shared/new-item-row.ts frontend/order_edit/shared/orderer.ts
+ErpItemsMasterDetail	frontend/order_edit/items/master.ts	frontend/order_edit/shared/amount-fields.ts frontend/order_edit/shared/item-rows.ts frontend/order_edit/shared/new-item-row.ts frontend/order_edit/shared/start.ts
+ErpSpecPicker	frontend/order_edit/items/pick-many.ts	frontend/order_edit/items/calc.ts static/js/cs/partner-option-fill.js static/js/cs/partner-statement-options.js static/js/drawing/partner-option-review.js static/js/partner/partner-item-options.js static/js/partner/partner-order-entry.js
+FomsOrderItemsMD	frontend/order_edit/items/view.ts	frontend/order_detail/panel/detail.ts static/js/construction/dashboard.js
+fomsAsReceiveDraft	frontend/order_edit/panels/as-receive-draft.ts	frontend/order_edit/shared/as-receive-files.ts frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/as-receive.ts static/js/orders/erp-as-cancel.js static/js/orders/erp-as-close-no-visit.js
+erpAsRounds	frontend/order_edit/panels/as-rounds.ts	frontend/order_edit/shared/attachment-list.ts frontend/order_edit/shared/attachments.ts frontend/order_edit/shared/item-attachments.ts
+erpHasPriorChannelPush	frontend/order_edit/panels/push-confirm.ts	frontend/order_edit/estimate/preview.ts frontend/order_edit/panels/measure-done.ts
+erpIsChannelPushResendNoteRequired	frontend/order_edit/panels/push-confirm.ts	frontend/order_edit/estimate/preview.ts
+erpMarkChannelPushSent	frontend/order_edit/panels/push-confirm.ts	frontend/order_edit/estimate/preview.ts
+erpPromptChannelPushResendNote	frontend/order_edit/panels/push-confirm.ts	frontend/order_edit/estimate/preview.ts frontend/order_edit/panels/measure-done.ts
+erpCalculateRemaining	frontend/order_edit/shared/amount-fields.ts	frontend/order_edit/fields/discounts.ts
+erpFormatDepositDisplay	frontend/order_edit/shared/amount-text.ts	frontend/order_edit/fields/discounts.ts frontend/order_new/add/summary.ts
+erpCoerceAmount	frontend/order_edit/shared/amounts.ts	frontend/order_edit/autosave/collect.ts frontend/order_edit/fields/discounts.ts
+erpAppendAsReceiveFiles	frontend/order_edit/shared/as-receive-files.ts	frontend/order_edit/panels/as-receive-draft.ts
+__erpAsReceiveClipboardFiles	frontend/order_edit/shared/as-receive-files.ts frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/as-receive.ts	frontend/order_edit/panels/as-receive-draft.ts
+__erpAsReceiveDraftKey	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/as-receive.ts	frontend/order_edit/panels/as-receive-draft.ts static/js/orders/erp-as-cancel.js(씀) static/js/orders/erp-as-close-no-visit.js(씀)
+__erpAsReceivePreviousStage	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/as-receive.ts	frontend/order_edit/shared/as-receive-workers.ts
+__erpAsReceiveSubmitted	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/as-receive.ts	frontend/order_edit/panels/as-receive-draft.ts
+__erpLastStructuredData	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/balance-method.ts frontend/order_edit/shared/load.ts frontend/order_edit/shared/payment-toggle.ts frontend/order_edit/shared/save-once.ts frontend/order_edit/autosave/restore.ts frontend/order_edit/estimate/words.ts frontend/order_edit/panels/push-confirm.ts	frontend/order_edit/autosave/kept.ts frontend/order_edit/fields/send-trace.ts frontend/order_edit/panels/measure-done.ts frontend/order_edit/shared/as-receive.ts frontend/order_edit/shared/attachment-upload.ts frontend/order_edit/shared/collect.ts frontend/order_edit/shared/message-parts.ts frontend/order_edit/shared/message.ts frontend/order_edit/shared/new-item-row.ts frontend/order_edit/shared/order-id.ts frontend/order_edit/shared/orderer.ts frontend/order_edit/shared/payment-marks.ts frontend/order_edit/shared/workers.ts frontend/order_stage/override/move.ts static/js/foms/drawing-item-cancel.js static/js/orders/erp-alimtalk-trace.js static/js/orders/erp-alimtalk-trace.js(씀) templates/orders/edit_order.html
+__erpLastMutationVersion	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/load.ts frontend/order_edit/shared/order-id.ts frontend/order_edit/shared/save-once.ts frontend/order_edit/autosave/save.ts frontend/order_stage/override/move.ts	frontend/order_edit/autosave/kept.ts frontend/order_stage/override/rules.ts static/js/foms/drawing-item-cancel.js static/js/foms/drawing-remove-one.js
+__erpShippingScheduledDate	frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/load.ts frontend/order_edit/shared/save-once.ts	frontend/order_edit/shared/as-receive.ts
+__erpAsReceiveMode	frontend/order_edit/shared/as-receive.ts	frontend/order_edit/panels/as-receive-draft.ts frontend/order_edit/shared/as-receive-form.ts
+__erpAsReceiveTargetId	frontend/order_edit/shared/as-receive.ts	frontend/order_edit/panels/as-receive-draft.ts frontend/order_edit/shared/as-receive-form.ts
+erpOpenAttachmentPreview	frontend/order_edit/shared/attachment-preview.ts	frontend/order_edit/panels/as-rounds.ts(단추 글자) frontend/order_edit/shared/attachment-list.ts(단추 글자) frontend/order_edit/shared/attachment-tile.ts(단추 글자) frontend/order_edit/shared/item-attachments.ts(단추 글자)
+erpDeleteAttachment	frontend/order_edit/shared/attachment-upload.ts	frontend/order_edit/panels/as-rounds.ts(단추 글자) frontend/order_edit/shared/attachment-list.ts(단추 글자) frontend/order_edit/shared/item-attachments.ts(단추 글자)
+erpLinkAttachmentToItem	frontend/order_edit/shared/attachments.ts	frontend/order_edit/shared/attachment-list.ts(단추 글자) frontend/order_edit/shared/item-attachments.ts(단추 글자)
+erpRenderBalanceMethodUI	frontend/order_edit/shared/balance-method.ts	frontend/order_edit/shared/payment-marks.ts
+ERP_PRESERVED_TOP_LEVEL_KEYS	frontend/order_edit/shared/collect.ts	frontend/order_edit/autosave/collect.ts
+erpCollectStructured	frontend/order_edit/shared/collect.ts	frontend/order_edit/autosave/collect.ts
+erpFillOrderForm	frontend/order_edit/shared/fill.ts	frontend/order_edit/autosave/restore.ts
+erpUploadItemAttachmentsPromptless	frontend/order_edit/shared/item-attachments.ts	frontend/order_edit/shared/new-item-row.ts(단추 글자)
+erpBindAutosizeTextareas	frontend/order_edit/shared/item-rows.ts	frontend/order_edit/autosave/restore.ts
+__erpAsCycle	frontend/order_edit/shared/load.ts	frontend/order_edit/shared/as-receive.ts
+erpLoadStructured	frontend/order_edit/shared/load.ts	frontend/order_edit/autosave/save.ts
+__erpStructuredLoadSucceeded	frontend/order_edit/shared/load.ts frontend/order_edit/autosave/restore.ts	frontend/order_edit/autosave/save.ts frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/save-once.ts
+_erpConstructionDatePicker	frontend/order_edit/shared/mount.ts	frontend/order_edit/panels/construction-only.ts frontend/order_edit/shared/fill.ts
+_erpMeasurementDatePicker	frontend/order_edit/shared/mount.ts	frontend/order_edit/shared/fill.ts frontend/order_edit/shared/measure-days.ts
+erpInitFlatpickrForItemRow	frontend/order_edit/shared/mount.ts	frontend/order_edit/shared/new-item-row.ts
+erpRunChannelPush	frontend/order_edit/shared/mount.ts	frontend/order_edit/panels/measure-done.ts
+fomsMountErpOrderSurface	frontend/order_edit/shared/mount.ts	frontend/order_edit/shared/start.ts
+erpToastVisibleHere	frontend/order_edit/shared/notice.ts	static/js/orders/erp-alimtalk-send.js
+ERP_ORDER_ENABLED	frontend/order_edit/shared/order-id.ts	frontend/order_edit/autosave/kept.ts frontend/order_edit/autosave/save.ts frontend/order_edit/estimate/words.ts templates/orders/add_order.html(씀)
+ORDER_ID	frontend/order_edit/shared/order-id.ts	frontend/order_edit/autosave/kept.ts frontend/order_edit/autosave/restore.ts frontend/order_edit/autosave/save.ts frontend/order_edit/estimate/words.ts static/js/orders/erp-alimtalk-send.js static/js/orders/erp-alimtalk-trace.js static/js/orders/erp-share.js templates/orders/add_order.html(씀) templates/orders/edit_order.html
+__ERP_ORDER_DRAFT_MODE	frontend/order_edit/shared/order-id.ts	frontend/order_edit/panels/same-customer.ts templates/orders/add_order.html(씀) templates/orders/edit_order.html(씀)
+erpCanUsePersistedOrderAction	frontend/order_edit/shared/order-id.ts	frontend/order_edit/estimate/preview.ts
+erpGetDraftRequestToken	frontend/order_edit/shared/order-id.ts	frontend/order_edit/autosave/collect.ts
+erpIsDraftBackedOrder	frontend/order_edit/shared/order-id.ts	frontend/order_edit/autosave/collect.ts frontend/order_edit/autosave/restore.ts frontend/order_edit/estimate/preview.ts frontend/order_edit/panels/same-customer.ts static/js/orders/erp-alimtalk-send.js
+erpResolveCurrentOrderId	frontend/order_edit/shared/order-id.ts	frontend/order_edit/panels/same-customer.ts static/js/foms/drawing-item-cancel.js
+erpSetOrderId	frontend/order_edit/shared/order-id.ts	frontend/order_edit/autosave/save.ts
+isErpOrderDraftMode	frontend/order_edit/shared/order-id.ts	frontend/order_edit/autosave/kept.ts frontend/order_edit/autosave/save.ts
+erpGetRegionalConstructionType	frontend/order_edit/shared/orderer.ts	frontend/order_edit/autosave/collect.ts
+_erpUpdatePaymentConfirmUI	frontend/order_edit/shared/payment-marks.ts	frontend/order_edit/autosave/restore.ts
+erpTogglePayment	frontend/order_edit/shared/payment-toggle.ts	templates/orders/partials/erp_order_tab.html templates/orders/partials/erp_order_tab_mobile.html
+erpAppendFocusOrderParam	frontend/order_edit/shared/save.ts	frontend/order_edit/panels/measure-done.ts
+erpCarryLocalOnlyKeys	frontend/order_edit/shared/save.ts	frontend/order_edit/autosave/restore.ts
+erpSaveStructured	frontend/order_edit/shared/save.ts	frontend/order_edit/estimate/preview.ts static/js/orders/erp-alimtalk-send.js
+erpReadScheduleTimeValue	frontend/order_edit/shared/times.ts	frontend/order_edit/panels/construction-only.ts
+fomsProductItem	frontend/order_new/add/product-rows.ts	frontend/order_edit/autosave/inline.ts frontend/order_new/wizard/product-cards.ts frontend/order_new/wizard/start.ts
+FomsDraftClient	frontend/order_new/draft/client.ts	frontend/order_new/draft/device.ts frontend/order_new/wizard/start.ts
+FomsWizardAttachments	frontend/order_new/send/attachments.ts	frontend/order_new/wizard/collect.ts frontend/order_new/wizard/product-cards.ts frontend/order_new/wizard/start.ts
+FomsWizardHasPendingSend	frontend/order_new/send/send.ts	frontend/order_new/wizard/start.ts
+FomsWizardRegisterWithPush	frontend/order_new/send/send.ts	frontend/order_new/wizard/start.ts
+FomsWizardSubmitOnly	frontend/order_new/wizard/start.ts	frontend/order_new/send/send.ts
+fomsWizardDraftClient	frontend/order_new/wizard/start.ts	frontend/order_new/send/send.ts frontend/order_new/send/server.ts
+__fomsQuestApproveRestore	frontend/order_quest/approve/place.ts	static/js/measurement/mobile-glance-tabs.js static/js/measurement/mobile-glance-tabs.js(씀)
+FomsAdminOverride	frontend/order_stage/override/admin-ask.ts	frontend/order_detail/panel/quest.ts frontend/order_quest/approve/approve.ts frontend/order_stage/override/move.ts frontend/order_stage/override/words.ts static/js/construction/dashboard.js static/js/foms/tablet-domain-sheets.js static/js/measurement/complete-order-btn.js static/js/measurement/drawing-transfer-btn.js
+FOMS_STAGE_OVERRIDE	frontend/order_stage/override/wire.ts	frontend/order_detail/panel/start.ts frontend/order_edit/autosave/restore.ts frontend/order_edit/shared/as-receive-form.ts frontend/order_edit/shared/load.ts frontend/order_edit/shared/orderer.ts frontend/order_edit/shared/save-once.ts templates/measurement/metropolitan_dashboard.html

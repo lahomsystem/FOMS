@@ -30,7 +30,7 @@ function erpChannelPushHistoryKey(pushKind) {
 }
 
 /** @returns {boolean} 해당 push_kind로 이전 전송 이력이 있는지 */
-function erpHasPriorChannelPush(pushKind) {
+export function erpHasPriorChannelPush(pushKind) {
     const sd = window.__erpLastStructuredData;
     if (!sd || typeof sd !== 'object') return false;
     const rec = sd[erpChannelPushHistoryKey(pushKind)];
@@ -42,7 +42,7 @@ function erpHasPriorChannelPush(pushKind) {
  * @param {string} message
  * @returns {boolean}
  */
-function erpIsChannelPushResendNoteRequired(message) {
+export function erpIsChannelPushResendNoteRequired(message) {
     return String(message || '').indexOf('재전송 시 변경 내용') >= 0;
 }
 
@@ -55,7 +55,7 @@ function erpIsChannelPushResendNoteRequired(message) {
  * @param {string} pushKind
  * @param {string} [sentAt] 방금 보낸 시각(ISO). 없으면 pushed 플래그만 올린다.
  */
-function erpMarkChannelPushSent(pushKind, sentAt) {
+export function erpMarkChannelPushSent(pushKind, sentAt) {
     const key = erpChannelPushHistoryKey(pushKind);
     if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
         window.__erpLastStructuredData = {};
@@ -91,7 +91,7 @@ function _setChannelPushButtonsLocked(locked) {
 }
 
 /** Modal send/cancel/hidden — singleton bind (G4). */
-function erpMountChannelPushResendModal() {
+export function erpMountChannelPushResendModal() {
     if (window.__ERP_CHANNEL_PUSH_RESEND_BOUND) return;
     window.__ERP_CHANNEL_PUSH_RESEND_BOUND = true;
 
@@ -129,7 +129,7 @@ function erpMountChannelPushResendModal() {
  * @param {string} pushKind 'measurement' | 'drawing'
  * @returns {Promise<string|null>} 확인 시 note, 취소 시 null
  */
-function erpPromptChannelPushResendNote(pushKind) {
+export function erpPromptChannelPushResendNote(pushKind) {
     erpMountChannelPushResendModal();
 
     if (typeof _pendingResolve === 'function') {
@@ -214,7 +214,7 @@ function erpMountChannelPushPickerModal() {
  * PUSH 종류 선택 시트.
  * @returns {Promise<string|null>} 선택 시 push_kind, 취소/닫힘 시 null
  */
-function erpPromptChannelPushKind() {
+export function erpPromptChannelPushKind() {
     erpMountChannelPushPickerModal();
 
     const modalEl = document.getElementById('erpChannelPushPickerModal');
