@@ -1,32 +1,32 @@
 /** 견적서를 불러와 화면에 채우고 고친다. */
 import { offer } from '../../shell/hub';
-import { _MOBILE_ESTIMATE_MQ, _captureEstimateDataUrl, _waitForPreviewImageReady } from './capture';
+import { MOBILE_ESTIMATE_MQ, captureEstimateDataUrl, waitForPreviewImageReady } from './capture';
 import {
-  _applyCompanyInfo,
-  _applyCustomerInfo,
-  _applyEstimateLogo,
-  _applyEstimateStamp,
-  _applyPaymentAccountsOnly,
-  _applyPaymentInfo,
+  applyCompanyInfo,
+  applyCustomerInfo,
+  applyEstimateLogo,
+  applyEstimateStamp,
+  applyPaymentAccountsOnly,
+  applyPaymentInfo,
 } from './sheet';
 import {
-  _appendManualCell,
-  _canShareEstimateFile,
-  _cloneManualRows,
-  _ensureEstimatePreviewModalZoomReset,
-  _estimateImageToFile,
-  _fmtMoney,
-  _getEstimatePreviewState,
-  _getOrderId,
-  _hideSection,
-  _isEmbeddedEstimate,
-  _isErpEnabled,
-  _isIosLike,
-  _isMobileEstimateView,
-  _makeCellInput,
-  _makeManualRowId,
-  _manualRowsFromResponse,
-  _showSection,
+  appendManualCell,
+  canShareEstimateFile,
+  cloneManualRows,
+  ensureEstimatePreviewModalZoomReset,
+  estimateImageToFile,
+  fmtMoney,
+  getEstimatePreviewState,
+  getOrderId,
+  hideSection,
+  isEmbeddedEstimate,
+  isErpEnabled,
+  isIosLike,
+  isMobileEstimateView,
+  makeCellInput,
+  makeManualRowId,
+  manualRowsFromResponse,
+  showSection,
 } from './words';
 
 let _estimateCacheLoaded = false;
@@ -65,74 +65,74 @@ function _setMobileCaptureFallback(active, message) {
     }
 
     _mobilePreviewFallbackActive = !!active;
-    if (!_isMobileEstimateView()) {
-        _hideSection('est-mobile-preview-fallback');
+    if (!isMobileEstimateView()) {
+        hideSection('est-mobile-preview-fallback');
         return;
     }
 
     if (_mobilePreviewFallbackActive) {
-        _hideSection('est-mobile-preview');
-        _showSection('est-mobile-preview-fallback');
-        _showSection('est-viewport');
+        hideSection('est-mobile-preview');
+        showSection('est-mobile-preview-fallback');
+        showSection('est-viewport');
     } else {
-        _hideSection('est-mobile-preview-fallback');
-        if (!_isIosLike()) {
-            _hideSection('est-viewport');
+        hideSection('est-mobile-preview-fallback');
+        if (!isIosLike()) {
+            hideSection('est-viewport');
         }
     }
 }
 
 function _applyEstimateViewMode() {
-    if (_isMobileEstimateView()) {
-        if (_mobilePreviewFallbackActive || _isIosLike()) {
-            _showSection('est-mobile-preview-fallback');
-            _showSection('est-viewport');
+    if (isMobileEstimateView()) {
+        if (_mobilePreviewFallbackActive || isIosLike()) {
+            showSection('est-mobile-preview-fallback');
+            showSection('est-viewport');
             if (!_mobilePreviewFallbackActive) {
-                _hideSection('est-mobile-preview-fallback');
+                hideSection('est-mobile-preview-fallback');
             }
         } else {
-            _hideSection('est-mobile-preview-fallback');
-            _hideSection('est-viewport');
+            hideSection('est-mobile-preview-fallback');
+            hideSection('est-viewport');
         }
     } else {
-        _hideSection('est-mobile-preview');
-        _hideSection('est-mobile-preview-fallback');
-        _showSection('est-viewport');
+        hideSection('est-mobile-preview');
+        hideSection('est-mobile-preview-fallback');
+        showSection('est-viewport');
     }
 }
 
 function _refreshMobilePreview() {
-    if (!_isMobileEstimateView()) return Promise.resolve();
+    if (!isMobileEstimateView()) return Promise.resolve();
 
     const card = document.getElementById('est-mobile-preview');
     const img = document.getElementById('est-mobile-preview-img');
     if (!card || !img) return Promise.resolve();
 
-    _hideSection('est-mobile-preview');
+    hideSection('est-mobile-preview');
     _setMobileCaptureFallback(false);
     _setMobilePreviewUrl('');
 
-    if (_isIosLike()) {
-        _showSection('est-viewport');
+    if (isIosLike()) {
+        showSection('est-viewport');
         return Promise.resolve();
     }
 
     if (_mobilePreviewCapturePromise) return _mobilePreviewCapturePromise;
 
-    _mobilePreviewCapturePromise = _captureEstimateDataUrl({ preferBlobUrl: true }).then(function (dataUrl) {
+    _mobilePreviewCapturePromise = captureEstimateDataUrl({ preferBlobUrl: true }).then(function (dataUrl) {
         if (!dataUrl) {
             _setMobileCaptureFallback(true, 'iPhone/Safari에서 이미지 미리보기를 만들 수 없어 원본 견적서를 표시합니다.');
             return;
         }
         _setMobilePreviewUrl(dataUrl);
         img.alt = '견적서 미리보기';
-        return _waitForPreviewImageReady(img, dataUrl).then(function (ready) {
+        return waitForPreviewImageReady(img, dataUrl).then(function (ready) {
             if (!ready) {
                 _setMobilePreviewUrl('');
                 _setMobileCaptureFallback(true, '이미지 미리보기 표시 중 오류가 발생하여 원본 견적서를 표시합니다.');
                 return;
             }
-            _showSection('est-mobile-preview');
+            showSection('est-mobile-preview');
         });
     }).catch(function (err) {
         console.error('[estimate-preview] mobile capture error:', err);
@@ -147,7 +147,7 @@ function _refreshMobilePreview() {
 function _bindEstimatePreviewImageZoom(bodyEl) {
     if (typeof window.fomsBindAttachmentPreviewImageZoom !== 'function') return;
     window.fomsBindAttachmentPreviewImageZoom(bodyEl, {
-        ensureModalReset: _ensureEstimatePreviewModalZoomReset
+        ensureModalReset: ensureEstimatePreviewModalZoomReset
     });
 }
 
@@ -165,7 +165,7 @@ function _openEstimatePreviewModal(opts) {
         body.innerHTML = hintHtml
             + '<img src="' + dataUrl + '" alt="견적서" class="img-fluid rounded erp-attachment-preview-img" draggable="false">';
         _bindEstimatePreviewImageZoom(body);
-        _ensureEstimatePreviewModalZoomReset();
+        ensureEstimatePreviewModalZoomReset();
         _setupEstimatePreviewSaveBtn(dataUrl, opts.filename);
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
@@ -201,7 +201,7 @@ function _setupEstimatePreviewSaveBtn(imageUrl, filename) {
 
     // 파일 공유를 못 하는 브라우저(데스크톱 크롬 등)에서는 버튼 자체를 숨긴다 —
     // 눌러도 아무 일이 없는 버튼을 주면 "저장이 안 된다"는 같은 신고가 반복된다.
-    if (!_canShareEstimateFile()) {
+    if (!canShareEstimateFile()) {
         btn.hidden = true;
         return;
     }
@@ -224,7 +224,7 @@ function _shareEstimateImage(btn) {
 
     const originalHTML = btn.innerHTML;
     btn.disabled = true;
-    _estimateImageToFile(imageUrl, filename)
+    estimateImageToFile(imageUrl, filename)
         .then(function (file) {
             if (!navigator.canShare({ files: [file] })) {
                 throw new Error('이 브라우저가 이미지 공유를 지원하지 않습니다.');
@@ -267,7 +267,7 @@ function _bindEstimateMobilePreview() {
 
 function _bindEstimateViewModeListener() {
     if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia(_MOBILE_ESTIMATE_MQ);
+    const mq = window.matchMedia(MOBILE_ESTIMATE_MQ);
     if (typeof mq.addEventListener === 'function') {
         mq.addEventListener('change', _handleEstimateViewModeChange);
     } else if (typeof mq.addListener === 'function') {
@@ -277,14 +277,14 @@ function _bindEstimateViewModeListener() {
 
 function _handleEstimateViewModeChange() {
     _applyEstimateViewMode();
-    if (_estimateCacheLoaded && _isMobileEstimateView()) {
+    if (_estimateCacheLoaded && isMobileEstimateView()) {
         _refreshMobilePreview();
     }
 }
 
 function _syncManualRowsToStructured() {
-    const preview = _getEstimatePreviewState();
-    preview.manual_rows = _cloneManualRows(_estimateManualRows);
+    const preview = getEstimatePreviewState();
+    preview.manual_rows = cloneManualRows(_estimateManualRows);
 }
 
 function _setManualRowsDirty() {
@@ -326,7 +326,7 @@ function _appendManualRow(tbody, row) {
     const tdName = document.createElement('td');
     const nameWrap = document.createElement('div');
     nameWrap.className = 'erp-est-manual-name-wrap';
-    nameWrap.appendChild(_makeCellInput(row, 'product_name', false));
+    nameWrap.appendChild(makeCellInput(row, 'product_name', false));
 
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
@@ -339,10 +339,10 @@ function _appendManualRow(tbody, row) {
 
     tdName.appendChild(nameWrap);
     tr.appendChild(tdName);
-    _appendManualCell(tr, row, 'spec', 'erp-est-td-spec', true);
-    _appendManualCell(tr, row, 'color', '', false);
-    _appendManualCell(tr, row, 'quantity', '', false);
-    _appendManualCell(tr, row, 'amount', 'text-end', false);
+    appendManualCell(tr, row, 'spec', 'erp-est-td-spec', true);
+    appendManualCell(tr, row, 'color', '', false);
+    appendManualCell(tr, row, 'quantity', '', false);
+    appendManualCell(tr, row, 'amount', 'text-end', false);
     tbody.appendChild(tr);
 }
 
@@ -386,7 +386,7 @@ function _renderReadOnlyItemRow(tbody, item) {
     tr.appendChild(tdQty);
 
     const tdAmount = document.createElement('td');
-    tdAmount.textContent = _fmtMoney(item.amount || item.unit_price || 0);
+    tdAmount.textContent = fmtMoney(item.amount || item.unit_price || 0);
     tdAmount.className = 'text-end';
     tr.appendChild(tdAmount);
 
@@ -406,7 +406,7 @@ function _renderItems(items, estimatePreview) {
 
     tbody.querySelectorAll('tr:not(#est-items-empty)').forEach(function (r) { r.remove(); });
     _estimateItems = _getOriginalEstimateItems(items);
-    _estimateManualRows = _manualRowsFromResponse(items, estimatePreview);
+    _estimateManualRows = manualRowsFromResponse(items, estimatePreview);
     _syncManualRowsToStructured();
 
     if (_estimateItems.length === 0 && _estimateManualRows.length === 0) {
@@ -430,7 +430,7 @@ function _renderItems(items, estimatePreview) {
 
 function _addManualRow(afterIndex) {
     _estimateManualRows.push({
-        id: _makeManualRowId(),
+        id: makeManualRowId(),
         after_index: Number.isInteger(Number(afterIndex)) ? Number(afterIndex) : -1,
         product_name: '',
         spec: '',
@@ -503,19 +503,19 @@ function erpApplyEstimateFactory2Variant(factory2) {
     if (_companyInfoVariants) {
         const ci = factory2 ? _companyInfoVariants.factory2 : _companyInfoVariants.default;
         if (ci) {
-            _applyCompanyInfo(ci, logoOpts);
+            applyCompanyInfo(ci, logoOpts);
         } else {
-            _applyEstimateLogo(logoOpts);
-            _applyEstimateStamp(logoOpts);
+            applyEstimateLogo(logoOpts);
+            applyEstimateStamp(logoOpts);
         }
     } else {
-        _applyEstimateLogo(logoOpts);
-        _applyEstimateStamp(logoOpts);
+        applyEstimateLogo(logoOpts);
+        applyEstimateStamp(logoOpts);
     }
     if (_paymentInfoVariants) {
         const pi = factory2 ? _paymentInfoVariants.factory2 : _paymentInfoVariants.default;
         if (pi) {
-            _applyPaymentAccountsOnly(pi);
+            applyPaymentAccountsOnly(pi);
         }
     }
 }
@@ -527,45 +527,45 @@ async function _afterEstimateRendered() {
         window.scheduleEstimateColumnRefresh();
     }
 
-    if (_isMobileEstimateView()) {
+    if (isMobileEstimateView()) {
         await _refreshMobilePreview();
     }
 }
 
 async function erpLoadEstimatePreview() {
-    if (!_isErpEnabled()) return;
-    const orderId = _getOrderId();
+    if (!isErpEnabled()) return;
+    const orderId = getOrderId();
     if (!orderId || orderId === 0) {
-        _hideSection('est-loading');
-        _hideSection('est-viewport');
-        _hideSection('est-mobile-preview');
-        _hideSection('est-mobile-preview-fallback');
-        _showSection('est-empty');
+        hideSection('est-loading');
+        hideSection('est-viewport');
+        hideSection('est-mobile-preview');
+        hideSection('est-mobile-preview-fallback');
+        showSection('est-empty');
         return;
     }
 
     if (_estimateCacheLoaded) return;
 
-    _hideSection('est-empty');
-    _hideSection('est-viewport');
-    _hideSection('est-mobile-preview');
-    _hideSection('est-mobile-preview-fallback');
+    hideSection('est-empty');
+    hideSection('est-viewport');
+    hideSection('est-mobile-preview');
+    hideSection('est-mobile-preview-fallback');
     _mobilePreviewFallbackActive = false;
-    _showSection('est-loading');
+    showSection('est-loading');
 
     try {
         const res = await fetch('/api/orders/' + orderId + '/estimate-preview');
-        _hideSection('est-loading');
+        hideSection('est-loading');
 
         if (!res.ok) {
-            _showSection('est-empty');
+            showSection('est-empty');
             return;
         }
 
         const data = await res.json();
 
         if (!data.success) {
-            _showSection('est-empty');
+            showSection('est-empty');
             const emptyMsg = document.getElementById('est-empty-msg');
             if (emptyMsg) emptyMsg.textContent = data.error || '견적서 데이터를 불러올 수 없습니다.';
             return;
@@ -576,10 +576,10 @@ async function erpLoadEstimatePreview() {
         _lastFactory2 = !!d.factory2;
         _companyInfoVariants = d.company_info_variants || null;
         _paymentInfoVariants = d.payment_info_variants || null;
-        _applyCompanyInfo(d.company_info || {}, { isLahom: _lastIsLahom, factory2: _lastFactory2 });
-        _applyCustomerInfo(d);
+        applyCompanyInfo(d.company_info || {}, { isLahom: _lastIsLahom, factory2: _lastFactory2 });
+        applyCustomerInfo(d);
         _renderItems(d.items, d.estimate_preview || {});
-        _applyPaymentInfo(d, d.payment_info || {});
+        applyPaymentInfo(d, d.payment_info || {});
 
         _estimateCacheLoaded = true;
         _dirty = false;
@@ -595,8 +595,8 @@ async function erpLoadEstimatePreview() {
         await _afterEstimateRendered();
 
     } catch (err) {
-        _hideSection('est-loading');
-        _showSection('est-empty');
+        hideSection('est-loading');
+        showSection('est-empty');
         console.error('[estimate-preview] fetch error:', err);
     }
 }
@@ -612,7 +612,7 @@ function erpInvalidateEstimateCache() {
 
 // 견적서 캡처 결과를 실제 PNG Blob으로 얻는다(blob: URL 경유로 base64 확장 회피).
 async function _captureEstimateBlob() {
-    const url = await _captureEstimateDataUrl({ preferBlobUrl: true });
+    const url = await captureEstimateDataUrl({ preferBlobUrl: true });
     if (!url) return null;
     try {
         const resp = await fetch(url);
@@ -636,7 +636,7 @@ async function _captureEstimateBlob() {
 async function _runEstimateChannelPush(btn, resendState) {
     const retryState = resendState || { resendRecoveryUsed: false };
 
-    const orderId = _getOrderId();
+    const orderId = getOrderId();
     // 영발/발주 PUSH와 동일하게 미저장 draft 주문에서는 전송을 막는다.
     // (라이브 DOM 캡처가 저장 데이터와 어긋난 채 채널톡에 전송되는 것을 방지)
     if (
@@ -776,22 +776,22 @@ function _bindExportBtn() {
             // 캡처 이미지를 모달로 띄운다. 다만 iOS 는 data: URL 이미지를 길게 눌러도
             // 사진 앱에 저장하지 못한다(메뉴에 '사진에 저장'이 없거나 눌러도 안 들어간다)
             // — 공유 시트를 거쳐야 사진 보관함에 들어가므로 모달의 저장 버튼이 그 경로다.
-            if (_isIosLike()) {
-                const imgUrl = await _captureEstimateDataUrl({ preferBlobUrl: false });
+            if (isIosLike()) {
+                const imgUrl = await captureEstimateDataUrl({ preferBlobUrl: false });
                 if (!imgUrl) {
                     throw new Error('이미지 생성 실패');
                 }
                 _openEstimatePreviewModal({
                     dataUrl: imgUrl,
                     filename: filename,
-                    hint: _canShareEstimateFile()
+                    hint: canShareEstimateFile()
                         ? "아래 '사진에 저장' 을 누르면 공유 시트에서 사진 보관함에 저장됩니다."
                         : "이미지를 길게 눌러 '사진에 저장'을 선택하세요."
                 });
                 return;
             }
 
-            const dataUrl = await _captureEstimateDataUrl({ preferBlobUrl: true });
+            const dataUrl = await captureEstimateDataUrl({ preferBlobUrl: true });
             if (!dataUrl) {
                 throw new Error('이미지 생성 실패');
             }
@@ -814,7 +814,7 @@ function _bindExportBtn() {
 
         } catch (err) {
             console.error('[estimate-preview] 이미지 저장 실패:', err);
-            if (_isIosLike()) {
+            if (isIosLike()) {
                 _setMobileCaptureFallback(
                     true,
                     'iPhone/Safari에서 이미지 저장용 캡처가 지연되어 원본 견적서를 표시합니다. 화면 캡처 또는 다시 시도를 이용해 주세요.'
@@ -860,7 +860,7 @@ function _init() {
         _estimateCacheLoaded = false;
         _setMobilePreviewUrl('');
         _mobilePreviewFallbackActive = false;
-        const orderId = _getOrderId();
+        const orderId = getOrderId();
 
         if (_dirty && orderId && orderId > 0 && typeof window.erpSaveStructured === 'function') {
             if (typeof window.erpIsDraftBackedOrder === 'function' && window.erpIsDraftBackedOrder()) {
@@ -882,7 +882,7 @@ function _init() {
     });
 
     // embedded iframe: CSS가 pane을 강제 표시해도 shown.bs.tab 미발화 시 로드 보장.
-    if (_isEmbeddedEstimate()) {
+    if (isEmbeddedEstimate()) {
         setTimeout(function () {
             if (!_estimateCacheLoaded) {
                 erpLoadEstimatePreview();

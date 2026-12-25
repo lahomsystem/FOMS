@@ -6,7 +6,7 @@ import { erpOpenFirstItemRow, erpRefreshItemRowIndices } from './item-rows';
 import { erpFormatConstructionWorkers, erpJoinSiteAddress, erpManagerNamesFromSd } from './names';
 import { erpNewItemRow } from './new-item-row';
 import { erpApplyAsStageDisplay, erpSyncRegionalConstructionTypeVisibility, toggleOrdererUI } from './orderer';
-import { _erpNormalizePaymentData } from './payment-marks';
+import { erpNormalizePaymentData } from './payment-marks';
 import { erpSetReceivedTimeControlValue, erpSetScheduleTimeControlValue, erpSyncUrgentReasonVisibility } from './times';
 import { erpPhoneHasMemo, formatPhoneAuto } from './words';
 import { erpLockSplitWorkers } from './workers';
@@ -131,7 +131,7 @@ export function erpFillOrderForm(data) {
     erpRefreshItemRowIndices();
     erpOpenFirstItemRow();
 
-    const paymentData = _erpNormalizePaymentData(sd);
+    const paymentData = erpNormalizePaymentData(sd);
     const depositEl = document.getElementById('erp-deposit-amount');
     if (depositEl) {
         depositEl.value = erpFormatDepositDisplay(paymentData.deposit);

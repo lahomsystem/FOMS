@@ -10,7 +10,7 @@ import {
 } from './attachment-tile';
 import {
   ERP_ATTACHMENT_CATEGORY_LABELS,
-  __erpAttachments,
+  erpAttachments,
   erpAttachmentSupportsItemLink,
   erpBuildAttachmentItemOptions,
   erpCountCurrentAttachments,
@@ -23,7 +23,7 @@ import { escapeHtml } from './words';
 export function erpRenderAttachments() {
     const wrap = document.getElementById('erp-attachments-gallery');
     if (!wrap) return;
-    const items = Array.isArray(__erpAttachments) ? __erpAttachments : [];
+    const items = Array.isArray(erpAttachments) ? erpAttachments : [];
     const isMobileLayout = erpIsMobileAttachmentLayout();
     const hasAsRounds = !!(window.erpAsRounds && window.erpAsRounds.count());  // 도면팀 AS 도면(erp-order-as-rounds.js)
     wrap.classList.toggle('erp-attachment-tile-grid', isMobileLayout);

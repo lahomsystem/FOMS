@@ -10,10 +10,10 @@ const USE_DIRECT_UPLOAD = (function () {
   return raw === 'true' ? true : (raw === 'false' ? false : true);
 })();
 
-export let __currentRevisionOrderId = null;
+export let currentRevisionOrderId = null;
 
 function openRevisionRequestModal(orderId) {
-__currentRevisionOrderId = orderId;
+currentRevisionOrderId = orderId;
 document.getElementById('drawing-revision-note').value = '';
 const revisionTargetSelect = document.getElementById('drawing-revision-target-key');
 if (revisionTargetSelect) revisionTargetSelect.value = '';
@@ -117,13 +117,13 @@ async function uploadRevisionGatewayFiles(orderId, files) {
 const MAX_REVISION_FILES = 20;
 
 async function submitDrawingRevision() {
-if (!__currentRevisionOrderId) return;
+if (!currentRevisionOrderId) return;
 const note = document.getElementById('drawing-revision-note').value.trim();
 const targetSelect = document.getElementById('drawing-revision-target-key');
 const targetKey = targetSelect ? String(targetSelect.value || '').trim() : '';
 const filesInput = document.getElementById('drawing-revision-files');
 const files = filesInput ? Array.from(filesInput.files || []) : [];
-const currentFiles = getDrawingCurrentFiles(__currentRevisionOrderId);
+const currentFiles = getDrawingCurrentFiles(currentRevisionOrderId);
 if (!note) {
 showErpToast('수정 요청 사항(메모)을 입력해주세요.', 'info');
 return;
@@ -142,17 +142,17 @@ if (!confirm('수정 요청을 보내시겠습니까? (도면팀에게 알림이
 try {
 let uploadedFiles = [];
 if (files.length > 0) {
-uploadedFiles = await uploadRevisionGatewayFiles(__currentRevisionOrderId, files);
+uploadedFiles = await uploadRevisionGatewayFiles(currentRevisionOrderId, files);
 }
 
-const res = await fetch(`/api/orders/${__currentRevisionOrderId}/request-revision`, {
+const res = await fetch(`/api/orders/${currentRevisionOrderId}/request-revision`, {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({
 note: note,
 files: uploadedFiles,
 target_drawing_key: targetKey || null,
-target_drawing_number: getDrawingTargetNumber(__currentRevisionOrderId, targetKey),
+target_drawing_number: getDrawingTargetNumber(currentRevisionOrderId, targetKey),
 })
 });
 const data = await res.json();

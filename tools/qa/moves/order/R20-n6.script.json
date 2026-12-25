@@ -33,7 +33,7 @@
       "about": "저장해 둔 초안을 주문으로 넘긴다.",
       "from": [
         "static/js/foms/draft.js:FomsDraftClient.prototype.deleteDraft",
-        "static/js/foms/draft.js:FomsDraftClient.prototype._markSubmitted",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._markSubmitted as markSubmitted",
         "static/js/foms/draft.js:FomsDraftClient.prototype.submitOrder",
         "static/js/foms/draft.js:FomsDraftClient.prototype.applyRemote"
       ]

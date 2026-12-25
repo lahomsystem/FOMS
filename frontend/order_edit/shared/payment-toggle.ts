@@ -1,13 +1,13 @@
 /** 예약금과 잔금의 확인 단추를 누르면 상태를 바꾼다. */
 import { erpSetStatus } from './notice';
 import { erpIsDraftBackedOrder, erpResolveCurrentOrderId } from './order-id';
-import { _erpNormalizePaymentData, _erpUpdatePaymentConfirmUI } from './payment-marks';
+import { erpNormalizePaymentData, erpUpdatePaymentConfirmUI } from './payment-marks';
 
 export function erpToggleLocalPaymentState(pType, targetConfirmed) {
     const previousPayment = window.__erpLastStructuredData && window.__erpLastStructuredData.payment
         ? window.__erpLastStructuredData.payment
         : {};
-    const nextPayment = _erpNormalizePaymentData({ payment: previousPayment });
+    const nextPayment = erpNormalizePaymentData({ payment: previousPayment });
 
     if (pType === 'deposit') {
         nextPayment.deposit_confirmed = targetConfirmed;
@@ -29,15 +29,15 @@ export function erpToggleLocalPaymentState(pType, targetConfirmed) {
         window.__erpLastStructuredData = {};
     }
     window.__erpLastStructuredData.payment = nextPayment;
-    _erpUpdatePaymentConfirmUI(pType, nextPayment);
+    erpUpdatePaymentConfirmUI(pType, nextPayment);
     erpSetStatus('결제 확인 상태가 저장 전 임시 반영되었습니다. 최종 저장 버튼을 누르면 저장됩니다.');
 }
 
 // Shared-form island logic (runs after helper block above in this file).
-export let _paymentTogglePending = false;
+export let paymentTogglePending = false;
 
 export async function erpTogglePayment(btn, pType) {
-    if (_paymentTogglePending) return;
+    if (paymentTogglePending) return;
     
     let targetId = erpResolveCurrentOrderId();
     const isConfirmedNow = btn.dataset.confirmed === '1';
@@ -48,12 +48,12 @@ export async function erpTogglePayment(btn, pType) {
         return;
     }
 
-    _paymentTogglePending = true;
+    paymentTogglePending = true;
     
     // ================= Optimistic UI Update ================= //
     const originalPaymentData = window.__erpLastStructuredData && window.__erpLastStructuredData.payment 
         ? { ...window.__erpLastStructuredData.payment } 
-        : _erpNormalizePaymentData({});
+        : erpNormalizePaymentData({});
     
     const optimisticPaymentData = { ...originalPaymentData };
     if (pType === 'deposit') {
@@ -72,7 +72,7 @@ export async function erpTogglePayment(btn, pType) {
     
     if (!window.__erpLastStructuredData) window.__erpLastStructuredData = {};
     window.__erpLastStructuredData.payment = optimisticPaymentData;
-    _erpUpdatePaymentConfirmUI(pType, optimisticPaymentData);
+    erpUpdatePaymentConfirmUI(pType, optimisticPaymentData);
     // ======================================================= //
     
     try {
@@ -86,11 +86,11 @@ export async function erpTogglePayment(btn, pType) {
         });
         const data = await res.json();
         if (data.success && data.payment) {
-            const p = _erpNormalizePaymentData({
+            const p = erpNormalizePaymentData({
                 payment: Object.assign({}, originalPaymentData, data.payment),
             });
             window.__erpLastStructuredData.payment = p;
-            _erpUpdatePaymentConfirmUI(pType, p);
+            erpUpdatePaymentConfirmUI(pType, p);
         } else {
             alert(data.message || '상태 변경에 실패했습니다.');
             throw new Error(data.message || '상태 변경 처리 실패');
@@ -99,8 +99,8 @@ export async function erpTogglePayment(btn, pType) {
         console.error(err);
         // Rollback on error
         window.__erpLastStructuredData.payment = originalPaymentData;
-        _erpUpdatePaymentConfirmUI(pType, originalPaymentData);
+        erpUpdatePaymentConfirmUI(pType, originalPaymentData);
     } finally {
-        _paymentTogglePending = false;
+        paymentTogglePending = false;
     }
 }

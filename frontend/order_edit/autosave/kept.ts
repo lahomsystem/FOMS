@@ -1,7 +1,7 @@
 /** 이 기기에 남긴 저장본을 읽고 지운다. */
 import { collectPayload, draftToken, hasMeaningfulContent } from './collect';
 import { showIndicator } from './restore';
-import { _loading, _suspended, isEditPayloadDirty } from './save';
+import { loading, suspended, isEditPayloadDirty } from './save';
 
 const LS_KEY_PREFIX = "foms:erp-add-autosave:v1";
 const LEGACY_LS_KEY = LS_KEY_PREFIX;
@@ -120,7 +120,7 @@ export function writeWaiting(snaps) {
 }
 
 export function saveEditLocal() {
-  if (_suspended) return;
+  if (suspended) return;
   if (!isEditMode()) return;
   const payload = collectPayload();
   if (!isEditPayloadDirty(payload)) {
@@ -148,7 +148,7 @@ export function saveEditLocal() {
 
 // ── localStorage 계층 ──────────────────────────────────────────────
 export function saveLocal() {
-  if (_suspended || _loading) return;
+  if (suspended || loading) return;
   try {
     const payload = collectPayload();
     if (!hasMeaningfulContent(payload)) {

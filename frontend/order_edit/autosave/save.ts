@@ -42,22 +42,22 @@ const AUTOSAVE_URL = "/api/orders/erp/draft/autosave";
 export const GET_DRAFT_URL = "/api/orders/erp/draft";
 const DISCARD_URL = "/api/orders/erp/draft/discard";
 
-export let _localTimer = null;
-export let _serverTimer = null;
+export let localTimer = null;
+export let serverTimer = null;
 let _lastServerJson = null;
 let _started = false;
 /** edit 모드: 서버에서 폼을 채운 직후 baseline. 변경 없으면 작업본 저장/복원 배너 금지. */
-export let _editBaselineJson = null;
+export let editBaselineJson = null;
 // 저장이 서버에 가지 못했다. 다시 이어지거나 화면을 다시 볼 때 그때의 양식으로 한 번 더 저장한다.
 let _unsent = false;
 // 명시 저장 뒤에는 자동저장을 멈춘다. 떠나는 화면이 방금 저장한 내용을 기기에 다시 써서
 // 다음에 열 때 미저장으로 보이는 일을 막는다. 사용자가 다시 입력(schedule)하면 풀린다.
-export let _suspended = false;
+export let suspended = false;
 // 이어쓸 초안을 불러오는 중("server" · 브라우저의 새 글까지 얹을 때는 "newer"). 양식에는 아직 다른 손님 글이 있어,
 // 이때 적으면 불러올 초안이 그 글로 덮인다.
-export let _loading = "";
+export let loading = "";
 /** 안내만 띄우고 아직 답([이어쓰기] · [버리기])을 못 받은 작업본(새것부터). 지금 고치는 내용과 자리를 따로 쓴다. */
-export let _waiting = [];
+export let waiting = [];
 /** 서버 초안에 적는 중인 요청이 모두 끝나면 끝나는 약속. */
 let _serverSaving = Promise.resolve();
 /** 저장을 시작할 때의 버전 번호(settleEditSnaps). */
@@ -71,20 +71,20 @@ let _typedWhileSaving = false;
  * 그사이 다른 창이 저장하며 지운 작업본을 되살리지 않게.
  */
 function updateWaiting(change) {
-  _waiting = _waiting.map(change).filter(Boolean);
+  waiting = waiting.map(change).filter(Boolean);
   writeWaiting((readJson(waitingStorageKey()) || []).map(change).filter(Boolean));
 }
 
 /** edit: 서버 로드 직후 폼 상태(collectPayload)를 baseline으로 고정. */
 export function captureEditBaseline() {
-  _editBaselineJson = isEditMode() ? JSON.stringify(collectPayload()) : null;
+  editBaselineJson = isEditMode() ? JSON.stringify(collectPayload()) : null;
 }
 
 /** edit: baseline 대비 실제 필드 변경이 있는지. */
 export function isEditPayloadDirty(payload) {
-  if (!isEditMode() || !_editBaselineJson) return false;
+  if (!isEditMode() || !editBaselineJson) return false;
   try {
-    return editCompareJson(payload) !== editCompareJson(JSON.parse(_editBaselineJson));
+    return editCompareJson(payload) !== editCompareJson(JSON.parse(editBaselineJson));
   } catch (e) {
     return false;
   }
@@ -92,7 +92,7 @@ export function isEditPayloadDirty(payload) {
 
 /** edit: 사람이 고치고 저장하지 않은 것이 있나. 모르면 있다고 본다 — 폼을 새로 그려도 되는지 정할 때 쓴다. */
 function hasUnsavedEdits() {
-  return !_editBaselineJson || isEditPayloadDirty(collectPayload());
+  return !editBaselineJson || isEditPayloadDirty(collectPayload());
 }
 
 // ── 서버 draft 계층 ────────────────────────────────────────────────
@@ -109,7 +109,7 @@ function serverBody(payload, extra) {
 
 /** 새 주문의 지금 양식을 서버 초안에 적는다. 다 적으면 끝나는 약속을 돌려준다. */
 export function saveServer() {
-  if (_suspended || _loading || !isAddDraftMode()) return Promise.resolve();
+  if (suspended || loading || !isAddDraftMode()) return Promise.resolve();
   const payload = collectPayload();
   if (!hasMeaningfulContent(payload) && !(window.ORDER_ID > 0)) return Promise.resolve();
   const json = serverPayloadJson(payload);
@@ -153,12 +153,12 @@ export function saveServer() {
 /** 못 보낸 저장이 있으면 지금 양식으로 다시 저장한다. */
 export function resendUnsent() {
   if (!_unsent) return;
-  clearTimeout(_serverTimer);
+  clearTimeout(serverTimer);
   saveServer();
 }
 
 export function beaconFlush() {
-  if (_suspended || _loading) return;
+  if (suspended || loading) return;
   if (!isAddDraftMode()) return;
   const payload = collectPayload();
   if (!hasMeaningfulContent(payload) && !(window.ORDER_ID > 0)) return;
@@ -184,17 +184,17 @@ export function beaconFlush() {
 // ── 입력 → 디바운스 스케줄 ─────────────────────────────────────────
 export function schedule() {
   // 실제 사용자 입력은 저장 후 중단(_suspended)을 해제한다(편집 재개).
-  _suspended = false;
+  suspended = false;
   _typedWhileSaving = true;
   if (isAddDraftMode()) {
-    clearTimeout(_localTimer);
-    _localTimer = setTimeout(saveLocal, LOCAL_DEBOUNCE_MS);
-    clearTimeout(_serverTimer);
-    _serverTimer = setTimeout(saveServer, SERVER_DEBOUNCE_MS);
+    clearTimeout(localTimer);
+    localTimer = setTimeout(saveLocal, LOCAL_DEBOUNCE_MS);
+    clearTimeout(serverTimer);
+    serverTimer = setTimeout(saveServer, SERVER_DEBOUNCE_MS);
   } else if (isEditMode()) {
     // 편집은 localStorage 작업본만(라이브 주문 오염 방지). 서버 반영은 '저장'.
-    clearTimeout(_localTimer);
-    _localTimer = setTimeout(saveEditLocal, LOCAL_DEBOUNCE_MS);
+    clearTimeout(localTimer);
+    localTimer = setTimeout(saveEditLocal, LOCAL_DEBOUNCE_MS);
   }
 }
 
@@ -239,7 +239,7 @@ export function showRestoreBanner(source, info) {
             }
             applyLocalSnapshot(info.snap);
             dropWaiting(info.snap);
-            _suspended = false;
+            suspended = false;
             saveLocal();
             showIndicator(done, ms);
           });
@@ -248,7 +248,7 @@ export function showRestoreBanner(source, info) {
         applyLocalSnapshot(info.snap);
         // 이제 이 화면이 고치는 내용이다 — 기다리는 자리에서 빼고 고치는 자리에 적는다.
         dropWaiting(info.snap);
-        _suspended = false;
+        suspended = false;
         // 고칠 때 본 버전 번호로 저장해야, 그사이 다른 직원이 고쳤을 때 서버가 알아채고 덮어쓸지 묻는다.
         // 번호를 모르는 옛 작업본은 비워 둔다 — 그러면 저장할 때 늘 묻는다.
         const base = info.snap.base_version;
@@ -291,8 +291,8 @@ function setTypedAside() {
   const payload = collectPayload();
   const typed = isEditMode() ? isEditPayloadDirty(payload) : hasMeaningfulContent(payload);
   if (!typed) return Promise.resolve(false);
-  clearTimeout(_localTimer);
-  clearTimeout(_serverTimer);
+  clearTimeout(localTimer);
+  clearTimeout(serverTimer);
   if (isEditMode()) saveEditLocal();
   else saveLocal();
   const snap = readJson(workStorageKey());
@@ -321,13 +321,13 @@ function pageDraft() {
 /** 이 작업본의 서버 초안이 아직 열려 있으면 그 번호로, 아니면 0 으로 끝나는 약속. 이미 저장된 주문이면 옛 글로 덮으면 안 된다. */
 function findOpenDraft(snap) {
   if (!snap.order_id) return Promise.resolve(0);
-  _loading = "server";
+  loading = "server";
   return fetch("/api/orders/" + snap.order_id + "/structured", { credentials: "same-origin" })
     .then(function (res) { return res.json(); })
     .then(function (data) { return (data.structured_data.meta || {}).draft ? snap.order_id : 0; })
     .catch(function () { return 0; })
     .then(function (id) {
-      _loading = "";
+      loading = "";
       return id;
     });
 }
@@ -337,10 +337,10 @@ function findOpenDraft(snap) {
  * 덮지 않게, 쓰던 초안(before)으로 되돌린다.
  */
 function resumeServerDraft(info, before) {
-  _loading = info.newer ? "newer" : "server";
+  loading = info.newer ? "newer" : "server";
   window.erpSetOrderId(info.order_id);
   return window.erpLoadStructured().catch(function () {}).then(function () {
-    _loading = "";
+    loading = "";
     if (!window.__erpStructuredLoadSucceeded) {
       window.erpSetOrderId(before.id);
       window.__ERP_DRAFT_REQUEST_TOKEN = before.token;
@@ -350,7 +350,7 @@ function resumeServerDraft(info, before) {
     if (info.newer) {
       applyLocalSnapshot(info.newer);
       dropWaiting(info.newer);
-      _suspended = false;
+      suspended = false;
       saveLocal();
       saveServer();
     }
@@ -365,7 +365,7 @@ function resumeServerDraft(info, before) {
 export function collectWaiting(keep) {
   const working = readJson(workStorageKey());
   const writers = [];
-  _waiting = [isMine(working) ? null : working]
+  waiting = [isMine(working) ? null : working]
     .concat(readJson(waitingStorageKey()) || [])
     .filter(function (snap) {
       if (!snap || !snap.payload || writers.indexOf(snap.payload.draft_token) >= 0) return false;
@@ -373,19 +373,19 @@ export function collectWaiting(keep) {
       return keep(snap);
     })
     .slice(0, MAX_WAITING_SNAPS);
-  if (writeWaiting(_waiting) && !isMine(working)) removeKey(workStorageKey());
+  if (writeWaiting(waiting) && !isMine(working)) removeKey(workStorageKey());
 }
 
 /** 기다리는 작업본 가운데 가장 새것을 안내한다. 안내했으면 true. */
 export function offerWaiting() {
-  if (!_waiting.length) return false;
-  showRestoreBanner(isEditMode() ? "local-edit" : "local", { snap: _waiting[0], timeText: relTime(_waiting[0].ts) });
+  if (!waiting.length) return false;
+  showRestoreBanner(isEditMode() ? "local-edit" : "local", { snap: waiting[0], timeText: relTime(waiting[0].ts) });
   return true;
 }
 
 /** 작업본 하나를 기다리는 자리 맨 앞에 둔다. */
 function addWaiting(snap) {
-  _waiting = [snap].concat(_waiting).slice(0, MAX_WAITING_SNAPS);
+  waiting = [snap].concat(waiting).slice(0, MAX_WAITING_SNAPS);
   writeWaiting([snap].concat(readJson(waitingStorageKey()) || []).slice(0, MAX_WAITING_SNAPS));
 }
 
@@ -407,7 +407,7 @@ function dropWaiting(snap) {
  */
 function settleEditSnaps() {
   clearEditLocal();
-  const before = JSON.parse(_editBaselineJson || "null");
+  const before = JSON.parse(editBaselineJson || "null");
   const saved = JSON.parse(_savingJson || "null");
   updateWaiting(function (snap) {
     if (isMine(snap)) return null;
@@ -463,7 +463,7 @@ function isDirty() {
   try {
     const payload = collectPayload();
     if (isEditMode()) {
-      return isEditPayloadDirty(payload) || (!!_editBaselineJson && hasItemPricing(payload));
+      return isEditPayloadDirty(payload) || (!!editBaselineJson && hasItemPricing(payload));
     }
     if (isAddDraftMode()) {
       // 서버로 아직 flush 안 된 변경이 있으면 dirty(null 비교도 dirty로 안전측).
@@ -500,38 +500,38 @@ export function startOrderAutosave(): void {
   if (window.__ERP_AUTOSAVE_BOUND) return;
 
   // 양식이 서버 내용으로 다 채워졌다 — 첨부 목록을 기다리는 동안 쓴 글은 적어도 된다. 얹을 새 글이 남았으면 아직이다.
-  document.addEventListener("foms:erp-structured-loaded", function () { if (_loading === "server") _loading = ""; });
+  document.addEventListener("foms:erp-structured-loaded", function () { if (loading === "server") loading = ""; });
 
   // 명시 저장이 시작되면 바로 멈춘다. 끝나길 기다리면 그 사이의 자동저장이 주문을 초안으로 되돌린다.
   document.addEventListener("erp:order-saving", function () {
     saveEditLocal(); // 저장이 안 되면(덮어쓰기 취소 · 연결 끊김) 방금 쓴 것까지 작업본으로 남는다. 저장되면 지운다
-    _suspended = true;
+    suspended = true;
     var payload = collectPayload();
     _savingJson = JSON.stringify(payload);
     _typedWhileSaving = false;
     _versionBeforeSave = window.__erpLastMutationVersion;
-    clearTimeout(_localTimer);
-    clearTimeout(_serverTimer);
+    clearTimeout(localTimer);
+    clearTimeout(serverTimer);
   });
 
   // 명시 저장 성공 시 자동저장 흔적 정리(add draft + edit 작업본) → 재진입 복원 배너 미표시.
   document.addEventListener("erp:order-saved", function () {
-    _suspended = true;
+    suspended = true;
     // 새 주문의 작업본은 그 주문을 저장했을 때만 지운다 — 다른 주문을 저장했다고 쓰던 새 주문이 사라지면 안 된다.
     var draft = readLocal();
     if ((isAddDraftMode() && isMine(draft)) || (draft || {}).order_id === resolvedEditOrderId()) clearLocal();
     settleEditSnaps();
     _lastServerJson = null;
     _unsent = false;
-    _editBaselineJson = null;
-    clearTimeout(_localTimer);
-    clearTimeout(_serverTimer);
+    editBaselineJson = null;
+    clearTimeout(localTimer);
+    clearTimeout(serverTimer);
     // 저장 후 폼 상태가 baseline — 재입력 전 이탈 시 복원 배너 오인 방지.
     captureEditBaseline();
     if (_typedWhileSaving && isEditMode()) {
       // 저장이 오가는 동안 쓴 글은 이번 저장에 실리지 않았다 — 저장한 내용을 기준으로 두고 작업본에 적는다.
-      _editBaselineJson = _savingJson;
-      _suspended = false;
+      editBaselineJson = _savingJson;
+      suspended = false;
       saveEditLocal();
     }
   });

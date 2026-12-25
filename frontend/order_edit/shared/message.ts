@@ -5,7 +5,7 @@ import { erpBuildTotals, erpParseFreeInputAmount } from './amounts';
 import { erpBalanceConfirmedSuffix } from './balance-method';
 import { erpGetItemRows } from './item-rows';
 import {
-  _erpIsBalancePaymentConfirmed,
+  erpIsBalancePaymentConfirmed,
   erpAppendConversionExtraInputLine,
   erpAppendConversionFreeInputBlock,
   erpAppendConversionMoneyLine,
@@ -134,7 +134,7 @@ export function erpGenerateConversionText() {
     text = erpAppendConversionMoneyLine(text, '출고가', totals.shipping_price);
     text = erpAppendConversionMoneyLine(text, '예약금(선금)', totals.deposit_amount);
     text = erpAppendConversionFreeInputBlock(text, freeInputVal);
-    const balanceSuffix = _erpIsBalancePaymentConfirmed()
+    const balanceSuffix = erpIsBalancePaymentConfirmed()
         ? erpBalanceConfirmedSuffix(Object.assign(
             {}, (window.__erpLastStructuredData && window.__erpLastStructuredData.payment) || {},
             { balance_confirmed: true }))

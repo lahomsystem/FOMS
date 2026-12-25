@@ -1,6 +1,6 @@
 /** 쓰던 주문을 저절로 저장한다. */
 import { offer } from '../../shell/hub';
-import { _markSubmitted, applyRemote, deleteDraft, submitOrder } from './submit';
+import { markSubmitted, applyRemote, deleteDraft, submitOrder } from './submit';
 
 const DEBOUNCE_MS = 1000;
 const IDLE_MS = 5 * 60 * 1000;
@@ -339,7 +339,7 @@ export function startDraftClient(): void {
 
   FomsDraftClient.prototype.deleteDraft = deleteDraft;
 
-  FomsDraftClient.prototype._markSubmitted = _markSubmitted;
+  FomsDraftClient.prototype._markSubmitted = markSubmitted;
 
   FomsDraftClient.prototype.submitOrder = submitOrder;
 

@@ -52,8 +52,8 @@ import {
   openMeasurementDayModal,
   renderMeasurementSchedulerCountBadges,
 } from './measure-days';
-import { _erpIsBalancePaymentConfirmed } from './message-parts';
-import { _erpMarkSurfaceReady, fomsMountErpOrderSurface } from './mount';
+import { erpIsBalancePaymentConfirmed } from './message-parts';
+import { erpMarkSurfaceReady, fomsMountErpOrderSurface } from './mount';
 import {
   erpFormatConstructionWorkers,
   erpJoinSiteAddress,
@@ -90,24 +90,24 @@ import {
 } from './orderer';
 import {
   ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS,
-  _erpNormalizePaymentData,
-  _erpPaymentIconSrc,
-  _erpRefreshDepositCoinVisual,
-  _erpShouldShowLahomDepositGold,
-  _erpUpdatePaymentConfirmUI,
+  erpNormalizePaymentData,
+  erpPaymentIconSrc,
+  erpRefreshDepositCoinVisual,
+  erpShouldShowLahomDepositGold,
+  erpUpdatePaymentConfirmUI,
 } from './payment-marks';
 import { erpToggleLocalPaymentState } from './payment-toggle';
 import { erpAppendFocusOrderParam, erpCarryLocalOnlyKeys, erpSaveStructured } from './save';
 import { erpReadScheduleTimeValue } from './times';
-import { _erpBoolConfirmed, escapeHtml, formatPhoneAuto } from './words';
+import { erpBoolConfirmed, escapeHtml, formatPhoneAuto } from './words';
 
 export function offerOrderEditNames(): void {
   offerOrderId();
-  offer('_erpBoolConfirmed', _erpBoolConfirmed, { forOldScripts: true });
+  offer('_erpBoolConfirmed', erpBoolConfirmed, { forOldScripts: true });
   offer('ERP_ORDER_ENABLED', ERP_ORDER_ENABLED, { forOldScripts: true });
-  offer('_erpPaymentIconSrc', _erpPaymentIconSrc, { forOldScripts: true });
+  offer('_erpPaymentIconSrc', erpPaymentIconSrc, { forOldScripts: true });
   offer('ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS', ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS, { forOldScripts: true });
-  offer('_erpShouldShowLahomDepositGold', _erpShouldShowLahomDepositGold, { forOldScripts: true });
+  offer('_erpShouldShowLahomDepositGold', erpShouldShowLahomDepositGold, { forOldScripts: true });
   offer('erpCoerceAmount', erpCoerceAmount, { forOldScripts: true });
   offer('erpResolveDepositAmount', erpResolveDepositAmount, { forOldScripts: true });
   offer('erpResolveDiscountAmount', erpResolveDiscountAmount, { forOldScripts: true });
@@ -117,9 +117,9 @@ export function offerOrderEditNames(): void {
   offer('erpSumFreeInputAmountFromText', erpSumFreeInputAmountFromText, { forOldScripts: true });
   offer('erpParseFreeInputAmount', erpParseFreeInputAmount, { forOldScripts: true });
   offer('erpBuildTotals', erpBuildTotals, { forOldScripts: true });
-  offer('_erpNormalizePaymentData', _erpNormalizePaymentData, { forOldScripts: true });
-  offer('_erpUpdatePaymentConfirmUI', _erpUpdatePaymentConfirmUI, { forOldScripts: true });
-  offer('_erpRefreshDepositCoinVisual', _erpRefreshDepositCoinVisual, { forOldScripts: true });
+  offer('_erpNormalizePaymentData', erpNormalizePaymentData, { forOldScripts: true });
+  offer('_erpUpdatePaymentConfirmUI', erpUpdatePaymentConfirmUI, { forOldScripts: true });
+  offer('_erpRefreshDepositCoinVisual', erpRefreshDepositCoinVisual, { forOldScripts: true });
   offer('escapeHtml', escapeHtml, { forOldScripts: true });
   offer('formatPhoneAuto', formatPhoneAuto, { forOldScripts: true });
   offer('getOrdererValue', getOrdererValue, { forOldScripts: true });
@@ -170,7 +170,7 @@ export function offerOrderEditNames(): void {
   offer('erpFillOrderForm', erpFillOrderForm, { forOldScripts: true });
   offer('ERP_PRESERVED_TOP_LEVEL_KEYS', ERP_PRESERVED_TOP_LEVEL_KEYS, { forOldScripts: true });
   offer('erpAppendAsReceiveFiles', erpAppendAsReceiveFiles, { forOldScripts: true });
-  offer('_erpIsBalancePaymentConfirmed', _erpIsBalancePaymentConfirmed, { forOldScripts: true });
+  offer('_erpIsBalancePaymentConfirmed', erpIsBalancePaymentConfirmed, { forOldScripts: true });
   offer('renderMeasurementSchedulerCountBadges', renderMeasurementSchedulerCountBadges, { forOldScripts: true });
   offer('closeMeasurementDayModal', closeMeasurementDayModal, { forOldScripts: true });
   offer('openMeasurementDayModal', openMeasurementDayModal, { forOldScripts: true });
@@ -178,7 +178,7 @@ export function offerOrderEditNames(): void {
   offer('isErpOrderDraftMode', isErpOrderDraftMode, { forOldScripts: true });
   offer('syncErpOrderGlobalsFromDom', syncErpOrderGlobalsFromDom, { forOldScripts: true });
   offer('fomsErpSyncEditGlobalsFromDom', syncErpOrderGlobalsFromDom, { forOldScripts: true });
-  offer('_fomsMarkErpSurfaceReady', _erpMarkSurfaceReady, { forOldScripts: true });
+  offer('_fomsMarkErpSurfaceReady', erpMarkSurfaceReady, { forOldScripts: true });
   offer('fomsMountErpOrderSurface', fomsMountErpOrderSurface, { forOldScripts: true });
   offer('fomsErpBootstrapErpBetaSurface', fomsMountErpOrderSurface, { forOldScripts: true });
   offer('erpSaveStructured', erpSaveStructured, { forOldScripts: true });

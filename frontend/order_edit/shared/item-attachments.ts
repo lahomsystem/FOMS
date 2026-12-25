@@ -2,7 +2,7 @@
 import { erpCanDeleteAttachment } from './attachment-rights';
 import { erpBuildAttachmentTile, erpIsMobileAttachmentLayout } from './attachment-tile';
 import {
-  __erpAttachments,
+  erpAttachments,
   erpAttachmentsSetStatus,
   erpLoadAttachments,
   erpNormalizeAttachmentCategory,
@@ -122,7 +122,7 @@ export async function erpUploadItemAttachmentsPromptless(inputElement) {
 
 export function erpExpandMobileAttachmentSections() {
     if (!erpIsMobileFormContext()) return;
-    const items = Array.isArray(__erpAttachments) ? __erpAttachments : [];
+    const items = Array.isArray(erpAttachments) ? erpAttachments : [];
     if (!items.length && !(window.erpAsRounds && window.erpAsRounds.count())) return;
 
     const collapseIds = [
@@ -159,7 +159,7 @@ function erpItemAttachmentLinksForRow(measurementItems, idx, rowCount) {
 
 export function erpRenderItemAttachmentPanels() {
     const rows = erpGetItemRows();
-    const measurementItems = (__erpAttachments || []).filter((a) => erpNormalizeAttachmentCategory(a.category) === 'measurement');
+    const measurementItems = (erpAttachments || []).filter((a) => erpNormalizeAttachmentCategory(a.category) === 'measurement');
     const isMobileLayout = erpIsMobileAttachmentLayout();
     rows.forEach((row, idx) => {
         const wrap = row.querySelector('.erp-item-attachments-gallery');

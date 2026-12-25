@@ -1,7 +1,7 @@
 /** 지금 주문서의 번호와 초안 여부를 맡는다. */
 import { ask } from '../../shell/hub';
 import { erpSetStatus } from './notice';
-import { _erpBoolConfirmed } from './words';
+import { erpBoolConfirmed } from './words';
 
 interface DraftAnswer {
     success?: boolean;
@@ -21,7 +21,7 @@ export let ORDER_ID = parseInt(String(window.ORDER_ID || "0"), 10) || 0;
 
 export let ERP_ORDER_ENABLED =
     typeof window.ERP_ORDER_ENABLED !== "undefined"
-        ? _erpBoolConfirmed(window.ERP_ORDER_ENABLED)
+        ? erpBoolConfirmed(window.ERP_ORDER_ENABLED)
         : false;
 
 export function erpGetDraftEndpoint(): string {

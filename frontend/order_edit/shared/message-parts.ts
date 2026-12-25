@@ -1,7 +1,7 @@
 /** 보낼 글에 줄과 금액을 붙이는 작은 일. */
 import { erpFormatFreeInputForConversion, erpFormatMoneyKRW } from './amount-text';
 import { erpCoerceAmount } from './amounts';
-import { _erpBoolConfirmed } from './words';
+import { erpBoolConfirmed } from './words';
 
 // ============================================
 // ERP Order: Text Conversion (기존주문 변환)
@@ -63,7 +63,7 @@ export function erpAppendConversionMoneyLine(text, label, amount, suffix) {
     return text + `${label} : ${erpFormatMoneyKRW(n)}${tail}\n`;
 }
 
-export const _erpIsBalancePaymentConfirmed =
+export const erpIsBalancePaymentConfirmed =
     window._erpIsBalancePaymentConfirmed ||
     function _erpIsBalancePaymentConfirmed() {
         const btn = document.querySelector(
@@ -75,7 +75,7 @@ export const _erpIsBalancePaymentConfirmed =
             if (icon && icon.classList.contains('erp-custom-payment-confirmed')) return true;
         }
         const pay = window.__erpLastStructuredData && window.__erpLastStructuredData.payment;
-        return _erpBoolConfirmed(pay && pay.balance_confirmed);
+        return erpBoolConfirmed(pay && pay.balance_confirmed);
     };
 
 export function erpSliceConversionTextForChannelPush(text) {

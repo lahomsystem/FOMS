@@ -40,7 +40,9 @@ export function loadOld(names: string[]) {
   });
   const source = oldScript.replace(/\r\n/g, '\n');
   const head = source.slice(0, source.indexOf(START));
-  const api: Api = new Function('window', `${head}\nreturn { ${names.join(', ')} };`)(page);
+  // 새 코드에서 밑줄을 뗀 이름은 옛 스크립트에서 밑줄 붙은 이름으로 찾는다.
+  const picks = names.map((name) => `${name}: typeof ${name} === 'undefined' ? _${name} : ${name}`);
+  const api: Api = new Function('window', `${head}\nreturn { ${picks.join(', ')} };`)(page);
   return { api, page: own };
 }
 

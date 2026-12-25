@@ -3,10 +3,10 @@ import { draftToken, hasItemPricing, hasMeaningfulContent } from './collect';
 import { EDIT_SNAP_FORMAT, isAddDraftMode, isEditMode, saveEditLocal, saveLocal } from './kept';
 import {
   GET_DRAFT_URL,
-  _editBaselineJson,
-  _localTimer,
-  _serverTimer,
-  _waiting,
+  editBaselineJson,
+  localTimer,
+  serverTimer,
+  waiting,
   beaconFlush,
   captureEditBaseline,
   collectWaiting,
@@ -49,10 +49,10 @@ export function bindInputs() {
     "blur",
     function () {
       if (isAddDraftMode()) {
-        clearTimeout(_serverTimer);
+        clearTimeout(serverTimer);
         saveServer();
       } else if (isEditMode()) {
-        clearTimeout(_localTimer);
+        clearTimeout(localTimer);
         saveEditLocal();
       }
     },
@@ -176,7 +176,7 @@ export function offerAddDraft() {
         collectWaiting(function (snap) {
           return hasMeaningfulContent(snap.payload) && (!isCopy(snap) || snap.ts > draft.updated_at_ms);
         });
-        const newer = _waiting.filter(isCopy)[0];
+        const newer = waiting.filter(isCopy)[0];
         showRestoreBanner("server", {
           order_id: draft.order_id,
           newer: newer,
@@ -209,7 +209,7 @@ function isOldFalseEditSnap(snap) {
  */
 export function maybeOfferEditRestore() {
   if (!isEditMode()) return;
-  if (!_editBaselineJson) captureEditBaseline();
+  if (!editBaselineJson) captureEditBaseline();
   collectWaiting(function (snap) { return !isOldFalseEditSnap(snap) && isEditPayloadDirty(snap.payload); });
   offerWaiting();
 }

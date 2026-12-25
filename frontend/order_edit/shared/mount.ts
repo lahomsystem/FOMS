@@ -12,7 +12,7 @@ import { erpUploadSelectedAttachments } from './attachment-upload';
 import { erpLoadAttachments } from './attachments';
 import { erpRenderItemAttachmentPanels } from './item-attachments';
 import { erpBindAutosizeTextareas } from './item-rows';
-import { _erpConsumeBootstrap, erpLoadStructured } from './load';
+import { erpConsumeBootstrap, erpLoadStructured } from './load';
 import { loadMeasurementPanel } from './measure-days';
 import { erpSliceConversionTextForChannelPush } from './message-parts';
 import { erpCopyToClipboard, erpGenerateConversionText } from './message';
@@ -37,7 +37,7 @@ import {
   erpSetReceivedTimeControlValue,
 } from './times';
 
-export function _erpMarkSurfaceReady() {
+export function erpMarkSurfaceReady() {
     // 시각 cloak(`[data-erp-surface]:not([data-erp-ready])`) 해제 — 1회성 래치.
     // `#erp-order` 탭 pane이 정식 cloak 대상이며, 초기 부트스트랩 적용/비적용
     // 경로 모두에서 반드시 호출돼야 사용자가 빈 화면에 머무르지 않는다.
@@ -47,7 +47,7 @@ export function _erpMarkSurfaceReady() {
     }
 }
 
-export function _erpLoadDeferredSurfaceDecorations() {
+export function erpLoadDeferredSurfaceDecorations() {
     if (!ERP_ORDER_ENABLED || !ORDER_ID) {
         return;
     }
@@ -76,18 +76,18 @@ function _erpYieldForFirstPaint() {
 export function fomsMountErpOrderSurface() {
     const config = getErpOrderConfigElement();
     if (!config) {
-        _erpMarkSurfaceReady();
+        erpMarkSurfaceReady();
         return;
     }
     syncErpOrderGlobalsFromDom();
     if (!ERP_ORDER_ENABLED) {
-        _erpMarkSurfaceReady();
+        erpMarkSurfaceReady();
         return;
     }
 
     const mountRoot = document.getElementById("erp-order") || config;
     if (mountRoot.dataset.erpOrderMounted === "1") {
-        _erpMarkSurfaceReady();
+        erpMarkSurfaceReady();
         return;
     }
     mountRoot.dataset.erpOrderMounted = "1";
@@ -101,7 +101,7 @@ export function fomsMountErpOrderSurface() {
     erpBindAutosizeTextareas(mountRoot);
 
     // 실패/예외 경로에서도 surface가 영구 hidden으로 남지 않도록 최후 failsafe.
-    const _erpReadyFailsafeId = window.setTimeout(_erpMarkSurfaceReady, 3000);
+    const _erpReadyFailsafeId = window.setTimeout(erpMarkSurfaceReady, 3000);
 
     // 여러 날짜 달력(mode 'multiple')의 옵션 · 아래 [확인] 줄 · 폰 모양은 erp-date-multi.js(ErpDateMulti.attach)가 맡는다.
 
@@ -442,7 +442,7 @@ export function fomsMountErpOrderSurface() {
     }
 
     // 서버 렌더에서 주입된 부트스트랩 페이로드를 1회 소비해 초기 페인트의 fetch 왕복을 제거한다.
-    const erpBootstrap = _erpConsumeBootstrap();
+    const erpBootstrap = erpConsumeBootstrap();
 
     let _erpWillRunInitialLoad = false;
     if (ORDER_ID && ORDER_ID > 0) {
@@ -456,13 +456,13 @@ export function fomsMountErpOrderSurface() {
             void (async () => {
                 try {
                     window.clearTimeout(_erpReadyFailsafeId);
-                    _erpMarkSurfaceReady();
+                    erpMarkSurfaceReady();
                     await _erpYieldForFirstPaint();
                     await erpLoadStructured(erpBootstrap || undefined, { deferAttachments: true });
-                    _erpLoadDeferredSurfaceDecorations();
+                    erpLoadDeferredSurfaceDecorations();
                 } finally {
                     window.clearTimeout(_erpReadyFailsafeId);
-                    _erpMarkSurfaceReady();
+                    erpMarkSurfaceReady();
                 }
             })();
         }
@@ -472,7 +472,7 @@ export function fomsMountErpOrderSurface() {
         // 즉시 cloak을 해제한다. 해당 탭을 나중에 활성화할 때는 shown.bs.tab 핸들러에서
         // 첫 데이터 로드 완료 후 다시 ready를 설정해 네트워크 지연 동안의 flash를 가린다.
         window.clearTimeout(_erpReadyFailsafeId);
-        _erpMarkSurfaceReady();
+        erpMarkSurfaceReady();
     }
 
     document.getElementById('erp-order-tab')?.addEventListener('shown.bs.tab', async function () {

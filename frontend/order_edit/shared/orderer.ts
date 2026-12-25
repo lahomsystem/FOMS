@@ -1,7 +1,7 @@
 /** 발주사 · 지방주문 · 실측일에 맞춰 단계와 칸을 바꾼다. */
 import { ask } from '../../shell/hub';
 import { erpIsDraftBackedOrder } from './order-id';
-import { _erpRefreshDepositCoinVisual } from './payment-marks';
+import { erpRefreshDepositCoinVisual } from './payment-marks';
 
 type Select = HTMLSelectElement;
 type Input = HTMLInputElement;
@@ -92,7 +92,7 @@ function erpSavedStagePastReceived(): boolean {
  */
 export function syncWorkflowStageByOrderer(): void {
     erpRefreshSpecCalcForOrderer();
-    _erpRefreshDepositCoinVisual();
+    erpRefreshDepositCoinVisual();
     const orderer = getOrdererValue().trim();
     if (orderer === "라홈" || erpSavedStagePastReceived()) return;
     const stageEl = document.querySelector<Select>("#erp-workflow-stage");

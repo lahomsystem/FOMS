@@ -4,22 +4,22 @@ import {
   FIELD_LABELS,
   INTERNAL_CATEGORY,
   PRESET_FIELDS,
-  _ensureCatalog,
-  _findProductByName,
-  _isLahomOrderer,
-  _productNames,
+  ensureCatalog,
+  findProductByName,
+  isLahomOrderer,
+  productNames,
 } from './catalog';
 import {
-  _applyCategoryOptionSelection,
-  _applyOptionSelection,
-  _buildCategoryOptionGroups,
-  _buildOptionGroups,
-  _currentCategoryOptionKeys,
-  _currentOptionKeys,
-  _onOptionTextChange,
-  _presetNames,
-  _singleItems,
-  _syncOptionRows,
+  applyCategoryOptionSelection,
+  applyOptionSelection,
+  buildCategoryOptionGroups,
+  buildOptionGroups,
+  currentCategoryOptionKeys,
+  currentOptionKeys,
+  onOptionTextChange,
+  presetNames,
+  singleItems,
+  syncOptionRows,
 } from './options';
 
 /** 복합 W 표기에서 계산폭(mm)을 산출: 모든 숫자 토큰을 합산(괄호 내부는 분해의 일부로 보고 제외). */
@@ -82,7 +82,7 @@ function _enhanceOptionField(row) {
 
 function _populateRow(row) {
   _resolveProduct(row, false);   // 로드 시: 저장된 제품명 → product_id 확정(손잡이 자동입력 금지)
-  _onOptionTextChange(row);      // 로드 시: 콤마 텍스트 → option_rows 재구성
+  onOptionTextChange(row);      // 로드 시: 콤마 텍스트 → option_rows 재구성
 }
 
 // ----- 이벤트 -----
@@ -110,7 +110,7 @@ function _resolveProduct(row, allowHandleFill) {
   if (!st) return;
   const input = row.querySelector('[data-erp="product_name"]');
   const name = input ? String(input.value || '').trim() : '';
-  const prod = name ? _findProductByName(name) : null;
+  const prod = name ? findProductByName(name) : null;
   const prevId = st.product_id;
   if (prod) {
     const newId = Number(prod.id);
@@ -126,13 +126,13 @@ function _resolveProduct(row, allowHandleFill) {
 // ----- 피커 오픈 핸들러(카탈로그 준비 보장 후 ErpSpecPicker 호출) -----
 function _openProductPicker(row, anchor) {
   if (!window.ErpSpecPicker) return;
-  _ensureCatalog().then(function () {
+  ensureCatalog().then(function () {
     const input = row.querySelector('[data-erp="product_name"]');
     window.ErpSpecPicker.openSingle({
       title: '제품 선택',
       anchor: anchor,
       current: input ? input.value : '',
-      topItems: _singleItems(_productNames || []),
+      topItems: singleItems(productNames || []),
       onPick: function (value) { _setTextControl(input, value); } // input 리스너가 제품 해석/손잡이 자동
     });
   });
@@ -140,23 +140,23 @@ function _openProductPicker(row, anchor) {
 
 function _openPresetPicker(row, field, anchor) {
   if (!window.ErpSpecPicker) return;
-  _ensureCatalog().then(function () {
+  ensureCatalog().then(function () {
     const ctrl = row.querySelector('[data-erp="' + field + '"]');
     if (field === 'internal') {
       window.ErpSpecPicker.openMulti({
         title: '내부 선택',
-        groups: _buildCategoryOptionGroups(INTERNAL_CATEGORY),
-        selectedKeys: _currentCategoryOptionKeys(ctrl, INTERNAL_CATEGORY),
-        onConfirm: function (payloads) { _applyCategoryOptionSelection(row, ctrl, INTERNAL_CATEGORY, payloads); }
+        groups: buildCategoryOptionGroups(INTERNAL_CATEGORY),
+        selectedKeys: currentCategoryOptionKeys(ctrl, INTERNAL_CATEGORY),
+        onConfirm: function (payloads) { applyCategoryOptionSelection(row, ctrl, INTERNAL_CATEGORY, payloads); }
       });
       return;
     }
-    const values = _presetNames(field);
+    const values = presetNames(field);
     window.ErpSpecPicker.openSingle({
       title: (FIELD_LABELS[field] || field) + ' 선택',
       anchor: anchor,
       current: ctrl ? ctrl.value : '',
-      topItems: _singleItems(values),
+      topItems: singleItems(values),
       onPick: function (value) { _setTextControl(ctrl, value); }
     });
   });
@@ -164,14 +164,14 @@ function _openPresetPicker(row, field, anchor) {
 
 function _openOptionPicker(row, anchor) {
   if (!window.ErpSpecPicker) return;
-  _ensureCatalog().then(function () {
+  ensureCatalog().then(function () {
     const ctrl = row.querySelector('[data-erp="option_detail"]');
     window.ErpSpecPicker.openMulti({
       title: '옵션 선택',
       anchor: anchor,
-      groups: _buildOptionGroups(),
-      selectedKeys: _currentOptionKeys(ctrl),
-      onConfirm: function (payloads) { _applyOptionSelection(row, ctrl, payloads); }
+      groups: buildOptionGroups(),
+      selectedKeys: currentOptionKeys(ctrl),
+      onConfirm: function (payloads) { applyOptionSelection(row, ctrl, payloads); }
     });
   });
 }
@@ -188,8 +188,8 @@ function _bindRow(row) {
   row.addEventListener('input', function (e) {
     const t = e.target;
     if (!t || !t.matches) return;
-    if (t.matches('[data-erp="internal"]')) _syncOptionRows(row);
-    else if (t.matches('[data-erp="option_detail"]')) _onOptionTextChange(row);
+    if (t.matches('[data-erp="internal"]')) syncOptionRows(row);
+    else if (t.matches('[data-erp="option_detail"]')) onOptionTextChange(row);
   });
   const pInput = row.querySelector('[data-erp="product_name"]');
   if (pInput) {
@@ -202,7 +202,7 @@ function _bindRow(row) {
 // ----- 공개 API -----
 const ErpSpecCalc = {
   enhanceItemRow: function (row, item) {
-    if (!window.ERP_SPEC_PICKER_ENABLED || !_isLahomOrderer()) return;
+    if (!window.ERP_SPEC_PICKER_ENABLED || !isLahomOrderer()) return;
     if (!row || row.dataset.erpCalcEnhanced === '1') return;
     row.dataset.erpCalcEnhanced = '1';
     const pricing = (item && item.pricing && typeof item.pricing === 'object') ? item.pricing : null;
@@ -215,7 +215,7 @@ const ErpSpecCalc = {
     _enhancePresetFields(row);
     _enhanceOptionField(row);
     _bindRow(row);
-    _ensureCatalog().then(function () {
+    ensureCatalog().then(function () {
       _populateRow(row);
     }).catch(function (e) {
       console.warn('[erp-spec-calc] 카탈로그 로드 실패(직접입력만 가능)', e);
@@ -224,7 +224,7 @@ const ErpSpecCalc = {
 
   /** 저장 스냅샷 수집: 금액은 항상 수동 입력이므로 manual_override 고정 + computed=수동 금액. */
   collectPricing: function (row, obj) {
-    if (!window.ERP_SPEC_PICKER_ENABLED || !_isLahomOrderer()) return;
+    if (!window.ERP_SPEC_PICKER_ENABLED || !isLahomOrderer()) return;
     const st = row && row.__erpPricing;
     if (!st || !st.enabled || !st.product_id) return; // 레거시/직접입력 항목은 pricing 미첨부
     const manualPrice = _manualPriceFromRow(row);
@@ -261,7 +261,7 @@ function _enhanceExistingRows(root) {
   const scope = (root && typeof root.querySelectorAll === 'function') ? root : document;
   const rows = scope.querySelectorAll('#erp-items .erp-item-row');
   rows.forEach(function (row) {
-    if (_isLahomOrderer() && !row.__erpPricing) {
+    if (isLahomOrderer() && !row.__erpPricing) {
       ErpSpecCalc.enhanceItemRow(row, {});
     }
   });

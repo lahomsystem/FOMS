@@ -3,34 +3,34 @@
     "frontend/order_edit/estimate/words.ts": {
       "about": "견적서에 쓰는 글과 값을 다듬는다.",
       "from": [
-        "static/js/orders/estimate-preview.js:_getOrderId",
-        "static/js/orders/estimate-preview.js:_isErpEnabled",
-        "static/js/orders/estimate-preview.js:_fmtMoney",
+        "static/js/orders/estimate-preview.js:_getOrderId as getOrderId",
+        "static/js/orders/estimate-preview.js:_isErpEnabled as isErpEnabled",
+        "static/js/orders/estimate-preview.js:_fmtMoney as fmtMoney",
         "static/js/orders/estimate-preview.js:_asText",
-        "static/js/orders/estimate-preview.js:_cloneManualRows",
-        "static/js/orders/estimate-preview.js:_makeManualRowId",
-        "static/js/orders/estimate-preview.js:_fmtDate",
-        "static/js/orders/estimate-preview.js:_todayStr",
-        "static/js/orders/estimate-preview.js:_setText",
-        "static/js/orders/estimate-preview.js:_showSection",
-        "static/js/orders/estimate-preview.js:_hideSection",
-        "static/js/orders/estimate-preview.js:_isEmbeddedEstimate",
-        "static/js/orders/estimate-preview.js:_isMobileEstimateView",
-        "static/js/orders/estimate-preview.js:_isIosLike",
-        "static/js/orders/estimate-preview.js:_ensureEstimatePreviewModalZoomReset",
-        "static/js/orders/estimate-preview.js:_estimateImageToFile",
-        "static/js/orders/estimate-preview.js:_canShareEstimateFile",
-        "static/js/orders/estimate-preview.js:_getEstimatePreviewState",
-        "static/js/orders/estimate-preview.js:_manualRowsFromResponse",
-        "static/js/orders/estimate-preview.js:_makeCellInput",
-        "static/js/orders/estimate-preview.js:_appendManualCell"
+        "static/js/orders/estimate-preview.js:_cloneManualRows as cloneManualRows",
+        "static/js/orders/estimate-preview.js:_makeManualRowId as makeManualRowId",
+        "static/js/orders/estimate-preview.js:_fmtDate as fmtDate",
+        "static/js/orders/estimate-preview.js:_todayStr as todayStr",
+        "static/js/orders/estimate-preview.js:_setText as setText",
+        "static/js/orders/estimate-preview.js:_showSection as showSection",
+        "static/js/orders/estimate-preview.js:_hideSection as hideSection",
+        "static/js/orders/estimate-preview.js:_isEmbeddedEstimate as isEmbeddedEstimate",
+        "static/js/orders/estimate-preview.js:_isMobileEstimateView as isMobileEstimateView",
+        "static/js/orders/estimate-preview.js:_isIosLike as isIosLike",
+        "static/js/orders/estimate-preview.js:_ensureEstimatePreviewModalZoomReset as ensureEstimatePreviewModalZoomReset",
+        "static/js/orders/estimate-preview.js:_estimateImageToFile as estimateImageToFile",
+        "static/js/orders/estimate-preview.js:_canShareEstimateFile as canShareEstimateFile",
+        "static/js/orders/estimate-preview.js:_getEstimatePreviewState as getEstimatePreviewState",
+        "static/js/orders/estimate-preview.js:_manualRowsFromResponse as manualRowsFromResponse",
+        "static/js/orders/estimate-preview.js:_makeCellInput as makeCellInput",
+        "static/js/orders/estimate-preview.js:_appendManualCell as appendManualCell"
       ]
     },
     "frontend/order_edit/estimate/capture.ts": {
       "about": "견적서를 그림으로 뜬다.",
       "from": [
         "static/js/orders/estimate-preview.js:_EST_EXPORT_WIDTH",
-        "static/js/orders/estimate-preview.js:_MOBILE_ESTIMATE_MQ",
+        "static/js/orders/estimate-preview.js:_MOBILE_ESTIMATE_MQ as MOBILE_ESTIMATE_MQ",
         "static/js/orders/estimate-preview.js:_MOBILE_CANVAS_MAX_SIDE",
         "static/js/orders/estimate-preview.js:_MOBILE_CANVAS_MAX_PIXELS",
         "static/js/orders/estimate-preview.js:_HTML2CANVAS_LOAD_TIMEOUT_MS",
@@ -45,9 +45,9 @@
         "static/js/orders/estimate-preview.js:_ensureHtml2canvas",
         "static/js/orders/estimate-preview.js:_getEstimateCaptureMetrics",
         "static/js/orders/estimate-preview.js:_waitForEstimateImages",
-        "static/js/orders/estimate-preview.js:_waitForPreviewImageReady",
+        "static/js/orders/estimate-preview.js:_waitForPreviewImageReady as waitForPreviewImageReady",
         "static/js/orders/estimate-preview.js:_canvasToImageUrl",
-        "static/js/orders/estimate-preview.js:_captureEstimateDataUrl"
+        "static/js/orders/estimate-preview.js:_captureEstimateDataUrl as captureEstimateDataUrl"
       ]
     },
     "frontend/order_edit/estimate/preview.ts": {
@@ -108,14 +108,14 @@
       "about": "견적서의 회사, 손님, 결제 칸을 채운다.",
       "from": [
         "static/js/orders/estimate-preview.js:_normalizeLogoOpts",
-        "static/js/orders/estimate-preview.js:_applyEstimateLogo",
-        "static/js/orders/estimate-preview.js:_applyEstimateStamp",
-        "static/js/orders/estimate-preview.js:_applyCompanyInfo",
-        "static/js/orders/estimate-preview.js:_applyCustomerInfo",
+        "static/js/orders/estimate-preview.js:_applyEstimateLogo as applyEstimateLogo",
+        "static/js/orders/estimate-preview.js:_applyEstimateStamp as applyEstimateStamp",
+        "static/js/orders/estimate-preview.js:_applyCompanyInfo as applyCompanyInfo",
+        "static/js/orders/estimate-preview.js:_applyCustomerInfo as applyCustomerInfo",
         "static/js/orders/estimate-preview.js:_renderPaymentAccounts",
         "static/js/orders/estimate-preview.js:_renderFreeInputRows",
-        "static/js/orders/estimate-preview.js:_applyPaymentInfo",
-        "static/js/orders/estimate-preview.js:_applyPaymentAccountsOnly"
+        "static/js/orders/estimate-preview.js:_applyPaymentInfo as applyPaymentInfo",
+        "static/js/orders/estimate-preview.js:_applyPaymentAccountsOnly as applyPaymentAccountsOnly"
       ]
     },
     "frontend/order_edit/estimate/column-widths.ts": {

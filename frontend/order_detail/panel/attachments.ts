@@ -1,7 +1,7 @@
 /** 첨부를 크게 보고 앞뒤로 넘긴다. */
 import { offer } from '../../shell/hub';
-import { __currentRevisionOrderId } from './drawing';
-import { __attachmentsCache } from './attachment-list';
+import { currentRevisionOrderId } from './drawing';
+import { attachmentsCache } from './attachment-list';
 import { openDrawingRevisionViewer } from './drawing-targets';
 
 // R4 페이지 표시 — 주문 대시보드 루트에만 있다(생산·시공·기타 화면은 없음 = 숨김).
@@ -31,7 +31,7 @@ function openAttachmentPreviewModal(attachmentId, viewUrl, downloadUrl, filename
     // 같은 주문의 첨부 캐시가 있으면 이미지 묶음으로 열어 좌우 이동 가능하게 처리
     const orderMatch = String(viewUrl || '').match(/\/orders\/(\d+)\//);
     const orderId = orderMatch ? Number(orderMatch[1]) : 0;
-    const cached = orderId ? (__attachmentsCache[orderId] || []) : [];
+    const cached = orderId ? (attachmentsCache[orderId] || []) : [];
 
     const isImage = (a) => {
       if (!a) return false;
@@ -81,7 +81,7 @@ export function startDashboardAttachments(): void {
   if (!window.__DRAWING_REVISION_PREVIEW_EXPAND_BOUND) {
             window.__DRAWING_REVISION_PREVIEW_EXPAND_BOUND = true;
             document.getElementById('drawing-revision-preview-expand')?.addEventListener('click', function () {
-              const orderId = typeof __currentRevisionOrderId !== 'undefined' ? __currentRevisionOrderId : null;
+              const orderId = typeof currentRevisionOrderId !== 'undefined' ? currentRevisionOrderId : null;
               const key = this.dataset.focusKey || document.getElementById('drawing-revision-target-key')?.value || '';
               if (orderId) openDrawingRevisionViewer(orderId, key);
             });

@@ -1,8 +1,8 @@
 /** 견적서를 그림으로 뜬다. */
-import { _isIosLike, _isMobileEstimateView } from './words';
+import { isIosLike, isMobileEstimateView } from './words';
 
 const _EST_EXPORT_WIDTH = 700;
-export const _MOBILE_ESTIMATE_MQ = '(max-width: 991.98px)';
+export const MOBILE_ESTIMATE_MQ = '(max-width: 991.98px)';
 const _MOBILE_CANVAS_MAX_SIDE = 4096;
 const _MOBILE_CANVAS_MAX_PIXELS = 16000000;
 const _HTML2CANVAS_LOAD_TIMEOUT_MS = 10000;
@@ -32,7 +32,7 @@ function _withTimeout(promise, timeoutMs, message) {
 }
 
 function _withEagerLazyMedia(run) {
-    if (!_isIosLike()) {
+    if (!isIosLike()) {
         return Promise.resolve().then(run);
     }
 
@@ -149,7 +149,7 @@ function _getEstimateCaptureMetrics(exportEl) {
     );
     let scale = 2;
 
-    if (_isMobileEstimateView()) {
+    if (isMobileEstimateView()) {
         const maxBySide = Math.min(_MOBILE_CANVAS_MAX_SIDE / width, _MOBILE_CANVAS_MAX_SIDE / height);
         const maxByArea = Math.sqrt(_MOBILE_CANVAS_MAX_PIXELS / (width * height));
         scale = Math.min(scale, maxBySide, maxByArea);
@@ -192,7 +192,7 @@ function _waitForEstimateImages(exportEl) {
     })).then(function () {});
 }
 
-export function _waitForPreviewImageReady(img, url) {
+export function waitForPreviewImageReady(img, url) {
     return new Promise(function (resolve) {
         if (!img || !url) {
             resolve(false);
@@ -270,7 +270,7 @@ function _canvasToImageUrl(canvas, preferBlobUrl) {
     return Promise.resolve(dataUrl);
 }
 
-export function _captureEstimateDataUrl(options) {
+export function captureEstimateDataUrl(options) {
     const docEl = document.getElementById('est-document');
     if (!docEl) return Promise.resolve('');
     const preferBlobUrl = !!(options && options.preferBlobUrl);

@@ -3,9 +3,9 @@ import { attachmentsShowSupersededOnPage, orderAttachmentsCurrentFirst } from '.
 import { showErpToast } from './core';
 
 const __selectedOrderId = null;
-export const __attachmentsCache = {};
-export const __attachmentsCacheAt = {};
-export const __orderDetailLoadGen = {};
+export const attachmentsCache = {};
+export const attachmentsCacheAt = {};
+export const orderDetailLoadGen = {};
 
 /**
  * 주문 상세의 첨부 캐시와 셸/첨부 상태 플래그를 모두 초기화한다.
@@ -15,16 +15,16 @@ export function invalidateOrderDetailAttachments(orderId) {
   if (!orderId) return;
   if (typeof window.invalidateOrderDetailRuntimeState === 'function') {
     window.invalidateOrderDetailRuntimeState(orderId, {
-      cache: __attachmentsCache,
-      cacheAt: __attachmentsCacheAt,
-      loadGen: __orderDetailLoadGen,
+      cache: attachmentsCache,
+      cacheAt: attachmentsCacheAt,
+      loadGen: orderDetailLoadGen,
       containerPrefix: 'order-detail-content-'
     });
     return;
   }
-  delete __attachmentsCache[orderId];
-  delete __attachmentsCacheAt[orderId];
-  delete __orderDetailLoadGen[orderId];
+  delete attachmentsCache[orderId];
+  delete attachmentsCacheAt[orderId];
+  delete orderDetailLoadGen[orderId];
   const c = document.getElementById('order-detail-content-' + orderId);
   if (c) {
     delete c.dataset.loaded;
@@ -37,7 +37,7 @@ export function invalidateOrderDetailAttachments(orderId) {
 
 let __currentAttachmentList = [];
 var __currentAttachmentIndex = 0;
-export const __drawingCurrentFilesByOrder = {};
+export const drawingCurrentFilesByOrder = {};
 let __activeAttachmentCategory = 'measurement';
 var __attachmentsByCategory = {
   measurement: [],
@@ -180,7 +180,7 @@ export async function openAttachmentsPreview(orderId, initialCategory = 'measure
     // 번들이 실려 이 전역 함수가 그쪽 함수를 덮어쓰므로, 표시가 없으면 지금처럼 숨긴다.
     // 공용 캐시(__attachmentsCache)는 상세 펼침·생산·시공과 같은 "옛 도면 뺀" 목록이다.
     const showSuperseded = attachmentsShowSupersededOnPage();
-    let aList = (!showSuperseded && __attachmentsCache[orderId]) || null;
+    let aList = (!showSuperseded && attachmentsCache[orderId]) || null;
     if (!aList) {
       const url = showSuperseded
         ? `/api/orders/${orderId}/attachments?include_superseded=1`
@@ -189,8 +189,8 @@ export async function openAttachmentsPreview(orderId, initialCategory = 'measure
       const data = await res.json();
       if (!data || !data.success) throw new Error((data && data.message) || '첨부 목록 조회 실패');
       aList = orderAttachmentsCurrentFirst(data.attachments || []);
-      __attachmentsCache[orderId] = aList.filter((a) => !a.is_superseded);
-      __attachmentsCacheAt[orderId] = Date.now();
+      attachmentsCache[orderId] = aList.filter((a) => !a.is_superseded);
+      attachmentsCacheAt[orderId] = Date.now();
     }
 
     if (aList.length > 0) {

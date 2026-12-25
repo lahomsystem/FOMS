@@ -29,3 +29,11 @@
 - 저절로 저장하는 화면은 연결이 끊긴 채 고치고 → 다른 화면에 갔다가 → 다시 이어진 뒤 돌아와 → 새로고침해도 고친 글이 남는지 옛것과 견준다.
 - 다른 스크립트에 신호를 보내거나 그 스크립트가 만든 함수를 부르면, 그 스크립트가 늦게 와도 놓치지 않는지 본다.
 - 서버가 준 까닭은 `frontend/shell/api.ts` 의 `reasonText(answer.error)` 로 감싸 보여 준다(옛 화면에 보이던 글과 같은지는 확인한다).
+
+## 화면을 갈아 끼울 때 (12-25 밤, 전체 총괄이 알려 준 것)
+- 새 묶음(dist/<구역>.js)은 셸이 화면을 갈아 끼울 때마다 처음부터 다시 돈다. 모듈 맨 위에 둔 값(보내는 중 표시, 저장 줄 세우기, 받아 둔 설정, 타이머, 되돌리기 시간)은 그때마다 새로 생긴다. 옛 스크립트는 한 번만 묶는 표시(`window.__…_BOUND`, `__…Bound`)나 `data-foms-run-once` 로 싣는 까닭에 처음 값을 계속 붙드는 곳이 많다. 맡은 파일의 옛 스크립트가 그런지 먼저 본다.
+- 옛것이 값을 계속 붙들면 새것도 붙들어야 한다. 값을 `offer('이름', 값)` 으로 내놓고 다음 실행이 `ask` 로 이어받는다(hub 는 화면을 떠나도 남는다). 문서에 한 번만 묶는 듣기는 옛것처럼 한 번만 묶는다.
+- 문서 body 에 붙는 창 · 서랍 · 메모는 화면을 갈아 끼워도 남는다. 옛 화면에서 남았으면 새 화면에서도 남고, 단추가 눌리고, 적던 글이 있어야 한다. 그 안의 듣기는 창 자신에 묶거나 창이 닫힐 때 뗀다. 화면 뿌리에 묶어 두고 떠날 때 떼지 않는다.
+- 이것을 보는 시험은 시작 함수만 다시 부르지 말고 `vi.resetModules()` 뒤에 파일을 다시 불러온다. '저장이 끝나기 전에 다른 화면으로 갔다가 돌아와 같은 칸 고치기', '창이나 되돌리기 띠가 떠 있을 때 화면 옮기기'를 옛것과 견준다.
+- 보고에 한 줄로 적는다: 무엇을 봤고, 무엇을 고쳤는지. 다른 곳이 없으면 "봤고 같다".
+- 한 번만 묶거나 body 에 붙이는 옛 스크립트(작업 이름): d1 foms-order-timeline-sheet · foms-call-filter · foms-call-log / d3 erp-dashboard-attachments · core · detail-dom / e3 erp-order-shared(다섯 표시) / e4 inline-edit · erp-order-autosave · erp-order-cohort · order-detail-fragment / e5 order-items-md · erp-items-master-detail · erp-spec-calc · erp-spec-picker · erp-wdc-split / e6 erp-send-trace / e7 estimate-preview / e8 as-drift-banner · erp-as-drawing-panel · erp-channel-push-confirm · erp-item-construction-done · erp-measure-done / g3 order-change-reason / n5 wizard-attachments · wizard-send / t4 erp-stage-override / x1 mobile-detail-delete

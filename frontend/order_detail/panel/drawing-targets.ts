@@ -1,10 +1,10 @@
 /** 고칠 도면을 고르는 카드. */
 import { gatewaySmallUrl } from './gateway';
-import { __currentRevisionOrderId } from './drawing';
-import { __drawingCurrentFilesByOrder } from './attachment-list';
+import { currentRevisionOrderId } from './drawing';
+import { drawingCurrentFilesByOrder } from './attachment-list';
 
 export function getDrawingCurrentFiles(orderId) {
-  const list = __drawingCurrentFilesByOrder[orderId];
+  const list = drawingCurrentFilesByOrder[orderId];
   return Array.isArray(list) ? list : [];
 }
 
@@ -125,7 +125,7 @@ export function selectDrawingTargetByCard(role, key) {
     const selectEl = document.getElementById('drawing-revision-target-key');
     if (selectEl) selectEl.value = selectedKey;
     syncDrawingTargetCardSelection('revision', selectedKey);
-    const orderId = typeof __currentRevisionOrderId !== 'undefined' ? __currentRevisionOrderId : null;
+    const orderId = typeof currentRevisionOrderId !== 'undefined' ? currentRevisionOrderId : null;
     if (orderId) updateDrawingRevisionPreview(orderId, selectedKey);
   }
 }

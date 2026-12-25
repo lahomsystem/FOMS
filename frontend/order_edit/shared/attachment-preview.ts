@@ -1,7 +1,7 @@
 /** 첨부를 크게 보여 준다. */
 import { erpSyncAttachmentPreviewActions } from './attachment-rights';
 import { erpSupersededBadgeHtml } from './attachment-tile';
-import { __erpAttachments, erpNormalizeAttachmentCategory } from './attachments';
+import { erpAttachments, erpNormalizeAttachmentCategory } from './attachments';
 import { escapeHtml } from './words';
 
 function erpReleaseAttachmentPreviewModalFocus(modalEl) {
@@ -81,7 +81,7 @@ function erpBuildAttachmentFullscreenPayload(attachmentId) {
     // 갤러리는 measurement→drawing→construction→as 로 묶어 그린다(erpRenderAttachments).
     // 화살표 순서가 화면 순서와 어긋나면 사용자가 본 적 없는 순서로 넘어가므로 같은 순서로 세운다.
     const order = ['measurement', 'drawing', 'construction', 'as', 'production'];
-    const all = Array.isArray(__erpAttachments) ? __erpAttachments : [];
+    const all = Array.isArray(erpAttachments) ? erpAttachments : [];
     // 뷰어에는 '교체됨' 표시가 없다 — 누른 첨부와 같은 무리(현재 / 교체된 옛 도면)만 넘김 목록에
     // 담아 표시 없이 옛 도면으로 넘어가지 않게 한다(R4).
     const clicked = all.find(function (a) { return Number(a.id) === targetId; });
@@ -114,7 +114,7 @@ function erpBuildAttachmentFullscreenPayload(attachmentId) {
 
 export function erpOpenAttachmentPreview(attachmentId) {
     const targetId = Number(attachmentId);
-    const a = (__erpAttachments || []).find(x => Number(x.id) === targetId);
+    const a = (erpAttachments || []).find(x => Number(x.id) === targetId);
     if (!a) return;
     const modalEl = document.getElementById('erpAttachmentPreviewModal');
     const body = document.getElementById('erp-attachment-preview-body');

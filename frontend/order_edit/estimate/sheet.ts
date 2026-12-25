@@ -1,5 +1,5 @@
 /** 견적서의 회사, 손님, 결제 칸을 채운다. */
-import { _fmtDate, _fmtMoney, _setText, _todayStr } from './words';
+import { fmtDate, fmtMoney, setText, todayStr } from './words';
 
 function _normalizeLogoOpts(logoOpts) {
     if (typeof logoOpts === 'boolean') {
@@ -11,7 +11,7 @@ function _normalizeLogoOpts(logoOpts) {
     };
 }
 
-export function _applyEstimateLogo(logoOpts) {
+export function applyEstimateLogo(logoOpts) {
     const opts = _normalizeLogoOpts(logoOpts);
     const logoEl = document.getElementById('est-logo-img');
     if (!logoEl) {
@@ -38,7 +38,7 @@ export function _applyEstimateLogo(logoOpts) {
     logoEl.classList.add('erp-est-logo--haud');
 }
 
-export function _applyEstimateStamp(logoOpts) {
+export function applyEstimateStamp(logoOpts) {
     const opts = _normalizeLogoOpts(logoOpts);
     const stampEl = document.getElementById('est-stamp-img');
     if (!stampEl) {
@@ -57,32 +57,32 @@ export function _applyEstimateStamp(logoOpts) {
     stampEl.classList.remove('erp-est-hidden');
 }
 
-export function _applyCompanyInfo(ci, logoOpts) {
-    _setText('est-company-name', ci.name);
-    _setText('est-company-ceo', ci.ceo);
-    _setText('est-company-biznum', ci.business_number);
-    _setText('est-company-address', ci.address);
-    _setText('est-company-industry', ci.industry);
-    _setText('est-company-phone', ci.phone);
-    _setText('est-company-center', ci.customer_center);
+export function applyCompanyInfo(ci, logoOpts) {
+    setText('est-company-name', ci.name);
+    setText('est-company-ceo', ci.ceo);
+    setText('est-company-biznum', ci.business_number);
+    setText('est-company-address', ci.address);
+    setText('est-company-industry', ci.industry);
+    setText('est-company-phone', ci.phone);
+    setText('est-company-center', ci.customer_center);
 
-    _applyEstimateLogo(logoOpts);
-    _applyEstimateStamp(logoOpts);
+    applyEstimateLogo(logoOpts);
+    applyEstimateStamp(logoOpts);
 }
 
-export function _applyCustomerInfo(d) {
-    _setText('est-customer-name', d.customer_name);
-    _setText('est-customer-phone', d.customer_phone);
-    _setText('est-site-address', d.site_address);
-    const today = _todayStr();
-    _setText('est-estimate-date', _fmtDate(today));
-    _setText('est-construction-date', _fmtDate(d.construction_date));
-    _setText('est-manager-name', d.manager_name);
-    _setText('est-manager-phone', d.manager_phone);
+export function applyCustomerInfo(d) {
+    setText('est-customer-name', d.customer_name);
+    setText('est-customer-phone', d.customer_phone);
+    setText('est-site-address', d.site_address);
+    const today = todayStr();
+    setText('est-estimate-date', fmtDate(today));
+    setText('est-construction-date', fmtDate(d.construction_date));
+    setText('est-manager-name', d.manager_name);
+    setText('est-manager-phone', d.manager_phone);
 
     const phoneDigits = (d.customer_phone || '').replace(/\D/g, '');
-    _setText('est-estimate-number', today.replace(/-/g, '') + '_' + (phoneDigits || '미리보기'));
-    _setText('est-created-date', today);
+    setText('est-estimate-number', today.replace(/-/g, '') + '_' + (phoneDigits || '미리보기'));
+    setText('est-created-date', today);
 }
 
 /** @param {HTMLElement} accountsWrap */
@@ -138,26 +138,26 @@ function _renderFreeInputRows(lines) {
         labelEl.textContent = String(row.label || '추가') + ' (총견적 포함)';
         const valueEl = document.createElement('span');
         valueEl.className = 'erp-est-sum-value erp-est-sum-free-input-val';
-        valueEl.textContent = _fmtMoney(amount);
+        valueEl.textContent = fmtMoney(amount);
         lineEl.appendChild(labelEl);
         lineEl.appendChild(valueEl);
         wrap.appendChild(lineEl);
     });
 }
 
-export function _applyPaymentInfo(d, pi) {
+export function applyPaymentInfo(d, pi) {
     // 출고가(grand total) = 품목합 + 배송(자유입력) - 할인. 서버가 shipping_price로 내려준다.
     // 구버전 payload 폴백: total_amount - discount_amount (동일 공식).
     let shippingPrice = d.shipping_price;
     if (shippingPrice == null || shippingPrice === '') {
         shippingPrice = Math.max(0, Number(d.total_amount || 0) - Number(d.discount_amount || 0));
     }
-    _setText('est-total-amount', _fmtMoney(shippingPrice));
+    setText('est-total-amount', fmtMoney(shippingPrice));
     _renderFreeInputRows(d.free_input_lines);
 
     const depositRow = document.getElementById('est-deposit-row');
     if (d.deposit_amount && d.deposit_amount > 0) {
-        _setText('est-deposit-amount', _fmtMoney(d.deposit_amount));
+        setText('est-deposit-amount', fmtMoney(d.deposit_amount));
         if (depositRow) depositRow.classList.remove('erp-est-hidden');
     } else {
         if (depositRow) depositRow.classList.add('erp-est-hidden');
@@ -167,21 +167,21 @@ export function _applyPaymentInfo(d, pi) {
     const discountRow = document.getElementById('est-discount-row');
     if (discountRow) discountRow.classList.add('erp-est-hidden');
 
-    _setText('est-balance-amount', _fmtMoney(d.balance_amount));
+    setText('est-balance-amount', fmtMoney(d.balance_amount));
 
     const accountsWrap = document.getElementById('est-pay-accounts');
     if (accountsWrap) {
         _renderPaymentAccounts(accountsWrap, pi);
     }
 
-    _setText('est-pay-notice', pi && pi.notice);
-    _setText('est-legal-notice', d.legal_notice);
+    setText('est-pay-notice', pi && pi.notice);
+    setText('est-legal-notice', d.legal_notice);
 }
 
-export function _applyPaymentAccountsOnly(pi) {
+export function applyPaymentAccountsOnly(pi) {
     const accountsWrap = document.getElementById('est-pay-accounts');
     if (accountsWrap) {
         _renderPaymentAccounts(accountsWrap, pi);
     }
-    _setText('est-pay-notice', pi && pi.notice);
+    setText('est-pay-notice', pi && pi.notice);
 }

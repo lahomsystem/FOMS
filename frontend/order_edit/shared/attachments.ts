@@ -8,7 +8,7 @@ import { escapeHtml } from './words';
 // ============================================
 // ERP Order: Attachments (photo/video)
 // ============================================
-export let __erpAttachments = [];
+export let erpAttachments = [];
 export const ERP_ATTACHMENT_CATEGORY_LABELS = {
     measurement: '실측',
     drawing: '도면',
@@ -60,7 +60,7 @@ export function erpBuildAttachmentItemOptions(selectedIndex) {
 
 export function erpGetAttachmentById(attachmentId) {
     const targetId = Number(attachmentId);
-    return (__erpAttachments || []).find(x => Number(x.id) === targetId) || null;
+    return (erpAttachments || []).find(x => Number(x.id) === targetId) || null;
 }
 
 async function erpPatchAttachmentItemIndex(attachmentId, itemIndex) {
@@ -100,7 +100,7 @@ export function erpCountCurrentAttachments(list) {
 
 export async function erpReindexItemLinkedAttachmentsAfterItemRemoval(removedIndex) {
     if (!ORDER_ID || removedIndex < 0) return;
-    const list = (__erpAttachments || []).filter((a) => erpAttachmentSupportsItemLink(a));
+    const list = (erpAttachments || []).filter((a) => erpAttachmentSupportsItemLink(a));
     const updates = [];
     list.forEach((a) => {
         const idx = erpParseAttachmentItemIndex(a.item_index);
@@ -138,7 +138,7 @@ export async function erpLoadAttachments() {
         const finals = loaded.filter((a) => !a.is_superseded && a.drawing_final_rank)
             .sort((x, y) => x.drawing_final_rank - y.drawing_final_rank);
         const others = loaded.filter((a) => !a.is_superseded && !a.drawing_final_rank);
-        __erpAttachments = finals.concat(others, loaded.filter((a) => a.is_superseded));
+        erpAttachments = finals.concat(others, loaded.filter((a) => a.is_superseded));
         erpRenderAttachments();
         erpExpandMobileAttachmentSections();
     } catch (e) {

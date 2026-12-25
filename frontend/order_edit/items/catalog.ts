@@ -6,12 +6,12 @@ export const FIELD_LABELS = { color: '색상', handle: '손잡이', internal: '�
 export const INTERNAL_CATEGORY = '내부구성'; // 내부 칸 데이터 출처(추가옵션 카테고리명)
 
 let _catalogPromise = null;
-export let _productNames = null; // [name] (trim, 제품명 피커용)
+export let productNames = null; // [name] (trim, 제품명 피커용)
 let _productByName = null; // Map<normName, product>
-export let _presets = null; // {field: [{id,name}]}
-export let _optionList = null; // [{name, price, category, token}] (추가옵션 평면화)
+export let presets = null; // {field: [{id,name}]}
+export let optionList = null; // [{name, price, category, token}] (추가옵션 평면화)
 let _optionsByCategory = null; // {categoryName: [optionName,...]}
-export let _optionLookup = null; // Map<normToken|normName, optionEntry>
+export let optionLookup = null; // Map<normToken|normName, optionEntry>
 
 // ----- lazy 로더 -----
 function _fetchJson(url) {
@@ -20,7 +20,7 @@ function _fetchJson(url) {
 }
 
 /** 매칭 정규화: 공백 제거 + '›'→'>' 통일 + 소문자. */
-export function _norm(s) {
+export function norm(s) {
   return String(s == null ? '' : s).replace(/\s+/g, '').replace(/›/g, '>').toLowerCase();
 }
 
@@ -41,15 +41,15 @@ function _currentOrdererName() {
   return input ? input.value : '';
 }
 
-export function _isLahomOrderer(structuredData) {
+export function isLahomOrderer(structuredData) {
   const ordererName = structuredData ? _structuredOrdererName(structuredData) : _currentOrdererName();
   return String(ordererName || '') === '라홈';
 }
 
 function _buildOptionIndex(cats) {
-  _optionList = [];
+  optionList = [];
   _optionsByCategory = {};
-  _optionLookup = new Map();
+  optionLookup = new Map();
   cats.forEach(function (cat) {
     const catName = (cat && cat.name) ? String(cat.name) : '';
     const names = [];
@@ -61,38 +61,38 @@ function _buildOptionIndex(cats) {
         category: catName,
         token: (catName ? catName + ' > ' : '') + o.name
       };
-      _optionList.push(entry);
+      optionList.push(entry);
       names.push(entry.name);
-      _optionLookup.set(_norm(entry.token), entry);
-      const nk = _norm(entry.name);
-      if (!_optionLookup.has(nk)) _optionLookup.set(nk, entry); // 이름 단독 매칭(첫 항목 우선)
+      optionLookup.set(norm(entry.token), entry);
+      const nk = norm(entry.name);
+      if (!optionLookup.has(nk)) optionLookup.set(nk, entry); // 이름 단독 매칭(첫 항목 우선)
     });
     if (catName) _optionsByCategory[catName] = names;
   });
 }
 
 function _buildProductIndex(products) {
-  _productNames = [];
+  productNames = [];
   _productByName = new Map();
   (products || []).forEach(function (p) {
     const nm = String((p && p.name) || '').trim();
     if (!nm) return;
-    _productNames.push(nm);
-    const k = _norm(nm);
+    productNames.push(nm);
+    const k = norm(nm);
     if (!_productByName.has(k)) _productByName.set(k, p);
   });
-  _productNames.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
+  productNames.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
 }
 
-export function _ensureCatalog() {
+export function ensureCatalog() {
   if (_catalogPromise) return _catalogPromise;
   _catalogPromise = Promise.all([
     _fetchJson('/api/wdcalculator/products').then(function (d) {
       _buildProductIndex((d && d.success && Array.isArray(d.products)) ? d.products : []);
     }).catch(function () { _buildProductIndex([]); }),
     _fetchJson('/api/wdcalculator/spec-field-presets').then(function (d) {
-      _presets = (d && d.success && d.spec_field_presets) ? d.spec_field_presets : {};
-    }).catch(function () { _presets = {}; }),
+      presets = (d && d.success && d.spec_field_presets) ? d.spec_field_presets : {};
+    }).catch(function () { presets = {}; }),
     _fetchJson('/api/wdcalculator/additional-options/categories').then(function (d) {
       _buildOptionIndex((d && d.success && Array.isArray(d.categories)) ? d.categories : []);
     }).catch(function () { _buildOptionIndex([]); })
@@ -101,7 +101,7 @@ export function _ensureCatalog() {
 }
 
 // ----- 유틸 -----
-export function _findProductByName(name) {
+export function findProductByName(name) {
   if (!_productByName) return null;
-  return _productByName.get(_norm(name)) || null;
+  return _productByName.get(norm(name)) || null;
 }

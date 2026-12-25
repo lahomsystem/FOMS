@@ -4,8 +4,8 @@
       "about": "글자와 연락처를 다듬고 참 · 거짓 값을 읽는다.",
       "from": [
         "static/js/orders/erp-order-shared.js:_ERP_KST_FMT",
-        "static/js/orders/erp-order-shared.js:_erpToKstMinute",
-        "static/js/orders/erp-order-shared.js:_erpBoolConfirmed",
+        "static/js/orders/erp-order-shared.js:_erpToKstMinute as erpToKstMinute",
+        "static/js/orders/erp-order-shared.js:_erpBoolConfirmed as erpBoolConfirmed",
         "static/js/orders/erp-order-shared.js:escapeHtml",
         "static/js/orders/erp-order-shared.js:formatPhoneAuto",
         "static/js/orders/erp-order-shared.js:erpPhoneHasMemo"
@@ -28,12 +28,12 @@
     "frontend/order_edit/shared/payment-marks.ts": {
       "about": "예약금과 잔금의 확인 표시를 그린다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:_erpPaymentIconSrc",
+        "static/js/orders/erp-order-shared.js:_erpPaymentIconSrc as erpPaymentIconSrc",
         "static/js/orders/erp-order-shared.js:ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS",
-        "static/js/orders/erp-order-shared.js:_erpShouldShowLahomDepositGold",
-        "static/js/orders/erp-order-shared.js:_erpNormalizePaymentData",
-        "static/js/orders/erp-order-shared.js:_erpUpdatePaymentConfirmUI",
-        "static/js/orders/erp-order-shared.js:_erpRefreshDepositCoinVisual"
+        "static/js/orders/erp-order-shared.js:_erpShouldShowLahomDepositGold as erpShouldShowLahomDepositGold",
+        "static/js/orders/erp-order-shared.js:_erpNormalizePaymentData as erpNormalizePaymentData",
+        "static/js/orders/erp-order-shared.js:_erpUpdatePaymentConfirmUI as erpUpdatePaymentConfirmUI",
+        "static/js/orders/erp-order-shared.js:_erpRefreshDepositCoinVisual as erpRefreshDepositCoinVisual"
       ]
     },
     "frontend/order_edit/shared/names.ts": {
@@ -102,7 +102,7 @@
       "about": "예약금과 잔금의 확인 단추를 누르면 상태를 바꾼다.",
       "from": [
         "static/js/orders/erp-order-shared.js:erpToggleLocalPaymentState",
-        "static/js/orders/erp-order-shared.js:_paymentTogglePending",
+        "static/js/orders/erp-order-shared.js:_paymentTogglePending as paymentTogglePending",
         "static/js/orders/erp-order-shared.js:window.erpTogglePayment"
       ]
     },
@@ -214,7 +214,7 @@
     "frontend/order_edit/shared/load.ts": {
       "about": "서버에서 주문 값을 받아 온다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:_erpConsumeBootstrap",
+        "static/js/orders/erp-order-shared.js:_erpConsumeBootstrap as erpConsumeBootstrap",
         "static/js/orders/erp-order-shared.js:erpLoadStructured",
         "static/js/orders/erp-order-shared.js:erpShowLatestAfterAsRegister"
       ]
@@ -296,7 +296,7 @@
     "frontend/order_edit/shared/attachments.ts": {
       "about": "첨부 목록을 받아 두고 분류와 품목 연결을 맡는다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:__erpAttachments",
+        "static/js/orders/erp-order-shared.js:__erpAttachments as erpAttachments",
         "static/js/orders/erp-order-shared.js:ERP_ATTACHMENT_CATEGORY_LABELS",
         "static/js/orders/erp-order-shared.js:erpNormalizeAttachmentCategory",
         "static/js/orders/erp-order-shared.js:erpAttachmentSupportsItemLink",
@@ -394,7 +394,7 @@
         "static/js/orders/erp-order-shared.js:erpAppendConversionFreeInputBlock",
         "static/js/orders/erp-order-shared.js:erpReadItemFieldValue",
         "static/js/orders/erp-order-shared.js:erpAppendConversionMoneyLine",
-        "static/js/orders/erp-order-shared.js:_erpIsBalancePaymentConfirmed",
+        "static/js/orders/erp-order-shared.js:_erpIsBalancePaymentConfirmed as erpIsBalancePaymentConfirmed",
         "static/js/orders/erp-order-shared.js:erpSliceConversionTextForChannelPush",
         "static/js/orders/erp-order-shared.js:erpFormatConversionDateToKorean"
       ]
@@ -420,8 +420,8 @@
     "frontend/order_edit/shared/mount.ts": {
       "about": "주문서를 화면에 올린다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:_erpMarkSurfaceReady",
-        "static/js/orders/erp-order-shared.js:_erpLoadDeferredSurfaceDecorations",
+        "static/js/orders/erp-order-shared.js:_erpMarkSurfaceReady as erpMarkSurfaceReady",
+        "static/js/orders/erp-order-shared.js:_erpLoadDeferredSurfaceDecorations as erpLoadDeferredSurfaceDecorations",
         "static/js/orders/erp-order-shared.js:_erpYieldForFirstPaint",
         "static/js/orders/erp-order-shared.js:fomsMountErpOrderSurface"
       ]

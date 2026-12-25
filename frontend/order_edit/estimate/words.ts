@@ -1,15 +1,15 @@
 /** 견적서에 쓰는 글과 값을 다듬는다. */
 import { ERP_ORDER_ENABLED, ORDER_ID } from '../shared/order-id';
-import { _MOBILE_ESTIMATE_MQ } from './capture';
+import { MOBILE_ESTIMATE_MQ } from './capture';
 
-export function _getOrderId() {
+export function getOrderId() {
     if (typeof ORDER_ID !== 'undefined') return ORDER_ID;
     if (typeof window.ORDER_ID !== 'undefined') return window.ORDER_ID;
     const el = document.querySelector('[data-erp-order-id]');
     return el ? parseInt(el.dataset.erpOrderId, 10) || 0 : 0;
 }
 
-export function _isErpEnabled() {
+export function isErpEnabled() {
     if (typeof ERP_ORDER_ENABLED !== 'undefined') return !!ERP_ORDER_ENABLED;
     if (typeof window.ERP_ORDER_ENABLED !== 'undefined') return !!window.ERP_ORDER_ENABLED;
     const el = document.getElementById('erp-order-config') || document.querySelector('[data-erp-order-enabled]');
@@ -17,7 +17,7 @@ export function _isErpEnabled() {
     return false;
 }
 
-export function _fmtMoney(num) {
+export function fmtMoney(num) {
     const n = Number(num);
     if (!Number.isFinite(n) || n === 0) return '₩0';
     return '₩' + Math.round(n).toLocaleString('ko-KR');
@@ -27,7 +27,7 @@ function _asText(value) {
     return value === null || value === undefined ? '' : String(value);
 }
 
-export function _cloneManualRows(rows) {
+export function cloneManualRows(rows) {
     return (rows || []).map(function (row) {
         return {
             id: _asText(row.id),
@@ -42,11 +42,11 @@ export function _cloneManualRows(rows) {
     });
 }
 
-export function _makeManualRowId() {
+export function makeManualRowId() {
     return 'mr_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 }
 
-export function _fmtDate(dateStr) {
+export function fmtDate(dateStr) {
     if (!dateStr) return '-';
     const parts = String(dateStr).split('-');
     if (parts.length === 3) {
@@ -55,7 +55,7 @@ export function _fmtDate(dateStr) {
     return dateStr;
 }
 
-export function _todayStr() {
+export function todayStr() {
     const d = new Date();
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -63,22 +63,22 @@ export function _todayStr() {
     return y + '-' + m + '-' + dd;
 }
 
-export function _setText(id, text) {
+export function setText(id, text) {
     const el = document.getElementById(id);
     if (el) el.textContent = text || '-';
 }
 
-export function _showSection(id) {
+export function showSection(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove('erp-est-hidden');
 }
 
-export function _hideSection(id) {
+export function hideSection(id) {
     const el = document.getElementById(id);
     if (el) el.classList.add('erp-est-hidden');
 }
 
-export function _isEmbeddedEstimate() {
+export function isEmbeddedEstimate() {
     try {
         if (document.body && document.body.classList.contains('foms-edit-embedded')) {
             return true;
@@ -90,13 +90,13 @@ export function _isEmbeddedEstimate() {
     }
 }
 
-export function _isMobileEstimateView() {
+export function isMobileEstimateView() {
     // 태블릿 실측 iframe(?embedded=1)은 패널 폭 <992 이어도 PC 견적서(700px) 강제.
-    if (_isEmbeddedEstimate()) {
+    if (isEmbeddedEstimate()) {
         return false;
     }
     return typeof window.matchMedia === 'function'
-        && window.matchMedia(_MOBILE_ESTIMATE_MQ).matches;
+        && window.matchMedia(MOBILE_ESTIMATE_MQ).matches;
 }
 
 /**
@@ -106,7 +106,7 @@ export function _isMobileEstimateView() {
  * → iOS는 캡처 이미지를 모달 <img>로 띄워 "길게 눌러 사진에 저장" 경로로 안내한다.
  * iPadOS 13+는 UA가 Mac으로 위장하므로 maxTouchPoints로 보강 판별한다.
  */
-export function _isIosLike() {
+export function isIosLike() {
     const ua = navigator.userAgent || '';
     if (/iPad|iPhone|iPod/.test(ua)) return true;
     return navigator.platform === 'MacIntel'
@@ -114,7 +114,7 @@ export function _isIosLike() {
         && navigator.maxTouchPoints > 1;
 }
 
-export function _ensureEstimatePreviewModalZoomReset() {
+export function ensureEstimatePreviewModalZoomReset() {
     const modalEl = document.getElementById('erpEstimatePreviewModal');
     if (!modalEl || typeof window.fomsBindAttachmentPreviewModalZoomReset !== 'function') return;
     window.fomsBindAttachmentPreviewModalZoomReset(modalEl, 'erp-estimate-preview-body', {});
@@ -127,7 +127,7 @@ export function _ensureEstimatePreviewModalZoomReset() {
  * 없거나 눌러도 저장이 안 된다). 공유 시트를 거쳐야 사진 보관함에 들어가므로 File 로
  * 바꿔 Web Share 에 넘긴다.
  */
-export function _estimateImageToFile(imageUrl, filename) {
+export function estimateImageToFile(imageUrl, filename) {
     return fetch(imageUrl)
         .then(function (res) { return res.blob(); })
         .then(function (blob) {
@@ -138,14 +138,14 @@ export function _estimateImageToFile(imageUrl, filename) {
 }
 
 /** 이 브라우저가 파일 공유(= iOS 사진 보관함 저장 경로)를 지원하는지. */
-export function _canShareEstimateFile() {
+export function canShareEstimateFile() {
     return typeof navigator !== 'undefined'
         && typeof navigator.share === 'function'
         && typeof navigator.canShare === 'function'
         && typeof File === 'function';
 }
 
-export function _getEstimatePreviewState() {
+export function getEstimatePreviewState() {
     if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
         window.__erpLastStructuredData = {};
     }
@@ -159,20 +159,20 @@ export function _getEstimatePreviewState() {
     return window.__erpLastStructuredData.estimate_preview;
 }
 
-export function _manualRowsFromResponse(items, estimatePreview) {
+export function manualRowsFromResponse(items, estimatePreview) {
     if (
         estimatePreview
         && Array.isArray(estimatePreview.manual_rows)
         && estimatePreview.manual_rows.length > 0
     ) {
-        return _cloneManualRows(estimatePreview.manual_rows);
+        return cloneManualRows(estimatePreview.manual_rows);
     }
 
     return (items || [])
         .filter(function (item) { return item && item.source === 'manual'; })
         .map(function (item) {
             return {
-                id: _asText(item.manual_row_id || item.id || _makeManualRowId()),
+                id: _asText(item.manual_row_id || item.id || makeManualRowId()),
                 after_index: Number.isInteger(Number(item.after_index)) ? Number(item.after_index) : -1,
                 product_name: _asText(item.product_name),
                 spec: _asText(item.spec),
@@ -184,7 +184,7 @@ export function _manualRowsFromResponse(items, estimatePreview) {
         });
 }
 
-export function _makeCellInput(row, field, multiline) {
+export function makeCellInput(row, field, multiline) {
     const el = document.createElement(multiline ? 'textarea' : 'input');
     if (!multiline) {
         el.type = 'text';
@@ -198,10 +198,10 @@ export function _makeCellInput(row, field, multiline) {
     return el;
 }
 
-export function _appendManualCell(tr, row, field, className, multiline) {
+export function appendManualCell(tr, row, field, className, multiline) {
     const td = document.createElement('td');
     if (className) td.className = className;
-    td.appendChild(_makeCellInput(row, field, multiline));
+    td.appendChild(makeCellInput(row, field, multiline));
     tr.appendChild(td);
     return td;
 }

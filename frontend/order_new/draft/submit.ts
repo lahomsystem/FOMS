@@ -13,7 +13,7 @@ export function deleteDraft() {
 }
 
 /** 제출 성공 뒤 남은 저장 예약을 끄고 이후 저장 경로를 닫는다(유령 초안 방지). */
-export function _markSubmitted() {
+export function markSubmitted() {
   this._submitted = true;
   clearTimeout(this._debounceTimer);
   clearTimeout(this._idleTimer);

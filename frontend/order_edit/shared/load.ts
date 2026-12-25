@@ -5,12 +5,12 @@ import { erpLoadAttachments } from './attachments';
 import { erpFillOrderForm } from './fill';
 import { erpRenderItemAttachmentPanels } from './item-attachments';
 import { erpBindAutosizeTextareas } from './item-rows';
-import { _erpLoadDeferredSurfaceDecorations } from './mount';
+import { erpLoadDeferredSurfaceDecorations } from './mount';
 import { erpSetStatus } from './notice';
 import { ERP_ORDER_ENABLED, ORDER_ID } from './order-id';
-import { _erpNormalizePaymentData, _erpUpdatePaymentConfirmUI } from './payment-marks';
+import { erpNormalizePaymentData, erpUpdatePaymentConfirmUI } from './payment-marks';
 
-export function _erpConsumeBootstrap() {
+export function erpConsumeBootstrap() {
     // 서버 렌더 시점 주입된 인라인 JSON 부트스트랩을 1회만 소비한다.
     // (동일 페이로드를 반복 적용하지 않도록 파싱 후 즉시 엘리먼트 제거)
     if (typeof document === 'undefined') return null;
@@ -77,15 +77,15 @@ export async function erpLoadStructured(bootstrapData, options) {
     window.__erpAsCycle = (data.as_cycle && typeof data.as_cycle === 'object') ? data.as_cycle : null;
 
     erpSetStatus('불러오기 완료');
-    const paymentData = _erpNormalizePaymentData(sd);
+    const paymentData = erpNormalizePaymentData(sd);
     sd.payment = paymentData;
     window.__erpLastStructuredData = sd;
     window.__erpStructuredLoadSucceeded = true;
     // 구조화 데이터가 도착했다는 신호. 이 데이터만 읽고 그리는 화면 조각(알림톡 발송 흔적
     // 칩 등)이 로드 순서에 상관없이 다시 그릴 수 있게 한다.
     document.dispatchEvent(new CustomEvent('foms:erp-structured-loaded'));
-    _erpUpdatePaymentConfirmUI('deposit', paymentData);
-    _erpUpdatePaymentConfirmUI('balance', paymentData);
+    erpUpdatePaymentConfirmUI('deposit', paymentData);
+    erpUpdatePaymentConfirmUI('balance', paymentData);
 
     // 첨부는 편집 본문(first paint)과 별개의 부가 패널이다.
     // 초기 active ERP 탭에서는 구조화 필드만 먼저 채운 뒤 surface를 공개하고,
@@ -114,7 +114,7 @@ export async function erpShowLatestAfterAsRegister(orderId) {
         await erpLoadStructured(latest, { deferAttachments: true });
         autosave.recaptureBaseline(); // 사진 목록을 기다리는 동안 쓴 글은 고친 것이라, 기다리기 전에 잡는다
         if (typeof window.erpInvalidateEstimateCache === 'function') window.erpInvalidateEstimateCache();
-        _erpLoadDeferredSurfaceDecorations();
+        erpLoadDeferredSurfaceDecorations();
     } catch (e) {
         console.error(e);
     }

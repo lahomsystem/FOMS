@@ -35,7 +35,7 @@ import {
   syncWorkflowStageByOrderer,
   toggleOrdererUI,
 } from './orderer';
-import { _erpRefreshDepositCoinVisual } from './payment-marks';
+import { erpRefreshDepositCoinVisual } from './payment-marks';
 import { erpTogglePayment } from './payment-toggle';
 import { erpSaveStructured } from './save';
 import { initErpMobileSecNav } from './sections';
@@ -80,7 +80,7 @@ export function startErpOrderShared(): void {
           // 저장된 주문은 여기 오기 전에 서버 단계로 이미 채워졌을 수 있다. 단계는 건드리지 않고
           // 발주사에 딸린 규격 셈 · 예약금 그림만 맞춘다.
           erpRefreshSpecCalcForOrderer();
-          _erpRefreshDepositCoinVisual();
+          erpRefreshDepositCoinVisual();
       }
 
       // ORDER-FLAG-01: 라홈시스템·지방주문은 견적 공급자·지방 대시보드 모집단을 가르는 값이라
@@ -200,8 +200,8 @@ export function startErpOrderShared(): void {
           erpParseDepositValue,
           function () {
               erpCalculateRemaining();
-              if (typeof _erpRefreshDepositCoinVisual === 'function') {
-                  _erpRefreshDepositCoinVisual();
+              if (typeof erpRefreshDepositCoinVisual === 'function') {
+                  erpRefreshDepositCoinVisual();
               }
           }
       );

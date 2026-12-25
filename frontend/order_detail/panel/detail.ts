@@ -1,6 +1,6 @@
 /** 주문 상세를 불러와 그린다. */
 import { CAN_EDIT_ERP, formatScheduleDateTimeDisplay } from './core';
-import { __attachmentsCache, __attachmentsCacheAt, __drawingCurrentFilesByOrder, __orderDetailLoadGen } from './attachment-list';
+import { attachmentsCache, attachmentsCacheAt, drawingCurrentFilesByOrder, orderDetailLoadGen } from './attachment-list';
 
 /** API가 HTML(401/404/500)을 돌려주면 r.json()이 SyntaxError를 던짐. JSON일 때만 파싱 */
 export async function safeJsonFetch(url, fallback) {
@@ -45,8 +45,8 @@ export async function loadOrderDetail(orderId) {
   if (container.dataset.shellLoaded === '1' && container.dataset.attachPhase === 'loading') return;
   /** 셸은 이미 있고 첨부만 에러 상태 → 셸/폼 상태를 보존한 채 첨부만 재시도 */
   if (container.dataset.shellLoaded === '1' && container.dataset.attachPhase === 'error') {
-    const retryGen = (__orderDetailLoadGen[orderId] || 0) + 1;
-    __orderDetailLoadGen[orderId] = retryGen;
+    const retryGen = (orderDetailLoadGen[orderId] || 0) + 1;
+    orderDetailLoadGen[orderId] = retryGen;
     try {
       performance.mark('erp-detail-load-start:' + orderId);
       // 재시도 시 셸은 이미 렌더된 상태이므로 동일 시점 mark 로 shell-time 기준을 맞춘다.
@@ -60,8 +60,8 @@ export async function loadOrderDetail(orderId) {
   }
 
   /** 가드 통과 후에만 세대 번호 증가: early return 경로는 건드리지 않음 */
-  const gen = (__orderDetailLoadGen[orderId] || 0) + 1;
-  __orderDetailLoadGen[orderId] = gen;
+  const gen = (orderDetailLoadGen[orderId] || 0) + 1;
+  orderDetailLoadGen[orderId] = gen;
   try { performance.mark('erp-detail-load-start:' + orderId); } catch (e) {}
 
   try {
@@ -111,7 +111,7 @@ export async function loadOrderDetail(orderId) {
     // MULTI-MGR-01: 담당자 여러 명(대표가 맨 앞) — 서버 order_manager_names 와 같은 규칙.
     const managerNames = (function (m) { m = m && typeof m === 'object' ? m : { name: m }; const p = String(m.name || '').split(/[,/\n]/).map(function (s) { return s.trim(); }).filter(Boolean); if (p.length === 1 && Array.isArray(m.names) && m.names.indexOf(p[0]) !== -1) { return [p[0]].concat(m.names.filter(function (n) { return n !== p[0]; })); } return p; })((sd.parties || {}).manager);
     const stage = (((sd.workflow || {}).stage)) || '-';
-    __drawingCurrentFilesByOrder[orderId] = Array.isArray(sd.drawing_current_files) ? sd.drawing_current_files : [];
+    drawingCurrentFilesByOrder[orderId] = Array.isArray(sd.drawing_current_files) ? sd.drawing_current_files : [];
 
     // 첨부: 2단에서 채움. 프리로드에 attachments 가 있으면 즉시 파싱
     let aList = [];
@@ -122,8 +122,8 @@ export async function loadOrderDetail(orderId) {
           : preloadedAttachmentsPayload
       );
     }
-    __attachmentsCache[orderId] = attachmentsPending ? [] : aList;
-    if (!attachmentsPending) __attachmentsCacheAt[orderId] = Date.now();
+    attachmentsCache[orderId] = attachmentsPending ? [] : aList;
+    if (!attachmentsPending) attachmentsCacheAt[orderId] = Date.now();
 
     // 제품 항목: erporder 와 같은 목록+상세(Master-Detail). 왼쪽 목록에서 고르면 오른쪽에 그 제품만 보인다.
     // 1건이면 목록 없이 상세 카드만. 금액(출고가·예약금·잔금)은 주문 합계라 제품마다 반복하지 않고 한 번만 둔다.

@@ -6,12 +6,12 @@ beforeEach(reset);
 
 it('저장된 시각을 한국 시각으로 바꾼다', async () => {
   vi.stubEnv('TZ', 'America/New_York'); // 보는 사람의 시계가 한국이 아니어도 같아야 한다
-  const times = await sameEach(['2026-01-31T18:05:09', '2026-01-31 18:05', '2026-01-31T18:05:09+09:00', '2026-01-31T18:05Z', '내일 오후T몇 시쯤에 가겠습니다', '', null, undefined], (api, v) => api._erpToKstMinute(v));
+  const times = await sameEach(['2026-01-31T18:05:09', '2026-01-31 18:05', '2026-01-31T18:05:09+09:00', '2026-01-31T18:05Z', '내일 오후T몇 시쯤에 가겠습니다', '', null, undefined], (api, v) => api.erpToKstMinute(v));
   expect(times.slice(0, 3)).toEqual(['2026-02-01 03:05', '2026-02-01 03:05', '2026-01-31 18:05']);
 });
 
 it('참 · 거짓, 화면에 넣을 글, 전화번호를 다듬는다', async () => {
-  await sameEach([true, false, 1, 0, 2, null, undefined, ' TRUE ', '1', 'yes', 'on', 'no', ''], (api, v) => api._erpBoolConfirmed(v));
+  await sameEach([true, false, 1, 0, 2, null, undefined, ' TRUE ', '1', 'yes', 'on', 'no', ''], (api, v) => api.erpBoolConfirmed(v));
   await sameEach(['<b>"가" & \'나\'</b>', '', null, undefined, '그냥 글'], (api, v) => api.escapeHtml(v as string));
   await sameEach(['0212345678', '01012345678', '0311234567', '021234567', '010-1234-5678 엄마', '', null, undefined], (api, v) => api.formatPhoneAuto(v));
   await sameEach(['010-1234-5678', '+82 (10) 1234.5678', '010 엄마', '', null], (api, v) => api.erpPhoneHasMemo(v ?? ''));
@@ -50,7 +50,7 @@ it('저장된 주문에서 결제 값을 읽는다', async () => {
   await sameEach(documents, (api, sd) => api.erpResolveCashReceipt(sd));
   await sameEach(documents, (api, sd) => api.erpResolveBalanceNote(sd));
   await sameEach(documents, (api, sd) => api.erpResolveFreeInputText(sd));
-  await sameEach(documents, (api, sd) => api._erpNormalizePaymentData(sd));
+  await sameEach(documents, (api, sd) => api.erpNormalizePaymentData(sd));
 });
 
 it('합계와 직접 입력 금액을 셈한다', async () => {
@@ -79,14 +79,14 @@ it('결제 그림을 고른다', async () => {
   for (const urls of [undefined, icons, { ...icons, balanceUnconfirmed: '' }]) {
     const { result } = await same('', (api, page) => {
       page.__ERP_PAYMENT_ICON_URLS = urls;
-      return (['deposit', 'balance'] as const).flatMap((type) => [true, false].map((on) => api._erpPaymentIconSrc(type, on)));
+      return (['deposit', 'balance'] as const).flatMap((type) => [true, false].map((on) => api.erpPaymentIconSrc(type, on)));
     });
     expect(new Set(result as string[]).size).toBe(4);
   }
 });
 
 it('라홈의 예약금이 표준 금액이 아닐 때만 황금 동전을 보인다', async () => {
-  const gold: Step = (api) => [70000, 50000, 400000, 0, '6만'].map((amount) => api._erpShouldShowLahomDepositGold(amount));
+  const gold: Step = (api) => [70000, 50000, 400000, 0, '6만'].map((amount) => api.erpShouldShowLahomDepositGold(amount));
   expect((await same(ORDERER('라홈'), gold)).result).toEqual([true, false, false, false, true]);
   expect((await same(ORDERER('다른곳'), gold)).result).toEqual([false, false, false, false, false]);
   await same('', (api) => [...api.ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS]);
@@ -104,13 +104,13 @@ it('예약금과 잔금의 확인 표시를 그린다', async () => {
       const drawn: unknown[] = [];
       page.erpRenderBalanceMethodUI = (data: unknown) => { drawn.push(data); };
       const steps = [confirmed, {}, confirmed].flatMap((marks) => (['deposit', 'balance'] as const).map((type) => {
-        api._erpUpdatePaymentConfirmUI(type, marks);
+        api.erpUpdatePaymentConfirmUI(type, marks);
         return document.body.innerHTML;
       }));
       return { drawn, steps };
     });
   }
-  const { html } = await same(screens[0] ?? '', (api) => api._erpUpdatePaymentConfirmUI('deposit', confirmed));
+  const { html } = await same(screens[0] ?? '', (api) => api.erpUpdatePaymentConfirmUI('deposit', confirmed));
   expect(html).toContain('title="확인됨 (홍길동 / 2026-02-01 03:05) - 클릭하여 취소"');
 });
 
@@ -118,6 +118,6 @@ it('예약금 동전만 다시 그린다', async () => {
   const html = `${PAY('deposit')}${ORDERER('라홈')}<input id="erp-deposit-amount" value="70000">`;
   const saved = { payment: { deposit_confirmed_by: '홍길동', deposit_confirmed_at: '2026-01-31T18:05:09' } };
   for (const [screen, sd] of [[html, saved], [html.replace('data-confirmed="0"', 'data-confirmed="1"'), saved], [html.replace('data-confirmed="0"', 'data-confirmed="1"'), null], ['', saved]] as const) {
-    await same(screen, (api, page) => { page.__erpLastStructuredData = sd; api._erpRefreshDepositCoinVisual(); });
+    await same(screen, (api, page) => { page.__erpLastStructuredData = sd; api.erpRefreshDepositCoinVisual(); });
   }
 });

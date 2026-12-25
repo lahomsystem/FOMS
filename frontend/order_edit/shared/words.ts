@@ -13,7 +13,7 @@ const _ERP_KST_FMT = (function () {
 })();
 
 /** 저장된 시각을 한국 시각 'YYYY-MM-DD HH:MM' 으로 바꾼다. 시간대가 적혀 있지 않으면 세계 표준시로 본다. */
-export function _erpToKstMinute(value: string | null | undefined): string {
+export function erpToKstMinute(value: string | null | undefined): string {
     const raw = String(value || "");
     if (!raw) return "";
     let iso = raw.replace(" ", "T");
@@ -25,7 +25,7 @@ export function _erpToKstMinute(value: string | null | undefined): string {
     return p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute;
 }
 
-export function _erpBoolConfirmed(v: FlagValue): boolean {
+export function erpBoolConfirmed(v: FlagValue): boolean {
     if (v === true || v === 1) return true;
     if (v === false || v === 0 || v == null) return false;
     if (typeof v === "string") {

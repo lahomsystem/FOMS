@@ -1,6 +1,6 @@
 /** 대시보드가 함께 쓰는 설정과 글. */
 import { offer } from '../../shell/hub';
-import { __attachmentsCache, __attachmentsCacheAt, __orderDetailLoadGen, selectAttachmentCategory, openAttachmentFromCategory, invalidateOrderDetailAttachments } from './attachment-list';
+import { attachmentsCache, attachmentsCacheAt, orderDetailLoadGen, selectAttachmentCategory, openAttachmentFromCategory, invalidateOrderDetailAttachments } from './attachment-list';
 import { makeGridResize } from './grid-resize';
 
 /** Sync globals used by detail DOM (MY_ID / 팀 등) from .erp-dashboard data-* — runs on full load and fragment rebind.
@@ -68,9 +68,9 @@ export function label(map, code, fallback = '-') {
 
 export function startDashboardCore(): void {
   offer('escapeHtml', escapeHtml, { forOldScripts: true });
-  offer('__attachmentsCache', __attachmentsCache, { forOldScripts: true });
-  offer('__attachmentsCacheAt', __attachmentsCacheAt, { forOldScripts: true });
-  offer('__orderDetailLoadGen', __orderDetailLoadGen, { forOldScripts: true });
+  offer('__attachmentsCache', attachmentsCache, { forOldScripts: true });
+  offer('__attachmentsCacheAt', attachmentsCacheAt, { forOldScripts: true });
+  offer('__orderDetailLoadGen', orderDetailLoadGen, { forOldScripts: true });
   offer('selectAttachmentCategory', selectAttachmentCategory, { forOldScripts: true });
   offer('openAttachmentFromCategory', openAttachmentFromCategory, { forOldScripts: true });
   offer('fomsSyncErpDashboardUserGlobals', fomsSyncErpDashboardUserGlobals, { forOldScripts: true });

@@ -3,8 +3,8 @@ import { erpBuildFreeInputStoredValue } from './amount-text';
 import { erpBuildTotals, erpCoerceAmount, erpParseFreeInputAmount } from './amounts';
 import { erpNormalizeConstructionWorkers } from './names';
 import { getOrdererValue } from './orderer';
-import { _erpNormalizePaymentData } from './payment-marks';
-import { _erpBoolConfirmed } from './words';
+import { erpNormalizePaymentData } from './payment-marks';
+import { erpBoolConfirmed } from './words';
 
 /**
  * 이 폼에 칸이 없는 최상위 키. 저장(PUT /structured)은 본문 전체로 JSONB 를 바꿔 끼우므로 화면 사본의 값을 그대로 되실어
@@ -195,7 +195,7 @@ export function erpCollectStructured() {
             happy_call: getVal('erp-happy-call')
         },
         payment: (function () {
-            const prev = window.__erpLastStructuredData ? _erpNormalizePaymentData(window.__erpLastStructuredData) : _erpNormalizePaymentData({});
+            const prev = window.__erpLastStructuredData ? erpNormalizePaymentData(window.__erpLastStructuredData) : erpNormalizePaymentData({});
             return {
                 deposit: totals.deposit_amount,
                 discount: totals.discount_amount,
@@ -204,11 +204,11 @@ export function erpCollectStructured() {
                 free_input: erpBuildFreeInputStoredValue(),
                 cash_receipt: String(getVal('erp-cash-receipt') || ''),
                 balance_note: String(getVal('erp-balance-note') || '').trim(),
-                deposit_confirmed: _erpBoolConfirmed(prev.deposit_confirmed),
+                deposit_confirmed: erpBoolConfirmed(prev.deposit_confirmed),
                 deposit_confirmed_at: prev.deposit_confirmed_at || null,
                 deposit_confirmed_by: prev.deposit_confirmed_by || null,
                 deposit_confirmed_by_user_id: prev.deposit_confirmed_by_user_id || null,
-                balance_confirmed: _erpBoolConfirmed(prev.balance_confirmed),
+                balance_confirmed: erpBoolConfirmed(prev.balance_confirmed),
                 balance_confirmed_at: prev.balance_confirmed_at || null,
                 balance_confirmed_by: prev.balance_confirmed_by || null,
                 balance_confirmed_by_user_id: prev.balance_confirmed_by_user_id || null,

@@ -9,7 +9,7 @@ import {
   setErpOrderDraftMode,
 } from './order-id';
 import { erpGetPartnerLoadDate, erpGetRegionalConstructionType } from './orderer';
-import { _paymentTogglePending } from './payment-toggle';
+import { paymentTogglePending } from './payment-toggle';
 import {
   erpAppendFocusOrderParam,
   erpCarryLocalOnlyKeys,
@@ -65,11 +65,11 @@ export async function erpSaveStructuredOnce(opts = {}) {
         }
     }
 
-    if (_paymentTogglePending) {
+    if (paymentTogglePending) {
         await new Promise(resolve => {
             const deadline = Date.now() + 3000; // 최대 3초 대기
             const iv = setInterval(() => {
-                if (!_paymentTogglePending || Date.now() >= deadline) {
+                if (!paymentTogglePending || Date.now() >= deadline) {
                     clearInterval(iv);
                     resolve();
                 }

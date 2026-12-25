@@ -1,8 +1,8 @@
 /** 잔금을 받은 방법을 고르고 저장한다. */
 import { erpSetStatus } from './notice';
 import { erpIsDraftBackedOrder, erpResolveCurrentOrderId } from './order-id';
-import { _erpNormalizePaymentData, _erpUpdatePaymentConfirmUI } from './payment-marks';
-import { _erpBoolConfirmed } from './words';
+import { erpNormalizePaymentData, erpUpdatePaymentConfirmUI } from './payment-marks';
+import { erpBoolConfirmed } from './words';
 
 // 잔금 결제수단(서버 foms/services/orders/balance_payment_method.py 미러).
 const ERP_BALANCE_METHOD_PRESETS = ['네이버', '카드', '계좌입금'];
@@ -19,7 +19,7 @@ function erpNormalizeBalanceMethod(method, text) {
 }
 
 export function erpBalanceConfirmedSuffix(payment) {
-    if (!payment || !_erpBoolConfirmed(payment.balance_confirmed)) return '';
+    if (!payment || !erpBoolConfirmed(payment.balance_confirmed)) return '';
     const n = erpNormalizeBalanceMethod(payment.balance_method, payment.balance_method_text);
     const label = n.method === 'custom' ? n.text : n.method;
     return label ? `(결제 완-${label})` : '(결제 완)';
@@ -32,7 +32,7 @@ export function erpRenderBalanceMethodUI(paymentData) {
     const root = document.getElementById('erp-balance-method-section');
     if (!root) return;
     const pay = paymentData || {};
-    const confirmed = _erpBoolConfirmed(pay.balance_confirmed);
+    const confirmed = erpBoolConfirmed(pay.balance_confirmed);
     const n = erpNormalizeBalanceMethod(pay.balance_method, pay.balance_method_text);
     if (!confirmed) _erpBalanceMethodCustomPending = false;
     const current = n.method || (confirmed && _erpBalanceMethodCustomPending ? 'custom' : '');
@@ -63,7 +63,7 @@ export async function erpSaveBalanceMethod(method, text) {
     const prev = window.__erpLastStructuredData && window.__erpLastStructuredData.payment
         ? window.__erpLastStructuredData.payment
         : {};
-    if (!_erpBoolConfirmed(prev.balance_confirmed)) return;
+    if (!erpBoolConfirmed(prev.balance_confirmed)) return;
     if (_erpBalanceMethodSaving) return;
     _erpBalanceMethodCustomPending = method === 'custom';
     const n = erpNormalizeBalanceMethod(method, text);
@@ -95,14 +95,14 @@ export async function erpSaveBalanceMethod(method, text) {
         if (!data.success || !data.payment) {
             throw new Error(data.message || '결제수단 저장에 실패했습니다.');
         }
-        const p = _erpNormalizePaymentData({ payment: Object.assign({}, next, data.payment) });
+        const p = erpNormalizePaymentData({ payment: Object.assign({}, next, data.payment) });
         window.__erpLastStructuredData.payment = p;
-        _erpUpdatePaymentConfirmUI('balance', p);
+        erpUpdatePaymentConfirmUI('balance', p);
         erpSetStatus('잔금 결제수단을 저장했습니다.');
     } catch (err) {
         console.error(err);
         window.__erpLastStructuredData.payment = prev;
-        _erpUpdatePaymentConfirmUI('balance', prev);
+        erpUpdatePaymentConfirmUI('balance', prev);
         erpSetStatus(err.message || '결제수단 저장에 실패했습니다.', true);
     } finally {
         _erpBalanceMethodSaving = false;
