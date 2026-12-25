@@ -7,7 +7,6 @@
         "foms/services/orders/revision.py:IDEMPOTENCY_REPLAY_WINDOW",
         "foms/services/orders/revision.py:MAX_RESOURCES",
         "foms/services/orders/revision.py:NO_STORE_HEADERS",
-        "foms/services/orders/revision.py:IF_MATCH_ENFORCED_CONFIG",
         "foms/services/orders/revision.py:MutationCallable",
         "foms/services/orders/revision.py:RevisionError",
         "foms/services/orders/revision.py:RevisionConflictError",
@@ -17,9 +16,7 @@
         "foms/services/orders/revision.py:OrderNotFoundError",
         "foms/services/orders/revision.py:MutationResult",
         "foms/services/orders/revision.py:_replay",
-        "foms/services/orders/revision.py:if_match_enforced",
         "foms/services/orders/revision.py:_record_dashboard_cache_intent",
-        "foms/services/orders/revision.py:_expire_clean_cached_orders",
         "foms/services/orders/revision.py:bump_mutation_version",
         "foms/services/orders/revision.py:execute_single_order_write",
         "foms/services/orders/revision.py:execute_order_mutation"
@@ -29,7 +26,8 @@
       "about": "주문을 바꾸는 하나뿐인 문. 같은 요청이 두 번 와도 한 번만 바꾸고, 그사이 남이 바꿨으면 알린다 — DB 를 읽고 쓰는 곳.",
       "from": [
         "foms/services/orders/revision.py:_lookup_receipt",
-        "foms/services/orders/revision.py:lock_order_row"
+        "foms/services/orders/revision.py:lock_order_row",
+        "foms/services/orders/revision.py:_expire_clean_cached_orders"
       ]
     },
     "foms/areas/order_rules/service/policy.py": {
@@ -1213,6 +1211,13 @@
         "foms/services/orders/quest_transition_service.py:_stage_quest_complete",
         "foms/services/orders/quest_transition_service.py:_append_next_stage_quest",
         "foms/services/orders/quest_transition_service.py:advance_stage_on_quest_completion"
+      ]
+    },
+    "foms/areas/order_save/routes/if_match.py": {
+      "about": "저장할 때 판 번호를 꼭 보내게 할지 정하는 설정.",
+      "from": [
+        "foms/services/orders/revision.py:IF_MATCH_ENFORCED_CONFIG",
+        "foms/services/orders/revision.py:if_match_enforced"
       ]
     }
   },

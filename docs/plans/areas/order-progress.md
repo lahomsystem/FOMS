@@ -17,6 +17,7 @@
 | R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 일꾼이 사본에서 한다 |
 | R20-p2 시험 목록 · 고정 시험 | 하는 중 | 일꾼이 사본에서 한다 |
 | R20-m1 스크립트 옮기기 | 하는 중 | 일꾼이 사본에서 한다 |
+| R20-r1 주문 쓰기 문 | 됨 | `test_same_r1.py` 11 passed(PostgreSQL 에서 옛 함수와 나란히 돌려 답 · 영수증 · 주문 값 · 오류를 견준다). `same_code.py` 의 다름 둘은 나눈 `execute_order_mutation` 과 자리를 옮긴 `if_match_enforced` 다. 일부러 틀리게 해 보는 확인은 p1 의 자료가 온 뒤에 한다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
@@ -34,6 +35,7 @@
 - `erp_actions/notify.py` 의 세션 듣개 둘과 `_send_pending` 은 옮기지 않았다. 새것도 달면 알림이 두 번 나간다. 옛 듣개가 새 코드가 적은 것까지 한 번만 보낸다. 옛 코드를 지울 때 옮겨야 한다.
 - `parts` 라는 폴더는 `.gitignore` 가 무시한다. 그래서 `templates/order_rules/shared/` 와 `templates/order_edit/panels/` 로 이름을 바꾸고 계획서와 작업표도 고쳤다.
 - 잔금 배지 조각(`order_rules/shared/deposit_coin_badge.html`)은 회사 이름을 값 `brand_label` 로 받는다. 끼우는 화면이 `current_company().brand_label` 을 넘겨야 한다. 이 조각을 새로 끼우는 다른 구역도 같다.
+- `if_match_enforced` 는 요청 설정을 읽어서 `order_save/routes/if_match.py` 로 보냈다(`flask` 는 `routes` 에서만 쓸 수 있다). 부르는 곳은 주문 저장 하나뿐이다. 옛 파일에 이름만 남길 때는 그 이름을 거기서 다시 내보내면 된다.
 
 ## 갈림 줄을 넣은 곳
 

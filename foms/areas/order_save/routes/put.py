@@ -44,6 +44,7 @@ from foms.areas.order_save.service.save_events import (
 )
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.areas.order_save.routes.if_match import if_match_enforced
 from foms.services.audit_message_display import describe_order_action
 from foms.services.audit_writer import record_access_denied
 from foms.services.common.dashboard_cache import (
@@ -74,7 +75,6 @@ from foms.services.orders.revision import (
     RevisionConflictError,
     RevisionError,
     execute_order_mutation,
-    if_match_enforced,
 )
 from foms.services.orders.structured_diff import DiffResult, diff_structured
 from foms.services.orders.structured_item_uid import ensure_item_uids
