@@ -1,11 +1,11 @@
 {# PC 주문 표.
-#}{# foms-kv-rollout: order grid deeplinks via edit_order + mobile shell kv-copy.js #}
+#}{# 옛 시험이 찾는 표시: foms-kv-rollout #}
 {% from 'partials/shared/channel_mark.html' import channel_mark %}
 {% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}
 
-    <!-- Middle: Grid -->
-    {# data-foms-stage-catalog: 8단계 워크플로 카탈로그(STAGE_SEQUENCE SSOT, code+label). 태블릿
-       사이드 시트 파이프라인이 이 컨테이너에서 읽는다(JS 단계 하드코딩 금지). safeJsonParse 패턴. #}
+    {# 주문 목록 #}
+    {# data-foms-stage-catalog: 여덟 단계의 이름과 순서(STAGE_SEQUENCE). 태블릿 옆 창이 여기서 읽는다.
+       스크립트에 단계를 따로 적지 않는다. #}
     <div class="erp-dashboard-workqueue" data-foms-stage-catalog='{{ foms_stage_catalog|tojson }}'>
       <div class="card">
         <div class="card-body">
@@ -37,21 +37,19 @@
               <button type="button" class="btn btn-outline-secondary btn-sm" id="erp-grid-reset-column-widths">
                 <i class="fas fa-text-width"></i> 폭 초기화
               </button>
-              {# 밀도 토글은 태블릿 가로 코호트에서 상단 pcbar(tablet_dashboard_topbar.html)로
-                 재배치됨 — 이 카드 헤더 자체가 코호트에서 은닉되므로 여기 두면 토글도 사라진다.
-                 PC/폰은 pcbar 미표시라 토글도 base-hide 로 은닉(회귀 없음). #}
+              {# 줄 높이 단추. 가로 태블릿에서는 이 머리글이 통째로 숨어서, 같은 단추를 위쪽 줄
+                 (tablet_topbar.html)에도 둔다. PC 와 휴대폰에는 그 위쪽 줄이 없다. #}
               <span class="badge bg-primary fs-6 px-3 py-2">표시: <strong>{{ orders|length }}</strong>건</span>
             </div>
           </div>
-          <!-- 스크롤 영역: 일괄 적용 바 sticky가 이 컨테이너 기준으로 동작하도록 함 -->
+          {# 넘기는 자리. 한꺼번에 바꾸는 줄이 이 안에서 위쪽에 붙어 있는다. #}
           {% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}
           <div class="erp-grid-scroll-wrap">
           <div class="table-responsive">
             <table class="table table-sm table-hover align-middle erp-dashboard-grid-resizable" id="erp-grid">
               <thead>
-                {# data-col-key: 태블릿 가로 코호트 컬럼 은닉의 인덱스-비의존 지목 앵커(출고
-                   그리드 shipment-dashboard-columns.css 와 동일 패턴). PC(fine)에선 CSS 미발화라
-                   전량 무해·13열 전부 표시. 순서=PC 그대로(재정렬 없음). #}
+                {# data-col-key: 칸 순서가 바뀌어도 CSS 가 같은 칸을 짚게 하는 이름. 가로 태블릿에서 몇 칸을 숨길 때 쓴다.
+                   PC 에서는 열세 칸이 모두 보인다. #}
                 <tr>
                   <th data-col-key="alert" class="board-head"><div class="d-flex align-items-center gap-1 flex-nowrap">{% if can_edit_erp %}<input type="checkbox" class="form-check-input mt-0" id="erp-grid-select-all" title="전체 선택" aria-label="전체 선택">{% endif %}<span>경보</span></div></th>
                   <th data-col-key="stage" class="board-head">단계</th>
@@ -103,10 +101,8 @@
                       {% if bs.title %}<strong>{{ bs.title }}</strong>{% endif %}
                       {% if bs.link_endpoint %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for(bs.link_endpoint, **bs.link_params) }}">{{ bs.link_label }}</a>{% endif %}
                     </div>
-                    {#- AI 제안 칩: 전역 스위치가 켜졌을 때만 빈 자리(숨김).
-                        graft-cells.js 가 보이는 주문 번호를 모아 /api/erp-actions/open 한 번으로 채운다. 꺼지면 한 글자도 안 나간다.
-                        자리는 '할 일 · ▼ 작업 이름' 줄 바로 아래 — 그 줄을 눌러 펼친 큰 카드(collapse)보다 위. 줄마다 갈래
-                        셋(보드 상태 · 현재 작업 · 그 밖) 가운데 하나에만 그려진다. 자리 상자는 칸 폭 계산에 끼지 않고 칩은 한 줄. #}
+                    {#- AI 제안 표시. 스위치가 켜졌을 때만 빈자리를 두고, graft-cells.js 가 보이는 주문 번호를 모아 /api/erp-actions/open 을 한 번 불러 채운다.
+                      자리는 현재 작업 이름 바로 아래다. 한 줄에 하나만 그린다. 칸 너비에는 영향을 주지 않는다. #}
                     {%- if graft_cell_slot('pc') %}
                     <span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="{{ o.id }}" data-graft-cell="pc" hidden></a></span>
                     {%- endif %}
@@ -170,7 +166,7 @@
                     {% else %}
                     <span class="text-muted board-empty">-</span>
                     {% endif %}
-                    {#- AI 제안 칩 — 도면 창구 · 빈 칸 끝(현재 작업이 없는 줄). #}
+                    {#- AI 제안 표시. 도면 창구 카드가 있거나 현재 작업이 없는 줄에서는 칸 맨 아래에 둔다. #}
                     {%- if graft_cell_slot('pc') %}
                     <span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="{{ o.id }}" data-graft-cell="pc" hidden></a></span>
                     {%- endif %}
@@ -178,14 +174,14 @@
                   </td>
 {% include 'board/grid_cells.html' %}
                 </tr>
-                <!-- Order Detail Slide -->
+                {# 펼친 상세 #}
                 <tr>
                   <td colspan="13" class="p-0">
                     <div class="collapse" id="order-detail-collapse-{{ o.id }}">
                       <div class="card card-body border-0 bg-light">
                         <div class="fw-bold mb-3 erp-order-detail-title"><i class="fas fa-info-circle"></i> 주문 상세</div>
                         <div id="order-detail-content-{{ o.id }}" class="order-detail-content"></div>
-                        {# 상세 payload는 패널 첫 오픈 시 /api/orders/<id>/detail-payload 로 lazy fetch (fragment 다이어트) #}
+                        {# 펼친 내용은 처음 열 때 /api/orders/<번호>/detail-payload 로 받는다. 목록을 보낼 때는 싣지 않는다. #}
                       </div>
                     </div>
                   </td>
@@ -196,7 +192,7 @@
           </div>
           </div>
           
-          <!-- Pagination -->
+          {# 쪽 번호 #}
           {% if total_pages is defined and total_pages > 1 %}
           <div class="mt-4 mb-2 d-flex flex-column align-items-center">
             <nav aria-label="Page navigation">

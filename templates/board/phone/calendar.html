@@ -1,14 +1,13 @@
 {# 휴대폰 첫 화면의 달력.
-#}{# 모바일 홈 월간 현장 달력 — 초기 렌더(타워)와 달 이동 swap(/dashboard/field-calendar) 공용.
-   입력: cal , calendar_colors_editable(관리자·팀장 톱니 버튼).
-   날짜 칸 = data-foms-day-tile (누르면 그날 목록 시트).
-   디자인: 달마다 사진 머리띠 + 주마다 날씨 '시간 줄' 띠.
-   - 띠 = 주마다 SVG 한 장(wx_timeline_band). 6시간 칸 날씨가
-     바뀌는 시각에서 이어지고, 비·눈은 기상청 강수강도 단계대로. 그림은 화면 그릴 때 만든다(지금 선 = 지금 시각).
-   - 범례는 이 달 띠에 나오는 날씨만(cal.wx_legend). 금액 색(tone)은 출고가 알약에만. #}
+#}{# 휴대폰 홈의 한 달 달력. 처음 그릴 때와 달을 넘길 때(/dashboard/field-calendar) 함께 쓴다.
+   받는 값: cal, calendar_colors_editable(관리자 · 팀장에게 색 고르는 단추를 보일지).
+   날짜 칸을 누르면 그날 목록이 뜬다. 맨 위에는 달마다 사진이, 주마다 날씨 띠가 있다.
+   - 날씨 띠는 주마다 그림 한 장이다. 여섯 시간마다의 날씨를 잇고, 비 · 눈은 기상청이 나눈 세기대로 그린다.
+     지금 시각을 가리키는 줄이 있어 화면을 그릴 때마다 만든다.
+   - 날씨 설명에는 이 달에 나오는 날씨만 적는다. 금액 색은 출고가에만 입힌다. #}
 <div class="foms-tower__cal{% if cal.company %} has-load{% endif %}" data-foms-cal data-month="{{ cal.month }}">
   {% if cal.wx_legend %}{{ wx_timeline_defs(cal.wx_legend) }}{% endif %}
-  {# 사진 출처 줄은 화면에서 뺐다. 출처는 title(길게 누르기·마우스 올리기)과 calendar_month_photos.py 에 남긴다. #}
+  {# 사진 출처는 화면에 글로 적지 않고, 길게 누르거나 마우스를 올리면 뜨는 글(title)에 둔다. #}
   <div class="foms-tower__cal-hero foms-cal-photo-{{ cal.photo.month }}"{% if cal.photo.credit %} title="{{ cal.photo.credit }}"{% endif %}>
     <div class="foms-tower__cal-top">
       <div class="foms-tower__cal-nav">
@@ -50,8 +49,7 @@
       <span class="is-red">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="is-blue">토</span>
     </div>
 
-    {#- 칸 35개를 도는 반복이라 공백·중복 속성이 대시보드 전송 바이트 예산(perf-gate 태블릿)을 먹는다 — 공백 제어로 붙여 쓴다.
-        칸 버튼은 aria-label 이 이름이라 안쪽 span 의 aria-hidden 은 두지 않는다. -#}
+    {#- 칸을 서른다섯 번 그리므로 빈칸을 줄여 보내는 양을 아낀다. 단추의 aria-label 이 이름이라 안쪽에는 aria-hidden 을 적지 않는다. -#}
     <div class="foms-tower__cal-grid">
       {%- for week in cal.weeks %}{% set inm = week | selectattr('in_month') | list -%}
       <div class="foms-tower__cal-week">
@@ -63,8 +61,7 @@
         <button type="button" class="foms-tower__cal-cell is-c{{ c.dow + 1 }}{% if c.is_today %} is-today{% endif %}{% if c.is_past %} is-past{% endif %}{% if c.dow == 0 or c.is_holiday %} is-red{% elif c.dow == 6 %} is-blue{% endif %}" data-foms-day-tile data-iso="{{ c.iso }}" aria-label="{{ c.aria }}">
           <span class="foms-tower__cal-head"><span class="foms-tower__cal-date">{{ c.day }}</span>{% if c.unshipped %}<span class="foms-tower__cal-risk"></span>{% endif %}{% if c.t_max_label or c.t_min_label %}<span class="foms-tower__cal-temp">{% if c.t_max_label %}<b class="is-max">{{ c.t_max_label }}</b>{% endif %}{% if c.t_min_label %}<b class="is-min">{{ c.t_min_label }}</b>{% endif %}</span>{% endif %}</span>
           {%- if cal.company %}
-          {#- 프리랜서: 망치 = 그날 회사 전체 시공 건수(협력사 달력처럼), 내 것(실측 · 시공 · AS · 출고가)은
-              연보라 카드 하나, 맨 아래 알약 = 남은 시공자 수 | 남은 자수. 지난 날은 알약이 없다. -#}
+          {#- 프리랜서에게는 그날 회사의 시공 건수(망치), 자기 일을 모은 연보라 카드, 맨 아래에 남은 시공자 수와 남은 자수를 보인다. 지난 날에는 남은 수를 적지 않는다. -#}
           <span class="foms-tower__cal-counts">{% if c.all_construction %}<span class="foms-tower__cal-n foms-tower__cal-n--construction"><i class="foms-tower__mark foms-tower__mark--construction"></i>{{ c.all_construction }}</span>{% endif %}</span>
           {%- if c.measure or c.construction or c.as_count or c.amount_label %}<span class="foms-tower__cal-mine">{% if c.measure %}<b>실측 {{ c.measure }}</b>{% endif %}{% if c.construction %}<b>시공 {{ c.construction }}</b>{% endif %}{% if c.as_count %}<b>AS {{ c.as_count }}</b>{% endif %}{% if c.amount_label %}<span>{{ c.amount_pill }}</span>{% endif %}</span>{% endif -%}
           {%- if c.units_left is not none %}<span class="foms-tower__cal-load"><b{% if c.worker_tone in ('few', 'out') %} class="is-{{ c.worker_tone }}"{% endif %}>{{ c.workers_left }}</b><i{% if c.load_tone in ('low', 'tight') %} class="is-{{ c.load_tone }}"{% endif %}>{{ c.units_left }}자</i></span>{% endif -%}

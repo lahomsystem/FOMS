@@ -1,11 +1,8 @@
 {# 태블릿 옆 창의 AI 제안 상자.
-#}{#- 태블릿 오른쪽 상세 'AI 제안' 상자.
-    sheet.html 이 '현재 작업' 묶음 바로 뒤에 싣는다. 값 graft_proposal 은 erp_dashboard_tablet_sheet 가
-    태블릿 칸 스위치가 켜진 사람에게만 만든다(요청마다 · 캐시 없음): {id, label, agent_label, after, can_decide, needs_input,
-    notice, base_version, order_href, inbox_href, reject_codes}. notice 는 승인하면 손님에게 나가는 알림톡 한 줄(없으면 빈 글).
-    단추 셋: [승인](POST /api/erp-actions/proposals/<번호>/approve — 넣을 값을 고르거나 사유를 적어야 하는 제안은 [고쳐서]만) ·
-    [고쳐서](승인 대기의 그 제안으로) · [거절](까닭 칩 한 번). 바로가기 제안은 [승인] 대신 [주문에서 처리].
-    누름은 static/js/foms/graft-cells.js 가 받는다. 시공 팀 · 인원 글은 없다(사용자 결정 D211 — 날짜 + 시간대만). -#}
+#}{#- AI 제안 상자. 태블릿 스위치가 켜진 사람에게만, 요청마다 새로 만든다. notice 는 승인하면 손님에게 나가는 알림톡이다.
+    단추 셋: [승인] · [고쳐서](승인을 기다리는 목록의 그 제안으로 간다) · [거절](까닭을 하나 고른다).
+    값을 고르거나 까닭을 적어야 하는 제안에는 [고쳐서]만, 바로가기 제안에는 [승인] 대신 [주문에서 처리]를 둔다.
+    누름은 static/js/foms/graft-cells.js 가 받는다. 시공 팀과 인원은 적지 않고 날짜와 시간대만 적는다. -#}
 {%- set gp = graft_proposal %}
 <div class="foms-graft-box" data-graft-box="{{ gp.id }}" data-graft-base="{{ gp.base_version if gp.base_version is not none else '' }}">
   <div class="foms-graft-box__head">

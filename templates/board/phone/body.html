@@ -20,9 +20,8 @@
 {% if _filters.get('risk') %}{% set _ = _chip_params.append('risk=' ~ (_filters.risk|urlencode)) %}{% endif %}
 {% if _sort and _sort != 'latest' %}{% set _ = _chip_params.append('sort=' ~ (_sort|urlencode)) %}{% endif %}
 
-{#- v3→v2 이식(A1·A4): CS '지금 확인할 접수' 히어로 + 접수 상태 필터 칩.
-    뷰가 이미 내려준 orders(page DTO)에서 파생만(신규 쿼리 없음). CS inbox =
-    주문접수 계열 status(RECEIVED/ON_HOLD/RECHECK), 오래된 순(id 오름차순). -#}
+{#- CS 에게 보이는 '지금 확인할 접수' 카드와 접수 상태 칩. 이미 받은 이 쪽의 주문에서 고른다.
+     접수 · 보류 · 재확인인 주문을 오래된 것부터 보인다. -#}
 {% set _cs_statuses = ['RECEIVED', 'ON_HOLD', 'RECHECK'] %}
 {% set _cs_rows = (orders or []) | selectattr('status', 'in', _cs_statuses) | list | sort(attribute='id') %}
 {% set _cs_total = _cs_rows | length %}
@@ -30,8 +29,7 @@
 {% set _cs_recheck_ct = _cs_rows | selectattr('status', 'equalto', 'RECHECK') | list | length %}
 {% set _cs_status_active = request.args.get('status') or '' %}
 
-{#- B2: '부재중' 페이지 필터 칩 카운트 — 로드된 큐 카드(orders) 중 마지막 통화=no_answer 수.
-    페이지네이션 한계는 힌트 라벨로 정직 고지(현재 페이지 내 필터). 서버 쿼리 없음. -#}
+{#- '부재중' 칩의 숫자. 이 쪽에 실린 주문 가운데 마지막 통화가 부재중인 것만 센다. 그래서 '현재 페이지 내 필터'라고 함께 적는다. -#}
 {% set _cs_noanswer = namespace(n=0) %}
 {% for _o in (orders or []) %}
   {% set _oc = (_o.structured_data or {}).get('calls') %}
@@ -55,9 +53,8 @@
 
   {#- 접수 상태 칩은 위험 주문만 볼 때는 두지 않는다. -#}
   {% if not risk_frame %}
-    {#- 접수 상태 필터 칩(전체/보류/재확인). 서버 렌더 a 태그(status 필터 파라미터).
-        칩 · 거르기로 0건이어도 줄은 남긴다 — 예전엔 줄이 통째로 사라져 '전체'로 돌아갈 단추가 없었다.
-        상태로 걸렸거나 0건이면 '전체' 숫자를 뺀다(걸린 이 페이지의 건 수라 전체 수가 아니다 — '전체 0'은 거짓말). -#}
+    {#- 접수 상태 칩(전체 · 보류 · 재확인). 한 건도 없어도 줄은 남긴다. 줄이 사라지면 '전체'로 돌아갈 단추가 없다.
+         상태로 걸렀거나 0건이면 '전체'의 숫자를 뺀다. 이때 센 수는 거른 뒤의 수라 전체가 아니다. -#}
     {% if _cs_total or _cs_status_active or (not orders and _chip_params|length > 1) %}
       <nav class="foms-v2h-chips" aria-label="접수 상태 필터">
         <a class="foms-v2h-chip{% if not _cs_status_active %} is-active{% endif %}"
@@ -66,7 +63,7 @@
            href="{{ _base_url }}?view=queue&status=ON_HOLD">보류<span class="foms-v2h-chip__n">{{ _cs_hold_ct }}</span></a>
         <a class="foms-v2h-chip{% if _cs_status_active == 'RECHECK' %} is-active{% endif %}"
            href="{{ _base_url }}?view=queue&status=RECHECK">재확인<span class="foms-v2h-chip__n">{{ _cs_recheck_ct }}</span></a>
-        {#- 클라 토글(서버 nav 아님): 활성 시 마지막 통화≠no_answer 카드 숨김. foms-call-filter.js 소관. -#}
+        {#- 누르면 마지막 통화가 부재중이 아닌 카드를 숨긴다. 서버에 묻지 않고 foms-call-filter.js 가 한다. -#}
         <button type="button" class="foms-v2h-chip foms-v2h-chip--filter"
                 data-foms-lastcall-filter aria-pressed="false">부재중<span class="foms-v2h-chip__n">{{ _cs_noanswer.n }}</span></button>
       </nav>

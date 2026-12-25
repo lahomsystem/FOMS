@@ -1,9 +1,8 @@
 {# 주문 줄의 '현재 작업' 칸에 뜨는 작업 카드.
 #}                    <div class="erp-grid-quest-stack">
                       {% if o.current_quest.is_done %}
-                      {# 완료 quest 인데 단계가 그대로인 막다른 길(강제 단계 변경 뒤) — 승인 버튼과 같은 이름의
-                         재전이 버튼. erp-btn-approve-assignee 를 겸용해 detail-dom.js 의 기존 위임(POST {})을 탄다.
-                         같은 이름의 완료 배지는 넘길 수 없을 때만. #}
+                      {# 작업은 끝났는데 단계가 그대로인 주문(관리자가 단계를 억지로 바꾼 뒤)에 다음 단계로 넘기는 단추를 준다.
+     승인 단추와 같은 이름(erp-btn-approve-assignee)을 써서 같은 스크립트가 받는다. 넘길 수 없을 때는 완료 표시만 보인다. #}
                       {% if o.current_quest.can_retransition %}
                       <button type="button" class="btn btn-sm {% if o.current_quest.approve_blocked %}btn-warning{% else %}btn-outline-primary{% endif %} fw-semibold erp-btn-retransition erp-btn-approve-assignee"
                         data-order-id="{{ o.id }}" data-confirm="{{ o.current_quest.retransition_confirm }}">{{ o.current_quest.retransition_label }}</button>
@@ -24,13 +23,13 @@
                         {% endif %}
                         <strong>{{ o.current_quest.title }}</strong>
                       </button>
-                      {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 고객컨펌 완료 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
-                         비관리자는 승인·팀·재전이 버튼이 빠지고, 관리자는 경고 모양 버튼 → 사유 시트로 뚫는다. #}
+                      {# 고객컨펌 승인이 막힌 까닭. 도면의 고객컨펌이 끝나야 승인할 수 있다. 서버가 거절할 때와 같은 글이다.
+                         관리자에게는 까닭을 적고 넘기는 단추가 보이고, 다른 사람에게는 단추가 없다. #}
                       {% if o.current_quest.approve_blocked %}
                       <span class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ o.current_quest.approve_blocked_reason }}</span>
                       {% endif %}
                     </div>
-                    {#- AI 제안 칩 — 현재 작업 줄 바로 아래(펼친 카드 위). #}
+                    {#- AI 제안 표시. 현재 작업 줄 바로 아래에 둔다. #}
                     {%- if graft_cell_slot('pc') %}
                     <span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="{{ o.id }}" data-graft-cell="pc" hidden></a></span>
                     {%- endif %}
@@ -67,7 +66,7 @@
                               <div class="text-muted mb-2 fw-semibold board-quest-small">담당</div>
                               <div id="quest-approvals-{{ o.id }}">
                                 {% if o.current_quest.approval_mode == 'assignee' %}
-                                <!-- 담당자 이름 + 넘기기 버튼 -->
+                                {# 담당자 이름과 넘기는 단추 #}
                                 {% set assignee_approval = o.current_quest.assignee_approval or {} %}
                                 {% set assignee_names = o.current_quest.assignee_display_names or [] %}
                                 {% if assignee_approval.get('approved') %}
@@ -89,7 +88,7 @@
                                 </div>
                                 {% endif %}
                                 {% else %}
-                                <!-- 팀 방식 -->
+                                {# 팀이 승인하는 작업 #}
                                 {% for team in o.current_quest.required_approvals %}
                                 {% set approved = o.current_quest.team_approvals.get(team, False) %}
                                 <div class="mb-2">
@@ -98,8 +97,7 @@
                                   {% if approved %}
                                   <span class="badge bg-success ms-2 board-quest-approved">완료</span>
                                   {% else %}
-                                  {# 팀 버튼 노출은 서버 권한 술어(approvable_teams)와 같은 답 — can_edit_erp 만으로
-                                     그리면 서버가 403 을 줄 버튼을 화면이 내민다. #}
+                                  {# 팀 단추는 서버가 승인을 받아 줄 사람(approvable_teams)에게만 보인다. 눌러도 거절될 단추는 두지 않는다. #}
                                   {% if team in (o.current_quest.approvable_teams or []) %}
                                   {% set order_id_approve = o.id %}
                                   {% set team_name = team %}

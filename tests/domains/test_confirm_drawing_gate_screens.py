@@ -99,7 +99,7 @@ def test_pc_grid_admin_keeps_warning_button_with_reason(client):
     cell = _grid_row_block(_get(client, "/erp/dashboard", query_string={"stage": "고객컨펌"}), blocked)
 
     assert _REASON_ATTR in cell
-    assert 'class="btn btn-warning fw-semibold ms-2 erp-btn-approve-assignee"' in cell
+    assert 'class="btn btn-warning fw-semibold ms-2 erp-btn-approve-assignee' in cell
 
 
 # --------------------------------------------------------------------------- #

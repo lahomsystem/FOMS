@@ -73,7 +73,7 @@ def _record_construction_price(
 
 
 #: 달력 금액이 읽는 칸만 남긴 얇은 문서의 나무(정산 얇은 문서와 같은 규칙).
-#: 읽는 곳: 품목합 · 품목 단가 폴백(`erp_payment_amount_from_structured` — totals · items[].price),
+#: 읽는 곳: 품목합 · 합이 없을 때 쓰는 품목 단가(`erp_payment_amount_from_structured` — totals · items[].price),
 #: 자유 입력 · 할인(`estimate_service._extract_free_input_amount` · `_extract_discount_amount` — totals · payment · payments),
 #: 발주 · 영발 보냄 표시(`_push_done`). 이 목록을 줄이면 금액이 조용히 달라진다 — 추적 시험이 지킨다
 #: (`tests/domains/test_tower_price_projection.py`).

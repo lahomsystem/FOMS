@@ -1,5 +1,5 @@
 {# 첨부 · 상세 · 작업 창.
-#}  <!-- 첨부 파일 카테고리 모달 -->
+#}  {# 첨부를 종류별로 보는 창 #}
   <div class="modal fade" id="erpAttachmentsCategoryModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down">
       <div class="modal-content">
@@ -20,10 +20,10 @@
     </div>
   </div>
 
-  <!-- 첨부 파일 단일 미리보기 모달 -->
+  {# 첨부 하나를 크게 보는 창 #}
   {% include 'partials/shared/foms_attachment_preview_modal.html' %}
 
-  <!-- Draftsman Assign Modal -->
+  {# 도면 담당 정하는 창 #}
   <div class="modal fade" id="erpDraftsmanAssignModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-fullscreen-md-down">
       <div class="modal-content">
@@ -45,7 +45,7 @@
     </div>
   </div>
 
-      <!-- Drawing Revision Request Modal -->
+      {# 도면 수정 요청 창 #}
       <div class="modal fade" id="erpDrawingRevisionModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down">
           <div class="modal-content">

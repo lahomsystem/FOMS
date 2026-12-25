@@ -39,10 +39,10 @@ _SELF_MEASURE_DONE_SQL = and_(
 
 
 def _tower_base_query(db: Any, current_user: Any):
-    """대시보드와 동일: 최근 60일 활성 ERP 주문. 시공팀 · 켜진 프리랜서(연결 표, FCOMM-01 §6.3 겹 3)는 본인 것만.
+    """현황판과 같은 주문(최근 60일). 시공팀과 켜진 프리랜서(연결 표에 있는 사람)는 자기 것만 본다.
 
-    프리랜서는 라우트가 ``tower_mine`` 을 강제로 켜지만, 이 base 를 쓰는 새 호출부가 생겨도 남의 주문 수 ·
-    금액 · 고객명이 섞이지 않게 여기서도 막는다(달력 칸 합계 · 오늘 요약 · 위험 카드 · 그날 목록 모두 이 base).
+    프리랜서는 라우트가 ``tower_mine`` 을 늘 켜지만, 이 조회를 쓰는 곳이 새로 생겨도 남의 주문 수 ·
+    금액 · 고객명이 섞이지 않게 여기서도 막는다(달력 칸 합계 · 오늘 요약 · 위험 카드 · 그날 목록이 모두 이 조회를 쓴다).
     """
     q = db.query(Order).filter(Order.dashboard_active_filter(days=60), Order.is_erp_order.is_(True))
     if current_user and (

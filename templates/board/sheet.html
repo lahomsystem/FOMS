@@ -1,9 +1,6 @@
 {# 태블릿 옆 창.
-#}{# 태블릿 가로 컨트롤타워 사이드 시트 목업 본문 (frame 01).
-   라우트: erp_dashboard.erp_dashboard_tablet_sheet — tablet-side-sheet.js 가 그리드 행의
-   data-foms-sheet-url 로 이 fragment 를 시트 본문(.foms-tablet-sheet__body)에 로드한다.
-   파이프라인 8단계는 시트 크롬(JS renderPipe, 행 data-stage)이 소유하므로 여기엔 없다.
-   컨텍스트: o(단건 표시 DTO — build_orders_row_dtos), team_labels, can_edit_erp. #}
+#}{# 태블릿 옆 창의 내용. tablet-side-sheet.js 가 줄에 적힌 주소(data-foms-sheet-url)로 받아 창에 넣는다.
+   위쪽의 여덟 단계 줄은 그 스크립트가 그리므로 여기에는 없다. 받는 값: o(주문 한 건), team_labels, can_edit_erp. #}
 {% from 'partials/shared/channel_mark.html' import channel_mark %}
 {% from 'partials/shared/channel_mark.html' import partner_mark %}
 {% set q = o.current_quest %}
@@ -11,7 +8,7 @@
 {% set phone_digits = (o.phone or '')|replace('-', '')|replace(' ', '')|replace('.', '') %}
 <div class="foms-tsheet">
 
-  {# m-head: 고객명 + 단계 배지 · m-count "#id" #}
+  {# 고객 이름 · 단계 · 주문 번호 #}
   <div class="foms-tsheet-head">
     <div class="foms-tsheet-head__main">
       <span class="foms-tsheet-head__name">{{ o.customer_name or '-' }}</span>
@@ -36,13 +33,12 @@
     {% endif %}
   </div>
   {% endif %}
-  {#- AI 제안 상자: 태블릿 칸 스위치가 켜진 사람에게 이 주문의 열린 제안이
-      있을 때만(값은 erp_dashboard_tablet_sheet 가 요청마다 — 캐시 없음). 없으면 한 글자도 안 나간다. #}
+  {#- AI 제안 상자. 태블릿 스위치가 켜진 사람이고 이 주문에 살펴볼 제안이 있을 때만 보인다. #}
   {%- if graft_proposal %}
   {% include 'board/sheet_ai_proposal.html' %}
   {%- endif %}
 
-  {# 카드: 요약 (연락처 / 현장 주소 / 제품 / 실측·시공 일정) #}
+  {# 요약: 연락처 · 현장 주소 · 제품 · 실측일과 시공일 #}
   <div class="foms-tsheet-card">
     <div class="foms-tsheet-card__title">요약</div>
     <dl class="foms-tsheet-kv">
@@ -54,9 +50,7 @@
     </dl>
   </div>
 
-  {# 카드: 첨부 N — 썸네일 스트립(60×46) + 추가 타일(목업 정합). 썸네일 그룹 탭 → 기존 첨부
-     프리뷰 모달(document.body 위임). 추가 타일(점선 +)은 ERP 편집(첨부 관리) 페이지로 이동
-     (허구 동작 금지 — 실제 어포던스). 프리뷰 트리거와 추가 링크를 형제로 분리해 클릭 충돌 방지. #}
+  {# 첨부. 작은 사진을 누르면 크게 보는 창이 뜨고, 더하기 칸은 첨부를 고치는 화면으로 간다. 둘을 따로 두어 누름이 겹치지 않는다. #}
   <div class="foms-tsheet-card">
     <div class="foms-tsheet-card__title">첨부 {{ o.attachments_count or 0 }}</div>
     <div class="foms-tsheet-attach-strip">
@@ -73,14 +67,14 @@
     </div>
   </div>
 
-  {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 고객컨펌 완료 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
-     title 툴팁은 태블릿에서 안 뜨므로 한 줄로 보인다. 관리자는 경고 모양 버튼 → 사유 시트로 뚫는다. #}
+  {# 고객컨펌 승인이 막힌 까닭. 서버가 거절할 때와 같은 글이다. 태블릿에서는 마우스를 올리면 뜨는 글이 안 보여 한 줄로 적는다.
+     관리자에게는 까닭을 적고 넘기는 단추가 보인다. #}
   {% if q and q.approve_blocked %}
   <p class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ q.approve_blocked_reason }}</p>
   {% endif %}
-  {# m-foot: 전화 · ERP 편집 · 현재 작업 버튼 #}
+  {# 맨 아래 단추: 전화 · ERP 편집 · 현재 작업 #}
   <div class="foms-tsheet-foot">
-    {# 전화 = 아이콘 전용(목업 정합, flex 1). ERP 편집 = flex 1.4, 현재 작업 버튼(--pri) = flex 1.6. #}
+    {# 전화는 그림만 있다. 너비는 전화 1 · 편집 1.4 · 현재 작업 1.6 으로 나눈다. #}
     {% if phone_digits and phone_digits != '-' %}
     <a class="foms-tsheet-foot__btn foms-tsheet-foot__btn--phone" href="tel:{{ phone_digits }}" aria-label="전화"><i class="fas fa-phone" aria-hidden="true"></i></a>
     {% else %}

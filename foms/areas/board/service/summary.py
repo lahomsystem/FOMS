@@ -36,7 +36,7 @@ def _business_alert_date_values(
     max_business_days: int,
     calendar_window_days: int,
 ) -> list[str]:
-    """Return date strings matching the existing business-day alert rule."""
+    """오늘부터 정한 영업일 안에 드는 날짜들. 알림을 띄우는 규칙과 같다."""
     values: list[str] = []
     for offset in range(calendar_window_days + 1):
         value = today_date + datetime.timedelta(days=offset)
@@ -157,23 +157,23 @@ def _whole_numbers(values: Iterable[Any]) -> Iterator[int]:
 
 
 def compute_unassigned_intake_order_ids(db, page_orders, page_sds) -> set[int]:
-    """현재 페이지에서 **미배정 보류함이 아직 owner 인** 주문 id 집합.
+    """현재 페이지에서 아직 담당이 정해지지 않은 주문 번호.
 
-    외부 채널 수집 주문(``structured_data['source']``)은 실존 영업사원 대신 보류함 계정을
-    owner 로 달고 들어온다. 대시보드 '담당' 칸에 그 계정 이름이 그대로 뜨면 사람이 배정된
-    것처럼 보이므로, 여기서 뽑은 id 에 한해 '담당 미지정' 뱃지를 대신 띄운다.
+    외부 채널 수집 주문(``structured_data['source']``)은 영업사원 대신 보류함 계정이
+    담당으로 달려 들어온다. 대시보드 '담당' 칸에 그 계정 이름이 그대로 뜨면 사람이 배정된
+    것처럼 보이므로, 여기서 뽑은 주문에는 '담당 미지정'을 대신 띄운다.
 
-    owner 의 SSOT 는 ``OrderAssignment``(active SALES) 다 — ``structured_data`` 투영이
-    아니다. 배정 교체 즉시 뱃지가 사라져야 하므로 캐시 blob 에 넣지 않고 요청마다 계산한다.
-    수집 주문이 한 건도 없는 페이지에서는 **쿼리를 아예 내지 않는다**(평상시 비용 0).
+    담당은 주문 문서가 아니라 배정 표(``OrderAssignment``, 지금 맡은 영업)에서 본다.
+    담당을 정하면 바로 사라져야 하므로 기억해 두지 않고 요청마다 센다.
+    바깥에서 들어온 주문이 한 건도 없는 쪽에서는 DB 를 읽지 않는다.
 
     Args:
-        db: 요청 스코프 DB 세션.
-        page_orders: 현재 페이지 Order 객체 리스트.
-        page_sds: order_id -> structured_data dict 맵.
+        db: 지금 요청의 DB 세션.
+        page_orders: 지금 쪽에 보이는 주문.
+        page_sds: 주문 번호 → 주문 문서.
 
     Returns:
-        set[int]: 보류함이 owner 인 주문 id. 계정이 없으면 빈 집합.
+        보류함이 담당인 주문 번호. 보류함 계정이 없으면 비어 있다.
     """
 
     candidate_ids = [

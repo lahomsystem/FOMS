@@ -1,6 +1,5 @@
 {# 위험 주문 묶음.
-#}{# 위험 레이더 드릴다운 착지 헤더 — 위험 프레임 보존(카테고리·결함·마감 카운트·권장 행동·뒤로=레이더).
-   입력: risk_frame (foms.services.orders.dashboard_control_tower.build_risk_frame). #}
+#}{# 위험 카드를 눌러 들어온 목록의 머리글. 무엇이 문제인지, 몇 건인지, 무엇을 하면 되는지와 돌아가는 단추가 있다. 받는 값: risk_frame. #}
 <section class="foms-risk-frame foms-risk-frame--{{ risk_frame.tone }}" data-risk-frame data-risk-key="{{ risk_frame.key }}">
   <a class="foms-risk-frame__back" href="{{ risk_frame.back_href }}">← 위험 주문</a>
   <div class="foms-risk-frame__head">

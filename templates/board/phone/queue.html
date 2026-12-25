@@ -1,12 +1,11 @@
 {# 휴대폰 주문 카드 묶음.
-#}{# 작업 큐 카드 목록 — 긴급 분리 + (전체 보기 시) 단계별 섹션 그룹.
-   include 변수: orders, filters, process_steps, can_edit_erp #}
+#}{# 휴대폰 주문 카드 목록. 긴급을 먼저 보이고, 전체를 볼 때는 단계별로 묶는다. 받는 값: orders, filters, process_steps, can_edit_erp. #}
 {% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}
 
 {% set _filters = filters or {} %}
 {% set _is_risk = _filters.get('risk') %}
 {% if _is_risk %}
-  {# P1 위험 착지: 평탄 워크리스트 — 단계 그룹·긴급 분리 없이 라우트 트리아지(마감/정체 오름차순) 순서 유지. #}
+  {# 위험 카드를 눌러 들어왔을 때는 묶지 않고, 서버가 급한 차례로 세운 대로 보인다. #}
   {% for o in orders %}
     {{ render_queue_card_v2(o, can_edit_erp|default(false), show_last_call=true) }}
   {% endfor %}

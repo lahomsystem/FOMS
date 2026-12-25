@@ -256,7 +256,9 @@ def phone_shell(monkeypatch) -> None:
 
 def _without_files(body: bytes, files: re.Pattern[str]) -> bytes:
     """이름이 바뀐 스타일과 스크립트를 싣는 줄, 그 자리에 남는 빈 줄을 지운다."""
-    lines = (files.sub("", line) for line in body.decode().splitlines())
+    # 새 화면은 설명글을 브라우저로 보내지 않는다. 설명글은 화면에 보이지 않으니 양쪽에서 빼고 견준다.
+    shown = re.sub(r"<!-- .*? -->", "", body.decode())
+    lines = (files.sub("", line) for line in shown.splitlines())
     return "\n".join(line for line in lines if line.strip()).encode()
 
 

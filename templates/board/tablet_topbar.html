@@ -1,15 +1,8 @@
 {# 태블릿 현황판의 윗줄.
-#}{# 태블릿 가로 코호트 전용 상단 바 (목업 프레임 01) — 얇은 pcbar + KPI 5타일.
-   coarse landscape 코호트에서만 표시(CSS 게이트: foms-tablet-landscape.css의
-   `.foms-tdash-top` base-hide → 코호트 MQ show). PC/폰/세로에선 완전 은닉.
-   신규 쿼리 없이 기존 대시보드 컨텍스트(total_orders / kpis / today_iso) 재소비.
-
-   KPI 5타일 = 전체 + 프로세스맵 경보(긴급 / 실측 D-4 / 시공 D-3) + 도면 지연.
-   목업 01의 5번째 타일 "도면 지연"을 실데이터로 노출한다: read-model
-   (foms/services/orders/dashboard_read_model.py 의 compute_orders_summary_slice)이
-   summary_rows 집계에 이미 존재하던 overdue_cnt(도면 48h+ 정체, DRAWING/CONFIRM 스테이지)를
-   drawing_overdue_count 로 합산한다 — 신규 쿼리 0(urgent_count 등과 동일 소스·패턴).
-   색은 03-card-pipeline.css 경보 색과 정합(HMI: 정상=무채, 경보만 유채 — 도면 지연=danger). #}
+#}{# 가로 태블릿에서만 보이는 위쪽 줄. 전체 건수 · 날짜와 단추 셋, 그 아래에 숫자 칸 다섯이 있다.
+   PC · 휴대폰 · 세로로 든 태블릿에서는 CSS 가 숨긴다. 숫자는 화면이 이미 가진 것을 쓰고 새로 읽지 않는다.
+   숫자 칸: 전체 · 긴급 · 실측 D-4 · 시공 D-3 · 도면 지연(48시간 넘게 도면 · 고객컨펌에 머문 것).
+   평소에는 색이 없고 살펴야 할 것만 색이 있다. #}
 <section class="foms-tdash-top" aria-label="주문 대시보드 요약">
   <div class="foms-tdash-pcbar">
     <div class="foms-tdash-pcbar__lead">
@@ -17,14 +10,10 @@
       <span class="foms-tdash-pcbar__sub">{{ total_orders|default(orders|length, true) }}건{% if today_iso %} · {{ today_iso }}{% endif %}</span>
     </div>
     <div class="foms-tdash-pcbar__actions">
-      {# 밀도 토글 재배치: 작업 큐 카드 헤더 → pcbar 우측(density-toggle.js 문서 위임이라 위치 무관).
-         대상 = 은닉된 PC 그리드(#erp-grid) + 표시 중인 클린 그리드(.foms-tablet-workqueue-wrap)
-         둘 다. 코호트에서 실제 보이는 건 후자라 40/56 이 시각적으로 실효(전자는 은닉 → 무해). #}
+      {# 줄 높이 단추. PC 목록(#erp-grid)과 태블릿 목록 둘 다에 걸린다. 가로 태블릿에서는 태블릿 목록만 보인다. #}
       {% set foms_density_target = '#erp-grid, .foms-tablet-workqueue-wrap' %}
       {% include 'partials/shared/foms_density_toggle.html' %}
-      {# 목업 01 pcbar 액션 = [밀도][지도 생성][주문 생성]. 지도는 기존 기능 라우트
-         재사용(신규 API 없음): erp_map.map_view(주문 위치 지도 페이지).
-         엑셀 가져오기·내보내기 버튼은 해당 기능 폐지로 제거됐다. #}
+      {# 단추 셋: 줄 높이 · 지도 생성(주문 위치 지도로 간다) · 주문 생성. #}
       <a class="foms-tdash-pcbar__btn" href="{{ url_for('erp_map.map_view') }}">
         <i class="fas fa-map-marked-alt" aria-hidden="true"></i><span>지도 생성</span>
       </a>

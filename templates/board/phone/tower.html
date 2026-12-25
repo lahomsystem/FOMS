@@ -1,9 +1,7 @@
 {# 휴대폰 첫 화면의 숫자와 달력.
-#}{# 모바일 홈 — 오퍼레이션 컨트롤 타워 (tower_mode 전용).
-   데이터: control_tower, process_steps.
-   레이아웃: 월간 현장 달력 → 오늘 요약 → 위험 레이더 → 내것/신규 → (접힘)파이프라인.
-   날짜 칸·[오늘 목록] → 그날 현장 시트(/dashboard/field-ops swap).
-   CSS: dist/board-phone.css — foms-mobile-surfaces 묶음(조각을 갈아 끼울 때 맨 화면이 번쩍이지 않게). #}
+#}{# 휴대폰 홈. 받는 값: control_tower, process_steps.
+   차례: 한 달 달력 → 오늘 요약 → 위험 카드 → 내 것 · 새 주문 → 전체 단계. 날짜 칸이나 '오늘 목록'을 누르면 그날 현장 창이 뜬다.
+   CSS(dist/board-phone.css)는 공용 묶음과 함께 먼저 싣는다. 늦게 실으면 모양 없는 화면이 잠깐 보인다. #}
 
 {% set ct = control_tower %}
 {% set _stage_mod = {'주문접수':'received','실측':'measure','도면':'drawing','고객컨펌':'confirm','생산':'production','시공':'construction','완료':'completed','CS':'cs','AS처리':'cs'} %}
@@ -13,7 +11,7 @@
   {% include 'board/phone/draft_bar.html' %}
   {% include 'shipment/partials/dayoff_admin_home_bar.html' %}
 
-  {# (A) 월간 현장 달력 — 달 이동은 /dashboard/field-calendar swap #}
+  {# 한 달 달력. 달을 넘기면 이 자리만 갈아 끼운다(/dashboard/field-calendar). #}
   <section class="foms-tower__calbox" aria-label="월간 현장 달력"
            data-foms-cal-root
            data-foms-cal-endpoint="{{ url_for('erp_dashboard.erp_dashboard_field_calendar') }}">
@@ -34,7 +32,7 @@
     <button type="button" class="foms-tower__today-btn" data-foms-day-tile data-iso="{{ ct.today_iso }}">오늘 목록</button>
   </section>
 
-  {# (C) 그날 현장 시트 — 날짜 칸·오늘 목록 버튼이 연다. 탭·‹ ›·목록은 /dashboard/field-ops swap #}
+  {# 그날 현장 창. 날짜 칸과 '오늘 목록' 단추가 연다. 안의 내용은 /dashboard/field-ops 에서 받는다. #}
   <div class="foms-tower__sheet" hidden
        data-foms-day-ops
        data-day-iso="{{ ct.today_iso }}"
@@ -85,7 +83,7 @@
     </section>
   </div>
 
-  {# 달력 칸 색 기준 — 관리자·팀장만. 회사 공통 한 벌(/dashboard/calendar-colors). #}
+  {# 달력 칸의 색을 정하는 창. 관리자와 팀장만 쓰고, 회사가 한 벌을 함께 쓴다(/dashboard/calendar-colors). #}
   {% if calendar_colors_editable %}
   <div class="foms-tower__sheet foms-tower__sheet--mini" hidden
        data-foms-colors-sheet
@@ -155,8 +153,7 @@
         <span class="foms-tower__quick-num">{{ ct.inbound_count }}</span>
         <span class="foms-tower__quick-label">신규 접수 대기</span>
       </a>
-      {#- AI 제안 승인 대기: 전역 스위치가 켜졌을 때만 빈 자리(숨김). 수 · 할 일
-          이름은 graft-cells.js 가 /api/erp-actions/badge 로 채운다(0 이면 숨김). 꺼지면 한 글자도 안 나간다. #}
+      {#- 승인을 기다리는 AI 제안. 스위치가 켜졌을 때만 빈자리를 두고 graft-cells.js 가 /api/erp-actions/badge 로 채운다. 0건이면 숨긴다. #}
       {%- if graft_cell_slot('mobile') %}
       <a class="foms-tower__quick-card foms-graft-tile" href="{{ url_for('brain_web.index', tab='inbox') }}" data-graft-tile data-foms-erp-no-shell hidden>
         <span class="foms-tower__quick-num foms-graft-tile__num" data-graft-count>0</span>
@@ -169,7 +166,7 @@
     </div>
   </section>
 
-  {# (F) 전체 파이프라인 — 기본 펼침 (관리자 drill-down) #}
+  {# 전체 단계. 처음부터 펼쳐 둔다. #}
   <details class="foms-tower__pipeline" open>
     <summary>📊 단계별 주문 ({{ total_orders }}건) <span class="foms-tower__pipeline-toggle" aria-hidden="true"></span></summary>
     <div class="foms-tower__stage-grid">

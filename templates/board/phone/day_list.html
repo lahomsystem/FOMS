@@ -1,7 +1,5 @@
 {# 달력에서 고른 날의 일 목록.
-#}{# 모바일 홈 '그날 현장' 목록 — 시트 swap(/dashboard/field-ops) 전용.
-   입력: sections (dashboard_control_tower._field_sections: 시공 → 실측 → AS, 그 안에서 시간 묶음).
-   칩은 할 일이 있을 때만(readiness_label 이 빈 문자열이면 칩 없음). #}
+#}{# 휴대폰 홈의 '그날 현장' 목록(/dashboard/field-ops). 시공 · 실측 · AS 차례로, 그 안에서는 시간대로 묶는다. 준비 표시는 할 일이 있을 때만 붙인다. #}
 {% if sections %}
   {% for sec in sections %}
   <section class="foms-tower__fsec" aria-label="{{ sec.title }} {{ sec.count }}건">

@@ -143,8 +143,7 @@ def _risk_radar(base: Any, today: datetime.date) -> list[dict[str, Any]]:
     return [g for g in candidates if g]
 
 
-# ── 위험 착지(드릴다운) SSOT/프레임 ──
-# 착지 상단 risk_frame 표시 메타(SSOT). 카드 제목/아이콘과 일치.
+# 위험 카드를 눌러 들어온 목록의 위쪽에 보일 글. 카드의 제목 · 그림과 같아야 한다.
 RISK_META: dict[str, dict[str, str]] = {
     "construction_unready": {"icon": "🔨", "tone": "red", "title": "시공 임박인데 미준비",
                              "defect": "시공 단계 미도달 — 출고 확인 필요", "cta": "생산/출고 독촉"},
@@ -158,9 +157,9 @@ RISK_META: dict[str, dict[str, str]] = {
 
 
 def build_risk_order_ids(db: Any, current_user: Any, key: str, *, today: datetime.date | None = None) -> list[int]:
-    """위험 key의 정확 order-id 집합 (착지 큐 SSOT). 카드 카운트와 동일 술어를 재사용한다.
+    """위험 카드 하나에 드는 주문 번호. 카드의 숫자를 셀 때와 같은 조건을 쓴다.
 
-    라우트가 이 집합으로 `_q`(칩/리스트/total)를 스코프하면 카드=칩=리스트 3숫자가 일치한다.
+    목록도 이 번호로 거르므로 카드 · 단계 칩 · 목록의 숫자가 서로 같다.
     """
     if key not in RISK_KEYS:
         return []
@@ -179,8 +178,8 @@ def build_risk_order_ids(db: Any, current_user: Any, key: str, *, today: datetim
     return []
 
 
-# 행별 단일 지배 CTA 메타(P1). kind는 라우트가 href로 해석:
-#   tel→고객 전화, edit→담당자 배정 필드 포커스, channel→채널톡 데스크 앱(담당자 연락).
+# 줄마다 하나씩 보일 단추. kind 로 어디를 열지 정한다:
+#   tel 은 고객 전화, edit 는 담당자를 정하는 칸, channel 은 채널톡.
 RISK_ROW_CTA: dict[str, dict[str, str]] = {
     "construction_unready": {"label": "출고 확인", "icon": "fas fa-comments", "kind": "channel", "tone": "danger"},
     "balance_due": {"label": "전화", "icon": "fas fa-phone", "kind": "tel", "tone": "danger"},
@@ -190,7 +189,7 @@ RISK_ROW_CTA: dict[str, dict[str, str]] = {
 
 
 def risk_row_cta_meta(key: str) -> dict[str, str] | None:
-    """위험 key의 행별 단일 CTA 메타(label/icon/kind/tone). 라우트가 href를 채운다."""
+    """위험 카드에 맞는 줄 단추의 글 · 그림 · 종류 · 색. 여는 주소는 부르는 쪽이 채운다."""
     return RISK_ROW_CTA.get(key)
 
 

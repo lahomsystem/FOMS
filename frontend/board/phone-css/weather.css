@@ -199,8 +199,7 @@
 .foms-tower__cal-load-legend .foms-tower__cal-load:has(i) { width: 52px; }
 .foms-tower__cal-load-legend .foms-tower__cal-mine { align-self: center; margin: 0; padding: 1px 6px; font-size: 10px; }
 
-/* 실측·시공·AS 표지 = 목업 아이콘(줄자·망치·렌치, 두 가지 색). 예전 ▲■● 모양을 대신한다.
-   마크업은 그대로(<i class="foms-tower__mark ...">) — 배경 그림만 바꿔 화면 전송 바이트가 늘지 않는다. */
+/* 실측 · 시공 · AS 표시는 줄자 · 망치 · 렌치 그림이다. 배경 그림으로 넣어 보내는 양이 늘지 않는다. */
 .foms-tower__mark { width: 11px; height: 11px; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: contain; clip-path: none; border-radius: 0; }
 .foms-tower__mark--measure { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='5' width='15' height='14' rx='5' fill='%23007aff'/%3E%3Ccircle cx='9.5' cy='12' r='3.2' fill='%23d6e8ff'/%3E%3Crect x='15' y='15' width='7' height='3.5' rx='1' fill='%237db8ff'/%3E%3C/svg%3E"); }
 .foms-tower__mark--construction { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='3' width='15' height='6.5' rx='2.5' fill='%23ff9500'/%3E%3Crect x='10' y='9' width='4.5' height='12.5' rx='2.2' fill='%23ffc98a'/%3E%3C/svg%3E"); }
