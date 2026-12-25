@@ -111,6 +111,9 @@ test('주문 번호가 빈 단추는 창을 열지 않고, 시공 완료 단추�
     need(world.root, BUTTON).setAttribute('data-order-id', '');
     await world.tap(BUTTON);
     expect(need(world.root, '[data-foms-reason-sheet]').hidden).toBe(true);
+    // 완료 준비 창은 처리 단추를 맡은 다른 모듈이 연다. 여기서는 태블릿 코드만 보려고 그 이름을 뗀다.
+    const complete = need(world.root, '[data-cwork-panel="12"] .erp-construction-action');
+    complete.removeAttribute('data-action');
     await world.tap('[data-cwork-panel="12"] .erp-construction-action');
   });
   expect(prevented).toEqual([true, false]);

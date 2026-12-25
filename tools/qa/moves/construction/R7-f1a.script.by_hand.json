@@ -1,0 +1,66 @@
+{
+  "static/js/construction/dashboard.js:invalidateConstructionOrderDetailAttachments": {
+    "why": "window 에 걸던 이름을 없애고, 비울 값들을 받아 공용 함수에 넘긴다. 쓰기만 하고 읽지 않던 cacheAt 은 뺐다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::지우면 펼쳐 둔 상세도 다음에 펼칠 때 다시 읽는다"
+  },
+  "static/js/construction/dashboard.js:esc": {
+    "why": "HTML 특수 글자는 html 틀이 막으므로 역슬래시를 붙이는 일만 남겼다. 보이는 글은 같다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::특수 글자는 글로만 보이고, 백틱과 $ 앞에는 예전처럼 역슬래시가 붙는다"
+  },
+  "static/js/construction/dashboard.js:formatScheduleDateTimeDisplay": {
+    "why": "날짜와 시각을 따로 받지 않고 일정 한 덩이를 받는다. 적는 글은 같다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::%s: 옛 화면과 모양이 같다"
+  },
+  "static/js/construction/dashboard.js:safeJsonFetch": {
+    "why": "옵션을 넘기는 곳이 없어 주소만 받는다. 실패를 가르는 기준은 같고 콘솔 글만 한글이다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::답이 %s 이면 읽지 못했다고 적고, 다시 펼치면 또 묻는다"
+  },
+  "static/js/construction/dashboard.js:__orderDetailPayloadCache": {
+    "why": "바깥 변수 여러 개를 화면마다 새로 만드는 저장칸 하나로 모았다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::떠난 화면의 늦은 답이 와도 돌아온 화면은 상세를 제대로 보인다"
+  },
+  "static/js/construction/dashboard.js:fetchOrderDetailPayload": {
+    "why": "바깥 변수 대신 저장칸을 받는다. 성공한 답만 기억하는 것은 같다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::끊기면 까닭을 적고, 다시 펼치면 또 묻는다"
+  },
+  "static/js/construction/dashboard.js:patchConstructionDetailAttachments": {
+    "why": "문서 전체에서 id 로 찾던 칸을 펼친 상자 안에서 찾고, 그리는 일과 표시를 적는 일을 나눴다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::첨부만 끊기면 다시 펼쳤을 때 첨부만 다시 묻는다"
+  },
+  "static/js/construction/dashboard.js:loadOrderDetail": {
+    "why": "한 함수에 있던 읽기 · 글 만들기 · 그리기를 세 파일로 나눴다. 보낸 요청과 화면 모양은 같다.",
+    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::상세를 먼저 그리고 첨부는 뒤따라 채운다. 다 읽은 뒤에는 다시 묻지 않는다"
+  },
+  "static/js/construction/dashboard.js:normalizeAttachmentCategory": {
+    "why": "분류를 하나씩 견주지 않고 분류 표에서 찾는다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::분류별로 나눠 보이고, 탭을 누르면 그 분류의 카드를 그린다"
+  },
+  "static/js/construction/dashboard.js:renderAttachmentCategoryTabs": {
+    "why": "칸에 바로 그리지 않고 HTML 을 돌려준다. onclick 글자 대신 data-* 를 적고 첨부 창이 누름을 듣는다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::생산 탭은 파일이 있을 때만 있고 누르면 열린다"
+  },
+  "static/js/construction/dashboard.js:renderAttachmentCategoryGallery": {
+    "why": "칸에 바로 그리지 않고 HTML 을 돌려준다. 삭제 단추는 can_delete 가 true 일 때만 그리므로 누른 뒤의 권한 확인은 뺐다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::분류별로 나눠 보이고, 탭을 누르면 그 분류의 카드를 그린다"
+  },
+  "static/js/construction/dashboard.js:openAttachmentsPreview": {
+    "why": "읽기만 남기고, 처음 열 분류를 고르는 일과 창을 여는 일은 AttachmentWindow 로 옮겼다. 부트스트랩이 없을 때의 알림만 없앴다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::%s 탭부터 연다"
+  },
+  "static/js/construction/dashboard.js:showAttachmentAtIndex": {
+    "why": "바깥 변수 대신 보이는 목록을 받는다. 공용 미리보기, 사진 창, 알림의 차례는 같다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::공용 미리보기가 없으면 사진 창으로 바로 열고, 그것도 없으면 알린다"
+  },
+  "static/js/construction/dashboard.js:__attachmentsByCategory": {
+    "why": "분류별 목록 · 고른 분류 · 주문 번호를 따로 두던 바깥 변수를 첨부 창 한 곳에 모았다.",
+    "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::묻고 지운 뒤 첨부를 다시 읽어 보던 분류를 그대로 연다"
+  },
+  "static/js/construction/dashboard.js:@1137": {
+    "why": "한 함수에 있던 배선을 찾기 줄 · 단추 · 접는 칸으로 나눴다. 첨부 단추는 body 대신 화면 뿌리에서 듣고, 화면이 바뀔 때마다 새로 묶는다.",
+    "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼워도 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
+  },
+  "static/js/construction/dashboard.js:renderNotificationBadge": {
+    "why": "style.display 대신 hidden 으로 숨긴다. 적는 글은 같고, 셸로 돌아오면 다음 갱신을 기다리지 않고 바로 보인다.",
+    "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼워도 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
+  }
+}

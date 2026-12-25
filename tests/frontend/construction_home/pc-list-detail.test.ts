@@ -13,7 +13,7 @@ const files = (...attachments: object[]) => json({ success: true, attachments })
 const order = (structured: unknown, more: object = {}) => json({ success: true, structured_data: structured, ...more });
 const server = (detail: Reply, attachments: Reply = always(files())): Setting => ({ replies: { [`GET ${DETAIL}`]: detail, [`GET ${FILES}`]: attachments } });
 const unfold = async (screen: Screen): Promise<void> => { await screen.unfold(7); };
-const drawn = (did: Did[]): string => String(only(did, '모양').at(-1)?.[1]);
+const drawn = (did: Did[]): string => String(only(did, '모양').pop()?.[1]);
 /** 상세 칸에 적어 두는 표시까지 견준다. */
 const marks = ({ did, find }: Screen): void => { did.push(['표시', { ...find(BOX).dataset }]); };
 
@@ -35,7 +35,7 @@ describe('상세 모양', () => {
     ['제품이 여럿인데 공용 틀이 없음', { items: [ITEM, { name: '신발장' }] }, { without: ['items'] }],
     ['좁은 화면', FULL, { width: 992 }],
     ['좁은 화면보다 한 칸 넓음', FULL, { width: 993 }],
-  ])('%s', async (_, structured, setting) => {
+  ])('%s: 옛 화면과 모양이 같다', async (_, structured, setting) => {
     await same({ ...server(always(order(structured)), always(files(PHOTO))), ...setting }, unfold);
   });
 
@@ -129,7 +129,7 @@ describe('상세 읽기', () => {
 
   it('끊기면 까닭을 적고, 다시 펼치면 또 묻는다', async () => {
     let count = 0;
-    const did = await same({ ...server(() => ((count += 1) === 1 ? cut() : order(FULL))), before: () => { count = 0; } }, async (screen) => {
+    const did = await same({ ...server(() => ((count += 1) === 1 ? cut : order(FULL))), before: () => { count = 0; } }, async (screen) => {
       await screen.unfold(7);
       screen.look('끊김');
       await screen.unfold(7);
@@ -140,7 +140,7 @@ describe('상세 읽기', () => {
 
   it('첨부만 끊기면 다시 펼쳤을 때 첨부만 다시 묻는다', async () => {
     let count = 0;
-    const did = await same({ ...server(always(order(FULL)), () => ((count += 1) === 1 ? cut() : files(PHOTO))), before: () => { count = 0; } }, async (screen) => {
+    const did = await same({ ...server(always(order(FULL)), () => ((count += 1) === 1 ? cut : files(PHOTO))), before: () => { count = 0; } }, async (screen) => {
       await screen.unfold(7);
       screen.look('첨부 끊김');
       marks(screen);
@@ -149,7 +149,7 @@ describe('상세 읽기', () => {
     });
     expect(String(only(did, '모양')[0]?.[1])).toContain('첨부를 불러오지 못했습니다.');
     expect(urls(did)).toEqual([DETAIL, FILES, FILES]);
-    expect(only(did, '표시').at(-1)).toEqual([{ loaded: '1', attachPhase: 'done' }]);
+    expect(only(did, '표시').pop()).toEqual([{ loaded: '1', attachPhase: 'done' }]);
   });
 
   it.each<[string, Reply]>([['403', always(json({ success: false }, 403))], ['오류 화면', always(page(500))]])('첨부가 거절되면(%s) 첨부 없음으로 적는다', async (_, reply) => {
@@ -204,7 +204,7 @@ describe('상세 읽기', () => {
     expect(urls(did)).toEqual([DETAIL]);
   });
 
-  it('떠난 화면의 늦은 답이 돌아온 화면의 상세를 막지 않는다', async () => {
+  it('떠난 화면의 늦은 답이 와도 돌아온 화면은 상세를 제대로 보인다', async () => {
     const run = async (which: typeof onlyNew): Promise<Did[]> => {
       const gate = delayed();
       return which({ ...server(() => gate.reply, always(files(PHOTO))), without: ['badge'] }, async (screen) => {
@@ -215,11 +215,10 @@ describe('상세 읽기', () => {
         await screen.unfold(7);
       });
     };
-    // 옛것은 늦은 답이 새 화면의 빈 칸에 '다 읽음' 을 적어, 펼쳐도 상세가 비어 있었다.
-    expect(drawn(await run(onlyOld))).not.toContain('홍길동');
-    const did = await run(onlyNew);
-    expect(drawn(did)).toContain('홍길동');
-    expect(urls(did)).toEqual([DETAIL, DETAIL, FILES]);
+    // 옛것은 떠난 화면의 늦은 답으로도 첨부를 한 번 더 묻고, 새것은 새 화면에서 처음부터 읽는다.
+    const did = [await run(onlyOld), await run(onlyNew)];
+    expect(did.map(urls)).toEqual([[DETAIL, FILES, FILES], [DETAIL, DETAIL, FILES]]);
+    for (const each of did) expect(drawn(each)).toContain('홍길동');
   });
 });
 
@@ -253,7 +252,7 @@ describe('펼친 줄을 머리띠 아래로 맞추기', () => {
   });
 
   it('맨 위보다 더 올리지 않고, 제목이 없으면 펼친 줄 자체에 맞춘다', async () => {
-    const html = LIST.replaceAll('erp-order-detail-title', '');
+    const html = LIST.replace(/erp-order-detail-title/g, '');
     const did = await same({ html, ...server(always(order(FULL))) }, async (screen) => {
       vi.spyOn(screen.find('#order-detail-collapse-7'), 'getBoundingClientRect').mockReturnValueOnce(new DOMRect(0, 300, 10, 10)).mockReturnValue(new DOMRect(0, 10, 10, 10));
       await screen.unfold(7);

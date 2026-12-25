@@ -66,7 +66,7 @@ describe('첨부 창 열기', () => {
     ['권한이 없으면(403)', always(json({ success: false }, 403)), '첨부 파일이 없습니다.'],
     ['답이 비었으면', always(json(null)), '첨부 파일이 없습니다.'],
     ['오류 화면이 오면', always(page(500)), '첨부 파일을 불러올 수 없습니다.'],
-    ['끊기면', cut, '첨부 파일을 불러올 수 없습니다.'],
+    ['끊기면', always(cut), '첨부 파일을 불러올 수 없습니다.'],
   ])('%s 알리고 창을 열지 않는다', async (_, reply, text) => {
     const did = await same({ replies: { [`GET ${FILES}`]: reply } }, async ({ press }) => { await press(BUTTON); });
     expect(alerts(did)).toEqual([text]);
@@ -75,7 +75,7 @@ describe('첨부 창 열기', () => {
 
   it('한 번 읽은 첨부는 다시 묻지 않고, 끊긴 뒤에는 다시 묻는다', async () => {
     let count = 0;
-    const did = await same({ replies: { [`GET ${FILES}`]: () => ((count += 1) % 2 ? cut() : answer(file(1, 'as'))) } }, async ({ press }) => {
+    const did = await same({ replies: { [`GET ${FILES}`]: () => ((count += 1) % 2 ? cut : answer(file(1, 'as'))) } }, async ({ press }) => {
       for (let turn = 0; turn < 3; turn += 1) await press(BUTTON);
     });
     expect(urls(did)).toEqual([FILES, FILES]);
@@ -167,7 +167,7 @@ describe('첨부 지우기', () => {
     ['409', always(json({ success: true }, 409)), '첨부 파일 삭제에 실패했습니다.'],
     ['403', always(json({ success: false }, 403)), '첨부 파일 삭제에 실패했습니다.'],
     ['오류 화면', always(page(500)), '첨부 파일 삭제 중 오류가 발생했습니다.'],
-    ['끊김', cut, '첨부 파일 삭제 중 오류가 발생했습니다.'],
+    ['끊김', always(cut), '첨부 파일 삭제 중 오류가 발생했습니다.'],
   ])('지우지 못하면(%s) 까닭을 알리고 화면은 그대로 둔다', async (_, reply, text) => {
     const did = await same(setting(reply), remove);
     expect(alerts(did)).toEqual([text]);

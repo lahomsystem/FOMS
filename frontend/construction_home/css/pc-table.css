@@ -1,242 +1,147 @@
 /* PC 주문 표: 머리줄, 칸의 바탕, 칸마다의 폭. */
-    /* 가독성 개선 스타일 - 텍스트 크기 증가 */
-    #erp-grid {
-      font-size: 1rem;
-    }
+#erp-grid {
+  font-size: 1rem;
+}
 
-    #erp-grid thead {
-      position: relative;
-      z-index: 11;
-    }
+/* 머리줄은 목록을 내려도 위에 붙어 있다. */
+#erp-grid thead {
+  position: relative;
+  z-index: 11;
+}
 
-    #erp-grid thead th {
-      position: sticky !important;
-      top: 0;
-      z-index: 12;
-      background: #f8f9fa !important;
-      background-clip: padding-box;
-      font-weight: 600;
-      color: #495057;
-      border-bottom: 2px solid #dee2e6;
-      border-right: 1px solid #dee2e6;
-      padding: 1rem 0.75rem;
-      white-space: nowrap;
-      font-size: 1rem;
-      box-shadow: inset 0 -1px 0 #dee2e6, 0 2px 6px rgba(15, 23, 42, 0.06);
-    }
+#erp-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background-color: #f8f9fa !important; /* noqa: FOMS1 — 공통 표 모양이 머리줄 바탕을 !important 로 투명하게 만들어, 붙어 있는 머리줄 뒤로 글자가 비친다 */
+  box-shadow: inset 0 -1px 0 #dee2e6, 0 2px 6px rgba(15, 23, 42, 0.06);
+  color: #495057;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
 
-    #erp-grid thead th:last-child {
-      border-right: none;
-    }
+/* 칸의 바탕. */
+#erp-grid tbody td {
+  padding: 1rem 0.75rem;
+  border-right: 1px solid #e9ecef;
+  border-bottom: 1px solid #e9ecef;
+  font-size: 1rem;
+  vertical-align: middle;
+}
 
-    #erp-grid tbody td {
-      padding: 1rem 0.75rem;
-      vertical-align: middle;
-      border-bottom: 1px solid #e9ecef;
-      border-right: 1px solid #e9ecef;
-      font-size: 1rem;
-    }
+#erp-grid tbody td:last-child {
+  border-right: none;
+}
 
-    #erp-grid tbody td:last-child {
-      border-right: none;
-    }
+/* 경보 · 단계 칸은 배지만 들어가 위아래를 좁힌다. */
+#erp-grid tbody td:nth-child(1),
+#erp-grid tbody td:nth-child(2) {
+  padding: 0.5rem 0.75rem;
+}
 
-    #erp-grid tbody tr:hover {
-      background-color: #f8f9fa;
-    }
-    /* PC 화면: 미니멀 테이블 디자인 (UI/UX Pro Max) */
-    @media (min-width: 993px) {
-      .table-responsive {
-        overflow-x: auto !important;
-        overflow-y: visible;
-        width: 100% !important;
-        max-width: 100% !important;
-      }
+#erp-grid tbody td:nth-child(1) {
+  vertical-align: top;
+}
 
-      #erp-grid {
-        width: 100% !important;
-        table-layout: auto !important;
-        border-collapse: separate;
-        border-spacing: 0;
-      }
+@media (min-width: 993px) {
+  #erp-grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
 
-      #erp-grid thead th {
-        border-right: 1px solid #e9ecef;
-        position: sticky !important;
-        top: 0;
-        background: #f8f9fa !important;
-        background-clip: padding-box;
-        z-index: 12;
-        box-shadow: inset 0 -1px 0 #dee2e6, 0 2px 6px rgba(15, 23, 42, 0.06);
-      }
+  #erp-grid thead th,
+  #erp-grid tbody td {
+    font-size: 0.875rem;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
 
-      #erp-grid thead th:last-child {
-        border-right: none;
-      }
+  #erp-grid tbody td {
+    padding: 0.75rem 0.5rem;
+    border-right-color: #f0f0f0;
+  }
 
-      #erp-grid thead th,
-      #erp-grid tbody td {
-        padding: 0.75rem 0.5rem;
-        font-size: 0.875rem;
-        white-space: normal;
-        word-wrap: break-word;
-        overflow-wrap: break-word;
-        vertical-align: top;
-      }
+  #erp-grid tbody td:nth-child(2) {
+    vertical-align: middle;
+  }
 
-      #erp-grid tbody td {
-        border-right: 1px solid #f0f0f0;
-      }
+  /* 칸마다의 폭. 머리줄과 줄에 함께 쓴다. */
+  #erp-grid tr > :nth-child(1) { /* 경보 */
+    width: 90px;
+    min-width: 90px;
+  }
 
-      #erp-grid tbody td:last-child {
-        border-right: none;
-      }
+  #erp-grid tr > :nth-child(2) { /* 단계 */
+    width: 80px;
+    min-width: 80px;
+  }
 
-      /* 경보 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(1),
-      #erp-grid tbody td:nth-child(1) {
-        width: 90px;
-        min-width: 90px;
-      }
+  #erp-grid tr > :nth-child(3) { /* 현재 작업 */
+    width: 180px;
+    min-width: 180px;
+  }
 
-      #erp-grid tbody td:nth-child(1) {
-        vertical-align: top;
-      }
+  /* 고객 · 연락처. 더 좁히면 이름이 한 글자씩 꺾인다. */
+  #erp-grid tr > :nth-child(4),
+  #erp-grid tr > :nth-child(5) {
+    width: 120px;
+    min-width: 120px;
+  }
 
-      #erp-grid tbody td:nth-child(1) .erp-grid-alert-badges .badge {
-        font-size: 0.75rem;
-        padding: 0.25rem 0.4rem;
-      }
+  #erp-grid tr > :nth-child(6) { /* 주소 */
+    width: 280px;
+    min-width: 280px;
+    max-width: 350px;
+  }
 
-      /* 단계 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(2),
-      #erp-grid tbody td:nth-child(2) {
-        width: 80px;
-        min-width: 80px;
-      }
+  #erp-grid tr > :nth-child(7) { /* 제품 */
+    width: 200px;
+    min-width: 200px;
+    max-width: 250px;
+  }
 
-      #erp-grid tbody td:nth-child(2) .badge {
-        font-size: 0.8rem;
-        padding: 0.3rem 0.5rem;
-      }
+  /* 실측일 · 시공일 */
+  #erp-grid tr > :nth-child(8),
+  #erp-grid tr > :nth-child(9) {
+    width: 100px;
+    min-width: 100px;
+  }
 
-      /* 퀘스트 컬럼 - 중간 */
-      #erp-grid thead th:nth-child(3),
-      #erp-grid tbody td:nth-child(3) {
-        width: 180px;
-        min-width: 180px;
-      }
+  #erp-grid tr > :nth-child(10) { /* 담당 */
+    width: 70px;
+    min-width: 70px;
+  }
 
-      /* 고객 컬럼 — 90px 이면 이름(+발주사 로고)이 한 글자씩 세로로 꺾였다(2026-11-05 점검). */
-      #erp-grid thead th:nth-child(4),
-      #erp-grid tbody td:nth-child(4) {
-        width: 120px;
-        min-width: 120px;
-      }
+  /* 첨부 · 상세 */
+  #erp-grid tr > :nth-child(11),
+  #erp-grid tr > :nth-child(12) {
+    width: 60px;
+    min-width: 60px;
+    text-align: center;
+  }
 
-      /* 연락처 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(5),
-      #erp-grid tbody td:nth-child(5) {
-        width: 120px;
-        min-width: 120px;
-      }
+  #erp-grid tr > :nth-child(13) { /* 열기 */
+    width: 50px;
+    min-width: 50px;
+    text-align: center;
+  }
 
-      /* 주소 컬럼 - 제일 넓게 */
-      #erp-grid thead th:nth-child(6),
-      #erp-grid tbody td:nth-child(6) {
-        width: 280px;
-        min-width: 280px;
-        max-width: 350px;
-      }
+  /* 제품이 여럿이면 한 줄에 하나씩 놓는다. */
+  #erp-grid tbody td:nth-child(7) div {
+    margin-bottom: 2px;
+    line-height: 1.4;
+  }
 
-      /* 제품 컬럼 - 두 번째로 넓게 */
-      #erp-grid thead th:nth-child(7),
-      #erp-grid tbody td:nth-child(7) {
-        width: 200px;
-        min-width: 200px;
-        max-width: 250px;
-      }
+  #erp-grid tbody td:nth-child(7) div:last-child {
+    margin-bottom: 0;
+  }
 
-      #erp-grid tbody td:nth-child(7) div {
-        line-height: 1.4;
-        margin-bottom: 2px;
-      }
-
-      #erp-grid tbody td:nth-child(7) div:last-child {
-        margin-bottom: 0;
-      }
-
-      /* 실측일 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(8),
-      #erp-grid tbody td:nth-child(8) {
-        width: 100px;
-        min-width: 100px;
-      }
-
-      /* 시공일 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(9),
-      #erp-grid tbody td:nth-child(9) {
-        width: 100px;
-        min-width: 100px;
-      }
-
-      /* 실측일·시공일 날짜 뱃지는 단계·경보 뱃지와 같은 0.85rem(#erp-grid .badge 0.95rem 은 본문보다 컸다). */
-      #erp-grid tbody td:nth-child(8) .badge,
-      #erp-grid tbody td:nth-child(9) .badge {
-        font-size: 0.85rem;
-      }
-
-      /* 담당 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(10),
-      #erp-grid tbody td:nth-child(10) {
-        width: 70px;
-        min-width: 70px;
-      }
-
-      /* 첨부 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(11),
-      #erp-grid tbody td:nth-child(11) {
-        width: 60px;
-        min-width: 60px;
-        text-align: center;
-      }
-
-      /* 상세 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(12),
-      #erp-grid tbody td:nth-child(12) {
-        width: 60px;
-        min-width: 60px;
-        text-align: center;
-      }
-
-      /* 열기 컬럼 - 최소화 */
-      #erp-grid thead th:nth-child(13),
-      #erp-grid tbody td:nth-child(13) {
-        width: 50px;
-        min-width: 50px;
-        text-align: center;
-      }
-
-      #erp-grid .erp-open-btn-icon {
-        display: inline-flex;
-      }
-
-      #erp-grid .erp-quest-cell {
-        white-space: normal !important;
-      }
-
-      /* 행 호버 효과 */
-      #erp-grid tbody tr:hover {
-        background-color: #f8f9fa;
-      }
-    }
-
-    @media (min-width: 993px) and (max-width: 1600px) {
-      #erp-grid {
-        width: 100% !important;
-      }
-
-      #erp-grid .erp-open-btn-icon {
-        display: inline-flex;
-      }
-    }
+  /* 날짜 배지는 단계 · 경보 배지와 크기가 같다. */
+  #erp-grid tbody td:nth-child(8) .badge,
+  #erp-grid tbody td:nth-child(9) .badge {
+    font-size: 0.85rem;
+  }
+}

@@ -20,3 +20,10 @@ frontend/shell/bridges/photos.ts:UploadOptions 의 quality 와 onFileDone 의 en
 frontend/shell/send.ts 의 plainSave(url, options)	중복 막는 열쇠를 저절로 붙이지 않고 15초 제한도 없이, 답 전체를 돌려주는 저장 요청	construction_home: AS 끝내기 · 남은 AS · 처리 취소(지금은 lib/plain-save.ts)	static/js/construction/foms-as-done.js:api · foms-cons-undo.js:post
 frontend/shell/hub.ts 의 kept(name, first)	화면을 갈아 끼워도 이어지는 값을 두는 곳	construction_home: 처리 취소 · 주간 띠 · AS 사진 번호(지금은 lib/kept.ts)	옛 스크립트의 파일 전체 값
 frontend/shell/api.ts:HTML 조각을 받는 함수	서버가 그린 HTML 조각을 받아 온다. 없어서 화면이 fetch 를 직접 부른다	as_installer: AS 상세(frontend/as_installer/detail.ts)	static/js/cs/as-installer-detail.js:openDetail(21줄)
+frontend/shell/bridges: FomsAdminOverride 다리	거절된 저장을 관리자가 까닭을 적고 그대로 진행하는 공용 창(retry)을 타입과 함께 부른다	construction_home/work/override.ts(시공 시작 · 시공 완료)	static/js/foms/foms-admin-override.js
+frontend/shell/bridges: FomsAsFinishAsk 다리	AS 접수 앞에 시공 완료도 같이 할지 묻는 공용 창(ask · resultNote)을 타입과 함께 부른다	construction_home/work/as-accept.ts(AS 접수)	static/js/cs/as-finish-ask.js
+orders/detail.readAttachments · thumbStrip · forgetDetail	주문 상세의 첨부 답 읽기 · 작은 사진 줄 · 받아 둔 상세 잊기를 새 코드에서 부르는 다리	frontend/construction_home/pc/shared-parts.ts	static/js/orders/order-detail-fragment.js
+orders/items.itemsFrame	제품 목록과 제품 상세를 나란히 두는 틀을 그리는 다리	frontend/construction_home/pc/shared-parts.ts	static/js/foms/order-items-md.js
+orders/attachments.recordOpener	첨부 창이 연 자리를 기억해 닫을 때 돌아가게 하는 다리	frontend/construction_home/pc/shared-parts.ts	static/js/foms/attachment-preview-modal-bridge.js
+notify.countBadge	종 숫자를 구독하고 주기적으로 읽기 시작하는 다리	frontend/construction_home/pc/shared-parts.ts	FOMSNotificationBadge
+api.readJson	JSON 이 아닌 답이 오면 정해 둔 값으로 넘어가는 읽기	frontend/construction_home/pc/detail-data.ts	static/js/construction/dashboard.js:safeJsonFetch

@@ -1,0 +1,6 @@
+{
+  "static/css/contexts/construction/dashboard.css": {
+    "why": "!important 218개를 선택자의 힘(#erp-grid · 뿌리 .erp-construction-dashboard)으로 바꾸고 화면 전체에 걸리던 선택자를 뿌리 안으로 좁혔다. 다른 규칙에 늘 지던 값과 두 번 적힌 값은 하나로 줄였다. 새 화면에 없는 것의 규칙은 뺐다: 알림 칸(.notification-panel · .notification-item · .notification-empty), 자가실측 배지의 .erp-c-selfmeasure(class 가 두 번 적혀 먹지 않는다), .erp-dashboard 바로 아래의 .d-flex · .row · .card, .row.g-3.mb-4, .nav-link i, #erp-grid .text-truncate, 찾기 줄의 .collapse · .card-body · .fw-bold, 공정 단계 안의 .fw-bold · .text-muted · .badge, 상세 안의 표(.order-detail-content .table-responsive). .erp-lahom-logo 는 .foms-cons-brand-logo 로 이름을 바꿨다. 그려진 모양은 같다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  }
+}
