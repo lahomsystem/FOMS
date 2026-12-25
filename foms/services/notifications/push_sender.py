@@ -138,7 +138,7 @@ _HIGH_URGENCY_TYPES = frozenset(
         "AS_DRAWING_REQUEST",
         "AS_DRAWING_TRANSFERRED",
         "AS_DRAWING_REVISION",
-        # 도면 마감 날 아침 · 저녁(설계서 2026-11-22-production-drawing-arrival-upgrade §9) — 그날 안에 닿아야 뜻이 있다.
+        # 도면 마감 아침 알림(설계서 2026-11-22-production-drawing-arrival-upgrade §9) — 그날 안에 닿아야 뜻이 있다.
         DRAWING_DEADLINE_DUE,
         # 공장 도면 수정 요청(설계서 2026-11-25 §6 — 사장님 "영업 수정 요청과 똑같이") — DRAWING_REVISION 과 같은 무리.
         DRAWING_FACTORY_REQUEST,
@@ -450,9 +450,9 @@ def _build_payload(
     elif is_factory_request_type(ntype) and notif.order_id:
         # 공장 도면 수정 요청 · 반려 — 제목 + 번호 · 고객 이름 · 고정 글(사유는 잠금 화면에 싣지 않는다).
         title, body = factory_request_push_text(ntype, int(notif.order_id), name)
-    elif ntype == DRAWING_DEADLINE_DUE and notif.order_id:
-        # 도면 마감 — 제목은 코드가 만든 세 글 가운데 하나일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다).
-        title, body = drawing_deadline_push_text(row_title, int(notif.order_id), name)
+    elif ntype == DRAWING_DEADLINE_DUE:
+        # 도면 마감 — 제목은 코드가 만든 글일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다). 여럿을 모은 줄은 번호가 없다.
+        title, body = drawing_deadline_push_text(row_title, notif.order_id, name)
     else:
         oid = int(notif.order_id) if notif.order_id else None
         # 공지(ANNOUNCEMENT · URGENT_ANNOUNCEMENT)만 보낸 사람 이름(created_by_name)을 함께 읽는다 — 제목 "공지 · 이름".

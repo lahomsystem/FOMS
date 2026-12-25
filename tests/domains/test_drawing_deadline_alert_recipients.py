@@ -1,5 +1,5 @@
 """도면 마감 알림 — 받는 사람 · 허용 목록 · 루프 배선 · 실패 격리 · 하트비트(설계서 docs/specs/2026-11-22-production-drawing-arrival-upgrade_SPEC.md
-§9-3 · §9-8 · §10). 때 · 한 번만 · 글은 ``test_drawing_deadline_alert.py``, 종류 등록 ``…_kind.py``, 작업 시트 ``…_sheet.py``,
+§9-3 · §9-8 · §10). 때 · 하루 한 번 · 글은 ``test_drawing_deadline_alert.py``, 사람마다 모은 알림은 ``…_bundle.py``, 종류 등록 ``…_kind.py``, 작업 시트 ``…_sheet.py``,
 미리 보기 ``…_preview.py``. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -34,8 +34,9 @@ def world(app):
 
 
 def _sent_to(world, oid):
+    """그 주문이 든 알림을 받은 사람 — 모은 알림은 주문 번호가 비므로 글에서 찾는다."""
     names = {v: k for k, v in world.items()}
-    return sorted(names[uid] for uid in to_ids(oid))
+    return sorted(names[n.target_user_id] for n in rows() if f"#{oid} " in n.message)
 
 
 def test_담당이_있으면_도면_담당과_영업_담당만(world, monkeypatch):
@@ -89,7 +90,7 @@ def test_프리랜서_영업은_그_주문에_연결이_있을_때만(world, mon
     from foms.services.sales_commission.settings import load_settings, save_freelancer
 
     enable(monkeypatch)
-    fl = make_user("프가짜", "SALES")
+    fl = world["fl"] = make_user("프가짜", "SALES")
     save_freelancer(db_session, fl, {"match_name": "프가짜", "start_month": "2020-01", "tax_type": "NONE", "active": True},
                     base_version=load_settings(db_session)[0], actor_user_id=None)
     db_session.commit()
@@ -100,7 +101,7 @@ def test_프리랜서_영업은_그_주문에_연결이_있을_때만(world, mon
     db_session.commit()
     assert db_session.query(OrderFreelancerLink).filter_by(order_id=linked, user_id=fl).count() == 1
     run(at(MON, 8, 2))
-    assert fl in to_ids(linked) and fl not in to_ids(unlinked)
+    assert "fl" in _sent_to(world, linked) and "fl" not in _sent_to(world, unlinked)
 
 
 def test_허용_목록이면_그_사람만_받고_나머지는_건너뜀_수만(world, monkeypatch):
@@ -145,6 +146,9 @@ def test_루프_한_바퀴_결과와_하트비트_수(world, app, monkeypatch):
                         lambda db: real(db, now=at(MON, 8, 2)))
     with app.app_context():
         got = runner._drawing_deadline_alert_once(db_session)
+        with statements() as seen:
+            assert runner._drawing_deadline_alert_once(db_session)["notifications"] == 0
+    assert seen == []  # 커밋한 뒤 보냄을 기억한다 — 그날 남은 바퀴는 쿼리 0
     assert got["sent"] == 1 and got["notifications"] == 2 and got["slot"] == "am"
     meta = runner._heartbeat_metadata({"drawing_deadline_alert": got}, 60)
     assert meta["deadline_alerts"] == 2 and "이가짜" not in json.dumps(meta, ensure_ascii=False)
