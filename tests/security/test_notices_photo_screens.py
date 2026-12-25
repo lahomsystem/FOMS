@@ -17,6 +17,7 @@ from pathlib import Path
 from db import db_session
 from models import Notice, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
+from tests.support import notice_board_paths as notice_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 GALLERY_JS = ROOT / "static/js/foms/foms-notice-gallery.js"
@@ -49,7 +50,7 @@ def test_staff_list_renders_thumbs_with_gallery_hook(app, world):
     _notice("사진 없는 공지", audience_staff_all=True)
     html = _page(app, world["staff"], "/notices")
     assert html.count('data-images="') == 1  # 대조군: 사진 없는 공지는 줄을 안 그린다(공지 창 빈 줄은 data-images 없음)
-    assert html.count("data-foms-notice-thumb ") == 2 and "foms-notice-gallery.js" in html
+    assert html.count("data-foms-notice-thumb ") == 2 and notice_paths.gallery_script in html
     raw = re.search(r'data-images="([^"]*)"', html).group(1)
     items = json.loads(unescape(raw))
     assert [i["url"].split("?")[0] for i in items] == [f"/api/notices/{with_photo}/images/0", f"/api/notices/{with_photo}/images/1"]

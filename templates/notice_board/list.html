@@ -1,0 +1,20 @@
+{% extends "orders/layout.html" %}
+{# 직원 공지 목록 화면. 공지를 펼치면 읽음으로 남기는 스크립트는 공지 창(popup.html)과 함께 실린다. #}
+{% block head %}<title>공지사항 - 가구 주문 관리 시스템</title>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('dist/notice-board.css') }}">{% endblock %}
+{% block content %}
+{% set filter_url = url_for('notices_web.notice_list') %}
+{% if erp_mobile_v2_enabled %}
+{# 휴대폰에서는 뒤로 가기 줄과 아래 탭으로 감싼다. 넓은 화면에서는 CSS 가 그 틀을 숨긴다. #}
+<div class="container-fluid erp-pro erp-mobile-shell foms-detail-page-wrap" data-erp-mobile-v2="true">
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+    <div class="foms-notice-wrap foms-notice-wrap--shell">
+        {% include "notice_board/items.html" %}
+    </div>
+</div>
+{% else %}
+<div class="foms-notice-wrap">
+    {% include "notice_board/items.html" %}
+</div>
+{% endif %}
+{% endblock %}

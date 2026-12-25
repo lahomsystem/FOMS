@@ -1,0 +1,49 @@
+{
+  "after": ["R8-b3-gallery.json"],
+  "moves": {
+    "templates/notice_board/popup.html": {
+      "about": "공지 창. 직원 화면마다 실려, 아직 확인하지 않은 공지를 가운데에 띄운다.",
+      "from": ["templates/partials/shared/notice_popup.html"]
+    },
+    "templates/notice_board/items.html": {
+      "about": "공지 목록. 거르기 단추와 펼쳐 읽는 공지 줄.",
+      "from": ["templates/notices/_items.html"]
+    },
+    "templates/notice_board/list.html": {
+      "about": "직원 공지 목록 화면.",
+      "from": ["templates/notices/list.html"]
+    },
+    "frontend/notice_board/marks.ts": {
+      "about": "공지를 읽었거나 확인했다고 서버에 남기고, 화면의 안 읽음 수를 고친다.",
+      "from": [
+        "static/js/foms/foms-notice-popup.js:setBadges",
+        "static/js/foms/foms-notice-popup.js:idUrl",
+        "static/js/foms/foms-notice-popup.js:postJson"
+      ]
+    },
+    "frontend/notice_board/popup.ts": {
+      "about": "공지 창. 확인하지 않은 공지를 한 장씩 띄우고, 확인을 눌러야 다음으로 넘어간다.",
+      "from": [
+        "static/js/foms/foms-notice-popup.js:MAX_POPUPS",
+        "static/js/foms/foms-notice-popup.js:HIGHER",
+        "static/js/foms/foms-notice-popup.js:bindPopup",
+        "static/js/foms/foms-notice-popup.js:loadPopup"
+      ]
+    },
+    "frontend/notice_board/list.ts": {
+      "about": "공지 목록에서 펼친 공지를 읽음으로 남긴다.",
+      "from": ["static/js/foms/foms-notice-popup.js:bindList"]
+    },
+    "frontend/notice_board/notice.css": {
+      "about": "공지 창, 공지 목록, 메뉴의 안 읽음 수.",
+      "from": ["static/css/components/foms-notice.css:1-343"]
+    }
+  },
+  "assets": {
+    "css/components/foms-notice.css": "dist/notice-board.css",
+    "js/foms/foms-notice-gallery-zoom.js": "",
+    "js/foms/foms-notice-gallery.js": "",
+    "js/foms/foms-notice-popup.js": "dist/notice-board.js"
+  },
+  "loads": {"old": ["static/css/components/foms-notice.css"], "new": ["frontend/notice_board/notice.css"]}
+}

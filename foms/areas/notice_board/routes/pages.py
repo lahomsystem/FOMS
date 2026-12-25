@@ -21,7 +21,7 @@ def notice_list():
     current = request.args.get("filter") if request.args.get("filter") in dict(FILTERS) else "all"
     shown = [n for n in items if not n.get("read")] if current == "unread" else items
     return render_template(
-        "notices/list.html",
+        "notice_board/list.html",
         notices=shown,
         total=len(items),
         unread=unread,

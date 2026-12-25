@@ -43,7 +43,17 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
 }
 
-_TABLE = AreaPaths("notice_board", _CODE, _PATCHES, {})
+#: 화면이 싣는 스크립트 · CSS 와 템플릿. dist 파일은 빌드 전이면 주소에 판 번호가 없어, 시험은 이름만 본다.
+_FILES: dict[str, tuple[str, str]] = {
+    "popup_script": ("js/foms/foms-notice-popup.js", "dist/notice-board.js"),
+    "gallery_script": ("js/foms/foms-notice-gallery.js", "dist/notice-board.js"),
+    "notice_style": ("css/components/foms-notice.css", "dist/notice-board.css"),
+    "popup_template": ("templates/partials/shared/notice_popup.html", "templates/notice_board/popup.html"),
+    "admin_list_script": ("js/admin/notices-list.js", "dist/notice-board-admin.js"),
+    "admin_status_script": ("js/admin/notices-status.js", "dist/notice-board-admin.js"),
+}
+
+_TABLE = AreaPaths("notice_board", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

@@ -10,19 +10,18 @@
 from __future__ import annotations
 
 import re
-
-import pytest
-
 from pathlib import Path
 
+import pytest
 from jinja2 import ChoiceLoader, DictLoader
 
 from db import db_session
 from foms.services.graft_flags import FLAGS
-from tests.support.brain_screen_support import world
+from tests.support import notice_board_paths as notice_paths
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
-from tests.support.template_rendered_recorder import rendered as _rendered
+from tests.support.brain_screen_support import world
 from tests.support.client_helpers import client_for_user_id as _client
+from tests.support.template_rendered_recorder import rendered as _rendered
 
 
 @pytest.fixture
@@ -109,6 +108,9 @@ def test_new_frame_has_its_places_and_no_global_bundle(app, ids, monkeypatch):
         if "https://cdn.socket.io/4.5.4/socket.io.min.js" in tag:  # 긴급 호출 소켓 — 바깥 꾸러미는 integrity 로 핀
             assert " defer" in tag and 'integrity="sha384-' in tag and 'crossorigin="anonymous"' in tag, tag
             continue
+        if notice_paths.popup_script.startswith("dist/") and notice_paths.popup_script in tag:
+            assert 'type="module"' in tag, tag  # 새 공지 창은 module 이라 defer 없이도 늦게 돈다
+            continue
         assert " defer" in tag and re.search(r"\?v=[0-9a-f]{12}\"", tag), tag
     assert re.search(r"js/measurement/map-urgent-bridge\.js\?v=[0-9a-f]{12}\" defer", body)  # 머무는 동안 오는 긴급 호출
     for asset in ("css/contexts/brain/ds/foms-ds.css", "css/contexts/brain/ds/brain-ds-shell.css",
@@ -128,8 +130,10 @@ def test_urgent_red_popup_and_notice_popup_are_wired(app, ids, monkeypatch):
     assert head.index("js/foms/urgent-sound.js") < head.index("js/foms/foms-urgent-alert.js")
     assert "js/foms/notification-write.js" in head
     assert "data-foms-notice-popup" in body and "/api/notices?view=popup" in body
-    assert re.search(r"js/foms/foms-notice-popup\.js\?v=[0-9a-f]{12}\" defer", body)
-    assert "css/components/foms-notice.css" in body
+    script = next(tag for tag in re.findall(r"<script\b[^>]*>", body) if notice_paths.popup_script in tag)
+    late = r'type="module"' if notice_paths.popup_script.startswith("dist/") else r"\?v=[0-9a-f]{12}\" defer"
+    assert re.search(late, script), script
+    assert notice_paths.notice_style in body
 
 
 def test_badge_url_only_when_actions_switch_is_on(app, ids, monkeypatch):

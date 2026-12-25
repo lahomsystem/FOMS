@@ -1,0 +1,184 @@
+/* 관리자 공지 화면들이 함께 쓰는 모양과, 목록 · 확인 현황의 모양.
+   본사는 보라, 협력사는 하늘색이다. 빨간 창으로 뜨는 긴급 알림과 섞이지 않게 빨강은 '지우기' 단추에만 쓴다.
+   단추에 .btn 을 쓰지 않는다. 공통 .btn 이 테두리와 고른 색을 늘 덮는다. */
+
+.foms-notice-admin {
+  --notice-staff-bg: var(--foms-color-brand-50, #f3f4ff);
+  --notice-staff-border: var(--foms-color-brand-300, #9ea4ff);
+  --notice-staff-ink: var(--foms-color-brand-700, #3a4490);
+  --notice-staff-strong: var(--foms-color-brand-500, #5a67d8);
+  --notice-partner-bg: #e8f4fd;
+  --notice-partner-border: #a9d3f2;
+  --notice-partner-ink: #0b5a8f;
+  --notice-partner-strong: #1f7fc4;
+  --notice-line: var(--foms-color-neutral-200, #dde1e6);
+  --notice-muted: var(--foms-color-neutral-500, #6b7380);
+}
+
+.foms-notice-admin__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.foms-notice-admin__head-actions,
+.foms-notice-actions,
+.foms-notice-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.foms-notice-admin__icon { color: var(--notice-staff-strong); }
+
+.foms-notice-back {
+  font-size: 0.875rem;
+  color: var(--notice-muted);
+  text-decoration: none;
+}
+
+.foms-notice-admin__message { margin-bottom: 16px; }
+
+/* ── 단추 ── */
+.foms-notice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--notice-line);
+  background: var(--foms-color-neutral-0, #fff);
+  color: var(--foms-color-neutral-800, #22262e);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.foms-notice-btn:hover { background: var(--foms-color-neutral-50, #f7f8fa); color: inherit; }
+.foms-notice-btn:disabled { opacity: 0.55; cursor: default; }
+
+.foms-notice-btn--primary {
+  background: var(--notice-staff-strong);
+  border-color: var(--notice-staff-strong);
+  color: #fff;
+}
+
+.foms-notice-btn--primary:hover { background: var(--foms-color-brand-600, #4a55b8); color: #fff; }
+.foms-notice-btn--danger { color: var(--foms-color-danger-600, #dc2626); }
+
+/* ── 카드 · 칸 ── */
+.foms-notice-card {
+  background: var(--foms-color-neutral-0, #fff);
+  border: 1px solid var(--notice-line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.foms-notice-empty { color: var(--notice-muted); padding: 24px 8px; text-align: center; list-style: none; }
+
+/* ── 목록 ── */
+.foms-notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--foms-color-neutral-0, #fff);
+  border: 1px solid var(--notice-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+
+.foms-notice-row__main { flex: 1 1 320px; min-width: 0; }
+.foms-notice-row__side { flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px; }
+.foms-notice-row__badges, .foms-notice-row__chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.foms-notice-row__title { display: block; font-weight: 700; font-size: 1.0625rem; margin: 6px 0; color: var(--foms-color-neutral-900, #14171c); text-decoration: none; overflow-wrap: anywhere; }
+.foms-notice-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--notice-muted); }
+.foms-notice-row__ack { font-weight: 700; font-size: 0.875rem; }
+
+.foms-notice-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--foms-color-neutral-100, #eef0f3);
+  color: var(--foms-color-neutral-600, #4b525d);
+}
+
+.foms-notice-badge--pin { background: var(--notice-staff-strong); color: #fff; }
+.foms-notice-badge--live { background: var(--foms-color-success-50, #ecfdf5); color: var(--foms-color-success-600, #059669); }
+.foms-notice-badge--scheduled { background: var(--foms-color-warning-50, #fffbeb); color: var(--foms-color-warning-700, #b45309); }
+
+.foms-notice-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.foms-notice-tag--staff { background: var(--notice-staff-bg); border-color: var(--notice-staff-border); color: var(--notice-staff-ink); }
+.foms-notice-tag--partner { background: var(--notice-partner-bg); border-color: var(--notice-partner-border); color: var(--notice-partner-ink); }
+
+/* ── 진행 막대. 인라인 너비 없이 <progress> 의 값으로 그린다 ── */
+.foms-notice-progress {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--foms-color-neutral-100, #eef0f3);
+  accent-color: var(--notice-staff-strong);
+}
+
+.foms-notice-progress::-webkit-progress-bar { background: var(--foms-color-neutral-100, #eef0f3); border-radius: 999px; }
+.foms-notice-progress::-webkit-progress-value { background: var(--notice-staff-strong); border-radius: 999px; }
+.foms-notice-progress::-moz-progress-bar { background: var(--notice-staff-strong); border-radius: 999px; }
+.foms-notice-progress--small { height: 6px; }
+
+.foms-notice-progress-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-weight: 700; }
+.foms-notice-progress-pct { color: var(--notice-staff-ink); font-size: 1.25rem; }
+.foms-notice-status__title { font-weight: 700; font-size: 1.0625rem; overflow-wrap: anywhere; }
+
+/* ── 확인 현황 탭 · 사람 ── */
+.foms-notice-status-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.foms-notice-tabs { display: flex; gap: 6px; }
+
+.foms-notice-tab {
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--notice-line);
+  background: var(--foms-color-neutral-0, #fff);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.foms-notice-tab--staff[aria-selected="true"] { background: var(--notice-staff-bg); border-color: var(--notice-staff-strong); color: var(--notice-staff-ink); }
+.foms-notice-tab--partner[aria-selected="true"] { background: var(--notice-partner-bg); border-color: var(--notice-partner-strong); color: var(--notice-partner-ink); }
+
+.foms-notice-people { list-style: none; margin: 0; padding: 0; }
+
+.foms-notice-person {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--notice-line);
+}
+
+.foms-notice-person__who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.foms-notice-person__name { font-weight: 600; }
+.foms-notice-person__state { font-size: 0.8125rem; font-weight: 600; }
+.foms-notice-person__state--acked { color: var(--foms-color-success-600, #059669); }
+.foms-notice-person__state--read { color: var(--foms-color-warning-700, #b45309); }
+.foms-notice-person__state--pending { color: var(--notice-muted); }

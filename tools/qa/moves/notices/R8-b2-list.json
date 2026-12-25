@@ -1,0 +1,79 @@
+{
+  "moves": {
+    "templates/notice_board/admin_list.html": {
+      "about": "관리자 공지 목록.",
+      "from": [
+        "templates/admin/notices/list.html"
+      ]
+    },
+    "templates/notice_board/admin_status.html": {
+      "about": "공지 하나를 누가 확인했는지 보는 화면.",
+      "from": [
+        "templates/admin/notices/status.html"
+      ]
+    },
+    "frontend/notice_board/admin/parts.ts": {
+      "about": "관리자 공지 화면들이 함께 쓰는 조각.",
+      "from": [
+        "static/js/admin/notices-list.js:el",
+        "static/js/admin/notices-list.js:message as showMessage",
+        "static/js/admin/notices-list.js:requestJson as ask",
+        "static/js/admin/notices-list.js:shortTime"
+      ]
+    },
+    "frontend/notice_board/admin/row.ts": {
+      "about": "공지 목록의 한 줄.",
+      "from": [
+        "static/js/admin/notices-list.js:MODE_LABELS",
+        "static/js/admin/notices-list.js:toDate",
+        "static/js/admin/notices-list.js:stateOf",
+        "static/js/admin/notices-list.js:audienceChips",
+        "static/js/admin/notices-list.js:periodText",
+        "static/js/admin/notices-list.js:link",
+        "static/js/admin/notices-list.js:renderRow as drawRow"
+      ]
+    },
+    "frontend/notice_board/admin/list.ts": {
+      "about": "관리자 공지 목록. 줄을 그리고, 물어본 뒤에 지운다.",
+      "from": [
+        "static/js/admin/notices-list.js:render as ListScreen.draw",
+        "static/js/admin/notices-list.js:load as ListScreen.load",
+        "static/js/admin/notices-list.js:onDelete as ListScreen.remove"
+      ]
+    },
+    "frontend/notice_board/admin/status.ts": {
+      "about": "공지 확인 현황. 받는 쪽마다 누가 확인했는지 보인다.",
+      "from": [
+        "static/js/admin/notices-status.js:clearMessage as StatusScreen.hideMessage",
+        "static/js/admin/notices-status.js:num",
+        "static/js/admin/notices-status.js:renderSummary as StatusScreen.drawSummary",
+        "static/js/admin/notices-status.js:personRow as drawPerson",
+        "static/js/admin/notices-status.js:renderPeople as StatusScreen.drawPeople",
+        "static/js/admin/notices-status.js:selectTab as StatusScreen.selectTab",
+        "static/js/admin/notices-status.js:load as StatusScreen.load"
+      ]
+    },
+    "frontend/notice_board/admin/list.css": {
+      "about": "관리자 공지 화면들이 함께 쓰는 모양과, 목록 · 확인 현황의 모양.",
+      "from": [
+        "static/css/contexts/admin/notices.css:6-73",
+        "static/css/contexts/admin/notices.css:87-93",
+        "static/css/contexts/admin/notices.css:.foms-notice-empty",
+        "static/css/contexts/admin/notices.css:272-371"
+      ]
+    }
+  },
+  "assets": {
+    "css/contexts/admin/notices.css": "dist/notice-board-admin.css",
+    "js/admin/notices-list.js": "dist/notice-board-admin.js",
+    "js/admin/notices-status.js": "dist/notice-board-admin.js"
+  },
+  "loads": {
+    "old": [
+      "static/css/contexts/admin/notices.css"
+    ],
+    "new": [
+      "frontend/notice_board/admin/main.css"
+    ]
+  }
+}

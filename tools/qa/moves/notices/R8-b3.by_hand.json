@@ -1,0 +1,18 @@
+{
+  "templates/partials/shared/notice_popup.html": {
+    "why": "사진 창과 공지 창 스크립트 셋을 한 파일로 묶어 같은 자리에서 한 번 싣는다. 창의 글자와 구조는 같다.",
+    "test": "tests/frontend/notice_board/popup.test.ts::사진 창을 열었다 닫아도 공지 창은 그대로다"
+  },
+  "bindPopup": {
+    "why": "95줄짜리 함수를 창 하나를 맡는 NoticePopup 으로 나눴다. 순서, 초점, 막는 키, 보내는 요청은 전과 같다.",
+    "test": "tests/frontend/notice_board/popup.test.ts::확인을 누르면 서버가 준 다음 공지로 넘어가고, 다 보면 닫는다"
+  },
+  "bindList": {
+    "why": "펼친 공지인지 보는 일, 읽음으로 남기는 일, 화면을 고치는 일을 나눴다. 남기지 못하면 다음에 펼칠 때 다시 보내는 것도 전과 같다.",
+    "test": "tests/frontend/notice_board/list.test.ts::안 읽은 공지를 펼치면 한 번만 남기고 점과 수를 고친다"
+  },
+  "static/css/components/foms-notice.css:1-343": {
+    "why": "숨김 규칙 둘에서 !important 를 뗐다. [hidden] 이 붙은 선택자가 보이게 하는 규칙보다 세서 그대로 숨는다.",
+    "test": "tests/frontend/notice_board/notice_styles.test.ts::숨긴 창과 안 읽음 수는 보이지 않는다"
+  }
+}

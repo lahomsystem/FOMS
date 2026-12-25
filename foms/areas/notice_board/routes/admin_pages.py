@@ -79,7 +79,7 @@ def notice_form_state(notice: Any) -> dict[str, Any]:
 @role_required(ADMIN_ROLES)
 def notices_list():
     """공지 목록(값은 스크립트가 ``GET /api/admin/notices`` 로 읽는다)."""
-    return render_template("admin/notices/list.html", api_base=API_BASE, page_base=PAGE_BASE)
+    return render_template("notice_board/admin_list.html", api_base=API_BASE, page_base=PAGE_BASE)
 
 
 @login_required
@@ -109,7 +109,7 @@ def notice_status(notice_id: int):
     title = notice.title or ""
     label = audience_label(notice)
     get_db().rollback()
-    return render_template("admin/notices/status.html", api_base=API_BASE, page_base=PAGE_BASE,
+    return render_template("notice_board/admin_status.html", api_base=API_BASE, page_base=PAGE_BASE,
                            notice_id=notice_id, notice_title=title, audience_label=label)
 
 

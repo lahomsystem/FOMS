@@ -1,4 +1,5 @@
 {
   "shared": { "notice-board": "main.ts" },
-  "styles": { "notice-board.css": "main.css" }
+  "screens": { "notice-board-admin": "admin/main.ts" },
+  "styles": { "notice-board.css": "main.css", "notice-board-admin.css": "admin/main.css" }
 }

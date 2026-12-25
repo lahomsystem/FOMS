@@ -99,7 +99,7 @@
   </div>
 </div>
 {#- 공지 확인 창(사용자 결정 #7 — layout_scripts.html 과 같은 조각). 로그인 · 본사 계정만 싣는 판정은 조각 안에 있다. -#}
-{% include "partials/shared/notice_popup.html" %}
+{% if area_is_new('notice_board') %}{% include 'notice_board/popup.html' %}{% else %}{% include "partials/shared/notice_popup.html" %}{% endif %}
 {% block scripts %}{% endblock %}
 {%- if false %}{% block page_sub %}{% endblock %}{% endif %}
 </body>

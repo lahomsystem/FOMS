@@ -89,7 +89,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
 <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
 {# FOMS 공지 창(가운데 흰 창, 확인으로만 닫힘) · 메뉴 안 읽음 수 — 긴급 빨간 창과 다른 것. 설계서 2026-11-02-foms-notices §5. #}
-{% include 'partials/shared/notice_popup.html' %}
+{% if area_is_new('notice_board') %}{% include 'notice_board/popup.html' %}{% else %}{% include 'partials/shared/notice_popup.html' %}{% endif %}
 <script type="module" src="{{ asset_url('dist/overlay-fab.js') }}"></script>
 {% if flag_my_tasks %}{% include 'my_tasks/shell.html' %}{% endif %}
 {# 당일 실측 확인창 재조회는 영업(MEASURE 표기 포함)만 — 수신자 규칙 recipients.expand_team_codes('SALES'). #}
