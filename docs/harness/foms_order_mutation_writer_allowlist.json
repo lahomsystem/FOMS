@@ -283,6 +283,66 @@
       "classification": "CANONICAL",
       "owner": "CLEAN-CORE",
       "reason": "새 코드 구역이 함께 쓰는 editing — 주문 문서의 깊은 복사 · 재대입 · flag_modified 를 한곳에 모았다. REV-00 execute_order_mutation(정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 쓰고 커밋하지 않는다. 잠그지 않고 쓰는 파일은 test_rev_99.py 의 test_editing_is_only_used_where_the_order_is_locked 가 막는다."
+    },
+    {
+      "path": "foms/areas/order_changes/service/field_restore.py",
+      "classification": "CANONICAL",
+      "owner": "RESTORE-GUI-01",
+      "reason": "foms/services/orders/field_restore.py 를 글자 그대로 옮긴 새 자리. 필드 단위 복원 정본 mutator — REV-00 route(api/events field-changes restore) 의 execute_order_mutation callback 안에서 structured_data 를 원자 변경한다. 경로는 RESTORABLE_PATHS 화이트리스트로 고정이며 요청이 target 을 지정할 수 없다."
+    },
+    {
+      "path": "foms/areas/order_detail/service/call_log.py",
+      "classification": "CANONICAL",
+      "owner": "CALL-LOG-01",
+      "reason": "foms/api/orders/call_log.py 를 글자 그대로 옮긴 새 자리. 통화 로그 append 를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/order_rules/service/construction_note.py",
+      "classification": "CANONICAL",
+      "owner": "GRAFT-T7",
+      "reason": "foms/services/orders/construction_note.py 를 글자 그대로 옮긴 새 자리. 시공 메모 한 줄 더하기(add_construction_note — 설계서 2026-11-14-foms-graft 3.3) — 실행기가 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 깊은 복사 · 재대입 · flag_modified 는 execute_single_order_write 콜백(→ REV-00 execute_order_mutation, version bump + receipt) 안에서만 한다."
+    },
+    {
+      "path": "foms/areas/order_rules/service/items_construction_gate.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-E2",
+      "reason": "foms/services/orders/items_construction_gate.py 를 글자 그대로 옮긴 새 자리. CS · 완료 문지기의 '남은 제품도 시공 끝으로 찍고 넘기기'(close_remaining_items — 설계서 2026-11-21-item-construction-done N4). 강제 단계 변경 apply_stage_override 가 REV-00 execute_order_mutation 콜백 안에서, 또는 CS 완료 정본 complete_order_as_cs 가 행을 FOR UPDATE 로 다시 읽은 뒤 같은 거래의 transition_order(version bump + receipt) 바로 앞에서만 부른다. structured_data 깊은 복사 · 재대입 · flag_modified 로만 쓰고 커밋하지 않는다."
+    },
+    {
+      "path": "foms/areas/order_rules/service/mutation.py",
+      "classification": "CANONICAL",
+      "owner": "REV-00",
+      "reason": "foms/services/orders/revision.py 를 글자 그대로 옮긴 새 자리. REV-00 정본 helper. execute_order_mutation 이 If-Match 검증·FOR UPDATE 직렬화·mutation_version bump·idempotency receipt 를 소유한다. 모든 canonical order mutation 의 유일한 버전 write 경로."
+    },
+    {
+      "path": "foms/areas/order_rules/service/stage_override.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY-01",
+      "reason": "foms/services/orders/stage_override.py 를 글자 그대로 옮긴 새 자리. 관리자 stage override 정본 mutator — REV-00 route(api/orders/stage_override) 의 execute_order_mutation callback 안에서 structured_data 를 원자 변경한다(STATE-GUARD-01 CANONICAL 과 동일 파일)."
+    },
+    {
+      "path": "foms/areas/order_rules/service/transition.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CORE-00",
+      "reason": "foms/services/orders/order_transition_service.py 를 글자 그대로 옮긴 새 자리. 다축 전이 정본 엔진. execute_order_mutation 경유로 workflow.stage/structured_data 를 원자 변경하며 하류 transition_order 호출자에 version/If-Match 계약을 전달한다."
+    },
+    {
+      "path": "foms/areas/order_save/routes/put.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-01",
+      "reason": "foms/api/erp_orders_structured.py 를 글자 그대로 옮긴 새 자리. ERP 구조화 폼 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump + receipt 로 수행한다."
+    },
+    {
+      "path": "foms/areas/order_stage/service/item_done_undo.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-02",
+      "reason": "foms/api/orders/item_construction_done.py 를 글자 그대로 옮긴 새 자리. 제품 '시공 끝' 되돌리기를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/order_trash/service/soft_delete.py",
+      "classification": "CANONICAL",
+      "owner": "DELETE-CORE-00",
+      "reason": "foms/services/orders/soft_delete.py 를 글자 그대로 옮긴 새 자리. soft-delete/restore 를 REV-00 execute_order_mutation 경유로 수행(version bump + receipt)."
     }
   ]
 }

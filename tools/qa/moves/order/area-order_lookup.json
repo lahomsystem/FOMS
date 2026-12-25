@@ -62,51 +62,6 @@
         "foms/services/orders/open_order_lookup.py:_construction_dates"
       ]
     },
-    "foms/areas/order_lookup/routes/blueprint.py": {
-      "about": "주문에 붙은 도면 한 장을 올리고 읽고 지우는 주소.",
-      "from": [
-        "foms/api/erp_orders_blueprint.py:logger",
-        "foms/api/erp_orders_blueprint.py:_TICKET_CATEGORY",
-        "foms/api/erp_orders_blueprint.py:_POLICY",
-        "foms/api/erp_orders_blueprint.py:_GENERIC_ERROR",
-        "foms/api/erp_orders_blueprint.py:_current_user",
-        "foms/api/erp_orders_blueprint.py:_err",
-        "foms/api/erp_orders_blueprint.py:_require_policy",
-        "foms/api/erp_orders_blueprint.py:api_upload_blueprint",
-        "foms/api/erp_orders_blueprint.py:api_blueprint_complete",
-        "foms/api/erp_orders_blueprint.py:api_get_blueprint",
-        "foms/api/erp_orders_blueprint.py:api_delete_blueprint",
-        "foms/api/erp_orders_blueprint.py:_content_type"
-      ]
-    },
-    "foms/areas/order_lookup/service/blueprint.py": {
-      "about": "주문에 붙은 도면 한 장을 적고 지운다.",
-      "from": [
-        "foms/services/orders/blueprint_projection.py:BLUEPRINT_KEY",
-        "foms/services/orders/blueprint_projection.py:CURRENT_SUBKEY",
-        "foms/services/orders/blueprint_projection.py:VIEW_URL_PREFIX",
-        "foms/services/orders/blueprint_projection.py:EVENT_SET",
-        "foms/services/orders/blueprint_projection.py:EVENT_REPLACED",
-        "foms/services/orders/blueprint_projection.py:EVENT_DELETED",
-        "foms/services/orders/blueprint_projection.py:PROVENANCE_TICKET",
-        "foms/services/orders/blueprint_projection.py:PROVENANCE_BACKFILL",
-        "foms/services/orders/blueprint_projection.py:STORAGE_DELETE",
-        "foms/services/orders/blueprint_projection.py:get_current_blueprint",
-        "foms/services/orders/blueprint_projection.py:_view_url",
-        "foms/services/orders/blueprint_projection.py:derive_object_key",
-        "foms/services/orders/blueprint_projection.py:_write_current",
-        "foms/services/orders/blueprint_projection.py:_enqueue_storage_delete",
-        "foms/services/orders/blueprint_projection.py:set_current_blueprint",
-        "foms/services/orders/blueprint_projection.py:clear_current_blueprint"
-      ]
-    },
-    "foms/areas/order_lookup/queries/blueprint.py": {
-      "about": "주문에 붙은 도면 한 장을 적고 지운다 — DB 를 읽고 쓰는 곳.",
-      "from": [
-        "foms/services/orders/blueprint_projection.py:_new_event",
-        "foms/services/orders/blueprint_projection.py:_remove_attachment"
-      ]
-    },
     "foms/areas/order_lookup/routes/storage.py": {
       "about": "수납장 현황 화면과 칸을 고치는 주소.",
       "from": [

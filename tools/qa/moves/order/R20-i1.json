@@ -302,6 +302,40 @@
         "foms/services/erp_actions/views.py:_card_seconds",
         "foms/services/erp_actions/views.py:approval_rate"
       ]
+    },
+    "foms/areas/order_inbox/service/notify.py": {
+      "about": "새 제안을 받아들일 사람에게 폰 알림을 만든다.",
+      "from": [
+        "foms/services/erp_actions/notify.py:logger",
+        "foms/services/erp_actions/notify.py:MAX_RECIPIENTS",
+        "foms/services/erp_actions/notify.py:ADMIN_ROLE",
+        "foms/services/erp_actions/notify.py:PENDING_KEY",
+        "foms/services/erp_actions/notify.py:_deciders",
+        "foms/services/erp_actions/notify.py:_team_ids",
+        "foms/services/erp_actions/notify.py:_in_order",
+        "foms/services/erp_actions/notify.py:recipients",
+        "foms/services/erp_actions/notify.py:_notify_one",
+        "foms/services/erp_actions/notify.py:proposal_created"
+      ]
+    },
+    "foms/areas/order_inbox/queries/notify.py": {
+      "about": "제안 알림을 받을 사람을 읽는다 — DB 를 읽는 곳.",
+      "from": [
+        "foms/services/erp_actions/notify.py:_users"
+      ]
+    },
+    "foms/areas/order_inbox/service/notice_retry.py": {
+      "about": "시공일 안내가 못 나갔을 때 다시 보내자는 제안을 남긴다.",
+      "from": [
+        "foms/services/erp_actions/notice_retry.py:logger",
+        "foms/services/erp_actions/notice_retry.py:ACTION",
+        "foms/services/erp_actions/notice_retry.py:PROPOSER",
+        "foms/services/erp_actions/notice_retry.py:REASON",
+        "foms/services/erp_actions/notice_retry.py:_LEFT",
+        "foms/services/erp_actions/notice_retry.py:wanted",
+        "foms/services/erp_actions/notice_retry.py:_open_one",
+        "foms/services/erp_actions/notice_retry.py:leave"
+      ]
     }
   },
   "keep_calling": {

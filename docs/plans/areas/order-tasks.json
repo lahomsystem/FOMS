@@ -190,7 +190,8 @@
     "foms/api/orders/*.py",
     "foms/web/orders/*.py",
     "docs/harness/foms_order_mutation_writer_allowlist.json",
-    "tests/domains/test_rev_99.py"
+    "tests/domains/test_rev_99.py",
+    "foms/services/erp_policy.py"
    ],
    "new_files": [
     "foms/areas/order_*/routes/*.py",
@@ -1440,7 +1441,7 @@
     "R20-p1",
     "R20-p2"
    ],
-   "old_lines": 1865,
+   "old_lines": 2139,
    "by_hand": 0,
    "old_files": [
     "foms/api/erp_actions.py",
@@ -1451,7 +1452,9 @@
     "foms/services/erp_actions/preview.py",
     "foms/services/erp_actions/registry.py",
     "foms/services/erp_actions/runners.py",
-    "foms/services/erp_actions/views.py"
+    "foms/services/erp_actions/views.py",
+    "foms/services/erp_actions/notify.py",
+    "foms/services/erp_actions/notice_retry.py"
    ],
    "new_files": [
     "foms/areas/order_inbox/routes/api.py",
@@ -1466,7 +1469,10 @@
     "foms/areas/order_inbox/service/registry.py",
     "foms/areas/order_inbox/service/runners.py",
     "foms/areas/order_inbox/service/views.py",
-    "foms/areas/order_inbox/queries/views.py"
+    "foms/areas/order_inbox/queries/views.py",
+    "foms/areas/order_inbox/service/notify.py",
+    "foms/areas/order_inbox/queries/notify.py",
+    "foms/areas/order_inbox/service/notice_retry.py"
    ],
    "worker": "fixer",
    "model": "sonnet",
@@ -1482,7 +1488,8 @@
    "watch": [
     "badge 주소는 아주 많이 쓰인다",
     "ACTIONS 등록부와 ActionShapeError 는 다섯 구역이 빌려 쓴다. 사본을 두 벌 채우지 않는다(옛 이름으로 부른다)",
-    "로그인과 권한을 보는 차례를 그대로 둔다"
+    "로그인과 권한을 보는 차례를 그대로 둔다",
+    "notify.py 의 세션 듣개 둘과 _send_pending 은 옮기지 않는다. 옛 파일이 같은 PENDING_KEY 로 한 번만 보낸다"
    ]
   },
   {
@@ -1521,7 +1528,7 @@
   },
   {
    "id": "R20-k1",
-   "title": "주문 찾기: 가까운 주문 · 고객 이름으로 열린 주문 · 달력용 주문 목록 · 도면 파일 칸 주소 넷",
+   "title": "주문 찾기: 가까운 주문 · 고객 이름으로 열린 주문 · 달력용 주문 목록",
    "depends": [
     "R20-m0",
     "R20-p1",
@@ -1534,9 +1541,7 @@
     "foms/api/orders/nearby.py",
     "foms/api/orders/calendar.py",
     "foms/api/orders/open_for_customer.py",
-    "foms/services/orders/open_order_lookup.py",
-    "foms/api/erp_orders_blueprint.py",
-    "foms/services/orders/blueprint_projection.py"
+    "foms/services/orders/open_order_lookup.py"
    ],
    "new_files": [
     "foms/areas/order_lookup/routes/api.py",
@@ -1544,10 +1549,7 @@
     "foms/areas/order_lookup/service/calendar.py",
     "foms/areas/order_lookup/service/open_for_customer.py",
     "foms/areas/order_lookup/service/open_orders.py",
-    "foms/areas/order_lookup/queries/open_orders.py",
-    "foms/areas/order_lookup/routes/blueprint.py",
-    "foms/areas/order_lookup/service/blueprint.py",
-    "foms/areas/order_lookup/queries/blueprint.py"
+    "foms/areas/order_lookup/queries/open_orders.py"
    ],
    "worker": "fixer",
    "model": "sonnet",
@@ -1561,8 +1563,7 @@
     "python -X utf8 tools/qa/in_step.py 어긋난 것 0(그사이 옛 파일이 바뀌었으면 그대로 옮긴 함수는 copy 로 다시 옮기고, 손본 함수는 같은 고침을 넣은 뒤 seen 으로 적는다)"
    ],
    "watch": [
-    "가까운 주문은 카카오 주소 찾기를 부른다. 견주기 서버가 받아 적기만 한다",
-    "도면 파일 칸 주소 넷은 도면 구역이 가져가겠다면 표에서 두 줄만 뺀다"
+    "가까운 주문은 카카오 주소 찾기를 부른다. 견주기 서버가 받아 적기만 한다"
    ]
   },
   {
@@ -1625,8 +1626,7 @@
     "foms/services/orders/delete_retention.py",
     "foms/services/orders/erp_flat_artifact.py",
     "foms/services/orders/erp_flat_backfill.py",
-    "foms/services/orders/erp_flat_audit.py",
-    "foms/services/orders/blueprint_projection.py"
+    "foms/services/orders/erp_flat_audit.py"
    ],
    "new_files": [
     "foms/areas/order_upkeep/service/retention_plan.py",
@@ -1634,9 +1634,7 @@
     "foms/areas/order_upkeep/service/retention_apply.py",
     "foms/areas/order_upkeep/service/flat_artifact.py",
     "foms/areas/order_upkeep/service/flat_backfill.py",
-    "foms/areas/order_upkeep/service/flat_audit.py",
-    "foms/areas/order_upkeep/queries/blueprint_backfill.py",
-    "foms/areas/order_upkeep/service/blueprint_backfill.py"
+    "foms/areas/order_upkeep/service/flat_audit.py"
    ],
    "worker": "fixer",
    "model": "opus",
@@ -2161,7 +2159,8 @@
     "templates/orders/partials/erp_channel_push_picker_modal.html",
     "templates/orders/partials/erp_channel_push_resend_modal.html",
     "static/js/orders/erp-as-drawing-panel.js",
-    "templates/orders/partials/erp_partner_requested_construction.html"
+    "templates/orders/partials/erp_partner_requested_construction.html",
+    "static/css/orders/erp-construction-only.css"
    ],
    "new_files": [
     "templates/order_edit/parts/*.html",
@@ -2505,7 +2504,7 @@
   },
   {
    "id": "R20-w1",
-   "title": "밤 작업과 운영 도구의 몸을 옛 자리에서 걷어 낸다(맨 마지막, 스위치 없음): order_upkeep 로 옮긴 옛 파일 다섯을 tools/qa/leave_names.py 로 이름만 남긴다. 밤 작업과 운영 도구(tools/ops)는 옛 이름을 그대로 부르고, 도는 코드는 새 자리 한 벌이 된다",
+   "title": "밤 작업과 운영 도구의 몸을 옛 자리에서 걷어 낸다(맨 마지막, 스위치 없음): order_upkeep 로 옮긴 옛 파일 넷을 tools/qa/leave_names.py 로 이름만 남긴다. 밤 작업과 운영 도구(tools/ops)는 옛 이름을 그대로 부르고, 도는 코드는 새 자리 한 벌이 된다",
    "depends": [
     "R20-u1",
     "R20-y1",
@@ -2517,15 +2516,13 @@
     "foms/services/orders/delete_retention.py",
     "foms/services/orders/erp_flat_artifact.py",
     "foms/services/orders/erp_flat_backfill.py",
-    "foms/services/orders/erp_flat_audit.py",
-    "foms/services/orders/blueprint_projection.py"
+    "foms/services/orders/erp_flat_audit.py"
    ],
    "new_files": [
     "foms/services/orders/delete_retention.py(이름만 남긴다)",
     "foms/services/orders/erp_flat_artifact.py(이름만 남긴다)",
     "foms/services/orders/erp_flat_backfill.py(이름만 남긴다)",
-    "foms/services/orders/erp_flat_audit.py(이름만 남긴다)",
-    "foms/services/orders/blueprint_projection.py(이름만 남긴다)"
+    "foms/services/orders/erp_flat_audit.py(이름만 남긴다)"
    ],
    "worker": "fixer",
    "model": "opus",

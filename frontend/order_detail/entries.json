@@ -1,0 +1,3 @@
+{
+  "screens": { "order-detail": "main.ts" }
+}
