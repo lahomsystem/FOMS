@@ -1,8 +1,8 @@
 """옮길 표마다 옛 코드와 새 코드를 견주고, 달라진 것마다 까닭과 시험이 적혀 있는지 본다.
 
-    python -X utf8 tools/qa/moved_same.py <구역 폴더> [<구역 폴더> …] --kind py|ts [--tables <옮길 표 폴더>]
+    python -X utf8 tools/qa/moved_same.py <구역 폴더> [<구역 폴더> …] --kind py|ts|html|css [--tables <옮길 표 폴더>]
 
-견주는 일은 same_code.py(py)와 same_script.mjs(ts)가 한다. 여기서는 그 구역의 새 파일이 적힌 표를 찾아 하나씩 견주게 한다.
+견주는 일은 same_code.py(py) · same_script.mjs(ts) · same_template.py(html) · same_css.py(css)가 한다. 여기서는 그 구역의 새 파일이 적힌 표를 찾아 하나씩 견주게 한다.
 ``--tables`` 를 안 적으면 ``tools/qa/moves/`` 의 폴더를 모두 뒤진다. foms/core 와 frontend/shell 의 표는 구역 이름을 ``core`` 로 적는다.
 
 사람이 새로 쓴 함수는 표 옆의 ``<표 이름>.by_hand.json`` 에 까닭과, 옛것과 같은 답을 내는지 보는 시험을 적는다.
@@ -10,6 +10,7 @@
 옛 이름은 표에 적은 대로 쓴다. 같은 이름이 여럿이면 ``파일:이름`` 이나 ``이름@줄`` 로 적는다.
 
 까닭이 있어야 하는 것: '다름' · '없어짐' · 몸은 같아도 부르는 것이 달라진 것. 그 까닭이 표의 다른 줄에 있으면 그 줄에만 적으면 된다.
+템플릿과 CSS 는 까닭을 적어도 봐주지 않는다. '다름' 과 '없어짐' 이 하나도 없어야 한다.
 새 파일이 하나도 없는 표와, 줄이 모두 더 작은 표들에 있는 합본은 견주지 않는다.
 
 종료 코드: 0 모두 같거나 까닭이 있음 · 1 까닭이 모자라거나 표가 틀림 · 2 쓰는 법이 틀림.
@@ -17,6 +18,8 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -28,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.qa import same_code  # noqa: E402
+from tools.qa import same_code, same_css, same_template  # noqa: E402
 from tools.qa.code_tree import Tree  # noqa: E402
 from tools.qa.move_table import TableError, read_table  # noqa: E402
 
@@ -36,10 +39,14 @@ MOVES = "tools/qa/moves"
 BY_HAND = ".by_hand.json"
 #: area_gate.py 가 로그에서 골라 표 아래에 다시 보여 주는 줄.
 NOTE = "[알림] "
-SUFFIXES = {"py": (".py",), "ts": (".ts", ".tsx")}
+SUFFIXES = {"py": (".py",), "ts": (".ts", ".tsx"), "html": (".html",), "css": (".css",)}
+SHEETS = {"html": same_template.main, "css": same_css.main}
 SAME_SCRIPT = Path(__file__).with_name("same_script.mjs")
 SCRIPT_PAIR = re.compile(r"  \[(?P<verdict>[^\]]+)\] (?P<path>\S+):(?P<line>\d+) (?P<name>.+) → (?P<new>\S+):\d+ .+")
 SCRIPT_GONE = re.compile(r"  \[없어짐\] (?P<path>\S+?):(?P<name>.+) → (?P<new>\S+) 에 .+")
+SHEET_PAIR = re.compile(r"\[(?P<verdict>[^\]]+)\] (?P<old>.+) → (?P<new>\S+)")
+#: 화면이 달라질 수도 있어 사람이 한 번 볼 판정.
+LOOK_AGAIN = ("차례만 다름", "빈칸만 다름")
 UNPROVEN_CALL = "(같은 일을 하는지 직접 본다)"
 
 
@@ -80,7 +87,7 @@ class Judged:
 
 def folders_of(area: str) -> tuple[str, ...]:
     """구역의 새 코드가 있는 자리."""
-    return ("foms/core/", "frontend/shell/") if area == "core" else (f"foms/areas/{area}/", f"frontend/{area}/")
+    return ("foms/core/", "frontend/shell/") if area == "core" else (f"foms/areas/{area}/", f"frontend/{area}/", f"templates/{area}/")
 
 
 def tables_of(areas: list[str], kind: str, root: Path, folder: Path | None = None) -> list[MoveTable]:
@@ -171,6 +178,25 @@ def read_script_report(text: str) -> list[Judged]:
     return found
 
 
+def unlike_sheets(table: MoveTable, kind: str, areas: list[str], root: Path) -> list[str]:
+    """템플릿이나 CSS 표 하나를 견주고, 옛것과 다른 것을 준다. 견주는 도구는 다른 것이 있어도 0 으로 끝나서 적은 글을 읽는다.
+
+    Raises:
+        TableError: 표가 틀려 견주지 못했다.
+    """
+    places, said = tuple(place for area in areas for place in folders_of(area)), io.StringIO()
+    with contextlib.redirect_stdout(said):
+        failed = SHEETS[kind]([str(table.path.resolve())], root)
+    if failed:
+        raise TableError(said.getvalue().strip())
+    print(said.getvalue())
+    pairs = [pair for line in said.getvalue().splitlines() if (pair := SHEET_PAIR.fullmatch(line)) and pair["new"].startswith(places)]
+    for pair in pairs:
+        if pair["verdict"] in LOOK_AGAIN:
+            print(f"{NOTE}한 번 볼 것: {pair[0]}")
+    return [pair[0] for pair in pairs if pair["verdict"] in (same_code.DIFFERENT, same_code.GONE)]
+
+
 # 까닭
 
 
@@ -228,6 +254,8 @@ def look(table: MoveTable, kind: str, areas: list[str], root: Path) -> list[str]
     """표 하나를 견주고, 모자란 것을 준다."""
     print(f"== {table.path.parent.name}/{table.path.name}", flush=True)
     try:
+        if kind in SHEETS:
+            return [f"{table.path.name}: {line}" for line in unlike_sheets(table, kind, areas, root)]
         reasons = read_reasons(table.path)
         judged = (judge_python if kind == "py" else judge_script)(table.path.resolve(), root)
     except TableError as err:

@@ -17,6 +17,8 @@ from tools.qa.same_code import CALLS, Judge
 
 TOOLS = Path(__file__).resolve().parent
 SCRIPTS = (".ts", ".js", ".mjs")
+#: 여기서 견주지 않는 새 파일. same_template.py 와 same_css.py 가 견준다. 그 옛 파일이 바뀌면 다른 옛 파일처럼 알린다.
+SHEETS = (".html", ".css")
 #: 새 화면 스크립트가 사는 곳. 여기서 옮긴 줄은 옛 코드가 아니라서 보지 않는다. in_step_script.mjs 의 NEW_SCRIPTS 와 같다.
 NEW_SCRIPTS = "frontend/"
 #: 새 코드가 사는 곳. 여기에 구역마다 ``templates/<새 구역 폴더>/`` 가 더해진다.
@@ -71,6 +73,11 @@ class TableFile:
     def scripts(self) -> list[str]:
         """이 표에 나오는 옛 · 새 화면 스크립트."""
         return [*dict.fromkeys([*self.sources(*SCRIPTS).values(), *(new for new in self.moves if new.endswith(SCRIPTS))])]
+
+    @property
+    def compared(self) -> set[str]:
+        """이미 있는 새 파일 가운데 여기서 견주는 것."""
+        return {new for new in self.moves if not new.endswith(SHEETS)}
 
     @property
     def lines(self) -> set[tuple[str, str]]:

@@ -7,6 +7,8 @@
     clean_area   깨끗한 코드의 기준
     same_code    옮긴 파이썬이 옛것과 같은가. 다르면 까닭과 시험이 적혀 있는가(적는 법은 moved_same.py 맨 위)
     same_script  옮긴 화면 스크립트도 마찬가지로
+    same_template  옮긴 템플릿이 옛것과 같은가. '다름' 이나 '없어짐' 이 있으면 실패다
+    same_css     옮긴 CSS 도 마찬가지로
     in_step      옛 코드만 고치고 새 코드는 안 고친 곳이 없는가
     ruff         파이썬 문법과 안 쓰는 이름
     npm_check    타입 검사
@@ -43,7 +45,7 @@ PASSED, FAILED, NO_TOOL, SKIPPED = "통과", "실패", "도구 없음", "건너�
 #: 앞 묶음이 끝나야 다음 묶음을 돌린다. 시험은 npm_build 가 만든 묶음을 읽고, 견주기는 컴퓨터를 혼자 쓴다.
 #: smoke 를 area_tests 와 함께 돌리면 큰 시험의 줄 서기에서 서로를 기다리기만 한다.
 STAGES = (
-    ("clean_area", "same_code", "same_script", "in_step", "ruff", "npm_check", "npm_build"),
+    ("clean_area", "same_code", "same_script", "same_template", "same_css", "in_step", "ruff", "npm_check", "npm_build"),
     ("npm_test", "area_tests", "new_areas"),
     ("smoke",),
     ("compare",),
@@ -77,6 +79,8 @@ def commands(areas: list[str], tables: Path | None, out: Path) -> dict[str, tupl
         "clean_area": ((*python, "tools/qa/clean_area.py", *areas),),
         "same_code": ((*same, "py"),),
         "same_script": ((*same, "ts"),),
+        "same_template": ((*same, "html"),),
+        "same_css": ((*same, "css"),),
         "in_step": ((*python, "tools/qa/in_step.py"),),
         "ruff": ((*python, "-m", "ruff", "check", "."),),
         "npm_check": (("npm", "run", "check"),),

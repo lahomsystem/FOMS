@@ -43,7 +43,7 @@ def test_all_passing_checks_exit_zero(gate: Gate, capsys: Said) -> None:
     assert gate.run("--only", "clean_area,ruff") == 0
     assert gate.log("clean_area")[-1] == "모두 지킴 sample"
     said = capsys.readouterr().out.splitlines()
-    assert said[-1] == "통과 2 · 실패 0 · 도구 없음 0 · 건너뜀 10"
+    assert said[-1] == "통과 2 · 실패 0 · 도구 없음 0 · 건너뜀 12"
 
 
 def test_one_really_failing_check_fails_the_gate_and_the_rest_still_run(gate: Gate, capsys: Said) -> None:
@@ -119,3 +119,15 @@ def test_wrong_use_is_told_apart_from_failure(gate: Gate, capsys: Said, words: l
     assert gate.run(*words) == 2
     assert said in capsys.readouterr().out
     assert not gate.out.exists()
+
+
+@pytest.mark.parametrize(("name", "kind"), [("same_template", "html"), ("same_css", "css")])
+def test_sheets_are_checked_too(gate: Gate, name: str, kind: str) -> None:
+    gate.tool("tools/qa/moved_same.py", f"import sys\nsys.exit(sys.argv[-1] == '{kind}')\n")
+    assert gate.run("--only", "same_code,same_script") == 0
+    assert gate.run("--only", name) == 1
+
+
+def test_a_folder_with_only_sheets_is_a_table_folder(gate: Gate) -> None:
+    gate.tool("moves/S1.json", json.dumps({"moves": {"templates/sample/page.html": {"from": ["templates/old.html"]}}}))
+    assert gate.run("--only", "clean_area", "--tables", str(gate.root / "moves")) == 0

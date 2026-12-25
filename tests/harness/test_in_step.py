@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.moving_code import FILES, NEW, OLD
+from tests.support.moving_code import FILES, MOVES, NEW, OLD
 from tests.support.two_codes import FOLDER, SEEN, TABLE, TwoCodes
 from tools.qa import in_step, in_step_now
 
@@ -405,3 +405,25 @@ def test_scripts_without_node_are_told(scripts: TwoCodes, monkeypatch: pytest.Mo
     scripts.change(JS, "count > LIMIT", "count >= LIMIT")
     assert scripts.run() == 1
     assert "npm ci" in capsys.readouterr().out
+
+
+# 템플릿과 CSS 가 함께 적힌 표
+
+
+def test_sheets_in_a_table_are_passed_over(tmp_path: Path) -> None:
+    """템플릿과 CSS 는 다른 도구가 견준다. 여기서는 새 파일이 생겼다고 되풀이해 알리지 않고, 파이썬 줄은 그대로 견준다."""
+    page, style = "templates/sample/page.html", "frontend/sample/css/page.css"
+    olds = {"templates/old.html": "<b>{{ rows }}</b>\n", "static/css/old.css": ".row { color: red; }\n"}
+    moves = {**MOVES, page: {"from": ["templates/old.html"]}, style: {"from": ["static/css/old.css"]}}
+    made = TwoCodes(tmp_path, {**FILES, **olds}, {"moves": moves})
+    made.move()
+    made.write(page, olds["templates/old.html"])
+    made.write(style, olds["static/css/old.css"])
+    made.git("add", ".")
+    assert made.run() == 0
+    assert made.run("seen", FOLDER) == 0
+    assert made.run() == 0
+    made.write(page, "<i>{{ rows }}</i>\n")
+    assert made.run() == 0
+    made.change(OLD, *MORE)
+    assert made.gaps() == [MANY]

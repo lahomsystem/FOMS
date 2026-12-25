@@ -1,4 +1,7 @@
-"""무엇을 어디로 옮기는지 적은 표를 읽는다. 옮기는 도구와 견주는 도구가 같은 표를 쓴다. 쓰는 법은 move_code.py 맨 위에 있다."""
+"""무엇을 어디로 옮기는지 적은 표를 읽는다. 옮기는 도구와 견주는 도구가 같은 표를 쓴다. 쓰는 법은 move_code.py 맨 위에 있다.
+
+여기서는 파이썬 줄만 읽는다. 같은 표에 적은 템플릿은 move_template.py, CSS 는 move_css.py, 화면 스크립트는 move_script.mjs 가 읽는다.
+"""
 from __future__ import annotations
 
 import json
@@ -8,7 +11,7 @@ from pathlib import Path
 
 from tools.qa.code_tree import Tree
 
-KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators"}
+KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators", "assets", "loads", "leave", "screens"}
 
 
 @dataclass(frozen=True)

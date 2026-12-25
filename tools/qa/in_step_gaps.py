@@ -96,7 +96,7 @@ class AreaLook:
     def _is_settled(self, table: TableFile) -> bool:
         """장부에 적은 뒤로 표도, 견줄 때 읽은 파일도 그대로이고, 새 파일이 더 생기지 않았는가."""
         before = self.ledger.tables.get(table.name)
-        return bool(before) and before.text == self.repo.text_id(self._where(table)) and table.moves.keys() <= before.reads.keys() and all(
+        return bool(before) and before.text == self.repo.text_id(self._where(table)) and table.compared <= before.reads.keys() and all(
             self.repo.text_id(path) == text for path, text in before.reads.items())
 
     def _lost_tables(self) -> Iterator[Gap]:
@@ -134,7 +134,7 @@ class AreaLook:
             return
         found = [*self._lost(before, now, missing), *self._pairs(table, before, now), *self._rest(before, now)]
         yield from found
-        fresh = sorted(table.moves.keys() - before.reads.keys())
+        fresh = sorted(table.compared - before.reads.keys())
         if not found and fresh:
             yield Gap(table.name, f"새 파일이 생겼는데 아직 장부에 없습니다: {' · '.join(fresh)}", ("견줘 보니 옛 코드와 같습니다. 장부에 적으십시오.", self._seen(table.name)), only_ledger=True)
         elif not found and changed_scripts(self.repo, table, before):
