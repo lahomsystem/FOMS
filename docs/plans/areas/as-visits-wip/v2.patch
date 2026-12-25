@@ -1878,10 +1878,10 @@ index 000000000..c7d3095ca
 +    assert len(seen) == 2 and seen[0] == seen[1]
 diff --git a/tests/areas/as_visits/test_upload_anchor_same.py b/tests/areas/as_visits/test_upload_anchor_same.py
 new file mode 100644
-index 000000000..66a537f65
+index 000000000..d437fdd9f
 --- /dev/null
 +++ b/tests/areas/as_visits/test_upload_anchor_same.py
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,230 @@
 +"""AS 사진을 접수 줄로 옮기는 새 함수와 사진을 올릴 때 잡는 잠금이 옛 것과 같은지 본다."""
 +
 +from __future__ import annotations
@@ -2081,6 +2081,9 @@ index 000000000..66a537f65
 +    {"shipment": {"as_log": [line("r"), parked("p")]}}, {"shipment": {"as_log": [parked("p"), line("", "reception")]}},
 +    {"shipment": {"as_log": [line("r", round=1), parked("p", round=2), line("q", "memo", round=2)]}},
 +    {"shipment": {"as_log": [line("r", round=1), line("q", round=2, deleted=True), parked("p", round=1)]}},
++    # 해결하지 못한 방문이 있으면 다음 회차라, 앞 회차의 접수 줄은 보지 않는다.
++    {"shipment": {"as_log": [line("r", round=1), line("v", "verdict", round=1, verdict="unresolved")]}},
++    {"shipment": {"as_log": [line("v", "verdict", verdict="unresolved"), parked("p", round=2), line("r", round=1)]}},
 +])
 +def test_where_photos_belong(sd):
 +    seen = []

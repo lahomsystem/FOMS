@@ -1019,10 +1019,10 @@ index 000000000..7e6218cd5
 +    return None
 diff --git a/tests/areas/as_board/page_samples.py b/tests/areas/as_board/page_samples.py
 new file mode 100644
-index 000000000..a6c628140
+index 000000000..405802516
 --- /dev/null
 +++ b/tests/areas/as_board/page_samples.py
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,102 @@
 +"""AS 화면 시험이 함께 쓰는 도구. 같은 주소를 옛 코드와 새 코드에 보내고, 나온 것을 견줄 수 있는 꼴로 담는다."""
 +
 +from __future__ import annotations
@@ -1085,7 +1085,7 @@ index 000000000..a6c628140
 +
 +@pytest.fixture
 +def ask_both(app, client, monkeypatch):
-+    """``ask_both(주소)`` 는 (옛 코드에서 나온 것, 새 코드에서 나온 것)을 준다."""
++    """``ask_both(주소)`` 는 (옛 코드에서 나온 것, 새 코드에서 나온 것)을 준다. foms_shell 이 있으면 조각으로 부른다."""
 +    ran: list[str] = []
 +    for module, name in ((new_page, "read_page_ask"), (new_panels, "find_board_order")):
 +        real = getattr(module, name)
@@ -1095,13 +1095,14 @@ index 000000000..a6c628140
 +        monkeypatch.setenv("FOMS_NEW_AREAS", areas)
 +        ran.clear()
 +        seen = Seen()
++        shell = {"X-FOMS-ERP-SHELL": "1"} if "foms_shell" in address else {}
 +
 +        def note(_sender: Any, template: Any, context: dict, **_more: Any) -> None:
 +            values = {key: _plain(value) for key, value in context.items() if key not in NOT_COMPARED}
 +            seen.drawn.append((NEW_NAMES.get(template.name, template.name) if not areas else template.name, values))
 +
 +        with template_rendered.connected_to(note, app):
-+            answer, sent = sql_of(engine, lambda: client.get(address))
++            answer, sent = sql_of(engine, lambda: client.get(address, headers=shell))
 +        seen.status, seen.move_to, seen.new_code_ran = answer.status_code, answer.headers.get("Location"), len(ran)
 +        seen.headers = [(name, _steady(name, value)) for name, value in answer.headers]
 +        seen.sql = [(text, repr(values)) for text, values in sent]
@@ -1126,10 +1127,10 @@ index 000000000..a6c628140
 +        assert after == before, [name for name in before if after[name] != before[name]]
 diff --git a/tests/areas/as_board/test_page_address_same.py b/tests/areas/as_board/test_page_address_same.py
 new file mode 100644
-index 000000000..a759a4d39
+index 000000000..340f4c258
 --- /dev/null
 +++ b/tests/areas/as_board/test_page_address_same.py
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,263 @@
 +"""AS 화면의 주소 셋이 갈래마다 옛 코드와 똑같이 답하는지 본다."""
 +
 +from __future__ import annotations
@@ -1142,6 +1143,8 @@ index 000000000..a759a4d39
 +
 +from db import db_session
 +from foms.areas.as_board.queries import page_orders
++from foms.areas.as_board.service import link_drift
++from foms.services import as_dashboard_display as old_display
 +from foms.web.cs import as_dashboard as old_page
 +from models import Order, OrderAttachment
 +from tests.areas.as_board.list_samples import seed_orders
@@ -1220,7 +1223,8 @@ index 000000000..a759a4d39
 +    _login(client)
 +    old, new = ask_both(f"/erp/as?{LISTS[name]}")
 +    check_same(old, new)
-+    assert old.status == 200 and old.drawn
++    kind = "fragment" if "foms_shell" in LISTS[name] else "page"
++    assert old.status == 200 and old.drawn[-1][0] == f"as_board/{kind}.html"
 +
 +
 +MOVES = {
@@ -1243,6 +1247,16 @@ index 000000000..a759a4d39
 +    old, new = ask_both(f"/erp/as?{query}")
 +    check_same(old, new)
 +    assert old.status == 302 and expected in old.move_to
++
++
++def test_blank_status_move_same(client, ids, ask_both):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """상태가 빈 주문으로 넘길 때는 상태 거르기를 비워 둔다."""
++    db_session.get(Order, ids["담당 있는 집"]).status = ""
++    db_session.commit()
++    _login(client)
++    old, new = ask_both("/erp/as?q=담당있는집")
++    check_same(old, new)
++    assert old.status == 302 and "status=&" in old.move_to
 +
 +
 +@pytest.mark.parametrize(("name", "more", "status"), [
@@ -1309,6 +1323,19 @@ index 000000000..a759a4d39
 +        values = old.drawn[-1][1]
 +        assert values["can_view_as_photos"] is (team != "CONSTRUCTION")
 +        assert values["rows"] and all(row["as_thumb_enabled"] is phone for row in values["rows"])
++
++
++@pytest.mark.parametrize("address", ["", "/card-detail/{}", "/timeline/{}"])
++def test_freelancer_same(client, ids, ask_both, monkeypatch, address):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """프리랜서에게는 줄이 가리키는 다른 주문 가운데 읽을 수 없는 것을 가린다."""
++    freelancer = _login(client, "STAFF", "SALES")
++    for module in (old_display, link_drift):
++        monkeypatch.setattr(module, "is_list_freelancer", lambda viewer: viewer.id == freelancer)
++        monkeypatch.setattr(module, "user_can_read_order", lambda _viewer, _order: False)
++    old, new = ask_both("/erp/as" + (address.format(ids["배정"]) if address else "?tab=sales_delivery"))
++    check_same(old, new)
++    values = old.drawn[-1][1] if not address else {"rows": [old.drawn[0][1]["r"]]}
++    assert [row["sales_delivery_link"] for row in values["rows"] if row["id"] == ids["배정"]] == [None]
 +
 +
 +def test_partner_cookie_same(client, ids, ask_both):  # noqa: F811 — 위에서 받은 준비물을 쓴다
