@@ -485,7 +485,7 @@ def test_new_code_writes_the_same_stop_words(lang):
     for numbers, actor in (((1, 3), "박반장"), ((), "")):
         for name, more in calls:
             for role in (T.WORKER, T.DONE, T.LEAD, "모르는 몫"):
-                old, new = (getattr(words, name)(words.Scene(customer="정하늘", when="11/30 시공", numbers=numbers, actor=actor), role=role, lang=lang, **more)
+                old, new = (getattr(words, name)(words.Scene(customer="홍길동", when="11/30 시공", numbers=numbers, actor=actor), role=role, lang=lang, **more)
                             for words in (T, new_text))
                 assert new == old
                 said.add(new)

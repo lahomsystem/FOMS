@@ -10,7 +10,7 @@ from tests.support.production_part_claim_seed import make_user, mark
 
 
 def _kim():
-    return make_user("김재단", part="cut")
+    return make_user("홍길동", part="cut")
 
 
 def _release(client, order, j: int = 0, part: str = "cut"):

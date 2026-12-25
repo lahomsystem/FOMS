@@ -267,8 +267,8 @@ def test_쿼리_수_취소가_늘어도_그대로(client) -> None:
 def test_new_code_makes_the_same_cancel_row(app):
     """새 구역 코드도 취소 줄의 칸이 모두 같다. 지방 상차 · 날짜 없음 · 이름 없음까지 본다."""
     today, marks = get_today_kst(), set()
-    ids = [_order("정하늘", _iso(3), done=("cut",), gone_hours=5), _order("윤봄", None, stage="CONFIRM", gone_hours=30),
-           _order("서가을", _iso(-2), stage="CONSTRUCTION", gone_hours=1), _order("", f"{_iso(1)},{_iso(6)}")]
+    ids = [_order("홍길동", _iso(3), done=("cut",), gone_hours=5), _order("박민수", None, stage="CONFIRM", gone_hours=30),
+           _order("김철수", _iso(-2), stage="CONSTRUCTION", gone_hours=1), _order("", f"{_iso(1)},{_iso(6)}")]
     for order in (db_session.get(Order, oid) for oid in ids):
         for loading in (None, _iso(-1), _iso(0), _iso(2)):
             order.is_regional, order.shipping_scheduled_date = loading is not None, loading

@@ -103,7 +103,7 @@ def test_take_then_release_returns_order_to_waiting(client):
     notes = [h["note"] for h in saved.structured_data["workflow"]["history"]]
     assert notes[-2:] == [CARD_START_NOTE, CARD_CANCEL_NOTE] == ["제작 시작 (도면 작업 시작)", "제작 시작 취소 (도면 작업 시작 취소)"]
     assert saved.structured_data["workflow"]["history"][-1]["stage"] == "PRODUCTION"
-    assert saved.structured_data["workflow"]["history"][-1]["updated_by"] == "김재단"
+    assert saved.structured_data["workflow"]["history"][-1]["updated_by"] == "홍길동"
     cancelled = events(order.id, "PRODUCTION_CANCELLED")[0]
     closed = db_session.query(ProductionRun).filter_by(order_id=order.id).one()
     assert cancelled.created_by_user_id == kim.id and cancelled.payload == {

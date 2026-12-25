@@ -140,8 +140,8 @@ def test_new_code_makes_the_same_row(app):
     seen = set()
     for build in (_iso(-3), _iso(0), _iso(2), f"{_iso(1)},{_iso(5)}", _iso(60)):
         for loading in (None, _iso(-1), _iso(0), _iso(1)):
-            order = db_session.get(Order, _order("정하늘", build, regional=loading is not None, loading=loading))
-            for parties in (order.structured_data["parties"], None, {"customer": "글자", "orderer": {"name": " 윤봄 "}}):
+            order = db_session.get(Order, _order("홍길동", build, regional=loading is not None, loading=loading))
+            for parties in (order.structured_data["parties"], None, {"customer": "글자", "orderer": {"name": " 박민수 "}}):
                 order.structured_data = {**order.structured_data, "parties": parties}
                 old = pre_measure_row(order, _day(0))
                 with one_job():

@@ -191,8 +191,8 @@ def test_query_counts_stay_with_finished_orders_on_screen(client, cohort, crew):
 def test_new_code_makes_the_same_my_steps_and_crew(client, cohort, crew):
     kim = crew["cut"]
     oh, twin, both = make_user("오재단", part="cut"), make_user("김재단", part="cut"), _multi("서둘다", ["cut", "assemble"])
-    later, soon, none, bare, gone, same_day = (_order("정하늘", 4, day=5), _order("윤봄", 5), _order("서가을", 1, day=None),
-                                               _order("강단비", 0), _order("한여름", 2, day=-3), _order("정하늘", 1, day=5))
+    later, soon, none, bare, gone, same_day = (_order("홍길동", 4, day=5), _order("박민수", 5), _order("김철수", 1, day=None),
+                                               _order("이영희", 0), _order("박민수", 2, day=-3), _order("홍길동", 1, day=5))
     for who, order, j in ((kim, later, 0), (oh, later, 1), (twin, soon, 0), (kim, soon, 1), (kim, soon, 2), (both, soon, 4),
                           (kim, none, 0), (kim, same_day, 0), (kim, Seed(bare.id, ("@order",)), 0), (kim, gone, 0), (kim, gone, 1)):
         _take(client, who, order, j)

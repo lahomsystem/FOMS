@@ -297,7 +297,7 @@ _NIGHTS = {
     "만드는 중 · 날짜를 안 봄": ({}, {}, "N", [None], "1", ["production_in_progress"]),
     "첫날 도면만 끝남": ({}, {}, "DD", [_DAY_16], "1", ["dates_marked"]),
     "공정 칸만 씀": ({"production": {"steps": _FIXED}}, {}, "", [_DAY_16], "1", ["production_in_progress"]),
-    "둘째 날 도면을 고치는 중": ({"drawing_fix": {"fixing": {"file:k3": {"by_name": "오가람"}}}}, {}, "", [_DAY_17, None], "1",
+    "둘째 날 도면을 고치는 중": ({"drawing_fix": {"fixing": {"file:k3": {"by_name": "김철수"}}}}, {}, "", [_DAY_17, None], "1",
                        ["dates_marked", "drawing_revising"]),
     "도면을 통째로 고치는 중": ({"drawing_status": "RETURNED"}, {}, "", [_DAY_17, None], "1", ["drawing_revising"] * 2),
     "보류": ({"production": {"hold": {"active": True, "reason": "가짜 까닭"}}}, {}, "", [_DAY_17, None], "1", ["on_hold"] * 2),
@@ -346,7 +346,7 @@ def test_new_code_advances_the_same(client, monkeypatch, name):
 
 @pytest.mark.parametrize("stage,extra,columns,answer", [
     ("DRAWING", {}, {}, "moved"), ("CONFIRM", {}, {}, "moved"), ("PRODUCTION", {}, {}, "stage_changed"),
-    ("DRAWING", {"drawing_fix": {"fixing": {"file:k3": {"by_name": "오가람"}}}}, {}, "moved"),
+    ("DRAWING", {"drawing_fix": {"fixing": {"file:k3": {"by_name": "김철수"}}}}, {}, "moved"),
     ("DRAWING", {"production": {"hold": {"active": True, "reason": "가짜 까닭"}}}, {}, "on_hold"),
     ("DRAWING", {"workflow": {"stage": "DRAWING", "hold": {"active": True}}}, {}, "on_hold"), ("CONFIRM", {"meta": {"draft": True}}, {}, "draft"),
     ("CONFIRM", {}, {"as_axis_status": "RECEIVED"}, "as"), ("DRAWING", {}, {"status": "DELETED"}, "gone"),

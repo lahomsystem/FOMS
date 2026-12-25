@@ -65,8 +65,8 @@ def _login(client, person: Person) -> None:
 def _order(sheets: int = 2) -> int:
     files = [{"key": f"orders/mat{next(_seq)}/drawing/{i}.png", "filename": f"{i}.png", "sheet_id": f"sheet-{i}"}
              for i in range(1, sheets + 1)]
-    sd = {"workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": "정하늘"}}, "drawing_current_files": files}
-    order = Order(received_date=get_today_kst().isoformat(), customer_name="정하늘", phone="010-0000-0000", address="가짜시",
+    sd = {"workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": "홍길동"}}, "drawing_current_files": files}
+    order = Order(received_date=get_today_kst().isoformat(), customer_name="홍길동", phone="010-0000-0000", address="가짜시",
                   product="붙박이장", status="PRODUCTION", is_erp_order=True, erp_stage_code="PRODUCTION", structured_data=sd)
     db_session.add(order)
     db_session.commit()

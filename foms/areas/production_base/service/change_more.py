@@ -30,7 +30,7 @@ def alert_text(alert: dict[str, Any], lang: str = KO) -> str:
 
 
 def change_head(alerts: list[dict[str, Any]], by: str = '', lang: str = KO) -> str:
-    """가장 최근 한 건의 글에 ``by``('영업 서하나 · 2시간 전')를 붙인다. 바뀐 것이 없으면 ''."""
+    """가장 최근 한 건의 글에 ``by``('영업 이영희 · 2시간 전')를 붙인다. 바뀐 것이 없으면 ''."""
     if not alerts:
         return ''
     line = alert_text(alerts[0], lang)

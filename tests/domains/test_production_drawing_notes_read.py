@@ -260,11 +260,11 @@ def _rich(sd: dict) -> None:
     """시트의 칸을 두루 채운다. 확정 뒤 취소한 품목, 보류, 수정 제작, 불량, 막힌 도면이 모두 있다."""
     sd["items"] += [{"product_name": "화장대", "spec_width": "900", "cancel": {"at": "2026-11-20", "source": "after_confirm"}}]
     sd["notes"] = " 모서리 둥글게 "
-    sd["shipment"] = {"construction_workers": ["박성민", {"name": "최우진"}]}
+    sd["shipment"] = {"construction_workers": ["홍길동", {"name": "김철수"}]}
     sd["drawing_fix"] = {"fixing": {f"sheet:{sd['drawing_current_files'][0]['sheet_id']}": {"no": 1, "by_name": "김도면"}}}
     sd["production"] = {**sd.get("production", {}), "hold": {"active": True, "reason": " 자재 기다림 "}, "hold_history": [{"reason": "자재 기다림"}],
                         "rework": {"active": True, "reason": "치수 다름", "count": 2},
-                        "defects": [{"reason": "파손", "at": "2026-11-08T08:05:00+00:00", "by_name": "이철호"}]}
+                        "defects": [{"reason": "파손", "at": "2026-11-08T08:05:00+00:00", "by_name": "이영희"}]}
 
 
 def _split(sd: dict) -> None:

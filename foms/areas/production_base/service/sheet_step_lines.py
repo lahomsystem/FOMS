@@ -57,7 +57,7 @@ def _people(rows: list[Any], *, done: bool) -> tuple[list[str], Any]:
 
 
 def _who(names: list[str], at: Any, tail: str = "") -> str:
-    """이름과 시각을 잇는다. 예: "김재단 11/27 10:32", "김재단 · 오재단 외 1 11/27 09:30부터 작업 중"."""
+    """이름과 시각을 잇는다. 예: "홍길동 11/27 10:32", "홍길동 · 김철수 외 1 11/27 09:30부터 작업 중"."""
     when = stamp(at)
     return " ".join(p for p in (mc.name_line(names), f"{when}{tail}" if when else tail.strip()) if p)
 
@@ -76,7 +76,7 @@ def step_line(sd: Any, marks: list[Any], part: str, today: datetime.date) -> dic
     """공정 하나의 진행 줄.
 
     Returns:
-        ``{key, label, text, rest, tone, done, hand[, off]}``. ``text`` 는 줄 전체("재단 2/3 완료 · 김재단 11/27 09:30부터 작업 중"),
+        ``{key, label, text, rest, tone, done, hand[, off]}``. ``text`` 는 줄 전체("재단 2/3 완료 · 홍길동 11/27 09:30부터 작업 중"),
         ``rest`` 는 공정 이름을 뺀 나머지다. ``hand`` 는 손으로 켠 칸인지이고, 그때만 끈 뒤의 줄 ``off`` 가 함께 있다.
     """
     label = PRODUCTION_PART_LABELS[part]

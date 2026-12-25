@@ -79,7 +79,7 @@ def _nth_label(n: int, lang: str = KO) -> str:
 
 
 def resolved_view(defect: ProductionDefect) -> Optional[dict[str, Any]]:
-    """처리한 사람과 때 ``{by, at_label}``("박반장" · "12/1 16:20", 한국 시각). 처리 전이면 None."""
+    """처리한 사람과 때 ``{by, at_label}``("김철수" · "12/1 16:20", 한국 시각). 처리 전이면 None."""
     if defect.resolved_at is None:
         return None
     return {"by": defect.resolved_by_name or "", "at_label": ack_when_label(defect.resolved_at)}

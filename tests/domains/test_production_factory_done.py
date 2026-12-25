@@ -336,7 +336,7 @@ def test_sheet_factory_api_reads_the_same_done_mark(client, people):
 
 
 # ── 옛 코드와 새 코드(foms/areas/production_steps)가 같은 답을 하고 같은 것을 남기는지 ──
-_FIXING_LAST = {"drawing_fix": {"fixing": {"마지막 도면": {"by_name": "오가람"}}}}
+_FIXING_LAST = {"drawing_fix": {"fixing": {"마지막 도면": {"by_name": "김철수"}}}}
 #: 이름: (주문에 얹을 내용, 다 만든 도면, 미리 완료한 공장, [(누른 사람, 공장, 완료인지, 멱등 키)], 마지막 답 번호, 코드, 저장했는지)
 _SAME_CASES = {
     "먼저 끝낸 공장": ({}, range(3), (), [("insp1", 1, True, None)], 200, None, True),
