@@ -89,10 +89,13 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
             claim_spacer: 클레임 호출 간격 조절기. 없으면 프로세스가 함께 쓰는
                 :data:`CLAIM_CALL_SPACER`. 테스트는 가짜 시계로 만든 것을 넣는다.
         """
-        self.client_id = client_id if client_id is not None else os.environ.get("NAVER_COMMERCE_CLIENT_ID", "")
+        self.client_id = (
+            client_id if client_id is not None
+            else os.environ.get("NAVER_COMMERCE_CLIENT_ID", "")  # noqa: FOMS1 — 회사 표에 아직 네이버 열쇠 칸이 없다
+        )
         self._client_secret = (
             client_secret if client_secret is not None
-            else os.environ.get("NAVER_COMMERCE_CLIENT_SECRET", "")
+            else os.environ.get("NAVER_COMMERCE_CLIENT_SECRET", "")  # noqa: FOMS1 — 회사 표에 아직 네이버 열쇠 칸이 없다
         )
         self.base_url = base_url.rstrip("/")
         self._cache = token_cache if token_cache is not None else default_token_cache()

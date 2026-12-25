@@ -29,7 +29,10 @@ _CODE: dict[str, CodePlace] = {
     # 새 코드는 요청한 사람을 routes 에서 구해 can_run_ingest_now 에 바로 넘긴다.
     "can_run_now": ("foms.web.admin.naver_ingest:_can_run_now", ""),
 }
-_PATCHES: dict[str, CodePlace] = {}
+_PATCHES: dict[str, CodePlace] = {
+    # 옛 정산 잠금은 부를 때마다 db 에서 가져왔고, 새 코드는 바탕의 hold_lock 이 읽는다.
+    "engine": ("db:engine", "foms.core.db:engine"),
+}
 _FILES: dict[str, FilePlace] = {}
 
 TABLE = AreaPaths("naver", _CODE, _PATCHES, _FILES)
