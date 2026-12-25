@@ -70,14 +70,15 @@ def written_names(root: Path, paths: list[str]) -> Iterator[str]:
     """옛 파일을 글자로 가리키는 곳. 바꿔치기(patch) · 작업 이름처럼 코드만 옮기면 따라오지 않는 것이다."""
     dotted = [path.removesuffix(".py").removesuffix("/__init__").replace("/", ".") for path in paths]
     pattern = re.compile("[\"'](?:" + "|".join(map(re.escape, dotted)) + r")(?=[.:\"'])")
-    for file in _python_files(root):
+    for file in python_files(root):
         text = file.read_text(encoding="utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), 1) if pattern.search(text) else ():
             if pattern.search(line):
                 yield f"옛 자리를 글자로 적은 곳: {file.relative_to(root).as_posix()}:{number} — {line.strip()[:110]}"
 
 
-def _python_files(root: Path) -> Iterator[Path]:
+def python_files(root: Path) -> Iterator[Path]:
+    """저장소의 파이썬 파일. 설치한 것 · 만들어 낸 것 · 문서는 뺀다."""
     for part in sorted(root.iterdir()):
         if part.is_file() and part.suffix == ".py":
             yield part

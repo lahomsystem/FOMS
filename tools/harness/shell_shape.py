@@ -47,6 +47,9 @@ CONTROL_WORDS: frozenset[str] = frozenset(
 #: 토큰 하나로 붙은 리다이렉션(`2>&1` · `>&2` · `2>/dev/null` · `&>file`) — 명령 인자가 아니다.
 REDIRECT_RE = re.compile(r"^(?:\d*|&)>>?(?:&\d+-?|[^>&<\s].*)$")
 
+#: 낱말 안의 리다이렉션 자리 — 앞에 붙은 숫자 · `{이름}` · `&` 부터(`2>` · `&>`). `\>` 는 기호가 아니라 글자다.
+_REDIRECT_AT_RE = re.compile(r"(?:^\d+|^\{\w+\}|&)?(?<!\\)[<>]")
+
 #: 앞에 `\` 가 붙으면 글자 그대로인 낱말(윈도 경로 `C:\dir` 의 `\d` 는 건드리지 않는다).
 _ESCAPABLE = "$`;&|<>(){}'\"\\"
 
@@ -101,8 +104,10 @@ def _join_word(pieces: list[str]) -> str:
     if len(pieces) == 1:
         return pieces[0]
     value = "".join(p[1:-1] if p[0] in "'\"" and len(p) >= 2 else p for p in pieces)
-    # `strip_quotes` 가 또 벗겨 값이 달라지거나, 공백이 있어 두 낱말로 읽힐 값은 다시 감싼다.
-    if any(c.isspace() for c in value) or (len(value) >= 2 and value[0] == value[-1] and value[0] in "'\""):
+    # `strip_quotes` 가 또 벗겨 값이 달라지거나, 공백이 있어 두 낱말로 읽힐 값, 글자인 `>` 를 기호로 읽힐 값은 다시 감싼다.
+    signs = [p[0] in "'\"" for p in pieces if "<" in p or ">" in p]
+    if (any(c.isspace() for c in value) or (len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"")
+            or (signs and all(signs))):
         return f"'{value}'" if "'" not in value else f'"{value}"'
     return value
 
@@ -449,3 +454,20 @@ def reduce_wrappers(tokens_raw: list[str]) -> list[str] | None:
 def clean_word(token: str) -> str:
     """낱말에서 붙은 리다이렉션(`production>/dev/null`)을 뗀다. 따옴표는 `tokenize` · `strip_quotes` 가 이미 벗겼다."""
     return re.split(r"[<>]", token, maxsplit=1)[0]
+
+
+def drop_redirects(tokens_raw: list[str]) -> list[str]:
+    """리다이렉션 기호와 그 뒤의 파일 이름(`> $폴더/기록`)을 뺀 낱말들. 둘 다 명령이 받는 인자가 아니다.
+
+    `tokens_raw` 는 따옴표를 벗기지 않은 낱말이어야 한다 — 따옴표로 감싼 `">"` 는 기호가 아니라 글자라서 남긴다.
+    파일 이름 자리에 `-` · `+` 로 시작하는 낱말이 오면 옵션을 놓치지 않으려고 빼지 않는다.
+    """
+    out: list[str] = []
+    after_sign = False
+    for tok in tokens_raw:
+        sign = None if tok[0] in "'\"" else _REDIRECT_AT_RE.search(tok)
+        word = tok[:sign.start()] if sign else tok
+        if word and (not after_sign or strip_quotes(word)[:1] in ("-", "+")):
+            out.append(word)
+        after_sign = bool(sign) and re.search(r"[<>]&?$", tok) is not None
+    return out

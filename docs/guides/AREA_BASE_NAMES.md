@@ -10,7 +10,7 @@
 | `BLUEPRINTS` (같은 파일) | 옛 주소가 없는 새 주소 | 새 코드가 켜진 사람에게만 답하고, 아니면 404 다. 옛 주소가 이미 받는 길을 가로채거나 모든 화면에 걸리는 고리(`before_app_request` 따위)를 달면 그 구역이 통째로 안 달린다 |
 | `area_is_new("<스위치>")` | 옛 템플릿 · 셸에서 새것과 옛것을 가를 때 | 이름이 틀려도 오류가 나지 않고 늘 거짓이다 |
 | `uses_new_offline("<스위치>", db)` (`foms/platform/area_switch.py`) | 워커 · 밤 작업 | '모두'일 때만 참이다. '관리자만'은 옛 코드다 |
-| `foms/core/area.py` 의 `uses_new("<스위치>")` | 옛 함수 맨 위에 두 줄로 거는 문. 돈 셈 · 저장처럼 함수 단위로 갈아 끼울 때 | 만드는 중이다. 곧 올라온다 |
+| `foms/core/area.py` 의 `uses_new("<스위치>")` | 옛 함수 맨 위에 두 줄로 거는 문. 돈 셈 · 저장처럼 함수 단위로 갈아 끼울 때 | `if uses_new("<스위치>"): return 새함수(…)` 로 적는다. 한 작업은 끝까지 한쪽으로만 간다. 요청 밖에서는 '모두'일 때만 참이다. 워커의 일감이나 요청 없이 돌리는 시험은 같은 파일의 `with one_job():` 으로 감싼다. 소켓 처리기(`foms/services/notifications/realtime_notifications.py`)와 `run_cpu` · `run_cpu_dedicated` 에 맡긴 함수 안에서는 부르지 않는다. 소켓은 연결이 끊길 때까지 처음 정한 쪽에 머물고, 맡긴 함수는 맡긴 쪽과 다른 코드로 갈 수 있다 |
 
 - 스위치는 `foms/areas/<스위치>/__init__.py` 가 있는 폴더마다 하나 생긴다. 화면만 있고 서버 코드가 없는 덩이도 이 폴더는 있어야 한다.
 - 관리자가 다른 계정으로 대신 들어가 있어도 '관리자만' 단계에서 새 코드가 나온다. 협력사 · 시공 기사처럼 관리자가 직접 못 보는 화면은 이렇게 본다.
@@ -20,8 +20,9 @@
 
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
-| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다. **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다 |
-| `settings` 의 `read_setting` · `locked_setting` · `write_setting` · `setting_version` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
+| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다. **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 그래서 저장을 마친 뒤에 부른다. 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다 |
+| `settings` 의 `saved_setting` · `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정 | `saved_setting` · `locked_setting` 은 `.value` 와 `.version` 을 함께 준다(줄이 없으면 None 과 0). 화면에 판 번호를 내줄 때는 `saved_setting`, 고쳐 쓸 때는 `locked_setting` 으로 읽는다. `read_setting` 은 dict 설정에만 쓰고, 다른 모양이면 `TypeError` 가 난다. 커밋과 되돌리기는 부르는 쪽이 한다 |
+| `write_setting(db, 이름, 값, expected_version=…, description=…)` | 설정 저장 | 화면이 보낸 판 번호는 숫자로 바꿔 넘긴다. 번호가 다르거나 None 이면 `SettingConflictError`(409). 옛 코드가 428 을 주던 자리는 구역 코드가 먼저 막는다. 화면 없이 도는 뒷일만 `expected_version` 을 아예 적지 않는다. `description` 은 새 줄에만 적힌다 |
 | `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다. `env_bool`(`flag` 도 같다)은 빈 글자를 꺼짐으로 본다. 옛 코드 네 곳은 뜻이 달라 그대로 바꾸면 안 된다: `files/cpu_offload.py`(끄는 말이 아니면 켜짐) · `handoff_learning_photos.py`(0 만 아니면 켜짐) · `channel_security.py`(false 만 아니면 켜짐) · `channel_integration.py`(true 글자일 때만 켜짐). 이 넷은 `env_text` 로 읽고 옛 셈을 그대로 옮긴다 |
 | `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다. `foms:` 로 시작하지 않는 옛 잠금 넷(`erp-draft:` · `as-upload-anchor:` · `regional_missing_alert_state` · `haud_consult_alert`)은 기다리는 잠금이라 바꾸지 않고 옛 코드를 그대로 옮긴다 |
 | `memo.TimedMemo` | 몇 초 낡아도 되는 값 | 커밋한 뒤에 `forget` 한다. `forget` 은 그 프로세스에서만 잊는다(웹은 서버마다 프로세스가 둘이다). DB 객체는 담지 않는다. 옛 코드의 기억과는 따로다 |

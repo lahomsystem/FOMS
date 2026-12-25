@@ -31,6 +31,7 @@ from shell_shape import (  # noqa: E402  (sys.path 준비 뒤에 불러와야 �
     REDIRECT_RE as _REDIRECT_RE,
     clean_word as _clean_word,
     command_name as _command_name,
+    drop_redirects as _drop_redirects,
     extract_substitutions as _extract_substitutions,
     reduce_wrappers as _reduce_wrappers,
     shape_tokens as _shape_tokens,
@@ -875,7 +876,13 @@ def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
         return "allow", ""
 
     if name == "git":
-        return _classify_git(tokens)
+        kept = [_strip_quotes(t) for t in _drop_redirects(tokens_raw)]
+        verdict = _classify_git(kept)
+        idx = _git_subcommand_index(kept)
+        if kept == tokens or (idx is not None and kept[idx].lower() == "push"):
+            return verdict
+        # 푸시가 아닌 명령(checkout · reset …)은 빼기 전과 견줘 더 센 판정을 쓴다 — 묻던 것이 풀리지 않게.
+        return max(verdict, _classify_git(tokens), key=lambda v: ("allow", "ask", "deny").index(v[0]))
 
     if name == "rm":
         return _classify_rm(tokens)
@@ -926,7 +933,7 @@ def _net_hidden_git(tokens_raw: list[str]) -> tuple[str, str]:
     for i in range(1, len(tokens_raw)):
         if _command_name([tokens_raw[i]]) != "git":
             continue
-        sub_tokens = [_strip_quotes(t) for t in tokens_raw[i:]]
+        sub_tokens = [_strip_quotes(t) for t in _drop_redirects(tokens_raw[i:])]
         idx = _git_subcommand_index(sub_tokens)
         sub = sub_tokens[idx].lower() if idx is not None else ""
         if sub not in ("push", "worktree"):
@@ -1082,6 +1089,7 @@ def _segment_push_info(tokens_raw: list[str]) -> dict | None:
         return None
     name = _command_name(tokens_raw)
     if name == "git":
+        tokens_raw = _drop_redirects(tokens_raw)
         idx = _git_subcommand_index(tokens_raw)
         if idx is not None and _strip_quotes(tokens_raw[idx]).lower() == "push":
             return _git_push_info(tokens_raw, idx)

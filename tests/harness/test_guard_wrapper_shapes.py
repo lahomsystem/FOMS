@@ -425,3 +425,56 @@ def test_size_ratchets_for_guard_and_shape_modules() -> None:
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             assert node.end_lineno - node.lineno + 1 <= 100, node.name
+
+
+# 넘겨쓰기 기호와 파일 이름은 명령이 받는 인자가 아니다(2026-12-25: `> $폴더/기록` 을 푸시할 곳으로 읽어 괜히 물었다).
+REDIRECTS = ["> $D/log", "2> $D/e", ">> $D/log", "&> $D/log", ">$D/log", '> "$D/my log" 2>&1', "< $D/list", "{fd}> $D/log"]
+
+
+@pytest.mark.parametrize("redirect", REDIRECTS)
+def test_push_verdict_ignores_redirect_file_names(redirect: str, foreign) -> None:
+    push = "git push origin HEAD:refs/heads/clean/x"
+    assert _verdict(f"{push} {redirect}", foreign) == ("allow", "")
+    for target in ("HEAD:production", "HEAD:deploy", "HEAD:$B", "--force HEAD:clean/x"):
+        plain = f"git push origin {target}"
+        decision, label = _verdict(plain, foreign)
+        assert decision == "ask"
+        assert _verdict(f"{plain} {redirect}", foreign) == (decision, label)
+        assert _verdict(f"{redirect} {plain}", foreign)[0] == "ask"
+    assert _verdict(f"git push --force origin HEAD:production {redirect}", foreign)[0] == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push origin HEAD:deploy > /tmp/x",
+        "git push origin HEAD:deploy>/tmp/x",
+        "git push origin HEAD:deploy> /tmp/x",
+        "git push origin > /tmp/x HEAD:production",
+        "git push origin HEAD:clean/x > --force",
+        "git push origin HEAD:clean/x > +HEAD:clean/x",
+        "git push origin '>' $B",
+        'git push origin "">"" $B',
+        'git push origin HEAD:"a>b$B"',
+        "git push origin HEAD:clean/x > $(git push origin HEAD:production)",
+        "git reset --hard HEAD~1 > /tmp/x",
+        "git checkout -- a.py > b.py",
+        "git checkout -- a.py>b.py",
+        "git add -f a.log > /tmp/x",
+    ],
+)
+def test_redirects_never_hide_what_must_be_asked(command: str, foreign) -> None:
+    assert _verdict(command, foreign)[0] == "ask", command
+
+
+def test_checkout_in_session_folder_is_not_loosened_by_redirect(monkeypatch, foreign) -> None:
+    """파일 이름을 적은 checkout 을 풀어 주는 규칙이 있어도, 다른 파일에 쓰는 꼴은 예전처럼 묻는다."""
+    monkeypatch.setattr(GUARD, "is_named_file_checkout", lambda tokens, idx, **kw: all(">" not in t for t in tokens))
+    assert _verdict("git checkout -- a.py", foreign)[0] == "allow"
+    assert _verdict("git checkout -- a.py > b.py", foreign)[0] == "ask"
+    assert _verdict("git checkout -- a.py>b.py", foreign)[0] == "ask"
+
+
+def test_find_push_segments_ignores_redirect_file_names() -> None:
+    found = GUARD.find_push_segments("git push origin HEAD:deploy > $D/log 2>&1")
+    assert [f["targets"] for f in found] == [["deploy"]], found
