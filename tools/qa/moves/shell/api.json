@@ -1,0 +1,17 @@
+{
+  "moves": {
+    "frontend/shell/api.ts": {
+      "about": "서버를 부르고 답이 쓸 만한지 가린다. 거절당했을 때와 연결이 끊겼을 때의 글은 화면마다 달라서 부르는 쪽이 정한다.",
+      "from": [
+        "frontend/settlement/lib/api.ts:Refused",
+        "frontend/settlement/lib/api.ts:reasonOrStatus",
+        "frontend/settlement/lib/api.ts:call",
+        "frontend/settlement/lib/api.ts:getData",
+        "frontend/settlement/lib/api.ts:postData",
+        "frontend/settlement/lib/api.ts:getReply",
+        "frontend/settlement/lib/api.ts:reasonOf",
+        "frontend/settlement/lib/api.ts:withQuery"
+      ]
+    }
+  }
+}
