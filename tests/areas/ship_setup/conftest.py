@@ -4,10 +4,24 @@ from __future__ import annotations
 
 import pytest
 
+from foms.services import asset_urls
 from tests.areas.ship_assign.conftest import modes, reset_dashboard_cache  # noqa: F401 — 불러오면 쓸 수 있다
 from tests.areas.ship_setup.plain_page import page_answer
 from tests.areas.shipment import switch_pair
 from tests.areas.shipment.switch_pair import SwitchPair
+
+
+class _Everything(set):
+    """무엇을 물어도 들어 있다고 답하는 모음."""
+
+    def __contains__(self, _item: object) -> bool:
+        return True
+
+
+@pytest.fixture(autouse=True)
+def _no_build_warning(monkeypatch) -> None:
+    """빌드하지 않은 사본에서는 새 파일이 없다는 경고가 처음 한 번만 찍혀 옛것과 달라 보인다. 이미 찍힌 것으로 둔다."""
+    monkeypatch.setattr(asset_urls, "_WARNED_MISSING", _Everything())
 
 
 @pytest.fixture()
