@@ -1,6 +1,7 @@
 """종 알림을 읽고 표시하는 주소가 옛 코드와 새 코드에서 똑같이 답하고 똑같이 저장하는지 본다."""
 from __future__ import annotations
 
+import re
 import sys
 
 import pytest
@@ -138,6 +139,12 @@ def test_failing_reads_same(app, monkeypatch):
     assert [row[2] for row in both(app, monkeypatch, story)["답"]] == [500, 200, 500, 500]
 
 
+def _send_form(html):
+    """알림 보내기 화면에서 적어 넣는 칸만 꺼낸다. 스크립트와 둘레 틀은 옛것과 새것이 다르다."""
+    form = re.search(r'<form[^>]*id="notifSendForm".*?</form>', str(html), re.S)
+    return " ".join(re.sub(r"<!--.*?-->", "", form.group(), flags=re.S).split()) if form else ""
+
+
 def test_opening_and_admin_pages_same(app, monkeypatch):
     """알림을 눌러 여는 주소와 관리자가 알림을 보내는 화면."""
     def story():
@@ -150,13 +157,14 @@ def test_opening_and_admin_pages_same(app, monkeypatch):
             page = Window(app, who.get(name))
             page.ask("/admin/api/users")
             page.ask("/admin/notifications")
-            said.append([(*row[:3], row[3] if isinstance(row[3], dict) else len(row[3]), *row[4:]) for row in page.said])
+            said.append([(*row[:3], row[3] if isinstance(row[3], dict) else _send_form(row[3]), *row[4:]) for row in page.said])
         return said
 
     result = both(app, monkeypatch, story)
     opened, admin, manager, sales, stranger = result["답"]
     assert {row[2] for row in opened} == {302}
     assert [row[2] for row in admin] == [row[2] for row in manager] == [200, 200]
+    assert admin[1][3] and manager[1][3]
     assert 200 not in [row[2] for row in sales + stranger]
 
 

@@ -11,7 +11,7 @@ from models import User
 @role_required(["ADMIN", "MANAGER"])
 def admin_notifications():
     """공지/알림 발송 페이지."""
-    return render_template("admin/notifications_send.html")
+    return render_template("alerts/send.html")
 
 
 @login_required

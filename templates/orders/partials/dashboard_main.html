@@ -231,5 +231,5 @@
   {# MOBILE-DELETE-01: 상세에서 삭제 후 목록으로 돌아오면 5초 되돌리기 토스트를 그린다. #}
   <script data-foms-run-once defer src="{{ asset_url('js/foms/mobile-detail-delete.js') }}"></script>
 
-      <link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-gateway-notifications.css') }}">
+      {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-pc-bell.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-gateway-notifications.css') }}">{% endif %}
     </div>

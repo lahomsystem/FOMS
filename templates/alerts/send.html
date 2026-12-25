@@ -1,0 +1,109 @@
+{# 관리자가 직원에게 알림을 보내는 화면. 아래쪽 표는 영업 직원의 휴대폰이 알림을 받을 수 있는지 보여 준다. frontend/alerts/send.ts 와 send_status.ts 가 움직인다. #}{% extends "admin/layout.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-8 mx-auto">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="fas fa-bullhorn text-primary"></i>
+        <h5 class="mb-0">공지/알림 발송</h5>
+      </div>
+      <div class="card-body">
+        <form id="notifSendForm" autocomplete="off">
+          <!-- 제목 -->
+          <div class="mb-3">
+            <label for="noti-title" class="form-label fw-semibold">제목 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="noti-title" maxlength="200" required placeholder="알림 제목을 입력하세요">
+            <div class="form-text">제목은 폰 잠금 화면에 그대로 뜹니다. 주소 · 전화번호는 쓰지 마세요.</div>
+          </div>
+
+          <!-- 내용 -->
+          <div class="mb-3">
+            <label for="noti-message" class="form-label fw-semibold">내용</label>
+            <textarea class="form-control" id="noti-message" rows="4" placeholder="알림 내용 (선택사항)"></textarea>
+          </div>
+
+          <!-- 대상 유형 -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">대상 <span class="text-danger">*</span></label>
+            <div class="d-flex gap-3 flex-wrap">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="target_type" id="tt-all" value="ALL" checked>
+                <label class="form-check-label" for="tt-all">전체</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="target_type" id="tt-team" value="TEAM">
+                <label class="form-check-label" for="tt-team">특정 팀</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="target_type" id="tt-user" value="USER">
+                <label class="form-check-label" for="tt-user">특정 사용자</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 팀 선택 (TEAM일 때) -->
+          <div class="mb-3 d-none" id="team-select-wrap">
+            <label for="noti-team" class="form-label fw-semibold">팀 선택</label>
+            <select class="form-select" id="noti-team">
+              <option value="">-- 팀 선택 --</option>
+              <option value="CS">CS (라홈/하우드)</option>{# noqa: FOMS1 — 회사 설정의 상담팀 이름과 글자가 달라, 지금 보이는 글을 그대로 둔다 #}
+              <option value="SALES">영업</option>
+              <option value="DRAWING">도면</option>
+              <option value="CONSTRUCTION">시공</option>
+              <option value="PRODUCTION">생산</option>
+            </select>
+          </div>
+
+          <!-- 사용자 선택 (USER일 때) -->
+          <div class="mb-3 d-none" id="user-select-wrap">
+            <label for="noti-users" class="form-label fw-semibold">사용자 선택 <small class="text-muted">(여러 명 선택 가능)</small></label>
+            <select class="form-select" id="noti-users" multiple size="6">
+            </select>
+            <small class="text-muted">Ctrl+클릭으로 다중 선택</small>
+          </div>
+
+          <!-- 긴급 여부 -->
+          <div class="mb-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="noti-urgent">
+              <label class="form-check-label fw-semibold" for="noti-urgent">
+                <i class="fas fa-exclamation-triangle text-danger"></i> 긴급 알림
+              </label>
+              <div class="form-text">긴급 체크 시 수신자에게 경고음 + 시각 이펙트가 표시됩니다.</div>
+            </div>
+          </div>
+
+          <!-- 발송 버튼 -->
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg" id="send-btn">
+              <i class="fas fa-paper-plane me-1"></i> 알림 발송
+            </button>
+          </div>
+        </form>
+
+        <!-- 결과 -->
+        <div id="send-result" class="mt-3 d-none"></div>
+      </div>
+    </div>
+
+    {# 표는 frontend/alerts/send_status.ts 가 서버에서 받아 채운다. #}
+    <div class="card shadow-sm mt-4">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="fas fa-mobile-screen-button text-primary" aria-hidden="true"></i>
+        <h5 class="mb-0">영업 휴대폰 알림 상태</h5>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-push-status-reload>
+          <i class="fas fa-rotate-right" aria-hidden="true"></i> 새로고침
+        </button>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">홈 화면 설치·알림 허용을 마친 사람은 '구독 기기'가 1 이상입니다. '마지막 발송'은 서버가 이 사람에게 푸시를 보낸 마지막 시각입니다.</p>
+        <div class="table-responsive" data-push-status-table>
+          <p class="text-muted small mb-0" data-push-status-message>불러오는 중...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="{{ asset_url('dist/alerts-send.js') }}"></script>
+{% endblock %}

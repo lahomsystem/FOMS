@@ -1,18 +1,12 @@
 # 알림 — 진행 글
 
-**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창, 급한 알림 창과 소리, 급한 호출 창, 알림 짚어 주기와 창 모양, 휴대폰 알림 켜기와 여러 탭 맞추기는 끝났다. 관리자 보내기 화면과 PC 종(a4c)을 만들고 있다.
+**지금 하는 것:** 옮길 화면과 서버 코드를 모두 새 자리에 만들어 합쳤다. 공지와 알림톡 구역을 통째로 견주고 있고, 이어서 알림(alerts) 구역을 견준다.
 
 **다음에 할 것:**
 
-1. a4c 를 끝나는 대로 합치고 시험한다. 지시 글은 `notices-wip/briefs/` 에 있다.
-2. 기능 목록 `notices.md` 의 빈 '새 위치' 칸을 `notices-wip/tools/fill_places.py` 로 채운다.
-3. 구역 전체를 견주고(공지 · 알림톡은 견주는 중) 관문(`area_gate.py`)을 통과시킨다.
-
-**아직 합치지 않은 것(`notices-wip/`):** 만드는 중인 것을 조각 파일로 담아 두었다. 컴퓨터가 바뀌면 `git apply --3way docs/plans/areas/notices-wip/<이름>.patch` 로 되살린다. `frontend/alerts/entries.json` 과 템플릿은 서로 겹치니 양쪽을 모두 살린다. 다 합치면 이 폴더를 지운다.
-
-| 조각 | 만든 바탕 | 상태 |
-|---|---|---|
-| `a4c.patch` 관리자 보내기 화면 · PC 종 | `33d8ba18c` | 만드는 중 |
+1. 기능 목록 `notices.md` 의 빈 '새 위치' 칸과 '확인' 칸을 채운다.
+2. 알림 구역을 통째로 견준다(`compare_area.py alerts . all --here 2`).
+3. 구역마다 관문(`area_gate.py`)을 통과시킨다.
 
 가지 `clean/notices`. 계획서 `docs/plans/2026-12-25-r8-notices-plan.md`, 작업표 `notices-tasks.json`, 옮길 표 `tools/qa/moves/notices/`.
 
@@ -44,7 +38,7 @@
 | a1 종 알림 주소 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a2 휴대폰 알림 받기 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a3 알림 패널 | 끝. 견주기 브라우저는 알림을 허락하지 않아 거절된 화면만 견줬다. 바꾸기 전에 진짜 아이폰(홈 화면 앱)과 안드로이드에서 켜기 · 시험 알림 · 끄기를 한 번씩 볼 것 |
-| a4 급한 알림 창 · 관리자 알림 보내기 | 급한 알림 창과 소리, 급한 호출 창은 끝(지도 화면과 회사 지식 화면은 급한 알림 창이 뜬 모습을 견주지 못해 스테이징에서 한 번 볼 것). 보내기 화면과 PC 종을 옮기는 중 |
+| a4 급한 알림 창 · 관리자 알림 보내기 | 급한 알림 창과 소리, 급한 호출 창은 끝(지도 화면과 회사 지식 화면은 급한 알림 창이 뜬 모습을 견주지 못해 스테이징에서 한 번 볼 것). 보내기 화면과 PC 종도 끝. 현황판에는 이제 종 단추가 없어서, 종을 연 모습은 시공 화면 PC 에서만 견줬다 |
 | b1 공지 서버 | 끝. 옛 함수와 견주는 시험이 있음 |
 | b2 관리자 공지 화면 | 끝. 규칙 목록에서 다른 13건은 까닭이 있음(옮기지 않은 단추 규칙 2 · `[hidden]` 의 `!important` 5쌍 · 차례 1). 요소 모양은 하나도 다르지 않음 |
 | b3 직원 공지 창 · 목록 | 끝 |
@@ -80,8 +74,9 @@
 | `templates/partials/shared/layout_scripts.html:85~87` | 급한 호출 창과 스크립트 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:97,98` | 여러 탭 맞추기 · 휴대폰 알림 켜기 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:83` · `layout_head.html:386` | 알림 짚어 주기 스크립트 · 휴대폰 알림 창 모양 | `alerts` |
-
 | `templates/partials/shared/layout_head.html:674` · `templates/drawing/wizard.html:808` · `templates/brain/ds/layout.html:30` · `templates/measurement/map_view.html:1562` | 급한 알림 창과 소리 스크립트 | `alerts` |
+| `templates/partials/shared/js_chains/erp-dashboard-entry.html:11` · `templates/orders/partials/dashboard_main.html:234` | PC 종 스크립트 · CSS | `alerts` |
+
 ## 전체 총괄이 알아 둘 것
 
 - 관리자 첫 화면(`/admin`): 옛 화면은 `contexts/admin/notices.css` 를 통째로 실어 머리띠의 안 읽은 공지 수(`.foms-notice-badge`)가 회색으로 보인다. `company_admin` 스위치를 켜면 이 CSS 를 싣지 않아 다른 화면과 같은 빨간색이 된다. 코드로만 확인했다.

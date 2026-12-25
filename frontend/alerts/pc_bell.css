@@ -1,0 +1,160 @@
+/* PC 종의 배지와 알림 목록, 도면 수정 요청에 붙은 작은 그림. */
+/* 도면 수정 요청에 붙은 참고 사진의 작은 그림 */
+.drawing-gateway-thumb-wrap {
+  width: 112px;
+}
+
+.drawing-gateway-thumb {
+  width: 110px;
+  height: 84px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e6e9ef;
+  cursor: zoom-in;
+  background: #fff;
+}
+
+.drawing-gateway-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 알림 배지 */
+.notification-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: #ff4757;
+  color: white;
+  font-size: calc(10px * var(--foms-fs, 1));
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.erp-pro-btn--icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.erp-pro-btn--icon:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* 알림 패널 */
+.notification-panel {
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  width: 380px;
+  max-height: 500px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.notification-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.notification-panel__header h4 {
+  margin: 0;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+
+.notification-panel__close {
+  background: none;
+  border: none;
+  color: white;
+  font-size: calc(18px * var(--foms-fs, 1));
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.notification-panel__close:hover {
+  opacity: 1;
+}
+
+.notification-panel__actions {
+  padding: 10px 20px;
+  border-bottom: 1px solid #eee;
+  text-align: right;
+}
+
+.notification-panel__list {
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  padding: 14px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.notification-item:hover {
+  background: #f8f9fa;
+}
+
+.notification-item--unread {
+  background: #f0f5ff;
+  border-left: 3px solid #667eea;
+}
+
+.notification-item__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.notification-item__title {
+  font-weight: 600;
+  color: #333;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.notification-item__time {
+  font-size: calc(11px * var(--foms-fs, 1));
+  color: #999;
+}
+
+.notification-item__message {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #666;
+  line-height: 1.4;
+}
+
+.notification-item__target {
+  margin-top: 6px;
+  font-size: calc(11px * var(--foms-fs, 1));
+  color: #667eea;
+}
+
+.notification-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #999;
+}

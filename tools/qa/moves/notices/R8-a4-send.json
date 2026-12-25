@@ -1,0 +1,72 @@
+{
+  "moves": {
+    "templates/alerts/send.html": {
+      "about": "관리자가 직원에게 알림을 보내는 화면. 아래쪽 표는 영업 직원의 휴대폰이 알림을 받을 수 있는지 보여 준다. frontend/alerts/send.ts 와 send_status.ts 가 움직인다.",
+      "from": [
+        "templates/admin/notifications_send.html"
+      ]
+    },
+    "frontend/alerts/send.ts": {
+      "about": "관리자가 알림을 보낸다. 모두에게, 한 팀에, 고른 사람에게 보낼 수 있다.",
+      "from": [
+        "templates/admin/notifications_send.html#1:form",
+        "templates/admin/notifications_send.html#1:teamWrap",
+        "templates/admin/notifications_send.html#1:userWrap",
+        "templates/admin/notifications_send.html#1:userSelect",
+        "templates/admin/notifications_send.html#1:resultDiv",
+        "templates/admin/notifications_send.html#1:sendBtn",
+        "templates/admin/notifications_send.html#1:usersLoaded",
+        "templates/admin/notifications_send.html#1:loadUsers",
+        "templates/admin/notifications_send.html#1:@123 as onTargetChange",
+        "templates/admin/notifications_send.html#1:@154 as onSubmit"
+      ]
+    },
+    "frontend/alerts/send_status.ts": {
+      "about": "영업 직원마다 휴대폰 알림을 받을 수 있는지 보여 주는 표.",
+      "from": [
+        "static/js/admin/push-subscription-status.js:STATUS_URL",
+        "static/js/admin/push-subscription-status.js:COLUMNS",
+        "static/js/admin/push-subscription-status.js:areaEl",
+        "static/js/admin/push-subscription-status.js:showMessage",
+        "static/js/admin/push-subscription-status.js:cellText",
+        "static/js/admin/push-subscription-status.js:buildTable",
+        "static/js/admin/push-subscription-status.js:load as loadStatus",
+        "static/js/admin/push-subscription-status.js:@101 as onReloadClick"
+      ]
+    },
+    "frontend/alerts/pc_bell.ts": {
+      "about": "PC 화면 위쪽 종과 그 아래로 열리는 알림 목록.",
+      "from": [
+        "static/js/orders/dashboard-notifications.js:renderNotificationBadge",
+        "static/js/orders/dashboard-notifications.js:loadNotificationBadge",
+        "static/js/orders/dashboard-notifications.js:loadNotifications",
+        "static/js/orders/dashboard-notifications.js:toggleNotificationPanel",
+        "static/js/orders/dashboard-notifications.js:handleNotificationClick",
+        "static/js/orders/dashboard-notifications.js:markAllNotificationsRead",
+        "static/js/orders/dashboard-notifications.js:formatNotificationTime",
+        "static/js/orders/dashboard-notifications.js:@55 as onItemClick",
+        "static/js/orders/dashboard-notifications.js:@121 as subscribeBadge",
+        "static/js/orders/dashboard-notifications.js:@129 as onOutsideClick"
+      ]
+    },
+    "frontend/alerts/pc_bell.css": {
+      "about": "PC 종의 배지와 알림 목록, 도면 수정 요청에 붙은 작은 그림.",
+      "from": [
+        "static/css/contexts/orders/dashboard-gateway-notifications.css"
+      ]
+    }
+  },
+  "assets": {
+    "js/admin/push-subscription-status.js": "dist/alerts-send.js",
+    "css/contexts/orders/dashboard-gateway-notifications.css": "dist/alerts-pc-bell.css",
+    "js/orders/dashboard-notifications.js": "dist/alerts-pc-bell.js"
+  },
+  "loads": {
+    "old": [
+      "static/css/contexts/orders/dashboard-gateway-notifications.css"
+    ],
+    "new": [
+      "frontend/alerts/pc_bell.css"
+    ]
+  }
+}

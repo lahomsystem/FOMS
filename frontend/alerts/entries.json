@@ -6,10 +6,15 @@
     "alerts-urgent-call": "call_main.ts",
     "alerts-focus": "focus_main.ts",
     "alerts-sync": "sync_main.ts",
-    "alerts-push": "push_main.ts"
+    "alerts-push": "push_main.ts",
+    "alerts-send": "send_main.ts"
   },
   "styles": {
     "alerts-urgent.css": "urgent.css",
-    "alerts-panel.css": "panel.css"
+    "alerts-panel.css": "panel.css",
+    "alerts-pc-bell.css": "pc_bell.css"
+  },
+  "screens": {
+    "alerts-pc-bell": "pc_bell_main.ts"
   }
 }

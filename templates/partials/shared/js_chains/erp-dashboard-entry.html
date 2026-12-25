@@ -8,7 +8,7 @@
 {{ asset_url('js/orders/dashboard/erp-dashboard-drawing.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-quest.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-detail-dom.js') }}
-{{ asset_url('js/orders/dashboard-notifications.js') }}
+{% if area_is_new('alerts') %}{{ asset_url('dist/alerts-pc-bell.js') }}{% else %}{{ asset_url('js/orders/dashboard-notifications.js') }}{% endif %}
 {# 태블릿 벌크 선택(프레임 12) — long-press 선택 모드 + contextual bar. 코호트(coarse landscape)에서만 활성(파일 내부 게이트), 비-태블릿은 리스너 early-return. 동적 주입 = 렌더 비차단(async=false, perf G1). 싱글턴 가드로 스왑 재kick 흡수. #}
 {{ asset_url('js/foms/tablet-bulk-select.js') }}
 "></span>
