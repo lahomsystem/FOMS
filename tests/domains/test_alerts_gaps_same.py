@@ -212,3 +212,19 @@ def test_measured_that_day(monkeypatch, values, day, measured):
     monkeypatch.setattr(new_bell, "collect_order_schedule_date_specs",
                         lambda _order: [{"kind": "construction", "date": day}, {"kind": "measurement", "date": "2027-02-10"}])
     assert new_bell._measured_on(types.SimpleNamespace(**values), day) is measured
+
+
+@pytest.mark.parametrize("word", ["read-all", "archive-all"])
+def test_mark_all_is_logged_on_my_newest_alert(app, monkeypatch, word):
+    """더 새 알림이 남에게만 왔으면, 모두 읽음 · 모두 보관의 기록은 내 알림에 남는다."""
+    ids = []
+
+    def story():
+        who = people()
+        ids[:] = [alert([who["sales"]]), alert([who["admin"]])]
+        window = Window(app, who["sales"])
+        window.ask(f"{BELL}/{word}", {})
+        return window.said
+
+    saved = both(app, monkeypatch, story)["저장"]["NotificationEvent"]
+    assert [row["notification_id"] for row in saved] == ids[:1]
