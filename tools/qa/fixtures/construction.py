@@ -208,6 +208,14 @@ def seed_pictures(desk: Desk) -> None:
         desk.photo(number, "admin", f"2026-12-11T10:0{nth}", f"{category}_{nth}.png", category=category)
 
 
+def seed_one_photo_done(desk: Desk) -> None:
+    """관리자가 사진 한 장만으로 끝낸 집. 다시 올릴 때 지울 옛 사진이 하나라 요청 차례가 늘 같다."""
+    done = _place(desk, "시공손님한장끝", TODAY, time="09:00")
+    base = _begin(desk, done, hour="09:10")
+    _prove(desk, done, "after")
+    desk.post("admin", f"{TODAY}T11:30", f"{base}/complete", {"admin_override": True, "override_reason": "나머지 사진은 나중에"})
+
+
 def seed_workers(desk: Desk) -> None:
     """출고 설정의 시공자 명단 — 하루에 갈 수 있는 집 수와 쉬는 날."""
     import models
@@ -228,7 +236,8 @@ def seed(ctx: Any) -> None:
     ctx.flask_app.config["WRITE_GUARD_ENABLED"] = False  # 심는 동안만
     os.environ["FOMS_REMAKE_ENABLED"] = os.environ["FOMS_ITEM_CONSTRUCTION_DONE_ENABLED"] = "1"  # 끈 쪽을 볼 때도 자료는 같게 만든다
     with completion._numbered_uuids():
-        for part in (seed_workers, seed_waiting, seed_partner, seed_working, seed_failed, seed_split, seed_remake, seed_as, seed_pictures):
+        for part in (seed_workers, seed_waiting, seed_partner, seed_working, seed_failed, seed_split, seed_remake, seed_as, seed_pictures,
+                     seed_one_photo_done):
             part(desk)
     os.environ.update({name: ENV[name] for name in ("FOMS_REMAKE_ENABLED", "FOMS_ITEM_CONSTRUCTION_DONE_ENABLED")})
     ctx.flask_app.config["WRITE_GUARD_ENABLED"] = True

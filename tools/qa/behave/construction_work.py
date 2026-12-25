@@ -13,6 +13,7 @@ START = '[data-action="startConstruction"]'
 OPEN_GATE = '[data-action="openCompleteGate"]'
 SAVE_GATE = "[data-foms-cgate-sign-save]"
 UNDO = "[data-cons-undo]"
+REASON_CANCEL = ".foms-reason-sheet__cancel"
 
 
 def _row(tab: Tab, name: str) -> None:
@@ -39,43 +40,47 @@ def pc_start(tab: Tab) -> None:
 
 
 def pc_complete(tab: Tab) -> None:
-    """완료 창에서 사진 없이, 거절당하고, 사진을 넣고 끝낸다."""
+    """완료 창에서 사진 없이, 거절당하고, 사인 없이 사진만 넣어 까닭을 적고 끝낸다."""
     enter(tab)
     _row(tab, "시공손님시작")
     tab.click('.erp-construction-action[data-action="completeConstruction"]', ms=1200)
     tab.click("#erp-cons-complete-btn", name="사진 없이", ms=1500)
+    if tab.visible(REASON_CANCEL).count():
+        tab.click(REASON_CANCEL, name="까닭 창 닫음", ms=1200)
     write(tab, "#erp-cons-complete-note", "문짝 하나를 다시 맞춤", "글 적음")
     choose(tab, "#erp-cons-complete-input", 2, "사진 고름")
     refuse_posts(tab, "**/construction/complete")
     tab.click("#erp-cons-complete-btn", name="거절당함", ms=3000)
     tab.real_answer("**/construction/complete")
-    tab.click("#erp-cons-complete-btn", name="끝냄", ms=4000)
+    tab.click("#erp-cons-complete-btn", name="다시 누름", ms=4000)
+    if tab.visible(f"{REASON} [data-foms-reason-submit]").count():
+        write(tab, "[data-foms-reason-detail]", "사인은 종이로 받음", "까닭 적음")
+        tab.click(f"{REASON} [data-foms-reason-submit]", name="끝냄", ms=4000)
 
 
 def pc_after_done(tab: Tab) -> None:
     """끝낸 집에 사진을 더 올리고 AS 를 접수한다."""
     enter(tab)
-    _row(tab, "시공손님오늘끝")
+    _row(tab, "시공손님한장끝")
     tab.click('.erp-construction-action[data-action="reuploadConstructionPhotos"]', ms=1200)
     tab.click("#erp-cons-reupload-btn", name="사진 없이", ms=1000)
     choose(tab, "#erp-cons-reupload-input", 2, "사진 고름")
     tab.click("#erp-cons-reupload-btn", ms=4000)
-    _row(tab, "시공손님오늘끝")
+    _row(tab, "시공손님한장끝")
     tab.click('.erp-construction-action[data-action="openAsAcceptModal"]', ms=1200)
-    tab.click("#erp-cons-as-btn", name="글 없이", ms=1000)
+    tab.click("#erp-cons-as-btn", name="사진 없이", ms=1000)
+    choose(tab, "#erp-cons-as-input", 1, "사진 고름")
     write(tab, "#erp-cons-as-content", "손잡이가 흔들림", "글 적음")
     tab.click("#erp-cons-as-btn", ms=4000)
 
 
 def phone_start(tab: Tab) -> None:
-    """휴대폰에서 시작을 누르고 곧바로 한 번 더 누른 뒤 취소한다."""
+    """휴대폰에서 시작을 누른다. 취소 번호가 그때 새로 생겨, 이어서 취소하면 두 쪽의 요청 지문이 늘 달라진다."""
     enter(tab)
     _site(tab, 2)
-    if tab.visible(START).count():
-        tab.visible(START).first.dblclick()
-    tab.snap("두 번 누름", 3000)
-    if tab.visible(UNDO).count():
-        tab.click(UNDO, ms=2500)
+    tab.click(START, ms=3000)
+    _site(tab, 2)
+    enter(tab)
 
 
 def phone_gate(tab: Tab) -> None:
@@ -104,28 +109,30 @@ def phone_gate_closed(tab: Tab) -> None:
     _site(tab, 78)
     tab.click(OPEN_GATE, ms=1200)
     choose(tab, f'{GATE} [data-foms-cgate-input="before"]', 1, "시공 전 사진", 3000)
-    tab.click("[data-foms-cgate-close]", ms=900)
+    tab.click(".foms-cgate-sheet__close", ms=900)
     tab.click(OPEN_GATE, ms=1500)
     tab.reload()
 
 
 def phone_fail(tab: Tab) -> None:
-    """시공 불가: 까닭 없이 · 까닭을 골라 저장 · 취소."""
+    """시공 불가: 창을 닫아 보고, 글을 적어 한 번 거절당한 뒤 저장한다."""
     enter(tab)
     _site(tab, 76)
     tab.click('[data-action="constructionFail"]', ms=1200)
-    tab.click(f"{REASON} [data-foms-reason-submit]", name="까닭 없이", ms=900)
-    if tab.visible(f"{REASON} [data-foms-reason-list] label").count():
-        tab.click(f"{REASON} [data-foms-reason-list] label")
-    write(tab, "[data-foms-reason-detail]", "손님이 집을 비움", "글 적음")
-    tab.click(f"{REASON} [data-foms-reason-submit]", ms=3500)
+    tab.click(REASON_CANCEL, name="까닭 창 닫음", ms=900)
+    refuse_posts(tab, "**/construction/fail")
+    for name in ("거절당함", "저장"):
+        tab.click('[data-action="constructionFail"]', ms=1200)
+        write(tab, "[data-foms-reason-detail]", "손님이 집을 비움", "글 적음")
+        tab.click(f"{REASON} [data-foms-reason-submit]", name=name, ms=3500)
+        tab.real_answer("**/construction/fail")
+        if tab.visible(REASON_CANCEL).count():
+            tab.click(REASON_CANCEL, name="남은 창 닫음", ms=900)
     _site(tab, 76)
-    if tab.visible(UNDO).count():
-        tab.click(UNDO, ms=2500)
 
 
 def phone_undo(tab: Tab) -> None:
-    """끝낸 집을 되돌린다. 먼저 한 번 끊긴다."""
+    """끝낸 집을 되돌린다. 먼저 한 번 끊긴다. 이어 시공 불가한 집과 시작한 집도 되돌린다."""
     enter(tab)
     _site(tab, 79, "done")
     if not tab.visible(UNDO).count():
@@ -134,11 +141,16 @@ def phone_undo(tab: Tab) -> None:
     tab.click(UNDO, name="끊김", ms=1500)
     tab.real_answer("**/construction/undo")
     tab.click(UNDO, name="되돌림", ms=2500)
+    for order_id in (81, 83):
+        _site(tab, order_id)
+        tab.click(UNDO, name=f"{order_id} 되돌림", ms=2500)
 
 
 def phone_items(tab: Tab) -> None:
     """나눠 끝내는 집에서 오늘 할 것만 끝낸다."""
     enter(tab)
+    _site(tab, 85)
+    tab.click(START, ms=2500)
     _site(tab, 85)
     tab.click(OPEN_GATE, ms=1500)
     choose(tab, f'{GATE} [data-foms-cgate-input="after"]', 2, "사진 올림", 3500)

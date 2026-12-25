@@ -17,3 +17,5 @@ frontend/shell/order-detail.ts:openOrderDetail(orderId)	주문 상세 옆 창을
 frontend/shell/reason-sheet.ts:askReason(options)	까닭을 고르는 창을 여는 다리	construction_home: 시공 불가 · 취소	static/js 의 window.FomsReasonSheet(세 곳에서 부른다)
 템플릿 도우미 area_is_new('<구역>')	이 요청이 새 코드로 그려지는지 템플릿에서 안다(옛 조각과 새 조각을 섞어 싣지 않게)	templates/construction_home · 남이 빌려 그리는 옛 조각	넷째 구역 R4-c0 이 만드는 것과 같은 것
 frontend/shell/bridges/photos.ts:UploadOptions 의 quality 와 onFileDone 의 entry · result 타입	사진 품질(0.8)을 넘기고, 한 장이 끝날 때 원래 파일과 첨부 번호를 읽는다	construction_home/gate/photos.ts	static/js/construction/foms-complete-gate.js:handlePhotoUpload(360줄)
+frontend/shell/send.ts 의 plainSave(url, options)	중복 막는 열쇠를 저절로 붙이지 않고 15초 제한도 없이, 답 전체를 돌려주는 저장 요청	construction_home: AS 끝내기 · 남은 AS · 처리 취소(지금은 lib/plain-save.ts)	static/js/construction/foms-as-done.js:api · foms-cons-undo.js:post
+frontend/shell/hub.ts 의 kept(name, first)	화면을 갈아 끼워도 이어지는 값을 두는 곳	construction_home: 처리 취소 · 주간 띠 · AS 사진 번호(지금은 lib/kept.ts)	옛 스크립트의 파일 전체 값
