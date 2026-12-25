@@ -8,8 +8,8 @@ from typing import Any, Iterable, Optional
 from foms.areas.production_base.service.complete_order import (
     POLICY_PRODUCTION_COMPLETE,
     AuditFn,
-    _apply_complete_side_effects,
-    _transition_complete,
+    apply_complete_side_effects,
+    transition_complete,
 )
 from foms.areas.production_base.service.date_groups import (
     SOURCE_BUTTON,
@@ -28,15 +28,15 @@ from foms.areas.production_base.service.factory_marks import (
     clear_date_done,
 )
 from foms.areas.production_base.service.order_write_helpers import (
-    _hold_active,
-    _is_rework_completion,
-    _merge_event_payload,
-    _replay_from,
-    _request_hash,
-    _scope_hash,
-    _stage_quest_block,
-    _steps_incomplete_block,
-    _transition_error_response,
+    hold_active,
+    is_rework_completion,
+    merge_event_payload,
+    replay_from,
+    request_hash,
+    scope_hash,
+    stage_quest_block,
+    steps_incomplete_block,
+    transition_error_response,
 )
 from foms.areas.production_base.service.part_access import (
     LEAD_ONLY_STEPS_CODE,
@@ -100,7 +100,7 @@ def _done_by_other_message(entry: dict[str, Any], day: str) -> str:
     return f"그사이 {who}{day_label(day)} 제품 제작 완료했어요. 더 할 일은 없어요."
 
 
-def _left_message(day: str, state: dict[str, Any]) -> str:
+def left_message(day: str, state: dict[str, Any]) -> str:
     """덜 끝났을 때 남은 공정을 알리는 글("12/16 제품에 미완료가 있어요 — 재단 1장 · 검수 2장")."""
     left = " · ".join(f"{m['label']} {state['left'].get(m['key'], 0)}장" for m in state["missing_steps"])
     return f"{day_label(day)} 제품에 미완료가 있어요 — {left}"
@@ -168,11 +168,11 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
 
     try:
         result = execute_order_mutation(db, actor_user_id=user_id, policy_id=POLICY_DATE_DONE, order_ids=[order_id],
-                                        scope_hash=_scope_hash(f"{POLICY_DATE_DONE}:{group.day}", order_id),
-                                        request_hash=_request_hash(body), idempotency_key=idem_key, mutation=_mutate)
+                                        scope_hash=scope_hash(f"{POLICY_DATE_DONE}:{group.day}", order_id),
+                                        request_hash=request_hash(body), idempotency_key=idem_key, mutation=_mutate)
     except RevisionError as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     if not result.replayed:  # 같은 열쇠로 다시 온 요청은 감사 줄을 더 쓰지 않는다
         label = day_label(group.day)
         audit(order, action, user_id, note=f"{label} 제품 제작 완료" if done else f"{label} 제품 완료 취소",
@@ -189,21 +189,21 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
     :func:`~foms.areas.production_base.service.complete_order.mark_remaining_dates`
     가 같은 트랜잭션에서 ``final`` 로 쓴다. 완료 이벤트에는 ``final_date`` 를 더한다.
     """
-    for block in (_stage_quest_block(sd, "PRODUCTION", "생산"), _steps_incomplete_block(sd, marks)):
+    for block in (stage_quest_block(sd, "PRODUCTION", "생산"), steps_incomplete_block(sd, marks)):
         if block is not None:
             return block
     user_id = getattr(user, "id", None)
     try:
-        result = _transition_complete(db, int(order.id), user_id, read_main_stage(order), body, idem_key, None)
+        result = transition_complete(db, int(order.id), user_id, read_main_stage(order), body, idem_key, None)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     if not result.replayed:
-        is_rework = _is_rework_completion(sd)
+        is_rework = is_rework_completion(sd)
         with editing(order) as pressed:  # 단계 이동과 같은 트랜잭션 · 같은 버전에 쓴다
             write_date_done(pressed, group, user, source=SOURCE_BUTTON)
-        _apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
-        _merge_event_payload(db, result.event_id, {"final_date": group.day})
+        apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
+        merge_event_payload(db, result.event_id, {"final_date": group.day})
     db.commit()
     return _ok(read_doc(order.structured_data), stage="CONSTRUCTION", final=True, changed=not result.replayed)
 
@@ -213,12 +213,12 @@ def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_k
 
     첫 요청이 이미 시공 단계로 옮겨 놓아 단계 검사를 하면 막히므로, 검사를 건너뛰고 엔진 영수증으로 답한다.
     """
-    expected = _replay_from("PRODUCTION_COMPLETE", read_main_stage(order), True)
+    expected = replay_from("PRODUCTION_COMPLETE", read_main_stage(order), True)
     try:
-        result = _transition_complete(db, int(order.id), getattr(user, "id", None), expected, body, idem_key, None)
+        result = transition_complete(db, int(order.id), getattr(user, "id", None), expected, body, idem_key, None)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     db.commit()
     return _ok(read_doc(order.structured_data), stage=read_main_stage(order), final=True, changed=not result.replayed)
 
@@ -237,7 +237,7 @@ def _stopped(sd: dict[str, Any], user: Any, day: str, group: DateGroup, groups: 
         if alive.get("by") not in (None, getattr(user, "id", None)):
             return _fail(409, "DATE_DONE_ALREADY", _done_by_other_message(alive, day), date=day)
         return _ok(sd, stage="PRODUCTION", final=False, changed=False)
-    if _hold_active(sd)[0]:
+    if hold_active(sd)[0]:
         return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 누른 사람이 할 수 있는 일에 맞춘 글
     return _revising_fail(sd, group)
 
@@ -267,7 +267,7 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
         marks = order_marks(db, order_id)
         state = group_complete_state(sd, marks, group)
         if not state["ready"]:
-            return _fail(409, "DATE_NOT_READY", _left_message(day, state), date=day, left=state["left"])
+            return _fail(409, "DATE_NOT_READY", left_message(day, state), date=day, left=state["left"])
         final = [g.day for g in remaining_groups(sd, groups=groups)] == [day]
         if final:
             return _final_complete(db, order, user, group, sd, marks, body, idem_key, audit)

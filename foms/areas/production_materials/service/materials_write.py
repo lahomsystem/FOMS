@@ -18,9 +18,9 @@ from foms.areas.production_base.service.materials import (
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.write_access import can_write_production
 from foms.areas.production_materials.queries.materials_write import (
-    _catalog,
-    _name_key,
-    _readable_order,
+    catalog_rows,
+    name_key,
+    readable_order,
     order_sheets,
 )
 from foms.services.audit_message_display import describe_order_action
@@ -55,7 +55,7 @@ def _resolve_line(raw: Any, old: dict[int, ProductionMaterialUse],
     mid, listed = None, None
     if material_id is None or material_id == "":
         name = clean_name(raw.get("name"))
-        listed = by_name.get(_name_key(name))
+        listed = by_name.get(name_key(name))
         if listed is None:
             category, unit = "ETC", clean_unit(raw.get("unit"))
         else:
@@ -177,14 +177,14 @@ def save_sheet(db: Any, user: Any, order_id: int, ident: str, lines: Any, none: 
     none, lines = bool(none), lines or []
     if len(lines) > MAX_LINES:
         raise MaterialRefusal("TOO_MANY_LINES")
-    order = _readable_order(db, user, order_id, lock=True)
+    order = readable_order(db, user, order_id, lock=True)
     number, entry, factory = _find_drawing(order, ident)
 
     old_rows = (db.query(ProductionMaterialUse)
                 .filter(ProductionMaterialUse.order_id == int(order_id), ProductionMaterialUse.drawing_ident == ident)
                 .order_by(ProductionMaterialUse.id).all())
     old_by_material = {int(r.material_id): r for r in old_rows if r.material_id is not None}
-    by_id, by_name = ({}, {}) if none else _catalog(db, lines, old_by_material)
+    by_id, by_name = ({}, {}) if none else catalog_rows(db, lines, old_by_material)
     new_lines = [] if none else merge_lines([_resolve_line(raw, old_by_material, by_id, by_name) for raw in lines])
     old_mark = db.get(ProductionMaterialNone, (int(order_id), ident))
 

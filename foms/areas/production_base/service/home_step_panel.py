@@ -10,7 +10,7 @@ from foms.areas.production_base.service.lang import EN, KO, t
 from foms.areas.production_base.service.lang_reply import localize_block
 from foms.areas.production_base.service.part_card_state import (
     BLOCK_REVISE,
-    _hold_reason,
+    hold_reason,
 )
 from foms.areas.production_base.service.part_mark_gates import (
     DRAWING_REVISING,
@@ -21,15 +21,15 @@ from foms.areas.production_base.service.part_mark_gates import (
 )
 from foms.areas.production_base.service.part_progress import part_progress
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
+    production_first_item,
 )
 from foms.areas.production_base.service.production_home_read_model import (
     PRODUCTION_HOME_STEP_DEFS,
     row_day_cells,
 )
 from foms.areas.production_base.service.production_sheet_view import (
-    _PROD_SHEET_IMG_EXT,
-    _format_at_kst,
+    PROD_SHEET_IMG_EXT,
+    format_at_kst,
 )
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import mid_thumb_url
@@ -54,30 +54,30 @@ def _raw_steps(sd: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {str(s.get('key')): s for s in raw if isinstance(s, dict) and s.get('key')}
 
 
-def _run_start_text(value: Any) -> str:
+def run_start_text(value: Any) -> str:
     """작업 회차를 시작한 때(UTC naive datetime 또는 iso 글)를 한국 시각 'M/D HH:MM' 으로. 없으면 빈 글."""
     if isinstance(value, datetime.datetime):
         aware = value if value.tzinfo else value.replace(tzinfo=datetime.timezone.utc)
         value = aware.isoformat()
-    return _format_at_kst(value)
+    return format_at_kst(value)
 
 
-def _prev_line(sd: dict[str, Any], key: str, run_started_at: Any, lang: str = KO) -> str:
+def prev_line(sd: dict[str, Any], key: str, run_started_at: Any, lang: str = KO) -> str:
     """앞 공정을 언제 누가 끝냈는지 한 줄로. 재단 탭은 제작을 시작한 때를 쓴다. 빈 칸은 빼고, 이름과 시각은 번역하지 않는다."""
     idx = _KEYS.index(key)
     if idx == 0:
-        parts = [t('제작 시작함', lang) if lang == EN else STEP_PANEL_RUN_START, _run_start_text(run_started_at)]
+        parts = [t('제작 시작함', lang) if lang == EN else STEP_PANEL_RUN_START, run_start_text(run_started_at)]
     else:
         prev_key = _KEYS[idx - 1]
         src = _raw_steps(sd).get(prev_key) or {}
         head = t('{part} 완료', lang, part=t(_LABELS[prev_key], lang)) if lang == EN else f"{_LABELS[prev_key]} 완료"
-        parts = [head, str(src.get('by_name') or '').strip(), _format_at_kst(src.get('at'))]
+        parts = [head, str(src.get('by_name') or '').strip(), format_at_kst(src.get('at'))]
     return ' · '.join(p for p in parts if p)
 
 
 def _color_line(row: dict[str, Any], lang: str = KO) -> str:
     """색과 첫 품목 손잡이를 이은 줄('그레이 · 손잡이 없음'). 둘 다 없으면 빈 글."""
-    first, _ = _production_first_item(row.get('structured_data') or {}, drawn_only=True)
+    first, _ = production_first_item(row.get('structured_data') or {}, drawn_only=True)
     raw = (first or {}).get('handle')
     handle = raw.strip() if isinstance(raw, str) else ''
     parts = [str(row.get('v3_material') or '').strip(), t('손잡이 {handle}', lang, handle=handle) if handle else '']
@@ -90,7 +90,7 @@ def _picture(sd: dict[str, Any], lang: str = KO) -> dict[str, Any]:
     그림인지 파일인지는 작업 시트처럼 파일 이름 확장자로 가른다. 그림이 없으면 첫 파일을 새 탭으로 열고, 도면이 없으면 '도면 없음'.
     """
     files = resolve_final_drawing_files(sd)
-    images = [f for f in files if f.get('view_url') and (f.get('filename') or '').lower().endswith(_PROD_SHEET_IMG_EXT)]
+    images = [f for f in files if f.get('view_url') and (f.get('filename') or '').lower().endswith(PROD_SHEET_IMG_EXT)]
     count = len(files)
     label = t('도면 {n}장', lang, n=count) if count else t('도면 없음', lang)
     if images:
@@ -114,7 +114,7 @@ def _latest_defect(sd: dict[str, Any]) -> dict[str, str] | None:
     latest = defects[-1] if defects and isinstance(defects[-1], dict) else None
     if not latest:
         return None
-    meta = ' '.join(p for p in (str(latest.get('by_name') or '').strip(), _format_at_kst(latest.get('at'))) if p)
+    meta = ' '.join(p for p in (str(latest.get('by_name') or '').strip(), format_at_kst(latest.get('at'))) if p)
     return {'reason': str(latest.get('reason') or ''), 'meta': meta}
 
 
@@ -136,12 +136,12 @@ def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str
         **row_day_cells(row),  # 시공일과 그 옆에 붙는 상차 · 희망일 표
         'pic': _picture(sd, lang),
         'color': _color_line(row, lang),
-        'prev': _prev_line(sd, key, row.get('run_started_at'), lang),
+        'prev': prev_line(sd, key, row.get('run_started_at'), lang),
         'next_step': _LABELS[_KEYS[idx + 1]] if idx + 1 < len(_KEYS) else STEP_PANEL_LAST_NEXT,
         'key': key,
         'label': label,
         'hold_active': bool(row.get('hold_active')),
-        'hold_reason': _hold_reason(sd),
+        'hold_reason': hold_reason(sd),
         'revise_block': row.get('revise_block'),  # 도면 고치는 중이면 [끝] 대신 까닭
         'step_block': row.get('step_block'),  # 남의 공장 주문이거나 도면 카드로 끝내는 공정이면 [끝] 대신 까닭
         'confirm': row.get('step_confirm'),  # 늘 None 이다. 템플릿의 ``p.confirm`` 을 치우면 이 칸도 뺀다

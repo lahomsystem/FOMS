@@ -9,10 +9,10 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import and_, not_, or_
 
 from foms.areas.production_base.queries.ship_dates import (
-    _build_days,
-    _build_on,
-    _by_loading,
-    _loading_sql,
+    build_days,
+    build_on,
+    dates_by_loading,
+    loading_sql,
     window_condition,
 )
 from foms.areas.production_base.schemas.ship_dates import SHIP_BUILD, SHIP_WISH
@@ -37,14 +37,14 @@ PANE_LATER = 'later'
 PANE_PAST = 'past'
 PANE_NONE = 'none'
 
-#: 상차 예정일로 읽는 꼴 ``YYYY-MM-DD``(달 01~12, 날 01~31). SQL(:func:`_loading_sql`)과 같은 규칙이다.
+#: 상차 예정일로 읽는 꼴 ``YYYY-MM-DD``(달 01~12, 날 01~31). SQL(:func:`loading_sql`)과 같은 규칙이다.
 _LOADING_RE = re.compile(r'[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
 
 
 def loading_day(value: Any) -> Optional[datetime.date]:
     """상차 예정일 글을 날짜로 바꾼다. 앞 10자만 보며, '미정' · '11/27' 이나 달력에 없는 날은 None 이다.
 
-    SQL(:func:`_loading_sql`)과 규칙이 같아야 두 쪽이 주문을 같은 묶음에 넣는다. 2월 30일처럼 달력에 없는 날만 다른데,
+    SQL(:func:`loading_sql`)과 규칙이 같아야 두 쪽이 주문을 같은 묶음에 넣는다. 2월 30일처럼 달력에 없는 날만 다른데,
     SQL 은 꼴만 보기 때문에 상차 예정일로 친다.
     """
     text = str(value or '').strip()[:10]
@@ -59,7 +59,7 @@ def loading_day(value: Any) -> Optional[datetime.date]:
 def on_loading(builds: list[datetime.date], loading: Optional[datetime.date]) -> bool:
     """상차 예정일이 출고일인 지방 주문인지. 시공일이 없거나, 상차 예정일이 가장 이른 시공일보다 늦지 않으면 참이다.
 
-    상차일이 이미 지났어도 참이다. SQL 쪽 :func:`_by_loading` 과 뜻이 같아야 한다. 출고 화면의 별도 시공 판정도
+    상차일이 이미 지났어도 참이다. SQL 쪽 :func:`dates_by_loading` 과 뜻이 같아야 한다. 출고 화면의 별도 시공 판정도
     :func:`loaded_build_days` 로 이 규칙을 함께 써서, 두 화면이 같은 주문을 '지방 상차'로 본다.
     """
     return loading is not None and (not builds or loading <= builds[0])
@@ -81,7 +81,7 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
         partner_org_id: ``Order.partner_org_id``. 협력사 주문이면 값이 있다.
         stage_code: ``Order.erp_stage_code``. 희망일을 아직 셀 단계인지 볼 때 쓴다.
     """
-    builds = _build_days(sd)
+    builds = build_days(sd)
     return _ship_dates(sd, builds, loading_day(loading_date) if regional else None, partner_org_id, stage_code)
 
 
@@ -159,7 +159,7 @@ def ship_fields(order: Any, today: datetime.date) -> dict[str, Any]:
     - ``build_only_days``: 시공만 하는 날(:func:`build_only_days`).
     """
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
-    builds = _build_days(sd)  # 아래에서 여러 번 쓰므로 한 번만 읽는다
+    builds = build_days(sd)  # 아래에서 여러 번 쓰므로 한 번만 읽는다
     # 상차 예정일이 시공일보다 늦어 시공일이 출고일이 된 주문에도 상차 표를 붙인다. 날짜가 어긋난 것을 알 수 있어야 한다
     loading = loading_day(getattr(order, 'shipping_scheduled_date', None)) if getattr(order, 'is_regional', False) else None
     ship = _ship_dates(sd, builds, loading, getattr(order, 'partner_org_id', None), getattr(order, 'erp_stage_code', None))
@@ -254,7 +254,7 @@ def on_loading_condition() -> Any:
 
     출고 달력이 시공 수를 셀 때 '지방 상차' 주문을 빼는 데 쓴다. 결과가 NULL 이 되지 않아 ``not_()`` 으로 뒤집어도 빠지는 주문이 없다.
     """
-    return _by_loading()
+    return dates_by_loading()
 
 
 def live_condition(cutoff: str) -> Any:
@@ -265,10 +265,10 @@ def live_condition(cutoff: str) -> Any:
     결과가 NULL 이 되지 않아 ``not_(live_condition(c))`` 가 정확히 나머지 주문이다.
     """
     flat = Order.erp_construction_date
-    by_loading = _by_loading()
+    by_loading = dates_by_loading()
     return or_(
-        and_(by_loading, _loading_sql()[0] >= cutoff),
-        and_(not_(by_loading), or_(flat.is_(None), flat == '', flat >= cutoff, _build_on(cutoff))),
+        and_(by_loading, loading_sql()[0] >= cutoff),
+        and_(not_(by_loading), or_(flat.is_(None), flat == '', flat >= cutoff, build_on(cutoff))),
     )
 
 

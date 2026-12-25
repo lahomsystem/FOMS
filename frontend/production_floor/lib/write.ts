@@ -1,5 +1,7 @@
 /** 첫 화면과 작업 시트가 저장을 부탁하는 자리. 실패해도 던지지 않으므로 부르는 쪽은 `ok` 를 보면 된다. */
 
+import { reasonText } from '../../shell/api';
+
 export const OFFLINE = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
 
 const CHANGED_FIRST = '다른 사람이 먼저 바꿨어요. [다시 받기]를 눌러 주세요.';
@@ -34,7 +36,7 @@ async function sendPlainly<T>(url: string, options: RequestInit, unreadable: str
     const otherwise = status === 409 ? CHANGED_FIRST : '';
     if (!body) return { ok: false, kind: 'malformed', status, data: {}, message: unreadable || otherwise };
     const ok = response.ok && body.success !== false;
-    return { ok, kind: ok ? 'ok' : 'error', status, data: body, message: body.error || body.message || otherwise };
+    return { ok, kind: ok ? 'ok' : 'error', status, data: body, message: reasonText(body.error) || body.message || otherwise };
   } catch {
     return { ok: false, kind: 'network', status: 0, data: {}, message: OFFLINE };
   }

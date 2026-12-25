@@ -1,5 +1,6 @@
 /** 생산 첫 화면의 재시공 카드. 단추는 어디까지 했는지 적을 뿐이고 출고를 막지 않는다. */
 
+import { reasonText } from '../../shell/api';
 import { bodyOf, newKey, post, remakeUrl } from '../lib/server';
 import { T } from './words';
 
@@ -13,7 +14,7 @@ async function saveStep(card: Element, step: Step): Promise<string | null> {
   try {
     const url = remakeUrl(card.getAttribute('data-order-id') ?? '', '/make');
     const body = await bodyOf(await post(url, { 'Idempotency-Key': newKey('remake') }, { step }));
-    return body?.success ? null : T(String(body?.error || REFUSED));
+    return body?.success ? null : T(reasonText(body?.error) || REFUSED);
   } catch {
     return T(OFFLINE);
   }

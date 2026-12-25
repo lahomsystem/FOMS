@@ -8,7 +8,7 @@ from foms.services.orders.order_mutation_policy import user_can_read_order
 from models import Order
 
 
-def _home_order_or_404(db, order_id: int, user) -> Order:
+def home_order_or_404(db, order_id: int, user) -> Order:
     """화면이 여는 주문 하나 — 살아 있는 ERP 주문이고 이 사람이 읽을 수 있는 주문(``user_can_read_order``)만.
 
     회사 직원은 모든 주문을 읽으므로 지금과 같다. 켜진 프리랜서는 자기 주문(연결 표 · 내가 만든 초안)만 — 남의 주문은 없는

@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 ADDED_EVENT = "PRODUCTION_INSPECT_PHOTO_ADDED"
 
 #: 받는 그림 종류(열어 본 진짜 종류) → 저장할 확장자. HEIC 는 앞에서 JPEG 로 바뀌어 온다.
-_FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif", "BMP": "bmp"}
+FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif", "BMP": "bmp"}
 NOT_IMAGE_MESSAGE = "사진 파일만 올릴 수 있어요."
 FORBIDDEN_MESSAGE = "검수 담당과 반장, 관리자만 할 수 있어요."
 NOT_STARTED_MESSAGE = "검수를 시작한 뒤에 사진을 올릴 수 있어요."

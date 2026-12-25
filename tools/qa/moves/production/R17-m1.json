@@ -52,11 +52,11 @@
    "from": [
     "foms/services/production/materials_stats.py:_real_orders",
     "foms/services/production/materials_stats.py:_uses_in",
-    "foms/services/production/materials_stats.py:_materials_with_prev",
-    "foms/services/production/materials_stats.py:_period_rows",
+    "foms/services/production/materials_stats.py:_materials_with_prev as materials_with_prev",
+    "foms/services/production/materials_stats.py:_period_rows as period_rows",
     "foms/services/production/materials_stats.py:_done_ids",
-    "foms/services/production/materials_stats.py:_orders",
-    "foms/services/production/materials_stats.py:_entered"
+    "foms/services/production/materials_stats.py:_orders as orders_in_period",
+    "foms/services/production/materials_stats.py:_entered as entered_pairs"
    ]
   },
   "foms/areas/production_materials/service/materials_write.py": {
@@ -75,12 +75,12 @@
   "foms/areas/production_materials/queries/materials_write.py": {
    "about": "주문 하나의 도면마다 적은 자재를 읽고, 저장할 때 견줄 자재 목록을 찾는다.",
    "from": [
-    "foms/services/production/materials_write.py:_readable_order",
+    "foms/services/production/materials_write.py:_readable_order as readable_order",
     "foms/services/production/materials_write.py:_use_view",
     "foms/services/production/materials_write.py:use_totals",
     "foms/services/production/materials_write.py:order_sheets",
-    "foms/services/production/materials_write.py:_name_key",
-    "foms/services/production/materials_write.py:_catalog"
+    "foms/services/production/materials_write.py:_name_key as name_key",
+    "foms/services/production/materials_write.py:_catalog as catalog_rows"
    ]
   },
   "foms/areas/production_materials/service/product_family.py": {
@@ -97,7 +97,7 @@
   "foms/areas/production_materials/schemas/materials.py": {
    "about": "자재 저장에서 함께 쓰는 글.",
    "from": [
-    "foms/api/production/materials.py:_SAVE_FAILED"
+    "foms/api/production/materials.py:_SAVE_FAILED as SAVE_FAILED"
    ]
   },
   "foms/areas/production_materials/routes/materials.py": {
@@ -120,11 +120,11 @@
   "foms/areas/production_materials/routes/material_answers.py": {
    "about": "자재 주소가 함께 쓰는 답 꼴과 저장 순서. 거절이나 오류가 나면 저장하던 것을 모두 되돌린다.",
    "from": [
-    "foms/api/production/materials.py:_ok",
-    "foms/api/production/materials.py:_fail",
-    "foms/api/production/materials.py:_fail_plain",
-    "foms/api/production/materials.py:_user",
-    "foms/api/production/materials.py:_write"
+    "foms/api/production/materials.py:_ok as ok_answer",
+    "foms/api/production/materials.py:_fail as fail_answer",
+    "foms/api/production/materials.py:_fail_plain as fail_answer_plain",
+    "foms/api/production/materials.py:_user as signed_in_user",
+    "foms/api/production/materials.py:_write as write_answer"
    ]
   },
   "foms/areas/production_materials/routes/materials_page.py": {
@@ -138,9 +138,9 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.services.production_dashboard_display:_whd_text": "foms.areas.production_base.service.production_dashboard_display:_whd_text",
-  "foms.services.production_dashboard_display:_spec_rows_whd": "foms.areas.production_base.service.production_dashboard_display:_spec_rows_whd",
-  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:_production_product_label",
+  "foms.services.production_dashboard_display:_whd_text": "foms.areas.production_base.service.production_dashboard_display:whd_text",
+  "foms.services.production_dashboard_display:_spec_rows_whd": "foms.areas.production_base.service.production_dashboard_display:spec_rows_whd",
+  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:production_product_label",
   "foms.services.production.materials:MaterialRefusal": "foms.areas.production_base.service.materials:MaterialRefusal",
   "foms.services.production.part_color:linked_items": "foms.areas.production_base.service.part_color:linked_items",
   "foms.services.production.materials:day_progress": "foms.areas.production_base.service.materials:day_progress",

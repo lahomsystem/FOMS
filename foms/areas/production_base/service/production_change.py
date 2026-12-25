@@ -10,8 +10,8 @@ from typing import Callable, Any, List, Optional, Sequence, Tuple
 from sqlalchemy.orm import Session
 
 from foms.areas.production_base.queries.production_change import (
-    _find_recent_notification,
-    _title_prefix,
+    find_recent_notification,
+    title_prefix,
 )
 from foms.areas.production_base.schemas.production_change import NOTIFICATION_TYPE
 from foms.areas.production_base.service import floor_alarm
@@ -157,7 +157,7 @@ def _alert_text(order: Order, kind: str, detail: str, explicit: Optional[str], *
                 count: Optional[int], date_from: Optional[str], date_to: Optional[str], date: Optional[str] = None):
     """알림 글 한 벌 ``(라벨, 제목, 본문, 사실 종류, 사실 칸)``. 사실 칸을 못 적었으면 사실 종류도 None 이다."""
     label = _KIND_LABEL.get(kind, "주문 변경")
-    title = f"{_title_prefix(label)}{_customer_name(order)}"
+    title = f"{title_prefix(label)}{_customer_name(order)}"
     message = f"주문 #{order.id} — {label}" + (f" ({detail})" if detail else "")
     fact_kind = explicit if explicit in DRAWING_FACT_KINDS else _fact_kind(kind, detail)
     facts = _build_facts(fact_kind, detail, sheets=sheets, count=count, date_from=date_from, date_to=date_to, date=date)
@@ -196,7 +196,7 @@ def _recent_finder(db: Session, order: Order, fact_kind: Optional[str],
                    label: str) -> Callable[[_Target], Optional[Notification]]:
     """받는 곳마다 합칠 만한 최근 알림을 찾는 함수. 받는 곳이 여럿이어도 같은 시각을 기준으로 본다."""
     now = now_utc_naive()
-    return lambda target: _find_recent_notification(db, int(order.id), target, now=now, fact_kind=fact_kind, label=label)
+    return lambda target: find_recent_notification(db, int(order.id), target, now=now, fact_kind=fact_kind, label=label)
 
 
 def _send_to_targets(db: Session, order: Order, targets: List[_Target], text: Tuple[str, str, Optional[dict]],

@@ -22,8 +22,8 @@ from foms.areas.production_base.service.change_entry_time import (
 )
 from foms.areas.production_base.service.change_items import (
     DRAWING_FIX_LINE_LABELS,
-    _drawing_fix_item,
-    _factory_change_item,
+    drawing_fix_item,
+    factory_change_item,
 )
 from foms.areas.production_base.service.change_tag import (
     REVISION_REQUEST_LABEL,
@@ -36,9 +36,9 @@ from foms.areas.production_base.service.item_cancel_tag import (
     cancel_line,
 )
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
-    _production_product_label,
-    _production_stage_label_from_stage,
+    production_first_item,
+    production_product_label,
+    production_stage_label_from_stage,
 )
 from foms.areas.production_base.service.separate_rows import drop_unmade_outsource
 from foms.services.common.partner_order_filter import partner_order_clause
@@ -245,12 +245,12 @@ def _add_events(lists: _ChangeLists, events: list[OrderEvent], sd: dict[str, Any
         if e.event_type == "CONSTRUCTION_DATE_CHANGED":
             lists.add(e.created_at, _date_change_item(e))
     for e in dated:
-        item = _drawing_fix_item(e, moved)
+        item = drawing_fix_item(e, moved)
         if item is not None:
             stage = (sd.get("workflow") or {}).get("stage")
             lists.add(e.created_at, item, same_write=written_by_current_stage_move(e.payload, stage))
     for e in dated:
-        item = _factory_change_item(e) if e.event_type == SHEET_FACTORY_CHANGE_EVENT else None
+        item = factory_change_item(e) if e.event_type == SHEET_FACTORY_CHANGE_EVENT else None
         if item is not None:
             lists.add(e.created_at, item)
     for e in dated:
@@ -397,17 +397,17 @@ def collect_production_tombstones(
         if str(o.deleted_at) in acked.get(o.id, ()):
             continue
         sd = read_doc(o.structured_data)
-        _first, items = _production_first_item(sd)
+        _first, items = production_first_item(sd)
         tombstones.append(
             {
                 "id": o.id,
                 "customer_name": (((sd.get("parties") or {}).get("customer") or {}).get("name")) or "-",
-                "bucket": _production_stage_label_from_stage(
+                "bucket": production_stage_label_from_stage(
                     o.erp_stage_code or "", o.id in run_ids
                 ),
                 # 한국 날짜로 바꿔야 0 ~ 9시에 취소한 주문이 하루 앞으로 보이지 않는다
                 "deleted_md": _dates_to_md(format_datetime_kst(o.deleted_at, "%Y-%m-%d") or ""),
-                "product_label": _production_product_label(items),
+                "product_label": production_product_label(items),
             }
         )
     return tombstones

@@ -1,5 +1,6 @@
 /** 담당을 바꾸거나 반장이 시작할 때, 창에서 도면을 받을 사람을 고른다. 목록은 읽기만 하고 저장은 카드 쪽이 한다. */
 
+import { reasonText } from '../../shell/api';
 import { offer } from '../../shell/hub';
 import { attr } from '../lib/dom';
 import { cfg, root } from '../lib/home';
@@ -97,7 +98,7 @@ function loadPeople(win: Modal, pending: Pending, card: HTMLElement, start: bool
     if (people) drawPeople(win, people, start);
     if (people || start) return;
     win.setText(BODY, '');
-    win.error(error || FAILED);
+    win.error(reasonText(error) || FAILED);
   };
   if (!start) win.setText(BODY, WAITING);
   window.setTimeout(() => settle(null), WAIT_MS);

@@ -1,5 +1,6 @@
 /** 재시공 접수를 취소하고 이어서 AS 접수 창을 연다. */
 
+import { reasonText } from '../../shell/api';
 import { post, remakeUrl, settle } from '../lib/server';
 
 type SharedWindow = Window & {
@@ -45,7 +46,7 @@ async function cancel(button: HTMLButtonElement): Promise<void> {
   busy = false;
   button.disabled = false;
   if (answer.success) openAs(orderId, String(answer.data?.remake?.note || '').trim());
-  else window.alert(answer.message || answer.error || REFUSED);
+  else window.alert(answer.message || reasonText(answer.error) || REFUSED);
 }
 
 if (!shared.__FOMS_REMAKE_CANCEL_BOUND) {

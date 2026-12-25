@@ -19,7 +19,7 @@ DRAWING_FIX_LINE_LABELS: dict[str, str] = {FIX_STARTED_EVENT: "도면 수정 중
                                            REJECT_EVENT: "도면 수정 요청 반려"}
 
 
-def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
+def factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
     """공장을 바꾼 이벤트 한 건 → '공장 바뀜' 항목("도면 2/2 1공장 → 2공장").
 
     생산에 내려간 도면(번호가 있는 줄)만 싣는다. 아직 안 보낸 도면만 옮겼으면 None.
@@ -43,7 +43,7 @@ def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
     }
 
 
-def _drawing_fix_item(event: OrderEvent, moved: dict[str, str] | None = None) -> dict[str, Any] | None:
+def drawing_fix_item(event: OrderEvent, moved: dict[str, str] | None = None) -> dict[str, Any] | None:
     """도면 수정 시작 · 취소 · 요청 반려 한 건 → '바뀐 것' 항목. 그 밖의 이벤트와 번호 없는 줄은 None.
 
     ``targets`` 는 가리킨 도면과 그 도면을 이어받은 도면(``moved``)이다. 도면을 적지 않은 줄은 이 칸이 없고, 모든 도면에 붙는다.

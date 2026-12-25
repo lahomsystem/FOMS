@@ -67,8 +67,8 @@ from foms.areas.production_base.service.part_mark_rules import (
     mark_payload,
 )
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_material,
-    _production_spec_display,
+    production_material,
+    production_spec_display,
 )
 from foms.areas.production_base.service.restart_card import STOP_WORD
 from foms.areas.production_base.service.steps import (
@@ -137,11 +137,11 @@ def card_item_parts(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, An
     """카드에 쓸 ``(품목 이름, 치수, 색)``. 도면에 이어진 품목의 이름들과 첫 품목의 치수 · 색이다.
 
     품목과 이어지지 않은 도면은 이름만 준다. 첫 품목의 치수와 색을 다른 품목 도면에 붙이면 잘못 만들 수 있어서다. 주문의 품목이
-    하나뿐이거나 도면 없는 주문 카드면 헷갈릴 일이 없어 그대로 쓴다. 색은 날짜 줄 · 작업 시트와 같은 규칙(``_production_material``)이다.
+    하나뿐이거나 도면 없는 주문 카드면 헷갈릴 일이 없어 그대로 쓴다. 색은 날짜 줄 · 작업 시트와 같은 규칙(``production_material``)이다.
     """
     linked, names = _linked_items(sd, entry)
     if names:
-        return ", ".join(names), _production_spec_display(linked[0]), _production_material(linked[0])
+        return ", ".join(names), production_spec_display(linked[0]), production_material(linked[0])
     label = str(row.get("v3_product_label") or "")
     items = sd.get("items") if isinstance(sd.get("items"), list) else []
     if is_order_entry(entry) or sum(1 for it in drop_no_drawing(items) if isinstance(it, dict)) == 1:  # "도면 없음" 품목은 세지 않는다
@@ -153,7 +153,7 @@ def card_item_text(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, Any
     """PC 도면 목록 창의 ``(품목 이름, 치수)``. 품목과 이어지지 않은 도면에도 첫 품목 치수를 쓰는 점이 카드와 다르다."""
     linked, names = _linked_items(sd, entry)
     if names:
-        return ", ".join(names), _production_spec_display(linked[0])
+        return ", ".join(names), production_spec_display(linked[0])
     return str(row.get("v3_product_label") or ""), str(row.get("v3_spec_display") or "")
 
 

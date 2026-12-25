@@ -14,8 +14,8 @@ from foms.areas.production_base.service.factory_marks import (
     clear_date_done,
 )
 from foms.areas.production_base.service.order_write_helpers import (
-    _request_hash,
-    _scope_hash,
+    request_hash,
+    scope_hash,
 )
 from foms.areas.production_steps.schemas.date_done_clear import (
     CLEARED,
@@ -51,8 +51,8 @@ def _erase(session: Any, order_id: int, day: str, user: Any, entry: dict[str, An
         return {order_id: ["ORDERS_INDEX", f"ORDER_DETAIL:{order_id}"]}
 
     execute_order_mutation(session, actor_user_id=int(user.id), policy_id=POLICY_DATE_DONE, order_ids=[order_id],
-                           scope_hash=_scope_hash(POLICY_DATE_DONE, order_id),
-                           request_hash=_request_hash({"clear_date": day, "source": SOURCE_OPS_CLI}), mutation=_mutate)
+                           scope_hash=scope_hash(POLICY_DATE_DONE, order_id),
+                           request_hash=request_hash({"clear_date": day, "source": SOURCE_OPS_CLI}), mutation=_mutate)
 
 
 def clear_date_mark(session: Any, order_id: int, day: str, user: Any, *, apply: bool) -> dict[str, Any]:

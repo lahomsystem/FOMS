@@ -1,5 +1,6 @@
 /** 작업 시트의 [바뀐 기록 보기]. 공정과 도면마다 한 줄로 묶는다. PC 도면 목록 창도 같은 글로 그린다. */
 
+import { reasonText } from '../../shell/api';
 import { el, safeJsonParse } from '../lib/dom';
 import type { LogItem } from '../lib/sheet-links';
 import { raw, T } from '../lib/words';
@@ -73,7 +74,7 @@ async function loadLog(list: Element, orderId: string): Promise<void> {
     });
     const body = await response.json().catch(() => null) as LogAnswer | null;
     if (body?.success !== true) {
-      note.textContent = body?.error || T(FAILED);
+      note.textContent = reasonText(body?.error) || T(FAILED);
       return;
     }
     list.setAttribute('data-loaded', '1');

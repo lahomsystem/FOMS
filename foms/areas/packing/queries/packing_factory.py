@@ -11,10 +11,10 @@ from foms.areas.packing.queries.packing_load import (
     sheet_load_factory,
 )
 from foms.areas.packing.schemas.packing_factory import (
-    _CUSTOM,
-    _HW,
-    _LEGACY_KEY,
-    _STATE_KEYS,
+    CUSTOM,
+    HW,
+    LEGACY_KEY,
+    STATE_KEYS,
     HARDWARE_LABEL,
     LAYOUT_FACTORY,
     LAYOUT_KEY,
@@ -66,7 +66,7 @@ def _line(key: str, label: str, factory: int, kind: str, row: Any, qty: Any = 1)
     line = {"key": key, "label": label, "qty": qty, "checked": False, "at": None, "by_name": None, "issue": None,
             "factory": factory, "kind": kind}
     if isinstance(row, dict):
-        for name in _STATE_KEYS:
+        for name in STATE_KEYS:
             if name in row:
                 line[name] = row[name]
         line["checked"] = bool(line["checked"])
@@ -116,12 +116,12 @@ def factory_lines(sd: Any) -> list[dict[str, Any]]:
     for index, (key, entry, factory) in enumerate(doc_line_keys(sd), 1):
         docs.append(_line(key, _doc_label(sd, entry, index, refs), factory, "sheet", rows.get(key)))
     customs = [_line(str(r["key"]), str(r.get("label") or ""), _factory_of(r.get("factory")), "custom", r, r.get("qty") or 1)
-               for r in stored if str(r["key"]).startswith(_CUSTOM)]
+               for r in stored if str(r["key"]).startswith(CUSTOM)]
     present = [f for f in FACTORIES if any(l["factory"] == f for l in docs + customs)] or [DEFAULT_FACTORY]
     out: list[dict[str, Any]] = []
     for f in present:
         out += [l for l in docs if l["factory"] == f]
-        out.append(_line(f"{_HW}{f}", HARDWARE_LABEL, f, "hardware", rows.get(f"{_HW}{f}")))
+        out.append(_line(f"{HW}{f}", HARDWARE_LABEL, f, "hardware", rows.get(f"{HW}{f}")))
         out += [l for l in customs if l["factory"] == f]
     return out
 
@@ -178,7 +178,7 @@ def legacy_count(sd: Any) -> int:
     if packing.get("departed_at"):
         return 0
     return sum(1 for r in packing.get("items") or []
-               if isinstance(r, dict) and _LEGACY_KEY.match(str(r.get("key") or "")) and (r.get("checked") or r.get("issue")))
+               if isinstance(r, dict) and LEGACY_KEY.match(str(r.get("key") or "")) and (r.get("checked") or r.get("issue")))
 
 
 def factory_payload(sd: Any, user_factories: tuple[int, ...]) -> dict[str, Any]:

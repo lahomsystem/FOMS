@@ -9,20 +9,20 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.order_write_helpers import (
-    _append_hold_history,
-    _hold_active,
-    _hold_block_response,
-    _release_hold_in_sd,
-    _request_hash,
-    _scope_hash,
+    append_hold_history,
+    hold_active,
+    hold_block_response,
+    release_hold_in_sd,
+    request_hash,
+    scope_hash,
 )
-from foms.areas.production_steps.queries.orders import _audit_production
+from foms.areas.production_steps.queries.orders import audit_production
 from foms.core.order_doc import read_doc
 from foms.services.orders.order_transition_service import transition_order
 from models import Order
 
 
-def _apply_production_hold_gate(
+def apply_production_hold_gate(
     sd: dict[str, Any],
     *,
     release_hold: bool,
@@ -38,12 +38,12 @@ def _apply_production_hold_gate(
     보류 중인데 ``release_hold`` 가 아니면 409 답으로 막고, 맞으면 ``sd`` 안에서 보류를 푼다. 주문 진행 쪽 보류를 풀었으면
     부르는 쪽이 ``sd`` 를 주문에 넣은 뒤 ``order.status`` 를 다시 계산해야 한다.
     """
-    blocked = _hold_block_response(sd, release_hold)
+    blocked = hold_block_response(sd, release_hold)
     if blocked is not None:
         return blocked, False
-    if not _hold_active(sd)[0]:
+    if not hold_active(sd)[0]:
         return None, False
-    hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, via, released_by)
+    hold_axis_released = release_hold_in_sd(sd, db, order, user_id, via, released_by)
     floor_alarm.note(db, "hold_released", order.id, actor)
     return None, hold_axis_released
 
@@ -62,8 +62,8 @@ def change_hold(db: Any, order_id: int, user_id: Any, active: bool, reason: str,
         actor_user_id=user_id,
         expected_from="NONE" if active else "HELD",
         target_value="HELD" if active else "NONE",
-        scope_hash=_scope_hash(command_id, order_id),
-        request_hash=_request_hash(payload),
+        scope_hash=scope_hash(command_id, order_id),
+        request_hash=request_hash(payload),
         idempotency_key=idempotency_key,
         reason=reason if active else None,
     )
@@ -76,13 +76,13 @@ def record_hold(db: Any, order: Order, user: Any, user_id: Any, active: bool, re
     같은 키로 다시 온 요청(``replayed``)이면 배지와 알람은 건너뛰고 지금 저장된 값을 읽는다.
     """
     if replayed:
-        hold = _hold_active(read_doc(order.structured_data))[1] or {
+        hold = hold_active(read_doc(order.structured_data))[1] or {
             "active": active, "reason": reason if active else "", "at": None, "by_name": None,
         }
     else:
         hold = _mirror_workflow_hold_to_production(order, active, reason, user)
         floor_alarm.note(db, "hold" if active else "hold_released", order.id, user, reason=reason)
-    _audit_production(
+    audit_production(
         order,
         "PRODUCTION_HOLD_SET" if active else "PRODUCTION_HOLD_RELEASED",
         user_id, note=reason or None, extra={"active": active, "reason": reason or None},
@@ -109,7 +109,7 @@ def _mirror_workflow_hold_to_production(order: Order, active: bool, reason: str,
         "by_name": (user.name if user else None) if active else None,
     }
     if not active:
-        _append_hold_history(production, user.name if user else None)
+        append_hold_history(production, user.name if user else None)
     production["hold"] = hold
     order.structured_data = sd
     flag_modified(order, "structured_data")

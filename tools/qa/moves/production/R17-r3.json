@@ -87,17 +87,17 @@
   "foms/areas/production_base/queries/floor_alarm_rules.py": {
    "about": "한 번에 하나만 보내는 멈춤 알람의 종류.",
    "from": [
-    "foms/services/production/floor_alarm_rules.py:_ONCE_TYPES"
+    "foms/services/production/floor_alarm_rules.py:_ONCE_TYPES as ONCE_TYPES"
    ]
   },
   "foms/areas/production_base/schemas/floor_alarm_text.py": {
    "about": "알람 종류의 앞머리와, 제목 · 본문에서 도면 장수와 번호를 찾는 글자 꼴.",
    "from": [
     "foms/services/production/floor_alarm_text.py:PREFIX",
-    "foms/services/production/floor_alarm_text.py:_MERGE_TAIL",
-    "foms/services/production/floor_alarm_text.py:_NUMBER_RE",
-    "foms/services/production/floor_alarm_text.py:_MERGE_TAIL_EN",
-    "foms/services/production/floor_alarm_text.py:_NUMBER_EN_RE"
+    "foms/services/production/floor_alarm_text.py:_MERGE_TAIL as MERGE_TAIL",
+    "foms/services/production/floor_alarm_text.py:_NUMBER_RE as NUMBER_RE",
+    "foms/services/production/floor_alarm_text.py:_MERGE_TAIL_EN as MERGE_TAIL_EN",
+    "foms/services/production/floor_alarm_text.py:_NUMBER_EN_RE as NUMBER_EN_RE"
    ]
   },
   "foms/areas/production_base/service/floor_alarm_text.py": {
@@ -195,13 +195,13 @@
   "foms/areas/production_base/schemas/floor_alarm_timed.py": {
    "about": "시각에 맞춰 보내는 알람이 생산 단계로 보는 값.",
    "from": [
-    "foms/services/production/floor_alarm_timed.py:_PRODUCTION_STAGE_CODES"
+    "foms/services/production/floor_alarm_timed.py:_PRODUCTION_STAGE_CODES as PRODUCTION_STAGE_CODES"
    ]
   },
   "foms/areas/production_base/queries/floor_alarm_timed.py": {
    "about": "시각에 맞춰 보내는 알람에 적을 고객 이름.",
    "from": [
-    "foms/services/production/floor_alarm_timed.py:_customer"
+    "foms/services/production/floor_alarm_timed.py:_customer as customer"
    ]
   },
   "foms/areas/production_base/service/home_access.py": {
@@ -219,10 +219,10 @@
   "foms/areas/production_base/service/home_day.py": {
    "about": "생산 첫 화면의 날짜 제목과 남은 날 글을 만든다.",
    "from": [
-    "foms/services/production/home_day.py:_WEEKDAY_KO",
-    "foms/services/production/home_day.py:_parse_date",
+    "foms/services/production/home_day.py:_WEEKDAY_KO as WEEKDAY_KO",
+    "foms/services/production/home_day.py:_parse_date as parse_date",
     "foms/services/production/home_day.py:production_home_day",
-    "foms/services/production/home_day.py:_day_count",
+    "foms/services/production/home_day.py:_day_count as day_count",
     "foms/services/production/home_day.py:production_home_day_plain"
    ]
   },
@@ -240,8 +240,8 @@
     "foms/services/production/home_step_panel.py:_LABELS",
     "foms/services/production/home_step_panel.py:_KEYS",
     "foms/services/production/home_step_panel.py:_raw_steps",
-    "foms/services/production/home_step_panel.py:_run_start_text",
-    "foms/services/production/home_step_panel.py:_prev_line",
+    "foms/services/production/home_step_panel.py:_run_start_text as run_start_text",
+    "foms/services/production/home_step_panel.py:_prev_line as prev_line",
     "foms/services/production/home_step_panel.py:_color_line",
     "foms/services/production/home_step_panel.py:_picture",
     "foms/services/production/home_step_panel.py:_latest_defect",
@@ -341,10 +341,10 @@
   "foms.services.production.separate_rows:has_workers": "foms.areas.production_base.queries.separate_rows:has_workers",
   "foms.services.production.separate_rows:stored_sep_map": "foms.areas.production_base.queries.separate_rows:stored_sep_map",
   "foms.services.production_home_read_model:PRODUCTION_HOME_STEP_DEFS": "foms.areas.production_base.service.production_home_read_model:PRODUCTION_HOME_STEP_DEFS",
-  "foms.services.production_sheet_view:_format_at_kst": "foms.areas.production_base.service.production_sheet_view:_format_at_kst",
-  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:_production_first_item",
-  "foms.services.production_sheet_view:_PROD_SHEET_IMG_EXT": "foms.areas.production_base.service.production_sheet_view:_PROD_SHEET_IMG_EXT",
-  "foms.services.production.part_card_state:_hold_reason": "foms.areas.production_base.service.part_card_state:_hold_reason",
+  "foms.services.production_sheet_view:_format_at_kst": "foms.areas.production_base.service.production_sheet_view:format_at_kst",
+  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:production_first_item",
+  "foms.services.production_sheet_view:_PROD_SHEET_IMG_EXT": "foms.areas.production_base.service.production_sheet_view:PROD_SHEET_IMG_EXT",
+  "foms.services.production.part_card_state:_hold_reason": "foms.areas.production_base.service.part_card_state:hold_reason",
   "foms.services.production.factory_scope:order_elsewhere": "foms.areas.production_base.service.factory_scope:order_elsewhere",
   "foms.services.production.lang_reply:localize_block": "foms.areas.production_base.service.lang_reply:localize_block",
   "foms.services.production.part_mark_gates:STEP_PER_SHEET": "foms.areas.production_base.service.part_mark_gates:STEP_PER_SHEET",

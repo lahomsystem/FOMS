@@ -11,7 +11,7 @@ from foms.areas.production_base.service.write_access import (
     PRODUCTION_WRITE_DENIED_MESSAGE,
     can_write_production,
 )
-from foms.areas.production_steps.queries.orders import _audit_production
+from foms.areas.production_steps.queries.orders import audit_production
 from foms.areas.production_steps.routes.answers import refused_with_code
 from foms.core.db import get_db
 from foms.core.cache import DASHBOARD_FAMILY_PRODUCTION, invalidate_order_dashboard_families
@@ -53,7 +53,7 @@ def answer_done_request(order_id: int, read: Callable[[dict[str, Any]], dict[str
     except ValueError as exc:
         return refused_with_code(400, "BAD_REQUEST", str(exc))
     db = get_db()
-    result = finish(db, order_id, g.current_user, body, _body_first_key(body), audit=_audit_production, **picked)
+    result = finish(db, order_id, g.current_user, body, _body_first_key(body), audit=audit_production, **picked)
     payload, status = result if isinstance(result, tuple) else (result, 200)
     if status == 200:
         order = db.get(Order, order_id)

@@ -14,9 +14,9 @@ from foms.areas.production_base.service.defect_board import (
 from foms.areas.production_base.service.floor_alarm_reads import actor_factory
 from foms.areas.production_base.service.part_mark_gates import Gate
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
-    _production_product_label,
-    _production_spec_display,
+    production_first_item,
+    production_product_label,
+    production_spec_display,
 )
 from foms.core.clock import now_utc_naive
 from foms.services.orders.drawing_factory import present_factories
@@ -31,8 +31,8 @@ def _cut(value: Any, size: int) -> Optional[str]:
 
 def _product_label(sd: Any) -> Optional[str]:
     """알린 때의 품목 글(첫 화면 줄과 같은 꼴). 첫 화면에 없는 주문을 그릴 때 쓴다."""
-    first, items = _production_first_item(sd if isinstance(sd, dict) else {})
-    return _cut(" · ".join(p for p in (_production_product_label(items), _production_spec_display(first)) if p), 200)
+    first, items = production_first_item(sd if isinstance(sd, dict) else {})
+    return _cut(" · ".join(p for p in (production_product_label(items), production_spec_display(first)) if p), 200)
 
 
 def _factory(user: Any, sd: Any) -> Optional[int]:

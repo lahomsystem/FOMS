@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 
-def _customer(order: Any) -> str:
+def customer(order: Any) -> str:
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     name = ((sd.get("parties") or {}).get("customer") or {}).get("name") or getattr(order, "customer_name", None)
     return str(name or "").strip()

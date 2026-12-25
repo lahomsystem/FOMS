@@ -8,8 +8,8 @@ from foms.areas.production_base.service.part_access import UNCOMPLETE_LEAD_ONLY_
 from foms.areas.production_base.service.rework_sheets import ReworkPick
 from foms.areas.production_steps.routes.order_request import answer_order_request
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_steps_edit_required,
+    idempotency_key_of,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
 from foms.areas.production_steps.service.order_request import OrderRequest
@@ -18,7 +18,7 @@ from foms.core.auth import login_required
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 @lead_or_admin_required(UNCOMPLETE_LEAD_ONLY_MESSAGE)
 def api_production_uncomplete(order_id: int):
     """제작 완료를 취소해 제작 중으로 되돌린다. 도면을 골라 보내면 그 도면만 되돌린다."""
@@ -27,7 +27,7 @@ def api_production_uncomplete(order_id: int):
 
 
 def _read(body: dict[str, Any]) -> dict[str, Any]:
-    return {"idempotency_key": _idempotency_key(body)}
+    return {"idempotency_key": idempotency_key_of(body)}
 
 
 def _answer(_req: OrderRequest, pick: ReworkPick | None) -> dict[str, Any]:

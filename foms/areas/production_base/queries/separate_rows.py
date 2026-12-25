@@ -24,12 +24,12 @@ def has_workers(sd: Any) -> bool:
     return isinstance(workers, list) and any(workers)
 
 
-def _sd(order: Any) -> dict[str, Any]:
+def doc_of(order: Any) -> dict[str, Any]:
     """주문의 ``structured_data``. 사전이 아니면 빈 사전."""
     sd = getattr(order, 'structured_data', None)
     return sd if isinstance(sd, dict) else {}
 
 
-def _outsource_view(view: SeparateView) -> bool:
+def outsource_view(view: SeparateView) -> bool:
     """시공자가 모두 외주인 별도 줄인지 — 공장에서 만들지 않고 우리 직원 이름도 없다."""
     return view.separate and not view.made_by_us and not view.our_names

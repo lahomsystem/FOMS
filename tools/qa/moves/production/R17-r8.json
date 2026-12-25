@@ -112,8 +112,8 @@
    "from": [
     "foms/services/production/separate_rows.py:stored_sep_map",
     "foms/services/production/separate_rows.py:has_workers",
-    "foms/services/production/separate_rows.py:_sd",
-    "foms/services/production/separate_rows.py:_outsource_view"
+    "foms/services/production/separate_rows.py:_sd as doc_of",
+    "foms/services/production/separate_rows.py:_outsource_view as outsource_view"
    ]
   },
   "foms/areas/production_base/service/sheet_day.py": {
@@ -150,9 +150,9 @@
    "from": [
     "foms/services/production/ship_dates.py:SHIP_BUILD",
     "foms/services/production/ship_dates.py:SHIP_WISH",
-    "foms/services/production/ship_dates.py:_DIGITS",
-    "foms/services/production/ship_dates.py:_MONTHS",
-    "foms/services/production/ship_dates.py:_MDAYS"
+    "foms/services/production/ship_dates.py:_DIGITS as DIGITS",
+    "foms/services/production/ship_dates.py:_MONTHS as MONTHS",
+    "foms/services/production/ship_dates.py:_MDAYS as MDAYS"
    ]
   },
   "foms/areas/production_base/service/ship_dates.py": {
@@ -195,10 +195,10 @@
   "foms/areas/production_base/queries/ship_dates.py": {
    "about": "출고일로 주문을 고르는 SQL 조건.",
    "from": [
-    "foms/services/production/ship_dates.py:_build_days",
-    "foms/services/production/ship_dates.py:_build_on",
-    "foms/services/production/ship_dates.py:_loading_sql",
-    "foms/services/production/ship_dates.py:_by_loading",
+    "foms/services/production/ship_dates.py:_build_days as build_days",
+    "foms/services/production/ship_dates.py:_build_on as build_on",
+    "foms/services/production/ship_dates.py:_loading_sql as loading_sql",
+    "foms/services/production/ship_dates.py:_by_loading as dates_by_loading",
     "foms/services/production/ship_dates.py:window_condition"
    ]
   },
@@ -220,7 +220,7 @@
   "foms/areas/production_base/queries/start_rollback.py": {
    "about": "도면 카드가 연 제작 회차인지 확인한다.",
    "from": [
-    "foms/services/production/start_rollback.py:_opened_by_cards"
+    "foms/services/production/start_rollback.py:_opened_by_cards as opened_by_cards"
    ]
   },
   "foms/areas/production_base/service/start_run.py": {
@@ -259,10 +259,10 @@
   "foms.services.production.part_mark_notes:state_words": "foms.areas.production_base.service.part_mark_notes:state_words",
   "foms.services.production.mark_crew:names": "foms.areas.production_base.service.mark_crew:names",
   "foms.services.production.mark_crew:is_done": "foms.areas.production_base.service.mark_crew:is_done",
-  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:_production_product_label",
-  "foms.services.production_dashboard_display:_production_spec_display": "foms.areas.production_base.service.production_dashboard_display:_production_spec_display",
-  "foms.services.production_dashboard_display:_production_material": "foms.areas.production_base.service.production_dashboard_display:_production_material",
-  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:_production_first_item",
+  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:production_product_label",
+  "foms.services.production_dashboard_display:_production_spec_display": "foms.areas.production_base.service.production_dashboard_display:production_spec_display",
+  "foms.services.production_dashboard_display:_production_material": "foms.areas.production_base.service.production_dashboard_display:production_material",
+  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:production_first_item",
   "foms.services.production.part_mark_rules:MarkSnapshot": "foms.areas.production_base.service.part_mark_rules:MarkSnapshot",
   "foms.services.production.part_holders:HOLDER_NONE": "foms.areas.production_base.service.part_holders:HOLDER_NONE",
   "foms.services.production.part_board:card_item_parts": "foms.areas.production_base.service.part_board:card_item_parts",
@@ -287,11 +287,11 @@
   "foms.services.production.write_access:can_ack_production_change": "foms.areas.production_base.service.write_access:can_ack_production_change",
   "foms.services.production.write_access:can_write_production": "foms.areas.production_base.service.write_access:can_write_production",
   "foms.services.production.part_access:VIEW_NONE": "foms.areas.production_base.service.part_access:VIEW_NONE",
-  "foms.services.production.home_step_panel:_prev_line": "foms.areas.production_base.service.home_step_panel:_prev_line",
+  "foms.services.production.home_step_panel:_prev_line": "foms.areas.production_base.service.home_step_panel:prev_line",
   "foms.services.production_home_read_model:production_home_queue_key": "foms.areas.production_base.service.production_home_read_model:production_home_queue_key",
   "foms.services.production.late_rule:late_of": "foms.areas.production_base.service.late_rule:late_of",
   "foms.services.production.change_more:attach_change_lines": "foms.areas.production_base.service.change_more:attach_change_lines",
-  "foms.services.production.home_step_panel:_run_start_text": "foms.areas.production_base.service.home_step_panel:_run_start_text",
+  "foms.services.production.home_step_panel:_run_start_text": "foms.areas.production_base.service.home_step_panel:run_start_text",
   "foms.services.production.part_holders:attach_part_holders": "foms.areas.production_base.service.part_holders:attach_part_holders",
   "foms.services.production_home_read_model:production_home_stage": "foms.areas.production_base.service.production_home_read_model:production_home_stage",
   "foms.services.production_home_read_model:production_home_steps": "foms.areas.production_base.service.production_home_read_model:production_home_steps",
@@ -353,11 +353,11 @@
   "foms.services.production.lang:EN": "foms.areas.production_base.service.lang:EN",
   "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
   "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
-  "foms.services.production.order_write_helpers:_supersede_production_run": "foms.areas.production_base.service.order_write_helpers:_supersede_production_run",
-  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:_hold_active",
-  "foms.services.production.order_write_helpers:_current_production_run": "foms.areas.production_base.service.order_write_helpers:_current_production_run",
+  "foms.services.production.order_write_helpers:_supersede_production_run": "foms.areas.production_base.service.order_write_helpers:supersede_production_run",
+  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:hold_active",
+  "foms.services.production.order_write_helpers:_current_production_run": "foms.areas.production_base.service.order_write_helpers:current_production_run",
   "foms.services.production.factory_marks:done_table": "foms.areas.production_base.service.factory_marks:done_table",
-  "foms.services.production.order_write_helpers:_is_rework_completion": "foms.areas.production_base.service.order_write_helpers:_is_rework_completion",
+  "foms.services.production.order_write_helpers:_is_rework_completion": "foms.areas.production_base.service.order_write_helpers:is_rework_completion",
   "foms.services.datetime_kst:format_datetime_kst": "foms.core.clock:format_datetime_kst",
   "foms.services.datetime_kst:parse_datetime_utc": "foms.core.clock:parse_datetime_utc",
   "foms.services.datetime_kst:get_today_kst": "foms.core.clock:get_today_kst",

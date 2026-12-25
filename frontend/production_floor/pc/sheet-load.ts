@@ -1,5 +1,6 @@
 /** 연 공정의 도면 목록과 바뀐 기록을 받아 그린다. */
 
+import { reasonText } from '../../shell/api';
 import type { PartSheet } from '../lib/sheet-links';
 import { OFFLINE } from '../lib/write';
 import { drawHead, drawHistory, drawRows, type History, type Received, updateHomeRows } from './sheet-draw';
@@ -30,7 +31,7 @@ export async function load(saved: boolean): Promise<void> {
   if (turn !== state.turn || box.hidden) return;
   const { data: sheet } = answer;
   if (!sheet) {
-    say(answer.status === 0 ? OFFLINE : answer.error || '불러오지 못했어요. 다시 눌러 주세요.');
+    say(answer.status === 0 ? OFFLINE : reasonText(answer.error) || '불러오지 못했어요. 다시 눌러 주세요.');
     return;
   }
   state.sheet = sheet;

@@ -98,8 +98,8 @@
    "about": "자재 이름이 겹치는지 보고, 마지막으로 고친 사람과 주문마다 쓴 자재를 읽는다.",
    "from": [
     "foms/services/production/materials.py:norm_name",
-    "foms/services/production/materials.py:_name_taken",
-    "foms/services/production/materials.py:_last_writers"
+    "foms/services/production/materials.py:_name_taken as name_taken",
+    "foms/services/production/materials.py:_last_writers as last_writers"
    ]
   },
   "foms/areas/production_base/service/materials_card.py": {
@@ -147,23 +147,23 @@
    "about": "제작 시작 · 완료 · 보류 · 취소 API 가 함께 쓰는 막힘 판정과 저장 도우미.",
    "from": [
     "foms/services/production/order_write_helpers.py:PRODUCTION_HOLD_HISTORY_CAP",
-    "foms/services/production/order_write_helpers.py:_append_hold_history",
-    "foms/services/production/order_write_helpers.py:_scope_hash",
-    "foms/services/production/order_write_helpers.py:_request_hash",
-    "foms/services/production/order_write_helpers.py:_replay_from",
-    "foms/services/production/order_write_helpers.py:_hold_active",
-    "foms/services/production/order_write_helpers.py:_hold_block_response",
-    "foms/services/production/order_write_helpers.py:_revising_block_response",
-    "foms/services/production/order_write_helpers.py:_stage_quest_block",
-    "foms/services/production/order_write_helpers.py:_steps_incomplete_block",
-    "foms/services/production/order_write_helpers.py:_transition_error_response",
-    "foms/services/production/order_write_helpers.py:_is_rework_completion",
-    "foms/services/production/order_write_helpers.py:_release_hold_in_sd",
-    "foms/services/production/order_write_helpers.py:_current_production_run",
-    "foms/services/production/order_write_helpers.py:_close_current_production_run",
-    "foms/services/production/order_write_helpers.py:_supersede_production_run",
-    "foms/services/production/order_write_helpers.py:_merge_event_payload",
-    "foms/services/production/order_write_helpers.py:_enrich_production_completed_event"
+    "foms/services/production/order_write_helpers.py:_append_hold_history as append_hold_history",
+    "foms/services/production/order_write_helpers.py:_scope_hash as scope_hash",
+    "foms/services/production/order_write_helpers.py:_request_hash as request_hash",
+    "foms/services/production/order_write_helpers.py:_replay_from as replay_from",
+    "foms/services/production/order_write_helpers.py:_hold_active as hold_active",
+    "foms/services/production/order_write_helpers.py:_hold_block_response as hold_block_response",
+    "foms/services/production/order_write_helpers.py:_revising_block_response as revising_block_response",
+    "foms/services/production/order_write_helpers.py:_stage_quest_block as stage_quest_block",
+    "foms/services/production/order_write_helpers.py:_steps_incomplete_block as steps_incomplete_block",
+    "foms/services/production/order_write_helpers.py:_transition_error_response as transition_error_response",
+    "foms/services/production/order_write_helpers.py:_is_rework_completion as is_rework_completion",
+    "foms/services/production/order_write_helpers.py:_release_hold_in_sd as release_hold_in_sd",
+    "foms/services/production/order_write_helpers.py:_current_production_run as current_production_run",
+    "foms/services/production/order_write_helpers.py:_close_current_production_run as close_current_production_run",
+    "foms/services/production/order_write_helpers.py:_supersede_production_run as supersede_production_run",
+    "foms/services/production/order_write_helpers.py:_merge_event_payload as merge_event_payload",
+    "foms/services/production/order_write_helpers.py:_enrich_production_completed_event as enrich_production_completed_event"
    ]
   },
   "foms/areas/production_base/service/part_access.py": {

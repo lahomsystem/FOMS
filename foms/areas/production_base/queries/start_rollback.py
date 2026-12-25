@@ -8,7 +8,7 @@ from foms.areas.production_base.schemas.start_run import STARTED_EVENT, VIA_PART
 from models import OrderEvent
 
 
-def _opened_by_cards(db: Any, order_id: int, run: Any) -> bool:
+def opened_by_cards(db: Any, order_id: int, run: Any) -> bool:
     """이 회차를 도면 카드가 열었는지 — 가장 최근 ``PRODUCTION_STARTED`` 가 카드에서 왔고 회차가 열린 때보다 앞서지 않는다."""
     last = (db.query(OrderEvent.payload, OrderEvent.created_at)
             .filter(OrderEvent.order_id == int(order_id), OrderEvent.event_type == STARTED_EVENT)

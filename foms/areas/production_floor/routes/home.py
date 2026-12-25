@@ -46,11 +46,11 @@ from foms.areas.production_floor.routes.home_flow import (
     flow_counts,
     pc_sheet_open_part,
 )
-from foms.areas.production_floor.routes.home_parts import _part_screen
+from foms.areas.production_floor.routes.home_parts import part_screen
 from foms.areas.production_floor.routes.home_steps import (
-    _attach_step_confirm,
-    _step_panel_response,
-    _step_panel_screen,
+    with_step_confirm,
+    step_panel_response,
+    step_panel_screen,
 )
 from foms.areas.production_floor.service.lang_date import localize_date
 from foms.areas.remake.service.remake_rows import remake_screen
@@ -111,7 +111,7 @@ def _read_changes(ask: HomeAsk, rows: list, tombstones: list, today: datetime.da
     if ask.tab == 'all':
         production_home_attach_change_by(ask.db, rows, lang=ask.lang)
     queues = production_home_step_queues(rows, today, ask.lang) if ask.tab == 'steps' else None
-    _attach_step_confirm(ask.db, queues, ask.flags, ask.user)
+    with_step_confirm(ask.db, queues, ask.flags, ask.user)
     return {'changes': changes, 'queues': queues}
 
 
@@ -132,7 +132,7 @@ def _page_values(ask: HomeAsk, read: HomeRows, home: HomeDays, tombstones: list,
         'counts': {**production_home_counts(rows, len(tombstones)),
                    **flow_counts(ask.user, rows, home.marks, ask.door, home.wide)},
         **inbox,
-        **_step_panel_screen(ask.tab, ask.surface, inbox['queues']),
+        **step_panel_screen(ask.tab, ask.surface, inbox['queues']),
         **defect_screen(ask.db, ask.user, ask.tab, rows, today, scene=home.scene['on'], partner_org=ask.partner_org,
                         can_act=can_act, lang=ask.lang, focus_order=parse_step_order(request.args.get('order'))),
         **remake_screen(ask.db, ask.user, partner_org=ask.partner_org, can_act=can_act, pc_view=ask.pc_view, lang=ask.lang),
@@ -176,10 +176,10 @@ def erp_production_home():
     today = get_today_kst()
     attach_row_texts(ask, read, today)
     if ask.view == PANEL_VIEW:
-        return _step_panel_response(ask.db, ask.tab, ask.surface, read.rows, ask.flags, ask.user)
+        return step_panel_response(ask.db, ask.tab, ask.surface, read.rows, ask.flags, ask.user)
     home = read_home_days(ask, read, today)
     shown = {'panes': [home.pane] if home.pane is not None else [], 'all_rows': read.rows}
-    screen = _part_screen(ask.db, ask.user, ask.tab, ask.mode, ask.surface, shown, marks=home.marks, today=today,
+    screen = part_screen(ask.db, ask.user, ask.tab, ask.mode, ask.surface, shown, marks=home.marks, today=today,
                           full=not ask.day_view, door=ask.door)
     if ask.lang == EN:
         localize_date(home.days, home.pane, home.marks, today)

@@ -1,5 +1,6 @@
 /** 출고 화면 맨 위의 재방문 줄. 날짜와 기사를 골라 저장한다. */
 
+import { reasonText } from '../../shell/api';
 import { toast } from '../../shell/shared-scripts';
 import { bodyOf, newKey, OFFLINE, post, remakeUrl } from '../lib/server';
 import { chosenWorkers, closeWorkers, toggleWorker, toggleWorkers } from './workers';
@@ -12,7 +13,7 @@ async function saveVisit(orderId: string, visit: object): Promise<string | null>
     const headers = { 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey('rmk') };
     const response = await post(remakeUrl(orderId, '/visit'), headers, visit);
     const body = await bodyOf(response);
-    return response.ok && body?.success ? null : body?.error || body?.message || '저장하지 못했어요';
+    return response.ok && body?.success ? null : reasonText(body?.error) || body?.message || '저장하지 못했어요';
   } catch {
     return OFFLINE;
   }

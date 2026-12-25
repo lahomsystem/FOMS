@@ -90,7 +90,7 @@ class GateRefusal(Exception):
         self.gate = gate
 
 
-def _hold_active(sd: Any) -> bool:
+def hold_active(sd: Any) -> bool:
     production = sd.get("production") if isinstance(sd, dict) else None
     hold = production.get("hold") if isinstance(production, dict) else None
     return bool(isinstance(hold, dict) and hold.get("active"))
@@ -120,7 +120,7 @@ def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None, *, 
     """
     if action in ALLOWED_WHILE_BLOCKED:
         return None
-    if _hold_active(sd):
+    if hold_active(sd):
         return Gate(409, HOLD_ACTIVE, hold_message(lead))
     if drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE)
@@ -238,7 +238,7 @@ def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool, *, lead
     Returns:
         막히면 :class:`Gate`, 아니면 None.
     """
-    if done and _hold_active(sd):
+    if done and hold_active(sd):
         return Gate(409, HOLD_ACTIVE, hold_message(lead), {"part": part})
     if done and drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE, {"part": part})

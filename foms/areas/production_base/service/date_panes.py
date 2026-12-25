@@ -13,9 +13,9 @@ from foms.areas.production_base.service.date_groups import (
 )
 from foms.areas.production_base.service.materials_card import day_cell
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_material,
-    _production_product_label,
-    _production_spec_display,
+    production_material,
+    production_product_label,
+    production_spec_display,
 )
 from foms.areas.production_base.service.ship_dates import pane_key, pane_slots
 from foms.services.orders.drawing_confirm_partial import item_ref
@@ -36,8 +36,8 @@ def date_fields(sd: Any, ship_kind: Any) -> dict[str, Any]:
     for group in groups:
         items = [by_ref[ref] for ref in group.uids if ref in by_ref]
         first = items[0] if items else None
-        view[group.day] = {'label': _production_product_label(items), 'spec': _production_spec_display(first),
-                           'material': _production_material(first), 'done': done.get(group.day) is not None}
+        view[group.day] = {'label': production_product_label(items), 'spec': production_spec_display(first),
+                           'material': production_material(first), 'done': done.get(group.day) is not None}
     return {'date_groups': groups, 'date_view': view}
 
 

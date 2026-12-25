@@ -7,7 +7,7 @@ from typing import Any
 from models import User
 
 
-def _load_people(db: Any, items: list[dict[str, Any]]) -> dict[int, tuple[str, str]]:
+def load_people(db: Any, items: list[dict[str, Any]]) -> dict[int, tuple[str, str]]:
     """항목들의 ``by_id`` → (이름, 팀 코드). 읽을 id 가 없으면 쿼리하지 않는다."""
     ids = sorted({a["by_id"] for a in items if isinstance(a.get("by_id"), int)})
     if not ids:

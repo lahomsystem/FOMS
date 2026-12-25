@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.production_base.schemas.floor_alarm_text import (
-    _MERGE_TAIL,
-    _MERGE_TAIL_EN,
-    _NUMBER_EN_RE,
-    _NUMBER_RE,
+    MERGE_TAIL,
+    MERGE_TAIL_EN,
+    NUMBER_EN_RE,
+    NUMBER_RE,
     PREFIX,
 )
 
@@ -35,8 +35,8 @@ def is_urgent_type(ntype: Any) -> bool:
 def numbers_in(message: Any) -> tuple[int, ...]:
     """알람 본문 첫 줄에 적힌 도면 번호. 알림 표에 번호 칸이 없어, 합칠 때 앞 알람의 번호를 글에서 읽는다."""
     first = str(message or "").split("\n", 1)[0]
-    found = {int(n) for n in _NUMBER_RE.findall(first)}
-    found.update(int(n) for group in _NUMBER_EN_RE.findall(first) for n in group.split(" · "))  # 영어 줄("Drawing 1 · 2")
+    found = {int(n) for n in NUMBER_RE.findall(first)}
+    found.update(int(n) for group in NUMBER_EN_RE.findall(first) for n in group.split(" · "))  # 영어 줄("Drawing 1 · 2")
     return tuple(sorted(found))
 
 
@@ -45,4 +45,4 @@ def merge_head(title: Any) -> str:
 
     앞머리는 언어마다 달라서, 그사이 받는 사람이 언어를 바꾸면 합치지 않고 새 줄이 된다.
     """
-    return _MERGE_TAIL_EN.sub("", str(title or "").split(_MERGE_TAIL, 1)[0])
+    return MERGE_TAIL_EN.sub("", str(title or "").split(MERGE_TAIL, 1)[0])

@@ -5,7 +5,7 @@
    "from": [
     "foms/services/production/inspect_photo_write.py:logger",
     "foms/services/production/inspect_photo_write.py:ADDED_EVENT",
-    "foms/services/production/inspect_photo_write.py:_FORMATS",
+    "foms/services/production/inspect_photo_write.py:_FORMATS as FORMATS",
     "foms/services/production/inspect_photo_write.py:NOT_IMAGE_MESSAGE",
     "foms/services/production/inspect_photo_write.py:FORBIDDEN_MESSAGE",
     "foms/services/production/inspect_photo_write.py:NOT_STARTED_MESSAGE",

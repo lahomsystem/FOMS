@@ -24,7 +24,7 @@ def window_start_utc(today: datetime.date) -> datetime.datetime:
     return kst_day_start_utc(today - datetime.timedelta(days=WINDOW_DAYS - 1))
 
 
-def _scoped_query(query: Any, viewer: Any, mine_only: bool, partner_org: str) -> Any:
+def scoped_query(query: Any, viewer: Any, mine_only: bool, partner_org: str) -> Any:
     """보는 사람에게 맞게 거른 쿼리. 프리랜서는 자기 주문만 보고, 협력사 거르기는 첫 화면과 같은 조건이다."""
     if mine_only:
         query = query.filter(*freelancer_mine_sql_filter(viewer))  # 영업 폰 목록 · 생산 첫 화면과 같은 '내 주문' 조건

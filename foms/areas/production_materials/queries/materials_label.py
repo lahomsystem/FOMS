@@ -5,16 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_product_label,
-    _spec_rows_whd,
-    _whd_text,
+    production_product_label,
+    spec_rows_whd,
+    whd_text,
 )
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 
 
 def _width(item: dict[str, Any]) -> str:
     """품목의 폭 글('W1800') — 가로 칸이 없으면 빈 글."""
-    whd = _whd_text(item) or _spec_rows_whd(item)
+    whd = whd_text(item) or spec_rows_whd(item)
     for part in whd.split(" / ")[0].split(" × "):
         if part.startswith("W"):
             return part
@@ -22,7 +22,7 @@ def _width(item: dict[str, Any]) -> str:
 
 
 def _one(item: dict[str, Any]) -> str:
-    name = _production_product_label([item])
+    name = production_product_label([item])
     return " ".join(t for t in (name, _width(item)) if t)
 
 
@@ -36,7 +36,7 @@ def sheet_labels(sd: Any, entries: list[dict[str, Any]]) -> list[str | None]:
     if len(items) == 1:
         whole = _one(items[0])
     elif items:
-        whole = _production_product_label(items)
+        whole = production_product_label(items)
     out: list[str | None] = []
     for entry in entries:
         linked = next((by_ref[u] for u in file_item_uids(data, entry) if u in by_ref), None)

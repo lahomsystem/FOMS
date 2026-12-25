@@ -37,10 +37,10 @@ from foms.areas.production_base.service.part_progress import (
     per_sheet_only,
 )
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
-    _production_material,
-    _production_product_label,
-    _production_spec_display,
+    production_first_item,
+    production_material,
+    production_product_label,
+    production_spec_display,
 )
 from foms.core.clock import md_hm, parse_datetime_utc
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
@@ -90,9 +90,9 @@ def pending_note(state: str, crew: Any) -> Optional[str]:
 
 def _fallback_row(sd: dict[str, Any]) -> dict[str, str]:
     """도면과 품목을 못 이을 때 쓰는 큰 줄 글과 색. 첫 화면 행과 같은 함수로 만든다."""
-    first, items = _production_first_item(sd, drawn_only=True)
-    return {"v3_product_label": _production_product_label(items), "v3_spec_display": _production_spec_display(first),
-            "v3_material": _production_material(first)}
+    first, items = production_first_item(sd, drawn_only=True)
+    return {"v3_product_label": production_product_label(items), "v3_spec_display": production_spec_display(first),
+            "v3_material": production_material(first)}
 
 
 def _people(crew: Any) -> list[str]:

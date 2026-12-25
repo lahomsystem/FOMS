@@ -28,7 +28,7 @@ from foms.areas.production_base.service.part_constants import (
 from foms.areas.production_base.service.part_mark_decide import decide_mark
 from foms.areas.production_base.service.part_mark_gates import (
     Gate,
-    _hold_active,
+    hold_active,
     hand_step_gate,
     inspect_gate,
     order_gate,
@@ -270,14 +270,14 @@ def mark_body(row: Any, order_id: int, key: str, part: str) -> dict[str, Any]:
 
 def _complete_blocked(sd: Any) -> bool:
     """제작 완료가 막힌 주문인지. 보류이거나, 주문 전체 또는 도면 하나라도 고치는 중이면 막힌다. 제작 완료 API 와 같은 판정이다."""
-    return _hold_active(sd) or complete_blocked(sd)
+    return hold_active(sd) or complete_blocked(sd)
 
 
 def _factory_complete_blocked(sd: Any, entry: dict[str, Any]) -> bool:
     """그 도면이 속한 공장의 [N공장 완료]가 막혔는지. 공장 완료 API 와 같은 판정이고, 마지막 공장이면 [제작 완료] 판정도 본다."""
     factory = sheet_factory(sd, entry)
     final = all(factory_done_entry(sd, f) is not None for f in present_factories(sd) if f != factory)
-    return _hold_active(sd) or factory_complete_blocked(sd, factory, final=final)
+    return hold_active(sd) or factory_complete_blocked(sd, factory, final=final)
 
 
 def order_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, target: Optional[str]) -> Optional[dict]:

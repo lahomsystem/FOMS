@@ -18,13 +18,13 @@ from foms.areas.production_base.service.production_sheet_view import (
 )
 from foms.areas.production_base.service.screen_lang import bind_production_lang
 from foms.areas.production_base.service.ship_dates import ship_fields, wish_text
-from foms.areas.production_floor.routes.home_ask import _require_home_user
+from foms.areas.production_floor.routes.home_ask import require_home_user
 from foms.areas.production_floor.routes.home_flow import (
     PARTS_TAB_MODES,
     tablet_part_surface,
 )
-from foms.areas.production_floor.routes.home_order import _home_order_or_404
-from foms.areas.production_steps.service.orders import _PRODUCTION_DEFECT_REASONS
+from foms.areas.production_floor.routes.home_order import home_order_or_404
+from foms.areas.production_steps.service.orders import PRODUCTION_DEFECT_REASONS
 from foms.core.auth import login_required
 from foms.core.clock import get_today_kst
 from foms.core.db import get_db
@@ -59,8 +59,8 @@ def _sheet_ship(order: Order, sheet: dict[str, Any], today: datetime.date) -> di
 def erp_production_sheet_page(order_id: int):
     """전체 화면 작업 시트. 볼 수 없는 사람은 403, 읽을 수 없는 주문은 404."""
     db = get_db()
-    user = _require_home_user()
-    order = _home_order_or_404(db, order_id, user)
+    user = require_home_user()
+    order = home_order_or_404(db, order_id, user)
     flags = production_screen_flags(user, request)
     lang = bind_production_lang(g, user)
     sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang, day=request.args.get('day'))
@@ -74,7 +74,7 @@ def erp_production_sheet_page(order_id: int):
         'production/sheet.html',
         order=sheet,
         is_admin=bool(user and user.role == 'ADMIN'),
-        defect_reasons=_PRODUCTION_DEFECT_REASONS,
+        defect_reasons=PRODUCTION_DEFECT_REASONS,
         pc_sheet_due=due,
         sheet_wish=wish_text(ship['ship_mark'], lang=lang),
         sheet_dw_link=_sheet_drawing_link(user) if sheet.get('step_lines') else None,

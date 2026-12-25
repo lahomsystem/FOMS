@@ -2,4 +2,4 @@
 
 from __future__ import annotations
 
-_PRODUCTION_STAGE_CODES = ("PRODUCTION", "생산")
+PRODUCTION_STAGE_CODES = ("PRODUCTION", "생산")

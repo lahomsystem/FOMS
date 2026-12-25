@@ -5,14 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional
 
-from foms.areas.production_base.queries.start_rollback import _opened_by_cards
+from foms.areas.production_base.queries.start_rollback import opened_by_cards
 from foms.areas.production_base.schemas.start_run import VIA_PART_MARKS
 from foms.areas.production_base.service.factory_marks import done_table
 from foms.areas.production_base.service.order_write_helpers import (
-    _current_production_run,
-    _hold_active,
-    _is_rework_completion,
-    _supersede_production_run,
+    current_production_run,
+    hold_active,
+    is_rework_completion,
+    supersede_production_run,
 )
 from foms.areas.production_base.service.part_constants import MARK_STATE_NONE
 from foms.areas.production_base.service.part_progress import cards_used
@@ -54,7 +54,7 @@ class StartRollback:
             events: 이벤트 줄 목록. ``PRODUCTION_CANCELLED`` 한 줄을 더하고, DB 에는 부르는 쪽이 넣는다.
             audits: 감사 줄 목록. 한 줄을 더한다.
         """
-        run_id = _supersede_production_run(self.run)
+        run_id = supersede_production_run(self.run)
         record_start_in_sd(order, sd, user, note=CARD_CANCEL_NOTE)  # 주문 단계는 생산 그대로 둔다
         events.append(cancelled_event_values(order.id, getattr(user, "id", None), run_id=run_id, via=VIA_PART_MARKS))
         audits.append(card_cancel_audit_values(order, user))
@@ -91,12 +91,12 @@ def plan_start_rollback(db: Any, order: Any, marks: list[Any], parts: Iterable[s
     if target != MARK_STATE_NONE:
         return None
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    if cards_used(marks) or _hold_active(sd)[0] or _is_rework_completion(sd) or done_table(sd) or _has_defect(sd):
+    if cards_used(marks) or hold_active(sd)[0] or is_rework_completion(sd) or done_table(sd) or _has_defect(sd):
         return None
     if not _steps_off_after(sd, marks, parts, cleared):
         return None
-    run = _current_production_run(db, order.id)
-    if run is None or not _opened_by_cards(db, order.id, run):
+    run = current_production_run(db, order.id)
+    if run is None or not opened_by_cards(db, order.id, run):
         return None
     return StartRollback(run)
 

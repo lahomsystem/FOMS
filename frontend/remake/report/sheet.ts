@@ -1,5 +1,6 @@
 /** 접수 창을 여닫고 접수를 보낸다. */
 
+import { reasonText } from '../../shell/api';
 import { type Answer, post, remakeUrl, settle } from '../lib/server';
 import { drawItems, drawNote, type Item, pickedRefs } from './items';
 import { clearPhotos, sendPhotos } from './photos';
@@ -9,7 +10,7 @@ const REFUSED = '접수하지 못했습니다. 잠시 뒤 다시 눌러 주세�
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
 
 function reasonOf(answer: Answer<unknown>): string {
-  return answer.message || answer.error || REFUSED;
+  return answer.message || reasonText(answer.error) || REFUSED;
 }
 
 function press(name: string, isOn: (value: string | null) => boolean): void {

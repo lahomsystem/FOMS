@@ -14,10 +14,10 @@ from foms.areas.production_base.service.drawing_arrival import (
     drawing_people,
 )
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
-    _production_product_label,
+    production_first_item,
+    production_product_label,
 )
-from foms.areas.production_base.service.production_home_read_model import _by_parts
+from foms.areas.production_base.service.production_home_read_model import by_parts
 from foms.areas.production_base.service.separate_rows import (
     attach_separate,
     current_sep_map,
@@ -59,13 +59,13 @@ def pre_measure_row(order: Any, today: datetime.date) -> dict[str, Any] | None:
         'customer_name': customer_label(order, parties),
         'manager_name': manager_label_from_parties(parties) or '-',
         'orderer_name': str(dict_in(parties, 'orderer').get('name') or '').strip() or None,
-        'v3_product_label': _production_product_label(_production_first_item(sd)[1]) or '품목 없음',
+        'v3_product_label': production_product_label(production_first_item(sd)[1]) or '품목 없음',
         'home_view': 'wait', 'home_stage': PRE_MEASURE_LABEL, 'home_stage_sub': '영업', 'home_steps': [],
         'has_changes': False, 'home_alerts': [], 'change_line': '', 'drawing_label': '도면 없음',
         'construction_date': getattr(order, 'erp_construction_date', None),
     }
     put_ship_day(row, order, ship, today)
-    row.update(day_key=row['ship_due'].isoformat() if row['ship_due'] else 'none', by_parts=_by_parts(row))
+    row.update(day_key=row['ship_due'].isoformat() if row['ship_due'] else 'none', by_parts=by_parts(row))
     row.update(deadline_fields(drawing_deadline(row['ship_due']) if row['ship_due'] else None, today))
     row['dw_blocker'] = {'key': 'measure', 'label': PRE_MEASURE_LABEL, 'none': False}
     row['dw_people'] = drawing_people(sd, row['manager_name'])

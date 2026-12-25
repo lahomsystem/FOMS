@@ -9,7 +9,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
-from foms.areas.production_base.queries.materials import _last_writers, _name_taken, used_and_none_rows
+from foms.areas.production_base.queries.materials import last_writers, name_taken, used_and_none_rows
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
@@ -198,7 +198,7 @@ def create_material(db: Session, user: Any, body: Any) -> dict[str, Any]:
     unit = clean_unit(body.get("unit"))
     models = clean_models(body.get("models"))
     pinned, active = bool(body.get("pinned", False)), bool(body.get("active", True))
-    if active and _name_taken(db, name):
+    if active and name_taken(db, name):
         raise MaterialRefusal("NAME_DUPLICATE")
     last = db.query(func.max(ProductionMaterial.sort_order)).scalar() or 0
     row = ProductionMaterial(name=name, category=category, unit=unit, models=models, pinned=pinned, active=active,
@@ -223,7 +223,7 @@ def patch_material(db: Session, user: Any, material_id: int, body: Any) -> dict[
         raise MaterialRefusal("MATERIAL_CHANGED")
     name = clean_name(body["name"]) if "name" in body else row.name
     active = bool(body["active"]) if "active" in body else bool(row.active)
-    if active and _name_taken(db, name, except_id=int(row.id)):
+    if active and name_taken(db, name, except_id=int(row.id)):
         raise MaterialRefusal("NAME_DUPLICATE")
     if "category" in body:
         row.category = clean_category(body["category"])
@@ -275,7 +275,7 @@ def free_names(db: Session, limit: int = 200) -> list[dict[str, Any]]:
             .group_by(key, ProductionMaterialUse.unit)
             .order_by(func.count(ProductionMaterialUse.id).desc(), func.max(ProductionMaterialUse.updated_at).desc())
             .limit(int(limit)).all())
-    by_whom = _last_writers(db, [(name, unit) for name, unit, *_ in rows])
+    by_whom = last_writers(db, [(name, unit) for name, unit, *_ in rows])
     return [{"name": name, "unit": unit, "count": int(count), "orders": int(orders),
              "last_at": last.isoformat() if last else None,
              "last_by_name": by_whom.get((str(name).strip().lower(), unit))} for name, unit, count, orders, last in rows]
@@ -295,7 +295,7 @@ def promote_free_name(db: Session, user: Any, body: Any) -> dict[str, Any]:
              ProductionMaterialUse.unit == unit)
     if db.query(func.count(ProductionMaterialUse.id)).filter(*match).scalar() == 0:
         raise MaterialRefusal("NOT_FOUND")
-    existing = _name_taken(db, name)
+    existing = name_taken(db, name)
     created = existing is None
     if existing is not None:
         if existing.unit != unit:

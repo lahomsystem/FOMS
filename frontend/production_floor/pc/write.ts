@@ -1,5 +1,6 @@
 /** PC 도면 목록 창의 저장. [고치기]를 켠 화면에만 실린다. 막을지 말지는 서버가 정하고, 까닭도 서버 글 그대로 보인다. */
 
+import { reasonText } from '../../shell/api';
 import { offer } from '../../shell/hub';
 import type { PartRow, PartSheet, PcSaved, PcSheetWrite } from '../lib/sheet-links';
 import { OFFLINE, write, type Written } from '../lib/write';
@@ -24,12 +25,12 @@ async function sendPlainly(url: string, body: object): Promise<Written<Body>> {
   });
   const data = await response.json().catch(() => null) as Body | null;
   const ok = response.ok && data?.success === true;
-  return { ok, kind: ok ? 'ok' : 'error', status: response.status, data: data ?? {}, message: data?.error || data?.message || '' };
+  return { ok, kind: ok ? 'ok' : 'error', status: response.status, data: data ?? {}, message: reasonText(data?.error) || data?.message || '' };
 }
 
 function failure({ kind, status, data, message }: Written<Body>): string {
   if (kind === 'network' || status === 0) return OFFLINE;
-  return data.error || message || OFFLINE;
+  return reasonText(data.error) || message || OFFLINE;
 }
 
 async function post(url: string, body: object): Promise<PcSaved> {

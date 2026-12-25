@@ -7,7 +7,7 @@ from collections.abc import Container
 from typing import Any, Optional
 
 from foms.areas.production_base.service.complete_order import (
-    _apply_complete_side_effects,
+    apply_complete_side_effects,
 )
 from foms.areas.production_base.service.date_groups import (
     SOURCE_AUTO,
@@ -20,11 +20,11 @@ from foms.areas.production_base.service.date_groups import (
 )
 from foms.areas.production_base.service.factory_marks import DATE_DONE_KEY
 from foms.areas.production_base.service.order_write_helpers import (
-    _hold_active,
-    _is_rework_completion,
-    _merge_event_payload,
-    _request_hash,
-    _scope_hash,
+    hold_active,
+    is_rework_completion,
+    merge_event_payload,
+    request_hash,
+    scope_hash,
 )
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import cards_used, complete_ready
@@ -74,7 +74,7 @@ def common_skip_reason(order: Any, stages: Container[str]) -> str | None:
         return "stage_changed"
     if order.status in AS_OVERLAY_STATUSES or getattr(order, "as_axis_status", None):
         return "as"
-    if order.status == "ON_HOLD" or _hold_active(sd)[0]:
+    if order.status == "ON_HOLD" or hold_active(sd)[0]:
         return "on_hold"
     return None
 
@@ -125,13 +125,13 @@ def _transition(db: Any, order: Any, user: Any, *, batch: str) -> str:
     result = transition_order(
         db, command_id="PRODUCTION_COMPLETE", order_id=order_id,
         actor_user_id=user.id, expected_from="PRODUCTION", target_value="CONSTRUCTION",
-        scope_hash=_scope_hash("PRODUCTION_COMPLETE", order_id), request_hash=_request_hash(body),
+        scope_hash=scope_hash("PRODUCTION_COMPLETE", order_id), request_hash=request_hash(body),
         reason=AUTO_REASON, source_screen=batch,
     )
-    _apply_complete_side_effects(db, order, user, user.id, False, False, _is_rework_completion(sd),
+    apply_complete_side_effects(db, order, user, user.id, False, False, is_rework_completion(sd),
                                  result.event_id, audit=_no_audit)
     # 앞 함수가 화면 이름을 [제작 완료] 화면으로 덮어쓰므로, 되돌릴 때 찾을 이름을 그 뒤에 적는다.
-    _merge_event_payload(db, result.event_id, {"source_screen": batch, "batch": batch, "auto_advance": True,
+    merge_event_payload(db, result.event_id, {"source_screen": batch, "batch": batch, "auto_advance": True,
                                                "change_method": "AUTO", "reason": AUTO_REASON})
     return ADVANCED
 
@@ -212,8 +212,8 @@ def _write_date_marks(db: Any, order: Any, to_mark: list[DateGroup], user: Any, 
         return {order_id: [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]}
 
     execute_order_mutation(db, actor_user_id=user.id, policy_id=POLICY_DATE_DONE_AUTO, order_ids=[order_id],
-                           scope_hash=_scope_hash(POLICY_DATE_DONE_AUTO, order_id),
-                           request_hash=_request_hash({"batch": batch, "days": days}), mutation=_mutate)
+                           scope_hash=scope_hash(POLICY_DATE_DONE_AUTO, order_id),
+                           request_hash=request_hash({"batch": batch, "days": days}), mutation=_mutate)
 
 
 def revert_date_marks(sd: dict[str, Any], batch: str) -> list[str]:

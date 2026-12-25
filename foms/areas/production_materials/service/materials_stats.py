@@ -12,10 +12,10 @@ from sqlalchemy.orm import Session
 from foms.areas.production_base.service.materials import MaterialRefusal
 from foms.areas.production_base.service.part_color import linked_items
 from foms.areas.production_materials.queries.materials_stats import (
-    _entered,
-    _materials_with_prev,
-    _orders,
-    _period_rows,
+    entered_pairs,
+    materials_with_prev,
+    orders_in_period,
+    period_rows,
 )
 from foms.areas.production_materials.service.product_family import (
     FAMILY_NAMES,
@@ -240,10 +240,10 @@ def stats(db: Session, start: datetime.date, end: datetime.date, factory: int = 
     """자재 통계 한 벌 — API 가 그대로 돌려준다."""
     lo, hi = _utc_bounds(start, end)
     p_start, p_end = prev_period(start, end)
-    materials = _materials_with_prev(db, *_utc_bounds(p_start, p_end), factory)
-    rows = _period_rows(db, lo, hi, factory)
-    sheet_info, customers, targets, done_orders = _read_orders(_orders(db, lo, hi, factory), factory)
-    entered = _entered(db, done_orders)
+    materials = materials_with_prev(db, *_utc_bounds(p_start, p_end), factory)
+    rows = period_rows(db, lo, hi, factory)
+    sheet_info, customers, targets, done_orders = _read_orders(orders_in_period(db, lo, hi, factory), factory)
+    entered = entered_pairs(db, done_orders)
     in_count = sum(1 for key in targets if key in entered)
 
     # 종류가 기타인 자재는 늘 보이기여도 따로 칸을 두지 않고 "기타" 칸 하나로 모은다.

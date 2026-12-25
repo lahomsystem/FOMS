@@ -6,8 +6,8 @@ from flask import jsonify, request, session
 
 from foms.areas.production_steps.routes.answers import refused_with_message
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_change_ack_required,
+    idempotency_key_of,
+    production_change_ack_required,
 )
 from foms.areas.production_steps.service.change_ack import acknowledge_change
 from foms.core.auth import login_required
@@ -18,7 +18,7 @@ __all__ = ["NEW_VIEWS"]
 
 
 @login_required
-@_production_change_ack_required
+@production_change_ack_required
 def api_production_change_ack(order_id: int):
     """바뀐 것을 확인했다고 남긴다. 주문은 고치지 않고, 지운 주문도 확인할 수 있다."""
     db = get_db()
@@ -28,7 +28,7 @@ def api_production_change_ack(order_id: int):
             return refused_with_message(404, "주문을 찾을 수 없어요.")
         body = request.get_json(silent=True) or {}
         answer = {"success": True, "data": {"order_id": order_id}}
-        if acknowledge_change(db, order, session.get("user_id"), body, _idempotency_key(body), answer):
+        if acknowledge_change(db, order, session.get("user_id"), body, idempotency_key_of(body), answer):
             db.commit()
         return jsonify(answer)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.

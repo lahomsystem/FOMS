@@ -15,9 +15,9 @@ from foms.areas.production_base.service.factory_marks import (
     clear_factory_marks,
 )
 from foms.areas.production_base.service.order_write_helpers import (
-    _hold_active,
-    _merge_event_payload,
-    _release_hold_in_sd,
+    hold_active,
+    merge_event_payload,
+    release_hold_in_sd,
 )
 from foms.areas.production_base.service.start_run import (
     START_NOTE,
@@ -27,8 +27,8 @@ from foms.areas.production_base.service.start_run import (
 )
 from foms.areas.production_base.service.uncomplete_pick import apply_uncomplete_pick
 from foms.areas.production_steps.queries.orders import (
-    _audit_production,
-    _reopen_last_production_run,
+    audit_production,
+    reopen_last_production_run,
 )
 from foms.core.order_doc import read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
@@ -37,23 +37,23 @@ from foms.services.orders.hold_axis_release import reproject_legacy_status
 from models import Order, OrderEvent
 
 
-def _apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
+def apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
                               release_hold: bool, hold_was_active: bool) -> None:
     """제작 시작 전이 뒤에 같은 트랜잭션에서 보류를 풀고 단계 기록 · 제작 회차 · 감사를 남긴다."""
     sd = copy.deepcopy(read_doc(order.structured_data))
     hold_axis_released = False
     if release_hold and hold_was_active:
-        hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, "release_on_start",
+        hold_axis_released = release_hold_in_sd(sd, db, order, user_id, "release_on_start",
                                                  user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)
     start_run_in_sd(db, order, sd, user, note=START_NOTE)
     if hold_axis_released:
         reproject_legacy_status(order)  # 주문 진행 쪽 보류를 풀었으니 주문 상태를 다시 계산한다
-    _audit_production(order, "PRODUCTION_STARTED", user_id,
+    audit_production(order, "PRODUCTION_STARTED", user_id,
                       extra={"hold_released": bool(release_hold and hold_was_active)})
 
 
-def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
+def apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
                                reason: str, run_id: Any) -> None:
     """제작 시작 취소에 딸린 정리와 기록을 같은 트랜잭션에서 남긴다. 단계는 생산 그대로다.
 
@@ -74,8 +74,8 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
         if isinstance(rework, dict):
             rework_cleared = bool(rework.get("active"))
             rework["active"] = False
-        if _hold_active(sd)[0]:  # 보류 해제 사건은 따로 남기지 않는다. 아래 취소 사건에 적는다.
-            hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, None, user.name if user else None)
+        if hold_active(sd)[0]:  # 보류 해제 사건은 따로 남기지 않는다. 아래 취소 사건에 적는다.
+            hold_axis_released = release_hold_in_sd(sd, db, order, user_id, None, user.name if user else None)
             hold_released = True
             floor_alarm.note(db, "hold_released", order.id, user)
     clear_factory_marks(sd)
@@ -88,12 +88,12 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     sync_erp_flat_columns(order, sd)
     db.add(OrderEvent(**cancelled_event_values(
         order.id, user_id, run_id=run_id, reason=reason, rework_cleared=rework_cleared, hold_released=hold_released)))
-    _audit_production(order, "PRODUCTION_START_CANCELED", user_id,
+    audit_production(order, "PRODUCTION_START_CANCELED", user_id,
                       extra={"reason": reason or None, "rework_cleared": rework_cleared,
                              "hold_released": hold_released})
 
 
-def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
+def apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
                                    event_id: Any, requested_factories: Any = None, pick: Any = None) -> None:
     """완료 취소 전이 뒤에 같은 트랜잭션에서 도면 · 공장 · 날짜의 완료 표시를 되돌리고 회차를 다시 연다.
 
@@ -123,12 +123,12 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
     order.structured_data = sd
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)
-    _merge_event_payload(db, event_id, {
+    merge_event_payload(db, event_id, {
         "domain": "PRODUCTION_DOMAIN", "action": "PRODUCTION_COMPLETE_REVERTED",
         "rework_restored": rework_restored, **({"factories_reopened": reopened} if reopened else {}),
         **({"keys": list(pick.keys), "numbers": list(pick.numbers)} if pick is not None else {}),
         **({"dates_reopened": dates_reopened} if dates_reopened else {}),
     })
-    _reopen_last_production_run(db, order.id, sd)
-    _audit_production(order, "PRODUCTION_COMPLETE_CANCELED", user_id,
+    reopen_last_production_run(db, order.id, sd)
+    audit_production(order, "PRODUCTION_COMPLETE_CANCELED", user_id,
                       extra={"rework_restored": rework_restored})

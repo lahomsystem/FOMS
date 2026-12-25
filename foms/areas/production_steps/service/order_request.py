@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from foms.areas.production_base.service.order_write_helpers import (
-    _request_hash,
-    _scope_hash,
-    _transition_error_response,
+    request_hash,
+    scope_hash,
+    transition_error_response,
 )
 from foms.services.orders.admin_override import (
     AdminOverride,
@@ -75,10 +75,10 @@ class OrderRequest:
         try:
             execute_order_mutation(
                 self.db, actor_user_id=self.user_id, policy_id=policy_id, order_ids=[self.order_id],
-                scope_hash=_scope_hash(scope, self.order_id), request_hash=_request_hash(self.body),
+                scope_hash=scope_hash(scope, self.order_id), request_hash=request_hash(self.body),
                 idempotency_key=idempotency_key, mutation=mutation)
         except RevisionError as exc:
-            raise Refused(*_transition_error_response(exc), undo=True) from exc
+            raise Refused(*transition_error_response(exc), undo=True) from exc
 
     def move_to_production(self, command_id: str, expected_from: str, idempotency_key: str | None,
                            *, drawing_gate_waived: bool = False) -> TransitionResult:
@@ -87,9 +87,9 @@ class OrderRequest:
             return transition_order(
                 self.db, command_id=command_id, order_id=self.order_id, actor_user_id=self.user_id,
                 expected_from=expected_from, target_value="PRODUCTION",
-                scope_hash=_scope_hash(command_id, self.order_id), request_hash=_request_hash(self.body),
+                scope_hash=scope_hash(command_id, self.order_id), request_hash=request_hash(self.body),
                 idempotency_key=idempotency_key, emergency_override=bool(self.override),
                 reason=self.override.reason if self.override is not None else None,
                 drawing_gate_waived=drawing_gate_waived)
         except (TransitionError, RevisionError) as exc:
-            raise Refused(*_transition_error_response(exc), undo=True) from exc
+            raise Refused(*transition_error_response(exc), undo=True) from exc

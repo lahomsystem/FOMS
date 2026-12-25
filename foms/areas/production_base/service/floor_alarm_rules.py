@@ -8,7 +8,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from foms.areas.production_base.queries import floor_alarm_text
 from foms.areas.production_base.queries.floor_alarm_reads import Plan, is_open
-from foms.areas.production_base.queries.floor_alarm_rules import _ONCE_TYPES
+from foms.areas.production_base.queries.floor_alarm_rules import ONCE_TYPES
 from foms.areas.production_base.schemas.floor_alarm_reads import (
     RECENT_HOURS,
     SENT_HOURS,
@@ -111,7 +111,7 @@ class _Case:
         for uid, ntype, text, numbers, render, quiet in self._wanted:
             if not can_receive(users.get(uid)):
                 continue
-            if ntype in _ONCE_TYPES:  # 같은 flush 의 앞 사건이 이미 보낸 멈춤이면 뺀다
+            if ntype in ONCE_TYPES:  # 같은 flush 의 앞 사건이 이미 보낸 멈춤이면 뺀다
                 seen = (int(self.order.id), int(uid), ntype)
                 if seen in self.reads.told:
                     continue

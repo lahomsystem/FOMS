@@ -1,5 +1,6 @@
 /** 저장한 답을 카드 · 확인 창 · 알림 글에 옮긴다. */
 
+import { reasonText } from '../../shell/api';
 import { attr } from '../lib/dom';
 import { root } from '../lib/home';
 import { hooks, type Mark, near, type Pending, type ReadyFactory, words } from '../lib/links';
@@ -61,7 +62,7 @@ const firstOf = (job: Pending): Card => job.cards[0] as Card;
 const isFinish = (job: Pending): boolean => job.action === 'complete' || job.action === 'factory';
 
 function skippedText(skipped: Skipped[]): string {
-  if (skipped.length === 1) return `1장은 ${skipped[0]?.error || '그사이 다른 사람이 바꿨어요'}`;
+  if (skipped.length === 1) return `1장은 ${reasonText(skipped[0]?.error) || '그사이 다른 사람이 바꿨어요'}`;
   return skipped.length ? `${skipped.length}장은 그사이 다른 사람이 바꿨어요` : '';
 }
 
@@ -158,7 +159,7 @@ export function takeAnswer(job: Pending, { ok, kind, status, message, data: answ
     return;
   }
   setBusy(false);
-  const text = body.error || body.message || message || OFFLINE;
+  const text = reasonText(body.error) || body.message || message || OFFLINE;
   if (status === 0 || kind === 'network' || kind === 'timeout') modal.error(OFFLINE);
   else if (status === 409 || status === 403) refuse(job, data, text);
   else modal.error(text);

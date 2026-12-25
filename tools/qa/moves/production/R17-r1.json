@@ -34,9 +34,9 @@
   "foms/areas/production_base/queries/production_change.py": {
    "about": "합칠 수 있는 최근 생산 변경 알림을 찾는다.",
    "from": [
-    "foms/services/notifications/production_change.py:_title_prefix",
+    "foms/services/notifications/production_change.py:_title_prefix as title_prefix",
     "foms/services/notifications/production_change.py:_same",
-    "foms/services/notifications/production_change.py:_find_recent_notification"
+    "foms/services/notifications/production_change.py:_find_recent_notification as find_recent_notification"
    ]
   },
   "foms/areas/production_base/service/production_defect_notice.py": {
@@ -112,8 +112,8 @@
    "about": "공장 바뀜과 도면 수정 이벤트를 '바뀐 것' 항목으로 만든다.",
    "from": [
     "foms/services/production/change_items.py:DRAWING_FIX_LINE_LABELS",
-    "foms/services/production/change_items.py:_factory_change_item",
-    "foms/services/production/change_items.py:_drawing_fix_item"
+    "foms/services/production/change_items.py:_factory_change_item as factory_change_item",
+    "foms/services/production/change_items.py:_drawing_fix_item as drawing_fix_item"
    ]
   },
   "foms/areas/production_base/service/change_more.py": {
@@ -165,17 +165,16 @@
     "foms/services/production/complete_order.py:FACTORY_COMPLETED_EVENT",
     "foms/services/production/complete_order.py:FACTORY_UNCOMPLETED_EVENT",
     "foms/services/production/complete_order.py:COMPLETE_ROUTE",
-    "foms/services/production/complete_order.py:_apply_complete_side_effects",
+    "foms/services/production/complete_order.py:_apply_complete_side_effects as apply_complete_side_effects",
     "foms/services/production/complete_order.py:factory_keys",
     "foms/services/production/complete_order.py:write_factory_done",
     "foms/services/production/complete_order.py:mark_remaining_factories",
     "foms/services/production/complete_order.py:mark_remaining_dates",
-    "foms/services/production/complete_order.py:_done_table",
     "foms/services/production/complete_order.py:uncomplete_factories",
     "foms/services/production/complete_order.py:reopen_after_uncomplete",
     "foms/services/production/complete_order.py:complete_production",
     "foms/services/production/complete_order.py:_complete_gates",
-    "foms/services/production/complete_order.py:_transition_complete"
+    "foms/services/production/complete_order.py:_transition_complete as transition_complete"
    ]
   },
   "foms/areas/production_base/service/date_complete.py": {
@@ -191,7 +190,7 @@
     "foms/services/production/date_complete.py:date_done_payload",
     "foms/services/production/date_complete.py:_ok",
     "foms/services/production/date_complete.py:_done_by_other_message",
-    "foms/services/production/date_complete.py:_left_message",
+    "foms/services/production/date_complete.py:_left_message as left_message",
     "foms/services/production/date_complete.py:_revising_fail",
     "foms/services/production/date_complete.py:_gate",
     "foms/services/production/date_complete.py:_write_mark",
@@ -211,8 +210,8 @@
   "foms.services.production.part_mark_rules:subject_particle": "foms.areas.production_base.service.part_mark_rules:subject_particle",
   "foms.services.production.defect_board:notify_on": "foms.areas.production_base.service.defect_board:notify_on",
   "foms.services.production.defect_board:reporter_label": "foms.areas.production_base.service.defect_board:reporter_label",
-  "foms.services.production.order_write_helpers:_scope_hash": "foms.areas.production_base.service.order_write_helpers:_scope_hash",
-  "foms.services.production.order_write_helpers:_request_hash": "foms.areas.production_base.service.order_write_helpers:_request_hash",
+  "foms.services.production.order_write_helpers:_scope_hash": "foms.areas.production_base.service.order_write_helpers:scope_hash",
+  "foms.services.production.order_write_helpers:_request_hash": "foms.areas.production_base.service.order_write_helpers:request_hash",
   "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
   "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
   "foms.services.production.ship_dates:due_day": "foms.areas.production_base.service.ship_dates:due_day",
@@ -224,10 +223,10 @@
   "foms.services.production.part_marks_query:attached_order_marks": "foms.areas.production_base.service.part_marks_query:attached_order_marks",
   "foms.services.production.part_progress:complete_block_body": "foms.areas.production_base.service.part_progress:complete_block_body",
   "foms.services.production.date_groups:order_date_groups": "foms.areas.production_base.service.date_groups:order_date_groups",
-  "foms.services.production.order_write_helpers:_release_hold_in_sd": "foms.areas.production_base.service.order_write_helpers:_release_hold_in_sd",
+  "foms.services.production.order_write_helpers:_release_hold_in_sd": "foms.areas.production_base.service.order_write_helpers:release_hold_in_sd",
   "foms.services.production.start_run:append_stage_history": "foms.areas.production_base.service.start_run:append_stage_history",
-  "foms.services.production.order_write_helpers:_enrich_production_completed_event": "foms.areas.production_base.service.order_write_helpers:_enrich_production_completed_event",
-  "foms.services.production.order_write_helpers:_close_current_production_run": "foms.areas.production_base.service.order_write_helpers:_close_current_production_run",
+  "foms.services.production.order_write_helpers:_enrich_production_completed_event": "foms.areas.production_base.service.order_write_helpers:enrich_production_completed_event",
+  "foms.services.production.order_write_helpers:_close_current_production_run": "foms.areas.production_base.service.order_write_helpers:close_current_production_run",
   "foms.services.production.factory_marks:done_table": "foms.areas.production_base.service.factory_marks:done_table",
   "foms.services.production.date_groups:write_date_done": "foms.areas.production_base.service.date_groups:write_date_done",
   "foms.services.production.date_groups:SOURCE_FINAL": "foms.areas.production_base.service.date_groups:SOURCE_FINAL",
@@ -237,24 +236,24 @@
   "foms.services.production.factory_constants:FACTORIES": "foms.areas.production_base.service.factory_constants:FACTORIES",
   "foms.services.production.factory_marks:clear_factory_marks": "foms.areas.production_base.service.factory_marks:clear_factory_marks",
   "foms.services.production.part_access:can_revert_completed": "foms.areas.production_base.service.part_access:can_revert_completed",
-  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:_hold_active",
-  "foms.services.production.order_write_helpers:_is_rework_completion": "foms.areas.production_base.service.order_write_helpers:_is_rework_completion",
-  "foms.services.production.order_write_helpers:_replay_from": "foms.areas.production_base.service.order_write_helpers:_replay_from",
-  "foms.services.production.order_write_helpers:_transition_error_response": "foms.areas.production_base.service.order_write_helpers:_transition_error_response",
-  "foms.services.production.order_write_helpers:_hold_block_response": "foms.areas.production_base.service.order_write_helpers:_hold_block_response",
-  "foms.services.production.order_write_helpers:_steps_incomplete_block": "foms.areas.production_base.service.order_write_helpers:_steps_incomplete_block",
+  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:hold_active",
+  "foms.services.production.order_write_helpers:_is_rework_completion": "foms.areas.production_base.service.order_write_helpers:is_rework_completion",
+  "foms.services.production.order_write_helpers:_replay_from": "foms.areas.production_base.service.order_write_helpers:replay_from",
+  "foms.services.production.order_write_helpers:_transition_error_response": "foms.areas.production_base.service.order_write_helpers:transition_error_response",
+  "foms.services.production.order_write_helpers:_hold_block_response": "foms.areas.production_base.service.order_write_helpers:hold_block_response",
+  "foms.services.production.order_write_helpers:_steps_incomplete_block": "foms.areas.production_base.service.order_write_helpers:steps_incomplete_block",
   "foms.services.production.part_access:LEAD_ONLY_STEPS_CODE": "foms.areas.production_base.service.part_access:LEAD_ONLY_STEPS_CODE",
   "foms.services.production.part_mark_gates:DRAWING_REVISING": "foms.areas.production_base.service.part_mark_gates:DRAWING_REVISING",
-  "foms.services.production.order_write_helpers:_stage_quest_block": "foms.areas.production_base.service.order_write_helpers:_stage_quest_block",
+  "foms.services.production.order_write_helpers:_stage_quest_block": "foms.areas.production_base.service.order_write_helpers:stage_quest_block",
   "foms.services.production.part_access:RELEASE_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:RELEASE_LEAD_ONLY_MESSAGE",
-  "foms.services.production.order_write_helpers:_revising_block_response": "foms.areas.production_base.service.order_write_helpers:_revising_block_response",
+  "foms.services.production.order_write_helpers:_revising_block_response": "foms.areas.production_base.service.order_write_helpers:revising_block_response",
   "foms.services.production.part_marks_query:order_marks": "foms.areas.production_base.service.part_marks_query:order_marks",
   "foms.services.production.date_groups:date_done_map": "foms.areas.production_base.service.date_groups:date_done_map",
   "foms.services.production.part_mark_gates:REVISING_MESSAGE": "foms.areas.production_base.service.part_mark_gates:REVISING_MESSAGE",
   "foms.services.production.part_access:can_complete_order": "foms.areas.production_base.service.part_access:can_complete_order",
   "foms.services.production.date_groups:group_for_day": "foms.areas.production_base.service.date_groups:group_for_day",
   "foms.services.production.date_groups:SOURCE_BUTTON": "foms.areas.production_base.service.date_groups:SOURCE_BUTTON",
-  "foms.services.production.order_write_helpers:_merge_event_payload": "foms.areas.production_base.service.order_write_helpers:_merge_event_payload",
+  "foms.services.production.order_write_helpers:_merge_event_payload": "foms.areas.production_base.service.order_write_helpers:merge_event_payload",
   "foms.services.production.date_groups:date_done_entry": "foms.areas.production_base.service.date_groups:date_done_entry",
   "foms.services.production.part_mark_gates:hold_message": "foms.areas.production_base.service.part_mark_gates:hold_message",
   "foms.services.production.date_groups:group_complete_state": "foms.areas.production_base.service.date_groups:group_complete_state",

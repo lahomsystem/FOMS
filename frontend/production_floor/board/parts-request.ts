@@ -1,5 +1,6 @@
 /** 도면 카드의 저장 요청을 만들어 보낸다. */
 
+import { reasonText } from '../../shell/api';
 import { attr } from '../lib/dom';
 import type { Pending } from '../lib/links';
 import { type Card, others } from './parts-others';
@@ -27,7 +28,7 @@ type Sender = <T>(url: string, options: RequestInit) => Promise<Reply<T> | null>
 async function sendDirectly<T>(url: string, options: RequestInit): Promise<Reply<T>> {
   const response = await fetch(url, options);
   const data = await response.json() as (T & { error?: string; message?: string }) | null;
-  return { ok: response.ok, status: response.status, data: data ?? {}, message: data?.error || data?.message || '' };
+  return { ok: response.ok, status: response.status, data: data ?? {}, message: reasonText(data?.error) || data?.message || '' };
 }
 
 export async function post<T>({ url, body }: Request): Promise<Reply<T>> {

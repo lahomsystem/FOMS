@@ -31,7 +31,7 @@ from models import OrderEvent, ProductionRun
 PRODUCTION_HOLD_HISTORY_CAP = 20
 
 
-def _append_hold_history(production: dict[str, Any], released_by: str | None) -> None:
+def append_hold_history(production: dict[str, Any], released_by: str | None) -> None:
     """보류를 풀기 직전, 걸려 있던 보류를 ``production['hold_history']`` 에 남긴다. 완료 뒤에도 보류한 까닭을 볼 수 있어야 한다.
 
     최근 ``PRODUCTION_HOLD_HISTORY_CAP`` 건만 둔다. 걸린 보류가 없으면 아무것도 하지 않는다. ``production`` 은 부르는 쪽이
@@ -56,18 +56,18 @@ def _append_hold_history(production: dict[str, Any], released_by: str | None) ->
     production["hold_history"] = history
 
 
-def _scope_hash(command_id: str, order_id: int) -> str:
+def scope_hash(command_id: str, order_id: int) -> str:
     """전이 범위의 sha256(영수증 저장용)."""
     return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
 
 
-def _request_hash(body: dict[str, Any]) -> str:
+def request_hash(body: dict[str, Any]) -> str:
     """요청 내용의 sha256. 같은 키로 다른 내용을 보낸 것을 알아챈다."""
     canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _replay_from(command_id: str, from_stage: Any, replay: bool) -> Any:
+def replay_from(command_id: str, from_stage: Any, replay: bool) -> Any:
     """전이 엔진에 넘길 ``expected_from``. 같은 키로 다시 보낸 요청이면 그 명령의 출발 단계, 아니면 지금 단계다.
 
     엔진은 영수증보다 "이 단계에서 나갈 수 있나"를 먼저 본다. 이미 단계를 옮긴 요청이 다시 오면 지금 단계로는 ``INVALID_TRANSITION``
@@ -76,7 +76,7 @@ def _replay_from(command_id: str, from_stage: Any, replay: bool) -> Any:
     return get_command(command_id).from_values[0] if replay else from_stage
 
 
-def _hold_active(sd: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
+def hold_active(sd: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
     """(보류 중인지, 보류 dict)."""
     production = sd.get("production")
     hold = production.get("hold") if isinstance(production, dict) else None
@@ -85,9 +85,9 @@ def _hold_active(sd: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
     return False, None
 
 
-def _hold_block_response(sd: dict[str, Any], release_hold: bool):
+def hold_block_response(sd: dict[str, Any], release_hold: bool):
     """보류 중이고 ``release_hold`` 가 아니면 409 ``HOLD_ACTIVE`` 응답, 아니면 None."""
-    active, hold = _hold_active(sd)
+    active, hold = hold_active(sd)
     if not active or release_hold:
         return None
     message = "보류 중인 주문이에요."
@@ -97,7 +97,7 @@ def _hold_block_response(sd: dict[str, Any], release_hold: bool):
     return {"success": False, "code": "HOLD_ACTIVE", "message": message, "hold": hold}, 409
 
 
-def _revising_block_response(sd: dict[str, Any]):
+def revising_block_response(sd: dict[str, Any]):
     """도면을 고치는 중이면 409 ``DRAWING_REVISING`` 응답, 아니면 None. 새 도면이 와야 풀리고 ``release_hold`` 로는 풀 수 없다.
 
     도면 하나라도 고치는 중이면 제작 완료를 막는다. 도면별로 막혔으면 응답에 ``numbers``(막힌 도면 번호)를 싣는다.
@@ -111,7 +111,7 @@ def _revising_block_response(sd: dict[str, Any]):
                     "numbers": per_drawing_numbers(sd, block=block)}, 409
 
 
-def _stage_quest_block(sd: dict[str, Any], stage_code: str, stage_label: str, *, require_quest: bool = False):
+def stage_quest_block(sd: dict[str, Any], stage_code: str, stage_label: str, *, require_quest: bool = False):
     """지금 단계의 승인(quest)이 있는데 끝나지 않았으면 409 ``QUEST_INCOMPLETE``, 아니면 None.
 
     승인 기록이 아예 없는 옛 주문은 막히지 않게 통과시킨다. ``require_quest=True`` 면 그것도 409 로 막고 ``reason`` 에
@@ -146,7 +146,7 @@ def _stage_quest_block(sd: dict[str, Any], stage_code: str, stage_label: str, *,
     )
 
 
-def _steps_incomplete_block(sd: dict[str, Any], marks: list[Any]):
+def steps_incomplete_block(sd: dict[str, Any], marks: list[Any]):
     """검수까지 끝나지 않았으면 409 ``STEPS_INCOMPLETE`` 응답, 끝났으면 None.
 
     판정과 글은 작업 시트 단추 · 일반 단계 쓰기와 같은 :func:`complete_block_body` 를 쓴다.
@@ -155,21 +155,21 @@ def _steps_incomplete_block(sd: dict[str, Any], marks: list[Any]):
     return None if body is None else (body, 409)
 
 
-def _transition_error_response(exc: Exception):
+def transition_error_response(exc: Exception):
     """전이 엔진의 예외를 JSON 오류 응답으로 바꾼다. 단계가 맞지 않으면 ``INVALID_STAGE``."""
     code = "INVALID_STAGE" if isinstance(exc, StageConflictError) else getattr(exc, "error_code", "TRANSITION_ERROR")
     status = getattr(exc, "status_code", 409)
     return {"success": False, "code": code, "message": str(exc)}, status
 
 
-def _is_rework_completion(sd: dict[str, Any]) -> bool:
+def is_rework_completion(sd: dict[str, Any]) -> bool:
     """수정 제작 중인 주문의 완료인지. 완료할 때 수정 제작 표시를 끄고 다시 만든 표식을 남기려고 본다."""
     production = sd.get("production") if isinstance(sd.get("production"), dict) else None
     rework = production.get("rework") if isinstance(production, dict) else None
     return bool(isinstance(rework, dict) and rework.get("active"))
 
 
-def _release_hold_in_sd(sd: dict[str, Any], db: Any, order: Any, user_id: Any, via: str | None,
+def release_hold_in_sd(sd: dict[str, Any], db: Any, order: Any, user_id: Any, via: str | None,
                         released_by: str | None = None) -> bool:
     """보류를 풀며 진행하는 네 동작(제작 시작 · 제작 완료 · 수정 제작 · 제작 시작 취소)이 함께 쓰는 보류 해제. 같은 트랜잭션에서 한다.
 
@@ -183,7 +183,7 @@ def _release_hold_in_sd(sd: dict[str, Any], db: Any, order: Any, user_id: Any, v
     if not isinstance(production, dict):
         production = {}
         sd["production"] = production
-    _append_hold_history(production, released_by)
+    append_hold_history(production, released_by)
     production["hold"] = {"active": False, "reason": "", "at": None, "by_name": None}
     if via is not None:
         db.add(OrderEvent(
@@ -195,7 +195,7 @@ def _release_hold_in_sd(sd: dict[str, Any], db: Any, order: Any, user_id: Any, v
     return release_hold_axis_in_sd(sd, order, actor_user_id=user_id)
 
 
-def _current_production_run(db: Any, order_id: int) -> ProductionRun | None:
+def current_production_run(db: Any, order_id: int) -> ProductionRun | None:
     """주문의 지금 작업 회차(없으면 None)."""
     return (
         db.query(ProductionRun)
@@ -204,16 +204,16 @@ def _current_production_run(db: Any, order_id: int) -> ProductionRun | None:
     )
 
 
-def _close_current_production_run(db: Any, order_id: int) -> None:
+def close_current_production_run(db: Any, order_id: int) -> None:
     """진행 중인 지금 회차를 완료로 닫는다. 없으면 아무것도 하지 않는다."""
-    run = _current_production_run(db, order_id)
+    run = current_production_run(db, order_id)
     if run is None:
         return
     run.status = "COMPLETED"
     run.is_current = False
 
 
-def _supersede_production_run(run: ProductionRun | None) -> Any:
+def supersede_production_run(run: ProductionRun | None) -> Any:
     """제작 시작 취소로 회차를 SUPERSEDED 로 닫고 그 id 를 준다(없으면 None). 닫으면 주문이 제작 대기로 돌아간다.
 
     부르는 쪽이 잠금 아래에서 읽은 회차를 넘긴다.
@@ -225,7 +225,7 @@ def _supersede_production_run(run: ProductionRun | None) -> Any:
     return run.id
 
 
-def _merge_event_payload(db: Any, event_id: Any, extra: dict[str, Any]) -> None:
+def merge_event_payload(db: Any, event_id: Any, extra: dict[str, Any]) -> None:
     """전이가 만든 사건의 payload 에 옛 화면이 읽는 표시 값을 더한다(같은 키는 덮어쓴다). ``event_id`` 가 None 이면 아무것도 하지 않는다."""
     if not event_id:
         return
@@ -238,7 +238,7 @@ def _merge_event_payload(db: Any, event_id: Any, extra: dict[str, Any]) -> None:
     flag_modified(event, "payload")
 
 
-def _enrich_production_completed_event(db: Any, event_id: Any, is_rework: bool) -> None:
+def enrich_production_completed_event(db: Any, event_id: Any, is_rework: bool) -> None:
     """``PRODUCTION_COMPLETED`` 사건의 payload 에 옛 화면이 읽는 표시 값과 수정 제작 표식을 더한다."""
     extra: dict[str, Any] = {
         "domain": "PRODUCTION_DOMAIN", "action": "PRODUCTION_COMPLETED",
@@ -248,4 +248,4 @@ def _enrich_production_completed_event(db: Any, event_id: Any, is_rework: bool) 
     }
     if is_rework:
         extra["rework"] = True
-    _merge_event_payload(db, event_id, extra)
+    merge_event_payload(db, event_id, extra)

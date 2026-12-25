@@ -24,7 +24,7 @@ def _uses_in(lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list
     return where
 
 
-def _materials_with_prev(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list[Any]:
+def materials_with_prev(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list[Any]:
     """쿼리 1 — 자재 목록 + 자재마다 앞 기간 합계."""
     prev = (select(U.material_id.label("mid"), func.sum(U.qty).label("q"))
             .join(Order, Order.id == U.order_id)
@@ -37,7 +37,7 @@ def _materials_with_prev(db: Session, lo: datetime.datetime, hi: datetime.dateti
         .order_by(M.active.desc(), M.sort_order, M.id)).all()
 
 
-def _period_rows(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list[Any]:
+def period_rows(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list[Any]:
     """쿼리 2 — 기간 기록 줄."""
     return db.execute(
         select(U.order_id, U.drawing_ident, U.material_id, U.material_name, U.category, U.unit, U.model_no, U.qty,
@@ -52,7 +52,7 @@ def _done_ids(lo: datetime.datetime, hi: datetime.datetime) -> Any:
             .distinct())
 
 
-def _orders(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list[Any]:
+def orders_in_period(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: int) -> list[Any]:
     """쿼리 3 — 기록이 있거나 기간 안에 생산이 끝난 주문의 ``structured_data``."""
     done = _done_ids(lo, hi)
     rec = select(U.order_id).where(U.created_at >= lo, U.created_at < hi, *([U.factory == factory] if factory else []))
@@ -61,7 +61,7 @@ def _orders(db: Session, lo: datetime.datetime, hi: datetime.datetime, factory: 
         .where(or_(Order.id.in_(rec), Order.id.in_(done)), *_real_orders())).all()
 
 
-def _entered(db: Session, order_ids: list[int]) -> set[tuple[int, str]]:
+def entered_pairs(db: Session, order_ids: list[int]) -> set[tuple[int, str]]:
     """쿼리 4 — 대상 주문에서 기록이나 "자재 없음" 표지가 있는 장(언제 넣었든)."""
     if not order_ids:
         return set()

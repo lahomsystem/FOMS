@@ -8,8 +8,8 @@ from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.part_access import CANCEL_LEAD_ONLY_MESSAGE
 from foms.areas.production_steps.routes.order_request import answer_order_request
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_steps_edit_required,
+    idempotency_key_of,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
 from foms.areas.production_steps.service.cancel import cancel_start
@@ -20,7 +20,7 @@ __all__ = ["NEW_VIEWS"]
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 @lead_or_admin_required(CANCEL_LEAD_ONLY_MESSAGE)
 def api_production_cancel(order_id: int):
     """제작 시작을 취소해 제작 대기로 되돌린다. 본문은 ``{reason?, idempotency_key?}``."""
@@ -30,7 +30,7 @@ def api_production_cancel(order_id: int):
 
 def _read(body: dict[str, Any]) -> dict[str, Any]:
     reason = body.get("reason")
-    return {"reason": reason.strip() if isinstance(reason, str) else "", "idempotency_key": _idempotency_key(body)}
+    return {"reason": reason.strip() if isinstance(reason, str) else "", "idempotency_key": idempotency_key_of(body)}
 
 
 def _answer(req: OrderRequest, _result: None) -> dict[str, Any]:

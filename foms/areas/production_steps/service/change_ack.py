@@ -7,10 +7,10 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 
 from foms.areas.production_steps.queries.orders import (
-    _audit_production,
-    _record_immutable_ack_receipt,
+    audit_production,
+    record_immutable_ack_receipt,
 )
-from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_ACK
+from foms.areas.production_steps.schemas.orders import POLICY_PRODUCTION_ACK
 from foms.services.orders.gate_helpers import idempotency_receipt_exists
 from models import Order, OrderEvent
 
@@ -23,7 +23,7 @@ def acknowledge_change(db: Any, order: Order, user_id: Any, body: dict[str, Any]
 
     ``answer`` 는 요청 영수증에 함께 적어 둘 답이다. 키가 없으면 누를 때마다 남긴다.
     """
-    if idempotency_receipt_exists(db, user_id, _POLICY_PRODUCTION_ACK, idempotency_key):
+    if idempotency_receipt_exists(db, user_id, POLICY_PRODUCTION_ACK, idempotency_key):
         return False
     payload = {"source": _SOURCE}
     if order.deleted_at is not None:
@@ -33,9 +33,9 @@ def acknowledge_change(db: Any, order: Order, user_id: Any, body: dict[str, Any]
                       created_by_user_id=user_id))
     if idempotency_key is not None:
         try:
-            _record_immutable_ack_receipt(db, user_id, order.id, idempotency_key, body, answer)
+            record_immutable_ack_receipt(db, user_id, order.id, idempotency_key, body, answer)
         except IntegrityError:  # 같은 키가 동시에 왔다. 먼저 온 요청만 남긴다.
             db.rollback()
             return False
-    _audit_production(order, "PRODUCTION_CHANGE_ACKNOWLEDGED", user_id, extra={"source": _SOURCE})
+    audit_production(order, "PRODUCTION_CHANGE_ACKNOWLEDGED", user_id, extra={"source": _SOURCE})
     return True

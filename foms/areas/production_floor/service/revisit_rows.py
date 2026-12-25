@@ -18,7 +18,7 @@ from foms.areas.production_base.service.home_scope import production_home_mine_o
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.production_base.service.pc_view import pc_due
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_product_label,
+    production_product_label,
 )
 from foms.areas.production_base.service.production_home_read_model import (
     PRODUCTION_HOME_STAGE_CODES,
@@ -192,7 +192,7 @@ def _line_bits(text: str) -> list[dict[str, Any]]:
 def _as_row(order: Order, day: datetime.date | None, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """AS 줄. 품목은 그날 품목, 사유는 AS 접수 내용이나 돈 이야기를 뺀 메모이고 둘 다 없으면 'AS 내용 없음'."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    label = _production_product_label(visible_items_for_dates(order, day.isoformat() if day else None)) or str(order.product or "").strip()
+    label = production_product_label(visible_items_for_dates(order, day.isoformat() if day else None)) or str(order.product or "").strip()
     row = _base(order, day, today, AS_VIEW, label,
                 _line_bits(as_factory_text(sd)) or [{"t": t("AS 내용 없음", lang), "raw": False}])
     row["dw"] = as_drawing(sd, None)  # 사무실 AS 도면은 read_revisit_rows 가 한 번에 읽어 다시 채운다

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.packing.schemas.packing_items import _ITEM_KEY, PACKING_PART_SUFFIXES
+from foms.areas.packing.schemas.packing_items import ITEM_KEY, PACKING_PART_SUFFIXES
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
 from foms.services.shipment.item_workers import outsource_refs
@@ -49,7 +49,7 @@ def day_rows(sd: Any, rows: list[dict[str, Any]], day_items: Optional[list]) -> 
         return rows
     out = []
     for r in rows:
-        m = _ITEM_KEY.match(str(r.get("key") or ""))
+        m = ITEM_KEY.match(str(r.get("key") or ""))
         if m is None or int(m.group(1)) in keep:
             out.append(r)
     return out

@@ -9,19 +9,19 @@ from foms.areas.production_base.service.complete_order import (
     FACTORY_UNCOMPLETED_EVENT,
     POLICY_FACTORY_DONE,
     AuditFn,
-    _apply_complete_side_effects,
-    _transition_complete,
+    apply_complete_side_effects,
+    transition_complete,
     write_factory_done,
 )
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.areas.production_base.service.factory_marks import clear_factory_marks
 from foms.areas.production_base.service.order_write_helpers import (
-    _is_rework_completion,
-    _request_hash,
-    _scope_hash,
-    _stage_quest_block,
-    _steps_incomplete_block,
-    _transition_error_response,
+    is_rework_completion,
+    request_hash,
+    scope_hash,
+    stage_quest_block,
+    steps_incomplete_block,
+    transition_error_response,
 )
 from foms.core.order_doc import editing, execute_order_mutation
 from foms.core.order_doc import read_doc
@@ -37,7 +37,7 @@ def factory_done_payload(sd: Any) -> dict[str, Any]:
     return {str(f): factory_done_entry(sd, f) for f in present_factories(sd)}
 
 
-def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body: dict[str, Any],
+def write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body: dict[str, Any],
                 idem_key: Optional[str], audit: AuditFn) -> Any:
     """공장 완료 표시만 쓰거나 지운다. 주문 단계는 그대로다. 같은 키로 다시 온 요청이면 아무것도 쓰지 않는다."""
     order_id = int(order.id)
@@ -58,11 +58,11 @@ def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body
 
     try:
         result = execute_order_mutation(db, actor_user_id=user_id, policy_id=POLICY_FACTORY_DONE, order_ids=[order_id],
-                                        scope_hash=_scope_hash(f"PRODUCTION_FACTORY_DONE:{factory}", order_id),
-                                        request_hash=_request_hash(body), idempotency_key=idem_key, mutation=_mutate)
+                                        scope_hash=scope_hash(f"PRODUCTION_FACTORY_DONE:{factory}", order_id),
+                                        request_hash=request_hash(body), idempotency_key=idem_key, mutation=_mutate)
     except RevisionError as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     if not result.replayed:
         audit(order, FACTORY_COMPLETED_EVENT if done else FACTORY_UNCOMPLETED_EVENT, user_id,
               note=f"{label} 제작 완료" if done else f"{label} 완료 취소", extra={"factory": factory})
@@ -72,20 +72,20 @@ def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body
                                               "changed": not result.replayed}, "error": None}
 
 
-def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: list[Any], body: dict[str, Any],
+def final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: list[Any], body: dict[str, Any],
                     idem_key: Optional[str], audit: AuditFn) -> Any:
     """마지막 공장이 끝나 주문 전체를 제작 완료하고 시공 대기로 넘긴다. 승인이나 남은 공정이 막으면 그 답을 돌려준다."""
-    for blocked in (_stage_quest_block(sd, "PRODUCTION", "생산"), _steps_incomplete_block(sd, marks)):
+    for blocked in (stage_quest_block(sd, "PRODUCTION", "생산"), steps_incomplete_block(sd, marks)):
         if blocked is not None:
             return blocked
     user_id = getattr(user, "id", None)
     try:
-        result = _transition_complete(db, int(order.id), user_id, read_main_stage(order), body, idem_key, None)
+        result = transition_complete(db, int(order.id), user_id, read_main_stage(order), body, idem_key, None)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        return transition_error_response(exc)
     if not result.replayed:
-        _apply_complete_side_effects(db, order, user, user_id, False, False, _is_rework_completion(sd), result.event_id,
+        apply_complete_side_effects(db, order, user, user_id, False, False, is_rework_completion(sd), result.event_id,
                                      audit=audit)
     db.commit()
     sd = read_doc(order.structured_data)

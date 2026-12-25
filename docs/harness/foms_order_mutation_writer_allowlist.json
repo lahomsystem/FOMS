@@ -225,6 +225,24 @@
       "reason": "foms/services/production/complete_order.py 를 옮긴 새 코드. transition_order(PRODUCTION_COMPLETE) 뒤 같은 트랜잭션에서 deepcopy → 재대입 → flag_modified 로 쓴다."
     },
     {
+      "path": "foms/areas/production_base/service/as_production_done.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/as_production_done.py 를 옮긴 새 코드. deepcopy 사본 재대입 · flag_modified 는 execute_order_mutation 콜백 안에서만 한다(행 잠금 · 버전 +1 · 영수증). 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/production_base/service/part_mark_orders.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/part_mark_write.py 의 주문 쓰기를 떼어 옮긴 새 코드. 부르는 쪽이 여는 execute_order_mutation 콜백 안에서 잠근 주문에만 쓴다."
+    },
+    {
+      "path": "foms/areas/packing/service/packing_save.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/api/shipment/packing.py 의 저장을 떼어 옮긴 새 코드. execute_order_mutation 콜백 안에서 잠근 주문에만 쓴다(행 잠금 · 버전 +1 · 멱등 키 · 영수증)."
+    },
+    {
       "path": "foms/areas/production_steps/service/hold.py",
       "classification": "CANONICAL",
       "owner": "STATE-PROD-01",

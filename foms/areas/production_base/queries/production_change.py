@@ -16,7 +16,7 @@ from foms.services.notifications.type_catalog import production_change_kind
 from models import Notification
 
 
-def _title_prefix(label: str) -> str:
+def title_prefix(label: str) -> str:
     """알림 제목 앞부분 ``[생산] <종류> — ``. 알림 표에 종류 칸이 없어 제목으로 종류를 가른다."""
     return f"[생산] {label} — "
 
@@ -25,7 +25,7 @@ def _same(col: Any, value: Any) -> Any:
     return col.is_(None) if value is None else col == value
 
 
-def _find_recent_notification(
+def find_recent_notification(
     db: Session, order_id: int, target: Tuple[Optional[str], Optional[str], Optional[str]], *,
     now: _dt.datetime, fact_kind: Optional[str], label: str,
 ) -> Optional[Notification]:
@@ -55,7 +55,7 @@ def _find_recent_notification(
     if (now - prev.created_at).total_seconds() > DEBOUNCE_SECONDS:
         return None
     prev_kind = production_change_kind(prev.title, read_facts(prev))
-    new_kind = fact_kind or production_change_kind(f"{_title_prefix(label)}x", None)
+    new_kind = fact_kind or production_change_kind(f"{title_prefix(label)}x", None)
     if prev_kind is None or prev_kind != new_kind:
         return None
     return prev

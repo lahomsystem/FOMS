@@ -15,7 +15,7 @@ def norm_name(name: Any) -> str:
     return "".join(str(name or "").split()).lower()
 
 
-def _name_taken(db: Session, name: str, *, except_id: Optional[int] = None) -> Optional[ProductionMaterial]:
+def name_taken(db: Session, name: str, *, except_id: Optional[int] = None) -> Optional[ProductionMaterial]:
     """켜진 자재 가운데 이름이 같은(띄어쓰기 · 대소문자 무시) 줄. 목록이 작아 파이썬에서 견준다."""
     key = norm_name(name)
     query = db.query(ProductionMaterial).filter(ProductionMaterial.active.is_(True))
@@ -24,7 +24,7 @@ def _name_taken(db: Session, name: str, *, except_id: Optional[int] = None) -> O
     return next((row for row in query.all() if norm_name(row.name) == key), None)
 
 
-def _last_writers(db: Session, pairs: list[tuple[Any, str]]) -> dict[tuple[str, str], Optional[str]]:
+def last_writers(db: Session, pairs: list[tuple[Any, str]]) -> dict[tuple[str, str], Optional[str]]:
     """이름 · 단위마다 가장 나중에 고친 줄의 적은 사람 이름. 묶음이 없으면 쿼리하지 않는다."""
     wanted = {(str(name).strip().lower(), unit) for name, unit in pairs}
     if not wanted:

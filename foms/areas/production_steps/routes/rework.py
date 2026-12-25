@@ -9,7 +9,7 @@ from foms.areas.production_base.service.part_access import REWORK_LEAD_ONLY_MESS
 from foms.areas.production_base.service.rework_sheets import ReworkPick
 from foms.areas.production_steps.routes.order_request import answer_order_request
 from foms.areas.production_steps.routes.orders_gates import (
-    _production_steps_edit_required,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
 from foms.areas.production_steps.service.order_request import OrderRequest
@@ -18,7 +18,7 @@ from foms.core.auth import login_required
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 @lead_or_admin_required(REWORK_LEAD_ONLY_MESSAGE)
 def api_production_rework(order_id: int):
     """수정 제작을 시작한다. 본문은 다시 만들 도면 ``keys`` 나 공정 ``steps``, 그리고 ``reason`` · ``release_hold``."""

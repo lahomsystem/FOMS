@@ -10,4 +10,4 @@ PACKING_PART_SUFFIXES: tuple[tuple[str, str], ...] = (
     ("door", "도어"),
     ("hardware", "철물"),
 )
-_ITEM_KEY = re.compile(r"^item(\d+)_")
+ITEM_KEY = re.compile(r"^item(\d+)_")

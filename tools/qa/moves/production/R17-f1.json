@@ -197,7 +197,7 @@
     "foms/web/production/home.py:DAY_VIEW",
     "foms/web/production/home.py:PANEL_VIEW",
     "foms/web/production/home.py:COUNTS_VIEW",
-    "foms/web/production/home.py:_require_home_user"
+    "foms/web/production/home.py:_require_home_user as require_home_user"
    ]
   },
   "foms/areas/production_floor/routes/home.py": {
@@ -213,15 +213,15 @@
    "about": "생산 첫 화면의 '남은 공정' 탭 — 오른쪽 판과 [끝] 단추 자리.",
    "from": [
     "foms/web/production/home.py:PANEL_HEADER",
-    "foms/web/production/home.py:_step_panel_screen",
-    "foms/web/production/home.py:_attach_step_confirm",
-    "foms/web/production/home.py:_step_panel_response"
+    "foms/web/production/home.py:_step_panel_screen as step_panel_screen",
+    "foms/web/production/home.py:_attach_step_confirm as with_step_confirm",
+    "foms/web/production/home.py:_step_panel_response as step_panel_response"
    ]
   },
   "foms/areas/production_floor/routes/home_parts.py": {
    "about": "생산 첫 화면에서 도면 카드 판을 그리는 데 쓰는 값.",
    "from": [
-    "foms/web/production/home.py:_part_screen",
+    "foms/web/production/home.py:_part_screen as part_screen",
     "foms/web/production/home.py:_parts_link",
     "foms/web/production/home.py:_nav_part",
     "foms/web/production/home.py:_home_title",
@@ -246,7 +246,7 @@
   "foms/areas/production_floor/routes/home_order.py": {
    "about": "작업 시트와 작은 그림이 여는 주문 한 건을 찾는다.",
    "from": [
-    "foms/web/production/home.py:_home_order_or_404"
+    "foms/web/production/home.py:_home_order_or_404 as home_order_or_404"
    ]
   }
  },
@@ -259,11 +259,11 @@
   "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
   "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
   "foms.services.production_home_read_model:production_home_steps": "foms.areas.production_base.service.production_home_read_model:production_home_steps",
-  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:_production_first_item",
+  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:production_first_item",
   "foms.services.production.ship_dates:SHIP_LOAD": "foms.areas.production_base.service.ship_dates:SHIP_LOAD",
   "foms.services.production.ship_dates:ship_fields": "foms.areas.production_base.service.ship_dates:ship_fields",
-  "foms.services.production_home_read_model:_load_mark": "foms.areas.production_base.service.production_home_read_model:_load_mark",
-  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:_production_product_label",
+  "foms.services.production_home_read_model:_load_mark": "foms.areas.production_base.service.production_home_read_model:load_mark",
+  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:production_product_label",
   "foms.services.production.ship_dates:loading_day": "foms.areas.production_base.service.ship_dates:loading_day",
   "foms.services.production.pc_view:pc_due": "foms.areas.production_base.service.pc_view:pc_due",
   "foms.services.production.ship_dates:row_due": "foms.areas.production_base.service.ship_dates:row_due",
@@ -299,7 +299,7 @@
   "foms.services.production.part_constants:PRODUCTION_PART_KEYS": "foms.areas.production_base.service.part_constants:PRODUCTION_PART_KEYS",
   "foms.services.production.part_marks_query:my_old_claims": "foms.areas.production_base.service.part_marks_query:my_old_claims",
   "foms.services.production.ship_dates:placed_days": "foms.areas.production_base.service.ship_dates:placed_days",
-  "foms.services.production_home_read_model:_by_parts": "foms.areas.production_base.service.production_home_read_model:_by_parts",
+  "foms.services.production_home_read_model:_by_parts": "foms.areas.production_base.service.production_home_read_model:by_parts",
   "foms.services.production.separate_rows:attach_separate": "foms.areas.production_base.service.separate_rows:attach_separate",
   "foms.services.production.separate_rows:current_sep_map": "foms.areas.production_base.service.separate_rows:current_sep_map",
   "foms.services.production_home_read_model:PRODUCTION_HOME_STAGE_CODES": "foms.areas.production_base.service.production_home_read_model:PRODUCTION_HOME_STAGE_CODES",
@@ -318,7 +318,7 @@
   "foms.services.production.ship_dates:STRIP_DAYS": "foms.areas.production_base.service.ship_dates:STRIP_DAYS",
   "foms.services.production.steps:PRODUCTION_FINISHED_STAGE": "foms.areas.production_base.service.steps:PRODUCTION_FINISHED_STAGE",
   "foms.services.production_home_read_model:PRODUCTION_HOME_PAST_DAYS": "foms.areas.production_base.service.production_home_read_model:PRODUCTION_HOME_PAST_DAYS",
-  "foms.services.production.home_day:_WEEKDAY_KO": "foms.areas.production_base.service.home_day:_WEEKDAY_KO",
+  "foms.services.production.home_day:_WEEKDAY_KO": "foms.areas.production_base.service.home_day:WEEKDAY_KO",
   "foms.services.production.pc_view:attach_pc_rows": "foms.areas.production_base.service.pc_view:attach_pc_rows",
   "foms.services.production.pc_view:attach_late_rows": "foms.areas.production_base.service.pc_view:attach_late_rows",
   "foms.services.production.date_panes:group_on": "foms.areas.production_base.service.date_panes:group_on",
@@ -357,7 +357,7 @@
   "foms.services.production.part_access:user_factory": "foms.areas.production_base.service.part_access:user_factory",
   "foms.services.production.factory_home:attach_factory_rows": "foms.areas.production_base.service.factory_home:attach_factory_rows",
   "foms.services.production.factory_scope:scene_on": "foms.areas.production_base.service.factory_scope:scene_on",
-  "foms.api.production.orders:_PRODUCTION_DEFECT_REASONS": "foms.areas.production_steps.service.orders:_PRODUCTION_DEFECT_REASONS",
+  "foms.api.production.orders:_PRODUCTION_DEFECT_REASONS": "foms.areas.production_steps.service.orders:PRODUCTION_DEFECT_REASONS",
   "foms.services.production.home_step_panel:attach_step_panels": "foms.areas.production_base.service.home_step_panel:attach_step_panels",
   "foms.services.production.home_step_panel:parse_step_order": "foms.areas.production_base.service.home_step_panel:parse_step_order",
   "foms.services.production.part_marks_query:marks_by_order": "foms.areas.production_base.service.part_marks_query:marks_by_order",

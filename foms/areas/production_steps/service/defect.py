@@ -8,14 +8,14 @@ from typing import Any
 from foms.areas.production_base.service import defect_write, floor_alarm
 from foms.areas.production_base.service.defect_board import request_key
 from foms.areas.production_base.service.order_write_helpers import (
-    _request_hash,
-    _scope_hash,
+    request_hash,
+    scope_hash,
 )
 from foms.areas.production_base.service.part_mark_gates import GateRefusal
-from foms.areas.production_steps.queries.orders import _audit_production
+from foms.areas.production_steps.queries.orders import audit_production
 from foms.areas.production_steps.schemas.orders import (
-    _POLICY_PRODUCTION_DEFECT,
-    _PRODUCTION_DEFECTS_CAP,
+    POLICY_PRODUCTION_DEFECT,
+    PRODUCTION_DEFECTS_CAP,
 )
 from foms.core.order_doc import editing, execute_order_mutation
 from models import Order, OrderEvent
@@ -40,12 +40,12 @@ def report_defect(db: Any, order: Order, user: Any, user_id: Any, payload: dict[
         return {order_id: []}
 
     result = execute_order_mutation(
-        db, actor_user_id=user_id, policy_id=_POLICY_PRODUCTION_DEFECT, order_ids=[order_id],
-        scope_hash=_scope_hash("PRODUCTION_DEFECT", order_id), request_hash=_request_hash(payload),
+        db, actor_user_id=user_id, policy_id=POLICY_PRODUCTION_DEFECT, order_ids=[order_id],
+        scope_hash=scope_hash("PRODUCTION_DEFECT", order_id), request_hash=request_hash(payload),
         mutation=_mutate, idempotency_key=idempotency_key)
     if result.replayed:
         return None
-    _audit_production(order, _REPORTED, user_id, note=reason, extra={"reason": reason, **extra.flags()})
+    audit_production(order, _REPORTED, user_id, note=reason, extra={"reason": reason, **extra.flags()})
     return saved
 
 
@@ -76,6 +76,6 @@ def _append_defect(sd: dict[str, Any], entry: dict[str, Any]) -> list[Any]:
     if not isinstance(production, dict):
         production = sd["production"] = {}
     before = production.get("defects")
-    defects = [*(before if isinstance(before, list) else []), entry][-_PRODUCTION_DEFECTS_CAP:]
+    defects = [*(before if isinstance(before, list) else []), entry][-PRODUCTION_DEFECTS_CAP:]
     production["defects"] = defects
     return defects

@@ -44,7 +44,7 @@ const realTimeout = setTimeout;
 const texts = new Map<string, string>();
 
 function read(path: string): string {
-  const text = texts.get(path) ?? readFileSync(path, 'utf8');
+  const text = texts.get(path) ?? readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
   texts.set(path, text);
   return text;
 }

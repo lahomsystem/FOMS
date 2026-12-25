@@ -22,7 +22,7 @@
     "foms/services/production/part_mark_gates.py:INSPECT_READY_ACTIONS",
     "foms/services/production/part_mark_gates.py:Gate",
     "foms/services/production/part_mark_gates.py:GateRefusal",
-    "foms/services/production/part_mark_gates.py:_hold_active",
+    "foms/services/production/part_mark_gates.py:_hold_active as hold_active",
     "foms/services/production/part_mark_gates.py:hold_message",
     "foms/services/production/part_mark_gates.py:revising_gate",
     "foms/services/production/part_mark_gates.py:order_gate",

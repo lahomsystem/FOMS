@@ -12,8 +12,8 @@ from foms.areas.production_base.service.home_day import production_home_day
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.production_base.service.pc_view import pc_due
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
-    _production_product_label,
+    production_first_item,
+    production_product_label,
 )
 from foms.areas.production_base.service.production_home_read_model import (
     production_home_steps,
@@ -71,7 +71,7 @@ def cancel_row(order: Any, today: datetime.date, *, pc: bool = False, lang: str 
     row: dict[str, Any] = {
         'id': order.id, 'structured_data': sd, 'home_view': CANCEL_VIEW,
         'customer_name': customer_label(order, dict_in(sd, 'parties')),
-        'v3_product_label': _production_product_label(_production_first_item(sd)[1]) or t('품목 없음', lang),
+        'v3_product_label': production_product_label(production_first_item(sd)[1]) or t('품목 없음', lang),
         'construction_date': getattr(order, 'erp_construction_date', None),
     }
     put_ship_day(row, order, ship_fields(order, today), today)

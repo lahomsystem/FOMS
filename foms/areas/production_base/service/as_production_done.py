@@ -8,8 +8,8 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.order_write_helpers import (
-    _request_hash,
-    _scope_hash,
+    request_hash,
+    scope_hash,
 )
 from foms.core.clock import format_datetime_kst, parse_iso_as_utc
 from foms.core.order_doc import execute_order_mutation
@@ -101,6 +101,6 @@ def set_as_production_done(db: Any, order: Any, user: Any, done: bool) -> dict[s
         return {order_id: [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]}
 
     execute_order_mutation(db, actor_user_id=getattr(user, "id", None), policy_id=POLICY_AS_PRODUCTION_DONE, order_ids=[order_id],
-                           scope_hash=_scope_hash(POLICY_AS_PRODUCTION_DONE, order_id), request_hash=_request_hash({"done": bool(done)}),
+                           scope_hash=scope_hash(POLICY_AS_PRODUCTION_DONE, order_id), request_hash=request_hash({"done": bool(done)}),
                            mutation=_mutate)
     return {"as_done": as_production_state(order.structured_data), "changed": bool(wrote)}

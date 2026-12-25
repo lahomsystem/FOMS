@@ -3,37 +3,37 @@
   "foms/areas/production_steps/routes/orders_gates.py": {
    "about": "제작 단계 주소가 함께 쓰는 권한 데코레이터와 요청 읽기.",
    "from": [
-    "foms/api/production/orders.py:_production_steps_edit_required",
-    "foms/api/production/orders.py:_production_change_ack_required",
-    "foms/api/production/orders.py:_idempotency_key"
+    "foms/api/production/orders.py:_production_steps_edit_required as production_steps_edit_required",
+    "foms/api/production/orders.py:_production_change_ack_required as production_change_ack_required",
+    "foms/api/production/orders.py:_idempotency_key as idempotency_key_of"
    ]
   },
   "foms/areas/production_steps/service/orders.py": {
    "about": "불량 보고에서 고를 수 있는 사유와, 다시 온 요청에 돌려줄 값.",
    "from": [
-    "foms/api/production/orders.py:_PRODUCTION_DEFECT_REASONS",
-    "foms/api/production/orders.py:_defect_replay_data"
+    "foms/api/production/orders.py:_PRODUCTION_DEFECT_REASONS as PRODUCTION_DEFECT_REASONS",
+    "foms/api/production/orders.py:_defect_replay_data as defect_replay_data"
    ]
   },
   "foms/areas/production_steps/schemas/orders.py": {
    "about": "제작 단계 주소가 함께 쓰는 이름과 한도.",
    "from": [
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_START",
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_CANCEL",
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_UNCOMPLETE",
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_STEP",
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_DEFECT",
-    "foms/api/production/orders.py:_POLICY_PRODUCTION_ACK",
-    "foms/api/production/orders.py:_PRODUCTION_DEFECTS_CAP"
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_START as POLICY_PRODUCTION_START",
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_CANCEL as POLICY_PRODUCTION_CANCEL",
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_UNCOMPLETE as POLICY_PRODUCTION_UNCOMPLETE",
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_STEP as POLICY_PRODUCTION_STEP",
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_DEFECT as POLICY_PRODUCTION_DEFECT",
+    "foms/api/production/orders.py:_POLICY_PRODUCTION_ACK as POLICY_PRODUCTION_ACK",
+    "foms/api/production/orders.py:_PRODUCTION_DEFECTS_CAP as PRODUCTION_DEFECTS_CAP"
    ]
   },
   "foms/areas/production_steps/queries/orders.py": {
    "about": "제작 단계 주소가 함께 쓰는 주문 · 제작 회차 읽기와 기록 남기기.",
    "from": [
-    "foms/api/production/orders.py:_record_immutable_ack_receipt",
-    "foms/api/production/orders.py:_drawing_block_response",
-    "foms/api/production/orders.py:_reopen_last_production_run",
-    "foms/api/production/orders.py:_audit_production"
+    "foms/api/production/orders.py:_record_immutable_ack_receipt as record_immutable_ack_receipt",
+    "foms/api/production/orders.py:_drawing_block_response as drawing_block_response",
+    "foms/api/production/orders.py:_reopen_last_production_run as reopen_last_production_run",
+    "foms/api/production/orders.py:_audit_production as audit_production"
    ]
   },
   "foms/areas/production_steps/routes/start.py": {
@@ -106,15 +106,15 @@
   "foms/areas/production_steps/service/order_changes.py": {
    "about": "제작 시작 · 시작 취소 · 완료 취소에 딸려 주문 문서와 기록에 남기는 것.",
    "from": [
-    "foms/api/production/orders.py:_apply_start_side_effects",
-    "foms/api/production/orders.py:_apply_cancel_side_effects",
-    "foms/api/production/orders.py:_apply_uncomplete_side_effects"
+    "foms/api/production/orders.py:_apply_start_side_effects as apply_start_side_effects",
+    "foms/api/production/orders.py:_apply_cancel_side_effects as apply_cancel_side_effects",
+    "foms/api/production/orders.py:_apply_uncomplete_side_effects as apply_uncomplete_side_effects"
    ]
   },
   "foms/areas/production_steps/service/hold.py": {
    "about": "생산 보류를 걸고 푼다.",
    "from": [
-    "foms/api/production/orders.py:_apply_production_hold_gate",
+    "foms/api/production/orders.py:_apply_production_hold_gate as apply_production_hold_gate",
     "foms/api/production/orders.py:_mirror_workflow_hold_to_production"
    ]
   }
@@ -132,26 +132,26 @@
   "foms.services.production.write_access:can_ack_production_change": "foms.areas.production_base.service.write_access:can_ack_production_change",
   "foms.services.production.write_access:PRODUCTION_ACK_DENIED_MESSAGE": "foms.areas.production_base.service.write_access:PRODUCTION_ACK_DENIED_MESSAGE",
   "foms.services.production.floor_alarm:note": "foms.areas.production_base.service.floor_alarm:note",
-  "foms.services.production.order_write_helpers:_release_hold_in_sd": "foms.areas.production_base.service.order_write_helpers:_release_hold_in_sd",
-  "foms.services.production.order_write_helpers:_request_hash": "foms.areas.production_base.service.order_write_helpers:_request_hash",
-  "foms.services.production.order_write_helpers:_scope_hash": "foms.areas.production_base.service.order_write_helpers:_scope_hash",
+  "foms.services.production.order_write_helpers:_release_hold_in_sd": "foms.areas.production_base.service.order_write_helpers:release_hold_in_sd",
+  "foms.services.production.order_write_helpers:_request_hash": "foms.areas.production_base.service.order_write_helpers:request_hash",
+  "foms.services.production.order_write_helpers:_scope_hash": "foms.areas.production_base.service.order_write_helpers:scope_hash",
   "foms.services.production.start_run:mint_current_production_run": "foms.areas.production_base.service.start_run:mint_current_production_run",
   "foms.services.production.start_run:append_stage_history": "foms.areas.production_base.service.start_run:append_stage_history",
-  "foms.services.production.order_write_helpers:_current_production_run": "foms.areas.production_base.service.order_write_helpers:_current_production_run",
+  "foms.services.production.order_write_helpers:_current_production_run": "foms.areas.production_base.service.order_write_helpers:current_production_run",
   "foms.services.production.start_run:start_run_in_sd": "foms.areas.production_base.service.start_run:start_run_in_sd",
   "foms.services.production.start_run:START_NOTE": "foms.areas.production_base.service.start_run:START_NOTE",
-  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:_hold_active",
+  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:hold_active",
   "foms.services.production.start_run:cancelled_event_values": "foms.areas.production_base.service.start_run:cancelled_event_values",
   "foms.services.production.date_complete:clear_dates_for_keys": "foms.areas.production_base.service.date_complete:clear_dates_for_keys",
   "foms.services.production.uncomplete_pick:apply_uncomplete_pick": "foms.areas.production_base.service.uncomplete_pick:apply_uncomplete_pick",
   "foms.services.production.complete_order:reopen_after_uncomplete": "foms.areas.production_base.service.complete_order:reopen_after_uncomplete",
-  "foms.services.production.order_write_helpers:_merge_event_payload": "foms.areas.production_base.service.order_write_helpers:_merge_event_payload",
-  "foms.services.production.order_write_helpers:_hold_block_response": "foms.areas.production_base.service.order_write_helpers:_hold_block_response",
+  "foms.services.production.order_write_helpers:_merge_event_payload": "foms.areas.production_base.service.order_write_helpers:merge_event_payload",
+  "foms.services.production.order_write_helpers:_hold_block_response": "foms.areas.production_base.service.order_write_helpers:hold_block_response",
   "foms.services.production.start_run:started_event": "foms.areas.production_base.service.start_run:started_event",
   "foms.services.production.floor_alarm:flush": "foms.areas.production_base.service.floor_alarm:flush",
-  "foms.services.production.order_write_helpers:_stage_quest_block": "foms.areas.production_base.service.order_write_helpers:_stage_quest_block",
+  "foms.services.production.order_write_helpers:_stage_quest_block": "foms.areas.production_base.service.order_write_helpers:stage_quest_block",
   "foms.services.production.part_access:START_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:START_LEAD_ONLY_MESSAGE",
-  "foms.services.production.order_write_helpers:_transition_error_response": "foms.areas.production_base.service.order_write_helpers:_transition_error_response",
+  "foms.services.production.order_write_helpers:_transition_error_response": "foms.areas.production_base.service.order_write_helpers:transition_error_response",
   "foms.services.production.part_access:can_complete_order": "foms.areas.production_base.service.part_access:can_complete_order",
   "foms.services.production.complete_order:complete_production": "foms.areas.production_base.service.complete_order:complete_production",
   "foms.services.production.part_access:COMPLETE_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:COMPLETE_LEAD_ONLY_MESSAGE",
@@ -160,12 +160,12 @@
   "foms.services.production.rework_sheets:ReworkRefusal": "foms.areas.production_base.service.rework_sheets:ReworkRefusal",
   "foms.services.production.rework_sheets:read_pick": "foms.areas.production_base.service.rework_sheets:read_pick",
   "foms.services.orders.remake_state:remake_block_body": "foms.areas.remake.service.remake_state:remake_block_body",
-  "foms.services.production.order_write_helpers:_supersede_production_run": "foms.areas.production_base.service.order_write_helpers:_supersede_production_run",
+  "foms.services.production.order_write_helpers:_supersede_production_run": "foms.areas.production_base.service.order_write_helpers:supersede_production_run",
   "foms.services.production.part_access:CANCEL_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:CANCEL_LEAD_ONLY_MESSAGE",
   "foms.services.production.uncomplete_pick:wants_pick": "foms.areas.production_base.service.uncomplete_pick:wants_pick",
   "foms.services.production.part_access:UNCOMPLETE_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:UNCOMPLETE_LEAD_ONLY_MESSAGE",
   "foms.services.production.uncomplete_pick:read_uncomplete_pick": "foms.areas.production_base.service.uncomplete_pick:read_uncomplete_pick",
-  "foms.services.production.order_write_helpers:_replay_from": "foms.areas.production_base.service.order_write_helpers:_replay_from",
+  "foms.services.production.order_write_helpers:_replay_from": "foms.areas.production_base.service.order_write_helpers:replay_from",
   "foms.services.production.part_mark_gates:GateRefusal": "foms.areas.production_base.service.part_mark_gates:GateRefusal",
   "foms.services.production.steps:set_production_step": "foms.areas.production_base.service.steps:set_production_step",
   "foms.services.production.steps:STEP_VIA_SHEET": "foms.areas.production_base.service.steps:STEP_VIA_SHEET",
@@ -186,7 +186,7 @@
   "foms.services.production.defect_write:photo_gate": "foms.areas.production_base.service.defect_write:photo_gate",
   "foms.services.production.defect_write:read_extra": "foms.areas.production_base.service.defect_write:read_extra",
   "foms.services.production.defect_write:find_by_request": "foms.areas.production_base.service.defect_write:find_by_request",
-  "foms.services.production.order_write_helpers:_append_hold_history": "foms.areas.production_base.service.order_write_helpers:_append_hold_history",
+  "foms.services.production.order_write_helpers:_append_hold_history": "foms.areas.production_base.service.order_write_helpers:append_hold_history",
   "foms.services.production.part_access:HOLD_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:HOLD_LEAD_ONLY_MESSAGE",
   "foms.services.production.part_access:RELEASE_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:RELEASE_LEAD_ONLY_MESSAGE",
   "foms.services.production.part_access:LEAD_ONLY_STEPS_CODE": "foms.areas.production_base.service.part_access:LEAD_ONLY_STEPS_CODE",

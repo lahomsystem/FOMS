@@ -34,17 +34,17 @@ def _allow_only(view: View, allowed: Callable[[Any], bool], denied_message: str)
     return wrapped
 
 
-def _production_steps_edit_required(f: View) -> View:
+def production_steps_edit_required(f: View) -> View:
     """관리자와 생산팀만 지나는 데코레이터."""
     return _allow_only(f, can_write_production, PRODUCTION_WRITE_DENIED_MESSAGE)
 
 
-def _production_change_ack_required(f: View) -> View:
+def production_change_ack_required(f: View) -> View:
     """[확인했어요] 데코레이터. 주문을 바꾸지 않는 개인 기록이라 생산 화면을 보는 사람은 모두 지난다."""
     return _allow_only(f, can_ack_production_change, PRODUCTION_ACK_DENIED_MESSAGE)
 
 
-def _idempotency_key(body: dict[str, Any]) -> str | None:
+def idempotency_key_of(body: dict[str, Any]) -> str | None:
     """같은 요청이 다시 왔는지 가리는 키. 헤더를 먼저 보고 64자까지만 쓴다. 없으면 None 이고 되풀이를 가리지 않는다."""
     key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
     key = str(key).strip() if key is not None else ""

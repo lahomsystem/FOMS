@@ -11,7 +11,7 @@ from foms.areas.production_base.service.part_constants import (
     EDGE_COMMON_COLORS,
 )
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_material,
+    production_material,
 )
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.orders.item_no_drawing import drop_no_drawing
@@ -99,12 +99,12 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
         return None
     linked, names = linked_items(sd, entry)
     if names:
-        found = [_production_material(it) for it in linked]
+        found = [production_material(it) for it in linked]
     elif first:
         found = [first]
     else:  # 품목이 여럿인 주문의 이어지지 않은 도면은 품목 색을 모두 보인다
         items = sd.get("items") if isinstance(sd.get("items"), list) else []
-        found = [_production_material(it) for it in drop_no_drawing(items) if isinstance(it, dict)]
+        found = [production_material(it) for it in drop_no_drawing(items) if isinstance(it, dict)]
     colors: list[str] = []
     for text in found:
         if text and color_key(text) not in {color_key(c) for c in colors}:

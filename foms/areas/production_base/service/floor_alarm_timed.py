@@ -9,10 +9,10 @@ from typing import Any, Optional
 from sqlalchemy import exists
 
 from foms.areas.production_base.queries import floor_alarm_reads
-from foms.areas.production_base.queries.floor_alarm_timed import _customer
+from foms.areas.production_base.queries.floor_alarm_timed import customer
 from foms.areas.production_base.queries.separate_rows import has_workers, stored_sep_map
 from foms.areas.production_base.queries.ship_dates import window_condition
-from foms.areas.production_base.schemas.floor_alarm_timed import _PRODUCTION_STAGE_CODES
+from foms.areas.production_base.schemas.floor_alarm_timed import PRODUCTION_STAGE_CODES
 from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service import floor_alarm_reads as rules
 from foms.areas.production_base.service import floor_alarm_text as T
@@ -54,7 +54,7 @@ def due_by_factory(db: Any, today: datetime.date) -> dict[int, list[str]]:
     day = today.isoformat()
     started = exists().where(ProductionRun.order_id == Order.id, ProductionRun.is_current.is_(True))
     found = (db.query(Order, started)
-             .filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.erp_stage_code.in_(_PRODUCTION_STAGE_CODES),
+             .filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.erp_stage_code.in_(PRODUCTION_STAGE_CODES),
                      window_condition(day, day))
              .order_by(Order.id.asc()).all())
     due = [(order, bool(has_run)) for order, has_run in found
@@ -68,7 +68,7 @@ def due_by_factory(db: Any, today: datetime.date) -> dict[int, list[str]]:
         sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         for factory in present_factories(sd) or (DEFAULT_FACTORY,):
             if not factory_made(sd, factory):
-                out.setdefault(factory, []).append(_customer(order))
+                out.setdefault(factory, []).append(customer(order))
     return out
 
 

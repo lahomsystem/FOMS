@@ -5,10 +5,11 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from foms.areas.production_base.service.complete_order import AuditFn, _done_table
+from foms.areas.production_base.service.complete_order import AuditFn
+from foms.areas.production_base.service.factory_marks import done_table
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.areas.production_base.service.factory_home import factory_left_message
-from foms.areas.production_base.service.order_write_helpers import _hold_active
+from foms.areas.production_base.service.order_write_helpers import hold_active
 from foms.areas.production_base.service.part_access import (
     LEAD_ONLY_STEPS_CODE,
     can_complete_order,
@@ -26,8 +27,8 @@ from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import complete_state
 from foms.areas.production_steps.queries.factory_complete import (
-    _final_complete,
-    _write_mark,
+    final_complete,
+    write_mark,
     factory_done_payload,
 )
 from foms.core.order_doc import read_doc
@@ -106,7 +107,7 @@ def _unchanged(sd: dict[str, Any]) -> Any:
 def _already_so(sd: dict[str, Any], user: Any, factory: int, done: bool) -> Optional[Any]:
     """완료할 것을 이미 완료했거나 취소할 완료가 없으면 그 답, 할 일이 있으면 None."""
     if not done:
-        return None if str(factory) in _done_table(sd) else _unchanged(sd)
+        return None if str(factory) in done_table(sd) else _unchanged(sd)
     alive = factory_done_entry(sd, factory)
     if alive is None:
         return None
@@ -123,7 +124,7 @@ def _is_last_factory(sd: dict[str, Any], factory: int) -> bool:
 def _complete_factory(db: Any, order: Order, user: Any, sd: dict[str, Any], body: dict[str, Any],
                       idem_key: Optional[str], *, factory: int, audit: AuditFn) -> Any:
     """보류 · 도면 수정 · 덜 끝난 파트가 없으면 공장을 완료한다. 마지막 공장이면 주문을 시공 대기로 넘긴다."""
-    if _hold_active(sd)[0]:
+    if hold_active(sd)[0]:
         return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))
     final = _is_last_factory(sd, factory)
     revising = _revising_fail(sd, factory, final)
@@ -134,8 +135,8 @@ def _complete_factory(db: Any, order: Order, user: Any, sd: dict[str, Any], body
     if not state["ready"]:
         return _fail(409, "FACTORY_NOT_READY", factory_left_message(factory, state), factory=factory, left=state["left"])
     if final:
-        return _final_complete(db, order, user, sd, marks, body, idem_key, audit)
-    return _write_mark(db, order, user, factory, True, body, idem_key, audit)
+        return final_complete(db, order, user, sd, marks, body, idem_key, audit)
+    return write_mark(db, order, user, factory, True, body, idem_key, audit)
 
 
 def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_key: Optional[str], *, factory: int,
@@ -158,7 +159,7 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
         if settled is not None:
             return settled
         if not done:
-            return _write_mark(db, order, user, factory, False, body, idem_key, audit)
+            return write_mark(db, order, user, factory, False, body, idem_key, audit)
         return _complete_factory(db, order, user, sd, body, idem_key, factory=factory, audit=audit)
     except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고, 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()

@@ -1,5 +1,6 @@
 /** 검수 사진을 서버에서 받고, 올리고, 지운다. */
 
+import { reasonText } from '../../shell/api';
 import { ask, offer } from '../../shell/hub';
 import { attr } from '../lib/dom';
 import { CAM, drawCells } from './inspect-upload-cells';
@@ -39,7 +40,7 @@ async function call(url: string, options?: RequestInit): Promise<Answer> {
   if (response.status === 413) throw new Error('사진이 너무 커요. 크기를 줄여 올려 주세요.');
   const body = await response.json().catch(() => null) as Body | null;
   if (response.ok && body?.success === true) return body.data || {};
-  throw Object.assign(new Error(body?.error || '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'), { code: body?.data?.code });
+  throw Object.assign(new Error(reasonText(body?.error) || '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'), { code: body?.data?.code });
 }
 
 function newKey(): string {

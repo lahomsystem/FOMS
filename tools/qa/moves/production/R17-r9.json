@@ -111,19 +111,19 @@
   "foms/areas/production_base/service/production_dashboard_display.py": {
    "about": "주문을 생산 목록의 한 줄로 바꾼다(품목 · 규격 · 시공일 · 보류 · 단계 글).",
    "from": [
-    "foms/services/production_dashboard_display.py:_production_first_item",
-    "foms/services/production_dashboard_display.py:_production_product_label",
+    "foms/services/production_dashboard_display.py:_production_first_item as production_first_item",
+    "foms/services/production_dashboard_display.py:_production_product_label as production_product_label",
     "foms/services/production_dashboard_display.py:_WHD_KEYS",
-    "foms/services/production_dashboard_display.py:_whd_text",
-    "foms/services/production_dashboard_display.py:_spec_rows_whd",
-    "foms/services/production_dashboard_display.py:_production_spec_display",
-    "foms/services/production_dashboard_display.py:_production_material",
+    "foms/services/production_dashboard_display.py:_whd_text as whd_text",
+    "foms/services/production_dashboard_display.py:_spec_rows_whd as spec_rows_whd",
+    "foms/services/production_dashboard_display.py:_production_spec_display as production_spec_display",
+    "foms/services/production_dashboard_display.py:_production_material as production_material",
     "foms/services/production_dashboard_display.py:_production_construction_dday",
     "foms/services/production_dashboard_display.py:_production_construction_md",
     "foms/services/production_dashboard_display.py:_KST_TZ_OFFSET",
     "foms/services/production_dashboard_display.py:_production_hold_days",
-    "foms/services/production_dashboard_display.py:_production_stage_label_from_stage",
-    "foms/services/production_dashboard_display.py:_production_quest_sales_state",
+    "foms/services/production_dashboard_display.py:_production_stage_label_from_stage as production_stage_label_from_stage",
+    "foms/services/production_dashboard_display.py:_production_quest_sales_state as production_quest_sales_state",
     "foms/services/production_dashboard_display.py:_enrich_one_production_order",
     "foms/services/production_dashboard_display.py:build_production_home_enriched_rows"
    ]
@@ -150,7 +150,7 @@
   "foms/areas/production_base/queries/production_home_changes.py": {
    "about": "변경 내역에 적을 사람의 이름과 팀을 읽는다.",
    "from": [
-    "foms/services/production_home_changes.py:_load_people"
+    "foms/services/production_home_changes.py:_load_people as load_people"
    ]
   },
   "foms/areas/production_base/service/production_home_read_model.py": {
@@ -166,9 +166,9 @@
     "foms/services/production_home_read_model.py:format_step_at_kst",
     "foms/services/production_home_read_model.py:production_home_steps",
     "foms/services/production_home_read_model.py:production_home_stage",
-    "foms/services/production_home_read_model.py:_load_mark",
+    "foms/services/production_home_read_model.py:_load_mark as load_mark",
     "foms/services/production_home_read_model.py:_newest_first",
-    "foms/services/production_home_read_model.py:_by_parts",
+    "foms/services/production_home_read_model.py:_by_parts as by_parts",
     "foms/services/production_home_read_model.py:PRODUCTION_HOME_PAST_DAYS",
     "foms/services/production_home_read_model.py:PAST_GROUP_KEY",
     "foms/services/production_home_read_model.py:NO_SHIP_LABEL",
@@ -250,9 +250,9 @@
   "foms.services.production.change_entered_at:entered_by_traces": "foms.areas.production_base.service.change_entered_at:entered_by_traces",
   "foms.services.production.change_tag:successor_idents": "foms.areas.production_base.service.change_tag:successor_idents",
   "foms.services.production.item_cancel_tag:cancel_line": "foms.areas.production_base.service.item_cancel_tag:cancel_line",
-  "foms.services.production.change_items:_factory_change_item": "foms.areas.production_base.service.change_items:_factory_change_item",
+  "foms.services.production.change_items:_factory_change_item": "foms.areas.production_base.service.change_items:factory_change_item",
   "foms.services.production.change_tag:REVISION_REQUEST_LABEL": "foms.areas.production_base.service.change_tag:REVISION_REQUEST_LABEL",
-  "foms.services.production.change_items:_drawing_fix_item": "foms.areas.production_base.service.change_items:_drawing_fix_item",
+  "foms.services.production.change_items:_drawing_fix_item": "foms.areas.production_base.service.change_items:drawing_fix_item",
   "foms.services.production.change_entry_time:before_second": "foms.areas.production_base.service.change_entry_time:before_second",
   "foms.services.production.change_tag:revision_targets": "foms.areas.production_base.service.change_tag:revision_targets",
   "foms.services.production.change_entry_time:parse_entry_time": "foms.areas.production_base.service.change_entry_time:parse_entry_time",
@@ -271,9 +271,9 @@
   "foms.services.production.item_cancel_tag:line_alerts": "foms.areas.production_base.service.item_cancel_tag:line_alerts",
   "foms.services.production.home_day:production_home_day": "foms.areas.production_base.service.home_day:production_home_day",
   "foms.services.production.home_day:production_home_day_plain": "foms.areas.production_base.service.home_day:production_home_day_plain",
-  "foms.services.production.home_day:_day_count": "foms.areas.production_base.service.home_day:_day_count",
+  "foms.services.production.home_day:_day_count": "foms.areas.production_base.service.home_day:day_count",
   "foms.services.production.ship_dates:PAST_DAYS": "foms.areas.production_base.service.ship_dates:PAST_DAYS",
-  "foms.services.production.home_day:_parse_date": "foms.areas.production_base.service.home_day:_parse_date",
+  "foms.services.production.home_day:_parse_date": "foms.areas.production_base.service.home_day:parse_date",
   "foms.services.production.lang_tabs:localize_rows": "foms.areas.production_base.service.lang_tabs:localize_rows",
   "foms.services.production.ship_dates:row_due": "foms.areas.production_base.service.ship_dates:row_due",
   "foms.services.production.lang_tabs:localize_step_queues": "foms.areas.production_base.service.lang_tabs:localize_step_queues",

@@ -21,8 +21,8 @@ from foms.areas.production_steps.routes.answers import (
     refused,
 )
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_steps_edit_required,
+    idempotency_key_of,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.service.steps import toggle_step
 from foms.core.auth import get_user_by_id, login_required
@@ -31,7 +31,7 @@ from foms.core.order_doc import RevisionError
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 def api_production_steps(order_id: int):
     """공정 칸 하나를 바꾼다. 본문은 공정 ``key`` 와 켤지 끌지 ``done``."""
     db = get_db()
@@ -48,7 +48,7 @@ def api_production_steps(order_id: int):
         order = find_live_order(db, order_id)
         if order is None:
             return order_not_found()
-        shown = toggle_step(db, order, user, user_id, payload, _idempotency_key(payload))
+        shown = toggle_step(db, order, user, user_id, payload, idempotency_key_of(payload))
         db.commit()
         return ok(_shown_steps(shown))
     except RevisionError as exc:

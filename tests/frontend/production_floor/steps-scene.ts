@@ -6,7 +6,7 @@ import { find } from './home-scene';
 import { same, settle, type Scene, type Seen, type Step } from './home-screen';
 
 const ROOT = '[data-foms-prod-home]';
-const OLD = readFileSync('static/js/production/foms-production-home-steps.js', 'utf8');
+const OLD = readFileSync('static/js/production/foms-production-home-steps.js', 'utf8').replace(/\r\n/g, '\n');
 /** 답을 먼저 써 버리는 `flow` 는 뺀다. */
 const SCRIPTS = ['home-steppane', 'home-steps', 'foms/tablet-domain-sheets.js', 'sheet-page', 'lang', 'stylus-tap', 'home', 'sheet-parts'];
 

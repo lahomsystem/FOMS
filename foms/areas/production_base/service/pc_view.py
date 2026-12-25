@@ -8,8 +8,8 @@ from typing import Any
 
 from foms.areas.production_base.service.change_more import attach_change_lines
 from foms.areas.production_base.service.home_step_panel import (
-    _prev_line,
-    _run_start_text,
+    prev_line,
+    run_start_text,
 )
 from foms.areas.production_base.service.late_rule import late_of
 from foms.areas.production_base.service.part_access import (
@@ -17,7 +17,7 @@ from foms.areas.production_base.service.part_access import (
     part_view_mode,
     steps_lock,
 )
-from foms.areas.production_base.service.part_card_state import _hold_reason
+from foms.areas.production_base.service.part_card_state import hold_reason
 from foms.areas.production_base.service.part_holders import attach_part_holders
 from foms.areas.production_base.service.production_home_read_model import (
     production_home_queue_key,
@@ -184,7 +184,7 @@ def _prev_parts(row: dict[str, Any]) -> dict[str, str] | None:
     key = production_home_queue_key(row)
     if key is None:
         return None
-    line = _prev_line(row.get('structured_data') or {}, key, row.get('run_started_at'))
+    line = prev_line(row.get('structured_data') or {}, key, row.get('run_started_at'))
     head, _, meta = line.partition(' · ')
     return {'head': head, 'meta': meta or '기록 없음'}
 
@@ -210,10 +210,10 @@ def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date, *, tag_slot
         row['pc_late'] = late
         row['pc_steps'] = _step_cells(row)
         row['pc_status_sub'] = _status_sub(row, late['line'])
-        started = _run_start_text(row.get('run_started_at')) if row.get('run_started_at') else ''
+        started = run_start_text(row.get('run_started_at')) if row.get('run_started_at') else ''
         row['pc_status_tip'] = f"제작 시작 {started}" if started else ''
         row['pc_prev'] = _prev_parts(row)
-        row['pc_hold_reason'] = _hold_reason(row.get('structured_data') or {}) if row.get('hold_active') else ''
+        row['pc_hold_reason'] = hold_reason(row.get('structured_data') or {}) if row.get('hold_active') else ''
         if row.get('item_cancel_tag') and row.get('home_alerts'):  # 취소 표를 그릴 자리가 없는 줄은 바뀐 글에 취소 줄을 보인다
             attach_change_lines(row, row['home_alerts'])
 

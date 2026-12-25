@@ -54,11 +54,11 @@ from foms.areas.production_base.service.production_change_alerts import (
     collect_production_change_alerts,
 )
 from foms.areas.production_base.service.production_dashboard_display import (
-    _production_first_item,
-    _production_material,
-    _production_product_label,
-    _production_quest_sales_state,
-    _production_stage_label_from_stage,
+    production_first_item,
+    production_material,
+    production_product_label,
+    production_quest_sales_state,
+    production_stage_label_from_stage,
 )
 from foms.areas.production_base.service.production_home_read_model import (
     PRODUCTION_HOME_STAGE_CODES,
@@ -68,9 +68,9 @@ from foms.areas.production_base.service.production_home_read_model import (
 )
 from foms.areas.production_base.service.sheet_day import apply_sheet_day, items_on_day
 from foms.areas.production_base.service.sheet_items import (
-    _prod_sheet_load_md,
-    _prod_sheet_spec_rows_view,
-    _prod_sheet_total_units,
+    prod_sheet_load_md,
+    prod_sheet_spec_rows_view,
+    prod_sheet_total_units,
 )
 from foms.areas.production_base.service.sheet_parts import sheet_part_extras
 from foms.areas.production_base.service.sheet_step_lines import sheet_step_lines
@@ -99,7 +99,7 @@ from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.schedule_row_kind import is_as_status
 from models import Order, ProductionRun
 
-_PROD_SHEET_IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
+PROD_SHEET_IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
 _WEEKDAY_KO = '월화수목금토일'
 
 
@@ -116,7 +116,7 @@ def _prod_sheet_drawing_thumb(sd: dict[str, Any]) -> dict[str, str] | None:
     files = resolve_final_drawing_files(sd)
     ordered = sorted(
         files,
-        key=lambda f: 0 if (f.get('filename') or '').lower().endswith(_PROD_SHEET_IMG_EXT) else 1,
+        key=lambda f: 0 if (f.get('filename') or '').lower().endswith(PROD_SHEET_IMG_EXT) else 1,
     )
     for f in ordered:
         view = (f.get('view_url') or '').strip()
@@ -161,7 +161,7 @@ def _rework_pick(sd: dict[str, Any], user: Any) -> dict[str, Any]:
         view = (f.get('view_url') or '').strip()
         rows.append({
             'key': f['key'], 'no': number, 'title': _drawing_title(sd, refs, f), 'label': name,
-            'thumb': _small_drawing_url(f, view) if view and name.lower().endswith(_PROD_SHEET_IMG_EXT) else '',
+            'thumb': _small_drawing_url(f, view) if view and name.lower().endswith(PROD_SHEET_IMG_EXT) else '',
             'fac': factory_label(factory) if mixed else '',
             'locked': '' if can_write_sheet(user, factory) else other_factory_note(factory),
         })
@@ -186,7 +186,7 @@ def _prod_sheet_drawing_files(sd: dict[str, Any], user: Any = None) -> list[dict
         item = {
             'no': f['_no'],  # 차례가 바뀌어도 원래 도면 번호
             'key': f['key'],  # 펜 기록을 도면에 잇는 열쇠
-            'kind': 'image' if name.lower().endswith(_PROD_SHEET_IMG_EXT) else 'file',
+            'kind': 'image' if name.lower().endswith(PROD_SHEET_IMG_EXT) else 'file',
             'view': view,  # 큰 그림과 크게 보기에 쓰는 원본
             'thumb': _small_drawing_url(f, view),  # 작은 줄에 쓰는 그림
             'download': (f.get('download_url') or view).strip(),
@@ -201,7 +201,7 @@ def _prod_sheet_drawing_files(sd: dict[str, Any], user: Any = None) -> list[dict
 
 
 #: 공정 체크와 불량 기록 시각을 한국 시각 'M/D HH:MM' 으로. 첫 화면의 공정 칸과 같은 함수다.
-_format_at_kst = format_step_at_kst
+format_at_kst = format_step_at_kst
 
 
 def _construction_label(value: Any) -> str:
@@ -232,7 +232,7 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
     orderer = (sd.get('parties') or {}).get('orderer') or {}
     site = sd.get('site') or {}
     phone = str(customer.get('phone') or '').strip()
-    first_item, all_items = _production_first_item(sd, drawn_only=True)
+    first_item, all_items = production_first_item(sd, drawn_only=True)
     steps = production_home_steps(sd, mark_now=stage_label == '제작중')
     for step in steps:
         step['meta'] = ''
@@ -242,7 +242,7 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
         for step in steps:
             src = by_key.get(step['key'])
             if step['done'] and src:
-                step['meta'] = ' · '.join(p for p in (str(src.get('by_name') or '').strip(), _format_at_kst(src.get('at'))) if p)
+                step['meta'] = ' · '.join(p for p in (str(src.get('by_name') or '').strip(), format_at_kst(src.get('at'))) if p)
     production = sd.get('production') if isinstance(sd.get('production'), dict) else {}
     defects = production.get('defects') if isinstance(production.get('defects'), list) else []
     latest = defects[-1] if defects and isinstance(defects[-1], dict) else None
@@ -251,11 +251,11 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
         'orderer_name': str(orderer.get('name') or '').strip(),
         'phone_digits': re.sub(r'\D', '', phone),
         'address': (site.get('address_full') or site.get('address_main') or '-'),
-        'measurement_md': _prod_sheet_load_md(((sd.get('schedule') or {}).get('measurement') or {}).get('date')),
+        'measurement_md': prod_sheet_load_md(((sd.get('schedule') or {}).get('measurement') or {}).get('date')),
         'construction_label': _construction_label(construction_date),
         'construction_workers': _worker_names(sd),
-        'product_label': _production_product_label(all_items or items),
-        'material': _production_material(first_item),
+        'product_label': production_product_label(all_items or items),
+        'material': production_material(first_item),
         'drawing_files': _prod_sheet_drawing_files(sd, user),
         'steps': steps,
         'steps_done': sum(1 for s in steps if s['done']),
@@ -271,7 +271,7 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
         **sheet_part_extras(sd, marks),
         'latest_defect': {
             'reason': str(latest.get('reason') or ''),
-            'meta': ' '.join(p for p in (str(latest.get('by_name') or '').strip(), _format_at_kst(latest.get('at'))) if p),
+            'meta': ' '.join(p for p in (str(latest.get('by_name') or '').strip(), format_at_kst(latest.get('at'))) if p),
         } if latest else None,
     }
 
@@ -313,11 +313,11 @@ def _day_items_view(sd: dict[str, Any], items: list[Any], groups: list[Any], pic
     """시공일 하나만 볼 때 그날 품목으로 다시 셈한 값(제품 이름 · 만들 것 · 총 자수 · 색상)."""
     mine = items_on_day(sd, items, groups, picked)
     return {
-        'total_units_display': _prod_sheet_total_units(mine),
-        'spec_rows_view': _prod_sheet_spec_rows_view(mine),
-        'cancelled_rows_view': _prod_sheet_spec_rows_view(items_on_day(sd, cancelled_after_confirm(sd), groups, picked)),
-        'product_label': _production_product_label(mine),
-        'material': _production_material(mine[0] if mine else None),
+        'total_units_display': prod_sheet_total_units(mine),
+        'spec_rows_view': prod_sheet_spec_rows_view(mine),
+        'cancelled_rows_view': prod_sheet_spec_rows_view(items_on_day(sd, cancelled_after_confirm(sd), groups, picked)),
+        'product_label': production_product_label(mine),
+        'material': production_material(mine[0] if mine else None),
     }
 
 
@@ -350,9 +350,9 @@ def _base_sheet(order: Order, sd: dict[str, Any], items: list[dict[str, Any]], s
     return {
         'id': order.id,
         'customer_name': (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-',
-        'load_md': _prod_sheet_load_md(_construction_date(sd)),
-        'total_units_display': _prod_sheet_total_units(items),
-        'spec_rows_view': _prod_sheet_spec_rows_view(items),
+        'load_md': prod_sheet_load_md(_construction_date(sd)),
+        'total_units_display': prod_sheet_total_units(items),
+        'spec_rows_view': prod_sheet_spec_rows_view(items),
         'notes_text': notes_raw.strip() if isinstance(notes_raw, str) else '',
         'drawing_thumb': _prod_sheet_drawing_thumb(sd),
         'hold_active': bool(_hold.get('active')),
@@ -362,10 +362,10 @@ def _base_sheet(order: Order, sd: dict[str, Any], items: list[dict[str, Any]], s
         'rework_count': int(_rework.get('count') or 0),
         # 확정 뒤 취소한 품목. 머리에 '화장대 취소' 표를 달고 '만들 것'에는 줄을 그어 남긴다. 총 자수에는 넣지 않는다
         'item_cancel_tag': cancel_tag(cancel_names(sd)),
-        'cancelled_rows_view': _prod_sheet_spec_rows_view(cancelled_after_confirm(sd)),
+        'cancelled_rows_view': prod_sheet_spec_rows_view(cancelled_after_confirm(sd)),
         'hold_history': _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else [],
         'stage': stage_label,
-        'is_sales_approved': bool(_production_quest_sales_state(sd, stage_label, order.erp_stage_code)[0]),
+        'is_sales_approved': bool(production_quest_sales_state(sd, stage_label, order.erp_stage_code)[0]),
         # [제작 완료] 확인 창에 더하는 한 줄. 서로 다른 시공일이 둘 이상일 때만 글이 있다
         'production_split_note': production_split_note(sd),
     }
@@ -429,7 +429,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
     """
     sd = read_doc(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소한 품목과 "도면 없음" 품목은 만들지 않으니 뺀다
-    stage_label = _production_stage_label_from_stage(order.erp_stage_code, _has_current_run(db, order.id)) or '기타'
+    stage_label = production_stage_label_from_stage(order.erp_stage_code, _has_current_run(db, order.id)) or '기타'
     sheet = _base_sheet(order, sd, items, stage_label)
     attach_production_drawing_gate(db, [sheet], {order.id: order})
     _attach_changes(db, order, user, sheet)

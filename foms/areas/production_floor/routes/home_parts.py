@@ -64,7 +64,7 @@ def _board_config(user, board: dict, name: str, today: datetime.date, door) -> d
     }
 
 
-def _part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=None, today: datetime.date,
+def part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=None, today: datetime.date,
                  full: bool = False, door=None) -> dict:
     """도면 카드 판의 템플릿 값 — 판 · 스크립트 설정 · 아침 칩 · 위 줄 제목 · 탭 줄.
 

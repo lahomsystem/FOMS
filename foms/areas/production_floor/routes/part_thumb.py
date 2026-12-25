@@ -8,7 +8,7 @@ from flask import Response, abort, g, redirect, request
 
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_base.service.part_board import is_part_thumb_image
-from foms.areas.production_floor.routes.home_order import _home_order_or_404
+from foms.areas.production_floor.routes.home_order import home_order_or_404
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.core.files import get_storage
@@ -91,7 +91,7 @@ def erp_production_part_thumb(order_id: int):
     user = getattr(g, 'current_user', None)
     if not can_view_production_home(user):
         abort(403)
-    order = _home_order_or_404(get_db(), order_id, user)
+    order = home_order_or_404(get_db(), order_id, user)
     key = (request.args.get('key') or '').strip()
     entry = _current_entry(order, key) if key else None
     if entry is None or not is_part_thumb_image(entry):

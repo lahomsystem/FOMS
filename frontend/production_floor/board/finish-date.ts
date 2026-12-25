@@ -1,5 +1,6 @@
 /** 날짜로 나눈 주문에서 그날 몫만 제작 완료한다. */
 
+import { reasonText } from '../../shell/api';
 import { attr } from '../lib/dom';
 import { type Modal, modal, type Pending } from '../lib/links';
 
@@ -22,7 +23,7 @@ async function saveDate({ cards, date }: Pending): Promise<string | null> {
     });
     const answer = await response.json().catch(() => null) as Answer | null;
     if (response.ok && answer?.success === true) return null;
-    return answer?.error || answer?.message || '';
+    return reasonText(answer?.error) || answer?.message || '';
   } catch {
     return '';
   }

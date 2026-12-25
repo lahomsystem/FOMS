@@ -8,8 +8,8 @@ from typing import Any
 from foms.areas.production_base.service.factory_home import factory_step_fields
 from foms.areas.production_base.service.factory_scope import order_factory_gate
 from foms.areas.production_base.service.order_write_helpers import (
-    _request_hash,
-    _scope_hash,
+    request_hash,
+    scope_hash,
 )
 from foms.areas.production_base.service.part_access import can_revert_completed
 from foms.areas.production_base.service.part_mark_gates import (
@@ -22,8 +22,8 @@ from foms.areas.production_base.service.part_progress import (
     step_api_extras,
 )
 from foms.areas.production_base.service.steps import STEP_VIA_SHEET, set_production_step
-from foms.areas.production_steps.queries.orders import _audit_production
-from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_STEP
+from foms.areas.production_steps.queries.orders import audit_production
+from foms.areas.production_steps.schemas.orders import POLICY_PRODUCTION_STEP
 from foms.core.order_doc import editing, execute_order_mutation
 from foms.services.orders.drawing_fix import confirm_extras
 from models import Order, OrderEvent
@@ -47,10 +47,10 @@ def toggle_step(db: Any, order: Order, user: Any, user_id: Any, payload: dict[st
         return {order_id: []}
 
     execute_order_mutation(
-        db, actor_user_id=user_id, policy_id=_POLICY_PRODUCTION_STEP, order_ids=[order_id],
-        scope_hash=_scope_hash("PRODUCTION_STEP", order_id), request_hash=_request_hash(payload),
+        db, actor_user_id=user_id, policy_id=POLICY_PRODUCTION_STEP, order_ids=[order_id],
+        scope_hash=scope_hash("PRODUCTION_STEP", order_id), request_hash=request_hash(payload),
         mutation=_mutate, idempotency_key=idempotency_key)
-    _audit_production(order, _CHECKED, user_id, note=f"{key}: {'완료' if done else '해제'}",
+    audit_production(order, _CHECKED, user_id, note=f"{key}: {'완료' if done else '해제'}",
                       extra={"step": key, "done": done})
     return shown
 

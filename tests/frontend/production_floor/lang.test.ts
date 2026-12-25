@@ -6,7 +6,7 @@ import type { Log } from './browser';
 import { play, same, type Scene, type Step } from './home-screen';
 
 const PAGES = 'tests/frontend/production_floor/pages';
-const page = (name: string): string => readFileSync(`${PAGES}/${name}.html`, 'utf8');
+const page = (name: string): string => readFileSync(`${PAGES}/${name}.html`, 'utf8').replace(/\r\n/g, '\n');
 const TABLE = JSON.parse(readFileSync(`${PAGES}/words.json`, 'utf8')) as Record<string, string | string[]>;
 
 const start = async (): Promise<void> => { (await import('../../../frontend/production_floor/common/lang')).startLang(); };

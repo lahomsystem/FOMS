@@ -5,14 +5,14 @@ from __future__ import annotations
 from flask import jsonify, request, session
 
 from foms.areas.production_base.service.order_write_helpers import (
-    _transition_error_response,
+    transition_error_response,
 )
 from foms.areas.production_steps.queries.orders import (
-    _audit_production,
+    audit_production,
     find_live_order,
 )
 from foms.areas.production_steps.routes.answers import ok, order_not_found, refused
-from foms.areas.production_steps.routes.orders_gates import _idempotency_key
+from foms.areas.production_steps.routes.orders_gates import idempotency_key_of
 from foms.areas.production_steps.service.logistics import change_logistics
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
@@ -42,11 +42,11 @@ def api_set_logistics_status(order_id: int):
         if order is None:
             return order_not_found()
         try:
-            change_logistics(db, order, target, user_id, payload, _idempotency_key(payload))
+            change_logistics(db, order, target, user_id, payload, idempotency_key_of(payload))
         except (TransitionError, RevisionError) as exc:
             db.rollback()
-            return _transition_error_response(exc)
-        _audit_production(order, "LOGISTICS_STATUS_CHANGED", user_id, note=target,
+            return transition_error_response(exc)
+        audit_production(order, "LOGISTICS_STATUS_CHANGED", user_id, note=target,
                           extra={"logistics_status": target})
         db.commit()
         return ok({"logistics_status": target})

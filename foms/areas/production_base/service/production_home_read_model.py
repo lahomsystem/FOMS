@@ -16,8 +16,8 @@ from foms.areas.production_base.service.drawing_arrival import (
     attach_drawing_arrival,
 )
 from foms.areas.production_base.service.home_day import (
-    _day_count,
-    _parse_date,
+    day_count,
+    parse_date,
     production_home_day,
     production_home_day_plain,
 )
@@ -140,13 +140,13 @@ def production_home_stage(
     return (raw_stage or '-'), '', 'wait'
 
 
-def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: datetime.date) -> dict[str, Any]:
+def load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: datetime.date) -> dict[str, Any]:
     """상차 예정일이 적힌 지방 주문의 상차일 표. 공장에서 나가는 날이 기준이라 남은 날을 시공일이 아니라 상차일로 센다.
 
     ``sub`` 는 남은 날 글, ``state`` 는 표 색('today' · 'past' · ''), ``build_md`` 는 시공일 글이다. 시공일이 없으면 빈 글이고,
     상차일이 오늘이거나 지났을 때만 시공일에도 '내일 11/30 (월)'처럼 오늘 · 내일을 붙인다. 행의 날짜 칸과 늦음 판정은 바꾸지 않는다.
     """
-    word = _day_count(load, today)
+    word = day_count(load, today)
     state = 'today' if word == '오늘' else ('past' if word.endswith('지남') else '')
     md = production_home_day(build, today)['label'] if state and build else production_home_day_plain(build, today)
     return {**mark, 'sub': word, 'state': state, 'build_md': md}
@@ -157,7 +157,7 @@ def _newest_first(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(items, key=lambda a: a.get('at') or datetime.datetime.min, reverse=True)
 
 
-def _by_parts(row: dict[str, Any]) -> list[dict[str, str]]:
+def by_parts(row: dict[str, Any]) -> list[dict[str, str]]:
     """줄에 적을 발주사 · 영업 담당 조각. 빈 쪽은 빼고, 둘 다 없으면 빈 목록이다.
 
     화면이 머리말과 이름, 발주사와 담당을 다른 모양으로 그리도록 나눠서 준다. ``k`` 는 색을 고르는 값(o 발주사 · m 담당)이다.
@@ -182,7 +182,7 @@ NO_SHIP_LABEL = '출고일 없음'
 
 def _group_sort_key(row: dict[str, Any]) -> tuple[int, str]:
     """찾기 묶음 순서 — 출고일(``day_key``) 빠른 순, 출고일이 없으면 맨 뒤."""
-    day = _parse_date(row.get('day_key'))
+    day = parse_date(row.get('day_key'))
     return (0, day.isoformat()) if day else (1, '')
 
 
@@ -222,7 +222,7 @@ def production_home_groups(
     groups: list[dict[str, Any]] = []
     past: list[dict[str, Any]] = []
     for row in sorted(rows, key=_group_sort_key):
-        day = _parse_date(row.get('day_key'))
+        day = parse_date(row.get('day_key'))
         if day is not None and day < cutoff:
             past.append(row)
             continue
@@ -397,7 +397,7 @@ def _fill_ship(row: dict[str, Any], order: Any, today: datetime.date) -> None:
     row.update(ship_fields(order, today))
     load = loading_day(order.shipping_scheduled_date) if (row['ship_mark'] or {}).get('k') == SHIP_LOAD else None
     if load is not None:
-        row['ship_mark'] = _load_mark(row['ship_mark'], load, row['build_day'], today)
+        row['ship_mark'] = load_mark(row['ship_mark'], load, row['build_day'], today)
 
 
 def _fill_stage(row: dict[str, Any], sd: dict[str, Any], run_starts: dict[int, Any], today: datetime.date) -> None:
@@ -467,7 +467,7 @@ def build_production_home(
         _fill_stage(row, sd, run_starts, today)
         # 바뀐 것은 생산팀이 만들 주문만 센다. 도면 · 컨펌 단계의 잦은 도면 재전달까지 세면 정작 볼 변경이 묻힌다
         _fill_changes(row, (alerts_by_id.get(row['id']) or {}) if row['home_view'] == 'prod' else {})
-        row['by_parts'] = _by_parts(row)
+        row['by_parts'] = by_parts(row)
         drawing_count = len(resolve_final_drawing_files(sd))
         row['drawing_label'] = f"도면 {drawing_count}장" if drawing_count else '도면 없음'
         row.update(as_row_fields(order, sd, office_as.get(order.id)))  # AS 주문이면 'AS' 표시와 AS 도면 장수 · 내용

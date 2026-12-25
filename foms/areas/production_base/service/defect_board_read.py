@@ -8,7 +8,7 @@ from typing import Any, Optional
 from sqlalchemy import and_, func, or_
 
 from foms.areas.production_base.queries.defect_board_read import (
-    _scoped_query,
+    scoped_query,
     kst_day_start_utc,
     window_start_utc,
 )
@@ -52,7 +52,7 @@ def today_count(db: Any, today: datetime.date, *, viewer: Any, mine_only: bool, 
     """오늘(한국 시각 0시부터) 알린 불량 수. 처리한 것도 세고, 범위는 '불량' 탭 목록과 같다."""
     query = (db.query(func.count(ProductionDefect.id)).join(Order, Order.id == ProductionDefect.order_id)
              .filter(ProductionDefect.reported_at >= kst_day_start_utc(today), visible_orders()))
-    return int(_scoped_query(query, viewer, mine_only, partner_org).scalar() or 0)
+    return int(scoped_query(query, viewer, mine_only, partner_org).scalar() or 0)
 
 
 def _day_label(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
@@ -122,7 +122,7 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     query = (db.query(ProductionDefect, Order.status, Order.deleted_at, OrderAttachment.storage_key)
              .join(Order, Order.id == ProductionDefect.order_id).outerjoin(OrderAttachment, photo)
              .filter(ProductionDefect.reported_at >= since, visible_orders()))
-    query = _scoped_query(query, viewer, mine_only, partner_org)  # 한도를 걸기 전에 거른다. 뒤에 거르면 내 줄이 남의 줄에 밀려 빠진다
+    query = scoped_query(query, viewer, mine_only, partner_org)  # 한도를 걸기 전에 거른다. 뒤에 거르면 내 줄이 남의 줄에 밀려 빠진다
     found = query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
     capped = len(found) > LIST_CAP
     by_id = {int(r["id"]): r for r in rows}

@@ -6,7 +6,7 @@ import datetime
 from typing import Any
 
 from foms.areas.production_base.service.home_day import production_home_day
-from foms.areas.production_base.service.production_home_read_model import _load_mark
+from foms.areas.production_base.service.production_home_read_model import load_mark
 from foms.areas.production_base.service.ship_dates import SHIP_LOAD, loading_day
 
 
@@ -26,6 +26,6 @@ def put_ship_day(row: dict[str, Any], order: Any, ship: dict[str, Any], today: d
     row.update(ship)
     load = loading_day(getattr(order, 'shipping_scheduled_date', None)) if (row['ship_mark'] or {}).get('k') == SHIP_LOAD else None
     if load is not None:
-        row['ship_mark'] = _load_mark(row['ship_mark'], load, row['build_day'], today)
+        row['ship_mark'] = load_mark(row['ship_mark'], load, row['build_day'], today)
     head = production_home_day(row['build_day'], today)
     row.update(day_label=head['label'], day_sub=head['sub'], day_is_today=head['is_today'])

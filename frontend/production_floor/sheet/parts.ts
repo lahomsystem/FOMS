@@ -1,5 +1,6 @@
 /** 작업 시트의 공정 칸. 공정을 완료하기 전에 살피고, 서버가 거절한 까닭과 저장한 결과를 보인다. */
 
+import { reasonText } from '../../shell/api';
 import { offer } from '../../shell/hub';
 import { listen, whileShown } from '../common/while-shown';
 import type { SheetParts } from '../lib/sheet-links';
@@ -35,7 +36,7 @@ function beforeToggle(page: HTMLElement, button: HTMLElement, done: boolean, go:
 function refused(page: HTMLElement, result: unknown): boolean {
   const { data, message } = (result ?? {}) as Refused;
   const code = data?.data?.code || data?.code || '';
-  return STEP_REFUSALS.includes(code) && showStepMessage(page, data?.error || data?.message || message);
+  return STEP_REFUSALS.includes(code) && showStepMessage(page, reasonText(data?.error) || data?.message || message);
 }
 
 /** 완료를 끈 공정은 칸을 숨기고, 서버가 그 자리에 그려 둔 보기 줄을 보인다. */

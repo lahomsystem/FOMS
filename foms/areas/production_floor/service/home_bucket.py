@@ -6,7 +6,7 @@ import datetime
 from typing import Any
 
 from foms.areas.production_base.service.drawing_arrival import arrival_line
-from foms.areas.production_base.service.home_day import _WEEKDAY_KO, production_home_day
+from foms.areas.production_base.service.home_day import WEEKDAY_KO, production_home_day
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.production_base.service.part_holders import attach_part_holders
 from foms.areas.production_base.service.production_home_read_model import (
@@ -138,7 +138,7 @@ def bucket_words(key: str, today: datetime.date, *, past_hidden: int = 0, lang: 
     day = datetime.date.fromisoformat(key)
     offset = (day - today).days
     when = t('내일', lang) if offset == 1 else f'D-{offset}'
-    return {'label': _md(day), 'sub': f"{t(_WEEKDAY_KO[day.weekday()], lang)} · {when}",
+    return {'label': _md(day), 'sub': f"{t(WEEKDAY_KO[day.weekday()], lang)} · {when}",
             'title': production_home_day(day, today, lang)['label'], 'note': ''}
 
 

@@ -11,11 +11,11 @@ from foms.areas.production_base.service import materials
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_base.service.materials import MaterialRefusal
 from foms.areas.production_materials.routes.material_answers import (
-    _fail,
-    _fail_plain,
-    _ok,
-    _user,
-    _write,
+    fail_answer,
+    fail_answer_plain,
+    ok_answer,
+    signed_in_user,
+    write_answer,
 )
 from foms.areas.production_materials.queries.materials_write import order_sheets
 from foms.areas.production_materials.service.materials_stats import parse_query, stats
@@ -34,22 +34,22 @@ def _body() -> dict[str, Any]:
 
 def _read(handler: Callable[[Any, Any], Any]):
     """읽기 한 번 — 스위치 · 로그인 · 보기 문. 읽기만 했으니 끝에 되감는다."""
-    user = _user()
+    user = signed_in_user()
     if user is None:
-        return _fail_plain(401, "AUTH_REQUIRED", "로그인이 필요해요.")
+        return fail_answer_plain(401, "AUTH_REQUIRED", "로그인이 필요해요.")
     if not can_view_production_home(user):
-        return _fail(MaterialRefusal("FORBIDDEN", "생산 화면을 볼 수 있는 사람만 열 수 있어요."))
+        return fail_answer(MaterialRefusal("FORBIDDEN", "생산 화면을 볼 수 있는 사람만 열 수 있어요."))
     db = get_db()
     try:
         data = handler(db, user)
     except MaterialRefusal as refusal:
         db.rollback()
-        return _fail(refusal)
+        return fail_answer(refusal)
     except SQLAlchemyError:
         db.rollback()
-        return _fail_plain(500, "READ_FAILED", _READ_FAILED)
+        return fail_answer_plain(500, "READ_FAILED", _READ_FAILED)
     db.rollback()
-    return _ok(data)
+    return ok_answer(data)
 
 
 def api_materials_list():
@@ -59,17 +59,17 @@ def api_materials_list():
 
 def api_materials_create():
     """자재 새로 넣기 — 이름 겹침은 409 ``NAME_DUPLICATE``."""
-    return _write(lambda db, user: {"material": materials.create_material(db, user, _body())})
+    return write_answer(lambda db, user: {"material": materials.create_material(db, user, _body())})
 
 
 def api_materials_patch(material_id: int):
     """자재 고치기 — 몸 ``updated_at`` 이 지금 값과 다르면 409 ``MATERIAL_CHANGED``(다른 사람이 먼저 고침)."""
-    return _write(lambda db, user: {"material": materials.patch_material(db, user, material_id, _body())})
+    return write_answer(lambda db, user: {"material": materials.patch_material(db, user, material_id, _body())})
 
 
 def api_materials_reorder():
     """순서 바꾸기 — 몸 ``{ids: [...]}``(앞에 올 차례). 답은 새 목록."""
-    return _write(lambda db, user: {"materials": materials.reorder_materials(db, user, _body().get("ids"))})
+    return write_answer(lambda db, user: {"materials": materials.reorder_materials(db, user, _body().get("ids"))})
 
 
 def api_materials_free_names():
@@ -84,7 +84,7 @@ def api_materials_stats():
 
 def api_materials_promote():
     """직접 적은 이름을 목록에 올리고 옛 기록을 이어 준다."""
-    return _write(lambda db, user: materials.promote_free_name(db, user, _body()))
+    return write_answer(lambda db, user: materials.promote_free_name(db, user, _body()))
 
 
 def api_order_materials(order_id: int):
@@ -99,7 +99,7 @@ def api_order_materials_save(order_id: int, ident: str):
         body = _body()
         return save_sheet(db, user, order_id, ident, body.get("lines"), body.get("none", False))
 
-    return _write(_handle)
+    return write_answer(_handle)
 
 
 #: endpoint 이름 → 새 view.

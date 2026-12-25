@@ -19,7 +19,7 @@ from foms.areas.production_base.service.part_mark_write import (
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_marks.queries.event_trail import add_event_and_audit
 from foms.areas.production_marks.schemas.inspect_photo_write import (
-    _FORMATS,
+    FORMATS,
     ADDED_EVENT,
     FORBIDDEN_MESSAGE,
     MADE_ADD_MESSAGE,
@@ -71,7 +71,7 @@ def _image_ext(file: Any) -> str:
     try:
         file.stream.seek(0)
         with Image.open(file.stream) as image:
-            ext = _FORMATS.get(image.format or "")
+            ext = FORMATS.get(image.format or "")
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         ext = None
     file.stream.seek(0)

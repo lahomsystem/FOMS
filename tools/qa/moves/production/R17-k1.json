@@ -41,10 +41,10 @@
     "foms/services/shipment/packing_factory.py:LAYOUT_FACTORY",
     "foms/services/shipment/packing_factory.py:LOADED_KEY",
     "foms/services/shipment/packing_factory.py:HARDWARE_LABEL",
-    "foms/services/shipment/packing_factory.py:_HW",
-    "foms/services/shipment/packing_factory.py:_CUSTOM",
-    "foms/services/shipment/packing_factory.py:_STATE_KEYS",
-    "foms/services/shipment/packing_factory.py:_LEGACY_KEY"
+    "foms/services/shipment/packing_factory.py:_HW as HW",
+    "foms/services/shipment/packing_factory.py:_CUSTOM as CUSTOM",
+    "foms/services/shipment/packing_factory.py:_STATE_KEYS as STATE_KEYS",
+    "foms/services/shipment/packing_factory.py:_LEGACY_KEY as LEGACY_KEY"
    ]
   },
   "foms/areas/packing/service/packing_factory.py": {
@@ -87,7 +87,7 @@
    "about": "품목에서 만드는 패킹 줄의 이름.",
    "from": [
     "foms/services/shipment/packing_items.py:PACKING_PART_SUFFIXES",
-    "foms/services/shipment/packing_items.py:_ITEM_KEY"
+    "foms/services/shipment/packing_items.py:_ITEM_KEY as ITEM_KEY"
    ]
   },
   "foms/areas/packing/queries/packing_items.py": {

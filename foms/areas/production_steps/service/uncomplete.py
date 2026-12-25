@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from foms.areas.production_base.service.order_write_helpers import _replay_from
+from foms.areas.production_base.service.order_write_helpers import replay_from
 from foms.areas.production_base.service.rework_sheets import ReworkPick, ReworkRefusal
 from foms.areas.production_base.service.uncomplete_pick import (
     read_uncomplete_pick,
     wants_pick,
 )
-from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_UNCOMPLETE
+from foms.areas.production_steps.schemas.orders import POLICY_PRODUCTION_UNCOMPLETE
 from foms.areas.production_steps.service.order_changes import (
-    _apply_uncomplete_side_effects,
+    apply_uncomplete_side_effects,
 )
 from foms.areas.production_steps.service.order_request import (
     OrderRequest,
@@ -29,13 +29,13 @@ def cancel_completion(req: OrderRequest, *, idempotency_key: str | None) -> Rewo
         Refused: 제작 완료 단계가 아니거나 고른 것이 맞지 않다.
     """
     pick = _read_pick(req)
-    replay = idempotency_receipt_exists(req.db, req.user_id, _POLICY_PRODUCTION_UNCOMPLETE, idempotency_key)
+    replay = idempotency_receipt_exists(req.db, req.user_id, POLICY_PRODUCTION_UNCOMPLETE, idempotency_key)
     if not replay and req.order.erp_stage_code not in ("시공", "CONSTRUCTION"):
         req.check(wrong_stage("제작 완료일 때만 완료 취소할 수 있어요."), "INVALID_STAGE")
-    expected_from = _replay_from("PRODUCTION_UNCOMPLETE", req.from_stage, replay)
+    expected_from = replay_from("PRODUCTION_UNCOMPLETE", req.from_stage, replay)
     result = req.move_to_production("PRODUCTION_UNCOMPLETE", expected_from, idempotency_key)
     if not result.replayed:
-        _apply_uncomplete_side_effects(req.db, req.order, req.user, req.user_id, result.event_id,
+        apply_uncomplete_side_effects(req.db, req.order, req.user, req.user_id, result.event_id,
                                        req.body.get("factories"), pick)
     req.record_override(req.from_stage, "PRODUCTION")
     return pick

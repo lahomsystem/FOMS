@@ -1,4 +1,5 @@
 /** 자재 입력 창의 서버 부르기. */
+import { reasonText } from '../../shell/api';
 import { T } from '../lib/words';
 import type { Material, OpenSheet, OrderSheets } from './types';
 
@@ -22,7 +23,7 @@ async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Ans
   }
   const reply = (await res.json().catch(() => null)) as { success?: unknown; data?: Partial<T>; error?: unknown } | null;
   if (reply?.success) return { ok: true, data: reply.data || {} };
-  return { ok: false, status: res.status, error: reply?.error ? String(reply.error) : T('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.') };
+  return { ok: false, status: res.status, error: reasonText(reply?.error) || T('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.') };
 }
 
 /** 자재 목록과 주문의 도면을 함께 받는다. 그사이 누가 자재를 끄거나 이름을 바꿨을 수 있어 목록도 늘 새로 받는다. */

@@ -22,7 +22,7 @@ from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.manager_names import manager_label_from_parties
 
 
-def _production_first_item(sd: dict[str, Any], drawn_only: bool = False) -> tuple[dict[str, Any] | None, list[Any]]:
+def production_first_item(sd: dict[str, Any], drawn_only: bool = False) -> tuple[dict[str, Any] | None, list[Any]]:
     """(첫 품목, 품목 목록)을 준다. 취소한 품목은 생산할 것이 아니므로 뺀다.
 
     ``drawn_only`` 면 "도면 없음" 품목도 뺀다(공장 카드 · 작업 시트용). 시공 화면과 도면 마감 알림은 빼지 않는다.
@@ -36,7 +36,7 @@ def _production_first_item(sd: dict[str, Any], drawn_only: bool = False) -> tupl
     return None, items
 
 
-def _production_product_label(items: list[Any]) -> str:
+def production_product_label(items: list[Any]) -> str:
     """품목 이름을 쉼표로 이은 글."""
     names: list[str] = []
     for it in items:
@@ -52,7 +52,7 @@ def _production_product_label(items: list[Any]) -> str:
 _WHD_KEYS = (('W', ('spec_width', 'w', 'width')), ('D', ('spec_depth', 'd', 'depth')), ('H', ('spec_height', 'h', 'height')))
 
 
-def _whd_text(row: dict[str, Any]) -> str:
+def whd_text(row: dict[str, Any]) -> str:
     """'W3100 × D500 × H2300' 꼴의 글. 값이 없는 축은 뺀다. 품목 자체와 ``spec_rows`` 의 한 줄에 모두 쓴다."""
     parts: list[str] = []
     for axis, keys in _WHD_KEYS:
@@ -65,26 +65,26 @@ def _whd_text(row: dict[str, Any]) -> str:
     return ' × '.join(parts)
 
 
-def _spec_rows_whd(item: dict[str, Any]) -> str:
+def spec_rows_whd(item: dict[str, Any]) -> str:
     """``spec_rows`` 의 규격을 ' / ' 로 잇는다. 빈 줄은 뺀다."""
     rows = item.get('spec_rows')
     if not isinstance(rows, list):
         return ''
-    return ' / '.join(t for t in (_whd_text(r) for r in rows if isinstance(r, dict)) if t)
+    return ' / '.join(t for t in (whd_text(r) for r in rows if isinstance(r, dict)) if t)
 
 
-def _production_spec_display(item: dict[str, Any] | None) -> str:
+def production_spec_display(item: dict[str, Any] | None) -> str:
     """첫 품목의 규격 글. 품목 칸 → ``spec_rows`` → 규격 원문 차례로 찾는다. 주문 마법사로 만든 주문은 ``spec_rows`` 에만 값이 있다."""
     if not item:
         return ''
-    whd = _whd_text(item) or _spec_rows_whd(item)
+    whd = whd_text(item) or spec_rows_whd(item)
     if whd:
         return whd
     spec = item.get('spec')
     return str(spec).strip() if isinstance(spec, str) and spec.strip() else ''
 
 
-def _production_material(item: dict[str, Any] | None) -> str:
+def production_material(item: dict[str, Any] | None) -> str:
     """첫 품목의 색상 · 자재 글."""
     if not item:
         return ''
@@ -136,7 +136,7 @@ def _production_hold_days(hold_at: Any) -> int | None:
     return days if days >= 0 else None
 
 
-def _production_stage_label_from_stage(stage: str, has_current_run: bool = False) -> str | None:
+def production_stage_label_from_stage(stage: str, has_current_run: bool = False) -> str | None:
     """단계 이름을 화면 라벨로 바꾼다. 생산 단계는 지금 회차가 있으면 제작중, 없으면 제작대기다."""
     if stage not in ['고객컨펌', '생산', '시공', 'CONFIRM', 'PRODUCTION', 'CONSTRUCTION']:
         return None
@@ -150,7 +150,7 @@ def _production_stage_label_from_stage(stage: str, has_current_run: bool = False
     return label
 
 
-def _production_quest_sales_state(
+def production_quest_sales_state(
     sd: dict[str, Any], stage_label: str, raw_stage: str | None = None
 ) -> tuple[bool | None, Any]:
     """제작대기 주문의 영업 승인 상태 ``(approved, quest)``. 제작대기가 아니면 승인된 것으로 본다.
@@ -212,10 +212,10 @@ def _enrich_one_production_order(
     raw_stage: str | None = None,
 ) -> dict[str, Any]:
     """주문 하나를 목록 행 dict 로 바꾼다."""
-    is_sales_approved, active_quest = _production_quest_sales_state(sd, stage_label, raw_stage)
+    is_sales_approved, active_quest = production_quest_sales_state(sd, stage_label, raw_stage)
     alerts = _erp_alerts(o, sd, att_n)
     _construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
-    _first_item, _items = _production_first_item(sd, drawn_only=True)  # "도면 없음" 품목은 공장 카드에서 뺀다
+    _first_item, _items = production_first_item(sd, drawn_only=True)  # "도면 없음" 품목은 공장 카드에서 뺀다
     return {
         'id': o.id,
         'is_erp_order': o.is_erp_order,
@@ -237,9 +237,9 @@ def _enrich_one_production_order(
         # [제작 완료] 확인 창의 안내. 시공일이 둘 이상일 때만 글이 있다
         'production_split_note': production_split_note(sd),
         # 태블릿 카드가 읽는 칸
-        'v3_product_label': _production_product_label(_items),
-        'v3_spec_display': _production_spec_display(_first_item),
-        'v3_material': _production_material(_first_item),
+        'v3_product_label': production_product_label(_items),
+        'v3_spec_display': production_spec_display(_first_item),
+        'v3_material': production_material(_first_item),
         'construction_dday': _production_construction_dday(_construction_date),
         'construction_md': _production_construction_md(_construction_date),
         'manager_name': manager_label_from_parties(sd.get('parties')) or '-',
@@ -265,7 +265,7 @@ def build_production_home_enriched_rows(
         raw_stage = _erp_get_stage(o, sd)
         if not raw_stage:
             continue
-        stage_label = _production_stage_label_from_stage(raw_stage, o.id in run_ids)
+        stage_label = production_stage_label_from_stage(raw_stage, o.id in run_ids)
         if not stage_label:
             if raw_stage not in ('DRAWING', '도면'):
                 continue

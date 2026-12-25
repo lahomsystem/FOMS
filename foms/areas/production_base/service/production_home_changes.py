@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.production_base.queries.production_home_changes import _load_people
+from foms.areas.production_base.queries.production_home_changes import load_people
 from foms.areas.production_base.service.change_more import attach_change_lines
 from foms.areas.production_base.service.item_cancel_tag import line_alerts
 from foms.areas.production_base.service.lang import EN, KO, t
@@ -130,7 +130,7 @@ def production_home_changes_view(
     done_all = _done_items(rows, me)
     keep = len(done_all) if show_all_done else max(DONE_MIN, DONE_FILL - len(inbox))
     done = done_all[:keep]
-    people = _load_people(db, [a for it in inbox + done for a in it["alerts"]])
+    people = load_people(db, [a for it in inbox + done for a in it["alerts"]])
     for it in inbox + done:
         it["alerts"] = _lines(it["alerts"], people, now, lang)
     return {"count": len(inbox), "inbox": inbox, "done": done, "done_more": len(done_all) - len(done)}
@@ -144,7 +144,7 @@ def production_home_attach_change_by(db: Any, rows: list[dict[str, Any]], now: d
     """
     now = now or now_utc_naive()
     changed = [(row, line_alerts(row, row["home_alerts"])) for row in rows if row.get("home_alerts")]
-    people = _load_people(db, [shown[0] for _row, shown in changed if shown])
+    people = load_people(db, [shown[0] for _row, shown in changed if shown])
     for row, shown in changed:
         attach_change_lines(row, row["home_alerts"], by=_by_text(shown[0], people, now) if shown else "")
         if lang == EN and shown:  # 찾기 줄의 영어 사본이 쓴다

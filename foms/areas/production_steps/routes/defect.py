@@ -15,13 +15,13 @@ from foms.areas.production_steps.routes.answers import (
     write_failed,
 )
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_steps_edit_required,
+    idempotency_key_of,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.service.defect import report_defect
 from foms.areas.production_steps.service.orders import (
-    _PRODUCTION_DEFECT_REASONS,
-    _defect_replay_data,
+    PRODUCTION_DEFECT_REASONS,
+    defect_replay_data,
 )
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
@@ -31,7 +31,7 @@ __all__ = ["NEW_VIEWS"]
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 def api_production_defect(order_id: int):
     """``{reason, memo?, attachment_id?, idempotency_key?}`` 를 받아 불량을 남기고 영업 담당과 관리자에게 알린다.
 
@@ -41,7 +41,7 @@ def api_production_defect(order_id: int):
     try:
         payload = request.get_json(silent=True) or {}
         reason = payload.get("reason")
-        if reason not in _PRODUCTION_DEFECT_REASONS:
+        if reason not in PRODUCTION_DEFECT_REASONS:
             return refused(400, "불량 사유 값이 올바르지 않아요.")
         extra, gate = defect_write.read_extra(payload)
         if gate is not None:
@@ -52,11 +52,11 @@ def api_production_defect(order_id: int):
 
         user_id = session.get("user_id")
         user = get_user_by_id(user_id)
-        idempotency_key = _idempotency_key(payload)
+        idempotency_key = idempotency_key_of(payload)
         saved = report_defect(db, order, user, user_id, payload, extra, idempotency_key)
         if saved is None:
             db.rollback()
-            return ok(_defect_replay_data(db, order_id, request_key(user_id, idempotency_key)))
+            return ok(defect_replay_data(db, order_id, request_key(user_id, idempotency_key)))
         notice = defect_notice.prepare(db, order, user, reason)
         db.commit()
         floor_alarm.flush(db)  # 알람과 알림은 커밋한 뒤에 보내야 되감긴 불량이 나가지 않는다

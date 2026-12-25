@@ -6,7 +6,7 @@ from flask import g, jsonify, request
 
 from foms.areas.production_base.service.as_production_done import set_as_production_done
 from foms.areas.production_steps.queries.locked_rows import lock_undeleted_order
-from foms.areas.production_steps.queries.orders import _audit_production
+from foms.areas.production_steps.queries.orders import audit_production
 from foms.areas.production_steps.routes.answers import refused_with_code
 from foms.areas.production_steps.routes.done_request import (
     forget_production_screens,
@@ -44,7 +44,7 @@ def api_production_as_done(order_id: int):
         db.rollback()
         return refused_with_code(exc.status_code, exc.error_code, "저장하지 못했어요. 화면을 다시 불러와 주세요.")
     if result["changed"]:
-        _audit_production(order, AS_PRODUCTION_DONE_ACTION if done else AS_PRODUCTION_UNDONE_ACTION, user.id,
+        audit_production(order, AS_PRODUCTION_DONE_ACTION if done else AS_PRODUCTION_UNDONE_ACTION, user.id,
                           note="AS 생산 완료" if done else "AS 생산 완료 취소")
     db.commit()
     if result["changed"]:

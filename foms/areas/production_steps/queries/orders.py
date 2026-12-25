@@ -4,12 +4,12 @@ import uuid
 from typing import Any, Callable
 
 from foms.areas.production_base.service.order_write_helpers import (
-    _current_production_run,
-    _request_hash,
-    _scope_hash,
+    current_production_run,
+    request_hash,
+    scope_hash,
 )
 from foms.areas.production_base.service.start_run import mint_current_production_run
-from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_ACK
+from foms.areas.production_steps.schemas.orders import POLICY_PRODUCTION_ACK
 from foms.core.auth import log_access
 from foms.core.clock import now_utc_naive
 from foms.services.orders.assignment import active_assignee_ids
@@ -28,7 +28,7 @@ def find_live_order(db: Any, order_id: int) -> Order | None:
     return order
 
 
-def _record_immutable_ack_receipt(
+def record_immutable_ack_receipt(
     db: Any, actor_user_id: Any, order_id: int, idem_key: str,
     body: dict[str, Any], response_body: dict[str, Any],
 ) -> None:
@@ -43,10 +43,10 @@ def _record_immutable_ack_receipt(
         OrderMutationReceipt(
             read_receipt_id=str(uuid.uuid4()),
             actor_user_id=actor_user_id,
-            policy_id=_POLICY_PRODUCTION_ACK,
+            policy_id=POLICY_PRODUCTION_ACK,
             idempotency_key=idem_key,
-            scope_hash=_scope_hash("PRODUCTION_CHANGE_ACK", order_id),
-            request_hash=_request_hash(body),
+            scope_hash=scope_hash("PRODUCTION_CHANGE_ACK", order_id),
+            request_hash=request_hash(body),
             response_status=200,
             response_body=response_body,
             resulting_versions={},
@@ -57,7 +57,7 @@ def _record_immutable_ack_receipt(
     db.flush()
 
 
-def _drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate: Callable[[Any], Any]):
+def drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate: Callable[[Any], Any]):
     """도면 때문에 막히면 409 답, 아니면 None. ``predicate`` 는 ``confirm_drawing_gate`` 의 판정 함수다.
 
     영업 담당 이름은 막혔을 때만 찾는다.
@@ -74,12 +74,12 @@ def _drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate
     }, 409
 
 
-def _reopen_last_production_run(db: Any, order_id: int, sd: dict[str, Any]) -> None:
+def reopen_last_production_run(db: Any, order_id: int, sd: dict[str, Any]) -> None:
     """완료를 취소할 때 마지막에 완료로 닫은 회차를 다시 연다.
 
     그런 회차가 없으면 새로 만든다. 열린 회차가 이미 있으면 아무것도 하지 않는다(한 주문에 하나만 열 수 있다).
     """
-    if _current_production_run(db, order_id) is not None:
+    if current_production_run(db, order_id) is not None:
         return
     last = (
         db.query(ProductionRun)
@@ -94,7 +94,7 @@ def _reopen_last_production_run(db: Any, order_id: int, sd: dict[str, Any]) -> N
     mint_current_production_run(db, order_id, sd)
 
 
-def _audit_production(
+def audit_production(
     order: Order,
     action: str,
     user_id: Any,

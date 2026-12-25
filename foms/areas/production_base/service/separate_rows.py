@@ -9,8 +9,8 @@ from foms.areas.production_base.queries.production_read_model import (
     fetch_production_current_run_ids,
 )
 from foms.areas.production_base.queries.separate_rows import (
-    _outsource_view,
-    _sd,
+    outsource_view,
+    doc_of,
     has_workers,
     stored_sep_map,
 )
@@ -50,7 +50,7 @@ def is_outsource_sd(sd: Any, ship_kind: Any, sep_map: dict[str, str]) -> bool:
     if has_empty_item(sd):
         return False
     view = judge(sd, regional=False, loading_date=None, stage_code=None, day=None, items=[], sep_map=sep_map)
-    return _outsource_view(view)
+    return outsource_view(view)
 
 
 def is_outsource_order(order: Any, sep_map: dict[str, str]) -> bool:
@@ -61,10 +61,10 @@ def is_outsource_order(order: Any, sep_map: dict[str, str]) -> bool:
             ``erp_stage_code`` 만 읽은 행.
         sep_map: '별도 시공' 이름표.
     """
-    if not names_hit(_sd(order), sep_map):
+    if not names_hit(doc_of(order), sep_map):
         return False
     ship = order_ship_dates(order)
-    return is_outsource_sd(_sd(order), ship[0][1] if ship else '', sep_map)
+    return is_outsource_sd(doc_of(order), ship[0][1] if ship else '', sep_map)
 
 
 def day_views(order: Any, ship_kind: Any, ship_days: list[datetime.date],
@@ -80,9 +80,9 @@ def day_views(order: Any, ship_kind: Any, ship_days: list[datetime.date],
         ship_days: 행의 ``ship_days``.
         sep_map: :func:`current_sep_map` 의 결과.
     """
-    if ship_kind != SHIP_LOAD and not names_hit(_sd(order), sep_map):
+    if ship_kind != SHIP_LOAD and not names_hit(doc_of(order), sep_map):
         return {}
-    days = [datetime.date.fromisoformat(day) for day in all_construction_dates(_sd(order))]
+    days = [datetime.date.fromisoformat(day) for day in all_construction_dates(doc_of(order))]
     if not days and ship_kind == SHIP_WISH:
         days = list(ship_days[:1])
     return {day: judge_order(order, day, sep_map) for day in days}
@@ -110,7 +110,7 @@ def attach_separate(rows: Iterable[dict[str, Any]], by_id: dict[Any, Any], sep_m
             continue
         kind = row.get('ship_kind')
         row['sep_days'] = day_views(order, kind, list(row.get('ship_days') or []), sep_map)
-        row['sep_out'] = is_outsource_sd(_sd(order), kind, sep_map)
+        row['sep_out'] = is_outsource_sd(doc_of(order), kind, sep_map)
         row['sep'] = sep_on(row, row.get('ship_due'))
 
 
@@ -145,7 +145,7 @@ def drop_unmade_outsource(db: Any, orders: list[Any]) -> list[Any]:
     만들지 않은 주문에 "만들던 것은 멈춰 주세요"가 뜨지 않게 한다. 이미 시작한 주문은 멈춰야 하므로 남긴다. 외주 시공 주문이
     있을 때만 지금 회차를 한 번 읽는다.
     """
-    named = [order for order in orders if has_workers(_sd(order))]
+    named = [order for order in orders if has_workers(doc_of(order))]
     if not named:
         return orders
     sep_map = current_sep_map()
@@ -162,6 +162,6 @@ def unmade_outsource(db: Any, order: Any) -> bool:
 
     요청 캐시가 없으므로 저장된 설정을 :func:`stored_sep_map` 으로 읽는다. 시공자가 없으면 DB 를 읽지 않는다.
     """
-    if not has_workers(_sd(order)) or not is_outsource_order(order, stored_sep_map(db)):
+    if not has_workers(doc_of(order)) or not is_outsource_order(order, stored_sep_map(db)):
         return False
     return int(order.id) not in fetch_production_current_run_ids(db, [order])

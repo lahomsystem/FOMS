@@ -1,5 +1,7 @@
 /** 지금 열린 주문과 서버 부르기. */
 
+import { reasonText } from '../../shell/api';
+
 export type IssueCode = 'missing' | 'damaged' | 'short';
 
 export interface PackingItem {
@@ -61,7 +63,7 @@ export async function request(orderId: string, options: RequestInit): Promise<Pa
   });
   const data = await res.json().catch(() => ({})) as PackingAnswer;
   if (!res.ok || !data.success) {
-    throw new Error(data.error || data.message || '요청에 실패했습니다.');
+    throw new Error(reasonText(data.error) || data.message || '요청에 실패했습니다.');
   }
   return data.data || {};
 }

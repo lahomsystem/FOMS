@@ -7,10 +7,10 @@ from typing import Any
 
 from foms.areas.production_base.service.lang import KO, t
 
-_WEEKDAY_KO = '월화수목금토일'
+WEEKDAY_KO = '월화수목금토일'
 
 
-def _parse_date(value: Any) -> datetime.date | None:
+def parse_date(value: Any) -> datetime.date | None:
     if isinstance(value, datetime.date):
         return value
     text = str(value or '').strip()[:10]
@@ -24,16 +24,16 @@ def _parse_date(value: Any) -> datetime.date | None:
 
 def production_home_day(construction_date: Any, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """날짜 제목 ``{key, label, sub, is_today}``. 시공일이 없으면 맨 뒤에 올 '시공일 없음'."""
-    day = _parse_date(construction_date)
+    day = parse_date(construction_date)
     if day is None:
         return {'key': 'none', 'label': t('시공일 없음', lang), 'sub': '', 'is_today': False}
-    md, delta = f"{day.month}/{day.day} ({t(_WEEKDAY_KO[day.weekday()], lang)})", (day - today).days
+    md, delta = f"{day.month}/{day.day} ({t(WEEKDAY_KO[day.weekday()], lang)})", (day - today).days
     if delta in (0, 1):
-        return {'key': day.isoformat(), 'label': f"{_day_count(day, today, lang)} {md}", 'sub': '', 'is_today': delta == 0}
-    return {'key': day.isoformat(), 'label': md, 'sub': _day_count(day, today, lang), 'is_today': False}
+        return {'key': day.isoformat(), 'label': f"{day_count(day, today, lang)} {md}", 'sub': '', 'is_today': delta == 0}
+    return {'key': day.isoformat(), 'label': md, 'sub': day_count(day, today, lang), 'is_today': False}
 
 
-def _day_count(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
+def day_count(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
     """남은 날 글(달력 날로 셈) — '오늘' · '내일' · 'D-n' · 'n일 지남'."""
     delta = (day - today).days
     if delta in (0, 1):

@@ -100,7 +100,7 @@
    "from": [
     "foms/services/production/defect_board_read.py:kst_day_start_utc",
     "foms/services/production/defect_board_read.py:window_start_utc",
-    "foms/services/production/defect_board_read.py:_scoped_query"
+    "foms/services/production/defect_board_read.py:_scoped_query as scoped_query"
    ]
   },
   "foms/areas/production_base/service/defect_write.py": {
@@ -237,14 +237,14 @@
   "foms.services.production.ship_dates:SHIP_BUILD": "foms.areas.production_base.schemas.ship_dates:SHIP_BUILD",
   "foms.services.production.ship_dates:ship_dates": "foms.areas.production_base.service.ship_dates:ship_dates",
   "foms.services.production.part_progress:complete_state": "foms.areas.production_base.service.part_progress:complete_state",
-  "foms.services.production_dashboard_display:_production_spec_display": "foms.areas.production_base.service.production_dashboard_display:_production_spec_display",
-  "foms.services.production_dashboard_display:_production_material": "foms.areas.production_base.service.production_dashboard_display:_production_material",
-  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:_production_product_label",
+  "foms.services.production_dashboard_display:_production_spec_display": "foms.areas.production_base.service.production_dashboard_display:production_spec_display",
+  "foms.services.production_dashboard_display:_production_material": "foms.areas.production_base.service.production_dashboard_display:production_material",
+  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:production_product_label",
   "foms.services.production.materials_card:day_cell": "foms.areas.production_base.service.materials_card:day_cell",
   "foms.services.production.ship_dates:pane_key": "foms.areas.production_base.service.ship_dates:pane_key",
   "foms.services.production.ship_dates:pane_slots": "foms.areas.production_base.service.ship_dates:pane_slots",
   "foms.services.production.part_access:can_revert_completed": "foms.areas.production_base.service.part_access:can_revert_completed",
-  "foms.services.production.date_complete:_left_message": "foms.areas.production_base.service.date_complete:_left_message",
+  "foms.services.production.date_complete:_left_message": "foms.areas.production_base.service.date_complete:left_message",
   "foms.services.production.date_complete:day_label": "foms.areas.production_base.service.date_complete:day_label",
   "foms.services.production.part_constants:account_production_parts": "foms.areas.production_base.service.part_constants:account_production_parts",
   "foms.services.production.part_constants:production_parts_label": "foms.areas.production_base.service.part_constants:production_parts_label",
@@ -258,7 +258,7 @@
   "foms.services.production.part_access:user_factory": "foms.areas.production_base.service.part_access:user_factory",
   "foms.services.production.lang_tabs:localize_tab_row": "foms.areas.production_base.service.lang_tabs:localize_tab_row",
   "foms.services.production.home_scope:production_home_mine_only": "foms.areas.production_base.service.home_scope:production_home_mine_only",
-  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:_production_first_item",
+  "foms.services.production_dashboard_display:_production_first_item": "foms.areas.production_base.service.production_dashboard_display:production_first_item",
   "foms.services.production.floor_alarm_reads:actor_factory": "foms.areas.production_base.service.floor_alarm_reads:actor_factory",
   "foms.services.production.part_mark_gates:Gate": "foms.areas.production_base.service.part_mark_gates:Gate",
   "foms.services.production.part_constants:team_can_hold_production_part": "foms.areas.production_base.queries.part_constants:team_can_hold_production_part",

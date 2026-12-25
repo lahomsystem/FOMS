@@ -43,7 +43,7 @@ export const flow = (page: string, answers: Answer[], steps: Step[], { day, befo
 /** 서버가 다시 보내는 화면. `edit` 로 그사이 바뀐 곳을 고친다. */
 export function pageAnswer(page: string, edit: (home: HTMLElement) => void = () => {}): Answer {
   const home = document.createElement('div');
-  home.innerHTML = readFileSync(`tests/frontend/production_floor/pages/${page}.html`, 'utf8');
+  home.innerHTML = readFileSync(`tests/frontend/production_floor/pages/${page}.html`, 'utf8').replace(/\r\n/g, '\n');
   edit(home);
   return [200, home.innerHTML];
 }

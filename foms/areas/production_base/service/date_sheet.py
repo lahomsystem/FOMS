@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.service.date_complete import _left_message, day_label
+from foms.areas.production_base.service.date_complete import left_message, day_label
 from foms.areas.production_base.service.date_groups import (
     DateGroup,
     date_done_map,
@@ -35,5 +35,5 @@ def date_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label: st
             continue
         state = group_complete_state(sd, marks, group)
         view["buttons"].append({"day": group.day, "done": True, "label": f"{label} 제작 완료", "ready": bool(state["ready"]),
-                                "why": "" if state["ready"] else _left_message(group.day, state)})
+                                "why": "" if state["ready"] else left_message(group.day, state)})
     return view

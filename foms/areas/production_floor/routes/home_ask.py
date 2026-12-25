@@ -61,7 +61,7 @@ class HomeAsk:
         return self.flags['pc_view']
 
 
-def _require_home_user():
+def require_home_user():
     """생산 첫 화면과 작업 시트를 볼 수 있는 사람을 돌려준다. 아니면 403."""
     user = getattr(g, 'current_user', None)
     if not can_view_production_home(user):
@@ -75,7 +75,7 @@ def read_home_ask() -> HomeAsk:
     협력사 거르기 쿠키는 거르기 단추가 보이는 PC 에서만 읽는다. 태블릿에서는 남은 쿠키가 몰래 협력사 주문만 남기기 때문이다.
     """
     db = get_db()
-    user = _require_home_user()
+    user = require_home_user()
     mode = part_view_mode(user)
     surface = tablet_part_surface(user)
     door = flow_door(mode, surface)

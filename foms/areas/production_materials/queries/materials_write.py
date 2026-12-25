@@ -27,7 +27,7 @@ from models import (
 )
 
 
-def _readable_order(db: Any, user: Any, order_id: int, *, lock: bool) -> Order:
+def readable_order(db: Any, user: Any, order_id: int, *, lock: bool) -> Order:
     """살아 있는 ERP 주문 · 읽기 범위 — 아니면 404 ``NOT_FOUND``(있는지도 안 알려 준다)."""
     if lock:
         order = lock_order_row(db, int(order_id))
@@ -70,7 +70,7 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
     """
     if not can_view_production_home(user):
         raise MaterialRefusal("FORBIDDEN", "생산 화면을 볼 수 있는 사람만 열 수 있어요.")
-    order = _readable_order(db, user, order_id, lock=False)
+    order = readable_order(db, user, order_id, lock=False)
     uses: dict[str, list[ProductionMaterialUse]] = {}
     for row in (db.query(ProductionMaterialUse).filter(ProductionMaterialUse.order_id == int(order_id))
                 .order_by(ProductionMaterialUse.id).all()):
@@ -103,12 +103,12 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
     return view
 
 
-def _name_key(name: Any) -> str:
+def name_key(name: Any) -> str:
     """이름 비교 열쇠 — 공백을 모두 없애고 소문자로(목록의 켜 둔 이름 유일 규칙과 같다)."""
     return "".join(str(name or "").split()).lower()
 
 
-def _catalog(db: Any, lines: list[Any], old: dict[int, ProductionMaterialUse]) -> tuple[dict[int, ProductionMaterial], dict[str, ProductionMaterial]]:
+def catalog_rows(db: Any, lines: list[Any], old: dict[int, ProductionMaterialUse]) -> tuple[dict[int, ProductionMaterial], dict[str, ProductionMaterial]]:
     """이 저장에 필요한 목록 자재를 한 번 읽기로 — ``(id 로 찾기, 켜 둔 이름 열쇠로 찾기)``.
 
     목록 id 로 넣은 줄(이 장에 이미 있는 자재는 제외)과 직접 적은 줄의 이름을 맞추는 데 쓴다. 필요한 줄이 없으면 읽지 않는다.
@@ -129,4 +129,4 @@ def _catalog(db: Any, lines: list[Any], old: dict[int, ProductionMaterialUse]) -
         cond = or_(cond, ProductionMaterial.id.in_(ids))
     rows = db.query(ProductionMaterial).filter(cond).all()
     return ({int(m.id): m for m in rows},
-            {_name_key(m.name): m for m in sorted(rows, key=lambda m: int(m.id)) if m.active})
+            {name_key(m.name): m for m in sorted(rows, key=lambda m: int(m.id)) if m.active})

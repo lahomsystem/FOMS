@@ -20,10 +20,10 @@ from foms.areas.production_base.service.start_run import (
     mint_current_production_run,
 )
 from foms.areas.production_steps.queries.orders import (
-    _audit_production,
-    _drawing_block_response,
+    audit_production,
+    drawing_block_response,
 )
-from foms.areas.production_steps.service.hold import _apply_production_hold_gate
+from foms.areas.production_steps.service.hold import apply_production_hold_gate
 from foms.areas.production_steps.service.order_request import (
     OrderRequest,
     Refused,
@@ -49,8 +49,8 @@ def start_rework(req: OrderRequest, *, release_hold: bool, reason: str) -> Rewor
     """
     _check_before_rework(req)
     sd = read_doc(req.order.structured_data)
-    req.check(_drawing_block_response(req.db, req.order, sd, revision_in_flight_block), "DRAWING_STATUS")
-    hold_block, hold_axis_released = _apply_production_hold_gate(
+    req.check(drawing_block_response(req.db, req.order, sd, revision_in_flight_block), "DRAWING_STATUS")
+    hold_block, hold_axis_released = apply_production_hold_gate(
         sd, release_hold=release_hold, via="release_on_rework", order=req.order, user_id=req.user_id,
         released_by=req.user_name, db=req.db, actor=req.user)
     req.check(hold_block, "HOLD_ACTIVE")
@@ -118,7 +118,7 @@ def _record(req: OrderRequest, reason: str, count: int, pick: ReworkPick) -> Non
         order_id=req.order_id, event_type=_STARTED, created_by_user_id=req.user_id,
         payload={"reason": reason, "count": count, "domain": "PRODUCTION_DOMAIN", "action": _STARTED,
                  **pick.event_extra()}))
-    _audit_production(req.order, _STARTED, req.user_id, note=reason or None,
+    audit_production(req.order, _STARTED, req.user_id, note=reason or None,
                       extra={"reason": reason or None, "count": count, **pick.record()})
     req.record_override(req.from_stage, "PRODUCTION")
     floor_alarm.note(req.db, "rework", req.order_id, req.user, **pick.alarm())

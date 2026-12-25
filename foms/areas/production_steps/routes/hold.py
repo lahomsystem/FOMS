@@ -6,7 +6,7 @@ from flask import request, session
 
 from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.order_write_helpers import (
-    _transition_error_response,
+    transition_error_response,
 )
 from foms.areas.production_base.service.part_access import (
     HOLD_LEAD_ONLY_MESSAGE,
@@ -15,8 +15,8 @@ from foms.areas.production_base.service.part_access import (
 from foms.areas.production_steps.queries.orders import find_live_order
 from foms.areas.production_steps.routes.answers import ok, order_not_found, refused
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_steps_edit_required,
+    idempotency_key_of,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
 from foms.areas.production_steps.service.hold import change_hold, record_hold
@@ -29,7 +29,7 @@ __all__ = ["NEW_VIEWS"]
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 @lead_or_admin_required(lambda body: HOLD_LEAD_ONLY_MESSAGE if body.get("active") else RELEASE_LEAD_ONLY_MESSAGE)
 def api_production_hold(order_id: int):
     """``{active, reason?, idempotency_key?}`` 를 받아 보류를 걸거나 푼다. 이미 그 상태면 409 다."""
@@ -48,10 +48,10 @@ def api_production_hold(order_id: int):
         user_id = session.get("user_id")
         user = get_user_by_id(user_id)
         try:
-            result = change_hold(db, order_id, user_id, active, reason, payload, _idempotency_key(payload))
+            result = change_hold(db, order_id, user_id, active, reason, payload, idempotency_key_of(payload))
         except (TransitionError, RevisionError) as exc:
             db.rollback()
-            return _transition_error_response(exc)
+            return transition_error_response(exc)
         hold = record_hold(db, order, user, user_id, active, reason, result.replayed)
         db.commit()
         floor_alarm.flush(db)  # 커밋한 뒤에 보내야 되감긴 일이 알람으로 나가지 않는다

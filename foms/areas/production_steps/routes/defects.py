@@ -15,7 +15,7 @@ from foms.areas.production_base.service.write_access import (
     can_write_production,
 )
 from foms.areas.production_steps.queries.locked_rows import lock_defect
-from foms.areas.production_steps.queries.orders import _audit_production
+from foms.areas.production_steps.queries.orders import audit_production
 from foms.areas.production_steps.routes.answers import refused_with_code
 from foms.areas.production_steps.schemas.defects import (
     BAD_REQUEST_MESSAGE,
@@ -61,7 +61,7 @@ def api_production_defect_resolve(order_id: int, defect_id: int):
         row, order = found
         if defect_write.resolve(db, row, user, done):
             kind = defect_write.RESOLVED_EVENT if done else defect_write.UNRESOLVED_EVENT
-            _audit_production(order, kind, user.id, note=row.reason, extra={"defect_id": int(row.id), "reason": row.reason})
+            audit_production(order, kind, user.id, note=row.reason, extra={"defect_id": int(row.id), "reason": row.reason})
         data = {"defect": _defect_body(row)}
         db.commit()
     except SQLAlchemyError:

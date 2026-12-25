@@ -8,8 +8,8 @@ from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.part_access import START_LEAD_ONLY_MESSAGE
 from foms.areas.production_steps.routes.order_request import answer_order_request
 from foms.areas.production_steps.routes.orders_gates import (
-    _idempotency_key,
-    _production_steps_edit_required,
+    idempotency_key_of,
+    production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
 from foms.areas.production_steps.service.order_request import OrderRequest
@@ -18,7 +18,7 @@ from foms.core.auth import login_required
 
 
 @login_required
-@_production_steps_edit_required
+@production_steps_edit_required
 @lead_or_admin_required(START_LEAD_ONLY_MESSAGE)
 def api_production_start(order_id: int):
     """제작 대기 주문의 제작을 시작한다. 본문의 ``release_hold`` 가 참이면 보류를 풀고 시작한다."""
@@ -27,7 +27,7 @@ def api_production_start(order_id: int):
 
 
 def _read(body: dict[str, Any]) -> dict[str, Any]:
-    return {"release_hold": body.get("release_hold") is True, "idempotency_key": _idempotency_key(body)}
+    return {"release_hold": body.get("release_hold") is True, "idempotency_key": idempotency_key_of(body)}
 
 
 def _answer(req: OrderRequest, run_started: bool) -> dict[str, Any]:

@@ -29,7 +29,7 @@ BLOCK_REVISE = "revise"
 BLOCK_PRE = "pre"
 
 
-def _hold_reason(sd: Any) -> str:
+def hold_reason(sd: Any) -> str:
     production = sd.get("production") if isinstance(sd, dict) else None
     hold = production.get("hold") if isinstance(production, dict) else None
     reason = hold.get("reason") if isinstance(hold, dict) else None
@@ -45,7 +45,7 @@ def order_block(row: dict[str, Any], entry: Optional[dict[str, Any]] = None, *,
     """
     sd = row.get("structured_data") or {}
     if row.get("hold_active"):
-        reason = _hold_reason(sd)
+        reason = hold_reason(sd)
         return {"kind": BLOCK_HOLD, "text": f"보류 · {reason}" if reason else "보류", "why": hold_message(lead),
                 "code": HOLD_ACTIVE}
     if drawing_revision_in_progress(sd) or (entry is not None and entry_blocked(fix if fix is not None else blocked(sd), entry)):

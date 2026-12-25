@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.production_base.service.order_write_helpers import (
-    _request_hash,
-    _scope_hash,
+    request_hash,
+    scope_hash,
 )
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.state_axes import read_logistics
@@ -26,7 +26,7 @@ def change_logistics(db: Any, order: Order, target: str, user_id: Any,
         actor_user_id=user_id,
         expected_from=read_logistics(order),
         target_value=target,
-        scope_hash=_scope_hash("SET_LOGISTICS_STATUS", order.id),
-        request_hash=_request_hash(payload),
+        scope_hash=scope_hash("SET_LOGISTICS_STATUS", order.id),
+        request_hash=request_hash(payload),
         idempotency_key=idempotency_key,
     )
