@@ -34,10 +34,12 @@
 
 ## 정한 것과 까닭
 
+- 달력 금액 색을 저장하는 일은 바탕의 설정 함수로 바꿨다. 옛것과 다른 점은 둘이다. 처음 저장할 때 설정 줄의 설명(`description`) 칸이 비고, DB 에 빈 값 `{}` 를 손으로 넣어 두었다면 '기준 없음'이 아니라 기본 색으로 읽는다. 화면에서 저장해서는 `{}` 가 생기지 않는다.
 - 과거 이력의 태블릿 옆 창은 새 코드로 옮기지 않는다(2026-12-25 결정). 여는 화살표도 새 화면에서 뺐다. 태블릿을 가로로 들면 그 화살표가 제품 정보를 펼쳐 보는 유일한 길이었으므로 새 화면에서는 볼 길이 없다. PC 처럼 줄을 펼치는 화살표를 태블릿에도 보일지는 정해 주셔야 한다.
 
 ## 남은 것
 
+- `test_calendar_weather_timeline.py::test_calendar_renders_timeline_only_with_month_legend` 는 새 현황판으로 돌리면 빨갛다. 달력 템플릿이 아직 옛 날씨 띠 함수를 부르기 때문으로 보인다(아직 확인하지 않았다). 새 휴대폰 틀에서 새 함수를 넘긴 뒤 다시 본다.
 - `tests/performance/test_template_warm.py::test_warm_list_covers_erp_tab_bodies` 는 새 이력으로 돌리면 빨갛다. 옛 파일 `template_warm.py` 의 목록에 `history/body.html` 이 없기 때문이다. 넣을 이름은 `board-search-needs.tsv` 에 적었고, 구역을 합칠 때 전체 총괄이 더한다.
 
 - `test_history_same.py` 는 옛것과 새것을 부르는 사이에 메뉴 기본값의 30초 기억이 끝나면 옛 쪽에 SQL 이 한 줄 더 나와 가끔 빨개진다. 견주는 동안 그 값을 고정해야 한다(R4-h1 뒤에 고친다).

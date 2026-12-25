@@ -32,19 +32,12 @@ from foms.services.partners.schedule_request import wish_day_request
 from models import Order
 
 
-def _field_ops_for_date(
-    base: Any,
-    date_iso: str,
-    *,
-    field_type: str = "all",
-    limit: int = 100,
-    today: datetime.date | None = None,
-) -> list[dict[str, Any]]:
-    """특정 날짜의 실측/시공/AS 약속 + 준비도 신호등 (시공 우선, 시간순).
+_KIND_LABEL = {"as": "AS", "construction": "시공", "measure": "실측"}
+_KIND_SCHEDULE = {"as": "as_visit", "construction": "construction", "measure": "measurement"}
 
-    field_type: 'measure'(실측만) | 'construction'(시공만) | 'as'(AS만) | 'all'(전부).
-    limit는 한 날짜에 실무상 도달 불가능한 상한(=그날 전체 로딩 보장).
-    """
+
+def _orders_on(base: Any, date_iso: str, field_type: str, limit: int) -> tuple[list[Any], set[int]]:
+    """그날 현장에 나가는 주문들과, 그 가운데 AS 방문이 잡힌 주문 번호."""
     as_ids: list[int] = []
     if field_type == "measure":
         date_filter = _measure_on([date_iso])
@@ -66,85 +59,98 @@ def _field_ops_for_date(
         .limit(limit)
         .all()
     )
-    # 'all' 행 분류용 시공 id 집합 — 복수 시공일도 당일 여부를 정확 판정(컬럼 첫 날짜 비교 금지).
-    cons_id_set: set[int] = set()
-    if field_type == "all":
-        cons_id_set = {
-            int(r[0])
-            for r in base.filter(_construction_on([date_iso])).with_entities(Order.id).all()
-        }
-    as_id_set = set(as_ids)
-    # 여러 날 시공 주문은 출고가를 시공일 수로 나눠 그날 몫만 보인다(한 번의 조회로 그날 주문들의 시공일 전부)
+    return rows, set(as_ids)
+
+
+def _construction_ids_on(base: Any, date_iso: str) -> set[int]:
+    """그날 시공하는 주문 번호. 여러 날 시공은 첫 날짜 칸만 봐서는 알 수 없어 따로 묻는다."""
+    return {int(r[0]) for r in base.filter(_construction_on([date_iso])).with_entities(Order.id).all()}
+
+
+def _kind_of(order_id: int, field_type: str, cons_ids: set[int], as_ids: set[int]) -> str:
+    """이 주문이 그날 하는 일. 시공과 AS 방문이 겹친 날은 시공이다."""
+    if field_type in ("construction", "as"):
+        return field_type
+    if order_id in cons_ids:
+        return "construction"
+    return "as" if field_type == "all" and order_id in as_ids else "measure"
+
+
+def _readiness(order: Any, sd: dict[str, Any], kind: str, request: Any, day_offset: int) -> tuple[str, str]:
+    """준비가 됐는지 알리는 신호등의 색과 글."""
+    if kind == "as":
+        return "ok", ""
+    if request:
+        return "warn", "협력사 희망 · 확정 대기"
+    if kind == "construction":
+        return _construction_readiness(order, sd, day_offset=day_offset)
+    return _measure_readiness(order, sd)
+
+
+def _amount_fields(sd: dict[str, Any], kind: str, date_iso: str, cons_dates: list[str]) -> dict[str, Any]:
+    """그날 몫의 출고가. 여러 날 시공하면 날수로 나누고 전체 금액은 글로 덧붙인다."""
+    total = erp_shipping_price_from_structured(sd) if kind == "construction" else None
+    amount, split_label = total, ""
+    if total and len(cons_dates) > 1:
+        amount = split_price_by_day(total, cons_dates, date_iso)
+        split_label = f"{len(cons_dates)}일 나눔 · 전체 {man_label(total)}" if amount else ""
+    return {"amount": amount, "amount_label": man_label(amount), "amount_split_label": split_label}
+
+
+def _field_row(order: Any, kind: str, date_iso: str, day_offset: int, cons_dates: list[str]) -> dict[str, Any]:
+    """현장 목록의 한 줄."""
+    sd = _ensure_dict(getattr(order, "structured_data", None))
+    sched = (sd.get("schedule") or {}).get(_KIND_SCHEDULE[kind]) or {}
+    # 협력사가 바란 시공일이 아직 확정되지 않았으면 시간도 협력사가 바란 시간을 보인다.
+    request = (wish_day_request(sd, _stage_code_of(order, sd))
+               if kind == "construction" and getattr(order, "partner_org_id", None) else None)
+    state, label = _readiness(order, sd, kind, request, day_offset)
+    parties = sd.get("parties") or {}
+    site = sd.get("site") or {}
+    time_text = str((request or sched).get("time") or "").strip() or None
+    return {
+        "id": order.id,
+        "name": (parties.get("customer") or {}).get("name") or "-",
+        "type": _KIND_LABEL[kind],
+        "type_code": kind,
+        "time": time_text,
+        "time_group": _time_group(time_text),
+        "addr": site.get("address_full") or site.get("address_main") or "-",
+        "manager": manager_label_from_parties(parties) or getattr(order, "manager_name", None) or "-",
+        "phone": str((parties.get("customer") or {}).get("phone") or "").strip(),
+        "items_label": "" if kind == "measure" else items_label(sd),
+        **_amount_fields(sd, kind, date_iso, cons_dates),
+        "readiness_state": state,
+        "readiness_label": label,
+    }
+
+
+def _field_ops_for_date(
+    base: Any,
+    date_iso: str,
+    *,
+    field_type: str = "all",
+    limit: int = 100,
+    today: datetime.date | None = None,
+) -> list[dict[str, Any]]:
+    """그날의 실측 · 시공 · AS 방문과 준비 신호등. 시공부터, 그 안에서는 이른 시간부터.
+
+    `field_type` 은 'measure' · 'construction' · 'as' · 'all'(전부) 가운데 하나다.
+    `limit` 은 하루에 닿을 수 없는 큰 수라 그날 일을 모두 싣는다.
+    """
+    rows, as_ids = _orders_on(base, date_iso, field_type, limit)
+    cons_ids = _construction_ids_on(base, date_iso) if field_type == "all" else set()
+    # 여러 날 시공하는 주문의 날수를 한 번에 묻는다.
     cons_dates_of = _construction_dates_of(base, [int(getattr(o, "id", 0) or 0) for o in rows])
     try:
         day_offset = (datetime.date.fromisoformat(date_iso) - (today or get_today_kst())).days
     except ValueError:
         day_offset = 0
-    out: list[dict[str, Any]] = []
+    out = []
     for order in rows:
-        sd = _ensure_dict(getattr(order, "structured_data", None))
         order_id = int(getattr(order, "id", 0) or 0)
-        is_as_visit = order_id in as_id_set
-        is_as_only_visit = (
-            field_type == "as"
-            or (
-                field_type == "all"
-                and is_as_visit
-                and order_id not in cons_id_set
-            )
-        )
-        if field_type == "measure":
-            is_cons = False
-        elif field_type == "construction":
-            is_cons = True
-        elif field_type == "as":
-            is_cons = True
-        elif is_as_only_visit:
-            is_cons = True
-        else:
-            is_cons = order_id in cons_id_set
-        schedule_key = "as_visit" if is_as_only_visit else ("construction" if is_cons else "measurement")
-        sched = (sd.get("schedule") or {}).get(schedule_key) or {}
-        # 확정 대기 협력사 희망 시공일 — 시간은 희망 시간, 칩은 '확정 대기'(출고가는 달력 칸과 같이 싣는다)
-        request = (wish_day_request(sd, _stage_code_of(order, sd))
-                   if is_cons and not is_as_only_visit and getattr(order, "partner_org_id", None) else None)
-        if request:
-            sched = request
-        if is_as_only_visit:
-            state, label = ("ok", "")
-        elif request:
-            state, label = ("warn", "협력사 희망 · 확정 대기")
-        elif is_cons:
-            state, label = _construction_readiness(order, sd, day_offset=day_offset)
-        else:
-            state, label = _measure_readiness(order, sd)
-        parties = sd.get("parties") or {}
-        site = sd.get("site") or {}
-        time_text = str(sched.get("time") or "").strip() or None
-        amount = erp_shipping_price_from_structured(sd) if (is_cons and not is_as_only_visit) else None
-        cons_dates = cons_dates_of.get(order_id, []) if amount else []
-        amount_total = amount
-        if amount and len(cons_dates) > 1:
-            amount = split_price_by_day(amount, cons_dates, date_iso)  # 여러 날 시공 = 그날 몫만
-        out.append({
-            "id": order.id,
-            "name": (parties.get("customer") or {}).get("name") or "-",
-            "type": "AS" if is_as_only_visit else ("시공" if is_cons else "실측"),
-            "type_code": "as" if is_as_only_visit else ("construction" if is_cons else "measure"),
-            "time": time_text,
-            "time_group": _time_group(time_text),
-            "addr": site.get("address_full") or site.get("address_main") or "-",
-            "manager": manager_label_from_parties(parties) or getattr(order, "manager_name", None) or "-",
-            "phone": str((parties.get("customer") or {}).get("phone") or "").strip(),
-            "items_label": "" if (not is_cons and not is_as_only_visit) else items_label(sd),
-            "amount": amount,
-            "amount_label": man_label(amount),
-            # 여러 날 시공이면 '2일 나눔 · 전체 1,000만' (그날 몫만 합계에 들어간다)
-            "amount_split_label": (f"{len(cons_dates)}일 나눔 · 전체 {man_label(amount_total)}"
-                                   if amount and len(cons_dates) > 1 else ""),
-            "readiness_state": state,
-            "readiness_label": label,
-        })
+        kind = _kind_of(order_id, field_type, cons_ids, as_ids)
+        out.append(_field_row(order, kind, date_iso, day_offset, cons_dates_of.get(order_id, [])))
     out.sort(key=_field_ops_sort_key)
     return out
 

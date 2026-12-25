@@ -11,11 +11,10 @@ from foms.areas.board.service.calendar_colors import (
 )
 from foms.areas.board.service.calendar_colors import load_colors as load_calendar_colors
 from foms.areas.board.service.calendar_colors import save_colors as save_calendar_colors
-from foms.core.auth import login_required
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
-from foms.web.auth import log_access, role_required
 
-#: 달력 칸 색 기준을 바꿀 수 있는 역할(사용자 결정 2026-10-14: 관리자·팀장).
+#: 달력 칸 색 기준을 바꿀 수 있는 역할(관리자·팀장).
 CALENDAR_COLORS_EDIT_ROLES = ("ADMIN", "MANAGER")
 
 
@@ -25,7 +24,7 @@ def _can_edit_calendar_colors(user) -> bool:
 
 @login_required
 def erp_dashboard_calendar_colors_get():
-    """달력 칸 색 기준 + 버전(설정 시트가 열 때 읽는다). 근거 docs/specs/2026-10-14-mobile-calendar-amount-colors_SPEC.md"""
+    """달력 칸 색 기준 + 버전(설정 시트가 열 때 읽는다)."""
     db = get_db()
     return {
         'success': True,

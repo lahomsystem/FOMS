@@ -39,7 +39,7 @@ def _sched_any(kind: str, dates: list[str]):
 
 
 def _construction_on(dates: list[str]):
-    """시공 술어: 우리 시공일 + 확정 대기 협력사 희망 시공일(시공은 우리가 한다 — 사용자 결정 2026-10-28)."""
+    """시공 술어: 우리 시공일 + 확정 대기 협력사 희망 시공일(시공은 우리가 한다)."""
     return or_(_sched_any('construction', dates), partner_request_on(dates))
 
 
@@ -205,7 +205,7 @@ def _mine_open_count(base: Any, current_user: Any, *, base_is_mine: bool = False
     scoped = base.filter(or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(_DONE_CODES)))
     if base_is_mine:
         # base 가 이미 _apply_mine_only 로 내 담당만이다. 같은 mine 절을 또 걸면 범위(첫 mine 절 포함)가
-        # 갈래마다 복제돼 ADMIN(all 범위 16갈래)에서 4.4초가 걸렸다(2026-10-20 스테이징 실측, 결과는 같다).
+        # 갈래마다 복제돼 ADMIN(all 범위 16갈래)에서 4.4초가 걸렸다(결과는 같다).
         return int(scoped.count() or 0)
     return int(scoped.filter(mine_membership_clause(conds, scope_conds=[scoped.whereclause])).count() or 0)
 
@@ -219,6 +219,6 @@ def _apply_mine_only(base: Any, current_user: Any) -> Any:
         return base
     mine = base.filter(mine_membership_clause(conds, scope_conds=[base.whereclause]))
     # 타워는 이 base 로 질의 18개를 낸다. mine 절(도면 문서 전체 ILIKE 갈래 포함)을 매번 다시 풀면
-    # ADMIN 에서 mine 끔 대비 계산이 약 0.5초 늘었다(2026-10-21 스테이징) — 주문 번호를 한 번만 구한다.
+    # ADMIN 에서 mine 끔 대비 계산이 약 0.5초 늘었다 — 주문 번호를 한 번만 구한다.
     ids = [row[0] for row in mine.with_entities(Order.id).all()]
     return base.filter(Order.id.in_(ids)) if ids else base.filter(false())

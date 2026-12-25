@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import math
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from typing import Any, Iterable, Optional, Sequence
 
@@ -110,12 +112,11 @@ def week_slots(cells: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         kinds = c.get("wx_slots") if isinstance(c.get("wx_slots"), list) and len(c["wx_slots"]) == SLOTS_PER_DAY else [None] * SLOTS_PER_DAY
         for i in range(SLOTS_PER_DAY):
             # 칸 자료가 비면(오늘 지난 시간 등) 그 칸 종류(slots) → 없으면 하루 날씨 순으로 채운다
-            # (2026-10-15 운영: 15일 0~6시가 하루 대표 '부슬비'로 그려졌다 — 그 칸은 '맑음' 이었다)
             r = detail[i] if isinstance(detail[i], dict) else kinds[i]
             s = _slot(r, day) if day != "none" else {"k": "none", "lv": 0, "pop": None, "wind": None}
             if i in NIGHT_SLOTS and s["k"] == "drizzle" and s["lv"] <= 1:
                 # 밤(0~6·18~24시)의 약한 비는 그림에서도 구름으로 — 하루 대표 날씨(day_kind)와 같은 규칙.
-                # 2026-10-15 사용자: 16일은 자정 한 시간 2mm 뿐인데 날짜 칸 왼쪽에 빗방울이 보여 비 오는 날로 읽혔다.
+                # 자정에 잠깐 온 비로 빗방울을 그리면 그날이 비 오는 날로 읽힌다.
                 s = {"k": "cloud", "lv": 0, "pop": None, "wind": None}
             out.append(s)
     return out
@@ -137,7 +138,7 @@ def _x(i: float) -> float:
     return i * SLOT_W
 
 
-def _feather(uid: str, n: int, a: int, b: int, vw: float) -> str:
+def _feather(uid: str, n: int, a: int, b: int) -> str:
     """구간 양끝을 44 단위(약 10시간)에 걸쳐 서서히 사라지게 하는 마스크.
 
     알파 마스크(CSS .tl-m = mask-type: alpha)라 멈춤점은 투명도만 쓴다 — 색·영역 속성을 빼 전송 바이트를 줄였다(perf-gate).
@@ -149,13 +150,8 @@ def _feather(uid: str, n: int, a: int, b: int, vw: float) -> str:
             f'<mask id="{uid}m{n}" class="tl-m"><rect x="{x0:.0f}" width="{x1 - x0:.0f}" height="{VH}" fill="url(#{uid}f{n})"/></mask>')
 
 
-def _sky_key(s: dict[str, Any]) -> str:
-    # 밤 칸 남색은 뺐다 — 맑은 날 좌우(0~6시·18~24시)가 파랗게 보였다(사용자 2026-10-15: 맑음은 하루 전체가 맑게)
-    return s["k"]
-
-
 def _sky_stops(keys: Sequence[str]) -> list[tuple[float, str]]:
-    """바탕 하늘 멈춤점 — 같은 하늘 안은 한 색, 바뀌는 자리는 6시간 칸 3개(18시간)에 걸쳐 섞는다."""
+    """바탕 하늘 멈춤점 — 같은 하늘 안은 한 색, 바뀌는 자리는 6시간 칸 3개(18시간)에 걸쳐 섞는다. 밤도 낮과 같은 색이다."""
     total = len(keys) * SLOT_W
     out: list[tuple[float, str]] = []
     i = 0
@@ -198,6 +194,10 @@ def _wind_class(wind: Any) -> int:
 _RAIN_LV = {0: ("tlDrop", "tlDz", 17, 1.05, 6), 1: ("tlDrop", "tlDz", 11, 1.45, 8),
             2: ("tlStreak", "tlHv", 7, 1.0, 14), 3: ("tlStreak", "tlHv", 5, 1.2, 18)}
 _WIND_TILT = (0, 12, 24)
+#: 구름 크기를 돌려 쓰는 차례.
+_CLOUD_SIZES = (1.35, .9, 1.15, .75, 1.25, 1.0, .85)
+#: 눈 강도마다 눈송이 사이의 거리. -1 은 부슬눈.
+_SNOW_STEP = {-1: 10, 0: 9, 1: 7, 2: 5.5}
 
 
 def _spans(sl: Sequence[dict[str, Any]], a: int, b: int, key) -> list[tuple[int, int]]:
@@ -219,144 +219,235 @@ def _sun(cx: float, cy: float, scale: float) -> str:
             '<g class="up-spin"><use href="#tlRays"/></g><circle class="tl-breathe" r="30"/><use href="#tlSD"/></g>')
 
 
-def week_band_svg(cells: Sequence[dict[str, Any]], *, uid: str, now_index: Optional[float] = None,
-                  still: bool = False, past_days: int = 0) -> Markup:
-    """한 주 띠(이 달 날짜만) SVG. now_index: 지금 시각의 날 위치(1.5 = 둘째 날 정오), past_days: 앞쪽 지난 날 수."""
-    sl = week_slots(cells)
-    kinds = [s["k"] for s in sl]
-    vw = DAY_W * len(cells)
-    d: list[str] = []
-    body: list[str] = []
-    n = 0
-    sky = _sky_stops([_sky_key(s) for s in sl])
-    d.append(f'<linearGradient id="{uid}s" x1="0" x2="1" y1="0" y2="0">'
-             + "".join(f'<stop offset="{p:.4f}" class="tl-s-{k}"/>' for p, k in sky) + '</linearGradient>')
-    body.append(f'<rect width="{vw:.0f}" height="{VH}" fill="url(#{uid}s)"/>')
+def _sky(uid: str, sl: Sequence[dict[str, Any]], vw: float) -> tuple[str, str]:
+    """바탕 하늘의 정의와 그림."""
+    stops = "".join(f'<stop offset="{p:.4f}" class="tl-s-{k}"/>' for p, k in _sky_stops([s["k"] for s in sl]))
+    return (f'<linearGradient id="{uid}s" x1="0" x2="1" y1="0" y2="0">{stops}</linearGradient>',
+            f'<rect width="{vw:.0f}" height="{VH}" fill="url(#{uid}s)"/>')
 
-    # 해: 낮(6~18시) 칸이 맑음·구름조금인 날마다 그날 가운데에 하나 — 구름조금이 더 많으면 작게(구름 뒤로)
-    for day in range(len(cells)):
+
+def _suns(sl: Sequence[dict[str, Any]], days: int) -> list[str]:
+    """낮(6~18시)에 해가 나는 날마다 그날 가운데에 해 하나. 구름조금이 더 많으면 작게 그려 구름 뒤로 보낸다."""
+    out = []
+    for day in range(days):
         noon = sl[day * SLOTS_PER_DAY + 1: day * SLOTS_PER_DAY + 3]
         clear = [x for x in noon if x["k"] in ("sun", "partly")]
         if not clear:
             continue
         partly = sum(1 for x in clear if x["k"] == "partly") * 2 > len(clear)
         cx = day * DAY_W + DAY_W / 2 + 10
-        # 맑은 날이 이어지면 날마다 해가 뜬다 → 작게(.78) 위쪽에 두어 건수 숫자를 덜 가린다
-        body.append(_sun(cx, 56 if partly else 60, .62 if partly else .78))
+        # 맑은 날이 이어지면 날마다 해가 뜬다. 건수 숫자를 덜 가리게 작게 위쪽에 둔다.
+        out.append(_sun(cx, 56 if partly else 60, .62 if partly else .78))
+    return out
 
-    # 구름: 맑음이 아닌 구간 — 구름조금은 듬성듬성 옅게, 흐림·비·눈은 겹겹이(원근 3단)
-    sizes = (1.35, .9, 1.15, .75, 1.25, 1.0, .85)
+
+def _cloud_use(place: str, fill: str = "") -> str:
+    """구름 하나. `fill` 이 없으면 묶음의 색을 따른다."""
+    paint = f' fill="{fill}"' if fill else ""
+    return f'<use href="#tlCloud" transform="{place}"{paint}/>'
+
+
+def _near_clouds(sl: Sequence[dict[str, Any]], a: int, b: int, still: bool) -> tuple[str, str]:
+    """앞 층과 그 바로 뒤 층의 구름. 구름조금은 듬성듬성, 비가 올 때는 어둡게 그린다."""
+    front, back = [], []
+    x, j = _x(a) + 2, 0
+    while x < _x(b) - 8:
+        kind = sl[min(int(x // SLOT_W), len(sl) - 1)]["k"]
+        partly, dark = kind == "partly", kind in ("rain", "heavy")
+        sc = _CLOUD_SIZES[j % len(_CLOUD_SIZES)] * (.85 if partly else 1)
+        y = 58 + (j * 7) % 18
+        front.append(_cloud_use(f"translate({x:.0f} {y}) scale({sc:.1f})", "url(#tlClD)" if dark else ""))
+        if not partly and j % 2 == 0 and not still:  # 뒤 층은 하나 걸러 그리고, 멈춘 주에는 빼서 보내는 양을 줄인다.
+            back.append(_cloud_use(f"translate({x + 14:.0f} {y - 14}) scale({sc * 1.1:.1f})", "#9aa7bb" if dark else ""))
+        x += (36 if partly else 26) + (j * 11) % 14
+        j += 1
+    return "".join(front), "".join(back)
+
+
+def _far_clouds(sl: Sequence[dict[str, Any]], a: int, b: int, still: bool) -> str:
+    """가장 먼 층의 작은 구름. 멈춘 주와 구름조금인 칸에는 그리지 않는다."""
+    if still:
+        return ""
+    return "".join(
+        _cloud_use(f"translate({_x(a) + 8 + 40 * i:.0f} {44 + (i % 2) * 6}) scale(.6)")
+        for i in range(int((_x(b) - _x(a)) // 40) + 1)
+        if sl[min(a + int(i * 40 // SLOT_W), b - 1)]["k"] != "partly")
+
+
+def _clouds(uid: str, sl: Sequence[dict[str, Any]], numbers: Iterator[int], still: bool) -> list[tuple[str, str]]:
+    """맑지 않은 구간마다 구름 세 층의 정의와 그림."""
+    out = []
+    kinds = [s["k"] for s in sl]
     for a, b in runs(kinds, lambda k: k not in ("sun", "none")):
-        n += 1
-        d.append(_feather(uid, n, a, b, vw))
-        back, front = [], []
-        x, j = _x(a) + 2, 0
-        while x < _x(b) - 8:
-            s = sl[min(int(x // SLOT_W), len(sl) - 1)]
-            dark = s["k"] in ("rain", "heavy")
-            sc = sizes[j % len(sizes)] * (.85 if s["k"] == "partly" else 1)
-            y = 58 + (j * 7) % 18
-            front.append(f'<use href="#tlCloud" transform="translate({x:.0f} {y}) scale({sc:.1f})"{' fill="url(#tlClD)"' if dark else ""}/>')
-            if s["k"] != "partly" and j % 2 == 0 and not still:  # 뒤 층은 하나 걸러, 멈춘 주는 없이(전송 바이트)
-                back.append(f'<use href="#tlCloud" transform="translate({x + 14:.0f} {y - 14}) scale({sc * 1.1:.1f})"{' fill="#9aa7bb"' if dark else ""}/>')
-            x += (36 if s["k"] == "partly" else 26) + (j * 11) % 14
-            j += 1
-        far = "".join(f'<use href="#tlCloud" transform="translate({_x(a) + 8 + 40 * i:.0f} {44 + (i % 2) * 6}) scale(.6)"/>'
-                      for i in range(int((_x(b) - _x(a)) // 40) + 1) if not still and sl[min(a + int(i * 40 // SLOT_W), b - 1)]["k"] != "partly")
+        n = next(numbers)
+        front, back = _near_clouds(sl, a, b, still)
         edge = ""
         if a > 0 and kinds[a - 1] == "sun" and kinds[a] != "partly":
-            edge = f'<use href="#tlCloud" transform="translate({_x(a) - 6:.0f} 50) scale(1.7)" fill="url(#tlClD)" opacity=".75"/>'
-        # 같은 칠·투명도는 묶음에 한 번(전송 바이트, perf-gate 2026-10-15)
-        body.append(f'<g mask="url(#{uid}m{n})"><g class="up-far" fill="#fff" opacity=".6">{far}</g>'
-                    f'<g class="tl-drift2" fill="#fff" opacity=".55">{"".join(back)}</g>'
-                    f'{edge}<g class="up-near" fill="url(#tlCl)">{"".join(front)}</g></g>')
+            edge = (f'<use href="#tlCloud" transform="translate({_x(a) - 6:.0f} 50) scale(1.7)"'
+                    ' fill="url(#tlClD)" opacity=".75"/>')
+        # 같은 칠과 투명도는 묶음에 한 번만 적어 보내는 양을 줄인다.
+        out.append((_feather(uid, n, a, b), (
+            f'<g mask="url(#{uid}m{n})"><g class="up-far" fill="#fff" opacity=".6">{_far_clouds(sl, a, b, still)}</g>'
+            f'<g class="tl-drift2" fill="#fff" opacity=".55">{back}</g>'
+            f'{edge}<g class="up-near" fill="url(#tlCl)">{front}</g></g>')))
+    return out
 
-    # 비: 칸마다 강도대로(빗방울 수·크기·빠르기), 강수확률만큼 진하게, 바람만큼 눕힌다. 보통 비부터 땅에 튀고, 강한 비엔 번개.
-    for a, b in runs(kinds, lambda k: k in RAIN):
-        n += 1
-        d.append(_feather(uid, n, a, b, vw))
+
+def _veil(a: int, b: int, fill: str, opacity: float) -> str:
+    """비나 눈이 오는 구간에 덮는 옅은 막."""
+    return (f'<rect class="up-veil" x="{_x(a) - FEATHER_OUT:.1f}" width="{_x(b) - _x(a) + 2 * FEATHER_OUT:.1f}"'
+            f' height="{VH}" fill="url(#{fill})" opacity="{opacity:.2f}"/>')
+
+
+def _faded(drawing: str, pop: Any) -> str:
+    """강수확률만큼 옅게 한 그림."""
+    op = _pop_opacity(pop)
+    return f'<g opacity="{op}">{drawing}</g>' if op < 1 else drawing
+
+
+def _in_three(start: float, end: float, step: float, draw: Callable[[float, int], str]) -> list[tuple[int, str]]:
+    """`start` 부터 `end` 까지 `step` 마다 하나씩 그려 세 묶음으로 나눈다. 묶음마다 움직이는 때가 다르다.
+
+    Returns:
+        (묶음 번호, 그림) 목록. 빈 묶음은 뺀다.
+    """
+    groups: list[list[str]] = [[], [], []]
+    x, j = start, 0
+    while x < end:
+        groups[j % 3].append(draw(x, j))
+        x += step
+        j += 1
+    return [(p, "".join(group)) for p, group in enumerate(groups) if group]
+
+
+def _rain_span(s: dict[str, Any], i0: int, i1: int) -> str:
+    """강도 · 바람 · 강수확률이 같은 칸들의 빗방울."""
+    shape, grad, step, sc, tilt = _RAIN_LV[max(0, min(3, s["lv"]))]
+    wc = _wind_class(s["wind"])
+    rot = tilt + _WIND_TILT[wc]
+
+    def drop(x: float, j: int) -> str:
+        y = 112 + ((i0 * 5 + j) * 37) % 60
+        return f'<use href="#{shape}" transform="translate({x:.0f} {y}) rotate({rot}) scale({sc})"/>'
+
+    drops = "".join(
+        f'<g class="tl-r{s["lv"]} tl-w{wc} tl-p{p}" fill="url(#{grad})">{group}</g>'
+        for p, group in _in_three(_x(i0) + 3 + (i0 % 2) * 4, _x(i1) + 2, step, drop))
+    if s["lv"] < 2:
+        return drops
+    far = "".join(
+        f'<use href="#{shape}" transform="translate({_x(i0) + 5 + 8.3 * q:.0f} {100 + ((i0 + q) * 23) % 70})'
+        f' rotate({rot - 4}) scale(.6)"/>' for q in range(3 * (i1 - i0)))
+    splashes = "".join(
+        f'<use href="#tlSplash" class="tl-splash tl-p{q % 2}" x="{_x(i0) + 4 + 12.5 * q:.0f}" y="180"/>'
+        for q in range(2 * (i1 - i0)))
+    return f'<g class="up-rainfar" fill="url(#{grad})" opacity=".6">{far}</g>{drops}{splashes}'
+
+
+def _lightning(a: int, b: int) -> str:
+    """강한 비 구간 가운데의 번개."""
+    bx = (_x(a) + _x(b)) / 2
+    return (f'<ellipse class="tl-flash" cx="{bx:.1f}" cy="70" rx="40" ry="18" fill="url(#tlLit)"/>'
+            f'<path class="tl-flash" d="M{bx:.1f} 82l-8 22h7l-4 18 14-26h-7l5-14z" fill="#ffe14d"/>')
+
+
+def _rains(uid: str, sl: Sequence[dict[str, Any]], numbers: Iterator[int]) -> list[tuple[str, str]]:
+    """비 구간마다 정의와 그림. 강도대로 굵고 촘촘하게, 강수확률만큼 진하게, 바람만큼 눕혀 그린다."""
+    out = []
+    for a, b in runs([s["k"] for s in sl], lambda k: k in RAIN):
+        n = next(numbers)
         top = max(s["lv"] for s in sl[a:b])
-        veil = f'<rect class="up-veil" x="{_x(a) - FEATHER_OUT:.1f}" width="{_x(b) - _x(a) + 2 * FEATHER_OUT:.1f}" height="{VH}" fill="url(#tlVeil)" opacity="{.55 + .15 * top:.2f}"/>'
-        parts = [veil]
-        # 강도·바람·강수확률이 같은 이웃 칸은 한 묶음으로 그린다(칸마다 묶음을 만들면 전송 바이트가 크다 — perf-gate)
-        for i0, i1 in _spans(sl, a, b, lambda s: (s["lv"], _wind_class(s["wind"]), _pop_opacity(s["pop"]))):
-            s = sl[i0]
-            shape, grad, step, sc, tilt = _RAIN_LV[max(0, min(3, s["lv"]))]
-            wc = _wind_class(s["wind"])
-            rot = tilt + _WIND_TILT[wc]
-            groups: list[list[str]] = [[], [], []]
-            x, j = _x(i0) + 3 + (i0 % 2) * 4, 0
-            while x < _x(i1) + 2:
-                y = 112 + ((i0 * 5 + j) * 37) % 60
-                groups[j % 3].append(f'<use href="#{shape}" transform="translate({x:.0f} {y}) rotate({rot}) scale({sc})"/>')
-                x += step
-                j += 1
-            drops = "".join(f'<g class="tl-r{s["lv"]} tl-w{wc} tl-p{p}" fill="url(#{grad})">{"".join(gr)}</g>' for p, gr in enumerate(groups) if gr)
-            if s["lv"] >= 2:
-                n_far = 3 * (i1 - i0)
-                drops = (f'<g class="up-rainfar" fill="url(#{grad})" opacity=".6">' + "".join(
-                    f'<use href="#{shape}" transform="translate({_x(i0) + 5 + 8.3 * q:.0f} {100 + ((i0 + q) * 23) % 70}) rotate({rot - 4}) scale(.6)"/>'
-                    for q in range(n_far)) + '</g>' + drops)
-                drops += "".join(f'<use href="#tlSplash" class="tl-splash tl-p{q % 2}" x="{_x(i0) + 4 + 12.5 * q:.0f}" y="180"/>'
-                                 for q in range(2 * (i1 - i0)))
-            op = _pop_opacity(s["pop"])
-            parts.append(f'<g opacity="{op}">{drops}</g>' if op < 1 else drops)
+        parts = [_veil(a, b, "tlVeil", .55 + .15 * top)]
+        # 똑같이 그릴 이웃 칸은 한 묶음으로 그린다. 칸마다 묶으면 보내는 양이 커진다.
+        parts += [_faded(_rain_span(sl[i0], i0, i1), sl[i0]["pop"]) for i0, i1 in _spans(
+            sl, a, b, lambda s: (s["lv"], _wind_class(s["wind"]), _pop_opacity(s["pop"])))]
         if top >= 3:
-            bx = (_x(a) + _x(b)) / 2
-            parts.append(f'<ellipse class="tl-flash" cx="{bx:.1f}" cy="70" rx="40" ry="18" fill="url(#tlLit)"/>'
-                         f'<path class="tl-flash" d="M{bx:.1f} 82l-8 22h7l-4 18 14-26h-7l5-14z" fill="#ffe14d"/>')
-        body.append(f'<g mask="url(#{uid}m{n})">{"".join(parts)}</g>')
+            parts.append(_lightning(a, b))
+        out.append((_feather(uid, n, a, b), f'<g mask="url(#{uid}m{n})">{"".join(parts)}</g>'))
+    return out
 
-    # 눈: 비처럼 진하게(사용자 2026-10-15 — 흰 눈이 옅은 하늘에 묻혀 안 보였다). 굵은 남색 테두리 결정 · 차가운 막 ·
-    # 강도대로 촘촘·크게 — 부슬눈은 굵은 점, 보통 눈은 결정, 강한 눈은 더 촘촘한 큰 결정이 바람에 날린다.
-    for a, b in runs(kinds, lambda k: k in SNOW):
-        n += 1
-        d.append(_feather(uid, n, a, b, vw))
+
+def _snow_level(s: dict[str, Any]) -> int:
+    """눈의 강도. 부슬눈은 -1."""
+    return s["lv"] if s["k"] == "snow" else -1
+
+
+def _snow_span(s: dict[str, Any], i0: int, i1: int) -> str:
+    """강도와 강수확률이 같은 칸들의 눈송이. 부슬눈은 굵은 점, 그 위는 결정이다."""
+    lv = _snow_level(s)
+
+    def flake(x: float, j: int) -> str:
+        y = 106 + ((i0 * 3 + j) * 29) % 68
+        if lv < 0:
+            return f'<circle cx="{x:.0f}" cy="{y}" r="{3.6 if j % 3 else 4.6}"/>'
+        sc = (1.15 if j % 3 else 1.5) * (1.15 if lv >= 2 else 1)
+        return f'<use href="#tlFlakeB" transform="translate({x:.0f} {y}) scale({sc:.2f})"/>'
+
+    far = "".join(f'<circle cx="{_x(i0) + 3 + 6 * q:.0f}" cy="{92 + ((i0 + q) * 19) % 84}" r="1.9"/>'
+                  for q in range(4 * (i1 - i0)))
+    cls = "up-blow" if lv >= 2 else "up-sn"
+    dots = ' fill="#fff" stroke="#3d63a8" stroke-width="1.6"' if lv < 0 else ""
+    flakes = "".join(
+        f'<g class="{cls} tl-p{p}"{dots}>{group}</g>'
+        for p, group in _in_three(_x(i0) + 3 + (i0 % 2) * 3, _x(i1) + 2, _SNOW_STEP[max(-1, min(2, lv))], flake))
+    return f'<g class="up-specks" fill="#fff" stroke="#5b7fbe" stroke-width=".9">{far}</g>{flakes}'
+
+
+def _snows(uid: str, sl: Sequence[dict[str, Any]], numbers: Iterator[int]) -> list[tuple[str, str]]:
+    """눈 구간마다 정의와 그림. 흰 눈이 옅은 하늘에 묻히지 않게 남색 테두리와 차가운 막을 함께 그린다."""
+    out = []
+    for a, b in runs([s["k"] for s in sl], lambda k: k in SNOW):
+        n = next(numbers)
         top = max((s["lv"] if s["k"] == "snow" else 0) for s in sl[a:b])
-        parts = [f'<rect class="up-veil" x="{_x(a) - FEATHER_OUT:.1f}" width="{_x(b) - _x(a) + 2 * FEATHER_OUT:.1f}" height="{VH}" fill="url(#tlSnowVeil)" opacity="{.75 + .12 * top:.2f}"/>']
-        for i0, i1 in _spans(sl, a, b, lambda s: (s["lv"] if s["k"] == "snow" else -1, _pop_opacity(s["pop"]))):
-            s = sl[i0]
-            lv = s["lv"] if s["k"] == "snow" else -1  # -1 = 부슬눈
-            step = {-1: 10, 0: 9, 1: 7, 2: 5.5}[max(-1, min(2, lv))]
-            groups: list[list[str]] = [[], [], []]
-            x, j = _x(i0) + 3 + (i0 % 2) * 3, 0
-            while x < _x(i1) + 2:
-                y = 106 + ((i0 * 3 + j) * 29) % 68
-                if lv >= 0:
-                    sc = (1.15 if j % 3 else 1.5) * (1.15 if lv >= 2 else 1)
-                    groups[j % 3].append(f'<use href="#tlFlakeB" transform="translate({x:.0f} {y}) scale({sc:.2f})"/>')
-                else:
-                    groups[j % 3].append(f'<circle cx="{x:.0f}" cy="{y}" r="{3.6 if j % 3 else 4.6}"/>')
-                x += step
-                j += 1
-            far = "".join(f'<circle cx="{_x(i0) + 3 + 6 * q:.0f}" cy="{92 + ((i0 + q) * 19) % 84}" r="1.9"/>' for q in range(4 * (i1 - i0)))
-            cls = "up-blow" if lv >= 2 else "up-sn"
-            dots = ' fill="#fff" stroke="#3d63a8" stroke-width="1.6"' if lv < 0 else ""
-            flakes = "".join(f'<g class="{cls} tl-p{p}"{dots}>{"".join(gr)}</g>' for p, gr in enumerate(groups) if gr)
-            g = f'<g class="up-specks" fill="#fff" stroke="#5b7fbe" stroke-width=".9">{far}</g>{flakes}'
-            op = _pop_opacity(s["pop"])
-            parts.append(f'<g opacity="{op}">{g}</g>' if op < 1 else g)
-        body.append(f'<g mask="url(#{uid}m{n})">{"".join(parts)}</g>')
+        parts = [_veil(a, b, "tlSnowVeil", .75 + .12 * top)]
+        parts += [_faded(_snow_span(sl[i0], i0, i1), sl[i0]["pop"]) for i0, i1 in _spans(
+            sl, a, b, lambda s: (_snow_level(s), _pop_opacity(s["pop"])))]
+        out.append((_feather(uid, n, a, b), f'<g mask="url(#{uid}m{n})">{"".join(parts)}</g>'))
+    return out
 
+
+def _past_cover(uid: str, days: int, past_days: int) -> tuple[str, str]:
+    """지난 날을 흐리게 덮는 막의 정의와 그림. 일부만 지난 주에서는 오늘 0시 바로 앞에서 걷힌다."""
+    vw, px = DAY_W * days, min(past_days, days) * DAY_W
+    if px >= vw:
+        return "", f'<rect class="tl-past" width="{vw:.0f}" height="{VH}"/>'
+    return (f'<linearGradient id="{uid}p" gradientUnits="userSpaceOnUse" x1="{px - 12:.0f}" x2="{px + 4:.0f}">'
+            '<stop class="tl-pv"/><stop offset="1" class="tl-pv" stop-opacity="0"/></linearGradient>',
+            f'<rect class="tl-past is-part" width="{px + 4:.0f}" height="{VH}" fill="url(#{uid}p)"/>')
+
+
+def _now_line(now_index: float) -> str:
+    """지금 시각을 가리키는 빨간 줄."""
+    nx = now_index * DAY_W
+    return (f'<g class="tl-now"><line x1="{nx:.1f}" x2="{nx:.1f}" y1="42" y2="96" stroke="#ff3b30" stroke-width="1"'
+            ' stroke-linecap="round" opacity=".7"/>'
+            f'<circle cx="{nx:.1f}" cy="42" r="2.6" fill="#ff3b30"/>'
+            f'<circle class="up-pulse" cx="{nx:.1f}" cy="42" r="2.6" fill="none" stroke="#ff3b30" stroke-width="1.2"/></g>')
+
+
+def week_band_svg(cells: Sequence[dict[str, Any]], *, uid: str, now_index: Optional[float] = None,
+                  still: bool = False, past_days: int = 0) -> Markup:
+    """한 주의 날씨 띠 그림.
+
+    Args:
+        cells: 그 주에서 이 달에 드는 날짜 칸들.
+        uid: 한 화면에 띠가 여럿이라 정의 이름이 겹치지 않게 붙이는 글자.
+        now_index: 지금 시각의 자리. 둘째 날 정오면 1.5. 이 주에 오늘이 없으면 None.
+        still: 움직이지 않는 그림으로 그린다.
+        past_days: 앞쪽에서 이미 지난 날의 수.
+    """
+    sl, days = week_slots(cells), len(cells)
+    vw = DAY_W * days
+    numbers = itertools.count(1)
+    layers = [_sky(uid, sl, vw), *(("", sun) for sun in _suns(sl, days)), *_clouds(uid, sl, numbers, still),
+              *_rains(uid, sl, numbers), *_snows(uid, sl, numbers)]
     if past_days > 0:
-        # 지난 날 흐리게: 바탕색(.tl-past = 화면 바탕 색, 투명도 .5) 막을 덮는다. 일부만 지난 주는 오늘 0시 직전에
-        # 짧게 걷히는 두 멈춤점 그라데이션 — 하늘 멈춤점을 복사하지 않아 전송 바이트가 작다(perf-gate 2026-10-15).
-        px = min(past_days, len(cells)) * DAY_W
-        if px >= vw:
-            body.append(f'<rect class="tl-past" width="{vw:.0f}" height="{VH}"/>')
-        else:
-            d.append(f'<linearGradient id="{uid}p" gradientUnits="userSpaceOnUse" x1="{px - 12:.0f}" x2="{px + 4:.0f}">'
-                     '<stop class="tl-pv"/><stop offset="1" class="tl-pv" stop-opacity="0"/></linearGradient>')
-            body.append(f'<rect class="tl-past is-part" width="{px + 4:.0f}" height="{VH}" fill="url(#{uid}p)"/>')
-
-    if now_index is not None and 0 <= now_index <= len(cells):
-        nx = now_index * DAY_W
-        body.append(f'<g class="tl-now"><line x1="{nx:.1f}" x2="{nx:.1f}" y1="42" y2="96" stroke="#ff3b30" stroke-width="1" stroke-linecap="round" opacity=".7"/>'
-                    f'<circle cx="{nx:.1f}" cy="42" r="2.6" fill="#ff3b30"/>'
-                    f'<circle class="up-pulse" cx="{nx:.1f}" cy="42" r="2.6" fill="none" stroke="#ff3b30" stroke-width="1.2"/></g>')
+        layers.append(_past_cover(uid, days, past_days))
+    if now_index is not None and 0 <= now_index <= days:
+        layers.append(("", _now_line(now_index)))
     cls = "tl-svg is-still" if still else "tl-svg"
     return Markup(f'<svg class="{cls}" viewBox="0 0 {vw:.0f} {VH}" preserveAspectRatio="none">'
-                  f'<defs>{"".join(d)}</defs>{"".join(body)}</svg>')
+                  f'<defs>{"".join(d for d, _ in layers)}</defs>{"".join(b for _, b in layers)}</svg>')
 
 
 def wx_timeline_band(cells: Sequence[dict[str, Any]], uid: str) -> Markup:

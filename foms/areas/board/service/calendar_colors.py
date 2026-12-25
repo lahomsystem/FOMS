@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import copy
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.board.queries.calendar_colors import _row
 from foms.areas.board.schemas.calendar_colors import (
     CALENDAR_COLORS_KEY,
     DEFAULT_COLORS,
@@ -16,7 +13,7 @@ from foms.areas.board.schemas.calendar_colors import (
     CalendarColorsConflict,
     CalendarColorsError,
 )
-from models import SystemSetting
+from foms.core.settings import SettingConflictError, read_setting, setting_version, write_setting
 
 
 def _threshold(value: Any) -> tuple[Optional[int], str]:
@@ -69,16 +66,15 @@ def load_colors(session: Session) -> dict[str, Any]:
     기본값을 DB 에 미리 심지 않는다(반품 거부 상용구와 같은 이유: 손대지 않은 상태와
     끈 상태를 구분하려면 '행 없음'이 기본값이어야 한다).
     """
-    row = _row(session)
+    stored = read_setting(session, CALENDAR_COLORS_KEY)
     # 저장 경로가 검증하므로 깨진 값은 손으로 넣은 것뿐 — 그때는 기본값으로 그린다.
-    cleaned, _error = _clean(row.setting_value) if row is not None else (None, "")
+    cleaned = _clean(stored)[0] if stored else None
     return cleaned if cleaned is not None else dict(DEFAULT_COLORS)
 
 
 def colors_version(session: Session) -> int:
     """낙관적 잠금 버전(저장 행이 없으면 0 — 화면이 그 값을 그대로 되보낸다)."""
-    row = _row(session)
-    return int(getattr(row, "version", 0) or 0) if row is not None else 0
+    return setting_version(session, CALENDAR_COLORS_KEY)
 
 
 def save_colors(session: Session, *, value: Any, if_match_version: Optional[int]) -> dict[str, Any]:
@@ -98,29 +94,14 @@ def save_colors(session: Session, *, value: Any, if_match_version: Optional[int]
         CalendarColorsConflict: 버전 불일치.
     """
     cleaned = sanitize_colors(value)
-    row = _row(session, for_update=True)
-    current = int(getattr(row, "version", 0) or 0) if row is not None else 0
-    if if_match_version is None or int(if_match_version) != current:
+    try:
+        # 버전 없이 온 저장은 어떤 버전과도 맞지 않는 -1 로 견줘 늘 거절한다.
+        expected = -1 if if_match_version is None else int(if_match_version)
+        write_setting(session, CALENDAR_COLORS_KEY, cleaned, expected_version=expected)
+    except SettingConflictError as exc:
         raise CalendarColorsConflict(
-            "다른 사람이 먼저 바꿨어요. 새로 불러올게요.", current_version=current)
-
-    if row is None:
-        row = SystemSetting(
-            setting_key=CALENDAR_COLORS_KEY,
-            setting_value=copy.deepcopy(cleaned),
-            description="모바일 홈 달력 시공 금액별 칸 색 기준(전역 공유, 관리자·팀장 수정)",
-            version=1,
-        )
-        session.add(row)
-        next_version = 1
-    else:
-        # JSONB 는 통째로 갈아 끼우고 flag_modified 를 붙인다(프로젝트 규약).
-        row.setting_value = copy.deepcopy(cleaned)
-        flag_modified(row, "setting_value")
-        next_version = current + 1
-        row.version = next_version
-    session.flush()
-    return {"colors": cleaned, "version": next_version}
+            "다른 사람이 먼저 바꿨어요. 새로 불러올게요.", current_version=exc.current_version) from exc
+    return {"colors": cleaned, "version": colors_version(session)}
 
 
 def tone_for(amount_won: int | None, colors: dict[str, Any]) -> str:

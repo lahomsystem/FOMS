@@ -6,7 +6,7 @@ from typing import Any
 
 CALENDAR_COLORS_KEY = "mobile_calendar_amount_colors"
 
-#: 저장된 값이 없을 때 쓰는 기준(사용자 예시 2026-10-14: 2,500만 노랑 · 3,000만 분홍).
+#: 저장된 값이 없을 때 쓰는 기준(2,500만 노랑 · 3,000만 분홍).
 DEFAULT_COLORS: dict[str, Any] = {"enabled": True, "yellow_from": 2500, "pink_from": 3000}
 
 #: 입력 상한(만 원) — 10억. 하루 시공 출고가가 이를 넘는 일은 없다.
