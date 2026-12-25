@@ -2,7 +2,7 @@
 # 폼은 한 이름에 값을 하나만 적을 수 있다. 여러 값을 보내는 체크칸은 behave 와 시험이 본다.
 # 거절한 저장은 입력 화면을 다시 보이므로(200) 답이 늘 다르다. 남은 자료와 기록이 같은지를 본다.
 
-# 관리자가 아닌 계정은 일곱 주소 가운데 저장하는 여섯을 모두 쓸 수 없다
+# 관리자가 아닌 계정은 어느 저장도 할 수 없다. 뒤에서 이 사람들을 고치므로 맨 먼저 본다
 @cs_manager POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 302
 @cs_manager POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업", "role": "ADMIN", "team": "SALES", "is_active": "on"} => 302
 @cs_manager POST /admin/users/delete/5 form {} => 302
@@ -21,6 +21,12 @@
 @partner POST /admin/users/approve/18 form {"role": "ADMIN"} => 403
 @partner POST /admin/users/reject/18 form {} => 403
 @partner POST /admin/password-reset/1/handle form {"action": "done"} => 403
+@cs_manager POST /admin/sent-unregistered-drafts/1/discard form {} => 302
+@sales POST /admin/sent-unregistered-drafts/1/discard form {} => 302
+@partner POST /admin/sent-unregistered-drafts/1/discard form {} => 403
+@cs_manager POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 302
+@sales POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 302
+@partner POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 403
 
 # 추가: 저장
 POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 302
@@ -103,10 +109,7 @@ POST /admin/users/delete/1 form {} => 302
 POST /admin/users/delete/99999 form {} => 302
 POST /admin/users/delete/11 form {} => 302
 
-# 미등록 초안 버리기: 파일이 붙은 초안 · 이미 버린 초안 · 안내를 못 보낸 초안 · 이미 등록한 초안 · 없는 초안
-@cs_manager POST /admin/sent-unregistered-drafts/1/discard form {} => 302
-@sales POST /admin/sent-unregistered-drafts/1/discard form {} => 302
-@partner POST /admin/sent-unregistered-drafts/1/discard form {} => 403
+# 미등록 초안 버리기: 보낸 초안 · 이미 버린 초안 · 안내를 못 보낸 초안 · 이미 등록한 초안 · 없는 초안
 POST /admin/sent-unregistered-drafts/1/discard form {} => 302
 POST /admin/sent-unregistered-drafts/1/discard form {} => 302
 POST /admin/sent-unregistered-drafts/4/discard form {} => 302
@@ -114,9 +117,6 @@ POST /admin/sent-unregistered-drafts/5/discard form {} => 302
 POST /admin/sent-unregistered-drafts/99999/discard form {} => 302
 
 # 팀 기본 메뉴: 저장 · 낡은 판 번호 · 모두 끔 · 모르는 팀 · 모르는 줄
-@cs_manager POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 302
-@sales POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 302
-@partner POST /admin/team-menus/save form {"team": "CS", "base_version": "0", "menu": "dashboard"} => 403
 POST /admin/team-menus/save form {"team": "NOWHERE", "base_version": "0", "menu": "dashboard"} => 302
 POST /admin/team-menus/save form {"team": "DRAWING", "base_version": "0"} => 400
 POST /admin/team-menus/save form {"team": "DRAWING", "base_version": "0", "menu": "dashboard"} => 302

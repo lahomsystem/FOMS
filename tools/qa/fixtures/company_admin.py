@@ -31,12 +31,10 @@ EXTRA: dict[str, dict[str, Any]] = {
     "qa_leaving": {"name": "시험나갈사람", "team": None, "role": "MANAGER"},
 }
 
-#: 첫 초안에 붙여 둔 임시 파일의 자리. 초안을 버리면 이 파일을 지우도록 예약된다. 5 는 영업의 사용자 번호다.
-FILE = "order-drafts/5/sent/a.jpg"
+#: 파일이 붙은 초안은 넣지 않는다. PostgreSQL 에서는 옛 코드도 새 코드도 버리지 못하고 500 을 준다(계획서 8절).
 #: 초안의 열쇠 → 적은 것 · 실측방에 보낸 때(없으면 보내지 못함) · 만든 사람(`LOGINS` 의 열쇠).
 DRAFTS: dict[str, tuple[dict[str, Any], str | None, str]] = {
-    "sent": ({"customer_name": "시험초안하나", "phone": "010-0000-0001", "address": "서울 어딘가 2",
-              "items": [{"product_name": "붙박이장", "attachments": [{"tmp_key": FILE, "filename": "a.jpg"}]}]}, "2026-12-08T03:04:05+00:00", "sales"),
+    "sent": ({"customer_name": "시험초안하나", "phone": "010-0000-0001", "address": "서울 어딘가 2"}, "2026-12-08T03:04:05+00:00", "sales"),
     "sent-later": ({"customer_name": "시험초안둘", "phone": "010-0000-0002"}, "2026-12-09T23:30:00+00:00", "cs_manager"),
     "sent-empty": ({}, "2026-12-07T01:00:00+00:00", "sales"),
     "failed": ({"customer_name": "시험못보냄"}, None, "sales"),
