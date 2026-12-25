@@ -7,7 +7,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Hashable
 from typing import Any
 
-from flask import g, has_request_context
+from flask import has_request_context, request
 
 from foms.core.company import company_id
 from foms.core.threads import Lock
@@ -39,6 +39,10 @@ class TimedMemo[Value]:
         self._keep(key, value, time.monotonic(), self._times_forgotten)
 
     def forget(self, key: Hashable) -> None:
+        """이 프로세스에서만 잊는다(`forget_company` 도 같다).
+
+        웹 서버는 프로세스가 둘이라, 다른 쪽은 시간이 다 될 때까지(math.inf 면 서버를 다시 켤 때까지) 옛 값을 준다.
+        """
         with self._lock:
             self._times_forgotten += 1
             self._kept.pop((company_id.get(), key), None)
@@ -70,11 +74,17 @@ class TimedMemo[Value]:
                     self._kept.popitem(last=False)
 
 
-def once_per_request[Value](name: Hashable, compute: Callable[[], Value]) -> Value:
-    """요청 하나에서 한 번만 계산한다. 요청이 없는 긴 작업에서는 낡은 값이 남지 않게 매번 계산한다."""
+def once_per_request[Value](name: str, compute: Callable[[], Value]) -> Value:
+    """요청 하나에서 한 번만 계산한다. 요청이 없는 긴 작업에서는 낡은 값이 남지 않게 매번 계산한다.
+
+    모든 구역이 이름을 함께 쓰니 ``"구역.이름"`` 꼴로 적는다.
+    """
+    if not all(name.partition(".")):
+        raise ValueError(f"이름은 '구역.이름' 꼴로 적는다: {name!r}")
     if not has_request_context():
         return compute()
-    kept, full = g.setdefault("_once_per_request", {}), (company_id.get(), name)
+    # g 는 바깥에 앱 문맥이 열려 있으면 다음 요청까지 이어지므로 요청마다 새로 생기는 environ 에 담는다.
+    kept, full = request.environ.setdefault("foms.once_per_request", {}), (company_id.get(), name)
     if full not in kept:
         kept[full] = compute()
     return kept[full]

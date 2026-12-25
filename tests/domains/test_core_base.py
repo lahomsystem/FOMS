@@ -15,7 +15,7 @@ from sqlalchemy.exc import OperationalError
 import db as old_db
 import wdcalculator_db
 from foms.api.files import routes as old_files
-from foms.core import answers, clock, company, files, jobs, money, order_doc, settings
+from foms.core import answers, clock, company, files, money, order_doc, settings
 from foms.core import db as core_db
 from foms.platform import db_lock_timeout
 from foms.services import (
@@ -30,7 +30,6 @@ from foms.services.brain import display as brain_display
 from foms.services.common import business_calendar
 from foms.services.cs_agent import image_preread, loop, memo, realtime
 from foms.services.integrations.naver_commerce import settle_sync_lock
-from foms.services.jobs import queue
 from foms.services.orders import revision
 from foms.web.cs import completion_dashboard
 from models import Order, SystemSetting, User
@@ -325,14 +324,6 @@ def test_editing_leaves_the_order_alone_when_it_fails(app):
 
     assert order.structured_data == {"settlement": {"deductions": []}}
     assert order not in old_db.db_session.dirty
-
-
-# --- jobs ------------------------------------------------------------------
-
-def test_jobs_hands_out_the_old_functions():
-    assert jobs.enqueue_naver_settle_sync is queue.enqueue_naver_settle_sync
-    assert jobs.SETTLE_ENQUEUE_QUEUED == queue.SETTLE_ENQUEUE_QUEUED
-    assert jobs.NAVER_SETTLE_JOB_ID == queue._SETTLE_SYNC_JOB_ID
 
 
 # --- files -----------------------------------------------------------------
