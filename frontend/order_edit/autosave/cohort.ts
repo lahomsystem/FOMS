@@ -1,35 +1,25 @@
-/** 창 너비가 바뀌어도 쓰던 값을 잃지 않게 한다. */
+/**
+ * 태블릿을 돌려 PC 폼과 모바일 폼의 경계를 넘을 때 쓰던 값을 잃지 않게 한다.
+ * 고친 것이 없으면 새로 고쳐 맞는 폼을 받고, 있으면 지금 폼을 그대로 두고 저장한 뒤에 바꾼다.
+ */
+import { ask } from '../../shell/hub';
 
-// Byte-identical to the CSS SSOT gate (foms-detail-hero.css / foms-form-field.css
-// / foms-shell.css) and to the inline bootstrap. Divergence styles-but-removes a
-// surface (P1-27: 1024 coarse portrait).
+/** 모바일 폼을 쓰는 너비. 화면 CSS 와 주문서 틀의 스크립트가 쓰는 조건과 한 글자도 다르면 안 된다. 다르면 남은 폼이 모양 없이 보인다. */
 const GATE =
   '(max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))';
 
-const mql = window.matchMedia(GATE);
+const mobileWidth = (): MediaQueryList => window.matchMedia(GATE);
+
+/** 저장할 때까지 지금 폼을 그대로 두기로 했는가. */
 let frozen = false;
 
-/**
- * Whether the ERP order form has unsaved edits, via the autosave SSOT.
- * Missing autosave (should not happen on the edit surface) is treated as clean.
- * @returns {boolean}
- */
-function isDirtyNow() {
-  const autosave = window.fomsErpAutosave;
-  return !!(
-    autosave &&
-    typeof autosave.isDirty === 'function' &&
-    autosave.isDirty()
-  );
+/** 저장하지 않은 수정이 있는가. 저절로 저장하기가 없으면 없는 것으로 본다. */
+function isDirtyNow(): boolean {
+  return !!ask<{ isDirty?: () => boolean }>('fomsErpAutosave')?.isDirty?.();
 }
 
-/**
- * Insert a single non-dismissable banner telling the user their edits are kept
- * and a save will switch layouts. No close button by design — the layout
- * mismatch persists until the form is saved.
- * @returns {void}
- */
-function showFreezeBanner() {
+/** 쓰던 내용은 그대로이고 저장하면 화면이 바뀐다고 알린다. 저장할 때까지 폼이 화면과 맞지 않으므로 닫는 단추를 두지 않는다. */
+function showFreezeBanner(): void {
   if (document.getElementById('erp-cohort-freeze-banner')) {
     return;
   }
@@ -49,33 +39,26 @@ function showFreezeBanner() {
   host.insertBefore(banner, host.firstChild);
 }
 
-/**
- * Handle a gate-boundary flip (device rotation).
- * @returns {void}
- */
-function onCohortChange() {
+/** 화면을 돌려 경계를 넘었을 때 부른다. 화면 자판이 올라온 것으로는 불리지 않는다. */
+function onCohortChange(): void {
   if (frozen) {
     return;
   }
   if (isDirtyNow()) {
-    // Dirty: freeze the current cohort, keep inputs, warn. No auto-reload.
     frozen = true;
     document.documentElement.classList.add('foms-erp-cohort-frozen');
     showFreezeBanner();
     return;
   }
-  // Pristine: reload so the server re-renders the correct surface (sections
-  // intact, exactly one form). The inline bootstrap drops the other on load.
   window.location.reload();
 }
 
 export function startOrderCohort(): void {
-  if (window.__ERP_COHORT_CTRL_BOUND) {
+  if ((window as { __ERP_COHORT_CTRL_BOUND?: boolean }).__ERP_COHORT_CTRL_BOUND) {
     return;
   }
 
-  // Only arm where the responsive ERP order surfaces actually ship. The inline
-  // bootstrap has by now dropped one of the two; either presence means cohort.
+  // 두 폼을 함께 싣는 주문서에서만 지켜본다. 이때는 이미 하나만 남아 있다.
   if (
     !document.getElementById('erp-order-form-legacy') &&
     !document.getElementById('erp-order-form-mobile')
@@ -83,16 +66,16 @@ export function startOrderCohort(): void {
     return;
   }
 
-  window.__ERP_COHORT_CTRL_BOUND = true;
+  (window as { __ERP_COHORT_CTRL_BOUND?: boolean }).__ERP_COHORT_CTRL_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
 
-  if (typeof mql.addEventListener === 'function') {
-    mql.addEventListener('change', onCohortChange);
-  } else if (typeof mql.addListener === 'function') {
-    // Safari < 14 fallback.
-    mql.addListener(onCohortChange);
+  const width = mobileWidth();
+  if (typeof width.addEventListener === 'function') {
+    width.addEventListener('change', onCohortChange);
+  } else {
+    // 사파리 14 보다 낮은 판에는 이것만 있다.
+    (width as MediaQueryList).addListener?.(onCohortChange);
   }
 
-  // A frozen form applies its new cohort only on the next load, after a save.
   document.addEventListener('erp:order-saved', function () {
     if (frozen) {
       window.location.reload();
