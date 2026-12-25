@@ -183,6 +183,9 @@ def test_focus_order_with_mine_forced(screen: Screen, staff: Any, monkeypatch: p
     screen.draw = False
     assert [bool(_open(screen, f"focus_order={number}", staff.me)["rows"]) for number in numbers] == [True, False]
     assert built == [1, 1, 1, 0, 0, 0]
+    for module in (old, new):
+        monkeypatch.setattr(module, "erp_mine_only_from_request", lambda _request: False)
+    assert [bool(_open(screen, f"focus_order={number}", staff.me)["rows"]) for number in numbers] == [True, True]
 
 
 # ---- 캐시 ------------------------------------------------------------------------------------------------

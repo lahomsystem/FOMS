@@ -12,13 +12,10 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.web.drawing.workbench import (
-    _build_handoff_thread,
-    _history_event_at_text,
-    _resolve_construction_date_display,
-)
+from foms.web.drawing.workbench import _resolve_construction_date_display
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.drawing_detail_paths import _build_handoff_thread, _history_event_at_text
 from tests.support.drawing_workbench_paths import resolve_row_image_list
 
 

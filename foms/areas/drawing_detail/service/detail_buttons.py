@@ -50,19 +50,14 @@ def _detail_button_permissions(
     is_drawing_participant = bool(
         current_user and is_drawing_workbench_participant(current_user, order)
     )
-    # 액션바 4버튼 상호배타 노출: 전달/전달취소=도면팀+관리자, 수정요청/수령확정=영업측+관리자(도면팀 제외).
-    # is_drawing_team(정확히 team=='DRAWING' 리터럴 비교)은 is_drawing_workbench_participant
-    # (워크벤치 접근 참여자 판정, 배정된 비도면팀 직원도 True인 더 넓은 개념)와 별개 축이다.
+    # 전달 · 전달 취소는 도면팀과 관리자, 수정 요청 · 수정 요청 취소는 영업과 관리자의 단추다.
+    # 도면 작업 참여자는 도면팀이 아니어도 담당으로 적힌 직원까지 넣는 더 넓은 말이라 따로 본다.
     is_admin = bool(current_user and current_user.role == 'ADMIN')
     is_drawing_team = bool(
         current_user and (getattr(current_user, 'team', None) or '').strip() == 'DRAWING'
     )
-    # 전달 버튼 = 서버 전달 권한과 같은 술어(관리자 · 지정 도면 담당).
-    # 담당 아닌 도면팀은 버튼 대신 "담당자만 전달할 수 있어요" 한 줄.
-    # 생산·시공 단계는 도면팀 누구나 · 관리자(전달 API 와 같은 술어).
-    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나.
+    # 전달을 받는 주소와 같은 잣대를 쓴다. 담당이 아닌 도면팀에게는 단추 대신 "담당자만 전달할 수 있어요" 한 줄을 보인다.
     can_transfer = can_send_drawing(current_user, order)
-    # 전달 취소 표시는 도면팀+관리자로 한정(아래 최종 게이트) — 전달 버튼과 별개 축.
     is_transfer_authorized_team = bool(is_admin or is_drawing_team)
     show_transfer_assignee_only_hint = bool(is_drawing_team and not is_admin and not can_transfer)
     transfer_gated_by_revision_checklist = bool(
@@ -72,20 +67,18 @@ def _detail_button_permissions(
     can_open_transfer = bool(can_transfer and not transfer_gated_by_revision_checklist)
     can_toggle_revision_check = is_drawing_participant
     sales_side = is_sales_side(current_user, order, s_data)
-    # 수정요청/수령확정=영업측 전용(도면팀에는 안 보임). 관리자는 예외로 무조건 통과.
     can_request_revision = sales_side
     # 고객컨펌 완료는 도면팀도 모든 주문에서 한다(서버 판정과 같은 잣대).
     can_confirm_receipt = bool(
         (sales_side or is_drawing_team) and drawing_status == 'TRANSFERRED'
     )
-    # 수정요청 취소=영업측 전용(전달취소의 대칭축). 상태 게이트(RETURNED)는 템플릿에서 처리.
+    # 수정 요청을 받은 상태일 때만 보이는 것은 템플릿이 가린다.
     can_cancel_revision_request = sales_side
-    # 전달취소는 표시상 도면팀+관리자로 한정 — self-cancel 레거시 분기(by_user_id 일치)가
-    # 팀 무관하게 통과시키던 문제를 최종 게이트로 봉합(과거 데이터 호환은 위 분기가 유지).
-    # 서버(cancel-transfer)는 TRANSFERRED 에서만 받는다 — 수정요청(RETURNED)·확정(CONFIRMED)
-    # 에서 버튼을 그리면 누르는 순간 400 이다. PC·모바일 두 표면이 이 값 하나만 본다.
+    # 전달한 본인이라도 도면팀이나 관리자가 아니면 보이지 않는다.
+    # 서버는 전달한 상태에서만 취소를 받으므로, 다른 상태에서 단추를 보이면 눌러도 거절된다.
     can_cancel_transfer = bool(
-        _may_cancel_transfer(current_user, latest_transfer, can_transfer) and is_transfer_authorized_team and drawing_status == 'TRANSFERRED'
+        _may_cancel_transfer(current_user, latest_transfer, can_transfer)
+        and is_transfer_authorized_team and drawing_status == 'TRANSFERRED'
     )
     return DetailButtons(
         is_drawing_participant, is_admin, can_transfer, show_transfer_assignee_only_hint,

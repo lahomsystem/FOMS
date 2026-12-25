@@ -1,0 +1,38 @@
+{
+ "foms/web/drawing/workbench.py:erp_drawing_workbench_detail": {
+  "why": "긴 함수를 요청 카드 · 머리 · 휴대폰 화면 · 주문 변경 · 카드 · 보는 사람 · 보내기 묶음으로 나누고 조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_build_handoff_thread": {
+  "why": "긴 함수에서 붙는 쪽 · 바뀐 줄 다듬기 · 말풍선 하나 만들기를 떼어 냈다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_build_detail_history": {
+  "why": "말풍선과 똑같이 적혀 있던 일 이름 표를 _ACTION_LABELS 하나로 모았다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_history_file_names": {
+  "why": "깊이를 줄이려고 이름이 있는 파일 고르기를 한 줄로 떼었다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_detail_button_permissions": {
+  "why": "긴 함수에서 전달을 취소할 수 있는 사람 가리기를 떼고, 답에 이름을 붙였다(DetailButtons)",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/api/erp_orders_blueprint.py:api_upload_blueprint": {
+  "why": "멈췄을 때 답하는 줄을 _upload_failed 하나로 모으고 조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_stops_in_the_middle_are_the_same"
+ },
+ "foms/api/erp_orders_blueprint.py:api_blueprint_complete": {
+  "why": "멈췄을 때 답하는 줄을 _upload_failed 하나로 모으고 조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_stops_in_the_middle_are_the_same"
+ },
+ "foms/api/erp_orders_blueprint.py:api_get_blueprint": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_finishing_the_first_upload_is_the_same"
+ },
+ "foms/api/erp_orders_blueprint.py:api_delete_blueprint": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_replacing_and_deleting_are_the_same"
+ }
+}

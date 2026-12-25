@@ -21,7 +21,6 @@ import pytest
 from sqlalchemy import event as sa_event
 from sqlalchemy.dialects import postgresql
 
-import foms.web.drawing.workbench as workbench_routes
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import now_utc_naive
@@ -39,6 +38,7 @@ from tests.support.drawing_fix_workbench_seed import (
     sd_of,
     start_construction,
 )
+from tests.support import drawing_detail_paths
 from tests.support.drawing_workbench_paths import (
     _production_flagged_filter,
     build_production_tab_filter,
@@ -378,6 +378,6 @@ def test_detail_query_cost_is_one_for_production_and_zero_otherwise(client, draw
               "DRAWING": make_order(stage="DRAWING", status="PENDING", cdate=day(5))}
     login(client, drawer)
     with_panel = {stage: count(oid) for stage, oid in orders.items()}
-    monkeypatch.setattr(workbench_routes, "fix_progress_view", lambda *a, **k: None)
+    monkeypatch.setattr(*drawing_detail_paths.patch_target("detail_fix_progress"), lambda *a, **k: None)
     without = {stage: count(oid) for stage, oid in orders.items()}
     assert {stage: with_panel[stage] - without[stage] for stage in orders} == {"PRODUCTION": 1, "CONSTRUCTION": 0, "DRAWING": 0}

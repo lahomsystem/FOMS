@@ -9,6 +9,10 @@
 - 코드를 나눴다(service/detail_{desk,buttons,requests,order_change,cards}). 편집 스크립트 /tmp/r19-d1-edit.py · edit2.py(이미 돌림)
 - 남은 것: 견주는 시험, 자리표, 옛 시험 두 갈래, 틀린 사본, by_hand
 - 견주는 시험 tests/areas/drawing_detail/test_same_page.py 작성(65개 중 58 통과, 실패는 시험 쪽 손질 중)
+- 견주는 시험 94개 통과(test_same_page · test_same_blueprint). 다음: 자리표 drawing_detail_paths.py 와 옛 시험, 틀린 사본, by_hand
+- 자리표 drawing_detail_paths.py 만들고 옛 시험 11개를 돌림. 두 갈래 시험 도는 중: /tmp/r19-d1-old.txt · new.txt
+- by_hand /tmp/r19-d1-by_hand.json, 바꾼 표 /tmp/r19-d1-tables/{R19-m0,R19-d1}.json
+- 틀린 사본: 고친 함수 840곳만(/tmp/r19-d1-wrong.json), 도구 /tmp/r19-d1-fast.py, 결과 /tmp/r19-d1-w-*.txt
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -29,6 +33,7 @@
 - 한 것: 전달 함수 나누기, 옛 시험 자리 맞추기, 견주는 시험(transfer_sides.py · test_same_transfer.py · _fixed · _parts · _direct · _odd), /tmp/r19-h1-by_hand.json. 사본은 늘 돌아가는 상태다.
 - 돌린 것: drawing_handoff 목록 옛 995 passed · 새 971 passed(PG 24개는 따로 24 passed), 도면 구역 시험 1398 + 1851 passed.
 - 남은 것: 틀린 사본에서 놓친 자리(/tmp/r19-h1-w-three.txt)만 새 시험으로 다시 돌리기, 마지막 확인(ruff · clean_area · 길이 시험), 보고.
+- 새 시험 test_same_transfer_rules.py 더함(작은 함수 바로 견주기 · AS 로 넘긴 값). 놓친 자리 다시 돌리는 중: /tmp/r19-h1-w-five.txt
 
 ## 작업 h1 — 도면 전달(perform_drawing_transfer 430줄) 나누기
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-h1`. npm 은 필요 없다.
@@ -52,6 +57,7 @@
 - 놓친 자리 다시 확인, 옛 시험 두 갈래 마지막 확인, APP_OK, 보고.
 - 견주는 시험을 더 채움(이름 · AS 전달 · 걸린 시간 · 처음 적은 제품). 놓친 자리는 /tmp/r19-r1-w-again.json 으로 다시 본다.
 - 마지막 확인 도는 중: /tmp/r19-r1-last-{old,new}.txt(옛 시험 두 갈래), /tmp/r19-r1-ba.txt(before_after), /tmp/r19-r1-wo-{page,a2}.txt
+- by_hand 다섯 줄 더함(모두 열셋). 사본의 R19-r1.by_hand.json 에도 합침.
 
 ## 작업 r1 — 작업실 목록 화면 주소와 보드 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r1`. npm 은 필요 없다.

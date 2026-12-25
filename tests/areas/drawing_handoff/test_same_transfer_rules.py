@@ -15,11 +15,12 @@ from flask import session
 import foms.api.drawing.erp_orders_drawing as old
 import foms.areas.drawing_handoff.routes.transfer as new_routes
 import foms.areas.drawing_handoff.service.transfer_hotfix as new_hotfix
+import foms.areas.drawing_handoff.service.transfer_job as new_job
 import foms.areas.drawing_handoff.service.transfer_plan as new_plan
 import foms.services.orders.drawing_transfer_plan as old_plan
 from foms.services.notifications import remake_notice
-from tests.areas.drawing_handoff.transfer_sides import crew, drawn_order, transfer  # noqa: F401 — 준비물
-from tests.support.drawing_fix_transfer_seed import seed_pending
+from tests.areas.drawing_handoff.transfer_sides import crew, drawn_order, sheets, transfer  # noqa: F401 — 준비물
+from tests.support.drawing_fix_transfer_seed import key, put_mark, seed_pending
 
 
 def _drawings(pick: random.Random, *, odd: bool) -> list[Any]:
@@ -132,3 +133,19 @@ def test_after_service_values(
         new_routes.api_order_transfer_drawing.__wrapped__(oid)
     assert given == [(oid, drawer_id, note.get("note", ""), {
         "if_match": headers.get("If-Match"), "idempotency_key": headers.get("Idempotency-Key")})]
+
+
+@pytest.mark.parametrize("raw,wanted", [
+    (None, {}), ("", {}), (7, {}), ([], {}), ("{망가짐", {}), ('{"drawing_status": "PENDING"}', {"drawing_status": "PENDING"})])
+def test_document_kept_as_text(raw: Any, wanted: dict[str, Any]) -> None:
+    """옛 함수 한가운데 있던 갈래라 따로 부를 수 없어 답을 적어 두었다."""
+    assert new_job.read_document(SimpleNamespace(structured_data=raw)) == wanted
+
+
+@pytest.mark.parametrize("stage,status", [("DRAWING", "PENDING"), ("CONFIRM", "TRANSFERRED"), ("CONFIRM", "CONFIRMED")])
+def test_factory_work_left_on_earlier_stage(transfer: Any, crew: Any, stage: str, status: str) -> None:
+    """공장이 손댄 뒤 앞 단계로 돌아온 주문은 공장에 되묻지 않고 보낸다."""
+    oid = drawn_order(status, crew.drawer, stage=stage, sheets=2)
+    put_mark(oid, key(oid, "s0"), "edge", "DONE", name="김철수", sheet_id="s0")
+    seen = transfer.send(crew.drawer, oid, {"files": sheets(oid, "s0"), "mode": "APPEND", "sheet_factories": "글자"})
+    assert seen["answer"][0][0] == 200, seen["answer"]

@@ -5,7 +5,7 @@
 """
 from pathlib import Path
 
-from foms.web.drawing.workbench import _event_target_files
+from tests.support.drawing_detail_paths import _event_target_files
 
 FILES = [
     {'key': 'orders/5600/drawing_wizard/exports/a.png', 'filename': '도면_장익중_5600_몰딩 여닫이.png'},
@@ -48,7 +48,7 @@ def test_template_uses_chip_in_timeline_and_request_card():
 
 def test_replaced_target_uses_history_name_and_stored_number():
     """수정본으로 교체되어 지금 목록에 없는 옛 판도 이름·그림을 보여 준다(운영 #5600 실측)."""
-    from foms.web.drawing.workbench import _history_file_names
+    from tests.support.drawing_detail_paths import _history_file_names
     old_key = 'orders/5600/drawing_wizard/exports/old_bottega.png'
     history = [
         {'action': 'TRANSFER', 'files': [FILES[0], {'key': old_key, 'filename': '도면_장익중_5600_보테가 슬라이딩.png'}]},
@@ -64,7 +64,7 @@ def test_replaced_target_uses_history_name_and_stored_number():
 
 
 def test_mobile_thread_shows_target_name():
-    from foms.web.drawing.workbench import _target_files_text
+    from tests.support.drawing_detail_paths import _target_files_text
     event = {'target_files': [{'no': 2, 'name': '보테가 슬라이딩', 'view_url': ''}]}
     assert _target_files_text(event, [2]) == '2번 · 보테가 슬라이딩'
     assert _target_files_text({}, [2]) == '2번 대상'

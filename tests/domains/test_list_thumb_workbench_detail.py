@@ -24,7 +24,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.files.list_thumb import list_thumb_url
-from foms.web.drawing.workbench import _build_handoff_files
+from tests.support.drawing_detail_paths import _build_handoff_files
 from models import Order, OrderAttachment, User
 from tests.support import drawing_workbench_paths as workbench_paths
 

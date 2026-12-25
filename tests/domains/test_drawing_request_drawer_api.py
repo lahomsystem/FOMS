@@ -374,7 +374,7 @@ def test_open_url_carries_factory_request_id_only_for_factory_rows():
 
 def test_sales_and_partner_rows_open_their_own_request_card():
     """영업 · 협력사 요청 줄은 작업실 상세의 이력 열쇠를 ``&event_id=`` 로 싣는다 — 작업실이 만드는 열쇠와 글자까지 같아야 그 카드로 간다."""
-    from foms.web.drawing.workbench import _build_detail_history
+    from tests.support.drawing_detail_paths import _build_detail_history
     from tests.support.drawing_workbench_paths import _open_url, _sales_requests
 
     history = [

@@ -10,7 +10,7 @@ from __future__ import annotations
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.orders.blueprint_projection import (
+from tests.support.drawing_detail_paths import (
     apply_blueprint_backfill,
     classify_blueprint_scalar,
     clear_current_blueprint,

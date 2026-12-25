@@ -14,7 +14,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.web.drawing.workbench import _build_order_change_line
+from tests.support.drawing_detail_paths import _build_order_change_line
 from models import Order, User
 from tests.support.drawing_mobile_render import render_full as _render_full
 

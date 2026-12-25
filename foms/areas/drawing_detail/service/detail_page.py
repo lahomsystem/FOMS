@@ -26,19 +26,19 @@ _DRAWING_IMAGE_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '
 
 
 def _is_drawing_image(filename: str) -> bool:
-    """Return True when a drawing filename can be previewed as an image."""
+    """그림으로 미리 볼 수 있는 파일 이름인지."""
     return (filename or '').lower().endswith(_DRAWING_IMAGE_EXTENSIONS)
 
 
 def _drawing_file_key(file_obj: Any, index: int) -> str:
-    """Resolve a stable drawing file key for URL/query selection."""
+    """도면을 가리킬 때 쓰는 key. 없으면 순번으로 만든다."""
     if isinstance(file_obj, Mapping):
         return str(file_obj.get('key') or f'drawing-{index + 1}')
     return f'drawing-{index + 1}'
 
 
 def _event_target_numbers(event: Mapping[str, Any]) -> list[int]:
-    """Normalize drawing target numbers from transfer/revision history events."""
+    """기록이 가리키는 도면 번호. 1 보다 작거나 못 읽는 것은 뺀다."""
     raw = event.get('target_drawing_numbers') or event.get('replace_target_numbers') or []
     if not isinstance(raw, list):
         raw = [raw]
@@ -76,7 +76,7 @@ def _history_event_after(left: Mapping[str, Any], right: Mapping[str, Any]) -> b
 
 
 def _build_handoff_viewer_files(handoff_files: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Build the GlobalImageViewer payload for the mobile handoff detail viewer.
+    """휴대폰 화면의 그림 뷰어에 넘길 도면 목록을 만든다.
 
     도면이 여러 장이면 뷰어가 좌우로 넘어가야 하므로(실측 이미지와 동일), 선택된 한 장이
     아니라 같은 주문의 도면 전체를 넘긴다. 순서는 `mobile_handoff_files` 와 같아서
@@ -164,7 +164,7 @@ def _event_target_files(
 def _revision_reference_files(order_id: int | None, files: Any) -> tuple[list[dict[str, Any]], int]:
     """수정요청 참고 파일 중 이 주문 도면 창구 경로의 것만 열람 행으로 만든다.
 
-    판정 정본은 :func:`~foms.services.orders.drawing_revision_files.revision_reference_display_rows`
+    가리는 일은 :func:`~foms.services.orders.drawing_revision_files.revision_reference_display_rows`
     (수정요청 저장과 같은 ``is_revision_reference_key``)다. 이력의 저장 URL 은 쓰지 않는다.
 
     Returns:

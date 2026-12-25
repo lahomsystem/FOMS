@@ -11,10 +11,10 @@ import re
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
-import foms.web.drawing.workbench as workbench_mod
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, User
+from tests.support.drawing_detail_paths import patch_target
 
 
 def bar_items(items, slots=None):
@@ -75,7 +75,9 @@ def make_order(drafter_id: int, *, status: str = "TRANSFERRED", files: int = 2, 
 def inject(monkeypatch, *, cs: dict | None = None, thread=None) -> None:
     """상세 ctx 를 직접 채운다 — customer_send 를 덮고, 필요하면 스레드 항목을 고친다."""
     # 한 테스트에서 여러 번 불러도 겹겹이 감싸지 않는다 — 늘 원래 함수를 부른다.
-    real = getattr(workbench_mod.render_template, "_s3_real", workbench_mod.render_template)
+    module, name = patch_target("detail_render")
+    now = getattr(module, name)
+    real = getattr(now, "_s3_real", now)
 
     def fake(template_name, **ctx):
         if cs is not None and "customer_send" in ctx:
@@ -87,7 +89,7 @@ def inject(monkeypatch, *, cs: dict | None = None, thread=None) -> None:
         return real(template_name, **ctx)
 
     fake._s3_real = real
-    monkeypatch.setattr(workbench_mod, "render_template", fake)
+    monkeypatch.setattr(module, name, fake)
 
 
 def fetch_page(client, monkeypatch, who: dict, oid: int, query: str = "") -> BeautifulSoup:

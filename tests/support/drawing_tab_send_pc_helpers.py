@@ -10,11 +10,12 @@ from functools import partial
 
 from bs4 import BeautifulSoup
 
-import foms.web.drawing.workbench as workbench_module
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import drawing_customer_send as cs_module
 from models import Order
+from tests.support import drawing_detail_paths
+from tests.support.drawing_detail_paths import patch_target
 from tests.support.users import create_user
 
 SALES_NAME = "영업담당S2"
@@ -64,7 +65,8 @@ def _bar(*keys: str, tone: dict | None = None) -> list[dict]:
 
 def _inject(monkeypatch, cs: dict | None = None, ctx_patch=None) -> None:
     """상세 라우트가 렌더 직전에 만든 ctx 의 customer_send 를 덮어쓴다(판정은 S1 몫 — 모양만 본다)."""
-    real = workbench_module.render_template
+    module, name = patch_target("detail_render")
+    real = getattr(module, name)
 
     def fake(template_name, **ctx):
         if template_name in ("drawing/workbench_detail.html", "drawing/workbench_detail_fragment.html"):
@@ -77,7 +79,7 @@ def _inject(monkeypatch, cs: dict | None = None, ctx_patch=None) -> None:
                 ctx_patch(ctx)
         return real(template_name, **ctx)
 
-    monkeypatch.setattr(workbench_module, "render_template", fake)
+    monkeypatch.setattr(module, name, fake)
 
 
 def _page(client, who: dict, order_id: int) -> BeautifulSoup:
@@ -111,4 +113,4 @@ def make_people() -> dict:
 
 # S1 연결 판정: S1 의 상세 라우트는 ``from ...drawing_customer_send_view import build_customer_send_view`` 로 이 이름을
 # workbench 모듈에 들인다. S1a(뼈대)만 있으면 이 이름이 없다 — 모듈 존재가 아니라 실제로 쓰는지를 본다.
-S1_MERGED = callable(getattr(workbench_module, "build_customer_send_view", None))
+S1_MERGED = callable(drawing_detail_paths.build_customer_send_view)

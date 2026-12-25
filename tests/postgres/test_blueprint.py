@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.orders.blueprint_projection import (
+from tests.support.drawing_detail_paths import (
     apply_blueprint_backfill,
     clear_current_blueprint,
     get_current_blueprint,
