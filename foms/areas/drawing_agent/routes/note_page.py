@@ -17,5 +17,5 @@ def erp_drawing_agent_note():
     """AI 도면팀원 노트 — 노트가 아직 없으면 안내만."""
     book = agent_notes.load_book(get_db())
     notes = [note_view(n) for n in reversed(book['notes'][-SHOW_NOTES:])]
-    return render_template('drawing/agent_note.html', notes=notes,
+    return render_template('drawing_agent/agent_note.html', notes=notes,
                            can_answer=can_answer(getattr(g, 'current_user', None)), choice_text=CHOICE_TEXT)

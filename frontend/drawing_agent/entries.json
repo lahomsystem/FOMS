@@ -1,0 +1,4 @@
+{
+  "screens": { "drawing-agent-note": "note/main.ts" },
+  "styles": { "drawing-agent-note.css": "note/note.css" }
+}

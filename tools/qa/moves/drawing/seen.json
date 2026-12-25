@@ -1627,20 +1627,19 @@
     "foms/services/drawing_agent_notes.py:week_title → foms/areas/drawing_agent/service/notes.py:week_title": {"old": "b027d04bafc9ea6d", "new": "b027d04bafc9ea6d", "verdict": "같음"},
     "foms/services/drawing_wizard_part_memory.py:TEST_ORDER_PREFIX → foms/areas/drawing_wizard/service/part_memory.py:TEST_ORDER_PREFIX": {"old": "66d0d6457bd98313", "new": "66d0d6457bd98313", "verdict": "같음", "beside": true},
     "foms/services/drawing_wizard_part_memory.py:real_orders → foms/areas/drawing_wizard/service/part_memory.py:real_orders": {"old": "416281861540ecc3", "new": "416281861540ecc3", "verdict": "주석만 다름", "beside": true},
-    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
     "foms/web/drawing/agent_note.py:CHOICE_TEXT → foms/areas/drawing_agent/service/note_page.py:CHOICE_TEXT": {"old": "c5fba0c38243b844", "new": "c5fba0c38243b844", "verdict": "같음"},
     "foms/web/drawing/agent_note.py:RULE_TEXT → foms/areas/drawing_agent/service/note_page.py:RULE_TEXT": {"old": "d96d788c63dae1c5", "new": "d96d788c63dae1c5", "verdict": "같음"},
     "foms/web/drawing/agent_note.py:SHOW_NOTES → foms/areas/drawing_agent/routes/note_page.py:SHOW_NOTES": {"old": "d4e3626f69349034", "new": "d4e3626f69349034", "verdict": "같음"},
     "foms/web/drawing/agent_note.py:_side_view → foms/areas/drawing_agent/service/note_page.py:_side_view": {"old": "a2f53df565c217bf", "new": "a2f53df565c217bf", "verdict": "같음"},
     "foms/web/drawing/agent_note.py:can_answer → foms/areas/drawing_agent/service/note_page.py:can_answer": {"old": "f0c85bd202ff96e9", "new": "f0c85bd202ff96e9", "verdict": "같음"},
-    "foms/web/drawing/agent_note.py:erp_drawing_agent_note → foms/areas/drawing_agent/routes/note_page.py:erp_drawing_agent_note": {"old": "241a770c17c66025", "new": "43518d18381d72e1", "verdict": "표대로만 다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/agent-note')"},
+    "foms/web/drawing/agent_note.py:erp_drawing_agent_note → foms/areas/drawing_agent/routes/note_page.py:erp_drawing_agent_note": {"old": "241a770c17c66025", "new": "c1021bcd46a350b5", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/agent-note')"},
     "foms/web/drawing/agent_note.py:note_view → foms/areas/drawing_agent/service/note_page.py:note_view": {"old": "06ea3379fdf9f989", "new": "06ea3379fdf9f989", "verdict": "같음"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/drawing_agent.py": "d51ddd5df0bc4e1c",
     "foms/areas/drawing_agent/routes/agent.py": "ac6329906cccaa3b",
-    "foms/areas/drawing_agent/routes/note_page.py": "063bbc906a951372",
+    "foms/areas/drawing_agent/routes/note_page.py": "d1716a2143e91d76",
     "foms/areas/drawing_agent/service/account.py": "d963ee9429cc5955",
     "foms/areas/drawing_agent/service/digest.py": "3f6a01534eb5ca27",
     "foms/areas/drawing_agent/service/note_page.py": "9c668343857c56f1",
@@ -1665,6 +1664,24 @@
    },
    "rest": {},
    "text": "0435e4c828b4be82"
+  },
+  "R19-g2": {
+   "pairs": {
+    "static/js/drawing/agent-note.js:answer → frontend/drawing_agent/note/main.ts:answer": {"old": "bc87b8eebb77d85b", "new": "8f35892ada9c2fbf", "verdict": "다름"},
+    "static/js/drawing/agent-note.js:busy → frontend/drawing_agent/note/main.ts:busy": {"old": "89b8fd7a779c09b4", "new": "ac144e6bddb12807", "verdict": "다름"},
+    "static/js/drawing/agent-note.js:buttons → frontend/drawing_agent/note/main.ts:buttons": {"old": "58e6865dc2cf5b32", "new": "ed81dc288a0845a4", "verdict": "다름"},
+    "static/js/drawing/agent-note.js:fail → frontend/drawing_agent/note/main.ts:fail": {"old": "45bfca34ded70a67", "new": "447d30a9ae2156d8", "verdict": "선언만 다름"},
+    "static/js/drawing/agent-note.js:paint → frontend/drawing_agent/note/main.ts:paint": {"old": "51b7821f62f3abc0", "new": "183463d3ce9e7c1b", "verdict": "다름"},
+    "static/js/drawing/agent-note.js:root → frontend/drawing_agent/note/main.ts:root": {"old": "f5b6a766042269fe", "new": "", "verdict": "없어짐"}
+   },
+   "reads": {
+    "frontend/drawing_agent/note/main.ts": "ad28b8b9b8d00d72",
+    "static/js/drawing/agent-note.js": "47851c1b4525a3b9"
+   },
+   "rest": {
+    "static/js/drawing/agent-note.js": "1039efe4bf924562"
+   },
+   "text": "adf63b4bb1a54094"
   },
   "R19-h1": {
    "pairs": {
@@ -3896,7 +3913,7 @@
     "foms/web/drawing/agent_note.py:SHOW_NOTES → foms/areas/drawing_agent/routes/note_page.py:SHOW_NOTES": {"old": "d4e3626f69349034", "new": "d4e3626f69349034", "verdict": "같음"},
     "foms/web/drawing/agent_note.py:_side_view → foms/areas/drawing_agent/service/note_page.py:_side_view": {"old": "a2f53df565c217bf", "new": "a2f53df565c217bf", "verdict": "같음"},
     "foms/web/drawing/agent_note.py:can_answer → foms/areas/drawing_agent/service/note_page.py:can_answer": {"old": "f0c85bd202ff96e9", "new": "f0c85bd202ff96e9", "verdict": "같음"},
-    "foms/web/drawing/agent_note.py:erp_drawing_agent_note → foms/areas/drawing_agent/routes/note_page.py:erp_drawing_agent_note": {"old": "241a770c17c66025", "new": "43518d18381d72e1", "verdict": "표대로만 다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/agent-note')"},
+    "foms/web/drawing/agent_note.py:erp_drawing_agent_note → foms/areas/drawing_agent/routes/note_page.py:erp_drawing_agent_note": {"old": "241a770c17c66025", "new": "c1021bcd46a350b5", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/agent-note')"},
     "foms/web/drawing/agent_note.py:note_view → foms/areas/drawing_agent/service/note_page.py:note_view": {"old": "06ea3379fdf9f989", "new": "06ea3379fdf9f989", "verdict": "같음"},
     "foms/web/drawing/tablet_sheet.py:SHEET_TRANSFER_BLOCKED_TEXT → foms/areas/drawing_workbench/service/tablet_sheet.py:SHEET_TRANSFER_BLOCKED_TEXT": {"old": "306bbe93025730a7", "new": "306bbe93025730a7", "verdict": "같음"},
     "foms/web/drawing/tablet_sheet.py:_build_version_timeline → foms/areas/drawing_workbench/service/tablet_sheet.py:_build_version_timeline": {"old": "08d816be05596acc", "new": "08d816be05596acc", "verdict": "같음"},
@@ -4026,7 +4043,7 @@
     "foms/api/files/routes.py": "79dd2b11e96185de",
     "foms/api/notifications/__init__.py": "19bbdd466aae17b2",
     "foms/areas/drawing_agent/routes/agent.py": "ac6329906cccaa3b",
-    "foms/areas/drawing_agent/routes/note_page.py": "063bbc906a951372",
+    "foms/areas/drawing_agent/routes/note_page.py": "d1716a2143e91d76",
     "foms/areas/drawing_agent/service/account.py": "d963ee9429cc5955",
     "foms/areas/drawing_agent/service/digest.py": "3f6a01534eb5ca27",
     "foms/areas/drawing_agent/service/note_page.py": "9c668343857c56f1",

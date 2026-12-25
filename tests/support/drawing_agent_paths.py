@@ -22,8 +22,8 @@ _CODE = {
 _PATCHES: dict[str, tuple[str, str]] = {}
 
 _FILES = {
-    # static 아래 경로. 새 화면이 아직 없어 새 자리는 비워 둔다.
-    "NOTE_SCRIPT": ("js/drawing/agent-note.js", ""),
+    # static 폴더에서부터 적은 길
+    "NOTE_SCRIPT": ("js/drawing/agent-note.js", "../frontend/drawing_agent/note/main.ts"),
 }
 
 _TABLE = AreaPaths("drawing_agent", _CODE, _PATCHES, _FILES)

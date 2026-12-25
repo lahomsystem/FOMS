@@ -1,6 +1,6 @@
 """AI 도면팀원 구역(노트 화면 · 답하기 · 학습 요약)에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 코드를 지울 때 함께 지운다.
 
-새 코드도 옛 틀로 똑같은 화면을 그린다. 그래서 `new_mark` 에 적을 글이 없고, 새 코드가 돌았는지는 `--must-run` 이 본다.
+노트 화면만 제 스크립트를 싣는다. 답하기와 학습 요약은 화면이 없어, 새 코드가 돌았는지는 `--must-run` 이 본다.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ CHOOSE_BOTH = click(f'{LAST_NOTE}[data-q="q2"] [data-choice="both"]')
 PROFILE = AreaProfile(
     page="/erp/drawing-workbench/agent-note",
     root=".dan-page",
+    new_mark="dist/drawing-agent-note.js",
     fixture="drawing",
     tests="drawing_agent.txt",
     api=(
