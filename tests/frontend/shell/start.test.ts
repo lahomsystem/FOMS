@@ -2,7 +2,7 @@
 
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { offer } from '../../../frontend/shell/hub';
-import { startScreen } from '../../../frontend/shell/start';
+import { firstLoaded, startScreen } from '../../../frontend/shell/start';
 
 const SCREEN = '[data-test-screen]';
 const OLD_SCRIPT = '__fomsTestOldScreen';
@@ -34,6 +34,28 @@ it('셸이 화면을 다시 갈아 끼우면 새 화면을 띄운다', () => {
 
   expect(start).toHaveBeenCalledTimes(2);
   expect(start).toHaveBeenLastCalledWith(again);
+});
+
+/** 셸이 그 주소의 스크립트를 돌리는 모습. */
+function runScript(src: string, name: string, made: string): string {
+  const script = Object.assign(document.createElement('script'), { src });
+  const running = vi.spyOn(document, 'currentScript', 'get').mockReturnValue(script);
+  const used = firstLoaded(name, made);
+  running.mockRestore();
+  return used;
+}
+
+it('같은 파일이 다시 돌면 처음 실린 것이 계속 일한다', () => {
+  expect(runScript('/static/dist/a.js?v=1', 'kept-same', '첫째')).toBe('첫째');
+  expect(runScript('/static/dist/a.js?v=1', 'kept-same', '둘째')).toBe('첫째');
+  expect(runScript('/static/dist/a.js?v=1', 'kept-other', '다른 화면')).toBe('다른 화면');
+});
+
+it('배포로 파일이 바뀌면 새로 실린 것으로 갈아탄다', () => {
+  runScript('/static/dist/b.js?v=1', 'kept-new', '옛 판');
+
+  expect(runScript('/static/dist/b.js?v=2', 'kept-new', '새 판')).toBe('새 판');
+  expect(runScript('/static/dist/b.js?v=2', 'kept-new', '새 판 다시')).toBe('새 판');
 });
 
 it('그 화면이 문서에 없으면 아무것도 띄우지 않는다', () => {
