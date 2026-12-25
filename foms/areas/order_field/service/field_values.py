@@ -24,15 +24,12 @@ ORDER_UPDATE_ALLOWED_FIELDS = [
     "regional_cargo_sent",
     "regional_construction_info_sent",
     "as_received_date",
-    # STATE-AS-01: as_completed_date 의 generic write(order.status/workflow.stage 를
-    # AS_COMPLETED 로 덮던 AS main stage 복구 antipattern)는 제거됐다. 다만 AS 대시보드·
-    # 태블릿 비교화면의 완료 버튼은 이 필드를 여기로 보내므로(전용 /as/complete 는 UI
-    # 호출자 0), 허용은 유지하되 canonical AS cycle command 로 위임한다
-    # (:func:`_bridge_as_completed_date`) — 직접 상태 쓰기는 이 파일에 없다.
+    # AS 대시보드와 태블릿 비교 화면의 완료 버튼이 이 칸을 여기로 보낸다. 값을 바로 쓰지 않고
+    # AS 건을 완료 · 완료 취소하는 명령에 맡긴다(:func:`_bridge_as_completed_date`).
     "as_completed_date",
     "as_visit_date",
-    # AS 방문 가능시간(평일/주말·시간대) — schedule.as_visit.availability (SSOT:
-    # foms/services/orders/as_availability.py)
+    # AS 방문 가능시간(평일/주말·시간대) — schedule.as_visit.availability
+    # (값을 다루는 곳: foms/services/orders/as_availability.py)
     "as_visit_availability",
     "as_pending",
     "as_blueprint",
@@ -41,13 +38,13 @@ ORDER_UPDATE_ALLOWED_FIELDS = [
     "regional_memo",
     "construction_type",
     "is_cabinet",
-    # cabinet_status·shipping_fee → STORAGE-WRITER-01 typed adapter(storage.py:
-    # update_storage_field)로 이관, generic coercion 경로 제거.
+    # cabinet_status·shipping_fee 는 여기서 받지 않는다. 보관 쪽(storage.py 의
+    # update_storage_field)이 값 꼴을 맞춰 쓴다.
     "construction_workers",
 ]
 
-# as_content/as_content_2 는 쓰기 퇴역(T12) — 신규 AS 기록은 as_log(POST /as/log)만
-# 받는다. 두 필드는 legacy 읽기 전용으로 남아 최초 append 때 as_log 로 영구화된다.
+# as_content/as_content_2 는 이제 쓰지 않는다. 새 AS 기록은 as_log(POST /as/log)만 받는다.
+# 두 칸은 읽기만 하고, 기록을 처음 덧붙일 때 as_log 로 옮겨 남는다.
 STRUCTURED_SYNC_FIELDS = {
     "as_visit_date",
     "as_visit_availability",
@@ -57,10 +54,10 @@ STRUCTURED_SYNC_FIELDS = {
     "construction_workers",
 }
 
-#: 평면 컬럼을 바꾸는 필드 → 원장 path. 평면 컬럼은 **점 없는 컬럼명**을 쓴다(ORDER-FLAG-01
-#: 확정 규약). ``_LEDGER_SD_TWIN`` 에 있는 필드는 같은 저장에서 sd 쌍둥이가 함께 바뀌므로,
-#: 그 sd 경로가 diff 에 실렸으면 평면 행을 만들지 않는다 — 한 번의 변경이 경로 2벌로
-#: 쪼개지면 감사 화면의 ``path_template`` 필터가 반쪽만 잡는다.
+#: 평면 컬럼을 바꾸는 칸 → 바뀐 칸 기록에 적을 경로. 평면 컬럼은 **점 없는 컬럼 이름**을 쓴다.
+#: ``_LEDGER_SD_TWIN`` 에 있는 칸은 같은 저장에서 sd 쌍둥이가 함께 바뀌므로, 그 sd 경로가
+#: 바뀐 것 목록에 실렸으면 평면 줄을 만들지 않는다 — 한 번 바꾼 것이 경로 두 벌로
+#: 쪼개지면 감사 화면의 ``path_template`` 거르기가 반쪽만 잡는다.
 _LEDGER_FLAT_PATHS: dict[str, str] = {
     "status": "status",
     "manager_name": "manager_name",
@@ -83,10 +80,10 @@ _LEDGER_FLAT_PATHS: dict[str, str] = {
 #: 같은 저장에서 함께 쓰이는 sd 쌍둥이 경로(중복 억제용). 비ERP 주문은 sd 를 아예 읽지
 #: 않으므로 쌍둥이가 없고, 그때만 평면 경로가 유일한 기록이 된다.
 _LEDGER_SD_TWIN: dict[str, str] = {
-    # ``status`` 는 여기 **없다**(2026-08-26 CEO 판정). ``order.status`` 와 ``workflow.stage``
-    # 는 일부러 분리된 두 축이다 — AS 접수 주문은 status 가 AS 로 바뀌어도 workflow.stage 는
-    # MEASURE 로 남는다(``stage_override.as_overlay_status`` docstring 이 SSOT). 쌍둥이로
-    # 묶어 평면 행을 억제하면 **한 저장에서 함께 바뀐 두 값 중 하나가 통째로 사라진다.**
+    # ``status`` 는 여기 **없다**. ``order.status`` 와 ``workflow.stage`` 는 일부러 나눈
+    # 두 값이다 — AS 접수 주문은 status 가 AS 로 바뀌어도 workflow.stage 는 MEASURE 로
+    # 남는다(``stage_override.as_overlay_status`` 의 설명글 참고). 쌍둥이로 묶어 평면 줄을
+    # 빼면 **한 저장에서 함께 바뀐 두 값 가운데 하나가 통째로 사라진다.**
     "manager_name": "parties.manager.name",
     "measurement_date": "schedule.measurement.date",
     "scheduled_date": "schedule.construction.date",
@@ -158,7 +155,7 @@ def _ledger_flat_change(order: Order, field: str, before_raw: Any) -> dict[str, 
 
 
 def ensure_path(parent: dict[str, Any], key: str) -> dict[str, Any]:
-    """Return a mutable child mapping, creating it when missing."""
+    """고칠 수 있는 아래 묶음을 돌려준다. 없으면 만들어 넣는다."""
     if key not in parent or not isinstance(parent.get(key), dict):
         parent[key] = {}
     child = parent[key]
@@ -210,7 +207,7 @@ def _as_date_changed(old_value: Any, new_value: Any) -> bool:
 
 
 def _coerce_bool_value(value: Any) -> bool:
-    """Interpret form and JSON boolean values consistently."""
+    """폼과 JSON 으로 온 참 · 거짓 값을 같은 뜻으로 읽는다."""
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -224,7 +221,7 @@ def _build_order_update_response(
     fallback_value: Any,
     structured_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build the legacy response payload for update_order_field."""
+    """칸 하나를 고친 뒤 화면에 돌려주는 답을 만든다."""
     shipment = (structured_data.get("shipment") or {}) if structured_data else {}
     schedule = (structured_data.get("schedule") or {}) if structured_data else {}
     as_visit = (schedule.get("as_visit") or {}) if isinstance(schedule, dict) else {}

@@ -1,0 +1,30 @@
+{
+  "_bridge_as_completed_date": {
+    "why": "세션에서 읽던 사용자 번호를 인자로 받고 (dict, 번호)로 답한다. 완료 · 완료 취소 · 기록 남기기를 함수로 나눴다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_as_done_date_completes_and_cancels"
+  },
+  "_team_scope_error": {
+    "why": "flask 답 대신 (dict, 번호)로 답한다. 판정은 그대로다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_team_scope"
+  },
+  "_complete_order_by_cs_override": {
+    "why": "CS 완료와 뚫기 이력을 주문 구역의 새 함수로 부르고 (dict, 번호)로 답한다. 감사 줄 남기기를 함수로 뺐다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_completed_needs_override"
+  },
+  "_apply_field_update_change_alerts": {
+    "why": "도면팀 · 생산팀 알림 만들기를 함수 둘로 나누고, 앱 로거를 같은 이름의 로거로 바꿨다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_alert_helpers_called_directly"
+  },
+  "_finalize_field_update_alerts": {
+    "why": "함수 안 import 를 맨 위로 올리고, 앱 로거를 같은 이름의 로거로 바꿨다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_a_failing_side_job_only_leaves_a_warning"
+  },
+  "_invalidate_field_update_caches": {
+    "why": "칸마다 비울 대시보드를 표로 빼고, 캐시 함수를 foms.core.cache 로 부른다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_caches_emptied_per_field"
+  },
+  "update_order_field_from_payload": {
+    "why": "나눈 함수 셋이 (dict, 번호)를 주므로 부르는 세 곳에서 JSON 답으로 만든다. AS 완료일 함수에는 사용자 번호를 넘긴다",
+    "test": "tests/areas/order_field/test_same_f1a.py::test_as_done_date_refused"
+  }
+}

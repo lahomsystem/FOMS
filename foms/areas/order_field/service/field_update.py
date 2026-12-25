@@ -156,7 +156,7 @@ def update_order_field_from_payload(
 
     team_denied = _team_scope_error(user, field, value)
     if team_denied is not None:
-        return team_denied
+        return jsonify(team_denied[0]), team_denied[1]
 
     # ADMIN-OVERRIDE-01 C1: 권한 축 판정을 업무 게이트보다 먼저 돌린다.
     err = admin_override_error(user, data)
@@ -182,7 +182,8 @@ def update_order_field_from_payload(
 
     # AS 완료/취소는 상태축 전이라 generic 쓰기 경로로 내려보내지 않는다(STATE-AS-01).
     if field == "as_completed_date":
-        return _bridge_as_completed_date(db, order, user, value, data)
+        bridged, bridged_status = _bridge_as_completed_date(db, order, user, value, data, user_id)
+        return jsonify(bridged), bridged_status
 
     # STATE-AS-01: 열린 AS 건이 있으면 물류 축 status 쓰기가 AS 투영을 못 덮는다.
     # 지방 보드 체크리스트 자동 승격이 SCHEDULED/MEASURED 를 쏴서 AS 접수 건이 지방 AS
@@ -210,7 +211,7 @@ def update_order_field_from_payload(
     if field == "status" and rejects_completed_field_write(order, value):
         resp = _complete_order_by_cs_override(db, order, user, user_id, data, override, punched)
         if resp is not None:
-            return resp
+            return jsonify(resp[0]), resp[1]
         db.commit()
         return jsonify(_build_order_update_response(
             order, "status", getattr(order, "status", None),

@@ -111,3 +111,4 @@
 - R20-g1 첫 몫(주문에 있었던 일 · 바뀐 칸 · 바꾼 까닭 붙이기) 됨: `test_same_g1a.py`. 여러 주문의 일 목록과 되돌리기(change_events · undo)는 다음 몫.
 - R20-t1 됨: 여러 주문의 단계를 한꺼번에 바꾸는 길을 작은 함수로 나누고, 한 건짜리와 같은 문 · 같은 옮기기 함수를 쓰게 했다(시험 `test_same_t1b.py`). order_stage 의 파이썬은 옛것과 견줘 모자란 함수가 0개이고 clean_area 도 0줄이다. 화면 스크립트 세 줄은 t4 몫.
 - R20-g1 됨: 바뀜 목록과 되돌리기 둘을 작은 함수로 나누고 일은 service, 읽기는 queries 로 보냈다(시험 `test_same_g1b.py`). 합본 표 `area-order_changes.json` 과 R20-g2.json 도 새 자리로 고쳤다.
+- R20-f1 첫 몫(칸을 고친 뒤 따라오는 일 — AS 완료일 · 팀 확인 · 관리자가 뚫은 완료 · 알림 · 캐시) 됨: `test_same_f1a.py`. 칸마다 값을 받아 저장하는 본체(field_update)는 다음 몫.
