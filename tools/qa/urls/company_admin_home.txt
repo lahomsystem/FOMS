@@ -1,0 +1,3 @@
+# 관리자 홈. 새 화면은 '메뉴 관리' 탭이 없어서 따로 연다(profiles/company_admin.py 의 without).
+/admin
+@cs_manager /admin

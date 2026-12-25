@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 from werkzeug.security import check_password_hash
 
-from foms.services import user_deletion
+from tests.support.company_admin_paths import user_deletion
 
 
 class _FakeColumn:

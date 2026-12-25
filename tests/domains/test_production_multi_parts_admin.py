@@ -31,6 +31,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
     _reset_rate_limits,
     _user,
 )
+from tests.support.company_admin_paths import template_source
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "prodparts_01_users_production_parts.py"
@@ -127,8 +128,8 @@ def test_edit_form_checks_saved_parts_and_list_shows_all_parts(app):
 
 
 def test_admin_templates_have_no_inline_style_for_new_fields():
-    for name in ("add_user.html", "edit_user.html"):
-        src = (ROOT / "templates/auth" / name).read_text(encoding="utf-8")
+    for name in ("USER_ADD_TEMPLATES", "USER_EDIT_TEMPLATES"):
+        src = template_source(name)
         block = src[src.index("<fieldset"):src.index("</fieldset>")]
         assert "style=" not in block and block.count('name="production_parts"') == 1, name
 

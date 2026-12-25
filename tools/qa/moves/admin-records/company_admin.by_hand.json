@@ -1,0 +1,146 @@
+{
+  "_user_audit_snapshot": {
+    "why": "기록할 칸을 하나씩 채우던 것을 이름이 적힌 묶음 하나로 만든다. 칸과 값은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_values_read_from_one_person"
+  },
+  "_user_change_summary": {
+    "why": "바뀐 칸을 글(여기)과 값(_user_change_detail)으로 두 번 따로 고르던 것을 한 번만 골라 함께 돌려준다. 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_change_between_two_people"
+  },
+  "_format_audit_value": {
+    "why": "칸 이름을 하나씩 묻던 갈래를 칸마다 이름과 보여 주는 법을 적은 표로 바꿨다. 나오는 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_change_between_two_people"
+  },
+  "_production_lead_from_form": {
+    "why": "요청을 직접 읽지 않고 폼을 받는다. 작업 파트 · 반장 · AS 담당을 추가와 승인이 함께 읽으므로 한 묶음으로 돌려준다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_work_fields"
+  },
+  "_as_installer_from_form": {
+    "why": "요청을 직접 읽지 않고 폼을 받는다. 판단은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_work_fields"
+  },
+  "_production_parts_from_form": {
+    "why": "요청을 직접 읽지 않고 폼을 받는다. 틀린 값은 부르는 곳마다 ValueError 를 잡는 대신 저장을 거절하는 Refusal 하나로 알린다. 보이는 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_work_fields"
+  },
+  "_production_factory_from_form": {
+    "why": "요청을 직접 읽지 않고 폼을 받고, 틀린 값은 Refusal 로 알린다. 보이는 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_edit_refuses"
+  },
+  "_pen_flags_from_form": {
+    "why": "요청을 직접 읽지 않고 폼을 받는다. 판단은 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_edit_saves"
+  },
+  "_production_lang_from_form": {
+    "why": "요청을 직접 읽지 않고 폼을 받는다. 판단은 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_edit_saves"
+  },
+  "_notification_off_from_form": {
+    "why": "값 셋을 차례로 돌려주던 것을 이름이 있는 묶음으로 바꾸고, 저장할 수 없으면 고르던 칸을 담아 Refusal 로 알린다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_last_admin_cannot_turn_off_a_guarded_notification"
+  },
+  "audit_text": {
+    "why": "고른 것이 없을 때를 앞에서 한 번, 끝에서 한 번 더 묻던 것을 끝에서만 묻는다. 나오는 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_menu_pick"
+  },
+  "stored_value": {
+    "why": "메뉴 규칙을 부를 때마다 불러오던 것을 파일 맨 위에서 한 번 불러온다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_menu_pick"
+  },
+  "menu_choice_from_form": {
+    "why": "값 다섯을 차례로 돌려주던 것을 이름이 있는 묶음으로 바꾸고, 팀 기본값과 다른 것을 셈하는 일을 _difference 로 나눴다. 보이는 메뉴가 없으면 Refusal 로 알린다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_menu_pick"
+  },
+  "_row_note": {
+    "why": "시공팀이 못 고르는 메뉴를 부르는 곳에서 넘겨받지 않고 바로 읽는다. 줄에 붙는 글과 색은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_menu_rows_on_the_page"
+  },
+  "edit_context": {
+    "why": "메뉴 한 줄을 만드는 일을 _row 로 나눴다. 줄의 값과 팀 기본값은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_menu_rows_on_the_page"
+  },
+  "user_list": {
+    "why": "한 함수에서 읽고 나누고 그리던 것을 나눴다. 사람을 읽는 일은 queries, 팀으로 묶는 일은 _by_team, 화면을 그리는 일은 라우트가 한다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_list_page"
+  },
+  "_team_line_label": {
+    "why": "빈 목록을 하나씩 더하던 것을 있는 말만 이어 붙이게 바꿨다. 나오는 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_list_page"
+  },
+  "_render_add_user_form": {
+    "why": "화면을 직접 그리지 않고 화면에 쓸 값만 돌려준다. 추가와 수정이 같은 템플릿을 쓰게 되어 빈 사용자 값도 함께 준다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_add_page"
+  },
+  "_render_edit_user_form": {
+    "why": "화면을 직접 그리지 않고 화면에 쓸 값만 돌려준다. 저장을 거절했을 때 고르던 칸은 저장 결과에서 받는다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_edit_page"
+  },
+  "add_user": {
+    "why": "라우트에서 저장하는 일을 떼어 냈다. 화면 글을 바로 띄우지 않고 결과에 담아 라우트가 띄우며, 폼을 읽고 살피는 일은 _new_user 가 한다. 저장하는 값과 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_add_saves"
+  },
+  "edit_user": {
+    "why": "118줄짜리 함수를 읽기 · 아이디 바꾸기 · 저장 · 기록으로 나누고 화면 글은 결과에 담아 라우트가 띄운다. 거절하는 차례와 되돌리는 때는 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_edit_saves"
+  },
+  "_held_marks_note": {
+    "why": "장을 읽는 일을 queries 로 옮겼다. 세는 법과 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_parts.py::test_note_about_marks_still_held"
+  },
+  "_user_change_detail": {
+    "why": "바뀐 값은 describe_change 가 글과 함께 내놓으므로 여기서는 그것을 수정 기록과 비밀번호 재설정 기록으로 남긴다. 남는 줄은 전과 같다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_edit_saves"
+  },
+  "delete_user": {
+    "why": "라우트에서 계정을 끄는 일을 떼어 냈고, 화면 글은 결과로 돌려준다. 끄고 기록하는 일은 _deactivate 가 한다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_delete_turns_the_account_off"
+  },
+  "approve_user": {
+    "why": "라우트에서 승인하는 일을 떼어 냈고, 화면 글은 결과로 돌려준다. 역할과 팀을 살피는 일을 _asked_role · _asked_team 으로 나눴다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_approve"
+  },
+  "reject_user": {
+    "why": "라우트에서 거절하는 일을 떼어 냈고, 화면 글은 결과로 돌려준다. 신청을 찾는 일은 승인과 함께 _waiting_user 를 쓴다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_reject_removes_the_row"
+  },
+  "handle_reset_request": {
+    "why": "라우트에서 요청을 닫는 일을 떼어 냈고, 화면 글은 결과로 돌려준다. 닫고 기록하는 일은 _close 가 한다.",
+    "test": "tests/domains/test_company_admin_same_as_old.py::test_close_a_reset_request"
+  },
+  "_row": {
+    "why": "보낸 적이 없는 초안을 거르는 일을 부르는 쪽으로 옮기고, 적힌 글을 꺼내는 일을 _typed 로 나눴다. 한 줄의 값은 전과 같다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_drafts_page_shows_only_sent_ones_newest_send_first"
+  },
+  "_TEAM_NAMES": {
+    "why": "차례만 담은 목록과 이름을 찾는 사전을 따로 두던 것을 사전 하나로 합쳤다. 상자를 그리는 차례는 전과 같다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_page"
+  },
+  "_locked": {
+    "why": "저장하는 파일도 쓰므로 밖에서 부르는 이름으로 바꾸고, 못 고르는 메뉴를 메뉴 규칙에서 바로 읽는다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_page"
+  },
+  "_note_kind": {
+    "why": "마지막 두 갈래를 한 줄로 줄였다. 나오는 표시는 전과 같다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_page"
+  },
+  "_members": {
+    "why": "사람을 읽는 일을 queries 로 옮겼다. 승인 대기 중인 사람은 전과 같이 뺀다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_page"
+  },
+  "_build_boxes": {
+    "why": "상자에 쓸 값과 함께 저장 번호도 돌려주어 템플릿이 받을 값을 한 번에 만든다. 메뉴 줄을 만드는 일은 _rows 로 나눴다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_page"
+  },
+  "_someone_left_empty": {
+    "why": "메뉴를 하나도 안 고른 때와 누군가의 메뉴가 비는 때를 한곳에서 살피고, 사람을 돌려주는 대신 TeamMenuRefusal 로 알린다. 보이는 글은 전과 같다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_nobody_is_left_without_a_menu"
+  },
+  "team_menus_save": {
+    "why": "62줄짜리 라우트에서 저장하는 일을 떼어 냈다. 폼과 JSON 을 읽고 답하는 일은 라우트가 하고, 거절은 TeamMenuRefusal 하나로 알린다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_save"
+  },
+  "team_menus_page": {
+    "why": "저장했다는 글을 만드는 일을 saved_note 로 나눴다. 화면은 전과 같다.",
+    "test": "tests/domains/test_company_admin_tools_same_as_old.py::test_team_page"
+  }
+}
