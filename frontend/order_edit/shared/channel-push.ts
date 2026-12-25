@@ -46,7 +46,7 @@ const BUTTON_COLORS = [
 const DONE_SHOWN_MS = 3000;
 
 /** 바뀐 내용을 받는다. 그만두면 빈 값이다. */
-const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind) as Promise<string | null>;
+const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind);
 
 const hasUnsaved = (): boolean => !!ask<{ isDirty?: () => boolean }>('fomsErpAutosave')?.isDirty?.();
 

@@ -1,16 +1,32 @@
 /** AS 접수 창에 쓰던 글과 사진을 이 기기에 남긴다. */
 import { offer } from '../../shell/hub';
+import { erpAppendAsReceiveFiles } from '../shared/as-receive-files';
+
+/** 이 기기에 남기는 접수 창의 내용. */
+interface Draft {
+    content: string;
+    billing: string;
+    amount: string;
+    recurrence: boolean;
+    installerFault: boolean;
+    files: File[];
+    key?: string;
+    savedAt?: number;
+}
+
+/** 사진 차례를 바꾸는 도구가 붙은 미리보기 칸. */
+type OrderedPreview = HTMLElement & { _asOrder?: { getFiles(): File[] } };
 
 const DB_NAME = 'foms-as-receive-draft';
 const STORE = 'drafts';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 400;
 
-let dbPromise = null;
-let saveTimer = null;
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let restoring = false;
 
-function openDb() {
+function openDb(): Promise<IDBDatabase | null> {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise(function (resolve) {
         try {
@@ -25,16 +41,17 @@ function openDb() {
             req.onerror = function () { resolve(null); };
             req.onblocked = function () { resolve(null); };
         } catch (_e) {
+            // 저장 칸을 막아 둔 브라우저에서는 초안 없이 그냥 쓴다.
             resolve(null);
         }
     });
     return dbPromise;
 }
 
-function run(mode, fn) {
+function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T> | null): Promise<T | null> {
     return openDb().then(function (db) {
         if (!db) return null;
-        return new Promise(function (resolve) {
+        return new Promise<T | null>(function (resolve) {
             try {
                 const tx = db.transaction(STORE, mode);
                 const result = fn(tx.objectStore(STORE));
@@ -42,29 +59,30 @@ function run(mode, fn) {
                 tx.onerror = function () { resolve(null); };
                 tx.onabort = function () { resolve(null); };
             } catch (_e) {
+                // 저장에 실패해도 접수는 그대로 할 수 있어야 하니 조용히 넘긴다.
                 resolve(null);
             }
         });
     });
 }
 
-function keyOf(orderId, mode) {
+function keyOf(orderId: number, mode: string): string {
     return `${orderId}:${mode}`;
 }
 
-function currentKey() {
+function currentKey(): string {
     const orderId = window.__erpAsReceiveTargetId;
     const mode = window.__erpAsReceiveMode;
     if (!orderId || orderId <= 0 || !mode) return '';
     return keyOf(orderId, mode);
 }
 
-function byId(id) {
-    return document.getElementById(id);
+function byId<T extends HTMLElement = HTMLInputElement>(id: string): T | null {
+    return document.getElementById(id) as T | null;
 }
 
-function currentFiles() {
-    const previewEl = byId('as-receive-preview');
+function currentFiles(): File[] {
+    const previewEl = byId<OrderedPreview>('as-receive-preview');
     if (previewEl && previewEl._asOrder) return previewEl._asOrder.getFiles();
     const clip = window.__erpAsReceiveClipboardFiles;
     if (Array.isArray(clip) && clip.length) return clip.slice();
@@ -72,25 +90,28 @@ function currentFiles() {
     return filesEl && filesEl.files ? Array.from(filesEl.files) : [];
 }
 
-function collect() {
-    const billing = document.querySelector('input[name="as-receive-billing"]:checked');
+const textOf = (id: string): string => byId(id)?.value || '';
+const isChecked = (id: string): boolean => !!byId(id)?.checked;
+
+function collect(): Draft {
+    const billing = document.querySelector<HTMLInputElement>('input[name="as-receive-billing"]:checked');
     return {
-        content: (byId('as-receive-content') || {}).value || '',
+        content: textOf('as-receive-content'),
         billing: billing ? billing.value : '',
-        amount: (byId('as-receive-amount') || {}).value || '',
-        recurrence: !!(byId('as-receive-recurrence') || {}).checked,
-        installerFault: !!(byId('as-receive-installer-fault') || {}).checked,
+        amount: textOf('as-receive-amount'),
+        recurrence: isChecked('as-receive-recurrence'),
+        installerFault: isChecked('as-receive-installer-fault'),
         files: currentFiles(),
     };
 }
 
-function isEmpty(state) {
+function isEmpty(state: Draft): boolean {
     return !state.content.trim() && !state.files.length && !state.amount && !state.recurrence && !state.installerFault;
 }
 
-function saveNow() {
+function saveNow(): Promise<unknown> {
     if (restoring) return Promise.resolve(null);
-    // 접수 성공 때 erp-order-shared.js 가 초안 표식을 비운다 — 그 뒤 닫힘 이벤트가 옛 글을 다시 넣지 않게.
+    // 접수에 성공하면 접수 창 쪽에서 초안 표시를 비운다. 그 뒤에 창이 닫혀도 지난 글을 다시 남기지 않는다.
     if (window.__erpAsReceiveSubmitted === true || !window.__erpAsReceiveDraftKey) {
         return Promise.resolve(null);
     }
@@ -103,42 +124,50 @@ function saveNow() {
     return run('readwrite', function (store) { return store.put(state); });
 }
 
-function scheduleSave() {
+function scheduleSave(): void {
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { saveTimer = null; saveNow(); }, SAVE_DELAY_MS);
 }
 
-function apply(draft) {
-    const contentEl = byId('as-receive-content');
-    if (contentEl && typeof draft.content === 'string') contentEl.value = draft.content;
-    const radios = Array.from(document.querySelectorAll('input[name="as-receive-billing"]'));
-    const target = radios.find(function (r) { return r.value === draft.billing && !r.disabled; });
+/** 비용 구분을 고르고, 고른 것을 접수 창이 알아차리게 한다. */
+function applyBilling(billing: string): void {
+    const radios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="as-receive-billing"]'));
+    const target = radios.find(function (r) { return r.value === billing && !r.disabled; });
     if (target) {
         target.checked = true;
         target.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    const amountEl = byId('as-receive-amount');
-    if (amountEl && !amountEl.disabled && draft.amount) amountEl.value = draft.amount;
+}
+
+function applyChecks(draft: Draft): void {
     const recurEl = byId('as-receive-recurrence');
-    const recurWrap = byId('as-receive-recurrence-wrap');
+    const recurWrap = byId<HTMLElement>('as-receive-recurrence-wrap');
     if (recurEl && recurWrap && !recurWrap.classList.contains('d-none')) {
         recurEl.checked = !!draft.recurrence;
     }
     const faultEl = byId('as-receive-installer-fault');
     if (faultEl) faultEl.checked = !!draft.installerFault;
+}
+
+function apply(draft: Draft): void {
+    const contentEl = byId<HTMLTextAreaElement>('as-receive-content');
+    if (contentEl && typeof draft.content === 'string') contentEl.value = draft.content;
+    applyBilling(draft.billing);
+    // 비용 구분을 고른 뒤라야 금액 칸이 열려 있다.
+    const amountEl = byId('as-receive-amount');
+    if (amountEl && !amountEl.disabled && draft.amount) amountEl.value = draft.amount;
+    applyChecks(draft);
     const files = Array.isArray(draft.files) ? draft.files : [];
-    if (files.length && typeof window.erpAppendAsReceiveFiles === 'function') {
-        window.erpAppendAsReceiveFiles(files);
-    }
+    if (files.length) erpAppendAsReceiveFiles(files);
 }
 
 /**
- * 그 주문·모드의 초안이 있으면 창 칸에 되살린다. 창을 연 직후(초기화 뒤)에 부른다.
- * @returns {Promise<boolean>} 되살렸으면 true.
+ * 그 주문과 접수 방식의 초안이 있으면 창 칸에 되살린다. 창을 열고 칸을 비운 바로 뒤에 부른다.
+ * 되살렸으면 true 를 돌려준다.
  */
-function restore(orderId, mode) {
+function restore(orderId: number, mode: string): Promise<boolean> {
     const key = keyOf(orderId, mode);
-    return run('readonly', function (store) { return store.get(key); }).then(function (draft) {
+    return run('readonly', function (store) { return store.get(key) as IDBRequest<Draft | undefined>; }).then(function (draft) {
         if (!draft) return false;
         if (!draft.savedAt || Date.now() - draft.savedAt > MAX_AGE_MS) {
             run('readwrite', function (store) { return store.delete(key); });
@@ -151,8 +180,8 @@ function restore(orderId, mode) {
     });
 }
 
-/** 접수 성공 뒤 그 주문의 초안(모든 모드)을 지운다. */
-function clear(orderId) {
+/** 접수에 성공한 뒤 그 주문의 초안을 접수 방식 가릴 것 없이 지운다. */
+function clear(orderId: number): Promise<unknown> {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     const prefix = `${orderId}:`;
     return run('readwrite', function (store) {
@@ -161,8 +190,8 @@ function clear(orderId) {
     });
 }
 
-function bind() {
-    const modalEl = byId('asReceiveModal');
+function bind(): void {
+    const modalEl = byId<HTMLElement>('asReceiveModal');
     if (!modalEl || modalEl.dataset.asDraftBound === '1') return;
     modalEl.dataset.asDraftBound = '1';
     modalEl.addEventListener('input', scheduleSave);
@@ -177,6 +206,11 @@ function bind() {
 }
 
 export function startAsReceiveDraft(): void {
+  // 옛 스크립트는 화면에 다시 실릴 때마다 저장 칸 연결과 기다리던 저장 표시를 새로 잡았다.
+  dbPromise = null;
+  saveTimer = null;
+  restoring = false;
+
   offer('fomsAsReceiveDraft', {
       restore: restore,
       clear: clear,

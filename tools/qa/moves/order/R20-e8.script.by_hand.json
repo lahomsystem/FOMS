@@ -1,0 +1,54 @@
+{
+  "erpMarkChannelPushSent": {
+    "why": "보낸 기록에 형을 붙이며 문서를 이름 하나에 담아 읽고 적는다. 적는 값과 순서는 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "erpMountChannelPushResendModal": {
+    "why": "창을 찾는 긴 식을 openedModal 로 빼고, '한 번만 묶기' 표시와 입력 칸에 형을 붙였다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "erpPromptChannelPushResendNote": {
+    "why": "창을 만드는 식은 newOrSameModal, 입력 창으로 묻는 부분은 askNoteByBrowser 로 뺐다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "erpMountChannelPushPickerModal": {
+    "why": "창을 찾는 긴 식을 openedModal 로 뺐다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "erpPromptChannelPushKind": {
+    "why": "창을 만드는 긴 식을 newOrSameModal 로 뺐다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "collect": {
+    "why": "칸의 글과 체크를 읽는 식을 textOf · isChecked 로 뺐다. 빈 칸은 그대로 '' · false 다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "static/js/orders/as-receive-draft.js:apply": {
+    "why": "비용 구분과 체크 칸을 applyBilling · applyChecks 로 나눴고, 사진 붙이기는 window 를 거치지 않고 같은 구역 함수를 가져다 부른다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "static/js/orders/erp-order-as-rounds.js:set": {
+    "why": "거르는 식에 형을 붙이며 !! 를 더했다. 걸러지는 것은 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "photosHtml": {
+    "why": "지우기 권한과 종류 배지 함수를 같은 구역에서 가져다 부른다. window 에 걸려 있던 것과 같은 일이다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "static/js/orders/erp-order-as-rounds.js:open": {
+    "why": "같은 구역 함수는 가져다 부르고, 그림 확대 묶음은 ask 로 찾아 있을 때만 부른다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "static/js/orders/erp-as-drawing-panel.js:render": {
+    "why": "머리 줄 · 단추 줄 · 까닭 칸 · 알림 줄을 headRow · actionRow · revisionForm · statusLine 으로 나눴다. 만드는 요소와 순서는 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "static/js/orders/erp-as-drawing-panel.js:act": {
+    "why": "까닭 칸 펼치기와 서버에 보내기를 openRevisionForm · send 로 나눴고, 번호 이어받기는 같은 구역 함수를 가져다 부른다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "static/js/orders/erp-as-drawing-panel.js:init": {
+    "why": "눌린 곳과 단추에 형을 붙였다. 듣는 것과 부르는 차례는 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts"
+  }
+}
