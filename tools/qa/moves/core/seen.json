@@ -1,0 +1,51 @@
+{
+ "area": "없음",
+ "files": {},
+ "tables": {
+  "notify-people": {
+   "pairs": {
+    "foms/api/notifications/__init__.py:resolve_notification_recipient_user_ids → foms/core/notify_people.py:resolve_notification_recipient_user_ids": {"old": "96ef7f03decc41f4", "new": "d5c85b487b520d22", "verdict": "표대로만 다름"},
+    "foms/services/notifications/recipients.py:broad_recipient_ids → foms/core/notify_people.py:broad_recipient_ids": {"old": "f2b1ffa881041a59", "new": "61ce2866160969a4", "verdict": "다름", "beside": true},
+    "foms/services/notifications/recipients.py:manager_name_recipient_ids → foms/core/notify_people.py:manager_name_recipient_ids": {"old": "fe1ac8a91d1b3bea", "new": "1edeac20e485f8a7", "verdict": "다름", "beside": true},
+    "foms/services/notifications/recipients.py:team_condition → foms/core/notify_people.py:team_condition": {"old": "66fd87cc86337a37", "new": "824f801f01da8258", "verdict": "다름", "beside": true}
+   },
+   "reads": {
+    "foms/api/notifications/__init__.py": "19bbdd466aae17b2",
+    "foms/core/notify_people.py": "76fb0ae31b560a39",
+    "foms/core/old_place.py": "f9219564998741ce",
+    "foms/services/notifications/__init__.py": "1191ce2e31b78812",
+    "foms/services/notifications/recipients.py": "e1d3581808bb7f77",
+    "foms/services/orders/manager_names.py": "c4dd3ba44be3045c",
+    "models.py": "b21a1d0f9a4faaf7"
+   },
+   "rest": {},
+   "text": "7aac3df0240cd85a"
+  },
+  "people": {
+   "pairs": {
+    "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
+    "foms/web/auth/routes.py:ROLES → foms/core/access.py:ROLES": {"old": "e8fa405908e65151", "new": "e8fa405908e65151", "verdict": "주석만 다름"},
+    "foms/web/auth/routes.py:TEAMS → foms/core/access.py:TEAMS": {"old": "3b41988cf84aeb8f", "new": "3b41988cf84aeb8f", "verdict": "주석만 다름"},
+    "foms/web/auth/routes.py:get_request_user → foms/core/access.py:get_request_user": {"old": "d6bbe857bb0effdf", "new": "d6bbe857bb0effdf", "verdict": "표대로만 다름"},
+    "foms/web/auth/routes.py:get_user_by_id → foms/core/access.py:get_user_by_id": {"old": "bdde54f75bb8c9ba", "new": "cb66b0bbe82ea60e", "verdict": "표대로만 다름"},
+    "foms/web/auth/routes.py:get_user_by_username → foms/core/access.py:get_user_by_username": {"old": "17a48e921621179b", "new": "28c83c7bdc36ffac", "verdict": "표대로만 다름"},
+    "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log": {"old": "b4c03fca55a4b8a1", "new": "f2213920720d7d3c", "verdict": "다름", "beside": true},
+    "foms/web/auth/routes.py:role_required → foms/core/access.py:role_required": {"old": "47a1ca29f6845e98", "new": "77bdc25e0ade9504", "verdict": "부르는 것이 다름", "calls": {"log_access → foms/services/security_log_writer.py:record_security_log": "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log"}}
+   },
+   "reads": {
+    "db.py": "e5b0397c25164962",
+    "foms/core/access.py": "6051cbec98990e88",
+    "foms/core/company.py": "f5babbb019b8f841",
+    "foms/core/db.py": "bc3d625cd42b0081",
+    "foms/services/audit_writer.py": "c80693d5e45d0c4b",
+    "foms/services/error_logging.py": "d8df80bfc2baa5ee",
+    "foms/services/post_auth_navigation.py": "2c83632e449e3722",
+    "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
+    "foms/web/auth/routes.py": "a67b45ca571a8455",
+    "models.py": "b21a1d0f9a4faaf7"
+   },
+   "rest": {},
+   "text": "89cfc4000b70d5d3"
+  }
+ }
+}

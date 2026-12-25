@@ -24,7 +24,7 @@ import ast
 import builtins
 import re
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Container, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -86,10 +86,12 @@ class Mover:
         self.table, self.tree = table, tree
         self.files = {path: NewFile(path, about) for path, about in table.about.items()}
 
-    def build(self) -> list[NewFile]:
-        """새 파일을 모두 만든다. 글로 쓰지는 않는다."""
+    def build(self, only: Container[Place] | None = None) -> list[NewFile]:
+        """새 파일을 모두 만든다. 글로 쓰지는 않는다. ``only`` 를 주면 그 옛 자리의 토막만 만든다."""
         chosen: dict[str, dict[int, tuple[Module, Unit]]] = {path: {} for path in self.files}
         for old, new in self.table.moves.items():
+            if only is not None and old not in only:
+                continue
             module = self.tree.file(old.path)
             assert module  # 표를 읽을 때 있는지 보았다
             unit = module.units[old.name]
@@ -297,14 +299,15 @@ def _import_groups(imports: dict[str, Import], tree: Tree, typing: bool) -> list
         else:
             whole = source.loads or source.module
             group[f"import {whole}" + ("" if name == whole.partition(".")[0] else f" as {name}")] = []
-    return ["".join(_import_line(start, sorted(names)) for start, names in sorted(group.items(), key=_import_order)) for group in groups if group]
+    return ["".join(import_line(start, sorted(names)) for start, names in sorted(group.items(), key=_import_order)) for group in groups if group]
 
 
 def _import_order(item: tuple[str, list[str]]) -> tuple[bool, str]:
     return item[0].startswith("from "), item[0].split()[1]
 
 
-def _import_line(start: str, names: list[str]) -> str:
+def import_line(start: str, names: list[str]) -> str:
+    """import 한 줄. 길면 이름마다 줄을 나눈다."""
     line = start + ", ".join(names)
     return f"{line}\n" if len(line) <= LONGEST_LINE else f"{start}(\n" + "".join(f"    {name},\n" for name in names) + ")\n"
 

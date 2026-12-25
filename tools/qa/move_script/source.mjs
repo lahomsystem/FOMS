@@ -14,8 +14,8 @@ export class Source {
   #holders = [];
   #texts = [];
 
-  constructor({ path, text, program }) {
-    const parsed = parseSync(path, text, { lang: 'js', sourceType: program.sourceType });
+  constructor({ path, text, program }, lang = 'js') {
+    const parsed = parseSync(path, text, { lang, sourceType: program.sourceType });
     Object.assign(this, { path, text, comments: parsed.comments });
     const heads = new Set();
     walk(parsed.program, (node) => {
