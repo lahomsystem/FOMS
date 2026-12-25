@@ -15,8 +15,8 @@ from foms.areas.crew_pay.service.distance_refresh import mark_for_refresh
 from foms.areas.crew_pay.service.freight import freight_for_km
 from foms.areas.crew_pay.service.settings import InstallerPaySettingsError, MSG_STALE, load_settings, save_settings
 from foms.areas.crew_pay.service.settings_phone import worker_account_choices
+from foms.core.address import FOMSAddressConverter
 from foms.core.db import get_db
-from foms.services.common.address_converter import FOMSAddressConverter
 from models import Order, SecurityLog
 
 logger = logging.getLogger(__name__)

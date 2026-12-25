@@ -10,7 +10,7 @@ from tools.qa.page_text import Screen
 MINE, TAB, SETTINGS = "/erp/my-commission", "/erp/settlement?tab=commission", "/admin/sales-freelancers"
 LOOK = Look(page=MINE, screen=Screen(
     whole=(".foms-mc-page", "#foms-settle-cm-root", "#global-image-viewer.d-flex", ".foms-sf"),
-    texts=(".foms-mc-page", "#foms-settle-cm-root", ".foms-sf"), history=True))
+    texts=(".foms-mc-page", "#foms-settle-cm-root", ".foms-sf"), history=True, styled=True))
 ROW, DRAWING = ".foms-mc__sum", ".foms-mc__item[open] [data-foms-mc-drawing]"
 CHOOSE, MONTH = "[data-settlement-cm-user]", "[data-settlement-cm-month]"
 AMOUNT, REASON = "[data-settlement-cm-ded-amount]", "[data-settlement-cm-ded-reason]"

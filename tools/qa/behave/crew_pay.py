@@ -12,7 +12,7 @@ from tools.qa.page_text import Screen
 from tools.qa.profiles.crew_pay import API, CLOSE_PANEL, MINE, OPEN_WORKER, PAGE, TAB, UNSEEN
 
 ROOTS = ("#foms-settle-ip-root", ".foms-ip-page")
-LOOK = Look(page=PAGE, screen=Screen(whole=ROOTS, texts=ROOTS, unseen=UNSEEN, history=True), quiet=("/api/notices", "notif", "favicon"), rest=1000)
+LOOK = Look(page=PAGE, screen=Screen(whole=ROOTS, texts=ROOTS, unseen=UNSEEN, history=True, styled=True), quiet=("/api/notices", "notif", "favicon"), rest=1000)
 #: 화면의 요청 함수로 보내고, 받은 답을 [번호, 글] 로 돌려준다.
 SEND = """([method, url, body]) => window.FomsSettleInstallerPay.request(method, url, body)
     .then(() => [200, ''], err => [err.status, err.message])"""

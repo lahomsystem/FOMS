@@ -60,7 +60,7 @@ _KIND_CARRY = "carry"
 # --------------------------------------------------------------------------
 def settings_value(db: Any) -> Any:
     """저장된 시공비 설정 값. 줄이 없으면 None 이다."""
-    return saved_setting(db, SETTINGS_KEY).value
+    return saved_setting(db, SETTINGS_KEY, fresh=True).value
 
 
 def linked_keys(db: Any, linked_name: Optional[str]) -> Optional[frozenset[str]]:

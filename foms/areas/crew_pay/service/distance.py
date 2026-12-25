@@ -14,7 +14,7 @@ from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from foms.areas.crew_pay.service.freight import km_from_meters
-from foms.services.common.address_converter import FOMSAddressConverter
+from foms.core.address import FOMSAddressConverter
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.geocode_helpers import STATUS_SUCCESS, compute_address_hash, extract_address_from_order
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope

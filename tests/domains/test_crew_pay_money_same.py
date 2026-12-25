@@ -10,6 +10,7 @@ import dataclasses
 import importlib
 import io
 import json
+import re
 import sys
 import zipfile
 from collections.abc import Mapping
@@ -1726,6 +1727,16 @@ def test_distance_addresses_same(app, quiet, monkeypatch):
     assert said["직접"][0][0] == 200 and said["직접"][1][1]["data"]["previous_km"] is not None
 
 
+def same_assets(answered):
+    """화면이 싣는 스크립트와 꾸밈의 이름을 옛것으로 맞춘다. 나머지는 글자 그대로 견준다."""
+    code, text = answered
+    if isinstance(text, str):
+        for new_name, old_name in (("dist/crew-pay-my.js", "js/installer_pay/my-statement.js"),
+                                   ("dist/crew-pay-my.css", "css/contexts/installer_pay/my-statement.css")):
+            text = re.sub(rf"/static/(?:{re.escape(new_name)}|{re.escape(old_name)})\?v=\w+", f"/static/{old_name}", text)
+    return code, text
+
+
 def test_my_addresses_same(app, quiet, monkeypatch):
     """기사님이 부르는 주소 — 내 시공비 화면 · 문의 · 시공 홈 칸, 회계의 답과 알림."""
     notices = "foms.services.notifications.installer_pay_inquiry_notice"
@@ -1741,7 +1752,7 @@ def test_my_addresses_same(app, quiet, monkeypatch):
         save_settings(service, workers=crew, phone_level="all", pay_day=10)
         freeze(monkeypatch, date(2026, 12, 20), datetime(2026, 12, 20, 1, 2, 3))
         mine, nobody = web(app, me), web(app)
-        out = {"화면": [web(app, who)(f"/my-installer-pay{q}", base="/erp") for who in (me, other, loose, boss) for q in (
+        out = {"화면": [same_assets(web(app, who)(f"/my-installer-pay{q}", base="/erp")) for who in (me, other, loose, boss) for q in (
             "", "?month=2026-12", "?month=2026-11&ask=1", "?month=x", "?month=2027-05")]}
         line = {"day": D, "kind": "item", "order_id": 1, "item_name": "붙박이장", "item_ref": "idx:0"}
         send = {"month": M, "line_ref": line, "reason": "UNITS", "message": "자수요"}
@@ -1771,12 +1782,12 @@ def test_my_addresses_same(app, quiet, monkeypatch):
         check_all(service, M)
         step(service("closing").close_month, db_session, M, actor_user_id=1)
         forget()
-        out["마감 뒤"] = [web(app, who)("/my-installer-pay", base="/erp") for who in (me, other)]
+        out["마감 뒤"] = [same_assets(web(app, who)("/my-installer-pay", base="/erp")) for who in (me, other)]
         out["마감 뒤 홈"] = [answer(service("home_card").home_pay_card, db_session, db_session.get(User, who)) for who in (me, other)]
         out["마감 뒤 문의"] = [mine("/my/inquiries", {**send, "line_ref": {**line, "item_name": "하프장", "item_ref": "idx:1"}}),
                             answer(service("inquiry_lines").assert_my_line, db_session, user_id=loose, name="없는분", month=M, ref=line)]
         save_settings(service, workers=crew, phone_level="hidden")
-        out["막은 뒤"] = [mine("/my-installer-pay", base="/erp"), mine("/my/inquiries"), mine("/my/inquiries", send),
+        out["막은 뒤"] = [same_assets(mine("/my-installer-pay", base="/erp")), mine("/my/inquiries"), mine("/my/inquiries", send),
                        answer(service("home_card").home_pay_card, db_session, db_session.get(User, me)),
                        answer(service("home_card").linked_worker_name, db_session, me)]
         with monkeypatch.context() as broken:

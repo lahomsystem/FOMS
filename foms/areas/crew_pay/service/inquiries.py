@@ -58,7 +58,7 @@ def valid_month(month: Any) -> bool:
 
 def linked_worker_name(db: Any, user_id: int) -> Optional[str]:
     """계정이 붙은 기사님 이름(시공비 설정을 바로 읽음). 기존 내 시공비 화면과 같은 함수를 쓴다. 없으면 None."""
-    return linked_names_from_value(saved_setting(db, SETTINGS_KEY).value).get(int(user_id))
+    return linked_names_from_value(saved_setting(db, SETTINGS_KEY, fresh=True).value).get(int(user_id))
 
 
 def _text(value: Any, limit: int) -> str:

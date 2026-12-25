@@ -82,5 +82,9 @@
   "foms/api/admin/sales_freelancers.py:_state": {
     "why": "읽는 일은 queries 로, 한 사람 줄은 함수로 나눴다",
     "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/web/admin/sales_freelancers.py:sales_freelancers": {
+    "why": "그리는 템플릿 이름이 새 화면으로 바뀌었다",
+    "test": "tests/domains/test_sales_freelancer_settings.py"
   }
 }

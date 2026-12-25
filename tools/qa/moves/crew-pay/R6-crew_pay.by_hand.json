@@ -250,5 +250,13 @@
   "foms/web/installer_pay.py:_linked_names": {
     "why": "설정을 구역의 load_settings 로 읽는다. 이름을 고르는 셈은 그대로다",
     "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/api/installer_pay/settings_api.py:_route_converter": {
+    "why": "길 찾기를 바탕의 문(foms.core.address)으로 부른다. 문이 옛 변환기를 그대로 만든다",
+    "test": "tests/domains/test_installer_pay_distance.py"
+  },
+  "foms/api/installer_pay/settings_api.py:_geocode": {
+    "why": "길 찾기를 바탕의 문(foms.core.address)으로 부른다. 문이 옛 변환기를 그대로 만든다",
+    "test": "tests/domains/test_installer_pay_distance.py"
   }
 }
