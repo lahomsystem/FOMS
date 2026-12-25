@@ -21,3 +21,4 @@ tools/qa/move_code.py: 한 옛 파일을 두 표가 나눠 옮길 때	다른 표
 foms.core.settings:write_setting 의 description 인자	설정 줄의 설명 칸을 옛것처럼 적는다. 지금은 못 적어 새 줄의 설명이 비어 있다(읽는 코드는 찾지 못했다)	ship_setup 설정 저장 · 로고 저장	foms/services/shipment/orderer_logos.py
 foms.core.threads:as_completed	함께 돌린 일을 끝난 차례로 받는다. 지금은 SimpleQueue 로 대신했다(급하지 않음)	ship_recommend 의 좌표 찾기	foms/api/shipment/recommendations.py
 tests/conftest.py: 시험마다 비우는 캐시	`as_tab_access._CACHE` 와 `asset_urls._WARNED_MISSING` 도 시험마다 비운다. 지금은 앞 시험의 값이 남아 시험 차례에 따라 결과가 달라질 수 있다(급하지 않음)	ship_board 견줌 시험	지금은 시험 안에서 직접 비운다
+foms.core.company: 기본 발주사 로고 목록	로고를 한 번도 저장하지 않은 회사에 보여 줄 기본 세 줄(열쇠 · 이름 · 그림 파일)을 회사 설정에서 받는다. 세 줄 가운데 하나는 사람 이름이라 새 코드에 적어 두면 안 되는데, 화면에 그대로 나오는 값이라 지어낸 이름으로 바꾸면 옛 화면과 달라진다	R15-s1	foms/areas/ship_setup/service/logos.py 의 SEED_ENTRIES
