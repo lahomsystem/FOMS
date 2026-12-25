@@ -2,7 +2,8 @@
 
     python -X utf8 tools/qa/areas.py [--root <코드 폴더>] [--list <구역 이름>]
 
-파일 길에 든 낱말을 위에서부터 맞춰 보고 처음 맞는 구역에 넣는다. 시험은 그 파일 이름에 든 낱말로만 나눈 어림값이다.
+새 코드 폴더는 그 구역이 `__init__.py` 에 적은 OLD_AREA 를 따른다. 나머지는 파일 길에 든 낱말을 위에서부터 맞춰 보고 처음 맞는 구역에 넣는다.
+시험은 그 파일 이름에 든 낱말로만 나눈 어림값이다.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import ast
 import re
 import subprocess
 from collections import defaultdict
+from functools import cache
 from pathlib import Path
 
 AREAS = [  # (구역, 길에서 찾을 꼴) — 먼저 적은 쪽이 이긴다
@@ -25,7 +27,7 @@ AREAS = [  # (구역, 길에서 찾을 꼴) — 먼저 적은 쪽이 이긴다
     ("정산", r"settle"),
     ("시공", r"complete-gate"),
     ("주문", r"order_payment"),
-    ("도면", r"drawing|wizard|quest(?!ion)|pen[-_]"),
+    ("도면", r"drawing|wizard|(?<!re)quest(?!ion)|pen[-_]"),
     ("생산", r"production|factory|remake|packing|bom"),
     ("출고", r"shipment|shipping|dayoff|crew|schedule_recommend|load-(?:pick|split)"),
     ("시공", r"construction|installer"),
@@ -35,18 +37,39 @@ AREAS = [  # (구역, 길에서 찾을 꼴) — 먼저 적은 쪽이 이긴다
     ("파일 · 공유 링크", r"/files|storage|attach|upload|share|thumb|heic|photo|image|lightbox|camera"),
     ("관리자 · 기록", r"admin|audit|security_log|user[-_]|menu_config|rum|error_log|ops_|backup"),
     ("현황판 · 검색", r"dashboard|search|queue|read_model|history|grid|calendar"),
-    ("주문", r"order|quest|erp_actions|erp_action|tasks|erp-date|erp_product|erp_sync|customer"),
+    ("주문", r"order|(?<!re)quest|erp_actions|erp_action|tasks|erp-date|erp_product|erp_sync|customer"),
 ]
 SHARED = "공용 틀 · 로그인"
+COMMON = ("foms/platform/", "foms/core/", "frontend/shell/")
+NEW_CODE = re.compile(r"(?:foms/areas|frontend|templates)/([^/]+)/")
+FRAME = "templates/partials/shared/"
+ROOT = Path(__file__).resolve().parents[2]
 TOP = ("foms", "templates", "static/js", "static/css")
 ROOTS = {"app.py", "db.py", "models.py", "run.py", "wdcalculator_db.py", "wdcalculator_models.py"}
 
 
-def area_of(name: str) -> str:
+@cache
+def old_area(init: Path) -> str | None:
+    """새 구역 꾸러미가 적어 둔 옛 구역 이름. 앱을 싣지 않으려고 글자로만 읽는다."""
+    if not init.is_file():
+        return None
+    for node in ast.parse(init.read_text(encoding="utf-8-sig")).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "OLD_AREA" for t in node.targets):
+            return ast.literal_eval(node.value)
+    return None
+
+
+def area_of(name: str, root: Path = ROOT) -> str:
     """파일 길에 맞는 구역 이름."""
-    if name in ROOTS or name.startswith("foms/platform/"):
+    if name in ROOTS or name.startswith(COMMON):
         return SHARED
-    return next((area for area, shape in AREAS if re.search(shape, name)), SHARED)
+    folder = NEW_CODE.match(name)
+    declared = folder and old_area(root / "foms/areas" / folder[1] / "__init__.py")
+    if declared:
+        return declared
+    area = next((area for area, shape in AREAS if re.search(shape, name)), SHARED)
+    # 틀 조각 폴더의 이름 shared 가 share 낱말에 걸린다. 다른 낱말에 먼저 걸린 구역 조각은 그대로 둔다.
+    return SHARED if name.startswith(FRAME) and area == "파일 · 공유 링크" else area
 
 
 def tracked(root: Path) -> list[str]:
@@ -71,7 +94,7 @@ def main() -> int:
         test = name.startswith("tests/") and Path(name).name.startswith("test_") and kind == "py"
         if not test and not is_product(name):
             continue
-        area = area_of(Path(name).name if test else name)
+        area = area_of(Path(name).name if test else name, a.root)
         if a.list == area and not test:
             print(name)
         text = (a.root / name).read_text(encoding="utf-8-sig", errors="replace")
