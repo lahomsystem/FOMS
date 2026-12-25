@@ -1,7 +1,9 @@
 # 휴대폰 시공 첫 화면의 재시공 접수 창. tools/qa/fixtures/production_floor.py 자료와 함께 돌린다.
 #   python -X utf8 tools/qa/compare_area.py remake <새 코드 폴더> screens
 # 저장하는 단추(접수 · 취소)는 누르지 않는다. 저장은 remake_write.txt 로 본다.
+# 재시공 접수 단추는 시공을 시작한 집에만 뜬다. 38번이 그런 주문이다. 앞줄은 기기 표시를 남기려고 연다.
 @installer /erp/construction/dashboard
-@installer /erp/construction/dashboard >> [data-remake-open]
-@installer /erp/construction/dashboard >> [data-remake-open] >> [data-remake-reason]:nth-of-type(2)
-@installer /erp/construction/dashboard >> [data-remake-open] >> [data-remake-rest]:nth-of-type(2)
+@installer /erp/construction/dashboard?date=2026-12-15
+@installer /erp/construction/dashboard?focus_order=38 >> [data-remake-open]
+@installer /erp/construction/dashboard?focus_order=38 >> [data-remake-open] >> [data-remake-reason]:nth-of-type(2)
+@installer /erp/construction/dashboard?focus_order=38 >> [data-remake-open] >> [data-remake-rest]:nth-of-type(2)

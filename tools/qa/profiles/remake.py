@@ -1,7 +1,7 @@
 """재제작 구역에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 재제작의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, Get, ScreenRun
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun
 
 PAGE = "/erp/construction/dashboard"
 
@@ -29,4 +29,8 @@ PROFILE = AreaProfile(
     screens=(
         ScreenRun("phone", "remake_screens_phone.txt", ("phone",)),
         ScreenRun("visit", "remake_screens_visit.txt", ("pc", "tablet"))),
+    behave=(
+        BehaveRun("report", "remake", ("report_*",)),
+        BehaveRun("visit", "remake", ("visit_*",)),
+        BehaveRun("factory", "remake", ("factory_*",))),
     stage_addresses=stage_addresses)

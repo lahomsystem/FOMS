@@ -1,7 +1,7 @@
 """생산 자재 구역에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 생산 자재의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, Get, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, go
 
 PAGE = "/erp/production/materials"
@@ -49,6 +49,9 @@ PROFILE = AreaProfile(
         ScreenRun("pages", "production_materials_screens.txt"),
         ScreenRun("home", "production_materials_screens_home.txt", ("pc", "tablet")),
         ScreenRun("sheet", "production_materials_screens_sheet.txt", ("tablet",))),
+    behave=(
+        BehaveRun("sheet", "production_materials", ("sheet_*",)),
+        BehaveRun("pages", "production_materials", ("admin_*", "stats_*"))),
     shots=(*SHOTS, Shot("sheet", "도면별 자재 입력 창", OPEN_SHEET)),
     phone_shots=SHOTS,
     presses=(*PRESSES, *OPEN_SHEET, click("[data-mat-close]")),

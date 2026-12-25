@@ -1,7 +1,7 @@
 """생산 첫 화면과 작업 시트에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 생산 화면의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, Get, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, go
 
 PAGE = "/erp/production/home"
@@ -55,6 +55,8 @@ PROFILE = AreaProfile(
         ScreenRun("press-pc", "production_floor_screens_pc.txt", ("pc",)),
         ScreenRun("press-phone", "production_floor_screens_phone.txt", ("phone",)),
         ScreenRun("off", "production_floor_off.txt", ("pc", "tablet"), env=OFF)),
+    behave=(
+        BehaveRun("fb-board", "production_floor"),),
     shots=SHOTS,
     phone_shots=SHOTS,
     presses=PRESSES,

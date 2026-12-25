@@ -1,7 +1,7 @@
 """포장 구역에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 포장의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, Get, ScreenRun
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun
 
 PAGE = "/erp/shipment"
 
@@ -29,4 +29,7 @@ PROFILE = AreaProfile(
         ScreenRun("phone", "packing_screens_phone.txt", ("phone",)),
         ScreenRun("sheet", "packing_screens_sheet.txt", ("tablet",)),
         ScreenRun("sheet", "packing_screens_sheet_pc.txt", ("pc",))),
+    behave=(
+        BehaveRun("list", "packing", ("list_*",)),
+        BehaveRun("factory", "packing", ("factory_*",))),
     stage_addresses=stage_addresses)
