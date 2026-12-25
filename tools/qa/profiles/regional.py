@@ -1,7 +1,7 @@
 """지방 · 자가실측 주문판에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, ScreenRun
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun
 
 PROFILE = AreaProfile(
     page="/regional_dashboard",
@@ -15,4 +15,7 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", "regional_read.txt", phone=True),
         ApiRun("write", "regional_write.txt"),
         ApiRun("write-pg", "regional_write.txt", pg=True)),
-    screens=(ScreenRun("main", "regional_screens.txt"),))
+    screens=(ScreenRun("main", "regional_screens.txt"),),
+    behave=(
+        BehaveRun("look", "regional", ("filters", "jumps", "search", "drawings", "share", "phone_cards")),
+        BehaveRun("save", "regional", ("checks", "dates", "memos", "self_board", "refused"))))

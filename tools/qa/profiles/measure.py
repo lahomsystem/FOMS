@@ -1,7 +1,7 @@
 """실측 현황에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, ScreenRun
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun
 
 PROFILE = AreaProfile(
     page="/erp/measurement",
@@ -15,4 +15,7 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", "measure_read.txt", phone=True),
         ApiRun("write", "measure_write.txt"),
         ApiRun("write-pg", "measure_write.txt", pg=True)),
-    screens=(ScreenRun("main", "measure_screens.txt"),))
+    screens=(ScreenRun("main", "measure_screens.txt"),),
+    behave=(
+        BehaveRun("look", "measure", ("rows", "search", "undated", "glance", "sheet", "tablet_list", "leave_and_return")),
+        BehaveRun("save", "measure", ("managers", "visits", "deliveries"))))

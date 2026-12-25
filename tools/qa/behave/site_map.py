@@ -76,8 +76,9 @@ def managers(tab: Tab) -> None:
     tab.click(MANAGER)
     tab.key("Escape", "그만둔다", on=".map-manager-edit__input")
     tab.click(MANAGER)
-    tab.do(lambda page: page.locator(".map-manager-edit__input").first.fill("시험"))
-    tab.do(lambda page: page.locator(".map-manager-edit__input").first.fill("시험실측"))
+    for word in ("시험", "시험실측"):
+        tab.page.locator(".map-manager-edit__input").first.fill(word)
+        tab.snap(f"담당자 칸에 {word}")
     tab.click(".map-manager-edit__button")
     tab.reload()
 
