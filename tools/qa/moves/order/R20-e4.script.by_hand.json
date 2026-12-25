@@ -154,5 +154,57 @@
   "start": {
     "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 서버 내용을 기다리는 일을 waitLoaded 로, 저장 단추를 지켜보는 일을 pauseWhileSaving 과 settleAfterSave 로 나눴다. 기다리는 횟수와 묶는 듣기는 같다.",
     "test": "tests/frontend/order_edit/e4a.test.ts::주문서를 쓰지 않는 화면에서는 시작하지 않는다"
+  },
+  "parseAttachmentsPayload": {
+    "why": "목록인지 묻는 말을 짧게 적고, 끝에서 두 번 빈 목록을 주던 것을 한 번으로 모았다. 주는 값과 경고는 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부 답을 꼴마다 읽는다"
+  },
+  "orderDetailIsImageFile": {
+    "why": "잠깐 담아 두던 값을 바로 읽는다. 가리는 기준은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::그림인지와 열어도 되는 주소인지 가린다"
+  },
+  "sanitizeAttachmentUrl": {
+    "why": "안에서 쓰는 이름만 알아보기 쉽게 바꿨다. 거르는 기준은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::그림인지와 열어도 되는 주소인지 가린다"
+  },
+  "buildDwAttachPanelHtml": {
+    "why": "첨부 하나를 그리는 일을 itemFileHtml 로, 문서를 눌렀을 때 부를 글을 openFileCall 로 나눴다. 만드는 화면 글은 한 글자도 다르지 않다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::품목마다 실측 첨부 칸을 그린다"
+  },
+  "buildMainAttachThumbsHtml": {
+    "why": "첨부 하나를 그리는 일을 thumbHtml 로 나눴다. 만드는 화면 글은 한 글자도 다르지 않다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 작은 그림으로 늘어놓는다"
+  },
+  "isViewerType": {
+    "why": "누르는 일을 맡은 함수 안에 있던 것을 밖으로 꺼냈다. 그림과 영상을 가리는 기준은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 누르면 함께 넘겨 보거나 하나만 연다"
+  },
+  "registerOrderDetailDrawingViewerGroups": {
+    "why": "크게 보기 창의 그릇이 없으면 먼저 돌아가고, 있으면 그 주문의 그림만 건다. 거는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::품목 그림을 크게 보기 창의 이름으로도 건다"
+  },
+  "resetOrderDetailContainerState": {
+    "why": "다섯 줄로 지우던 표시를 목록으로 돌며 지운다. 지우는 표시는 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::다시 열 때 새로 받도록 남은 표시를 지운다"
+  },
+  "invalidateOrderDetailRuntimeState": {
+    "why": "세 그릇에서 똑같이 지우던 일을 한 번에 돌며 한다. 지우는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::다시 열 때 새로 받도록 남은 표시를 지운다"
+  },
+  "erpNormalizeConstructionWorkerNames": {
+    "why": "이름 하나를 읽는 일을 workerName 으로 나누고, 겹친 이름은 Set 으로 뺀다. 차례와 값은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::시공자 이름을 겹치지 않게 모은다"
+  },
+  "resolveOrderRoleAssignees": {
+    "why": "실측 담당과 도면 담당을 찾는 일을 measurementNames 와 drawingNames 로 나눴다. 찾는 차례와 보이는 글은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::담당자를 주문 내용에서 찾는다"
+  },
+  "buildOrderRoleAssigneesHtml": {
+    "why": "세 번 적던 줄을 line 하나로 모았다. 만드는 화면 글은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::담당 카드를 그린다"
+  },
+  "patchOrderDetailAttachments": {
+    "why": "위쪽 채우기, 품목 채우기, 걸린 시간 재기, 실패 알리기를 따로 나눴다. 이름으로 찾은 요소는 늘 문서에 붙어 있어 다시 묻지 않는다. 묻고 채우는 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 받아 개수와 칸을 채운다"
   }
 }

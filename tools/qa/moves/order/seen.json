@@ -983,25 +983,29 @@
     "static/js/orders/erp-order-cohort.js:mql → frontend/order_edit/autosave/cohort.ts:mql": {"old": "1811e068310765af", "new": "1811e068310765af", "verdict": "선언만 다름"},
     "static/js/orders/erp-order-cohort.js:onCohortChange → frontend/order_edit/autosave/cohort.ts:onCohortChange": {"old": "51a328a76fca4b5e", "new": "16204820087d7b9b", "verdict": "같음"},
     "static/js/orders/erp-order-cohort.js:showFreezeBanner → frontend/order_edit/autosave/cohort.ts:showFreezeBanner": {"old": "1d820165ec6e0913", "new": "d45d37a3eabed1db", "verdict": "선언만 다름"},
-    "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml → frontend/order_edit/autosave/detail.ts:buildDwAttachPanelHtml": {"old": "0d127dfb17fff30f", "new": "edfbac1691f940ef", "verdict": "부르는 이름만 다름"},
-    "static/js/orders/order-detail-fragment.js:buildMainAttachThumbsHtml → frontend/order_edit/autosave/detail.ts:buildMainAttachThumbsHtml": {"old": "60dbb7ac4cbfc6f5", "new": "7f3962541b4df900", "verdict": "부르는 이름만 다름"},
-    "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml → frontend/order_edit/autosave/detail.ts:buildOrderRoleAssigneesHtml": {"old": "fc6586f470e35f1f", "new": "95535e413fa99b42", "verdict": "다름"},
-    "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames → frontend/order_edit/autosave/detail.ts:erpNormalizeConstructionWorkerNames": {"old": "be788873ab5a57f4", "new": "3a85bc6aee4e03d4", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:invalidateOrderDetailRuntimeState → frontend/order_edit/autosave/detail.ts:invalidateOrderDetailRuntimeState": {"old": "bf884d352182481a", "new": "f7a259ba19dc22df", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:isViewerType → frontend/order_edit/autosave/detail.ts:isViewerType": {"old": "c54df65a1dee3fb4", "new": "3dfb0435ae1b0c85", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:orderDetailIsImageFile → frontend/order_edit/autosave/detail.ts:orderDetailIsImageFile": {"old": "7b64c440a04340de", "new": "0f6040ae681172f5", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:parseAttachmentsPayload → frontend/order_edit/autosave/detail.ts:parseAttachmentsPayload": {"old": "14cb598932462884", "new": "6f87d2b430c01644", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:patchOrderDetailAttachments → frontend/order_edit/autosave/detail.ts:patchOrderDetailAttachments": {"old": "158219eab6f0c771", "new": "b9683231569c9807", "verdict": "다름"},
-    "static/js/orders/order-detail-fragment.js:registerOrderDetailDrawingViewerGroups → frontend/order_edit/autosave/detail.ts:registerOrderDetailDrawingViewerGroups": {"old": "25ae21b7a7b8ed7c", "new": "dcfa6c644625e123", "verdict": "다름"},
-    "static/js/orders/order-detail-fragment.js:resetOrderDetailContainerState → frontend/order_edit/autosave/detail.ts:resetOrderDetailContainerState": {"old": "ebde3d55e3637d75", "new": "759e08481c971aa0", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees → frontend/order_edit/autosave/detail.ts:resolveOrderRoleAssignees": {"old": "5bfba83b4e8fea6d", "new": "71dcaf242cb00e01", "verdict": "같음"},
-    "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl → frontend/order_edit/autosave/detail.ts:sanitizeAttachmentUrl": {"old": "2b632947d8d48e9a", "new": "9408cf9f9dec7d0b", "verdict": "같음"}
+    "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml → frontend/order_edit/autosave/detail-item-files.ts:buildDwAttachPanelHtml": {"old": "0d127dfb17fff30f", "new": "5accab511daae914", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:buildMainAttachThumbsHtml → frontend/order_edit/autosave/detail-thumbs.ts:buildMainAttachThumbsHtml": {"old": "60dbb7ac4cbfc6f5", "new": "856379c6df89e887", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml → frontend/order_edit/autosave/detail-people.ts:buildOrderRoleAssigneesHtml": {"old": "fc6586f470e35f1f", "new": "2944e14cbe98ef92", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames → frontend/order_edit/autosave/detail-people.ts:erpNormalizeConstructionWorkerNames": {"old": "be788873ab5a57f4", "new": "6005fd1bed2acd18", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:invalidateOrderDetailRuntimeState → frontend/order_edit/autosave/detail-refill.ts:invalidateOrderDetailRuntimeState": {"old": "bf884d352182481a", "new": "fe298cd08efe7621", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:isViewerType → frontend/order_edit/autosave/detail-thumbs.ts:isViewerType": {"old": "c54df65a1dee3fb4", "new": "5aa1c469a54531dc", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:orderDetailIsImageFile → frontend/order_edit/autosave/detail-files.ts:orderDetailIsImageFile": {"old": "7b64c440a04340de", "new": "75ce4ed38914d9cc", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:parseAttachmentsPayload → frontend/order_edit/autosave/detail-files.ts:parseAttachmentsPayload": {"old": "14cb598932462884", "new": "b40b5840952a3935", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:patchOrderDetailAttachments → frontend/order_edit/autosave/detail-refill.ts:patchOrderDetailAttachments": {"old": "158219eab6f0c771", "new": "f46fbebb2f088cef", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:registerOrderDetailDrawingViewerGroups → frontend/order_edit/autosave/detail-refill.ts:registerOrderDetailDrawingViewerGroups": {"old": "25ae21b7a7b8ed7c", "new": "b75ee38f63bdc265", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:resetOrderDetailContainerState → frontend/order_edit/autosave/detail-refill.ts:resetOrderDetailContainerState": {"old": "ebde3d55e3637d75", "new": "bee6bfb5a46de826", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees → frontend/order_edit/autosave/detail-people.ts:resolveOrderRoleAssignees": {"old": "5bfba83b4e8fea6d", "new": "21e608e4bf827daf", "verdict": "다름"},
+    "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl → frontend/order_edit/autosave/detail-files.ts:sanitizeAttachmentUrl": {"old": "2b632947d8d48e9a", "new": "47e3f0ce47ab9509", "verdict": "다름"}
    },
    "reads": {
     "frontend/order_edit/autosave/baseline.ts": "7cd93cfea183011e",
     "frontend/order_edit/autosave/cohort.ts": "87ec285b3d3f1153",
     "frontend/order_edit/autosave/collect.ts": "8d2ba04f9a60bb46",
-    "frontend/order_edit/autosave/detail.ts": "03ff548910ddd960",
+    "frontend/order_edit/autosave/detail-files.ts": "e9448bde9fc1c3e6",
+    "frontend/order_edit/autosave/detail-item-files.ts": "09cef26cdaaba5e5",
+    "frontend/order_edit/autosave/detail-people.ts": "c087be73b2db02e6",
+    "frontend/order_edit/autosave/detail-refill.ts": "0510248eb4d42975",
+    "frontend/order_edit/autosave/detail-thumbs.ts": "27cbd0ecbe927038",
     "frontend/order_edit/autosave/hold.ts": "c199a38b03a04c25",
     "frontend/order_edit/autosave/inline.ts": "7bf4877b30f369f6",
     "frontend/order_edit/autosave/kept.ts": "0d858382d60f78a2",
@@ -1021,7 +1025,7 @@
     "static/js/orders/erp-order-cohort.js": "fc8c95c58b472140",
     "static/js/orders/order-detail-fragment.js": "0f0490ffa7fc66c1"
    },
-   "text": "4df1d2de5190ce79"
+   "text": "335ff678d3ea964d"
   },
   "R20-e5.script": {
    "pairs": {

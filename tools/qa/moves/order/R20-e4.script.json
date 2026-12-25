@@ -145,21 +145,41 @@
         "static/js/orders/erp-order-cohort.js:onCohortChange"
       ]
     },
-    "frontend/order_edit/autosave/detail.ts": {
-      "about": "주문 상세 조각의 첨부와 담당자를 그린다.",
+    "frontend/order_edit/autosave/detail-files.ts": {
+      "about": "첨부를 서버 답에서 꺼내고, 그림인지와 열어도 되는 주소인지 가린다.",
       "from": [
         "static/js/orders/order-detail-fragment.js:parseAttachmentsPayload",
         "static/js/orders/order-detail-fragment.js:orderDetailIsImageFile",
-        "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl",
-        "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml",
+        "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl"
+      ]
+    },
+    "frontend/order_edit/autosave/detail-item-files.ts": {
+      "about": "주문 상세의 품목마다 붙는 첨부 칸을 그린다.",
+      "from": [
+        "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml"
+      ]
+    },
+    "frontend/order_edit/autosave/detail-thumbs.ts": {
+      "about": "주문 상세의 첨부를 작은 그림으로 늘어놓고, 누르면 크게 연다.",
+      "from": [
         "static/js/orders/order-detail-fragment.js:buildMainAttachThumbsHtml",
-        "static/js/orders/order-detail-fragment.js:isViewerType",
+        "static/js/orders/order-detail-fragment.js:isViewerType"
+      ]
+    },
+    "frontend/order_edit/autosave/detail-people.ts": {
+      "about": "주문 상세의 담당 카드를 그린다.",
+      "from": [
+        "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames",
+        "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees",
+        "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml"
+      ]
+    },
+    "frontend/order_edit/autosave/detail-refill.ts": {
+      "about": "먼저 그려 둔 주문 상세에 첨부를 받아 채운다.",
+      "from": [
         "static/js/orders/order-detail-fragment.js:registerOrderDetailDrawingViewerGroups",
         "static/js/orders/order-detail-fragment.js:resetOrderDetailContainerState",
         "static/js/orders/order-detail-fragment.js:invalidateOrderDetailRuntimeState",
-        "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames",
-        "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees",
-        "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml",
         "static/js/orders/order-detail-fragment.js:patchOrderDetailAttachments"
       ]
     },
