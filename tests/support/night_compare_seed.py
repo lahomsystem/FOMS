@@ -14,9 +14,8 @@ SECRETS = ("김비밀", "박직원", "010-9876-5432", "9876", "7654321", "7,654,
 
 
 def seed() -> None:
-    from db import Base, db_session, engine
-
     import models
+    from db import Base, db_session, engine
 
     Base.metadata.create_all(bind=engine)
     from app import app

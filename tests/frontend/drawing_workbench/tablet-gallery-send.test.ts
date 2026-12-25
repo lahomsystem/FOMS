@@ -201,12 +201,16 @@ describe('생산으로 넘어간 주문', () => {
 
   it('서버가 되물었을 때 그만두면 까닭을 적지 않고 단추만 풀어 준다', async () => {
     await sameGallery(async (tab) => {
-      tab.server.on(POST, () => json({ success: false, error: '되물음', data: { code: 'WORKED_DRAWING', warnings: WARNINGS } }, 409));
+      tab.server.on(POST, () => json({ success: false, error: '첫 까닭' }));
       openFix(tab);
+      await press();
+      expect(told()).toEqual([null, '첫 까닭']);
+      tab.server.on(POST, () => json({ success: false, error: '되물음', data: { code: 'WORKED_DRAWING', warnings: WARNINGS } }, 409));
       await press();
       expect(sendButton().disabled).toBe(true);
       tap('.dfx-btn--cancel');
       await answered();
+      expect(document.querySelector('[data-foms-drawing-fix-msg]')!.textContent).toBe('첫 까닭');
       expect([told(), sendButton().disabled]).toEqual([[null, null], false]);
     });
   });

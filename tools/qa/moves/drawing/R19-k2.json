@@ -52,7 +52,7 @@
     "foms/areas/drawing_confirm/queries/customer_sent_state.py": {
       "about": "고객에게 보낸 상태에 쓸 자료를 DB 에서 읽는다.",
       "from": [
-        "foms/services/orders/drawing_customer_sent_state.py:_latest_per_order"
+        "foms/services/orders/drawing_customer_sent_state.py:_latest_per_order as latest_per_order"
       ]
     },
     "foms/areas/drawing_confirm/service/partial_view.py": {

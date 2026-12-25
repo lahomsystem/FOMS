@@ -2,7 +2,7 @@
 
 from sqlalchemy.orm import Session
 
-from foms.areas.drawing_wizard.queries.state import _MEASURE_PHOTO_CATEGORIES
+from foms.areas.drawing_wizard.queries.state import MEASURE_PHOTO_CATEGORIES
 from models import OrderAttachment
 
 
@@ -11,5 +11,5 @@ def measure_photo(db: Session, order_id: int, key: str) -> OrderAttachment | Non
     return db.query(OrderAttachment).filter(
         OrderAttachment.order_id == order_id,
         OrderAttachment.storage_key == key,
-        OrderAttachment.category.in_(list(_MEASURE_PHOTO_CATEGORIES)),
+        OrderAttachment.category.in_(list(MEASURE_PHOTO_CATEGORIES)),
     ).first()

@@ -6,10 +6,10 @@ from flask import flash, g, make_response, redirect, render_template, request, u
 
 from foms.areas.drawing_base.service.key_safety import is_own_order_key
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
-from foms.areas.drawing_base.service.turn import _build_drawing_turn
+from foms.areas.drawing_base.service.turn import build_drawing_turn
 from foms.areas.drawing_confirm.service.customer_send import drawing_round_info
 from foms.areas.drawing_detail.queries.detail_page import find_detail_order
-from foms.areas.drawing_detail.service.detail_buttons import DetailButtons, _detail_button_permissions
+from foms.areas.drawing_detail.service.detail_buttons import DetailButtons, detail_button_permissions
 from foms.areas.drawing_detail.service.detail_cards import card_context, send_context
 from foms.areas.drawing_detail.service.detail_desk import (
     DetailAsk,
@@ -21,10 +21,10 @@ from foms.areas.drawing_detail.service.detail_desk import (
 )
 from foms.areas.drawing_detail.service.detail_order_change import order_change_context
 from foms.areas.drawing_detail.service.detail_page import (
-    _build_handoff_viewer_files,
-    _drawing_file_key,
-    _event_target_numbers,
-    _is_drawing_image,
+    build_handoff_viewer_files,
+    drawing_file_key,
+    event_target_numbers,
+    is_drawing_image,
 )
 from foms.areas.drawing_detail.service.detail_requests import request_context
 from foms.areas.drawing_workbench.service.handover_badge import handover_badge_fields
@@ -48,7 +48,7 @@ def _build_handoff_files(order_id: int, drawing_files: list[Any], history: list[
     target_notes: dict[int, str] = {}
     for event in history:
         action = (event.get('action') or '').upper()
-        targets = _event_target_numbers(event)
+        targets = event_target_numbers(event)
         if action == 'TRANSFER':
             latest_transfer_note = event.get('note') or latest_transfer_note
             for number in targets:
@@ -61,7 +61,7 @@ def _build_handoff_files(order_id: int, drawing_files: list[Any], history: list[
     rows = []
     for idx, file_obj in enumerate(drawing_files):
         file_map = file_obj if isinstance(file_obj, Mapping) else {}
-        key = _drawing_file_key(file_obj, idx)
+        key = drawing_file_key(file_obj, idx)
         filename = str(file_map.get('filename') or key.rsplit('/', 1)[-1] or f'{idx + 1}번 도면')
         # 저장된 view_url·download_url 은 쓰지 않는다 — key 로만 만들고,
         # 이 주문 폴더 key 가 아니면 비운다(템플릿은 빈 값이면 링크·이미지를 그리지 않는다).
@@ -78,7 +78,7 @@ def _build_handoff_files(order_id: int, drawing_files: list[Any], history: list[
             # 56px 도면 줄 칸 — 320px 작은 그림 길(만들 수 없는 key 면 빈 값 → 템플릿이 원본). 큰 그림 · 뷰어는 view_url.
             'thumb_url': (list_thumb_url(key) or '') if own else '',
             'download_url': download_url,
-            'is_image': _is_drawing_image(filename),
+            'is_image': is_drawing_image(filename),
             'is_selected': bool(selected_key and key == selected_key),
             'detail_url': url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order_id, drawing_key=key),
             'chip': chip,
@@ -93,7 +93,7 @@ def _pick_handoff_drawing(
     highlight_event_id, highlight_target_no, requests_tab_landing,
 ):
     """모바일 스레드에서 열 도면 고르기와 앞뒤 주소 — 7개 값을 튜플로 돌려준다."""
-    file_keys = [_drawing_file_key(f, idx) for idx, f in enumerate(drawing_files)]
+    file_keys = [drawing_file_key(f, idx) for idx, f in enumerate(drawing_files)]
     handoff_invalid_drawing_key = ''
     selected_key = requested_drawing_key if requested_drawing_key in file_keys else ''
     # 모바일 스레드는 상세 보기에만 있다 — 요청 탭 착지도 딥링크로 봐야 여러 장 주문에서 스레드가 보인다.
@@ -143,13 +143,13 @@ def _handoff_context(
     return {
         'mobile_handoff_view': view,
         'mobile_handoff_files': files,
-        'mobile_handoff_viewer_files': _build_handoff_viewer_files(files),
+        'mobile_handoff_viewer_files': build_handoff_viewer_files(files),
         'mobile_handoff_selected_file': selected_file,
         'mobile_handoff_selected_index': selected_index,
         'mobile_handoff_prev_url': prev_url,
         'mobile_handoff_next_url': next_url,
         'mobile_handoff_list_url': url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order.id),
-        'mobile_handoff_turn': _build_drawing_turn(
+        'mobile_handoff_turn': build_drawing_turn(
             desk.drawing_status, bool(desk.assignee_ids), buttons.can_transfer, buttons.can_confirm_receipt,
             len(files), transfer_round, gated=buttons.transfer_gated_by_revision_checklist,
             handover=handover_badge_fields(order, desk.s_data, stage_code)['handover_badge'],
@@ -169,7 +169,7 @@ def _page_context(desk: DetailDesk, ask: DetailAsk) -> dict[str, Any]:
     """템플릿에 넘기는 값을 묶음마다 만들어 모은다."""
     order, user = desk.order, desk.user
     requests = request_context(desk, ask)
-    buttons = _detail_button_permissions(user, order, desk.s_data, desk.drawing_status, requests['latest_transfer'])
+    buttons = detail_button_permissions(user, order, desk.s_data, desk.drawing_status, requests['latest_transfer'])
     return {
         **requests,
         **buttons.for_page(),

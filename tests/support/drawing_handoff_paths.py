@@ -14,7 +14,7 @@ _NEW = "foms.areas.drawing_handoff"
 _CODE = {
     "perform_drawing_transfer": (f"{_TRANSFER}:perform_drawing_transfer", f"{_NEW}.service.transfer:perform_drawing_transfer"),
     "notify_remake_to_factory": (f"{_TRANSFER}:_notify_remake_to_factory",
-                                 f"{_NEW}.service.transfer_hotfix:_notify_remake_to_factory"),
+                                 f"{_NEW}.service.transfer_hotfix:notify_remake_to_factory"),
 }
 
 _PATCHES = {
@@ -29,7 +29,7 @@ _PATCHES = {
     "cancel_lock_order_row": (f"{_TRANSFER}:lock_order_row", f"{_NEW}.routes.cancel_transfer:lock_order_row"),
     "check_lock_order_row": (f"{_REVISION}:lock_order_row", f"{_NEW}.queries.revision_check:lock_order_row"),
     "check_now": (f"{_REVISION}:now_utc_naive", f"{_NEW}.service.revision_check:now_utc_naive"),
-    "draftsman_audit": (f"{_DRAFTSMAN}:_audit_draftsman_assign", f"{_NEW}.service.draftsman:_audit_draftsman_assign"),
+    "draftsman_audit": (f"{_DRAFTSMAN}:_audit_draftsman_assign", f"{_NEW}.service.draftsman:audit_draftsman_assign"),
     "draftsman_apply": (f"{_DRAFTSMAN}:apply_drawing_assignees", f"{_NEW}.service.draftsman:apply_drawing_assignees"),
 }
 

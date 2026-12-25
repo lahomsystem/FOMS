@@ -5,7 +5,7 @@ from typing import Any, Mapping
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 
 
-def _resolve_construction_date_display(order: Any, sd: dict[str, Any]) -> str:
+def resolve_construction_date_display(order: Any, sd: dict[str, Any]) -> str:
     """작업실 목록 줄에 적을 시공일 글."""
     raw = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
     if raw:
@@ -23,7 +23,7 @@ def _resolve_construction_date_display(order: Any, sd: dict[str, Any]) -> str:
     return fallback or ''
 
 
-def _history_event_at_raw(event: Mapping[str, Any]) -> str:
+def history_event_at_raw(event: Mapping[str, Any]) -> str:
     """도면 이력 한 줄에 적힌 때를 적힌 그대로 돌려준다."""
     return str(event.get('transferred_at') or event.get('at') or event.get('updated_at') or '').strip()
 
@@ -37,7 +37,7 @@ def _turn_label(status: str, handover: str, has_assignee: bool) -> str:
     return '도면팀 작업 차례' if has_assignee else '도면 담당 지정 필요'
 
 
-def _build_drawing_turn(
+def build_drawing_turn(
     drawing_status: str,
     has_assignee: bool,
     can_transfer: bool,

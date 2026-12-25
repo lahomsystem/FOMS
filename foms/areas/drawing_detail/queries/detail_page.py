@@ -22,7 +22,7 @@ def users_by_id(db: Any, user_ids: list[int]) -> dict[int, User]:
     return {user.id: user for user in db.query(User).filter(User.id.in_(user_ids)).all()} if user_ids else {}
 
 
-def _common_measure_photos(db, order_id, product_items):
+def load_common_measure_photos(db, order_id, product_items):
     """도면 상세 전용: 공통 실측 이미지(항목에 매핑되지 않은 첨부) 수집 — 쿼리 1번."""
     common_measure_photos = []
     for att in db.query(OrderAttachment).filter(

@@ -120,7 +120,7 @@
    "from": [
     "foms/services/notifications/drawing_order_change.py:NOTIFICATION_TYPE",
     "foms/services/notifications/drawing_order_change.py:DEBOUNCE_SECONDS",
-    "foms/services/notifications/drawing_order_change.py:_find_mergeable_notification"
+    "foms/services/notifications/drawing_order_change.py:_find_mergeable_notification as find_mergeable_notification"
    ]
   },
   "foms/areas/drawing_base/service/order_change_alert.py": {
@@ -150,14 +150,14 @@
    "about": "주문이 바뀌었다는 도면 알림의 규칙.",
    "from": [
     "foms/services/notifications/drawing_order_change.py:NOTE_MAX_LEN",
-    "foms/services/notifications/drawing_order_change.py:_norm_scalar",
+    "foms/services/notifications/drawing_order_change.py:_norm_scalar as norm_scalar",
     "foms/services/notifications/drawing_order_change.py:format_spec_rows_display",
-    "foms/services/notifications/drawing_order_change.py:_norm_scalar_plain",
+    "foms/services/notifications/drawing_order_change.py:_norm_scalar_plain as norm_scalar_plain",
     "foms/services/notifications/drawing_order_change.py:_STRUCT_FIELD_LABELS",
     "foms/services/notifications/drawing_order_change.py:format_value_for_display",
     "foms/services/notifications/drawing_order_change.py:humanize_change_display_value",
     "foms/services/notifications/drawing_order_change.py:_UNSET_DISPLAY_TOKENS",
-    "foms/services/notifications/drawing_order_change.py:_ITEM_ROOT_PATH_RE",
+    "foms/services/notifications/drawing_order_change.py:_ITEM_ROOT_PATH_RE as ITEM_ROOT_PATH_RE",
     "foms/services/notifications/drawing_order_change.py:_DIMENSION_KEYS",
     "foms/services/notifications/drawing_order_change.py:_DIMENSION_PATH_RE",
     "foms/services/notifications/drawing_order_change.py:_dimension_item_key",
@@ -165,13 +165,13 @@
     "foms/services/notifications/drawing_order_change.py:is_unset_display_value",
     "foms/services/notifications/drawing_order_change.py:is_first_fill_change",
     "foms/services/notifications/drawing_order_change.py:humanize_order_change_changes",
-    "foms/services/notifications/drawing_order_change.py:_ITEM_FIELD_LABELS",
-    "foms/services/notifications/drawing_order_change.py:_party_name",
-    "foms/services/notifications/drawing_order_change.py:_party_phone",
-    "foms/services/notifications/drawing_order_change.py:_shipment_workers",
-    "foms/services/notifications/drawing_order_change.py:_flags_fingerprint",
-    "foms/services/notifications/drawing_order_change.py:_notes_object_fingerprint",
-    "foms/services/notifications/drawing_order_change.py:_change_parts",
+    "foms/services/notifications/drawing_order_change.py:_ITEM_FIELD_LABELS as ITEM_FIELD_LABELS",
+    "foms/services/notifications/drawing_order_change.py:_party_name as party_name",
+    "foms/services/notifications/drawing_order_change.py:_party_phone as party_phone",
+    "foms/services/notifications/drawing_order_change.py:_shipment_workers as shipment_workers",
+    "foms/services/notifications/drawing_order_change.py:_flags_fingerprint as flags_fingerprint",
+    "foms/services/notifications/drawing_order_change.py:_notes_object_fingerprint as notes_object_fingerprint",
+    "foms/services/notifications/drawing_order_change.py:_change_parts as change_parts",
     "foms/services/notifications/drawing_order_change.py:join_changes_text",
     "foms/services/notifications/drawing_order_change.py:summarize_changes"
    ]
@@ -179,11 +179,11 @@
   "foms/areas/drawing_base/service/order_change_diff.py": {
    "about": "주문이 바뀌었다는 도면 알림의 규칙.",
    "from": [
-    "foms/services/notifications/drawing_order_change.py:_ACTIVE_DRAWING_STATUSES",
-    "foms/services/notifications/drawing_order_change.py:_STAGE_RANK",
+    "foms/services/notifications/drawing_order_change.py:_ACTIVE_DRAWING_STATUSES as ACTIVE_DRAWING_STATUSES",
+    "foms/services/notifications/drawing_order_change.py:_STAGE_RANK as STAGE_RANK",
     "foms/services/notifications/drawing_order_change.py:_ITEM_COMPARE_KEYS",
-    "foms/services/notifications/drawing_order_change.py:_stage_code",
-    "foms/services/notifications/drawing_order_change.py:_drawing_status",
+    "foms/services/notifications/drawing_order_change.py:_stage_code as stage_code",
+    "foms/services/notifications/drawing_order_change.py:_drawing_status as drawing_status",
     "foms/services/notifications/drawing_order_change.py:drawing_work_started",
     "foms/services/notifications/drawing_order_change.py:_item_snapshot",
     "foms/services/notifications/drawing_order_change.py:_append_item_field_changes",
@@ -203,22 +203,22 @@
    "about": "도면 작업판의 규칙.",
    "from": [
     "foms/web/drawing/workbench.py:_DRAWING_IMAGE_EXTENSIONS",
-    "foms/web/drawing/workbench.py:_is_drawing_image",
-    "foms/web/drawing/workbench.py:_drawing_file_key",
-    "foms/web/drawing/workbench.py:_event_target_numbers",
+    "foms/web/drawing/workbench.py:_is_drawing_image as is_drawing_image",
+    "foms/web/drawing/workbench.py:_drawing_file_key as drawing_file_key",
+    "foms/web/drawing/workbench.py:_event_target_numbers as event_target_numbers",
     "foms/web/drawing/workbench.py:_history_event_at_text",
     "foms/web/drawing/workbench.py:_history_event_sort_key",
-    "foms/web/drawing/workbench.py:_history_event_after",
-    "foms/web/drawing/workbench.py:_build_handoff_viewer_files",
+    "foms/web/drawing/workbench.py:_history_event_after as history_event_after",
+    "foms/web/drawing/workbench.py:_build_handoff_viewer_files as build_handoff_viewer_files",
     "foms/web/drawing/workbench.py:_history_file_names",
     "foms/web/drawing/workbench.py:_event_target_files",
     "foms/web/drawing/workbench.py:_revision_reference_files",
     "foms/web/drawing/workbench.py:_revision_thread_fields",
     "foms/web/drawing/workbench.py:_target_files_text",
     "foms/web/drawing/workbench.py:_cancelled_revision_fields",
-    "foms/web/drawing/workbench.py:_build_handoff_thread",
-    "foms/web/drawing/workbench.py:_detail_order_brief",
-    "foms/web/drawing/workbench.py:_build_detail_history"
+    "foms/web/drawing/workbench.py:_build_handoff_thread as build_handoff_thread",
+    "foms/web/drawing/workbench.py:_detail_order_brief as detail_order_brief",
+    "foms/web/drawing/workbench.py:_build_detail_history as build_detail_history"
    ]
   },
   "foms/areas/drawing_detail/routes/detail_page.py": {
@@ -232,7 +232,7 @@
   "foms/areas/drawing_detail/queries/detail_page.py": {
    "about": "도면 작업판에 쓸 자료를 DB 에서 읽는다.",
    "from": [
-    "foms/web/drawing/workbench.py:_common_measure_photos"
+    "foms/web/drawing/workbench.py:_common_measure_photos as load_common_measure_photos"
    ]
   },
   "foms/areas/drawing_fix/service/progress.py": {
@@ -318,13 +318,13 @@
     "foms/api/drawing/erp_orders_drawing_fix.py:CHECK_POLICY_ID",
     "foms/api/drawing/erp_orders_drawing_fix.py:_actor_name",
     "foms/api/drawing/erp_orders_drawing_fix.py:_record",
-    "foms/api/drawing/erp_orders_drawing_fix.py:_write",
+    "foms/api/drawing/erp_orders_drawing_fix.py:_write as write_fix",
     "foms/api/drawing/erp_orders_drawing_fix.py:_customer",
     "foms/api/drawing/erp_orders_drawing_fix.py:_record_request",
     "foms/api/drawing/erp_orders_drawing_fix.py:_reject_notification",
     "foms/api/drawing/erp_orders_drawing_fix.py:_apply_request",
-    "foms/api/drawing/erp_orders_drawing_fix.py:_request_write",
-    "foms/api/drawing/erp_orders_drawing_fix.py:_announce_reject"
+    "foms/api/drawing/erp_orders_drawing_fix.py:_request_write as write_request",
+    "foms/api/drawing/erp_orders_drawing_fix.py:_announce_reject as announce_reject"
    ]
   },
   "foms/areas/drawing_fix/routes/fix.py": {
@@ -345,8 +345,8 @@
    "about": "도면 고치기 진행 읽기의 규칙.",
    "from": [
     "foms/api/drawing/erp_orders_drawing_fix_read.py:_PREVIEW",
-    "foms/api/drawing/erp_orders_drawing_fix_read.py:_preview_files",
-    "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed"
+    "foms/api/drawing/erp_orders_drawing_fix_read.py:_preview_files as preview_files",
+    "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed as needs_targets"
    ]
   },
   "foms/areas/drawing_fix/routes/read.py": {
@@ -376,14 +376,14 @@
     "foms/api/drawing/erp_orders_sheet_factory.py:MAX_ITEMS",
     "foms/api/drawing/erp_orders_sheet_factory.py:CONFIRM_REQUIRED",
     "foms/api/drawing/erp_orders_sheet_factory.py:_CONFIRM_MESSAGE",
-    "foms/api/drawing/erp_orders_sheet_factory.py:_Unchanged",
-    "foms/api/drawing/erp_orders_sheet_factory.py:_items",
-    "foms/api/drawing/erp_orders_sheet_factory.py:_hashes",
+    "foms/api/drawing/erp_orders_sheet_factory.py:_Unchanged as NothingChanged",
+    "foms/api/drawing/erp_orders_sheet_factory.py:_items as asked_items",
+    "foms/api/drawing/erp_orders_sheet_factory.py:_hashes as request_hashes",
     "foms/api/drawing/erp_orders_sheet_factory.py:_actor_name",
-    "foms/api/drawing/erp_orders_sheet_factory.py:_audit",
-    "foms/api/drawing/erp_orders_sheet_factory.py:_refusal_audit",
+    "foms/api/drawing/erp_orders_sheet_factory.py:_audit as write_audit",
+    "foms/api/drawing/erp_orders_sheet_factory.py:_refusal_audit as refusal_audit",
     "foms/api/drawing/erp_orders_sheet_factory.py:_needs_confirm",
-    "foms/api/drawing/erp_orders_sheet_factory.py:_mutation"
+    "foms/api/drawing/erp_orders_sheet_factory.py:_mutation as factory_mutation"
    ]
   },
   "foms/areas/drawing_agent/service/account.py": {
@@ -451,18 +451,18 @@
    "from": [
     "foms/api/drawing/erp_orders_drawing.py:DRAWING_HOTFIX_AUTO_CONFIRM",
     "foms/api/drawing/erp_orders_drawing.py:DRAWING_HOTFIX_CONFIRM_NOTE",
-    "foms/api/drawing/erp_orders_drawing.py:_apply_hotfix_confirm",
-    "foms/api/drawing/erp_orders_drawing.py:_hotfix_production_detail",
-    "foms/api/drawing/erp_orders_drawing.py:_notify_remake_to_factory"
+    "foms/api/drawing/erp_orders_drawing.py:_apply_hotfix_confirm as apply_hotfix_confirm",
+    "foms/api/drawing/erp_orders_drawing.py:_hotfix_production_detail as hotfix_production_detail",
+    "foms/api/drawing/erp_orders_drawing.py:_notify_remake_to_factory as notify_remake_to_factory"
    ]
   },
   "foms/areas/drawing_handoff/service/transfer_marks.py": {
    "about": "도면 전달의 규칙.",
    "from": [
-    "foms/api/drawing/erp_orders_drawing.py:_transfer_target_info",
+    "foms/api/drawing/erp_orders_drawing.py:_transfer_target_info as transfer_target_info",
     "foms/api/drawing/erp_orders_drawing.py:ORDER_PUSH_STALE_FIELD",
     "foms/api/drawing/erp_orders_drawing.py:_mark_order_push_stale",
-    "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files"
+    "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files as register_transfer_drawing_files"
    ]
   },
   "foms/areas/drawing_handoff/routes/transfer.py": {
@@ -488,7 +488,7 @@
   "foms/areas/drawing_handoff/queries/draftsman.py": {
    "about": "도면 담당 지정과 수령 확인에 쓸 자료를 DB 에서 읽는다.",
    "from": [
-    "foms/api/drawing/erp_orders_draftsman.py:_audit_draftsman_assign"
+    "foms/api/drawing/erp_orders_draftsman.py:_audit_draftsman_assign as audit_draftsman_assign"
    ]
   },
   "foms/areas/drawing_handoff/routes/draftsman.py": {
@@ -573,9 +573,9 @@
   "foms/areas/drawing_confirm/service/revision.py": {
    "about": "도면 수정 요청의 규칙.",
    "from": [
-    "foms/api/drawing/erp_orders_revision.py:_order_customer_name",
-    "foms/api/drawing/erp_orders_revision.py:_order_label",
-    "foms/api/drawing/erp_orders_revision.py:_resolve_revision_restore_status"
+    "foms/api/drawing/erp_orders_revision.py:_order_customer_name as order_customer_name",
+    "foms/api/drawing/erp_orders_revision.py:_order_label as order_label",
+    "foms/api/drawing/erp_orders_revision.py:_resolve_revision_restore_status as resolve_revision_restore_status"
    ]
   },
   "foms/areas/drawing_confirm/service/remove_one.py": {
@@ -630,7 +630,7 @@
   "foms/areas/drawing_confirm/queries/customer_sent_state.py": {
    "about": "고객에게 보낸 상태에 쓸 자료를 DB 에서 읽는다.",
    "from": [
-    "foms/services/orders/drawing_customer_sent_state.py:_latest_per_order"
+    "foms/services/orders/drawing_customer_sent_state.py:_latest_per_order as latest_per_order"
    ]
   },
   "foms/areas/drawing_confirm/service/partial_view.py": {
@@ -700,8 +700,8 @@
   "foms/areas/drawing_pen/service/final_pen.py": {
    "about": "확정 도면 펜의 규칙.",
    "from": [
-    "foms/api/drawing/final_pen.py:_Unauthorized",
-    "foms/api/drawing/final_pen.py:_saved_state"
+    "foms/api/drawing/final_pen.py:_Unauthorized as Unauthorized",
+    "foms/api/drawing/final_pen.py:_saved_state as saved_state"
    ]
   },
   "foms/areas/drawing_workbench/service/board.py": {
@@ -755,21 +755,21 @@
   "foms/areas/drawing_base/service/turn.py": {
    "about": "도면 작업판의 규칙.",
    "from": [
-    "foms/web/drawing/workbench.py:_resolve_construction_date_display",
-    "foms/web/drawing/workbench.py:_history_event_at_raw",
-    "foms/web/drawing/workbench.py:_build_drawing_turn"
+    "foms/web/drawing/workbench.py:_resolve_construction_date_display as resolve_construction_date_display",
+    "foms/web/drawing/workbench.py:_history_event_at_raw as history_event_at_raw",
+    "foms/web/drawing/workbench.py:_build_drawing_turn as build_drawing_turn"
    ]
   },
   "foms/areas/drawing_workbench/service/list_status.py": {
    "about": "도면 작업판의 규칙.",
    "from": [
-    "foms/web/drawing/workbench.py:_drawing_next_action_tone",
+    "foms/web/drawing/workbench.py:_drawing_next_action_tone as drawing_next_action_tone",
     "foms/web/drawing/workbench.py:_WORKBENCH_BUCKET_LABELS",
-    "foms/web/drawing/workbench.py:_drawing_wizard_has_saved_work",
-    "foms/web/drawing/workbench.py:_workbench_bucket",
-    "foms/web/drawing/workbench.py:_drawing_row_status_label",
-    "foms/web/drawing/workbench.py:_drawing_row_sla_level",
-    "foms/web/drawing/workbench.py:_construction_badge_level"
+    "foms/web/drawing/workbench.py:_drawing_wizard_has_saved_work as drawing_wizard_has_saved_work",
+    "foms/web/drawing/workbench.py:_workbench_bucket as workbench_bucket",
+    "foms/web/drawing/workbench.py:_drawing_row_status_label as drawing_row_status_label",
+    "foms/web/drawing/workbench.py:_drawing_row_sla_level as drawing_row_sla_level",
+    "foms/web/drawing/workbench.py:_construction_badge_level as construction_badge_level"
    ]
   },
   "foms/areas/drawing_workbench/service/list_filter.py": {
@@ -777,10 +777,10 @@
    "from": [
     "foms/web/drawing/workbench.py:WORKBENCH_OPEN_BUCKETS",
     "foms/web/drawing/workbench.py:HANDOVER_WAIT_STATUS",
-    "foms/web/drawing/workbench.py:_workbench_row_in_queue",
-    "foms/web/drawing/workbench.py:_workbench_stats",
-    "foms/web/drawing/workbench.py:_filter_workbench_rows",
-    "foms/web/drawing/workbench.py:_sort_workbench_rows"
+    "foms/web/drawing/workbench.py:_workbench_row_in_queue as workbench_row_in_queue",
+    "foms/web/drawing/workbench.py:_workbench_stats as workbench_stats",
+    "foms/web/drawing/workbench.py:_filter_workbench_rows as filter_workbench_rows",
+    "foms/web/drawing/workbench.py:_sort_workbench_rows as sort_workbench_rows"
    ]
   },
   "foms/areas/drawing_workbench/service/list_rows.py": {
@@ -793,7 +793,7 @@
     "foms/web/drawing/workbench.py:_row_status_fields",
     "foms/web/drawing/workbench.py:_row_schedule_fields",
     "foms/web/drawing/workbench.py:_row_search_hay",
-    "foms/web/drawing/workbench.py:_build_workbench_rows",
+    "foms/web/drawing/workbench.py:_build_workbench_rows as build_workbench_rows",
     "foms/web/drawing/workbench.py:_build_workbench_row",
     "foms/web/drawing/workbench.py:_row_add_queue_extras"
    ]
@@ -801,9 +801,9 @@
   "foms/areas/drawing_workbench/service/list_row_events.py": {
    "about": "줄의 최근 전달 · 요청 칸을 만드는 규칙.",
    "from": [
-    "foms/web/drawing/workbench.py:_unchecked_revision_request_count",
-    "foms/web/drawing/workbench.py:_latest_request_info",
-    "foms/web/drawing/workbench.py:_row_latest_fields"
+    "foms/web/drawing/workbench.py:_unchecked_revision_request_count as unchecked_revision_request_count",
+    "foms/web/drawing/workbench.py:_latest_request_info as latest_request_info",
+    "foms/web/drawing/workbench.py:_row_latest_fields as row_latest_fields"
    ]
   },
   "foms/areas/drawing_workbench/routes/list_page.py": {
@@ -873,9 +873,9 @@
    "from": [
     "foms/services/drawing/request_drawer.py:LOOKBACK_DAYS",
     "foms/services/drawing/request_drawer.py:MAX_NOTES",
-    "foms/services/drawing/request_drawer.py:_notes",
-    "foms/services/drawing/request_drawer.py:_drawing_team_ids",
-    "foms/services/drawing/request_drawer.py:_orders"
+    "foms/services/drawing/request_drawer.py:_notes as load_notes",
+    "foms/services/drawing/request_drawer.py:_drawing_team_ids as drawing_team_ids",
+    "foms/services/drawing/request_drawer.py:_orders as load_orders"
    ]
   },
   "foms/areas/drawing_workbench/service/request_drawer_as.py": {
@@ -977,10 +977,10 @@
     "foms/api/drawing/as_drawing.py:DRAWING_POLICY_ID",
     "foms/api/drawing/as_drawing.py:CONFIRM_POLICY_ID",
     "foms/api/drawing/as_drawing.py:RECEIPT_POLICY_ID",
-    "foms/api/drawing/as_drawing.py:_fail",
-    "foms/api/drawing/as_drawing.py:_guard",
-    "foms/api/drawing/as_drawing.py:_load_order",
-    "foms/api/drawing/as_drawing.py:_run",
+    "foms/api/drawing/as_drawing.py:_fail as fail_answer",
+    "foms/api/drawing/as_drawing.py:_guard as guard_command",
+    "foms/api/drawing/as_drawing.py:_load_order as load_order",
+    "foms/api/drawing/as_drawing.py:_run as run_answered",
     "foms/api/drawing/as_drawing.py:api_as_drawing_get",
     "foms/api/drawing/as_drawing.py:api_as_drawing_start",
     "foms/api/drawing/as_drawing.py:api_as_drawing_request",
@@ -994,13 +994,13 @@
   "foms/areas/drawing_as/service/drawing_steps.py": {
    "about": "AS 도면 주고받기의 규칙.",
    "from": [
-    "foms/api/drawing/as_drawing.py:_hashes",
+    "foms/api/drawing/as_drawing.py:_hashes as request_hashes",
     "foms/api/drawing/as_drawing.py:_AUDIT_ACTIONS",
-    "foms/api/drawing/as_drawing.py:_audit",
-    "foms/api/drawing/as_drawing.py:_invalidate",
-    "foms/api/drawing/as_drawing.py:_actor",
-    "foms/api/drawing/as_drawing.py:_now",
-    "foms/api/drawing/as_drawing.py:_open_as_view"
+    "foms/api/drawing/as_drawing.py:_audit as write_audit",
+    "foms/api/drawing/as_drawing.py:_invalidate as clear_boards",
+    "foms/api/drawing/as_drawing.py:_actor as actor_of",
+    "foms/api/drawing/as_drawing.py:_now as now_text",
+    "foms/api/drawing/as_drawing.py:_open_as_view as open_as_view"
    ]
   },
   "foms/areas/drawing_as/routes/drawing_files.py": {
@@ -1014,10 +1014,10 @@
   "foms/areas/drawing_as/service/drawing_files_steps.py": {
    "about": "AS 도면 파일의 규칙.",
    "from": [
-    "foms/api/drawing/as_drawing_files.py:_inspect",
+    "foms/api/drawing/as_drawing_files.py:_inspect as inspect_file",
     "foms/api/drawing/as_drawing_files.py:_delete_keys",
-    "foms/api/drawing/as_drawing_files.py:_delete_unused",
-    "foms/api/drawing/as_drawing_files.py:_store"
+    "foms/api/drawing/as_drawing_files.py:_delete_unused as delete_unused",
+    "foms/api/drawing/as_drawing_files.py:_store as store_files"
    ]
   },
   "foms/areas/drawing_wizard/service/validate.py": {
@@ -1026,7 +1026,7 @@
     "foms/api/drawing/wizard.py:_MAX_STATE_BYTES",
     "foms/api/drawing/wizard.py:_MAX_SHEETS",
     "foms/api/drawing/wizard.py:_MAX_OBJECTS_PER_SHEET",
-    "foms/api/drawing/wizard.py:_MAX_SHEET_NAME_LEN",
+    "foms/api/drawing/wizard.py:_MAX_SHEET_NAME_LEN as MAX_SHEET_NAME_LEN",
     "foms/api/drawing/wizard.py:_MAX_FORM_VALUE_LEN",
     "foms/api/drawing/wizard.py:_MAX_TEXT_LEN",
     "foms/api/drawing/wizard.py:_MAX_TEXT_RUNS",
@@ -1036,10 +1036,10 @@
     "foms/api/drawing/wizard.py:_ALLOWED_STROKE_WIDTHS",
     "foms/api/drawing/wizard.py:_PEN_MAX_POINTS",
     "foms/api/drawing/wizard.py:_COLOR_RE",
-    "foms/api/drawing/wizard.py:_PART_LABELS",
+    "foms/api/drawing/wizard.py:_PART_LABELS as PART_LABELS",
     "foms/api/drawing/wizard.py:_PART_SOURCES",
     "foms/api/drawing/wizard.py:_PART_FIELDS",
-    "foms/api/drawing/wizard.py:_PART_HEAD_RE",
+    "foms/api/drawing/wizard.py:_PART_HEAD_RE as PART_HEAD_RE",
     "foms/api/drawing/wizard.py:_PART_ARR_XY",
     "foms/api/drawing/wizard.py:_PART_ARR_WH",
     "foms/api/drawing/wizard.py:_MAX_PRODUCT_INDEX",
@@ -1060,7 +1060,7 @@
     "foms/api/drawing/wizard.py:_validate_form",
     "foms/api/drawing/wizard.py:_validate_sheet",
     "foms/api/drawing/wizard.py:_count_dup_object_ids",
-    "foms/api/drawing/wizard.py:_validate_wizard_state"
+    "foms/api/drawing/wizard.py:_validate_wizard_state as validate_wizard_state"
    ]
   },
   "foms/areas/drawing_wizard/service/validate_calc.py": {
@@ -1079,29 +1079,29 @@
     "foms/api/drawing/wizard.py:_MAX_CALC_OUT_LEN",
     "foms/api/drawing/wizard.py:_MAX_CALC_BYTES",
     "foms/api/drawing/wizard.py:_validate_calc_inputs",
-    "foms/api/drawing/wizard.py:_validate_review",
-    "foms/api/drawing/wizard.py:_validate_calc"
+    "foms/api/drawing/wizard.py:_validate_review as validate_review",
+    "foms/api/drawing/wizard.py:_validate_calc as validate_calc"
    ]
   },
   "foms/areas/drawing_wizard/service/validate_numbers.py": {
    "about": "숫자를 살피는 규칙.",
    "from": [
-    "foms/api/drawing/wizard.py:_is_number",
-    "foms/api/drawing/wizard.py:_is_number_in_range"
+    "foms/api/drawing/wizard.py:_is_number as is_number",
+    "foms/api/drawing/wizard.py:_is_number_in_range as is_number_in_range"
    ]
   },
   "foms/areas/drawing_wizard/queries/state.py": {
    "about": "도면 마법사에 쓸 자료를 DB 에서 읽는다.",
    "from": [
-    "foms/api/drawing/wizard.py:_MEASURE_PHOTO_CATEGORIES",
-    "foms/api/drawing/wizard.py:_build_measure_photos"
+    "foms/api/drawing/wizard.py:_MEASURE_PHOTO_CATEGORIES as MEASURE_PHOTO_CATEGORIES",
+    "foms/api/drawing/wizard.py:_build_measure_photos as build_measure_photos"
    ]
   },
   "foms/areas/drawing_wizard/routes/state.py": {
    "about": "도면 마법사의 주소.",
    "from": [
-    "foms/api/drawing/wizard.py:_MSG_NOT_FOUND",
-    "foms/api/drawing/wizard.py:_MSG_FORBIDDEN",
+    "foms/api/drawing/wizard.py:_MSG_NOT_FOUND as MSG_NOT_FOUND",
+    "foms/api/drawing/wizard.py:_MSG_FORBIDDEN as MSG_FORBIDDEN",
     "foms/api/drawing/wizard.py:_MSG_STATE_VANISHED",
     "foms/api/drawing/wizard.py:DRAWING_WIZARD_PUT_POLICY_ID",
     "foms/api/drawing/wizard.py:api_get_drawing_wizard",
@@ -1113,35 +1113,35 @@
    "about": "도면 마법사의 규칙.",
    "from": [
     "foms/api/drawing/wizard.py:_CLIENT_OWNED_STATE_KEYS",
-    "foms/api/drawing/wizard.py:_parse_item_index",
+    "foms/api/drawing/wizard.py:_parse_item_index as parse_item_index",
     "foms/api/drawing/wizard.py:_product_spec",
     "foms/api/drawing/wizard.py:_product_price",
-    "foms/api/drawing/wizard.py:_build_products",
-    "foms/api/drawing/wizard.py:_WizardStaleError",
+    "foms/api/drawing/wizard.py:_build_products as build_products",
+    "foms/api/drawing/wizard.py:_WizardStaleError as WizardStaleError",
     "foms/api/drawing/wizard.py:_project_wizard_state"
    ]
   },
   "foms/areas/drawing_wizard/queries/common.py": {
    "about": "도면 마법사에 쓸 자료를 DB 에서 읽는다.",
    "from": [
-    "foms/api/drawing/wizard.py:_load_order"
+    "foms/api/drawing/wizard.py:_load_order as load_order"
    ]
   },
   "foms/areas/drawing_wizard/service/common.py": {
    "about": "도면 마법사의 규칙.",
    "from": [
-    "foms/api/drawing/wizard.py:_load_structured_data",
-    "foms/api/drawing/wizard.py:_lock_active_order",
-    "foms/api/drawing/wizard.py:_write_structured",
-    "foms/api/drawing/wizard.py:_can_save_wizard",
-    "foms/api/drawing/wizard.py:_invalidate_after_auto_assign"
+    "foms/api/drawing/wizard.py:_load_structured_data as load_structured_data",
+    "foms/api/drawing/wizard.py:_lock_active_order as lock_active_order",
+    "foms/api/drawing/wizard.py:_write_structured as write_structured",
+    "foms/api/drawing/wizard.py:_can_save_wizard as can_save_wizard",
+    "foms/api/drawing/wizard.py:_invalidate_after_auto_assign as invalidate_after_auto_assign"
    ]
   },
   "foms/areas/drawing_wizard/routes/common.py": {
    "about": "도면 마법사의 주소.",
    "from": [
-    "foms/api/drawing/wizard.py:_audit_auto_assign",
-    "foms/api/drawing/wizard.py:_audit_wizard"
+    "foms/api/drawing/wizard.py:_audit_auto_assign as audit_auto_assign",
+    "foms/api/drawing/wizard.py:_audit_wizard as audit_wizard"
    ]
   },
   "foms/areas/drawing_wizard/service/pending.py": {
@@ -1194,15 +1194,15 @@
    "about": "도면 마법사의 규칙.",
    "from": [
     "foms/api/drawing/wizard.py:_MAX_VERSIONS",
-    "foms/api/drawing/wizard.py:_versions_prefix",
+    "foms/api/drawing/wizard.py:_versions_prefix as versions_prefix",
     "foms/api/drawing/wizard.py:_PENDING_SIG_RE",
-    "foms/api/drawing/wizard.py:_clean_pending_sig",
-    "foms/api/drawing/wizard.py:_pending_list",
-    "foms/api/drawing/wizard.py:_alive_pending_list",
+    "foms/api/drawing/wizard.py:_clean_pending_sig as clean_pending_sig",
+    "foms/api/drawing/wizard.py:_pending_list as pending_list",
+    "foms/api/drawing/wizard.py:_alive_pending_list as alive_pending_list",
     "foms/api/drawing/wizard.py:_append_sheet_version",
     "foms/api/drawing/wizard.py:delete_stale_version_files",
     "foms/api/drawing/wizard.py:stage_pending_snapshot",
-    "foms/api/drawing/wizard.py:_current_sigs",
+    "foms/api/drawing/wizard.py:_current_sigs as current_sigs",
     "foms/api/drawing/wizard.py:transfer_pending_as"
    ]
   },
@@ -1226,8 +1226,8 @@
   "foms/areas/drawing_wizard/service/pending_delete.py": {
    "about": "도면 마법사의 규칙.",
    "from": [
-    "foms/api/drawing/wizard.py:_enqueue_pending_export_delete",
-    "foms/api/drawing/wizard.py:_enqueue_attachment_delete"
+    "foms/api/drawing/wizard.py:_enqueue_pending_export_delete as enqueue_pending_export_delete",
+    "foms/api/drawing/wizard.py:_enqueue_attachment_delete as enqueue_attachment_delete"
    ]
   },
   "foms/areas/drawing_wizard/routes/presets.py": {
@@ -1273,10 +1273,10 @@
   "foms/areas/drawing_wizard/queries/bom_rules.py": {
    "about": "자재 셈 규칙에 쓸 자료를 DB 에서 읽는다.",
    "from": [
-    "foms/services/drawing_wizard_bom_rules.py:_AUDIT_ACTION",
+    "foms/services/drawing_wizard_bom_rules.py:_AUDIT_ACTION as AUDIT_ACTION",
     "foms/services/drawing_wizard_bom_rules.py:_AUDIT_TARGET",
-    "foms/services/drawing_wizard_bom_rules.py:_NO_CHANGE",
-    "foms/services/drawing_wizard_bom_rules.py:_last_change"
+    "foms/services/drawing_wizard_bom_rules.py:_NO_CHANGE as NO_CHANGE",
+    "foms/services/drawing_wizard_bom_rules.py:_last_change as last_change"
    ]
   },
   "foms/areas/drawing_wizard/service/defaults.py": {
@@ -1332,7 +1332,7 @@
     "foms/services/drawing_wizard_presets.py:WIZ_PRESET_POLICY_ID",
     "foms/services/drawing_wizard_presets.py:DRAWING_WIZARD_PRESETS_KEY",
     "foms/services/drawing_wizard_presets.py:current_presets_version",
-    "foms/services/drawing_wizard_presets.py:_lookup_preset_receipt",
+    "foms/services/drawing_wizard_presets.py:_lookup_preset_receipt as lookup_preset_receipt",
     "foms/services/drawing_wizard_presets.py:_write_presets"
    ]
   },
@@ -1373,7 +1373,7 @@
   "foms/areas/drawing_wizard/service/page.py": {
    "about": "도면 마법사 화면의 규칙.",
    "from": [
-    "foms/web/drawing/wizard.py:_save_send_config"
+    "foms/web/drawing/wizard.py:_save_send_config as save_send_config"
    ]
   },
   "foms/areas/drawing_detail/routes/blueprint.py": {
@@ -1408,7 +1408,7 @@
     "foms/services/orders/blueprint_projection.py:get_current_blueprint",
     "foms/services/orders/blueprint_projection.py:_view_url",
     "foms/services/orders/blueprint_projection.py:derive_object_key",
-    "foms/services/orders/blueprint_projection.py:_write_current",
+    "foms/services/orders/blueprint_projection.py:_write_current as write_current",
     "foms/services/orders/blueprint_projection.py:_enqueue_storage_delete",
     "foms/services/orders/blueprint_projection.py:set_current_blueprint",
     "foms/services/orders/blueprint_projection.py:clear_current_blueprint"
@@ -1417,14 +1417,14 @@
   "foms/areas/drawing_detail/queries/blueprint.py": {
    "about": "주문에 붙은 도면 한 장을 적고 지운다 — DB 를 읽고 쓰는 곳.",
    "from": [
-    "foms/services/orders/blueprint_projection.py:_new_event",
-    "foms/services/orders/blueprint_projection.py:_remove_attachment"
+    "foms/services/orders/blueprint_projection.py:_new_event as new_event",
+    "foms/services/orders/blueprint_projection.py:_remove_attachment as remove_attachment"
    ]
   },
   "foms/areas/drawing_detail/queries/blueprint_backfill.py": {
    "about": "도면 한 장이 옛 칸에만 있는 주문을 DB 에서 읽는다.",
    "from": [
-    "foms/services/orders/blueprint_projection.py:_legacy_orders"
+    "foms/services/orders/blueprint_projection.py:_legacy_orders as legacy_orders"
    ]
   },
   "foms/areas/drawing_detail/service/blueprint_backfill.py": {
@@ -1456,7 +1456,7 @@
   "foms/areas/drawing_detail/service/detail_buttons.py": {
    "about": "도면 상세 화면에서 어떤 단추를 보일지 정한다.",
    "from": [
-    "foms/web/drawing/workbench.py:_detail_button_permissions"
+    "foms/web/drawing/workbench.py:_detail_button_permissions as detail_button_permissions"
    ]
   }
  },

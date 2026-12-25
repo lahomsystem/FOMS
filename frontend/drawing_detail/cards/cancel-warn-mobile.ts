@@ -71,7 +71,7 @@ async function cancelAnyway(modal: Element, button: HTMLButtonElement): Promise<
   const orderId = modal.getAttribute('data-order-id');
   if (button.disabled || !orderId) return;
   button.disabled = true;
-  const { body, isCut } = await askServer(`/api/orders/${encodeURIComponent(orderId)}/cancel-transfer`, {
+  const { body } = await askServer(`/api/orders/${encodeURIComponent(orderId)}/cancel-transfer`, {
     method: 'POST',
     headers: { Accept: 'application/json' },
   });
@@ -80,7 +80,7 @@ async function cancelAnyway(modal: Element, button: HTMLButtonElement): Promise<
     window.location.href = `/erp/drawing-workbench/${encodeURIComponent(orderId)}?tab=timeline`;
     return;
   }
-  showError(modal, isCut || !body ? '전달 취소 중 오류가 났어요. 잠시 뒤 다시 눌러 주세요.' : reasonText(body.message) || '전달 취소에 실패했어요.');
+  showError(modal, !body ? '전달 취소 중 오류가 났어요. 잠시 뒤 다시 눌러 주세요.' : reasonText(body.message) || '전달 취소에 실패했어요.');
   button.disabled = false;
 }
 

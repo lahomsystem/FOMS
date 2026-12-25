@@ -13,7 +13,7 @@ from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
 from foms.areas.drawing_fix.queries.orders import read_active_order
 from foms.areas.drawing_fix.queries.transfer import load_marks
 from foms.areas.drawing_fix.service.progress import drawings_progress, order_made_warning, worked_warnings
-from foms.areas.drawing_fix.service.read import _preview_files, _targets_needed
+from foms.areas.drawing_fix.service.read import needs_targets, preview_files
 from foms.areas.drawing_fix.service.transfer import STAGE_CONSTRUCTION, STAGE_PRODUCTION
 from foms.areas.drawing_handoff.service.transfer_plan import (
     changed_line,
@@ -41,13 +41,13 @@ def _arg_list(name: str) -> list[str]:
 
 def _plan(order: Order, sd: dict[str, Any], marks: list[Any], hotfix: bool) -> dict[str, Any]:
     """보내기 미리 보기 — 전달 API 와 같은 자리 계산 · 같은 경고."""
-    new_files, picks = _preview_files(order, sd, _arg_list("sheet"), _arg_list("pick"))
+    new_files, picks = preview_files(order, sd, _arg_list("sheet"), _arg_list("pick"))
     old_files = list(sd.get("drawing_current_files") or [])
     plan = plan_transfer_files(
         old_files, new_files, sd, drawing_status=effective_drawing_status(sd, default="PENDING"), hotfix=hotfix,
         mode=str(request.args.get("mode") or ""), replace_target_keys=_arg_list("target"),
         is_retransfer=request.args.get("retransfer") == "1", picks=picks if hotfix else None)
-    targets_needed = _targets_needed(sd, old_files, new_files, hotfix)
+    targets_needed = needs_targets(sd, old_files, new_files, hotfix)
     if plan.error:
         return {"error": plan.error, "changed": None, "changed_line": "", "warnings": [], "order_made": False,
                 "sheet_taken": [], "targets_needed": targets_needed}

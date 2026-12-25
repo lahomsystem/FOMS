@@ -17,7 +17,7 @@ from foms.areas.drawing_workbench.queries.read_model import (
     hydrate_with_production_count,
 )
 from foms.areas.drawing_workbench.service.list_ask import ListAsk
-from foms.areas.drawing_workbench.service.list_filter import _filter_workbench_rows, _sort_workbench_rows
+from foms.areas.drawing_workbench.service.list_filter import filter_workbench_rows, sort_workbench_rows
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common.dashboard_cache import (
     KEY_VERSION,
@@ -123,7 +123,7 @@ def _with_focus_order(db: Any, orders: list[Any], current_user: Any, ask: ListAs
 
 def choose_rows(rows: list[dict[str, Any]], ask: ListAsk) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """고른 조건으로 거르고 정렬한 뒤, 한 쪽의 줄과 쪽 번호 값을 돌려준다."""
-    rows = _filter_workbench_rows(
+    rows = filter_workbench_rows(
         rows,
         focus_order_id=ask.focus_order_id,
         mine_only=ask.mine_only,
@@ -137,7 +137,7 @@ def choose_rows(rows: list[dict[str, Any]], ask: ListAsk) -> tuple[list[dict[str
         production_tab=ask.production_tab,
         status_filter=ask.status,
     )
-    _sort_workbench_rows(rows, ask.sort_by, ask.production_tab)
+    sort_workbench_rows(rows, ask.sort_by, ask.production_tab)
     total_count = len(rows)
     total_pages = max(1, (total_count + PER_PAGE - 1) // PER_PAGE)
     page = min(ask.page, total_pages)

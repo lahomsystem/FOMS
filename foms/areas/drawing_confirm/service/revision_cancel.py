@@ -19,14 +19,18 @@ from foms.areas.drawing_base.service.gate_followups import (
 from foms.areas.drawing_confirm.queries.revision import add_drawing_team_notice, add_log
 from foms.areas.drawing_confirm.service.revision import (
     Refusal,
-    _order_customer_name,
-    _order_label,
-    _resolve_revision_restore_status,
     is_drawing_team,
+    order_customer_name,
+    order_label,
     put_document,
+    resolve_revision_restore_status,
     written_at,
 )
-from foms.areas.drawing_confirm.service.revision_notify import KIND_CANCELLED, push_to_drawing_team, show_to_drawing_team
+from foms.areas.drawing_confirm.service.revision_notify import (
+    KIND_CANCELLED,
+    push_to_drawing_team,
+    show_to_drawing_team,
+)
 from foms.core.cache import DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS, invalidate_dashboard_families
 from foms.services.erp_display import _can_modify_sales_domain
 from models import Notification, Order, User
@@ -104,7 +108,7 @@ def _write_cancel(
 ) -> str:
     """이력에서 요청을 빼고 취소 기록을 붙인다. 돌아간 도면 상태를 돌려준다."""
     cancelled = copy.deepcopy(history.pop(place))
-    status = _resolve_revision_restore_status(history)
+    status = resolve_revision_restore_status(history)
     history.append({
         'action': 'REVISION_CANCELLED',
         'at': written_at(),
@@ -126,7 +130,7 @@ def _add_notice(
     try:
         return add_drawing_team_notice(
             db, order_id, kind=KIND_CANCELLED, title='도면 수정요청 취소',
-            message=_order_label(order_id, _order_customer_name(document)) + " 도면 수정요청이 취소됐어요.",
+            message=order_label(order_id, order_customer_name(document)) + " 도면 수정요청이 취소됐어요.",
             actor_id=user_id, actor_name=user.name)
     except Exception as e:
         logger.warning("cancel-revision notification build failed: %s", e, exc_info=True)

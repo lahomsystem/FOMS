@@ -9,28 +9,28 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_base.service.order_change_text import (
-    _ITEM_FIELD_LABELS,
-    _flags_fingerprint,
-    _norm_scalar,
-    _norm_scalar_plain,
-    _notes_object_fingerprint,
-    _party_name,
-    _party_phone,
-    _shipment_workers,
+    ITEM_FIELD_LABELS,
     dedupe_dimension_rows,
+    flags_fingerprint,
     format_spec_rows_display,
     format_value_for_display,
     is_first_fill_change,
+    norm_scalar,
+    norm_scalar_plain,
+    notes_object_fingerprint,
+    party_name,
+    party_phone,
+    shipment_workers,
 )
 from foms.services.geocode_helpers import extract_address_from_structured_data
 from foms.services.orders.erp_policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.orders.manager_names import order_manager_label
 
-_ACTIVE_DRAWING_STATUSES = frozenset(
+ACTIVE_DRAWING_STATUSES = frozenset(
     {"IN_PROGRESS", "TRANSFERRED", "RETURNED", "CONFIRMED"}
 )
 
-_STAGE_RANK = {
+STAGE_RANK = {
     "RECEIVED": 0,
     "MEASURE": 1,
     "DRAWING": 2,
@@ -66,7 +66,7 @@ _ITEM_COMPARE_KEYS = (
 )
 
 
-def _stage_code(sd: dict) -> str:
+def stage_code(sd: dict) -> str:
     """``workflow.stage`` 를 단계 코드(DRAWING 따위)로 바꾼다."""
     raw = str(((sd or {}).get("workflow") or {}).get("stage") or "").strip()
     if not raw:
@@ -79,7 +79,7 @@ def _stage_code(sd: dict) -> str:
     return raw
 
 
-def _drawing_status(sd: dict) -> str:
+def drawing_status(sd: dict) -> str:
     """도면 상태 — 정하는 차례(최상위 우선, 없으면 옛 중첩 drawing.status, 둘 다 없으면 PENDING)."""
     return effective_drawing_status(sd, default="PENDING")
 
@@ -100,7 +100,7 @@ def drawing_work_started(sd: dict, *, before_index: Optional[int] = None) -> boo
     Returns:
         도면 작업이 시작된 뒤면 ``True``.
     """
-    if before_index is None and _drawing_status(sd) in _ACTIVE_DRAWING_STATUSES:
+    if before_index is None and drawing_status(sd) in ACTIVE_DRAWING_STATUSES:
         return True
     history = list((sd or {}).get("drawing_transfer_history") or [])
     if before_index is not None:
@@ -114,7 +114,7 @@ def drawing_work_started(sd: dict, *, before_index: Optional[int] = None) -> boo
 def _item_snapshot(item: Any) -> Dict[str, str]:
     """제품 행에서 도면 관련 키만 추출(표시·비교용 문자열). JSON 덤프 금지."""
     if not isinstance(item, dict):
-        return {"_raw": _norm_scalar(item)}
+        return {"_raw": norm_scalar(item)}
     out: Dict[str, str] = {}
     for key in _ITEM_COMPARE_KEYS:
         if key in item:
@@ -124,9 +124,9 @@ def _item_snapshot(item: Any) -> Dict[str, str]:
             elif isinstance(val, (list, dict)):
                 out[key] = format_value_for_display(val)
             else:
-                out[key] = _norm_scalar_plain(val)
+                out[key] = norm_scalar_plain(val)
     if not out:
-        out["_raw"] = _norm_scalar(item.get("product_name") or item.get("name") or "항목")
+        out["_raw"] = norm_scalar(item.get("product_name") or item.get("name") or "항목")
     return out
 
 
@@ -141,7 +141,7 @@ def _item_field_changes(idx: int, old_it: dict, new_it: dict) -> List[Dict[str, 
         # 스펙 문자열과 동일하면 스펙행 행은 중복 — 숨김.
         if key == "spec_rows" and old_v == old_snap.get("spec") and new_v == new_snap.get("spec"):
             continue
-        label = _ITEM_FIELD_LABELS.get(key, "내용" if key.startswith("_") else key)
+        label = ITEM_FIELD_LABELS.get(key, "내용" if key.startswith("_") else key)
         _add_change(rows, f"items.{idx}.{key}", f"항목{idx + 1} {label}", old_v, new_v)
     return dedupe_dimension_rows(rows)
 
@@ -154,10 +154,10 @@ def _item_changes(idx: int, old_it: Any, new_it: Any, *, keep_item_add_rows: boo
             return []  # 도면 착수 전 품목 추가 = 접수 내용 채우기(최초 입력)
         # 신규 행의 필드별 (없음)→값 줄은 남기지 않는다 — 추가 줄 하나로 충분하고,
         # 나머지는 최초 입력이라 진짜 수정을 가린다.
-        name = _norm_scalar(new_it.get("product_name")) or f"#{idx + 1}"
+        name = norm_scalar(new_it.get("product_name")) or f"#{idx + 1}"
         return [{"path": path, "label": f"{prefix} 추가", "from": "(없음)", "to": name}]
     if new_it is None and isinstance(old_it, dict):
-        name = _norm_scalar(old_it.get("product_name")) or f"#{idx + 1}"
+        name = norm_scalar(old_it.get("product_name")) or f"#{idx + 1}"
         return [{"path": path, "label": f"{prefix} 삭제", "from": name, "to": "(없음)"}]
     if isinstance(old_it, dict) and isinstance(new_it, dict):
         return _item_field_changes(idx, old_it, new_it)
@@ -344,11 +344,11 @@ def _schedule_reader(kind: str, field: str) -> Callable[[dict], Any]:
 #: 제품보다 먼저 적는 칸: (경로, 이름표, 읽는 법). 이 차례대로 타임라인에 나온다.
 _HEAD_FIELDS: Tuple[Tuple[str, str, Callable[[dict], Any]], ...] = (
     # 대표 말고 다른 담당자만 바뀌어도 알린다.
-    ("parties.manager.name", "담당자", lambda sd: order_manager_label(sd) or _party_name(sd, "manager")),
-    ("parties.customer.name", "고객명", lambda sd: _party_name(sd, "customer")),
-    ("parties.customer.phone", "연락처", lambda sd: _party_phone(sd, "customer")),
-    ("parties.orderer.name", "발주사", lambda sd: _party_name(sd, "orderer")),
-    ("shipment.construction_workers", "시공 담당자", _shipment_workers),
+    ("parties.manager.name", "담당자", lambda sd: order_manager_label(sd) or party_name(sd, "manager")),
+    ("parties.customer.name", "고객명", lambda sd: party_name(sd, "customer")),
+    ("parties.customer.phone", "연락처", lambda sd: party_phone(sd, "customer")),
+    ("parties.orderer.name", "발주사", lambda sd: party_name(sd, "orderer")),
+    ("shipment.construction_workers", "시공 담당자", shipment_workers),
     ("site.address", "주소", extract_address_from_structured_data),
     ("schedule.measurement.date", "실측일", _schedule_reader("measurement", "date")),
     ("schedule.measurement.time", "실측시간", _schedule_reader("measurement", "time")),
@@ -376,7 +376,7 @@ _UNLISTED_FLAGS = frozenset({"memo", "remark", "notes"})
 
 def _append_note_changes(changes: List[Dict[str, str]], old_sd: dict, new_sd: dict) -> None:
     """비고 묶음을 칸별로 적는다. 적을 칸이 없으면 묶음째 한 줄로 적는다."""
-    if _notes_object_fingerprint(old_sd) == _notes_object_fingerprint(new_sd):
+    if notes_object_fingerprint(old_sd) == notes_object_fingerprint(new_sd):
         return
     old_notes, new_notes = _dict_at(old_sd, "notes"), _dict_at(new_sd, "notes")
     rows: List[Dict[str, str]] = []
@@ -389,7 +389,7 @@ def _append_note_changes(changes: List[Dict[str, str]], old_sd: dict, new_sd: di
 
 def _append_flag_changes(changes: List[Dict[str, str]], old_sd: dict, new_sd: dict) -> None:
     """플래그를 칸별로 적는다. 이름표가 없는 플래그는 이름 차례로 뒤에 적는다."""
-    if _flags_fingerprint(old_sd) == _flags_fingerprint(new_sd):
+    if flags_fingerprint(old_sd) == flags_fingerprint(new_sd):
         return
     old_flags, new_flags = _dict_at(old_sd, "flags"), _dict_at(new_sd, "flags")
     named = {key for key, _label in _FLAG_FIELDS}

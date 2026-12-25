@@ -11,9 +11,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.drawing_confirm.service.revision import Refusal, is_drawing_team
 from foms.areas.drawing_handoff.queries.draftsman import (
-    _audit_draftsman_assign,
     active_users,
     add_assignee_event,
+    audit_draftsman_assign,
     orders_by_id,
 )
 from foms.areas.drawing_handoff.service.assignee_write import apply_drawing_assignees
@@ -88,7 +88,7 @@ def assign_one(
         'is_override': override,
         'override_reason': override_reason if override else None,
     })
-    _audit_draftsman_assign(order, user_ids, actor_id)
+    audit_draftsman_assign(order, user_ids, actor_id)
     return before['names']
 
 
@@ -106,7 +106,7 @@ def _assign_in_batch(
         'source_screen': 'drawing_workbench_dashboard',
         'reason': '도면 담당자 일괄 지정',
     })
-    _audit_draftsman_assign(order, user_ids, actor_id, bulk=True)
+    audit_draftsman_assign(order, user_ids, actor_id, bulk=True)
 
 
 def assign_batch(

@@ -13,7 +13,7 @@ NOTIFICATION_TYPE = "ERP_ORDER_CHANGED"
 DEBOUNCE_SECONDS = 60
 
 
-def _find_mergeable_notification(
+def find_mergeable_notification(
     db: Session,
     order_id: int,
     *,

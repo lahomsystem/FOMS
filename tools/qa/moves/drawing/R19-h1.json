@@ -18,18 +18,18 @@
       "from": [
         "foms/api/drawing/erp_orders_drawing.py:DRAWING_HOTFIX_AUTO_CONFIRM",
         "foms/api/drawing/erp_orders_drawing.py:DRAWING_HOTFIX_CONFIRM_NOTE",
-        "foms/api/drawing/erp_orders_drawing.py:_apply_hotfix_confirm",
-        "foms/api/drawing/erp_orders_drawing.py:_hotfix_production_detail",
-        "foms/api/drawing/erp_orders_drawing.py:_notify_remake_to_factory"
+        "foms/api/drawing/erp_orders_drawing.py:_apply_hotfix_confirm as apply_hotfix_confirm",
+        "foms/api/drawing/erp_orders_drawing.py:_hotfix_production_detail as hotfix_production_detail",
+        "foms/api/drawing/erp_orders_drawing.py:_notify_remake_to_factory as notify_remake_to_factory"
       ]
     },
     "foms/areas/drawing_handoff/service/transfer_marks.py": {
       "about": "도면 전달의 규칙.",
       "from": [
-        "foms/api/drawing/erp_orders_drawing.py:_transfer_target_info",
+        "foms/api/drawing/erp_orders_drawing.py:_transfer_target_info as transfer_target_info",
         "foms/api/drawing/erp_orders_drawing.py:ORDER_PUSH_STALE_FIELD",
         "foms/api/drawing/erp_orders_drawing.py:_mark_order_push_stale",
-        "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files"
+        "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files as register_transfer_drawing_files"
       ]
     },
     "foms/areas/drawing_handoff/routes/transfer.py": {

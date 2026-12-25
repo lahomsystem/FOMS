@@ -9,13 +9,36 @@ import requests
 
 from db import db_session
 from foms.areas.assistant.service.handoff_learning import (
-    gates as new_gates, photos as new_photos, place as new_place, resort as new_resort, run as new_run,
+    gates as new_gates,
+)
+from foms.areas.assistant.service.handoff_learning import (
+    photos as new_photos,
+)
+from foms.areas.assistant.service.handoff_learning import (
+    place as new_place,
+)
+from foms.areas.assistant.service.handoff_learning import (
+    resort as new_resort,
+)
+from foms.areas.assistant.service.handoff_learning import (
+    run as new_run,
 )
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.errors import BrainGateError
 from foms.services.cs_agent import (
-    handoff_learning as old_run, handoff_learning_gates as old_gates, handoff_learning_photos as old_photos,
-    handoff_learning_place as old_place, handoff_learning_resort as old_resort,
+    handoff_learning as old_run,
+)
+from foms.services.cs_agent import (
+    handoff_learning_gates as old_gates,
+)
+from foms.services.cs_agent import (
+    handoff_learning_photos as old_photos,
+)
+from foms.services.cs_agent import (
+    handoff_learning_place as old_place,
+)
+from foms.services.cs_agent import (
+    handoff_learning_resort as old_resort,
 )
 from tests.areas.assistant.old_and_new import outcome, plain
 from tests.areas.assistant.saved_rows import saved_rows, start_over

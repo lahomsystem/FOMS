@@ -4,15 +4,15 @@ import json
 import logging
 import re
 
-from foms.areas.drawing_wizard.service.validate_calc import _validate_calc, _validate_review
-from foms.areas.drawing_wizard.service.validate_numbers import _is_number, _is_number_in_range
+from foms.areas.drawing_wizard.service.validate_calc import validate_calc, validate_review
+from foms.areas.drawing_wizard.service.validate_numbers import is_number, is_number_in_range
 
 logger = logging.getLogger(__name__)
 
 _MAX_STATE_BYTES = 64 * 1024
 _MAX_SHEETS = 10
 _MAX_OBJECTS_PER_SHEET = 200
-_MAX_SHEET_NAME_LEN = 50
+MAX_SHEET_NAME_LEN = 50
 _MAX_FORM_VALUE_LEN = 500
 _MAX_TEXT_LEN = 2000
 _MAX_TEXT_RUNS = 60
@@ -29,7 +29,7 @@ _PEN_MIN_WIDTH, _PEN_MAX_WIDTH = 1, 20
 _COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 # 그림 종류 이름표(``part``, 없어도 된다) — 브라우저 AI 자동 분류 결과와 사람 수정 기록.
-_PART_LABELS = (
+PART_LABELS = (
     '정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판',
     '서랍 단면', '부품 상세', '사진', '그림 아님', '탑뷰', '사이드뷰', '미분류',   # 탑뷰 · 사이드뷰 (숫자키 없음)
 )
@@ -37,7 +37,7 @@ _PART_SOURCES = ('ai', 'user')
 
 # arr = 자동 배치가 놓은 자리 [x, y, w, h] — 지금 자리와 견줘 사람이 옮긴 거리를 잰다(기록).
 _PART_FIELDS = frozenset({'label', 'src', 'ai', 'conf', 'head', 'arr'})
-_PART_HEAD_RE = re.compile(r'^[A-Za-z0-9._-]{1,16}$')
+PART_HEAD_RE = re.compile(r'^[A-Za-z0-9._-]{1,16}$')
 _PART_ARR_XY = (-2000, 5000)
 _PART_ARR_WH = (1, 5000)
 
@@ -110,7 +110,7 @@ def _validate_text_object(obj: dict) -> str | None:
 
 def _validate_image_object(obj: dict, order_id: int) -> str | None:
     """이미지 객체 검사. 이 주문의 마법사 폴더에 올린 그림만 되고, 그림을 글자로 바꿔 넣은 것은 막는다."""
-    if not _is_number_in_range(obj.get('h'), 1, 3000):
+    if not is_number_in_range(obj.get('h'), 1, 3000):
         return '이미지 높이가 범위를 벗어났습니다.'
     key = obj.get('key')
     if not isinstance(key, str) or not key:
@@ -120,7 +120,7 @@ def _validate_image_object(obj: dict, order_id: int) -> str | None:
     if not key.startswith(f'orders/{order_id}/drawing_wizard/'):
         return '이미지 참조 키 경로가 올바르지 않습니다.'
     for dim_key in ('natural_w', 'natural_h'):
-        if dim_key in obj and not _is_number(obj.get(dim_key)):
+        if dim_key in obj and not is_number(obj.get(dim_key)):
             return '이미지 원본 치수 값이 올바르지 않습니다.'
     if 'part' in obj:
         return _validate_part(obj['part'])
@@ -131,15 +131,15 @@ def _validate_part(part) -> str | None:
     """그림 종류 이름표 ``part`` 검사 — 정해진 이름·붙인 쪽(ai/user)·확신 0~1·판 번호·자동 배치 자리."""
     if not isinstance(part, dict) or not set(part) <= _PART_FIELDS:
         return '그림 종류 형식이 올바르지 않습니다.'
-    if part.get('label') not in _PART_LABELS:
+    if part.get('label') not in PART_LABELS:
         return '그림 종류 값이 올바르지 않습니다.'
     if part.get('src') not in _PART_SOURCES:
         return '그림 종류 출처 값이 올바르지 않습니다.'
-    if 'ai' in part and part['ai'] not in _PART_LABELS:
+    if 'ai' in part and part['ai'] not in PART_LABELS:
         return '그림 종류 AI 짐작 값이 올바르지 않습니다.'
-    if 'conf' in part and not _is_number_in_range(part['conf'], 0, 1):
+    if 'conf' in part and not is_number_in_range(part['conf'], 0, 1):
         return '그림 종류 확신 값이 올바르지 않습니다.'
-    if 'head' in part and not (isinstance(part['head'], str) and _PART_HEAD_RE.match(part['head'])):
+    if 'head' in part and not (isinstance(part['head'], str) and PART_HEAD_RE.match(part['head'])):
         return '그림 종류 판 번호가 올바르지 않습니다.'
     if 'arr' in part and not _is_part_arr(part['arr']):
         return '그림 종류 자동 배치 자리 값이 올바르지 않습니다.'
@@ -152,16 +152,16 @@ def _is_part_arr(arr) -> bool:
         return False
     x, y, w, h = arr
     return (
-        _is_number_in_range(x, *_PART_ARR_XY)
-        and _is_number_in_range(y, *_PART_ARR_XY)
-        and _is_number_in_range(w, *_PART_ARR_WH)
-        and _is_number_in_range(h, *_PART_ARR_WH)
+        is_number_in_range(x, *_PART_ARR_XY)
+        and is_number_in_range(y, *_PART_ARR_XY)
+        and is_number_in_range(w, *_PART_ARR_WH)
+        and is_number_in_range(h, *_PART_ARR_WH)
     )
 
 
 def _validate_rotation(obj: dict) -> str | None:
     """모든 객체의 ``rotation`` 검사. 있으면 -360~360 숫자여야 하고, 없으면 통과한다."""
-    if 'rotation' in obj and not _is_number_in_range(obj.get('rotation'), -360, 360):
+    if 'rotation' in obj and not is_number_in_range(obj.get('rotation'), -360, 360):
         return '객체 회전 값이 올바르지 않습니다.'
     return None
 
@@ -179,7 +179,7 @@ def _validate_stroke(obj: dict) -> str | None:
 
 def _validate_shape_object(obj: dict) -> str | None:
     """네모 · 타원의 높이와 선 검사. x · y · w 는 부르기 전에 이미 봤다."""
-    if not _is_number_in_range(obj.get('h'), 1, 3000):
+    if not is_number_in_range(obj.get('h'), 1, 3000):
         return '도형 높이가 범위를 벗어났습니다.'
     return _validate_stroke(obj)
 
@@ -193,10 +193,10 @@ def _validate_line_object(obj: dict) -> str | None:
     if not isinstance(points, list) or len(points) != 4:
         return '도형 점 좌표(points)는 숫자 4개여야 합니다.'
     for coord in points:
-        if not _is_number_in_range(coord, -2000, 4000):
+        if not is_number_in_range(coord, -2000, 4000):
             return '도형 점 좌표가 범위를 벗어났습니다.'
     for opt_key in ('x', 'y', 'w'):
-        if opt_key in obj and not _is_number(obj.get(opt_key)):
+        if opt_key in obj and not is_number(obj.get(opt_key)):
             return '도형 좌표 값이 올바르지 않습니다.'
     return _validate_stroke(obj)
 
@@ -211,7 +211,7 @@ def _validate_pen_points(points) -> str | None:
     if count > _PEN_MAX_POINTS:
         return f'펜 획 좌표가 너무 많습니다(최대 {_PEN_MAX_POINTS}개).'
     for coord in points:
-        if not _is_number_in_range(coord, -2000, 4000):
+        if not is_number_in_range(coord, -2000, 4000):
             return '펜 획 좌표가 범위를 벗어났습니다.'
     return None
 
@@ -221,11 +221,11 @@ def _validate_pen_stroke(obj: dict) -> str | None:
     stroke = obj.get('stroke')
     if not isinstance(stroke, str) or not _COLOR_RE.match(stroke):
         return '펜 선 색상 값이 올바르지 않습니다.'
-    if not _is_number_in_range(obj.get('strokeWidth'), _PEN_MIN_WIDTH, _PEN_MAX_WIDTH):
+    if not is_number_in_range(obj.get('strokeWidth'), _PEN_MIN_WIDTH, _PEN_MAX_WIDTH):
         return '펜 선 굵기 값이 올바르지 않습니다.'
     if 'opacity' in obj:
         opacity = obj.get('opacity')
-        if not _is_number(opacity) or not (0 < opacity <= 1):
+        if not is_number(opacity) or not (0 < opacity <= 1):
             return '펜 불투명도 값이 올바르지 않습니다.'
     return None
 
@@ -236,7 +236,7 @@ def _validate_pen_object(obj: dict) -> str | None:
     if error:
         return error
     for opt_key in ('x', 'y', 'w'):
-        if opt_key in obj and not _is_number(obj.get(opt_key)):
+        if opt_key in obj and not is_number(obj.get(opt_key)):
             return '펜 좌표 값이 올바르지 않습니다.'
     return None
 
@@ -251,11 +251,11 @@ def _validate_flags(obj: dict) -> str | None:
 
 def _validate_box(obj: dict) -> str | None:
     """텍스트 · 이미지 · 네모 · 타원이 놓인 자리와 너비 검사."""
-    if not _is_number_in_range(obj.get('x'), -2000, 4000):
+    if not is_number_in_range(obj.get('x'), -2000, 4000):
         return '객체 x 좌표가 범위를 벗어났습니다.'
-    if not _is_number_in_range(obj.get('y'), -2000, 4000):
+    if not is_number_in_range(obj.get('y'), -2000, 4000):
         return '객체 y 좌표가 범위를 벗어났습니다.'
-    if not _is_number_in_range(obj.get('w'), 1, 3000):
+    if not is_number_in_range(obj.get('w'), 1, 3000):
         return '객체 너비가 범위를 벗어났습니다.'
     return None
 
@@ -302,17 +302,17 @@ def _validate_layout(layout) -> str | None:
     if not isinstance(cols, list) or len(cols) > _MAX_LAYOUT_COLS:
         return '폼 layout cols 형식이 올바르지 않습니다.'
     for col in cols:
-        if not _is_number_in_range(col, _LAYOUT_X_MIN, _LAYOUT_X_MAX):
+        if not is_number_in_range(col, _LAYOUT_X_MIN, _LAYOUT_X_MAX):
             return '폼 layout cols 값이 범위를 벗어났습니다.'
-    if 'addr' in layout and not _is_number_in_range(layout.get('addr'), _LAYOUT_X_MIN, _LAYOUT_X_MAX):
+    if 'addr' in layout and not is_number_in_range(layout.get('addr'), _LAYOUT_X_MIN, _LAYOUT_X_MAX):
         return '폼 layout addr 값이 범위를 벗어났습니다.'
-    if 'top' in layout and not _is_number_in_range(layout.get('top'), _LAYOUT_TOP_MIN, _LAYOUT_TOP_MAX):
+    if 'top' in layout and not is_number_in_range(layout.get('top'), _LAYOUT_TOP_MIN, _LAYOUT_TOP_MAX):
         return '폼 layout top 값이 범위를 벗어났습니다.'
     rows = layout.get('rows')
     if not isinstance(rows, list) or len(rows) > _MAX_LAYOUT_ROWS:
         return '폼 layout rows 형식이 올바르지 않습니다.'
     for row in rows:
-        if not _is_number_in_range(row, _LAYOUT_Y_MIN, _LAYOUT_Y_MAX):
+        if not is_number_in_range(row, _LAYOUT_Y_MIN, _LAYOUT_Y_MAX):
             return '폼 layout rows 값이 범위를 벗어났습니다.'
     return None
 
@@ -334,7 +334,7 @@ def _validate_form_value(key: str, value) -> str | None:
     if key == 'layout':
         return _validate_layout(value)
     if key == 'cell_font':
-        if not _is_number_in_range(value, _CELL_FONT_MIN, _CELL_FONT_MAX):
+        if not is_number_in_range(value, _CELL_FONT_MIN, _CELL_FONT_MAX):
             return '폼 글자 크기 값이 올바르지 않습니다.'
         return None
     if not isinstance(value, str):
@@ -367,8 +367,8 @@ def _validate_sheet_head(sheet: dict) -> str | None:
     """
     if not isinstance(sheet.get('id'), str) or not isinstance(sheet.get('name'), str):
         return '시트 id/이름 형식이 올바르지 않습니다.'
-    if len(sheet['name']) > _MAX_SHEET_NAME_LEN:
-        return f'시트 이름은 {_MAX_SHEET_NAME_LEN}자를 넘을 수 없습니다.'
+    if len(sheet['name']) > MAX_SHEET_NAME_LEN:
+        return f'시트 이름은 {MAX_SHEET_NAME_LEN}자를 넘을 수 없습니다.'
     product_index = sheet.get('product_index')
     if product_index is not None and not (
         _is_whole_number(product_index) and 0 <= product_index <= _MAX_PRODUCT_INDEX
@@ -382,10 +382,10 @@ def _validate_sheet_head(sheet: dict) -> str | None:
 
 def _validate_sheet_extras(sheet: dict) -> str | None:
     """시트에 있을 수도 있는 자재표 계산 칸과 검수 메모 기록 검사. 없으면 통과한다."""
-    error = _validate_calc(sheet['calc']) if 'calc' in sheet else None
+    error = validate_calc(sheet['calc']) if 'calc' in sheet else None
     if error or 'review' not in sheet:
         return error
-    return _validate_review(sheet['review'])
+    return validate_review(sheet['review'])
 
 
 def _validate_objects(objects, order_id: int) -> str | None:
@@ -426,7 +426,7 @@ def _count_dup_object_ids(sheets: list) -> int:
     return dup
 
 
-def _validate_wizard_state(state, order_id: int) -> str | None:
+def validate_wizard_state(state, order_id: int) -> str | None:
     """마법사가 보낸 저장 값 전체를 검사한다. 맞으면 None, 틀리면 알릴 글."""
     if not isinstance(state, dict):
         return '저장 데이터 형식이 올바르지 않습니다.'

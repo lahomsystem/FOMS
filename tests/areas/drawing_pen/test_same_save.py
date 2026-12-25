@@ -30,6 +30,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     sd_of,
     team,
 )
+from tests.support.drawing_new_names import name_in
 
 SIDES = [(old_routes, old_save), (new_routes, new_save)]
 OBJECTS = [{"type": "pen", "points": [10, 10, 200, 10], "stroke": "#e11d1d", "strokeWidth": 3}]
@@ -140,7 +141,7 @@ def _run(app: Any, monkeypatch: Any, side: tuple[Any, Any], who: Any, case: dict
         rollback = db_session().rollback
         patch.setattr(db_session(), "rollback", lambda: (events.append("rollback"), rollback())[1])
         if case.get("unsure"):
-            patch.setattr(routes, "_saved_state", lambda *_: ("unknown", None))
+            patch.setattr(routes, name_in(routes, "_saved_state"), lambda *_: ("unknown", None))
         patch.setattr(routes, "perform_drawing_transfer",
                       _transfer(routes.perform_drawing_transfer, case.get("transfer", "real"), events))
         g.current_user = who

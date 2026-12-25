@@ -11,7 +11,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.drawing_as.service.drawing import ASDrawingError, round_no, round_view, transfer_round
 from foms.areas.drawing_as.service.drawing_notify import enqueue_as_drawing_push, notify_as_drawing
-from foms.areas.drawing_as.service.drawing_steps import _actor, _audit, _hashes, _invalidate, _now
+from foms.areas.drawing_as.service.drawing_steps import actor_of, clear_boards, now_text, request_hashes, write_audit
 from foms.areas.drawing_base.service.notice_target import drawing_notice_target
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import is_partner_sd
@@ -47,7 +47,7 @@ def run_command(order_id: int, user: Any, command: str, body: dict,
     """
     version = (if_match or "").strip().strip('"')
     expected = {order_id: int(version)} if version.isdigit() else None
-    scope_hash, request_hash = _hashes(command, order_id, body)
+    scope_hash, request_hash = request_hashes(command, order_id, body)
     captured: dict = {}
 
     def _mutate(sess: Any, locked: list[Order]) -> dict:
@@ -67,7 +67,7 @@ def run_command(order_id: int, user: Any, command: str, body: dict,
             expected_versions=expected, idempotency_key=(idempotency_key or "").strip() or None,
             scope_hash=scope_hash, request_hash=request_hash, mutation=_mutate,
         )
-        _audit(db, order_id, user, command, body, captured.get("result") or {})
+        write_audit(db, order_id, user, command, body, captured.get("result") or {})
         db.commit()
     except (ASDrawingError, RevisionError) as exc:
         db.rollback()
@@ -76,7 +76,7 @@ def run_command(order_id: int, user: Any, command: str, body: dict,
         db.rollback()
         logger.exception("[AS_DRAWING] %s order %s: %s", command, order_id, exc)
         return None, Refusal("AS 도면을 저장하지 못했어요.", 500)
-    _invalidate(order_id)
+    clear_boards(order_id)
     enqueue_as_drawing_push(db, captured.get("notices"))
     # AS 도면 칸은 주문 폼이 못 바꾸므로(SERVER_LOCKED_KEYS) 화면이 번호를 이어받아도 되돌려지지 않는다.
     return {**(captured.get("result") or {}), **outcome.version_step()}, None
@@ -97,10 +97,10 @@ def run_transfer(order_id: int, user: Any, note: str = "", *, if_match: str | No
         ``(결과 dict, None)`` 또는 ``(None, 거절)``.
     """
     note = str(note or "").strip()[:500]
-    actor_id, actor_name = _actor(user)
+    actor_id, actor_name = actor_of(user)
 
     def _apply(sess: Any, locked_order: Order, sd: dict) -> dict:
-        out = transfer_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=_now(), note=note)
+        out = transfer_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=now_text(), note=note)
         rnd = out["round"]
         locked_order.structured_data = sd  # 알림 본문이 최신 값을 읽게
         # 영업 쪽 수신은 도면 전달 알림과 같은 규칙(담당 영업 본인 · 자체 상표는 CS · 협력사는 CS).

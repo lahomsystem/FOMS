@@ -42,10 +42,10 @@
         "foms/api/drawing/as_drawing.py:DRAWING_POLICY_ID",
         "foms/api/drawing/as_drawing.py:CONFIRM_POLICY_ID",
         "foms/api/drawing/as_drawing.py:RECEIPT_POLICY_ID",
-        "foms/api/drawing/as_drawing.py:_fail",
-        "foms/api/drawing/as_drawing.py:_guard",
-        "foms/api/drawing/as_drawing.py:_load_order",
-        "foms/api/drawing/as_drawing.py:_run",
+        "foms/api/drawing/as_drawing.py:_fail as fail_answer",
+        "foms/api/drawing/as_drawing.py:_guard as guard_command",
+        "foms/api/drawing/as_drawing.py:_load_order as load_order",
+        "foms/api/drawing/as_drawing.py:_run as run_answered",
         "foms/api/drawing/as_drawing.py:api_as_drawing_get",
         "foms/api/drawing/as_drawing.py:api_as_drawing_start",
         "foms/api/drawing/as_drawing.py:api_as_drawing_request",
@@ -59,13 +59,13 @@
     "foms/areas/drawing_as/service/drawing_steps.py": {
       "about": "AS 도면 주고받기의 규칙.",
       "from": [
-        "foms/api/drawing/as_drawing.py:_hashes",
+        "foms/api/drawing/as_drawing.py:_hashes as request_hashes",
         "foms/api/drawing/as_drawing.py:_AUDIT_ACTIONS",
-        "foms/api/drawing/as_drawing.py:_audit",
-        "foms/api/drawing/as_drawing.py:_invalidate",
-        "foms/api/drawing/as_drawing.py:_actor",
-        "foms/api/drawing/as_drawing.py:_now",
-        "foms/api/drawing/as_drawing.py:_open_as_view"
+        "foms/api/drawing/as_drawing.py:_audit as write_audit",
+        "foms/api/drawing/as_drawing.py:_invalidate as clear_boards",
+        "foms/api/drawing/as_drawing.py:_actor as actor_of",
+        "foms/api/drawing/as_drawing.py:_now as now_text",
+        "foms/api/drawing/as_drawing.py:_open_as_view as open_as_view"
       ]
     },
     "foms/areas/drawing_as/routes/drawing_files.py": {
@@ -79,10 +79,10 @@
     "foms/areas/drawing_as/service/drawing_files_steps.py": {
       "about": "AS 도면 파일의 규칙.",
       "from": [
-        "foms/api/drawing/as_drawing_files.py:_inspect",
+        "foms/api/drawing/as_drawing_files.py:_inspect as inspect_file",
         "foms/api/drawing/as_drawing_files.py:_delete_keys",
-        "foms/api/drawing/as_drawing_files.py:_delete_unused",
-        "foms/api/drawing/as_drawing_files.py:_store"
+        "foms/api/drawing/as_drawing_files.py:_delete_unused as delete_unused",
+        "foms/api/drawing/as_drawing_files.py:_store as store_files"
       ]
     }
   },

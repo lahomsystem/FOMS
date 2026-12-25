@@ -239,7 +239,7 @@ def materialize_pending_snapshot(order: Any) -> list[dict]:
     return snapshot
 
 
-def _is_drawing_key(order_id: int, key: str) -> bool:
+def is_drawing_key(order_id: int, key: str) -> bool:
     """key 가 해당 주문의 도면 경로인지 판정한다(실측/일반 첨부 유출 차단).
 
     도면 경로 = ``orders/<id>/drawing_wizard/`` · ``orders/<id>/drawing/`` ·
@@ -258,7 +258,7 @@ def _is_drawing_key(order_id: int, key: str) -> bool:
 def materialize_transfer_attachments(order_id: int, files: Any) -> list[dict]:
     """전달 대상 파일 참조를 도면 key 로 필터해 ``drawing_current_files`` 엔트리로 materialize.
 
-    입력 각 항목 ``{key, filename?, sheet_id?}`` 중 **도면 key 경로**(``_is_drawing_key``)만
+    입력 각 항목 ``{key, filename?, sheet_id?}`` 중 **도면 key 경로**(``is_drawing_key``)만
     통과시켜 ``{key, filename, view_url, download_url[, sheet_id]}`` 로 materialize 한다. 실측/일반/타 주문 첨부
     key 는 유출을 막기 위해 제외한다(construction_card drawing_current_files leak 함정).
     URL 은 same-origin(``/api/files/...``)으로만 만든다. DB 조회·commit/flush·version·event·
@@ -275,7 +275,7 @@ def materialize_transfer_attachments(order_id: int, files: Any) -> list[dict]:
         if not isinstance(f, dict):
             continue
         key = (f.get("key") or "").strip()
-        if not _is_drawing_key(order_id, key):
+        if not is_drawing_key(order_id, key):
             continue
         filename = (f.get("filename") or key.rsplit("/", 1)[-1]).strip()
         entry = {

@@ -33,6 +33,31 @@ it('고르는 동안 카드를 누르면 고르거나 빼고, 시트는 열리�
   expect(log).toEqual([]);
 });
 
+it('고르는 동안 누른 카드는 링크도 막고, 관리 시트를 여는 스크립트에도 알리지 않는다', async () => {
+  const press = (): boolean => !document.querySelector(cardOf(2))!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  const { log } = await sameGallery((tab) => {
+    document.addEventListener('click', () => { tab.log.push('시트'); });
+    pointer('down', cardOf(1));
+    vi.advanceTimersByTime(500);
+    expect([press(), press()]).toEqual([true, true]);
+    expect(picked().cards).toEqual(['1', '2']);
+  });
+  expect(log).toEqual([]);
+});
+
+it('길게 누른 뒤 고르기가 꺼졌어도 따라오는 누름은 한 번 버린다', async () => {
+  const { log } = await sameGallery((_, tablet) => {
+    pointer('down', cardOf(1));
+    vi.advanceTimersByTime(500);
+    tablet.turn(false);
+    tablet.turn(true);
+    tap(cardOf(1));
+    expect(picked()).toEqual(NOTHING);
+    tap(cardOf(1));
+  });
+  expect(log).toEqual([`링크 ${HOME}/1`]);
+});
+
 it('이미 고른 카드를 길게 눌러도 그대로 골라 둔다', async () => {
   await sameGallery(() => {
     longPress(cardOf(1));
@@ -187,6 +212,14 @@ it('태블릿 모양이 늦게 실려도 그때부터 고르고, 한 번 본 뒤
     expect(picked().cards).toEqual(['1', '2']);
     markStyled(true);
   }, { tablet: { styled: false } });
+});
+
+it.each([[' ready ', ['1']], ['wait', []]])('태블릿 모양의 표시가 "%s" 일 때 앞뒤 빈칸은 떼고 본다', async (mark, cards) => {
+  await sameGallery(() => {
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({ getPropertyValue: () => mark } as unknown as CSSStyleDeclaration);
+    longPress(cardOf(1));
+    expect(picked().cards).toEqual(cards);
+  });
 });
 
 it.each(['addEventListener', 'addListener'] as const)('고르다가 태블릿을 세우면 고르기를 끈다(%s)', async (tells) => {

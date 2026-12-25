@@ -17,7 +17,7 @@ from foms.core.files import get_storage
 logger = logging.getLogger(__name__)
 
 
-def _inspect(file: FileStorage) -> dict:
+def inspect_file(file: FileStorage) -> dict:
     """파일 하나를 검사하고 같은 요청인지 가리는 데 쓸 값(이름 · 크기 · 내용 sha256)과 실제 종류를 돌려준다."""
     stream = file.stream
     stream.seek(0, os.SEEK_END)
@@ -42,7 +42,7 @@ def _delete_keys(keys: Iterable[str]) -> None:
             logger.warning("[AS_DRAWING] file cleanup failed key=%s: %s", key, exc)
 
 
-def _delete_unused(db: Any, order_id: int, keys: list[str]) -> None:
+def delete_unused(db: Any, order_id: int, keys: list[str]) -> None:
     """주문이 쓰지 않는 파일만 저장소에서 치운다. 차수 · 이력 · 첨부가 쓰는 key 면 남긴다(저장이 됐는지 모를 때도 안전하다)."""
     try:
         db.expire_all()
@@ -55,7 +55,7 @@ def _delete_unused(db: Any, order_id: int, keys: list[str]) -> None:
     _delete_keys(deletable)
 
 
-def _store(order_id: int, files: list[FileStorage], infos: list[dict]) -> list[str] | None:
+def store_files(order_id: int, files: list[FileStorage], infos: list[dict]) -> list[str] | None:
     """전부 저장소에 올리고 key 목록을 돌려준다. 하나라도 실패하면 올린 것을 치우고 None."""
     storage = get_storage()
     keys: list[str] = []

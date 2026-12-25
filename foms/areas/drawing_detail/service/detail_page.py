@@ -6,7 +6,7 @@ from foms.areas.drawing_base.service.confirm_partial import active_items
 from foms.areas.drawing_base.service.key_safety import is_own_order_key
 from foms.areas.drawing_base.service.order_change_diff import drawing_work_started
 from foms.areas.drawing_base.service.order_change_text import humanize_order_change_changes
-from foms.areas.drawing_base.service.turn import _history_event_at_raw, _resolve_construction_date_display
+from foms.areas.drawing_base.service.turn import history_event_at_raw, resolve_construction_date_display
 from foms.areas.drawing_confirm.service.revision_files import revision_reference_display_rows
 from foms.areas.drawing_confirm.service.revision_source import request_rounds, revision_source_tag
 from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
@@ -25,19 +25,19 @@ _ACTION_LABELS = {
 _DRAWING_IMAGE_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg', '.heic', '.heif')
 
 
-def _is_drawing_image(filename: str) -> bool:
+def is_drawing_image(filename: str) -> bool:
     """그림으로 미리 볼 수 있는 파일 이름인지."""
     return (filename or '').lower().endswith(_DRAWING_IMAGE_EXTENSIONS)
 
 
-def _drawing_file_key(file_obj: Any, index: int) -> str:
+def drawing_file_key(file_obj: Any, index: int) -> str:
     """도면을 가리킬 때 쓰는 key. 없으면 순번으로 만든다."""
     if isinstance(file_obj, Mapping):
         return str(file_obj.get('key') or f'drawing-{index + 1}')
     return f'drawing-{index + 1}'
 
 
-def _event_target_numbers(event: Mapping[str, Any]) -> list[int]:
+def event_target_numbers(event: Mapping[str, Any]) -> list[int]:
     """기록이 가리키는 도면 번호. 1 보다 작거나 못 읽는 것은 뺀다."""
     raw = event.get('target_drawing_numbers') or event.get('replace_target_numbers') or []
     if not isinstance(raw, list):
@@ -56,26 +56,26 @@ def _event_target_numbers(event: Mapping[str, Any]) -> list[int]:
 
 
 def _history_event_at_text(event: Mapping[str, Any]) -> str:
-    raw = _history_event_at_raw(event)
+    raw = history_event_at_raw(event)
     return format_datetime_kst(raw) or raw or '-'
 
 
 def _history_event_sort_key(event: Mapping[str, Any], index: int) -> tuple[float, int]:
-    parsed = parse_datetime_utc(_history_event_at_raw(event))
+    parsed = parse_datetime_utc(history_event_at_raw(event))
     if parsed is None:
         return (0.0, index)
     return (parsed.timestamp(), index)
 
 
-def _history_event_after(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
-    left_dt = parse_datetime_utc(_history_event_at_raw(left))
-    right_dt = parse_datetime_utc(_history_event_at_raw(right))
+def history_event_after(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
+    left_dt = parse_datetime_utc(history_event_at_raw(left))
+    right_dt = parse_datetime_utc(history_event_at_raw(right))
     if left_dt is not None and right_dt is not None:
         return left_dt > right_dt
-    return _history_event_at_raw(left) > _history_event_at_raw(right)
+    return history_event_at_raw(left) > history_event_at_raw(right)
 
 
-def _build_handoff_viewer_files(handoff_files: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def build_handoff_viewer_files(handoff_files: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """휴대폰 화면의 그림 뷰어에 넘길 도면 목록을 만든다.
 
     도면이 여러 장이면 뷰어가 좌우로 넘어가야 하므로(실측 이미지와 동일), 선택된 한 장이
@@ -133,8 +133,8 @@ def _event_target_files(
     if not raw_keys:
         raw_keys = [event.get('target_drawing_key') or event.get('replace_target_key')]
     keys = [str(k).strip() for k in raw_keys if k and str(k).strip()]
-    index_by_key = {_drawing_file_key(f, i): i for i, f in enumerate(drawing_files)}
-    stored_numbers = _event_target_numbers(event)
+    index_by_key = {drawing_file_key(f, i): i for i, f in enumerate(drawing_files)}
+    stored_numbers = event_target_numbers(event)
     rows: list[dict[str, Any]] = []
     for pos, key in enumerate(keys):
         idx = index_by_key.get(key)
@@ -148,7 +148,7 @@ def _event_target_files(
         else:
             continue
         own = is_own_order_key(order_id, key)
-        view_url = f'/api/files/view/{key}' if own and _is_drawing_image(filename) else ''
+        view_url = f'/api/files/view/{key}' if own and is_drawing_image(filename) else ''
         rows.append({
             'no': no,
             'name': filename.rsplit('.', 1)[0],
@@ -214,7 +214,7 @@ def _cancelled_revision_fields(event: Mapping[str, Any]) -> dict[str, Any]:
     request_raw = event.get('request')
     request_entry = request_raw if isinstance(request_raw, Mapping) else {}
     reason = str(event.get('reason') or '').strip()
-    targets = _event_target_numbers(request_entry)
+    targets = event_target_numbers(request_entry)
     return {
         'note': f'취소 이유: {reason}' if reason else '',
         'cancelled_request_note': str(request_entry.get('note') or '').strip(),
@@ -246,7 +246,7 @@ def _thread_entry(event: Mapping[str, Any], action: str, changes: Any, order_id:
         **event,
         'side': _thread_side(action),
         'tag': event.get('action_label') or _ACTION_LABELS.get(action) or action or '-',
-        'target_text': _target_files_text(event, _event_target_numbers(event)),
+        'target_text': _target_files_text(event, event_target_numbers(event)),
         'files': list(event.get('files') or []) if isinstance(event.get('files'), list) else [],
         'changes': changes,
         'acked_at_text': format_datetime_kst(event.get('acked_at'), '%m-%d %H:%M') or '',
@@ -259,7 +259,7 @@ def _thread_entry(event: Mapping[str, Any], action: str, changes: Any, order_id:
     return entry
 
 
-def _build_handoff_thread(
+def build_handoff_thread(
     history: list[Mapping[str, Any]], order_id: int | None = None
 ) -> list[dict[str, Any]]:
     """휴대폰 화면의 대화 꼴 기록을 최신 것부터 만든다.
@@ -283,7 +283,7 @@ def _build_handoff_thread(
     return thread
 
 
-def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> dict[str, str]:
+def detail_order_brief(o: Any, sd: Mapping[str, Any]) -> dict[str, str]:
     """상세 머리의 주문 정보 — 시공일 · 제품 · 주소("어떤 주문 건인지도 알아야지").
 
     도면팀 칸은 목록 줄처럼 칸마다 따로 보이고("리스트형으로"), 그 밖은 text 한 줄로 보인다.
@@ -291,7 +291,7 @@ def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> dict[str, str]:
     names = [str((it.get('product_name') or '').strip()) for it in active_items(sd)
              if isinstance(it, dict) and (it.get('product_name') or '').strip()]
     product = (names[0] + (f' 외 {len(names) - 1}' if len(names) > 1 else '')) if names else ''
-    when = _resolve_construction_date_display(o, sd)
+    when = resolve_construction_date_display(o, sd)
     if len(when) == 10 and when[4] == '-':  # 연-월-일 → 월/일(목록 줄과 같은 짧은 꼴)
         when = f'{int(when[5:7])}/{int(when[8:10])}'
     address = str(getattr(o, 'address', '') or '').strip()
@@ -300,7 +300,7 @@ def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> dict[str, str]:
             'text': ' · '.join(p for p in parts if p)}
 
 
-def _build_detail_history(order_id, history_raw, drawing_files):
+def build_detail_history(order_id, history_raw, drawing_files):
     """상세 화면 이력 줄 — 저장된 전달 이력을 줄마다 화면용 dict 로 만든다(읽기 전용)."""
     history_names = _history_file_names(history_raw)
     history = []
@@ -308,7 +308,7 @@ def _build_detail_history(order_id, history_raw, drawing_files):
         if not isinstance(h, dict):
             continue
         h_action = (h.get('action') or '').strip()
-        event_key = f"{idx}:{h_action}:{_history_event_at_raw(h)}:{h.get('by_user_id') or ''}"
+        event_key = f"{idx}:{h_action}:{history_event_at_raw(h)}:{h.get('by_user_id') or ''}"
         entry = {
             **h,
             'event_key': event_key,

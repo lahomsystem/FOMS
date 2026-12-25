@@ -9,12 +9,20 @@ import pytest
 import requests
 
 from db import db_session
-from foms.areas.assistant.service.handoff_learning import gates as new_gates, place as new_place, route as new_route
+from foms.areas.assistant.service.handoff_learning import gates as new_gates
+from foms.areas.assistant.service.handoff_learning import place as new_place
+from foms.areas.assistant.service.handoff_learning import route as new_route
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.apply import AutoLearn
 from foms.services.brain.errors import BrainGateError
 from foms.services.cs_agent import (
-    handoff_learning_gates as old_gates, handoff_learning_place as old_place, handoff_learning_route as old_route,
+    handoff_learning_gates as old_gates,
+)
+from foms.services.cs_agent import (
+    handoff_learning_place as old_place,
+)
+from foms.services.cs_agent import (
+    handoff_learning_route as old_route,
 )
 from tests.areas.assistant.old_and_new import outcome, plain
 from tests.areas.assistant.saved_rows import saved_rows, start_over

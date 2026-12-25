@@ -11,6 +11,7 @@
 - tests/frontend/drawing_detail/transfer-screen.ts(도우미) 씀. 다음 transfer-fix.test, handoff.test, cancel-warn.test, drawing-fix.test
 - 시험 4벌 다 씀. 다음 돌려 고치기 → 표 R19-d2c(.by_hand) → 틀린 사본 → build
 tsc·vitest(372)·moved_same rc0. 표 다 씀. 남은 것: 틀린 사본(/tmp/r19-d2c-wrong.json) → build · clean_area → 보고
+놓친 자리 메우고(시험 보탬, isCut · 겹친 선택자 덜어 냄) 틀린 사본 전부 다시 돌리는 중(/tmp/r19-d2c-w-*.txt). 그 뒤 tsc·vitest·build·clean_area·moved_same → 보고
 
 ## 작업 d2c — 작업실 상세의 전달 고치기 · 전달 창 · 휴대폰 취소 알림 · 도면 고치기 단추 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
@@ -42,30 +43,6 @@ tsc·vitest(372)·moved_same rc0. 표 다 씀. 남은 것: 틀린 사본(/tmp/r1
 - 시험: `tests/frontend/drawing_detail/{factory-request,remake,sheet-factory}.test.ts`. 옛 스크립트와 새 스크립트를 같은 화면(옛 템플릿에서 뽑은 꼴)에서 눌러 남은 HTML · 보낸 요청 · 안내 글 · 저장한 값을 견준다. 성공 · 거절(까닭이 글자일 때와 묶음일 때) · 인터넷 끊김 · 두 번 누름 · 빈 값 · 확인 창에서 그만두기.
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
 - `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
-
-## 일꾼 메모 r3c
-
-- [시작] 사본 만들고 옛 스크립트를 읽었다. 옛것은 __FOMS_DRAWING_GALLERY_BOUND 로 문서에 한 번만 묶이므로 shared 로 만든다.
-- 새 파일 여섯(list/tablet-gallery-{screen,size,pick,press,send,main}.ts) 썼다. entries·표·시험 남음.
-- 시험 page·press·size·pick 썼다(고치는 중). send·swap 시험, 표, by_hand, 빌드, 틀린 사본 남음.
-- 시험 다섯 파일, 표 R19-r3c.json 나눔. by_hand·빌드·브라우저 확인·틀린 사본 남음.
-- by_hand·빌드 됨(moved_same 확인). 브라우저 확인·틀린 사본 남음.
-- 진짜 크로미움 손가락 누르기로 옛것·새것 같음 확인. 틀린 사본 147곳 도는 중(scratchpad/r3c-wrong-*.txt).
-
-## 작업 r3c — 작업실 태블릿 갤러리 스크립트 옮기기(화면)
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
-대상: (455줄) `static/js/foms/tablet-drawing-gallery.js` → `frontend/drawing_workbench/list/tablet-gallery*.ts`(크기 고르기 · 고르기 막대 · 전달 · 누르기 · 시작으로 나눈다)(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-r3.json` 에서 이 파일 몫만 떼어 `R19-r3c.json` 으로 만들고, `R19-r3.json` 에는 `tablet-drawing-review.js` 를 남긴다. `about` 은 쉬운 한글로 적는다.
-- `frontend/drawing_workbench/entries.json` 은 이미 있으니 덮지 말고 줄을 더한다. 본보기는 같은 폴더의 이미 옮긴 파일과 `tests/frontend/drawing_workbench/` 의 시험 도우미다. 함께 쓸 것이 `frontend/drawing_base/` 와 `frontend/shell/` 에 이미 있으면 그것을 쓴다.
-- `window.openBatchAssignModal` 은 `workbench-dashboard.js`(옮긴 것은 `list/` 의 담당 지정)가 내놓는다. 옛것이든 새것이든 찾게 `hub.ask` 를 쓴다. `FomsFixSend` 는 `frontend/drawing_base/fix/send-main.ts` 가 내놓는다.
-- 길게 누르기(포인터 · 타이머 · 움직인 거리 · 이어지는 클릭 막기 · 오른쪽 메뉴 막기), 태블릿이 아닐 때 아무 일도 안 하는 갈래(`MQ` · `cohortActive`), `localStorage` 의 크기 값(깨진 값 · 막힌 저장소)을 가짜 시계로 견준다.
-- 고르던 중에 화면을 갈아 끼우면 고른 것과 막대가 남는지 옛것과 견준다.
-- 화면을 갈아 끼울 때 옛것이 실제로 몇 번 도는지(태그의 `defer`, 셸이 조각의 스크립트를 다시 돌리는지, `_BOUND` 표시) 먼저 확인하고 `shared` 인지 `screens` 인지 정한다. 어느 쪽이든 한 번 눌렀을 때 요청과 창이 옛것과 같은 수만큼 나와야 한다. 옛 스크립트와 새 스크립트가 한 탭에 함께 있어도 두 번 일하지 않게 옛 표시를 지킨다. 다시 도는 것은 `vi.resetModules()` 뒤 시작 파일을 다시 불러 견준다.
-- 저장 · 전달이 끝나기 전에 다른 화면으로 갔다가 돌아오는 장면, 두 번 누르는 장면을 견준다. 문서 `body` 에 붙는 창의 듣기는 창 자신에 묶는다.
-- 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다. 주소 · 보내는 값 · 화면 글 · 확인 창 글은 글자까지 같게 둔다.
-- 템플릿과 CSS 는 고치지 않는다. 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
-- 시험: `tests/frontend/drawing_workbench/tablet-gallery-*.test.ts`. 옛 스크립트와 새 스크립트를 같은 화면(옛 템플릿에서 뽑은 꼴)에서 눌러 남은 HTML · 보낸 요청 · 안내 글 · 저장한 값을 견준다. 성공 · 거절(까닭이 글자일 때와 묶음일 때) · 인터넷 끊김 · 두 번 누름 · 빈 값 · 확인 창에서 그만두기.
-- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_workbench`, `npm run build`, `clean_area.py drawing_workbench`, `moved_same.py drawing_workbench --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-r3c.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
-- `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-r3c-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
 
 ## 작업 r3d — 작업실 태블릿 도면 보기 · 판정 막대 스크립트 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3d`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).

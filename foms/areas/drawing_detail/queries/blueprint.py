@@ -15,7 +15,7 @@ def find_order(session: Session, order_id: int) -> Optional[Order]:
     return session.query(Order).filter(Order.id == order_id).first()
 
 
-def _new_event(
+def new_event(
     session: Session, order_id: int, event_type: str, payload: dict,
     actor_user_id: Optional[int], now: datetime.datetime,
 ) -> OrderEvent:
@@ -29,7 +29,7 @@ def _new_event(
     return event
 
 
-def _remove_attachment(
+def remove_attachment(
     session: Session, order_id: int, attachment_id: Optional[int], object_key: Optional[str]
 ) -> None:
     """교체/삭제된 blueprint 의 OrderAttachment row 를 제거한다(R2 blob 은 outbox 소관)."""

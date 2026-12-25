@@ -65,7 +65,7 @@ async function saveRevisionCheck(button: HTMLButtonElement): Promise<void> {
   const { orderId, requestAt, byUserId, nextChecked } = button.dataset;
   if (button.disabled || !orderId || !requestAt) return;
   button.disabled = true;
-  const { body, isCut } = await askServer(`/api/orders/${encodeURIComponent(orderId)}/request-revision-check`, {
+  const { body } = await askServer(`/api/orders/${encodeURIComponent(orderId)}/request-revision-check`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ request_at: requestAt, by_user_id: byUserId ? Number(byUserId) : null, checked: nextChecked === 'true' }),
@@ -74,7 +74,7 @@ async function saveRevisionCheck(button: HTMLButtonElement): Promise<void> {
     window.location.reload();
     return;
   }
-  toast(isCut || !body
+  toast(!body
     ? '반영 체크 저장 중 오류가 발생했습니다. 잠시 후 다시 눌러 주세요.'
     : reasonText(body.message) || '반영 체크 저장에 실패했습니다.');
   button.disabled = false;

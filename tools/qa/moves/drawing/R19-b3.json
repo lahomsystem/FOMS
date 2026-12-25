@@ -23,7 +23,7 @@
       "from": [
         "foms/services/notifications/drawing_order_change.py:NOTIFICATION_TYPE",
         "foms/services/notifications/drawing_order_change.py:DEBOUNCE_SECONDS",
-        "foms/services/notifications/drawing_order_change.py:_find_mergeable_notification"
+        "foms/services/notifications/drawing_order_change.py:_find_mergeable_notification as find_mergeable_notification"
       ]
     },
     "foms/areas/drawing_base/service/order_change_alert.py": {
@@ -53,14 +53,14 @@
       "about": "주문이 바뀌었다는 도면 알림의 규칙.",
       "from": [
         "foms/services/notifications/drawing_order_change.py:NOTE_MAX_LEN",
-        "foms/services/notifications/drawing_order_change.py:_norm_scalar",
+        "foms/services/notifications/drawing_order_change.py:_norm_scalar as norm_scalar",
         "foms/services/notifications/drawing_order_change.py:format_spec_rows_display",
-        "foms/services/notifications/drawing_order_change.py:_norm_scalar_plain",
+        "foms/services/notifications/drawing_order_change.py:_norm_scalar_plain as norm_scalar_plain",
         "foms/services/notifications/drawing_order_change.py:_STRUCT_FIELD_LABELS",
         "foms/services/notifications/drawing_order_change.py:format_value_for_display",
         "foms/services/notifications/drawing_order_change.py:humanize_change_display_value",
         "foms/services/notifications/drawing_order_change.py:_UNSET_DISPLAY_TOKENS",
-        "foms/services/notifications/drawing_order_change.py:_ITEM_ROOT_PATH_RE",
+        "foms/services/notifications/drawing_order_change.py:_ITEM_ROOT_PATH_RE as ITEM_ROOT_PATH_RE",
         "foms/services/notifications/drawing_order_change.py:_DIMENSION_KEYS",
         "foms/services/notifications/drawing_order_change.py:_DIMENSION_PATH_RE",
         "foms/services/notifications/drawing_order_change.py:_dimension_item_key",
@@ -68,13 +68,13 @@
         "foms/services/notifications/drawing_order_change.py:is_unset_display_value",
         "foms/services/notifications/drawing_order_change.py:is_first_fill_change",
         "foms/services/notifications/drawing_order_change.py:humanize_order_change_changes",
-        "foms/services/notifications/drawing_order_change.py:_ITEM_FIELD_LABELS",
-        "foms/services/notifications/drawing_order_change.py:_party_name",
-        "foms/services/notifications/drawing_order_change.py:_party_phone",
-        "foms/services/notifications/drawing_order_change.py:_shipment_workers",
-        "foms/services/notifications/drawing_order_change.py:_flags_fingerprint",
-        "foms/services/notifications/drawing_order_change.py:_notes_object_fingerprint",
-        "foms/services/notifications/drawing_order_change.py:_change_parts",
+        "foms/services/notifications/drawing_order_change.py:_ITEM_FIELD_LABELS as ITEM_FIELD_LABELS",
+        "foms/services/notifications/drawing_order_change.py:_party_name as party_name",
+        "foms/services/notifications/drawing_order_change.py:_party_phone as party_phone",
+        "foms/services/notifications/drawing_order_change.py:_shipment_workers as shipment_workers",
+        "foms/services/notifications/drawing_order_change.py:_flags_fingerprint as flags_fingerprint",
+        "foms/services/notifications/drawing_order_change.py:_notes_object_fingerprint as notes_object_fingerprint",
+        "foms/services/notifications/drawing_order_change.py:_change_parts as change_parts",
         "foms/services/notifications/drawing_order_change.py:join_changes_text",
         "foms/services/notifications/drawing_order_change.py:summarize_changes"
       ]
@@ -82,11 +82,11 @@
     "foms/areas/drawing_base/service/order_change_diff.py": {
       "about": "주문이 바뀌었다는 도면 알림의 규칙.",
       "from": [
-        "foms/services/notifications/drawing_order_change.py:_ACTIVE_DRAWING_STATUSES",
-        "foms/services/notifications/drawing_order_change.py:_STAGE_RANK",
+        "foms/services/notifications/drawing_order_change.py:_ACTIVE_DRAWING_STATUSES as ACTIVE_DRAWING_STATUSES",
+        "foms/services/notifications/drawing_order_change.py:_STAGE_RANK as STAGE_RANK",
         "foms/services/notifications/drawing_order_change.py:_ITEM_COMPARE_KEYS",
-        "foms/services/notifications/drawing_order_change.py:_stage_code",
-        "foms/services/notifications/drawing_order_change.py:_drawing_status",
+        "foms/services/notifications/drawing_order_change.py:_stage_code as stage_code",
+        "foms/services/notifications/drawing_order_change.py:_drawing_status as drawing_status",
         "foms/services/notifications/drawing_order_change.py:drawing_work_started",
         "foms/services/notifications/drawing_order_change.py:_item_snapshot",
         "foms/services/notifications/drawing_order_change.py:_append_item_field_changes",

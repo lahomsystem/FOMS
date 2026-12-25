@@ -42,7 +42,7 @@ def add_assignee_event(db: Session, order_id: int, actor_id: int | None, details
     ))
 
 
-def _audit_draftsman_assign(
+def audit_draftsman_assign(
     order: Order, assignee_user_ids: list[int], actor_user_id: int | None, *, bulk: bool = False,
 ) -> None:
     """도면 담당을 지정했다는 감사 기록을 남긴다. 저장(commit)은 부른 쪽이 한다.

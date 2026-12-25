@@ -18,6 +18,8 @@ from tests.support.freelancer_designate import designate
 
 import foms.areas.drawing_workbench.queries.list_page as reads  # isort: skip
 import foms.areas.drawing_workbench.routes.list_page as new  # isort: skip
+from tests.support.drawing_new_names import in_code, name_in
+
 import foms.areas.drawing_workbench.service.list_page as rules  # isort: skip
 
 URL = "/erp/drawing-workbench"
@@ -186,8 +188,8 @@ def test_focus_order_with_mine_forced(screen: Screen, staff: Any, monkeypatch: p
         monkeypatch.setattr(module, "erp_mine_only_from_request", lambda _request: True)
     built: list[int] = []
     for module in (old, new):
-        real = module._build_workbench_rows
-        monkeypatch.setattr(module, "_build_workbench_rows", lambda orders, real=real, **more: built.append(len(orders)) or real(orders, **more))
+        real = in_code(module, "_build_workbench_rows")
+        monkeypatch.setattr(module, name_in(module, "_build_workbench_rows"), lambda orders, real=real, **more: built.append(len(orders)) or real(orders, **more))
     screen.draw = False
     assert [bool(_open(screen, f"focus_order={number}", staff.me)["rows"]) for number in numbers] == [True, False]
     assert built == [1, 1, 1, 0, 0, 0]

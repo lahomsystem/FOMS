@@ -88,6 +88,14 @@ describe('크게 보기', () => {
     });
   });
 
+  it('주소가 새로 바뀐 도면도 key 로 찾는다', async () => {
+    await handoff(async (screen) => {
+      need(document, '#big').setAttribute('data-handoff-view-url', '/v/2?new');
+      await screen.press('#big');
+      expect(opened(screen)).toEqual([[FILES, 1]]);
+    });
+  });
+
   it('참고 사진은 그 말풍선의 사진끼리 넘겨 본다', async () => {
     await handoff(async (screen) => {
       await screen.press('#ref-3');
@@ -105,12 +113,12 @@ describe('크게 보기', () => {
   });
 
   it.each([['없다', null], ['비었다', ''], ['읽을 수 없다', '[{'], ['목록이 아니다', '{"view_url":"/v/2"}'], ['빈 목록이다', '[]']])('도면 목록이 %s: 누른 것만 본다', async (_, files) => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await handoff(async (screen) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       await screen.press('#big');
+      expect(warn).toHaveBeenCalledTimes(files === '[{' ? 1 : 0);
       expect(opened(screen)).toEqual([[[{ view_url: '/v/2', download_url: '', filename: 'drawing', key: 'k2' }], 0]]);
     }, phone(files));
-    warn.mockRestore();
   });
 
   it('주소가 없거나 사진 창이 없으면 아무 일도 없다', async () => {
@@ -264,7 +272,11 @@ describe('화면을 갈아 끼운 뒤', () => {
       need(document, '#ask-revision').click();
       counts[screen.side] = [screen.count('크게 본다'), screen.count('PC 단추'), screen.sent().length];
       expect(need(document, '#card-k2').classList.contains('selected')).toBe(true);
-      if (!sides) screen.log.length = 0;
+      if (!sides) {
+        screen.log.length = 0;
+        // 새것은 몇 번을 들러도 창에 듣기를 하나만 건다.
+        if (screen.side === '새') expect(vi.mocked(window.addEventListener).mock.calls.filter(([what]) => what === 'click')).toHaveLength(1);
+      }
     });
     return counts as { 옛: unknown; 새: unknown };
   };

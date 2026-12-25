@@ -51,7 +51,7 @@ _UNFINISHED = ("open", "new")
 _REMAKE_OPEN = (remake_state.RECEIVED, remake_state.DRAWING_FIX)
 
 
-def _ts(value: Any) -> Optional[float]:
+def utc_seconds(value: Any) -> Optional[float]:
     """UTC 시각(naive datetime · '...Z' · '%Y-%m-%d %H:%M:%S') → 초. 못 읽으면 None."""
     try:
         dt = parse_datetime_utc(value)
@@ -60,14 +60,14 @@ def _ts(value: Any) -> Optional[float]:
     return dt.timestamp() if dt else None
 
 
-def _int(value: Any) -> Optional[int]:
+def int_or_none(value: Any) -> Optional[int]:
     try:
         return int(value)
     except (TypeError, ValueError):
         return None
 
 
-def _iso_z(value: Any) -> str:
+def utc_text(value: Any) -> str:
     dt = parse_datetime_utc(value)
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ") if dt else ""
 
@@ -77,7 +77,7 @@ def _checked_line(name: Any, at: Any) -> list[str]:
     return ["ok", "✓ " + " · ".join(p for p in parts if p)]
 
 
-def _note_line(*parts: Any) -> list[str]:
+def note_line(*parts: Any) -> list[str]:
     return ["note", " · ".join(str(p).strip() for p in parts if str(p or "").strip())]
 
 
@@ -87,7 +87,7 @@ def _factory_requests(oid: int, order: Mapping[str, Any]) -> list[dict[str, Any]
     out = []
     for req in table.get("requests") or []:
         if isinstance(req, dict):
-            out.append({"kind": "factory", "order_id": oid, "by": _int(req.get("by_user_id")), "t": _ts(req.get("at")), "req": req})
+            out.append({"kind": "factory", "order_id": oid, "by": int_or_none(req.get("by_user_id")), "t": utc_seconds(req.get("at")), "req": req})
     return out
 
 
@@ -98,15 +98,15 @@ def _sales_requests(oid: int, order: Mapping[str, Any]) -> tuple[list[dict[str, 
         if not isinstance(h, dict):
             continue
         if h.get("action") == "REQUEST_REVISION":
-            requests.append({"kind": "sales", "order_id": oid, "by": _int(h.get("by_user_id")), "t": _ts(h.get("at")),
+            requests.append({"kind": "sales", "order_id": oid, "by": int_or_none(h.get("by_user_id")), "t": utc_seconds(h.get("at")),
                              "req": h, "cancelled": False, "event_key": _event_key(idx, h)})
         elif h.get("action") == "REVISION_CANCELLED":
-            cancel = {"kind": "cancel", "order_id": oid, "by": _int(h.get("by_user_id")), "t": _ts(h.get("at")), "req": h}
+            cancel = {"kind": "cancel", "order_id": oid, "by": int_or_none(h.get("by_user_id")), "t": utc_seconds(h.get("at")), "req": h}
             cancels.append(cancel)
             inner = h.get("request")
             if isinstance(inner, dict):
-                requests.append({"kind": "sales", "order_id": oid, "by": _int(inner.get("by_user_id")),
-                                 "t": _ts(inner.get("at")), "req": inner, "cancelled": True, "cancel": cancel})
+                requests.append({"kind": "sales", "order_id": oid, "by": int_or_none(inner.get("by_user_id")),
+                                 "t": utc_seconds(inner.get("at")), "req": inner, "cancelled": True, "cancel": cancel})
     return requests, cancels
 
 
@@ -121,7 +121,7 @@ def _is_edit_note(note: Mapping[str, Any]) -> bool:
 
 
 # --------------------------------------------------------------------------- 짝 맞추기
-def _pair(notes: list[dict[str, Any]], cands: list[dict[str, Any]], *, time_of=lambda c: c["t"],
+def pair_notes(notes: list[dict[str, Any]], cands: list[dict[str, Any]], *, time_of=lambda c: c["t"],
           by_of=lambda c: c["by"]) -> dict[int, dict[str, Any]]:
     """알림 id → 요청. 같은 주문 · 같은 보낸 사람 번호 · 차이 :data:`PAIR_WINDOW_SECONDS` 안을 모아 가까운 쌍부터 하나씩 정한다."""
     pairs = []
@@ -148,8 +148,8 @@ def _pair(notes: list[dict[str, Any]], cands: list[dict[str, Any]], *, time_of=l
 def _pair_edits(edits: list[dict[str, Any]], sales: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
     """'고침' 알림 → 요청. ``edited_at`` · 고친 사람으로 먼저 맞추고, 못 맞춘 것(앞서 고친 판 — ``edited_at`` 은 마지막만 남는다)은
     같은 주문 · 같은 사람이 낸 요청 가운데 알림보다 앞선 가장 늦은 요청에 붙인다. 고친 적이 있는(``edited_at`` 이 있는) 요청만 후보다."""
-    out = _pair(edits, sales, time_of=lambda c: _ts(c["req"].get("edited_at")),
-                by_of=lambda c: _int(c["req"].get("edited_by_user_id")) or c["by"])
+    out = pair_notes(edits, sales, time_of=lambda c: utc_seconds(c["req"].get("edited_at")),
+                by_of=lambda c: int_or_none(c["req"].get("edited_by_user_id")) or c["by"])
     for n in edits:
         if n["id"] in out or n["t"] is None:
             continue
@@ -159,7 +159,7 @@ def _pair_edits(edits: list[dict[str, Any]], sales: list[dict[str, Any]]) -> dic
                 continue
             if not c["req"].get("edited_at"):
                 continue  # 한 번도 안 고친 요청에 '고침' 알림을 붙이면 처음 알림과 엉뚱하게 합쳐진다
-            if n["by"] not in (c["by"], _int(c["req"].get("edited_by_user_id"))):
+            if n["by"] not in (c["by"], int_or_none(c["req"].get("edited_by_user_id"))):
                 continue
             if best is None or c["t"] > best["t"]:
                 best = c
@@ -177,17 +177,17 @@ def _factory_state(oid: int, req: Mapping[str, Any]) -> dict[str, Any]:
         pen_row = {"url": f"/api/files/view/{pen_key}", "thumb": list_thumb_url(pen_key),
                    "by": str(pen.get("by") or req.get("by_name") or "").strip()}
     if req.get("state") == STATE_REJECTED:
-        status, sub = "", _note_line("반려", req.get("rejected_by_name"), md_hm(req.get("rejected_at")),
+        status, sub = "", note_line("반려", req.get("rejected_by_name"), md_hm(req.get("rejected_at")),
                                      f"사유: {req.get('reject_note') or ''}")
     elif request_checked(req):
         status, sub = "done", _checked_line(req.get("checked_by_name"), req.get("checked_at"))
     elif req.get("state") == REQUEST_OPEN:
         status, sub = "open", None
     elif req.get("via") == VIA_STAGE_EXIT:
-        status, sub = "", _note_line(STAGE_CLOSED_TEXT, md_hm(req.get("done_at")))
+        status, sub = "", note_line(STAGE_CLOSED_TEXT, md_hm(req.get("done_at")))
     else:  # 체크 없이 수정본이 가서 닫힘(state done)
         status, sub = "done", None
-    numbers = [n for n in req.get("numbers") or [] if _int(n) is not None]
+    numbers = [n for n in req.get("numbers") or [] if int_or_none(n) is not None]
     return {"status": status, "sub": sub, "pen": pen_row, "text": str(req.get("note") or ""),
             "target": numbers_label(numbers) if numbers else ""}
 
@@ -197,12 +197,12 @@ def _sales_state(cand: Mapping[str, Any]) -> dict[str, Any]:
     review = req.get("review_check") if isinstance(req.get("review_check"), dict) else {}
     if cand.get("cancelled"):
         c = cand["cancel"]["req"]
-        status, sub = "cancel", _note_line("취소", c.get("by_user_name"), md_hm(c.get("at")))
+        status, sub = "cancel", note_line("취소", c.get("by_user_name"), md_hm(c.get("at")))
     elif review.get("checked"):
         status, sub = "done", _checked_line(review.get("checked_by_name"), review.get("checked_at"))
     else:
         status, sub = "open", None
-    numbers = [n for n in req.get("target_drawing_numbers") or [] if _int(n) is not None]
+    numbers = [n for n in req.get("target_drawing_numbers") or [] if int_or_none(n) is not None]
     return {"status": status, "sub": sub, "pen": None, "text": str(req.get("note") or ""),
             "target": numbers_label(numbers) if numbers else ""}
 
@@ -223,7 +223,7 @@ def _mine(order: Optional[Mapping[str, Any]], me_id: Any) -> bool:
         return False
     holder = SimpleNamespace(structured_data={"assignments": order.get("assignments") or {},
                                               "drawing_assignees": order.get("drawing_assignees") or []})
-    return _int(me_id) in get_assignee_ids(holder, "DRAWING_DOMAIN")
+    return int_or_none(me_id) in get_assignee_ids(holder, "DRAWING_DOMAIN")
 
 
 def _due(order: Optional[Mapping[str, Any]]) -> str:
@@ -248,8 +248,8 @@ def pair_requests(notes: list[dict[str, Any]], orders: Mapping[int, Mapping[str,
     revisions = _of_type(notes, T_REVISION)
     edits = [n for n in revisions if _is_edit_note(n)]
     firsts = [n for n in revisions if not _is_edit_note(n)]
-    return {**_pair(_of_type(notes, T_FACTORY), factory), **_pair(firsts, sales),
-            **_pair(_of_type(notes, T_CANCELLED), cancels), **_pair_edits(edits, sales)}
+    return {**pair_notes(_of_type(notes, T_FACTORY), factory), **pair_notes(firsts, sales),
+            **pair_notes(_of_type(notes, T_CANCELLED), cancels), **_pair_edits(edits, sales)}
 
 
 def group_notes(notes: list[dict[str, Any]], paired: Mapping[int, dict[str, Any]]) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
@@ -304,12 +304,12 @@ def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping
     ``orders[id]`` = ``{customer, due, stage, history, fix, assignments, drawing_assignees, as_drawing}``(지워진 주문은 빼고 넘긴다).
     ``open_url_of(note)`` = 주문 없는 알림을 열 주소.
     """
-    timed = [dict(n, t=_ts(n.get("created_at"))) for n in notes]
+    timed = [dict(n, t=utc_seconds(n.get("created_at"))) for n in notes]
     timed = [n for n in timed if n["type"] not in T_AS and (n.get("order_id") is None or n["order_id"] in orders)]
     paired = pair_requests(timed, orders)
     items = []
     for n, group in group_notes(timed, paired):
-        item = _item(n, paired.get(n["id"]), orders.get(n.get("order_id")), me_id=me_id, open_url_of=open_url_of,
+        item = request_row(n, paired.get(n["id"]), orders.get(n.get("order_id")), me_id=me_id, open_url_of=open_url_of,
                      today=today, group=group)
         past_due = _is_past_due(item, today)
         if _is_put_away(n, item, past_due=past_due):
@@ -364,7 +364,7 @@ def _row_due(src: str, order: Mapping[str, Any]) -> str:
     return _due(order)
 
 
-def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Optional[Mapping[str, Any]], *, me_id: Any,
+def request_row(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Optional[Mapping[str, Any]], *, me_id: Any,
           open_url_of: Callable[[Mapping[str, Any]], str], today: datetime.date,
           group: list[Mapping[str, Any]]) -> dict[str, Any]:
     """줄 하나. ``group`` = 이 줄에 합쳐진 모든 알림(자기 자신 포함 — 취소로 감춘 처음 알림도). 안 본 것 = 그 가운데 하나라도 읽음이 없음."""
@@ -380,7 +380,7 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
         "urgent": (src == "urgent" and status == "new") or (src == "factory" and status == "open"),
         "order_id": oid, "customer": str((order or {}).get("customer") or ""),
         "who": str(n.get("by_name") or "").strip() or "FOMS",
-        "at_text": md_hm(n.get("created_at")), "at": _iso_z(n.get("created_at")),
+        "at_text": md_hm(n.get("created_at")), "at": utc_text(n.get("created_at")),
         "due": due, "dday": _dday(due, today), "late": False, "target": state["target"], "text": state["text"], "sub": state["sub"],
         "pen": state["pen"],
         "open_url": _open_url(oid, src, cand) if oid is not None else open_url_of(n),

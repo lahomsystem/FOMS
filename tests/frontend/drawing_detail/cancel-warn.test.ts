@@ -104,7 +104,9 @@ describe('그래도 취소', () => {
       const late = delayed();
       screen.replies.push(late.reply);
       await screen.press(CONFIRM);
-      need(document, CONFIRM).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      // 잠긴 단추 안의 글을 눌러도 문서까지 알려지는 브라우저가 있다.
+      need(document, CONFIRM).append(document.createElement('i'));
+      need(document, `${CONFIRM} i`).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       late.send(json({ success: true, message: '취소했습니다' }));
       await calm();
       expect(screen.sent()).toEqual([['/api/orders/7%2F%EA%B0%80/cancel-transfer', {

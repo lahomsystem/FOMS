@@ -9,7 +9,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.drawing_detail.queries.blueprint import _new_event, _remove_attachment
+from foms.areas.drawing_detail.queries.blueprint import new_event, remove_attachment
 from foms.core.files import file_view_url
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.files.upload_authz import validate_upload_key
@@ -77,7 +77,7 @@ def derive_object_key(view_url: Any, order_id: int) -> Optional[str]:
 # --------------------------------------------------------------------------- #
 # projection write helpers (deepcopy + flag_modified)
 # --------------------------------------------------------------------------- #
-def _write_current(order: Order, current: Optional[dict]) -> None:
+def write_current(order: Order, current: Optional[dict]) -> None:
     """``structured_data['blueprint']['current']`` 을 설정/삭제하고 flag_modified 한다.
 
     다른 ``blueprint`` sub-key(고객 컨펌 등)는 보존한다. ``current=None`` 이면 sub-key 제거.
@@ -146,17 +146,17 @@ def set_current_blueprint(
         "uploaded_by": actor_user_id,
         "provenance": PROVENANCE_TICKET,
     }
-    _write_current(order, current)
+    write_current(order, current)
     order.blueprint_image_url = view  # 파생 projection(version tx 내부·direct write 아님)
 
-    event = _new_event(
+    event = new_event(
         session, order.id, EVENT_REPLACED if replacing else EVENT_SET,
         {"object_key": attachment.storage_key, "attachment_id": attachment.id,
          "previous_object_key": prev_key}, actor_user_id, now,
     )
     if replacing:
         _enqueue_storage_delete(session, order.id, event.id, prev_key)
-        _remove_attachment(session, order.id, (prev or {}).get("attachment_id"), prev_key)
+        remove_attachment(session, order.id, (prev or {}).get("attachment_id"), prev_key)
     session.flush()
     return current
 
@@ -183,17 +183,17 @@ def clear_current_blueprint(
     prev = get_current_blueprint(order)
     if prev is None:
         return None
-    _write_current(order, None)
+    write_current(order, None)
     order.blueprint_image_url = None  # 파생 projection(version tx 내부·direct write 아님)
 
     obj = prev.get("object_key")
-    event = _new_event(
+    event = new_event(
         session, order.id, EVENT_DELETED,
         {"object_key": obj, "attachment_id": prev.get("attachment_id")},
         actor_user_id, now,
     )
     if obj:
         _enqueue_storage_delete(session, order.id, event.id, obj)
-    _remove_attachment(session, order.id, prev.get("attachment_id"), obj)
+    remove_attachment(session, order.id, prev.get("attachment_id"), obj)
     session.flush()
     return prev

@@ -61,9 +61,9 @@
       "from": [
         "foms/services/drawing/request_drawer.py:LOOKBACK_DAYS",
         "foms/services/drawing/request_drawer.py:MAX_NOTES",
-        "foms/services/drawing/request_drawer.py:_notes",
-        "foms/services/drawing/request_drawer.py:_drawing_team_ids",
-        "foms/services/drawing/request_drawer.py:_orders"
+        "foms/services/drawing/request_drawer.py:_notes as load_notes",
+        "foms/services/drawing/request_drawer.py:_drawing_team_ids as drawing_team_ids",
+        "foms/services/drawing/request_drawer.py:_orders as load_orders"
       ]
     },
     "foms/areas/drawing_workbench/service/request_drawer_as.py": {

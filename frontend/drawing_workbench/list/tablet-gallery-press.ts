@@ -27,7 +27,6 @@ export function resetPress(): void {
 }
 
 function onLongPress(card: Element): void {
-  press = null;
   startWith(card);
   dropsNextClick = true;
 }

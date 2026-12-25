@@ -14,17 +14,17 @@ from foms.areas.drawing_base.queries.notices import add_notices
 from foms.areas.drawing_base.queries.order_change_alert import (
     DEBOUNCE_SECONDS,
     NOTIFICATION_TYPE,
-    _find_mergeable_notification,
+    find_mergeable_notification,
 )
 from foms.areas.drawing_base.service.order_change_diff import (
-    _ACTIVE_DRAWING_STATUSES,
-    _STAGE_RANK,
-    _drawing_status,
-    _stage_code,
+    ACTIVE_DRAWING_STATUSES,
+    STAGE_RANK,
     compute_drawing_relevant_changes,
     drawing_impacting_changes,
+    drawing_status,
+    stage_code,
 )
-from foms.areas.drawing_base.service.order_change_text import _ITEM_ROOT_PATH_RE, _party_name, summarize_changes
+from foms.areas.drawing_base.service.order_change_text import ITEM_ROOT_PATH_RE, party_name, summarize_changes
 from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_policy import get_assignee_ids
@@ -63,15 +63,15 @@ def _parse_history_at(raw: Any) -> Optional[_dt.datetime]:
 
 def should_alert_drawing_team(order: Order, sd: dict) -> bool:
     """도면팀 알림 게이트. 미충족이면 history/Notification/목록 배지 전부 생략."""
-    if _drawing_status(sd) in _ACTIVE_DRAWING_STATUSES:
+    if drawing_status(sd) in ACTIVE_DRAWING_STATUSES:
         return True
     try:
         if get_assignee_ids(order, "DRAWING_DOMAIN"):
             return True
     except Exception:
         logger.warning("get_assignee_ids failed order=%s", getattr(order, "id", None), exc_info=True)
-    rank = _STAGE_RANK.get(_stage_code(sd), -1)
-    return rank >= _STAGE_RANK["DRAWING"]
+    rank = STAGE_RANK.get(stage_code(sd), -1)
+    return rank >= STAGE_RANK["DRAWING"]
 
 
 _TITLE_HEAD = "주문 내용 변경"
@@ -89,7 +89,7 @@ _FIELD_WORD_ORDER = ("치수", "색상", "품목", "옵션", "시공일")
 
 def _alert_title(sd: dict) -> str:
     """종 목록 제목 ``주문 내용 변경 — 고객이름``(고객 이름이 없으면 앞머리만)."""
-    name = _party_name(sd, "customer")
+    name = party_name(sd, "customer")
     return f"{_TITLE_HEAD} — {name}" if name else _TITLE_HEAD
 
 
@@ -102,7 +102,7 @@ def _changed_field_words(changes: Sequence[Dict[str, str]]) -> List[str]:
             found.add("시공일")
         elif path == "spec_rows":
             found.add("치수")
-        elif _ITEM_ROOT_PATH_RE.match(path):
+        elif ITEM_ROOT_PATH_RE.match(path):
             found.add("품목")  # 항목 추가 · 삭제
         else:
             word = _FIELD_WORD_BY_KEY.get(path.rsplit(".", 1)[-1]) if path.startswith("items.") else None
@@ -284,7 +284,7 @@ def apply_drawing_order_change_alert(
     title, facts = _alert_title(new_sd), _alert_facts(entry["changes"])
     message = f"주문 #{order.id} — {entry['note']} (변경: {actor_name})"
     # 이력만 합쳐지고 알림 줄이 없으면 새로 만든다.
-    notif = _find_mergeable_notification(
+    notif = find_mergeable_notification(
         db, int(order.id), actor_user_id=actor_user_id, now=now) if merged else None
     if notif is not None:
         notif.title, notif.message, notif.facts = title, message, facts

@@ -11,13 +11,13 @@ from foms.areas.drawing_as.service.drawing import (
     STATUS_RETURNED,
     STATUS_TRANSFERRED,
     STATUS_WAITING,
-    _clean_text,
-    _sheets,
+    clean_text,
     current_round,
     is_as_drawing_stage,
     open_as_cycle_id,
     round_no,
     rounds,
+    wizard_sheets,
 )
 from foms.services.orders.as_cycle_service import current_cycle
 
@@ -48,7 +48,7 @@ def wizard_config_view(order: Any, sd: Mapping) -> Optional[dict]:
         },
         "as_received_date": str((cycle or {}).get("received_date") or ""),
         "original_construction_date": str(construction.get("date") or ""),
-        "locked_sheet_ids": [str(s.get("id")) for s in _sheets(sd)
+        "locked_sheet_ids": [str(s.get("id")) for s in wizard_sheets(sd)
                              if s.get("id") and (not open_id or s.get(SHEET_ROUND_KEY) != open_id)],
     }
 
@@ -132,5 +132,5 @@ def room_push_round(sd: Mapping) -> Optional[dict]:
 def room_push_text(customer_text: str, sd: Mapping, rnd: Mapping) -> str:
     """도면방 본문 — ``[AS] 고객 · AS 도면 N차`` 와 무엇을 그렸는지 한 줄(설계서 D4)."""
     head = f"[AS] {customer_text} · AS 도면 {round_no(sd, rnd)}차".strip()
-    memo = _clean_text(rnd.get("memo"), 200)
+    memo = clean_text(rnd.get("memo"), 200)
     return "\n".join([head, memo]) if memo else head

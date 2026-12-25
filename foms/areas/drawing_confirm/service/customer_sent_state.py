@@ -12,7 +12,7 @@ import datetime
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, NamedTuple
 
-from foms.areas.drawing_confirm.queries.customer_sent_state import _latest_per_order
+from foms.areas.drawing_confirm.queries.customer_sent_state import latest_per_order
 from foms.areas.drawing_confirm.service.customer_send import RoundInfo
 from foms.services.datetime_kst import parse_datetime_utc
 from models import OrderEvent, OrderShareToken
@@ -70,10 +70,10 @@ def load_send_records(
     if not ids:
         return {}
     records: dict[int, tuple[list[OrderEvent], list[OrderShareToken]]] = {i: ([], []) for i in ids}
-    for event in _latest_per_order(
+    for event in latest_per_order(
             db, OrderEvent, OrderEvent.event_type.in_(_SEND_EVENT_TYPES), ids, _EVENT_LIMIT):
         records[event.order_id][0].append(event)
-    for token in _latest_per_order(
+    for token in latest_per_order(
             db, OrderShareToken, OrderShareToken.kind.in_(_DRAWING_KINDS), ids, _TOKEN_LIMIT):
         records[token.order_id][1].append(token)
     return records

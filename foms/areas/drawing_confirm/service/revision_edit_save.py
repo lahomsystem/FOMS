@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from foms.areas.drawing_confirm.queries.revision import add_drawing_team_notice, add_log
 from foms.areas.drawing_confirm.service.revision import (
-    _order_customer_name,
-    _order_label,
     is_drawing_team,
+    order_customer_name,
+    order_label,
     put_document,
     written_at,
 )
@@ -49,7 +49,7 @@ def save_revision_edit(
     notice = add_drawing_team_notice(
         db, order_id, kind=KIND_REVISION, title=notification_title(entry, edited=True),
         message=notification_message_prefix(entry)
-        + _order_label(order_id, _order_customer_name(document))
+        + order_label(order_id, order_customer_name(document))
         + f" 수정요청 내용을 고쳤어요. 메모: {entry.get('note') or ''}",
         actor_id=user.id, actor_name=user.name)
     add_log(db, user.id, f"주문 #{order_id} 도면 수정요청 고침")
@@ -61,4 +61,4 @@ def tell_revision_edit(db: Session, order_id: int, saved: SavedEdit, user: User)
     invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING)
     people = push_to_drawing_team(db, saved.notice)
     show_to_drawing_team(people, saved.notice, order_id, KIND_REVISION, user,
-                         customer_name=_order_customer_name(saved.document), interrupt=True)
+                         customer_name=order_customer_name(saved.document), interrupt=True)

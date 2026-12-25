@@ -25,6 +25,7 @@ from foms.services.notifications.drawing_notice_target import ADMIN_HANDLED_MANA
 from models import OrderAttachment
 from tests.areas.drawing_handoff.transfer_sides import crew, drawn_order, sheets, transfer  # noqa: F401 — 준비물
 from tests.support.drawing_fix_transfer_seed import key, put_mark, seed_pending
+from tests.support.drawing_new_names import in_code
 
 
 def _drawings(pick: random.Random, *, odd: bool) -> list[Any]:
@@ -107,7 +108,7 @@ def test_remake_notice(monkeypatch: pytest.MonkeyPatch, cycle: Any, breaks: bool
     order = SimpleNamespace(structured_data={})
     for module in (old, new_hotfix):
         monkeypatch.setattr(module.remake_state, "current_cycle", lambda _document: cycle)
-        module._notify_remake_to_factory("디비", order, 5)
+        in_code(module, "_notify_remake_to_factory")("디비", order, 5)
     assert len(told) == 2 and told[0] == told[1]
 
 

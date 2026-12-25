@@ -80,7 +80,7 @@ async function press(panel: Element, button: HTMLButtonElement): Promise<void> {
 
 export function startDrawingFix(): void {
   document.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-dwp] [data-dwp-act]') : null;
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-dwp-act]') : null;
     const panel = button?.closest('[data-dwp]');
     if (!button || !panel || isBusy) return;
     event.preventDefault();

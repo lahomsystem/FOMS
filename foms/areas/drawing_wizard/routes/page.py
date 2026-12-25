@@ -6,8 +6,8 @@ from flask import flash, g, redirect, render_template, request, url_for
 
 from foms.areas.drawing_as.service.drawing_views import wizard_config_view
 from foms.areas.drawing_fix.service.factory_view import wizard_factory_view
-from foms.areas.drawing_wizard.queries.common import _load_order
-from foms.areas.drawing_wizard.service.page import _save_send_config
+from foms.areas.drawing_wizard.queries.common import load_order
+from foms.areas.drawing_wizard.service.page import save_send_config
 from foms.areas.drawing_wizard.service.part_memory import load_policy as load_part_memory_policy
 from foms.core.auth import login_required
 from foms.core.db import get_db
@@ -35,7 +35,7 @@ def erp_drawing_workbench_wizard(order_id: int) -> Any:
     """도면 마법사 화면(컴퓨터 전용). 주문이 없으면 알림을 띄우고 도면 작업실로 돌려보낸다."""
     db = get_db()
     current_user = getattr(g, 'current_user', None)
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
         flash('주문을 찾을 수 없습니다.', 'warning')
         return redirect(url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard'))
@@ -47,7 +47,7 @@ def erp_drawing_workbench_wizard(order_id: int) -> Any:
         and (current_user.role == 'ADMIN' or is_drawing_workbench_participant(current_user, order))
     )
     wizard_ui = _wizard_ui()
-    save_send = _save_send_config(current_user, order)
+    save_send = save_send_config(current_user, order)
     # 화면에는 켜고 끄기만 알린다. 문턱 값은 서버가 견준다.
     memory = load_part_memory_policy(db)
     wizard_config = {'order_id': order.id, 'can_save': can_save, 'ui': wizard_ui,

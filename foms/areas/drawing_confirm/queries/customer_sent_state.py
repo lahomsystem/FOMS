@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import func
 
 
-def _latest_per_order(db: Any, model: Any, condition: Any, order_ids: list[int], limit: int) -> list[Any]:
+def latest_per_order(db: Any, model: Any, condition: Any, order_ids: list[int], limit: int) -> list[Any]:
     """주문마다 최신 ``limit`` 건을 한 번에 읽는다(최신 순)."""
     newest = (model.created_at.desc(), model.id.desc())
     if len(order_ids) == 1:

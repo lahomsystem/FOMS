@@ -51,21 +51,21 @@
     "foms/areas/drawing_base/service/turn.py": {
       "about": "도면 작업판의 규칙.",
       "from": [
-        "foms/web/drawing/workbench.py:_resolve_construction_date_display",
-        "foms/web/drawing/workbench.py:_history_event_at_raw",
-        "foms/web/drawing/workbench.py:_build_drawing_turn"
+        "foms/web/drawing/workbench.py:_resolve_construction_date_display as resolve_construction_date_display",
+        "foms/web/drawing/workbench.py:_history_event_at_raw as history_event_at_raw",
+        "foms/web/drawing/workbench.py:_build_drawing_turn as build_drawing_turn"
       ]
     },
     "foms/areas/drawing_workbench/service/list_status.py": {
       "about": "도면 작업판의 규칙.",
       "from": [
-        "foms/web/drawing/workbench.py:_drawing_next_action_tone",
+        "foms/web/drawing/workbench.py:_drawing_next_action_tone as drawing_next_action_tone",
         "foms/web/drawing/workbench.py:_WORKBENCH_BUCKET_LABELS",
-        "foms/web/drawing/workbench.py:_drawing_wizard_has_saved_work",
-        "foms/web/drawing/workbench.py:_workbench_bucket",
-        "foms/web/drawing/workbench.py:_drawing_row_status_label",
-        "foms/web/drawing/workbench.py:_drawing_row_sla_level",
-        "foms/web/drawing/workbench.py:_construction_badge_level"
+        "foms/web/drawing/workbench.py:_drawing_wizard_has_saved_work as drawing_wizard_has_saved_work",
+        "foms/web/drawing/workbench.py:_workbench_bucket as workbench_bucket",
+        "foms/web/drawing/workbench.py:_drawing_row_status_label as drawing_row_status_label",
+        "foms/web/drawing/workbench.py:_drawing_row_sla_level as drawing_row_sla_level",
+        "foms/web/drawing/workbench.py:_construction_badge_level as construction_badge_level"
       ]
     },
     "foms/areas/drawing_workbench/service/list_filter.py": {
@@ -73,10 +73,10 @@
       "from": [
         "foms/web/drawing/workbench.py:WORKBENCH_OPEN_BUCKETS",
         "foms/web/drawing/workbench.py:HANDOVER_WAIT_STATUS",
-        "foms/web/drawing/workbench.py:_workbench_row_in_queue",
-        "foms/web/drawing/workbench.py:_workbench_stats",
-        "foms/web/drawing/workbench.py:_filter_workbench_rows",
-        "foms/web/drawing/workbench.py:_sort_workbench_rows"
+        "foms/web/drawing/workbench.py:_workbench_row_in_queue as workbench_row_in_queue",
+        "foms/web/drawing/workbench.py:_workbench_stats as workbench_stats",
+        "foms/web/drawing/workbench.py:_filter_workbench_rows as filter_workbench_rows",
+        "foms/web/drawing/workbench.py:_sort_workbench_rows as sort_workbench_rows"
       ]
     },
     "foms/areas/drawing_workbench/service/list_rows.py": {
@@ -89,7 +89,7 @@
         "foms/web/drawing/workbench.py:_row_status_fields",
         "foms/web/drawing/workbench.py:_row_schedule_fields",
         "foms/web/drawing/workbench.py:_row_search_hay",
-        "foms/web/drawing/workbench.py:_build_workbench_rows",
+        "foms/web/drawing/workbench.py:_build_workbench_rows as build_workbench_rows",
         "foms/web/drawing/workbench.py:_build_workbench_row",
         "foms/web/drawing/workbench.py:_row_add_queue_extras"
       ]
@@ -97,9 +97,9 @@
     "foms/areas/drawing_workbench/service/list_row_events.py": {
       "about": "줄의 최근 전달 · 요청 칸을 만드는 규칙.",
       "from": [
-        "foms/web/drawing/workbench.py:_unchecked_revision_request_count",
-        "foms/web/drawing/workbench.py:_latest_request_info",
-        "foms/web/drawing/workbench.py:_row_latest_fields"
+        "foms/web/drawing/workbench.py:_unchecked_revision_request_count as unchecked_revision_request_count",
+        "foms/web/drawing/workbench.py:_latest_request_info as latest_request_info",
+        "foms/web/drawing/workbench.py:_row_latest_fields as row_latest_fields"
       ]
     },
     "foms/areas/drawing_workbench/routes/list_page.py": {

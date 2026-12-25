@@ -11,7 +11,7 @@ from werkzeug.datastructures import FileStorage
 from foms.areas.drawing_as.service.drawing import current_round as current_as_round
 from foms.areas.drawing_as.service.drawing_run import run_transfer
 from foms.areas.drawing_base.service.transfer import clean_sheet_id, clean_sheet_sig
-from foms.areas.drawing_wizard.service.common import _load_structured_data
+from foms.areas.drawing_wizard.service.common import load_structured_data
 from foms.core.files import get_storage
 from foms.services.datetime_kst import now_kst
 
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 _MAX_VERSIONS = 30
 
 
-def _versions_prefix(order_id: int) -> str:
+def versions_prefix(order_id: int) -> str:
     """그 주문의 지난 판을 두는 저장소 폴더. 끝에 ``/`` 가 붙는다. 다른 주문의 파일을 막을 때도 쓴다."""
     return f"orders/{order_id}/drawing_wizard/versions/"
 
@@ -29,7 +29,7 @@ def _versions_prefix(order_id: int) -> str:
 _PENDING_SIG_RE = re.compile(r'^v\d{1,2}:[0-9a-z.]{1,32}$')
 
 
-def _clean_pending_sig(raw) -> str | None:
+def clean_pending_sig(raw) -> str | None:
     """[저장] 때 브라우저가 보낸 그림 지문(``'v1:' + sheetSig``)을 형식만 보고 받는다.
 
     다시 연 마법사가 전달본이 '예전 것'인지 정확히 가리는 기준일 뿐이라 틀리면 거절하지 않고 버린다.
@@ -38,7 +38,7 @@ def _clean_pending_sig(raw) -> str | None:
     return s if _PENDING_SIG_RE.match(s) else None
 
 
-def _pending_list(sd: dict) -> list[dict]:
+def pending_list(sd: dict) -> list[dict]:
     """``sd['drawing_wizard']['pending']`` (dict) → 목록 [{sheet_id, key, filename, at, sheet_name, sig?}].
 
     파일 자리가 비었거나 꼴이 틀린 항목은 건너뛴다. 넣은 차례를 그대로 지킨다.
@@ -61,19 +61,19 @@ def _pending_list(sd: dict) -> list[dict]:
                 'at': entry.get('at') or '',
                 'sheet_name': entry.get('sheet_name') or sheet_id,
             })
-            sig = _clean_pending_sig(entry.get('sig'))
+            sig = clean_pending_sig(entry.get('sig'))
             if sig:
                 out[-1]['sig'] = sig
     return out
 
 
-def _alive_pending_list(sd: dict) -> list[dict]:
-    """``_pending_list`` 에서 지금 마법사에 남아 있는 시트의 것만 남긴다.
+def alive_pending_list(sd: dict) -> list[dict]:
+    """``pending_list`` 에서 지금 마법사에 남아 있는 시트의 것만 남긴다.
 
     탭 ×로 지운 시트의 대기 그림이 ``pending`` 에 남아 작업실 전달에 다시 실렸다.
     ``sheets`` 가 목록이 아니면(옛 자료) 거르지 않고 그대로 돌려준다.
     """
-    items = _pending_list(sd)
+    items = pending_list(sd)
     dw = sd.get('drawing_wizard') if isinstance(sd, dict) else None
     sheets = dw.get('sheets') if isinstance(dw, dict) else None
     if not isinstance(sheets, list):
@@ -95,7 +95,7 @@ def _append_sheet_version(storage, order_id: int, sheet: dict, sheet_id: str,
     payload = json.dumps(sheet, ensure_ascii=False).encode('utf-8')
     filename = f"v{next_v}_{sheet_id}.json"
     file_obj = FileStorage(stream=io.BytesIO(payload), filename=filename)
-    result = storage.upload_file(file_obj, filename, _versions_prefix(order_id).rstrip('/'))
+    result = storage.upload_file(file_obj, filename, versions_prefix(order_id).rstrip('/'))
     if not result.get('success'):
         return None
     versions.append({
@@ -169,7 +169,7 @@ def stage_pending_snapshot(sd: dict, order_id, current_user, sheet_ids=None,
     if not isinstance(versions, list):
         versions = []
 
-    pending_items = _pending_list(sd)
+    pending_items = pending_list(sd)
     if sheet_ids is not None:
         wanted = {str(sid) for sid in sheet_ids}
         pending_items = [p for p in pending_items if p['sheet_id'] in wanted]
@@ -188,7 +188,7 @@ def stage_pending_snapshot(sd: dict, order_id, current_user, sheet_ids=None,
     return len(pending_items)
 
 
-def _current_sigs(sd: dict) -> list[dict]:
+def current_sigs(sd: dict) -> list[dict]:
     """지금 전달본의 시트별 그림 지문 [{sheet_id, sig}] — 지문이 없는 옛 전달본은 ``sig`` 가 ``None``.
 
     저장 창이 [저장] 하고 보낼 때, 전달본과 달라진 다른 시트를 다시 그려 함께 보내려고 본다.
@@ -214,7 +214,7 @@ def transfer_pending_as(db, order, current_user, note: str, *, if_match: str | N
         ``(답, 상태 번호)``. 답은 최종 도면을 보낼 때와 같은 꼴이라 화면이 나눠 읽지 않아도 된다.
     """
     db.rollback()  # 처음 읽을 때 건 잠금을 푼다. AS 도면 보내기가 다시 잠근다
-    if current_as_round(_load_structured_data(order)) is None:
+    if current_as_round(load_structured_data(order)) is None:
         return {'success': False, 'error': 'NO_OPEN_ROUND',
                 'message': '시공이 끝난 주문이에요. 실행판에서 [AS 도면 시작]을 먼저 눌러 주세요.'}, 400
     result, err = run_transfer(order.id, current_user, note, if_match=if_match, idempotency_key=idempotency_key)

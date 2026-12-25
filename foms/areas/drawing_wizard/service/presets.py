@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 from foms.areas.drawing_wizard.queries.presets import (
     DRAWING_WIZARD_PRESETS_KEY,
     WIZ_PRESET_POLICY_ID,
-    _lookup_preset_receipt,
     add_audit,
     add_receipt,
+    lookup_preset_receipt,
 )
 from foms.core.db import db_session
 from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
@@ -180,7 +180,7 @@ def _preset_replay(
     req_hash: str, now: datetime.datetime,
 ) -> Optional[PresetUpdateResult]:
     """같은 요청 번호로 이미 처리한 기록이 있으면 그 답을 돌려준다. 없으면 None 이다."""
-    existing = _lookup_preset_receipt(session, actor_user_id, idempotency_key)
+    existing = lookup_preset_receipt(session, actor_user_id, idempotency_key)
     if existing is None:
         return None
     if now > existing.expires_at:
@@ -214,7 +214,7 @@ def _record_preset_receipt(
         session.rollback()
         if idempotency_key is None:
             raise
-        winner = _lookup_preset_receipt(session, actor_user_id, idempotency_key)
+        winner = lookup_preset_receipt(session, actor_user_id, idempotency_key)
         if winner is None:
             raise
         return _result_from_receipt(winner)

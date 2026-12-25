@@ -16,8 +16,8 @@ from foms.areas.drawing_base.service.gate_followups import (
 from foms.areas.drawing_confirm.queries.revision import add_drawing_team_notice, add_log
 from foms.areas.drawing_confirm.service.revision import (
     Refusal,
-    _order_customer_name,
-    _order_label,
+    order_customer_name,
+    order_label,
     put_document,
     written_at,
 )
@@ -107,7 +107,7 @@ def save_revision_request(
     put_document(db, order_id, document, user_id=user.id, policy_id=DRAWING_REVISION_REQUEST_POLICY_ID,
                  payload=asked.sent)
 
-    customer_name = _order_customer_name(document)
+    customer_name = order_customer_name(document)
     notice = add_drawing_team_notice(
         db, order_id, kind=KIND_REVISION, title=notification_title(asked.source_fields),
         message=_notice_text(order_id, customer_name, asked, numbers), actor_id=user_id, actor_name=user.name)
@@ -183,7 +183,7 @@ def _write_request(
 
 def _notice_text(order_id: int, customer_name: str, asked: RevisionRequest, numbers: list[int]) -> str:
     """도면팀이 받는 알림 글."""
-    text = (notification_message_prefix(asked.source_fields) + _order_label(order_id, customer_name)
+    text = (notification_message_prefix(asked.source_fields) + order_label(order_id, customer_name)
             + " 도면 수정 요청이 접수됐어요.")
     if numbers:
         text += f" 대상: {numbers_label(numbers)}."

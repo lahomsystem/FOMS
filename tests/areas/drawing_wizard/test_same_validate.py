@@ -12,6 +12,7 @@ import pytest
 
 from foms.api.drawing import wizard as old
 from tests.areas.drawing_wizard import world
+from tests.support.drawing_new_names import in_code, names_in
 
 from foms.areas.drawing_wizard.service import validate as new  # isort: skip
 
@@ -80,7 +81,7 @@ def _said(code: Any, state: Any, caplog: pytest.LogCaptureFixture) -> list[Any]:
     """검사한 답이나 오류, 그리고 남긴 로그. 검사하면서 자료를 고쳤는지도 본다."""
     caplog.clear()
     given = copy.deepcopy(state)
-    answer = world.tried(lambda: code._validate_wizard_state(given, ORDER))
+    answer = world.tried(lambda: in_code(code, "_validate_wizard_state")(given, ORDER))
     return [answer, [(r.levelname, r.getMessage()) for r in caplog.records], repr(given) == repr(state)]
 
 
@@ -193,7 +194,7 @@ def test_not_json(both: Any) -> None:
     assert "직렬화" in both({"v": 1, "sheets": [], "덧붙임": {1, 2}})
     loop: dict[str, Any] = {"v": 1, "sheets": []}
     loop["자기"] = loop
-    said = [code._validate_wizard_state(loop, ORDER) for code in (old, new)]
+    said = [in_code(code, "_validate_wizard_state")(loop, ORDER) for code in (old, new)]
     assert said[0] == said[1] and "직렬화" in said[1]
 
 
@@ -216,6 +217,6 @@ def test_kept_names() -> None:
     from foms.areas.drawing_wizard.service import validate_calc
 
     names = [name for name in vars(old) if name.startswith("_") and name.upper() == name and not name.startswith("__")]
-    found = {name: getattr(code, name) for code in (new, validate_calc) for name in names if hasattr(code, name)}
+    found = {name: getattr(code, called) for code in (new, validate_calc) for name in names for called in names_in(code, name)}
     assert len(found) > 35
     assert found == {name: getattr(old, name) for name in found}

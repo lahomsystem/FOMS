@@ -221,7 +221,8 @@ def test_some_of_many_fail(both: HandoffSides, staff: Any, name: str, broken: se
     calls: list[int] = []
     for module in (old_draftsman, new_draftsman.assign_batch.__globals__):
         space = module if isinstance(module, dict) else vars(module)
-        real = space[name]
+        key = name if name in space else name.lstrip("_")
+        real = space[key]
 
         def sometimes(*args: Any, _real: Any = real, **kwargs: Any) -> Any:
             """정한 차례에만 넘어진다."""
@@ -230,7 +231,7 @@ def test_some_of_many_fail(both: HandoffSides, staff: Any, name: str, broken: se
                 raise ValueError("이 주문만 막힘")
             return _real(*args, **kwargs)
 
-        both.patch.setitem(space, name, sometimes)
+        both.patch.setitem(space, key, sometimes)
     seen = both.press("batch", staff.admin.id, None, {"order_ids": oids, "user_ids": [staff.drawer.id]})
     answer = seen["answer"][0][1]
     assert (answer["success_count"], answer["failed_count"]) == (3 - len(broken), len(broken))

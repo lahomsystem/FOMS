@@ -9,8 +9,12 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.areas.assistant.service.onto import find as new_find, follow as new_follow, wide as new_wide
-from foms.services.cs_agent import onto_find as old_find, onto_follow as old_follow, onto_wide as old_wide
+from foms.areas.assistant.service.onto import find as new_find
+from foms.areas.assistant.service.onto import follow as new_follow
+from foms.areas.assistant.service.onto import wide as new_wide
+from foms.services.cs_agent import onto_find as old_find
+from foms.services.cs_agent import onto_follow as old_follow
+from foms.services.cs_agent import onto_wide as old_wide
 from tests.areas.assistant.old_and_new import outcome
 from tests.domains.test_cs_onto_follow import BOTH, world  # noqa: F401 — fixture
 from tests.domains.test_cs_onto_graph import DAY

@@ -12,7 +12,8 @@ from typing import Any
 
 from flask import current_app, g, jsonify, request
 
-from foms.areas.drawing_agent.service import digest as agent_digest, notes as agent_notes
+from foms.areas.drawing_agent.service import digest as agent_digest
+from foms.areas.drawing_agent.service import notes as agent_notes
 from foms.core.db import get_db
 
 logger = logging.getLogger("foms.api.drawing_agent")

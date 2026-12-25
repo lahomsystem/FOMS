@@ -76,6 +76,24 @@ it('PC 목록의 고르기 칸이 어긋나 있으면 창을 열기 전에 고�
   });
 });
 
+it('이미 고른 카드를 다시 길게 눌러도 어긋난 고르기 칸은 건드리지 않는다', async () => {
+  await sameGallery(() => {
+    longPress(cardOf(1));
+    setBox(1, false);
+    longPress(cardOf(1));
+    expect(picked()).toEqual({ cards: ['1'], boxes: [], bar: '1건 선택됨' });
+  });
+});
+
+it('고르기를 껐다가 단추로 다시 켜면 0건부터 센다', async () => {
+  await sameGallery(() => {
+    longPress(cardOf(1));
+    tap(BAR_CLEAR);
+    tap(BULK);
+    expect(picked()).toEqual({ ...NOTHING, bar: '0건 선택됨' });
+  });
+});
+
 it('고르기를 끄면 PC 목록에서 따로 켜 둔 칸도 끈다', async () => {
   await sameGallery((tab) => {
     tab.check('.order-checkbox[value="3"]');

@@ -16,11 +16,19 @@ import requests
 from sqlalchemy.exc import IntegrityError
 
 from db import db_session
-from foms.areas.assistant.service.handoff_learning import day as new_day, link as new_link, run as new_night
-from foms.areas.assistant.service.handoff_learning.call_sheet import is_leased, LEASE, MAX_SENT
+from foms.areas.assistant.service.handoff_learning import day as new_day
+from foms.areas.assistant.service.handoff_learning import link as new_link
+from foms.areas.assistant.service.handoff_learning import run as new_night
+from foms.areas.assistant.service.handoff_learning.call_sheet import LEASE, MAX_SENT, is_leased
 from foms.core.settings import SavedSetting
 from foms.services.cs_agent import (
-    handoff_learning as old_night, handoff_learning_day as old_day, handoff_learning_link as old_link,
+    handoff_learning as old_night,
+)
+from foms.services.cs_agent import (
+    handoff_learning_day as old_day,
+)
+from foms.services.cs_agent import (
+    handoff_learning_link as old_link,
 )
 from foms.services.cs_agent.settings import read_settings
 from models import SystemSetting

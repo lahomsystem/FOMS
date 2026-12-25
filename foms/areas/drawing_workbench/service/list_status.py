@@ -5,7 +5,7 @@ from typing import Any, Mapping
 from foms.services.erp_display import _drawing_status_label
 
 
-def _drawing_next_action_tone(drawing_status: str, has_assignee: bool) -> str:
+def drawing_next_action_tone(drawing_status: str, has_assignee: bool) -> str:
     """다음 액션 턴 주체 톤(목록 셀 강조용).
 
     Args:
@@ -23,7 +23,7 @@ def _drawing_next_action_tone(drawing_status: str, has_assignee: bool) -> str:
 _WORKBENCH_BUCKET_LABELS = {'WAITING': '대기중', 'IN_PROGRESS': '작업중'}
 
 
-def _drawing_wizard_has_saved_work(sd: Mapping[str, Any]) -> bool:
+def drawing_wizard_has_saved_work(sd: Mapping[str, Any]) -> bool:
     """도면 마법사에 저장된 작업이 있는가(담당 지정 없이 그리기만 시작한 주문 판별).
 
     Args:
@@ -45,7 +45,7 @@ def _drawing_wizard_has_saved_work(sd: Mapping[str, Any]) -> bool:
     return any(isinstance(sheet, Mapping) and sheet.get('objects') for sheet in sheets)
 
 
-def _workbench_bucket(row: Mapping[str, Any]) -> str:
+def workbench_bucket(row: Mapping[str, Any]) -> str:
     """작업실 행의 파이프라인 칸 — 타일 숫자·상태 필터·행 상태 라벨이 함께 쓰는 단일 판정.
 
     - ``RETURNED``(수정요청) / ``TRANSFERRED``(확정대기) / ``CONFIRMED``(누적 완료)는 그대로.
@@ -69,14 +69,14 @@ def _workbench_bucket(row: Mapping[str, Any]) -> str:
     return 'WAITING'
 
 
-def _drawing_row_status_label(bucket: str, drawing_status: str) -> str:
-    """목록 행 상태 라벨: 파이프라인 칸(``_workbench_bucket``)과 같은 말을 한다.
+def drawing_row_status_label(bucket: str, drawing_status: str) -> str:
+    """목록 행 상태 라벨: 파이프라인 칸(``workbench_bucket``)과 같은 말을 한다.
 
     ``_drawing_status_label`` 은 상세 화면과 퀘스트도 쓰므로 그대로 두고,
     작업실 목록 줄에서만 다르게 적는다.
 
     Args:
-        bucket: ``_workbench_bucket`` 결과.
+        bucket: ``workbench_bucket`` 결과.
         drawing_status: 도면 상태 코드(열린 두 칸 밖의 라벨 폴백용).
 
     Returns:
@@ -87,7 +87,7 @@ def _drawing_row_status_label(bucket: str, drawing_status: str) -> str:
     return _drawing_status_label(drawing_status)
 
 
-def _drawing_row_sla_level(construction_days: Any, drawing_status: str) -> str:
+def drawing_row_sla_level(construction_days: Any, drawing_status: str) -> str:
     """작업실 목록의 지연 표시: 시공일이 가까운데 아직 전달하지 않았는지 본다.
 
     단계에 들어온 지 48시간 기준(``_erp_alerts.drawing_overdue``)은 도면 지연 신호로
@@ -112,10 +112,10 @@ def _drawing_row_sla_level(construction_days: Any, drawing_status: str) -> str:
     return '정상'
 
 
-def _construction_badge_level(construction_days: Any) -> str:
+def construction_badge_level(construction_days: Any) -> str:
     """시공일 뱃지 색상 레벨(임박도 3단 + 무일정).
 
-    지연 표시(``_drawing_row_sla_level``)와 달리 도면 상태를 보지 않는 일정만의 표시다
+    지연 표시(``drawing_row_sla_level``)와 달리 도면 상태를 보지 않는 일정만의 표시다
     (전달 완료분도 시공일이 코앞이면 시각적으로 구분돼야 한다).
 
     Args:

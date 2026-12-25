@@ -8,7 +8,7 @@ from typing import Any, Callable
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.drawing_fix.service.fix import _announce_reject, _request_write, _write
+from foms.areas.drawing_fix.service.fix import announce_reject, write_fix, write_request
 from foms.areas.drawing_fix.service.marks import FixRefusal
 from foms.areas.drawing_fix.service.requests import RequestRefusal
 from foms.core.db import get_db
@@ -78,7 +78,7 @@ def _handle(order_id: int, *, starting: bool):
     user = getattr(g, "current_user", None)  # before_request(_set_current_user) — 비활성 · 끊긴 세션은 이미 비웠다
     if user is None:
         return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
-    result, failed = _save(lambda db, payload: _write(db, user, order_id, payload, starting=starting), refusals=(FixRefusal,),
+    result, failed = _save(lambda db, payload: write_fix(db, user, order_id, payload, starting=starting), refusals=(FixRefusal,),
                            log=("[DRAWING_FIX] order %s start=%s: %s", order_id, starting))
     return failed or _done(result, "fixing")
 
@@ -98,13 +98,13 @@ def _handle_request(order_id: int, rid: str, *, rejecting: bool):
     user = getattr(g, "current_user", None)
     if user is None:
         return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
-    result, failed = _save(lambda db, payload: _request_write(db, user, order_id, rid, payload, rejecting=rejecting),
+    result, failed = _save(lambda db, payload: write_request(db, user, order_id, rid, payload, rejecting=rejecting),
                            refusals=(FixRefusal, RequestRefusal),
                            log=("[DRAWING_FIX] order %s request %s reject=%s: %s", order_id, rid, rejecting))
     if failed:
         return failed
     if result["notification"] is not None:
-        _announce_reject(get_db(), result["order"], user, result["notification"])
+        announce_reject(get_db(), result["order"], user, result["notification"])
     return _done(result, "request")
 
 

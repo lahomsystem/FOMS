@@ -127,6 +127,23 @@ describe('바뀐 도면 미리 보기', () => {
     }, { changed_line: '바뀐 도면' });
   });
 
+  it('모드 칸이 없으면 더하는 것으로 보고, 소문자로 적힌 모드도 알아본다', async () => {
+    await opened(async (screen) => {
+      need<HTMLOptionElement>(document, `${MODE} option[value="REPLACE"]`).value = 'replace';
+      setMode('replace');
+      pickTarget(2);
+      screen.replies.push(planned({}), planned({}));
+      await screen.press('#target-2');
+      await screen.later(200);
+      expect(lastQuery(screen)).toBe('target=k/d2.png&mode=REPLACE&retransfer=1&sheet=');
+      need(document, MODE).remove();
+      await screen.press('#target-2');
+      await screen.later(200);
+      expect(screen.sent()).toHaveLength(3);
+      expect(lastQuery(screen)).toBe('mode=APPEND&sheet=');
+    });
+  });
+
   it.each([
     ['인터넷이 끊겼다', () => cut()],
     ['JSON 이 아니다', page(502)],
@@ -169,7 +186,8 @@ describe('파일마다 바꿀 도면', () => {
       // 파일을 빼는 단추는 저를 누른 일만 남기고 change 는 내지 않는다.
       const drop = need(document, '#drop-file');
       const files = need<HTMLInputElement>(document, '#dw-transfer-files');
-      drop.addEventListener('click', () => { Object.defineProperty(files, 'files', { value: [A, C], configurable: true }); });
+      // 누른 단추는 파일을 빼며 화면에서 사라진다. 그래도 알아챈다.
+      drop.addEventListener('click', () => { need(document, '#dw-transfer-preview').replaceChildren(); Object.defineProperty(files, 'files', { value: [A, C], configurable: true }); });
       await screen.press('#drop-file');
       expect(chipRows()).toHaveLength(3);
       screen.replies.push(planned({ changed_line: '도면 1' }));
@@ -189,6 +207,8 @@ describe('파일마다 바꿀 도면', () => {
     await opened(async (screen) => {
       await upload(screen, A, B);
       await screen.press(chip(1, 1));
+      // 같은 시트의 칸이 하나 더 있고, 그것은 고르지 않았다.
+      document.body.append(need(document, sheetBox('s2')).cloneNode());
       tick(sheetBox('s2'));
       tick(sheetBox('s9'));
       screen.replies.push(planned({ sheet_taken: ['k/d2.png', 'k/d3.pdf'] }));
@@ -196,12 +216,28 @@ describe('파일마다 바꿀 도면', () => {
       await screen.later(200);
       expect(chipRows()[1]).toEqual(['도면 1(꺼짐)', '도면 2', '도면 3(꺼짐)', '새 도면']);
       expect(fix().check('메모')).toBe(PICK_MSG);
+      const told: string[] = [];
+      const hear = ({ target }: Event): void => { told.push((target as HTMLInputElement).value); };
+      document.addEventListener('change', hear);
       await screen.press(chip(2, 2));
+      document.removeEventListener('change', hear);
+      expect(told).toEqual(['s2']);
       expect(chipRows()[1]).toEqual(['도면 1(꺼짐)', '도면 2*', '도면 3(꺼짐)', '새 도면']);
       expect([need<HTMLInputElement>(document, sheetBox('s2')).checked, need<HTMLInputElement>(document, sheetBox('s9')).checked]).toEqual([false, true]);
       screen.replies.push(planned({}));
       await screen.later(200);
       expect(lastQuery(screen)).toBe('sheet=s9&pick=k/d1.png&pick=k/d2.png&mode=APPEND');
+    });
+  });
+
+  it('바꿀 도면을 고르면 다시 셈한다', async () => {
+    await opened(async (screen) => {
+      screen.replies.push(planned({}), planned({}));
+      await upload(screen, A);
+      await screen.later(200);
+      await screen.press(chip(1, 1));
+      await screen.later(200);
+      expect(queries(screen).slice(1)).toEqual(['pick=&mode=APPEND', 'pick=k/d1.png&mode=APPEND']);
     });
   });
 
@@ -298,6 +334,31 @@ describe('교체 대상 칸', () => {
       await screen.later(200);
       expect(targetWrap()).toBe('block');
       expect(targetBox(2).checked).toBe(true);
+    });
+  });
+
+  it('창을 열면 미리 보기를 받을 때까지 감춘다', async () => {
+    await opened(async (screen) => {
+      setMode('REPLACE');
+      need(document, '#dw-transfer-target-wrap').style.display = 'block';
+      await screen.fire(MODAL, 'show.bs.modal');
+      expect(targetWrap()).toBe('none');
+    });
+  });
+
+  it('생산 전인 주문의 창에서는 손대지 않는다', async () => {
+    await sameCards(async (screen) => {
+      document.body.innerHTML = transferModal().replace(/<div class="dfx-changed"[^>]*><\/div>/, '');
+      await screen.run(...BASE, FIX);
+      setMode('REPLACE');
+      need(document, '#dw-transfer-target-wrap').style.display = 'block';
+      await upload(screen, A);
+      await screen.fire(MODE, 'change');
+      await screen.fire(MODAL, 'show.bs.modal');
+      await screen.press('#drop-file');
+      await screen.later(500);
+      expect(targetWrap()).toBe('block');
+      expect(chipRows()).toEqual([]);
     });
   });
 

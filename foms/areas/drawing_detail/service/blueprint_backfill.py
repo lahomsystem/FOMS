@@ -8,12 +8,12 @@ from typing import Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from foms.areas.drawing_detail.queries.blueprint_backfill import _legacy_orders
+from foms.areas.drawing_detail.queries.blueprint_backfill import legacy_orders
 from foms.areas.drawing_detail.service.blueprint import (
     PROVENANCE_BACKFILL,
-    _write_current,
     derive_object_key,
     get_current_blueprint,
+    write_current,
 )
 from foms.services.datetime_kst import now_utc_naive
 
@@ -87,7 +87,7 @@ def apply_blueprint_backfill(
     now = now or now_utc_naive()
     now_iso = now.isoformat()
     total = exact = ambiguous = projected = already = 0
-    for order in _legacy_orders(session):
+    for order in legacy_orders(session):
         total += 1
         if get_current_blueprint(order) is not None:
             already += 1
@@ -97,7 +97,7 @@ def apply_blueprint_backfill(
         ambiguous += kind == "ambiguous"
         projected += 1
         if apply:
-            _write_current(order, current)
+            write_current(order, current)
     if apply:
         session.flush()
     return BlueprintBackfillResult(
@@ -119,10 +119,10 @@ def remove_backfill_projection(session: Session) -> int:
         제거한 projection 수.
     """
     removed = 0
-    for order in _legacy_orders(session):
+    for order in legacy_orders(session):
         cur = get_current_blueprint(order)
         if cur is not None and cur.get("provenance") == PROVENANCE_BACKFILL:
-            _write_current(order, None)
+            write_current(order, None)
             removed += 1
     session.flush()
     return removed
@@ -155,7 +155,7 @@ def verify_blueprint_coverage(session: Session) -> BlueprintCoverageReport:
         :class:`BlueprintCoverageReport` (``missing==0`` 이면 완료).
     """
     total = projected = 0
-    for order in _legacy_orders(session):
+    for order in legacy_orders(session):
         total += 1
         if get_current_blueprint(order) is not None:
             projected += 1

@@ -8,16 +8,16 @@ import uuid
 from typing import Any, Mapping, Optional
 
 from foms.areas.drawing_as.service.drawing import (
-    ASDrawingError,
     AS_DRAWING_KEY,
     STATUS_IN_PROGRESS,
     STATUS_RETURNED,
     STATUS_TRANSFERRED,
     STATUS_WAITING,
-    _history_append,
-    _sync_flat_status,
+    ASDrawingError,
     current_round,
+    history_append,
     rounds,
+    sync_flat_status,
 )
 from foms.areas.drawing_as.service.drawing_drafts import DRAFTS_KEY, round_drafts
 
@@ -107,9 +107,9 @@ def add_drafts(sd: dict, files: list[dict], *, actor_id: Optional[int], actor_na
     cur[DRAFTS_KEY] = round_drafts(cur) + added
     if cur.get("status") == STATUS_WAITING:
         cur["status"] = STATUS_IN_PROGRESS
-        _history_append(cur, {"action": "START", "at": now_iso, "by": actor_id, "by_name": actor_name,
+        history_append(cur, {"action": "START", "at": now_iso, "by": actor_id, "by_name": actor_name,
                               "note": "도면 파일을 올렸어요"})
-        _sync_flat_status(sd)
+        sync_flat_status(sd)
     return {"round": cur, "added": added}
 
 

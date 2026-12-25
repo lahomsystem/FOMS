@@ -16,7 +16,7 @@ from models import Order
 _PREVIEW = "__preview__/"
 
 
-def _preview_files(order: Order, sd: dict[str, Any], sheets: list[str], picks: list[str]) -> tuple[list, dict]:
+def preview_files(order: Order, sd: dict[str, Any], sheets: list[str], picks: list[str]) -> tuple[list, dict]:
     """보낼 것 → 전달 API 가 받을 파일 꼴(대기함에 있는 시트는 그 그림 key, 아직 없는 시트 · 직접 올린 파일은 자리 key)."""
     pending = {p["sheet_id"]: p for p in materialize_pending_snapshot(order)}
     files = []
@@ -32,7 +32,7 @@ def _preview_files(order: Order, sd: dict[str, Any], sheets: list[str], picks: l
     return order_by_wizard_sheets(files, sd), chosen
 
 
-def _targets_needed(sd: dict[str, Any], old_files: list, new_files: list, hotfix: bool) -> bool:
+def needs_targets(sd: dict[str, Any], old_files: list, new_files: list, hotfix: bool) -> bool:
     """전달 창 '교체 대상 도면 선택'이 이번 전달에 쓰이는지 — 생산 · 시공 단계에서 거짓이면 작업실 창이 그 칸을 숨긴다(
     "위에서 이미 고르는데 아래 단추는 왜 있냐" — 고르는 곳을 파일마다 고르기 한 곳으로).
 

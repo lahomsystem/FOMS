@@ -9,9 +9,9 @@ from flask import Response, g, make_response, render_template, request
 
 from foms.areas.drawing_workbench.routes.board import board_b4_for_request
 from foms.areas.drawing_workbench.service.list_ask import ListAsk, read_list_ask
-from foms.areas.drawing_workbench.service.list_filter import _workbench_stats
+from foms.areas.drawing_workbench.service.list_filter import workbench_stats
 from foms.areas.drawing_workbench.service.list_page import choose_rows, find_orders
-from foms.areas.drawing_workbench.service.list_rows import _build_workbench_rows
+from foms.areas.drawing_workbench.service.list_rows import build_workbench_rows
 from foms.areas.drawing_workbench.service.production import attach_progress_lines
 from foms.areas.drawing_workbench.service.tablet_pc_same import applies as drawing_tablet_pc_same
 from foms.core.auth import login_required
@@ -44,7 +44,7 @@ def erp_drawing_workbench_dashboard() -> Response:
     found = find_orders(db, current_user, ask, mine_scope)
 
     started = time.perf_counter()
-    rows = _build_workbench_rows(
+    rows = build_workbench_rows(
         found.orders,
         db=db,
         current_user=current_user,
@@ -57,7 +57,7 @@ def erp_drawing_workbench_dashboard() -> Response:
     record_phase("rows", (time.perf_counter() - started) * 1000)
 
     started = time.perf_counter()
-    stats = _workbench_stats(rows, found.queue, found.production_count)
+    stats = workbench_stats(rows, found.queue, found.production_count)
     # 날짜 판은 쪽으로 나누기 전의 줄을 모두 쓴다. 날짜 판을 보는 사람이 아니면 None 이다.
     board_b4 = board_b4_for_request(
         request, current_user, rows, found.orders,

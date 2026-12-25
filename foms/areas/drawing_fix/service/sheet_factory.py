@@ -44,7 +44,7 @@ CONFIRM_REQUIRED = "CONFIRM_REQUIRED"
 _CONFIRM_MESSAGE = "생산에 이미 내려간 도면이에요. 옮기면 1공장 · 2공장 화면에 '바뀜'으로 알려요."
 
 
-class _Unchanged(Exception):
+class NothingChanged(Exception):
     """바꿀 것이 없다(모두 같은 값) — 되감고 200(쓰기 · 이벤트 · 버전 0)."""
 
     def __init__(self, data: dict[str, Any]) -> None:
@@ -67,7 +67,7 @@ def check_rows(rows: list[Any], *, bad_factory: str, bad_drawing: str) -> list[d
     return out
 
 
-def _items(payload: Any) -> list[dict[str, Any]]:
+def asked_items(payload: Any) -> list[dict[str, Any]]:
     """몸의 ``items`` — 1 ~ 100줄, 줄마다 ``sheet_id`` 또는 ``key`` 와 ``factory`` 1 · 2(모양이 틀리면 400)."""
     rows = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ITEMS:
@@ -75,7 +75,7 @@ def _items(payload: Any) -> list[dict[str, Any]]:
     return check_rows(rows, bad_factory="공장 값이 올바르지 않아요.", bad_drawing="지정할 도면이 올바르지 않아요.")
 
 
-def _hashes(order_id: int, items: list[dict[str, Any]]) -> tuple[str, str]:
+def request_hashes(order_id: int, items: list[dict[str, Any]]) -> tuple[str, str]:
     scope = hashlib.sha256(f"{SHEET_FACTORY_MUTATION_ID}:{order_id}".encode()).hexdigest()
     body = json.dumps(items, sort_keys=True, ensure_ascii=False)
     return scope, hashlib.sha256(body.encode()).hexdigest()
@@ -85,7 +85,7 @@ def _actor_name(user: Any) -> str:
     return getattr(user, "name", None) or getattr(user, "username", None) or ""
 
 
-def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[str, Any]) -> None:
+def write_audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[str, Any]) -> None:
     """감사 1행(같은 tx) — "주문 #1234 (홍길동) — 도면 공장 지정: 도면 2/3 1공장 → 2공장"."""
     context = order_audit_context(order)
     records.add_audit(db, user_id=user.id, action=action, target_type="order", target_id=int(order.id),
@@ -93,13 +93,13 @@ def _audit(db: Any, user: Any, order: Any, action: str, note: str, detail: dict[
                       detail={**detail, **context})
 
 
-def _refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefusal) -> None:
+def refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefusal) -> None:
     """막힌 옮김 · 권한 거절은 감사에 거절 한 줄만 — 본 tx 는 이미 되감았다."""
     order = read_order(db, order_id)
     if order is None:
         return
     try:
-        _audit(db, user, order, SHEET_FACTORY_REFUSED, refusal.message, {"code": refusal.code, "reason": refusal.message})
+        write_audit(db, user, order, SHEET_FACTORY_REFUSED, refusal.message, {"code": refusal.code, "reason": refusal.message})
         db.commit()
     except Exception:  # noqa: BLE001 — 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
         db.rollback()
@@ -111,8 +111,8 @@ def _needs_confirm(stage: Any, changes: list[Any]) -> bool:
     return STAGE_FORWARD_RANK.get(str(stage or "")) == STAGE_FORWARD_RANK["PRODUCTION"] and any(c.keys for c in changes)
 
 
-def _mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], *, ask_confirm: bool = False):
-    """잠근 주문 위에서 계획 → 쓰기 → 이벤트 · 감사(막히면 :class:`SheetFactoryRefusal`, 같은 값이면 :class:`_Unchanged`).
+def factory_mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], *, ask_confirm: bool = False):
+    """잠근 주문 위에서 계획 → 쓰기 → 이벤트 · 감사(막히면 :class:`SheetFactoryRefusal`, 같은 값이면 :class:`NothingChanged`).
 
     ``ask_confirm`` 이면 막힘 판정을 다 지난 뒤 확인 창 대상인지 보고 409 ``CONFIRM_REQUIRED``(쓰기 0).
     """
@@ -125,7 +125,7 @@ def _mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], 
         stage = read_main_stage(order)
         changes = plan_factory_changes(sd, items, stage=stage, load_marks=lambda: order_marks(sess, order.id))
         if not changes:
-            raise _Unchanged({"factory_by_sheet": factory_by_sheet(sd), "factory_by_key": factory_by_key(sd), "changed": [],
+            raise NothingChanged({"factory_by_sheet": factory_by_sheet(sd), "factory_by_key": factory_by_key(sd), "changed": [],
                               "mutation_version": int(order.mutation_version or 0)})
         if ask_confirm and _needs_confirm(stage, changes):
             raise SheetFactoryRefusal(409, CONFIRM_REQUIRED, _CONFIRM_MESSAGE)
@@ -135,7 +135,7 @@ def _mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], 
         flag_modified(order, "structured_data")
         records.add_event(sess, order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
                           payload={"changes": rows, "by_name": _actor_name(user), "stage": stage})
-        _audit(sess, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows})
+        write_audit(sess, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows})
         # 생산 현장 알람 — 옮겨 간 공장마다 하나(옮겨진 도면 · 옮기기 전 공장을 모아서). 받는 사람은 그 도면을 작업한 사람 + 옮기기 전 · 뒤
         # 공장 반장. 지금은 일이 시작된 도면 옮김을 위에서 막아 실제로는 반장만 받는다.
         for after in sorted({change.after for change in changes}):

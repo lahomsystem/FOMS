@@ -15,8 +15,9 @@ _CODE = {
     "_build_order_change_line": (f"{_PAGE}:_build_order_change_line", f"{_NEW}.service.detail_order_change:_build_order_change_line"),
     "build_customer_send_view": (f"{_PAGE}:build_customer_send_view", f"{_NEW}.service.detail_cards:build_customer_send_view"),
     **{name: (f"{_PAGE}:{name}", f"{_NEW}.service.detail_page:{name}")
-       for name in ("_build_detail_history", "_build_handoff_thread", "_event_target_files", "_history_event_at_text",
-                    "_history_file_names", "_revision_reference_files", "_target_files_text")},
+       for name in ("_event_target_files", "_history_event_at_text", "_history_file_names", "_revision_reference_files", "_target_files_text")},
+    **{name: (f"{_PAGE}:{name}", f"{_NEW}.service.detail_page:{name.lstrip('_')}")
+       for name in ("_build_detail_history", "_build_handoff_thread")},
     **{name: (f"{_BLUEPRINT}:{name}", f"{_NEW}.service.blueprint:{name}")
        for name in ("clear_current_blueprint", "derive_object_key", "get_current_blueprint", "set_current_blueprint")},
     **{name: (f"{_BLUEPRINT}:{name}", f"{_NEW}.service.blueprint_backfill:{name}")

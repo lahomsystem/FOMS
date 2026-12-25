@@ -59,9 +59,9 @@
     "foms/areas/drawing_confirm/service/revision.py": {
       "about": "도면 수정 요청의 규칙.",
       "from": [
-        "foms/api/drawing/erp_orders_revision.py:_order_customer_name",
-        "foms/api/drawing/erp_orders_revision.py:_order_label",
-        "foms/api/drawing/erp_orders_revision.py:_resolve_revision_restore_status"
+        "foms/api/drawing/erp_orders_revision.py:_order_customer_name as order_customer_name",
+        "foms/api/drawing/erp_orders_revision.py:_order_label as order_label",
+        "foms/api/drawing/erp_orders_revision.py:_resolve_revision_restore_status as resolve_revision_restore_status"
       ]
     }
   },

@@ -6,8 +6,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from foms.areas.drawing_base.service.order_change_diff import drawing_work_started
-from foms.areas.drawing_base.service.order_change_text import _change_parts, join_changes_text, summarize_changes
-from foms.areas.drawing_base.service.turn import _history_event_at_raw
+from foms.areas.drawing_base.service.order_change_text import change_parts, join_changes_text, summarize_changes
+from foms.areas.drawing_base.service.turn import history_event_at_raw
 from foms.areas.drawing_confirm.service.revision_source import is_customer_request
 from foms.services.datetime_kst import format_datetime_kst
 
@@ -21,7 +21,7 @@ EVENT_LABELS = {
 }
 
 
-def _unchecked_revision_request_count(history: list[Any]) -> int:
+def unchecked_revision_request_count(history: list[Any]) -> int:
     """이력에서 반영 체크를 아직 안 한 수정 요청 수를 센다."""
     unchecked_requests = 0
     for h in history:
@@ -34,7 +34,7 @@ def _unchecked_revision_request_count(history: list[Any]) -> int:
     return unchecked_requests
 
 
-def _latest_request_info(history: list[Any]) -> tuple[int | None, str, bool]:
+def latest_request_info(history: list[Any]) -> tuple[int | None, str, bool]:
     """이력에서 가장 최근 수정 요청의 (대상 도면번호, 메모, 고객 요청 여부)를 돌려준다."""
     latest_request_no = None
     latest_request_note = ''
@@ -57,7 +57,7 @@ def latest_transfer_line(history: list[Any], transfer_round: Any) -> str:
     for h in reversed(history):
         if isinstance(h, dict) and h.get('action') == 'TRANSFER':
             head = f'{transfer_round}차 전달' if transfer_round else '전달'
-            at = format_datetime_kst(_history_event_at_raw(h), '%m/%d %H:%M') or ''
+            at = format_datetime_kst(history_event_at_raw(h), '%m/%d %H:%M') or ''
             by = str(h.get('by_user_name') or '').strip()
             return ' · '.join(part for part in (head, at, by) if part)
     return ''
@@ -72,7 +72,7 @@ def latest_event_note_fields(sd: Mapping[str, Any], last_event: Mapping[str, Any
     changes = last_event.get('changes')
     if last_event.get('action') == 'ERP_ORDER_CHANGED' and isinstance(changes, list) and changes:
         keep_adds = drawing_work_started(sd)
-        parts = _change_parts(changes, keep_item_add_rows=keep_adds)
+        parts = change_parts(changes, keep_item_add_rows=keep_adds)
         note = summarize_changes(changes, keep_item_add_rows=keep_adds)
         full = join_changes_text(changes, keep_item_add_rows=keep_adds)
     else:
@@ -81,7 +81,7 @@ def latest_event_note_fields(sd: Mapping[str, Any], last_event: Mapping[str, Any
     return {'latest_event_note': note, 'latest_event_note_full': full, 'latest_event_parts': parts}
 
 
-def _row_latest_fields(
+def row_latest_fields(
     sd: Mapping[str, Any],
     last_event: Any,
     transfer_round: Any,
@@ -92,7 +92,7 @@ def _row_latest_fields(
     """줄의 최근 이벤트 · 최근 전달 · 최근 수정 요청 칸 값을 만든다."""
     event = last_event or {}
     action = event.get('action') or ''
-    raw_at = _history_event_at_raw(event)
+    raw_at = history_event_at_raw(event)
     return {
         # 기록은 UTC 라 한국 시각으로 바꾼다. 최근 순 정렬도 이 글로 한다.
         'latest_event_at': format_datetime_kst(raw_at) or raw_at or '-',

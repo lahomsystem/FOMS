@@ -15,9 +15,9 @@ from foms.areas.drawing_fix.service.transfer import apply_fix_writes
 from foms.areas.drawing_handoff.queries.transfer import add_hotfix_event, add_transfer_log
 from foms.areas.drawing_handoff.service.transfer_after import done_answer, tell_transfer
 from foms.areas.drawing_handoff.service.transfer_check import refuse_transfer
-from foms.areas.drawing_handoff.service.transfer_hotfix import DRAWING_HOTFIX_AUTO_CONFIRM, _apply_hotfix_confirm
+from foms.areas.drawing_handoff.service.transfer_hotfix import DRAWING_HOTFIX_AUTO_CONFIRM, apply_hotfix_confirm
 from foms.areas.drawing_handoff.service.transfer_job import TransferAsk, TransferJob, picked_targets, read_document
-from foms.areas.drawing_handoff.service.transfer_marks import _register_transfer_drawing_files
+from foms.areas.drawing_handoff.service.transfer_marks import register_transfer_drawing_files
 from foms.areas.drawing_handoff.service.transfer_notice import add_notices
 from foms.areas.drawing_handoff.service.transfer_plan import FilePlan, changed_numbers
 from foms.areas.drawing_pen.service.final_pen_save import keep_picked_identity
@@ -117,7 +117,7 @@ def _change_document(job: TransferJob) -> None:
     차례를 바꾸면 안 된다. 최종 도면으로 확정한 뒤에 신원과 공장을 이어받고, 그 뒤에 제품과 공정 칸을 맞춘다.
     """
     db, order, doc, user = job.db, job.order, job.doc, job.user
-    _register_transfer_drawing_files(
+    register_transfer_drawing_files(
         db, doc, job.order_id, job.actor_uid, new_files=job.new_files, old_files=job.old_files,
         updated_files=job.plan.updated_files, now_str=job.now_str)
     if job.hotfix:
@@ -129,7 +129,7 @@ def _change_document(job: TransferJob) -> None:
     doc['drawing_transferred'] = True
     doc['last_drawing_transfer'] = line
     if job.hotfix:
-        _apply_hotfix_confirm(doc, now_str=job.now_str, user_id=job.user_id, user_name=job.user_name)
+        apply_hotfix_confirm(doc, now_str=job.now_str, user_id=job.user_id, user_name=job.user_name)
     if job.ask.change_document is not None:
         job.ask.change_document(doc)
     if job.final_upload:

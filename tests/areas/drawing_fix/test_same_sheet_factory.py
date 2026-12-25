@@ -20,6 +20,7 @@ from foms.services.orders.revision import RevisionError
 from models import Order, User
 from tests.areas.drawing_fix.both_sides import NOW, BothSides, change_order, names_in
 from tests.support.drawing_fix_transfer_seed import key, make_order, make_user, manual_key, put_mark
+from tests.support.drawing_new_names import in_code
 
 S1_TO_2 = [{"sheet_id": "s1", "factory": 2}]
 
@@ -181,8 +182,8 @@ def test_row_shapes() -> None:
                  if rnd.random() < 0.95} for _ in range(rnd.choice([0, 1, 1, 2, 3, 100, 101]) if rnd.random() < 0.2 else 1)]
         for raw in (rows, None if rnd.random() < 0.1 else tuple(rows) if rnd.random() < 0.1 else rows):
             want = _shape(old._items, {"items": raw})
-            assert _shape(new._items, {"items": raw}) == want
-            assert _shape(new_hotfix._items, raw) == _shape(old_hotfix._items, raw)
+            assert _shape(new.asked_items, {"items": raw}) == want
+            assert _shape(new_hotfix.asked_items, raw) == _shape(old_hotfix._items, raw)
             passed += isinstance(want[0], list)
     assert 300 < passed < 5700
 
@@ -229,5 +230,5 @@ def test_hotfix_refusal_is_written_down(both: BothSides, team: Any, broken: str 
     seen = both.compare(lambda: _hotfix(old_hotfix, who, oid, S1_TO_2), lambda: _hotfix(new_hotfix, who, oid, S1_TO_2))
     assert seen["answer"][0][1] == 409 and len(seen["tables"]["security_logs"]) == (broken is None)
     for number in (oid, oid + 50):
-        both.compare(*(lambda m=m: m._refusal_audit(db_session(), db_session.get(User, who), number,
+        both.compare(*(lambda m=m: in_code(m, "_refusal_audit")(db_session(), db_session.get(User, who), number,
                                                     old_hotfix.SheetFactoryRefusal(409, "X", "막힘")) for m in (old_hotfix, new_hotfix)))

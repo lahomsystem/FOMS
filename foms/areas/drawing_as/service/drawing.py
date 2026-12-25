@@ -106,7 +106,7 @@ def round_no(sd: Mapping, rnd: Mapping) -> int:
     return int(rnd.get("no") or 1)
 
 
-def _sync_flat_status(sd: dict) -> None:
+def sync_flat_status(sd: dict) -> None:
     items = rounds(sd)
     if not items:
         sd.pop(AS_DRAWING_STATUS_KEY, None)
@@ -115,7 +115,7 @@ def _sync_flat_status(sd: dict) -> None:
     sd[AS_DRAWING_STATUS_KEY] = (cur or items[-1]).get("status")
 
 
-def _history_append(rnd: dict, entry: dict) -> None:
+def history_append(rnd: dict, entry: dict) -> None:
     hist = rnd.get("history")
     if not isinstance(hist, list):
         hist = []
@@ -125,7 +125,7 @@ def _history_append(rnd: dict, entry: dict) -> None:
         del hist[: len(hist) - _MAX_HISTORY]
 
 
-def _clean_text(value: Any, limit: int) -> str:
+def clean_text(value: Any, limit: int) -> str:
     return str(value or "").strip()[:limit]
 
 
@@ -184,7 +184,7 @@ def open_round(
         "source": source,
         "cycle_id": cycle_id,
         "status": status,
-        "memo": _clean_text(memo, _MAX_MEMO),
+        "memo": clean_text(memo, _MAX_MEMO),
         "opened_at": now_iso,
         "opened_by": actor_id,
         "opened_by_name": actor_name or "",
@@ -192,15 +192,15 @@ def open_round(
         "files": [],
         "history": [],
     }
-    _history_append(rnd, {"action": action, "at": now_iso, "by": actor_id, "by_name": actor_name or "",
+    history_append(rnd, {"action": action, "at": now_iso, "by": actor_id, "by_name": actor_name or "",
                           "note": rnd["memo"]})
     items.append(rnd)
     block["current_round_id"] = rnd["round_id"]
-    _sync_flat_status(sd)
+    sync_flat_status(sd)
     return rnd
 
 
-def _sheets(sd: Mapping) -> list[dict]:
+def wizard_sheets(sd: Mapping) -> list[dict]:
     wiz = sd.get("drawing_wizard") if isinstance(sd, Mapping) else None
     items = wiz.get("sheets") if isinstance(wiz, Mapping) else None
     return [s for s in items if isinstance(s, dict)] if isinstance(items, list) else []
@@ -208,13 +208,13 @@ def _sheets(sd: Mapping) -> list[dict]:
 
 def round_sheet_ids(sd: Mapping, round_id: str) -> list[str]:
     """이 차수 시트 id(마법사 시트 순서)."""
-    return [str(s.get("id")) for s in _sheets(sd)
+    return [str(s.get("id")) for s in wizard_sheets(sd)
             if s.get("id") and s.get(SHEET_ROUND_KEY) == round_id]
 
 
 def as_sheet_ids(sd: Mapping) -> set[str]:
     """차수 표시가 붙은 시트 id 전부(어느 차수든)."""
-    return {str(s.get("id")) for s in _sheets(sd) if s.get("id") and s.get(SHEET_ROUND_KEY)}
+    return {str(s.get("id")) for s in wizard_sheets(sd) if s.get("id") and s.get(SHEET_ROUND_KEY)}
 
 
 def apply_sheet_lock(order: Any, sd: dict, saved_sheets: Any, incoming_sheets: Any,
@@ -255,9 +255,9 @@ def apply_sheet_lock(order: Any, sd: dict, saved_sheets: Any, incoming_sheets: A
         s.get(SHEET_ROUND_KEY) == open_id for s in result
     ):
         cur["status"] = STATUS_IN_PROGRESS
-        _history_append(cur, {"action": "START", "at": now_iso, "by": actor_id, "by_name": actor_name,
+        history_append(cur, {"action": "START", "at": now_iso, "by": actor_id, "by_name": actor_name,
                               "note": "AS 시트를 만들었어요"})
-        _sync_flat_status(sd)
+        sync_flat_status(sd)
     return result, report
 
 
@@ -273,7 +273,7 @@ def sheet_png_block_reason(order: Any, sd: Mapping, sheet_id: str) -> Optional[s
     cur = current_round(sd)
     if cur is None:
         return "시공이 끝난 주문이에요. 도면 작업실 실행판에서 [AS 도면 시작]을 먼저 눌러 주세요."
-    for sheet in _sheets(sd):
+    for sheet in wizard_sheets(sd):
         if str(sheet.get("id")) == str(sheet_id) and sheet.get(SHEET_ROUND_KEY) != cur.get("round_id"):
             return "원래 도면은 고칠 수 없어요. AS 시트를 새로 만들어 그려 주세요."
     return None
@@ -370,10 +370,10 @@ def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_is
         sd["drawing_wizard"]["pending"].pop(item["sheet_id"], None)
     cur.pop(DRAFTS_KEY, None)
     cur["status"] = STATUS_TRANSFERRED
-    _history_append(cur, {"action": "TRANSFER", "at": now_iso, "by": actor_id, "by_name": actor_name,
-                          "note": _clean_text(note, _MAX_NOTE), "files": copy.deepcopy(sent),
+    history_append(cur, {"action": "TRANSFER", "at": now_iso, "by": actor_id, "by_name": actor_name,
+                          "note": clean_text(note, _MAX_NOTE), "files": copy.deepcopy(sent),
                           "previous_files": previous})
-    _sync_flat_status(sd)
+    sync_flat_status(sd)
     return {"round": cur, "files": sent, "replaced": replaced}
 
 
@@ -384,24 +384,24 @@ def confirm_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso
     cur["confirmed_at"] = now_iso
     cur["confirmed_by"] = actor_id
     cur["confirmed_by_name"] = actor_name
-    _history_append(cur, {"action": "CONFIRM", "at": now_iso, "by": actor_id, "by_name": actor_name,
+    history_append(cur, {"action": "CONFIRM", "at": now_iso, "by": actor_id, "by_name": actor_name,
                           "files": copy.deepcopy(cur.get("files") or [])})
     _block(sd)["current_round_id"] = None
-    _sync_flat_status(sd)
+    sync_flat_status(sd)
     return cur
 
 
 def request_revision(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str,
                      reason: str) -> dict:
     """확정 대기 → 수정 요청됨. 사유는 꼭 받는다."""
-    text = _clean_text(reason, _MAX_NOTE)
+    text = clean_text(reason, _MAX_NOTE)
     if not text:
         raise ASDrawingError("REASON_REQUIRED", "무엇을 고쳐야 하는지 적어 주세요.", 400)
     cur = _require_open(sd, (STATUS_TRANSFERRED,), "고쳐 달라고 할 AS 도면이 아직 오지 않았어요.")
     cur["status"] = STATUS_RETURNED
-    _history_append(cur, {"action": "REQUEST_REVISION", "at": now_iso, "by": actor_id,
+    history_append(cur, {"action": "REQUEST_REVISION", "at": now_iso, "by": actor_id,
                           "by_name": actor_name, "note": text})
-    _sync_flat_status(sd)
+    sync_flat_status(sd)
     return cur
 
 
@@ -413,10 +413,10 @@ def cancel_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso:
     if any(h.get("action") == "TRANSFER" for h in cur.get("history") or [] if isinstance(h, dict)):
         raise ASDrawingError("ALREADY_SENT", "이미 보낸 AS 도면은 그만둘 수 없어요.")
     cur["status"] = STATUS_CANCELLED
-    _history_append(cur, {"action": "CANCEL", "at": now_iso, "by": actor_id, "by_name": actor_name,
-                          "note": _clean_text(reason, _MAX_NOTE)})
+    history_append(cur, {"action": "CANCEL", "at": now_iso, "by": actor_id, "by_name": actor_name,
+                          "note": clean_text(reason, _MAX_NOTE)})
     _block(sd)["current_round_id"] = None
-    _sync_flat_status(sd)
+    sync_flat_status(sd)
     return cur
 
 

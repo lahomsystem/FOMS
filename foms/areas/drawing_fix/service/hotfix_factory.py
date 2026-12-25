@@ -13,20 +13,20 @@ from foms.areas.drawing_base.service.factory import (
     SHEET_FACTORY_REFUSED,
     FactoryChange,
     SheetFactoryRefusal,
-    _check_factory_done,
-    _check_started,
-    _factory_of,
-    _resolve_item,
-    _table,
     apply_factory_changes,
     change_note,
     change_rows,
+    check_factory_done,
+    check_started,
+    factory_of,
+    factory_table,
+    resolve_item,
     wizard_sheet_ids,
 )
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
 from foms.areas.drawing_fix.queries import records
 from foms.areas.drawing_fix.queries.orders import read_order
-from foms.areas.drawing_fix.service.sheet_factory import _audit, check_rows
+from foms.areas.drawing_fix.service.sheet_factory import check_rows, write_audit
 from foms.areas.drawing_fix.service.transfer import refusal
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
@@ -58,7 +58,7 @@ def _wanted(sd: dict[str, Any], items: list[dict[str, Any]], current: list[dict[
     known = set(wizard_sheet_ids(sd)) | {clean_sheet_id(e.get("sheet_id")) for e in current} - {""}
     wanted: dict[tuple[str, str], tuple[int, tuple[str, ...]]] = {}
     for item in items:
-        kind, ident, keys = _resolve_item(sd, item, current, known)
+        kind, ident, keys = resolve_item(sd, item, current, known)
         wanted[(kind, ident)] = (int(item["factory"]), keys)
     return wanted
 
@@ -70,7 +70,7 @@ def _planned_changes(sd: dict[str, Any], items: list[dict[str, Any]], *, updated
     새 파일의 지금 공장은 바꾼 옛 장(``pairs`` 새 key → 옛 key)의 공장을 이어받는다고 본다(전달이 신원 · 공장을 잇는다).
     """
     current = resolve_final_drawing_files({"drawing_current_files": updated_files})
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     old_by_key = {str(f.get("key") or "").strip(): f for f in old_files if isinstance(f, dict)}
     changes = []
     for (kind, ident), (after, keys) in _wanted(sd, items, current).items():
@@ -81,7 +81,7 @@ def _planned_changes(sd: dict[str, Any], items: list[dict[str, Any]], *, updated
         elif ident in files or ident not in pairs or pairs[ident] not in old_by_key:
             before = files.get(ident, DEFAULT_FACTORY)
         else:
-            before = _factory_of(old_by_key[pairs[ident]], sheets, files)
+            before = factory_of(old_by_key[pairs[ident]], sheets, files)
         if before != after:
             changes.append(FactoryChange(kind, ident, before, after, tuple(dict.fromkeys([*keys, *sorted(olds)]))))
     return changes
@@ -94,7 +94,7 @@ def _refusal_audit(db: Any, user: Any, order_id: int, refused: SheetFactoryRefus
         order = read_order(db, order_id)
         if order is None:
             return
-        _audit(db, user, order, SHEET_FACTORY_REFUSED, refused.message, {"code": refused.code, "reason": refused.message})
+        write_audit(db, user, order, SHEET_FACTORY_REFUSED, refused.message, {"code": refused.code, "reason": refused.message})
         db.commit()
     except Exception:  # noqa: BLE001 — 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
         db.rollback()
@@ -131,8 +131,8 @@ def check_hotfix_factory(db: Any, order: Any, sd: dict[str, Any], user: Any, raw
         moving = [c for c in changes if c.keys]
         if moving:
             if rank is None or rank == _PRODUCTION_RANK:
-                _check_factory_done(sd, moving)
-            _check_started(sd, moving, order_marks(db, order.id))
+                check_factory_done(sd, moving)
+            check_started(sd, moving, order_marks(db, order.id))
         return None, items
     except SheetFactoryRefusal as refused:
         if refused.status in (403, 409):
@@ -149,7 +149,7 @@ def apply_hotfix_factory(db: Any, order: Any, sd: dict[str, Any], user: Any, ite
     if not items:
         return []
     current = resolve_final_drawing_files(sd)
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     changes = [FactoryChange(kind, ident, before, after, keys)
                for (kind, ident), (after, keys) in _wanted(sd, items, current).items()
                if (before := (sheets if kind == "sheet" else files).get(ident, DEFAULT_FACTORY)) != after]
@@ -161,7 +161,7 @@ def apply_hotfix_factory(db: Any, order: Any, sd: dict[str, Any], user: Any, ite
     apply_factory_changes(sd, changes, by_name=by_name, at_iso=now_utc_naive().isoformat())
     records.add_event(db, order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
                       payload={"changes": rows, "by_name": by_name, "stage": stage, "hotfix": True})
-    _audit(db, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows, "hotfix": True})
+    write_audit(db, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows, "hotfix": True})
     for after in sorted({change.after for change in changes}):
         mine = [change for change in changes if change.after == after]
         floor_alarm.note(db, "factory_moved", order.id, user, drawing_keys=[k for change in mine for k in change.keys],

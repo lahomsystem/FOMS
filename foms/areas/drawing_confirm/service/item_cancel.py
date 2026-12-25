@@ -19,7 +19,7 @@ from foms.areas.drawing_base.service.confirm_partial import (
 )
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
 from foms.areas.drawing_confirm.queries.order_records import add_order_records
-from foms.areas.drawing_confirm.service.partial_view import _REASON_LABELS
+from foms.areas.drawing_confirm.service.partial_view import REASON_LABELS
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
     DASHBOARD_FAMILY_DRAWING,
@@ -104,7 +104,7 @@ def cancel_item(db: Session, order: Order, asked: CancelAsked, user: User) -> Ca
     flag_modified(order, "structured_data")
 
     names = ", ".join(_cancelled_item_names(sd, at_iso) or [f"{len(plan.cancels)}개"])
-    label = _REASON_LABELS.get(asked.reason, "")
+    label = REASON_LABELS.get(asked.reason, "")
     why = f" · {label}" if label else ""
     add_order_records(db, order, kind=ITEM_CANCEL_EVENT, payload=cancel_event_payload(plan, summary),
                       note=names + why, user_id=user.id)

@@ -15,6 +15,7 @@ import foms.areas.drawing_handoff.service.transfer_marks as new_marks
 from tests.areas.drawing_confirm.revision_sides import asked, row, steps
 from tests.areas.drawing_handoff.transfer_sides import crew, drawn_order, sheets, transfer, upload  # noqa: F401 — 준비물
 from tests.support.drawing_fix_transfer_seed import patch, sd_of, seed_pending
+from tests.support.drawing_new_names import in_code
 
 
 def _status(seen: dict[str, Any]) -> int:
@@ -68,7 +69,7 @@ def test_factory_hears_about_every_transfer(transfer: Any, crew: Any) -> None:
 
 def test_who_was_told() -> None:
     for target in itertools.product((None, "", "SALES", "DRAWING", "CS"), (None, "", "홍길동"), (None, "ADMIN")):
-        assert new_marks._transfer_target_info(*target) == old._transfer_target_info(*target), target
+        assert new_marks.transfer_target_info(*target) == old._transfer_target_info(*target), target
 
 
 FILES = ([], [{"key": "a"}], [{"key": " a "}], [{"key": "b"}], [{"key": None}], [None], [{}], [{"key": "a"}, {"key": "b"}])
@@ -90,6 +91,6 @@ def test_channel_message_gets_old(push: Any) -> None:
 def test_words_for_the_factory(crew: Any, team: Any, changed: Any) -> None:
     crew.drawer.team = team
     for who, answered, note in itertools.product((crew.drawer, None), (True, False), ("", " ", "고침", None)):
-        found = [module._hotfix_production_detail(who, "이영희", answered_revision=answered, changed=changed, note=note)
+        found = [in_code(module, "_hotfix_production_detail")(who, "이영희", answered_revision=answered, changed=changed, note=note)
                  for module in (old, new_hotfix)]
         assert found[0] == found[1]

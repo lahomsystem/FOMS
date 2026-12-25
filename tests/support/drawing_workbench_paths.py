@@ -22,12 +22,12 @@ _CODE = {
     "list_orders_module": (_PAGE, f"{_QUERIES}.list_page"),
     "handover_badge_fields": ("foms.web.drawing.workbench_handover_badge:handover_badge_fields",
                               f"{_NEW}.handover_badge:handover_badge_fields"),
-    "_build_drawing_turn": (f"{_PAGE}:_build_drawing_turn", f"{_TURN}:_build_drawing_turn"),
+    "_build_drawing_turn": (f"{_PAGE}:_build_drawing_turn", f"{_TURN}:build_drawing_turn"),
     "_row_queue_scope": (f"{_PAGE}:_row_queue_scope", f"{_NEW}.list_rows:_row_queue_scope"),
-    "_row_latest_fields": (f"{_PAGE}:_row_latest_fields", f"{_NEW}.list_row_events:_row_latest_fields"),
-    **{name: (f"{_PAGE}:{name}", f"{_NEW}.list_status:{name}")
+    "_row_latest_fields": (f"{_PAGE}:_row_latest_fields", f"{_NEW}.list_row_events:row_latest_fields"),
+    **{name: (f"{_PAGE}:{name}", f"{_NEW}.list_status:{name.lstrip('_')}")
        for name in ("_drawing_row_status_label", "_drawing_wizard_has_saved_work", "_workbench_bucket")},
-    **{name: (f"{_PAGE}:{name}", f"{_NEW}.list_filter:{name}")
+    **{name: (f"{_PAGE}:{name}", f"{_NEW}.list_filter:{name.lstrip('_')}")
        for name in ("HANDOVER_WAIT_STATUS", "WORKBENCH_OPEN_BUCKETS", "_filter_workbench_rows", "_workbench_row_in_queue",
                     "_workbench_stats")},
     **{name: (f"{_BOARD}:{name}", f"{_NEW}.board:{name}")

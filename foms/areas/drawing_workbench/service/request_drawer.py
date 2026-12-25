@@ -7,9 +7,9 @@ from typing import Any
 
 from foms.areas.drawing_workbench.queries.request_drawer import (
     MAX_NOTES,
-    _drawing_team_ids,
-    _notes,
-    _orders,
+    drawing_team_ids,
+    load_notes,
+    load_orders,
     team_note_rows,
 )
 from foms.areas.drawing_workbench.service import request_drawer_as as as_rows
@@ -99,8 +99,8 @@ def drawer_data(db: Any, user: Any) -> dict[str, Any]:
     도면팀이 아닌 관리자는 받은 도면 알림이 없어 서랍이 늘 비었다 — 도면팀이 받은 알림을 대신 보인다(watch=True).
     """
     watch = not is_drawing_team_member(user)
-    notes = _team_notes(db, _drawing_team_ids(db), int(user.id)) if watch else _notes(db, int(user.id), rows.TYPES)
-    orders = _orders(db, {int(n["order_id"]) for n in notes if n["order_id"] is not None}, rows.SD_PIECES)
+    notes = _team_notes(db, drawing_team_ids(db), int(user.id)) if watch else load_notes(db, int(user.id), rows.TYPES)
+    orders = load_orders(db, {int(n["order_id"]) for n in notes if n["order_id"] is not None}, rows.SD_PIECES)
 
     def _open_url(note: dict[str, Any]) -> str:
         return mark_alert_entry(open_target(note["_note"], {}, user, phone=False).url)  # 바깥 주소는 같은 사이트 주소로 바꾼다
@@ -145,7 +145,7 @@ def dismiss(db: Any, user: Any, note_ids: set[int]) -> int:
         allowed = {nid for (nid,) in db.query(NotificationUserState.notification_id).join(
             Notification, Notification.id == NotificationUserState.notification_id).filter(
             NotificationUserState.notification_id.in_(note_ids),
-            NotificationUserState.user_id.in_(_drawing_team_ids(db)),
+            NotificationUserState.user_id.in_(drawing_team_ids(db)),
             Notification.notification_type.in_(rows.TYPES)).distinct()}
     for nid in sorted(allowed):
         state = states.get(nid)

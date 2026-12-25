@@ -11,7 +11,8 @@ from typing import Any
 import pytest
 
 from db import db_session
-from foms.areas.drawing_agent.service import digest as new, note_page as new_page
+from foms.areas.drawing_agent.service import digest as new
+from foms.areas.drawing_agent.service import note_page as new_page
 from foms.services import drawing_agent_digest as old
 from foms.web.drawing import agent_note as old_page
 from tests.areas.drawing_agent import world

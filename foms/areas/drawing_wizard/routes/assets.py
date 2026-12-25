@@ -13,17 +13,17 @@ from werkzeug.datastructures import FileStorage
 from foms.areas.drawing_as.service.drawing import sheet_png_block_reason
 from foms.areas.drawing_handoff.service.assignee_write import maybe_auto_assign_wizard_saver
 from foms.areas.drawing_wizard.queries.assets import measure_photo
-from foms.areas.drawing_wizard.queries.common import _load_order
-from foms.areas.drawing_wizard.routes.common import _audit_auto_assign, _audit_wizard
-from foms.areas.drawing_wizard.routes.pending import _saver
-from foms.areas.drawing_wizard.routes.state import _MSG_FORBIDDEN, _MSG_NOT_FOUND
+from foms.areas.drawing_wizard.queries.common import load_order
+from foms.areas.drawing_wizard.routes.common import audit_auto_assign, audit_wizard
+from foms.areas.drawing_wizard.routes.pending import saver_or_refusal
+from foms.areas.drawing_wizard.routes.state import MSG_FORBIDDEN, MSG_NOT_FOUND
 from foms.areas.drawing_wizard.service.assets import SheetLabel, put_pending, sheet_label
 from foms.areas.drawing_wizard.service.common import (
-    _can_save_wizard,
-    _invalidate_after_auto_assign,
-    _load_structured_data,
-    _lock_active_order,
-    _write_structured,
+    can_save_wizard,
+    invalidate_after_auto_assign,
+    load_structured_data,
+    lock_active_order,
+    write_structured,
 )
 from foms.areas.drawing_wizard.service.image_margin_trim import TrimResult, trim_uniform_margins
 from foms.core.auth import login_required
@@ -111,8 +111,8 @@ def _asset_data(key: str, filename: str) -> dict[str, Any]:
 def api_post_drawing_wizard_asset(order_id: int) -> Response | Answer:
     """시트에 놓을 그림을 저장소에 올리고 그 자리를 준다. 주문의 첨부 목록에는 넣지 않는다."""
     try:
-        order = _load_order(get_db(), order_id)
-        _user, refused = _saver(order)
+        order = load_order(get_db(), order_id)
+        _user, refused = saver_or_refusal(order)
         if refused:
             return refused
         file, refused = _picked_file(_ALLOWED_ASSET_EXTENSIONS, '이미지 파일만 업로드할 수 있습니다.')
@@ -132,7 +132,7 @@ def api_post_drawing_wizard_asset(order_id: int) -> Response | Answer:
             audit_extra["trimmed"] = (f"{trimmed.original_width}x{trimmed.original_height}"
                                       f"->{trimmed.width}x{trimmed.height}")
             data.update(width=trimmed.width, height=trimmed.height)
-        _audit_wizard(order, "DRAWING_WIZARD_ASSET_ADDED", note=file.filename,
+        audit_wizard(order, "DRAWING_WIZARD_ASSET_ADDED", note=file.filename,
                       extra=audit_extra, auto_commit=True)
         return jsonify({'success': True, 'data': data})
     except Exception as e:
@@ -173,7 +173,7 @@ def api_post_drawing_wizard_import_attachment(order_id: int) -> Response | Answe
     db = None
     try:
         db = get_db()
-        _user, refused = _saver(_load_order(db, order_id))
+        _user, refused = saver_or_refusal(load_order(db, order_id))
         return refused or _copy_measure_photo(db, order_id)
     except Exception as e:
         _undo(db, "import-attachment")
@@ -192,17 +192,17 @@ def _delete_file(storage: Any, key: str, what: str) -> None:
 def _write_sheet(db: Session, order: Order, user: User, sheet: SheetLabel, key: str,
                  filename: str) -> tuple[dict | None, list[str]]:
     """잠근 주문에 시트의 임시본을 적고 커밋한다. ``(자동으로 정한 담당, 지워도 되는 옛 그림의 자리)`` 를 준다."""
-    sd = _load_structured_data(order)
+    sd = load_structured_data(order)
     stale = put_pending(db, order.id, sd, sheet, key, filename)
     # 담당이 없는 주문을 도면팀이 저장하면 그 사람을 담당으로 정한다. 임시본과 함께 저장된다.
     auto_assigned = maybe_auto_assign_wizard_saver(db, order.id, sd, user)
-    _write_structured(db, order.id, user.id, DRAWING_WIZARD_SHEET_PNG_POLICY_ID,
+    write_structured(db, order.id, user.id, DRAWING_WIZARD_SHEET_PNG_POLICY_ID,
                       {'sheet_id': sheet.sheet_id, 'key': key}, sd)
-    _audit_wizard(order, "DRAWING_WIZARD_SHEET_SAVED", note=sheet.name,
+    audit_wizard(order, "DRAWING_WIZARD_SHEET_SAVED", note=sheet.name,
                   extra={"sheet_name": sheet.name, "storage_key": key})
-    _audit_auto_assign(order, auto_assigned)
+    audit_auto_assign(order, auto_assigned)
     db.commit()
-    _invalidate_after_auto_assign(auto_assigned)
+    invalidate_after_auto_assign(auto_assigned)
     return auto_assigned, stale
 
 
@@ -218,11 +218,11 @@ def _save_sheet(db: Session, order_id: int, user: User, file: FileStorage, sheet
         return _refuse('파일 업로드에 실패했습니다.', 500)
     key = result.get('key')
 
-    order = _lock_active_order(db, order_id)
-    if order is None or not _can_save_wizard(user, order):
+    order = lock_active_order(db, order_id)
+    if order is None or not can_save_wizard(user, order):
         db.rollback()
         _delete_file(storage, key, "orphan upload")
-        return _refuse(_MSG_NOT_FOUND, 404) if order is None else _refuse(_MSG_FORBIDDEN, 403)
+        return _refuse(MSG_NOT_FOUND, 404) if order is None else _refuse(MSG_FORBIDDEN, 403)
 
     auto_assigned, stale = _write_sheet(db, order, user, sheet, key, file.filename)
     for stale_key in stale:
@@ -241,8 +241,8 @@ def api_post_drawing_wizard_sheet_png(order_id: int) -> Response | Answer:
     db = None
     try:
         db = get_db()
-        order = _load_order(db, order_id)
-        user, refused = _saver(order)
+        order = load_order(db, order_id)
+        user, refused = saver_or_refusal(order)
         if refused:
             return refused
         file, refused = _picked_file(('.png',), 'PNG 파일만 저장할 수 있습니다.')
@@ -250,7 +250,7 @@ def api_post_drawing_wizard_sheet_png(order_id: int) -> Response | Answer:
             return refused
         sheet = sheet_label(*(request.form.get(name) for name in ('sheet_id', 'sheet_name', 'sig')))
         # 시공이 끝난 주문의 원래 도면은 저장하지 않는다.
-        blocked = sheet_png_block_reason(order, _load_structured_data(order), sheet.sheet_id)
+        blocked = sheet_png_block_reason(order, load_structured_data(order), sheet.sheet_id)
         if blocked:
             return jsonify({'success': False, 'error': 'SHEET_LOCKED', 'message': blocked}), 409
         return _save_sheet(db, order_id, user, file, sheet)
@@ -276,8 +276,8 @@ def api_get_drawing_wizard_asset_raw(order_id: int) -> Response | Answer:
     if not key.startswith(f'orders/{order_id}/drawing_wizard/'):
         return _refuse('이미지 참조 키 경로가 올바르지 않습니다.', 400)
 
-    if not _load_order(get_db(), order_id):
-        return _refuse(_MSG_NOT_FOUND, 404)
+    if not load_order(get_db(), order_id):
+        return _refuse(MSG_NOT_FOUND, 404)
     data = get_storage().read_file_bytes(key)
     if data is None:
         return _refuse('파일을 찾을 수 없습니다.', 404)

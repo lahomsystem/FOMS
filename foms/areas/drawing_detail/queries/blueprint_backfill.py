@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, load_only
 from models import Order
 
 
-def _legacy_orders(session: Session) -> list[Order]:
+def legacy_orders(session: Session) -> list[Order]:
     """blueprint_image_url 이 비어있지 않은 order 를 조회한다(backfill 대상).
 
     **필요한 컬럼만 SELECT 한다**(``load_only``). 이 함수는 alembic 리비전

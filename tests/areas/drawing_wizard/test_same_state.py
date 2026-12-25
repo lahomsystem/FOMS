@@ -29,6 +29,8 @@ from tests.support.session_login import login_user
 
 from foms.areas.drawing_wizard.routes import state as new  # isort: skip
 from foms.areas.drawing_wizard.service import common as new_common  # isort: skip
+from tests.support.drawing_new_names import in_code, name_in
+
 from foms.areas.drawing_wizard.service import state as new_state  # isort: skip
 
 # 물을 때마다 달라지는 헤더. 걸린 시간을 적는 것은 컴퓨터가 바쁘면 옛것끼리도 다르다.
@@ -371,13 +373,13 @@ def test_commit_fails(ask: Any, monkeypatch: pytest.MonkeyPatch, rollback_fails:
     if rollback_fails:
         wrap("rollback", "되돌리기도 멎음")
     for module in (old, new):
-        real = module._audit_auto_assign
+        real = in_code(module, "_audit_auto_assign")
 
         def last(*args: Any, real: Any = real) -> None:
             real(*args)
             broken["on"] = True
 
-        monkeypatch.setattr(module, "_audit_auto_assign", last)
+        monkeypatch.setattr(module, name_in(module, "_audit_auto_assign"), last)
     status, seen = ask("PUT", oid, person, json=_body(base=STAMP))
     assert (status, json.loads(seen["given"][1])["message"]) == (500, "오류 발생: 커밋이 멎음")
     assert _doc(seen, oid) == _with(STORED) and not seen["freed"]
@@ -404,5 +406,5 @@ def test_reads_the_latest_after_locking(ask: Any, monkeypatch: pytest.MonkeyPatc
 
 def test_words_and_names_are_kept() -> None:
     for name in ("_MSG_NOT_FOUND", "_MSG_FORBIDDEN", "_MSG_STATE_VANISHED", "DRAWING_WIZARD_PUT_POLICY_ID"):
-        assert getattr(new, name) == getattr(old, name)
+        assert in_code(new, name) == getattr(old, name)
     assert new_state._CLIENT_OWNED_STATE_KEYS == old._CLIENT_OWNED_STATE_KEYS

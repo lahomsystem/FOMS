@@ -11,8 +11,12 @@ import pytest
 from sqlalchemy import event
 
 from db import db_session
-from foms.areas.drawing_agent.service import account as new_account, digest as new_digest, notes as new_notes
-from foms.services import drawing_agent_account as old_account, drawing_agent_digest as old_digest, drawing_agent_notes as old_notes
+from foms.areas.drawing_agent.service import account as new_account
+from foms.areas.drawing_agent.service import digest as new_digest
+from foms.areas.drawing_agent.service import notes as new_notes
+from foms.services import drawing_agent_account as old_account
+from foms.services import drawing_agent_digest as old_digest
+from foms.services import drawing_agent_notes as old_notes
 from tests.areas.drawing_agent import world
 from tests.areas.drawing_agent.world import NOW
 

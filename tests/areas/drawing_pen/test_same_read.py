@@ -29,6 +29,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     sd_of,
     team,
 )
+from tests.support.drawing_new_names import in_code
 
 SIDES = [(old_routes, old_save), (new_routes, new_save)]
 RULES = [old_routes, new_rules]
@@ -88,7 +89,7 @@ def test_saved_or_not_is_the_same(app, monkeypatch, order, new_key, state, rolle
             logs: list[str] = []
             monkeypatch.setattr(rules, "log_handled_exception", logs.append)
             db = _Session(order)
-            seen.append([rules._saved_state(db, 7, new_key), db.asked, db.rolled, logs])
+            seen.append([in_code(rules, "_saved_state")(db, 7, new_key), db.asked, db.rolled, logs])
     assert seen[1] == seen[0]
     assert seen[1][0][0] == state and seen[1][2] == rolled
     assert bool(seen[1][3]) == (state == "unknown")

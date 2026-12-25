@@ -6,10 +6,10 @@ from typing import Any, Optional
 from flask import Response, jsonify, request, session
 from sqlalchemy.orm import Session
 
-from foms.areas.drawing_wizard.queries.common import _load_order
+from foms.areas.drawing_wizard.queries.common import load_order
 from foms.areas.drawing_wizard.queries.part_memory import save_items
 from foms.areas.drawing_wizard.queries.presets import WIZ_PRESET_POLICY_ID, current_presets_version
-from foms.areas.drawing_wizard.routes.state import _MSG_FORBIDDEN, _MSG_NOT_FOUND
+from foms.areas.drawing_wizard.routes.state import MSG_FORBIDDEN, MSG_NOT_FOUND
 from foms.areas.drawing_wizard.service import part_memory
 from foms.areas.drawing_wizard.service.bom_rules import (
     BOM_RULES_POLICY_ID,
@@ -20,9 +20,9 @@ from foms.areas.drawing_wizard.service.bom_rules import (
 from foms.areas.drawing_wizard.service.bom_rules import (
     DEFAULT_RULES as BOM_DEFAULT_RULES,
 )
-from foms.areas.drawing_wizard.service.common import _can_save_wizard
+from foms.areas.drawing_wizard.service.common import can_save_wizard
 from foms.areas.drawing_wizard.service.presets import WizardPresetError, load_wizard_presets, update_wizard_presets
-from foms.areas.drawing_wizard.service.validate import _PART_HEAD_RE, _PART_LABELS
+from foms.areas.drawing_wizard.service.validate import PART_HEAD_RE, PART_LABELS
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
@@ -186,12 +186,12 @@ _PART_MEMORY_MAX_BODY = 128 * 1024
 def _part_memory_guard(order_id: int) -> tuple[tuple[Session, User, dict, dict] | None, Answer | None]:
     """주문 · 권한 · 보낸 크기를 확인한다. ``((db, 지금 사용자, 설정, 보낸 값), None)`` 이나 ``(None, 거절 답)`` 을 준다."""
     db = get_db()
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
-        return None, _fail(_MSG_NOT_FOUND, 404)
+        return None, _fail(MSG_NOT_FOUND, 404)
     current_user = get_user_by_id(session.get('user_id'))
-    if not _can_save_wizard(current_user, order):
-        return None, _fail(_MSG_FORBIDDEN, 403)
+    if not can_save_wizard(current_user, order):
+        return None, _fail(MSG_FORBIDDEN, 403)
     if (request.content_length or 0) > _PART_MEMORY_MAX_BODY:
         return None, _fail('한 번에 보낼 수 있는 크기를 넘었습니다.', 413)
     data = request.get_json(silent=True)
@@ -212,7 +212,7 @@ def api_post_drawing_wizard_part_memory(order_id: int) -> Response | Answer:
     if not policy['store']:
         return jsonify({'success': True, 'data': {'enabled': False, 'saved': 0, 'missing': []}, 'error': None})
     try:
-        rows = part_memory.parse_items(order_id, data.get('items'), labels=_PART_LABELS, head_re=_PART_HEAD_RE)
+        rows = part_memory.parse_items(order_id, data.get('items'), labels=PART_LABELS, head_re=PART_HEAD_RE)
         result = save_items(db, order_id, getattr(current_user, 'id', None), rows)
         db.commit()
     except part_memory.PartMemoryError as err:
@@ -241,10 +241,10 @@ def api_post_drawing_wizard_part_memory_match(order_id: int) -> Response | Answe
         return jsonify({'success': True, 'data': {'enabled': False}, 'error': None})
     try:
         if mode == 'follow':
-            items = part_memory.parse_follow_items(data.get('items'), labels=_PART_LABELS)
+            items = part_memory.parse_follow_items(data.get('items'), labels=PART_LABELS)
             result = {'enabled': True, 'items': part_memory.follow(db, order_id, items, policy)}
         else:
-            req = part_memory.parse_spread(order_id, data, labels=_PART_LABELS)
+            req = part_memory.parse_spread(order_id, data, labels=PART_LABELS)
             result = {'enabled': True, 'ids': part_memory.spread(db, order_id, req, policy)}
     except part_memory.PartMemoryError as err:
         return _fail(str(err), 400)

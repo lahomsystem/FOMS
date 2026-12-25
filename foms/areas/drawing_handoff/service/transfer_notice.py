@@ -8,7 +8,7 @@ from typing import Any
 
 from foms.areas.drawing_base.service.notice_target import drawing_notice_target
 from foms.areas.drawing_handoff.queries.transfer import Target, add_transfer_notice
-from foms.areas.drawing_handoff.service.transfer_hotfix import _hotfix_production_detail
+from foms.areas.drawing_handoff.service.transfer_hotfix import hotfix_production_detail
 from foms.areas.drawing_handoff.service.transfer_job import TransferJob
 from foms.areas.drawing_handoff.service.transfer_plan import changed_detail
 from foms.services.auth.partner_scope import is_partner_sd
@@ -68,7 +68,7 @@ def _alert_factory(job: TransferJob) -> tuple[list[Notification] | None, bool]:
         if job.hotfix:
             floor_alarm.note(job.db, "drawing_replaced", job.order_id, job.user, **floor_alarm.replaced_material(
                 job.old_files, job.plan.updated_files, job.fix_result))
-            detail = _hotfix_production_detail(
+            detail = hotfix_production_detail(
                 job.user, job.user_name, answered_revision=job.status == 'RETURNED', changed=job.changed, note=job.ask.note)
             # 생산팀이 모두 알아야 해서 앞 알림과 합치지 않는다. 그래야 폰 알림이 늘 간다.
             return apply_production_change_alert(

@@ -21,6 +21,8 @@ from tests.areas.drawing_wizard.test_same_state import ADMIN, AS_ORDER, DRAFTER,
 from foms.areas.drawing_wizard.routes import assets as new  # isort: skip
 from foms.areas.drawing_wizard.routes import pending as new_pending  # isort: skip
 from foms.areas.drawing_wizard.service import assets as new_rules  # isort: skip
+from tests.support.drawing_new_names import name_in
+
 from foms.areas.drawing_wizard.service import common as new_common  # isort: skip
 
 ASSET, IMPORT, SHEET, RAW = ("asset", "import-attachment", "sheet-png", "asset-raw")
@@ -224,7 +226,7 @@ def test_asset_audit_fails(ask: Any, monkeypatch: pytest.MonkeyPatch) -> None:
         raise RuntimeError("기록 멎음")
 
     for module in (old, new):
-        monkeypatch.setattr(module, "_audit_wizard", broken)
+        monkeypatch.setattr(module, name_in(module, "_audit_wizard"), broken)
     status, seen = _send(ask, ASSET, world.order(WHOLE))
     assert (status, said(seen)["message"]) == (500, "오류 발생: 기록 멎음")
 
@@ -411,7 +413,7 @@ def test_lost_while_uploading(ask: Any, monkeypatch: pytest.MonkeyPatch, lost: s
         ask.storage.while_uploading = remove
     else:
         for module in (old, new, new_pending):
-            monkeypatch.setattr(module, "_can_save_wizard", lambda *_: asked.append(1) or len(asked) == 1)
+            monkeypatch.setattr(module, name_in(module, "_can_save_wizard"), lambda *_: asked.append(1) or len(asked) == 1)
     status, seen = _send(ask, SHEET, oid)
     assert (status, said(seen)["message"]) == ((404, old._MSG_NOT_FOUND) if lost == "주문" else (403, old._MSG_FORBIDDEN))
     delete, = [i for i, step in enumerate(seen["steps"]) if step[0] == "지움"]

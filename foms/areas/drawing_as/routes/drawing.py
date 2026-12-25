@@ -28,7 +28,7 @@ from foms.areas.drawing_as.service.drawing import (
 )
 from foms.areas.drawing_as.service.drawing_notify import notify_as_drawing
 from foms.areas.drawing_as.service.drawing_run import Refusal, run_command, run_transfer
-from foms.areas.drawing_as.service.drawing_steps import _actor, _now, _open_as_view
+from foms.areas.drawing_as.service.drawing_steps import actor_of, now_text, open_as_view
 from foms.areas.drawing_as.service.drawing_views import status_view as as_drawing_status_view
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import is_partner_user
@@ -44,33 +44,33 @@ DRAWING_POLICY_ID = "DRAWING_TEAM"
 CONFIRM_POLICY_ID = "ERP_EDIT"
 
 
-def _fail(message: str, status: int, code: str | None = None):
+def fail_answer(message: str, status: int, code: str | None = None):
     body: dict = {"success": False, "data": None, "error": message}
     if code:
         body["code"] = code
     return jsonify(body), status
 
 
-def _guard(policy_id: str):
+def guard_command(policy_id: str):
     """로그인 · 정책 판정. 통과면 ``(user, None)``, 아니면 ``(None, 응답)``."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return None, _fail("로그인이 필요해요.", 401, "AUTH_REQUIRED")
+        return None, fail_answer("로그인이 필요해요.", 401, "AUTH_REQUIRED")
     decision = evaluate_policy(POLICY_REGISTRY[policy_id], user)
     if not decision.allowed:
-        return None, _fail(decision.reason, decision.status, decision.code)
+        return None, fail_answer(decision.reason, decision.status, decision.code)
     return user, None
 
 
-def _load_order(db, order_id: int):
+def load_order(db, order_id: int):
     """AS 도면을 다룰 수 있는 주문을 읽는다. 아니면 ``(None, 응답)``."""
     order = whole_order(db, order_id)
     if (order is None or order.status == "DELETED" or order.deleted_at is not None
             or not getattr(order, "is_erp_order", False)):
-        return None, _fail("주문을 찾을 수 없어요.", 404, "NOT_FOUND")
+        return None, fail_answer("주문을 찾을 수 없어요.", 404, "NOT_FOUND")
     if getattr(order, "partner_org_id", None):
         # 협력사 주문은 담당 · 명세서 흐름이 따로 있어 1차 범위 밖이다.
-        return None, _fail("협력사 주문은 아직 AS 도면을 쓸 수 없어요.", 409, "PARTNER_ORDER")
+        return None, fail_answer("협력사 주문은 아직 AS 도면을 쓸 수 없어요.", 409, "PARTNER_ORDER")
     return order, None
 
 
@@ -81,10 +81,10 @@ def _headers() -> dict[str, str | None]:
 
 def _answered(result: dict | None, refusal: Refusal | None):
     """service 가 돌려준 거절을 오류 응답으로 바꾼다."""
-    return (result, None) if refusal is None else (None, _fail(refusal.message, refusal.status, refusal.code))
+    return (result, None) if refusal is None else (None, fail_answer(refusal.message, refusal.status, refusal.code))
 
 
-def _run(order_id: int, user: Any, command: str, body: dict,
+def run_answered(order_id: int, user: Any, command: str, body: dict,
          apply: Callable[[Any, Order, dict], dict]):
     """명령 하나를 저장한다. ``(결과 dict, None)`` 또는 ``(None, 오류 응답)``."""
     return _answered(*run_command(order_id, user, command, body, apply, **_headers()))
@@ -94,11 +94,11 @@ def api_as_drawing_get(order_id: int):
     """지금 차수와 지난 차수, 시작할 수 있는지를 돌려준다."""
     user = getattr(g, "current_user", None)
     if user is None:
-        return _fail("로그인이 필요해요.", 401, "AUTH_REQUIRED")
+        return fail_answer("로그인이 필요해요.", 401, "AUTH_REQUIRED")
     if is_partner_user(user):
-        return _fail("볼 수 없는 주문이에요.", 403, "FORBIDDEN")
+        return fail_answer("볼 수 없는 주문이에요.", 403, "FORBIDDEN")
     db = get_db()
-    order, err = _load_order(db, order_id)
+    order, err = load_order(db, order_id)
     if err:
         return err
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
@@ -120,7 +120,7 @@ def api_as_drawing_get(order_id: int):
         "as_stage": as_stage,
         "can_start": bool(as_stage and cur is None),
         "can_review": bool(review_ok and cur is not None and cur.get("status") == "TRANSFERRED"),
-        "open_as": _open_as_view(sd),
+        "open_as": open_as_view(sd),
         "current": _view(cur),
         "rounds": [_view(r) for r in rounds(sd)],
         "workbench_url": f"/erp/drawing-workbench/{order_id}",
@@ -133,7 +133,7 @@ def _register_and_start(order_id: int, user: Any, payload: dict, memo: str):
     reg = payload.get("as_register") if isinstance(payload.get("as_register"), dict) else {}
     content = str(reg.get("content") or "").strip()
     if not content:
-        return _fail("이 주문은 AS 접수가 없어요. AS 내용을 적어 주세요.", 400, "AS_CONTENT_REQUIRED")
+        return fail_answer("이 주문은 AS 접수가 없어요. AS 내용을 적어 주세요.", 400, "AS_CONTENT_REQUIRED")
     resp = make_response(register_as_from_payload(
         order_id,
         {"as_content": content, "source_screen": "drawing_workbench", "billing_type": "free"},
@@ -143,10 +143,10 @@ def _register_and_start(order_id: int, user: Any, payload: dict, memo: str):
     ))
     body = resp.get_json(silent=True) or {}
     if resp.status_code >= 400 or not body.get("success"):
-        return _fail(body.get("message") or "AS 접수를 하지 못했어요.",
+        return fail_answer(body.get("message") or "AS 접수를 하지 못했어요.",
                      resp.status_code if resp.status_code >= 400 else 409, "AS_REGISTER_FAILED")
     if body.get("as_drawing") != "opened":
-        return _fail("AS 접수는 됐지만 AS 도면을 시작하지 못했어요. 다시 눌러 주세요.", 409,
+        return fail_answer("AS 접수는 됐지만 AS 도면을 시작하지 못했어요. 다시 눌러 주세요.", 409,
                      "AS_DRAWING_NOT_OPENED")
     return jsonify({"success": True, "error": None, "data": {
         "registered_as": True,
@@ -164,33 +164,33 @@ def api_as_drawing_start(order_id: int):
     지금 AS 접수 본체(``register_as_from_payload``)를 그대로 불러 같은 mutation 안에서 차수를 연다.
     채널톡 접수(AS PUSH)는 화면이 이 응답 뒤에 따로 부른다.
     """
-    user, err = _guard(DRAWING_POLICY_ID)
+    user, err = guard_command(DRAWING_POLICY_ID)
     if err:
         return err
     db = get_db()
-    order, err = _load_order(db, order_id)
+    order, err = load_order(db, order_id)
     if err:
         return err
     if not is_as_drawing_stage(order):
-        return _fail("시공이 끝난 주문에서만 AS 도면을 시작할 수 있어요.", 409, "NOT_AS_STAGE")
+        return fail_answer("시공이 끝난 주문에서만 AS 도면을 시작할 수 있어요.", 409, "NOT_AS_STAGE")
     payload = request.get_json(silent=True) or {}
     memo = str(payload.get("memo") or "").strip()[:500]
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if current_round(sd) is not None:
-        return _fail("이미 그리고 있는 AS 도면이 있어요.", 409, "AS_DRAWING_OPEN")
+        return fail_answer("이미 그리고 있는 AS 도면이 있어요.", 409, "AS_DRAWING_OPEN")
 
     if open_as_cycle_id(sd) is None:
         return _register_and_start(order_id, user, payload, memo)
 
-    actor_id, actor_name = _actor(user)
+    actor_id, actor_name = actor_of(user)
 
     def _apply(sess, locked_order, locked_sd):
         cycle_id = open_as_cycle_id(locked_sd)
         rnd = open_round(locked_sd, source=SOURCE_DRAWING_FIRST, status=STATUS_IN_PROGRESS, memo=memo,
-                         actor_id=actor_id, actor_name=actor_name, now_iso=_now(), cycle_id=cycle_id)
+                         actor_id=actor_id, actor_name=actor_name, now_iso=now_text(), cycle_id=cycle_id)
         return {"round": round_view(locked_sd, rnd)}
 
-    result, err = _run(order_id, user, "start", {"memo": memo}, _apply)
+    result, err = run_answered(order_id, user, "start", {"memo": memo}, _apply)
     if err:
         return err
     return jsonify({"success": True, "error": None, "data": {"registered_as": False, **result}})
@@ -198,12 +198,12 @@ def api_as_drawing_start(order_id: int):
 
 def _add_request(user: Any, memo: str, sess, locked_order: Order, locked_sd: dict) -> dict:
     """잠근 주문에 부탁 차수와 AS 기록 한 줄을 더하고 도면 담당에게 알린다."""
-    actor_id, actor_name = _actor(user)
+    actor_id, actor_name = actor_of(user)
     cycle_id = open_as_cycle_id(locked_sd)
     if cycle_id is None:  # 잠그기 전 사이에 AS 가 닫혔다
         raise ASDrawingError("AS_NOT_OPEN", "AS 접수부터 해 주세요.")
     rnd = open_round(locked_sd, source=SOURCE_AS_REQUEST, status=STATUS_WAITING, memo=memo,
-                     actor_id=actor_id, actor_name=actor_name, now_iso=_now(), cycle_id=cycle_id)
+                     actor_id=actor_id, actor_name=actor_name, now_iso=now_text(), cycle_id=cycle_id)
     no = round_no(locked_sd, rnd)
     # AS 기록 한 줄 — AS 화면 회차 기록 · 주문 화면 AS 기록에 부탁이 남고, 사진 · 동영상이 이 줄에 묶인다.
     head = f"도면팀에 도면 부탁 (AS 도면 {no}차)"
@@ -225,25 +225,25 @@ def api_as_drawing_request(order_id: int):
     남긴다. 화면은 사진 · 동영상을 지금 AS 기록 첨부와 같은 길(``category='as'`` + ``as_log_id``)로 그 줄에 묶는다.
     응답 ``state``(``{title, words}``)로 칸 글자를, ``request_log_id`` 로 첨부 묶음을 정한다.
     """
-    user, err = _guard(CONFIRM_POLICY_ID)
+    user, err = guard_command(CONFIRM_POLICY_ID)
     if err:
         return err
     db = get_db()
-    order, err = _load_order(db, order_id)
+    order, err = load_order(db, order_id)
     if err:
         return err
     if not is_as_drawing_stage(order):
-        return _fail("시공이 끝난 주문에서만 부탁할 수 있어요.", 409, "NOT_AS_STAGE")
+        return fail_answer("시공이 끝난 주문에서만 부탁할 수 있어요.", 409, "NOT_AS_STAGE")
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if current_round(sd) is not None:
         # 다른 사람이 먼저 부탁했거나 도면팀이 시작했다 — 화면이 칸 글자를 지금 상태로 맞추게 state 를 싣는다.
         return jsonify({"success": False, "error": "도면팀이 이미 그리고 있어요.", "code": "AS_DRAWING_OPEN",
                         "data": {"state": as_drawing_status_view(sd)}}), 409
     if open_as_cycle_id(sd) is None:
-        return _fail("AS 접수부터 해 주세요.", 409, "AS_NOT_OPEN")
+        return fail_answer("AS 접수부터 해 주세요.", 409, "AS_NOT_OPEN")
     payload = request.get_json(silent=True) or {}
     memo = str(payload.get("memo") or "").strip()[:2000]
-    result, err = _run(order_id, user, "request", {"memo": memo},
+    result, err = run_answered(order_id, user, "request", {"memo": memo},
                        partial(_add_request, user, memo))
     if err:
         return err
@@ -263,11 +263,11 @@ def run_as_transfer(order_id: int, user: Any, note: str = ""):
 
 def api_as_drawing_transfer(order_id: int):
     """이번 차수 AS 시트의 대기함 그림과 올린 파일을 차수 파일로 보낸다. 영업 담당 · CS 팀에 알린다."""
-    user, err = _guard(DRAWING_POLICY_ID)
+    user, err = guard_command(DRAWING_POLICY_ID)
     if err:
         return err
     db = get_db()
-    order, err = _load_order(db, order_id)
+    order, err = load_order(db, order_id)
     if err:
         return err
     payload = request.get_json(silent=True) or {}
@@ -279,23 +279,23 @@ def api_as_drawing_transfer(order_id: int):
 
 def api_as_drawing_confirm(order_id: int):
     """영업 담당 · AS 담당 중 한 명이 확인하면 끝난다."""
-    user, err = _guard(CONFIRM_POLICY_ID)
+    user, err = guard_command(CONFIRM_POLICY_ID)
     if err:
         return err
     db = get_db()
-    order, err = _load_order(db, order_id)
+    order, err = load_order(db, order_id)
     if err:
         return err
-    actor_id, actor_name = _actor(user)
+    actor_id, actor_name = actor_of(user)
 
     def _apply(sess, locked_order, sd):
-        rnd = confirm_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=_now())
+        rnd = confirm_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=now_text())
         locked_order.structured_data = sd
         notify_as_drawing(sess, locked_order, "confirm", round_no=round_no(sd, rnd), actor=user,
                           opener_id=rnd.get("opened_by"))
         return {"round": round_view(sd, rnd)}
 
-    result, err = _run(order_id, user, "confirm", {}, _apply)
+    result, err = run_answered(order_id, user, "confirm", {}, _apply)
     if err:
         return err
     return jsonify({"success": True, "error": None, "data": result})
@@ -303,10 +303,10 @@ def api_as_drawing_confirm(order_id: int):
 
 def _ready_with_reason(policy_id: str, order_id: int):
     """권한과 주문을 확인하고 적어 보낸 사유를 읽는다. ``(user, 사유, None)`` 또는 ``(None, "", 오류 응답)``."""
-    user, err = _guard(policy_id)
+    user, err = guard_command(policy_id)
     if err:
         return None, "", err
-    _order, err = _load_order(get_db(), order_id)
+    _order, err = load_order(get_db(), order_id)
     if err:
         return None, "", err
     payload = request.get_json(silent=True) or {}
@@ -318,16 +318,16 @@ def api_as_drawing_request_revision(order_id: int):
     user, reason, err = _ready_with_reason(CONFIRM_POLICY_ID, order_id)
     if err:
         return err
-    actor_id, actor_name = _actor(user)
+    actor_id, actor_name = actor_of(user)
 
     def _apply(sess, locked_order, sd):
-        rnd = request_revision(sd, actor_id=actor_id, actor_name=actor_name, now_iso=_now(), reason=reason)
+        rnd = request_revision(sd, actor_id=actor_id, actor_name=actor_name, now_iso=now_text(), reason=reason)
         locked_order.structured_data = sd
         notices = notify_as_drawing(sess, locked_order, "revision", round_no=round_no(sd, rnd), actor=user,
                                     text=reason, opener_id=rnd.get("opened_by"))
         return {"round": round_view(sd, rnd), "_notices": notices}
 
-    result, err = _run(order_id, user, "request-revision", {"reason": reason}, _apply)
+    result, err = run_answered(order_id, user, "request-revision", {"reason": reason}, _apply)
     if err:
         return err
     return jsonify({"success": True, "error": None, "data": result})
@@ -338,13 +338,13 @@ def api_as_drawing_cancel(order_id: int):
     user, reason, err = _ready_with_reason(DRAWING_POLICY_ID, order_id)
     if err:
         return err
-    actor_id, actor_name = _actor(user)
+    actor_id, actor_name = actor_of(user)
 
     def _apply(sess, locked_order, sd):
-        rnd = cancel_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=_now(), reason=reason)
+        rnd = cancel_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=now_text(), reason=reason)
         return {"round": round_view(sd, rnd)}
 
-    result, err = _run(order_id, user, "cancel", {"reason": reason}, _apply)
+    result, err = run_answered(order_id, user, "cancel", {"reason": reason}, _apply)
     if err:
         return err
     return jsonify({"success": True, "error": None, "data": result})

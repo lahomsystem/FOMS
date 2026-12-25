@@ -17,6 +17,8 @@ from tests.areas.drawing_workbench.list_world import CHANGES, FILES, WIZARD, mad
 
 import foms.areas.drawing_workbench.service.list_filter as filters  # isort: skip
 import foms.areas.drawing_workbench.service.list_row_events as events  # isort: skip
+from tests.support.drawing_new_names import in_code
+
 import foms.areas.drawing_workbench.service.list_rows as new  # isort: skip
 
 pytestmark = pytest.mark.usefixtures("client", "fixed_now")
@@ -35,7 +37,7 @@ def _rows(numbers: list[int], who: Any, *, production: set[int] = frozenset(), s
     """같은 주문으로 옛 줄과 새 줄을 만들어 견주고 새 줄을 준다."""
     def run(code: Any) -> Any:
         orders = [db_session.get(Order, number) for number in numbers]
-        return _answer(lambda: code._build_workbench_rows(
+        return _answer(lambda: in_code(code, "_build_workbench_rows")(
             orders, db=db_session, current_user=who and db_session.get(User, who.id), mine_scope=scope, mobile_v2_active=mobile,
             include_confirmed=confirmed, as_search_clause=search, production_id_set=set(production)))
     return same(lambda: run(old), lambda: run(new))[0]
@@ -142,7 +144,7 @@ def test_buttons(staff: Any, status: str, held: bool, checked: Any) -> None:
 # ---- 최근 일 ---------------------------------------------------------------------------------------------
 def _latest(sd: dict[str, Any], last: Any, history: list[Any], number: Any = 2) -> dict[str, Any]:
     asked = (sd, last, number, history, "메모", True)
-    was, now = (_answer(lambda code=code: code._row_latest_fields(*asked)) for code in (old, events))
+    was, now = (_answer(lambda code=code: in_code(code, "_row_latest_fields")(*asked)) for code in (old, events))
     assert text(now) == text(was)
     return now
 
@@ -192,8 +194,8 @@ def test_latest_request(staff: Any) -> None:
         for more in ({}, {"source": "customer"}, {"note": None}):
             history = [revision(staff.sales, 1), revision(staff.sales, 2, target_drawing_number=number, **more), "깨짐", sent(staff.me, 3)]
             for found in (history, history[2:], []):
-                assert old._latest_request_info(found) == events._latest_request_info(found)
-                assert old._unchecked_revision_request_count(found) == events._unchecked_revision_request_count(found)
+                assert old._latest_request_info(found) == events.latest_request_info(found)
+                assert old._unchecked_revision_request_count(found) == events.unchecked_revision_request_count(found)
 
 
 # ---- 거르기 · 정렬 · 칸 숫자 -------------------------------------------------------------------------------
@@ -228,7 +230,7 @@ def test_filters_alone_and_in_pairs() -> None:
     sizes = []
     for first, second in itertools.combinations_with_replacement(ONE_ASKED, 2):
         asked = {**NONE_ASKED, **first, **second}
-        was, now = ([row["id"] for row in code._filter_workbench_rows(_made_up_rows(), **asked)] for code in (old, filters))
+        was, now = ([row["id"] for row in in_code(code, "_filter_workbench_rows")(_made_up_rows(), **asked)] for code in (old, filters))
         assert now == was, asked
         if first is second:
             sizes.append(len(now))
@@ -242,21 +244,21 @@ def test_sorting(sort_by: str) -> None:
         found = []
         for code in (old, filters):
             rows = _made_up_rows()
-            code._sort_workbench_rows(rows, sort_by, production)
+            in_code(code, "_sort_workbench_rows")(rows, sort_by, production)
             found.append([row["id"] for row in rows])
         assert found[0] == found[1] and len(found[1]) == 62
 
 
 def test_numbers_on_the_tabs() -> None:
     for blob in ({}, {"confirmed_count": "4"}, {"confirmed_count": None}):
-        was, now = (code._workbench_stats(_made_up_rows(), blob, 9) for code in (old, filters))
+        was, now = (in_code(code, "_workbench_stats")(_made_up_rows(), blob, 9) for code in (old, filters))
         assert text(now) == text(was) and now["PRODUCTION"] == 9
     assert all(now[name] for name in now if name != "CONFIRMED")
 
 
 @pytest.mark.parametrize("flags", list(itertools.product((True, False), repeat=8)))
 def test_in_queue(flags: tuple[bool, ...]) -> None:
-    assert filters._workbench_row_in_queue(*flags) is old._workbench_row_in_queue(*flags)
+    assert filters.workbench_row_in_queue(*flags) is old._workbench_row_in_queue(*flags)
 
 
 @pytest.mark.parametrize("stage", ["DRAWING", "도면", "ON_HOLD", "PRODUCTION"])
@@ -278,7 +280,7 @@ def test_filters_look_at_mine_and_at_empty_values() -> None:
     found = []
     for asked in ({"focus_order_id": 1, "mine_only": True}, {"focus_order_id": 2, "mine_only": True}, {"assignee_filter": "x"}, {"q": "X"},
                   {"status_filter": "HANDOVER_WAIT"}):
-        was, now = ([row["id"] for row in code._filter_workbench_rows(lines, **{**NONE_ASKED, **asked})] for code in (old, filters))
+        was, now = ([row["id"] for row in in_code(code, "_filter_workbench_rows")(lines, **{**NONE_ASKED, **asked})] for code in (old, filters))
         assert now == was, asked
         found.append(now)
     assert found == [[1], [], [], [], [1]]
@@ -301,6 +303,6 @@ def test_sent_as_drawing_waits_for_the_sales_owner(staff: Any) -> None:
 def test_tab_of_a_row(status: Any) -> None:
     for nobody, saved in itertools.product((True, False), repeat=2):
         row = {"drawing_status": status, "no_assignee": nobody, "has_saved_work": saved}
-        bucket = filters._workbench_bucket(row)
+        bucket = filters.workbench_bucket(row)
         assert bucket == old._workbench_bucket(row)
         assert bucket == {"returned": "RETURNED", " TRANSFERRED ": "TRANSFERRED"}.get(str(status), bucket)

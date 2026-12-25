@@ -14,7 +14,7 @@ LOOKBACK_DAYS = 45
 MAX_NOTES = 200
 
 
-def _notes(db: Any, user_id: int, types: Collection[str]) -> list[dict[str, Any]]:
+def load_notes(db: Any, user_id: int, types: Collection[str]) -> list[dict[str, Any]]:
     """쿼리 1 — 내 상태 줄 + ``types`` 종류의 알림(보관한 줄도 받는다 — 안 끝난 요청은 남겨야 해서 줄 만들 때 거른다)."""
     since = now_utc_naive() - datetime.timedelta(days=LOOKBACK_DAYS)
     q = (db.query(Notification, NotificationUserState)
@@ -46,14 +46,14 @@ def team_note_rows(db: Any, team_ids: list[int], me_id: int, types: Collection[s
             .all())
 
 
-def _drawing_team_ids(db: Any) -> list[int]:
+def drawing_team_ids(db: Any) -> list[int]:
     """관리자 보기용 쿼리 — 지금 도면팀 사람(활성 · 사내 · STAFF/MANAGER · 도면 능력 팀) id."""
     q = db.query(User).filter(User.is_active.is_(True), User.partner_org_id.is_(None),
                               User.role.in_(("STAFF", "MANAGER")))
     return [int(u.id) for u in q.all() if is_drawing_team_member(u)]
 
 
-def _orders(db: Any, order_ids: set[int], sd_pieces: Iterable[Any]) -> dict[int, dict[str, Any]]:
+def load_orders(db: Any, order_ids: set[int], sd_pieces: Iterable[Any]) -> dict[int, dict[str, Any]]:
     """쿼리 2 — 그 주문들의 칸 몇 개와 JSONB 조각만(주문 기록 통째는 읽지 않는다). 지워진 주문은 뺀다.
 
     ``sd_pieces`` 는 ``request_drawer_rows.SD_PIECES`` 다. 아래에서 그 차례대로 푼다.

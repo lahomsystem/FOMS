@@ -43,7 +43,7 @@ def _may_cancel_transfer(current_user: Any, latest_transfer: Any, can_transfer: 
         return False  # failopen: intentional: 전달한 사람을 알 수 없으면 단추를 감춘다
 
 
-def _detail_button_permissions(
+def detail_button_permissions(
     current_user: Any, order: Any, s_data: dict[str, Any], drawing_status: str, latest_transfer: Any,
 ) -> DetailButtons:
     """상세 화면 단추 권한 판정 — 값만 읽는다."""

@@ -10,7 +10,7 @@ from foms.areas.drawing_handoff.queries.transfer import add_drawing_attachments
 from foms.services.orders.team_labels import team_label
 
 
-def _transfer_target_info(target_team, target_manager_name, target_role) -> str:
+def transfer_target_info(target_team, target_manager_name, target_role) -> str:
     """도면 전달 완료 안내 글의 "[…]에 알림이 전송되었습니다" 칸 — 알림 줄의 받는 쪽과 같게 적는다.
 
     CS 팀이면 팀 이름, 이름만 있으면 "영업팀 - 이름", 영업팀 전체에 이름을 더한 알림(직접 등록 프리랜서)이면
@@ -59,7 +59,7 @@ def _mark_order_push_stale(s_data, old_files, updated_files, now_str):
     s_data['channeltalk_push_drawing'] = marked
 
 
-def _register_transfer_drawing_files(
+def register_transfer_drawing_files(
     db: Session, s_data: dict[str, Any], order_id: int, actor_uid: int | None, *, new_files: list[dict[str, Any]],
     old_files: list[Any], updated_files: list[dict[str, Any]], now_str: str,
 ) -> None:

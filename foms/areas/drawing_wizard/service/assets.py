@@ -6,8 +6,8 @@ from typing import Any, NamedTuple
 from sqlalchemy.orm import Session
 
 from foms.areas.drawing_base.service.key_safety import split_deletable_keys
-from foms.areas.drawing_wizard.service.pending_versions import _clean_pending_sig
-from foms.areas.drawing_wizard.service.validate import _MAX_SHEET_NAME_LEN
+from foms.areas.drawing_wizard.service.pending_versions import clean_pending_sig
+from foms.areas.drawing_wizard.service.validate import MAX_SHEET_NAME_LEN
 from foms.services.datetime_kst import now_kst
 
 
@@ -22,7 +22,7 @@ class SheetLabel(NamedTuple):
 def sheet_label(raw_id: str | None, raw_name: str | None, raw_sig: str | None) -> SheetLabel:
     """화면이 보낸 시트 번호 · 이름 · 지문을 저장해도 되는 글로 다듬는다."""
     sheet_id = re.sub(r'[^A-Za-z0-9_-]', '', str(raw_id or ''))[:40] or 'sheet'
-    return SheetLabel(sheet_id, str(raw_name or sheet_id)[:_MAX_SHEET_NAME_LEN], _clean_pending_sig(raw_sig))
+    return SheetLabel(sheet_id, str(raw_name or sheet_id)[:MAX_SHEET_NAME_LEN], clean_pending_sig(raw_sig))
 
 
 def _dict_at(holder: dict, name: str) -> dict:

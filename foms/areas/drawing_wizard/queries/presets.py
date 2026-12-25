@@ -19,7 +19,7 @@ def current_presets_version(session: Session) -> int:
     return saved_setting(session, DRAWING_WIZARD_PRESETS_KEY).version
 
 
-def _lookup_preset_receipt(
+def lookup_preset_receipt(
     session: Session, actor_user_id: Optional[int], idempotency_key: str,
 ) -> Optional[SystemSettingReceipt]:
     """그 사람이 같은 요청 번호로 양식 묶음을 저장한 처리 기록. 없으면 None 이다."""

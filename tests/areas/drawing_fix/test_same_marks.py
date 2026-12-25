@@ -19,6 +19,7 @@ from db import db_session
 from models import Order, OrderEvent, User
 from tests.areas.drawing_fix.both_sides import BothSides
 from tests.support.drawing_fix_transfer_seed import key, make_order, put_mark
+from tests.support.drawing_new_names import in_code
 
 FIXING = {"sheet:s1": {"no": 2, "by_user_id": 1, "by_name": "김도면", "at": "2026-11-25T05:10:00Z"}}
 OPEN = {"id": "fr_a1", "targets": ["sheet:s0"], "numbers": [1], "note": "깊이", "state": "open", "resolved": []}
@@ -37,7 +38,7 @@ def test_writable_table(table: str, empty: Any) -> None:
         for module in (old, new):
             sd = copy.deepcopy(base)
             before = sd.get("drawing_fix")
-            got = module._table(sd)
+            got = in_code(module, "_table")(sd)
             got[table].append("새 줄") if isinstance(empty, list) else got[table].update(새="줄")
             seen.append((repr(sd), repr(got), repr(before), got is sd["drawing_fix"], got is before))
         assert seen[0] == seen[1], base

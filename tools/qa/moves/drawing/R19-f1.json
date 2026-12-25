@@ -83,13 +83,13 @@
         "foms/api/drawing/erp_orders_drawing_fix.py:CHECK_POLICY_ID",
         "foms/api/drawing/erp_orders_drawing_fix.py:_actor_name",
         "foms/api/drawing/erp_orders_drawing_fix.py:_record",
-        "foms/api/drawing/erp_orders_drawing_fix.py:_write",
+        "foms/api/drawing/erp_orders_drawing_fix.py:_write as write_fix",
         "foms/api/drawing/erp_orders_drawing_fix.py:_customer",
         "foms/api/drawing/erp_orders_drawing_fix.py:_record_request",
         "foms/api/drawing/erp_orders_drawing_fix.py:_reject_notification",
         "foms/api/drawing/erp_orders_drawing_fix.py:_apply_request",
-        "foms/api/drawing/erp_orders_drawing_fix.py:_request_write",
-        "foms/api/drawing/erp_orders_drawing_fix.py:_announce_reject"
+        "foms/api/drawing/erp_orders_drawing_fix.py:_request_write as write_request",
+        "foms/api/drawing/erp_orders_drawing_fix.py:_announce_reject as announce_reject"
       ]
     },
     "foms/areas/drawing_fix/routes/fix.py": {
@@ -110,8 +110,8 @@
       "about": "도면 고치기 진행 읽기의 규칙.",
       "from": [
         "foms/api/drawing/erp_orders_drawing_fix_read.py:_PREVIEW",
-        "foms/api/drawing/erp_orders_drawing_fix_read.py:_preview_files",
-        "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed"
+        "foms/api/drawing/erp_orders_drawing_fix_read.py:_preview_files as preview_files",
+        "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed as needs_targets"
       ]
     },
     "foms/areas/drawing_fix/routes/read.py": {
@@ -141,14 +141,14 @@
         "foms/api/drawing/erp_orders_sheet_factory.py:MAX_ITEMS",
         "foms/api/drawing/erp_orders_sheet_factory.py:CONFIRM_REQUIRED",
         "foms/api/drawing/erp_orders_sheet_factory.py:_CONFIRM_MESSAGE",
-        "foms/api/drawing/erp_orders_sheet_factory.py:_Unchanged",
-        "foms/api/drawing/erp_orders_sheet_factory.py:_items",
-        "foms/api/drawing/erp_orders_sheet_factory.py:_hashes",
+        "foms/api/drawing/erp_orders_sheet_factory.py:_Unchanged as NothingChanged",
+        "foms/api/drawing/erp_orders_sheet_factory.py:_items as asked_items",
+        "foms/api/drawing/erp_orders_sheet_factory.py:_hashes as request_hashes",
         "foms/api/drawing/erp_orders_sheet_factory.py:_actor_name",
-        "foms/api/drawing/erp_orders_sheet_factory.py:_audit",
-        "foms/api/drawing/erp_orders_sheet_factory.py:_refusal_audit",
+        "foms/api/drawing/erp_orders_sheet_factory.py:_audit as write_audit",
+        "foms/api/drawing/erp_orders_sheet_factory.py:_refusal_audit as refusal_audit",
         "foms/api/drawing/erp_orders_sheet_factory.py:_needs_confirm",
-        "foms/api/drawing/erp_orders_sheet_factory.py:_mutation"
+        "foms/api/drawing/erp_orders_sheet_factory.py:_mutation as factory_mutation"
       ]
     }
   },

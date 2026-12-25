@@ -13,7 +13,7 @@ from models import OrderAttachment
 logger = logging.getLogger(__name__)
 
 
-def _enqueue_pending_export_delete(
+def enqueue_pending_export_delete(
     db: Any, order_id: int, entry: dict[str, Any], owner_user_id: Optional[int],
 ) -> tuple[Optional[str], Optional[int]]:
     """임시본 그림의 삭제를 예약한다. 파일은 여기서 지우지 않고 뒤에서 도는 일꾼이 지운다.
@@ -54,7 +54,7 @@ def _enqueue_pending_export_delete(
         return None, None
 
 
-def _enqueue_attachment_delete(db: Any, order_id: int, att: OrderAttachment, sheet: dict[str, Any],
+def enqueue_attachment_delete(db: Any, order_id: int, att: OrderAttachment, sheet: dict[str, Any],
                                owner_user_id: Optional[int]) -> None:
     """시트에 이어진 도면 탭 첨부를 지우고, 그 파일의 삭제를 예약한다.
 
@@ -96,7 +96,7 @@ def _delete_linked_attachment(db: Any, dw: dict[str, Any], order_id: int, sheet_
         return
     att = order_attachment(db, order_id, attachment_id)
     if att is not None:
-        _enqueue_attachment_delete(db, order_id, att, sheet, owner_user_id)
+        enqueue_attachment_delete(db, order_id, att, sheet, owner_user_id)
 
 
 def remove_pending_sheet(
@@ -112,7 +112,7 @@ def remove_pending_sheet(
     entry = pending.get(sheet_id) if isinstance(pending, dict) else None
     if not isinstance(entry, dict):
         return None
-    deleted = _enqueue_pending_export_delete(db, order_id, entry, owner_user_id)
+    deleted = enqueue_pending_export_delete(db, order_id, entry, owner_user_id)
     _delete_linked_attachment(db, dw, order_id, sheet_id, owner_user_id)
     pending.pop(sheet_id, None)
     sd['drawing_wizard'] = dw

@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any, Mapping
 
-from foms.areas.drawing_workbench.service.list_status import _workbench_bucket
+from foms.areas.drawing_workbench.service.list_status import workbench_bucket
 from foms.areas.drawing_workbench.service.production import production_sort_key
 
 # 파이프라인 bar 의 열린 큐 네 칸. '전체' = 이 네 칸의 합(누적 완료는 따로 뗀 칸).
@@ -14,7 +14,7 @@ WORKBENCH_OPEN_BUCKETS = ('WAITING', 'IN_PROGRESS', 'RETURNED', 'TRANSFERRED')
 HANDOVER_WAIT_STATUS = 'HANDOVER_WAIT'
 
 
-def _workbench_row_in_queue(
+def workbench_row_in_queue(
     as_open: bool,
     as_search_hit: bool,
     is_confirmed: bool,
@@ -44,10 +44,10 @@ def _workbench_row_in_queue(
     return in_queue
 
 
-def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], production_count: int) -> dict[str, int]:
+def workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], production_count: int) -> dict[str, int]:
     """프로세스 맵 칸별 숫자를 센다."""
     # 프로세스 맵 카운트는 목록 필터와 무관하게 전체 큐 기준이다.
-    # '전체' = 열린 큐 네 칸(대기중·작업중·수정요청·확정대기)의 합. 칸은 _workbench_bucket
+    # '전체' = 열린 큐 네 칸(대기중·작업중·수정요청·확정대기)의 합. 칸은 workbench_bucket
     # 하나로 가르므로 네 칸 합이 늘 '전체'와 같다. 수령확정(CONFIRMED) 행은 컨펌 포함 모드
     # (토글·완료 칸·검색)에서만 rows 에 들어오므로 '전체'·보조 칸(지연·미확인·D-3·전달 대기)
     # 에서 빼야 모드에 따라 숫자가 흔들리지 않는다.
@@ -55,7 +55,7 @@ def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], 
     for r in rows:
         if not r.get('in_queue', True):
             continue  # '생산 중' 칸만의 줄은 기본 큐 칸 숫자에 안 센다
-        bucket = r.get('bucket') or _workbench_bucket(r)
+        bucket = r.get('bucket') or workbench_bucket(r)
         is_open = bucket in WORKBENCH_OPEN_BUCKETS
         if not is_open and not r.get('handover_badge'):
             continue
@@ -84,7 +84,7 @@ def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], 
     return stats
 
 
-def _filter_workbench_rows(
+def filter_workbench_rows(
     rows: list[dict[str, Any]],
     *,
     focus_order_id: int | None,
@@ -124,10 +124,10 @@ def is_in_tab(row: dict[str, Any], production_tab: bool, status_filter: str) -> 
         return bool(row.get('in_production_tab'))
     if status_filter == HANDOVER_WAIT_STATUS:
         return bool(row.get('in_queue', True)) and row.get('handover_badge') == 'waiting'
-    return not status_filter or (row.get('bucket') or _workbench_bucket(row)) == status_filter
+    return not status_filter or (row.get('bucket') or workbench_bucket(row)) == status_filter
 
 
-def _sort_workbench_rows(rows: list[dict[str, Any]], sort_by: str, production_tab: bool) -> None:
+def sort_workbench_rows(rows: list[dict[str, Any]], sort_by: str, production_tab: bool) -> None:
     """목록 줄을 제자리에서 정렬한다(기본 정렬 · ?sort= · 내 차례 핀 · 생산 중 칸 정렬)."""
     rows.sort(key=lambda r: (
         0 if r.get('post_drawing_receipt') else 1,

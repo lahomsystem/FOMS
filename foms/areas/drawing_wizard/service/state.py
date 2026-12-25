@@ -10,7 +10,7 @@ from foms.areas.drawing_as.service.drawing import apply_sheet_lock
 from foms.areas.drawing_base.service.item_no_drawing import is_no_drawing
 from foms.areas.drawing_handoff.service.assignee_write import maybe_auto_assign_wizard_saver
 from foms.areas.drawing_wizard.queries.state import reload_order
-from foms.areas.drawing_wizard.service.common import _load_structured_data
+from foms.areas.drawing_wizard.service.common import load_structured_data
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _erp_coerce_item_price_krw
 from foms.services.erp_product_items import build_product_items_for_order
@@ -21,7 +21,7 @@ from models import Order, User
 _CLIENT_OWNED_STATE_KEYS = ('v', 'sheets')
 
 
-def _parse_item_index(raw) -> int | None:
+def parse_item_index(raw) -> int | None:
     """주소의 ``?item=N`` 을 품목 번호로 읽는다. 없거나 0 이상의 정수가 아니면 None(모든 품목을 함께 본다)."""
     if raw is None:
         return None
@@ -50,7 +50,7 @@ def _product_price(item: dict) -> int | None:
     return _erp_coerce_item_price_krw(item)
 
 
-def _build_products(db, order) -> list[dict]:
+def build_products(db, order) -> list[dict]:
     """마법사 왼쪽에 보일 제품 목록 [{index, name, spec, price}] 을 만든다.
 
     "도면 없음" 품목에는 ``no_drawing: True`` 를 더한다(아닌 품목에는 이 칸이 없다).
@@ -70,7 +70,7 @@ def _build_products(db, order) -> list[dict]:
     return products
 
 
-class _WizardStaleError(Exception):
+class WizardStaleError(Exception):
     """화면이 보고 있던 도면이 서버의 도면과 달라 저장을 멈춘다.
 
     지금 서버에 저장된 때와 저장한 사람을 담아, 화면이 누구의 저장에 밀렸는지 알 수 있게 한다.
@@ -112,14 +112,14 @@ def count_objects(sheets: list) -> int:
 
 
 def _stop_if_changed(saved: Any, base_updated_at: Optional[str]) -> None:
-    """화면이 불러온 뒤로 서버의 도면이 바뀌었거나 사라졌으면 :class:`_WizardStaleError` 를 낸다."""
+    """화면이 불러온 뒤로 서버의 도면이 바뀌었거나 사라졌으면 :class:`WizardStaleError` 를 낸다."""
     if isinstance(saved, dict):
         if saved.get('updated_at') != (base_updated_at or None):
-            raise _WizardStaleError(saved.get('updated_at'), saved.get('updated_by_name'))
+            raise WizardStaleError(saved.get('updated_at'), saved.get('updated_by_name'))
     elif base_updated_at:
         # 화면은 저장된 도면을 고치던 중인데 그 도면이 서버에 없다. 이대로 저장하면 빈 도면이 사라진 자리를
         # 덮을 수 있어 멈춘다. base_updated_at 이 없으면 정말 처음 저장하는 것이라 막지 않는다.
-        raise _WizardStaleError(None, None, reason='vanished')
+        raise WizardStaleError(None, None, reason='vanished')
 
 
 def _keep_locked_sheets(order: Order, sd: dict, prev_sheets: list, projected: dict, user: User) -> Optional[dict]:
@@ -146,7 +146,7 @@ def save_locked_state(db: Session, order: Order, state: dict, base_updated_at: O
     :returns: 답과 감사 기록에 쓸 값(저장한 때 · 저장하기 전의 시트와 객체 수 · 자동으로 정한 담당 · 지킨 시트).
     """
     reload_order(db, order)
-    sd = _load_structured_data(order)
+    sd = load_structured_data(order)
     saved = sd.get('drawing_wizard')
     _stop_if_changed(saved, base_updated_at)
     prev_sheets = (saved.get('sheets') or []) if isinstance(saved, dict) else []

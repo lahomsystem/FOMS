@@ -13,7 +13,7 @@ from foms.areas.drawing_base.service.final_drawing_gate import final_drawing_pro
 from foms.areas.drawing_fix.service.transfer import can_send_drawing
 from foms.areas.drawing_handoff.service.transfer import perform_drawing_transfer
 from foms.areas.drawing_pen.service import final_pen_save as pen
-from foms.areas.drawing_pen.service.final_pen import _saved_state, _Unauthorized
+from foms.areas.drawing_pen.service.final_pen import Unauthorized, saved_state
 from foms.core.db import get_db
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.revision import lock_order_row
@@ -46,7 +46,7 @@ def _gate(db: Any, order_id: int, *, lock: bool) -> tuple[Any, Any]:
         abort(404)
     user = getattr(g, "current_user", None)
     if user is None:
-        raise _Unauthorized()
+        raise Unauthorized()
     order = lock_order_row(db, order_id) if lock else db.get(Order, order_id, populate_existing=True)
     if order is None:
         raise pen.FinalPenRefusal("NOT_FOUND")
@@ -88,7 +88,7 @@ def api_order_final_pen_get(order_id: int):
             data = {"note": pen.read_note(order, pen.clean_key(sheet_key))}
         else:
             data = {"sheets": pen.sheets(order)}
-    except _Unauthorized:
+    except Unauthorized:
         db.rollback()
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
     except pen.FinalPenRefusal as refusal:
@@ -156,7 +156,7 @@ def _after_crash(db: Any, order_id: int, made: _Made):
     """예기치 못한 실패 뒤 — 이미 저장됐으면 성공으로 답하고, 저장되지 않았으면 올린 것을 지운다."""
     db.rollback()
     log_handled_exception(f"final pen save order={order_id}")
-    state, handover = _saved_state(db, order_id, made.new_key)
+    state, handover = saved_state(db, order_id, made.new_key)
     if state == "saved":  # 커밋은 끝났고 뒷일(알림 · 캐시)만 실패 — 최종 도면이 된 파일을 지우면 안 된다
         return _ok({"handover": handover, "current_key": made.new_key})
     if state == "not_saved":
@@ -173,7 +173,7 @@ def api_order_final_pen_put(order_id: int):
     try:
         ready = _prepare_pictures(db, order_id, made)
         order, payload, status = _swap_in(db, order_id, ready, made.new_key)
-    except _Unauthorized:
+    except Unauthorized:
         db.rollback()
         pen.discard_picture(*made.uploaded)
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")

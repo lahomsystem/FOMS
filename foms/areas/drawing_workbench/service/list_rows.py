@@ -14,27 +14,27 @@ from foms.areas.drawing_base.service.confirm_partial import active_items
 from foms.areas.drawing_base.service.fix import unhandled_requests
 from foms.areas.drawing_base.service.order_change_alert import is_order_change_pending
 from foms.areas.drawing_base.service.turn import (
-    _build_drawing_turn,
-    _resolve_construction_date_display,
+    build_drawing_turn,
+    resolve_construction_date_display,
 )
 from foms.areas.drawing_confirm.service.customer_send import drawing_round_info, round_text
 from foms.areas.drawing_workbench.service.as_rows import as_round_row_fields, as_search_hit_row_fields
 from foms.areas.drawing_workbench.service.display import pick_row_thumbnail_url, resolve_row_image_list
 from foms.areas.drawing_workbench.service.handover_badge import handover_badge_fields
-from foms.areas.drawing_workbench.service.list_filter import _workbench_row_in_queue
+from foms.areas.drawing_workbench.service.list_filter import workbench_row_in_queue
 from foms.areas.drawing_workbench.service.list_row_events import (
-    _latest_request_info,
-    _row_latest_fields,
-    _unchecked_revision_request_count,
+    latest_request_info,
+    row_latest_fields,
+    unchecked_revision_request_count,
 )
 from foms.areas.drawing_workbench.service.list_row_rights import RowRights, row_rights
 from foms.areas.drawing_workbench.service.list_status import (
-    _construction_badge_level,
-    _drawing_next_action_tone,
-    _drawing_row_sla_level,
-    _drawing_row_status_label,
-    _drawing_wizard_has_saved_work,
-    _workbench_bucket,
+    construction_badge_level,
+    drawing_next_action_tone,
+    drawing_row_sla_level,
+    drawing_row_status_label,
+    drawing_wizard_has_saved_work,
+    workbench_bucket,
 )
 from foms.areas.drawing_workbench.service.production import production_row_fields
 from foms.services.erp_display import (
@@ -78,7 +78,7 @@ def _row_turn_fields(
     handover: str = '',
 ) -> dict[str, Any]:
     """줄의 차례 · 주 단추 · 다음 할 일 칸 값을 만든다."""
-    turn = _build_drawing_turn(
+    turn = build_drawing_turn(
         drawing_status,
         has_assignee,
         can_transfer_row,
@@ -109,7 +109,7 @@ def _row_turn_fields(
         'primary_action_icon': primary_action['icon'],
         'primary_action_query': primary_action_query,
         'next_action': _drawing_next_action_text(drawing_status, has_assignee),
-        'next_action_tone': _drawing_next_action_tone(drawing_status, has_assignee),
+        'next_action_tone': drawing_next_action_tone(drawing_status, has_assignee),
     }
 
 
@@ -123,7 +123,7 @@ def _row_summary_fields(
     measurement_assignee_text: str,
 ) -> dict[str, Any]:
     """줄의 주문 · 고객 · 시공일 · 제품 요약 · 담당 칸 값을 만든다."""
-    construction_date = _resolve_construction_date_display(o, sd)
+    construction_date = resolve_construction_date_display(o, sd)
     # 협력사(라운즈 등) 주문은 우리 시공일 전엔 보낸 희망 시공일을 보인다. sd 는 이미 읽었다.
     _req = None if construction_date else pending_request(sd, o.erp_stage_code or '')
     construction_requested = request_text(_req)
@@ -174,7 +174,7 @@ def _row_queue_scope(
     is_handover = bool(handover_badge_fields(o, sd, stage_code)['handover_badge'])
     # 시공까지 끝난 주문(CS · 완료)의 옛 '수정 요청됨'은 기본 큐에서 뺀다. 이 주문이 도면을 다시 그리는 길은 AS 도면(as_open)뿐이다.
     is_finished_stage = stage_code in AS_DRAWING_STAGES
-    in_queue = _workbench_row_in_queue(
+    in_queue = workbench_row_in_queue(
         as_open, as_search_hit, is_confirmed, include_confirmed,
         is_drawing_stage, is_active_revision and not is_finished_stage, is_post_drawing_receipt, is_handover,
     )
@@ -202,7 +202,7 @@ def _row_status_fields(
         'drawing_status': drawing_status,
         'has_saved_work': has_saved_work,
         'bucket': bucket,
-        'drawing_status_label': _drawing_row_status_label(bucket, drawing_status),
+        'drawing_status_label': drawing_row_status_label(bucket, drawing_status),
         'is_on_hold': erp_row_is_on_hold(o, stage_code),  # 상태 배지 옆 '보류' 표(쿼리 0)
         'file_count': len(drawing_files),
         'transfer_round': transfer_round,
@@ -221,7 +221,7 @@ def _row_schedule_fields(o: Any, sd: Mapping[str, Any], drawing_status: str) -> 
     """줄의 시공 D-day · 지연 · 오늘 마감 칸 값을 만든다."""
     alerts = _erp_alerts(o, sd, 0)
     due_today = (alerts.get('measurement_days') == 0 or alerts.get('construction_days') == 0)
-    sla_level = _drawing_row_sla_level(alerts.get('construction_days'), drawing_status)
+    sla_level = drawing_row_sla_level(alerts.get('construction_days'), drawing_status)
     return {
         'sla_level': sla_level,
         'is_overdue': sla_level == '지연',
@@ -229,7 +229,7 @@ def _row_schedule_fields(o: Any, sd: Mapping[str, Any], drawing_status: str) -> 
         # 시공 D-day(영업일 기준, 미정=None) + D-3 이내 플래그(시공 임박순 정렬·KPI·필터 소스).
         'construction_days': alerts.get('construction_days'),
         'construction_d3': bool(alerts.get('construction_d3')),
-        'construction_badge_level': _construction_badge_level(alerts.get('construction_days')),
+        'construction_badge_level': construction_badge_level(alerts.get('construction_days')),
     }
 
 
@@ -249,7 +249,7 @@ def _row_search_hay(
     ]).lower()
 
 
-def _build_workbench_rows(
+def build_workbench_rows(
     orders: list[Any],
     *,
     db: Any,
@@ -300,7 +300,7 @@ def _build_workbench_row(
     last_event = history[-1] if history else {}
     rights = row_rights(o, sd, current_user, mine_scope, drawing_status)
     transfer_round = drawing_round_info(sd).round  # 수정 요청 없이 더 보낸 도면은 같은 회차로 센다
-    request_no, request_note, request_is_customer = _latest_request_info(history)
+    request_no, request_note, request_is_customer = latest_request_info(history)
     order_change_pending = is_order_change_pending(sd)
     handover_fields = handover_badge_fields(o, sd, stage_code)  # 차례 리본과 생산 넘김 배지가 같은 값을 쓴다
 
@@ -310,11 +310,11 @@ def _build_workbench_row(
             o, sd, rights, db=db, mobile_v2_active=mobile_v2_active, stage_code=stage_code, drawing_status=drawing_status,
             transfer_round=transfer_round, pending_count=pending_count, request_no=request_no, handover=handover_fields['handover_badge'],
         ),
-        **_row_latest_fields(sd, last_event, transfer_round, history, request_note, request_is_customer),
+        **row_latest_fields(sd, last_event, transfer_round, history, request_note, request_is_customer),
         **_row_schedule_fields(o, sd, drawing_status),
         **handover_fields,
         # 영업의 수정 요청은 이력에, 생산팀의 공장 요청은 따로 적힌다. 아직 처리하지 않은 것을 더한다.
-        'unread_count': _unchecked_revision_request_count(history) + len(unhandled_requests(sd)),
+        'unread_count': unchecked_revision_request_count(history) + len(unhandled_requests(sd)),
         'order_change_pending': order_change_pending,
         # 고객컨펌·생산 단계에서 새 도면 확정을 기다리는 주문 — 다음 단계가 멈춰 있어 맨 앞에 둔다.
         'post_drawing_receipt': is_post_drawing_receipt,
@@ -351,8 +351,8 @@ def drawing_fields(
 ) -> dict[str, Any]:
     """줄의 도면 상태 · 파일 · 차례 · 단추 칸 값을 만든다."""
     drawing_files = list(sd.get('drawing_current_files', []) or [])
-    has_saved_work = _drawing_wizard_has_saved_work(sd)
-    bucket = _workbench_bucket({
+    has_saved_work = drawing_wizard_has_saved_work(sd)
+    bucket = workbench_bucket({
         'drawing_status': drawing_status,
         'no_assignee': not rights.has_assignee,
         'has_saved_work': has_saved_work,

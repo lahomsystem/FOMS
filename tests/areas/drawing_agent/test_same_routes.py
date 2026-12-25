@@ -14,10 +14,13 @@ import pytest
 
 from db import db_session
 from foms.api import drawing_agent as old_agent
-from foms.areas.drawing_agent.routes import agent as new_agent, note_page as new_page
-from foms.areas.drawing_agent.service import digest as new_digest, notes as new_notes
+from foms.areas.drawing_agent.routes import agent as new_agent
+from foms.areas.drawing_agent.routes import note_page as new_page
+from foms.areas.drawing_agent.service import digest as new_digest
+from foms.areas.drawing_agent.service import notes as new_notes
 from foms.platform import area_switch
-from foms.services import drawing_agent_digest as old_digest, drawing_agent_notes as old_notes
+from foms.services import drawing_agent_digest as old_digest
+from foms.services import drawing_agent_notes as old_notes
 from models import DrawingPartMemory, SystemSetting
 from tests.areas.drawing_agent import world
 from tests.support.session_login import login_user

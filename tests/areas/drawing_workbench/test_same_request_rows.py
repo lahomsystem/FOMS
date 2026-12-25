@@ -16,7 +16,16 @@ import foms.areas.drawing_workbench.service.request_drawer_rows as new
 import foms.services.drawing.request_drawer_as as old_as
 import foms.services.drawing.request_drawer_rows as old
 from tests.areas.drawing_workbench import drawer_world as world
-from tests.areas.drawing_workbench.drawer_world import AS_AGAIN, AS_ASK, CANCELLED, DAY, FACTORY, REMAKE, REVISION, URGENT
+from tests.areas.drawing_workbench.drawer_world import (
+    AS_AGAIN,
+    AS_ASK,
+    CANCELLED,
+    DAY,
+    FACTORY,
+    REMAKE,
+    REVISION,
+    URGENT,
+)
 
 ME, SALES, MAKER, MATE = (SimpleNamespace(id=n, name=name) for n, name in enumerate(("홍길동", "이영희", "김철수", "김철수"), 1))
 PARTNER = "김철수 (협력사)"

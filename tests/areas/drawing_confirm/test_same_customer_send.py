@@ -161,7 +161,7 @@ def test_cancel_labels() -> None:
     labels = [same(old_partial.cancel_label, new_partial.cancel_label, item) for item in [*ITEMS, None]]
     assert "취소 · 고객 변심" in labels and "취소 · 기타(색 바꿈)" in labels
     assert new_partial._EXCLUDE_LABELS == old_partial._EXCLUDE_LABELS
-    assert new_partial._REASON_LABELS == old_partial._REASON_LABELS
+    assert new_partial.REASON_LABELS == old_partial._REASON_LABELS
 
 
 UPLOAD = moved(60, final_upload=True, by_user_name="이영희")

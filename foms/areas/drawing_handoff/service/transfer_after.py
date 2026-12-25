@@ -8,9 +8,9 @@ from typing import Any
 from foms.areas.drawing_base.service.final_drawing_gate import final_drawing_progress
 from foms.areas.drawing_base.service.gate_followups import invalidate_after_drawing_transfer
 from foms.areas.drawing_handoff.queries.transfer import Target
-from foms.areas.drawing_handoff.service.transfer_hotfix import _notify_remake_to_factory
+from foms.areas.drawing_handoff.service.transfer_hotfix import notify_remake_to_factory
 from foms.areas.drawing_handoff.service.transfer_job import TransferJob
-from foms.areas.drawing_handoff.service.transfer_marks import _transfer_target_info
+from foms.areas.drawing_handoff.service.transfer_marks import transfer_target_info
 from foms.areas.drawing_handoff.service.transfer_notice import TransferNotices
 from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.common.dashboard_cache import (
@@ -79,7 +79,7 @@ def tell_transfer(job: TransferJob, notices: TransferNotices) -> None:
     if job.hotfix:
         emit_production_drawing_changed(job.order_id)   # 열려 있는 생산 태블릿이 새 도면으로 바꾼다
     if job.fix_result.get('remake_to_factory'):
-        _notify_remake_to_factory(job.db, job.order, job.writer_id)
+        notify_remake_to_factory(job.db, job.order, job.writer_id)
     _refresh_screens(job)
     notify_partner_drawing_ready(job.db, job.order)
     regional_share_svc.after_drawing_transfer(job.db, job.order)
@@ -103,7 +103,7 @@ def done_answer(job: TransferJob, target: Target) -> tuple[dict[str, Any], int]:
             'message': ('최종 도면을 모두 올렸어요. 이제 [생산으로 넘기기]를 누르면 돼요.' if progress['ready']
                         else f"최종 도면을 올렸어요. 남은 {progress['missing']}장을 마저 올리면 생산으로 넘길 수 있어요."),
         }, 200
-    told = _transfer_target_info(*target)
+    told = transfer_target_info(*target)
     if job.hotfix:
         return {
             'success': True,

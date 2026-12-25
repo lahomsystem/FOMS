@@ -19,8 +19,8 @@ from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
 from foms.areas.drawing_fix.queries.transfer import add_order_events, load_marks
 from foms.areas.drawing_fix.service.progress import order_made_warning, worked_warnings
 from foms.areas.drawing_handoff.service.transfer_plan import (
-    FilePlan,
     NEW_TARGET,
+    FilePlan,
     changed_old_entries,
     is_manual_file,
     touched_idents,
@@ -32,8 +32,8 @@ from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.order_card_carry import carry_order_card, first_arrival, leftover_order_card
 from foms.services.production.part_mark_write import actor_name
 from foms.services.production.part_steps_sync import (
-    StepChange,
     TRIGGER_TRANSFER,
+    StepChange,
     apply_part_step_changes,
     step_event_rows,
 )

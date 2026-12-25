@@ -9,11 +9,11 @@ from foms.services.error_logging import log_handled_exception
 from models import Order
 
 
-class _Unauthorized(Exception):
+class Unauthorized(Exception):
     pass
 
 
-def _saved_state(db: Any, order_id: int, new_key: str) -> tuple[str, Optional[dict[str, Any]]]:
+def saved_state(db: Any, order_id: int, new_key: str) -> tuple[str, Optional[dict[str, Any]]]:
     """예외 뒤 — 전달이 이미 커밋됐는지 DB 로 확인한다(새 key 가 지금 도면에 있으면 커밋된 것).
 
     Returns:

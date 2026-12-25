@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Sequence
 NOTE_MAX_LEN = 200
 
 
-def _norm_scalar(value: Any) -> str:
+def norm_scalar(value: Any) -> str:
     """비교용 스칼라 정규화(구조체 금지 — 구조는 format_value_for_display)."""
     if value is None:
         return ""
@@ -25,7 +25,7 @@ def _norm_scalar(value: Any) -> str:
 def _spec_row_text(row: Any) -> str:
     """스펙행 하나를 ``WxDxH`` 로 적는다. 비어 있는 치수는 건너뛴다."""
     if not isinstance(row, dict):
-        return _norm_scalar_plain(row)
+        return norm_scalar_plain(row)
     sizes = (
         row.get("spec_width") or row.get("w") or row.get("width"),
         row.get("spec_depth") or row.get("d") or row.get("depth"),
@@ -48,11 +48,11 @@ def format_spec_rows_display(val: Any) -> str:
     if isinstance(raw, dict):
         raw = [raw]
     if not isinstance(raw, list):
-        return _norm_scalar_plain(raw)
+        return norm_scalar_plain(raw)
     return " / ".join(text for text in map(_spec_row_text, raw) if text)
 
 
-def _norm_scalar_plain(value: Any) -> str:
+def norm_scalar_plain(value: Any) -> str:
     """재귀 없는 스칼라 문자열(format_value_for_display 내부용)."""
     if value is None:
         return ""
@@ -116,7 +116,7 @@ def _display_dict(value: Dict[Any, Any]) -> str:
     for key, nested in value.items():
         text = format_value_for_display(nested)
         if text:
-            label = _ITEM_FIELD_LABELS.get(key) or _STRUCT_FIELD_LABELS.get(key) or str(key)
+            label = ITEM_FIELD_LABELS.get(key) or _STRUCT_FIELD_LABELS.get(key) or str(key)
             parts.append(f"{label} {text}")
     return ", ".join(parts)
 
@@ -133,7 +133,7 @@ def format_value_for_display(val: Any) -> str:
         # 단일 치수 dict
         spec = format_spec_rows_display([val]) if _has_size(val) else ""
         return spec or _display_dict(val)
-    return _norm_scalar_plain(val)
+    return norm_scalar_plain(val)
 
 
 def humanize_change_display_value(label: Any, path: Any, value: Any) -> str:
@@ -158,7 +158,7 @@ def humanize_change_display_value(label: Any, path: Any, value: Any) -> str:
 _UNSET_DISPLAY_TOKENS = frozenset({"", "-", "--", "(없음)", "없음", "미정", "상담"})
 
 # items.<n> (필드 접미 없음) = 항목 추가/삭제 줄. 품목 수 변화는 최초 입력이어도 도면팀에 남긴다.
-_ITEM_ROOT_PATH_RE = re.compile(r"^items\.\d+$")
+ITEM_ROOT_PATH_RE = re.compile(r"^items\.\d+$")
 
 #: 같은 치수를 여러 칸에 나눠 담는 키들. ERP 폼이 스펙 문자열을 ``spec`` 과 ``width`` 양쪽에
 #: 넣어서 ``항목1 스펙 2400 → 2450*700*2400`` 과 ``항목1 W(가로) 2400 → 2450*700*2400`` 이
@@ -229,7 +229,7 @@ def is_first_fill_change(path: Any, from_value: Any) -> bool:
     Returns:
         최초 입력이라 숨겨야 하면 ``True``.
     """
-    if _ITEM_ROOT_PATH_RE.match(str(path or "").strip()):
+    if ITEM_ROOT_PATH_RE.match(str(path or "").strip()):
         return False
     return is_unset_display_value(from_value)
 
@@ -267,7 +267,7 @@ def humanize_order_change_changes(
             continue
         if (
             not keep_item_add_rows
-            and _ITEM_ROOT_PATH_RE.match(row["path"])
+            and ITEM_ROOT_PATH_RE.match(row["path"])
             and is_unset_display_value(row["from"])
         ):
             continue  # 도면 착수 전 품목 추가 = 접수 내용 채우기
@@ -279,8 +279,8 @@ def humanize_order_change_changes(
     return dedupe_dimension_rows(out)
 
 
-# forward ref: _ITEM_FIELD_LABELS used above — defined immediately below
-_ITEM_FIELD_LABELS: Dict[str, str] = {
+# forward ref: ITEM_FIELD_LABELS used above — defined immediately below
+ITEM_FIELD_LABELS: Dict[str, str] = {
     "product_name": "제품명",
     "width": "W(가로)",
     "w": "W(가로)",
@@ -305,7 +305,7 @@ _ITEM_FIELD_LABELS: Dict[str, str] = {
 }
 
 
-def _party_name(sd: dict, *keys: str) -> str:
+def party_name(sd: dict, *keys: str) -> str:
     """parties 중첩에서 name 추출. keys 예: ('manager',) 또는 ('customer',)."""
     parties = (sd or {}).get("parties") if isinstance((sd or {}).get("parties"), dict) else {}
     cur: Any = parties
@@ -314,29 +314,29 @@ def _party_name(sd: dict, *keys: str) -> str:
             return ""
         cur = cur.get(key)
     if isinstance(cur, dict):
-        return _norm_scalar(cur.get("name") or cur.get("phone") or "")
-    return _norm_scalar(cur)
+        return norm_scalar(cur.get("name") or cur.get("phone") or "")
+    return norm_scalar(cur)
 
 
-def _party_phone(sd: dict, key: str) -> str:
+def party_phone(sd: dict, key: str) -> str:
     """parties.<key>.phone."""
     parties = (sd or {}).get("parties") if isinstance((sd or {}).get("parties"), dict) else {}
     node = parties.get(key) if isinstance(parties.get(key), dict) else {}
-    return _norm_scalar(node.get("phone"))
+    return norm_scalar(node.get("phone"))
 
 
-def _shipment_workers(sd: dict) -> str:
+def shipment_workers(sd: dict) -> str:
     """시공 담당자 (shipment.construction_workers 또는 parties)."""
     shipment = (sd or {}).get("shipment") if isinstance((sd or {}).get("shipment"), dict) else {}
     val = shipment.get("construction_workers")
     if isinstance(val, list):
-        return ", ".join(_norm_scalar(x) for x in val if _norm_scalar(x))
-    if val is not None and _norm_scalar(val):
-        return _norm_scalar(val)
-    return _party_name(sd, "construction") or _party_name(sd, "construction_workers")
+        return ", ".join(norm_scalar(x) for x in val if norm_scalar(x))
+    if val is not None and norm_scalar(val):
+        return norm_scalar(val)
+    return party_name(sd, "construction") or party_name(sd, "construction_workers")
 
 
-def _flags_fingerprint(sd: dict) -> str:
+def flags_fingerprint(sd: dict) -> str:
     """flags 전체(특이사항 텍스트 포함) 비교용."""
     flags = (sd or {}).get("flags")
     if not isinstance(flags, dict):
@@ -344,15 +344,15 @@ def _flags_fingerprint(sd: dict) -> str:
     return json.dumps(flags, ensure_ascii=False, sort_keys=True, default=str)
 
 
-def _notes_object_fingerprint(sd: dict) -> str:
+def notes_object_fingerprint(sd: dict) -> str:
     """notes 객체(연락처/주소/실측 비고) 비교용."""
     notes = (sd or {}).get("notes")
     if isinstance(notes, dict):
         return json.dumps(notes, ensure_ascii=False, sort_keys=True, default=str)
-    return _norm_scalar(notes)
+    return norm_scalar(notes)
 
 
-def _change_parts(
+def change_parts(
     changes: Sequence[Dict[str, str]],
     *,
     keep_item_add_rows: bool = True,
@@ -387,7 +387,7 @@ def join_changes_text(
     Returns:
         ``라벨 before→after`` 를 ``  ·  `` 로 이은 전체 문자열 (비면 빈 문자열).
     """
-    return " · ".join(_change_parts(changes, keep_item_add_rows=keep_item_add_rows))
+    return " · ".join(change_parts(changes, keep_item_add_rows=keep_item_add_rows))
 
 
 def summarize_changes(
@@ -399,7 +399,7 @@ def summarize_changes(
     """타임라인/알림용 한글 요약 (항상 before→after, JSON 금지)."""
     if not changes:
         return ""
-    parts = _change_parts(changes, keep_item_add_rows=keep_item_add_rows)
+    parts = change_parts(changes, keep_item_add_rows=keep_item_add_rows)
     text = " · ".join(parts)
     if len(text) <= max_len:
         return text

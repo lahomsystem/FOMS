@@ -4,22 +4,22 @@
       "about": "도면 작업판의 규칙.",
       "from": [
         "foms/web/drawing/workbench.py:_DRAWING_IMAGE_EXTENSIONS",
-        "foms/web/drawing/workbench.py:_is_drawing_image",
-        "foms/web/drawing/workbench.py:_drawing_file_key",
-        "foms/web/drawing/workbench.py:_event_target_numbers",
+        "foms/web/drawing/workbench.py:_is_drawing_image as is_drawing_image",
+        "foms/web/drawing/workbench.py:_drawing_file_key as drawing_file_key",
+        "foms/web/drawing/workbench.py:_event_target_numbers as event_target_numbers",
         "foms/web/drawing/workbench.py:_history_event_at_text",
         "foms/web/drawing/workbench.py:_history_event_sort_key",
-        "foms/web/drawing/workbench.py:_history_event_after",
-        "foms/web/drawing/workbench.py:_build_handoff_viewer_files",
+        "foms/web/drawing/workbench.py:_history_event_after as history_event_after",
+        "foms/web/drawing/workbench.py:_build_handoff_viewer_files as build_handoff_viewer_files",
         "foms/web/drawing/workbench.py:_history_file_names",
         "foms/web/drawing/workbench.py:_event_target_files",
         "foms/web/drawing/workbench.py:_revision_reference_files",
         "foms/web/drawing/workbench.py:_revision_thread_fields",
         "foms/web/drawing/workbench.py:_target_files_text",
         "foms/web/drawing/workbench.py:_cancelled_revision_fields",
-        "foms/web/drawing/workbench.py:_build_handoff_thread",
-        "foms/web/drawing/workbench.py:_detail_order_brief",
-        "foms/web/drawing/workbench.py:_build_detail_history"
+        "foms/web/drawing/workbench.py:_build_handoff_thread as build_handoff_thread",
+        "foms/web/drawing/workbench.py:_detail_order_brief as detail_order_brief",
+        "foms/web/drawing/workbench.py:_build_detail_history as build_detail_history"
       ]
     },
     "foms/areas/drawing_detail/routes/detail_page.py": {
@@ -33,7 +33,7 @@
     "foms/areas/drawing_detail/queries/detail_page.py": {
       "about": "도면 작업판에 쓸 자료를 DB 에서 읽는다.",
       "from": [
-        "foms/web/drawing/workbench.py:_common_measure_photos"
+        "foms/web/drawing/workbench.py:_common_measure_photos as load_common_measure_photos"
       ]
     },
     "foms/areas/drawing_detail/service/detail_order_change.py": {
@@ -48,7 +48,7 @@
     "foms/areas/drawing_detail/service/detail_buttons.py": {
       "about": "도면 상세 화면에서 어떤 단추를 보일지 정한다.",
       "from": [
-        "foms/web/drawing/workbench.py:_detail_button_permissions"
+        "foms/web/drawing/workbench.py:_detail_button_permissions as detail_button_permissions"
       ]
     }
   },

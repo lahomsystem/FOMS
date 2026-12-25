@@ -34,6 +34,7 @@ from tests.areas.drawing_wizard.pending_sides import (  # noqa: F401 — 준비�
 )
 from tests.areas.drawing_wizard.world import order as make_order
 from tests.areas.drawing_wizard.world import person
+from tests.support.drawing_new_names import in_code
 
 
 def _no_pending(found: dict[str, Any], _oid: int) -> None:
@@ -353,7 +354,7 @@ def test_booking_one_file_is_the_same(app, entry):
         before = _last_ids()
         oid = make_order({}, name="CLAUDE-TEST-손님")
         one = {k: v and v.format(oid=oid) for k, v in entry.items()}
-        answers = [side.delete._enqueue_pending_export_delete(db_session, oid, one, None) for _ in range(2)]
+        answers = [in_code(side.delete, "_enqueue_pending_export_delete")(db_session, oid, one, None) for _ in range(2)]
         answers = [[key, number and number - before["drawing_wizard_pending"]] for key, number in answers]
         db_session.flush()
         seen.append(_shown([answers, _new_rows(before)], oid, before))

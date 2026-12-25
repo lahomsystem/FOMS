@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
 import datetime
+import importlib
 from decimal import Decimal
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -11,8 +11,11 @@ from typing import Any
 import pytest
 
 from db import db_session
-from foms.areas.ai_staff.service.evals import base as new_base, resume as new_resume, run as new_run
-from foms.services.ai_staff import evals as old_base, evals_run as old_run
+from foms.areas.ai_staff.service.evals import base as new_base
+from foms.areas.ai_staff.service.evals import resume as new_resume
+from foms.areas.ai_staff.service.evals import run as new_run
+from foms.services.ai_staff import evals as old_base
+from foms.services.ai_staff import evals_run as old_run
 from foms.services.cs_agent import brain, brain_prompt
 from foms.services.cs_agent.brain_photos import UNREAD_LABELS, PhotoEntry
 from foms.services.cs_agent.brain_spend import BrainUnavailable

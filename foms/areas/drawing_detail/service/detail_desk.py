@@ -7,8 +7,8 @@ from typing import Any, Mapping
 
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_detail.queries.detail_page import users_by_id
-from foms.areas.drawing_detail.service.detail_page import _build_detail_history, _detail_order_brief
-from foms.areas.drawing_wizard.service.pending_versions import _alive_pending_list
+from foms.areas.drawing_detail.service.detail_page import build_detail_history, detail_order_brief
+from foms.areas.drawing_wizard.service.pending_versions import alive_pending_list
 from foms.areas.drawing_workbench.service.tablet_pc_same import applies as drawing_tablet_pc_same
 from foms.services.erp_display import _drawing_next_action_text, _drawing_status_label, _ensure_dict, _erp_get_stage
 from foms.services.erp_permissions import can_edit_erp
@@ -70,7 +70,7 @@ def read_ask(args: Mapping[str, str]) -> DetailAsk:
 def open_desk(db: Any, order: Any, user: Any) -> DetailDesk:
     """주문 문서에서 화면이 함께 볼 값을 꺼낸다."""
     s_data = _ensure_dict(order.structured_data)
-    pending = _alive_pending_list(s_data)
+    pending = alive_pending_list(s_data)
     stage = _erp_get_stage(order, s_data)
     drawing_status = effective_drawing_status(s_data, default='PENDING')
     drawing_files = list(s_data.get('drawing_current_files', []) or [])
@@ -78,7 +78,7 @@ def open_desk(db: Any, order: Any, user: Any) -> DetailDesk:
     return DetailDesk(
         db=db, order=order, s_data=s_data, user=user, pending=pending, stage=stage,
         drawing_status=drawing_status, drawing_files=drawing_files, history_raw=history_raw,
-        history=_build_detail_history(order.id, history_raw, drawing_files),
+        history=build_detail_history(order.id, history_raw, drawing_files),
         assignee_ids=get_assignee_ids(order, 'DRAWING_DOMAIN'),
     )
 
@@ -105,7 +105,7 @@ def head_context(desk: DetailDesk, unread_total: int) -> dict[str, Any]:
         'assignee_text': _assignee_text(desk),
         'next_action': _drawing_next_action_text(desk.drawing_status, has_assignee),
         'drawing_status_label': _drawing_status_label(desk.drawing_status),
-        'order_brief': _detail_order_brief(order, s_data),
+        'order_brief': detail_order_brief(order, s_data),
         'checklist': [
             {'label': '도면 담당자 지정', 'ok': has_assignee},
             {'label': '최신 전달본 확인', 'ok': bool(desk.drawing_files)},

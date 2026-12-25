@@ -9,24 +9,24 @@ from flask import Response, jsonify, request, session
 from sqlalchemy.orm import Session
 
 from foms.areas.drawing_base.service.factory import factory_by_sheet
-from foms.areas.drawing_wizard.queries.common import _load_order
-from foms.areas.drawing_wizard.queries.state import _build_measure_photos
-from foms.areas.drawing_wizard.routes.common import _audit_auto_assign, _audit_wizard
+from foms.areas.drawing_wizard.queries.common import load_order
+from foms.areas.drawing_wizard.queries.state import build_measure_photos
+from foms.areas.drawing_wizard.routes.common import audit_auto_assign, audit_wizard
 from foms.areas.drawing_wizard.service.common import (
-    _can_save_wizard,
-    _invalidate_after_auto_assign,
-    _load_structured_data,
+    can_save_wizard,
+    invalidate_after_auto_assign,
+    load_structured_data,
 )
 from foms.areas.drawing_wizard.service.defaults import build_wizard_defaults, resolve_assignee_drew_en
-from foms.areas.drawing_wizard.service.pending_versions import _pending_list
+from foms.areas.drawing_wizard.service.pending_versions import pending_list
 from foms.areas.drawing_wizard.service.state import (
-    _build_products,
-    _parse_item_index,
-    _WizardStaleError,
+    WizardStaleError,
+    build_products,
     count_objects,
+    parse_item_index,
     save_locked_state,
 )
-from foms.areas.drawing_wizard.service.validate import _validate_wizard_state
+from foms.areas.drawing_wizard.service.validate import validate_wizard_state
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.revision import MutationResult, RevisionError, execute_order_mutation
@@ -36,8 +36,8 @@ from models import Order, User
 
 logger = logging.getLogger(__name__)
 
-_MSG_NOT_FOUND = '주문을 찾을 수 없습니다.'
-_MSG_FORBIDDEN = '도면 담당자·도면팀 또는 관리자만 저장할 수 있습니다.'
+MSG_NOT_FOUND = '주문을 찾을 수 없습니다.'
+MSG_FORBIDDEN = '도면 담당자·도면팀 또는 관리자만 저장할 수 있습니다.'
 
 #: 화면이 고치던 도면이 서버에서 사라졌을 때 보이는 글(``conflict_reason='vanished'``).
 _MSG_STATE_VANISHED = '서버에 저장된 도면 상태를 찾을 수 없습니다. 새로고침해 다시 확인해 주세요.'
@@ -50,14 +50,14 @@ DRAWING_WIZARD_PUT_POLICY_ID = 'DRAWING_WIZARD_PUT'
 def api_get_drawing_wizard(order_id):
     """저장된 도면과 자동으로 채울 값, 저장할 수 있는지를 준다."""
     db = get_db()
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
-        return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
+        return jsonify({'success': False, 'message': MSG_NOT_FOUND}), 404
 
-    sd = _load_structured_data(order)
+    sd = load_structured_data(order)
     current_user = get_user_by_id(session.get('user_id'))
     customer_name = (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-'
-    item_index = _parse_item_index(request.args.get('item'))
+    item_index = parse_item_index(request.args.get('item'))
 
     return jsonify({
         'success': True,
@@ -66,12 +66,12 @@ def api_get_drawing_wizard(order_id):
             'customer_name': customer_name,
             'state': sd.get('drawing_wizard') or None,
             'defaults': build_wizard_defaults(order, sd, current_user, item_index=item_index),
-            'products': _build_products(db, order),
-            'measure_photos': _build_measure_photos(db, order),
+            'products': build_products(db, order),
+            'measure_photos': build_measure_photos(db, order),
             'drew_assignee_en': resolve_assignee_drew_en(sd),
-            'can_save': _can_save_wizard(current_user, order),
+            'can_save': can_save_wizard(current_user, order),
             'drew_default': current_user.name if current_user else '',
-            'pending_count': len(_pending_list(sd)),
+            'pending_count': len(pending_list(sd)),
             # 시트마다의 공장. 도면 저장 값에는 넣지 않는다. 2공장 시트만 적고, 없으면 1공장이다.
             'factory_by_sheet': factory_by_sheet(sd),
             # 로고 팝업 버튼 — 출고 설정 '발주사 로고' 에 등록한 발주사들(자체 상표 둘은 팝업에 늘 있다).
@@ -112,19 +112,19 @@ def _run_wizard_mutation(
 
 def _order_to_save(db: Session, order_id: int) -> tuple[Optional[Order], Optional[User], Any]:
     """저장할 주문과 저장하는 사람을 찾는다. 셋째 값은 거절하는 답이고, 저장해도 되면 ``None`` 이다."""
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
-        return None, None, (jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404)
+        return None, None, (jsonify({'success': False, 'message': MSG_NOT_FOUND}), 404)
     current_user = get_user_by_id(session.get('user_id'))
-    if not _can_save_wizard(current_user, order):
-        return None, None, (jsonify({'success': False, 'message': _MSG_FORBIDDEN}), 403)
+    if not can_save_wizard(current_user, order):
+        return None, None, (jsonify({'success': False, 'message': MSG_FORBIDDEN}), 403)
     return order, current_user, None
 
 
 def _audit_saved(order: Order, data: dict, captured: dict) -> None:
     """도면 저장을 감사 기록으로 남긴다. 한 줄만 봐도 몇 장 몇 개가 몇 장 몇 개로 바뀌었는지 알 수 있게 적는다."""
     sheets = data['state'].get('sheets') or []
-    _audit_wizard(order, "DRAWING_WIZARD_SAVED", extra={
+    audit_wizard(order, "DRAWING_WIZARD_SAVED", extra={
         # 자동 저장인지 사람이 눌렀는지는 화면이 보낸 이 값으로만 알 수 있다.
         "auto": bool(data.get('auto')),
         "sheets_before": captured['sheets_before'],
@@ -132,10 +132,10 @@ def _audit_saved(order: Order, data: dict, captured: dict) -> None:
         "sheets": len(sheets),
         "objects": count_objects(sheets),
     })
-    _audit_auto_assign(order, captured['auto_assigned'])
+    audit_auto_assign(order, captured['auto_assigned'])
 
 
-def _stale_answer(stale: _WizardStaleError) -> tuple[Response, int]:
+def _stale_answer(stale: WizardStaleError) -> tuple[Response, int]:
     """도면이 그사이 바뀌었거나 사라져 저장하지 않았다는 답."""
     return jsonify({
         'success': False,
@@ -179,13 +179,13 @@ def _save_and_answer(db: Session, order: Order, current_user: User, data: dict) 
         outcome = _run_wizard_mutation(db, order.id, current_user, data, _mutate)
         _audit_saved(order, data, captured)
         db.commit()
-    except _WizardStaleError as stale:
+    except WizardStaleError as stale:
         db.rollback()
         return _stale_answer(stale)
     except RevisionError as rev:
         db.rollback()
         return jsonify({'success': False, 'error': rev.error_code, 'message': str(rev)}), rev.status_code
-    _invalidate_after_auto_assign(captured['auto_assigned'])
+    invalidate_after_auto_assign(captured['auto_assigned'])
     return _saved_answer(outcome, captured)
 
 
@@ -203,7 +203,7 @@ def api_put_drawing_wizard(order_id):
         if refused:
             return refused
         data = request.get_json(silent=True) or {}
-        error = _validate_wizard_state(data.get('state'), order_id)
+        error = validate_wizard_state(data.get('state'), order_id)
         if error:
             return jsonify({'success': False, 'message': error}), 400
         return _save_and_answer(db, order, current_user, data)

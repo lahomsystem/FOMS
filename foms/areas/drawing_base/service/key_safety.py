@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Optional
 
 from foms.areas.drawing_base.queries.key_safety import live_attachment_keys, live_inspect_photo_keys
-from foms.areas.drawing_base.service.transfer import _is_drawing_key
+from foms.areas.drawing_base.service.transfer import is_drawing_key
 from foms.services.files.list_thumb import list_thumb_source_key
 from foms.services.files.upload_authz import ALLOWED_UPLOAD_SUBFOLDERS
 
@@ -254,7 +254,7 @@ def split_deletable_keys(
     for k in cands:
         if not is_own_order_key(order_id, k):
             reasons[k] = RETAIN_FOREIGN_PATH
-        elif scope == "drawing" and not _is_drawing_key(order_id, k):
+        elif scope == "drawing" and not is_drawing_key(order_id, k):
             reasons[k] = RETAIN_OUTSIDE_DRAWING_SCOPE
     reasons.update(referenced_keys(
         db, order_id, sd_after, cands - set(reasons),

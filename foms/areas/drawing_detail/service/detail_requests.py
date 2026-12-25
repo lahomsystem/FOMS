@@ -8,7 +8,7 @@ from foms.areas.drawing_base.service.fix import unhandled_requests
 from foms.areas.drawing_confirm.service.revision_source import request_rounds, revision_source_tag, staff_request_tag
 from foms.areas.drawing_detail.queries.detail_page import teams_by_user_id
 from foms.areas.drawing_detail.service.detail_desk import DetailAsk, DetailDesk
-from foms.areas.drawing_detail.service.detail_page import _history_event_after
+from foms.areas.drawing_detail.service.detail_page import history_event_after
 from foms.areas.drawing_fix.service.requests_view import factory_requests_view, mark_focus
 
 
@@ -43,7 +43,7 @@ def tagged_requests(desk: DetailDesk) -> list[dict[str, Any]]:
 
 def _mark_revised_files(drawing_files: list[Any], latest_transfer: Any, requests: list[dict[str, Any]]) -> None:
     """마지막 요청 뒤에 다시 전달한 도면에 '수정본' 표시를 한다."""
-    if not latest_transfer or not requests or not _history_event_after(latest_transfer, requests[0]):
+    if not latest_transfer or not requests or not history_event_after(latest_transfer, requests[0]):
         return
     latest_keys = {f.get('key') for f in (latest_transfer.get('files') or []) if isinstance(f, dict) and f.get('key')}
     for file in drawing_files:

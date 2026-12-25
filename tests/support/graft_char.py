@@ -26,7 +26,6 @@ from typing import Any, Callable, Iterable
 
 from db import db_session
 from foms.services import audit_writer
-from tests.support.confirm_seed import SeedActor
 from models import (
     DomainSideEffectOutbox,
     Notification,
@@ -41,6 +40,7 @@ from models import (
     SecurityLog,
     User,
 )
+from tests.support.confirm_seed import SeedActor
 
 #: 시각 값을 접은 글자 — 값이 있었는지만 남긴다.
 TS = "<시각>"

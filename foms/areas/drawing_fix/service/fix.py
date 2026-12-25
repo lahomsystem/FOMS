@@ -97,7 +97,7 @@ def _store(db: Any, order_id: int, user: Any, sd: dict[str, Any], payload: Any, 
     execute_single_order_write(db, order_id=order_id, actor_user_id=user.id, policy_id=policy_id, payload=payload, write=_assign)
 
 
-def _write(db: Any, user: Any, order_id: int, payload: Any, *, starting: bool) -> dict[str, Any]:
+def write_fix(db: Any, user: Any, order_id: int, payload: Any, *, starting: bool) -> dict[str, Any]:
     """잠근 주문 위에서 판정 → 쓰기(바뀐 장이 없으면 쓰지 않음). 커밋 · 되감기는 부르는 쪽.
 
     Raises:
@@ -182,7 +182,7 @@ def _apply_request(sd: dict[str, Any], req: dict[str, Any], payload: Any, user: 
     return left_numbers(sd, req)
 
 
-def _request_write(db: Any, user: Any, order_id: int, rid: str, payload: Any, *, rejecting: bool) -> dict[str, Any]:
+def write_request(db: Any, user: Any, order_id: int, rid: str, payload: Any, *, rejecting: bool) -> dict[str, Any]:
     """잠근 주문 위에서 판정 → 쓰기(이미 그 상태면 쓰지 않음). 커밋 · 되감기는 부르는 쪽.
 
     Raises:
@@ -210,7 +210,7 @@ def _request_write(db: Any, user: Any, order_id: int, rid: str, payload: Any, *,
     return {"changed": True, "request": req, "order": order, "notification": notification}
 
 
-def _announce_reject(db: Any, order: Any, user: Any, notification: Any) -> None:
+def announce_reject(db: Any, order: Any, user: Any, notification: Any) -> None:
     """커밋 뒤 — 요청한 사람 폰 알림 enqueue · 종 배지 · 종 새로 읽기(확인 창 등급은 없다)."""
     enqueue_push_for_notification(notification.id, db=db)
     recipients = {int(notification.target_user_id)}

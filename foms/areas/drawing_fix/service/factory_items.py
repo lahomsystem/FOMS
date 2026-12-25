@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.drawing_base.service.confirm_partial import file_item_uids
-from foms.areas.drawing_base.service.factory import _table, current_factories
+from foms.areas.drawing_base.service.factory import current_factories, factory_table
 from foms.services.production.factory_constants import FACTORY_2
 
 
@@ -18,7 +18,7 @@ def factory_by_item(sd: Any) -> dict[str, dict[int, int]]:
     """
     if not isinstance(sd, dict):
         return {}
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     if not sheets and not files:
         return {}
     current = current_factories(sd)
@@ -39,7 +39,7 @@ def factory_tag(sd: Any) -> str:
     """
     if not isinstance(sd, dict):
         return ""
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     if not sheets and not files:
         return ""
     found = {factory for _entry, factory in current_factories(sd)}

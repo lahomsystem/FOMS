@@ -5,7 +5,7 @@ from foms.services.files.list_thumb import list_thumb_url
 from models import OrderAttachment
 
 # 실측 사진으로 치는 첨부 종류. 주문 상세의 실측 사진과 같은 세 가지다.
-_MEASURE_PHOTO_CATEGORIES = ('measurement', 'measure_photo', 'photo')
+MEASURE_PHOTO_CATEGORIES = ('measurement', 'measure_photo', 'photo')
 
 
 def reload_order(db, order) -> None:
@@ -13,7 +13,7 @@ def reload_order(db, order) -> None:
     db.refresh(order)
 
 
-def _build_measure_photos(db, order) -> list[dict]:
+def build_measure_photos(db, order) -> list[dict]:
     """마법사 옆에 띄울 실측 사진 [{key, filename, item_index, thumb_url}] 을 새것부터 준다.
 
     ``item_index`` 가 없거나 제품 수를 벗어나면 어느 제품의 것도 아닌 공통 사진(``None``)으로 친다. 주문
@@ -28,7 +28,7 @@ def _build_measure_photos(db, order) -> list[dict]:
     photos = []
     for att in db.query(OrderAttachment).filter(
         OrderAttachment.order_id == order_id,
-        OrderAttachment.category.in_(list(_MEASURE_PHOTO_CATEGORIES)),
+        OrderAttachment.category.in_(list(MEASURE_PHOTO_CATEGORIES)),
     ).order_by(OrderAttachment.created_at.desc()).all():
         raw_index = getattr(att, 'item_index', None)
         try:

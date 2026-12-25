@@ -14,6 +14,7 @@ from tests.areas.drawing_wizard.test_same_part_memory import GOOD as MEMORY
 from tests.areas.drawing_wizard.test_same_part_memory import KEY as MEMORY_KEY
 from tests.areas.drawing_wizard.test_same_part_memory import _b64, _key, _remember, _vector
 from tests.areas.drawing_wizard.test_same_state import ADMIN, DRAFTER, WHOLE
+from tests.support.drawing_new_names import name_in
 
 from foms.areas.drawing_wizard.routes import presets as new  # isort: skip
 
@@ -45,7 +46,7 @@ def both_break(monkeypatch: pytest.MonkeyPatch) -> Any:
             raise RuntimeError("멎음")
 
         for module in (old, new):
-            monkeypatch.setattr(module, name, value or fail)
+            monkeypatch.setattr(module, name_in(module, name), value or fail)
 
     return patch
 

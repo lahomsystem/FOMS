@@ -6,7 +6,7 @@
         "foms/api/drawing/wizard.py:_MAX_STATE_BYTES",
         "foms/api/drawing/wizard.py:_MAX_SHEETS",
         "foms/api/drawing/wizard.py:_MAX_OBJECTS_PER_SHEET",
-        "foms/api/drawing/wizard.py:_MAX_SHEET_NAME_LEN",
+        "foms/api/drawing/wizard.py:_MAX_SHEET_NAME_LEN as MAX_SHEET_NAME_LEN",
         "foms/api/drawing/wizard.py:_MAX_FORM_VALUE_LEN",
         "foms/api/drawing/wizard.py:_MAX_TEXT_LEN",
         "foms/api/drawing/wizard.py:_MAX_TEXT_RUNS",
@@ -16,10 +16,10 @@
         "foms/api/drawing/wizard.py:_ALLOWED_STROKE_WIDTHS",
         "foms/api/drawing/wizard.py:_PEN_MAX_POINTS",
         "foms/api/drawing/wizard.py:_COLOR_RE",
-        "foms/api/drawing/wizard.py:_PART_LABELS",
+        "foms/api/drawing/wizard.py:_PART_LABELS as PART_LABELS",
         "foms/api/drawing/wizard.py:_PART_SOURCES",
         "foms/api/drawing/wizard.py:_PART_FIELDS",
-        "foms/api/drawing/wizard.py:_PART_HEAD_RE",
+        "foms/api/drawing/wizard.py:_PART_HEAD_RE as PART_HEAD_RE",
         "foms/api/drawing/wizard.py:_PART_ARR_XY",
         "foms/api/drawing/wizard.py:_PART_ARR_WH",
         "foms/api/drawing/wizard.py:_MAX_PRODUCT_INDEX",
@@ -40,7 +40,7 @@
         "foms/api/drawing/wizard.py:_validate_form",
         "foms/api/drawing/wizard.py:_validate_sheet",
         "foms/api/drawing/wizard.py:_count_dup_object_ids",
-        "foms/api/drawing/wizard.py:_validate_wizard_state"
+        "foms/api/drawing/wizard.py:_validate_wizard_state as validate_wizard_state"
       ]
     },
     "foms/areas/drawing_wizard/service/validate_calc.py": {
@@ -59,29 +59,29 @@
         "foms/api/drawing/wizard.py:_MAX_CALC_OUT_LEN",
         "foms/api/drawing/wizard.py:_MAX_CALC_BYTES",
         "foms/api/drawing/wizard.py:_validate_calc_inputs",
-        "foms/api/drawing/wizard.py:_validate_review",
-        "foms/api/drawing/wizard.py:_validate_calc"
+        "foms/api/drawing/wizard.py:_validate_review as validate_review",
+        "foms/api/drawing/wizard.py:_validate_calc as validate_calc"
       ]
     },
     "foms/areas/drawing_wizard/service/validate_numbers.py": {
       "about": "숫자를 살피는 규칙.",
       "from": [
-        "foms/api/drawing/wizard.py:_is_number",
-        "foms/api/drawing/wizard.py:_is_number_in_range"
+        "foms/api/drawing/wizard.py:_is_number as is_number",
+        "foms/api/drawing/wizard.py:_is_number_in_range as is_number_in_range"
       ]
     },
     "foms/areas/drawing_wizard/queries/state.py": {
       "about": "도면 마법사에 쓸 자료를 DB 에서 읽는다.",
       "from": [
-        "foms/api/drawing/wizard.py:_MEASURE_PHOTO_CATEGORIES",
-        "foms/api/drawing/wizard.py:_build_measure_photos"
+        "foms/api/drawing/wizard.py:_MEASURE_PHOTO_CATEGORIES as MEASURE_PHOTO_CATEGORIES",
+        "foms/api/drawing/wizard.py:_build_measure_photos as build_measure_photos"
       ]
     },
     "foms/areas/drawing_wizard/routes/state.py": {
       "about": "도면 마법사의 주소.",
       "from": [
-        "foms/api/drawing/wizard.py:_MSG_NOT_FOUND",
-        "foms/api/drawing/wizard.py:_MSG_FORBIDDEN",
+        "foms/api/drawing/wizard.py:_MSG_NOT_FOUND as MSG_NOT_FOUND",
+        "foms/api/drawing/wizard.py:_MSG_FORBIDDEN as MSG_FORBIDDEN",
         "foms/api/drawing/wizard.py:_MSG_STATE_VANISHED",
         "foms/api/drawing/wizard.py:DRAWING_WIZARD_PUT_POLICY_ID",
         "foms/api/drawing/wizard.py:api_get_drawing_wizard",
@@ -93,35 +93,35 @@
       "about": "도면 마법사의 규칙.",
       "from": [
         "foms/api/drawing/wizard.py:_CLIENT_OWNED_STATE_KEYS",
-        "foms/api/drawing/wizard.py:_parse_item_index",
+        "foms/api/drawing/wizard.py:_parse_item_index as parse_item_index",
         "foms/api/drawing/wizard.py:_product_spec",
         "foms/api/drawing/wizard.py:_product_price",
-        "foms/api/drawing/wizard.py:_build_products",
-        "foms/api/drawing/wizard.py:_WizardStaleError",
+        "foms/api/drawing/wizard.py:_build_products as build_products",
+        "foms/api/drawing/wizard.py:_WizardStaleError as WizardStaleError",
         "foms/api/drawing/wizard.py:_project_wizard_state"
       ]
     },
     "foms/areas/drawing_wizard/queries/common.py": {
       "about": "도면 마법사에 쓸 자료를 DB 에서 읽는다.",
       "from": [
-        "foms/api/drawing/wizard.py:_load_order"
+        "foms/api/drawing/wizard.py:_load_order as load_order"
       ]
     },
     "foms/areas/drawing_wizard/service/common.py": {
       "about": "도면 마법사의 규칙.",
       "from": [
-        "foms/api/drawing/wizard.py:_load_structured_data",
-        "foms/api/drawing/wizard.py:_lock_active_order",
-        "foms/api/drawing/wizard.py:_write_structured",
-        "foms/api/drawing/wizard.py:_can_save_wizard",
-        "foms/api/drawing/wizard.py:_invalidate_after_auto_assign"
+        "foms/api/drawing/wizard.py:_load_structured_data as load_structured_data",
+        "foms/api/drawing/wizard.py:_lock_active_order as lock_active_order",
+        "foms/api/drawing/wizard.py:_write_structured as write_structured",
+        "foms/api/drawing/wizard.py:_can_save_wizard as can_save_wizard",
+        "foms/api/drawing/wizard.py:_invalidate_after_auto_assign as invalidate_after_auto_assign"
       ]
     },
     "foms/areas/drawing_wizard/routes/common.py": {
       "about": "도면 마법사의 주소.",
       "from": [
-        "foms/api/drawing/wizard.py:_audit_auto_assign",
-        "foms/api/drawing/wizard.py:_audit_wizard"
+        "foms/api/drawing/wizard.py:_audit_auto_assign as audit_auto_assign",
+        "foms/api/drawing/wizard.py:_audit_wizard as audit_wizard"
       ]
     }
   },

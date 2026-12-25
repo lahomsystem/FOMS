@@ -17,6 +17,8 @@ from tests.areas.drawing_workbench.drawer_world import revision
 
 import foms.areas.drawing_detail.service.detail_buttons as buttons  # isort: skip
 import foms.areas.drawing_detail.service.detail_order_change as order_change  # isort: skip
+from tests.support.drawing_new_names import in_code
+
 import foms.areas.drawing_detail.service.detail_page as page  # isort: skip
 
 STATUSES = ("PENDING", "TRANSFERRED", "RETURNED", "CONFIRMED")
@@ -39,7 +41,7 @@ def test_buttons_are_the_same_for_every_mix(app: Any, stage: str) -> None:
             order = Order(id=1, structured_data=document, status=stage, erp_stage_code=stage, manager_name="이영희")
             for who, status, transfer in itertools.product(people, STATUSES, TRANSFERS):
                 want = old._detail_button_permissions(who, order, document, status, transfer)
-                got = buttons._detail_button_permissions(who, order, document, status, transfer)
+                got = buttons.detail_button_permissions(who, order, document, status, transfer)
                 assert text(tuple(got)) == text(want), (who, status, transfer)
                 assert list(got.for_page().values()) == list(want[2:])
                 seen.add((got.can_cancel_transfer, got.can_transfer))
@@ -63,7 +65,7 @@ def test_thread_is_the_same_without_an_order_number(staff: Any) -> None:
             {"action": "request_revision"}, {"action": None, "action_label": "따로 적은 이름"}]
     for rows in (history, history + more, more, []):
         for number in (None, 3, 4):
-            want, got = (code._build_handoff_thread(copy.deepcopy(rows), number) for code in (old, page))
+            want, got = (in_code(code, "_build_handoff_thread")(copy.deepcopy(rows), number) for code in (old, page))
             assert text(got) == text(want)
         assert page._history_file_names(rows) == old._history_file_names(rows)
     odd = [{"files": [{"key": " k ", "filename": "a"}, {"key": "k", "filename": "b"}, {"key": 3, "filename": 4}, {"key": "m"}, "글자"],

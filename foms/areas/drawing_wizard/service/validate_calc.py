@@ -3,7 +3,7 @@
 import json
 import re
 
-from foms.areas.drawing_wizard.service.validate_numbers import _is_number_in_range
+from foms.areas.drawing_wizard.service.validate_numbers import is_number_in_range
 
 # AI 도면팀원 검수 메모 기록(시트의 ``review``, 없어도 된다) — 끈 메모 · 보인 메모의 key 목록(학습 요약이 메모마다 센다).
 # 화면의 static/js/drawing/review-memo.js 와 같은 규칙이다.
@@ -41,7 +41,7 @@ def _validate_calc_inputs(inputs) -> str | None:
         if key in inputs and inputs[key] not in choices:
             return '자재표 계산 선택 값이 올바르지 않습니다.'
     for key, (low, high) in _CALC_NUMBERS.items():
-        if key in inputs and not _is_number_in_range(inputs[key], low, high):
+        if key in inputs and not is_number_in_range(inputs[key], low, high):
             return '자재표 계산 숫자가 범위를 벗어났습니다.'
     return _validate_calc_mods(inputs.get('mods', []))
 
@@ -54,12 +54,12 @@ def _validate_calc_mods(mods) -> str | None:
         if not isinstance(mod, dict) or not set(mod) <= set(_CALC_MOD_NUMBERS):
             return '자재표 계산 모듈 형식이 올바르지 않습니다.'
         for key, (low, high) in _CALC_MOD_NUMBERS.items():
-            if key in mod and not _is_number_in_range(mod[key], low, high):
+            if key in mod and not is_number_in_range(mod[key], low, high):
                 return '자재표 계산 모듈 숫자가 범위를 벗어났습니다.'
     return None
 
 
-def _validate_review(review) -> str | None:
+def validate_review(review) -> str | None:
     """검수 메모 기록 ``{off?: [key], seen?: [key]}`` — 목록마다 key 40개 이하 · 겹침 없음(화면의 review-memo.js 와 같은 규칙)."""
     if not isinstance(review, dict) or not set(review) <= set(_REVIEW_FIELDS):
         return '검수 메모 기록 형식이 올바르지 않습니다.'
@@ -77,7 +77,7 @@ def _validate_review(review) -> str | None:
     return None
 
 
-def _validate_calc(calc) -> str | None:
+def validate_calc(calc) -> str | None:
     """시트에 있을 수도 있는 ``calc``(자재표 계산 칸) 검사 — 정해진 칸·모드·규칙 판·글자 길이·전체 크기."""
     if not isinstance(calc, dict) or not set(calc) <= _CALC_FIELDS:
         return '자재표 계산 형식이 올바르지 않습니다.'

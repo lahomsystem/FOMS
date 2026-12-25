@@ -56,7 +56,7 @@ class FactoryChange:
 # --------------------------------------------------------------------------- #
 # 읽기
 # --------------------------------------------------------------------------- #
-def _table(sd: Any) -> tuple[dict[str, int], dict[str, int]]:
+def factory_table(sd: Any) -> tuple[dict[str, int], dict[str, int]]:
     """``(시트 → 공장, 파일 key → 공장)`` — 1 · 2 가 아닌 값 · 모양이 다른 열쇠는 버린다."""
     raw = sd.get(DRAWING_FACTORY_KEY) if isinstance(sd, dict) else None
     raw = raw if isinstance(raw, dict) else {}
@@ -68,7 +68,7 @@ def _table(sd: Any) -> tuple[dict[str, int], dict[str, int]]:
     return _clean(raw.get("sheets"), lambda k: bool(clean_sheet_id(k))), _clean(raw.get("files"), lambda k: bool(k.strip()))
 
 
-def _factory_of(entry: dict[str, Any], sheets: dict[str, int], files: dict[str, int]) -> int:
+def factory_of(entry: dict[str, Any], sheets: dict[str, int], files: dict[str, int]) -> int:
     sid = clean_sheet_id(entry.get("sheet_id"))
     if sid and sid in sheets:
         return sheets[sid]
@@ -86,14 +86,14 @@ def sheet_factory(sd: Any, entry: dict[str, Any]) -> int:
     Returns:
         1 · 2.
     """
-    sheets, files = _table(sd)
-    return _factory_of(entry, sheets, files)
+    sheets, files = factory_table(sd)
+    return factory_of(entry, sheets, files)
 
 
 def current_factories(sd: Any) -> list[tuple[dict[str, Any], int]]:
     """지금 확정 도면 장마다 ``(항목, 공장)`` — 도면 번호 순."""
-    sheets, files = _table(sd)
-    return [(entry, _factory_of(entry, sheets, files)) for entry in resolve_final_drawing_files(sd)]
+    sheets, files = factory_table(sd)
+    return [(entry, factory_of(entry, sheets, files)) for entry in resolve_final_drawing_files(sd)]
 
 
 def present_factories(sd: Any) -> tuple[int, ...]:
@@ -104,7 +104,7 @@ def present_factories(sd: Any) -> tuple[int, ...]:
 
 def has_second_factory(sd: Any) -> bool:
     """지금 장 중 2공장 장이 하나라도 있는지 — 없으면 모든 2공장 그림이 꺼진다(지금 화면 그대로)."""
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     if not sheets and not files:
         return False
     return FACTORY_2 in present_factories(sd)
@@ -123,7 +123,7 @@ def wizard_sheet_ids(sd: Any) -> list[str]:
 
 def factory_by_sheet(sd: Any) -> dict[str, int]:
     """마법사 · 지금 장의 시트 신원 중 2공장인 것 ``{sheet_id: 2}``(1공장은 열쇠가 없다) — 마법사 탭 딱지 · 공장 지정 API 응답."""
-    sheets, _files = _table(sd)
+    sheets, _files = factory_table(sd)
     known = set(wizard_sheet_ids(sd)) | {clean_sheet_id(e.get("sheet_id")) for e in resolve_final_drawing_files(sd)}
     return {sid: f for sid, f in sorted(sheets.items()) if sid in known and f == FACTORY_2}
 
@@ -282,7 +282,7 @@ def factory_done_message(factory: int, entry: dict[str, Any]) -> str:
 # --------------------------------------------------------------------------- #
 # 옮김 계획 · 쓰기
 # --------------------------------------------------------------------------- #
-def _resolve_item(sd: dict[str, Any], item: dict[str, Any], current: list[dict[str, Any]],
+def resolve_item(sd: dict[str, Any], item: dict[str, Any], current: list[dict[str, Any]],
                   known_sheets: set[str]) -> tuple[str, str, tuple[str, ...]]:
     """요청 한 줄 → ``(kind, 열쇠, 그 장의 지금 key 들)``. 시트 신원이 있는 파일을 key 로 보내도 시트로 친다."""
     raw_sid = str(item.get("sheet_id") or "").strip()
@@ -322,10 +322,10 @@ def plan_factory_changes(sd: dict[str, Any], items: list[dict[str, Any]], *, sta
     """
     current = resolve_final_drawing_files(sd)
     known_sheets = set(wizard_sheet_ids(sd)) | {clean_sheet_id(e.get("sheet_id")) for e in current} - {""}
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     wanted: dict[tuple[str, str], tuple[int, tuple[str, ...]]] = {}
     for item in items:
-        kind, ident, keys = _resolve_item(sd, item, current, known_sheets)
+        kind, ident, keys = resolve_item(sd, item, current, known_sheets)
         wanted[(kind, ident)] = (int(item["factory"]), keys)
     changes = []
     for (kind, ident), (after, keys) in wanted.items():
@@ -341,12 +341,12 @@ def plan_factory_changes(sd: dict[str, Any], items: list[dict[str, Any]], *, sta
     if moving:
         marks = load_marks()
         if rank is None or rank == _PRODUCTION_RANK:
-            _check_factory_done(sd, moving)
-        _check_started(sd, moving, marks)
+            check_factory_done(sd, moving)
+        check_started(sd, moving, marks)
     return changes
 
 
-def _check_factory_done(sd: dict[str, Any], moving: list[FactoryChange]) -> None:
+def check_factory_done(sd: dict[str, Any], moving: list[FactoryChange]) -> None:
     """생산 단계 옮김 — 들고 나는 공장에 살아 있는 공장 완료 표지가 있으면 막는다."""
     for change in moving:
         for factory in (change.before, change.after):
@@ -355,7 +355,7 @@ def _check_factory_done(sd: dict[str, Any], moving: list[FactoryChange]) -> None
                 raise SheetFactoryRefusal(409, "FACTORY_DONE", factory_done_message(factory, done), {"factory": factory})
 
 
-def _check_started(sd: dict[str, Any], moving: list[FactoryChange], marks: list[Any]) -> None:
+def check_started(sd: dict[str, Any], moving: list[FactoryChange], marks: list[Any]) -> None:
     """일이 시작된 장(표시 줄 · 손 체크 칸) — 하나라도 막히면 모두 안 바꿈."""
     hand = hand_checked_parts(sd, marks)
     blocked = []
@@ -379,7 +379,7 @@ def apply_factory_changes(sd: dict[str, Any], changes: list[FactoryChange], *, b
         by_name: 바꾼 사람 이름 스냅샷.
         at_iso: 바꾼 때(UTC iso).
     """
-    sheets, files = _table(sd)
+    sheets, files = factory_table(sd)
     for change in changes:
         table = sheets if change.kind == "sheet" else files
         if change.after == FACTORY_2:

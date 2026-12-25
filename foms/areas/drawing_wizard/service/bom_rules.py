@@ -7,7 +7,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.drawing_wizard.queries.bom_rules import _AUDIT_ACTION, _NO_CHANGE, _last_change, add_change
+from foms.areas.drawing_wizard.queries.bom_rules import AUDIT_ACTION, NO_CHANGE, add_change, last_change
 from foms.core.settings import SavedSetting, SettingConflictError, locked_setting, saved_setting, write_setting
 
 BOM_RULES_KEY = "drawing_wizard_bom_rules"
@@ -168,9 +168,9 @@ def load_bom_rules(session: Session) -> dict:
     """
     saved = saved_setting(session, BOM_RULES_KEY)
     if saved == SavedSetting(None, 0):
-        return {"rules": copy.deepcopy(DEFAULT_RULES), "label": DEFAULT_RULES_LABEL, "version": 0, **_NO_CHANGE}
+        return {"rules": copy.deepcopy(DEFAULT_RULES), "label": DEFAULT_RULES_LABEL, "version": 0, **NO_CHANGE}
     return {"rules": _merge_stored(saved.value), "label": _label(saved.version), "version": saved.version,
-            **_last_change(session)}
+            **last_change(session)}
 
 
 def update_bom_rules(
@@ -207,8 +207,8 @@ def update_bom_rules(
     before, version = _merge_stored(saved.value), saved.version + 1
     changed = {key: [before[key], cleaned[key]] for key in DEFAULT_RULES if before[key] != cleaned[key]}
     add_change(
-        session, actor_user_id, f"{_AUDIT_ACTION} key={BOM_RULES_KEY} version={version}",
+        session, actor_user_id, f"{AUDIT_ACTION} key={BOM_RULES_KEY} version={version}",
         {"key": BOM_RULES_KEY, "version": version, "changed": changed},
     )
     session.flush()
-    return {"rules": cleaned, "label": _label(version), "version": version, **_last_change(session)}
+    return {"rules": cleaned, "label": _label(version), "version": version, **last_change(session)}

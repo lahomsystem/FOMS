@@ -8,11 +8,11 @@ from foms.areas.drawing_base.service.confirm_partial import (
     EXCLUDE_REASON_ITEM_CANCELLED,
     EXCLUDE_REASON_ITEM_CANCELLED_AFTER,
     EXCLUDE_REASON_NOT_SELECTED,
-    _file_key,
-    _items_by_ref,
     file_item_uids,
+    file_key,
     is_item_cancelled,
     item_ref,
+    items_by_ref,
 )
 from foms.services.files.list_thumb import list_thumb_url
 
@@ -45,8 +45,8 @@ def build_ok_scope(structured_data: Any) -> dict[str, Any]:
     ]
     names = {r["uid"]: r["name"] for r in item_rows if r["uid"]}
     drawings = []
-    for no, f in enumerate((f for f in (sd.get("drawing_current_files") or []) if _file_key(f)), start=1):
-        key = _file_key(f)
+    for no, f in enumerate((f for f in (sd.get("drawing_current_files") or []) if file_key(f)), start=1):
+        key = file_key(f)
         linked = file_item_uids(sd, f)
         drawings.append({
             "key": key,
@@ -66,7 +66,7 @@ def build_ok_scope(structured_data: Any) -> dict[str, Any]:
     }
 
 
-_REASON_LABELS = {"customer_change": "고객 변심", "other": "기타"}
+REASON_LABELS = {"customer_change": "고객 변심", "other": "기타"}
 
 _EXCLUDE_LABELS = {
     EXCLUDE_REASON_ITEM_CANCELLED: "제품 취소",
@@ -82,7 +82,7 @@ def cancel_label(item: Any) -> str:
     if not is_item_cancelled(item):
         return ""
     c = item["cancel"]
-    label = _REASON_LABELS.get(str(c.get("reason") or ""), "취소")
+    label = REASON_LABELS.get(str(c.get("reason") or ""), "취소")
     note = str(c.get("note") or "").strip()
     return f"취소 · {label}" + (f"({note})" if note else "")
 
@@ -97,7 +97,7 @@ def build_confirm_result_view(structured_data: Any) -> dict[str, Any]:
     ]
     excluded = []
     for f in sd.get("drawing_excluded_files") or []:
-        key = _file_key(f)
+        key = file_key(f)
         if not key:
             continue
         excluded.append({
@@ -108,7 +108,7 @@ def build_confirm_result_view(structured_data: Any) -> dict[str, Any]:
     flags = sd.get("flags") if isinstance(sd.get("flags"), dict) else {}
     estimate = bool(flags.get("estimate_needs_update"))
     # 확정 뒤 취소 후보 — 확정됐고 남은 생산 품목이 2개 이상일 때만(마지막 하나는 주문 취소 몫).
-    alive = [(ref, it) for ref, it in _items_by_ref(sd).items() if not is_item_cancelled(it)]
+    alive = [(ref, it) for ref, it in items_by_ref(sd).items() if not is_item_cancelled(it)]
     active = [
         {"uid": ref, "name": str(it.get("product_name") or it.get("name") or "제품").strip()}
         for ref, it in alive

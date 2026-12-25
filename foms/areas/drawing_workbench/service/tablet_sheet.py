@@ -11,7 +11,7 @@ from foms.areas.drawing_base.service.transfer import (
     order_by_wizard_sheets,
     replace_same_sheet_files,
 )
-from foms.areas.drawing_base.service.turn import _resolve_construction_date_display
+from foms.areas.drawing_base.service.turn import resolve_construction_date_display
 from foms.areas.drawing_fix.service.transfer import FACTORY_REQUEST_OPEN, MESSAGES, can_send_drawing
 from foms.areas.drawing_handoff.service.transfer_plan import (
     changed_line,
@@ -20,7 +20,7 @@ from foms.areas.drawing_handoff.service.transfer_plan import (
     plan_transfer_files,
 )
 from foms.areas.drawing_wizard.service.defaults import build_wizard_defaults
-from foms.areas.drawing_wizard.service.pending_versions import _pending_list
+from foms.areas.drawing_wizard.service.pending_versions import pending_list
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import has_pending_unchecked_drawing_revision_requests
 from foms.services.files.list_thumb import list_thumb_url
@@ -126,7 +126,7 @@ def _build_version_timeline(pending: list[dict], versions: list) -> list[dict]:
     """버전 이력 타임라인을 구성한다: 미전달 자동저장(최신) → 전달 스냅샷(최신 먼저).
 
     Args:
-        pending: ``_pending_list`` 결과(자동 저장된 미전달 시트 PNG 목록).
+        pending: ``pending_list`` 결과(자동 저장된 미전달 시트 PNG 목록).
         versions: ``drawing_wizard['versions']`` 전달할 때 남긴 판의 목록.
 
     Returns:
@@ -208,11 +208,11 @@ def tablet_sheet_fields(db: Any, order: Order, user: Any) -> dict[str, Any]:
     """옆 창 템플릿에 넘길 값. 화면 주소 둘은 부르는 쪽이 더한다."""
     sd = _ensure_dict(order.structured_data)
     customer_name = (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-'
-    construction_md = _to_month_day(_resolve_construction_date_display(order, sd))
+    construction_md = _to_month_day(resolve_construction_date_display(order, sd))
 
     wizard = sd.get('drawing_wizard') if isinstance(sd.get('drawing_wizard'), dict) else {}
     sheets = wizard.get('sheets') if isinstance(wizard.get('sheets'), list) else []
-    pending = _pending_list(sd)
+    pending = pending_list(sd)
     versions = wizard.get('versions') if isinstance(wizard.get('versions'), list) else []
     sheet_strip = sheet_strip_of(pending)
     return {

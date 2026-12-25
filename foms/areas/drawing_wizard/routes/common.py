@@ -7,17 +7,17 @@ from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 
 
-def _audit_auto_assign(order, assigned: dict | None) -> None:
+def audit_auto_assign(order, assigned: dict | None) -> None:
     """마법사 저장이 도면 담당을 자동으로 정했으면, 손으로 정한 것과 같은 이름으로 감사 기록을 남긴다."""
     if not assigned:
         return
-    _audit_wizard(order, "DRAFTSMAN_ASSIGNED", note="1명 배정 (마법사 저장 자동)", extra={
+    audit_wizard(order, "DRAFTSMAN_ASSIGNED", note="1명 배정 (마법사 저장 자동)", extra={
         "assignee_user_ids": [assigned['user_id']], "bulk": False, "auto": True,
         "change_method": "WIZARD_AUTO",
     })
 
 
-def _audit_wizard(order, action: str, note: str | None = None, extra: dict | None = None,
+def audit_wizard(order, action: str, note: str | None = None, extra: dict | None = None,
                   *, auto_commit: bool = False) -> None:
     """마법사에서 한 일 하나를 감사 기록으로 남긴다. 보이는 문장은 ``describe_order_action`` 이 만든다.
 

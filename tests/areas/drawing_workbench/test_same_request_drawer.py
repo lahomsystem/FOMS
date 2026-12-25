@@ -143,12 +143,12 @@ def test_pieces_read(drawer: DrawerSides, staff: Any) -> None:
     db_session.get(Order, marked).status = "DELETED"
     db_session.commit()
     ids = {whole, wrong, gone, marked}
-    read = new_queries._orders(db_session, ids, row_rules.SD_PIECES)
+    read = new_queries.load_orders(db_session, ids, row_rules.SD_PIECES)
     assert read == old._orders(db_session, ids) and set(read) == {whole, wrong}
     assert all(read[whole].get(name) for name in _names_of(WHOLE)) and not any(read[wrong].get(name) for name in _names_of(WRONG))
     for sec, state in enumerate(("read_at", "ack_at", "archived_at")):
         world.note(URGENT, whole, sec, staff.sales, staff.me, **{state: 50})
-    found = new_queries._notes(db_session, staff.me.id, row_rules.TYPES)
+    found = new_queries.load_notes(db_session, staff.me.id, row_rules.TYPES)
     assert len(found) == 3 and found == old._notes(db_session, staff.me.id)
 
 

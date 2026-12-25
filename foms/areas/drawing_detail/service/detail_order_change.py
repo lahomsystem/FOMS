@@ -9,7 +9,7 @@ from foms.areas.drawing_base.service.order_change_alert import is_order_change_p
 from foms.areas.drawing_base.service.order_change_diff import drawing_work_started
 from foms.areas.drawing_base.service.order_change_text import humanize_order_change_changes, summarize_changes
 from foms.areas.drawing_detail.service.detail_desk import DetailDesk
-from foms.areas.drawing_detail.service.detail_page import _build_handoff_thread
+from foms.areas.drawing_detail.service.detail_page import build_handoff_thread
 from foms.services.datetime_kst import format_datetime_kst
 
 _ORDER_CHANGE_ITEM_PREFIX = re.compile(r'^항목\s*\d+\s+')
@@ -123,7 +123,7 @@ def order_change_context(desk: DetailDesk, can_ack: bool) -> dict[str, Any]:
 
     영업은 자기가 바꾼 주문을 도면 화면에서 다시 읽을 까닭이 없고, 단추를 그려 놓으면 눌러도 거절된다.
     """
-    thread = _build_handoff_thread(desk.history, order_id=desk.order.id)
+    thread = build_handoff_thread(desk.history, order_id=desk.order.id)
     pending = is_order_change_pending(desk.s_data)
     events, latest_note = _collect_order_change_events(desk.history)
     line = _build_order_change_line(events)

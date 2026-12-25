@@ -43,17 +43,17 @@ def put_document(
         db, order_id=order_id, actor_user_id=user_id, policy_id=policy_id, payload=payload, write=write)
 
 
-def _order_customer_name(s_data: dict[str, Any]) -> str:
+def order_customer_name(s_data: dict[str, Any]) -> str:
     """주문 문서의 고객 이름(없으면 빈 문자열)."""
     return (((s_data.get('parties') or {}).get('customer') or {}).get('name') or '').strip()
 
 
-def _order_label(order_id: int, customer_name: str) -> str:
+def order_label(order_id: int, customer_name: str) -> str:
     """알림 글에 적는 주문 이름 — 번호만으로는 어느 집인지 몰라 고객 이름을 붙인다."""
     return f"주문 #{order_id}" + (f" ({customer_name})" if customer_name else "")
 
 
-def _resolve_revision_restore_status(history: list[Any]) -> str:
+def resolve_revision_restore_status(history: list[Any]) -> str:
     """수정 요청을 취소한 뒤 돌아갈 도면 상태를 정한다.
 
     남은 이력을 뒤에서부터 보아, 도면 전달이 먼저 나오면 'TRANSFERRED', 도면 확정이 먼저 나오면 'CONFIRMED' 다.

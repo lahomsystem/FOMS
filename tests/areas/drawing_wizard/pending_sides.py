@@ -30,6 +30,7 @@ from foms.services.orders import revision
 from models import DrawingWizardPending, Order, OrderAttachment, User
 from tests.areas.drawing_wizard.world import order as make_order
 from tests.areas.drawing_wizard.world import person, text
+from tests.support.drawing_new_names import name_in
 
 OLD = SimpleNamespace(name="옛것", view=old, storage=[old], lock=old, transfer=old_transfer, snapshot=old, delete=old)
 NEW = SimpleNamespace(name="새것", view=new, storage=[new, new_versions], lock=new_common, transfer=new_transfer,
@@ -220,7 +221,7 @@ def _patch(patch: Any, side: SimpleNamespace, case: dict[str, Any], events: list
         def crash(*_a: Any, **_k: Any) -> None:
             raise RuntimeError("하다가 넘어짐")
         for name in ("_audit_wizard", "_alive_pending_list"):
-            patch.setattr(side.view, name, crash)
+            patch.setattr(side.view, name_in(side.view, name), crash)
     if case.get("no_rollback"):
         patch.setattr(side.view, "get_db", _NoRollback)
 

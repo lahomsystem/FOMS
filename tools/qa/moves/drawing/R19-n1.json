@@ -22,8 +22,8 @@
     "foms/areas/drawing_pen/service/final_pen.py": {
       "about": "확정 도면 펜의 규칙.",
       "from": [
-        "foms/api/drawing/final_pen.py:_Unauthorized",
-        "foms/api/drawing/final_pen.py:_saved_state"
+        "foms/api/drawing/final_pen.py:_Unauthorized as Unauthorized",
+        "foms/api/drawing/final_pen.py:_saved_state as saved_state"
       ]
     }
   },

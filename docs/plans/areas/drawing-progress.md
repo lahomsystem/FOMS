@@ -7,18 +7,19 @@
 **지금 하는 것**: 서브에이전트 셋의 일을 덜 끝난 채로 가지에 옮겨 담았고, 이어서 하면서 10분마다 올린다. 맡긴 글과 메모는 `drawing-jobs.md` 에 있다.
 
 - **d2c 상세 화면의 전달 고치기 · 전달 창 · 휴대폰 취소 알림 · 도면 고치기 단추**: 새 파일과 시험 · 표까지 썼고 틀린 사본이 남았다. AS 카드 · 주문 변경 띠 · 미전달 파일(d2b)은 끝났다.
-- **r3c 작업실 태블릿 갤러리 스크립트**: 새 파일 · 시험 · 표 · 진짜 브라우저 확인까지 했고 틀린 사본이 남았다. 작업실 목록 스크립트(r3b)는 끝났다.
+- **r3d 작업실 태블릿의 도면 넘겨 보기**: 막 시작했다. 태블릿 갤러리(r3c)는 끝났다.
+- **밑줄 이름 바꾸기**: 다른 파일이 부르는 밑줄 이름 140개를 바꿨고, 두 갈래 시험으로 확인하고 있다. 옛 이름과 새 이름은 `tests/support/drawing_new_names.py` 가 잇는다.
 - **fix 덩이의 틀린 사본**: 총괄이 뒤에서 돌리고 있다(838곳).
 - d1 상세 화면 서버 나누기는 끝났다. 이제 서버는 모두 나눴다.
 - 끝난 덩이는 `drawing_agent` 하나다. 켠 스위치는 없다.
 - 서버를 다 나눈 덩이: agent · pen · as · fix · confirm · wizard · workbench · handoff · detail(모두). 마법사 화면은 아직 손대지 않았다.
 
-- `drawing-jobs.md` 의 d2d · r3d 는 맡길 글만 적어 두었고 아직 띄우지 않았다. 도는 것은 함께 셋까지다.
+- `drawing-jobs.md` 의 d2d 는 맡길 글만 적어 두었고 아직 띄우지 않았다. 도는 것은 함께 셋까지다.
 
 다음에 할 것:
 
 1. `drawing_detail` · `drawing_workbench` 를 화면까지 견준다.
-2. 다른 파일이 부르는 밑줄 이름 140개를 스크립트로 한꺼번에 바꾼다.
+2. 밑줄 이름 바꾼 것의 확인을 마친다.
 3. 발맞춤 장부(`in_step.py`)를 맞춘다.
 4. pen · as · fix · confirm 을 덩이마다 끝내기: 틀린 사본, `area_gate.py --skip smoke`, 검토.
 5. 마법사 몸통(w5a~h): 가를 자리와 옮기는 차례는 `drawing-wizard-split.md` 에 있다. 합본 `R19-w5.json` 으로 한 번에 옮긴 다음 나눠 맡긴다. 공용 도구 `declare.mjs` 를 먼저 고쳐야 옮긴 뒤의 견주기까지 끝난다(`drawing-needs.tsv` 맨 아래).
@@ -63,6 +64,7 @@
 | R19-d2b 상세의 AS 카드 · 주문 변경 띠 · 미전달 파일 화면 | 됨 | 상세 화면 시험 239개. 틀린 사본 149곳 가운데 148곳을 잡았고 하나는 뜻이 같은 자리 |
 | R19-h1 · r1 도면 전달 · 작업실 목록과 보드 서버 | 됨 | 두 갈래 2278개 통과 |
 | R19-d1 상세 화면 서버 | 됨 | 두 갈래 232개와 목록 1913개 통과. 틀린 사본 840곳에서 남은 55곳은 바꿔도 결과가 같은 자리 |
+| R19-r3c 작업실 태블릿 갤러리 | 됨 | 작업실 화면 시험 308개. 틀린 사본 146곳을 모두 잡았다. 진짜 크로미움에서 손가락 누르기도 견줬다 |
 | 나머지 | 아직 | w5~w11 · r3 의 나머지 · d2 · d3(화면), e1, z1~z4 |
 
 ## 정한 것과 까닭
@@ -101,6 +103,7 @@
 - 도면과 제품 잇기: `workbench_detail_body.html:1979` 를 `dist/drawing-detail-item-link.js`(`type="module"`)로. 같은 템플릿의 인라인 코드가 `window.FomsItemLink` 를 부르므로 그 이름은 남겨 두었다.
 - 작업실 목록: `templates/drawing/partials/workbench_dashboard_body.html:483` 을 `<script src="{{ asset_url('dist/drawing-workbench-dashboard.js') }}" defer></script>` 로. `data-foms-run-once` 는 붙이지 않고, 옛 태그는 남기지 않는다(남아 있으면 새것이 쉰다).
 - 상세의 AS 카드 등(모두 `type="module"`): `workbench_detail_body.html` 3544줄 → `dist/drawing-detail-order-change.js`, 3552줄 → `drawing-detail-stray-files.js`, 3554줄 → `drawing-detail-as.js`, `workbench_as_card.html:79` → `drawing-detail-as-files.js`. 도면방 보내기(3553줄)도 함께 바꾼다.
+- 태블릿 갤러리: `templates/drawing/partials/tablet_gallery_body.html:181` → `dist/drawing-workbench-tablet-gallery.js`(module), `:180` → `dist/drawing-base-fix-send.js`. 태그 차례는 그대로. 이때 `tests/domains/test_tablet_drawing_workshop_contract.py:124-128` 도 새 자리를 보게 한다.
 
 ## 화면을 갈아 끼울 때 값과 창이 남는지 본 것
 
@@ -161,6 +164,7 @@
 - 미전달 파일 지우기와 주문 변경 확인은 서버가 까닭을 `error` 칸에만 적으면 보여 주지 않는다. 주문 변경 확인은 인터넷이 끊기면 영어 글이 그대로 뜬다.
 - 주문 문서의 꼴이 깨져 있으면 상세 화면이 500 을 낸다(`parties` · `assignments` 나 `target_drawing_number` 가 글자일 때, `by_user_id` 가 `²` 같은 위첨자 숫자일 때).
 - 그림 판 저장에 큰 글을 양식 칸으로 보내면 413 대신 500 이 난다.
+- 태블릿 갤러리: 생산으로 넘어간 주문의 [시트 전달]을 두 번 누르면 두 번 묻고 두 번 보낸다. 길게 누르는 사이 태블릿을 세로로 돌려도 고르기가 켜진다. 전달 답이 오기 전에 다른 화면으로 가면 그 화면이 새로 읽혀 적던 글이 사라질 수 있다.
 
 ## 전체 총괄에게 부탁
 
@@ -178,6 +182,8 @@
 - 펜 저장과 제품 잇기의 요청에 공용 `send` 가 `Idempotency-Key` 머리글을 더 붙인다. 이 주소의 서버는 읽지 않는다.
 - 담당 지정이 거절된 까닭을 서버가 묶음(`{code, message}`)으로 보내면 옛 화면은 `[object Object]` 를, 새 화면은 그 안의 글을 보여 준다. 지금 두 저장 주소는 늘 글로 답한다.
 - AS 카드도 서버의 까닭이 묶음으로 오면 `[object Object]` 대신 그 안의 글을 보여 준다.
+
+- 태블릿 갤러리: 서버가 까닭을 `{code, message}` 묶음으로 주면 옛것은 `[object Object]` 를 보였고 새것은 그 글을 보인다.
 
 ## 확인 결과
 

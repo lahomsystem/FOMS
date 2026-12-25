@@ -11,25 +11,25 @@ from foms.areas.drawing_as.service.drawing import is_as_drawing_stage
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_handoff.service.transfer import perform_drawing_transfer
 from foms.areas.drawing_handoff.service.transfer_plan import pending_send_mode
-from foms.areas.drawing_wizard.queries.common import _load_order
-from foms.areas.drawing_wizard.routes.common import _audit_wizard
-from foms.areas.drawing_wizard.routes.state import _MSG_FORBIDDEN, _MSG_NOT_FOUND
+from foms.areas.drawing_wizard.queries.common import load_order
+from foms.areas.drawing_wizard.routes.common import audit_wizard
+from foms.areas.drawing_wizard.routes.state import MSG_FORBIDDEN, MSG_NOT_FOUND
 from foms.areas.drawing_wizard.service.blank_sheet import NO_SHEET_TO_SEND_MESSAGE, blank_sheet_ids
 from foms.areas.drawing_wizard.service.common import (
-    _can_save_wizard,
-    _load_structured_data,
-    _lock_active_order,
-    _write_structured,
+    can_save_wizard,
+    load_structured_data,
+    lock_active_order,
+    write_structured,
 )
 from foms.areas.drawing_wizard.service.pending_delete import remove_pending_sheet
 from foms.areas.drawing_wizard.service.pending_versions import (
-    _alive_pending_list,
-    _current_sigs,
-    _pending_list,
-    _versions_prefix,
+    alive_pending_list,
+    current_sigs,
     delete_stale_version_files,
+    pending_list,
     stage_pending_snapshot,
     transfer_pending_as,
+    versions_prefix,
 )
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
@@ -44,21 +44,21 @@ DRAWING_WIZARD_PENDING_DELETE_POLICY_ID = 'DRAWING_WIZARD_PENDING_DELETE'
 def api_get_drawing_wizard_pending(order_id):
     """보내기 전 임시본 목록과 지금 전달본의 그림 지문을 준다. 로그인하면 볼 수 있다."""
     db = get_db()
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
-        return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
-    sd = _load_structured_data(order)
-    return jsonify({'success': True, 'data': {'pending': _pending_list(sd), 'current': _current_sigs(sd)}})
+        return jsonify({'success': False, 'message': MSG_NOT_FOUND}), 404
+    sd = load_structured_data(order)
+    return jsonify({'success': True, 'data': {'pending': pending_list(sd), 'current': current_sigs(sd)}})
 
 
-def _saver(order: Any) -> tuple[Any, tuple[Response, int] | None]:
+def saver_or_refusal(order: Any) -> tuple[Any, tuple[Response, int] | None]:
     """``(지금 사용자, 거절 답)``. 주문이 있고 이 사람이 도면을 저장할 수 있으면 거절 답은 None 이다."""
     if not order:
-        return None, (jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404)
+        return None, (jsonify({'success': False, 'message': MSG_NOT_FOUND}), 404)
     user = get_user_by_id(session.get('user_id'))
-    if _can_save_wizard(user, order):
+    if can_save_wizard(user, order):
         return user, None
-    return user, (jsonify({'success': False, 'message': _MSG_FORBIDDEN}), 403)
+    return user, (jsonify({'success': False, 'message': MSG_FORBIDDEN}), 403)
 
 
 @login_required
@@ -72,8 +72,8 @@ def api_delete_drawing_wizard_pending(order_id: int, sheet_id: str):
     try:
         db = get_db()
         # 처음 읽을 때부터 주문을 잠근다. 그 사이 다른 사람이 저장한 것을 덮어쓰지 않는다.
-        order = _lock_active_order(db, order_id)
-        current_user, refused = _saver(order)
+        order = lock_active_order(db, order_id)
+        current_user, refused = saver_or_refusal(order)
         if refused:
             return refused
 
@@ -82,9 +82,9 @@ def api_delete_drawing_wizard_pending(order_id: int, sheet_id: str):
         if deleted is None:
             return jsonify({'success': False, 'message': '삭제할 저장 도면이 없습니다.'}), 404
         deleted_key, pending_id = deleted
-        _write_structured(db, order_id, current_user.id, DRAWING_WIZARD_PENDING_DELETE_POLICY_ID,
+        write_structured(db, order_id, current_user.id, DRAWING_WIZARD_PENDING_DELETE_POLICY_ID,
                           {'sheet_id': str(sheet_id)}, sd)
-        _audit_wizard(order, "DRAWING_WIZARD_PENDING_DELETED", note=str(sheet_id),
+        audit_wizard(order, "DRAWING_WIZARD_PENDING_DELETED", note=str(sheet_id),
                       extra={"sheet_id": str(sheet_id), "deleted_key": deleted_key})
         db.commit()
 
@@ -111,9 +111,9 @@ def _send_pending(db: Any, order: Any, order_id: int, current_user: Any,
     if mode not in ('APPEND', 'REPLACE_ALL'):
         mode = ''
 
-    sd_now = _load_structured_data(order)
+    sd_now = load_structured_data(order)
     mode = pending_send_mode(mode, effective_drawing_status(sd_now, default='PENDING'))
-    pending_items = _alive_pending_list(sd_now)
+    pending_items = alive_pending_list(sd_now)
     if not pending_items:
         return {'success': False, 'message': '전달할 대기 도면이 없습니다.'}, 400
     # 그림 없는 빈 시트는 서버가 한 번 더 뺀다. 시트를 못 찾으면 빼지 않는다.
@@ -161,8 +161,8 @@ def api_post_drawing_wizard_transfer_pending(order_id):
     try:
         db = get_db()
         # 처음 읽을 때부터 주문을 잠근다. 그 사이 다른 사람이 저장한 것을 덮어쓰지 않는다.
-        order = _lock_active_order(db, order_id)
-        current_user, refused = _saver(order)
+        order = lock_active_order(db, order_id)
+        current_user, refused = saver_or_refusal(order)
         if refused:
             return refused
 
@@ -189,10 +189,10 @@ def api_post_drawing_wizard_transfer_pending(order_id):
 def api_get_drawing_wizard_versions(order_id):
     """저장된 지난 판 목록을 준다. 로그인하면 볼 수 있다."""
     db = get_db()
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
-        return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
-    sd = _load_structured_data(order)
+        return jsonify({'success': False, 'message': MSG_NOT_FOUND}), 404
+    sd = load_structured_data(order)
     dw = sd.get('drawing_wizard')
     versions = dw.get('versions') if isinstance(dw, dict) else None
     if not isinstance(versions, list):
@@ -211,13 +211,13 @@ def api_get_drawing_wizard_version_content(order_id):
         return jsonify({'success': False, 'message': '버전 키가 없습니다.'}), 400
     if '..' in key or key.startswith('/'):
         return jsonify({'success': False, 'message': '비정상적인 경로입니다.'}), 400
-    if not key.startswith(_versions_prefix(order_id)):
+    if not key.startswith(versions_prefix(order_id)):
         return jsonify({'success': False, 'message': '버전 키 경로가 올바르지 않습니다.'}), 400
 
     db = get_db()
-    order = _load_order(db, order_id)
+    order = load_order(db, order_id)
     if not order:
-        return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
+        return jsonify({'success': False, 'message': MSG_NOT_FOUND}), 404
 
     storage = get_storage()
     raw = storage.read_file_bytes(key)

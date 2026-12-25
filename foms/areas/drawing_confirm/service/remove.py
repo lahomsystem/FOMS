@@ -29,7 +29,7 @@ from foms.areas.drawing_confirm.service.remove_one import (
     apply_remove_one,
     clean_reason,
 )
-from foms.areas.drawing_wizard.service.pending_delete import _enqueue_attachment_delete, _enqueue_pending_export_delete
+from foms.areas.drawing_wizard.service.pending_delete import enqueue_attachment_delete, enqueue_pending_export_delete
 from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
@@ -107,14 +107,14 @@ def _release_wizard_storage(
     """함께 지운 마법사 대기 그림과 첨부의 파일 삭제를 예약한다. ``protected`` 에 든 파일은 건드리지 않는다."""
     entry = result["pending_entry"]
     if entry is not None and str(entry.get("key") or "").strip() not in protected:
-        _enqueue_pending_export_delete(db, order_id, entry, user_id)
+        enqueue_pending_export_delete(db, order_id, entry, user_id)
     sheet = result["sheet"]
     attachment_id = sheet.get("attachment_id") if sheet is not None else None
     if not isinstance(attachment_id, int) or isinstance(attachment_id, bool) or attachment_id <= 0:
         return
     attachment = find_attachment(db, order_id, attachment_id)
     if attachment is not None and (attachment.storage_key or "").strip() not in protected:
-        _enqueue_attachment_delete(db, order_id, attachment, sheet, user_id)
+        enqueue_attachment_delete(db, order_id, attachment, sheet, user_id)
 
 
 def _add_removed_notices(

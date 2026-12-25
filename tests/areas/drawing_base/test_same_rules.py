@@ -181,7 +181,7 @@ def test_turn_label_is_the_same() -> None:
     flags = [True, False]
     for status, assignee, send, receive, gated, handover, rounds in product(
             statuses, flags, flags, flags, flags, ["", "waiting", "ready", "모름"], [0, 2]):
-        _same(old_turn._build_drawing_turn, new_turn._build_drawing_turn,
+        _same(old_turn._build_drawing_turn, new_turn.build_drawing_turn,
               status, assignee, send, receive, 3, rounds, gated=gated, handover=handover)
 
 

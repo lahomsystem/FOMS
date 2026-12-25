@@ -8,7 +8,7 @@ from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage, se
 from foms.areas.drawing_confirm.service.customer_send_view import build_customer_send_view
 from foms.areas.drawing_confirm.service.partial_view import build_confirm_result_view, build_ok_scope
 from foms.areas.drawing_confirm.service.remove_one import can_remove_drawing_before_confirm
-from foms.areas.drawing_detail.queries.detail_page import _common_measure_photos
+from foms.areas.drawing_detail.queries.detail_page import load_common_measure_photos
 from foms.areas.drawing_detail.service.detail_buttons import DetailButtons
 from foms.areas.drawing_detail.service.detail_desk import DetailDesk
 from foms.areas.drawing_fix.service.factory_view import pending_split_text, workbench_factory_view
@@ -27,7 +27,7 @@ def card_context(desk: DetailDesk) -> dict[str, Any]:
     """제품 · 실측 사진 · 따로 올라온 파일 · AS 도면 · 장마다의 공장 · 공장 진행."""
     db, order, s_data, user = desk.db, desk.order, desk.s_data, desk.user
     product_items = build_product_items_for_order(db, order)
-    common_measure_photos = _common_measure_photos(db, order.id, product_items)
+    common_measure_photos = load_common_measure_photos(db, order.id, product_items)
     as_drawing = build_as_drawing_detail(order, s_data, user)
     if as_drawing.get('show'):
         as_drawing['media'] = build_as_media(db, order.id, s_data)

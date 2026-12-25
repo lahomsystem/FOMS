@@ -24,7 +24,7 @@ from foms.services.orders.audit_order_context import order_audit_context
 logger = logging.getLogger(__name__)
 
 
-def _hashes(command: str, order_id: int, body: dict) -> tuple[str, str]:
+def request_hashes(command: str, order_id: int, body: dict) -> tuple[str, str]:
     scope = hashlib.sha256(f"AS_DRAWING:{command}:{order_id}".encode()).hexdigest()
     req = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
     return scope, req
@@ -43,7 +43,7 @@ _AUDIT_ACTIONS = {
 }
 
 
-def _audit(db, order_id: int, user: Any, command: str, body: dict, result: dict) -> None:
+def write_audit(db, order_id: int, user: Any, command: str, body: dict, result: dict) -> None:
     """행위 1건 = 감사 1행(같은 트랜잭션 — 부르는 쪽이 commit). 연락처·주소는 싣지 않는다."""
     order = whole_order(db, order_id)
     context = order_audit_context(order) if order is not None else {}
@@ -61,22 +61,22 @@ def _audit(db, order_id: int, user: Any, command: str, body: dict, result: dict)
     )
 
 
-def _invalidate(order_id: int) -> None:
+def clear_boards(order_id: int) -> None:
     try:
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
     except Exception as err:  # noqa: BLE001 — fail-open(TTL 이 결국 맞춘다)
         logger.warning("[AS_DRAWING] cache invalidate failed (order %s): %s", order_id, err)
 
 
-def _actor(user: Any) -> tuple[Any, str]:
+def actor_of(user: Any) -> tuple[Any, str]:
     return getattr(user, "id", None), getattr(user, "name", None) or getattr(user, "username", "") or ""
 
 
-def _now() -> str:
+def now_text() -> str:
     return now_utc_naive().isoformat()
 
 
-def _open_as_view(sd: dict) -> dict | None:
+def open_as_view(sd: dict) -> dict | None:
     """열린 AS 접수 요약(화면이 '이 접수에 묶기'로 보여 준다)."""
     if not open_as_cycle_id(sd):
         return None
