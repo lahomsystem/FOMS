@@ -634,5 +634,65 @@
   "static/js/brain/ds/ds-onto.js:seq": {
     "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
     "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:boxed": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:tag": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:small": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:code": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:table": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:section": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:emptyLine": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:tabs": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:crumbs": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:header": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:pickButton": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:count": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:renderNav": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:failNode": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-map.js:fire": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
   }
 }

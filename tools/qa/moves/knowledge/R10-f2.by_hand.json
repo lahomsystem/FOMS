@@ -998,5 +998,233 @@
   "static/js/brain/ds/ds-inbox-erp.js:isPhone": {
     "why": "파일을 나누면서 함수 밖 변수와 전역 묶음을 인자와 import 로 받는다. 같은 조작을 하면 같은 화면과 같은 요청이 나온다.",
     "test": "tests/frontend/knowledge/inbox-erp-same.test.ts::폰 모습 · 화면 폭이 바뀔 때"
+  },
+  "static/js/brain/ds/ds-inbox.js:q": {
+    "why": "화면 조각을 찾는 함수를 상태 묶음을 만드는 함수 안으로 옮겼다. 찾는 자리는 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::묶음 줄 · 길잡이 수 · 숫자 띠 · 모두 승인 단추를 그린다"
+  },
+  "static/js/brain/ds/ds-inbox.js:readDeferred": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::보류한 것은 창을 닫기 전까지 기억한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:saveDeferred": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::보류한 것은 창을 닫기 전까지 기억한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:isPhone": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::한 칸 카드만 폰에서 승인하고 나머지는 PC 칸에 접는다"
+  },
+  "static/js/brain/ds/ds-inbox.js:allCards": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:findView": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-ask.test.ts::예는 승인이나 고르기로 나간다"
+  },
+  "static/js/brain/ds/ds-inbox.js:status": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::읽기가 실패하면 그 글을 보인다"
+  },
+  "static/js/brain/ds/ds-inbox.js:refreshCounts": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다. 긴 함수는 작은 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::두 목록을 같은 차례로 읽고 수를 함께 센다"
+  },
+  "static/js/brain/ds/ds-inbox.js:refreshNav": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다. 긴 함수는 작은 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::두 목록을 같은 차례로 읽고 수를 함께 센다"
+  },
+  "static/js/brain/ds/ds-inbox.js:binRow": {
+    "why": "단추 만드는 함수를 import 해서 바로 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::묶음 줄 · 길잡이 수 · 숫자 띠 · 모두 승인 단추를 그린다"
+  },
+  "static/js/brain/ds/ds-inbox.js:renderOverview": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::묶음 줄 · 길잡이 수 · 숫자 띠 · 모두 승인 단추를 그린다"
+  },
+  "static/js/brain/ds/ds-inbox.js:renderOpen": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다. 긴 함수는 작은 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::주소로 열고 · 돌아가고 · 열기 단추와 길잡이로 바꾼다"
+  },
+  "static/js/brain/ds/ds-inbox.js:renderPc": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::펼치고 · PC 목록을 열고 · 승인하고 · 폭을 넓힌다"
+  },
+  "static/js/brain/ds/ds-inbox.js:render": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::세 장을 먼저 보이고 더 보기로 나머지를 연다"
+  },
+  "static/js/brain/ds/ds-inbox.js:load": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다. 빈 값을 만날 수 없는 자리는 타입에 맞춰 적었다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::읽기가 실패하면 그 글을 보인다"
+  },
+  "static/js/brain/ds/ds-inbox.js:defer": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::나중에를 누르면 보류 칸에 접고 길잡이에서 다시 연다"
+  },
+  "static/js/brain/ds/ds-inbox.js:setCount": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다. 긴 조건은 작은 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::할 일 수 · 옆 창 · 준비 신호"
+  },
+  "static/js/brain/ds/ds-inbox.js:openAside": {
+    "why": "부르는 이름만 새 자리의 것으로 바뀌었다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::할 일 수 · 옆 창 · 준비 신호"
+  },
+  "static/js/brain/ds/ds-inbox.js:closeAside": {
+    "why": "부르는 이름만 새 자리의 것으로 바뀌었다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::Esc 로 옆 창을 닫는다"
+  },
+  "static/js/brain/ds/ds-inbox.js:onNav": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main.test.ts::주소로 열고 · 돌아가고 · 열기 단추와 길잡이로 바꾼다"
+  },
+  "static/js/brain/ds/ds-inbox.js:dom": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:review": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:iv": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:kit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:cardKit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:tableKit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:questionKit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:phoneKit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:groupKit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:askKit": {
+    "why": "창에 걸어 두던 도구를 담던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:c": {
+    "why": "켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:root": {
+    "why": "켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:shell": {
+    "why": "켜는 함수가 만드는 화면 상태 묶음에 담는다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:act": {
+    "why": "누름을 거는 함수가 만들어 쓴다. 파일 맨 위에 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:phoneQuery": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:parts": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:data": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:counts": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:actionsKnown": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:openBin": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:startBin": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:laterKey": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox.js:deferred": {
+    "why": "파일 맨 위에 두던 값을 화면 상태 묶음에 담아 함수에 넘긴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-main-same.test.ts::묶음을 열고 · 닫고 · 길잡이로 옮기고 · 보류하고 · 거절하고 · 승인한다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:setStatus": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:pairOf": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:row": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-learned.js:openEditor": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-views-same.test.ts::확인 · 수정(빈 글 · 취소 · 반영) · 삭제(두 번)가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:who": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:changeRow": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:evidenceChip": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:side": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:fail": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:showChange": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::적는 동안 멈추면 바뀌는 곳을 같게 다시 그린다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:check": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:tr": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:rulesRow": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:markRow": {
+    "why": "전역 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면과 보내는 것은 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
   }
 }

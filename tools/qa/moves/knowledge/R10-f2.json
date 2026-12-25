@@ -552,7 +552,7 @@
    ]
   },
   "frontend/knowledge/inbox/main.ts": {
-   "about": "승인 대기 — inbox.",
+   "about": "승인 대기 — 바탕 켜기.",
    "from": [
     "static/js/brain/ds/ds-inbox.js:dom",
     "static/js/brain/ds/ds-inbox.js:review",
@@ -567,6 +567,12 @@
     "static/js/brain/ds/ds-inbox.js:phoneKit",
     "static/js/brain/ds/ds-inbox.js:groupKit",
     "static/js/brain/ds/ds-inbox.js:askKit",
+    "static/js/brain/ds/ds-inbox.js:act"
+   ]
+  },
+  "frontend/knowledge/inbox/page.ts": {
+   "about": "승인 대기 — 바탕 상태.",
+   "from": [
     "static/js/brain/ds/ds-inbox.js:phoneQuery",
     "static/js/brain/ds/ds-inbox.js:q",
     "static/js/brain/ds/ds-inbox.js:parts",
@@ -582,11 +588,20 @@
     "static/js/brain/ds/ds-inbox.js:isPhone",
     "static/js/brain/ds/ds-inbox.js:allCards",
     "static/js/brain/ds/ds-inbox.js:findView",
-    "static/js/brain/ds/ds-inbox.js:status",
+    "static/js/brain/ds/ds-inbox.js:status"
+   ]
+  },
+  "frontend/knowledge/inbox/counts.ts": {
+   "about": "승인 대기 — 수와 길잡이.",
+   "from": [
     "static/js/brain/ds/ds-inbox.js:setText",
     "static/js/brain/ds/ds-inbox.js:refreshCounts",
-    "static/js/brain/ds/ds-inbox.js:setCount",
-    "static/js/brain/ds/ds-inbox.js:refreshNav",
+    "static/js/brain/ds/ds-inbox.js:refreshNav"
+   ]
+  },
+  "frontend/knowledge/inbox/draw.ts": {
+   "about": "승인 대기 — 바탕 그리기.",
+   "from": [
     "static/js/brain/ds/ds-inbox.js:binRow",
     "static/js/brain/ds/ds-inbox.js:renderOverview",
     "static/js/brain/ds/ds-inbox.js:renderOpen",
@@ -594,7 +609,12 @@
     "static/js/brain/ds/ds-inbox.js:render",
     "static/js/brain/ds/ds-inbox.js:load",
     "static/js/brain/ds/ds-inbox.js:defer",
-    "static/js/brain/ds/ds-inbox.js:act",
+    "static/js/brain/ds/ds-inbox.js:setCount"
+   ]
+  },
+  "frontend/knowledge/inbox/events.ts": {
+   "about": "승인 대기 — 누름과 옆 창.",
+   "from": [
     "static/js/brain/ds/ds-inbox.js:openAside",
     "static/js/brain/ds/ds-inbox.js:closeAside",
     "static/js/brain/ds/ds-inbox.js:onNav",
