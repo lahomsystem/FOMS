@@ -1,4 +1,4 @@
-"""production_read_model.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 첫 화면이 읽을 주문을 고르고 세우는 쿼리와, 주문별 첨부 수 · 제작 시작 시각 읽기."""
 
 from __future__ import annotations
 
@@ -17,29 +17,24 @@ from foms.services.drawing_confirm_cleanup import (
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, ProductionRun
 
-# 생산 첫 화면이 한 번에 읽는 행 상한(지난 주문 채우기 몫, production_home_read_model). 이름의 KANBAN 은 옛 칸반에서 온 것이다.
+# 생산 첫 화면이 한 번에 읽는 주문 수의 기준. 일거리 주문은 넘어도 다 읽고, 남는 자리만 지난 주문으로 채운다.
 PRODUCTION_KANBAN_MAX_ROWS = 300
 
-# 버킷 축 = 단계 + current production run(2026-09-17 CONFIRM→PRODUCTION 재설계).
-#   제작대기 = CONFIRM(호환) 또는 PRODUCTION 이면서 current run 없음
-#   제작중   = PRODUCTION 이면서 current run 있음
-#   제작완료 = CONSTRUCTION
+# 제작 상태는 단계와 '지금 돌고 있는 생산 회차'가 있는지로 가른다.
+# 컨펌 단계이거나 생산 단계인데 회차가 없으면 제작대기, 생산 단계에 회차가 있으면 제작중, 시공 단계면 제작완료다.
 _BUCKET_WAIT_STAGES = ['고객컨펌', 'CONFIRM']
 _BUCKET_PROD_STAGES = ['생산', 'PRODUCTION']
 _BUCKET_DONE_STAGES = ['시공', 'CONSTRUCTION']
 
-# 생산 대시보드 모집단(숫자판·칸반) 단계. 한글 값(고객컨펌/생산/시공)은 운영에 없으나 sync 가
-# 원문 복사라 미래 방어로 유지. 캐시 무효화 범위(dashboard_cache.PRODUCTION_SUMMARY_STAGE_CODES)가
-# 이 목록과 같아야 한다 — 계약 테스트가 고정한다.
+# 생산 화면이 기본으로 보는 단계. 단계 칸은 원문을 그대로 옮겨 담으므로 한글 값이 들어와도 빠지지 않게 함께 둔다.
+# 캐시를 비우는 범위(dashboard_cache.PRODUCTION_SUMMARY_STAGE_CODES)와 같아야 한다. 다르면 옛 숫자가 화면에 남는다.
 PRODUCTION_BASE_STAGE_CODES = ('고객컨펌', '생산', '시공', 'CONFIRM', 'PRODUCTION', 'CONSTRUCTION')
 
 
 def current_production_run_exists() -> Any:
-    """``Order`` 에 상관된 EXISTS(current production run) SQL 식.
+    """그 주문에 지금 돌고 있는 생산 회차가 있는지 묻는 EXISTS 식.
 
-    ``production_runs`` 부분 유니크 ``uq_production_run_current``(``order_id`` WHERE
-    ``is_current``, models.py ProductionRun)를 탐침해 주문당 최대 1행만 본다. JSONB 는
-    SQL 에 넣지 않는다(인덱스 보존 — perf-gate 대상 쿼리).
+    부분 유니크 색인 ``uq_production_run_current`` 로 주문마다 한 행만 본다. 색인을 못 타게 되니 JSONB 조건은 넣지 않는다.
     """
     return exists().where(
         ProductionRun.order_id == Order.id, ProductionRun.is_current.is_(True)
@@ -56,17 +51,8 @@ def build_production_orders_query(
     stage_codes: tuple[str, ...] | None = None,
     stage_or: Any = None,
 ) -> Query:
-    """필터를 적용한 생산 대시보드용 ERP Order 쿼리(정렬 전).
-
-    ``stage_codes`` 는 생산팀 첫 화면(설계서 §12)만 넓혀 쓴다(도면 단계 포함). None 이면 칸반과
-    같은 ``PRODUCTION_BASE_STAGE_CODES`` — 기존 호출은 바뀌지 않는다. ``stage_or`` 는 단계와 상관없이 들일 조건
-    (생산 첫 화면 AS 줄 — 출고 탭처럼 상태만 본다, 2026-12-22: 단계 칸이 빈 AS 접수 주문이 빠졌다).
-
-    단계 필터는 flat 컬럼 ``Order.erp_stage_code``(index=True)를 직접 참조한다.
-    JSONB path cast(``structured_data['workflow']['stage']``, 인덱스 없음)를 제거해
-    ``ix_orders_erp_stage_code`` 인덱스 스캔으로 전환한다. erp_stage_code는
-    workflow.stage 원문 그대로(JSON 따옴표 없음)이므로 IN 목록은 따옴표를 붙이지 않는다.
-    한글 값(고객컨펌/생산/시공)은 운영에 없으나 sync가 원문 복사라 미래 방어로 유지(비용 0).
+    """생산 화면이 볼 ERP 주문을 거르는 쿼리(정렬 전). ``stage_codes`` 가 없으면 ``PRODUCTION_BASE_STAGE_CODES`` 를 본다.
+    ``stage_or`` 는 단계가 달라도 들일 조건이다(단계 칸이 빈 AS 주문 등). 단계는 색인이 있는 ``erp_stage_code`` 로만 거른다.
     """
     _q = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True))
     if partner_org:
@@ -98,7 +84,6 @@ def build_production_orders_query(
         )
 
     if erp_mine_only and user:
-        # lazy import: erp_permissions canonical path (namespace 계약 + circular 회피, 원본 패턴 유지)
         conds = build_mine_sql_filter(user)
         if conds:
             _q = _q.filter(mine_membership_clause(conds, scope_conds=[_q.whereclause]))
@@ -109,7 +94,7 @@ def build_production_orders_query(
 
 
 def _kpi_stage_label_from_erp_stage(stage: str, has_current_run: bool = False) -> str | None:
-    """KPI 배지용 버킷 라벨. PRODUCTION 은 current run 유무로 제작대기/제작중을 가른다."""
+    """단계를 제작 상태 이름으로 바꾼다. 생산 단계는 돌고 있는 회차가 있으면 제작중, 없으면 제작대기다. 모르는 단계는 None."""
     if stage not in ('고객컨펌', '생산', '시공', 'CONFIRM', 'PRODUCTION', 'CONSTRUCTION'):
         return None
     if stage in ('CONFIRM', '고객컨펌'):
@@ -127,8 +112,7 @@ def fetch_production_attachment_counts(db: Any, page_rows: list[Any]) -> dict[in
         return att_counts
     try:
         order_ids = [o.id for o in page_rows]
-        # ATTACH-LIFE-01: raw SQL 은 ORM 전역 tombstone 필터를 안 받는다 — 삭제된 첨부가
-        # 카운트에 남지 않도록 여기서 명시적으로 제외한다(allowlist 대상, 계약 테스트가 고정).
+        # 직접 쓴 SQL 에는 지운 첨부를 빼 주는 ORM 공통 거르기가 걸리지 않아 여기서 뺀다
         stmt = text(
             "SELECT order_id, COUNT(*) AS cnt FROM order_attachments "
             "WHERE order_id = ANY(:order_ids) AND deleted_at IS NULL GROUP BY order_id"
@@ -137,19 +121,17 @@ def fetch_production_attachment_counts(db: Any, page_rows: list[Any]) -> dict[in
         rows = db.execute(stmt).fetchall()
         for r in rows:
             att_counts[int(r.order_id)] = int(r.cnt)
-        # R3: 교체된 옛 도면 행은 '도면' 탭 목록처럼 세지 않는다(identity map 의 structured_data).
+        # 새 도면으로 바뀐 옛 도면은 '도면' 탭 목록에서도 빠지므로 세지 않는다
         discount_superseded_drawing_rows(db, att_counts, load_structured_data_by_order(db, order_ids))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 첨부 수를 못 세어도 목록은 떠야 하니 로그만 남긴다.
         logging.getLogger(__name__).warning("att_counts query failed: %s", e)
     return att_counts
 
 
 def fetch_production_current_run_starts(db: Any, page_rows: list[Any]) -> dict[int, Any]:
-    """생산 첫 화면 전용 — current run 이 있는 주문 id → 회차 시작 시각(``started_at``, 없으면 None). 쿼리 1회.
+    """지금 돌고 있는 생산 회차가 있는 주문의 ``{주문 id: 시작 시각}``. 시각이 안 적혔으면 값이 None 이다.
 
-    :func:`fetch_production_current_run_ids` 와 같은 조건 · 같은 색인(``uq_production_run_current``)에 칸 하나만 더 읽는다.
-    '내 공정' 탭 판의 재단 '앞 공정'(제작 시작 · 시각)이 쓴다(설계서 2026-11-21-production-my-steps-panel §3-3).
-    옛 보드 · 칸반은 id 집합 함수를 그대로 쓴다. 빈 목록이면 쿼리 없이 빈 dict.
+    '내 공정' 탭에서 재단의 앞 공정 글(제작 시작 · 시각)에 쓴다. 쿼리는 한 번이고, 주문이 없으면 읽지 않는다.
     """
     if not page_rows:
         return {}
@@ -163,11 +145,10 @@ def fetch_production_current_run_starts(db: Any, page_rows: list[Any]) -> dict[i
 
 
 def apply_production_dashboard_sort(_q: Query, sort: str, sort_dir: str) -> Query:
-    """생산 목록 정렬(첫 화면 일거리 줄 순서, ``build_production_home``).
+    """생산 목록을 세운다. 기본은 시공일 빠른 순이고, 날이 같으면 나중에 만든 주문이 앞이다.
 
-    기본은 시공일 빠른 순(YYYY-MM-DD String(10) 사전순=시간순, index 있음) — 미정(NULL)은 뒤로,
-    동률/미정은 created_at 최신 순. 사용자가 실측일/시공일 헤더를 눌렀을 때만 그 컬럼·방향으로
-    갈아탄다(ERP 작업 큐와 동일한 sort/dir 규약). 빈 문자열도 미정 취급이라 항상 뒤로 보낸다.
+    ``sort`` 가 실측일이나 시공일이면 그 칸과 ``sort_dir`` 로 세우고, 날이 없거나 빈 글인 주문은 맨 뒤로 보낸다.
+    기본 순서에서는 NULL 만 뒤로 가고 빈 글은 맨 앞에 온다.
     """
     sort_column = {
         'measure_date': Order.erp_measurement_date,
