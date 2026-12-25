@@ -475,6 +475,17 @@ def test_create_link_for_every_person(app, monkeypatch, staff):
     assert {200, 400, 404} <= seen
 
 
+@pytest.mark.parametrize("sent, status", [
+    ({}, 200), ({"data": "{깨진 글", "content_type": "application/json"}, 200), ({"data": "kind=estimate"}, 200),
+    ({"json": None}, 200), ({"json": []}, 200),
+])
+def test_create_link_without_a_usable_body_makes_a_drawing_link(app, monkeypatch, staff, sent, status):
+    answers = [_ask(app, monkeypatch, new, "POST", f"/api/share/create/{staff.order}", who=staff.people[2], **sent)
+               for new in (False, True)]
+    assert [answer.status for answer in answers] == [status] * 2
+    assert all(b'"kind":"drawing"' in answer.data.replace(b" ", b"") for answer in answers)
+
+
 def test_list_history_and_revoke_for_every_person(app, monkeypatch, staff):
     share_ids = [_share(staff.order, kind, state)[0] for kind in _KINDS for state in ("alive", "revoked", "expired")]
     snapshot = old_token.build_estimate_snapshot(db_session.get(Order, staff.order))
