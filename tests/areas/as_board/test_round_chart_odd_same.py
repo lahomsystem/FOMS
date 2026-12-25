@@ -15,7 +15,7 @@ import pytest
 
 from foms.areas.as_board.service import round_chart as new
 from foms.services.orders import as_round_chart as old
-from tests.areas.as_board.test_round_chart_same import ONE, TODAY, _entry, _files, _mixed_order, _order
+from tests.areas.as_board.test_round_chart_same import ONE, TODAY, TWO, _entry, _files, _mixed_order, _order
 
 ODD = [None, None, "", " ", "  글 n0  ", "글\n둘째 줄", 0, 1, 7, True, False, [], {}, ["글"], {"a": 1}, "2026-12-09", "가" * 60, "가" * 61]
 BILLINGS = [
@@ -25,6 +25,7 @@ BILLINGS = [
 BILLING_LINES = [
     "유상 확정: 부품비", "무상 확정", "무상 확정: ", "유상 확정", "비용 미정 처리", "미정 처리: 다시 봄", "유상 전환", "무상 전환: 하자",
     "비용 확정: 유상", "방문일 취소", "방문일 확정: ", "방문일 변경: 2026-12-09", "가능시간: ", "가능시간 초기화",
+    "유상 확정: 부품: 경첩 ", "비용 미정 처리:  다시: 봄 ", "방문일 확정:2026-12-09", "방문일 확정: 2026-12-09 : 오전",
 ]
 
 AVAILABLE = [
@@ -141,6 +142,15 @@ def test_symptom_words_are_the_same(content, text, deleted):
         sd = copy.deepcopy(_order(entries, ONE, "c1", shipment={"as_content": content}))
         sd["as_lifecycle"]["cycles"][0]["initial_content"] = content
         assert _answer(new, sd, {}) == _answer(old, sd, {})
+
+
+@pytest.mark.parametrize("first", [None, "", "첫 접수", " 첫 접수\n", 5])
+@pytest.mark.parametrize("text", [None, "", "  ", "첫 접수", " 첫 접수 ", "지난 처리 ", 5])
+def test_words_older_than_the_first_visit_are_the_same(first, text):
+    log = [_entry("a", legacy=True, text=text), _entry("b", cycle_id="c2")]
+    sd = copy.deepcopy(_order(log, TWO, "c2"))
+    sd["as_lifecycle"]["cycles"][0]["initial_content"] = first
+    assert _answer(new, sd, {}) == _answer(old, sd, {})
 
 
 @pytest.mark.parametrize("length", [39, 40, 41, 59, 60, 61, 119, 120, 121])

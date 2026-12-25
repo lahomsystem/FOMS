@@ -2,7 +2,7 @@
 
 **지금 하는 것:** 화면(s1~s3)은 브라우저로 나란히 보는 일(`side_by_side.py`)만 남았다. 옛 CSS 와 새 CSS 를 진짜 크롬에서 요소마다 견주는 시험(`tests/areas/as_board/test_styles_same_real_browser.py`)은 화면 크기 넷 · 차림 둘, 여덟 번 모두 같다(통과 8). 기록 창에 어긋난 자료 3천 건을 넣어 보는 시험도 더했다. p1a · w1 · b1 은 서브에이전트가 하는 중이다.
 서브에이전트 셋이 사본에서 하던 것은 `as-visits-wip/` 에 그대로 담아 두었다(덜 됨, 아직 확인 전): `p1a.patch`(읽는 화면 준비물 · 장면, `d5dc9acab` 위) · `w1.patch`(AS 접수 나누기, `512fd2713` 위) · `b1.patch`(AS 목록 조회 나누기, `a758a9234` 위). 그 커밋을 받은 사본에서 `git apply` 하면 이어진다. 구역이 끝나면 이 폴더를 지운다.
-**다음에 할 것:** ① p1a · w1 · b1 을 읽고 시험을 돌려 합치기(`w1` 의 `test_lists/as_visits.txt` 는 저장소 것을 지키고 줄만 더한다). ② b2 틀림 시험에서 놓친 129곳(`as-visits-wip/b2-missed.txt`)을 새 시험으로 다시 확인. ③ v2 · w2 · w3 · b3 · f2a · f2b · f2c 맡기기(지시 글은 `as-visits-wip/briefs/`, 일꾼은 `common.md` + `server.md` 또는 `script.md` + 작업 글 한 장을 읽는다). ④ 다른 파일이 부르는 이름의 밑줄 떼기. ⑤ 견주기(z1 · z2).
+**다음에 할 것:** ① p1a · w1 · b1 을 읽고 시험을 돌려 합치기(`w1` 의 `test_lists/as_visits.txt` 는 저장소 것을 지키고 줄만 더한다). ② v2 · w2 · w3 · b3 · f2a · f2b · f2c 맡기기(지시 글은 `as-visits-wip/briefs/`, 일꾼은 `common.md` + `server.md` 또는 `script.md` + 작업 글 한 장을 읽는다). ③ 다른 파일이 부르는 이름의 밑줄 떼기. ④ 견주기(z1 · z2).
 
 가지 `clean/as-visits`. 계획서 `docs/plans/2026-12-25-r16-as-visits-plan.md`, 작업표 `as-visits-tasks.json`.
 스위치는 둘이다: `as_board`(AS 화면 주소 셋) · `as_visits`(AS 저장 주소 열일곱).
@@ -18,7 +18,7 @@
 | R16-m1 파이썬 옮기기 | 옮김. `same_code.py` 종료 0(다름 0), `test_rev_99` · `test_as_timeline_contract` · `test_new_areas` 89개 통과. 옛 대 새 견주기는 p1 뒤에 |
 | R16-f1 · f2 · f3 스크립트 | f1 은 `static/js/cs/as-dashboard.js` 를 `frontend/as_board/` 로 모두 옮겨 손봤다(타입 검사 0, 빌드됨). 옛 스크립트와 견주는 시험 377개(파일마다 옛 것과 새 것을 같은 동작으로 돌려 요청 · 알림 · 화면을 견준다)를 썼다. 함수마다 달라진 까닭과 확인하는 시험도 적었다(`R16-f1.script.by_hand.json` 195개, 껍데기 바꾼 사본에서 모자란 것 0). f3 도 여기서 함께 나눴다. f2 는 아직. `same_script` 는 옛 파일을 여는 껍데기를 못 풀어서, 껍데기 세 줄만 바꾼 사본에서 돌린다 |
 | R16-v1 · v2 · w1 · w2 · w3 저장 쪽 손보기 | v1 끝(기록 묶기 함수를 나누고 겹친 상태 읽기를 하나로 모았다. 옛 함수와 견주는 시험 164개 통과. 틀림 시험 125곳 가운데 못 잡는 셋은 바꿔도 답이 같은 자리다). w1 하는 중. v2 · w2 · w3 는 지시 글까지 썼다 |
-| R16-b1 · b2 · b3 화면 쪽 서버 손보기 | b2 끝(기록 창 셈을 `round_entries` · `round_card` 로 나눴다. 옛 함수와 견주는 시험 48개, 그 안에서 섞은 주문 480개와 그린 화면 글까지 같다). b1 하는 중. b3 아직 |
+| R16-b1 · b2 · b3 화면 쪽 서버 손보기 | b2 끝(기록 창 셈을 `round_entries` · `round_card` 로 나눴다. 옛 함수와 견주는 시험 48개, 그 안에서 섞은 주문 480개와 그린 화면 글까지 같다. 어긋난 자료 5,700건도 같다. 틀림 시험 841곳에서 놓친 것은 50곳 안팎이고, 살펴보니 빈 값을 다루는 자리로 바꿔도 답이 같다). b1 하는 중. b3 아직 |
 | R16-s1 · s2 · s3 화면 | 하는 중. 옮긴 파일은 옛것과 같다(`same_template` 같음 12 · 표대로만 다름 9, `same_css` 19개 모두 같음). 새 코드에서 파일 이름을 찾던 시험의 빨강은 `name_in_page` 로 다 풀었다 |
 | R16-z1 · z2 견주기 | 아직 |
 
