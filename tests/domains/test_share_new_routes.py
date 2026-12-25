@@ -486,6 +486,39 @@ def test_create_link_without_a_usable_body_makes_a_drawing_link(app, monkeypatch
     assert all(b'"kind":"drawing"' in answer.data.replace(b" ", b"") for answer in answers)
 
 
+def test_trashed_order_gets_no_link(app, monkeypatch, staff):
+    trashed = _order(status="DELETED", deleted_at="2026-12-16 10:00:00")
+    answer = _both(app, monkeypatch, "POST", f"/api/share/create/{trashed}", who=staff.people[2], json={})
+    assert (answer.status, b"order_not_found" in answer.data) == (404, True)
+
+
+def test_contract_too_large_to_keep_gets_no_link(app, monkeypatch, staff):
+    large = _order(files=(), sd={"items": [{"product_name": "가" * 400_000, "price": 1, "quantity": 1}]})
+    answer = _both(app, monkeypatch, "POST", f"/api/share/create/{large}", who=staff.people[2], json={"kind": "estimate"})
+    assert (answer.status, answer.left["links"]) == (400, [])
+
+
+def test_link_is_saved_before_it_is_written_down(app, monkeypatch, staff):
+    kept = []
+
+    def look(*_args, **_more):
+        db_session.rollback()
+        kept.append(db_session.query(OrderShareToken).filter_by(order_id=staff.order).count())
+
+    for module in (old_share, new_staff):
+        monkeypatch.setattr(module, "log_access", look)
+    for new in (False, True):
+        _ask(app, monkeypatch, new, "POST", f"/api/share/create/{staff.order}", who=staff.people[2], json={})
+    assert kept == [1, 1]
+
+
+def test_list_shows_the_latest_twenty_of_that_order_only(app, monkeypatch, staff):
+    mine = [_share(staff.order, "drawing", "alive")[0] for _ in range(22)]
+    _share(staff.partner_order, "drawing", "alive")
+    answer = _both(app, monkeypatch, "GET", f"/api/share/list/{staff.order}", who=staff.people[2])
+    assert [item["share_id"] for item in json.loads(answer.data)["data"]["items"]] == mine[:1:-1]
+
+
 def test_list_history_and_revoke_for_every_person(app, monkeypatch, staff):
     share_ids = [_share(staff.order, kind, state)[0] for kind in _KINDS for state in ("alive", "revoked", "expired")]
     snapshot = old_token.build_estimate_snapshot(db_session.get(Order, staff.order))
