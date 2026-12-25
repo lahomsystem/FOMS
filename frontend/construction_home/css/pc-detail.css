@@ -1,5 +1,5 @@
 /* PC 의 펼친 주문 상세와 첨부 창에서 이 화면만 쓰는 모양. */
-.erp-order-detail .badge.foms-cons-detail__count,
+#erp-grid .badge.foms-cons-detail__count,
 .erp-order-detail .foms-cons-detail__none {
   font-size: 1rem;
 }
