@@ -51,7 +51,9 @@ def test_audit_finds_fragment_replayed_js_in_graph():
     assert "js/foms/erp-attachment-preview-open.js" in replayed
     # 셸이 싣는 파일은 스무 개쯤이다. 부르는 글이 바뀌어 도구가 못 알아들으면 여기서 멈춘다.
     assert len(replayed) >= 15
-    assert [js for js in sorted(replayed) if not (ROOT / "static" / js).is_file()] == []
+    # dist/ 는 빌드해야 생기는 파일이다. 표에 있는 이름인지는 tests/domains/test_frontend_build.py 가 본다.
+    kept = [js for js in sorted(replayed) if not js.startswith("dist/")]
+    assert [js for js in kept if not (ROOT / "static" / js).is_file()] == []
 
 
 def test_replayed_js_follows_includes_into_chain_lists(tmp_path):
