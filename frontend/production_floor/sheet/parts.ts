@@ -21,7 +21,7 @@ interface Refused {
 }
 
 interface Saved extends StepData {
-  steps?: ({ key: string; done?: boolean } | null)[];
+  steps?: ({ key: string; done?: boolean } | null)[] | null;
 }
 
 /** 도면마다 완료해야 하는 주문이면 보내지 않고 까닭만 보인다. 카드로 작업한 파트는 서버가 더 알맞은 까닭을 준다. */
@@ -40,7 +40,7 @@ function refused(page: HTMLElement, result: unknown): boolean {
 }
 
 /** 완료를 끈 공정은 칸을 숨기고, 서버가 그 자리에 그려 둔 보기 줄을 보인다. */
-function showLines(page: HTMLElement, steps: Saved['steps'] = []): void {
+function showLines(page: HTMLElement, steps: NonNullable<Saved['steps']>): void {
   page.querySelectorAll<HTMLElement>(`[${LINE}]`).forEach((line) => {
     const key = line.getAttribute(LINE);
     const step = steps.find((one) => one?.key === key);
@@ -58,7 +58,7 @@ function render(page: HTMLElement, payload: unknown): void {
   // 공장 단추가 이 알림을 듣고 다시 그린다.
   page.dispatchEvent(new CustomEvent('foms:sheet-steps', { detail: saved }));
   showStepMessage(page);
-  if (updateSteps(page, saved)) showLines(page, saved.steps);
+  if (updateSteps(page, saved)) showLines(page, saved.steps ?? []);
 }
 
 function onClick({ target }: MouseEvent): void {

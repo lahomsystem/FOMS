@@ -1,0 +1,85 @@
+{
+  "about": "작업 시트의 공정 칸 · 바뀐 기록 · 확인 창과, 수정 제작이나 완료 취소를 할 도면 고르는 창. T 는 lib/words.ts, safeJsonParse 는 lib/dom.ts 의 것을 쓴다. toArr 와 EN 과 drop 과 texts 는 짧은 줄이라 쓰는 자리에 적었다. undo 는 startSheetRework 가 내놓는 자리에 적었다. 한글과 영어로 따로 짓던 line 과 lineEn 은 eventText 하나로 합쳤다. 이름 없이 달던 누르기와 자판은 parts.ts 와 rework.ts 의 onClick, parts-confirm.ts 의 pressConfirm 과 onConfirmKey, rework.ts 의 dropSecondPress 와 onKey 에 있다.",
+  "moves": {
+    "frontend/production_floor/sheet/parts-confirm.ts": {
+      "about": "단추 둘짜리 확인 창",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:closeDialog as close",
+        "static/js/production/foms-production-sheet-parts.js:open as openConfirm"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-final-sound.ts": {
+      "about": "이름 끝소리에 맞는 조사",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:toward",
+        "static/js/production/foms-production-sheet-rework.js:objectWord as asObject"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-steps.ts": {
+      "about": "심어 둔 공정 자료와 안내 글",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:holder as holderOf",
+        "static/js/production/foms-production-sheet-parts.js:data as readSteps",
+        "static/js/production/foms-production-sheet-parts.js:stepMsg as showStepMessage"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-why.ts": {
+      "about": "제작 완료를 못 하는 까닭",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:why as whyNotComplete",
+        "static/js/production/foms-production-sheet-parts.js:showWhy"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-log-line.ts": {
+      "about": "바뀐 기록 한 줄",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:kst as koreanTime",
+        "static/js/production/foms-production-sheet-parts.js:stamp as whenText",
+        "static/js/production/foms-production-sheet-parts.js:line as logLine",
+        "static/js/production/foms-production-sheet-parts.js:lineEn as eventText"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-log.ts": {
+      "about": "바뀐 기록 보기",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:renderLog",
+        "static/js/production/foms-production-sheet-parts.js:toggleLog"
+      ]
+    },
+    "frontend/production_floor/sheet/parts.ts": {
+      "about": "공정 칸과 시작",
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:beforeToggle",
+        "static/js/production/foms-production-sheet-parts.js:refused",
+        "static/js/production/foms-production-sheet-parts.js:render",
+        "static/js/production/foms-production-sheet-parts.js:handOff as showLines"
+      ]
+    },
+    "frontend/production_floor/sheet/rework-window.ts": {
+      "about": "도면 고르는 창의 그리기",
+      "from": [
+        "static/js/production/foms-production-sheet-rework.js:rows as rowsOf",
+        "static/js/production/foms-production-sheet-rework.js:picked as pickedOf",
+        "static/js/production/foms-production-sheet-rework.js:say",
+        "static/js/production/foms-production-sheet-rework.js:sync as showPicked",
+        "static/js/production/foms-production-sheet-rework.js:mode as setUndo",
+        "static/js/production/foms-production-sheet-rework.js:result as resultOf"
+      ]
+    },
+    "frontend/production_floor/sheet/rework-notice.ts": {
+      "about": "사유 창에 끼우는 줄과 저장한 뒤의 알림",
+      "from": [
+        "static/js/production/foms-production-sheet-rework.js:note",
+        "static/js/production/foms-production-sheet-rework.js:done as keepNotice",
+        "static/js/production/foms-production-sheet-rework.js:showNotice"
+      ]
+    },
+    "frontend/production_floor/sheet/rework.ts": {
+      "about": "도면 고르는 창 여닫기와 시작",
+      "from": [
+        "static/js/production/foms-production-sheet-rework.js:close",
+        "static/js/production/foms-production-sheet-rework.js:ask"
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "about": "작업 시트의 도면 · 공정 · 불량 · 연결 표시. T 는 lib/words.ts, 저장(mutate)은 lib/write.ts 의 것을 쓴다. toArr 는 짧은 줄이라 쓰는 자리에 적었고, viewerFiles 는 openDrawing 에 있다.",
+  "moves": {
+    "frontend/production_floor/sheet-page/sheet.ts": {
+      "about": "시트의 칸들, 알림 줄, 연결 표시, 때 적기",
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:pad as twoDigits",
+        "static/js/production/foms-production-sheet-page.js:fmtAt as whenText",
+        "static/js/production/foms-production-sheet-page.js:failText",
+        "static/js/production/foms-production-sheet-page.js:initRoot.setStatus as say",
+        "static/js/production/foms-production-sheet-page.js:initRoot.renderNet as showConnection",
+        "static/js/production/foms-production-sheet-page.js:initRoot.noteResult as noteConnection",
+        "static/js/production/foms-production-sheet-page.js:initRoot.savedText"
+      ]
+    },
+    "frontend/production_floor/sheet-page/drawings.ts": {
+      "about": "도면 넘기기와 크게 보기",
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot.showDrawing",
+        "static/js/production/foms-production-sheet-page.js:initRoot.openViewer as openDrawing"
+      ]
+    },
+    "frontend/production_floor/sheet-page/complete.ts": {
+      "about": "[제작 완료] 단추",
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot.stepButtons",
+        "static/js/production/foms-production-sheet-page.js:initRoot.stepLabel as stepName",
+        "static/js/production/foms-production-sheet-page.js:initRoot.completeBlockedText as leftText",
+        "static/js/production/foms-production-sheet-page.js:initRoot.syncComplete as showComplete"
+      ]
+    },
+    "frontend/production_floor/sheet-page/steps.ts": {
+      "about": "공정 완료와 완료 취소",
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot.renderSteps as showSteps",
+        "static/js/production/foms-production-sheet-page.js:initRoot.toggleStep"
+      ]
+    },
+    "frontend/production_floor/sheet-page/defect.ts": {
+      "about": "사유를 눌러 불량 알리기",
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:newKey",
+        "static/js/production/foms-production-sheet-page.js:initRoot.setReasonsOpen as openReasons",
+        "static/js/production/foms-production-sheet-page.js:initRoot.reportDefect"
+      ]
+    },
+    "frontend/production_floor/sheet-page/sheet-page.ts": {
+      "about": "누르기와 시작",
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot as startSheet",
+        "static/js/production/foms-production-sheet-page.js:initAll as startSheets",
+        "static/js/production/foms-production-sheet-page.js:restoreBackLink as keepBackAddress"
+      ]
+    }
+  }
+}

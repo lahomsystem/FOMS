@@ -62,7 +62,7 @@ export function keepNotice(orderId: string | number, answer: string | undefined,
   } catch { /* 브라우저가 저장을 막았으면 알림 없이 다시 받는다. */ }
 }
 
-function takeNotice(): { id?: string; text?: string } {
+function takeNotice(): { id?: string | number; text?: string } {
   try {
     const kept = window.sessionStorage.getItem(NOTICE);
     window.sessionStorage.removeItem(NOTICE);
@@ -76,7 +76,7 @@ export function showNotice(): void {
   const { id, text } = takeNotice();
   const page = document.querySelector('[data-foms-prod-sheet-page]');
   const line = page?.querySelector('[data-foms-sheet-status]');
-  if (!text || !page || !line || id !== page.getAttribute('data-order-id')) return;
+  if (!text || !page || !line || String(id) !== page.getAttribute('data-order-id')) return;
   line.textContent = text;
   line.classList.remove('is-bad');
   line.classList.add('is-ok');

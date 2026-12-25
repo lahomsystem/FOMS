@@ -57,8 +57,8 @@ function groupRow({ part, drawing, items }: Group, keys: string[], gone: string[
 }
 
 export function renderLog(list: Element, items: LogItem[], keys: string[], gone: string[] = []): void {
-  list.textContent = '';
   const groups = groupsOf(items, keys);
+  list.textContent = '';
   for (const group of groups) list.appendChild(groupRow(group, keys, gone));
   if (!groups.length) list.appendChild(el('li', null, T('아직 기록이 없어요.')));
 }

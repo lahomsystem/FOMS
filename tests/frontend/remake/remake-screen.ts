@@ -117,7 +117,7 @@ async function play(kind: 'old' | 'new', screen: Screen, scene: Scene): Promise<
 
 /** 옛 화면이 까닭을 `[object Object]` 로 적던 자리. 새 화면은 읽을 수 있는 글을 적으므로 그 글자만 바꿔 놓고 견준다. */
 function readable(seen: Seen, reason: string): Seen {
-  return JSON.parse(JSON.stringify(seen).replaceAll('[object Object]', reason)) as Seen;
+  return JSON.parse(JSON.stringify(seen).split('[object Object]').join(reason)) as Seen;
 }
 
 /** 옛것과 새것이 같은지 보고, 새것이 한 일을 돌려준다. 이때 문서에는 새것이 그린 마지막 화면이 남아 있다. */
