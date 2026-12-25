@@ -1,147 +1,97 @@
-/** 진행 중 묶음을 실측 여부나 시공 구분으로 거른다. */
+/** 묶음의 줄을 골라 보여 준다. 진행 중 묶음은 실측 여부나 시공 구분으로 거른다. */
+import { html, setHtml } from '../shell/html';
 
-// 실측 상태 필터링 함수
-function toggleMeasurementStatus(status) {
-    const pendingSection = document.querySelector('.header-pending').closest('.card');
-    const rows = pendingSection.querySelectorAll('.construction-row');
-    const measurementButtons = pendingSection.querySelectorAll('button[onclick*="toggleMeasurementStatus"]');
-    
-    // 실측 필터 버튼들의 active 상태 제거
-    measurementButtons.forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.backgroundColor = '';
-        btn.style.borderColor = '';
-        btn.style.color = '';
+/** 누른 단추, 그 안에서 실제로 눌린 곳(그림이나 글자), 단추에 적힌 고를 값. */
+export interface Press {
+    button: HTMLElement;
+    spot: HTMLElement;
+    /** 'all' 이면 모두 보여 준다. */
+    choice: string;
+}
+
+interface Rule {
+    /** 줄에서 견줄 값. */
+    key: 'measurementStatus' | 'constructionType';
+    icon: string;
+    /** 묶음 이름. */
+    name: string;
+    /** 제목에 적을 고른 이름. */
+    label: string;
+    color: string;
+    /** 맞는 줄이 없을 때 표에 넣을 줄. */
+    empty?: { id: string; columns: number; text: string };
+}
+
+const MEASUREMENT: Record<string, { label: string; color: string }> = {
+    completed: { label: '실측완료', color: '#198754' },
+    pending: { label: '실측대기', color: '#dc3545' },
+};
+const MEASUREMENT_ALL = { label: '전체', color: '#6c757d' };
+
+/** 같은 거르기의 단추를 모두 끄고 눌린 곳만 켠다. */
+function lightUp({ button, spot }: Press, card: Element, color: string): void {
+    card.querySelectorAll<HTMLElement>(`[data-regional-filter="${button.dataset.regionalFilter}"]`).forEach((other) => {
+        other.classList.remove('active');
+        other.style.backgroundColor = '';
+        other.style.borderColor = '';
+        other.style.color = '';
     });
-    
-    // 클릭된 버튼 활성화
-    event.target.classList.add('active');
-    if (status === 'completed') {
-        event.target.style.backgroundColor = '#198754';
-        event.target.style.borderColor = '#198754';
-    } else if (status === 'pending') {
-        event.target.style.backgroundColor = '#dc3545';
-        event.target.style.borderColor = '#dc3545';
-    } else {
-        event.target.style.backgroundColor = '#6c757d';
-        event.target.style.borderColor = '#6c757d';
-    }
-    event.target.style.color = 'white';
-    
-    let visibleCount = 0;
-    
-    rows.forEach(row => {
-        const measurementStatus = row.dataset.measurementStatus;
-        
-        if (status === 'all') {
-            row.style.display = '';
-            visibleCount++;
-        } else if (measurementStatus === status) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
-    });
-    
-    // 헤더 제목 업데이트
-    const headerTitle = pendingSection.querySelector('.card-header h6');
-    const totalCount = rows.length;
-    const statusText = status === 'completed' ? '실측완료' : status === 'pending' ? '실측대기' : '전체';
-    
-    if (status === 'all') {
-        headerTitle.innerHTML = `<i class="fas fa-clock me-2"></i>진행 중인 주문 (${totalCount}건)`;
-    } else {
-        headerTitle.innerHTML = `<i class="fas fa-clock me-2"></i>진행 중인 주문 - ${statusText} (${visibleCount}/${totalCount}건)`;
-    }
-    
-    // 빈 상태 메시지 표시/숨김
-    const tableBody = pendingSection.querySelector('.construction-row').closest('tbody');
-    const emptyMessage = pendingSection.querySelector('#empty-measurement-message');
-    
-    if (visibleCount === 0) {
-        if (!emptyMessage) {
-            const emptyRow = document.createElement('tr');
-            emptyRow.id = 'empty-measurement-message';
-            emptyRow.innerHTML = `
-                <td colspan="12" class="text-center text-muted py-4">
-                    <i class="fas fa-info-circle me-2"></i>
-                    ${status === 'all' ? '진행 중인 주문이 없습니다.' : `${statusText} 주문이 없습니다.`}
-                </td>
-            `;
-            tableBody.appendChild(emptyRow);
-        }
-    } else {
-        if (emptyMessage) {
-            emptyMessage.remove();
-        }
+    spot.classList.add('active');
+    spot.style.backgroundColor = color;
+    spot.style.borderColor = color;
+    spot.style.color = 'white';
+}
+
+/** 맞는 줄이 없다는 안내를 넣거나 치운다. 이미 있으면 그대로 둔다. */
+function showEmpty(table: Element, visibleCount: number, { id, columns, text }: NonNullable<Rule['empty']>): void {
+    const shown = table.querySelector(`#${id}`);
+    if (visibleCount > 0) {
+        shown?.remove();
+    } else if (!shown) {
+        const row = document.createElement('tr');
+        row.id = id;
+        setHtml(row, html`<td colspan="${columns}" class="text-center text-muted py-4"><i class="fas fa-info-circle me-2"></i> ${text}</td>`);
+        table.append(row);
     }
 }
 
-function toggleConstructionType(type) {
-    const pendingSection = document.querySelector('.header-pending').closest('.card');
-    const rows = pendingSection.querySelectorAll('.construction-row');
-    const constructionButtons = pendingSection.querySelectorAll('button[onclick*="toggleConstructionType"]');
-    
-    // 시공 구분 버튼들의 active 상태 제거
-    constructionButtons.forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.backgroundColor = '';
-        btn.style.borderColor = '';
-        btn.style.color = '';
-    });
-    
-    // 클릭된 버튼 활성화
-    event.target.classList.add('active');
-    event.target.style.backgroundColor = '#0d6efd';
-    event.target.style.borderColor = '#0d6efd';
-    event.target.style.color = 'white';
-    
+/** 단추가 있는 묶음에서 고른 줄만 보여 주고 제목의 건수를 고친다. */
+export function filterRows(press: Press, { key, icon, name, label, color, empty }: Rule): void {
+    const card = press.button.closest('.card') as Element;
+    lightUp(press, card, color);
+
+    const rows = card.querySelectorAll<HTMLElement>('.construction-row');
+    const isAll = press.choice === 'all';
     let visibleCount = 0;
-    
-    rows.forEach(row => {
-        const constructionType = row.dataset.constructionType;
-        
-        if (type === 'all') {
-            row.style.display = '';
-            visibleCount++;
-        } else if (constructionType === type) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
+    rows.forEach((row) => {
+        const isVisible = isAll || row.dataset[key] === press.choice;
+        row.style.display = isVisible ? '' : 'none';
+        if (isVisible) visibleCount++;
     });
-    
-    // 헤더 제목 업데이트
-    const headerTitle = pendingSection.querySelector('.card-header h6');
-    const totalCount = rows.length;
-    
-    if (type === 'all') {
-        headerTitle.innerHTML = `<i class="fas fa-clock me-2"></i>진행 중인 주문 (${totalCount}건)`;
-    } else {
-        headerTitle.innerHTML = `<i class="fas fa-clock me-2"></i>진행 중인 주문 - ${type} (${visibleCount}/${totalCount}건)`;
-    }
-    
-    // 빈 상태 메시지 표시/숨김
-    const tableBody = pendingSection.querySelector('.construction-row').closest('tbody');
-    const emptyMessage = pendingSection.querySelector('#empty-construction-message');
-    
-    if (visibleCount === 0) {
-        if (!emptyMessage) {
-            const emptyRow = document.createElement('tr');
-            emptyRow.id = 'empty-construction-message';
-            emptyRow.innerHTML = `
-                <td colspan="12" class="text-center text-muted py-4">
-                    <i class="fas fa-info-circle me-2"></i>
-                    ${type === 'all' ? '진행 중인 주문이 없습니다.' : `${type} 주문이 없습니다.`}
-                </td>
-            `;
-            tableBody.appendChild(emptyRow);
-        }
-    } else {
-        if (emptyMessage) {
-            emptyMessage.remove();
-        }
-    }
+
+    const title = isAll ? `${name} (${rows.length}건)` : `${name} - ${label} (${visibleCount}/${rows.length}건)`;
+    setHtml(card.querySelector('.card-header h6') as Element, html`<i class="fas ${icon} me-2"></i>${title}`);
+
+    const table = rows[0]?.closest('tbody');
+    if (table && empty) showEmpty(table, visibleCount, empty);
+}
+
+/** 시공 구분으로 거르는 묶음에 모두 같은 것. */
+export function byConstructionType({ choice }: Press) {
+    return { key: 'constructionType', label: choice, color: '#0d6efd' } as const;
+}
+
+export function toggleMeasurementStatus(press: Press): void {
+    const { label, color } = MEASUREMENT[press.choice] ?? MEASUREMENT_ALL;
+    filterRows(press, {
+        key: 'measurementStatus', label, color, icon: 'fa-clock', name: '진행 중인 주문',
+        empty: { id: 'empty-measurement-message', columns: 12, text: `${label} 주문이 없습니다.` },
+    });
+}
+
+export function toggleConstructionType(press: Press): void {
+    filterRows(press, {
+        ...byConstructionType(press), icon: 'fa-clock', name: '진행 중인 주문',
+        empty: { id: 'empty-construction-message', columns: 12, text: `${press.choice} 주문이 없습니다.` },
+    });
 }

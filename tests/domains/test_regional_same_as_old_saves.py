@@ -143,7 +143,7 @@ def test_every_check_box_saves_the_same(client, both, field):
     assert len(left["changes"]) == 2 and len(left["events"]) == 3 and len(left["logs"]) == 3
 
 
-@pytest.mark.parametrize("value", [1, 0, 2.5, "true", " ON ", "no", "", None, [], {"a": 1}])
+@pytest.mark.parametrize("value", [1, 0, 2.5, "true", " ON ", "1", "yes", "y", "no", "", None, [], {"a": 1}])
 def test_check_box_values_are_read_the_same(client, both, value):
     login_new_user(client, "qa_save", "MANAGER")
     both(CHECK, STATUS_URL, ({"field": "regional_cargo_sent", "value": value}, {}), order={"regional_cargo_sent": True})

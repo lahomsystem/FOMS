@@ -1,90 +1,65 @@
 /** 날짜 칸을 저장하고, 상차일이 바뀌면 상태를 맞춘다. */
+import { reloadSoon, saveField } from './inline-edit';
 import { applyShippingDateColors } from './row-colors';
 import { updateOrderStatus } from './status-check';
 
-/**
- * 상차일 저장 직후 status 를 섹션과 맞춘다(섹션=상태 개편의 상태 기록 지점).
- *
- * 미래·오늘 상차일 → SHIPPED_PENDING(상차 예정 알림), 경과 → SCHEDULED(설치 예정).
- * 빈 값이면 판정 근거가 없으므로 상태를 건드리지 않는다. AS 접수 행은 AS 축이라
- * 제외한다. 저장은 완료 버튼과 같은 canonical 보드 경로(field_update status)다.
- *
- * @param {string} orderId 주문 id
- * @param {string} shippingDate 저장된 상차일 (YYYY-MM-DD 또는 빈 문자열)
- * @param {HTMLElement} input 변경된 날짜 input (행 판정용)
- */
-function syncStatusToShippingDate(orderId, shippingDate, input) {
-    const row = input && input.closest ? input.closest('tr') : null;
-    // 완료된 주문 칸은 상차일만 고친다 — 서버가 완료 주문에 물류 값을 다시 찍는 쓰기를 막는다(2026-12-21).
-    if (row && (row.classList.contains('as-order-row') || row.closest('#section-completed'))) {
-        setTimeout(() => location.reload(), 500);
-        return;
-    }
-    const value = (shippingDate || '').trim();
-    if (!value) {
-        setTimeout(() => location.reload(), 500);
-        return;
-    }
-    const today = window.ERPUtils.safeJsonParse(document.querySelector('.regional-dashboard').dataset.board, {}).today;
-    const target = value < today ? 'SCHEDULED' : 'SHIPPED_PENDING';
-    updateOrderStatus(orderId, target, target === 'SCHEDULED' ? '설치 예정' : '상차예정');
+interface Page {
+    /** 서버가 정한 오늘. 'YYYY-MM-DD' */
+    today: string;
+    leaving: AbortSignal;
 }
 
-// 날짜 필드 직접 수정 기능
-const bindDateInput = input => {
-    input.addEventListener('change', function(e) {
-        const orderId = e.target.dataset.orderId;
-        const field = e.target.dataset.field;
-        const value = e.target.value;
+/**
+ * 상차일을 저장하면 줄이 놓일 묶음이 바뀐다. 주문 상태도 그 묶음에 맞춘다.
+ *
+ * 오늘이나 앞날이면 SHIPPED_PENDING(상차 예정 알림), 지났으면 SCHEDULED(설치 예정)다.
+ * 날짜를 지웠으면 정할 근거가 없어 상태를 그대로 둔다. AS 접수 줄은 상태를 따로 다루고,
+ * 완료된 주문은 서버가 물류 값을 다시 찍지 않게 상차일만 고친다.
+ */
+function syncStatusToShippingDate(input: HTMLInputElement, shippingDate: string, { today, leaving }: Page): void {
+    const value = shippingDate.trim();
+    if (!value || input.closest('tr.as-order-row, #section-completed')) {
+        reloadSoon(leaving);
+        return;
+    }
+    const target = value < today ? 'SCHEDULED' : 'SHIPPED_PENDING';
+    updateOrderStatus(input.dataset.orderId, target, target === 'SCHEDULED' ? '설치 예정' : '상차예정');
+}
 
-        // 상차일 변경 시 페이지 전체 상차일 배경색 즉시 재적용(전역 재색칠)
-        // (화면 input.value 기준 재색칠 — 서버 저장 완료 대기 불필요)
-        if (field === 'shipping_scheduled_date') {
-            applyShippingDateColors();
-        }
+/** 칸을 잠깐 칠했다가 되돌린다. */
+function flash(input: HTMLInputElement, color: string, ms: number): void {
+    input.style.backgroundColor = color;
+    setTimeout(() => { input.style.backgroundColor = ''; }, ms);
+}
 
-        fetch('/api/update_order_field', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                order_id: orderId,
-                field_name: field,
-                new_value: value
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                // 성공 피드백 (예: 잠시 배경색 변경)
-                e.target.style.backgroundColor = '#d4edda'; // 연한 녹색
+function bindDateInput(input: HTMLInputElement, page: Page): void {
+    input.addEventListener('change', () => {
+        const { value, dataset: { orderId, field } } = input;
+        const isShippingDate = field === 'shipping_scheduled_date';
 
-                if (field === 'shipping_scheduled_date') {
-                    // 섹션 이동 = 상태 기록. 상차일이 곧 섹션을 정하므로(미래=상차 예정
-                    // 알림, 경과=설치 예정) 저장 직후 같은 canonical 보드 경로로 status 도
-                    // 맞춘다. 서버 GET 렌더에서 쓰지 않는 이유는 read 경로 직접 쓰기가
-                    // canonical 전이 엔진을 우회하기 때문(test_state_guard 차단).
-                    // AS 접수건은 AS 축이라 건드리지 않는다.
-                    syncStatusToShippingDate(orderId, value, e.target);
-                    return;
+        // 화면에 적힌 날짜로 칠하므로 저장을 기다리지 않는다.
+        if (isShippingDate) applyShippingDateColors();
+
+        saveField(orderId, field, value)
+            .then((data) => {
+                if (!data.success) {
+                    alert('오류: ' + data.message);
+                    flash(input, '#f8d7da', 2000);
+                } else if (isShippingDate) {
+                    input.style.backgroundColor = '#d4edda';
+                    syncStatusToShippingDate(input, value, page);
+                } else {
+                    flash(input, '#d4edda', 1500);
                 }
-
-                setTimeout(() => {
-                    e.target.style.backgroundColor = '';
-                }, 1500);
-            } else {
-                // 실패 피드백
-                alert('오류: ' + data.message);
-                e.target.style.backgroundColor = '#f8d7da'; // 연한 빨간색
-                 setTimeout(() => {
-                    e.target.style.backgroundColor = '';
-                }, 2000);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('네트워크 오류가 발생했습니다.');
-        });
+            })
+            .catch((error: unknown) => {
+                console.error('Error:', error);
+                alert('네트워크 오류가 발생했습니다.');
+            });
     });
-};
+}
+
+/** 날짜 칸마다 저장을 단다. `leaving` 이 울린 뒤에는 옮겨 간 화면을 새로 고치지 않는다. */
+export function startDateEdits(today: string, leaving: AbortSignal): void {
+    document.querySelectorAll<HTMLInputElement>('.editable-date').forEach((input) => bindDateInput(input, { today, leaving }));
+}

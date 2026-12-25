@@ -35,7 +35,7 @@
     "frontend/regional/highlight.ts": {
       "about": "찾은 말이 든 주문 줄을 표시하고 첫 줄로 옮겨 간다.",
       "from": [
-        ".tmp/regional_dashboard.js:searchQuery"
+        ".tmp/regional_dashboard.js:@1310 as startHighlight"
       ]
     },
     "frontend/regional/status-check.ts": {
@@ -78,7 +78,6 @@
     "frontend/regional/inline-edit.ts": {
       "about": "표 안에서 고친 칸을 저장한다.",
       "from": [
-        ".tmp/regional_dashboard.js:inlineEditInputs",
         ".tmp/regional_dashboard.js:@1634 as bindInlineEdit",
         ".tmp/regional_dashboard.js:updateOrderFieldInline",
         ".tmp/regional_dashboard.js:getFieldDisplayName",
@@ -86,14 +85,14 @@
       ]
     },
     "frontend/regional/filter-pending.ts": {
-      "about": "진행 중 묶음을 실측 여부나 시공 구분으로 거른다.",
+      "about": "묶음의 줄을 골라 보여 준다. 진행 중 묶음은 실측 여부나 시공 구분으로 거른다.",
       "from": [
         ".tmp/regional_dashboard.js:toggleMeasurementStatus",
         ".tmp/regional_dashboard.js:toggleConstructionType"
       ]
     },
     "frontend/regional/filter-others.ts": {
-      "about": "상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다.",
+      "about": "상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다. 거르기 단추는 모두 여기서 단다.",
       "from": [
         ".tmp/regional_dashboard.js:toggleCompletedOrders",
         ".tmp/regional_dashboard.js:toggleScheduledConstructionType",
@@ -112,20 +111,25 @@
         "static/js/measurement/regional-shipping-export.js:collectVisibleRows"
       ]
     },
+    "frontend/regional/shipping-cells.ts": {
+      "about": "상차 그림 표의 본문 칸을 꾸민다.",
+      "from": [
+        "static/js/measurement/regional-shipping-export.js:EXPORT_BODY_FONT_SIZE",
+        "static/js/measurement/regional-shipping-export.js:LINE_COLOR",
+        "static/js/measurement/regional-shipping-export.js:styleBodyCell",
+        "static/js/measurement/regional-shipping-export.js:fillCustomerCell"
+      ]
+    },
     "frontend/regional/shipping-table.ts": {
       "about": "상차 그림으로 찍을 표를 만든다.",
       "from": [
         "static/js/measurement/regional-shipping-export.js:EXPORT_TABLE_WIDTH",
         "static/js/measurement/regional-shipping-export.js:EXPORT_TITLE_FONT_SIZE",
         "static/js/measurement/regional-shipping-export.js:EXPORT_HEADER_FONT_SIZE",
-        "static/js/measurement/regional-shipping-export.js:EXPORT_BODY_FONT_SIZE",
-        "static/js/measurement/regional-shipping-export.js:LINE_COLOR",
         "static/js/measurement/regional-shipping-export.js:HEADER_BG",
         "static/js/measurement/regional-shipping-export.js:COLUMNS",
         "static/js/measurement/regional-shipping-export.js:GROUP_HEADER_BG",
         "static/js/measurement/regional-shipping-export.js:computeWidths",
-        "static/js/measurement/regional-shipping-export.js:styleBodyCell",
-        "static/js/measurement/regional-shipping-export.js:fillCustomerCell",
         "static/js/measurement/regional-shipping-export.js:formatShipDateLabel",
         "static/js/measurement/regional-shipping-export.js:buildGroupHeaderRow",
         "static/js/measurement/regional-shipping-export.js:buildExportTable"

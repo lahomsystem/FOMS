@@ -1,201 +1,52 @@
-/** 상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다. */
+/** 상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다. 거르기 단추는 모두 여기서 단다. */
+import { byConstructionType, filterRows, toggleConstructionType, toggleMeasurementStatus } from './filter-pending';
+import type { Press } from './filter-pending';
 
-function toggleCompletedOrders() {
-    const section = document.getElementById('completed-orders-section');
-    const icon = document.getElementById('toggle-icon');
-    const text = document.getElementById('toggle-text');
-    
-    if (section.style.display === 'none') {
-        section.style.display = 'block';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-        text.innerText = '숨기기';
-    } else {
-        section.style.display = 'none';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-        text.innerText = '보이기';
-    }
+function toggleCompletedOrders(): void {
+    const section = document.getElementById('completed-orders-section') as HTMLElement;
+    const icon = document.getElementById('toggle-icon') as HTMLElement;
+    const text = document.getElementById('toggle-text') as HTMLElement;
+    const opening = section.style.display === 'none';
+
+    section.style.display = opening ? 'block' : 'none';
+    icon.classList.toggle('fa-eye', !opening);
+    icon.classList.toggle('fa-eye-slash', opening);
+    text.innerText = opening ? '숨기기' : '보이기';
 }
 
-function toggleScheduledConstructionType(type) {
-    const scheduledSection = document.querySelector('.header-scheduled').closest('.card');
-    const rows = scheduledSection.querySelectorAll('.construction-row');
-    const constructionButtons = scheduledSection.querySelectorAll('button[onclick*="toggleScheduledConstructionType"]');
-    
-    // 시공 구분 버튼들의 active 상태 제거
-    constructionButtons.forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.backgroundColor = '';
-        btn.style.borderColor = '';
-        btn.style.color = '';
-    });
-    
-    // 클릭된 버튼 활성화
-    event.target.classList.add('active');
-    event.target.style.backgroundColor = '#0d6efd';
-    event.target.style.borderColor = '#0d6efd';
-    event.target.style.color = 'white';
-    
-    let visibleCount = 0;
-    
-    rows.forEach(row => {
-        const constructionType = row.dataset.constructionType;
-        
-        if (type === '전체') {
-            row.style.display = '';
-            visibleCount++;
-        } else if (constructionType === type) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
-    });
-    
-    // 헤더 제목 업데이트
-    const headerTitle = scheduledSection.querySelector('.card-header h6');
-    const totalCount = rows.length;
-    
-    if (type === '전체') {
-        headerTitle.innerHTML = `<i class="fas fa-calendar-check me-2"></i>설치 예정 (${totalCount}건)`;
-    } else {
-        headerTitle.innerHTML = `<i class="fas fa-calendar-check me-2"></i>설치 예정 - ${type} (${visibleCount}/${totalCount}건)`;
-    }
+function toggleScheduledConstructionType(press: Press): void {
+    filterRows(press, { ...byConstructionType(press), icon: 'fa-calendar-check', name: '설치 예정' });
 }
 
-function toggleShippingConstructionType(type) {
-    const shippingSection = document.querySelector('.shipping-alert-card');
-    const rows = shippingSection.querySelectorAll('.construction-row');
-    const buttons = shippingSection.querySelectorAll('.card-header button');
-    
-    // 모든 버튼의 active 상태 제거
-    buttons.forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.backgroundColor = '';
-        btn.style.borderColor = '';
-        btn.style.color = '';
+function toggleShippingConstructionType(press: Press): void {
+    filterRows(press, {
+        ...byConstructionType(press), icon: 'fa-shipping-fast', name: '상차 예정 알림',
+        empty: { id: 'empty-shipping-construction-message', columns: 11, text: `${press.choice} 상차 예정이 없습니다.` },
     });
-    
-    // 클릭된 버튼 활성화
-    event.target.classList.add('active');
-    event.target.style.backgroundColor = '#0d6efd';
-    event.target.style.borderColor = '#0d6efd';
-    event.target.style.color = 'white';
-    
-    let visibleCount = 0;
-    
-    rows.forEach(row => {
-        const constructionType = row.dataset.constructionType;
-        
-        if (type === 'all') {
-            row.style.display = '';
-            visibleCount++;
-        } else if (constructionType === type) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
-    });
-    
-    // 헤더 제목 업데이트
-    const headerTitle = document.getElementById('shipping-alert-title');
-    const totalCount = rows.length;
-    
-    if (type === 'all') {
-        headerTitle.innerHTML = `<i class="fas fa-shipping-fast me-2"></i>상차 예정 알림 (${totalCount}건)`;
-    } else {
-        headerTitle.innerHTML = `<i class="fas fa-shipping-fast me-2"></i>상차 예정 알림 - ${type} (${visibleCount}/${totalCount}건)`;
-    }
-    
-    // 빈 상태 메시지 표시/숨김
-    const tableBody = shippingSection.querySelector('.construction-row').closest('tbody');
-    const emptyMessage = shippingSection.querySelector('#empty-shipping-construction-message');
-    
-    if (visibleCount === 0) {
-        if (!emptyMessage) {
-            const emptyRow = document.createElement('tr');
-            emptyRow.id = 'empty-shipping-construction-message';
-            emptyRow.innerHTML = `
-                <td colspan="11" class="text-center text-muted py-4">
-                    <i class="fas fa-info-circle me-2"></i>
-                    ${type === 'all' ? '상차 예정 알림이 없습니다.' : `${type} 상차 예정이 없습니다.`}
-                </td>
-            `;
-            tableBody.appendChild(emptyRow);
-        }
-    } else {
-        if (emptyMessage) {
-            emptyMessage.remove();
-                 }
-     }
-  }
+}
 
-function toggleCompletedConstructionType(type) {
-    const completedSection = document.getElementById('completed-orders-section');
-    const rows = completedSection.querySelectorAll('.construction-row');
-    const buttons = completedSection.closest('.card').querySelectorAll('.card-header button[onclick*="toggleCompletedConstructionType"]');
-    
-    // 모든 버튼의 active 상태 제거
-    buttons.forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.backgroundColor = '';
-        btn.style.borderColor = '';
-        btn.style.color = '';
+function toggleCompletedConstructionType(press: Press): void {
+    filterRows(press, {
+        ...byConstructionType(press), icon: 'fa-check-circle', name: '완료된 주문',
+        empty: { id: 'empty-completed-construction-message', columns: 12, text: `완료된 ${press.choice} 주문이 없습니다.` },
     });
-    
-    // 클릭된 버튼 활성화
-    event.target.classList.add('active');
-    event.target.style.backgroundColor = '#0d6efd';
-    event.target.style.borderColor = '#0d6efd';
-    event.target.style.color = 'white';
-    
-    let visibleCount = 0;
-    
-    rows.forEach(row => {
-        const constructionType = row.dataset.constructionType;
-        
-        if (type === 'all') {
-            row.style.display = '';
-            visibleCount++;
-        } else if (constructionType === type) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
+}
+
+/** 단추의 `data-regional-filter` 마다 할 일. */
+const FILTERS: Record<string, (press: Press) => void> = {
+    measurement: toggleMeasurementStatus,
+    pending: toggleConstructionType,
+    shipping: toggleShippingConstructionType,
+    scheduled: toggleScheduledConstructionType,
+    completed: toggleCompletedConstructionType,
+};
+
+/** 거르기 단추와 완료 묶음 접기 단추를 화면 뿌리에 단다. 뿌리와 함께 사라져 거둘 것이 없다. */
+export function startFilters(root: HTMLElement): void {
+    root.addEventListener('click', ({ target }) => {
+        if (!(target instanceof HTMLElement)) return;
+        if (target.closest('[data-regional-fold]')) toggleCompletedOrders();
+        const button = target.closest<HTMLElement>('[data-regional-filter]');
+        if (button) FILTERS[button.dataset.regionalFilter ?? '']?.({ button, spot: target, choice: button.dataset.choice ?? 'all' });
     });
-    
-    // 헤더 제목 업데이트
-    const headerTitle = document.getElementById('completed-orders-title');
-    const totalCount = rows.length;
-    
-    if (type === 'all') {
-        headerTitle.innerHTML = `<i class="fas fa-check-circle me-2"></i>완료된 주문 (${totalCount}건)`;
-    } else {
-        headerTitle.innerHTML = `<i class="fas fa-check-circle me-2"></i>완료된 주문 - ${type} (${visibleCount}/${totalCount}건)`;
-    }
-    
-    // 빈 상태 메시지 표시/숨김
-    const tableBody = completedSection.querySelector('.construction-row').closest('tbody');
-    const emptyMessage = completedSection.querySelector('#empty-completed-construction-message');
-    
-    if (visibleCount === 0) {
-        if (!emptyMessage) {
-            const emptyRow = document.createElement('tr');
-            emptyRow.id = 'empty-completed-construction-message';
-            emptyRow.innerHTML = `
-                <td colspan="12" class="text-center text-muted py-4">
-                    <i class="fas fa-info-circle me-2"></i>
-                    ${type === 'all' ? '완료된 주문이 없습니다.' : `완료된 ${type} 주문이 없습니다.`}
-                </td>
-            `;
-            tableBody.appendChild(emptyRow);
-        }
-    } else {
-        if (emptyMessage) {
-            emptyMessage.remove();
-        }
-    }
 }
