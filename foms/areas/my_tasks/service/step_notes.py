@@ -12,8 +12,19 @@ from foms.areas.my_tasks.service.gather import Gathered
 from foms.areas.my_tasks.service.road import now_step
 from foms.areas.my_tasks.service.stages import in_production, is_built, is_measuring
 from foms.areas.my_tasks.service.waiting import drawing_start
+from foms.services.production_home_read_model import (
+    production_home_stage,
+    production_home_steps,
+)
 
 __all__ = ["note_of"]
+
+#: 생산 화면의 큰 글자마다 적을 글. 여기 없는 것은 공정 하나를 하고 있는 것이다.
+_MAKING_NOTES = {
+    "제작 대기": "공장에서 [제작 시작]을 아직 안 눌렀습니다.",
+    "보류": "생산을 보류한 주문입니다.",
+    "검수 완료": "공장에서 다 만들었습니다.",
+}
 
 _WEEKDAYS = "월화수목금토일"
 
@@ -33,9 +44,7 @@ def note_of(got: Gathered, one: MineOrder, due: str, asked: Confirm | None) -> s
     if step == "confirm":
         return _confirming(asked) if asked else "도면이 와서 고객컨펌을 기다립니다."
     if step == "production":
-        if in_production(one):
-            return "공장에서 만드는 중입니다."
-        return "고객컨펌이 끝났고, 생산으로 넘어가기를 기다립니다."
+        return _making(got, one)
     if step is None and not is_built(one):
         return ""
     return _building(got, due, again=step is None)
@@ -76,6 +85,18 @@ def _confirming(asked: Confirm) -> str:
         return "고객에게 아직 안 보냈습니다."
     came = f"도면이 온 지 {days}일 됐고" if days else "오늘 도면이 왔고"
     return f"{came}, 고객에게 아직 안 보냈습니다."
+
+
+def _making(got: Gathered, one: MineOrder) -> str:
+    """공장이 어디까지 했는지. 생산 화면의 큰 글자와 같은 판정을 쓴다."""
+    if not in_production(one):
+        return "고객컨펌이 끝났고, 생산으로 넘어가기를 기다립니다."
+    doc = got.orders[one.id].structured_data
+    hold = (doc.get("production") or {}).get("hold")
+    held = isinstance(hold, dict) and bool(hold.get("active"))
+    steps = production_home_steps(doc, mark_now=one.making)
+    word, _, _ = production_home_stage(one.stage, one.making, steps, held)
+    return _MAKING_NOTES.get(word, "공장에서 만드는 중입니다.")
 
 
 def _building(got: Gathered, due: str, *, again: bool) -> str:

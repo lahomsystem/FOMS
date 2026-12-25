@@ -40,9 +40,19 @@ export function askDay(input: HTMLInputElement): void {
     body: questionBody(`${row.name} 고객 ${what} 저장할까요?`),
     submit: html`<button type="button" class="btn btn-primary" data-first data-mytask-submit>저장</button>`,
   });
+  let isSaved = false;
   onSubmit(dialog, async () => {
-    const answer = await submit(dialog, () => saveDay(id, day), `${row.name} ${what} 저장했습니다.`);
+    const save = async (): Promise<Answer> => {
+      const saved = await saveDay(id, day);
+      isSaved = saved.ok;
+      return saved;
+    };
+    const answer = await submit(dialog, save, `${row.name} ${what} 저장했습니다.`);
     if (answer?.ok) askReason(id, answer.fields);
   });
   openDialog(dialog, input);
+  // 창이 닫히면 날짜 칸으로 돌아가는데, 그 칸에 있는 동안은 목록을 다시 그리지 않는다. 저장했으면 칸을 떠나야 줄이 옮겨 간다.
+  dialog.addEventListener('hidden.bs.modal', () => {
+    if (isSaved) input.blur();
+  });
 }

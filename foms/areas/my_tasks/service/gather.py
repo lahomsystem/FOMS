@@ -36,7 +36,7 @@ _MONTH = datetime.timedelta(days=30)
 #: 문서에서 이 칸들은 묶음이어야 한다. 옛 주문에는 글이 들어 있기도 해서 그런 칸은 비운다.
 _SECTIONS = (
     "parties", "site", "schedule", "shipment", "workflow", "payment", "totals", "pricing",
-    "as_drawing", "as_lifecycle", "assignments",
+    "as_drawing", "as_lifecycle", "assignments", "production",
 )
 #: 이 칸들은 목록이어야 한다.
 _LISTS = ("items", "drawing_transfer_history", "drawing_current_files")
