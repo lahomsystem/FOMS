@@ -1,0 +1,77 @@
+# 생산 자재를 저장하는 주소. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이고, 요청 하나마다 1분씩 지난다. 위에서 아래로 차례대로 돌려야 한다.
+# 준비물의 자재는 1번 흰색 판부터 7번 단종된 손잡이까지다. 여기서 새로 만드는 자재는 8번부터 번호를 받는다.
+
+# 자재 만들기: 되는 것(칸을 모두 채움 · 꼭 필요한 것만), 같은 요청 두 번
+@lead POST /api/production/materials {"name": "회색 판 18T", "category": "BOARD", "unit": "장", "models": ["G-1", "G-1", " G-2 "], "pinned": true}
+@lead POST /api/production/materials {"name": "회색 판 18T", "category": "BOARD", "unit": "장", "models": ["G-1", "G-1", " G-2 "], "pinned": true} => 409
+@cutter POST /api/production/materials {"name": "실리콘", "unit": "통"}
+@lead POST /api/production/materials {"name": "흰색판18t", "unit": "장"} => 409
+@lead POST /api/production/materials {"name": "  ", "unit": "장"} => 400
+@lead POST /api/production/materials {"name": "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하", "unit": "장"} => 400
+@lead POST /api/production/materials {"name": "갈래 틀림", "category": "WOOD", "unit": "장"} => 400
+@lead POST /api/production/materials {"name": "단위 틀림", "unit": "박스"} => 400
+@lead POST /api/production/materials {"name": "모델 틀림", "unit": "장", "models": "W-1"} => 400
+@production POST /api/production/materials {"name": "파트 없는 생산팀", "unit": "장"}
+@sales POST /api/production/materials {"name": "권한 없음", "unit": "장"} => 403
+@viewer POST /api/production/materials {"name": "권한 없음", "unit": "장"} => 403
+@partner POST /api/production/materials {"name": "권한 없음", "unit": "장"} => 403
+
+# 자재 고치기: 이름과 모델, 끄기, 다시 켜기, 낡은 화면에서 고침, 겹치는 이름, 없는 자재
+@lead PATCH /api/production/materials/4 {"name": "브론즈 유리 5T", "models": ["B-5"], "updated_at": "2026-11-02T00:03:00"}
+@lead PATCH /api/production/materials/4 {"pinned": true, "updated_at": "2026-11-02T00:03:00"} => 409
+@lead PATCH /api/production/materials/6 {"active": false, "updated_at": "2026-11-02T00:05:00"}
+@lead PATCH /api/production/materials/7 {"active": true, "category": "ETC", "unit": "통", "updated_at": "2026-12-08T01:00:00"}
+@lead PATCH /api/production/materials/2 {"name": "흰색 판 18T", "updated_at": "2026-11-02T00:01:00"} => 409
+@lead PATCH /api/production/materials/2 {"unit": "박스", "updated_at": "2026-11-02T00:01:00"} => 400
+@lead PATCH /api/production/materials/2 {"pinned": true} => 400
+@lead PATCH /api/production/materials/999 {"pinned": true, "updated_at": "2026-11-02T00:01:00"} => 404
+@viewer PATCH /api/production/materials/2 {"pinned": true, "updated_at": "2026-11-02T00:01:00"} => 403
+
+# 차례 바꾸기
+@lead POST /api/production/materials/reorder {"ids": [5, 3, 1, 2, 4]}
+@lead POST /api/production/materials/reorder {"ids": [5, 3, 1, 2, 4]}
+@lead POST /api/production/materials/reorder {"ids": "5,3"} => 400
+@lead POST /api/production/materials/reorder {} => 400
+@sales POST /api/production/materials/reorder {"ids": [1, 2]} => 403
+/api/production/materials
+
+# 공장에서 직접 적은 이름을 목록에 올리기
+@lead POST /api/production/materials/promote {"name": "특수 나사", "unit": "개", "category": "HARDWARE", "pinned": true}
+@lead POST /api/production/materials/promote {"name": "특수 나사", "unit": "개", "category": "HARDWARE", "pinned": true} => 404
+@lead POST /api/production/materials/promote {"name": "아무도 안 적은 자재", "unit": "개"} => 404
+@lead POST /api/production/materials/promote {"name": "", "unit": "개"} => 400
+@lead POST /api/production/materials/promote {"name": "특수 나사", "unit": "봉지"} => 400
+@viewer POST /api/production/materials/promote {"name": "특수 나사", "unit": "개"} => 403
+/api/production/materials/free-names
+
+# 도면 한 장의 자재 저장: 새로 적음 · 같은 내용을 두 번 · 고쳐 적음 · 같은 자재를 두 줄 · 자재 없음 · 비움
+@cutter PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 1, "model_no": "W-101", "qty": 2.5}, {"name": "임시 받침", "unit": "개", "qty": 4}], "none": false}
+@cutter PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 1, "model_no": "W-101", "qty": 2.5}, {"name": "임시 받침", "unit": "개", "qty": 4}], "none": false}
+@lead PUT /api/orders/9/production/materials/sheet:s9-1 {"lines": [{"material_id": 1, "qty": 4}, {"material_id": 1, "qty": 1}, {"material_id": 3, "qty": 12.5}], "none": false}
+@lead PUT /api/orders/9/production/materials/sheet:s9-1 {"lines": [], "none": true}
+@lead PUT /api/orders/9/production/materials/sheet:s9-2 {"lines": [], "none": false}
+PUT /api/orders/12/production/materials/sheet:s12-1 {"lines": [{"material_id": 2, "qty": 1}], "none": false}
+PUT /api/orders/12/production/materials/file:orders/12/drawing/1-new.png {"lines": [{"material_id": 2, "qty": 1}], "none": false} => 409
+@cutter2 PUT /api/orders/4/production/materials/sheet:s4-4 {"lines": [{"material_id": 2, "qty": 1}], "none": false}
+
+# 도면 한 장의 자재 저장이 막히는 것. 자재 줄과 '자재 없음'을 함께 보내면 막지 않고 저장한다
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 1, "qty": 0.3}], "none": false} => 400
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 5, "qty": 1.5}], "none": false} => 400
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 3, "qty": 1.25}], "none": false} => 400
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 1, "qty": 0}], "none": false} => 400
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 1, "qty": "많이"}], "none": false} => 400
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 6, "qty": 1}], "none": false} => 409
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [{"material_id": 1, "qty": 1}], "none": true}
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": "없음"} => 400
+@lead PUT /api/orders/9/production/materials/sheet:none {"lines": [{"material_id": 1, "qty": 1}], "none": false} => 409
+@lead PUT /api/orders/28/production/materials/sheet:s28-1 {"lines": [{"material_id": 1, "qty": 1}], "none": false} => 404
+@lead PUT /api/orders/999999/production/materials/sheet:s9-3 {"lines": [], "none": true} => 404
+@sales PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [], "none": true} => 403
+@viewer PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [], "none": true} => 403
+
+# 저장한 뒤의 목록 · 주문 · 통계
+@lead /api/orders/9/production/materials
+/api/orders/12/production/materials
+/api/production/materials/stats
+/erp/production/materials

@@ -1,0 +1,14 @@
+# 자재 스위치를 껐을 때. 자재 주소는 모두 404 이고 생산 첫 화면에는 자재 칸이 없다.
+#   python -X utf8 tools/qa/compare_area.py production_materials <새 코드 폴더> api --only api-off
+/erp/production/materials => 404
+/erp/production/materials/stats => 404
+/api/production/materials => 404
+/api/production/materials/free-names => 404
+/api/production/materials/stats => 404
+/api/orders/9/production/materials => 404
+@lead POST /api/production/materials {"name": "끈 때", "unit": "장"} => 404
+@lead PATCH /api/production/materials/2 {"pinned": true, "updated_at": "2026-11-02T00:01:00"} => 404
+@lead POST /api/production/materials/reorder {"ids": [2, 1]} => 404
+@lead POST /api/production/materials/promote {"name": "특수 나사", "unit": "개"} => 404
+@lead PUT /api/orders/9/production/materials/sheet:s9-3 {"lines": [], "none": true} => 404
+/erp/production/home

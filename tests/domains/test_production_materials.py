@@ -36,26 +36,9 @@ from models import (
     SecurityLog,
     User,
 )
-from tests.support.area_paths import AreaPaths
+from tests.support.production_materials_paths import PATHS
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
-OLD, BASE, NEW = "foms.services.production", "foms.areas.production_base.service", "foms.areas.production_materials.service"
-PATHS = AreaPaths(
-    area="production_materials",
-    code={
-        "materials": (f"{OLD}.materials", f"{BASE}.materials"),
-        "sheet_labels": (f"{OLD}.materials_label:sheet_labels", "foms.areas.production_materials.queries.materials_label:sheet_labels"),
-        "materials_stats": (f"{OLD}.materials_stats", f"{NEW}.materials_stats"),
-        "product_family": (f"{OLD}.product_family", f"{NEW}.product_family"),
-    },
-    patches={},
-    files={
-        "admin_script": ("foms-production-materials-admin.js", "dist/production-materials.js"),
-        "admin_style": ("materials-admin.css", "dist/production-materials.css"),
-        "stats_script": ("foms-production-materials-stats.js", "dist/production-materials-stats.js"),
-        "stats_style": ("materials-stats.css", "dist/production-materials-stats.css"),
-    },
-)
 materials = PATHS.get("materials")
 MaterialRefusal, clean_qty = materials.MaterialRefusal, materials.clean_qty
 

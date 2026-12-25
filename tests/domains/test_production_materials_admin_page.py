@@ -8,12 +8,12 @@
 from __future__ import annotations
 
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture 는 이름으로 불려 온다
-    PATHS,
     _login,
     _person,
     _switch_off_by_default,
     switch_on,
 )
+from tests.support.production_materials_paths import PATHS
 
 PAGE = "/erp/production/materials"
 EDIT_MARKS = ('id="fpmNfAdd"', "새 자재 넣기")

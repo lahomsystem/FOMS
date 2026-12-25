@@ -1,0 +1,67 @@
+# 생산 자재를 읽는 주소. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다(자재 통계의 기본 기간은 이번 달).
+# 주문 번호: 3 날짜 나눔 · 4 두 공장 · 9 자재를 적은 주문 · 12 적은 뒤 도면이 바뀐 주문 · 15 도면 없는 주문 · 28 취소한 주문
+#            30 판을 많이 쓴 주문 · 31 앞 달에 끝낸 주문
+
+# 자재 목록 화면: 고칠 수 있는 사람(관리자 · 반장 · 파트 담당)과 보기만 하는 사람, 영어 화면, 못 보는 사람
+/erp/production/materials
+@lead /erp/production/materials
+@cutter /erp/production/materials
+@english /erp/production/materials
+@production /erp/production/materials
+@sales /erp/production/materials
+@drawer /erp/production/materials
+@viewer /erp/production/materials
+@partner /erp/production/materials => 302
+@freelancer /erp/production/materials => 302
+
+# 자재 통계 화면
+/erp/production/materials/stats
+@lead /erp/production/materials/stats
+@english /erp/production/materials/stats
+@viewer /erp/production/materials/stats
+@partner /erp/production/materials/stats => 302
+
+# 자재 목록과 공장에서 직접 적은 이름
+/api/production/materials
+@lead /api/production/materials
+@viewer /api/production/materials
+@partner /api/production/materials => 403
+/api/production/materials/free-names
+@cutter /api/production/materials/free-names
+@partner /api/production/materials/free-names => 403
+
+# 자재 통계: 이번 달 · 앞 달 · 한 주 · 하루 · 여러 달 · 공장마다 · 자료 없는 기간 · 잘못된 값
+/api/production/materials/stats
+@lead2 /api/production/materials/stats
+@viewer /api/production/materials/stats
+/api/production/materials/stats?from=2026-12-01&to=2026-12-31
+/api/production/materials/stats?from=2026-11-01&to=2026-11-30
+/api/production/materials/stats?from=2026-12-14&to=2026-12-20
+/api/production/materials/stats?from=2026-12-14&to=2026-12-14
+/api/production/materials/stats?from=2026-01-01&to=2026-12-31
+/api/production/materials/stats?from=2026-12-01&to=2026-12-31&factory=0
+/api/production/materials/stats?from=2026-12-01&to=2026-12-31&factory=1
+/api/production/materials/stats?from=2026-12-01&to=2026-12-31&factory=2
+/api/production/materials/stats?from=2025-01-01&to=2025-01-31
+/api/production/materials/stats?from=2026-12-31&to=2026-12-01 => 400
+/api/production/materials/stats?from=2024-01-01&to=2026-12-31 => 400
+/api/production/materials/stats?from=1200-00-00&to=2026-12-31 => 400
+/api/production/materials/stats?factory=3 => 400
+@partner /api/production/materials/stats => 403
+
+# 주문 하나의 자재
+@lead /api/orders/9/production/materials
+@cutter /api/orders/9/production/materials
+@english /api/orders/9/production/materials
+@viewer /api/orders/9/production/materials
+/api/orders/3/production/materials
+/api/orders/4/production/materials
+@cutter2 /api/orders/4/production/materials
+/api/orders/12/production/materials
+/api/orders/15/production/materials
+/api/orders/17/production/materials
+/api/orders/30/production/materials
+/api/orders/28/production/materials => 404
+/api/orders/999999/production/materials => 404
+@partner /api/orders/9/production/materials => 403

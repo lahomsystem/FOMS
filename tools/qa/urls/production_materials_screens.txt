@@ -1,0 +1,27 @@
+# 자재 화면에서 누르는 장면. tools/qa/fixtures/production_floor.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py production_materials <새 코드 폴더> screens
+# 저장하는 단추(목록에 넣기 · 저장)는 누르지 않는다. 저장은 production_materials_write.txt 로 본다.
+
+# 자재 목록 관리: 계정마다
+/erp/production/materials
+@lead /erp/production/materials
+@cutter /erp/production/materials
+@sales /erp/production/materials
+@viewer /erp/production/materials
+@english /erp/production/materials
+
+# 자재 목록 관리: 종류로 거르기
+/erp/production/materials >> #fpmCatFilter button:nth-of-type(2)
+/erp/production/materials >> #fpmCatFilter button:nth-of-type(3)
+/erp/production/materials >> #fpmCatFilter button:nth-of-type(3) >> #fpmCatFilter button:nth-of-type(1)
+
+# 자재 통계: 계정마다, 기간 · 공장 고르기
+/erp/production/materials/stats
+@viewer /erp/production/materials/stats
+@english /erp/production/materials/stats
+/erp/production/materials/stats >> [data-fms-period="week"]
+/erp/production/materials/stats >> [data-fms-period="last"]
+/erp/production/materials/stats >> [data-fms-period="custom"]
+/erp/production/materials/stats >> [data-fms-factory="1"]
+/erp/production/materials/stats >> [data-fms-factory="2"]
+/erp/production/materials/stats >> [data-fms-factory="2"] >> [data-fms-factory="0"]

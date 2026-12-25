@@ -20,13 +20,13 @@ from foms.areas.production_materials.service import materials_stats as new_stats
 from foms.services.production import materials_stats as old_stats
 from models import Order, OrderEvent, ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture 는 이름으로 불려 온다
-    PATHS,
     MaterialRefusal,
     _login,
     _person,
     _switch_off_by_default,
     switch_on,
 )
+from tests.support.production_materials_paths import PATHS
 from tests.support.query_count import count_queries
 
 API = "/api/production/materials/stats"
