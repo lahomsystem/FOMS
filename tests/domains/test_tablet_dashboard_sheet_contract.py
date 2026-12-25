@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,10 +25,10 @@ DENSITY_JS = "static/js/foms/tablet-density-toggle.js"
 DENSITY_PARTIAL = "templates/partials/shared/foms_density_toggle.html"
 LANDSCAPE_CSS = "static/css/foundation/foms-tablet-landscape.css"
 LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
-DASHBOARD_GRID = "templates/orders/partials/dashboard_grid.html"
-HISTORY_BODY = "templates/orders/partials/history_dashboard_body.html"
-DASHBOARD_ROUTE = "foms/web/orders/dashboard.py"
-SHEET_TEMPLATE = "templates/orders/partials/tablet_dashboard_sheet.html"
+DASHBOARD_GRID = f"templates/{board_paths.GRID_TEMPLATE}"
+HISTORY_BODY = f"templates/{history_paths.BODY_TEMPLATE}"
+DASHBOARD_ROUTE = board_paths.SHEET_ROUTE_SOURCE
+SHEET_TEMPLATE = f"templates/{board_paths.TABLET_SHEET_TEMPLATE}"
 
 CORE_MEDIA_QUERY = (
     "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -128,7 +129,7 @@ def test_density_css_row_height_overrides_dashboard_and_history() -> None:
 
 def test_density_toggle_placed_in_dashboard_pcbar() -> None:
     # 2026-07-13 목업 01 정합: 토글은 태블릿 상단 바 파샬(tablet_dashboard_topbar.html)로 이전.
-    topbar = _read(pathlib.Path("templates/orders/partials/tablet_dashboard_topbar.html"))
+    topbar = _read(pathlib.Path(f"templates/{board_paths.TABLET_TOPBAR_TEMPLATE}"))
     assert "partials/shared/foms_density_toggle.html" in topbar
     assert "#erp-grid" in topbar
 
@@ -222,7 +223,7 @@ def _render_sheet(*, q: dict | None, can_edit_erp: bool, board_state: dict | Non
         product="붙박이장", stage_badge_label="접수", current_quest=q, board_state=board_state,
     )
     with _app.app.test_request_context("/"):
-        template = _app.app.jinja_env.get_template("orders/partials/tablet_dashboard_sheet.html")
+        template = _app.app.jinja_env.get_template(board_paths.TABLET_SHEET_TEMPLATE)
         return template.render(o=order, can_edit_erp=can_edit_erp, team_labels={})
 
 

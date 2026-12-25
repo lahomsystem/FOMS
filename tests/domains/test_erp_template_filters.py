@@ -22,6 +22,8 @@ from foms.services.erp_template_filters import (
     strip_product_w_filter,
 )
 
+from tests.support import board_paths
+
 
 def test_string_filters_cover_common_dashboard_cases() -> None:
     assert split_count_filter("A, ,B") == 2
@@ -81,7 +83,7 @@ def test_deposit_coin_badge_partial_wires_dashboard_surfaces() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    grid = (root / "templates/orders/partials/dashboard_grid.html").read_text(encoding="utf-8")
+    grid = (root / f"templates/{board_paths.GRID_TEMPLATE}").read_text(encoding="utf-8")
     meas = (root / "templates/measurement/partials/dashboard_main.html").read_text(
         encoding="utf-8"
     )
@@ -101,7 +103,7 @@ def test_erp_dashboard_grid_shows_lahom_system_badge_from_factory2() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    grid = (root / "templates/orders/partials/dashboard_grid.html").read_text(
+    grid = (root / f"templates/{board_paths.GRID_TEMPLATE}").read_text(
         encoding="utf-8"
     )
     meas = (root / "templates/measurement/partials/dashboard_main.html").read_text(

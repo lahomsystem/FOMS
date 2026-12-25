@@ -38,6 +38,7 @@ from tests.support.asset_urls import asset_url_call
 from foms.services import feature_flags
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
@@ -52,7 +53,7 @@ SMALL_TABLET_PORTRAIT = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": 
 SCREENS = [
     (
         "/erp/dashboard",
-        "templates/orders/partials/dashboard_main.html",
+        f"templates/{board_paths.FRAGMENT_TEMPLATE}",
         ('class="foms-split-enabled"', '<header class="erp-pro-header">', "erp-pro-card--process-map",
          '<div class="erp-dashboard-layout">', "foms-tablet-workqueue-wrap", 'class="foms-tdash-top'),
         ("foms-channel-mark.css", "foms-mobile-v2-dashboard", '<div class="foms-shell-desktop-only">'),
@@ -339,7 +340,8 @@ def test_measurement_detail_rows_keep_shell_for_export() -> None:
 
 #: (경로, 뷰 모듈, 그 표면만 읽는 자료를 만드는 함수들) — 표면 게이트와 같은 판정을 뷰가 먼저 본다.
 DATA_BUILDERS = [
-    ("/erp/dashboard", "foms.web.orders.dashboard", ("build_split_master_cards", "build_split_side_items")),
+    ("/erp/dashboard", board_paths.patch_target("build_split_master_cards")[0].__name__,
+     ("build_split_master_cards", "build_split_side_items")),
     ("/erp/shipment", "foms.web.shipment.dashboard", ("build_tablet_day_sheet", "collect_shipment_change_alerts",
                                                        "_compute_shipment_team_group_meta", "shipment_pending_requests",
                                                        "build_request_board")),

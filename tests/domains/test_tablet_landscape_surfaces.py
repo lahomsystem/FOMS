@@ -28,6 +28,7 @@ from foms.services import feature_flags
 from tests.support.asset_urls import entry_chain
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
@@ -39,7 +40,7 @@ TABLET_MQ = "(min-width: 992px) and (orientation: landscape) and (pointer: coars
 TABS = [
     (
         "/erp/dashboard",
-        "templates/orders/partials/dashboard_main.html",
+        f"templates/{board_paths.FRAGMENT_TEMPLATE}",
         '<div class="erp-dashboard-workqueue"',
         ('<div class="foms-tablet-workqueue-wrap"',),
         "static/css/foundation/foms-tablet-landscape.css",

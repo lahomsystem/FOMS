@@ -22,13 +22,13 @@ from types import SimpleNamespace
 from sqlalchemy import event
 
 import foms.api.shipment.recommendations as shipment_rec_api
-import foms.web.orders.dashboard as orders_dashboard_web
+from tests.support import board_paths as orders_dashboard_web
 from db import db_session, engine
 from foms.services.construction.tablet_first import count_houses_by_date, scope_conditions
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.orders import dashboard_control_tower as tower
-from foms.services.orders.calendar_company_load import company_separate_fingerprint
+from tests.support import board_paths as tower
+from tests.support.board_paths import company_separate_fingerprint
 from foms.services.partners.construction_calendar import partner_construction_calendar
 from foms.services.shipment.separate_day_counts import construction_counts_ours
 from foms.services.shipment.separate_install import separate_map
@@ -264,7 +264,7 @@ def test_freelancer_calendar_cache_key_follows_separate_box(app, monkeypatch) ->
     assert "전체 시공 5건" in _html() and any(":mobile_month_calendar:" in k for k in fake.store)
     _empty_separate_box()
     assert "전체 시공 8건" in _html()
-    monkeypatch.setattr(orders_dashboard_web, "company_separate_fingerprint", lambda _u: "")
+    monkeypatch.setattr(*orders_dashboard_web.patch_target("company_separate_fingerprint"), lambda _u: "")
     _html()  # 지문 없는 열쇠로 한 번 채운다(상자 빈 상태 = 8)
     setting = db_session.query(SystemSetting).filter_by(setting_key=ERP_SHIPMENT_SETTINGS_KEY).one()
     setting.setting_value = dict(SETTINGS)

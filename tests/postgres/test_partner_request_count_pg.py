@@ -11,7 +11,7 @@ import datetime
 
 from sqlalchemy.orm import Session
 
-import foms.services.orders.dashboard_control_tower as tower
+from tests.support import board_paths as tower
 from foms.services.partners.construction_calendar import partner_construction_calendar
 from foms.services.partners.orders import create_partner_order
 from foms.services.partners.schedule_request import pending_request_counts

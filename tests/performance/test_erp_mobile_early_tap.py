@@ -17,11 +17,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import search_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 EARLY = ROOT / "templates/partials/shared/erp_mobile_early_tap.html"
 APP_SHELL = ROOT / "templates/partials/shared/foms_app_shell.html"
 SHELL_JS = ROOT / "static/js/runtime/erp-mobile-shell.js"
-SEARCH_JS = ROOT / "static/js/foms/search.js"
+SEARCH_JS = ROOT / f"static/{search_paths.OVERLAY_SCRIPT}"
 _NODE = shutil.which("node")
 _SCRIPT_RE = re.compile(r'<script data-foms-run-once="erp-mobile-early-tap">(.*?)</script>', re.S)
 
@@ -41,7 +43,7 @@ def test_early_tap_is_inline_right_after_bottom_nav() -> None:
     shell = _read(APP_SHELL)
     nav = shell.index("erp_mobile_bottom_nav.html")
     early = shell.index("erp_mobile_early_tap.html")
-    assert nav < early < shell.index("htmx_layout.html") < shell.index("js/foms/search.js")
+    assert nav < early < shell.index("htmx_layout.html") < shell.index(search_paths.OVERLAY_SCRIPT)
     html = _read(EARLY)
     assert "<script src" not in html and "src=" not in html.split("<script", 1)[1].split(">", 1)[0]
     js = _early_js()

@@ -1,11 +1,13 @@
 """영업 단추 이름 "고객컨펌 완료" 통일 — 옛 말(수령 확정 등)이 화면 글에 다시 생기지 않게 잠근다."""
 from pathlib import Path
 
+from tests.support import board_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 
 # 화면에 나가는 글을 가진 파일(고객컨펌 완료 동작을 가리키는 곳).
 FILES = [
-    "templates/orders/partials/dashboard_grid.html",
+    f"templates/{board_paths.GRID_TEMPLATE}",
     "templates/orders/partials/order_detail_mobile_v2.html",
     "static/js/foms/tablet-drawing-review.js",
     "static/js/orders/dashboard/erp-dashboard-detail-dom.js",
@@ -30,5 +32,5 @@ def test_new_wording_present():
     """새 이름이 실제 화면 글에 들어 있다."""
     read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")  # noqa: E731
     assert "고객컨펌 완료" in read("static/js/foms/tablet-drawing-review.js")
-    assert "고객컨펌 완료 전" in read("templates/orders/partials/dashboard_grid.html")
+    assert "고객컨펌 완료 전" in read(f"templates/{board_paths.GRID_TEMPLATE}")
     assert '"DRAWING_RECEIPT_CONFIRMED": "고객컨펌 완료"' in read("foms/services/order_event_display.py")

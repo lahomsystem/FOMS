@@ -9,6 +9,8 @@ from pathlib import Path
 
 from foms.services.orders.partner_push_marks import partner_channel_push_marks
 
+from tests.support import board_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 
 _SENT_AT = "2026-10-30T01:02:00+00:00"
@@ -119,7 +121,7 @@ def test_macro_renders_ordinal_and_stale_without_inline_style(app) -> None:
 
 def test_workqueue_places_marks_only_on_partner_rows() -> None:
     """작업 큐 세 표면: 협력사 이름 다음, 결제·제품보다 앞. 이름 게이트 안."""
-    grid = (ROOT / "templates/orders/partials/dashboard_grid.html").read_text(encoding="utf-8")
+    grid = (ROOT / f"templates/{board_paths.GRID_TEMPLATE}").read_text(encoding="utf-8")
     name = grid.index("partner_mark(o.partner_name")
     push = grid.index("partner_push_marks(o.structured_data)")
     pay = grid.index("erp-payment-badge-row", name)
@@ -132,7 +134,7 @@ def test_workqueue_places_marks_only_on_partner_rows() -> None:
     assert card_push < card.index("foms-queue-card-v2__subtitle")
     assert "{%- if order.partner_name -%}" in card[card.index("partner_mark(order.partner_name"):card_push]
 
-    tablet = (ROOT / "templates/orders/partials/tablet_workqueue_grid.html").read_text(encoding="utf-8")
+    tablet = (ROOT / f"templates/{board_paths.TABLET_GRID_TEMPLATE}").read_text(encoding="utf-8")
     tablet_push = tablet.index("partner_push_marks(o.structured_data)")
     assert tablet.index("foms-tqchip-urgent") < tablet_push
     assert "{%- if o.partner_name -%}" in tablet[tablet.index("partner_mark(o.partner_name"):tablet_push]

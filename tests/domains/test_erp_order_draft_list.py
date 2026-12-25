@@ -18,6 +18,7 @@ import pytest
 from tests.support.asset_urls import asset_url_call
 from tests.support.users import seed_admin as _user
 from tests.support.session_login import login_form as _login
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 LIST_URL = "/api/erp/order-draft/list"
@@ -195,10 +196,10 @@ def test_dashboard_registers_assets():
     ``/erp/`` 게이트에 함께 둔다.
     """
     css = asset_url_call("css/components/foms-draft-resume.css")
-    page = (ROOT / "templates/orders/dashboard.html").read_text(encoding="utf-8")
+    page = (ROOT / f"templates/{board_paths.PAGE_TEMPLATE}").read_text(encoding="utf-8")
     assert css in page
     assert "draft_resume.js" not in page, "조각 교체 경로에서 안 도는 자리에 실렸다"
-    assert css in (ROOT / "templates/orders/partials/dashboard_main.html").read_text(encoding="utf-8")
+    assert css in (ROOT / f"templates/{board_paths.FRAGMENT_TEMPLATE}").read_text(encoding="utf-8")
 
     scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
     script_line = next(line for line in scripts.splitlines() if asset_url_call("js/foms/draft_resume.js") in line)
@@ -271,8 +272,8 @@ def test_both_mobile_v2_surfaces_include_the_bar() -> None:
     """
     include = "orders/partials/draft_resume_bar.html"
     for rel in (
-        "templates/orders/partials/dashboard_mobile_tower.html",
-        "templates/orders/partials/dashboard_mobile_v2_body.html",
+        f"templates/{board_paths.PHONE_HOME_TEMPLATE}",
+        f"templates/{board_paths.PHONE_BODY_TEMPLATE}",
     ):
         surface = (ROOT / rel).read_text(encoding="utf-8")
         assert include in surface, f"{rel} 에 초안 되찾기 줄이 없다"

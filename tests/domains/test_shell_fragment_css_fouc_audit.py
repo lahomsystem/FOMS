@@ -19,6 +19,7 @@ import pytest
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -27,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 # (and for pages without those blocks, from known body includes).
 _TAB_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
     "/erp/dashboard": (
-        "templates/orders/dashboard.html",
-        ("templates/orders/partials/dashboard_main.html",),
+        f"templates/{board_paths.PAGE_TEMPLATE}",
+        (f"templates/{board_paths.FRAGMENT_TEMPLATE}",),
     ),
     "/erp/measurement": (
         "templates/measurement/dashboard.html",
@@ -67,10 +68,10 @@ _TAB_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
         ),
     ),
     "/erp/history/": (
-        "templates/orders/history_dashboard.html",
+        f"templates/{history_paths.PAGE_TEMPLATE}",
         (
-            "templates/orders/partials/history_dashboard_fragment.html",
-            "templates/orders/partials/history_dashboard_body.html",
+            f"templates/{history_paths.FRAGMENT_TEMPLATE}",
+            f"templates/{history_paths.BODY_TEMPLATE}",
         ),
     ),
 }
@@ -176,8 +177,8 @@ def test_orders_dashboard_fragment_runtime_css(client, monkeypatch):
         "foms-v2-cs-hero.css') }}",
         "foms-call-log.css') }}",
     ):
-        assert token in _read("templates/orders/dashboard.html")
-        assert token in _read("templates/orders/partials/dashboard_main.html")
+        assert token in _read(f"templates/{board_paths.PAGE_TEMPLATE}")
+        assert token in _read(f"templates/{board_paths.FRAGMENT_TEMPLATE}")
 
     frag = client.get(
         "/erp/dashboard?view=fragment",

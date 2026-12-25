@@ -22,14 +22,15 @@ from foms.services.integrations.naver_commerce.constants import (
     LINKED_MARKER_KEY,
     SOURCE_MARKER,
 )
-from foms.services.orders.dashboard_dto import build_orders_row_dtos
+from tests.support.board_paths import build_orders_row_dtos
 from models import Order
 from tests.support.asset_urls import asset_url_call
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
-GRID = "templates/orders/partials/dashboard_grid.html"
-STYLES = "templates/orders/partials/dashboard_styles.html"
+GRID = f"templates/{board_paths.GRID_TEMPLATE}"
+STYLES = f"templates/{board_paths.STYLES_TEMPLATE}"
 LAYOUT_HEAD = "templates/partials/shared/layout_head.html"
 ORDERS_LISTING = "foms/web/orders/listing.py"
 MEASUREMENT_DASHBOARD = "foms/web/measurement/dashboard.py"
@@ -41,9 +42,9 @@ IMPORT_LINE = "{% from 'partials/shared/channel_mark.html' import channel_mark %
 # 행 dict 의 channel_source 키를 채우는 것만으로 켜져서 템플릿 편집이 없었다.
 SURFACES = {
     GRID: "channel_mark(o.channel_source)",
-    "templates/orders/partials/tablet_dashboard_sheet.html": "channel_mark(o.channel_source)",
+    f"templates/{board_paths.TABLET_SHEET_TEMPLATE}": "channel_mark(o.channel_source)",
     "templates/partials/shared/erp_mobile_queue_card_v2.html": "channel_mark(order.channel_source|default(none, true))",
-    "templates/orders/partials/tablet_workqueue_grid.html": "channel_mark(o.channel_source)",
+    f"templates/{board_paths.TABLET_GRID_TEMPLATE}": "channel_mark(o.channel_source)",
     "templates/orders/index.html": "channel_mark(order.channel_source)",
     "templates/measurement/partials/dashboard_main.html": "channel_mark(r.channel_source|default(none, true))",
     "templates/measurement/partials/mobile_list.html": "channel_mark(o.channel_source|default(none, true))",
@@ -118,7 +119,7 @@ def test_grid_and_styles_wire_the_mark() -> None:
     styles = _read(STYLES)
     assert CSS_CALL in styles, "대시보드 스타일 partial 에 마크 CSS 링크가 없다"
     assert CSS_CALL in _read(LAYOUT_HEAD), "전역 head 에 마크 CSS 링크가 없다"
-    assert asset_url_call("css/contexts/orders/dashboard-grid.css") in styles
+    assert asset_url_call(board_paths.GRID_CSS) in styles
     assert (ROOT / CSS).is_file(), "마크 CSS 파일이 없다"
     assert 'style="' not in _read(MACRO), "매크로에 인라인 style 속성 금지"
 

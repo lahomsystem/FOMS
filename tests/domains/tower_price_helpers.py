@@ -11,7 +11,7 @@ import datetime
 import uuid
 from typing import Any
 
-import foms.services.orders.dashboard_control_tower as ct
+from tests.support import board_paths as ct
 from foms.services.erp_display import _ensure_dict, erp_shipping_price_from_structured
 from models import Order, OrderScheduleDate, PartnerOrg
 from tests.domains.settlement_source_helpers import SHAPES

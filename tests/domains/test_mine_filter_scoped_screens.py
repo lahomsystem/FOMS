@@ -22,8 +22,6 @@ from werkzeug.security import generate_password_hash
 
 import foms.api.cs.dashboard as cs_dashboard
 import foms.services.erp_permissions as ep
-import foms.services.orders.dashboard_control_tower as tower
-import foms.services.orders.dashboard_read_model as dash_read_model
 import foms.services.production_read_model as production_read_model
 import foms.web.construction.dashboard as construction_dashboard
 import foms.web.cs.as_dashboard as as_dashboard
@@ -34,6 +32,7 @@ from foms.services.erp_permissions import (
     mine_membership_clause,
 )
 from models import Order, User
+from tests.support import board_paths as tower
 
 
 class _U:
@@ -90,7 +89,7 @@ _SITES = [
     (tower._tower_base_query, "q.whereclause"),
     (tower._mine_open_count, "scoped.whereclause"),
     (tower._apply_mine_only, "base.whereclause"),
-    (dash_read_model, "_q.whereclause"),
+    (tower.ORDERS_QUERY_MODULE, "_q.whereclause"),
     (production_read_model.build_production_orders_query, "_q.whereclause"),
     (construction_dashboard, "query.whereclause"),
     (as_dashboard, "base_query.whereclause"),
@@ -219,7 +218,7 @@ def test_tower_mine_ids_materialized_same_payload(app, monkeypatch):
         for user in (admin, drawer):
             new = tower.build_mobile_control_tower(db_session, user, mine_only=True)
             with monkeypatch.context() as m:
-                m.setattr(tower, "_apply_mine_only", _clause_only)
+                m.setattr(*tower.patch_target("_apply_mine_only"), _clause_only)
                 old = tower.build_mobile_control_tower(db_session, user, mine_only=True)
             assert new == old
             assert new["mine_open_count"] >= 1, "음성만 비교했다"

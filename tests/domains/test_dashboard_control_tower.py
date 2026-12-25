@@ -1,6 +1,6 @@
 """컨트롤 타워 준비도/잔금 분류기 계약 테스트 (DB 불필요, 순수 함수)."""
 
-from foms.services.orders import dashboard_control_tower as ct
+from tests.support import board_paths as ct
 from foms.services.orders.balance_due import balance_due, balance_remaining, to_int
 from foms.services.orders.glance_rules import business_window_dates, items_label, man_label
 
@@ -248,7 +248,7 @@ def test_build_risk_order_ids_rejects_unknown_key():
 
 def test_channel_desk_url_resolution(monkeypatch):
     """출고 확인 CTA가 여는 채널톡 데스크 URL: 기본 하우드(haud), CHANNEL_DESK_URL로 override."""
-    from foms.web.orders.dashboard import _channel_desk_url
+    from tests.support.board_paths import _channel_desk_url
     monkeypatch.delenv("CHANNEL_DESK_URL", raising=False)
     assert _channel_desk_url() == "https://desk.channel.io/haud"
     monkeypatch.setenv("CHANNEL_DESK_URL", "https://desk.channel.io/haud/user_chats/y")
@@ -465,8 +465,8 @@ def test_tower_measure_counts_exclude_self_measurement_done(app):
 def test_orders_dashboard_date_field_as_filters_as_visit_queue(app):
     """타워 AS 탭의 큐 링크는 as_visit 일정 주문으로 착지한다."""
     from db import db_session
-    from foms.services.orders.dashboard_filters import OrdersDashboardFilters
-    from foms.services.orders.dashboard_read_model import build_orders_dashboard_queries
+    from tests.support.board_paths import OrdersDashboardFilters
+    from tests.support.board_paths import build_orders_dashboard_queries
     from models import Order, OrderScheduleDate
 
     today = "2026-06-30"
@@ -554,8 +554,8 @@ def test_orders_dashboard_date_field_as_filters_as_visit_queue(app):
 def test_orders_dashboard_date_field_measure_lands_second_measurement_date(app):
     """?date=&field=measure 착지 큐도 콤마 2차 실측일 주문을 포함한다(타워 카운트=리스트 정합)."""
     from db import db_session
-    from foms.services.orders.dashboard_filters import OrdersDashboardFilters
-    from foms.services.orders.dashboard_read_model import build_orders_dashboard_queries
+    from tests.support.board_paths import OrdersDashboardFilters
+    from tests.support.board_paths import build_orders_dashboard_queries
     from models import Order
 
     first, second = "2026-06-30", "2026-07-02"

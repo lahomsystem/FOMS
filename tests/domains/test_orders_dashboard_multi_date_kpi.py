@@ -12,8 +12,8 @@ import pytest
 
 from db import db_session
 from foms.services import erp_display
-from foms.services.orders import dashboard_read_model as rm
-from foms.services.orders.dashboard_filters import OrdersDashboardFilters
+from tests.support import board_paths as rm
+from tests.support.board_paths import OrdersDashboardFilters
 from models import Order
 
 TODAY = datetime.date(2026, 11, 16)   # 월요일 — D-3 창은 16~19일, D-2 창은 16~18일
@@ -21,7 +21,8 @@ TODAY = datetime.date(2026, 11, 16)   # 월요일 — D-3 창은 16~19일, D-2 �
 
 @pytest.fixture
 def fixed_today(monkeypatch):
-    monkeypatch.setattr(rm, "get_today_kst", lambda: TODAY)
+    monkeypatch.setattr(*rm.patch_target("get_today_kst"), lambda: TODAY)
+    monkeypatch.setattr(*rm.patch_target("get_today_kst_in_summary"), lambda: TODAY)
     monkeypatch.setattr(erp_display, "get_today_kst", lambda: TODAY)
 
 

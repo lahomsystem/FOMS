@@ -21,6 +21,7 @@ from tests.domains._upload_screen_harness import (  # noqa: F401 — browser · 
     jinja2,
     photos,
 )
+from tests.support import board_paths
 
 
 # ── ⑥ 주문 마법사 실측 사진(wizard-attachments) — 마법사가 열릴 때 칸을 묶는 것만 페이지 몫으로 부른다 ──
@@ -264,7 +265,7 @@ _REVISION_API = [
 
 @pytest.mark.parametrize("direct", _DIRECT, ids=_DIRECT_IDS)
 def test_order_dashboard_revision_request_photo(browser, photos, direct) -> None:
-    lines = (TPL / "orders/partials/dashboard_modals.html").read_text(encoding="utf-8").splitlines()
+    lines = (TPL / board_paths.MODALS_TEMPLATE).read_text(encoding="utf-8").splitlines()
     start = next(i for i, ln in enumerate(lines) if 'id="erpDrawingRevisionModal"' in ln)
     modal = "\n".join(lines[start:])  # 수정 요청 창이 파일의 마지막 창이다
     assert modal.count('class="modal fade"') == 1

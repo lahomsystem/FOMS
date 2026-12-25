@@ -29,6 +29,7 @@ from foms.services.auth.freelancer_scope import FREELANCER_ALLOWED_ENDPOINTS, is
 from foms.services.foms_split_view import build_split_side_items
 from tests.domains.test_auth_finance import _login, _make_user
 from tests.security.test_freelancer_edit_guards import _freelancer
+from tests.support import board_paths, history_paths
 
 _MOBILE_UA = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
@@ -266,8 +267,8 @@ def test_normal_sales_keeps_header_buttons(app, monkeypatch):
 # "프리랜서만 숨기기"). 회사 직원은 그대로 "전체 주문"으로 간다.
 _HOME_BTN = 'erp-pro-btn--secondary" href="/"'
 _HOME_TEMPLATES = (
-    "templates/orders/partials/dashboard_main.html",
-    "templates/orders/partials/history_dashboard_body.html",
+    f"templates/{board_paths.FRAGMENT_TEMPLATE}",
+    f"templates/{history_paths.BODY_TEMPLATE}",
     "templates/construction/partials/dashboard_body.html",
     "templates/cs/partials/settlement_dashboard_body.html",
 )

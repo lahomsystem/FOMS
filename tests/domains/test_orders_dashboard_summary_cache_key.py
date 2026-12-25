@@ -20,14 +20,14 @@ import re
 
 
 from foms.services.common import dashboard_cache as dc
-from foms.web.orders import dashboard as orders_dashboard
+from tests.support import board_paths
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 from functools import partial
 from tests.support.session_login import login_admin_user
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-READ_MODEL = ROOT / "foms" / "services" / "orders" / "dashboard_read_model.py"
-VIEW = ROOT / "foms" / "web" / "orders" / "dashboard.py"
+READ_MODEL = ROOT / board_paths.QUERIES_SOURCE
+VIEW = ROOT / board_paths.PAGE_ROUTE_SOURCE
 
 
 _login_admin = partial(login_admin_user, username="summary_key_admin", name="summary_key_admin", team="SALES", password="x")
@@ -43,7 +43,7 @@ def _summary_key(client, monkeypatch, query: str) -> str:
         captured[slice_name] = key
         return key
 
-    monkeypatch.setattr(orders_dashboard, "build_dashboard_cache_key", _spy)
+    monkeypatch.setattr(*board_paths.patch_target("build_dashboard_cache_key"), _spy)
     resp = client.get(f"/erp/dashboard{query}")
     assert resp.status_code == 200
     return captured["summary_counts"]

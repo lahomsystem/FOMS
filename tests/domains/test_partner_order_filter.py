@@ -8,8 +8,7 @@ from flask import request
 from db import db_session
 from models import Order, PartnerOrg
 from foms.services.common.partner_order_filter import partner_filter_value
-from foms.web.orders import dashboard as orders_dashboard
-from tests.support import history_paths
+from tests.support import board_paths, history_paths
 
 
 @pytest.fixture
@@ -119,7 +118,7 @@ def test_company_search_intersects_stage(auth_client, partner_orders):
 
 
 @pytest.mark.parametrize("place,path", [
-    (lambda: (orders_dashboard, "get_or_compute_dashboard_slice"), "/erp/dashboard"),
+    (lambda: board_paths.patch_target("get_or_compute_dashboard_slice"), "/erp/dashboard"),
     (lambda: history_paths.patch_target("get_or_compute_dashboard_slice"), "/erp/history/?from_dashboard=1"),
 ])
 def test_cached_results_are_partitioned_by_company(auth_client, partner_orders, monkeypatch, place, path):

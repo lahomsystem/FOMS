@@ -14,7 +14,7 @@ import re
 
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.services.orders.dashboard_control_tower as tower
+from tests.support import board_paths as tower
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.partners.construction_calendar import partner_construction_calendar

@@ -11,6 +11,8 @@ from pathlib import Path
 from foms.services.audit_message_display import PATH_LABELS
 from foms.services.notifications.drawing_order_change import _STRUCT_FIELD_LABELS, compute_drawing_relevant_changes
 
+from tests.support import board_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 NEW = "라홈시스템 계약"
 
@@ -33,4 +35,4 @@ def test_drawing_change_alert_audit_and_tablet_form_labels():
 def test_lahom_only_places_stay_as_now():
     assert '<span class="form-check-label">라홈시스템</span>' in _read("templates/orders/partials/erp_order_tab.html")
     assert '<span class="foms-wizard__flag-txt">라홈시스템</span>' in _read("templates/orders/wizard/step3_schedule.html")
-    assert "<i class=\"fas fa-industry\"></i> 라홈시스템</span>" in _read("templates/orders/partials/dashboard_grid.html")
+    assert "<i class=\"fas fa-industry\"></i> 라홈시스템</span>" in _read(f"templates/{board_paths.GRID_TEMPLATE}")

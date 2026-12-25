@@ -23,6 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from tests.support.asset_urls import asset_url_call, css_bundle
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -143,7 +144,7 @@ LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
 
 # legacy 그리드 partial — 행 order-id 소스 계약(두 그리드 동일 마크업 공유). 생산 그리드는 옛 생산 보드와 함께 2026-11-27 지움.
 _LEGACY_GRID_PARTIALS = (
-    "templates/orders/partials/dashboard_grid.html",
+    f"templates/{board_paths.GRID_TEMPLATE}",
     "templates/construction/partials/filters_grid.html",
 )
 
@@ -604,7 +605,7 @@ def test_tablet_bundle_loads_gallery_completion_and_drawing_detail() -> None:
 # =====================================================================
 
 AS_DASHBOARD_BODY = "templates/cs/partials/as_dashboard_body.html"
-HISTORY_DASHBOARD_BODY = "templates/orders/partials/history_dashboard_body.html"
+HISTORY_DASHBOARD_BODY = f"templates/{history_paths.BODY_TEMPLATE}"
 
 
 def test_side_sheet_delegation_extended_to_as_and_history_rows() -> None:
@@ -985,7 +986,7 @@ def test_side_sheet_delegation_extended_to_completion_grid_rows() -> None:
 # 내려보내고, 현재 단계는 행의 data-stage(=erp_stage_code)에서 읽는다. JS 단계 하드코딩 금지.
 # =====================================================================
 
-CONTROL_TOWER_GRID = "templates/orders/partials/dashboard_grid.html"
+CONTROL_TOWER_GRID = f"templates/{board_paths.GRID_TEMPLATE}"
 
 
 def test_pipe_catalog_delivered_via_grid_container_data_attr() -> None:
@@ -1083,8 +1084,8 @@ def test_calc_skin_wired_in_calculator_template() -> None:
 # 서버 무변경(기존 total_orders/kpis/today_iso 재소비 — 신규 쿼리 없음).
 # =====================================================================
 
-CTOWER_TOPBAR_PARTIAL = "templates/orders/partials/tablet_dashboard_topbar.html"
-ORDERS_DASHBOARD_MAIN = "templates/orders/partials/dashboard_main.html"
+CTOWER_TOPBAR_PARTIAL = f"templates/{board_paths.TABLET_TOPBAR_TEMPLATE}"
+ORDERS_DASHBOARD_MAIN = f"templates/{board_paths.FRAGMENT_TEMPLATE}"
 CONSTRUCTION_CSS = "static/css/foundation/foms-tablet-construction.css"
 CONSTRUCTION_DASHBOARD_BODY = "templates/construction/partials/dashboard_body.html"
 
@@ -1192,7 +1193,7 @@ def test_ctower_construction_css_hides_top_chrome_page_scoped() -> None:
 # 서버 무변경(기존 orders DTO 재소비 — 신규 쿼리 0).
 # =====================================================================
 
-WORKQUEUE_GRID_PARTIAL = "templates/orders/partials/tablet_workqueue_grid.html"
+WORKQUEUE_GRID_PARTIAL = f"templates/{board_paths.TABLET_GRID_TEMPLATE}"
 
 
 def test_tqgrid_partial_exists_with_mockup_columns_in_order() -> None:

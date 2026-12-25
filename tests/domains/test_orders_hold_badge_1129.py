@@ -178,9 +178,9 @@ def test_hold_tag_adds_no_query(world, monkeypatch, url):
     client = world["client"]
     client.get(url)  # 예열(처음 한 번만 도는 쿼리 빼기)
     on = _count(lambda: client.get(url))
-    import foms.services.orders.dashboard_dto as dto
+    from tests.support import board_paths as dto
     import foms.web.drawing.workbench as wb
-    monkeypatch.setattr(dto, "erp_row_is_on_hold", lambda *_a: False)
+    monkeypatch.setattr(*dto.patch_target("erp_row_is_on_hold"), lambda *_a: False)
     monkeypatch.setattr(wb, "erp_row_is_on_hold", lambda *_a: False)
     off_html = client.get(url).get_data(as_text=True)
     assert TAG not in off_html

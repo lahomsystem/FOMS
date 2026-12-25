@@ -13,6 +13,8 @@ from foms.services.common.template_warm import (
     warm_templates,
 )
 
+from tests.support import board_paths, history_paths
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -97,13 +99,13 @@ def test_warm_list_covers_erp_tab_bodies() -> None:
     예전 목록은 9탭 트리 컴파일 1,536ms 중 125ms 만 덮었다(2026-10-01 전체 성능 검사).
     """
     tab_bodies = {
-        "orders/partials/dashboard_grid.html",
+        board_paths.GRID_TEMPLATE,
         "measurement/partials/dashboard_main.html",
         "drawing/partials/workbench_dashboard_body.html",
         # 생산 칸 본문(옛 보드 dashboard_body)은 2026-11-27 지웠다 — 새 첫 화면 본문은 실측 뒤에 더한다.
         "shipment/partials/dashboard_main.html",
         "cs/partials/as_dashboard_body.html",
-        "orders/partials/history_dashboard_body.html",
+        history_paths.BODY_TEMPLATE,
     }
     missing = sorted(tab_bodies - set(WARM_TEMPLATES))
     assert not missing, f"워밍 목록에 없는 9탭 본문: {missing}"

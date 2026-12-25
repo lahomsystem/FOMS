@@ -17,6 +17,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_calls
+from tests.support import board_paths, search_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 ERP_SHELL_JS = ROOT / "static/js/runtime/erp-shell.js"
@@ -39,12 +40,12 @@ EXPECTED_SHELL_SCRIPTS = {
     "js/foms/haptic.js",
     # sync.js 는 셸이 아니라 layout_scripts.html 이 전 페이지에 1회 싣는다(P3-8, 이중 실행 제거).
     "js/foms/bottom-nav-shell.js",
-    "js/foms/search.js",
+    search_paths.OVERLAY_SCRIPT,
     "js/foms/kv-copy.js",
-    "js/foms/mobile-queue-scroll.js",
-    "js/foms/mobile-queue-focus.js",
-    "js/foms/mobile-tower.js",
-    "js/foms/mobile-tower-colors.js",
+    board_paths.QUEUE_SCROLL_SCRIPT,
+    board_paths.QUEUE_FOCUS_SCRIPT,
+    board_paths.PHONE_HOME_SCRIPT,
+    board_paths.PHONE_COLORS_SCRIPT,
     "js/runtime/erp-mobile-shell.js",
     "js/foms/foms-order-timeline-sheet.js",
     "js/foms/foms-write.js",
@@ -57,12 +58,12 @@ EXPECTED_SHELL_SCRIPTS = {
 # 셸 조각 DOM(스왑마다 새로 들어옴)에 직접 붙는 스크립트는 다시 실행되지 않으므로 스왑 이벤트에서
 # 다시 연결해야 한다. 파일 → 그 연결을 증명하는 문자열.
 SWAP_REBIND_TOKENS = {
-    "js/foms/mobile-tower.js": "document.addEventListener('foms:main-content-swapped', initTower)",
+    board_paths.PHONE_HOME_SCRIPT: "document.addEventListener('foms:main-content-swapped', initTower)",
     "js/foms/voice-input.js": 'document.addEventListener("foms:main-content-swapped", init)',
     "js/foms/foms-qr-scan.js": "document.addEventListener('foms:main-content-swapped', revealTriggers)",
     "js/runtime/erp-mobile-shell.js": "document.addEventListener('foms:main-content-swapped', initMobileShell)",
-    "js/foms/mobile-queue-scroll.js": "document.addEventListener('foms:main-content-swapped', initMobileQueueScroll)",
-    "js/foms/mobile-queue-focus.js": "document.addEventListener('foms:main-content-swapped', init)",
+    board_paths.QUEUE_SCROLL_SCRIPT: "document.addEventListener('foms:main-content-swapped', initMobileQueueScroll)",
+    board_paths.QUEUE_FOCUS_SCRIPT: "document.addEventListener('foms:main-content-swapped', init)",
     "js/foms/erp-attachment-preview-open.js": 'document.addEventListener("foms:main-content-swapped"',
     "js/foms/bottom-nav-shell.js": 'document.addEventListener("foms:erp-shell-fragment-swapped", onFragmentSwapped)',
 }
@@ -203,7 +204,7 @@ def test_shell_dom_scripts_rebind_on_swap_instead_of_rerun() -> None:
 
 def test_mobile_tower_does_not_pin_old_dom() -> None:
     """타워 제어기는 타워 없는 화면으로 가면 비운다 — 모듈 변수가 옛 대시보드 DOM 을 붙잡지 않게."""
-    js = _read(ROOT / "static/js/foms/mobile-tower.js")
+    js = _read(ROOT / f"static/{board_paths.PHONE_HOME_SCRIPT}")
     init = js.split("function initTower() {", 1)[1].split("\n  }\n", 1)[0]
     assert _order_ok(init, "if (!root) {", "activeTower = null;", "return;")
     assert "root.dataset.fomsTowerBound === '1'" in init

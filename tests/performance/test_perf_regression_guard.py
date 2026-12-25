@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 from tests.support.asset_urls import asset_calls
+from tests.support import board_paths, search_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -94,9 +95,9 @@ FRAGMENT_REPLAYED_GLOBAL_LISTENER_BASELINE: dict[str, int] = {
     "js/foms/haptic.js": 1,
     "js/foms/kv-copy.js": 1,
     "js/foms/lightbox.js": 1,
-    "js/foms/mobile-queue-focus.js": 1,
-    "js/foms/mobile-queue-scroll.js": 1,
-    "js/foms/search.js": 2,
+    board_paths.QUEUE_FOCUS_SCRIPT: 1,
+    board_paths.QUEUE_SCROLL_SCRIPT: 1,
+    search_paths.OVERLAY_SCRIPT: 2,
     "js/foms/sync.js": 2,
     # 도면 태블릿 뷰어 배선: document 클릭 위임 1개(갤러리 + 동적 생성 시트 스트립 공통).
     # __FOMS_DRAWING_REVIEW_BOUND 싱글턴 가드가 있어 G4 검사는 통과하며, 이 항목은 기대

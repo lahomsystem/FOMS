@@ -23,7 +23,20 @@ _PATCHES = {
         f"{_WEB}:get_or_compute_dashboard_slice", "foms.areas.history.service.history:get_or_compute_dashboard_slice"),
 }
 
-_TABLE = AreaPaths("history", _CODE, _PATCHES, {})
+# 템플릿은 templates 아래, 스크립트와 CSS 는 static 아래 경로로 적는다. 새 이름이 정해지면 뒤 칸을 채운다.
+_FILES = {
+    "PAGE_TEMPLATE": ("orders/history_dashboard.html", ""),
+    "FRAGMENT_TEMPLATE": ("orders/partials/history_dashboard_fragment.html", ""),
+    "BODY_TEMPLATE": ("orders/partials/history_dashboard_body.html", ""),
+    "DETAIL_TEMPLATE": ("orders/partials/history_detail_content.html", ""),
+    "PHONE_FILTERS_TEMPLATE": ("orders/partials/history_mobile_filters.html", ""),
+    "TABLET_CSS": ("css/contexts/history/history-tablet.css", ""),
+    "PHONE_SEARCH_SCRIPT": ("js/foms/history-mobile.js", ""),
+    # 글자를 살피는 시험이 읽는 서버 파일. 저장소 맨 위에서 본 경로다.
+    "ROUTE_SOURCE": ("foms/web/orders/history.py", "foms/areas/history/routes/history.py"),
+}
+
+_TABLE = AreaPaths("history", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

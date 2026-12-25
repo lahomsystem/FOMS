@@ -19,18 +19,18 @@ from sqlalchemy import or_
 from sqlalchemy.dialects import postgresql
 from werkzeug.security import generate_password_hash
 
-import foms.services.foms_unified_search as unified_search
 import foms.web.drawing.workbench as drawing_workbench
 import foms.web.orders.history as history
 from foms.areas.history.queries import history as new_history
 from db import db_session, get_db
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, User
+from tests.support import search_paths as unified_search
 from tests.support.order_test_helpers import make_mine_order as _order
 
 _OR_MINE_RE = re.compile(r"or_\(\*\w*(mine|conds|conditions)\w*\)")
 
-_MODULES = (unified_search, drawing_workbench, history, new_history)
+_MODULES = (unified_search.OWNER_SCOPE_MODULE, drawing_workbench, history, new_history)
 
 
 @pytest.mark.parametrize("mod", _MODULES, ids=lambda m: m.__name__)

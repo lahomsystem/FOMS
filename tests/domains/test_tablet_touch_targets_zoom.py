@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call, css_bundle
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -35,14 +36,14 @@ FILES = {
     "home": "static/css/contexts/production/home.css",
     "notif": "static/css/components/foms-notification-center.css",
     "reason": "static/css/components/foms-reason-sheet.css",
-    "grid": "static/css/contexts/orders/dashboard-grid.css",
+    "grid": f"static/{board_paths.GRID_CSS}",
     "landscape": "static/css/foundation/foms-tablet-landscape.css",
     "as": "static/css/foundation/foms-tablet-as-compare.css",
     "as_card": "static/css/components/foms-as-mobile-card.css",
     "completion": "static/css/foundation/foms-tablet-completion-grid.css",
     "drawing": "static/css/foundation/foms-tablet-drawing-gallery.css",
     "cgate": "static/css/components/foms-complete-gate.css",
-    "history": "static/css/contexts/history/history-tablet.css",
+    "history": f"static/{history_paths.TABLET_CSS}",
     # 2차(2026-11-22) — 80% 에서 보이는 35 ~ 43px 이던 칸
     "measure": "static/css/foundation/foms-tablet-measurement.css",
     "cwork": "static/css/foundation/foms-tablet-construction.css",
@@ -430,7 +431,7 @@ def test_손가락_크기를_고친_CSS_를_화면이_싣는다():
             "css/components/foms-tablet-day-strip.css",
             "css/contexts/construction/tablet-first.css",
         ),
-        "orders/partials/history_dashboard_body.html": ("css/contexts/history/history-tablet.css",),
+        history_paths.BODY_TEMPLATE: (history_paths.TABLET_CSS,),
     }
     for template, rels in linked.items():
         html = (ROOT / "templates" / template).read_text(encoding="utf-8")

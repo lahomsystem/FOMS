@@ -16,6 +16,7 @@ from foms.services.partners.construction_calendar import partner_construction_ca
 from models import Order, OrderScheduleDate, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
 from tests.support.asset_urls import asset_url_call
+from tests.support import board_paths
 
 _TODAY = datetime.date(2026, 11, 1)
 
@@ -23,9 +24,17 @@ _TODAY = datetime.date(2026, 11, 1)
 @pytest.fixture
 def priced(monkeypatch):
     """출고가 = sd['_price'](시험용) — 실제 식은 우리 달력 시험이 고정한다."""
-    monkeypatch.setattr(tower, "erp_shipping_price_from_structured", lambda sd: int(sd.get("_price") or 0) or None)
+    def price(sd):
+        return int(sd.get("_price") or 0) or None
+
+    # 협력사 달력은 현황판을 옮기는 동안 옛 코드의 금액 함수를 부른다. 그래서 옛 자리와 표의 자리를 함께 바꾼다.
+    monkeypatch.setattr(tower, "erp_shipping_price_from_structured", price)
+    monkeypatch.setattr(*board_paths.patch_target("erp_shipping_price_from_structured"), price)
+    monkeypatch.setattr(*board_paths.patch_target("erp_shipping_price_in_day_list"), price)
     # 금액 읽기는 얇은 문서(TOWER_PRICE_SD_SPEC)만 싣는다 — 시험용 칸도 그 목록에 넣어 준다.
-    monkeypatch.setattr(tower, "TOWER_PRICE_SD_SPEC", {**tower.TOWER_PRICE_SD_SPEC, "_price": None})
+    spec = {**board_paths.TOWER_PRICE_SD_SPEC, "_price": None}
+    monkeypatch.setattr(tower, "TOWER_PRICE_SD_SPEC", spec)
+    monkeypatch.setattr(*board_paths.patch_target("TOWER_PRICE_SD_SPEC"), spec)
 
 
 def _order_on(app, partner_id, dates, price) -> int:
@@ -82,12 +91,12 @@ def test_home_shows_calendar(app, world, priced):
 
 def test_weather_band_colors_reach_partner_calendar_outside_tower():
     """날씨 띠 색 변수가 .foms-tower 밖(협력사 달력 .pp-cal)에도 걸린다 — 없으면 SVG 멈춤 색이 검정(사용자 2026-10-28)."""
-    with open("static/css/contexts/orders/dashboard-tower-weather.css", encoding="utf-8") as fh:
+    with open(f"static/{board_paths.PHONE_WEATHER_CSS}", encoding="utf-8") as fh:
         css = fh.read()
     assert ":root, .foms-tower {\n  --wx-sun:" in css.replace("\r\n", "\n")
     assert "[data-theme='dark'], [data-theme='dark'] .foms-tower {" in css
     with open("templates/partials/shared/css_bundles/foms-mobile-surfaces.html", encoding="utf-8") as fh:
-        assert asset_url_call("css/contexts/orders/dashboard-tower-weather.css") in fh.read()
+        assert asset_url_call(board_paths.PHONE_WEATHER_CSS) in fh.read()
     for path in ("templates/partner/layout.html", "templates/partials/shared/layout_head.html"):
         with open(path, encoding="utf-8") as fh:
             assert "{% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}" in fh.read(), path
@@ -141,7 +150,7 @@ def test_staff_order_screen_construction_day_counts(app, world, priced):
     oid = _order_on(app, world["partner_b"], ["2026-11-05", "2026-11-06"], 1)
     db_session.add(OrderScheduleDate(order_id=oid, kind="measurement", date="2026-11-03", source="test"))
     db_session.commit()
-    data = tower.construction_day_counts(db_session, db_session.get(User, world["staff"]), "2026-11", today=_TODAY)
+    data = board_paths.construction_day_counts(db_session, db_session.get(User, world["staff"]), "2026-11", today=_TODAY)
     assert data["month"] == "2026-11" and data["days"] == {"2026-11-05": 2, "2026-11-06": 1}
     assert data["measure_days"] == {"2026-11-03": 1}
     body = _client(app, db_session.get(User, world["staff"])).get(

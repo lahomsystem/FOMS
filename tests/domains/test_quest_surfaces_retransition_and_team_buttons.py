@@ -24,6 +24,7 @@ from tests.support.asset_urls import asset_url_call, css_bundle, entry_chain
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.web_page_helpers import dashboard_grid_html as _grid_html
 from tests.support.users import make_user as _db_user
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -402,7 +403,7 @@ def test_general_gate_message_is_unchanged():
 # 4. 템플릿·JS·핀 문자열 계약
 # --------------------------------------------------------------------------- #
 def test_pc_grid_has_retransition_button_and_team_gate_uses_approvable_teams():
-    grid = _read("templates/orders/partials/dashboard_grid.html")
+    grid = _read(f"templates/{board_paths.GRID_TEMPLATE}")
     assert grid.count("erp-btn-retransition erp-btn-approve-assignee") == 2, "셀·collapse 카드 둘 다"
     assert "o.current_quest.can_retransition" in grid
     assert "o.current_quest.retransition_confirm" in grid
@@ -449,5 +450,5 @@ def test_quest_assets_are_loaded():
     assert css in css_bundle("erp-pro") and ".erp-btn-retransition" in _read(f"static/{css}")
     chain = entry_chain("erp-dashboard-entry")
     assert "js/orders/dashboard/erp-dashboard-quest.js" in chain and "js/orders/dashboard/erp-dashboard-detail-dom.js" in chain
-    for rel in ("templates/orders/dashboard.html", "templates/orders/partials/dashboard_main.html"):
+    for rel in (f"templates/{board_paths.PAGE_TEMPLATE}", f"templates/{board_paths.FRAGMENT_TEMPLATE}"):
         assert asset_url_call("css/components/foms-v2-cs-hero.css") in _read(rel), rel

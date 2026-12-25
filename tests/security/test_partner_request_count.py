@@ -23,6 +23,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _create,
     world,
 )
+from tests.support import board_paths
 from tests.support.order_sd_patch import confirm_construction as _confirm
 
 _TODAY = datetime.date(2026, 11, 1)
@@ -31,7 +32,13 @@ _TODAY = datetime.date(2026, 11, 1)
 @pytest.fixture
 def priced(monkeypatch):
     """출고가 = 300만(시험용) — 실제 식은 우리 달력 시험이 고정한다."""
-    monkeypatch.setattr(tower, "erp_shipping_price_from_structured", lambda sd: 3_000_000)
+    def price(sd):
+        return 3_000_000
+
+    # 협력사 달력은 현황판을 옮기는 동안 옛 코드의 금액 함수를 부른다. 그래서 옛 자리와 표의 자리를 함께 바꾼다.
+    monkeypatch.setattr(tower, "erp_shipping_price_from_structured", price)
+    monkeypatch.setattr(*board_paths.patch_target("erp_shipping_price_from_structured"), price)
+    monkeypatch.setattr(*board_paths.patch_target("erp_shipping_price_in_day_list"), price)
 
 
 def _order(app, partner_id, date="", name="희망고객") -> int:
@@ -62,21 +69,21 @@ def test_partner_calendar_counts_request_once(app, world, priced):
 def test_home_calendar_and_day_sheet_list_request(app, world, priced):
     asked = _order(app, world["partner_a"], "2026-11-03")
     admin = db_session.get(User, world["admin"])
-    month = tower.build_month_calendar(db_session, admin, "2026-11", today=_TODAY)
+    month = board_paths.build_month_calendar(db_session, admin, "2026-11", today=_TODAY)
     # 칸 금액은 발주방 PUSH 된 주문만(2026-10-29) — 확정 대기 희망일은 건수만
     assert _cell(month, "2026-11-03")["construction"] == 1 and _cell(month, "2026-11-03")["amount_label"] == ""
-    day = tower.build_field_ops_for_day(db_session, admin, "2026-11-03", today=_TODAY)
+    day = board_paths.build_field_ops_for_day(db_session, admin, "2026-11-03", today=_TODAY)
     assert day["construction_count"] == 1 and day["count"] == 1
     row = next(r for r in day["rows"] if r["id"] == asked)
     assert row["type_code"] == "construction" and row["time"] == "오후"
     assert row["readiness_label"] == "협력사 희망 · 확정 대기" and row["amount"] == 3_000_000
     assert day["amount_label"] == "300만"
     _confirm(asked, "2026-11-05")
-    assert tower.build_field_ops_for_day(db_session, admin, "2026-11-03", today=_TODAY)["rows"] == []
-    month = tower.build_month_calendar(db_session, admin, "2026-11", today=_TODAY)
+    assert board_paths.build_field_ops_for_day(db_session, admin, "2026-11-03", today=_TODAY)["rows"] == []
+    month = board_paths.build_month_calendar(db_session, admin, "2026-11", today=_TODAY)
     assert _cell(month, "2026-11-03")["amount_label"] == "" and _cell(month, "2026-11-05")["amount_label"] == ""
     assert month["amount_label"] == "0원"  # 칸·이달 합계는 발주방 PUSH 된 주문만(2026-10-29) — 이 주문은 PUSH 전
-    row = tower.build_field_ops_for_day(db_session, admin, "2026-11-05", today=_TODAY)["rows"][0]
+    row = board_paths.build_field_ops_for_day(db_session, admin, "2026-11-05", today=_TODAY)["rows"][0]
     assert row["id"] == asked and row["readiness_label"] != "협력사 희망 · 확정 대기"
 
 
