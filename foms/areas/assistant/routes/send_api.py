@@ -5,12 +5,11 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import current_app, g, jsonify, request
+from flask import current_app, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.assistant.service.send.auth import can_use_send_screen
+from foms.areas.assistant.routes.answers import fail, no_store, reply, staff_user
 from foms.areas.assistant.service.send.flow import (
-    FlowResult,
     SendRequest,
     discard_turn,
     reconcile_one,
@@ -23,34 +22,13 @@ from foms.persistence.main.models import CsAgentTurn
 from foms.services.datetime_kst import now_kst
 
 logger = logging.getLogger(__name__)
-_PREFIX = "/api/cs-agent/turns/<int:turn_id>"
-
-
-def _fail(status: int, error: str) -> tuple[Any, int]:
-    """실패 응답(정한 글만)."""
-    return _no_store(jsonify({"success": False, "data": None, "error": error})), status
-
-
-def _no_store(response: Any) -> Any:
-    """캐시하지 않는다(보내기 상태가 바로 바뀐다)."""
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
-
-
-def _reply(result: FlowResult) -> tuple[Any, int]:
-    """흐름 결과 → 응답(코드 · 화면 글 · 코드뿐인 재료)."""
-    data = {"code": result.code, "message": result.message, **result.data}
-    body = {"success": result.ok, "data": data, "error": None if result.ok else result.message}
-    return _no_store(jsonify(body)), result.status
 
 
 def _user() -> tuple[Optional[int], Optional[tuple[Any, int]]]:
     """권한 있는 사용자면 (id, None), 아니면 (None, 401 · 403 응답). id 는 커밋 전에 꺼내 둔다."""
-    user = getattr(g, "current_user", None)
-    if user is None:
-        return None, _fail(401, "로그인이 필요합니다.")
-    if not can_use_send_screen(user):
-        return None, _fail(403, "상담 직원 · 관리자만 쓸 수 있습니다.")
+    user, denied = staff_user()
+    if denied:
+        return None, denied
     return int(user.id), None
 
 
@@ -64,11 +42,11 @@ def _run(work: Any) -> tuple[Any, int]:
     """DB 오류는 정한 글로(입력 · 예외 글을 옮기지 않는다)."""
     session = get_db()
     try:
-        return _reply(work(session))
+        return reply(work(session))
     except SQLAlchemyError:
         session.rollback()
         logger.warning("[CS 보내기 API] DB 오류 endpoint=%s", request.endpoint)
-        return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
+        return fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
 
 
 def cs_agent_send(turn_id: int) -> tuple[Any, int]:
@@ -124,8 +102,8 @@ def cs_agent_status(turn_id: int) -> tuple[Any, int]:
     data = turn_status(row) if row is not None else None
     session.rollback()
     if data is None:
-        return _fail(404, "초안을 찾지 못했어요.")
-    return _no_store(jsonify({"success": True, "data": data, "error": None})), 200
+        return fail(404, "초안을 찾지 못했어요.")
+    return no_store(jsonify({"success": True, "data": data, "error": None})), 200
 
 
 #: endpoint 이름 → 새 view.

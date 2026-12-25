@@ -24,7 +24,6 @@ from foms.services.datetime_kst import now_kst, now_utc_naive
 from foms.services.wdcalculator.catalog import read_catalog
 
 logger = logging.getLogger(__name__)
-_PREFIX = "/api/admin/cs-agent"
 
 
 def _fail(status: int, error: str, data: Optional[dict[str, Any]] = None) -> tuple[Any, int]:
@@ -167,8 +166,8 @@ def cs_agent_calculator_check() -> tuple[Any, int]:
 def cs_agent_missing_products() -> tuple[Any, int]:
     """계산기에 없어 담당자에게 넘긴 가구(최근 30일 — :func:`.missing_products.missing_products`). 읽기만.
 
-    계산기 제품 설정 화면(로그인한 직원 누구나 연다)이 부르므로, 관리자가 아니면 막힌 주소처럼 404 다(설계서
-    2026-12-16-quote-missing-product-admin-add). 로그인하지 않으면 401."""
+    계산기 제품 설정 화면(로그인한 직원 누구나 연다)이 부르므로, 관리자가 아니면 막힌 주소처럼 404 다.
+    로그인하지 않으면 401."""
     _actor, denied = _admin()
     if denied:
         return denied if denied[1] == 401 else _fail(404, "찾을 수 없습니다.")

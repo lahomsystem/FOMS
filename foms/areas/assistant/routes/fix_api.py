@@ -13,7 +13,6 @@ from foms.core.db import get_db
 from foms.services.datetime_kst import now_kst
 
 logger = logging.getLogger(__name__)
-_PREFIX = "/api/admin/cs-agent/fix-proposals"
 
 _MESSAGES = {
     "approved": "승인했어요 — 회사 지식에 넣었고, AI 상담 기준 답도 새 판으로 바뀌었어요.",
@@ -57,7 +56,7 @@ def cs_agent_fix_proposals() -> tuple[Any, int]:
 
 
 def cs_agent_fix_decide(proposal_id: str) -> tuple[Any, int]:
-    """사장님 결정 — 승인 · 거절(결정한 사람 = 로그인 사용자)."""
+    """관리자 결정 — 승인 · 거절(결정한 사람 = 로그인 사용자)."""
     user, denied = _admin()
     if denied:
         return denied

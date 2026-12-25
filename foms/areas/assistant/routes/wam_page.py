@@ -1,9 +1,8 @@
-"""채널톡 안 작은 창."""
+"""채널톡 안에서 여는 작은 창."""
 
 from __future__ import annotations
 
 import logging
-import os
 
 from flask import current_app, make_response, render_template, send_from_directory
 from sqlalchemy.exc import SQLAlchemyError
@@ -11,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from foms.areas.assistant.service.graft_settings import actions_on, evidence_on
 from foms.areas.assistant.service.settings import read_settings
 from foms.core.db import get_db
+from foms.core.settings import env_text
 
 logger = logging.getLogger(__name__)
 APP_ID_ENV = "CS_WAM_APP_ID"
@@ -35,7 +35,7 @@ def _graft_switches() -> tuple[bool, bool]:
 def cs_draft_wam():
     """빈 틀 — 앱 id 와 접목 관리 칸 켬 여부만 싣는다(글 · 차례 · 사람 정보 없음). 캐시하지 않는다."""
     evidence, actions = _graft_switches()
-    response = make_response(render_template("cs/cs_agent_wam.html", app_id=os.environ.get(APP_ID_ENV, "").strip(),
+    response = make_response(render_template("cs/cs_agent_wam.html", app_id=env_text(APP_ID_ENV),
                                               graft_evidence=evidence, graft_actions=actions, assets=_ASSETS))
     response.headers["Cache-Control"] = "no-store"
     return response

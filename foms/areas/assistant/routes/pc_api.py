@@ -1,11 +1,9 @@
-"""AI 상담팀원."""
+"""PC 에서 도는 반복이 비상 정지를 읽는 주소. 로그인 대신 나눠 가진 열쇠로 들어온다."""
 
 from __future__ import annotations
 
 import hmac
 import logging
-import os
-import threading
 import time
 from typing import Any, Callable, Optional
 
@@ -14,6 +12,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.assistant.service.turns import read_switch
 from foms.core.db import get_db
+from foms.core.settings import env_text
+from foms.core.threads import Lock
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ class LogBundle:
     def __init__(self, window_s: float = WARN_WINDOW_SECONDS, clock: Callable[[], float] = time.monotonic) -> None:
         """창 길이와 시계(시험은 가짜 시계)."""
         self.window_s, self.clock = window_s, clock
-        self._lock = threading.Lock()
+        self._lock = Lock()
         self._last: dict[str, float] = {}
         self._held: dict[str, int] = {}
 
@@ -97,7 +97,7 @@ def _discard(session: Any) -> None:
 
 def cs_agent_pc_switch() -> Any:
     """PC 반복용 비상 정지 읽기 — 503(열쇠 env 없음 · 짧음) · 401(열쇠 틀림) · 429(IP 한도) · 200 ``{"stop": bool}``."""
-    expected = (os.environ.get(TOKEN_ENV) or "").strip()
+    expected = env_text(TOKEN_ENV)
     if len(expected) < MIN_TOKEN_LENGTH:
         if expected:  # 열쇠는 넣었는데 짧다 — 설정 미비(길이 · 글은 싣지 않는다)
             _warn("short", "CS_PC_SWITCH_KEY_SHORT min=%d", MIN_TOKEN_LENGTH)

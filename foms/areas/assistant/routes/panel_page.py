@@ -5,10 +5,9 @@ from __future__ import annotations
 from flask import render_template
 
 from foms.areas.assistant.service.panel import panel_state
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_kst
-from foms.web.auth import role_required
 
 #: 차례 상태 · 감시 루프 결과 코드의 화면 이름(코드는 그대로 옆에 둔다).
 STATE_LABELS = {"claimed": "일하는 중", "posting": "올리는 중", "posted": "메모 올림", "stored": "저장만",
