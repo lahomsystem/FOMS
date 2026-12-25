@@ -72,6 +72,10 @@ export interface Waiting {
   name: string;
   days: number | null;
   just_now: boolean;
+  /** 무엇을 그리는지: 시공 도면 · AS 도면. */
+  kind: 'construction' | 'as';
+  /** 시공일. AS 도면이면 AS 방문일이다. */
+  due: string;
 }
 
 /** 일정 줄에 붙는 딱지: 색과 글. */

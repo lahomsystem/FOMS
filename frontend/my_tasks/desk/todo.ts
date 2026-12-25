@@ -101,12 +101,10 @@ function asBox(rows: readonly AsDrawing[], today: string): Html {
 
 export function todoBody(data: MyTasks, opened: ReadonlySet<string>): Html {
   const { today, as_drawings: drawings, confirms, payments, waiting } = data;
-  const late = confirms.filter((row) => row.late).map((row) => confirmRow(row, today));
-  const open = confirms.filter((row) => !row.late).map((row) => confirmRow(row, today));
+  const late = confirms.filter((row) => row.late).length;
   const isDone = !drawings.length && !confirms.length && !payments.length;
   return html`${asBox(drawings, today)}
-    ${section(`고객 컨펌 늦음 ${late.length} · 이틀 넘음`, late, true)}
-    ${section(`고객 컨펌 기다리는 중 ${open.length}`, open)}
+    ${section(`고객 컨펌 ${confirms.length}${late ? ` · 이틀 넘음 ${late}` : ''}`, confirms.map((row) => confirmRow(row, today)), late > 0)}
     ${section(`잔금 미수 · 시공 임박 ${payments.length}`, payments.map((row) => paymentRow(row, today)))}
     ${isDone ? html`<div class="dwrd-empty">할 일을 모두 마쳤습니다.</div>` : NOTHING}
     ${workingBox(waiting, opened)}`;

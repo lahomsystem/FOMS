@@ -1,7 +1,7 @@
 /** 휴대폰 창과 PC 서랍이 똑같이 그리는 조각. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from './links';
-import { dayAndLeft, dayText, kindWord, waitingText } from './text';
+import { dayAndLeft, dayText, kindWord, waitingDue, waitingText } from './text';
 import type { Payment, Tag, UndatedRow, Unowned, Unplanned, Waiting } from './types';
 
 /** 누를 수 있는 일이 없는 줄에 단추 대신 적는 글. */
@@ -54,7 +54,7 @@ export function workingBox(rows: readonly Waiting[], opened: ReadonlySet<string>
   const slow = rows.filter(({ days }) => days !== null && days >= SLOW_DAYS).length;
   const title = html`도면팀 작업 중 <b>${rows.length}건</b>${slow ? ` · 이틀 넘음 ${slow}건` : ''}`;
   const list = rows.map((row) => html`<li>
-    <b>${row.name}</b> ${orderNo(row.id)}<span class="mytask-fold-end">${waitingText(row)}</span>
+    <b>${row.name}</b> ${orderNo(row.id)}<span class="mytask-fold-end">${[waitingDue(row), waitingText(row)].filter(Boolean).join(' · ')}</span>
   </li>`);
   return foldBox('working', title, list, opened);
 }

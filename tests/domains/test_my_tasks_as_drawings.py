@@ -87,20 +87,26 @@ def test_두_번째_부탁한_도면은_2차다(seller):
 
 
 @pytest.mark.parametrize(("visit", "shown"), [
-    ("2026-12-24", "2026-12-24"), ("2026-12-30", "2026-12-30"), ("2026-12-17", "2026-12-17"),
-    ("2026-12-16", ""), ("", ""),
+    ("2026-12-24", ["2026-12-24"]), ("2026-12-30", ["2026-12-30"]), ("2026-12-23", []), ("", [""]),
 ])
-def test_방문일은_앞날이거나_지난_7일_안일_때만_적는다(seller, visit, shown):
+def test_방문일이_지난_AS_도면은_빼고_미정은_둔다(seller, visit, shown):
     _put_as(seller, as_round("TRANSFERRED", SENT), visit=visit)
-    assert _rows(seller)[0]["visit"] == shown
+    assert [row["visit"] for row in _rows(seller)] == shown
 
 
-def test_새로_온_것부터_서고_온_때를_모르는_것은_맨_뒤다(seller):
+def test_방문일이_빠른_것부터_서고_미정은_맨_뒤다(seller):
+    undated = _put_as(seller, as_round("TRANSFERRED", ("TRANSFER", "2026-12-20T10:00", "")))
+    far = _put_as(seller, as_round("TRANSFERRED", SENT), visit="2026-12-30")
+    near = _put_as(seller, as_round("TRANSFERRED", SENT), visit="2026-12-26")
+    assert _numbers(seller) == [near, far, undated]
+
+
+def test_방문일이_같으면_먼저_온_것부터_서고_온_때를_모르는_것은_맨_위다(seller):
     unknown = _put_as(seller, as_round("TRANSFERRED"))
     old = _put_as(seller, as_round("TRANSFERRED", ("TRANSFER", "2026-12-21T10:00", "")))
     new = _put_as(seller, as_round("TRANSFERRED", SENT))
-    assert _numbers(seller) == [new, old, unknown]
-    assert _rows(seller)[-1]["came_at"] == ""
+    assert _numbers(seller) == [unknown, old, new]
+    assert _rows(seller)[0]["came_at"] == ""
 
 
 def test_보낸_기록에_파일이_없으면_차수에_적힌_파일을_쓴다(seller):
@@ -130,4 +136,4 @@ def test_주문을_고칠_수_없는_사람에게는_단추가_없다(app):
 def test_깨진_문서가_있어도_다른_주문은_나온다(seller, broken):
     fine = _put_as(seller, as_round("TRANSFERRED", SENT))
     _put_as(seller, {**as_round("TRANSFERRED"), **broken})
-    assert _numbers(seller)[0] == fine
+    assert fine in _numbers(seller)

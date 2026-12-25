@@ -11,7 +11,7 @@ from foms.areas.my_tasks.queries.mine import MineOrder
 from foms.areas.my_tasks.schemas import Confirm, ConfirmAction
 from foms.areas.my_tasks.service.ages import age_of, begun, kst_text
 from foms.areas.my_tasks.service.customer_sent import customer_sent
-from foms.areas.my_tasks.service.days import last_day, next_day
+from foms.areas.my_tasks.service.days import by_day, near_day
 from foms.areas.my_tasks.service.drawing_files import drawing_files
 from foms.areas.my_tasks.service.gather import Gathered
 from foms.services.datetime_kst import parse_datetime_utc
@@ -28,14 +28,24 @@ _LATE_DAYS = 2
 
 
 def confirms(db: Session | scoped_session, got: Gathered) -> list[Confirm]:
-    """고객 컨펌을 기다리는 주문. 오래된 것부터 서고, 언제부터인지 모르는 것은 맨 위다."""
-    rows = [_row(db, got, one) for one in got.mine if one.awaits_confirm]
-    rows.sort(key=lambda row: row[0])
+    """고객 컨펌을 기다리는 주문. 시공일이 빠른 것부터 서고 미정은 맨 뒤다. 시공일이 지난 주문은 뺀다.
+
+    시공일이 같으면 보낸 지 오래된 것이 먼저다.
+    """
+    today = got.today.isoformat()
+    rows = []
+    for one in got.mine:
+        due = near_day(got.days[one.id].construction, today)
+        if one.awaits_confirm and (not due or due >= today):
+            rows.append(_row(db, got, one, due))
+    rows.sort(key=lambda row: (by_day(row[1]["due"]), row[0]))
     return [row for _, row in rows]
 
 
-def _row(db: Session | scoped_session, got: Gathered, one: MineOrder) -> tuple[float, Confirm]:
-    """줄 하나와 세우는 차례."""
+def _row(
+    db: Session | scoped_session, got: Gathered, one: MineOrder, due: str
+) -> tuple[float, Confirm]:
+    """줄 하나와 세기 시작한 시각."""
     doc = got.orders[one.id].structured_data
     info = drawing_round_info(doc)
     events, links = got.records[one.id]
@@ -45,7 +55,7 @@ def _row(db: Session | scoped_session, got: Gathered, one: MineOrder) -> tuple[f
     )
     since: datetime.datetime | None = sent.since or parse_datetime_utc(one.stage_at)
     age = age_of(since, got.now)
-    words, built, today = got.words[one.id], got.days[one.id].construction, got.today.isoformat()
+    words = got.words[one.id]
     files = drawing_files(doc.get("drawing_current_files"))
     return begun(since), Confirm(
         id=one.id,
@@ -58,7 +68,7 @@ def _row(db: Session | scoped_session, got: Gathered, one: MineOrder) -> tuple[f
         just_now=age.just_now,
         late=age.days is not None and age.days >= _LATE_DAYS,
         sub=sent.sub,
-        due=next_day(built, today) or last_day(built, today),
+        due=due,
         files=files,
         can=_can(db, got, one.id),
     )
