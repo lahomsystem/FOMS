@@ -107,6 +107,13 @@ def test_a_screen_the_shell_swaps_is_also_watched_after_leaving(size):
     assert not [name for name in jobs("settlement", profile_of("settlement")) if "leave" in name]
 
 
+def test_what_the_new_screen_dropped_is_also_left_out_after_leaving():
+    """요소 수가 다르면 나머지를 견주지 못한다. 구역 화면에서 뺀 것은 떠난 뒤에도 뺀다."""
+    screens = (ScreenRun("one", "made_up_home.txt", without=("#tabs",)), ScreenRun("two", "made_up_home.txt", without=("#tabs", "#chain")))
+    words = shlex.split(jobs("made_up", replace(MADE_UP, page="/erp/history/", screens=screens))["screens-leave-pc"].command)
+    assert words[-4:] == ["--without", "#chain", "--without", "#tabs"]
+
+
 def test_leaving_goes_to_every_other_tab_and_through_the_screen():
     scenes = leaving_scenes("/erp/completion?week=1")
     direct, through = scenes[:-2], scenes[-2:]
