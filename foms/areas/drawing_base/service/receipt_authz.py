@@ -17,7 +17,7 @@ def _manager_names(order: Any, s_data: Any) -> set:
     manager_name_sd = manager_display_name(parties)
     if manager_name_sd:
         names.add(manager_name_sd.lower())
-    # MULTI-MGR-01: 담당자 여러 명.
+    # 담당자가 여러 명이면 모두 넣는다.
     names.update(order_manager_match_names(s_data))
 
     manager_name_col = (getattr(order, 'manager_name', '') or '').strip()
@@ -62,8 +62,8 @@ def can_confirm_drawing_receipt(
     if can_modify_domain(user, order, 'SALES_DOMAIN', emergency_override, override_reason):
         return True
 
-    # 주문 생성 시 owner 는 OrderAssignment(SALES) 행에만 남는다(ORDER-CREATE-01)
-    # — 이름 대조보다 id 대조가 먼저다(F9: owner STAFF 가 403 받던 것).
+    # 주문을 만든 사람은 영업 배정 줄(OrderAssignment)에만 남는다. 이름보다 계정 번호를 먼저 견줘야
+    # 만든 사람이 권한 없음으로 막히지 않는다.
     if sales_assignee_ids is None:
         sales_assignee_ids = active_assignee_ids(db, order.id, 'SALES')
     if user.id in sales_assignee_ids:

@@ -76,8 +76,8 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
         return 'CS', None, None
     admin_handled = ADMIN_HANDLED_MANAGER_KEYWORD in name
     role = ADMIN_HANDLED_TARGET_ROLE if admin_handled else None
-    # MULTI-MGR-01: 담당자 여러 명이면 맞는 사람 모두가 받는다
-    # (target_manager_name 에 ", " 로 이어 넣고, 수신자 resolver 가 나눠 읽는다).
+    # 담당자가 여러 명이면 맞는 사람 모두가 받는다
+    # (target_manager_name 에 ", " 로 이어 넣고, 받을 사람을 찾는 쪽이 나눠 읽는다).
     names = normalize_name_list(name)
     matched_names = (receiving_manager_names(db, names, order_id) if order_id is not None
                      else matching_manager_names(db, names))

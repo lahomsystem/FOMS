@@ -26,3 +26,4 @@
 공장 칩(화면)	시트마다 받을 공장을 고르는 칩	drawing_base · 생산	static/js/drawing/sheet-factory.js · foms/services/production/factory_chip.py
 펜(화면)	그림 위에 펜으로 쓰는 판	drawing_detail(확정 도면 펜) · 생산	static/js/production/foms-production-pen-*.js(생산이 주인)
 덩이를 넘는 이름 내놓기(화면)	다른 묶음이 부를 이름을 내놓는다(window.X = 는 금지다). 사건이나 등록 자리로	drawing_base ↔ drawing_detail · drawing_wizard · 내 할 일 · 주문 편집	전역 FomsPartsZoom · fomsConfirmedItemRemoveIntercept · FomsPartRequest 따위
+미리 데울 템플릿	앱이 뜰 때 미리 읽어 둘 새 템플릿 이름	drawing_agent · drawing_base	drawing_agent/agent_note.html · drawing_base/workbench_customer_send_modals.html · drawing_base/customer_send_modal.html · drawing_base/workbench_item_cancel_modal.html

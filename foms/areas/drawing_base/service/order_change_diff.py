@@ -343,7 +343,7 @@ def _schedule_reader(kind: str, field: str) -> Callable[[dict], Any]:
 
 #: 제품보다 먼저 적는 칸: (경로, 이름표, 읽는 법). 이 차례대로 타임라인에 나온다.
 _HEAD_FIELDS: Tuple[Tuple[str, str, Callable[[dict], Any]], ...] = (
-    # MULTI-MGR-01: 대표 말고 다른 담당자만 바뀌어도 알린다.
+    # 대표 말고 다른 담당자만 바뀌어도 알린다.
     ("parties.manager.name", "담당자", lambda sd: order_manager_label(sd) or _party_name(sd, "manager")),
     ("parties.customer.name", "고객명", lambda sd: _party_name(sd, "customer")),
     ("parties.customer.phone", "연락처", lambda sd: _party_phone(sd, "customer")),
