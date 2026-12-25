@@ -130,6 +130,7 @@ _RAW_UPLOAD_ALLOWED = {
     "static/js/shipment/orderer-logos.js",  # 발주처 로고
     "static/js/production/foms-production-inspect-upload.js",  # 최종 검수 사진(하자 다툼 때 볼 사진이라 원본 그대로, 2026-12-23)
     "frontend/partner_admin/price-list/import.ts",  # 협력사 단가표 파일
+    "frontend/construction_home/gate/signature.ts",  # 손님 서명 그림(PNG, 사진 아님)
 }
 # 받은 파일을 그대로 싣는 조각 -> 줄여서 넘겨야 하는 부르는 쪽
 _SHRUNK_BY_CALLER = {"frontend/my_tasks/actions/call.ts": "frontend/my_tasks/actions/upload.ts"}
@@ -161,6 +162,7 @@ def test_every_file_upload_script_shrinks_or_is_listed_as_non_photo() -> None:
 # 그림을 같은 크기로 옮기기만 하는 곳(줄이지 않으니 무늬가 안 생김)
 _OWN_CANVAS_NO_SHRINK = {
     "static/js/construction/foms-complete-gate.js",  # 서명 그림을 흰 바탕에 그대로 옮김
+    "frontend/construction_home/gate/signature.ts",  # 같은 일을 하는 새 화면 코드
     "static/js/drawing/image-crop.js",  # 도면을 같은 크기로 잘라 냄
     "static/js/drawing/wizard.js",  # 도면 내보내기(사진 아님)
 }

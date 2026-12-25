@@ -53,9 +53,17 @@ def api_construction_undo(order_id: int) -> Answer:
     try:
         done = _undo(db, order, user, user_id, undo_id, body)
         db.commit()
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 저장을 되돌리고, 속 글은 화면에 내보내지 않는다
+    except UndoError as exc:
         db.rollback()
-        return _refusal(exc)
+        return _fail(str(exc), exc.status_code, exc.code)
+    except (TransitionError, RevisionError, ValueError):  # AS 건이 그사이 바뀌면 ValueError 가 난다.
+        db.rollback()
+        log_handled_exception("construction undo conflict")
+        return _fail(_ERR_CHANGED, 409, "UNDO_CONFLICT")
+    except Exception:  # noqa: BLE001 — 어떤 오류든 저장을 되돌리고, 속 글은 화면에 내보내지 않는다
+        db.rollback()
+        log_handled_exception("construction undo")
+        return _fail("취소하지 못했습니다. 잠시 뒤 다시 눌러 주세요.", 500)
     if done["replayed"]:
         return jsonify({"success": True, "data": {"replayed": True}, "error": None})
     _after_commit(db, order, user, user_id, done)
@@ -75,18 +83,6 @@ def _undo(db: Any, order: Order, user: Any, user_id: Any, undo_id: str, body: di
         if done["cycle_id"]:
             _audit_as(order, "AS_CANCELLED", user_id, note=done["label"], extra={"reason": done["label"]})
     return done
-
-
-def _refusal(exc: Exception) -> Answer:
-    """오류에 맞는 답. 취소할 수 없는 까닭은 그대로 보여 주고, 나머지는 기록에 남긴다."""
-    if isinstance(exc, UndoError):
-        return _fail(str(exc), exc.status_code, exc.code)
-    # AS 건이 그사이 바뀌면 ValueError 가 난다.
-    if isinstance(exc, (TransitionError, RevisionError, ValueError)):
-        log_handled_exception("construction undo conflict")
-        return _fail(_ERR_CHANGED, 409, "UNDO_CONFLICT")
-    log_handled_exception("construction undo")
-    return _fail("취소하지 못했습니다. 잠시 뒤 다시 눌러 주세요.", 500)
 
 
 def _after_commit(db: Any, order: Order, user: Any, user_id: Any, done: dict[str, Any]) -> None:

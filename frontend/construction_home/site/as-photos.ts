@@ -1,5 +1,5 @@
 /** AS 처리 칸의 사진. 고른 사진은 보내기를 누를 때까지 화면에만 둔다. */
-import { html } from '../../shell/html';
+import { html, setHtml } from '../../shell/html';
 import { uploadPhotos } from '../../shell/bridges/photos';
 import type { UploadOptions, UploadResult } from '../../shell/bridges/photos';
 import { kept } from '../lib/kept';
@@ -17,11 +17,13 @@ export function nextNumber(): number {
 function addChip(form: Element, { id, isVideo, url }: Photo): void {
   const add = form.querySelector('[data-asdone-strip] .fld-asdone__add');
   const media = isVideo ? html`<i class="fas fa-video" aria-hidden="true"></i>` : html`<img src="${url}" alt="올릴 사진">`;
-  add?.insertAdjacentHTML('beforebegin', html`
+  const made = document.createElement('template');
+  setHtml(made, html`
     <span class="fld-asdone__photo${isVideo ? ' fld-asdone__photo--video' : ''}" data-asdone-new="${id}">
       <span class="fld-asdone__thumb">${media}</span>
       <button type="button" class="fld-asdone__x" data-asdone-act="photo-remove" aria-label="사진 지우기">×</button>
-    </span>`.text);
+    </span>`);
+  add?.before(made.content);
 }
 
 export function addChosen(input: HTMLInputElement): void {

@@ -117,7 +117,7 @@
                       <span class="d-inline-flex align-items-center gap-1 flex-nowrap">
                         {{ o.customer_name }}
                         {% if own_company.brand_keyword in (o.orderer_name or '') %}
-                        <img src="{{ url_for('static', filename=own_company.brands[0].logo) }}" alt="{{ own_company.brands[0].label }}" class="foms-cons-brand-logo ms-1" title="{{ own_company.brands[0].label }} 주문">
+                        <img src="{{ asset_url(own_company.brands[0].logo) }}" alt="{{ own_company.brands[0].label }}" class="foms-cons-brand-logo ms-1" title="{{ own_company.brands[0].label }} 주문">
                         {% endif %}
                       </span>
                       {% if o.is_self_measurement|default(false) %}

@@ -40,6 +40,7 @@ EXEMPT = {
     "static/js/runtime/save-image.js": "화면을 갈무리한 PNG 한 장을 10분 맡겼다 그대로 내려받는다(줄이면 저장한 그림이 흐려진다, 서버도 PNG 만 받는다)",
     "static/js/runtime/upload-progress.js": "줄이기를 맡은 공용 스크립트 자신이다(화면 시험마다 함께 싣는다)",
     "static/js/partner/partner-upload-shrink.js": "협력사 화면의 줄이기 스크립트 자신이다(협력사 화면 시험에 함께 싣는다)",
+    "frontend/construction_home/gate/signature.ts": "손님 서명을 그린 PNG 한 장이다(사진이 아니고 획이 흐려지지 않게 그대로 보낸다)",
     "frontend/partner_admin/price-list/import.ts": "협력사 단가표 HTML 파일만 받는다(accept .html)",
     "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
     "frontend/shell/bridges/photos.ts": "공용 올리기 스크립트로 넘기는 다리라 줄이기는 그 스크립트가 한다",
@@ -48,8 +49,12 @@ EXEMPT = {
 # 화면째 모는 시험이 없는 화면이 있다. 대신 줄이기를 맡긴 글자를 (파일, 글자 모양)으로 붙든다.
 SHRUNK_NOT_DRIVEN = {
     "static/js/cs-agent/edit-detail.js": ("static/js/cs-agent/edit-detail.js", r"var blob = await shrink\(files\[i\]\)"),
+    "frontend/as_installer/verdict-save.ts": ("frontend/as_installer/verdict-save.ts", r"await uploadPhotos\(\{"),
     "frontend/assistant/send/edit_save.ts": ("frontend/assistant/send/edit_detail.ts", r"const blob = await shrink\(files\[i\]"),
     "frontend/completion/lib/photo-upload.ts": ("frontend/completion/lib/photo-upload.ts", r"window\.fomsUploadOrderAttachmentsBatch\?\.\("),
+    "frontend/construction_home/gate/photos.ts": ("frontend/construction_home/gate/photos.ts", r"await uploadPhotos\(options\)"),
+    "frontend/construction_home/site/as-photos.ts": ("frontend/construction_home/site/as-photos.ts", r"await uploadPhotos\(\{"),
+    "frontend/construction_home/work/upload.ts": ("frontend/construction_home/work/upload.ts", r"await uploadPhotos\(\{"),
     "frontend/my_tasks/actions/call.ts": ("frontend/my_tasks/actions/upload.ts", r"await uploadOne\(orderId, folder, file,"),
     "frontend/my_tasks/actions/upload.ts": ("frontend/my_tasks/actions/upload.ts", r"const shrink = window\.fomsPrepareUploadFiles;"),
     "frontend/partner_portal/order/as-receive-send.ts": ("frontend/partner_portal/order/as-receive-send.ts", r"await shrinkFile\(file\)"),

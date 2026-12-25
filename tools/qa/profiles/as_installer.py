@@ -24,7 +24,7 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("hand", "as_installer_screens.txt", ("phone",)),),
     behave=(
         BehaveRun("look", "as_installer", ("phone_list", "phone_detail", "phone_shell")),
-        BehaveRun("save", "as_installer", ("phone_resolved", "phone_unresolved", "phone_photo_refused"))),
+        BehaveRun("save", "as_installer", ("phone_resolved", "phone_unresolved", "phone_no_text", "phone_photo_refused"))),
     phone_shots=(
         FIRST,
         Shot("region", "지역", (REGION,), optional=True),
