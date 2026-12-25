@@ -3,25 +3,27 @@
 from __future__ import annotations
 
 import datetime
+import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 import gevent
 import pytest
-from flask import g, request_finished
+from flask import g, request_finished, session
 from sqlalchemy.exc import OperationalError
 
 import db as old_db
 import wdcalculator_db
 from foms.api.files import routes as old_files
-from foms.core import answers, clock, company, files, money, order_doc
+from foms.core import answers, auth, clock, company, files, money, order_doc
 from foms.core import db as core_db
 from foms.platform import db_lock_timeout
 from foms.services import (
     datetime_kst,
     erp_display,
     estimate_service,
+    order_date_sync,
     settlement_aggregation,
 )
 from foms.services.brain import display as brain_display
@@ -200,11 +202,49 @@ def test_named_lock_tells_postgres_the_same_words_as_the_old_lock(name, old_key,
     assert (("invalidate",) in _said(new)) is (got and unlock is not True)
 
 
+# --- auth ------------------------------------------------------------------
+
+#: 옛 함수를 그대로 옮긴 것이라, 같은 요청에서 둘의 답이 같아야 한다.
+BOTH_ACTORS = (auth.event_actor_and_source, order_date_sync._resolve_event_actor_and_source)
+
+
+def test_event_actor_outside_a_request_is_the_system():
+    assert [ask() for ask in BOTH_ACTORS] == [(None, "system")] * 2
+
+
+@pytest.mark.parametrize(("user_id", "actor"), [(7, 7), ("12", 12), (" 5 ", 5), ("abc", None), (-3, None), (0, None), (None, None)])
+def test_event_actor_reads_the_signed_in_user_like_the_old_one(app, user_id, actor):
+    with app.test_request_context("/nowhere"):
+        session["user_id"] = user_id
+
+        assert [ask() for ask in BOTH_ACTORS] == [(actor, "/nowhere")] * 2
+
+
+@pytest.mark.parametrize(("path", "source"), [("/login", "auth.login"), ("/" + "a" * 200, "/" + "a" * 79)])
+def test_event_source_is_the_route_name_or_a_shortened_address(app, path, source):
+    with app.test_request_context(path):
+        assert [ask() for ask in BOTH_ACTORS] == [(None, source)] * 2
+
+
+def test_event_actor_failure_is_logged_under_the_old_name_and_not_raised(app, caplog):
+    old_name = "foms.services.order_date_sync"
+    with app.test_request_context("/"), caplog.at_level(logging.DEBUG):
+        session["user_id"] = "²"  # 숫자로 보이지만 int 로 바꿀 수 없는 글자
+        answers_given = [ask() for ask in BOTH_ACTORS] + [ask("[PaymentSync]", logging.getLogger("payment")) for ask in BOTH_ACTORS]
+
+    logged = [(r.name, r.getMessage().split()[0]) for r in caplog.records if "actor resolve skipped" in r.getMessage()]
+    assert answers_given == [(None, "system")] * 4
+    assert logged == [(old_name, "[DateSync]")] * 2 + [("payment", "[PaymentSync]")] * 2
+
+
 # --- clock -----------------------------------------------------------------
 
 @pytest.mark.parametrize(
     "name",
-    ["format_datetime_kst", "get_today_kst", "now_kst", "now_utc_naive", "to_utc_naive"],
+    [
+        "coerce_date", "format_datetime_kst", "get_today_kst", "md_hm", "now_kst", "now_utc_naive",
+        "parse_datetime_utc", "parse_iso_as_utc", "to_utc_naive",
+    ],
 )
 def test_clock_hands_out_the_old_functions(name):
     assert getattr(clock, name) is getattr(datetime_kst, name)

@@ -8,9 +8,10 @@
 사람이 새로 쓴 함수는 표 옆의 ``<표 이름>.by_hand.json`` 에 까닭과, 옛것과 같은 답을 내는지 보는 시험을 적는다.
     {"옛 이름": {"why": "세 겹 if 를 표로 바꿨다", "test": "tests/domains/test_history.py::test_same_rows"}}
 옛 이름은 표에 적은 대로 쓴다. 같은 이름이 여럿이면 ``파일:이름`` 이나 ``이름@줄`` 로 적는다.
+템플릿과 CSS 는 결과 글의 화살표 왼쪽을 그대로 적는다(``templates/x.html:120-180`` · ``static/css/x.css:.bd-tab*``).
 
 까닭이 있어야 하는 것: '다름' · '없어짐' · 몸은 같아도 부르는 것이 달라진 것. 그 까닭이 표의 다른 줄에 있으면 그 줄에만 적으면 된다.
-템플릿과 CSS 는 까닭을 적어도 봐주지 않는다. '다름' 과 '없어짐' 이 하나도 없어야 한다.
+템플릿과 CSS 는 까닭이 있어 넘어간 것도 '한 번 볼 것' 으로 알린다. 새 CSS 가 깨졌거나 없으면 까닭을 적어도 실패다.
 새 파일이 하나도 없는 표와, 줄이 모두 더 작은 표들에 있는 합본은 견주지 않는다.
 
 종료 코드: 0 모두 같거나 까닭이 있음 · 1 까닭이 모자라거나 표가 틀림 · 2 쓰는 법이 틀림.
@@ -44,7 +45,8 @@ SHEETS = {"html": same_template.main, "css": same_css.main}
 SAME_SCRIPT = Path(__file__).with_name("same_script.mjs")
 SCRIPT_PAIR = re.compile(r"  \[(?P<verdict>[^\]]+)\] (?P<path>\S+):(?P<line>\d+) (?P<name>.+) → (?P<new>\S+):\d+ .+")
 SCRIPT_GONE = re.compile(r"  \[없어짐\] (?P<path>\S+?):(?P<name>.+) → (?P<new>\S+) 에 .+")
-SHEET_PAIR = re.compile(r"\[(?P<verdict>[^\]]+)\] (?P<old>.+) → (?P<new>\S+)")
+SHEET_PAIR = re.compile(r"\[(?P<verdict>[^\]]+)\] (?P<old>.+) → (?P<new>\S+|\(.+\))")
+SHEET_BROKEN = re.compile(rf"\[(?:{same_code.DIFFERENT}|{same_code.GONE})\] (?!.* → ).+")
 #: 화면이 달라질 수도 있어 사람이 한 번 볼 판정.
 LOOK_AGAIN = ("차례만 다름", "빈칸만 다름")
 UNPROVEN_CALL = "(같은 일을 하는지 직접 본다)"
@@ -63,7 +65,7 @@ class MoveTable:
 
 @dataclass(frozen=True)
 class Judged:
-    """표의 짝 하나와 그 판정."""
+    """표의 짝 하나와 그 판정. 템플릿과 CSS 는 ``path`` 를 비우고 표에 적은 옛 자리를 통째로 ``name`` 에 둔다."""
 
     path: str
     name: str
@@ -73,10 +75,12 @@ class Judged:
     needs_why: bool
 
     def __str__(self) -> str:
-        return f"[{self.verdict}] {self.path}:{self.name} → {self.new}"
+        return f"[{self.verdict}] {self.path}{':' if self.path else ''}{self.name} → {self.new}"
 
     def is_called(self, key: str) -> bool:
         """``이름`` · ``파일:이름`` · ``이름@줄`` · ``@줄`` 가운데 무엇으로 적어도 알아본다."""
+        if not self.path:
+            return key == self.name
         path, _, name = key.rpartition(":")
         plain, _, line = name.partition("@")
         return path in ("", self.path) and (name == self.name or (plain in ("", self.name) and line == self.line != ""))
@@ -178,23 +182,30 @@ def read_script_report(text: str) -> list[Judged]:
     return found
 
 
-def unlike_sheets(table: MoveTable, kind: str, areas: list[str], root: Path) -> list[str]:
-    """템플릿이나 CSS 표 하나를 견주고, 옛것과 다른 것을 준다. 견주는 도구는 다른 것이 있어도 0 으로 끝나서 적은 글을 읽는다.
+def judge_sheet(table: Path, root: Path, kind: str) -> list[Judged]:
+    """템플릿이나 CSS 표 하나를 견준다. 견주는 도구는 다른 것이 있어도 0 으로 끝나서 적은 글을 읽는다.
 
     Raises:
-        TableError: 표가 틀려 견주지 못했다.
+        TableError: 표가 틀려 견주지 못했거나, 새 파일이 깨졌거나 없다.
     """
-    places, said = tuple(place for area in areas for place in folders_of(area)), io.StringIO()
+    said = io.StringIO()
     with contextlib.redirect_stdout(said):
-        failed = SHEETS[kind]([str(table.path.resolve())], root)
+        failed = SHEETS[kind]([str(table), "--show"], root)
     if failed:
         raise TableError(said.getvalue().strip())
     print(said.getvalue())
-    pairs = [pair for line in said.getvalue().splitlines() if (pair := SHEET_PAIR.fullmatch(line)) and pair["new"].startswith(places)]
-    for pair in pairs:
-        if pair["verdict"] in LOOK_AGAIN:
-            print(f"{NOTE}한 번 볼 것: {pair[0]}")
-    return [pair[0] for pair in pairs if pair["verdict"] in (same_code.DIFFERENT, same_code.GONE)]
+    lines = said.getvalue().splitlines()
+    if broken := [line for line in lines if SHEET_BROKEN.fullmatch(line)]:
+        raise TableError(f"새 파일을 읽지 못했습니다: {' · '.join(broken)}")
+    pairs = [pair for line in lines if (pair := SHEET_PAIR.fullmatch(line))]
+    return [Judged("", pair["old"], "", pair["new"], pair["verdict"], pair["verdict"] in (same_code.DIFFERENT, same_code.GONE)) for pair in pairs]
+
+
+def judge(table: Path, root: Path, kind: str) -> list[Judged]:
+    """표에서 이 갈래의 줄을 견준다."""
+    if kind in SHEETS:
+        return judge_sheet(table, root, kind)
+    return (judge_python if kind == "py" else judge_script)(table, root)
 
 
 # 까닭
@@ -228,16 +239,25 @@ def weak_point(reason: dict[str, str], root: Path) -> str:
     return f"{path} 에 그 시험이 없습니다: {missing[0]}" if missing else ""
 
 
+def in_areas(judged: list[Judged], areas: list[str]) -> list[Judged]:
+    """이 구역의 것. 옛 템플릿에 남은 둘레는 새 파일 자리에 '(…)' 로 적혀 나오니 그것도 넣는다."""
+    places = tuple(place for area in areas for place in folders_of(area))
+    return [one for one in judged if one.new.startswith((*places, "("))]
+
+
+def reason_of(one: Judged, reasons: dict[str, dict[str, str]]) -> dict[str, str] | None:
+    return next((reason for key, reason in reasons.items() if one.is_called(key)), None)
+
+
 def lacking(judged: list[Judged], reasons: dict[str, dict[str, str]], areas: list[str], root: Path) -> Iterator[str]:
     """까닭이 모자란 것마다 한 줄."""
-    places = tuple(place for area in areas for place in folders_of(area))
     for key in reasons:
         names = [one for one in judged if one.is_called(key)]
         if len(names) > 1:
             yield f"'{key}' 라는 이름이 {len(names)}개입니다. '파일:이름' 이나 '이름@줄' 로 적으십시오"
-    for one in judged:
-        if one.needs_why and one.new.startswith(places):
-            said = next((reason for key, reason in reasons.items() if one.is_called(key)), None)
+    for one in in_areas(judged, areas):
+        if one.needs_why:
+            said = reason_of(one, reasons)
             if weak := weak_point(said, root) if said else "까닭이 없습니다":
                 yield f"{one}: {weak}"
 
@@ -250,16 +270,27 @@ def leftovers(judged: list[Judged], reasons: dict[str, dict[str, str]]) -> Itera
             yield f"'{key}' 는 이미 '{names[0].verdict}' 입니다" if names else f"'{key}' 는 표에 없는 이름입니다"
 
 
+def worth_a_look(judged: list[Judged], reasons: dict[str, dict[str, str]], areas: list[str], root: Path) -> Iterator[str]:
+    """넘어가지만 화면이 달라질 수 있는 템플릿과 CSS 마다 한 줄."""
+    for one in in_areas(judged, areas):
+        said = reason_of(one, reasons) if one.needs_why else None
+        if one.verdict in LOOK_AGAIN:
+            yield str(one)
+        elif said and not weak_point(said, root):
+            yield f"{one}: {said['why']}"
+
+
 def look(table: MoveTable, kind: str, areas: list[str], root: Path) -> list[str]:
     """표 하나를 견주고, 모자란 것을 준다."""
     print(f"== {table.path.parent.name}/{table.path.name}", flush=True)
     try:
-        if kind in SHEETS:
-            return [f"{table.path.name}: {line}" for line in unlike_sheets(table, kind, areas, root)]
         reasons = read_reasons(table.path)
-        judged = (judge_python if kind == "py" else judge_script)(table.path.resolve(), root)
+        judged = judge(table.path.resolve(), root, kind)
     except TableError as err:
         return [f"{table.path.name}: {err}"]
+    if kind in SHEETS:
+        for line in worth_a_look(judged, reasons, areas, root):
+            print(f"{NOTE}한 번 볼 것: {line}")
     for line in leftovers(judged, reasons):
         print(f"{NOTE}{table.path.stem}{BY_HAND} 에서 지울 것: {line}")
     return [f"{table.path.name}: {line}" for line in lacking(judged, reasons, areas, root)]

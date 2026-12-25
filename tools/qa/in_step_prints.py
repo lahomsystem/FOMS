@@ -45,8 +45,8 @@ def dropped_decorators(tree: Tree, place: Place, names: Iterable[str]) -> str:
 
 
 def left_names(tree: Tree, path: str, moved: Iterable[str]) -> list[str]:
-    """파이썬 파일에서 표로 옮기지 않은 이름."""
-    module = tree.file(path)
+    """파이썬 파일에서 표로 옮기지 않은 이름. 다른 파일이면 빈 목록."""
+    module = tree.file(path) if path.endswith(".py") else None
     return [name for name in module.units if name not in moved and WHOLE not in moved] if module else []
 
 

@@ -36,7 +36,7 @@
 
 1. 이 글 → 구역 계획서(`docs/plans/2026-12-25-r<번호>-<구역 묶음>-plan.md`) → 작업표(`docs/plans/areas/<구역 묶음>-tasks.json`. 없는 구역은 계획서의 작업 절이 대신한다) → `docs/plans/areas/owners.md` 6절의 제 구역 몫(서로 다른 말이 적혀 있으면 이 글, `owners.md`, 계획서 차례로 앞의 것을 따른다) → `docs/guides/AREA_BASE_NAMES.md` → `AGENTS.md` §코딩 규약 → `docs/specs/2026-12-23-multi-company_SPEC.md` 5절 차례로 읽는다. 계획서의 '짐작'은 짐작이다. 코드와 다르면 코드를 믿고 계획서를 고친다.
 2. 가지를 만든다: `git fetch origin` → `git checkout -B clean/<구역 묶음> origin/clean/base`. 바탕은 며칠 동안 하루에도 여러 번 바뀐다. **작업 하나를 시작할 때마다** `git fetch origin && git merge origin/clean/base` 로 받는다. 부딪히면 바탕 것을 따르고, 제 코드를 바탕에 맞춘다.
-3. 메모 파일을 하나 둔다: `docs/plans/areas/<구역 묶음>-progress.md`. 작업마다 상태 한 줄, 정한 것과 까닭, 남은 것. **창이 요약되면 이 글을 다시 읽고 이어서 한다.** 이 글과 지금까지 한 일을 한 시간에 한 번은 커밋하고 `git push origin HEAD:refs/heads/clean/<구역 묶음>` 으로 올린다. 전체 총괄은 이 글만 보고 어디까지 됐는지 안다.
+3. 메모 파일을 하나 둔다(없으면 만든다): `docs/plans/areas/<구역 묶음>-progress.md`. 작업마다 상태 한 줄, 정한 것과 까닭, 남은 것. **창이 요약되면 이 글을 다시 읽고 이어서 한다.** 이 글과 지금까지 한 일을 한 시간에 한 번은 커밋하고 `git push origin HEAD:refs/heads/clean/<구역 묶음>` 으로 올린다. 전체 총괄은 이 글만 보고 어디까지 됐는지 안다.
 4. 처음 할 일은 준비물과 옮길 표다(3절 2 · 4번). 바탕이 아직 없어도 할 수 있다. 계획서가 말하는 바탕의 이름이나 도구가 `clean/base` 에 아직 없으면 만들어 쓰지 말고, 그것이 필요 없는 작업부터 한다.
 
 ### 클라우드 총괄이 할 일
@@ -74,7 +74,9 @@
 2. **준비물이 가장 먼저다.** 견주기 도구가 읽는 표 `tools/qa/profiles/<스위치>.py`(쓰는 법은 `tools/qa/area_profiles.py` 맨 위), 자료 심기(`tools/qa/fixtures/`), 주소와 누를 장면(`tools/qa/urls/`), 시험 목록 `tools/qa/test_lists/<스위치>.txt`, 시험이 옛 자리와 새 자리를 고르는 표(`tests/support/<스위치>_paths.py`). 옛 코드끼리 견줘 다른 것이 0 이고 **빈 장면이 없는지** 본다. 아무것도 못 누른 장면은 '같음'이 아니라 실패다.
 3. **스위치마다 빈 틀.** 폴더 `foms/areas/<스위치>/` · `frontend/<스위치>/` · `templates/<스위치>/` 을 만들면 저절로 등록된다. `foms/areas/<스위치>/__init__.py` 에 `TITLE`(스위치 화면에 보일 이름)과 `OLD_AREA`(`tools/qa/areas.py` 의 구역 이름)를, `routes/__init__.py` 에 `NEW_VIEWS`(옛 endpoint → 새 view)를, `frontend/<스위치>/entries.json` 에 빌드할 파일을 적는다. 옛 주소가 없는 새 주소는 `BLUEPRINTS` 에 적는다. 이름을 틀리게 적은 구역은 그 구역만 빠지고 앱은 켜지니, `tests/domains/test_new_areas.py` 로 정말 달렸는지 본다. 바탕(`foms/core` · `frontend/shell`)이 내주는 이름과 조심할 것은 `docs/guides/AREA_BASE_NAMES.md` 에 있다. 남의 구역 함수가 `foms.api` · `foms.web` 에 있어 규칙에 걸리면 `tools/qa/moves/<스위치>/borrowed.json` 에 `{"foms.api.….함수": "어느 구역이 옮기면 무엇으로 바꾸는지"}` 로 적고 빌려 쓴다. 그 함수를 베껴 두 벌로 만들지 않는다.
 4. **옮기고, 엉킨 곳만 새로 쓴다.**
-   - 옮길 표를 쓴다: `tools/qa/moves/<구역 묶음>/<작업>.json` — 새 파일마다 어느 옛 파일의 어떤 이름을 가져올지. 계획서에 딸린 표가 이미 있으면 그대로 쓴다. 한 옛 파일을 여러 표로 나누면 뒤 표가 앞 표의 새 자리를 모르니, 서로 부르는 것은 한 표에 넣는다.
+   - 옮길 표를 쓴다: `tools/qa/moves/<구역 묶음>/<작업>.json` — 새 파일마다 어느 옛 파일의 어떤 이름을 가져올지. 계획서에 딸린 표가 이미 있으면 그대로 쓴다.
+   - 옛 파일 하나를 여러 표로 나눴으면 뒤 표에 `"after": ["앞 표.json", "../<다른 묶음>/<표>.json"]` 을 적고 앞 표부터 옮긴다. 그러면 앞 표에서 옮긴 이름을 새 자리에서 부른다(앞 표의 앞 표까지 따라간다). 서로 부르는 이름은 지금처럼 한 표에 넣는다. 두 표가 서로를 앞 표로 적으면 도구가 멈춘다. `모듈.함수()` 처럼 모듈째 부르는 곳은 바꾸지 않고 알려만 주니, 바꾸려면 `keep_calling` 에 그 모듈을 적는다.
+   - 로거는 표에 적지 않는다. 도구가 새 파일마다 `logger = logging.getLogger("<옛 모듈 이름>")` 을 넣어 운영 기록에 남는 이름을 그대로 둔다. 이름이 다른 로거 둘이 한 파일에서 겹치면 `옛 파일.py:logger as 다른_이름` 으로 적는다. 이미 옮긴 파일은 다시 만들지 않아도 된다. `getLogger(__name__)` 으로 만든 파일은 기록에 새 모듈 이름이 남으니, 옛 이름이 필요하면 그 한 줄만 고친다.
    - 파이썬: `python -X utf8 tools/qa/move_code.py <표>` 로 미리 보고 `--write` 로 옮긴다. `python -X utf8 tools/qa/same_code.py <표>` 가 함수마다 옛것과 같은지 글이 아니라 뜻으로 증명한다. 스크립트: `node tools/qa/move_script.mjs <표> --dry` 로 미리 보고 `--dry` 를 떼어 옮긴다. 증명은 `node tools/qa/same_script.mjs <표>`. 함수로 두 겹 감싼 옛 스크립트는 안쪽 변수까지 표에 적어야 같다고 나온다. 이름이 겹치면 `이름@줄` 로 적는다.
    - 템플릿과 CSS 도 같은 표에 `.html` · `.css` 줄로 적는다. **템플릿을 먼저, CSS 를 나중에** 옮긴다. CSS 도구가 새 템플릿을 읽고 어떤 규칙이 필요한지 가리기 때문이다. `python -X utf8 tools/qa/move_template.py <표>` · `python -X utf8 tools/qa/move_css.py <표>` 로 미리 보고 `--write` 를 붙여 옮긴다. 증명은 `same_template.py <표>` · `same_css.py <표>` 이고, 다른 것이 있어도 0 으로 끝나니 결과 글을 읽는다. 템플릿 안에 든 `<script>` 는 스크립트 표에 `템플릿#몇 번째 덩이:이름` 으로 적어 `move_script.mjs` 로 뺀다. 표 적는 법과 도구가 못 하는 것은 `docs/plans/areas/tool-templates.md` 에 있다.
    - 판정이 '같음 · 주석만 다름 · 표대로만 다름'이면 더 손대지 않는다. **길이 · 갈래 · 깊이 · DB 층 규칙에 걸리는 함수만** 나눈다. 나눈 함수는 옛 함수와 같은 값을 넣어 답과 저장한 것과 밖으로 나간 일을 견주는 시험을 함께 만든다. 옛 함수를 통째로 불러 견주는 것이 가장 확실하다.
@@ -91,6 +93,7 @@
    - 나란히 붙인 그림: `tools/qa/side_by_side.py <스위치> <그림 폴더>`.
    - 스위치를 바꾸는 순간 열려 있던 탭: `tools/qa/switch_moment.py <스위치>`.
    - 배포 전에 열어 둔 탭: `tools/qa/open_tabs.py <운영 커밋> <올릴 커밋>`.
+   - 눌러 본 결과를 견주는 장면(`tools/qa/behave/<스위치>.py` 의 `LOOK`)에는 `styled=True` 를 늘 켠다. 요소마다 실제로 보이는 모양까지 잰다. 인라인 스타일을 클래스나 `hidden` 으로 바꾼 화면은 여기에 `unseen=("class", "style", "hidden")` 을 더한다. 태그에 적힌 글자 대신 보이는 모양으로 견주게 된다. `빈 장면` 이나 `새 코드가 한 줄도 돌지 않음` 이 나오면 본 것이 없다는 뜻이니, 누를 것과 자료를 더하거나 다른 장면에 합친다.
    - 빠진 기능: 위의 견주기는 장면에 나온 것만 본다. 장면에 한 번도 안 나온 기능은 기능 목록으로 찾는다. `python -X utf8 -W ignore tools/qa/feature_seen.py <스위치> --out <폴더>/<스위치>` 으로 새 화면에 나온 것을 모으고(완료 40분, 정산 1시간 반), `python -X utf8 -W ignore tools/qa/feature_match.py <스위치> --seen <폴더>/<스위치> --write` 로 목록의 '새 위치'와 '확인' 칸을 채운다. 도구가 못 채운 줄은 옛 코드와 새 코드를 읽어 손으로 적고, 정말 없는 기능이면 새 코드에 넣는다. **이 도구의 종료 코드가 0 이 되기 전에는 운영에서 켜지 않는다**(빈칸이 없다는 뜻이다). '확인' 칸은 그 장면에 나왔다는 뜻이지 눌러 봤다는 뜻은 아니다. 누르는 자리는 누르기 묶음에 있는지 따로 본다.
    - 시험을 새 코드로 돌리려고 고쳤으면, 고친 시험이 옛 시험만큼 엄한지 본다. 새 코드에 맞추려고 확인을 빼거나 느슨하게 한 줄이 하나라도 있으면 되돌린다.
 7. **검토.** reviewer(Opus)에게 코드만 주고 내 결론은 주지 않는다. 돈 · 저장 · 권한이 걸리면 Fable 검토를 한 번 더 붙인다. 같은 잘못이 두 번 나오면 그 파일만 고치지 말고, 왜 또 나왔는지 찾아 표나 지시 글을 고친다.

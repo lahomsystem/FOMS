@@ -670,7 +670,17 @@
             syncActionButtons(basePrice, additionalPrice);
         }
 
+        /** 제품을 고른 줄이 있는데 제품 목록이 아직 없다. 이때 셈하면 제품 값이 빠져 추가금만 남는다. */
+        function isWaitingForProducts() {
+            return !(getProducts() || []).length && readBaseComponentsFromUI().some(function (component) {
+                return !!component.productId;
+            });
+        }
+
         function collectCurrentEstimate() {
+            if (isWaitingForProducts()) {
+                return null;
+            }
             var state = resolveMathState();
             if (!state.hasBaseComponents || state.error) {
                 return null;
@@ -709,6 +719,7 @@
         ns.configure = configure;
         ns.calculateEstimate = calculateEstimate;
         ns.collectCurrentEstimate = collectCurrentEstimate;
+        ns.isWaitingForProducts = isWaitingForProducts;
     })(WdCalculatorCurrentEstimateOrchestration);
 
     window.WdCalculatorCurrentEstimateOrchestration = WdCalculatorCurrentEstimateOrchestration;

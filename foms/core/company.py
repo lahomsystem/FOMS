@@ -8,7 +8,24 @@ from __future__ import annotations
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-__all__ = ["Company", "company_id", "current_company"]
+__all__ = ["Brand", "Company", "company_id", "current_company"]
+
+
+@dataclass(frozen=True)
+class Brand:
+    """회사가 파는 브랜드 하나.
+
+    Attributes:
+        code: DB 열쇠 · 설정에 쓰는 브랜드 이름. 열쇠에는 소문자로 넣는다.
+        label: 화면과 글에 보이는 이름.
+        channel_id: 채널톡 채널 번호.
+        open_hours: 채널톡 상담을 여는 시각과 닫는 시각(한국 시각, 시 단위). 쉬는 날은 담지 않는다.
+    """
+
+    code: str
+    label: str
+    channel_id: str
+    open_hours: tuple[int, int]
 
 
 @dataclass(frozen=True)
@@ -27,6 +44,12 @@ class Company:
         name: 회사 이름.
         english_name: 회사의 영문 이름.
         cs_team_label: 상담팀(CS)이 화면에 보이는 이름.
+        brands: 회사의 브랜드들. 적은 차례대로 화면과 일에 나온다.
+        ai_brand: AI 가 상담에 답하는 브랜드. ``brands`` 에 든 것 하나이고, 없으면 None.
+        default_orderer: 발주사를 적지 않은 주문의 발주사. 발주사가 이 이름과 똑같은지 볼 때 쓴다.
+            들어 있는지만 볼 때는 ``brand_keyword`` 를 쓴다.
+        factory2_label: 주문의 ``factory2`` 표시를 화면에 보이는 이름.
+        cs_team_short: 안내 글에 쓰는 상담팀의 짧은 이름.
     """
 
     id: int
@@ -38,6 +61,11 @@ class Company:
     name: str = ""
     english_name: str = ""
     cs_team_label: str = "CS"
+    brands: tuple[Brand, ...] = ()
+    ai_brand: Brand | None = None
+    default_orderer: str = ""
+    factory2_label: str = ""
+    cs_team_short: str = "CS"
 
 
 _FIRST_SERIES_RULES = (
@@ -64,6 +92,9 @@ _FIRST_SERIES_RULES = (
     ("LED", "LED", ("LED",)),
 )
 
+_LAHOM = Brand(code="LAHOM", label="라홈", channel_id="201824", open_hours=(8, 17))
+_HAUD = Brand(code="HAUD", label="하우드", channel_id="109717", open_hours=(8, 18))
+
 _COMPANIES = {
     1: Company(
         id=1,
@@ -75,6 +106,11 @@ _COMPANIES = {
         other_label="일반",
         series_rules=_FIRST_SERIES_RULES,
         sliding_model_names=("스와니", "루나", "모카"),
+        brands=(_LAHOM, _HAUD),
+        ai_brand=_LAHOM,
+        default_orderer="라홈",
+        factory2_label="라홈시스템",
+        cs_team_short="라홈팀(CS)",
     ),
 }
 

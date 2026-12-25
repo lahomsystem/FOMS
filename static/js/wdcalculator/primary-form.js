@@ -564,6 +564,8 @@ var WdCalculatorBaseComponentsUI = window.WdCalculatorBaseComponentsUI || {};
             var sel = rowEl.querySelector(".base-product-select");
             if (sel && comp.productId) {
                 sel.value = String(comp.productId);
+                // 제품 목록이 아직 안 왔으면 고를 제품이 없어 칸이 빈다. 적어 두었다가 목록이 오면 고른다.
+                if (!(getProducts() || []).length) sel.dataset.waitingProductId = String(comp.productId);
             }
             if (typeof updateBaseWidthPreview === "function") {
                 updateBaseWidthPreview(rowEl);
@@ -643,11 +645,12 @@ var WdCalculatorBaseComponentsUI = window.WdCalculatorBaseComponentsUI || {};
             }
             // direct(직접입력) 행은 fees-only: 숨은 select 잔존값을 직렬화하면 pricing-core 가
             // 제품가를 합산하고 compData.mode 를 "select" 로 클로버 → productId 는 항상 null.
+            // 제품 목록을 기다리는 칸은 비어 보여도 고르려던 제품이 있다(waitingProductId).
+            var productSelect = rowEl.querySelector(".base-product-select");
             var productId =
                 mode === "direct"
                     ? null
-                    : Number(rowEl.querySelector(".base-product-select") && rowEl.querySelector(".base-product-select").value) ||
-                      null;
+                    : Number(productSelect && (productSelect.value || productSelect.dataset.waitingProductId)) || null;
             return {
                 mode: mode,
                 widthInput: widthInput,
@@ -665,9 +668,13 @@ var WdCalculatorBaseComponentsUI = window.WdCalculatorBaseComponentsUI || {};
     function updateBaseProductSelectOptions() {
         var optionHtml = getProductsOptionsHtml();
         documentRef.querySelectorAll(".base-component-row .base-product-select").forEach(function (sel) {
-            var prev = sel.value;
+            var waiting = sel.dataset.waitingProductId;
+            var prev = sel.value || waiting;
+            delete sel.dataset.waitingProductId;
             sel.innerHTML = optionHtml;
             if (prev) sel.value = prev;
+            // 사람이 고른 것과 똑같이 알려야 칸 위에 그린 제품 이름이 바뀌고, 0원으로 셈한 값도 다시 셈한다.
+            if (waiting) sel.dispatchEvent(new Event("change", { bubbles: true }));
         });
     }
 
