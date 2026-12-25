@@ -58,6 +58,11 @@ export interface Person {
   statement_id?: number | null;
   /** 지난달 조정. */
   adjustments?: unknown[];
+  /** 이 달에 미리 준 돈. */
+  advances?: Advance[];
+  advance_total?: Amount;
+  /** 지난달에서 넘어온 가불. */
+  advance_carry_in?: Amount;
 }
 
 /** 한 달 화면의 답. */
@@ -104,6 +109,28 @@ export interface ManualLine extends DayLine {
   units?: Amount;
   work?: Amount;
   freight?: Amount;
+  id?: number | null;
+  order_id?: number;
+  item_name?: string;
+  address?: string | null;
+  /** 시공비와 운임을 더한 값. */
+  total?: Amount;
+  record?: EditRecord | null;
+}
+
+/** 누가 언제 왜 고쳤는지. */
+export interface EditRecord {
+  reason?: string | null;
+  created_by?: string | null;
+  created_at?: string | null;
+}
+
+/** 시공비를 미리 준 돈. */
+export interface Advance {
+  id: number;
+  date: string;
+  amount?: Amount;
+  memo?: string | null;
 }
 
 export interface Tax {
