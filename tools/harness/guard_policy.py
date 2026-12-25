@@ -31,6 +31,7 @@ from shell_shape import (  # noqa: E402  (sys.path 준비 뒤에 불러와야 �
     REDIRECT_RE as _REDIRECT_RE,
     clean_word as _clean_word,
     command_name as _command_name,
+    drop_group_tail as _drop_group_tail,
     drop_redirects as _drop_redirects,
     extract_substitutions as _extract_substitutions,
     reduce_wrappers as _reduce_wrappers,
@@ -80,7 +81,15 @@ _GIT_GLOBAL_VALUE_FLAGS: frozenset[str] = frozenset(
     {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix"}
 )
 
-_FORCE_FLAGS: frozenset[str] = frozenset({"-f", "--force"})
+#: `git push` 의 강제 · 지우기 옵션. 짧은 것은 `-uf` · `-qd` 처럼 묶어 쓰기도 한다(`-o` 는 뒤에 값이 붙는다).
+_FORCE_FLAG_RE = re.compile(r"--force.*|-(?!o)[A-Za-z46]*f[A-Za-z46]*")
+_DELETE_FLAG_RE = re.compile(r"--delete|-(?!o)[A-Za-z46]*d[A-Za-z46]*")
+
+#: 이름을 하나하나 적지 않고 여러 브랜치를 한꺼번에 올리거나 지우는 옵션.
+_MANY_BRANCH_FLAGS: frozenset[str] = frozenset({"--all", "--branches", "--prune"})
+
+#: 글자 그대로 읽히는 브랜치 이름. 다른 글자(`*` · `$`)가 있거나 비었으면 어디로 올라가는지 알 수 없다.
+_PLAIN_BRANCH_RE = re.compile(r"[\w.+/@#=,%-]+")
 
 # 위험도 우선순위 (복합 명령에서 최고 위험 채택용).
 _RISK_ORDER = {"allow": 0, "ask": 1, "deny": 2}
@@ -170,10 +179,10 @@ def _git_subcommand_index(tokens: list[str]) -> int | None:
 
 def _refspec_dest(refspec: str) -> str:
     """push refspec(`src:dst`/`dst`/`+dst`/`refs/heads/dst`)에서 목적지 브랜치명 추출(따옴표 · 리다이렉션은 뗀다)."""
-    ref = _clean_word(refspec).lstrip("+")
+    ref = _clean_word(refspec).lstrip("+").rstrip(")")  # `( … deploy) > 파일` 의 닫는 괄호는 이름이 아니다
     dst = ref.split(":", 1)[1] if ":" in ref else ref
-    if dst.startswith("refs/heads/"):
-        dst = dst[len("refs/heads/"):]
+    if dst.startswith(("refs/heads/", "heads/")):
+        dst = dst.split("heads/", 1)[1]
     elif dst.startswith("refs/"):
         dst = dst.rsplit("/", 1)[-1]
     return dst.lower()
@@ -248,6 +257,15 @@ def _classify_deploy_push_scope(
     return "ask", result.label or "deploy 푸시(세션 확인 필요)"
 
 
+def _push_targets(refspecs: list[str], project_root: str | None) -> set[str]:
+    """올라갈 브랜치 이름들. `HEAD` · `@` 는 지금 브랜치와 같은 이름으로 올라간다(지금 브랜치를 모르면 `$` 로 남긴다)."""
+    targets = {_refspec_dest(r) for r in refspecs}
+    if targets & {"head", "@"}:
+        branch = _current_branch(project_root) if project_root else None
+        targets = targets - {"head", "@"} | {(branch or "$").lower()}
+    return targets
+
+
 def _classify_git_push(
     tokens: list[str],
     push_idx: int,
@@ -270,7 +288,7 @@ def _classify_git_push(
     positionals: list[str] = []
     for tok in rest:
         if tok.startswith("-"):
-            if tok in _FORCE_FLAGS or tok.startswith("--force"):
+            if _FORCE_FLAG_RE.fullmatch(tok):
                 has_force = True
             if tok in ("--dry-run", "-n"):
                 dry_run = True
@@ -281,13 +299,15 @@ def _classify_git_push(
 
     # 첫 positional 은 remote, 나머지는 refspec.
     refspecs = positionals[1:] if len(positionals) >= 2 else []
-    targets = {_refspec_dest(r) for r in refspecs}
+    targets = _push_targets(refspecs, project_root)
+    hit = ", ".join(sorted(targets & PROTECTED_FORCE_BRANCHES))
 
+    if "--mirror" in rest:
+        return "deny", "원격 저장소를 통째로 덮는 푸시(--mirror)"
+    if hit and (any(_DELETE_FLAG_RE.fullmatch(t) for t in rest) or any(r.startswith(":") for r in refspecs)):
+        return "deny", f"보호 브랜치 지우기({hit})"
     if has_force:
-        if targets & PROTECTED_FORCE_BRANCHES:
-            hit = ", ".join(sorted(targets & PROTECTED_FORCE_BRANCHES))
-            return "deny", f"보호 브랜치 강제 푸시({hit})"
-        return "ask", "강제 푸시(대상 확인 필요)"
+        return ("deny", f"보호 브랜치 강제 푸시({hit})") if hit else ("ask", "강제 푸시(대상 확인 필요)")
 
     if targets & APPROVAL_REQUIRED_BRANCHES:
         return "ask", "production 푸시(사용자 승인 필요)"
@@ -295,8 +315,10 @@ def _classify_git_push(
     if dry_run:
         return "allow", ""
 
-    if any(c in r for r in refspecs for c in "$`"):
+    if any(c in r for r in refspecs for c in "$`") or any(not _PLAIN_BRANCH_RE.fullmatch(t) for t in targets):
         return "ask", "푸시 대상을 읽을 수 없음"
+    if _MANY_BRANCH_FLAGS.intersection(rest):
+        return "ask", "여러 브랜치를 한꺼번에 올리거나 지우는 푸시"
 
     targets_lower = {t.lower() for t in targets if t}
     if "deploy" in targets_lower:
@@ -310,6 +332,8 @@ def _classify_git_push(
         if branch is None or branch.lower() == "deploy":
             return _classify_deploy_push_scope(project_root, session_id)
         dest = _push_dest_branch(project_root)
+        if dest in APPROVAL_REQUIRED_BRANCHES or (dest is None and branch.lower() in APPROVAL_REQUIRED_BRANCHES):
+            return "ask", "production 푸시(사용자 승인 필요)"
         if dest == "deploy":
             # 브랜치명이 deploy가 아니어도 실효 push 대상이 origin/deploy면 분류 대상.
             return _classify_deploy_push_scope(project_root, session_id)
@@ -984,7 +1008,7 @@ def _classify_command(command: str, depth: int) -> tuple[str, str]:
             if tokens and _command_name(tokens) in ("cd", "pushd", "popd"):
                 _ctx_cwd_hint = _cd_hint(tokens)
             probe_seen = probe_seen or _is_readonly_probe(tokens)
-            results = [_classify_segment(segment, depth)] if segment else []
+            results = [_classify_segment(s, depth) for s in dict.fromkeys((segment, _drop_group_tail(segment))) if s]
             results += [_classify_command(inner, depth + 1) for inner in inners]
             for decision, label in results:
                 if _RISK_ORDER[decision] > _RISK_ORDER[best_decision]:
@@ -1125,7 +1149,7 @@ def _collect_push_infos(command: str, depth: int, results: list[dict]) -> None:
         outer, inners = _extract_substitutions(raw_segment)
         for inner in inners:
             _collect_push_infos(inner, depth + 1, results)
-        segment = re.sub(r"\s+", " ", outer).strip()
+        segment = _drop_group_tail(re.sub(r"\s+", " ", outer).strip())
         tokens = _shape_tokens(_tokenize(segment))
         info = _segment_push_info(tokens)
         if info is not None:
