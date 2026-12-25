@@ -1,0 +1,148 @@
+{# 상차 예정 표의 줄.
+#}                                {% for order in shipping_alerts %}
+                                <tr data-order-id="{{ order.id }}"
+                                    class="construction-row{% if order.status == 'AS_RECEIVED' %} regional-as-shipping-row{% endif %}"
+                                    data-construction-type="{{ order.construction_type or '미지정' }}"
+                                    data-as-shipping-schedule="{{ 'true' if order.status == 'AS_RECEIVED' else 'false' }}">
+                                    <td>{{ order.id }}</td>
+                                    <td>
+                                        <textarea class="form-control form-control-sm auto-resize-textarea regional-memo" 
+                                                  rows="1" 
+                                                  placeholder="메모 입력..." 
+                                                  data-order-id="{{ order.id }}">{{ order.regional_memo or '' }}</textarea>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div>
+                                                <div>
+                                                    {% if order.status == 'AS_RECEIVED' %}
+                                                    <span class="regional-as-schedule-badge" title="AS 재상차 일정">AS</span>
+                                                    {% endif %}
+                                                    {{ order.customer_name }}
+                                                    <i class="fas fa-map-marker-alt text-warning ms-1" title="지방 주문"></i>
+                                                    {{ factory2_badge(order) }}
+                                                </div>
+                                                <small class="text-muted">{{ order.phone }}</small>
+                                            </div>
+                                            {% if order.blueprint_image_url %}
+                                            <button class="btn btn-sm btn-outline-info" data-regional-blueprint="{{ order.id }}" title="도면 보기">
+                                                <i class="fas fa-drafting-compass"></i> 도면
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="cell-wrap regional-address" title="{{ order.address }}">
+                                        {{ order.address }}
+                                    </td>
+                                    <td class="cell-wrap regional-product" title="{{ order.product }}">
+                                        {{ order.product }}
+                                    </td>
+                                    <td>
+                                        {% if order.status == 'AS_RECEIVED' %}{{ board_status_badge('AS접수', 'as') }}{% else %}{{ board_status_badge('상차예정', 'shipped') }}{% endif %}
+                                        {{ regional_share_line(order, share_status.get(order.id)) }}
+                                        {{ drawing_transfer_control(order.id, drawing_ctas.get(order.id)) }}
+{{ drawing_workbench_link(order.id, drawing_workbench_ids) }}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column regional-steps">
+                                            <div class="form-check">
+                                                <input class="form-check-input regional-checkbox"
+                                                       type="checkbox"
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="measurement_completed"
+                                                       data-label="실측완료"
+                                                       id="measurement_pending_alert_{{ order.id }}"
+                                                       {% if order.measurement_completed %}checked{% endif %}>
+                                                <label class="form-check-label small" for="measurement_pending_alert_{{ order.id }}">
+                                                    0. 실측완료
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input regional-checkbox" 
+                                                       type="checkbox" 
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="regional_sales_order_upload"
+                                                       data-label="영업발주 업로드"
+                                                       id="sales_order_pending_alert_{{ order.id }}"
+                                                       {% if order.regional_sales_order_upload %}checked{% endif %}>
+                                                <label class="form-check-label small" for="sales_order_pending_alert_{{ order.id }}">
+                                                    1. 영업발주 업로드
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input regional-checkbox" 
+                                                       type="checkbox" 
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="regional_blueprint_sent"
+                                                       data-label="도면 발송"
+                                                       id="blueprint_pending_alert_{{ order.id }}"
+                                                       {% if order.regional_blueprint_sent %}checked{% endif %}>
+                                                <label class="form-check-label small" for="blueprint_pending_alert_{{ order.id }}">
+                                                    2. 도면 발송
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input regional-checkbox" 
+                                                       type="checkbox" 
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="regional_order_upload"
+                                                       data-label="발주 업로드"
+                                                       id="order_upload_pending_alert_{{ order.id }}"
+                                                       {% if order.regional_order_upload %}checked{% endif %}>
+                                                <label class="form-check-label small" for="order_upload_pending_alert_{{ order.id }}">
+                                                    3. 발주 업로드
+                                                </label>
+                                            </div>
+                                            {% if order.construction_type == '협력사 시공' %}
+                                            <div class="form-check">
+                                                <input class="form-check-input regional-checkbox" 
+                                                       type="checkbox" 
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="regional_cargo_sent"
+                                                       data-label="화물 발송"
+                                                       id="cargo_sent_pending_alert_{{ order.id }}"
+                                                       {% if order.regional_cargo_sent %}checked{% endif %}>
+                                                <label class="form-check-label small" for="cargo_sent_pending_alert_{{ order.id }}">
+                                                    4. 화물 발송
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input regional-checkbox" 
+                                                       type="checkbox" 
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="regional_construction_info_sent"
+                                                       data-label="시공정보 발송"
+                                                       id="construction_info_pending_alert_{{ order.id }}"
+                                                       {% if order.regional_construction_info_sent %}checked{% endif %}>
+                                                <label class="form-check-label small" for="construction_info_pending_alert_{{ order.id }}">
+                                                    5. 시공정보 발송
+                                                </label>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if order.construction_type == '하우드 시공' %}bg-info text-dark{% elif order.construction_type == '협력사 시공' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                            {{ order.construction_type or '미지정' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date" 
+                                               value="{{ order.scheduled_date or '' }}" 
+                                               data-order-id="{{ order.id }}"
+                                               data-field="scheduled_date">
+                                    </td>
+                                    <td class="emphasized-date">
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date {% if order.shipping_scheduled_date == today %}blinking-red-date{% elif order.shipping_scheduled_date == tomorrow %}blinking-yellow-date{% endif %}"
+                                               value="{{ order.shipping_scheduled_date or '' }}"
+                                               data-order-id="{{ order.id }}"
+                                               data-field="shipping_scheduled_date">
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('order_edit.edit_order', order_id=order.id, return_to='regional_dashboard') }}" 
+                                           class="btn btn-sm btn-outline-primary" title="수정">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}

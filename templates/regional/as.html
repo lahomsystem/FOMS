@@ -1,0 +1,69 @@
+{# AS 묶음.
+#}            <!-- AS 접수 주문 (ERP AS 접수 → 이 섹션 → AS완료 시 AS 대시보드 완료 탭) -->
+            {% if as_orders %}
+            <div class="row mb-4 regional-section" id="section-as">
+                <div class="col-12">
+                    <div class="card shadow border-left-as">
+                        <div class="card-header py-3 d-flex justify-content-between align-items-center header-as">
+                            <h6 class="m-0 font-weight-bold" id="as-orders-title">
+                                <i class="fas fa-tools me-2"></i>AS 접수 ({{ as_orders|length }}건)
+                            </h6>
+                            <a href="{{ url_for('erp_as_page.erp_as_dashboard') }}" class="btn btn-sm btn-light">
+                                <i class="fas fa-list"></i> AS 대시보드
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="regional-w-60">번호</th>
+                                            <th class="regional-w-120">고객명</th>
+                                            <th class="regional-w-120">연락처</th>
+                                            <th class="regional-w-200">주소</th>
+                                            <th class="regional-w-200">제품</th>
+                                            <th class="regional-w-110">상태</th>
+                                            <th class="regional-w-120">AS 접수일</th>
+                                            <th class="regional-w-120">상차일</th>
+                                            <th class="regional-w-80">작업</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="as-orders-table">
+                                        {% for order in as_orders %}
+                                        <tr data-order-id="{{ order.id }}" class="construction-row as-order-row"
+                                            data-construction-type="{{ order.construction_type or '미지정' }}">
+                                            <td>{{ order.id }}</td>
+                                            <td>{{ order.customer_name }}{{ factory2_badge(order) }}</td>
+                                            <td>{{ order.phone }}</td>
+                                            <td class="cell-wrap regional-address" title="{{ order.address }}">{{ order.address }}</td>
+                                            <td class="cell-wrap regional-product" title="{{ order.product }}">{{ order.product }}</td>
+                                            <td>
+                                                <div class="foms-board-status-stack">
+                                                    {{ board_status_badge('AS접수', 'as') }}
+                                                    {{ as_complete_control(order.id, order.status, today) }}
+                                                </div>
+                                            </td>
+                                            <td>{{ order.as_received_date or '-' }}</td>
+                                            <td>
+                                                <input type="date"
+                                                       class="form-control form-control-sm inline-edit"
+                                                       data-order-id="{{ order.id }}"
+                                                       data-field="shipping_scheduled_date"
+                                                       value="{{ order.shipping_scheduled_date or '' }}">
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('order_edit.edit_order', order_id=order.id, return_to='regional_dashboard') }}"
+                                                   class="btn btn-sm btn-outline-primary" title="수정">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}

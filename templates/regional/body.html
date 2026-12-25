@@ -1,0 +1,54 @@
+{# 지방 주문판의 본문. 묶음을 위에서 아래로 싣는다. #}
+{% from 'regional/share.html' import regional_share_line with context %}
+{% from 'partials/shared/status_select_options.html' import complete_order_control, as_complete_control, board_status_badge, drawing_transfer_control, drawing_workbench_link with context %}
+{# 둘째 공장에서 만드는 주문의 표시. ERP 대시보드(orders/partials/dashboard_grid.html)와 같은 값을 본다. #}
+{% macro factory2_badge(order) -%}
+  {%- if order.is_erp_order and ((order.structured_data or {}).get('flags') or {}).get('factory2') %}
+  <span class="badge bg-warning text-dark" title="라홈시스템"><i class="fas fa-industry"></i> 라홈시스템</span>
+  {%- endif %}
+{%- endmacro %}
+<div class="container-fluid regional-dashboard" data-board="{{ {'searchQuery': search_query or '', 'today': today}|tojson|forceescape }}">
+    <!-- 제목 + 통합 검색 (한 줄) -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <h1 class="h3 mb-0"><i class="fas fa-map-marked-alt text-success"></i> 지방 주문 관리 대시보드</h1>
+        <div class="d-flex align-items-center justify-content-end flex-wrap gap-2 flex-grow-1">
+        {# 화면마다 따로 고르는 글자 크기 #}
+        {% include 'partials/shared/foms_font_scale_control.html' %}
+        <form method="get" action="{{ url_for('dashboards.regional_dashboard') }}" class="regional-header-search" role="search">
+            <div class="input-group regional-search-group">
+                <input type="text" name="search_query" class="form-control" placeholder="주문번호, 고객명, 연락처, 주소, 제품, 메모 등 통합 검색" aria-label="지방 주문 통합 검색" value="{{ search_query or '' }}">
+                {% if search_query %}
+                <a class="btn regional-search-clear" href="{{ url_for('dashboards.regional_dashboard') }}" title="검색 초기화" aria-label="검색 초기화"><i class="fas fa-times" aria-hidden="true"></i></a>
+                {% endif %}
+                <button type="submit" class="btn btn-primary flex-shrink-0 text-nowrap"><i class="fas fa-search" aria-hidden="true"></i> 검색</button>
+            </div>
+        </form>
+        </div>
+    </div>
+
+    {% include 'regional/missing.html' %}
+
+{% include 'regional/jumpbar.html' %}
+
+{% include 'regional/shipping.html' %}
+
+{% include 'regional/pending.html' %}
+
+{% include 'regional/as.html' %}
+
+{% include 'regional/scheduled.html' %}
+
+{% include 'regional/completed.html' %}
+</div>
+
+<!-- Toast 컨테이너 -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="status-toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="toast-header">
+      <strong class="me-auto">알림</strong>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+    <div class="toast-body">
+    </div>
+  </div>
+</div>

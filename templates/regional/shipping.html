@@ -1,0 +1,87 @@
+{# 상차 예정 묶음. #}
+    <!-- 상차 예정 알림 -->
+    {% if shipping_alerts %}
+    {% set today_shipping = [] %}
+    {% set tomorrow_shipping = [] %}
+    {% for order in shipping_alerts %}
+        {% if order.shipping_scheduled_date == today %}
+            {% set _ = today_shipping.append(order) %}
+        {% elif order.shipping_scheduled_date == tomorrow %}
+            {% set _ = tomorrow_shipping.append(order) %}
+        {% endif %}
+    {% endfor %}
+    
+    <div class="row mb-4 regional-section" id="section-shipping">
+        <div class="col-12">
+            <div class="card shadow shipping-alert-card">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center shipping-alert-header">
+                    <div>
+                        <h6 class="m-0 font-weight-bold" id="shipping-alert-title">
+                            <i class="fas fa-shipping-fast me-2"></i>상차 예정 알림 ({{ shipping_alerts|length }}건)
+                        </h6>
+                        <div class="shipping-customer-list">
+                            {% set today_shipping = [] %}
+                            {% set tomorrow_shipping = [] %}
+                            {% for order in shipping_alerts %}
+                                {% if order.shipping_scheduled_date == today %}
+                                    {% set _ = today_shipping.append(order) %}
+                                {% elif order.shipping_scheduled_date == tomorrow %}
+                                    {% set _ = tomorrow_shipping.append(order) %}
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if today_shipping %}
+                            <div class="shipping-alert-today">
+                                {% for order in today_shipping %}{% if order.status == 'AS_RECEIVED' %}<span class="regional-as-schedule-badge" title="AS 재상차 일정">AS</span>{% endif %}{{ order.customer_name }}{% if not loop.last %}, {% endif %}{% endfor %} 상차일
+                            </div>
+                            {% endif %}
+                            {% if tomorrow_shipping %}
+                            <div class="shipping-alert-tomorrow">
+                                {% for order in tomorrow_shipping %}{% if order.status == 'AS_RECEIVED' %}<span class="regional-as-schedule-badge" title="AS 재상차 일정">AS</span>{% endif %}{{ order.customer_name }}{% if not loop.last %}, {% endif %}{% endfor %} 상차 D-1
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="btn-export-shipping-image" class="btn btn-sm btn-success" title="현재 보이는 상차 예정 목록을 이미지로 저장">
+                            <i class="fas fa-file-image"></i> 이미지 저장
+                        </button>
+                        <button type="button" class="btn btn-sm btn-info" data-regional-filter="shipping" data-choice="하우드 시공">
+                            <i class="fas fa-home"></i> 하우드
+                        </button>
+                        <button type="button" class="btn btn-sm btn-warning" data-regional-filter="shipping" data-choice="협력사 시공">
+                            <i class="fas fa-handshake"></i> 협력사
+                        </button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-regional-filter="shipping" data-choice="all">
+                            <i class="fas fa-eye"></i> 전체
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="regional-w-60">번호</th>
+                                    <th class="regional-w-120">메모</th>
+                                    <th class="regional-w-120">고객명</th>
+                                    <th class="regional-w-200">주소</th>
+                                    <th class="regional-w-200">제품</th>
+                                    <th class="regional-w-100">상태</th>
+                                    <th class="regional-w-180">진행 단계 체크리스트</th>
+                                    <th class="regional-w-90">시공 구분</th>
+                                    <th class="regional-w-90">설치일</th>
+                                    <th class="regional-w-90">상차일</th>
+                                    <th class="regional-w-80">작업</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+{% include 'regional/shipping_rows.html' %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}

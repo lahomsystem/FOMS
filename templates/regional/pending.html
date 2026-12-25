@@ -1,0 +1,215 @@
+{# 진행 중 묶음.
+#}            <!-- 진행 중인 주문 -->
+            <div class="row mb-4 regional-section" id="section-pending">
+                <div class="col-12">
+                    <div class="card shadow border-left-pending">
+                        <div class="card-header py-3 d-flex justify-content-between align-items-center header-pending">
+                            <h6 class="m-0 font-weight-bold">
+                                <i class="fas fa-clock me-2"></i>진행 중인 주문 ({{ pending_orders|length }}건)
+                            </h6>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <!-- 실측 필터 버튼들 -->
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-success" data-regional-filter="measurement" data-choice="completed">
+                                <i class="fas fa-check"></i> 실측완료
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger" data-regional-filter="measurement" data-choice="pending">
+                                <i class="fas fa-clock"></i> 실측대기
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-regional-filter="measurement" data-choice="all">
+                                <i class="fas fa-list"></i> 실측전체
+                            </button>
+                        </div>
+                        
+                        <!-- 시공 구분 필터 버튼들 -->
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-info" data-regional-filter="pending" data-choice="하우드 시공">
+                                <i class="fas fa-home"></i> 하우드
+                            </button>
+                            <button type="button" class="btn btn-sm btn-warning" data-regional-filter="pending" data-choice="협력사 시공">
+                                <i class="fas fa-handshake"></i> 협력사
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" data-regional-filter="pending" data-choice="all">
+                                <i class="fas fa-eye"></i> 전체
+                            </button>
+                        </div>
+                        
+                            <a href="/?region=regional" class="btn btn-sm btn-light">
+                            <i class="fas fa-list"></i> 목록으로
+                            </a>
+                    </div>
+                        </div>
+                        <div class="card-body">
+                            {% if pending_orders %}
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                    <th class="regional-w-60">번호</th>
+                                    <th class="regional-w-120">메모</th>
+                                    <th class="regional-w-120">고객명</th>
+                                    <th class="regional-w-200">주소</th>
+                                    <th class="regional-w-200">제품</th>
+                                    <th class="regional-w-100">상태</th>
+                                    <th class="regional-w-90">실측일</th>
+                                            <th class="regional-w-180">진행 단계 체크리스트</th>
+                                    <th class="regional-w-90">시공 구분</th>
+                                    <th class="regional-w-90">설치일</th>
+                                    <th class="regional-w-90">상차일</th>
+                                    <th class="regional-w-80">작업</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for order in pending_orders %}
+                                <tr data-order-id="{{ order.id }}" class="construction-row" data-construction-type="{{ order.construction_type or '미지정' }}" data-measurement-status="{% if order.measurement_completed %}completed{% else %}pending{% endif %}">
+                                            <td>{{ order.id }}</td>
+                                    <td>
+                                        <textarea class="form-control form-control-sm auto-resize-textarea regional-memo" 
+                                                  rows="1" 
+                                                  placeholder="메모 입력..." 
+                                                  data-order-id="{{ order.id }}">{{ order.regional_memo or '' }}</textarea>
+                                    </td>
+                                            <td>
+                                                <div>
+                                                    {{ order.customer_name }}
+                                                    <i class="fas fa-map-marker-alt text-warning ms-1" title="지방 주문"></i>
+                                                    {{ factory2_badge(order) }}
+                                                </div>
+                                                <small class="text-muted">{{ order.phone }}</small>
+                                            </td>
+                                    <td class="cell-wrap regional-address" title="{{ order.address }}">
+                                                {{ order.address }}
+                                            </td>
+                                            <td class="cell-wrap regional-product" title="{{ order.product }}">
+                                                {{ order.product }}
+                                            </td>
+                                            <td>
+                                                {{ board_status_badge('진행 중', 'progress') }}
+                                                {{ regional_share_line(order, share_status.get(order.id)) }}
+                                                {{ drawing_transfer_control(order.id, drawing_ctas.get(order.id)) }}
+{{ drawing_workbench_link(order.id, drawing_workbench_ids) }}
+                                            </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date"
+                                               value="{{ order.measurement_date or '' }}" 
+                                               data-order-id="{{ order.id }}"
+                                               data-field="measurement_date">
+                                            </td>
+                                            <td>
+                                                <div class="d-flex flex-column regional-steps">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input regional-checkbox"
+                                                               type="checkbox"
+                                                               data-order-id="{{ order.id }}"
+                                                               data-field="measurement_completed"
+                                                               data-label="실측완료"
+                                                               id="measurement_pending_{{ order.id }}"
+                                                               {% if order.measurement_completed %}checked{% endif %}>
+                                                        <label class="form-check-label small" for="measurement_pending_{{ order.id }}">
+                                                            0. 실측완료
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input regional-checkbox" 
+                                                               type="checkbox" 
+                                                               data-order-id="{{ order.id }}"
+                                                               data-field="regional_sales_order_upload"
+                                                               data-label="영업발주 업로드"
+                                                               id="sales_order_pending_{{ order.id }}"
+                                                               {% if order.regional_sales_order_upload %}checked{% endif %}>
+                                                        <label class="form-check-label small" for="sales_order_pending_{{ order.id }}">
+                                                            1. 영업발주 업로드
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input regional-checkbox" 
+                                                               type="checkbox" 
+                                                               data-order-id="{{ order.id }}"
+                                                               data-field="regional_blueprint_sent"
+                                                               data-label="도면 발송"
+                                                               id="blueprint_pending_{{ order.id }}"
+                                                               {% if order.regional_blueprint_sent %}checked{% endif %}>
+                                                        <label class="form-check-label small" for="blueprint_pending_{{ order.id }}">
+                                                            2. 도면 발송
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input regional-checkbox" 
+                                                               type="checkbox" 
+                                                               data-order-id="{{ order.id }}"
+                                                               data-field="regional_order_upload"
+                                                               data-label="발주 업로드"
+                                                               id="order_upload_pending_{{ order.id }}"
+                                                               {% if order.regional_order_upload %}checked{% endif %}>
+                                                        <label class="form-check-label small" for="order_upload_pending_{{ order.id }}">
+                                                            3. 발주 업로드
+                                                        </label>
+                                                    </div>
+                                                    {% if order.construction_type == '협력사 시공' %}
+                                                    <div class="form-check">
+                                                        <input class="form-check-input regional-checkbox" 
+                                                               type="checkbox" 
+                                                               data-order-id="{{ order.id }}"
+                                                               data-field="regional_cargo_sent"
+                                                               data-label="화물 발송"
+                                                               id="cargo_sent_pending_{{ order.id }}"
+                                                               {% if order.regional_cargo_sent %}checked{% endif %}>
+                                                        <label class="form-check-label small" for="cargo_sent_pending_{{ order.id }}">
+                                                            4. 화물 발송
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input regional-checkbox" 
+                                                               type="checkbox" 
+                                                               data-order-id="{{ order.id }}"
+                                                               data-field="regional_construction_info_sent"
+                                                               data-label="시공정보 발송"
+                                                               id="construction_info_pending_{{ order.id }}"
+                                                               {% if order.regional_construction_info_sent %}checked{% endif %}>
+                                                        <label class="form-check-label small" for="construction_info_pending_{{ order.id }}">
+                                                            5. 시공정보 발송
+                                                        </label>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge {% if order.construction_type == '하우드 시공' %}bg-info text-dark{% elif order.construction_type == '협력사 시공' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                                    {{ order.construction_type or '미지정' }}
+                                                </span>
+                                            </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date" 
+                                               value="{{ order.scheduled_date or '' }}" 
+                                               data-order-id="{{ order.id }}"
+                                               data-field="scheduled_date">
+                                    </td>
+                                    <td class="{% if order.shipping_scheduled_date == today %}emphasized-date{% endif %}">
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date {% if order.shipping_scheduled_date == today %}blinking-red-date{% elif order.shipping_scheduled_date == tomorrow %}blinking-yellow-date{% endif %}" 
+                                               value="{{ order.shipping_scheduled_date or '' }}" 
+                                               data-order-id="{{ order.id }}"
+                                               data-field="shipping_scheduled_date">
+                                    </td>
+                                            <td>
+                                                <a href="{{ url_for('order_edit.edit_order', order_id=order.id, return_to='regional_dashboard') }}" 
+                                                   class="btn btn-sm btn-outline-primary" title="수정">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                                <h5 class="text-muted">진행 중인 지방 주문이 없습니다!</h5>
+                                <p class="text-muted">모든 지방 주문이 완료되었습니다.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
