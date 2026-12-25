@@ -1,22 +1,20 @@
-"""주문 고치기 화면의 네이버 창과 실측 화면의 발송 띠에서 누르고 저장하는 일들.
+"""주문 고치기 화면의 네이버 창에서 누르고 저장하는 일들.
 
     python -X utf8 tools/qa/same_actions.py naver_dock --data naver_ingest …      부르는 법은 same_actions.py 맨 위
 """
 from __future__ import annotations
 
-from tools.qa.behave.naver_moves import say_no, send
+from tools.qa.behave.naver_moves import say_no
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 DOCK = "#erpNaverDockPane, #erpNaverDockDrawer"
-STRIP = ".erp-naver-dispatch"
 #: 칩이 글을 넣어 주는 주문 칸.
 ITEMS = ".erp-item-row"
 FAB = "#erpNaverDockFab"
 CHECK = "[data-naver-dock-check]"
 DONE = "[data-naver-dock-done]"
-MEASURE = "/erp/measurement"
-LOOK = Look(page="/edit/5", screen=Screen(whole=(DOCK, STRIP), texts=(DOCK, STRIP, ITEMS), history=True, storage="naver"),
+LOOK = Look(page="/edit/5", screen=Screen(whole=(DOCK,), texts=(DOCK, ITEMS), unseen=("class", "style", "hidden"), styled=True, history=True, storage="naver"),
             quiet=("/api/notices", "notif"), headers=True, rest=700)
 
 
@@ -104,35 +102,10 @@ def drawer(tab: Tab) -> None:
     tab.snap("줄의 빈 곳을 누름")
 
 
-def strip(tab: Tab) -> None:
-    """실측 화면의 띠를 펴서 물음에 아니오라고 한 뒤, 오늘 것을 모두 발송하고 실패한 집을 다시 보낸다."""
-    tab.go(MEASURE)
-    tab.click(f"{STRIP} > summary")
-    say_no(tab)
-    tab.click("[data-naver-bulk-dispatch-run]", name="물음에 아니오")
-    tab.new_page(MEASURE)
-    tab.snap("새 탭")
-    tab.click(f"{STRIP} > summary")
-    if tab.visible("[data-naver-dispatch-retry]").count():
-        send(tab, "[data-naver-dispatch-retry]")
-    send(tab, "[data-naver-bulk-dispatch-run]")
-
-
-def strip_fails(tab: Tab) -> None:
-    """발송을 보내지 못했을 때."""
-    refused = '{"success": false, "data": null, "error": "지금은 <b>보낼</b> 수 없습니다."}'
-    for status, body in ((409, refused), (500, "안 됨"), (0, "")):
-        tab.go(MEASURE, f"실측 {status}")
-        tab.click(f"{STRIP} > summary")
-        tab.answer("**/admin/naver-ingest/**", status, body)
-        send(tab, "[data-naver-bulk-dispatch-run]", f"보내지 못함 {status}")
-        tab.real_answer("**/admin/naver-ingest/**")
-
-
 RUNS = [
-    *(Run("admin", "pc", act) for act in (chips, fill_all, not_saved, assign, marks, strip_fails, strip)),
+    *(Run("admin", "pc", act) for act in (chips, fill_all, not_saved, assign, marks)),
     *(Run("admin", "tablet", act) for act in (drawer, chips)),
-    *(Run("cs_manager", "pc", act) for act in (marks, strip)),
+    Run("cs_manager", "pc", marks),
     Run("accounting", "pc", marks),
-    *(Run("admin", "phone", act) for act in (drawer, fill_all, phone_marks, strip)),
+    *(Run("admin", "phone", act) for act in (drawer, fill_all, phone_marks)),
 ]

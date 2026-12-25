@@ -42,7 +42,7 @@ PROFILE = AreaProfile(
         BehaveRun("send", "naver_act", ("empty_boxes", "reject_words", "order_steps", "money_back", "answers")),
         BehaveRun("tidy", "naver_act", ("attach", "many_at_once", "lone_orders", "old_payments")),
         BehaveRun("phone", "naver_act", ("phone_steps", "phone_money")),
-        BehaveRun("strip", "naver_dock", ("strip", "strip_fails"))),
+        BehaveRun("strip", "naver_strip", ("strip", "strip_fails"))),
     shots=(
         FIRST,
         Shot("create", "주문 만들기 창", (house(1), click("#wb-create"))),

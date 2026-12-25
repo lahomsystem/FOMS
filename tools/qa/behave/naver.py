@@ -10,7 +10,7 @@ from tools.qa.behave.naver_moves import CLOSE, DESK, DESK_LOOK, DESK_ROOT, HISTO
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
-LOOK = Look(page=DESK, screen=Screen(whole=(DESK_ROOT, WINDOWS), texts=(DESK_ROOT, WINDOWS), unseen=UNSEEN, history=True, storage="naver|wb"),
+LOOK = Look(page=DESK, screen=Screen(whole=(DESK_ROOT, WINDOWS), texts=(DESK_ROOT, WINDOWS), unseen=UNSEEN, styled=True, history=True, storage="naver|wb"),
             quiet=DESK_LOOK.quiet, headers=True, rest=700)
 FIND = "#wb-find"
 CHIPS = ".wb-chip"

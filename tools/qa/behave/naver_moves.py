@@ -16,8 +16,8 @@ CLOSE = ".modal.show [data-bs-dismiss=modal]"
 #: 보낸 일이 끝났는지 몇 초마다 묻는 주소. 묻는 횟수는 돌릴 때마다 다르다.
 WAITING = "/triage/fulfillment-state"
 #: 위쪽 메뉴의 높이를 재어 적어 둔 값. 글꼴이 다 뜨기 전에 쟀는지에 따라 1~2픽셀이 엇갈린다.
-UNSEEN = ("--wb-nav-h",)
-DESK_LOOK = Look(page=DESK, screen=Screen(whole=(DESK_ROOT, WINDOWS), texts=(DESK_ROOT, WINDOWS), unseen=UNSEEN, history=True, storage="naver|wb"),
+UNSEEN = ("--wb-nav-h", "class", "style", "hidden")
+DESK_LOOK = Look(page=DESK, screen=Screen(whole=(DESK_ROOT, WINDOWS), texts=(DESK_ROOT, WINDOWS), unseen=UNSEEN, styled=True, history=True, storage="naver|wb"),
                  quiet=("/api/notices", "notif"), headers=True, rest=700)
 
 
