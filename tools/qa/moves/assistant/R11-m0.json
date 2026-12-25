@@ -1093,37 +1093,6 @@
     "foms/api/cs_agent_send.py:cs_agent_status"
    ]
   },
-  "foms/areas/drawing_agent/routes/api.py": {
-   "about": "AI 도면팀원.",
-   "from": [
-    "foms/api/drawing_agent.py:logger",
-    "foms/api/drawing_agent.py:_NOTE_ID",
-    "foms/api/drawing_agent.py:_QID",
-    "foms/api/drawing_agent.py:_reply",
-    "foms/api/drawing_agent.py:_fail",
-    "foms/api/drawing_agent.py:_int_arg",
-    "foms/api/drawing_agent.py:api_drawing_agent_digest",
-    "foms/api/drawing_agent.py:api_drawing_agent_note_answer"
-   ]
-  },
-  "foms/areas/drawing_agent/queries/account.py": {
-   "about": "AI 도면팀원 시스템 계정.",
-   "from": [
-    "foms/services/drawing_agent_account.py:*"
-   ]
-  },
-  "foms/areas/drawing_agent/service/digest.py": {
-   "about": "AI 도면팀원 학습 요약.",
-   "from": [
-    "foms/services/drawing_agent_digest.py:*"
-   ]
-  },
-  "foms/areas/drawing_agent/service/notes.py": {
-   "about": "AI 도면팀원 주간 노트.",
-   "from": [
-    "foms/services/drawing_agent_notes.py:*"
-   ]
-  },
   "foms/areas/assistant/routes/panel_page.py": {
    "about": "AI 상담팀원 관리 패널 화면.",
    "from": [
@@ -1167,7 +1136,6 @@
   "cs_agent_fix_api_bp.route",
   "cs_agent_pc_bp.route",
   "cs_agent_send_api_bp.route",
-  "drawing_agent_bp.route",
   "cs_agent_admin_bp.route",
   "cs_agent_send_page_bp.route",
   "cs_draft_wam_bp.route"

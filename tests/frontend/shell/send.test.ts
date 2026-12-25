@@ -85,6 +85,12 @@ describe.each([['공용 저장 스크립트로', true], ['스크립트가 아직
     expect(await send('/api/x', POST)).toMatchObject({ ok: false, kind: 'error', status: 200, message: '이미 끝난 주문입니다' });
   });
 
+  it('까닭이 묶음으로 와도 그 안의 글을 꺼낸다', async () => {
+    serve(json({ success: false, error: { code: 'INTERNAL_ERROR', message: '잠시 후 다시 시도해 주세요.', request_id: 'x' } }, 500));
+
+    expect(await send('/api/x', POST)).toMatchObject({ ok: false, status: 500, message: '잠시 후 다시 시도해 주세요.' });
+  });
+
   it('JSON 이 아닌 답은 실패로 본다', async () => {
     serve(page(200));
 

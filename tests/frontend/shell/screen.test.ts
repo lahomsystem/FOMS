@@ -83,3 +83,21 @@ it.each([MAIN_SWAPPED, FRAGMENT_SWAPPED])('%s 때 화면이 없어졌으면 한 
   document.dispatchEvent(new Event(FRAGMENT_SWAPPED));
   expect(stops.map((stop) => stop.mock.calls.length)).toEqual([1, 1]);
 });
+
+it('한 화면이 목록을 못 받아도 부른 쪽에는 던지지 않고, 나머지는 끝까지 기다린다', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  onTestFinished(() => logged.mockRestore());
+  const broken = new Error('연결이 끊겼습니다');
+  let finish = (): void => undefined;
+  listen(showScreen(), vi.fn(async () => { throw broken; }));
+  listen(showScreen(), vi.fn(() => new Promise<void>((resolve) => { finish = resolve; })));
+  const done = vi.fn();
+
+  const announced = announceChange().then(done);
+  await new Promise((resolve) => { setTimeout(resolve); });
+  expect(done).not.toHaveBeenCalled();
+
+  finish();
+  await announced;
+  expect(logged.mock.calls[0]).toContain(broken);
+});

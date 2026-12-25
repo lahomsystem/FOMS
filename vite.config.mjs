@@ -10,9 +10,10 @@ const OUT_DIR = 'static/dist';
 // 무엇을 빌드할지는 frontend/<폴더>/entries.json 에 적는다. 구역마다 제 폴더만 고치면 되게 하려는 것이다.
 // 칸은 셋이고, 값은 { 내보내는 이름: 그 폴더에서부터 적은 소스 길 } 이다.
 // - shared: 어느 화면에서나 문서마다 한 번만 도는 스크립트. <script type="module"> 로 싣는다.
+//   함께 묶으면 같이 쓰는 코드가 이름에 해시가 붙은 조각 파일로 떨어지므로, 화면 스크립트처럼 하나씩 따로 묶는다.
 // - screens: 화면 조각에 들어 있어 화면을 열 때마다 다시 도는 스크립트. <script defer> 로 싣는다.
 //   브라우저는 주소가 같은 모듈을 한 번만 돌리므로 모듈로 내지 않고, 파일 하나에 다 담은 보통 스크립트(iife)로 낸다.
-//   여러 엔트리가 함께 쓰는 코드는 파일마다 따로 들어가서, 그 안의 변수는 서로 이어지지 않는다.
+// 스크립트는 여러 파일이 함께 쓰는 코드가 파일마다 따로 들어가서, 그 안의 변수는 서로 이어지지 않는다.
 // - styles: CSS. 이름에 .css 까지 적는다.
 const GROUPS = ['shared', 'screens', 'styles'];
 
@@ -64,14 +65,17 @@ function inputOf(list) {
   return Object.fromEntries(list.map(({ name, source }) => [name, source]));
 }
 
-/** 화면 스크립트 하나를 빌드하는 환경. iife 는 한 번에 엔트리 하나만 낼 수 있어 파일마다 따로 둔다. */
-function screenEnvironment({ name, source }) {
+// 적지 않으면 그림 같은 딸린 파일의 이름에 해시가 붙는다.
+const FILE_NAMES = { entryFileNames: '[name].js', assetFileNames: '[name][extname]' };
+
+/** 스크립트 하나만 빌드하는 환경. 다른 파일을 부르지 않고 파일 하나에 다 담는다. */
+function scriptEnvironment({ name, source }, output) {
   const environment = {
     consumer: 'client',
     build: {
       rolldownOptions: {
         input: { [name]: source },
-        output: { format: 'iife', strict: true, entryFileNames: '[name].js' },
+        output: { ...FILE_NAMES, ...output, codeSplitting: false },
       },
     },
   };
@@ -110,11 +114,14 @@ export default defineConfig({
     client: {
       build: {
         rolldownOptions: {
-          input: inputOf([...ENTRIES.shared, ...ENTRIES.styles]),
-          output: { entryFileNames: '[name].js', assetFileNames: '[name][extname]' },
+          input: inputOf(ENTRIES.styles),
+          output: FILE_NAMES,
         },
       },
     },
-    ...Object.fromEntries(ENTRIES.screens.map(screenEnvironment)),
+    ...Object.fromEntries([
+      ...ENTRIES.shared.map((entry) => scriptEnvironment(entry, { format: 'es' })),
+      ...ENTRIES.screens.map((entry) => scriptEnvironment(entry, { format: 'iife', strict: true })),
+    ]),
   },
 });

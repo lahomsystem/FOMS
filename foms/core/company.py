@@ -24,6 +24,8 @@ class Company:
             위에서부터 보아 처음 맞는 줄이 이기므로 차례가 곧 규칙이다.
         sliding_model_names: 제품명이 이 이름으로 시작하고 바로 숫자가 붙으면 슬라이딩으로 본다.
             소문자로, 빈칸 없이 적는다. 제품명을 그렇게 다듬어 견준다.
+        name: 회사 이름.
+        english_name: 회사의 영문 이름.
     """
 
     id: int
@@ -32,6 +34,8 @@ class Company:
     other_label: str
     series_rules: tuple[tuple[str, str, tuple[str, ...]], ...]
     sliding_model_names: tuple[str, ...]
+    name: str = ""
+    english_name: str = ""
 
 
 _FIRST_SERIES_RULES = (
@@ -61,6 +65,8 @@ _FIRST_SERIES_RULES = (
 _COMPANIES = {
     1: Company(
         id=1,
+        name="하우드",
+        english_name="HAUD",
         brand_keyword="라홈",
         brand_label="라홈",
         other_label="일반",

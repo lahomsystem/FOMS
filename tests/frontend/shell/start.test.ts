@@ -1,6 +1,7 @@
 /** 화면을 한 번만 띄우는 시작 함수. 옛 화면에는 없던 코드라 새 코드만 본다. */
 
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { offer } from '../../../frontend/shell/hub';
 import { startScreen } from '../../../frontend/shell/start';
 
 const SCREEN = '[data-test-screen]';
@@ -55,4 +56,45 @@ it('옛 스크립트가 남아 있는 탭이면 띄우지 않고 화면을 새�
   expect(reload).toHaveBeenCalledTimes(1);
   expect(start).not.toHaveBeenCalled();
   expect(root.dataset.started).toBeUndefined();
+});
+
+/** 새로 읽기를 막아 두고 몇 번 불렀는지 센다. */
+function watchReload() {
+  const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+  onTestFinished(() => {
+    reload.mockRestore();
+    Reflect.deleteProperty(window, OLD_SCRIPT);
+    Reflect.deleteProperty(window, 'fomsHub');
+  });
+  return reload;
+}
+
+const offerOldName = () => offer(OLD_SCRIPT, vi.fn(), { forOldScripts: true });
+
+it('새 코드가 옛 이름으로 내놓은 것은 옛 스크립트로 보지 않는다', () => {
+  const reload = watchReload();
+  const start = vi.fn(offerOldName);
+  offerOldName();
+  swapIn();
+  startScreen(SCREEN, OLD_SCRIPT, start);
+  swapIn();
+  startScreen(SCREEN, OLD_SCRIPT, start);
+
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(reload).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['먼저 돈', () => { Reflect.set(window, OLD_SCRIPT, {}); offerOldName(); offerOldName(); }],
+  ['나중에 돈', () => { offerOldName(); Reflect.set(window, OLD_SCRIPT, {}); }],
+])('옛 이름으로 내놓았어도 %s 옛 스크립트가 있으면 새로 읽는다', (_when, run) => {
+  const reload = watchReload();
+  run();
+  swapIn();
+  const start = vi.fn();
+
+  startScreen(SCREEN, OLD_SCRIPT, start);
+
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(start).not.toHaveBeenCalled();
 });
