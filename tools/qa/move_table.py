@@ -7,7 +7,9 @@ from pathlib import Path
 
 from tools.qa.code_tree import Tree
 
-KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators"}
+KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators", "assets", "loads"}
+#: 같은 표에 적지만 다른 도구가 읽는 새 파일. 템플릿과 CSS 는 move_template.py · move_css.py, 스크립트는 move_script.mjs 가 읽는다.
+OTHERS = (".html", ".css", ".ts", ".js", ".mjs")
 
 
 @dataclass(frozen=True)
@@ -60,8 +62,8 @@ def read_table(path: Path, old: Tree) -> Table:
     """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        wanted = [(new, line) for new, part in data["moves"].items() for line in part["from"]]
-        about = {new: part.get("about", "") for new, part in data["moves"].items()}
+        wanted = [(new, line) for new, part in data["moves"].items() if not new.endswith(OTHERS) for line in part["from"]]
+        about = {new: part.get("about", "") for new, part in data["moves"].items() if not new.endswith(OTHERS)}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
         raise TableError(f"표를 읽지 못했습니다: {err!r}") from err
     wrong = [f"모르는 칸: {name}" for name in data.keys() - KNOWN]
