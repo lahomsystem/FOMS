@@ -200,10 +200,10 @@ index 000000000..f94c194ae
 +}
 diff --git a/frontend/alerts/pc_bell.ts b/frontend/alerts/pc_bell.ts
 new file mode 100644
-index 000000000..a1137ee19
+index 000000000..d98bad158
 --- /dev/null
 +++ b/frontend/alerts/pc_bell.ts
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,152 @@
 +/** PC 화면 위쪽 종과 그 아래로 열리는 알림 목록. */
 +import { html, setHtml, type Html } from '../shell/html';
 +
@@ -282,11 +282,12 @@ index 000000000..a1137ee19
 +
 +const emptyHtml = (text: string): Html => html`<div class="notification-empty">${text}</div>`;
 +
-+/** 목록 자리에 넣을 것. 지금 보이는 목록을 그대로 두어야 하면 null 이다. */
-+async function fetchList(): Promise<Html | null> {
++/** 목록 자리에 넣을 것. 지금 보이는 목록을 그대로 두어야 하거나, 못 받았는데 알릴 자리가 없으면 null 이다. */
++async function fetchList(hasList: boolean): Promise<Html | null> {
 +  const res = await fetch('/erp/api/notifications?limit=20');
-+  if (!res.ok) return res.status === 429 ? emptyHtml('요청이 많아 잠시 후 다시 시도해 주세요.') : null;
-+  if (!(res.headers.get('content-type') || '').includes('application/json')) return emptyHtml('알림을 불러올 수 없습니다.');
++  const failed = (text: string): Html | null => (hasList ? emptyHtml(text) : null);
++  if (!res.ok) return res.status === 429 ? failed('요청이 많아 잠시 후 다시 시도해 주세요.') : null;
++  if (!(res.headers.get('content-type') || '').includes('application/json')) return failed('알림을 불러올 수 없습니다.');
 +  const data = await res.json() as { success?: boolean; notifications?: Notice[] | null };
 +  if (!data.success || !data.notifications?.length) return emptyHtml('알림이 없습니다.');
 +  return html`${data.notifications.map(itemHtml)}`;
@@ -295,7 +296,7 @@ index 000000000..a1137ee19
 +export async function loadNotifications(): Promise<void> {
 +  const list = document.getElementById('notification-list');
 +  try {
-+    const content = await fetchList();
++    const content = await fetchList(!!list);
 +    if (content) setHtml(list!, content);
 +  } catch (e) {
 +    console.error('Load notifications error:', e);
@@ -754,7 +755,7 @@ index 1512f6cf4..9c3778b61 100644
  "></span>
 diff --git a/tests/frontend/alerts/pc_bell.test.ts b/tests/frontend/alerts/pc_bell.test.ts
 new file mode 100644
-index 000000000..a082c9de2
+index 000000000..588115357
 --- /dev/null
 +++ b/tests/frontend/alerts/pc_bell.test.ts
 @@ -0,0 +1,141 @@
@@ -799,11 +800,11 @@ index 000000000..a082c9de2
 +    expect(listText()).toBe('알림을 불러올 수 없습니다.');
 +  });
 +
-+  it('목록 자리가 없는 화면에서는 기록만 남긴다', async () => {
++  it('목록 자리가 없는 화면에서는 받았을 때만 기록을 남긴다', async () => {
 +    const player = await same(PC_BELL, async (p) => {
 +      need(document, '#notification-list').remove();
-+      p.reply(LIST, list(NOTICE));
-+      await p.call('loadNotifications');
++      p.reply(LIST, list(NOTICE), answer({}, 429), () => new Response('아님'));
++      for (let i = 0; i < 3; i += 1) await p.call('loadNotifications');
 +    });
 +    expect(player.noted('오류 기록')).toEqual([['Load notifications error:', 'TypeError']]);
 +  });
@@ -901,10 +902,10 @@ index 000000000..a082c9de2
 +});
 diff --git a/tests/frontend/alerts/send.test.ts b/tests/frontend/alerts/send.test.ts
 new file mode 100644
-index 000000000..4d12f4a92
+index 000000000..4fa33a80b
 --- /dev/null
 +++ b/tests/frontend/alerts/send.test.ts
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,129 @@
 +/** 알림 보내기 화면: 옛 스크립트와 같은 요청을 보내고 같은 글을 보이는지 본다. */
 +import { describe, expect, it } from 'vitest';
 +import { need } from '../support/screen';
@@ -945,16 +946,17 @@ index 000000000..4d12f4a92
 +    expect(need<HTMLInputElement>(document, '#noti-title').value).toBe('');
 +  });
 +
-+  it('빠진 것이 있으면 하나씩 알리고 보내지 않는다', async () => {
++  it.each([
++    ['제목', 'tt-all', '', '제목을 입력해주세요.'],
++    ['팀', 'tt-team', '제목', '팀을 선택해주세요.'],
++    ['받을 사람', 'tt-user', '제목', '사용자를 선택해주세요.'],
++  ])('보낼 때 빠진 것을 알리고 보내지 않는다: %s', async (_what, target, title, words) => {
 +    const player = await same(SEND, async (p) => {
-+      await submit(p);
-+      value('noti-title', '제목');
-+      await pick(p, 'tt-team');
-+      await submit(p);
-+      await pick(p, 'tt-user');
++      value('noti-title', title);
++      await pick(p, target);
 +      await submit(p);
 +    });
-+    expect(player.noted('경고 창').flat()).toEqual(['제목을 입력해주세요.', '팀을 선택해주세요.', '사용자를 선택해주세요.']);
++    expect(player.noted('경고 창')).toEqual([[words]]);
 +    expect(sent(player)).toEqual([]);
 +  });
 +
@@ -1035,7 +1037,7 @@ index 000000000..4d12f4a92
 +});
 diff --git a/tests/frontend/alerts/send_bell_support.ts b/tests/frontend/alerts/send_bell_support.ts
 new file mode 100644
-index 000000000..cfdf93846
+index 000000000..25ccca410
 --- /dev/null
 +++ b/tests/frontend/alerts/send_bell_support.ts
 @@ -0,0 +1,155 @@
@@ -1070,7 +1072,7 @@ index 000000000..cfdf93846
 +const lines = (text: string): string => text.replace(/\r\n/g, '\n');
 +/** 화면이 바로 싣는 스크립트처럼 돌린다. 함수 선언이 `window` 에 걸린다. */
 +const runInPage = (text: string): void => { (0, eval)(lines(text)); };
-+const bodyOf = (template: string): string => plainHtml(template).replace(SCRIPT, '').replace(/<!--[\s\S]*?-->/g, '');
++const bodyOf = (template: string): string => plainHtml(template).replace(SCRIPT, '').replace(/<!--[\s\S]*?-->/g, '').trim();
 +const inlineScript = lines(oldSendPage).match(/<script>\n([\s\S]*?)<\/script>/)![1]!;
 +
 +export const SEND: Screen = {
@@ -1193,6 +1195,82 @@ index 000000000..cfdf93846
 +  const now = await play(screen.now, script, before);
 +  expect(now.log).toEqual(old.log);
 +  return now;
++}
+diff --git a/tools/qa/moves/notices/R8-a4-send.by_hand.json b/tools/qa/moves/notices/R8-a4-send.by_hand.json
+new file mode 100644
+index 000000000..7a6e1a44d
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a4-send.by_hand.json
+@@ -0,0 +1,70 @@
++{
++  "templates/admin/notifications_send.html#1:loadUsers": {
++    "why": "고르는 칸 한 줄 만들기를 userOption 으로 뗐다.",
++    "test": "tests/frontend/alerts/send.test.ts::못 받으면 다시 고를 때 또 묻는다"
++  },
++  "templates/admin/notifications_send.html#1:@123": {
++    "why": "한 줄이던 함수에 onTargetChange 라는 이름을 붙였다.",
++    "test": "tests/frontend/alerts/send.test.ts::한 번 받으면 다시 묻지 않는다"
++  },
++  "templates/admin/notifications_send.html#1:@154": {
++    "why": "50줄이 넘어 칸 읽기는 readForm, 빠진 것 찾기는 missing, 답 보이기는 showAnswer · showResult 로 나눴다. 글자를 막는 일은 셸의 html 이 한다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
++  "static/js/admin/push-subscription-status.js:showMessage": {
++    "why": "replaceChildren 대신 비우고 붙인다.",
++    "test": "tests/frontend/alerts/send.test.ts::새로고침을 누르면 다시 받고, 없거나 못 받으면 글로 알린다"
++  },
++  "static/js/admin/push-subscription-status.js:buildTable": {
++    "why": "표의 줄과 칸을 insertRow · insertCell 로 만든다.",
++    "test": "tests/frontend/alerts/send.test.ts::직원마다 한 줄씩 그리고, 못 받는 사람은 색으로 알린다"
++  },
++  "static/js/admin/push-subscription-status.js:load": {
++    "why": "이름을 loadStatus 로 바꾸고, 답을 받아 읽는 일을 fetchRows 로 뗐다. replaceChildren 대신 비우고 붙인다.",
++    "test": "tests/frontend/alerts/send.test.ts::새로고침을 누르면 다시 받고, 없거나 못 받으면 글로 알린다"
++  },
++  "static/js/admin/push-subscription-status.js:@101": {
++    "why": "onReloadClick 이라는 이름을 붙이고 loadStatus 를 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::새로고침을 누르면 다시 받고, 없거나 못 받으면 글로 알린다"
++  },
++  "static/js/orders/dashboard-notifications.js:renderNotificationBadge": {
++    "why": "99 를 넘는지 보는 식을 짧게 썼다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::문서를 다 읽으면 안 읽은 수를 듣고, 99 가 넘으면 99+ 로 보인다"
++  },
++  "static/js/orders/dashboard-notifications.js:loadNotificationBadge": {
++    "why": "도우미가 있는지 보는 줄을 하나로 줄였다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::배지 도우미가 없으면 아무 일도 하지 않는다"
++  },
++  "static/js/orders/dashboard-notifications.js:loadNotifications": {
++    "why": "받아 읽기는 fetchList, 한 줄 그리기는 itemHtml, 받는 곳은 targetText 로 나눴다. 글자를 막는 일은 셸의 html 이 한다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::알림마다 제목 · 글 · 때 · 받는 곳을 그린다"
++  },
++  "static/js/orders/dashboard-notifications.js:toggleNotificationPanel": {
++    "why": "열렸는지를 전역 변수 대신 window 에 바로 적는다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::열 때만 목록을 받고, 바깥을 누르면 닫힌다"
++  },
++  "static/js/orders/dashboard-notifications.js:handleNotificationClick": {
++    "why": "기다리지 않는 부름에 void 를 붙였다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::알림을 누르면 읽음을 남기고 서버가 정한 곳이나 여는 주소로 간다"
++  },
++  "static/js/orders/dashboard-notifications.js:markAllNotificationsRead": {
++    "why": "안 됐을 때 먼저 끝내도록 순서를 바꿨다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::모두 읽음은 잘됐을 때만 배지와 목록을 다시 받는다"
++  },
++  "static/js/orders/dashboard-notifications.js:formatNotificationTime": {
++    "why": "날짜를 두 번 만들던 것을 한 식으로 줄였다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::알림마다 제목 · 글 · 때 · 받는 곳을 그린다"
++  },
++  "static/js/orders/dashboard-notifications.js:@55": {
++    "why": "onItemClick 이라는 이름을 붙이고, 누를 때 window 에서 이름을 찾아 부른다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::다른 화면이 같은 이름을 나중에 걸면 그쪽을 부른다"
++  },
++  "static/js/orders/dashboard-notifications.js:@121": {
++    "why": "subscribeBadge 라는 이름을 붙이고 묻는 줄을 줄였다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::문서를 다 읽으면 안 읽은 수를 듣고, 99 가 넘으면 99+ 로 보인다"
++  },
++  "static/js/orders/dashboard-notifications.js:@129": {
++    "why": "onOutsideClick 이라는 이름을 붙이고, 닫을 때 window 에서 이름을 찾아 부른다.",
++    "test": "tests/frontend/alerts/pc_bell.test.ts::종 단추나 목록이 없는 화면에서도 멈추지 않는다"
++  }
 +}
 diff --git a/tools/qa/moves/notices/R8-a4-send.json b/tools/qa/moves/notices/R8-a4-send.json
 new file mode 100644
