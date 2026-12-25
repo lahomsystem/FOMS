@@ -147,7 +147,8 @@ def test_partner_heic_photo_is_saved_as_jpeg_and_broken_heic_is_refused(app, wor
     assert Image.open(io.BytesIO(heic_to_jpeg(buf.getvalue()))).size == (64, 48)
     # 협력사 화면은 우리 직원 화면과 같은 사진 줄이기(compressImageFile)를 싣는다
     page = client.get("/partner/orders/new").get_data(as_text=True)
-    assert "js/runtime/upload-progress.js" in page and "js/partner/partner-upload-shrink.js" in page
+    assert "js/runtime/upload-progress.js" in page
+    assert "dist/partner-portal-new-order.js" in page or "js/partner/partner-upload-shrink.js" in page
 
 
 def test_partner_cannot_upload_to_other_or_started_orders(app, world, fake_storage):
@@ -276,7 +277,7 @@ def test_staff_list_marks_partner_orders_only(app, world):
 
 
 def test_admin_counts_skip_deleted(app, world):
-    from foms.services.partners.orgs import list_partner_orgs_with_users
+    from tests.support.partner_admin_paths import list_partner_orgs_with_users
 
     keep = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     gone = _create(app, world["partner_a"]).get_json()["data"]["order_id"]

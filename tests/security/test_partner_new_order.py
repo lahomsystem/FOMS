@@ -10,7 +10,6 @@ import re
 
 import pytest
 
-import foms.web.partner as partner_web
 from db import db_session
 from models import User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
@@ -19,6 +18,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _to_confirm,
     world,
 )
+from tests.support.partner_portal_paths import ORDER_PHOTO_SCRIPT, patch_target
 
 _NAMES = re.compile(r"data-pp-product-names='([^']*)'")
 _CATALOG = [
@@ -32,7 +32,7 @@ _CATALOG = [
 
 @pytest.fixture
 def catalog(monkeypatch):
-    monkeypatch.setattr(partner_web, "load_products", lambda: list(_CATALOG))
+    monkeypatch.setattr(*patch_target("load_products"), lambda: list(_CATALOG))
 
 
 def _html(app, user_id, path) -> str:
@@ -73,7 +73,7 @@ def test_product_list_carries_names_only(app, world, catalog):
 
 
 def test_no_catalog_means_plain_name_field(app, world, monkeypatch):
-    monkeypatch.setattr(partner_web, "load_products", lambda: [])
+    monkeypatch.setattr(*patch_target("load_products"), lambda: [])
     html = _html(app, world["partner_a"], "/partner/orders/new")
     assert "data-pp-product-pick" not in html and "data-pp-product-names" not in html
     assert "erp-spec-picker.js" not in html
@@ -143,12 +143,12 @@ def test_photo_zones_on_new_order_and_editable_order(app, world, catalog):
     assert 'data-pp-photo-album accept="image/*,video/*,application/x-foms-gallery"' in template
     assert "data-pp-photo-album" not in draft
     assert 'name="photos"' not in html and 'name="drafts"' not in html  # 옛 파일 칸은 걷었다
-    assert "js/partner/partner-photo-stage.js" in html
+    assert "dist/partner-portal-new-order.js" in html or "js/partner/partner-photo-stage.js" in html
 
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     editable = _html(app, world["partner_a"], f"/partner/orders/{order_id}")
     assert editable.count('data-pp-photo-zone="item"') == 2  # 서버가 그린 카드 1 + 새 항목 틀 1
-    assert "js/partner/partner-photo-stage.js" in editable
+    assert ORDER_PHOTO_SCRIPT in editable
     _to_confirm(order_id)
     locked = _html(app, world["partner_a"], f"/partner/orders/{order_id}")
     assert "data-pp-photo-zone" not in locked and "partner-photo-stage.js" not in locked

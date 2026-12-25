@@ -302,6 +302,6 @@ def test_cs_case_vectors_are_backfill_only_off_by_default_and_skip_leaks(vec):
     from tools.cron import brain_embed
     with embedder_source(fake_embedder(TABLE)):
         assert "cs_case" not in brain_embed.run(apply=False, session=db_session, now=NOW_KST)  # 밤 단계는 상담 사례를 안 다룸
-    from foms.services.cs_agent import case_material
+    from tests.support.assistant_paths import case_material
     assert "embeddings" not in Path(case_material.__file__).read_text(encoding="utf-8")  # 상담 초안 사례 고르기는 그대로
     assert DEFAULTS[CASE_FIELD] is False

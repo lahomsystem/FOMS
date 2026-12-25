@@ -17,6 +17,7 @@ from flask import g
 from foms.services.foms_split_view import build_split_side_items, resolve_tablet_rail_active_id
 from tests.domains.test_auth_finance import _make_user
 from tests.security.test_freelancer_own_order_rights import _client, _freelancer, _link, _order
+from tests.support import commission_paths
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -74,7 +75,7 @@ def test_blocked_settings_api_is_not_called_by_freelancer_boards():
 
 
 def test_my_commission_white_boxes_fix_text_color():
-    css = _read("static/css/contexts/sales_commission/my-commission.css")
+    css = _read(f"static/{commission_paths.MY_STYLE}").replace("\n", "")
     for selector in (".foms-mc__total{", ".foms-mc__list{", ".foms-mc__recent-list{"):
         rule = css[css.index(selector):css.index("}", css.index(selector))]
         assert "background:#fff" in rule and "color:#1f2937" in rule, selector

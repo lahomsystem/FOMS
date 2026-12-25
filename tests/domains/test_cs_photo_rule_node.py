@@ -17,11 +17,9 @@ from sqlalchemy import func, select
 from db import db_session
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.constants import CS_TYPES, TYPE_LAYERS
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import photo_rule_node as prn
-from foms.services.cs_agent.brain_photos import PHOTO_RULE, with_rule
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
-from foms.services.cs_agent.ontology import with_ontology
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, brain_prompt as bp, PHOTO_RULE, photo_rule_node as prn, with_ontology, with_rule,
+)
 from foms.services.brain.apply import apply_change
 from foms.services.brain.store import current_object
 from tests.support.brain_support import NOW, create, person

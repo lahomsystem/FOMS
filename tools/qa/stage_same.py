@@ -33,7 +33,7 @@ from tools.qa.behave.tab import MISSED, SCENE  # noqa: E402
 from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.fixture_browser import AreaSwitch, carry_cookies, still_page  # noqa: E402
 from tools.qa.page_steps import Step, perform  # noqa: E402
-from tools.qa.page_text import read  # noqa: E402
+from tools.qa.page_text import read, shows  # noqa: E402
 
 BASE = "https://lahom-dev.up.railway.app"
 SECRET = Path.home() / ".claude/projects/c--DEV-FOMS/secrets/claude_master.json"
@@ -150,10 +150,11 @@ def compare_api(stage: Stage, turn: Turn, profile: AreaProfile, folder: Path) ->
 
 @dataclass(frozen=True)
 class Walked:
-    """화면 하나를 처음부터 끝까지 눌러 보고 적은 것."""
+    """화면 하나를 처음부터 끝까지 눌러 보고 적은 것. `blank` 는 본문을 하나도 못 적은 장면이다."""
 
     lines: list[str]
     missed: list[str]
+    blank: list[str]
 
 
 def open_page(browser: Any, stage: Stage, size: str, clock: str, troubles: list[str]) -> Any:
@@ -174,12 +175,16 @@ def walk(page: Any, profile: AreaProfile, steps: list[Step], troubles: list[str]
     """화면을 열고 차례로 누르며 적는다."""
     lines: list[str] = []
     missed: list[str] = []
+    blank: list[str] = []
 
     def snap(name: str) -> None:
         page.wait_for_timeout(1500)
         if any(one.startswith("실패 429 ") for one in troubles):
             raise TooMany
-        lines.extend([SCENE + name, *read(page, profile.screen(), BASE), *sorted(troubles)])
+        written = read(page, profile.screen(), BASE)
+        if not shows(written):
+            blank.append(name)
+        lines.extend([SCENE + name, *written, *sorted(troubles)])
         troubles.clear()
 
     page.goto(BASE + profile.page, wait_until="load")
@@ -193,7 +198,7 @@ def walk(page: Any, profile: AreaProfile, steps: list[Step], troubles: list[str]
             missed.append(f"{n} {step.name}")
         else:
             snap(f"{n} {step.name}")
-    return Walked(lines, missed)
+    return Walked(lines, missed, blank)
 
 
 def compare_screen(pw: Any, stage: Stage, turn: Turn, profile: AreaProfile, size: str, folder: Path) -> bool:
@@ -216,9 +221,11 @@ def compare_screen(pw: Any, stage: Stage, turn: Turn, profile: AreaProfile, size
     for side, walked in (("옛 화면", old), ("새 화면", new)):
         for one in walked.missed:
             print(f"      {side}에서 못 한 것: {one}", flush=True)
+        for one in walked.blank:
+            print(f"      {side}에서 본문을 못 찾은 장면(표의 root 를 본다): {one}", flush=True)
     for row in rows[:6]:
         print("     ", outline(row), flush=True)
-    return bool(rows)
+    return bool(rows or old.blank or new.blank)
 
 
 def outside_repository(text: str) -> Path:
@@ -249,7 +256,10 @@ def run(area: str, what: str, sizes: list[str], folder: Path) -> int:
 
     profile, bad = profile_of(area), 0
     stage = Stage()
-    switch = AreaSwitch(stage, area, profile.page, profile.new_mark)
+    if profile.stage_enter:
+        profile.stage_enter(stage)
+    boss = Stage() if profile.stage_enter else stage
+    switch = AreaSwitch(boss, area, profile.page, profile.new_mark, viewer=stage)
 
     def turn(mode: str) -> None:
         switch.turn(mode, rest=lambda seconds: time.sleep(seconds + SLOWER))

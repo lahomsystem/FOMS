@@ -15,7 +15,6 @@ from sqlalchemy.orm.attributes import flag_modified
 import foms.services.orders.dashboard_control_tower as tower
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.partners.construction_calendar import partner_construction_calendar
 from models import Order, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
@@ -24,6 +23,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     world,
 )
 from tests.support.order_sd_patch import confirm_construction as _confirm
+from tests.support.partner_portal_paths import partner_construction_calendar
 
 _TODAY = datetime.date(2026, 11, 1)
 

@@ -1,0 +1,90 @@
+{
+  "foms/services/sales_commission/read_model.py:commission_rows": {
+    "why": "줄 거르기를 함수로 나눴다",
+    "test": "tests/domains/test_commission_money_same.py::test_month_rows_same"
+  },
+  "foms/api/sales_commission.py:api_list_rows": {
+    "why": "권한과 달 확인을 함께 쓴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/sales_commission.py:api_save_input": {
+    "why": "저장 단계를 함수로 나눴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_cost_saving_same"
+  },
+  "foms/api/sales_commission.py:api_list_closings": {
+    "why": "권한과 달 확인을 함께 쓴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/sales_commission.py:api_preview_closing": {
+    "why": "권한과 달 확인을 함께 쓴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/sales_commission.py:api_export_csv": {
+    "why": "권한과 달 확인을 함께 쓴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_accounting_addresses_same"
+  },
+  "foms/web/sales_commission.py:my_commission": {
+    "why": "화면 자료 만들기를 서비스로 옮기고 링크 만드는 함수를 넘긴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_my_page_same"
+  },
+  "foms/web/sales_commission.py:_detail_view": {
+    "why": "주문 링크를 부르는 쪽이 넘긴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_order_detail_same"
+  },
+  "foms/web/sales_commission.py:_row_view": {
+    "why": "화면 자료 만들기를 서비스로 옮기고 링크 만드는 함수를 넘긴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_my_page_same"
+  },
+  "foms/web/sales_commission.py:_line_view": {
+    "why": "화면 자료 만들기를 서비스로 옮기고 링크 만드는 함수를 넘긴다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_my_page_same"
+  },
+  "foms/api/admin/sales_freelancers.py:_SAVE_FAILED": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:_ok": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:_fail": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:_reader": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:_admin": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:api_list_freelancers": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:api_save_freelancer": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:api_add_rate": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/sales_commission.py:_accounting_user": {
+    "why": "로그인 확인을 signed_in_user 로 뺐다",
+    "test": "tests/domains/test_commission_addresses_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/admin/sales_freelancers.py:_user": {
+    "why": "답 꼴과 회계 확인을 수수료 주소가 함께 쓰는 access 의 같은 함수로 부른다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/api/admin/sales_freelancers.py:_state": {
+    "why": "읽는 일은 queries 로, 한 사람 줄은 함수로 나눴다",
+    "test": "tests/domains/test_sales_freelancer_settings.py::test_admin_post_save_and_rate_with_audit_and_409"
+  },
+  "foms/web/admin/sales_freelancers.py:sales_freelancers": {
+    "why": "그리는 템플릿 이름이 새 화면으로 바뀌었다",
+    "test": "tests/domains/test_sales_freelancer_settings.py"
+  }
+}

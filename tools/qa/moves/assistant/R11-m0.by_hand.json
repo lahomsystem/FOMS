@@ -1,0 +1,1058 @@
+{
+ "foms/api/admin/cs_agent.py:_PREFIX": {
+  "why": "주소는 구역 스위치가 옛 주소에 새 함수를 달아 정하므로 새 코드에는 주소 앞부분이 없다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/admin/cs_agent.py:cs_agent_calculator_check": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_panel_saves_answer_500"
+ },
+ "foms/api/admin/cs_agent.py:cs_agent_switch_draft": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_panel_saves_answer_500"
+ },
+ "foms/api/admin/cs_agent.py:cs_agent_switch_loop": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_panel_saves_answer_500"
+ },
+ "foms/api/ai_staff.py:_release_queued": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_releasing_a_queued_run_only_rolls_back"
+ },
+ "foms/api/ai_staff.py:ai_staff_evals_fix_set": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_staff_saves_answer_500"
+ },
+ "foms/api/ai_staff.py:ai_staff_evals_grow_save": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_staff_saves_answer_500"
+ },
+ "foms/api/ai_staff.py:ai_staff_evals_mark_save": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_staff_saves_answer_500"
+ },
+ "foms/api/ai_staff.py:ai_staff_evals_run": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_staff_saves_answer_500"
+ },
+ "foms/api/ai_staff.py:ai_staff_evals_settings": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_staff_saves_answer_500"
+ },
+ "foms/api/ai_staff.py:ai_staff_levels": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_staff_saves_answer_500"
+ },
+ "foms/api/cs_agent_edit_detail.py:_PREFIX": {
+  "why": "주소는 구역 스위치가 옛 주소에 새 함수를 달아 정하므로 새 코드에는 주소 앞부분이 없다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_edit_detail.py:_fail": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_edit_detail.py:_no_store": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_edit_detail.py:_reply": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_edit_detail.py:_user": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_fix_proposals.py:_PREFIX": {
+  "why": "주소는 구역 스위치가 옛 주소에 새 함수를 달아 정하므로 새 코드에는 주소 앞부분이 없다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_fix_proposals.py:cs_agent_fix_decide": {
+  "why": "설정 줄을 처음 만드는 순간이 겹치면 바탕의 설정 문은 DB 오류가 아니라 설정 충돌을 내므로 둘 다 받아 옛것과 같은 500 답을 준다",
+  "test": "tests/areas/ai_staff/test_first_save_clash.py::test_fix_decision_answers_500"
+ },
+ "foms/api/cs_agent_pc.py:cs_agent_pc_switch": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_routes.py::test_the_pc_switch_reads_the_key_the_same_way"
+ },
+ "foms/api/cs_agent_send.py:_PREFIX": {
+  "why": "주소는 구역 스위치가 옛 주소에 새 함수를 달아 정하므로 새 코드에는 주소 앞부분이 없다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_send.py:_fail": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_send.py:_no_store": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_send.py:_reply": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ },
+ "foms/api/cs_agent_send.py:_user": {
+  "why": "보내기 화면 주소들이 같은 도움 함수를 두 벌 갖고 있어 새 코드에서는 routes/answers.py 한 곳으로 모았다",
+  "test": "tests/areas/assistant/test_routes.py::test_services_get_the_same_values"
+ },
+ "foms/services/ai_staff/ask_eval.py:read_ask_eval": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_screen_fix2.py::test_ask_eval_script_records_the_last_score"
+ },
+ "foms/services/ai_staff/ask_eval.py:record_ask_eval": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_screen_fix2.py::test_ask_eval_keeps_only_numbers_and_shows_on_the_ask_screen"
+ },
+ "foms/services/ai_staff/evals.py:_locked": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals.py:_put": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 찾거나 만드는 일은 바탕이 하므로 이 함수는 없어졌다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals.py:_runs_of": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals.py:_where": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 ai_brands() 로 묻는다. 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals.py:add_run": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals.py:claim_run": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals.py:enqueue_run": {
+  "why": "작업 줄을 바탕의 foms.core.jobs 로 부른다. 그 함수가 옛 작업 줄을 그대로 돌려준다",
+  "test": "tests/areas/ai_staff/test_evals_run_same.py::test_putting_a_run_in_the_queue_is_the_same"
+ },
+ "foms/services/ai_staff/evals.py:latest_results": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals.py:save_eval_settings": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_excluded.py::test_saving_settings_again_keeps_the_excluded_list_and_include_brings_it_back"
+ },
+ "foms/services/ai_staff/evals.py:update_run": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals_cq.py:read_tags": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_cq.py::test_latest_scored_judge2_run_only"
+ },
+ "foms/services/ai_staff/evals_grow.py:_close_day": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:_doc": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:_pool_row": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:_record": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:_set_added": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:_step": {
+  "why": "한 걸음을 함수로 나눴다",
+  "test": "tests/areas/ai_staff/test_evals_grow_same.py::test_the_step_is_the_same_in_both_places"
+ },
+ "foms/services/ai_staff/evals_grow.py:_store": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:approve": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:read_pool": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_grow.py:reject": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_reject_keeps_the_id_so_it_is_not_found_again"
+ },
+ "foms/services/ai_staff/evals_grow.py:remove_added": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_remove_added_takes_it_out_and_remembers"
+ },
+ "foms/services/ai_staff/evals_repeat.py:_change_excluded": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_excluded.py::test_saving_settings_again_keeps_the_excluded_list_and_include_brings_it_back"
+ },
+ "foms/services/ai_staff/evals_repeat.py:fix_set": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_ai_staff_eval_excluded.py::test_saving_settings_again_keeps_the_excluded_list_and_include_brings_it_back"
+ },
+ "foms/services/ai_staff/evals_restart.py:give_up": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals_restart.py:sweep_for_restart": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/ai_staff/evals_resume.py:_SERVICES": {
+  "why": "새 폴더의 코드를 읽어 세도록 셈할 폴더 목록으로 바꿨다",
+  "test": "tests/areas/ai_staff/test_evals_run_same.py::test_the_code_key_reads_the_new_folders"
+ },
+ "foms/services/ai_staff/evals_resume.py:source_hash": {
+  "why": "새 폴더의 코드를 읽어 센다. 코드가 바뀌면 열쇠가 바뀌는 것은 같다",
+  "test": "tests/areas/ai_staff/test_evals_run_same.py::test_the_code_key_changes_with_the_code"
+ },
+ "foms/services/ai_staff/evals_run.py:_draft": {
+  "why": "초안 하나를 만드는 단계를 함수로 나눴다",
+  "test": "tests/areas/ai_staff/test_evals_run_same.py::test_one_draft_is_the_same_in_both_places"
+ },
+ "foms/services/ai_staff/evals_run.py:_prepare": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 ai_brands() 로 묻는다. 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/ai_staff/evals_settings.py:EvalError": {
+  "why": "같은 몸(코드 확인 · 안내 글)을 refusal.Refusal 로 모아 물려받는다.",
+  "test": "tests/areas/ai_staff/test_refusal_same.py::test_every_refusal_reads_the_same"
+ },
+ "foms/services/ai_staff/evals_settings.py:read_eval_settings": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_excluded.py::test_saving_settings_again_keeps_the_excluded_list_and_include_brings_it_back"
+ },
+ "foms/services/ai_staff/instructions.py:_cs_sections": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 ai_brands() 로 묻는다. 값은 같다",
+  "test": "tests/domains/test_cs_general_rule_answer.py::test_the_instruction_view_follows_the_draft_path"
+ },
+ "foms/services/ai_staff/levels.py:LevelError": {
+  "why": "같은 몸(코드 확인 · 안내 글)을 refusal.Refusal 로 모아 물려받는다.",
+  "test": "tests/areas/ai_staff/test_refusal_same.py::test_every_refusal_reads_the_same"
+ },
+ "foms/services/ai_staff/levels.py:_row": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 찾거나 만드는 일은 바탕이 하므로 이 함수는 없어졌다",
+  "test": "tests/domains/test_ai_staff_api.py::test_save_levels_round_trip_and_errors"
+ },
+ "foms/services/ai_staff/levels.py:levels_version": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_api.py::test_save_levels_round_trip_and_errors"
+ },
+ "foms/services/ai_staff/levels.py:levels_view": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_ai_staff_api.py::test_save_levels_round_trip_and_errors"
+ },
+ "foms/services/ai_staff/levels.py:save_levels": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 바뀐 것이 있을 때만 판 번호가 오른다",
+  "test": "tests/domains/test_ai_staff_api.py::test_save_levels_round_trip_and_errors"
+ },
+ "foms/services/ai_staff/registry.py:_stored": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_api.py::test_save_levels_round_trip_and_errors"
+ },
+ "foms/services/cs_agent/brain.py:SDK_BODY_LOGGERS": {
+  "why": "같은 목록을 바탕(foms.core.ai)이 갖는다",
+  "test": "tests/domains/test_cs_brain_guard.py::test_a_timeout_keeps_its_worst_case_reservation_and_is_never_resent"
+ },
+ "foms/services/cs_agent/brain.py:_NEVER_SENT": {
+  "why": "같은 오류 묶음을 바탕(foms.core.ai)이 갖는다",
+  "test": "tests/domains/test_core_ai.py::test_worker_uses_the_sdk_default_connection"
+ },
+ "foms/services/cs_agent/brain.py:__all__": {
+  "why": "바탕으로 옮겨 간 이름을 뺐다. 남은 이름은 같다",
+  "test": "tests/domains/test_cs_brain_gevent_client.py::test_worker_process_keeps_the_sdk_default_client"
+ },
+ "foms/services/cs_agent/brain.py:_body_logging_on": {
+  "why": "같은 함수를 바탕(foms.core.ai)이 갖는다",
+  "test": "tests/domains/test_cs_brain_guard.py::test_a_timeout_keeps_its_worst_case_reservation_and_is_never_resent"
+ },
+ "foms/services/cs_agent/brain.py:_check_environment": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_the_key_check_is_the_same"
+ },
+ "foms/services/cs_agent/brain.py:_check_material": {
+  "why": "브랜드 목록을 ai_brands() 로, 본문 기록이 켜졌는지는 바탕의 함수로 묻는다",
+  "test": "tests/domains/test_cs_brain_guard.py::test_a_timeout_keeps_its_worst_case_reservation_and_is_never_resent"
+ },
+ "foms/services/cs_agent/brain.py:_default_client": {
+  "why": "AI 연결을 바탕의 new_client 로 만든다. 열쇠가 없을 때 내는 오류는 같다",
+  "test": "tests/domains/test_cs_brain_gevent_client.py::test_worker_process_keeps_the_sdk_default_client"
+ },
+ "foms/services/cs_agent/brain.py:_gevent_ssl": {
+  "why": "같은 함수를 바탕(foms.core.ai)이 갖는다",
+  "test": "tests/domains/test_cs_brain_gevent_client.py::test_worker_process_keeps_the_sdk_default_client"
+ },
+ "foms/services/cs_agent/brain.py:_send": {
+  "why": "한 함수가 하던 보내기 · 돈 적기 · 옛 모델로 다시 묻기를 함수로 나눴다",
+  "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_sending_asks_and_pays_in_the_same_order"
+ },
+ "foms/services/cs_agent/brain_prompt.py:ENABLED_BRANDS": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 ai_brands() 로 바꿨다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_brands_are_the_same"
+ },
+ "foms/services/cs_agent/brain_prompt.py:__all__": {
+  "why": "바탕으로 옮겨 간 이름을 뺐다. 남은 이름은 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_brands_are_the_same"
+ },
+ "foms/services/cs_agent/brain_prompt.py:instructions": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 ai_brands() 로 묻는다. 값은 같다",
+  "test": "tests/areas/ai_staff/test_eval_job_same.py::test_old_and_new_job_do_the_same"
+ },
+ "foms/services/cs_agent/brain_spend.py:_locked_row": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 없으면 만들고 잠그는 차례는 같다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/brain_spend.py:_put": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/brain_spend.py:_read_locked": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/brain_spend.py:daily_cap_usd": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_the_daily_cap_is_read_the_same"
+ },
+ "foms/services/cs_agent/brain_spend.py:reserve_spend": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/brain_spend.py:settle_spend": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/brain_spend.py:spent_today": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/brain_spend.py:today_spend": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_emergency_stop_round_trip_records_who_and_when"
+ },
+ "foms/services/cs_agent/case_material.py:_pg_cases": {
+  "why": "같은 SQL 문장을 queries/similar_cases.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_similar_case_search_prepares_with_the_same_sql"
+ },
+ "foms/services/cs_agent/case_material.py:warn_if_trgm_blind": {
+  "why": "같은 SQL 문장을 queries/similar_cases.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_similar_case_search_prepares_with_the_same_sql"
+ },
+ "foms/services/cs_agent/channel_read.py:OpenApiReader": {
+  "why": "상담 목록을 쪽마다 읽는 함수를 나눴다",
+  "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_chat_list_reads_the_same_pages"
+ },
+ "foms/services/cs_agent/checks.py:check_draft": {
+  "why": "검사마다 함수 하나로 나누고 같은 차례로 부른다",
+  "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_draft_check_finds_the_same_problems"
+ },
+ "foms/services/cs_agent/drafting.py:_draft_turn": {
+  "why": "초안 하나를 만드는 단계를 함수로 나눴다",
+  "test": "tests/areas/assistant/test_split_p4_drafting.py::test_every_branch_does_the_same_things_in_the_same_order"
+ },
+ "foms/services/cs_agent/drafting.py:run_drafting": {
+  "why": "상담 하나를 처리하는 부분을 함수로 떼었다",
+  "test": "tests/areas/assistant/test_split_p4_drafting.py::test_every_branch_does_the_same_things_in_the_same_order"
+ },
+ "foms/services/cs_agent/edit_detail.py:_audit": {
+  "why": "감사 줄을 남기고 커밋하는 부분을 turn_audit.py 의 save_turn_audit 로 모았다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_the_audit_row_is_the_same_and_its_failure_keeps_the_result"
+ },
+ "foms/services/cs_agent/edit_detail.py:add_photo": {
+  "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
+  "test": "tests/domains/test_cs_edit_detail.py::test_photos_follow_their_switch"
+ },
+ "foms/services/cs_agent/edit_detail.py:delete_photo": {
+  "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
+  "test": "tests/domains/test_cs_edit_detail.py::test_photos_follow_their_switch"
+ },
+ "foms/services/cs_agent/edit_detail.py:photo_for_view": {
+  "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
+  "test": "tests/domains/test_cs_edit_detail.py::test_photos_follow_their_switch"
+ },
+ "foms/services/cs_agent/edit_detail.py:switches": {
+  "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
+  "test": "tests/domains/test_cs_edit_detail.py::test_photos_follow_their_switch"
+ },
+ "foms/services/cs_agent/handoff_learning.py:_doc": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_new_reading_policy_clears_the_read_list_once"
+ },
+ "foms/services/cs_agent/handoff_learning.py:_locked": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 없으면 만들고 잠그는 차례는 같다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_new_reading_policy_clears_the_read_list_once"
+ },
+ "foms/services/cs_agent/handoff_learning.py:_put": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_new_reading_policy_clears_the_read_list_once"
+ },
+ "foms/services/cs_agent/handoff_learning.py:_shrink": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_single_case_that_keeps_cutting_off_is_passed_over_so_older_cases_are_reached"
+ },
+ "foms/services/cs_agent/handoff_learning.py:_talks": {
+  "why": "상담 하나의 재료를 만드는 부분을 _chat_talks 로, 전체 대화를 펴는 부분을 _whole_talk 로 나눴다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_talks_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning.py:claim_day": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_handoff_learning.py::test_an_overlapping_container_waits_and_a_night_stops_at_the_run_limit"
+ },
+ "foms/services/cs_agent/handoff_learning.py:close_day": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_handoff_learning.py::test_an_overlapping_container_waits_and_a_night_stops_at_the_run_limit"
+ },
+ "foms/services/cs_agent/handoff_learning.py:fresh_policy": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_new_reading_policy_clears_the_read_list_once"
+ },
+ "foms/services/cs_agent/handoff_learning.py:mark_used": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_new_reading_policy_clears_the_read_list_once"
+ },
+ "foms/services/cs_agent/handoff_learning.py:release": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_handoff_learning.py::test_an_overlapping_container_waits_and_a_night_stops_at_the_run_limit"
+ },
+ "foms/services/cs_agent/handoff_learning.py:run_handoff_learning": {
+  "why": "부르기가 끝난 뒤 묶음을 줄이거나 그 밤을 닫는 부분을 _close_or_retry 로 나눴다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_the_end_of_a_night_is_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning.py:used_ids": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_learn_everything.py::test_a_new_reading_policy_clears_the_read_list_once"
+ },
+ "foms/services/cs_agent/handoff_learning_cache.py:_locked": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 없으면 만들고 잠그는 차례는 같다",
+  "test": "tests/domains/test_cs_learn_night_cache.py::test_one_call_night_is_unmarked_and_records_nothing"
+ },
+ "foms/services/cs_agent/handoff_learning_cache.py:_stored": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_cs_learn_night_cache.py::test_one_call_night_is_unmarked_and_records_nothing"
+ },
+ "foms/services/cs_agent/handoff_learning_cache.py:cache_wanted": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_learn_night_cache.py::test_warm_expires_and_only_counts_the_same_day_and_model"
+ },
+ "foms/services/cs_agent/handoff_learning_cache.py:night_lists": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/handoff_learning_cache.py:note_warm": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_learn_night_cache.py::test_one_call_night_is_unmarked_and_records_nothing"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:DAY_CALLS": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:LEASE": {
+  "why": "밤과 낮이 같은 값을 따로 적어 두던 것을 call_sheet.py 한 곳에 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:MAX_SENT": {
+  "why": "밤과 낮이 같은 값을 따로 적어 두던 것을 call_sheet.py 한 곳에 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:WINDOW": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_claim": {
+  "why": "밤과 낮에 똑같이 있던 횟수 잡기를 CallSheet.claim 으로 모았다. 낮은 상한 DAY_CALLS 를 인자로 넘긴다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_counts": {
+  "why": "밤과 낮이 같은 숫자 칸으로 시작하므로 call_sheet.py 의 new_counts 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_a_day_run_makes_the_same_calls"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_doc": {
+  "why": "밤과 낮에 똑같이 있던 하루 표 읽기를 CallSheet.doc 으로 모았다. 날이 바뀔 때 보낸 표지를 남기는지만 keeps_sent 로 가른다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_day_row_is_read_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_finish": {
+  "why": "밤과 낮에 똑같이 있던 표 잠그기 · 쓰기 · 마치기를 CallSheet 로 모았다. 설정 열쇠와 설명은 표마다 따로 준다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_leased": {
+  "why": "밤과 낮에 똑같이 있던 함수를 call_sheet.py 의 is_leased 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_day_row_is_read_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_locked": {
+  "why": "밤과 낮에 똑같이 있던 표 잠그기 · 쓰기 · 마치기를 CallSheet 로 모았다. 설정 열쇠와 설명은 표마다 따로 준다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:_put": {
+  "why": "밤과 낮에 똑같이 있던 표 잠그기 · 쓰기 · 마치기를 CallSheet 로 모았다. 설정 열쇠와 설명은 표마다 따로 준다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:night_asked": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/handoff_learning_day.py:run_link_day": {
+  "why": "하루 표 · 숫자 칸 · 로그 꼴 · 부르기 실패 처리를 밤 붙이기와 함께 쓰게 바꿨다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_a_day_run_makes_the_same_calls"
+ },
+ "foms/services/cs_agent/handoff_learning_gates.py:_evidence": {
+  "why": "근거로 삼은 차례를 읽는 줄을 _sent_turns 로 떼어 onto 와 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p1_route.py::test_evidence_turns_are_read_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:LAST_TICK": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:LEASE": {
+  "why": "밤과 낮이 같은 값을 따로 적어 두던 것을 call_sheet.py 한 곳에 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:MAX_CANDIDATES": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:MAX_FILED": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:MAX_ITEMS": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:MAX_LINKS": {
+  "why": "값은 그대로다. 한 줄에 같이 적혀 있던 MAX_SENT · LEASE 를 call_sheet.py 로 옮겨 그 줄의 모양만 달라졌다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:MAX_SENT": {
+  "why": "밤과 낮이 같은 값을 따로 적어 두던 것을 call_sheet.py 한 곳에 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_moved_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:_claim": {
+  "why": "밤과 낮에 똑같이 있던 횟수 잡기를 CallSheet.claim 으로 모았다. 낮은 상한 DAY_CALLS 를 인자로 넘긴다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:_doc": {
+  "why": "밤과 낮에 똑같이 있던 하루 표 읽기를 CallSheet.doc 으로 모았다. 날이 바뀔 때 보낸 표지를 남기는지만 keeps_sent 로 가른다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_day_row_is_read_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:_finish": {
+  "why": "밤과 낮에 똑같이 있던 표 잠그기 · 쓰기 · 마치기를 CallSheet 로 모았다. 설정 열쇠와 설명은 표마다 따로 준다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:_leased": {
+  "why": "밤과 낮에 똑같이 있던 함수를 call_sheet.py 의 is_leased 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_day_row_is_read_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:_locked": {
+  "why": "밤과 낮에 똑같이 있던 표 잠그기 · 쓰기 · 마치기를 CallSheet 로 모았다. 설정 열쇠와 설명은 표마다 따로 준다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:_put": {
+  "why": "밤과 낮에 똑같이 있던 표 잠그기 · 쓰기 · 마치기를 CallSheet 로 모았다. 설정 열쇠와 설명은 표마다 따로 준다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_claiming_and_finishing_save_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:reading_done": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/handoff_learning_link.py:run_link": {
+  "why": "51줄이던 함수에서 보낼 지식 고르기를 _pick 으로, 부르기 실패 처리를 attach_or_halt 로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_a_night_run_makes_the_same_calls"
+ },
+ "foms/services/cs_agent/handoff_learning_link_prompt.py:INSTRUCTIONS": {
+  "why": "브랜드 이름 자리에 표시를 두고 보낼 때 회사 정보의 이름을 넣는다. 보내는 글은 옛 글과 글자까지 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_filled_prompt_is_the_old_prompt"
+ },
+ "foms/services/cs_agent/handoff_learning_link_prompt.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/handoff_learning_onto.py:_ids": {
+  "why": "같은 읽기가 gates 에도 있어 gates 의 _sent_turns 하나로 모았다",
+  "test": "tests/areas/assistant/test_split_p1_route.py::test_evidence_turns_are_read_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_onto.py:file_ontology": {
+  "why": "제안 하나를 다루는 부분을 함수로 떼었다",
+  "test": "tests/areas/assistant/test_split_p1_onto.py::test_every_way_through_makes_the_same_calls_and_counts"
+ },
+ "foms/services/cs_agent/handoff_learning_orphans.py:_asked": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/handoff_learning_orphans.py:asked_days": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/handoff_learning_orphans.py:remember": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/handoff_learning_photos.py:_number": {
+  "why": "번호 매기기를 _Numbers 로, 사진 하나의 표시 줄 만들기를 _pic_line 으로 나눴다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_picture_numbers_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_photos.py:photos_on": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_photos_are_sent_along_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_prompt.py:INSTRUCTIONS": {
+  "why": "브랜드 이름 자리에 표시를 두고 보낼 때 회사 정보의 이름을 넣는다. 보내는 글은 옛 글과 글자까지 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_filled_prompt_is_the_old_prompt"
+ },
+ "foms/services/cs_agent/handoff_learning_prompt.py:_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/handoff_learning_prompt.py:build_params": {
+  "why": "지시문의 브랜드 자리에 회사 정보의 이름을 넣어 보낸다. 보내는 글은 같다",
+  "test": "tests/domains/test_cs_learn_night_cache.py::test_off_the_request_is_the_old_one_letter_for_letter"
+ },
+ "foms/services/cs_agent/handoff_learning_prompt.py:frozen_system": {
+  "why": "지시문의 브랜드 자리에 회사 정보의 이름을 넣어 보낸다. 보내는 글은 같다",
+  "test": "tests/domains/test_cs_learn_night_cache.py::test_the_reserve_never_trusts_the_cache"
+ },
+ "foms/services/cs_agent/handoff_learning_resort.py:_doc": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_the_saved_rows_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_resort.py:_one": {
+  "why": "카드 하나를 다시 가르는 일을 손대지 않을 카드 거르기 · 판정 묻기 · 부딪침 적기 · 넘길 값 만들기 · 놓기 · 넣기로 나눴다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_one_card_takes_the_same_steps"
+ },
+ "foms/services/cs_agent/handoff_learning_resort.py:_row": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 없으면 만들고 잠그는 차례는 같다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_the_saved_rows_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_resort.py:_save": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_the_saved_rows_are_the_same"
+ },
+ "foms/services/cs_agent/handoff_learning_resort.py:card_resort_state": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_card_resort.py::test_a_new_version_sorts_every_open_card_once_more_where_version_two_finished"
+ },
+ "foms/services/cs_agent/handoff_learning_route.py:file_proposals": {
+  "why": "제안 하나를 다루는 부분을 함수로 떼었다",
+  "test": "tests/areas/assistant/test_split_p1_route.py::test_every_way_through_makes_the_same_calls_and_counts"
+ },
+ "foms/services/cs_agent/handoff_send.py:_send": {
+  "why": "예상 밖 오류 뒤 되돌리는 부분을 send/flow.py 의 _undo_if_not_called 로 바꿨다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_a_press_sends_at_most_once_and_saves_the_same"
+ },
+ "foms/services/cs_agent/handoff_send.py:skip_learning": {
+  "why": "끝난 꼴을 바꾸고 커밋하는 부분을 _change_outcome 으로 떼어 unskip_learning 과 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_choosing_not_to_learn_changes_the_same_row"
+ },
+ "foms/services/cs_agent/handoff_send.py:unskip_learning": {
+  "why": "끝난 꼴을 바꾸고 커밋하는 부분을 _change_outcome 으로 떼어 skip_learning 과 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_choosing_not_to_learn_changes_the_same_row"
+ },
+ "foms/services/cs_agent/image_brain.py:INSTRUCTIONS": {
+  "why": "브랜드 이름 자리에 표시를 두고 보낼 때 회사 정보의 이름을 넣는다. 보내는 글은 옛 글과 글자까지 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_filled_prompt_is_the_old_prompt"
+ },
+ "foms/services/cs_agent/image_brain.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/image_brain.py:read_images": {
+  "why": "브랜드 이름을 회사 정보에서 읽는 ai_brands() 로 묻는다. 값은 같다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/image_preread.py:PREREAD_LOCK_KEY": {
+  "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
+ },
+ "foms/services/cs_agent/image_preread.py:run_preread_tick": {
+  "why": "들여쓰기가 깊어 고른 상담을 차례로 읽는 부분을 _read_chats 로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_a_tick_of_reading_ahead_is_the_same"
+ },
+ "foms/services/cs_agent/knowledge.py:_body_data": {
+  "why": "똑같은 함수 둘(panel._data · knowledge._body_data)을 receipts.receipt_data 하나로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_a_receipt_body_of_any_shape_reads_the_same"
+ },
+ "foms/services/cs_agent/knowledge.py:_put_value": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_knowledge.py::test_each_save_writes_one_history_row_and_one_audit_line"
+ },
+ "foms/services/cs_agent/knowledge.py:_stored_of": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_the_saved_rows_are_the_same"
+ },
+ "foms/services/cs_agent/knowledge.py:_write": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/domains/test_cs_knowledge.py::test_each_save_writes_one_history_row_and_one_audit_line"
+ },
+ "foms/services/cs_agent/knowledge.py:read_stored": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p3_learning.py::test_the_saved_rows_are_the_same"
+ },
+ "foms/services/cs_agent/latest_models.py:_document": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 찾거나 만드는 일은 바탕이 하므로 이 함수는 없어졌다",
+  "test": "tests/domains/test_cs_latest_models.py::test_both_families_move_to_the_new_model_after_one_trial_each_and_the_owner_is_told"
+ },
+ "foms/services/cs_agent/latest_models.py:_locked": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 없으면 만들고 잠그는 차례는 같다",
+  "test": "tests/domains/test_cs_latest_models.py::test_both_families_move_to_the_new_model_after_one_trial_each_and_the_owner_is_told"
+ },
+ "foms/services/cs_agent/latest_models.py:_note": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_latest_models.py::test_a_thrown_away_answer_is_paid_for_in_both_ledgers"
+ },
+ "foms/services/cs_agent/latest_models.py:_put": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_latest_models.py::test_both_families_move_to_the_new_model_after_one_trial_each_and_the_owner_is_told"
+ },
+ "foms/services/cs_agent/latest_models.py:_value": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/latest_models.py:adopt": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_latest_models.py::test_both_families_move_to_the_new_model_after_one_trial_each_and_the_owner_is_told"
+ },
+ "foms/services/cs_agent/latest_models.py:claim_day": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_latest_models.py::test_both_families_move_to_the_new_model_after_one_trial_each_and_the_owner_is_told"
+ },
+ "foms/services/cs_agent/latest_models.py:note_trial_failure": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_latest_models.py::test_a_model_whose_trial_answer_is_wrong_three_times_is_not_tried_again"
+ },
+ "foms/services/cs_agent/learning_pass.py:_HANDLED": {
+  "why": "회사 지식 쪽이 내는 옛 두뇌 오류와 설정 충돌도 받아 옛것처럼 다음 길로 이어 간다",
+  "test": "tests/areas/assistant/test_learning_pass_goes_on.py::test_one_broken_step_does_not_stop_the_rest"
+ },
+ "foms/services/cs_agent/learning_pass.py:run_learning": {
+  "why": "회사 지식 쪽이 내는 옛 두뇌 오류와 설정 충돌도 받아 옛것처럼 다음 길로 이어 간다",
+  "test": "tests/areas/assistant/test_learning_pass_goes_on.py::test_one_broken_step_does_not_stop_the_rest"
+ },
+ "foms/services/cs_agent/loop.py:LEADER_LOCK_KEY": {
+  "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
+ },
+ "foms/services/cs_agent/loop.py:_unlock": {
+  "why": "같은 SQL 문장을 queries/leader_lock.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_leader_lock_sends_the_same_sql"
+ },
+ "foms/services/cs_agent/loop.py:leader_lock": {
+  "why": "같은 SQL 문장을 queries/leader_lock.py 로 옮겼다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_the_leader_lock_sends_the_same_sql"
+ },
+ "foms/services/cs_agent/loop.py:set_switch": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_emergency_stop_round_trip_records_who_and_when"
+ },
+ "foms/services/cs_agent/memo.py:__all__": {
+  "why": "답 보내기(reply.py)도 쓰는 send_failure_reason 을 더했다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/memo.py:env_test_chat_ids": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_test_chats_are_read_the_same"
+ },
+ "foms/services/cs_agent/memo.py:is_production": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_production_is_told_apart_the_same"
+ },
+ "foms/services/cs_agent/memo.py:post_private_memo": {
+  "why": "메모를 쓰면 안 되는 상담 · 글을 거르는 앞부분을 _refused 로, 실패 까닭을 만드는 줄을 send_failure_reason 으로 떼었다. 거르는 차례와 까닭 코드, 로그 글은 그대로다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/onto_find.py:find_items": {
+  "why": "onto_follow 와 똑같던 찾는 앞부분을 named_in 으로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_the_same_things_are_found_in_the_same_rows"
+ },
+ "foms/services/cs_agent/onto_find.py:matches": {
+  "why": "이름이 나온 자리를 찾는 되풀이를 _places 로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_names_inside_longer_words_and_overlaps_are_treated_the_same"
+ },
+ "foms/services/cs_agent/onto_follow.py:follow_items": {
+  "why": "onto_find 와 똑같던 찾는 앞부분을 named_in 으로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_the_same_things_are_found_in_the_same_rows"
+ },
+ "foms/services/cs_agent/onto_wide.py:widen": {
+  "why": "줄 붙이기(_with_more)와 넘친 줄 빼기(_within_limit)를 나눴다.",
+  "test": "tests/areas/assistant/test_split_p8_onto.py::test_lines_are_widened_and_cut_the_same"
+ },
+ "foms/services/cs_agent/order_block.py:order_block": {
+  "why": "실측 줄과 시공 · 배송 줄을 만드는 일을 함수 둘로 나눴다",
+  "test": "tests/areas/assistant/test_order_block_same.py::test_every_mix_of_filled_and_empty_fields_reads_the_same"
+ },
+ "foms/services/cs_agent/order_step.py:_log_rows": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/domains/test_cs_order_find_closed.py::test_as_words_on_a_finished_order_propose_an_as_intake"
+ },
+ "foms/services/cs_agent/order_step.py:_recent": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_cs_order_find_closed.py::test_as_words_on_a_finished_order_propose_an_as_intake"
+ },
+ "foms/services/cs_agent/order_step.py:_record": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_order_find_closed.py::test_as_words_on_a_finished_order_propose_an_as_intake"
+ },
+ "foms/services/cs_agent/panel.py:_already": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_emergency_stop_round_trip_records_who_and_when"
+ },
+ "foms/services/cs_agent/panel.py:_data": {
+  "why": "똑같은 함수 둘(panel._data · knowledge._body_data)을 receipts.receipt_data 하나로 모았다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_a_receipt_body_of_any_shape_reads_the_same"
+ },
+ "foms/services/cs_agent/panel.py:_switch_view": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_emergency_stop_round_trip_records_who_and_when"
+ },
+ "foms/services/cs_agent/panel.py:change_draft_mode": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_draft_switch_round_trip_keeps_the_loop_field"
+ },
+ "foms/services/cs_agent/panel.py:change_loop": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_emergency_stop_round_trip_records_who_and_when"
+ },
+ "foms/services/cs_agent/photo_desc.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/photo_desc.py:run_photo_desc": {
+  "why": "파일 저장소를 바탕의 foms.core.files 로 부른다. 그 함수가 옛 저장소를 그대로 돌려준다",
+  "test": "tests/domains/test_cs_photo_desc.py::test_a_confirmed_photo_gets_a_masked_description_and_both_ledgers_are_charged"
+ },
+ "foms/services/cs_agent/photo_learning.py:_filer": {
+  "why": "너무 길고 갈래가 많아 안의 종류마다 함수(_new_item · _reword · _alias · _link)로 나누고, 같은 글이던 고치는 안 넣기는 _change 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_one_idea_is_filed_the_same"
+ },
+ "foms/services/cs_agent/photo_learning.py:claim_week": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_a_week_of_photos_leaves_the_same_rows"
+ },
+ "foms/services/cs_agent/photo_learning.py:file_proposals": {
+  "why": "들여쓰기가 깊어 제안 하나를 넣고 막힌 까닭을 돌려주는 부분을 _put 으로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_an_error_while_filing_is_counted_or_raised_the_same"
+ },
+ "foms/services/cs_agent/photo_learning_prompt.py:INSTRUCTIONS": {
+  "why": "브랜드 이름 자리에 표시를 두고 보낼 때 회사 정보의 이름을 넣는다. 보내는 글은 옛 글과 글자까지 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_filled_prompt_is_the_old_prompt"
+ },
+ "foms/services/cs_agent/photo_learning_prompt.py:_schema": {
+  "why": "안 목록 하나만 받는 답 꼴이 두 곳에 같은 글로 있어 ai/request.py 의 proposals_schema 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/photo_learning_prompt.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/quote_brain.py:INSTRUCTIONS": {
+  "why": "브랜드 이름 자리에 표시를 두고 보낼 때 회사 정보의 이름을 넣는다. 보내는 글은 옛 글과 글자까지 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_filled_prompt_is_the_old_prompt"
+ },
+ "foms/services/cs_agent/quote_brain.py:_params": {
+  "why": "지시문의 브랜드 자리에 회사 정보의 이름을 넣어 보낸다. 보내는 글은 같다",
+  "test": "tests/domains/test_cs_quote.py::test_extract_quote_rejects_a_bad_shape"
+ },
+ "foms/services/cs_agent/quote_calc.py:_space_lines": {
+  "why": "겹겹이던 반복을 함수로 나눴다",
+  "test": "tests/areas/assistant/test_quote_calc_same.py::test_lines_of_one_space"
+ },
+ "foms/services/cs_agent/quote_calc.py:_with_default_products": {
+  "why": "겹겹이던 반복을 함수로 나눴다",
+  "test": "tests/areas/assistant/test_quote_calc_same.py::test_empty_product_is_filled_with_the_defaults"
+ },
+ "foms/services/cs_agent/quote_check.py:_put": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_quote_check.py::test_only_product_or_option_value_changes_count"
+ },
+ "foms/services/cs_agent/quote_check.py:confirm": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/domains/test_cs_quote_check.py::test_the_button_refuses_the_seed_file"
+ },
+ "foms/services/cs_agent/quote_check.py:observe": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/domains/test_cs_quote_check.py::test_a_write_failure_or_the_seed_file_means_needs_check"
+ },
+ "foms/services/cs_agent/quote_check.py:view": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_emergency_stop_round_trip_records_who_and_when"
+ },
+ "foms/services/cs_agent/quote_step.py:prepare": {
+  "why": "견적 한 단계를 함수로 나눴다",
+  "test": "tests/areas/assistant/test_quote_step_same.py::test_one_step_is_the_same"
+ },
+ "foms/services/cs_agent/read_budget.py:_BUDGET_KEY_PREFIX": {
+  "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
+ },
+ "foms/services/cs_agent/realtime.py:REALTIME_LOCK_KEY": {
+  "why": "잠금 · 캐시 이름을 글자로 적지 않고 cache_name 으로 만든다. 값은 같다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_locks_and_cache_names_are_the_same"
+ },
+ "foms/services/cs_agent/realtime.py:run_tick": {
+  "why": "대표 잠금을 잡은 뒤의 일을 _leader_tick 으로 나눴다.",
+  "test": "tests/areas/assistant/test_split_p8_tick.py::test_a_tick_does_the_same_work_in_the_same_order"
+ },
+ "foms/services/cs_agent/report.py:_ensure_state_row": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 찾거나 만드는 일은 바탕이 하므로 이 함수는 없어졌다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/report.py:publish": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/report.py:read_state": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/rule_settings.py:_stored": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/runner_support.py:drop_frame_locals": {
+  "why": "겹겹이던 반복을 함수로 나눴다",
+  "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_sentry_event_loses_the_same_parts"
+ },
+ "foms/services/cs_agent/runner_support.py:install_signal_handlers": {
+  "why": "운영 기록을 이름으로 찾으므로 로거 이름을 옛 모듈 이름 글자로 적었다",
+  "test": "tests/areas/assistant/test_log_names_same.py::test_failed_signal_is_logged_under_the_old_name"
+ },
+ "foms/services/cs_agent/send.py:SEND_PREFIX": {
+  "why": "값이 같은 상수가 memo.py 에도 있어 그것을 가져다 쓴다. reply.py 에서 부르던 이름은 그대로 남는다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/send.py:_ERROR_CODE": {
+  "why": "실패 까닭을 memo.py 한 곳에서 만들게 되어 쓰는 곳이 없어졌다. 같은 식이 memo.py 에 있다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/send.py:_wam_buttons": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_buttons_are_the_same"
+ },
+ "foms/services/cs_agent/send.py:memo_buttons": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_buttons_are_the_same"
+ },
+ "foms/services/cs_agent/send.py:send_reply": {
+  "why": "실패 까닭을 만드는 두 줄이 메모 쪽과 같아 memo.py 의 send_failure_reason 하나를 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_posting_refuses_and_reports_the_same"
+ },
+ "foms/services/cs_agent/send_flow.py:_audited": {
+  "why": "감사 줄을 남기고 커밋하는 부분을 turn_audit.py 의 save_turn_audit 로 모았다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_the_audit_row_is_the_same_and_its_failure_keeps_the_result"
+ },
+ "foms/services/cs_agent/send_flow.py:_send_started": {
+  "why": "보내기 전 검사를 _problems_to_stop_and_warn 으로 떼었다. DB 를 읽는 차례와 커밋 자리는 그대로다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_the_check_before_sending_gets_every_rule"
+ },
+ "foms/services/cs_agent/send_flow.py:_send_turn": {
+  "why": "예상 밖 오류 뒤 되돌리는 부분을 _undo_if_not_called 로 떼어 넘겨주기(handoff/send.py)와 함께 쓴다",
+  "test": "tests/areas/assistant/test_split_p6_sending.py::test_a_press_sends_at_most_once_and_saves_the_same"
+ },
+ "foms/services/cs_agent/send_view.py:EDIT_REASON_LABELS": {
+  "why": "까닭 코드와 말을 짝지어 한곳에 적었다. 차례와 글자는 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_edit_reasons_keep_their_words_and_order"
+ },
+ "foms/services/cs_agent/send_view.py:_foms_url": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_env_and_names_same.py::test_the_foms_address_is_the_same"
+ },
+ "foms/services/cs_agent/settings.py:_put_value": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_settings.py::test_a_locked_field_sent_with_its_current_value_is_not_a_change"
+ },
+ "foms/services/cs_agent/settings.py:read_settings": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_split_p2_link.py::test_the_same_rows_are_saved"
+ },
+ "foms/services/cs_agent/settings.py:save_settings": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 줄을 잠그고 읽는 값은 같다",
+  "test": "tests/areas/assistant/test_routes.py::test_the_panel_answers_and_logs_the_same"
+ },
+ "foms/services/cs_agent/turn_end.py:_ask": {
+  "why": "AI 연결을 만드는 함수와 오류 이름을 바탕(foms.core.ai)에서 가져온다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/turn_end.py:_record": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/areas/assistant/test_wheel_same.py::test_old_and_new_wheel_do_the_same"
+ },
+ "foms/services/cs_agent/turns.py:claim_turn": {
+  "why": "인자 살피기와 SQL 만들기를 함수로 떼었다",
+  "test": "tests/areas/assistant/test_split_p5_send_and_read.py::test_claiming_sends_the_same_statements_and_leaves_the_same_row"
+ },
+ "foms/services/cs_agent/turns.py:draft_mode": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/cs_agent/turns.py:read_switch": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_ai_staff_eval_grow.py::test_approve_adds_the_pending_case"
+ },
+ "foms/services/cs_agent/turns.py:set_draft_mode": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_admin_panel_api.py::test_draft_switch_round_trip_keeps_the_loop_field"
+ },
+ "foms/services/cs_agent/weekly_fix.py:INSTRUCTIONS": {
+  "why": "브랜드 이름 자리에 표시를 두고 보낼 때 회사 정보의 이름을 넣는다. 보내는 글은 옛 글과 글자까지 같다",
+  "test": "tests/areas/assistant/test_brand_in_prompts.py::test_the_filled_prompt_is_the_old_prompt"
+ },
+ "foms/services/cs_agent/weekly_fix.py:_schema": {
+  "why": "안 목록 하나만 받는 답 꼴이 두 곳에 같은 글로 있어 ai/request.py 의 proposals_schema 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/weekly_fix.py:build_params": {
+  "why": "두뇌에 보내는 인자 틀이 여섯 곳에 같은 글로 있어 ai/request.py 의 structured_params 로 모았다.",
+  "test": "tests/areas/assistant/test_split_p7_photo.py::test_what_the_model_gets_is_the_same_to_the_letter"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:_doc": {
+  "why": "설정 줄 대신 설정 값과 판 번호를 주고받게 바뀐 함수를 부른다. 하는 일은 같다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:_locked": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 없으면 만들고 잠그는 차례는 같다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:_put": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 적는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:add_proposals": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:claim_week": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:decide": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 저장되는 값은 같고, 적을 때마다 판 번호가 하나 오른다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_rejected_proposal_is_not_proposed_again"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:list_proposals": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/services/cs_agent/weekly_fix_store.py:rejected_prints": {
+  "why": "설정 표를 직접 다루던 것을 바탕의 설정 함수로 바꿨다. 읽는 값은 같다",
+  "test": "tests/domains/test_cs_weekly_fix.py::test_a_passing_group_becomes_a_pending_owner_proposal_and_knowledge_is_untouched"
+ },
+ "foms/web/admin/cs_agent.py:cs_agent_panel": {
+  "why": "같은 값을 새 템플릿 assistant/panel.html 로 그린다",
+  "test": "tests/areas/assistant/test_panel_page_same.py::test_an_admin_sees_the_same_page_for_every_switch"
+ },
+ "foms/web/cs_agent_send.py:_screen": {
+  "why": "새 템플릿을 그린다.",
+  "test": "tests/areas/assistant/test_send_page_same.py::test_the_address_shows_the_same_page_for_every_state"
+ },
+ "foms/web/cs_draft_wam.py:cs_draft_wam": {
+  "why": "환경값을 os.environ 대신 바탕의 env_text 로 읽는다",
+  "test": "tests/areas/assistant/test_routes.py::test_every_address_answers_the_same"
+ }
+}

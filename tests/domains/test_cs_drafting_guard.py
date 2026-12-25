@@ -21,10 +21,11 @@ from sqlalchemy.orm import Session
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.cs_agent import brain, drafting, drafting_post, loop, memo, turns
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.drafting_read import MEMO_DRAFT_HEAD, MEMO_HEAD, MEMO_NOTE_HEAD
-from foms.services.cs_agent.knowledge import knowledge_key
+from tests.support.assistant_paths import (
+    brain, drafting, drafting_post, knowledge_key, loop, memo, MEMO_DRAFT_HEAD, MEMO_HEAD, MEMO_NOTE_HEAD,
+    state_store as ss, turns,
+)
+from tests.support.assistant_paths import brain_spend
 from models import CsAgentTurn, Notification, NotificationUserState, SystemSetting, User
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel · keys 는 fixture
     CUSTOMER, DRAFT, KNOWLEDGE, FakeBrain, FakePoster, channel, customer, keys, loop_pass, outcome, result, run,
@@ -122,7 +123,7 @@ def test_an_unready_brain_stops_the_pass_before_any_row(channel, monkeypatch, br
     if broken == "key":
         monkeypatch.delenv(brain.KEY_ENV)
     elif broken == "cap":
-        monkeypatch.delenv(brain.DAILY_CAP_ENV)
+        monkeypatch.delenv(brain_spend.DAILY_CAP_ENV)
     elif broken == "knowledge":
         db_session.delete(db_session.get(SystemSetting, knowledge_key("LAHOM")))
         db_session.commit()

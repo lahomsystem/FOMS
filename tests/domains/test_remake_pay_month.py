@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.installer_pay import month_view as mv
+from tests.support.crew_pay_paths import month_view as mv
 from foms.services.orders import remake_state as rs
 from models import Order, OrderScheduleDate
 from tests.domains._installer_pay_support import CONFIG, ROSTER

@@ -171,6 +171,18 @@
       "reason": "협력사 주문 정보 고치기(update_partner_info — 고객 · 주소 · 실측 · 희망 시공일) — items_edit 와 같은 틀: lock_order_row(FOR UPDATE) 뒤 structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다."
     },
     {
+      "path": "foms/areas/partner_portal/service/items_edit.py",
+      "classification": "CANONICAL",
+      "owner": "PARTNER-FOMS-3",
+      "reason": "foms/services/partners/items_edit.py 를 새 구역 폴더로 옮긴 사본 — 잠금 · execute_single_order_write 콜백까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/partner_portal/service/info_edit.py",
+      "classification": "CANONICAL",
+      "owner": "PARTNER-FOMS-18",
+      "reason": "foms/services/partners/info_edit.py 를 새 구역 폴더로 옮긴 사본 — 잠금 · execute_single_order_write 콜백까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
       "path": "foms/services/settlement_deduction_service.py",
       "classification": "CANONICAL",
       "owner": "FCOMM-01",

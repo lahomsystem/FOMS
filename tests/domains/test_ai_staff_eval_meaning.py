@@ -21,11 +21,11 @@ import datetime
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_handoff, evals_meaning, evals_view, evals_weekly
+from tests.support.ai_staff_paths import evals, evals_handoff, evals_meaning, evals_view, evals_weekly
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent import brain_prompt, brain_spend, learning_pass
-from foms.services.cs_agent.brain_spend import BrainUnavailable, SpendCapReached
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import (
+    brain_prompt, brain_spend, BrainUnavailable, KST, learning_pass, SpendCapReached,
+)
 from models import SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixture
     ANSWERS, ASKED, NOW, STAFF, FakeClient, _results, _run, _settings, _turn, world,

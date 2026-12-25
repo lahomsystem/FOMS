@@ -377,6 +377,36 @@ def test_the_text_before_a_change_comes_from_git():
     assert sel.text_before("tools/harness/no_such_file.py", "HEAD") == ""
 
 
+def test_a_file_that_did_not_exist_before_is_not_asked_from_git(monkeypatch):
+    """새 파일이 수백 개인 푸시에서 git 을 수백 번 부르지 않는다."""
+    asked: list[str] = []
+    before = sel.texts_before("HEAD")
+    monkeypatch.setattr(sel, "text_before", lambda rel, *_: asked.append(rel) or "옛 글")
+    assert before("tools/harness/no_such_file.py") == ""
+    assert before("tools/harness/smoke_select.py") == "옛 글"
+    assert asked == ["tools/harness/smoke_select.py"]
+
+
+def test_sources_shared_by_many_changed_files_are_searched_once(tmp_path, monkeypatch):
+    """같은 소스를 거쳐 올라가는 파일이 여럿이어도, 그 소스를 쓰는 곳과 그 시험은 한 번씩만 찾는다."""
+    files = {
+        **{f"foms/deep/part_{n}.py": "X = 1\n" for n in range(4)},
+        "foms/deep/gather_parts.py": "".join(f"from foms.deep import part_{n}\n" for n in range(4)),
+        "foms/deep/screen_of_parts.py": "from foms.deep import gather_parts\n",
+        "tests/domains/test_screen.py": "import foms.deep.screen_of_parts\n",
+    }
+    for rel, text in files.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    searched: list[str] = []
+    real = sel.SourceIndex._find_users
+    monkeypatch.setattr(sel.SourceIndex, "_find_users", lambda self, rel: searched.append(rel) or real(self, rel))
+    res = sel.select([f"foms/deep/part_{n}.py" for n in range(4)], tmp_path, {})
+    assert "tests/domains/test_screen.py" in res["tests"]
+    assert searched.count("foms/deep/gather_parts.py") == 1
+
+
 def test_tests_that_scan_through_a_helper_always_run():
     assert sel.REPO_SCAN.search("from tests.support.source_scan_helpers import repo_pin_scan_sources")
 

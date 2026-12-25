@@ -37,6 +37,7 @@ _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_allowli
 _KNOWN_UNAUDITED: frozenset[tuple[str, str]] = frozenset({
     ("foms/api/brain_chat.py", "brain_chat_ask_team"),  # 2026-11-15 `ce5846005` 로 들어옴
     ("foms/api/partner/notices.py", "ack_notice"),  # 2026-11-02 `cefc12c0a`
+    ("foms/areas/partner_portal/routes/notices.py", "ack_notice"),  # 바로 위 옛 함수를 그대로 옮긴 것이라 같은 빚이다
 })
 
 

@@ -6,11 +6,18 @@
 """
 from __future__ import annotations
 
-from foms.services.installer_pay.days import DayOverride, Extra, compute_days, person_totals
-from foms.services.installer_pay.item_picks import CategoryPick, WorkerPick
-from foms.services.installer_pay.lines import AsConfirm, LineOverride, build_lines
-from foms.services.installer_pay.month_extras import _missing_entry_ids, decorate_people
-from foms.services.installer_pay.month_view import _people_rows
+from tests.support.crew_pay_paths import (
+    AsConfirm,
+    CategoryPick,
+    DayOverride,
+    Extra,
+    LineOverride,
+    WorkerPick,
+    build_lines,
+    compute_days,
+    person_totals,
+)
+from tests.support.crew_pay_paths import _missing_entry_ids, _people_rows, decorate_people
 from tests.domains._installer_pay_support import AS_DAY, CONFIG, D, M, ROSTER, _as_order, it, od
 
 WHO = "시험 회계"

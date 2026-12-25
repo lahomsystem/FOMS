@@ -20,7 +20,7 @@ from foms.persistence.brain.models import BrainObject, BrainQuestion, BrainUsage
 from foms.services.brain.chat_answer import ChatError, ask
 from foms.services.brain.chat_settings import SPEND_KEY
 from foms.services.brain.proposals import Proposer, propose_update
-from foms.services.cs_agent.brain_spend import SPEND_KEY as CS_SPEND_KEY
+from tests.support.assistant_paths import SPEND_KEY as CS_SPEND_KEY
 from models import SystemSetting
 from tests.support.brain_chat_support import NOW_KST, candidates_of, chat_on, chat_world, fixed, reply
 from tests.support.brain_support import NOW, REASON

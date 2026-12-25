@@ -79,7 +79,7 @@ def test_other_org_not_mixed_and_statement_carries_own_presets(app, priced):
 
 
 def test_product_names_follow_picker_rule_not_sheet_row_name(app, priced):
-    from foms.services.partners.width_presets import product_names
+    from tests.support.partner_bills_paths import product_names
     # 명세서 줄 이름은 협력사가 고른 이름 — 한 줄에 이름이 둘이면 둘 다, 단가표 줄 이름("여닫이 / 몰딩, 무몰딩")은 올리지 않는다
     assert product_names(db_session, priced["org_a"]) == ["몰딩 여닫이", "무몰딩 여닫이", "슬라이딩", "침대 붙박이장"]
     assert product_names(db_session, priced["org_b"]) == []  # 단가표가 없는 협력사(대조군)

@@ -10,7 +10,7 @@ import datetime
 import pytest
 
 from foms.services.erp_display import erp_shipping_price_from_structured
-from foms.services.sales_commission import calc
+from tests.support.commission_paths import calc
 
 FREELANCER_ID = 101
 OTHER_FREELANCER_ID = 202

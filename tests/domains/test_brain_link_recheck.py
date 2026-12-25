@@ -28,7 +28,7 @@ from foms.services.brain.apply import apply_change
 from foms.services.brain.proposals import Proposer, propose_link, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link
-from foms.services.cs_agent.handoff_learning_link import asked_before
+from tests.support.assistant_paths import asked_before
 from models import SecurityLog
 from tests.support.brain_card_polish_support import (
     HAUD_LINE, LATER, MEASURE, POLICY, RULE, SLIDE, STEP, SWING, approved_link, polish_world, recheck_card,

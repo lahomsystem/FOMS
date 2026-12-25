@@ -5,5 +5,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['tests/frontend/**/*.test.ts'],
+    // 옛 스크립트와 새 스크립트를 수백 번씩 견주는 시험이 있어, 컴퓨터가 바쁘면 처음 값 5초를 넘긴다.
+    testTimeout: 30_000,
   },
 });

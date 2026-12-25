@@ -17,18 +17,10 @@ from decimal import Decimal
 
 import pytest
 
-from foms.services.cs_agent.checks import (
-    MEDIUM_NAVER_TALK,
-    REASONS,
-    CheckResult,
-    audit_staff_reply,
-    check_draft,
-    is_naver_talk,
-    numbers_in,
-    tone_warnings,
+from tests.support.assistant_paths import (
+    audit_staff_reply, check_draft, CheckResult, id_code, is_naver_talk, MASK_TOKENS, MEDIUM_NAVER_TALK, numbers_in,
+    REASONS, tone_warnings,
 )
-from foms.services.cs_agent.checks_read import id_code
-from foms.services.cs_agent.masking import MASK_TOKENS
 
 KAKAO = "appKakao"
 TALK = MEDIUM_NAVER_TALK

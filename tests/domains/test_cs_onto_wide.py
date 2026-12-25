@@ -12,13 +12,12 @@ import json
 import pytest
 
 from db import db_session
-from foms.services.ai_staff import evals
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent.onto_block import DECIDED_RULE, ONTO_BLOCK_HEAD, WIDE_CHARS, onto_block
-from foms.services.cs_agent.onto_find import MAX_RULES, OntoHit, OntoRule, find_items
-from foms.services.cs_agent.onto_settings import ONTO_FOLLOW_FIELD, ONTO_GRAPH_FIELD, ONTO_WIDE_FIELD, onto_wide_on
-from foms.services.cs_agent.onto_wide import KEEP_WIDE, ROLE_DECIDED, ROLE_DETAIL, WIDE_RULES, _pick, onto_lines, widen
+from tests.support.ai_staff_paths import evals
+from tests.support.assistant_paths import (
+    _pick, DECIDED_RULE, find_items, KEEP_WIDE, MAX_RULES, ONTO_BLOCK_HEAD, onto_block_onto_block as onto_block,
+    ONTO_FOLLOW_FIELD, ONTO_GRAPH_FIELD, onto_lines, ONTO_WIDE_FIELD, onto_wide_on, OntoHit, OntoRule, QUOTE,
+    ROLE_DECIDED, ROLE_DETAIL, settings as st, WIDE_CHARS, WIDE_RULES, widen,
+)
 from models import SystemSetting
 from tests.domains import test_ai_staff_evals as ev
 from tests.domains.test_ai_staff_evals import world as eval_world  # noqa: F401 — fixture

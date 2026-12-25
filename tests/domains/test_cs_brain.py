@@ -23,12 +23,10 @@ import pytest
 from anthropic.types.beta import BetaMessage
 
 from db import db_session
-from foms.services.cs_agent import brain
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import masking
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge, KnowledgeItem
-from foms.services.cs_agent.masking import MaskLeak
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import (
+    ApprovedKnowledge, brain, brain_prompt as bp, KnowledgeItem, KST, masking, MaskLeak,
+)
+from tests.support.assistant_paths import brain_spend
 from models import SystemSetting
 
 MARK = "보라합성표지"
@@ -144,7 +142,7 @@ def run(req=None, *outcomes, now=NOW):
 
 @pytest.fixture(autouse=True)
 def _brain_env(monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
     monkeypatch.setattr(brain, "_sleep", lambda _seconds: None)
 
 
@@ -350,9 +348,9 @@ def test_unusable_answers_are_bad_response_and_still_counted(app, response):
 ])
 def test_no_valid_daily_cap_means_no_call(app, monkeypatch, value, code):
     if value is None:
-        monkeypatch.delenv(brain.DAILY_CAP_ENV)
+        monkeypatch.delenv(brain_spend.DAILY_CAP_ENV)
     else:
-        monkeypatch.setenv(brain.DAILY_CAP_ENV, value)
+        monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, value)
     fake = FakeClient()
     with pytest.raises(brain.BrainNotReady) as excinfo:
         brain.draft_reply(request(), client=fake, session=db_session, now=NOW)
@@ -360,7 +358,7 @@ def test_no_valid_daily_cap_means_no_call(app, monkeypatch, value, code):
 
 
 def test_today_at_the_cap_refuses_before_any_call(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "0.05")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "0.05")
     put_spend({"date": "2026-10-28", "usd": "0.05", "calls": 3})
     fake = FakeClient()
     with pytest.raises(brain.SpendCapReached) as excinfo:
@@ -375,9 +373,9 @@ def test_after_a_call_the_spend_row_grows_and_yesterday_does_not_count(app):
     assert spend() == {"date": "2026-10-28", "usd": spend()["usd"], "reserved": "0.000000", "calls": 1}
     assert Decimal(spend()["usd"]) == Decimal("0.014")
     before = db_session.get(SystemSetting, brain.SPEND_KEY).version
-    assert brain.add_spend(db_session, Decimal("0.001"), now=NOW) == Decimal("0.015")
+    assert brain_spend.add_spend(db_session, Decimal("0.001"), now=NOW) == Decimal("0.015")
     assert db_session.get(SystemSetting, brain.SPEND_KEY, populate_existing=True).version == before + 1
-    assert brain.spent_today(db_session, now=NOW) == Decimal("0.015")
+    assert brain_spend.spent_today(db_session, now=NOW) == Decimal("0.015")
 
 
 @pytest.mark.parametrize("value", [{"date": "2026-10-28", "usd": "abc"}, {"usd": "0.01"}, ["synthetic"]])
@@ -415,7 +413,7 @@ def test_default_client_is_built_only_when_calling_and_closed(app, monkeypatch):
         def close(self):
             self.closed = True
 
-    monkeypatch.setattr(brain.anthropic, "Anthropic", Sdk)
+    monkeypatch.setattr(anthropic, "Anthropic", Sdk)
     monkeypatch.delenv(brain.KEY_ENV, raising=False)
     with pytest.raises(brain.BrainNotReady) as excinfo:
         brain.draft_reply(request(), session=db_session, now=NOW)

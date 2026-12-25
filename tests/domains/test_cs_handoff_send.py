@@ -20,9 +20,9 @@ import pytest
 from sqlalchemy import update
 
 from db import db_session
-from foms.services.cs_agent import handoff_memo, handoff_send, metrics, send, send_record, turns, wam_functions
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.masking import mask
+from tests.support.assistant_paths import (
+    handoff_memo, handoff_send, mask, metrics, send, send_record, settings as st, turns, wam_functions,
+)
 from models import CsAgentTurn, SecurityLog, SystemSetting
 from tests.domains.test_cs_drafting import channel, customer  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import ACCOUNT, NOW, FakeSender, fresh, posted, switches

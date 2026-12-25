@@ -16,8 +16,8 @@ import pytest
 import requests
 
 from foms.services import channel_client, channel_memo
-from foms.services.cs_agent import channel_read as cr
-from foms.services.cs_agent import memo
+from foms.services.cs_agent import memo as old_memo
+from tests.support.assistant_paths import channel_read as cr, memo
 from tests.support.cs_agent_fakes import HAUD_CHANNEL, LAHOM_CHANNEL, FakeReader, at, derived
 
 #: 글 표지 — 로그 · 예외 · 결과 어디에도 나오면 안 된다.
@@ -25,7 +25,8 @@ MARK = "보라고래초안표지"
 DRAFT = f"{MARK} 합성 초안입니다. 담당자가 곧 확인합니다."
 TEST_CHAT, OTHER_TEST_CHAT, REAL_CHAT = "uc-test-1", "uc-test-2", "uc-real-9"
 _ENV_KEYS = ("FOMS_ENV", "RAILWAY_PROJECT_NAME", "RAILWAY_ENVIRONMENT", memo.TEST_CHAT_IDS_ENV)
-_PACKAGE = pathlib.Path(memo.__file__).resolve().parent
+#: 파일 이름으로 살피는 시험이라 옛 폴더에만 맞는다.
+_PACKAGE = pathlib.Path(old_memo.__file__).resolve().parent
 _RUNNER = _PACKAGE.parents[2] / "scripts" / "maintenance" / "run_cs_loop.py"
 #: 채널톡에 글을 쓰는 이름 — 패키지 안에서는 메모 감싸개(memo.py — 내부 메모)와 보내기 감싸개(send.py — 손님이 보는 봇
 #: 공개 글, C10-3) 둘만 쓴다.

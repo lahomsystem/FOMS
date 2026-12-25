@@ -11,7 +11,7 @@ import json
 import pytest
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_repeat
+from tests.support.ai_staff_paths import evals, evals_repeat
 from models import SecurityLog, SystemSetting
 from tests.domains.test_ai_staff_eval_repeat import _settings
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixture

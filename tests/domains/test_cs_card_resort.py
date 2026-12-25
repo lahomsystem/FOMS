@@ -17,12 +17,10 @@ from sqlalchemy import select
 from db import db_session
 from foms.services.brain.proposals import Proposer
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning_gates as gates
-from foms.services.cs_agent import handoff_learning_resort as resort
-from foms.services.cs_agent import learning_pass
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
-from foms.services.cs_agent.handoff_learning_gates import CLASH_HEAD, MERGED_ACTION
-from foms.services.cs_agent.handoff_learning_place import placer_source
+from tests.support.assistant_paths import (
+    CLASH_HEAD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning_gates as gates,
+    handoff_learning_resort as resort, learning_pass, MERGED_ACTION, placer_source,
+)
 from models import CsAgentLearnHeld, SecurityLog, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin, changes, handed, on  # noqa: F401 — admin 은 fixture

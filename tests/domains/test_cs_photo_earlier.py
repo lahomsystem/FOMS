@@ -9,9 +9,7 @@ from __future__ import annotations
 import datetime
 
 from db import db_session
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_photos import EARLIER_LABEL, photo_block
-from foms.services.cs_agent.photo_step import MAX_FILES, stored_photos
+from tests.support.assistant_paths import EARLIER_LABEL, MAX_FILES, photo_block, settings as st, stored_photos
 from models import CsAgentImageRead, CsAgentTurn
 from tests.domains.test_cs_drafting import channel, customer  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_image_flow import chan, drafted  # noqa: F401 — chan 은 fixture

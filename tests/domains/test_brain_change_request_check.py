@@ -17,7 +17,7 @@ from foms.persistence.brain.models import BrainChange
 from foms.services.brain import change_request as cr
 from foms.services.brain.change_request_model import MAX_ITEMS, MAX_PROMPT_CHARS
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent.knowledge import read_stored
+from tests.support.assistant_paths import read_stored
 from tests.domains.test_brain_change_request import (
     APPLY_AT, NEW_TEXT, OLD_TEXT, _start, answer_text, fake_queue, flags_on, lvl, upd, world,
 )

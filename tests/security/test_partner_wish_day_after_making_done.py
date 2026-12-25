@@ -17,8 +17,6 @@ from sqlalchemy.orm.attributes import flag_modified
 import foms.services.orders.dashboard_control_tower as tower
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.partners.construction_calendar import partner_construction_calendar
-from foms.services.partners.schedule_request import pending_request_texts, shipment_pending_requests
 from foms.services.production.ship_dates import SHIP_BUILD, SHIP_WISH, order_ship_dates
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
@@ -29,6 +27,11 @@ from tests.security.partner_fixtures import (  # noqa: F401 â€” pytest fixture ì
     _create,
     _to_stage,
     world,
+)
+from tests.support.partner_portal_paths import (
+    partner_construction_calendar,
+    pending_request_texts,
+    shipment_pending_requests,
 )
 
 

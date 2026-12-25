@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.domains._upload_new_code import new_ts_sources
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -20,6 +21,14 @@ UPLOAD_SURFACES = [
 
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def _scripts():
+    """옛 static/js 와 새 frontend 화면 코드의 (저장소 기준 길, 글)."""
+    for path in sorted((ROOT / "static/js").rglob("*.js")):
+        if not path.name.endswith(".min.js"):
+            yield path.relative_to(ROOT).as_posix(), _read(path)
+    yield from new_ts_sources()
 
 
 def test_mobile_safe_upload_surfaces_do_not_use_legacy_filename_session_mapping() -> None:
@@ -120,8 +129,12 @@ _RAW_UPLOAD_ALLOWED = {
     "static/js/drawing/workbench-as-files.js",  # AS 도면 파일(가는 선 보존 · PDF, 2026-12-24)
     "static/js/shipment/orderer-logos.js",  # 발주처 로고
     "static/js/production/foms-production-inspect-upload.js",  # 최종 검수 사진(하자 다툼 때 볼 사진이라 원본 그대로, 2026-12-23)
+    "frontend/partner_admin/price-list/import.ts",  # 협력사 단가표 파일
 }
-_SHRINK_TOKENS = ("compressImageFile", "PartnerShrink", "fomsPrepareUploadFiles", "fomsUploadOrderAttachmentsBatch")
+# 받은 파일을 그대로 싣는 조각 -> 줄여서 넘겨야 하는 부르는 쪽
+_SHRUNK_BY_CALLER = {"frontend/my_tasks/actions/call.ts": "frontend/my_tasks/actions/upload.ts"}
+_SHRINK_TOKENS = ("compressImageFile", "PartnerShrink", "fomsPrepareUploadFiles", "fomsUploadOrderAttachmentsBatch",
+                  "shrinkFile(", "shrinkForm(")
 
 
 def test_every_file_upload_script_shrinks_or_is_listed_as_non_photo() -> None:
@@ -130,17 +143,14 @@ def test_every_file_upload_script_shrinks_or_is_listed_as_non_photo() -> None:
     pattern = re.compile(r"append\((['\"])file\1")
     found = set()
     unlisted = []
-    for path in sorted((ROOT / "static/js").rglob("*.js")):
-        if path.name.endswith(".min.js"):
-            continue
-        text = _read(path)
+    texts = dict(_scripts())
+    for rel, text in texts.items():
         if not pattern.search(text):
             continue
-        rel = path.relative_to(ROOT).as_posix()
         found.add(rel)
         if rel in _RAW_UPLOAD_ALLOWED:
             continue
-        if not any(token in text for token in _SHRINK_TOKENS):
+        if not any(token in texts[_SHRUNK_BY_CALLER.get(rel, rel)] for token in _SHRINK_TOKENS):
             unlisted.append(rel)
     assert not unlisted, f"사진을 줄이지 않고 올리는 길: {unlisted}"
     # 음성 대조군: 허용 목록의 파일이 실제로 훑기에 걸려야 이 시험이 헛돌지 않는다
@@ -160,20 +170,16 @@ def test_own_canvas_photo_shrinkers_use_high_smoothing() -> None:
     """자기 손으로 그림을 줄여 파일로 만드는 JS(drawImage + toBlob)는 '높음'으로 그린다(2026-12-18 판정: 상담 화면 고친 까닭 사진)."""
     seen = set()
     missing = []
-    for path in sorted((ROOT / "static/js").rglob("*.js")):
-        if path.name.endswith(".min.js"):
-            continue
-        text = _read(path)
+    for rel, text in _scripts():
         if "toBlob" not in text or "drawImage" not in text:
             continue
-        rel = path.relative_to(ROOT).as_posix()
         seen.add(rel)
         if rel in _OWN_CANVAS_NO_SHRINK:
             continue
         if "imageSmoothingQuality = 'high'" not in text:
             missing.append(rel)
     assert not missing, f"'높음' 없이 사진을 줄이는 곳: {missing}"
-    assert {"static/js/runtime/upload-progress.js", "static/js/cs-agent/edit-detail.js"} <= seen
+    assert {"static/js/runtime/upload-progress.js", "static/js/cs-agent/edit-detail.js", "frontend/assistant/send/edit_detail.ts"} <= seen
     assert _OWN_CANVAS_NO_SHRINK <= seen, _OWN_CANVAS_NO_SHRINK - seen
 
 
@@ -181,7 +187,8 @@ def test_own_canvas_photo_shrinkers_use_high_smoothing() -> None:
 # 파일마다: 사진을 보내는 줄(append('file', X) · PUT body: X)에 쓸 수 있는 이름, 그 이름이 줄인 결과에서 온다는 글자.
 # 새로 보내는 줄이 생기면 여기서 깨진다 — 그 이름이 줄인 결과인지 보고 표에 더한다.
 _SEND = re.compile(r"""\.append\(\s*['"]file['"]\s*,\s*([\w.\[\]]+)|\bbody:\s*([A-Za-z_][\w.\[\]]*)\s*(?=[,}\n\r)])""")
-_FORM_HOLDERS = {"body", "fd", "form", "formData", "text"}  # 폼 · 글 통째(사진 아님)
+_FORM_HOLDERS = {"body", "fd", "form", "formData", "text",  # 폼 · 글 통째(사진 아님)
+                 "object", "Fields"}  # 새 화면의 함수 머리에 적은 타입 이름
 _SENDS_SHRUNK = {
     "static/js/foms/wizard-attachments.js": ({"file"}, [r"compressImageFile\(raw,", r"shrink\s*\.then\(function \(file\)"]),
     "static/js/orders/erp-order-shared.js": ({"upFile"}, [r"upFile = await window\.compressImageFile\(files\[i\]"]),
@@ -192,6 +199,10 @@ _SENDS_SHRUNK = {
     "static/js/drawing/workbench-as.js": ({"file"}, [r"file = await window\.compressImageFile\(file,"]),
     "static/js/foms/tablet-measure-form.js": ({"file"}, [r"shrinkOne\(i\)\s*\.then\(function \(file\)"]),
     "static/js/runtime/upload-progress.js": ({"entry.file"}, [r"var preparedFile = await compressImageFile\(entry\.originalFile"]),
+    "frontend/my_tasks/actions/upload.ts": ({"file"}, [r"const entries = await prepare\(left, tell\)", r"await uploadOne\(orderId, folder, file,"]),
+    "frontend/my_tasks/actions/call.ts": ({"file"}, [r"export function sendFile\(url: string, file: File\)"]),
+    "frontend/partner_portal/upload/send.ts": ({"file"}, [r"const file = await shrinkFile\(original,"]),
+    "frontend/partner_portal/order/as-receive-send.ts": ({"small"}, [r"const small = await shrinkFile\(file\)"]),
 }
 
 

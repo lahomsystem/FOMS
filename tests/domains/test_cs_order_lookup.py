@@ -14,13 +14,10 @@ import json
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.cs_agent import order_find, order_step
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent.onto_settings import ONTO_ORDER_FIELD
-from foms.services.cs_agent.order_block import FIELDS, ORDER_RULES, order_block, order_facts
-from foms.services.cs_agent.order_find import Lookup
-from foms.services.cs_agent.order_step import ASK_MORE_TEXT, ASK_TEXT, LOG_KEY, NOTE_TEXTS
+from tests.support.assistant_paths import (
+    ASK_MORE_TEXT, ASK_TEXT, FIELDS, LOG_KEY, Lookup, NOTE_TEXTS, ONTO_ORDER_FIELD,
+    order_block_order_block as order_block, order_facts, order_find, ORDER_RULES, order_step, QUOTE, settings as st,
+)
 from models import Order, SystemSetting
 from tests.domains.test_cs_drafting import NOW, FakeBrain, channel, customer, result, run, turn  # noqa: F401
 from tests.support.cs_agent_fakes import at, keys  # noqa: F401 — keys 는 fixture

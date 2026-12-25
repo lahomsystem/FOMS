@@ -1,0 +1,161 @@
+"""기사님 문의의 주소(본인 것 · 담당자 것)."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Callable
+
+from flask import g, request
+from sqlalchemy.exc import SQLAlchemyError
+
+from foms.areas.crew_pay.routes.access import (
+    SAVE_FAILED,
+    accounting_month,
+    accounting_user,
+    asked_month,
+    fail,
+    ok,
+    request_body,
+)
+from foms.areas.crew_pay.schemas.month_names import valid_month
+from foms.areas.crew_pay.service.inquiries import (
+    InquiryError,
+    MSG_BAD_MONTH,
+    MSG_UNLINKED,
+    answer_inquiry,
+    create_inquiry,
+    inquiry_view,
+    linked_worker_name,
+    list_mine,
+    list_month,
+)
+from foms.areas.crew_pay.service.inquiry_lines import assert_my_line
+from foms.areas.crew_pay.service.inquiry_notice import notify_inquiry_answered, notify_inquiry_created
+from foms.areas.crew_pay.service.phone_view import settings_value
+from foms.areas.crew_pay.service.settings_phone import MSG_PHONE_HIDDEN, phone_is_hidden
+from foms.core.db import get_db
+from models import InstallerPayInquiry, SecurityLog
+
+logger = logging.getLogger(__name__)
+_READ_FAILED = "자료를 읽지 못했습니다. 잠시 뒤 다시 해 주세요."
+_NAME_MAX = 40
+
+
+def _my_user() -> tuple[Any, Any]:
+    """로그인한 기사님 후보. 비로그인 401, 협력사 계정 · 설정에서 폰을 막아 둔 때 403."""
+    user = getattr(g, "current_user", None)
+    if user is None or getattr(user, "is_active", None) is False:
+        return None, fail(401, "로그인이 필요합니다.")
+    if getattr(user, "partner_org_id", None) is not None:
+        return None, fail(403, MSG_UNLINKED)
+    if phone_is_hidden(settings_value(get_db())):
+        return None, fail(403, MSG_PHONE_HIDDEN)
+    return user, None
+
+
+def _notify(send: Callable[[Any, Any, int], int], inquiry_id: int, actor_user_id: int) -> None:
+    """커밋 뒤 알림. 알림이 실패해도 문의 결과는 그대로 둔다."""
+    db = get_db()
+    try:
+        send(db, db.get(InstallerPayInquiry, inquiry_id), actor_user_id)
+    except Exception:  # noqa: BLE001 — 알림이 실패해도 저장된 문의는 그대로 답해야 한다
+        logger.exception("[INSTALLER_PAY] 문의 알림 실패 %s id=%s", send.__name__, inquiry_id)
+
+
+def api_create_my_inquiry():
+    """기사님이 명세서 줄에 대해 사무실에 문의를 보낸다."""
+    user, denied = _my_user()
+    if denied:
+        return denied
+    body = request_body()
+    db = get_db()
+    try:
+        row = create_inquiry(db, user=user, month=body.get("month"), line_ref=body.get("line_ref"),
+                             reason=body.get("reason"), message=body.get("message"),
+                             check_line=assert_my_line)
+        view = inquiry_view(row)
+        db.add(SecurityLog(user_id=int(user.id), action="INSTALLER_PAY_INQUIRY_CREATED",
+                           target_type="installer_pay_inquiry", target_id=view["id"],
+                           message=f"시공비 문의 {view['month']} {view['reason']}",
+                           detail={"month": view["month"], "reason": view["reason"], "line_ref": view["line_ref"]}))
+        db.commit()
+    except InquiryError as exc:
+        db.rollback()
+        return fail(exc.status_code, exc.message)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 문의 저장 실패 user=%s", getattr(user, "id", None))
+        return fail(500, SAVE_FAILED)
+    _notify(notify_inquiry_created, view["id"], int(user.id))
+    return ok({"inquiry": view}, 201)
+
+
+def api_my_inquiries():
+    """내 문의와 처리 상태(그 달)."""
+    user, denied = _my_user()
+    if denied:
+        return denied
+    month = asked_month()
+    if not valid_month(month):
+        return fail(400, MSG_BAD_MONTH)
+    db = get_db()
+    try:
+        if linked_worker_name(db, int(user.id)) is None:
+            return fail(403, MSG_UNLINKED)
+        data = {"inquiries": list_mine(db, user_id=int(user.id), month=month)}
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 내 문의 읽기 실패 user=%s", getattr(user, "id", None))
+        return fail(500, _READ_FAILED)
+    db.rollback()
+    return ok(data)
+
+
+def api_month_inquiries():
+    """회계용 — 그 달 문의와 기사님마다 기다리는 문의 수."""
+    month, denied = accounting_month()
+    if denied:
+        return denied
+    worker = (request.args.get("worker") or "").strip()[:_NAME_MAX] or None
+    db = get_db()
+    try:
+        data = list_month(db, month=month, worker=worker)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 문의 읽기 실패 month=%s", month)
+        return fail(500, _READ_FAILED)
+    db.rollback()
+    return ok(data)
+
+
+def api_answer_inquiry(inquiry_id: int):
+    """회계 담당이 답을 적어 문의를 끝낸다 → 그 기사님께 답 알림."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    db = get_db()
+    try:
+        row = answer_inquiry(db, inquiry_id=inquiry_id, actor=actor, answer=request_body().get("answer"))
+        view = inquiry_view(row)
+        db.add(SecurityLog(user_id=int(actor.id), action="INSTALLER_PAY_INQUIRY_ANSWERED",
+                           target_type="installer_pay_inquiry", target_id=inquiry_id,
+                           message=f"시공비 문의 답 {view['month']}", detail={"month": view["month"]}))
+        db.commit()
+    except InquiryError as exc:
+        db.rollback()
+        return fail(exc.status_code, exc.message)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 문의 답 저장 실패 id=%s", inquiry_id)
+        return fail(500, SAVE_FAILED)
+    _notify(notify_inquiry_answered, inquiry_id, int(actor.id))
+    return ok({"inquiry": view})
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "installer_pay_api.create_my_inquiry": api_create_my_inquiry,
+    "installer_pay_api.my_inquiries": api_my_inquiries,
+    "installer_pay_api.month_inquiries": api_month_inquiries,
+    "installer_pay_api.answer_inquiry": api_answer_inquiry,
+}

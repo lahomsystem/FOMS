@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import month_view as mv
+from tests.support.crew_pay_paths import month_view as mv
 from models import InstallerPayEntry, InstallerPayStatement, Order
 from tests.domains.test_auth_finance import _login, _make_user
 

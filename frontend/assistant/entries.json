@@ -1,0 +1,3 @@
+{
+  "screens": { "assistant-panel": "panel.ts", "assistant-send": "send/send.ts" }
+}

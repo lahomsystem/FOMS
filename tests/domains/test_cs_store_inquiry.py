@@ -9,11 +9,10 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.cs_agent import brain_prompt as prompt
-from foms.services.cs_agent import drafting_read as dr
-from foms.services.cs_agent.brain_instructions import INSTRUCTIONS
-from foms.services.cs_agent.masking import require_masked
-from foms.services.cs_agent.quote_brain import INSTRUCTIONS as QUOTE_INSTRUCTIONS
+from tests.support.assistant_paths import (
+    brain_instructions_INSTRUCTIONS as INSTRUCTIONS, brain_prompt as prompt, drafting_read as dr,
+    quote_brain_INSTRUCTIONS as QUOTE_INSTRUCTIONS, require_masked,
+)
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run  # noqa: F401 — channel 은 fixture
 from tests.support.cs_agent_fakes import api_message, at, keys  # noqa: F401 — keys 는 fixture
 
@@ -97,7 +96,7 @@ def test_the_prompts_explain_the_mark():
 
 
 def test_turn_end_ignores_the_store_line():
-    from foms.services.cs_agent import turn_end
+    from tests.support.assistant_paths import turn_end
     lines = lines_of(bot_line(when=at(2, 8, 49)), api_message("u-1", at(2, 8, 50), "user", "가로 3500 이에요"))
     burst = turn_end._burst(lines, "u-1", at(2, 8, 51))
     assert [who for who, _, _ in burst] == ["user"]

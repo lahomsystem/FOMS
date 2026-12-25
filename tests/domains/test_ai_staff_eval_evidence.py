@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import json
 
-from foms.services.ai_staff import evals, evals_meaning
-from foms.services.cs_agent.brain_instructions import INSTRUCTIONS
+from tests.support.ai_staff_paths import evals, evals_meaning
+from tests.support.assistant_paths import brain_instructions_INSTRUCTIONS as INSTRUCTIONS
 from tests.domains import test_ai_staff_evals as ev
 from tests.domains.test_ai_staff_evals import world  # noqa: F401 — fixture
 
@@ -47,8 +47,8 @@ def test_the_exam_reads_each_case_on_the_day_it_was_asked(world):  # noqa: F811
     import datetime
     from types import SimpleNamespace
 
-    from foms.services.ai_staff import evals_run
-    from foms.services.cs_agent.state import KST
+    from tests.support.ai_staff_paths import evals_run
+    from tests.support.assistant_paths import KST
 
     now = datetime.datetime.now(KST)
     turn_id = ev._turn(1, "합성 질문 같음", held_out=True, reply=ev.STAFF)
