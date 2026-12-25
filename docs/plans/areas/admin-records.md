@@ -402,10 +402,10 @@
 | admin.html <a> href={{ url_for('admin.backup_status') }} | templates/admin/admin.html:27 |  |  |  |
 | admin.html <a> href={{ url_for('admin.cs_agent_panel') }} | templates/admin/admin.html:28 |  |  |  |
 | admin.html <button> id=refreshChannelStats 새로고침 | templates/admin/admin.html:34 |  |  |  |
-| admin.html <button> id=menu-tab 메뉴 관리 | templates/admin/admin.html:62 | type=button |  |  |
-| admin.html <form> action={{ url_for('admin.update_menu') }} | templates/admin/admin.html:71 |  |  |  |
-| admin.html <textarea> id=menu_config {{ menu ¦ tojson(indent=2) }} | templates/admin/admin.html:74 |  |  |  |
-| admin.html <button> class=btn btn-primary 메뉴 설정 저장 | templates/admin/admin.html:95 | type=submit |  |  |
+| admin.html <button> id=menu-tab 메뉴 관리 | templates/admin/admin.html:62 | type=button | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
+| admin.html <form> action={{ url_for('admin.update_menu') }} | templates/admin/admin.html:71 |  | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
+| admin.html <textarea> id=menu_config {{ menu ¦ tojson(indent=2) }} | templates/admin/admin.html:74 |  | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
+| admin.html <button> class=btn btn-primary 메뉴 설정 저장 | templates/admin/admin.html:95 | type=submit | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
 | area_switches.html <form> class=d-flex flex-wrap align-items-center gap-2 mb-3 | templates/admin/area_switches.html:11 |  |  |  |
 | area_switches.html <input> name=area | templates/admin/area_switches.html:12 | type=hidden |  |  |
 | area_switches.html <button> name=mode {{ label }} | templates/admin/area_switches.html:15 |  |  |  |
