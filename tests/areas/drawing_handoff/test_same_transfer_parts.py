@@ -149,10 +149,10 @@ def test_storage_breaks_or_no_right(transfer: Any, crew: Any, name: str, who: st
 
 
 def _random_case(pick: random.Random) -> tuple[list[Any], dict[str, Any]]:
-    """아무 도면 목록과 고른 값들. 시트가 겹치거나 신원이 없는 파일도 섞는다."""
+    """아무 도면 목록과 고른 값들. 시트가 겹치거나 신원이 없는 파일도 섞고, 열쇠의 글자 차례는 도면 차례와 다르다."""
     def files(head: str, most: int) -> list[dict[str, Any]]:
         out = []
-        for n in range(pick.randint(0, most)):
+        for n in pick.sample(range(most), pick.randint(0, most)):
             sheet = pick.choice([None, "s0", "s1", "s2", ""])
             out.append({"key": f"{head}{n}", "filename": f"{head}{n}.png", **({} if sheet is None else {"sheet_id": sheet})})
         return out

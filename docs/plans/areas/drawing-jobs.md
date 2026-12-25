@@ -14,6 +14,8 @@
 - by_hand /tmp/r19-d1-by_hand.json, 바꾼 표 /tmp/r19-d1-tables/{R19-m0,R19-d1}.json
 - 틀린 사본: 고친 함수 840곳만(/tmp/r19-d1-wrong.json), 도구 /tmp/r19-d1-fast.py, 결과 /tmp/r19-d1-w-*.txt
 - 놓친 자리 메움: 올릴 권한 없음(Forbidden), 전달 기록 없는 전달 상태. 바꿔도 같은 자리: detail_buttons:36(관리자는 늘 전달할 수 있다)
+- 옛 시험 두 갈래 1913개씩 모두 통과(옛 1050초 · 새 1041초). test_same_rules.py 더함. 올리기(bp) 틀린 사본은 시험을 고친 뒤 다시 돌린다
+- 틀린 사본은 bash /tmp/r19-d1-w.sh 로 다시 돌림(bp · bt · p1~p3)
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -45,25 +47,14 @@
 - 견주는 시험 `tests/areas/drawing_handoff/transfer_sides.py`(돕는 파일)와 `test_same_transfer*.py`: 답 · 문서(키 차례까지) · 기록 줄 · 알림 줄 · 실시간 · 폰 알림 · 채널톡 · 부르는 차례. 장면: 첫 전달 · 다시 전달 · 한 장만 · 모두 바꿔 보내기 · 공장이 둘 · 고치기 전달 · AS · 수정 요청이 열려 있음 · 확정 뒤 · 단계 안 맞음 · 권한 없음 · 지운 주문 · 관리자 건너뛰기(까닭 있음 · 없음) · 같은 열쇠 다시 · 판 번호 다름 · 커밋 실패 · 신호 실패 · 알림 실패. 같은 폴더에 다른 일꾼(h2t)도 시험을 쓰니 파일 이름에 transfer 를 넣는다.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-h1-by_hand.json`(옛 파일:옛 이름 → why · test)을 쓴다. 새 파일로 옮긴 함수가 있으면 표(R19-m0)의 `from` 을 어디로 바꿀지도 적는다.
 
-## 일꾼 메모 r1
-
-# 작업 r1 메모 (사본 /tmp/r19-r1)
-한 것
-- 코드 나눔: queries/list_page · remake, service/list_ask · list_page · list_row_events · list_row_rights 새로. routes/list_page, service/list_rows · list_filter · list_status · board 고침. clean_area 모두 지킴.
-- 옛 시험 자리표(두 갈래). 견주는 시험 셋과 도우미 list_world.py. 초안 시험은 본 파일에 합치고 지움.
-- by_hand: /tmp/r19-r1-by_hand.json. 표의 from 을 바꾼 본: /tmp/r19-r1-tables/{R19-m0,R19-r1}.json (세 이름이 list_rows.py 에서 list_row_events.py 로).
-하는 중
-- 틀린 사본 확인(고친 함수만): 결과 /tmp/r19-r1-wo-{board,filter,page,rest}.txt
-남은 것
-- 놓친 자리 다시 확인, 옛 시험 두 갈래 마지막 확인, APP_OK, 보고.
-- 견주는 시험을 더 채움(이름 · AS 전달 · 걸린 시간 · 처음 적은 제품). 놓친 자리는 /tmp/r19-r1-w-again.json 으로 다시 본다.
-- 마지막 확인 도는 중: /tmp/r19-r1-last-{old,new}.txt(옛 시험 두 갈래), /tmp/r19-r1-ba.txt(before_after), /tmp/r19-r1-wo-{page,a2}.txt
-- by_hand 다섯 줄 더함(모두 열셋). 사본의 R19-r1.by_hand.json 에도 합침.
-
-## 작업 r1 — 작업실 목록 화면 주소와 보드 나누기(서버)
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r1`. npm 은 필요 없다.
-대상: `foms/areas/drawing_workbench/` 의 `routes/{list_page,board}.py`, `service/{board,list_filter,list_rows,list_status,handover_badge}.py`. `clean_area.py drawing_workbench` 의 줄 가운데 이 파일들 것을 모두 없앤다: `erp_drawing_workbench_dashboard` 207줄, `_filter_workbench_rows` 갈래 15, `list_rows.py` 504줄 · `_row_latest_fields` 60줄 · `_build_workbench_row` 99줄, `build_board_b4` 54줄, 설명글의 날짜 · 번호. 새 파일 대여섯 개 안쪽.
-- 화면 주소가 템플릿에 넘기는 값의 이름과 값, 캐시 열쇠, 데워 둔 값을 읽는 길, 304 · 조각(fragment) 답, 휴대폰 · 태블릿 가림을 그대로 둔다. 새 코드가 옛 코드보다 DB 를 더 부르면 안 된다.
-- 옛 시험이 바꿔 끼우는 자리는 `tests/support/drawing_workbench_paths.py` 에 줄을 더해 두 갈래(그냥 / `FOMS_NEW_AREAS=drawing_workbench FOMS_NEW_AREAS_PARTIAL=1`)가 모두 통과하게 한다.
-- 견주는 시험 `tests/areas/drawing_workbench/test_same_{list_page,list_rows,board}.py`: 템플릿에 넘긴 문맥 전체 · 답 머리글 · SQL 수. 장면: `status · unread · due_today · overdue · dday3 · pending · include_confirmed · assignee · sort · page · focus_order · q` 하나씩과 섞은 것, 사람마다(도면 · 영업 · 관리자 · 보는 사람만 · 프리랜서), 빈 목록, 깨진 문서.
-- `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-r1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
+## 작업 r3a — 작업실 목록의 보드 스크립트 네 개 옮기기(화면)
+사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 빼니 커밋 대상이 아니다).
+대상(702줄): `static/js/drawing/workbench-board-{data,render,actions,as-search}.js` → `frontend/drawing_workbench/list/board-{data,render,actions,as-search}.ts`. 표는 `tools/qa/moves/drawing/R19-r3.json` 에서 이 네 파일 몫만 떼어 `R19-r3a.json` 으로 만들고, `R19-r3.json` 에는 나머지를 남긴다.
+- 도구로 옮긴 다음 타입을 달고, 전역 이름(`window.X`)은 import 나 `hub.offer`/`ask` 로 바꾼다. 아직 옛 스크립트가 부르는 이름은 `forOldScripts` 로 남긴다. 부르는 쪽을 먼저 `grep` 으로 모두 찾는다(내 할 일 화면과 태블릿 스크립트도).
+- `workbench-dashboard.js`, 태블릿 스크립트 둘, 템플릿, CSS 는 이 작업이 아니다. 템플릿은 고치지 않고, 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
+- 조각은 작업실 목록을 갈아 끼울 때마다 다시 돈다. 옛 스크립트가 문서에 한 번만 묶은 듣기, 저장 줄 세우기, 타이머, 받아 둔 값이 있으면 `vi.resetModules()` 뒤 시작 파일을 다시 불러 옛것과 견준다. body 에 붙는 창의 듣기는 창 자신에 묶는다.
+- 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다.
+- 시험 `tests/frontend/drawing_workbench/board-*.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면에서 눌러 남은 HTML · 보낸 요청 · 저장한 값(localStorage)을 견준다. 장면: 칸마다, 내 것만, 생산 칸, 쉬는 날, 담당 고르기, 찾기, AS 찾기의 성공 · 빈 답 · 실패, 깨진 `data-board-rows`, 연속 누름.
+- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_workbench`, `npm run build`, `clean_area.py drawing_workbench`, `moved_same.py drawing_workbench --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-r3a.by_hand.json`), 틀린 사본.
+- `dist` 로 만든 파일은 옮겨 담지 않는다.
+- 언제든 멈출 수 있다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-r3a-memo.md` 에 한 것과 남은 것을 그때그때 적는다. 초안 파일을 저장소 안에 두지 않는다.

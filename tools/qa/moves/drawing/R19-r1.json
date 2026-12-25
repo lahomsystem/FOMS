@@ -83,10 +83,7 @@
       "about": "도면 작업판의 규칙.",
       "from": [
         "foms/web/drawing/workbench.py:_drawing_assignee_text",
-        "foms/web/drawing/workbench.py:_unchecked_revision_request_count",
         "foms/web/drawing/workbench.py:_row_turn_fields",
-        "foms/web/drawing/workbench.py:_latest_request_info",
-        "foms/web/drawing/workbench.py:_row_latest_fields",
         "foms/web/drawing/workbench.py:_row_summary_fields",
         "foms/web/drawing/workbench.py:_row_queue_scope",
         "foms/web/drawing/workbench.py:_row_status_fields",
@@ -95,6 +92,14 @@
         "foms/web/drawing/workbench.py:_build_workbench_rows",
         "foms/web/drawing/workbench.py:_build_workbench_row",
         "foms/web/drawing/workbench.py:_row_add_queue_extras"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/list_row_events.py": {
+      "about": "줄의 최근 전달 · 요청 칸을 만드는 규칙.",
+      "from": [
+        "foms/web/drawing/workbench.py:_unchecked_revision_request_count",
+        "foms/web/drawing/workbench.py:_latest_request_info",
+        "foms/web/drawing/workbench.py:_row_latest_fields"
       ]
     },
     "foms/areas/drawing_workbench/routes/list_page.py": {

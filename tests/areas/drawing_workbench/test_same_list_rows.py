@@ -295,3 +295,12 @@ def test_sent_as_drawing_waits_for_the_sales_owner(staff: Any) -> None:
         "stage": "COMPLETED", "columns": {"as_axis_status": "OPEN"}, "as_drawing_status": "TRANSFERRED",
         "as_drawing": {"current_round_id": "a1", "rounds": [as_round("a1", "TRANSFERRED", staff.sales, 20)]}}, staff=staff)
     assert [_rows([number], who)[0]["my_todo"] for who in (staff.sales, staff.me)] == [True, False]
+
+
+@pytest.mark.parametrize("status", ["returned", " TRANSFERRED ", "pending", "in_progress", None, 3, "WHAT"])
+def test_tab_of_a_row(status: Any) -> None:
+    for nobody, saved in itertools.product((True, False), repeat=2):
+        row = {"drawing_status": status, "no_assignee": nobody, "has_saved_work": saved}
+        bucket = filters._workbench_bucket(row)
+        assert bucket == old._workbench_bucket(row)
+        assert bucket == {"returned": "RETURNED", " TRANSFERRED ": "TRANSFERRED"}.get(str(status), bucket)

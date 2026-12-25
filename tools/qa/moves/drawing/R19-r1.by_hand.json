@@ -43,14 +43,6 @@
   "why": "함수 안의 글은 같고, 부르는 이름이 새 구역의 것으로 바뀌었다",
   "test": "tests/areas/drawing_workbench/test_same_board.py::test_board_for_every_viewer"
  },
- "foms/web/drawing/workbench.py:_unchecked_revision_request_count": {
-  "why": "글자 그대로 service/list_row_events.py 로 옮겼다",
-  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_latest_request"
- },
- "foms/web/drawing/workbench.py:_latest_request_info": {
-  "why": "글자 그대로 service/list_row_events.py 로 옮겼다",
-  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_latest_request"
- },
  "foms/web/drawing/workbench.py:_row_add_queue_extras": {
   "why": "함수 안의 글은 같고, 부르는 이름이 새 구역의 것으로 바뀌었다",
   "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_rows_for_every_viewer"

@@ -34,6 +34,7 @@ class BlueprintSides(RevisionSides):
         for module in (old_routes, new_routes):
             self._spy(module, "log_access", go_on=True)
             self._spy(module, "log_handled_exception", go_on=True)
+            self._watch_ticket(module)
             monkeypatch.setattr(module, "get_storage", lambda: SimpleNamespace(generate_presigned_put_url=self._signed))
         for module in (old_rules, new_rules):
             self._watch_reserved(module)
@@ -42,6 +43,17 @@ class BlueprintSides(RevisionSides):
         """파일을 올릴 주소를 받는 자리. 저장소로 나가지 않고 넘어온 값만 적는다."""
         self.trace.append(["signed", key, content_type])
         return f"https://storage.example/{key}"
+
+    def _watch_ticket(self, module: Any) -> None:
+        """올릴 표를 받을 때 넘긴 값을 적는다. 사람은 번호로 적는다."""
+        real = module.issue_ticket
+
+        def spy(db: Any, *, user: Any, **kwargs: Any) -> Any:
+            """넘어온 값을 적고 진짜 함수를 부른다."""
+            self.trace.append(["ticket", user.id, kwargs])
+            return real(db, user=user, **kwargs)
+
+        self.patch.setattr(module, "issue_ticket", spy)
 
     def _watch_reserved(self, module: Any) -> None:
         """파일 지우기를 예약한 것을 적는다."""
