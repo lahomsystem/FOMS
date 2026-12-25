@@ -63,3 +63,20 @@ export async function getJson<T = Record<string, unknown>>(url: string): Promise
         return { ok: false, data: null, error: '요청 중 오류가 발생했습니다: ' + error };
     }
 }
+
+/** 어디까지 됐는지 묻는다. 못 받으면 null 이고, 부르는 쪽이 다음 차례에 다시 묻는다. */
+export async function readState<T>(url: string): Promise<T | null> {
+    try {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!response.ok) {
+            return null;
+        }
+        const body = await response.json();
+        return body && body.success ? (body.data || null) : null;
+    } catch (error) {
+        return null;
+    }
+}

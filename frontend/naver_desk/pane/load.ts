@@ -1,28 +1,24 @@
 /** 옆 창과 이력의 원본을 받아 갈아 끼운다. */
 import { applyPhonePlaceholders, foldMemberNos } from '../chrome/look';
 import { safeId } from '../lib/dom';
-import { teardownModals } from '../lib/modals';
+import { modalInstance, teardownModals } from '../lib/modals';
 import { syncRowFromPane } from '../list/rows';
 import { applyOfflistFlag } from './offlist';
 import { setLayerBusy, syncLayer } from '../phone/layer';
 import { fillMoreSheet } from '../phone/more';
 
-/** 상세 pane 조각 라우트(읽기 전용 GET). */
 const PANE_URL = '/admin/naver-ingest/triage/pane';
-// 이력 행의 **읽기 전용** 원본 조각. pane 과 다른 경로다 — 조각에 처리 버튼이
-// 없어야 이력에서 되돌릴 수 없는 호출이 나가지 않는다(이력 절대 규칙 3).
+/** 이력에서 보는 원본. 처리 단추가 없는 주소라 이력에서 되돌릴 수 없는 일이 나가지 않는다. */
 const DETAIL_URL = '/admin/naver-ingest/triage/detail';
 
 /**
- * 부분 갱신 경합 토큰.
- * 행을 빠르게 두 번 누르면 응답 순서가 뒤집힐 수 있다. 늦게 온 응답이 새 선택을
- * 덮으면 목록의 하이라이트와 오른쪽 상세가 서로 다른 집을 가리킨다 — 그 상태에서
- * 취소를 누르면 보고 있지 않은 집으로 호출이 나간다.
+ * 받을 때마다 하나씩 커지는 번호. 줄을 빠르게 두 번 누르면 먼저 부탁한 답이 늦게 올 수 있다.
+ * 그 답으로 바꾸면 목록에서 고른 집과 옆 창의 집이 달라져, 보고 있지 않은 집을 취소할 수 있다.
  */
 export let paneToken = 0;
 let detailToken = 0;
 
-/** 열린 pane 의 집 id(목록 줄의 data-link-id 와 같은 축) — 없으면 빈 문자열. */
+/** 옆 창에 열린 집의 번호. 연 집이 없으면 빈 글이다. */
 export function paneLeadId() {
     const row = document.querySelector<HTMLElement>('#wb-queue a.wb-row[aria-current="true"]');
     if (row) {
@@ -36,21 +32,10 @@ export function paneLeadId() {
 }
 
 /**
- * pane 조각을 받아 갈아 끼운다.
- *
- * 실패하면(네트워크·비200·조각이 아닌 응답) 전체 페이지 왕복으로 되돌린다 —
- * 부분 갱신이 막혔다고 일이 멈추면 안 된다.
+ * 이력에서 네이버 원본을 읽기만 하는 창으로 연다.
+ * 받지 못해도 화면을 옮기지 않고 창 안에 그렇게 적는다.
  */
-/**
- * 이력 행의 네이버 원본을 **읽기 전용 모달**로 연다.
- *
- * 큐에서 빠진 집은 처리 목록에 없어서, 지금까지 원본을 보려면 ERP 편집기를 새 탭으로
- * 열어야 했다 — 그런데 옵션 원문·배송메모·클레임 사유·발송 결과는 거기 없다.
- *
- * 조각을 그대로 넣는다. 실패해도 페이지를 갈아엎지 않는다 — 이력은 읽는 화면이라
- * 모달 안에서 사실대로 말하고 끝낸다(전체 왕복 폴백은 여기서 오히려 맥락을 잃는다).
- */
-export async function openHistoryDetail(link: HTMLElement) {
+export function openHistoryDetail(link: HTMLElement): Promise<void> | undefined {
     const id = safeId(link.getAttribute('data-detail-id'));
     const body = document.getElementById('wb-detail-body');
     const who = document.getElementById('wb-detail-who');
@@ -63,26 +48,22 @@ export async function openHistoryDetail(link: HTMLElement) {
     }
     body.setAttribute('aria-busy', 'true');
     body.innerHTML = '<p class="text-muted mb-0">불러오는 중…</p>';
-    window.bootstrap.Modal.getOrCreateInstance(modal).show();
+    modalInstance(modal, true)?.show();
+    return fillDetail(body, id);
+}
+
+async function fillDetail(body: HTMLElement, id: string) {
     const token = ++detailToken;
     try {
-        const response = await fetch(DETAIL_URL + '?link_id=' + id, {
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        if (!response.ok) {
-            throw new Error('HTTP ' + response.status);
-        }
-        const html = await response.text();
+        const html = await fetchPiece(DETAIL_URL + '?link_id=' + id);
         if (token !== detailToken) {
-            return;   // 늦게 온 응답 — 새로 연 집을 덮지 않는다.
+            return; // 그 사이 다른 집을 열었다
         }
         body.innerHTML = html;
     } catch (error) {
         if (token !== detailToken) {
             return;
         }
-        // 조용히 비우지 않는다 — 빈 모달은 "원본이 없다"로 읽힌다.
         body.innerHTML = '<p class="text-danger mb-0">원본을 불러오지 못했습니다. '
             + '잠시 뒤 다시 시도하세요.</p>';
     } finally {
@@ -92,7 +73,20 @@ export async function openHistoryDetail(link: HTMLElement) {
     }
 }
 
-export async function loadPane(linkId: string, fallbackHref: string) {
+/** 화면 조각을 글로 받는다. 거절당하면 오류를 던진다. */
+async function fetchPiece(url: string): Promise<string> {
+    const response = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+    }
+    return response.text();
+}
+
+/** 옆 창을 새로 받아 바꾼다. 받지 못하면 그 집의 주소로 옮겨 가 일이 멈추지 않게 한다. 바꿨으면 참이다. */
+export async function loadPane(linkId: string, fallbackHref: string): Promise<boolean> {
     const id = safeId(linkId);
     const pane = document.getElementById('wb-pane');
     if (!id || !pane) {
@@ -100,19 +94,11 @@ export async function loadPane(linkId: string, fallbackHref: string) {
     }
     const token = ++paneToken;
     pane.setAttribute('aria-busy', 'true');
-    // 폰 층: 새 pane 이 올 때까지 주 버튼·더보기 잠금 + 열린 시트 닫기(N-02).
     setLayerBusy(true);
     try {
-        const response = await fetch(PANE_URL + '?link_id=' + id, {
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        if (!response.ok) {
-            throw new Error('HTTP ' + response.status);
-        }
-        const html = await response.text();
+        const html = await fetchPiece(PANE_URL + '?link_id=' + id);
         if (token !== paneToken) {
-            return false;   // 늦게 온 응답 — 새 선택을 덮지 않는다.
+            return false; // 그 사이 다른 집을 골랐다
         }
         swapPane(html);
         applyPhonePlaceholders(document.getElementById('wb-pane'));
@@ -147,10 +133,8 @@ function swapPane(html: string) {
     applyOfflistFlag();
     syncRowFromPane(next);
     foldMemberNos(next);
-    // 폰 층의 위·아래 막대는 pane 바깥이다 — 새 pane 의 이름·상태·주 버튼으로 다시 채운다.
     syncLayer();
-    // 더 할 일 시트가 그래도 열려 있으면 새 pane 으로 다시 채운다 — 제목·줄은 늘 지금 주문(N-02).
-    const more = document.getElementById('wb-more') as HTMLDetailsElement | null;
+    const more = document.getElementById('wb-more') as HTMLDialogElement | null;
     if (more && more.open) {
         fillMoreSheet();
     }

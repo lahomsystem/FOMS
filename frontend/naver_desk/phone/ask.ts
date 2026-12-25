@@ -6,14 +6,28 @@ import { paneLeadId } from '../pane/load';
 import { paneActionButton } from './primary';
 import { closeSheet, showSheet } from './sheets';
 
-/** 확인 시트(wb-ask)는 더 길게 잠근다 — 여는 버튼과 `가져오기`·`표시` 가 같은 자리에 뜬다. "안 눌렸나?" 하고
-    0.4~0.6초 뒤 한 번 더 누르면 350ms 잠금이 이미 풀려 되돌릴 수 없는 일이 시작됐다(재감사 R-02). */
+/** 묻는 창은 여는 단추와 같은 자리에 뜬다. 한 번 더 눌러도 바로 보내지지 않게 1초 동안 누름을 받지 않는다. */
 export const ASK_ARM_MS = 1000;
 
-/** 확인 시트가 기다리는 조작: {run, linkId}. linkId 가 있으면 그 주문이 그대로일 때만 누른다. */
-export let askPending = null;
-/** 확인 시트가 닫히면 초점을 돌려줄 버튼. */
-let askBack = null;
+/** 묻고 있는 일. 집 번호가 있으면 그 집이 그대로 열려 있을 때만 한다. */
+interface Pending {
+    run(): void;
+    linkId: string;
+}
+
+/** 묻는 창에 적을 것. */
+interface AskSpec extends Pending {
+    title: string;
+    who: string;
+    facts: string[];
+    go: string;
+    cancel: string;
+    back: HTMLElement | null;
+}
+
+export let askPending: Pending | null = null;
+/** 창이 닫히면 커서를 돌려줄 단추. */
+let askBack: HTMLElement | null = null;
 
 /** 묻던 일을 없던 것으로 한다. */
 export function dropAsk() {
@@ -27,14 +41,13 @@ export function takeAskOpener() {
     askBack = null;
     return opener;
 }
-/** 네이버로 나가는(되돌릴 수 없는) pane 원래 버튼. 모달 문장 '네이버로 나가는 호출이라 되돌릴 수
-    없습니다' 의 짝이다. 주문 만들기는 FOMS 안의 일이라 여기 없다(create-order 라우트). */
+
+/** 네이버로 나가서 되돌릴 수 없는 단추. */
 export const NAVER_SEND_IDS = ['wb-confirm', 'wb-dispatch', 'wb-cancel', 'wb-return', 'wb-return-reject',
                       'wb-cancel-approve', 'wb-return-approve-btn'];
 
-/** 폰에서 확인 시트를 거치는 pane 버튼과 그 문장. 사실은 원래 버튼 title·라우트가 지키는 것만 쓴다 —
-    확인 완료를 무르는 라우트는 없다(되돌리기 토스트를 만들지 않은 이유). */
-const ASK_COPY = {
+/** 폰에서 한 번 더 묻는 단추와 그 글. */
+const ASK_COPY: Record<string, Pick<AskSpec, 'title' | 'go' | 'cancel' | 'facts'>> = {
     'wb-review-done': {
         title: '확인 완료로 표시할까요?', go: '확인 완료로 표시', cancel: '그만두기',
         facts: ['네이버에는 아무것도 보내지 않아요.',
@@ -48,14 +61,8 @@ const ASK_COPY = {
     }
 };
 
-/**
- * 폰 확인 시트 — ASK_COPY 에 있는 pane 버튼이면 주문 이름을 달아 묻고, `확인` 을 누르면 그때의
- * 원래 버튼을 누른다. 그새 다른 주문으로 넘어갔으면(N-02) 누르지 않는다(runAsk).
- *
- * @param {HTMLElement} target pane 원래 버튼.
- * @returns {boolean} 확인 시트를 열었으면 true.
- */
-export function askForPaneAction(target: string) {
+/** 묻는 글이 정해진 단추면 어느 집인지 적어 묻고, 누르면 그때의 본래 단추를 대신 누른다. 물었으면 참이다. */
+export function askForPaneAction(target: HTMLElement): boolean {
     const copy = ASK_COPY[target.id];
     if (!copy) {
         return false;
@@ -63,7 +70,7 @@ export function askForPaneAction(target: string) {
     const id = target.id;
     const name = document.getElementById('wb-layer-name');
     const state = document.getElementById('wb-layer-state');
-    const who = [name ? name.textContent.trim() + ' 주문' : '', state ? state.textContent.trim() : '']
+    const who = [name ? (name.textContent as string).trim() + ' 주문' : '', state ? (state.textContent as string).trim() : '']
         .filter(Boolean).join(' · ');
     return openAsk({
         title: copy.title, who: who, facts: copy.facts, go: copy.go, cancel: copy.cancel,
@@ -77,14 +84,8 @@ export function askForPaneAction(target: string) {
     });
 }
 
-/**
- * 확인 시트를 채워 연다. 글자는 textContent 로만 넣는다.
- *
- * @param {{title: string, who: string, facts: Array<string>, go: string, cancel: string,
- *          linkId: string, back: ?HTMLElement, run: function()}} spec
- * @returns {boolean} 시트가 있어 열었으면 true(없으면 호출자가 예전 길로 간다).
- */
-function openAsk(spec) {
+/** 묻는 창을 채워 연다. 창이 없으면 거짓이고, 부르는 쪽이 묻지 않고 한다. */
+function openAsk(spec: AskSpec): boolean {
     const sheet = document.getElementById('wb-ask');
     const facts = document.getElementById('wb-ask-facts');
     if (!sheet || !facts) {
@@ -106,7 +107,7 @@ function openAsk(spec) {
     return true;
 }
 
-/** 확인 시트의 `확인` — 시트를 닫고, 물은 주문이 아직 그 주문일 때만 조작을 누른다. */
+/** 묻는 창에서 하겠다고 눌렀다. 그사이 다른 집으로 넘어갔으면 하지 않는다. */
 export function runAsk() {
     const pending = askPending;
     askPending = null;
@@ -117,22 +118,20 @@ export function runAsk() {
     pending.run();
 }
 
-/** 폰 관리 시트 안의 버튼인가 — 확인 문장의 `시트` 말을 고른다. 확인은 폰·PC 모두 거친다(N-13 · PC 다듬기). */
+/** 폰의 수집 관리 창 안에 있는 단추인지. 글이 달라진다. */
 function inAdminSheet(btn: HTMLButtonElement) {
     return !!(btn && btn.closest && btn.closest<HTMLElement>('#wb-asheet'));
 }
 
-/** `지금 수집` — 무엇을 받아오는지 먼저 묻는다(폰 N-13 · PC 는 2026-09-29 사용자 결정 ③). */
+/** `지금 수집` 은 무엇을 받아오는지 먼저 알리고 묻는다. */
 export function askRunNow(btn: HTMLButtonElement) {
     const inSheet = inAdminSheet(btn);
     const cell = btn.closest<HTMLElement>('.wb-ingest__cell');
     const since = cell ? cell.querySelector<HTMLElement>('.wb-ingest__phone') : null;
     openAsk({
         title: '지금 새 주문을 받아올까요?',
-        who: since ? since.textContent.trim() : '',
-        // 스윕은 조회만 한다(ingest.sync_naver_orders: 변경 목록·상세 조회). 새 취소·반품 알림은 스윕이 만든다.
+        who: since ? (since.textContent as string).trim() : '',
         facts: ['네이버에는 아무것도 보내지 않아요.',
-                // PC 는 결과가 버튼 아래 안내 줄(setRunNote)에 나온다.
                 inSheet ? '시트를 닫아도 계속 받아요. 끝나면 이 시트에 결과가 보여요.'
                     : '끝나면 버튼 아래 줄에 결과가 보여요.',
                 '처음 보는 취소·반품이 있으면 담당자·관리자에게 알림이 가요.'],
@@ -141,22 +140,24 @@ export function askRunNow(btn: HTMLButtonElement) {
     }) || submitRunNow(btn);
 }
 
-/** `과거 긁어오기` — 기간·일수·걸리는 시간을 먼저 말하고 묻는다(폰 N-13 · PC 는 사용자 결정 ③). */
+/** `과거 긁어오기` 는 기간과 걸리는 시간을 먼저 알리고 묻는다. 빈 칸이 있으면 묻지 않고 받는 쪽이 알려 준다. */
 export function askBackfill(btn: HTMLButtonElement) {
     const from = document.getElementById('wb-backfill-from') as HTMLInputElement | null;
     const to = document.getElementById('wb-backfill-to') as HTMLInputElement | null;
     const fromValue = from ? String(from.value || '') : '';
     const toValue = to ? String(to.value || '') : '';
-    // 빈 칸이면 묻지 않는다 — submitBackfill 이 그 자리에서 안내한다(규칙 한 벌).
     if (!fromValue || !toValue) {
         submitBackfill(btn);
         return;
     }
+    openAsk(backfillSpec(btn, fromValue, toValue)) || submitBackfill(btn);
+}
+
+function backfillSpec(btn: HTMLButtonElement, fromValue: string, toValue: string): AskSpec {
     const days = rangeDays(fromValue, toValue);
-    openAsk({
+    return {
         title: days > 0 ? '과거 주문 ' + days + '일치를 가져올까요?' : '과거 주문을 가져올까요?',
         who: fromValue + ' ~ ' + toValue + (days > 0 ? ' · ' + days + '일' : ''),
-        // 셋 다 코드가 지키는 사실이다 — 관리 시트 확인 줄(wb-backfill__confirm)과 같은 근거.
         facts: ['이미 받은 주문은 건너뛰어요 — 두 번 들어오지 않아요.',
                 inAdminSheet(btn) ? '하루씩 훑어서 몇 분 걸려요. 시트를 닫아도 계속돼요.'
                     : '하루씩 훑어서 몇 분 걸려요. 진행은 버튼 아래 줄에 보여요.',
@@ -164,13 +165,10 @@ export function askBackfill(btn: HTMLButtonElement) {
                 '네이버에는 아무것도 보내지 않아요.'],
         go: days > 0 ? days + '일치 가져오기' : '지난 주문 가져오기', cancel: '그만두기', linkId: '', back: btn,
         run: function () { submitBackfill(btn); }
-    }) || submitBackfill(btn);
+    };
 }
 
-/**
- * 날짜 두 칸(YYYY-MM-DD)의 일수(양 끝 포함). 읽을 수 없으면 0 — 구간 판정은 서버 몫이다
- * (backfill.validate_range). 순수 함수 — Node 로 돌려 본다.
- */
+/** 두 날짜 사이의 날수. 양 끝을 모두 센다. 읽을 수 없으면 0 이고, 기간이 맞는지는 서버가 본다. */
 function rangeDays(fromValue: string, toValue: string) {
     const start = Date.parse(String(fromValue) + 'T00:00:00Z');
     const end = Date.parse(String(toValue) + 'T00:00:00Z');

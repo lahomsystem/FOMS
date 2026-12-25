@@ -1,23 +1,41 @@
 /** 보낸 일이 끝났는지 몇 초마다 묻는다. */
 import { safeId } from '../lib/dom';
+import { readState } from '../lib/net';
 import { paneToken } from './load';
 import { POST_REFRESH_TIMEOUT_MS, lockPaneActions, softRefresh } from './refresh';
 
-/** 집의 워커 처리 표식만 묻는 읽기 전용 경로(폴링 대상). */
 const STATE_URL = '/admin/naver-ingest/triage/fulfillment-state';
-/** 폴링 주기·마감. **끝이 있어야 한다** — 무한 폴링 금지(nav 뱃지 부하와 겹친다). */
+/** 몇 초마다 묻고 언제까지 기다리는지. 끝없이 묻지 않는다. */
 export const POLL_INTERVAL_MS = 2000;
 export const POLL_TIMEOUT_MS = 25000;
 
-/**
- * 폴링 경합 토큰과 타이머.
- * 집을 연속으로 조작하면 앞 폴링이 아직 돌고 있다. 늦게 온 폴링이 새 조작의 결과를
- * 덮으면 화면이 방금 누른 것과 다른 집·다른 작업을 말한다.
- */
+/** 서버가 알려 주는 집의 처리 상태. `rev` 는 처리가 끝나면 바뀌고 `sync_at` 은 네이버에서 다시 읽으면 바뀐다. */
+export interface FulfillmentState {
+    rev?: string | null;
+    sync_at?: string | null;
+    last_error?: string | null;
+    last_error_at?: string | null;
+    action_label?: string | null;
+}
+
+/** 지켜보는 일 하나. `base` 로 시작하는 값은 누르기 바로 전의 값이다. */
+interface Watch {
+    id: string;
+    label: string;
+    baseRev: string | null | undefined;
+    baseErrorAt: string;
+    baseSync: string;
+    /** 이 둘이 바뀌면 다른 일을 시작했거나 다른 집을 연 것이다. */
+    mine: number;
+    paneAt: number;
+    deadline: number;
+    sawAction: boolean;
+}
+
 let pollToken = 0;
 let pollTimer: number | null = null;
 
-/** 돌고 있는 폴링을 끊는다(새 조작·완료·마감). */
+/** 지켜보기를 그만둔다. 아직 오지 않은 답이 와도 쓰지 않는다. */
 function stopWatch() {
     pollToken += 1;
     if (pollTimer !== null) {
@@ -27,136 +45,109 @@ function stopWatch() {
 }
 
 /**
- * 불가역 작업의 결과를 기다렸다가 화면을 다시 그린다.
+ * 되돌릴 수 없는 일을 보낸 뒤 결과를 기다렸다가 화면을 다시 그린다.
  *
- * @param {string} linkId 조작한 집의 대표 링크 id.
- * @param {string} baseRev POST 응답이 준 **enqueue 직전** 지문.
- * @param {string} label 사람이 읽는 작업 이름(발주확인·발송처리·취소).
+ * 처리가 끝나도 네이버에서 다시 읽어 온 것이 와야 다음 단추가 바르게 뜬다. 그래서 두 번 본다.
  */
-export function watchFulfillment(linkId: string, baseRev, label: string, baseErrorAt: string, baseSyncAt: string) {
+export function watchFulfillment(linkId: string, baseRev: string | null | undefined, label: string,
+    baseErrorAt?: string | null, baseSyncAt?: string | null) {
     const id = safeId(linkId);
     if (!id) {
         return;
     }
     stopWatch();
-    const mine = pollToken;
-    // 시작 시점의 pane 을 기억한다 — 사용자가 다른 집을 열면 이 폴링은 남의 일이 된다.
-    const paneAt = paneToken;
-    let deadline = Date.now() + POLL_TIMEOUT_MS;
-    // 2026-09-04: 조작 표식이 뒤집힌 것만 보고 손을 떼면 **한 박자 이르다**.
-    // 조작 뒤 자동 다시 읽기(jobs.tasks._enqueue_refresh_after)가 **별도 잡**이라,
-    // 그 잡이 raw_snapshot 을 갈아 끼우기 전 화면에서 폴링이 끝났다. 그래서 반품
-    // 접수 직후 pane 에 `반품 승인` 버튼이 안 떴다(승인 술어 is_return_approvable 은
-    // 우리 표식이 아니라 스냅샷의 클레임 상태를 본다) — 사람이 새로고침해야 나타났다.
-    // 이제 조작 표식(rev)을 본 뒤 **다시 읽기 시각(sync_at)까지** 한 박자 더 본다.
-    const baseSync = baseSyncAt || '';
-    let sawAction = false;
+    const watch: Watch = {
+        id: id,
+        label: label,
+        baseRev: baseRev,
+        baseErrorAt: baseErrorAt || '',
+        baseSync: baseSyncAt || '',
+        mine: pollToken,
+        paneAt: paneToken,
+        deadline: Date.now() + POLL_TIMEOUT_MS,
+        sawAction: false
+    };
     lockPaneActions();
     setPaneAck(label + ' 요청을 보냈습니다. 네이버 응답을 기다리는 중…');
-    pollTimer = window.setTimeout(tick, POLL_INTERVAL_MS);
+    askLater(watch);
+}
 
-    /** 지금 상태가 조작 뒤 자동 다시 읽기까지 끝냈는가. */
-    function synced(state: string) {
-        return !!(state && state.sync_at && state.sync_at !== baseSync);
+function askLater(watch: Watch): void {
+    pollTimer = window.setTimeout(function () { return ask(watch); }, POLL_INTERVAL_MS);
+}
+
+function isLeft(watch: Watch): boolean {
+    return watch.mine !== pollToken || watch.paneAt !== paneToken;
+}
+
+/** 네이버에서 다시 읽어 온 것까지 왔는지. */
+function isSynced(watch: Watch, state: FulfillmentState | null): boolean {
+    return !!(state && state.sync_at && state.sync_at !== watch.baseSync);
+}
+
+async function ask(watch: Watch): Promise<void> {
+    if (isLeft(watch)) {
+        return;
     }
+    const state = await readFulfillmentState(watch.id);
+    if (isLeft(watch)) {
+        return;
+    }
+    if (!watch.sawAction && state && state.rev && state.rev !== watch.baseRev) {
+        watch.sawAction = true;
+        if (await onActionDone(watch, state)) {
+            return;
+        }
+    } else if (watch.sawAction && isSynced(watch, state)) {
+        stopWatch();
+        await softRefresh();
+        setPaneAck('네이버 ' + watch.label + ' 완료.');
+        return;
+    }
+    if (Date.now() >= watch.deadline) {
+        await giveUp(watch);
+        return;
+    }
+    askLater(watch);
+}
 
-    async function tick() {
-        if (mine !== pollToken || paneAt !== paneToken) {
-            return;
-        }
-        const state = await readFulfillmentState(id);
-        if (mine !== pollToken || paneAt !== paneToken) {
-            return;
-        }
-        if (!sawAction && state && state.rev && state.rev !== baseRev) {
-            sawAction = true;
-            await softRefresh();
-            // 옛 실패가 남아 있는 주문에서 이번 동작을 실패로 말하지 않는다.
-            // **모든 호출이 누르기 직전의 실패 시각을 넘긴다**(2026-09-04). 예전에는
-            // `다시 읽기` 하나만 넘기고 나머지 여섯 갈래는 폴백으로 옛 동작을 남겼는데,
-            // 그 유예 때문에 취소 승인이 **성공한** 직후 화면이 옛 취소 실패를
-            // "네이버 취소 실패"라고 다시 말했다(사용자 2차 신고).
-            const freshError = state.last_error
-                && state.last_error_at !== (baseErrorAt || '');
-            if (freshError) {
-                // 실패한 조작에는 이어질 상태 변화가 없다 — 여기서 접는다.
-                stopWatch();
-                setPaneAck('네이버 ' + (state.action_label || label) + ' 실패: '
-                    + state.last_error, true);
-                return;
-            }
-            if (synced(state)) {
-                // `다시 읽기` 처럼 조작 자체가 스냅샷을 갈아 끼우는 갈래다 — 끝.
-                stopWatch();
-                setPaneAck('네이버 ' + label + ' 완료.');
-                return;
-            }
-            // 조작은 끝났다. 화면은 이미 그렸고 버튼도 풀렸다 — 남은 것은 네이버
-            // 상태를 다시 읽어 오는 잡뿐이라 **잠그지 않고** 안내만 남긴다.
-            setPaneAck('네이버 ' + label + ' 완료 — 최신 상태를 받아오는 중…');
-            deadline = Date.now() + POST_REFRESH_TIMEOUT_MS;
-        } else if (sawAction && synced(state)) {
-            stopWatch();
-            await softRefresh();
-            setPaneAck('네이버 ' + label + ' 완료.');
-            return;
-        }
-        if (Date.now() >= deadline) {
-            // 무한 폴링 금지. 지금 시점의 서버 사실로 한 번 맞추고 접는다 — 버튼이
-            // 다시 열려도 두 번 나가지 않는다(워커 서비스가 멱등을 지킨다).
-            stopWatch();
-            await softRefresh();
-            if (sawAction) {
-                // 조작은 성공했다. 못 받은 것은 **최신 스냅샷**뿐이라 그렇게 말한다 —
-                // "결과가 안 왔다"고 하면 나간 조작을 안 나간 것처럼 읽는다.
-                // 다시 읽기 버튼이 같은 화면에 있어 사용법은 뺐다.
-                setPaneAck('네이버 ' + label + ' 완료 — 최신 상태 반영이 늦어지고 있습니다.');
-            } else {
-                // 화면이 스스로 폴링·재렌더한다 — 다시 확인 훈수를 뺐다.
-                setPaneAck(label + ' 결과가 아직 안 왔습니다 — 네이버 응답 지연.');
-            }
-            return;
-        }
-        pollTimer = window.setTimeout(tick, POLL_INTERVAL_MS);
+/** 처리가 끝난 것을 처음 보았다. 더 지켜볼 것이 없으면 참이다. */
+async function onActionDone(watch: Watch, state: FulfillmentState): Promise<boolean> {
+    await softRefresh();
+    // 누르기 전부터 있던 실패를 이번 일의 실패로 적지 않는다.
+    if (state.last_error && state.last_error_at !== watch.baseErrorAt) {
+        stopWatch();
+        setPaneAck('네이버 ' + (state.action_label || watch.label) + ' 실패: ' + state.last_error, true);
+        return true;
+    }
+    if (isSynced(watch, state)) {
+        stopWatch();
+        setPaneAck('네이버 ' + watch.label + ' 완료.');
+        return true;
+    }
+    setPaneAck('네이버 ' + watch.label + ' 완료 — 최신 상태를 받아오는 중…');
+    watch.deadline = Date.now() + POST_REFRESH_TIMEOUT_MS;
+    return false;
+}
+
+/** 기다릴 만큼 기다렸다. 지금 서버에 있는 대로 한 번 그리고 그만둔다. 단추가 다시 열려도 서버가 두 번 보내지 않는다. */
+async function giveUp(watch: Watch): Promise<void> {
+    stopWatch();
+    await softRefresh();
+    if (watch.sawAction) {
+        setPaneAck('네이버 ' + watch.label + ' 완료 — 최신 상태 반영이 늦어지고 있습니다.');
+    } else {
+        setPaneAck(watch.label + ' 결과가 아직 안 왔습니다 — 네이버 응답 지연.');
     }
 }
 
-/**
- * 집의 처리 표식을 읽는다. 일시 오류는 null 로 삼키고 다음 회차에 다시 묻는다 —
- * 마감은 `deadline` 이 쥐고 있어서 여기서 멈추면 오히려 결과를 못 본다.
- */
-export async function readFulfillmentState(linkId: string) {
-    try {
-        const response = await fetch(STATE_URL + '?link_id=' + linkId, {
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        if (!response.ok) {
-            return null;
-        }
-        const data = await response.json();
-        return data && data.success ? data.data : null;
-    } catch (error) {
-        return null;
-    }
+/** 집의 처리 상태를 묻는다. 못 받으면 null 이고, 부르는 쪽이 다음 차례에 다시 묻는다. */
+export function readFulfillmentState(linkId: string): Promise<FulfillmentState | null> {
+    return readState<FulfillmentState>(STATE_URL + '?link_id=' + linkId);
 }
 
-/**
- * 큐에 넣은 줄이 그 사실을 말하게 한다 — 두 번 누르는 자리를 막는다.
- *
- * 띠 자체를 다시 그리지 않는 이유는 `전부 다시 읽기` 와 같다: 워커가 읽기 전에는
- * 아직 옛 값이라, 지금 새로 그리면 화면이 "아직 살아 있다"고 다시 말한다.
- *
- * 2026-09-07: 정리 계획 카드의 승인 버튼도 같은 말을 해야 해서 선택자와 문장을
- * 받도록 넓혔다(:func:`watchOriginAct` 와 한 벌). 기본값이 그대로라 기존 두 호출부는
- * 인자를 안 넘기고 같은 동작을 한다.
- *
- * @param {number} linkId 처리한 링크 id.
- * @param {string} label 사람이 읽는 동작 이름.
- * @param {string} [selector] 글자를 바꿀 버튼의 선택자 앞부분(기본 `.wb-origin-act`).
- * @param {string} [queuedText] 버튼에 쓸 문장(기본 `label + ' 보냄 — 끝나면 화면이 스스로 갱신됩니다'`).
- */
-export function markOriginActQueued(linkId: string, label: string, selector: string, queuedText: string) {
+/** 보낸 줄의 단추를 잠그고 보냈다고 적는다. 띠를 다시 그리면 아직 옛 상태라 보내지 않은 것처럼 보인다. */
+export function markOriginActQueued(linkId: string, label: string, selector?: string, queuedText?: string) {
     const btn = document.querySelector<HTMLButtonElement>(
         (selector || '.wb-origin-act') + '[data-link-id="' + linkId + '"]');
     if (!btn) {
@@ -166,13 +157,8 @@ export function markOriginActQueued(linkId: string, label: string, selector: str
     btn.textContent = queuedText || (label + ' 보냄 — 끝나면 화면이 스스로 갱신됩니다');
 }
 
-/**
- * pane 성공 문구를 채운다 — 실패는 화면 위 `#wb-result` 띠가 받는다.
- *
- * @param {string} message 사람이 읽는 문장.
- * @param {boolean} [isError] 참이면 위험색으로.
- */
-function setPaneAck(message: string, isError: boolean) {
+/** 옆 창에 지금 어디까지 됐는지 적는다. */
+function setPaneAck(message: string, isError?: boolean) {
     const box = document.getElementById('wb-pane-ack');
     if (!box) {
         return;
