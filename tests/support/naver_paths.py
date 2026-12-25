@@ -18,6 +18,11 @@ _CODE: dict[str, CodePlace] = {
     "resolve_single_user": (_OLD + "auto_assign:_resolve_single_user", _NEW + "queries.holdbox:only_active_user_named"),
     # 새 코드는 회사 이름을 바탕의 회사 표에서 읽는다. 옛 상수는 자료를 한 번 옮기는 도구만 쓴다.
     "default_orderer_name": (_OLD + "constants:DEFAULT_ORDERER_NAME", ""),
+    # 새 코드는 정산 잠금을 바탕의 hold_lock 으로 쥔다. 잠금 이름이 옛것과 같은지는 tests/domains/test_core_base.py 가 본다.
+    "settle_lock_key": (_OLD + "settle_sync_lock:SETTLE_SYNC_LOCK_KEY", ""),
+    "settle_local_locks": (_OLD + "settle_sync_lock:_LOCAL_LOCKS", ""),
+    "settle_local_locks_guard": (_OLD + "settle_sync_lock:_LOCAL_LOCKS_GUARD", ""),
+    "settle_unlock": (_OLD + "settle_sync_lock:_unlock", ""),
 }
 _PATCHES: dict[str, CodePlace] = {}
 _FILES: dict[str, FilePlace] = {}

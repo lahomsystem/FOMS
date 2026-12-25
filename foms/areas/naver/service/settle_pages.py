@@ -11,7 +11,7 @@ from typing import Any, Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.queries.settle import _fetch_links
+from foms.areas.naver.queries.settle import _fetch_links, write_run_progress
 from foms.areas.naver.schemas.settle_fields import (
     FINALIZED_AFTER_DAYS,
     MATCHABLE_PRODUCT_ORDER_TYPE,
@@ -19,7 +19,6 @@ from foms.areas.naver.schemas.settle_fields import (
     SettleSyncQuotaAborted,
 )
 from foms.areas.naver.service.backfill import CALL_INTERVAL_SECONDS
-from models import NaverSettleSyncRun
 
 logger = logging.getLogger(__name__)
 
@@ -125,15 +124,9 @@ PROGRESS_MIN_INTERVAL_SECONDS = 2.0
 
 
 def _publish_progress(ctx: _SyncContext, *, force: bool = False) -> None:
-    """진행 상황을 실행 행에 새긴다 — **본 세션이 아닌 별도 연결로**.
+    """진행 상황을 실행 기록 줄에 적는다. 끝나면 마지막 집계가 이 값을 덮는다.
 
-    왜 별도 연결인가: :func:`_sync_window` 는 창 하나를 다 받은 뒤에야 커밋하고,
-    창 도중 실패하면 :func:`_discard_failed_window` 가 그 창의 부분 교체를 통째로 버린다.
-    진행 표시를 ``ctx.session`` 으로 쓰면 그 커밋이 **반쯤 교체된 파티션까지 같이 커밋**해
-    창 원자성(CFO 감사 F-04)이 깨진다. 그래서 짧은 트랜잭션 하나를 따로 열어 실행 행의
-    ``stats`` 만 갱신한다. 이 값은 :func:`_close_run` 이 끝에 최종 stats 로 덮는다.
-
-    관측 배선이 본 작업을 막으면 안 되므로 어떤 실패도 경고 로그로만 남긴다.
+    표시가 본 작업을 막으면 안 되므로 어떤 실패도 경고 로그로만 남긴다.
     """
     if ctx.dry_run or ctx.run_id is None:
         return
@@ -142,17 +135,9 @@ def _publish_progress(ctx: _SyncContext, *, force: bool = False) -> None:
             and (now - ctx.progress_written_at) < PROGRESS_MIN_INTERVAL_SECONDS):
         return
     try:
-        from sqlalchemy import update as _update
-
-        from db import engine as _engine
-
-        table = NaverSettleSyncRun.__table__
-        with _engine.begin() as conn:
-            conn.execute(_update(table)
-                         .where(table.c.id == ctx.run_id)
-                         .values(stats={"progress": ctx.progress_payload()}))
+        write_run_progress(ctx.session, ctx.run_id, ctx.progress_payload())
         ctx.progress_written_at = now
-    except Exception as exc:  # noqa: BLE001 - 진행 표시 실패가 동기화를 막지 않는다
+    except Exception as exc:  # noqa: BLE001 — 진행 표시 실패가 동기화를 막지 않는다
         logger.warning("[NAVER][정산] 진행 상황 기록 실패(동기화는 계속): %s", exc)
 
 

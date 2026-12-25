@@ -41,7 +41,7 @@ def default_sync_window(today: date, backfill_from: Optional[date]) -> tuple[dat
 
     :func:`run_settle_sync` 와 화면의 동기화 요청 감사 행(``foms/api/cs/settlement_channel.py``)이
     **같은 함수**를 부른다 — 식을 두 곳에 베끼면 한쪽에 클램프·보정이 붙는 날 감사 행이 조용히
-    거짓이 된다(CFO 감사 E-02).
+    거짓이 된다.
 
     Args:
         today: 오늘(KST 날짜).
@@ -121,7 +121,7 @@ def _drive(ctx: _SyncContext, *, start: date, end: date, scope: dict,
             ctx.stats["vat_month"] = month_start.strftime("%Y-%m")
     except SettleSyncQuotaAborted as exc:
         return _finish(ctx, status="ABORTED_QUOTA", scope=scope, error=str(exc))
-    except Exception as exc:  # noqa: BLE001 - 실패를 이력·상태로 남기고 반환한다
+    except Exception as exc:  # noqa: BLE001 — 실패를 이력·상태로 남기고 반환한다
         logger.error("[NAVER][정산] 동기화 실패: %s", exc, exc_info=True)
         return _finish(ctx, status="FAILED", scope=scope, error=str(exc))
     return _finish(ctx, status="OK", scope=scope, error=None)
@@ -158,7 +158,7 @@ def _open_run(ctx: _SyncContext, *, scope: dict, actor_user_id: Optional[int]) -
 
 
 def _discard_failed_window(ctx: _SyncContext) -> None:
-    """실패한 창의 부분 교체를 버린다 — 창 단위 원자성(CFO 감사 F-04).
+    """실패한 창의 부분 교체를 버린다 — 창 단위 원자성.
 
     일별은 창 전체를 먼저 교체하고 건별·수수료는 하루씩 교체하므로, 창 도중 예외가 나면
     세션에 **반쯤 교체된 파티션**이 남는다. 그것을 커밋하면 다음 OK 까지 일별↔건별이 어긋난
@@ -199,7 +199,7 @@ def _finish(ctx: _SyncContext, *, status: str, scope: dict,
         _close_run(ctx, status=status, error=error)
         _write_watermark(ctx, status=status, scope=scope, error=error)
         ctx.session.commit()
-    except Exception as exc:  # noqa: BLE001 - 기록 실패가 이미 받은 적재를 되돌리지 않게
+    except Exception as exc:  # noqa: BLE001 — 기록 실패가 이미 받은 적재를 되돌리지 않게
         ctx.session.rollback()
         logger.error("[NAVER][정산] 실행 기록 실패(적재는 유지): %s", exc, exc_info=True)
     return payload
@@ -231,9 +231,8 @@ def _write_watermark(ctx: _SyncContext, *, status: str, scope: dict,
     state.setdefault("vat_final_month", None)
     if status == "OK":
         state["last_ok_at"] = ctx.now.isoformat()
-        # 적재 범위는 실행 창의 **합집합**이다. 롤링 실행(오늘-30)이 앞선 백필(1월~)의 범위를
-        # 덮어 "적재 구간 08-04~" 로 과소 표시하던 결함(2026-09-03). 파티션 교체는 창 안에서만
-        # 일어나 창 밖 과거 행은 그대로 남으므로 표시도 그 사실을 따른다(ISO 날짜라 문자열 비교 = 날짜 비교).
+        # 받아 둔 구간은 이제까지 돈 구간을 모두 합친 것이다. 구간 밖의 옛 줄은 지워지지 않고 남는다.
+        # ISO 날짜라 글자로 견줘도 날짜로 견준 것과 같다.
         froms = [value for value in (state.get("coverage_from"), scope["from"]) if value]
         tos = [value for value in (state.get("coverage_to"), scope["to"]) if value]
         state["coverage_from"] = min(froms)

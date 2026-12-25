@@ -6,12 +6,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Optional, Sequence
 
-from sqlalchemy import func
+from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.schemas.settle_fields import PARTITION_TOTAL_ATTR, SETTING_KEY, _MATCH_CHUNK, _q
+from foms.core.settings import read_setting, write_setting
 from foms.services.datetime_kst import now_utc_naive
-from models import ExternalOrderLink, SystemSetting
+from models import ExternalOrderLink, NaverSettleSyncRun
 
 
 def read_settle_state(session: Session) -> dict[str, Any]:
@@ -23,9 +24,7 @@ def read_settle_state(session: Session) -> dict[str, Any]:
     Returns:
         상태 dict(``coverage_from``·``coverage_to``·``vat_final_month`` 등).
     """
-    row = session.get(SystemSetting, SETTING_KEY)
-    value = row.setting_value if row is not None else None
-    return dict(value) if isinstance(value, dict) else {}
+    return read_setting(session, SETTING_KEY)
 
 
 def write_settle_state(session: Session, state: dict[str, Any]) -> None:
@@ -35,16 +34,23 @@ def write_settle_state(session: Session, state: dict[str, Any]) -> None:
         session: DB 세션.
         state: 통째로 저장할 상태 dict.
     """
-    row = session.get(SystemSetting, SETTING_KEY)
-    if row is None:
-        session.add(SystemSetting(
-            setting_key=SETTING_KEY, setting_value=dict(state),
-            description="네이버 채널 정산 동기화 상태 (SETTLE-CHANNEL-01)",
-        ))
-    else:
-        row.setting_value = dict(state)
-        row.version = int(row.version or 1) + 1
-    session.flush()
+    write_setting(session, SETTING_KEY, state)
+
+
+def write_run_progress(session: Session, run_id: int, progress: dict[str, Any]) -> None:
+    """실행 기록 줄에 지금까지의 진행을 적는다. 일하는 세션이 아니라 따로 연 연결로 적고 바로 커밋한다.
+
+    일하는 세션으로 커밋하면 반쯤 바꾼 하루치까지 함께 저장된다.
+
+    Args:
+        session: 어느 DB 인지 알려 줄 세션.
+        run_id: 실행 기록 번호.
+        progress: 화면에 보일 진행 값.
+    """
+    with session.get_bind().begin() as conn:
+        conn.execute(update(NaverSettleSyncRun)
+                     .where(NaverSettleSyncRun.id == run_id)
+                     .values(stats={"progress": progress}))
 
 
 def replace_partition(session: Session, model: Any, *, channel: str, axis_column: Any,
