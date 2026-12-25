@@ -278,6 +278,22 @@ def test_post_denied_by_handler_even_without_policy_engine(app):
     sales = _make_user("STAFF", "SALES")
     client, _user = _as(app, "MANAGER", "ACCOUNTING")
     assert client.post(API, json={"user_id": sales.id, **_payload(), "version": 0}).status_code == 403
+    denied = client.post(f"{API}/{sales.id}/rates", json={**_RATE, "version": 0})
+    assert denied.status_code == 403 and denied.get_json()["success"] is False
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_open_live_connection_is_cut_only_for_an_active_freelancer(app, monkeypatch, active):
+    """켜서 저장한 사람만 열린 실시간 연결을 끊는다. 다시 연결하면 개인 알림만 받는다."""
+    cut = []
+    for module in ("foms.api.admin.sales_freelancers", "foms.areas.commission.routes.settings"):
+        monkeypatch.setattr(f"{module}.disconnect_realtime", cut.append)
+    sales = _make_user("STAFF", "SALES")
+    sales_id = sales.id
+    client, _user = _as(app, "ADMIN", "CS")
+    saved = client.post(API, json={"user_id": sales_id, **_payload(active=active), "version": 0})
+    assert saved.status_code == 200
+    assert cut == ([sales_id] if active else [])
 
 
 def test_page_admin_has_edit_controls(app):
