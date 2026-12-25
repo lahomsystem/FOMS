@@ -123,6 +123,30 @@ def test_wrong_tables_stop_the_build(tmp_path: Path, tables: dict[str, str], rea
     assert reason in result.stdout
 
 
+def test_shared_helper_does_not_become_a_second_file(tmp_path: Path):
+    """두 구역이 같은 도우미를 써도 조각 파일이 생기지 않아야 한다. 배포 중인 옛 서버에는 그 파일이 없다."""
+    node = shutil.which("node")
+    vite = ROOT / "node_modules/vite/bin/vite.js"
+    if node is None or not vite.is_file():
+        pytest.skip("node 나 화면 패키지가 없음: npm ci")
+    files = {"shell/help.ts": "export const help = (name: string) => console.log('help', name, 'x'.repeat(9));\n"}
+    for area in ("one", "two"):
+        files[f"{area}/entries.json"] = json.dumps({
+            "shared": {area: "main.ts"}, "screens": {f"{area}-screen": "screen.ts"}, "styles": {f"{area}.css": "a.css"}})
+        files[f"{area}/main.ts"] = f"import {{ help }} from '../shell/help';\nhelp('{area}');\n"
+        files[f"{area}/screen.ts"] = "void import('../shell/help').then(({ help }) => help('later'));\n"
+        files[f"{area}/a.css"] = f".{area} {{ color: red; }}\n"  # 내용이 똑같은 CSS 는 Vite 가 하나만 낸다
+    for name, text in files.items():
+        (tmp_path / "frontend" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "frontend" / name).write_text(text, encoding="utf-8")
+    result = subprocess.run([node, str(vite), "build", "--config", str(ROOT / "vite.config.mjs")],
+                            cwd=tmp_path, capture_output=True, encoding="utf-8", timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    built = tmp_path / "static/dist"
+    assert sorted(path.relative_to(built).as_posix() for path in built.rglob("*") if path.is_file()) == [
+        "one-screen.js", "one.css", "one.js", "two-screen.js", "two.css", "two.js"]
+
+
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
     """소스보다 나중에 빌드한 작은 프로젝트."""

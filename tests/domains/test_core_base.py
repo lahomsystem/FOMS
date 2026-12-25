@@ -422,6 +422,15 @@ def test_data_file_is_found_from_any_folder(monkeypatch, tmp_path):
     assert settings.data_file("products.json").is_file()
 
 
+def test_setting_version_is_the_one_a_screen_sends_back(app):
+    db = old_db.db_session
+    assert settings.setting_version(db, "core_base_test") == 0
+
+    for expected in (1, 2):
+        settings.write_setting(db, "core_base_test", {}, expected_version=settings.setting_version(db, "core_base_test"))
+        assert settings.setting_version(db, "core_base_test") == expected
+
+
 def test_setting_changes_wait_for_the_caller_to_commit(app):
     db = old_db.db_session
     db.add(SystemSetting(setting_key="core_base_other"))

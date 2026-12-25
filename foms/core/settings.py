@@ -24,6 +24,7 @@ __all__ = [
     "is_production",
     "locked_setting",
     "read_setting",
+    "setting_version",
     "write_setting",
 ]
 
@@ -63,6 +64,12 @@ def read_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:
     row = db.get(SystemSetting, key)
     value = row.setting_value if row is not None else None
     return dict(value) if isinstance(value, dict) else {}
+
+
+def setting_version(db: Session | scoped_session, key: str) -> int:
+    """설정 한 줄의 판 번호. 화면이 읽어 갔다가 저장할 때 함께 보내, 그사이 남이 고쳤는지 견준다. 줄이 없으면 0 이다."""
+    row = db.get(SystemSetting, key)
+    return int(row.version or 0) if row is not None else 0
 
 
 def locked_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:
